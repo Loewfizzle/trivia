@@ -9,7 +9,7 @@
 //   THE LAYOUT comes from the stage's size + where the sign ends: the rope guest fills what is left (≈ 60 % of the height, cut at the
 //   knees), 17 units of head-room over them for a hat, an umbrella, a balloon — nothing a guest wears ever reaches the sign.
 import { P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK, P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX, P_GLOW, P_PHONE,
-  P_TICKET, P_PARROT, P_GREEN, P_PINK, P_BLUE, P_ORANGE, P_VIP, IN_AWAY, IN_LET, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
+  P_TICKET, P_PARROT, P_RED, P_YELLOW, P_GREEN, P_BLUE, P_VIP, IN_AWAY, IN_LET, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
 import { LM, F_PAIR, ruleA, ruleAW, ruleB, ruleBW, ruleSame, traitOf } from './night.js';
 import { PH_INTRO, PH_WALK } from './engine.js';
 
@@ -24,7 +24,7 @@ PROP_COL[P_CAP] = '#ff3d3d'; PROP_COL[P_COWBOY] = '#e2a455'; PROP_COL[P_PHONES] 
 PROP_COL[P_LEATHER] = '#2a2a36'; PROP_COL[P_HOODIE] = '#18c9a2'; PROP_COL[P_HAWAII] = '#ff8a1f'; PROP_COL[P_TRACK] = '#2f6bff';
 PROP_COL[P_UMBRELLA] = '#ffd21f'; PROP_COL[P_BOARD] = '#b47bff'; PROP_COL[P_BALLOON] = '#ff4f7b'; PROP_COL[P_BOOMBOX] = '#b9c0d4';
 PROP_COL[P_GLOW] = '#b6ff3d'; PROP_COL[P_PHONE] = '#dff4ff'; PROP_COL[P_TICKET] = '#fff1c9'; PROP_COL[P_PARROT] = '#2fe06a';
-PROP_COL[P_GREEN] = '#2fe06a'; PROP_COL[P_PINK] = '#ff5fc4'; PROP_COL[P_BLUE] = '#3f8cff'; PROP_COL[P_ORANGE] = '#ff9a2f'; PROP_COL[P_VIP] = '#ffd23d';
+PROP_COL[P_RED] = '#ff3b3b'; PROP_COL[P_YELLOW] = '#ffe633'; PROP_COL[P_GREEN] = '#2fe06a'; PROP_COL[P_BLUE] = '#3f8cff'; PROP_COL[P_VIP] = '#ffd23d';
 const GREY = '#3b3552', GREY2 = '#2c2740';   // the sign's icon: the body in grey, its ONE prop in colour
 
 /** where each prop sits on the figure: the sign's icon is this window of it (centre x, centre y, size — figure units) */
@@ -34,7 +34,7 @@ ICON[P_LEATHER] = ICON[P_HOODIE] = ICON[P_HAWAII] = ICON[P_TRACK] = [0, 30, 40];
 ICON[P_UMBRELLA] = [0, 3, 44]; ICON[P_BALLOON] = [10, -1, 36]; ICON[P_BOARD] = [15, 34, 40]; ICON[P_BOOMBOX] = [12, 45, 28];
 ICON[P_GLOW] = ICON[P_PHONE] = ICON[P_TICKET] = [9, 19, 24];
 ICON[P_PARROT] = [10, 10, 24];
-ICON[P_GREEN] = ICON[P_PINK] = ICON[P_BLUE] = ICON[P_ORANGE] = [10, 26, 20]; ICON[P_VIP] = [10, 26, 24];
+ICON[P_RED] = ICON[P_YELLOW] = ICON[P_GREEN] = ICON[P_BLUE] = [10, 26, 20]; ICON[P_VIP] = [10, 26, 24];
 
 /** the queue's standing spots: how far to their own side (× the queue's width — the screen's on a phone) · how big (× the rope guest) — 0 = at the rope. The NEXT guest
  * (1) and the one after (2) stand wide, each on their own side: clear of the rope guest. From 3 on they close in behind the rope guest's
@@ -158,19 +158,18 @@ function drawFigure(c, p, t, look, only, far) {
   // the raised forearm: elbow (14.6, 35) → hand (9, 24)
   c.strokeStyle = sleeve; c.lineWidth = 5.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(14.6, 35); c.lineTo(9.6, 25.2); c.stroke(); c.lineCap = 'butt';
   c.fillStyle = skin; disc(c, 9, 23.4, 3); c.fill();
-  const cuff = has(P_GREEN) ? P_GREEN : has(P_PINK) ? P_PINK : has(P_BLUE) ? P_BLUE : has(P_ORANGE) ? P_ORANGE : has(P_VIP) ? P_VIP : -1;
+  const cuff = has(P_RED) ? P_RED : has(P_YELLOW) ? P_YELLOW : has(P_GREEN) ? P_GREEN : has(P_BLUE) ? P_BLUE : has(P_VIP) ? P_VIP : -1;
   if (cuff >= 0) {
-    // THE CUFF: a wide band on the raised wrist — its colour AND its own shape: studded · striped · ridged · plain; the VIP's is gold with a big star
+    // THE CUFF: a wide band on the raised wrist — its colour AND its own pattern (B2a-FIX 2): RED dotted · YELLOW striped · GREEN checked · BLUE plain; the VIP's is gold with a big star
     c.save(); c.translate(11.2, 28.4); c.rotate(-0.47);
     c.fillStyle = col(cuff); rr(c, -4.4, -3.6, 8.8, 7.2, 1.3); c.fill();
     if (!icon || only === cuff) {
       c.strokeStyle = '#ffffff'; c.lineWidth = 0.5; c.stroke();
-      if (cuff === P_GREEN) { c.fillStyle = '#f2fff5'; disc(c, -2.4, -1.4, 0.95); c.fill(); disc(c, 0, -1.4, 0.95); c.fill(); disc(c, 2.4, -1.4, 0.95); c.fill(); disc(c, -2.4, 1.4, 0.95); c.fill(); disc(c, 0, 1.4, 0.95); c.fill(); disc(c, 2.4, 1.4, 0.95); c.fill(); }
-      else if (cuff === P_PINK) { c.fillStyle = '#7a0f52'; rr(c, -3, -3.6, 1.5, 7.2, 0.2); c.fill(); rr(c, -0.75, -3.6, 1.5, 7.2, 0.2); c.fill(); rr(c, 1.5, -3.6, 1.5, 7.2, 0.2); c.fill(); }
-      else if (cuff === P_BLUE) {   // RIDGED: a toothed edge, both sides (bars are the striped one's)
-        c.fillStyle = '#d6e6ff'; c.beginPath();
-        c.moveTo(-4.2, -3.6); c.lineTo(-2.8, -6); c.lineTo(-1.4, -3.6); c.lineTo(0, -6); c.lineTo(1.4, -3.6); c.lineTo(2.8, -6); c.lineTo(4.2, -3.6); c.closePath();
-        c.moveTo(-4.2, 3.6); c.lineTo(-2.8, 6); c.lineTo(-1.4, 3.6); c.lineTo(0, 6); c.lineTo(1.4, 3.6); c.lineTo(2.8, 6); c.lineTo(4.2, 3.6); c.closePath(); c.fill();
+      if (cuff === P_RED) { c.fillStyle = '#fff0f0'; disc(c, -2.4, -1.4, 0.95); c.fill(); disc(c, 0, -1.4, 0.95); c.fill(); disc(c, 2.4, -1.4, 0.95); c.fill(); disc(c, -2.4, 1.4, 0.95); c.fill(); disc(c, 0, 1.4, 0.95); c.fill(); disc(c, 2.4, 1.4, 0.95); c.fill(); }
+      else if (cuff === P_YELLOW) { c.fillStyle = '#6a5300'; rr(c, -3, -3.6, 1.5, 7.2, 0.2); c.fill(); rr(c, -0.75, -3.6, 1.5, 7.2, 0.2); c.fill(); rr(c, 1.5, -3.6, 1.5, 7.2, 0.2); c.fill(); }
+      else if (cuff === P_GREEN) {   // CHECKED: a two-row chequer
+        c.fillStyle = '#0d4a22';
+        for (let cx = 0; cx < 4; cx++) for (let cy = 0; cy < 2; cy++) if ((cx + cy) & 1) { rr(c, -4.4 + cx * 2.2, -3.6 + cy * 3.6, 2.2, 3.6, 0); c.fill(); }
       }
     }
     c.restore();

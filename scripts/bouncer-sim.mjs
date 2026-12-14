@@ -1,7 +1,8 @@
 // THE BOUNCER — THE SIM (B1 — docs/bouncer.md "THE SIM"): the bots of js/games/bouncer/bot.js play N seeded nights each.
 //   node scripts/bouncer-sim.mjs [--seeds=200] [--skills=ace,sharp,decent,casual,rookie] [--houses=1] [--clock=1] [--family=head|hands|jacket|wrist]
 //                                [--<a TUNE name>=<whole number> …] [--json]
-// Prints THE CURVE's table (how long each bot lasts: p10 · p50 · p90 seconds, guests, score) and, with --houses=1, every HOUSE RULE's
+// Prints THE SHIFT's table (B2a-FIX 2 — how long each bot lasts: p10 · p50 · p90 seconds, guests, score; how its runs end; THE BAR: the
+// share of runs whose FIRST 20 GUESTS cost at most one strike) and, with --houses=1, every HOUSE RULE's
 // median against THE PLAIN NIGHT on the same seeds (a difference over ± 20 % is FLAGGED) + what PAIRS and SAME AS LAST cost.
 // Run it after ANY change to tuning.js. No server, no browser: the engine alone.
 import { createRun, resetRun, tick, isOver, resultOf, replay, logOf, tuneOf, TUNE, TICK_HZ, MODE_CLOCK, MODE_COUNT } from '../js/games/bouncer/engine.js';
@@ -19,34 +20,37 @@ const R = createRun();
 
 /** one bot, one house rule (−1 = each seed's own night), every seed → the sorted lists */
 function play(skill, house, check = false) {
-  const B = createBot(skill, 1), secs = [], guests = [], score = [], cause = { wrong: 0, slow: 0 };
-  let n = 0, ceiling = 0, bad = 0;
+  const B = createBot(skill, 1), secs = [], guests = [], score = [], cause = { strikes: 0, clock: 0, ceiling: 0 };
+  let n = 0, ceiling = 0, bad = 0, gentle = 0;
   for (let s = 0; s < SEEDS; s++) {
     const seed = seedOf(s), conf = { T, mode, house, family };
     resetRun(R, seed, conf);
     if (house > 0 && R.N.clash) continue;   // a night the compatibility table never makes
     resetBot(B, seed ^ (skill.length * 7919));
-    while (!isOver(R)) tick(R, botInput(B, R));
+    let s20 = -1;
+    while (!isOver(R)) { tick(R, botInput(B, R)); if (s20 < 0 && R.n >= 20) s20 = R.strikes; }
+    if (s20 >= 0 && s20 <= 1) gentle++;
     const r = resultOf(R);
     secs.push(Math.round(r.endTick * 10 / TICK_HZ) / 10); guests.push(r.guests); score.push(r.score);
-    cause.wrong += r.wrongs; cause.slow += r.slows; if (r.cause === 2) ceiling++;
+    if (r.cause === 1) cause.strikes++; else if (r.cause === 3) cause.clock++; else if (r.cause === 2) { cause.ceiling++; ceiling++; }
     if (check && s < 20) { const v = replay(seed, logOf(R), conf); if (!v.ok || v.hash !== r.hash || v.score !== r.score) bad++; }
     n++;
   }
   for (const a of [secs, guests, score]) a.sort((x, y) => x - y);
-  return { n, secs, guests, score, cause, ceiling, bad };
+  return { n, secs, guests, score, cause, ceiling, bad, gentle };
 }
 const three = a => `${pct(a, 10)} · **${pct(a, 50)}** · ${pct(a, 90)}`;
 
 const out = { seeds: SEEDS, curve: {}, houses: {} };
 console.log(`THE BOUNCER — THE SIM: ${SEEDS} seeds a bot${mode ? ' · THE MATCH CLOCK' : ''}${Object.keys(over).length ? ' · ' + JSON.stringify(over) : ''}\n`);
-console.log('| who | lasts p10 · p50 · p90 (s) | guests p10 · p50 · p90 | score p10 · p50 · p90 | strikes: wrong · too slow |');
-console.log('| --- | --- | --- | --- | --- |');
+const mmss = v => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+console.log('| who | lasts p10 · p50 · p90 | guests p10 · p50 · p90 | score p10 · p50 · p90 | ends: 3 strikes · the clock · 30:00 | first 20 guests ≤ 1 strike |');
+console.log('| --- | --- | --- | --- | --- | --- |');
 for (const k of skills) {
   const r = play(k, -1, true);
-  out.curve[k] = { secs: [pct(r.secs, 10), pct(r.secs, 50), pct(r.secs, 90)], guests: [pct(r.guests, 10), pct(r.guests, 50), pct(r.guests, 90)], score: [pct(r.score, 10), pct(r.score, 50), pct(r.score, 90)], ceiling: r.ceiling, bad: r.bad };
-  const all = r.cause.wrong + r.cause.slow;
-  console.log(`| \`${k}\` | ${three(r.secs)} | ${three(r.guests)} | ${three(r.score)} | ${Math.round(r.cause.wrong * 100 / all)} % · ${Math.round(r.cause.slow * 100 / all)} %${r.ceiling ? ` · ${r.ceiling} reached 30:00` : ''}${r.bad ? ` · ✕ ${r.bad} REPLAY ≠ LIVE` : ''} |`);
+  out.curve[k] = { secs: [pct(r.secs, 10), pct(r.secs, 50), pct(r.secs, 90)], guests: [pct(r.guests, 10), pct(r.guests, 50), pct(r.guests, 90)], score: [pct(r.score, 10), pct(r.score, 50), pct(r.score, 90)], cause: r.cause, gentle: r.gentle, n: r.n, bad: r.bad };
+  const pc = v => `${Math.round(v * 1000 / r.n) / 10} %`;
+  console.log(`| \`${k}\` | ${mmss(pct(r.secs, 10))} · **${mmss(pct(r.secs, 50))}** · ${mmss(pct(r.secs, 90))} | ${three(r.guests)} | ${three(r.score)} | ${pc(r.cause.strikes)} · ${pc(r.cause.clock)} · ${pc(r.cause.ceiling)} | **${pc(r.gentle)}**${r.bad ? ` · ✕ ${r.bad} REPLAY ≠ LIVE` : ''} |`);
 }
 if (args.houses) {
   const who = (args.hskills || 'sharp,decent,rookie').split(',');

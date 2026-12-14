@@ -7,41 +7,48 @@ export const TICK_HZ = 60;
 export const IN_NONE = 0, IN_AWAY = 1, IN_LET = 2;
 /** the hidden stop of every endless game (the site's rule): 30:00 */
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
-/** the most calls a run's log holds (30:00 at one call every `lock` ticks is 13,500) */
+/** the most calls a run's log holds (30:00 at one call a walk is under 3,000) */
 export const MAX_CALLS = 16384;
 /** the run log's version (a call = guest index · side · tick) — 2 = B2a's rule set (THE BAN TABLE, the texture of the street) ·
- * 3 = B2a-FIX 1's (the troublemaker's traits: six, two an area — no face paint, no pigtails, no gold chain, no afro; a bandana · a pair fits the doorway) */
-export const LOG_V = 3;
+ * 3 = B2a-FIX 1's (the troublemaker's traits: six, two an area — no face paint, no pigtails, no gold chain, no afro; a bandana · a pair fits the doorway) ·
+ * 4 = B2a-FIX 2's THE SHIFT (the shift clock instead of a window per guest · a rule change its own beat · a miss a 1.5 s pause · a call only
+ * AT the rope · the gentle first 20 guests · no straight opposite before guest 40 · RED · YELLOW · GREEN · BLUE wristbands · one extra thing a guest) */
+export const LOG_V = 4;
 
 // ---- THE PROPS the rules read. A prop's index = its bit in a guest's prop mask. One prop a SLOT (a body area).
 export const SL_HEAD = 0, SL_FACE = 1, SL_TORSO = 2, SL_BIG = 3, SL_SMALL = 4, SL_SHOULDER = 5, SL_WRIST = 6;
 export const P_CAP = 0, P_COWBOY = 1, P_PHONES = 2, P_SHADES = 3, P_LEATHER = 4, P_HOODIE = 5, P_HAWAII = 6, P_TRACK = 7,
   P_UMBRELLA = 8, P_BOARD = 9, P_BALLOON = 10, P_BOOMBOX = 11, P_GLOW = 12, P_PHONE = 13, P_TICKET = 14, P_PARROT = 15,
-  P_GREEN = 16, P_PINK = 17, P_BLUE = 18, P_ORANGE = 19, P_VIP = 20;
-/** `many` = the sign's words for a rule of ONE prop · `short` = inside a combined rule (2–3 words a sign) · `one` = what ONE guest has
- * (THE MISS CARD's words: "NO COWBOY HAT → TURN AWAY") */
+  P_RED = 16, P_YELLOW = 17, P_GREEN = 18, P_BLUE = 19, P_VIP = 20;
+/** `many` = the sign's words for a rule of ONE prop · `short` = inside a combined rule · `one` = what ONE guest has (THE MISS CARD's
+ * words: "NO COWBOY HAT → TURN AWAY"). B2a-FIX 2 — EXACT SIGN WORDS (the owner): ONE WORD, ONE THING, matching its picture — BALL CAPS
+ * (never "CAPS": cowboy hats too?), CELL PHONES (never "PHONES": headphones too?), the whole name inside a combined rule too (LEATHER
+ * JACKETS, HAWAIIAN SHIRTS, GREEN WRISTBANDS — never a bare colour: anything green?). tests/bouncer-engine.test.mjs holds it: no prop's
+ * sign word is a whole word inside another prop's. */
 export const PROPS = Object.freeze([
-  { id: 'cap', slot: SL_HEAD, many: 'CAPS', short: 'CAPS', one: 'CAP' },
+  { id: 'cap', slot: SL_HEAD, many: 'BALL CAPS', short: 'BALL CAPS', one: 'BALL CAP' },
   { id: 'cowboy', slot: SL_HEAD, many: 'COWBOY HATS', short: 'COWBOY HATS', one: 'COWBOY HAT' },
   { id: 'headphones', slot: SL_HEAD, many: 'HEADPHONES', short: 'HEADPHONES', one: 'HEADPHONES' },
   { id: 'sunglasses', slot: SL_FACE, many: 'SUNGLASSES', short: 'SUNGLASSES', one: 'SUNGLASSES' },
-  { id: 'leather', slot: SL_TORSO, many: 'LEATHER JACKETS', short: 'LEATHER', one: 'LEATHER JACKET' },
+  { id: 'leather', slot: SL_TORSO, many: 'LEATHER JACKETS', short: 'LEATHER JACKETS', one: 'LEATHER JACKET' },
   { id: 'hoodie', slot: SL_TORSO, many: 'HOODIES', short: 'HOODIES', one: 'HOODIE' },
-  { id: 'hawaiian', slot: SL_TORSO, many: 'HAWAIIAN SHIRTS', short: 'HAWAIIAN', one: 'HAWAIIAN SHIRT' },
+  { id: 'hawaiian', slot: SL_TORSO, many: 'HAWAIIAN SHIRTS', short: 'HAWAIIAN SHIRTS', one: 'HAWAIIAN SHIRT' },
   { id: 'tracksuit', slot: SL_TORSO, many: 'TRACKSUITS', short: 'TRACKSUITS', one: 'TRACKSUIT' },
   { id: 'umbrella', slot: SL_BIG, many: 'UMBRELLAS', short: 'UMBRELLAS', one: 'UMBRELLA' },
   { id: 'skateboard', slot: SL_BIG, many: 'SKATEBOARDS', short: 'SKATEBOARDS', one: 'SKATEBOARD' },
   { id: 'balloon', slot: SL_BIG, many: 'BALLOONS', short: 'BALLOONS', one: 'BALLOON' },
   { id: 'boombox', slot: SL_BIG, many: 'BOOMBOXES', short: 'BOOMBOXES', one: 'BOOMBOX' },
   { id: 'glow', slot: SL_SMALL, many: 'GLOW STICKS', short: 'GLOW STICKS', one: 'GLOW STICKS' },
-  { id: 'phone', slot: SL_SMALL, many: 'PHONES', short: 'PHONES', one: 'PHONE' },
+  { id: 'phone', slot: SL_SMALL, many: 'CELL PHONES', short: 'CELL PHONES', one: 'CELL PHONE' },
   { id: 'ticket', slot: SL_SMALL, many: 'TICKETS', short: 'TICKETS', one: 'TICKET' },
   { id: 'parrot', slot: SL_SHOULDER, many: 'PARROTS', short: 'PARROTS', one: 'PARROT' },
-  { id: 'green', slot: SL_WRIST, many: 'GREEN WRISTBANDS', short: 'GREEN', one: 'GREEN WRISTBAND', cuff: 'dotted' },
-  { id: 'pink', slot: SL_WRIST, many: 'PINK WRISTBANDS', short: 'PINK', one: 'PINK WRISTBAND', cuff: 'striped' },
-  { id: 'blue', slot: SL_WRIST, many: 'BLUE WRISTBANDS', short: 'BLUE', one: 'BLUE WRISTBAND', cuff: 'checked' },
-  { id: 'orange', slot: SL_WRIST, many: 'ORANGE WRISTBANDS', short: 'ORANGE', one: 'ORANGE WRISTBAND', cuff: 'plain' },
-  { id: 'vip', slot: SL_WRIST, many: 'VIP', short: 'VIP', one: 'VIP STAR' },
+  // (B2a-FIX 2 — WRISTBANDS: RED · YELLOW · GREEN · BLUE, bright NEON bands that glow in their own colour, each with its own pattern
+  //  — the colour-blind rule: never by colour alone. Pink + orange are gone: the street's own neon is pink / purple.)
+  { id: 'red', slot: SL_WRIST, many: 'RED WRISTBANDS', short: 'RED WRISTBANDS', one: 'RED WRISTBAND', cuff: 'dotted' },
+  { id: 'yellow', slot: SL_WRIST, many: 'YELLOW WRISTBANDS', short: 'YELLOW WRISTBANDS', one: 'YELLOW WRISTBAND', cuff: 'striped' },
+  { id: 'green', slot: SL_WRIST, many: 'GREEN WRISTBANDS', short: 'GREEN WRISTBANDS', one: 'GREEN WRISTBAND', cuff: 'checked' },
+  { id: 'blue', slot: SL_WRIST, many: 'BLUE WRISTBANDS', short: 'BLUE WRISTBANDS', one: 'BLUE WRISTBAND', cuff: 'plain' },
+  { id: 'vip', slot: SL_WRIST, many: 'VIP STARS', short: 'VIP STARS', one: 'VIP STAR' },
 ]);
 /** every prop of a slot, as one mask (a guest wears ONE prop a slot: setting one clears these first) */
 export const SLOT_MASK = Object.freeze([0, 1, 2, 3, 4, 5, 6].map(s => PROPS.reduce((m, p, i) => (p.slot === s ? m | (1 << i) : m), 0)));
@@ -52,10 +59,12 @@ export const FAMILIES = Object.freeze([
   { id: 'head', name: 'HEADWEAR NIGHT', slot: SL_HEAD, main: [P_CAP, P_COWBOY, P_PHONES], side: [P_SHADES] },
   { id: 'hands', name: 'HANDS NIGHT', slot: SL_BIG, main: [P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX], side: [P_GLOW, P_PHONE] },
   { id: 'jacket', name: 'JACKET NIGHT', slot: SL_TORSO, main: [P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK], side: [P_PARROT] },
-  { id: 'wrist', name: 'WRISTBAND NIGHT', slot: SL_WRIST, main: [P_GREEN, P_PINK, P_BLUE, P_ORANGE], side: [P_TICKET] },
+  { id: 'wrist', name: 'WRISTBAND NIGHT', slot: SL_WRIST, main: [P_RED, P_YELLOW, P_GREEN, P_BLUE], side: [P_TICKET] },
 ]);
 /** what a guest wears from the slots tonight's rules do NOT read (percent a slot; the texture of the street). B2a: hand things come
- * out on HANDS NIGHT only, outfits + parrots on JACKET NIGHT only (0 here) — their sprites are fetched on that night alone. */
+ * out on HANDS NIGHT only, outfits + parrots on JACKET NIGHT only (0 here) — their sprites are fetched on that night alone.
+ * B2a-FIX 2 — NOTHING THAT PASSES FOR THE RULE: a guest carries AT MOST ONE extra thing tonight's rules don't read (a texture prop OR a
+ * trait of their own — night.js#dress + buildGuest), never a look-alike of a rule prop (night.js#lookalike). */
 export const TEXTURE = Object.freeze([
   { slot: SL_HEAD, pct: 16, of: [P_CAP, P_COWBOY, P_PHONES] },
   { slot: SL_FACE, pct: 10, of: [P_SHADES] },
@@ -63,7 +72,7 @@ export const TEXTURE = Object.freeze([
   { slot: SL_BIG, pct: 0, of: [P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX] },
   { slot: SL_SMALL, pct: 0, of: [P_GLOW, P_PHONE] },
   { slot: SL_SHOULDER, pct: 0, of: [P_PARROT] },
-  { slot: SL_WRIST, pct: 20, of: [P_GREEN, P_PINK, P_BLUE, P_ORANGE] },
+  { slot: SL_WRIST, pct: 20, of: [P_RED, P_YELLOW, P_GREEN, P_BLUE] },
 ]);
 
 // ---- THE CAST (B2a): a guest's `look` = body | hue << 3 | variant << 6 — body 0–6 = one of the seven rendered guests, in this order.
@@ -78,7 +87,7 @@ export const BODIES = Object.freeze(['snow', 'rain', 'victoria', 'ellie', 'rex',
 //  AUTOMATIC CHECK / the tile-by-tile review fails is banned HERE — docs/games/passes/bouncer-b2a-fix1.md "THE BAN TABLE". The four
 //  OUTFITS a body never wears are not packed either: scripts/bouncer-render/bn_common.py#OUTFIT_SKIP — tests/bouncer-lab.test.mjs holds
 //  the two lists together. RAIN bans nothing: the walk to the next body always ends.)
-const TOPS = (1 << P_LEATHER) | (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK), CUFFS = (1 << P_GREEN) | (1 << P_PINK) | (1 << P_BLUE) | (1 << P_ORANGE);
+const TOPS = (1 << P_LEATHER) | (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK), CUFFS = (1 << P_RED) | (1 << P_YELLOW) | (1 << P_GREEN) | (1 << P_BLUE);
 const HELD = (1 << P_UMBRELLA) | (1 << P_BOARD) | (1 << P_BALLOON) | (1 << P_BOOMBOX) | (1 << P_GLOW) | (1 << P_PHONE) | (1 << P_TICKET);
 export const BAN = Object.freeze([
   (1 << P_LEATHER) | (1 << P_CAP),                                            // snow: black leather over his own dark tee; a cap on the skull leaves his quiff standing through its crown, a dark gap over its peak (the review)
@@ -119,13 +128,15 @@ export const WEATHERS = Object.freeze(['DRIZZLE', 'DOWNPOUR', 'FOG', 'AFTER THE 
 
 // ---- THE HOUSE RULES. 0 = no house rule: the sim's PLAIN NIGHT + the lab's FORCE — never a day's pick.
 export const H_PLAIN = 0, H_PAIRS = 1, H_DOUBLE = 2, H_SAME = 3, H_DARK = 4, H_FLIP = 5, H_VIP = 6, H_DECOY = 7;
+/** the house rules a DAY never picks (B2a-FIX 2: EARLY FLIP is dropped — the lab's FORCE may still ask for it; its flips come from `flipFrom` like every night's) */
+export const H_NEVER = Object.freeze([H_FLIP]);
 export const HOUSES = Object.freeze([
   { id: 'plain', name: 'NO HOUSE RULE', line: 'A plain night at the door', mark: '·' },
   { id: 'pairs', name: 'PAIRS ALL NIGHT', line: 'They come in twos from the first guest — BOTH must pass', mark: '2' },
   { id: 'double', name: 'DOUBLE TROUBLE', line: 'TWO troublemakers are banned tonight', mark: '!!' },
   { id: 'same', name: 'SAME AS LAST', line: 'Some signs say SAME AS LAST: in only if they match the guest before', mark: '=' },
   { id: 'dark', name: 'SIGN GOES DARK', line: 'The sign cuts out — keep the rule in your head', mark: '◐' },
-  { id: 'flip', name: 'EARLY FLIP', line: 'The rule flips early and often', mark: '⇄' },
+  { id: 'flip', name: 'OFTEN FLIPPED', line: 'From guest 40, every second sign FLIPS the last one', mark: '⇄' },
   { id: 'vip', name: 'VIP RUSH', line: 'Gold stars everywhere — a VIP always gets in', mark: '★' },
   { id: 'decoy', name: 'DECOY NIGHT', line: 'Lookalikes all night — ONE trait is not banned', mark: '?' },
 ]);
@@ -163,58 +174,63 @@ export const TUNE = Object.freeze({
   banned: 1,         // BANNED TONIGHT is in play (DECOY NIGHT needs it)
   intro: 120,        // the troublemaker's flash at the start of every try, ticks (2 s); taps do nothing in it
   intro2: 150,       // … with TWO troublemakers (DOUBLE TROUBLE)
-  buzz: 30,          // a strike pauses the line on the buzzer (0.5 s)
-  flick: 30,         // the sign flickers (0.5 s), THEN changes
-  lock: 8,           // a guest can be called from this many ticks after stepping up (a double tap never calls a guest unseen)
+  // ---- THE SHIFT CLOCK (B2a-FIX 2 — the owner: it replaces the window a guest had, no more TOO SLOW). It runs ONLY while a party stands
+  // at the rope, callable — never while the line walks, never in a rule change's beat or a miss's pause. The clock at 0 ends the run.
+  shift: 3600,       // the clock a run starts with, ticks (60 s)
+  addRight: 60,      // a right call on one guest: + this (1 s)
+  addPair: 120,      // … on a pair: + this (2 s)
+  lose: 300,         // a wrong call: a strike AND − this (5 s)
+  buzz: 90,          // A MISS stops the game (1.5 s): the clock frozen, taps ignored, the miss card + the ring held
+  beat: 90,          // A RULE CHANGE IS ITS OWN BEAT (1.5 s): the line empty, THE NEW RULE big in the middle, the clock frozen, taps ignored
+  walk: 36,          // the NEXT party's walk to the rope, ticks (0.6 s) — a fixed pace, never on the clock …
+  clear: 15,         // … the first this many of it the next party waits: the guest who leaves is gone first (THE LINE MOVES CLEAN)
+  lock: 8,           // THE LAB's PRESS QUEUE: a tap made while the party walks up waits for the rope only once they have walked this far
+                     // past `clear` (earlier — a double tap — it is dropped: a guest is never called unseen)
   from: 0,           // THE LAB's "start further up the line": guests skipped
-  speedPct: 100,     // THE LAB's speed ×: percent (150 = the line half again as fast)
-  // ---- THE CURVE: walk = the ticks a guest takes to reach the rope · win = their window AT the rope (then TOO SLOW).
-  // value(tier) = min + (first − min) × K / (K + tier − 1), K in TENTHS: fast at first, then it flattens toward `min` — it never gets
-  // there (no wall)
-  walk0: 30, walkMin: 9, walkK: 20,
-  win0: 120, winMin: 16, winK: 20,
-  tierStep: 30,
-  freshAdd: 24,      // the first guest under a new rule waits this much longer (the new sign has to be read)
-  pairWin: 130,      // a PAIR waits this percent of a single's window (two guests to read)
-  slowN: 2,          // after a NEW combined rule the line slows for this many guests …
-  slowPct: 150,      // … to this percent of their walk + window
+  speedPct: 100,     // THE LAB's speed ×: the walk's pace, percent (150 = the line walks half again as fast)
+  tierStep: 30,      // THE SPEED TIERS (the points): past the tier table one more tier every this many guests, for ever
   // ---- THE SCORE
   base: 10,          // a right call = base × the speed tier × the streak multiplier
   streak2: 5, streak3: 12, streak4: 20,   // right calls in a row for ×2 · ×3 · ×4 (THE CAP)
   freshX: 3,         // the first right call after a rule change: + this × (base × tier)
   pairPts: 200,      // a pair's right call, percent of a single's
   banX: 5,           // turning the troublemaker away: + this × (base × tier)
-  // ---- THE RULE CHANGES (guests between two changes)
-  chg0Lo: 6, chg0Hi: 8,       // the first change
-  flip0Lo: 3, flip0Hi: 4,     // … on EARLY FLIP
-  gapLo: 8, gapHi: 14,        // early
-  lateLo: 5, lateHi: 9,       // late
+  // ---- THE RULE CHANGES (guests between two changes — never fewer than 7)
+  chg0Lo: 10, chg0Hi: 12,     // the first change
+  gapLo: 10, gapHi: 15,       // early
+  lateLo: 7, lateHi: 11,      // late
   lateFrom: 6, lateFull: 12,  // the change number the gaps start shrinking at · are fully late at
-  // ---- WHAT ARRIVES WHEN (the guest index a new thing may first appear at)
+  // ---- WHAT ARRIVES WHEN (the guest index a new thing may first appear at). THE GENTLE FIRST MINUTE (the owner): the first 20 guests see
+  // single rules only — no pairs, no combined rule, no SAME AS LAST, no dark sign, no decoy, no VIP; the troublemaker from guest 25.
+  combiFrom: 20,     // a COMBINED rule
+  sameFrom: 20,      // SAME AS LAST (its house rule)
+  flipFrom: 40,      // a STRAIGHT OPPOSITE ("X GET IN" ↔ "NO X" — any prop of the last rule turned round): never before; its sign says FLIPPED
   pairsFrom: 30,     // PAIRS (layer 4)
+  pairAllFrom: 20,   // … on PAIRS ALL NIGHT
   darkFrom: 70,      // THE SIGN GOES DARK
-  cflipFrom: 100,    // a flip INSIDE a combined rule ("CAPS + NO SUNGLASSES")
+  darkNightFrom: 20, // … on SIGN GOES DARK
+  cflipFrom: 100,    // a flip INSIDE a combined rule ("BALL CAPS + NO SUNGLASSES")
   vipPairFrom: 130,  // a VIP inside a pair
   // ---- THE LINE (percents)
   passPct: 50,       // a guest passes the rule
   nearPct: 70,       // a guest who fails a combined rule wears ONE of the two
   pairPct: 26, pairAllPct: 48,
   pairBoth: 45, pairOne: 40,          // a pair: both pass · exactly one fails (the rest: both fail)
-  vipFrom: 4, vipPct: 6, vipRushPct: 18,
+  vipFrom: 20, vipPct: 6, vipRushPct: 18,
   vipFail: 70,       // a VIP breaks the rule this often (the star is what lets them in)
-  decoyPct: 6, decoyNightPct: 18,
+  decoyFrom: 20, decoyPct: 6, decoyNightPct: 18,
   decoyPass: 65,     // a decoy passes the rule this often (turning them away = the strike)
-  traitPct: 12,      // a guest carries some trait of an area (never the banned two together)
+  traitPct: 12,      // a guest carries some trait of an area (never the banned two together) — AT MOST ONE extra thing in all
   wearMain: 78,      // tonight's family: a guest wears one of its `main` props
   wearSide: 45,      // … and its `side` prop
   // ---- BANNED TONIGHT
-  banFrom: 15, banSpan: 22,           // the troublemaker's first visit: guest banFrom … banFrom + banSpan − 1
+  banFrom: 25, banSpan: 22,           // the troublemaker's first visit: guest banFrom … banFrom + banSpan − 1
   banBack: 45, banBackSpan: 40,       // the return (once): this much later
   // ---- THE SIGN GOES DARK
   darkPct: 22, darkNightPct: 55,      // a stretch between two changes has a dark spell
   darkLo: 3, darkHi: 5,               // … of this many guests
   // ---- SAME AS LAST (the house rule): a change is a SAME AS LAST sign this often (from the 3rd change)
   samePct: 30,
-  // ---- THE MATCH CLOCK (B4): one "guest" of the schedule every this many ticks
+  // ---- THE MATCH CLOCK (B4): one "guest" of the schedule every this many ticks (a change that falls due lands at the next guest's step)
   clockPer: 54,
 });

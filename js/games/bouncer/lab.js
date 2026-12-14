@@ -18,8 +18,8 @@
 //               the tests' + the speed check's player) · ?auto=1 (no cards: straight in, again after every end) · ?how=1 · ?panel=1 · ?dpr=N
 //               · ?grey (the grey boxes) · ?read (THE READABILITY TEST; its own ?ms=)
 import { h } from '../../ui/dom.js';
-import { createRun, resetRun, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, packLog, unpackLog, multOf, walkOf, winOf,
-  MODE_CLOCK, MODE_COUNT, PH_INTRO, PH_WALK, PH_WAIT, EV_RIGHT, EV_WRONG, EV_SLOW, EV_NEXT, EV_FLICK, EV_RULE, EV_OVER, EV_START } from './engine.js';
+import { createRun, resetRun, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, packLog, unpackLog, multOf, clearOf,
+  MODE_CLOCK, MODE_COUNT, PH_INTRO, PH_WALK, PH_WAIT, EV_RIGHT, EV_WRONG, EV_TIME, EV_NEXT, EV_BEAT, EV_RULE, EV_OVER, EV_START, END_CLOCK } from './engine.js';
 import { createNight, resetNight, ensureSched, ruleWords, ruleB, ruleBW, ruleSame, traitOf, mainItem, explain, LM, F_PAIR, FAMILIES, HOUSES, WEATHERS, WHY_VIP, WHY_BANNED } from './night.js';
 import { TUNE, TICK_HZ, TRAITS, PROPS, IN_NONE, IN_AWAY, IN_LET, P_CAP, P_VIP } from './tuning.js';
 import { createBot, resetBot, botInput, SKILLS } from './bot.js';
@@ -187,8 +187,7 @@ function hudAll() {
 }
 function hudSpeed() {
   // the bar = how far THE CURVE has fallen from its start toward its floor (it never fills: no wall)
-  const now = walkOf(R, R.tier) + winOf(R, R.tier), first = walkOf(R, 1) + winOf(R, 1), floor = Math.floor((T.walkMin + T.winMin) * 100 / T.speedPct);
-  speedI.style.transform = `scaleX(${Math.max(0.04, Math.min(1, (first - now) / (first - floor)))})`;
+  speedI.style.transform = `scaleX(${Math.min(1, R.tier / 12)})`;
   speedT.textContent = `SPEED ${R.tier}`;
 }
 const flip = el => { el.dataset.k = el.dataset.k === 'a' ? 'b' : 'a'; };
@@ -264,7 +263,7 @@ function end() {
   if (!ghost && !bot && r.score > best) { best = r.score; try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ } }
   eNum.textContent = String(r.score); eIn.textContent = String(r.lets); eOut.textContent = String(r.aways); eBest.textContent = String(r.best);
   const secs = Math.floor(r.endTick / TICK_HZ); eTime.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`; eTop.textContent = ghost || bot ? '—' : String(best);   // (a bot's / a played-back run is not yours)
-  eCause.textContent = `${r.wrongs} wrong call${r.wrongs === 1 ? '' : 's'} · ${r.slows} too slow`; eWhy.textContent = `The last strike: ${lastStrike} — ${lastWhy} (the sign said ${missRule >= 0 ? ruleWords(missRule) : '…'})`;
+  eCause.textContent = `${r.wrongs} wrong call${r.wrongs === 1 ? '' : 's'}${r.cause === END_CLOCK ? ' · the clock ran out' : ''}`; eWhy.textContent = `The last strike: ${lastStrike} — ${lastWhy} (the sign said ${missRule >= 0 ? ruleWords(missRule) : '…'})`;
   window.__bn.last = { seed, ...r, log, same, line, ghost: !!ghost };
   window.__bn.runs++;
   ghost = null;
@@ -305,12 +304,12 @@ function onTick(g, now) {
   if (!ev) return;
   if (ev & EV_START) { banned.hidden = true; sign.classList.remove('is-wait'); }
   if (ev & EV_RIGHT) { view.call(g, R.evSide, 1, now); hudAll(); }
-  if (ev & (EV_WRONG | EV_SLOW)) {
+  if (ev & EV_WRONG) {
     held = g;
     // (THE MISS CARD: its words + its ring are made HERE, once, from the rule the miss was judged by — R.rule can not change under
     //  it: the engine takes no rule change while the buzzer holds the line; a change that is due starts as the next party steps up)
     const x = explain(R.N, g, R.rule);
-    lastStrike = ev & EV_SLOW ? 'TOO SLOW' : 'WRONG CALL'; lastWhy = callWords(x, R.rule); missRule = R.rule;
+    lastStrike = 'WRONG CALL'; lastWhy = callWords(x, R.rule); missRule = R.rule;
     buzz.classList.toggle('is-low', ringIt(g, x));
     buzzT.textContent = lastStrike; buzzW.textContent = lastWhy; buzz.classList.add('is-on');   // (up for as long as the line stands: the engine's own half second)
     hudAll();
@@ -320,8 +319,8 @@ function onTick(g, now) {
     hudSpeed(); if (ruleSame(R.rule)) view.sign(R.rule, lastProp());
     const pr = (R.N.gF[R.i & LM] & F_PAIR) !== 0; if (pr !== pairUp) { pairUp = pr; pairEl.hidden = !pr; }
   }
-  if (ev & EV_FLICK) { sign.classList.remove('is-dark'); lastDark = 0; sign.classList.add('is-flick'); }
-  if (ev & EV_RULE) { paintSign(); sign.classList.remove('is-flick'); hudSpeed(); }
+  if (ev & EV_BEAT) { sign.classList.remove('is-dark'); lastDark = 0; sign.classList.add('is-flick'); paintSign(); }
+  if (ev & EV_RULE) { sign.classList.remove('is-flick'); hudSpeed(); }
   if (ev & EV_OVER) end();
 }
 function oneTick(now) {
@@ -329,8 +328,9 @@ function oneTick(now) {
   if (bot) inp = botInput(bot, R);
   else if (ghost) { if (gAt < ghost.length && ghost[gAt + 2] === R.t + 1) { inp = ghost[gAt + 1]; gAt += 3; } }
   else if (qN) {
-    if (R.ph === PH_WALK || R.ph === PH_WAIT) { if (canCall(R)) { inp = Q[qH]; mine = true; } }   // (inside THE LOCK: the tap waits)
-    else { qN = 0; pPending = 0; }                                                              // (the intro, the buzzer, the flicker: dropped)
+    if (canCall(R)) { inp = Q[qH]; mine = true; }                                                      // (AT THE ROPE: the call)
+    else if (R.ph === PH_WALK && R.walk - R.wk >= clearOf(T) + T.lock) { /* the party is walking up in plain view: the tap waits for the rope */ }
+    else { qN = 0; pPending = 0; }                                                                     // (the intro, a beat, a miss, the line still clearing: dropped)
   }
   const g = R.i, took = tick(R, inp);
   if (mine) { qH = (qH + 1) & 7; qN--; if (took) pTook = 1; else pPending = 0; }

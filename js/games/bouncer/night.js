@@ -6,7 +6,7 @@
 // A party's dice come from (seed, take, its index) alone: the same guest whoever asks, however far ahead.
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, LOOK_T, WIDE, PAIR_WIDE, TRAITS, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, P_CAP, P_COWBOY, P_SHADES, P_VIP,
-  H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
+  H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, H_NEVER, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
 
 /** the line's ring (parties) · the schedule's room (changes — 30:00 at a change every 5 guests never fills it) · built this far ahead */
 export const LN = 64, LM = LN - 1, CH = 4096, AHEAD = 8;
@@ -59,18 +59,18 @@ function familyMask(family) {
 
 export function createNight() {
   return {
-    seed: 0, take: 0, T: TUNE, weather: 0, family: 0, house: 0, clash: 0, walkK: 0, winK: 0, win0: 0,
+    seed: 0, take: 0, T: TUNE, weather: 0, family: 0, house: 0, clash: 0,
     nban: 0, banT: new Int32Array(2), banL: new Int32Array(2), banAt: new Int32Array(4),
-    sAt: new Int32Array(CH), sLen: new Int32Array(CH), sRule: new Int32Array(CH), sKind: new Int32Array(CH), sDark: new Int32Array(CH), sn: 0, srng: 0,
+    sAt: new Int32Array(CH), sLen: new Int32Array(CH), sRule: new Int32Array(CH), sKind: new Int32Array(CH), sDark: new Int32Array(CH), sFlip: new Int32Array(CH), sn: 0, srng: 0,
     gP0: new Int32Array(LN), gT0: new Int32Array(LN), gL0: new Int32Array(LN), gP1: new Int32Array(LN), gT1: new Int32Array(LN), gL1: new Int32Array(LN),
     gF: new Int32Array(LN), gen: 0, gseg: 0,
   };
 }
 
-/** the house rules a prop family can meet (THE COMPATIBILITY TABLE) */
+/** the house rules a prop family can meet on a DAY (THE COMPATIBILITY TABLE; never one a day never picks — H_NEVER: EARLY FLIP) */
 export function housesFor(family, T = TUNE) {
   const out = [];
-  for (let h = 1; h < HOUSES.length; h++) if (!CLASH[FAMILIES[family].id].includes(h) && (h !== H_DECOY || T.banned)) out.push(h);
+  for (let h = 1; h < HOUSES.length; h++) if (!CLASH[FAMILIES[family].id].includes(h) && !H_NEVER.includes(h) && (h !== H_DECOY || T.banned)) out.push(h);
   return out;
 }
 
@@ -87,11 +87,8 @@ export function resetNight(N, seed, T = TUNE, opts = {}) {
   x = nextRng(x);
   const ok = housesFor(N.family, T), forced = Number.isInteger(opts.house) && opts.house >= 0 && opts.house < HOUSES.length;
   N.house = forced ? opts.house : ok[x % ok.length];
-  N.clash = forced && N.house !== 0 && !ok.includes(N.house) ? 1 : 0;
-  // ---- THE RAMP: the window's curve leans a little earlier / later, a little wider / tighter (the day's own)
-  x = nextRng(x); N.winK = T.winK + ((x % 3) - 1) * 2;
-  x = nextRng(x); N.win0 = T.win0 + ((x % 3) - 1) * 6;
-  N.walkK = T.walkK;
+  N.clash = forced && N.house !== 0 && !ok.includes(N.house) && !H_NEVER.includes(N.house) ? 1 : 0;
+  // (B2a-FIX 2: no window a guest, so no day's ramp of it — THE SHIFT CLOCK is the same for every night)
   // ---- BANNED TONIGHT: one troublemaker (DOUBLE TROUBLE: two) = ONE trait in each of TWO areas
   N.nban = T.banned ? (N.house === H_DOUBLE ? 2 : 1) : 0;
   N.banT[0] = 0; N.banT[1] = 0; N.banL[0] = 0; N.banL[1] = 0;
@@ -131,34 +128,50 @@ export function resetNight(N, seed, T = TUNE, opts = {}) {
 // ---- THE RULE SCHEDULE --------------------------------------------------------------------------------------------------------------
 const pickOther = (list, x, not) => { let i = x % list.length; if (list[i] === not) i = (i + 1) % list.length; return list[i]; };
 
+/**
+ * does `rule` TURN ROUND a prop of the rule before it — A STRAIGHT OPPOSITE ("X GET IN" ↔ "NO X": a prop both signs name, wanted on one
+ * and not on the other)? B2a-FIX 2 (the owner: "skateboard, no skateboard — you got that one wrong, and you can't even tell"): never
+ * before guest `flipFrom`; from it, such a change is a FLIPPED sign (sFlip — the sign says FLIPPED in big letters).
+ */
+export function turned(prev, rule) {
+  if (prev < 0 || ruleSame(prev) || ruleSame(rule)) return 0;
+  const pa = ruleA(prev), paw = ruleAW(prev), pb = ruleB(prev), pbw = ruleBW(prev);
+  const turns = (p, w) => (p === pa && w !== paw) || (pb >= 0 && p === pb && w !== pbw);
+  return turns(ruleA(rule), ruleAW(rule)) || (ruleB(rule) >= 0 && turns(ruleB(rule), ruleBW(rule))) ? 1 : 0;
+}
+
 function addChange(N) {
   const c = N.sn, T = N.T, F = FAMILIES[N.family];
   if (c >= CH) return false;
   let x = N.srng;
   const at = c === 0 ? 0 : N.sAt[c - 1] + N.sLen[c - 1];
-  const prev = c ? N.sRule[c - 1] : -1, pk = c ? N.sKind[c - 1] : -1;
-  // ---- what kind of change: the layers arrive in order (simple → flip → combined), then a mix that leans harder
+  const prev = c ? N.sRule[c - 1] : -1, pk = c ? N.sKind[c - 1] : -1, flipOk = at >= T.flipFrom;
+  // ---- what kind of change. THE GENTLE FIRST MINUTE + NO STRAIGHT OPPOSITE EARLY (B2a-FIX 2): sign 1 · 2 · 3 = one prop each (a change
+  // goes to ANOTHER prop: "COWBOY HATS GET IN → NO BALL CAPS") · sign 4 = the first COMBINED rule (guest ≥ 30) · sign 5 = one prop · sign 6
+  // = the first FLIPPED sign (sign 5 turned round, guest ≥ 50) · then a mix that leans harder (simple 20 % · flip 25 % · combined 30 % ·
+  // a flip inside a combined rule 25 %) — a flip never before `flipFrom`, a flip inside a combined rule never before `cflipFrom`.
   let kind;
-  if (c === 0) kind = K_SIMPLE;
-  else if (c === 1) kind = K_FLIP;
-  else if (c === 2) kind = K_SIMPLE;
-  else if (c === 3) { x = nextRng(x); kind = N.house === H_FLIP || x % 100 < 50 ? K_FLIP : K_SIMPLE; }
-  else if (c === 4) kind = K_COMBI;
+  if (c <= 2) kind = K_SIMPLE;
+  else if (c === 3) kind = K_COMBI;
+  else if (c === 4) kind = K_SIMPLE;
+  else if (c === 5) kind = flipOk ? K_FLIP : K_SIMPLE;
   else {
     x = nextRng(x);
     const r = x % 100;
     kind = r < 20 ? K_SIMPLE : r < 45 ? K_FLIP : r < 75 ? K_COMBI : K_CFLIP;
     if (kind === K_CFLIP && at < T.cflipFrom) kind = K_COMBI;
-    if (N.house === H_FLIP && (c & 1)) kind = K_FLIP;   // EARLY FLIP: every second sign is the last one flipped
+    if (N.house === H_FLIP && (c & 1)) kind = K_FLIP;   // (OFTEN FLIPPED — the lab's force only: every second sign is the last one flipped)
   }
-  if (N.house === H_SAME && c >= 3 && c !== 4 && pk !== K_SAME) { x = nextRng(x); if (x % 100 < T.samePct) kind = K_SAME; }
+  if ((kind === K_FLIP || kind === K_CFLIP) && !flipOk) kind = kind === K_FLIP ? K_SIMPLE : K_COMBI;
+  if ((kind === K_COMBI || kind === K_CFLIP) && at < T.combiFrom) kind = K_SIMPLE;
+  if (N.house === H_SAME && c >= 2 && c !== 3 && pk !== K_SAME && at >= T.sameFrom) { x = nextRng(x); if (x % 100 < T.samePct) kind = K_SAME; }
   // ---- the rule itself
   const pa = prev >= 0 && !ruleSame(prev) ? ruleA(prev) : -1, pb = prev >= 0 && !ruleSame(prev) ? ruleB(prev) : -1;
   let rule = 0;
-  if (kind === K_FLIP) {
-    if (pk === K_SAME || prev < 0) kind = K_SIMPLE;
-    else if (pb < 0) rule = ruleOf(pa, ruleAW(prev) ^ 1);                        // the rule reverses
-    else if (at >= T.cflipFrom || N.house === H_FLIP) { rule = ruleOf(pa, 1, pb, ruleBW(prev) ^ 1); kind = ruleBW(prev) ? K_CFLIP : K_COMBI; }   // a flip INSIDE a combined rule (and back)
+  if (kind === K_FLIP || kind === K_CFLIP) {
+    if (prev < 0 || ruleSame(prev)) kind = K_SIMPLE;
+    else if (pb < 0) { if (kind === K_FLIP) rule = ruleOf(pa, ruleAW(prev) ^ 1); }                 // the one-prop rule turns round (a K_CFLIP on it: a fresh combined rule with a NOT, below)
+    else if (at >= T.cflipFrom) { rule = ruleOf(pa, 1, pb, ruleBW(prev) ^ 1); kind = K_CFLIP; }   // a flip INSIDE a combined rule (and back)
     else kind = K_SIMPLE;
   }
   if (kind === K_SIMPLE) {
@@ -167,34 +180,39 @@ function addChange(N) {
     for (let guard = 0; guard < n && (a === pa || a === pb); guard++) { i = (i + 1) % n; a = i < F.main.length ? F.main[i] : F.side[i - F.main.length]; }
     x = nextRng(x); rule = ruleOf(a, x % 100 < 65 ? 1 : 0);
   } else if (kind === K_COMBI || (kind === K_CFLIP && rule === 0)) {
-    x = nextRng(x); let a = F.main[x % F.main.length];
-    x = nextRng(x); const b = F.side[x % F.side.length];
-    if (kind === K_COMBI) rule = ruleOf(a, 1, b, 1);
-    else { x = nextRng(x); rule = x & 1 ? ruleOf(a, 1, b, 0) : ruleOf(b, 1, a, 0); }   // the wanted one first: "CAPS + NO SUNGLASSES"
-    if (rule === prev) {   // a change CHANGES the rule: the same sign again → its main prop's neighbour
-      a = pickOther(F.main, x >>> 8, a);
-      rule = kind === K_COMBI ? ruleOf(a, 1, b, 1) : ruleA(prev) === b ? ruleOf(b, 1, a, 0) : ruleOf(a, 1, b, 0);
+    // a combined rule: a main prop + the side prop — never one that turns round a prop of the last sign (that is only ever a FLIP),
+    // never the last sign again. Tried in a fixed order from the dice: each main prop, the side wanted then not (the wanted one first).
+    x = nextRng(x); const a0 = x % F.main.length;
+    x = nextRng(x); const b0 = x % F.side.length;
+    x = nextRng(x); const not = kind === K_CFLIP ? x & 1 : -1;   // (K_CFLIP: which way round — "BALL CAPS + NO SUNGLASSES" · "SUNGLASSES + NO BALL CAPS")
+    rule = -1;
+    for (let k = 0; k < F.main.length * F.side.length * 2 && rule < 0; k++) {
+      const a = F.main[(a0 + (k >> 1)) % F.main.length], b = F.side[(b0 + Math.floor(k / (2 * F.main.length))) % F.side.length], alt = k & 1;
+      const r = kind === K_COMBI ? (alt ? ruleOf(a, 1, b, 0) : ruleOf(a, 1, b, 1)) : (not ^ alt ? ruleOf(a, 1, b, 0) : ruleOf(b, 1, a, 0));
+      if (r !== prev && !turned(prev, r)) rule = r;
     }
+    if (rule < 0) { kind = K_SIMPLE; x = nextRng(x); const a = pickOther(F.main, x, pa); rule = ruleOf(a, a === pb ? ruleBW(prev) : 1); }
   } else if (kind === K_SAME) rule = R_SAME;
-  // ---- how many guests until the next change: uneven, shorter late
+  // ---- how many guests until the next change: uneven, shorter late (never fewer than `lateLo`)
   let lo, hi;
-  if (c === 0) { lo = N.house === H_FLIP ? T.flip0Lo : T.chg0Lo; hi = N.house === H_FLIP ? T.flip0Hi : T.chg0Hi; }
+  if (c === 0) { lo = T.chg0Lo; hi = T.chg0Hi; }
   else {
     const span = T.lateFull - T.lateFrom, f = c <= T.lateFrom ? 0 : c >= T.lateFull ? span : c - T.lateFrom;
     lo = T.gapLo - Math.floor((T.gapLo - T.lateLo) * f / span); hi = T.gapHi - Math.floor((T.gapHi - T.lateHi) * f / span);
   }
   x = nextRng(x); const len = lo + (x % (hi - lo + 1));
-  // ---- THE SIGN GOES DARK for a few guests inside this stretch (never at a change: the sign is lit when it flickers)
+  // ---- THE SIGN GOES DARK for a few guests inside this stretch (never at a change: the sign is lit when it changes; never in the gentle
+  // first minute)
   let dark = 0;
   x = nextRng(x);
   const pct = N.house === H_DARK ? T.darkNightPct : T.darkPct;
-  if (kind !== K_SAME && ((N.house === H_DARK && c >= 1) || at >= T.darkFrom) && x % 100 < pct) {
+  if (kind !== K_SAME && ((N.house === H_DARK && c >= 1 && at >= T.darkNightFrom) || at >= T.darkFrom) && x % 100 < pct) {
     x = nextRng(x); const off = 2 + (x & 1);
     x = nextRng(x); let dl = T.darkLo + (x % (T.darkHi - T.darkLo + 1));
     if (off + dl > len - 1) dl = len - 1 - off;
     if (dl >= 2) dark = (off << 8) | dl;
   }
-  N.sAt[c] = at; N.sLen[c] = len; N.sRule[c] = rule; N.sKind[c] = kind; N.sDark[c] = dark; N.sn = c + 1; N.srng = x;
+  N.sAt[c] = at; N.sLen[c] = len; N.sRule[c] = rule; N.sKind[c] = kind; N.sDark[c] = dark; N.sFlip[c] = turned(prev, rule); N.sn = c + 1; N.srng = x;
   return true;
 }
 /** the schedule covers guest g (and the change after it) */
@@ -245,17 +263,29 @@ function setTerm(N, p, prop, has) {
   if (list.length > 1 && roll(100) < 50) p = wear(p, pickOther(list, roll(list.length), prop));
   return p;
 }
+let oExtra = 0;   // dress()'s answer: the guest already carries their ONE extra thing
 function dress(N) {
   const T = N.T, F = FAMILIES[N.family], sideSlot = PROPS[F.side[0]].slot;
   let p = 0;
+  oExtra = 0;
   if (roll(100) < T.wearMain) p |= 1 << F.main[roll(F.main.length)];
   if (roll(100) < T.wearSide) p |= 1 << F.side[roll(F.side.length)];
+  // (B2a-FIX 2 — AT MOST ONE extra thing tonight's rules don't read: the first texture prop that comes up; the dice are thrown all the same)
   for (let i = 0; i < TEXTURE.length; i++) {
     const t = TEXTURE[i];
     if (t.slot === F.slot || t.slot === sideSlot) continue;
-    if (roll(100) < t.pct) p |= 1 << t.of[roll(t.of.length)];
+    if (roll(100) < t.pct) { const k = t.of[roll(t.of.length)]; if (!oExtra) { p |= 1 << k; oExtra = 1; } }
   }
   return p;
+}
+/**
+ * A TRAIT THAT PASSES FOR A RULE PROP tonight (B2a-FIX 2 — NOTHING THAT PASSES FOR THE RULE): on a night whose rules can read SUNGLASSES
+ * round glasses never appear; on a night whose rules can read a hat, a BANDANA never appears (a red glance on the head — THE BAN TABLE
+ * already says so of Rex). The troublemaker never carries either on such a night (resetNight: FACE = the moustache + NECK).
+ */
+export function lookalike(N, area, trait) {
+  const m = familyMask(N.family);
+  return (area === TA_FACE && trait === 1 && (m & SHADES) !== 0) || (area === TA_HAIR && trait === 2 && (m & HATS) !== 0);
 }
 /** bend a dressed guest to PASS / BREAK the rule (`prev` = the main prop of the guest before, for SAME AS LAST) */
 function bend(N, p, rule, pass, prev) {
@@ -309,16 +339,18 @@ function buildGuest(N, rule, role, k, pass, prev, must) {
     return;
   }
   p = bend(N, dress(N), rule, pass, prev);
+  let extra = oExtra;
   if (role === 1) p = wear(p, P_VIP);
   if (must && mainItem(N, p) < 0 && !(p & VIP)) p = giveMain(N, p, rule, prev);
-  // some trait of their own — never one a troublemaker wears (a decoy is made on purpose, below), never a hidden one
+  // some trait of their own — never one a troublemaker wears (a decoy is made on purpose, below), never a hidden one, never one that
+  // passes for a rule prop tonight, and only when they carry no other extra thing (AT MOST ONE)
   for (let a = 0; a < 3; a++) {
     if (roll(100) >= T.traitPct) continue;
     const tr = 1 + roll(TRAITS[a].length);
-    if (hides(p, a, tr)) continue;
+    if (extra || hides(p, a, tr) || lookalike(N, a, tr)) continue;
     let banned = false;
     for (let j = 0; j < N.nban; j++) if (traitOf(N.banT[j], a) === tr) banned = true;
-    if (!banned) t |= tr << (a * 2);
+    if (!banned) { t |= tr << (a * 2); extra = 1; }
   }
   let lookAv = 0;   // the bodies a decoy must not be: their own look IS the troublemaker's other trait
   if (role === 2 && N.nban) {
@@ -353,7 +385,8 @@ function buildParty(N, i) {
   const pairRoll = roll(100);
   // (B2a-FIX 1: … and never on HANDS NIGHT, unless the lab forces PAIRS ALL NIGHT on it — two guests side by side, each with an open
   //  umbrella, do not fit a doorway 0.78 m wide at any size worth judging: THE COMPATIBILITY TABLE's own reason, for every pair)
-  const pair = !ban && !ruleSame(rule) && !ruleSame(next) && (N.house === H_PAIRS || (i >= T.pairsFrom && FAMILIES[N.family].slot !== SL_BIG)) && pairRoll < (N.house === H_PAIRS ? T.pairAllPct : T.pairPct);
+  // (B2a-FIX 2 — THE GENTLE FIRST MINUTE: no pair before guest `pairsFrom`; PAIRS ALL NIGHT from `pairAllFrom`)
+  const pair = !ban && !ruleSame(rule) && !ruleSame(next) && (N.house === H_PAIRS ? i >= T.pairAllFrom : i >= T.pairsFrom && FAMILIES[N.family].slot !== SL_BIG) && pairRoll < (N.house === H_PAIRS ? T.pairAllPct : T.pairPct);
   let f = pair ? F_PAIR : 0;
   const must = ruleSame(next) === 1;   // the guest before a SAME AS LAST sign always wears one of tonight's main props: there is something to match
   if (ban) {
@@ -371,7 +404,7 @@ function buildParty(N, i) {
       let role = 0, pass = g ? passB : passA;
       const r = roll(100), vipPct = N.house === H_VIP ? T.vipRushPct : T.vipPct, decoyPct = N.house === H_DECOY ? T.decoyNightPct : T.decoyPct;
       if (i >= T.vipFrom && (!pair || i >= T.vipPairFrom) && r < vipPct) { role = 1; if (!pair) pass = roll(100) >= T.vipFail; }
-      else if (N.nban && r < vipPct + decoyPct) { role = 2; if (!pair) pass = roll(100) < T.decoyPass; }
+      else if (N.nban && i >= T.decoyFrom && r < vipPct + decoyPct) { role = 2; if (!pair) pass = roll(100) < T.decoyPass; }
       // (A PAIR STANDS SIDE BY SIDE WITH A CLEAR GAP: its first guest is one who can stand beside somebody, its second fits beside them)
       NV = pair ? (g === 0 ? tooWide(NARROW) : tooWide(WIDE[N.gL0[m] & 7])) : 0;
       buildGuest(N, rule, role, 0, pass, prev, must);

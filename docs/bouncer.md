@@ -197,22 +197,18 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 | `banned` | 1 | BANNED TONIGHT is in play (DECOY NIGHT needs it) |
 | `intro` | 120 | the troublemaker's flash at the start of every try, ticks (2 s); no tap counts in it |
 | `intro2` | 150 | … with TWO troublemakers (DOUBLE TROUBLE: 2.5 s) |
-| `buzz` | 30 | a strike pauses the line on the buzzer (0.5 s) |
-| `flick` | 30 | the sign flickers (0.5 s), THEN changes |
-| `lock` | 8 | THE LOCK: a party can be called from this many ticks after stepping up (a double tap never calls a guest unseen) |
+| `shift` | 3600 | THE SHIFT CLOCK a run starts with (60 s) — it runs ONLY while a party stands at the rope |
+| `addRight` | 60 | a right call on one guest: + 1 s |
+| `addPair` | 120 | … on a pair: + 2 s |
+| `lose` | 300 | a wrong call: a strike AND − 5 s |
+| `buzz` | 90 | A MISS stops the game (1.5 s): the clock frozen, taps ignored, the miss card + the ring held |
+| `beat` | 90 | A RULE CHANGE IS ITS OWN BEAT (1.5 s): the line empty, the new rule big, the clock frozen, taps ignored |
+| `walk` | 36 | the next party's walk to the rope (0.6 s), a fixed pace, never on the clock … |
+| `clear` | 15 | … the first this many ticks of it the next party waits: the guest who leaves is gone first |
+| `lock` | 8 | THE LAB's PRESS QUEUE: a tap made in the walk waits for the rope only once the party has walked this far past `clear` (earlier: dropped — a double tap never calls a guest unseen) |
 | `from` | 0 | THE LAB's "start further up the line": guests skipped |
-| `speedPct` | 100 | THE LAB's speed ×, percent |
-| `walk0` | 30 | THE CURVE — the walk to the rope at tier 1, ticks |
-| `walkMin` | 9 | … its floor (never reached) |
-| `walkK` | 20 | … how fast it falls (tenths: 20 = half the way down by tier 3) |
-| `win0` | 120 | THE CURVE — the window AT the rope at tier 1, ticks (the day's ramp: ± 6) |
-| `winMin` | 16 | … its floor (never reached) |
-| `winK` | 20 | … how fast it falls (tenths; the day's ramp: ± 2) |
-| `tierStep` | 30 | past the tier table: one more tier every this many guests, for ever |
-| `freshAdd` | 24 | the first guest under a new sign waits this much longer (the sign has to be read) |
-| `pairWin` | 130 | a PAIR waits this percent of a single's window (two to read) |
-| `slowN` | 2 | after a NEW combined rule the line slows for this many guests … |
-| `slowPct` | 150 | … to this percent of their walk + window |
+| `speedPct` | 100 | THE LAB's speed ×: the walk's pace, percent |
+| `tierStep` | 30 | THE SPEED TIERS (the points): past the tier table one more tier every this many guests, for ever |
 | `base` | 10 | a right call = base × the speed tier × the streak multiplier |
 | `streak2` | 5 | right calls in a row for ×2 |
 | `streak3` | 12 | … for ×3 |
@@ -220,18 +216,21 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 | `freshX` | 3 | the first right call after a rule change: + this × (base × tier) |
 | `pairPts` | 200 | a pair's right call, percent of a single's |
 | `banX` | 5 | turning the troublemaker away: + this × (base × tier) |
-| `chg0Lo` | 6 | the first rule change: guest … |
-| `chg0Hi` | 8 | … to |
-| `flip0Lo` | 3 | EARLY FLIP: the first change at guest … |
-| `flip0Hi` | 4 | … to |
-| `gapLo` | 8 | guests between two changes, early … |
-| `gapHi` | 14 | … to |
-| `lateLo` | 5 | … late … |
-| `lateHi` | 9 | … to |
+| `chg0Lo` | 10 | the first rule change after guest … |
+| `chg0Hi` | 12 | … to |
+| `gapLo` | 10 | guests between two changes, early … |
+| `gapHi` | 15 | … to |
+| `lateLo` | 7 | … late … (never fewer) |
+| `lateHi` | 11 | … to |
 | `lateFrom` | 6 | the change number the gaps start shrinking at |
 | `lateFull` | 12 | … are fully late at |
+| `combiFrom` | 20 | a COMBINED rule never before this guest (THE GENTLE FIRST MINUTE) |
+| `sameFrom` | 20 | SAME AS LAST (its night) never before this guest |
+| `flipFrom` | 40 | a STRAIGHT OPPOSITE (a prop of the last sign turned round) never before this guest — then its sign says FLIPPED |
 | `pairsFrom` | 30 | PAIRS (layer 4) from this guest |
+| `pairAllFrom` | 20 | … on PAIRS ALL NIGHT |
 | `darkFrom` | 70 | THE SIGN GOES DARK from this guest |
+| `darkNightFrom` | 20 | … on SIGN GOES DARK |
 | `cflipFrom` | 100 | a flip INSIDE a combined rule from this guest |
 | `vipPairFrom` | 130 | a VIP inside a pair from this guest |
 | `passPct` | 50 | a guest passes the rule, percent |
@@ -240,17 +239,18 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 | `pairAllPct` | 48 | … on PAIRS ALL NIGHT |
 | `pairBoth` | 45 | a pair: both pass, percent |
 | `pairOne` | 40 | … exactly one breaks it (the rest: both do) |
-| `vipFrom` | 4 | a VIP never before this guest |
+| `vipFrom` | 20 | a VIP never before this guest |
 | `vipPct` | 6 | a guest is a VIP, percent |
 | `vipRushPct` | 18 | … on VIP RUSH |
 | `vipFail` | 70 | a VIP breaks the rule this often (the star is what lets them in) |
+| `decoyFrom` | 20 | a decoy never before this guest |
 | `decoyPct` | 6 | a guest is a decoy, percent |
 | `decoyNightPct` | 18 | … on DECOY NIGHT |
 | `decoyPass` | 65 | a decoy passes the rule this often (turning them away = the strike) |
-| `traitPct` | 12 | a guest carries some trait of an area, percent (never a banned one by accident) |
+| `traitPct` | 12 | a guest carries some trait of an area, percent (never a banned one by accident; AT MOST ONE extra thing in all) |
 | `wearMain` | 78 | a guest wears one of tonight's main props, percent |
 | `wearSide` | 45 | … and the side prop |
-| `banFrom` | 15 | the troublemaker's first visit: never before this guest |
+| `banFrom` | 25 | the troublemaker's first visit: never before this guest |
 | `banSpan` | 22 | … within this many guests after |
 | `banBack` | 45 | the return (once): this much later, at least |
 | `banBackSpan` | 40 | … within this many guests after |
@@ -259,7 +259,7 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 | `darkLo` | 3 | a dark spell lasts … guests |
 | `darkHi` | 5 | … to |
 | `samePct` | 30 | SAME AS LAST (its night): a change is its sign this often, percent |
-| `clockPer` | 54 | THE MATCH CLOCK (B4): one "guest" of the schedule every this many ticks |
+| `clockPer` | 54 | THE MATCH CLOCK (B4): one "guest" of the schedule every this many ticks (a change that falls due lands at the next party's step) |
 
 ## THE SIM (`node scripts/bouncer-sim.mjs [--seeds=200] [--skills=…] [--houses=1] [--clock=1] [--family=…] [--<a TUNE name>=N …]`)
 - **THE BOTS** (`bot.js#SKILLS` — every number a whole one) are made of a human's limits and read only what a player sees:

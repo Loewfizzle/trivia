@@ -26,9 +26,9 @@
 //   would be) — the lab sets it (ring()), it pulses while THE MISS CARD is up.
 //   Nothing in a frame builds an array, an object, a closure or a string.
 import { P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK, P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX, P_GLOW, P_PHONE, P_TICKET, P_PARROT,
-  P_GREEN, P_PINK, P_BLUE, P_ORANGE, P_VIP, IN_AWAY, IN_LET, TA_HAIR, TA_FACE, TA_NECK, PROPS, BAN, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER } from './tuning.js';
+  P_RED, P_YELLOW, P_GREEN, P_BLUE, P_VIP, IN_AWAY, IN_LET, TA_HAIR, TA_FACE, TA_NECK, PROPS, BAN, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER } from './tuning.js';
 import { LM, F_PAIR } from './night.js';
-import { PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ, PH_FLICK } from './engine.js';
+import { PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ } from './engine.js';
 import { paintStreet, drawRope, paintSign, SLOTS, PAIR_S, LEAVE_MS } from './view-grey.js';
 import { NF, NK, NO, TINT_MAX, SPN, PRN, PTN, F_ROPE, F_WALK, N_WALK, F_AWAY, F_IN, N_EXIT, K_GLOW_L, K_PHONE_L, K_TRAIT, RIDE_NO, RIDE_MOVE,
   PT_FACE, PT_EYES, PT_TOP, PT_HAND_R, PT_WRIST_R, PT_SH_R, PT_SH_L, PT_NECK, PT_CHIN } from './sprites.js';
@@ -48,7 +48,7 @@ const ROPE_FROM = 0.699;
 /** what raises an arm: a BIG thing (the right hand) · a SMALL thing with its own left-hand sprite · anything in the hand / on the wrist */
 const BIG = (1 << P_UMBRELLA) | (1 << P_BOARD) | (1 << P_BALLOON) | (1 << P_BOOMBOX), SMALL_L = (1 << P_GLOW) | (1 << P_PHONE);
 const OUTFITS = (1 << P_LEATHER) | (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK);
-const RAISED = BIG | SMALL_L | (1 << P_TICKET) | (1 << P_GREEN) | (1 << P_PINK) | (1 << P_BLUE) | (1 << P_ORANGE) | (1 << P_VIP);
+const RAISED = BIG | SMALL_L | (1 << P_TICKET) | (1 << P_RED) | (1 << P_YELLOW) | (1 << P_GREEN) | (1 << P_BLUE) | (1 << P_VIP);
 /** how a party is drawn: standing · walking up (q = how far) · leaving, TURNED AWAY (off to the LEFT) · leaving, LET IN (to the RIGHT) */
 const M_IDLE = 0, M_WALK = 1, M_AWAY = 2, M_IN = 3;
 /** a raised-arm guest has no walk frames: they bob this much (metres) twice a walk */
@@ -272,7 +272,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     if (p & (1 << P_CAP)) worn(P_CAP);
     if (p & (1 << P_COWBOY)) worn(P_COWBOY);
     if (p & RAISED) {
-      if (p & (1 << P_GREEN)) worn(P_GREEN); else if (p & (1 << P_PINK)) worn(P_PINK); else if (p & (1 << P_BLUE)) worn(P_BLUE); else if (p & (1 << P_ORANGE)) worn(P_ORANGE); else if (p & (1 << P_VIP)) worn(P_VIP);
+      if (p & (1 << P_RED)) worn(P_RED); else if (p & (1 << P_YELLOW)) worn(P_YELLOW); else if (p & (1 << P_GREEN)) worn(P_GREEN); else if (p & (1 << P_BLUE)) worn(P_BLUE); else if (p & (1 << P_VIP)) worn(P_VIP);
       if (p & (1 << P_UMBRELLA)) worn(P_UMBRELLA); else if (p & (1 << P_BOARD)) worn(P_BOARD); else if (p & (1 << P_BALLOON)) worn(P_BALLOON); else if (p & (1 << P_BOOMBOX)) worn(P_BOOMBOX);
       // (a small thing beside a big one is in the LEFT hand — its own sprite)
       if (p & (1 << P_GLOW)) worn(arm === 2 ? K_GLOW_L : P_GLOW); else if (p & (1 << P_PHONE)) worn(arm === 2 ? K_PHONE_L : P_PHONE); else if (p & (1 << P_TICKET)) worn(P_TICKET);
@@ -389,7 +389,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     const rq = Math.min(1, (now - ropeAt) / (LEAVE_MS * 1.25));
     ropeAcross(rq < 1 ? Math.sin(rq * Math.PI) : 0);
     // ---- THE TIMER (the rope's glow): this party's window, as the engine counts it — full while they walk up + while the sign flickers
-    const left = R.ph === PH_WAIT ? Math.max(0, (R.wn - part) / R.win) : R.ph === PH_WALK || R.ph === PH_FLICK ? (R.ph === PH_FLICK && R.back === PH_WAIT ? R.wn / R.win : 1) : 0;
+    const left = 1;
     G.tf = left;
     if (live && P.RL[4] !== P.RL[0] && left > 0 && R.ph !== PH_BUZZ) timer((left * 256) | 0);
     // ---- THE RING(s) of a miss: round the deciding prop (dashed: where the missing one would be) — a pulse while the card is up
