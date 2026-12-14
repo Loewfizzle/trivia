@@ -6,8 +6,13 @@
 //   (a) THE CITY's GRAPH mid-load: a city module's first answer imports an export nobody has → title.js#tryHarbor: skew at once (no 3 tries)
 //       → the watchdog's skew path (the boot's files asked for afresh) → ONE reload → revealed
 //   (b) a tab open on A: the radio's gate (2.5 s after the boot) · HOST → the room's screen · the game's cartridge (registry.js#loadGame) —
-//       each → ONE reload onto B, and the thing works after it (the room back by the rejoin)
-//   (c) the same deploy (the line "switches" A → A): the same link error → NO reload (the caller's own warning, as before)
+//       each → ONE reload onto B AT THE NEXT RETURN (CITY A — item 10: the catch-up reload waits for the app to come back on screen), and the
+//       thing works after it (the room back by the rejoin)
+//   (c) the same deploy (the line "switches" A → A): the same link error → nothing at once; THE STALE COPY (THE BOOT HANG PASS — a link
+//       error on the same deploy = a copy the tab kept): ONE reload at the next return, never a second
+// THE BOOT HANG PASS: this WebKit-only suite was red 4/5 on the code before it (it predated CITY A item 10's return rule, and (a)'s
+// meteors.js became a late lazy piece in THE SCHOOL-BOOK FIX — the city reveals without it): (a) now mangles stars.js (scene.js's own
+// static import), (b) + (c) come back on screen once
 //   node tests/integration/wk-skew.mjs [--out DIR] [--only a,b-radio,b-host,b-game,c]   (on the emulators; starts + stops its own servers)
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -60,7 +65,7 @@ const run = name => !ONLY.length || ONLY.includes(name);
 
 // (a) THE CITY's GRAPH mid-load
 if (run('a')) {
-  line.set({ switchOn: null, mangle: null, rules: [{ re: '^/js/screens/harbor/meteors\\.js$', ...NEEDS('NOPE_PROBE'), n: 1 }] });   // (its FIRST answer only)
+  line.set({ switchOn: null, mangle: null, rules: [{ re: '^/js/screens/harbor/stars\\.js$', ...NEEDS('NOPE_PROBE'), n: 1 }] });   // (its FIRST answer only — scene.js's own static import)
   const { ctx, p, cons } = await page();
   const t0 = Date.now();
   p.goto(URL0).catch(() => {});
@@ -74,6 +79,8 @@ if (run('a')) {
 }
 
 // (b) + (c): a page loaded on A; the line switches on the first request for `file`; `act` makes the page ask for it
+const vis = (p, st) => p.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, st).catch(() => {});
+const returnTrip = async p => { await vis(p, 'hidden'); await sleep(400); await vis(p, 'visible'); };
 async function lazyCase(tag, { file, to = B, act, after, expectReload = true }) {
   line.switchTo(A);
   line.set({ rules: [], mangle: null, switchOn: null });
@@ -85,16 +92,20 @@ async function lazyCase(tag, { file, to = B, act, after, expectReload = true }) 
   const t1 = Date.now();
   if (act && act.go) await act.go(p, pre).catch(() => {});
   let n = 1;
-  const reloaded = await waitFor(p, "Number(sessionStorage.getItem('t:navs') || 0) >= 2", expectReload ? 20000 : 9000);
+  // (nothing at once — the link error's reload is QUEUED; the app comes back on screen once → the ONE reload)
+  const early = await waitFor(p, "Number(sessionStorage.getItem('t:navs') || 0) >= 2", 3500);
+  if (!early) await returnTrip(p);
+  const reloaded = await waitFor(p, "Number(sessionStorage.getItem('t:navs') || 0) >= 2", 20000);
   if (reloaded) { await waitFor(p, REVEALED, 30000); n = await navs(p); }
-  const works = reloaded || !expectReload ? await after(p, pre).catch(e => `threw: ${e.message}`) : 'no reload';
+  const works = reloaded ? await after(p, pre).catch(e => `threw: ${e.message}`) : 'no reload';
   await sleep(1500);
+  await returnTrip(p); await sleep(2500);   // (a second return: never a second reload)
   const n2 = await navs(p);
   const st = line.stats();
   const rk = await p.evaluate("sessionStorage.getItem('ns:skew-re')").catch(() => null);
   const skewLine = cons.find(c => /\[skew\]/.test(c));
-  if (expectReload) ok(reloaded && n2 === 2 && works === true, `(b) ${tag}: deploy A → B on its first request (${st.switchedAt}) → ${reloaded ? `ONE reload ${((Date.now() - t1) / 1000).toFixed(1)} s later (for ${rk})` : 'NO RELOAD'}, ${n2 - 1} in all; after it: ${works === true ? 'it works' : works}`);
-  else ok(!reloaded && n2 === 1 && works === true, `(c) ${tag}: the same deploy (A → A) → ${reloaded ? 'A RELOAD (wrong)' : 'no reload'} (${skewLine ? skewLine.slice(0, 90) : 'the caller’s own warning'}); ${works === true ? 'the page goes on' : works}`);
+  if (expectReload) ok(reloaded && !early && n2 === 2 && works === true, `(b) ${tag}: deploy A → B on its first request (${st.switchedAt}) → ${early ? 'A RELOAD AT ONCE (wrong: it waits for a return)' : reloaded ? `ONE reload at the return, ${((Date.now() - t1) / 1000).toFixed(1)} s later (for ${rk})` : 'NO RELOAD'}, ${n2 - 1} in all; after it: ${works === true ? 'it works' : works}`);
+  else ok(!early && reloaded && n2 === 2 && works === true, `(c) ${tag}: the same deploy (A → A) → nothing at once, THE STALE COPY's ONE reload at the return${reloaded ? '' : ' — NONE'} (${skewLine ? skewLine.slice(0, 90) : 'no [skew] line'}); ${works === true ? 'the page works after it' : works}; a second return: ${n2 - 1} reload${n2 - 1 === 1 ? '' : 's'} in all`);
   if (OUT) await p.screenshot({ path: join(OUT, `skew-${tag.replace(/\W+/g, '-')}.png`) }).catch(() => {});
   await ctx.close();
 }

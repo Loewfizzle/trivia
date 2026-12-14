@@ -4407,6 +4407,10 @@ test('FREEFALL LONE ROOM — FREEFALL · HIGH RISE · JAYWALK: a match where the
   t.after(async () => { await ref('testJwAntiCheat').set(false); await ref('testHrAntiCheat').set(null); await ref('testFreefallCounts').set(null); });
   await ref('/').update({ testJwAntiCheat: null, testHrAntiCheat: null, testFreefallCounts: null, testHighriseCounts: null, testReportAll: null, 'progress/resetAt': null });
   onV2Day(t); tick(900_000);
+  // (THE BOOT HANG PASS — TESTS ARE NEVER DATE-BOUND: the suite's clock runs from the REAL now, and this case reads "this week" once, then plays
+  //  runs 10 min apart — at Mon Dec 14 ~5 am UTC it straddled THE WEEK's 4 am turn and the deeper run's week row landed in the next week. The
+  //  case now starts (forward only — the suite's clock never goes back) with 12 h of the same week ahead of it)
+  { const wk0 = weekKey(clock); if (weekKey(clock + 12 * 3600e3) !== wk0) { while (weekKey(clock) === wk0) tick(600_000); tick(60_000); } }
   const { extractMatch } = await import('../../js/core/match-report.js');
   const FM = await import('../../js/games/freefall/match.js'), FE = await import('../../js/games/freefall/engine.js'), FP = await import('../../js/games/freefall/proof.js'), FT = await import('../../js/games/freefall/tuning.js'), FG = await import('../../js/games/freefall/tower-gen.js');
   const { botRun } = await import('../../js/games/freefall/matchsim.js');

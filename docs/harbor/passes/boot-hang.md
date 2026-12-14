@@ -92,3 +92,27 @@ as the emergency switch (OFF by default); if a rule is ever added: **1500 / 60 s
   a kept module beside a new deploy's chunk until THE STALE COPY's one reload. Closing it for good = the deploy step writes an import map of
   every module's hash into index.html (as it already writes the boot bundle's `?v=`) — a new build-step piece (CLAUDE.md: "No build step —
   except the boot bundle"). Yours to call: (a) keep today's heal (one reload, logged), or (b) the import map.
+
+## THE REDS FOUND ON THE WAY (NO RED IS EVER CARRIED — each fixed at its cause)
+- **`wk-skew.mjs` 1/5 — on the code this pass STARTED from too** (a WebKit-only suite, never in the cloud): its (b) cases expected the
+  catch-up reload AT ONCE (the rule since CITY A item 10: at the next RETURN) and its (a) mangled `meteors.js`, a late lazy piece since THE
+  SCHOOL-BOOK FIX (the city rightly reveals without it). Now (a) mangles `stars.js` (scene.js's own static import) and (b) + (c) come back on
+  screen once: **5/5** — (a) ONE reload then revealed · (b) ×3 ONE reload at the return onto B, it works after · (c) the same deploy: THE STALE
+  COPY's one reload at the return, never a second.
+- **`server.test.mjs` "FREEFALL LONE ROOM" — date-bound** (TESTS ARE NEVER DATE-BOUND): the suite's clock runs from the REAL now; at Mon Dec 14
+  ~5 am UTC the case straddled THE WEEK's 4 am turn between its "this week" read and its deeper run. The case now starts (forward only) with
+  12 h of the same week ahead: 104/104.
+- **`e2e-jaywalk-daily-run` GO-LIVE** — its wait stopped sleeping once JAYWALK alone was listed (Group 0 above): 90/90.
+- **`tests/longnight.test.mjs`** pinned `halt()`'s exact text — it now also stops THE TIMER FRAMES' timer: the pattern takes it (3/3).
+
+## FINAL LOCAL TESTS (the Beelink, FRESH emulators + my own `serve.mjs --emu` with DAILY_TEST=1; THE BUILD MACHINE rule)
+- **Unit** 3,640/3,641 → the one red (`longnight`'s halt pattern, above) fixed → 3/3 alone · **rules** 131/131 · **/api** 104/104 · the
+  server daily suites: jaywalk 9 · highrise 11 · freefall 12 · sideways 9 · module 24 · drop 16 · glow 10.
+- **Smoke** 36/36 · **e2e-jaywalk-daily-run** 90/90 · **e2e-jaywalk-daily-clock** 29/29 · **e2e-highrise-daily** 40/40 · **-daily-b** 25/25
+  · **e2e-freefall-daily** 71/71 · **e2e-sideways-daily** 32/32 · **e2e-daily** (THE DAILY MODULE) 176/176 · **e2e-taps** 33/33.
+- **WebKit + Chromium:** wk-swdead 6/6 + 6/6 · wk-nosw 4/4 (WebKit: the kept copy + its heal) + 2/2 · wk-onebuild 23/23 + 23/23 · wk-skew 5/5
+  · wk-edge 7/7 · wk-hidden (+ --start 20000) 4/4.
+- **Harbor** (`ONLY=hiddenboot,core,load,bootfloor,weakstart,schoolbook,perf`) **92/92** — perf's usual WARN lines on this machine's software
+  graphics at 4× CPU (t2 scene work 181 ms, frames p50 100 ms: warnings, not checks — the A/B + the phone decide).
+- Screenshots / logs: `Downloads\NEON\boot-hang\` (never the repo). Every server this pass started was stopped at its end (the owner's :5190
+  preview untouched).
