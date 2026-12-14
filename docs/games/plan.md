@@ -1583,3 +1583,61 @@ ROOMS" + docs/games/passes/sideways-lockdown-check.md.
 - **SIDEWAYS rooms work member-only** (the join through the server — `/api/profile roomJoin`): create, join by the word or by the link, a friend's
   shared link, a rejoin after a refresh / a locked phone, a host change, a rematch.
 - **The match E2E's red under load is fixed at its cause** — never a longer timeout, never a skip; green 3× in a row under the same load.
+
+## THE BOUNCER (Dec 13–14)
+The owner's decisions for a NEW game (the build: docs/bouncer.md; B1 — THE LAB: docs/games/passes/bouncer-b1.md). B1 answers ONE question before
+anything else is built: is turning guests away / letting them in by a changing door rule FUN on an upright iPhone?
+- **THE BOUNCER** — a DAILY game + a live ROOM match (game id `bouncer`). First person at the speakeasy's door at NIGHT (**NIGHT ONLY** — the game
+  ignores THE GAME LOOK; a deliberate exception). You look OUT at a wet neon street; the line of guests comes up the street TOWARD you; the guest
+  at the rope is BIG (~60 % of the screen height, cropped at the knees), the NEXT guest readable behind, further back simpler. A neon RULE SIGN at
+  the top ("TONIGHT AT THE DOOR" + a big icon rule + 2–3 words, e.g. a cap + a check = CAPS GET IN) with a small mark for the day's HOUSE RULE.
+  HUD: score + STREAK ×n (+ a drawn streak meter) top-left; 3 strike marks (filled = used, outline = left) + a thin speed bar top-right. No clock
+  (endless).
+- **INPUT:** tap the LEFT half = TURN AWAY (they shrug, walk off left); the RIGHT half = LET IN (the rope unclips, they walk past inside). Big
+  forgiving halves, a faint ✕ / ✓ ghosted on each half + TURN AWAY / LET IN labels. A tap is allowed while the front guest is still walking up
+  (rewards fast readers). Tap, not swipe.
+- **A RUN:** endless, NO CAP, NO speed wall. The line speeds up fast at first, then flattens at the top so skill separates players. THREE STRIKES
+  end it. A strike = a wrong call OR TOO SLOW (a guest left waiting at the rope past their window; the window shrinks with the speed). A wrong call
+  pauses the line ~0.5 s on the buzzer so you see what you missed. Start BRISK (no slow tutorial stretch); the first rule change around guest 6–8.
+- **RULE LAYERS:** 1 simple (CAPS GET IN · NO SUNGLASSES · GREEN WRISTBANDS ONLY) → 2 flips (the rule reverses) → 3 combined (icons joined by a
+  drawn "+", worded POSITIVELY — "CAPS + SHADES GET IN"; never NOT-with-OR; the line slows for a couple of guests after a new combined rule) →
+  4 pairs (two guests together: LET IN only if BOTH pass; a wrong call on a pair = ONE strike). The sign flickers ~0.5 s, then changes. Rule
+  changes at UNEVEN gaps: 8–14 guests, coming faster late (5–9). Something NEW keeps arriving in a long run (minutes 2–4 must not be "the same,
+  faster"): flips inside combined rules, pairs with a VIP among them, the troublemaker returning once, THE SIGN GOES DARK (play a few guests from
+  memory).
+- **TWISTS:** **VIP** — a GOLD cuff with a big drawn STAR always gets in, whatever the rule. **BANNED TONIGHT** — the troublemaker is shown ONCE
+  for 2 s at the start of every try (never again during the run); defined by TWO big traits on DIFFERENT body areas (e.g. a bright mohawk + round
+  glasses; never hidden by hoods / collars); only the jacket changes; turned away always, even when they match the rule; never before ~guest 15;
+  may return once on long runs. **DECOYS** (a guest with ONE of the two traits) are judged by tonight's NORMAL rule (turning a decoy away when the
+  rule says let in = a strike). Same troublemaker all day (the seed), all 3 tries. FAKE TICKET is CUT.
+- **SCORE:** base points per right call RISE WITH THE SPEED TIER × the STREAK multiplier (builds while clean, a miss breaks it, CAPPED at ×4) + a
+  bonus for the first right call after each rule change. Uncapped total; built to SPREAD players (the weekly race).
+- **VARIETY (a YEAR of dailies):** each day's seed picks the guests, the rule order, the twists' timing, the ramp, the NIGHT'S WEATHER (DRIZZLE ·
+  DOWNPOUR · FOG · AFTER THE RAIN), the PROP FAMILY (headwear night / hands night / jacket night… — the rules that day read those props) and ONE
+  HOUSE RULE shown before the run + as the sign's mark all run: PAIRS ALL NIGHT · DOUBLE TROUBLE (two troublemakers) · SAME AS LAST (on probation —
+  the lab decides) · SIGN GOES DARK · EARLY FLIP · VIP RUSH · DECOY NIGHT (only when BANNED is in play). Cut: OPPOSITE DAY, ONE STRIKE NIGHT. A
+  compatibility table so a prop family never clashes with the house rule.
+- **PROPS the rules read** (all BIG, readable at 390 pt in ~200 ms): ball cap · cowboy hat · big over-ear headphones · sunglasses (the NEON SHUTTER
+  SHADES; always called "sunglasses") · leather jacket · hoodie (hood down) · Hawaiian shirt · tracksuit · glow sticks · umbrella (open) ·
+  skateboard · balloon · boombox · phone (its screen lit; it drops out of the rules if it fails B2's readability test) · a parrot on the shoulder ·
+  a held ticket · WRISTBAND CUFFS in colours, each colour with its own SHAPE (studded / striped / ridged / plain) · the gold VIP band with a star.
+  Guests: MODERN + '80s, young adults, kid-friendly. NO 1920s.
+- **HOW TO PLAY:** before the first-ever run a short picture card (halves, the sign, the VIP star, remember the troublemaker) with OK + a "Don't
+  show again" box (remembered on the device); the same rules live in the site's How to play sheet.
+- **THE DAILY (B3):** 3 TRIES a day, the BEST counts; alternates with HIGH RISE (HIGH RISE Sun · Mon · Wed · Fri, THE BOUNCER Tue · Thu · Sat); the
+  shared DAILY POINTS + THE RACE; the SERVER JUDGES every run (seed + decisions → replay → score; THE HOLD flags a too-fast / too-uniform pattern as
+  a review aid, not proof). **ROOM (B4):** everyone works the SAME line at once; each player taps at their own pace; the rule changes hit every
+  phone at the same server moment; a live score strip (small, top HUD band — never over the sign or the rope guest; knocked-out players greyed with
+  a 3 STRIKES mark); BEST SCORE wins. The engine must let B4 drive rule changes by the match clock instead of the guest count.
+- **THE LOOK (B2, not now):** the guests = SEVEN Blender Studio characters (CC BY 4.0 — Snow, Rain, Victoria, Ellie, Rex, Jay, Phil) rendered
+  OFFLINE in Blender at film quality with our neon lighting (magenta + cyan rim, warm door spill) into sprites; rule props drawn slightly bigger
+  than life with a thin bright edge glow so they read first; a READABILITY TEST (every rule prop on every body at phone size, flashed ~¼ s) decides
+  which props go on which body. The scene = Grok's layered kit with ambient moving pieces (rain, cars, lightning, signs, steam) that liven up as the
+  run speeds up. The props = Grok's rounds 3 + 4 (GLBs). The rope, cuffs, glow sticks, VIP band and ticket are built in B2. All art in
+  `C:\Users\benja\Downloads\grok\bouncer\` — raw files (incl. every Mixamo FBX) stay OUT of the public repo; every CC BY credit line goes on a
+  credits screen. B1 uses NONE of it.
+- **SOUND (B2):** Grok's pack (`round-3\sound\game` — WAV on iOS): "Space City" (CC0, 115 BPM) as the bed, sped / filtered up with the line; the
+  rope clip, the calls, the streak hits, the sign buzz, the street. Works muted.
+- Phone first (390 / 402 / 430 pt upright, unzoomed). NO PILLS. 60 fps on an iPhone; transform / opacity only in the DOM; zero garbage in the play
+  loop.
+- **THE PASSES:** B1 THE LAB (the engine, the sim, the grey-box lab page — `/bouncer-lab`) → B2 THE LOOK + THE SOUND → B3 THE DAILY → B4 THE ROOM.
