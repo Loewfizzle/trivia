@@ -1,12 +1,14 @@
-# THE BOUNCER (NOT a game yet — B1: THE LAB)
+# THE BOUNCER (NOT a game yet — B1: THE LAB · B2a: THE GUESTS)
 
 A DAILY game + a live ROOM match, id `bouncer`: first person at the speakeasy's door at NIGHT; TURN AWAY (the left half) or LET IN (the
 right half) by a door rule that keeps changing; THREE STRIKES end the run. The owner's decisions: `docs/games/plan.md` "THE BOUNCER
 (Dec 13–14)". The passes: **B1 THE LAB** (`docs/games/passes/bouncer-b1.md` — the engine, the sim, the grey-box lab page) → B2 THE LOOK +
 THE SOUND → B3 THE DAILY → B4 THE ROOM.
 
-**Where it stands (after B1):** the rules are built, pure and proven (`js/games/bouncer/` — no GAMES row, no meta, no cartridge, no
-server piece, no art, no sound). `/bouncer-lab` is the grey-box test of ONE question: is working the door FUN on an upright iPhone?
+**Where it stands (after B2a):** the rules are built, pure and proven (`js/games/bouncer/` — no GAMES row, no meta, no cartridge, no
+server piece, no sound) and the GUESTS are real: seven rendered characters + every prop as sprites (`assets/bouncer/`), played by
+`/bouncer-lab` (`?grey` = B1's block people · `?read` = THE READABILITY TEST). Next: B2b THE STREET (the living scene, the sign's
+neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is working the door FUN on an upright iPhone?
 
 ## WHAT IT IS
 - You look OUT of the door at a wet neon street. THE LINE comes up the street toward you; the party at the rope is BIG.
@@ -24,7 +26,11 @@ server piece, no art, no sound). `/bouncer-lab` is the grey-box test of ONE ques
 | `night.js` | seed → THE NIGHT (weather, family, house rule, troublemaker(s), the ramp, THE RULE SCHEDULE) + THE LINE (the parties, built ahead into a ring) + the door's verdict + the sign's words. PURE, integers only |
 | `engine.js` | the step (60 ticks a second), the two clocks, a run + its log, `replay`, the packed line, `tuneOf`. PURE, integers only |
 | `bot.js` | THE BOTS (five human skills + THE MACHINE) — THE SIM's and the lab's `?bot=`. PURE, integers only |
-| `view.js` | THE GREY-BOX VIEW: Canvas 2D — the street, the block figures with BIG prop shapes, the rope, the sign's icons |
+| `view.js` | THE SPRITE VIEW (B2a): THE CAMERA's layout, the queue of rendered guests (body → tint → outfit → props), the exits, THE FRONT |
+| `view-grey.js` | B1's GREY-BOX VIEW, as it was (`?grey`) — and the sign's drawn icons + the fallback street / rope both views share |
+| `sprites.js` | THE PACK's loader: `assets/bouncer/guests.json` + the atlases a night needs, decoded AHEAD into flat typed tables (the frame loop allocates nothing); the grey silhouettes, the tint copies |
+| `lab-read.js` | `/bouncer-lab?read`: THE READABILITY TEST |
+| `credits.js` | the art's credit lines (☰ → CREDITS + the lab's panel) |
 | `lab.js` | `/bouncer-lab`: the loop, THE PRESS QUEUE, the HUD, the cards, THE PANEL (THE FEEL METER, the switches, THE REPLAY LINE) |
 
 Outside: `bouncer-lab.html` · `css/bouncer-lab.css` (prefix `bn-`) · `scripts/bouncer-sim.mjs` · `tests/bouncer-engine.test.mjs` ·
@@ -68,7 +74,7 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
   that names another guest than the one at the front; −1 = unnamed) · `after` (calls left over).
 - **THE PACKED LOG** (`packLog` / `unpackLog` — THE REPLAY LINE's): a call = `L` (TURN AWAY) / `R` (LET IN) + the ticks since the call
   before, base 36: `R4aL1cR…`. Unpacked, a call's guest is −1 (the replay names it).
-- **THE HASH** starts from `LOG_V`, folds (tick · guest · side · the score / the strike) at every call and (tick · guest) at every
+- **THE HASH** starts from `LOG_V` (2 since B2a: THE BAN TABLE + the texture cut changed the line), folds (tick · guest · side · the score / the strike) at every call and (tick · guest) at every
   TOO SLOW, then the score · the guests · the strikes · the end tick.
 - **What happened in a tick:** `R.ev` (a mask: `EV_RIGHT · EV_WRONG · EV_SLOW · EV_NEXT · EV_FLICK · EV_RULE · EV_OVER · EV_START`) +
   `evSide · evOk · evWhy · evPts · evG` — all a view needs; `R.dark` = the sign is dark now.
@@ -88,7 +94,14 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
   | `jacket` JACKET NIGHT | leather jackets · hoodies · Hawaiian shirts · tracksuits | parrots |
   | `wrist` WRISTBAND NIGHT | green · pink · blue · orange wristbands | tickets |
 
-  A guest also wears things from the slots tonight's rules do NOT read (`TEXTURE` — the street's variety; low on purpose).
+  A guest also wears things from the slots tonight's rules do NOT read (`TEXTURE` — the street's variety; low on purpose). **Since
+  B2a only the HEAD (16 %), the FACE (10 %) and the WRIST (20 %) are texture:** hand things appear on HANDS NIGHT alone, outfits +
+  parrots on JACKET NIGHT alone — their sprites are only fetched then.
+- **THE BAN TABLE** (`tuning.js#BAN` + `BAN_T` — THE READABILITY TEST's verdicts; `BODIES` = the cast in `look`'s order): `BAN[body]` =
+  the props that body never wears, `BAN_T[body]` = the traits it never carries. The line obeys it WITHOUT one more die: a guest's body
+  is rolled as before, then stepped to the next body until nothing they wear is banned on it (Snow bans nothing: the walk always ends —
+  tested over 400 nights). The troublemaker's body is fitted the same way at `resetNight` (against their two traits AND everything
+  tonight's rules can ask for); a prop their body bans is simply not worn. The table itself: `docs/games/passes/bouncer-b2a.md`.
 - **THE COMPATIBILITY TABLE** (`CLASH`): `hands` ✕ PAIRS ALL NIGHT (two guests side by side each with an open umbrella / a balloon
   cover each other) · `wrist` ✕ VIP RUSH (the gold band sits where the colour cuff does). DECOY NIGHT needs BANNED in play (`banned`).
   The lab's FORCE obeys a clashing pair and marks it (`N.clash`).
@@ -240,14 +253,24 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
   ≈ 0.8 s by guest 130, ≈ 0.65 s by guest 300 and flattens toward 0.42 s — each skill is squeezed where its own read no longer fits.
 
 ## THE LAB — `/bouncer-lab` (`bouncer-lab.html` · `css/bouncer-lab.css` · `lab.js` · `view.js`)
-OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** (nine modules, its sheet, the fonts — the E2E
-reads the request list). NIGHT ONLY (it never reads THE GAME LOOK). No sound. This browser keeps two things: `bn:how:off` ("Don't show
+OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** (thirteen modules, its sheet, the fonts + `/assets/bouncer/` — the E2E
+reads the request list). NIGHT ONLY (it never reads THE GAME LOOK). No sound. This browser keeps three things: `bn:read:v1` (THE READABILITY TEST's tally), `bn:how:off` ("Don't show
 again") and `bn:lab:best`.
 - **THE INPUT:** `pointerdown` on the stage — the LEFT half = TURN AWAY, the RIGHT half = LET IN (← / → on a keyboard). THE PRESS QUEUE
   (8 taps, in order): a tick takes the head once the door takes calls — a tap inside THE LOCK WAITS for it; a tap in the intro, on the
   buzzer or while the sign flickers is DROPPED (the line stands; the screen says so). **A press is drawn in the next frame:** a frame
   that owes no tick but holds a tap runs its tick early (at most half a tick borrowed).
-- **THE LAYOUT** (`view.js#layout` — from the stage's size + where the sign ends): the rope guest fills what is left under the sign —
+- **THE CAMERA — THE LAYOUT OF THE RENDERED GUESTS** (B2a, `view.js#layout`): the camera is the render's — 1.25 m up, level.
+  `k` = CSS px a metre at the rope = min((H − the sign's bottom) / 1.51, W / 0.92); the horizon `yh` = H − 0.77 k (0.48 m over the
+  ground — the knees — is the bottom edge at the rope; 0.29 m of head-room over a 1.70 m guest is the sign's). A party at queue scale
+  `s` is drawn at `k·s` and its ground point at `yh + 1.25·k·s`: every guest's 1.25 m height sits ON the horizon whatever the distance —
+  so a SHORT next guest stands lower behind a tall one (the layout check measures every pair). The queue's spots are the sprite
+  view's own (`SLOT_X` — the NEXT guest 0.24 of the width out, the doorway's jambs take the edges; a pair 0.14 to each side at 0.7 ×);
+  a guest on the other side is drawn MIRRORED (their raised arm on the OUTER side) and their exits swap sets. Far guests are grey
+  silhouettes made once at load. A raised-arm guest (and anyone in an outfit) walks up on their idle frame + a small bob; the others
+  play the six walk frames. THE FRONT: the street still on the back canvas (its `horizon` row on `yh`), the doorway as its own static
+  layer over the line, the posts + rope drawn like a guest at the rope.
+- **THE LAYOUT OF THE GREY-BOX** (`?grey`, `view-grey.js#layout` — B1's, as it was): the rope guest fills what is left under the sign —
   17 figure-units of head-room (a hat, an umbrella, a balloon: nothing a guest wears reaches the sign) + 72 units to the knees at the
   bottom edge ≈ 60 % of the height; a pair must fit the width. **THE FIGURE** is drawn in its own units (100 = head to feet) with ALL
   its props on its +x side — the raised hand (the cuff, the small thing), the shoulder's parrot, the big thing — and MIRRORED for a guest
@@ -267,7 +290,7 @@ again") and `bn:lab:best`.
   intro's 2 s only) · the buzzer (a red frame + WRONG CALL / TOO SLOW + why — up exactly as long as the line stands) · the cards:
   HOW TO PLAY (before the first-ever run; OK + "Don't show again") → TONIGHT (the weather, what tonight’s rules are about, THE HOUSE RULE) →
   the end (the score, guests let in / turned away, the best streak, how long, the cause).
-- **THREE CANVASES:** the street (painted once a night / a resize) · the line (every frame: clear, the rain, the queue far to near, the
+- **THE CANVASES** (three in the grey view; the sprite view adds the doorway's static layer)**:** the street (painted once a night / a resize) · the line (every frame: clear, the rain, the queue far to near, the
   leavers, the rope) · the sign's icons (once a rule). At most 2× the CSS size. Nothing in a frame builds an array, an object, a closure
   or a string; the loop's clocks live in a typed array. **No number is made on the way to the canvas either:** Chromium boxes every
   COMPUTED fraction handed to a canvas call (12 bytes each — Safari boxes nothing), so a rounded box is the browser's own `roundRect`
@@ -276,14 +299,14 @@ again") and `bn:lab:best`.
 - **THE PANEL** (the LAB tab, top-left; closed by default): THE FEEL METER (fps · frame p95 / p99 · frames over 20 ms · PRESS → DRAWN
   from the page hearing the press + from the touch's own stamp) · tonight (seed, weather, family, house rule, the troublemaker + their
   visits) · the switches · THE REPLAY LINE.
-- **THE SWITCHES:** `?seed=N` (else a new night each run) · `?house=plain|pairs|double|same|dark|flip|vip|decoy` · `?family=head|hands|
+- **THE SWITCHES:** `?grey` (B1's grey-box view; no pack is fetched) · `?read` (THE READABILITY TEST — `?ms=` the flash, default 250) · `?seed=N` (else a new night each run) · `?house=plain|pairs|double|same|dark|flip|vip|decoy` · `?family=head|hands|
   jacket|wrist` · `?layer=1…5` (JUMP up the line: 1 the start · 2 the first flip · 3 the first combined sign · 4 pairs · 5 late, guest
   130) · `?speed=<percent>` · `?clock=1` (B4's match clock) · `?bot=ace|sharp|decent|casual|rookie` (a bot works the door) · `?auto=1`
   (no cards: straight in, again after every end — the speed check's) · `?how=1` · `?panel=1` · `?dpr=N`.
 - **THE REPLAY LINE:** after every run `replay(seed, calls, conf)` is compared with the live run — `✓ REPLAY = LIVE` or a red
   `✕ REPLAY ≠ LIVE` that opens the panel. A run as ONE string: `bn1.<seed>.f<family|x>h<house|x>m<mode>r<from>s<speed>.<the packed
   calls>` (base 36) — paste it into the panel's box → PLAY THIS LINE BACK plays that night with those calls.
-- The page's hook (the tests'): `window.__bn` — `R` (the run), `view`, `state`, `seed`, `conf`, `last` (the last result + its log +
+- The page's hook (the tests'): `window.__bn` — `sprites` (the pack's loader + `packInfo()`: files, bytes, load time), `R` (the run), `view`, `state`, `seed`, `conf`, `last` (the last result + its log +
   its line), `readMeter()`, `hold` (a function of the run: true = freeze the picture there) / `resume()`, `press(side)`, `queue()`.
 
 ## THE PROOFS
@@ -292,13 +315,88 @@ again") and `bn:lab:best`.
   step · the score · a rule change · the dark sign · THE MATCH CLOCK · replay = live + the refused logs · the bots + THE MACHINE · zero
   garbage · the doc's tuning table), `bouncer-seeds` (250 nights × the bots: replay = live, the log + the packed line), `bouncer-lab`
   (the page as source).
-- `node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,cards,input,run,replay,layout,shots,speed,alloc,
+- `node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,shots,speed,alloc,
   webkit] [--secs=20] [--w=390]` (a plain `serve.mjs`, no emulators; `E2E_BASE` = its address): real CDP touches; the request list;
   the layout at 390 / 402 / 430; every screen shot at four sizes; 4× CPU; Chromium's allocation sampler; WebKit (Playwright at `~/wk`).
 - `/bouncer-lab` is in THE PAGES LOAD list (`kit/page-loads.mjs`).
 
+## THE GUESTS — THE RENDER RIG (B2a: `scripts/bouncer-render/` — Python run by BLENDER, headless, OFFLINE; never on the site)
+The lab's block people are replaced by SEVEN rendered guests. Blender is a NEW tool in the art pipeline, like the three.js bake: it runs
+on the beelink only, reads the raw art OUTSIDE the repo (RAW ART OFF GIT: `NS_ART_SRC\bouncer` when that folder is there, else the
+owner's delivery `Downloads\grok\bouncer`) and only its rendered sprites are committed (`assets/bouncer/`). Mixamo's raw files are
+royalty-free in games but may not be redistributed: they never enter the repo.
+- **BLENDER 5.3.1** (the latest stable on Dec 14 2026 — the official zip `blender-5.3.1-windows-x64.zip` from download.blender.org, its
+  SHA-256 checked against the release's own list, unpacked to `C:\Users\benja\tools\blender-5.3.1-windows-x64\`: no installer, no admin
+  prompt). Every script is run as `blender -b --factory-startup --disable-autoexec <file> --python <script> -- <args>` (a downloaded
+  .blend's own scripts never run). **Cycles on the Radeon 780M (HIP)**: 27 s a full frame against 70 s on the CPU (`BN_DEVICE=CPU` = the CPU).
+- **THE CAST** (`bn_guest.py#CAST`): Snow · Rain · Victoria · Ellie · Rex · Jay · Phil — Blender Studio characters, CC BY 4.0 (the credit
+  lines: ☰ → CREDITS + the lab's panel — `js/games/bouncer/credits.js`). At the door: nobody is taller than ~1.72 m (Snow × 0.925) and
+  the two small ones are brought up (Ellie × 1.12, Jay × 1.18) so their props read at the rope; what the GAME hands out is hidden on
+  them by default — Jay's bucket hat + shades + gold chain, Rain's scarf, Ellie's neckerchief (a scarf and a gold chain are the
+  troublemaker's traits).
+- **THE ORIGINAL'S LOOK ON THE MIXAMO SKELETON** (`prep_guest.py`, once a guest → `<WORK>\rigged\<name>.blend`): the delivery's
+  `mixamo-rigged\*.fbx` carry the 65-bone skeleton but lost their colours; the originals carry the look on a 1,400–2,200-bone film rig.
+  The prep opens the ORIGINAL, freezes every mesh it renders as it stands in its rest pose (every film-rig modifier evaluated at its
+  RENDER setting — the rig's "performance mode" drivers on the viewport switches are removed first — subdivision capped at 2), keeps
+  particle hair on its own scalp (hung on the head bone), drops the film rig, brings the rigged FBX to the original's size + place
+  (one scale from the arm span, the floor, the depth of the SHOES — the hair differs between the two) and carries its weights onto the
+  frozen meshes by the nearest point of its surface (all seven within 2 mm); eyes, teeth, hair → the head bone alone; a watch, buttons,
+  pearls, laces → each loose part moves as ONE piece. The originals' rest pose IS a T-pose: no re-posing was needed.
+- **THE POSES** (`bn_pose.py`): a Mixamo clip plays on every guest BY BONE NAME in WORLD space — a bone's turn from its own rest in the
+  clip (on Y Bot) is given to the same bone from the guest's rest; the hips' travel is scaled by the hip height. No action is baked: a
+  pose is computed for (clip, frame) and set. THE RAISED ARM is ours (`bn_recipe.py#raised` + `bn_guest.py#reach`): two bones solved so
+  the wrist lands beside the face, in front of the chest, never further out than 0.22 m — at the rope the screen is 0.95 m wide.
+- **THE CAMERA = THE GAME'S** (`bn_common.py` · `bn_scene.py`): the eye 1.25 m up, level, 1.5 m in front of the rope guest; a sprite is
+  the guest's whole body in ONE fixed frame of the rope plane (x ± 0.9 m, z −0.55 … 2.15 m) at **904 px a metre** — the size the rope
+  guest needs on a 430-pt-wide iPhone with the game's canvases at 2 ×. `bn_scene.py#project` is that pinhole (checked against
+  Blender's own projection at every run): the anchors are made with it.
+- **THE LIGHT = the target look:** a warm door-spill KEY from behind the camera (+ its bounce), a MAGENTA rim from behind on one side, a
+  CYAN rim on the other, a violet top light, a dim night-blue world; AgX (Medium High Contrast); transparent film; 64 samples +
+  OpenImageDenoise, ONE fixed seed — the same recipe renders the same pixels.
+- **THE MOVES** (`bn_recipe.py#frames` — 23 body frames a guest): `n-idle` (arms down) · `r-idle` (the RIGHT arm RAISED: THE SHOW — the
+  cuff / the VIP band on the wrist, the ticket / phone / glow sticks or the umbrella / skateboard / balloon / boombox in the fist) ·
+  `rl-idle` (both raised: HANDS NIGHT's "a big thing + a small thing" — the small one in the left hand) · `n-walk0…5` (WALK UP, one
+  stride of Mixamo's Walking In Place) · `away0…6` (TURNED AWAY: Dismissing Gesture × 2 → the turn → four side steps off LEFT) ·
+  `in0…6` (LET IN: Standing Fist Pump × 2 → the turn → four side steps off RIGHT). Mixamo's "Reaching Out" (the delivery's show clip)
+  is NOT used: on a 0.95 m-wide screen a reach leaves it; the raised fist is the show. **Leaner than "6–8 frames a move" on purpose:**
+  every stored frame is decoded memory on the phone (THE SPRITES, below).
+- **THE PROPS** (`bn_props.py` · `bn_fit.py` · `render_props.py`): each prop is fitted to each body from that body's own measures (the
+  skull, the eyes, the ears, the wrist's thickness, the shoulder — read off the frozen meshes), placed on the guest in the pose it is
+  shown in, and rendered ALONE with THE BODY AS A HOLDOUT (a hand in front of a handle stays in front; the body still shades it). A
+  hat is rendered over the hair. Grok's models: cap · cowboy hat · headphones · THE NEON SHUTTER SHADES (a black visor is laid behind
+  the thin neon slats — they vanished at phone size) · umbrella (resting on the shoulder: the canopy is a disc BEHIND the head) ·
+  skateboard + boombox (held in front: the screen ends at the shoulders) · balloon (its string shortened) · phone (a lit screen laid on
+  its face) · parrot. BUILT HERE: the four cuffs — green STUDDED · pink STRIPED · blue RIDGED (a toothed rim) · orange PLAIN — the gold
+  VIP band + its big star, the glow sticks, the ticket, and the troublemaker's nine traits (a fan of mohawk spikes — a real mohawk is a
+  blade from the front — an afro, pigtails, white round glasses (never dark lenses: those are the rule's sunglasses), a moustache, a
+  stripe of face paint, a scarf, a bow tie, a gold chain). THE RULE PROPS READ FIRST: bigger than life (minimum sizes) + a thin bright
+  edge added by the pack; the traits get none.
+- **THE OUTFITS** (`bn_outfit.py` · `render_outfits.py` — JACKET NIGHT's four props) are MATERIAL SWAPS: leather (ambientCG Leather026's
+  normal map, a silver zip) · hoodie (cords + a pocket) · Hawaiian (Grok's seamless print, short sleeves) · tracksuit (a zip, a hem,
+  arm stripes drawn in the shader) are PAINTED over the guest's own torso + sleeves — a mask written on the meshes from the spine /
+  shoulder / arm weights, the pattern laid out in the rest pose so it rides the body. Rendered on `n-idle` + `r-idle` only; the pack
+  keeps what CHANGED against the plain frame as an overlay.
+- **THE FRONT** (`render_front.py`): brass POSTS + a red VELVET ROPE (sheen) on brass snap hooks — `rope0` clipped shut, `rope1…3` it
+  unclips at the right post and swings down to hang from the left — rendered by the game's camera in a guest's own frame; THE DOORWAY:
+  the brick jambs at both screen edges (ambientCG Bricks097 — colour, normal, roughness), their reveals running back to a dark steel
+  frame, lit warm from behind us and magenta / cyan from the street, rendered for the whole screen (860 × 1864).
+- **THE PACK** (`pack.py` — plain Python + Pillow, seconds; the ONLY place a sprite's stored size is decided): masters → WebP atlases +
+  ONE manifest `assets/bouncer/guests.json`. A SPRITE = `[atlas, x, y, w, h, ox, oy, res×1000]` — its box, its top-left corner from THE
+  GROUND POINT (master px), its stored scale. A guest's atlases: `a` (always), `p` (the head props, cuffs, traits, ticket, parrot —
+  always), `rl` + `ph` (HANDS NIGHT only), `o` (JACKET NIGHT only). `anchors[frame][bone] = [x, y, degrees, scale]`: a prop is ONE
+  sprite rendered on its `ref` frame; on any other frame the game hangs it on its bone's anchor (move, turn, scale).
+- **THE RUN, start to end** (each step can be stopped + started; a frame already rendered is skipped unless `--force`; `--draft` = half
+  size, 24 samples, into `<WORK>\draft`): `prep_guest.py` × 7 → `render_guest.py <name>` × 7 → `render_props.py <name>` × 7 →
+  `render_outfits.py <name>` × 7 → `render_front.py` → `python -P -E scripts/bouncer-render/pack.py --front` →
+  `python -P -E scripts/bouncer-render/read_sheet.py` (THE READABILITY SHEET). `<WORK>` = `Downloads\NEON\bouncer-b2a\work` (`BN_WORK`).
+
 ## WHAT THE NEXT PASSES INHERIT
-- **B2 (THE LOOK + THE SOUND):** `view.js` is a grey-box — replace it; keep its layout rules (the head-room, the OUTER-side props, the
+- **B2b (THE STREET — the living scene, the sign's neon art, effects, sound, three refine passes):** the guests + the front are in
+  (B2a). Open for it: the sign's icons are still B1's drawn busts; the street is ONE flattened still (`pack.py#front` — unflatten it
+  layer by layer); a raised-arm / outfit guest walks up on a bobbing still; the idle is ONE frame (breathing = B2b's); the DECODED
+  size of the pack (docs/games/passes/bouncer-b2a.md "THE SPRITE SIZE") wants a real iPhone's verdict — the fix on file is decoding by
+  need (the line is known 8 parties ahead).
+- **(B2's old note, kept for the grey view):** `view-grey.js` keeps B1's layout rules (the head-room, the OUTER-side props, the
   zig-zag) and the engine's events (`R.ev`). THE READABILITY TEST decides which props go on which body; a prop that fails drops out of
   `FAMILIES` (the phone is the candidate) — that is a new rule set. The art in `Downloads\grok\bouncer\` stays OFF git.
 - **B3 (THE DAILY):** the judge = `replay(seed, calls, conf)` with the day's table; the log's bounds are `replay`'s refusals; `take`
@@ -308,3 +406,4 @@ again") and `bn:lab:best`.
 
 ## THE PASSES
 - **B1 — THE LAB** (Dec 14 2026): `docs/games/passes/bouncer-b1.md`.
+- **B2a — THE GUESTS** (Dec 14 2026): `docs/games/passes/bouncer-b2a.md`.

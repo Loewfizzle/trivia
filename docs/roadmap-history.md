@@ -3141,6 +3141,21 @@ THE SECOND RED, hidden behind the first: the cloud smoke (reached again) caught 
 warm-up (a game ended in the count on a slow GPU) drew a warm frame on its force-lost context (three.js `onFirstUse` → `getProgramInfoLog` = null).
 Reproduced on /sideways-lab (destroy at 400 / 600 ms → rejected), fixed (every warm-up frame wait asks `gone` — `stage.js#nextFrame`), pinned. The pass: docs/games/passes/sideways-redjob-fix.md.
 
+## THE BOUNCER — B2a: THE GUESTS (Dec 14, 2026 — docs/games/passes/bouncer-b2a.md; docs/bouncer.md "THE GUESTS — THE RENDER RIG"; RE-PUBLISH: NO)
+B1's grey-box got its people. The whole story, its numbers, the readability table and the calls: the pass's log.
+- **BLENDER 5.3.1 on the beelink** (the official zip, checksum checked; headless; Cycles on the Radeon 780M): a new OFFLINE tool beside
+  the three.js bake. `scripts/bouncer-render/`: `prep_guest.py` (the ORIGINAL meshes + materials + hair frozen and bound to the 65-bone
+  Mixamo skeleton — all seven within 2 mm of the delivery's rigged copy) · `bn_pose.py` (the Mixamo clips by bone name, in world space)
+  · `bn_scene.py` (the game's camera, the neon light) · `render_guest.py` / `render_props.py` / `render_outfits.py` / `render_front.py`
+  · `pack.py` (WebP atlases + `assets/bouncer/guests.json`) · `read_sheet.py` (THE READABILITY SHEET). Raw art + every Mixamo file stay
+  outside git.
+- **THE SPRITES:** 7 guests × 23 body frames; 26 prop + trait layers a guest (one sprite each, hung on a bone's anchor in every other
+  frame); 4 outfits a guest as overlays; the posts + rope (4 frames), the doorway, the still street. 7.2 MB on the wire.
+- **THE GAME SIDE:** `sprites.js` (the loader: typed tables, nothing allocated in a frame) · `view.js` (THE CAMERA's layout; body → tint →
+  outfit → props) · `view-grey.js` (B1's view, `?grey`) · `lab-read.js` (`?read`) · THE BAN TABLE (`tuning.js#BAN` / `BAN_T`, `LOG_V` 2) ·
+  `TEXTURE` cut to head / face / wrist (hand things only on HANDS NIGHT, outfits only on JACKET NIGHT).
+- **PHIL'S PLAIN TEE** (the inbox, Dec 14 9:00 am): a near-white tee + a tint layer; the game multiplies a colour in at load.
+
 ## THE BOUNCER — B1: THE LAB (Dec 14, 2026 — docs/games/passes/bouncer-b1.md; docs/bouncer.md; RE-PUBLISH: NO — zero server writes)
 A NEW game's first pass (the owner's decisions: docs/games/plan.md "THE BOUNCER (Dec 13–14)"): is turning guests away / letting them in by
 a changing door rule FUN on an upright iPhone? Nothing else is built until that answer.
