@@ -5,7 +5,7 @@
 // its clock (engine.js "THE MATCH CLOCK") — the same schedule, the same line, for every phone.
 // A party's dice come from (seed, take, its index) alone: the same guest whoever asks, however far ahead.
 import { seedRng, nextRng } from '../lightsout/rng.js';
-import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, LOOK_T, WIDE, PAIR_WIDE, TRAITS, T_BEARD, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, P_CAP, P_COWBOY, P_SHADES, P_VIP,
+import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, LOOK_T, WIDE, PAIR_WIDE, TRAITS, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, P_CAP, P_COWBOY, P_SHADES, P_VIP,
   H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
 
 /** the line's ring (parties) · the schedule's room (changes — 30:00 at a change every 5 guests never fills it) · built this far ahead */
@@ -99,14 +99,13 @@ export function resetNight(N, seed, T = TUNE, opts = {}) {
   for (let k = 0; k < N.nban; k++) {
     for (let guard = 0; guard < 16; guard++) {
       let t = 0;
-      if (head) {   // HEADWEAR NIGHT: the hats stay free for the rule — FACE (never the round glasses: sunglasses would hide them;
-        // never the big beard: it would hang over the neck's trait — so: the moustache) + NECK. (The die is thrown all the same.)
+      if (head) {   // HEADWEAR NIGHT: the hats stay free for the rule — FACE (never the round glasses: sunglasses would hide them —
+        // so: the moustache) + NECK. (The die is thrown all the same.)
         x = nextRng(x); t |= 2 << (TA_FACE * 2);
         x = nextRng(x); t |= (1 + (x % TRAITS[TA_NECK].length)) << (TA_NECK * 2);
       } else {
         x = nextRng(x); const skip = x % 3;   // the area left out
-        // (with the NECK in play the face's trait is one of its first two: a big beard never hangs over a scarf / a bow tie)
-        for (let a = 0; a < 3; a++) if (a !== skip) { x = nextRng(x); t |= (1 + (x % (a === TA_FACE && skip !== TA_NECK ? T_BEARD - 1 : TRAITS[a].length))) << (a * 2); }
+        for (let a = 0; a < 3; a++) if (a !== skip) { x = nextRng(x); t |= (1 + (x % TRAITS[a].length)) << (a * 2); }
       }
       N.banT[k] = t;
       // their body: the same at every visit — one that bans neither of their two traits nor anything tonight's rules can ask for
@@ -317,7 +316,6 @@ function buildGuest(N, rule, role, k, pass, prev, must) {
     if (roll(100) >= T.traitPct) continue;
     const tr = 1 + roll(TRAITS[a].length);
     if (hides(p, a, tr)) continue;
-    if (a === TA_NECK && traitOf(t, TA_FACE) === T_BEARD) continue;   // (a big beard hangs over the neck: no trait under it)
     let banned = false;
     for (let j = 0; j < N.nban; j++) if (traitOf(N.banT[j], a) === tr) banned = true;
     if (!banned) t |= tr << (a * 2);
@@ -333,8 +331,6 @@ function buildGuest(N, rule, role, k, pass, prev, must) {
     if (a >= 0) {
       const other = a === a1 ? a2 : a1;
       t = (t & ~(3 << (a * 2)) & ~(3 << (other * 2))) | (traitOf(b, a) << (a * 2));
-      // (a big beard never hangs over a neck trait: the decoy's ONE banned trait stays, their own other one goes)
-      if (traitOf(t, TA_FACE) === T_BEARD && traitOf(t, TA_NECK)) t &= ~(3 << ((a === TA_FACE ? TA_NECK : TA_FACE) * 2));
       if (other >= 0) { const ob = 1 << (other * 3 + traitOf(b, other) - 1); for (let q = 0; q < BODIES.length; q++) if (LOOK_T[q] & ob) lookAv |= 1 << q; }
       oDecoy = 1;
     }

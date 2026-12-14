@@ -73,7 +73,6 @@ function drawFigure(c, p, t, look, only, far) {
   const top = jacket >= 0 ? col(jacket) : icon ? GREY2 : TEE[hue], sleeve = jacket >= 0 && jacket !== P_HAWAII ? top : skin;
   const hairT = icon ? 0 : traitOf(t, TA_HAIR), faceT = icon ? 0 : traitOf(t, TA_FACE), neckT = icon ? 0 : traitOf(t, TA_NECK);
   // ---- behind the body: the afro, the hood, the umbrella's canopy
-  if (hairT === 2) { c.fillStyle = '#4a2c18'; disc(c, 0, 5.4, 9.6); c.fill(); c.strokeStyle = '#a06a3c'; c.lineWidth = 0.9; c.stroke(); }
   if (has(P_UMBRELLA)) {
     c.fillStyle = col(P_UMBRELLA); c.beginPath(); c.moveTo(-19, -5); c.quadraticCurveTo(-18, -17, 0, -17); c.quadraticCurveTo(18, -17, 19, -5);
     c.quadraticCurveTo(14.2, -7.4, 9.5, -5); c.quadraticCurveTo(4.7, -7.4, 0, -5); c.quadraticCurveTo(-4.7, -7.4, -9.5, -5); c.quadraticCurveTo(-14.2, -7.4, -19, -5); c.closePath(); c.fill();
@@ -111,12 +110,11 @@ function drawFigure(c, p, t, look, only, far) {
   // ---- the neck + the head
   c.fillStyle = skin; rr(c, -2.7, 12.5, 5.4, 5.6, 1.4); c.fill();
   disc(c, 0, 7.4, 6.6); c.fill();
-  if (!icon && !has(P_CAP) && !has(P_COWBOY) && hairT !== 1 && hairT !== 2) { c.fillStyle = HAIR[body % 5]; c.beginPath(); c.arc(0, 6.6, 6.7, A_HAIR0, A_HAIR1); c.quadraticCurveTo(0, 2.6, -6.4, 4.4); c.closePath(); c.fill(); }
+  if (!icon && !has(P_CAP) && !has(P_COWBOY) && hairT !== 1) { c.fillStyle = HAIR[body % 5]; c.beginPath(); c.arc(0, 6.6, 6.7, A_HAIR0, A_HAIR1); c.quadraticCurveTo(0, 2.6, -6.4, 4.4); c.closePath(); c.fill(); }
   if (!far && !icon && !has(P_SHADES)) { c.fillStyle = INK; disc(c, -2.6, 7.6, 0.85); c.fill(); disc(c, 2.6, 7.6, 0.85); c.fill(); }
   // ---- the troublemaker's traits (and any guest's own): hair · face · neck — bright, never hidden
   if (hairT === 1) { c.fillStyle = '#ff2fa0'; c.beginPath(); c.moveTo(-5, 2.6); c.lineTo(-3.6, -5.5); c.lineTo(-2, 1.2); c.lineTo(-0.2, -7.2); c.lineTo(1.6, 1.2); c.lineTo(3.4, -5.5); c.lineTo(5, 2.6); c.closePath(); c.fill(); }
-  if (hairT === 3) { c.fillStyle = '#e0202c'; rr(c, -6.9, 2.6, 13.8, 2.9, 0.8); c.fill(); c.beginPath(); c.moveTo(6.6, 3.4); c.lineTo(11.4, 5.2); c.lineTo(9.2, 8.6); c.closePath(); c.fill(); c.fillStyle = '#ffffff'; disc(c, -3.4, 4.05, 0.7); c.fill(); disc(c, 0, 4.05, 0.7); c.fill(); disc(c, 3.4, 4.05, 0.7); c.fill(); }   // the BANDANA
-  if (faceT === 3) { c.fillStyle = '#5a2c12'; c.beginPath(); c.moveTo(-6.2, 8.6); c.quadraticCurveTo(-5.6, 13, -3.4, 12.2); c.lineTo(3.4, 12.2); c.quadraticCurveTo(5.6, 13, 6.2, 8.6); c.quadraticCurveTo(6.4, 19, 0, 22.5); c.quadraticCurveTo(-6.4, 19, -6.2, 8.6); c.closePath(); c.fill(); }   // the BIG BEARD
+  if (hairT === 2) { c.fillStyle = '#e0202c'; rr(c, -6.9, 2.6, 13.8, 2.9, 0.8); c.fill(); c.beginPath(); c.moveTo(6.6, 3.4); c.lineTo(11.4, 5.2); c.lineTo(9.2, 8.6); c.closePath(); c.fill(); c.fillStyle = '#ffffff'; disc(c, -3.4, 4.05, 0.7); c.fill(); disc(c, 0, 4.05, 0.7); c.fill(); disc(c, 3.4, 4.05, 0.7); c.fill(); }   // the BANDANA
   if (faceT === 1) { c.strokeStyle = '#ffffff'; c.lineWidth = 1; disc(c, -3.1, 7.5, 2.7); c.stroke(); disc(c, 3.1, 7.5, 2.7); c.stroke(); c.beginPath(); c.moveTo(-0.4, 7.5); c.lineTo(0.4, 7.5); c.stroke(); }
   if (faceT === 2) {   // (black with a pale edge: it reads on every skin)
     c.lineCap = 'round';

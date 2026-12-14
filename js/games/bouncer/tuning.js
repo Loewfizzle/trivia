@@ -10,7 +10,7 @@ export const CEILING_TICKS = 30 * 60 * TICK_HZ;
 /** the most calls a run's log holds (30:00 at one call every `lock` ticks is 13,500) */
 export const MAX_CALLS = 16384;
 /** the run log's version (a call = guest index · side · tick) — 2 = B2a's rule set (THE BAN TABLE, the texture of the street) ·
- * 3 = B2a-FIX 1's (the troublemaker's traits: no face paint, no pigtails, no gold chain — a bandana, a big beard; a beard never over a neck trait) */
+ * 3 = B2a-FIX 1's (the troublemaker's traits: six, two an area — no face paint, no pigtails, no gold chain, no afro; a bandana · a pair fits the doorway) */
 export const LOG_V = 3;
 
 // ---- THE PROPS the rules read. A prop's index = its bit in a guest's prop mask. One prop a SLOT (a body area).
@@ -77,25 +77,26 @@ export const BODIES = Object.freeze(['snow', 'rain', 'victoria', 'ellie', 'rex',
 //  B2a-FIX 1's: every prop re-fitted REAL SIZE from the body's own parts; what the rig can not fit (`nofit` in the pack) or THE
 //  AUTOMATIC CHECK / the tile-by-tile review fails is banned HERE — docs/games/passes/bouncer-b2a-fix1.md "THE BAN TABLE". The four
 //  OUTFITS a body never wears are not packed either: scripts/bouncer-render/bn_common.py#OUTFIT_SKIP — tests/bouncer-lab.test.mjs holds
-//  the two lists together. RAIN + REX ban nothing: the walk to the next body always ends.)
+//  the two lists together. RAIN bans nothing: the walk to the next body always ends.)
 const TOPS = (1 << P_LEATHER) | (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK), CUFFS = (1 << P_GREEN) | (1 << P_PINK) | (1 << P_BLUE) | (1 << P_ORANGE);
+const HELD = (1 << P_UMBRELLA) | (1 << P_BOARD) | (1 << P_BALLOON) | (1 << P_BOOMBOX) | (1 << P_GLOW) | (1 << P_PHONE) | (1 << P_TICKET);
 export const BAN = Object.freeze([
-  1 << P_LEATHER,                                                             // snow: black leather over his own dark tee
+  (1 << P_LEATHER) | (1 << P_CAP),                                            // snow: black leather over his own dark tee; a cap on the skull leaves his quiff standing through its crown, a dark gap over its peak (the review)
   0,                                                                          // rain
-  (1 << P_CAP) | (1 << P_COWBOY) | TOPS | (1 << P_PARROT) | (1 << P_PINK),    // victoria: a hat sits on the SKULL — her beehive stands 12 cm over it; no shoulder beside her face for a parrot; her dress stays over every top; pink on pink
-  (1 << P_CAP) | (1 << P_COWBOY) | (1 << P_HOODIE) | (1 << P_TRACK),          // ellie: a hat her head's size is wider than the doorway, and her ponytail stands over it; teal / blue over her own denim
-  0,                                                                          // rex
-  TOPS | (1 << P_PARROT),                                                     // jay: his chest stands at the rope's height — a top on him is behind the rope (and his own IS a white track jacket); no shoulder beside his long face for a parrot
-  1 << P_UMBRELLA,                                                            // phil: his hand is 45 cm from his head — an umbrella from it leans across his face
+  (1 << P_CAP) | (1 << P_COWBOY) | TOPS | (1 << P_PARROT) | CUFFS,            // victoria: a hat sits on the SKULL — her beehive stands 12 cm over it; no shoulder beside her face for a parrot; her dress stays over every top; her wrists wear her own black bangles: a colour band sits up her forearm beside them (the review)
+  (1 << P_CAP) | (1 << P_COWBOY) | (1 << P_HOODIE) | (1 << P_TRACK) | (1 << P_PARROT) | (1 << P_BOOMBOX),   // ellie: a boombox on her shoulder hangs beside her head, her fist on its speaker, not its handle (the review's round 5); a hat her head's size is wider than the doorway, and her ponytail stands over it; teal / blue over her own denim; a parrot floats beside her neck (the review)
+  1 << P_PHONES,                                                              // rex: on his narrow head, under his tall skull, headphones are a hair-thin hoop with two small cups (the review)
+  (1 << P_CAP) | (1 << P_COWBOY) | TOPS | (1 << P_PARROT),                    // jay: his hair stands through a hat's brim and behind its crown (the review: "a pink crescent + a floating red peak"); his chest stands at the rope's height — a top on him is behind the rope (and his own IS a white track jacket); no shoulder beside his long face for a parrot
+  HELD | CUFFS,                                                               // phil: his short open hand, out beside him, HOLDS nothing — every held thing floats by it, a band on it is at the doorway's edge (the review); his VIP band stays
 ]);
-// the traits (bit = area × 3 + trait − 1: mohawk 0 · afro 1 · bandana 2 · round glasses 3 · moustache 4 · big beard 5 · scarf 6 · bow tie 7 — TRAIT_KEYS)
+// the traits (bit = area × 3 + trait − 1: mohawk 0 · bandana 1 · round glasses 3 · moustache 4 · scarf 6 · bow tie 7 — TRAIT_KEYS)
 export const BAN_T = Object.freeze([
   0, 0,
-  3 | (1 << 3),                        // victoria: no mohawk, no afro in the beehive; her own round eye make-up reads as glasses (LOOK_T)
-  3 | (1 << 4),                        // ellie: the ponytail (no mohawk, no afro); 4 mm between her nose and her mouth: no upper lip for a moustache
-  1 << 1,                              // rex: an afro behind his own quiff is a brown ball
-  1 << 4,                              // jay: his nose hangs over his mouth: no upper lip for a moustache
-  1 << 3,                              // phil: his eyes are 44 mm apart — a round lens that covers one runs into the other
+  1 | (1 << 3) | (1 << 7),             // victoria: no mohawk in the beehive; her own round eye make-up reads as glasses (LOOK_T); a bow tie is lost under her necklaces (the review)
+  1 | (1 << 4) | (1 << 7),             // ellie: the ponytail (no mohawk); 4 mm between her nose and her mouth: no upper lip for a moustache; a real-size bow tie is as wide as her whole chest (the review)
+  (1 << 1) | (1 << 3) | (1 << 4),      // rex: a bandana on his small head is the same red glance as a cap; white round glasses on his small white eyes are just bigger eyes; a moustache his lip's size is a speck (the review)
+  (1 << 3) | (1 << 4) | (1 << 6),      // jay: white round glasses on his white eyeballs are just wider eyes; no upper lip for a moustache; his neck stands at the screen's bottom edge — a scarf there is a ring (the review)
+  1 | (1 << 3) | (1 << 6),             // phil: a mohawk on his full quiff is a pink tiara (the review); his eyes are 44 mm apart — a round lens that covers one runs into the other; no neck for a scarf to wrap (two red bars on his chest — the review)
 ]);
 
 /**
@@ -104,7 +105,7 @@ export const BAN_T = Object.freeze([
  * bodies are wider than PAIR_WIDE together would have to stand under 0.6 × to fit. Such a pair is never made: Ellie (her ponytail),
  * Rex and Phil come to the door alone (night.js#buildParty).
  */
-export const WIDE = Object.freeze([57, 48, 51, 89, 86, 55, 99]), PAIR_WIDE = 124;
+export const WIDE = Object.freeze([57, 51, 51, 89, 86, 55, 99]), PAIR_WIDE = 124;
 
 /**
  * A BODY'S OWN LOOK THAT READS AS A TRAIT (the same bits as BAN_T): Victoria's round eye make-up reads as ROUND GLASSES. Such a body
@@ -138,20 +139,20 @@ export const CLASH = Object.freeze({ head: [], hands: [H_PAIRS], jacket: [], wri
 
 // ---- THE TROUBLEMAKER'S TRAITS: three body areas, up to three traits each; a troublemaker = ONE trait in each of TWO areas.
 // A trait is never hidden: a HAIR trait is never under a cap / cowboy hat, ROUND GLASSES never under sunglasses — so on HEADWEAR
-// NIGHT a troublemaker's areas are FACE (never the round glasses) + NECK: every hat stays free for the rule. And A BIG BEARD NEVER
-// HANGS OVER A NECK TRAIT: with the neck in play the face's trait is one of its first two.
+// NIGHT a troublemaker's areas are FACE (never the round glasses: the moustache) + NECK: every hat stays free for the rule.
 // (B2a-FIX 1 — the owner, Dec 14: real-size traits that read at a glance. GONE: FACE PAINT (a smear), PIGTAILS (two blue horns
-//  that read as broken headphones on HEADPHONES night), the GOLD CHAIN (a medal — and gold is the VIP's colour).)
+//  that read as broken headphones on HEADPHONES night), the GOLD CHAIN (a medal — and gold is the VIP's colour) — and, by the
+//  fresh-eyes review of the re-rendered sheet, the AFRO (a smooth brown ball: a ball hat) and the BIG BEARD the owner asked for
+//  (built twice, it read as shaving foam / a ruff under a bare chin): a trait that can not be made right is not shipped wrong.
+//  SIX traits, two an area — twelve troublemakers.)
 export const TA_HAIR = 0, TA_FACE = 1, TA_NECK = 2;
 export const TRAITS = Object.freeze([
-  ['MOHAWK', 'AFRO', 'BANDANA'],
-  ['ROUND GLASSES', 'MOUSTACHE', 'BIG BEARD'],
+  ['MOHAWK', 'BANDANA'],
+  ['ROUND GLASSES', 'MOUSTACHE'],
   ['SCARF', 'BOW TIE'],
 ]);
-/** the face's BIG BEARD (it hangs past the chin: never together with a neck trait) */
-export const T_BEARD = 3;
 /** a trait's sprite key, by THE BAN TABLE's bit (area × 3 + trait − 1; '' = no such trait) */
-export const TRAIT_KEYS = Object.freeze(['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', '']);
+export const TRAIT_KEYS = Object.freeze(['mohawk', 'bandana', '', 'roundglasses', 'moustache', '', 'scarf', 'bowtie', '']);
 
 /** THE SPEED TIERS: the guest count a tier starts at; past the table one more every `tierStep` guests — for ever (no top tier) */
 export const TIER_AT = Object.freeze([0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150]);

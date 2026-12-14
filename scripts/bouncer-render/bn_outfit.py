@@ -79,8 +79,7 @@ def outfit_nodes(nt, kind, P):
         # hoodie's cords and the tracksuit's zip are upright: the fresh-eyes review could only tell the tops apart by colour)
         slant = n.sub(x, n.mul(n.sub(z, P['waist'] + 0.12), 0.38))
         zip_ = n.mul(n.lt(n.ab(slant), 0.012), front)
-        collar = n.mul(n.gt(z, P['neck'] - 0.055), n.lt(ax, P['sh'] * 0.9))
-        zip_ = n.mx(zip_, collar)
+        # (B2a's pale collar band across the shoulders is gone: on the sheet it read as the guest's own white top showing through)
         col = n.mix(zip_, (0.012, 0.012, 0.016), (0.80, 0.80, 0.86))
         nt.links.new(col, b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.30
         nt.links.new(zip_, b.inputs['Metallic'])

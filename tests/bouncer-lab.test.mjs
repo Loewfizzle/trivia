@@ -229,8 +229,8 @@ test('THE PACK\'S KEYS: the view\'s numbers ARE the manifest\'s names — 26 bod
   // a prop's sprite number = its engine index; the four OUTFITS are not prop sprites: they are OVERLAYS of the body's frame
   PROPS.forEach((p, i) => assert.equal(PROP_KEYS[i], p.slot === SL_TORSO ? '' : p.id, `prop ${i} (${p.id})`));
   assert.equal(PROP_KEYS[K_GLOW_L], 'glow-l'); assert.equal(PROP_KEYS[K_PHONE_L], 'phone-l');
-  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), ['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', ''], 'the traits: 23 + area × 3 + trait − 1 (tuning.js TRAITS\' order; B2a-FIX 1: no pigtails, no face paint, no gold chain)');
-  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), TRAIT_KEYS); assert.deepEqual(TRAITS, [['MOHAWK', 'AFRO', 'BANDANA'], ['ROUND GLASSES', 'MOUSTACHE', 'BIG BEARD'], ['SCARF', 'BOW TIE']]);
+  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), ['mohawk', 'bandana', '', 'roundglasses', 'moustache', '', 'scarf', 'bowtie', ''], 'the traits: 23 + area × 3 + trait − 1 (tuning.js TRAITS\' order; B2a-FIX 1: six traits, two an area)');
+  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), TRAIT_KEYS); assert.deepEqual(TRAITS, [['MOHAWK', 'BANDANA'], ['ROUND GLASSES', 'MOUSTACHE'], ['SCARF', 'BOW TIE']]);
   assert.deepEqual(ATLAS_KEYS, ['a', 'rl', 'p', 'ph', 'o', 't'], 'the body · both arms up · the props · the hand things · the outfits · the tint layer');
   // THE OUTFITS (engine props 4–7, in that order) = overlays '<frame>+<outfit>' for the two idle frames (+ '@r'); THE TINT LAYER = '<frame>+<key>'
   assert.deepEqual(OUTFIT_KEYS, PROPS.filter(p => p.slot === SL_TORSO).map(p => p.id)); assert.deepEqual(OUTFIT_FRAMES, ['n-idle', 'r-idle', 'n-idle@r', 'r-idle@r']);
@@ -332,7 +332,15 @@ test('THE AUTOMATIC CHECK: per body × prop — the prop\'s solid box against th
   assert.ok((78 - 4) / PAIR_WIDE >= 0.59 && WIDE.filter(w => w + Math.min(...WIDE) <= PAIR_WIDE).length >= 4, 'a pair fits at 0.6 × — and four bodies can stand in one');
   assert.equal(fails.length, 0, `THE AUTOMATIC CHECK —\n  ${fails.join('\n  ')}`);
   assert.ok(n >= 120, `${n} body × prop pairs checked`);
-  assert.ok(pairs().length >= 120, 'the line still has its variety');
+  // THE LINE KEEPS ITS VARIETY: every prop + trait is still carried by at least THREE bodies (a rule about a thing only one guest ever
+  // wears is a rule about that guest), every body by at least nine things. (Until the review's round 5 this was a bare total, 120 pairs:
+  // two more bans — Ellie's bow tie + her boombox — left 119; the count that matters is per prop.)
+  { const by = new Map(), per = new Map();
+    for (const [body, key] of pairs()) { by.set(key, (by.get(key) || 0) + 1); per.set(body, (per.get(body) || 0) + 1); }
+    for (const [key, c] of by) assert.ok(c >= 3, `${key} is carried by ${c} bodies only`);
+    assert.equal(by.size, PROPS.filter(q => q.slot !== SL_TORSO).length + TRAIT_KEYS.filter(Boolean).length, 'no prop + no trait is banned on every body');
+    for (const b of BODIES) assert.ok(per.get(b) >= 9, `${b} carries ${per.get(b)} things only`);
+    PROPS.forEach((q, k) => { if (q.slot === SL_TORSO) assert.ok(BODIES.filter((_, bi) => !((BAN[bi] >> k) & 1)).length >= 3, `${q.id} is worn by fewer than three bodies`); }); }
   // … and the checker itself is not blind: a pack with a prop moved / blown up / a banned pair missing its ban is RED
   const twist = (body, key, f) => { const m2 = structuredClone(man); f(m2.guests[body].props[key], m2.guests[body]); return checkFit(m2).fails.filter(x => x.startsWith(`${body} · ${key}`)); };
   const big = b => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; return [cx - (cx - b[0]) * 2.2, cy - (cy - b[1]) * 2.2, cx + (b[2] - cx) * 2.2, cy + (b[3] - cy) * 2.2]; };

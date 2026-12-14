@@ -35,7 +35,7 @@ export const FRAME_KEYS = Object.freeze(['n-idle', 'r-idle', 'rl-idle', 'n-idle@
 export const K_GLOW_L = 21, K_PHONE_L = 22, K_TRAIT = 23, NK = 32;
 export const PROP_KEYS = Object.freeze(['cap', 'cowboy', 'headphones', 'sunglasses', '', '', '', '', 'umbrella', 'skateboard', 'balloon', 'boombox',
   'glow', 'phone', 'ticket', 'parrot', 'green', 'pink', 'blue', 'orange', 'vip', 'glow-l', 'phone-l',
-  'mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', '']);   // (the traits: tuning.js TRAIT_KEYS, the same order)
+  'mohawk', 'bandana', '', 'roundglasses', 'moustache', '', 'scarf', 'bowtie', '']);   // (the traits: tuning.js TRAIT_KEYS, the same order)
 /** THE OUTFITS, in the engine's order (P_LEATHER … P_TRACK = 4 … 7 → 0 … 3), and the frames they are rendered for */
 export const OUTFIT_KEYS = Object.freeze(['leather', 'hoodie', 'hawaiian', 'tracksuit']), NO = 4;
 export const OUTFIT_FRAMES = Object.freeze(['n-idle', 'r-idle', 'n-idle@r', 'r-idle@r']);

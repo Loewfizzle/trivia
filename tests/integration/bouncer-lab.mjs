@@ -748,7 +748,7 @@ if (ONLY.includes('review')) {
     ['r13-wrist-1', 'seed=4242&family=wrist&house=plain&bot=ace', `${AT} && R.i >= 1`], ['r14-wrist-2', 'seed=4242&family=wrist&house=plain&bot=ace', `${AT} && R.i >= 6`],
     ['r15-wrist-3', 'seed=81&family=wrist&house=plain&bot=ace', `${AT} && R.i >= 10`], ['r16-wrist-4', 'seed=82&family=wrist&house=decoy&bot=ace', `${AT} && R.i >= 16`],
     ['r17-pair-head', 'seed=4242&family=head&layer=4&bot=ace', `${AT} && ${PAIR}`], ['r18-pair-jacket', 'seed=4242&family=jacket&layer=4&bot=ace', `${AT} && ${PAIR}`],
-    ['r19-pair-wrist', 'seed=4242&family=wrist&house=pairs&bot=ace', `${AT} && ${PAIR} && R.i >= 4`], ['r20-pair-hands', 'seed=4242&family=hands&layer=4&bot=ace', `${AT} && ${PAIR}`],
+    ['r19-pair-wrist', 'seed=4242&family=wrist&house=pairs&bot=ace', `${AT} && ${PAIR} && R.i >= 4`], ['r20-pair-pairs-night', 'seed=11&family=head&house=pairs&bot=ace', `${AT} && ${PAIR} && R.i >= 6`],
     ['r21-late-1', 'seed=4242&layer=5&family=jacket&bot=ace', `${AT} && R.i >= 133`], ['r22-late-2', 'seed=4242&layer=5&family=head&bot=ace', `${AT} && R.i >= 140`],
     ['r23-late-3', 'seed=3&layer=5&family=wrist&bot=ace', `${AT} && R.i >= 150 && ${PAIR}`],
     ['r24-too-slow', 'seed=7&family=head&house=plain&layer=2', `${BUZZ} && R.i === R.T.from`], ['r25-too-slow-2', 'seed=9&family=wrist&house=plain&layer=2', `${BUZZ} && R.i === R.T.from`],
@@ -757,7 +757,9 @@ if (ONLY.includes('review')) {
     ['r28-banned', 'seed=7&family=jacket', 'R.ph === 0 && R.phT < 80'], ['r29-banned-double', 'seed=8&family=wrist&house=double', 'R.ph === 0 && R.phT < 100'],
     ['r30-vip', 'seed=4&family=jacket&house=vip&bot=ace', `${AT} && (R.N.gF[R.i & 63] & 2)`],
   ];
+  const ONE_R = (argv.find(x => x.startsWith('--shot=')) || '').slice(7);   // (--shot=r20: the shots whose name starts so)
   for (const [name, q, hold] of SET) {
+    if (ONE_R && !name.startsWith(ONE_R)) continue;
     const t = await open(q, { w: 402, h: 874, dpr: 3 });
     let got = await waitFor(t.p, READY);
     if (got) { await holdAt(t.p, hold); got = await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', 120000); }

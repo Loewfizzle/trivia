@@ -102,7 +102,7 @@ for side in ('Right', 'Left'):
 
 T0 = time.time()
 nofit = {}
-for old in ('pigtails', 'facepaint', 'chain'):      # (B2a's traits that are gone: their masters go too)
+for old in ('pigtails', 'facepaint', 'chain', 'afro', 'beard'):      # (the traits that are gone: their masters go too)
     meta.pop(old, None)
     if os.path.exists(os.path.join(out, old + '.png')): os.remove(os.path.join(out, old + '.png'))
 # ---- on the head + round the neck: placed at REST, shown on the plain idle frame

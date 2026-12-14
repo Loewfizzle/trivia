@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TUNE, TIER_AT, PROPS, SLOT_MASK, FAMILIES, HOUSES, CLASH, TRAITS, WEATHERS, TEXTURE, BODIES, BAN, BAN_T, LOG_V, CEILING_TICKS, MAX_CALLS, IN_NONE, IN_AWAY, IN_LET,
   SL_HEAD, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER, SL_WRIST, P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_VIP, P_GREEN, P_TICKET, P_LEATHER, P_PARROT,
-  H_PLAIN, H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE, TA_NECK, T_BEARD, TRAIT_KEYS, WIDE, PAIR_WIDE } from '../js/games/bouncer/tuning.js';
+  H_PLAIN, H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE, TA_NECK, TRAIT_KEYS, WIDE, PAIR_WIDE } from '../js/games/bouncer/tuning.js';
 import { createNight, resetNight, ensureLine, ensureSched, changeAt, darkAt, verdict, whyOf, passes, mainItem, banMatch, housesFor, ruleWords,
   ruleOf, ruleA, ruleAW, ruleB, ruleBW, ruleSame, ruleTerms, traitOf, traitBits, fitBody, R_SAME, LN, LM, K_SIMPLE, K_FLIP, K_COMBI, K_CFLIP, K_SAME,
   F_PAIR, F_VIP_A, F_VIP_B, F_BAN_M, F_BAN_SH, F_DECOY_A, F_DECOY_B, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED, WHY_PAIR, explain, WHAT } from '../js/games/bouncer/night.js';
@@ -65,8 +65,8 @@ test('THE TABLES: 21 props, one slot each; four families (main = ONE slot, side 
   assert.ok(!housesFor(0, tuneOf({ banned: 0 })).includes(H_DECOY), 'DECOY NIGHT only when BANNED is in play');
   assert.deepEqual(WEATHERS, ['DRIZZLE', 'DOWNPOUR', 'FOG', 'AFTER THE RAIN']);
   // (B2a-FIX 1 — the owner: real-size traits that read at a glance. No face paint, no pigtails, no gold chain.)
-  assert.deepEqual(TRAITS, [['MOHAWK', 'AFRO', 'BANDANA'], ['ROUND GLASSES', 'MOUSTACHE', 'BIG BEARD'], ['SCARF', 'BOW TIE']]);
-  assert.deepEqual(TRAIT_KEYS, ['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', '']); assert.equal(TRAITS[TA_FACE][T_BEARD - 1], 'BIG BEARD');
+  assert.deepEqual(TRAITS, [['MOHAWK', 'BANDANA'], ['ROUND GLASSES', 'MOUSTACHE'], ['SCARF', 'BOW TIE']], 'SIX traits, two an area (the afro + the big beard were built, reviewed and not shipped)');
+  assert.deepEqual(TRAIT_KEYS, ['mohawk', 'bandana', '', 'roundglasses', 'moustache', '', 'scarf', 'bowtie', '']);
   for (const p of PROPS) assert.ok(typeof p.one === 'string' && p.one.length >= 3 && !/S$/.test(p.one.replace(/HEADPHONES|SUNGLASSES|GLOW STICKS/, '')), `${p.id}: what ONE guest has (${p.one})`);
 });
 
@@ -514,22 +514,23 @@ test('ZERO GARBAGE in the engine\'s state: typed rings, a fixed log; nothing in 
 test('THE BAN TABLE (B2a): the cast of seven; over 400 nights × 300 guests nobody — a pair\'s two, the troublemaker — wears a prop or a trait their body bans; one body bans nothing', () => {
   assert.deepEqual(BODIES, ['snow', 'rain', 'victoria', 'ellie', 'rex', 'jay', 'phil'], 'a look\'s body 0–6, in the cast\'s order');
   assert.equal(BAN.length, 7); assert.equal(BAN_T.length, 7); assert.ok(Object.isFrozen(BAN) && Object.isFrozen(BAN_T) && Object.isFrozen(BODIES));
-  for (let b = 0; b < 7; b++) { assert.ok(Number.isInteger(BAN[b]) && BAN[b] >= 0 && BAN[b] < 1 << PROPS.length, `BAN[${b}] is a mask of props`); assert.ok(Number.isInteger(BAN_T[b]) && BAN_T[b] >= 0 && BAN_T[b] < 1 << 9, `BAN_T[${b}] is a mask of the nine traits`); assert.equal(BAN[b] & (1 << P_VIP), 0, 'the gold band is never banned: a VIP is whoever the dice say'); }
+  for (let b = 0; b < 7; b++) { assert.ok(Number.isInteger(BAN[b]) && BAN[b] >= 0 && BAN[b] < 1 << PROPS.length, `BAN[${b}] is a mask of props`); assert.ok(Number.isInteger(BAN_T[b]) && BAN_T[b] >= 0 && BAN_T[b] < 1 << 9, `BAN_T[${b}] is a mask of the traits`); assert.equal(BAN[b] & (1 << P_VIP), 0, 'the gold band is never banned: a VIP is whoever the dice say'); }
   assert.ok(BODIES.some((_, b) => BAN[b] === 0 && BAN_T[b] === 0), 'at least ONE body bans nothing: the walk to the next body always ends');
   assert.equal(BAN[1] | BAN_T[1], 0, 'rain wears anything');
   // B2a's verdicts, then B2a-FIX 1's (real size from the body's own parts: what the rig can not fit / THE AUTOMATIC CHECK / the
   // tile-by-tile review fails — docs/games/passes/bouncer-b2a-fix1.md "THE BAN TABLE"): the table, bit for bit
   const bits = (...ids) => ids.reduce((m, id) => m | (1 << PROPS.findIndex(q => q.id === id)), 0);
-  assert.deepEqual([...BAN], [bits('leather'), 0, bits('cap', 'cowboy', 'leather', 'hoodie', 'hawaiian', 'tracksuit', 'parrot', 'pink'), bits('cap', 'cowboy', 'hoodie', 'tracksuit'), 0, bits('leather', 'hoodie', 'hawaiian', 'tracksuit', 'parrot'), bits('umbrella')]);
-  assert.deepEqual([...BAN_T], [0, 0, 3 | (1 << 3), 3 | (1 << 4), 1 << 1, 1 << 4, 1 << 3], 'victoria: no mohawk, no afro, no round glasses · ellie: no mohawk, no afro, no moustache · rex: no afro · jay: no moustache · phil: no round glasses');
+  const HELD = ['umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'ticket'], CUFFS = ['green', 'pink', 'blue', 'orange'], TOPS = ['leather', 'hoodie', 'hawaiian', 'tracksuit'];
+  assert.deepEqual([...BAN], [bits('cap', 'leather'), 0, bits('cap', 'cowboy', ...TOPS, 'parrot', ...CUFFS), bits('cap', 'cowboy', 'hoodie', 'tracksuit', 'parrot', 'boombox'), bits('headphones'), bits('cap', 'cowboy', ...TOPS, 'parrot'), bits(...HELD, ...CUFFS)]);
+  assert.deepEqual([...BAN_T], [0, 0, 1 | (1 << 3) | (1 << 7), 1 | (1 << 4) | (1 << 7), (1 << 1) | (1 << 3) | (1 << 4), (1 << 3) | (1 << 4) | (1 << 6), 1 | (1 << 3) | (1 << 6)], 'victoria: no mohawk, no round glasses, no bow tie · ellie: no mohawk, no moustache, no bow tie · rex: no bandana, no round glasses, no moustache · jay: no round glasses, no moustache, no scarf · phil: no mohawk, no round glasses, no scarf');
   assert.ok(BAN.every(m => !(m & (1 << PROPS.findIndex(q => q.id === 'vip')))), 'the VIP band is banned on nobody: a VIP can be anyone');
   // the trait mask: bit = area × 3 + trait − 1
   assert.equal(traitBits(0), 0); assert.equal(traitBits(1), 1); assert.equal(traitBits(3), 4); assert.equal(traitBits(2 << 2), 1 << 4); assert.equal(traitBits(3 << 4), 1 << 8); assert.equal(traitBits(1 | (3 << 2) | (2 << 4)), 1 | (1 << 5) | (1 << 7));
   // the walk: the body rolled when it bans nothing they wear, else the NEXT one that does not (no dice)
   assert.equal(fitBody(2, 0, 0), 2); assert.equal(fitBody(2, 1 << P_CAP, 0), 4, 'victoria in a cap → ellie bans it too → rex'); assert.equal(fitBody(3, 1 << P_PHONES, 0), 3, 'ellie may wear headphones');
-  assert.equal(fitBody(3, 0, 1), 4, 'a mohawk: not on ellie'); assert.equal(fitBody(3, 0, 2), 5, 'an afro: not on ellie, not on rex'); assert.equal(fitBody(6, 1 << P_COWBOY, 1), 6);
+  assert.equal(fitBody(3, 0, 1), 4, 'a mohawk: not on ellie'); assert.equal(fitBody(3, 0, 2), 3, 'a bandana: on ellie'); assert.equal(fitBody(6, 0, 1), 0, 'a mohawk: not on phil → snow'); assert.equal(fitBody(5, 1 << P_COWBOY, 0), 6, 'jay in a cowboy hat → phil'); assert.equal(fitBody(6, 1 << P_COWBOY, 2), 6, 'phil in a cowboy hat + a bandana'); assert.equal(fitBody(6, 1 << P_GREEN, 0), 0, 'phil in a wristband → snow');
   // NEVER THE SAME GUEST TWICE IN A ROW when another body fits (`avoid` = a mask of the bodies beside them)
-  assert.equal(fitBody(0, 0, 0, 1), 1, 'snow stood before them → rain'); assert.equal(fitBody(2, 1 << P_CAP, 0, 1 << 4), 5, 'rex avoided → jay');
+  assert.equal(fitBody(0, 0, 0, 1), 1, 'snow stood before them → rain'); assert.equal(fitBody(2, 1 << P_CAP, 0, 1 << 4), 6, 'rex avoided, jay bans it → phil');
   assert.equal(fitBody(4, 0, 0, 0x7f), 4, 'every body avoided: the first that fits');
   const N = createNight(), seenBody = new Set();
   let guests = 0, stepped = 0;
@@ -593,7 +594,7 @@ test('docs/bouncer.md "THE TUNING TABLE" lists every number of the table as it i
 });
 
 // ---- B2a-FIX 1: FAIR TO JUDGE ------------------------------------------------------------------------------------------------------------
-test('THE TRAITS + THE PAIRS (B2a-FIX 1): a big beard never hangs over a neck trait; on HEADWEAR NIGHT the troublemaker = the moustache + a neck trait; a pair fits the doorway (its two bodies\' width; none on HANDS NIGHT)', () => {
+test('THE TRAITS + THE PAIRS (B2a-FIX 1): six traits, two an area; on HEADWEAR NIGHT the troublemaker = the moustache + a neck trait; a pair fits the doorway (its two bodies\' width; none on HANDS NIGHT)', () => {
   const N = createNight(), seen = new Set();
   let nPairs = 0;
   for (let s = 0; s < 500; s++) {
@@ -602,8 +603,7 @@ test('THE TRAITS + THE PAIRS (B2a-FIX 1): a big beard never hangs over a neck tr
       const t = N.banT[k], hair = traitOf(t, TA_HAIR), face = traitOf(t, TA_FACE), neck = traitOf(t, TA_NECK);
       assert.equal([hair, face, neck].filter(Boolean).length, 2, 'ONE trait in each of TWO areas');
       assert.ok(hair <= TRAITS[TA_HAIR].length && face <= TRAITS[TA_FACE].length && neck <= TRAITS[TA_NECK].length, 'a trait that exists');
-      assert.ok(!(face === T_BEARD && neck), 'the troublemaker: never a big beard over a scarf / a bow tie');
-      if (FAMILIES[N.family].slot === SL_HEAD) { assert.equal(hair, 0); assert.equal(face, 2, 'HEADWEAR NIGHT: the moustache (round glasses would hide under sunglasses, a beard over the neck)'); assert.ok(neck >= 1); }
+      if (FAMILIES[N.family].slot === SL_HEAD) { assert.equal(hair, 0); assert.equal(face, 2, 'HEADWEAR NIGHT: the moustache (round glasses would hide under sunglasses)'); assert.ok(neck >= 1); }
       seen.add(`${hair}${face}${neck}`);
     }
     for (let i = 0; i < 120; i++) {
@@ -615,12 +615,11 @@ test('THE TRAITS + THE PAIRS (B2a-FIX 1): a big beard never hangs over a neck tr
         assert.ok(FAMILIES[N.family].slot !== SL_BIG || N.house === H_PAIRS, `seed ${s} guest ${i}: a pair on HANDS NIGHT`);
       }
       for (const t of N.gF[m] & F_PAIR ? [N.gT0[m], N.gT1[m]] : [N.gT0[m]]) {
-        assert.ok(!(traitOf(t, TA_FACE) === T_BEARD && traitOf(t, TA_NECK)), `seed ${s} guest ${i}: a beard over a neck trait`);
-        assert.ok(traitOf(t, TA_NECK) <= TRAITS[TA_NECK].length, 'the neck has two traits: never a third');
+        for (const a of [TA_HAIR, TA_FACE, TA_NECK]) assert.ok(traitOf(t, a) <= TRAITS[a].length, `seed ${s} guest ${i}: a trait that exists (area ${a})`);
       }
     }
   }
-  assert.ok(seen.size >= 14, `the troublemakers differ (${seen.size} kinds)`); assert.ok(nPairs > 3000, `${nPairs} pairs: every one fits the doorway`);
+  assert.ok(seen.size >= 10, `the troublemakers differ (${seen.size} kinds of the twelve)`); assert.ok(nPairs > 3000, `${nPairs} pairs: every one fits the doorway`);
 });
 
 test('WHAT DECIDED IT (B2a-FIX 1 — THE MISS CARD\'s words + ring): explain() = the door\'s own verdict, and names the deciding prop — the guest HAS it / has NOT', () => {

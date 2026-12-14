@@ -258,7 +258,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     // body + its tint, under everything else a guest wears. No overlay in the pack (not packed yet / another frame): nothing.
     if (fit >= 0) { const ov = ((b * NO + fit) * NF + f) * SPN; if (OV[ov] >= 0) C.drawImage(IMG[OV[ov]], OV[ov + 1], OV[ov + 2], OV[ov + 3], OV[ov + 4], OV[ov + 5], OV[ov + 6], OV[ov + 7], OV[ov + 8]); }
     if ((p & ~OUTFITS) === 0 && t === 0) return;
-    // ---- over the body, in this order: the neck's trait · the parrot · the face (the big beard, the moustache, round glasses,
+    // ---- over the body, in this order: the neck's trait · the parrot · the face (the moustache, round glasses,
     // sunglasses) · the hair's trait · the head (headphones, cap, cowboy hat) · the wrist (a band / the VIP's) · the BIG thing · the SMALL one
     const hairT = (t >> (TA_HAIR * 2)) & 3, faceT = (t >> (TA_FACE * 2)) & 3, neckT = (t >> (TA_NECK * 2)) & 3;
     if (neckT) worn(K_TRAIT + TA_NECK * 3 + neckT - 1);

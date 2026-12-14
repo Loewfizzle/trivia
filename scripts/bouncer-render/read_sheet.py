@@ -3,7 +3,8 @@
 #   python -P -E scripts/bouncer-render/read_sheet.py [--from masters|draft] [--out <folder>] [--w 402] [--only rex,snow] [--props cap,vip] [--next]
 # EVERY PROP × EVERY BODY THAT MAY CARRY IT, each tile at THE REAL PHONE SIZE: the game's own screen (the street, the doorway, the
 # posts + rope, the sign's place) at 1 px a point of a 390 / 402 / 430 pt phone, the guest AT THE ROPE's scale, the face in frame —
-# cut from just over the sign's bottom edge down to the hips. Named "body · prop". A pair THE BAN TABLE bans (js/games/bouncer/
+# cut from just over the sign's bottom edge down to the hips — and placed by THE FIT, as the game places them (a wide guest a step
+# back, shifted into the doorway). Named "body · prop". A pair THE BAN TABLE bans (js/games/bouncer/
 # tuning.js — read here through node) is not on the sheet unless --banned asks for it (then it is marked BANNED). Saved as PNG,
 # OUTSIDE the repo: <out>/<w>-<body>-<n>.png (12 tiles a picture: looked at near 1 : 1) + <out>/tiles/<body>-<prop>.png (one a tile).
 # The verdicts live in the pass's doc (THE FRESH-EYES REVIEWER judges this sheet tile by tile).
@@ -20,7 +21,7 @@ OUT = arg('--out', os.path.join(C.WORK, '..', 'contact')); os.makedirs(os.path.j
 W = int(arg('--w', '402')); H = {390: 844, 402: 874, 430: 932}[W]
 ONLY = arg('--only', ','.join(C.GUESTS)).split(',')
 SIGN_B = int(arg('--sign', '208'))                     # the sign's bottom edge on the lab's page, pt (the same at every phone: tests/integration/bouncer-lab.mjs prints it)
-TILE_H = int(arg('--tile', '520'))
+TILE_H = int(arg('--tile', '610'))                     # (down past a short guest's collar: Jay's neck is 0.9 m up)
 K = min((H - SIGN_B) / 1.51, W / 0.92); YH = H - (C.EYE - 0.48) * K
 GX, GY = C.FRAME_X * C.PX_M, C.Z1 * C.PX_M
 PROPS = ['cap', 'cowboy', 'headphones', 'sunglasses', 'leather', 'hoodie', 'hawaiian', 'tracksuit', 'umbrella', 'skateboard', 'balloon', 'boombox',
@@ -102,9 +103,23 @@ def front(scr):
     scr.alpha_composite(_front['rope'], (round(W / 2 - GX * K / C.PX_M), round(YH + C.EYE * K - GY * K / C.PX_M)))
     scr.alpha_composite(_front['door'])
 
+OPEN_M, FIT_MIN = 0.78, 0.5      # THE FIT (js/games/bouncer/view.js): the party at the rope is inside the doorway — a wide guest (or one
+                                 # with an umbrella, a board at their side) stands a step back and is shifted so both edges are in
+def fit(g, props):
+    """→ (scale, the guest's middle on the screen) — the game's own rule, from the same boxes: the body + everything they wear"""
+    bb = full(g, frame_of(g, props), props).getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
+    L = (GX * MK - bb[0]) / MK; R = (bb[2] - GX * MK) / MK
+    s = max(FIT_MIN, min(1.0, OPEN_M * C.PX_M / (L + R))); ks = K * s / C.PX_M; half = OPEN_M * K / 2
+    x = W / 2
+    if L * ks > half: x = W / 2 - half + L * ks
+    elif R * ks > half: x = W / 2 + half - R * ks
+    return s, x
+
 def tile(g, prop, where, label):
     scr = street()
-    if where == 'rope': put(scr, g, [prop], 1.0, W / 2)
+    if where == 'rope':
+        s, x = fit(g, [prop]); put(scr, g, [prop], s, x)
+        if s < 0.995: label += ' · stands at x %.2f' % s
     else:
         put(scr, g, [prop], NEXT_S, W / 2 + NEXT_X * W, True)          # the NEXT guest: on their side, mirrored (their raised arm is outside)
         put(scr, 'snow' if g != 'snow' else 'rain', [], 1.0, W / 2)

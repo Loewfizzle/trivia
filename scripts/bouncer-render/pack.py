@@ -194,6 +194,9 @@ def main():
                 extra = {'b': [round(m['x'] + sb[0], 1), round(m['y'] + sb[1], 1), round(m['x'] + sb[2], 1), round(m['y'] + sb[3], 1)], 'fc': fc}
                 rule = key.replace('-l', '') in RULE_PROPS
                 if rule: im = edge(im)
+                if key.replace('-l', '') == 'glow':      # GLOW STICKS GLOW: each stick's own colour, blurred wide under it (never a white edge alone)
+                    halo = im.filter(ImageFilter.GaussianBlur(5)); halo.putalpha(halo.getchannel('A').point(lambda v: min(255, int(v * 1.6))))
+                    halo.alpha_composite(im); im = halo
                 bb = im.getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
                 if not bb: continue
                 pad = GLOW if rule else 0

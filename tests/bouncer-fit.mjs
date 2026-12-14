@@ -78,16 +78,17 @@ export function checkFit(man, opts = {}) {
           share(300); break;
         case 'headphones':
           if (B[0] > ears[0] + 0.1 * ew || B[2] < ears[2] - 0.1 * ew) bad('no cup on each ear (it does not reach both ears)');
-          if (bw > 1.8 * ew) bad(`${r1(bw / ew)} × the head's width at the ears`);
+          if (bw > 1.3 * ew) bad(`${Math.round(bw / ew * 100) / 100} × the head's width at the ears (a band ON the head, a cup OVER each ear: at most 1.3 — wider is a hoop round the head)`);
           if (B[1] < P.top[1] - m(0.11)) bad(`its band is ${r1((P.top[1] - B[1]) / px * 100)} cm over the skull's top (a band ON the head: at most 11)`);
           if (B[1] > P.top[1] + m(0.03)) bad('its band does not go over the skull');
           if (B[3] < CY(ears) - m(0.01)) bad('its cups do not come down to the ears');
+          if (B[3] > CY(ears) + m(0.075) * Math.max(1, g.m.hs)) bad(`its cups hang ${r1((B[3] - CY(ears)) / px * 100)} cm under the ears (a cup ON each ear)`);
           share(170); break;
         case 'cowboy': case 'cap': {
           const seat = P.top[1] + 0.35 * (P.brow[1] - P.top[1]);
           if (B[3] < seat) bad(`floats: its lowest edge is ${r1((seat - B[3]) / px * 100)} cm over where a hat sits on the skull`);
           if (B[3] > eyes[1] + (key === 'cap' ? 0.12 * fh : 0.04 * fh)) bad('comes down over the eyes');
-          const [lo, hi] = key === 'cowboy' ? [1.25, 2.7] : [0.85, 1.8];
+          const [lo, hi] = key === 'cowboy' ? [1.25, 2.3] : [0.85, 1.8];
           if (bw < lo * ew || bw > hi * ew) bad(`${r1(bw / ew)} × the head's width at the ears (real size: ${lo}–${hi})`);
           if (Math.abs(CX(B) - fcx) > (key === 'cowboy' ? 0.16 : 0.42) * ew) bad('not centred on the head');
           if (hairTop != null && B[1] > hairTop + m(0.045)) bad(`the hair stands ${r1((B[1] - hairTop) / px * 100)} cm over the hat (it sits on the SKULL: hair that tall → ban the pair)`);

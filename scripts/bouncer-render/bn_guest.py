@@ -5,10 +5,10 @@ import bpy, re
 
 CAST = {
     #            size ×   hidden by default (object-name patterns)                         what the hidden things ARE in the game
-    'snow':     dict(size=0.925, hide=[]),
-    'rain':     dict(size=1.0,   hide=[r'scarf']),                                         # her scarf = the SCARF trait on her
-    'victoria': dict(size=1.0,   hide=[]),
-    'ellie':    dict(size=1.12,  hide=[r'handkerchief']),                                  # her neckerchief = the SCARF trait on her
+    'snow':     dict(size=0.925, hide=[], reach=dict(out=0.025)),      # (his hand's own skin is 4 cm inside its joints: three glow sticks in it brushed his cheek — the automatic check)
+    'rain':     dict(size=1.0,   hide=[r'scarf'], reach=dict(out=0.06)),      # her scarf = the SCARF trait on her (her hand's joints run 8 cm outside the hand they move: held where the others' is, her real hand lay at her chin — the review's round 4)
+    'victoria': dict(size=1.0,   hide=[], fit={'vip': {'up': -0.04}}),      # (her wrist's joint sits a hand's width up her forearm: the VIP band goes down to just above her own bangles)
+    'ellie':    dict(size=1.12,  hide=[r'handkerchief', r'ellie_watch']),      # (B2a-FIX 1: her own blue watch read as a BLUE WRISTBAND on wristband night — the review)                                  # her neckerchief = the SCARF trait on her
     'rex':      dict(size=1.0,   hide=[]),
     'jay':      dict(size=1.18,  hide=[r'jay_hat', r'jay_shades', r'jay_chain']),          # his bucket hat + shades are props' places; his chain = the GOLD CHAIN trait
     # (the inbox, Dec 14 9:00 am — the owner: Phil's Union Jack tee → a PLAIN tee whose colour the GAME picks. The tee is rendered
@@ -52,7 +52,7 @@ def reach(name, rig, M):
     L1 = (E - S).length; L2 = (W - E).length
     g = rig.scale[0]; t = CAST[name].get('reach', {})
     # out to the side: clear of the face (cheek + 8.5 cm), in front of their own shoulder, never past the doorway (0.27 m)
-    x = t.get('x', min(t.get('xmax', 0.27), max(abs(S.x) + 0.02, M['face_w'] / 2 + 0.085)))
+    x = t.get('x', min(t.get('xmax', 0.27), max(abs(S.x) + 0.02, M['face_w'] / 2 + 0.085) + t.get('out', 0.0)))
     # (… and never under 1.12 m: the brass posts stand a metre tall — a wristband behind one is a wristband nobody can judge. A guest
     #  whose shoulders are lower than that — Victoria, Ellie, Jay — holds the hand up beside the face instead.)
     z = max(S.z - 0.05 * g, 1.12) + t.get('up', 0.0)
