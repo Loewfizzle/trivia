@@ -38,7 +38,7 @@ emulators — NEVER THE LIVE SITE.
   10 + 5 would have refused ~1 in 5 heads-up. TOURNAMENT WIN + KNOCKOUTS need 3+ real seats. The END GAME confirm says the new floor.
 - **h04 re-run:** `match 1: 10.8 s · hands 3 · rep short · no results record · XP 0` (was +95 / +55, a tournament win, five cards). C7 noted.
 
-## GROUP 3 — ABUSE COST, B6–B12 (this commit) — docs/profiles.md + docs/data-model.md
+## GROUP 3 — ABUSE COST, B6–B12 (bd349e06) — docs/profiles.md + docs/data-model.md
 - **B6 THE HOST TICKET:** `/api/profile roomOpen` — the server picks the code, budgets uid (20 / 10 min) + ADDRESS (60 / hour), writes
   `hosting/{uid}`; the rules create a room's meta only for the ticket's code (10 min). **b1-rooms re-run:** `REFUSED` the 300-room write ·
   `rooms now held by this ONE uid: 0` (was 300) · `REFUSED` the 300-word rest in one write. The phone never reads hush/ whole.
@@ -56,3 +56,34 @@ emulators — NEVER THE LIVE SITE.
   `load` mark); h05: `403 not_seated` ×300.
 - **B12 h10 re-run:** the sweep's plan now carries `hrec/{CODE}` + `hole/{CODE}`; the orphans (a room a phone closed) go in the hourly sweep
   (server test).
+
+## GROUP 4 — ACCOUNTS + SHARED PROOF (5524a3ca)
+- **B14:** MAKE A NEW KEY signs every OTHER device out in the same write (`uids/` link + `ppriv/…/uids` gone, a `uidout/{uid}` note): the signed-out
+  device's `ensure` answers `signed_out` (never a quietly made new player — the phone says so), a RESTORE with the new key / a passkey links it
+  back. server.test B14 replays the review's p3 §6: the thief's device unlinked, its old-key restore → 404, the owner's second device back with the
+  new key; the regen answer counts the devices (`out: 2`).
+- **D2:** THE ROOM WINS' free hold — the other COUNTED profile must be ONLINE + seated by its OWN seat record, and THE SERVER'S START REGISTRY
+  (`rooms/{CODE}/gsv`) takes a NEW start id only 90 s after the room's last: the review's e36 (three self-written starts in a row) → one free hold,
+  then `room_soon` (server.test D2). e36 itself was NOT re-run (it needs a DAILY_TEST server + the pre-LOCKDOWN join); its three starts are the
+  test. The daily suites' rooms are a real party now (`kit/party.mjs`).
+- **C13:** THE OLD NODES (`api/_lib/old-nodes.js`) once a day by keys + small leaves (server.test C13).
+
+## GROUP 5 — B18 THE FIREWALL (docs only)
+`docs/launch.md` "THE FIREWALL": the owner's per-address rate-limit rule (300 / 60 s by IP, 429) + Attack Mode as the emergency switch — the clicks,
+the CLI form, Vercel's own pages named.
+
+## THE CALLS MADE (overrule any)
+- **The slim card's one owner:** the strip's own observer lays the plate in one pass; the FULL card keeps its observers (no loop seen there).
+- **B1:** the stamp is asked in EVERY PRISM mode (the awards' "long enough" reads the server's life too); a SCORE RUSH with no stamp still pays,
+  never ranks; its PLACE in a match keeps the old bound (an old page). Accepted (the review's own fix): a client that WAITS a whole song reaches the
+  bound of that real time.
+- **B5:** 8 hands + 3 minutes (not CASH's 10 + 5 — that would refuse ~1 in 5 honest heads-up TURBOs); heads-up still a match + a win + XP.
+- **B6:** the SERVER picks the room's word (the phone no longer reads hush/ at all); budgets 20 opens / 10 min a uid, 60 / hour an address (a room
+  idles out in an hour: one address holds ≤ ~60 of 798 words); HOSTING now needs /api on the new rules, like joining (THE LOCKDOWN PASS).
+- **B8:** errlog keeps its newest 500; errlog + phonelog left the nightly backup.
+- **B9:** an address gets 8 × a uid's allowance (a party's phones behind one router); /api/profile + /api/admin POSTs 300 / 10 min.
+- **B14:** the OTHER devices are signed out, the owner's own included (they re-sign with the new key / a passkey); the note lasts 30 days.
+- **D2:** 90 s between registered starts — a rematch inside 90 s keeps its daily's clock running (the clocked dailies say so).
+- **C13:** lb weeks 12 · dly days 90 · gplay 8 weeks · the ledger's days 8 · audit 2,000 · here / wx / hosting a day · uidout 30 days.
+- **Boot bytes:** HOLD'EM's END GAME line now names the time floor — js/games at boot 30,692 of 30,720 B (28 B of headroom: the next meta change
+  will need a named raise or a trim).
