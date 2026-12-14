@@ -180,16 +180,31 @@ Rough by design: block people, flat props, no sound, no ambient street, no camer
   TESTING RULE: the cloud's, on this push's tag — and it is the run that confirms THE BOOT HANG PASS's two untagged test fixes).
 - **REDS MET:** none carried. Two reds were mine on the way and fixed at their cause: the layout check found a pair's widest prop 19 pt
   past the edge at 402 / 430 (the pair made smaller — the check kept), and the engine tests found a sign that could repeat + a
-  troublemaker's body kept from the night before on a re-used run. **The cloud: see THE CLOUD below.**
+  troublemaker's body kept from the night before on a re-used run. **The cloud's one red (a harbor check that was only true at
+  60 fps): THE CLOUD, below.**
 
 ## THE INBOX
 Read at the start, after each group's commit and before the final tests: no entry for THE BOUNCER. This pass's OPEN FOR BEN entry is
 appended (the inbox write rule: re-read first, append only).
 
 ## THE CLOUD
-At the START: the last tagged cloud run was RED (harbor, THE BOOT HANG PASS: audio `music`'s RETURN + street's `freeze`) with both fixes
-pushed untagged (3a720506). This pass's final push carries the harbor tag so that run happens; its result is written into this section
-by the docs commit that follows the run (untagged — it deploys nothing) and into the inbox entry.
+- **At the START:** the last tagged harbor run was RED (THE BOOT HANG PASS: audio `music`'s RETURN + street's `freeze`), both fixes
+  pushed untagged (3a720506). So this pass's final push carries the harbor tag (it runs the tests job too).
+- **RUN 1 (395452ea):** tests GREEN · deploy GREEN · harbor: **audio + street GREEN — THE BOOT HANG PASS's two fixes are confirmed** —
+  and ONE new red, in a job this pass never touched: perf › `9g THE CRANE NEVER PULSES` (1.29 % against its 0.6 % line; 0.00 % in the
+  two runs before).
+  - **The cause (not the crane):** the check read every frame against a 31-FRAME RUNNING MEDIAN — which is the frame's own baked
+    step only while a 1° step of the crane lasts ≥ 16 frames, i.e. at 60 fps. The cloud drew slower for a moment: one step lasted 14
+    frames, the median became its neighbours' ink, and the honest difference between two baked frames (61,400 vs 62,203 — exactly the
+    1.29 % reported) was read as a pulse on 14 of 240 frames, over the 5 % a p95 allows. Reproduced on the beelink with the page
+    throttled: the old reading is 0.00 % at 1×, **1.37 % at 4× · 1.25 % at 6× · 2.07 % at 8× CPU** (red from 4×).
+  - **The fix (the check, made true at any frame rate — not loosened):** "never pulses" = the lattice's ink is CONSTANT while one
+    baked frame is up (the old blend moved it 1.2 % through every step). The check now groups its samples by the baked frame drawn
+    (the slew, one frame a degree; a sample within 0.03° of a half is left out, never guessed) and holds each group's ink within 0.3 %
+    — measured 0.00 – 0.01 % at 1×, 4×, 6× and 8× CPU — plus: the crane moves (≥ 3 frames), the lattice is in the box, no step frame
+    to frame is a flash (< 4 %; measured ≤ 2.4 %). `tests/integration/harbor-e2e/perf.mjs` 9g; `TW_PULSE_CPU=4 ONLY=tower` = the
+    cloud's slow frames. The tower group locally: 15 / 15 at all four speeds.
+- **RUN 2 (this fix, the pass's second and last cloud run):** CLOUD_RUN2
 
 ## THE SERVERS
 This pass's own: a plain `serve.mjs` on :5196, the emulators + `serve.mjs --emu` on :5173 — all stopped by PID as its last step. The

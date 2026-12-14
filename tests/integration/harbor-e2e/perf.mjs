@@ -280,7 +280,7 @@ G('tower', async () => {
   // BNAME laid the next slew frame over the current one at the blend — the lattice thickened through each 3° step + snapped back.
   // Now the nearest of 133 frames (1° a step) is drawn whole: frame by frame at an iPhone's DPR, the lattice's ink (its yellow over the
   // sky) never jumps against its own slow trend
-  { const Q = await open({ slot: 'tw-pulse', qs: `when=2026-09-16T11:00${GR}&wx=clear&build=rising&force=no-planes,no-birds,no-people&cranet=36`, view: [402, 874], dpr: 3 });
+  { const Q = await open({ slot: 'tw-pulse', qs: `when=2026-09-16T11:00${GR}&wx=clear&build=rising&force=no-planes,no-birds,no-people&cranet=36`, view: [402, 874], dpr: 3, cpu: Number(process.env.TW_PULSE_CPU) || 0 });
     await harborUp(Q.page);
     await waitFor(Q.page, `${P}.tower.fx.crane === 'model' && !!${P}.tower.fx.craneAt`, 'the crane model drawn', 15000);
     await settled(Q.page); await sleep(1500);   // (past the reveal's own fade-in)
@@ -292,11 +292,32 @@ G('tower', async () => {
         for (let i = 0; i < d.length; i += 4) n += Math.max(0, d[i] - d[i + 2] - 10);
         out.push(n); deg.push(${P}.tower.fx.craneAt.deg); if (out.length < 240) requestAnimationFrame(f); else res({ out, deg }); };
       requestAnimationFrame(f); })`);
+    // (THE BOUNCER B1's cloud run — NO RED IS EVER CARRIED: this check read each frame against a 31-FRAME RUNNING MEDIAN, which is the
+    //  frame's own step only while a 1° step lasts ≥ 16 frames — 60 fps. The cloud drew slower for a moment: one step lasted 14 frames,
+    //  the median became its NEIGHBOURS' ink and the honest difference between two baked frames (61,400 vs 62,203 = 1.29 %) was read
+    //  as a pulse — on 14 of 240 frames, over the 5 % the p95 allows. A slow machine, not a pulsing crane. What "never pulses" MEANS is
+    //  measured directly now, at any frame rate: the ink is CONSTANT while one baked frame is up — it changes only when the crane steps
+    //  to its next frame (BNAME's blend moved it through every step: 1.2 %). So: per baked frame, its samples' ink within 0.3 %; the
+    //  crane does move (≥ 3 frames, the lattice in the box); no step frame to frame is a flash. TW_PULSE_CPU=4 = the cloud's slow frames.)
+    // one baked frame a degree (crane.json top.slews; the nearest is drawn): a sample's frame = its slew rounded — a sample within
+    // 0.03° of a half (the page reports the slew to 0.01°) could be either frame, so it is left out, never guessed
+    const by = new Map();
+    ink.out.forEach((v, i) => { const d = ink.deg[i], fr = Math.abs(d - Math.floor(d) - 0.5); if (fr < 0.03) return; const k = Math.round(d); if (!by.has(k)) by.set(k, []); by.get(k).push(v); });
+    const mid = a => { const q = [...a].sort((p, r) => p - r); return q[q.length >> 1]; };
+    let within = 0, jump = 0, last = 0, judged = 0;
+    for (const k of [...by.keys()].sort((p, r) => p - r)) {
+      const a = by.get(k), m = mid(a); judged += a.length;
+      within = Math.max(within, (Math.max(...a) - Math.min(...a)) / Math.max(1, m));   // (the pulse: the ink moving while ONE frame is up)
+      if (last) jump = Math.max(jump, Math.abs(m - last) / last);                      // (frame to frame: an honest step, never a flash)
+      last = m;
+    }
+    const lit = Math.min(...ink.out);
     const med = (a, i) => { const q = a.slice(Math.max(0, i - 15), i + 16).sort((p, r) => p - r); return q[q.length >> 1]; };
     const dev = ink.out.map((v, i) => Math.abs(v - med(ink.out, i)) / Math.max(1, med(ink.out, i))).sort((a, b) => a - b);
     const p95 = dev[Math.floor(dev.length * 0.95)];
-    if (p95 >= 0.006) log('tw-pulse', 'ink', ink.out.slice(0, 60).join(' '));
-    ok(p95 < 0.006, `9g THE CRANE NEVER PULSES: the lattice's ink frame to frame within ${(p95 * 100).toFixed(2)} % of its trend (p95; BNAME's blend: 1.2 %) over ${Math.abs(ink.deg[ink.deg.length - 1] - ink.deg[0]).toFixed(1)}° of the swing`);
+    const good = lit > 5000 && by.size >= 3 && judged >= 200 && within < 0.003 && jump < 0.04;
+    if (!good) log('tw-pulse', 'ink', ink.out.slice(0, 80).join(' '), '· deg', ink.deg.slice(0, 80).join(' '));
+    ok(good, `9g THE CRANE NEVER PULSES: while ONE baked frame is up the lattice's ink moves ${(within * 100).toFixed(2)} % at most (BNAME's blend: 1.2 %; the line 0.3 %) — ${by.size} frames over ${Math.abs(ink.deg[ink.deg.length - 1] - ink.deg[0]).toFixed(1)}° of the swing, ${judged} of ${ink.out.length} samples judged, the biggest step frame to frame ${(jump * 100).toFixed(2)} % (a flash would be 4 %+), ink ≥ ${lit} (the old running-median reading: ${(p95 * 100).toFixed(2)} % — true only at 60 fps)`);
     await Q.ctx.close(); }
 });
 
