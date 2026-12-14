@@ -205,6 +205,13 @@ chip, the host's "N players are mid-daily", the "counts from tomorrow" line, PEN
   the host's line reads THE MID-DAILY FLAG since DFIX2 — below).
 - **A REFUSED PAUSE IS TOLD (JAYWALK B2's cloud fix, Nov 23):** when the server refuses a clocked daily's room pause (a party of same-day profiles, the caps) the banner changes to YOUR DAILY'S CLOCK IS STILL RUNNING (`js/daily/retry.js#refusedLine`) — it never goes on saying SAVED.
 - **THE ROOM WINS needs a real party (THE FIX PASS — THE FABLE REVIEW's S6):** EVERY cartridge's room pause takes `daily-room.js#roomGameProof` — refused unless ANOTHER player with a counted profile (THE THROWAWAY GATE) is in the game the room started (a second seat from an incognito tab is a room of one); THE DROP keys its room pause to the game start (`rg` on its record — ONE pause a start, `room_used`), as HIGH RISE's free hold does.
+- **THE ROOM WINS can't be self-served (THE HARDENING PASS — D2, THE SERVER REVIEW's dailies2/e36: three host writes of `meta/go` = three FREE
+  holds with a day-old second account):** `roomGameProof` counts another profile only when it is REALLY seated — ONLINE in the room (presence)
+  and its OWN seat record naming the room (`seats/{pid}`, written by its own device) — and THE SERVER'S START REGISTRY (`rooms/{CODE}/gsv/{id}` =
+  the server's time it first saw that start id; server-only, no rule) takes a NEW start id only `START_GAP_MS` (90 s) after the room's last — a
+  new one sooner answers `soon` → the cartridges' `room_soon` (no free hold; the clocked dailies say YOUR DAILY'S CLOCK IS STILL RUNNING). A real
+  game runs longer than the gap; a rematch inside 90 s keeps its daily's clock running (the call made). The suites' rooms are a real party
+  through `tests/integration/kit/party.mjs`; the registry has its own test (server.test "THE HARDENING PASS — D2").
 - **THE GO-LIVE SWITCH** (`progress/dailies` = `{ on, at, by }`, server-only): /admin `dailyState` · `dailySwitch { on }` (owner only — ADMIN_PIDS —
   audited `dailiesOn` / `dailiesOff`) · `dailyFresh` (typed FRESH; refused while ON: wipes `dly/` + `dsched/`). OFF (the default) → production
   answers every daily 404 `no_daily`; ON → the list's switched-on rows answer (never the fake). It can be flipped **at any time** (the ADD-ON);

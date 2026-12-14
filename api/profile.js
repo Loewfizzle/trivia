@@ -161,7 +161,7 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
     case 'restore': return restore(uid, body.key, ip, now);
     case 'roomOpen': return roomOpen(uid, body, ip, now);   // (THE HARDENING PASS — B6 THE HOST TICKET: the server picks the code + budgets the open by uid AND address — api/_lib/room-open.js)
     case 'roomJoin': return roomJoin(uid, body, ip, now);   // (THE LOCKDOWN PASS — A2: the server checks the word + writes the room's GRANT; no profile needed — api/_lib/room-join.js)
-    case 'regen': return { key: await newKey(await mine(uid)) };
+    case 'regen': return newKey(await mine(uid), { keep: uid, now });   // (THE HARDENING PASS — B14: { key, out } — every OTHER device signed out)
     case 'rename': return { profile: await rename(await mine(uid), body.name, { now }) };
     case 'style': {
       // wear what you OWN (PROGRESSION A): { card?, glow?, tube?, shape? } — an item id you own, or '' to take it off (a card → the default)

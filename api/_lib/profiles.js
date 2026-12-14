@@ -85,15 +85,24 @@ export async function releaseTag(nk, t, pid) {
 // RTDB keys can't hold . # $ [ ] /
 export const encodeKey = s => String(s).replace(/[.#$[\]/%]/g, c => `%${c.charCodeAt(0).toString(16)}`) || '_';
 
-/** A fresh restore key: returns the formatted key (shown to the player once; only its hash is stored). */
-export async function newKey(pid) {
+/** A fresh restore key: returns the formatted key (shown to the player once; only its hash is stored).
+ *  THE HARDENING PASS — B14 (THE SERVER REVIEW's privacy/p3-takeover: "a leaked key survives MAKE A NEW KEY — a device that already restored
+ *  stays linked and can make a new key itself"): o.keep = the device making the new key — EVERY OTHER device linked to the profile is SIGNED
+ *  OUT in the same write (its uids/ link gone + a `uidout/{uid}` note, so its next sign-in never quietly makes a new player: it restores with
+ *  the new key, or its passkey). → { key, out: how many devices were signed out } when o.keep is given, else the key alone (a new profile). */
+export async function newKey(pid, o = {}) {
   const raw = keyFromBytes(randomBytes(12));
-  const kh = keyHash(raw);
-  const old = await val(`ppriv/${pid}/kh`);
-  const patch = { [`pkeys/${kh}`]: pid, [`ppriv/${pid}/kh`]: kh, [`ppriv/${pid}/keyAt`]: Date.now() };
+  const kh = keyHash(raw), now = o.now || Date.now();
+  const [old, linked] = await Promise.all([val(`ppriv/${pid}/kh`), o.keep ? val(`ppriv/${pid}/uids`) : null]);
+  const patch = { [`pkeys/${kh}`]: pid, [`ppriv/${pid}/kh`]: kh, [`ppriv/${pid}/keyAt`]: now };
   if (old && old !== kh) patch[`pkeys/${old}`] = null;
+  const others = Object.keys(linked && typeof linked === 'object' ? linked : {}).filter(u => u !== o.keep);
+  for (const u of others) {
+    if ((await val(`uids/${u}`)) !== pid) { patch[`ppriv/${pid}/uids/${u}`] = null; continue; }   // (already on another profile: only the stale note goes)
+    patch[`uids/${u}`] = null; patch[`ppriv/${pid}/uids/${u}`] = null; patch[`uidout/${u}`] = { pid, at: now };
+  }
   await ref('/').update(patch);
-  return formatKey(raw);
+  return o.keep ? { key: formatKey(raw), out: others.length } : formatKey(raw);
 }
 
 /**
@@ -105,6 +114,9 @@ export async function ensureProfile(uid, info = {}, now = Date.now(), ip = '') {
   const name = sanitizeName(info.name, NAME_MAX) || 'Player';
   const a = cleanAvatar(info.avatar), c = cleanColor(info.color);
   let pid = await pidOf(uid);
+  // (THE HARDENING PASS — B14: a device SIGNED OUT by its profile's MAKE A NEW KEY never quietly becomes a new player — it restores with the new
+  //  key (or its passkey); the note goes after 30 days (THE OLD NODES' sweep) — then it is a fresh device like any other)
+  if (!pid && (await val(`uidout/${uid}`))) throw new ApiError(409, 'signed_out', 'This device was signed out when its key was changed — restore with the new key.');
   if (pid) {
     const prof = await val(`profiles/${pid}`);
     if (prof) {
@@ -210,7 +222,7 @@ export async function signInLimit(uid, ip, now) {
 /** This device (uid) joins the profile — the restore key's and the passkey's one path; a blank profile the device made alone goes */
 export async function linkDevice(uid, pid, now = Date.now()) {
   const old = await pidOf(uid);
-  await ref('/').update({ [`uids/${uid}`]: pid, [`ppriv/${pid}/uids/${uid}`]: now });
+  await ref('/').update({ [`uids/${uid}`]: pid, [`ppriv/${pid}/uids/${uid}`]: now, [`uidout/${uid}`]: null });   // (B14: a signed-out device is back)
   if (old && old !== pid) await dropIfBlank(old, uid);
   return { pid, profile: await publicProfile(pid) };
 }

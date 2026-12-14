@@ -578,6 +578,13 @@ stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (n
   small leaves (`meta`, `players`, `presence`, `game/id`, `game/phase`) — the hourly sweep (`room-sweep.js` — deletes as it goes, a 4 s budget, from
   a random place in the list), /admin's LIVE + STATS, the radio's rooms, WHO'S ON (`rooms-live.js`). **B12:** `hrec/` + `hole/` go with their
   room (`core/room-logic.js#SERVER_SIDE_NODES` in the sweep's + the idle close's plan) and the orphans with no room behind them (`sweepOrphans`).
+- **`rooms/{CODE}/gsv/{startId}`: at** — THE SERVER'S START REGISTRY (THE HARDENING PASS — D2): SERVER only (no rule — `api/_lib/daily-room.js
+  #roomGameProof`); a NEW game start id is registered only 90 s after the room's last (THE ROOM WINS' free hold). The newest 5 kept; swept with its room.
+- **`uidout/{uid}`: { pid, at }** — a device MAKE A NEW KEY signed out (THE HARDENING PASS — B14): SERVER only; its `ensure` answers `signed_out`
+  until a restore / a passkey links it back; DURABLE; swept after 30 days (`api/_lib/old-nodes.js`).
+- **THE OLD NODES (C13)** — `api/_lib/old-nodes.js#sweepOldNodes`, once a day from the log prune, by keys + small leaves: `lb/{board}/w<week>` past 12
+  weeks · `dly/{game}/{day}` past 90 days · `gplay/{week}` past 8 weeks · `radio/visits` + `radio/spotted` past 8 days · `here/` + `wx/` + `hosting/`
+  a day old · `pkch/` a day past its expiry · `audit/` past its newest 2,000 · `uidout/` after 30 days.
 - **`rooms/{CODE}/pst/{matchId}/{uid}`: at** — PRISM DROP's SERVER start stamp (THE HARDENING PASS — B1): SERVER only (no rule — no phone, the
   host neither, can write it; `api/report.js#prismStart`, `/api/report { pst: matchId, code }` at a board's first save), write-once (a
   transaction; another match's stamps in the room dropped). `match-report.js#prismVerify` times each board by its last save − this stamp.

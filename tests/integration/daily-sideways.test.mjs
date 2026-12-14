@@ -15,6 +15,7 @@ process.env.DAILY_TEST = '1';
 process.env.DAILY_SECRET = 'sideways-daily-test-course';   // (the sealed course pinned — daily-drop's red: a wiped dsecret made a random secret, so random courses for the bots)
 delete process.env.DAILY_TEST_OFF;           // (SIDEWAYS DAILY B: live by its own liveFrom (Mon Dec 14 — config.js) — never an emulator opener: the clock below is Wed Dec 16)
 
+import { withParty, party } from './kit/party.mjs';
 import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,7 +42,7 @@ before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n,
 after(async () => { await deleteApp(fb().app); });
 
 const ensure = (uid, name, at = WEEK_AGO) => profileAction(uid, { action: 'ensure', name, avatar: 'bolt', color: 'cyan' }, '', at);
-const D = (uid, body, at) => dailyAction(uid, body, at);
+const D = withParty((uid, body, at) => dailyAction(uid, body, at));   // (THE HARDENING PASS — D2: a `pause { room }` meets a REAL party — kit/party.mjs)
 const rejects = async (p, status, code) => {
   try { await p; } catch (e) { assert.equal(e.status, status, `${code}: status ${e.status} ${e.code} (${e.message})`); if (code) assert.equal(e.code, code); return e; }
   assert.fail(`expected ${status} ${code}`);

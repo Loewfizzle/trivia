@@ -455,6 +455,15 @@ card's frame, CUSTOMIZE YOUR CARD + the level bar; hot pink = the end of round's
 - Proof: `tests/friends.test.mjs`, `tests/integration/friends.test.mjs` (+ rules.test FRIENDS A, progression.test YOUR TABLE), `e2e-friends.mjs`,
   `wk-keychain.mjs`, harbor `crew`.
 
+## MAKE A NEW KEY SIGNS THE OTHER DEVICES OUT (THE HARDENING PASS, Dec 13 — B14)
+THE SERVER REVIEW's privacy/p3-takeover §6: a leaked key survived MAKE A NEW KEY — the thief's device, linked by its restore, stayed linked and
+could make a new key itself. Now `regen` (`api/_lib/profiles.js#newKey(pid, { keep: uid })`) signs EVERY OTHER device linked to the profile out in
+the same write — its `uids/{uid}` link + `ppriv/{pid}/uids/{uid}` gone — and leaves `uidout/{uid} = { pid, at }` (server-only, DURABLE, swept
+after 30 days): that device's next `ensure` answers 409 `signed_out` (never a quietly made new player — the phone says THIS DEVICE WAS SIGNED OUT
+· ☰ → ACCOUNT → RESTORE with the new key); a RESTORE (the new key) or a PASSKEY sign-in links it back (`linkDevice` clears the note). The answer
+carries `out` (how many) — the toast says "N other devices signed out". The owner's own other devices re-sign the same way (the prompt's call).
+Proof: server.test "THE HARDENING PASS — B14" (the thief's restore with the old key → 404, the owner's second device back with the new one).
+
 ## PASSKEYS — FACE ID SIGN-IN (FRIENDS B, Nov 8 2026 — docs/harbor/passes/friends-b.md)
 A second way to bring your card to a device, beside the restore key (which stays, unchanged — the fallback).
 - **The player:** YOU → ACCOUNT → **ADD FACE ID SIGN-IN** (TOUCH ID on a Mac, PASSKEY elsewhere — `profile/passkey.js#pkWord`) → the phone asks

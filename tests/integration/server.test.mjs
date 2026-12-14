@@ -5117,3 +5117,96 @@ test('THE HARDENING PASS — B9 + B10: the budgets also by address (8 × a uid\'
   assert.equal((await get(boardHandler, '/api/board?race=1')).code, 200, 'the canonical one answers');
   assert.equal((await get(adminHandler, '/api/admin?live=1')).code, 200);
 });
+
+// THE HARDENING PASS — B14 (THE SERVER REVIEW's privacy/p3-takeover §6: "a leaked key survives MAKE A NEW KEY — the thief's device stays linked
+// and can make a new key itself"): MAKE A NEW KEY signs EVERY OTHER device out; a signed-out device never quietly becomes a new player
+test('THE HARDENING PASS — B14: MAKE A NEW KEY signs every other device out (the thief\'s restore too); the signed-out device restores only with the NEW key', async () => {
+  const A = 'u-b14own', B = 'u-b14thief', C = 'u-b14own2';
+  const made = await ensure(A, 'KEYOWNER');
+  const pid = made.pid, key0 = made.key;
+  assert.ok(key0, 'a new profile hands its key once');
+  for (const u of [B, C]) assert.equal((await profileAction(u, { action: 'restore', key: key0 }, '203.0.113.60', clock)).pid, pid, `${u} restored with the key`);
+  const r = await profileAction(A, { action: 'regen' }, '203.0.113.61', clock);
+  assert.ok(r.key && r.key !== key0 && r.out === 2, `a new key, 2 other devices signed out (${r.out})`);
+  assert.equal(await val(`uids/${A}`), pid, 'the device that made it stays');
+  for (const u of [B, C]) {
+    assert.equal(await val(`uids/${u}`), null, `${u} unlinked`);
+    assert.equal(await val(`ppriv/${pid}/uids/${u}`), null);
+    await rejects(profileAction(u, { action: 'ensure', name: 'THIEF', avatar: 'bolt', color: 'cyan' }, '203.0.113.62', clock), 409, 'signed_out');
+    await rejects(profileAction(u, { action: 'regen' }, '203.0.113.62', clock), 404, 'no_profile');   // (no profile here any more: never a key of the owner's)
+  }
+  await rejects(profileAction(B, { action: 'restore', key: key0 }, '203.0.113.63', clock), 404, 'no_key');
+  assert.equal((await profileAction(C, { action: 'restore', key: r.key }, '203.0.113.64', clock)).pid, pid, 'the owner\'s own other device: back with the NEW key');
+  assert.equal(await val(`uidout/${C}`), null, 'its signed-out note gone');
+  assert.equal((await profileAction(C, { action: 'ensure', name: 'KEYOWNER', avatar: 'bolt', color: 'cyan' }, '203.0.113.64', clock)).pid, pid);
+});
+
+// THE HARDENING PASS — D2 (THE SERVER REVIEW's dailies2/e36: "THE ROOM WINS' free hold is self-served — three host writes of meta/go, three FREE
+// holds, the room maybe still in the lobby"): the other COUNTED profile must be REALLY seated (online + its own seat record) and a NEW start id
+// is taken by THE SERVER'S START REGISTRY only 90 s after the room's last
+test('THE HARDENING PASS — D2: a free hold needs another COUNTED profile really seated (online + its own seat) and a start the server registered — three starts in a row = one', async () => {
+  const { roomGameProof, START_GAP_MS } = await import('../../api/_lib/daily-room.js');
+  const me = 'u-d2me', alt = 'u-d2alt';
+  await ensure(me, 'DTWOME'); await ensure(alt, 'DTWOALT');
+  const [pme, palt] = [await val(`uids/${me}`), await val(`uids/${alt}`)];
+  await ref(`ppriv/${palt}/at`).set(clock - 3 * 86_400_000);   // (a profile three days old: counted — THE THROWAWAY GATE passes)
+  const t0 = clock;
+  const room = async m => ref('rooms/DTWO').update({ meta: { hostId: me, status: 'lobby', createdAt: t0 - 60e3, activeAt: t0, go: { at: t0, m, g: 'overclock' } } });
+  await ref('rooms/DTWO').set({ meta: { hostId: me, status: 'lobby', createdAt: t0 - 60e3, activeAt: t0 }, players: { [me]: { name: 'ME', pid: pme }, [alt]: { name: 'ALT', pid: palt } } });
+  await room('s1');
+  let P = await roomGameProof({ uid: me, pid: pme, code: 'DTWO', now: t0 });
+  assert.equal(P.others, 0, 'the second account written into the room but not there (offline, no seat of its own): no party');
+  await ref('/').update({ [`rooms/DTWO/presence/${alt}`]: { online: true, v: 2, c: { a: true } }, [`seats/${palt}`]: { code: 'DTWO', uid: alt, at: t0 } });
+  await ref('rooms/DTWO/gsv').remove();
+  P = await roomGameProof({ uid: me, pid: pme, code: 'DTWO', now: t0 });
+  assert.ok(P.others === 1 && P.key === 's1' && !P.soon, 'online + its own seat: the party counts; the start registered');
+  assert.equal(await val('rooms/DTWO/gsv/s1'), t0, 'the server\'s start registry');
+  assert.equal((await roomGameProof({ uid: me, pid: pme, code: 'DTWO', now: t0 + 5e3 })).others, 1, 'the same start again: still that start');
+  await room('s2');
+  P = await roomGameProof({ uid: me, pid: pme, code: 'DTWO', now: t0 + 20e3 });
+  assert.ok(P.soon && P.others === 0, 'the review\'s e36: a second self-written start 20 s later → soon (no free hold)');
+  await room('s3');
+  assert.ok((await roomGameProof({ uid: me, pid: pme, code: 'DTWO', now: t0 + 40e3 })).soon, '… a third the same');
+  await room('s4');
+  P = await roomGameProof({ uid: me, pid: pme, code: 'DTWO', now: t0 + START_GAP_MS + 1000 });
+  assert.ok(!P.soon && P.others === 1, `a start ${START_GAP_MS / 1000} s after the last registered one: taken`);
+  const { roomFree } = await import('../../api/_lib/freefall-tries.js');
+  assert.equal(roomFree({}, { key: 's9', at: t0, others: 0, soon: 1 }), 'room_soon', 'the cartridges say room_soon');
+  await ref('/').update({ 'rooms/DTWO': null, [`seats/${palt}`]: null });
+});
+
+// THE HARDENING PASS — C13 THE OLD NODES (THE SERVER REVIEW: old lb weeks, dly day rows, wx/, radio/visits, here/, pkch/, audit/, gplay/ never swept)
+test('THE HARDENING PASS — C13: the old nodes swept once a day by keys + small leaves — the old go, the recent stay', async () => {
+  const { sweepOldNodes, sweepOldNodesIfDue, LB_WEEKS, DLY_DAYS, AUDIT_KEEP } = await import('../../api/_lib/old-nodes.js');
+  const { weekKey, dayKey } = await import('../../js/core/week.js');
+  const { streakDay, dayNum, dayOf } = await import('../../js/core/streak.js');
+  const { forgetDue } = await import('../../api/_lib/due.js');
+  const now = clock, D = 864e5, oldWk = weekKey(now - (LB_WEEKS + 2) * 7 * D), newWk = weekKey(now), oldDay = dayOf(dayNum(streakDay(now)) - DLY_DAYS - 5), newDay = streakDay(now);
+  await ref('/').update({
+    [`lb/c13-test/${oldWk}/p1`]: 5, [`lb/c13-test/${newWk}/p1`]: 6, 'lb/c13-test/all/p1': 7,
+    [`dly/c13game/${oldDay}/r/p1`]: 9, [`dly/c13game/${newDay}/r/p1`]: 9,
+    [`gplay/${oldWk}/c13`]: 1, [`gplay/${newWk}/c13`]: 1,
+    [`radio/visits/${dayKey(now - 20 * D)}/u1`]: true, [`radio/visits/${dayKey(now)}/u1`]: true,
+    'here/u-c13old': { at: now - 2 * D }, 'here/u-c13new': { at: now - 60e3 },
+    'wx/c13old': { at: now - 2 * D }, 'wx/c13new': { at: now },
+    'pkch/u-c13/auth': { c: 'x', x: now - 2 * D }, 'pkch/u-c13/reg': { c: 'y', x: now + 60e3 },
+    'hosting/u-c13old': { c: 'ABCD', at: now - 2 * D }, 'hosting/u-c13new': { c: 'ABCE', at: now },
+    'uidout/u-c13old': { pid: 'p', at: now - 40 * D }, 'uidout/u-c13new': { pid: 'p', at: now - D },
+  });
+  await ref('audit').remove();
+  const au = {}; for (let i = 0; i < AUDIT_KEEP + 3; i++) au[`-a${String(i).padStart(6, '0')}`] = { at: i, act: 'x' };
+  await ref('audit').set(au);
+  const n = await sweepOldNodes(now);
+  assert.equal(await val(`lb/c13-test/${oldWk}`), null); assert.equal(await val(`lb/c13-test/${newWk}/p1`), 6); assert.equal(await val('lb/c13-test/all/p1'), 7);
+  assert.equal(await val(`dly/c13game/${oldDay}`), null); assert.ok(await val(`dly/c13game/${newDay}`));
+  assert.equal(await val(`gplay/${oldWk}`), null); assert.ok(await val(`gplay/${newWk}`));
+  assert.equal(await val(`radio/visits/${dayKey(now - 20 * D)}`), null); assert.ok(await val(`radio/visits/${dayKey(now)}`));
+  for (const [p, keep] of [['here/u-c13old', 0], ['here/u-c13new', 1], ['wx/c13old', 0], ['wx/c13new', 1], ['pkch/u-c13/auth', 0], ['pkch/u-c13/reg', 1], ['hosting/u-c13old', 0], ['hosting/u-c13new', 1], ['uidout/u-c13old', 0], ['uidout/u-c13new', 1]]) assert.equal(!!(await val(p)), !!keep, p);
+  assert.equal(Object.keys((await val('audit')) || {}).length, AUDIT_KEEP, 'the audit\'s newest kept');
+  assert.equal(await val('audit/-a000000'), null);
+  assert.ok(n.lb >= 1 && n.dly >= 1 && n.audit === 3, JSON.stringify(n));
+  forgetDue(); await ref('rl/zz_oldnodes').remove();
+  assert.ok(await sweepOldNodesIfDue(now), 'the day\'s first call sweeps'); forgetDue();
+  assert.equal(await sweepOldNodesIfDue(now + 3600e3), null, 'once a day');
+  await ref('/').update({ 'lb/c13-test': null, 'dly/c13game': null, [`gplay/${newWk}`]: null, audit: null, 'here/u-c13new': null, 'wx/c13new': null, 'pkch/u-c13': null, 'hosting/u-c13new': null, 'uidout/u-c13new': null });
+});

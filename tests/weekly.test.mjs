@@ -281,7 +281,7 @@ test('THE TAB: its words; lazy (never the boot); the rules: the champion’s pub
   const R = JSON.parse(read('database.rules.json')).rules;
   assert.deepEqual(R.progress, { champion: { pub: { '.read': 'auth != null', '.write': false } } });
   assert.deepEqual(R.week, { '.read': false, '.write': false });
-  assert.match(read('api/_lib/backup-pure.js'), /'ffheld', 'week'\]/);
+  assert.match(read('api/_lib/backup-pure.js'), /'ffheld', 'week'[,\]]/);
   assert.match(read('js/screens/daily.js'), /lazyImport\(import\('\.\.\/daily\/week-tab\.js'\), '\.\.\/daily\/week-tab\.js'\)/);
   assert.doesNotMatch(read('js/screens/daily.js'), /^import .*week-tab/m);
 });

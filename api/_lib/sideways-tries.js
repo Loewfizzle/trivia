@@ -96,10 +96,11 @@ export const roomKey = k => String(k).replace(/[.#$/[\]]/g, '_').slice(0, 64);
 /** THE ROOM WINS (FREEFALL's rule, on the open try): may this game start pay a FREE hold? → '' (yes) | 'no_room_game' · 'room_used' · 'room_old'
  *  (it started before the open leg's tick 0) · 'pause_limit' (the try's 3 free holds are spent) */
 export function roomFree(tr, P) {
-  if (!P || !P.key || !Number.isFinite(Number(P.at)) || !(P.others >= 1)) return 'no_room_game';
+  if (!P || !P.key || !Number.isFinite(Number(P.at)) || (!(P.others >= 1) && !P.soon)) return 'no_room_game';
   if (tr && tr.rk && tr.rk[roomKey(P.key)]) return 'room_used';
   if (holdsOf(tr).r >= ROOM_HOLDS) return 'pause_limit';
   if (Number(P.at) < legT0(tr) - 5000) return 'room_old';
+  if (P.soon) return 'room_soon';   // (THE HARDENING PASS — D2: a NEW start id within START_GAP_MS of the room's last — the server's start registry)
   return '';
 }
 /** `pause { room }` on the record (api/daily.js's moves path): the open try owes a FREE hold → { record, resp } | { refused } */

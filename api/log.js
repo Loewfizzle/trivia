@@ -11,6 +11,7 @@
 import { createHash } from 'node:crypto';
 import { route, send, readBody, clientIp } from './_lib/http.js';
 import { ref, fb, val } from './_lib/fb.js';
+import { sweepOldNodesIfDue } from './_lib/old-nodes.js';
 import { pruneLogsIfDue } from './_lib/prune.js';
 import { sweepRoomsIfDue } from './_lib/room-sweep.js';
 import { dropAsBot } from '../js/core/bot-ua.js';
@@ -162,5 +163,6 @@ export default route(['POST', 'GET'], async (req, res) => {
   // (FR6 FIXES A — C8: a write prunes the logs + the rate-limit buckets, at most once an hour — never waiting for /admin)
   if (kept) await pruneLogsIfDue(meta.now).catch(e => console.warn('prune', e && e.message));
   if (kept) await sweepRoomsIfDue(meta.now).catch(e => console.warn('room sweep', e && e.message));   // (THE FIX PASS — S2: hourly at most)
+  if (kept) await sweepOldNodesIfDue(meta.now).catch(e => console.warn('old nodes', e && e.message));   // (THE HARDENING PASS — C13: once a day)
   send(res, 200, { kept });
 });

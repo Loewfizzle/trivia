@@ -163,9 +163,10 @@ export const roomKey = k => String(k).replace(/[.#$/[\]]/g, '_').slice(0, 64);
 /** HIGH RISE DAILY B — may this game start pay a FREE hold? (PURE — the unit test) → '' (yes) | the refusal: 'no_room_game' (no start id / no
  *  real party — a room one player made alone) · 'room_used' (this start already paid one) · 'room_old' (it started before the open leg's GO) */
 export function roomFree(record, P) {
-  if (!P || !P.key || !Number.isFinite(Number(P.at)) || !(P.others >= 1)) return 'no_room_game';
+  if (!P || !P.key || !Number.isFinite(Number(P.at)) || (!(P.others >= 1) && !P.soon)) return 'no_room_game';
   if (record && record.rk && record.rk[roomKey(P.key)]) return 'room_used';
   const Ls = legsOf(record), L = Ls.length ? Ls[Ls.length - 1] : null;
   if (L && Number(P.at) < Number(L.go) - 5000) return 'room_old';
+  if (P.soon) return 'room_soon';   // (THE HARDENING PASS — D2: a NEW start id within START_GAP_MS of the room's last — the server's start registry)
   return '';
 }

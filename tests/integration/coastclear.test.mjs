@@ -11,6 +11,7 @@ process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
 
+import { party } from './kit/party.mjs';
 import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +40,7 @@ const rejects = async (p, status, code) => {
 };
 // DM1 — THE ROOM WINS: a pause is accepted only while the player's room has really started a game — every pause here comes from a player
 // seated in CCPL, a room that is playing (the refusal itself: daily-module.test.mjs)
-const inRoom = async uid => { await ref(`rooms/CCPL/players/${uid}`).set({ name: uid }); return { room: 'CCPL' }; };
+const inRoom = async uid => { await ref(`rooms/CCPL/players/${uid}`).set({ name: uid }); await party('CCPL'); return { room: 'CCPL' }; };   // (THE HARDENING PASS — D2: a REAL party — kit/party.mjs)
 const A = async (uid, action, at, extra = {}) => dailyAction(uid, { action, game: 'coastclear', ...(action === 'pause' ? await inRoom(uid) : {}), ...extra }, at);
 const day = streakDay(NOW);
 const pidOf = uid => val(`uids/${uid}`);

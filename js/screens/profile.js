@@ -205,7 +205,7 @@ export function createView({ onBack = null, overlay = false } = {}) {
     paintT(); paintS();
   }
   async function onNewKey() {
-    try { await regenKey(); setNotes({ saved: false }); paintKey(); toast('A NEW KEY — THE OLD ONE NO LONGER WORKS', 'ok'); } catch (err) { toast(err.message || 'COULDN’T REACH THE SERVER', 'err'); }
+    try { await regenKey(); setNotes({ saved: false }); paintKey(); toast('A NEW KEY — THE OLD ONE NO LONGER WORKS', 'ok', regenKey.out ? { sub: `${regenKey.out} other device${regenKey.out > 1 ? 's' : ''} signed out — restore there with the new key.` } : undefined); } catch (err) { toast(err.message || 'COULDN’T REACH THE SERVER', 'err'); }
   }
 
   // ---------------------------------------------------------------- RESTORE YOUR ACCOUNT (a sheet)

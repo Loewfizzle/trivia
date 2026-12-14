@@ -78,6 +78,11 @@ export function syncMe() {
       return r;
     } catch (e) {
       if (!(e instanceof ApiFail) || e.status >= 500 || e.status === 0) console.info('profile sync later:', e.message);
+      // (THE HARDENING PASS — B14: MAKE A NEW KEY on another device signed this one out — say so once; ☰ → ACCOUNT's RESTORE takes the new key)
+      if (e instanceof ApiFail && e.code === 'signed_out' && !sessionStorage.getItem('pf:out')) {
+        try { sessionStorage.setItem('pf:out', '1'); } catch { /* fine */ }
+        toast('THIS DEVICE WAS SIGNED OUT', 'info', { ms: 7000, sub: 'Your key was changed on another device. ☰ → ACCOUNT → RESTORE with the new key.' });
+      }
       syncing = null; lastSig = '';
       return null;
     }
@@ -130,10 +135,12 @@ export function adoptCard(r, raw = null) {
   linkRoomSeat();
 }
 
+/** → the new key (+ r.out: how many OTHER devices it signed out — THE HARDENING PASS, B14) */
 export async function regenKey() {
   const r = await api('profile', { action: 'regen' });
   saveKey(r.key);
   setNotes({ saved: false });
+  regenKey.out = Number(r.out) || 0;
   return r.key;
 }
 
