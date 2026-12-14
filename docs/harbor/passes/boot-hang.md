@@ -107,6 +107,14 @@ as the emergency switch (OFF by default); if a rule is ever added: **1500 / 60 s
   check; tests + every other harbor job green): after STAY the ☰ menu is still UP under the closed sheet (ONE SHEET STACK); the test's ☰ tap
   then CLOSED it while its wait had already seen the sliding-out LEAVE row — a null click, a race in the test (the product never took the
   tap). Now the test acts on the menu as it is: opened only if it isn't up, its LEAVE row taken only from a menu that is IN. Locally 4/4 ×2.
+- **THE CLOUD's second harbor run (6fe43ce9) — two reds, both this pass's new pieces meeting older checks** (`tests` green; room2 green):
+  (1) `audio` › `music` RETURN (rAF dropped): its rig drops the frame callbacks while timers run — the iPhone row's state — and asserted the
+  old dead end ("not one frame drawn", ≥ 2 stall restarts); THE TIMER FRAMES now draw there. The checks now: the watchdog saw the stall, the
+  timer frames may draw meanwhile, and after the return the REAL callbacks are back (> 20 more). (2) `street` › `freeze`: a navigation timeout
+  among its five parallel pages right after `hiddenboot`, the one group that moves tabs back + front in the SHARED browser — `hiddenboot` now
+  runs in a browser of its own, closed at its end. Locally `ONLY=hiddenboot,freeze,music` 151/151. **Pushed WITHOUT the harbor tag** — the
+  pass had used its two cloud runs; only test files changed (the live code is 6fe43ce9's). The next city pass's tagged push runs them in the
+  cloud.
 - **`tests/longnight.test.mjs`** pinned `halt()`'s exact text — it now also stops THE TIMER FRAMES' timer: the pattern takes it (3/3).
 
 ## FINAL LOCAL TESTS (the Beelink, FRESH emulators + my own `serve.mjs --emu` with DAILY_TEST=1; THE BUILD MACHINE rule)

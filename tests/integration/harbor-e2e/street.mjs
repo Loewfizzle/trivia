@@ -1,7 +1,8 @@
 // CITY 2.0 — THE HARBOR end to end: the `street` cloud job's groups (speakeasy, sounds, people, motion, freeze) — tests/integration/harbor-jobs.mjs#CI_JOBS.
 // Registered with G() in their original order; run through ../e2e-harbor.mjs (JOB=street, or ONLY=<groups>). Shared helpers: ./kit.mjs.
 // ADDING A GROUP: G('name', …) in its job's file (harbor-e2e/<job>.mjs) + the name in ../harbor-jobs.mjs (CI_JOBS).
-import { OUT, SHOTS, t0, log, sleep, ok, okT, GR, NIGHT, open, ev, waitFor, tapAt, harborUp, settled, G, launch, BASE } from './kit.mjs';
+import { OUT, SHOTS, t0, log, sleep, ok, okT, GR, NIGHT, open, ev, waitFor, tapAt, harborUp, settled, G, BASE, BROWSER } from './kit.mjs';
+import puppeteer from '../kit/puppeteer.mjs';
 
 // ================================================================ THE BOOT HANG PASS — THE HIDDEN BOOT (ONLY=hiddenboot)
 // The owner's /admin, Dec 12 10:35 pm: an iPhone page LOADED HIDDEN (~4 min — a background tab / a locked phone), then 12.1 s on screen with
@@ -10,8 +11,13 @@ import { OUT, SHOTS, t0, log, sleep, ok, okT, GR, NIGHT, open, ev, waitFor, tapA
 // never the hang: 30 – 240 s hidden revealed in ~2 s). (b) THE IPHONE's STATE: the same hidden boot on a page whose frame callbacks NEVER
 // come (requestAnimationFrame swallowed) — before THE TIMER FRAMES (scene.js) nothing ever drew: no reveal, the watchdog's BOOT HANG at 12 s;
 // now the frames come from a timer 2 s after the show, the city reveals, the boot screen lifts (app.js#frameOr) — before the watchdog.
+// (its OWN browser, closed at its end: it moves tabs to the back + the front — the cloud's street job ran `freeze`'s five pages right after
+//  it in the SHARED browser and one navigation timed out; nothing of a tab's focus / visibility may outlive this group)
 G('hiddenboot', async () => {
-  const b = await launch();
+  const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(process.env.GPU ? ['--enable-gpu', '--use-angle=d3d11'] : [])] });
+  try { await hiddenBoots(b); } finally { await b.close().catch(() => {}); }
+});
+async function hiddenBoots(b) {
   const one = async (tag, dead) => {
     const ctx = await b.createBrowserContext();
     const A = await ctx.newPage(), B = await ctx.newPage();
@@ -36,7 +42,7 @@ G('hiddenboot', async () => {
   const L = (D.post && D.post.loop) || {};
   ok(D.pre.vis === 'hidden' && D.rev != null && D.rev <= 9000 && !D.post.did, `THE IPHONE's STATE (a hidden boot whose frame callbacks NEVER come): the city reveals ${D.rev} ms after the show (≤ 9 s — before the watchdog's 12 s; no watchdog reload: ${D.post.did || 'none'})`);
   ok(L.callbacks === 0 && L.timerFrames > 0 && L.drawn > 0, `… on THE TIMER FRAMES (${L.timerFrames} timer frames, ${L.drawn} drawn, ${L.callbacks} frame callbacks)`);
-});
+}
 
 // ================================================================ PART 7a — THE SPEAKEASY (ONLY=speakeasy)
 G('speakeasy', async () => {

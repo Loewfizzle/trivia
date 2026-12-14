@@ -597,13 +597,16 @@ G('music', async () => {
     const d0 = (await ev(r, 'window.__district.loop()')).drawn;
     await ev(r, 'window.__suspend = true'); await sleep(2600);
     const l2 = await ev(r, 'window.__district.loop()');
-    ok(l2.running && l2.drawn <= d0 + 2 && l2.stalls >= 1, `RETURN (rAF dropped): "running" yet not one frame drawn in 2.6 s (${d0} → ${l2.drawn}) — the old loop's dead end (start() saw running and did nothing); the watchdog saw it stall (${l2.stalls})`);
+    // (THE BOOT HANG PASS — THE TIMER FRAMES: on screen with no frame callback for 2 s, the scene draws from a timer — this rig (callbacks
+    //  dropped, timers running) is the iPhone row's state: the city is no longer dead in it; whether the timer has begun inside 2.6 s depends on
+    //  the once-a-second look — either way the watchdog saw the stall)
+    ok(l2.running && l2.stalls >= 1 && (l2.drawn <= d0 + 2 || l2.timerFrames > 0), `RETURN (rAF dropped): "running", the watchdog saw it stall (${l2.stalls}); ${l2.timerFrames > 0 ? `THE TIMER FRAMES drew meanwhile (${d0} → ${l2.drawn}, ${l2.timerFrames} timer frames)` : `no frame yet (${d0} → ${l2.drawn})`}`);
     await ev(r, 'window.__suspend = false'); await fire('vis');
     await sleep(900);
     // (FRIENDS C — GREEN MEANS GREEN: the cloud's red was 0.842 vs a bar of 0.851 — a 2.6-s window holds ~5 beats and the song's bars differ in
     //  level; the return measured over 4 s (a whole bar of kicks), the same 70 % bar)
     const p2 = await PUNCH(4000);
-    ok(p2.loop.running && p2.loop.drawn > l2.drawn + 20 && ['visible', 'watchdog'].includes(p2.loop.why) && p2.loop.stalls >= 2 && p2.hi - p2.lo > 0.3 && p2.hi > p0.hi * 0.7, `RETURN (rAF dropped): restarted (${JSON.stringify(p2.loop)} · rAF ${JSON.stringify(await ev(r, 'window.__raf'))} · suspend ${await ev(r, 'window.__suspend')} · ticks ${p2.n}, max gap ${p2.gap} ms), the punch swings again ${p2.lo} → ${p2.hi} (before ${p0.hi})`);
+    ok(p2.loop.running && p2.loop.drawn > l2.drawn + 20 && p2.loop.callbacks > l2.callbacks + 20 && ['visible', 'watchdog'].includes(p2.loop.why) && p2.loop.stalls >= 1 && p2.hi - p2.lo > 0.3 && p2.hi > p0.hi * 0.7, `RETURN (rAF dropped): restarted (${JSON.stringify(p2.loop)} · rAF ${JSON.stringify(await ev(r, 'window.__raf'))} · suspend ${await ev(r, 'window.__suspend')} · ticks ${p2.n}, max gap ${p2.gap} ms), the punch swings again ${p2.lo} → ${p2.hi} (before ${p0.hi})`);
     // (b2) the same with NO event at all on return: the watchdog (once a second) finds it
     await ev(r, 'window.__suspend = true'); await sleep(2000); await ev(r, 'window.__suspend = false'); await nudge();
     ok(await waitFor(r, `window.__district.loop().ago < 300 && window.__district.loop().why === 'watchdog'`, 'the watchdog', 4500).catch(() => false), `RETURN (no event): the watchdog restarts it (${JSON.stringify(await ev(r, 'window.__district.loop()'))})`);
