@@ -6,6 +6,7 @@ import { openSheet } from './sheet.js';
 import { isPlayable } from '../config.js';
 import { dailyRow, rowOpenOn } from '../core/daily.js';
 import { streakDay } from '../core/streak.js';
+import { BOUNCER_CREDITS } from '../games/bouncer/credits.js';
 
 // C4c — the harvest display's 3D model (art/models/harvest/credits.txt). Its licence (Tencent Hunyuan 3D 2.1 Community License) asks
 // AI-generated content shown publicly to be identified as AI-generated, and does not cover the EU, the UK + South Korea.
@@ -14,6 +15,8 @@ import { streakDay } from '../core/streak.js';
 export const HARVEST_MODEL_CREDIT = Object.freeze({ group: '3D MODELS', title: 'Harvest display (AI-generated)', by: 'Generated with Tencent Hunyuan3D 2.1 from a Grok Imagine reference image', licence: 'Tencent Hunyuan 3D 2.1 Community License — AI-generated', link: 'https://huggingface.co/tencent/Hunyuan3D-2.1' });
 export const CREDITS = [
   HARVEST_MODEL_CREDIT,   // (NIGHT-A: live — the AI-generated label the licence asks for)
+  // THE BOUNCER B2a — the seven Blender Studio guests + Grok's prop models (js/games/bouncer/credits.js: the lab's panel shows the same lines)
+  ...BOUNCER_CREDITS,
   // 3D MODELS (rendered offline into sprites — scripts/bake-model.mjs + scripts/bake/<recipe>.mjs; the raw models never ship) — word for word from its credits.txt
   // (art/models/<name>/credits.txt): the title, the author, the link, the licence
   { group: '3D MODELS', title: '"UFO" by sebslom', by: 'https://sketchfab.com/3d-models/ufo-75655f43c4fc4c56ab60746caf7119fe', licence: 'Licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)', link: 'https://sketchfab.com/3d-models/ufo-75655f43c4fc4c56ab60746caf7119fe' },
