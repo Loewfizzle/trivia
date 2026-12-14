@@ -219,3 +219,4 @@ All on the beelink, on this pass's own servers (a plain `scripts/serve.mjs 5197`
 - **THE SERVERS:** every server this pass started is stopped (the plain server on 5197, the emulators + the `--emu` server for THE
   PAGES LOAD, by PID). The owner's preview server on 5190 was left running. No Blender process is left.
 - **THE CLOUD:** ONE tagged push (the ci tag, on the docs commit). Its result is this log's last line.
+- **THE CLOUD RUN IS GREEN** (run 49403525122 on 3fbe16df): tests — the five unit + whole-match jobs and rules + /api + smoke; the deploy watch green; harbor not run on a ci-tagged push. LIVE: /bouncer-lab, the new pack (`guests.json` v2) and `LOG_V` 3 answer 200 on the site. The plain server on 5197 was stopped after the push; only the owner's preview server (5190) runs.
