@@ -48,6 +48,10 @@ async function phone(name) {
 }
 const S = 'window.__arcade.state';
 async function openCard(P, game) {
+  // (THE HARDENING PASS — NO RED IS EVER CARRIED: the pause part tapped PLAY the moment the route said 'title' — on the Beelink's software-GL
+  //  WebKit the city was not SHOWN yet and the tap fell on the covered city (red 2 of 3 runs). The same readiness the quit part waits for: the
+  //  city shown + its PLAY tab — then the tap must open the shelf within 5 s as before)
+  await P.waitFor(`!${S}.code && window.__arcade.route() === 'title' && !!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!document.querySelector('.nd-tab-play')`, 15000);
   await P.ev("document.querySelector('.nd-tab-play').click()");
   if (!await P.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row')", 5000)) throw new Error('the shelf never opened');
   await P.ev(`document.querySelector('.nd-shelf-row[data-game="${game}"]').click()`);

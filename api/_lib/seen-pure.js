@@ -14,6 +14,9 @@ export const SEEN_MS = SEEN_DAYS * 86_400_000;
 export const SEEN_REFRESH_MS = 6 * 3_600_000;
 
 /** PURE: the address as one household sees it — an IPv4 as it is; an IPv6 by its /64 (a phone's privacy addresses rotate inside it) */
+/** THE HARDENING PASS — the machine itself (the emulators, serve.mjs, the cloud's test runs): never an ADDRESS budget — as the new-profile
+ *  limit (profiles.js#isLoopback); a real visitor never arrives from loopback (Vercel sets the caller's own address) */
+export const isLoopbackAddr = ip => /^(127\.|::1$|::ffff:127\.|localhost$)/.test(String(ip || '').trim());
 export function addrKey(ip) {
   let s = String(ip || '').trim().toLowerCase();
   if (!s) return '';

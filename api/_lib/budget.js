@@ -4,7 +4,7 @@
 // THE HARDENING PASS — B9 (THE SERVER REVIEW: "every call budget is per uid only — a fresh anonymous uid is a fresh budget"): + a second key, the
 // caller's ADDRESS (a peppered hash — never the address itself), ADDR_X × the uid's allowance (a party's phones share one router).
 import { take } from './limit.js';
-import { addrHash } from './seen-pure.js';
+import { addrHash, isLoopbackAddr } from './seen-pure.js';
 import { fb } from './fb.js';
 
 export const ADDR_X = 8;
@@ -25,7 +25,7 @@ export function callBudget(prefix, { max, windowMs }, { addrX = ADDR_X } = {}) {
   };
   const budget = (uid, now, ip = '') => {
     if (uid != null && !one(String(uid).replace(/[.#$[\]/]/g, '_'), max, now)) return false;   // (uid null = an ADDRESS-only budget: the dealer's)
-    const h = ip ? addrHash(ip, fb().pepper) : '';
+    const h = ip && !isLoopbackAddr(ip) ? addrHash(ip, fb().pepper) : '';   // (the machine itself: never an address budget — seen-pure.js#isLoopbackAddr)
     return !h || one(`a_${h}`, max * addrX, now);
   };
   budget.forget = () => BUDGET.clear();

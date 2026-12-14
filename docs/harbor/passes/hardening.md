@@ -87,3 +87,28 @@ the CLI form, Vercel's own pages named.
 - **C13:** lb weeks 12 · dly days 90 · gplay 8 weeks · the ledger's days 8 · audit 2,000 · here / wx / hosting a day · uidout 30 days.
 - **Boot bytes:** HOLD'EM's END GAME line now names the time floor — js/games at boot 30,692 of 30,720 B (28 B of headroom: the next meta change
   will need a named raise or a trim).
+
+## FINAL LOCAL TESTS (the Beelink, FRESH emulators + my own `serve.mjs --emu`; THE BUILD MACHINE rule)
+- **Rules** 131/131 · **/api** 104/104 · **holdem-server** 22/22 · the daily suites: highrise 11 · freefall 12 · drop 16 · module 24 · sideways 9 ·
+  coastclear 17 · password 11 · backup 2 · **unit 3,634/3,634**.
+- **Browser:** smoke 36/36 · e2e-prism (FAST) 69/69 (+ the full run 96/96 in Group 1) · e2e-holdem (FAST) 24/24 · e2e-playnow 42/42 · e2e-profiles
+  151/151 · e2e-hush 24/24.
+- **Harbor** (the groups this pass touches — the slim cards + every room / host / join group: stripfit, platefit, cardfit, fullcard, core, dock,
+  room, roomfix, gamestart, newstart, oneseat, makehost, leaveroom, hostleave, leaver, staleroom, stuckjoin, twotabs, oldrules, playercard,
+  youpage, guestring, partyroom, crew, roomchat, sololook): **214/214**.
+- **The reds, every one (NO RED IS EVER CARRIED):**
+  - harbor `roomchat` + `sololook` timed out at "hosted" on the first full run (206/206 checks, two groups FAILED) — THIS PASS's B6: the address
+    budget (60 opens an hour) counted the test machine (loopback) as ONE visitor, so a long run's last hosts were refused (the cloud's tagged
+    harbor run would have hit it too). Fixed at the cause: loopback is never an ADDRESS budget (`seen-pure.js#isLoopbackAddr` — the new-profile
+    limit's own rule) in the open + every call budget; a server test proves it; the re-run 214/214.
+  - e2e-playnow WebKit "the shelf never opened" (the pause part, 2 runs of 3): `openCard` tapped PLAY the moment the route said 'title' — on the
+    Beelink's software-GL WebKit the city was not SHOWN yet; the same readiness the quit part already waits for (the city shown + its tab) — 42/42.
+  - Group 1's JAYWALK v3 server test (a shared room-code counter — fixed), Group 3's own dealer address-budget bug (found by h05 — fixed), the
+    shape tests that pinned the old code (updated to the new invariants) — named in their groups above.
+- Every server this pass started was stopped at its end (the emulators, `serve.mjs` :5173 / :5174, the old-code worktree removed); Ben's :5190
+  left running.
+
+## LEFT OPEN — arrived after the final tests started (THE ADD-ON INBOX's rule: the next city pass builds them)
+- **Dec 13 8:04 pm — RULES REFUSED on a JAYWALK DAILY chunk** after the Dec 13 publish (a live red: an honest try's chunk refused — THE CHUNK CLOCK /
+  a re-send / the deadline are the suspects; not reproduced here). The FIRST job of the next pass.
+- **Dec 13 8:10 pm — THE BOOT HANGS ×3** · **Dec 13 8:12 pm — LOST TAP ×3** (the ChromeOS touchpad tap on PLAY NOW).

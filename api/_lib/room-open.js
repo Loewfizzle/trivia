@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { ref, val, fb } from './fb.js';
 import { take } from './limit.js';
-import { addrHash } from './seen-pure.js';
+import { addrHash, isLoopbackAddr } from './seen-pure.js';
 import { OPEN_LIMITS } from './room-join-pure.js';
 import { hushCandidates, staleHush } from '../../js/core/hush.js';
 import { soloCode } from '../../js/core/room-logic.js';
@@ -31,7 +31,7 @@ async function hushNow(now) {
 
 export async function roomOpen(uid, body, ip = '', now = Date.now()) {
   const kind = body && body.kind === 'solo' ? 'solo' : 'word';
-  const h = addrHash(ip, fb().pepper);
+  const h = isLoopbackAddr(ip) ? '' : addrHash(ip, fb().pepper);   // (the machine itself — the emulators, the test runs — is never an address budget)
   const slow = { ok: false, code: 'slow_down', retryAfter: 60_000 };
   if (!(await take(`ro_${keyOf(uid)}`, OPEN_LIMITS.uid.max, OPEN_LIMITS.uid.windowMs, now))) return slow;
   if (h && !(await take(`roa_${h}`, OPEN_LIMITS.addr.max, OPEN_LIMITS.addr.windowMs, now))) return slow;

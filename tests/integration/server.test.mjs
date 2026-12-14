@@ -5210,3 +5210,18 @@ test('THE HARDENING PASS — C13: the old nodes swept once a day by keys + small
   assert.equal(await sweepOldNodesIfDue(now + 3600e3), null, 'once a day');
   await ref('/').update({ 'lb/c13-test': null, 'dly/c13game': null, [`gplay/${newWk}`]: null, audit: null, 'here/u-c13new': null, 'wx/c13new': null, 'pkch/u-c13': null, 'hosting/u-c13new': null, 'uidout/u-c13new': null });
 });
+
+// THE HARDENING PASS — the machine itself (the emulators, serve.mjs, the cloud's test runs) is never an ADDRESS budget (the new-profile limit's own
+// rule): a whole local harbor run hosts far more than 60 rooms an hour from loopback — its last groups were refused before this
+test('THE HARDENING PASS — loopback is never an address budget (room opens + every call budget); a uid\'s own budget still holds there', async () => {
+  const { callBudget, ADDR_X } = await import('../../api/_lib/budget.js');
+  const { OPEN_LIMITS } = await import('../../api/_lib/room-join-pure.js');
+  const b = callBudget('tstlb', { max: 2, windowMs: 60_000 }), t = Date.now();
+  let ok = 0; for (let u = 0; u < ADDR_X * 3; u++) for (let i = 0; i < 2; i++) if (b(`u-lb${u}`, t, '127.0.0.1')) ok++;
+  assert.equal(ok, ADDR_X * 3 * 2, 'every uid its own 2 — no address cap on loopback');
+  assert.equal(b('u-lb0', t, '127.0.0.1'), false, 'the uid\'s own still holds');
+  await ref('rl').remove(); await ref('hosting').remove();
+  let opened = 0; for (let i = 0; i < OPEN_LIMITS.addr.max + 5; i++) if ((await profileAction(`u-lbo${Math.floor(i / 10)}`, { action: 'roomOpen', kind: 'solo' }, '::1', clock)).ok) opened++;
+  assert.equal(opened, OPEN_LIMITS.addr.max + 5, 'room opens from loopback: past the address cap');
+  await ref('rl').remove(); await ref('hosting').remove();
+});
