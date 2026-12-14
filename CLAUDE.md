@@ -91,6 +91,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - NO LAMPPOSTS: the implied lamps; the light in ONE pure module (`core/harbor-light.js`; `&light=old` for A/B).
 - NOTHING STARTS COLD: a sky show begins only with its pieces ready (a warm-up a piece a task + a ready() gate) → docs/harbor.md (moved Dec 8).
 - NEVER REVEAL UNBAKED: the city shows only with its first bake in (the boot screen / held picture stays; THE HARD CEILING 20 s); then the late pieces ONE AT A TIME (`harbor/turns.js`) → docs/harbor.md "THE SCHOOL-BOOK FIX".
+- THE TIMER FRAMES: no frame callback for 2 s on screen → the scene's frames from a timer (`scene.js#timerCheck`); /js + /css revalidate; THE STALE COPY's one reload → docs/harbor.md (THE BOOT HANG PASS).
 - THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL (a weak device's dock move settles first; a late weather answer never holds its reveal) → docs/harbor.md "THE STALL FIX PASS".
 - NO TRAFFIC DURING THE LEGENDARIES + THE FIREWORKS (`core/harbor-legend.js#trafficHold`); every vehicle planner reads it.
 - THE TOWER MOVE (Dec 12): the construction slot = the far-left `empire`; every NEW design THE TALLEST (tip level with the SPEAKEASY line, never in its glow — `harbor-layout.js#tallOf`) + word windows (wordV's words — lights.js THE TWIN) → docs/harbor.md.
@@ -137,6 +138,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE REAL PLAYER COUNT: anything the server PAYS BY A COUNT takes it from what it can verify (`api/report.js`); A SEAT IS NOT A PLAY (`PROOF_TREES`).
 - Anti-cheat never depends on the code being secret: the server checks + replays every result; secrets only in Vercel's env.
 - THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`): never trusts what the HOST writes → docs/match-kit.md (moved Dec 9). THE CHUNK CLOCK (THE LOCKDOWN PASS): every chunk rule bounds its index by its own clock — a new proof game's rule copies it.
+- A DAILY TELLS THE SERVER ONLY BEHIND ITS OWN WRITES (`kit/proof-writer.js#settled` — FINISH, THE ROOM WINS); a proof write refused across a dropped line = the quiet `resent` → docs/match-kit.md (THE BOOT HANG PASS).
 - ROOMS ARE THEIR SEATS' (THE LOCKDOWN PASS, Dec 12): a room is read only by its seats / host / a SERVER GRANT (`rooms/{CODE}/grant/{uid}` — `/api/profile roomJoin`, the word's attempt budget); a host self-claim (the host still seated) only from a seat ≥ 2 min old or taken before the game's start; the PAID count = distinct real profiles (`report-pure.js#countReal`) → docs/data-model.md.
 - THE HOST TICKET (THE HARDENING PASS, Dec 13): a room OPENS only through the server (`/api/profile roomOpen` — it picks the code, budgets uid + ADDRESS; `hosting/{uid}`); every call budget also keys the address; the server never reads a room whole → docs/profiles.md.
 - THE FIX PASS (Nov 22): THE ROOM LIST IS CLOSED (`rooms/.read` false) · THE ERROR BOUNDARY (`ui/game-broke.js`) · the server's housekeeping claims its window (`api/_lib/due.js`) → docs/data-model.md (moved Nov 25).

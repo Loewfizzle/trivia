@@ -55,6 +55,13 @@ console's podium rise. **The results rows** (every `leaderboard()` — the podiu
   `answer.js` (docs/cartridge.md D9).
 
 ## THE PROOF TREE + THE PROOF WRITER (THE PROOF PASS, Nov 20 — the code JAYWALK + HIGH RISE share)
+**THE BOOT HANG PASS (Dec 14) — `settled()`:** the writer's promise that nothing it sent is still in the air and an end asked for is
+answered (never a timer — a frozen line answers when it comes back). **A DAILY TELLS THE SERVER ONLY BEHIND IT** (FINISH, THE ROOM WINS'
+pause): a FINISH that beat the last chunk on the socket closed the node first and its `e` refused the chunk — the try scored without its tail
+(the owner's /admin, Dec 13). A page on its way out (pagehide) can't wait — the server's FINISH waits ≤ 1.5 s for the phone's own `e`
+(`api/_lib/phone-end.js`). A proof write in the air when the line DROPPED, refused after it = the SDK's re-send of a landed write: the quiet
+`resent` (`firebase.js` THE DROPPED-LINE COUNT). Proof: `e2e-jaywalk-daily-clock.mjs`, `tests/boot-hang.test.mjs`.
+
 
 A **proof game** (JAYWALK `jw`, HIGH RISE `hr`; FREEFALL `ff` since F4A — hidden, solo: its log is a stream of MOVES, so its writer sends only
 FINAL events, and its solo run HOLDS — a resume stamp `h/{i}` a hold, the speed check on THE RUN's CLOCK: docs/freefall.md "THE PROOF") is

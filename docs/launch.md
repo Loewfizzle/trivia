@@ -174,25 +174,25 @@ proof chunk must be the NEXT index; `game`, `meta/settings`, `meta/lm` are bound
 Budgets & alerts → a budget (e.g. $10 a month) with e-mail alerts at 50 / 90 / 100 %. A Vercel Firewall rate-limit rule per address (B18's
 second half) is a setting worth adding beside Attack Challenge Mode.
 
-## THE FIREWALL — A RATE LIMIT PER ADDRESS + ATTACK MODE (an OWNER STEP — THE HARDENING PASS, Dec 13; THE SERVER REVIEW's B18)
-No code closes these two (the review's B18): Vercel's monthly edge requests fall to plain page loads (a script at 500 a second spends the free
-million in ~33 minutes — the site is then PAUSED), and Firebase's 100 connections (Blaze — above). The Firewall is a SETTING, ~5 minutes, the
-computer (the phone's dashboard works too). Vercel's labels move now and then — if a name below differs, look for the nearest one.
-1. **The rate-limit rule.** vercel.com → the project → **Firewall** → **Configure** (or **Rules**) → **+ New Rule**.
-   - Name: `per-address limit` · **If**: Request Path · starts with · `/` (everything).
-   - **Then**: **Rate Limit** · Fixed Window · **300 requests per 60 seconds** · keyed by **IP Address** · over the limit: **429** (the default).
-     (Why 300: a first visit is ~150 requests on Chrome, ~375 on an iPhone (the review's D3) — a whole minute of a heavy iPhone first visit
-     is ~400; set **450** if a real phone ever sees a 429 on its first load; never under 300.)
-   - **Save**, then **Review Changes → Publish** (a rule does nothing until published).
-   - The Hobby plan allows 3 custom rules; Vercel bills rate limiting per million ALLOWED requests on paid plans (traffic the rule blocks costs
-     no edge requests) — the Firewall page says what your plan has.
-2. **Attack Mode (Attack Challenge Mode) — the emergency switch, NOT a default.** Firewall → **Bot Management** → **Attack Mode** → **Enable**
+## THE FIREWALL — A SPEND BUDGET + ATTACK MODE, NO RATE-LIMIT RULE (an OWNER STEP — the owner's decision Dec 13; THE BOOT HANG PASS wrote it down; THE SERVER REVIEW's B18)
+The risk (the review's B18): Vercel's monthly edge requests fall to plain page loads (a script at 500 a second spends the free million in
+~33 minutes) and Firebase's 100 connections (Blaze — above). **The owner's decision (Dec 13): NO rate-limit rule for now.** Vercel bills a
+rate-limit rule **$0.50 per million ALLOWED requests on every request the rule checks** — with no traffic yet it buys nothing; the cap below
+stops a runaway bill instead. THE HARDENING PASS's "300 a minute per address" rule is NOT to be added (it would also refuse real phones).
+1. **The spend budget (the cap).** vercel.com → the team → **Settings → Billing → Spend Management** → set a budget of **$30** on **All Metered
+   Resources** → turn ON **pause production deployments when the budget is reached** (the wording moves; the switch that PAUSES the project).
+   A runaway script then costs at most $30 and the site pauses (it comes back by raising the budget or at the next cycle) — a dead site
+   beats an open bill. Turn on the email alerts it offers (50 % / 75 % / 100 %).
+2. **Attack Mode (Attack Challenge Mode) — the emergency switch, OFF by default.** Firewall → **Bot Management** → **Attack Mode** → **Enable**
    (the duration it asks). Every visitor gets a browser challenge first; scripts stop, real browsers pass in a second or two. Turn it ON only
    during an attack (/admin's errors or Vercel's usage climbing in minutes), OFF after. Traffic it stops costs no edge requests.
-3. **Check:** open https://www.neonspeakeasy.com on the phone — it loads as always; /admin opens. If a page shows a 429, raise the rule's number.
-The CLI form (the same rule, if you prefer): `vercel firewall rules add "per-address limit" --action rate_limit --rate-limit-window 60
---rate-limit-requests 300 --rate-limit-keys ip` (then publish it in the dashboard). Sources: vercel.com/docs/vercel-firewall/vercel-waf,
-vercel.com/docs/cli/firewall, vercel.com/kb/guide/how-to-utilize-vercels-bot-management-features.
+3. **If a rate-limit rule is ever added** (real traffic, an attack that Attack Mode can't hold): Firewall → **+ New Rule** → If Request Path
+   starts with `/` → **Rate Limit**, Fixed Window, **1500 requests per 60 seconds**, keyed by **IP Address**, 429 → Save → **Review Changes →
+   Publish**. **NEVER 300**: ONE iPhone's first visit is ~375 – 400 requests in its first minute (the review's D3), and a household on one
+   Wi-Fi — or a school's — shares ONE address; 1500 leaves room for a few phones at once. The CLI form: `vercel firewall rules add
+   "per-address limit" --action rate_limit --rate-limit-window 60 --rate-limit-requests 1500 --rate-limit-keys ip` (then publish it).
+4. **Check:** open https://www.neonspeakeasy.com on the phone — it loads as always; /admin opens.
+Sources: vercel.com/docs/spend-management, vercel.com/docs/vercel-firewall/vercel-waf, vercel.com/kb/guide/how-to-utilize-vercels-bot-management-features.
 
 ## THE REPO's GROWTH RULE (D4 — from FR7 FIXES B)
 

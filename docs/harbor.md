@@ -1033,6 +1033,18 @@ The speakeasy's STRINGS (the Black Friday crew's) + the lights on the TWO PROMEN
 - **FORCES** = the full look (`&force=xmas-lights`, `xmas-peak`, `xmas-tree`, `xmas-ceremony`); the per-day preview = the panel's CHRISTMAS dates (DEC 1 · 4 · 8 · 15 · 20 …, or
   `&when=`). Debug: `__district.harbor().xmas` (`share`, `xlS`, `strings` { n, runs, on, lit }) · `.xprom.lights` (n / of a tree). Tests: `tests/harbor-xmas.test.mjs`, `tests/xmas-prom.test.mjs`.
 
+## THE TIMER FRAMES + ONE DEPLOY WITHOUT A WORKER (THE BOOT HANG PASS, Dec 14 — the pass log: passes/boot-hang.md)
+- **THE TIMER FRAMES** (`scene.js#timerCheck`): on screen, running, no frame callback for 2 s (from the last real one / the show / the last
+  start that was not a stall restart) → the frames come from a timer (~30 fps) until a real one is back. An iPhone page that loaded hidden
+  got NO frame in 12 s on screen (THE LOOP COMES BACK restarted it every second). The boot screen lifts on two frames OR 250 ms
+  (`app.js#frameOr`). THE BOOT HANG row's gates line names the loop. Proof: harbor `hiddenboot`; `wk-hidden.mjs --start`.
+- **The worker never refuses a silent page** (`sw.js#askPage`): no answer (a boot — its listener not loaded yet) = the live files, as the
+  page always answers (`wk-swdead.mjs` D4 — a deploy inside the boot was every file refused = FATAL).
+- **/js + /css `public, max-age=0, must-revalidate`** (was `max-age=300`: a browser with no worker reused a module 5 min beside a new
+  deploy's chunk) + **THE STALE COPY** (`ui/lazy-import.js`): WebKit reuses a TAB's modules on any visit whatever the header — a link
+  error on the SAME deploy = the ONE catch-up reload, every loaded file asked afresh first (`wk-nosw.mjs`). Per-deploy module addresses (an
+  import map at deploy) would close it for good — the owner's call (OPEN FOR BEN, Dec 14).
+
 ## KNOWN ISSUES — OPEN (C4d, Oct 29 2026: one list; each pass's own section in its log keeps the history)
 
 **Fixed by THE BEFORE-LAUNCH PASS (Nov 22) — the cloud's perf MEMORY red (+26 → +39 MB over 20 title↔setup cycles since CITY I; "never
@@ -1488,6 +1500,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE TOWER MOVE | Dec 12 2026 | [passes/tower-move.md](harbor/passes/tower-move.md) | the construction slot → the far-left EMPIRE; five NEW designs, each THE TALLEST (tallOf: the tip level with the SPEAKEASY line, clear of its glow), word windows (THE TWIN); the sun's envelope at the tall height all year (L.skyline for the other sky layers); the frame in its setbacks; the near bake band over the tall tower; `--crop tower` + `--tap` |
 | THE LOCKDOWN PASS | Dec 12–13 2026 | [passes/lockdown.md](harbor/passes/lockdown.md) | THE SERVER REVIEW's FIX NOW list: A1 /admin hijack · A2 rooms private (the server join + grant) · A3 ghost seats · A4 the report's small reads + THE CHUNK CLOCK + bounds · A5 lo/ shut · B13 · B15; RE-PUBLISH database.rules.dec13-lockdown.json |
 | THE HARDENING PASS | Dec 13–14 2026 | [passes/hardening.md](harbor/passes/hardening.md) | THE SERVER REVIEW's BEFORE-STRANGERS list, the city's share: the slim card's ResizeObserver loop (ONE owner of the strip) · e2e-hush rewritten · B1 PRISM rush timed by the server · B5 HOLD'EM's count floor · B6 THE HOST TICKET · B7 small-leaf readers · B8 the logs' prune · B9 budgets by address · B10 one canonical GET · B11 the dealer's seat check · B12 hrec/hole swept · B14 a new key signs the others out · D2 the start registry · C13 the old nodes · B18 the Firewall step (docs/launch.md) |
+| THE BOOT HANG PASS | Dec 14 2026 | [passes/boot-hang.md](harbor/passes/boot-hang.md) | the live JAYWALK daily RULES REFUSED (a FINISH ahead of its own last chunk — every daily tells the server only behind `proof-writer#settled`; the SDK's re-send = quiet `resent`) · THE BOOT HANGS (THE TIMER FRAMES; the worker never refuses a silent page; /js + /css revalidate; THE STALE COPY) · the Chromebook's right-click LOST TAP · THE FIREWALL = a $30 spend budget + Attack Mode; RE-PUBLISH: NO |
 | THE SMALL FIXES PASS | Dec 12 2026 | [passes/small-fixes.md](harbor/passes/small-fixes.md) | THE GAME LOOK's AUTO at the real sunrise + sunset; ☰ STATS' avg players per tab; THE ONE-RUN LOCK covers every timing check (readers-writer) |
 | THE TWO MORE GIFTS PASS | Dec 12 2026 | [passes/two-more-gifts.md](harbor/passes/two-more-gifts.md) | CLEVER GIRL + MISSING TIME; A GIFT IS OFFERED, NOT EQUIPPED; MEMBER Nº above MEMBER SINCE; THE ONE-RUN LOCK (one harbor run per machine) |
 | THE STALL FIX PASS | Dec 11 2026 | [passes/stall-fix.md](harbor/passes/stall-fix.md) | THE ONE-OFF SG-F22 100 pinned (an unrastered capture — strip-match's one in-viewport capture of the pair); THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL (the dock settles first) + THE WEATHER's BUDGET ON A SLOW MACHINE (the ChromeOS stall); THE SNAP + the finer narrow slim-card stills |

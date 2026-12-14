@@ -553,6 +553,13 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
 - `tests/integration/e2e-rematch.mjs` (`PHONES=2` or `4`, `GAMES=…`): REMATCH IN PLACE for every game on the shared end screen — the real start,
   the host's game node set to its final (HOLD'EM: the real END GAME → the dealer), the guests' votes, the host's REMATCH, every phone's route sampled
   every 100 ms (nothing between the two matches), 0 refused writes, THE ROOM LINK FITS at 375 / 390 / 430 / 1440. ≈ 65 s (2) / 85 s (4).
+- **THE BOOT HANG PASS (Dec 14):** `e2e-jaywalk-daily-clock.mjs "<chromium>"` (a DAILY_TEST server — JAYWALK's daily against the repo's rules,
+  every page's socket watched for refusals: J1 the hide with the socket frozen · J2 healthy · J3 leaving · J4 NO SIGNAL 20 s · J5 fast taps at 4×
+  CPU + a stall · J6 THE ROOM WINS; a refused copy of a chunk the node already holds = the SDK's re-send, counted `resent`) · harbor `hiddenboot`
+  (street job: a real background-tab boot + a boot whose frame callbacks never come — THE TIMER FRAMES) · `wk-hidden.mjs --start <ms>`
+  (hidden from the first byte, held / no callbacks) · `wk-swdead.mjs [--browser webkit|chromium]` (the worker: a cache gone, a deploy away,
+  dropped fetches, a deploy INSIDE the boot) · `wk-nosw.mjs [--browser …]` (no worker: a deploy between two visits — the header + THE STALE
+  COPY's one reload) · `e2e-taps` THE CHROMEBOOK's TOUCHPAD (a right / middle press never a LOST TAP; a 0-ms left click acts once).
 - **SIDEWAYS — THE LOCKDOWN CHECK (Dec 13):** `e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily [--base <a DAILY_TEST server>]`
   — THE CHUNK CLOCK on real pages (every page's socket watched for a refused write — `kit/chunk-clock.mjs#refusalWatch`; every proof node held
   against the rule read from the file) + member-only rooms; solo ≈ 8 min (three phones at once), room ≈ 3 – 7 min, daily ≈ 10 min. The unit

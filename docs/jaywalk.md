@@ -2121,6 +2121,10 @@ tries: 3 }` (DAILY B dropped `ownMusic`: see THE PHONE HALF) (the daily shares t
 - **THE PHONE HALF** — DAILY B (below).
 
 ## THE DAILY — THE PHONE HALF (DAILY B — Nov 18 2026; docs/games/passes/daily-b.md; the owner's decisions: docs/games/plan.md "DAILY B")
+**THE BOOT HANG PASS (Dec 14 — the live RULES REFUSED on a daily chunk):** the try's end on this phone = the view's last chunk, then `e`
+behind its ANSWER (`daily-run.js#stopTry` — `D.stop()` hands back the writer's `settled()`), then FINISH; THE ROOM WINS' call waits for the
+same (≤ 2.5 s). Never FINISH ahead of the try's own writes (the server's `e` refused the frozen last chunk). `e2e-jaywalk-daily-clock.mjs`.
+
 Still ships OFF (`on: false` — THE SCHEDULED GO-LIVE opens it at a 4 am turn: /admin → GO LIVE AT THE NEXT 4 AM, `progress/dlive/jaywalk`).
 - **THE TICKET** (the shared ticket — js/daily/today-logic.js#ticketState, docs/progression.md "DAILY B — THE TICKETS"): the walk signal (core/marks.js —
   its rounded box + the figure, `ticket-art.js#TICKET_ART.jaywalk`) in the owner's orange (night `#ffa53a` · day `#e0661c`). BEFORE the first try: the
