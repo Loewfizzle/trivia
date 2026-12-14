@@ -126,6 +126,21 @@ def front(man):
         at.add('rope%d' % k_, c[0], c[1], c[2], 0.7)
     sheet, places = at.build(); save(sheet, os.path.join(OUT, 'rope.webp'))
     F['rope'] = {'file': 'rope.webp', 'sprites': places}
+    # THE TIMER's line (B2a-FIX 1): the rope's own curve, from the clipped-shut frame — the middle of the velvet at three columns
+    # (by both posts + half way) → a curve through them: [x0, y0, cx, cy, x1, y1] in master px from THE GROUND POINT (cx, cy = the
+    # control point of the curve that passes through the middle one)
+    r0 = load(os.path.join(fd, 'rope0.png')); px = r0.load(); bb = r0.getchannel('A').point(lambda v: 255 if v > 128 else 0).getbbox()
+    def mid(x):
+        # (between the posts the first thing a column meets from above is the rope: its top edge + half its thickness)
+        for y in range(bb[1], bb[3]):
+            if px[x, y][3] > 128: return y + 0.016 * C.PX_M
+        return None
+    pts = []
+    for xm in (-0.31, 0.0, 0.31):          # (the rope's free span: the posts stand at ± 0.36 m and beyond)
+        x = round(GROUND[0] + xm * C.PX_M); y = mid(x)
+        pts.append((x - GROUND[0], (y if y is not None else bb[3] - 40) - GROUND[1]))
+    (x0, y0), (xm, ym), (x1, y1) = pts
+    F['rope']['line'] = [round(x0), round(y0), round(2 * xm - (x0 + x1) / 2), round(2 * ym - (y0 + y1) / 2), round(x1), round(y1)]
     man['front'] = F
     for f in ('street.webp', 'door.webp', 'rope.webp'): print('front     %-16s %6.0f KB' % (f, os.path.getsize(os.path.join(OUT, f)) / 1024))
 
@@ -134,7 +149,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     mpath = os.path.join(OUT, 'guests.json')
     man = json.load(open(mpath)) if os.path.exists(mpath) else {}
-    man.update({'v': 1, 'pxm': C.PX_M, 'eye': C.EYE, 'd0': C.D0, 'eyeRow': round((C.Z1 - C.EYE) * C.PX_M - GROUND[1], 1)})
+    man.update({'v': 2, 'pxm': C.PX_M, 'eye': C.EYE, 'd0': C.D0, 'eyeRow': round((C.Z1 - C.EYE) * C.PX_M - GROUND[1], 1)})
     man.setdefault('guests', {})
     total = 0
     for g in ONLY:
@@ -165,34 +180,45 @@ def main():
                 if not os.path.exists(f): continue
                 im = load(f); m = meta[key]
                 im.putalpha(im.getchannel('A').point(lambda v: 0 if v < 10 else v))
+                # THE AUTOMATIC CHECK's numbers (B2a-FIX 1): the prop's SOLID box (alpha over 110 — never its glow edge), in master px
+                # from THE GROUND POINT, and how much of THIS body's face it covers on its own frame (per mille of the face's box)
+                solid = im.getchannel('A').point(lambda v: 255 if v > 110 else 0); sb = solid.getbbox()
+                if not sb: continue
+                face = (meta.get('_parts', {}).get(m['ref']) or {}).get('face')
+                fc = 0
+                if face:
+                    fb = (int(face[0] - m['x']), int(face[1] - m['y']), int(face[2] - m['x']), int(face[3] - m['y']))
+                    cb = (max(0, fb[0]), max(0, fb[1]), min(im.width, fb[2]), min(im.height, fb[3]))
+                    if cb[2] > cb[0] and cb[3] > cb[1]:
+                        hist = solid.crop(cb).histogram(); fc = round(1000 * hist[255] / max(1, (fb[2] - fb[0]) * (fb[3] - fb[1])))
+                extra = {'b': [round(m['x'] + sb[0], 1), round(m['y'] + sb[1], 1), round(m['x'] + sb[2], 1), round(m['y'] + sb[3], 1)], 'fc': fc}
                 rule = key.replace('-l', '') in RULE_PROPS
                 if rule: im = edge(im)
                 bb = im.getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
                 if not bb: continue
                 pad = GLOW if rule else 0
                 k = 3 if key.replace('-l', '') in HANDS_ONLY else 2
-                pim = im.crop(bb); pres = 0.8 if k == 3 else 0.85         # (stored a little under full size: the big hand things 0.8, the rest 0.85)
+                pim = im.crop(bb); pres = 0.85 if k == 3 else 1.0         # (B2a-FIX 1: real-size props are small — a wristband is 60 px — so they are stored whole; the big hand things 0.85)
                 if pres != 1.0: pim = pim.resize((max(1, round(pim.width * pres)), max(1, round(pim.height * pres))), Image.LANCZOS)
                 A[k].add(key, pim, m['x'] - pad + bb[0], m['y'] - pad + bb[1], pres)
-                props[key] = {'bone': m['bone'], 'ref': m['ref']}
-        # ---- the outfits (JACKET NIGHT): only what CHANGED against the plain frame is kept — the torso + sleeves, as an overlay
+                props[key] = dict({'bone': m['bone'], 'ref': m['ref']}, **extra)
+        # ---- the outfits (JACKET NIGHT): the garment — the torso + sleeves — as an overlay over the plain frame. OPAQUE (B2a-FIX 1):
+        # its alpha is THE GARMENT'S MATTE (render_outfits.py: the garment alone, as the camera sees it). B2a kept "what changed
+        # against the plain frame": where a mint hoodie was close to the cream jumper under it nothing "changed", and the jumper
+        # showed through.
         od = os.path.join(d, 'outfits')
         if os.path.isdir(od):
             from PIL import ImageChops
             for f in sorted(os.listdir(od)):
-                if not f.endswith('.png'): continue
+                if not f.endswith('.png') or f.endswith('.matte.png'): continue
                 key = f[:-4]; fr = key.split('+')[0]
-                bp = os.path.join(d, fr + '.png')
-                if not os.path.exists(bp): continue
-                base = load(bp); im = load(os.path.join(od, f))
-                df = ImageChops.difference(im, base)
-                m = None
-                for ch in df.split(): m = ch if m is None else ImageChops.lighter(m, ch)
-                # (the GARMENT: where the picture really changed — a new outfit also throws a little of its colour onto the chin and the
-                #  legs; that faint bounce is left out, or every overlay is the whole guest again)
-                m = m.point(lambda v: 255 if v > 30 else 0).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(1.2))
-                ov = im.copy(); ov.putalpha(ImageChops.darker(im.getchannel('A'), m))
                 if key.split('+')[1] in OUTFIT_SKIP.get(g, ()): continue
+                mp = os.path.join(od, key + '.matte.png')
+                if not os.path.exists(mp): raise SystemExit('no matte for %s %s: run render_outfits.py %s' % (g, key, g))
+                im = load(os.path.join(od, f)); matte = load(mp).getchannel('A')
+                # (a hair's breadth in from the matte's soft edge: the garment's last half pixel is the body's colour)
+                matte = matte.point(lambda v: 0 if v < 24 else 255 if v > 200 else v)
+                ov = im.copy(); ov.putalpha(ImageChops.darker(im.getchannel('A'), matte))
                 c = cut(ov, ROPE_OUTFIT)
                 if not c: continue
                 A[4].add(key, c[0], c[1], c[2], ROPE_OUTFIT); SAME.append((key + '@r', key))
@@ -229,6 +255,9 @@ def main():
         man['guests'][g] = {'tall': round(tall, 3), 'atlas': files, 'sprites': sprites,
                             'anchors': {n: anchors[ALIAS.get(n, n)] for n in names if ALIAS.get(n, n) in anchors}, 'props': props}
         if os.path.isdir(pd) and '_m' in meta: man['guests'][g]['m'] = meta['_m']
+        # (B2a-FIX 1: next to the anchors — where this body's own parts land on the standing frames, and what does not fit them)
+        if os.path.isdir(pd) and '_parts' in meta: man['guests'][g]['parts'] = meta['_parts']
+        if os.path.isdir(pd): man['guests'][g]['nofit'] = sorted(meta.get('_nofit', {}))
         if tint and 't' in files: man['guests'][g]['tint'] = {'key': tint['key'], 'colours': tint['colours']}
     if '--front' in argv: front(man)
     json.dump(man, open(mpath, 'w'), separators=(',', ':'), sort_keys=True)

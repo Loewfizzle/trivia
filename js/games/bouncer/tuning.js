@@ -9,37 +9,39 @@ export const IN_NONE = 0, IN_AWAY = 1, IN_LET = 2;
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
 /** the most calls a run's log holds (30:00 at one call every `lock` ticks is 13,500) */
 export const MAX_CALLS = 16384;
-/** the run log's version (a call = guest index · side · tick) — 2 = B2a's rule set (THE BAN TABLE, the texture of the street) */
-export const LOG_V = 2;
+/** the run log's version (a call = guest index · side · tick) — 2 = B2a's rule set (THE BAN TABLE, the texture of the street) ·
+ * 3 = B2a-FIX 1's (the troublemaker's traits: no face paint, no pigtails, no gold chain — a bandana, a big beard; a beard never over a neck trait) */
+export const LOG_V = 3;
 
 // ---- THE PROPS the rules read. A prop's index = its bit in a guest's prop mask. One prop a SLOT (a body area).
 export const SL_HEAD = 0, SL_FACE = 1, SL_TORSO = 2, SL_BIG = 3, SL_SMALL = 4, SL_SHOULDER = 5, SL_WRIST = 6;
 export const P_CAP = 0, P_COWBOY = 1, P_PHONES = 2, P_SHADES = 3, P_LEATHER = 4, P_HOODIE = 5, P_HAWAII = 6, P_TRACK = 7,
   P_UMBRELLA = 8, P_BOARD = 9, P_BALLOON = 10, P_BOOMBOX = 11, P_GLOW = 12, P_PHONE = 13, P_TICKET = 14, P_PARROT = 15,
   P_GREEN = 16, P_PINK = 17, P_BLUE = 18, P_ORANGE = 19, P_VIP = 20;
-/** `many` = the sign's words for a rule of ONE prop · `short` = inside a combined rule (2–3 words a sign) */
+/** `many` = the sign's words for a rule of ONE prop · `short` = inside a combined rule (2–3 words a sign) · `one` = what ONE guest has
+ * (THE MISS CARD's words: "NO COWBOY HAT → TURN AWAY") */
 export const PROPS = Object.freeze([
-  { id: 'cap', slot: SL_HEAD, many: 'CAPS', short: 'CAPS' },
-  { id: 'cowboy', slot: SL_HEAD, many: 'COWBOY HATS', short: 'COWBOY HATS' },
-  { id: 'headphones', slot: SL_HEAD, many: 'HEADPHONES', short: 'HEADPHONES' },
-  { id: 'sunglasses', slot: SL_FACE, many: 'SUNGLASSES', short: 'SUNGLASSES' },
-  { id: 'leather', slot: SL_TORSO, many: 'LEATHER JACKETS', short: 'LEATHER' },
-  { id: 'hoodie', slot: SL_TORSO, many: 'HOODIES', short: 'HOODIES' },
-  { id: 'hawaiian', slot: SL_TORSO, many: 'HAWAIIAN SHIRTS', short: 'HAWAIIAN' },
-  { id: 'tracksuit', slot: SL_TORSO, many: 'TRACKSUITS', short: 'TRACKSUITS' },
-  { id: 'umbrella', slot: SL_BIG, many: 'UMBRELLAS', short: 'UMBRELLAS' },
-  { id: 'skateboard', slot: SL_BIG, many: 'SKATEBOARDS', short: 'SKATEBOARDS' },
-  { id: 'balloon', slot: SL_BIG, many: 'BALLOONS', short: 'BALLOONS' },
-  { id: 'boombox', slot: SL_BIG, many: 'BOOMBOXES', short: 'BOOMBOXES' },
-  { id: 'glow', slot: SL_SMALL, many: 'GLOW STICKS', short: 'GLOW STICKS' },
-  { id: 'phone', slot: SL_SMALL, many: 'PHONES', short: 'PHONES' },
-  { id: 'ticket', slot: SL_SMALL, many: 'TICKETS', short: 'TICKETS' },
-  { id: 'parrot', slot: SL_SHOULDER, many: 'PARROTS', short: 'PARROTS' },
-  { id: 'green', slot: SL_WRIST, many: 'GREEN WRISTBANDS', short: 'GREEN', cuff: 'studded' },
-  { id: 'pink', slot: SL_WRIST, many: 'PINK WRISTBANDS', short: 'PINK', cuff: 'striped' },
-  { id: 'blue', slot: SL_WRIST, many: 'BLUE WRISTBANDS', short: 'BLUE', cuff: 'ridged' },
-  { id: 'orange', slot: SL_WRIST, many: 'ORANGE WRISTBANDS', short: 'ORANGE', cuff: 'plain' },
-  { id: 'vip', slot: SL_WRIST, many: 'VIP', short: 'VIP' },
+  { id: 'cap', slot: SL_HEAD, many: 'CAPS', short: 'CAPS', one: 'CAP' },
+  { id: 'cowboy', slot: SL_HEAD, many: 'COWBOY HATS', short: 'COWBOY HATS', one: 'COWBOY HAT' },
+  { id: 'headphones', slot: SL_HEAD, many: 'HEADPHONES', short: 'HEADPHONES', one: 'HEADPHONES' },
+  { id: 'sunglasses', slot: SL_FACE, many: 'SUNGLASSES', short: 'SUNGLASSES', one: 'SUNGLASSES' },
+  { id: 'leather', slot: SL_TORSO, many: 'LEATHER JACKETS', short: 'LEATHER', one: 'LEATHER JACKET' },
+  { id: 'hoodie', slot: SL_TORSO, many: 'HOODIES', short: 'HOODIES', one: 'HOODIE' },
+  { id: 'hawaiian', slot: SL_TORSO, many: 'HAWAIIAN SHIRTS', short: 'HAWAIIAN', one: 'HAWAIIAN SHIRT' },
+  { id: 'tracksuit', slot: SL_TORSO, many: 'TRACKSUITS', short: 'TRACKSUITS', one: 'TRACKSUIT' },
+  { id: 'umbrella', slot: SL_BIG, many: 'UMBRELLAS', short: 'UMBRELLAS', one: 'UMBRELLA' },
+  { id: 'skateboard', slot: SL_BIG, many: 'SKATEBOARDS', short: 'SKATEBOARDS', one: 'SKATEBOARD' },
+  { id: 'balloon', slot: SL_BIG, many: 'BALLOONS', short: 'BALLOONS', one: 'BALLOON' },
+  { id: 'boombox', slot: SL_BIG, many: 'BOOMBOXES', short: 'BOOMBOXES', one: 'BOOMBOX' },
+  { id: 'glow', slot: SL_SMALL, many: 'GLOW STICKS', short: 'GLOW STICKS', one: 'GLOW STICKS' },
+  { id: 'phone', slot: SL_SMALL, many: 'PHONES', short: 'PHONES', one: 'PHONE' },
+  { id: 'ticket', slot: SL_SMALL, many: 'TICKETS', short: 'TICKETS', one: 'TICKET' },
+  { id: 'parrot', slot: SL_SHOULDER, many: 'PARROTS', short: 'PARROTS', one: 'PARROT' },
+  { id: 'green', slot: SL_WRIST, many: 'GREEN WRISTBANDS', short: 'GREEN', one: 'GREEN WRISTBAND', cuff: 'dotted' },
+  { id: 'pink', slot: SL_WRIST, many: 'PINK WRISTBANDS', short: 'PINK', one: 'PINK WRISTBAND', cuff: 'striped' },
+  { id: 'blue', slot: SL_WRIST, many: 'BLUE WRISTBANDS', short: 'BLUE', one: 'BLUE WRISTBAND', cuff: 'checked' },
+  { id: 'orange', slot: SL_WRIST, many: 'ORANGE WRISTBANDS', short: 'ORANGE', one: 'ORANGE WRISTBAND', cuff: 'plain' },
+  { id: 'vip', slot: SL_WRIST, many: 'VIP', short: 'VIP', one: 'VIP STAR' },
 ]);
 /** every prop of a slot, as one mask (a guest wears ONE prop a slot: setting one clears these first) */
 export const SLOT_MASK = Object.freeze([0, 1, 2, 3, 4, 5, 6].map(s => PROPS.reduce((m, p, i) => (p.slot === s ? m | (1 << i) : m), 0)));
@@ -71,28 +73,45 @@ export const BODIES = Object.freeze(['snow', 'rain', 'victoria', 'ellie', 'rex',
  * BAN_T[body] = a mask of the nine traits (bit = area × 3 + trait − 1). The line steps a guest to the next body until nothing they
  * wear is banned (night.js#fitBody) — so at least ONE body must ban nothing (rain: the walk always ends).
  */
-const HAIR_ALL = 7;
-// (B2a's verdicts — the fresh-eyes review of THE READABILITY SHEET, docs/games/passes/bouncer-b2a.md "THE READABILITY TABLE". The four
+// (B2a's verdicts — the fresh-eyes review of THE READABILITY SHEET, docs/games/passes/bouncer-b2a.md "THE READABILITY TABLE" — then
+//  B2a-FIX 1's: every prop re-fitted REAL SIZE from the body's own parts; what the rig can not fit (`nofit` in the pack) or THE
+//  AUTOMATIC CHECK / the tile-by-tile review fails is banned HERE — docs/games/passes/bouncer-b2a-fix1.md "THE BAN TABLE". The four
 //  OUTFITS a body never wears are not packed either: scripts/bouncer-render/bn_common.py#OUTFIT_SKIP — tests/bouncer-lab.test.mjs holds
-//  the two lists together. RAIN bans nothing: the walk to the next body always ends.)
+//  the two lists together. RAIN + REX ban nothing: the walk to the next body always ends.)
 const TOPS = (1 << P_LEATHER) | (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK), CUFFS = (1 << P_GREEN) | (1 << P_PINK) | (1 << P_BLUE) | (1 << P_ORANGE);
 export const BAN = Object.freeze([
   1 << P_LEATHER,                                                             // snow: black leather over his own dark tee
   0,                                                                          // rain
-  (1 << P_CAP) | (1 << P_PHONES) | TOPS | (1 << P_PARROT) | (1 << P_PINK),    // victoria: the beehive hides a cap, headphones, a parrot; her dress stays over every top; pink on pink
-  (1 << P_CAP) | (1 << P_COWBOY) | (1 << P_HOODIE) | (1 << P_TRACK) | CUFFS,  // ellie: the ponytail lifts a hat off her head; teal / blue over her own denim; a cuff sits behind her hand
+  (1 << P_CAP) | (1 << P_COWBOY) | TOPS | (1 << P_PARROT) | (1 << P_PINK),    // victoria: a hat sits on the SKULL — her beehive stands 12 cm over it; no shoulder beside her face for a parrot; her dress stays over every top; pink on pink
+  (1 << P_CAP) | (1 << P_COWBOY) | (1 << P_HOODIE) | (1 << P_TRACK),          // ellie: a hat her head's size is wider than the doorway, and her ponytail stands over it; teal / blue over her own denim
   0,                                                                          // rex
-  (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK),                         // jay: a narrow chest behind the rope; his own top IS a white track jacket
-  CUFFS,                                                                      // phil: his raised hand tucks at the collar — a cuff is a thin ring seen edge-on (his VIP star reads)
+  TOPS | (1 << P_PARROT),                                                     // jay: his chest stands at the rope's height — a top on him is behind the rope (and his own IS a white track jacket); no shoulder beside his long face for a parrot
+  1 << P_UMBRELLA,                                                            // phil: his hand is 45 cm from his head — an umbrella from it leans across his face
 ]);
-// the traits (bit = area × 3 + trait − 1: mohawk 0 · afro 1 · pigtails 2 · round glasses 3 · moustache 4 · face paint 5 · scarf 6 · bow tie 7 · gold chain 8)
+// the traits (bit = area × 3 + trait − 1: mohawk 0 · afro 1 · bandana 2 · round glasses 3 · moustache 4 · big beard 5 · scarf 6 · bow tie 7 — TRAIT_KEYS)
 export const BAN_T = Object.freeze([
   0, 0,
-  HAIR_ALL | (1 << 3) | (1 << 5),      // victoria: no hair trait in the beehive; her own round eye make-up reads as glasses; the paint sat on her mouth
-  HAIR_ALL,                            // ellie: the ponytail
+  3 | (1 << 3),                        // victoria: no mohawk, no afro in the beehive; her own round eye make-up reads as glasses (LOOK_T)
+  3 | (1 << 4),                        // ellie: the ponytail (no mohawk, no afro); 4 mm between her nose and her mouth: no upper lip for a moustache
   1 << 1,                              // rex: an afro behind his own quiff is a brown ball
-  0, 0,
+  1 << 4,                              // jay: his nose hangs over his mouth: no upper lip for a moustache
+  1 << 3,                              // phil: his eyes are 44 mm apart — a round lens that covers one runs into the other
 ]);
+
+/**
+ * HOW WIDE A BODY STANDS (cm at the rope, arms down or one raised — the wider —, hair and all — the pack's own sprites; tests/bouncer-lab.test.mjs holds the two
+ * together) and THE PAIR'S WIDTH: two guests stand SIDE BY SIDE WITH A CLEAR GAP in a doorway that shows 0.78 m — a pair whose two
+ * bodies are wider than PAIR_WIDE together would have to stand under 0.6 × to fit. Such a pair is never made: Ellie (her ponytail),
+ * Rex and Phil come to the door alone (night.js#buildParty).
+ */
+export const WIDE = Object.freeze([57, 48, 51, 89, 86, 55, 99]), PAIR_WIDE = 124;
+
+/**
+ * A BODY'S OWN LOOK THAT READS AS A TRAIT (the same bits as BAN_T): Victoria's round eye make-up reads as ROUND GLASSES. Such a body
+ * never carries a troublemaker's OTHER trait as a decoy on a night that trait's partner is theirs by nature — "round glasses + a
+ * scarf" must only ever be the troublemaker (night.js#buildGuest).
+ */
+export const LOOK_T = Object.freeze([0, 0, 1 << 3, 0, 0, 0, 0]);
 
 // ---- THE NIGHT'S WEATHER (the view's; the rules never read it)
 export const WEATHERS = Object.freeze(['DRIZZLE', 'DOWNPOUR', 'FOG', 'AFTER THE RAIN']);
@@ -117,15 +136,22 @@ export const HOUSES = Object.freeze([
  */
 export const CLASH = Object.freeze({ head: [], hands: [H_PAIRS], jacket: [], wrist: [H_VIP] });
 
-// ---- THE TROUBLEMAKER'S TRAITS: three body areas, three traits each; a troublemaker = ONE trait in each of TWO areas.
+// ---- THE TROUBLEMAKER'S TRAITS: three body areas, up to three traits each; a troublemaker = ONE trait in each of TWO areas.
 // A trait is never hidden: a HAIR trait is never under a cap / cowboy hat, ROUND GLASSES never under sunglasses — so on HEADWEAR
-// NIGHT a troublemaker's areas are FACE (never the round glasses) + NECK: every hat stays free for the rule.
+// NIGHT a troublemaker's areas are FACE (never the round glasses) + NECK: every hat stays free for the rule. And A BIG BEARD NEVER
+// HANGS OVER A NECK TRAIT: with the neck in play the face's trait is one of its first two.
+// (B2a-FIX 1 — the owner, Dec 14: real-size traits that read at a glance. GONE: FACE PAINT (a smear), PIGTAILS (two blue horns
+//  that read as broken headphones on HEADPHONES night), the GOLD CHAIN (a medal — and gold is the VIP's colour).)
 export const TA_HAIR = 0, TA_FACE = 1, TA_NECK = 2;
 export const TRAITS = Object.freeze([
-  ['MOHAWK', 'AFRO', 'PIGTAILS'],
-  ['ROUND GLASSES', 'MOUSTACHE', 'FACE PAINT'],
-  ['SCARF', 'BOW TIE', 'GOLD CHAIN'],
+  ['MOHAWK', 'AFRO', 'BANDANA'],
+  ['ROUND GLASSES', 'MOUSTACHE', 'BIG BEARD'],
+  ['SCARF', 'BOW TIE'],
 ]);
+/** the face's BIG BEARD (it hangs past the chin: never together with a neck trait) */
+export const T_BEARD = 3;
+/** a trait's sprite key, by THE BAN TABLE's bit (area × 3 + trait − 1; '' = no such trait) */
+export const TRAIT_KEYS = Object.freeze(['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', '']);
 
 /** THE SPEED TIERS: the guest count a tier starts at; past the table one more every `tierStep` guests — for ever (no top tier) */
 export const TIER_AT = Object.freeze([0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150]);

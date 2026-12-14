@@ -1,10 +1,12 @@
-# THE BOUNCER — B2a THE RENDER RIG: THE PROPS (docs/bouncer.md "THE PROPS"). Every thing the door's rules read, on every body:
+# THE BOUNCER — THE RENDER RIG: THE PROPS (docs/bouncer.md "THE PROPS" — B2a; re-fitted BODY BY BODY in B2a-FIX 1). Every thing the
+# door's rules read, on every body:
 #   Grok's models (rounds 3 + 4, CC BY — the credits are on the site's CREDITS): cap · cowboy hat · headphones · the neon shutter
-#   shades · umbrella · skateboard · balloon · boombox · phone · parrot · the round glasses;
-#   BUILT HERE: the four wristband cuffs (studded · striped · ridged · plain) · the gold VIP band + its star · glow sticks · the
-#   ticket · the troublemaker's traits (mohawk · afro · pigtails · moustache · face paint · scarf · bow tie · gold chain).
-# A prop is placed in WORLD space on a guest standing in the pose it is SHOWN in (their own measures: bn_fit), then hung on a bone.
-# THE RULE PROPS READ FIRST: a little bigger than life; the thin bright edge is added by the pack.
+#   shades · umbrella · skateboard · balloon · boombox · phone · parrot;
+#   BUILT HERE: the four wristbands (dotted · striped · checked · plain) · the gold VIP band + its star · glow sticks · the ticket ·
+#   the troublemaker's traits (mohawk · afro · bandana · round glasses · moustache · big beard · scarf · bow tie).
+# REAL SIZE + a thin glow edge (the pack's), NEVER BIGGER: a thing WORN is sized + placed from the body part it is worn on, measured
+# WITHOUT HAIR (bn_fit.py); a thing HELD is the size the real thing is. A prop that can not be made right on a body raises NoFit:
+# it is not rendered there, and THE BAN TABLE bans it (tests/bouncer-lab.test.mjs holds the two together).
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix, Euler, Quaternion
 import bn_common as C
@@ -64,6 +66,7 @@ def load_glb(key):
         if x.type != 'MESH' and x.name in bpy.data.objects: bpy.data.objects.remove(x, do_unlink=True)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    o.rotation_mode = 'XYZ'      # (a glTF object turns by quaternion: `rotation_euler` would be ignored — B2a's tilts were)
     return o
 
 def emissive(o, pick, color, strength):
@@ -103,74 +106,87 @@ def hang(o, rig, bone):
     o.matrix_world = mw
     bpy.context.view_layer.update()
 
-def front_of(x, z, y0=-1.0):
-    """the first body surface met coming from in front (−Y) at (x, z) → its y (None: nothing there)"""
-    dg = bpy.context.evaluated_depsgraph_get()
-    hit, loc, _n, _i, ob, _m = bpy.context.scene.ray_cast(dg, Vector((x, y0, z)), Vector((0, 1, 0)))
-    return loc.y if hit else None
+def front_of(x, z, y0=-1.5):
+    """the first SKIN met coming from in front (−Y) at (x, z) → its y (None: nothing there). Hair, lashes, brows and props are passed
+    through (bn_fit.cast): a thing is placed on the body, never on a fringe."""
+    import bn_fit as F
+    return F.cast(bpy.context.evaluated_depsgraph_get(), x, z, y0)[0]
 
 # ---- the built things --------------------------------------------------------------------------------------------------------------------
-def ring(bm, r, w, seg=48, teeth=0, tooth=0.0):
-    """a band round the X axis: radius r, width w (a toothed edge: `teeth` points of `tooth` on both rims)"""
+def band(bm, cy, cz, ry, rz, w, t=0.006, seg=64, mi=0):
+    """a band round the X axis (the forearm at REST), an ELLIPSE (ry × rz) centred on (cy, cz): w wide, t thick"""
     vs = []
     for i in range(seg):
-        a = 2 * math.pi * i / seg
-        e = tooth if teeth and (i * teeth * 2 // seg) % 2 == 0 else 0.0
-        for sx, rr, ww in ((-1, r * 1.0, w / 2 + e), (-1, r + 0.012, w / 2 + e), (1, r + 0.012, w / 2 + e), (1, r * 1.0, w / 2 + e)):
-            vs.append(bm.verts.new((sx * ww, rr * math.cos(a), rr * math.sin(a))))
+        a = 2 * math.pi * i / seg; c, s = math.cos(a), math.sin(a)
+        for sx, k in ((-1, 0.0), (-1, t), (1, t), (1, 0.0)):
+            vs.append(bm.verts.new((sx * w / 2, cy + (ry + k) * c, cz + (rz + k) * s)))
     for i in range(seg):
         a = i * 4; b = ((i + 1) % seg) * 4
         for k in range(4):
-            bm.faces.new((vs[a + k], vs[a + (k + 1) % 4], vs[b + (k + 1) % 4], vs[b + k]))
+            f = bm.faces.new((vs[a + k], vs[a + (k + 1) % 4], vs[b + (k + 1) % 4], vs[b + k])); f.material_index = mi
 
+# THE WRISTBANDS: a terry SWEATBAND on the wrist, wrist-sized, ONE clear colour. Each colour keeps a mark of its own (COLOUR-BLIND:
+# never by colour alone) — but a mark PRINTED on the band, never a shape that changes what the thing is (B2a's studs read as a
+# spiked bracelet, its toothed rim as a poker chip): green = white DOTS · pink = two white STRIPES · blue = white CHECKS · orange = PLAIN.
 CUFFS = {
-    'green':  ((0.0, 0.62, 0.10), 'studded'),
+    'green':  ((0.0, 0.62, 0.10), 'dotted'),
     'pink':   ((1.0, 0.02, 0.40), 'striped'),
-    'blue':   ((0.01, 0.12, 1.0), 'ridged'),
+    'blue':   ((0.01, 0.12, 1.0), 'checked'),
     'orange': ((1.0, 0.22, 0.0), 'plain'),
     'vip':    ((1.0, 0.55, 0.02), 'vip'),
 }
-def build_cuff(kind, r, w=0.10):
+def build_cuff(kind, cy, cz, ry, rz, w):
     col, shape = CUFFS[kind]
-    base = mat('cuff-' + kind, col, 0.4, 0.0 if shape != 'vip' else 1.0, col, 0.12 if shape != 'vip' else 0.25)
-    white = mat('cuff-white', (0.9, 0.9, 0.95), 0.3, 0.5, (1, 1, 1), 0.15)
-    dark = mat('cuff-dark', (0.05, 0.01, 0.06), 0.5)
-    bm = bmesh.new()
-    ring(bm, r, w, 48, 8 if shape == 'ridged' else 0, 0.022)
-    o = obj_from_bm('P-cuff-' + kind, bm, [base, white, dark], smooth=False)
-    parts = [o]
-    for x in (-w / 2 - 0.006, w / 2 + 0.006):     # a dark rim on both edges: a pink or an orange band on bare skin had no outline
-        bm = bmesh.new(); ring(bm, r + 0.003, 0.012, 48)
-        parts.append(obj_from_bm('rim', bm, [dark], smooth=False)); parts[-1].location.x = x
-    if shape == 'studded':      # a ring of big round studs
-        for i in range(8):
-            a = 2 * math.pi * i / 8
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.019, segments=16, ring_count=8, location=(0, (r + 0.014) * math.cos(a), (r + 0.014) * math.sin(a)))
-            s = bpy.context.active_object; s.data.materials.append(white); parts.append(s)
-    if shape == 'striped':      # three dark bands round it
-        for x in (-0.026, 0.0, 0.026):
-            bm = bmesh.new(); ring(bm, r + 0.002, 0.013, 48)
-            parts.append(obj_from_bm('stripe', bm, [dark], smooth=False))
-            parts[-1].location.x = x; parts[-1].scale = (1, 1.012, 1.012)
-    return join('P-cuff-' + kind, parts)
-
-def build_star(radius=0.075, depth=0.014):
-    bm = bmesh.new(); pts = []
-    for k in range(10):
-        a = math.pi / 2 + k * math.pi / 5; q = radius * (0.44 if k & 1 else 1.0)
-        pts.append(bm.verts.new((q * math.cos(a), 0, q * math.sin(a))))
-    f = bm.faces.new(pts)
-    r = bmesh.ops.extrude_face_region(bm, geom=[f])
-    bmesh.ops.translate(bm, vec=(0, -depth, 0), verts=[v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)])
+    vip = shape == 'vip'
+    base = mat('cuff-' + kind, col, 0.85 if not vip else 0.3, 0.0 if not vip else 1.0, col, 0.22 if not vip else 0.35)
+    white = mat('cuff-white', (0.92, 0.92, 0.95), 0.8, 0.0, (1, 1, 1), 0.25)
+    bm = bmesh.new(); band(bm, cy, cz, ry, rz, w, 0.006)
+    T = 0.0072      # (a print sits a hair over the cloth)
+    if shape == 'striped':
+        for x in (-w * 0.27, w * 0.27):
+            b2 = bmesh.new(); band(b2, cy, cz, ry + T - 0.001, rz + T - 0.001, w * 0.16, 0.001, mi=1)
+            for v in b2.verts: v.co.x += x
+            tmp = bpy.data.meshes.new('t'); b2.to_mesh(tmp); b2.free(); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
+    elif shape in ('dotted', 'checked'):
+        n = 12 if shape == 'dotted' else 10
+        for i in range(n):
+            a = 2 * math.pi * (i + 0.5) / n; c, s = math.cos(a), math.sin(a)
+            p = Vector((0, cy + (ry + T) * c, cz + (rz + T) * s)); nrm = Vector((0, c / max(ry, 1e-4), s / max(rz, 1e-4))).normalized(); tan = Vector((0, -s * ry, c * rz)).normalized()
+            if shape == 'dotted':
+                rad = min(w * 0.24, math.pi * (ry + rz) / n * 0.30); ring_ = [bm.verts.new(p + (Vector((1, 0, 0)) * math.cos(q) + tan * math.sin(q)) * rad) for q in [2 * math.pi * j / 14 for j in range(14)]]
+                f = bm.faces.new(ring_); f.material_index = 1
+            else:
+                hx = w * 0.25; ht = math.pi * (ry + rz) / n * 0.5
+                for row in (-1, 1):
+                    if (i + (row > 0)) % 2: continue
+                    cx = row * w * 0.25
+                    q = [p + Vector((cx - hx, 0, 0)) - tan * ht, p + Vector((cx + hx, 0, 0)) - tan * ht, p + Vector((cx + hx, 0, 0)) + tan * ht, p + Vector((cx - hx, 0, 0)) + tan * ht]
+                    f = bm.faces.new([bm.verts.new(v) for v in q]); f.material_index = 1
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return obj_from_bm('P-star', bm, [mat('vip-star', (1.0, 0.50, 0.0), 0.35, 0.5, (1.0, 0.45, 0.0), 0.25)], smooth=False)
+    return obj_from_bm('P-cuff-' + kind, bm, [base, white], smooth=False)
 
-def build_glow():
+def build_star(radius=0.045, depth=0.010):
+    """the VIP's star: a pale-gold badge that faces us (−Y), with a dark rim behind it so it reads on the gold band"""
+    def star(r, y, m):
+        bm = bmesh.new(); pts = []
+        for k in range(10):
+            a = math.pi / 2 + k * math.pi / 5; q = r * (0.46 if k & 1 else 1.0)
+            pts.append(bm.verts.new((q * math.cos(a), y, q * math.sin(a))))
+        f = bm.faces.new(pts)
+        rr_ = bmesh.ops.extrude_face_region(bm, geom=[f])
+        bmesh.ops.translate(bm, vec=(0, -depth, 0), verts=[v for v in rr_['geom'] if isinstance(v, bmesh.types.BMVert)])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return obj_from_bm('P-star', bm, [m], smooth=False)
+    a = star(radius, 0, mat('vip-star', (1.0, 0.86, 0.35), 0.3, 0.2, (1.0, 0.80, 0.25), 1.1))
+    b = star(radius * 1.22, 0.004, mat('vip-star-rim', (0.22, 0.09, 0.0), 0.6))
+    return join('P-star', [a, b])
+
+def build_glow(length=0.20, r=0.010):
+    """three GLOW STICKS in one fist, fanned: real size (20 cm × 2 cm), each its own neon colour, lit"""
     parts = []
-    for ang, col, nm in ((-17, (0.15, 1.0, 0.0), 'g'), (0, (1.0, 0.02, 0.5), 'p'), (17, (0.0, 0.6, 1.0), 'c')):
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.019, depth=0.36, vertices=16, location=(0, 0, 0.13))
-        s = bpy.context.active_object; s.data.materials.append(mat('glow-' + nm, col, 0.3, 0.0, col, 0.9))
-        # fanned out from the fist (pivot = the origin)
+    for ang, col, nm in ((-22, (0.15, 1.0, 0.0), 'g'), (0, (1.0, 0.02, 0.5), 'p'), (22, (0.0, 0.6, 1.0), 'c')):
+        bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=length, vertices=16, location=(0, 0, length * 0.36))
+        s = bpy.context.active_object; s.data.materials.append(mat('glow-' + nm, col, 0.3, 0.0, col, 1.7))
         bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
         s.rotation_euler = (0, math.radians(ang), 0)
         parts.append(s)
@@ -178,7 +194,7 @@ def build_glow():
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     return o
 
-def build_ticket(w=0.20, h=0.095):
+def build_ticket(w=0.15, h=0.065):
     bm = bmesh.new()
     def quad(x0, x1, z0, z1, y, mi):
         f = bm.faces.new([bm.verts.new((x0, y, z0)), bm.verts.new((x1, y, z0)), bm.verts.new((x1, y, z1)), bm.verts.new((x0, y, z1))]); f.material_index = mi
@@ -189,7 +205,7 @@ def build_ticket(w=0.20, h=0.095):
     quad(-w * 0.40, -w * 0.02, h * 0.22, h * 0.42, -0.001, 1)
     quad(w * 0.30, w * 0.44, h * 0.25, h * 0.75, -0.001, 2)          # the stub's block
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return obj_from_bm('P-ticket', bm, [mat('ticket', (1.0, 0.55, 0.0), 0.6, 0.0, (1.0, 0.5, 0.0), 0.12), mat('ticket-red', (0.45, 0.0, 0.02), 0.6), mat('ticket-gold', (0.45, 0.0, 0.02), 0.6)], smooth=False)
+    return obj_from_bm('P-ticket', bm, [mat('ticket', (1.0, 0.55, 0.0), 0.6, 0.0, (1.0, 0.5, 0.0), 0.3), mat('ticket-red', (0.45, 0.0, 0.02), 0.6), mat('ticket-gold', (0.45, 0.0, 0.02), 0.6)], smooth=False)
 
 def sphere(name, r, loc, m, scale=(1, 1, 1), seg=32):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=seg, ring_count=seg // 2, location=loc)
@@ -209,248 +225,353 @@ def torus(name, R, r, loc, rot, m, scale=(1, 1, 1)):
     for p in s.data.polygons: p.use_smooth = True
     return s
 
-# ---- placing every prop on a guest (M = bn_fit.measures at REST; `fist` = where the raised fist is in the shown pose) ------------------------
+class NoFit(Exception):
+    """this prop can not be made right on this body (the reason is the message): it is not rendered — and THE BAN TABLE must ban it"""
+
+# ---- placing every prop on a guest (M = bn_fit.measures at REST) -----------------------------------------------------------------------------
+# REAL SIZE (the owner, Dec 14): a thing WORN is sized from the body part it is worn on — the skull under the hair, the face cheek to
+# cheek, the ears, the upper lip, the wrist; a thing HELD is the size the real thing is (Grok's models are in real metres).
+def head_fit(M):
+    """the skull a hat sits on: its width at the band (never narrower than the head is at the ears), where its middle is"""
+    return max(M['band_w'], M['ear_w'] * 0.90), M['ear_y'] - 0.012 * M['hs']
+
 def place_head(key, M, tw=None):
     """the four head props + the head traits, at REST (the head's own space is what they hang in)"""
     tw = tw or {}
-    sc = tw.get('s', 1.0); dx, dy, dz = tw.get('d', (0, 0, 0)); tilt = tw.get('tilt', 0)
-    cy = (M['front_y'] + M['back_y']) / 2; skull_d = M['back_y'] - M['front_y']; hw = max(M['brow_w'], 0.12)
+    sc = tw.get('s', 1.0); dx, dy, dz = tw.get('d', (0, 0, 0)); tilt = tw.get('tilt', None); hs = M['hs']
+    fit_w, cy = head_fit(M)
+    hair = max(0.0, M.get('hair_top', M['top']) - M['top'])
     if key == 'cap':
-        o = load_glb('cap'); s = max(0.95, 1.22 * max(hw / 0.185, skull_d / 0.21)) * sc
-        o.scale = (s, s, s); o.location = (dx, cy - 0.035 * s + dy, max(M['top'], M.get('hair_top', 0) - 0.02) - 0.139 * s * 0.80 + dz)
+        # ON the skull: its crown takes the skull, its edge is on the band over the brows — and it is worn TURNED A LITTLE + tipped
+        # up: seen dead-on from the door a peak points at the camera and a cap is a red bowl. Turned, the peak is its silhouette.
+        o = load_glb('cap'); s = fit_w * 1.06 / 0.20 * sc
+        o.scale = (s, s, s); o.rotation_euler = (math.radians(tw.get('up', -4) if tilt is None else tilt), 0, math.radians(tw.get('yaw', 48)))
+        o.location = (dx, cy - 0.020 * s + dy, max(M['brow_z'] + 0.002 * hs, M['top'] + 0.006 * hs - 0.139 * s * 0.92) + dz)
         tint(o, (1.0, 0.10, 0.08))
     elif key == 'cowboy':
-        o = load_glb('cowboy'); s = max(0.74, 1.18 * max(hw / 0.19, skull_d / 0.22)) * sc
-        o.scale = (s, s, s); o.location = (dx, cy + dy, max(M['top'], M.get('hair_top', 0) - 0.02) - 0.163 * s * 0.62 + dz)
+        o = load_glb('cowboy'); s = fit_w / 0.185 * sc
+        o.scale = (s, s, s); o.rotation_euler = (math.radians(-6 if tilt is None else tilt), 0, 0)
+        o.location = (dx, cy + dy, max(M['brow_z'] + 0.012 * hs, M['top'] - 0.105 * s) + dz)
     elif key == 'headphones':
-        o = load_glb('headphones'); s = 1.12 * max(M['ear_w'], 0.175) / 0.165 * sc
-        lo, hi = bounds(o)
-        o.scale = (s, s * 1.15, s); o.location = (dx, cy + dy, M['eye_z'] + 0.025 - 0.085 * s + dz)
-        # (the band must clear the top of the head: the model is stretched up to it)
-        need = (max(M['top'], M.get('hair_top', 0)) + 0.012 - o.location.z) / (0.218 * s)
-        if need > 1: o.scale.z = s * need
-        tint(o, (0.0, 0.75, 1.0)); emissive(o, lambda m: True, (0.0, 0.6, 1.0), 0.25)      # (cyan: the sign's own colour — red cups were lost in ginger hair)
+        # ONE look on every body: a band OVER THE SKULL + a cup ON EACH EAR. The cups keep their shape; only the band between them is
+        # stretched to this head (B2a stretched the whole model up to the top of the HAIR: a hoop round a quiff).
+        o = load_glb('headphones'); me = o.data
+        xmax = max(abs(v.co.x) for v in me.vertices); ztop = max(v.co.z for v in me.vertices)
+        cupv = [v.co for v in me.vertices if abs(v.co.x) > xmax * 0.93]
+        zc = sum(c.z for c in cupv) / len(cupv); yc = sum(c.y for c in cupv) / len(cupv)
+        zs = zc + 0.050                                           # over the cups: the band
+        s = (M['ear_x'] + 0.004) / (xmax - 0.026) * sc             # the pads on the ears
+        band_top = M['top'] + 0.010 * hs + min(hair, 0.030 * hs)
+        f = max(0.45, min(3.0, (band_top - (M['ear_z'] + (zs - zc) * s)) / ((ztop - zs) * s)))
+        for v in me.vertices:
+            if v.co.z > zs: v.co.z = zs + (v.co.z - zs) * f
+        me.update()
+        o.scale = (s, s, s); o.location = (dx, M['ear_y'] - yc * s + dy, M['ear_z'] - zc * s + dz)
+        tint(o, (0.0, 0.75, 1.0)); emissive(o, lambda m: True, (0.0, 0.6, 1.0), 0.35)      # (cyan: the sign's own colour)
     elif key == 'roundglasses':
-        wh = mat('specs', (0.95, 0.95, 0.9), 0.3, 0.3, (1.0, 0.95, 0.8), 0.25)
-        r = max(0.038, M['eye_w'] * 0.33) * sc; gap = max(r + 0.006, M['eye_w'] * 0.27)
-        y = M['eye_y'] - 0.012; parts = []
-        for sx in (-1, 1): parts.append(torus('rim', r, 0.011 * sc, (M['eye_x'] + sx * gap, y, M['eye_z']), (math.radians(90), 0, 0), wh))
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.006 * sc, depth=max(0.01, 2 * (gap - r)), vertices=12, location=(M['eye_x'], y, M['eye_z'] + 0.006), rotation=(0, math.radians(90), 0))
+        # glasses-sized, ON THE EYES: a lens an eye, as big as that eye needs — never wider than the two eyes are apart
+        wh = mat('specs', (0.96, 0.96, 0.92), 0.3, 0.2, (1.0, 0.97, 0.85), 0.55)
+        cen = []; need = 0.0
+        for k in ('eyeR', 'eyeL'):
+            x0, z0, x1, z1 = M[k]; cen.append(((x0 + x1) / 2, (z0 + z1) / 2)); need = max(need, math.hypot(x1 - x0, z1 - z0) / 2 * 0.88)
+        need = max(need, 0.019); half = (cen[1][0] - cen[0][0]) / 2
+        r = min(need, half - 0.0012) * sc
+        if r < need * 0.80: raise NoFit('the eyes are %.0f mm apart: a round lens that covers one (%.0f mm) runs into the other' % (half * 2000, need * 2000))
+        tube = max(0.0035, 0.0042 * hs)
+        yb = front_of(0, M['eye_z']) or M['eye_y']; y = min(M['eye_y'], yb) - 0.008 - tube; parts = []
+        for (ex, ez) in cen:
+            parts.append(torus('rim', r, tube, (ex, y, ez), (math.radians(90), 0, 0), wh))
+        bridge = max(0.004, 2 * (half - r))
+        bpy.ops.mesh.primitive_cylinder_add(radius=tube * 0.8, depth=bridge + 2 * tube, vertices=12, location=(0, y, cen[0][1] + r * 0.25), rotation=(0, math.radians(90), 0))
         b = bpy.context.active_object; b.data.materials.append(wh); parts.append(b)
-        for sx in (-1, 1):
-            bpy.ops.mesh.primitive_cylinder_add(radius=0.005 * sc, depth=0.09, vertices=10, location=(M['eye_x'] + sx * (gap + r), y + 0.045, M['eye_z'] + 0.004), rotation=(math.radians(90), 0, 0))
+        for sx, (ex, ez) in zip((-1, 1), cen):
+            L = max(0.02, M['ear_y'] - y)
+            bpy.ops.mesh.primitive_cylinder_add(radius=tube * 0.7, depth=L, vertices=10, location=(ex + sx * r, y + L / 2, ez + r * 0.2), rotation=(math.radians(90), 0, 0))
             t = bpy.context.active_object; t.data.materials.append(wh); parts.append(t)
         o = join('P-roundglasses', parts); o.location += Vector((dx, dy, dz))
     elif key == 'sunglasses':
-        # the NEON SHUTTER SHADES: Grok's model is thin neon slats — on a phone they vanish. An OPAQUE black visor is laid right behind
-        # the slats, the whole thing stands 3.5 cm off the eyes (the brow + the nose never cut it) and is no wider than the face.
-        o = load_glb(key); lo, hi = bounds(o); w = hi.x - lo.x
-        s = min(max(0.16, M['eye_w'] * 1.75 + 0.03), max(0.16, M['ear_w'] * 0.98)) / w * sc
-        o.scale = (s, s * 0.45, s * 1.45); bpy.context.view_layer.update(); lo, hi = bounds(o)
-        o.location = (M['eye_x'] - (lo.x + hi.x) / 2 + dx, min(M['eye_y'], M['nose_y'] + 0.02) - 0.035 - lo.y + dy, M['eye_z'] - (lo.z + hi.z) / 2 + dz)
-        bpy.context.view_layer.update(); lo, hi = bounds(o)
-        tint(o, (1.0, 0.0, 0.5)); emissive(o, lambda m: 'Neon' in m.name, (1.0, 0.0, 0.5), 2.5)
-        bpy.ops.mesh.primitive_cube_add(size=1, location=((lo.x + hi.x) / 2, lo.y + 0.007, (lo.z + hi.z) / 2))
-        v = bpy.context.active_object; v.scale = ((hi.x - lo.x) * 0.99, 0.006, (hi.z - lo.z) * 0.96); v.data.materials.append(mat('visor', (0.004, 0.0, 0.008), 0.3))
-        bpy.context.view_layer.update()
-        o = join('P-sunglasses', [o, v])
+        # the NEON SHUTTER SHADES: the SLATS ON THE FACE, nothing behind them (B2a laid an opaque black visor behind the slats —
+        # a black box on every face). Face-width, ON THE EYES, tall enough for this body's eyes; its arms reach the ears.
+        o = load_glb(key); lo, hi = bounds(o)
+        s = M['face_w'] * tw.get('w', 1.12) / (hi.x - lo.x) * sc
+        hz = max(0.050 * hs, M['eye_h'] + 0.016) / (hi.z - lo.z)
+        sy = max(0.35, (M['ear_y'] - M['eye_y'] + 0.02) / (hi.y - lo.y))
+        o.scale = (s, sy, hz); bpy.context.view_layer.update(); lo, hi = bounds(o)
+        yb = front_of(0, M['eye_z']) or M['eye_y']
+        o.location = (M['eye_x'] - (lo.x + hi.x) / 2 + dx, min(M['eye_y'], yb) - 0.008 - lo.y + dy, M['eye_z'] - (lo.z + hi.z) / 2 + dz)
+        tint(o, (1.0, 0.0, 0.5)); emissive(o, lambda m: 'Neon' in m.name, (1.0, 0.0, 0.45), 1.5); emissive(o, lambda m: 'Neon' not in m.name, (1.0, 0.0, 0.45), 0.35)
     elif key == 'mohawk':
-        # (a real mohawk is a thin blade from the front: THIS one is a fan of tall spikes across the head — it reads from the door)
-        pink = mat('mohawk', (1.0, 0.0, 0.32), 0.55)
-        base = max(M['top'], M.get('hair_top', 0) - 0.03) - 0.03; parts = []
-        for a in (-52, -26, 0, 26, 52):
-            h = (0.21 - 0.0012 * abs(a)) * sc; ra = math.radians(a)
-            parts.append(cone('spike', 0.036 * sc, h, (math.sin(ra) * (h / 2 + 0.01), cy, base + math.cos(ra) * (h / 2 + 0.01)), (0, ra, 0), pink))
+        # (a real mohawk is a thin blade from the front: THIS one is a fan of spikes across the head — it reads from the door.
+        #  It stands on the SKULL, as tall as a real one: 15 cm × the head's scale)
+        pink = mat('mohawk', (0.85, 0.0, 0.22), 0.6)
+        base = M['top'] - 0.025 * hs; parts = []
+        for a in (-44, -22, 0, 22, 44):
+            h = (0.15 - 0.0010 * abs(a)) * hs * sc; ra = math.radians(a)
+            parts.append(cone('spike', 0.030 * hs * sc, h, (math.sin(ra) * (h / 2 + 0.01), cy, base + math.cos(ra) * (h / 2 + 0.01)), (0, ra, 0), pink))
         o = join('P-mohawk', parts); o.location += Vector((dx, dy, dz))
     elif key == 'afro':
-        R = max(0.185, M['ear_w'] * 0.80) * sc; cz = M['top'] - 0.01; h = cz - M['eye_z']
+        R = (M['ear_w'] / 2 + 0.055 * hs) * sc; cz = M['top'] - 0.02 * hs; h = cz - M['eye_z']
         ext = math.sqrt(max(1e-4, R * R - h * h))
-        o = sphere('P-afro', R, (dx, M['front_y'] + ext + 0.045 + dy, cz + 0.03 + dz), mat('afro', (0.05, 0.022, 0.012), 0.95), (1.08, 1.0, 0.95), 48)
-        d = o.modifiers.new('fuzz', 'DISPLACE'); t = bpy.data.textures.new('fuzz', 'CLOUDS'); t.noise_scale = 0.03; d.texture = t; d.strength = 0.035
+        o = sphere('P-afro', R, (dx, M['eye_y'] + ext + 0.030 * hs + dy, cz + 0.02 * hs + dz), mat('afro', (0.05, 0.022, 0.012), 0.95), (1.05, 1.0, 0.95), 48)
+        d = o.modifiers.new('fuzz', 'DISPLACE'); t = bpy.data.textures.new('fuzz', 'CLOUDS'); t.noise_scale = 0.03; d.texture = t; d.strength = 0.03
         o.modifiers.new('sub', 'SUBSURF').levels = 1
-    elif key == 'pigtails':
-        # two bunches with hanging tails, electric blue (pale yellow balls read as ears — the fresh-eyes review)
-        blu = mat('pigtail', (0.0, 0.20, 1.0), 0.5, 0.0, (0.0, 0.2, 1.0), 0.15); pk = mat('pigtail-band', (1.0, 0.03, 0.45), 0.4, 0.0, (1.0, 0.03, 0.45), 0.3)
-        parts = []
-        for sx in (-1, 1):
-            x = sx * (M['ear_w'] / 2 + 0.07 * sc)
-            parts.append(sphere('pt', 0.062 * sc, (x, cy + 0.01, M['eye_z'] + 0.05), blu, (1, 1, 1.1)))
-            parts.append(cone('pt-tail', 0.058 * sc, 0.26 * sc, (x + sx * 0.02, cy + 0.01, M['eye_z'] - 0.07), (math.radians(180), math.radians(sx * -8), 0), blu))
-            parts.append(torus('ptb', 0.036 * sc, 0.014 * sc, (sx * (M['ear_w'] / 2 + 0.012), cy + 0.01, M['eye_z'] + 0.05), (0, math.radians(90), 0), pk))
-        o = join('P-pigtails', parts); o.location += Vector((dx, dy, dz))
-    elif key == 'moustache':
-        blk = mat('moustache', (0.02, 0.012, 0.01), 0.55)
-        z = M['nose_z'] - 0.030 + dz; parts = []
-        for sx in (-1, 1):
-            y = front_of(sx * 0.02, z) or M['front_y']
-            parts.append(sphere('mo', 0.03 * sc, (sx * 0.036 * sc + dx, y - 0.012 + dy, z), blk, (1.75, 0.55, 0.62), 24))
-            parts[-1].rotation_euler = (0, math.radians(sx * 16), math.radians(sx * -12))
-            parts.append(cone('mo-tip', 0.016 * sc, 0.05 * sc, (sx * 0.092 * sc + dx, y + 0.002 + dy, z + 0.014), (0, math.radians(sx * 62), 0), blk))
-        o = join('P-moustache', parts)
-    elif key == 'facepaint':
-        # a bold stripe of paint across the nose + both cheeks, pressed onto the face
-        cy_ = M['eye_z'] - 0.050 + dz; w = min(M['ear_w'] * 0.62, M['eye_w'] * 1.5) * sc; hgt = 0.055 * sc
-        bm = bmesh.new(); nx, nz = 28, 4; grid = []
-        for iz in range(nz + 1):
-            row = []
-            for ix in range(nx + 1):
-                x = -w / 2 + w * ix / nx; z = cy_ - hgt / 2 + hgt * iz / nz
-                y = front_of(x, z)
-                row.append(bm.verts.new((x + dx, (y if y is not None else M['front_y']) - 0.004 + dy, z)))
-            grid.append(row)
-        for iz in range(nz):
-            for ix in range(nx): bm.faces.new((grid[iz][ix], grid[iz][ix + 1], grid[iz + 1][ix + 1], grid[iz + 1][ix]))
+    elif key == 'bandana':
+        # a red BANDANA tied round the head on the hat band's line, its knot + two tails at the side
+        red = mat('bandana', (0.50, 0.0, 0.012), 0.85); wh = mat('bandana-w', (0.85, 0.85, 0.85), 0.8)
+        rx = fit_w / 2 + 0.006; ry = max(rx * 1.12, (M['back_y'] - M['front_y']) / 2 + 0.006); hgt = 0.046 * hs * sc
+        yc_ = M['front_y'] - 0.006 + ry; z = M['band_z'] + 0.004 * hs
+        bm = bmesh.new(); seg = 64; vs = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg; c, s_ = math.cos(a), math.sin(a)
+            for k, zz in ((0.0, -hgt / 2), (0.005, -hgt / 2), (0.005, hgt / 2), (0.0, hgt / 2)):
+                vs.append(bm.verts.new(((rx + k) * s_, yc_ - (ry + k) * c, z + zz)))
+        for i in range(seg):
+            a = i * 4; b = ((i + 1) % seg) * 4
+            for k in range(4): bm.faces.new((vs[a + k], vs[a + (k + 1) % 4], vs[b + (k + 1) % 4], vs[b + k]))
+        for i in range(-3, 4):          # white dots across the front
+            a = i * 0.30; p = Vector(((rx + 0.0062) * math.sin(a), yc_ - (ry + 0.0062) * math.cos(a), z)); tan = Vector((math.cos(a), math.sin(a), 0))
+            f = bm.faces.new([bm.verts.new(p + (tan * math.cos(q) + Vector((0, 0, 1)) * math.sin(q)) * hgt * 0.20) for q in [2 * math.pi * j / 12 for j in range(12)]]); f.material_index = 1
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        o = obj_from_bm('P-facepaint', bm, [mat('facepaint', (0.0, 0.22, 1.0), 0.7, 0.0, (0.0, 0.3, 1.0), 0.2)])
+        parts = [obj_from_bm('P-bandana', bm, [red, wh], smooth=False)]
+        kx = rx + 0.012; ky = yc_ - ry * 0.25
+        parts.append(sphere('knot', 0.022 * hs, (kx, ky, z), red, (0.8, 1, 1)))
+        for ang in (25, 55):
+            t = cone('tail', 0.030 * hs, 0.13 * hs, (kx + 0.05 * hs * math.sin(math.radians(ang)), ky, z - 0.05 * hs * math.cos(math.radians(ang))), (0, math.radians(180 - ang), 0), red)
+            t.scale = (1, 0.35, 1); parts.append(t)
+        o = join('P-bandana', parts); o.location += Vector((dx, dy, dz))
+    elif key == 'moustache':
+        # ON THE UPPER LIP, between the nose's base and the mouth — or not at all (B2a hung it 3 cm under "the most forward point of
+        # the head": on Rain that is her brow, and the moustache sat over her eyes)
+        if M['lip_room'] < 0.012 * hs: raise NoFit('%.0f mm between the nose and the mouth: no upper lip to wear it on' % (M['lip_room'] * 1000))
+        blk = mat('moustache', (0.02, 0.012, 0.01), 0.55)
+        w = 0.42 * M['face_w'] * sc; hgt = min(M['lip_room'] * 0.95, 0.024 * hs); z = M['lip_z'] + dz; parts = []
+        for sx in (-1, 1):
+            y = front_of(sx * w * 0.22, z) or M['lip_y']
+            p = sphere('mo', 1.0, (sx * w * 0.24 + dx, y - 0.004 * hs + dy, z), blk, (w * 0.30, 0.013 * hs, hgt / 2), 24)
+            p.rotation_euler = (0, math.radians(sx * 10), math.radians(sx * -10)); parts.append(p)
+            y2 = front_of(sx * w * 0.5, z) or y
+            parts.append(cone('mo-tip', hgt * 0.42, w * 0.20, (sx * w * 0.50 + dx, y2 - 0.002 + dy, z - hgt * 0.10), (0, math.radians(sx * 80), 0), blk))
+        o = join('P-moustache', parts)
+    elif key == 'beard':
+        # A BIG BEARD: it GROWS ON THE FACE — a skin of fuzz laid 2 cm over the jaw, from ear to ear under the mouth's line, and a
+        # lobe that hangs past the chin
+        br = mat('beard', (0.62, 0.62, 0.66), 0.95)      # (SILVER: a dark beard on a dark face, at night, was a shadow)
+        Wd = max(M['jaw_w'], M['mouth_w'], M['face_w']) + 0.02; zlo = M['chin_z'] - 0.012 * hs; zhi = min(M['ear_z'], M['eyeR'][1], M['eyeL'][1]) - 0.015 * hs      # (its sides climb the jaw — never as high as the eyes)
+        mh = M['mouth_w'] * 0.42; zm = M['mouth_z'] - 0.010 * hs; deep = M['eye_y'] + 0.10 * hs; off = 0.028 * hs
+        nx, nz = 44, 40; bm = bmesh.new(); G_ = [[None] * (nx + 1) for _ in range(nz + 1)]
+        for iz in range(nz + 1):
+            z = zlo + (zhi - zlo) * iz / nz
+            for ix in range(nx + 1):
+                x = -Wd / 2 + Wd * ix / nx; ax = abs(x)
+                top_here = zm if ax <= mh else zm + (zhi - zm) * min(1.0, (ax - mh) / max(0.01, Wd / 2 - mh - 0.01))
+                if z > top_here: continue
+                y = front_of(x, z)
+                if y is None or y > deep: continue
+                G_[iz][ix] = bm.verts.new((x + dx, y - off + dy, z + dz))
+        for iz in range(nz):
+            for ix in range(nx):
+                q = (G_[iz][ix], G_[iz][ix + 1], G_[iz + 1][ix + 1], G_[iz + 1][ix])
+                if all(v is not None for v in q): bm.faces.new(q)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        skin = obj_from_bm('P-beard', bm, [br]); parts = [skin]
+        length = min(0.15 * hs, 0.11 * hs + 0.03) * sc
+        lobe = sphere('lobe', 1.0, (dx, M['chin_y'] + 0.022 * hs + dy, M['chin_z'] - length * 0.30 + dz), br, (max(M['jaw_w'], M['mouth_w'] * 0.8) * 0.46, 0.055 * hs, length * 0.62), 32)
+        parts.append(lobe)
+        o = join('P-beard', parts)
+        d = o.modifiers.new('fuzz', 'DISPLACE'); t = bpy.data.textures.new('fuzz-b', 'CLOUDS'); t.noise_scale = 0.018; d.texture = t; d.strength = 0.014 * hs; d.mid_level = 0.75
     else: raise KeyError(key)
-    if tilt: o.rotation_euler.x = math.radians(tilt)
     bpy.context.view_layer.update()
     return o
 
 def place_neck(key, M, tw=None):
-    """the neck traits, at REST: hung on the chest (they ride the shoulders, not the chin)"""
+    """the neck traits, at REST: hung on the chest (they ride the shoulders, not the chin). Real size: a bow tie is 12 cm across."""
     tw = tw or {}; sc = tw.get('s', 1.0); dx, dy, dz = tw.get('d', (0, 0, 0))
-    nz = M['Neck'][2]; hz = M['Head'][2]; mid = (nz + hz) / 2
+    nz = M['Neck'][2]; hz = M['Head'][2]; mid = (nz + hz) / 2; k = math.sqrt(max(0.6, M['hs']))
     fy = front_of(0, mid) or M['front_y']; cy = M['Neck'][1]
-    rn = max(0.05, (cy - fy)) + 0.012
+    rn = max(0.04, (cy - fy)) + 0.010
     if key == 'scarf':
-        red = mat('scarf', (0.75, 0.01, 0.02), 0.85); wh = mat('scarf-w', (0.9, 0.9, 0.9), 0.85)
+        red = mat('scarf', (0.45, 0.0, 0.012), 0.9); wh = mat('scarf-w', (0.85, 0.85, 0.85), 0.85)
         chest = front_of(0.05, nz - 0.10) or fy
-        parts = [torus('sc', min(rn, 0.085) * 0.92 * sc, 0.040 * sc, (0, cy - 0.005, nz + 0.035), (math.radians(10), 0, 0), red, (1.12, 1, 1))]
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(0.055, chest - 0.03, nz - 0.13)); t = bpy.context.active_object
-        t.scale = (0.085 * sc, 0.03, 0.26 * sc); t.rotation_euler = (math.radians(-6), 0, math.radians(4)); t.data.materials.append(red); parts.append(t)
-        for k in (0, 1, 2):
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(0.055, chest - 0.032, nz - 0.07 - 0.07 * k)); b = bpy.context.active_object
-            b.scale = (0.088 * sc, 0.033, 0.022 * sc); b.rotation_euler = (math.radians(-6), 0, math.radians(4)); b.data.materials.append(wh); parts.append(b)
+        # (round the NECK: its top stays under the chin — on a short neck a scarf over the mouth is a mask)
+        parts = [torus('sc', min(rn, 0.085) * 0.95 * sc, 0.030 * k * sc, (0, cy - 0.005, min(nz + 0.030, M['chin_z'] - 0.034 * k * sc - 0.012)), (math.radians(10), 0, 0), red, (1.12, 1, 1))]
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0.050, chest - 0.022, nz - 0.11)); t = bpy.context.active_object
+        t.scale = (0.070 * k * sc, 0.022, 0.21 * k * sc); t.rotation_euler = (math.radians(-6), 0, math.radians(5)); t.data.materials.append(red); parts.append(t)
+        for j in (0, 1, 2):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(0.050, chest - 0.024, nz - 0.06 - 0.058 * k * j)); b = bpy.context.active_object
+            b.scale = (0.072 * k * sc, 0.024, 0.018 * k * sc); b.rotation_euler = (math.radians(-6), 0, math.radians(5)); b.data.materials.append(wh); parts.append(b)
         o = join('P-scarf', parts)
     elif key == 'bowtie':
-        yel = mat('bowtie', (1.0, 0.55, 0.0), 0.5); kn = mat('bowtie-k', (0.45, 0.2, 0.0), 0.5)
-        z = nz - 0.012; y = (front_of(0, z) or fy) - 0.03
-        parts = [cone('bt', 0.075 * sc, 0.125 * sc, (sx * 0.068 * sc, y, z), (0, math.radians(sx * -90), 0), yel) for sx in (-1, 1)]
-        for p in parts: p.scale = (1, 0.5, 1)
-        parts.append(sphere('btk', 0.028 * sc, (0, y - 0.006, z), kn))
+        yel = mat('bowtie', (1.0, 0.55, 0.0), 0.5, 0.0, (1.0, 0.5, 0.0), 0.25); kn = mat('bowtie-k', (0.45, 0.2, 0.0), 0.5)
+        z = min(nz - 0.012, M['chin_z'] - 0.042 * k); y = (front_of(0, z) or fy) - 0.016      # (at the collar, UNDER the chin: Phil's chin hangs lower than his neck's joint)
+        parts = [cone('bt', 0.034 * k * sc, 0.060 * k * sc, (sx * 0.032 * k * sc, y, z), (0, math.radians(sx * -90), 0), yel) for sx in (-1, 1)]
+        for p in parts: p.scale = (1, 0.45, 1)
+        parts.append(sphere('btk', 0.013 * k * sc, (0, y - 0.004, z), kn))
         o = join('P-bowtie', parts)
-    elif key == 'chain':
-        gold = mat('chain', (1.0, 0.62, 0.05), 0.25, 1.0, (1.0, 0.55, 0.03), 0.3)
-        R = 0.082 * sc; z = nz - 0.065; chest = front_of(0, z - R) or fy
-        parts = [torus('ch', R, 0.013 * sc, (0, chest - 0.012 + 0.028, z), (math.radians(90 + 20), 0, 0), gold, (1, 1.25, 1))]
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.042 * sc, depth=0.012, vertices=28, location=(0, chest - 0.03, z - R * 1.25 - 0.02), rotation=(math.radians(90), 0, 0))
-        dsk = bpy.context.active_object; dsk.data.materials.append(gold); parts.append(dsk)
-        o = join('P-chain', parts)
     else: raise KeyError(key)
-    o.scale *= 1.0; o.location += Vector((dx, dy, dz))
+    o.location += Vector((dx, dy, dz))
     bpy.context.view_layer.update()
     return o
 
-def arm_radius(rig, at, axis, slab=0.02):
-    """how thick the body is round a point of a limb (the furthest skin within `slab` of the cut plane)"""
-    at = Vector(at); axis = Vector(axis).normalized(); r = 0.0
-    dg = bpy.context.evaluated_depsgraph_get()
+def wrist_section(rig, side='Right', a=0.02, b=0.085):
+    """the arm's own cross-section between a and b metres above the wrist's joint (REST pose): its middle + its two half-widths, in the
+    plane across the forearm — from the OUTERMOST thing there (a sleeve counts: the band goes round it)"""
+    import bn_fit as F, re
+    mw_r = rig.matrix_world
+    W = mw_r @ F.bone(rig, side + 'Hand').head_local; E = mw_r @ F.bone(rig, side + 'ForeArm').head_local
+    fore = (W - E).normalized()
+    y0 = z0 = 9.0; y1 = z1 = -9.0
     for o in bpy.data.objects:
-        if o.type != 'MESH' or not o.name.startswith('G-') or o.hide_render: continue
-        ev = o.evaluated_get(dg); mw = ev.matrix_world
-        me = ev.to_mesh()
-        for v in me.vertices:
-            p = mw @ v.co - at; t = p.dot(axis)
-            if abs(t) > slab: continue
-            d = (p - axis * t).length
-            if d < 0.09: r = max(r, d)
-        ev.to_mesh_clear()
-    return r
+        if o.type != 'MESH' or not o.name.startswith('G-') or o.hide_render or re.search(r'watch|bracelet', o.name, re.I): continue
+        mw = o.matrix_world
+        for v in o.data.vertices:
+            p = mw @ v.co - W; t = -p.dot(fore)
+            if t < a or t > b: continue
+            q = p + fore * t
+            if q.length < 0.16: y0 = min(y0, q.y); y1 = max(y1, q.y); z0 = min(z0, q.z); z1 = max(z1, q.z)
+    if y1 < y0: y0, y1, z0, z1 = -0.03, 0.03, -0.03, 0.03
+    return W, fore, (y0 + y1) / 2, (z0 + z1) / 2, (y1 - y0) / 2, (z1 - z0) / 2
 
-def place_hand(key, rig, pose, side='Right', tw=None):
-    """a thing on the RAISED arm, placed in the pose it is shown in (`pose` = bn_pose.apply_pose's matrices)"""
+def place_cuff(key, rig, side='Right', tw=None):
+    """a WRISTBAND, built at REST round the arm's own cross-section just above the wrist — wrist-sized, ON the wrist. → the band (the
+    caller hangs it on the forearm, THEN poses the guest: it rides the arm into the picture)"""
+    tw = tw or {}; g = rig.scale[0]; w = tw.get('w', 0.062) * tw.get('s', 1.0)
+    a = tw.get('up', 0.016) * g
+    W, fore, cy, cz, ry, rz = wrist_section(rig, side, a, a + w)
+    o = build_cuff(key, cy, cz, ry + 0.001, rz + 0.001, w)
+    # (the band is built round the X axis; the forearm at rest lies along ±X)
+    o.location = W - fore * (a + w / 2)
+    bpy.context.view_layer.update()
+    return o, {'ry': ry, 'rz': rz, 'w': w}
+
+def vip_star(o, rig, pose, side='Right', tw=None):
+    """the VIP's star, on the side of the posed band that faces us"""
+    tw = tw or {}
+    bpy.context.view_layer.update()
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    c = sum(vs, Vector()) / len(vs); front = min(v.y for v in vs)
+    st = build_star(tw.get('star', 0.046))
+    st.location = Vector((c.x, front - 0.004, c.z))
+    bpy.context.view_layer.update()
+    return join('P-cuff-vip', [o, st])
+
+def place_hand(key, rig, pose, side='Right', tw=None, M=None):
+    """a thing HELD in the raised fist, placed in the pose it is shown in (`pose` = bn_pose.apply_pose's matrices) — REAL SIZE"""
     tw = tw or {}; sc = tw.get('s', 1.0); d = Vector(tw.get('d', (0, 0, 0)))
     full = lambda n: next(b.name for b in rig.data.bones if b.name.endswith(':' + side + n))
     Mh = rig.matrix_world @ pose[full('Hand')]; Mf = rig.matrix_world @ pose[full('ForeArm')]
     wrist = Mh.translation; elbow = Mf.translation
-    fore = (wrist - elbow).normalized()
     Mk = rig.matrix_world @ pose[full('HandMiddle1')]
     fist = (wrist + Mk.translation) / 2 + (Mk.translation - wrist) * 0.35          # the middle of the closed hand
     sx = -1 if side == 'Right' else 1
-    g = rig.scale[0]
-    if key in CUFFS:
-        at = wrist - fore * 0.075 * g
-        r = min(0.046 * g, max(0.028, arm_radius(rig, at, fore, 0.012))) * 1.10 + 0.004
-        o = build_cuff(key, r, 0.10 * sc)
-        o.matrix_world = Matrix.Translation(at) @ Vector((1, 0, 0)).rotation_difference(fore).to_matrix().to_4x4()
-        bpy.context.view_layer.update(); bone = 'ForeArm'
-        if key == 'vip':        # the big star, on the side of the band that faces us
-            st = build_star(0.082 * sc)
-            st.location = at + Vector((0, -(r + 0.022), 0))
-            bpy.context.view_layer.update()
-            o = join('P-cuff-vip', [o, st])
-    elif key == 'glow':
-        o = build_glow(); o.scale = (sc, sc, sc); o.location = fist + Vector((0, -0.01, 0.0)) + d; o.rotation_euler = (0, math.radians(sx * -9), 0); bone = 'Hand'      # (the fan leans IN: the doorway's jamb is on the other side)
+    bone = 'Hand'
+    if key == 'glow':
+        o = build_glow(0.20 * sc, 0.010 * sc); o.location = fist + Vector((0, -0.012, 0.0)) + d; o.rotation_euler = (math.radians(-6), math.radians(sx * -6), 0)
     elif key == 'ticket':
-        o = build_ticket(0.20 * sc, 0.10 * sc); o.location = fist + Vector((-sx * 0.045, -0.045, 0.035)) + d; o.rotation_euler = (math.radians(-8), math.radians(sx * 10), 0); bone = 'Hand'
+        # hand-sized (15 × 6.5 cm), held up in the fingers
+        o = build_ticket(0.15 * sc, 0.065 * sc); o.rotation_euler = (math.radians(-6), math.radians(sx * -62), 0)
+        o.location = fist + Vector((sx * 0.012, -0.030, 0.045)) + d
     elif key == 'phone':
-        o = load_glb('phone'); s = 1.75 * sc; o.scale = (s, s, s)
-        o.location = fist + Vector((-sx * 0.04, -0.045, 0.085 * s)) + d; o.rotation_euler = (math.radians(-6), 0, math.radians(sx * 6)); bone = 'Hand'      # (a little IN: the jamb)
-        # its screen, LIT (the model's glass is one black slab): a bright panel laid on the front face
+        # hand-sized (the model is a real phone: 8.4 × 15 cm), held at the chest, its lit screen to us — beside the face, never on it
+        o = load_glb('phone'); s = 1.0 * sc; o.scale = (s, s, s)
+        o.location = fist + Vector((sx * 0.004, -0.034, 0.050 * s)) + d; o.rotation_euler = (math.radians(-6), 0, math.radians(sx * 5))
         bm = bmesh.new(); w, h = 0.068, 0.128
         def quad(x0, x1, z0, z1, y, mi):
             f = bm.faces.new([bm.verts.new((x0, y, z0)), bm.verts.new((x1, y, z0)), bm.verts.new((x1, y, z1)), bm.verts.new((x0, y, z1))]); f.material_index = mi
         quad(-w / 2, w / 2, -h / 2, h / 2, -0.0095, 0)
         quad(-w * 0.36, w * 0.36, h * 0.12, h * 0.36, -0.0100, 1); quad(-w * 0.36, w * 0.10, -h * 0.10, h * 0.02, -0.0100, 2); quad(-w * 0.36, w * 0.30, -h * 0.32, -h * 0.20, -0.0100, 2)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        scr = obj_from_bm('P-screen', bm, [mat('screen', (0.05, 0.45, 1.0), 0.3, 0.0, (0.05, 0.45, 1.0), 1.6), mat('screen-a', (1.0, 0.05, 0.5), 0.3, 0.0, (1.0, 0.05, 0.5), 2.0), mat('screen-b', (1, 1, 1), 0.3, 0.0, (1, 1, 1), 2.2)], smooth=False)
+        scr = obj_from_bm('P-screen', bm, [mat('screen', (0.05, 0.45, 1.0), 0.3, 0.0, (0.05, 0.45, 1.0), 2.2), mat('screen-a', (1.0, 0.05, 0.5), 0.3, 0.0, (1.0, 0.05, 0.5), 2.6), mat('screen-b', (1, 1, 1), 0.3, 0.0, (1, 1, 1), 2.8)], smooth=False)
         scr.parent = o; bpy.context.view_layer.update()
     elif key == 'umbrella':
-        # the handle in the fist, the canopy just over the head, leaning a little back + out. The fist is held TOWARD us, so what it
-        # holds is nearer than the rope and the camera makes it taller: the umbrella is cut down (first its shaft, then all of it)
-        # until its top, AS THE CAMERA SEES IT, is under the sign (1.97 m at the rope plane).
+        # OPEN, OVER THE HEAD — the whole umbrella reads: the canopy's rim just over the head, its middle over the guest, the handle
+        # in the fist. Its size is the doorway's (0.80 m shows at the rope: a canopy 0.72 m across) and the sign's (its top, as the
+        # camera sees it, under 1.97 m at the rope plane). Only the SHAFT is shortened to this body — never the canopy squashed.
         import bn_scene as S
-        o = load_glb('umbrella'); bone = 'Hand'
-        o.rotation_euler = (math.radians(-tw.get('back', 10)), math.radians(sx * tw.get('side', 12)), 0)
-        limit = (C.Z1 - 1.97) * C.PX_M
-        # (the LONGEST shaft that fits comes first: on a short guest there is room over the head — a short shaft put the canopy's rim
-        #  across their eyes)
-        for s, zs in ((0.78, 1.0), (0.78, 0.88), (0.78, 0.76), (0.78, 0.66), (0.78, 0.58), (0.72, 0.52), (0.66, 0.46), (0.60, 0.42), (0.55, 0.38), (0.50, 0.34), (0.45, 0.30)):
-            o.scale = (s * sc, s * sc, s * sc * zs)
+        o = load_glb('umbrella'); me = o.data
+        rad = lambda v: math.hypot(v.co.x, v.co.y)
+        rim = max(me.vertices, key=rad); rim_z = rim.co.z; rim_r = rad(rim); tip_z = max(v.co.z for v in me.vertices)
+        s = min(0.76, (0.385 - 0.03) / rim_r) * sc
+        head_top = M['top'] + min(max(0.0, M.get('hair_top', M['top']) - M['top']), 0.10 * M['hs']) if M else fist.z + 0.35
+        # (a guest whose own raised hand is outside the doorway — Phil — is stood a step back by the lab: the umbrella keeps its size)
+        limit = (C.Z1 - 1.965) * C.PX_M; wide = max(0.395, (abs(fist.x) + 0.07) * 1.2) * C.PX_M
+        zr = min(head_top + 0.035, 1.95 - (tip_z - rim_z) * s)
+        cx = -sx * min(0.03, abs(fist.x) * 0.15)
+        for _ in range(8):
+            Pr = Vector((cx, (M['ear_y'] if M else fist.y + 0.1) - 0.02, zr))
+            dirv = Pr - fist; D = dirv.length; dirv.normalize()
+            f = max(0.25, min(1.0, D / ((rim_z - 0.06) * s)))             # the shaft, shortened to reach from the fist to the rim
+            me2 = o.data
+            if not hasattr(place_hand, '_umb'): place_hand._umb = {}
+            base = place_hand._umb.setdefault(o.name, [v.co.copy() for v in me2.vertices])
+            for v, c0 in zip(me2.vertices, base):
+                v.co = c0.copy()
+                if c0.z < rim_z - 0.004 and math.hypot(c0.x, c0.y) < rim_r * 0.5: v.co.z = rim_z - (rim_z - c0.z) * f
+            me2.update()
+            o.scale = (s, s, s); o.rotation_euler = Vector((0, 0, 1)).rotation_difference(dirv).to_euler()
             bpy.context.view_layer.update()
-            o.location = fist - (o.matrix_world.to_3x3() @ Vector((0, 0, 0.08))) + d
+            grip = rim_z - (rim_z - 0.06) * f
+            o.location = fist - (o.matrix_world.to_3x3() @ Vector((0, 0, grip))) + d
             bpy.context.view_layer.update()
-            top = min(S.project(o.matrix_world @ v.co)[1] for v in o.data.vertices[:])
-            if top >= limit: break
+            pr = [S.project(o.matrix_world @ v.co) for v in o.data.vertices[:]]
+            top = min(q[1] for q in pr); far = max(abs(q[0] - S.GROUND[0]) for q in pr)
+            if top >= limit and far <= wide: break
+            if top < limit: zr -= (limit - top) / C.PX_M + 0.004
+            if far > wide: s *= max(0.90, wide / far * 0.99)
         tint(o, (1.0, 0.75, 0.0))
     elif key == 'balloon':
-        # (the model's string is 0.6 m: its middle is cut out and the balloon brought down — a full round balloon just over the
-        #  head, under the sign)
+        # a real balloon (28 cm) on a short string from the fist: beside the head, under the sign
         o = load_glb('balloon'); bm = bmesh.new(); bm.from_mesh(o.data)
-        lo_c, hi_c, drop = 0.06, 0.40, 0.34
+        lo_c, hi_c, drop = 0.06, 0.46, 0.40
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if lo_c < v.co.z < hi_c], context='VERTS')
         for v in bm.verts:
             if v.co.z >= hi_c: v.co.z -= drop
         bm.to_mesh(o.data); bm.free(); o.data.update()
-        s = 0.76 * sc; o.scale = (s, s, s)          # (the lab's layout check: at 0.92 Snow's balloon was 2.05 m up — in the sign)
-        o.rotation_euler = (0, math.radians(sx * 14), 0); o.location = fist + Vector((0, 0, -0.02)) + d; bone = 'Hand'      # (leaning OUT: never over the face)
+        s = 0.90 * sc; o.scale = (s, s, s)
+        lean = tw.get('lean', 12 if abs(fist.x) < 0.20 else -8 if abs(fist.x) > 0.25 else 0)      # (leaning OUT, clear of the face — unless the fist is already out by the doorway's jamb)
+        o.rotation_euler = (0, math.radians(sx * lean), 0); o.location = fist + Vector((0, 0, -0.02)) + d
     elif key == 'skateboard':
-        # held up in front, the deck to us (never out to the side: the screen ends there)
-        o = load_glb('skateboard'); s = 0.92 * sc; o.scale = (s, s, s)
-        o.rotation_euler = (0, math.radians(sx * 6), 0); o.location = fist + Vector((sx * 0.03, -0.06, -0.27 * s)) + d; bone = 'Hand'      # (its lower third under the fist: lower, a short guest's board was behind the rope)
+        # a real board (80 cm), carried upright against the body under the raised hand: its wheels to us
+        o = load_glb('skateboard'); s = 1.0 * sc; o.scale = (s, s, s)
+        # (its tail never under 0.84 m: the rope hangs under that — a board half behind the rope is half a rule prop)
+        # … and beside the face, never on it: its inner edge a finger clear of the cheek
+        bx = max(abs(fist.x) + 0.02, (M['ear_x'] if M else 0.1) + 0.124 * s + 0.02)
+        o.rotation_euler = (math.radians(tw.get('flip', 0)), math.radians(sx * 5), math.radians(tw.get('turn', 0))); o.location = Vector((sx * bx, fist.y + 0.02, fist.z + max(-0.10 * s, 0.84 + 0.40 * s - fist.z))) + d
     elif key == 'boombox':
-        # carried by its handle in front of the chest
-        o = load_glb('boombox'); s = 0.80 * sc; o.scale = (s, s, s)
-        o.location = fist + Vector((-sx * 0.06, -0.07, -0.403 * s * 0.6)) + d; o.rotation_euler = (0, 0, math.radians(sx * 8)); bone = 'Hand'
+        # a compact boombox (40 × 29 cm), carried BY ITS HANDLE in the raised hand: it hangs in front of the chest, against the body
+        o = load_glb('boombox'); s = 0.72 * sc; o.scale = (s, s, s)
+        # (… and never under 0.84 m: the rope hangs under that)
+        o.location = fist + Vector((-sx * 0.07, -0.01, max(-0.403 * s * 0.93, 0.84 - fist.z))) + d; o.rotation_euler = (0, 0, math.radians(sx * 6))
+        if M and fist.z + 0.03 > M['chin_z'] - 0.02:
+            # (a guest whose raised hand is up BESIDE THE FACE — Victoria, Ellie, Jay: hanging from that hand the box would hang over
+            #  the face. They carry it ON THE SHOULDER, against the head, the hand on it)
+            o.rotation_euler = (0, 0, math.radians(sx * 4))
+            o.location = Vector((sx * (M['ear_x'] + 0.275 * s + 0.012), M['ear_y'] - 0.03, max(M['RightArm'][2] + 0.015, fist.z - 0.403 * s * 0.55))) + d
     else: raise KeyError(key)
     bpy.context.view_layer.update()
     return o, bone
 
 def place_parrot(rig, pose, M, tw=None):
     tw = tw or {}; sc = tw.get('s', 1.0); d = Vector(tw.get('d', (0, 0, 0)))
-    o = load_glb('parrot'); s = 1.05 * sc; o.scale = (s, s, s)
+    o = load_glb('parrot'); s = 0.85 * sc; o.scale = (s, s, s)
     arm = rig.matrix_world @ pose[next(b.name for b in rig.data.bones if b.name.endswith(':RightArm'))].translation
     sho = rig.matrix_world @ pose[next(b.name for b in rig.data.bones if b.name.endswith(':RightShoulder'))].translation
-    p = sho.lerp(arm, 0.5)
+    p = sho.lerp(arm, 0.6)
+    p.x = min(p.x, -(M['face_w'] / 2 + 0.028))      # (beside the face, never on it: its middle clear of the cheek — THE AUTOMATIC CHECK holds its share of the face)
     dg = bpy.context.evaluated_depsgraph_get()
-    hit, loc, *_ = bpy.context.scene.ray_cast(dg, Vector((p.x, p.y, p.z + 0.5)), Vector((0, 0, -1)))
-    o.location = Vector((p.x, p.y, min(loc.z if hit else p.z + 0.05, p.z + 0.09) - 0.008)) + d      # (on the shoulder — never up on big hair)
+    # (the shoulder's TOP under that spot: the skeleton's joint line can run behind the limb's middle — Rain's does — so the spot is
+    #  tried a little further forward too; the highest skin wins)
+    best = None
+    for dy in (0.0, -0.025, -0.05, -0.075):
+        hit, loc, *_ = bpy.context.scene.ray_cast(dg, Vector((p.x, p.y + dy, p.z + 0.5)), Vector((0, 0, -1)))
+        if hit and (best is None or loc.z > best.z): best = loc.copy()
+    if best is None or best.z < p.z - 0.07: raise NoFit('no shoulder beside the face to sit on (the nearest thing under that spot is %.0f cm below the shoulder)' % ((p.z - (best.z if best else 0)) * 100))
+    o.location = Vector((p.x, best.y, min(best.z, p.z + 0.09) - 0.008)) + d      # (on the shoulder — never up on big hair)
     bpy.context.view_layer.update()
     return o
 
 HEAD_PROPS = ['cap', 'cowboy', 'headphones', 'sunglasses']
-HEAD_TRAITS = ['mohawk', 'afro', 'pigtails', 'roundglasses', 'moustache', 'facepaint']
-NECK_TRAITS = ['scarf', 'bowtie', 'chain']
-HAND_PROPS = ['umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'ticket', 'green', 'pink', 'blue', 'orange', 'vip']
+HEAD_TRAITS = ['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard']
+NECK_TRAITS = ['scarf', 'bowtie']
+WRIST_PROPS = ['green', 'pink', 'blue', 'orange', 'vip']
+HAND_PROPS = ['umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'ticket']
 LEFT_PROPS = ['glow', 'phone']          # HANDS NIGHT's side things, when the right hand holds a big one

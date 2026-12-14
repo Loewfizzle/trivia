@@ -10,11 +10,11 @@ CAST = {
     'victoria': dict(size=1.0,   hide=[]),
     'ellie':    dict(size=1.12,  hide=[r'handkerchief']),                                  # her neckerchief = the SCARF trait on her
     'rex':      dict(size=1.0,   hide=[]),
-    'jay':      dict(size=1.18,  hide=[r'jay_hat', r'jay_shades', r'jay_chain'], reach=dict(up=0.14)),          # his bucket hat + shades are props' places; his chain = the GOLD CHAIN trait
+    'jay':      dict(size=1.18,  hide=[r'jay_hat', r'jay_shades', r'jay_chain']),          # his bucket hat + shades are props' places; his chain = the GOLD CHAIN trait
     # (the inbox, Dec 14 9:00 am — the owner: Phil's Union Jack tee → a PLAIN tee whose colour the GAME picks. The tee is rendered
     #  near-white, and once more ALONE as a layer a frame — the game multiplies its colour into that layer: `tint`)
     'phil':     dict(size=1.0,   hide=[], plain={'phil.shirt': (0.80, 0.80, 0.80)}, tint=dict(key='tee', objs=r'phil_shirt'),
-                     reach=dict(x=0.15), fit={'vip': {'s': 0.80}}),      # (broad + his fist far forward of his belly: at 0.21 his cuff sat on the doorway's jamb)
+                     reach=dict(x=0.45, up=0.06, dy=-0.07)),      # (broad, short arms: his chest is 40 cm in front of his shoulder joint — his hand can not come in front of it. It is held up BESIDE him; the lab stands him a step back so all of him is in the doorway)
 }
 
 def setup(name):
@@ -42,16 +42,24 @@ def body_objects():
 
 
 def reach(name, rig, M):
-    """THE RAISED ARM of this guest (bn_recipe.raised): where the wrist goes — in front of the chest on their own side, at the chin's
-    height, never further out than 0.19 m (the screen is 0.95 m wide at the rope) — from their own shoulder + arm lengths (REST pose)."""
+    """THE RAISED ARM of this guest (bn_recipe.raised) — B2a-FIX 1: the hand is held up AT THE CHEST, in front of the shoulder, the
+    forearm UPRIGHT in the picture: a wristband shows as a BAND round the wrist (B2a's fist came 17 cm toward the camera at the chin:
+    the forearm pointed at us and a band was a stack of rings), and what the hand holds — a phone, a ticket — is beside the face,
+    never in front of it. Where the wrist goes, from their own shoulder, face and arm lengths (REST pose)."""
     from mathutils import Vector
     import bn_props as PR
     S = Vector(M['RightArm']); E = Vector(M['RightForeArm']); W = Vector(M['RightHand'])
     L1 = (E - S).length; L2 = (W - E).length
-    chest = PR.front_of(-min(0.12, abs(S.x) * 0.5), S.z - 0.06 * rig.scale[0])
-    chest = chest if chest is not None else S.y - 0.12
-    t = CAST[name].get('reach', {})
-    # beside the face, never in front of it (a narrow guest's fist goes just outside their head; a broad guest's stays inside the screen)
-    x = min(0.22, max(0.17, M['ear_w'] / 2 + 0.07))
-    T = Vector((-t.get('x', x), chest - t.get('fwd', 0.17), M['Neck'][2] - 0.06 * rig.scale[0] + t.get('up', 0.0)))
-    return {'S': tuple(S), 'T': tuple(T), 'L1': L1, 'L2': L2}
+    g = rig.scale[0]; t = CAST[name].get('reach', {})
+    # out to the side: clear of the face (cheek + 8.5 cm), in front of their own shoulder, never past the doorway (0.27 m)
+    x = t.get('x', min(t.get('xmax', 0.27), max(abs(S.x) + 0.02, M['face_w'] / 2 + 0.085)))
+    # (… and never under 1.12 m: the brass posts stand a metre tall — a wristband behind one is a wristband nobody can judge. A guest
+    #  whose shoulders are lower than that — Victoria, Ellie, Jay — holds the hand up beside the face instead.)
+    z = max(S.z - 0.05 * g, 1.12) + t.get('up', 0.0)
+    chest = PR.front_of(-x * 0.7, z - 0.05)
+    chest = chest if chest is not None else S.y - 0.08
+    T = Vector((-x, S.y + t['dy'] if 'dy' in t else min(S.y - 0.05, chest - t.get('fwd', 0.075)), z))
+    out = {'S': tuple(S), 'T': tuple(T), 'L1': L1, 'L2': L2, 'pole': t.get('pole', (0.30, 0.10, -1.0))}
+    for k in ('froll', 'hroll', 'hbend', 'curl', 'thumb'):
+        if k in t: out[k] = t[k]
+    return out

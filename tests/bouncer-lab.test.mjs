@@ -6,7 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { PROPS, BODIES, BAN, SL_TORSO } from '../js/games/bouncer/tuning.js';
+import { PROPS, BODIES, BAN, BAN_T, TRAITS, TRAIT_KEYS, WIDE, PAIR_WIDE, SL_TORSO } from '../js/games/bouncer/tuning.js';
+import { checkFit, pairs } from './bouncer-fit.mjs';
 import { FRAME_KEYS, PROP_KEYS, ATLAS_KEYS, OUTFIT_KEYS, OUTFIT_FRAMES, layerKey, TINT_MAX, NF, NK, K_GLOW_L, K_PHONE_L, K_TRAIT, F_ROPE, F_WALK, F_AWAY, F_IN } from '../js/games/bouncer/sprites.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -111,7 +112,23 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks
   assert.match(grey, /else if \(k === 1\) \{ if \(p256 < 256\) party\(i, xi, si, 256, true\); if \(p256 > 0\) party\(i, xi, si, p256, false\); \}/, 'stepping into "next": the colours come up');
   // … the sprite view keeps the rule: from the third spot back = the pack's grey silhouettes (`far`), never a sprite in colour
   assert.match(view, /if \(k >= 2\) party\(i, xi, si, k === SLOTS - 1 \? p256 : 256, true, M_IDLE, 0\);/);
-  assert.match(view, /else if \(k === 1\) \{ if \(p256 < 256\) party\(i, xi, si, 256, true, M_IDLE, 0\); if \(p256 > 0\) party\(i, xi, si, p256, false, mode, q1024\); \}/);
+  // (B2a-FIX 1: THE NEXT GUEST IS IN COLOUR ONLY WHEN WHAT THEY CARRY IS CLEAR OF THE ROPE PARTY — else a grey silhouette, without
+  //  their props: a back guest's prop never sits on or beside the guest you judge)
+  assert.match(view, /else if \(clearV && p256 > 0\) \{ if \(p256 < 256\) party\(i, xi, si, 256, true, M_IDLE, 0\); party\(i, xi, si, p256, false, M_IDLE, 0\); \}\s*else party\(i, xi, si, 256, true, M_IDLE, 0\);/);
+  assert.match(view, /if \(clearFor !== R\.i\) \{ wasClear = clearFor === R\.i - 1 \? clearV : 0; clearFor = R\.i; clearV = NEXT_ALL \? 1 : nextClear\(R\.i\); \}/);
+  assert.match(view, /return \(z < fL - pad \|\| a > fR \+ pad\) && a >= G\.W \/ 2 - half && z <= G\.W \/ 2 \+ half \? 1 : 0;/, 'clear = beside the rope party AND inside the doorway');
+  // THE LEAVERS walk off BEHIND the party at the front: the queue → the leavers → the front party → the rope → the timer → the ring
+  const ord = ['for (let k = SLOTS - 1; k >= 1; k--)', 'for (let j = 0; j < L.length; j++)', 'fit(R.i);\n    {', 'ropeAcross(rq < 1', 'timer((left * 256) | 0)', 'if (ringN) {'].map(x => view.indexOf(x, view.indexOf('function frame(R, part, now, live)')));
+  assert.ok(ord.every(x => x > 0) && ord.join() === [...ord].sort((a, b) => a - b).join(), `the frame's order (${ord})`);
+  // THE FIT: the party at the rope is inside the doorway (0.78 m), a pair side by side with a clear gap, never over 0.7 ×, nobody under 0.5 ×
+  assert.match(view, /const OPEN_M = 0\.78, PAIR_GAP_M = 0\.04, PAIR_MAX = 0\.7, FIT_MIN = 0\.5, CLEAR_W = 0\.02;/);
+  assert.match(view, /let s = \(A - gap\) \/ tot; if \(s > PAIR_MAX\) s = PAIR_MAX; if \(s < FIT_MIN\) s = FIT_MIN;/); assert.match(view, /let s = A \/ \(eL \+ eR\); if \(s > 1\) s = 1; if \(s < FIT_MIN\) s = FIT_MIN;/);
+  // THE TIMER: the rope's glow = the engine's own window; THE MISS CARD: the right call, the ring, the frozen rule
+  assert.match(view, /const left = R\.ph === PH_WAIT \? Math\.max\(0, \(R\.wn - part\) \/ R\.win\) : /); assert.match(view, /hot = f256 < 86, n = 24;/); assert.match(view, /C\.lineWidth = pass \? \(hot \? 9 : 6\) : \(hot \? 24 : 18\);/, 'its last third: red AND thicker (never the colour alone)');
+  assert.match(lab, /const x = explain\(R\.N, g, R\.rule\);\s*lastStrike = ev & EV_SLOW \? 'TOO SLOW' : 'WRONG CALL'; lastWhy = callWords\(x, R\.rule\); missRule = R\.rule;/, 'the card\'s words: made ONCE, at the miss, from the rule it was judged by');
+  assert.doesNotMatch(read(`${BN}lab.js`), /match the sign \(/, 'never "they don\'t match the sign"');
+  assert.match(css, /\.bn-buzz-box \{ position: absolute; left: 50%; top: calc\(env\(safe-area-inset-top, 0px\) \+ 211px\);/, 'THE MISS CARD: a slim card right under the sign — off the guest');
+  assert.match(css, /\.bn-pair \{[^}]*\}/); assert.doesNotMatch(css.match(/\.bn-pair \{[^}]*\}/)[0], /border|background|#ffe9a8/, 'A PAIR: BOTH MUST PASS is a foil text line: no box, no frame, never gold');
   assert.match(view, /if \(far\) \{\s*if \(SIL\[b\] === null\) return;\s*C\.setTransform\(sx, 0, 0, S, gx, gy\);\s*C\.drawImage\(SIL\[b\], /, 'a far guest = ONE drawImage of their silhouette');
   assert.match(lab, /pairEl = h\('span\.bn-pair', \{ hidden: true \}, 'A PAIR: BOTH MUST PASS'\)/); assert.match(lab, /h\('span', 'the last rule still counts'\)/);
   assert.match(lab, /banW\.classList\.toggle\('is-two', two\);/); assert.ok(read(`${BN}lab.js`).includes('Two at the rope together? BOTH must pass.'));
@@ -119,7 +136,7 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks
   assert.match(lab, /buzz\.classList\.add\('is-on'\);/); assert.match(lab, /if \(held >= 0\) \{ view\.gone\(held, now\); held = -1; buzz\.classList\.remove\('is-on'\); \}/);
   // the end card
   for (const s of ['THREE STRIKES', 'Guests let in', 'Turned away', 'Best streak', 'PLAY AGAIN']) assert.ok(lab.includes(s), `the end card: ${s}`);
-  assert.match(lab, /eCause\.textContent = `\$\{r\.wrongs\} wrong call/); assert.match(lab, /eWhy\.textContent = `The last strike: \$\{lastStrike\}\. \$\{lastWhy\}`;/);
+  assert.match(lab, /eCause\.textContent = `\$\{r\.wrongs\} wrong call/); assert.match(lab, /eWhy\.textContent = `The last strike: \$\{lastStrike\} — \$\{lastWhy\} \(the sign said /);
   // NIGHT ONLY: the page never reads THE GAME LOOK
   assert.doesNotMatch(lab + view + grey + code(`${BN}sprites.js`) + code(`${BN}lab-read.js`), /kit\/look|currentLook|data-look|dataset\.look|ns:look|sunUp/, 'the game ignores THE GAME LOOK (the owner\'s deliberate exception)');
   // motion: transform + opacity only; reduced motion respected
@@ -148,7 +165,7 @@ test('ZERO GARBAGE IN PLAY, as source: the frame, the figure and the loop build 
   const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, `${from} … ${to}`); return src.slice(a, b); };
   const fig = cut(grey, 'function drawFigure(', 'const MAIN_OF ='), rope = cut(grey, 'function drawRope(', 'function paintSign('), party = cut(grey, 'function party(', 'const ease ='), frame = cut(grey, 'function frame(', 'function sign(rule'), loop = cut(lab, 'function loop(now)', 'function press(side, e)'), one = cut(lab, 'function oneTick(now)', 'function loop(now)');
   // THE SPRITE VIEW: one thing worn + one guest · a party · the rope + the frame + the troublemaker
-  const sGuest = cut(view, 'function worn(k)', 'function party('), sParty = cut(view, 'function party(', 'const ease ='), sFrame = cut(view, 'function ropeAcross(open)', 'function pose(n2');
+  const sGuest = cut(view, 'function worn(k)', 'function party('), sParty = cut(view, 'function party(', 'const ease ='), sFrame = cut(view, 'function ropeAcross(open)', 'function fitOf(i)');
   for (const [name, src] of [['drawFigure', fig], ['the drawn rope', rope], ['a party (grey)', party], ['the frame (grey)', frame], ['a guest', sGuest], ['a party', sParty], ['the frame', sFrame], ['the loop', loop.replace(/if \(!panel\.hidden[^\n]*\n/, '')], ['a tick', one]]) {
     assert.doesNotMatch(src, /=>/, `${name}: no closure`);
     assert.doesNotMatch(src, /`/, `${name}: no built string`);
@@ -168,7 +185,7 @@ test('ZERO GARBAGE IN PLAY, as source: the frame, the figure and the loop build 
   assert.match(lab, /const Q = new Int8Array\(8\); let qH = 0, qN = 0;/);
   // the three canvases: the street once a night, the sign once a rule, the line every frame
   assert.match(grey, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintStreet\(B, G, N\.seed, weather\); \}/);
-  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintBg\(\); \}/);
+  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg\(\); \}/);
   assert.match(view, /if \(P\.door\) \{ D\.setTransform\(1, 0, 0, 1, 0, 0\); D\.clearRect\(0, 0, door\.width, door\.height\); D\.drawImage\(P\.door, 0, 0, door\.width, door\.height\); \}/, 'the doorway: painted at a resize, its own layer');
   assert.equal([...view.matchAll(/D\.drawImage/g)].length, 1, '… never in a frame');
   assert.equal([...lab.matchAll(/view\.sign\(/g)].length, 3, 'the sign is painted at a rule change, a resize and — under SAME AS LAST only — as a guest steps up; never a frame');
@@ -212,7 +229,8 @@ test('THE PACK\'S KEYS: the view\'s numbers ARE the manifest\'s names — 26 bod
   // a prop's sprite number = its engine index; the four OUTFITS are not prop sprites: they are OVERLAYS of the body's frame
   PROPS.forEach((p, i) => assert.equal(PROP_KEYS[i], p.slot === SL_TORSO ? '' : p.id, `prop ${i} (${p.id})`));
   assert.equal(PROP_KEYS[K_GLOW_L], 'glow-l'); assert.equal(PROP_KEYS[K_PHONE_L], 'phone-l');
-  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), ['mohawk', 'afro', 'pigtails', 'roundglasses', 'moustache', 'facepaint', 'scarf', 'bowtie', 'chain'], 'the traits: 23 + area × 3 + trait − 1 (tuning.js TRAITS\' order)');
+  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), ['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', ''], 'the traits: 23 + area × 3 + trait − 1 (tuning.js TRAITS\' order; B2a-FIX 1: no pigtails, no face paint, no gold chain)');
+  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), TRAIT_KEYS); assert.deepEqual(TRAITS, [['MOHAWK', 'AFRO', 'BANDANA'], ['ROUND GLASSES', 'MOUSTACHE', 'BIG BEARD'], ['SCARF', 'BOW TIE']]);
   assert.deepEqual(ATLAS_KEYS, ['a', 'rl', 'p', 'ph', 'o', 't'], 'the body · both arms up · the props · the hand things · the outfits · the tint layer');
   // THE OUTFITS (engine props 4–7, in that order) = overlays '<frame>+<outfit>' for the two idle frames (+ '@r'); THE TINT LAYER = '<frame>+<key>'
   assert.deepEqual(OUTFIT_KEYS, PROPS.filter(p => p.slot === SL_TORSO).map(p => p.id)); assert.deepEqual(OUTFIT_FRAMES, ['n-idle', 'r-idle', 'n-idle@r', 'r-idle@r']);
@@ -288,12 +306,45 @@ test('THE PACK IS COMPLETE: for every guest in the manifest — every body frame
   for (const n of Object.keys(man.guests)) {
     const g = man.guests[n], gone = [];
     for (const key of FRAME_KEYS) { if (!g.sprites[key]) gone.push(key); else if (g.tint && !g.sprites[layerKey(key, g.tint.key)]) gone.push(layerKey(key, g.tint.key)); }
-    for (const key of PROP_KEYS) if (key && !g.props[key]) gone.push(`prop ${key}`);
+    // (B2a-FIX 1: a prop / a trait THE BAN TABLE bans on this body need not be in the pack — the rig refuses a pair it can not fit)
+    const bi = BODIES.indexOf(n), banned = key => { const k = PROPS.findIndex(q => q.id === key.replace(/-l$/, '')), t = TRAIT_KEYS.indexOf(key); return k >= 0 ? (BAN[bi] >> k) & 1 : t >= 0 ? (BAN_T[bi] >> t) & 1 : 0; };
+    for (const key of PROP_KEYS) if (key && !g.props[key] && !banned(key)) gone.push(`prop ${key}`);
     const bones = [...new Set(Object.values(g.props).map(p => p.bone))];
     for (const key of FRAME_KEYS.filter(k => !k.includes('@r'))) { const a = g.anchors[key]; if (g.sprites[key] && (!a || bones.some(b => !a[b]))) gone.push(`anchors of ${key}`); }
     if (gone.length) miss.push(`${n}: ${gone.join(' · ')}`);
   }
   assert.equal(miss.length, 0, `the pack is missing —\n  ${miss.join('\n  ')}`);
+});
+
+// ---- THE AUTOMATIC CHECK (B2a-FIX 1: FAIR TO JUDGE — tests/bouncer-fit.mjs): every prop on every body that may carry it — REAL SIZE,
+// ON ITS PART (measured WITHOUT hair), NO MORE THAN ITS SHARE OF THE FACE — or the pair is banned. B2a's pack fails it 60-odd ways
+// (docs/games/passes/bouncer-b2a-fix1.md "THE AUTOMATIC CHECK, RED FIRST").
+test('THE AUTOMATIC CHECK: per body × prop — the prop\'s solid box against the body\'s own part: real size, on the right part, its share of the face; what does not fit is BANNED', () => {
+  const man = manifest(), { fails, n } = checkFit(man);
+  for (const g of Object.values(man.guests)) {
+    assert.ok(g.parts && g.parts['n-idle'] && g.parts['r-idle'] && g.parts['rl-idle'], 'the body parts, next to the anchors, on the three standing frames');
+    for (const k of ['face', 'eyes', 'top', 'brow', 'band', 'ears', 'nose', 'sub', 'lip', 'mouth', 'chin', 'neck', 'shR', 'shL', 'handR', 'wristR', 'handL', 'wristL']) assert.ok(Array.isArray(g.parts['r-idle'][k]), `a part: ${k}`);
+    for (const k of ['face_w', 'ear_w', 'band_w', 'eye_z', 'lip_room', 'hand', 'wrist_c', 'hs', 'hd']) assert.ok(g.m[k] > 0 || k === 'lip_room', `a measure: ${k}`);
+    assert.ok(Array.isArray(g.nofit));
+  }
+  // THE PAIR'S WIDTH: the engine's table IS the pack's (a body's standing sprite — arms down or one raised, the wider —, cm at the rope), and a pair it allows fits the doorway at 0.6 × or more
+  BODIES.forEach((n, b) => { const cm = Math.max(...['n-idle', 'r-idle'].map(f => { const v = man.guests[n].sprites[f]; return v[3] * 1000 / v[7] / man.pxm * 100; })); assert.ok(Math.abs(cm - WIDE[b]) <= 3, `${n} stands ${cm.toFixed(0)} cm wide (tuning.js WIDE: ${WIDE[b]})`); });
+  assert.ok((78 - 4) / PAIR_WIDE >= 0.59 && WIDE.filter(w => w + Math.min(...WIDE) <= PAIR_WIDE).length >= 4, 'a pair fits at 0.6 × — and four bodies can stand in one');
+  assert.equal(fails.length, 0, `THE AUTOMATIC CHECK —\n  ${fails.join('\n  ')}`);
+  assert.ok(n >= 120, `${n} body × prop pairs checked`);
+  assert.ok(pairs().length >= 120, 'the line still has its variety');
+  // … and the checker itself is not blind: a pack with a prop moved / blown up / a banned pair missing its ban is RED
+  const twist = (body, key, f) => { const m2 = structuredClone(man); f(m2.guests[body].props[key], m2.guests[body]); return checkFit(m2).fails.filter(x => x.startsWith(`${body} · ${key}`)); };
+  const big = b => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; return [cx - (cx - b[0]) * 2.2, cy - (cy - b[1]) * 2.2, cx + (b[2] - cx) * 2.2, cy + (b[3] - cy) * 2.2]; };
+  assert.ok(twist('snow', 'cowboy', p => { p.b = p.b.map((v, i) => (i & 1 ? v - 140 : v)); }).some(x => /floats/.test(x)), 'a hat lifted off the skull floats');
+  assert.ok(twist('snow', 'cowboy', p => { p.b = big(p.b); }).length > 0, 'a giant hat');
+  assert.ok(twist('snow', 'sunglasses', p => { p.b = p.b.map((v, i) => (i & 1 ? v - 60 : v)); }).some(x => /not ON the eyes/.test(x)), 'shades on the forehead');
+  assert.ok(twist('rain', 'moustache', p => { p.b = p.b.map((v, i) => (i & 1 ? v - 70 : v)); }).length > 0, 'a moustache over the eyes');
+  assert.ok(twist('snow', 'green', p => { p.b = big(p.b); }).some(x => /wrist-sized/.test(x)), 'a giant wristband');
+  assert.ok(twist('snow', 'phone', p => { p.fc = 400; }).some(x => /of the face/.test(x)), 'a phone in front of the face');
+  assert.ok(twist('snow', 'phone', p => { p.b = big(p.b); }).some(x => /real size/.test(x)), 'a head-sized phone');
+  assert.ok(twist('snow', 'boombox', p => { p.b = p.b.map((v, i) => (i & 1 ? v : v - 500)); }).length > 0, 'a boombox floating beside the body');
+  assert.ok(twist('snow', 'ticket', (p, g) => { g.nofit = ['ticket']; }).some(x => /BAN TABLE must ban/.test(x)), 'a pair the rig could not fit must be banned');
 });
 
 test('THE READABILITY TEST (/bouncer-lab?read): ONE guest + ONE prop flashed, real buttons, a mark with every colour, never a banned pair; the tally on this phone', () => {

@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TUNE, TIER_AT, PROPS, SLOT_MASK, FAMILIES, HOUSES, CLASH, TRAITS, WEATHERS, TEXTURE, BODIES, BAN, BAN_T, LOG_V, CEILING_TICKS, MAX_CALLS, IN_NONE, IN_AWAY, IN_LET,
   SL_HEAD, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER, SL_WRIST, P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_VIP, P_GREEN, P_TICKET, P_LEATHER, P_PARROT,
-  H_PLAIN, H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE } from '../js/games/bouncer/tuning.js';
+  H_PLAIN, H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE, TA_NECK, T_BEARD, TRAIT_KEYS, WIDE, PAIR_WIDE } from '../js/games/bouncer/tuning.js';
 import { createNight, resetNight, ensureLine, ensureSched, changeAt, darkAt, verdict, whyOf, passes, mainItem, banMatch, housesFor, ruleWords,
   ruleOf, ruleA, ruleAW, ruleB, ruleBW, ruleSame, ruleTerms, traitOf, traitBits, fitBody, R_SAME, LN, LM, K_SIMPLE, K_FLIP, K_COMBI, K_CFLIP, K_SAME,
-  F_PAIR, F_VIP_A, F_VIP_B, F_BAN_M, F_BAN_SH, F_DECOY_A, F_DECOY_B, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED, WHY_PAIR } from '../js/games/bouncer/night.js';
+  F_PAIR, F_VIP_A, F_VIP_B, F_BAN_M, F_BAN_SH, F_DECOY_A, F_DECOY_B, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED, WHY_PAIR, explain, WHAT } from '../js/games/bouncer/night.js';
 import { createRun, resetRun, step, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, tierOf, walkOf, winOf, multOf, progressOf, packLog, unpackLog,
-  MODE_CLOCK, PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ, PH_FLICK, PH_OVER, EV_RIGHT, EV_WRONG, EV_SLOW, EV_NEXT, EV_FLICK, EV_RULE, EV_OVER,
+  MODE_CLOCK, MODE_COUNT, PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ, PH_FLICK, PH_OVER, EV_RIGHT, EV_WRONG, EV_SLOW, EV_NEXT, EV_FLICK, EV_RULE, EV_OVER,
   END_STRIKES, END_CEILING } from '../js/games/bouncer/engine.js';
 import { createBot, resetBot, botInput, SKILLS, SKILL_IDS, MACHINE } from '../js/games/bouncer/bot.js';
 
@@ -51,7 +51,7 @@ test('THE TABLES: 21 props, one slot each; four families (main = ONE slot, side 
     'boombox', 'glow', 'phone', 'ticket', 'parrot', 'green', 'pink', 'blue', 'orange', 'vip']);
   assert.equal(SLOT_MASK.reduce((a, m) => a + bits(m), 0), 21, 'every prop in exactly one slot');
   assert.equal(PROPS[P_SHADES].many, 'SUNGLASSES', 'always called "sunglasses"');
-  assert.deepEqual(['green', 'pink', 'blue', 'orange'].map(c => PROPS.find(p => p.id === c).cuff), ['studded', 'striped', 'ridged', 'plain'], 'each cuff colour has its own SHAPE');
+  assert.deepEqual(['green', 'pink', 'blue', 'orange'].map(c => PROPS.find(p => p.id === c).cuff), ['dotted', 'striped', 'checked', 'plain'], 'each wristband colour has its own MARK (B2a-FIX 1: printed on the band — studs read as a spiked bracelet, a toothed rim as a poker chip)');
   assert.deepEqual(FAMILIES.map(f => f.id), ['head', 'hands', 'jacket', 'wrist']);
   for (const F of FAMILIES) {
     assert.ok(F.main.length >= 3 && F.main.every(p => PROPS[p].slot === F.slot), `${F.id}: main = one slot`);
@@ -64,7 +64,10 @@ test('THE TABLES: 21 props, one slot each; four families (main = ONE slot, side 
   assert.deepEqual(housesFor(1), [H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY]);
   assert.ok(!housesFor(0, tuneOf({ banned: 0 })).includes(H_DECOY), 'DECOY NIGHT only when BANNED is in play');
   assert.deepEqual(WEATHERS, ['DRIZZLE', 'DOWNPOUR', 'FOG', 'AFTER THE RAIN']);
-  assert.equal(TRAITS.length, 3); assert.ok(TRAITS.every(a => a.length === 3));
+  // (B2a-FIX 1 — the owner: real-size traits that read at a glance. No face paint, no pigtails, no gold chain.)
+  assert.deepEqual(TRAITS, [['MOHAWK', 'AFRO', 'BANDANA'], ['ROUND GLASSES', 'MOUSTACHE', 'BIG BEARD'], ['SCARF', 'BOW TIE']]);
+  assert.deepEqual(TRAIT_KEYS, ['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', '']); assert.equal(TRAITS[TA_FACE][T_BEARD - 1], 'BIG BEARD');
+  for (const p of PROPS) assert.ok(typeof p.one === 'string' && p.one.length >= 3 && !/S$/.test(p.one.replace(/HEADPHONES|SUNGLASSES|GLOW STICKS/, '')), `${p.id}: what ONE guest has (${p.one})`);
 });
 
 test('THE NIGHT = f(seed): the same seed → the same night + the same line, from a fresh object or a used one; another seed → another', () => {
@@ -198,7 +201,8 @@ test('THE LINE: one prop a slot; ~half pass; pairs from guest 30; the VIP breaks
   assert.ok(pc(banPass, bans) >= 85, `the troublemaker matches the rule ${pc(banPass, bans)} % — and is turned away all the same`);
   assert.ok(pc(near, fail2) >= 62 && pc(near, fail2) <= 78, `a guest who fails a combined rule wears ONE of the two ${pc(near, fail2)} %`);
   assert.ok(pc(vips, n) >= 3 && pc(vips, n) <= 7 && pc(decoys, n) >= 3 && pc(decoys, n) <= 7, `VIPs ${pc(vips, n)} % · decoys ${pc(decoys, n)} %`);
-  assert.ok(pc(pairs, n) >= 18 && pc(pairs, n) <= 26, `pairs ${pc(pairs, n)} % of 260 guests`);
+  // (B2a-FIX 1: HANDS NIGHT — one night in four — has no pairs: 22 % of the guests past 30 on the other three)
+  assert.ok(pc(pairs, n) >= 13 && pc(pairs, n) <= 20, `pairs ${pc(pairs, n)} % of 260 guests`);
 });
 
 test('THE VERDICT: the rule · VIP over EVERY rule · BANNED always out (even matching) · a decoy by the NORMAL rule · a pair needs BOTH', () => {
@@ -513,17 +517,17 @@ test('THE BAN TABLE (B2a): the cast of seven; over 400 nights × 300 guests nobo
   for (let b = 0; b < 7; b++) { assert.ok(Number.isInteger(BAN[b]) && BAN[b] >= 0 && BAN[b] < 1 << PROPS.length, `BAN[${b}] is a mask of props`); assert.ok(Number.isInteger(BAN_T[b]) && BAN_T[b] >= 0 && BAN_T[b] < 1 << 9, `BAN_T[${b}] is a mask of the nine traits`); assert.equal(BAN[b] & (1 << P_VIP), 0, 'the gold band is never banned: a VIP is whoever the dice say'); }
   assert.ok(BODIES.some((_, b) => BAN[b] === 0 && BAN_T[b] === 0), 'at least ONE body bans nothing: the walk to the next body always ends');
   assert.equal(BAN[1] | BAN_T[1], 0, 'rain wears anything');
-  // B2a's verdicts (the fresh-eyes review of THE READABILITY SHEET — docs/games/passes/bouncer-b2a.md): the table, bit for bit
+  // B2a's verdicts, then B2a-FIX 1's (real size from the body's own parts: what the rig can not fit / THE AUTOMATIC CHECK / the
+  // tile-by-tile review fails — docs/games/passes/bouncer-b2a-fix1.md "THE BAN TABLE"): the table, bit for bit
   const bits = (...ids) => ids.reduce((m, id) => m | (1 << PROPS.findIndex(q => q.id === id)), 0);
-  assert.deepEqual([...BAN], [bits('leather'), 0, bits('cap', 'headphones', 'leather', 'hoodie', 'hawaiian', 'tracksuit', 'parrot', 'pink'),
-    bits('cap', 'cowboy', 'hoodie', 'tracksuit', 'green', 'pink', 'blue', 'orange'), 0, bits('hoodie', 'hawaiian', 'tracksuit'), bits('green', 'pink', 'blue', 'orange')]);
-  assert.deepEqual([...BAN_T], [0, 0, 7 | (1 << 3) | (1 << 5), 7, 1 << 1, 0, 0], 'victoria: no hair trait, no round glasses, no face paint · ellie: no hair trait · rex: no afro');
+  assert.deepEqual([...BAN], [bits('leather'), 0, bits('cap', 'cowboy', 'leather', 'hoodie', 'hawaiian', 'tracksuit', 'parrot', 'pink'), bits('cap', 'cowboy', 'hoodie', 'tracksuit'), 0, bits('leather', 'hoodie', 'hawaiian', 'tracksuit', 'parrot'), bits('umbrella')]);
+  assert.deepEqual([...BAN_T], [0, 0, 3 | (1 << 3), 3 | (1 << 4), 1 << 1, 1 << 4, 1 << 3], 'victoria: no mohawk, no afro, no round glasses · ellie: no mohawk, no afro, no moustache · rex: no afro · jay: no moustache · phil: no round glasses');
   assert.ok(BAN.every(m => !(m & (1 << PROPS.findIndex(q => q.id === 'vip')))), 'the VIP band is banned on nobody: a VIP can be anyone');
   // the trait mask: bit = area × 3 + trait − 1
   assert.equal(traitBits(0), 0); assert.equal(traitBits(1), 1); assert.equal(traitBits(3), 4); assert.equal(traitBits(2 << 2), 1 << 4); assert.equal(traitBits(3 << 4), 1 << 8); assert.equal(traitBits(1 | (3 << 2) | (2 << 4)), 1 | (1 << 5) | (1 << 7));
   // the walk: the body rolled when it bans nothing they wear, else the NEXT one that does not (no dice)
   assert.equal(fitBody(2, 0, 0), 2); assert.equal(fitBody(2, 1 << P_CAP, 0), 4, 'victoria in a cap → ellie bans it too → rex'); assert.equal(fitBody(3, 1 << P_PHONES, 0), 3, 'ellie may wear headphones');
-  assert.equal(fitBody(2, 1 << P_PHONES, 0), 3); assert.equal(fitBody(3, 0, 1), 4, 'a hair trait: not on ellie'); assert.equal(fitBody(3, 0, 2), 5, 'an afro: not on ellie, not on rex'); assert.equal(fitBody(6, 1 << P_COWBOY, 1), 6);
+  assert.equal(fitBody(3, 0, 1), 4, 'a mohawk: not on ellie'); assert.equal(fitBody(3, 0, 2), 5, 'an afro: not on ellie, not on rex'); assert.equal(fitBody(6, 1 << P_COWBOY, 1), 6);
   // NEVER THE SAME GUEST TWICE IN A ROW when another body fits (`avoid` = a mask of the bodies beside them)
   assert.equal(fitBody(0, 0, 0, 1), 1, 'snow stood before them → rain'); assert.equal(fitBody(2, 1 << P_CAP, 0, 1 << 4), 5, 'rex avoided → jay');
   assert.equal(fitBody(4, 0, 0, 0x7f), 4, 'every body avoided: the first that fits');
@@ -555,8 +559,8 @@ test('THE BAN TABLE (B2a): the cast of seven; over 400 nights × 300 guests nobo
   assert.ok(stepped > 500, 'hats that victoria + ellie cannot wear walked on to the next body');
 });
 
-test('THE STREET\'S TEXTURE (B2a): hand things only on HANDS NIGHT, outfits + parrots only on JACKET NIGHT, tickets only on WRISTBAND NIGHT — a new rule set (LOG_V 2)', () => {
-  assert.equal(LOG_V, 2, 'the line changed: the run log\'s version says so (the hash starts from it)');
+test('THE STREET\'S TEXTURE (B2a): hand things only on HANDS NIGHT, outfits + parrots only on JACKET NIGHT, tickets only on WRISTBAND NIGHT — a new rule set (LOG_V 2 — 3 since B2a-FIX 1\'s traits)', () => {
+  assert.equal(LOG_V, 3, 'the line changed: the run log\'s version says so (the hash starts from it)');
   const pct = Object.fromEntries(TEXTURE.map(t => [t.slot, t.pct]));
   assert.deepEqual([pct[SL_HEAD], pct[1], pct[SL_TORSO], pct[SL_BIG], pct[SL_SMALL], pct[SL_SHOULDER], pct[SL_WRIST]], [16, 10, 0, 0, 0, 0, 20]);
   const N = createNight(), HAND = SLOT_MASK[SL_BIG] | SLOT_MASK[SL_SMALL], OUTFIT = SLOT_MASK[SL_TORSO] | SLOT_MASK[SL_SHOULDER], count = [0, 0, 0, 0], cuffs = [0, 0, 0, 0], hats = [0, 0, 0, 0];
@@ -586,4 +590,119 @@ test('docs/bouncer.md "THE TUNING TABLE" lists every number of the table as it i
   assert.ok(at > 0);
   const table = doc.slice(at, doc.indexOf('\n## ', at + 5));
   for (const [k, v] of Object.entries(TUNE)) assert.match(table, new RegExp('`' + k + '`[^|\\n]*\\| ' + v + ' \\|'), `the doc's row for ${k} = ${v}`);
+});
+
+// ---- B2a-FIX 1: FAIR TO JUDGE ------------------------------------------------------------------------------------------------------------
+test('THE TRAITS + THE PAIRS (B2a-FIX 1): a big beard never hangs over a neck trait; on HEADWEAR NIGHT the troublemaker = the moustache + a neck trait; a pair fits the doorway (its two bodies\' width; none on HANDS NIGHT)', () => {
+  const N = createNight(), seen = new Set();
+  let nPairs = 0;
+  for (let s = 0; s < 500; s++) {
+    resetNight(N, seedOf(s), TUNE, s % 3 === 0 ? { house: s % HOUSES.length, family: s % FAMILIES.length } : {});
+    for (let k = 0; k < N.nban; k++) {
+      const t = N.banT[k], hair = traitOf(t, TA_HAIR), face = traitOf(t, TA_FACE), neck = traitOf(t, TA_NECK);
+      assert.equal([hair, face, neck].filter(Boolean).length, 2, 'ONE trait in each of TWO areas');
+      assert.ok(hair <= TRAITS[TA_HAIR].length && face <= TRAITS[TA_FACE].length && neck <= TRAITS[TA_NECK].length, 'a trait that exists');
+      assert.ok(!(face === T_BEARD && neck), 'the troublemaker: never a big beard over a scarf / a bow tie');
+      if (FAMILIES[N.family].slot === SL_HEAD) { assert.equal(hair, 0); assert.equal(face, 2, 'HEADWEAR NIGHT: the moustache (round glasses would hide under sunglasses, a beard over the neck)'); assert.ok(neck >= 1); }
+      seen.add(`${hair}${face}${neck}`);
+    }
+    for (let i = 0; i < 120; i++) {
+      ensureLine(N, i);
+      const m = i & LM;
+      // A PAIR FITS THE DOORWAY SIDE BY SIDE: never two bodies wider than PAIR_WIDE together — and never on HANDS NIGHT (two open umbrellas)
+      if (N.gF[m] & F_PAIR) {
+        nPairs++; assert.ok(WIDE[N.gL0[m] & 7] + WIDE[N.gL1[m] & 7] <= PAIR_WIDE, `seed ${s} guest ${i}: ${BODIES[N.gL0[m] & 7]} + ${BODIES[N.gL1[m] & 7]} are too wide for one doorway`);
+        assert.ok(FAMILIES[N.family].slot !== SL_BIG || N.house === H_PAIRS, `seed ${s} guest ${i}: a pair on HANDS NIGHT`);
+      }
+      for (const t of N.gF[m] & F_PAIR ? [N.gT0[m], N.gT1[m]] : [N.gT0[m]]) {
+        assert.ok(!(traitOf(t, TA_FACE) === T_BEARD && traitOf(t, TA_NECK)), `seed ${s} guest ${i}: a beard over a neck trait`);
+        assert.ok(traitOf(t, TA_NECK) <= TRAITS[TA_NECK].length, 'the neck has two traits: never a third');
+      }
+    }
+  }
+  assert.ok(seen.size >= 14, `the troublemakers differ (${seen.size} kinds)`); assert.ok(nPairs > 3000, `${nPairs} pairs: every one fits the doorway`);
+});
+
+test('WHAT DECIDED IT (B2a-FIX 1 — THE MISS CARD\'s words + ring): explain() = the door\'s own verdict, and names the deciding prop — the guest HAS it / has NOT', () => {
+  const N = createNight();
+  let n = 0, pairs = 0, both = 0, combi = 0, same = 0, vip = 0, banned = 0;
+  for (let s = 0; s < 300; s++) {
+    resetNight(N, seedOf(s), TUNE, s % 3 === 0 ? { house: s % HOUSES.length, family: s % FAMILIES.length } : {});
+    let c = 0;
+    for (let i = 0; i < 220; i++) {
+      ensureLine(N, i); c = changeAt(N, i, c);
+      const rule = N.sRule[c], m = i & LM, f = N.gF[m], want = verdict(N, i, rule), why = whyOf(), prev = i > 0 ? mainItem(N, N.gP0[(i - 1) & LM]) : -1;
+      const x = explain(N, i, rule);
+      assert.equal(x, WHAT); assert.equal(x.call, want); assert.equal(x.why, why); n++;
+      if (f & F_BAN_M) { assert.equal(x.prop, -1); assert.equal(x.call, 0); banned++; continue; }
+      const P = g => (g ? N.gP1[m] : N.gP0[m]), isVip = g => (g ? f & F_VIP_B : f & F_VIP_A) !== 0;
+      if (f & F_PAIR) {
+        pairs++;
+        if (want) { both++; assert.ok(x.g === -1 || (x.prop === P_VIP && isVip(x.g)), 'a pair that gets in: both pass (or the star is why)'); }
+        else { assert.ok(x.g === 0 || x.g === 1); assert.ok(!isVip(x.g) && !passes(N, rule, P(x.g), prev), 'a pair turned away: the guest NAMED is one who breaks the rule'); }
+      } else assert.equal(x.g, 0);
+      if (x.prop === P_VIP && x.why === WHY_VIP) { vip++; assert.equal(x.has, 1); continue; }
+      if (x.g < 0) continue;
+      const p = P(x.g);
+      if (ruleSame(rule)) { same++; assert.equal(x.has, mainItem(N, p) >= 0 ? 1 : 0); continue; }
+      // the deciding term: a prop of the rule, and what the guest really has; were that ONE thing the other way, the term's answer flips
+      assert.ok(x.prop === ruleA(rule) || x.prop === ruleB(rule), 'the deciding prop is one the sign names');
+      assert.equal(x.has, (p >> x.prop) & 1, 'has / has not: as they stand');
+      const wantHas = x.prop === ruleA(rule) ? ruleAW(rule) : ruleBW(rule), pass1 = passes(N, rule, p, prev);
+      if (!pass1) assert.notEqual(x.has, wantHas, 'they break the rule BY this prop'); else assert.equal(x.has, wantHas);
+      if (x.prop2 >= 0) { combi++; assert.equal(pass1, 1); assert.equal(x.has2, (p >> x.prop2) & 1); }
+    }
+  }
+  assert.ok(n > 60000 && pairs > 3000 && both > 500 && combi > 1000 && same > 100 && vip > 1500 && banned > 200, `${n} parties: ${pairs} pairs (${both} both in), ${combi} passed a combined rule, ${same} under SAME AS LAST, ${vip} by the star, ${banned} banned`);
+});
+
+test('THE RULE IS FROZEN UNDER A MISS (B2a-FIX 1): TOO SLOW / a wrong call on the LAST guest before a scheduled change — the rule stands for the whole buzzer; the change starts as the next party steps up', () => {
+  // ---- the daily (the guests judged are the schedule's clock): the exact order, tick by tick
+  const mode = MODE_COUNT;
+  for (const wrong of [false, true]) for (let s = 0; s < 40; s++) {
+    const R = createRun(), seed = seedOf(s + 900);
+    resetNight(R.N, seed, TUNE, {}); ensureSched(R.N, 40);
+    const at1 = R.N.sAt[1], T = tuneOf({ from: at1 - 1 });      // the run starts ON the last guest under the first sign
+    resetRun(R, seed, { T, mode });
+    const r0 = R.rule;
+    let missAt = -1, sawFlick = -1, sawRule = -1, sawNext = -1, guard = 0;
+    while (R.ph !== PH_OVER && guard++ < 4000) {
+      let inp = IN_NONE;
+      if (wrong && missAt < 0 && R.ph === PH_WAIT && R.i === at1 - 1) inp = verdict(R.N, R.i, R.rule) ? IN_AWAY : IN_LET;      // a thumb on the wrong half
+      const ph0 = R.ph;
+      tick(R, inp);
+      if (missAt < 0 && R.ev & (EV_SLOW | EV_WRONG)) { missAt = R.t; assert.equal(R.evG, at1 - 1); assert.equal(R.rule, r0); assert.equal(R.ph, PH_BUZZ); }
+      if (missAt >= 0 && sawNext < 0) {
+        // the whole buzzer: the rule the miss was judged by, the same sign, no flicker
+        assert.equal(R.rule, r0, `tick ${R.t}: the rule changed under the miss`); assert.equal(R.ci, changeAt(R.N, at1 - 1, 0)); assert.ok(!(R.ev & (EV_FLICK | EV_RULE)), 'no flicker while the card is up');
+        if (R.ev & EV_NEXT) sawNext = R.t; else assert.equal(R.ph, PH_BUZZ);
+      } else if (sawNext >= 0 && sawFlick < 0) { if (R.ev & EV_FLICK) sawFlick = R.t; assert.equal(R.rule, r0); if (mode === MODE_COUNT) assert.ok(R.ev & EV_FLICK, 'the daily: the sign flickers on the very next tick'); }
+      else if (sawFlick >= 0 && sawRule < 0) { if (R.ev & EV_RULE) { sawRule = R.t; assert.notEqual(R.rule, r0); } else assert.equal(R.rule, r0); }
+      void ph0;
+      if (sawRule >= 0) break;
+    }
+    assert.ok(missAt > 0 && sawNext === missAt + TUNE.buzz && sawFlick === sawNext + 1 && sawRule === sawFlick + TUNE.flick, `${wrong ? 'WRONG' : 'TOO SLOW'} seed ${s}: the miss at ${missAt}, the next party at ${sawNext}, the flicker at ${sawFlick}, the new rule at ${sawRule}`);
+  }
+  // ---- B4's match clock (a change comes due by the CLOCK — also in the middle of a buzzer): over whole runs, never a flicker / a new
+  // rule while the buzzer holds the line; a change that came due under it starts on the first tick after the next party stepped up
+  let due = 0, misses = 0;
+  for (let s = 0; s < 120; s++) {
+    const R = createRun(), seed = seedOf(s + 300), bot = createBot('rookie', seed);
+    resetRun(R, seed, { mode: MODE_CLOCK }); resetBot(bot, seed);
+    let rule = -1, ci = -1, wasDue = false, after = -1, guard = 0;
+    while (R.ph !== PH_OVER && guard++ < 60000) {
+      tick(R, botInput(bot, R));
+      if (R.ev & (EV_SLOW | EV_WRONG)) { rule = R.rule; ci = R.ci; wasDue = false; misses++; }
+      if (R.ph === PH_BUZZ) {
+        assert.equal(R.rule, rule, `seed ${s} tick ${R.t}: the rule changed under the miss`); assert.equal(R.ci, ci); assert.ok(!(R.ev & (EV_FLICK | EV_RULE)));
+        ensureSched(R.N, progressOf(R) + 1);
+        if (R.ci + 1 < R.N.sn && progressOf(R) >= R.N.sAt[R.ci + 1]) wasDue = true;      // (the clock says: change — the card says: wait)
+      } else if (rule >= 0) {
+        if (R.ev & EV_NEXT) { assert.equal(R.rule, rule); after = wasDue ? R.t + 1 : -1; if (wasDue) due++; }
+        else if (after === R.t) { assert.ok(R.ev & EV_FLICK, `seed ${s}: a change that waited for the card starts right after it (tick ${R.t})`); assert.equal(R.rule, rule); after = -1; rule = -1; }
+        else if (after < 0) rule = -1;
+      }
+    }
+  }
+  assert.ok(misses > 300 && due >= 10, `the match clock: ${misses} misses, ${due} with a change that came due under the card — every one waited`);
 });

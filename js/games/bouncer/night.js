@@ -5,7 +5,7 @@
 // its clock (engine.js "THE MATCH CLOCK") — the same schedule, the same line, for every phone.
 // A party's dice come from (seed, take, its index) alone: the same guest whoever asks, however far ahead.
 import { seedRng, nextRng } from '../lightsout/rng.js';
-import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, SL_HEAD, SL_FACE, SL_TORSO, P_CAP, P_COWBOY, P_SHADES, P_VIP,
+import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, LOOK_T, WIDE, PAIR_WIDE, TRAITS, T_BEARD, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, P_CAP, P_COWBOY, P_SHADES, P_VIP,
   H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
 
 /** the line's ring (parties) · the schedule's room (changes — 30:00 at a change every 5 guests never fills it) · built this far ahead */
@@ -39,12 +39,13 @@ export function traitBits(t) {
   return m;
 }
 /** the body a guest gets: the one rolled, stepped to the next until nothing they wear is banned on it (no dice: the roll count stays) */
-export function fitBody(b, p, t, avoid = 0) {
+export function fitBody(b, p, t, avoid = 0, never = 0) {
   const tm = traitBits(t), n = BODIES.length;
   let first = -1;
+  // (`never` = bodies that are OUT whatever else fits — a pair's width; a body that bans nothing is never in it for long: Rain)
   // (`avoid` = a mask of the bodies standing right next to them — the party before, the other half of a pair: never the same guest
   //  twice in a row when another body fits — the fresh-eyes review met Rain at the rope with Rain behind her)
-  for (let k = 0; k < n; k++) { if (!(BAN[b] & p) && !(BAN_T[b] & tm)) { if (!((avoid >> b) & 1)) return b; if (first < 0) first = b; } b = (b + 1) % n; }
+  for (let k = 0; k < n; k++) { if (!(BAN[b] & p) && !(BAN_T[b] & tm) && !((never >> b) & 1)) { if (!((avoid >> b) & 1)) return b; if (first < 0) first = b; } b = (b + 1) % n; }
   return first < 0 ? b : first;
 }
 /** every prop tonight's rules can ask for, as one mask (the troublemaker's body bans none of them: they match the rule whenever they can) */
@@ -98,12 +99,14 @@ export function resetNight(N, seed, T = TUNE, opts = {}) {
   for (let k = 0; k < N.nban; k++) {
     for (let guard = 0; guard < 16; guard++) {
       let t = 0;
-      if (head) {   // HEADWEAR NIGHT: the hats stay free for the rule — FACE (never the round glasses: sunglasses would hide them) + NECK
-        x = nextRng(x); t |= (2 + (x % 2)) << (TA_FACE * 2);
-        x = nextRng(x); t |= (1 + (x % 3)) << (TA_NECK * 2);
+      if (head) {   // HEADWEAR NIGHT: the hats stay free for the rule — FACE (never the round glasses: sunglasses would hide them;
+        // never the big beard: it would hang over the neck's trait — so: the moustache) + NECK. (The die is thrown all the same.)
+        x = nextRng(x); t |= 2 << (TA_FACE * 2);
+        x = nextRng(x); t |= (1 + (x % TRAITS[TA_NECK].length)) << (TA_NECK * 2);
       } else {
         x = nextRng(x); const skip = x % 3;   // the area left out
-        for (let a = 0; a < 3; a++) if (a !== skip) { x = nextRng(x); t |= (1 + (x % 3)) << (a * 2); }
+        // (with the NECK in play the face's trait is one of its first two: a big beard never hangs over a scarf / a bow tie)
+        for (let a = 0; a < 3; a++) if (a !== skip) { x = nextRng(x); t |= (1 + (x % (a === TA_FACE && skip !== TA_NECK ? T_BEARD - 1 : TRAITS[a].length))) << (a * 2); }
       }
       N.banT[k] = t;
       // their body: the same at every visit — one that bans neither of their two traits nor anything tonight's rules can ask for
@@ -276,6 +279,10 @@ const hides = (p, area, trait) => (area === TA_HAIR && (p & HATS) !== 0) || (are
 
 let oP = 0, oT = 0, oL = 0, oDecoy = 0;   // one built guest
 let AV = 0;                                // the bodies a guest must not repeat (a mask): the party before them, their pair's other half
+let NV = 0;                                // the bodies a guest can NOT be (a mask): too wide for the pair they stand in
+/** the bodies too wide to stand in a pair beside a body `w` cm wide (w = the narrowest body: "beside anyone") */
+function tooWide(w) { let m = 0; for (let b = 0; b < BODIES.length; b++) if (WIDE[b] + w > PAIR_WIDE) m |= 1 << b; return m; }
+const NARROW = Math.min(...WIDE);
 /** a guest with no `main` prop gets one that leaves the rule's answer as it is (the guest before a SAME AS LAST sign) */
 function giveMain(N, p, rule, prev) {
   const F = FAMILIES[N.family], was = passes(N, rule, p, prev), o = roll(F.main.length);
@@ -308,12 +315,14 @@ function buildGuest(N, rule, role, k, pass, prev, must) {
   // some trait of their own — never one a troublemaker wears (a decoy is made on purpose, below), never a hidden one
   for (let a = 0; a < 3; a++) {
     if (roll(100) >= T.traitPct) continue;
-    const tr = 1 + roll(3);
+    const tr = 1 + roll(TRAITS[a].length);
     if (hides(p, a, tr)) continue;
+    if (a === TA_NECK && traitOf(t, TA_FACE) === T_BEARD) continue;   // (a big beard hangs over the neck: no trait under it)
     let banned = false;
     for (let j = 0; j < N.nban; j++) if (traitOf(N.banT[j], a) === tr) banned = true;
     if (!banned) t |= tr << (a * 2);
   }
+  let lookAv = 0;   // the bodies a decoy must not be: their own look IS the troublemaker's other trait
   if (role === 2 && N.nban) {
     // A DECOY: exactly ONE of a troublemaker's two traits (the one their outfit does not hide)
     const b = N.banT[roll(N.nban)];
@@ -324,12 +333,15 @@ function buildGuest(N, rule, role, k, pass, prev, must) {
     if (a >= 0) {
       const other = a === a1 ? a2 : a1;
       t = (t & ~(3 << (a * 2)) & ~(3 << (other * 2))) | (traitOf(b, a) << (a * 2));
+      // (a big beard never hangs over a neck trait: the decoy's ONE banned trait stays, their own other one goes)
+      if (traitOf(t, TA_FACE) === T_BEARD && traitOf(t, TA_NECK)) t &= ~(3 << ((a === TA_FACE ? TA_NECK : TA_FACE) * 2));
+      if (other >= 0) { const ob = 1 << (other * 3 + traitOf(b, other) - 1); for (let q = 0; q < BODIES.length; q++) if (LOOK_T[q] & ob) lookAv |= 1 << q; }
       oDecoy = 1;
     }
   }
   // their body: the one rolled, stepped on until it bans nothing they wear (THE BAN TABLE)
   const body = roll(7);
-  oP = p; oT = t; oL = fitBody(body, p, t, AV) | (roll(8) << 3) | (roll(3) << 6);
+  oP = p; oT = t; oL = fitBody(body, p, t, AV | lookAv, NV) | (roll(8) << 3) | (roll(3) << 6);
 }
 
 function buildParty(N, i) {
@@ -343,7 +355,9 @@ function buildParty(N, i) {
   const prev = i > 0 ? mainItem(N, N.gP0[(i - 1) & LM]) : -1;
   // a PAIR: never the troublemaker, never under SAME AS LAST (nor the guest right before one: "the last guest" is ONE guest)
   const pairRoll = roll(100);
-  const pair = !ban && !ruleSame(rule) && !ruleSame(next) && (N.house === H_PAIRS || i >= T.pairsFrom) && pairRoll < (N.house === H_PAIRS ? T.pairAllPct : T.pairPct);
+  // (B2a-FIX 1: … and never on HANDS NIGHT, unless the lab forces PAIRS ALL NIGHT on it — two guests side by side, each with an open
+  //  umbrella, do not fit a doorway 0.78 m wide at any size worth judging: THE COMPATIBILITY TABLE's own reason, for every pair)
+  const pair = !ban && !ruleSame(rule) && !ruleSame(next) && (N.house === H_PAIRS || (i >= T.pairsFrom && FAMILIES[N.family].slot !== SL_BIG)) && pairRoll < (N.house === H_PAIRS ? T.pairAllPct : T.pairPct);
   let f = pair ? F_PAIR : 0;
   const must = ruleSame(next) === 1;   // the guest before a SAME AS LAST sign always wears one of tonight's main props: there is something to match
   if (ban) {
@@ -362,6 +376,8 @@ function buildParty(N, i) {
       const r = roll(100), vipPct = N.house === H_VIP ? T.vipRushPct : T.vipPct, decoyPct = N.house === H_DECOY ? T.decoyNightPct : T.decoyPct;
       if (i >= T.vipFrom && (!pair || i >= T.vipPairFrom) && r < vipPct) { role = 1; if (!pair) pass = roll(100) >= T.vipFail; }
       else if (N.nban && r < vipPct + decoyPct) { role = 2; if (!pair) pass = roll(100) < T.decoyPass; }
+      // (A PAIR STANDS SIDE BY SIDE WITH A CLEAR GAP: its first guest is one who can stand beside somebody, its second fits beside them)
+      NV = pair ? (g === 0 ? tooWide(NARROW) : tooWide(WIDE[N.gL0[m] & 7])) : 0;
       buildGuest(N, rule, role, 0, pass, prev, must);
       if (g === 0) AV |= 1 << (oL & 7);
       if (g === 0) { N.gP0[m] = oP; N.gT0[m] = oT; N.gL0[m] = oL; if (role === 1) f |= F_VIP_A; if (oDecoy) f |= F_DECOY_A; N.gP1[m] = 0; N.gT1[m] = 0; N.gL1[m] = 0; }
@@ -406,4 +422,37 @@ export function ruleWords(rule) {
   if (aw && bw) return `${PROPS[a].short} + ${PROPS[b].short} GET IN`;
   return `${PROPS[a].short} + NO ${PROPS[b].short}`;
 }
+// ---- WHAT DECIDED IT (B2a-FIX 1 — THE MISS CARD: it RINGS the deciding prop on the guest and names the RIGHT CALL) ------------------------
+/** what decided a call (explain()'s answer, module scratch): the guest of the party it is about (0 · 1 = a pair's second · −1 = both) ·
+ * the deciding prop (−1 = none: the star / the ban / "the same as last") · does that guest HAVE it · a second prop (a combined rule
+ * they pass on both terms; −1 = none) · the right call (1 = LET IN) · why (whyOf()'s) */
+export const WHAT = { g: 0, prop: -1, has: 0, prop2: -1, has2: 0, call: 0, why: 0 };
+/** one guest against a rule → the term that decides it: sets WHAT.prop / WHAT.has (+ prop2 when BOTH terms of a combined rule are met) */
+function term(N, rule, p, prev) {
+  WHAT.prop2 = -1; WHAT.has2 = 0;
+  if (ruleSame(rule)) { const it = mainItem(N, p); WHAT.prop = it >= 0 ? it : prev; WHAT.has = it >= 0 ? 1 : 0; return; }
+  const a = ruleA(rule), b = ruleB(rule), ha = (p >> a) & 1, hb = b >= 0 ? (p >> b) & 1 : 0;
+  if (ha !== ruleAW(rule) || b < 0) { WHAT.prop = a; WHAT.has = ha; return; }       // (the first term decides — or it is the only one)
+  if (hb !== ruleBW(rule)) { WHAT.prop = b; WHAT.has = hb; return; }                 // (… the second one breaks it)
+  WHAT.prop = a; WHAT.has = ha; WHAT.prop2 = b; WHAT.has2 = hb;                            // (both met: both are why)
+}
+/**
+ * WHAT DECIDED the right call for party i under a rule → WHAT (pure; the same verdict() the door uses). A VIP: their star. The
+ * troublemaker: the ban. A pair: the guest who breaks the rule (the first of two); both pass → guest −1.
+ */
+export function explain(N, i, rule) {
+  const m = i & LM, f = N.gF[m], prev = i > 0 ? mainItem(N, N.gP0[(i - 1) & LM]) : -1;
+  WHAT.call = verdict(N, i, rule); WHAT.why = vWhy; WHAT.g = 0; WHAT.prop = -1; WHAT.has = 0; WHAT.prop2 = -1; WHAT.has2 = 0;
+  if (f & F_BAN_M) return WHAT;
+  const pa = f & F_VIP_A ? 2 : passes(N, rule, N.gP0[m], prev);
+  if (!(f & F_PAIR)) {
+    if (pa === 2) { WHAT.prop = P_VIP; WHAT.has = 1; } else term(N, rule, N.gP0[m], prev);
+    return WHAT;
+  }
+  const pb = f & F_VIP_B ? 2 : passes(N, rule, N.gP1[m], prev);
+  if (pa && pb) { WHAT.g = -1; if (pa === 2 || pb === 2) { WHAT.g = pa === 2 ? 0 : 1; WHAT.prop = P_VIP; WHAT.has = 1; } else term(N, rule, N.gP0[m], prev); return WHAT; }
+  WHAT.g = pa ? 1 : 0; term(N, rule, WHAT.g ? N.gP1[m] : N.gP0[m], prev);
+  return WHAT;
+}
+
 export { FAMILIES, HOUSES, WEATHERS };

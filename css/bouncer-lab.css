@@ -82,24 +82,31 @@
 .bn-half[data-k='b'] .bn-ghost { animation: bn-hit-b 0.22s ease-out both; }
 @keyframes bn-hit-a { 0% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.55; transform: scale(1); } }
 @keyframes bn-hit-b { 0% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.55; transform: scale(1); } }
-/* a PAIR is at the rope: the reminder hangs right under the sign (where the eye already is; a pair stands lower: the room is free) */
-.bn-pair { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 213px); transform: translateX(-50%); padding: 3px 10px 2px; background: rgba(10, 6, 24, 0.94); border: 1.5px solid #ffe9a8; border-radius: 4px;
-  font-family: var(--font-display); font-weight: 900; font-size: 13px; line-height: 18px; letter-spacing: 0.08em; color: #ffe9a8; white-space: nowrap; pointer-events: none; }
+/* a PAIR is at the rope: the reminder hangs right under the sign (where the eye already is; a pair stands lower: the room is free).
+   B2a-FIX 1: A FOIL TEXT LINE — no box, no frame, never gold (a gold-edged box was a pill, and gold reads as a button). */
+.bn-pair { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 213px); transform: translateX(-50%);
+  font-family: var(--font-display); font-weight: 900; font-size: 13px; line-height: 18px; letter-spacing: 0.1em; padding-left: 0.1em; color: #e6ecff; white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 2px #05040f, 0 1px 0 #05040f, 0 -1px 0 #05040f, 1px 0 0 #05040f, -1px 0 0 #05040f, 0 0 10px rgba(170, 190, 255, 0.85); }
 .bn-pair[hidden] { display: none; }
 
-/* ---- THE BUZZER: a wrong call / TOO SLOW — a red edge + what you missed, for the half second the line stands still. Low on the
-   screen: the sign and the guest's props stay in view. */
+/* ---- THE MISS CARD (B2a-FIX 1: FAIR MISSES): a wrong call / TOO SLOW — a red edge + a SLIM card OFF THE GUEST, right under the sign
+   (the guest stays whole: the view RINGS the deciding prop on them), that names THE RIGHT CALL in big words ("NO COWBOY HAT → TURN
+   AWAY"). Up for the half second the line stands still; its words are set once, at the miss. `is-low` = this party reaches up to
+   the sign (an umbrella, a balloon, a tall hat): the card goes down between the two halves' words, over the rope. */
 .bn-buzz { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 5px var(--bad), inset 0 0 60px rgba(255, 60, 90, 0.55); }
 .bn-buzz.is-on { opacity: 1; }
-.bn-buzz-box { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: min(330px, calc(100vw - 30px)); box-sizing: border-box; transform: translateX(-50%); padding: 8px 12px 9px;
-  background: rgba(24, 4, 12, 0.94); border: 2px solid var(--bad); border-radius: 8px; text-align: center; }
-.bn-buzz-t { display: block; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 26px; letter-spacing: 0.14em; padding-left: 0.14em; color: #fff; }
-.bn-buzz-w { display: block; margin-top: 2px; font-weight: 700; font-size: 14px; line-height: 18px; letter-spacing: 0.04em; color: #ffd9de; }
+.bn-buzz-box { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 211px); width: min(340px, calc(100vw - 28px)); box-sizing: border-box; transform: translateX(-50%); padding: 4px 10px 5px;
+  background: rgba(24, 4, 12, 0.96); border: 2px solid var(--bad); border-radius: 6px; text-align: center; }
+.bn-buzz.is-low .bn-buzz-box { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); width: min(230px, calc(100vw - 170px)); }
+.bn-buzz-t { display: block; font-family: var(--font-display); font-weight: 900; font-size: 11px; line-height: 14px; letter-spacing: 0.2em; padding-left: 0.2em; color: #ffd9de; }
+.bn-buzz-w { display: block; font-family: var(--font-display); font-weight: 900; font-size: 16px; line-height: 20px; letter-spacing: 0.04em; color: #fff; }
+.bn-buzz.is-low .bn-buzz-w { font-size: 14px; line-height: 17px; }
 
 /* ---- BANNED TONIGHT: the troublemaker, once, for the first 2 s of every try (the figure is the canvas's; the words sit over it) */
 .bn-banned { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 216px); bottom: 0; pointer-events: none; text-align: center; text-shadow: 0 2px 0 #05040f, 0 0 12px #05040f; }
 .bn-banned[hidden] { display: none; }
-.bn-banned-t { display: block; font-family: var(--font-display); font-weight: 900; font-size: 27px; line-height: 32px; letter-spacing: 0.12em; padding-left: 0.12em; color: #fff; text-shadow: 0 0 12px var(--bad), 0 2px 0 #05040f; }
+/* (B2a-FIX 1: the title keeps to the MIDDLE of the street — at 27 px it ran into the HOTEL sign on the right) */
+.bn-banned-t { display: block; max-width: 250px; margin: 0 auto; font-family: var(--font-display); font-weight: 900; font-size: 21px; line-height: 26px; letter-spacing: 0.06em; padding-left: 0.06em; color: #fff; white-space: nowrap; text-shadow: 0 0 12px var(--bad), 0 2px 0 #05040f, 0 0 3px #05040f; }
 .bn-banned-foot { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: min(330px, calc(100vw - 30px)); box-sizing: border-box; transform: translateX(-50%); padding: 8px 12px 10px; background: rgba(24, 4, 12, 0.94); border: 2px solid var(--bad); border-radius: 8px; }
 .bn-banned-ws { display: block; }
 .bn-banned-ws.is-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }

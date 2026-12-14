@@ -35,7 +35,7 @@ export const FRAME_KEYS = Object.freeze(['n-idle', 'r-idle', 'rl-idle', 'n-idle@
 export const K_GLOW_L = 21, K_PHONE_L = 22, K_TRAIT = 23, NK = 32;
 export const PROP_KEYS = Object.freeze(['cap', 'cowboy', 'headphones', 'sunglasses', '', '', '', '', 'umbrella', 'skateboard', 'balloon', 'boombox',
   'glow', 'phone', 'ticket', 'parrot', 'green', 'pink', 'blue', 'orange', 'vip', 'glow-l', 'phone-l',
-  'mohawk', 'afro', 'pigtails', 'roundglasses', 'moustache', 'facepaint', 'scarf', 'bowtie', 'chain']);
+  'mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie', '']);   // (the traits: tuning.js TRAIT_KEYS, the same order)
 /** THE OUTFITS, in the engine's order (P_LEATHER … P_TRACK = 4 … 7 → 0 … 3), and the frames they are rendered for */
 export const OUTFIT_KEYS = Object.freeze(['leather', 'hoodie', 'hawaiian', 'tracksuit']), NO = 4;
 export const OUTFIT_FRAMES = Object.freeze(['n-idle', 'r-idle', 'n-idle@r', 'r-idle@r']);
@@ -46,6 +46,10 @@ export const NEED_HANDS = 1, NEED_JACKET = 2, NEED_ALL = 3;
 const NEED_OF = [0, NEED_HANDS, 0, NEED_HANDS, NEED_JACKET, 0];
 /** a table row: image slot (−1 = not there / not loaded) · x · y · w · h · dx · dy · dw · dh (+ a prop's ref frame) */
 export const SPN = 9, PRN = 10;
+/** THE PARTS (B2a-FIX 1 — the manifest's `parts`: where a body's own parts land on its three standing frames, measured WITHOUT hair;
+ * master px from the ground point): a row a body × an arm state — the face's box · the eyes' box · the skull's top · the right
+ * hand's box · the right wrist (x · y · its radius · the band's width) · the two shoulders · the neck · the chin */
+export const PTN = 28, PT_FACE = 0, PT_EYES = 4, PT_TOP = 8, PT_HAND_R = 10, PT_WRIST_R = 14, PT_SH_R = 18, PT_SH_L = 20, PT_NECK = 22, PT_CHIN = 24, PT_BROW = 26;
 /** how a prop is drawn on a frame (RK): not at all · as it was rendered · through its ride matrix (RM: cos · sin · tx · ty) */
 export const RIDE_NO = 0, RIDE_SAME = 1, RIDE_MOVE = 2;
 // a thing on the head / the neck / the chest sits (nearly) where it was rendered when its frame has no anchor; a thing on an arm does not
@@ -66,6 +70,8 @@ export function createPack() {
     SP: new Int32Array(NB * NF * SPN).fill(-1), PR: new Int32Array(NB * NK * PRN).fill(-1), RK: new Int8Array(NB * NK * NF), RM: new Float32Array(NB * NK * NF * 4),
     TN: new Int32Array(NB * NF * SPN).fill(-1), NT: new Int8Array(NB), OV: new Int32Array(NB * NO * NF * SPN).fill(-1),
     SL: new Int32Array(NB * 4), TOP: new Int32Array(NB), TALL: new Int32Array(NB),
+    // (THE PARTS · a prop's SOLID box (x0 · y0 · x1 · y1, master px; 0 0 0 0 = none) · has this body its parts · the rope's line: three points of it)
+    PT: new Float32Array(NB * 3 * PTN), PB: new Float32Array(NB * NK * 4), parts: new Int8Array(NB), RL: new Int32Array(6),
     street: null, streetW: 0, streetH: 0, streetHor: 0, door: null, rope: null, ropeN: 0, RP: new Int32Array(0),
   };
 }
@@ -175,7 +181,7 @@ function tintsOf(P, name, atlas, colours, own) {
 /** THE TABLES, from the manifest + the images that are in (built again when a night's own atlases arrive) */
 function build(P) {
   const man = P.man, D = Math.PI / 180;
-  P.SP.fill(0); P.PR.fill(0); P.RK.fill(0); P.RM.fill(0); P.TN.fill(-1); P.OV.fill(-1); P.NT.fill(0); P.tint.fill(null);
+  P.SP.fill(0); P.PR.fill(0); P.RK.fill(0); P.RM.fill(0); P.TN.fill(-1); P.OV.fill(-1); P.NT.fill(0); P.tint.fill(null); P.PT.fill(0); P.PB.fill(0); P.parts.fill(0); P.RL.fill(0);
   for (let b = 0; b < NB; b++) {
     const name = standIn(P, b), g = man.guests[name], at = g.atlas || {}, anchors = g.anchors || {}, props = g.props || {};
     for (let a = 0; a < NA; a++) P.img[b * NA + a] = (at[ATLAS_KEYS[a]] && P.got.get(at[ATLAS_KEYS[a]])) || null;
@@ -194,6 +200,15 @@ function build(P) {
       if (row(P.SP, o, v, slotOf(v)) && f < F_AWAY && P.SP[o + 6] < top) top = P.SP[o + 6];
     }
     P.TALL[b] = Math.round((g.tall || 1.7) * P.pxm);
+    // ---- THE PARTS of this body on its three standing frames (a pack without them: the view fits by the sprites alone)
+    if (g.parts && g.parts['n-idle']) {
+      P.parts[b] = 1;
+      for (let a = 0; a < 3; a++) {
+        const q = g.parts[FRAME_KEYS[a]] || g.parts['n-idle'], o = (b * 3 + a) * PTN;
+        P.PT.set(q.face, o + PT_FACE); P.PT.set(q.eyes, o + PT_EYES); P.PT.set(q.top, o + PT_TOP); P.PT.set(q.handR, o + PT_HAND_R); P.PT.set(q.wristR, o + PT_WRIST_R);
+        P.PT.set(q.shR, o + PT_SH_R); P.PT.set(q.shL, o + PT_SH_L); P.PT.set(q.neck, o + PT_NECK); P.PT.set(q.chin, o + PT_CHIN); P.PT.set(q.brow, o + PT_BROW);
+      }
+    }
     // ---- THE TINT LAYER: a row a body frame (its first place = the body: the image is the copy of the guest's colour)
     const tint = g.tint && typeof g.tint.key === 'string' && Array.isArray(g.tint.colours) && P.img[b * NA + 5] ? tintsOf(P, name, P.img[b * NA + 5], g.tint.colours, Object.values(at).filter(f => f === at.t).length === 1) : null;
     if (tint && tint.length) {
@@ -209,6 +224,7 @@ function build(P) {
     for (let k = 0; k < NK; k++) {
       const key = PROP_KEYS[k], pr = key && props[key], o = (b * NK + k) * PRN;
       if (!pr || !pr.s || !row(P.PR, o, pr.s, slotOf(pr.s))) { P.PR[o] = -1; continue; }
+      if (Array.isArray(pr.b)) P.PB.set(pr.b, (b * NK + k) * 4);
       if (P.PR[o + 6] < top) top = P.PR[o + 6];
       const ref = Math.max(0, FRAME_KEYS.indexOf(pr.ref)), A = anchors[pr.ref] && anchors[pr.ref][pr.bone];
       P.PR[o + 9] = ref;
@@ -235,6 +251,7 @@ function build(P) {
   P.street = null; P.door = null; P.rope = null; P.ropeN = 0;
   if (front.street && P.got.get(front.street.file)) { P.street = P.got.get(front.street.file); P.streetW = front.street.w || wOf(P.street); P.streetH = front.street.h || hOf(P.street); P.streetHor = front.street.horizon || 0; }
   if (front.door && P.got.get(front.door.file)) P.door = P.got.get(front.door.file);
+  if (front.rope && Array.isArray(front.rope.line)) P.RL.set(front.rope.line.map(Math.round));   // (THE TIMER's: left post · the middle's control point · right post)
   if (front.rope && front.rope.sprites && P.got.get(front.rope.file)) {
     let n = 0; while (front.rope.sprites[`rope${n}`]) n++;
     if (n) {

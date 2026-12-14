@@ -20,7 +20,7 @@
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, packLog, unpackLog, multOf, walkOf, winOf,
   MODE_CLOCK, MODE_COUNT, PH_INTRO, PH_WALK, PH_WAIT, EV_RIGHT, EV_WRONG, EV_SLOW, EV_NEXT, EV_FLICK, EV_RULE, EV_OVER, EV_START } from './engine.js';
-import { createNight, resetNight, ensureSched, ruleWords, ruleB, ruleBW, ruleSame, traitOf, mainItem, LM, F_PAIR, FAMILIES, HOUSES, WEATHERS, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED } from './night.js';
+import { createNight, resetNight, ensureSched, ruleWords, ruleB, ruleBW, ruleSame, traitOf, mainItem, explain, LM, F_PAIR, FAMILIES, HOUSES, WEATHERS, WHY_VIP, WHY_BANNED } from './night.js';
 import { TUNE, TICK_HZ, TRAITS, PROPS, IN_NONE, IN_AWAY, IN_LET, P_CAP, P_VIP } from './tuning.js';
 import { createBot, resetBot, botInput, SKILLS } from './bot.js';
 import { createView } from './view.js';
@@ -131,7 +131,7 @@ const panel = h('div.bn-panel', { id: 'bn-panel', hidden: true }, h('h3.bn-panel
 // ---- the run. THE VIEW: the rendered guests (their pack loads first) — or B1's grey boxes (`?grey`, or a pack that did not load)
 const R = createRun(), pack = createPack();
 let view = null, packFail = '';
-let state = 'boot', bot = null, raf = 0, frameNo = 0, pairUp = false, held = -1, lastDark = -1, lastWhy = '', lastStrike = '', ghost = null, gAt = 0, paused = false;
+let state = 'boot', bot = null, raf = 0, frameNo = 0, pairUp = false, held = -1, lastDark = -1, lastWhy = '', lastStrike = '', missRule = -1, ghost = null, gAt = 0, paused = false;
 // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds)
 const NUM = new Float64Array(4), ACC = 0, LAST = 1, PANEL_AT = 2;
 // THE PRESS QUEUE: every tap queued in order as its event lands; a tick takes the head once the door takes calls
@@ -264,7 +264,7 @@ function end() {
   if (!ghost && !bot && r.score > best) { best = r.score; try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ } }
   eNum.textContent = String(r.score); eIn.textContent = String(r.lets); eOut.textContent = String(r.aways); eBest.textContent = String(r.best);
   const secs = Math.floor(r.endTick / TICK_HZ); eTime.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`; eTop.textContent = ghost || bot ? '—' : String(best);   // (a bot's / a played-back run is not yours)
-  eCause.textContent = `${r.wrongs} wrong call${r.wrongs === 1 ? '' : 's'} · ${r.slows} too slow`; eWhy.textContent = `The last strike: ${lastStrike}. ${lastWhy}`;
+  eCause.textContent = `${r.wrongs} wrong call${r.wrongs === 1 ? '' : 's'} · ${r.slows} too slow`; eWhy.textContent = `The last strike: ${lastStrike} — ${lastWhy} (the sign said ${missRule >= 0 ? ruleWords(missRule) : '…'})`;
   window.__bn.last = { seed, ...r, log, same, line, ghost: !!ghost };
   window.__bn.runs++;
   ghost = null;
@@ -274,9 +274,30 @@ function end() {
 function autoGo() { begin(); start(); }
 
 // ---- what a tick did → the screen (a DOM write only when something happened)
-function whyWords(why, rule) {
-  return why === WHY_VIP ? 'A VIP: the gold star always gets in' : why === WHY_BANNED ? 'BANNED TONIGHT: always turn them away'
-    : why === WHY_PASS ? `They match the sign (${ruleWords(rule)})` : why === WHY_BREAK ? `They don’t match the sign (${ruleWords(rule)})` : 'A pair: BOTH must pass';
+/**
+ * THE MISS CARD's words (B2a-FIX 1): what the guest HAS / HAS NOT → THE RIGHT CALL — "NO COWBOY HAT → TURN AWAY", "GREEN WRISTBAND →
+ * LET IN", a pair: which guest. Never "they don't match the sign". `x` = night.js#explain's answer for the party, under the rule
+ * the miss was judged by; the words are made ONCE, at the miss.
+ */
+function callWords(x, rule) {
+  const call = x.call ? 'LET IN' : 'TURN AWAY', one = (p, has) => `${has ? '' : 'NO '}${PROPS[p].one}`;
+  if (x.why === WHY_BANNED) return `BANNED TONIGHT → ${call}`;
+  const who = x.g < 0 ? 'BOTH: ' : (R.N.gF[R.evG & LM] & F_PAIR) ? `${x.g ? 'RIGHT' : 'LEFT'} GUEST: ` : '';
+  if (x.why === WHY_VIP && x.prop === P_VIP) return `${who === 'BOTH: ' ? '' : who}VIP STAR → ${call}`;
+  if (ruleSame(rule)) return `${who}${x.call ? `SAME ${x.prop >= 0 ? PROPS[x.prop].one : 'THING'} AS LAST` : 'NOT THE SAME AS LAST'} → ${call}`;
+  return `${who}${one(x.prop, x.has)}${x.prop2 >= 0 ? ` + ${one(x.prop2, x.has2)}` : ''} → ${call}`;
+}
+/** … and THE RING(s) on the guest: round the deciding prop — dashed where a missing one would be (the sprite view's; the grey boxes have none) */
+function ringIt(i, x) {
+  if (!view.ring) return false;
+  view.ring(0);
+  const pair = (R.N.gF[i & LM] & F_PAIR) !== 0, who = x.g < 0 ? [0, 1] : [x.g];
+  for (const g of who) {
+    if (g === 1 && !pair) continue;
+    if (x.why === WHY_BANNED) { view.where(i, g, -1, 0); view.ring(1, false); } else if (x.prop >= 0) { view.where(i, g, x.prop, x.has); view.ring(1, !x.has); }
+  }
+  // (does this party reach up to the sign — an umbrella, a balloon, a tall hat: then the card goes down over the rope, never over a prop)
+  return view.top(i) < view.G.signB + 60;
 }
 function onTick(g, now) {
   const ev = R.ev;
@@ -286,7 +307,11 @@ function onTick(g, now) {
   if (ev & EV_RIGHT) { view.call(g, R.evSide, 1, now); hudAll(); }
   if (ev & (EV_WRONG | EV_SLOW)) {
     held = g;
-    lastStrike = ev & EV_SLOW ? 'TOO SLOW' : 'WRONG CALL'; lastWhy = whyWords(R.evWhy, R.rule);
+    // (THE MISS CARD: its words + its ring are made HERE, once, from the rule the miss was judged by — R.rule can not change under
+    //  it: the engine takes no rule change while the buzzer holds the line; a change that is due starts as the next party steps up)
+    const x = explain(R.N, g, R.rule);
+    lastStrike = ev & EV_SLOW ? 'TOO SLOW' : 'WRONG CALL'; lastWhy = callWords(x, R.rule); missRule = R.rule;
+    buzz.classList.toggle('is-low', ringIt(g, x));
     buzzT.textContent = lastStrike; buzzW.textContent = lastWhy; buzz.classList.add('is-on');   // (up for as long as the line stands: the engine's own half second)
     hudAll();
   }
@@ -383,14 +408,14 @@ function howPics() {
   const draw = (cv, p, t, only, v) => { const c = cv.getContext('2d'), k = 128 / v[2]; c.setTransform(k, 0, 0, k, 64 - v[0] * k, 64 - v[1] * k); drawFigure(c, p, t, 0, only, false); };
   draw(picSign, 1 << P_CAP, 0, P_CAP, ICON[P_CAP]); draw(picVip, 1 << P_VIP, 0, P_VIP, ICON[P_VIP]); draw(picBan, 0, 1 | (1 << 2), -1, [0, 6, 30]);
 }
-window.__bn = { R, meter, readMeter, sprites: pack, packInfo: () => packInfo(pack), last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get view() { return view; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
+window.__bn = { R, meter, readMeter, get miss() { return { on: buzz.classList.contains('is-on'), low: buzz.classList.contains('is-low'), title: buzzT.textContent, words: buzzW.textContent, rule: missRule, sign: signW.textContent + (signW2.textContent ? ` ${signW2.textContent}` : '') }; }, sprites: pack, packInfo: () => packInfo(pack), last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get view() { return view; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
 /** the first screen — once the guests are in (the cards wait for them) */
 function first() {
   if (auto) autoGo(); else if (!howOff || q.get('how') === '1') setState('how'); else showNight();
 }
 function boot() {
   app.replaceChildren(stage, hud, shade, loadEl, howCard, nightCard, endCard, tab, panel);
-  view = GREY ? createGreyView(stage, signC, { dpr: int('dpr', 2) }) : createView(stage, signC, pack, { dpr: int('dpr', 2) });
+  view = GREY ? createGreyView(stage, signC, { dpr: int('dpr', 2) }) : createView(stage, signC, pack, { dpr: int('dpr', 2), old: q.get('layout') === 'old', next: q.get('next') === 'colour' });
   pack.onprogress = paintLoad;
   peek(); view.night(R.N);
   relayout(); howPics();

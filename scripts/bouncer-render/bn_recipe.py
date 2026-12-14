@@ -27,11 +27,11 @@ def raised(side=-1, P=None):
         L1, L2 = P['L1'], P['L2']
         u = T - S_; d = min(u.length, (L1 + L2) * 0.985); u.normalize()
         a_ = (L1 * L1 - L2 * L2 + d * d) / (2 * d); h = math.sqrt(max(1e-6, L1 * L1 - a_ * a_))
-        pole = Vector((x * 0.55, 0.25, -1.0)); pole = (pole - u * pole.dot(u)).normalized()
+        pq = P.get('pole', (0.55, 0.25, -1.0)); pole = Vector((x * pq[0], pq[1], pq[2])); pole = (pole - u * pole.dot(u)).normalized()
         E = S_ + u * a_ + pole * h; Wr = S_ + u * d
         up = aim((x, 0, 0), E - S_, 0)
         fo = aim((x, 0, 0), Wr - E, P.get('froll', 80) * -x)
-        ha = aim((x, 0, 0), (Wr - E).normalized() + Vector((0, 0.04, 0.10)), P.get('hroll', 80) * -x)
+        hb = P.get('hbend', (0, 0.04, 0.10)); ha = aim((x, 0, 0), (Wr - E).normalized() + Vector((x * hb[0], hb[1], hb[2])), P.get('hroll', 80) * -x)
     else:
         up = aim((x, 0, 0), (x * P.get('ux', 0.02), P.get('uy', -0.24), P.get('uz', -0.95)), 0)
         fo = aim((x, 0, 0), (x * P.get('fx', -0.18), P.get('fy', -0.40), P.get('fz', 0.90)), P.get('froll', 80) * -x)

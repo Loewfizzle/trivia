@@ -120,8 +120,11 @@ def outfit_nodes(nt, kind, P):
     return b.outputs[0], mask
 
 _saved = []
-def wear(kind, P, objs):
-    """mix the outfit into every material the masked meshes use (un-done by strip())"""
+def wear(kind, P, objs, matte=False):
+    """mix the outfit into every material the masked meshes use (un-done by strip()). `matte` = THE GARMENT'S MATTE (B2a-FIX 1):
+    the outfit's part is plain white light, everything else a holdout — the picture's alpha is then exactly the garment, as the
+    camera sees it (a hand in front of the chest cuts it). The pack lays the outfit on OPAQUE through this matte: B2a kept "what
+    changed against the plain frame", and where a mint hoodie was near the cream of the jumper under it, the jumper showed through."""
     strip()
     done = set()
     for o in objs:
@@ -138,7 +141,12 @@ def wear(kind, P, objs):
             ma = nt.nodes.new('ShaderNodeAttribute'); ma.attribute_name = mask
             fac = N(nt).gt(ma.outputs['Fac'], 0.5)
             mix = nt.nodes.new('ShaderNodeMixShader')
-            nt.links.new(fac, mix.inputs[0]); nt.links.new(src, mix.inputs[1]); nt.links.new(sh, mix.inputs[2])
+            if matte:
+                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1, 1, 1, 1); em.inputs['Strength'].default_value = 1.0
+                ho = nt.nodes.new('ShaderNodeHoldout')
+                nt.links.new(fac, mix.inputs[0]); nt.links.new(ho.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2])
+            else:
+                nt.links.new(fac, mix.inputs[0]); nt.links.new(src, mix.inputs[1]); nt.links.new(sh, mix.inputs[2])
             nt.links.new(mix.outputs[0], out.inputs['Surface'])
             _saved.append((m, out, src, [x for x in nt.nodes if x not in before]))
 

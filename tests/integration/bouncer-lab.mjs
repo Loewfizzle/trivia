@@ -1,5 +1,5 @@
 // THE BOUNCER B1 — THE LAB in a real browser (docs/bouncer.md "THE PROOFS"; the page: /bouncer-lab — js/games/bouncer/lab.js).
-//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,shots,speed,alloc,webkit] [--secs=20]
+//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,miss,timer,shots,speed,alloc,webkit · review] [--layout=old] [--secs=20]
 // The page is the LOCAL server's (a plain scripts/serve.mjs — no emulators: NEVER THE LIVE SITE). A pass's screenshots go to
 // Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens; it asks NOTHING of a server (no /api, no database, no socket — the request list); the LAB tab, the panel
@@ -509,42 +509,8 @@ if (want('layout')) {
     let worst = null;
     for (const G2 of g.guests) for (const p of [{ key: 'the body', top: G2.tall }, ...G2.props]) if (!worst || yOf(p.top) < worst.y) worst = { y: yOf(p.top), who: `${G2.name}'s ${p.key}` };
     ok(worst.y >= signB && g.guests.every(G2 => yOf(G2.top) >= signB), `LAYOUT ${w}: nothing any guest wears reaches the sign — the tallest thing in the pack (${worst.who}, ${(( H + KNEE * k - worst.y) / k).toFixed(2)} m) tops out ${(worst.y - signB).toFixed(1)} pt under it${g.guests.filter(G2 => yOf(G2.top) < signB).map(G2 => ` · ${G2.name}'s own top (any frame, any thing) is ${(signB - yOf(G2.top)).toFixed(1)} pt INTO the sign (${(G2.top / g.pxm).toFixed(2)} m)`).join('')}`);
-    // ---- THE NEXT GUEST reads behind the one at the rope — measured for EVERY ordered pair (front, next) from the guests' own measures
-    // (the pack's `m`: the skull's width, the shoulders' half-width + height, the eyes' height — metres): the share of the next guest's
-    // SKULL that shows beside the front guest (beside their skull when it stands above their shoulders, beside their shoulders + arms
-    // when it does not). THE CAMERA IS 1.25 m UP: a SHORT next guest behind a BROAD, TALL one is behind their shoulder — that pair is
-    // not pre-read (the rope is where a guest is judged; reading ahead is a bonus). Held: the HEAD PROPS' own spot is clear for most
-    // of the cast — the median pair shows ≥ 90 % of the skull, at most a third of the pairs show under half, and the pairs are named.
-    const shares = [], hid = [];
-    for (const A of g.guests) for (const B2 of g.guests) {
-      if (!A.m || !B2.m) continue;
-      const zB = g.eye + (B2.m.eye - g.eye) * NS, half = B2.m.skull / 2 * NS, xB = NX * Q / k;
-      const cover = zB > A.m.shz + 0.02 ? A.m.skull / 2 : A.m.sh + 0.07;
-      const c = Math.max(0, Math.min(1, (xB + half - cover) / (2 * half)));
-      shares.push(c); if (c < 0.5) hid.push(`${B2.name} behind ${A.name}`);
-    }
-    shares.sort((a, b2) => a - b2);
-    const med = shares.length ? shares[shares.length >> 1] : 0;
-    ok(shares.length === g.guests.length ** 2 && med >= 0.9 && hid.length <= shares.length / 3, `LAYOUT ${w}: the NEXT guest reads behind — the median pair shows ${(med * 100).toFixed(0)} % of the next guest's skull beside the one at the rope; ${hid.length} of ${shares.length} pairs show under half (${hid.join(' · ') || 'none'})`);
-    // ---- THE RAISED WRIST STAYS ON THE SCREEN: what a rule reads there — a cuff, the VIP band, the ticket (the glow sticks + the phone
-    // on HANDS NIGHT) — must show at least 85 % of its width: at the rope, as the NEXT guest, in a pair. (The BIG things — an umbrella is
-    // 0.9 m wide on a 0.92 m screen — are named, not judged.)
-    const SMALL = ['green', 'pink', 'blue', 'orange', 'vip', 'ticket', 'glow', 'phone'], BIGS = ['umbrella', 'skateboard', 'balloon', 'boombox'];
-    // (the edge = the screen's, or THE DOORWAY's jamb when the pack brings one: a hand behind the brick is not read)
-    const edge = g.open ? Math.min(W / 2, W / 2 - g.open[0], g.open[1] - W / 2) : W / 2;
-    if (g.open) console.log(`     (THE DOORWAY at ${w}: its opening ${pt(g.open[0])} – ${pt(g.open[1])} pt at wrist height — ${(2 * edge / k).toFixed(2)} m of the rope plane shows between the jambs, of the screen's ${(W / k).toFixed(2)} m)`);
-    const cut = (p, cx, sc) => { const out = cx + -p.x0 * sc * m, inn = cx + -p.x1 * sc * m; return Math.max(0, Math.min(1, (out - edge) / (out - inn))); };   // the share of its width past the edge
-    for (const [where, cx, sc] of [['AT THE ROPE', 0, 1], ['AS THE NEXT GUEST', NX * Q, NS], ['IN A PAIR at the rope', PG * Q, PS]]) {
-      const off = [], big = [];
-      for (const G2 of g.guests) {
-        const bad = G2.props.filter(p => SMALL.includes(p.key) && cut(p, cx, sc) > 0.15).map(p => `${p.key} ${(cut(p, cx, sc) * 100).toFixed(0)} %`);
-        if (bad.length) off.push(`${G2.name} (wrist ${pt(cx + G2.wrist * sc * m - edge)} · fist ${pt(cx + G2.hand * sc * m - edge)} pt past the edge): ${bad.join(' · ')}`);
-        const bb = G2.props.filter(p => BIGS.includes(p.key) && cut(p, cx, sc) > 0.15).map(p => `${p.key} ${(cut(p, cx, sc) * 100).toFixed(0)} %`);
-        if (bb.length) big.push(`${G2.name}: ${bb.join(' · ')}`);
-      }
-      ok(off.length === 0, `LAYOUT ${w}: ${where} every cuff / band / ticket / small hand thing shows ≥ 85 % of its width${off.length ? ` — CUT OFF at the edge: ${off.join(' | ')}` : ''}`);
-      if (big.length) console.log(`     (${where}, ${w} wide — the big things past the edge, named not judged: ${big.join(' | ')})`);
-    }
+    // (B2a-FIX 1: where a party stands — the next guest, a pair, a wide guest, the doorway's edges — is THE FIT's, and `--only=cover`
+    //  holds it over full nights: NOTHING COVERS WHAT YOU JUDGE)
     const hit = (a, b2) => a[0] < b2[2] && b2[0] < a[2] && a[1] < b2[3] && b2[1] < a[3];
     ok(!hit(g.hudL, g.sign) && !hit(g.hudR, g.sign) && !hit(g.hudL, g.tab) && !hit(g.hudL, g.hudR) && g.hudR[2] <= W - 44 && g.hudL[0] >= 44, `LAYOUT ${w}: the HUD — score + streak left, strikes + speed right — clear of the sign, the LAB tab and both 44 pt corners`);
     ok(g.sign[0] >= 8 && g.sign[2] <= W - 8 && g.wordsIn && g.labA[0] >= 8 && g.labL[2] <= W - 4 && !hit(g.labA, g.labL) && g.ghostA[3] <= g.labA[1] + 2 && g.labA[3] <= H, `LAYOUT ${w}: the sign inside the screen, its words on one line; TURN AWAY + LET IN in their corners under their marks`);
@@ -573,17 +539,233 @@ if (want('layout')) {
         for (let k = 0; k < S.NK; k++) { if (k === S.K_GLOW_L || k === S.K_PHONE_L || P.PR[(b * S.NK + k) * S.PRN] < 0 || (k < 21 && (T.BAN[b] & (1 << k))) || (k >= S.K_TRAIT && (T.BAN_T[b] & (1 << (k - S.K_TRAIT))))) continue; const up = -P.PR[(b * S.NK + k) * S.PRN + 6]; if (up > bt) { bt = up; best = k; } }
         const tr = best >= S.K_TRAIT ? best - S.K_TRAIT : -1;
         N.gF[0] = 0; N.gL0[0] = b; N.gP0[0] = best >= 0 && best < 21 ? 1 << best : 0; N.gT0[0] = tr >= 0 ? ((tr % 3) + 1) << (((tr / 3) | 0) * 2) : 0;
-        v.pose(N, 0, 1);
-        out.push({ name, thing: best >= 0 ? S.PROP_KEYS[best] : 'nothing', want: Math.max(bt, P.TALL[b]), hair: P.TALL[b] >= bt, row: topRow() });   // (hair: the guest's own groomed hair is the tallest thing — its tip is a wisp of strands, its first SOLID pixel sits well under the box's top)
+        const sFit = v.pose(N, 0, 1);
+        out.push({ name, thing: best >= 0 ? S.PROP_KEYS[best] : 'nothing', want: Math.max(bt, P.TALL[b]), hair: P.TALL[b] >= bt, row: topRow(), s: sFit });   // (hair: the guest's own groomed hair is the tallest thing — its tip is a wisp of strands, its first SOLID pixel sits well under the box's top)
       }
       v.pose(N, 0, 0);
       return { out, i: v.info(), pxm: P.pxm };
     });
-    const m2 = px.i.k / px.pxm, low = px.out.map(o => ({ ...o, y: o.row / px.i.dpr, calc: px.i.H + 0.48 * px.i.k - o.want * m2 }));
+    // (THE FIT: a guest wider than the doorway stands a step back — their top is lower by their own scale)
+    const m2 = px.i.k / px.pxm, low = px.out.map(o => ({ ...o, y: o.row / px.i.dpr, calc: px.i.yh + 1.25 * px.i.k * o.s - o.want * m2 * o.s }));
     // (a sprite's first rows are soft — a hair tip, a prop's bright edge: the first SOLID pixel sits a few pt under its box's top, never over it)
     ok(low.every(o => o.row >= 0 && o.y >= o.calc - 1 && o.y - o.calc <= (o.hair ? 30 : 6) && o.y >= px.i.signB), `LAYOUT ${w}: the DRAWN pixels agree — ${low.map(o => `${o.name} in ${o.thing}: the highest pixel at ${o.y.toFixed(1)} pt (the tables say ${o.calc.toFixed(1)})`).join(' · ')} — all under the sign's ${px.i.signB}`);
     noErrors(r, `LAYOUT ${w} (pixels)`);
     await r.close();
+  }
+}
+
+// ---- NOTHING COVERS WHAT YOU JUDGE (B2a-FIX 1 — docs/testing.md): over FULL NIGHTS at 390 / 402 / 430, for EVERY party as it stands at
+// the rope: each guest's FACE box + every RULE PROP's box is (1) inside the screen, under the sign, (2) not behind THE DOORWAY's
+// jamb, (3) not overlapped by another guest's pixels or by the rope (a pair's second guest and the rope are drawn after: the PIXELS
+// of those sprites inside the box are counted), and (4) the party's edges are inside the doorway. `view.probe()` is the view's own
+// layout (the same fit() the frame draws from) — and three LIVE frames a size prove the canvas agrees with it.
+// `--layout=old` = B2a's places (`?layout=old`): the same test, RED.
+const OLD_LAYOUT = argv.includes('--layout=old');
+async function coverNight(t, family, house, seeds, parties) {
+  return t.p.evaluate(async (family, house, seeds, parties) => {
+    const NT = await import('/js/games/bouncer/night.js'), T = await import('/js/games/bouncer/tuning.js');
+    const v = window.__bn.view, P = window.__bn.sprites, N = NT.createNight(), bad = [], seen = { parties: 0, pairs: 0, boxes: 0, small: 1, next: 0, colour: 0 };
+    const dc = document.querySelector('.bn-door'), dctx = dc && !dc.hidden ? dc.getContext('2d') : null, dpr = v.info().dpr;
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    const solid = (img, s, box) => {      // the share of `box` (CSS px) that one sprite covers with solid pixels
+      const w = Math.max(1, Math.ceil(box[2])), h = Math.max(1, Math.ceil(box[3]));
+      cv.width = w; cv.height = h; cx.setTransform(s.m[0], s.m[1], s.m[2], s.m[3], s.m[4] - box[0], s.m[5] - box[1]);
+      cx.drawImage(img, s.src[0], s.src[1], s.src[2], s.src[3], s.dst[0], s.dst[1], s.dst[2], s.dst[3]);
+      const d = cx.getImageData(0, 0, w, h).data; let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++;
+      return n / (w * h);
+    };
+    const aabb = s => { const xs = [], ys = []; for (const [x, y] of [[s.dst[0], s.dst[1]], [s.dst[0] + s.dst[2], s.dst[1]], [s.dst[0], s.dst[1] + s.dst[3]], [s.dst[0] + s.dst[2], s.dst[1] + s.dst[3]]]) { xs.push(s.m[0] * x + s.m[2] * y + s.m[4]); ys.push(s.m[1] * x + s.m[3] * y + s.m[5]); } return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    for (const seed of seeds) {
+      NT.resetNight(N, seed, T.TUNE, { family, house });
+      v.night(N);
+      for (let i = 0; i < parties; i++) {
+        NT.ensureLine(N, i + 8);
+        const pr = v.probe({ i }); seen.parties++; if (pr.pair) seen.pairs++; if (pr.s < seen.small) seen.small = pr.s;
+        const who = `seed ${seed} party ${i}${pr.pair ? ' (a pair)' : ''}`;
+        if (pr.edges[0] < pr.open[0] - 1 || pr.edges[1] > pr.open[1] + 1) bad.push(`${who}: the party is ${Math.round(pr.edges[1] - pr.edges[0])} pt wide at × ${pr.s.toFixed(2)} — ${Math.round(Math.max(pr.open[0] - pr.edges[0], pr.edges[1] - pr.open[1]))} pt past the doorway`);
+        if (pr.pair && pr.guests[1].own.length && pr.guests[0].own.length) {
+          const a = pr.guests[0].own.map(aabb), b = pr.guests[1].own.map(aabb), gap = Math.min(...b.map(q => q[0])) - Math.max(...a.map(q => q[2]));
+          if (gap < 0.03 * pr.k) bad.push(`${who}: the two stand ${gap.toFixed(1)} pt apart (a clear gap: ${(0.03 * pr.k).toFixed(0)} pt at least)`);
+        }
+        pr.guests.forEach((g, gi) => {
+          for (const j of g.judge) {
+            const b = j.box, what = `${who}: ${T.BODIES[g.body]}'s ${j.what}`; seen.boxes++;
+            if (b[0] < 0 || b[0] + b[2] > pr.W || b[1] < pr.signB || b[1] + b[3] > pr.H) { bad.push(`${what} is off the screen / in the sign (x ${Math.round(b[0])}…${Math.round(b[0] + b[2])} · y ${Math.round(b[1])}…${Math.round(b[1] + b[3])})`); continue; }
+            if (dctx) {      // THE DOORWAY's jamb over it
+              const d = dctx.getImageData(Math.floor(b[0] * dpr), Math.floor(b[1] * dpr), Math.max(1, Math.ceil(b[2] * dpr)), Math.max(1, Math.ceil(b[3] * dpr))).data; let n = 0;
+              for (let q = 3; q < d.length; q += 4) if (d[q] > 128) n++;
+              if (n / (d.length / 4) > 0.03) bad.push(`${what} is ${(100 * n / (d.length / 4)).toFixed(0)} % behind the doorway's jamb`);
+            }
+            for (const s of g.over) {      // what is drawn AFTER this guest: a pair's second guest · the rope
+              const q = aabb(s);
+              if (q[0] >= b[0] + b[2] || q[2] <= b[0] || q[1] >= b[1] + b[3] || q[3] <= b[1]) continue;
+              const img = s.img === 'rope' ? P.rope : P.img[s.img], c = solid(img, s, b);
+              if (c > 0.04) bad.push(`${what} is ${(c * 100).toFixed(0)} % covered by ${s.img === 'rope' ? 'the rope' : 'the other guest of the pair'}`);
+            }
+          }
+          void gi;
+        });
+        if (!pr.next.pair) { seen.next++; if (pr.next.colour) seen.colour++; }
+      }
+    }
+    return { bad, seen };
+  }, family, house, seeds, parties);
+}
+if (want('cover')) {
+  const FAM = ['head', 'hands', 'jacket', 'wrist'];
+  for (const [w, h] of SIZES) {
+    let all = [], n = { parties: 0, pairs: 0, boxes: 0, small: 1, next: 0, colour: 0 };
+    for (let f = 0; f < 4; f++) {
+      // (a night's own atlases must be in: the page is opened on that family — then every party of 3 nights + 1 PAIRS ALL NIGHT is probed)
+      const t = await open(`seed=7&house=plain&family=${FAM[f]}${OLD_LAYOUT ? '&layout=old' : ''}`, { w, h });
+      ok(await waitFor(t.p, READY), `COVER ${w}: ${FAM[f]} night's page`);
+      for (const [house, seeds, parties] of [[0, [11, 12, 13], 160], [f === 1 ? 0 : 1, [21, 22], 120]]) {
+        const r = await coverNight(t, f, house, seeds, parties);
+        all = all.concat(r.bad.map(x => `${FAM[f]}: ${x}`)); for (const k of ['parties', 'pairs', 'boxes', 'next', 'colour']) n[k] += r.seen[k]; n.small = Math.min(n.small, r.seen.small);
+      }
+      noErrors(t, `COVER ${w} ${FAM[f]}`);
+      await t.close();
+    }
+    ok(all.length === 0 && n.parties > 2000 && n.pairs > 150, `COVER ${w}: NOTHING COVERS WHAT YOU JUDGE — ${n.parties} parties (${n.pairs} pairs), ${n.boxes} face + rule-prop boxes: all inside the screen + the doorway, none overlapped by another guest or the rope; the smallest party stands at × ${n.small.toFixed(2)}; the NEXT guest was in colour for ${n.colour} of ${n.next}${all.length ? ` — ${all.length} WRONG: ${all.slice(0, 6).join(' | ')}` : ''}`);
+  }
+  // ---- … and the LIVE canvas agrees with the probe: a party held at the rope — its drawn pixels end where the probe says its edges are
+  if (!OLD_LAYOUT) for (const [w, h] of SIZES) {
+    const t = await open('seed=31&house=pairs&family=head&bot=ace', { w, h });
+    ok(await waitFor(t.p, READY), `COVER ${w}: the live page`);
+    await holdAt(t.p, 'R.ph === 2 && R.wn < R.win - 4 && R.i >= 3 && (R.N.gF[R.i & 63] & 1)');
+    ok(await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', 90000), `COVER ${w}: a pair held at the rope`);
+    await sleep(500);   // (the leavers are gone: only the queue is on the canvas)
+    const live = await t.p.evaluate(() => {
+      const v = window.__bn.view, pr = v.probe(window.__bn.R), c = document.querySelector('.bn-line'), dpr = v.info().dpr, top = v.top(window.__bn.R.i);
+      // the canvas, in the band between the party's top and its shoulders (above the rope + the queue's far heads are behind): the solid columns
+      const y0 = Math.round((top + 4) * dpr), y1 = Math.round((top + 0.30 * pr.k) * dpr), d = c.getContext('2d').getImageData(0, y0, c.width, y1 - y0).data;
+      let rowTop = -1; const full = c.getContext('2d').getImageData(0, 0, c.width, Math.round((top + 6) * dpr)).data;
+      for (let i = 3; i < full.length; i += 4) if (full[i] > 200) { rowTop = ((i >> 2) / c.width) | 0; break; }
+      void d;
+      return { top, rowTop: rowTop / dpr, signB: pr.signB, timer: pr.timer, wn: window.__bn.R.wn, win: window.__bn.R.win };
+    });
+    ok(live.rowTop >= live.signB && Math.abs(live.rowTop - live.top) <= 8, `COVER ${w}: the LIVE canvas agrees — the pair's highest drawn pixel at ${live.rowTop.toFixed(1)} pt, the probe's ${live.top.toFixed(1)}`);
+    noErrors(t, `COVER ${w} live`);
+    await t.close();
+  }
+}
+
+// ---- FAIR MISSES + THE TIMER (B2a-FIX 1): THE MISS CARD is OFF the guest, names THE RIGHT CALL, rings the deciding prop; THE RULE IS
+// FROZEN under it (a miss on the LAST guest before a scheduled change: the card + the sign stay on the old rule until the card clears,
+// THEN the sign flickers); THE TIMER's drawn share = the engine's own window, within a tick.
+if (want('miss')) {
+  for (const [w, h] of SIZES) {
+    // `layer=2` starts two guests before the FIRST rule change; nobody taps: both guests are TOO SLOW — the 2nd is the last under the old sign
+    const t = await open('seed=7&house=plain&family=head&layer=2', { w, h });
+    ok(await waitFor(t.p, READY), `MISS ${w}: the page`);
+    const plan = await t.p.evaluate(() => { const R = window.__bn.R; return { from: R.T.from, at1: R.N.sAt[1], r0: R.N.sRule[0], r1: R.N.sRule[1] }; });
+    ok(plan.at1 - plan.from === 2, `MISS ${w}: the run starts two guests before the first change (guest ${plan.from}, the sign changes at ${plan.at1})`);
+    await holdAt(t.p, `R.ph === 3 && R.phT < 26 && R.i === ${plan.at1 - 1}`);
+    ok(await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', 60000), `MISS ${w}: TOO SLOW on the last guest before the change — the buzzer holds the line`);
+    await sleep(120);
+    const a = await t.p.evaluate(async () => {
+      const NT = await import('/js/games/bouncer/night.js'), s = window.__bn, v = s.view, R = s.R, pr = v.probe(R), card = document.querySelector('.bn-buzz-box').getBoundingClientRect();
+      const boxes = pr.guests.flatMap(g => g.judge.map(j => j.box)), hit = boxes.filter(b => b[0] < card.right && b[0] + b[2] > card.left && b[1] < card.bottom && b[1] + b[3] > card.top).length;
+      const sign = document.querySelector('.bn-sign').getBoundingClientRect();
+      return { miss: s.miss, old: NT.ruleWords(R.N.sRule[R.ci]), rule: R.rule, ci: R.ci, ph: R.ph, hit, card: [card.left, card.top, card.right, card.bottom], signB: sign.bottom, top: v.top(R.i), rings: v.info().rings, H: pr.H, font: parseFloat(getComputedStyle(document.querySelector('.bn-buzz-w')).fontSize), fits: document.querySelector('.bn-buzz-w').scrollWidth <= document.querySelector('.bn-buzz-box').clientWidth };
+    });
+    console.log(`     MISS ${w}: the card says "${a.miss.title} · ${a.miss.words}" under the sign "${a.miss.sign}"`);
+    ok(a.miss.on && a.miss.title === 'TOO SLOW' && / → (LET IN|TURN AWAY)$/.test(a.miss.words) && !/match the sign/i.test(a.miss.words) && a.font >= 14 && a.fits, `MISS ${w}: THE MISS CARD names THE RIGHT CALL in big words ("${a.miss.words}", ${a.font} px)`);
+    ok(a.hit === 0 && (a.card[1] >= a.signB - 1 && (a.card[3] <= a.top + 2 || a.miss.low)), `MISS ${w}: the card is OFF the guest — ${a.miss.low ? 'low, over the rope' : `under the sign (${a.card[1].toFixed(0)}–${a.card[3].toFixed(0)} pt), the party's top at ${a.top.toFixed(0)}`}; it covers none of their face / rule-prop boxes`);
+    ok(a.rings >= 1, `MISS ${w}: the deciding prop is RINGED on the guest (${a.rings} ring${a.rings === 1 ? '' : 's'})`);
+    ok(a.miss.sign === a.old && a.rule === plan.r0 && a.ci === 0 && a.miss.rule === plan.r0, `MISS ${w}: THE RULE IS FROZEN under the card — the sign still says "${a.miss.sign}" (the rule the miss was judged by)`);
+    await snap(t, `miss-frozen-${w}`);
+    // the card clears as the next party steps up — THEN the sign flickers, THEN it changes
+    await holdAt(t.p, 'R.ph === 4');
+    await t.p.evaluate(() => { window.__bn.resume(); window.__bn.hold = R => R.ph === 4; });
+    ok(await waitFor(t.p, 'window.__bn.paused', 20000), `MISS ${w}: the sign flickers after the buzzer`);
+    const b2 = await t.p.evaluate(() => ({ miss: window.__bn.miss, ci: window.__bn.R.ci, rule: window.__bn.R.rule, i: window.__bn.R.i, flick: document.querySelector('.bn-sign').classList.contains('is-flick') }));
+    ok(!b2.miss.on && b2.flick && b2.ci === 0 && b2.rule === plan.r0 && b2.i === plan.at1 && b2.miss.sign === a.old, `MISS ${w}: the scheduled change WAITED for the card — the card is gone, the next party stepped up, the sign flickers and still reads the old rule`);
+    await t.p.evaluate(() => { window.__bn.resume(); window.__bn.hold = R => R.ci === 1 && R.ph !== 4; });
+    ok(await waitFor(t.p, 'window.__bn.paused', 20000), `MISS ${w}: … then the new rule`);
+    const c2 = await t.p.evaluate(async () => { const NT = await import('/js/games/bouncer/night.js'); return { sign: window.__bn.miss.sign, now: NT.ruleWords(window.__bn.R.rule), rule: window.__bn.R.rule }; });
+    ok(c2.rule === plan.r1 && c2.sign === c2.now && c2.sign !== a.old, `MISS ${w}: the sign changed AFTER the card cleared: "${a.old}" → "${c2.sign}"`);
+    noErrors(t, `MISS ${w}`);
+    await t.close();
+    // a WRONG CALL (a real thumb on the wrong half): the card, the words, the ring
+    const u = await open('seed=7&house=plain&family=wrist', { w, h });
+    ok(await waitFor(u.p, READY) && await toDoor(u), `MISS ${w}: a second door`);
+    await eyes(u.p);
+    await waitFor(u.p, 'window.__can()');
+    await holdAt(u.p, 'R.ph === 3 && R.phT < 26');
+    const right = await u.p.evaluate(() => window.__right());
+    await tap(u, sideX(u, !right), h * 0.75);
+    ok(await waitFor(u.p, 'window.__bn.paused', 20000), `MISS ${w}: a thumb on the wrong half`);
+    const wr = await u.p.evaluate(() => ({ miss: window.__bn.miss, rings: window.__bn.view.info().rings }));
+    ok(wr.miss.on && wr.miss.title === 'WRONG CALL' && new RegExp(` → ${right ? 'LET IN' : 'TURN AWAY'}$`).test(wr.miss.words) && wr.rings >= 1, `MISS ${w}: WRONG CALL — "${wr.miss.words}" (the right call was ${right ? 'LET IN' : 'TURN AWAY'}), ringed`);
+    await snap(u, `miss-wrong-${w}`);
+    noErrors(u, `MISS ${w} wrong`);
+    await u.close();
+  }
+}
+if (want('timer')) {
+  for (const [w, h] of SIZES) {
+    for (const [name, q, cond] of [['a single', 'seed=7&house=plain&family=head', 'R.i >= 1'], ['a pair', 'seed=31&house=pairs&family=head', '(R.N.gF[R.i & 63] & 1)'], ['under a new sign', 'seed=7&house=plain&family=head&layer=2', 'R.fresh === 1 && R.ci >= 1']]) {
+      const t = await open(q, { w, h });
+      ok(await waitFor(t.p, READY), `TIMER ${w}: ${name} — the page`);
+      for (const share of [0.75, 0.4]) {
+        await t.p.evaluate(`window.__bn.resume(); window.__bn.hold = R => R.ph === 2 && R.wn <= R.win * ${share} && ${cond}`);
+        if (share === 0.75) await toDoor(t);
+        if (!await waitFor(t.p, 'window.__bn.paused', 60000)) { ok(false, `TIMER ${w}: ${name} at ${share}`); continue; }
+        await sleep(80);
+        const m = await t.p.evaluate(() => {
+          const s = window.__bn, R = s.R, v = s.view, i = v.info(), c = document.querySelector('.bn-line'), P = s.sprites, RL = P.RL, m = i.k / P.pxm, gx = i.W / 2, gy = i.yh + P.eye * i.k;
+          // the DRAWN glow: along the rope's own curve (64 steps), is the line's pixel the timer's colour (cyan / red: not the velvet's)?
+          const ctx = c.getContext('2d'); let lit = 0, n = 0, first = -1, last = -1;
+          for (let j = 0; j <= 128; j++) {
+            const t2 = j / 128, u = 1 - t2, x = gx + (u * u * RL[0] + 2 * u * t2 * RL[2] + t2 * t2 * RL[4]) * m, y = gy + (u * u * RL[1] + 2 * u * t2 * RL[3] + t2 * t2 * RL[5]) * m;
+            const d = ctx.getImageData(Math.round(x * i.dpr), Math.round(y * i.dpr), 1, 1).data, on = (d[2] > 200 && d[1] > 180 && d[0] < 120) || (d[0] > 220 && d[1] > 60 && d[1] < 120 && d[2] > 80 && d[2] < 140);
+            n++; if (on) { lit++; if (first < 0) first = j; last = j; }
+          }
+          return { tf: i.tf, wn: R.wn, win: R.win, ph: R.ph, lit: lit / n, mid: first < 0 ? -1 : (first + last) / 256, pair: (R.N.gF[R.i & 63] & 1) === 1, fresh: R.fresh, tier: R.tier };
+        });
+        ok(m.ph === 2 && Math.abs(m.tf - m.wn / m.win) <= 1.01 / m.win, `TIMER ${w}: ${name} — the drawn share ${(m.tf * 100).toFixed(1)} % = the engine's window ${m.wn} / ${m.win} ticks (within one tick)`);
+        ok(Math.abs(m.lit - m.tf) <= 0.06 && Math.abs(m.mid - 0.5) <= 0.04, `TIMER ${w}: ${name} — the rope's glow is lit along ${(m.lit * 100).toFixed(0)} % of the rope, centred (${m.mid.toFixed(2)}): it drains from both posts to the middle`);
+      }
+      noErrors(t, `TIMER ${w} ${name}`);
+      await t.close();
+    }
+  }
+}
+
+// ---- THE REVIEW SET (B2a-FIX 1): 30 LIVE shots at 402 × 874 @3 for THE FRESH-EYES REVIEWER — every family, pairs (layer 4), late
+// (layer 5), a TOO SLOW, a WRONG CALL, a miss right before a rule change, BANNED TONIGHT. `--only=review` + a shots folder.
+if (ONLY.includes('review')) {
+  const AT = 'R.ph === 2 && R.wn < R.win - 6', PAIR = '(R.N.gF[R.i & 63] & 1)', BUZZ = 'R.ph === 3 && R.phT < 24';
+  const SET = [
+    ['r01-head-1', 'seed=4242&family=head&house=plain&bot=ace', `${AT} && R.i >= 1`], ['r02-head-2', 'seed=4242&family=head&house=plain&bot=ace', `${AT} && R.i >= 5`],
+    ['r03-head-3', 'seed=51&family=head&house=plain&bot=ace', `${AT} && R.i >= 9`], ['r04-head-4', 'seed=52&family=head&house=flip&bot=ace', `${AT} && R.i >= 14`],
+    ['r05-hands-1', 'seed=4242&family=hands&house=plain&bot=ace', `${AT} && R.i >= 1`], ['r06-hands-2', 'seed=4242&family=hands&house=plain&bot=ace', `${AT} && R.i >= 6`],
+    ['r07-hands-3', 'seed=61&family=hands&house=plain&bot=ace', `${AT} && R.i >= 10`], ['r08-hands-4', 'seed=62&family=hands&house=dark&bot=ace', `${AT} && R.i >= 15`],
+    ['r09-jacket-1', 'seed=4242&family=jacket&house=plain&bot=ace', `${AT} && R.i >= 1`], ['r10-jacket-2', 'seed=4242&family=jacket&house=plain&bot=ace', `${AT} && R.i >= 6`],
+    ['r11-jacket-3', 'seed=71&family=jacket&house=plain&bot=ace', `${AT} && R.i >= 10`], ['r12-jacket-4', 'seed=72&family=jacket&house=vip&bot=ace', `${AT} && R.i >= 16`],
+    ['r13-wrist-1', 'seed=4242&family=wrist&house=plain&bot=ace', `${AT} && R.i >= 1`], ['r14-wrist-2', 'seed=4242&family=wrist&house=plain&bot=ace', `${AT} && R.i >= 6`],
+    ['r15-wrist-3', 'seed=81&family=wrist&house=plain&bot=ace', `${AT} && R.i >= 10`], ['r16-wrist-4', 'seed=82&family=wrist&house=decoy&bot=ace', `${AT} && R.i >= 16`],
+    ['r17-pair-head', 'seed=4242&family=head&layer=4&bot=ace', `${AT} && ${PAIR}`], ['r18-pair-jacket', 'seed=4242&family=jacket&layer=4&bot=ace', `${AT} && ${PAIR}`],
+    ['r19-pair-wrist', 'seed=4242&family=wrist&house=pairs&bot=ace', `${AT} && ${PAIR} && R.i >= 4`], ['r20-pair-hands', 'seed=4242&family=hands&layer=4&bot=ace', `${AT} && ${PAIR}`],
+    ['r21-late-1', 'seed=4242&layer=5&family=jacket&bot=ace', `${AT} && R.i >= 133`], ['r22-late-2', 'seed=4242&layer=5&family=head&bot=ace', `${AT} && R.i >= 140`],
+    ['r23-late-3', 'seed=3&layer=5&family=wrist&bot=ace', `${AT} && R.i >= 150 && ${PAIR}`],
+    ['r24-too-slow', 'seed=7&family=head&house=plain&layer=2', `${BUZZ} && R.i === R.T.from`], ['r25-too-slow-2', 'seed=9&family=wrist&house=plain&layer=2', `${BUZZ} && R.i === R.T.from`],
+    ['r26-wrong', 'seed=7&family=hands&house=plain&bot=rookie&speed=150', `${BUZZ} && R.evSide !== 0`],
+    ['r27-miss-before-change', 'seed=7&family=head&house=plain&layer=2', `${BUZZ} && R.i === R.N.sAt[1] - 1`],
+    ['r28-banned', 'seed=7&family=jacket', 'R.ph === 0 && R.phT < 80'], ['r29-banned-double', 'seed=8&family=wrist&house=double', 'R.ph === 0 && R.phT < 100'],
+    ['r30-vip', 'seed=4&family=jacket&house=vip&bot=ace', `${AT} && (R.N.gF[R.i & 63] & 2)`],
+  ];
+  for (const [name, q, hold] of SET) {
+    const t = await open(q, { w: 402, h: 874, dpr: 3 });
+    let got = await waitFor(t.p, READY);
+    if (got) { await holdAt(t.p, hold); got = await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', 120000); }
+    await sleep(450);
+    await snap(t, name);
+    ok(got, `REVIEW: ${name}`);
+    noErrors(t, `REVIEW ${name}`);
+    await t.close();
   }
 }
 

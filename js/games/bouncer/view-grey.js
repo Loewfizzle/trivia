@@ -115,8 +115,8 @@ function drawFigure(c, p, t, look, only, far) {
   if (!far && !icon && !has(P_SHADES)) { c.fillStyle = INK; disc(c, -2.6, 7.6, 0.85); c.fill(); disc(c, 2.6, 7.6, 0.85); c.fill(); }
   // ---- the troublemaker's traits (and any guest's own): hair · face · neck — bright, never hidden
   if (hairT === 1) { c.fillStyle = '#ff2fa0'; c.beginPath(); c.moveTo(-5, 2.6); c.lineTo(-3.6, -5.5); c.lineTo(-2, 1.2); c.lineTo(-0.2, -7.2); c.lineTo(1.6, 1.2); c.lineTo(3.4, -5.5); c.lineTo(5, 2.6); c.closePath(); c.fill(); }
-  if (hairT === 3) { c.fillStyle = '#ffd95f'; disc(c, -9.6, 7.4, 3.8); c.fill(); disc(c, 9.6, 7.4, 3.8); c.fill(); c.fillStyle = '#ff5fc4'; rr(c, -7.4, 6, 1.6, 2.8, 0.6); c.fill(); rr(c, 5.8, 6, 1.6, 2.8, 0.6); c.fill(); }
-  if (faceT === 3) { c.fillStyle = '#27e0ff'; c.beginPath(); c.moveTo(-0.6, 1.8); c.lineTo(-5.2, 8.2); c.lineTo(-2.8, 8.2); c.lineTo(-5, 13); c.lineTo(0.6, 6.6); c.lineTo(-1.8, 6.6); c.lineTo(1.4, 1.8); c.closePath(); c.fill(); }
+  if (hairT === 3) { c.fillStyle = '#e0202c'; rr(c, -6.9, 2.6, 13.8, 2.9, 0.8); c.fill(); c.beginPath(); c.moveTo(6.6, 3.4); c.lineTo(11.4, 5.2); c.lineTo(9.2, 8.6); c.closePath(); c.fill(); c.fillStyle = '#ffffff'; disc(c, -3.4, 4.05, 0.7); c.fill(); disc(c, 0, 4.05, 0.7); c.fill(); disc(c, 3.4, 4.05, 0.7); c.fill(); }   // the BANDANA
+  if (faceT === 3) { c.fillStyle = '#5a2c12'; c.beginPath(); c.moveTo(-6.2, 8.6); c.quadraticCurveTo(-5.6, 13, -3.4, 12.2); c.lineTo(3.4, 12.2); c.quadraticCurveTo(5.6, 13, 6.2, 8.6); c.quadraticCurveTo(6.4, 19, 0, 22.5); c.quadraticCurveTo(-6.4, 19, -6.2, 8.6); c.closePath(); c.fill(); }   // the BIG BEARD
   if (faceT === 1) { c.strokeStyle = '#ffffff'; c.lineWidth = 1; disc(c, -3.1, 7.5, 2.7); c.stroke(); disc(c, 3.1, 7.5, 2.7); c.stroke(); c.beginPath(); c.moveTo(-0.4, 7.5); c.lineTo(0.4, 7.5); c.stroke(); }
   if (faceT === 2) {   // (black with a pale edge: it reads on every skin)
     c.lineCap = 'round';
@@ -125,8 +125,7 @@ function drawFigure(c, p, t, look, only, far) {
     c.lineCap = 'butt';
   }
   if (neckT === 1) { c.fillStyle = '#ff3d3d'; rr(c, -6.4, 13.2, 12.8, 4.8, 2); c.fill(); rr(c, -5.6, 16.4, 4.4, 13.5, 1.4); c.fill(); c.fillStyle = '#ffffff'; rr(c, -5.6, 21, 4.4, 1.3, 0.3); c.fill(); rr(c, -5.6, 25, 4.4, 1.3, 0.3); c.fill(); }
-  if (neckT === 2) { c.fillStyle = '#ffe14f'; c.beginPath(); c.moveTo(0, 18); c.lineTo(-6.6, 14.6); c.lineTo(-6.6, 21.4); c.closePath(); c.fill(); c.beginPath(); c.moveTo(0, 18); c.lineTo(6.6, 14.6); c.lineTo(6.6, 21.4); c.closePath(); c.fill(); c.fillStyle = '#b8860b'; disc(c, 0, 18, 1.5); c.fill(); }
-  if (neckT === 3) { c.strokeStyle = '#ffd23d'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-5.6, 17); c.quadraticCurveTo(0, 33, 5.6, 17); c.stroke(); c.fillStyle = '#ffd23d'; disc(c, 0, 25.4, 2.1); c.fill(); }
+  if (neckT === 2) { c.fillStyle = '#ffe14f'; c.beginPath(); c.moveTo(0, 18); c.lineTo(-3.6, 16.1); c.lineTo(-3.6, 19.9); c.closePath(); c.fill(); c.beginPath(); c.moveTo(0, 18); c.lineTo(3.6, 16.1); c.lineTo(3.6, 19.9); c.closePath(); c.fill(); c.fillStyle = '#b8860b'; disc(c, 0, 18, 0.9); c.fill(); }   // (a bow tie is 12 cm across)
   // ---- HEAD + FACE props
   if (has(P_CAP)) { c.fillStyle = col(P_CAP); c.beginPath(); c.arc(0, 6.4, 7.1, A_PI, 0); c.closePath(); c.fill(); rr(c, 1.5, 4.6, 11, 2.3, 1.1); c.fill(); if (!icon || only === P_CAP) { c.fillStyle = '#ffffff'; disc(c, 0, -0.2, 0.9); c.fill(); } }
   if (has(P_COWBOY)) {
@@ -285,7 +284,7 @@ function drawRope(C, G, open) {
 // ---- THE SIGN's icons: each prop of the rule on a grey bust (not wanted = struck out) · a "+" between two · the check that says GET IN.
 // SAME AS LAST: the sign SHOWS the last guest's main prop (`last`; −1 = they wore none: a bare bust — nobody matches), "=", the check —
 // it is painted again as every guest steps up (the first guest under the sign matches a guest judged by ANOTHER rule: the sign helps).
-function paintSign(signCanvas, S, d, rule, last, family) {
+function paintSign(signCanvas, S, d, rule, last, family, cellFn = null) {
   const w = signCanvas.clientWidth || 300, hgt = signCanvas.clientHeight || 78;
   if (signCanvas.width !== Math.round(w * d)) { signCanvas.width = Math.round(w * d); signCanvas.height = Math.round(hgt * d); }
   S.setTransform(d, 0, 0, d, 0, 0); S.clearRect(0, 0, w, hgt);
@@ -296,9 +295,12 @@ function paintSign(signCanvas, S, d, rule, last, family) {
   const bust = (prop, wanted, mirror, bare) => {
     const v = ICON[prop], k = cell / v[2];
     S.save(); S.beginPath(); S.rect(x, 0, cell, cell); S.clip();
-    S.fillStyle = '#150f2b'; S.fillRect(x, 0, cell, cell);
-    S.setTransform((mirror ? -1 : 1) * k * d, 0, 0, k * d, (x + cell / 2 - (mirror ? -1 : 1) * v[0] * k) * d, (cell / 2 - v[1] * k) * d);
-    drawFigure(S, bare ? 0 : 1 << prop, 0, 0, prop, false);
+    // (B2a-FIX 1: the sprite view paints the cell from the prop's OWN sprite — `cellFn`; false = not in the pack: the drawn bust)
+    if (!cellFn || !cellFn(S, d, prop, bare, x, cell)) {
+      S.setTransform(d, 0, 0, d, 0, 0); S.fillStyle = '#150f2b'; S.fillRect(x, 0, cell, cell);
+      S.setTransform((mirror ? -1 : 1) * k * d, 0, 0, k * d, (x + cell / 2 - (mirror ? -1 : 1) * v[0] * k) * d, (cell / 2 - v[1] * k) * d);
+      drawFigure(S, bare ? 0 : 1 << prop, 0, 0, prop, false);
+    }
     S.restore(); S.setTransform(d, 0, 0, d, 0, 0);
     S.strokeStyle = wanted ? '#27e0ff' : '#ff5468'; S.lineWidth = 2; S.strokeRect(x + 1, 1, cell - 2, cell - 2);
     if (!wanted) { S.strokeStyle = '#ff5468'; S.lineWidth = 6; S.lineCap = 'round'; S.beginPath(); S.moveTo(x + 9, 9); S.lineTo(x + cell - 9, cell - 9); S.moveTo(x + cell - 9, 9); S.lineTo(x + 9, cell - 9); S.stroke(); S.lineCap = 'butt'; }

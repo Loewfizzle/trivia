@@ -50,5 +50,5 @@ OUTFIT_SKIP = {
     'snow': ('leather',),                                         # black leather over his own dark tee: "the sleeves got longer"
     'victoria': ('leather', 'hoodie', 'hawaiian', 'tracksuit'),   # her dress + pearls stay on top: only the sleeves changed
     'ellie': ('hoodie', 'tracksuit'),                             # teal / blue over her own pale-blue denim jacket, the same cut
-    'jay': ('hoodie', 'hawaiian', 'tracksuit'),                   # a narrow chest behind the rope; his own top IS a white track jacket
+    'jay': ('leather', 'hoodie', 'hawaiian', 'tracksuit'),        # his chest stands at the rope's height: a top on him is behind the rope (B2a-FIX 1: leather too); his own top IS a white track jacket
 }
