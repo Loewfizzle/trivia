@@ -13,6 +13,7 @@
 //   hold owed), e?: the end (server time), o?: why it ended ('fin' · 'holds' · 'over' · 'gone' · 'close' · 'bad'), f/p/k/w/h/rh/cut/bad
 //   (the judge's answer, written at the finish), + hh/hy/hn/hm (THE HOLD: too perfect for a human — the anti-cheat) }
 import { ref, val, emulated } from './fb.js';
+import { phoneEnd } from './phone-end.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
@@ -67,6 +68,8 @@ export async function endRun({ pid, day, now, why = 'fin' }) {
   const rec = await val(`${base(day)}/p/${pid}`);
   if (!rec) return false;
   if (rec.e) return true;
+  // (THE BOOT HANG PASS: the phone's own FINISH ahead of its leg's `e` — a page on its way out — waits a moment for it: its last chunk lands first)
+  if (why === 'fin') { const L = lastLeg(rec); if (L) { const path = proofPath(day, L.u, L.i), n = await val(path).catch(() => null); if (n && n.e == null) await phoneEnd(path); } }
   await closeLeg(day, rec, now, 'end');
   const tx = await ref(`${base(day)}/p/${pid}`).transaction(cur => (cur == null ? null : cur.e ? undefined : { ...cur, e: now, o: why }));
   const v = tx.snapshot.val();

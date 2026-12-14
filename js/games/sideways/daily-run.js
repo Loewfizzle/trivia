@@ -139,7 +139,7 @@ export function createView() {
     state = 'ending';
     if (W) W.end({});
     const day = leg && leg.day;
-    landed(1000).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))
+    (W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))
       .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
   }
   const onVis = () => { if (document.visibilityState !== 'hidden' && state === 'ending' && finAfter) endCard(finAfter); };
@@ -149,7 +149,7 @@ export function createView() {
     state = 'ending';
     if (W) W.end({});
     const C = cardShell('SCORING YOUR TRY');
-    landed(LAND_WAIT_MS)
+    (W ? W.settled() : Promise.resolve())   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
       .then(() => ctx.judge.finish()).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
   }
 
@@ -284,7 +284,7 @@ export function createView() {
     playing,
     left: () => (leg ? leg.left : TRIES),
     /** THE ROOM WINS (js/screens/daily.js — its pause call tells the server: a FREE hold): the try is held here at once, its hold up now */
-    roomWon() { if (S && state === 'live') { if (leg) leg.room = true; S.hold(); roomHeld = true; state = 'held'; if (W) W.flush(true); } },
+    roomWon() { if (S && state === 'live') { if (leg) leg.room = true; S.hold(); roomHeld = true; state = 'held'; if (W) { W.flush(true); return W.settled(); } } return null; },   // (→ the screens' call waits for it: THE BOOT HANG PASS)
     unmount() {
       document.removeEventListener('visibilitychange', onVis);
       if (offToday) { offToday(); offToday = null; }

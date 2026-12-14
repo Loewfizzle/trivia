@@ -58,18 +58,30 @@ export function createView() {
 
   /** a try in play on this phone (a start answered, its end not yet sent) */
   const playing = () => !!(cur && !cur.ended);
-  /** END THE TRY (hidden · leaving · a refresh — J3: there is no STOP): the view's run stops, `e`, then FINISH with keepalive (the page is going) */
-  function endTry() {
-    if (!playing()) return null;
+  /** the try STOPS on this phone: the view's run stops (its last chunk up), then `e` → a Promise once `e` is answered.
+   *  (THE BOOT HANG PASS: `e` only once the last chunk is ANSWERED (D.stop → the writer's settled()) — the writer puts a chunk on the socket a
+   *  microtask later, so an `e` written at once went FIRST and the chunk met `!e`) */
+  function stopTry() {
     cur.ended = true;
-    if (D && D.stop) D.stop();
-    const path = cur.path, day = cur.day;
-    writeEnd(path);
-    api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }).catch(() => {});
+    const path = cur.path, last = D && D.stop ? D.stop() : null;
+    return Promise.resolve(last).then(() => writeEnd(path));
+  }
+  /** END THE TRY (hidden · leaving · a refresh — J3: there is no STOP): the run stops, `e`, then FINISH with keepalive.
+   *  THE BOOT HANG PASS — Group 0 (the owner's /admin, Dec 13: RULES REFUSED on a JAYWALK daily chunk): the FINISH goes only once `e` is
+   *  answered — every chunk before it has landed. It used to go at once: on an iPhone sent to the background the WebSocket stops but a keepalive
+   *  fetch still leaves, so the SERVER closed the try first (its node's `e`) and the frozen last chunk was refused when the phone came back
+   *  (`!e`) — the try scored without its tail. A page on its way out (`pagehide`: it can't wait) sends FINISH at once — the server's FINISH
+   *  waits a moment for this `e` itself (api/_lib/phone-end.js); a page killed in the background sends none — the server closes a quiet try */
+  function endTry(why) {
+    if (!playing()) return null;
+    const day = cur.day;
+    const fin = () => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }).catch(() => {});
+    const ended = stopTry();
+    if (why === 'gone') fin(); else ended.then(fin);
     return null;
   }
   const onVis = () => { if (document.visibilityState === 'hidden') endTry('away'); };
-  const onHide = () => endTry('away');
+  const onHide = () => endTry('gone');
 
   function mountTry() {
     if (gone) return;
@@ -182,8 +194,9 @@ export function createView() {
     /** a try in play (THE ROOM WINS reads it: the banner + the server's end) · the tries left after it */
     playing,
     left: () => (cur ? cur.left : TRIES),
-    /** THE ROOM WINS (js/screens/daily.js — its roomWins call tells the server): the try stops here at once, nothing more sent */
-    roomWon() { if (playing()) { cur.ended = true; if (D && D.stop) D.stop(); } },
+    /** THE ROOM WINS (js/screens/daily.js — its roomWins call tells the server): the try stops here at once — its last chunk + `e` up; → a
+     *  Promise once `e` is answered (THE BOOT HANG PASS: the screens tell the server only then — never ahead of the try's own chunks) */
+    roomWon() { return playing() ? stopTry() : null; },
     unmount() {
       gone = true;
       document.removeEventListener('visibilitychange', onVis);

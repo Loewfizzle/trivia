@@ -42,14 +42,14 @@ export async function refusalWatch(page) {
   const c = await page.createCDPSession();
   await c.send('Network.enable');
   c.on('Network.webSocketFrameSent', e => {
-    try { const m = JSON.parse(e.response.payloadData); if (m && m.t === 'd' && m.d && m.d.r != null && m.d.b && typeof m.d.b.p === 'string') { const d = m.d.b.d; sent.set(`${e.requestId}:${m.d.r}`, { p: m.d.b.p, a: m.d.a, keys: d && typeof d === 'object' ? Object.keys(d).slice(0, 8).join(',') : typeof d }); } } catch { /* a framed piece / not a request */ }
+    try { const m = JSON.parse(e.response.payloadData); if (m && m.t === 'd' && m.d && m.d.r != null && m.d.b && typeof m.d.b.p === 'string') { const d = m.d.b.d; sent.set(`${e.requestId}:${m.d.r}`, { p: m.d.b.p, a: m.d.a, keys: d && typeof d === 'object' ? Object.keys(d).slice(0, 8).join(',') : typeof d, s: d && typeof d === 'object' && typeof d.s === 'string' ? d.s : null }); } } catch { /* a framed piece / not a request */ }
   });
   c.on('Network.webSocketFrameReceived', e => {
     try {
       const m = JSON.parse(e.response.payloadData);
       if (!m || m.t !== 'd' || !m.d || m.d.r == null || !m.d.b || m.d.b.s === 'ok') return;
       const k = `${e.requestId}:${m.d.r}`;
-      if (sent.has(k)) { const q = sent.get(k); all.push({ path: q.p, act: q.a, keys: q.keys, why: String(m.d.b.s), at: Date.now() }); }
+      if (sent.has(k)) { const q = sent.get(k); all.push({ path: q.p, act: q.a, keys: q.keys, s: q.s, why: String(m.d.b.s), at: Date.now() }); }
     } catch { /* a framed piece / not an answer */ }
   });
   return { all, on: re => all.filter(x => re.test(x.path)), detach: () => c.detach().catch(() => {}) };

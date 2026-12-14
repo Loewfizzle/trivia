@@ -159,8 +159,9 @@ export function createView() {
     state = 'ending';
     if (W) W.end({});
     const day = leg && leg.day;
-    // (THE FRESH-EYES REVIEW #9: the last chunk a moment to land first — a FINISH that beats it closes the leg under it)
-    Promise.race([lastChunk.catch(() => {}), new Promise(res => setTimeout(res, 1000))]).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))
+    // (THE FRESH-EYES REVIEW #9: the last chunk lands first — a FINISH that beats it closes the leg under it. THE BOOT HANG PASS — Group 0:
+    //  W.settled — `e` answered, never a 1-s cap: an iPhone in the background froze the socket past it and the late chunk was refused)
+    (W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))
       .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
   }
   // (hidden in a 3 · 2 · 1: nothing was played — held, no hold logged (the stage logs none before the leg's tick 0); hidden in play: the stage's onHide)
@@ -188,7 +189,7 @@ export function createView() {
     const C = cardShell('SCORING YOUR TRY');
     const said = res && endWords(res);
     if (said && C.cause) { C.cause.textContent = said; C.cause.hidden = false; }
-    const p = W ? Promise.race([lastChunk.catch(() => {}), new Promise(res2 => setTimeout(res2, LAND_WAIT_MS))]) : Promise.resolve();
+    const p = W ? W.settled() : Promise.resolve();   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
     p.then(() => ctx.judge.finish()).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
     return {};   // (the stage's own card stays down: this is the daily's)
   }
@@ -301,7 +302,7 @@ export function createView() {
     playing,
     left: () => (leg ? leg.left : TRIES),
     /** THE ROOM WINS (js/screens/daily.js — its pause call tells the server: a FREE hold): the try is held here at once, its hold up now */
-    roomWon() { if (S && (state === 'live' || state === 'count')) { if (state === 'live') S.holdNow(true); state = 'held'; roomHeld = true; if (W) W.flush(true); } },
+    roomWon() { if (S && (state === 'live' || state === 'count')) { if (state === 'live') S.holdNow(true); state = 'held'; roomHeld = true; if (W) { W.flush(true); return W.settled(); } } return null; },   // (→ the screens' call waits for it: THE BOOT HANG PASS)
     unmount() {
       document.removeEventListener('visibilitychange', onVis);
       // (leaving mid-try: a pause left = the try HELD — a hold logged now, the ticket says RESUME; none left → it ENDS here)

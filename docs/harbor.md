@@ -1769,6 +1769,67 @@ go-live needs ~6 KB + 1 file, so two long comment blocks moved here word for wor
 // event block its area); openCats() takes a section id or an old category id.
 ```
 
+### js/firebase.js — the no-socket clock's two fixes (was its lines 227–236, above `TIME_SAMPLES`; moved by THE BOOT HANG PASS, Dec 14 — its
+Group 0 added THE DROPPED-LINE COUNT (`drops` + `PROOF_W`, ~600 B) to this boot file; this block pays for it, code unchanged)
+
+```
+// DESKTOP Group 2 — THE PARTY-SYNC FLAKE (3 cloud runs: three phones' timelines 65–104 ms apart on ONE machine). The cause: each sample
+// was timed with Date.now() around `await fetch` — on a busy page (the city's bakes, a slow phone, the cloud's 2-core runner) the reply is
+// PROCESSED late, so the round trip looks long + lopsided and the offset is biased by about −(the delay)/2, always the same way (PS_CPU=6
+// reproduced it: −149 ± 150 ms). NOW each sample is timed by the browser's NETWORK clock (Resource Timing: requestStart → responseStart,
+// stamped off the main thread; mapped onto Date.now()'s clock), with Date.now() only as the fallback; up to TIME_SAMPLES samples on idle
+// turns, stopping early on a clean one; a later round only replaces the clock with a SHORTER round trip (or after 10 min); a REFINE round
+// ~6 s after the boot when the first one's best was slow. Proof: e2e-harbor partysync (+ PS_CPU=6).
+// SPEED PASS B — E3 (review-6.md: /api/time was the biggest per-phone invocation source — 5 at boot, 5 more at 7.5 s nearly always, 5 per
+// return from the background ≈ 40/h for an app-switching title phone): 3 samples; the refine round only when the boot's best was ≥ 80 ms;
+// "back on screen" re-syncs only when the last sync is > 10 min old (the faster clock is kept 10 min anyway). Proof: e2e-conn THE CLOCK.
+```
+
+### js/screens/harbor/scene.js — 9c THE CRISP LAYER + THE TRI-VISION notes (were its lines 1005–1017 and 1299–1307; moved by THE BOOT HANG PASS,
+Dec 14 — its Group 1 added THE TIMER FRAMES + the loop's line in THE BOOT HANG row (~2.6 KB) to this boot file; these pay for it, code unchanged)
+
+```
+  // 9c — THE CRISP LAYER (crisp.js): the speakeasy's BLADE (its board — the bake's own step re-run at full dpr + its snow cap; the lit
+  // letters + the bulbs are speakeasy.js's), the EST. 1924 DATE STONE and the speakeasy's ROOF BILLBOARD's poster by day — each crossfading
+  // with the city's re-bake. Off while a worker is at it (the painters, the billposter, the bulb man: a layer over the city can't go behind
+  // them), &force=no-crisp, a desktop at DPR ≤ 2; tier 0 (the low-power state).
+  // NIGHT-C — THE ROOF SIGNS AT 3× (the owner, Oct 29 5:33–5:35 pm — DECIDED; decisions.md §13): the tower roof signs (the game names on
+  // the word towers — whichever stand tonight) on the crisp layer at the phone's full dpr — THE WHOLE SIGN: its HOUSING (the cabinet, the
+  // frame, the stand down to the roof — signs.js#drawHousing, the bake's own drawing; the beacon's post above the cabinet stays the city's,
+  // the live beacon blinks there) and its LIGHT (neon.js#drawOne — the SAME code the city draws it with, so every effect routes through:
+  // the hourly modes, a burnt-out letter, the restart flicker, the party's punch + colours, the spill down its frame — added onto the city
+  // like the city's own neon, CSS plus-lighter). The city's own copy fades as the crisp one shows (neon.setCrisp — additive, so the sum
+  // stays the sign). THE WHOLE-SKY RULE: whatever passes IN FRONT of the skyline makes the crisp copy yield to the city's (a crossfade,
+  // never a pop): rain / snow falling, fog, a storm, a legendary (its drain + the blackout), the drone show, a helicopter or its beam over
+  // the sign. Tier ≥ 1 (THE TIER TABLE's roofCrisp — tier 0's neon is one baked image); &force=no-roof-crisp = the A/B.
+```
+
+```
+  // THE TRI-VISION (Nov 12 night — core/harbor-trivision.js; the owner: "the slats turning like a real tri-vision sign"): the roof board turns HOLD'EM ↔
+  // JAYWALK every 45–60 s by THE CITY TIMETABLE's clock (every phone the same face at the same server moment). The faces = the billposter's own
+  // pre-render (neon.boardArt → workers.js#sheetArt: the poster + the board's light now), made ONCE per look (tones, camera, dead lamp, dpr) at a
+  // turn's start — nothing per frame between turns. At a turn the board's content swaps AT ONCE (its re-bake hidden under the slats) and the
+  // slats ripple left → right over `turn` s on THE CRISP LAYER (z 4 — over the poster's crisp copies; the city's canvas when there is no crisp
+  // layer), a quiet click as they go; the overlay holds the last face until the new bake has landed. Reduced motion = a cut at the turn.
+  // THE WINDOW RULE: JAYWALK's art loads after the reveal; until it has decoded the board stays on HOLD'EM, and its first JAYWALK face arrives BY A
+  // TURN (the first frame the tri-vision is up starts no turn — a turn starts only at the clock's own turn moment, from the face on show).
+  // &force=billboard-jaywalk (+ &jaywalk=open) = JAYWALK's face from today on this phone; &force=trivision = a turn every 8 s (the look review).
+```
+
+### js/screens/harbor/scene.js — 8P THE PEOPLE's inputs (was its lines 1397–1404; moved by THE BOOT HANG PASS, Dec 14 — its Group 1's
+THE STALE COPY in `ui/lazy-import.js` (~0.7 KB) is a boot file too; this pays for it, code unchanged)
+
+```
+  // 8P — THE PEOPLE's inputs: the clock + the place (every phone the same), the rain (Part 9: only when real), an event on the inlay,
+  // the shop's hours; the previews: &force=line&n=6 (the lobby line), &force=bus (a bus each signal cycle, ~47 s), &force=dogwalk (a dog walk every ~45 s), &force=no-people
+  // 8b1 — THE WITNESSES (core/harbor-witness.js): the legendary's start for the people — live (legends.state()), REMEMBERED after it ends
+  // (they stay off the promenade through the empty spell, the routines walk back on their new paths), or a scheduled one's tail for a page
+  // opened mid-way (tonight's legendNight + the same weather gates as legends.js#tick); the pigeons burst up as the beam opens
+  // 8b1 — THE HARBOR'S TIMETABLE, heard + seen (core/harbor-boats.js#ROSIE_TABLE, hornsBetween): the SHIP'S BELL every hour (one ring, under
+  // the music — no dip), the NOON STEAM WHISTLE off Rosie's stacks (a white plume + the music dipped, then eased back), ROSIE's HORN as she
+  // casts off (10, 2, 6) and the 7 pm DINNER CRUISE's long blast (dipped too). Previews: &force=ships-bell / steam-whistle / dinner-horn.
+```
+
 ## THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 CITY I brought CLAUDE.md from 40.9 KB to under 32 KB: these standing-rule lines moved here word for word; CLAUDE.md keeps ONE short line pointing at this heading.
 

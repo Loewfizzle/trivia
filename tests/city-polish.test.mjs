@@ -15,8 +15,9 @@ test('THE BOOT CACHE: /boot-bundle.json is fetched by its own hash and kept a ye
   const rules = JSON.parse(read('vercel.json')).headers;
   const cc = src => ((rules.find(r => r.source === src) || {}).headers || []).find(h => h.key === 'Cache-Control');
   assert.equal(cc('/boot-bundle.json').value, 'public, max-age=31536000, immutable');
-  for (const src of ['/js/(.*)', '/css/(.*)', '/assets/(.*)']) assert.match(cc(src).value, /max-age=300\b/, `${src}: the modules / sheets / pictures are asked for WITHOUT a version — never immutable`);
-  assert.ok(!/import\([^)]*\?v=/.test(read('js/app.js')), 'the modules carry no ?v= (why /js stays at 300)');
+  assert.match(cc('/assets/(.*)').value, /max-age=300\b/, '/assets: the pictures are asked for WITHOUT a version — never immutable');
+  for (const src of ['/js/(.*)', '/css/(.*)']) assert.equal(cc(src).value, 'public, max-age=0, must-revalidate', `${src}: the modules / sheets are asked for WITHOUT a version — asked again every time (THE BOOT HANG PASS: never another deploy's copy beside this one's)`);
+  assert.ok(!/import\([^)]*\?v=/.test(read('js/app.js')), 'the modules carry no ?v= (why /js is never immutable)');
 });
 
 test('THE SCHOOL CHROMEBOOKS: a late reveal waits (≤ REVEAL_MAX + 2 s) for the FIRST bakes under the boot screen', () => {

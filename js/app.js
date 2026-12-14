@@ -485,8 +485,10 @@ function holdBoot(el) {
   // (THE SCHOOL-BOOK FIX — NEVER REVEAL UNBAKED: past 9 s the boot screen holds on while the city's FIRST bake is still coming — a look every 250 ms —
   //  to 22 s on screen at most: the scene's hard ceiling (20 s) + the title's; a city that failed to load at all never holds it)
   const held = onScreenWait(9000).then(function more(n = 0) { return cityBaking() && n < 52 ? onScreenWait(250).then(() => more(n + 1)) : null; });
-  Promise.race([cityShown(), held]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => bootOut(el))));
+  Promise.race([cityShown(), held]).then(() => frameOr(() => frameOr(() => bootOut(el))));
 }
+/** a frame callback — or, if none comes in 250 ms (THE BOOT HANG PASS: a page whose frames never came — scene.js THE TIMER FRAMES), a timer */
+function frameOr(fn) { let once = false; const go = () => { if (!once) { once = true; fn(); } }; requestAnimationFrame(go); setTimeout(go, 250); }
 
 async function boot() {
   // (FR7 FIXES C2 — THE SUPPORTED FLOOR: a browser below it keeps the boot screen's plain "too old" line — index.html's watchdog; nothing runs)

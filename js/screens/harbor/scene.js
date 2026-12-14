@@ -415,8 +415,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (shownAt >= 0) return `revealed at ${Math.round(shownAt - t0)} ms of the scene (${revealWhy})`;
     const names = ['bake', 'fonts', 'wx', 'sky', 'panel', 'songs', 'folk', 'board'];
     const a = weatherAsk();
-    return `${names.map(k => (gateAt[k] != null ? `${k} ${gateAt[k]}` : `${k} CLOSED`)).join(' · ')} · the scene ${Math.round(lastGatesOn)} ms on screen${a ? ` · wx asked: ${a.status ? `HTTP ${a.status}` : a.err ? `failed (${a.err})` : 'waiting'}${a.ms != null ? ` in ${a.ms} ms` : ''}` : ' · wx not asked yet'}${lastGates ? '' : ' · no frame has tried the reveal yet'}`;
+    return `${names.map(k => (gateAt[k] != null ? `${k} ${gateAt[k]}` : `${k} CLOSED`)).join(' · ')} · the scene ${Math.round(lastGatesOn)} ms on screen${a ? ` · wx asked: ${a.status ? `HTTP ${a.status}` : a.err ? `failed (${a.err})` : 'waiting'}${a.ms != null ? ` in ${a.ms} ms` : ''}` : ' · wx not asked yet'}${lastGates ? '' : ' · no frame has tried the reveal yet'}${loopLine()}`;
   });
+  // (THE BOOT HANG PASS: the loop's own state in the row — a frame that never came, frames that failed, a timer that drove them; read in a
+  //  try: a constructor that stopped before these were made says so)
+  const loopLine = () => { try { return ` · the loop: ${running ? 'running' : failStop ? 'STOPPED (failed frames)' : 'stopped'} · ${rafCbN} frame callbacks${rafCbN ? ` (the last ${Math.round(performance.now() - rafCbAt)} ms ago)` : ''} · ${drawn} drawn${failedN ? ` · ${failedN} FAILED` : ''}${timerN ? ` · ${timerN} timer frames (${timerRuns}×)` : ''} · restarts ${loopLog.restarts}${loopLog.restarts ? ` (last: ${loopLog.why})` : ''}`; } catch { return ' · the loop: NOT BUILT (the scene stopped inside its constructor)'; } };
   // THE LOAD FIX — ONE CAMERA ON SCREEN: a camera change after the reveal holds the last frame AS SEEN over the city until the new camera is baked, then CUTS (docs/harbor.md "THE LOAD FIX")
   const HOLD_MAX = 4000;
   let heldStart = false;                    // (CITY G: this scene began under the last scene's picture — see `kept`)
@@ -999,19 +1002,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const letterArr = [1, 1, 1, 1];
   function letterOn() { const ls = S.signLetters; if (!ls || ls.length !== 4) return null; for (let i = 0; i < 4; i++) letterArr[i] = ls[i].classList.contains('on') ? 1 : 0; return letterArr; }
   let leadMemo = null;
-  // 9c — THE CRISP LAYER (crisp.js): the speakeasy's BLADE (its board — the bake's own step re-run at full dpr + its snow cap; the lit
-  // letters + the bulbs are speakeasy.js's), the EST. 1924 DATE STONE and the speakeasy's ROOF BILLBOARD's poster by day — each crossfading
-  // with the city's re-bake. Off while a worker is at it (the painters, the billposter, the bulb man: a layer over the city can't go behind
-  // them), &force=no-crisp, a desktop at DPR ≤ 2; tier 0 (the low-power state).
-  // NIGHT-C — THE ROOF SIGNS AT 3× (the owner, Oct 29 5:33–5:35 pm — DECIDED; decisions.md §13): the tower roof signs (the game names on
-  // the word towers — whichever stand tonight) on the crisp layer at the phone's full dpr — THE WHOLE SIGN: its HOUSING (the cabinet, the
-  // frame, the stand down to the roof — signs.js#drawHousing, the bake's own drawing; the beacon's post above the cabinet stays the city's,
-  // the live beacon blinks there) and its LIGHT (neon.js#drawOne — the SAME code the city draws it with, so every effect routes through:
-  // the hourly modes, a burnt-out letter, the restart flicker, the party's punch + colours, the spill down its frame — added onto the city
-  // like the city's own neon, CSS plus-lighter). The city's own copy fades as the crisp one shows (neon.setCrisp — additive, so the sum
-  // stays the sign). THE WHOLE-SKY RULE: whatever passes IN FRONT of the skyline makes the crisp copy yield to the city's (a crossfade,
-  // never a pop): rain / snow falling, fog, a storm, a legendary (its drain + the blackout), the drone show, a helicopter or its beam over
-  // the sign. Tier ≥ 1 (THE TIER TABLE's roofCrisp — tier 0's neon is one baked image); &force=no-roof-crisp = the A/B.
+  // (9c — THE CRISP LAYER's notes: moved verbatim to docs/harbor.md "THE BOOT TRIM" — THE BOOT HANG PASS)
   const roofK = new Map();
   let roofFrameN = 0;
   function roofCrisp(c, off, fadeIn, on, dt) {
@@ -1293,15 +1284,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (key !== sheetK) { sheetK = key; const b = neon.boardArt(BOARD_ID, { game: g, dead: tr.boardLampDead }); sheetV = b ? sheetArt(b, bakeTones, dpr) : null; }
     if (sheetV) drawSheets(c, sheetV, ps);
   }
-  // THE TRI-VISION (Nov 12 night — core/harbor-trivision.js; the owner: "the slats turning like a real tri-vision sign"): the roof board turns HOLD'EM ↔
-  // JAYWALK every 45–60 s by THE CITY TIMETABLE's clock (every phone the same face at the same server moment). The faces = the billposter's own
-  // pre-render (neon.boardArt → workers.js#sheetArt: the poster + the board's light now), made ONCE per look (tones, camera, dead lamp, dpr) at a
-  // turn's start — nothing per frame between turns. At a turn the board's content swaps AT ONCE (its re-bake hidden under the slats) and the
-  // slats ripple left → right over `turn` s on THE CRISP LAYER (z 4 — over the poster's crisp copies; the city's canvas when there is no crisp
-  // layer), a quiet click as they go; the overlay holds the last face until the new bake has landed. Reduced motion = a cut at the turn.
-  // THE WINDOW RULE: JAYWALK's art loads after the reveal; until it has decoded the board stays on HOLD'EM, and its first JAYWALK face arrives BY A
-  // TURN (the first frame the tri-vision is up starts no turn — a turn starts only at the clock's own turn moment, from the face on show).
-  // &force=billboard-jaywalk (+ &jaywalk=open) = JAYWALK's face from today on this phone; &force=trivision = a turn every 8 s (the look review).
+  // (THE TRI-VISION's notes: moved verbatim to docs/harbor.md "THE BOOT TRIM" — THE BOOT HANG PASS)
   const triForce = () => (clock.force.has('trivision') ? triKnobs().force : 0);
   const triRect = () => { const rb = (neon.boards() || []).find(b => b.spot && b.spot.mount === 'speak'); return rb && rb.rect ? rb.rect : null; };
   /** a face's pre-render at a dpr (cached per look — the city's tones step slowly; a new camera / dead lamp / dpr = a new one) */
@@ -1411,14 +1394,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (key !== bladeK) { bladeK = key; bladeV = bladeArt(L, bakeTones, g, dpr); }
     if (bladeV) drawBlade(c, bladeV, tr.blade, performance.now() / 1000);
   }
-  // 8P — THE PEOPLE's inputs: the clock + the place (every phone the same), the rain (Part 9: only when real), an event on the inlay,
-  // the shop's hours; the previews: &force=line&n=6 (the lobby line), &force=bus (a bus each signal cycle, ~47 s), &force=dogwalk (a dog walk every ~45 s), &force=no-people
-  // 8b1 — THE WITNESSES (core/harbor-witness.js): the legendary's start for the people — live (legends.state()), REMEMBERED after it ends
-  // (they stay off the promenade through the empty spell, the routines walk back on their new paths), or a scheduled one's tail for a page
-  // opened mid-way (tonight's legendNight + the same weather gates as legends.js#tick); the pigeons burst up as the beam opens
-  // 8b1 — THE HARBOR'S TIMETABLE, heard + seen (core/harbor-boats.js#ROSIE_TABLE, hornsBetween): the SHIP'S BELL every hour (one ring, under
-  // the music — no dip), the NOON STEAM WHISTLE off Rosie's stacks (a white plume + the music dipped, then eased back), ROSIE's HORN as she
-  // casts off (10, 2, 6) and the 7 pm DINNER CRUISE's long blast (dipped too). Previews: &force=ships-bell / steam-whistle / dinner-horn.
+  // (8P — THE PEOPLE's inputs' notes: moved verbatim to docs/harbor.md "THE BOOT TRIM" — THE BOOT HANG PASS)
   let hcLast = null, steamAt = -1e12;
   const harborSteam = () => { const u = (clock.now() - steamAt) / 1000; return u < 0 || u > 9 ? 0 : u < 0.6 ? u / 0.6 : u < 5 ? 1 : 1 - (u - 5) / 4; };
   function harborClock(ms) {
@@ -1856,6 +1832,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   let snapWant = null;   // (PROGRESSION B: the polaroid's capture, run after the next drawn frame)
   let devDpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
   function frame(now) {
+    if (!timerFrame) { rafCbAt = performance.now(); rafCbN++; }   // (THE BOOT HANG PASS: a REAL frame callback — THE TIMER FRAMES hand back to it)
     { const sq = qp.get('showcase'); if (sq !== showcaseQ) { showcaseQ = sq; setShowcase(sq); } }
     if (!running) return;
     if (now === rafStamp) loopDup++; rafStamp = now;
@@ -3042,6 +3019,28 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   // 8a — THE LOOP COMES BACK: a visible page whose loop stopped (or "running" with no frame for STALL_MS) is restarted — on visible, pageshow, focus, any tap + once a second (harbor().loop)
   const STALL_MS = 1500;
   let seenAt = 0, startAt = 0, failStop = false;
+  // THE BOOT HANG PASS — THE TIMER FRAMES (the owner's /admin, Dec 12 10:35 pm: an iPhone page that loaded HIDDEN ~4 min, then 12.1 s ON SCREEN
+  // with NOT ONE frame — every restart below asked for one, none came; Chromium's real hidden tab, 30 s – 240 s, revealed in ~2 s): on screen,
+  // running, and no frame callback for TIMER_AFTER ms → the frames come from a timer (~30 fps) until a real one is back (it takes over at once).
+  // Logged (the LOAD LOG) and named in THE BOOT HANG row's gates line
+  const TIMER_AFTER = 2000, TIMER_MS = 33;
+  let rafCbAt = 0, rafCbN = 0, runAt = 0, timerFrame = false, timerOn = 0, timerT = 0, timerN = 0, timerRuns = 0, visAt = document.visibilityState === 'visible' ? performance.now() : -1;
+  function timerCheck() {
+    if (timerOn || destroyed || !running || document.visibilityState !== 'visible' || visAt < 0) return;
+    const now = performance.now(), since = Math.max(rafCbAt, visAt, runAt);   // (runAt: the last start that was NOT a stall restart — those come every second here)
+    if (now - since < TIMER_AFTER) return;
+    timerOn = now; timerRuns++;
+    LOADLOG.add('note', `no frame for ${Math.round(now - since)} ms on screen (${rafCbN} callbacks so far) — the frames driven by a timer until one comes`);
+    const tick = () => {
+      timerT = 0;
+      const back = rafCbAt > timerOn;
+      if (back || destroyed || !running || document.visibilityState !== 'visible') { if (back) LOADLOG.add('note', `a frame callback came back after ${timerN} timer frames`); timerOn = 0; return; }
+      cancelAnimationFrame(raf); timerFrame = true; timerN++;
+      try { frame(performance.now()); } finally { timerFrame = false; }
+      timerT = setTimeout(tick, TIMER_MS);
+    };
+    tick();
+  }
   const loopLog = { restarts: 0, stalls: 0, why: '', at: 0 };
   function wakeLoop(why) {
     if (destroyed || document.visibilityState !== 'visible') return false;
@@ -3053,6 +3052,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (stalled) { loopLog.stalls++; cancelAnimationFrame(raf); running = false; if (shownAt >= 0 && (why === 'watchdog' || why === 'tap') && now - hiddenAt > now - seenAt + 500) frameGap(now - seenAt, `the loop restarted (${why})`); }
     loopLog.restarts++; loopLog.why = why; loopLog.at = performance.now();
     returnGrace();                                    // (a restart is a return too: its first frames never cost a tier)
+    if (!stalled) runAt = performance.now();
     start();
     return true;
   }
@@ -3063,9 +3063,9 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const RETURN_GRACE = 3000;
   function returnGrace() { tierHold = Math.max(tierHold, performance.now() + RETURN_GRACE); frames.length = 0; cool = Math.max(cool, 30); returns++; }
   let returns = 0;
-  const onVis = () => { if (document.visibilityState === 'visible') { returnedAt = performance.now(); bigRelatch = true; smRelatch = true; returnGrace(); awayBack('visible'); wakeLoop('visible'); boxLook('back on screen'); lostLook('back on screen'); } else { hiddenAt = performance.now(); stop(); awayFree(); } };   // (11a-2: back from the background — the big holiday pieces may change now)
+  const onVis = () => { if (document.visibilityState === 'visible') { visAt = returnedAt = performance.now(); bigRelatch = true; smRelatch = true; returnGrace(); awayBack('visible'); wakeLoop('visible'); boxLook('back on screen'); lostLook('back on screen'); } else { hiddenAt = performance.now(); stop(); awayFree(); } };   // (11a-2: back from the background — the big holiday pieces may change now)
   const onShow = e => { if (e && e.persisted) returnedAt = performance.now();   /* (a load's own pageshow is no return) */ bigRelatch = true; smRelatch = true; returnGrace(); if (document.visibilityState === 'visible') awayBack('pageshow'); wakeLoop('pageshow'); if (document.visibilityState === 'visible') { boxLook('a pageshow'); lostLook('a pageshow'); } }, onFocus = () => { wakeLoop('focus'); lostLook('focus'); }, onBlur = () => { if (document.visibilityState === 'visible') pickSentinel(); }, onTapWake = () => wakeLoop('tap');
-  const watchdog = setInterval(() => { wdPrev = wdAt; wdAt = performance.now(); wakeLoop('watchdog'); const t0w = wdAt; if (document.visibilityState === 'visible') boxLook('the once-a-second look'); longTask('the once-a-second look', t0w, performance.now() - t0w); }, 1000);   // (LOAD FIX 5: + THE BOX GATE's look)
+  const watchdog = setInterval(() => { wdPrev = wdAt; wdAt = performance.now(); wakeLoop('watchdog'); timerCheck(); const t0w = wdAt; if (document.visibilityState === 'visible') boxLook('the once-a-second look'); longTask('the once-a-second look', t0w, performance.now() - t0w); }, 1000);   // (LOAD FIX 5: + THE BOX GATE's look)
   let resizeT = 0, relayT = 0, relayTo = '', laneKey = '';
   const DOCK_SETTLE = 2500;   // (THE STALL FIX PASS: a weak device's post-reveal rect move waits this long, held still — maybeRelayout)
   // (a resize that changed nothing — iOS fires one on the way back from the home screen — never re-bakes the city)
@@ -3276,7 +3276,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   { const r = canvas.getBoundingClientRect(), w = Math.max(320, r.width), h = Math.max(320, r.height), d = dprFor(w, h); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); }   // (its size at once, as before)
   { const k = kept, host = canvas.parentElement; kept = null;
     if (k && host && Math.abs(host.clientWidth - k.w) < 1 && Math.abs(host.clientHeight - k.h) < 1 && Date.now() - k.at < 7200e3) { heldStart = true; holdStart('back to the city: the last picture', k.pic); } else if (k) freeCanvases(k.pic); }
-  start();
+  runAt = performance.now(); start();
   // 9e — THE HANG WATCH + SEND REPORT (report.js): the worker beats from now; &debug=1 also names the frame's parts
   try { reporter = createReporter({ text: reportText, marks: DEBUG }); } catch { reporter = null; }
   // CITY FIXES — THE TAP WATCH (ui/tapwatch.js): what the city was doing when a tap was lost (read only then — never per frame)
@@ -3436,7 +3436,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     /** FR7 FIXES A — THE LOST LOOK: { n, why, at, checks, sentinel } · purge(): TESTS — wipe every watched canvas as iOS would (no event) */
     lost: () => ({ ...lostLog, sentinel: sentinel ? sentinel.name : null, bakes: baker.bakes, holdOn }),
     purge: () => purgeForTest(),
-    loop: () => ({ running, ago: Math.round(performance.now() - seenAt), drawn, failed: failedN, drawnAt: last, drawnPerf, bpm: PT.on > 0.05 && PT.beatsF != null ? hbeat.bpm : 120, failStop, ...loopLog, at: Math.round(loopLog.at), wx: WXS ? WXS.state : null, wxBeds: snd.weatherBeds() }),
+    loop: () => ({ running, ago: Math.round(performance.now() - seenAt), drawn, failed: failedN, callbacks: rafCbN, timerFrames: timerN, timerRuns, drawnAt: last, drawnPerf, bpm: PT.on > 0.05 && PT.beatsF != null ? hbeat.bpm : 120, failStop, ...loopLog, at: Math.round(loopLog.at), wx: WXS ? WXS.state : null, wxBeds: snd.weatherBeds() }),
     /** 8a (test hook): what the watchdog does now (why: 'visible' | 'pageshow' | 'focus' | 'tap' | 'watchdog') → true = restarted */
     wakeLoop: why => wakeLoop(why),
     /** 9e — THE CONSTRUCTION TOWER: its stage now + what the live layer sees */
@@ -3529,7 +3529,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     /** THE CITY's LONG NIGHT (Nov 12 night): the title going away STOPS the city AT ONCE — the frame loop + every timer (the last frame stays on
      *  screen under the 420-ms fade-out) — destroy() follows after the fade; never a frame drawn after the unmount */
     held: () => heldStart && holdOn,
-    halt() { keep(); destroyed = true; stop(); clearTimeout(resizeT); clearTimeout(relayT); clearTimeout(extrasT); clearInterval(watchdog); },
+    halt() { keep(); destroyed = true; stop(); clearTimeout(timerT); clearTimeout(resizeT); clearTimeout(relayT); clearTimeout(extrasT); clearInterval(watchdog); },
     destroy() {
       try { bb.destroy(); } catch { /* fine */ }
       try { moth.destroy(); } catch { /* fine */ }
@@ -3543,7 +3543,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       clearTimeout(resizeT); clearTimeout(relayT); clearTimeout(extrasT);
       document.removeEventListener('visibilitychange', onVis);
       offLost();
-      window.removeEventListener('pageshow', onShow); window.removeEventListener('focus', onFocus); window.removeEventListener('blur', onBlur); window.removeEventListener('pointerdown', onTapWake, { capture: true }); clearInterval(watchdog);
+      window.removeEventListener('pageshow', onShow); window.removeEventListener('focus', onFocus); window.removeEventListener('blur', onBlur); window.removeEventListener('pointerdown', onTapWake, { capture: true }); clearInterval(watchdog); clearTimeout(timerT);
       window.removeEventListener('vl-cover', onCover);
       window.removeEventListener('resize', onResize); if (boxRO) { try { boxRO.disconnect(); } catch { /* fine */ } } try { if (dprMq) dprMq.removeEventListener('change', onDpr); } catch { /* fine */ }
       if (window.visualViewport) window.visualViewport.removeEventListener('resize', onVV);

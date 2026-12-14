@@ -40,7 +40,9 @@ test('THE EDGE CACHE is live again (reverted early): /assets 5 min at the edge; 
   assert.equal(cc('/assets/(.*)'), 'public, max-age=300, stale-while-revalidate=86400');
   // (PLAY NOW — Group 0a: the code's stale-while-revalidate let a load the worker didn't control boot on a day-old music.js beside a new
   //  file; a warm visit is the worker's (no request leaves the phone) — the header only reaches an uncontrolled load: 5 min fresh, never a day-old copy)
-  for (const d of ['js', 'css']) assert.equal(cc(`/${d}/(.*)`), 'public, max-age=300', d);
+  // (THE BOOT HANG PASS — the owner's /admin, Dec 10: Mac Safari, NO worker, "Importing binding name 'cueOn' is not found": 5 min fresh let an
+  //  uncontrolled load reuse a module WITHOUT asking beside a new deploy's chunk — wk-nosw.mjs. Now every module + sheet is asked again — a 304)
+  for (const d of ['js', 'css']) assert.equal(cc(`/${d}/(.*)`), 'public, max-age=0, must-revalidate', d);
   const sw = fs.readFileSync('sw.js', 'utf8');
   assert.match(sw, /const BUILD_PREFIX = 'na-b-'/);
   assert.match(sw, /const STORE_WAIT_MS = 800, ACTIVATE_STORE_MS = 2000;/, 'the two-tab bounds kept');

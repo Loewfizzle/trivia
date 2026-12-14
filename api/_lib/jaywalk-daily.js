@@ -5,6 +5,7 @@
 // day's score is the BEST closed try (api/daily.js#finishRun: the FIRST closed try counts the day — the streak, the XP once, THE SWEEP; a
 // better later try RAISES the score, the lists, the points, PENTHOUSE's input + DAILY BEST).
 import { ref, val, emulated } from './fb.js';
+import { phoneEnd } from './phone-end.js';
 import { setAntiCheat } from './jaywalk.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { TRIES, PROOF_DAYS, openTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
@@ -37,8 +38,10 @@ export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false
   const rec = await val(`${base}/p/${pid}`);
   const t = openOf(rec);
   if (!t) return null;
-  const node = await val(proofPath(day, t.u, t.i));
+  let node = await val(proofPath(day, t.u, t.i));
   if (onlyIfGone && liveTry(t, node, now)) return null;
+  // (THE BOOT HANG PASS: the phone's own FINISH ahead of its `e` — a page on its way out — waits a moment for it: its last chunk lands first)
+  if (why === 'fin' && node && node.e == null && node.go != null && Number(node.go) === Number(t.go) && (await phoneEnd(proofPath(day, t.u, t.i)))) node = await val(proofPath(day, t.u, t.i));
   const { seed } = await jwDay(day);
   // (THE FIX PASS — S5: a node whose GO is not this try's is ANOTHER profile's (the same phone's uid, a restore key): never judged as this try)
   const mine = node && node.go != null && Number(node.go) !== Number(t.go) ? null : node;

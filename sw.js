@@ -91,9 +91,9 @@ async function buildNow() {
   } catch { return null; }
 }
 /** the live build, shared + cached ≤ LIVE_FRESH_MS (force = ask now); null = unknown */
-let liveAns = { v: null, at: 0 }, liveP = null;
+let liveAns = { v: null, at: 0 }, liveP = null, liveFresh = LIVE_FRESH_MS;   // (liveFresh: THE BOOT HANG's rig may set it — a local test host only)
 function liveBuild(force = false) {
-  if (!force && liveAns.at && Date.now() - liveAns.at < LIVE_FRESH_MS) return Promise.resolve(liveAns.v);
+  if (!force && liveAns.at && Date.now() - liveAns.at < liveFresh) return Promise.resolve(liveAns.v);
   if (!liveP) liveP = buildNow().then(v => { liveAns = { v, at: Date.now() }; liveP = null; return v; }, () => { liveP = null; return null; });
   return liveP;
 }
@@ -264,11 +264,15 @@ async function askPage(clientId, v, live) {
   let r = null;
   const p = new Promise(res => { r = res; });
   asks.set(clientId, { r, p });
-  const t = setTimeout(() => r(false), ASK_MS);
+  // THE BOOT HANG PASS (the owner's /admin, Dec 10: a booting iPhone's EVERY stylesheet + /js/app.js "failed to load" at 214 ms — a FATAL
+  // module graph): a page that can't answer — still booting (its listener is in a module not loaded yet), no client yet, frozen — gets what
+  // it would say (ui/lazy-import.js#goneAnswer ALWAYS says `mix` since CITY A item 10): the live files. Silence never refuses a file
+  // (Response.error() for every file of a boot = a dead page). wk-swdead.mjs D4
+  const t = setTimeout(() => r(true), ASK_MS);
   try {
     const c = await self.clients.get(clientId);
-    if (c) c.postMessage({ t: 'ns:build-gone', v, live }); else r(false);
-  } catch { r(false); }
+    if (c) c.postMessage({ t: 'ns:build-gone', v, live }); else r(true);
+  } catch { r(true); }
   const mix = await p;
   clearTimeout(t); asks.delete(clientId); stats.gone++;
   if (mix) mixOk.add(clientId);
@@ -494,6 +498,8 @@ self.addEventListener('message', e => {
   if (d.t === 'ns:build-gone-ans') { const a = asks.get(src.id); if (a) a.r(!!d.mix); else if (d.mix) mixOk.add(src.id); }
   // (THE BOOT HANG's rig — wk-edge.mjs --slowcarry: an iPhone's slow store, only ever on a local test host)
   if (d.t === 'ns:test-slow-carry' && /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname)) slowCarry = { ms: Math.max(0, Number(d.ms) || 0), old: !!d.old };
+  // (THE BOOT HANG PASS's rig — wk-swdead.mjs: the live build asked afresh for every file, so a deploy can land INSIDE a boot; local only)
+  if (d.t === 'ns:test-live-fresh' && /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname)) liveFresh = Math.max(0, Number(d.ms) || 0);
   // (THE SONG CAP's rig — tests/integration/sw-audio-cap.mjs: a small cap, only ever on a local test host; answers with the index)
   if (d.t === 'ns:test-audio-cap' && /^(localhost|127\.0\.0\.1)$/.test(self.location.hostname)) {
     if (d.max > 0) AUDIO_SONG_MAX = Number(d.max); if (d.keep >= 0) AUDIO_KEEP_NEWEST = Number(d.keep);

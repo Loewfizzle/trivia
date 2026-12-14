@@ -1,7 +1,42 @@
 // CITY 2.0 — THE HARBOR end to end: the `street` cloud job's groups (speakeasy, sounds, people, motion, freeze) — tests/integration/harbor-jobs.mjs#CI_JOBS.
 // Registered with G() in their original order; run through ../e2e-harbor.mjs (JOB=street, or ONLY=<groups>). Shared helpers: ./kit.mjs.
 // ADDING A GROUP: G('name', …) in its job's file (harbor-e2e/<job>.mjs) + the name in ../harbor-jobs.mjs (CI_JOBS).
-import { OUT, SHOTS, t0, log, sleep, ok, okT, GR, NIGHT, open, ev, waitFor, tapAt, harborUp, settled, G } from './kit.mjs';
+import { OUT, SHOTS, t0, log, sleep, ok, okT, GR, NIGHT, open, ev, waitFor, tapAt, harborUp, settled, G, launch, BASE } from './kit.mjs';
+
+// ================================================================ THE BOOT HANG PASS — THE HIDDEN BOOT (ONLY=hiddenboot)
+// The owner's /admin, Dec 12 10:35 pm: an iPhone page LOADED HIDDEN (~4 min — a background tab / a locked phone), then 12.1 s on screen with
+// every gate CLOSED and "no frame has tried the reveal yet": not ONE frame ran in 12 s on screen. (a) the real thing in Chromium — the page
+// in a BACKGROUND TAB (its frames really stop) for 25 s, then brought to the front: the city reveals inside the normal budget (Chromium was
+// never the hang: 30 – 240 s hidden revealed in ~2 s). (b) THE IPHONE's STATE: the same hidden boot on a page whose frame callbacks NEVER
+// come (requestAnimationFrame swallowed) — before THE TIMER FRAMES (scene.js) nothing ever drew: no reveal, the watchdog's BOOT HANG at 12 s;
+// now the frames come from a timer 2 s after the show, the city reveals, the boot screen lifts (app.js#frameOr) — before the watchdog.
+G('hiddenboot', async () => {
+  const b = await launch();
+  const one = async (tag, dead) => {
+    const ctx = await b.createBrowserContext();
+    const A = await ctx.newPage(), B = await ctx.newPage();
+    await A.setViewport({ width: 402, height: 874, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await A.evaluateOnNewDocument(() => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem('nd:byc', 'test'); } catch { /* fine */ } });
+    if (dead) await A.evaluateOnNewDocument(() => { let n = 0; window.requestAnimationFrame = () => ++n; window.cancelAnimationFrame = () => {}; });
+    await B.goto('about:blank'); await B.bringToFront();
+    await A.goto(`${BASE}/?emu&slot=hb${tag}&${NIGHT}&city=2`, { waitUntil: 'domcontentloaded' });
+    await sleep(25000);
+    const pre = await ev(A, "({ vis: document.visibilityState, boot: !!document.getElementById('boot'), stage: window.__boot && window.__boot.stageNow })");
+    await A.bringToFront();
+    const shown = Date.now();
+    const rev = await waitFor(A, "!document.getElementById('boot') && !!(window.__district && window.__district.harbor && window.__district.harbor() && window.__district.harbor().shown)", `${tag}: the reveal`, 15000).then(() => Date.now() - shown, () => null);
+    const post = await ev(A, "({ loop: window.__district && window.__district.loop ? window.__district.loop() : null, did: sessionStorage.getItem('ns:boot-did'), gates: window.__boot ? window.__boot.text('x').split('\\n').filter(l => /^Gates/.test(l)).join(' ') : '' })").catch(e => ({ err: e.message }));
+    log(tag, JSON.stringify({ pre, rev, post }).slice(0, 600));
+    await ctx.close().catch(() => {});
+    return { pre, rev, post };
+  };
+  const R = await one('r', false);
+  ok(R.pre.vis === 'hidden' && R.pre.boot && R.rev != null && R.rev <= 6000, `THE HIDDEN BOOT (a background tab 25 s — its frames really stopped; the city ${R.pre.stage}): brought to the front, the city reveals in ${R.rev} ms (≤ 6 s)`);
+  const D = await one('d', true);
+  const L = (D.post && D.post.loop) || {};
+  ok(D.pre.vis === 'hidden' && D.rev != null && D.rev <= 9000 && !D.post.did, `THE IPHONE's STATE (a hidden boot whose frame callbacks NEVER come): the city reveals ${D.rev} ms after the show (≤ 9 s — before the watchdog's 12 s; no watchdog reload: ${D.post.did || 'none'})`);
+  ok(L.callbacks === 0 && L.timerFrames > 0 && L.drawn > 0, `… on THE TIMER FRAMES (${L.timerFrames} timer frames, ${L.drawn} drawn, ${L.callbacks} frame callbacks)`);
+});
 
 // ================================================================ PART 7a — THE SPEAKEASY (ONLY=speakeasy)
 G('speakeasy', async () => {

@@ -64,7 +64,11 @@ const expectedOf = p => { const now = Date.now(); for (let i = EXPECT.length - 1
 const expected = p => { const x = expectedOf(p); return x ? x.label : null; };
 /** an expected refusal → its quiet count (CITY I: the entry's `kind`, else 'gone' — a room's / chat's write after the phone left it) */
 const quietFor = x => { if (x && x.kind) lazyImport(import('./errlog.js'), './errlog.js').then(m => { if (typeof m.countQuiet === 'function') m.countQuiet(x.kind); }).catch(() => {}); else countGone(); };
-function refused(op, r, patch, e) {
+// (THE BOOT HANG PASS: a proof chunk / end in the air when the line DROPPED, refused after it — the SDK re-sent it: its first copy had landed, or
+//  the server had closed the run meanwhile. Counted ('resent'), never the re-publish alarm; one refused with no drop between still is)
+let drops = 0;
+const PROOF_W = /^\/?(rooms\/[^/]+\/(jw|hr|ff|sw)\/[^/]+\/[^/]+|dly\/[a-z]+\/[^/]+\/w\/.+)\/(c\/\d+|e)$/;
+function refused(op, r, patch, e, d0 = drops) {
   if (!isRefusal(e)) return;
   const keys = patch && typeof patch === 'object' && !Array.isArray(patch) && op === 'update' ? Object.keys(patch).slice(0, 4).map(pathShape) : [];
   const shape = `${op} ${pathShape(refPath(r))}${keys.length ? ` {${keys.join(', ')}}` : ''}`;
@@ -74,6 +78,7 @@ function refused(op, r, patch, e) {
   const kids = op === 'update' && patch && typeof patch === 'object' && !Array.isArray(patch) ? Object.keys(patch) : [];
   const exOf = () => expectedOf(refPath(r)) || (rp !== refPath(r) ? expectedOf(String(rp).replace(/^\/?/, '/')) : null) || (kids.length && kids.every(k => expectedOf(`${refPath(r).replace(/\/$/, '')}/${k}`)) ? expectedOf(`${refPath(r).replace(/\/$/, '')}/${kids[0]}`) : null);   // (CITY I: + an expected refusal on the ROOM a root update deletes — the second close)
   const ex = exOf();
+  if (d0 !== drops && PROOF_W.test(op === 'update' && kids.length === 1 ? `${rp.replace(/\/$/, '')}/${kids[0]}` : rp)) { quietFor({ kind: 'resent' }); return; }
   if (ex) { if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] ${ex.label}:`, shape); } quietFor(ex); return; }
   if (/^\/?(rooms|chats)\//.test(rp)) { setTimeout(() => { const quiet = quietRoomRefusal(rp, { hostGone: safeGone, roomGone, woke }), pf = proofOfPath(rp);
     if (pf && (quiet || !proofLive(pf.code, pf.mid))) { quietFor({ kind: 'late-proof' }); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info('[rules] a late proof write (the room or the match had moved on):', shape); } return; }   // (THE LATE PROOF CHUNK — counted, never a RULES REFUSED row)
@@ -99,8 +104,8 @@ function report(shape) {
 /** the refusals this page has reported (tests + &debug) */
 export const refusals = () => [...REFUSED];
 const write = name => (...args) => {
-  const p = sdk[name](...args);
-  if (p && typeof p.then === 'function') p.then(null, e => refused(name, args[0], args[1], e));   // (observed beside — the caller's own promise is returned as is)
+  const p = sdk[name](...args), d0 = drops;
+  if (p && typeof p.then === 'function') p.then(null, e => refused(name, args[0], args[1], e, d0));   // (observed beside — the caller's own promise is returned as is)
   return p;
 };
 
@@ -219,16 +224,7 @@ export const serverNow = () => Date.now() + offset;
 // offset 0 (its own clock) — two phones on the same RADIO STATION could be seconds apart. GET /api/time twice (no-store; the shortest
 // round trip wins — core/sync-math.js#serverOffsetFrom, |offset| < 1 day) once a visible session + on return from the background (≥ 60 s
 // apart). Never opens a socket (CONN), never over the socket's own offset (.info/serverTimeOffset, once the line has been up).
-// DESKTOP Group 2 — THE PARTY-SYNC FLAKE (3 cloud runs: three phones' timelines 65–104 ms apart on ONE machine). The cause: each sample
-// was timed with Date.now() around `await fetch` — on a busy page (the city's bakes, a slow phone, the cloud's 2-core runner) the reply is
-// PROCESSED late, so the round trip looks long + lopsided and the offset is biased by about −(the delay)/2, always the same way (PS_CPU=6
-// reproduced it: −149 ± 150 ms). NOW each sample is timed by the browser's NETWORK clock (Resource Timing: requestStart → responseStart,
-// stamped off the main thread; mapped onto Date.now()'s clock), with Date.now() only as the fallback; up to TIME_SAMPLES samples on idle
-// turns, stopping early on a clean one; a later round only replaces the clock with a SHORTER round trip (or after 10 min); a REFINE round
-// ~6 s after the boot when the first one's best was slow. Proof: e2e-harbor partysync (+ PS_CPU=6).
-// SPEED PASS B — E3 (review-6.md: /api/time was the biggest per-phone invocation source — 5 at boot, 5 more at 7.5 s nearly always, 5 per
-// return from the background ≈ 40/h for an app-switching title phone): 3 samples; the refine round only when the boot's best was ≥ 80 ms;
-// "back on screen" re-syncs only when the last sync is > 10 min old (the faster clock is kept 10 min anyway). Proof: e2e-conn THE CLOCK.
+// (DESKTOP Group 2 — THE PARTY-SYNC FLAKE + SPEED PASS B — E3: moved verbatim to docs/harbor.md "THE BOOT TRIM" — THE BOOT HANG PASS)
 const TIME_SAMPLES = 3, TIME_GOOD_RTT = 30, TIME_REFINE_RTT = 80, TIME_BACK_MS = 600_000;
 const idleTurn = () => new Promise(r => (typeof requestIdleCallback === 'function' ? requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 30)));
 let timeN = 0;
@@ -336,7 +332,7 @@ function unpark(why) {
     });
     sdk.onValue(ref(db, '.info/connected'), s => {
       connected = !!s.val();
-      if (connected) everUp = true;
+      if (connected) everUp = true; else drops++;
       emit();
     });
     emit();

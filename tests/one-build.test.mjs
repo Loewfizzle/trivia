@@ -46,7 +46,7 @@ test('the edge header on the code revalidates (an uncontrolled load never boots 
   const cfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   for (const d of ['js', 'css']) {
     const r = cfg.headers.find(x => x.source === `/${d}/(.*)`);
-    assert.equal(r.headers.find(h => h.key === 'Cache-Control').value, 'public, max-age=300', 'no stale-while-revalidate: never a day-old copy');
+    assert.equal(r.headers.find(h => h.key === 'Cache-Control').value, 'public, max-age=0, must-revalidate', 'asked again every time: never another deploy\'s copy (THE BOOT HANG PASS — wk-nosw.mjs; was 5 min fresh)');
   }
 });
 

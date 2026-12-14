@@ -77,6 +77,8 @@ const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 1
 
 // ------------------------------------------------------------------------------------------------ the overlay manager
 let scr = null, run = null, lastKey = '', sweepNext = false, sweptAt = 0;
+/** THE BOOT HANG PASS — Group 0: THE ROOM WINS' call waits at most this long for the run's last writes to be answered (a dead line: it goes anyway) */
+export const ROOM_LAND_MS = 2500;
 const stampNext = new Set();   // DFIX3 — the dailies just finished on this phone: their ADMITTED stamp comes down on the next TODAY paint (once each)
 /** app.js calls this on every render: open / close / switch the overlay the state asks for (+ THE ROOM WINS) */
 export function syncDaily(st) {
@@ -746,12 +748,15 @@ function openRun(id) {
     // retried with a back-off for as long as THAT room is still playing — js/daily/retry.js#retryWhile; the run's close doesn't stop it)
     pause(code) {
       if (!inner || typeof inner.pause !== 'function') return;
-      if (view && view.roomWon) view.roomWon();   // (DAILY B: the try ends on this phone at once — the server's end comes with the call)
+      // (DAILY B: the try ends / holds on this phone at once — the server's end comes with the call. THE BOOT HANG PASS — Group 0: the call
+      //  waits for what the run just sent to be answered (≤ ROOM_LAND_MS) — a call that beat the last chunk closed the node under it: refused)
+      const ended = view && view.roomWon ? view.roomWon() : null;
       const j = inner;
       // (the first try always goes — THE GAME START's closeAll comes at the go stamp, BEFORE the room says 'playing'; the retries while that
       // room is starting or playing)
       let first = true;
-      return retryWhile(() => j.pause(code), { alive: () => { if (first) { first = false; return true; } return state.code === code && !!state.meta && (state.meta.status === 'playing' || !!state.meta.go); } }).catch(() => null);
+      return Promise.race([Promise.resolve(ended).catch(() => {}), new Promise(r => setTimeout(r, ROOM_LAND_MS))])
+        .then(() => retryWhile(() => j.pause(code), { alive: () => { if (first) { first = false; return true; } return state.code === code && !!state.meta && (state.meta.status === 'playing' || !!state.meta.go); } })).catch(() => null);
     },
     close() {
       gone = true; timers.forEach(clearTimeout);

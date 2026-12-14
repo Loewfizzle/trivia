@@ -72,7 +72,7 @@ export function startLine({ port = 5181, to = 'http://localhost:5173', rtt = 40,
     st.req++; st.byPath.set(path, (st.byPath.get(path) || 0) + 1);
     // (LOAD FIX 4 — THE DEPLOY LANDS ON A REQUEST: the first request matching switchOn.re moves the upstream + turns B's rules on BEFORE it is
     //  answered — "the deploy happened right before this lazy import")
-    if (switchOn && switchOn.re.test(path)) { upstream = switchOn.to; rules = switchOn.rules || []; st.switchedAt = path; switchOn = null; if (log) console.log('SWITCH on', path); }
+    if (switchOn && switchOn.re.test(path)) { upstream = switchOn.to; rules = switchOn.rules || []; if ('build' in switchOn) buildId = switchOn.build; st.switchedAt = path; switchOn = null; if (log) console.log('SWITCH on', path); }   // (THE BOOT HANG PASS: + `build` — the deploy's id with it)
     const parts = []; req.on('data', d => parts.push(d));
     await new Promise(r => req.on('end', r));
     const isApi = path.startsWith('/api/');

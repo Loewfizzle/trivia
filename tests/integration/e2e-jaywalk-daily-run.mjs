@@ -114,7 +114,9 @@ async function day1() {
   // ================================================================ GROUP 5 — THE GO-LIVE: JAYWALK (+ THE DROP) scheduled from today
   for (const g of ['jaywalk', 'drop']) await ref(`progress/dlive/${g}`).set({ from: day, at: Date.now(), by: 'e2e-jaywalk-daily-run' });
   let ids = [];
-  for (let i = 0; i < 45 && !(ids.includes('jaywalk') && ids.includes('drop')); i++) { ids = ((await api(A.page, { action: 'today' })).dailies || []).map(d => d.id); if (!ids.includes('jaywalk')) await sleep(1000); }
+  // (THE BOOT HANG PASS: the wait sleeps until BOTH are on — it used to stop sleeping once JAYWALK alone was there (already live from an earlier
+  //  suite's schedule) and gave up in ~1 s inside the server's 30-s cache, before THE DROP's schedule was read)
+  for (let i = 0; i < 45 && !(ids.includes('jaywalk') && ids.includes('drop')); i++) { ids = ((await api(A.page, { action: 'today' })).dailies || []).map(d => d.id); if (!(ids.includes('jaywalk') && ids.includes('drop'))) await sleep(1000); }
   ok(ids.includes('jaywalk') && ids.includes('drop'), `GO LIVE AT THE NEXT 4 AM (progress/dlive, liveFrom) opened JAYWALK like THE DROP: today = ${ids.join(' · ')}`);
   const live = ids.filter(id => id !== 'test');
   await screen(A.page);

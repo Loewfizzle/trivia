@@ -17,7 +17,7 @@ export const RETRY_MS = Object.freeze([400, 800, 1600, 3000]);
  *   onLate(why)      'seen' = about to write although left() (the view makes the refusal EXPECTED) · 'dropped' = the moves were given up
  *   onDead(why)      the log can not be completed any more ('hole' — a chunk is missing behind a later one; 'refused' — GIVE_UP_MS of refusals)
  *   io               { now(), timer(fn, ms), chunk(i, s) → Promise, end(payload) → Promise, read() → Promise<the node's `c`> }
- * → { reset({ sent, next, verify }), flush(force), end(payload), close(), state() }
+ * → { reset({ sent, next, verify }), flush(force), end(payload), close(), state(), owes(), settled() }
  */
 export function createProofWriter({ count, pack, entriesOf, chunkMax, chunks, flushMs, left = () => false, gone = () => false, onLate = () => {}, onDead = () => {}, io, pipe = false }) {
   let sent = 0, acked = 0, next = 0, lastSend = -1e9, flights = [], rewind = null, verify = false, reading = false, retryAt = 0, tries = 0, lateTries = 0, failSince = 0;
@@ -37,16 +37,24 @@ export function createProofWriter({ count, pack, entriesOf, chunkMax, chunks, fl
     if (!((!dead && sent < count() && next < chunks) || endState === 1)) return;
     arm(flights.length ? STALL_FLUSH_MS : Math.min(250, flushMs()));
   }
-  function die(why) { dead = why; flights = []; rewind = null; verify = false; onDead(why); }
-  function giveUpLate() { dead = 'late'; sent = acked = count(); flights = []; rewind = null; verify = false; if (endState === 1) endState = 4; onLate('dropped'); }
+  function die(why) { dead = why; flights = []; rewind = null; verify = false; onDead(why); wake(); }
+  function giveUpLate() { dead = 'late'; sent = acked = count(); flights = []; rewind = null; verify = false; if (endState === 1) endState = 4; onLate('dropped'); wake(); }
+  // THE BOOT HANG PASS — Group 0 (the owner's /admin: RULES REFUSED on a JAYWALK daily chunk): the SERVER may be told a run stopped (a FINISH,
+  // a hold) only once nothing this writer sent is still in the air — a FINISH that beat the last chunk on the socket closed the node first
+  // and its `e` refused the chunk (`!e`): the try scored without its tail. settled() → resolves then (never a timer: a frozen socket answers
+  // when it comes back; a dead writer / a closed one / a new run has nothing more to wait for)
+  let waiters = [];
+  const busy = () => !closed && !dead && (flights.length > 0 || reading || !!rewind || verify || endState === 1 || endState === 2);
+  function wake() { if (!waiters.length || busy()) return; const w = waiters; waiters = []; for (const f of w) f(); }
 
   function settle(f, ok) {
     if (f.g !== gen) return;
     f.ok = ok;
-    if (pipe) { const i = flights.indexOf(f); if (i >= 0) flights.splice(i, 1); if (ok && f.to > acked) acked = f.to; return; }
+    if (pipe) { const i = flights.indexOf(f); if (i >= 0) flights.splice(i, 1); if (ok && f.to > acked) acked = f.to; wake(); return; }
     if (!ok && (!rewind || f.i < rewind.i)) rewind = f;
     while (flights.length && flights[0].ok !== null) { const h = flights.shift(); if (h.ok && !rewind) { acked = h.to; tries = 0; lateTries = 0; failSince = 0; } }
     if (flights.length) return;
+    wake();
     if (rewind) {
       // (a refused chunk: the match really over? — the mirror says so AND the rules keep refusing; else it goes again, read back first)
       const now = io.now();
@@ -80,10 +88,10 @@ export function createProofWriter({ count, pack, entriesOf, chunkMax, chunks, fl
     endState = 2;
     const g = gen, late = left();
     if (late) onLate('seen');
-    Promise.resolve().then(() => io.end(endPayload)).then(() => { if (g === gen) endState = 3; }, () => {
+    Promise.resolve().then(() => io.end(endPayload)).then(() => { if (g === gen) { endState = 3; wake(); } }, () => {
       if (g !== gen) return;
       // (a refused end: once the mirror says the match moved on it is not tried again — it was a signal for a host's step that has run)
-      if (late || ++endTries >= END_TRIES) { endState = 4; return; }
+      if (late || ++endTries >= END_TRIES) { endState = 4; wake(); return; }
       endState = 1; retryAt = io.now() + RETRY_MS[Math.min(endTries, RETRY_MS.length - 1)];
       arm(retryAt - io.now());
     });
@@ -124,6 +132,7 @@ export function createProofWriter({ count, pack, entriesOf, chunkMax, chunks, fl
     reset({ sent: s = 0, next: n = 0, verify: v = false } = {}) {
       gen++; sent = acked = s; next = n; verify = !!v; flights = []; rewind = null; reading = false; retryAt = 0; tries = 0; lateTries = 0; failSince = 0;
       dead = ''; endPayload = null; endState = 0; endTries = 0; lastSend = -1e9; armed = false; urgent = false;
+      wake();
     },
     flush,
     /** the run is over: `e` goes up behind the last chunk (once) */
@@ -144,11 +153,14 @@ export function createProofWriter({ count, pack, entriesOf, chunkMax, chunks, fl
         if (endState === 1) { endState = 2; Promise.resolve().then(() => io.end(endPayload)).then(null, () => {}); }
       }
       closed = true; gen++;
+      wake();
     },
     state: () => ({ sent, acked, chunks: next, flights: flights.length, dead, end: endState, verify: verify || !!rewind }),
     /** THE CONSOLE FIX: the run's end is asked for and NOT acknowledged yet (waiting behind a chunk, or in the air) — a held phone stays on
      *  its run until it is (no object made: read from a frame) */
     owes: () => !closed && !dead && (endState === 1 || endState === 2),
+    /** THE BOOT HANG PASS: → a Promise that resolves once nothing sent is in the air and an end asked for is answered (see wake()) */
+    settled: () => (busy() ? new Promise(r => waiters.push(r)) : Promise.resolve()),
   };
 }
 

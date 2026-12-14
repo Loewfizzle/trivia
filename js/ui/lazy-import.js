@@ -70,6 +70,7 @@ async function liveDeploy() {
     return j && j.v ? String(j.v) : null;
   } catch { return null; }
 }
+const STALE = /Importing binding name|does not provide an export|ambiguous indirect export/i;
 const readRK = () => { try { return sessionStorage.getItem(RK); } catch { return undefined; } };
 
 function checkSkew(e, tag, known) {
@@ -77,7 +78,11 @@ function checkSkew(e, tag, known) {
   busy = (async () => {
     const live = known || await liveDeploy();
     const done = readRK();
-    const v = known ? (done === live ? 'done' : 'reload') : skewVerdict(bootV == null ? null : bootV, live, done);
+    const v0 = known ? (done === live ? 'done' : 'reload') : skewVerdict(bootV == null ? null : bootV, live, done);
+    // (THE BOOT HANG PASS — THE STALE COPY: /admin, Dec 10, Mac Safari, no worker, "Importing binding name 'cueOn' is not found": a LINK error on
+    //  the SAME deploy = a module this tab kept from an earlier visit — WebKit reuses a tab's modules on any visit, whatever the header
+    //  (wk-nosw.mjs). The same ONE reload, every file this page loaded asked afresh first (doReload); once per deploy — the marker, never a loop)
+    const v = v0 === 'same' && STALE.test(String((e && e.message) || '')) && done !== live ? 'reload' : v0;
     if (v !== 'reload' || done === undefined) {   // (no session storage: never reload — it couldn't stop a loop)
       if (v === 'reload') console.warn(`[skew] ${tag}: deploy ${bootV} → ${live}, but no session storage — no reload`);
       busy = null; return false;
@@ -118,8 +123,10 @@ async function doReload() {
     const body = JSON.stringify({ p: 'report', r: { kind: 'reload', text } });
     if (!(navigator.sendBeacon && navigator.sendBeacon('/api/log', new Blob([body], { type: 'text/plain' })))) fetch('/api/log', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
   } catch { /* the log is polish */ }
-  // (the boot's files asked for afresh first — WebKit's reload alone reused another deploy's cached copy: LOAD FIX 3)
-  try { if (window.__boot && window.__boot.refresh) await window.__boot.refresh(); } catch { /* the reload still goes */ }
+  // (the boot's files asked for afresh first — WebKit's reload alone reused another deploy's cached copy: LOAD FIX 3; THE BOOT HANG PASS: + every
+  //  module / sheet this page loaded — a stale copy outside the boot's list too — side by side, ≤ 4 s)
+  const loaded = () => { try { return performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith(location.origin) && /\/(js|css)\/[^?]+\.(js|css)$/.test(u.split('?')[0])); } catch { return []; } };
+  try { await Promise.race([Promise.all([window.__boot && window.__boot.refresh ? window.__boot.refresh() : null, ...loaded().map(u => fetch(u, { cache: 'reload' }).catch(() => {}))]), new Promise(r => setTimeout(r, 4000))]); } catch { /* the reload still goes */ }
   location.reload();
 }
 

@@ -1,4 +1,0 @@
-{
- "hash": "8d2b77e751432e6e",
- "line": "RULES CHANGED: THE HARDENING PASS — rooms/{CODE}/meta: a NEW room only for the code of this uid's server ticket (hosting/{uid}, 10 minutes fresh — B6 THE HOST TICKET) + hosting/{uid} (server-only; its owner reads it) — RE-PUBLISH database.rules.json in the Firebase console (the pass's final file: Downloads/NEON/database.rules.dec14-hardening.json)"
-}

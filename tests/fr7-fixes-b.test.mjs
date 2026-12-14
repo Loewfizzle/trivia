@@ -69,7 +69,7 @@ test('D2 — THE EDGE CACHE: /js /css /assets 5 min at the edge (+ stale-while-r
   const cfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   const cc = src => { const r = cfg.headers.find(x => x.source === src); const h = r && r.headers.find(x => x.key === 'Cache-Control'); return h ? h.value : null; };
   assert.equal(cc('/assets/(.*)'), 'public, max-age=300, stale-while-revalidate=86400');
-  for (const d of ['js', 'css']) assert.equal(cc(`/${d}/(.*)`), 'public, max-age=300', `${d} (PLAY NOW — ONE BUILD PER PAGE: no stale-while-revalidate)`);
+  for (const d of ['js', 'css']) assert.equal(cc(`/${d}/(.*)`), 'public, max-age=0, must-revalidate', `${d} (PLAY NOW — ONE BUILD PER PAGE: no stale-while-revalidate; THE BOOT HANG PASS: asked again every time)`);
   assert.equal(cc('/sw.js'), 'no-cache, no-store, must-revalidate', 'the worker itself is never cached');
   assert.equal(cc('/data/(.*)'), 'public, max-age=0, must-revalidate');
   assert.match(cc('/audio/(.*)'), /max-age=604800/);

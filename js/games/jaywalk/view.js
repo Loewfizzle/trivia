@@ -923,7 +923,7 @@ export function createView() {
       st = state; code = state.code; uid = state.uid; matchId = state.game ? state.game.matchId : '';
       const g = state.game;
       D = state.jwDaily || null; isMatch = !D && !!g && !soloGame(g);
-      if (D) D.stop = () => { if (mode === 'run' && !isOver(run)) onOver(); };
+      if (D) D.stop = () => { if (mode === 'run' && !isOver(run)) onOver(); return W ? W.settled() : null; };   // (→ the last chunk answered: the daily's `e` goes BEHIND it — THE BOOT HANG PASS)
       build(el);
       if (!night) {
         if (++glTries < GL_TRIES) setTimeout(() => { if (gone || night) return; if (arriveEl) { arriveEl.destroy(); arriveEl = null; } if (mom) { mom.destroy(); mom = null; } if (offSize) { offSize(); offSize = null; } this.mount(el, st); }, GL_AGAIN_MS);

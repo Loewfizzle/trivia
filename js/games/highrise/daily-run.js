@@ -137,14 +137,16 @@ export function createView() {
       .then(() => go()).then(G => { resuming = false; if (G && !gone && S) S.adopt(G); })
       .catch(() => { resuming = false; });
   }
-  /** THE END on this phone: `e` behind the last chunk, then FINISH (keepalive — the page may be going) → the end card */
-  function endRun() {
+  /** THE END on this phone: `e` behind the last chunk, then FINISH (keepalive — the page may be going) → the end card.
+   *  THE BOOT HANG PASS — Group 0: the FINISH only once `e` is answered (W.settled — a FINISH that beat the last chunk closed the leg under it:
+   *  the chunk refused, the run scored without its tail); a page on its way out (`pagehide`) can't wait — at once, as before */
+  function endRun(why) {
     if (state === 'ending' || state === 'done') return;
     state = 'ending';
     if (S) S.hold(true);
     if (W) W.end({});
     const day = leg && leg.day;
-    const fin = api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true });
+    const fin = (why === 'pagehide' || !W ? Promise.resolve() : W.settled()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }));
     fin.then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
   }
   let finAfter = null;
@@ -161,7 +163,7 @@ export function createView() {
     card = cardShell('SCORING YOUR RUN');
     const said = live && END_WORDS[live.cause];
     if (said && card.cause) { card.cause.textContent = said; card.cause.hidden = false; }
-    const p = W ? Promise.race([lastChunk.catch(() => {}), new Promise(res => setTimeout(res, LAND_WAIT_MS))]) : Promise.resolve();
+    const p = W ? W.settled() : Promise.resolve();   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
     p.then(() => ctx.judge.finish()).then(r => endCard(r), e => { if (card) { card.note.textContent = e && e.code === 'not_done' ? 'RUN ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; } });
     return {};   // (the stage's own card stays down: this is the daily's)
   }
@@ -248,7 +250,7 @@ export function createView() {
     playing,
     left: () => (leg ? leg.left : HOLDS),
     /** THE ROOM WINS (js/screens/daily.js — its pause call tells the server: a FREE hold): the run is held here at once */
-    roomWon() { if (state === 'live' || state === 'count') { if (W) W.flush(true); state = 'held'; if (S) S.hold(true); roomHeld = true; } },
+    roomWon() { if (state === 'live' || state === 'count') { if (W) W.flush(true); state = 'held'; if (S) S.hold(true); roomHeld = true; return W ? W.settled() : null; } return null; },   // (→ the screens' call waits for it: THE BOOT HANG PASS)
     unmount() {
       document.removeEventListener('visibilitychange', onVis);
       removeEventListener('pagehide', onHide);
