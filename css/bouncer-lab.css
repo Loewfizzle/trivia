@@ -1,0 +1,167 @@
+/* THE BOUNCER — THE LAB (B1 — /bouncer-lab; docs/bouncer.md "THE LAB"). Prefix bn-. GREY-BOX at the REAL layout of an upright phone.
+   NIGHT ONLY (the game ignores THE GAME LOOK — the owner's deliberate exception). The whole screen is ONE touch surface: the LEFT half
+   = TURN AWAY, the RIGHT half = LET IN; nothing scrolls, selects, zooms or calls out. Motion: transform + opacity only. NO PILLS:
+   every corner here is a few px (tests/bouncer-lab.test.mjs reads this sheet's radii). */
+.bn-app { --bn-pink: #ff2fa0; --bn-cyan: #27e0ff; --bn-ink: #05040f; --fin: #ff2fa0; --fin-ink: #14060e; }
+.bn-lab-html, .bn-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #05040f; }
+.bn-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.bn-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; font-family: var(--font-ui); color: #fff; }
+.bn-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: var(--text-dim); font-size: 16px; }
+.bn-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; cursor: pointer; }
+.bn-bg, .bn-line { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+
+/* ---- THE HUD (the top band; nothing here takes a touch). The corners stay free for the console's ☰ (left — the LAB tab here) and
+   music (right): 52 px of room each side, as every game's header. LEFT: the score, STREAK ×n + its drawn meter. RIGHT: three strike
+   marks (filled = used, outline = left — the SHAPE says it, never the colour alone) + a thin speed bar. No clock. */
+.bn-hud { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 50px; padding: 5px 52px 0; display: flex; justify-content: space-between; pointer-events: none;
+  text-shadow: 0 1px 0 #05040f, 0 0 8px rgba(5, 4, 15, 0.9); }
+.bn-hud-l, .bn-hud-r { display: flex; flex-direction: column; gap: 3px; }
+.bn-hud-r { align-items: flex-end; }
+.bn-score { font-family: var(--font-num); font-weight: 700; font-size: 27px; line-height: 26px; font-variant-numeric: tabular-nums; min-width: 5ch; contain: layout paint style; }
+.bn-streak { display: flex; align-items: center; gap: 6px; height: 14px; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 14px; letter-spacing: 0.16em; color: #c9d3f0; white-space: nowrap; }
+.bn-mult { font-family: var(--font-num); font-weight: 700; font-size: 14px; letter-spacing: 0; color: var(--bn-cyan); min-width: 2ch; }
+.bn-meter { width: 56px; height: 7px; border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 2px; overflow: hidden; }
+.bn-meter > i { display: block; height: 100%; background: var(--bn-cyan); transform-origin: left center; transform: scaleX(0); transition: transform 0.12s linear; }
+.bn-strikes { display: flex; gap: 7px; height: 26px; align-items: center; }
+.bn-strike { position: relative; width: 21px; height: 21px; border: 2px solid #fff; border-radius: 3px; box-sizing: border-box; }
+.bn-strike.is-on { background: var(--bad); border-color: var(--bad); }
+.bn-strike.is-on::before, .bn-strike.is-on::after { content: ''; position: absolute; left: 50%; top: 50%; width: 15px; height: 3px; margin: -1.5px 0 0 -7.5px; background: #14060e; transform: rotate(45deg); }
+.bn-strike.is-on::after { transform: rotate(-45deg); }
+.bn-speed { display: flex; align-items: center; gap: 6px; height: 14px; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 14px; letter-spacing: 0.16em; color: #c9d3f0; white-space: nowrap; }
+.bn-speed-bar { width: 56px; height: 4px; background: rgba(255, 255, 255, 0.26); border-radius: 1px; overflow: hidden; }
+.bn-speed-bar > i { display: block; height: 100%; background: var(--bn-pink); transform-origin: left center; transform: scaleX(0); transition: transform 0.2s linear; }
+
+/* ---- THE RULE SIGN: a neon box under the HUD — "TONIGHT AT THE DOOR", the rule as big icons, its 2–3 words, the house rule's mark.
+   Its height never changes (the second line's room is always kept): the street under it never moves. */
+.bn-sign { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 56px); width: min(340px, calc(100vw - 28px)); height: 152px; box-sizing: border-box; transform: translateX(-50%);
+  padding: 7px 10px 0; border: 2px solid var(--bn-pink); border-radius: 8px; background: rgba(10, 6, 24, 0.9); text-align: center; pointer-events: none;
+  box-shadow: 0 0 16px rgba(255, 47, 160, 0.55), inset 0 0 12px rgba(255, 47, 160, 0.22); }
+.bn-sign-h { display: block; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 12px; letter-spacing: 0.3em; padding-left: 0.3em; color: #ffd0ea; }
+.bn-sign-c { display: block; width: 100%; height: 78px; margin: 5px 0 5px; }
+.bn-sign-w { display: block; font-family: var(--font-display); font-weight: 900; font-size: 17px; line-height: 20px; letter-spacing: 0.05em; white-space: nowrap; color: #fff; text-shadow: 0 0 9px rgba(39, 224, 255, 0.85); }
+.bn-sign-w.is-long { font-size: 14.5px; }
+.bn-sign-w.is-longer { font-size: 13px; letter-spacing: 0.03em; }
+.bn-sign-w2 { display: block; height: 15px; font-family: var(--font-display); font-weight: 900; font-size: 13px; line-height: 15px; letter-spacing: 0.2em; padding-left: 0.2em; color: var(--good); }
+/* the house rule's mark: a small framed glyph in the sign's corner, all run */
+.bn-sign-m { position: absolute; right: 6px; top: 5px; min-width: 28px; height: 24px; box-sizing: border-box; padding: 0 4px; border: 1.5px solid var(--bn-cyan); border-radius: 3px;
+  font-family: var(--font-num); font-weight: 700; font-size: 16px; line-height: 21px; color: var(--bn-cyan); text-align: center; }
+.bn-sign-m:empty { display: none; }
+/* the sign flickers ~0.5 s, THEN changes · THE SIGN GOES DARK: the tubes are off, the box stays */
+.bn-sign.is-flick .bn-sign-c, .bn-sign.is-flick .bn-sign-w, .bn-sign.is-flick .bn-sign-w2 { animation: bn-flick 0.5s steps(1, end) both; }
+@keyframes bn-flick { 0% { opacity: 1; } 12% { opacity: 0.1; } 24% { opacity: 0.9; } 38% { opacity: 0.05; } 55% { opacity: 0.7; } 70% { opacity: 0; } 100% { opacity: 0; } }
+.bn-sign.is-dark { border-color: #4a2a52; box-shadow: none; }
+.bn-sign.is-dark .bn-sign-c, .bn-sign.is-dark .bn-sign-w, .bn-sign.is-dark .bn-sign-w2 { opacity: 0; }
+.bn-sign-d { position: absolute; left: 0; right: 0; top: 50px; opacity: 0; }
+.bn-sign-d > b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 17px; line-height: 22px; letter-spacing: 0.14em; padding-left: 0.14em; color: #f0e2f6; }
+.bn-sign-d > span { display: block; margin-top: 4px; font-size: 14px; line-height: 18px; font-weight: 700; letter-spacing: 0.06em; color: #d6c3e2; }
+/* the sign waits, dimmed: under HOW TO PLAY (the card covers half of it) it is gone; while the troublemaker is up it steps back */
+.bn-sign.is-wait { border-color: #5a2a58; box-shadow: none; }
+.bn-sign.is-wait > * { opacity: 0.3; }
+.bn-app[data-state='how'] .bn-sign { opacity: 0; }
+.bn-sign.is-dark .bn-sign-d { opacity: 1; }
+
+/* ---- THE TWO HALVES: a faint ✕ / ✓ ghosted at the bottom corners (the thumbs' corners) + TURN AWAY / LET IN. A dark foot under
+   them (the door's threshold): the words read over a guest's knees. */
+.bn-foot { position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 84px); background: linear-gradient(to top, rgba(5, 4, 15, 0.94) 0, rgba(5, 4, 15, 0.82) 36%, rgba(5, 4, 15, 0) 100%); pointer-events: none; }
+.bn-half { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; }
+.bn-away { left: 0; } .bn-let { right: 0; }
+.bn-ghost { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); width: 50px; height: 50px; opacity: 0.55; }
+.bn-away .bn-ghost { left: 28px; } .bn-let .bn-ghost { right: 28px; }
+.bn-ghost::before, .bn-ghost::after { content: ''; position: absolute; background: #ff9aa6; border-radius: 2px; }
+.bn-let .bn-ghost::before, .bn-let .bn-ghost::after { background: #9dffc4; }
+.bn-away .bn-ghost::before, .bn-away .bn-ghost::after { left: 50%; top: 50%; width: 48px; height: 7px; margin: -3.5px 0 0 -24px; transform: rotate(45deg); }
+.bn-away .bn-ghost::after { transform: rotate(-45deg); }
+.bn-let .bn-ghost::before { left: 3px; top: 26px; width: 20px; height: 7px; transform: rotate(45deg); }
+.bn-let .bn-ghost::after { left: 14px; top: 21px; width: 36px; height: 7px; transform: rotate(-50deg); }
+.bn-lab { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 9px); font-family: var(--font-display); font-weight: 900; font-size: 12px; line-height: 16px; letter-spacing: 0.18em; color: #fff; text-shadow: 0 1px 0 #05040f, 0 0 8px #05040f; white-space: nowrap; }
+.bn-away .bn-lab { left: 14px; } .bn-let .bn-lab { right: 14px; margin-right: -0.18em; }
+/* a press lights its half's ghost for a moment (two names take turns: a new press always restarts it) */
+.bn-half[data-k='a'] .bn-ghost { animation: bn-hit-a 0.22s ease-out both; }
+.bn-half[data-k='b'] .bn-ghost { animation: bn-hit-b 0.22s ease-out both; }
+@keyframes bn-hit-a { 0% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.55; transform: scale(1); } }
+@keyframes bn-hit-b { 0% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.55; transform: scale(1); } }
+/* a PAIR is at the rope: the reminder hangs right under the sign (where the eye already is; a pair stands lower: the room is free) */
+.bn-pair { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 213px); transform: translateX(-50%); padding: 3px 10px 2px; background: rgba(10, 6, 24, 0.94); border: 1.5px solid #ffe9a8; border-radius: 4px;
+  font-family: var(--font-display); font-weight: 900; font-size: 13px; line-height: 18px; letter-spacing: 0.08em; color: #ffe9a8; white-space: nowrap; pointer-events: none; }
+.bn-pair[hidden] { display: none; }
+
+/* ---- THE BUZZER: a wrong call / TOO SLOW — a red edge + what you missed, for the half second the line stands still. Low on the
+   screen: the sign and the guest's props stay in view. */
+.bn-buzz { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 5px var(--bad), inset 0 0 60px rgba(255, 60, 90, 0.55); }
+.bn-buzz.is-on { opacity: 1; }
+.bn-buzz-box { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: min(330px, calc(100vw - 30px)); box-sizing: border-box; transform: translateX(-50%); padding: 8px 12px 9px;
+  background: rgba(24, 4, 12, 0.94); border: 2px solid var(--bad); border-radius: 8px; text-align: center; }
+.bn-buzz-t { display: block; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 26px; letter-spacing: 0.14em; padding-left: 0.14em; color: #fff; }
+.bn-buzz-w { display: block; margin-top: 2px; font-weight: 700; font-size: 14px; line-height: 18px; letter-spacing: 0.04em; color: #ffd9de; }
+
+/* ---- BANNED TONIGHT: the troublemaker, once, for the first 2 s of every try (the figure is the canvas's; the words sit over it) */
+.bn-banned { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 216px); bottom: 0; pointer-events: none; text-align: center; text-shadow: 0 2px 0 #05040f, 0 0 12px #05040f; }
+.bn-banned[hidden] { display: none; }
+.bn-banned-t { display: block; font-family: var(--font-display); font-weight: 900; font-size: 27px; line-height: 32px; letter-spacing: 0.12em; padding-left: 0.12em; color: #fff; text-shadow: 0 0 12px var(--bad), 0 2px 0 #05040f; }
+.bn-banned-foot { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: min(330px, calc(100vw - 30px)); box-sizing: border-box; transform: translateX(-50%); padding: 8px 12px 10px; background: rgba(24, 4, 12, 0.94); border: 2px solid var(--bad); border-radius: 8px; }
+.bn-banned-ws { display: block; }
+.bn-banned-ws.is-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+.bn-banned-w { display: block; font-family: var(--font-display); font-weight: 900; font-size: 14.5px; line-height: 20px; letter-spacing: 0.04em; color: #fff; white-space: nowrap; }
+.bn-banned-ws.is-two .bn-banned-w { font-size: 13px; line-height: 18px; }
+.bn-banned-s { display: block; margin-top: 2px; font-weight: 700; font-size: 13px; line-height: 17px; letter-spacing: 0.1em; color: #ffd9de; }
+.bn-banned-bar { height: 5px; margin-top: 7px; background: rgba(255, 255, 255, 0.22); border-radius: 1px; overflow: hidden; }
+.bn-banned-bar > i { display: block; height: 100%; background: #fff; transform-origin: left center; animation: bn-drain var(--bn-intro, 2s) linear both; }
+@keyframes bn-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---- THE CARDS (HOW TO PLAY · TONIGHT · the end) */
+.bn-shade { position: absolute; inset: 0; background: rgba(5, 4, 15, 0.82); }
+.bn-shade[hidden] { display: none; }
+.bn-card { position: absolute; left: 50%; top: 50%; width: min(350px, calc(100vw - 24px)); max-height: calc(100dvh - 28px); box-sizing: border-box; transform: translate(-50%, -50%); padding: 16px 16px 14px;
+  background: rgba(12, 7, 30, 0.97); border: 2px solid var(--bn-cyan); border-radius: 12px; text-align: center; box-shadow: 0 0 22px rgba(39, 224, 255, 0.35); overflow: hidden; }
+.bn-card[hidden] { display: none; }
+.bn-card-h { margin: 0 0 10px; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 26px; letter-spacing: 0.14em; padding-left: 0.14em; color: #fff; }
+.bn-card .final-bar { margin-top: 12px; min-height: 58px; }
+/* HOW TO PLAY: four picture rows */
+.bn-how-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; column-gap: 12px; margin: 0 0 8px; text-align: left; }
+.bn-how-pic { width: 64px; height: 64px; border: 1.5px solid rgba(255, 255, 255, 0.5); border-radius: 6px; background: #150f2b; display: block; box-sizing: border-box; }
+.bn-how-halves { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; font-family: var(--font-display); font-weight: 900; font-size: 24px; line-height: 1; }
+.bn-how-halves > span:first-child { color: var(--bad); border-right: 1.5px solid rgba(255, 255, 255, 0.5); width: 100%; height: 100%; display: grid; place-items: center; }
+.bn-how-halves > span:last-child { color: var(--good); }
+.bn-how-row b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 13.5px; line-height: 17px; letter-spacing: 0.06em; color: #fff; }
+.bn-how-row span.bn-how-s { display: block; margin-top: 1px; font-size: 13.5px; line-height: 17px; font-weight: 600; color: #c9d3f0; }
+.bn-how-foot { margin: 8px 0 0; font-size: 14px; line-height: 18px; font-weight: 700; color: #ffd9de; }
+.bn-how-pair { margin-top: 2px; color: #ffe9a8; }
+.bn-how-skip { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; margin-top: 6px; font-size: 16px; font-weight: 600; color: #fff; cursor: pointer; }
+.bn-how-skip input { width: 24px; height: 24px; margin: 0; accent-color: var(--bn-cyan); }
+/* TONIGHT: the weather, the prop family, THE HOUSE RULE */
+.bn-night-row { margin: 0 0 9px; }
+.bn-night-k { display: block; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 13px; letter-spacing: 0.28em; padding-left: 0.28em; color: #a9b6dc; }
+.bn-night-v { display: block; font-family: var(--font-display); font-weight: 900; font-size: 17px; line-height: 22px; letter-spacing: 0.08em; color: #fff; }
+.bn-night-s { display: block; font-size: 14px; line-height: 18px; font-weight: 600; color: #c9d3f0; }
+.bn-night-house { margin: 12px 0 0; padding: 10px 10px 11px; border: 2px solid var(--bn-pink); border-radius: 8px; box-shadow: 0 0 14px rgba(255, 47, 160, 0.4); }
+.bn-night-house .bn-night-v { font-size: 20px; line-height: 25px; }
+.bn-night-mark { display: inline-block; min-width: 24px; height: 20px; box-sizing: border-box; margin-right: 8px; padding: 0 4px; border: 1.5px solid var(--bn-cyan); border-radius: 3px; font-family: var(--font-num); font-weight: 700; font-size: 13px; line-height: 17px; color: var(--bn-cyan); vertical-align: 3px; letter-spacing: 0; }
+/* the end */
+.bn-end-num { display: block; font-family: var(--font-num); font-weight: 700; font-size: 56px; line-height: 58px; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 16px rgba(255, 47, 160, 0.7); }
+.bn-end-cap { display: block; font-family: var(--font-display); font-weight: 700; font-size: 10px; letter-spacing: 0.3em; padding-left: 0.3em; color: #a9b6dc; }
+.bn-end-rows { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; column-gap: 12px; margin: 12px 4px 0; font-size: 15px; line-height: 20px; font-weight: 600; text-align: left; color: #c9d3f0; }
+.bn-end-rows b { font-family: var(--font-num); font-weight: 700; font-size: 16px; color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+.bn-end-cause { margin: 10px 0 0; font-size: 14px; line-height: 18px; font-weight: 700; color: #ffd9de; }
+.bn-end-why { margin-top: 3px; color: #c9d3f0; }
+
+/* ---- THE LAB tab (top-left, where the console's ☰ will sit) + THE PANEL (closed by default) */
+.bn-tab { position: absolute; left: env(safe-area-inset-left, 0px); top: env(safe-area-inset-top, 0px); width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.bn-tab > span { display: grid; place-items: center; width: 38px; height: 30px; border: 1.5px solid rgba(255, 255, 255, 0.75); border-radius: 4px; background: rgba(10, 6, 24, 0.8); font-family: var(--font-display); font-weight: 700; font-size: 10px; letter-spacing: 0.1em; color: #fff; }
+.bn-panel { position: absolute; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 52px); max-height: calc(100dvh - 70px); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; padding: 10px 12px 14px;
+  background: rgba(8, 5, 20, 0.96); border: 1.5px solid rgba(255, 255, 255, 0.6); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 17px; color: #e6ebff; -webkit-user-select: text; user-select: text; }
+.bn-panel[hidden] { display: none; }
+.bn-panel-h { margin: 0 0 6px; font-family: var(--font-display); font-weight: 900; font-size: 13px; letter-spacing: 0.16em; color: #fff; }
+.bn-line-p { margin: 0 0 5px; overflow-wrap: anywhere; }
+.bn-replay.is-same { color: var(--good); } .bn-replay.is-diff { color: var(--bad); font-weight: 700; }
+.bn-sws { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.bn-sw-h { flex: 0 0 100%; margin-top: 6px; font-family: var(--font-display); font-weight: 700; font-size: 10px; letter-spacing: 0.2em; color: #a9b6dc; }
+.bn-sw { display: inline-grid; place-items: center; min-height: 40px; min-width: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 4px; color: #fff; text-decoration: none; font-size: 12px; }
+.bn-sw.is-on { border: 2px solid var(--bn-cyan); font-weight: 700; }
+.bn-line-in { width: 100%; box-sizing: border-box; min-height: 64px; margin-top: 6px; padding: 6px 8px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 4px; background: #0b0820; color: #fff; font-family: var(--font-mono); font-size: 16px; line-height: 20px; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+.bn-go { min-height: 44px; margin-top: 6px; padding: 0 14px; border: 1.5px solid var(--bn-cyan); border-radius: 4px; background: #0b0820; color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bn-sign.is-flick .bn-sign-c, .bn-sign.is-flick .bn-sign-w, .bn-sign.is-flick .bn-sign-w2 { animation: none; opacity: 0; }
+  .bn-half[data-k] .bn-ghost { animation: none; }
+  .bn-meter > i, .bn-speed-bar > i { transition: none; }
+}

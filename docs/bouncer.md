@@ -5,6 +5,141 @@ right half) by a door rule that keeps changing; THREE STRIKES end the run. The o
 (Dec 13–14)". The passes: **B1 THE LAB** (`docs/games/passes/bouncer-b1.md` — the engine, the sim, the grey-box lab page) → B2 THE LOOK +
 THE SOUND → B3 THE DAILY → B4 THE ROOM.
 
+**Where it stands (after B1):** the rules are built, pure and proven (`js/games/bouncer/` — no GAMES row, no meta, no cartridge, no
+server piece, no art, no sound). `/bouncer-lab` is the grey-box test of ONE question: is working the door FUN on an upright iPhone?
+
+## WHAT IT IS
+- You look OUT of the door at a wet neon street. THE LINE comes up the street toward you; the party at the rope is BIG.
+- A neon RULE SIGN at the top says who gets in tonight ("CAPS GET IN"). It changes — and it reads only ONE family of props a night.
+- Tap the LEFT half = TURN AWAY, the RIGHT half = LET IN. A right call scores; a wrong call or a guest left waiting too long = a STRIKE.
+  Three strikes end the night. Endless: no cap, no speed wall.
+- TWISTS: a **VIP** (a gold band with a big star) always gets in · the **troublemaker** (shown once, 2 s, at the start of every try —
+  two big traits) is always turned away · a **decoy** (ONE of the two traits) is judged by the rule · **pairs** get in only if BOTH pass.
+- Every night has its WEATHER, its PROP FAMILY and ONE HOUSE RULE.
+
+## THE FILES (`js/games/bouncer/`)
+| file | what |
+| --- | --- |
+| `tuning.js` | THE TUNING TABLE + the tables: the props + their slots, the prop families, the texture, the weathers, the house rules + THE COMPATIBILITY TABLE, the traits, the speed tiers. PURE, integers only |
+| `night.js` | seed → THE NIGHT (weather, family, house rule, troublemaker(s), the ramp, THE RULE SCHEDULE) + THE LINE (the parties, built ahead into a ring) + the door's verdict + the sign's words. PURE, integers only |
+| `engine.js` | the step (60 ticks a second), the two clocks, a run + its log, `replay`, the packed line, `tuneOf`. PURE, integers only |
+| `bot.js` | THE BOTS (five human skills + THE MACHINE) — THE SIM's and the lab's `?bot=`. PURE, integers only |
+| `view.js` | THE GREY-BOX VIEW: Canvas 2D — the street, the block figures with BIG prop shapes, the rope, the sign's icons |
+| `lab.js` | `/bouncer-lab`: the loop, THE PRESS QUEUE, the HUD, the cards, THE PANEL (THE FEEL METER, the switches, THE REPLAY LINE) |
+
+Outside: `bouncer-lab.html` · `css/bouncer-lab.css` (prefix `bn-`) · `scripts/bouncer-sim.mjs` · `tests/bouncer-engine.test.mjs` ·
+`tests/bouncer-seeds.test.mjs` · `tests/bouncer-lab.test.mjs` · `tests/integration/bouncer-lab.mjs`.
+The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32 — exact in every JavaScript engine).
+
+## THE ENGINE (`engine.js`)
+- **Units.** A tick = 1 / 60 s. Everything is a whole number: ticks, guests, percents, points. No fraction is ever in the state.
+- **THE INPUT of a tick:** `IN_NONE` 0 · `IN_AWAY` 1 (the LEFT half) · `IN_LET` 2 (the RIGHT half).
+- **THE PHASES:** `PH_INTRO` (BANNED TONIGHT's flash — `intro` ticks; no tap counts) → `PH_WALK` (the front party walks up to the rope:
+  `walk` ticks) → `PH_WAIT` (at the rope: `win` ticks, then TOO SLOW) · `PH_BUZZ` (a strike: the line stands `buzz` ticks) · `PH_FLICK`
+  (the sign flickers `flick` ticks, THEN the new rule counts) · `PH_OVER`.
+- **THE CALL.** A tap is a call on the party at the FRONT — at the rope, or still walking up once THE LOCK is past (`lock` ticks after
+  they stepped up: a double tap never calls a guest unseen). Right → points, the next party steps up AT ONCE (the queue closes up: the
+  player sets the pace, the window sets the limit). Wrong → a strike + the buzzer's pause, then the next party. A call made while the
+  party is still walking up only saves time — it scores the same.
+- **TOO SLOW:** the window ran out → a strike + the buzzer (the log holds nothing for it: a replay reproduces it from the ticks).
+- **THREE STRIKES** end the run after the third buzzer. **THE CEILING** (the site's rule for every endless game): a hidden 30:00.
+- **A RULE CHANGE** (THE SCHEDULE, in `night.js`): the sign flickers `flick` ticks — the old rule is off, no tap counts, the walk and the
+  window stand — then the new rule counts from that tick, the party at the rope gets its window again + `freshAdd` (the new sign has to
+  be read), and the FIRST right call under the new sign earns the bonus (`fresh`; a wrong call or TOO SLOW throws it away). A NEW
+  combined rule (after a one-prop one) slows the line for `slowN` guests (`slowPct`).
+- **THE CURVE** (`walkOf` · `winOf`): `value(tier) = min + (first − min) × K / (K + tier − 1)` (K in tenths) — it falls FAST at first, then
+  flattens toward `min` and never gets there: **no wall**. A pair waits `pairWin` percent (two to read). The day's ramp moves `win0`
+  (± 6) and `winK` (± 2). `speedPct` = the lab's speed ×.
+- **THE SPEED TIERS** (`tierOf`): `TIER_AT` = the guest count a tier starts at (0 · 6 · 14 · 24 · 36 · 50 · 66 · 84 · 104 · 126 · 150),
+  then one more every `tierStep` guests, for ever (no top tier).
+- **THE SCORE** of a right call = `base` × the tier × the streak's multiplier (`multOf`: ×2 from `streak2` right calls in a row, ×3 from
+  `streak3`, ×4 from `streak4` — THE CAP; a miss breaks it) — a PAIR `pairPts` percent of that — + `freshX` × (base × tier) for the first
+  right call under a new sign + `banX` × (base × tier) for turning the troublemaker away. Uncapped; built to SPREAD players.
+- **TWO CLOCKS, ONE SCHEDULE** (`progressOf`): the schedule (rule changes · tiers · the dark sign) is in GUEST units. `MODE_COUNT` (the
+  daily) reads the guests judged so far — a change lands exactly as its guest steps up. `MODE_CLOCK` (**B4's room**) reads the match
+  clock (one "guest" every `clockPer` ticks) — a change hits every phone at the SAME TICK whatever each player's pace; the line itself
+  is the same in both (party for party).
+- **A RUN = (seed, its CONF, THE CALLS).** The conf = `{ T (its tuning table), mode, family, house (THE LAB's FORCE; −1 = the seed's
+  own), take (another line on the same night) }`. THE LOG = a flat list of whole numbers, three a call: **guest index · side · tick**
+  (`tick(R, inp)` writes it; `logOf(R)`). `replay(seed, calls, conf)` runs the SAME step → `{ ok, score, guests, lets, aways, rights,
+  wrongs, slows, best, strikes, tier, cause, endTick, hash }`. After the last call the run plays on untouched to its end.
+  Refused: `log` (not a flat list of whole triples) · `long` (over `MAX_CALLS` 16,384) · `order` (ticks not rising / at the ceiling) ·
+  `side` · `dead` (a call at a tick the door takes none: the intro, the buzzer, the flicker, THE LOCK, after the end) · `guest` (a call
+  that names another guest than the one at the front; −1 = unnamed) · `after` (calls left over).
+- **THE PACKED LOG** (`packLog` / `unpackLog` — THE REPLAY LINE's): a call = `L` (TURN AWAY) / `R` (LET IN) + the ticks since the call
+  before, base 36: `R4aL1cR…`. Unpacked, a call's guest is −1 (the replay names it).
+- **THE HASH** starts from `LOG_V`, folds (tick · guest · side · the score / the strike) at every call and (tick · guest) at every
+  TOO SLOW, then the score · the guests · the strikes · the end tick.
+- **What happened in a tick:** `R.ev` (a mask: `EV_RIGHT · EV_WRONG · EV_SLOW · EV_NEXT · EV_FLICK · EV_RULE · EV_OVER · EV_START`) +
+  `evSide · evOk · evWhy · evPts · evG` — all a view needs; `R.dark` = the sign is dark now.
+
+## THE NIGHT (`night.js#resetNight`)
+- From the seed alone: the **WEATHER** (DRIZZLE · DOWNPOUR · FOG · AFTER THE RAIN — the view's; the rules never read it), the **PROP
+  FAMILY**, ONE **HOUSE RULE** (never the plain night: that is the sim's + the lab's), the troublemaker(s), the ramp.
+- **THE PROPS** (21; a guest wears ONE a slot): HEAD cap · cowboy hat · headphones — FACE sunglasses — TORSO leather jacket · hoodie ·
+  Hawaiian shirt · tracksuit — BIG (held) umbrella · skateboard · balloon · boombox — SMALL (the raised hand) glow sticks · phone ·
+  ticket — SHOULDER parrot — WRIST the cuffs: green (studded) · pink (striped) · blue (ridged) · orange (plain) · the gold VIP band.
+- **THE PROP FAMILIES** — a night's rules read ONE: `main` (one slot) + `side` (another slot, so "main + side" can be worn together):
+
+  | family | main | side |
+  | --- | --- | --- |
+  | `head` HEADWEAR NIGHT | caps · cowboy hats · headphones | sunglasses |
+  | `hands` HANDS NIGHT | umbrellas · skateboards · balloons · boomboxes | glow sticks · phones |
+  | `jacket` JACKET NIGHT | leather jackets · hoodies · Hawaiian shirts · tracksuits | parrots |
+  | `wrist` WRISTBAND NIGHT | green · pink · blue · orange wristbands | tickets |
+
+  A guest also wears things from the slots tonight's rules do NOT read (`TEXTURE` — the street's variety; low on purpose).
+- **THE COMPATIBILITY TABLE** (`CLASH`): `hands` ✕ PAIRS ALL NIGHT (two guests side by side each with an open umbrella / a balloon
+  cover each other) · `wrist` ✕ VIP RUSH (the gold band sits where the colour cuff does). DECOY NIGHT needs BANNED in play (`banned`).
+  The lab's FORCE obeys a clashing pair and marks it (`N.clash`).
+- **BANNED TONIGHT:** a troublemaker = ONE trait in each of TWO of three areas — HAIR (mohawk · afro · pigtails) · FACE (round glasses ·
+  moustache · face paint) · NECK (scarf · bow tie · gold chain). Never hidden: a hair trait is never under a cap / cowboy hat, round
+  glasses never under sunglasses — so on HEADWEAR NIGHT the areas are FACE (never the round glasses) + NECK and every hat stays free
+  for the rule. Their body is the night's (`banL`): at both visits they are the same person in another jacket. The first visit never
+  before guest `banFrom`; they return ONCE (`banBack` … later). DOUBLE TROUBLE: two different troublemakers, never two visits at once.
+
+## THE RULE SCHEDULE (`night.js#addChange` — built ahead, in guest units)
+- A rule = up to two TERMS (a prop + wanted / not wanted), or SAME AS LAST — packed in one number (`ruleOf`, `ruleA / AW / B / BW`,
+  `R_SAME`). The sign's words (`ruleWords`): `CAPS GET IN` · `NO SUNGLASSES` · `GREEN WRISTBANDS ONLY` · `CAPS + SUNGLASSES GET IN` ·
+  `CAPS + NO SUNGLASSES` · `SAME AS LAST GETS IN` — always positive, the wanted prop first, **never NOT-with-OR** (a rule is always
+  "ALL of these").
+- **THE LAYERS arrive in order:** sign 1 = simple · sign 2 = THE FLIP of it (the first change at guest `chg0Lo`–`chg0Hi`) · sign 3 =
+  another simple one · sign 4 = a flip or a simple one · sign 5 = the first COMBINED rule (guest ≈ 30–50) · then a mix: simple 20 % ·
+  flip 25 % · combined 30 % · a flip INSIDE a combined rule 25 % (from guest `cflipFrom`; before it: combined).
+- **Uneven gaps:** `gapLo`–`gapHi` guests between changes early, shrinking from change `lateFrom` to `lateLo`–`lateHi` by change `lateFull`.
+- **A change always changes the rule**; a combined rule's two props are always in two slots.
+- **WHAT ARRIVES WHEN** (so minutes 2–4 are never "the same, faster"): PAIRS from guest `pairsFrom` · THE SIGN GOES DARK from
+  `darkFrom` (a spell of `darkLo`–`darkHi` guests inside a stretch: it starts after the rule was read and the sign is lit again before
+  the next change) · flips inside combined rules from `cflipFrom` · a VIP inside a pair from `vipPairFrom` · the troublemaker's return.
+
+## THE LINE (`night.js#buildParty` — a ring of 64 parties, built 8 ahead)
+- A party's dice come from (seed, take, its index) alone — the same guest whoever asks. A party = one guest, or a PAIR (never the
+  troublemaker; never under SAME AS LAST nor right before it — "the last guest" is ONE guest).
+- A guest is DRESSED (tonight's main prop `wearMain` %, the side prop `wearSide` %, a little texture), then BENT to pass / break the rule
+  at the stretch they stand in: a single passes `passPct` %; a guest who fails a combined rule wears ONE of the two `nearPct` % (the
+  near miss); a pair = both pass `pairBoth` % · exactly one breaks it `pairOne` % · both the rest.
+- **A VIP** (`vipPct`; never before guest `vipFrom`) BREAKS the rule `vipFail` % of the time — the star is what lets them in.
+  **A DECOY** (`decoyPct`) wears exactly ONE banned trait (the one their outfit does not hide) and PASSES the rule `decoyPass` % —
+  turning them away is the strike. A guest of the line never wears a banned trait by accident.
+- **THE TROUBLEMAKER** wears their two traits, a jacket (the only thing that changes) and whatever the rule asks for: they match the
+  rule whenever they can — and are turned away all the same.
+- **THE VERDICT** (`verdict(N, i, rule)` — by the rule that counts NOW, not the one they were built for): BANNED → out · VIP → in ·
+  else the rule; a pair → in only if BOTH are in (a VIP's star covers the VIP, never the friend). `whyOf()` = `WHY_PASS · WHY_BREAK ·
+  WHY_VIP · WHY_BANNED · WHY_PAIR` (the buzzer's words).
+
+## THE HOUSE RULES (`HOUSES` — one a night, shown before the run + as the sign's mark)
+| house rule | mark | what changes |
+| --- | --- | --- |
+| PAIRS ALL NIGHT | `2` | pairs from the FIRST guest, `pairAllPct` % of parties |
+| DOUBLE TROUBLE | `!!` | TWO troublemakers (both shown in the flash: `intro2` ticks) |
+| SAME AS LAST (on probation) | `=` | from the 3rd change, `samePct` % of signs say SAME AS LAST GETS IN: in only if they wear the same MAIN prop as the guest before (everyone under that sign — and the guest right before it — wears one) |
+| SIGN GOES DARK | `◐` | dark spells from the 2nd sign on, `darkNightPct` % of stretches |
+| EARLY FLIP | `⇄` | the first flip at guest `flip0Lo`–`flip0Hi`; every second sign is the last one flipped — inside combined rules too, from the start |
+| VIP RUSH | `★` | `vipRushPct` % of guests are VIPs |
+| DECOY NIGHT | `?` | `decoyNightPct` % of guests are decoys |
+
+Cut by the owner: OPPOSITE DAY, ONE STRIKE NIGHT, FAKE TICKET. `plain` (index 0) = no house rule: THE SIM's baseline + the lab's FORCE.
+
 ## THE TUNING TABLE (`tuning.js` — ONE place; `tests/bouncer-engine.test.mjs` holds this table to the file)
 Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a number changed here is a new rule set for B3's judge.
 
@@ -77,3 +212,99 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 | `darkHi` | 5 | … to |
 | `samePct` | 30 | SAME AS LAST (its night): a change is its sign this often, percent |
 | `clockPer` | 54 | THE MATCH CLOCK (B4): one "guest" of the schedule every this many ticks |
+
+## THE SIM (`node scripts/bouncer-sim.mjs [--seeds=200] [--skills=…] [--houses=1] [--clock=1] [--family=…] [--<a TUNE name>=N …]`)
+- **THE BOTS** (`bot.js#SKILLS` — every number a whole one) are made of a human's limits and read only what a player sees:
+  a COMFORTABLE READ (`rt` ticks ± a bell of `jit`; + `term` for a combined rule, + `pair`, + `sw` under a brand-new sign, + `dark`;
+  − `pre` % when the party could be read ahead as "the next guest") · a READ ERROR (`err` per mille a guest) that GROWS with the rule's
+  complexity (`errTerm · errPair · errFresh · errDark · errSame` percent) · a MEMORY for the troublemaker (`mem` %, fading `fade` a
+  hundred guests) · a chance to fall for a decoy (`decoy`) · an eye for the star (`vip`) · a thumb's tap-rate limit (`gap`) · and THE
+  SQUEEZE — a human's speed–accuracy trade: with less time than the comfortable read they hurry (down to `fast` % of it) and the hurry
+  costs accuracy (the square of the squeeze, up to `panic` %), sometimes they are simply late (`late`: TOO SLOW).
+
+  | bot | comfortable read | base error a guest |
+  | --- | --- | --- |
+  | `ace` | 0.50 s | 0.1 % |
+  | `sharp` | 0.60 s | 0.4 % |
+  | `decent` (THE MID BOT) | 0.73 s | 0.9 % |
+  | `casual` | 0.88 s | 1.0 % |
+  | `rookie` | 1.07 s | 1.5 % |
+
+  The reads are the pace of a one-feature yes / no card game (≈ 0.5 s a card for its best players, ≈ 1 s for a first-timer).
+  **THE MACHINE** (`machine` — never in a table of people): a perfect reader with a 0.3 s reaction — the proof THE CURVE has no wall.
+- **THE CURVE is tuned to:** rookie ≈ 45–60 s · decent ≈ 60–90 s · sharp 2–3 min · the ace 4 min+, no ceiling. The table of a pass's
+  numbers lives in that pass's log (B1: `docs/games/passes/bouncer-b1.md` "THE SIM'S CURVE"). **Run the sim after ANY change to
+  `tuning.js`** (≈ 1 s a table).
+- What the sim taught B1: with a fixed reaction time the window never mattered (every bot died of read errors alone, at a constant
+  rate — luck, not skill). The window has to MEET the player: the curve now falls from 2.5 s (walk + window) to ≈ 1.1 s by guest 40,
+  ≈ 0.8 s by guest 130, ≈ 0.65 s by guest 300 and flattens toward 0.42 s — each skill is squeezed where its own read no longer fits.
+
+## THE LAB — `/bouncer-lab` (`bouncer-lab.html` · `css/bouncer-lab.css` · `lab.js` · `view.js`)
+OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** (nine modules, its sheet, the fonts — the E2E
+reads the request list). NIGHT ONLY (it never reads THE GAME LOOK). No sound. This browser keeps two things: `bn:how:off` ("Don't show
+again") and `bn:lab:best`.
+- **THE INPUT:** `pointerdown` on the stage — the LEFT half = TURN AWAY, the RIGHT half = LET IN (← / → on a keyboard). THE PRESS QUEUE
+  (8 taps, in order): a tick takes the head once the door takes calls — a tap inside THE LOCK WAITS for it; a tap in the intro, on the
+  buzzer or while the sign flickers is DROPPED (the line stands; the screen says so). **A press is drawn in the next frame:** a frame
+  that owes no tick but holds a tap runs its tick early (at most half a tick borrowed).
+- **THE LAYOUT** (`view.js#layout` — from the stage's size + where the sign ends): the rope guest fills what is left under the sign —
+  17 figure-units of head-room (a hat, an umbrella, a balloon: nothing a guest wears reaches the sign) + 72 units to the knees at the
+  bottom edge ≈ 60 % of the height; a pair must fit the width. **THE FIGURE** is drawn in its own units (100 = head to feet) with ALL
+  its props on its +x side — the raised hand (the cuff, the small thing), the shoulder's parrot, the big thing — and MIRRORED for a guest
+  who stands on the left: every guest carries their props on the OUTER side of the queue. The queue zig-zags (a party's side = its
+  index's parity): THE NEXT guest stands wide on the other side from the rope guest's props (0.28 of the width out, 0.47 ×: everything
+  they carry stays inside the screen), the one after wide on the other; from the 4th on they close in behind the rope guest's head.
+  **ONLY THE ROPE GUEST AND THE NEXT GUEST ARE IN COLOUR** — everyone further back is a grey silhouette (the fresh-eyes review: a far
+  guest's bright headphones over the rope guest's hat read as the rope guest's); a guest takes their colours as they step into "next".
+  A pair at the rope = two at 0.7 ×, 0.215 of the width to each side, + the words A PAIR: BOTH MUST PASS between the two labels.
+- **THE SCREEN:** the HUD band (the corners stay free for ☰ / music — the LAB tab sits where ☰ will): LEFT the score, STREAK ×n + its
+  meter (to the next multiplier); RIGHT three strike marks (outline = left, a filled box WITH a cross = used) + the speed bar (how far
+  THE CURVE has fallen — it never fills) · THE RULE SIGN ("TONIGHT AT THE DOOR", the rule as icons — each prop on a grey bust, a struck
+  one = not wanted, a "+" between two, a green check = GET IN — its words, the house rule's mark; its height never changes; under SAME
+  AS LAST it SHOWS the last guest's prop and is painted again as every guest steps up; dark, it says THE SIGN IS DARK · the last rule
+  still counts; it waits dimmed while the troublemaker is up) · the
+  street · the rope (it unclips at the right post for a LET IN) · the halves' faint ✕ / ✓ + TURN AWAY / LET IN · BANNED TONIGHT (the
+  intro's 2 s only) · the buzzer (a red frame + WRONG CALL / TOO SLOW + why — up exactly as long as the line stands) · the cards:
+  HOW TO PLAY (before the first-ever run; OK + "Don't show again") → TONIGHT (the weather, what tonight’s rules are about, THE HOUSE RULE) →
+  the end (the score, guests let in / turned away, the best streak, how long, the cause).
+- **THREE CANVASES:** the street (painted once a night / a resize) · the line (every frame: clear, the rain, the queue far to near, the
+  leavers, the rope) · the sign's icons (once a rule). At most 2× the CSS size. Nothing in a frame builds an array, an object, a closure
+  or a string; the loop's clocks live in a typed array. **No number is made on the way to the canvas either:** Chromium boxes every
+  COMPUTED fraction handed to a canvas call (12 bytes each — Safari boxes nothing), so a rounded box is the browser's own `roundRect`
+  with the figure's numbers passed straight through, the star is ONE `Path2D`, the arcs' angles are made once, and a party's place /
+  size / alpha travel as whole numbers (device px · × 1024 · × 256). What is left in Chromium: two fractions a figure (its scale).
+- **THE PANEL** (the LAB tab, top-left; closed by default): THE FEEL METER (fps · frame p95 / p99 · frames over 20 ms · PRESS → DRAWN
+  from the page hearing the press + from the touch's own stamp) · tonight (seed, weather, family, house rule, the troublemaker + their
+  visits) · the switches · THE REPLAY LINE.
+- **THE SWITCHES:** `?seed=N` (else a new night each run) · `?house=plain|pairs|double|same|dark|flip|vip|decoy` · `?family=head|hands|
+  jacket|wrist` · `?layer=1…5` (JUMP up the line: 1 the start · 2 the first flip · 3 the first combined sign · 4 pairs · 5 late, guest
+  130) · `?speed=<percent>` · `?clock=1` (B4's match clock) · `?bot=ace|sharp|decent|casual|rookie` (a bot works the door) · `?auto=1`
+  (no cards: straight in, again after every end — the speed check's) · `?how=1` · `?panel=1` · `?dpr=N`.
+- **THE REPLAY LINE:** after every run `replay(seed, calls, conf)` is compared with the live run — `✓ REPLAY = LIVE` or a red
+  `✕ REPLAY ≠ LIVE` that opens the panel. A run as ONE string: `bn1.<seed>.f<family|x>h<house|x>m<mode>r<from>s<speed>.<the packed
+  calls>` (base 36) — paste it into the panel's box → PLAY THIS LINE BACK plays that night with those calls.
+- The page's hook (the tests'): `window.__bn` — `R` (the run), `view`, `state`, `seed`, `conf`, `last` (the last result + its log +
+  its line), `readMeter()`, `hold` (a function of the run: true = freeze the picture there) / `resume()`, `press(side)`, `queue()`.
+
+## THE PROOFS
+- Unit (`node --test tests/bouncer-*.test.mjs`, ≈ 1 s): `bouncer-engine` (THE LINT · the tables · the night = f(seed) · the picks · THE
+  SCHEDULE · THE LINE · THE VERDICT — VIP over every rule of every family, BANNED, decoys, pairs · every house rule · THE CURVE · the
+  step · the score · a rule change · the dark sign · THE MATCH CLOCK · replay = live + the refused logs · the bots + THE MACHINE · zero
+  garbage · the doc's tuning table), `bouncer-seeds` (250 nights × the bots: replay = live, the log + the packed line), `bouncer-lab`
+  (the page as source).
+- `node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,cards,input,run,replay,layout,shots,speed,alloc,
+  webkit] [--secs=20] [--w=390]` (a plain `serve.mjs`, no emulators; `E2E_BASE` = its address): real CDP touches; the request list;
+  the layout at 390 / 402 / 430; every screen shot at four sizes; 4× CPU; Chromium's allocation sampler; WebKit (Playwright at `~/wk`).
+- `/bouncer-lab` is in THE PAGES LOAD list (`kit/page-loads.mjs`).
+
+## WHAT THE NEXT PASSES INHERIT
+- **B2 (THE LOOK + THE SOUND):** `view.js` is a grey-box — replace it; keep its layout rules (the head-room, the OUTER-side props, the
+  zig-zag) and the engine's events (`R.ev`). THE READABILITY TEST decides which props go on which body; a prop that fails drops out of
+  `FAMILIES` (the phone is the candidate) — that is a new rule set. The art in `Downloads\grok\bouncer\` stays OFF git.
+- **B3 (THE DAILY):** the judge = `replay(seed, calls, conf)` with the day's table; the log's bounds are `replay`'s refusals; `take`
+  is ready if the three tries should not share one line (today they do: the owner's "same troublemaker all day"). THE HOLD's signals
+  are in the log: the gaps between calls (too fast / too uniform).
+- **B4 (THE ROOM):** `MODE_CLOCK` + `clockPer`; the line is the same for every phone; the tier and the rule are the clock's.
+
+## THE PASSES
+- **B1 — THE LAB** (Dec 14 2026): `docs/games/passes/bouncer-b1.md`.

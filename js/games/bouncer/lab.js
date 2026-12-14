@@ -1,0 +1,339 @@
+// THE BOUNCER — THE LAB (B1 — /bouncer-lab; docs/bouncer.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), ZERO SERVER CALLS —
+// no Firebase, no /api: a run lives on this phone and is gone with the tab (this browser keeps: the best score, "don't show again").
+// GREY-BOX at the REAL layout of an upright phone, NIGHT ONLY. Is working the door FUN? — or nothing else gets built.
+//   THE INPUT   tap the LEFT half = TURN AWAY · the RIGHT half = LET IN (pointerdown, never click; ← / → on a keyboard). A tap is a call
+//               on the party at the front — also while they are still walking up. A tap inside THE LOCK (the first 8 ticks after a
+//               party steps up) WAITS for it; a tap in the intro, on the buzzer or while the sign flickers is dropped (the line stands).
+//   THE SCREEN  the HUD (score · STREAK ×n + its meter · three strike marks · the speed bar) · the RULE SIGN · the line · the rope ·
+//               the two halves · BANNED TONIGHT (2 s) · the buzzer (0.5 s) · the cards: HOW TO PLAY (once) · TONIGHT · the end.
+//   THE PANEL   (the LAB tab, top-left — closed by default) THE FEEL METER: fps, frame p95 / p99, frames over 20 ms, PRESS → DRAWN
+//               (the page's own stopwatch + from the touch's own stamp) · tonight · the switches · THE REPLAY LINE (a run as ONE string:
+//               checked against the live run after every run; paste one to watch it played back).
+//   SWITCHES    ?seed=N · ?house=plain|pairs|double|same|dark|flip|vip|decoy · ?family=head|hands|jacket|wrist · ?layer=1…5 (jump up
+//               the line) · ?speed=<percent> · ?clock=1 (B4's match clock) · ?bot=ace|sharp|decent|casual|rookie (a bot works the door —
+//               the tests' + the speed check's player) · ?auto=1 (no cards: straight in, again after every end) · ?how=1 · ?panel=1 · ?dpr=N
+import { h } from '../../ui/dom.js';
+import { createRun, resetRun, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, packLog, unpackLog, multOf, walkOf, winOf,
+  MODE_CLOCK, MODE_COUNT, PH_INTRO, PH_WALK, PH_WAIT, EV_RIGHT, EV_WRONG, EV_SLOW, EV_NEXT, EV_FLICK, EV_RULE, EV_OVER, EV_START } from './engine.js';
+import { createNight, resetNight, ensureSched, ruleWords, ruleB, ruleBW, ruleSame, traitOf, mainItem, LM, F_PAIR, FAMILIES, HOUSES, WEATHERS, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED } from './night.js';
+import { TUNE, TICK_HZ, TRAITS, PROPS, IN_NONE, IN_AWAY, IN_LET, P_CAP, P_VIP } from './tuning.js';
+import { createBot, resetBot, botInput, SKILLS } from './bot.js';
+import { createView, drawFigure, ICON } from './view.js';
+
+const TICK_MS = 1000 / TICK_HZ;
+const q = new URLSearchParams(location.search);
+const int = (k, d) => { const v = q.get(k); return v != null && /^\d{1,9}$/.test(v) ? Number(v) : d; };
+const app = document.getElementById('app');
+
+// ---- the switches
+const fixedSeed = q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed'));
+let seed = fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 999999);   // (the lab picks a night — never the engine)
+const house = HOUSES.findIndex(x => x.id === q.get('house')), family = FAMILIES.findIndex(x => x.id === q.get('family'));
+const layer = Math.min(5, Math.max(1, int('layer', 1))), speedPct = Math.min(400, Math.max(25, int('speed', 100)));
+const mode = q.get('clock') === '1' ? MODE_CLOCK : MODE_COUNT;
+const botName = SKILLS[q.get('bot')] ? q.get('bot') : '', auto = q.get('auto') === '1';
+const HOW_KEY = 'bn:how:off', BEST_KEY = 'bn:lab:best';
+let best = 0, howOff = false;
+try { best = Number(localStorage.getItem(BEST_KEY)) || 0; howOff = localStorage.getItem(HOW_KEY) === '1'; } catch { /* private mode */ }
+
+/** THE LAB's JUMP: where a layer starts on THIS night's schedule (1 the start · 2 the first flip · 3 the first combined sign · 4 pairs · 5 late) */
+const scratch = createNight();
+function fromOf(s) {
+  if (layer === 1) return 0;
+  resetNight(scratch, s, TUNE, { family, house }); ensureSched(scratch, 200);
+  if (layer === 2) return Math.max(0, scratch.sAt[1] - 2);
+  let c = 0; while (c < scratch.sn - 1 && (ruleSame(scratch.sRule[c]) || ruleB(scratch.sRule[c]) < 0)) c++;
+  if (layer === 3) return Math.max(0, scratch.sAt[c] - 2);
+  if (layer === 4) return Math.max(TUNE.pairsFrom, scratch.sAt[c] + 3);
+  return 130;
+}
+let T = TUNE, conf = {};
+function confOf(s) { T = tuneOf({ from: fromOf(s), speedPct }); conf = { T, mode, family, house }; }
+
+// ---- the page
+const signC = h('canvas.bn-sign-c'), signW = h('b.bn-sign-w', ''), signW2 = h('span.bn-sign-w2', ''), signM = h('span.bn-sign-m', '');
+const sign = h('div.bn-sign', h('span.bn-sign-h', 'TONIGHT AT THE DOOR'), signM, signC, signW, signW2, h('span.bn-sign-d', h('b', 'THE SIGN IS DARK'), h('span', 'the last rule still counts')));
+const halfA = h('div.bn-half.bn-away', h('span.bn-ghost'), h('span.bn-lab', 'TURN AWAY')), halfL = h('div.bn-half.bn-let', h('span.bn-ghost'), h('span.bn-lab', 'LET IN'));
+const buzzT = h('b.bn-buzz-t', ''), buzzW = h('span.bn-buzz-w', ''), buzz = h('div.bn-buzz', h('div.bn-buzz-box', buzzT, buzzW));
+const banW = h('div.bn-banned-ws'), banBar = h('i'), pairEl = h('span.bn-pair', { hidden: true }, 'A PAIR: BOTH MUST PASS');
+const banned = h('div.bn-banned', { hidden: true }, h('b.bn-banned-t', 'BANNED TONIGHT'), h('div.bn-banned-foot', banW, h('span.bn-banned-s', 'REMEMBER THEM — ALWAYS TURN THEM AWAY'), h('div.bn-banned-bar', banBar)));
+const stage = h('div.bn-stage', h('div.bn-foot'), halfA, halfL, pairEl, sign, banned, buzz);
+const scoreEl = h('b.bn-score', '0'), multEl = h('span.bn-mult', '×1'), meterI = h('i'), strikeEls = [h('span.bn-strike'), h('span.bn-strike'), h('span.bn-strike')], speedI = h('i'), speedT = h('span', 'SPEED 1');
+const strikesEl = h('div.bn-strikes', { role: 'img', 'aria-label': '0 of 3 strikes used' }, strikeEls);
+const hud = h('div.bn-hud',
+  h('div.bn-hud-l', scoreEl, h('div.bn-streak', h('span', 'STREAK'), multEl, h('div.bn-meter', meterI))),
+  h('div.bn-hud-r', strikesEl, h('div.bn-speed', h('div.bn-speed-bar', speedI), speedT)));
+const bar = label => h('button.final-bar', { type: 'button' }, h('span.final-bar-t', label));
+// HOW TO PLAY (before the first-ever run; OK + "Don't show again", kept on this device)
+const pic = () => h('canvas.bn-how-pic', { width: 128, height: 128 });
+const picSign = pic(), picVip = pic(), picBan = pic();
+const howBox = h('input', { type: 'checkbox', id: 'bn-how-off' }), howOk = bar('OK');
+const howRow = (p, b, s) => h('div.bn-how-row', p, h('div', h('b', b), h('span.bn-how-s', s)));
+const howCard = h('div.bn-card.bn-how', { hidden: true }, h('h2.bn-card-h', 'HOW TO PLAY'),
+  howRow(h('div.bn-how-pic.bn-how-halves', h('span', '✕'), h('span', '✓')), 'TAP A HALF', 'Left = TURN AWAY. Right = LET IN.'),
+  howRow(picSign, 'THE SIGN IS THE RULE', 'It keeps changing. Read it first.'),
+  howRow(picVip, 'THE GOLD STAR', 'A VIP always gets in, whatever the sign says.'),
+  howRow(picBan, 'REMEMBER THE TROUBLEMAKER', 'Shown once at the start. Always turn them away.'),
+  h('p.bn-how-foot', '3 STRIKES end the night: a wrong call, or too slow.'),
+  h('p.bn-how-foot.bn-how-pair', 'Two at the rope together? BOTH must pass.'),
+  h('label.bn-how-skip', { for: 'bn-how-off' }, howBox, 'Don’t show again'), howOk);
+// TONIGHT (before every run: the weather, the props the rules read, THE HOUSE RULE)
+const nWeather = h('span.bn-night-v', ''), nFamily = h('span.bn-night-v', ''), nProps = h('span.bn-night-s', ''), nHouse = h('span.bn-night-v', ''), nLine = h('span.bn-night-s', ''), nMark = h('span.bn-night-mark', ''), nGo = bar('OPEN THE DOOR');
+const nightCard = h('div.bn-card.bn-night', { hidden: true }, h('h2.bn-card-h', 'TONIGHT'),
+  h('div.bn-night-row', h('span.bn-night-k', 'THE WEATHER'), nWeather),
+  h('div.bn-night-row', h('span.bn-night-k', 'TONIGHT’S RULES ARE ABOUT'), nFamily, nProps),
+  h('div.bn-night-house', h('span.bn-night-k', 'THE HOUSE RULE'), h('span.bn-night-v', nMark, nHouse), nLine), nGo);
+// the end
+const eNum = h('b.bn-end-num', '0'), eIn = h('b', '0'), eOut = h('b', '0'), eBest = h('b', '0'), eTime = h('b', '0'), eTop = h('b', '0'), eCause = h('p.bn-end-cause', ''), eWhy = h('p.bn-end-cause.bn-end-why', ''), eGo = bar('PLAY AGAIN');
+const endCard = h('div.bn-card.bn-end', { hidden: true }, h('h2.bn-card-h', 'THREE STRIKES'), eNum, h('span.bn-end-cap', 'SCORE'),
+  h('div.bn-end-rows', 'Guests let in', eIn, 'Turned away', eOut, 'Best streak', eBest, 'The night lasted', eTime, 'Your best score', eTop), eCause, eWhy, eGo);
+const shade = h('div.bn-shade', { hidden: true });
+// THE LAB tab + THE PANEL
+const tab = h('button.bn-tab', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'bn-panel' }, h('span', 'LAB'));
+const mFps = h('p.bn-line-p'), mPress = h('p.bn-line-p'), mNight = h('p.bn-line-p'), mReplay = h('p.bn-line-p.bn-replay', 'THE REPLAY LINE: after a run'), lineOut = h('p.bn-line-p', '');
+const lineIn = h('textarea.bn-line-in', { rows: 2, placeholder: 'paste a replay line (bn1.…)', spellcheck: false, autocapitalize: 'off', autocomplete: 'off' }), lineGo = h('button.bn-go', { type: 'button' }, 'PLAY THIS LINE BACK');
+const link = (label, params) => {
+  const u = new URLSearchParams(location.search);
+  let on = true;
+  for (const [k, v] of Object.entries(params)) { if ((q.get(k) ?? null) !== (v == null ? null : String(v))) on = false; if (v == null) u.delete(k); else u.set(k, v); }
+  u.set('panel', '1');
+  return h(`a.bn-sw${on ? '.is-on' : ''}`, { href: `?${u}`, 'aria-current': on ? 'true' : null }, on ? `● ${label}` : label);   // (ON = a mark + its frame, never the colour alone)
+};
+const switches = h('div.bn-sws',
+  h('span.bn-sw-h', 'SEED'), link('a new night each run', { seed: null }), link('keep this night', { seed: String(seed) }),
+  h('span.bn-sw-h', 'FORCE A HOUSE RULE'), link('the night’s own', { house: null }), ...HOUSES.map(x => link(x.id === 'plain' ? 'none' : x.name.toLowerCase(), { house: x.id })),
+  h('span.bn-sw-h', 'FORCE A PROP FAMILY'), link('the night’s own', { family: null }), ...FAMILIES.map(x => link(x.id, { family: x.id })),
+  h('span.bn-sw-h', 'JUMP TO A RULE LAYER'), link('1 simple', { layer: null }), link('2 flips', { layer: 2 }), link('3 combined', { layer: 3 }), link('4 pairs', { layer: 4 }), link('5 late', { layer: 5 }),
+  h('span.bn-sw-h', `SPEED × (${speedPct} %)`), link('75', { speed: 75 }), link('100', { speed: null }), link('125', { speed: 125 }), link('150', { speed: 150 }),
+  h('span.bn-sw-h', 'THE CLOCK'), link('the guests judged (the daily)', { clock: null }), link('the match clock (B4)', { clock: 1 }),
+  h('span.bn-sw-h', 'A BOT AT THE DOOR'), link('off', { bot: null }), ...Object.keys(SKILLS).map(k => link(k, { bot: k })),
+  h('span.bn-sw-h', 'HOW TO PLAY'), link('show the card', { how: 1 }),
+);
+const panel = h('div.bn-panel', { id: 'bn-panel', hidden: true }, h('h3.bn-panel-h', 'THE FEEL METER'), mFps, mPress, mNight, h('h3.bn-panel-h', 'THE REPLAY LINE'), mReplay, lineOut, lineIn, lineGo, switches);
+app.replaceChildren(stage, hud, shade, howCard, nightCard, endCard, tab, panel);
+
+// ---- the run
+const R = createRun(), view = createView(stage, signC, { dpr: int('dpr', 2) });
+let state = 'boot', bot = null, raf = 0, frameNo = 0, pairUp = false, held = -1, lastDark = -1, lastWhy = '', lastStrike = '', ghost = null, gAt = 0, paused = false;
+// (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds)
+const NUM = new Float64Array(4), ACC = 0, LAST = 1, PANEL_AT = 2;
+// THE PRESS QUEUE: every tap queued in order as its event lands; a tick takes the head once the door takes calls
+const Q = new Int8Array(8); let qH = 0, qN = 0;
+// THE FEEL METER (buffers made once)
+const FR = 600, ft = new Float32Array(FR), sorted = new Float32Array(FR), PR = 64, prMs = new Float32Array(PR), prEv = new Float32Array(PR), prFr = new Float32Array(PR), prSort = new Float32Array(PR);
+const meter = { n: 0, spikes: 0, pn: 0, fps: 0, p95: 0, p99: 0, pressP50: 0, pressP95: 0, evP50: 0, evP95: 0, frP50: 0, frP95: 0 };
+const PRESS = new Float64Array(4), P_AT = 0, P_EV = 1, P_FRAME = 2; let pPending = 0, pTook = 0;
+function pctOf(src, n, into, p) { if (!n) return 0; for (let i = 0; i < n; i++) into[i] = src[i]; const a = into.subarray(0, n); a.sort(); return a[Math.min(n - 1, Math.floor(n * p))]; }
+function readMeter() {
+  const n = Math.min(meter.n, FR);
+  let sum = 0; for (let i = 0; i < n; i++) sum += ft[i];
+  meter.fps = sum ? 1000 * n / sum : 0; meter.p95 = pctOf(ft, n, sorted, 0.95); meter.p99 = pctOf(ft, n, sorted, 0.99);
+  const pn = Math.min(meter.pn, PR);
+  meter.pressP50 = pctOf(prMs, pn, prSort, 0.5); meter.pressP95 = pctOf(prMs, pn, prSort, 0.95); meter.evP50 = pctOf(prEv, pn, prSort, 0.5); meter.evP95 = pctOf(prEv, pn, prSort, 0.95); meter.frP50 = pctOf(prFr, pn, prSort, 0.5); meter.frP95 = pctOf(prFr, pn, prSort, 0.95);
+  return meter;
+}
+const traitWords = t => [0, 1, 2].filter(a => traitOf(t, a)).map(a => TRAITS[a][traitOf(t, a) - 1]).join(' + ');
+function paintPanel() {
+  const m = readMeter(), i = view.info(), N = R.N;
+  mFps.textContent = `fps ${m.fps.toFixed(1)} · frame p95 ${m.p95.toFixed(1)} · p99 ${m.p99.toFixed(1)} ms · over 20 ms: ${m.spikes} this run · ${i.w} × ${i.h} @${i.dpr}`;
+  mPress.textContent = m.pn ? `PRESS → DRAWN  p50 ${m.frP50} fr / ${m.pressP50.toFixed(0)} ms · p95 ${m.frP95} fr / ${m.pressP95.toFixed(0)} ms (${Math.min(m.pn, PR)} taps) · from the touch's own stamp: p50 ${m.evP50.toFixed(0)} · p95 ${m.evP95.toFixed(0)} ms` : 'PRESS → DRAWN  (tap a half in a run: it is timed)';
+  mNight.textContent = `seed ${seed}${fixedSeed ? ' (?seed=)' : ''} · ${WEATHERS[N.weather]} · ${FAMILIES[N.family].name} · ${HOUSES[N.house].name}${N.clash ? ' (a CLASH — the lab only: the table never makes this night)' : ''} · banned: ${[...N.banT].slice(0, N.nban).map(traitWords).join(' / ')} at guest ${[...N.banAt].filter(x => x >= 0).join(', ')} · speed ${T.speedPct} %${T.from ? ` · from guest ${T.from}` : ''}${mode ? ' · THE MATCH CLOCK' : ''}${botName ? ` · bot: ${botName}` : ''}`;
+}
+
+// ---- the sign
+/** the main prop of the guest before the one at the front (SAME AS LAST's sign shows it) */
+const lastProp = () => (R.i > 0 ? mainItem(R.N, R.N.gP0[(R.i - 1) & LM]) : -1);
+function paintSign() {
+  const rule = R.rule, words = ruleWords(rule), two = !ruleSame(rule) && ruleB(rule) >= 0 && ruleBW(rule);
+  const main = two ? words.replace(/ GET IN$/, '') : words;
+  signW.textContent = main; signW2.textContent = two ? 'GET IN' : '';
+  signW.classList.toggle('is-long', main.length > 19 && main.length <= 25); signW.classList.toggle('is-longer', main.length > 25);
+  view.sign(rule, lastProp());
+}
+function hudAll() {
+  scoreEl.textContent = String(R.score);
+  const m = multOf(T, R.streak), lo = m === 1 ? 0 : m === 2 ? T.streak2 : m === 3 ? T.streak3 : T.streak4, hi = m === 1 ? T.streak2 : m === 2 ? T.streak3 : T.streak4;
+  multEl.textContent = `×${m}`;
+  meterI.style.transform = `scaleX(${m >= 4 ? 1 : Math.min(1, (R.streak - lo) / (hi - lo))})`;
+  for (let k = 0; k < 3; k++) strikeEls[k].classList.toggle('is-on', k < R.strikes);
+  strikesEl.setAttribute('aria-label', `${R.strikes} of 3 strikes used`);
+  hudSpeed();
+}
+function hudSpeed() {
+  // the bar = how far THE CURVE has fallen from its start toward its floor (it never fills: no wall)
+  const now = walkOf(R, R.tier) + winOf(R, R.tier), first = walkOf(R, 1) + winOf(R, 1), floor = Math.floor((T.walkMin + T.winMin) * 100 / T.speedPct);
+  speedI.style.transform = `scaleX(${Math.max(0.04, Math.min(1, (first - now) / (first - floor)))})`;
+  speedT.textContent = `SPEED ${R.tier}`;
+}
+const flip = el => { el.dataset.k = el.dataset.k === 'a' ? 'b' : 'a'; };
+
+function begin() {
+  confOf(seed);
+  resetRun(R, seed, conf);
+  bot = botName ? createBot(botName, seed) : null; if (bot) resetBot(bot, seed);
+  NUM[ACC] = 0; NUM[LAST] = 0; qN = 0; qH = 0; held = -1; lastDark = -1; lastWhy = ''; lastStrike = ''; pPending = 0; meter.n = 0; meter.spikes = 0;
+  view.night(R.N);
+  signM.textContent = R.N.house ? HOUSES[R.N.house].mark : ''; signM.title = HOUSES[R.N.house].name;
+  sign.classList.remove('is-flick', 'is-dark', 'is-wait');
+  paintSign(); hudAll();
+}
+function showNight() {
+  begin();
+  const N = R.N, F = FAMILIES[N.family];
+  nWeather.textContent = WEATHERS[N.weather]; nFamily.textContent = F.name;
+  nProps.textContent = [...F.main, ...F.side].map(p => PROPS[p].many.toLowerCase()).join(' · ');
+  nHouse.textContent = HOUSES[N.house].name; nLine.textContent = HOUSES[N.house].line; nMark.textContent = HOUSES[N.house].mark;
+  setState('night');
+}
+function start() {
+  // the troublemaker's two traits, under THEIR figure (two of them: a column each, a trait a line)
+  const two = R.N.nban === 2;
+  banW.classList.toggle('is-two', two);
+  banW.replaceChildren(...[...R.N.banT].slice(0, R.N.nban).map(t => { const w = traitWords(t).split(' + '); return two ? h('span.bn-banned-w', w[0], ' +', h('br'), w[1]) : h('span.bn-banned-w', w.join(' + ')); }));
+  sign.classList.add('is-wait');   // (the sign waits, dimmed, while the troublemaker is up: one thing to look at)
+  banned.style.setProperty('--bn-intro', `${(R.phT / TICK_HZ).toFixed(2)}s`);
+  banBar.style.animation = 'none'; void banBar.offsetWidth; banBar.style.animation = '';
+  banned.hidden = R.N.nban === 0;
+  setState(ghost ? 'ghost' : 'run');
+}
+function setState(s) {
+  state = s; app.dataset.state = s;
+  howCard.hidden = s !== 'how'; nightCard.hidden = s !== 'night'; endCard.hidden = s !== 'end'; shade.hidden = !(s === 'how' || s === 'night' || s === 'end');
+  if (s !== 'run' && s !== 'ghost') { banned.hidden = true; qN = 0; buzz.classList.remove('is-on'); pairEl.hidden = true; pairUp = false; }
+}
+function end() {
+  const r = resultOf(R), log = logOf(R), v = replay(seed, log, conf);
+  const same = v.ok && v.score === r.score && v.hash === r.hash && v.endTick === r.endTick && v.guests === r.guests;
+  const line = `bn1.${seed.toString(36)}.f${family < 0 ? 'x' : family}h${house < 0 ? 'x' : house}m${mode}r${T.from.toString(36)}s${T.speedPct.toString(36)}.${packLog(log)}`;
+  // (COLOUR-BLIND: the words + the mark say it, the colour only agrees)
+  mReplay.textContent = same
+    ? `✓ REPLAY = LIVE — seed ${seed}: ${r.score} points · ${r.guests} guests · ended at tick ${r.endTick} · ${log.length / 3} calls · hash ${r.hash.toString(16)}`
+    : `✕ REPLAY ≠ LIVE — seed ${seed}: live ${r.score} / ${r.endTick} / ${r.hash.toString(16)} · replay ${v.ok ? `${v.score} / ${v.endTick} / ${v.hash.toString(16)}` : `refused (${v.why})`}`;
+  mReplay.classList.toggle('is-same', same); mReplay.classList.toggle('is-diff', !same);
+  lineOut.textContent = line;
+  if (!same) toggle(true);
+  if (!ghost && !bot && r.score > best) { best = r.score; try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ } }
+  eNum.textContent = String(r.score); eIn.textContent = String(r.lets); eOut.textContent = String(r.aways); eBest.textContent = String(r.best);
+  const secs = Math.floor(r.endTick / TICK_HZ); eTime.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`; eTop.textContent = ghost || bot ? '—' : String(best);   // (a bot's / a played-back run is not yours)
+  eCause.textContent = `${r.wrongs} wrong call${r.wrongs === 1 ? '' : 's'} · ${r.slows} too slow`; eWhy.textContent = `The last strike: ${lastStrike}. ${lastWhy}`;
+  window.__bn.last = { seed, ...r, log, same, line, ghost: !!ghost };
+  window.__bn.runs++;
+  ghost = null;
+  setState('end');
+  if (auto) { if (!fixedSeed) seed++; begin(); start(); }
+}
+
+// ---- what a tick did → the screen (a DOM write only when something happened)
+function whyWords(why, rule) {
+  return why === WHY_VIP ? 'A VIP: the gold star always gets in' : why === WHY_BANNED ? 'BANNED TONIGHT: always turn them away'
+    : why === WHY_PASS ? `They match the sign (${ruleWords(rule)})` : why === WHY_BREAK ? `They don’t match the sign (${ruleWords(rule)})` : 'A pair: BOTH must pass';
+}
+function onTick(g, now) {
+  const ev = R.ev;
+  if (R.dark !== lastDark) { lastDark = R.dark; sign.classList.toggle('is-dark', R.dark === 1); }
+  if (!ev) return;
+  if (ev & EV_START) { banned.hidden = true; sign.classList.remove('is-wait'); }
+  if (ev & EV_RIGHT) { view.call(g, R.evSide, 1, now); hudAll(); }
+  if (ev & (EV_WRONG | EV_SLOW)) {
+    held = g;
+    lastStrike = ev & EV_SLOW ? 'TOO SLOW' : 'WRONG CALL'; lastWhy = whyWords(R.evWhy, R.rule);
+    buzzT.textContent = lastStrike; buzzW.textContent = lastWhy; buzz.classList.add('is-on');   // (up for as long as the line stands: the engine's own half second)
+    hudAll();
+  }
+  if (ev & EV_NEXT) {
+    if (held >= 0) { view.gone(held, now); held = -1; buzz.classList.remove('is-on'); }
+    hudSpeed(); if (ruleSame(R.rule)) view.sign(R.rule, lastProp());
+    const pr = (R.N.gF[R.i & LM] & F_PAIR) !== 0; if (pr !== pairUp) { pairUp = pr; pairEl.hidden = !pr; }
+  }
+  if (ev & EV_FLICK) { sign.classList.remove('is-dark'); lastDark = 0; sign.classList.add('is-flick'); }
+  if (ev & EV_RULE) { paintSign(); sign.classList.remove('is-flick'); hudSpeed(); }
+  if (ev & EV_OVER) end();
+}
+function oneTick(now) {
+  let inp = IN_NONE, mine = false;
+  if (bot) inp = botInput(bot, R);
+  else if (ghost) { if (gAt < ghost.length && ghost[gAt + 2] === R.t + 1) { inp = ghost[gAt + 1]; gAt += 3; } }
+  else if (qN) {
+    if (R.ph === PH_WALK || R.ph === PH_WAIT) { if (canCall(R)) { inp = Q[qH]; mine = true; } }   // (inside THE LOCK: the tap waits)
+    else { qN = 0; pPending = 0; }                                                              // (the intro, the buzzer, the flicker: dropped)
+  }
+  const g = R.i, took = tick(R, inp);
+  if (mine) { qH = (qH + 1) & 7; qN--; if (took) pTook = 1; else pPending = 0; }
+  onTick(g, now);
+  if (window.__bn.hold && window.__bn.hold(R)) paused = true;   // (the tests' + the shots' freeze: a moment held still)
+}
+function loop(now) {
+  raf = requestAnimationFrame(loop);
+  frameNo++;
+  const playing = state === 'run' || state === 'ghost';
+  if (NUM[LAST] > 0 && playing) {
+    const dt = now - NUM[LAST];
+    ft[meter.n % FR] = dt; meter.n++; if (dt > 20) meter.spikes++;
+    NUM[ACC] += dt;
+    if (NUM[ACC] > TICK_MS * 6) NUM[ACC] = TICK_MS;   // (a long stall drops its time — never a burst of ticks)
+    let ran = 0;
+    while (!paused && NUM[ACC] >= TICK_MS && (state === 'run' || state === 'ghost')) { NUM[ACC] -= TICK_MS; oneTick(now); ran++; }
+    // A PRESS IS DRAWN IN THE NEXT FRAME: a frame that owes no tick but holds a tap runs its tick a little early (at most half a tick
+    // borrowed — the clock pays it back on the next frame; the run's own time is its ticks, never the wall's)
+    if (!ran && qN && !paused && state === 'run' && NUM[ACC] > -TICK_MS / 2) { NUM[ACC] -= TICK_MS; oneTick(now); }
+  }
+  NUM[LAST] = now;
+  view.frame(R, playing && !paused && NUM[ACC] > 0 ? NUM[ACC] / TICK_MS : 0, now, playing);
+  if (pPending && pTook) {   // PRESS → DRAWN: the tap's call is in this frame's picture
+    const t = performance.now(), k = meter.pn % PR;
+    prMs[k] = t - PRESS[P_AT]; prEv[k] = t - PRESS[P_EV]; prFr[k] = frameNo - PRESS[P_FRAME]; meter.pn++; pPending = 0; pTook = 0;
+  }
+  if (!panel.hidden && now - NUM[PANEL_AT] > 500) { NUM[PANEL_AT] = now; paintPanel(); }
+}
+
+// ---- THE INPUT: the two halves (pointerdown — iOS sends no click to a plain area)
+function press(side, e) {
+  if (state !== 'run' || bot) return;
+  flip(side === IN_AWAY ? halfA : halfL);
+  if (qN < 8) { Q[(qH + qN) & 7] = side; qN++; }
+  if (!pPending) { PRESS[P_AT] = performance.now(); PRESS[P_EV] = e && e.timeStamp ? e.timeStamp : PRESS[P_AT]; PRESS[P_FRAME] = frameNo; pPending = 1; pTook = 0; }
+}
+stage.addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX < view.G.W / 2 ? IN_AWAY : IN_LET, e); }, { passive: false });
+for (const n of ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', e => {
+  if (e.repeat || e.target === lineIn) return;
+  if (e.key === 'ArrowLeft') press(IN_AWAY, e); else if (e.key === 'ArrowRight') press(IN_LET, e);
+  else if (e.key === 'Enter' || e.key === ' ') { if (state === 'how') howOk.click(); else if (state === 'night') nGo.click(); else if (state === 'end') eGo.click(); }
+});
+window.addEventListener('blur', () => { qN = 0; });
+howOk.addEventListener('click', () => { if (howBox.checked) { howOff = true; try { localStorage.setItem(HOW_KEY, '1'); } catch { /* private mode */ } } showNight(); });
+nGo.addEventListener('click', () => { if (state === 'night') start(); });
+eGo.addEventListener('click', () => { if (state !== 'end') return; if (!fixedSeed) seed++; showNight(); });
+function toggle(open) { panel.hidden = !open; tab.setAttribute('aria-expanded', String(open)); if (open) paintPanel(); }
+tab.addEventListener('click', () => toggle(panel.hidden));
+// THE REPLAY LINE, played back: bn1.<seed>.f<family>h<house>m<mode>r<from>s<speed>.<the packed calls>
+function parseLine(s) {
+  const m = /^bn1\.([0-9a-z]{1,7})\.f([x0-9])h([x0-9])m([01])r([0-9a-z]{1,4})s([0-9a-z]{1,3})\.((?:[LR][0-9a-z]{1,5})*)$/.exec(String(s).trim());
+  if (!m) return null;
+  const calls = unpackLog(m[7]);
+  return calls && { seed: parseInt(m[1], 36), family: m[2] === 'x' ? -1 : Number(m[2]), house: m[3] === 'x' ? -1 : Number(m[3]), mode: Number(m[4]), from: parseInt(m[5], 36), speedPct: parseInt(m[6], 36), calls };
+}
+lineGo.addEventListener('click', () => {
+  const p = parseLine(lineIn.value);
+  if (!p) { mReplay.textContent = '✕ not a replay line (bn1.…)'; mReplay.classList.add('is-diff'); mReplay.classList.remove('is-same'); return; }
+  seed = p.seed; T = tuneOf({ from: p.from, speedPct: p.speedPct }); conf = { T, mode: p.mode, family: p.family, house: p.house };
+  resetRun(R, seed, conf); bot = null; ghost = p.calls; gAt = 0;
+  NUM[ACC] = 0; NUM[LAST] = 0; qN = 0; held = -1; lastDark = -1; meter.n = 0; meter.spikes = 0;
+  view.night(R.N); signM.textContent = R.N.house ? HOUSES[R.N.house].mark : ''; sign.classList.remove('is-flick', 'is-dark'); paintSign(); hudAll();
+  toggle(false); start();
+});
+
+// ---- the first screen
+function relayout() { view.layout(sign.getBoundingClientRect().bottom); view.sign(R.rule, lastProp()); }
+function howPics() {
+  const draw = (cv, p, t, only, v) => { const c = cv.getContext('2d'), k = 128 / v[2]; c.setTransform(k, 0, 0, k, 64 - v[0] * k, 64 - v[1] * k); drawFigure(c, p, t, 0, only, false); };
+  draw(picSign, 1 << P_CAP, 0, P_CAP, ICON[P_CAP]); draw(picVip, 1 << P_VIP, 0, P_VIP, ICON[P_VIP]); draw(picBan, 0, 1 | (1 << 2), -1, [0, 6, 30]);
+}
+window.__bn = { R, view, meter, readMeter, last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
+confOf(seed); resetRun(R, seed, conf); view.night(R.N);
+relayout(); howPics();
+new ResizeObserver(relayout).observe(stage);
+if (q.get('panel') === '1') toggle(true);
+if (auto) { begin(); start(); } else if (!howOff || q.get('how') === '1') setState('how'); else showNight();
+raf = requestAnimationFrame(loop);
+void raf;

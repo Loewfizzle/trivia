@@ -3140,3 +3140,27 @@ thumb lets go) and asserts it ended; the exact-equality check untouched. No engi
 THE SECOND RED, hidden behind the first: the cloud smoke (reached again) caught `pageerror … reading 'trim'` — a SIDEWAYS stage destroyed DURING its
 warm-up (a game ended in the count on a slow GPU) drew a warm frame on its force-lost context (three.js `onFirstUse` → `getProgramInfoLog` = null).
 Reproduced on /sideways-lab (destroy at 400 / 600 ms → rejected), fixed (every warm-up frame wait asks `gone` — `stage.js#nextFrame`), pinned. The pass: docs/games/passes/sideways-redjob-fix.md.
+
+## THE BOUNCER — B1: THE LAB (Dec 14, 2026 — docs/games/passes/bouncer-b1.md; docs/bouncer.md; RE-PUBLISH: NO — zero server writes)
+A NEW game's first pass (the owner's decisions: docs/games/plan.md "THE BOUNCER (Dec 13–14)"): is turning guests away / letting them in by
+a changing door rule FUN on an upright iPhone? Nothing else is built until that answer.
+- **THE ENGINE** (`js/games/bouncer/` tuning · night · engine — pure, integers only, 60 ticks a second): seed → THE NIGHT (weather, ONE prop
+  family, ONE house rule, the troublemaker(s), the ramp) + THE RULE SCHEDULE in guest units (simple → flip → simple → combined, then a mix;
+  pairs from guest 30, the dark sign from 70, flips inside combined rules from 100, a VIP inside a pair from 130) + THE LINE (parties built
+  ahead into a ring, each from its own dice). The step: a tap is a call on the front party (THE LOCK 0.13 s), right → points + the next
+  steps up at once, wrong / TOO SLOW → a strike + the buzzer's half second; the sign flickers, THEN the new rule; the streak capped ×4;
+  THE CURVE falls fast then flattens — no wall. The daily's guest count OR B4's match clock read the SAME schedule. A run = seed + conf +
+  the calls (guest · side · tick); `replay` = the same step; a packed line.
+- **THE SIM** (`bot.js` · `scripts/bouncer-sim.mjs`, 1,000 seeds a bot): rookie 48 s · casual 59 s · decent 83 s · sharp 164 s · the ace
+  429 s (medians) — every target met; 39 · 58 · 98 · 231 · 727 guests; THE MACHINE (a perfect reader) reaches the hidden 30:00 on every
+  seed; every house rule within 16 % of the plain night. Found on the way: with fixed-reaction bots the window never mattered → the bots
+  got a human's speed–accuracy trade and the curve was tightened to meet each skill.
+- **THE LAB** (`/bouncer-lab` — open, unlisted, zero server calls, NIGHT ONLY): a grey-box Canvas 2D view at the real layout (the rope
+  guest ≈ 60 % of the height; every guest's props on the OUTER side of a zig-zag queue; only the rope guest + the NEXT guest in colour),
+  the HUD, the neon rule sign (icons + words + the house rule's mark), HOW TO PLAY, TONIGHT, BANNED TONIGHT's 2 s, the buzzer with WHY,
+  the end card, THE PANEL (THE FEEL METER, FORCE a house rule / a family, JUMP to a layer, speed ×, THE REPLAY LINE shown + played back).
+- **THE FRESH-EYES REVIEW** (a subagent that did not build it, every screen at 390 / 402 / 430): 2 MUST FIX + 9 SHOULD FIX, all fixed
+  before the push (far guests grey, the next guest inside the screen, each troublemaker's traits under them, a high-contrast moustache, a
+  toothed "ridged" cuff, a wide four-wheel skateboard, the dark sign's words, A PAIR: BOTH MUST PASS, …).
+- **OPEN FOR BEN:** the verdict (play it) · whether a fast call should earn points · SAME AS LAST (tweaked: the sign shows the last
+  guest's prop).
