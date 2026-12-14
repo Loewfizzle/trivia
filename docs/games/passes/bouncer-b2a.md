@@ -254,6 +254,7 @@ The beelink — Chromium on its GPU, 390 × 844 @3, the canvases at 2, the SPRIT
 - **At the START:** `gh run list` — the last tagged push (B1's second run, 6253b62b) was GREEN on tests, harbor (15 jobs) and the
   deploy. Nothing red to carry in.
 - **THIS PASS's ONE tagged push** (the ci tag): its result is the last line of this section (added after the run, docs only, no tag).
+- **THE RUN (45f02391): tests GREEN** (the unit + whole-match simulations' five jobs, the rules + /api + smoke job — 8 m 17 s) **· the deploy GREEN** · harbor skipped (a ci-tagged push runs no harbor; the city was not touched). Live, checked: `/bouncer-lab` 200 · `/assets/bouncer/guests.json` 200 · `rex.webp` served as `image/webp`. One cloud run of the pass's two; nothing red, nothing re-run.
 
 ## THE SERVERS
 This pass's own — a plain `serve.mjs` on :5197, the emulators + `serve.mjs --emu` on :5173 — are all stopped by PID. The preview
