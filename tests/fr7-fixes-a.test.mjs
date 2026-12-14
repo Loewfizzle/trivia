@@ -400,7 +400,7 @@ test('decision 4 — COAST CLEAR: a pause THE ROOM WINS forces does not count to
   assert.match(read('api/daily.js'), /cart\.act\(\{ action: mv\.a, body: mv, record: rec, day, startedAt, now, data, room: !!room(, roomProof)? \}\)/);
 });
 
-test('decision 5 — END GAME on HOLD\'EM goes THROUGH THE DEALER: places by chip count (a hand in progress voided), credited from 3 hands, else NO RESULT', async () => {
+test('decision 5 — END GAME on HOLD\'EM goes THROUGH THE DEALER: places by chip count (a hand in progress voided), credited from 8 hands + 3 minutes (THE HARDENING PASS — B5; was 3 hands), else NO RESULT', async () => {
   const { newRecord, applyOp, advance, resultRows, DealerError, dueOf } = await import('../api/_lib/holdem-dealer.js');
   const { legalActions } = await import('../js/games/holdem/table.js');
   const { chipCount } = await import('../js/games/holdem/match.js');
@@ -420,9 +420,10 @@ test('decision 5 — END GAME on HOLD\'EM goes THROUGH THE DEALER: places by chi
     }
     return { rec, rng, now: () => now };
   };
-  // 4 hands in, mid-hand: END GAME by the host
-  const { rec, rng, now } = setup(4);
-  assert.ok(rec.m.table.street !== 'done' && rec.m.hands >= 4, `mid-hand ${rec.m.hands}`);
+  // 8 hands in, mid-hand: END GAME by the host (this test's clock runs fast — its start moved back past the 3-minute floor)
+  const { rec, rng, now } = setup(8);
+  rec.m.startAt -= 180_000;
+  assert.ok(rec.m.table.street !== 'done' && rec.m.hands >= 8, `mid-hand ${rec.m.hands}`);
   const before = Object.fromEntries(rec.m.table.seats.map(x => [x.id, x.stack + x.total]));
   const err = (() => { try { applyOp(rec, 'endGame', 'u2', {}, { now: now() + 100, rng, isHost: false }); } catch (e) { return e; } return null; })();
   assert.ok(err instanceof DealerError && err.code === 'not_host', 'a guest can\'t end it');
@@ -434,16 +435,17 @@ test('decision 5 — END GAME on HOLD\'EM goes THROUGH THE DEALER: places by chi
   const pl = Object.fromEntries(rec.m.places.map(p => [p.id, p.place]));
   assert.equal(pl[order[0]] <= pl[order[1]] && pl[order[1]] <= pl[order[2]], true, `places by chip count ${JSON.stringify(pl)} vs ${JSON.stringify(before)}`);
   const rows = resultRows(rec);
-  assert.ok(rows && rows.n === 3 && Object.keys(rows.rows).length === 3, 'credited (≥ 3 hands) — once, through the normal end (applyMatch)');
+  assert.ok(rows && rows.n === 3 && Object.keys(rows.rows).length === 3, 'credited (≥ 8 hands + 3 min) — once, through the normal end (applyMatch)');
   assert.throws(() => applyOp(rec, 'endGame', 'u1', {}, { now: now() + 200, rng, isHost: true }), e => e.code === 'ended');
-  // under 3 hands: ends, NO RESULT
-  const s2 = setup(1);
+  // under the floor (4 hands, seconds): ends, NO RESULT — the review's 3-hand farm
+  const s2 = setup(4);
   applyOp(s2.rec, 'endGame', 'u1', {}, { now: s2.now() + 100, rng: s2.rng, isHost: true });
   assert.ok(s2.rec.m.ended); assert.equal(resultRows(s2.rec), null, 'short: no result for anyone');
   // the confirm's words, from the public table's parts
   const node = (o) => ({ m: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, JSON.stringify(v)])) });
-  assert.equal(endGameLine(node({ mode: 'tournament', hands: 5 })), 'Places by chip count · XP for everyone');
-  assert.match(endGameLine(node({ mode: 'tournament', hands: 2 })), /NO RESULT/);
+  assert.equal(endGameLine(node({ mode: 'tournament', hands: 9, startAt: T0 }), T0 + 200_000), 'Places by chip count · XP for everyone');
+  assert.match(endGameLine(node({ mode: 'tournament', hands: 5, startAt: T0 }), T0 + 200_000), /NO RESULT/, 'under 8 hands');
+  assert.match(endGameLine(node({ mode: 'tournament', hands: 9, startAt: T0 }), T0 + 100_000), /NO RESULT/, 'under 3 minutes');
   assert.match(endGameLine(node({ mode: 'cash', hands: 2 })), /ledger/);
   assert.equal(endGameLine(node({ mode: 'tournament', hands: 5, ended: true })), null);
   assert.match(read('js/ui/settings-panel.js'), /mod\.endGame\(\{ code: state\.code \}\)/, 'the host\'s ☰ END GAME calls it — never the silent wipe');

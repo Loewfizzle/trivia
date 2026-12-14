@@ -878,3 +878,24 @@ test('HTTP: /api/report carries the dealer — a token required, real statuses, 
   assert.equal(r.body.ok, false);
   void PAUSE;
 });
+
+// THE HARDENING PASS — B11 (THE SERVER REVIEW's dealer/h05: a room member NOT seated forced the full path — the whole record read + 7 nodes —
+// on every refused call): the small checks first; a hand's move from a non-seated member is refused before the record is ever read
+test('THE HARDENING PASS — B11: a non-seated room member\'s act is refused BEFORE the record is read (no `load` mark); a seat\'s act still plays', async () => {
+  const uids = ['u-b11a', 'u-b11b'];
+  const T = await new Table(uids, { seed: 'hb11' }).seed();
+  assert.ok((await T.call(T.host, { holdem: 'start', mode: 'cash' })).ok);
+  await ref(`rooms/${T.code}/players/u-b11x`).set({ name: 'X', color: 'cyan', avatar: 'bolt', joinedAt: 9 });   // (in the room AFTER the deal — never dealt in)
+  const pub = await T.pub();
+  const marks = [], timing = { mark: k => marks.push(k) };
+  let err = null;
+  try { await holdemAction('u-b11x', { room: T.code, holdem: 'act', hand: pub.hand, seq: pub.seq, action: 'fold' }, clock, timing); } catch (e) { err = e; }
+  assert.ok(err instanceof ApiError && err.code === 'not_seated', `refused: ${err && err.code}`);
+  assert.ok(!marks.includes('load'), `the record was never read (marks: ${marks.join(', ')})`);
+  assert.equal((await val(`hrec/${T.code}/s`)).length, 2, 'the small seat list beside the record');
+  // a guest's END GAME: refused as not the host — before the record too
+  marks.length = 0; err = null;
+  try { await holdemAction(uids[1], { room: T.code, holdem: 'endSession' }, clock, timing); } catch (e) { err = e; }
+  assert.ok(err instanceof ApiError && err.code === 'not_host' && !marks.includes('load'));
+  await ref('/').update({ [`rooms/${T.code}`]: null, [`hrec/${T.code}`]: null, [`hole/${T.code}`]: null });
+});

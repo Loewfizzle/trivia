@@ -29,6 +29,8 @@ beforeEach(async () => { await env.clearDatabase(); });
 
 const db = uid => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).database();
 const seed = data => env.withSecurityRulesDisabled(ctx => set(ref(ctx.database()), data));
+/** THE HARDENING PASS — B6 THE HOST TICKET: what the server's roomOpen writes before a phone may create a room's meta (api/_lib/room-open.js) */
+const ticket = (uid, c, at = Date.now()) => env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `hosting/${uid}`), { c, at }));
 const now = () => Date.now();
 
 function lobbyRoom(extra = {}) {
@@ -214,11 +216,15 @@ test('PROGRESSION B: sightings (pa.sg · sgt · it card-sg-*), ppriv sgk / sgr /
 
 test('creating a room: only as yourself, never over an existing room', async () => {
   const meta = uid => ({ hostId: uid, status: 'lobby', createdAt: serverTimestamp(), activeAt: serverTimestamp() });
+  await ticket('a', 'WXYZ'); await ticket('b', 'WXYZ');
   await assertFails(set(ref(db('a'), `rooms/WXYZ/meta`), meta('b')));
   await assertSucceeds(set(ref(db('a'), `rooms/WXYZ/meta`), meta('a')));
   await assertFails(set(ref(db('b'), `rooms/WXYZ/meta`), meta('b')), 'cannot hijack an existing room');
+  await ticket('a', 'WX10');
   await assertFails(set(ref(db('a'), `rooms/WX10/meta`), meta('a')), 'invalid code chars');
+  await ticket('a', 'MINT');
   await assertSucceeds(set(ref(db('a'), `rooms/MINT/meta`), meta('a')), 'hush words use every letter (I, O too)');
+  await ticket('a', 'mint');
   await assertFails(set(ref(db('a'), `rooms/mint/meta`), meta('a')), 'upper case only');
 });
 
@@ -226,9 +232,29 @@ test('HUSH WORDS: two hosts claiming the same word at once — exactly one gets 
   const meta = uid => ({ hostId: uid, status: 'lobby', createdAt: serverTimestamp(), activeAt: serverTimestamp(), hostBeat: serverTimestamp() });
   // the same create-only write as js/room.js#claimMeta (THE LOCKDOWN PASS — A2: a stranger can't read a room, so the claim is no transaction)
   const claim = uid => set(ref(db(uid), 'rooms/JAZZ/meta'), meta(uid)).then(() => true, () => false);
+  for (const u of ['a', 'b', 'c', 'd', 'e']) await ticket(u, 'JAZZ');   // (B6: two servers can hand one free word to two phones — the create-only write decides)
   const wins = await Promise.all(['a', 'b', 'c', 'd'].map(claim));
   assert.equal(wins.filter(Boolean).length, 1, `one winner (${wins})`);
   assert.equal(await claim('e'), false, 'a later claim on an open room fails');
+});
+
+// THE HARDENING PASS — B6 THE HOST TICKET (THE SERVER REVIEW's abuse/b1-rooms: "ALLOWED one uid opens 300 rooms in ONE write")
+test('THE HARDENING PASS — B6: a NEW room\'s meta only for the code of this uid\'s server ticket (hosting/{uid}, 10 minutes fresh); 300 in one write refused; the ticket is the server\'s', async () => {
+  const meta = uid => ({ hostId: uid, status: 'lobby', createdAt: serverTimestamp(), activeAt: serverTimestamp(), hostBeat: serverTimestamp() });
+  await assertFails(set(ref(db('t1'), 'rooms/TKTA/meta'), meta('t1')), 'no ticket: no room');
+  await ticket('t1', 'TKTB');
+  await assertFails(set(ref(db('t1'), 'rooms/TKTA/meta'), meta('t1')), 'a ticket for ANOTHER code');
+  await ticket('t1', 'TKTA', Date.now() - 11 * 60_000);
+  await assertFails(set(ref(db('t1'), 'rooms/TKTA/meta'), meta('t1')), 'a ticket 11 minutes old');
+  await ticket('t1', 'TKTA');
+  const many = Object.fromEntries(['TKTA', 'TKTC', 'TKTD', 'TKTE'].map(c => [`rooms/${c}/meta`, meta('t1')]));
+  await assertFails(update(ref(db('t1')), many), 'several rooms in ONE write (the review: 300)');
+  await assertSucceeds(set(ref(db('t1'), 'rooms/TKTA/meta'), meta('t1')), 'the ticket\'s own code');
+  await assertFails(set(ref(db('t1'), 'hosting/t1'), { c: 'TKTF', at: now() }), 'a phone never writes its own ticket');
+  await assertFails(set(ref(db('t2'), 'hosting/t2'), { c: 'TKTF', at: now() }));
+  await assertSucceeds(get(ref(db('t1'), 'hosting/t1')), 'its own ticket reads');
+  await assertFails(get(ref(db('t2'), 'hosting/t1')), 'never another uid\'s');
+  // a host's claim of an EXISTING room is not a create — unchanged (the seat rules decide: THE LOCKDOWN PASS)
 });
 
 test('LOBBY 2.0 A — THE LINE: a player writes their own side of the door (L / R) once in, nothing else; never someone else’s', async () => {
@@ -1545,6 +1571,7 @@ test('HE2 — HOLD\'EM: a kicked player reads nothing new — their own private 
 // ====================================================================================== FR7 FIXES A — Group 4: THE RULES PASS (one re-publish)
 test('FR7 FIXES A — C3: meta/activeAt is required + never in the future (a room nobody could delete, all 798 hush words held)', async () => {
   const meta = (extra = {}) => ({ hostId: 'h1', status: 'lobby', createdAt: serverTimestamp(), activeAt: serverTimestamp(), hostBeat: serverTimestamp(), ...extra });
+  await ticket('h1', 'WXYZ'); await ticket('h2', 'WXYA'); await ticket('h3', 'WXYB');
   await assertSucceeds(set(ref(db('h1'), 'rooms/WXYZ/meta'), meta()), 'the honest create (every stamp the server\'s now)');
   await assertFails(set(ref(db('h2'), 'rooms/WXYA/meta'), meta({ hostId: 'h2', activeAt: 4102444800000 })), 'an activeAt in 2100');
   const { activeAt: _a, ...noActive } = meta({ hostId: 'h3' }); void _a;

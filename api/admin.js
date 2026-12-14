@@ -79,7 +79,8 @@ import { forgetPwDays, reseedSchedule } from './_lib/pw.js';
 import { reseedDailies } from './_lib/daily-secret.js';
 import { DAILIES } from '../js/config.js';
 import { forgetBoards } from './_lib/cc-board.js';
-import { route, send, readBody, requireUser, ApiError } from './_lib/http.js';
+import { route, send, readBody, requireUser, clientIp, canonicalGet, ApiError } from './_lib/http.js';
+import { callBudget } from './_lib/budget.js';
 import { ref, val, adminPids } from './_lib/fb.js';
 import { pidOf, publicProfile, rename, privateInfo, isPid, encodeKey } from './_lib/profiles.js';
 import { syncBoards, clearEntry, boardPaths, rankOf, publicName, clearBoardCache } from './_lib/lb.js';
@@ -662,6 +663,9 @@ export const CLIP_CACHE = 'public, max-age=0, s-maxage=60';
 export default route(['GET', 'POST'], async (req, res) => {
   if (req.method === 'GET') {
     const q = new URL(req.url || '/', 'http://x').searchParams;
+    // (THE HARDENING PASS — B10: ONE canonical address for each PUBLIC GET — a junk value / key is a cached redirect, never a fresh call)
+    const pub = q.get('clip') ? [['clip', v => /^[A-Za-z0-9_-]{1,40}$/.test(v)]] : q.get('lab') === 'export' ? [['lab', v => v === 'export']] : q.get('live') === '1' ? [['live', v => v === '1']] : null;
+    if (pub && canonicalGet(req, res, '/api/admin', pub)) return;
     // CC-B — THE INTERCOM's clip (any phone: the id is the key; cached a minute at the edge — an UNSEND is gone within it)
     if (q.get('clip')) {
       const c = await clipOf(q.get('clip'));
@@ -679,5 +683,10 @@ export default route(['GET', 'POST'], async (req, res) => {
   }
   const uid = await requireUser(req);
   const body = await readBody(req);
+  // (THE HARDENING PASS — B9: a CALL BUDGET by uid + address — any uid may say radioHello (the review: "any uid, no profile, no limit" inflated
+  //  VISITORS TODAY); the owner's /admin polls far under it)
+  if (!adminBudget(uid, Date.now(), clientIp(req))) throw new ApiError(429, 'slow_down', 'Too many requests — wait a minute.');
   send(res, 200, await adminAction(uid, body));
 });
+export const ADMIN_CALLS = { max: 300, windowMs: 10 * 60_000 };
+const adminBudget = callBudget('ad', ADMIN_CALLS);

@@ -10,6 +10,9 @@ export const roomIdle = (meta, now) => idleLeft(meta, now) <= 0;
 
 // THE FIX PASS — S2: a room's side nodes (the close + the server's sweep, api/_lib/room-sweep.js) + the sweep's pure plan
 export const ROOM_SIDE_NODES = ['chats', 'spy', 'fleets', 'glsonar', 'hsbet', 'rrp', 'rrsec', 'seal'];
+/** THE HARDENING PASS — B12: the SERVER-only side nodes a room leaves (HOLD'EM's record + its hole cards — the dealer's; no phone can write
+ *  them, so never in a phone's clear) — the server's sweep + idle close take them with their room */
+export const SERVER_SIDE_NODES = ['hrec', 'hole'];
 // THE TWO GIFTS PASS (/admin, Dec 9 9:17 pm — six RULES REFUSED rows: remove fleets/* · spy/* · rrsec/* · glsonar/* · rrp/* · hsbet/*): the FROZEN
 // games' secrets (DOUBLE AGENT · GRIDLOCK · HIGH STAKES · RUMRUNNER) — a phone never writes them (a frozen game is never loaded), so a phone
 // never clears them either; the server's sweep (api/_lib/room-sweep.js — ROOM_SIDE_NODES whole) still takes any stale one
@@ -26,7 +29,7 @@ export function roomSweepPatch(rooms, now, ttl = ROOM_IDLE_MS) {
     if (meta && !(typeof meta.activeAt === 'number' && meta.activeAt <= cutoff)) continue;   // (live, or no stamp)
     codes.push(code);
     patch[`rooms/${code}`] = null;
-    for (const n of ROOM_SIDE_NODES) patch[`${n}/${code}`] = null;
+    for (const n of [...ROOM_SIDE_NODES, ...SERVER_SIDE_NODES]) patch[`${n}/${code}`] = null;
     if (meta && /^[A-Z]{4}$/.test(code) && !isSoloMeta(meta)) patch[`hush/${code}`] = { closedAt: now };
   }
   return { codes, patch };

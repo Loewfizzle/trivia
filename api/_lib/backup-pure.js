@@ -6,13 +6,15 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 
 /** every node a restore needs — the players' progress, their keys, the boards, the dailies' results, the Lab, the radio, the city */
 export const DURABLE = Object.freeze(['profiles', 'pstats', 'uids', 'seats', 'progress', 'lb', 'dly', 'results', 'ppriv', 'pkeys', 'pfr', 'flink', 'tags',
-  'vault', 'radio', 'city2', 'members', 'gifts', 'streak', 'gplay', 'pcount', 'pkc', 'pkx', 'audit', 'flags', 'logstats', 'errlog', 'phonelog', 'backups', 'swsig',
+  'vault', 'radio', 'city2', 'members', 'gifts', 'streak', 'gplay', 'pcount', 'pkc', 'pkx', 'audit', 'flags', 'logstats', 'backups', 'swsig',
   'nocount', 'ffheld', 'week']);   // (SIDEWAYS FIX A: swsig = THE SIGNATURE LOG — api/_lib/swsig.js, a week's measure)   // (CITY I — DON'T COUNT: the owner's decisions — no address in it · FREEFALL GO-LIVE: THE HELD LIST — api/_lib/held.js)
 /** left out — live / ephemeral (a room's nodes, presence, the rate limits, caches, a passkey's one-time challenge, the 7-day share pictures) */
 export const LIVE = Object.freeze(['rooms', 'hush', 'chats', 'fleets', 'glsonar', 'spy', 'hsbet', 'rrp', 'rrsec', 'seal', 'hole', 'hrec', 'rl', 'here', 'wx',
   'pkch', 'shr', 'shrx', 'shrp', 'testAdmins', 'testReportAll', 'testHoldemGate', 'testHostTrustOff',
   'seen',   // (CITY I — SECOND ACCOUNTS: hashed addresses, 14 days — LIVE, never DURABLE with addresses)
   'swrun',   // (SIDEWAYS v12 — KEEP CRASHED RUNS: a 7-day replay log — api/_lib/swrun.js; never restored)
+  'errlog', 'phonelog',   // (THE HARDENING PASS — B8: the phones' logs — diagnostics, capped + pruned hourly; out of the nightly backup, which read both twice)
+  'hosting',   // (THE HARDENING PASS — B6 THE HOST TICKET: hosting/{uid} = the code this uid may open, 10 minutes — swept daily; never restored)
   'lo']);   // (LIGHTS OUT P1: a match's lockstep tree — the input log; the lab's only, nothing durable is built on it yet)
 /** left out ON PURPOSE — THE DAILY SECRET + THE FROZEN SCHEDULE (future answers): only in the database (tests/daily-secrets.test.mjs) */
 export const SECRET = Object.freeze(['dsecret', 'dsched']);

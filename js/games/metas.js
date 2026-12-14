@@ -4,7 +4,7 @@
 const OC_MODES = { quick: 6, standard: 12, marathon: 24 }, OC_CH = 30_000, OC_READY = 3_200, OC_ST = 8_000;
 const PR_MODES = ['battle', 'rush', 'survival'], PR_DEF = { mode: 'battle' }, PR_SOLO = ['rush', 'survival'];
 const prClean = (s = {}, players = 0) => { let mode = PR_MODES.includes(s.mode) ? s.mode : PR_DEF.mode; if (players === 1 && !PR_SOLO.includes(mode)) mode = PR_SOLO[0]; return { mode }; };
-const HE_MODES = ['tournament', 'cash'], HE_SPEEDS = ['turbo', 'standard', 'deep'], HE_DEF = { mode: 'tournament', speed: 'turbo' }, HE_END = 3;
+const HE_MODES = ['tournament', 'cash'], HE_SPEEDS = ['turbo', 'standard', 'deep'], HE_DEF = { mode: 'tournament', speed: 'turbo' }, HE_END = 8;
 const heClean = (s = {}) => ({ mode: HE_MODES.includes(s.mode) ? s.mode : HE_DEF.mode, speed: HE_SPEEDS.includes(s.speed) ? s.speed : HE_DEF.speed });
 const HE_LENGTHS = { turbo: { 2: 11, 4: 15, 6: 19, 8: 20 }, standard: { 2: 31, 4: 41, 6: 46, 8: 54 }, deep: { 2: 42, 4: 67, 6: 95, 8: 111 } };
 // (JAYWALK + HIGH RISE: shut while your run is live (count + play), open once it ended (its `e`) or you watch)
@@ -43,11 +43,11 @@ export const META = Object.freeze({
     MODES: HE_MODES, SPEED_KEYS: HE_SPEEDS, DEFAULT_SETTINGS: HE_DEF, MIN_PLAYERS: 2, MAX_PLAYERS: 8,
     MUSIC: 'mood:late', BANNER_NAME: "HOLD'EM", ACCENT: '#f2c14e', NEON: { name: [["HOLD'EM", '#ff5a64', '#ff1f3d']], mode: ['#ffb6ba', '#ff5a64'], line: ['#ff5a64', '#ff1f3d'], modes: { cash: 'CASH', tournament: 'TOURNAMENT' } }, LOOKS: ['night'], OWN_VICTORY_SOUND: true,
     CHAT_CHIPS: ['NICE HAND', 'NO WAY', 'WELL PLAYED', 'UNLUCKY'], chatLocked: () => false, END_HANDS: HE_END,
-    endGameLine: node => {
+    endGameLine: (node, now = Date.now()) => {
       const get = k => { try { return JSON.parse(node && node.m && node.m[k]); } catch { return null; } };
       if (!node || !node.m || get('ended')) return null;
       if (get('mode') === 'cash') return 'Ends the session · the ledger · XP from 10 hands';
-      return (Number(get('hands')) || 0) >= HE_END ? 'Places by chip count · XP for everyone' : `Under ${HE_END} hands — NO RESULT for anyone`;
+      return (Number(get('hands')) || 0) >= HE_END && !(now - get('startAt') < 18e4) ? 'Places by chip count · XP for everyone' : `Under ${HE_END} hands + 3 min — NO RESULT for anyone`;
     },
     cleanSettings: heClean,
     OPTIONS: [

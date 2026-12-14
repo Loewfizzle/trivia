@@ -995,7 +995,7 @@ export function createView() {
           tubeButton(label, { kind: X.host || X.leave === 'queued' ? 'secondary' : 'danger', block: true, size: 'xl', cls: 'he-exit-go', onClick: () => { const k = exit().leave; close(); if (k) doLeave(k); } }));
       }
       if (X.host && X.end) {
-        rows.push(h('p.he-leave-p', X.end === 'endSession' ? `The session closes${X.inHand ? ' when this hand is over' : ' now'}. Everyone sees the ledger.` : endGameLine(st.live && st.live.table) || 'The game ends now, placed by chips.'),
+        rows.push(h('p.he-leave-p', X.end === 'endSession' ? `The session closes${X.inHand ? ' when this hand is over' : ' now'}. Everyone sees the ledger.` : endGameLine(st.live && st.live.table, serverNow()) || 'The game ends now, placed by chips.'),
           tubeButton(X.end === 'endSession' ? 'END SESSION FOR EVERYONE' : 'END GAME FOR EVERYONE', { kind: 'danger', block: true, size: 'xl', cls: 'he-exit-end', confirm: 'TAP AGAIN TO END', onClick: () => { const op = exit().end; close(); if (op) send(op); } }));
       } else if (X.host && pub.ending) rows.push(h('p.he-leave-p', 'The session ends when this hand is over.'));
       if (!X.host) rows.push(tubeButton('STAY', { kind: 'ghost', block: true, cls: 'he-exit-stay', onClick: close }));

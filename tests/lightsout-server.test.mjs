@@ -52,7 +52,7 @@ test('WIRED INTO /api/report — no new function, nothing written, nothing count
   assert.doesNotMatch(fn, /\.(set|update|remove|transaction|push)\(|ref\(/, 'the lo branch writes nothing');
   const route = rep.slice(rep.indexOf('export default route'));
   assert.ok(route.indexOf('body.lo !== undefined') > 0 && route.indexOf('body.lo !== undefined') < route.indexOf('body.holdem'), 'answered before any report work');
-  assert.match(route, /if \(!reportBudget\(uid, Date\.now\(\)\)\) \{ send\(res, 200, \{ ok: false, code: 'slow_down'/, 'under the report\'s call budget');
+  assert.match(route, /if \(!reportBudget\(uid, Date\.now\(\), clientIp\(req\)\)\) \{ send\(res, 200, \{ ok: false, code: 'slow_down'/, 'under the report\'s call budget');
   const imports = [...lib.matchAll(/from '([^']+)'/g)].map(m => m[1]);
   assert.deepEqual(imports, ['../../js/games/lightsout/replay.js', '../../js/games/lightsout/net.js', '../../js/games/lightsout/hold.js'], 'the server half is PURE (THE UNIT JOB INSTALLS NOTHING) — the SAME replay the phone runs');
   assert.ok(!/process\.env|Date\.now/.test(lib));

@@ -10,13 +10,13 @@
 // once an hour (FR6 FIXES A, C8 — api/_lib/prune.js: the reports, the errors + the rate-limit buckets).
 import { createHash } from 'node:crypto';
 import { route, send, readBody, clientIp } from './_lib/http.js';
-import { ref, fb } from './_lib/fb.js';
+import { ref, fb, val } from './_lib/fb.js';
 import { pruneLogsIfDue } from './_lib/prune.js';
 import { sweepRoomsIfDue } from './_lib/room-sweep.js';
 import { dropAsBot } from '../js/core/bot-ua.js';
 import { tooOld } from '../js/core/browser-floor.js';
 
-export const LOG_LIMITS = { perRequest: 10, ipPerHour: 40, perDay: 3000, maxBody: 32_000 };
+export const LOG_LIMITS = { perRequest: 10, ipPerHour: 40, perDay: 3000, perDayKnown: 6000, maxBody: 32_000 };   // (B8: perDayKnown = the repeats of a stored error — their own cap)
 // 9e — SEND REPORT (the &debug=1 strip's button) + THE HANG WATCH (a worker that reports when the page's main thread stops answering —
 // js/hangwatch.js): POST /api/log { p: 'report', r: { kind: 'tap' | 'hang' | 'stall', text } } → phonelog/{push} { at, kind, text, ua, d,
 // b, v } — plain text the owner reads (+ screenshots) on /admin. 8 an hour per IP, 120 a day in all, the newest 40 kept.
@@ -101,12 +101,21 @@ export async function logErrors(body, { ip = '', ua = '', now = Date.now() } = {
   const items = (Array.isArray(body && body.e) ? body.e : []).slice(0, LOG_LIMITS.perRequest).map(cleanItem).filter(Boolean);
   if (!items.length) return 0;
   let n = await take(`log_ip_${ipKey(ip)}`, items.length, LOG_LIMITS.ipPerHour, 3600_000, now);
-  if (n) n = await take(`log_day_${dayKey(now)}`, n, LOG_LIMITS.perDay, 86_400_000, now);
   if (!n) return 0;
+  // THE HARDENING PASS — B8 (the review: "the day cap is global — four addresses spend it and every real error that day is dropped"): a NEW
+  // signature spends the day's cap (it adds an entry); a repeat of one ALREADY STORED spends its own (it adds nothing but a count) — a flood
+  // of made-up errors can't silence the real ones already on /admin
+  const known = await Promise.all(items.slice(0, n).map(e => val(`errlog/${errorSig(e)}/first`).then(v => v != null, () => false)));
+  const fresh = items.slice(0, n).filter((e, i) => !known[i]), again = items.slice(0, n).filter((e, i) => known[i]);
+  const nf = fresh.length ? await take(`log_day_${dayKey(now)}`, fresh.length, LOG_LIMITS.perDay, 86_400_000, now) : 0;
+  const na = again.length ? await take(`log_dayk_${dayKey(now)}`, again.length, LOG_LIMITS.perDayKnown, 86_400_000, now) : 0;
+  const keep = [...fresh.slice(0, nf), ...again.slice(0, na)];
+  if (!keep.length) return 0;
+  n = keep.length;
   const { d, b } = deviceOf(ua);
   const p = body.p === 'board' ? 'board' : 'app';
   const v = str(process.env.VERCEL_GIT_COMMIT_SHA, 7) || 'local';
-  await Promise.all(items.slice(0, n).map(e => ref(`errlog/${errorSig(e)}`).transaction(cur => {
+  await Promise.all(keep.map(e => ref(`errlog/${errorSig(e)}`).transaction(cur => {
     const x = cur || { m: e.m, s: e.s, l: e.l, c: e.c, n: 0, first: now, d: {}, b: {} };
     x.n = (x.n || 0) + 1;
     x.last = now;

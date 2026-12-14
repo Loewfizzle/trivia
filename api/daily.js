@@ -47,7 +47,7 @@
 //   first run sees the real value — no "first null" round trip); the budget is a per-instance counter with the shared rl/ count written BEHIND it;
 //   uid → pid memoised a minute. Every answer carries `Server-Timing` (auth · pre · load · tx;desc=attempts · total · region — no secrets).
 import { withShow } from './_lib/catalog.js';   // (THE VAULT 1B: registers the server-only catalog + names only to owners)
-import { route, send, readBody, requireUser, ApiError } from './_lib/http.js';
+import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/http.js';
 import { ref, val, adminPids, emulated } from './_lib/fb.js';
 import { pidOf } from './_lib/profiles.js';
 import { bumpOwners } from './_lib/owners.js';
@@ -170,10 +170,11 @@ export { countsOn };
 /** the profile's server-side creation time (ppriv/{pid}/at — written once, by the server, when the profile is made) */
 const createdAtOf = pid => val(`ppriv/${pid}/at`);
 
-export async function dailyAction(uid, body, now = Date.now(), T = noTiming) {
+export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip = '') {
   body = body && typeof body === 'object' ? body : {};
   // THE CALL BUDGET (in memory — DFIX3: it never adds a wait to a dig) + the live dailies (THE GO-LIVE SWITCH, cached ~30 s)
-  if (!budget(uid, now)) throw new ApiError(429, 'slow_down', 'Too many moves — wait a minute.');
+  // (THE HARDENING PASS — B9: + the caller's ADDRESS — a fresh anonymous uid is no fresh budget)
+  if (!budget(uid, now, ip)) throw new ApiError(429, 'slow_down', 'Too many moves — wait a minute.');
   // (CITY D — SCORES SHOWS INSTANTLY: `every` asks for its pid + the faces module WHILE the switch is read — one trip, not three)
   const early = body.action === 'every' ? { pid: mine(uid), lb: import('./_lib/lb.js') } : null;
   if (early) { early.pid.catch(() => {}); early.lb.catch(() => {}); }
@@ -985,6 +986,6 @@ export default route(['POST', 'GET'], async (req, res) => {
   const uid = await requireUser(req);
   T.mark('auth');
   const body = await readBody(req);
-  const out = withShow(await dailyAction(uid, body, Date.now(), T));
+  const out = withShow(await dailyAction(uid, body, Date.now(), T, clientIp(req)));
   send(res, 200, out, { 'Server-Timing': T.header() });
 });

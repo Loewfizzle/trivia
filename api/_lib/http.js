@@ -46,6 +46,24 @@ export async function requireUser(req) {
 export const clientIp = req => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
 
 /** Wraps a handler: JSON errors, method check. */
+/**
+ * THE HARDENING PASS — B10 (THE SERVER REVIEW: "a junk query value still skips the edge cache on /api/board, ?race=1, /api/admin?live=1, ?lab=export"):
+ * ONE edge copy a public GET — a query that is not the GET's own canonical form (an unknown key `&z=123`, a value its test refuses, the keys in
+ * another order) is answered with a cached REDIRECT to the one canonical address: THE FIX PASS's share-picture cure (D4), once for every
+ * public GET — a new junk value is never a fresh call past the edge. spec = [[key, test(value)]] in the canonical order → true when it answered.
+ */
+export function canonicalGet(req, res, path, spec) {
+  const url = new URL(req.url || '/', 'http://x'), q = url.searchParams, out = new URLSearchParams();
+  for (const [k, ok] of spec) { const v = q.get(k); if (v != null && ok(v)) out.set(k, v); }
+  const canon = out.toString() ? `?${out}` : '';
+  if (url.search === canon) return false;
+  res.statusCode = 302;
+  res.setHeader('Location', `${path}${canon}`);
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+  res.end();
+  return true;
+}
+
 export function route(methods, fn) {
   return async (req, res) => {
     try {

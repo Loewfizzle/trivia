@@ -571,6 +571,13 @@ stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (n
   stranger reads nothing — not the status, not a word with no room (free vs taken is never told). `players/{uid}` is also readable by a
   device of the SAME profile (`seat.js#seatConflict`). The room LIST stays closed (`rooms/.read` false).
 - **`rooms/{CODE}/grant/{uid}`: at** — SERVER only (`api/_lib/room-join.js`); a NEW seat (`players/{uid}` created) needs it, or the room's host.
+- **`hosting/{uid}`: { c: CODE, at }** — THE HOST TICKET (THE HARDENING PASS — B6): SERVER only (`api/_lib/room-open.js`); its owner may read it.
+  `rooms/{CODE}/meta` is CREATED only by a uid whose ticket names that code, ≤ 10 minutes old (a host's claim of an existing room is unchanged).
+  LIVE (never backed up); swept daily (`api/_lib/prune.js` — THE OLD NODES).
+- **The server's own room readers (B7)** never take a room whole: a shallow key list (`api/_lib/fb.js#keysOf` — the REST API's `shallow`), then
+  small leaves (`meta`, `players`, `presence`, `game/id`, `game/phase`) — the hourly sweep (`room-sweep.js` — deletes as it goes, a 4 s budget, from
+  a random place in the list), /admin's LIVE + STATS, the radio's rooms, WHO'S ON (`rooms-live.js`). **B12:** `hrec/` + `hole/` go with their
+  room (`core/room-logic.js#SERVER_SIDE_NODES` in the sweep's + the idle close's plan) and the orphans with no room behind them (`sweepOrphans`).
 - **`rooms/{CODE}/pst/{matchId}/{uid}`: at** — PRISM DROP's SERVER start stamp (THE HARDENING PASS — B1): SERVER only (no rule — no phone, the
   host neither, can write it; `api/report.js#prismStart`, `/api/report { pst: matchId, code }` at a board's first save), write-once (a
   transaction; another match's stamps in the room dropped). `match-report.js#prismVerify` times each board by its last save − this stamp.

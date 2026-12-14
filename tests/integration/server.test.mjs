@@ -839,7 +839,7 @@ test('THE FIX PASS — S2: the server sweeps the stale rooms (side nodes, the wo
     'hush/SWPA': null, 'hush/SWPC': null, 'rl/zz_rooms': null,
   });
   try {
-    const r = await sweepStaleRooms({ now });
+    const r = await sweepStaleRooms({ now, budgetMs: 60_000 });   // (THE HARDENING PASS — B7: a budget past every room this suite left)
     for (const c of ['SWPA', 'SWPC', 'SWPD']) assert.ok(r.codes.includes(c), `${c} swept (${r.codes.join(', ')})`);
     assert.ok(!r.codes.includes('SWPB') && (await val('rooms/SWPB/meta')), 'the live room stays');
     assert.equal(await val('rooms/SWPA'), null);
@@ -2927,7 +2927,9 @@ test('the logs are pruned on write — the reports to the newest 40, errors quie
   const { pruneLogsIfDue, prunePlan, REPORT_KEEP, ERR_KEEP_MS, RL_KEEP_MS } = await import('../../api/_lib/prune.js');
   const now = Date.now();
   const phonelog = Object.fromEntries(Array.from({ length: REPORT_KEEP + 5 }, (_, i) => [`r${String(i).padStart(3, '0')}`, { at: now - i * 1000, kind: 'tap', text: 'x' }]));
-  await ref('/').update({ phonelog, 'errlog/eold': { m: 'old', last: now - ERR_KEEP_MS - 1 }, 'errlog/enew': { m: 'new', last: now }, 'rl/stale_x': { n: 3, t: now - RL_KEEP_MS - 1 }, 'rl/fresh_y': { n: 1, t: now }, 'rl/zz_prune': null });
+  const { forgetDue } = await import('../../api/_lib/due.js'); forgetDue();   // (THE HARDENING PASS — B8: rl/ is swept once a DAY now — its own marker)
+  await ref('/').update({ phonelog: null, errlog: null });
+  await ref('/').update({ phonelog, 'errlog/eold': { m: 'old', last: now - ERR_KEEP_MS - 1 }, 'errlog/enew': { m: 'new', last: now }, 'rl/stale_x': { n: 3, t: now - RL_KEEP_MS - 1 }, 'rl/fresh_y': { n: 1, t: now }, 'rl/zz_prune': null, 'rl/zz_rlprune': null });
   const plan = prunePlan({ phonelog, errlog: { a: { last: now } }, rl: { zz_prune: { t: 0 } } }, now);
   assert.equal(plan.phonelog.length, 5); assert.deepEqual(plan.rl, [], 'the prune marker itself is never pruned');
   const r = await pruneLogsIfDue(now);
@@ -4992,4 +4994,126 @@ test('THE LOCKDOWN PASS — A2: /api/profile roomJoin — the word checked again
   const h = await val('hush/IDLE');
   assert.ok(h && h.closedAt === now0, `the word resting once (${JSON.stringify(h)})`);
   await ref('hush/IDLE').remove();
+});
+
+// THE HARDENING PASS — B6 THE HOST TICKET (THE SERVER REVIEW's abuse/b1-rooms: one uid opened 300 rooms in one write + rested every word)
+test('THE HARDENING PASS — B6: /api/profile roomOpen — the SERVER picks a free word (never a resting or taken one), writes the ticket, budgets by uid AND address', async () => {
+  const { OPEN_LIMITS } = await import('../../api/_lib/room-join-pure.js');
+  const now0 = clock;
+  const open = (uid, kind = 'word', ip = '198.51.100.9', not) => profileAction(uid, { action: 'roomOpen', kind, ...(not ? { not } : {}) }, ip, now0);
+  await ref('rl').remove(); await ref('hosting').remove();
+  const words = JSON.parse(readFileSync(new URL('../../data/hushwords.json', import.meta.url), 'utf8'));
+  // every word but two resting, one of those two taken by a room → the one left
+  const [FREE, TAKEN] = [words[5], words[9]];
+  await ref('hush').set(Object.fromEntries(words.filter(w => w !== FREE && w !== TAKEN).map(w => [w, { closedAt: now0 - 60_000 }])));
+  await ref(`rooms/${TAKEN}/meta`).set({ hostId: 'u-other', status: 'lobby', createdAt: now0, activeAt: now0 });
+  const a = await open('u-ro1');
+  assert.deepEqual(a, { ok: true, code: FREE }, 'the one free word');
+  assert.deepEqual(await val('hosting/u-ro1'), { c: FREE, at: now0 }, 'the ticket');
+  // a word the phone just lost (another phone's claim won) is never handed back
+  const b = await open('u-ro1', 'word', '198.51.100.9', [FREE]);
+  assert.ok(b.ok && b.code !== FREE && b.code !== TAKEN, `then the longest-rested (${b.code})`);
+  // a solo room: a random code that is no hush word
+  const s = await open('u-ro2', 'solo');
+  assert.ok(s.ok && /^[A-Z]{4}$/.test(s.code) && !words.includes(s.code), `solo: ${s.code}`);
+  await ref('hush').remove(); await ref(`rooms/${TAKEN}`).remove();
+  // THE BUDGETS: a uid's own, then the ADDRESS's — a fresh anonymous uid at the same address is no fresh budget
+  await ref('rl').remove();
+  for (let i = 0; i < OPEN_LIMITS.uid.max; i++) assert.equal((await open('u-ro3', 'solo', '198.51.100.10')).ok, true);
+  assert.equal((await open('u-ro3', 'solo', '198.51.100.10')).code, 'slow_down', 'the uid over its budget');
+  await ref('rl').remove();
+  for (let i = 0; i < OPEN_LIMITS.addr.max; i++) assert.equal((await open(`u-ro4-${Math.floor(i / 10)}`, 'solo', '198.51.100.11')).ok, true);
+  assert.equal((await open('u-ro4-fresh', 'solo', '198.51.100.11')).code, 'slow_down', `the address over ${OPEN_LIMITS.addr.max} an hour — whatever uid asks`);
+  assert.equal((await open('u-ro4-other', 'solo', '198.51.100.12')).ok, true, 'another address untouched');
+  await ref('rl').remove(); await ref('hosting').remove();
+});
+
+// THE HARDENING PASS — B7 + B12 (THE SERVER REVIEW's abuse/b10-sweep + dealer/h09 + dealer/h10): the server's own room readers take only small
+// leaves (never a room whole), the sweep deletes as it goes inside its budget, hrec/ + hole/ go with their room — and the orphans
+test('THE HARDENING PASS — B7 + B12: the sweep + the owner\'s live list read small leaves (never a fat room\'s game); hrec/ + hole/ go with their room + the orphans', async () => {
+  const { sweepStaleRooms, sweepOrphans } = await import('../../api/_lib/room-sweep.js');
+  const { liveRoomsRead } = await import('../../api/_lib/rooms-live.js');
+  const now = clock, fat = 'x'.repeat(3900), big = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`k${i}`, fat]));   // (~780 KB of `game`)
+  await ref('/').update({
+    'rooms/FATL': { meta: { hostId: 'u1', status: 'playing', createdAt: now - 60e3, activeAt: now - 60e3 }, players: { u1: { name: 'A' } }, presence: { u1: { online: true } }, game: { id: 'prism', phase: 'play', junk: big } },
+    'rooms/FATS': { meta: { hostId: 'u2', status: 'lobby', createdAt: now - 9e6, activeAt: now - 2 * 3600e3 }, game: { id: 'holdem', junk: big } },
+    'hrec/FATS': { v: 1, m: { hands: 3 } }, 'hole/FATS': { u2: { c: ['Ad', 'Qd'] } },
+    'hrec/ORPH': { v: 1 }, 'hole/ORPH': { u9: { c: ['2c', '3c'] } },
+  });
+  try {
+    const live = await liveRoomsRead(now);
+    assert.ok(live.FATL, 'the live room is listed');
+    assert.deepEqual(live.FATL.game, { id: 'prism', phase: 'play' }, 'its game: the id + the phase leaves only — never the 780 KB');
+    assert.ok(!live.FATS, 'the stale one is not live');
+    const r = await sweepStaleRooms({ now, budgetMs: 60_000 });
+    assert.ok(r.codes.includes('FATS') && !r.codes.includes('FATL'));
+    assert.equal(await val('hrec/FATS'), null, 'B12: the dealer\'s record goes with its room');
+    assert.equal(await val('hole/FATS'), null, 'B12: … and the hole cards');
+    assert.equal(await val('hrec/ORPH'), null, 'B12: an orphan record (no room behind it) swept');
+    assert.equal(await val('hole/ORPH'), null);
+    assert.equal(await sweepOrphans(), 0, 'nothing left to sweep');
+  } finally { await ref('/').update({ 'rooms/FATL': null, 'rooms/FATS': null, 'hush/FATS': null, 'hrec/FATS': null, 'hole/FATS': null, 'hrec/ORPH': null, 'hole/ORPH': null }); }
+});
+
+// THE HARDENING PASS — B8 (THE SERVER REVIEW's abuse/b5-log + dealer/h07: the prune read ALL of phonelog + errlog + rl every hour; the global
+// day cap could be spent by four addresses): the prune reads keys + small leaves, errlog capped at its newest ERR_MAX, rl/ once a day; a stored
+// error's repeat spends its own cap — a flood of new ones never silences it
+test('THE HARDENING PASS — B8: errlog capped at its newest 500 (by keys + `last` leaves); rl/ once a day; a known error still counts past the new-error day cap', async () => {
+  const { pruneLogsIfDue, ERR_MAX } = await import('../../api/_lib/prune.js');
+  const { forgetDue } = await import('../../api/_lib/due.js');
+  const { logErrors, errorSig, LOG_LIMITS } = await import('../../api/log.js');
+  const now = Date.now();
+  await ref('/').update({ errlog: null, phonelog: null, 'rl/zz_prune': null, 'rl/zz_rlprune': null }); forgetDue();
+  await ref('errlog').set(Object.fromEntries(Array.from({ length: ERR_MAX + 30 }, (_, i) => [`e${String(i).padStart(4, '0')}`, { m: 'x'.repeat(200), last: now - i * 1000 }])));
+  await ref('rl/old_z').set({ n: 1, t: now - 3 * 86_400_000 });
+  const r = await pruneLogsIfDue(now);
+  assert.equal(r.errlog, 30, 'the 30 oldest past the cap');
+  assert.equal(Object.keys((await val('errlog')) || {}).length, ERR_MAX);
+  assert.ok(await val('errlog/e0000') && !(await val(`errlog/e${String(ERR_MAX + 5).padStart(4, '0')}`)), 'the newest kept');
+  assert.equal(await val('rl/old_z'), null, 'the day\'s rl/ sweep ran');
+  await ref('rl/zz_prune').remove(); await ref('rl/old_y').set({ n: 1, t: now - 3 * 86_400_000 }); forgetDue();
+  await pruneLogsIfDue(now + 2 * 3600_000);
+  assert.ok(await val('rl/old_y'), 'rl/ only once a DAY (the hourly prune leaves it)');
+  // the day cap: new signatures spent (the review: four addresses) — a stored error's repeat still counts on its own cap
+  await ref('/').update({ errlog: null, rl: null });
+  const known = { m: 'TypeError: real bug', s: 'app.js', l: 12 };
+  assert.equal(await logErrors({ e: [known] }, { ip: '192.0.2.1', ua: 'x', now }), 1);
+  const day = new Date(now).toISOString().slice(0, 10).replace(/-/g, '');
+  await ref(`rl/log_day_${day}`).set({ n: LOG_LIMITS.perDay, t: now });   // (the day's NEW-error cap spent)
+  assert.equal(await logErrors({ e: [{ m: 'made up 1', s: 'x', l: 1 }] }, { ip: '192.0.2.2', ua: 'x', now }), 0, 'a new error: the day is full');
+  assert.equal(await logErrors({ e: [known] }, { ip: '192.0.2.3', ua: 'x', now }), 1, 'the stored one still counts');
+  assert.equal((await val(`errlog/${errorSig(known)}`)).n, 2);
+  await ref('/').update({ errlog: null, rl: null, phonelog: null });
+});
+
+// THE HARDENING PASS — B9 + B10 (THE SERVER REVIEW's abuse/b4-auth + b3-rates): a budget's second key is the ADDRESS (a fresh uid is no fresh
+// budget); a public GET with a junk value is a cached redirect to its one canonical address, never a fresh call
+test('THE HARDENING PASS — B9 + B10: the budgets also by address (8 × a uid\'s); an address-only budget; a junk query = a cached redirect to the canonical GET', async () => {
+  const { callBudget, ADDR_X } = await import('../../api/_lib/budget.js');
+  const b = callBudget('tstb9', { max: 3, windowMs: 60_000 }), t = Date.now();
+  for (let i = 0; i < 3; i++) assert.ok(b('u-b9a', t, '198.51.100.40'));
+  assert.equal(b('u-b9a', t, '198.51.100.40'), false, 'the uid over its 3');
+  let ok = 3;
+  for (let u = 1; u < 20 && ok < 3 * ADDR_X; u++) for (let i = 0; i < 3; i++) if (b(`u-b9f${u}`, t, '198.51.100.40')) ok++;
+  assert.equal(ok, 3 * ADDR_X);
+  assert.equal(b('u-b9fresh', t, '198.51.100.40'), false, `a FRESH uid at the same address: over the address's ${3 * ADDR_X}`);
+  assert.ok(b('u-b9other', t, '198.51.100.41'), 'another address untouched');
+  const d = callBudget('tstb9d', { max: 2, windowMs: 60_000 }, { addrX: 1 });
+  assert.ok(d(null, t, '198.51.100.42') && d(null, t, '198.51.100.42')); assert.equal(d(null, t, '198.51.100.42'), false, 'an address-only budget');
+  assert.ok(d(null, t, '198.51.100.43'), '… per address, never one shared count');
+  await ref('rl').remove();
+  // B10: the canonical GETs
+  const { default: boardHandler } = await import('../../api/board.js');
+  const get = (handler, url) => new Promise(resolve => {
+    const h = {};
+    const res = { statusCode: 200, setHeader(k, v) { h[k.toLowerCase()] = v; }, end: x => resolve({ code: res.statusCode, h, body: x }) };
+    handler({ method: 'GET', url, headers: {} }, res);
+  });
+  for (const [handler, url, to] of [[boardHandler, '/api/board?b=xp&p=all&z=123', '/api/board?b=xp&p=all'], [boardHandler, '/api/board?race=1&z=9', '/api/board?race=1'],
+    [boardHandler, '/api/board?p=all&b=xp', '/api/board?b=xp&p=all'], [adminHandler, '/api/admin?live=1&z=5', '/api/admin?live=1'], [adminHandler, '/api/admin?lab=export&cb=2', '/api/admin?lab=export']]) {
+    const r = await get(handler, url);
+    assert.equal(r.code, 302, `${url} → a redirect`); assert.equal(r.h.location, to); assert.match(r.h['cache-control'], /s-maxage=3600/, 'the redirect itself cached at the edge');
+  }
+  assert.equal((await get(boardHandler, '/api/board?race=1')).code, 200, 'the canonical one answers');
+  assert.equal((await get(adminHandler, '/api/admin?live=1')).code, 200);
 });

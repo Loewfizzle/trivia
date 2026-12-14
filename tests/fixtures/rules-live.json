@@ -8,21 +8,21 @@
         "meta/activeAt"
       ],
       "$code": {
-        ".read": "auth != null",
+        ".read": "auth != null && (data.child('players/' + auth.uid).exists() || data.child('grant/' + auth.uid).exists() || data.child('meta/hostId').val() === auth.uid)",
         ".write": "auth != null && data.exists() && !newData.exists() && (data.child('meta/hostId').val() === auth.uid || !data.child('meta').exists() || (data.child('meta/activeAt').val() < now - 3600000 && data.child('players').child(auth.uid).exists()))",
         ".validate": "$code.matches(/^[A-Z]{4}$/)",
         "meta": {
           ".write": "auth != null && ((!data.exists() && newData.child('hostId').val() === auth.uid) || data.child('hostId').val() === auth.uid)",
           ".validate": "newData.hasChildren(['hostId', 'status', 'createdAt', 'activeAt'])",
           "hostId": {
-            ".write": "auth != null && newData.val() === auth.uid && data.exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && (root.child('rooms/' + $code + '/presence/' + auth.uid + '/c').exists() || (root.child('rooms/' + $code + '/presence/' + auth.uid + '/online').val() === true && root.child('rooms/' + $code + '/presence/' + auth.uid + '/v').val() !== 2)) && (!root.child('rooms/' + $code + '/players/' + data.val()).exists() || ((root.child('rooms/' + $code + '/meta/status').val() === 'playing' && root.child('rooms/' + $code + '/meta/hostBeat').isNumber()) && root.child('rooms/' + $code + '/meta/hostBeat').val() < now - 10000) || ((root.child('rooms/' + $code + '/meta/status').val() !== 'playing' || !root.child('rooms/' + $code + '/meta/hostBeat').isNumber()) && (!root.child('rooms/' + $code + '/presence/' + data.val() + '/c').exists() && (root.child('rooms/' + $code + '/presence/' + data.val() + '/online').val() === false || root.child('rooms/' + $code + '/presence/' + data.val() + '/v').val() === 2) && root.child('rooms/' + $code + '/presence/' + data.val() + '/lastSeen').val() < now - 10000)))",
+            ".write": "auth != null && newData.val() === auth.uid && data.exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && (!root.child('rooms/' + $code + '/players/' + data.val()).exists() || root.child('rooms/' + $code + '/players/' + auth.uid + '/joinedAt').val() <= now - 120000 || (root.child('rooms/' + $code + '/meta/go/at').isNumber() && root.child('rooms/' + $code + '/players/' + auth.uid + '/joinedAt').val() < root.child('rooms/' + $code + '/meta/go/at').val())) && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && (root.child('rooms/' + $code + '/presence/' + auth.uid + '/c').exists() || (root.child('rooms/' + $code + '/presence/' + auth.uid + '/online').val() === true && root.child('rooms/' + $code + '/presence/' + auth.uid + '/v').val() !== 2)) && (!root.child('rooms/' + $code + '/players/' + data.val()).exists() || ((root.child('rooms/' + $code + '/meta/status').val() === 'playing' && root.child('rooms/' + $code + '/meta/hostBeat').isNumber()) && root.child('rooms/' + $code + '/meta/hostBeat').val() < now - 10000) || ((root.child('rooms/' + $code + '/meta/status').val() !== 'playing' || !root.child('rooms/' + $code + '/meta/hostBeat').isNumber()) && (!root.child('rooms/' + $code + '/presence/' + data.val() + '/c').exists() && (root.child('rooms/' + $code + '/presence/' + data.val() + '/online').val() === false || root.child('rooms/' + $code + '/presence/' + data.val() + '/v').val() === 2) && root.child('rooms/' + $code + '/presence/' + data.val() + '/lastSeen').val() < now - 10000)))",
             ".validate": "newData.isString() && newData.val().length < 128 && (!data.exists() || newData.val() === data.val() || newData.val() === auth.uid || (root.child('rooms/' + $code + '/players/' + newData.val()).exists() && !root.child('rooms/' + $code + '/kicked/' + newData.val()).exists() && (root.child('rooms/' + $code + '/presence/' + newData.val() + '/c').exists() || (root.child('rooms/' + $code + '/presence/' + newData.val() + '/online').val() === true && root.child('rooms/' + $code + '/presence/' + newData.val() + '/v').val() !== 2))))"
           },
           "status": {
             ".validate": "newData.val() === 'lobby' || newData.val() === 'playing'"
           },
           "createdAt": {
-            ".validate": "newData.isNumber()"
+            ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
           },
           "activeAt": {
             ".validate": "newData.isNumber() && newData.val() <= now"
@@ -39,9 +39,9 @@
           "settings": {
             ".validate": "newData.hasChildren()",
             "$game": {
-              ".validate": "$game.length <= 16",
+              ".validate": "$game.matches(/^(rum|stakes|gridlock|slip|prism|overclock|golf|agent|pulse|cipher|signal|bluff|holdem|jaywalk|highrise|freefall|sideways|lightsout|chat|solo)$/)",
               "$key": {
-                ".validate": "$key.length <= 24 && (newData.isBoolean() || newData.isNumber() || (newData.isString() && newData.val().length <= 64) || newData.hasChildren())",
+                ".validate": "$key.matches(/^[A-Za-z0-9_-]{1,24}$/) && (newData.isBoolean() || newData.isNumber() || (newData.isString() && newData.val().length <= 64) || newData.hasChildren())",
                 "$sub": {
                   ".validate": "$sub.length <= 24 && (newData.isBoolean() || newData.isNumber() || (newData.isString() && newData.val().length <= 64))"
                 }
@@ -49,7 +49,43 @@
             }
           },
           "lm": {
-            ".validate": "newData.hasChildren(['m', 't0', 'songs', 'sd']) && newData.child('t0').isNumber() && newData.child('m').isString() && newData.child('m').val().length < 40"
+            ".validate": "newData.hasChildren(['m', 't0', 'songs', 'sd']) && newData.child('t0').isNumber() && newData.child('m').isString() && newData.child('m').val().length < 40",
+            "m": {
+              ".validate": "newData.isString() && newData.val().length < 40"
+            },
+            "t0": {
+              ".validate": "newData.isNumber()"
+            },
+            "songs": {
+              "$i": {
+                ".validate": "$i.matches(/^(0|[1-9][0-9]?|1[0-9][0-9])$/) && newData.isString() && newData.val().length <= 64"
+              },
+              ".validate": "newData.hasChildren()"
+            },
+            "sd": {
+              "$i": {
+                ".validate": "$i.matches(/^(0|[1-9][0-9]?|1[0-9][0-9])$/) && newData.isNumber()"
+              },
+              ".validate": "newData.hasChildren()"
+            },
+            "bag": {
+              "mood": {
+                ".validate": "newData.isString() && newData.val().length <= 24"
+              },
+              "left": {
+                "$i": {
+                  ".validate": "$i.matches(/^(0|[1-9][0-9]?|1[0-9][0-9])$/) && newData.isString() && newData.val().length <= 64"
+                },
+                ".validate": "newData.hasChildren()"
+              },
+              "$other": {
+                ".validate": false
+              },
+              ".validate": "newData.hasChildren()"
+            },
+            "$other": {
+              ".validate": false
+            }
           },
           "go": {
             ".validate": "newData.hasChildren(['at', 'm', 'g'])",
@@ -120,7 +156,8 @@
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && ((auth.uid === $uid && root.child('rooms/' + $code + '/meta').exists() && !root.child('rooms/' + $code + '/kicked/' + $uid).exists() && (data.exists() || root.child('rooms/' + $code + '/meta/locked').val() !== true)) || (!newData.exists() && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid))",
+            ".read": "auth != null && root.child('uids/' + auth.uid).isString() && root.child('uids/' + auth.uid).val() === root.child('uids/' + $uid).val()",
+            ".write": "auth != null && ((auth.uid === $uid && root.child('rooms/' + $code + '/meta').exists() && !root.child('rooms/' + $code + '/kicked/' + $uid).exists() && (data.exists() || (root.child('rooms/' + $code + '/meta/locked').val() !== true && (root.child('rooms/' + $code + '/grant/' + auth.uid).exists() || root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid)))) || (!newData.exists() && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid))",
             ".validate": "newData.hasChildren(['name', 'color', 'avatar', 'joinedAt'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
@@ -172,6 +209,11 @@
             }
           }
         },
+        "grant": {
+          "$uid": {
+            ".validate": "newData.isNumber()"
+          }
+        },
         "kicked": {
           "$uid": {
             ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid && $uid !== auth.uid",
@@ -180,7 +222,7 @@
         },
         "pt": {
           ".write": "auth != null && newData.exists()",
-          ".validate": "newData.hasChildren(['n', 'm', 'g']) && newData.child('n').isNumber() && newData.child('n').val() === (data.child('n').isNumber() ? data.child('n').val() : 0) + 1 && newData.child('n').val() <= 1000 && newData.child('m').isString() && newData.child('m').val().matches(/^[a-z0-9]{3,16}$/) && (newData.child('g').val() === 'jw' || newData.child('g').val() === 'hr' || newData.child('g').val() === 'ff') && newData.parent().child(newData.child('g').val()).child(newData.child('m').val()).child('t0').val() === now && !data.parent().child(newData.child('g').val()).child(newData.child('m').val()).exists()",
+          ".validate": "newData.hasChildren(['n', 'm', 'g']) && newData.child('n').isNumber() && newData.child('n').val() === (data.child('n').isNumber() ? data.child('n').val() : 0) + 1 && newData.child('n').val() <= 1000 && newData.child('m').isString() && newData.child('m').val().matches(/^[a-z0-9]{3,16}$/) && (newData.child('g').val() === 'jw' || newData.child('g').val() === 'hr' || newData.child('g').val() === 'ff' || newData.child('g').val() === 'sw') && newData.parent().child(newData.child('g').val()).child(newData.child('m').val()).child('t0').val() === now && !data.parent().child(newData.child('g').val()).child(newData.child('m').val()).exists()",
           "n": {
             ".validate": "newData.isNumber()"
           },
@@ -206,13 +248,25 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && (!newData.exists() || root.child('rooms/' + $code + '/meta/status').val() === 'lobby')",
             ".validate": "newData.hasChildren(['g', 'at']) && newData.child('g').isString() && newData.child('g').val().matches(/^[a-z]{2,12}$/) && newData.child('at').val() === now",
-            "g": { ".validate": true },
-            "at": { ".validate": true },
-            "$other": { ".validate": false }
+            "g": {
+              ".validate": true
+            },
+            "at": {
+              ".validate": true
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "game": {
           ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid",
+          "id": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,16}$/)"
+          },
+          "phase": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,16}$/)"
+          },
           "out": {
             "$uid": {
               "at": {
@@ -223,6 +277,33 @@
           "ps": {
             "$ci": {
               ".validate": "newData.isNumber() && (newData.val() === now || (data.exists() && newData.val() === data.val()))"
+            }
+          },
+          "$k1": {
+            ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+            "$k1": {
+              ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+              "$k2": {
+                ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+                "$k3": {
+                  ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+                  "$k4": {
+                    ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+                    "$k5": {
+                      ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+                      "$k6": {
+                        ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+                        "$k7": {
+                          ".validate": "(newData.hasChildren() || newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 4000))",
+                          "$k8": {
+                            ".validate": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },
@@ -774,11 +855,11 @@
               },
               "cv": {
                 ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').val() + 10800000",
-                ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2)"
+                ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3)"
               },
               "c": {
                 "$i": {
-                  ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').val() + 10800000",
+                  ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/jw/' + $match + '/' + $uid + '/go').val() + 10800000 && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 1000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 4000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 19000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 30000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 41000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 52000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 63000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 74000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 85000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 108000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 219000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 330000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 441000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 552000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 663000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 774000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 885000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000))",
                   ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
                   "s": {
                     ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 400 && newData.val().matches(/^([UDLR][0-9a-z]+)+$/)"
@@ -840,7 +921,7 @@
               },
               "c": {
                 "$i": {
-                  ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/hr/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/hr/' + $match + '/' + $uid + '/go').val() + 10800000 && !root.child('rooms/' + $code + '/hr/' + $match + '/' + $uid + '/e').exists()",
+                  ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/hr/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/hr/' + $match + '/' + $uid + '/go').val() + 10800000 && !root.child('rooms/' + $code + '/hr/' + $match + '/' + $uid + '/e').exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 9000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 10000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 25000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 39000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 53000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 68000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 82000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 110000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 125000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 139000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 282000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 425000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 568000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 710000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 853000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1139000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1282000))",
                   ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
                   "s": {
                     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400 && newData.val().matches(/^[0-9a-z]+([.][0-9a-z]+)*$/)"
@@ -906,7 +987,7 @@
               },
               "c": {
                 "$i": {
-                  ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/go').val() + 10800000 && !root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/e').exists()",
+                  ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/go').val() + 10800000 && !root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/e').exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 9000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 10000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 25000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 39000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 53000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 68000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 82000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 110000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 125000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 139000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 282000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 425000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 568000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 710000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 853000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1139000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1282000))",
                   ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
                   "s": {
                     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400 && newData.val().matches(/^[.+!0-9a-z-]+$/)"
@@ -946,6 +1027,78 @@
                 ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/ff/' + $match + '/' + $uid + '/go').val() + 10800000",
                 ".validate": "newData.hasChildren(['f', 't'])",
                 "f": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+                },
+                "t": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+                },
+                "w": {
+                  ".validate": "newData.isString() && newData.val().length <= 12"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "sw": {
+          "$match": {
+            ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid && !newData.exists() && !(newData.parent().parent().child('game/id').val() === 'sideways' && newData.parent().parent().child('game/matchId').val() === $match && (newData.parent().parent().child('game/phase').val() === 'count' || newData.parent().parent().child('game/phase').val() === 'play')) && (!data.exists() || (data.child('t0').isNumber() ? data.child('t0').val() < now - 600000 : (data.child(auth.uid).child('go').isNumber() && data.child(auth.uid).child('go').val() < now - 600000)))",
+            "t0": {
+              ".write": "auth != null && $match.matches(/^[a-z0-9]{3,16}$/) && root.child('rooms/' + $code + '/game/id').val() === 'sideways' && root.child('rooms/' + $code + '/game/matchId').val() === $match && root.child('rooms/' + $code + '/game/participants/' + auth.uid).exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && (root.child('rooms/' + $code + '/game/phase').val() === 'play' || (root.child('rooms/' + $code + '/game/phase').val() === 'count' && now >= root.child('rooms/' + $code + '/game/playAt').val() - 2000)) && newData.exists() && !root.child('rooms/' + $code + '/sw/' + $match).exists() && newData.parent().parent().parent().child('pt/n').val() === (root.child('rooms/' + $code + '/pt/n').isNumber() ? root.child('rooms/' + $code + '/pt/n').val() : 0) + 1 && newData.parent().parent().parent().child('pt/m').val() === $match && newData.parent().parent().parent().child('pt/g').val() === 'sw'",
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "$uid": {
+              "go": {
+                ".write": "auth != null && auth.uid === $uid && $match.matches(/^[a-z0-9]{3,16}$/) && root.child('rooms/' + $code + '/game/id').val() === 'sideways' && root.child('rooms/' + $code + '/game/matchId').val() === $match && root.child('rooms/' + $code + '/game/participants/' + auth.uid).exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists() && (root.child('rooms/' + $code + '/game/phase').val() === 'play' || (root.child('rooms/' + $code + '/game/phase').val() === 'count' && now >= root.child('rooms/' + $code + '/game/playAt').val() - 2000)) && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/sw/' + $match + '/t0').isNumber() && now <= root.child('rooms/' + $code + '/sw/' + $match + '/t0').val() + 5000",
+                ".validate": "newData.isNumber() && newData.val() === now"
+              },
+              "c": {
+                "$i": {
+                  ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').val() + 10800000 && !root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/e').exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 9000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 10000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 25000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 39000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 53000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 68000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 82000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 110000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 125000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 139000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 282000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 425000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 568000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 710000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 853000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1139000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1282000))",
+                  ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
+                  "s": {
+                    ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400 && newData.val().matches(/^[.+!0-9a-z-]+$/)"
+                  },
+                  "at": {
+                    ".validate": "newData.isNumber() && newData.val() === now"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "k": {
+                ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/e').exists() && root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').val() + 10800000",
+                ".validate": "newData.hasChildren(['w', 'at'])",
+                "w": {
+                  ".validate": "newData.isString() && newData.val().length <= 64 && newData.val().matches(/^[A-Za-z0-9]+$/) && newData.val() !== $uid && root.child('rooms/' + $code + '/sw/' + $match + '/' + newData.val() + '/go').isNumber() && !root.child('rooms/' + $code + '/sw/' + $match + '/' + newData.val() + '/e').exists()"
+                },
+                "at": {
+                  ".validate": "newData.isNumber() && newData.val() === now"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "h": {
+                "$i": {
+                  ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').val() + 10800000 && !root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/e').exists()",
+                  ".validate": "$i.matches(/^[0-2]$/) && newData.isNumber() && newData.val() === now"
+                }
+              },
+              "rs": {
+                ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').val() + 10000 && !newData.parent().child('e').exists() && !newData.parent().child('c').exists()",
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16 && newData.val().matches(/^[a-z0-9-]+$/)"
+              },
+              "e": {
+                ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists() && root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').isNumber() && now < root.child('rooms/' + $code + '/sw/' + $match + '/' + $uid + '/go').val() + 10800000",
+                ".validate": "newData.hasChildren(['c', 't'])",
+                "c": {
                   ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
                 },
                 "t": {
@@ -1577,7 +1730,7 @@
         "nk"
       ],
       "$pid": {
-        ".read": "auth != null && (root.child('uids/' + auth.uid).val() === $pid || (root.child('seats/' + $pid + '/code').exists() && root.child('seats/' + $pid + '/code').val() === root.child('seats/' + root.child('uids/' + auth.uid).val() + '/code').val()))"
+        ".read": "auth != null && (root.child('uids/' + auth.uid).val() === $pid || (root.child('seats/' + $pid + '/code').isString() && root.child('seats/' + $pid + '/uid').isString() && root.child('rooms/' + root.child('seats/' + $pid + '/code').val() + '/players/' + auth.uid).exists() && root.child('rooms/' + root.child('seats/' + $pid + '/code').val() + '/players/' + root.child('seats/' + $pid + '/uid').val() + '/pid').val() === $pid))"
       }
     },
     "uids": {
@@ -1612,8 +1765,8 @@
               "$leg": {
                 "c": {
                   "$i": {
-                    ".write": "auth != null && auth.uid === $uid && $leg.matches(/^[0-6]$/) && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists()",
-                    ".validate": "$i.matches(/^(0|[1-9][0-9]{0,2})$/) && newData.hasChildren(['s', 'at'])",
+                    ".write": "auth != null && auth.uid === $uid && $leg.matches(/^[0-6]$/) && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 9000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 10000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 25000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 39000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 53000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 68000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 82000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 110000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 125000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 139000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 282000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 425000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 568000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 710000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 853000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1139000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1282000))",
+                    ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
                     "s": {
                       ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400 && newData.val().matches(/^(0|[1-9a-z][0-9a-z]{0,5})([.](0|[1-9a-z][0-9a-z]{0,5}))*$/)"
                     },
@@ -1642,7 +1795,7 @@
                 "$leg": {
                   "c": {
                     "$i": {
-                      ".write": "auth != null && auth.uid === $uid && $try.matches(/^[0-2]$/) && $leg.matches(/^[0-6]$/) && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists()",
+                      ".write": "auth != null && auth.uid === $uid && $try.matches(/^[0-2]$/) && $leg.matches(/^[0-6]$/) && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 9000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 10000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 25000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 39000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 53000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 68000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 82000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 110000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 125000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 139000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 282000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 425000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 568000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 710000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 853000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1139000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1282000))",
                       ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
                       "s": {
                         ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400 && newData.val().matches(/^[.+!0-9a-z-]+$/)"
@@ -1665,6 +1818,62 @@
           }
         }
       },
+      "sideways": {
+        "$day": {
+          "w": {
+            "$uid": {
+              "$try": {
+                "c": {
+                  "$i": {
+                    ".write": "auth != null && auth.uid === $uid && $try.matches(/^[0-2]$/) && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && data.parent().parent().child('p').exists() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 9000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 10000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 25000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 39000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 53000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 68000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 82000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 110000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 125000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 139000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 282000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 425000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 568000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 710000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 853000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1139000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 1282000))",
+                    ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
+                    "s": {
+                      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400 && newData.val().matches(/^[.+!0-9a-z-]+$/)"
+                    },
+                    "at": {
+                      ".validate": "newData.isNumber() && newData.val() === now"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "e": {
+                  ".write": "auth != null && auth.uid === $uid && $try.matches(/^[0-2]$/) && data.parent().child('go').isNumber() && data.parent().child('z').isNumber() && data.parent().child('p').exists() && now >= data.parent().child('go').val() && now <= data.parent().child('z').val() && !data.exists() && newData.exists()",
+                  ".validate": "newData.isNumber() && newData.val() === now"
+                }
+              }
+            }
+          }
+        }
+      },
+      "glow": {
+        "$day": {
+          "w": {
+            "$uid": {
+              "c": {
+                "$i": {
+                  ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 1000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 4000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 7000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 17000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 27000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 37000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 47000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 57000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 67000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 77000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 87000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 97000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 197000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 297000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 397000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 497000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 597000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 697000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 797000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 897000))",
+                  ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
+                  "s": {
+                    ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 480 && newData.val().matches(/^[A-Z]{3,16}[.][0-9a-f]{2,16}[.][0-9a-z]{1,3}(,[A-Z]{3,16}[.][0-9a-f]{2,16}[.][0-9a-z]{1,3})*$/)"
+                  },
+                  "at": {
+                    ".validate": "newData.isNumber() && newData.val() === now"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "e": {
+                ".write": "auth != null && auth.uid === $uid && data.parent().child('go').isNumber() && data.parent().child('z').isNumber() && now >= data.parent().child('go').val() && now <= data.parent().child('z').val() && !data.exists() && newData.exists()",
+                ".validate": "newData.isNumber() && newData.val() === now"
+              }
+            }
+          }
+        }
+      },
       "jaywalk": {
         "$day": {
           "w": {
@@ -1672,7 +1881,7 @@
               "$try": {
                 "c": {
                   "$i": {
-                    ".write": "auth != null && auth.uid === $uid && $try.matches(/^[0-2]$/) && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists()",
+                    ".write": "auth != null && auth.uid === $uid && $try.matches(/^[0-2]$/) && data.parent().parent().child('go').isNumber() && data.parent().parent().child('z').isNumber() && !data.parent().parent().child('e').exists() && now >= data.parent().parent().child('go').val() && now <= data.parent().parent().child('z').val() && !data.exists() && newData.exists() && ($i.length === 1 || $i.matches(/^1[0-9]{1}$/) || $i.matches(/^2[0-9]{1}$/) || $i.matches(/^3[0-9]{1}$/) || ($i.matches(/^4[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 1000) || ($i.matches(/^5[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 2000) || ($i.matches(/^6[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 3000) || ($i.matches(/^7[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 4000) || ($i.matches(/^8[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 5000) || ($i.matches(/^9[0-9]{1}$/) && now >= data.parent().parent().child('go').val() + 6000) || ($i.matches(/^1[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 8000) || ($i.matches(/^2[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 19000) || ($i.matches(/^3[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 30000) || ($i.matches(/^4[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 41000) || ($i.matches(/^5[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 52000) || ($i.matches(/^6[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 63000) || ($i.matches(/^7[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 74000) || ($i.matches(/^8[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 85000) || ($i.matches(/^9[0-9]{2}$/) && now >= data.parent().parent().child('go').val() + 96000) || ($i.matches(/^1[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 108000) || ($i.matches(/^2[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 219000) || ($i.matches(/^3[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 330000) || ($i.matches(/^4[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 441000) || ($i.matches(/^5[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 552000) || ($i.matches(/^6[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 663000) || ($i.matches(/^7[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 774000) || ($i.matches(/^8[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 885000) || ($i.matches(/^9[0-9]{3}$/) && now >= data.parent().parent().child('go').val() + 996000))",
                     ".validate": "$i.matches(/^(0|[1-9][0-9]{0,3})$/) && newData.hasChildren(['s', 'at'])",
                     "s": {
                       ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 400 && newData.val().matches(/^([UDLR][0-9a-z]+)+$/)"
@@ -1823,6 +2032,12 @@
           ".read": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid",
           ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostId').val() === auth.uid && !data.exists() && newData.isString() && newData.val().length <= 64"
         }
+      }
+    },
+    "lo": {
+      "$m": {
+        ".read": false,
+        ".write": false
       }
     },
     "hole": {

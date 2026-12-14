@@ -56,7 +56,7 @@ test('B1 — the wiring: /api/report { pst } stamps once (a transaction, no rule
   const rep = read('api/report.js');
   assert.match(rep, /export async function prismStart\(uid, body, now = Date\.now\(\)\)/);
   assert.match(rep, /ref\(`rooms\/\$\{code\}\/pst`\)\.transaction\(/);
-  assert.match(rep, /if \(body && body\.pst !== undefined\) \{\n    \/\/[^\n]*\n    if \(!reportBudget\(uid, Date\.now\(\)\)\)/, 'under the report\'s call budget');
+  assert.match(rep, /if \(body && body\.pst !== undefined\) \{\n    \/\/[^\n]*\n    if \(!reportBudget\(uid, Date\.now\(\), clientIp\(req\)\)\)/, 'under the report\'s call budget');
   assert.match(rep, /prismVerify\(game, await rd\(`\$\{R0\}\/prism\/\$\{matchId\}`\), await rd\(`\$\{R0\}\/pst\/\$\{matchId\}`\)\)/);
   const R = JSON.parse(read('database.rules.json')).rules;
   assert.equal(R.rooms.$code.pst, undefined, 'no rule: no phone (the host neither) can write the stamp');

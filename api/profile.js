@@ -30,6 +30,8 @@
 import { withShow } from './_lib/catalog.js';   // (THE VAULT 1B: registers the server-only catalog + names only to owners)
 import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/http.js';
 import { roomJoin } from './_lib/room-join.js';
+import { callBudget } from './_lib/budget.js';
+import { roomOpen } from './_lib/room-open.js';
 import { ITEM, STARTER, signOf, SIGN_EMBLEMS } from '../js/core/items.js';
 import { carryOver, seedStep } from '../js/core/progress.js';
 import { provenDays } from './_lib/true-streak.js';
@@ -157,6 +159,7 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
     case 'giftCheck': { const q = await giftQueue(await mine(uid)); return { ...q, gift: q.gifts[0] ? { id: q.gifts[0].id, at: q.gifts[0].at } : null }; }   // (a light boot check — profile/gift-reveal.js)
     case 'giftSeen': return giftSeen(await mine(uid), body.k ? String(body.k) : '', now);
     case 'restore': return restore(uid, body.key, ip, now);
+    case 'roomOpen': return roomOpen(uid, body, ip, now);   // (THE HARDENING PASS — B6 THE HOST TICKET: the server picks the code + budgets the open by uid AND address — api/_lib/room-open.js)
     case 'roomJoin': return roomJoin(uid, body, ip, now);   // (THE LOCKDOWN PASS — A2: the server checks the word + writes the room's GRANT; no profile needed — api/_lib/room-join.js)
     case 'regen': return { key: await newKey(await mine(uid)) };
     case 'rename': return { profile: await rename(await mine(uid), body.name, { now }) };
@@ -221,8 +224,13 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
   }
 }
 
+// THE HARDENING PASS — B9 (THE SERVER REVIEW: "/api/profile has none" — `me` 4.2 KB, ranks, friends, pkAuthOptions …): a CALL BUDGET by uid +
+// address (api/_lib/budget.js) — a busy phone's whole evening (the dock's me, the board's ranks, a room's joins) stays far under it
+export const PROFILE_CALLS = { max: 300, windowMs: 10 * 60_000 };
+const profileBudget = callBudget('pf', PROFILE_CALLS);
 export default route(['POST'], async (req, res) => {
   const uid = await requireUser(req);
   const body = await readBody(req);
+  if (!profileBudget(uid, Date.now(), clientIp(req))) throw new ApiError(429, 'slow_down', 'Too many requests — wait a minute.');
   send(res, 200, withShow(await profileAction(uid, body, clientIp(req), Date.now(), req)));
 });

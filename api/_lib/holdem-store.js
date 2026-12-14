@@ -30,7 +30,9 @@ import { DealerError, newRecord, applyOp, advance, dueOf, publicOf, holeOf, seat
 import { toWire, wireDiff, nestWire, wireBytes } from '../../js/games/holdem/wire.js';
 import { MAX_SEATS } from '../../js/games/holdem/structure.js';
 
-export const OPS = ['start', 'act', 'pre', 'show', 'poke', 'rebuy', 'back', 'leave', 'sit', 'endSession', 'endGame'];   // (FR7 FIXES A: + endGame — the host's END GAME)
+export const OPS = ['start', 'act', 'pre', 'show', 'poke', 'rebuy', 'back', 'leave', 'sit', 'endSession', 'endGame'];
+/** THE HARDENING PASS — B11: the moves of a hand — only a SEATED player's (checked on the record's small seat list `s` before the record is read) */
+export const SEAT_OPS = ['act', 'pre', 'show'];   // (FR7 FIXES A: + endGame — the host's END GAME)
 
 /** THE CALL BUDGET (per uid): a fast 8-player table's host pokes + acts ≈ 25 calls a minute — 900 / 10 min leaves room; a flood → 429. */
 export const CALLS = { max: 900, windowMs: 10 * 60_000 };
@@ -136,25 +138,33 @@ export async function holdemAction(uid, body, now = clockNow(), T = noTiming) {
   }
 
   const recRef = ref(recPath);
-  const recHold = holdRef(recRef);
+  // THE HARDENING PASS — B11 (THE SERVER REVIEW's dealer/h05: "any op but a poke read the WHOLE record (11.5 KB at 8 seats) + 7 nodes before it
+  // knew the caller was not seated — 300 refused calls, nothing written, ~1.5 GB a day per uid"): the SMALL reads + every check that needs no
+  // record come FIRST — in the room, not kicked, the host for a host's move, SEATED for a hand's move (`s` — the seat list kept beside the
+  // record, a few ids) — and only then the record itself
+  let recHold = null;
   try {
     const needHost = op === 'start' || op === 'endSession' || op === 'endGame';
     // (HE3: only the published view's NUMBER is read — never the view itself: the lean wire writes parts, the heal compares numbers.
     //  HE10: the room's players on every full call (≤ 8 small rows — A15: a seat whose player left the room goes AWAY at once) + the room's
     //  createdAt (A16: a record from an earlier room with the same word is never advanced))
-    const [, playersRaw, kicked, hostId, roomAt, pubSeq, roomGame, goM] = await Promise.all([
-      recHold.loaded, val(`${rp}/players`), val(`${rp}/kicked`), needHost ? val(`${rp}/meta/hostId`) : null,
+    const [playersRaw, kicked, hostId, roomAt, pubSeq, roomGame, goM, seatList] = await Promise.all([
+      val(`${rp}/players`), val(`${rp}/kicked`), needHost ? val(`${rp}/meta/hostId`) : null,
       val(`${rp}/meta/createdAt`), val(`${rp}/holdem/seq`), op === 'start' ? val(`${rp}/game/matchId`) : null,
-      op === 'start' ? val(`${rp}/meta/go/m`) : null]);
-    T.mark('load');
+      op === 'start' ? val(`${rp}/meta/go/m`) : null, SEAT_OPS.includes(op) ? val(`${recPath}/s`) : null]);
     const players = playersRaw && typeof playersRaw === 'object' ? playersRaw : {};
     const inRoom = !!players[uid];
     const kickedMap = kicked && typeof kicked === 'object' ? kicked : {};
     if (!inRoom) throw new ApiError(403, 'not_in_room', 'Only someone in the room can play at its table.');
     if (kickedMap[uid]) throw new ApiError(403, 'kicked', 'You were removed from this room.');
     const isHost = hostId === uid;
+    if (needHost && !isHost && op !== 'start') throw new ApiError(403, 'not_host', 'Only the host ends the game.');
     if (op === 'start' && !isHost) throw new ApiError(403, 'not_host', 'Only the host starts the game.');
+    if (Array.isArray(seatList) && !seatList.includes(uid)) throw new ApiError(403, 'not_seated', 'You are not at this table.');   // (an old record with no list: the full path decides)
     if (op === 'start' && !(await startOpen(uid))) throw new ApiError(403, 'not_open', 'HOLD’EM is still being built — only the owner can open a test table.');
+    recHold = holdRef(recRef);
+    await recHold.loaded;
+    T.mark('load');
     const rng = rngNow();
 
     // ONE transaction on the server's record
@@ -201,7 +211,7 @@ export async function holdemAction(uid, body, now = clockNow(), T = noTiming) {
       const j = JSON.stringify(rec);
       if (cur && cur.j === j) return undefined;                    // nothing changed (a poke a moment early, a repeat) → nothing written
       next = rec;
-      return { j, seq: rec.seq, due: dueOf(rec), id: rec.id, ended: !!rec.m.ended, at: now, w: watchOf(rec) };
+      return { j, seq: rec.seq, due: dueOf(rec), id: rec.id, ended: !!rec.m.ended, at: now, w: watchOf(rec), s: rec.m.table.seats.map(x => x.id) };
     }, undefined, false);
     T.mark('tx', attempts);
     if (gone && tx.committed) {
@@ -222,7 +232,7 @@ export async function holdemAction(uid, body, now = clockNow(), T = noTiming) {
     if (rec && rec.m.ended && !rec.rep) { rec = await settleReport(code, rec, now); T.mark('report'); }
     if (!rec) return { ok: true, changed: false, seq: null, hand: null, due: null, now };
     return { ok: true, changed, seq: rec.seq, hand: rec.m.table.hand, due: dueOf(rec), now, ...(op === 'start' ? { id: rec.id } : {}) };
-  } finally { recHold.off(); }
+  } finally { if (recHold) recHold.off(); }
 }
 
 /**

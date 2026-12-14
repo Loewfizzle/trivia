@@ -9,7 +9,7 @@
 // POST /api/board { action: 'report', b, id, why: 'score' | 'name', dev? } — REPORT a row (no sign-in): stored in
 // flags/{id} for /admin (api/admin.js `flags`), rate-limited per device + IP + day. → { ok: true }
 import { createHash } from 'node:crypto';
-import { route, send, readBody, clientIp, ApiError } from './_lib/http.js';
+import { route, send, readBody, clientIp, canonicalGet, ApiError } from './_lib/http.js';
 import { ref, fb } from './_lib/fb.js';
 import { topRows, TOP_N } from './_lib/lb.js';
 import { boardDef } from '../js/core/boards.js';
@@ -106,6 +106,10 @@ export default route(['GET', 'POST'], async (req, res) => {
     return;
   }
   const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  // (THE HARDENING PASS — B10: ONE canonical address a GET — a junk value / key is a cached redirect, never a fresh call: http.js#canonicalGet)
+  const one = v => v === '1';
+  if (canonicalGet(req, res, '/api/board', q.active ? [['active', one]] : q.race ? [['race', one]]
+    : [['b', v => /^[a-z0-9-]{1,40}$/.test(v)], ['p', v => /^(week|all|w\d{8})$/.test(v)], ['start', v => /^[1-9]\d{0,4}$/.test(v)], ['n', v => /^[1-9]\d{0,2}$/.test(v) && v !== '100']])) return;
   // ?active=1: which games are played most (THE BOARD opens on the busiest one)
   if (q.active) { send(res, 200, await activity(), { 'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=600' }); return; }
   // ?race=1 (THE XP SCREEN + THE RACE, Dec 1): THE RACE tab on /board — the reigning champion + this week's top 10, public faces only (week.js#raceView)

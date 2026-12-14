@@ -8,6 +8,14 @@ export const JOIN_LIMITS = Object.freeze({
   callUid: { max: 60, windowMs: 10 * 60_000 },
 });
 
+/** THE HARDENING PASS — B6 THE HOST TICKET's budgets (api/_lib/room-open.js): a uid 20 opens / 10 min; an ADDRESS 60 / hour — a room idles out
+ *  after an hour, so one address holds ≤ ~60 rooms (of 798 words) however many anonymous uids it signs in; a party house hosting + PLAY NOW all
+ *  evening stays far under it */
+export const OPEN_LIMITS = Object.freeze({
+  uid: { max: 20, windowMs: 10 * 60_000 },
+  addr: { max: 60, windowMs: 60 * 60_000 },
+});
+
 /** PURE: what the server answers for a room read as { meta, players, kicked } — the join screen's whole decision */
 export function joinVerdict({ meta, players, kicked }, uid, now) {
   if (!meta || typeof meta !== 'object' || !meta.hostId || roomIdle(meta, now)) return { ok: false, code: 'no_room' };

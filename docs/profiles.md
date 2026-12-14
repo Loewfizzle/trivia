@@ -829,6 +829,18 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   costs from the caller's ADDRESS (20 / 10 min — the peppered hash, never the raw address) and its uid (10 / 10 min); every call 60 / 10 min a
   uid. 798 words then take an address ~6.6 hours. The phone (`room.js#askGrant`) calls it before every join and once when a resume's read is
   refused; /api out of reach → the old direct read (works on the rules before the publish; refused on the new ones — the phone says so).
+- **OPENING ASKS THE SERVER TOO — THE HOST TICKET (THE HARDENING PASS, B6):** `/api/profile { action: 'roomOpen', kind: 'word' | 'solo', not? }`
+  (`api/_lib/room-open.js`): budgeted by the uid (20 / 10 min) AND the ADDRESS (60 / hour — `room-join-pure.js#OPEN_LIMITS`); the SERVER picks the
+  code (a free hush word — not resting, no room on it: free first, then the longest-rested — or a solo room's random non-word) and writes the
+  TICKET `hosting/{uid} = { c, at }`; the rules take a NEW room's meta only for that code while the ticket is 10 minutes fresh (one uid, one
+  room at a time; the review's 300 rooms in one write refused). The phone (`room.js#openByTicket` — up to 3 asks, a lost word goes back as
+  `not`) never reads hush/ whole any more; /api out of reach → the old way, reading only each candidate's `hush/{WORD}` (works on the rules
+  before the publish). The server sweeps stale hush/ entries as it reads them.
+- **THE CALL BUDGETS ARE BY ADDRESS TOO (B9):** `api/_lib/budget.js#callBudget` — a second key, the caller's address (peppered), `ADDR_X` (8) × the
+  uid's allowance; on `/api/report`, `/api/daily`, `/api/profile` (new: 300 / 10 min a uid), `/api/admin` POSTs (new: 300 — radioHello any uid's),
+  the dealer (an ADDRESS-only budget beside its own per-uid one). A fresh anonymous uid is no fresh budget.
+- **ONE CANONICAL ADDRESS A PUBLIC GET (B10):** `http.js#canonicalGet` — `/api/board` (b · p · start · n | race | active), `/api/admin` (live ·
+  lab=export · clip): an unknown key, a junk value or another key order → a 302 to the canonical address, itself cached an hour at the edge.
 - **THE PAID COUNT = REAL PROFILES (A3):** `api/_lib/report-pure.js#countReal` — the distinct profiles among the real names; a seat with no
   profile is never counted, one profile on several devices once. The dealer's the same (`holdem-store.js` — under 2 profiles dealt in = nothing paid).
 - **THE REPORT READS SMALL FIRST (A4):** `processReport` reads the night record, the game's id + match id, the caller's own seat / participant

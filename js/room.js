@@ -7,7 +7,7 @@ import { saveSession, loadSession, loadProfile, setUrlRoom, loadMe, testMode, lo
 import { generateCode, normalizeCode, pickColor, sanitizeName, sanitizeAvatar, nextHost, roomIdle, normalizePresence, isOnline, isSoloMeta, soloCode, phoneSideNodes, mayClearSide, mirrorTree } from './core/room-logic.js';
 import { MAX_PLAYERS, NAME_MAX, FROZEN_IDS } from './config.js';
 import { pickLine } from './core/room-lines.js';
-import { hushCandidates, staleHush, claimFirst, missCooldown, recentMisses } from './core/hush.js';
+import { hushCandidates, claimFirst, missCooldown, recentMisses } from './core/hush.js';
 import { hostSeed } from './audio/lobby-music.js';
 import { toast } from './ui/toast.js';
 import { livePathsFor, liveKeyFor, liveTreesFor, onGameLoaded } from './games/registry.js';
@@ -116,18 +116,41 @@ export function hostRoom(p, waitMs = HOST_WAIT_MS) {
   hostP = hostP || createRoom(p).finally(() => { hostP = null; });
   return Promise.race([hostP, new Promise((_, rej) => setTimeout(() => rej(new Error('city-full')), waitMs))]);
 }
+// THE HARDENING PASS — B6 THE HOST TICKET (THE SERVER REVIEW: one visitor held every room word — 300 rooms in one write; every HOST tap read
+// hush/ WHOLE): the SERVER picks the room's code + budgets the open by uid AND address, then writes this uid's ticket (hosting/{uid}) — the rules
+// take a new room's meta only for that code (api/_lib/room-open.js). null = /api out of reach (or an answer this phone can't use) → the old
+// way, which works on the rules before the publish; on the new ones the meta write is refused and the phone says so.
+async function askOpen(kind, not = []) {
+  try {
+    const A = await lazyImport(import('./profile/api.js'), './profile/api.js');
+    const r = await A.api('profile', { action: 'roomOpen', kind, not });
+    return r && typeof r === 'object' && typeof r.ok === 'boolean' ? r : null;
+  } catch { return null; }
+}
+/** the server's code first (up to 3 asks — a word another phone took between the pick + the claim goes back as `not`); null = the old way */
+async function openByTicket(kind, claim) {
+  const lost = [];
+  for (let i = 0; i < 3; i++) {
+    const t = await askOpen(kind, lost);
+    if (!t) return null;
+    if (!t.ok) { if (t.code === 'slow_down') throw new Error('Easy there — too many rooms opened. Try again in a minute.'); return null; }
+    if (await claim(t.code).catch(() => false)) return t.code;
+    lost.push(t.code);
+  }
+  return null;
+}
 export const createRoom = joining(async profile => {
   cancelResume();   // (LOAD FIX 4: a late boot resume never walks this phone back into its old room after a HOST)
   await claimSeatFor(null);   // (LOBBY FIXES — ONE ACCOUNT, ONE ROOM: already seated on another device → MOVE HERE · CANCEL — seat.js)
-  const [words, hush] = await Promise.all([
-    loadHushWords(),
-    get(dbRef('hush')).then(s => s.val() || {}).catch(() => ({})), // unreadable → every word looks free; the claim still decides
-  ]);
-  const now = serverNow();
-  cleanupHush(hush, now);
-  // free words first, then the longest-cooled ones, and only without a list a few random codes — never fail to make a room
-  const candidates = [...hushCandidates(words, hush, now), ...Array.from({ length: 10 }, () => generateCode())];
-  const code = await claimFirst(candidates, claimRoom);
+  let code = await openByTicket('word', claimRoom);
+  if (!code) {
+    // (the old way — /api out of reach: free words, each one's hush/{WORD} read before its claim — never hush/ whole; then a few random codes)
+    const words = await loadHushWords();
+    const now = serverNow();
+    const resting = w => get(dbRef(`hush/${w}`)).then(s => { const v = s.val(); return !!(v && typeof v.closedAt === 'number' && now - v.closedAt < 24 * 3600_000); }).catch(() => false);
+    const candidates = [...hushCandidates(words, {}, now), ...Array.from({ length: 10 }, () => generateCode())];
+    code = await claimFirst(candidates, async w => !(await resting(w)) && claimRoom(w));
+  }
   if (!code) throw new Error('COULDN’T OPEN A ROOM — CHECK YOUR CONNECTION AND TRY AGAIN');
   // the song the host is hearing carries on into the room, at its place (audio/lobby-music.js) — best effort
   const lm = hostSeed(serverNow());
@@ -156,8 +179,9 @@ async function claimSolo(code, gameId) {
 export const createSoloRoom = joining(async (profile, gameId) => {
   cancelResume();
   await claimSeatFor(null);
-  const words = await loadHushWords().catch(() => []);
-  let code = null;
+  // (THE HARDENING PASS — B6: the server's ticket first — a solo room's code too; the old way when /api is out of reach)
+  let code = await openByTicket('solo', c => claimSolo(c, gameId));
+  const words = code ? [] : await loadHushWords().catch(() => []);
   for (let i = 0; i < 6 && !code; i++) { const c = soloCode(words); if (await claimSolo(c, gameId)) code = c; }
   if (!code) throw new Error('COULDN’T START — CHECK YOUR CONNECTION AND TRY AGAIN');
   try { localStorage.setItem(SOLO_LS, code); } catch { /* the offer then shows the code — never worse than before */ }
@@ -186,11 +210,6 @@ function roomPushLater(code) {
   }, ROOM_PUSH_MS);
 }
 
-// hush/ entries older than 24 h are no use to anyone: whoever opens a room sweeps a few (best effort).
-function cleanupHush(hush, now) {
-  const old = staleHush(hush, now);
-  if (old.length) update(dbRef(), Object.fromEntries(old.map(w => [`hush/${w}`, null]))).catch(() => {});
-}
 
 // Closes a room: rooms/{code} goes, and hush/{code} remembers when (that word rests for 24 h). The rules only accept the
 // hush entry together with the room's own deletion. If they refuse it (rules not yet published), the room still closes.

@@ -170,29 +170,6 @@ export function wouldAward(row, w, rec, gid = 'highrise') {
 export const MAX_REPORT_NAMES = MAX_PLAYERS * 2;
 export { realPlayers, countReal } from './_lib/report-pure.js';   // (THE LOCKDOWN PASS: the pure count in its own module — the unit job installs nothing)
 import { countReal } from './_lib/report-pure.js';
-/**
- * THE HARDENING PASS — B1 THE SERVER TIMES THE RUN (THE SERVER REVIEW: "PRISM SCORE RUSH — #1 from a solo room in 0.1 s"; the owner kept the solo
- * board): POST /api/report { pst: matchId, code } — sent by a PRISM phone at its board's FIRST save (any mode; js/games/prism/view.js#askStart).
- * The server stamps rooms/{CODE}/pst/{matchId}/{uid} = its own now, ONCE (a transaction: a second ask keeps the first stamp; another match's
- * stamps in the room are dropped). Only a seated participant of the room's CURRENT PRISM match, while it is counting in / playing. The node has
- * no rule, so no phone can write it (the host neither — the published rules unchanged). match-report.js#prismVerify bounds each board by
- * its last save − this stamp: a SCORE RUSH with no stamp is never ranked.
- */
-export async function prismStart(uid, body, now = Date.now()) {
-  const code = String((body && body.code) || ''), m = String((body && body.pst) || '');
-  if (!/^[A-Z]{4}$/.test(code) || !/^[A-Za-z0-9_-]{1,40}$/.test(m)) return { ok: false, code: 'no_match' };
-  const G = `rooms/${code}/game`;
-  const [id, mid, phase, part, seat] = await Promise.all([val(`${G}/id`), val(`${G}/matchId`), val(`${G}/phase`), val(`${G}/participants/${uid}`), val(`rooms/${code}/players/${uid}/name`)]);
-  if (id !== 'prism' || mid !== m || !part || seat == null || !['count', 'play'].includes(phase)) return { ok: false, code: 'no_match' };
-  let at = now;
-  const t = await ref(`rooms/${code}/pst`).transaction(cur => {
-    const mine = cur && cur[m] && cur[m][uid];
-    if (typeof mine === 'number') { at = mine; return undefined; }   // (write-once: the first stamp stands)
-    return { [m]: { ...((cur && cur[m]) || {}), [uid]: now } };       // (another match's stamps go: one match's worth a room)
-  });
-  if (t && t.committed) at = now;
-  return { ok: true, at };
-}
 /** PURE: the uids a match's trees prove */
 export function provenUids(gid, trees) {
   const out = new Set();
@@ -555,6 +532,8 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
 /** THE FIX PASS — S3 b: /api/report's CALL BUDGET (api/daily.js's, the one helper — rl/rp_{uid}) */
 export const REPORT_CALLS = { max: 240, windowMs: 10 * 60_000 };
 const reportBudget = callBudget('rp', REPORT_CALLS);
+// (THE HARDENING PASS — B9: the dealer's ADDRESS budget — its per-uid one is holdem-store.js's; 900 a uid → 8× an address)
+const dealerAddrBudget = callBudget('hdx', { max: 900, windowMs: 10 * 60_000 }, { addrX: 8 });
 export const forgetReportBudget = () => reportBudget.forget();
 /**
  * LIGHTS OUT P1 — THE SERVER REPLAY ({ lo: match } on THIS function — no new one: the count stays 8): the match's whole tree is read ONCE
@@ -578,17 +557,19 @@ export default route(['POST'], async (req, res) => {
   const body = await readBody(req);
   if (body && body.lo !== undefined) {
     // (the same call budget as a report: one whole-tree read + one replay a call)
-    if (!reportBudget(uid, Date.now())) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
+    if (!reportBudget(uid, Date.now(), clientIp(req))) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
     send(res, 200, await lightsoutReplay(uid, body.lo), { 'Server-Timing': T.header() });
     return;
   }
   if (body && body.pst !== undefined) {
     // (THE HARDENING PASS — B1: a PRISM board's SERVER start stamp — the report's own budget; a few small reads, one tiny write)
-    if (!reportBudget(uid, Date.now())) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
+    if (!reportBudget(uid, Date.now(), clientIp(req))) { send(res, 200, { ok: false, code: 'slow_down', retry: true, retryAfter: 60_000 }); return; }
     send(res, 200, await prismStart(uid, body, Date.now()), { 'Server-Timing': T.header() });
     return;
   }
   if (body && body.holdem) {
+    // (THE HARDENING PASS — B9: the dealer keeps its own per-uid budget; + the ADDRESS's, so a fresh uid is no fresh budget)
+    if (!dealerAddrBudget(null, Date.now(), clientIp(req))) { send(res, 429, { error: 'slow_down', message: 'Too many moves — wait a moment.' }, { 'Server-Timing': T.header() }); return; }
     try {
       send(res, 200, await holdemAction(uid, body, clockNow(), T), { 'Server-Timing': T.header() });
     } catch (e) {
@@ -600,10 +581,34 @@ export default route(['POST'], async (req, res) => {
   try {
     // (THE FIX PASS — S3 b: THE CALL BUDGET — every report call is several database reads; an honest phone's podium retries ≤ every 2 s
     //  while a run is live (≤ ~180 in a 6-minute hold) + its queue — a script's flood is refused before anything is read)
-    if (!reportBudget(uid, Date.now())) throw new ApiError(429, 'slow_down', 'Too many reports — wait a minute.', { retryAfter: 60_000 });
+    if (!reportBudget(uid, Date.now(), clientIp(req))) throw new ApiError(429, 'slow_down', 'Too many reports — wait a minute.', { retryAfter: 60_000 });
     send(res, 200, withShow(await processReport(uid, body, Date.now(), clientIp(req))));
   } catch (e) {
     if (!(e instanceof ApiError) || e.status >= 500 || e.status === 401) throw e;
     send(res, 200, { ok: false, code: e.code, retry: e.status === 425 || e.status === 429, message: e.message, ...(e.extra && e.extra.retryAfter ? { retryAfter: e.extra.retryAfter } : {}) });
   }
 });
+
+/**
+ * THE HARDENING PASS — B1 THE SERVER TIMES THE RUN (THE SERVER REVIEW: "PRISM SCORE RUSH — #1 from a solo room in 0.1 s"; the owner kept the solo
+ * board): POST /api/report { pst: matchId, code } — sent by a PRISM phone at its board's FIRST save (any mode; js/games/prism/view.js#askStart).
+ * The server stamps rooms/{CODE}/pst/{matchId}/{uid} = its own now, ONCE (a transaction: a second ask keeps the first stamp; another match's
+ * stamps in the room are dropped). Only a seated participant of the room's CURRENT PRISM match, while it is counting in / playing. The node has
+ * no rule, so no phone can write it (the host neither — the published rules unchanged). match-report.js#prismVerify bounds each board by
+ * its last save − this stamp: a SCORE RUSH with no stamp is never ranked.
+ */
+export async function prismStart(uid, body, now = Date.now()) {
+  const code = String((body && body.code) || ''), m = String((body && body.pst) || '');
+  if (!/^[A-Z]{4}$/.test(code) || !/^[A-Za-z0-9_-]{1,40}$/.test(m)) return { ok: false, code: 'no_match' };
+  const G = `rooms/${code}/game`, P = `rooms/${code}/players`;
+  const [id, mid, phase, part, seat] = await Promise.all([val(`${G}/id`), val(`${G}/matchId`), val(`${G}/phase`), val(`${G}/participants/${uid}`), val(`${P}/${uid}/name`)]);
+  if (id !== 'prism' || mid !== m || !part || seat == null || !['count', 'play'].includes(phase)) return { ok: false, code: 'no_match' };
+  let at = now;
+  const t = await ref(`rooms/${code}/pst`).transaction(cur => {
+    const mine = cur && cur[m] && cur[m][uid];
+    if (typeof mine === 'number') { at = mine; return undefined; }   // (write-once: the first stamp stands)
+    return { [m]: { ...((cur && cur[m]) || {}), [uid]: now } };       // (another match's stamps go: one match's worth a room)
+  });
+  if (t && t.committed) at = now;
+  return { ok: true, at };
+}

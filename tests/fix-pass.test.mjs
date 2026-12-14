@@ -79,7 +79,7 @@ test('S3 a: THE CHUNK CEILING — the review\'s 2,000-chunk burst is refused by 
 test('S3 b: /api/report has a per-uid CALL BUDGET (api/daily.js\'s, ONE helper)', () => {
   const r = src('api/report.js');
   assert.match(r, /const reportBudget = callBudget\('rp', REPORT_CALLS\);/);
-  assert.match(r, /if \(!reportBudget\(uid, Date\.now\(\)\)\) throw new ApiError\(429, 'slow_down'/);
+  assert.match(r, /if \(!reportBudget\(uid, Date\.now\(\), clientIp\(req\)\)\) throw new ApiError\(429, 'slow_down'/);
   assert.match(src('api/daily.js'), /const budget = callBudget\('dc', CALLS\);/);
 });
 

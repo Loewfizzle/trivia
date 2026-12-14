@@ -51,4 +51,20 @@ export const db = () => fb().db;
 export const ref = path => fb().db.ref(path);
 export const val = async path => (await fb().db.ref(path).once('value')).val();
 
+/**
+ * THE HARDENING PASS — B7: a node's KEYS only — the REST API's shallow read (the admin SDK has none), never a child's contents (a room can hold
+ * megabytes). The emulator takes the owner token; production the service account's own access token (its scopes carry firebase.database).
+ */
+export async function keysOf(path) {
+  const F = fb(), em = emulated();
+  const url = em
+    ? `http://${process.env.FIREBASE_DATABASE_EMULATOR_HOST}/${path}.json?shallow=true&ns=${process.env.GCLOUD_PROJECT || 'demo-arcade'}-default-rtdb`
+    : `${String(process.env.FIREBASE_DATABASE_URL).replace(/\/$/, '')}/${path}.json?shallow=true`;
+  const token = em ? 'owner' : (await F.app.options.credential.getAccessToken()).access_token;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(`keysOf ${path}: ${r.status}`);
+  const j = await r.json();
+  return j && typeof j === 'object' ? Object.keys(j) : [];
+}
+
 export const adminPids = () => String(process.env.ADMIN_PIDS || process.env.ADMIN_PID || '').split(/[\s,]+/).filter(Boolean);
