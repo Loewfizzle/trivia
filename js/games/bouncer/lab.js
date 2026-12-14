@@ -1,6 +1,10 @@
 // THE BOUNCER — THE LAB (B1 — /bouncer-lab; docs/bouncer.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), ZERO SERVER CALLS —
 // no Firebase, no /api: a run lives on this phone and is gone with the tab (this browser keeps: the best score, "don't show again").
-// GREY-BOX at the REAL layout of an upright phone, NIGHT ONLY. Is working the door FUN? — or nothing else gets built.
+// At the REAL layout of an upright phone, NIGHT ONLY. Is working the door FUN? — or nothing else gets built.
+//   THE GUESTS  (B2a) are RENDERED sprites: the pack (sprites.js — /assets/bouncer/, static files) loads before the first card
+//               ("LOADING THE GUESTS…"); HANDS NIGHT (two atlases a guest) + JACKET NIGHT (the outfits) fetch their own when they
+//               come up. A load that fails says so
+//               and the grey boxes play instead. `?grey` = B1's grey-box view as it was · `?read` = THE READABILITY TEST (lab-read.js).
 //   THE INPUT   tap the LEFT half = TURN AWAY · the RIGHT half = LET IN (pointerdown, never click; ← / → on a keyboard). A tap is a call
 //               on the party at the front — also while they are still walking up. A tap inside THE LOCK (the first 8 ticks after a
 //               party steps up) WAITS for it; a tap in the intro, on the buzzer or while the sign flickers is dropped (the line stands).
@@ -12,13 +16,18 @@
 //   SWITCHES    ?seed=N · ?house=plain|pairs|double|same|dark|flip|vip|decoy · ?family=head|hands|jacket|wrist · ?layer=1…5 (jump up
 //               the line) · ?speed=<percent> · ?clock=1 (B4's match clock) · ?bot=ace|sharp|decent|casual|rookie (a bot works the door —
 //               the tests' + the speed check's player) · ?auto=1 (no cards: straight in, again after every end) · ?how=1 · ?panel=1 · ?dpr=N
+//               · ?grey (the grey boxes) · ?read (THE READABILITY TEST; its own ?ms=)
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, packLog, unpackLog, multOf, walkOf, winOf,
   MODE_CLOCK, MODE_COUNT, PH_INTRO, PH_WALK, PH_WAIT, EV_RIGHT, EV_WRONG, EV_SLOW, EV_NEXT, EV_FLICK, EV_RULE, EV_OVER, EV_START } from './engine.js';
 import { createNight, resetNight, ensureSched, ruleWords, ruleB, ruleBW, ruleSame, traitOf, mainItem, LM, F_PAIR, FAMILIES, HOUSES, WEATHERS, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED } from './night.js';
 import { TUNE, TICK_HZ, TRAITS, PROPS, IN_NONE, IN_AWAY, IN_LET, P_CAP, P_VIP } from './tuning.js';
 import { createBot, resetBot, botInput, SKILLS } from './bot.js';
-import { createView, drawFigure, ICON } from './view.js';
+import { createView } from './view.js';
+import { createGreyView, drawFigure, ICON } from './view-grey.js';
+import { createPack, loadPack, packReady, packInfo, NEED_HANDS, NEED_JACKET } from './sprites.js';
+import { startRead } from './lab-read.js';
+import { BOUNCER_CREDITS } from './credits.js';
 
 const TICK_MS = 1000 / TICK_HZ;
 const q = new URLSearchParams(location.search);
@@ -32,6 +41,7 @@ const house = HOUSES.findIndex(x => x.id === q.get('house')), family = FAMILIES.
 const layer = Math.min(5, Math.max(1, int('layer', 1))), speedPct = Math.min(400, Math.max(25, int('speed', 100)));
 const mode = q.get('clock') === '1' ? MODE_CLOCK : MODE_COUNT;
 const botName = SKILLS[q.get('bot')] ? q.get('bot') : '', auto = q.get('auto') === '1';
+const GREY = q.has('grey'), READ = q.has('read');
 const HOW_KEY = 'bn:how:off', BEST_KEY = 'bn:lab:best';
 let best = 0, howOff = false;
 try { best = Number(localStorage.getItem(BEST_KEY)) || 0; howOff = localStorage.getItem(HOW_KEY) === '1'; } catch { /* private mode */ }
@@ -79,10 +89,13 @@ const howCard = h('div.bn-card.bn-how', { hidden: true }, h('h2.bn-card-h', 'HOW
   h('label.bn-how-skip', { for: 'bn-how-off' }, howBox, 'Don’t show again'), howOk);
 // TONIGHT (before every run: the weather, the props the rules read, THE HOUSE RULE)
 const nWeather = h('span.bn-night-v', ''), nFamily = h('span.bn-night-v', ''), nProps = h('span.bn-night-s', ''), nHouse = h('span.bn-night-v', ''), nLine = h('span.bn-night-s', ''), nMark = h('span.bn-night-mark', ''), nGo = bar('OPEN THE DOOR');
+const nNote = h('p.bn-night-note', { hidden: true }, '✕ The guests did not load — the grey boxes play tonight.');
 const nightCard = h('div.bn-card.bn-night', { hidden: true }, h('h2.bn-card-h', 'TONIGHT'),
   h('div.bn-night-row', h('span.bn-night-k', 'THE WEATHER'), nWeather),
   h('div.bn-night-row', h('span.bn-night-k', 'TONIGHT’S RULES ARE ABOUT'), nFamily, nProps),
-  h('div.bn-night-house', h('span.bn-night-k', 'THE HOUSE RULE'), h('span.bn-night-v', nMark, nHouse), nLine), nGo);
+  h('div.bn-night-house', h('span.bn-night-k', 'THE HOUSE RULE'), h('span.bn-night-v', nMark, nHouse), nLine), nNote, nGo);
+// LOADING THE GUESTS (before the first card; again when HANDS NIGHT needs its own atlases): a line + a thin bar
+const loadI = h('i'), loadS = h('span.bn-load-s', ''), loadEl = h('div.bn-load', { hidden: true, role: 'status' }, h('b.bn-load-t', 'LOADING THE GUESTS…'), h('div.bn-load-bar', loadI), loadS);
 // the end
 const eNum = h('b.bn-end-num', '0'), eIn = h('b', '0'), eOut = h('b', '0'), eBest = h('b', '0'), eTime = h('b', '0'), eTop = h('b', '0'), eCause = h('p.bn-end-cause', ''), eWhy = h('p.bn-end-cause.bn-end-why', ''), eGo = bar('PLAY AGAIN');
 const endCard = h('div.bn-card.bn-end', { hidden: true }, h('h2.bn-card-h', 'THREE STRIKES'), eNum, h('span.bn-end-cap', 'SCORE'),
@@ -90,7 +103,7 @@ const endCard = h('div.bn-card.bn-end', { hidden: true }, h('h2.bn-card-h', 'THR
 const shade = h('div.bn-shade', { hidden: true });
 // THE LAB tab + THE PANEL
 const tab = h('button.bn-tab', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'bn-panel' }, h('span', 'LAB'));
-const mFps = h('p.bn-line-p'), mPress = h('p.bn-line-p'), mNight = h('p.bn-line-p'), mReplay = h('p.bn-line-p.bn-replay', 'THE REPLAY LINE: after a run'), lineOut = h('p.bn-line-p', '');
+const mFps = h('p.bn-line-p'), mPress = h('p.bn-line-p'), mNight = h('p.bn-line-p'), mPack = h('p.bn-line-p.bn-pack'), mReplay = h('p.bn-line-p.bn-replay', 'THE REPLAY LINE: after a run'), lineOut = h('p.bn-line-p', '');
 const lineIn = h('textarea.bn-line-in', { rows: 2, placeholder: 'paste a replay line (bn1.…)', spellcheck: false, autocapitalize: 'off', autocomplete: 'off' }), lineGo = h('button.bn-go', { type: 'button' }, 'PLAY THIS LINE BACK');
 const link = (label, params) => {
   const u = new URLSearchParams(location.search);
@@ -108,12 +121,16 @@ const switches = h('div.bn-sws',
   h('span.bn-sw-h', 'THE CLOCK'), link('the guests judged (the daily)', { clock: null }), link('the match clock (B4)', { clock: 1 }),
   h('span.bn-sw-h', 'A BOT AT THE DOOR'), link('off', { bot: null }), ...Object.keys(SKILLS).map(k => link(k, { bot: k })),
   h('span.bn-sw-h', 'HOW TO PLAY'), link('show the card', { how: 1 }),
+  h('span.bn-sw-h', 'THE GUESTS'), link('the rendered guests', { grey: null }), link('the grey boxes (B1)', { grey: 1 }), link('THE READABILITY TEST', { read: 1 }),
 );
-const panel = h('div.bn-panel', { id: 'bn-panel', hidden: true }, h('h3.bn-panel-h', 'THE FEEL METER'), mFps, mPress, mNight, h('h3.bn-panel-h', 'THE REPLAY LINE'), mReplay, lineOut, lineIn, lineGo, switches);
-app.replaceChildren(stage, hud, shade, howCard, nightCard, endCard, tab, panel);
+// THE ART'S CREDITS (CC BY: the credit is ON the page — the lab has no ☰; the same lines as ☰ → CREDITS, credits.js). Plain text: the
+// page links to nothing but its own switches.
+const credits = h('div.bn-credits', h('h3.bn-panel-h', 'THE ART — CREDITS'), BOUNCER_CREDITS.map(c => h('p.bn-line-p', `${c.title} — ${c.by} — ${c.licence} — ${c.link}`)));
+const panel = h('div.bn-panel', { id: 'bn-panel', hidden: true }, h('h3.bn-panel-h', 'THE FEEL METER'), mFps, mPress, mNight, mPack, h('h3.bn-panel-h', 'THE REPLAY LINE'), mReplay, lineOut, lineIn, lineGo, switches, credits);
 
-// ---- the run
-const R = createRun(), view = createView(stage, signC, { dpr: int('dpr', 2) });
+// ---- the run. THE VIEW: the rendered guests (their pack loads first) — or B1's grey boxes (`?grey`, or a pack that did not load)
+const R = createRun(), pack = createPack();
+let view = null, packFail = '';
 let state = 'boot', bot = null, raf = 0, frameNo = 0, pairUp = false, held = -1, lastDark = -1, lastWhy = '', lastStrike = '', ghost = null, gAt = 0, paused = false;
 // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds)
 const NUM = new Float64Array(4), ACC = 0, LAST = 1, PANEL_AT = 2;
@@ -138,6 +155,15 @@ function paintPanel() {
   mFps.textContent = `fps ${m.fps.toFixed(1)} · frame p95 ${m.p95.toFixed(1)} · p99 ${m.p99.toFixed(1)} ms · over 20 ms: ${m.spikes} this run · ${i.w} × ${i.h} @${i.dpr}`;
   mPress.textContent = m.pn ? `PRESS → DRAWN  p50 ${m.frP50} fr / ${m.pressP50.toFixed(0)} ms · p95 ${m.frP95} fr / ${m.pressP95.toFixed(0)} ms (${Math.min(m.pn, PR)} taps) · from the touch's own stamp: p50 ${m.evP50.toFixed(0)} · p95 ${m.evP95.toFixed(0)} ms` : 'PRESS → DRAWN  (tap a half in a run: it is timed)';
   mNight.textContent = `seed ${seed}${fixedSeed ? ' (?seed=)' : ''} · ${WEATHERS[N.weather]} · ${FAMILIES[N.family].name} · ${HOUSES[N.house].name}${N.clash ? ' (a CLASH — the lab only: the table never makes this night)' : ''} · banned: ${[...N.banT].slice(0, N.nban).map(traitWords).join(' / ')} at guest ${[...N.banAt].filter(x => x >= 0).join(', ')} · speed ${T.speedPct} %${T.from ? ` · from guest ${T.from}` : ''}${mode ? ' · THE MATCH CLOCK' : ''}${botName ? ` · bot: ${botName}` : ''}`;
+  mPack.textContent = packWords();
+}
+/** THE GUESTS' PACK in words: how many are in, the first load's size + time, what is in now */
+function packWords() {
+  if (GREY) return 'THE GUESTS: the grey boxes (?grey) — no pack loaded';
+  if (packFail) return `THE GUESTS: ✕ the pack did not load (${packFail}) — the grey boxes play instead`;
+  const p = packInfo(pack), mb = v => (v / 1048576).toFixed(2);
+  if (p.state !== 'ready') return `THE GUESTS: loading — ${p.files} files · ${mb(p.bytes)} MB`;
+  return `THE GUESTS: ${p.guests.length} of 7 in the pack${p.missing.length ? ` (not in it: ${p.missing.join(', ')} — played by the next one who is)` : ''} · the first load: ${p.firstFiles} files · ${mb(p.firstBytes)} MB · ${p.firstMs} ms · in now: ${p.files} files · ${mb(p.bytes)} MB (≈ ${p.decodedMB} MB decoded)${p.hands ? ' · with HANDS NIGHT’s atlases' : ''}${p.jacket ? ` · with JACKET NIGHT’s outfits (${p.outfits.length ? p.outfits.join(', ') : 'none packed yet'})` : ''}${p.tints.length ? ` · tinted copies: ${p.tints.join(', ')}` : ''} · the front: ${p.front.street ? 'the street' : 'drawn street'} · ${p.front.door ? 'the doorway' : 'no doorway'} · ${p.front.rope ? `the rope (${p.front.rope} frames)` : 'drawn rope'}`;
 }
 
 // ---- the sign
@@ -177,7 +203,30 @@ function begin() {
   sign.classList.remove('is-flick', 'is-dark', 'is-wait');
   paintSign(); hudAll();
 }
-function showNight() {
+// ---- THE GUESTS are in before a night shows
+/** tonight's night, before it shows (its prop family says what the pack must hold) */
+function peek() { confOf(seed); resetRun(R, seed, conf); }
+/** run `then` once the pack holds what R's night needs — at once when it does; else LOADING THE GUESTS…, then `then` (a failed load: the grey boxes) */
+function withPack(then) {
+  // (HANDS NIGHT: the both-arms frames + the hand things · JACKET NIGHT: the outfits — a night's own atlases load when it comes up)
+  const fam = FAMILIES[R.N.family].id, need = fam === 'hands' ? NEED_HANDS : fam === 'jacket' ? NEED_JACKET : 0;
+  if (view.kind !== 'sprite' || packReady(pack, need)) { then(); return; }
+  setState('load'); paintLoad();
+  loadPack(pack, need).then(() => { relayout(); view.night(R.N); then(); }, () => { greyNow(); then(); });
+}
+function paintLoad() {
+  loadI.style.transform = `scaleX(${pack.files ? Math.min(1, pack.done / pack.files) : 0})`;
+  loadS.textContent = pack.files ? `${pack.done} of ${pack.files} files · ${(pack.bytes / 1048576).toFixed(1)} MB` : '';
+}
+/** the pack did not load: say so (TONIGHT's card + the panel) and play with B1's grey boxes */
+function greyNow() {
+  packFail = pack.error || 'no answer';
+  view.destroy(); view = createGreyView(stage, signC, { dpr: int('dpr', 2) });
+  view.night(R.N); relayout();
+  nNote.hidden = false;
+}
+function showNight() { peek(); withPack(showNightNow); }
+function showNightNow() {
   begin();
   const N = R.N, F = FAMILIES[N.family];
   nWeather.textContent = WEATHERS[N.weather]; nFamily.textContent = F.name;
@@ -198,7 +247,7 @@ function start() {
 }
 function setState(s) {
   state = s; app.dataset.state = s;
-  howCard.hidden = s !== 'how'; nightCard.hidden = s !== 'night'; endCard.hidden = s !== 'end'; shade.hidden = !(s === 'how' || s === 'night' || s === 'end');
+  howCard.hidden = s !== 'how'; nightCard.hidden = s !== 'night'; endCard.hidden = s !== 'end'; loadEl.hidden = s !== 'load'; shade.hidden = !(s === 'how' || s === 'night' || s === 'end' || s === 'load');
   if (s !== 'run' && s !== 'ghost') { banned.hidden = true; qN = 0; buzz.classList.remove('is-on'); pairEl.hidden = true; pairUp = false; }
 }
 function end() {
@@ -220,8 +269,9 @@ function end() {
   window.__bn.runs++;
   ghost = null;
   setState('end');
-  if (auto) { if (!fixedSeed) seed++; begin(); start(); }
+  if (auto) { if (!fixedSeed) seed++; peek(); withPack(autoGo); }
 }
+function autoGo() { begin(); start(); }
 
 // ---- what a tick did → the screen (a DOM write only when something happened)
 function whyWords(why, rule) {
@@ -318,9 +368,13 @@ lineGo.addEventListener('click', () => {
   if (!p) { mReplay.textContent = '✕ not a replay line (bn1.…)'; mReplay.classList.add('is-diff'); mReplay.classList.remove('is-same'); return; }
   seed = p.seed; T = tuneOf({ from: p.from, speedPct: p.speedPct }); conf = { T, mode: p.mode, family: p.family, house: p.house };
   resetRun(R, seed, conf); bot = null; ghost = p.calls; gAt = 0;
-  NUM[ACC] = 0; NUM[LAST] = 0; qN = 0; held = -1; lastDark = -1; meter.n = 0; meter.spikes = 0;
-  view.night(R.N); signM.textContent = R.N.house ? HOUSES[R.N.house].mark : ''; sign.classList.remove('is-flick', 'is-dark'); paintSign(); hudAll();
-  toggle(false); start();
+  toggle(false);
+  withPack(() => {
+    resetRun(R, seed, conf);
+    NUM[ACC] = 0; NUM[LAST] = 0; qN = 0; held = -1; lastDark = -1; meter.n = 0; meter.spikes = 0;
+    view.night(R.N); signM.textContent = R.N.house ? HOUSES[R.N.house].mark : ''; sign.classList.remove('is-flick', 'is-dark'); paintSign(); hudAll();
+    start();
+  });
 });
 
 // ---- the first screen
@@ -329,11 +383,25 @@ function howPics() {
   const draw = (cv, p, t, only, v) => { const c = cv.getContext('2d'), k = 128 / v[2]; c.setTransform(k, 0, 0, k, 64 - v[0] * k, 64 - v[1] * k); drawFigure(c, p, t, 0, only, false); };
   draw(picSign, 1 << P_CAP, 0, P_CAP, ICON[P_CAP]); draw(picVip, 1 << P_VIP, 0, P_VIP, ICON[P_VIP]); draw(picBan, 0, 1 | (1 << 2), -1, [0, 6, 30]);
 }
-window.__bn = { R, view, meter, readMeter, last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
-confOf(seed); resetRun(R, seed, conf); view.night(R.N);
-relayout(); howPics();
-new ResizeObserver(relayout).observe(stage);
-if (q.get('panel') === '1') toggle(true);
-if (auto) { begin(); start(); } else if (!howOff || q.get('how') === '1') setState('how'); else showNight();
-raf = requestAnimationFrame(loop);
+window.__bn = { R, meter, readMeter, sprites: pack, packInfo: () => packInfo(pack), last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get view() { return view; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
+/** the first screen — once the guests are in (the cards wait for them) */
+function first() {
+  if (auto) autoGo(); else if (!howOff || q.get('how') === '1') setState('how'); else showNight();
+}
+function boot() {
+  app.replaceChildren(stage, hud, shade, loadEl, howCard, nightCard, endCard, tab, panel);
+  view = GREY ? createGreyView(stage, signC, { dpr: int('dpr', 2) }) : createView(stage, signC, pack, { dpr: int('dpr', 2) });
+  pack.onprogress = paintLoad;
+  peek(); view.night(R.N);
+  relayout(); howPics();
+  new ResizeObserver(relayout).observe(stage);
+  if (q.get('panel') === '1') toggle(true);
+  raf = requestAnimationFrame(loop);
+  withPack(first);
+}
+// THE READABILITY TEST is its own page on this address (`?read`): no run, no engine clock — the lab's own screen never starts.
+// (A plain import, not a lazy one: a module fetched later would have to go through THE SKEW WRAPPER, whose check asks /api/time —
+//  and this page asks a server NOTHING.)
+if (READ) startRead(app, q);
+else boot();
 void raf;

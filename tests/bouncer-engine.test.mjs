@@ -1,15 +1,15 @@
 // THE BOUNCER B1 — THE ENGINE (js/games/bouncer/ tuning.js · night.js · engine.js · bot.js — docs/bouncer.md "THE ENGINE"): THE LINT
 // (pure, integers only), the night = f(seed), THE SCHEDULE's layers, THE LINE, the door's verdict (VIP over every rule, BANNED + decoys,
 // pairs), every house rule, the step (the call, the buzzer, TOO SLOW, the flicker, the streak's cap, the curve), THE MATCH CLOCK,
-// replay = live, the refused logs. The sweep over many seeds: tests/bouncer-seeds.test.mjs. The lab page: tests/bouncer-lab.test.mjs.
+// replay = live, the refused logs. B2a: THE BAN TABLE (a body never wears what it bans) + the street's texture. The sweep over many seeds: tests/bouncer-seeds.test.mjs. The lab page: tests/bouncer-lab.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TUNE, TIER_AT, PROPS, SLOT_MASK, FAMILIES, HOUSES, CLASH, TRAITS, WEATHERS, CEILING_TICKS, MAX_CALLS, IN_NONE, IN_AWAY, IN_LET,
-  SL_HEAD, SL_WRIST, P_CAP, P_COWBOY, P_SHADES, P_VIP, P_GREEN, P_TICKET, P_LEATHER, P_PARROT,
+import { TUNE, TIER_AT, PROPS, SLOT_MASK, FAMILIES, HOUSES, CLASH, TRAITS, WEATHERS, TEXTURE, BODIES, BAN, BAN_T, LOG_V, CEILING_TICKS, MAX_CALLS, IN_NONE, IN_AWAY, IN_LET,
+  SL_HEAD, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER, SL_WRIST, P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_VIP, P_GREEN, P_TICKET, P_LEATHER, P_PARROT,
   H_PLAIN, H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE } from '../js/games/bouncer/tuning.js';
 import { createNight, resetNight, ensureLine, ensureSched, changeAt, darkAt, verdict, whyOf, passes, mainItem, banMatch, housesFor, ruleWords,
-  ruleOf, ruleA, ruleAW, ruleB, ruleBW, ruleSame, ruleTerms, traitOf, R_SAME, LN, LM, K_SIMPLE, K_FLIP, K_COMBI, K_CFLIP, K_SAME,
+  ruleOf, ruleA, ruleAW, ruleB, ruleBW, ruleSame, ruleTerms, traitOf, traitBits, fitBody, R_SAME, LN, LM, K_SIMPLE, K_FLIP, K_COMBI, K_CFLIP, K_SAME,
   F_PAIR, F_VIP_A, F_VIP_B, F_BAN_M, F_BAN_SH, F_DECOY_A, F_DECOY_B, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED, WHY_PAIR } from '../js/games/bouncer/night.js';
 import { createRun, resetRun, step, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, tierOf, walkOf, winOf, multOf, progressOf, packLog, unpackLog,
   MODE_CLOCK, PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ, PH_FLICK, PH_OVER, EV_RIGHT, EV_WRONG, EV_SLOW, EV_NEXT, EV_FLICK, EV_RULE, EV_OVER,
@@ -505,6 +505,80 @@ test('ZERO GARBAGE in the engine\'s state: typed rings, a fixed log; nothing in 
     const hot = f === 'engine.js' ? src.slice(src.indexOf('function pace('), src.indexOf('export const isOver')) : f === 'bot.js' ? src.slice(src.indexOf('function plan(')) : src.slice(src.indexOf('function addChange('), src.indexOf('export function ruleWords'));
     assert.doesNotMatch(hot, /\[\s*\.\.\.|\.map\(|\.filter\(|\.slice\(|new [A-Z]|=> \(\{|return \{|= \{ |= \[/, `${f}: the per-tick code builds nothing`);
   }
+});
+
+test('THE BAN TABLE (B2a): the cast of seven; over 400 nights × 300 guests nobody — a pair\'s two, the troublemaker — wears a prop or a trait their body bans; one body bans nothing', () => {
+  assert.deepEqual(BODIES, ['snow', 'rain', 'victoria', 'ellie', 'rex', 'jay', 'phil'], 'a look\'s body 0–6, in the cast\'s order');
+  assert.equal(BAN.length, 7); assert.equal(BAN_T.length, 7); assert.ok(Object.isFrozen(BAN) && Object.isFrozen(BAN_T) && Object.isFrozen(BODIES));
+  for (let b = 0; b < 7; b++) { assert.ok(Number.isInteger(BAN[b]) && BAN[b] >= 0 && BAN[b] < 1 << PROPS.length, `BAN[${b}] is a mask of props`); assert.ok(Number.isInteger(BAN_T[b]) && BAN_T[b] >= 0 && BAN_T[b] < 1 << 9, `BAN_T[${b}] is a mask of the nine traits`); assert.equal(BAN[b] & (1 << P_VIP), 0, 'the gold band is never banned: a VIP is whoever the dice say'); }
+  assert.ok(BODIES.some((_, b) => BAN[b] === 0 && BAN_T[b] === 0), 'at least ONE body bans nothing: the walk to the next body always ends');
+  assert.equal(BAN[1] | BAN_T[1], 0, 'rain wears anything');
+  // B2a's verdicts (the fresh-eyes review of THE READABILITY SHEET — docs/games/passes/bouncer-b2a.md): the table, bit for bit
+  const bits = (...ids) => ids.reduce((m, id) => m | (1 << PROPS.findIndex(q => q.id === id)), 0);
+  assert.deepEqual([...BAN], [bits('leather'), 0, bits('cap', 'headphones', 'leather', 'hoodie', 'hawaiian', 'tracksuit', 'parrot', 'pink'),
+    bits('cap', 'cowboy', 'hoodie', 'tracksuit', 'green', 'pink', 'blue', 'orange'), 0, bits('hoodie', 'hawaiian', 'tracksuit'), bits('green', 'pink', 'blue', 'orange')]);
+  assert.deepEqual([...BAN_T], [0, 0, 7 | (1 << 3) | (1 << 5), 7, 1 << 1, 0, 0], 'victoria: no hair trait, no round glasses, no face paint · ellie: no hair trait · rex: no afro');
+  assert.ok(BAN.every(m => !(m & (1 << PROPS.findIndex(q => q.id === 'vip')))), 'the VIP band is banned on nobody: a VIP can be anyone');
+  // the trait mask: bit = area × 3 + trait − 1
+  assert.equal(traitBits(0), 0); assert.equal(traitBits(1), 1); assert.equal(traitBits(3), 4); assert.equal(traitBits(2 << 2), 1 << 4); assert.equal(traitBits(3 << 4), 1 << 8); assert.equal(traitBits(1 | (3 << 2) | (2 << 4)), 1 | (1 << 5) | (1 << 7));
+  // the walk: the body rolled when it bans nothing they wear, else the NEXT one that does not (no dice)
+  assert.equal(fitBody(2, 0, 0), 2); assert.equal(fitBody(2, 1 << P_CAP, 0), 4, 'victoria in a cap → ellie bans it too → rex'); assert.equal(fitBody(3, 1 << P_PHONES, 0), 3, 'ellie may wear headphones');
+  assert.equal(fitBody(2, 1 << P_PHONES, 0), 3); assert.equal(fitBody(3, 0, 1), 4, 'a hair trait: not on ellie'); assert.equal(fitBody(3, 0, 2), 5, 'an afro: not on ellie, not on rex'); assert.equal(fitBody(6, 1 << P_COWBOY, 1), 6);
+  // NEVER THE SAME GUEST TWICE IN A ROW when another body fits (`avoid` = a mask of the bodies beside them)
+  assert.equal(fitBody(0, 0, 0, 1), 1, 'snow stood before them → rain'); assert.equal(fitBody(2, 1 << P_CAP, 0, 1 << 4), 5, 'rex avoided → jay');
+  assert.equal(fitBody(4, 0, 0, 0x7f), 4, 'every body avoided: the first that fits');
+  const N = createNight(), seenBody = new Set();
+  let guests = 0, stepped = 0;
+  const check = (p, t, look, who) => {
+    const b = look & 7;
+    assert.ok(b < 7, 'a body of the cast'); seenBody.add(b); guests++;
+    assert.equal(BAN[b] & p, 0, `${who}: ${BODIES[b]} wears a banned prop (${p.toString(2)})`);
+    assert.equal(BAN_T[b] & traitBits(t), 0, `${who}: ${BODIES[b]} carries a banned trait (${t})`);
+  };
+  for (let s = 0; s < 400; s++) {
+    resetNight(N, seedOf(s), TUNE, s % 3 === 0 ? { house: s % HOUSES.length, family: s % FAMILIES.length } : {});
+    for (let k = 0; k < N.nban; k++) {
+      const b = N.banL[k] & 7, F = FAMILIES[N.family];
+      assert.equal(BAN_T[b] & traitBits(N.banT[k]), 0, 'the troublemaker\'s body carries both their traits');
+      for (const p of [...F.main, ...F.side]) assert.equal(BAN[b] & (1 << p), 0, 'the troublemaker\'s body can wear whatever tonight\'s rules ask for (they match the rule whenever they can)');
+    }
+    for (let i = 0; i < 300; i++) {
+      ensureLine(N, i);
+      const m = i & LM, f = N.gF[m];
+      check(N.gP0[m], N.gT0[m], N.gL0[m], `seed ${s} guest ${i}`);
+      if (f & F_PAIR) check(N.gP1[m], N.gT1[m], N.gL1[m], `seed ${s} guest ${i} (the pair's second)`);
+      if (f & F_BAN_M) assert.equal(N.gL0[m], N.banL[((f & F_BAN_M) >> F_BAN_SH) - 1], 'the troublemaker keeps their body');
+      else if ((N.gP0[m] & ((1 << P_CAP) | (1 << P_COWBOY))) && (N.gL0[m] & 7) === 4) stepped++;
+    }
+  }
+  assert.ok(guests > 120000 && seenBody.size === 7, `${guests} guests, all seven bodies`);
+  assert.ok(stepped > 500, 'hats that victoria + ellie cannot wear walked on to the next body');
+});
+
+test('THE STREET\'S TEXTURE (B2a): hand things only on HANDS NIGHT, outfits + parrots only on JACKET NIGHT, tickets only on WRISTBAND NIGHT — a new rule set (LOG_V 2)', () => {
+  assert.equal(LOG_V, 2, 'the line changed: the run log\'s version says so (the hash starts from it)');
+  const pct = Object.fromEntries(TEXTURE.map(t => [t.slot, t.pct]));
+  assert.deepEqual([pct[SL_HEAD], pct[1], pct[SL_TORSO], pct[SL_BIG], pct[SL_SMALL], pct[SL_SHOULDER], pct[SL_WRIST]], [16, 10, 0, 0, 0, 0, 20]);
+  const N = createNight(), HAND = SLOT_MASK[SL_BIG] | SLOT_MASK[SL_SMALL], OUTFIT = SLOT_MASK[SL_TORSO] | SLOT_MASK[SL_SHOULDER], count = [0, 0, 0, 0], cuffs = [0, 0, 0, 0], hats = [0, 0, 0, 0];
+  for (let s = 0; s < 240; s++) {
+    resetNight(N, seedOf(s), TUNE, { family: s % 4, house: s % HOUSES.length });
+    const fam = FAMILIES[N.family].id;
+    for (let i = 0; i < 200; i++) {
+      ensureLine(N, i);
+      const m = i & LM, pair = N.gF[m] & F_PAIR;
+      for (let g = 0; g < (pair ? 2 : 1); g++) {
+        const p = g ? N.gP1[m] : N.gP0[m];
+        count[N.family]++;
+        if (fam !== 'hands') assert.equal(p & HAND & ~(1 << P_TICKET), 0, `${fam}: nobody carries an umbrella / a skateboard / a balloon / a boombox / glow sticks / a phone`);
+        if (fam !== 'wrist') assert.equal(p & (1 << P_TICKET), 0, `${fam}: no ticket`);
+        if (fam !== 'jacket') assert.equal(p & OUTFIT, 0, `${fam}: no outfit, no parrot — the troublemaker's jacket stays home too`);
+        if (p & SLOT_MASK[SL_WRIST] & ~(1 << P_VIP)) cuffs[N.family]++;
+        if (p & SLOT_MASK[SL_HEAD]) hats[N.family]++;
+      }
+    }
+  }
+  // the texture that stays: a hat on ~16 % and a colour cuff on ~20 % of the guests of a night that does not read them
+  for (const fam of [1, 2]) { const c = Math.round(cuffs[fam] * 100 / count[fam]), hh = Math.round(hats[fam] * 100 / count[fam]); assert.ok(c >= 15 && c <= 24, `${FAMILIES[fam].id}: cuffs on ${c} %`); assert.ok(hh >= 12 && hh <= 20, `${FAMILIES[fam].id}: hats on ${hh} %`); }
 });
 
 test('docs/bouncer.md "THE TUNING TABLE" lists every number of the table as it is', () => {

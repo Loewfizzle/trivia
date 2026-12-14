@@ -9,8 +9,8 @@ export const IN_NONE = 0, IN_AWAY = 1, IN_LET = 2;
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
 /** the most calls a run's log holds (30:00 at one call every `lock` ticks is 13,500) */
 export const MAX_CALLS = 16384;
-/** the run log's version (a call = guest index · side · tick) */
-export const LOG_V = 1;
+/** the run log's version (a call = guest index · side · tick) — 2 = B2a's rule set (THE BAN TABLE, the texture of the street) */
+export const LOG_V = 2;
 
 // ---- THE PROPS the rules read. A prop's index = its bit in a guest's prop mask. One prop a SLOT (a body area).
 export const SL_HEAD = 0, SL_FACE = 1, SL_TORSO = 2, SL_BIG = 3, SL_SMALL = 4, SL_SHOULDER = 5, SL_WRIST = 6;
@@ -52,15 +52,46 @@ export const FAMILIES = Object.freeze([
   { id: 'jacket', name: 'JACKET NIGHT', slot: SL_TORSO, main: [P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK], side: [P_PARROT] },
   { id: 'wrist', name: 'WRISTBAND NIGHT', slot: SL_WRIST, main: [P_GREEN, P_PINK, P_BLUE, P_ORANGE], side: [P_TICKET] },
 ]);
-/** what a guest wears from the slots tonight's rules do NOT read (percent a slot; the texture of the street) */
+/** what a guest wears from the slots tonight's rules do NOT read (percent a slot; the texture of the street). B2a: hand things come
+ * out on HANDS NIGHT only, outfits + parrots on JACKET NIGHT only (0 here) — their sprites are fetched on that night alone. */
 export const TEXTURE = Object.freeze([
   { slot: SL_HEAD, pct: 16, of: [P_CAP, P_COWBOY, P_PHONES] },
   { slot: SL_FACE, pct: 10, of: [P_SHADES] },
-  { slot: SL_TORSO, pct: 62, of: [P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK] },
-  { slot: SL_BIG, pct: 7, of: [P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX] },
-  { slot: SL_SMALL, pct: 7, of: [P_GLOW, P_PHONE] },
-  { slot: SL_SHOULDER, pct: 3, of: [P_PARROT] },
+  { slot: SL_TORSO, pct: 0, of: [P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK] },
+  { slot: SL_BIG, pct: 0, of: [P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX] },
+  { slot: SL_SMALL, pct: 0, of: [P_GLOW, P_PHONE] },
+  { slot: SL_SHOULDER, pct: 0, of: [P_PARROT] },
   { slot: SL_WRIST, pct: 20, of: [P_GREEN, P_PINK, P_BLUE, P_ORANGE] },
+]);
+
+// ---- THE CAST (B2a): a guest's `look` = body | hue << 3 | variant << 6 — body 0–6 = one of the seven rendered guests, in this order.
+export const BODIES = Object.freeze(['snow', 'rain', 'victoria', 'ellie', 'rex', 'jay', 'phil']);
+/**
+ * THE BAN TABLE: what a body NEVER wears (THE READABILITY TEST decides it — /bouncer-lab?read). BAN[body] = a mask of PROPS ·
+ * BAN_T[body] = a mask of the nine traits (bit = area × 3 + trait − 1). The line steps a guest to the next body until nothing they
+ * wear is banned (night.js#fitBody) — so at least ONE body must ban nothing (rain: the walk always ends).
+ */
+const HAIR_ALL = 7;
+// (B2a's verdicts — the fresh-eyes review of THE READABILITY SHEET, docs/games/passes/bouncer-b2a.md "THE READABILITY TABLE". The four
+//  OUTFITS a body never wears are not packed either: scripts/bouncer-render/bn_common.py#OUTFIT_SKIP — tests/bouncer-lab.test.mjs holds
+//  the two lists together. RAIN bans nothing: the walk to the next body always ends.)
+const TOPS = (1 << P_LEATHER) | (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK), CUFFS = (1 << P_GREEN) | (1 << P_PINK) | (1 << P_BLUE) | (1 << P_ORANGE);
+export const BAN = Object.freeze([
+  1 << P_LEATHER,                                                             // snow: black leather over his own dark tee
+  0,                                                                          // rain
+  (1 << P_CAP) | (1 << P_PHONES) | TOPS | (1 << P_PARROT) | (1 << P_PINK),    // victoria: the beehive hides a cap, headphones, a parrot; her dress stays over every top; pink on pink
+  (1 << P_CAP) | (1 << P_COWBOY) | (1 << P_HOODIE) | (1 << P_TRACK) | CUFFS,  // ellie: the ponytail lifts a hat off her head; teal / blue over her own denim; a cuff sits behind her hand
+  0,                                                                          // rex
+  (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK),                         // jay: a narrow chest behind the rope; his own top IS a white track jacket
+  CUFFS,                                                                      // phil: his raised hand tucks at the collar — a cuff is a thin ring seen edge-on (his VIP star reads)
+]);
+// the traits (bit = area × 3 + trait − 1: mohawk 0 · afro 1 · pigtails 2 · round glasses 3 · moustache 4 · face paint 5 · scarf 6 · bow tie 7 · gold chain 8)
+export const BAN_T = Object.freeze([
+  0, 0,
+  HAIR_ALL | (1 << 3) | (1 << 5),      // victoria: no hair trait in the beehive; her own round eye make-up reads as glasses; the paint sat on her mouth
+  HAIR_ALL,                            // ellie: the ponytail
+  1 << 1,                              // rex: an afro behind his own quiff is a brown ball
+  0, 0,
 ]);
 
 // ---- THE NIGHT'S WEATHER (the view's; the rules never read it)

@@ -5,7 +5,7 @@
 // its clock (engine.js "THE MATCH CLOCK") — the same schedule, the same line, for every phone.
 // A party's dice come from (seed, take, its index) alone: the same guest whoever asks, however far ahead.
 import { seedRng, nextRng } from '../lightsout/rng.js';
-import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, SL_HEAD, SL_FACE, P_CAP, P_COWBOY, P_SHADES, P_VIP,
+import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, SL_HEAD, SL_FACE, SL_TORSO, P_CAP, P_COWBOY, P_SHADES, P_VIP,
   H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
 
 /** the line's ring (parties) · the schedule's room (changes — 30:00 at a change every 5 guests never fills it) · built this far ahead */
@@ -30,6 +30,31 @@ export const WHY_PASS = 0, WHY_BREAK = 1, WHY_VIP = 2, WHY_BANNED = 3, WHY_PAIR 
 
 const mix = (h, n) => Math.imul(h ^ (n | 0), 0x01000193) >>> 0;
 const HATS = (1 << P_CAP) | (1 << P_COWBOY), SHADES = 1 << P_SHADES, VIP = 1 << P_VIP;
+
+// ---- THE BAN TABLE (tuning.js BAN · BAN_T): a body never wears what it bans
+/** a guest's traits as THE BAN TABLE's mask (bit = area × 3 + trait − 1) */
+export function traitBits(t) {
+  let m = 0;
+  for (let a = 0; a < 3; a++) { const tr = (t >> (a * 2)) & 3; if (tr) m |= 1 << (a * 3 + tr - 1); }
+  return m;
+}
+/** the body a guest gets: the one rolled, stepped to the next until nothing they wear is banned on it (no dice: the roll count stays) */
+export function fitBody(b, p, t, avoid = 0) {
+  const tm = traitBits(t), n = BODIES.length;
+  let first = -1;
+  // (`avoid` = a mask of the bodies standing right next to them — the party before, the other half of a pair: never the same guest
+  //  twice in a row when another body fits — the fresh-eyes review met Rain at the rope with Rain behind her)
+  for (let k = 0; k < n; k++) { if (!(BAN[b] & p) && !(BAN_T[b] & tm)) { if (!((avoid >> b) & 1)) return b; if (first < 0) first = b; } b = (b + 1) % n; }
+  return first < 0 ? b : first;
+}
+/** every prop tonight's rules can ask for, as one mask (the troublemaker's body bans none of them: they match the rule whenever they can) */
+function familyMask(family) {
+  const F = FAMILIES[family];
+  let m = 0;
+  for (let i = 0; i < F.main.length; i++) m |= 1 << F.main[i];
+  for (let i = 0; i < F.side.length; i++) m |= 1 << F.side[i];
+  return m;
+}
 
 export function createNight() {
   return {
@@ -81,7 +106,8 @@ export function resetNight(N, seed, T = TUNE, opts = {}) {
         for (let a = 0; a < 3; a++) if (a !== skip) { x = nextRng(x); t |= (1 + (x % 3)) << (a * 2); }
       }
       N.banT[k] = t;
-      x = nextRng(x); N.banL[k] = (x % 7) | (((x >>> 4) % 8) << 3) | (1 << 6);   // their body: the same at every visit
+      // their body: the same at every visit — one that bans neither of their two traits nor anything tonight's rules can ask for
+      x = nextRng(x); N.banL[k] = fitBody(x % 7, familyMask(N.family), t) | (((x >>> 4) % 8) << 3) | (1 << 6);
       if (k === 0 || t !== N.banT[0]) break;
     }
   }
@@ -249,6 +275,7 @@ function bend(N, p, rule, pass, prev) {
 const hides = (p, area, trait) => (area === TA_HAIR && (p & HATS) !== 0) || (area === TA_FACE && trait === 1 && (p & SHADES) !== 0);
 
 let oP = 0, oT = 0, oL = 0, oDecoy = 0;   // one built guest
+let AV = 0;                                // the bodies a guest must not repeat (a mask): the party before them, their pair's other half
 /** a guest with no `main` prop gets one that leaves the rule's answer as it is (the guest before a SAME AS LAST sign) */
 function giveMain(N, p, rule, prev) {
   const F = FAMILIES[N.family], was = passes(N, rule, p, prev), o = roll(F.main.length);
@@ -263,12 +290,15 @@ function buildGuest(N, rule, role, k, pass, prev, must) {
   if (role === 3) {
     // THE TROUBLEMAKER: the two traits + a jacket (ONLY THE JACKET CHANGES between visits) + what the rule asks for — they match the
     // rule whenever they can, and are turned away all the same. Never a hat over a hair trait, never sunglasses over round glasses.
+    // (B2a: an outfit is JACKET NIGHT's — on every other night the die is still thrown, the jacket stays home)
     t = N.banT[k];
-    p = 1 << TEXTURE[2].of[roll(TEXTURE[2].of.length)];
+    const jacket = TEXTURE[2].of[roll(TEXTURE[2].of.length)];
+    p = FAMILIES[N.family].slot === SL_TORSO ? 1 << jacket : 0;
     p = bend(N, p, rule, true, prev);
     if (must && mainItem(N, p) < 0) p = giveMain(N, p, rule, prev);
     if (traitOf(t, TA_HAIR)) p &= ~SLOT_MASK[SL_HEAD];
     if (traitOf(t, TA_FACE) === 1) p &= ~SLOT_MASK[SL_FACE];
+    p &= ~BAN[N.banL[k] & 7];   // (what their body bans is simply not worn)
     oP = p; oT = t; oL = N.banL[k]; roll(2);
     return;
   }
@@ -297,7 +327,9 @@ function buildGuest(N, rule, role, k, pass, prev, must) {
       oDecoy = 1;
     }
   }
-  oP = p; oT = t; oL = roll(7) | (roll(8) << 3) | (roll(3) << 6);
+  // their body: the one rolled, stepped on until it bans nothing they wear (THE BAN TABLE)
+  const body = roll(7);
+  oP = p; oT = t; oL = fitBody(body, p, t, AV) | (roll(8) << 3) | (roll(3) << 6);
 }
 
 function buildParty(N, i) {
@@ -323,6 +355,7 @@ function buildParty(N, i) {
     let passA, passB = true;
     if (pair) { const r = roll(100); if (r < T.pairBoth) passA = true; else if (r < T.pairBoth + T.pairOne) { passA = roll(2) === 1; passB = !passA; } else { passA = false; passB = false; } }
     else passA = roll(100) < T.passPct;
+    AV = i > 0 ? (1 << (N.gL0[(i - 1) & LM] & 7)) | (N.gF[(i - 1) & LM] & F_PAIR ? 1 << (N.gL1[(i - 1) & LM] & 7) : 0) : 0;
     for (let g = 0; g < (pair ? 2 : 1); g++) {
       // a VIP (the star lets them in: they mostly BREAK the rule) · a decoy (they mostly PASS it: turning them away is the strike)
       let role = 0, pass = g ? passB : passA;
@@ -330,6 +363,7 @@ function buildParty(N, i) {
       if (i >= T.vipFrom && (!pair || i >= T.vipPairFrom) && r < vipPct) { role = 1; if (!pair) pass = roll(100) >= T.vipFail; }
       else if (N.nban && r < vipPct + decoyPct) { role = 2; if (!pair) pass = roll(100) < T.decoyPass; }
       buildGuest(N, rule, role, 0, pass, prev, must);
+      if (g === 0) AV |= 1 << (oL & 7);
       if (g === 0) { N.gP0[m] = oP; N.gT0[m] = oT; N.gL0[m] = oL; if (role === 1) f |= F_VIP_A; if (oDecoy) f |= F_DECOY_A; N.gP1[m] = 0; N.gT1[m] = 0; N.gL1[m] = 0; }
       else { N.gP1[m] = oP; N.gT1[m] = oT; N.gL1[m] = oL; if (role === 1) f |= F_VIP_B; if (oDecoy) f |= F_DECOY_B; }
     }

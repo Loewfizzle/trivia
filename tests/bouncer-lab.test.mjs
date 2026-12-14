@@ -1,9 +1,13 @@
 // THE BOUNCER B1 — THE LAB, read as source (bouncer-lab.html · css/bouncer-lab.css · js/games/bouncer/lab.js · view.js — docs/bouncer.md
 // "THE LAB"): unlisted, linked from nowhere, ZERO server calls; the input's rules; NIGHT ONLY; NO PILLS; zero garbage as source.
+// B2a: THE SPRITE VIEW (view.js) + the grey boxes kept (view-grey.js) + THE GUESTS' PACK (sprites.js · assets/bouncer/guests.json: every
+// key the view asks for is in it, every atlas it names is there) + THE READABILITY TEST (lab-read.js).
 // The browser half (real touches, the request list, the layout at three phones, the shots, 4× CPU, WebKit): tests/integration/bouncer-lab.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { PROPS, BODIES, BAN, SL_TORSO } from '../js/games/bouncer/tuning.js';
+import { FRAME_KEYS, PROP_KEYS, ATLAS_KEYS, OUTFIT_KEYS, OUTFIT_FRAMES, layerKey, TINT_MAX, NF, NK, K_GLOW_L, K_PHONE_L, K_TRAIT, F_ROPE, F_WALK, F_AWAY, F_IN } from '../js/games/bouncer/sprites.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const BN = 'js/games/bouncer/';
@@ -25,8 +29,9 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
   assert.match(read('CLAUDE.md'), /bouncer-lab\.html/); assert.match(read('CLAUDE.md'), /docs\/bouncer\.md/);
 });
 
-test('ZERO SERVER CALLS: the lab\'s whole module graph is nine files — no database, no /api, no room, no report; this browser keeps two keys', () => {
-  const seen = new Set(), todo = [`${BN}lab.js`];
+/** a module's static graph (every file it reaches by import … from) */
+function graphOf(entry) {
+  const seen = new Set(), todo = [entry];
   while (todo.length) {
     const f = todo.pop();
     if (seen.has(f)) continue;
@@ -34,19 +39,32 @@ test('ZERO SERVER CALLS: the lab\'s whole module graph is nine files — no data
     for (const m of read(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/^\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/gm))
       todo.push(new URL(m[1], new URL(`../${f}`, import.meta.url)).href.slice(new URL('../', import.meta.url).href.length));
   }
-  assert.deepEqual([...seen].sort(), ['js/audio/settings.js', 'js/games/bouncer/bot.js', 'js/games/bouncer/engine.js', 'js/games/bouncer/lab.js', 'js/games/bouncer/night.js', 'js/games/bouncer/tuning.js',
-    'js/games/bouncer/view.js', 'js/games/lightsout/rng.js', 'js/ui/dom.js'], 'nine modules: the engine, the view, the shell\'s element helper (+ the settings it reads) and the dice');
+  return seen;
+}
+const LAB_GRAPH = ['js/audio/settings.js', 'js/games/bouncer/bot.js', 'js/games/bouncer/credits.js', 'js/games/bouncer/engine.js', 'js/games/bouncer/lab-read.js', 'js/games/bouncer/lab.js', 'js/games/bouncer/night.js', 'js/games/bouncer/sprites.js', 'js/games/bouncer/tuning.js',
+  'js/games/bouncer/view-grey.js', 'js/games/bouncer/view.js', 'js/games/lightsout/rng.js', 'js/ui/dom.js'];
+
+test('ZERO SERVER CALLS: the lab\'s whole module graph is thirteen files — no database, no /api, no room, no report; the ONE fetch is the guests\' pack (static files); this browser keeps two keys', () => {
+  const seen = graphOf(`${BN}lab.js`);
+  assert.deepEqual([...seen].sort(), LAB_GRAPH, 'thirteen modules: the engine, the two views, the pack\'s loader, THE READABILITY TEST, the art\'s credits, the shell\'s element helper (+ the settings it reads) and the dice');
+  // THE ART'S CREDITS are ON the page (CC BY): every line of credits.js, in the panel — as text (the page links to nothing)
+  assert.match(code(`${BN}lab.js`), /BOUNCER_CREDITS\.map\(c => h\('p\.bn-line-p', `\$\{c\.title\} — \$\{c\.by\} — \$\{c\.licence\} — \$\{c\.link\}`\)\)/);
   for (const f of [...seen].filter(x => x.startsWith(BN))) {
     const src = code(f);
-    assert.doesNotMatch(src, /initFirebase|firebase|profile\/api|\/api\/|sendBeacon|XMLHttpRequest|WebSocket|EventSource|reportError|errlog|[^a-zA-Z.]fetch\(|import\(/, `${f}: no database, no /api, no report, no fetch, nothing loaded later`);
+    assert.doesNotMatch(src, /initFirebase|firebase|profile\/api|\/api\/|sendBeacon|XMLHttpRequest|WebSocket|EventSource|reportError|errlog/, `${f}: no database, no /api, no report`);
     assert.doesNotMatch(src, /method:\s*'POST'/, `${f}: nothing posted`);
+    const fetches = [...src.matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]), later = [...src.matchAll(/[^a-zA-Z.]import\(([^)]*)\)/g)].map(m => m[1]);
+    assert.deepEqual(fetches, f === `${BN}sprites.js` ? ['PACK_URL + name'] : [], `${f}: no fetch — but the pack's loader's ONE (GET, this site's own static files)`);
+    assert.deepEqual(later, [], `${f}: nothing loaded later (a lazy module would need THE SKEW WRAPPER, whose check asks /api/time)`);
   }
+  assert.match(code(`${BN}sprites.js`), /export const PACK_URL = '\/assets\/bouncer\/';/, 'the pack lives under /assets/bouncer/ (an absolute path of this site: cached like every asset)');
+  assert.match(code(`${BN}lab.js`), /if \(READ\) startRead\(app, q\);\s*else boot\(\);/, 'THE READABILITY TEST: the same page, another start');
   const lab = code(`${BN}lab.js`), keys = [...lab.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
   assert.deepEqual([...new Set(keys)].sort(), ['BEST_KEY', 'HOW_KEY']);
   assert.match(lab, /const HOW_KEY = 'bn:how:off', BEST_KEY = 'bn:lab:best';/);
   for (const m of lab.matchAll(/localStorage\.[a-zA-Z]+\(/g)) assert.match(lab.slice(Math.max(0, m.index - 160), m.index), /try \{[^}]*$/, 'every read / write of the device\'s store is inside a try (private mode)');
   assert.match(lab, /let seed = fixedSeed \? Number\(q\.get\('seed'\)\) : 1 \+ Math\.floor\(Math\.random\(\) \* 999999\);/, 'the LAB picks a night — the one Math.random on the page, never the engine\'s');
-  assert.equal([...(code(`${BN}lab.js`) + code(`${BN}view.js`)).matchAll(/Math\.random/g)].length, 1);
+  assert.equal([...(code(`${BN}lab.js`) + code(`${BN}view.js`) + code(`${BN}view-grey.js`) + code(`${BN}sprites.js`)).matchAll(/Math\.random/g)].length, 1);
 });
 
 test('THE INPUT: the two halves by pointerdown (never click on a plain area), non-passive + prevented; THE LOCK holds a tap, a pause drops it', () => {
@@ -73,7 +91,7 @@ test('THE INPUT: the two halves by pointerdown (never click on a plain area), no
 });
 
 test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks by SHAPE · the speed bar), the sign, the halves, the cards — and NIGHT ONLY', () => {
-  const lab = code(`${BN}lab.js`), view = code(`${BN}view.js`), css = read('css/bouncer-lab.css');
+  const lab = code(`${BN}lab.js`), view = code(`${BN}view.js`), grey = code(`${BN}view-grey.js`), css = read('css/bouncer-lab.css');
   assert.match(lab, /strikeEls = \[h\('span\.bn-strike'\), h\('span\.bn-strike'\), h\('span\.bn-strike'\)\]/);
   assert.match(css, /\.bn-strike \{[^}]*border: 2px solid #fff;/); assert.match(css, /\.bn-strike\.is-on::before, \.bn-strike\.is-on::after \{/, 'filled = used: a filled box WITH a cross — never the colour alone');
   assert.match(lab, /h\('span', 'STREAK'\), multEl, h\('div\.bn-meter', meterI\)/); assert.match(lab, /h\('div\.bn-speed', h\('div\.bn-speed-bar', speedI\), speedT\)/);
@@ -85,11 +103,16 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks
   assert.match(lab, /howOk\.addEventListener\('click', \(\) => \{ if \(howBox\.checked\) \{ howOff = true; try \{ localStorage\.setItem\(HOW_KEY, '1'\); \}/);
   assert.match(lab, /else if \(!howOff \|\| q\.get\('how'\) === '1'\) setState\('how'\); else showNight\(\);/, 'before the first-ever run');
   // BANNED TONIGHT: only in its 2 s (never behind a card, never again in the run)
-  assert.match(view, /if \(R\.ph === PH_INTRO && live\) \{ bannedBig\(R\); return; \}/); assert.match(lab, /if \(ev & EV_START\) \{ banned\.hidden = true; sign\.classList\.remove\('is-wait'\); \}/);
+  for (const v of [view, grey]) assert.match(v, /if \(R\.ph === PH_INTRO && live\) \{ bannedBig\(R\); return; \}/);
+  assert.match(lab, /if \(ev & EV_START\) \{ banned\.hidden = true; sign\.classList\.remove\('is-wait'\); \}/);
   // THE FRESH-EYES FIXES: only the rope guest + the NEXT guest are in colour (a far guest's bright prop is never mistaken for the rope
   // guest's) · a pair at the rope says BOTH MUST PASS · the dark sign says the last rule still counts · each troublemaker's traits under them
-  assert.match(view, /if \(k >= 2\) party\(i, xi, si, k === SLOTS - 1 \? p256 : 256, true\);/); assert.match(view, /const FAR = 31;/);
-  assert.match(view, /else if \(k === 1\) \{ if \(p256 < 256\) party\(i, xi, si, 256, true\); if \(p256 > 0\) party\(i, xi, si, p256, false\); \}/, 'stepping into "next": the colours come up');
+  assert.match(grey, /if \(k >= 2\) party\(i, xi, si, k === SLOTS - 1 \? p256 : 256, true\);/); assert.match(grey, /const FAR = 31;/);
+  assert.match(grey, /else if \(k === 1\) \{ if \(p256 < 256\) party\(i, xi, si, 256, true\); if \(p256 > 0\) party\(i, xi, si, p256, false\); \}/, 'stepping into "next": the colours come up');
+  // … the sprite view keeps the rule: from the third spot back = the pack's grey silhouettes (`far`), never a sprite in colour
+  assert.match(view, /if \(k >= 2\) party\(i, xi, si, k === SLOTS - 1 \? p256 : 256, true, M_IDLE, 0\);/);
+  assert.match(view, /else if \(k === 1\) \{ if \(p256 < 256\) party\(i, xi, si, 256, true, M_IDLE, 0\); if \(p256 > 0\) party\(i, xi, si, p256, false, mode, q1024\); \}/);
+  assert.match(view, /if \(far\) \{\s*if \(SIL\[b\] === null\) return;\s*C\.setTransform\(sx, 0, 0, S, gx, gy\);\s*C\.drawImage\(SIL\[b\], /, 'a far guest = ONE drawImage of their silhouette');
   assert.match(lab, /pairEl = h\('span\.bn-pair', \{ hidden: true \}, 'A PAIR: BOTH MUST PASS'\)/); assert.match(lab, /h\('span', 'the last rule still counts'\)/);
   assert.match(lab, /banW\.classList\.toggle\('is-two', two\);/); assert.ok(read(`${BN}lab.js`).includes('Two at the rope together? BOTH must pass.'));
   // the buzzer stands exactly as long as the line does
@@ -98,11 +121,11 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks
   for (const s of ['THREE STRIKES', 'Guests let in', 'Turned away', 'Best streak', 'PLAY AGAIN']) assert.ok(lab.includes(s), `the end card: ${s}`);
   assert.match(lab, /eCause\.textContent = `\$\{r\.wrongs\} wrong call/); assert.match(lab, /eWhy\.textContent = `The last strike: \$\{lastStrike\}\. \$\{lastWhy\}`;/);
   // NIGHT ONLY: the page never reads THE GAME LOOK
-  assert.doesNotMatch(lab + view, /kit\/look|currentLook|data-look|dataset\.look|ns:look|sunUp/, 'the game ignores THE GAME LOOK (the owner\'s deliberate exception)');
+  assert.doesNotMatch(lab + view + grey + code(`${BN}sprites.js`) + code(`${BN}lab-read.js`), /kit\/look|currentLook|data-look|dataset\.look|ns:look|sunUp/, 'the game ignores THE GAME LOOK (the owner\'s deliberate exception)');
   // motion: transform + opacity only; reduced motion respected
   for (const k of css.matchAll(/@keyframes [\w-]+ \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)) for (const d of k[1].matchAll(/\{([^}]*)\}/g)) for (const p of d[1].split(';').map(x => x.trim()).filter(Boolean)) assert.match(p, /^(opacity|transform):/, `a keyframe animates ${p}`);
   for (const t of css.matchAll(/transition: ([^;]+);/g)) assert.match(t[1], /^(none$|(transform|opacity)[ ,])/, `a transition of ${t[1]}`);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{/); assert.match(view, /reduced = matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{/); for (const v of [view, grey]) assert.match(v, /reduced = matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
   assert.doesNotMatch(css, /:hover/, 'no hover style on a touch page');
 });
 
@@ -121,23 +144,36 @@ test('NO PILLS: every button is the shell\'s end-screen BAR (a rounded rectangle
 });
 
 test('ZERO GARBAGE IN PLAY, as source: the frame, the figure and the loop build no array, no object, no closure, no string', () => {
-  const view = code(`${BN}view.js`), lab = code(`${BN}lab.js`);
+  const view = code(`${BN}view.js`), grey = code(`${BN}view-grey.js`), lab = code(`${BN}lab.js`);
   const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, `${from} … ${to}`); return src.slice(a, b); };
-  const fig = cut(view, 'function drawFigure(', 'export function createView('), party = cut(view, 'function party(', 'const ease ='), frame = cut(view, 'function frame(', 'function sign(rule'), loop = cut(lab, 'function loop(now)', 'function press(side, e)'), one = cut(lab, 'function oneTick(now)', 'function loop(now)');
-  for (const [name, src] of [['drawFigure', fig], ['a party', party], ['the frame', frame], ['the loop', loop.replace(/if \(!panel\.hidden[^\n]*\n/, '')], ['a tick', one]]) {
+  const fig = cut(grey, 'function drawFigure(', 'const MAIN_OF ='), rope = cut(grey, 'function drawRope(', 'function paintSign('), party = cut(grey, 'function party(', 'const ease ='), frame = cut(grey, 'function frame(', 'function sign(rule'), loop = cut(lab, 'function loop(now)', 'function press(side, e)'), one = cut(lab, 'function oneTick(now)', 'function loop(now)');
+  // THE SPRITE VIEW: one thing worn + one guest · a party · the rope + the frame + the troublemaker
+  const sGuest = cut(view, 'function worn(k)', 'function party('), sParty = cut(view, 'function party(', 'const ease ='), sFrame = cut(view, 'function ropeAcross(open)', 'function pose(n2');
+  for (const [name, src] of [['drawFigure', fig], ['the drawn rope', rope], ['a party (grey)', party], ['the frame (grey)', frame], ['a guest', sGuest], ['a party', sParty], ['the frame', sFrame], ['the loop', loop.replace(/if \(!panel\.hidden[^\n]*\n/, '')], ['a tick', one]]) {
     assert.doesNotMatch(src, /=>/, `${name}: no closure`);
     assert.doesNotMatch(src, /`/, `${name}: no built string`);
     assert.doesNotMatch(src, /\[\s*\.\.\.|\.map\(|\.filter\(|\.slice\(|new [A-Z]|= \{ |= \[|\(\{/, `${name}: no array, no object`);
     assert.doesNotMatch(src, /getBoundingClientRect|clientWidth|clientHeight|offsetWidth|getComputedStyle/, `${name}: never reads layout`);
   }
-  assert.match(view, /let fP = 0, fOnly = -1;/, 'the figure\'s scratch is the module\'s');
+  assert.match(grey, /let fP = 0, fOnly = -1;/, 'the figure\'s scratch is the module\'s');
+  assert.match(view, /let cB = 0, cF = 0, cX = 0, cY = 0, cS = 1, cSX = 1, cMoved = 0;/, 'the guest being drawn: scratch numbers, never an object');
+  // a sprite goes to the canvas as WHOLE numbers read from the pack's tables: one transform a guest, one drawImage a thing
+  assert.match(view, /C\.drawImage\(IMG\[SP\[o\]\], SP\[o \+ 1\], SP\[o \+ 2\], SP\[o \+ 3\], SP\[o \+ 4\], SP\[o \+ 5\], SP\[o \+ 6\], SP\[o \+ 7\], SP\[o \+ 8\]\);/);
+  assert.match(view, /C\.drawImage\(IMG\[slot\], PR\[o \+ 1\], PR\[o \+ 2\], PR\[o \+ 3\], PR\[o \+ 4\], PR\[o \+ 5\], PR\[o \+ 6\], PR\[o \+ 7\], PR\[o \+ 8\]\);/);
+  const sprites = code(`${BN}sprites.js`);
+  assert.match(sprites, /SP: new Int32Array\(NB \* NF \* SPN\)\.fill\(-1\), PR: new Int32Array\(NB \* NK \* PRN\)\.fill\(-1\), RK: new Int8Array\(NB \* NK \* NF\), RM: new Float32Array\(NB \* NK \* NF \* 4\),/, 'the pack = flat typed tables, made once');
+  assert.match(sprites, /function silhouettes\(P\) \{/); assert.match(sprites, /c\.globalCompositeOperation = 'source-in'; c\.fillStyle = SIL_COL;/, 'ONE grey silhouette a guest, made at load');
+  assert.doesNotMatch(sGuest + sParty + sFrame, /createElement|getContext|source-in/, 'never a bitmap made in a frame');
   assert.match(lab, /const NUM = new Float64Array\(4\), ACC = 0, LAST = 1, PANEL_AT = 2;/, 'the clocks live in a typed array');
   assert.match(lab, /const Q = new Int8Array\(8\); let qH = 0, qN = 0;/);
   // the three canvases: the street once a night, the sign once a rule, the line every frame
-  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintStreet\(\); \}/);
+  assert.match(grey, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintStreet\(B, G, N\.seed, weather\); \}/);
+  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintBg\(\); \}/);
+  assert.match(view, /if \(P\.door\) \{ D\.setTransform\(1, 0, 0, 1, 0, 0\); D\.clearRect\(0, 0, door\.width, door\.height\); D\.drawImage\(P\.door, 0, 0, door\.width, door\.height\); \}/, 'the doorway: painted at a resize, its own layer');
+  assert.equal([...view.matchAll(/D\.drawImage/g)].length, 1, '… never in a frame');
   assert.equal([...lab.matchAll(/view\.sign\(/g)].length, 3, 'the sign is painted at a rule change, a resize and — under SAME AS LAST only — as a guest steps up; never a frame');
   assert.match(lab, /if \(ruleSame\(R\.rule\)\) view\.sign\(R\.rule, lastProp\(\)\);/, 'SAME AS LAST: the sign shows the last guest\'s prop');
-  assert.match(view, /G\.dpr = Math\.min\(opts\.dpr \|\| 2, Math\.max\(1, window\.devicePixelRatio \|\| 1\)\);/, 'the canvases draw at 2× at most');
+  for (const v of [view, grey]) assert.match(v, /G\.dpr = Math\.min\(opts\.dpr \|\| 2, Math\.max\(1, window\.devicePixelRatio \|\| 1\)\);/, 'the canvases draw at 2× at most');
 });
 
 test('THE REPLAY LINE + THE PANEL: after every run replay(seed, calls, conf) is compared with the live run; a difference is RED and opens the panel', () => {
@@ -149,5 +185,158 @@ test('THE REPLAY LINE + THE PANEL: after every run replay(seed, calls, conf) is 
   assert.match(lab, /const line = `bn1\.\$\{seed\.toString\(36\)\}\.f\$\{family < 0 \? 'x' : family\}h\$\{house < 0 \? 'x' : house\}m\$\{mode\}r\$\{T\.from\.toString\(36\)\}s\$\{T\.speedPct\.toString\(36\)\}\.\$\{packLog\(log\)\}`;/, 'a run as ONE string');
   assert.match(lab, /const panel = h\('div\.bn-panel', \{ id: 'bn-panel', hidden: true \}/, 'closed by default');
   for (const k of ['seed', 'house', 'family', 'layer', 'speed', 'clock', 'bot', 'auto', 'how', 'panel', 'dpr']) assert.ok(read(`${BN}lab.js`).includes(`?${k}=`), `the header names ?${k}=`);
+  for (const k of ['?grey', '?read']) assert.ok(read(`${BN}lab.js`).includes(k), `the header names ${k}`);
+  assert.match(lab, /THE GUESTS: \$\{p\.guests\.length\} of 7 in the pack/, 'the panel: the pack — who is in it, the first load\'s size + time');
+  assert.match(lab, /the first load: \$\{p\.firstFiles\} files · \$\{mb\(p\.firstBytes\)\} MB · \$\{p\.firstMs\} ms/);
   for (const s of ['FORCE A HOUSE RULE', 'FORCE A PROP FAMILY', 'JUMP TO A RULE LAYER', 'SPEED ×', 'THE FEEL METER', 'THE REPLAY LINE', 'PRESS → DRAWN']) assert.ok(lab.includes(s), `the panel: ${s}`);
+});
+
+// ---- THE GUESTS' PACK (B2a): assets/bouncer/guests.json + its atlases against what the view asks for
+const PACK = 'assets/bouncer/';
+const manifest = () => JSON.parse(read(`${PACK}guests.json`));
+/** a WebP's size from its header (VP8X · VP8 · VP8L) */
+function webpSize(file) {
+  const b = readFileSync(new URL(`../${file}`, import.meta.url));
+  assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP', `${file} is a WebP`);
+  const kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+  assert.fail(`${file}: an unknown WebP (${kind})`);
+}
+
+test('THE PACK\'S KEYS: the view\'s numbers ARE the manifest\'s names — 26 body frames, the engine\'s props by their own index, the nine traits', () => {
+  assert.equal(FRAME_KEYS.length, NF); assert.equal(PROP_KEYS.length, NK);
+  assert.deepEqual(FRAME_KEYS.slice(0, 6), ['n-idle', 'r-idle', 'rl-idle', 'n-idle@r', 'r-idle@r', 'rl-idle@r'], 'an arm state\'s idle, then the same at THE ROPE\'s size');
+  assert.equal(FRAME_KEYS[F_ROPE], 'n-idle@r'); assert.equal(FRAME_KEYS[F_WALK], 'n-walk0'); assert.equal(FRAME_KEYS[F_WALK + 5], 'n-walk5'); assert.equal(FRAME_KEYS[F_AWAY], 'away0'); assert.equal(FRAME_KEYS[F_AWAY + 6], 'away6'); assert.equal(FRAME_KEYS[F_IN], 'in0'); assert.equal(FRAME_KEYS[F_IN + 6], 'in6');
+  // a prop's sprite number = its engine index; the four OUTFITS are not prop sprites: they are OVERLAYS of the body's frame
+  PROPS.forEach((p, i) => assert.equal(PROP_KEYS[i], p.slot === SL_TORSO ? '' : p.id, `prop ${i} (${p.id})`));
+  assert.equal(PROP_KEYS[K_GLOW_L], 'glow-l'); assert.equal(PROP_KEYS[K_PHONE_L], 'phone-l');
+  assert.deepEqual(PROP_KEYS.slice(K_TRAIT), ['mohawk', 'afro', 'pigtails', 'roundglasses', 'moustache', 'facepaint', 'scarf', 'bowtie', 'chain'], 'the traits: 23 + area × 3 + trait − 1 (tuning.js TRAITS\' order)');
+  assert.deepEqual(ATLAS_KEYS, ['a', 'rl', 'p', 'ph', 'o', 't'], 'the body · both arms up · the props · the hand things · the outfits · the tint layer');
+  // THE OUTFITS (engine props 4–7, in that order) = overlays '<frame>+<outfit>' for the two idle frames (+ '@r'); THE TINT LAYER = '<frame>+<key>'
+  assert.deepEqual(OUTFIT_KEYS, PROPS.filter(p => p.slot === SL_TORSO).map(p => p.id)); assert.deepEqual(OUTFIT_FRAMES, ['n-idle', 'r-idle', 'n-idle@r', 'r-idle@r']);
+  assert.equal(layerKey('n-idle', 'hoodie'), 'n-idle+hoodie'); assert.equal(layerKey('r-idle@r', 'hoodie'), 'r-idle+hoodie@r'); assert.equal(layerKey('away3', 'tee'), 'away3+tee'); assert.equal(TINT_MAX, 2);
+  const view = code(`${BN}view.js`), sprites = code(`${BN}sprites.js`);
+  // the draw order over the body: its tint (the guest's colour: colours[hue % n]) → the outfit's overlay → what they wear
+  const order = ['C.drawImage(IMG[SP[o]],', 'C.drawImage(TINT[b * TINT_MAX + ((look >> 3) & 7) % NT[b]],', 'C.drawImage(IMG[OV[ov]],', 'if (neckT) worn('].map(x => view.indexOf(x));
+  assert.ok(order.every(x => x > 0) && order.join() === [...order].sort((a, b) => a - b).join(), 'the body → the tint layer → the outfit → the props');
+  // a guest in an outfit has the idle frames only: the walk up + the way out are the idle (+ the bob)
+  assert.match(view, /const dressed = fit >= 0 && arm < 2 && OV\[\(\(b \* NO \+ fit\) \* NF \+ arm\) \* SPN\] >= 0;\s*if \(dressed\) f = -1;\s*else if \(mode >= M_AWAY\) \{/);
+  assert.match(view, /if \(mode === M_WALK && \(arm > 0 \|\| dressed\) && !reduced\) gy -=/);
+  // the tinted copies: made at LOAD (multiply, then the atlas's own alpha back), at most TINT_MAX a guest — never in a frame
+  assert.match(sprites, /c\.globalCompositeOperation = 'multiply'; c\.fillStyle = col; c\.fillRect\(0, 0, w, h\);\s*c\.globalCompositeOperation = 'destination-in'; c\.drawImage\(atlas, 0, 0\);/);
+  assert.match(sprites, /if \(out\.length >= TINT_MAX \|\| /); assert.doesNotMatch(view, /multiply|destination-in|createElement\('canvas'\)[^;]*;[^\n]*fillStyle = col/);
+  // a night's own atlases: HANDS NIGHT's both-arms frames + hand things · JACKET NIGHT's outfits — fetched on that night only
+  assert.match(sprites, /export const NEED_HANDS = 1, NEED_JACKET = 2, NEED_ALL = 3;\s*const NEED_OF = \[0, NEED_HANDS, 0, NEED_HANDS, NEED_JACKET, 0\];/);
+  assert.match(sprites, /if \(at\[ATLAS_KEYS\[a\]\] && \(need & NEED_OF\[a\]\) === NEED_OF\[a\]\) want\.push\(at\[ATLAS_KEYS\[a\]\]\);/);
+  assert.match(code(`${BN}lab.js`), /const fam = FAMILIES\[R\.N\.family\]\.id, need = fam === 'hands' \? NEED_HANDS : fam === 'jacket' \? NEED_JACKET : 0;/);
+});
+
+test('THE PACK ON DISK: every atlas the manifest names is there; every sprite lies inside its atlas; every prop has its bone on the frame it was rendered on', () => {
+  const man = manifest(), names = Object.keys(man.guests);
+  assert.ok(man.pxm > 0 && man.eye > 0 && names.length >= 1, 'a pack: pxm, eye, guests');
+  for (const n of names) assert.ok(BODIES.includes(n), `${n} is one of the cast`);
+  const sizes = new Map(), sizeOf = f => { if (!sizes.has(f)) sizes.set(f, webpSize(PACK + f)); return sizes.get(f); };
+  const inside = (v, at, what) => { const [w, h] = sizeOf(at); assert.ok(v[1] >= 0 && v[2] >= 0 && v[3] > 0 && v[4] > 0 && v[1] + v[3] <= w && v[2] + v[4] <= h && v[7] > 0 && v[7] <= 1000, `${what}: [${v.slice(1, 5)}] inside ${at} (${w} × ${h})`); };
+  for (const n of names) {
+    const g = man.guests[n];
+    assert.ok(g.tall > 1 && g.tall < 2.2, `${n}: tall ${g.tall} m`);
+    for (const a of Object.keys(g.atlas)) { assert.ok(ATLAS_KEYS.includes(a), `${n}: atlas key ${a}`); assert.ok(existsSync(new URL(`../${PACK}${g.atlas[a]}`, import.meta.url)), `${n}: ${g.atlas[a]} is there`); assert.ok(statSync(new URL(`../${PACK}${g.atlas[a]}`, import.meta.url)).size > 1000); }
+    const frames = Object.keys(g.sprites).filter(k => !k.includes('+'));
+    for (const [key, v] of Object.entries(g.sprites)) {
+      assert.ok(g.atlas[v[0]], `${n} ${key}: its atlas '${v[0]}' is named`); inside(v, g.atlas[v[0]], `${n} ${key}`);
+      if (!key.includes('+')) { assert.equal(v[0], key.startsWith('rl-') ? 'rl' : 'a', `${n} ${key}: a body frame — the both-arms ones (and only they) in HANDS NIGHT's atlas`); continue; }
+      // a LAYER over a body frame: an OUTFIT's overlay ('<frame>+<outfit>', atlas 'o', the idle frames only) or the TINT layer ('<frame>+<key>', atlas 't')
+      const [frame, rest] = key.split('+'), layer = rest.replace('@r', ''), base = frame + (rest.endsWith('@r') ? '@r' : '');
+      assert.ok(frames.includes(base), `${n} ${key}: a layer of a body frame that is there (${base})`);
+      if (OUTFIT_KEYS.includes(layer)) { assert.equal(v[0], 'o', `${n} ${key}: an outfit → JACKET NIGHT's atlas`); assert.ok(OUTFIT_FRAMES.includes(base), `${n} ${key}: outfits are rendered for the idle frames only`); }
+      else { assert.ok(g.tint && g.tint.key === layer, `${n} ${key}: a layer that is an outfit or the guest's tint`); assert.equal(v[0], 't', `${n} ${key}: the tint layer → its own atlas`); }
+    }
+    // a guest whose outfits are packed has all sixteen: four outfits × n-idle / r-idle × the line's size / the rope's
+    // THE BAN TABLE and the pack agree: an outfit a body never wears is NOT packed (scripts/bouncer-render/bn_common.py#OUTFIT_SKIP),
+    // every other one is there whole — n-idle / r-idle × the line's key / the rope's
+    const bi = BODIES.indexOf(n), TOP_BIT = { leather: 4, hoodie: 5, hawaiian: 6, tracksuit: 7 };
+    for (const o of OUTFIT_KEYS) {
+      const banned = (BAN[bi] >> TOP_BIT[o]) & 1, have = OUTFIT_FRAMES.filter(f => g.sprites[layerKey(f, o)]).length;
+      if (banned) assert.equal(have, 0, `${n} never wears ${o} (THE BAN TABLE): it is not in the pack`);
+      else if (g.atlas.o) assert.equal(have, OUTFIT_FRAMES.length, `${n}: every sprite of ${o} (${OUTFIT_FRAMES.map(f => layerKey(f, o)).join(' · ')})`);
+    }
+    if (!g.atlas.o) assert.ok(!Object.keys(g.sprites).some(k => OUTFIT_KEYS.includes(k.split('+')[1]?.replace('@r', ''))), `${n}: no outfit sprite without its atlas`);
+    // a guest with a TINT (a plain garment the game colours): its colours, its atlas, and the layer on EVERY body frame they have
+    if (g.tint) {
+      assert.ok(typeof g.tint.key === 'string' && /^[a-z]+$/.test(g.tint.key) && !OUTFIT_KEYS.includes(g.tint.key), `${n}: the tint's key`);
+      assert.ok(Array.isArray(g.tint.colours) && g.tint.colours.length >= 1 && g.tint.colours.every(c => /^#[0-9a-f]{6}$/i.test(c)), `${n}: the tint's colours (#rrggbb)`);
+      assert.ok(g.atlas.t, `${n}: the tint's atlas ('t') is named`);
+      for (const f of frames) assert.ok(g.sprites[layerKey(f, g.tint.key)], `${n}: the tint layer of ${f} (${layerKey(f, g.tint.key)})`);
+    }
+    for (const [key, p] of Object.entries(g.props)) {
+      assert.ok(g.atlas[p.s[0]], `${n} ${key}: its atlas '${p.s[0]}' is named`); inside(p.s, g.atlas[p.s[0]], `${n} ${key}`);
+      assert.ok(['n-idle', 'r-idle', 'rl-idle'].includes(p.ref), `${n} ${key}: rendered on ${p.ref}`);
+      const A = g.anchors[p.ref] && g.anchors[p.ref][p.bone];
+      assert.ok(Array.isArray(A) && A.length === 4 && A[3] > 0, `${n} ${key}: its bone ${p.bone} has an anchor on ${p.ref}`);
+      // what a night that is NOT hands night shows must be in the atlases that night loads
+      const hands = ['umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'glow-l', 'phone-l'].includes(key);
+      assert.equal(p.s[0], hands ? 'ph' : 'p', `${n} ${key}: ${hands ? 'a hand thing → HANDS NIGHT\'s atlas' : 'in the props atlas every night loads'}`);
+    }
+  }
+  if (man.front) for (const part of ['street', 'door', 'rope']) if (man.front[part]) assert.ok(existsSync(new URL(`../${PACK}${man.front[part].file}`, import.meta.url)), `THE FRONT: ${man.front[part].file} is there`);
+});
+
+test('THE PACK IS COMPLETE: for every guest in the manifest — every body frame, every prop + trait sprite the view asks for, and a bone to ride on every frame', () => {
+  const man = manifest(), miss = [];
+  for (const n of Object.keys(man.guests)) {
+    const g = man.guests[n], gone = [];
+    for (const key of FRAME_KEYS) { if (!g.sprites[key]) gone.push(key); else if (g.tint && !g.sprites[layerKey(key, g.tint.key)]) gone.push(layerKey(key, g.tint.key)); }
+    for (const key of PROP_KEYS) if (key && !g.props[key]) gone.push(`prop ${key}`);
+    const bones = [...new Set(Object.values(g.props).map(p => p.bone))];
+    for (const key of FRAME_KEYS.filter(k => !k.includes('@r'))) { const a = g.anchors[key]; if (g.sprites[key] && (!a || bones.some(b => !a[b]))) gone.push(`anchors of ${key}`); }
+    if (gone.length) miss.push(`${n}: ${gone.join(' · ')}`);
+  }
+  assert.equal(miss.length, 0, `the pack is missing —\n  ${miss.join('\n  ')}`);
+});
+
+test('THE READABILITY TEST (/bouncer-lab?read): ONE guest + ONE prop flashed, real buttons, a mark with every colour, never a banned pair; the tally on this phone', () => {
+  const src = code(`${BN}lab-read.js`), css = read('css/bouncer-lab.css');
+  assert.match(src, /const KEY = 'bn:read:v1', LOW = 70,/, 'the tally\'s key; a cell under 70 % is marked');
+  assert.match(src, /ANSWERS = PROPS\.map\(\(_, i\) => i\)\.filter\(i => bodies\.some\(b => can\(i, b\)\)\)\.concat\(-1\);/, 'every rule prop some guest of the pack can show (the 17 — and the outfits once they are packed) + NOTHING');
+  assert.match(src, /const has = \(prop, body\) => \(PROPS\[prop\]\.slot === SL_TORSO \? pack\.OV\[\(body \* NO \+ prop - P_LEATHER\) \* NF \* SPN\] : pack\.PR\[\(body \* NK \+ prop\) \* PRN\]\) >= 0;\s*const can = \(prop, body\) => prop < 0 \|\| \(!\(BAN\[body\] & \(1 << prop\)\) && has\(prop, body\)\);/, 'never a pair THE BAN TABLE forbids, never a prop with no sprite');
+  assert.match(src, /ms = msQ != null && \/\^\\d\{2,4\}\$\/\.test\(msQ\) \? Math\.min\(2000, Math\.max\(50, Number\(msQ\)\)\) : 250;/, '?ms= (250 by default)');
+  assert.match(src, /const MODES = \[\['rope', 'AT THE ROPE'\], \['next', 'AS THE NEXT GUEST'\]\];/);
+  // real buttons + click (a plain area would need pointerdown: there is none here)
+  assert.deepEqual([...new Set([...src.matchAll(/(\w+)\.addEventListener\('(\w+)'/g)].map(m => m[2]))], ['click']);
+  assert.match(src, /ansBtns = ANSWERS\.map\(i => h\(`button\.bn-ans\$\{i < 0 \? '\.is-none' : ''\}`, \{ type: 'button', 'data-k': ID\(i\) \}, WORD\(i\)\)\);/);
+  for (const m of src.matchAll(/localStorage\.[a-zA-Z]+\(/g)) assert.match(src.slice(Math.max(0, m.index - 80), m.index), /try \{[^}]*$/, 'the device\'s store only inside a try (private mode)');
+  // right = green + ✓ · wrong = red + ✕: the MARK says it
+  assert.match(css, /\.bn-ans\.is-right::after \{ content: ' ✓';/); assert.match(css, /\.bn-ans\.is-wrong::after \{ content: ' ✕';/);
+  assert.match(css, /\.bn-ans \{[^}]*min-height: 48px;/); assert.match(css, /\.bn-read-mode, \.bn-read-tool \{ min-height: 44px;/);
+  assert.match(css, /\.bn-read-table td\.is-low \{ border: 2px solid var\(--bad\);/); assert.match(src, /c\[1\] \* 100 < LOW \* c\[0\] \? '!' : ''/, 'a low cell: framed + "!"');
+  // the top box sits where the rule sign does in play: the guest is the game's size
+  const box = sel => css.match(new RegExp(`\\${sel} \\{[^}]*\\}`))[0], geo = r => ['top', 'width', 'height'].map(k => new RegExp(`[ {]${k}: ([^;]+);`).exec(r)[1]).join(' | ');
+  assert.equal(geo(box('.bn-read-top')), geo(box('.bn-sign')), 'the same place + size as the sign');
+  assert.match(src, /function relayout\(\) \{ view\.layout\(top\.getBoundingClientRect\(\)\.bottom\);/);
+});
+
+// ---- THE PER-GAME BUDGET (tests/integration/game-budget.json → `bouncer`): what the guests COST a phone. THE BOUNCER has no cartridge
+// yet (no preload graph: game-budget.test reads only PRELOAD's games), so its lines are the art's own — the bytes on the wire and,
+// the one that bites on a phone, the DECODED size (every px of an atlas is 4 bytes once it is a bitmap). RAISING ANY NUMBER IS A
+// DECISION a pass names in its summary.
+test('THE PER-GAME BUDGET: the pack on the wire (all of it · an ordinary night\'s first load) and DECODED (an ordinary night · HANDS NIGHT · JACKET NIGHT) stay under their lines', () => {
+  const budget = JSON.parse(read('tests/integration/game-budget.json')).games.bouncer, man = manifest();
+  assert.ok(budget && budget.assetsKb > 0 && budget.firstKb > 0 && budget.decodedMb > 0 && budget.handsMb > 0 && budget.jacketMb > 0, 'the bouncer lines: assetsKb · firstKb · decodedMb · handsMb · jacketMb');
+  const kb = f => statSync(new URL(`../${PACK}${f}`, import.meta.url)).size / 1024, mb = f => { const [w, h] = webpSize(PACK + f); return w * h * 4 / 1e6; };
+  const always = [], hands = [], jacket = [];
+  for (const g of Object.values(man.guests)) for (const [k, f] of Object.entries(g.atlas)) (k === 'rl' || k === 'ph' ? hands : k === 'o' ? jacket : always).push(f);
+  const front = man.front ? ['street', 'door', 'rope'].filter(p => man.front[p]).map(p => man.front[p].file) : [];
+  const sum = (list, of) => list.reduce((s, f) => s + of(f), 0);
+  const all = sum([...always, ...hands, ...jacket, ...front], kb) + kb('guests.json'), first = sum([...always, ...front], kb) + kb('guests.json');
+  // (the tint copies are whole decoded atlases too: at most TINT_MAX a guest that has one)
+  const tints = Object.values(man.guests).filter(g => g.tint && g.atlas.t).reduce((s, g) => s + mb(g.atlas.t) * (Math.min(TINT_MAX, g.tint.colours.length) - 1), 0);   // (the copies; the near-white source is closed once they are made)
+  const dec = sum([...always, ...front], mb) + tints, decH = dec + sum(hands, mb), decJ = dec + sum(jacket, mb);
+  console.log(`     THE BOUNCER's pack: ${(all / 1024).toFixed(2)} MB on the wire (an ordinary night's first load ${(first / 1024).toFixed(2)} MB) · decoded ${dec.toFixed(0)} MB (HANDS NIGHT ${decH.toFixed(0)} · JACKET NIGHT ${decJ.toFixed(0)})`);
+  assert.ok(all <= budget.assetsKb, `assets/bouncer is ${all.toFixed(0)} KB (the line: ${budget.assetsKb})`);
+  assert.ok(first <= budget.firstKb, `an ordinary night's first load is ${first.toFixed(0)} KB (the line: ${budget.firstKb})`);
+  assert.ok(dec <= budget.decodedMb, `an ordinary night decodes to ${dec.toFixed(0)} MB (the line: ${budget.decodedMb})`);
+  assert.ok(decH <= budget.handsMb, `HANDS NIGHT decodes to ${decH.toFixed(0)} MB (the line: ${budget.handsMb})`);
+  assert.ok(decJ <= budget.jacketMb, `JACKET NIGHT decodes to ${decJ.toFixed(0)} MB (the line: ${budget.jacketMb})`);
 });
