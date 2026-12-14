@@ -1641,3 +1641,24 @@ anything else is built: is turning guests away / letting them in by a changing d
 - Phone first (390 / 402 / 430 pt upright, unzoomed). NO PILLS. 60 fps on an iPhone; transform / opacity only in the DOM; zero garbage in the play
   loop.
 - **THE PASSES:** B1 THE LAB (the engine, the sim, the grey-box lab page — `/bouncer-lab`) → B2 THE LOOK + THE SOUND → B3 THE DAILY → B4 THE ROOM.
+
+### THE BOUNCER — B2a: THE GUESTS (Dec 14 — the owner's decisions; the pass: docs/games/passes/bouncer-b2a.md)
+- **B1's OPEN FOR BEN, answered:** NO speed bonus — a fast call scores the same ("rewards fast readers" = you may tap early, and fast players
+  already go further). SAME AS LAST keeps B1's tweak (the sign shows the last guest's prop) for now; the owner judges it in play. Pairs: KEEP.
+- **B2 IS SPLIT:** **B2a THE GUESTS** (the seven guests + every prop rendered into sprites · the posts, rope + doorway · THE READABILITY TEST ·
+  the lab plays with them) → **B2b THE STREET** (the living scene, the rule sign's neon art, effects, sound, three refine passes on screenshots).
+- **THE GUESTS ARE RENDERED IN BLENDER** (installed on the beelink, free) at film quality — a NEW tool in the art pipeline, OFFLINE only (never
+  on the site), like the three.js bake: raw art under `NS_ART_SRC\bouncer` (else the owner's `Downloads\grok\bouncer`), only the rendered sprites
+  in git. Mixamo's raw files are royalty-free in games but may not be redistributed: they NEVER enter the repo.
+- **THE CAST:** SEVEN Blender Studio guests — Snow, Rain, Victoria, Ellie, Rex, Jay, Phil (CC BY 4.0; the credit lines on the site's CREDITS).
+  Variety = the props + hair / outfit / skin-tone variants. **THE READABILITY TEST decides which props go on which body** (a prop that does not
+  read instantly on a body is made bigger / brighter / placed better, or that prop × body is BANNED from the line — one table in the engine;
+  the phone drops out of the rules if it fails on most bodies).
+- **THE MOVES** a guest has: WALK UP (front, looping) · IDLE at the rope · THE SHOW (raise the wrist → hold) · TURNED AWAY (the dismissive
+  gesture → turn → walk off LEFT) · LET IN (a happy nod / small fist pump → walk past to the RIGHT into the bar). Tight frame counts; the game
+  moves / scales / fades between them.
+- **THE LIGHT = the target look** (`bouncer-ingame-mockup-v2.jpg`): a warm door-spill key from behind the camera, a MAGENTA rim on one side + a
+  CYAN rim on the other, a dim night-blue world; AgX. THE RULE PROPS read FIRST (slightly bigger than life + a thin bright edge glow).
+- **THE FRONT:** brass POSTS + a VELVET ROPE (built in Blender; the UNCLIP + the re-hook) and THE DOORWAY (brick jambs at both screen edges).
+- **THE LAB** plays with the real guests in front of Grok's STILL street layers; the grey-box stays as `?grey`; `/bouncer-lab?read` = the owner's
+  own readability test (a guest flashed ~¼ s, then "which rule prop?", a tally per prop × body).
