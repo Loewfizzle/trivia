@@ -53,7 +53,8 @@ def cut(im, res, bottom=None):
     return c, bb[0] - GROUND[0], bb[1] - GROUND[1]
 
 # THE RULE PROPS READ FIRST: the 21 things the sign can ask for get a thin bright edge (the troublemaker's traits do not)
-RULE_PROPS = {'cap', 'cowboy', 'headphones', 'sunglasses', 'umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'ticket', 'parrot', 'green', 'pink', 'blue', 'orange', 'vip'}
+RULE_PROPS = {'cap', 'cowboy', 'headphones', 'sunglasses', 'umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'ticket', 'parrot', 'red', 'yellow', 'green', 'blue', 'vip'}
+CUFF_KEYS = {'red', 'yellow', 'green', 'blue'}       # (B2a-FIX 2: neon bands — a halo in their own colour, like the glow sticks')
 HANDS_ONLY = {'umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone'}       # fetched on HANDS NIGHT only (the guest's '-ph' atlas)
 GLOW = 6
 def edge(im):
@@ -197,6 +198,12 @@ def main():
                 if key.replace('-l', '') == 'glow':      # GLOW STICKS GLOW: each stick's own colour, blurred wide under it (never a white edge alone)
                     halo = im.filter(ImageFilter.GaussianBlur(5)); halo.putalpha(halo.getchannel('A').point(lambda v: min(255, int(v * 1.6))))
                     halo.alpha_composite(im); im = halo
+                elif key in CUFF_KEYS:                    # A NEON BAND GLOWS IN ITS OWN COLOUR (B2a-FIX 2): its colour, blurred under it, a little wider than the edge
+                    # (its colour is graded to NEON before this: neon_bands.py — AgX washed yellow to peach)
+                    big = Image.new('RGBA', (im.width + 8, im.height + 8), (0, 0, 0, 0)); big.paste(im, (4, 4))
+                    halo = big.filter(ImageFilter.GaussianBlur(4.5)); halo.putalpha(halo.getchannel('A').point(lambda v: min(255, int(v * 1.9))))
+                    halo.alpha_composite(big); im = halo
+                    m = dict(m, x=m['x'] - 4, y=m['y'] - 4)
                 bb = im.getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
                 if not bb: continue
                 pad = GLOW if rule else 0

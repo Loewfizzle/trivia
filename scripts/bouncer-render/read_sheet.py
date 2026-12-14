@@ -25,7 +25,7 @@ TILE_H = int(arg('--tile', '610'))                     # (down past a short gues
 K = min((H - SIGN_B) / 1.51, W / 0.92); YH = H - (C.EYE - 0.48) * K
 GX, GY = C.FRAME_X * C.PX_M, C.Z1 * C.PX_M
 PROPS = ['cap', 'cowboy', 'headphones', 'sunglasses', 'leather', 'hoodie', 'hawaiian', 'tracksuit', 'umbrella', 'skateboard', 'balloon', 'boombox',
-         'glow', 'phone', 'ticket', 'parrot', 'green', 'pink', 'blue', 'orange', 'vip']
+         'glow', 'phone', 'ticket', 'parrot', 'red', 'yellow', 'green', 'blue', 'vip']
 TRAITS = ['mohawk', 'afro', 'bandana', 'roundglasses', 'moustache', 'beard', 'scarf', 'bowtie']
 OUTFITS = ('leather', 'hoodie', 'hawaiian', 'tracksuit')
 WANT = arg('--props', ','.join(PROPS + TRAITS)).split(',')

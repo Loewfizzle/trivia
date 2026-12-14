@@ -420,8 +420,10 @@ export function createGreyView(stage, signCanvas, opts = {}) {
   }
 
   function sign(rule, last = -1) { paintSign(signCanvas, S, G.dpr, rule, last, N ? N.family : 0); }
+  /** A RULE'S BEAT (B2a-FIX 2): the same drawn icons, BIG, on the lab's middle-of-the-screen card */
+  function signTo(canvas, rule, last = -1) { paintSign(canvas, canvas.getContext('2d'), G.dpr, rule, last, N ? N.family : 0); }
   /** (the lab swaps views when the guests fail to load: this one's canvases go) */
   function destroy() { bg.remove(); line.remove(); }
-  return { kind: 'grey', layout, night, frame, call, gone, sign, destroy, info: () => ({ kind: 'grey', w: line.width, h: line.height, dpr: G.dpr, u: G.u, head: G.head, hor: G.hor, rope: G.rope, signB: G.signB, W: G.W, H: G.H }), G };
+  return { kind: 'grey', layout, night, frame, call, gone, sign, signTo, destroy, info: () => ({ kind: 'grey', w: line.width, h: line.height, dpr: G.dpr, u: G.u, head: G.head, hor: G.hor, rope: G.rope, signB: G.signB, W: G.W, H: G.H }), G };
 }
 export { drawFigure, paintStreet, drawRope, paintSign, PROP_COL, ICON, SLOT_X, SLOT_S, SLOTS, PAIR_GAP, PAIR_S, LEAVE_MS };

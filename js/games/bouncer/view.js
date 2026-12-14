@@ -20,16 +20,20 @@
 //   index's parity, so the raised arm — the wristband, the ticket, the umbrella — is always on the OUTER side of the queue) + one
 //   drawImage for the body + one a thing they wear, every number of it a whole one read from the pack's tables. A prop on a frame it
 //   was not rendered on RIDES ITS BONE (the pack's ride matrix).
-//   THE TIMER: the rope's glow — a line of light along the rope that DRAINS FROM BOTH POSTS TO THE MIDDLE with the engine's own
-//   window for this party (R.wn / R.win: the speed, a pair, a new sign are all in it); its last third turns from cyan to red AND
-//   thicker (never by colour alone). THE RING: at a miss the deciding prop is ringed on the guest (a dashed ring where a missing prop
-//   would be) — the lab sets it (ring()), it pulses while THE MISS CARD is up.
+//   THE ROPE'S GLOW (B2a-FIX 2): decoration only — THE SHIFT CLOCK is the HUD's number (the per-guest drain is gone with the window).
+//   THE RING: at a miss the deciding prop is ringed on the guest (a dashed ring where a missing prop would be) — the lab sets it
+//   (ring()), it is held while THE MISS CARD is up (the whole 1.5 s pause: nothing moves behind it — not even the rain).
+//   THE LINE MOVES CLEAN (B2a-FIX 2): a guest who leaves is gone in 0.25 s (a short slide + a fade, drawn BEHIND everyone still in the
+//   line); the next party waits at its spot until then (the engine's `clear`), then walks up the middle as a grey silhouette and takes
+//   its colours — props and all — only once it is inside the doorway. A RULE'S BEAT: nobody at the rope, the line waits.
+//   THE WRIST IS PRESENTED (B2a-FIX 2): on WRISTBAND NIGHT every guest lifts the wrist (the raised-arm frame) — the band, the ticket or
+//   the bare wrist where the eye already is.
 //   Nothing in a frame builds an array, an object, a closure or a string.
 import { P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK, P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX, P_GLOW, P_PHONE, P_TICKET, P_PARROT,
-  P_RED, P_YELLOW, P_GREEN, P_BLUE, P_VIP, IN_AWAY, IN_LET, TA_HAIR, TA_FACE, TA_NECK, PROPS, BAN, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER } from './tuning.js';
+  P_RED, P_YELLOW, P_GREEN, P_BLUE, P_VIP, IN_AWAY, IN_LET, TA_HAIR, TA_FACE, TA_NECK, PROPS, BAN, FAMILIES, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER, SL_WRIST } from './tuning.js';
 import { LM, F_PAIR } from './night.js';
-import { PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ } from './engine.js';
-import { paintStreet, drawRope, paintSign, SLOTS, PAIR_S, LEAVE_MS } from './view-grey.js';
+import { PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ, clearOf } from './engine.js';
+import { paintStreet, drawRope, paintSign, SLOTS, PAIR_S } from './view-grey.js';
 import { NF, NK, NO, TINT_MAX, SPN, PRN, PTN, F_ROPE, F_WALK, N_WALK, F_AWAY, F_IN, N_EXIT, K_GLOW_L, K_PHONE_L, K_TRAIT, RIDE_NO, RIDE_MOVE,
   PT_FACE, PT_EYES, PT_TOP, PT_HAND_R, PT_WRIST_R, PT_SH_R, PT_SH_L, PT_NECK, PT_CHIN } from './sprites.js';
 
@@ -60,6 +64,11 @@ const GESTURE_OWN = true, N_GESTURE = 2;
 const ICON_BODIES = [0, 1, 4, 5, 6, 2, 3], ICON_GREY = '#3b3552';
 /** THE RING's dashes (made once: a frame builds no array) */
 const DASH = [7, 6], NODASH = [];
+/** THE LINE MOVES CLEAN (B2a-FIX 2): a leaver is gone in this long (ms) · the rope's unclip + clip back · how far a leaver slides (× W)
+ * · where on the walk up (0–1) the party is inside the doorway and its colours come up, and over how much of it */
+const LEAVE_MS = 250, ROPE_MS = 420, LEAVE_DX = 0.22, IN_AT = 0.5, IN_SPAN = 0.2;
+/** the sign's DARK icons (B2a-FIX 2): a black leather jacket / black sunglasses on the dark sign — a rim of light round them + a lift */
+const DARK_ICON = (1 << P_LEATHER) | (1 << P_SHADES);
 
 /** the arm state of an outfit: 0 = arms down · 1 = the right arm raised · 2 = both (a big thing AND a small one) */
 export const armOf = p => ((p & BIG) && (p & SMALL_L) ? 2 : p & RAISED ? 1 : 0);
@@ -88,7 +97,12 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   // the geometry (CSS px) — set by layout(), read by every frame (hor … sag: the DRAWN street + rope's numbers, B1's)
   const G = { W: 0, H: 0, Q: 0, dpr: 1, k: 1, yh: 0, kd: 1, signB: 0, u: 1, head: 0, hor: 0, rope: 0, xl: 0, xr: 0, ry: 0, postH: 0, ropeW: 7, ropeW2: 4, sag: 0, tf: 1 };
   let N = null, frameNo = 0, weather = 0, reduced = false;
-  const OLD = opts.old === true, NEXT_ALL = opts.old === true || opts.next === true;   // (`?next=colour`: the NEXT guest always in colour, props and all — B2a's, for the owner's A / B)
+  const OLD = opts.old === true, NEXT_ALL = opts.old === true || opts.next === true;
+  // (`?line=old`: B2a-FIX 1's line — the walk up starts as the leaver goes, in colour from its first step, a 0.36 s leave — the cover
+  //  test's RED side for the walk)
+  const OLD_LINE = opts.line === 'old';
+  let present = 0;   // WRISTBAND NIGHT: every guest lifts the wrist (armIn)
+  let rainNo = 0;    // the rain's own clock: it stands still while a miss holds the line   // (`?next=colour`: the NEXT guest always in colour, props and all — B2a's, for the owner's A / B)
   // the leaving guests (a pool of three: a quick thumb can have two on their way out): where they stood (x0 · x1 = a pair's second) + how big
   const L = [0, 1, 2].map(() => ({ on: 0, i: 0, side: 0, t0: 0, x0: 0, x1: 0, s: 1 }));
   let ropeAt = -1e9;
@@ -127,12 +141,14 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     B.fillStyle = '#05040f'; B.fillRect(0, 0, W, H);
     B.drawImage(P.street, (W - P.streetW * sc) / 2, yh - hz * sc, P.streetW * sc, P.streetH * sc);
   }
-  function night(n) { N = n; weather = n.weather; for (const l of L) l.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg(); }
+  function night(n) { N = n; weather = n.weather; present = FAMILIES[n.family].slot === SL_WRIST && !OLD ? 1 : 0; for (const l of L) l.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg(); }
 
   // ---- THE FIT of the party at the front (its FINAL place at the rope): from the pack's own boxes — a guest's body + everything they wear
   let eL = 0, eR = 0;   // a guest's reach left / right of their ground point ON SCREEN (master px) — ext()'s answer
   /** the frame a standing guest is drawn on (their arm state's idle; one whose atlas is not in steps down) */
-  function idleOf(b, p) { let arm = armOf(p); while (arm > 0 && SP[(b * NF + arm) * SPN] < 0) arm--; return arm; }
+  /** the arm state a guest is DRAWN in: their props' — and on WRISTBAND NIGHT the wrist lifted, band or not (THE WRIST IS PRESENTED) */
+  const armIn = p => (present && !(p & RAISED) ? 1 : armOf(p));
+  function idleOf(b, p) { let arm = armIn(p); while (arm > 0 && SP[(b * NF + arm) * SPN] < 0) arm--; return arm; }
   function ext(p, t, look, mir) {
     const b = look & 7, arm = idleOf(b, p), o = (b * NF + arm) * SPN;
     let x0 = SP[o + 5], x1 = SP[o + 5] + SP[o + 7];
@@ -147,6 +163,8 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   }
   // fit()'s answer: the party's scale · its guests' middles (CSS px) · its outer edges (CSS px) — kept for the party it was made for
   let fitFor = -1, fS = 1, fX0 = 0, fX1 = 0, fL = 0, fR = 0;
+  // the front party as the LAST FRAME drew it (the walk too): its middles, its scale, its colours' alpha (0 = a grey silhouette), its index
+  let dX0 = 0, dX1 = 0, dS = 1, dA = 256, dI = -1;
   function fit(i) {
     if (fitFor === i) return;
     fitFor = i;
@@ -231,7 +249,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     }
     // ---- which frame: leaving → the exit's (arms down) · walking up with the arms down → the walk · else the arm state's idle.
     // A guest in an OUTFIT (its overlay is in: JACKET NIGHT) has the idle frames only: they walk up on the idle + the bob, and leave on it.
-    let arm = armOf(p), f = -1;
+    let arm = armIn(p), f = -1;
     const fit = p & OUTFITS ? (p & (1 << P_LEATHER) ? 0 : p & (1 << P_HOODIE) ? 1 : p & (1 << P_HAWAII) ? 2 : 3) : -1;
     const dressed = fit >= 0 && arm < 2 && OV[((b * NO + fit) * NF + arm) * SPN] >= 0;
     if (dressed) f = -1;
@@ -349,15 +367,18 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     frameNo++;
     C.setTransform(1, 0, 0, 1, 0, 0); C.clearRect(0, 0, line.width, line.height);
     // ---- the rain (DRIZZLE · DOWNPOUR): one path of short strokes, their places from the frame count
+    if (!(live && R.ph === PH_BUZZ)) rainNo++;   // (A MISS: nothing moves behind the card — the rain neither)
     if (weather < 2 && !reduced) {
       const n = weather === 1 ? 70 : 26;
       C.setTransform(dpr, 0, 0, dpr, 0, 0); C.strokeStyle = '#9fb6ff'; C.globalAlpha = weather === 1 ? 0.34 : 0.22; C.lineWidth = 1; C.beginPath();
-      for (let j = 0; j < n; j++) { const x = (j * 97 + frameNo * (2 + (j % 3))) % (W + 40) - 20, y = (j * 53 + frameNo * (17 + (j % 7))) % H; C.moveTo(x, y); C.lineTo(x - 3, y + 15); }
+      for (let j = 0; j < n; j++) { const x = (j * 97 + rainNo * (2 + (j % 3))) % (W + 40) - 20, y = (j * 53 + rainNo * (17 + (j % 7))) % H; C.moveTo(x, y); C.lineTo(x - 3, y + 15); }
       C.stroke(); C.globalAlpha = 1;
     }
     if (R.ph === PH_INTRO && live) { bannedBig(R); return; }
-    // ---- the queue: how far the front party has stepped up (0 = still "the next guest" · 1 = at the rope)
-    const lin = R.ph === PH_WALK ? Math.min(1, (R.walk - R.wk + part) / R.walk) : R.ph > PH_WALK ? 1 : 0, p = ease(lin);
+    // ---- the queue: how far the front party has stepped up (0 = still "the next guest" · 1 = at the rope). THE LINE MOVES CLEAN: the
+    // first `clear` ticks of the walk it waits (the leaver goes first); in a rule's beat nobody is at the rope (0)
+    const cl = OLD_LINE ? 0 : clearOf(R.T);
+    const lin = R.ph === PH_WALK ? Math.max(0, Math.min(1, (R.walk - R.wk + part - cl) / (R.walk - cl))) : R.ph === PH_WAIT || R.ph === PH_BUZZ ? 1 : 0, p = ease(lin);
     const p256 = (p * 256) | 0, q1024 = (lin * 1023) | 0, mode = lin > 0 && lin < 1 ? M_WALK : M_IDLE;
     // (is the NEXT party clear of the one at the front — asked once a front party; the party now at the front remembers what it was)
     if (clearFor !== R.i) { wasClear = clearFor === R.i - 1 ? clearV : 0; clearFor = R.i; clearV = NEXT_ALL ? 1 : nextClear(R.i); }
@@ -367,31 +388,42 @@ export function createView(stage, signCanvas, pack, opts = {}) {
       else if (clearV && p256 > 0) { if (p256 < 256) party(i, xi, si, 256, true, M_IDLE, 0); party(i, xi, si, p256, false, M_IDLE, 0); }   // (stepping into "next", clear of the rope party: the colours come up)
       else party(i, xi, si, 256, true, M_IDLE, 0);
     }
-    // ---- the guests on their way out — BEHIND the party at the front: the gesture where they stood, then the turn + the walk off, fading
+    // ---- the guests on their way out — BEHIND the party at the front (and the NEXT party waits for them): B2a-FIX 2, gone in 0.25 s —
+    // the turn + the walk off, a short slide to their side, fading fast (B2a-FIX 1's gesture where they stood held the line up)
     for (let j = 0; j < L.length; j++) {
       const l = L[j]; if (!l.on) continue;
-      const q = (now - l.t0) / LEAVE_MS;
+      const q = (now - l.t0) / (OLD_LINE ? 360 : LEAVE_MS);
       if (q >= 1 || q < 0) { l.on = 0; continue; }
-      const e = q * N_EXIT > N_GESTURE ? ease((q * N_EXIT - N_GESTURE) / (N_EXIT - N_GESTURE)) : 0, dx = (l.side === IN_AWAY ? -e : e) * W * 0.78;
-      placed(l.i, l.x0 + dx, l.x1 + dx, l.s * (l.side === IN_AWAY ? 1 - e * 0.12 : 1 + e * 0.12), ((l.side === IN_AWAY ? 1 - e : 1 - e * e) * 256) | 0, false, l.side === IN_AWAY ? M_AWAY : M_IN, (q * 1024) | 0);
+      if (OLD_LINE) {
+        const e = q * N_EXIT > N_GESTURE ? ease((q * N_EXIT - N_GESTURE) / (N_EXIT - N_GESTURE)) : 0, dx = (l.side === IN_AWAY ? -e : e) * W * 0.78;
+        placed(l.i, l.x0 + dx, l.x1 + dx, l.s * (l.side === IN_AWAY ? 1 - e * 0.12 : 1 + e * 0.12), ((l.side === IN_AWAY ? 1 - e : 1 - e * e) * 256) | 0, false, l.side === IN_AWAY ? M_AWAY : M_IN, (q * 1024) | 0);
+        continue;
+      }
+      const e = ease(q), dx = (l.side === IN_AWAY ? -e : e) * W * LEAVE_DX;
+      placed(l.i, l.x0 + dx, l.x1 + dx, l.s * (1 - e * 0.06), ((1 - q) * (1 - q) * 256) | 0, false, l.side === IN_AWAY ? M_AWAY : M_IN, ((N_GESTURE + q * (N_EXIT - N_GESTURE)) * 1024 / N_EXIT) | 0);
     }
     // ---- THE PARTY AT THE FRONT: up the MIDDLE to THE FIT's place (its x closes in faster than it grows: inside the doorway all the way)
     fit(R.i);
     {
-      const i = R.i, pair = (N.gF[i & LM] & F_PAIR) !== 0, s0 = SLOT_S[1] * (pair ? PAIR_S : 1), s = s0 + (fS - s0) * p, xq = 1 - (1 - lin) * (1 - lin);
+      const i = R.i, pair = (N.gF[i & LM] & F_PAIR) !== 0, s0 = SLOT_S[1] * (pair ? PAIR_S : 1), s = s0 + (fS - s0) * p;
+      const xq = OLD_LINE ? 1 - (1 - lin) * (1 - lin) : lin >= IN_AT ? 1 : ease(lin / IN_AT);
       const sx = spotX(i, 1), g0 = pair ? PAIR_GAP * G.Q * SLOT_S[1] : 0;
       const x0 = sx - g0 + (fX0 - sx + g0) * xq, x1 = sx + g0 + (fX1 - sx - g0) * xq;
-      // (a party that was a grey silhouette as "the next guest" takes its colours in its first quarter of the way up)
-      if (!wasClear && lin < 0.25) { placed(i, x0, x1, s, 256, true, M_IDLE, 0); placed(i, x0, x1, s, (lin * 1024) | 0, false, mode, q1024); }
-      else placed(i, x0, x1, s, 256, false, mode, q1024);
+      let a = 256;
+      if (OLD_LINE) { if (!wasClear && lin < 0.25) a = (lin * 1024) | 0; }
+      // (B2a-FIX 2: a grey silhouette until it stands INSIDE THE DOORWAY — at IN_AT of the way up it is at its own place, smaller — then
+      //  its colours + its props come up: nothing of what you judge ever shows by the jamb or behind another guest)
+      else if (!NEXT_ALL && lin < IN_AT + IN_SPAN) a = lin <= IN_AT ? 0 : ((lin - IN_AT) * 256 / IN_SPAN) | 0;
+      if (a < 256) placed(i, x0, x1, s, 256, true, M_IDLE, 0);
+      if (a > 0) placed(i, x0, x1, s, a, false, mode, q1024);
+      dX0 = x0; dX1 = x1; dS = s; dA = a; dI = i;
     }
     // ---- THE ROPE: it unclips at the right post for a LET IN, then clips back
-    const rq = Math.min(1, (now - ropeAt) / (LEAVE_MS * 1.25));
+    const rq = Math.min(1, (now - ropeAt) / ROPE_MS);
     ropeAcross(rq < 1 ? Math.sin(rq * Math.PI) : 0);
-    // ---- THE TIMER (the rope's glow): this party's window, as the engine counts it — full while they walk up + while the sign flickers
-    const left = 1;
-    G.tf = left;
-    if (live && P.RL[4] !== P.RL[0] && left > 0 && R.ph !== PH_BUZZ) timer((left * 256) | 0);
+    // ---- THE ROPE'S GLOW: decoration only (B2a-FIX 2 — the clock is the HUD's): lit while a party stands at the rope
+    G.tf = R.ph === PH_WAIT ? 1 : 0;
+    if (live && P.RL[4] !== P.RL[0] && R.ph === PH_WAIT && rq >= 1) timer(256);
     // ---- THE RING(s) of a miss: round the deciding prop (dashed: where the missing one would be) — a pulse while the card is up
     if (ringN) {
       const beat = reduced ? 1 : 0.78 + 0.22 * Math.sin(now / 90);
@@ -408,11 +440,13 @@ export function createView(stage, signCanvas, pack, opts = {}) {
 
   /** BANNED TONIGHT: the troublemaker(s), BIG, front on, for the first two seconds of every try — their body + their two traits */
   function bannedBig(R) {
-    const n = N.nban, s = n === 2 ? 0.62 : 0.92, gy = ((G.yh + P.eye * G.k * s) * G.dpr) | 0;
+    const n = N.nban, s = n === 2 ? 0.62 : 0.92, gy = ((G.yh + P.eye * G.k * s) * G.dpr) | 0, keep = present;
+    present = 0;   // (the troublemaker stands with the arms down: their two traits are what to remember)
     for (let j = 0; j < n; j++) {
       const x = n === 2 ? G.W / 2 + (j ? 0.21 : -0.21) * G.Q : G.W / 2;
       guest(0, N.banT[j], N.banL[j], (x * G.dpr) | 0, gy, G.kd * s, true, j === 1, false, M_IDLE, 0);
     }
+    present = keep;
   }
 
   /** THE FIT of party i, for the tests: its scale · its guests' middles · its outer edges (CSS px) */
@@ -493,9 +527,14 @@ export function createView(stage, signCanvas, pack, opts = {}) {
    * pair's second guest over the first; the rope over both) as { img slot | 'rope', the source rect, the matrix (CSS px) } — the test
    * reads those pixels. + the next party (colour? where its things are) + the doorway.
    */
-  function probe(R) {
-    const i = R.i, m = i & LM, pair = (N.gF[m] & F_PAIR) !== 0, out = { W: G.W, H: G.H, signB: G.signB, k: G.k, s: 0, pair, guests: [], rope: null, next: null, open: [G.W / 2 - OPEN_M * G.k / 2, G.W / 2 + OPEN_M * G.k / 2], timer: G.tf, rings: ringN };
-    fit(i); out.s = fS; out.edges = [fL, fR];
+  function probe(R, live = false) {
+    const i = R.i, m = i & LM, pair = (N.gF[m] & F_PAIR) !== 0, out = { W: G.W, H: G.H, signB: G.signB, k: G.k, s: 0, pair, guests: [], rope: null, next: null, open: [G.W / 2 - OPEN_M * G.k / 2, G.W / 2 + OPEN_M * G.k / 2], timer: G.tf, rings: ringN, alpha: 256 };
+    fit(i);
+    // (live: the front party where the last frame DREW it — on its walk up, smaller, maybe still a grey silhouette: `alpha` 0)
+    const keep = [fS, fX0, fX1, fL, fR];
+    if (live && dI === i) { const c = (dX0 + dX1) / 2, k = dS / fS; fL = c + (fL - (fX0 + fX1) / 2) * k; fR = c + (fR - (fX0 + fX1) / 2) * k; fS = dS; fX0 = dX0; fX1 = dX1; out.alpha = dA; }
+    try {
+    out.s = fS; out.edges = [fL, fR];
     const gy = G.yh + P.eye * G.k * fS, ks = G.k * fS / P.pxm;
     const sprites = (p, t, look, gx, mir) => {
       const b = look & 7, arm = idleOf(b, p), list = [], sx = mir ? -ks : ks;
@@ -530,12 +569,14 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     const i1 = i + 1, m1 = i1 & LM, np = (N.gF[m1] & F_PAIR) !== 0;
     out.next = { colour: nextClear(i) === 1, pair: np, x: spotX(i1, 1), s: SLOT_S[1] };
     return out;
+    } finally { [fS, fX0, fX1, fL, fR] = keep; }
   }
 
   /** A STILL (THE READABILITY TEST's): the parties i0 … i0 + n − 1 of line `n2` at the rope, "next", … — no run, no motion; n = 0: nobody */
   // ---- THE SIGN's icons (B2a-FIX 1): each prop's OWN rendered sprite on a grey bust of a guest who wears it — the window is the part of
   // the body it is worn on. (B1's drawn busts stay for the grey view, and for a prop whose sprite is not in: view-grey.js.)
   const WBOX = new Float64Array(4);
+  let RIM = null, RIMC = null;   // (the dark icons' rim: one scratch canvas, made at the first sign that needs it — never in a frame)
   function signCell(S2, d, prop, bare, x, cell) {
     let b = -1;
     for (let j = 0; j < ICON_BODIES.length; j++) { const c = ICON_BODIES[j]; if (SP[(c * NF) * SPN] >= 0 && P.parts[c] && !(BAN[c] & (1 << prop))) { b = c; break; } }
@@ -554,17 +595,33 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     S2.drawImage(IMG[SP[o]], SP[o + 1], SP[o + 2], SP[o + 3], SP[o + 4], SP[o + 5], SP[o + 6], SP[o + 7], SP[o + 8]);
     S2.globalCompositeOperation = 'source-atop'; S2.fillStyle = ICON_GREY; S2.fillRect(cx - size, cy - size, size * 2, size * 2); S2.globalCompositeOperation = 'source-over';
     if (!bare) {
-      if (outfit) S2.drawImage(IMG[OV[ov]], OV[ov + 1], OV[ov + 2], OV[ov + 3], OV[ov + 4], OV[ov + 5], OV[ov + 6], OV[ov + 7], OV[ov + 8]);
-      else S2.drawImage(IMG[PR[q]], PR[q + 1], PR[q + 2], PR[q + 3], PR[q + 4], PR[q + 5], PR[q + 6], PR[q + 7], PR[q + 8]);
+      const im = outfit ? IMG[OV[ov]] : IMG[PR[q]], T9 = outfit ? OV : PR, o9 = outfit ? ov : q;
+      if ((DARK_ICON >> prop) & 1) {
+        // (B2a-FIX 2: a DARK prop — the black leather, the black shades — on the dark sign at its real size was a hole: a rim of light
+        //  round it (its own shape, grown, in pale lilac) + the prop drawn twice, the second time 'lighter' (a lift, not a new colour))
+        const r = size * 0.012;
+        if (!RIM) { RIM = document.createElement('canvas'); RIMC = RIM.getContext('2d'); }
+        RIM.width = S2.canvas.width; RIM.height = S2.canvas.height;
+        RIMC.setTransform(S2.getTransform());
+        for (let a = 0; a < 8; a++) RIMC.drawImage(im, T9[o9 + 1], T9[o9 + 2], T9[o9 + 3], T9[o9 + 4], T9[o9 + 5] + r * Math.cos(a * TAU / 8), T9[o9 + 6] + r * Math.sin(a * TAU / 8), T9[o9 + 7], T9[o9 + 8]);
+        RIMC.setTransform(1, 0, 0, 1, 0, 0); RIMC.globalCompositeOperation = 'source-in'; RIMC.fillStyle = '#d9c8ff'; RIMC.fillRect(0, 0, RIM.width, RIM.height); RIMC.globalCompositeOperation = 'source-over';
+        const tf = S2.getTransform(); S2.setTransform(1, 0, 0, 1, 0, 0); S2.drawImage(RIM, 0, 0); S2.setTransform(tf);
+        S2.drawImage(im, T9[o9 + 1], T9[o9 + 2], T9[o9 + 3], T9[o9 + 4], T9[o9 + 5], T9[o9 + 6], T9[o9 + 7], T9[o9 + 8]);
+        S2.globalCompositeOperation = 'lighter'; S2.globalAlpha = 0.45;
+      }
+      S2.drawImage(im, T9[o9 + 1], T9[o9 + 2], T9[o9 + 3], T9[o9 + 4], T9[o9 + 5], T9[o9 + 6], T9[o9 + 7], T9[o9 + 8]);
+      S2.globalCompositeOperation = 'source-over'; S2.globalAlpha = 1;
     }
     S2.globalCompositeOperation = 'destination-over'; S2.setTransform(d, 0, 0, d, 0, 0); S2.fillStyle = '#150f2b'; S2.fillRect(x, 0, cell, cell); S2.globalCompositeOperation = 'source-over';
     return true;
   }
   function sign(rule, last = -1) { paintSign(signCanvas, S, G.dpr, rule, last, N ? N.family : 0, signCell); }
+  /** A RULE'S BEAT (B2a-FIX 2): the same icons, BIG, on another canvas (the lab's middle-of-the-screen card) — once a beat */
+  function signTo(canvas, rule, last = -1) { paintSign(canvas, canvas.getContext('2d'), G.dpr, rule, last, N ? N.family : 0, signCell); }
   /** (the lab swaps views when a later load fails: this one's canvases go) */
   function destroy() { bg.remove(); line.remove(); door.remove(); }
 
-  return { kind: 'sprite', layout, night, frame, call, gone, sign, pose, destroy, where, ring, top, probe, fitOf, BX, pack: P,
-    info: () => ({ kind: 'sprite', w: line.width, h: line.height, dpr: G.dpr, k: G.k, yh: G.yh, kd: G.kd, Q: G.Q, u: G.u, head: G.head, hor: G.hor, rope: G.rope, signB: G.signB, W: G.W, H: G.H, tf: G.tf, rings: ringN }), G };
+  return { kind: 'sprite', layout, night, frame, call, gone, sign, signTo, pose, destroy, where, ring, top, probe, fitOf, BX, pack: P,
+    info: () => ({ kind: 'sprite', w: line.width, h: line.height, dpr: G.dpr, k: G.k, yh: G.yh, kd: G.kd, Q: G.Q, u: G.u, head: G.head, hor: G.hor, rope: G.rope, signB: G.signB, W: G.W, H: G.H, tf: G.tf, rings: ringN, leaving: L[0].on + L[1].on + L[2].on }), G };
 }
-export { SLOT_X, SLOT_S, PAIR_GAP, PAIR_S, KNEE, SHOWN, WIDE, OPEN_M, PAIR_GAP_M, PAIR_MAX, FIT_MIN };
+export { SLOT_X, SLOT_S, PAIR_GAP, PAIR_S, KNEE, SHOWN, WIDE, OPEN_M, PAIR_GAP_M, PAIR_MAX, FIT_MIN, LEAVE_MS, IN_AT, IN_SPAN };

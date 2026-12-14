@@ -14,15 +14,16 @@
 
 /* ---- THE HUD (the top band; nothing here takes a touch). The corners stay free for the console's ☰ (left — the LAB tab here) and
    music (right): 52 px of room each side, as every game's header. LEFT: the score, STREAK ×n + its drawn meter. RIGHT: three strike
-   marks (filled = used, outline = left — the SHAPE says it, never the colour alone) + a thin speed bar. No clock. */
+   marks (filled = used, outline = left — the SHAPE says it, never the colour alone) + the level. THE MIDDLE (B2a-FIX 2): THE SHIFT
+   CLOCK — a big number (whole seconds), under 10 s it pulses red; +1 / +2 flash green, −5 red beside it (the sign says it too). */
 .bn-hud { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); height: 50px; padding: 5px 52px 0; display: flex; justify-content: space-between; pointer-events: none;
   text-shadow: 0 1px 0 #05040f, 0 0 8px rgba(5, 4, 15, 0.9); }
 .bn-hud-l, .bn-hud-r { display: flex; flex-direction: column; gap: 3px; }
 .bn-hud-r { align-items: flex-end; }
 .bn-score { font-family: var(--font-num); font-weight: 700; font-size: 27px; line-height: 26px; font-variant-numeric: tabular-nums; min-width: 5ch; contain: layout paint style; }
-.bn-streak { display: flex; align-items: center; gap: 6px; height: 14px; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 14px; letter-spacing: 0.16em; color: #c9d3f0; white-space: nowrap; }
+.bn-streak { display: flex; align-items: center; gap: 4px; height: 14px; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 14px; letter-spacing: 0.08em; color: #c9d3f0; white-space: nowrap; }
 .bn-mult { font-family: var(--font-num); font-weight: 700; font-size: 14px; letter-spacing: 0; color: var(--bn-cyan); min-width: 2ch; }
-.bn-meter { width: 56px; height: 7px; border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 2px; overflow: hidden; }
+.bn-meter { width: 28px; height: 7px; border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 2px; overflow: hidden; }
 .bn-meter > i { display: block; height: 100%; background: var(--bn-cyan); transform-origin: left center; transform: scaleX(0); transition: transform 0.12s linear; }
 .bn-strikes { display: flex; gap: 7px; height: 26px; align-items: center; }
 .bn-strike { position: relative; width: 21px; height: 21px; border: 2px solid #fff; border-radius: 3px; box-sizing: border-box; }
@@ -30,8 +31,18 @@
 .bn-strike.is-on::before, .bn-strike.is-on::after { content: ''; position: absolute; left: 50%; top: 50%; width: 15px; height: 3px; margin: -1.5px 0 0 -7.5px; background: #14060e; transform: rotate(45deg); }
 .bn-strike.is-on::after { transform: rotate(-45deg); }
 .bn-speed { display: flex; align-items: center; gap: 6px; height: 14px; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 14px; letter-spacing: 0.16em; color: #c9d3f0; white-space: nowrap; }
-.bn-speed-bar { width: 56px; height: 4px; background: rgba(255, 255, 255, 0.26); border-radius: 1px; overflow: hidden; }
-.bn-speed-bar > i { display: block; height: 100%; background: var(--bn-pink); transform-origin: left center; transform: scaleX(0); transition: transform 0.2s linear; }
+.bn-clock { position: absolute; left: 50%; top: 1px; width: 56px; margin-left: -28px; text-align: center; contain: layout paint style; }
+.bn-clock-n { display: block; font-family: var(--font-num); font-weight: 700; font-size: 34px; line-height: 36px; font-variant-numeric: tabular-nums; color: #fff; }
+.bn-clock-k { display: block; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 11px; letter-spacing: 0.12em; padding-left: 0.12em; color: #c9d3f0; }
+.bn-clock.is-low .bn-clock-n { color: #ff6b7c; animation: bn-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes bn-pulse { from { transform: scale(1); } to { transform: scale(1.14); } }
+.bn-clock-d { position: absolute; left: 100%; top: 6px; margin-left: -6px; font-family: var(--font-num); font-weight: 700; font-size: 17px; line-height: 20px; color: var(--good); opacity: 0; white-space: nowrap; }
+.bn-clock-d.is-bad { color: #ff6b7c; }
+.bn-clock-d[data-k='a'] { animation: bn-tick-a 0.9s ease-out both; }
+.bn-clock-d[data-k='b'] { animation: bn-tick-b 0.9s ease-out both; }
+@keyframes bn-tick-a { 0% { opacity: 1; transform: translateY(4px); } 60% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }
+@keyframes bn-tick-still { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bn-tick-b { 0% { opacity: 1; transform: translateY(4px); } 60% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }
 
 /* ---- THE RULE SIGN: a neon box under the HUD — "TONIGHT AT THE DOOR", the rule as big icons, its 2–3 words, the house rule's mark.
    Its height never changes (the second line's room is always kept): the street under it never moves. */
@@ -49,8 +60,24 @@
   font-family: var(--font-num); font-weight: 700; font-size: 16px; line-height: 21px; color: var(--bn-cyan); text-align: center; }
 .bn-sign-m:empty { display: none; }
 /* the sign flickers ~0.5 s, THEN changes · THE SIGN GOES DARK: the tubes are off, the box stays */
-.bn-sign.is-flick .bn-sign-c, .bn-sign.is-flick .bn-sign-w, .bn-sign.is-flick .bn-sign-w2 { animation: bn-flick 0.5s steps(1, end) both; }
-@keyframes bn-flick { 0% { opacity: 1; } 12% { opacity: 0.1; } 24% { opacity: 0.9; } 38% { opacity: 0.05; } 55% { opacity: 0.7; } 70% { opacity: 0; } 100% { opacity: 0; } }
+/* A RULE'S BEAT (B2a-FIX 2): the sign goes DARK while the new rule stands big in the middle — then it lights with it */
+.bn-sign.is-beat { border-color: #4a2a52; box-shadow: none; }
+.bn-sign.is-beat .bn-sign-c, .bn-sign.is-beat .bn-sign-w, .bn-sign.is-beat .bn-sign-w2 { opacity: 0; }
+.bn-sign.is-lit[data-k='a'] .bn-sign-c, .bn-sign.is-lit[data-k='a'] .bn-sign-w, .bn-sign.is-lit[data-k='a'] .bn-sign-w2 { animation: bn-lit-a 0.35s ease-out both; }
+.bn-sign.is-lit[data-k='b'] .bn-sign-c, .bn-sign.is-lit[data-k='b'] .bn-sign-w, .bn-sign.is-lit[data-k='b'] .bn-sign-w2 { animation: bn-lit-b 0.35s ease-out both; }
+@keyframes bn-lit-a { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bn-lit-b { from { opacity: 0; } to { opacity: 1; } }
+.bn-beat { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 222px); pointer-events: none; text-align: center; }
+.bn-beat[hidden] { display: none; }
+.bn-beat-box { width: min(340px, calc(100vw - 28px)); margin: 0 auto; box-sizing: border-box; padding: 10px 10px 12px; border: 3px solid var(--bn-cyan); border-radius: 8px; background: rgba(8, 6, 22, 0.95);
+  box-shadow: 0 0 22px rgba(39, 224, 255, 0.55), inset 0 0 14px rgba(39, 224, 255, 0.2); }
+.bn-beat-h { display: block; font-family: var(--font-display); font-weight: 900; font-size: 14px; line-height: 18px; letter-spacing: 0.3em; padding-left: 0.3em; color: #bff6ff; }
+.bn-beat-f { display: block; margin-top: 4px; font-family: var(--font-display); font-weight: 900; font-size: 34px; line-height: 38px; letter-spacing: 0.12em; padding-left: 0.12em; color: #fff; text-shadow: 0 0 14px #ff2fa0, 0 0 3px #ff2fa0; }
+.bn-beat-f[hidden] { display: none; }
+.bn-beat-c { display: block; width: 100%; height: 112px; margin: 8px 0; }
+.bn-beat-w { display: block; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 27px; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 10px rgba(39, 224, 255, 0.85); }
+.bn-beat-w.is-long { font-size: 17px; line-height: 22px; }
+.bn-beat-w2 { display: block; min-height: 20px; font-family: var(--font-display); font-weight: 900; font-size: 16px; line-height: 20px; letter-spacing: 0.2em; padding-left: 0.2em; color: var(--good); }
 .bn-sign.is-dark { border-color: #4a2a52; box-shadow: none; }
 .bn-sign.is-dark .bn-sign-c, .bn-sign.is-dark .bn-sign-w, .bn-sign.is-dark .bn-sign-w2 { opacity: 0; }
 .bn-sign-d { position: absolute; left: 0; right: 0; top: 50px; opacity: 0; }
@@ -222,7 +249,9 @@ a.bn-read-tool { display: grid; place-items: center; text-decoration: none; }
 .bn-read-msg { margin: 6px 0 0; min-height: 17px; color: #c9d3f0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bn-sign.is-flick .bn-sign-c, .bn-sign.is-flick .bn-sign-w, .bn-sign.is-flick .bn-sign-w2 { animation: none; opacity: 0; }
+  .bn-sign.is-lit .bn-sign-c, .bn-sign.is-lit .bn-sign-w, .bn-sign.is-lit .bn-sign-w2 { animation: none !important; }
+  .bn-clock.is-low .bn-clock-n { animation: none; }
+  .bn-clock-d[data-k='a'], .bn-clock-d[data-k='b'] { animation-name: bn-tick-still; }
   .bn-half[data-k] .bn-ghost { animation: none; }
-  .bn-meter > i, .bn-speed-bar > i, .bn-load-bar > i { transition: none; }
+  .bn-meter > i, .bn-load-bar > i { transition: none; }
 }

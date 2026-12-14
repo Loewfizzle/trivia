@@ -68,7 +68,7 @@ test('ZERO SERVER CALLS: the lab\'s whole module graph is thirteen files — no 
   assert.equal([...(code(`${BN}lab.js`) + code(`${BN}view.js`) + code(`${BN}view-grey.js`) + code(`${BN}sprites.js`)).matchAll(/Math\.random/g)].length, 1);
 });
 
-test('THE INPUT: the two halves by pointerdown (never click on a plain area), non-passive + prevented; THE LOCK holds a tap, a pause drops it', () => {
+test('THE INPUT: the two halves by pointerdown (never click on a plain area), non-passive + prevented; a call only AT THE ROPE — a tap in plain view of the walk waits, a pause drops it', () => {
   const lab = code(`${BN}lab.js`), css = read('css/bouncer-lab.css');
   assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); press\(e\.clientX < view\.G\.W \/ 2 \? IN_AWAY : IN_LET, e\); \}, \{ passive: false \}\);/, 'the LEFT half = TURN AWAY · the RIGHT half = LET IN');
   assert.match(lab, /for \(const n of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => \{ if \(e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\);/);
@@ -77,8 +77,11 @@ test('THE INPUT: the two halves by pointerdown (never click on a plain area), no
   assert.doesNotMatch(lab, /swipe|pointermove|touchmove', e => \{[^}]*press/, 'tap, not swipe');
   // THE PRESS QUEUE: every tap queued in order; a tick takes the head once the door takes calls
   assert.match(lab, /if \(qN < 8\) \{ Q\[\(qH \+ qN\) & 7\] = side; qN\+\+; \}/);
-  assert.match(lab, /if \(R\.ph === PH_WALK \|\| R\.ph === PH_WAIT\) \{ if \(canCall\(R\)\) \{ inp = Q\[qH\]; mine = true; \} \}/, 'inside THE LOCK the tap WAITS (a tap is allowed while the front guest is still walking up)');
-  assert.match(lab, /else \{ qN = 0; pPending = 0; \}/, 'the intro, the buzzer, the flicker: a tap there is dropped');
+  // (B2a-FIX 2: a call is taken only AT THE ROPE — the shift clock runs only there; a tap made while the party walks up in plain view
+  //  waits for the rope; one made while the line still clears (a double tap), in the intro, a rule's beat or a miss is dropped)
+  assert.match(lab, /if \(canCall\(R\)\) \{ inp = Q\[qH\]; mine = true; \}/, 'at the rope: the call');
+  assert.match(lab, /else if \(R\.ph === PH_WALK && R\.walk - R\.wk >= clearOf\(T\) \+ T\.lock\) \{/, 'walking up in plain view: the tap waits');
+  assert.match(lab, /else \{ qN = 0; pPending = 0; \}/, 'the intro, a beat, a miss, the line still clearing: a tap there is dropped');
   assert.match(lab, /if \(state !== 'run' \|\| bot\) return;/, 'no call outside a run');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ qN = 0; \}\);/);
   // a press is drawn in the next frame; a long stall never bursts
@@ -91,16 +94,23 @@ test('THE INPUT: the two halves by pointerdown (never click on a plain area), no
   assert.match(css, /\.bn-half \{[^}]*pointer-events: none;/); assert.match(css, /\.bn-hud \{[^}]*pointer-events: none;/); assert.match(css, /\.bn-sign \{[^}]*pointer-events: none;/);
 });
 
-test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks by SHAPE · the speed bar), the sign, the halves, the cards — and NIGHT ONLY', () => {
+test('THE SCREEN: the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK · three strike marks by SHAPE · the level), the sign, A RULE\'S BEAT, the halves, the cards — and NIGHT ONLY', () => {
   const lab = code(`${BN}lab.js`), view = code(`${BN}view.js`), grey = code(`${BN}view-grey.js`), css = read('css/bouncer-lab.css');
   assert.match(lab, /strikeEls = \[h\('span\.bn-strike'\), h\('span\.bn-strike'\), h\('span\.bn-strike'\)\]/);
   assert.match(css, /\.bn-strike \{[^}]*border: 2px solid #fff;/); assert.match(css, /\.bn-strike\.is-on::before, \.bn-strike\.is-on::after \{/, 'filled = used: a filled box WITH a cross — never the colour alone');
-  assert.match(lab, /h\('span', 'STREAK'\), multEl, h\('div\.bn-meter', meterI\)/); assert.match(lab, /h\('div\.bn-speed', h\('div\.bn-speed-bar', speedI\), speedT\)/);
-  assert.doesNotMatch(lab, /countdown|timeLeft/, 'no clock: endless');
+  assert.match(lab, /h\('span', 'STREAK'\), multEl, h\('div\.bn-meter', meterI\)/); assert.match(lab, /h\('div\.bn-speed', speedT\)/); assert.doesNotMatch(lab, /bn-speed-bar/, 'no speed bar: the time a guest gets never shrinks');
+  // THE SHIFT CLOCK (B2a-FIX 2): top centre, whole seconds, under 10 s it pulses red; +1 / +2 / −5 beside it — the sign says it, never the colour alone
+  assert.match(lab, /clockEl = h\('div\.bn-clock', \{ role: 'timer'/); assert.match(lab, /const sec = Math\.ceil\(R\.clk \/ TICK_HZ\);\s*if \(sec === clockShown\) return;/, 'written only when the number changes');
+  assert.match(lab, /const low = sec < 10;/); assert.match(lab, /clockD\.textContent = d > 0 \? `\+\$\{Math\.round\(d \/ TICK_HZ\)\}` : `−\$\{Math\.round\(-d \/ TICK_HZ\)\}`;/);
+  assert.match(css, /\.bn-clock \{ position: absolute; left: 50%;/); assert.match(css, /\.bn-clock\.is-low \.bn-clock-n \{ color: #ff6b7c; animation: bn-pulse/);
+  // A RULE'S BEAT: the sign dark, the new rule BIG in the middle (FLIPPED when it turns the last one round), then the sign lights
+  assert.match(lab, /sign\.classList\.add\('is-beat'\); paintSign\(\); showBeat\(\(ev & EV_START\) !== 0\);/); assert.match(lab, /beatEl\.hidden = true; sign\.classList\.remove\('is-beat'\);/);
+  assert.match(lab, /beatF\.hidden = !R\.flip;/); assert.match(css, /\.bn-sign\.is-beat \.bn-sign-c, \.bn-sign\.is-beat \.bn-sign-w, \.bn-sign\.is-beat \.bn-sign-w2 \{ opacity: 0; \}/);
   assert.match(lab, /h\('span\.bn-sign-h', 'TONIGHT AT THE DOOR'\), signM, signC, signW, signW2/); assert.match(lab, /signM\.textContent = R\.N\.house \? HOUSES\[R\.N\.house\]\.mark : '';/, 'the house rule\'s mark on the sign, all run');
   assert.match(lab, /h\('span\.bn-lab', 'TURN AWAY'\)/); assert.match(lab, /h\('span\.bn-lab', 'LET IN'\)/); assert.match(css, /\.bn-ghost \{[^}]*opacity: 0\.55;/, 'a faint ✕ / ✓ ghosted on each half (faint — never so dim it looks switched off: the fresh-eyes review)');
   // HOW TO PLAY: four pictures, OK + "Don't show again"
-  for (const s of ['TAP A HALF', 'THE SIGN IS THE RULE', 'THE GOLD STAR', 'REMEMBER THE TROUBLEMAKER', '3 STRIKES end the night: a wrong call, or too slow.', 'Don’t show again']) assert.ok(read(`${BN}lab.js`).includes(s), `HOW TO PLAY says: ${s}`);
+  for (const s of ['TAP A HALF', 'THE SIGN IS THE RULE', 'THE GOLD STAR', 'REMEMBER THE TROUBLEMAKER', 'THE CLOCK: 60 s. It runs while a guest waits at the rope. Right call +1 s (a pair +2 s). Wrong call: a STRIKE and −5 s.', '3 STRIKES, or the clock at 0, end the night.', 'Don’t show again']) assert.ok(read(`${BN}lab.js`).includes(s), `HOW TO PLAY says: ${s}`);
+  assert.doesNotMatch(read(`${BN}lab.js`), /too slow/i, 'no TOO SLOW: the shift clock replaced the window a guest had');
   assert.match(lab, /howOk\.addEventListener\('click', \(\) => \{ if \(howBox\.checked\) \{ howOff = true; try \{ localStorage\.setItem\(HOW_KEY, '1'\); \}/);
   assert.match(lab, /else if \(!howOff \|\| q\.get\('how'\) === '1'\) setState\('how'\); else showNight\(\);/, 'before the first-ever run');
   // BANNED TONIGHT: only in its 2 s (never behind a card, never again in the run)
@@ -118,14 +128,21 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks
   assert.match(view, /if \(clearFor !== R\.i\) \{ wasClear = clearFor === R\.i - 1 \? clearV : 0; clearFor = R\.i; clearV = NEXT_ALL \? 1 : nextClear\(R\.i\); \}/);
   assert.match(view, /return \(z < fL - pad \|\| a > fR \+ pad\) && a >= G\.W \/ 2 - half && z <= G\.W \/ 2 \+ half \? 1 : 0;/, 'clear = beside the rope party AND inside the doorway');
   // THE LEAVERS walk off BEHIND the party at the front: the queue → the leavers → the front party → the rope → the timer → the ring
-  const ord = ['for (let k = SLOTS - 1; k >= 1; k--)', 'for (let j = 0; j < L.length; j++)', 'fit(R.i);\n    {', 'ropeAcross(rq < 1', 'timer((left * 256) | 0)', 'if (ringN) {'].map(x => view.indexOf(x, view.indexOf('function frame(R, part, now, live)')));
+  const ord = ['for (let k = SLOTS - 1; k >= 1; k--)', 'for (let j = 0; j < L.length; j++)', 'fit(R.i);\n    {', 'ropeAcross(rq < 1', 'timer(256)', 'if (ringN) {'].map(x => view.indexOf(x, view.indexOf('function frame(R, part, now, live)')));
   assert.ok(ord.every(x => x > 0) && ord.join() === [...ord].sort((a, b) => a - b).join(), `the frame's order (${ord})`);
   // THE FIT: the party at the rope is inside the doorway (0.78 m), a pair side by side with a clear gap, never over 0.7 ×, nobody under 0.5 ×
   assert.match(view, /const OPEN_M = 0\.78, PAIR_GAP_M = 0\.04, PAIR_MAX = 0\.7, FIT_MIN = 0\.5, CLEAR_W = 0\.02;/);
   assert.match(view, /let s = \(A - gap\) \/ tot; if \(s > PAIR_MAX\) s = PAIR_MAX; if \(s < FIT_MIN\) s = FIT_MIN;/); assert.match(view, /let s = A \/ \(eL \+ eR\); if \(s > 1\) s = 1; if \(s < FIT_MIN\) s = FIT_MIN;/);
-  // THE TIMER: the rope's glow = the engine's own window; THE MISS CARD: the right call, the ring, the frozen rule
-  assert.match(view, /const left = R\.ph === PH_WAIT \? Math\.max\(0, \(R\.wn - part\) \/ R\.win\) : /); assert.match(view, /hot = f256 < 86, n = 24;/); assert.match(view, /C\.lineWidth = pass \? \(hot \? 9 : 6\) : \(hot \? 24 : 18\);/, 'its last third: red AND thicker (never the colour alone)');
-  assert.match(lab, /const x = explain\(R\.N, g, R\.rule\);\s*lastStrike = ev & EV_SLOW \? 'TOO SLOW' : 'WRONG CALL'; lastWhy = callWords\(x, R\.rule\); missRule = R\.rule;/, 'the card\'s words: made ONCE, at the miss, from the rule it was judged by');
+  // THE ROPE'S GLOW: decoration only (B2a-FIX 2 — no per-guest drain); THE MISS CARD: the right call, the ring, the frozen rule
+  assert.match(view, /if \(live && P\.RL\[4\] !== P\.RL\[0\] && R\.ph === PH_WAIT && rq >= 1\) timer\(256\);/); assert.doesNotMatch(view, /R\.wn|R\.win\b/);
+  assert.match(lab, /const x = explain\(R\.N, g, R\.rule\);\s*lastStrike = 'WRONG CALL'; lastWhy = callWords\(x, R\.rule\); missRule = R\.rule;/, 'the card\'s words: made ONCE, at the miss, from the rule it was judged by');
+  // THE LINE MOVES CLEAN: the next party waits `clear` ticks (the leaver goes first, in 0.25 s), then walks up as a grey silhouette and
+  // takes its colours only inside the doorway; a rule's beat: nobody at the rope
+  assert.match(view, /const LEAVE_MS = 250, ROPE_MS = 420, LEAVE_DX = 0\.22, IN_AT = 0\.5, IN_SPAN = 0\.2;/);
+  assert.match(view, /const lin = R\.ph === PH_WALK \? Math\.max\(0, Math\.min\(1, \(R\.walk - R\.wk \+ part - cl\) \/ \(R\.walk - cl\)\)\) : R\.ph === PH_WAIT \|\| R\.ph === PH_BUZZ \? 1 : 0/);
+  assert.match(view, /else if \(!NEXT_ALL && lin < IN_AT \+ IN_SPAN\) a = lin <= IN_AT \? 0 : /);
+  // THE WRIST IS PRESENTED on WRISTBAND NIGHT; A MISS: nothing moves behind the card, the rain neither
+  assert.match(view, /const armIn = p => \(present && !\(p & RAISED\) \? 1 : armOf\(p\)\);/); assert.match(view, /if \(!\(live && R\.ph === PH_BUZZ\)\) rainNo\+\+;/);
   assert.doesNotMatch(read(`${BN}lab.js`), /match the sign \(/, 'never "they don\'t match the sign"');
   assert.match(css, /\.bn-buzz-box \{ position: absolute; left: 50%; top: calc\(env\(safe-area-inset-top, 0px\) \+ 211px\);/, 'THE MISS CARD: a slim card right under the sign — off the guest');
   assert.match(css, /\.bn-pair \{[^}]*\}/); assert.doesNotMatch(css.match(/\.bn-pair \{[^}]*\}/)[0], /border|background|#ffe9a8/, 'A PAIR: BOTH MUST PASS is a foil text line: no box, no frame, never gold');
@@ -135,8 +152,8 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · three strike marks
   // the buzzer stands exactly as long as the line does
   assert.match(lab, /buzz\.classList\.add\('is-on'\);/); assert.match(lab, /if \(held >= 0\) \{ view\.gone\(held, now\); held = -1; buzz\.classList\.remove\('is-on'\); \}/);
   // the end card
-  for (const s of ['THREE STRIKES', 'Guests let in', 'Turned away', 'Best streak', 'PLAY AGAIN']) assert.ok(lab.includes(s), `the end card: ${s}`);
-  assert.match(lab, /eCause\.textContent = `\$\{r\.wrongs\} wrong call/); assert.match(lab, /eWhy\.textContent = `The last strike: \$\{lastStrike\} — \$\{lastWhy\} \(the sign said /);
+  for (const s of ['THREE STRIKES', 'TIME’S UP', 'Guests let in', 'Turned away', 'Best streak', 'PLAY AGAIN']) assert.ok(lab.includes(s), `the end card: ${s}`);
+  assert.match(lab, /eCause\.textContent = `\$\{r\.wrongs\} wrong call/); assert.match(lab, /eWhy\.textContent = lastStrike \? `The last strike: \$\{lastStrike\} — \$\{lastWhy\} \(the sign said /);
   // NIGHT ONLY: the page never reads THE GAME LOOK
   assert.doesNotMatch(lab + view + grey + code(`${BN}sprites.js`) + code(`${BN}lab-read.js`), /kit\/look|currentLook|data-look|dataset\.look|ns:look|sunUp/, 'the game ignores THE GAME LOOK (the owner\'s deliberate exception)');
   // motion: transform + opacity only; reduced motion respected
@@ -185,7 +202,7 @@ test('ZERO GARBAGE IN PLAY, as source: the frame, the figure and the loop build 
   assert.match(lab, /const Q = new Int8Array\(8\); let qH = 0, qN = 0;/);
   // the three canvases: the street once a night, the sign once a rule, the line every frame
   assert.match(grey, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintStreet\(B, G, N\.seed, weather\); \}/);
-  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg\(\); \}/);
+  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; present = FAMILIES\[n\.family\]\.slot === SL_WRIST && !OLD \? 1 : 0; for \(const l of L\) l\.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg\(\); \}/);
   assert.match(view, /if \(P\.door\) \{ D\.setTransform\(1, 0, 0, 1, 0, 0\); D\.clearRect\(0, 0, door\.width, door\.height\); D\.drawImage\(P\.door, 0, 0, door\.width, door\.height\); \}/, 'the doorway: painted at a resize, its own layer');
   assert.equal([...view.matchAll(/D\.drawImage/g)].length, 1, '… never in a frame');
   assert.equal([...lab.matchAll(/view\.sign\(/g)].length, 3, 'the sign is painted at a rule change, a resize and — under SAME AS LAST only — as a guest steps up; never a frame');

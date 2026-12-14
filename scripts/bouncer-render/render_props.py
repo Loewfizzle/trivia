@@ -122,11 +122,14 @@ for key in PR.HEAD_PROPS + PR.HEAD_TRAITS + PR.NECK_TRAITS:
     drop(o)
 # ---- the parrot on the shoulder
 pose = P.apply_pose(rig, FR['n-idle'])
+before = set(bpy.data.objects)
 try:
     o = PR.place_parrot(rig, pose, M, TW.get('parrot'))
     if want('parrot'): PR.hang(o, rig, 'Spine2'); shoot('parrot', o, 'Spine2', 'n-idle')
     drop(o)
 except PR.NoFit as e:
+    # (B2a-FIX 2: a parrot that does not fit was LEFT in the scene — it stood in every later layer of that guest, Jay's bands too)
+    for ob in [x for x in bpy.data.objects if x not in before]: bpy.data.objects.remove(ob, do_unlink=True)
     nofit['parrot'] = str(e); meta.pop('parrot', None)
     if os.path.exists(os.path.join(out, 'parrot.png')): os.remove(os.path.join(out, 'parrot.png'))
     print('[props %s] %-14s DOES NOT FIT: %s' % (name, 'parrot', e), flush=True)

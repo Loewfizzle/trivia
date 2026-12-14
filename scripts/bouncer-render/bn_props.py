@@ -125,41 +125,47 @@ def band(bm, cy, cz, ry, rz, w, t=0.006, seg=64, mi=0):
         for k in range(4):
             f = bm.faces.new((vs[a + k], vs[a + (k + 1) % 4], vs[b + (k + 1) % 4], vs[b + k])); f.material_index = mi
 
-# THE WRISTBANDS: a terry SWEATBAND on the wrist, wrist-sized, ONE clear colour. Each colour keeps a mark of its own (COLOUR-BLIND:
-# never by colour alone) — but a mark PRINTED on the band, never a shape that changes what the thing is (B2a's studs read as a
-# spiked bracelet, its toothed rim as a poker chip): green = white DOTS · pink = two white STRIPES · blue = white CHECKS · orange = PLAIN.
+# THE WRISTBANDS (B2a-FIX 2 — the owner): FOUR colours, RED · YELLOW · GREEN · BLUE, bright NEON bands that GLOW IN THEIR OWN COLOUR
+# (an emissive band; the pack adds a halo of the same colour), a little thicker than real life (6.6 cm wide, 8 mm thick — B2a-FIX 1 had 6.2 cm, 6 mm). Pink +
+# orange are gone: the street's own neon is pink / purple. Each colour keeps a mark of its own (COLOUR-BLIND: never by colour alone),
+# PRINTED dark on the glowing band: red = DOTS · yellow = STRIPES · green = CHECKS · blue = PLAIN. (AgX washes a strong light out to
+# pastel — the glow sticks' lesson: lit, never to white; the base colours stay deep.)
 CUFFS = {
-    'green':  ((0.0, 0.62, 0.10), 'dotted'),
-    'pink':   ((0.85, 0.0, 0.28), 'striped'),      # (a DEEP pink, its stripes dark: pale pink + white stripes were a skin-coloured band / a white sleeve's cuff — the review)
-    'blue':   ((0.01, 0.12, 1.0), 'checked'),
-    'orange': ((0.90, 0.13, 0.0), 'plain'),      # (a DEEP orange: the first one was Ellie's and Rex's skin colour once AgX had washed it — the review)
-    'vip':    ((1.0, 0.50, 0.0), 'vip'),
+    'red':    ((1.0, 0.0, 0.0), 'dotted'),
+    'yellow': ((1.0, 0.80, 0.0), 'striped'),     # (a LEMON yellow: (1, 0.55, 0) came out peach — the VIP's gold's look)
+    'green':  ((0.0, 0.75, 0.02), 'checked'),
+    'blue':   ((0.0, 0.10, 1.0), 'plain'),
+    'vip':    ((0.85, 0.36, 0.0), 'vip'),      # (B2a-FIX 2: a deeper AMBER gold — a lemon neon band beside it is never one look)
 }
+CUFF_GLOW = 0.32         # the emission of a colour band: LIT, never washed (0.9 came out salmon + cream under AgX — the pack's halo is the glow)
+CUFF_W, CUFF_T = 0.066, 0.008
 def build_cuff(kind, cy, cz, ry, rz, w):
     col, shape = CUFFS[kind]
     vip = shape == 'vip'
-    # (the VIP's gold is a SATIN gold: a mirror-metal band reflected the white rims and read as a pale star's backing)
-    base = mat('cuff-' + kind, col, 0.85 if not vip else 0.5, 0.0 if not vip else 0.45, col, 0.22 if not vip else 0.55)
+    # (the VIP's gold is a SATIN gold: a mirror-metal band reflected the white rims and read as a pale star's backing — it does NOT
+    #  glow: a lit yellow band and a gold one must never be one look)
+    base = mat('cuff-' + kind, col if not vip else (0.42, 0.14, 0.0), 0.55 if not vip else 0.95, 0.0, col if not vip else None, CUFF_GLOW if not vip else 0.0)      # (the VIP band: DARK, matt, unlit — under Ellie's key light a lit one blew out to white; neon_bands.py grades it to amber, its pale star untouched)      # (B2a-FIX 2's review: a 0.45-metal band blew out to cream under Ellie's key light — a matt satin now)
     dark = mat('cuff-rim', (0.03, 0.01, 0.03), 0.6)
-    white = mat('cuff-white', (0.92, 0.92, 0.95), 0.8, 0.0, (1, 1, 1), 0.25) if shape != 'striped' else mat('cuff-stripe', (0.22, 0.0, 0.10), 0.8)
-    bm = bmesh.new(); band(bm, cy, cz, ry, rz, w, 0.006)
+    white = mat('cuff-print', (0.025, 0.02, 0.03), 0.8)      # (the print: DARK on a glowing band)
+    t = 0.006 if vip else CUFF_T
+    bm = bmesh.new(); band(bm, cy, cz, ry, rz, w, t)
     for x in (-w / 2 - 0.002, w / 2 + 0.002):      # a dark rim on both edges: a band the colour of skin still has an outline
-        b3 = bmesh.new(); band(b3, cy, cz, ry + 0.001, rz + 0.001, 0.005, 0.0065, mi=2)
+        b3 = bmesh.new(); band(b3, cy, cz, ry + 0.001, rz + 0.001, 0.005, t + 0.0005, mi=2)
         for v in b3.verts: v.co.x += x
         tmp = bpy.data.meshes.new('t'); b3.to_mesh(tmp); b3.free(); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
-    T = 0.0072      # (a print sits a hair over the cloth)
+    T = t + 0.0012      # (a print sits a hair over the band)
     if shape == 'striped':
         for x in (-w * 0.27, w * 0.27):
-            b2 = bmesh.new(); band(b2, cy, cz, ry + T - 0.001, rz + T - 0.001, w * 0.16, 0.001, mi=1)
+            b2 = bmesh.new(); band(b2, cy, cz, ry + T - 0.001, rz + T - 0.001, w * 0.20, 0.001, mi=1)      # (B2a-FIX 2: bolder — they read at 1x on the small bodies)
             for v in b2.verts: v.co.x += x
             tmp = bpy.data.meshes.new('t'); b2.to_mesh(tmp); b2.free(); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
     elif shape in ('dotted', 'checked'):
-        n = 12 if shape == 'dotted' else 10
+        n = 8 if shape == 'dotted' else 8      # (B2a-FIX 2: fewer, bigger marks — they read at 1x on the small bodies)
         for i in range(n):
             a = 2 * math.pi * (i + 0.5) / n; c, s = math.cos(a), math.sin(a)
             p = Vector((0, cy + (ry + T) * c, cz + (rz + T) * s)); nrm = Vector((0, c / max(ry, 1e-4), s / max(rz, 1e-4))).normalized(); tan = Vector((0, -s * ry, c * rz)).normalized()
             if shape == 'dotted':
-                rad = min(w * 0.24, math.pi * (ry + rz) / n * 0.30); ring_ = [bm.verts.new(p + (Vector((1, 0, 0)) * math.cos(q) + tan * math.sin(q)) * rad) for q in [2 * math.pi * j / 14 for j in range(14)]]
+                rad = min(w * 0.30, math.pi * (ry + rz) / n * 0.44); ring_ = [bm.verts.new(p + (Vector((1, 0, 0)) * math.cos(q) + tan * math.sin(q)) * rad) for q in [2 * math.pi * j / 14 for j in range(14)]]
                 f = bm.faces.new(ring_); f.material_index = 1
             else:
                 hx = w * 0.25; ht = math.pi * (ry + rz) / n * 0.5
@@ -183,7 +189,9 @@ def build_star(radius=0.045, depth=0.010):
         bmesh.ops.translate(bm, vec=(0, -depth, 0), verts=[v for v in rr_['geom'] if isinstance(v, bmesh.types.BMVert)])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         return obj_from_bm('P-star', bm, [m], smooth=False)
-    a = star(radius, 0, mat('vip-star', (1.0, 0.95, 0.75), 0.3, 0.0, (1.0, 0.95, 0.7), 1.6))
+    # (B2a-FIX 2: the star is rendered in a KEY GREEN that nothing else on a guest is — neon_bands.py turns it back into the pale star and
+    #  grades EVERYTHING else of the band amber: a pale face lit by the cyan rim (Ellie's) was taken for the star and stayed white)
+    a = star(radius, 0, mat('vip-star-key', (0.0, 1.0, 0.0), 0.5, 0.0, (0.0, 1.0, 0.0), 0.6))
     b = star(radius * 1.22, 0.004, mat('vip-star-rim', (0.22, 0.09, 0.0), 0.6))
     return join('P-star', [a, b])
 
@@ -448,7 +456,7 @@ def wrist_section(rig, side='Right', a=0.02, b=0.085):
 def place_cuff(key, rig, side='Right', tw=None):
     """a WRISTBAND, built at REST round the arm's own cross-section just above the wrist — wrist-sized, ON the wrist. → the band (the
     caller hangs it on the forearm, THEN poses the guest: it rides the arm into the picture)"""
-    tw = tw or {}; g = rig.scale[0]; w = tw.get('w', 0.085 if key == 'vip' else 0.062) * tw.get('s', 1.0)      # (the VIP's is wider: a gold BAND with a star on it, not a star with a band behind — the review)
+    tw = tw or {}; g = rig.scale[0]; w = tw.get('w', 0.085 if key == 'vip' else CUFF_W) * tw.get('s', 1.0)      # (the VIP's is wider: a gold BAND with a star on it, not a star with a band behind — the review)
     a = tw.get('up', 0.016) * g
     W, fore, cy, cz, ry, rz = wrist_section(rig, side, a, a + w)
     o = build_cuff(key, cy, cz, ry + 0.001, rz + 0.001, w)
@@ -643,6 +651,6 @@ def place_parrot(rig, pose, M, tw=None):
 HEAD_PROPS = ['cap', 'cowboy', 'headphones', 'sunglasses']
 HEAD_TRAITS = ['mohawk', 'bandana', 'roundglasses', 'moustache']      # (the afro + the big beard were built, reviewed and NOT shipped: tuning.js TRAITS)
 NECK_TRAITS = ['scarf', 'bowtie']
-WRIST_PROPS = ['green', 'pink', 'blue', 'orange', 'vip']
+WRIST_PROPS = ['red', 'yellow', 'green', 'blue', 'vip']
 HAND_PROPS = ['umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'ticket']
 LEFT_PROPS = ['glow', 'phone']          # HANDS NIGHT's side things, when the right hand holds a big one

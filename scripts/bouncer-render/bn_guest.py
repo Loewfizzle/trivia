@@ -6,7 +6,7 @@ import bpy, re
 CAST = {
     #            size ×   hidden by default (object-name patterns)                         what the hidden things ARE in the game
     'snow':     dict(size=0.925, hide=[], reach=dict(out=0.025)),      # (his hand's own skin is 4 cm inside its joints: three glow sticks in it brushed his cheek — the automatic check)
-    'rain':     dict(size=1.0,   hide=[r'scarf'], reach=dict(out=0.06)),      # her scarf = the SCARF trait on her (her hand's joints run 8 cm outside the hand they move: held where the others' is, her real hand lay at her chin — the review's round 4)
+    'rain':     dict(size=1.0,   hide=[r'scarf'], reach=dict(out=0.06), fit={k: {'s': 0.9} for k in ('red', 'yellow', 'green', 'blue')}),   # (B2a-FIX 2: her thin wrist — B2a-FIX 2's thicker neon band, 6.6 cm, stood 10.2 cm across: THE AUTOMATIC CHECK's "wrist-sized"; 0.9 of it)      # her scarf = the SCARF trait on her (her hand's joints run 8 cm outside the hand they move: held where the others' is, her real hand lay at her chin — the review's round 4)
     'victoria': dict(size=1.0,   hide=[], fit={'vip': {'up': -0.04}}),      # (her wrist's joint sits a hand's width up her forearm: the VIP band goes down to just above her own bangles)
     'ellie':    dict(size=1.12,  hide=[r'handkerchief', r'ellie_watch']),      # (B2a-FIX 1: her own blue watch read as a BLUE WRISTBAND on wristband night — the review)                                  # her neckerchief = the SCARF trait on her
     'rex':      dict(size=1.0,   hide=[]),

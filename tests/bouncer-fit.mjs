@@ -98,7 +98,7 @@ export function checkFit(man, opts = {}) {
           size(bh, 0.16, 0.40, 'the parrot');
           if (!hit(B, [P.shR[0] - m(0.14), P.shR[1] - m(0.40), P.shR[0] + m(0.14), P.shR[1] + m(0.06)])) bad('not on the shoulder');
           share(120); break;
-        case 'green': case 'pink': case 'blue': case 'orange': case 'vip': {
+        case 'red': case 'yellow': case 'green': case 'blue': case 'vip': {
           const R = Math.max(wrist[2], wrist[3] / 2), d = Math.hypot(CX(B) - wrist[0], CY(B) - wrist[1]), vip = key === 'vip';
           if (d > (vip ? 1.5 : 1.0) * R + m(0.01)) bad(`not ON the wrist (its middle is ${r1(d / px * 100)} cm from the wrist's)`);
           if (Math.max(bw, bh) > (vip ? 3.4 : 2.5) * R + m(0.02)) bad(`${r1(Math.max(bw, bh) / px * 100)} cm across at the rope (wrist-sized: the wrist is ${r1(2 * wrist[2] / px * 100)} cm)`);
