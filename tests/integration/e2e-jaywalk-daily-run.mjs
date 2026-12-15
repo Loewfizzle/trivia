@@ -62,10 +62,13 @@ async function startTap(p, what, before) {
   //  controls were wired: the try never started (30 s). The tap goes to the STAGE's own middle and is tapped again until the run starts)
   for (let k = 0; k < 6; k++) {
     const at = await p.evaluate(() => { const e = document.querySelector('.jw-game .jw-play') || document.querySelector('.jw-game canvas.jw-canvas'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.55]; });
+    const hit = await p.evaluate(xy => { const e = xy && document.elementFromPoint(xy[0], xy[1]); return e ? `${e.tagName.toLowerCase()}.${String(e.className || '').split(' ').slice(0, 3).join('.')}` : 'none'; }, at);
     await p.touchscreen.tap(...(at || [195, 520]));
     const on = await waitFor(p, `!window.__jwGame.state().waiting`, `${what}: the tap started it`, 4000).then(() => true, () => false);
     if (on) return;
+    log(`    · ${what}: tap ${k + 1} at ${JSON.stringify(at && at.map(Math.round))} hit ${hit} — still waiting (${JSON.stringify(await p.evaluate(() => { const s = window.__jwGame.state(); return { mode: s.mode, waiting: s.waiting, starting: s.starting, veiled: s.veiled }; }))})`);
   }
+  if (H.SHOTS !== false) await p.screenshot({ path: `${H.OUT}${what.replace(/\W+/g, '-')}-never-started.png` }).catch(() => {});
 }
 async function playTry(p, ticks, what, { before } = {}) {
   // JT2 — TAP TO START: the try waits for the FIRST tap (the course behind veiled, the try NOT spent) — a tap on the stage starts it
@@ -122,7 +125,7 @@ async function day1() {
   await screen(A.page);
   await waitFor(A.page, `document.querySelectorAll('.dy-ticket').length >= 4 && !!document.querySelector('.dy-ticket[data-id="jaywalk"] .dy-play')`, 'TODAY with JAYWALK', 20000);
   const look = await A.page.evaluate(() => ({ tickets: document.querySelectorAll('.dy-ticket').length, segs: document.querySelectorAll('.dy-seg').length, label: document.querySelector('.dy-sweep-l').textContent }));
-  ok(look.tickets === ids.length && look.segs === Math.min(ids.length, 6), `TODAY: ${look.tickets} tickets, THE SWEEP ${look.segs} segments — one per live daily (${ids.length}: ${live.length} real${ids.includes('test') ? ' + THE TEST DAILY' : ''})`);
+  ok(look.tickets === ids.length && look.segs === ids.length, `TODAY: ${look.tickets} tickets, THE SWEEP ${look.segs} segments — one per live daily (${ids.length}: ${live.length} real${ids.includes('test') ? ' + THE TEST DAILY' : ''})`);
   ok(!/\bOF\b/.test(look.label), `THE SWEEP's count is the meter itself ("${look.label}")`);
   const t0 = await ticket(A.page);
   ok(t0 && t0.st === 'waiting' && /PLAY/.test(t0.play) && /JAYWALK/.test(t0.text), `JAYWALK's ticket before the first try: PLAY (${t0 && t0.text})`);

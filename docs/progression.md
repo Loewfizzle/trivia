@@ -809,6 +809,10 @@ ONE pure rule per ticket — `js/daily/today-logic.js#ticketState(today, row, { 
   "N TRIES LEFT" on the right; ADMITTED keeps the BEST try as its result.
 - **SAVE YOUR KEY waits off THE DAILIES screen** — `keypop.js#KEYPOP_COVERED` names `.dy-overlay:not(.screen-out)` (the screen AND a run);
   asked while it's up → it waits (the 2.5 s re-ask) and shows once the player has left it — still ONCE (e2e-daily's SAVE YOUR KEY case).
+- **… and STEPS ASIDE for a run that opens under it** (THE LID PASS, Dec 16 — e2e-jaywalk-daily-run's TRY 3 red, 3 runs of 5: it opened in
+  the gap between the daily screen closing and a room's join; the run then mounted UNDER it and every TAP TO START hit the sheet): `daily.js#openRun`
+  calls `keypop.js#keyPopAside` (the hub `__nsKeyPopAside`) — the sheet closes with NO choice recorded (`kp` back to what it was) and asks again
+  once nothing covers. Over THE DAILIES screen itself it still waits as above (DAILY B's open question unchanged).
 - **PLAY IN ITS TICKET's INK** — every ticket's PLAY / RESUME / TRY AGAIN is a tube of `--tk` (the ticket's `TICKET_INK`, night ink at night,
   day ink by day — css/daily.css "PLAY IN ITS TICKET's INK"): white letters on the dark tube at night; by day the letters = the ink 55 %
   toward #0b1630 (≥ 4.5:1 on the light tube for every ink — `tests/daily-fix.test.mjs`). No pink MAIN on TODAY any more (the reviewer's #10).

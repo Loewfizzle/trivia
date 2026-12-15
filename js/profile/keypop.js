@@ -51,6 +51,7 @@ async function show(why, busy = null) {
   //  room came back) got the sheet over its end screen, on the REMATCH bar. Asked again now; still blocked → wait as ever)
   if (blocked(busy)) { clearTimeout(waitT); waitT = setTimeout(() => maybeKeyPop({ why, busy }), 2500); return; }
   B.bringCss();
+  const kp0 = notes().kp || null;   // (THE LID PASS: restored when it steps aside for a run — keyPopAside)
   setNotes({ kp: 'shown' });   // (once: from here on, closing it any way = the dot until it's saved)
   const m = loadMe(), pub = m && m.uid === state.uid ? m.profile : null;
   let saved = false;
@@ -67,10 +68,16 @@ async function show(why, busy = null) {
       h('p.kp-line', 'Save your key so you never lose your card.'),
       h('p.sh-note', 'Send it to yourself — Notes, Mail or a password manager. It brings this card back on any device; never give it to anyone else.'),
       h('div.kp-acts', copy, share), keyBox, later],
-    onClose: () => { open = null; if (!saved) setNotes({ kp: 'later' }); emit(); } });
+    onClose: () => { const aside = open && open.aside; open = null; if (aside) { setNotes({ kp: kp0 }); emit(); clearTimeout(waitT); waitT = setTimeout(() => maybeKeyPop({ why, busy }), 2500); return; } if (!saved) setNotes({ kp: 'later' }); emit(); } });
   open.el.dataset.why = why;
   emit();
 }
 
+// THE LID PASS (THE LID TEST's final run — e2e-jaywalk-daily-run's TRY-3 red: every tap on TAP TO START hit this sheet): it opened in the
+// gap between the daily screen closing and a room's join, and the run then opened UNDER it — a play surface covered, against its own rule (never
+// over a running daily). A run that opens now makes it STEP ASIDE: closed with no choice recorded, asked again once nothing covers (the hub —
+// js/screens/daily.js#openRun is a lazy chunk: THE STALE-MODULE RULE)
+export function keyPopAside() { if (!open) return false; open.aside = true; open.close(); return true; }
+globalThis.__nsKeyPopAside = keyPopAside;
 // test hook (emulator runs only)
 if (typeof location !== 'undefined' && /[?&]emu\b/.test(location.search)) window.__keypop = { state: keyPopState, maybe: o => maybeKeyPop(o || {}), open: () => !!open };

@@ -65,8 +65,48 @@ that slips through. **(c) found on the way:** two messages typed under a dead li
 800-ms `rate/{uid}` refused the second — an honest seated player's message. **ONE MESSAGE IN THE AIR AT A TIME:** the outbox sends the next
 only once the last is answered, ≥ `CLIENT_GAP_MS` after it; a message for a room the phone no longer holds is never sent (failed → RETRY).
 
-## THE RESULTS
-(filled at the close)
+## THE BOOT BUDGET
+The boot list grew ~6.9 KB (firebase.js · room.js · daily/today.js · rules-lag.js · quiet-kinds.js · host.js), paid by moving three pass-history
+comment blocks VERBATIM to docs/harbor.md "THE BOOT TRIM (THE LID PASS)" (harbor-tower.js's header, harbor-neon.js's blade notes,
+harbor-beat.js's LEAD notes) and shortening this pass's own comments: **net −20 B** — a trim, no raise.
+
+## THE REDS FOUND ON THE WAY (each fixed at its cause)
+- **Unit:** `errors-group` + `chat` pins (the settle line and the hub block's place — kept the old lines whole, the new hooks beside them) ·
+  `boot-hang` + `jaywalk-day` pins of two lines this pass changed on purpose (each pin now names the new rule) · the previews' `fake-firebase.js`
+  gained the three new hooks.
+- **e2e-jaywalk-daily-run + e2e-freefall-daily — THE SIX-CAP:** both still expected THE SWEEP / THE GAUNTLET to stop at six segments — THE
+  SERVER-REVIEW PASS's Group 4 retired that cap (the meter follows the day's own list); red whenever more than six dailies are live on the test
+  server (here 8 + THE TEST DAILY). The checks now count one segment per listed daily.
+- **e2e-jaywalk-daily-run — THE TRY-3 TAPS (red 3 runs of 5):** every tap on TAP TO START hit `div.pg-card-lv` — the SAVE YOUR KEY sheet. It
+  opened in the gap between the daily screen closing and the room's join; the run then opened UNDER it. Now a run that opens makes it STEP ASIDE
+  (no choice recorded, asked again once nothing covers — docs/progression.md). After: 4 runs green of 4 (the diagnostic stays in the suite:
+  a missed tap names what it hit).
+- **e2e-daily:** asks for its own day (`DAILY_TEST_SET=password,coastclear,highrise,freefall,test` — its documented server); green on it.
+- **Not this pass's — handed on (the inbox, Dec 16, TO THE FREEFALL CHAT):** a FREEFALL MATCH run woken from a CDP freeze stays `live` with its
+  tick stuck (never OUT, never writes), so THE RUN HOLD never lets the phone leave a room swept under it — likely the cause of that chat's open
+  S15 red. THE LID TEST runs its "new room after seat-lost" scene on SIDEWAYS (the chat under test is the same).
+
+## FINAL LOCAL TESTS (the Beelink, my own emulators + `serve.mjs --emu` DAILY_TEST=1 — :5173, + :5176 / :5177 / :5178 for the dailies' own day sets)
+- **Unit** 3,746 / 3,746 (`tests/lid.test.mjs` 7 among them) · **smoke** 38 / 38 · **e2e-room-gone** 20 / 20 · **THE LID TEST** `e2e-lid` 43 / 43 (every scene,
+  one run) · `wk-lid` 7 / 7 (WebKit; red on the starting code: the hostBeat row + the rate-refused message) · **e2e-sideways-match** FAST 127 / 127
+  · **e2e-freefall-match** --fast 130 / 130 (its two intermittent reds did not show; this pass touched neither cause) · **e2e-daily** 176 / 176
+  · **e2e-jaywalk-daily-run** 83 / 83 (×4 after the fix) · **e2e-jaywalk-daily-clock** 28 / 28 · **e2e-freefall-daily** 71 OK · **e2e-highrise-daily**
+  40 OK · **e2e-sideways-daily** 32 OK (no FAIL in either).
+- **Harbor** `ONLY=core,load,bootfloor,room,roomchat,keypop,leaveroom,staleroom,roomfix` **111 / 111**, errors none (the chat's harbor group
+  `roomchat` among them — e2e-chat itself was retired with City 1.0). **Rules** `rules.test.mjs` 131 / 131 · **/api** `server.test.mjs` 104 / 104 (on
+  fresh emulators, last). Logs: `Downloads\NEON\lid\logs\` (never the repo).
+
+## CALLS I MADE (overrule any)
+1. A refused room / chat write gets a fresh check (one presence write) before any row — a real rules-lag still rings (the host itself refused).
+2. THE DROPPED SIGNAL wins over "every hop counts": a sleep past ~75 s (incl. the radio's return) loses the hops that hadn't reached the server
+   before the lid (the anti-cheat can't tell a late burst from a forged one) — see OPEN FOR BEN.
+3. THE OWED RUN is bounded by ~3 AWAKE minutes; `today`'s `open` now protects every daily, not only THE DROP.
+4. SAVE YOUR KEY steps aside for a daily RUN (not for THE DAILIES screen — DAILY B's open question left as it is).
+5. The chat sends one message at a time, ≥ 900 ms after the last one's answer.
 
 ## OPEN FOR BEN
-- **RE-PUBLISH: NO** (no rules change). No new owner call.
+- **RE-PUBLISH: NO** (no rules change).
+- **A LID PAST 75 SECONDS (your call — two rules meet):** "an honest try never loses its hops to a sleep" vs THE CHUNK CLOCK / THE DROPPED SIGNAL.
+  Measured: a lid + the radio back within ~75 s keeps every hop (21 of 21); past that, the hops played in the last moments before the lid that
+  had not reached the server are cut (14 of 21) — the try is never closed under the phone any more, and no row rings. Keeping them would mean
+  trusting a phone-held burst after a long silence (THE CHUNK CLOCK's bound). Kept the anti-cheat; say if you want a different bound.

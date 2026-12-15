@@ -81,3 +81,11 @@ test('THE LID PASS — a try STOPPED by a hide (a lid) has its end card wait for
     assert.ok((src.match(/owe\(/g) || []).length >= 2, `${g}: its FINISH chains are OWED`);
   }
 });
+
+test('THE LID PASS — SAVE YOUR KEY steps aside for a daily run that opens under it (e2e-jaywalk-daily-run TRY 3: every tap hit the sheet)', () => {
+  const kp = read('js/profile/keypop.js'), daily = read('js/screens/daily.js');
+  assert.match(kp, /export function keyPopAside\(\) \{ if \(!open\) return false; open\.aside = true; open\.close\(\); return true; \}/);
+  assert.match(kp, /globalThis\.__nsKeyPopAside = keyPopAside;/, 'the hub (daily.js is a lazy chunk)');
+  assert.match(kp, /if \(aside\) \{ setNotes\(\{ kp: kp0 \}\);[^\n]*maybeKeyPop\(\{ why, busy \}\)/, 'no choice recorded — asked again once nothing covers');
+  assert.match(daily.slice(daily.indexOf('function openRun('), daily.indexOf('function openRun(') + 300), /__nsKeyPopAside/, 'a run opening makes it step aside');
+});

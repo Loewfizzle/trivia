@@ -102,7 +102,10 @@ try {
   await screen();
   const tk0 = await ticket();
   ok(tk0 && tk0.st === 'waiting' && /FREEFALL Three tries\. PLAY/.test(tk0.text) && tk0.mark, `its ticket: the mark, the hook, PLAY (${tk0 && tk0.text})`);
-  ok(await N.p.evaluate("document.querySelector('.dy-sweep-l').textContent === 'THE GAUNTLET' && document.querySelectorAll('.dy-seg').length === 6"), 'THE GAUNTLET: its name, six segments');
+  // (THE LID PASS — NO RED IS EVER CARRIED: "six segments" was THE SERVER-REVIEW PASS's retired cap (MAX_ROWS = 6 gone — the meter follows the
+  //  day's own list): red whenever more than six dailies are live on the test server. One segment per listed daily, whatever the day)
+  { const g = await N.p.evaluate(() => ({ l: document.querySelector('.dy-sweep-l').textContent, n: document.querySelectorAll('.dy-seg').length }));
+    ok(g.l === 'THE GAUNTLET' && g.n === listed.length, `THE GAUNTLET: its name, one segment per daily (${g.n} — ${listed.length} listed)`); }
   await N.shot('00-today');
   ok(await N.openRun(), 'THE RUN: the dailies screen\'s overlay → the real FREEFALL stage');
   await sleep(3000);
