@@ -9,7 +9,7 @@ import { rng, sprite, stamp, glow, sparkle, puff, heart, wob, fract, smooth, cla
 import { image } from './sg-kit.js';
 import { rrect, fxAssetIn } from './renderer.js';
 import { GIFT_SPECS } from './gift-specs.js';
-import { darkAt, darkFor, bubblesAt, dripsAt, popBits, hash, strikeOf, flashAt, glintAt, stareAt, pullAt, sparkAt } from './gift-paths.js';
+import { darkAt, darkFor, bubblesAt, dripsAt, popBits, hash, strikeOf, flashAt, glintAt, stareAt, pullAt, sparkAt, snapAt, snapK, popAt, popScale, bounceX, bounceY, winkAt, sparksOf, sparkOut, runsAt } from './gift-paths.js';
 
 export const GIFT_ART = new URL('../../assets/vault/gift/', import.meta.url).href;
 const AW = 1280, AH = 800;
@@ -762,6 +762,80 @@ const DRAW = {
       if (a > 0.02) stamp(c, glow(j % 2 ? '255,210,140' : '255,240,210', 0.45), ex, ey, (9 + r() * 6) * k, a);
     }
   },
+  // ---- THE DEC 15 GIFT PASS (Dec 15 2026) — the graffiti-smiley card: THE FLASH · HIM (the bounce + the wink) · THE DRIPS (gift-paths.js#snapK / popAt /
+  //      bounceX / winkAt / sparkOut / runsAt — every layer of the card reads the same `snap` timing)
+  //   snap { snap: { first, every, jitter }, part: 'light' | 'over', plate, box, at, a, from (the burst's first size), hole: { r, skirt: [a0, a1, r] },
+  //          lift: { r, a }, spark: { n: [lo, hi], reach: [lo, hi], r0, life, size: [lo, hi], no, fade } }
+  //   — 'light': the artist's own FLASH layer added for a beat (it pops from `from` × its size to 1 round him, then fades over ~0.8 s) — under him;
+  //     a strip (no redrawn hero) keeps the burst off his face + his drips by `hole` (an annulus: r, a wider skirt below him)
+  //   — 'over': the whole card's light lifting for the beat (a soft white swell from him) + 10–16 white / gold sparkles flying out of him
+  snap(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const S = L.snap, k = snapK(t, S); if (k < 0) return;
+    const u = t - snapAt(S, k), p = popAt(u), [ax, ay] = L.at;
+    c.globalCompositeOperation = 'lighter';
+    if (L.part === 'light') {
+      if (p <= 0.004) return;
+      const img = image(`${GIFT_ART}${L.plate}.webp`); if (!img) return;
+      const sc = popScale(u, L.from || 0.85), [bx, by, bw, bh] = L.box, [x, y] = P(M, ax + (bx - ax) * sc, ay + (by - ay) * sc);
+      const H = L.hole;
+      if (H) {   // (convex quads only — the GL painter's clip: gift.js#sector)
+        const [cx, cy] = P(M, ax, ay), far = Math.hypot(s.w, s.h) * 2, [a0, a1, r2] = H.skirt || [0, 0, H.r];
+        c.save(); c.beginPath();
+        sectorAdd(c, cx, cy, H.r * M.k, far, a1, a0 + TAU); sectorAdd(c, cx, cy, r2 * M.k, far, a0, a1); c.clip();
+      }
+      c.globalAlpha = Math.min(1, L.a * p) * F.calmA; c.drawImage(img, x, y, bw * M.k * sc, bh * M.k * sc);
+      if (H) c.restore();
+      return;
+    }
+    const [x, y] = P(M, ax, ay);
+    if (L.lift && p > 0.004) stamp(c, glow('255,255,255', 0.08), x, y, L.lift.r * M.k * 2, L.lift.a * p * F.calmA);
+    const Z = L.spark, o = scratch(L, 1)[0], n = sparksOf(Z, k);
+    for (let i = 0; i < n; i++) {
+      sparkOut(Z, k, i, u, o); if (o.a < 0.01) continue;
+      const [sx, sy] = P(M, o.x, o.y), d = o.s * M.k, a = o.a * F.calmA;
+      stamp(c, glow(o.gold ? '255,206,90' : '255,255,255', 0.3), sx, sy, d * 2.4, a * 0.55);
+      stamp(c, sparkle(o.gold ? '255,226,140' : '255,255,255'), sx, sy, d * 3, a);
+    }
+  },
+  //   cheese { art, box, at, hold, snap: { … the flash timing }, wink: { art, box, first, every, jitter, dur, skip, clear } } — HIM: his own cut-out
+  //   (its art builder in scripts/ — his solid pixels, the halo left in the picture) drawn ONLY while the flash's light is up (its core sits under
+  //   him), squashing + stretching on the flash (never under his own size), and now + then between flashes his right eye shut (the wink patch:
+  //   his own yellow + the eye closed to a line — sized from the eye measured on his layer)
+  cheese(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const k = snapK(t, L.snap), u = k < 0 ? 1e9 : t - snapAt(L.snap, k), w = L.wink ? winkAt(t, L.wink) : 0;
+    if (u > L.hold && w <= 0.001) return;
+    const img = image(`${GIFT_ART}${L.art}.webp`); if (!img) return;
+    const [cx, cy] = P(M, L.at[0], L.at[1]), [bx, by, bw, bh] = L.box;
+    c.save(); c.globalCompositeOperation = 'source-over'; c.translate(cx, cy); c.scale(bounceX(u), bounceY(u));
+    c.globalAlpha = 1; c.drawImage(img, (bx - L.at[0]) * M.k, (by - L.at[1]) * M.k, bw * M.k, bh * M.k);
+    if (w > 0.001) {
+      const wi = image(`${GIFT_ART}${L.wink.art}.webp`), [wx, wy, ww, wh] = L.wink.box;
+      if (wi) { c.globalAlpha = w; c.drawImage(wi, (wx - L.at[0]) * M.k, (wy - L.at[1]) * M.k, ww * M.k, wh * M.k); }
+    }
+    c.restore();
+  },
+  //   runs { pts: [[x, y, len, w, 'r,g,b']…], n, every, grow, hold, fade } — FRESH PAINT: n drips at a time (one slot each, staggered), each a thin neon
+  //   stroke in its smiley's own colour growing slowly down from it, a round wet bead at its tip, then fading (gift-paths.js#runsAt); the points are
+  //   clear of the plate, the stats + the card's name (its own unit test walks them)
+  runs(c, L, M, t, s, Q, F) {
+    if (F.still) return;
+    const out = runsAt(L, t, scratch(L, L.n)), k = M.k;
+    for (let i = 0; i < out.length; i++) {
+      const d = out[i]; if (d.a < 0.01) continue;
+      const P0 = L.pts[d.p], rgb = P0[4], [x, y] = P(M, d.x, d.y), w = d.w * k, len = d.len * k, a = d.a * F.calmA;
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = 0.4 * a; c.drawImage(tinted(rgb, 'h'), x - w * 2.2, y, w * 4.4, len + w);   // (the neon's soft glow along it)
+      stamp(c, glow(rgb, 0.25), x, y + len, w * 7, 0.55 * a);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.96 * a; c.fillStyle = `rgb(${rgb})`;
+      c.fillRect(x - w / 2, y - w * 0.4, w, len + w * 0.4);
+      c.beginPath(); c.arc(x, y + len, w * 0.95, 0, TAU); c.fill();
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * a; c.fillStyle = 'rgb(255,255,255)';   // (the wet highlight)
+      c.fillRect(x - w * 0.28, y, Math.max(0.6, w * 0.18), len * 0.9);
+      c.beginPath(); c.arc(x - w * 0.3, y + len - w * 0.3, Math.max(0.6, w * 0.26), 0, TAU); c.fill();
+    }
+  },
   // ---- the staring-visitor card: THE COSMOS · HIS EYES · THE STARS · THE AURA · THE STARE (gift-paths.js#stareAt / pullAt — the layers read F.stare)
   //   veins { m, c (the plates), a, drift (s a colour cycle), at, crawl: { n, life, from, to, band, width, a } } — the cosmos's lightning: both
   //   colour plates added, their mix drifting magenta → violet → cyan; sparks of energy CRAWL out along the veins (a lit band travelling away from
@@ -891,6 +965,17 @@ const printTile = (rgb, dot) => sprite(`gift-print:${rgb}:${dot}`, 128, 128, (c,
   for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) { c.beginPath(); c.arc((i + (j % 2 ? 0.5 : 0)) * cell, (j + 0.5) * cell, cell * dot, 0, TAU); c.fill(); }
 });
 
+/** THE DEC 15 GIFT PASS — one layer's own reusable objects (a running frame allocates nothing: gift-paths.js fills them in place) */
+const scratches = new WeakMap();
+function scratch(L, n) { let a = scratches.get(L); if (!a) { a = []; for (let i = 0; i < n; i++) a.push({ x: 0, y: 0, len: 0, w: 0, a: 0, p: 0, s: 0, gold: false }); scratches.set(L, a); } return a; }
+/** an annular sector ADDED to the current path as small convex quads (sector() below begins its own path) */
+function sectorAdd(c, x, y, r0, r1, a0, a1) {
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.2)), q = Math.max(0.5, r0);
+  for (let i = 0; i < n; i++) {
+    const b0 = a0 + (a1 - a0) * i / n, b1 = a0 + (a1 - a0) * (i + 1) / n, c0 = Math.cos(b0), s0 = Math.sin(b0), c1 = Math.cos(b1), s1 = Math.sin(b1);
+    c.moveTo(x + c0 * q, y + s0 * q); c.lineTo(x + c0 * r1, y + s0 * r1); c.lineTo(x + c1 * r1, y + s1 * r1); c.lineTo(x + c1 * q, y + s1 * q); c.closePath();
+  }
+}
 // ---- THE TWO MORE GIFTS PASS's bakes + helpers
 // a sheet of rain: ONE tile of slanted streaks (each fading in from its top, brightest near its foot), wrapped at the tile's edges so tiles lie edge to edge
 const rainTile = (S, slope, rgb) => sprite(`gift-rain:${S.seed}:${S.n}:${S.tile}:${S.len}:${S.w}:${slope}:${rgb}`, 256, 256, (c, w) => {

@@ -206,3 +206,86 @@ export function sparkAt(t, L) {
   }
   return null;
 }
+
+// ---- THE DEC 15 GIFT PASS (Dec 15 2026) — the graffiti-smiley card's PHOTO-SHOOT as PURE timelines (its own unit test). Nothing here allocates in a
+//      running frame: scalars, or the caller's OWN objects filled in place (gift.js keeps one set a layer)
+//   snapAt(L, k)          flash k's start — first + every·k + (hash(k) − ½)·jitter: every 6 ± ½ → 5–7 s apart, never two at once
+//   snapK(t, L)           the latest flash begun by t (its k) — or −1 (none yet)
+//   popAt(u)              the flash's light u s after it began (0 … 1): a quick pop (0.06 s), a beat held, then a fade over ~0.8 s
+//   popScale(u, from)     the burst's size: from `from` (~0.85) up to 1 in its first 0.22 s (eased out)
+//   bounceX(u) bounceY(u) HIM on the flash (~0.32 s): up together, wide + short (the squash), tall + narrow (the stretch), home — NEVER under 1, so the
+//                         picture's own smiley never shows round his redrawn self
+//   winkAt(t, W)          how shut his right eye is (0 … 1): now + then BETWEEN flashes a blink of `dur` s (a quick shut, held, a quick open); never
+//                         within W.clear s of a flash (a wink is its own beat)
+//   sparkOut(L, k, i, u, o) flash k's i-th sparkle (L.n: 10–16 a flash, its own count) u s in → o { x, y, a, s, gold } (o.a 0 = gone): it flies out of his
+//                         middle on its own angle, slowing as it goes, shrinking + fading; faded out near a no-go box (the plate, the foot)
+//   runsAt(L, t, out)     THE DRIPS: n slots staggered every / n apart, each running a fresh drip at ITS OWN smileys in turn (slot i: pts i, i + n, …) — it
+//                         grows down slowly from the smiley, a round bead at its tip, holds, fades, then a short gap → out[i] = { x, y, len, w, a, p }
+//                         (p = the point it runs from; a 0 = this slot is between drips)
+export const snapAt = (L, k) => L.first + L.every * k + (hash(k, 17) - 0.5) * (L.jitter || 0);
+export function snapK(t, L) {
+  const k0 = Math.floor((t - L.first) / L.every) + 1;
+  for (let k = k0; k >= k0 - 2; k--) if (k >= 0 && snapAt(L, k) <= t) return k;
+  return -1;
+}
+export function popAt(u) {
+  if (u < 0 || u > 1.05) return 0;
+  if (u < 0.06) return u / 0.06;
+  if (u < 0.18) return 1;
+  return Math.max(0, 1 - sm(0.18, 1.02, u));
+}
+export const popScale = (u, from) => (u >= 0.22 ? 1 : from + (1 - from) * (1 - (1 - Math.max(0, u) / 0.22) ** 3));
+// the squash + stretch: key frames (s, x, y) — eased between, both axes ≥ 1 always
+const BOUNCE = [[0, 1, 1], [0.07, 1.06, 1.06], [0.15, 1.1, 1.015], [0.23, 1.015, 1.085], [0.32, 1, 1]];
+function bounceAt(u, j) {
+  if (!(u > 0) || u >= BOUNCE[BOUNCE.length - 1][0]) return 1;
+  for (let i = 1; i < BOUNCE.length; i++) if (u < BOUNCE[i][0]) { const a = BOUNCE[i - 1], b = BOUNCE[i], e = sm(a[0], b[0], u); return a[j] + (b[j] - a[j]) * e; }
+  return 1;
+}
+export const bounceX = u => bounceAt(u, 1);
+export const bounceY = u => bounceAt(u, 2);
+/** W = { first, every, jitter, dur, skip (the share of chances passed over), clear (s kept clear of a flash), snap (the flashes' timing) } */
+export function winkAt(t, W) {
+  if (t < W.first) return 0;
+  const k = Math.floor((t - W.first) / W.every);
+  for (let j = k; j >= k - 1; j--) {
+    if (j < 0 || hash(j, 23) < (W.skip || 0)) continue;
+    const t0 = W.first + W.every * j + (hash(j, 29) - 0.5) * (W.jitter || 0), u = t - t0;
+    if (u < 0 || u > W.dur) continue;
+    const f = snapK(t0, W.snap);   // (a flash near this blink — just before it or just after it — and the blink is passed over)
+    if ((f >= 0 && t0 - snapAt(W.snap, f) < W.clear) || snapAt(W.snap, f + 1) - (t0 + W.dur) < W.clear) continue;
+    const q = W.dur * 0.22;   // (a quick shut, held, a quick open)
+    return u < q ? u / q : u > W.dur - q ? (W.dur - u) / q : 1;
+  }
+  return 0;
+}
+/** how many sparkles flash k throws (L.n: [lo, hi]) */
+export const sparksOf = (L, k) => L.n[0] + Math.floor(hash(k, 31) * (L.n[1] - L.n[0] + 1));
+export function sparkOut(L, k, i, u, o) {
+  o.a = 0;
+  const n = sparksOf(L, k); if (i >= n || u < 0 || u > L.life) return o;
+  const ang = (i + 0.15 + hash(k * 37 + i, 2) * 0.7) / n * 6.283185307 + hash(k, 3) * 6.283185307;
+  const R = L.reach[0] + hash(k * 37 + i, 5) * (L.reach[1] - L.reach[0]), p = u / L.life, r = L.r0 + (R - L.r0) * (1 - (1 - p) ** 2.4);
+  o.x = L.at[0] + Math.cos(ang) * r; o.y = L.at[1] + Math.sin(ang) * r;
+  o.s = (L.size[0] + hash(k * 37 + i, 7) * (L.size[1] - L.size[0])) * (1 - 0.55 * p);
+  o.gold = hash(k * 37 + i, 11) < 0.4;
+  let a = sm(0, 0.05, u) * (1 - p) ** 1.25;
+  for (const B of L.no || []) { const d = Math.max(B[0] - o.x, o.x - (B[0] + B[2]), B[1] - o.y, o.y - (B[1] + B[3])); a *= sm(0, L.fade || 30, d); }
+  o.a = a;
+  return o;
+}
+export function runsAt(L, t, out) {
+  const n = L.n, T = L.every, act = L.grow + L.hold + L.fade;
+  for (let i = 0; i < n; i++) {
+    const o = out[i] || (out[i] = { x: 0, y: 0, len: 0, w: 0, a: 0, p: 0 });
+    const q = t + i * T / n, c = Math.floor(q / T), v = q - c * T;
+    o.a = 0;
+    if (v >= act) continue;
+    const own = Math.ceil((L.pts.length - i) / n), pi = i + n * (((c % own) + own) % own), P = L.pts[pi];
+    if (!P) continue;
+    const g = Math.min(1, v / L.grow), e = 1 - (1 - g) ** 1.6;
+    o.p = pi; o.x = P[0]; o.y = P[1]; o.w = P[3]; o.len = P[2] * e;
+    o.a = sm(0, 0.35, v) * (1 - sm(L.grow + L.hold, act, v));
+  }
+  return out;
+}

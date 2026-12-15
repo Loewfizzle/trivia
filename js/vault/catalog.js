@@ -316,6 +316,12 @@ LAB.push(
   { id: 'full-card-gift-clevergirl', kind: 'full', of: 'card-gift-clevergirl', tier: 'legendary', n: 249, gift: true },
   { id: 'full-card-gift-missingtime', kind: 'full', of: 'card-gift-missingtime', tier: 'legendary', n: 250, gift: true },
 );
+// THE DEC 15 GIFT PASS (Dec 15) — one more 1-OF-1 GIFT (the graffiti-smiley card — the owner gives it in /admin → GIFTS): its strip, then its full card
+// (NEW in the lab — v1)
+LAB.push(
+  { id: 'card-gift-cheese', kind: 'card', tier: 'legendary', n: 251, gift: true },
+  { id: 'full-card-gift-cheese', kind: 'full', of: 'card-gift-cheese', tier: 'legendary', n: 252, gift: true },
+);
 // FREEFALL's THREE CARDS (SPLASHDOWN · TERMINAL VELOCITY · ROCK BOTTOM — n 231–236) LEFT THE LAB at its GO-LIVE (Nov 28 — the owner APPROVED
 // all six on Nov 26): they ship as they are — js/vault/approved.js#SHIPPED + SHIPPED_TIERS below (HIGH RISE's pattern).
 // HIGH RISE's TWO CARDS (ABOVE THE CLOUDS · TOP OF THE WORLD — n 225–228) LEFT THE LAB at its GO-LIVE (the owner, Nov 20: "the two cards' lab

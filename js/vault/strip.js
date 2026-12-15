@@ -103,6 +103,7 @@ export const LOOKS = Object.freeze({
   'card-gift-zark': { mat: 'g-zark', fx: 'gift:card-gift-zark' },
   'card-gift-clevergirl': { mat: 'g-clevergirl', fx: 'gift:card-gift-clevergirl' },   // (THE TWO MORE GIFTS PASS, Dec 12)
   'card-gift-missingtime': { mat: 'g-missingtime', fx: 'gift:card-gift-missingtime' },
+  'card-gift-cheese': { mat: 'g-cheese', fx: 'gift:card-gift-cheese' },   // (THE DEC 15 GIFT PASS, Dec 15)
   // OVERCLOCK CARDS (Nov 5 night): Grok's art = the material (css/vault.css .vl-s-oc-*), the game's layers = js/fx/oc-cards.js
   'card-redline': { mat: 'oc-redline', fx: 'ocRedline' },
   'card-photofinish': { mat: 'oc-photofinish', fx: 'ocPhoto' },

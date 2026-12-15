@@ -135,6 +135,8 @@ export const ITEM_ROWS = [
   // THE TWO MORE GIFTS PASS (Dec 12 2026) — two more 1-of-1 gifts, both for BILL (the owner gives each in /admin → GIFTS)
   C('card-gift-clevergirl', 'CLEVER GIRL', 'legendary', '#05080c', '#ffb02e', '#ff3b2e', 'Never turn your back on the fence. One of one.', { gift: true }),
   C('card-gift-missingtime', 'MISSING TIME', 'legendary', '#07040f', '#d46bff', '#5fe8ff', 'Lost an hour. Found a stare. One of one.', { gift: true }),
+  // THE SAY CHEESE PASS (Dec 15 2026) — one more 1-of-1 gift (the owner gives it in /admin → GIFTS)
+  C('card-gift-cheese', 'SAY CHEESE', 'legendary', '#07070a', '#ffd21a', '#ff4fd8', 'Smile for the flash. One of one.', { gift: true }),
   // ---- PROGRESSION B — CITY SIGHTINGS: each legendary's MATCHED PAIR (a LEGENDARY card + its EMBLEM), first tap that the server
   // believes (core/sightings.js — the ids final, the art THE VAULT's: the city's own baked models on the cards)
   C('card-sg-ufo', 'I WANT TO BELIEVE', 'legendary', '#04100a', '#9dffc4', '#5dff9a', 'The saucer over the harbor. You saw it.', { sg: 'ufo' }),

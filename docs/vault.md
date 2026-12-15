@@ -1122,3 +1122,21 @@ The leftovers after THE TWO GIFTS PASS were three causes, not one:
   observer of its own (its fonts + first-frame triggers run the whole layout). The first frame unchanged (strip-match 0 over at 402 + 330 still,
   card-swap 0 over). THE ONE-OWNER GUARD = harbor `stripfit` (every observer spied: no delivery may resize a watched box at its own depth or above;
   nothing inside a strip watched by a resizing observer; 0 loop errors — red on the old code). The FULL card keeps its own observers (no loop seen).
+
+## THE SAY CHEESE PASS (Dec 15 2026 — docs/harbor/passes/say-cheese.md) — SAY CHEESE, a 1-of-1 LEGENDARY gift
+- **The card** (`card-gift-cheese`, material `g-cheese`, art `cheese`; the NAME server-side only — `api/_lib/catalog.js` + `lab-text.js`; the
+  shipped code + CSS call it "the Dec 15 gift"): the owner's approved Grok art AS IS (`Downloads\NEON\art-src\say-cheese\` — RAW ART OFF GIT) →
+  `scripts/build-say-cheese-art.py` → `assets/vault/gift/cheese` (the picture, 140 KB) · `cheese-strip` (the slim card's own picture, 43 KB) ·
+  `cheese-flash` (the burst + sparkles, LIGHT WITH ALPHA, 10 KB) · `cheese-hero` (his solid cut-out — the soft halo dropped, so redrawing him
+  never doubles the glow, 40 KB) · `cheese-wink` (a 64×64 patch of his own yellow from between the eyes — the eyes MEASURED on the hero layer:
+  left (775, 298), right (897, 285), 47×47 + an 8 px shadow; 1 KB). 1 OF 1 + the rainbow gem, never FOUNDING MEMBER, the name bottom-right,
+  GIFTABLE (/admin → GIFTS), OFFERED never equipped, NEW in /lab (n 251 strip, 252 full — v1, no LAB_V).
+- **The motion** (gift-engine layers in `js/fx/gift.js` — `snap` · `cheese` · `runs` + glints; their timelines PURE in `js/fx/gift-paths.js`,
+  `tests/say-cheese.test.mjs`): THE FLASH every 5–7 s (a little random, deterministic per seed) — the burst pops from 0.85 in 0.06 s, 10–16
+  white / gold sparkles fly out of his centre, the whole card's light lifts, all faded by ~1 s; HIM — a 0.32 s squash-and-stretch on each flash
+  (never under his own size; he is redrawn OVER the flash light, so his face stays clean) and a ~0.15 s WINK between flashes; THE DRIPS — 4–6
+  slow neon runs at a time from real smiley bottoms, a round bead at the tip, then fading, kept off the plate, the foot, the name corner, NEON
+  SPEAKEASY and the tag (`gift-specs.js#CHEESE_NO` — tested); THE GLINTS — one or two four-point stars at a time on the wet paint. THE SLIM CARD
+  (THE LIVE LANE) = the pop + the sparkles at its own hero (the strip picture's own mapping) + glints, the burst clipped off his face; no drips,
+  wink or bounce. Reduced motion = the approved picture. THE INVISIBLE SWAP: 15 stills `assets/vault/still/card-gift-cheese-*` (card-swap 0 over,
+  strip-match 0 over).

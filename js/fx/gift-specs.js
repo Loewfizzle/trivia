@@ -36,6 +36,10 @@
 //   stripArt { art, h, crop, hero, layers }                                               — the card's OWN strip picture (1280 × h) + its layers in its px
 //   glint   { lenses: [[cx, cy, rx, ry]…], period, dur, angle, rgb, width, a, stars: [[x, y]…], size } — a glint across the LENSES only
 //           (clipped to them) + a star twinkling on the rims after it passes (CARD FIXES: the shiba's sunglasses)
+const SNAP = Object.freeze({ first: 4.4, every: 6, jitter: 1 });   // (THE DEC 15 GIFT PASS: the flash's timing — every layer of the card reads it)
+// (THE DEC 15 GIFT PASS: the full card's text in ART px — NEON SPEAKEASY · the plate (name + level) · the foot (rank · MEMBER Nº · MEMBER SINCE) · the card's name
+//  bottom-right · the 1 OF 1 tag + the gem: no drip, sparkle or glint over them — its own unit test walks them)
+const CHEESE_NO = Object.freeze([[60, 95, 540, 65], [60, 320, 570, 200], [40, 545, 770, 255], [860, 680, 420, 120], [770, 75, 440, 120]]);
 export const GIFT_SPECS = Object.freeze({
   'card-gift-enforcer': { art: 'enforcer', hero: [720, 140, 260, 290], strip: [100, 26, 0.7], layers: [   // (THE CARD PASS: the strip zoomed out + set right — the face 0.66 → 0.77 across: THE SLIM-CARD LONG-NAME STANDARD)
     { t: 'breathe', at: [290, 370], r: 340, rgb: '255,244,225', a: [0.02, 0.16], period: 3.2, flicker: 0.7 },
@@ -394,5 +398,29 @@ export const GIFT_SPECS = Object.freeze({
       at: [995, 118], hole: 150, reach: 1060, a: 0.55, ring: [140, 700], rgb: '214,236,255', no: [[0, -60, 700, 380]] },   // (the slim plate's side: never under its text)
     { t: 'galaxy', art: 'missingtime-strip-gal-l', box: [907, 77, 52, 52], at: [933, 103], tilt: 0.35, q: 0.5, speed: 0.26, orbit: 30, stars: 3, rgb: '230,120,255', eye: [938, 96, 42, 34, 0.36] },
     { t: 'galaxy', art: 'missingtime-strip-gal-r', box: [1035, 72, 56, 56], at: [1063, 100], tilt: -0.6, q: 0.5, speed: 0.26, orbit: 30, stars: 3, rgb: '255,150,200', eye: [1062, 94, 40, 34, -0.36] },
+  ] } },
+  // ---- THE DEC 15 GIFT PASS (Dec 15 2026) — one more 1-OF-1 gift (its art builder in scripts/; its name is the server's). Its timelines are PURE
+  // (js/fx/gift-paths.js — its own unit test).
+  //   snap  { snap: { first, every, jitter }, part: 'light' | 'over', plate, box, at, a, from, hole?, lift?, spark? } — THE FLASH (gift.js#snap)
+  //   cheese { art, box, at, hold, snap, wink: { art, box, first, every, jitter, dur, skip, clear, snap } } — HIM: the bounce + the wink
+  //   runs  { pts: [[x, y, len, w, 'r,g,b']…], n, every, grow, hold, fade } — THE DRIPS
+  // the graffiti-smiley card — a grinning yellow ":]" smiley in a camera flash on a graffiti wall of little ":]" faces: every 5–7 s THE FLASH (the burst pops,
+  // sparkles fly out of him, the card's light lifts) + he BOUNCES with it; between flashes he WINKS now + then; fresh paint runs down from the wall's smileys
+  // (4–6 drips at a time); glints twinkle on the wet paint. (heroFull = him — his disc, his drips; the plate + the foot keep the dark left + bottom: `no`)
+  'card-gift-cheese': { art: 'cheese', hero: [641, 131, 452, 453], heroFull: [614, 104, 528, 614], strip: [50, 50], layers: [
+    { t: 'runs', n: 6, every: 10, grow: 6, hold: 1.2, fade: 1.2, no: CHEESE_NO, pts: [   // (slot i runs pts i, i + 6 in turn — each a smiley's own foot + colour)
+      [1118, 250, 70, 6, '255,150,50'], [1195, 246, 75, 6, '190,90,255'], [1180, 348, 55, 5, '205,150,255'], [1225, 356, 60, 5, '130,255,90'], [1110, 562, 65, 6, '255,90,200'], [230, 250, 40, 6, '190,90,255'],
+      [655, 126, 50, 5, '255,225,60'], [1168, 350, 50, 5, '205,150,255'], [1140, 252, 55, 5, '255,150,50'], [1213, 240, 55, 5, '190,90,255'], [1152, 586, 55, 5, '255,90,200'], [1236, 360, 45, 5, '130,255,90']] },
+    { t: 'snap', part: 'light', snap: SNAP, plate: 'cheese-flash', box: [0, 0, 1280, 800], at: [867, 357], a: 0.95, from: 0.85 },
+    { t: 'cheese', art: 'cheese-hero', box: [614, 104, 528, 614], at: [867, 357], hold: 1.1, snap: SNAP,
+      wink: { art: 'cheese-wink', box: [893, 281, 64, 64], first: 3, every: 3.4, jitter: 1.2, dur: 0.15, skip: 0.15, clear: 0.7, snap: SNAP } },
+    { t: 'snap', part: 'over', snap: SNAP, at: [867, 357], lift: { r: 1150, a: 0.2 },
+      spark: { at: [867, 357], n: [10, 16], reach: [300, 520], r0: 110, life: 1.15, size: [22, 40], fade: 36, no: CHEESE_NO } },
+    { t: 'glints', pts: [[748, 285, 34], [225, 200, 24], [1140, 516, 26], [768, 237, 22], [655, 100, 20], [1180, 330, 18]], period: 5.6, step: 0.55, dur: 0.8, rgb: '255,246,214' },
+  ], stripArt: { art: 'cheese-strip', h: 256, crop: [50, 50], hero: [912, 28, 176, 228], layers: [   // (him 0.71 → 0.85 across, clear of the gem; the left 45 % dark for the name)
+    { t: 'snap', part: 'light', snap: SNAP, plate: 'cheese-flash', box: [691, -8, 453, 283], at: [998, 118], a: 1, from: 0.85, hole: { r: 92, skirt: [1.1, 2.3, 150] } },
+    { t: 'snap', part: 'over', snap: SNAP, at: [998, 118], lift: { r: 520, a: 0.24 },
+      spark: { at: [998, 118], n: [8, 12], reach: [120, 230], r0: 50, life: 1.05, size: [16, 26], fade: 24, no: [[0, -60, 600, 380]] } },
+    { t: 'glints', pts: [[952, 80, 18], [744, 108, 14], [1140, 160, 14]], period: 5.6, step: 0.7, dur: 0.8, rgb: '255,246,214' },
   ] } },
 });
