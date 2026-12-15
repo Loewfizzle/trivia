@@ -248,3 +248,49 @@ test('THE CHAMPION LOOK: the record a phone may know (a BOARD id + the week, LAS
   // the next week: nothing
   forgetChampion(); assert.equal(await championPub(T + 7 * DAY), null); assert.equal((await D('w-cat', { action: 'today' }, T + 7 * DAY)).champ, undefined);
 });
+
+test('THE POINTS BREAKDOWN (THE PLAYERS’ PASS): every RACE row’s sheet — the rows − the drop = the TOTAL = the row; a stranger only by the board id; YOU by nothing; a friend by the pid; never a pid in the answer; DON’T COUNT + a stranger’s pid refused; the copy healed only when behind', async () => {
+  const W3 = 'w20261221', w3 = (d, h = 6) => dayStartAt(dayOf(dayNum('d20261221') + d)) + h * H;
+  for (const [u, n] of [['x-amy', 'AMY'], ['x-bo', 'BO'], ['x-cy', 'CY']]) await ensure(u, n, w3(0) - 9 * DAY);
+  const [amy, bo, cy] = await Promise.all(['x-amy', 'x-bo', 'x-cy'].map(pidOf));
+  // AMY: all seven days (two of them her lowest) · BO: two days · CY: one
+  for (const [d, extra] of [[0, 0], [1, 4], [2, 1], [3, 5], [4, 0], [5, 2], [6, 3]]) await password('x-amy', w3(d), extra);
+  await password('x-bo', w3(1, 8), 1); await password('x-bo', w3(3, 8), 0);
+  await password('x-cy', w3(2, 9), 2);
+  await ref(`pfr/${amy}/f/${cy}`).set({ at: w3(0) });   // (CY is AMY's friend; BO is not)
+  const SUN = w3(6, 12);
+  const wk = await W('x-amy', SUN);
+  assert.equal(wk.week, W3);
+  const rows = [...wk.race.rows, ...(wk.race.me ? [wk.race.me] : [])];
+  assert.ok(rows.length >= 3);
+  const P = (uid, body) => { forgetWeek(); return D(uid, { action: 'weekPoints', ...body }, SUN); };
+  for (const r of rows) {
+    const a = await P('x-amy', r.id ? { id: r.id } : {});
+    const sum = a.games.reduce((s, g) => s + (g.p || 0), 0), days = a.days.reduce((s, x) => s + x.t, 0), kept = a.days.filter(x => x.c).reduce((s, x) => s + x.t, 0);
+    assert.deepEqual([a.total, sum - a.drop.t, kept, sum], [r.t, r.t, r.t, days], `the rule check on ${r.id}`);
+    for (const p of [amy, bo, cy]) assert.ok(!JSON.stringify(a).includes(p), 'never a pid in the answer');
+    assert.ok(a.games.every(g => g.name && g.ticket), 'each daily: its name + ticket');
+    assert.equal(a.days.length, 7);
+  }
+  const me = await P('x-amy', {});
+  assert.equal(me.me, 1); assert.equal(me.drop.n, 2, 'seven days: the two lowest dropped');
+  assert.equal(me.total, rows.find(r => r.me).t);
+  assert.equal(me.games.find(g => g.id === 'password').p, me.days.reduce((s, x) => s + x.t, 0), 'THE PASSWORD over the WHOLE week (dropped days in)');
+  // a friend by the pid; a stranger's pid refused; an unknown id refused
+  const fr = await P('x-amy', { pid: cy }); assert.equal(fr.total, (await val(`week/${W3}/r/${cy}/t`)));
+  await assert.rejects(P('x-amy', { pid: bo }), e => e.status === 404, 'a stranger never by the pid');
+  await assert.rejects(P('x-amy', { id: '0123456789abcdef' }), e => e.status === 404);
+  await assert.rejects(P('x-amy', { id: 'not-a-board-id' }), e => e.status === 404);
+  // DON'T COUNT: off THE RACE for everyone else — and off this answer
+  await ref(`nocount/${bo}`).set({ at: SUN }); clearNoCount();
+  await assert.rejects(P('x-amy', { id: boardId(bo) }), e => e.status === 404);
+  assert.equal((await P('x-bo', {})).me, 1, 'the flagged player still sees their own');
+  await ref(`nocount/${bo}`).remove(); clearNoCount();
+  // THE COPY HEALS: a copy BEHIND the stats is written again; a copy AHEAD (a finish mid-way) is never written back over
+  const T0 = me.total;
+  await ref(`week/${W3}/r/${amy}/t`).set(T0 - 25);
+  assert.equal((await P('x-amy', {})).total, T0); assert.equal(await val(`week/${W3}/r/${amy}/t`), T0, 'healed');
+  await ref(`week/${W3}/r/${amy}/t`).set(T0 + 40);
+  await P('x-amy', {}); assert.equal(await val(`week/${W3}/r/${amy}/t`), T0 + 40, 'a copy ahead stays');
+  await ref(`week/${W3}/r/${amy}/t`).set(T0);
+});

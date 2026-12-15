@@ -35,6 +35,8 @@
 //   DAILY A — DAILY BEST: a finish answers { best, newBest, first } for its daily; `today` carries best: { game: { best, newBest, first } }
 //                                 (pstats/{pid}/db — js/core/daily-best.js: each daily's own rule)
 //   week   {}                  → { day, week, ends, champ, faces, race, games, friends }   THIS WEEK (_lib/week.js#weekView — server-only `week/{wk}`)
+//   weekPoints { id? | pid? }  → { week, day, face, me?, games: [{ id, name, ticket, p }], days: [{ d, t, c }], drop: { n, t }, total }   THE POINTS
+//                                 BREAKDOWN (THE PLAYERS' PASS — _lib/week.js#pointsView): a RACE row's player by daily + by day; never a pid
 //   points { pids? }           → { mine, friends: { pid: … }, table }   BOARD 2.0 A — DAILY POINTS for YOU + YOUR TABLE (the same friends `today` reads):
 //                                 per board (daily · daily-<game>) { week, all, avg, days } — the values THE DAILIES' BOARDS hold (core/overall.js)
 //
@@ -59,11 +61,11 @@ import { dailyOf, bucketOf, standing, todayView, todaysDailies, dailyRow, BAND_M
 import { streakDay, dayNum, dayOf, dayStartAt, countsOn } from '../js/core/streak.js';
 import { dailyStep, countHeldStep } from '../js/core/progress.js';
 import { levelOf, emblemRank } from '../js/core/levels.js';
-import { easternParts } from '../js/core/week.js';
+import { easternParts, weekKey } from '../js/core/week.js';
 import { isPid } from './_lib/profiles.js';
 import { tablePids } from '../js/core/friends.js';
-import { dailyPoints, weekOfDay } from '../js/core/daily-points.js';
-import { weekStep, weekPaths, seedWeek } from '../js/core/weekly.js';   // (THIS WEEK — the week's numbers)
+import { dailyPoints, weekOfDay, POINTS } from '../js/core/daily-points.js';
+import { weekStep, weekPaths, seedWeek, daysOfWeek } from '../js/core/weekly.js';   // (THIS WEEK — the week's numbers)
 import { releaseProblem, unhold, finishedAt, bestLate } from '../js/core/daily-release.js';   // (THE RELEASE)
 const weekLib = () => import('./_lib/week.js');   // (lazy — it pulls the boards: a dig never needs it)
 const crownWeek = o => weekLib().then(m => m.crownWeek(o));
@@ -561,6 +563,15 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       await crownWeek({ now }).catch(() => null);
       return (await weekLib()).weekView({ pid, now, games: todaysDailies() });
     }
+    case 'weekPoints': {
+      // THE POINTS BREAKDOWN (THE PLAYERS' PASS — the owner, Dec 15): a RACE row tapped → that player's week by daily + by day (_lib/week.js#pointsView —
+      // the stats THE RACE is made from; a stranger only by the row's BOARD id, a friend by YOUR TABLE's pid, {} = you). The call budget = `week`'s (CALLS)
+      const pid = await mine(uid);
+      const target = typeof body.id === 'string' && body.id ? { id: body.id.slice(0, 32) } : typeof body.pid === 'string' && body.pid ? { pid: body.pid.slice(0, 64) } : {};
+      const v = await (await weekLib()).pointsView({ pid, target, now, games: weekDailies(now) });
+      // (each daily's row: its name + ticket — the same two `today` sends — so the phone draws its mark + its ink; the numbers are the server's)
+      return { ...v, games: v.games.map(g => { const r = dailyRow(g.id) || {}, c = dailyOf(g.id) || {}; return { ...g, name: r.name || c.name || String(g.id).toUpperCase(), ticket: r.ticket || g.id }; }) };
+    }
     case 'lesson': {
       // DM2 — THE PRACTICE HARBOR (any daily's first-time lesson): seen once per PLAYER — remembered on the profile (pstats/{pid}/ls/{game}), so a
       // new device never repeats it. Never scored, never the day's board — only the flag.
@@ -785,6 +796,14 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
   return { day, score: kept, again: false, raised: true, from: was, counted: counts, ...bestView(((next && next.db) || {})[cart.id], day), ...(preReset ? { pre: true } : {}), ...(held && !preReset ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: counts && stand.band ? stand.band.name : null }, outcome: null, ...(release ? { counted1: first, got } : {}) };
 }
+/** THE POINTS BREAKDOWN's rows (THE PLAYERS' PASS): every daily with a points row that was on a ticket some day of THIS week up to today — the
+ *  day's own set (liveFor — THE PAIR SCHEDULE) + both halves of every live pair (a pair = a row each, whatever the day) — in the tickets' order */
+function weekDailies(now) {
+  const today = streakDay(now), on = new Set();
+  for (const d of daysOfWeek(weekKey(now))) { if (d > today) break; for (const id of liveFor(d)) on.add(id); for (const P of livePairs(d)) for (const id of P) on.add(id); }
+  return todaysDailies().filter(id => on.has(id) && POINTS[id]);
+}
+
 /** THE RELEASE: THE BOARD's copy of one player's week (only read when the stats may no longer keep it — weekly.js#seedWeek) → { r, b } */
 async function weekSeed(pid, wk) {
   const [r, ...bs] = await Promise.all([val(`week/${wk}/r/${pid}`), ...BEST_DAILIES.map(g => val(`week/${wk}/b/${g}/${pid}`))]);

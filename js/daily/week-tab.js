@@ -62,11 +62,26 @@ export function createWeek(env) {
   const rankEl = r => (r.rank == null ? h('span.lb-rank.is-none', { 'aria-hidden': 'true' }, '–') : h('span.lb-rank', rankMedal(r.rank, { size: 32 }) || ordOf(r.rank)));
   /** a daily row's result: the average + its days · under 3 days: how many of the 3 · (a week before the averages: the week's best) */
   const dailyLine = (id, r, cls) => (r.v == null ? env.resultEl(id, r.s, r.e, cls) : h(`span.${cls || 'lb-score.dy-cscore'}`, r.rank == null ? ofDays(r.dn, r.of) : cls ? `AVG ${avgValue(id, r.v)}` : avgLine(id, r)));
-  /** one slim-card row: the place left, the card, `line` under it at its right end */
-  function rowEl(r, line, cls = '') {
-    const target = r.pid ? { pid: r.pid, row: { n: r.name } } : r.me && !r.id ? { pid: env.me().pid } : { id: r.id, dg: 'week', row: r };
+  /** one slim-card row: the place left, the card, `line` under it at its right end — `open` = the card's tap (a RACE row: THE POINTS BREAKDOWN) */
+  const playerOf = r => (r.pid ? { pid: r.pid, row: { n: r.name } } : r.me && !r.id ? { pid: env.me().pid } : { id: r.id, dg: 'week', row: r });
+  const nameOf = r => (r.me ? env.me().name : r.n || r.name);
+  function rowEl(r, line, cls = '', open = null) {
     return h(`li.lb-row.lb-strip.dy-crow${r.me ? '.is-me' : ''}${r.rank === 1 ? '.is-first' : ''}${r.below ? '.is-below' : ''}${cls}`, { dataset: { pid: r.pid || r.id || 'me' } },
-      rankEl(r), h('div.lb-card.dy-card', env.opener(target, r.me ? env.me().name : r.n || r.name), h('div.lb-sub', h('span.lb-pts', line))));
+      rankEl(r), h('div.lb-card.dy-card', open || env.opener(playerOf(r), nameOf(r)), h('div.lb-sub', h('span.lb-pts', line))));
+  }
+  // THE POINTS BREAKDOWN (THE PLAYERS' PASS — the owner, Dec 15): a RACE row's tap (yours too) → that player's week by daily + by day (daily/week-points.js
+  // — lazy, at the tap); the sheet's own card = their page (the row's old tap, one step in). Off where nothing can ask (/board's public race, no profile).
+  const pointsOn = () => env.points !== false && (typeof env.points !== 'function' || !!env.points());
+  function pointsOpener(r) {
+    const nm = String(nameOf(r) || '').toUpperCase();
+    const target = r.pid && !r.me ? { pid: r.pid } : r.me ? {} : { id: r.id };
+    const face = r.me ? env.myPublic() || (r.id ? r : null) : r.pid ? env.friendCard(r.pid) || { n: r.name } : r;
+    const go = () => {
+      if (!r.me && !r.pid && !r.id) return;
+      sfx('select');
+      lazyImport(import('./week-points.js'), './week-points.js').then(m => { if (!env.gone()) m.openWeekPoints({ target, face, me: !!r.me, name: nm, week: w && w.week, card: env.opener(playerOf(r), nameOf(r)) }); }).catch(() => {});
+    };
+    return { role: 'button', tabindex: '0', 'data-press': true, 'aria-haspopup': 'dialog', 'aria-label': nm ? `${nm} — points this week` : 'Points this week', onclick: go, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } } };
   }
   const faceOf = r => (r.id && w.faces && w.faces[r.id]) || {};
   const everyone = L => [...(L.rows || []), ...(L.me ? [{ ...L.me, below: true }] : [])].map(r => ({ ...faceOf(r), ...r }));
@@ -111,7 +126,7 @@ export function createWeek(env) {
     const sec = h(`section.dy-sec.dy-wk-race${env.help ? '.has-help' : ''}`, h('h2.dy-sec-h.dy-wk-h', fr ? 'THE RACE · YOUR FRIENDS' : 'THE RACE · THIS WEEK', env.upd(cached, failed)), h('p.dy-wk-line', RACE_LINE), env.help ? helpButton(env.gone) : null);
     if (!rows.length) { sec.append(h('p.dy-none', 'NO POINTS YET THIS WEEK')); return sec; }
     const list = h('ol.board-list.is-strips.dy-cards.dy-wkl', { 'aria-label': fr ? 'The race — your friends, this week' : 'The race — everyone, this week' },
-      ...rows.map(r => rowEl(r, r.rank === 1 ? h('span.lb-score.dy-cscore.dy-wk-lead', 'LEADING · ', h('b', ptsOf(r.t))) : h('span.lb-score.dy-cscore', ptsOf(r.t)))));
+      ...rows.map(r => rowEl(r, r.rank === 1 ? h('span.lb-score.dy-cscore.dy-wk-lead', 'LEADING · ', h('b', ptsOf(r.t))) : h('span.lb-score.dy-cscore', ptsOf(r.t)), '', pointsOn() ? pointsOpener(r) : null)));
     sec.append(list);
     if (!rows.some(r => r.me)) sec.append(h('p.dy-quiet.dy-wk-join', 'Play a daily to join the race.'));
     dress(list, rows, 'week:race').catch(() => {});

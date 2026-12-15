@@ -290,7 +290,8 @@ const table2 = q.get('solo') === '1' ? [] : table;
   for (const [p, sp] of [['P_ben', 0], ['P_ray', 2]]) if (pick.friends[p] && pick.friends[p].coastclear && pick.friends[p].coastclear.score != null) pick.friends[p].coastclear.e = { sp };
   if (window.__dyPoints) window.__dyPoints.ids = { me: 'bme', f: ['b1', 'b3', 'b5'] };
   if (q.get('scope') === 'week') {
-    const { weekSample } = await import('/tests/integration/week-sample.js');
+    const { weekSample, weekPointsSample } = await import('/tests/integration/week-sample.js');
+    window.__dyPointsOf = b => weekPointsSample(b, D.map(d => ({ id: d.id, name: d.name, ticket: d.ticket })));   // (THE PLAYERS' PASS — THE POINTS BREAKDOWN)
     const games = D.map(d => d.id), un = (q.get('unplayed') || '').split(',').filter(Boolean);
     window.__dyWeek = q.get('wk') === 'down' ? null : weekSample({ faces: P, me: ME, friends: [['b1', 'P_ben'], ['b3', 'P_kim'], ['b5', 'P_max'], ['b9', 'P_x0']].slice(0, 3), games, rank: Number(q.get('rank') ?? 4), champ: q.get('champ') !== '0', empty: q.get('wk') === 'empty', played: games.filter(g => !un.includes(g)) });
   }

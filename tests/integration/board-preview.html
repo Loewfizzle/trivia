@@ -60,10 +60,25 @@
       const start = Number(u.searchParams.get('start') || 0), n = Number(u.searchParams.get('n') || 100);
       return new Response(JSON.stringify({ b: u.searchParams.get('b'), p: u.searchParams.get('p'), rows: all.slice(start, start + n), more: all.length > start + n, ends: u.searchParams.get('p') === 'week' ? Date.now() + 6 * 864e5 + 16 * 36e5 : null }), { headers: { 'content-type': 'application/json' } });
     }
+    // (THE PLAYERS' PASS — THE BOARD's RACE tab in the APP (mode=app, signed in): the `week` + `weekPoints` answers from week-sample.js — the REAL rules;
+    //  the RACE's rows and each row's breakdown made from the same week, so the sheet's TOTAL must equal the row)
+    if (u.pathname === '/api/daily') {
+      const body = JSON.parse((opts && opts.body) || '{}'), WS = await import('/tests/integration/week-sample.js');
+      const faces = NAMES.slice(1, 21).map((n, i) => ({ id: `b${i}`, n: n.toUpperCase().slice(0, 12), cd: CARDS[i % CARDS.length], a: AVATAR_IDS[i % AVATAR_IDS.length], c: COLORS[(i * 3) % COLORS.length].id, l: 4 + i }));
+      const me = { id: 'b-me', n: ME.profile.n, a: ME.profile.a, c: ME.profile.c, l: 23, cd: ME.profile.cd };
+      const G = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'];
+      window.__bdWeek = window.__bdWeek || WS.weekSample({ faces, me, games: G, rank: Number(q.get('rank') || 4) });
+      await new Promise(r => setTimeout(r, 200));
+      const D = [['password', 'THE PASSWORD'], ['coastclear', 'COAST CLEAR'], ['glow', 'GLOW WORDS'], ['drop', 'PRISM DROP'], ['sideways', 'SIDEWAYS'], ['jaywalk', 'JAYWALK'], ['highrise', 'HIGH RISE'], ['freefall', 'FREEFALL']].map(([id, name]) => ({ id, name, ticket: id }));
+      if (body.action === 'week') return new Response(JSON.stringify(window.__bdWeek), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (body.action === 'weekPoints') { window.__bdWp = (window.__bdWp || 0) + 1; window.__bdWpLast = body; const a = WS.weekPointsSample(body, D); return new Response(JSON.stringify(a || { error: 'not_found' }), { status: a ? 200 : 404, headers: { 'content-type': 'application/json' } }); }
+      return new Response('{"error":"bad_action"}', { status: 400 });
+    }
     return realFetch(url, opts);
   };
   installEmblems();
   const pub = q.get('mode') === 'public';
+  if (!pub && !q.has('anon')) window.__fakeToken = 'preview';   // (the app's signed-in /api/daily — answered by the shim above)
   const view = createBoardView({
     mode: pub ? 'public' : 'app',
     me: () => (q.has('anon') ? null : ME),

@@ -371,6 +371,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
       const m0 = me();
       race = M.createWeek({
         raceOnly: true, help: true,
+        points: () => !pub && !!(me() && me().pid),   // (THE PLAYERS' PASS — THE POINTS BREAKDOWN: a RACE row → the sheet; /board (no sign-in) + no profile: none)
         fetch: pub || !(m0 && m0.pid) ? publicRace : () => lazyImport(import('../profile/api.js'), '../profile/api.js').then(A => A.api('daily', { action: 'week' })).catch(() => publicRace()),
         inkVars: () => ({}), resultEl: () => null,
         opener: (target, name) => (pub || !onPlayer ? {} : { role: 'button', tabindex: '0', 'data-press': true, 'aria-label': `${String(name || '').toUpperCase()} — their card`, onclick: () => { boardSfx('tab'); onPlayer(target); } }),

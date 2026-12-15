@@ -1,7 +1,8 @@
 // THIS WEEK — sample answers for daily-preview.html (&scope=week) + the e2e's FIT checks: the REAL server shape (api/_lib/week.js#weekView) built through the
 // REAL pure rules (js/core/weekly.js) from a made-up week of results — public faces (board ids), you, your friends. PURE (no DOM).
 //   weekSample({ faces, me, friends, games, rank, champ, empty, solo }) → the `week` answer
-import { raceRows, dailyRows, reRank, topAndMe, daysOfWeek } from '../../js/core/weekly.js';
+import { raceRows, dailyRows, reRank, topAndMe, daysOfWeek, raceTotal } from '../../js/core/weekly.js';
+import { pointsOf } from '../../js/core/week-points.js';
 
 const WK = 'w20261207';   // (a week of the averages — w20261130 on)
 const H = 3600e3, T0 = Date.UTC(2026, 10, 9, 15);
@@ -14,6 +15,42 @@ export const SCORES = {
   highrise: i => [200, 162, 131, 112, 97, 96, 88, 84, 80, 71, 64, 60, 52, 47][i % 14] * 1e8 + 22e5 + 91000 - i,
   freefall: i => [200, 184, 168, 156, 149, 137, 128, 121, 110, 98, 84, 77, 61, 50][i % 14] * 1e5 + 90000 - i,
 };
+let LAST = null;
+/** one player's made-up week (pstats dp — d + w) whose RACE total is exactly `T`: 3–7 days (j picks), the best 5 summing to T, the rest lower;
+ *  each day split over one or two of `games` (10–100 points each — the daily points' own range) */
+export function dpFor(T, j, games) {
+  const DAYS = daysOfWeek(WK), n = Math.min(7, Math.max(3 + (j % 5), Math.ceil(T / 170))), c = Math.max(1, Math.min(n, 5, Math.floor(T / 10)));
+  const q = Math.floor(T / c), parts = Array.from({ length: c }, (_, i) => q + (i === 0 ? T - q * c : 0));
+  // (some variety that keeps the sum: ± a few between pairs, never under 10)
+  for (let i = 0; i + 1 < c; i += 2) { const k = Math.min(9 + (j % 7), parts[i + 1] - 10); if (k > 0) { parts[i] += k; parts[i + 1] -= k; } }
+  const low = Math.min(...parts), extra = low > 21 ? n - c : 0;
+  const drops = Array.from({ length: extra }, (_, i) => Math.max(10, low - 6 - i * 5));
+  const slots = [...parts, ...drops], order = DAYS.slice(0, slots.length);
+  // (the dropped days in the middle of the week, not at its end)
+  const mid = Math.min(2, c);
+  const seq = [...slots.slice(0, mid), ...drops, ...slots.slice(mid, c)];
+  const d = {};
+  seq.forEach((t, i) => {
+    // (as many dailies as the day needs — each 10–100, never the same daily twice a day)
+    const k = Math.min(games.length, Math.max(t >= 40 ? 2 : 1, Math.ceil(t / 90))), g = {};
+    for (let x = 0; x < k; x++) g[games[(i + j + x * 2) % games.length] in g ? games[(i + j + x) % games.length] : games[(i + j + x * 2) % games.length]] = Math.floor(t / k) + (x === 0 ? t % k : 0);
+    d[order[i]] = { g, t };
+  });
+  const dp = { d, w: { [WK]: { t: Object.values(d).reduce((a, x) => a + x.t, 0), at: T0 } } };
+  if (raceTotal(dp, WK).t !== T) throw new Error(`dpFor ${T}: made ${raceTotal(dp, WK).t}`);
+  return dp;
+}
+/** the `weekPoints` answer for a body ({ id } | { pid } | {}) of the LAST weekSample — through the REAL pointsOf; `dailies` = [{ id, name, ticket }] */
+export function weekPointsSample(body = {}, dailies = []) {
+  if (!LAST) return null;
+  const k = body.id ? body.id : body.pid ? LAST.pidOf[body.pid] || null : LAST.me;
+  if (!k || !LAST.r[k]) return null;
+  const i = Object.keys(LAST.r).indexOf(k), dp = dpFor(LAST.r[k].t, i, LAST.games.length ? LAST.games : ['password']);
+  const b = pointsOf(dp, WK, { games: dailies.map(x => x.id) });
+  const nm = Object.fromEntries(dailies.map(x => [x.id, x]));
+  const { f, ...face } = LAST.byId[k] || {}; void f;
+  return { week: WK, day: 'd20261213', face, ...(k === LAST.me ? { me: 1 } : {}), ...b, games: b.games.map(g => ({ ...g, name: (nm[g.id] || {}).name || g.id.toUpperCase(), ticket: (nm[g.id] || {}).ticket || g.id })) };
+}
 export function weekSample({ faces, me, friends = [], games, rank = 4, champ = true, empty = false, played = null, oneDay = false }) {
   const everyone = [...faces], mine = { id: me.id, k: me.id };
   const order = everyone.slice(0, 22).map(f => f.id);
@@ -27,6 +64,8 @@ export function weekSample({ faces, me, friends = [], games, rank = 4, champ = t
     });
   }
   const byId = Object.fromEntries([...everyone, me].map(f => [f.id, f])), fr = new Set(everyone.filter(f => f.f).map(f => f.id));
+  // THE POINTS BREAKDOWN (THE PLAYERS' PASS): each row's week of points — made so its RACE total IS the row's (weekly.js#raceTotal, checked)
+  LAST = { r, byId, me: mine.k, pidOf: Object.fromEntries(friends.map(([id, pid]) => [pid, id])), games };
   const num = x => ({ ...(x.rank != null ? { rank: x.rank } : {}), ...(x.t != null ? { t: x.t } : { v: Math.round(x.v * 100) / 100, dn: x.n }) });
   const pub = x => ({ id: x.k, ...num(x), ...(x.k === mine.k ? { me: 1 } : {}), ...(fr.has(x.k) ? { f: 1 } : {}) });
   const cut = rows0 => { const rows = reRank(rows0), T = topAndMe(rows, mine.k), m = rows.find(x => x.k === mine.k); return { n: rows.length, rows: T.rows.map(pub), ...(T.me ? { me: pub(T.me) } : {}), ...(m ? { mine: num(m) } : {}) }; };

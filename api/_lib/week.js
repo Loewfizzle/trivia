@@ -11,7 +11,10 @@ import { publicFaces, boardId } from './lb.js';
 import { tablePids } from '../../js/core/friends.js';
 import { weekKey, weekEndsAt } from '../../js/core/week.js';
 import { streakDay } from '../../js/core/streak.js';
-import { raceRows, dailyRows, reRank, topAndMe, weekBack, crownStep, crownLogStep, crownCount, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
+import { raceRows, dailyRows, reRank, topAndMe, weekBack, crownStep, crownLogStep, crownCount, weekPaths, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
+import { pointsOf } from '../../js/core/week-points.js';
+import { isPid } from './profiles.js';
+import { ApiError } from './http.js';
 
 const CACHE_MS = 15_000, MARGIN = 10;
 let kept = null;   // { wk, at, node }
@@ -154,6 +157,50 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
   out.friends = { race: raceRows(mineOnly(node.r)).map(row), games: Object.fromEntries(games.map(g => [g, dailyRows(g, mineOnly((node.b || {})[g]), wk).map(row)])) };
   out.faces = pub;
   return out;
+}
+
+// ---------------------------------------------------------------- THE POINTS BREAKDOWN (THE PLAYERS' PASS, Dec 15 — docs/progression.md)
+/** a RACE row's board id → its pid: this week's race only (week/{wk}/r — the copy THE RACE lists; the keys only matter), kept ~15 s an instance
+ *  like the week's node (a warm `week` call's node is used as it is) — the id map built once per read, never a per-tap scan */
+let ids = null;   // { wk, at, map: Map(bid → pid) }
+export function forgetRaceIds() { ids = null; }
+async function raceIdMap(wk, now) {
+  if (ids && ids.wk === wk && now - ids.at >= 0 && now - ids.at < CACHE_MS) return ids.map;
+  const r = kept && kept.wk === wk && now - kept.at >= 0 && now - kept.at < CACHE_MS ? kept.node.r : await val(`week/${wk}/r`);
+  const map = new Map(Object.keys(r || {}).filter(isPid).map(k => [boardId(k), k]));
+  ids = { wk, at: now, map };
+  return map;
+}
+/**
+ * THE POINTS BREAKDOWN — ONE player's week of THE RACE, by daily and by day (js/core/week-points.js#pointsOf — the same stats + the same rule THE
+ * RACE is written from): `target` = { id } (a RACE row's board id — a STRANGER only this way, and only one on this week's race with a public face,
+ * never a DON'T COUNT account) · { pid } (YOUR TABLE's rows: one of YOUR friends — pfr/{you}/f — or you) · {} (you).
+ * READS: that player's own nodes only — pstats/{pid}/dp/d (the kept days) + dp/w/{wk} + their copy's total (week/{wk}/r/{pid}/t) — never week/{wk}
+ * whole (the id map: the race's keys, cached as above). THE COPY HEALS: the stats are the truth; when THE RACE's copy holds a LOWER total (a copy
+ * write lost after a finish) it is written again from them — what a finish sent again does (weekly.js#weekPaths) — so the row and the sheet agree.
+ * → { week, day, face | null, me?, games: [{ id, p | null }], days: [{ d, t, c }], drop: { n, t }, total, sum?, other? } — NEVER a pid
+ */
+export async function pointsView({ pid, target = {}, now = Date.now(), games = [] }) {
+  const wk = weekKey(now);
+  const [pfr, nc] = await Promise.all([target.pid && target.pid !== pid ? val(`pfr/${pid}/f`) : null, noCountSet(now)]);
+  let who = null;
+  if (target.id != null) {
+    const bid = String(target.id);
+    who = bid === boardId(pid) ? pid : /^[0-9a-f]{16}$/.test(bid) ? (await raceIdMap(wk, now)).get(bid) || null : null;
+    if (who && who !== pid && nc.has(who)) who = null;
+  } else if (target.pid != null) who = String(target.pid) === pid ? pid : isPid(String(target.pid)) && pfr && pfr[String(target.pid)] ? String(target.pid) : null;
+  else who = pid;
+  if (!who) throw new ApiError(404, 'not_found', 'That player isn’t in this week’s race.');
+  const [d, W, copyT, faces] = await Promise.all([val(`pstats/${who}/dp/d`), val(`pstats/${who}/dp/w/${wk}`), val(`week/${wk}/r/${who}/t`), publicFaces([who])]);
+  const face = faces[who] || null;
+  // (a stranger with no public face — the boards' opt-out, the admin's hide — is never on THE RACE: never here either)
+  if (who !== pid && target.id != null && !face) throw new ApiError(404, 'not_found', 'That player isn’t in this week’s race.');
+  const dp = { d: d || {}, w: W ? { [wk]: W } : {} };
+  const b = pointsOf(dp, wk, { games });
+  // (only a copy BEHIND the stats: a week's RACE total never goes down, so a copy AHEAD means this read met a finish mid-way — never written back over)
+  if (b.total > (Number(copyT) || 0)) { await ref('/').update(weekPaths(who, dp, wk)).then(forgetWeek).catch(e => console.warn('race copy heal', e && e.message)); }
+  const pubFace = face ? { id: face.id, n: face.n, a: face.a, c: face.c, r: face.r, l: face.l, cd: face.cd, es: face.es, tb: face.tb, g: face.g, ...(face.cw ? { cw: face.cw } : {}) } : null;
+  return { week: wk, day: streakDay(now), face: pubFace, ...(who === pid ? { me: 1 } : {}), ...b };
 }
 
 /** THE RACE on THE BOARD (THE XP SCREEN + THE RACE, Dec 1 — the owner: THE BOARD's first tab): the PUBLIC slice of weekView — the REIGNING
