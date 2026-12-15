@@ -165,3 +165,4 @@ pass's own emulators + `serve.mjs 5176 --emu`.
 - **THE SERVERS:** every server this pass started is stopped (the plain server on 5173, the emulators + the `--emu` server on 5176 —
   by PID). The owner's preview server on 5190 was left running. No Blender process is left.
 - **THE CLOUD:** ONE tagged push (the ci tag). Its result is this log's last line.
+- **THE CLOUD RUN IS GREEN** (run 49443368634 on 0802dce4): tests — the five unit + whole-match jobs and rules + /api + smoke; the deploy watch green; harbor not run on a ci-tagged push. LIVE: /bouncer-lab answers 200 and serves `LOG_V` 4. The plain server on 5173 was stopped after the push; only the owner's preview server (5190) runs.
