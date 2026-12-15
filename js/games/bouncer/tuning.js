@@ -72,7 +72,9 @@ export const TEXTURE = Object.freeze([
   { slot: SL_BIG, pct: 0, of: [P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX] },
   { slot: SL_SMALL, pct: 0, of: [P_GLOW, P_PHONE] },
   { slot: SL_SHOULDER, pct: 0, of: [P_PARROT] },
-  { slot: SL_WRIST, pct: 20, of: [P_RED, P_YELLOW, P_GREEN, P_BLUE] },
+  // (B2a-FIX 2's review, round 2: a colour band as TEXTURE hung down with the arm and its sprite — made for the raised wrist — floated
+  //  beside the guest; raised, it was the brightest thing on the screen, deciding nothing. The bands come out on WRISTBAND NIGHT only.)
+  { slot: SL_WRIST, pct: 0, of: [P_RED, P_YELLOW, P_GREEN, P_BLUE] },
 ]);
 
 // ---- THE CAST (B2a): a guest's `look` = body | hue << 3 | variant << 6 — body 0–6 = one of the seven rendered guests, in this order.
@@ -122,6 +124,13 @@ export const WIDE = Object.freeze([57, 51, 51, 89, 86, 55, 99]), PAIR_WIDE = 124
  * scarf" must only ever be the troublemaker (night.js#buildGuest).
  */
 export const LOOK_T = Object.freeze([0, 0, 1 << 3, 0, 0, 0, 0]);
+
+/**
+ * A BODY'S OWN LOOK THAT PASSES FOR A WRISTBAND (B2a-FIX 2 — the fresh-eyes reviewer): Victoria's stacked black bangles, on both wrists,
+ * read as a band at the rope's size; Ellie's pale-blue denim cuff sits under the raised wrist. On WRISTBAND NIGHT such a body never
+ * comes to the door (night.js#buildParty — a mask of bodies).
+ */
+export const BAND_LOOK = (1 << 2) | (1 << 3) | (1 << 4);   // (+ Ellie: her pale-blue denim cuff right under a raised wrist — the review's round 5; + Rex: his own metal watch on the other wrist + a royal-blue stripe beside the raised one — round 6. Hiding Rex's watch is a render job: B2b)
 
 // ---- THE NIGHT'S WEATHER (the view's; the rules never read it)
 export const WEATHERS = Object.freeze(['DRIZZLE', 'DOWNPOUR', 'FOG', 'AFTER THE RAIN']);
@@ -218,7 +227,7 @@ export const TUNE = Object.freeze({
   pairBoth: 45, pairOne: 40,          // a pair: both pass · exactly one fails (the rest: both fail)
   vipFrom: 20, vipPct: 6, vipRushPct: 18,
   vipFail: 70,       // a VIP breaks the rule this often (the star is what lets them in)
-  decoyFrom: 20, decoyPct: 6, decoyNightPct: 18,
+  decoyFrom: 20, decoyPct: 6, decoyNightPct: 13,   // (B2a-FIX 2: 18 → 13 — a slower first minute made DECOY NIGHT 22 % shorter than the plain night for a rookie; B1 keeps every house rule within ± 20 %)
   decoyPass: 65,     // a decoy passes the rule this often (turning them away = the strike)
   traitPct: 12,      // a guest carries some trait of an area (never the banned two together) — AT MOST ONE extra thing in all
   wearMain: 78,      // tonight's family: a guest wears one of its `main` props

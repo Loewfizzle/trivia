@@ -5,7 +5,7 @@
 // its clock (engine.js "THE MATCH CLOCK") — the same schedule, the same line, for every phone.
 // A party's dice come from (seed, take, its index) alone: the same guest whoever asks, however far ahead.
 import { seedRng, nextRng } from '../lightsout/rng.js';
-import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, LOOK_T, WIDE, PAIR_WIDE, TRAITS, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, P_CAP, P_COWBOY, P_SHADES, P_VIP,
+import { TUNE, PROPS, SLOT_MASK, FAMILIES, TEXTURE, WEATHERS, HOUSES, CLASH, BODIES, BAN, BAN_T, LOOK_T, BAND_LOOK, WIDE, PAIR_WIDE, TRAITS, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, SL_WRIST, P_CAP, P_COWBOY, P_SHADES, P_VIP,
   H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, H_NEVER, TA_HAIR, TA_FACE, TA_NECK } from './tuning.js';
 
 /** the line's ring (parties) · the schedule's room (changes — 30:00 at a change every 5 guests never fills it) · built this far ahead */
@@ -106,7 +106,7 @@ export function resetNight(N, seed, T = TUNE, opts = {}) {
       }
       N.banT[k] = t;
       // their body: the same at every visit — one that bans neither of their two traits nor anything tonight's rules can ask for
-      x = nextRng(x); N.banL[k] = fitBody(x % 7, familyMask(N.family), t) | (((x >>> 4) % 8) << 3) | (1 << 6);
+      x = nextRng(x); N.banL[k] = fitBody(x % 7, familyMask(N.family), t, 0, FAMILIES[N.family].slot === SL_WRIST ? BAND_LOOK : 0) | (((x >>> 4) % 8) << 3) | (1 << 6);
       if (k === 0 || t !== N.banT[0]) break;
     }
   }
@@ -264,12 +264,15 @@ function setTerm(N, p, prop, has) {
   return p;
 }
 let oExtra = 0;   // dress()'s answer: the guest already carries their ONE extra thing
+/** THE GENTLE FIRST MINUTE (B2a-FIX 2's review, round 5): before `combiFrom` a guest carries tonight's SIDE prop (a ticket, sunglasses …)
+ * only when the sign names it — "she holds up a TICKET on ONLY BLUE WRISTBANDS", the night's first guest. Set by buildParty. */
+let sideOff = 0;
 function dress(N) {
   const T = N.T, F = FAMILIES[N.family], sideSlot = PROPS[F.side[0]].slot;
   let p = 0;
   oExtra = 0;
   if (roll(100) < T.wearMain) p |= 1 << F.main[roll(F.main.length)];
-  if (roll(100) < T.wearSide) p |= 1 << F.side[roll(F.side.length)];
+  if (roll(100) < T.wearSide) { const k = F.side[roll(F.side.length)]; if (!sideOff) p |= 1 << k; }
   // (B2a-FIX 2 — AT MOST ONE extra thing tonight's rules don't read: the first texture prop that comes up; the dice are thrown all the same)
   for (let i = 0; i < TEXTURE.length; i++) {
     const t = TEXTURE[i];
@@ -378,6 +381,7 @@ function buildParty(N, i) {
   while (N.gseg + 1 < N.sn && N.sAt[N.gseg + 1] <= i) N.gseg++;
   const c = N.gseg, rule = N.sRule[c], next = i + 1 >= N.sAt[c] + N.sLen[c] ? N.sRule[c + 1] : rule;
   X = seedRng(mix(mix(mix(N.seed, 0x6c696e65), N.take), i));
+  { let named = 0; const F = FAMILIES[N.family]; for (let k = 0; k < F.side.length; k++) if (!ruleSame(rule) && (ruleA(rule) === F.side[k] || ruleB(rule) === F.side[k])) named = 1; sideOff = i < T.combiFrom && !named ? 1 : 0; }
   let ban = 0;
   for (let k = 0; k < N.nban; k++) if (i === N.banAt[k * 2] || i === N.banAt[k * 2 + 1]) ban = k + 1;
   const prev = i > 0 ? mainItem(N, N.gP0[(i - 1) & LM]) : -1;
@@ -398,7 +402,9 @@ function buildParty(N, i) {
     let passA, passB = true;
     if (pair) { const r = roll(100); if (r < T.pairBoth) passA = true; else if (r < T.pairBoth + T.pairOne) { passA = roll(2) === 1; passB = !passA; } else { passA = false; passB = false; } }
     else passA = roll(100) < T.passPct;
-    AV = i > 0 ? (1 << (N.gL0[(i - 1) & LM] & 7)) | (N.gF[(i - 1) & LM] & F_PAIR ? 1 << (N.gL1[(i - 1) & LM] & 7) : 0) : 0;
+    // (the bodies of the TWO parties before — B2a-FIX 2's review: "the same five people circling round the block", one guest twice in three)
+    AV = 0;
+    for (let b = 1; b <= 2 && i - b >= 0; b++) { const q = (i - b) & LM; AV |= (1 << (N.gL0[q] & 7)) | (N.gF[q] & F_PAIR ? 1 << (N.gL1[q] & 7) : 0); }
     for (let g = 0; g < (pair ? 2 : 1); g++) {
       // a VIP (the star lets them in: they mostly BREAK the rule) · a decoy (they mostly PASS it: turning them away is the strike)
       let role = 0, pass = g ? passB : passA;
@@ -406,12 +412,14 @@ function buildParty(N, i) {
       if (i >= T.vipFrom && (!pair || i >= T.vipPairFrom) && r < vipPct) { role = 1; if (!pair) pass = roll(100) >= T.vipFail; }
       else if (N.nban && i >= T.decoyFrom && r < vipPct + decoyPct) { role = 2; if (!pair) pass = roll(100) < T.decoyPass; }
       // (A PAIR STANDS SIDE BY SIDE WITH A CLEAR GAP: its first guest is one who can stand beside somebody, its second fits beside them)
-      NV = pair ? (g === 0 ? tooWide(NARROW) : tooWide(WIDE[N.gL0[m] & 7])) : 0;
+      NV = (pair ? (g === 0 ? tooWide(NARROW) : tooWide(WIDE[N.gL0[m] & 7])) : 0) | (FAMILIES[N.family].slot === SL_WRIST ? BAND_LOOK : 0);
       buildGuest(N, rule, role, 0, pass, prev, must);
-      if (g === 0) AV |= 1 << (oL & 7);
+      if (g === 0) AV = 1 << (oL & 7);   // (a pair's second guest: anybody but the first — never twins, the parties before may repeat)
       if (g === 0) { N.gP0[m] = oP; N.gT0[m] = oT; N.gL0[m] = oL; if (role === 1) f |= F_VIP_A; if (oDecoy) f |= F_DECOY_A; N.gP1[m] = 0; N.gT1[m] = 0; N.gL1[m] = 0; }
       else { N.gP1[m] = oP; N.gT1[m] = oT; N.gL1[m] = oL; if (role === 1) f |= F_VIP_B; if (oDecoy) f |= F_DECOY_B; }
     }
+    // (NEVER TWINS — B2a-FIX 2's review: a pair whose two guests could only be the same body read as a cloning glitch: they come alone)
+    if (pair && (N.gL1[m] & 7) === (N.gL0[m] & 7)) { f &= ~(F_PAIR | F_VIP_B | F_DECOY_B); N.gP1[m] = 0; N.gT1[m] = 0; N.gL1[m] = 0; }
   }
   N.gF[m] = f;
 }
@@ -447,9 +455,11 @@ export const whyOf = () => vWhy;
 export function ruleWords(rule) {
   if (ruleSame(rule)) return 'SAME AS LAST GETS IN';
   const a = ruleA(rule), b = ruleB(rule), aw = ruleAW(rule), bw = ruleBW(rule);
-  if (b < 0) return aw ? (PROPS[a].slot === 6 ? `${PROPS[a].many} ONLY` : `${PROPS[a].many} GET IN`) : `NO ${PROPS[a].many}`;
+  // (B2a-FIX 2 — the fresh-eyes reviewer as a first-timer: "COWBOY HATS GET IN" read as "cowboy hats are welcome TOO" — a one-prop
+  //  rule says ONLY; and every combined rule ends GET IN, its NOT one too: "HOODIES + NO PARROTS" was the one sign without it)
+  if (b < 0) return aw ? `ONLY ${PROPS[a].many} GET IN` : `NO ${PROPS[a].many}`;
   if (aw && bw) return `${PROPS[a].short} + ${PROPS[b].short} GET IN`;
-  return `${PROPS[a].short} + NO ${PROPS[b].short}`;
+  return `${PROPS[a].short} + NO ${PROPS[b].short} GET IN`;
 }
 // ---- WHAT DECIDED IT (B2a-FIX 1 — THE MISS CARD: it RINGS the deciding prop on the guest and names the RIGHT CALL) ------------------------
 /** what decided a call (explain()'s answer, module scratch): the guest of the party it is about (0 · 1 = a pair's second · −1 = both) ·

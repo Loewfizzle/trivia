@@ -31,18 +31,19 @@
 .bn-strike.is-on::before, .bn-strike.is-on::after { content: ''; position: absolute; left: 50%; top: 50%; width: 15px; height: 3px; margin: -1.5px 0 0 -7.5px; background: #14060e; transform: rotate(45deg); }
 .bn-strike.is-on::after { transform: rotate(-45deg); }
 .bn-speed { display: flex; align-items: center; gap: 6px; height: 14px; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 14px; letter-spacing: 0.16em; color: #c9d3f0; white-space: nowrap; }
-.bn-clock { position: absolute; left: 50%; top: 1px; width: 56px; margin-left: -28px; text-align: center; contain: layout paint style; }
+.bn-clock { position: absolute; left: 50%; top: 1px; width: 56px; margin-left: -28px; text-align: center; contain: layout style; }   /* (never `paint`: it clipped the +1 / −5 beside the number to a dash — the reviewer, round 3) */
 .bn-clock-n { display: block; font-family: var(--font-num); font-weight: 700; font-size: 34px; line-height: 36px; font-variant-numeric: tabular-nums; color: #fff; }
 .bn-clock-k { display: block; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 11px; letter-spacing: 0.12em; padding-left: 0.12em; color: #c9d3f0; }
 .bn-clock.is-low .bn-clock-n { color: #ff6b7c; animation: bn-pulse 0.5s ease-in-out infinite alternate; }
 @keyframes bn-pulse { from { transform: scale(1); } to { transform: scale(1.14); } }
-.bn-clock-d { position: absolute; left: 100%; top: 6px; margin-left: -6px; font-family: var(--font-num); font-weight: 700; font-size: 17px; line-height: 20px; color: var(--good); opacity: 0; white-space: nowrap; }
+.bn-clock-d { position: absolute; left: 100%; top: 5px; margin-left: -2px; font-family: var(--font-num); font-weight: 700; font-size: 20px; line-height: 22px; color: #3dff8b; opacity: 0; white-space: nowrap; text-shadow: 0 0 2px #05040f, 0 1px 0 #05040f; }
 .bn-clock-d.is-bad { color: #ff6b7c; }
-.bn-clock-d[data-k='a'] { animation: bn-tick-a 0.9s ease-out both; }
-.bn-clock-d[data-k='b'] { animation: bn-tick-b 0.9s ease-out both; }
-@keyframes bn-tick-a { 0% { opacity: 1; transform: translateY(4px); } 60% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }
+.bn-clock-d[data-k='a'] { animation: bn-tick-a 0.7s ease-out both; }   /* (+1 / +2: gone before the next guest stands at the rope — a "+2" over a single read as theirs, round 6) */
+.bn-clock-d[data-k='b'] { animation: bn-tick-b 0.7s ease-out both; }
+.bn-clock-d.is-bad[data-k='a'], .bn-clock-d.is-bad[data-k='b'] { animation-duration: 1.6s; }   /* (−5: up through a miss's whole 1.5 s pause — round 2) */
+@keyframes bn-tick-a { 0% { opacity: 1; transform: translateY(4px); } 94% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }   /* (full strength, then a fast cut: a fading ghost read as a smudge — round 4) */
 @keyframes bn-tick-still { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes bn-tick-b { 0% { opacity: 1; transform: translateY(4px); } 60% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }
+@keyframes bn-tick-b { 0% { opacity: 1; transform: translateY(4px); } 94% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }
 
 /* ---- THE RULE SIGN: a neon box under the HUD — "TONIGHT AT THE DOOR", the rule as big icons, its 2–3 words, the house rule's mark.
    Its height never changes (the second line's room is always kept): the street under it never moves. */
@@ -74,6 +75,8 @@
 .bn-beat-h { display: block; font-family: var(--font-display); font-weight: 900; font-size: 14px; line-height: 18px; letter-spacing: 0.3em; padding-left: 0.3em; color: #bff6ff; }
 .bn-beat-f { display: block; margin-top: 4px; font-family: var(--font-display); font-weight: 900; font-size: 34px; line-height: 38px; letter-spacing: 0.12em; padding-left: 0.12em; color: #fff; text-shadow: 0 0 14px #ff2fa0, 0 0 3px #ff2fa0; }
 .bn-beat-f[hidden] { display: none; }
+.bn-beat-was { display: block; margin-top: 4px; font-family: var(--font-display); font-weight: 900; font-size: 15px; line-height: 19px; letter-spacing: 0.03em; color: #cfc4e2; }
+.bn-beat-was[hidden] { display: none; }
 .bn-beat-c { display: block; width: 100%; height: 112px; margin: 8px 0; }
 .bn-beat-w { display: block; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 27px; letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 10px rgba(39, 224, 255, 0.85); }
 .bn-beat-w.is-long { font-size: 17px; line-height: 22px; }

@@ -71,7 +71,8 @@ const banned = h('div.bn-banned', { hidden: true }, h('b.bn-banned-t', 'BANNED T
 // A RULE'S BEAT (B2a-FIX 2): the line empty, the sign dark, THE NEW RULE big in the middle of the screen (its icons + its words; FLIPPED
 // when it turns the last one round), 1.5 s, no tap counts; then the sign lights with it and the next guest walks up
 const beatC = h('canvas.bn-beat-c'), beatH = h('span.bn-beat-h', 'NEW RULE'), beatW = h('b.bn-beat-w', ''), beatW2 = h('span.bn-beat-w2', ''), beatF = h('b.bn-beat-f', { hidden: true }, 'FLIPPED');
-const beatEl = h('div.bn-beat', { hidden: true, role: 'status' }, h('div.bn-beat-box', beatH, beatF, beatC, beatW, beatW2));
+const beatWas = h('span.bn-beat-was', { hidden: true }, '');
+const beatEl = h('div.bn-beat', { hidden: true, role: 'status' }, h('div.bn-beat-box', beatH, beatF, beatWas, beatC, beatW, beatW2));
 const stage = h('div.bn-stage', h('div.bn-foot'), halfA, halfL, pairEl, sign, banned, beatEl, buzz);
 const scoreEl = h('b.bn-score', '0'), multEl = h('span.bn-mult', '×1'), meterI = h('i'), strikeEls = [h('span.bn-strike'), h('span.bn-strike'), h('span.bn-strike')], speedT = h('span', 'LEVEL 1');
 const strikesEl = h('div.bn-strikes', { role: 'img', 'aria-label': '0 of 3 strikes used' }, strikeEls);
@@ -100,9 +101,11 @@ const howCard = h('div.bn-card.bn-how', { hidden: true }, h('h2.bn-card-h', 'HOW
 // TONIGHT (before every run: the weather, the props the rules read, THE HOUSE RULE)
 const nWeather = h('span.bn-night-v', ''), nFamily = h('span.bn-night-v', ''), nProps = h('span.bn-night-s', ''), nHouse = h('span.bn-night-v', ''), nLine = h('span.bn-night-s', ''), nMark = h('span.bn-night-mark', ''), nGo = bar('OPEN THE DOOR');
 const nNote = h('p.bn-night-note', { hidden: true }, '✕ The guests did not load — the grey boxes play tonight.');
+// (WRISTBAND NIGHT: where to look — the reviewer, round 3: a lowered wrist behind a post "I can't confirm there's no band")
+const nWrist = h('p.bn-night-s.bn-night-wrist', { hidden: true }, 'Every guest shows you the RAISED wrist — a band is always worn there.');
 const nightCard = h('div.bn-card.bn-night', { hidden: true }, h('h2.bn-card-h', 'TONIGHT'),
   h('div.bn-night-row', h('span.bn-night-k', 'THE WEATHER'), nWeather),
-  h('div.bn-night-row', h('span.bn-night-k', 'TONIGHT’S RULES ARE ABOUT'), nFamily, nProps),
+  h('div.bn-night-row', h('span.bn-night-k', 'TONIGHT’S RULES ARE ABOUT'), nFamily, nProps, nWrist),
   h('div.bn-night-house', h('span.bn-night-k', 'THE HOUSE RULE'), h('span.bn-night-v', nMark, nHouse), nLine), nNote, nGo);
 // LOADING THE GUESTS (before the first card; again when HANDS NIGHT needs its own atlases): a line + a thin bar
 const loadI = h('i'), loadS = h('span.bn-load-s', ''), loadEl = h('div.bn-load', { hidden: true, role: 'status' }, h('b.bn-load-t', 'LOADING THE GUESTS…'), h('div.bn-load-bar', loadI), loadS);
@@ -181,9 +184,11 @@ function packWords() {
 /** the main prop of the guest before the one at the front (SAME AS LAST's sign shows it) */
 const lastProp = () => (R.i > 0 ? mainItem(R.N, R.N.gP0[(R.i - 1) & LM]) : -1);
 function paintSign() {
-  const rule = R.rule, words = ruleWords(rule), two = !ruleSame(rule) && ruleB(rule) >= 0 && ruleBW(rule);
+  const rule = R.rule, words = ruleWords(rule), two = / GET IN$/.test(words) && !ruleSame(rule);
   const main = two ? words.replace(/ GET IN$/, '') : words;
-  signW.textContent = main; signW2.textContent = two ? 'GET IN' : '';
+  // (a NO rule's second line says what it means for everybody else — the reviewer: NO BALL CAPS "silently flips the call for everyone
+  //  without a hat"; ONLY …'s says GET IN)
+  signW.textContent = main; signW2.textContent = two ? 'GET IN' : ruleSame(rule) ? '' : 'EVERYONE ELSE GETS IN';
   signW.classList.toggle('is-long', main.length > 19 && main.length <= 25); signW.classList.toggle('is-longer', main.length > 25);
   view.sign(rule, lastProp());
 }
@@ -252,6 +257,7 @@ function showNightNow() {
   nWeather.textContent = WEATHERS[N.weather]; nFamily.textContent = F.name;
   nProps.textContent = [...F.main, ...F.side].map(p => PROPS[p].many.toLowerCase()).join(' · ');
   nHouse.textContent = HOUSES[N.house].name; nLine.textContent = HOUSES[N.house].line; nMark.textContent = HOUSES[N.house].mark;
+  nWrist.hidden = F.id !== 'wrist';
   setState('night');
 }
 function start() {
@@ -311,14 +317,24 @@ function callWords(x, rule) {
 /** … and THE RING(s) on the guest: round the deciding prop — dashed where a missing one would be (the sprite view's; the grey boxes have none) */
 /** A RULE'S BEAT: the new rule BIG in the middle (the sign goes dark meanwhile) — its icons, its words, FLIPPED when it turns the last one round */
 function showBeat(first) {
-  const rule = R.rule, words = ruleWords(rule), two = !ruleSame(rule) && ruleB(rule) >= 0 && ruleBW(rule);
-  beatH.textContent = first ? 'TONIGHT’S FIRST RULE' : 'NEW RULE';
-  beatW.textContent = two ? words.replace(/ GET IN$/, '') : words; beatW2.textContent = two ? 'GET IN' : '';
+  const rule = R.rule, words = ruleWords(rule), two = / GET IN$/.test(words) && !ruleSame(rule);
+  // (a rule that was up before tonight says so — the reviewer: "NEW RULE" over the first rule coming back)
+  let back = false; for (let c = 0; c < R.ci; c++) if (R.N.sRule[c] === rule) back = true;
+  // (a FLIPPED sign is always a NEW RULE — "THIS RULE AGAIN" over FLIPPED read as a contradiction, the reviewer's round 2)
+  beatH.textContent = first ? 'TONIGHT’S FIRST RULE' : back && !R.flip ? 'BACK AGAIN' : 'NEW RULE';
+  // (every change says what it replaces — FLIPPED or not: "skateboard, no skateboard — you can't even tell"; the reviewer's round 3: do
+  //  the rules stack?)
+  beatWas.textContent = !first && R.ci > 0 ? `WAS: ${ruleWords(R.N.sRule[R.ci - 1])}` : ''; beatWas.hidden = !beatWas.textContent;
+  beatW.textContent = two ? words.replace(/ GET IN$/, '') : words; beatW2.textContent = two ? 'GET IN' : ruleSame(rule) ? '' : 'EVERYONE ELSE GETS IN';
+  clockD.textContent = '';   // (no +1 left frozen beside the clock through a beat)
   beatW.classList.toggle('is-long', beatW.textContent.length > 17);
   beatF.hidden = !R.flip;
   beatEl.hidden = false;
   if (view.signTo) view.signTo(beatC, rule, lastProp());
 }
+/** the pair's line — under a COMBINED rule it says what "+" means for two (B2a-FIX 2's review, round 4: a pair split one prop each read
+ * as "between them they have both") */
+function pairWords() { pairEl.textContent = !ruleSame(R.rule) && ruleB(R.rule) >= 0 ? 'A PAIR: EACH ONE NEEDS BOTH' : 'A PAIR: BOTH MUST PASS'; }
 function ringIt(i, x) {
   if (!view.ring) return false;
   view.ring(0);
@@ -350,7 +366,7 @@ function onTick(g, now) {
   if (ev & EV_NEXT) {
     if (held >= 0) { view.gone(held, now); held = -1; buzz.classList.remove('is-on'); }
     hudSpeed(); if (ruleSame(R.rule)) view.sign(R.rule, lastProp());
-    const pr = (R.N.gF[R.i & LM] & F_PAIR) !== 0 && !(ev & EV_BEAT); if (pr !== pairUp) { pairUp = pr; pairEl.hidden = !pr; }
+    const pr = (R.N.gF[R.i & LM] & F_PAIR) !== 0 && !(ev & EV_BEAT); if (pr !== pairUp) { pairUp = pr; pairEl.hidden = !pr; if (pr) pairWords(); }
   }
   if (ev & EV_BEAT) {
     // (the line empties: the guest the buzzer held goes too — then the sign goes dark and the new rule stands BIG in the middle)
@@ -360,7 +376,7 @@ function onTick(g, now) {
   }
   if (ev & EV_RULE) {
     beatEl.hidden = true; sign.classList.remove('is-beat'); flip(sign); sign.classList.add('is-lit'); hudSpeed();
-    const pr = (R.N.gF[R.i & LM] & F_PAIR) !== 0; if (pr !== pairUp) { pairUp = pr; pairEl.hidden = !pr; }
+    const pr = (R.N.gF[R.i & LM] & F_PAIR) !== 0; if (pr !== pairUp) { pairUp = pr; pairEl.hidden = !pr; if (pr) pairWords(); }
   }
   if (R.ph === PH_WAIT) hudClock();
   if (ev & (EV_OVER | EV_TIME)) { hudClock(); if (ev & EV_OVER) end(); }

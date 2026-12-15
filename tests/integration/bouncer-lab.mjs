@@ -549,7 +549,7 @@ if (want('layout')) {
     const fit = await t.p.evaluate(async () => {
       const N = await import('/js/games/bouncer/night.js'), T = await import('/js/games/bouncer/tuning.js'), el = document.querySelector('.bn-sign-w'); let worst = 0, n = 0, long = '';
       for (const F of T.FAMILIES) { const rules = []; for (const a of [...F.main, ...F.side]) rules.push(N.ruleOf(a, 1), N.ruleOf(a, 0)); for (const a of F.main) for (const b of F.side) rules.push(N.ruleOf(a, 1, b, 1), N.ruleOf(a, 1, b, 0), N.ruleOf(b, 1, a, 0)); rules.push(N.R_SAME);
-        for (const r of rules) { const words = N.ruleWords(r), two = !N.ruleSame(r) && N.ruleB(r) >= 0 && N.ruleBW(r), main = two ? words.replace(/ GET IN$/, '') : words; el.textContent = main; el.classList.toggle('is-long', main.length > 19 && main.length <= 25); el.classList.toggle('is-longer', main.length > 25); n++; const over = el.scrollWidth - el.clientWidth; if (over > worst) { worst = over; long = main; } } }
+        for (const r of rules) { const words = N.ruleWords(r), two = !N.ruleSame(r) && / GET IN$/.test(words), main = two ? words.replace(/ GET IN$/, '') : words; el.textContent = main; el.classList.toggle('is-long', main.length > 19 && main.length <= 25); el.classList.toggle('is-longer', main.length > 25); n++; const over = el.scrollWidth - el.clientWidth; if (over > worst) { worst = over; long = main; } } }
       return { worst, n, long, px: parseFloat(getComputedStyle(el).fontSize) };
     });
     ok(fit.worst <= 0 && fit.n >= 70, `LAYOUT ${w}: all ${fit.n} signs fit their box on one line (the smallest words 13 px)${fit.worst > 0 ? ` — "${fit.long}" is ${fit.worst} px over` : ''}`);
@@ -724,13 +724,15 @@ if (want('miss')) {
     await sleep(120);
     const b2 = await t.p.evaluate(async () => { const NT = await import('/js/games/bouncer/night.js'), R = window.__bn.R; return { miss: window.__bn.miss, beat: window.__bn.beat, ci: R.ci, rule: R.rule, words: NT.ruleWords(R.rule), i: R.i, ph: R.ph, top: document.querySelector('.bn-beat-box').getBoundingClientRect().top, signB: document.querySelector('.bn-sign').getBoundingClientRect().bottom }; });
     ok(!b2.miss.on && b2.beat.on && b2.beat.dark && b2.ci === plan.c + 1 && b2.rule === plan.r1 && b2.i === plan.at1 && b2.ph === 4, `MISS ${w}: the change WAITED for the card — the card is gone, the sign is dark, the line stands empty`);
-    ok(b2.beat.words === b2.words.replace(/ GET IN$/, '') + (/ \+ /.test(b2.words) && / GET IN$/.test(b2.words) ? ' GET IN' : '') || b2.beat.words === b2.words, `MISS ${w}: THE NEW RULE stands big in the middle: "${b2.beat.words}"${b2.beat.flipped ? ' — FLIPPED' : ''}`);
+    // (a NO rule's second line, EVERYONE ELSE GETS IN, is the card's — not the rule's words)
+    const norm = x => x.replace(/ EVERYONE ELSE GETS IN$/, '');
+    ok(norm(b2.beat.words) === b2.words, `MISS ${w}: THE NEW RULE stands big in the middle: "${b2.beat.words}"${b2.beat.flipped ? ' — FLIPPED' : ''}`);
     ok(b2.beat.flipped, `MISS ${w}: a straight opposite says FLIPPED in big letters`);
     await snap(t, `beat-flipped-${w}`);
     await t.p.evaluate(() => { window.__bn.resume(); window.__bn.hold = R => R.ph === 1; });
     ok(await waitFor(t.p, 'window.__bn.paused', 20000), `MISS ${w}: … then the next guest walks up`);
     const c2 = await t.p.evaluate(async () => { const NT = await import('/js/games/bouncer/night.js'); return { sign: window.__bn.miss.sign, now: NT.ruleWords(window.__bn.R.rule), beat: window.__bn.beat }; });
-    ok(c2.sign === c2.now && c2.sign !== a.old && !c2.beat.on && !c2.beat.dark, `MISS ${w}: the sign lit with the new rule: "${a.old}" → "${c2.sign}"`);
+    ok(c2.sign.replace(/ EVERYONE ELSE GETS IN$/, '') === c2.now && c2.sign !== a.old && !c2.beat.on && !c2.beat.dark, `MISS ${w}: the sign lit with the new rule: "${a.old}" → "${c2.sign}"`);
     noErrors(t, `MISS ${w}`);
     await t.close();
   }
@@ -939,11 +941,13 @@ if (ONLY.includes('bar')) {
 
 if (want('shots')) {
   const ONE_S = (argv.find(x => x.startsWith('--shot=')) || '').slice(7);   // (--shot=15: the screens whose name starts so)
-  const shot = async (name, q, { w = 390, h = 844, hold = null, door = true, how = false, wait = null } = {}) => {
+  const shot = async (name, q, { w = 390, h = 844, hold = null, door = true, how = false, wait = null, wrong3 = false } = {}) => {
     if (ONE_S && !name.startsWith(ONE_S)) return;
     const t = await open(q, { w, h, dpr: w > 700 ? 1 : 3, how });
     let got = await waitFor(t.p, READY);
     if (door && got) { if (hold) await holdAt(t.p, hold); got = await toDoor(t); if (hold) got = await waitFor(t.p, 'window.__bn.paused', 90000); }
+    // (B2a-FIX 2: three wrong calls end a run at once — a bot's run lasts minutes under THE SHIFT CLOCK)
+    if (wrong3 && got) { await eyes(t.p); for (let k = 0; k < 3; k++) { await waitFor(t.p, "window.__bn.state !== 'run' || (window.__bn.R.ph === 2 && window.__bn.queue() === 0)", 20000); await t.p.evaluate(() => window.__bn.press(window.__right() ? 1 : 2)); await waitFor(t.p, `window.__bn.R.strikes > ${k} || window.__bn.state !== 'run'`, 5000); } }
     if (wait) got = got && await waitFor(t.p, wait, 90000);
     await sleep(350);
     await snap(t, `${name}-${w}`);
@@ -968,10 +972,10 @@ if (want('shots')) {
     await shot('17-flipped', 'seed=7&house=plain&family=head&layer=2&bot=ace', { w, h, hold: 'R.ph === 4 && R.flip === 1 && R.phT < 50' });
     await shot('18-walk', 'seed=7&house=plain&family=wrist&bot=ace', { w, h, hold: 'R.ph === 1 && R.i >= 3 && R.walk - R.wk >= 28' });
     await shot('11-dark', 'seed=7&house=dark&bot=ace', { w, h, hold: `${AT_ROPE} && R.dark === 1` });
-    await shot('12-end', 'seed=7&bot=rookie&speed=300', { w, h, wait: "window.__bn.state === 'end'" });
+    await shot('12-end', 'seed=7', { w, h, wrong3: true, wait: "window.__bn.state === 'end'" });
     await shot('13-late', 'seed=3&layer=5&bot=ace', { w, h, hold: `${AT_ROPE} && R.i >= 150` });
     await shot('14-double', 'seed=7&house=double', { w, h, hold: 'R.ph === 0 && R.phT < 100' });
-    await shot('15-same', 'seed=7&house=same&family=head&layer=3&bot=ace', { w, h, hold: `${AT_ROPE} && (R.rule >> 12) & 1 && R.i > R.N.sAt[R.ci] + 1` });
+    await shot('15-same', 'seed=4&house=same&family=head&bot=ace', { w, h, hold: `${AT_ROPE} && (R.rule >> 12) & 1 && R.i > R.N.sAt[R.ci] + 1` });
   }
 }
 

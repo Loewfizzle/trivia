@@ -286,7 +286,7 @@ function paintSign(signCanvas, S, d, rule, last, family, cellFn = null) {
   if (signCanvas.width !== Math.round(w * d)) { signCanvas.width = Math.round(w * d); signCanvas.height = Math.round(hgt * d); }
   S.setTransform(d, 0, 0, d, 0, 0); S.clearRect(0, 0, w, hgt);
   const cell = hgt, same = ruleSame(rule), a = ruleA(rule), b = same ? -1 : ruleB(rule), aw = ruleAW(rule), bw = ruleBW(rule);
-  const allIn = same || (aw && (b < 0 || bw));
+  const allIn = same || aw === 1;   // (B2a-FIX 2: every sign that ends GET IN carries the ✓ — a combined rule with a NOT too)
   const parts = same ? 2 : b >= 0 ? 3 : 1, total = parts * cell + (parts - 1) * 6 + (allIn ? cell * 0.62 + 6 : 0);
   let x = (w - total) / 2;
   const bust = (prop, wanted, mirror, bare) => {

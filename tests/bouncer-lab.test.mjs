@@ -138,11 +138,11 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK ·
   assert.match(lab, /const x = explain\(R\.N, g, R\.rule\);\s*lastStrike = 'WRONG CALL'; lastWhy = callWords\(x, R\.rule\); missRule = R\.rule;/, 'the card\'s words: made ONCE, at the miss, from the rule it was judged by');
   // THE LINE MOVES CLEAN: the next party waits `clear` ticks (the leaver goes first, in 0.25 s), then walks up as a grey silhouette and
   // takes its colours only inside the doorway; a rule's beat: nobody at the rope
-  assert.match(view, /const LEAVE_MS = 250, ROPE_MS = 420, LEAVE_DX = 0\.22, IN_AT = 0\.5, IN_SPAN = 0\.2;/);
+  assert.match(view, /const LEAVE_MS = 250, ROPE_MS = 420, LEAVE_DX = 0\.22, IN_AT = 0\.5, IN_SPAN = 0\.08;/);
   assert.match(view, /const lin = R\.ph === PH_WALK \? Math\.max\(0, Math\.min\(1, \(R\.walk - R\.wk \+ part - cl\) \/ \(R\.walk - cl\)\)\) : R\.ph === PH_WAIT \|\| R\.ph === PH_BUZZ \? 1 : 0/);
   assert.match(view, /else if \(!NEXT_ALL && lin < IN_AT \+ IN_SPAN\) a = lin <= IN_AT \? 0 : /);
   // THE WRIST IS PRESENTED on WRISTBAND NIGHT; A MISS: nothing moves behind the card, the rain neither
-  assert.match(view, /const armIn = p => \(present && !\(p & RAISED\) \? 1 : armOf\(p\)\);/); assert.match(view, /if \(!\(live && R\.ph === PH_BUZZ\)\) rainNo\+\+;/);
+  assert.match(view, /const armIn = p => \(present \? \(p & RAISED \? armOf\(p\) : 1\) : armOf\(p & ~CUFFS\)\);/, 'on WRISTBAND NIGHT the wrist is presented; on any other night a colour band stays down with the arm'); assert.match(view, /if \(!\(live && R\.ph === PH_BUZZ\)\) rainNo\+\+;/);
   assert.doesNotMatch(read(`${BN}lab.js`), /match the sign \(/, 'never "they don\'t match the sign"');
   assert.match(css, /\.bn-buzz-box \{ position: absolute; left: 50%; top: calc\(env\(safe-area-inset-top, 0px\) \+ 211px\);/, 'THE MISS CARD: a slim card right under the sign — off the guest');
   assert.match(css, /\.bn-pair \{[^}]*\}/); assert.doesNotMatch(css.match(/\.bn-pair \{[^}]*\}/)[0], /border|background|#ffe9a8/, 'A PAIR: BOTH MUST PASS is a foil text line: no box, no frame, never gold');
@@ -202,7 +202,7 @@ test('ZERO GARBAGE IN PLAY, as source: the frame, the figure and the loop build 
   assert.match(lab, /const Q = new Int8Array\(8\); let qH = 0, qN = 0;/);
   // the three canvases: the street once a night, the sign once a rule, the line every frame
   assert.match(grey, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintStreet\(B, G, N\.seed, weather\); \}/);
-  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; present = FAMILIES\[n\.family\]\.slot === SL_WRIST && !OLD \? 1 : 0; for \(const l of L\) l\.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg\(\); \}/);
+  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; present = FAMILIES\[n\.family\]\.slot === SL_WRIST && !OLD \? 1 : 0; READ = readMask\(n\.family\); for \(const l of L\) l\.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg\(\); \}/);
   assert.match(view, /if \(P\.door\) \{ D\.setTransform\(1, 0, 0, 1, 0, 0\); D\.clearRect\(0, 0, door\.width, door\.height\); D\.drawImage\(P\.door, 0, 0, door\.width, door\.height\); \}/, 'the doorway: painted at a resize, its own layer');
   assert.equal([...view.matchAll(/D\.drawImage/g)].length, 1, '… never in a frame');
   assert.equal([...lab.matchAll(/view\.sign\(/g)].length, 3, 'the sign is painted at a rule change, a resize and — under SAME AS LAST only — as a guest steps up; never a frame');

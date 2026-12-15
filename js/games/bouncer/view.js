@@ -52,7 +52,8 @@ const ROPE_FROM = 0.699;
 /** what raises an arm: a BIG thing (the right hand) · a SMALL thing with its own left-hand sprite · anything in the hand / on the wrist */
 const BIG = (1 << P_UMBRELLA) | (1 << P_BOARD) | (1 << P_BALLOON) | (1 << P_BOOMBOX), SMALL_L = (1 << P_GLOW) | (1 << P_PHONE);
 const OUTFITS = (1 << P_LEATHER) | (1 << P_HOODIE) | (1 << P_HAWAII) | (1 << P_TRACK);
-const RAISED = BIG | SMALL_L | (1 << P_TICKET) | (1 << P_RED) | (1 << P_YELLOW) | (1 << P_GREEN) | (1 << P_BLUE) | (1 << P_VIP);
+const CUFFS = (1 << P_RED) | (1 << P_YELLOW) | (1 << P_GREEN) | (1 << P_BLUE);
+const RAISED = BIG | SMALL_L | (1 << P_TICKET) | CUFFS | (1 << P_VIP);
 /** how a party is drawn: standing · walking up (q = how far) · leaving, TURNED AWAY (off to the LEFT) · leaving, LET IN (to the RIGHT) */
 const M_IDLE = 0, M_WALK = 1, M_AWAY = 2, M_IN = 3;
 /** a raised-arm guest has no walk frames: they bob this much (metres) twice a walk */
@@ -66,7 +67,7 @@ const ICON_BODIES = [0, 1, 4, 5, 6, 2, 3], ICON_GREY = '#3b3552';
 const DASH = [7, 6], NODASH = [];
 /** THE LINE MOVES CLEAN (B2a-FIX 2): a leaver is gone in this long (ms) · the rope's unclip + clip back · how far a leaver slides (× W)
  * · where on the walk up (0–1) the party is inside the doorway and its colours come up, and over how much of it */
-const LEAVE_MS = 250, ROPE_MS = 420, LEAVE_DX = 0.22, IN_AT = 0.5, IN_SPAN = 0.2;
+const LEAVE_MS = 250, ROPE_MS = 420, LEAVE_DX = 0.22, IN_AT = 0.5, IN_SPAN = 0.08;
 /** the sign's DARK icons (B2a-FIX 2): a black leather jacket / black sunglasses on the dark sign — a rim of light round them + a lift */
 const DARK_ICON = (1 << P_LEATHER) | (1 << P_SHADES);
 
@@ -102,6 +103,8 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   //  test's RED side for the walk)
   const OLD_LINE = opts.line === 'old';
   let present = 0;   // WRISTBAND NIGHT: every guest lifts the wrist (armIn)
+  let READ = 0;      // the props tonight's rules can read + the VIP's band (the probe's judge boxes)
+  const readMask = f => { let m = 1 << P_VIP; for (const x of FAMILIES[f].main) m |= 1 << x; for (const x of FAMILIES[f].side) m |= 1 << x; return m; };
   let rainNo = 0;    // the rain's own clock: it stands still while a miss holds the line   // (`?next=colour`: the NEXT guest always in colour, props and all — B2a's, for the owner's A / B)
   // the leaving guests (a pool of three: a quick thumb can have two on their way out): where they stood (x0 · x1 = a pair's second) + how big
   const L = [0, 1, 2].map(() => ({ on: 0, i: 0, side: 0, t0: 0, x0: 0, x1: 0, s: 1 }));
@@ -141,13 +144,15 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     B.fillStyle = '#05040f'; B.fillRect(0, 0, W, H);
     B.drawImage(P.street, (W - P.streetW * sc) / 2, yh - hz * sc, P.streetW * sc, P.streetH * sc);
   }
-  function night(n) { N = n; weather = n.weather; present = FAMILIES[n.family].slot === SL_WRIST && !OLD ? 1 : 0; for (const l of L) l.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg(); }
+  function night(n) { N = n; weather = n.weather; present = FAMILIES[n.family].slot === SL_WRIST && !OLD ? 1 : 0; READ = readMask(n.family); for (const l of L) l.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg(); }
 
   // ---- THE FIT of the party at the front (its FINAL place at the rope): from the pack's own boxes — a guest's body + everything they wear
   let eL = 0, eR = 0;   // a guest's reach left / right of their ground point ON SCREEN (master px) — ext()'s answer
   /** the frame a standing guest is drawn on (their arm state's idle; one whose atlas is not in steps down) */
-  /** the arm state a guest is DRAWN in: their props' — and on WRISTBAND NIGHT the wrist lifted, band or not (THE WRIST IS PRESENTED) */
-  const armIn = p => (present && !(p & RAISED) ? 1 : armOf(p));
+  /** the arm state a guest is DRAWN in: their props' — and on WRISTBAND NIGHT the wrist lifted, band or not (THE WRIST IS PRESENTED);
+   * on any other night a colour band is TEXTURE: it stays down with the arm (the reviewer: guests "waving bands at the bouncer for no
+   * reason" — the brightest thing on the screen, deciding nothing; a raised wrist crossed a face). The VIP's band is always shown. */
+  const armIn = p => (present ? (p & RAISED ? armOf(p) : 1) : armOf(p & ~CUFFS));
   function idleOf(b, p) { let arm = armIn(p); while (arm > 0 && SP[(b * NF + arm) * SPN] < 0) arm--; return arm; }
   function ext(p, t, look, mir) {
     const b = look & 7, arm = idleOf(b, p), o = (b * NF + arm) * SPN;
@@ -371,7 +376,9 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     if (weather < 2 && !reduced) {
       const n = weather === 1 ? 70 : 26;
       C.setTransform(dpr, 0, 0, dpr, 0, 0); C.strokeStyle = '#9fb6ff'; C.globalAlpha = weather === 1 ? 0.34 : 0.22; C.lineWidth = 1; C.beginPath();
-      for (let j = 0; j < n; j++) { const x = (j * 97 + rainNo * (2 + (j % 3))) % (W + 40) - 20, y = (j * 53 + rainNo * (17 + (j % 7))) % H; C.moveTo(x, y); C.lineTo(x - 3, y + 15); }
+      // (under the sign only: rain over the HUD hatched the strike boxes — the reviewer read one as half used)
+      const top = G.signB | 0, span = H - top;
+      for (let j = 0; j < n; j++) { const x = (j * 97 + rainNo * (2 + (j % 3))) % (W + 40) - 20, y = top + (j * 53 + rainNo * (17 + (j % 7))) % span; C.moveTo(x, y); C.lineTo(x - 3, y + 15); }
       C.stroke(); C.globalAlpha = 1;
     }
     if (R.ph === PH_INTRO && live) { bannedBig(R); return; }
@@ -414,7 +421,9 @@ export function createView(stage, signCanvas, pack, opts = {}) {
       // (B2a-FIX 2: a grey silhouette until it stands INSIDE THE DOORWAY — at IN_AT of the way up it is at its own place, smaller — then
       //  its colours + its props come up: nothing of what you judge ever shows by the jamb or behind another guest)
       else if (!NEXT_ALL && lin < IN_AT + IN_SPAN) a = lin <= IN_AT ? 0 : ((lin - IN_AT) * 256 / IN_SPAN) | 0;
-      if (a < 256) placed(i, x0, x1, s, 256, true, M_IDLE, 0);
+      // (the grey silhouette fades OUT as the colours come IN, over a short span: a long cross-fade showed two of everything — "a
+      //  ghost crown floating over the hat", the reviewer)
+      if (a < 256) placed(i, x0, x1, s, 256 - a, true, M_IDLE, 0);
       if (a > 0) placed(i, x0, x1, s, a, false, mode, q1024);
       dX0 = x0; dX1 = x1; dS = s; dA = a; dI = i;
     }
@@ -556,7 +565,8 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     const judge = g => {
       const p = g ? N.gP1[m] : N.gP0[m], b = (g ? N.gL1[m] : N.gL0[m]) & 7, arm = idleOf(b, p), pt = (b * 3 + arm) * PTN, boxes = [];
       toScreen(i, g, PT[pt + PT_FACE], PT[pt + PT_FACE + 1], PT[pt + PT_FACE + 2], PT[pt + PT_FACE + 3]); boxes.push({ what: 'face', box: [...BX] });
-      for (let k = 0; k <= P_VIP; k++) if ((p >> k) & 1) { where(i, g, k, 1); boxes.push({ what: PROPS[k].id, box: [...BX] }); }
+      // (the props the rules READ tonight + the VIP's band: a texture band hangs down with the arm — not a thing to judge)
+      for (let k = 0; k <= P_VIP; k++) if ((p >> k) & 1 && ((READ >> k) & 1)) { where(i, g, k, 1); boxes.push({ what: PROPS[k].id, box: [...BX] }); }
       return boxes;
     };
     const mir0 = pair ? false : (i & 1) === 1;
