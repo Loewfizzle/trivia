@@ -142,7 +142,10 @@ async function playerView(pid, now) {
   }
   // records the player holds but which aren't on the boards (hidden) still show here
   for (const b of Object.keys(s.b || {})) if (!boards[b] && boardDef(b)) boards[b] = { b, label: boardDef(b).label, game: boardDef(b).game, all: { v: s.b[b].a, rank: null }, week: s.b[b].wk === wk ? { v: s.b[b].w, rank: null } : null };
-  return { profile, priv, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {} }, boards: Object.values(boards) };
+  // (THE SERVER-REVIEW PASS — D5 b: the link-card block + how many live cards the player has — the panel's ONE tap names both)
+  const { blockedOf, cardsOf } = await import('./_lib/share-card.js');
+  const [shb, cards] = await Promise.all([blockedOf(pid), cardsOf(pid)]);
+  return { profile, priv: { ...priv, shareBlocked: !!shb, shareCards: cards.length }, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {} }, boards: Object.values(boards) };
 }
 
 async function removeRecord(pid, b, p, now) {
@@ -427,6 +430,15 @@ export async function adminAction(uid, body, now = Date.now()) {
       await syncBoards(pid, { now });
       await audit(me, on ? 'hide' : 'unhide', pid);
       return playerView(pid, now);
+    }
+    case 'shareBlock': {   // (THE SERVER-REVIEW PASS — D5 b, the owner Dec 15: ONE tap = every live card of theirs deleted + their uploads refused; again = unblocked; audited)
+      if (!pid) throw new ApiError(400, 'bad_pid');
+      const on = !!body.on;
+      if (on && !(await val(`profiles/${pid}`))) throw new ApiError(404, 'no_profile');
+      const { blockShares } = await import('./_lib/share-card.js');
+      const r = await blockShares(pid, { on, now, by: me });
+      await audit(me, on ? 'shareBlock' : 'shareUnblock', pid, on ? { b: `${r.removed} card${r.removed === 1 ? '' : 's'} removed` } : undefined);
+      return { ...(await playerView(pid, now)), share: r };
     }
     case 'audit': {
       const snap = await ref('audit').orderByChild('at').limitToLast(Math.min(200, Number(body.limit) || 60)).once('value');

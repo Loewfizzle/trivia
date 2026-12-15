@@ -180,10 +180,10 @@ export async function saveShareCard({ pid, day, games, png, run = null, now = Da
   if (done.some(r => r == null)) throw new ApiError(403, 'no_finish', 'Finish today’s daily first.');
   // (FIXES R1 A5 — THE THROWAWAY GATE: a result that doesn't count — a same-day account — shares the picture itself, never a link of ours)
   if (gated.some(x => x != null)) throw new ApiError(403, 'not_counted', 'Your link card comes with your first counted daily.');
+  // THE SERVER-REVIEW PASS (D5 b — the owner, Dec 15): a player /admin BLOCKED keeps the picture on their own phone, never a link of ours
+  if (await blockedOf(pid)) throw new ApiError(403, 'share_blocked', 'Link cards are off for this profile — share the picture itself.');
   const h = pngHash(buf);
-  // THE SLOT (FIXES R1 A2): the day's code claimed ONCE — the first upload mints it, every other (in parallel or later) gets the same one back
-  const slot = await ref(`shrp/${owner}/${day}`).transaction(cur => (typeof cur === 'string' && CODE_RE.test(cur) ? undefined : newCode()));
-  const code = slot.snapshot.val();
+  const code = await claimSlot(`shrp/${owner}/${day}`);
   if (!CODE_RE.test(String(code || ''))) throw new ApiError(503, 'busy', 'Try again in a moment.');
   // the same picture again (a reload, a second phone) → nothing written, nothing counted
   if ((await val(`shr/${code}/h`)) === h) return { code, v: h, same: true };
@@ -198,7 +198,42 @@ export async function saveShareCard({ pid, day, games, png, run = null, now = Da
     [`shr/${code}`]: { p: pid, d: day, g: gs, n: String(name || '').slice(0, 24), at: now, h, t, img: buf.toString('base64'), ...(isRun ? { k: 'run', s: owner } : {}) },
     [`shrx/${day}/${code}`]: owner,   // (the slot's owner: the sweep clears shrp/{owner}/{day})
   });
+  // (D5 b: a BLOCK that landed while this upload was in flight — the card it just wrote goes at once, no link answered)
+  if (await blockedOf(pid)) { await deleteShare(code).catch(() => null); throw new ApiError(403, 'share_blocked', 'Link cards are off for this profile — share the picture itself.'); }
   return { code, v: h };
+}
+
+/**
+ * THE SLOT's ONE CODE (THE SERVER-REVIEW PASS — D5 a; FIXES R1 A2's claim, made true): the review's e57–e59 saw a second live card per burst of
+ * parallel uploads — a transaction's first attempt runs on a COLD cache (null) and mints a code; the uploads beside it in the same process ran on
+ * that NOT-YET-CONFIRMED value, ABORTED, and answered it — the database then refused the mint (the slot already had its code) and the first
+ * upload answered the real one: two codes, two cards. Now the claim never aborts: a slot that has its code writes THAT code back (a
+ * compare-and-set the database checks — a stale or unconfirmed value is retried on the real one, every queued claim with it), so a committed
+ * answer is the database's own value; a claim that still did not commit reads the slot afresh and takes THAT code.
+ */
+export async function claimSlot(path) {
+  const slot = await ref(path).transaction(cur => (typeof cur === 'string' && CODE_RE.test(cur) ? cur : newCode()));
+  return slot.committed ? slot.snapshot.val() : val(path);
+}
+
+/** D5 b — is this player's link card BLOCKED (/admin)? (server-only: ppriv/{pid}/shb = { at, by }) */
+export const blockedOf = pid => val(`ppriv/${pid}/shb`);
+/** every live card a player owns (the day's cards + their run cards — shrx/{day}/{code} = the slot's owner: {pid} or {pid}:{game}) → [code…] */
+export async function cardsOf(pid) {
+  const idx = (await ref('shrx').orderByKey().limitToLast(KEEP_DAYS + 4).once('value')).val() || {};
+  return Object.values(idx).flatMap(cs => Object.entries(cs || {}).filter(([, o]) => o === pid || String(o).startsWith(`${pid}:`)).map(([code]) => code));
+}
+/**
+ * THE SERVER-REVIEW PASS (D5 b — the owner, Dec 15): /admin's ONE TAP on a player — REMOVE ALL CARDS + BLOCK UPLOADS: the block first (an upload
+ * in flight is refused or takes its card back with it), then every live card of theirs (every day's code, every run card) deleted. A second tap
+ * (on: false) lifts the block; nothing comes back. → { blocked, removed }
+ */
+export async function blockShares(pid, { on, now = Date.now(), by = null }) {
+  if (!on) { await ref(`ppriv/${pid}/shb`).remove(); return { blocked: false, removed: 0 }; }
+  await ref(`ppriv/${pid}/shb`).set({ at: now, ...(by ? { by } : {}) });
+  const codes = await cardsOf(pid);
+  for (const code of codes) await deleteShare(code);
+  return { blocked: true, removed: codes.length };
 }
 
 /** the stored card (the picture or only its words) — null when gone / expired */

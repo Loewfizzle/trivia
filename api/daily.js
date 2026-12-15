@@ -227,8 +227,11 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       const closed = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun })).then(() => crownWeek({ now })).catch(() => null);
       sweepShares({ now }).catch(() => null);   // (CITY E: the share cards past 7 days — once a day per warm function, never waited on)
       if (startedAt == null) {
-        const tx = await ref(`${base}/s/${pid}`).transaction(cur => (cur ? undefined : now));
-        startedAt = tx.snapshot.val();
+        // (THE SERVER-REVIEW PASS — D5 a's twin (the review's E6): a parallel start ABORTED on another call's not-yet-confirmed stamp and answered a
+        //  `startedAt` the database never kept. The claim never aborts now: a stamp already there is written back (a compare-and-set — a stale or
+        //  unconfirmed value is retried on the real one), and a claim that still did not commit reads the stamp afresh)
+        const tx = await ref(`${base}/s/${pid}`).transaction(cur => (cur ? cur : now));
+        startedAt = tx.committed ? tx.snapshot.val() : await val(`${base}/s/${pid}`);
       }
       const done = await val(`${base}/r/${pid}`);
       await Promise.all([picked, closed]);

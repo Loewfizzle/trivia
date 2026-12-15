@@ -30,3 +30,15 @@ the probes in `Downloads\NEON\reviews\dec12-probes\dailies2\`). Model: Opus, eff
 - Tests: `tests/server-review-dailies.test.mjs` (pure — the lines, the filters, the rows, unhold) · `tests/integration/server-review-dailies.test.mjs`
   (the review's e01 / e02 as cases: a throwaway gets no word / board on every path; a 2-guess PASSWORD + a ~0 s COAST CLEAR held, on the list,
   XP paid; RELEASE restores them in full; an honest median run never held).
+
+## GROUP 2 — D5: THE SHARE CARD
+- **(a) ONE CODE, ALWAYS** — `api/_lib/share-card.js#claimSlot`: the slot's transaction never aborts (a code already there is written back — a
+  compare-and-set), a claim that still did not commit reads the slot afresh. The cause of the review's extra card: the parallel uploads in one
+  process aborted on a cold first attempt's NOT-YET-CONFIRMED mint and answered it; the database then refused that mint. The same fix at
+  `api/daily.js` `start` (`startedAt` — the review's E6). Proven both ways: the new tests are RED on the old claim (two codes · two stamps) and
+  green on the new one — 10 different pictures at once, 3 rounds onto a slot with its code + 1 onto an empty slot → one code, one card; 10
+  parallel starts → the stored stamp.
+- **(b) /admin's ONE TAP** — a player → SHARE CARDS → REMOVE ALL CARDS + BLOCK UPLOADS (`blockShares`, `shareBlock`, audited): the block
+  (`ppriv/{pid}/shb` — inside a server-only node: no new top-level node, no rules change) then every live card of theirs; an upload →
+  403 `share_blocked` (the phone shares the picture itself — its upload simply answers no link); the second tap unblocks (old links stay dead).
+- The emulator suite now clears the card nodes it writes (share-card.test.mjs reads `shr` whole and ran red after it once).

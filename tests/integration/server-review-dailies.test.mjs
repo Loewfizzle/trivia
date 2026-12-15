@@ -35,10 +35,10 @@ import { CC_HOLD } from '../../js/games/coastclear/logic.js';
 
 const NOW = Date.UTC(2026, 10, 10, 1, 0, 0);   // Mon Nov 9 2026, 8 pm Eastern (a FIXED test clock)
 const DAY = 86_400_000;
-const NODES = ['profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'dly', 'pcount', 'streak', 'progress', 'dsched', 'dsecret', 'ffheld', 'week', 'nocount'];
+const NODES = ['profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'dly', 'pcount', 'streak', 'progress', 'dsched', 'dsecret', 'ffheld', 'week', 'nocount', 'shr', 'shrx', 'shrp'];
 before(async () => { forgetPicks(); clearSwitchCache(); await loadDailies(); });
 beforeEach(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); forgetBoards(); forgetMade(); forgetBudgets(); forgetPids(); forgetClosed(); forgetSwept(); clearBoardCache(); clearNoCount(); forgetWeek(); forgetCrowned(); });
-after(async () => { await deleteApp(fb().app); });
+after(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); await deleteApp(fb().app); });   // (the next suite on these emulators starts clean — share-card.test.mjs reads `shr` whole)
 
 /** a COUNTING profile (made a week ago) · a THROWAWAY (made an hour ago — the same streak day) */
 const counting = (uid, name) => profileAction(uid, { action: 'ensure', name, avatar: 'bolt', color: 'cyan' }, '', NOW - 7 * DAY);
@@ -209,4 +209,89 @@ test('D3 (a) THE HOLD — COAST CLEAR: a clear in ~0 s (the board typed in) → 
   assert.equal(await val(`${base}/x/${cheat}`), null);
   const top = await val(`${base}/t`);
   assert.ok(JSON.stringify(top || {}).includes(cheat), 'on EVERYONE\'s top after the release');
+});
+
+// ---- D5 — THE SHARE CARD
+import { deflateSync, crc32 } from 'node:zlib';
+import { saveShareCard, CARD_W, CARD_H } from '../../api/_lib/share-card.js';
+import { adminAction } from '../../api/admin.js';
+import { dayOf, dayNum } from '../../js/core/streak.js';
+/** a REAL PNG of the card's size — `seed` makes each one different bytes (share-card.test.mjs's maker) */
+function png(seed = 0) {
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type, 'latin1'), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(td) >>> 0); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(CARD_W, 0); ihdr.writeUInt32BE(CARD_H, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.alloc((CARD_W * 3 + 1) * CARD_H, 40 + (seed % 200));
+  for (let y = 0; y < CARD_H; y++) raw[y * (CARD_W * 3 + 1)] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]).toString('base64');
+}
+const liveCodes = async pid => Object.entries((await val('shrx')) || {}).flatMap(([, cs]) => Object.entries(cs || {}).filter(([, o]) => o === pid || String(o).startsWith(`${pid}:`)).map(([c]) => c));
+const storedCards = async pid => Object.entries((await val('shr')) || {}).filter(([, c]) => c && c.p === pid).map(([c]) => c);
+const take = async () => true;   // (the 6-a-day cap is share-card.test.mjs's: here every upload reaches the slot)
+
+test('D5 (a) ONE CODE: 10 different pictures uploaded AT ONCE — onto a slot that has its code (the review\'s e57–e59) and onto an empty one → every answer the SAME code, ONE live card', async () => {
+  await counting('sr-shr', 'Sharer'); await counting('sr-shr2', 'Sharer2');
+  const day = streakDay(NOW), G = 'password';
+  for (const u of ['sr-shr', 'sr-shr2']) await ref(`dly/${G}/${day}/r/${await pidOf(u)}`).set(9);
+  const pid = await pidOf('sr-shr'), pid2 = await pidOf('sr-shr2');
+  // a slot that HAS its code (an earlier upload today), then a burst — the review's case: one extra live card per burst
+  const first = await saveShareCard({ pid, day, games: [G], png: png(1), now: NOW, takeFn: take });
+  for (let round = 0; round < 3; round++) {
+    const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => saveShareCard({ pid, day, games: [G], png: png(10 + round * 10 + i), now: NOW + 1e3, takeFn: take })));
+    assert.deepEqual([...new Set(rs.map(r => r.code))], [first.code], `round ${round}: every answer is the slot's code`);
+  }
+  assert.equal(await val(`shrp/${pid}/${day}`), first.code);
+  assert.deepEqual(await liveCodes(pid), [first.code], 'ONE live code in the index');
+  assert.deepEqual(await storedCards(pid), [first.code], 'ONE card stored');
+  // an EMPTY slot: the burst mints ONE code between them
+  const rs2 = await Promise.all(Array.from({ length: 10 }, (_, i) => saveShareCard({ pid: pid2, day, games: [G], png: png(100 + i), now: NOW + 2e3, takeFn: take })));
+  const codes2 = [...new Set(rs2.map(r => r.code))];
+  assert.equal(codes2.length, 1, `one code: ${codes2}`);
+  assert.equal(await val(`shrp/${pid2}/${day}`), codes2[0]);
+  assert.deepEqual(await storedCards(pid2), codes2);
+});
+
+test('D5 (a)\'s twin — 10 STARTs at once on a day already started (the review\'s E6): every answer is the stored stamp', async () => {
+  await counting('sr-st', 'Starter');
+  const day = streakDay(NOW), pid = await pidOf('sr-st');
+  await ref(`dly/password/${day}/s/${pid}`).set(NOW - 60e3);
+  const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => PW.S('sr-st', NOW + i)));
+  assert.deepEqual([...new Set(rs.map(r => r.startedAt))], [NOW - 60e3]);
+  assert.equal(await val(`dly/password/${day}/s/${pid}`), NOW - 60e3);
+  // a fresh day: ONE stamp between ten
+  await counting('sr-st2', 'Starter2');
+  const rs2 = await Promise.all(Array.from({ length: 10 }, (_, i) => PW.S('sr-st2', NOW + 100 + i)));
+  const at = await val(`dly/password/${day}/s/${await pidOf('sr-st2')}`);
+  assert.deepEqual([...new Set(rs2.map(r => r.startedAt))], [at]);
+});
+
+test('D5 (b) /admin: REMOVE ALL CARDS + BLOCK UPLOADS — every live card of theirs (two days) gone at once, an upload refused (their phone shares the picture itself), audited; the second tap unblocks', async () => {
+  const boss = await counting('sr-boss', 'Boss'); await counting('sr-bad', 'Bad'); await counting('sr-ok', 'Okay');
+  process.env.ADMIN_PIDS = boss.pid;
+  try {
+    const today = streakDay(NOW), yday = dayOf(dayNum(today) - 1), bad = await pidOf('sr-bad'), ok = await pidOf('sr-ok');
+    for (const [p, d] of [[bad, yday], [bad, today], [ok, today]]) await ref(`dly/password/${d}/r/${p}`).set(9);
+    const y = await saveShareCard({ pid: bad, day: yday, games: ['password'], png: png(1), now: NOW, takeFn: take });
+    const t = await saveShareCard({ pid: bad, day: today, games: ['password'], png: png(2), now: NOW, takeFn: take });
+    const other = await saveShareCard({ pid: ok, day: today, games: ['password'], png: png(3), now: NOW, takeFn: take });
+    assert.notEqual(y.code, t.code);
+    const v0 = await adminAction('sr-boss', { action: 'player', pid: bad }, NOW + 1e3);
+    assert.deepEqual([v0.priv.shareBlocked, v0.priv.shareCards], [false, 2]);
+    const v = await adminAction('sr-boss', { action: 'shareBlock', pid: bad, on: true }, NOW + 2e3);
+    assert.deepEqual(v.share, { blocked: true, removed: 2 });
+    assert.deepEqual([v.priv.shareBlocked, v.priv.shareCards], [true, 0]);
+    assert.deepEqual([await val(`shr/${y.code}`), await val(`shr/${t.code}`), await val(`shrp/${bad}`), await liveCodes(bad)], [null, null, null, []], 'every card + slot + index row gone');
+    assert.ok(await val(`shr/${other.code}`), 'another player\'s card untouched');
+    assert.ok((await val(`ppriv/${bad}/shb`)).at > 0, 'the block: server-only (ppriv)');
+    const log = Object.values((await val('audit')) || {}).find(a => a.act === 'shareBlock' && a.pid === bad);
+    assert.ok(log && log.by === boss.pid && /2 cards removed/.test(log.b), 'audited');
+    await assert.rejects(dailyAction('sr-bad', { action: 'shareCard', day: today, games: ['password'], png: png(4) }, NOW + 3e3), e => e.status === 403 && e.code === 'share_blocked', 'an upload refused — no link');
+    assert.deepEqual(await liveCodes(bad), [], 'nothing stored');
+    // the second tap: uploads again (a NEW code — the deleted links stay dead)
+    const u = await adminAction('sr-boss', { action: 'shareBlock', pid: bad, on: false }, NOW + 4e3);
+    assert.equal(u.priv.shareBlocked, false);
+    const again = await saveShareCard({ pid: bad, day: today, games: ['password'], png: png(5), now: NOW + 5e3, takeFn: take });
+    assert.ok(![y.code, t.code].includes(again.code));
+    // not an admin: refused
+    await assert.rejects(adminAction('sr-ok', { action: 'shareBlock', pid: bad, on: true }, NOW + 6e3), e => e.status === 403);
+  } finally { process.env.ADMIN_PIDS = ''; }
 });

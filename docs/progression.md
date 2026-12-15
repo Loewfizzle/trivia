@@ -1037,6 +1037,22 @@ seeds BEST QUICK RUN from the old QUICK · SOLO best (`core/board-fill.js#seedOc
 - Tests: `tests/integration/share-card.test.mjs` "A4 step 3 + A17" (a JPEG taken + served as JPEG, a padded / cut / wrong-size one
   refused, gone after 3 days, a forged Host → the canonical origin); `shareGet` takes the clock (the tests' own day).
 
+## THE SHARE CARDS — ONE CODE A DAY, ALWAYS + /admin's ONE TAP (THE SERVER-REVIEW PASS, Dec 15 — the review's D5; docs/games/plan.md)
+- **ONE CODE A PLAYER A DAY, ALWAYS** (`api/_lib/share-card.js#claimSlot`): the review's e57–e59 — a burst of parallel uploads onto a slot that
+  had its code left ONE EXTRA live card per burst. The cause: the slot's transaction ABORTED when it saw a code, and in one process the uploads
+  beside a cold-cache first attempt ran on that attempt's NOT-YET-CONFIRMED mint, aborted on it and answered it; the database then refused the
+  mint (the slot had its code) — a code no slot holds, a full card stored under it. The claim now NEVER aborts: a code already there is written
+  back (a compare-and-set the database checks — every queued claim is retried on the real value), so a committed answer is the database's
+  own; one that still did not commit reads the slot afresh. The same pattern fixed at `api/daily.js` `start`'s `startedAt` (the review's E6 —
+  a parallel start answered a stamp the database never kept). Proven: 10 different pictures at once (3 rounds onto a slot with its code, 1 onto
+  an empty one) → one code, one card; the old claim gave two (tests/integration/server-review-dailies.test.mjs — red on the old code).
+- **/admin → a player → SHARE CARDS → REMOVE ALL CARDS + BLOCK UPLOADS** (`share-card.js#blockShares`, `api/admin.js` `shareBlock`, audited):
+  ONE tap sets the block (`ppriv/{pid}/shb = { at, by }` — server-only) THEN deletes every live card of theirs (every day's code + every run
+  card — `cardsOf` reads `shrx`'s owners); an upload is refused `share_blocked` (403 — the phone's upload answers no link, so SHARE TODAY shares
+  the picture itself, as for a same-day profile); an upload in flight when the block lands takes its own card back with it. The panel shows the
+  live count (or UPLOADS BLOCKED); the second tap lifts the block — the deleted links stay dead (a new upload mints a new code).
+- The picture itself is still whatever the phone sends (the review's EV2 — the real close is the server drawing the card: large, not built).
+
 ## THE RULES FROM CLAUDE.md (moved Nov 25 — THE HOUSEKEEPING PASS, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - THE BIG FIVE (HIGH RISE DAILY B): 5+ dailies finished → SHARE TODAY is TEXT ONLY (each name in its ticket's ink — `ticket-art.js#TICKET_INK`, ONE ink table); a row's `liveFrom` = THE SCHEDULED GO-LIVE IN CODE → docs/progression.md.
 
