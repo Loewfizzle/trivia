@@ -135,19 +135,20 @@ CUFFS = {
     'yellow': ((1.0, 0.80, 0.0), 'striped'),     # (a LEMON yellow: (1, 0.55, 0) came out peach — the VIP's gold's look)
     'green':  ((0.0, 0.75, 0.02), 'checked'),
     'blue':   ((0.0, 0.10, 1.0), 'plain'),
-    'vip':    ((0.85, 0.36, 0.0), 'vip'),      # (B2a-FIX 2: a deeper AMBER gold — a lemon neon band beside it is never one look)
+    'vip':    ((1.0, 0.45, 0.0), 'vip'),       # (THE PACKAGE, PART 1 — the owner: "the gold wristband is hard to see": a BRIGHT NEON GOLD, lit like the
+                                                 #  colour bands — an orange-gold (hue ≈ 40), never the lemon of the yellow band (52); its BIG STAR is what says VIP)
 }
 CUFF_GLOW = 0.32         # the emission of a colour band: LIT, never washed (0.9 came out salmon + cream under AgX — the pack's halo is the glow)
 CUFF_W, CUFF_T = 0.066, 0.008
 def build_cuff(kind, cy, cz, ry, rz, w):
     col, shape = CUFFS[kind]
     vip = shape == 'vip'
-    # (the VIP's gold is a SATIN gold: a mirror-metal band reflected the white rims and read as a pale star's backing — it does NOT
-    #  glow: a lit yellow band and a gold one must never be one look)
-    base = mat('cuff-' + kind, col if not vip else (0.42, 0.14, 0.0), 0.55 if not vip else 0.95, 0.0, col if not vip else None, CUFF_GLOW if not vip else 0.0)      # (the VIP band: DARK, matt, unlit — under Ellie's key light a lit one blew out to white; neon_bands.py grades it to amber, its pale star untouched)      # (B2a-FIX 2's review: a 0.45-metal band blew out to cream under Ellie's key light — a matt satin now)
+    # (THE PACKAGE, PART 1: the VIP band GLOWS like the colour bands — B2a-FIX 2's dark, matt, unlit amber was "hard to see" at the
+    #  rope. neon_bands.py grades it to a bright neon gold by its own shading; the pack gives it a halo of its colour.)
+    base = mat('cuff-' + kind, col, 0.55, 0.0, col, CUFF_GLOW)
     dark = mat('cuff-rim', (0.03, 0.01, 0.03), 0.6)
     white = mat('cuff-print', (0.025, 0.02, 0.03), 0.8)      # (the print: DARK on a glowing band)
-    t = 0.006 if vip else CUFF_T
+    t = CUFF_T
     bm = bmesh.new(); band(bm, cy, cz, ry, rz, w, t)
     for x in (-w / 2 - 0.002, w / 2 + 0.002):      # a dark rim on both edges: a band the colour of skin still has an outline
         b3 = bmesh.new(); band(b3, cy, cz, ry + 0.001, rz + 0.001, 0.005, t + 0.0005, mi=2)
@@ -192,7 +193,7 @@ def build_star(radius=0.045, depth=0.010):
     # (B2a-FIX 2: the star is rendered in a KEY GREEN that nothing else on a guest is — neon_bands.py turns it back into the pale star and
     #  grades EVERYTHING else of the band amber: a pale face lit by the cyan rim (Ellie's) was taken for the star and stayed white)
     a = star(radius, 0, mat('vip-star-key', (0.0, 1.0, 0.0), 0.5, 0.0, (0.0, 1.0, 0.0), 0.6))
-    b = star(radius * 1.22, 0.004, mat('vip-star-rim', (0.22, 0.09, 0.0), 0.6))
+    b = star(radius * 1.2, 0.004, mat('vip-star-rim', (0.012, 0.006, 0.0), 0.7))      # (THE PACKAGE, PART 1: a DARK outline — a white star on a bright gold band needs its edge)
     return join('P-star', [a, b])
 
 def build_glow(length=0.21, r=0.0125):
@@ -209,17 +210,26 @@ def build_glow(length=0.21, r=0.0125):
     return o
 
 def build_ticket(w=0.15, h=0.065):
+    """a TICKET (15 × 6.5 cm). THE PACKAGE, PART 1 (the owner: "tickets are hard to see" — the pale card sank into skin and white
+    shirts): a lit orange card with a BRIGHT RIM all round it + a dark outline outside the rim — the dark line separates it from a
+    light shirt, the bright rim from skin and from the dark. The rim is rendered in a KEY GREEN (nothing else on a guest is):
+    neon_bands.py turns it white-hot and grades the card to a neon orange by its own shading; the print stays dark."""
     bm = bmesh.new()
     def quad(x0, x1, z0, z1, y, mi):
         f = bm.faces.new([bm.verts.new((x0, y, z0)), bm.verts.new((x1, y, z0)), bm.verts.new((x1, y, z1)), bm.verts.new((x0, y, z1))]); f.material_index = mi
+    o_ = 0.0035; r_ = 0.0075                                          # the dark outline · the bright rim
+    quad(-w / 2 - o_, w / 2 + o_, -o_, h + o_, 0.0005, 1)            # the outline (behind the card, a hair bigger)
     quad(-w / 2, w / 2, 0, h, 0, 0)                                  # the card
-    quad(-w / 2, w / 2, 0, h, 0.002, 0)
-    quad(w * 0.22, w * 0.25, 0, h, -0.001, 1)                        # the stub's tear line
-    quad(-w * 0.40, w * 0.10, h * 0.58, h * 0.80, -0.001, 1)         # two bars of "print"
-    quad(-w * 0.40, -w * 0.02, h * 0.22, h * 0.42, -0.001, 1)
-    quad(w * 0.30, w * 0.44, h * 0.25, h * 0.75, -0.001, 2)          # the stub's block
+    quad(-w / 2 - o_, w / 2 + o_, -o_, h + o_, 0.002, 1)             # its back
+    for x0, x1, z0, z1 in ((-w / 2, w / 2, 0, r_), (-w / 2, w / 2, h - r_, h), (-w / 2, -w / 2 + r_, 0, h), (w / 2 - r_, w / 2, 0, h)):
+        quad(x0, x1, z0, z1, -0.0012, 3)                             # THE GLOWING EDGE
+    quad(w * 0.22, w * 0.25, r_, h - r_, -0.001, 1)                  # the stub's tear line
+    quad(-w * 0.38, w * 0.10, h * 0.56, h * 0.76, -0.001, 1)         # two bars of "print"
+    quad(-w * 0.38, -w * 0.02, h * 0.24, h * 0.42, -0.001, 1)
+    quad(w * 0.30, w * 0.42, h * 0.27, h * 0.73, -0.001, 2)          # the stub's block
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return obj_from_bm('P-ticket', bm, [mat('ticket', (1.0, 0.55, 0.0), 0.6, 0.0, (1.0, 0.5, 0.0), 0.3), mat('ticket-red', (0.45, 0.0, 0.02), 0.6), mat('ticket-gold', (0.45, 0.0, 0.02), 0.6)], smooth=False)
+    return obj_from_bm('P-ticket', bm, [mat('ticket', (1.0, 0.42, 0.0), 0.6, 0.0, (1.0, 0.42, 0.0), 0.32), mat('ticket-print', (0.012, 0.004, 0.006), 0.7), mat('ticket-block', (0.012, 0.004, 0.006), 0.7),
+                                        mat('ticket-rim-key', (0.0, 1.0, 0.0), 0.5, 0.0, (0.0, 1.0, 0.0), 0.6)], smooth=False)
 
 def sphere(name, r, loc, m, scale=(1, 1, 1), seg=32):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=seg, ring_count=seg // 2, location=loc)
@@ -471,7 +481,7 @@ def vip_star(o, rig, pose, side='Right', tw=None):
     bpy.context.view_layer.update()
     vs = [o.matrix_world @ v.co for v in o.data.vertices]
     c = sum(vs, Vector()) / len(vs); front = min(v.y for v in vs)
-    st = build_star(tw.get('star', 0.023))      # (a star ON the band — 4.6 cm on an 8.5 cm band: the gold shows above, below and beside it)
+    st = build_star(tw.get('star', 0.033))      # (THE PACKAGE, PART 1 — A BIG CLEAR STAR: 6.6 cm on an 8.5 cm band (B2a-FIX 2: 4.6) — it reads at a glance at the rope)
     st.location = Vector((c.x, front - 0.004, c.z))
     bpy.context.view_layer.update()
     return join('P-cuff-vip', [o, st])
@@ -511,7 +521,10 @@ def place_hand(key, rig, pose, side='Right', tw=None, M=None):
     elif key == 'ticket':
         # hand-sized (15 × 6.5 cm), held up in the fingers
         o = build_ticket(0.15 * sc, 0.065 * sc); o.rotation_euler = (math.radians(-6), math.radians(sx * -62), 0)
-        o.location = fist + Vector((sx * 0.012, -0.030, 0.045)) + d
+        # (the review's round 5, Victoria: "her hand is IN FRONT of the ticket and covers the middle of its face, and the orange
+        #  ticket sits right on her orange hair" — a fit may lift it in the fingers (`up`), bring it out from the head (`out`) and
+        #  towards us (`fwd`): the card's face whole, a fingertip on its corner, the dark street behind it)
+        o.location = fist + Vector((sx * (0.012 + tw.get('out', 0)), -0.030 - tw.get('fwd', 0), 0.045 + tw.get('up', 0))) + d
     elif key == 'phone':
         # hand-sized (the model is a real phone: 8.4 × 15 cm), held at the chest, its lit screen to us — beside the face, never on it
         o = load_glb('phone'); s = 1.0 * sc; o.scale = (s, s, s)
@@ -572,12 +585,31 @@ def place_hand(key, rig, pose, side='Right', tw=None, M=None):
         lean = tw.get('lean', 12 if abs(fist.x) < 0.20 else -8 if abs(fist.x) > 0.25 else 0)      # (leaning OUT, clear of the face — unless the fist is already out by the doorway's jamb)
         o.rotation_euler = (0, math.radians(sx * lean), 0); o.location = fist + Vector((0, 0, -0.02)) + d
     elif key == 'skateboard':
-        # a real board (80 cm), carried upright against the body under the raised hand: its wheels to us
+        # a real board (80 cm), carried upright beside the body, its wheels to us — HELD BY ITS EDGE (THE PACKAGE, PART 1 — the owner:
+        # "the hand goes through the skateboard — it doesn't show it at all": B2a-FIX 1 stood the deck's MIDDLE behind the raised fist,
+        # so the fist showed in the middle of the deck like a hand pushed through it). The board stands a hand OUT from there: its
+        # inner long edge runs through the fist — the fingers lie over the edge, the rest of the hand and the whole wrist are clear of
+        # the deck: a hand ON the board, the board whole.
         o = load_glb('skateboard'); s = 1.0 * sc; o.scale = (s, s, s)
+        o.rotation_euler = (math.radians(tw.get('flip', 0)), math.radians(sx * 5), math.radians(tw.get('turn', 0)))
+        o.location = Vector((0, 0, 0)); bpy.context.view_layer.update()
+        xs = [(o.matrix_world @ v.co).x for v in o.data.vertices]; half = (max(xs) - min(xs)) / 2; off = (max(xs) + min(xs)) / 2
         # (its tail never under 0.84 m: the rope hangs under that — a board half behind the rope is half a rule prop)
         # … and beside the face, never on it: its inner edge a finger clear of the cheek
-        bx = max(abs(fist.x) + 0.02, (M['ear_x'] if M else 0.1) + 0.124 * s + 0.02)
-        o.rotation_euler = (math.radians(tw.get('flip', 0)), math.radians(sx * 5), math.radians(tw.get('turn', 0))); o.location = Vector((sx * bx, fist.y + 0.02, fist.z + max(-0.10 * s, 0.84 + 0.40 * s - fist.z))) + d
+        # (the hand = its own SKIN's middle: the joints run up to 2.5 cm off it without the grip() swap above — on a small fist that is
+        #  the whole difference between fingers over the edge and a fist beside it: the review's round 1, Victoria + Ellie)
+        hx = abs(gp.x) if gp is not None else abs(fist.x)
+        inner = max(hx - tw.get('grip', 0.012), (M['ear_x'] if M else 0.1) + 0.02)
+        by = fist.y + 0.012 - tw.get('fore', 0)
+        if tw.get('cheek') and M:
+            # (an OPEN hand that droops — Rain's: her fingers do not follow their bones. A finger clear of the EAR her fingertips only
+            #  touched the edge (the review's round 2: "propped next to her, not held"); behind her shoulder line her whole arm lay
+            #  over the deck (round 4: "parked behind her arm"). The board stands IN FRONT of her arm, its edge 5 cm inside her hand:
+            #  her fingers + half her palm lie over the deck's edge, her arm goes behind the board — a hand that holds. Its edge then
+            #  runs a finger clear of her CHEEK (the face's own width), over the rim of her ear: beside the face, never on it.)
+            inner = max(hx - tw.get('grip', 0.012), M['face_w'] / 2 + tw.get('cheek', 0.025))
+        o.location = Vector((sx * (inner + half) - off, by, fist.z + max(-0.10 * s, 0.84 + 0.40 * s - fist.z))) + d
+        print('[board] half %.3f · the fist at x %.3f (its skin %.3f) · its inner edge at %.3f (the ear %.3f · the cheek %.3f)' % (half, abs(fist.x), hx, inner, M['ear_x'] if M else -1, M['face_w'] / 2 if M else -1), flush=True)
     elif key == 'boombox':
         # a compact boombox (40 × 29 cm), carried BY ITS HANDLE in the raised hand: it hangs in front of the chest, against the body
         o = load_glb('boombox'); s = 0.72 * sc; o.scale = (s, s, s)

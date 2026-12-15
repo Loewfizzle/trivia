@@ -7,6 +7,7 @@
 #   spot under the guest; master pixels — PX_M a metre at the rope), and the scale it is stored at (× 1000).
 #   '<frame>@r' = THE ROPE's sprite of a standing frame: since the memory pass it IS the frame's own (stored once, whole, full size —
 #   the game scales it down for the line); the walk + the exits are stored small (they move).
+import time
 import os, sys, json, math
 from PIL import Image, ImageFilter
 
@@ -54,7 +55,7 @@ def cut(im, res, bottom=None):
 
 # THE RULE PROPS READ FIRST: the 21 things the sign can ask for get a thin bright edge (the troublemaker's traits do not)
 RULE_PROPS = {'cap', 'cowboy', 'headphones', 'sunglasses', 'umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone', 'ticket', 'parrot', 'red', 'yellow', 'green', 'blue', 'vip'}
-CUFF_KEYS = {'red', 'yellow', 'green', 'blue'}       # (B2a-FIX 2: neon bands — a halo in their own colour, like the glow sticks')
+CUFF_KEYS = {'red', 'yellow', 'green', 'blue', 'vip', 'ticket'}       # (B2a-FIX 2: neon bands — a halo in their own colour, like the glow sticks'; THE PACKAGE, PART 1: + the gold VIP band + the ticket — "hard to see")
 HANDS_ONLY = {'umbrella', 'skateboard', 'balloon', 'boombox', 'glow', 'phone'}       # fetched on HANDS NIGHT only (the guest's '-ph' atlas)
 GLOW = 6
 def edge(im):
@@ -200,10 +201,16 @@ def main():
                     halo.alpha_composite(im); im = halo
                 elif key in CUFF_KEYS:                    # A NEON BAND GLOWS IN ITS OWN COLOUR (B2a-FIX 2): its colour, blurred under it, a little wider than the edge
                     # (its colour is graded to NEON before this: neon_bands.py — AgX washed yellow to peach)
-                    big = Image.new('RGBA', (im.width + 8, im.height + 8), (0, 0, 0, 0)); big.paste(im, (4, 4))
-                    halo = big.filter(ImageFilter.GaussianBlur(4.5)); halo.putalpha(halo.getchannel('A').point(lambda v: min(255, int(v * 1.9))))
+                    hp = 9 if key == 'vip' else 4
+                    big = Image.new('RGBA', (im.width + 2 * hp, im.height + 2 * hp), (0, 0, 0, 0)); big.paste(im, (hp, hp))
+                    halo = big.filter(ImageFilter.GaussianBlur(6 if key == 'vip' else 4.5)); halo.putalpha(halo.getchannel('A').point(lambda v: min(255, int(v * 1.9))))
+                    if key == 'vip':
+                        # (THE GOLD BAND HAS A DARK LINE ROUND IT, as the ticket has — the review's round 7: gold on a yellow shirt
+                        #  and pale skin "reads as part of the sleeve". The line parts it from a light shirt, its glow from the dark.)
+                        line = Image.new('RGBA', big.size, (52, 22, 0, 0)); line.putalpha(big.getchannel('A').filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(0.7)))
+                        halo.alpha_composite(line)
                     halo.alpha_composite(big); im = halo
-                    m = dict(m, x=m['x'] - 4, y=m['y'] - 4)
+                    m = dict(m, x=m['x'] - hp, y=m['y'] - hp)
                 bb = im.getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
                 if not bb: continue
                 pad = GLOW if rule else 0
@@ -270,7 +277,18 @@ def main():
         if os.path.isdir(pd): man['guests'][g]['nofit'] = sorted(meta.get('_nofit', {}))
         if tint and 't' in files: man['guests'][g]['tint'] = {'key': tint['key'], 'colours': tint['colours']}
     if '--front' in argv: front(man)
-    json.dump(man, open(mpath, 'w'), separators=(',', ':'), sort_keys=True)
+    # (THE PACKAGE, PART 1: Windows refused this open once — Errno 22, a reader holding the file — AFTER the atlases were written:
+    #  a pack whose manifest is the OLD one. The text is made first, then written under a few tries; a refusal still ends red.)
+    text = json.dumps(man, separators=(',', ':'), sort_keys=True)
+    for go in range(6):
+        try:
+            with open(mpath, 'w', newline='') as f:
+                f.write(text)
+            break
+        except OSError:
+            if go == 5:
+                raise
+            time.sleep(0.5)
     print('guests.json %.0f KB, the atlases written now: %.2f MB on the wire, %.0f MB decoded' % (os.path.getsize(mpath) / 1024, total / 1e6, DEC[0]))
 
 main()

@@ -3,12 +3,17 @@
 # because the game hands those things out itself (a hat, sunglasses) or keeps them for the troublemaker (a scarf, a gold chain).
 import bpy, re
 
+# (THE PACKAGE, PART 1 — the skateboard's `grip`: how far the board's inner edge sits INSIDE the fist's middle. 1.2 cm reads as a hold
+#  on a big hand (Snow, Rex, Jay); the three small closed fists — Rain, Victoria, Ellie — only TOUCHED the edge at that (the fresh-eyes
+#  review, round 1: "stuck to her knuckles, not gripped"): their fingers lie 4 cm over the deck. RAIN's hand is OPEN and droops (her
+#  fingers do not follow their bones): round 2 — "fingertips only touch the edge"; behind her shoulder line (round 4) — "parked behind
+#  her arm". Her board's edge sits 5 cm inside her hand, IN FRONT of her arm, a finger clear of her CHEEK: `cheek`.)
 CAST = {
     #            size ×   hidden by default (object-name patterns)                         what the hidden things ARE in the game
     'snow':     dict(size=0.925, hide=[], reach=dict(out=0.025)),      # (his hand's own skin is 4 cm inside its joints: three glow sticks in it brushed his cheek — the automatic check)
-    'rain':     dict(size=1.0,   hide=[r'scarf'], reach=dict(out=0.06), fit={k: {'s': 0.9} for k in ('red', 'yellow', 'green', 'blue')}),   # (B2a-FIX 2: her thin wrist — B2a-FIX 2's thicker neon band, 6.6 cm, stood 10.2 cm across: THE AUTOMATIC CHECK's "wrist-sized"; 0.9 of it)      # her scarf = the SCARF trait on her (her hand's joints run 8 cm outside the hand they move: held where the others' is, her real hand lay at her chin — the review's round 4)
-    'victoria': dict(size=1.0,   hide=[], fit={'vip': {'up': -0.04}}),      # (her wrist's joint sits a hand's width up her forearm: the VIP band goes down to just above her own bangles)
-    'ellie':    dict(size=1.12,  hide=[r'handkerchief', r'ellie_watch']),      # (B2a-FIX 1: her own blue watch read as a BLUE WRISTBAND on wristband night — the review)                                  # her neckerchief = the SCARF trait on her
+    'rain':     dict(size=1.0,   hide=[r'scarf'], reach=dict(out=0.06), fit=dict({k: {'s': 0.9} for k in ('red', 'yellow', 'green', 'blue')}, skateboard={'grip': 0.05, 'cheek': 0.025})),   # (B2a-FIX 2: her thin wrist — B2a-FIX 2's thicker neon band, 6.6 cm, stood 10.2 cm across: THE AUTOMATIC CHECK's "wrist-sized"; 0.9 of it)      # her scarf = the SCARF trait on her (her hand's joints run 8 cm outside the hand they move: held where the others' is, her real hand lay at her chin — the review's round 4)
+    'victoria': dict(size=1.0,   hide=[], fit={'vip': {'up': -0.04}, 'skateboard': {'grip': 0.05, 'fore': 0.03}, 'ticket': {'up': 0.04, 'out': 0.045, 'fwd': 0.012}}),      # (her wrist's joint sits a hand's width up her forearm: the VIP band goes down to just above her own bangles)
+    'ellie':    dict(size=1.12,  hide=[r'handkerchief', r'ellie_watch'], fit={'skateboard': {'grip': 0.045}}),      # (B2a-FIX 1: her own blue watch read as a BLUE WRISTBAND on wristband night — the review)                                  # her neckerchief = the SCARF trait on her
     'rex':      dict(size=1.0,   hide=[]),
     'jay':      dict(size=1.18,  hide=[r'jay_hat', r'jay_shades', r'jay_chain']),          # his bucket hat + shades are props' places; his chain = the GOLD CHAIN trait
     # (the inbox, Dec 14 9:00 am — the owner: Phil's Union Jack tee → a PLAIN tee whose colour the GAME picks. The tee is rendered
