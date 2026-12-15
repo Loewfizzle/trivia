@@ -2,8 +2,8 @@
 
 **RE-PUBLISH: NO** (database.rules.json untouched — `dly/` is server-only, the rules' default deny).
 
-The owner's rule: docs/games/plan.md "THE PASSWORD TIE-BREAK". The build: docs/password.md "THE TIE-BREAK". Commits: c76ecff9 (Step 0) · the
-build + the docs (the tagged push).
+The owner's rule: docs/games/plan.md "THE PASSWORD TIE-BREAK". The build: docs/password.md "THE TIE-BREAK". Commits: c76ecff9 (Step 0) · b4a2003d (the
+build + the docs — the tagged push) · the close.
 
 ## The bug (a player, Dec 14)
 EVERYONE · TODAY broke a tied score by the EARLIER finish of the day (`js/core/every.js#cmpRows`), so 9 guesses @ 4:14 played first ranked
@@ -107,3 +107,7 @@ an equal score (no time is sent).
 - **COAST CLEAR ties on whole seconds:** its score is whole seconds (+ the penalties), so two 2:41s tie and the earlier finish wins; its doc
   names no other rule, so nothing changed. Say if the exact time should decide there too (the same `tie` hook would do it).
 - **Still OPEN for its own chat (not this pass's):** the FREEFALL chat's inbox entry — two intermittent `e2e-freefall-match` reds.
+
+## The close
+The tagged push b4a2003d: the cloud run is green (tests' six jobs — the five unit shards + rules / /api / smoke; the deploy watch), live at b4a2003
+(`/api/log`). NOT MEASURED on the live site: the rebuild itself (it needs a signed-in call — the owner's look at SCORES → THE PASSWORD is the check).
