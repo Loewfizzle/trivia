@@ -10,7 +10,8 @@ export const CHAMP_PLAYED = Object.freeze(['champ-played:day', 'champ-played:nig
 // 'stall-handoff' = a frame gap while a game / daily was opening over the city (THE HAND-OFF — core/handoff.js: no stall, no row)
 // 'taken' = a HOST's create-only claim of a hush word another room already holds (THE LOCKDOWN PASS — room.js#claimMeta: the next word is tried)
 // 'resent' = a proof chunk / end in the air when the line dropped, refused after it (THE BOOT HANG PASS — js/firebase.js: the SDK re-sent it — its first copy had landed)
-export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', 'late-round', 'blur-gap', 'stall-handoff', 'taken', 'resent', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
+// 'seat-lost' = this phone's room closed under it — its seat gone, it left for the city (room.js#seatLost)
+export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', 'late-round', 'blur-gap', 'stall-handoff', 'taken', 'resent', 'seat-lost', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
 // (the invisible marks by their code points — no such character is ever typed into this file)
 const invisible = c => (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202f) || c === 0x2060 || c === 0xfeff;
 /** a report's text with something to read (never empty, never only spaces / invisible marks) */

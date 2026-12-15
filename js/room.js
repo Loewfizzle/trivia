@@ -398,12 +398,13 @@ function birthdayRoom(code) {
 function enterRoom(code, { solo = false } = {}) {
   want('room');
   stopListening();
+  if (lostCode === code) lostCode = null;   // (THE SEAT THAT ENDED: a room entered again is this phone's again)
   saveSession(code);
   if (!solo && !soloRejoin(code)) setUrlRoom(code);   // (PLAY NOW: a solo room's code never in the address bar)
   seen = { meta: false, self: false };
   setState({ ...EMPTY_ROOM, code, view: 'room' });
   const base = R(code);
-  const listen = (path, fn) => unsubs.push(onValue(dbRef(`${base}/${path}`), s => fn(s.val()), err => console.warn(path, err)));
+  const listen = (path, fn) => unsubs.push(onValue(dbRef(`${base}/${path}`), s => fn(s.val()), err => { console.warn(path, err); if (isRefusal(err)) seatLost(code, `the room's ${path} could not be read`); }));
 
   listen('meta', meta => {
     if (!meta) { if (seen.meta) exitRoom(roomIdle(state.meta, serverNow()) ? 'ROOM CLOSED — NO GAME FOR AN HOUR' : 'ROOM CLOSED'); return; }
@@ -515,7 +516,7 @@ export async function armPresence() {
     if (state.code !== code || !myConn || myConn.id !== conn) return;   // left (or re-armed) while we waited
     // 2. the node: v 2 = "online comes from c only" (core/room-logic.js#presenceOnline), so a socket lost before step 3
     //    still reads offline once its child is gone
-    await update(pRef, { online: true, lastSeen: serverTimestamp(), v: 2, [`c/${conn}`]: serverTimestamp() });
+    try { await update(pRef, { online: true, lastSeen: serverTimestamp(), v: 2, [`c/${conn}`]: serverTimestamp() }); } catch (e) { if (isRefusal(e)) seatLost(code, 'its own presence was refused'); throw e; }
     // 3. lastSeen + the flag older clients read (the server checks an onDisconnect update against the node as it is NOW,
     //    so it is registered after the node exists)
     await onDisconnect(pRef).update({ online: false, lastSeen: serverTimestamp() });
@@ -570,7 +571,24 @@ export const onRoomLeft = fn => { roomLeft = fn; };
 export const exitHow = () => lastExit;
 // THE CHAT FALSE ALARM (Nov 13 — /admin's errors): a room / chat write the rules refuse once this phone is no longer in that room (it left or is
 // leaving, the host removed it, the room closed) is the leave's race — firebase.js logs it quietly, "no longer in the room", never the alarm
-export const leftRoom = code => !!code && (state.code !== code || leavingCode === code || !!(state.kicked && state.uid && state.kicked[state.uid]));
+export const leftRoom = code => !!code && (state.code !== code || leavingCode === code || lostCode === code || !!(state.kicked && state.uid && state.kicked[state.uid]));
+// THE SEAT THAT ENDED (THE SAY CHEESE PASS — docs/data-model.md): a room listener refused / this phone's own presence refused → ONE fresh read of
+// its player node: refused or gone = the room closed under it (the sweep) → it leaves now, the quiet 'seat-lost'; still seated → listened to again
+let lostCode = null, lostAsk = null, lostCounted = null;
+const relisten = new Map();
+function seatLost(code, why) {
+  if (!code || state.code !== code || leavingCode === code || lostAsk === code) return;
+  lostCode = code; lostAsk = code;
+  const uid = state.uid;
+  get(dbRef(`${R(code)}/players/${uid}`)).then(s => (s.exists() ? 'seated' : 'gone'), e => (isRefusal(e) ? 'gone' : 'unknown')).then(r => {
+    if (lostAsk === code) lostAsk = null;
+    if (state.code !== code) return;
+    if (r === 'seated' || r === 'unknown') { lostCode = null; if (r === 'seated' && Date.now() - (relisten.get(code) || 0) > 60_000) { relisten.set(code, Date.now()); console.info('[room] a refusal passed — still seated:', why); enterRoom(code); } return; }
+    console.info(`[room] this phone's seat in ${code} ended (${why}) — the room is closed for it`);
+    if (lostCounted !== code) { lostCounted = code; lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('seat-lost')).catch(() => {}); }
+    exitRoom(roomIdle(state.meta, serverNow()) ? 'ROOM CLOSED — NO GAME FOR AN HOUR' : 'ROOM CLOSED', 'warn', { how: 'closed' });
+  });
+}
 setRoomGone(leftRoom);
 setProofLive((code, mid) => state.code === code && !!state.game && state.game.matchId === mid && (state.game.phase === 'play' || state.game.phase === 'count'));   // (THE LATE PROOF CHUNK)
 globalThis.__nsRoomGone = leftRoom;

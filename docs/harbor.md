@@ -1698,6 +1698,33 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   own key is its WORK DAY (yesterday until the billposter's evening turn), which kept THE DROP out of the rotation on its go-live day.
 
 
+## THE BOOT TRIM (THE SAY CHEESE PASS) — a comment moved out of the boot files, verbatim
+
+THE SAY CHEESE PASS's THE SEAT THAT ENDED (`room.js#seatLost` + the quiet kind `seat-lost`) added ~1.9 KB to the boot graph; one pass-history
+comment block moved here word for word (code unchanged — CITY G's way), so the static list ends the pass under where it started.
+
+### js/core/harbor-legend.js — THE MUSIC POWERS DOWN (was its lines 126–142, inside the TR-3B's timeline)
+
+```
+  // THE MUSIC POWERS DOWN as it nears — a record player losing power (POLISH 4, the owner's iPhone: "it doesn't do that weird drone
+  // down … and slowly get back up to speed"): the SPEED + PITCH sag first while it's still LOUD (3.5 → 10.5 s: an audible drone-down,
+  // never under 0.5 — iOS Safari mutes a media element below half speed), only then muffled + faded to a hum (8.5 → 12.5 s); after the
+  // jets the VOLUME comes back first (38.6 → 40.4 s) at the low speed, then it SPINS UP slowly (39.4 → 45.5 s) as the filter opens
+  // (8b1 — THE DRAIN MADE DRAMATIC (plan.md 6b note 2g): the speed + the pitch sag DEEP (to ~0.56 — never under 0.5, iOS's floor) with a
+  // heavy WARBLE on top (a wow + a flutter, deepening with the sag), a CLOSING low-pass (to 900 Hz — a phone still hears it muffled),
+  // HELD LOW but audible (½ volume) while the craft is overhead; near silent only under the jets' roar (31 → 38.6 s: the lost time
+  // made up there); then the volume back first, the spin-up slow, the filter opening — DRAIN below)
+  // (8b2 — THE OWNER'S IPHONE: the AUDIO panel read NOT SOUNDING through it, and again with the raised floor — the bend ALONE kills the
+  // song: iOS Safari stalls a media element whose playbackRate changes. Oct 25: THE TAPE STOP IS IN WEB AUDIO now (audio/tape-stop.js: a
+  // decoded slice of the song on a buffer source, its rate ramped — no iOS floor), so the drain goes DEEP again: the speed + pitch sag to
+  // ~0.5 ×, a warped-record WARBLE made by two oscillators on the rate (`wow` / `flutter` here are their depths, fractions of the rate: a
+  // 0.55 Hz wow ± 2.5 % + a 1.9 Hz flutter ± 0.8 % while held — `rate` is the BASE, no wobble in it), a LIGHT duck (−3 dB overhead; a
+  // little more under the jets' roar) and a PARTIAL low-pass (2.2 kHz: duller, never gone); after the jets the volume first, then the
+  // slow spin-up as the filter opens; the song goes on from where the tape got to)
+  // (C2: the jets came ~5 s sooner — everything round them is measured from CHASE.t0 (J) + JETS_GONE (G): the hush under the roar
+  // J − 3.5 → J − 0.5, the volume back G − 0.3 → G + 1.5, the spin-up G + 0.5 → G + 6.6 — the same shape as before, earlier)
+```
+
 ## THE BOOT TRIM (CITY H1) — comments moved out of the boot files, verbatim
 
 CITY H1 spent ~7 KB of THE BOOT BUDGET (THE SQUEAL's doze in `audio/engine.js`, the roof board's newest face, LEAVE on the dock); NEON PAR's
