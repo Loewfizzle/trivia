@@ -173,6 +173,23 @@ a place — `core/daily.js#penthouseWinners`, untouched).
   `tests/integration/password.test.mjs` "THE PASSWORD TIE-BREAK" (the same on the emulators through `/api/daily`: the node, the ticket,
   `every`, SHOW ALL, YOUR TABLE, the rebuild twice, an older deploy's write).
 
+## THE HOLD + THE ANSWER GATE (THE SERVER-REVIEW PASS — the owner, Dec 15 2026; docs/games/plan.md; the pass: docs/games/passes/server-review-dailies.md)
+Why: THE SERVER REVIEW's D3 (Dec 12): a same-day throwaway that fails a door was handed its word while the day was open; the real account then
+typed both words in — a 2-guess run, counted, first on EVERYONE, SAFECRACKER, 100 DAILY POINTS — and nothing looked at it.
+- **THE HOLD:** both doors in **3 guesses or fewer in all** (`logic.js#PW_HOLD` · `pwTooPerfect`) is HELD — the guess that ends such a run marks
+  its record `hh` (`api/_lib/pw.js#judge`); `heldDay` / `heldRow` put the day on /admin's HELD LIST (`dly_password_<day>_0`, the row: the guesses +
+  "BOTH DOORS IN n GUESSES (THE LINE: 3 OR FEWER)" — `core/match-report.js#pwHoldWhy`). Like every held daily: the XP + the streak day are paid;
+  the day's histogram, EVERYONE, DAILY POINTS, DAILY BEST + the cards wait; the ticket says YOUR SCORE IS BEING CHECKED; RELEASE puts the day
+  back in full (`api/daily.js#releaseDay` — the record's `hh` → `rl`), REJECT → NOT COUNTED TODAY.
+  **The line, measured** (Dec 15): the 194 both-door runs the nightly backup kept (37 days) — none under 4 guesses, ONE at 4, p1 5, p10 6, the
+  median 9; `scripts/sim-password.mjs 20000` (the human-paced bot) — 0.0 % at 3, 0.6 % at 4. By luck: a door on its FIRST guess is 1 in 1,398,
+  so 3 in all is ≈ 1 honest run in 20,000. 4 stays open (one real player did it).
+- **THE ANSWER GATE:** a NON-COUNTING profile (made today — THE THROWAWAY GATE) gets its MARKS but never the word of a door that stayed SHUT
+  while the day is open — on the guess's answer, a resume (`start`), a repeat (`k`) and `ended` (`api/daily.js#gateAnswer` → `logic.js#hideWords`;
+  a SOLVED door's word is the player's own last guess — kept). A counting profile keeps it (seeing the word after your run is the payoff); a run
+  that crossed 4 am (the day over) shows it. The phone's end card draws the shut door with no word (`end-card.js` — `d.word || ''`).
+  Tests: `tests/server-review-dailies.test.mjs` (pure) · `tests/integration/server-review-dailies.test.mjs` (the review's e01 as cases).
+
 ## THE REWARDS' art (THE VAULT — docs/vault.md)
 - **SAFECRACKER** (rare — the owner's APPROVED Grok art, `card-safecracker.png` → `assets/vault/pw/safecracker.webp`, 1280 × 720, converted only by
   `scripts/build-pw-cards.mjs`): the art = the material (`css/vault.css .vl-s-pw-safecracker`); the motion = `js/fx/pw-cards.js#pwSafe` on the shared

@@ -278,6 +278,7 @@ export function foldAnswer(view, resp) {
     out: view.out || resp.out || null, finishedAt: view.finishedAt || resp.finishedAt || null,
     ...(resp.resumed ? { paused: false } : {}),
     ...(view.reveal || resp.reveal ? { reveal: (view.reveal || resp.reveal).slice() } : {}),
+    ...(view.hid || resp.hid ? { hid: 1 } : {}),
   };
 }
 /** the clock on screen, in ms (server time): from the start, the pauses stopped, + 30 s a spot + 15 s a pause */
@@ -353,6 +354,32 @@ export function shareInputs(view, dayKey) {
   return { head: headline(view), caught, time: caught ? null : fmtClock(finalMs(view)), line: endLine(view), spots: Math.min(MAX_SPOTS, (view && view.spots) || 0), dayNo: dayKey ? dayNumber(dayKey) : null, site: SITE };
 }
 /**
+ * THE HOLD (THE SERVER-REVIEW PASS — D3, the owner, Dec 15 — docs/coastclear.md "THE HOLD"): a CLEAR faster than any honest run → /admin's HELD
+ * LIST (its XP + streak day paid; its row, points + cards wait for the RELEASE). The line: the run's own clock (the server's start → its finish,
+ * the pauses out — never the penalties) under CC_HOLD.clearMs. Measured: the 85 clears the Dec 15 backup kept — fastest 58.2 s (p10 72 s);
+ * scripts/sim-coastclear.mjs's 3,000 human-paced zero-spot clears — best 25 s, p10 53 s. 20 s sits under both with room; a board typed in
+ * from a second account takes a person ~30 s+, a script a second. api/_lib/cc.js marks the finishing move's record `hh`.
+ */
+export const CC_HOLD = Object.freeze({ clearMs: 20_000 });
+/** a record's clear clock in ms (the start stamp → the finish, the pauses out) | null (not a finished clear) */
+export function clearClockMs(record, startedAt = 0) {
+  if (!record || !record.e || record.o !== 'clear') return null;
+  const st = Number(record.st ?? startedAt);
+  return Number.isFinite(st) ? Math.max(0, Number(record.e) - st - pausesOf(record).ms) : null;
+}
+/** a finished record → is it held? */
+export const ccTooFast = (record, startedAt = 0) => { const ms = clearClockMs(record, startedAt); return ms != null && ms < CC_HOLD.clearMs; };
+/** THE ANSWER GATE (D3): an answer / a view WITHOUT the board (`reveal` — where every light was) — `hid` tells endMap a buoy stays a buoy.
+ *  For a NON-COUNTING profile while its day is open (api/daily.js#gateAnswer) — PURE, a copy */
+export function hideBoard(x) {
+  if (!x || typeof x !== 'object' || !x.reveal) return x;
+  const { reveal, ...rest } = x;
+  void reveal;
+  return { ...rest, hid: 1 };
+}
+export const showsBoard = x => !!(x && typeof x === 'object' && x.reveal);
+
+/**
  * THE FINISHED HARBOR (the end screen's shrunk board), per cell: { k: 'open', n } · 'spot' (a light that found you) · 'light' (a light revealed
  * at the end, unbuoyed) · 'buoy' (a light you buoyed) · 'shut' (safe water never opened — a caught run) · 'miss' (a buoy on safe water)
  *   view (done, with reveal) · buoys: the phone's buoy cells
@@ -366,7 +393,7 @@ export function endMap(view, buoys = []) {
     if (open.has(i)) out[i] = { k: 'open', n: open.get(i) };
     else if (lit.has(i)) out[i] = { k: 'spot' };
     else if (lights.has(i) || (view.out === 'clear' && !view.reveal)) out[i] = { k: bu.has(i) || view.out === 'clear' ? 'buoy' : 'light' };
-    else out[i] = { k: bu.has(i) ? 'miss' : 'shut' };
+    else out[i] = { k: bu.has(i) ? (view.hid ? 'buoy' : 'miss') : 'shut' };   // (THE ANSWER GATE: no board → a buoy stays the player's own buoy, never judged)
   }
   return out;
 }

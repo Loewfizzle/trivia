@@ -144,6 +144,25 @@ export function guessAgain(record, word, k, answers, { startedAt = 0 } = {}) {
   if (resp.done) resp.finishedAt = (record && record.e) || next.finishedAt;
   return { again: resp };
 }
+/**
+ * THE HOLD (THE SERVER-REVIEW PASS — D3, the owner, Dec 15 — docs/password.md "THE HOLD"): a run no honest player makes → /admin's HELD LIST
+ * (its XP + streak day paid, its row, points + cards wait for the RELEASE). The line: BOTH DOORS in PW_HOLD.guesses or fewer IN ALL — measured:
+ * 0 of the 194 both-door runs the Dec 15 backup kept went under 4 (1 at 4), the human-paced bot's 20,000 runs ≈ 0.0 % at 3 (≈ 1 in 20,000 by
+ * luck: a door on its FIRST guess is 1 in 1,398). api/_lib/pw.js marks the finishing guess's record `hh`.
+ */
+export const PW_HOLD = Object.freeze({ guesses: 3 });
+/** a finished result (scoreOf / replay) → is it held? */
+export const pwTooPerfect = r => !!r && r.doors === DOORS && r.guesses <= PW_HOLD.guesses;
+/** THE ANSWER GATE (D3): a guess's answer or a run view WITHOUT the word of a door that stayed shut (a solved door's word is the player's own
+ *  last guess — kept). For a NON-COUNTING profile while its day is open (api/daily.js#gateAnswer) — PURE, a copy */
+export function hideWords(x) {
+  if (!x || typeof x !== 'object') return x;
+  if (Array.isArray(x.doors)) return { ...x, doors: x.doors.map(d => (d && d.state === 'failed' && d.word ? { ...d, word: null } : d)) };
+  if (x.failed && x.word) { const { word, ...rest } = x; void word; return rest; }
+  return x;
+}
+/** does this answer / view carry a word the gate keeps back? */
+export const showsWord = x => !!x && typeof x === 'object' && (Array.isArray(x.doors) ? x.doors.some(d => d && d.state === 'failed' && d.word) : !!(x.failed && x.word));
 /** what the server stores of a run (the words only — never a mark, never an answer) */
 export const recordOf = run => ({ g: Object.fromEntries(run.doors.map((d, i) => [i, d.guesses.slice()]).filter(([, g]) => g.length)), ...(run.done ? { e: run.finishedAt } : {}) });
 

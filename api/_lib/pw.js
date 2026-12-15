@@ -14,7 +14,7 @@ import { dayWords, freezeSchedule, extendSchedule, reconcileSchedule, reorderAft
 import { dailySecret } from './daily-secret.js';
 import { streakDay, dayOf } from '../../js/core/streak.js';
 import { SCHEDULE_EPOCH } from './pw-day.js';
-import { runView, serverGuess, recordOf, canGuess, cleanWord, replay, shareRunOf, guessAgain, runTime, SCORE_MIN, SCORE_MAX } from '../../js/games/password/logic.js';
+import { runView, serverGuess, recordOf, canGuess, cleanWord, replay, shareRunOf, guessAgain, runTime, scoreOf, pwTooPerfect, PW_HOLD, hideWords, showsWord, SCORE_MIN, SCORE_MAX } from '../../js/games/password/logic.js';
 
 const DATA = new URL('../_data/pw/', import.meta.url);
 let lists = null;
@@ -131,8 +131,20 @@ export const PW_DAILY = {
     if (why) return { refused: why };                             // 'done' | 'closed'
     const { run: next, resp } = serverGuess(run, g, wordsOf(day, data), now);
     if (resp.done) resp.finishedAt = next.finishedAt;
-    return { record: recordOf(next), resp };
+    // (THE HOLD — THE SERVER-REVIEW PASS, D3: the guess that ENDS a run no honest player makes marks its record `hh` — heldDay below; the RELEASE
+    //  takes it off: core/daily-release.js#unhold. A finished run is never written again: the mark stays as the finish left it)
+    const out = recordOf(next);
+    if (resp.done && pwTooPerfect(scoreOf(next))) out.hh = 1;
+    return { record: out, resp };
   },
+  /** THE HOLD (D3 — docs/password.md "THE HOLD"): the day's run is HELD (finishRun: its XP + streak day paid; its row, points + cards wait for
+   *  /admin's RELEASE) */
+  heldDay: ({ record }) => !!(record && record.hh),
+  /** its /admin HELD LIST row (core/match-report.js#heldNode — `f` = the guesses in all, the line beside it) */
+  heldRow: (record, pid) => { const n = guessCount(record); return { uid: pid, board: 'password-daily', v: 'held', g: 'password', f: n, ff: '', so: 0, hm: n, hl: PW_HOLD.guesses }; },
+  /** THE ANSWER GATE (D3): a NON-COUNTING profile's answers + views while the day is open — a shut door's word kept back (api/daily.js#gateAnswer) */
+  showsAnswer: showsWord,
+  hideAnswer: hideWords,
   /** THE SCORE from the server's record — the phone's `result` is ignored; null = not finished / a record no run makes */
   verify(seed, result, { startedAt, record, day, data } = {}) {
     if (!record || !day) return null;
@@ -159,6 +171,8 @@ export const PW_DAILY = {
     return runFlags(replay(record, wordsOf(day, data), { startedAt }));
   },
 };
+/** the guesses a stored record holds, both doors together */
+const guessCount = record => Object.values((record && record.g) || {}).reduce((n, w) => n + (Array.isArray(w) ? w.length : Object.keys(w || {}).length), 0);
 /** the threshold SAFECRACKER asks for: both doors in this many guesses or fewer (the owner, PW2 — the simulation checks ≈ 10 %) */
 export const SAFE_GUESSES = 6;
 /** a finished result → its flags (PURE): { crack: 1, safe?: 1 } | null */

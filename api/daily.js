@@ -171,6 +171,30 @@ export function dayOfCall(body, now) {
 export { countsOn };
 /** the profile's server-side creation time (ppriv/{pid}/at — written once, by the server, when the profile is made) */
 const createdAtOf = pid => val(`ppriv/${pid}/at`);
+/**
+ * THE ANSWER GATE (THE SERVER-REVIEW PASS — D3, the owner, Dec 15): a NON-COUNTING profile (a same-day account — THE THROWAWAY GATE) gets its
+ * MARKS but never the day's answer while that day is open — THE PASSWORD's shut-door word, COAST CLEAR's board (a cartridge's showsAnswer /
+ * hideAnswer). A counting profile keeps it (seeing it after your own run is the payoff); a day that is over (a run finished across 4 am) shows it.
+ * The profile's creation time is read only when an answer would carry one (never on a plain dig) — and kept per warm function: it never changes.
+ */
+const MADE = new Map();
+async function hidesAnswer(pid, day, now) {
+  if (day !== streakDay(now)) return false;
+  let at = MADE.get(pid);
+  if (at == null) {
+    at = Number(await createdAtOf(pid)) || 0;
+    MADE.set(pid, at);
+    if (MADE.size > 2000) MADE.delete(MADE.keys().next().value);
+  }
+  return !countsOn(at, day);
+}
+/** an answer / a run view through THE ANSWER GATE (unchanged for a counting profile, a daily without an answer to keep, or nothing to hide) */
+export async function gateAnswer(cart, x, { pid, day, now }) {
+  if (!x || !cart || typeof cart.hideAnswer !== 'function' || !cart.showsAnswer(x)) return x;
+  return (await hidesAnswer(pid, day, now)) ? cart.hideAnswer(x) : x;
+}
+/** the tests: forget the remembered creation times */
+export const forgetMade = () => MADE.clear();
 
 export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip = '') {
   body = body && typeof body === 'object' ? body : {};
@@ -249,7 +273,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
           const tx = await ref(`${base}/p/${pid}`).transaction(cur => { const b = cart.begin({ record: cur, startedAt, now, data }); return b === cur ? undefined : b; });
           record = tx.snapshot.val();
         }
-        const [run, owner] = await Promise.all([cart.resume({ record, day, startedAt, data, now, pid, base }), cart.diag ? ownerOf(pid) : false]);
+        const [run, owner] = await Promise.all([Promise.resolve(cart.resume({ record, day, startedAt, data, now, pid, base })).then(v => gateAnswer(cart, v, { pid, day, now })), cart.diag ? ownerOf(pid) : false]);
         return { day, startedAt, done: done ?? null, run, now, ...(owner ? { owner: true } : {}) };
       }
       return { day, seed: await dailySeed(cart.id, day), startedAt, done: done ?? null };
@@ -265,7 +289,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       const [record, data, startedAt] = await Promise.all([val(`${base}/p/${pid}`), cart.load ? cart.load(day, now) : null, val(`${base}/s/${pid}`)]);
       if (!record) throw new ApiError(404, 'no_screen', 'That run has no record to show.');
       const ctx = { record, day, startedAt, data, now, pid, base };
-      const run = cart.endView ? await cart.endView(ctx) : await cart.resume(ctx);
+      const run = await gateAnswer(cart, cart.endView ? await cart.endView(ctx) : await cart.resume(ctx), { pid, day, now });
       if (!run) throw new ApiError(404, 'no_screen', 'That run has no record to show.');
       return { day, done, run, ...(cart.id === 'coastclear' ? { e: await val(`${base}/e/${pid}`) } : {}) };
     }
@@ -284,7 +308,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       if (pre.refused === 'not_a_word') throw new ApiError(422, 'not_a_word', 'Not in the word list.');
       if (k != null) {
         const a = cart.judge({ record: rec0, word: body.word, k, day, startedAt, now, data });
-        if (a.again) return { day, ...a.again, again: true };
+        if (a.again) return { day, ...(await gateAnswer(cart, a.again, { pid, day, now })), again: true };
         if (a.refused === 'out_of_step') throw new ApiError(409, 'out_of_step', 'That guess is out of step.');
       }
       if (result != null) throw new ApiError(409, 'finished', 'Today’s run is done.');
@@ -298,10 +322,10 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         refused = null; out = r.resp;
         return r.record;
       });
-      if (again && out) return { day, ...out, again: true };
+      if (again && out) return { day, ...(await gateAnswer(cart, out, { pid, day, now })), again: true };
       if (refused === 'out_of_step') throw new ApiError(409, 'out_of_step', 'That guess is out of step.');
       if (!tx.committed || !out) throw new ApiError(409, refused === 'done' ? 'finished' : refused === 'closed' ? 'closed' : 'refused', refused === 'done' ? 'Today’s run is done.' : 'That door is closed.');
-      return { day, ...out };
+      return { day, ...(await gateAnswer(cart, out, { pid, day, now })) };
     }
     case 'dig': case 'chord': case 'pause': case 'resume': case 'moves': case 'checkpoint': case 'ppause': {
       // CC1 — a judged cartridge's MOVES (COAST CLEAR): the record + the start + the day's data (its board) in parallel, then ONE transaction on the
@@ -372,11 +396,11 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         T.mark('tx', attempts);
       } finally { if (!held) recRef.off('value', hold); }
       const wording = code => (code === 'finished' ? 'Today’s run is done.' : code === 'pause_limit' ? 'No more pauses this run — the clock is running.' : code === 'paused' ? 'The run is paused.' : 'That move doesn’t work there.');
-      if (batch) return { day, answers: outs.map(o => (o.refused ? { refused: o.refused === 'done' ? 'finished' : o.refused } : o.resp)), now };
+      if (batch) return { day, answers: await Promise.all(outs.map(o => (o.refused ? { refused: o.refused === 'done' ? 'finished' : o.refused } : gateAnswer(cart, o.resp, { pid, day, now })))), now };
       const o = outs[0];
       if (!o) throw new ApiError(409, 'refused', 'Try that again.');
       if (o.refused) { const code = o.refused === 'done' ? 'finished' : o.refused; throw new ApiError(o.status, code, wording(code)); }
-      return { day, ...o.resp, now };
+      return { day, ...(await gateAnswer(cart, o.resp, { pid, day, now })), now };
     }
     case 'finish': {
       const day = dayOfCall(body, now);

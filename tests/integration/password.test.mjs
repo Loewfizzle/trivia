@@ -81,28 +81,30 @@ test('a clean crack: start → guesses judged by the server → THE BACK ROOM �
   noLeak(s2, [W2]);
   // a finish before the run is done: refused
   await rejects(F('pw-ann', NOW + 5e3), 409, 'not_done');
+  // (THE SERVER-REVIEW PASS: a miss on THE BACK ROOM too — both doors in 3 or fewer is THE HOLD's line: docs/password.md "THE HOLD")
+  await G('pw-ann', miss, NOW + 30e3);
   const g3 = await G('pw-ann', W2, NOW + 60e3);
   assert.equal(g3.solved, true); assert.equal(g3.word, W2); assert.equal(g3.done, true); assert.equal(g3.finishedAt, NOW + 60e3);
   await rejects(G('pw-ann', miss, NOW + 61e3), 409, 'finished');
   // finish: the SERVER's record scores it — the phone's claim is ignored
   const f = await F('pw-ann', NOW + 62e3, { score: 2, lies: true });
-  assert.equal(f.score, 3, '(2 − 2) × 100 + 3 guesses');
+  assert.equal(f.score, 4, '(2 − 2) × 100 + 4 guesses');
   assert.equal(f.stand.n, 1); assert.equal(f.outcome.streak.n, 1);
-  // PW2 — THE REWARDS from the SERVER's record: a crack in 3 → KEYHOLE (the emblem) + SAFECRACKER (the card, ≤ 6); once
+  // PW2 — THE REWARDS from the SERVER's record: a crack in 4 → KEYHOLE (the emblem) + SAFECRACKER (the card, ≤ 6); once
   assert.deepEqual(f.outcome.ach.map(a => a.id || a).sort(), ['keyhole', 'safecracker']);
   assert.ok(f.outcome.items.map(i => i.id || i).includes('emb-keyhole') && f.outcome.items.map(i => i.id || i).includes('card-safecracker'), JSON.stringify(f.outcome.items));
   const ps = await val(`pstats/${await val('uids/pw-ann')}`);
   assert.ok(ps.it['emb-keyhole'] && ps.it['card-safecracker'] && ps.ac.keyhole && ps.ac.safecracker && ps.pa.gf['password-crack'] === 1 && ps.pa.gf['password-safe'] === 1);
   const again = await F('pw-ann', NOW + 63e3, { score: 1 });
-  assert.equal(again.score, 3); assert.equal(again.again, true); assert.equal(again.outcome, null);
+  assert.equal(again.score, 4); assert.equal(again.again, true); assert.equal(again.outcome, null);
   assert.equal(await val(`dly/password/${day}/n`), 1);
-  assert.equal((await S('pw-ann', NOW + 64e3)).done, 3, 'a later start says: done, this score');
+  assert.equal((await S('pw-ann', NOW + 64e3)).done, 4, 'a later start says: done, this score');
   await rejects(G('pw-ann', miss, NOW + 65e3), 409, 'finished');
   // the record on the server: words only — no marks, no answers beyond what was guessed
   const pid = await val('uids/pw-ann');
   const rec = await val(`dly/password/${day}/p/${pid}`);
   // (firebase hands dense keys back as arrays)
-  assert.deepEqual([rec.g[0], rec.g[1], rec.e, Object.keys(rec).sort()], [[miss.toUpperCase(), W1], [W2], NOW + 60e3, ['e', 'g']]);
+  assert.deepEqual([rec.g[0], rec.g[1], rec.e, Object.keys(rec).sort()], [[miss.toUpperCase(), W1], [miss.toUpperCase(), W2], NOW + 60e3, ['e', 'g']]);
 });
 
 test('THE DOOR held: six misses close door 1, its word shown, the run over — THE BACK ROOM never opened, its word in NO response; the cap', async () => {
@@ -140,7 +142,7 @@ test('THE BACK ROOM held: door 1 in two, six misses on door 2 → 100 + 8; the s
   const f = await F('pw-cat', NOW + 20e3);
   assert.equal(f.score, 108);
   assert.deepEqual((f.outcome.ach || []).map(a => a.id || a).filter(a => a === 'keyhole' || a === 'safecracker'), [], 'a held door: no KEYHOLE, no SAFECRACKER');
-  // three finishers: Ann 3 · Cat 108 · Bob 206 → Cat beat Bob, not Ann
+  // three finishers: Ann 4 · Cat 108 · Bob 206 → Cat beat Bob, not Ann
   assert.equal(f.stand.n, 3); assert.equal(f.stand.pct, 50);
 });
 
@@ -217,12 +219,13 @@ test('DFIX1 — the 4 am turn: start 3:58 → guesses across 4:00 → finish 4:0
   const back = await SD('pw-tom', TURN + 18e3, d0);
   assert.equal(back.day, d0); assert.equal(back.startedAt, s.startedAt); assert.equal(back.run.door, 1); assert.deepEqual(back.run.doors[0].guesses, [miss, W1]);
   assert.equal(await val(`dly/password/${d1}/s/${await val('uids/pw-tom')}`), null, 'the resume opened nothing on the new day');
+  await GD('pw-tom', miss, TURN + 19e3, d0);   // (THE SERVER-REVIEW PASS: 4 in all — 3 or fewer is THE HOLD's line)
   assert.equal((await GD('pw-tom', W2, TURN + 20e3, d0)).done, true);
   const f = await FD('pw-tom', TURN + 30e3, d0);
-  assert.equal(f.day, d0); assert.equal(f.score, 3);
+  assert.equal(f.day, d0); assert.equal(f.score, 4);
   assert.deepEqual(f.outcome.ach.map(a => a.id || a).sort(), ['keyhole', 'safecracker']);
   const pid = await val('uids/pw-tom');
-  assert.equal(await val(`dly/password/${d0}/r/${pid}`), 3, 'recorded on the start\'s day');
+  assert.equal(await val(`dly/password/${d0}/r/${pid}`), 4, 'recorded on the start\'s day');
   assert.equal(await val(`dly/password/${d1}/r/${pid}`), null);
   const ps = await val(`pstats/${pid}`);
   assert.equal(ps.st.d, d0, 'the streak day is the run\'s'); assert.equal(ps.st.n, 1);

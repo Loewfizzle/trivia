@@ -188,6 +188,23 @@ row says `tie: 1`, so YOUR TABLE never shares a place either). THE PENTHOUSE kee
   the score still first; a spot in the time as in the score; the rebuild) · `tests/integration/coastclear.test.mjs` "THE PLAYERS' PASS" (the same
   on the emulators: the node, the ticket, YOUR TABLE, `every`, the rebuild twice).
 
+## THE HOLD + THE ANSWER GATE (THE SERVER-REVIEW PASS — the owner, Dec 15 2026; docs/games/plan.md; the pass: docs/games/passes/server-review-dailies.md)
+Why: THE SERVER REVIEW's D3 (Dec 12): a same-day throwaway caught at its third spot was handed the whole board (`reveal`); the real account then
+dug only safe water — a 0-second clear, counted, first on EVERYONE, GHOST RUN, 100 DAILY POINTS — and nothing looked at it.
+- **THE HOLD:** a CLEAR whose own clock (the server's start → its finish, the pauses out — never the penalties: `logic.js#clearClockMs`) is
+  **under 20 s** (`CC_HOLD.clearMs` · `ccTooFast`) is HELD — the move that ends it marks the record `hh` (`api/_lib/cc.js#act`); a finished record
+  is never written again. `heldDay` / `heldRow` → /admin's HELD LIST ("A CLEAR IN 4.2 S (THE LINE: UNDER 20 S)" — `core/match-report.js#ccHoldWhy`).
+  The XP + the streak day paid; the rest waits for RELEASE (in full) / REJECT — every held daily's rule. A caught run is never held.
+  **The line, measured** (Dec 15): the 85 clears the nightly backup kept (35 days) — fastest **58.2 s**, p5 70 s, p10 72 s, the median 105 s;
+  `scripts/sim-coastclear.mjs`'s 3,000 human-paced zero-spot clears — best **25 s**, p10 53 s. The review's start point was ~10 s; the data puts
+  20 s under every honest clear seen with room, and catches more: a board typed in from a second account by hand takes a person ~30 s+, a
+  script a second.
+- **THE ANSWER GATE:** a NON-COUNTING profile (made today) never gets the board (`reveal`) while the day is open — on the move's answer (a batch
+  too), a resume and `ended` (`api/daily.js#gateAnswer` → `logic.js#hideBoard`, which sets `hid`). A counting profile keeps it; a day over shows it.
+  Without the board the end screen's harbor draws the player's own buoys as buoys, an unknown cell shut (`endMap` — `hid`); a clear needs no
+  board (every unopened cell IS a light).
+  Tests: `tests/server-review-dailies.test.mjs` (pure) · `tests/integration/server-review-dailies.test.mjs` (the review's e02 as cases).
+
 ## THE ONE-TIME HINT (DFIX3, Nov 8 — the owner: the practice harbor glitched on his first play → CUT; `js/games/coastclear/index.js#HINT`)
 A player's FIRST COAST CLEAR shows ONE calm line right under the board — **EACH NUMBER = SEARCHLIGHTS TOUCHING THAT SQUARE** (`.cc-hint`, one line at
 390 — `clamp(10px, 2.7vw, 12px)`, both looks through the game's tokens). It stays until the first dig that reveals a NUMBER, then fades (opacity only;

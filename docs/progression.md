@@ -1085,6 +1085,11 @@ at a time, all closed on every visit, the cards built only as a row opens.
 - **THE PHONE: `js/daily/week-tab.js`** (lazy, warmed with SCORES; words: `week-text.js`; css `.dy-champ` / `.dy-wk-*`). A FLIP measured once at the tap; transform + opacity.
 - **THE NOT-COUNTING REASON**: `today.gated[g]` = 'held' (x/{pid} = 2 — THE HOLD; HELD WINS over a same-day profile) → YOUR SCORE IS BEING CHECKED · 'new' (x = 1) → COUNTS FROM
   TOMORROW (`today-logic.js#gatedWhy`; an old `true` = new). x = a TIME (ms) = a held day being counted right now (THE RELEASE, below) — still 'held'.
+- **WHICH DAILIES HOLD (THE SERVER-REVIEW PASS, Dec 15):** every daily now — JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS · GLOW WORDS and, since
+  Dec 15, THE PASSWORD (both doors in ≤ 3 guesses) + COAST CLEAR (a clear under 20 s) — docs/password.md / docs/coastclear.md "THE HOLD"; a ONE-TRY
+  judged daily marks the record that ENDS the run `hh` (its move / guess), finishRun lists it, RELEASE (`unhold`) takes it off. THE ANSWER GATE
+  (same pass): a non-counting profile never gets a judged daily's ANSWER (THE PASSWORD's shut-door word, COAST CLEAR's board) while the day is
+  open — `api/daily.js#gateAnswer` (a cartridge's `showsAnswer` / `hideAnswer`).
 - **THE RELEASE (Nov 29 — docs/games/passes/dailies-release.md; the owner's decision: docs/games/plan.md "THE DAILIES — THE RELEASE"):** /admin's RELEASE of a held DAILY row puts its DAY
   back as if it had never been held. `api/_lib/held.js#heldRelease` claims the row, then `api/daily.js#releaseDay`: the try's hold comes off the SERVER's record (`hh` → `rl`, HIGH RISE:
   the record's own) and THE FINISH's own writers run — `finishRun({ release })` → `raiseRun` (the ONE writer of a day whose score changes: a better try · an honest try over a held one ·

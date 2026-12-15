@@ -12,7 +12,7 @@
 import { ref, val } from './fb.js';
 import { dailySecret } from './daily-secret.js';
 import { boardFor } from './cc-board.js';
-import { runView, serverAct, newRecord, replay, bucketOf, BUCKETS, GHOST_S, runFlags, shareInputs, tieMsOf } from '../../js/games/coastclear/logic.js';
+import { runView, serverAct, newRecord, replay, bucketOf, BUCKETS, GHOST_S, runFlags, shareInputs, tieMsOf, ccTooFast, clearClockMs, CC_HOLD, hideBoard, showsBoard } from '../../js/games/coastclear/logic.js';
 export { GHOST_S, runFlags };   // (CC2 — the rule lives in the pure logic.js: the unit tests + the simulation read it without firebase-admin)
 
 /** THE DAY's BOARD (server-only): memory → the stored copy → built + stored once — from THE DAILY SECRET (DM1 ADD-ON: never the pepper) */
@@ -31,7 +31,21 @@ export const CC_DAILY = {
   resume: ({ record, startedAt, data }) => runView(record || newRecord(startedAt), data, { startedAt }),
   /** ONE move inside a transaction on the record → { record (null = nothing changed), resp } | { refused, status } */
   // (FR7 FIXES A — decision 4: `room` = the server's own check that THE ROOM WINS — api/daily.js — never a phone's claim)
-  act: ({ action, body, record, startedAt, now, data, room = false }) => serverAct(data, record || newRecord(startedAt), action, { cell: body && body.cell, buoys: body && body.buoys, room: !!room }, now),
+  // (THE HOLD — THE SERVER-REVIEW PASS, D3: the move that ENDS a clear faster than any honest run marks its record `hh` — heldDay below; a
+  //  finished record is never written again — every later move is refused `done` — so the mark stays until /admin's RELEASE takes it off)
+  act: ({ action, body, record, startedAt, now, data, room = false }) => {
+    const r = serverAct(data, record || newRecord(startedAt), action, { cell: body && body.cell, buoys: body && body.buoys, room: !!room }, now);
+    if (r && r.record && r.record.e && !(record && record.e) && ccTooFast(r.record, startedAt)) r.record.hh = 1;
+    return r;
+  },
+  /** THE HOLD (D3 — docs/coastclear.md "THE HOLD"): the day's run is HELD (finishRun: its XP + streak day paid; its row, points + cards wait for
+   *  /admin's RELEASE) */
+  heldDay: ({ record }) => !!(record && record.hh),
+  /** its /admin HELD LIST row (core/match-report.js#heldNode — `f` = the clear's clock in whole seconds; `hm` the same in ms, the line beside it) */
+  heldRow: (record, pid) => { const ms = clearClockMs(record) || 0; return { uid: pid, board: 'coastclear-daily', v: 'held', g: 'coastclear', f: Math.floor(ms / 1000), ff: '', so: 0, hm: Math.round(ms), hl: CC_HOLD.clearMs }; },
+  /** THE ANSWER GATE (D3): a NON-COUNTING profile's answers + views while the day is open — the board (`reveal`) kept back (api/daily.js#gateAnswer) */
+  showsAnswer: showsBoard,
+  hideAnswer: hideBoard,
   /** THE SCORE from the server's record — the phone's `result` is ignored; null = not finished / a record no run makes */
   verify(seed, result, { startedAt, record, data } = {}) {
     if (!record || !data) return null;

@@ -261,7 +261,7 @@ test('THE REWARDS: a FAST clear with ONE spot → LIGHTHOUSE only (GHOST RUN nee
   await rejects(A('cc-hal', 'finish', NOW + 600, { result: { score: 5 } }), 409, 'not_done');
   assert.equal(await val(`pstats/${await pidOf('cc-hal')}/it/emb-lighthouse`), null, 'a faked finish: nothing awarded');
   const counts = countsOf(board), L = new Set(board.lights), open = new Set(board.open), safeN = safeCount(board);
-  let t = NOW + 700;
+  let t = NOW + 20e3;   // (THE SERVER-REVIEW PASS: past THE HOLD's line — a clear under 20 s is held: docs/coastclear.md "THE HOLD")
   for (let i = 0; i < 108 && open.size < safeN; i++) { if (L.has(i) || open.has(i)) continue; const r = await A('cc-hal', 'dig', t, { cell: i }); for (const [c] of r.cells) open.add(c); t += 200; }
   const f = await A('cc-hal', 'finish', t + 100);
   assert.ok(f.score < 50 + 30 + 10, `fast (${f.score} with the +30)`);
