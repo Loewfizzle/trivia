@@ -98,3 +98,6 @@ the probes in `Downloads\NEON\reviews\dec12-probes\dailies2\`). Model: Opus, eff
   player's own seat): now `kit/party.mjs`, like the unit suites (pre-existing, never in the cloud). e2e-password / e2e-coastclear / e2e-daily /
   the unit + emulator fixtures above that played a fresh profile or an impossible run: now a counting profile / an honest run, as each check meant.
 - The harbor suite: not touched by this pass (no city code) — not run (THE LOCAL TESTING RULE).
+
+## THE CLOUD RUN
+- The tagged push (ca2f3b40): the tests run GREEN (every job), the deploy watch GREEN; harbor skipped (no city code). Live at ca2f3b40. RE-PUBLISH owed (GLOW's chunk bound) — the ack stays until Ben confirms.
