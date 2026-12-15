@@ -123,7 +123,7 @@ export function tr3bAt(s, dir = 1) {
   const x = dir > 0 ? xf : 1 - xf;
   const chaseU = (s - CHASE.t0) / CHASE.dur;
   const P = s < CHASE.t0 ? (s < TR3B_CROSS ? 'cross' : 'gap') : s < BLACK.on0 ? 'chase' : s < TR3B_LEN ? 'restore' : 'gone';
-  // THE MUSIC POWERS DOWN as it nears (its history: docs/harbor.md "THE BOOT TRIM (THE SAY CHEESE PASS)")
+  // THE MUSIC POWERS DOWN as it nears (its history: docs/harbor.md "THE BOOT TRIM (THE DEC 15 PASS)")
   const J = CHASE.t0, G = JETS_GONE;
   // (9f — THE TAPE ON THE DRAIN (the owner's iPhone: "the audio slowdown effect was lagging"): the sag IS the city's power — the
   // blackout's own curve (blackAll: the first lights stutter at die0 − sput, all dark at die0 + dieSpan + 0.9), so the slow-down starts

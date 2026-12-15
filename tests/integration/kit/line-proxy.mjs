@@ -39,7 +39,7 @@ export function startLine({ port = 5181, to = 'http://localhost:5173', rtt = 40,
   let mg = mangle ? { ...mangle, re: new RegExp(mangle.re), n: mangle.n == null ? 1 : mangle.n } : null;
   let upstream = to;
   // (fail: a RegExp — the first failN requests whose path matches are dropped, then it answers; stall: a RegExp — those never answer)
-  let failRe = fail ? new RegExp(fail) : null, failLeft = failN, stallRe = stall ? new RegExp(stall) : null, stallLeft = stallN;
+  let failMs = 0, failFrom = 0, failRe = fail ? new RegExp(fail) : null, failLeft = failN, stallRe = stall ? new RegExp(stall) : null, stallLeft = stallN;
   const st = { req: 0, n304: 0, drops: 0, bytes: 0, byPath: new Map(), ruled: 0, switchedAt: null, edge: 0, api: 0 };
   let rules = [], switchOn = null;   // (LOAD FIX 4: deploy B's file rules + the switch armed on a request — set({ rules, switchOn }))
   const rx = o => ({ ...o, re: new RegExp(o.re) });
@@ -78,7 +78,10 @@ export function startLine({ port = 5181, to = 'http://localhost:5173', rtt = 40,
     const isApi = path.startsWith('/api/');
     st.edge++; if (isApi) st.api++;
     if (stallRe && stallLeft > 0 && stallRe.test(path)) { stallLeft--; if (log) console.log('STALL', path); return; }   // (never answers: the socket stays open)
-    if (failRe && failLeft > 0 && failRe.test(path) && req.method === 'GET') { failLeft--; st.drops++; if (log) console.log('FAIL', path); await wait(rtt); req.socket.destroy(); return; }
+    // (THE SAY CHEESE PASS — failMs: an OUTAGE that begins at the first matching request and lasts failMs — every match in it dropped at once,
+    //  no round trip: a phone's cold radio, the network refusing before it is up)
+    if (failRe && failMs > 0 && failRe.test(path) && req.method === 'GET') { if (!failFrom) failFrom = Date.now(); if (Date.now() - failFrom < failMs) { st.drops++; if (log) console.log('OUT', path); req.socket.destroy(); return; } }
+    else if (failRe && failLeft > 0 && failRe.test(path) && req.method === 'GET') { failLeft--; st.drops++; if (log) console.log('FAIL', path); await wait(rtt); req.socket.destroy(); return; }
     if (!isApi && drop > 0 && Math.random() < drop && req.method === 'GET') { st.drops++; if (log) console.log('DROP', path); await wait(rtt); req.socket.destroy(); return; }
     let up;
     try { up = await fetchUp(req, Buffer.concat(parts)); } catch (e) { res.writeHead(502); res.end(String(e)); return; }
@@ -97,7 +100,7 @@ export function startLine({ port = 5181, to = 'http://localhost:5173', rtt = 40,
   });
   return new Promise(ok => server.listen(port, () => ok({
     port, close: () => new Promise(r => { server.closeAllConnections && server.closeAllConnections(); server.close(() => r()); }),
-    switchTo: u => { upstream = guardUrl(u, 'THE LINE'); }, set: o => { if (o.rtt != null) rtt = o.rtt; if (o.mbps != null) mbps = o.mbps; if (o.drop != null) drop = o.drop; if ('fail' in o) { failRe = o.fail ? new RegExp(o.fail) : null; failLeft = o.failN || 1; } if ('mangle' in o) mg = o.mangle ? { ...o.mangle, re: new RegExp(o.mangle.re), n: o.mangle.n == null ? 1 : o.mangle.n } : null; if ('stall' in o) { stallRe = o.stall ? new RegExp(o.stall) : null; stallLeft = o.stallN == null ? Infinity : o.stallN; }
+    switchTo: u => { upstream = guardUrl(u, 'THE LINE'); }, set: o => { if (o.rtt != null) rtt = o.rtt; if (o.mbps != null) mbps = o.mbps; if (o.drop != null) drop = o.drop; if ('failMs' in o) { failMs = Number(o.failMs) || 0; failFrom = 0; } if ('fail' in o) { failRe = o.fail ? new RegExp(o.fail) : null; failLeft = o.failN || 1; } if ('mangle' in o) mg = o.mangle ? { ...o.mangle, re: new RegExp(o.mangle.re), n: o.mangle.n == null ? 1 : o.mangle.n } : null; if ('stall' in o) { stallRe = o.stall ? new RegExp(o.stall) : null; stallLeft = o.stallN == null ? Infinity : o.stallN; }
       if ('rules' in o) rules = (o.rules || []).map(rx); if ('build' in o) buildId = o.build; if ('prod' in o) prodRules = o.prod ? vercelCacheRules() : null; if ('switchOn' in o) switchOn = o.switchOn ? { ...o.switchOn, re: new RegExp(o.switchOn.re), rules: (o.switchOn.rules || []).map(rx) } : null; },
     stats: () => ({ upstream, req: st.req, n304: st.n304, drops: st.drops, kb: Math.round(st.bytes / 1024), ruled: st.ruled, switchedAt: st.switchedAt, edge: st.edge, api: st.api }),
   })));

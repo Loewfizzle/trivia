@@ -115,7 +115,8 @@ test('THE CHAT FALSE ALARM: no chat write out of the room; a refusal after leavi
   // the wiring
   const fb = read('js/firebase.js'), room = read('js/room.js'), chat = read('js/chat/chat.js');
   assert.match(fb, /export function setRoomGone\(fn\)/);
-  assert.match(room, /export const leftRoom = code => !!code && \(state\.code !== code \|\| leavingCode === code \|\| !!\(state\.kicked && state\.uid && state\.kicked\[state\.uid\]\)\);/);
+  // (THE SAY CHEESE PASS — THE SEAT THAT ENDED: + a room whose seat this phone just lost — room.js#seatLost — counts as left)
+  assert.match(room, /export const leftRoom = code => !!code && \(state\.code !== code \|\| leavingCode === code \|\| lostCode === code \|\| !!\(state\.kicked && state\.uid && state\.kicked\[state\.uid\]\)\);/);
   assert.match(room, /setRoomGone\(leftRoom\);\nsetProofLive\([^\n]*\nglobalThis\.__nsRoomGone = leftRoom;/);
   assert.doesNotMatch(chat, /from '\.\.\/room\.js'/, 'the lazy chat reads the hub, never a new export of the boot graph');
   assert.match(chat, /export const mayWrite = \(code, host = false\) => canChat\(state, code, \{ gone: roomGone\(code\), host \}\);/);

@@ -572,7 +572,7 @@ export const exitHow = () => lastExit;
 // THE CHAT FALSE ALARM (Nov 13 — /admin's errors): a room / chat write the rules refuse once this phone is no longer in that room (it left or is
 // leaving, the host removed it, the room closed) is the leave's race — firebase.js logs it quietly, "no longer in the room", never the alarm
 export const leftRoom = code => !!code && (state.code !== code || leavingCode === code || lostCode === code || !!(state.kicked && state.uid && state.kicked[state.uid]));
-// THE SEAT THAT ENDED (THE SAY CHEESE PASS — docs/data-model.md): a room listener refused / this phone's own presence refused → ONE fresh read of
+// THE SEAT THAT ENDED (THE DEC 15 PASS — docs/data-model.md): a room listener refused / this phone's own presence refused → ONE fresh read of
 // its player node: refused or gone = the room closed under it (the sweep) → it leaves now, the quiet 'seat-lost'; still seated → listened to again
 let lostCode = null, lostAsk = null, lostCounted = null;
 const relisten = new Map();

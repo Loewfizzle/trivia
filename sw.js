@@ -365,7 +365,11 @@ self.addEventListener('fetch', event => {
       const live = await liveBuild();
       if (live && live !== M.v) {
         keepIt = false;
-        if (!await askPage(cid, M.v, live)) { stats.refused++; return Response.error(); }
+        // THE DEC 15 PASS — A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS (the owner's /admin, Dec 14 12:17 AM: an iPhone on 338306b's worker,
+        // every boot file "failed to load" at once — that worker refused a page whose build question found no client). The page is still asked
+        // (it queues its ONE reload for its next return — ui/lazy-import.js#goneAnswer), whatever it answers it gets the network's file:
+        // a dead page is never better than a mixed one (THE STALE COPY heals a link error). wk-swfail.mjs E7 + E9
+        if (!await askPage(cid, M.v, live)) stats.refused++;
       } else if (!live) keepIt = false;   // (the build can't be checked: the network's file, never kept as this build's)
     }
     try {
@@ -379,7 +383,18 @@ self.addEventListener('fetch', event => {
         const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), NET_STALL_MS);
         return fetch(req, { cache: 'no-cache', signal: ctl.signal }).finally(() => clearTimeout(t));
       };
-      const res = await net().catch(() => new Promise(r => setTimeout(r, 250)).then(net));
+      // (THE DEC 15 PASS — THE COLD RADIO: a phone back from a long idle refuses at once for a moment — a page's FILE keeps being asked while each
+      //  try fails FAST: 250 → 500 → 1000 → 1500 ms apart (~3.3 s), then the page's own request as it came (the browser's defaults), before any
+      //  copy or a failure; a slow failure (a stall — its NET_STALL_MS) stops the waiting; a page load as before)
+      const patient = async () => {
+        for (const gap of [0, 250, 500, 1000, 1500]) {
+          if (gap) await wait(gap);
+          const t = Date.now();
+          try { return await net(); } catch (e) { if (gap && Date.now() - t > 2000) throw e; }
+        }
+        return fetch(req);
+      };
+      const res = req.mode === 'navigate' ? await net().catch(() => wait(250).then(net)) : await patient();
       stats.net++; if (req.mode !== 'navigate') stats.mode = M.mode;
       if (res.ok && res.type === 'basic') {
         if (key && (req.mode === 'navigate' || M.mode !== 'build' || keepIt)) {
@@ -392,7 +407,7 @@ self.addEventListener('fetch', event => {
       const cached = (M.mode === 'build' && key ? await within(caches.open(M.cache).then(c => c.match(key)), STORE_WAIT_MS, null) : null) || (M.mode === 'build' && code ? null : await within(caches.match(req, { ignoreSearch: req.mode === 'navigate' || !keepable(url) }), STORE_WAIT_MS, null));
       return cached ? (req.mode === 'navigate' ? cached : toPage(cached)) : (req.mode === 'navigate' ? within(caches.match('/'), STORE_WAIT_MS, null).then(r => r || Response.error()) : Response.error());
     }
-  })());
+  })().catch(() => fetch(req)));   // (THE DEC 15 PASS: anything this worker didn't foresee = the network's answer, never a failure of its own)
 });
 
 // CITY A — item 14: /audio BY VERSION — a whole song fetched once (music.js#prefetch, the lobby's synced song) is kept under its URL (the file's
