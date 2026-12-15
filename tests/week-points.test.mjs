@@ -102,7 +102,8 @@ test('THE WIRING: the server answer is pointsOf + a public face, NEVER a pid; a 
   assert.match(W, /pointsOf\(dp, wk, \{ games \}\)/);
   const body = W.slice(W.indexOf('export async function pointsView'), W.indexOf('/** THE RACE on THE BOARD'));
   assert.match(body, /return \{ week: wk, day: streakDay\(now\), face: pubFace, \.\.\.\(who === pid \? \{ me: 1 \} : \{\}\), \.\.\.b \}/, 'the answer: the face + the numbers, no pid key');
-  assert.match(body, /nc\.has\(who\)/, 'DON’T COUNT never answered for a stranger');
+  assert.match(body, /raceShown\(bid, wk, now, nc\)/, 'a stranger only through THE RACE’s shown rows');
+  assert.match(W, /raceRows\(R\.r, \{ out: nc \}\)\.slice\(0, RACE_SHOW \+ MARGIN\)/, 'DON’T COUNT out, only the rows a phone can be shown');
   assert.match(body, /pfr && pfr\[String\(target\.pid\)\]/, 'a pid only for YOUR friends');
   assert.doesNotMatch(body, /val\(`week\/\$\{wk\}`\)/, 'never the whole week node');
   assert.match(D, /case 'weekPoints':/);
