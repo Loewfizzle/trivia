@@ -42,3 +42,19 @@ the probes in `Downloads\NEON\reviews\dec12-probes\dailies2\`). Model: Opus, eff
   (`ppriv/{pid}/shb` — inside a server-only node: no new top-level node, no rules change) then every live card of theirs; an upload →
   403 `share_blocked` (the phone shares the picture itself — its upload simply answers no link); the second tap unblocks (old links stay dead).
 - The emulator suite now clears the card nodes it writes (share-card.test.mjs reads `shr` whole and ran red after it once).
+
+## GROUP 3 — D6: GLOW WORDS' WRITE BOUND
+- **RULES CHANGED** (`dly/glow/$day/w/$uid/c/$i`): keys 0…399 + ≤ 12 words a chunk — an oversized body is refused, never stored; a run's node
+  ≤ ~200 KB (was ≈ 5.2 MB; ~1 MB reachable inside the window since THE CHUNK CLOCK). The judge reads the same keys, ≤ 400 words
+  (`glow-run.js#CHUNKS_MAX` / `WORDS_MAX`). The ack: `tests/fixtures/rules-live.ack.json`; the whole file: `Downloads\NEON\database.rules.dec15-review.json`.
+- **Measured:** `buildDay` over 20,000 days — words median 77 · p99 155 · p999 191 · MAX 254 (seed 14355); the raw rolls' max in the sample 238.
+  The phone sends distinct checked words, ≤ 12 a chunk, one write in flight → honest chunks ≤ 254 < 400.
+- **THE PASSWORD + COAST CLEAR** (the other per-run nodes this chat owns): both records are SERVER-written and bounded by construction — THE
+  PASSWORD ≤ 12 five-letter words (a 13th guess is refused `done`); COAST CLEAR stores a move only when it CHANGES the run (a repeat is free,
+  nothing after the end) — ≤ one a cell + its chords, a batch ≤ MAX_BATCH. Nothing to bound; a unit test pins both.
+- **Seen, left to their own chats (not touched here):** THE DROP's chunk store (D6 / E4 — the inbox has it for PRISM DROP's next pass, with D4);
+  JAYWALK's proof node (EJ1 — keys 0…9999 × 400 chars a try, ~4 MB a try under THE CHUNK CLOCK's ceiling); HIGH RISE's legs (EH3 — 10,000 chunks
+  a leg, `today` re-reads the open run's legs every call); FREEFALL + SIDEWAYS share the same 0…9999 key shape — each needs its own measured cap.
+- Tests: `tests/server-review-dailies.test.mjs` (the 254-word grid whole; keys past 399 unread; the rules' pattern = the phone's; THE PASSWORD +
+  COAST CLEAR records bounded) · `rules.test.mjs` (13 words / key 400 / key 1000 refused; 254 chunks + key 399 land) — 131 / 131 green;
+  `daily-glow.test.mjs` 10 / 10.

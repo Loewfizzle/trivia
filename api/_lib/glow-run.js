@@ -19,6 +19,16 @@ export const GRACE_MS = 30_000;
 export const SKEW_MS = 2500;
 /** the proof nodes are pruned past this many days (the run's result stays in the record) */
 export const PROOF_DAYS = 7;
+/**
+ * THE WRITE BOUND (THE SERVER-REVIEW PASS — D6, the owner, Dec 15: "a run's stored node is bounded"; docs/glow.md "THE WRITE BOUND"): a run's
+ * proof node takes at most CHUNKS_MAX chunks (keys 0…399 — database.rules.json refuses any other key, so it is never STORED), each ≤ 12 words
+ * (rules.js#CHUNK_MAX — the rules' pattern) of ≤ 16 letters + ≤ 16 tiles (≤ 480 characters): ≤ ~200 KB a run, was ≈ 5.2 MB (keys to 9999, any
+ * number of words a chunk). The judge reads the same keys and judges at most WORDS_MAX words. Measured (scripts: buildDay over 20,000 days):
+ * the biggest grid holds 254 words (p999 191, median 77) — a phone sends only distinct words it checked, ≤ 12 a chunk, ONE write in flight:
+ * an honest run's chunks ≤ the words it found ≤ 254; 400 leaves a wide margin.
+ */
+export const CHUNKS_MAX = 400, WORDS_MAX = 400;
+const KEY_RE = /^(0|[1-9][0-9]?|[1-3][0-9]{2})$/;   // (0…399 — the rules' own pattern)
 
 // ---- THE HOLD (the owner: "THE HOLD catches the obvious (too many words too fast), nothing more" — a word grid can be pasted into a solver).
 //      A run past ANY bar = HELD: the XP + the streak paid, the day out of the boards + DAILY BEST until /admin RELEASES it. The bars sit well
@@ -59,7 +69,7 @@ export function closeTry(rec, i, result, { now, why = 'fin' } = {}) {
 /** the node's words in order: [{ w, path, t, at, k }] (a chunk stamped past z — the rules refuse one — is never read; a broken chunk is skipped) */
 export function wordsOf(node, z = null) {
   const out = [], c = (node && node.c) || {};
-  const keys = Object.keys(c).filter(k => /^(0|[1-9][0-9]{0,3})$/.test(k)).map(Number).sort((a, b) => a - b);
+  const keys = Object.keys(c).filter(k => KEY_RE.test(k)).map(Number).sort((a, b) => a - b);
   for (const k of keys) {
     const ch = c[k];
     if (!ch || !isNum(ch.at) || (isNum(z) && ch.at > z)) continue;
@@ -73,14 +83,14 @@ export function wordsOf(node, z = null) {
  * THE JUDGE — every word of the run, from the proof node as it stands (the server's own — never a phone's claim about a score):
  *   'ok' · 'again' (a repeat) · 'path' (an illegal path: tiles that don't touch, a tile twice) · 'spell' (the path doesn't spell the word on THIS
  *   grid) · 'word' (not in the list — a blocklisted word never is) · 'late' (found after the 80 s) · 'early' (up before it was found — a clock
- *   that lies) · 'many' (past 400 words — no run gets there)
+ *   that lies) · 'many' (past WORDS_MAX — 400 words; no grid holds more than 254)
  * → { verdicts: [{ w, why, p, t }], ok: [{ w, path, t, p }] }
  */
 export function judgeWords({ grid, go, z = null, node }) {
   const verdicts = [], ok = [], seen = new Set();
   for (const x of wordsOf(node, z)) {
     const v = (() => {
-      if (verdicts.length >= 400) return 'many';
+      if (verdicts.length >= WORDS_MAX) return 'many';
       if (seen.has(x.w)) return 'again';
       if (!pathOk(x.path)) return 'path';
       if (spell(grid, x.path) !== x.w) return 'spell';

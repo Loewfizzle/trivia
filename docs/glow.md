@@ -99,6 +99,23 @@ the 30 %). **In real numbers:** the possible points run p10 80 · median 106 · 
   still reaches /admin's HELD LIST: `api/daily.js#creditTry`).
 - **THE PRUNE:** the proof nodes past 7 days (`PROOF_DAYS`); the run's result + the day's grid stay.
 
+## THE WRITE BOUND (THE SERVER-REVIEW PASS — D6, the owner, Dec 15: "a run's stored node is bounded"; docs/games/passes/server-review-dailies.md)
+Why: THE SERVER REVIEW (Dec 12, e04 D2) — 300 chunks of 480 characters taken in 155 ms straight through the rules, never a call to /api: keys
+0…9999 × 480 → **≈ 5.2 MB a run**, one run a profile a day, kept 7 + 3 days. THE CHUNK CLOCK (the LOCKDOWN pass) already stopped keys past ~2,000
+inside a run's window (~1 MB); a chunk could still carry ~40 short words.
+- **The rules** (`database.rules.json` — `dly/glow/$day/w/$uid/c/$i`): keys **0…399** (`CHUNKS_MAX`) and **≤ 12 words a chunk** (the pattern's
+  `{0,11}` — `rules.js#CHUNK_MAX`, the phone's own); each word 3–16 letters, its path 2–16 tiles (the judge refuses a path that doesn't spell it
+  on the day's grid). Anything over is REFUSED — never stored. A run's node ≤ 400 × ~520 bytes ≈ **200 KB** (was ≈ 5.2 MB).
+- **The judge** (`glow-run.js#wordsOf` / `judgeWords`) reads the same keys and judges at most `WORDS_MAX` (400) words.
+- **The numbers** (`buildDay` over 20,000 days — the measure in the pass log): the words a built grid holds — median 77 · p99 155 · p999 191 ·
+  **most 254**. The phone sends only distinct words it checked, ≤ 12 a chunk, one write in flight: an honest run's chunks ≤ the words it found ≤
+  254 — 400 sits well above (and is the judge's old 'many' line).
+- Tests: `tests/server-review-dailies.test.mjs` (the 254-word grid played whole, one word a chunk → every word OK; keys past 399 never read; the
+  rules' pattern = the phone's) · `tests/integration/rules.test.mjs` "GLOW WORDS DAILY A — the proof node" (13 words in a chunk · key 400 · key
+  1000 refused; the record-size run — 254 chunks — lands whole; key 399 the last).
+- RULES CHANGED → RE-PUBLISH (the summary's first line; the copy: `Downloads\NEON\database.rules.dec15-review.json`). On the old rules nothing
+  breaks: an honest phone never writes past the bound.
+
 ## THE HOLD's BARS (`glow-run.js#HOLD` — from THE HONEST BOTS, `node scripts/sim-glow.mjs`)
 A run past ANY bar is HELD (the XP + the streak paid; out of the histogram, the points + DAILY BEST until /admin RELEASES it; REJECT → the ticket's
 NOT COUNTED TODAY):

@@ -2095,6 +2095,7 @@ test('GLOW WORDS DAILY A — the proof node: own uid, append-only server-stamped
     u2: { go: t0, z: t0 + 110000 },
     u3: { go: t0 - 900000, z: t0 - 790000 },
     u4: { go: t0 + 60000, z: t0 + 170000 },
+    u6: { go: now() - 60000, z: now() + 50000 },
   } } } } });
   const chunk = s => ({ s, at: serverTimestamp() });
   await assertSucceeds(set(ref(db('u1'), `${D}/u1/c/0`), chunk('GLOW.0154.c')), 'a word on its own open run');
@@ -2106,6 +2107,14 @@ test('GLOW WORDS DAILY A — the proof node: own uid, append-only server-stamped
     await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), chunk(bad)), `not a chunk: "${bad}"`);
   await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), chunk(Array(14).fill('ABCDEFGHIJKLMNOP.0123456789abcdef.zzz').join(','))), 'too long');
   await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), { s: 'GLOW.0154.c', at: serverTimestamp(), p: 99 }), 'no other field (a phone never claims points)');
+  // (THE SERVER-REVIEW PASS — D6, THE WRITE BOUND: ≤ 12 words a chunk (rules.js#CHUNK_MAX), keys 0…399 (glow-run.js#CHUNKS_MAX) — an oversized
+  //  body is refused, never stored; an honest RECORD-size run (254 words — the biggest grid in 20,000 days — one a chunk) lands whole)
+  await assertFails(set(ref(db('u1'), `${D}/u1/c/2`), chunk(Array(13).fill('ABC.012.c').join(','))), '13 words in one chunk (was: any number under 480 characters)');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/c/2`), chunk(Array(12).fill('ABC.012.c').join(','))), '12 words in one chunk (THE DROPPED SIGNAL\'s most)');
+  await assertFails(set(ref(db('u6'), `${D}/u6/c/400`), chunk('GLOW.0154.c')), 'key 400: past CHUNKS_MAX (its clock had come)');
+  await assertFails(set(ref(db('u6'), `${D}/u6/c/1000`), chunk('GLOW.0154.c')), 'key 1000 (was allowed from GO + 97 s)');
+  for (let i = 0; i < 254; i++) await assertSucceeds(set(ref(db('u6'), `${D}/u6/c/${i}`), chunk(`GLOW.0154.${i.toString(36)}`)), `the record-size run: chunk ${i}`);
+  await assertSucceeds(set(ref(db('u6'), `${D}/u6/c/399`), chunk('GLOW.0154.c')), 'key 399: the last one');
   await assertFails(set(ref(db('u1'), `${D}/u2/c/0`), chunk('GLOW.0154.c')), 'never another player’s node');
   await assertFails(set(ref(db('u3'), `${D}/u3/c/0`), chunk('GLOW.0154.c')), 'past z (the run’s window is over)');
   await assertFails(set(ref(db('u4'), `${D}/u4/c/0`), chunk('GLOW.0154.c')), 'before go');

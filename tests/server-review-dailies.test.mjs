@@ -99,3 +99,45 @@ test('THE HELD LIST rows: THE PASSWORD\'s + COAST CLEAR\'s held day — a daily 
   assert.equal(u.hh, undefined); assert.equal(u.rl, 500); assert.deepEqual(u.g, rec.g); assert.equal(u.e, 99);
   assert.equal(unhold(u, 0, 600), null);
 });
+
+// ---- D6 — GLOW WORDS' WRITE BOUND (the rules' half: tests/integration/rules.test.mjs "GLOW WORDS DAILY A — the proof node")
+import { buildDay } from '../api/_lib/glow.js';
+import { judgeWords, wordsOf, CHUNKS_MAX, WORDS_MAX } from '../api/_lib/glow-run.js';
+import { packWord, unpackChunk, CHUNK_MAX, CHUNK_RE } from '../js/games/glow/rules.js';
+import { readFileSync } from 'node:fs';
+
+test('GLOW WORDS — THE WRITE BOUND: the record-size grid (254 words — the most in 20,000 built days) played whole, one word a chunk → every word judged OK; nothing past the bound is read', async () => {
+  const { solve } = await import('../api/_lib/glow.js');
+  const D = buildDay(14355);
+  assert.equal(D.nw, 254, 'the biggest grid the measure found (docs/glow.md "THE WRITE BOUND")');
+  assert.ok(CHUNKS_MAX >= 254 && WORDS_MAX >= 254 && CHUNKS_MAX === 400, 'the bound sits above it');
+  const go = 1_000_000, words = [...solve(D.g).entries()], c = {};
+  words.forEach(([w, path], i) => { const t = i * 300; c[i] = { s: packWord(w, path, t), at: go + t }; });
+  const { ok, verdicts } = judgeWords({ grid: D.g, go, z: go + 110_000, node: { c } });
+  assert.equal(ok.length, 254); assert.ok(verdicts.every(v => v.why === 'ok'));
+  // keys past the bound (the rules refuse them — a node written before this pass could hold them) are never read
+  const more = { ...c, 400: { s: 'GLOW.0154.c', at: go + 1000 }, 9999: { s: 'GLOW.0154.c', at: go + 1000 } };
+  assert.equal(wordsOf({ c: more }).length, 254);
+  // a chunk is ≤ 12 words — the phone's own pattern (unpackChunk) and the rules' (database.rules.json) say the same
+  assert.equal(CHUNK_MAX, 12);
+  assert.ok(unpackChunk(Array(12).fill('ABC.012.c').join(','))); assert.equal(unpackChunk(Array(13).fill('ABC.012.c').join(',')), null);
+  const rules = readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8');
+  const glow = rules.slice(rules.indexOf('"glow": {'), rules.indexOf('"jaywalk": {'));
+  assert.ok(glow.includes('[0-9a-z]{1,3}){0,11}$/)'), 'the rules: ≤ 12 words a chunk');
+  assert.ok(glow.includes('$i.matches(/^(0|[1-9][0-9]?|[1-3][0-9]{2})$/)'), 'the rules: keys 0…399');
+  assert.equal(String(CHUNK_RE).includes('{0,11}'), true);
+  // the bytes: 400 chunks of the longest chunk the rules take — the run's node can't pass ~200 KB (was ≈ 5.2 MB)
+  assert.ok(CHUNKS_MAX * (480 + 40) <= 210_000);
+});
+
+test('THE PASSWORD + COAST CLEAR — their per-run records are BOUNDED by construction (server-written; the review\'s D6 asked): ≤ 12 words · ≤ the board\'s cells', () => {
+  // THE PASSWORD: 2 doors × 6 guesses of 5 letters — a full record
+  const full = PW.recordOf(play([...Array(6).fill('SLATE')]).run);
+  assert.ok(JSON.stringify(full).length < 200);
+  assert.equal(PW.canGuess(play([...Array(6).fill('SLATE')]).run), 'done', 'nothing more goes in');
+  // COAST CLEAR: a move is stored only when it CHANGES the run (a repeat is free, nothing after the end) — ≤ one a cell
+  const board = { w: 3, h: 1, lights: [2], open: [] };
+  let rec = CC.newRecord(0);
+  for (const cell of [0, 0, 0, 1, 1]) { const r = CC.serverAct(board, rec, 'dig', { cell }, 10); if (r.record) rec = r.record; }
+  assert.ok(rec.mv.length <= 2, `repeats store nothing (${rec.mv.length})`);
+});
