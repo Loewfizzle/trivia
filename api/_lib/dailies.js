@@ -172,8 +172,14 @@ export function loadDailies() { return syncDailies(lastSwitch, lastSched, lastDa
  *  live dailies minus a scheduled row whose day had not come yet (call after openDailies) */
 export function liveFor(day) {
   // (GLOW WORDS DAILY A — THE PAIR SCHEDULE: a paired row only on its own weekdays, once ITS PAIR is live · THE SIDEWAYS DAILY A: per pair)
-  return todaysDailies().filter(id => { const r = dailyRow(id); return (!r || testOff(id) || rowOpenOn(r, lastSched[id], day)) && onItsDay(r, day, pairLiveOn(day, id)); });
+  const only = testSet();
+  return todaysDailies().filter(id => { const r = dailyRow(id); return (!only || only.has(id)) && (!r || testOff(id) || rowOpenOn(r, lastSched[id], day)) && onItsDay(r, day, pairLiveOn(day, id)); });
 }
+/** A TEST's OWN DAY (THE PASSWORD TIE-BREAK pass, Dec 15 — DAILY_TEST=1 + DAILY_TEST_SET=a,b,c: testingEnv, never on Vercel): the day's set =
+ *  the live dailies NAMED, nothing else — so a browser suite's day never changes with the calendar (TESTS ARE NEVER DATE-BOUND). Why:
+ *  e2e-daily's list under DAILY_TEST_PAIR=off grew to SEVEN the day SIDEWAYS' go-live date passed (Dec 14) — one more than any real day has
+ *  and than the phone's six rows (today-logic.js#MAX_ROWS): its dock count + its meter went red by the date alone. Unset = every live daily. */
+const testSet = () => { const s = testing() ? String(process.env.DAILY_TEST_SET || '').trim() : ''; return s ? new Set(s.split(',').map(x => x.trim()).filter(Boolean)) : null; };
 /** GLOW WORDS DAILY A — is THE PAIR live on `day`? Every row of the pair (THE SIDEWAYS DAILY A: per pair) registered AND in the set by its OWN go-live (its switch / THE SCHEDULED
  *  GO-LIVE / its liveFrom — never DAILY_TEST_OFF's emulator opener: a test of one paired daily keeps both every day). Until GLOW WORDS goes live
  *  this is false: COAST CLEAR runs every day, exactly as before. (call after openDailies) */

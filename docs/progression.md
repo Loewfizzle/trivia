@@ -744,6 +744,12 @@ SHARE TODAY sends a **LINK** (+ the same line) whose link-preview picture IS the
   (`core/every.js#cmpRows`): the daily's stored number by its `better`; a TIE → the EARLIER finish (THE PASSWORD — no timer added); THE DROP by
   its packed number automatically; a row from before the pass (no `at`) after the timed ones. A day with finishers but no node is built ONCE from
   `r/` − `x/` (`ensureTop`). THE THROWAWAY GATE: a same-day profile / a pre-reset run is never in it and never counts in "OF n".
+  **THE PASSWORD TIE-BREAK (the owner, Dec 15 — docs/password.md "THE TIE-BREAK"):** THE ORDER is now ONE module, `js/core/tie-order.js` — the
+  score → a TIE DAILY's verified run time `t` (lower first; only THE PASSWORD carries one: a cartridge's `tie({ record, startedAt })` hook) →
+  the earlier finish → the pid. YOUR TABLE (`today-logic.js#tableFor`) sorts with the same compare: a tie daily's places are distinct there
+  too; every other daily still shares a place on an equal score at YOUR TABLE (no time is sent for it) and breaks it by the earlier finish on
+  EVERYONE, as before. Past the kept top a TIE daily's ticket place is never above the kept rows (`every.js#placePast`); every other daily's is
+  the histogram's, as before.
 - **`/api/daily every { all? }`** (the SCORES screen — once a visit, again when one of YOUR results changes; `all` = the dailies whose SHOW ALL is
   open): per live daily `{ n, played, rows: [public face + rank + v? + e? + me? + f?], me?, more }` — a public face = the board row's own keys
   (`lb.js#publicFaces` — the board id + the username, rude names → the house nickname; a HIDDEN profile left out, the places never re-ranked);

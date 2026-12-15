@@ -3913,6 +3913,10 @@ test('CITY D: STATS → THE DAILIES — who played each daily (today + this week
   const g = (await openDailies(t0))[0];
   try {
     await ref('progress/statsSnap').remove();
+    // (THE PASSWORD TIE-BREAK pass, Dec 15 — THIS CASE OWNS ITS WEEK: the list reads the daily's last STATS_DAYS days, and another suite's runs
+    //  there counted in it — password.test.mjs plays on Nov 9–10, inside this week: "10 !== 3" whenever it had run first on the same emulators
+    //  (the cloud's order runs this suite first — green there, red by ORDER here). The week is cleared before it is seeded.)
+    { const { STATS_DAYS } = await import('../../api/admin.js'); await Promise.all(Array.from({ length: STATS_DAYS }, (_, i) => ref(`dly/${g}/${dayOf(dayNum(today) - i)}`).remove())); }
     await ref(`dly/${g}/${today}`).update({ [`s/${a.pid}`]: t0 - 60e3, [`r/${a.pid}`]: 4, [`s/${b.pid}`]: t0 - 30e3, [`x/${b.pid}`]: 1 });
     await ref(`dly/${g}/${y2}`).update({ [`s/${owner.pid}`]: t0 - 2 * 864e5, [`r/${owner.pid}`]: 7 });
     const A = await adminAction('u-sw-own', { action: 'statsSheet' }, t0);

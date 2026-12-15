@@ -160,15 +160,19 @@ export function runFromShare(s) {
   return { done: !!s.done, door: s.door | 0, startedAt: s.startedAt || 0, finishedAt: s.finishedAt || 0,
     doors: s.doors.map(d => ({ state: d.state, marks: Array.isArray(d.marks) ? d.marks : [], guesses: new Array(Math.max(0, d.n | 0)).fill(''), word: null })) };
 }
+/** THE RUN's TIME (ms) — ONE rule for the score's time and THE TIE-BREAK (api/_lib/pw.js#tie): the SERVER's start stamp → its finish stamp
+ *  (0 = no start / not finished — the phone's clock is never in it) */
+export const runTime = (startedAt, finishedAt) => (Number(finishedAt) > 0 && Number(startedAt) > 0 ? Math.max(0, Number(finishedAt) - Number(startedAt)) : 0);
 /** doors opened · guesses used · THE SCORE = (2 − doors) × 100 + guesses (lower is better) · the time (ms, start → finish) */
 export function scoreOf(run) {
   const doors = run.doors.filter(d => d.state === 'solved').length;
   const guesses = run.doors.reduce((s, d) => s + d.guesses.length, 0);
-  const time = run.done && run.finishedAt && run.startedAt ? Math.max(0, run.finishedAt - run.startedAt) : 0;
+  const time = run.done ? runTime(run.startedAt, run.finishedAt) : 0;
   return { doors, guesses, score: (DOORS - doors) * 100 + guesses, time };
 }
 export const SCORE_MIN = DOORS, SCORE_MAX = DOORS * 100 + GUESSES;   // 2 … 206
-/** ONE number that orders both (the module's rankings): a lower score first, then the faster run */
+/** ONE number that orders both: a lower score first, then the faster run (the time capped at 1e7 ms to fit). The day's lists do NOT store
+ *  this number — they keep the score + the run's time apart (THE TIE-BREAK, Dec 15: js/core/every.js#cmpRows — the same order, uncapped) */
 export const rankOf = (score, time) => Math.round(score) * (1e7 + 1) + Math.max(0, Math.min(1e7, Math.round(time)));
 
 /** the comparable result of a FINISHED run (the daily plug-in's result): { score, time, rank, doors, guesses } — null while it runs */

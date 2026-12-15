@@ -349,6 +349,9 @@ dly/{game}/{day}/c: { at, st, n, w }   ← DFIX2 — THE DAY'S CLOSE (api/_lib/d
 dly/{game}/{day}/t: { v: 1, rows: [{ k: pid, s: score, at?, e? }] }   ← DFIX5 — EVERYONE ON SCORES: the day's top ≤ 50 COUNTING finishers, best first
                                           (the daily's `better`; a tie → the earlier finish `at`) — ONE transaction per counting finish (api/_lib/every.js
                                           #addTop; pure rules js/core/every.js); built once from r/ − x/ for a day that had finishers before it. Never a scan.
+                                          THE PASSWORD TIE-BREAK (Dec 15): a TIE DAILY's node = { v: 1, tk: 1, rows: [{ k, s, t: the run's verified time (ms),
+                                          at: the run's own finish stamp, e? }] } — ONE order (js/core/tie-order.js: score → lower t → earlier at → pid);
+                                          a node with no `tk` is rebuilt once from r/ − x/ + each record's time (s/ + p/) — docs/password.md "THE TIE-BREAK".
 dly/{game}/{day}/e/{pid}: extra        ← DFIX5 — a cartridge's EXTRA for a finished run, from the SERVER's record (COAST CLEAR: { sp: spots } — the spot icons)
 dly/{game}/{day}/x/{pid}: 1 | 2 | ms   ← 2 = HELD for review · a time = a held day being counted (THE RELEASE: taken away with h + n in one update). DM1 — a NON-COUNTING result (THE THROWAWAY GATE / a pre-reset start): out of h/, n, t, YOUR TABLE, THE BOARD
                                           (Nov 28 — a HELD day too: the next HONEST try of a `tries` daily swaps the claim and clears it — api/daily.js `swap`)

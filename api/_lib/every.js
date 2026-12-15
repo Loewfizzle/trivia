@@ -3,11 +3,29 @@
 //   dly/{game}/{day}/e/{pid}   a cartridge's EXTRA for a finished run, from the SERVER's own record (COAST CLEAR: { sp: spots } — the spot icons;
 //                              never the phone's claim) — written at the finish, for every finish (counted or not)
 //   ensureTop(cart, base)   the node, built ONCE from r/ − x/ for a day that had finishers before DFIX5 (the deploy day) — else as stored
+//                           (a TIE DAILY's: rebuilt once with its times — below)
 //   addTop(cart, base, …)   a counting finish → its row in (a retried finish = the same node)
 //   extraOf(cart, …)        a run's extra (stored; a run finished before DFIX5 → computed from its record once + stored)
+// THE PASSWORD TIE-BREAK (the owner, Dec 15 — docs/password.md "THE TIE-BREAK"): a cartridge with a `tie({ record, startedAt })` hook (THE
+// PASSWORD: the verified run time) is a TIE DAILY — its rows carry `t`; its node is REBUILT ONCE from the day's stored records the first time
+// this code reads it (the deploy day's rows had no times, and were cut by the old order): every counting score + its own record's time, marked
+// `tk`. Idempotent (a second run = the same node); an older deploy's write drops the mark → rebuilt again; a finish that lands meanwhile stays.
+//   tiesOf(cart, starts, records)   { pid: { t, at } } from the day's s/ + p/ (PURE but for the hook)
 // Server-only nodes (the rules' default deny). Never throws into a finish: the caller catches.
 import { ref, val } from './fb.js';
-import { topRows, insertTop, buildTop, TOP_KEEP } from '../../js/core/every.js';
+import { topRows, insertTop, buildTop, retieTop, tied, TOP_KEEP } from '../../js/core/every.js';
+
+/** a run's tie key from the cartridge's own hook — never a throw (a record it can't read = no time: the row sorts after the timed ones) */
+export function tieKey(cart, record, startedAt) {
+  if (!cart || typeof cart.tie !== 'function' || !record) return null;
+  try { const k = cart.tie({ record, startedAt }); return k && Number.isFinite(Number(k.t)) ? { t: Number(k.t), ...(Number.isFinite(Number(k.at)) ? { at: Number(k.at) } : {}) } : null; } catch { return null; }
+}
+/** the day's tie keys: every record that has one (s/ = the starts, p/ = the records) */
+export function tiesOf(cart, starts, records) {
+  const out = {};
+  for (const [pid, rec] of Object.entries(records || {})) { const k = tieKey(cart, rec, starts && starts[pid]); if (k) out[pid] = k; }
+  return out;
+}
 
 /** a run's extra (COAST CLEAR's spots) from the stored node — or, for a run finished before DFIX5, from its record (computed once, stored) */
 export async function extraOf(cart, base, pid, { day, now = Date.now() } = {}) {
@@ -25,9 +43,19 @@ export async function extraOf(cart, base, pid, { day, now = Date.now() } = {}) {
 /** the day's kept top (sorted rows) — built once from the day's scores when the node is missing but the day has counting finishers */
 export async function ensureTop(cart, base, { day, now = Date.now() } = {}) {
   const t = await val(`${base}/t`);
-  if (t) return topRows(t, cart.better);
+  const tie = typeof cart.tie === 'function';
+  if (t && (!tie || tied(t))) return topRows(t, cart.better);
   const n = Number(await val(`${base}/n`)) || 0;
-  if (!n) return [];
+  if (!n && !t) return [];
+  if (tie) {
+    // (THE REBUILD: the day's scores + every record's own time — two whole-node reads ONCE a day a tie daily (its first counting finish; the
+    //  deploy day: its first read), never again while the mark stands. The transaction builds from the node AS IT IS THEN: a row a finish put
+    //  in since the reads is kept)
+    const [r, x, e, s, p] = await Promise.all([val(`${base}/r`), val(`${base}/x`), val(`${base}/e`), val(`${base}/s`), val(`${base}/p`)]);
+    const src = { scores: r || {}, notCounted: x || {}, extras: e || {}, ties: tiesOf(cart, s || {}, p || {}) };
+    const tx = await ref(`${base}/t`).transaction(cur => (tied(cur) ? undefined : retieTop(cur, src, cart.better, TOP_KEEP)));
+    return topRows(tx.snapshot.val() || retieTop(t, src, cart.better, TOP_KEEP), cart.better);
+  }
   const [r, x, e] = await Promise.all([val(`${base}/r`), val(`${base}/x`), val(`${base}/e`)]);
   const built = buildTop(r || {}, x || {}, e || {}, cart.better, TOP_KEEP);
   // (the runs of the kept rows finished before DFIX5: their extra from their records, once)
@@ -39,7 +67,7 @@ export async function ensureTop(cart, base, { day, now = Date.now() } = {}) {
 }
 
 /** a COUNTING finish → its row in the day's top (ONE transaction; the backfill first, so no earlier finisher is lost) */
-export async function addTop(cart, base, { pid, score, at, e = null, day, now = Date.now() }) {
+export async function addTop(cart, base, { pid, score, at, t = null, e = null, day, now = Date.now() }) {
   await ensureTop(cart, base, { day, now });
-  await ref(`${base}/t`).transaction(cur => insertTop(cur, { k: pid, s: score, at, ...(e ? { e } : {}) }, cart.better, TOP_KEEP));
+  await ref(`${base}/t`).transaction(cur => insertTop(cur, { k: pid, s: score, at, ...(t != null ? { t } : {}), ...(e ? { e } : {}) }, cart.better, TOP_KEEP));
 }

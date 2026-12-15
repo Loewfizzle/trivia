@@ -4,7 +4,8 @@ The owner's decisions: `docs/games/plan.md` (PW1, PW2 + the end screen's ADD-ON)
 THE DAILY MODULE (a later pass) opens it once a day, owns the banner, the pause, the RESUME chip, the rankings and the streak hooks; until THE
 SWITCH-OVER (the repo private first) `daily.on` is `false`, the server answers it only under `DAILY_TEST=1`, and the game is reachable only through
 its preview + its E2E. **Two doors in a row — THE FRONT DOOR, then THE BACK ROOM — each a 5-letter word, 6 guesses each; missing the front door ends
-the run.** Score = (2 − doors) × 100 + guesses used (a clean crack 2…12, lower is better), the time breaks a tie.
+the run.** Score = (2 − doors) × 100 + guesses used (a clean crack 2…12, lower is better), the time breaks a tie — **THE TIE-BREAK** (Dec 15, below):
+the FASTER RUN by the server's own stamps, then the earlier finish, then the pid; ONE order on EVERYONE · TODAY, YOUR TABLE, SHOW ALL, the ticket.
 
 | file | what |
 | --- | --- |
@@ -130,6 +131,40 @@ shared (or copied) and the image is saved. No emoji anywhere.
 - **The cost (the free plans):** ≈ 10–15 `/api/daily` calls a run (start + ≤ 12 guesses + the resumes + finish), each 2–4 database round trips. At 100
   players × both dailies × 30 days ≈ 200 k invocations a month (Vercel Hobby: 1 M) and ≈ 200 MB of database traffic (Spark: 10 GB); `dly/` is never pruned
   and there is no per-player call budget yet — both THE DAILY MODULE's (FABLE REVIEW #1, 14).
+
+## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)
+**The rule:** a tie on the score goes to the **FASTER RUN**, then the **earlier finish of the day**, then the pid. **One order everywhere the
+daily shows a place:** EVERYONE · TODAY, SHOW ALL, the ticket's place, YOUR TABLE. THE PENTHOUSE keeps sharing its prize on a tie (a prize, not
+a place — `core/daily.js#penthouseWinners`, untouched).
+- **The run's time is the SERVER's own:** its start stamp (`dly/password/{day}/s/{pid}`) → its finish stamp (the record's `e`, written by the
+  guess that ended the run) — `logic.js#runTime`, the ONE rule behind the time the end screen shows and the tie (`scoreOf` uses it). Never a
+  time a phone claims; a finish call that lands late (a dropped line) changes nothing — neither the time nor the "earlier finish" (the row's
+  `at` = the run's own end, not the call's clock).
+- **The hook:** `api/_lib/pw.js` `PW_DAILY.tie({ record, startedAt }) → { t (ms), at } | null`. A cartridge with a `tie` hook is a TIE DAILY
+  (`today`'s list row says `tie: 1`); only THE PASSWORD has one — every other daily packs its tie rule into its score.
+- **The compare is ONE module:** `js/core/tie-order.js` — `cmpTie(better)` (the score → the lower `t`, a row without one AFTER one with one →
+  the earlier `at`; 0 = a full tie) + `cmpRows` (cmpTie, then the pid). `core/every.js` (the day's kept rows) and `daily/today-logic.js#tableFor`
+  (YOUR TABLE) both sort with it — never a second copy. It matches `logic.js#rankOf` (the game's packed number) wherever that number can tell
+  two runs apart; the lists keep the time uncapped.
+- **EVERYONE · TODAY / SHOW ALL / the ticket:** the kept row is `{ k, s, t, at }` (`dly/password/{day}/t`, the node marked `tk: 1`);
+  `api/daily.js#finishRun` writes `t` + `at` with the row (`_lib/every.js#addTop`).
+- **YOUR TABLE:** `today` sends your own time (`today.tie.password = { t, at }`) and each friend's with their score
+  (`friends[pid].password = { score, t, at }` — only once YOU have played, the score's own rule), both read from the stored records;
+  `tableFor` gives a tie daily DISTINCT places (was: two on 9 = both 1ST). A public EVERYONE row never carries a time stamp.
+- **THE REBUILD (no owner step):** the first read of a day's node that has no `tk` mark rebuilds it from what the day stores — every counting
+  score (`r/` less `x/`) + each record's own time (`s/` + `p/`) — sorted, cut at 50, marked (`core/every.js#retieTop`, in ONE transaction; a
+  finish that lands meanwhile is kept). So the deploy day's rows are right at the first `today` / `every` after the deploy, and a tied run the
+  old order had cut out of the top 50 comes back in. Idempotent (a second run = the same node); an older deploy's write drops the mark → the
+  next read rebuilds again. Two whole-node reads once a day (the day's first counting finish), never per request.
+- **What still SHARES a place, and why:** (1) the ticket's place PAST the kept top 50 (a day of more than 50 counting finishers, you outside
+  them) comes from the histogram, which holds scores only — players out there on the same score share it; it is never above the 50 kept rows
+  now (`core/every.js#placePast` — was "strictly better + 1", which could read 11TH under 50 listed runs). (2) "TOP n% OF EVERYONE" + the
+  bands (PENTHOUSE …) are the histogram's — a share of the day, the owner's call for the prize. (3) THIS WEEK · ALL TIME rank points /
+  averages, not a day's place.
+- **Tests:** `tests/password-tiebreak.test.mjs` (the reported case — 9 @ 4:14 finished first vs 9 @ 3:09 → the 3:09 run 1ST on EVERYONE and
+  YOUR TABLE; a time tie → the earlier finish; an old row with no time after a timed one; the rebuild; the other dailies unchanged) ·
+  `tests/integration/password.test.mjs` "THE PASSWORD TIE-BREAK" (the same on the emulators through `/api/daily`: the node, the ticket,
+  `every`, SHOW ALL, YOUR TABLE, the rebuild twice, an older deploy's write).
 
 ## THE REWARDS' art (THE VAULT — docs/vault.md)
 - **SAFECRACKER** (rare — the owner's APPROVED Grok art, `card-safecracker.png` → `assets/vault/pw/safecracker.webp`, 1280 × 720, converted only by

@@ -1,5 +1,5 @@
-// THE DAILY MODULE — THE SCREENS end to end (DM2 — docs/progression.md "THE DAILY MODULE — DM2"; the emulators + `DAILY_TEST=1 DAILY_TEST_PAIR=off node
-// scripts/serve.mjs <port> --emu`):   node e2e-daily.mjs "<browser>" ./shots-daily        (E2E_BASE=http://localhost:<port>; SHOTS=0)
+// THE DAILY MODULE — THE SCREENS end to end (DM2 — docs/progression.md "THE DAILY MODULE — DM2"; the emulators + `DAILY_TEST=1 DAILY_TEST_PAIR=off
+// DAILY_TEST_SET=password,coastclear,highrise,freefall,test node scripts/serve.mjs <port> --emu` — THIS SUITE's OWN DAY, on any date):   node e2e-daily.mjs "<browser>" ./shots-daily        (E2E_BASE=http://localhost:<port>; SHOTS=0)
 // THE DOCK BUTTON (the title preview: off → no button, the pill's 3 old icons; WAITING + the count; ALL DONE + the check) → the REAL app on the
 // emulators: WAITING · 3 (THE PASSWORD, COAST CLEAR + DAILY_TEST's fake = the FAKE 3rd daily) → THE DAILY SCREEN (TODAY's tickets, SCORES: a
 // friend who played shows PLAYED, never the score) → THE ONE-TIME HINT once (DFIX3: one line under the real board; gone on the first number; seen on
@@ -14,6 +14,7 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 process.env.DAILY_TEST ||= '1';   // (this process calls /api/daily directly for BOBBY — the dailies open as on the test server)
+process.env.DAILY_TEST_SET ||= 'password,coastclear,highrise,freefall,test';   // (THE PASSWORD TIE-BREAK pass, Dec 15 — THIS SUITE's OWN DAY, on any date: the server under test takes the SAME value (the command above); the list under PAIR=off alone grew to 7 when SIDEWAYS' go-live date passed — past the phone's six rows)
 process.env.DAILY_TEST_PAIR ||= 'off';   // (THE SLOT ORDER FIX, Dec 10: BOBBY plays COAST CLEAR in-process — THE PAIR off here as on its server, docs/testing.md "THE PAIR + THE BROWSER TESTS": TESTS ARE NEVER DATE-BOUND; it failed on the first GLOW WORDS day)
 import { createHarness } from './kit/harness.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -38,6 +39,7 @@ let W1 = '', W2 = '', MISS = '';
 // red twice). The suite PLAYS these three; any other live daily is credited to ALICE on the server just before her last finish, so THE SWEEP still means all of them.
 const PLAYS = ['password', 'coastclear', 'test'];
 let LIVE = [], N = 0, OTHERS = [];
+const SET = process.env.DAILY_TEST_SET.split(',');
 /** the day's pair the SERVER judges from (its stored pair — never recomputed here: the server's own memo + THE DAILY SECRET decide) */
 async function words() {
   [W1, W2] = (await pwDay(day)).words;
@@ -125,6 +127,8 @@ await H.run(async () => {
     log(`BOBBY's COAST CLEAR: ${cf.score} (1 spot)`); }
   if (!(await dailyTestMode(A.page))) H.fail(DAILY_MODE_FIX);   // (CITY G: the evening "red" — a server without DAILY_TEST=1)
   LIVE = ((await today(A.page)).dailies || []).map(x => x.id); N = LIVE.length; OTHERS = LIVE.filter(id => !PLAYS.includes(id));
+  // (THIS SUITE's OWN DAY: the server must list exactly DAILY_TEST_SET's dailies — a server started without it lists whatever the calendar has)
+  if (LIVE.join() !== SET.filter(id => LIVE.includes(id)).join() || LIVE.length !== SET.length) H.fail(`the server's daily list is [${LIVE.join(', ')}] — this suite plays its OWN day: restart the test server with DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_SET=${SET.join(',')} node scripts/serve.mjs <port> --emu`);
   ok(PLAYS.every(id => LIVE.includes(id)), `the server's live list holds the suite's three dailies (${LIVE.join(', ')})`);
   log(`THE LIVE LIST: ${N} dailies (${LIVE.join(', ')})`);
   await waitFor(A.page, `(() => { const t = document.querySelector('.nd-tab-daily'); return t && !t.hidden; })()`, 'the DAILY button', 20000);

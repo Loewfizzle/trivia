@@ -341,3 +341,86 @@ test('FIXES R2 — TAP A TICKET: `ended` = YOUR OWN finished run of today (the e
   const tk1 = await val('uids/pw-tk1');
   assert.equal(await val(`${base}/r/${tk1}`), 206, 'the score as it was');
 });
+
+// ---------------------------------------------------------------- THE PASSWORD TIE-BREAK (the owner, Dec 15 — docs/password.md "THE TIE-BREAK")
+import { tableFor } from '../../js/daily/today-logic.js';
+import { TIE_V } from '../../js/core/every.js';
+
+test('THE PASSWORD TIE-BREAK — the reported case on the server: 9 guesses @ 4:14 finished first vs 9 @ 3:09 finished later → the 3:09 run is 1ST on EVERYONE, the ticket\'s place and YOUR TABLE (the SERVER\'s stamps, never the finish call\'s clock); a time tie → the earlier run end; THE REBUILD from the stored records, twice = the same', async () => {
+  const T0 = NOW + 63 * DAY, day = streakDay(T0), base = `dly/password/${day}`;   // (a day no other test plays)
+  const users = ['tb-slow', 'tb-fast', 'tb-tia', 'tb-tib'];
+  for (const u of users) await ensure(u, u.slice(3).toUpperCase() + 'ONE', T0 - 7 * DAY);
+  const pid = {}; for (const u of users) pid[u] = await val(`uids/${u}`);
+  const [W1, W2] = await wordsFor(day);
+  const miss = blank([W1, W2]);
+  const D = (u, body, at) => dailyAction(u, { game: 'password', day, ...body }, at);
+  // a clean crack in `n` guesses (misses, then the word, on each door) whose LAST guess lands `ms` after its start; the finish call at `finAt`
+  const run = async (u, at, ms, finAt, n = 9) => {
+    await D(u, { action: 'start' }, at);
+    const words = [...Array(n - 5).fill(miss), W1, miss, miss, miss, W2];
+    for (let i = 0; i < words.length; i++) await D(u, { action: 'guess', word: words[i] }, i === words.length - 1 ? at + ms : at + (i + 1) * 1000);
+    return D(u, { action: 'finish' }, finAt);
+  };
+  // SLOW plays first: 9 guesses in 4:14. FAST plays later: 9 guesses in 3:09 — and its finish call lands two hours after its last guess (a dropped line)
+  const fs = await run('tb-slow', T0, 254_000, T0 + 255_000);
+  assert.equal(fs.score, 9); assert.equal(fs.counted, true);
+  const ff = await run('tb-fast', T0 + 600_000, 189_000, T0 + 600_000 + 2 * 3600_000);
+  assert.equal(ff.score, 9);
+  let t = await val(`${base}/t`);
+  assert.equal(t.tk, TIE_V, 'the node says its rows carry their times');
+  assert.deepEqual(t.rows.map(r => [r.k, r.s, r.t, r.at]), [[pid['tb-fast'], 9, 189_000, T0 + 600_000 + 189_000], [pid['tb-slow'], 9, 254_000, T0 + 254_000]],
+    'the faster run 1ST; t = the server\'s start stamp → its finish stamp; at = the run\'s own end, never the finish call\'s clock');
+  // the ticket's place
+  const LATE = T0 + 3 * 3600_000;
+  const ts = await dailyAction('tb-slow', { action: 'today' }, LATE), tf = await dailyAction('tb-fast', { action: 'today' }, LATE);
+  assert.deepEqual(ts.place.password, { p: 2, n: 2 }, 'SLOW: 2ND OF 2 TODAY'); assert.deepEqual(tf.place.password, { p: 1, n: 2 }, 'FAST: 1ST OF 2 TODAY');
+  assert.equal(ts.dailies.find(d => d.id === 'password').tie, 1, 'the row says: a tie daily (its places are never shared)');
+  assert.deepEqual(ts.tie.password, { t: 254_000, at: T0 + 254_000 }, 'your own verified time rides with `today`');
+  // EVERYONE (+ SHOW ALL: the same kept rows)
+  for (const body of [{ action: 'every' }, { action: 'every', all: ['password'] }]) {
+    const ev = (await dailyAction('tb-slow', body, LATE)).every.password;
+    assert.deepEqual(ev.rows.map(r => [r.n, r.rank, r.v]), [['FASTONE', 1, 9], ['SLOWONE', 2, 9]], 'EVERYONE · TODAY: the 3:09 run above the 4:14 run');
+    assert.ok(ev.rows.every(r => !('t' in r) && !('at' in r) && !('k' in r)), 'a public row carries no time stamp, no pid');
+  }
+  // YOUR TABLE: friends both ways → the friend's score comes with ITS verified time; the phone's table = the list's order
+  await ref(`pfr/${pid['tb-slow']}/f/${pid['tb-fast']}`).set(T0); await ref(`pfr/${pid['tb-fast']}/f/${pid['tb-slow']}`).set(T0);
+  const t2 = await dailyAction('tb-slow', { action: 'today' }, LATE + 1e3);
+  assert.deepEqual(t2.friends[pid['tb-fast']].password, { score: 9, t: 189_000, at: T0 + 600_000 + 189_000 });
+  const tb = tableFor(t2, 'password', { me: { pid: pid['tb-slow'], name: 'SLOW' }, names: { [pid['tb-fast']]: 'FAST' }, better: 'low' });
+  assert.deepEqual(tb.rows.map(r => [r.name, r.place]), [['FAST', 1], ['SLOW', 2]], 'YOUR TABLE: FAST 1ST, SLOW 2ND (was: both 1ST)');
+  assert.equal(tb.line, '2ND OF 2 AT YOUR TABLE');
+  const t3 = await dailyAction('tb-fast', { action: 'today' }, LATE + 1e3);
+  assert.equal(tableFor(t3, 'password', { me: { pid: pid['tb-fast'] }, better: 'low' }).line, '1ST OF 2 AT YOUR TABLE');
+  // a friend's time only with their score — before YOU have played: { done } alone (the score's own rule)
+  await ref(`pfr/${pid['tb-tia']}/f/${pid['tb-fast']}`).set(T0);
+  const t4 = await dailyAction('tb-tia', { action: 'today' }, LATE + 2e3);
+  assert.deepEqual(t4.friends[pid['tb-fast']].password, { done: true }); assert.ok(!t4.tie);
+
+  // A TIE ON THE TIME TOO → the earlier finish of the day = the run's own end: TIA's run ended first, her finish call landed AFTER TIB's
+  await run('tb-tia', LATE + 10_000, 300_000, LATE + 10_000 + 900_000);          // ends at LATE + 310 s; the call at LATE + 910 s
+  await run('tb-tib', LATE + 20_000, 300_000, LATE + 20_000 + 301_000);          // ends at LATE + 320 s; the call at LATE + 321 s
+  t = await val(`${base}/t`);
+  assert.deepEqual(t.rows.map(r => r.k), [pid['tb-fast'], pid['tb-slow'], pid['tb-tia'], pid['tb-tib']], '3:09 · 4:14 · then the two 5:00 runs — the one that ENDED first ahead');
+  assert.deepEqual(t.rows.slice(2).map(r => r.t), [300_000, 300_000]);
+
+  // THE REBUILD: the node as the code BEFORE this pass left it (no times, no mark, the earlier finish CALL first) → the first read puts it right
+  const END = LATE + 3600_000;
+  const before0 = { v: 1, rows: [{ k: pid['tb-slow'], s: 9, at: T0 + 255_000 }, { k: pid['tb-tib'], s: 9, at: LATE + 321_000 }, { k: pid['tb-tia'], s: 9, at: LATE + 910_000 }, { k: pid['tb-fast'], s: 9, at: T0 + 600_000 + 2 * 3600_000 }] };
+  await ref(`${base}/t`).set(before0);
+  const ev1 = (await dailyAction('tb-tib', { action: 'every' }, END)).every.password;
+  assert.deepEqual(ev1.rows.map(r => r.n), ['FASTONE', 'SLOWONE', 'TIAONE', 'TIBONE'], 'the first read after the deploy: the order is right at once');
+  const rebuilt = await val(`${base}/t`);
+  assert.deepEqual(rebuilt, t, 'the rebuilt node = the node the new code writes at each finish (from the stored records alone)');
+  await dailyAction('tb-tib', { action: 'every' }, END + 1e3); await dailyAction('tb-slow', { action: 'today' }, END + 1e3);
+  assert.deepEqual(await val(`${base}/t`), rebuilt, 'run twice = the same node');
+  assert.deepEqual((await dailyAction('tb-slow', { action: 'today' }, END + 2e3)).place.password, { p: 2, n: 4 });
+  // an older deploy's write (it drops the mark + the times) → rebuilt again on the next read; a retried finish changes nothing
+  await ref(`${base}/t`).set({ v: 1, rows: rebuilt.rows.map(({ t: _t, ...r }) => r).reverse() });
+  assert.deepEqual((await dailyAction('tb-fast', { action: 'today' }, END + 3e3)).place.password, { p: 1, n: 4 });
+  assert.deepEqual(await val(`${base}/t`), rebuilt);
+  const again = await D('tb-fast', { action: 'finish' }, END + 4e3);
+  assert.equal(again.again, true); assert.deepEqual(await val(`${base}/t`), rebuilt, 'a retried finish: the same node');
+  // the cartridge's hook itself: the two server stamps, nothing else; no start / no finish stamp → no time (the row sorts after the timed ones)
+  assert.deepEqual(PW_DAILY.tie({ record: { g: {}, e: 5000 }, startedAt: 2000 }), { t: 3000, at: 5000 });
+  assert.equal(PW_DAILY.tie({ record: { g: {} }, startedAt: 2000 }), null); assert.equal(PW_DAILY.tie({ record: { e: 5000 }, startedAt: 0 }), null); assert.equal(PW_DAILY.tie({}), null);
+});

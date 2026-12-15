@@ -1844,3 +1844,18 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - A RED /api CASE THAT STOPS THE CLOUD JOB IS FIXED FIRST, before any other pass — never by loosening a check (Dec 2) → docs/games/plan.md.
 - THE UNIT JOB INSTALLS NOTHING (FIXES R1): a `tests/*.test.mjs` unit test never imports a file that reaches `api/_lib/fb.js` (or any package) — a server file's pure half gets its own module (`tests/unit-imports.test.mjs`).
 - THE PAGES LOAD (FIXES R1 — /admin shipped dead): every shipped file parses (`tests/parse-all.test.mjs`) + the smoke test loads /, /admin, /board, /lab, /daychart in Chromium + WebKit (`kit/page-loads.mjs`).
+
+## THE PASSWORD TIE-BREAK (Dec 15 2026 — docs/games/passes/password-tiebreak.md)
+- Unit: `node --test tests/password-tiebreak.test.mjs` (the reported case on EVERYONE + YOUR TABLE, a time tie → the earlier finish, an old row
+  with no time after a timed one, the rebuild + its cut, the place past the kept top, the other dailies unchanged, `runTime`).
+- **e2e-daily PLAYS ITS OWN DAY — `DAILY_TEST_SET`** (this pass's GROUP 0 — a date-bound red): under `DAILY_TEST_PAIR=off` alone the server's
+  list grew to SEVEN dailies the day SIDEWAYS' go-live date passed (Dec 14) — one more than any real day has and than the phone's six rows
+  (`today-logic.js#MAX_ROWS`): "WAITING · 6 (the server's live list: 7)" + "THE SWEEP meter of 7" went red by the calendar alone (2 of 176;
+  the cloud never runs this suite). The fix: a test-only set — `DAILY_TEST=1` + **`DAILY_TEST_SET=a,b,c`** (`api/_lib/dailies.js#liveFor` —
+  testingEnv, never on Vercel): the day's list = the named live dailies, on any date. The suite sets its own
+  (`password,coastclear,highrise,freefall,test`) and STOPS with the command to use when its server lists anything else:
+  `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_SET=password,coastclear,highrise,freefall,test node scripts/serve.mjs <port> --emu`.
+  The other daily suites are unchanged by it (unset = every live daily).
+- `/api` (the emulators): `cd tests/integration && node --test password.test.mjs` — its last case plays the reported day through `/api/daily`
+  on a day of its own (the node, the ticket's place, `every` + SHOW ALL, YOUR TABLE both ways, a time tie, THE REBUILD twice, an older deploy's
+  write). Every clock is the test's own (`NOW + 63 days`): never date-bound.

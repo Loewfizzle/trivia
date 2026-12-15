@@ -14,7 +14,7 @@ import { dayWords, freezeSchedule, extendSchedule, reconcileSchedule, reorderAft
 import { dailySecret } from './daily-secret.js';
 import { streakDay, dayOf } from '../../js/core/streak.js';
 import { SCHEDULE_EPOCH } from './pw-day.js';
-import { runView, serverGuess, recordOf, canGuess, cleanWord, replay, shareRunOf, guessAgain, SCORE_MIN, SCORE_MAX } from '../../js/games/password/logic.js';
+import { runView, serverGuess, recordOf, canGuess, cleanWord, replay, shareRunOf, guessAgain, runTime, SCORE_MIN, SCORE_MAX } from '../../js/games/password/logic.js';
 
 const DATA = new URL('../_data/pw/', import.meta.url);
 let lists = null;
@@ -137,6 +137,14 @@ export const PW_DAILY = {
     if (!record || !day) return null;
     const r = replay(record, wordsOf(day, data), { startedAt });
     return r ? r.score : null;
+  },
+  /** THE TIE-BREAK (the owner, Dec 15 — docs/password.md): a tie on the score goes to the FASTER RUN → { t, at } from the SERVER's two stamps
+   *  alone — `t` = the run's time in ms (its start stamp s/{pid} → its finish stamp, the record's `e`: logic.js#runTime, the time the end
+   *  screen shows; never a phone's claim), `at` = that finish stamp (the next step: the earlier finish of the day) | null (no start / not
+   *  finished — the row sorts after the timed ones). The day's lists order by it (core/every.js#cmpRows): EVERYONE, YOUR TABLE, the ticket. */
+  tie({ record, startedAt } = {}) {
+    const e = Number(record && record.e), t = runTime(startedAt, e);
+    return e > 0 && Number(startedAt) > 0 ? { t, at: e } : null;
   },
   /** BOARD 2.0 B — SHARE TODAY's section: the finished run's marks + counts (logic.js#shareRunOf — never a word) */
   share({ record, day, startedAt, data } = {}) {

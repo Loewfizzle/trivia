@@ -398,6 +398,9 @@ word, avg: true }` (THE CONTRACT's optional table — `games/contract.js`). `ui/
 - The server half's optional pieces (THE DAILY MODULE's generic path — docs/progression.md "THE DROP A"): `begin` · `stash` · async `resume` /
   `verify` (+ `pid`, `base`, `T`) · `abandoned` / `abandon`. THE DROP's judge (`drop/judge.js`) is THE DAILY KIT's with `checkpoint` / `ppause` /
   `pause` / `resume` + `bind(driver)` (THE ROOM WINS' pause carries the run's freshest chunk).
+- **`tie({ record, startedAt }) → { t, at } | null`** (THE PASSWORD TIE-BREAK, Dec 15 — docs/password.md "THE TIE-BREAK"): a daily whose score
+  ties often names its TIE TIME (ms, lower first — from the SERVER's own stamps) and its finish stamp; the day's lists then order by it
+  (`js/core/tie-order.js`) and YOUR TABLE never shares its places. Only THE PASSWORD has one; a daily that packs its tie rule into its score needs none.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 

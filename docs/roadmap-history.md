@@ -3259,3 +3259,18 @@ guests who don't react. THE PACKAGE gives the door its feel; PART 1 is everythin
 - **THE CHECK:** the fresh-eyes reviewer (30 live shots + the changed props' tiles: eight rounds, a new reviewer each, to zero FAIL), THE EVENT LOG (unit + in the real page), THE
   LOUDNESS TABLE, a 68 s capture WITH SOUND (`--only=capture`: the tab's frames + the engine's master output), the bots (every house
   rule within ± 16 % of the plain night), THE PER-GAME BUDGET's sound lines (the whole game 8.98 MB on the wire of the owner's 12).
+
+## THE PASSWORD TIE-BREAK (Dec 15, 2026 — docs/games/passes/password-tiebreak.md; docs/password.md "THE TIE-BREAK"; RE-PUBLISH: NO)
+A player (Dec 14): on EVERYONE · TODAY 9 guesses @ 4:14 played first ranked above 9 guesses @ 3:09 — the list broke a tied score by the
+earlier finish, THE PASSWORD's own rule is the faster run. The owner (docs/games/plan.md): the FASTER RUN, then the earlier finish, then the
+pid — one order everywhere the daily shows a place; THE PENTHOUSE still shares its prize.
+- **ONE compare** (`js/core/tie-order.js` — `cmpTie` + `cmpRows`): the score → a tie daily's verified run time `t` (a row without one after
+  one with one) → the earlier finish → the pid. EVERYONE's kept rows (`core/every.js`) and YOUR TABLE (`today-logic.js#tableFor`) sort with it.
+- **The time is the server's:** `PW_DAILY.tie` = the start stamp → the record's finish stamp (`logic.js#runTime`); the row's `at` = the run's
+  own end, so a finish call that lands late ranks the same.
+- **YOUR TABLE:** `today` carries your time + each friend's with their score; a tie daily's places are distinct (was: both 1ST).
+- **THE REBUILD:** a day's node with no `tk` mark is rebuilt once from the stored scores + records at its first read (`retieTop`) — the
+  deploy day is right at once, a tied run the old order had cut from the top 50 comes back. Idempotent.
+- **Past the kept top** the ticket's place is never above the 50 kept rows (`placePast`); players out there on one score still share it.
+- **The other dailies:** COAST CLEAR · GLOW WORDS · THE DROP · JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS each pack their tie rule into
+  their score (or name none) — checked, nothing changed.

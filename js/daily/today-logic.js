@@ -12,6 +12,7 @@
 //   bestLine(id, s, lineOf)  → DAILY B: a DAILY BEST in its daily's own measure ('4 GUESSES' · '1:12' · '3:41' · '168 LANES')
 
 import { dayNum, dayOf } from '../core/streak.js';
+import { cmpTie, cmpRows } from '../core/tie-order.js';   // (THE PASSWORD TIE-BREAK: YOUR TABLE's order = EVERYONE's — ONE compare, never a copy)
 
 export const COUNTS_FROM_TOMORROW = 'COUNTS FROM TOMORROW';
 export const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED', NOT_COUNTED = 'NOT COUNTED TODAY';
@@ -65,22 +66,29 @@ export function ordinal(n) {
 /**
  * YOUR TABLE for one daily: you + your friends (the server's `table` — ≤ 12 of YOUR friends, never anyone else). A friend's SCORE only once
  * you have played (the server sends { done: true } before — "waiting" for you); a friend who hasn't played is WAITING; a same-day profile's
- * own result never ranks (the server leaves a friend's out; YOUR gated score shows, unranked). Places share ties (two on 7 = both 2ND).
+ * own result never ranks (the server leaves a friend's out; YOUR gated score shows, unranked). Places share FULL ties (two on 7 = both 2ND).
+ * THE PASSWORD TIE-BREAK (the owner, Dec 15): the order is EVERYONE's own (core/every.js — the score, then the run's verified time `t`, then
+ * the earlier finish `at`: the server sends both with a tie daily's scores — `today.tie[id]` yours, `friends[pid][id].t / .at` theirs); a TIE
+ * DAILY (its row says `tie` — THE PASSWORD) never shares a place: the pid settles a full tie, as on EVERYONE. Every other daily sends no
+ * time, so an equal score still shares its place.
  *   names: { pid: name } · me: { pid, name } · better: 'low' | 'high'
  */
 export function tableFor(today, id, { names = {}, me = {}, better = 'high' } = {}) {
   const t = today || {}, mine = has(t.mine, id) ? t.mine[id] : null, gated = !!(t.gated && t.gated[id]);
   const rows = [];
-  if (me.pid) rows.push({ pid: me.pid, name: me.name || 'YOU', score: mine, me: true, played: mine != null, waiting: mine == null, gated });
+  const tk = k => (k && k.t != null ? { t: k.t, ...(k.at != null ? { at: k.at } : {}) } : {});
+  if (me.pid) rows.push({ pid: me.pid, name: me.name || 'YOU', score: mine, me: true, played: mine != null, waiting: mine == null, gated, ...tk(t.tie && t.tie[id]) });
   for (const pid of t.table || []) {
     if (pid === me.pid) continue;
     const f = (t.friends && t.friends[pid] && t.friends[pid][id]) || null;
-    rows.push({ pid, name: names[pid] || 'FRIEND', score: f && f.score != null ? f.score : null, played: !!f, me: false, waiting: !f });
+    rows.push({ pid, name: names[pid] || 'FRIEND', score: f && f.score != null ? f.score : null, played: !!f, me: false, waiting: !f, ...tk(f) });
   }
-  const sign = better === 'low' ? 1 : -1;
-  const scored = rows.filter(r => r.score != null && !r.gated).sort((a, b) => sign * (a.score - b.score));
+  // (ONE compare: a tie daily → cmpRows (the pid last: distinct places); else cmpTie (0 = a full tie: the place is shared))
+  const tieDaily = list(t).some(d => d.id === id && d.tie), cmp = (tieDaily ? cmpRows : cmpTie)(better);
+  const key = r => ({ k: r.pid, s: r.score, t: r.t, at: r.at });
+  const scored = rows.filter(r => r.score != null && !r.gated).sort((a, b) => cmp(key(a), key(b)));
   let place = 0, prev = null;
-  scored.forEach((r, i) => { if (prev === null || r.score !== prev) { place = i + 1; prev = r.score; } r.place = place; });
+  scored.forEach((r, i) => { if (prev === null || cmp(key(prev), key(r)) !== 0) place = i + 1; prev = r; r.place = place; });
   // the order on screen: the ranked ones, then those who played (their score hidden until you play), then the waiting ones
   const rank = r => (r.place ? r.place : r.played ? 1e3 : r.gated ? 1e3 + 1 : 2e3);
   rows.sort((a, b) => rank(a) - rank(b) || (a.me ? -1 : b.me ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
