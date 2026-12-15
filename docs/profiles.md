@@ -171,7 +171,8 @@ username + the board id leave the server (server.test.mjs).
 - **The rules** (`database.rules.json`): `profiles/{pid}` is readable **one at a time by signed-in users** (the lobby + podium read a
   room-mate's profile by the pid on their seat), never the whole list and never signed out (it was `.read: true` at the top — a dump of
   every typed name). **Re-publish the rules in the Firebase console.**
-- **THE FLOOR — WHO GETS LISTED (PD-3 Group 0, the owner Nov 9; was the 3-match floor):** a profile is listed on any public board only from
+- **THE FLOOR — WHO GETS LISTED (PD-3 Group 0, the owner Nov 9; was the 3-match floor):** (THE BOARD's boards only — the dailies' lists, EVERYONE ·
+  THE RACE · a daily's week, show a player from their FIRST counted daily: THE PLAYERS' PASS, docs/progression.md "EVERYONE ON SCORES") a profile is listed on any public board only from
   its **3rd COUNTED PLAY** — a counted ROOM match (2+ players), a counted DAILY finish (THE THROWAWAY GATE's `counts` — `core/streak.js#countsOn`),
   or — **THE PROOF PASS, Nov 20: A VERIFIED SOLO RUN IS A COUNTED PLAY** (the owner: a friend's account played JAYWALK solo for two days and
   never appeared) — a SOLO run THE SERVER replayed itself from the player's proof node AND counted: JAYWALK (`api/_lib/jaywalk.js#verifyNode`),

@@ -46,11 +46,14 @@ export function openWeekPoints({ target = {}, face = null, me = false, name = ''
   const ready = api('daily', { action: 'weekPoints', ...(ask.id ? { id: ask.id } : ask.pid ? { pid: ask.pid } : {}) })
     .then(r => { if (!r || !Array.isArray(r.days)) throw new Error('no points'); return r; })
     .then(r => { afterTap(() => { if (closed) return; if (!face) dress(r.face || (me ? null : { n: name })); fill(r); }); return r; },
-      e => { afterTap(() => { if (closed) return; body.removeAttribute('aria-busy'); body.replaceChildren(h('p.dy-quiet.dy-wp-down', 'The week is resting. Try again in a minute.')); }); throw e; });
+      e => { afterTap(() => { if (closed) return; body.removeAttribute('aria-busy'); body.replaceChildren(h('p.dy-quiet.dy-wp-down', e && e.status === 404 ? 'Not in this week’s race any more.' : 'The week is resting. Try again in a minute.')); }); throw e; });
   ready.catch(() => {});
 
   function fill(r) {
     body.removeAttribute('aria-busy');
+    // (THE FRESH-EYES REVIEW #6: the week is the SERVER's — a list kept from before Monday 4 am names the old one; the answer's own week wins)
+    const k = s.el.querySelector('.sh-t small');
+    if (k && r.week && r.week !== week) k.textContent = `THE RACE · ${weekLabel(r.week)}`;
     const games = h('ol.dy-wp-games', { 'aria-label': 'Points by daily, the whole week' }, ...(r.games || []).map(g => {
       const ink = nameInkOf(g.ticket || g.id, 'night'), none = g.p == null;
       return h(`li.dy-wp-g${none ? '.is-none' : ''}`, { style: { '--tk': ink }, dataset: { id: g.id }, 'aria-label': `${g.name}: ${none ? 'not played this week' : ptsOf(g.p)}` },

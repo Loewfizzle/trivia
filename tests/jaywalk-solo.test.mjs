@@ -295,7 +295,7 @@ test('HOW TO PLAY + YOUR TABLE: the rules IN ui/help.js since THE GO-LIVE PASS (
   const v = read('js/games/jaywalk/victory.js'), eb = read('js/ui/end-board.js');
   assert.doesNotMatch(v, /action: 'table'|function yourTable/);
   assert.match(read('js/games/jaywalk/index.js'), /export const END_BOARD = Object\.freeze\(\{ b: 'jaywalk-solo', word: 'LANES', avg: true \}\);/);
-  assert.match(eb, /A\.api\('profile', \{ action: 'table', b \}\)/); assert.match(eb, /SB\.m\.stripFor\(SB\.K, face\(r\), \{ friend: false \}\)/, 'slim cards — the one strip system');
+  assert.match(eb, /A\.api\('profile', \{ action: 'table', b \}\)/); assert.match(eb, /SB\.m\.stripFor\(SB\.K, face\(r\)\)/, 'slim cards — the one strip system (THE PLAYERS\' PASS: no friend option — tests/friend-mark.test.mjs)');
   assert.match(eb, /SB\.K\.liveList\(list, \{ label: 'end-board' \}\)/, 'THE LIVE LANE');
   const fr = read('api/_lib/friends.js');
   assert.match(fr, /const pids = \[pid, \.\.\.tablePids\(await node\(pid\), pid, null, now\)\];/, 'the server reads YOUR OWN friends list — never ids from the phone');

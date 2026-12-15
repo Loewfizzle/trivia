@@ -352,6 +352,8 @@ dly/{game}/{day}/t: { v: 1, rows: [{ k: pid, s: score, at?, e? }] }   ← DFIX5 
                                           THE PASSWORD TIE-BREAK (Dec 15): a TIE DAILY's node = { v: 1, tk: 1, rows: [{ k, s, t: the run's verified time (ms),
                                           at: the run's own finish stamp, e? }] } — ONE order (js/core/tie-order.js: score → lower t → earlier at → pid);
                                           a node with no `tk` is rebuilt once from r/ − x/ + each record's time (s/ + p/) — docs/password.md "THE TIE-BREAK".
+                                          THE PLAYERS' PASS (Dec 15): COAST CLEAR is a TIE DAILY too — its `t` = the EXACT run time (its record replayed on
+                                          the day's board: the clock + 30 s a spot + 15 s a pause) — docs/coastclear.md "THE TIE-BREAK".
 dly/{game}/{day}/e/{pid}: extra        ← DFIX5 — a cartridge's EXTRA for a finished run, from the SERVER's record (COAST CLEAR: { sp: spots } — the spot icons)
 dly/{game}/{day}/x/{pid}: 1 | 2 | ms   ← 2 = HELD for review · a time = a held day being counted (THE RELEASE: taken away with h + n in one update). DM1 — a NON-COUNTING result (THE THROWAWAY GATE / a pre-reset start): out of h/, n, t, YOUR TABLE, THE BOARD
                                           (Nov 28 — a HELD day too: the next HONEST try of a `tries` daily swaps the claim and clears it — api/daily.js `swap`)
@@ -549,6 +551,7 @@ Mirrored as `state.gv` (room.js listen). A refused vote = the quiet `late-vote`.
 ## week/ + progress/champion — THIS WEEK (Nov 29, server only but `progress/champion/pub`; docs/progression.md "THIS WEEK + THE CHAMPION")
 ```
 week/{wk}: { r: { [pid]: { t (the week's DAILY POINTS), at (when that total was reached) } }, b: { [game]: { [pid]: { s, at, e? } } }, full?: 1 (the backfill built it whole) }
+            (THE PLAYERS' PASS — THE POINTS BREAKDOWN reads ONE player's stats + their `r/{pid}/t`, never this node whole; it rewrites the copy only when it is BEHIND the stats — docs/progression.md)
 progress/champion: { pid, pub: { id (a BOARD id), week (the week won), pts, at } }   ← pub readable signed in; the whole node the server's
 pstats/{pid}/dp/w/{wk}: { t, g, at, b: { [game]: { s, at, e? } } }                   ← THE TRUTH (the finish's transaction); week/ is its copy
 ```

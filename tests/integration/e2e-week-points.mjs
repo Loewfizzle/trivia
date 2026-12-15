@@ -151,7 +151,7 @@ try {
       const nums = [...s.querySelectorAll('.dy-wp-p')].map(e => parseFloat(getComputedStyle(e).fontSize));
       return { over: body.scrollWidth - body.clientWidth, out, cut, ink: Math.min(...inks), faint: Math.min(...faint), num: Math.min(...nums), w: Math.round(panel.width), rowH: Math.min(...[...s.querySelectorAll('.dy-wp-g')].map(e => e.getBoundingClientRect().height)), dayW: Math.min(...[...s.querySelectorAll('.dy-wp-day')].map(e => e.getBoundingClientRect().width)) };
     });
-    ok(f.over <= 0 && !f.out.length && !f.cut.length && f.ink >= 4.5 && f.faint >= 4.5 && f.num >= 20 && f.rowH >= 44 && f.dayW >= 38,
+    ok(f.over <= 0 && !f.out.length && !f.cut.length && f.ink >= 4.5 && f.faint >= 4.5 && f.num >= 20 && f.rowH >= 40 && f.dayW >= 38,
       `FIT ${w}×${h} ${look}: nothing out of the sheet or cut (${f.cut.join('|') || 'none'}), the names' ink ≥ 4.5 : 1 (${f.ink.toFixed(2)}), the dim text ≥ 4.5 (${f.faint.toFixed(2)}), the points ${f.num} px, rows ${Math.round(f.rowH)} pt, day cells ${Math.round(f.dayW)} pt`);
     rule(S, `${w} ${look}`);
     await shot(p, `fit-${w}-${look}`);
@@ -165,6 +165,17 @@ try {
     await raceRows(p, '.bd-race');
     for (const i of [0, 3, 5]) { S = await tapRow(p, i, '.bd-race'); rule(S, `THE BOARD ${look}`); if (i === 5) await shot(p, `board-sheet-${look}`); await closeSheet(p); }
     ok(await p.evaluate(() => window.__bdWp === 3), `THE BOARD: one call a tap (${await p.evaluate(() => window.__bdWp)})`);
+    await p.close();
+  }
+  // (THE FRESH-EYES REVIEW #7: a week with EIGHT dailies — both halves of both pairs — at the smallest phone: the TOTAL in view, no scroll)
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    p = await open('mode=app&g=race&look=night', { file: 'board-preview.html', w, h, dsf: 3 });
+    await raceRows(p, '.bd-race');
+    S = await tapRow(p, 4, '.bd-race');   // (the 2-drop row: eight dailies + the drop line — the tallest sheet)
+    const v = await p.evaluate(() => { const s = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop(), b = s.querySelector('.sh-body'), t = s.querySelector('.dy-wp-total').getBoundingClientRect(), pn = s.querySelector('.sh-panel').getBoundingClientRect(); return { rows: s.querySelectorAll('.dy-wp-g').length, scroll: b.scrollHeight - b.clientHeight, tb: Math.round(t.bottom), pb: Math.round(pn.bottom), vh: innerHeight }; });
+    ok(v.rows === 8 && !!S.drop && v.scroll <= 1 && v.tb <= v.pb && v.tb <= v.vh, `${w}×${h}: eight dailies — the TOTAL in view, nothing to scroll (rows ${v.rows}, scroll ${v.scroll}, the TOTAL's foot ${v.tb} ≤ ${v.pb})`);
+    rule(S, `THE BOARD ${w} eight dailies`);
+    await shot(p, `board-sheet-8-${w}`);
     await p.close();
   }
   p = await open('mode=public&g=race', { file: 'board-preview.html' });

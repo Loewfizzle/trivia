@@ -18,7 +18,7 @@ import { ApiError } from './http.js';
 
 const CACHE_MS = 15_000, MARGIN = 10;
 let kept = null;   // { wk, at, node }
-export function forgetWeek() { kept = null; }
+export function forgetWeek() { kept = null; ids = null; }
 async function weekNode(wk, now) {
   if (kept && kept.wk === wk && now - kept.at >= 0 && now - kept.at < CACHE_MS) return kept.node;
   const node = (await val(`week/${wk}`)) || {};
@@ -160,23 +160,31 @@ export async function weekView({ pid, now = Date.now(), games = [] }) {
 }
 
 // ---------------------------------------------------------------- THE POINTS BREAKDOWN (THE PLAYERS' PASS, Dec 15 — docs/progression.md)
-/** a RACE row's board id → its pid: this week's race only (week/{wk}/r — the copy THE RACE lists; the keys only matter), kept ~15 s an instance
- *  like the week's node (a warm `week` call's node is used as it is) — the id map built once per read, never a per-tap scan */
-let ids = null;   // { wk, at, map: Map(bid → pid) }
+/** a RACE row's board id → its pid: this week's race only (week/{wk}/r — the copy THE RACE lists), kept ~15 s an instance like the week's node (a
+ *  warm `week` call's node is used as it is) — the id map built once per read, never a per-tap scan; a miss reads the race again ONCE (a player
+ *  who just joined it). THE FRESH-EYES REVIEW #3: only the rows a phone can be SHOWN — THE RACE's top RACE_SHOW + the hidden-profile margin
+ *  (DON'T COUNT out first) — never anyone deeper in the race (their days are nobody's to read). You + your friends come by their own routes. */
+let ids = null;   // { wk, at, r, map: Map(bid → pid) }
 export function forgetRaceIds() { ids = null; }
-async function raceIdMap(wk, now) {
-  if (ids && ids.wk === wk && now - ids.at >= 0 && now - ids.at < CACHE_MS) return ids.map;
-  const r = kept && kept.wk === wk && now - kept.at >= 0 && now - kept.at < CACHE_MS ? kept.node.r : await val(`week/${wk}/r`);
-  const map = new Map(Object.keys(r || {}).filter(isPid).map(k => [boardId(k), k]));
-  ids = { wk, at: now, map };
-  return map;
+async function raceNode(wk, now, fresh = false) {
+  if (!fresh && ids && ids.wk === wk && now - ids.at >= 0 && now - ids.at < CACHE_MS) return ids;
+  const r = !fresh && kept && kept.wk === wk && now - kept.at >= 0 && now - kept.at < CACHE_MS ? kept.node.r : await val(`week/${wk}/r`);
+  ids = { wk, at: now, r: r || {}, map: new Map(Object.keys(r || {}).filter(isPid).map(k => [boardId(k), k])) };
+  return ids;
+}
+async function raceShown(bid, wk, now, nc) {
+  let R = await raceNode(wk, now);
+  if (!R.map.has(bid)) R = await raceNode(wk, now, true);
+  const pid = R.map.get(bid);
+  if (!pid) return null;
+  return raceRows(R.r, { out: nc }).slice(0, RACE_SHOW + MARGIN).some(x => x.k === pid) ? pid : null;
 }
 /**
  * THE POINTS BREAKDOWN — ONE player's week of THE RACE, by daily and by day (js/core/week-points.js#pointsOf — the same stats + the same rule THE
  * RACE is written from): `target` = { id } (a RACE row's board id — a STRANGER only this way, and only one on this week's race with a public face,
  * never a DON'T COUNT account) · { pid } (YOUR TABLE's rows: one of YOUR friends — pfr/{you}/f — or you) · {} (you).
- * READS: that player's own nodes only — pstats/{pid}/dp/d (the kept days) + dp/w/{wk} + their copy's total (week/{wk}/r/{pid}/t) — never week/{wk}
- * whole (the id map: the race's keys, cached as above). THE COPY HEALS: the stats are the truth; when THE RACE's copy holds a LOWER total (a copy
+ * READS: that player's own nodes only — pstats/{pid}/dp (ONE snapshot: the kept days + the two weeks) + their copy's total (week/{wk}/r/{pid}/t) —
+ * never week/{wk} whole (the id map: the race's rows, cached as above). THE COPY HEALS: the stats are the truth; when THE RACE's copy holds a LOWER total (a copy
  * write lost after a finish) it is written again from them — what a finish sent again does (weekly.js#weekPaths) — so the row and the sheet agree.
  * → { week, day, face | null, me?, games: [{ id, p | null }], days: [{ d, t, c }], drop: { n, t }, total, sum?, other? } — NEVER a pid
  */
@@ -186,19 +194,20 @@ export async function pointsView({ pid, target = {}, now = Date.now(), games = [
   let who = null;
   if (target.id != null) {
     const bid = String(target.id);
-    who = bid === boardId(pid) ? pid : /^[0-9a-f]{16}$/.test(bid) ? (await raceIdMap(wk, now)).get(bid) || null : null;
-    if (who && who !== pid && nc.has(who)) who = null;
+    who = bid === boardId(pid) ? pid : /^[0-9a-f]{16}$/.test(bid) ? await raceShown(bid, wk, now, nc) : null;
   } else if (target.pid != null) who = String(target.pid) === pid ? pid : isPid(String(target.pid)) && pfr && pfr[String(target.pid)] ? String(target.pid) : null;
   else who = pid;
   if (!who) throw new ApiError(404, 'not_found', 'That player isn’t in this week’s race.');
-  const [d, W, copyT, faces] = await Promise.all([val(`pstats/${who}/dp/d`), val(`pstats/${who}/dp/w/${wk}`), val(`week/${wk}/r/${who}/t`), publicFaces([who])]);
+  // (THE FRESH-EYES REVIEW #1: the stats as ONE snapshot — the kept days + the week read together, never a day newer than its week)
+  const [dp0, copyT, faces] = await Promise.all([val(`pstats/${who}/dp`), val(`week/${wk}/r/${who}/t`), publicFaces([who])]);
   const face = faces[who] || null;
   // (a stranger with no public face — the boards' opt-out, the admin's hide — is never on THE RACE: never here either)
   if (who !== pid && target.id != null && !face) throw new ApiError(404, 'not_found', 'That player isn’t in this week’s race.');
-  const dp = { d: d || {}, w: W ? { [wk]: W } : {} };
+  const W = dp0 && dp0.w && dp0.w[wk], dp = { d: (dp0 && dp0.d) || {}, w: W ? { [wk]: W } : {} };
   const b = pointsOf(dp, wk, { games });
   // (only a copy BEHIND the stats: a week's RACE total never goes down, so a copy AHEAD means this read met a finish mid-way — never written back over)
-  if (b.total > (Number(copyT) || 0)) { await ref('/').update(weekPaths(who, dp, wk)).then(forgetWeek).catch(e => console.warn('race copy heal', e && e.message)); }
+  // (…and the copy read once more right before the write: a finish that landed meanwhile wrote its own, newer copy — never written over)
+  if (b.total > (Number(copyT) || 0) && b.total > (Number(await val(`week/${wk}/r/${who}/t`).catch(() => Infinity)) || 0)) { await ref('/').update(weekPaths(who, dp, wk)).then(forgetWeek).catch(e => console.warn('race copy heal', e && e.message)); }
   const pubFace = face ? { id: face.id, n: face.n, a: face.a, c: face.c, r: face.r, l: face.l, cd: face.cd, es: face.es, tb: face.tb, g: face.g, ...(face.cw ? { cw: face.cw } : {}) } : null;
   return { week: wk, day: streakDay(now), face: pubFace, ...(who === pid ? { me: 1 } : {}), ...b };
 }

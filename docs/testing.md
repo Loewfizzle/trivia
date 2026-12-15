@@ -1859,3 +1859,17 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - `/api` (the emulators): `cd tests/integration && node --test password.test.mjs` — its last case plays the reported day through `/api/daily`
   on a day of its own (the node, the ticket's place, `every` + SHOW ALL, YOUR TABLE both ways, a time tie, THE REBUILD twice, an older deploy's
   write). Every clock is the test's own (`NOW + 63 days`): never date-bound.
+
+## THE PLAYERS' PASS (Dec 15 2026 — docs/games/passes/players-pass.md)
+- Unit: `tests/week-points.test.mjs` (THE RULE CHECK — the rows − the drop = the TOTAL = `raceTotal`: 7 days / 2 drops, 6 / 1, 5, 3, a pair, a
+  released day, a raised try; the wiring: no pid, the phone sums nothing) · `tests/friend-mark.test.mjs` (no friend option in the slim card builders
+  or any caller) · `tests/coastclear-tiebreak.test.mjs` (two clears on 1:19 → the faster exact time 1ST on EVERYONE + YOUR TABLE) ·
+  `tests/password-tiebreak.test.mjs` + its row-line case.
+- `/api` (the emulators, one suite at a time — two at once wipe each other's nodes): `daily-week.test.mjs` "THE POINTS BREAKDOWN" (every RACE row's
+  sheet = its row; YOU / a friend / a stranger's pid refused / DON'T COUNT; the copy heal both ways) · `coastclear.test.mjs` "THE PLAYERS' PASS"
+  (the node, the ticket, YOUR TABLE, `every`, the rebuild twice) · `password.test.mjs` (a public row now carries `t`, never `at` / a pid).
+- Browser: **`node tests/integration/e2e-week-points.mjs "<browser>" [./shots]`** (any static server; `E2E_BASE`; `SHOTS=0`) — the previews
+  (`daily-preview.html` · `board-preview.html?mode=app` — its `/api/daily` shim; both answer `weekPoints` from `week-sample.js#weekPointsSample`,
+  each row's week made so its RACE total IS the row's): every slim card list without "FRIEND"; THE PASSWORD's rows "N GUESSES · m:ss" at
+  375 / 390 / 430 (`&pwt=1` — the preview's run times, a lockout + a past-an-hour row); every RACE row tapped on THIS WEEK + THE BOARD → the
+  sheet's TOTAL = the row; the FIT at 375 / 390 / 402 / 430 / 1440, night + day (the inks ≥ 4.5 : 1 on THE SHEET); /board public: no tap.

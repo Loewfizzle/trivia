@@ -3274,3 +3274,15 @@ pid — one order everywhere the daily shows a place; THE PENTHOUSE still shares
 - **Past the kept top** the ticket's place is never above the 50 kept rows (`placePast`); players out there on one score still share it.
 - **The other dailies:** COAST CLEAR · GLOW WORDS · THE DROP · JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS each pack their tie rule into
   their score (or name none) — checked, nothing changed.
+
+## THE PLAYERS' PASS — the dailies (Dec 15, 2026 — docs/games/passes/players-pass.md; RE-PUBLISH: NO)
+Players asked; the owner's five decisions (docs/games/plan.md "THE PLAYERS' PASS").
+- **THE POINTS BREAKDOWN** (docs/progression.md): a RACE row's tap → THE SHEET — the player's card, each daily's points over the WHOLE week ("—" =
+  not played), MON–SUN with the dropped days dimmed + struck, "2 LOWEST DAYS DROPPED −74", the TOTAL = THE RACE's row. `/api/daily weekPoints` →
+  `week.js#pointsView` → the pure `week-points.js#pointsOf` over the stats THE RACE is written from; a stranger only by the board id, never a pid
+  back; the copy healed when behind.
+- **"· FRIEND" off for good:** the `friend` option out of `stripEl` / `stripFor` and every caller (the words had left the plate on Dec 10).
+- **THE PASSWORD's rows:** "9 GUESSES · 3:09" on every row of EVERYONE · SHOW ALL · YOUR TABLE (`tieShow`, `meta.js#rowLine`).
+- **COAST CLEAR's tie-break:** the EXACT run time (`logic.js#tieMsOf` — the score's own total), then the earlier finish, then the pid; a TIE
+  DAILY now (its hook replays the record on the board — `tieData`); today's kept rows rebuilt once.
+- **The docs:** a new player shows on EVERYONE / THE RACE from the FIRST counted daily (THE BOARD's 3rd-play floor was never theirs).

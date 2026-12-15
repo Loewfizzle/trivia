@@ -727,9 +727,14 @@ SHARE TODAY sends a **LINK** (+ the same line) whose link-preview picture IS the
 ## EVERYONE ON SCORES (DFIX5, Nov 14 2026 — the owner: "show everyone playing the dailies, friends or not"; docs/games/passes/dfix5.md)
 - **SCORES opens on EVERYONE.** Each daily's panel ("EVERYONE · TODAY") lists the day's top COUNTING finishers as slim cards (ui/strip-board.js — the
   one strip system): the rank LEFT, the card, the result under it at its right end (COAST CLEAR's spots as drawn searchlights), YOU = the lit frame,
-  a FRIEND = **"LV 3 · FRIEND" in gold foil** on the card's plate (`vault/strip.js` `friend` — the plate may run to the gem for it); the top 10,
+  a FRIEND's card marked by NOTHING (THE TWO GIFTS PASS took DFIX5's "LV 3 · FRIEND" off the plate, Dec 10; THE PLAYERS' PASS, Dec 15, took the
+  `friend` option out of the builders — `tests/friend-mark.test.mjs`: the FRIENDS box is how you find friends); the top 10,
   then — you below them — one more row with your place (a dashed rule above it); **SHOW ALL n** (up to 50); "NO ONE HAS FINISHED YET"; the scores
   only once YOU have finished that daily ("Play it to see their scores" — YOUR TABLE's rule); the TOP x% OF EVERYONE line at the foot (n ≥ 50).
+- **WHO IS LISTED (THE PLAYERS' PASS — the owner, Dec 15):** a new player shows on EVERYONE · TODAY, SHOW ALL, THE RACE and every daily's week
+  from their **FIRST counted daily** (a counting finish — THE THROWAWAY GATE: a profile made before that day's 4 am). Only the opt-out / the owner's
+  hide (`profiles/{pid}/h` — no public face, `lb.js#publicFaces`) and DON'T COUNT keep a player off these lists. THE BOARD's per-game boards are
+  another thing: listed from the 3rd COUNTED PLAY (docs/profiles.md "THE FLOOR") — that floor was never the dailies' lists.
 - **THE FRIENDS BOX** — the scope row = the TODAY'S SCORES / ALL TIME switch (unchanged) on the left + a drawn square ☐ FRIENDS on the right (the
   ink's outline, a white tick on blue when checked, the house small caps, a 44 pt tap; it wraps under the switch if the row can't hold both).
   **Unchecked on every visit** (never remembered). Checked → every list narrows to YOUR TABLE ("YOUR FRIENDS · TODAY" — DFIX2's view, no FRIEND
@@ -1096,6 +1101,36 @@ at a time, all closed on every visit, the cards built only as a row opens.
 
 > **THE BOARD too (THE CHRISTMAS SIGN pass, Nov 30 — the owner: ONE rule everywhere):** DAILIES · THIS WEEK (ALL DAILIES + each daily's own board; YOUR TABLE's `points` answer) = `weekly.js#raceTotal` (best 5 of 7 from w20261130, `core/overall.js`), its note BEST 5 OF 7 DAYS.
 
+
+## THE POINTS BREAKDOWN (THE PLAYERS' PASS — the owner, Dec 15 2026: "players asked"; docs/games/plan.md; the pass: docs/games/passes/players-pass.md)
+**Tap any row in THE RACE** — THIS WEEK (SCORES) and THE BOARD's RACE tab in the app, YOUR row too — → THE SHEET (`ui/sheet.js`) with that player's
+week: THE RACE drops whole DAYS (the best 5 day totals of 7), never single games, so the sheet shows, top to bottom:
+- the player's **SLIM CARD** (the row's own face, drawn at once — a tap = their page, the row's old tap one step in);
+- **one row per daily in the tickets' order** — its mark + its name in its ticket's ink + **its points over the WHOLE week** (dropped days in),
+  right, big; a daily not played this week = "—"; a pair (COAST CLEAR / GLOW WORDS, SIDEWAYS / THE DROP) = a row each. THE SHEET is dark in BOTH
+  looks (THE SHELL), so every name is the BRIGHT ink (≥ 4.5 : 1 — the ticket pop-up's precedent, `daily/end-sheet.js`);
+- **MON–SUN**: each day's total; the dropped days dimmed + struck through (no word on them); a day with no points empty;
+- **"2 LOWEST DAYS DROPPED −74"** ("1 LOWEST DAY DROPPED"; no line with 5 or fewer days played; none in a week before BEST_FROM — the sum);
+- **the TOTAL** = THE RACE's row, exactly.
+**THE PHONE COMPUTES NOTHING** (the stats read as ONE snapshot — `pstats/{pid}/dp`): `POST /api/daily { action: 'weekPoints', id? | pid? }` → `api/_lib/week.js#pointsView` → the PURE
+`js/core/week-points.js#pointsOf(dp, wk, { games })` over the SAME stats THE RACE is written from (`pstats/{pid}/dp` — each day's points per daily
+are the ones the finish stored from `daily-points.js#dailyPoints`, never re-scored; the day totals + the counted days = `weekly.js#raceDays` /
+`raceTotal`; equal day totals → the LATER day is the one dropped). Its rows: every daily on a ticket some day of this week up to today
+(`api/daily.js#weekDailies` — liveFor + both halves of every live pair) in the tickets' order + any daily with points this week. **THE RULE
+CHECK** (`addsUp`): the daily rows − the dropped points = the TOTAL = `raceTotal(dp, wk).t` = the row — `tests/week-points.test.mjs` (7 days / 2 drops,
+6 days / 1 drop, 5, 3, a pair, a released day, a raised try) · `tests/integration/daily-week.test.mjs` (every RACE row's sheet = its row, on the
+emulators) · `tests/integration/e2e-week-points.mjs` (the screens: every row tapped, THIS WEEK + THE BOARD, the FIT).
+- **WHO CAN BE ASKED:** a stranger ONLY by the RACE row's BOARD id, and only one a phone can be SHOWN — THE RACE's top 10 + the hidden-profile
+  margin, DON'T COUNT out (resolved in THIS week's race — `week/{wk}/r`, an id map kept ~15 s an instance, read again once on a miss; never a
+  hidden profile; anyone deeper in the race: 404 — their days are nobody's to read: THE FRESH-EYES REVIEW #3) · a friend by YOUR TABLE's pid (only one of YOUR friends — `pfr/{you}/f`) · `{}` =
+  you. **The answer never carries a pid** (the face = `lb.js#publicFaces`' public row). The call budget = `week`'s (CALLS). Reads: that player's own
+  nodes (`pstats/{pid}/dp/d` + `dp/w/{wk}` + the copy's `t`) — never `week/{wk}` whole. A held day not yet released is in neither THE RACE nor here.
+- **THE COPY HEALS:** when THE RACE's copy (`week/{wk}/r/{pid}/t`) is BEHIND the stats (a copy write lost after a finish) the sheet's call writes it
+  again (`weekly.js#weekPaths` — what a finish sent again does); a copy AHEAD (this read met a finish mid-way — a week's total never goes down) is
+  never written back over.
+- **Where:** `js/daily/week-points.js` (LAZY, at the tap — `openWeekPoints`) · `js/daily/week-tab.js` (`pointsOpener` on THE RACE's rows only; the
+  champion banner + each daily's week keep their tap = the player's page) · `js/board/view.js` (`points: () => !pub && signed in` — /board, the public
+  page, has no sign-in: its RACE rows open nothing) · `css/daily.css` `.dy-wp-*`.
 ## BEST 5 OF 7 · THE AVERAGES · THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29 2026 — docs/harbor/passes/champions-week.md; the owner's decisions: docs/harbor/decisions.md "THE CHAMPION'S WEEK")
 From the week **w20261130** (`weekly.js#BEST_FROM`; the weeks before keep their old rules):
 - **THE RACE = the player's BEST 5 DAYS of the 7** (`weekly.js#raceOf` — PURE, the one rule the finish, the copy, the tab, the crown, DON'T COUNT, the backfill and THE RELEASE share). The days' points are

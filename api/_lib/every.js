@@ -51,15 +51,19 @@ export async function ensureTop(cart, base, { day, now = Date.now() } = {}) {
   if (t && (!tie || tied(t))) return topRows(t, cart.better);
   const n = Number(await val(`${base}/n`)) || 0;
   if (!n && !t) return [];
-  if (tie) {
+  // (THE FRESH-EYES REVIEW #4: a hook that needs the day's data (COAST CLEAR's board) and could not get it never MARKS a node — the rows stay as they
+  //  are (or are built untimed, unmarked) and the next read tries the rebuild again)
+  const data = tie && cart.tieData ? await tieDataOf(cart, day) : null;
+  if (tie && !(cart.tieData && !data)) {
     // (THE REBUILD: the day's scores + every record's own time — two whole-node reads ONCE a day a tie daily (its first counting finish; the
     //  deploy day: its first read), never again while the mark stands. The transaction builds from the node AS IT IS THEN: a row a finish put
     //  in since the reads is kept)
-    const [r, x, e, s, p, data] = await Promise.all([val(`${base}/r`), val(`${base}/x`), val(`${base}/e`), val(`${base}/s`), val(`${base}/p`), tieDataOf(cart, day)]);
+    const [r, x, e, s, p] = await Promise.all([val(`${base}/r`), val(`${base}/x`), val(`${base}/e`), val(`${base}/s`), val(`${base}/p`)]);
     const src = { scores: r || {}, notCounted: x || {}, extras: e || {}, ties: tiesOf(cart, s || {}, p || {}, data) };
     const tx = await ref(`${base}/t`).transaction(cur => (tied(cur) ? undefined : retieTop(cur, src, cart.better, TOP_KEEP)));
     return topRows(tx.snapshot.val() || retieTop(t, src, cart.better, TOP_KEEP), cart.better);
   }
+  if (t) return topRows(t, cart.better);   // (a tie daily whose data was missing: as stored, unmarked — rebuilt at the next read)
   const [r, x, e] = await Promise.all([val(`${base}/r`), val(`${base}/x`), val(`${base}/e`)]);
   const built = buildTop(r || {}, x || {}, e || {}, cart.better, TOP_KEEP);
   // (the runs of the kept rows finished before DFIX5: their extra from their records, once)

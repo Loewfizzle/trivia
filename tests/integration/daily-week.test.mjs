@@ -293,4 +293,12 @@ test('THE POINTS BREAKDOWN (THE PLAYERS’ PASS): every RACE row’s sheet — t
   await ref(`week/${W3}/r/${amy}/t`).set(T0 + 40);
   await P('x-amy', {}); assert.equal(await val(`week/${W3}/r/${amy}/t`), T0 + 40, 'a copy ahead stays');
   await ref(`week/${W3}/r/${amy}/t`).set(T0);
+  // ONLY A ROW A PHONE CAN BE SHOWN (THE FRESH-EYES REVIEW #3): 25 players ahead of BO push him past THE RACE's top 10 + its margin → his board id
+  // is refused (his days are nobody's to read); YOU + your friends keep their own routes; the fakes gone → he is back
+  const fakes = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`pfake${String(i).padStart(7, '0')}`, { t: 2000 + i, at: SUN }]));
+  await ref(`week/${W3}/r`).update(fakes);
+  await assert.rejects(P('x-amy', { id: boardId(bo) }), e => e.status === 404, 'past the shown rows: refused');
+  assert.equal((await P('x-amy', {})).me, 1); assert.equal((await P('x-amy', { pid: cy })).total, fr.total);
+  await ref(`week/${W3}/r`).update(Object.fromEntries(Object.keys(fakes).map(k => [k, null])));
+  assert.ok((await P('x-amy', { id: boardId(bo) })).total > 0, 'back in the shown rows: answered');
 });

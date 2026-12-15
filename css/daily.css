@@ -646,7 +646,7 @@ body[data-look="day"] .dy-overlay .dy-sw-how .btn-primary { --tc: var(--tube-pin
 /* ---- THE POINTS BREAKDOWN (THE PLAYERS' PASS — the owner, Dec 15; js/daily/week-points.js): a RACE row's week by daily + by day, on THE SHEET (dark
    in BOTH looks — THE SHELL — so every ink is the BRIGHT one, as the ticket's own pop-up). Phone first: 390 / 402 / 430, nothing to zoom; no pills. */
 .dy-wp-sheet .sh-body { gap: 0; padding-bottom: 22px; }
-.dy-wp-card { position: relative; height: 64px; margin: 0 0 16px; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.dy-wp-card { position: relative; height: 64px; margin: 0 0 12px; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .dy-wp-card > .vl-strip { width: 100%; }
 .dy-wp-card[role="button"] { cursor: pointer; }
 .dy-wp-card[role="button"]:active { opacity: 0.92; }
@@ -655,24 +655,24 @@ body[data-look="day"] .dy-overlay .dy-sw-how .btn-primary { --tc: var(--tube-pin
 .dy-wp-body .dy-quiet { margin: 24px 0; text-align: center; color: var(--text-dim); font: 600 14px/1.4 var(--font-ui); }
 /* one row per daily: its mark + its name in its ink, the week's points right + big */
 .dy-wp-games { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
-.dy-wp-g { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; column-gap: 10px; min-height: 48px; padding: 4px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.dy-wp-mark { width: 30px; height: 30px; display: grid; place-items: center; }
+.dy-wp-g { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; column-gap: 10px; min-height: 40px; padding: 2px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.dy-wp-mark { width: 28px; height: 28px; display: grid; place-items: center; }
 /* (the ticket's own art, its NIGHT strokes in BOTH looks — the sheet is dark: never the day re-inks of .dy-art / .dy-sec-art) */
-.dy-wp-mark svg { width: 30px; height: 30px; fill: none; stroke-linecap: round; stroke-linejoin: round; overflow: visible; filter: drop-shadow(0 0 2px var(--tk)) drop-shadow(0 0 7px color-mix(in srgb, var(--tk) 45%, transparent)); }
+.dy-wp-mark svg { width: 28px; height: 28px; fill: none; stroke-linecap: round; stroke-linejoin: round; overflow: visible; filter: drop-shadow(0 0 2px var(--tk)) drop-shadow(0 0 7px color-mix(in srgb, var(--tk) 45%, transparent)); }
 .dy-wp-mark .t { stroke: var(--tk); stroke-width: 1.7; }
 .dy-wp-mark .c { stroke: color-mix(in srgb, var(--tk) 20%, #fff); stroke-width: 0.6; }
 .dy-wp-mark .mk path { stroke: var(--mc); stroke-width: var(--msw, 1.7); }
 .dy-wp-mark .mk-svg .c path { stroke: color-mix(in srgb, var(--mc) 25%, #fff); stroke-width: calc(var(--msw, 1.7) * 0.36); }
 .dy-wp-mark .mk-svg .mo { display: none; }
 .dy-wp-name { min-width: 0; font: 800 14px/1.15 var(--font-display); letter-spacing: 0.06em; color: var(--tk, #fff); text-shadow: 0 0 10px color-mix(in srgb, var(--tk, #fff) 28%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dy-wp-p { font: 700 24px/1 var(--font-num); color: #fff; font-variant-numeric: tabular-nums; text-align: right; min-width: 3ch; }
+.dy-wp-p { font: 700 23px/1 var(--font-num); color: #fff; font-variant-numeric: tabular-nums; text-align: right; min-width: 3ch; }
 .dy-wp-g.is-none .dy-wp-p { color: var(--text-faint); font-weight: 500; }
 .dy-wp-g.is-other .dy-wp-name { color: var(--text-dim); text-shadow: none; }
 /* MON–SUN: each day's total; a dropped day dimmed (its number struck through — not by colour alone); a day with no points empty */
-.dy-wp-days { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-.dy-wp-day { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; min-height: 58px; padding: 8px 0 9px; border-radius: 9px;
+.dy-wp-days { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.dy-wp-day { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; min-height: 54px; padding: 7px 0 8px; border-radius: 9px;
   background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
-.dy-wp-day small { font: 700 10px/1 var(--font-display); letter-spacing: 0.12em; color: var(--text-dim); }
+.dy-wp-day small { font: 700 11px/1 var(--font-display); letter-spacing: 0.08em; color: var(--text-dim); }
 .dy-wp-day b { font: 700 19px/1 var(--font-num); color: #fff; font-variant-numeric: tabular-nums; min-height: 19px; }
 .dy-wp-day.is-drop { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .dy-wp-day.is-drop b { color: var(--text-faint); font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(115, 131, 171, 0.85); }
@@ -680,8 +680,8 @@ body[data-look="day"] .dy-overlay .dy-sw-how .btn-primary { --tc: var(--tube-pin
 .dy-wp-day.is-later { box-shadow: none; background: rgba(255, 255, 255, 0.025); }
 .dy-wp-day.is-today small { color: #fff; }
 /* the drop line + THE TOTAL (= THE RACE's row) */
-.dy-wp-drop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 14px 2px 0; font: 700 12px/1.2 var(--font-display); letter-spacing: 0.13em; color: var(--text-dim); }
+.dy-wp-drop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 12px 2px 0; font: 700 12px/1.2 var(--font-display); letter-spacing: 0.13em; color: var(--text-dim); }
 .dy-wp-drop b { font: 700 18px/1 var(--font-num); letter-spacing: 0; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.dy-wp-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 14px 0 0; padding: 14px 2px 0; border-top: 1px solid rgba(255, 255, 255, 0.22); }
+.dy-wp-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 12px 0 0; padding: 12px 2px 0; border-top: 1px solid rgba(255, 255, 255, 0.22); }
 .dy-wp-total span { font: 800 13px/1 var(--font-display); letter-spacing: 0.22em; color: #fff; }
 .dy-wp-total b { font: 800 30px/1 var(--font-num); color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(255, 194, 238, 0.35); }
