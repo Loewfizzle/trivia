@@ -1761,6 +1761,59 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   parallel (the first 25 guests · the later moments + WRISTBAND NIGHT); a FAIL is fixed at its cause and the next round shoots fresh.
   Seven rounds here (6 → 5 → 26 → 3 → 1 → 1 → 0 FAIL); the verdicts in `Downloads\NEON\bouncer-shots\b2a-fix2\verdicts\`.
 
+## THE BOUNCER — THE PACKAGE, PART 1: SOUND, MUSIC, THE STREAK, SWIPE (Dec 15 2026 — docs/bouncer.md "THE SOUND" · "THE STANDING RULES OF THE PACKAGE, PART 1"; docs/games/passes/bouncer-package-1.md)
+- **SOUND IS PROVED WITHOUT EARS** (the build machine has no speakers): (1) **THE EVENT LOG** — `tests/bouncer-sound.test.mjs`: the cues
+  are PURE (`sound.js#cueTick` reads the engine's events), so 120 bot runs are heard in Node against an oracle that reads the same
+  events again — every event's sound EXACTLY ONCE at its tick, nothing else ever, the tick only while the clock RUNS in its last 10 s,
+  time-up only when the clock / the ceiling ended it; the player (`sfx.js`) takes its engine as an argument, so a stand-in engine + a
+  stand-in AudioContext count every node: LOCKED or MUTED = no source made, no loop running; the door's ramps; the bed (pause + resume
+  WHERE IT WAS). (2) the same ledger IN THE REAL PAGE — the lab E2E's **`sound`** section: real touches (a CDP touch is a user gesture:
+  the engine unlocks), `snd.state().starts[id] === cues.count[id]` for every sound, the mute by the real button, ten ticks + time-up by
+  letting the clock run out. (3) **THE LOUDNESS TABLE** — `scripts/build-bouncer-sounds.py --table <file>`: every number measured on the
+  DECODED .m4a (ffmpeg's EBU R128 meter + a K-weighted loudest 100 ms + the same through a phone-speaker model); the unit test holds
+  the generated table to the files on disk (`SOUND_REV` = their hash) and the levels to their lines. (4) **THE CAPTURE WITH SOUND** —
+  `FFMPEG=<ffmpeg> node bouncer-lab.mjs "<chromium>" <folder> --only=capture [--run=seed=88&bot=rookie] [--secs=66]`: the tab's own
+  frames (CDP screencast, each at its own time) + the engine's MASTER output recorded in the page (a `MediaStreamDestination` on
+  `engine.js#getMaster()` — the very samples a speaker gets), muxed to `run-with-sound.mp4`; it checks the file is not silent, not
+  clipped, and that its loudness MOVES (the door opens and shuts). The first capture is what found the mix's real fault: a DOWNPOUR's
+  rain measured over the music — look at the capture's loudness second by second (`ffmpeg -ss <t> -t 3 … -af volumedetect`) before
+  trusting a mix table.
+- **WEBKIT DECODES EVERY SOUND FILE — through its MEDIA decoder:** Playwright's WebKit on Windows has NO Web Audio (`AudioContext` is
+  undefined), so `decodeAudioData` can not be asked there; the `webkit` section loads every .m4a in an `<audio>` element, ONE AT A TIME
+  (asked for 23 at once, 12 never started). A long file must reach `canplaythrough`; a SHORT one (≤ 2.5 s) never does in this build
+  (fetched whole, it stays at HAVE_FUTURE_DATA) — it is PLAYED muted to its `ended`. The run itself plays silent there (sound is polish).
+- **AAC IN A LOOP:** an AAC stream has encoder priming and its two laps never decode alike (noise least of all: the rain's laps
+  correlate 0.89) — a decoded loop's wrap is judged against the sound's OWN steps (its one-in-a-thousand step and a half), never
+  against zero; and the file is the loop PADDED, so no decoder's delay can open a gap.
+- **A COMMENT CAN EAT A FILE's IMPORTS in a source test:** `// …/audio/*.m4a …` holds a block comment's opener — a stripper that
+  removes `/* … */` first swallowed everything down to the next `*/` (the imports with it: the graph walker lost a module). Strip
+  whole-line comments first, or do not write `/*` in a line comment.
+- **THE LAB's MODULE GRAPH is twenty files** (thirteen + the site's audio engine's four + its lazy-import helper + the game's three
+  sound files) — `LAB_MODS` in the E2E, `LAB_GRAPH` in the unit test; the page's guard against `/api/` is asserted by its own regex
+  and cut out before the "no server word in a bouncer file" scan. `packReqs` leaves `/assets/bouncer/audio/` out (the `sound`
+  section owns it).
+- **NEW E2E SECTIONS:** **`swipe`** (a short swipe snaps back · a long hold · a tap, a swipe, a flick and a key on EACH side, the
+  oracle choosing a guest whose right call is that side · never a double call · a wrong swipe · a swipe begun in a miss's pause ·
+  the replay line). A FLICK must be sent in ONE batch (`Promise.all` of the touch events): a round trip a touch IS the test's own
+  slowness (45 pt in "30 ms" arrived at 0.4 pt a ms). **`streak`** (the rope's glow a level: `view.info().lv` + `.glow`, the HUD's
+  ×n — and THE SAME FROZEN FRAME drawn at each level by setting the held run's streak: the pixels that differ from the ×1 picture
+  ARE the glow — their count must step up, their mean colour change; then a strike; then a troublemaker LET IN: the miss card's
+  picture has ink). **`feel`** (`--only=feel` + a folder: the reviewer's 30 live shots at 402 × 874 @3 — it FINDS its guests in Node:
+  a night whose line brings, early, one guest of a given body with a given prop). **`capture`** (above).
+- **THE DOOR HAS A CARD NOW:** `toDoor` = OPEN THE DOOR → wait for GOT HIM → tap it → the run; `toCard` stops at the card (the shots'
+  + the review's `'CARD'` hold replaces `R.ph === 0 && R.phT < …`: no tick runs under the card). A button INSIDE the stage gets no
+  `click` from a touch (the stage prevents every touch's default): it acts on its own `pointerup`.
+- **`walk` holds two more things:** on WRISTBAND NIGHT every frame a band shows in colour its box overlaps the wrist's box
+  (`probe().guests[].judge` carries `wrist`), and `view.info().offRef` — how many times a thing shown RAISED was drawn on a frame it
+  was not rendered for — stays 0 through the walk, the wait AND the leave. THE FLOATING WRISTBAND was found by RECORDING EVERY PAINTED
+  FRAME (a `requestAnimationFrame` loop copying the line's canvas — a leave is 0.25 s of wall time: no hold can freeze it).
+- **THE FRESH-EYES REVIEWER** judged the FEEL set + the changed props' contact tiles — EIGHT rounds, a NEW reviewer each (6 → 2 → 1
+  → 2 → 1 → 3 → 2 → 0 FAIL of 50; the verdicts: `Downloads\NEON\bouncer-shots\package-1\verdicts\`). What the rounds taught: a new
+  reviewer fails what the last one passed as "weak" — fix the weak passes the notes name, not only the FAILs (the rope's ×2 / ×3 step
+  failed in rounds 1, 3, 6 and 7 until a level was TWICE the last one's size; Victoria's, then Rain's, then Victoria's grip); a shot
+  that must show 0.25 s of motion is HELD with the view's clock frozen (`__bn.skip(ms)` steps a held run); and a re-rendered band /
+  ticket must be re-graded (`neon_bands.py`) before the pack — the raw render is green-keyed.
+
 ## SIDEWAYS P3B — THE SOUND + THE STUTTERS (Dec 4 2026 — docs/sideways.md "THE PROOFS"; docs/games/passes/sideways-p3b.md)
 - Unit: NEW `tests/sideways-sound.test.mjs` (≈ 5 s) — the files + `sound-data.js`, THE LOOPS (the scrape: exactly 1.700 s), the build as source, THE MIX's order, the engine / screech / chirp rules, the backfires' picker (6,000 draws), a corner's scale, **the reversed GEAR UP's prediction against the engine's own gear tick** (6 seeds), and THE PLAYER (`sfx.js`) on the REAL `js/audio/engine.js` over a fake DOM + AudioContext + OfflineAudioContext (the audio-fixes pattern): silent + quiet before any tap, every event plays its sound, nothing fetched / decoded in a run, mute = silent. `sideways-lab` / `-world` / `-neon` / `-fx`: the source pins moved to the sliced road, the soft levels, THE DOOR.
 - **A FAKE SOURCE NEVER ENDS:** the fake `createBufferSource` plays for ever — the player's voices fill and the 11th sound is refused. The test ends every one-shot (`endAll`: its `onended`) before it listens for the next.

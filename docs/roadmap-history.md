@@ -3238,3 +3238,24 @@ a changing door rule FUN on an upright iPhone? Nothing else is built until that 
   an unforeseen failure = the network (docs/harbor.md "ONE DEPLOY AT A TIME"). `wk-swfail.mjs` E1–E9.
 - **SAY CHEESE** — a 1-of-1 legendary gift (docs/vault.md "THE SAY CHEESE PASS").
 - **THE OWNER's CALL:** THE BOOT HANG PASS's OPEN FOR BEN → (a) KEEP THE ONE-RELOAD FIX (no import map, no new build step).
+
+## THE BOUNCER — THE PACKAGE, PART 1: SOUND, MUSIC, THE STREAK, SWIPE (Dec 15, 2026 — docs/games/passes/bouncer-package-1.md; docs/bouncer.md "THE STANDING RULES OF THE PACKAGE, PART 1" · "THE SOUND"; RE-PUBLISH: NO)
+The owner after B2a-FIX 2: "I like the way this game looks. I just don't know if it'll be fun" — he can not judge fun in silence with
+guests who don't react. THE PACKAGE gives the door its feel; PART 1 is everything but the guest reactions (a new rule set, `LOG_V` 5):
+- **THE SOUND + THE MUSIC:** the delivery's WAV masters → AAC .m4a (`scripts/build-bouncer-sounds.py`: 18 one-shots, 4 beds, the
+  music; 2.3 MB; the loops PADDED for a seamless window; every level measured on the decoded file) · the player on the SITE's audio
+  engine (`sfx.js`: its unlock, its buses, its one mute, the loops a BED) · the cues PURE (`sound.js#cueTick`: each event's sound
+  exactly once) · THE MUSIC THROUGH THE CLUB DOOR (muffled at ×1, opening a streak level, knocked shut by a strike) · THE PHONE CHECK
+  (the streak stings are their CC BY backups: the 808-kick picks lose 17 dB on a phone) · the lab's sound button; ZERO SERVER CALLS kept.
+- **THE STREAK YOU FEEL:** the rope's glow a level a multiplier (cyan · yellow · hot pink · white-hot, each TWICE the last one's size), a flare, a die-down
+  on a strike; the HUD's ×n; the crowd.
+- **SWIPE:** RIGHT = LET IN · LEFT = TURN AWAY — the guest follows + leans, the call commits past a quarter of the width (or on a
+  flick), else snaps back; a tap still calls; one gesture = one call at most.
+- **THE TROUBLEMAKER'S CARD** stays until GOT HIM (the button after 1.5 s; the clock and the line start after the tap: the card is the
+  page's, `TUNE.intro` 1); his picture on the miss card when he is let in.
+- **THE SAME KIND OF RULE before guest 40** (`night.js#kindOf`): ONLY → ONLY, NO → NO.
+- **THE PROPS HE COULD NOT SEE** (Blender, re-rendered): the skateboard held by its edge · a bright neon-gold VIP band with a big star
+  · a ticket with a glowing edge · THE FLOATING WRISTBAND (a raised thing is drawn only on its own frame: leavers keep their pose).
+- **THE CHECK:** the fresh-eyes reviewer (30 live shots + the changed props' tiles: eight rounds, a new reviewer each, to zero FAIL), THE EVENT LOG (unit + in the real page), THE
+  LOUDNESS TABLE, a 68 s capture WITH SOUND (`--only=capture`: the tab's frames + the engine's master output), the bots (every house
+  rule within ± 16 % of the plain night), THE PER-GAME BUDGET's sound lines (the whole game 8.98 MB on the wire of the owner's 12).

@@ -33,8 +33,8 @@ neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is work
   tap; a sound is asked from the engine's own events (`sound.js#cueTick`), never the other way round.
 - **THE MUSIC IS THE NIGHT BED HEARD THROUGH THE CLUB DOOR** ("Space City"): muffled + quiet at streak ×1, the low-pass opening and the
   level rising a streak level, knocked back to muffled by a strike; a rule's beat and time-up duck it.
-- **THE STREAK YOU FEEL:** a level up (×2 · ×3 · ×4) = its sting, the rope's glow a clear step hotter (another colour AND wider), the
-  crowd louder; a strike = the thud, the music shut, the glow dies down.
+- **THE STREAK YOU FEEL:** a level up (×2 · ×3 · ×4) = its sting, the rope's glow a clear step hotter (another colour AND much wider: the size
+  alone must say which level is higher), the crowd louder; a strike = the thud, the music shut, the glow dies down.
 - **SWIPE** RIGHT = LET IN · LEFT = TURN AWAY (the same sides as the halves): the guest follows the finger a little and leans; past a
   quarter of the width (or on a fast flick) the call commits, short of it the guest snaps back. A tap on a side still calls (at its
   LIFT: under 10 pt of movement, within 0.5 s). One gesture = at most ONE call; a gesture that starts in a rule's beat / a miss's
@@ -46,6 +46,13 @@ neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is work
   guest `flipFrom` (40), like FLIPPED; every change says what it replaces (WAS: …).
 - **THE PHONE CHECK** (`scripts/build-bouncer-sounds.py`): a sound that IS an event the player must hear loses ≤ 6 dB through a
   phone-speaker model (nothing under ≈ 350 Hz) — else its BACKUP is used (the streak stings: an 808 kick lost 17 dB).
+- **THE PROPS THE OWNER COULD NOT SEE** (re-rendered — THE RENDER RIG below): **THE SKATEBOARD IS HELD BY ITS EDGE** (the board stands
+  a hand out, its inner long edge through the raised fist: the fingers over the edge, the deck whole — B2a-FIX 1's stood the deck's
+  middle behind the fist: "the hand goes through the skateboard"; Rain, whose hand is open, has the board's edge 5 cm inside her
+  hand: her fingers + half her palm over the deck's edge, her arm behind it) · **THE VIP BAND IS A BRIGHT NEON GOLD** (lit like the colour bands,
+  an orange-gold — hue ≈ 39, never the yellow band's lemon — with a halo of its colour and a BIG white star, 6.6 cm, inside a dark
+  outline; this replaces B2a-FIX 2's dark, matt, unlit amber) · **THE TICKET HAS A GLOWING EDGE** (a saturated neon-orange card, dark
+  print, a white-hot rim all round, a dark outline outside it, a halo of its colour: it never sinks into skin or a white shirt).
 - **A THING SHOWN RAISED IS DRAWN ONLY ON ITS OWN FRAME:** a guest who presents a wrist / holds a thing leaves on their standing
   frame (a slide + a fade) — a band or a held thing never rides a bone onto a frame it was not rendered for (the floating wristband).
 
@@ -77,7 +84,7 @@ neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is work
 - **THE WRISTBANDS:** RED dotted · YELLOW striped · GREEN checked · BLUE plain — neon bands that glow in their own colour (emissive in
   Blender, graded to neon by `scripts/bouncer-render/neon_bands.py`, a halo of their colour in the pack), 6.6 cm × 8 mm (Rain 0.9 of
   it). The VIP band: a deep AMBER, matt, unlit, its star rendered in a key green and graded back to a pale star — never the lemon of
-  the yellow band. On WRISTBAND NIGHT every guest PRESENTS the wrist (the raised-arm frame, band or not — `view.js#armIn`; TONIGHT's
+  the yellow band (THE PACKAGE, PART 1: the VIP band is a bright neon GOLD with a big star now — above). On WRISTBAND NIGHT every guest PRESENTS the wrist (the raised-arm frame, band or not — `view.js#armIn`; TONIGHT's
   card says "Every guest shows you the RAISED wrist — a band is always worn there"); Victoria (her own stacked black bangles) never
   comes to the door that night (`tuning.js#BAND_LOOK`).
 - **THE LINE MOVES CLEAN:** a leaver is gone in 0.25 s (a short slide + a fade, behind everyone); the next party waits `clear` ticks,
@@ -407,16 +414,18 @@ decides. The proof a reviewer can not give: THE EVENT LOG (unit + in the real pa
   | the run ends on the clock / the ceiling (`EV_OVER`) | `time-up` (three strikes: the last thud was it) |
   | THE AMBIENCE (its own seeded clock, never a tick's) | `car` every 14 – 34 s on a wet road (never in FOG) · `thunder-1` / `-2` in turn every 22 – 46 s on a DOWNPOUR |
 
-- **THE BEDS** (loops; `sound.js#bedTarget`): `rain` (DRIZZLE 0.5 · DOWNPOUR 0.9; FOG + AFTER THE RAIN none) · `crowd` (the line's
-  murmur: 0.55 · 0.7 · 0.85 · 1.0 by the streak level — THE CROWD GETS LOUDER) · `hum` (the neon; off while the sign is dark / in a
+- **THE BEDS SIT UNDER THE MUSIC'S DOOR** (loops; `sound.js#bedTarget` — the first capture with sound measured a DOWNPOUR's rain OVER
+  the music even with the door open: the beds came down 7 dB, the music up 2): `rain` (DRIZZLE 0.22 · DOWNPOUR 0.4; FOG + AFTER THE
+  RAIN none) · `crowd` (the line's murmur: 0.32 · 0.42 · 0.52 · 0.62 by the streak level — THE CROWD GETS LOUDER) · `hum` (the neon; off while the sign is dark / in a
   beat) · `club` (the bass through the door: the club itself while no music sounds — MUSIC OFF, or before the song is in — and far
   under the music's own bass otherwise: two beats at two tempos would be mud).
 - **THE MUSIC THROUGH THE CLUB DOOR** (`MUSIC_LEVELS` = the generated `DOOR_DATA`): two 12 dB / octave low-pass stages + a gain, a
   streak level each — ×1 900 Hz × 0.46 · ×2 1.7 kHz × 0.57 · ×3 3.6 kHz × 0.75 · ×4 the song as it is. The gains are FOUND by the
   build from the song itself so that each level is 4 dB over the last ON A PHONE's SPEAKER and ×1 is still heard there (a 650 Hz door
   measured −41 dB on a phone: silence). It moves by `setTargetAtTime` (opening 0.35 s · a strike's knock-back 0.09 s · a duck in
-  0.06 s / out 0.5 s): never a click. A rule's beat ducks it (× 0.4); time-up drops it to the end card's level, muffled (× 0.5 of
-  ×1); a card before a run plays it muffled (× 0.6).
+  0.06 s / out 0.5 s): never a click. In a run the music's voice sits 2 dB over its file (× 1.25: at the
+  default sliders ×1 ≈ −35 dB out, with the beds; ×4 ≈ −23, 8 dB over them and 5 under a right call's chime). A rule's beat ducks it
+  (× 0.4); time-up drops it to the end card's level, muffled (× 0.65 of ×1); a card before a run plays it muffled (× 0.8).
 - **THE PLAYER** (`sfx.js#createSound({ eng })` — `eng` = `audio/engine.js`, handed in: the unit tests pass a stand-in): a one-shot =
   ONE buffer source → its voice's gain (a pool of 10) → a soft limiter → the engine's SFX bus; the beds the same way; the music → the
   door → the engine's MUSIC bus. The calls' 13 sounds (123 KB) are fetched as the page opens and decoded AT ONCE through an
@@ -443,7 +452,7 @@ again") and `bn:lab:best`.
   LET IN · LEFT = TURN AWAY, wherever it began); a release short of it that was a FLICK (≥ 0.5 pt a ms over its last ~40 ms, ≥ 28
   pt travelled) commits too; anything else SNAPS BACK in 0.17 s (`view.js#release`) with no call. One gesture = at most ONE call. A
   gesture that STARTS while the door takes none (a rule's beat, a miss's pause, the troublemaker's card) is DEAD: nothing follows,
-  nothing is called. A guest called mid-swipe leaves from where the finger had them; a wrong call / a dropped one springs them back.
+  nothing is called. While the finger holds the guest one way that half's ✕ / ✓ is lit (`is-arm`). A guest called mid-swipe leaves from where the finger had them; a wrong call / a dropped one springs them back.
   ← / → on a keyboard. THE PRESS QUEUE
   (8 taps, in order): a tick takes the head once a party stands AT THE ROPE (B2a-FIX 2) — a tap made while the party walks up in plain
   view (past `clear + lock` ticks of the walk) WAITS for the rope; a tap in the intro, a rule's beat, a miss, or while the line still
@@ -484,8 +493,8 @@ again") and `bn:lab:best`.
   one = not wanted, a "+" between two, a green check = GET IN — its words, the house rule's mark; its height never changes; under SAME
   AS LAST it SHOWS the last guest's prop and is painted again as every guest steps up; dark, it says THE SIGN IS DARK · the last rule
   still counts; it waits dimmed while the troublemaker is up) · the
-  street · the rope (it unclips at the right post for a LET IN; ITS GLOW = THE STREAK YOU FEEL — `view.js#glow`: ×1 a thin cyan line · ×2 violet, wider · ×3 hot pink · ×4 white-hot + breathing; a flare as a level is reached, it dies down on a strike; the HUD's ×n takes the same colour and jumps) · the halves' faint ✕ / ✓ + TURN AWAY / LET IN · BANNED TONIGHT (THE
-  TROUBLEMAKER'S CARD — `state` 'ban': their picture BIG, the two traits, REMEMBER — ALWAYS TURN THEM AWAY, a thin bar for 1.5 s, then the GOT HIM button (GOT THEM for two); no tick runs under it — a bot / a played-back line / `?auto` taps it at 1.5 s) · the buzzer = THE MISS CARD (B2a-FIX 1: a red frame + a SLIM card right under the sign — low over the rope, `is-low`, when the
+  street · the rope (it unclips at the right post for a LET IN; ITS GLOW = THE STREAK YOU FEEL — `view.js#glow`: a flame's scale whose SIZE carries the order — ×1 a thin cyan line · ×2 a yellow band · ×3 a thick light-pink band in a hot-pink halo · ×4 a white-hot core in the widest halo, breathing (lines 3 · 8 · 17 · 30, halos 10 · 30 · 64 · 112 master px: each about TWICE the last — the review's rounds 1 – 7: a violet ×2 sank into the street; a level that only changes colour does not read as HOTTER; an orange halo sinks into the red rope — ×2's is yellow and spills past it; "yellow reads hotter than pink" — ×3's core is a pale pink, and the SIZE alone orders the levels); a flare as a level is reached — once the rope has swung shut: the glow is the CLOSED rope's, never drawn while it swings —, it dies down on a strike; the HUD's ×n takes the same colour and jumps) · the halves' faint ✕ / ✓ + TURN AWAY / LET IN · BANNED TONIGHT (THE
+  TROUBLEMAKER'S CARD — `state` 'ban': their picture BIG, the two traits, REMEMBER — ALWAYS TURN THEM AWAY, the button's slot there from the first frame — LOOK AT THEM… over a bar that fills for 1.5 s, then the GOT HIM button in its place (GOT THEM for two; the card never jumps); no tick runs under it — a bot / a played-back line / `?auto` taps it at 1.5 s) · the buzzer = THE MISS CARD (B2a-FIX 1: a red frame + a SLIM card right under the sign — low over the rope, `is-low`, when the
   party reaches up to the sign — WRONG CALL + THE RIGHT CALL, "NO COWBOY HAT → TURN AWAY", and a ring on the deciding prop
   on the guest; a troublemaker LET IN: THEIR PICTURE from the start (`view.js#banPic`, 84 pt) beside BANNED TONIGHT → TURN AWAY; up exactly as long as the line stands) · THE TIMER (the rope's glow, from the pack's `front.rope.line`) · the cards:
   HOW TO PLAY (before the first-ever run; OK + "Don't show again") → TONIGHT (the weather, what tonight’s rules are about, THE HOUSE RULE) →
@@ -511,7 +520,7 @@ again") and `bn:lab:best`.
   its line), `readMeter()`, `hold` (a function of the run: true = freeze the picture there) / `resume()`, `press(side)`, `queue()`, `miss` (the miss card's
   words + the deciding prop, made once at the miss), `clock` (the HUD's number, low, the flash), `beat` (the card up, its words, FLIPPED, the sign dark); the
   view's `probe(R, live)` (every drawn party's boxes — the cover tests read it; `live` = the front party where the last frame drew it, its colours' alpha),
-  `where()` / `ring()` / `top()`, `signTo()`, `info().leaving`. THE PACKAGE, PART 1: `snd` (the player; `snd.state()`), `cues` (the run's ledger), `audio` (the engine), `ban` (the card: on · ready), `gotHim()`, `gesture` + `swipes` + `SWIPE`, the view's `drag()` / `release()` / `dragInfo()` / `banPic()`, `info().lv` + `.glow` (the streak's level, its colours).
+  `where()` / `ring()` / `top()`, `signTo()`, `info().leaving`. THE PACKAGE, PART 1: `snd` (the player; `snd.state()`), `cues` (the run's ledger), `audio` (the engine), `ban` (the card: on · ready), `gotHim()`, `gesture` + `swipes` + `SWIPE`, the view's `drag()` / `release()` / `dragInfo()` / `banPic()`, `info().lv` + `.glow` (the streak's level, its colours), `info().offRef`. **A HOLD FREEZES THE VIEW's CLOCK too** (`NUM[HELD]`): a leaver's 0.25 s, the rope's swing, a flare are wall-clock motions — under `hold` the picture is one moment (a shot of a guest mid-leave); `skip(ms)` moves the held view's clock on (a flare over, a glow settled).
 
 ## THE PROOFS
 - Unit (`node --test tests/bouncer-*.test.mjs`, ≈ 1 s): `bouncer-sound` (THE EVENT LOG over 120 runs · the tick · the player locked / muted / music off / as a bed · the door · the ambience · the files = the table · THE LOUDNESS · the credits · the lab's wiring), `bouncer-engine` (THE LINT · the tables · the night = f(seed) · the picks · THE
@@ -575,13 +584,13 @@ royalty-free in games but may not be redistributed: they never enter the repo.
   (real metres; `load_glb` sets `rotation_mode = 'XYZ'` — a glTF object turns by quaternion and ignored every tilt B2a asked for):
   cap (on the skull, its peak turned 48°) · cowboy hat (on the skull, from the head's widest) · headphones (the band stretched over
   the SKULL, a cup on each EAR) · THE NEON SHUTTER SHADES (the slats on the eyes, face-width × 1.12 — no visor behind them) ·
-  umbrella (open, whole, over the head — only the shaft is shortened) · skateboard (80 cm, upright at the side) · boombox (compact,
+  umbrella (open, whole, over the head — only the shaft is shortened) · skateboard (80 cm, upright at the side, HELD BY ITS EDGE since THE PACKAGE, PART 1: its inner long edge through the fist — `tw['grip']` = how far the edge sits inside the hand's own skin's middle: 1.2 cm on a big hand, 4.5 – 5 cm on Ellie's + Victoria's small closed fists (Victoria's board also 3 cm nearer us — `tw['fore']`: her fist over the deck's edge, her wrist BEHIND the deck; with the wrist in front the review read "parked behind a raised fist"); RAIN's hand is open and droops (her fingers do not follow their bones), so her board's edge sits 5 cm inside her hand, IN FRONT of her arm, a finger clear of her CHEEK (the face's own width — `tw['cheek']`; the ear's limit left her fingertips only touching the edge, and behind the shoulder line her whole arm lay over the deck: "parked behind her arm")) · boombox (compact,
   by its handle at the chest — ON THE SHOULDER for the three whose hand is beside the face) · balloon · phone (15 cm) · parrot (on
   the shoulder, beside the face). A HELD thing sits in the hand's own SKIN (`grip()` — the hand's vertices, where the joints run
   more than 2.5 cm off them: five of the seven). BUILT HERE: the four wristbands — terry SWEATBANDS built round the arm's own
   cross-section, the mark PRINTED on them (B2a-FIX 2: NEON — red dotted · yellow striped · green checked · blue plain, emissive, 6.6
   cm × 8 mm, the print dark; then graded to neon by `neon_bands.py`) — the amber VIP band (dark + matt in Blender, graded to amber,
-  its pale star untouched) with its star ON it, the glow sticks (21 cm), the ticket (15 × 6.5 cm), and the troublemaker's six traits (a fan of
+  its pale star untouched — THE PACKAGE, PART 1: lit like the colour bands and graded to a bright neon gold — a SATURATED orange-gold, never lifted toward white (`neon_bands.py#grade`: Phil's brightly lit band came out cream on his yellow shirt) — its star 6.6 cm, rendered key green → white-hot, in a dark outline; `pack.py` draws a dark line round the whole band, inside its glow) with its star ON it, the glow sticks (21 cm), the ticket (15 × 6.5 cm — THE PACKAGE, PART 1: a rim all round rendered key green → white-hot, a dark outline outside it; `neon_bands.py#grade_ticket` makes the card a saturated neon orange and keeps the print dark; a fit may lift it in the fingers — `ticket: up / out / fwd`, Victoria's: her open hand lay over the card's middle, orange on her orange hair), and the troublemaker's six traits (a fan of
   mohawk spikes, a dotted bandana with its knot, white round glasses a lens an eye — never dark lenses: those are the rule's
   sunglasses —, a moustache on the upper lip, a striped scarf, a violet bow tie). A thin bright edge is added by the pack (the
   traits get none); NEVER BIGGER than the real thing. AgX washes a saturated colour pale: the bands' base colours are deeper
@@ -608,7 +617,7 @@ royalty-free in games but may not be redistributed: they never enter the repo.
 - **THE RUN, start to end** (each step can be stopped + started; a frame already rendered is skipped unless `--force`; `--draft` = half
   size, 24 samples, into `<WORK>\draft`): `prep_guest.py` × 7 → `render_guest.py <name>` × 7 → `render_props.py <name>` × 7 →
   `render_outfits.py <name>` × 7 → `render_front.py` → `python -P -E scripts/bouncer-render/neon_bands.py` (B2a-FIX 2: the bands graded
-  to neon — after ANY run that re-renders a band; idempotent, the render kept as `<key>.raw.png`) → `python -P -E scripts/bouncer-render/pack.py --front` →
+  to neon — THE PACKAGE, PART 1: + the VIP band + the ticket — after ANY run that re-renders one; idempotent, the render kept as `<key>.raw.png`) → `python -P -E scripts/bouncer-render/pack.py --front` (it writes the manifest LAST, under a few tries: Windows refused that open once, leaving new atlases under the old manifest — a red pack is run again) →
   `node scripts/bouncer-render/fit_check.mjs` (THE AUTOMATIC CHECK) → `python -P -E scripts/bouncer-render/read_sheet.py --out <folder>`
   (THE CONTACT SHEET: every prop × every body that may carry it, placed by THE FIT, 402 pt; `--only <bodies>` `--props <keys>` `--banned`).
   `pack.py --front` rewrites the three front files with the same pixels in other bytes: `git checkout HEAD -- assets/bouncer/street.webp
