@@ -77,20 +77,36 @@ test('ZERO SERVER CALLS: the lab\'s whole module graph is twenty files — no da
   assert.equal([...(code(`${BN}lab.js`) + code(`${BN}view.js`) + code(`${BN}view-grey.js`) + code(`${BN}sprites.js`)).matchAll(/Math\.random/g)].length, 1);
 });
 
-test('THE INPUT: the two halves by pointerdown (never click on a plain area), non-passive + prevented; a call only AT THE ROPE — a tap in plain view of the walk waits, a pause drops it', () => {
+test('THE INPUT (THE PACKAGE, PART 1): a TAP on a half or a SWIPE — pointer events (never click on a plain area), non-passive + prevented; one gesture = at most ONE call; a gesture that starts in a beat / a pause is dead; a call only AT THE ROPE — a tap in plain view of the walk waits, a pause drops it', () => {
   const lab = code(`${BN}lab.js`), css = read('css/bouncer-lab.css');
-  assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); press\(e\.clientX < view\.G\.W \/ 2 \? IN_AWAY : IN_LET, e\); \}, \{ passive: false \}\);/, 'the LEFT half = TURN AWAY · the RIGHT half = LET IN');
+  // the four pointer events on the stage — the down one non-passive + prevented
+  assert.match(lab, /stage\.addEventListener\('pointerdown', ptDown, \{ passive: false \}\);\s*stage\.addEventListener\('pointermove', ptMove, \{ passive: true \}\);\s*stage\.addEventListener\('pointerup', ptUp, \{ passive: true \}\);\s*stage\.addEventListener\('pointercancel', ptCancel, \{ passive: true \}\);/);
+  assert.match(lab, /function ptDown\(e\) \{\s*e\.preventDefault\(\);\s*if \(pId !== -1\) return;/, 'one finger at a time');
+  assert.match(lab, /const SWIPE = Object\.freeze\(\{ slop: 10, commit: 0\.25, flickV: 0\.5, flickMin: 28, tapMs: 500 \}\);/, 'a tap moves under 10 px and lifts within 0.5 s; a swipe commits at a quarter of the width, or on a flick');
+  // A TAP = the half it went DOWN on, at its lift: the LEFT half = TURN AWAY · the RIGHT half = LET IN
+  assert.match(lab, /if \(now - PT\[P_T0\] <= SWIPE\.tapMs\) press\(PT\[P_X0\] < view\.G\.W \/ 2 \? IN_AWAY : IN_LET, e\);/, 'a tap: the LEFT half = TURN AWAY · the RIGHT half = LET IN');
+  // A SWIPE: RIGHT = LET IN · LEFT = TURN AWAY (the same sides); the guest follows; past the threshold the call commits AT ONCE
+  assert.match(lab, /if \(view\.drag\) view\.drag\(pI, dx\);\s*if \(dx >= SWIPE\.commit \* view\.G\.W \|\| dx <= -SWIPE\.commit \* view\.G\.W\) \{ pDone = true; swipes\+\+; press\(dx > 0 \? IN_LET : IN_AWAY, e\); \}/, 'past a quarter of the width: the call, in the drag\'s direction');
+  assert.match(lab, /if \(\(dx >= SWIPE\.flickMin && v >= SWIPE\.flickV\) \|\| \(dx <= -SWIPE\.flickMin && v <= -SWIPE\.flickV\)\) \{ pDone = true; swipes\+\+; press\(dx > 0 \? IN_LET : IN_AWAY, e\); return; \}\s*if \(view\.release\) view\.release\(now\);/, 'a fast flick commits; anything else snaps back with no call');
+  // NEVER A DOUBLE CALL: a committed gesture is spent (its moves + its lift do nothing more)
+  assert.match(lab, /if \(e\.pointerId !== pId \|\| pDead \|\| pDone\) return;/); assert.match(lab, /if \(pDead \|\| pDone\) return;/);
+  assert.equal([...lab.matchAll(/press\((?:dx > 0 \? IN_LET : IN_AWAY|PT\[P_X0\] < view\.G\.W \/ 2 \? IN_AWAY : IN_LET), e\)/g)].length, 3, 'three places make a call from a gesture — each ends it');
+  // A GESTURE THAT STARTS IN A BEAT / A PAUSE DOES NOTHING
+  assert.match(lab, /pDead = state !== 'run' \|\| !!bot \|\| !\(R\.ph === PH_WAIT \|\| R\.ph === PH_WALK\);/, 'dead from its start: off a run, a rule\'s beat, a miss\'s pause');
+  assert.match(lab, /if \(R\.i !== pI \|\| state !== 'run'\) \{ pDead = true; if \(view\.release\) view\.release\(now\); return; \}/, 'the guest went under the finger: it holds nobody');
+  // a wrong call by a swipe, or one the queue drops: the guest springs back
+  assert.match(lab, /if \(isBan\) view\.banPic\(buzzPic, [^\n]*\n\s*if \(view\.release\) view\.release\(now\);/, 'a wrong call by a swipe: the guest stays and springs back');
+  assert.match(lab, /function ptCancel\(e\) \{ if \(e\.pointerId !== pId\) return; pId = -1; if \(!pDead && pDrag && !pDone && view\.release\) view\.release\(performance\.now\(\)\); \}/, 'a cancelled touch calls nothing');
   assert.match(lab, /for \(const n of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => \{ if \(e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\);/);
   assert.doesNotMatch(lab, /stage\.addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
-  assert.deepEqual([...lab.matchAll(/(\w+)\.addEventListener\('click'/g)].map(m => m[1]).sort(), ['eGo', 'howOk', 'lineGo', 'nGo', 'sndBtn', 'tab'], 'click only on REAL buttons');
-  assert.doesNotMatch(lab, /swipe|pointermove|touchmove', e => \{[^}]*press/, 'tap, not swipe');
+  assert.deepEqual([...lab.matchAll(/(\w+)\.addEventListener\('click'/g)].map(m => m[1]).sort(), ['banGo', 'eGo', 'howOk', 'lineGo', 'nGo', 'sndBtn', 'tab'], 'click only on REAL buttons');
   // THE PRESS QUEUE: every tap queued in order; a tick takes the head once the door takes calls
   assert.match(lab, /if \(qN < 8\) \{ Q\[\(qH \+ qN\) & 7\] = side; qN\+\+; \}/);
   // (B2a-FIX 2: a call is taken only AT THE ROPE — the shift clock runs only there; a tap made while the party walks up in plain view
   //  waits for the rope; one made while the line still clears (a double tap), in the intro, a rule's beat or a miss is dropped)
   assert.match(lab, /if \(canCall\(R\)\) \{ inp = Q\[qH\]; mine = true; \}/, 'at the rope: the call');
   assert.match(lab, /else if \(R\.ph === PH_WALK && R\.walk - R\.wk >= clearOf\(T\) \+ T\.lock\) \{/, 'walking up in plain view: the tap waits');
-  assert.match(lab, /else \{ qN = 0; pPending = 0; \}/, 'the intro, a beat, a miss, the line still clearing: a tap there is dropped');
+  assert.match(lab, /else \{ qN = 0; pPending = 0; if \(view\.release\) view\.release\(now\); \}/, 'a beat, a miss, the line still clearing: a call there is dropped (a swiped guest springs back)');
   assert.match(lab, /if \(state !== 'run' \|\| bot\) return;/, 'no call outside a run');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ qN = 0; \}\);/);
   // a press is drawn in the next frame; a long stall never bursts
@@ -123,7 +139,8 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK ·
   assert.match(lab, /howOk\.addEventListener\('click', \(\) => \{ if \(howBox\.checked\) \{ howOff = true; try \{ localStorage\.setItem\(HOW_KEY, '1'\); \}/);
   assert.match(lab, /else if \(!howOff \|\| q\.get\('how'\) === '1'\) setState\('how'\); else showNight\(\);/, 'before the first-ever run');
   // BANNED TONIGHT: only in its 2 s (never behind a card, never again in the run)
-  for (const v of [view, grey]) assert.match(v, /if \(R\.ph === PH_INTRO && live\) \{ bannedBig\(R\); return; \}/);
+  // (THE PACKAGE, PART 1: the troublemaker's card is the PAGE's — `ban` — up until GOT HIM; the engine's own intro is one tick)
+  for (const v of [view, grey]) assert.match(v, /if \(ban \|\| \(R\.ph === PH_INTRO && live\)\) \{ bannedBig\(R\); return; \}/);
   assert.match(lab, /if \(ev & EV_START\) \{ banned\.hidden = true; sign\.classList\.remove\('is-wait'\); \}/);
   // THE FRESH-EYES FIXES: only the rope guest + the NEXT guest are in colour (a far guest's bright prop is never mistaken for the rope
   // guest's) · a pair at the rope says BOTH MUST PASS · the dark sign says the last rule still counts · each troublemaker's traits under them
@@ -136,14 +153,44 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK ·
   assert.match(view, /else if \(clearV && p256 > 0\) \{ if \(p256 < 256\) party\(i, xi, si, 256, true, M_IDLE, 0\); party\(i, xi, si, p256, false, M_IDLE, 0\); \}\s*else party\(i, xi, si, 256, true, M_IDLE, 0\);/);
   assert.match(view, /if \(clearFor !== R\.i\) \{ wasClear = clearFor === R\.i - 1 \? clearV : 0; clearFor = R\.i; clearV = NEXT_ALL \? 1 : nextClear\(R\.i\); \}/);
   assert.match(view, /return \(z < fL - pad \|\| a > fR \+ pad\) && a >= G\.W \/ 2 - half && z <= G\.W \/ 2 \+ half \? 1 : 0;/, 'clear = beside the rope party AND inside the doorway');
-  // THE LEAVERS walk off BEHIND the party at the front: the queue → the leavers → the front party → the rope → the timer → the ring
-  const ord = ['for (let k = SLOTS - 1; k >= 1; k--)', 'for (let j = 0; j < L.length; j++)', 'fit(R.i);\n    {', 'ropeAcross(rq < 1', 'timer(256)', 'if (ringN) {'].map(x => view.indexOf(x, view.indexOf('function frame(R, part, now, live)')));
+  // THE LEAVERS walk off BEHIND the party at the front: the queue → the leavers → the front party → the rope → its glow → the ring
+  const ord = ['for (let k = SLOTS - 1; k >= 1; k--)', 'for (let j = 0; j < L.length; j++)', 'fit(R.i);\n    {', 'ropeAcross(rq < 1', 'glow(lv, ', 'if (ringN) {'].map(x => view.indexOf(x, view.indexOf('function frame(R, part, now, live, ban)')));
   assert.ok(ord.every(x => x > 0) && ord.join() === [...ord].sort((a, b) => a - b).join(), `the frame's order (${ord})`);
   // THE FIT: the party at the rope is inside the doorway (0.78 m), a pair side by side with a clear gap, never over 0.7 ×, nobody under 0.5 ×
   assert.match(view, /const OPEN_M = 0\.78, PAIR_GAP_M = 0\.04, PAIR_MAX = 0\.7, FIT_MIN = 0\.5, CLEAR_W = 0\.02;/);
   assert.match(view, /let s = \(A - gap\) \/ tot; if \(s > PAIR_MAX\) s = PAIR_MAX; if \(s < FIT_MIN\) s = FIT_MIN;/); assert.match(view, /let s = A \/ \(eL \+ eR\); if \(s > 1\) s = 1; if \(s < FIT_MIN\) s = FIT_MIN;/);
-  // THE ROPE'S GLOW: decoration only (B2a-FIX 2 — no per-guest drain); THE MISS CARD: the right call, the ring, the frozen rule
-  assert.match(view, /if \(live && P\.RL\[4\] !== P\.RL\[0\] && R\.ph === PH_WAIT && rq >= 1\) timer\(256\);/); assert.doesNotMatch(view, /R\.wn|R\.win\b/);
+  // THE ROPE'S GLOW = THE STREAK YOU FEEL (THE PACKAGE, PART 1 — never a per-guest drain): its level is the streak's multiplier — each
+  // level another colour AND wider (a clear step at phone size), a flare as a level is reached, and on a strike the hot glow dies down
+  assert.match(view, /const lv = live \? multOf\(R\.T, R\.streak\) - 1 : 0;\s*if \(lv > gLv\) gUpAt = now; else if \(lv < gLv\) \{ gDieAt = now; gDieLv = gLv; \}/, 'the level = the multiplier; up = a flare, down = it dies');
+  assert.match(view, /if \(die > 0\) glow\(gDieLv, \(die \* shut\) >> 8, 0, now\);\s*if \(R\.ph === PH_WAIT \|\| R\.ph === PH_WALK\) glow\(lv, /, 'lit while the line moves; the miss\'s pause shows only the glow dying');
+  assert.match(view, /const GLOW_CORE = \['#27e0ff', '#a98bff', '#ff4fc3', '#ffffff'\], GLOW_HALO = \['#27e0ff', '#8e6bff', '#ff4fc3', '#ff8ad8'\];\s*const GLOW_W = \[5, 8, 11, 14\], GLOW_HW = \[16, 28, 40, 54\];/, '×1 cyan · ×2 violet · ×3 hot pink · ×4 white-hot — each wider than the last');
+  assert.match(view, /if \(a256 >= 256 && f256 === 0\) C\.globalAlpha = pass \? 1 : lv === 0 \? 0\.3 : lv === 1 \? 0\.42 : lv === 2 \? 0\.52 : 0\.62;/, 'a steady glow hands the canvas LITERALS (nothing boxed a frame)');
+  assert.match(css, /\.bn-hud\[data-lv='2'\] \.bn-mult \{ color: #c3adff; \}/); assert.match(css, /\.bn-hud\[data-lv='3'\] \.bn-mult \{ color: #ff7ad2; \}/); assert.match(css, /\.bn-hud\[data-lv='4'\] \.bn-mult \{ color: #fff; \}/);
+  assert.match(lab, /if \(m !== multShown\) \{ hud\.dataset\.lv = String\(m\); if \(m > multShown && multShown > 0\) flip\(multEl\); multShown = m; \}/, 'the HUD\'s ×n takes the rope\'s colour and jumps as a level is reached');
+  assert.match(css, /@keyframes bn-up-a \{ 0% \{ transform: scale\(2\.1\); \} 100% \{ transform: scale\(1\); \} \}/, '… by transform alone');
+  assert.doesNotMatch(view, /R\.wn|R\.win\b/);
+  // SWIPE (THE PACKAGE, PART 1): the front party follows the finger a little and LEANS about its own feet; let go, it springs back; a
+  // guest called mid-swipe leaves from where the finger had them
+  assert.match(view, /const DRAG_FOLLOW = 0\.4, DRAG_TILT = 0\.28, TILT_MAX = 0\.16, SPRING_MS = 170;/);
+  assert.match(view, /function drag\(i, dx\) \{\s*DR\.i = i; DR\.relAt = 0; DR\.x = dx \* DRAG_FOLLOW;\s*const a = dx \/ G\.W \* DRAG_TILT; DR\.a = a > TILT_MAX \? TILT_MAX : a < -TILT_MAX \? -TILT_MAX : a;\s*\}/);
+  assert.match(view, /if \(DR\.i >= 0\) \{ if \(DR\.i !== i\) \{ DR\.i = -1; DR\.x = 0; DR\.a = 0; DR\.relAt = 0; \} else \{ const dx = dragX\(now\); x0 \+= dx; x1 \+= dx; lean\(dragA\(now\)\); \} \}/, 'only the party the finger went down on is moved');
+  assert.match(view, /if \(tS !== 0\) C\.setTransform\(tC \* sx, tS \* sx, -tS \* S, tC \* S, gx, gy\); else C\.setTransform\(sx, 0, 0, S, gx, gy\);/, 'upright = the plain transform: nothing computed');
+  assert.match(view, /if \(DR\.i === i\) \{ const x = dragX\(now\); l\.x0 \+= x; l\.x1 \+= x; l\.a = dragA\(now\); DR\.i = -1;/, 'called mid-swipe: they leave from where the finger had them');
+  // THE FLOATING WRISTBAND (THE PACKAGE, PART 1): a guest who shows a raised arm leaves on their STANDING frame — a band / a held thing
+  // (rendered once, for the raised wrist) never rides a bone onto the exit frames; the view counts any such draw (the E2E holds it at 0)
+  assert.match(view, /if \(dressed\) f = -1;\s*else if \(mode >= M_AWAY && arm === 0\) \{/, 'the exit frames only for a guest whose arms are down');
+  assert.match(view, /if \(k >= P_UMBRELLA && k !== P_PARROT && k < K_TRAIT\) offRef\+\+;/);
+  // THE TROUBLEMAKER'S CARD (THE PACKAGE, PART 1): up until GOT HIM, the button after 1.5 s; the run's first tick only after the tap
+  assert.match(lab, /const GOT_MS = 1500;/);
+  assert.match(lab, /if \(state === 'ban' && !banReady && now - banAt >= GOT_MS\) \{ banReady = true; banBar\.parentNode\.hidden = true; banGo\.hidden = false; if \(bot \|\| ghost \|\| auto\) gotHim\(\); \}/, 'GOT HIM appears after 1.5 s; a bot taps it then');
+  assert.match(lab, /function gotHim\(\) \{\s*if \(state !== 'ban' \|\| !banReady\) return;\s*go\(\);\s*\}/, 'never before the minimum');
+  assert.match(lab, /view\.frame\(R, playing && !paused && NUM\[ACC\] > 0 \? NUM\[ACC\] \/ TICK_MS : 0, now, playing, state === 'ban'\);/, 'the card is the PAGE\'s: no tick runs under it (the clock and the line start after the tap)');
+  assert.match(lab, /banGo\.addEventListener\('pointerup', e => \{ e\.stopPropagation\(\); gotHim\(\); \}\);/, 'inside the stage a touch makes no click: the button acts on its own lift');
+  assert.match(css, /\.bn-banned \.bn-got \{ pointer-events: auto; width: 100%; margin-top: 8px; min-height: 54px;/);
+  // … and a troublemaker LET IN: the miss card shows THEIR PICTURE from the start, beside BANNED TONIGHT
+  assert.match(lab, /const isBan = x\.why === WHY_BANNED && !!view\.banPic;\s*buzzPic\.hidden = !isBan; buzz\.classList\.toggle\('is-ban', isBan\);\s*if \(isBan\) view\.banPic\(buzzPic, \(\(R\.N\.gF\[g & LM\] & F_BAN_M\) >> F_BAN_SH\) - 1\);/);
+  assert.match(lab, /if \(x\.why === WHY_BANNED\) return `BANNED TONIGHT → \$\{call\}`;/);
+  assert.match(view, /function banPic\(canvas, k\) \{/); assert.match(css, /\.bn-buzz-pic \{ display: block; flex: none; width: 84px; height: 84px;/);
   assert.match(lab, /const x = explain\(R\.N, g, R\.rule\);\s*lastStrike = 'WRONG CALL'; lastWhy = callWords\(x, R\.rule\); missRule = R\.rule;/, 'the card\'s words: made ONCE, at the miss, from the rule it was judged by');
   // THE LINE MOVES CLEAN: the next party waits `clear` ticks (the leaver goes first, in 0.25 s), then walks up as a grey silhouette and
   // takes its colours only inside the doorway; a rule's beat: nobody at the rope
@@ -155,7 +202,7 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK ·
   assert.doesNotMatch(read(`${BN}lab.js`), /match the sign \(/, 'never "they don\'t match the sign"');
   assert.match(css, /\.bn-buzz-box \{ position: absolute; left: 50%; top: calc\(env\(safe-area-inset-top, 0px\) \+ 211px\);/, 'THE MISS CARD: a slim card right under the sign — off the guest');
   assert.match(css, /\.bn-pair \{[^}]*\}/); assert.doesNotMatch(css.match(/\.bn-pair \{[^}]*\}/)[0], /border|background|#ffe9a8/, 'A PAIR: BOTH MUST PASS is a foil text line: no box, no frame, never gold');
-  assert.match(view, /if \(far\) \{\s*if \(SIL\[b\] === null\) return;\s*C\.setTransform\(sx, 0, 0, S, gx, gy\);\s*C\.drawImage\(SIL\[b\], /, 'a far guest = ONE drawImage of their silhouette');
+  assert.match(view, /if \(far\) \{\s*if \(SIL\[b\] === null\) return;\s*if \(tS !== 0\) C\.setTransform\(tC \* sx, tS \* sx, -tS \* S, tC \* S, gx, gy\); else C\.setTransform\(sx, 0, 0, S, gx, gy\);\s*C\.drawImage\(SIL\[b\], /, 'a far guest = ONE drawImage of their silhouette');
   assert.match(lab, /pairEl = h\('span\.bn-pair', \{ hidden: true \}, 'A PAIR: BOTH MUST PASS'\)/); assert.match(lab, /h\('span', 'the last rule still counts'\)/);
   assert.match(lab, /banW\.classList\.toggle\('is-two', two\);/); assert.ok(read(`${BN}lab.js`).includes('Two at the rope together? BOTH must pass.'));
   // the buzzer stands exactly as long as the line does
@@ -211,7 +258,7 @@ test('ZERO GARBAGE IN PLAY, as source: the frame, the figure and the loop build 
   assert.match(lab, /const Q = new Int8Array\(8\); let qH = 0, qN = 0;/);
   // the three canvases: the street once a night, the sign once a rule, the line every frame
   assert.match(grey, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintStreet\(B, G, N\.seed, weather\); \}/);
-  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; present = FAMILIES\[n\.family\]\.slot === SL_WRIST && !OLD \? 1 : 0; READ = readMask\(n\.family\); for \(const l of L\) l\.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg\(\); \}/);
+  assert.match(view, /function night\(n\) \{ N = n; weather = n\.weather; present = FAMILIES\[n\.family\]\.slot === SL_WRIST && !OLD \? 1 : 0; READ = readMask\(n\.family\); for \(const l of L\) l\.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; gLv = 0; gUpAt = -1e9; gDieAt = -1e9; DR\.i = -1; DR\.x = 0; DR\.a = 0; DR\.relAt = 0; paintBg\(\); \}/);
   assert.match(view, /if \(P\.door\) \{ D\.setTransform\(1, 0, 0, 1, 0, 0\); D\.clearRect\(0, 0, door\.width, door\.height\); D\.drawImage\(P\.door, 0, 0, door\.width, door\.height\); \}/, 'the doorway: painted at a resize, its own layer');
   assert.equal([...view.matchAll(/D\.drawImage/g)].length, 1, '… never in a frame');
   assert.equal([...lab.matchAll(/view\.sign\(/g)].length, 3, 'the sign is painted at a rule change, a resize and — under SAME AS LAST only — as a guest steps up; never a frame');
@@ -266,7 +313,7 @@ test('THE PACK\'S KEYS: the view\'s numbers ARE the manifest\'s names — 26 bod
   const order = ['C.drawImage(IMG[SP[o]],', 'C.drawImage(TINT[b * TINT_MAX + ((look >> 3) & 7) % NT[b]],', 'C.drawImage(IMG[OV[ov]],', 'if (neckT) worn('].map(x => view.indexOf(x));
   assert.ok(order.every(x => x > 0) && order.join() === [...order].sort((a, b) => a - b).join(), 'the body → the tint layer → the outfit → the props');
   // a guest in an outfit has the idle frames only: the walk up + the way out are the idle (+ the bob)
-  assert.match(view, /const dressed = fit >= 0 && arm < 2 && OV\[\(\(b \* NO \+ fit\) \* NF \+ arm\) \* SPN\] >= 0;\s*if \(dressed\) f = -1;\s*else if \(mode >= M_AWAY\) \{/);
+  assert.match(view, /const dressed = fit >= 0 && arm < 2 && OV\[\(\(b \* NO \+ fit\) \* NF \+ arm\) \* SPN\] >= 0;\s*if \(dressed\) f = -1;\s*else if \(mode >= M_AWAY && arm === 0\) \{/);
   assert.match(view, /if \(mode === M_WALK && \(arm > 0 \|\| dressed\) && !reduced\) gy -=/);
   // the tinted copies: made at LOAD (multiply, then the atlas's own alpha back), at most TINT_MAX a guest — never in a frame
   assert.match(sprites, /c\.globalCompositeOperation = 'multiply'; c\.fillStyle = col; c\.fillRect\(0, 0, w, h\);\s*c\.globalCompositeOperation = 'destination-in'; c\.drawImage\(atlas, 0, 0\);/);

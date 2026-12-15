@@ -1,12 +1,18 @@
-# THE BOUNCER (NOT a game yet — B1: THE LAB · B2a: THE GUESTS · B2a-FIX 1: FAIR TO JUDGE · B2a-FIX 2: THE SHIFT)
+# THE BOUNCER (NOT a game yet — B1: THE LAB · B2a: THE GUESTS · B2a-FIX 1: FAIR TO JUDGE · B2a-FIX 2: THE SHIFT · THE PACKAGE, PART 1: SOUND, MUSIC, THE STREAK, SWIPE)
 
 A DAILY game + a live ROOM match, id `bouncer`: first person at the speakeasy's door at NIGHT; TURN AWAY (the left half) or LET IN (the
 right half) by a door rule that keeps changing; THREE STRIKES or THE SHIFT CLOCK at 0 end the run. The owner's decisions: `docs/games/plan.md` "THE BOUNCER
 (Dec 13–14)". The passes: **B1 THE LAB** (`docs/games/passes/bouncer-b1.md` — the engine, the sim, the grey-box lab page) → B2 THE LOOK +
-THE SOUND (B2a THE GUESTS → B2a-FIX 1 FAIR TO JUDGE → **B2a-FIX 2 THE SHIFT** → B2a-FIX 3 FEEL → B2b THE STREET) → B3 THE DAILY → B4 THE
-ROOM → B5.
+THE SOUND (B2a THE GUESTS → B2a-FIX 1 FAIR TO JUDGE → B2a-FIX 2 THE SHIFT → **THE PACKAGE** — PART 1 sound, music, the streak, swipe ·
+PART 2 the guest reactions → B2b THE STREET) → B3 THE DAILY → B4 THE ROOM → B5.
 
-**Where it stands (after B2a-FIX 2):** the game is FAIR TO LEARN — THE SHIFT CLOCK replaces the window a guest had (60 s, +1 a right
+**Where it stands (after THE PACKAGE, PART 1):** the door has its FEEL — every call sounds, the club's music opens up through the door
+with the streak and is knocked shut by a strike, the rope glows hotter a streak level, a guest can be SWIPED as well as tapped, the
+troublemaker stays up until GOT HIM, and a rule keeps its KIND before guest 40 (below: THE STANDING RULES OF THE PACKAGE, PART 1 ·
+THE SOUND). Next: THE PACKAGE, PART 2 (the guest reactions — a cheer / fist pump, a short argue, a big BUSTED — keyed in Blender);
+the owner judges FUN after it. The memory fix (≤ ~120 MB decoded) is B2b's.
+
+**(after B2a-FIX 2):** the game is FAIR TO LEARN — THE SHIFT CLOCK replaces the window a guest had (60 s, +1 a right
 call, −5 + a strike a wrong one, it runs only at the rope), a rule change is its own beat between two guests, a miss stops the game
 1.5 s, the first 20 guests are gentle, no straight opposite before guest 40 (then FLIPPED), neon RED · YELLOW · GREEN · BLUE wristbands
 the guest presents (below: THE STANDING RULES OF B2a-FIX 2). Next: B2a-FIX 3 FEEL (the core sounds, the rule change's sound + flare,
@@ -18,6 +24,30 @@ rope guest, a miss card that names the right call, a timer on the rope (below: T
 server piece, no sound) and the GUESTS are real: seven rendered characters + every prop as sprites (`assets/bouncer/`), played by
 `/bouncer-lab` (`?grey` = B1's block people · `?read` = THE READABILITY TEST). Next: B2b THE STREET (the living scene, the sign's
 neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is working the door FUN on an upright iPhone?
+
+## THE STANDING RULES OF THE PACKAGE, PART 1 (the owner, Dec 14 — `docs/games/plan.md` "THE BOUNCER — THE PACKAGE, PART 1"; the pass: `docs/games/passes/bouncer-package-1.md`)
+- **SOUND IS POLISH, AND IT IS THE SITE's:** the game plays the same silent (locked, muted, no Web Audio at all); the sounds are AAC
+  .m4a (an iPhone plays it — never .ogg-only) on the SITE's one audio engine — its unlock at the first touch, its SFX + MUSIC buses,
+  THE SOUND TABLE's one mute. Never a second audio system (below: THE SOUND).
+- **REACTION / SWIPE / SOUND NEVER CHANGE THE ENGINE:** the calls, the clock and the replay are the same — a swipe is a call like a
+  tap; a sound is asked from the engine's own events (`sound.js#cueTick`), never the other way round.
+- **THE MUSIC IS THE NIGHT BED HEARD THROUGH THE CLUB DOOR** ("Space City"): muffled + quiet at streak ×1, the low-pass opening and the
+  level rising a streak level, knocked back to muffled by a strike; a rule's beat and time-up duck it.
+- **THE STREAK YOU FEEL:** a level up (×2 · ×3 · ×4) = its sting, the rope's glow a clear step hotter (another colour AND wider), the
+  crowd louder; a strike = the thud, the music shut, the glow dies down.
+- **SWIPE** RIGHT = LET IN · LEFT = TURN AWAY (the same sides as the halves): the guest follows the finger a little and leans; past a
+  quarter of the width (or on a fast flick) the call commits, short of it the guest snaps back. A tap on a side still calls (at its
+  LIFT: under 10 pt of movement, within 0.5 s). One gesture = at most ONE call; a gesture that starts in a rule's beat / a miss's
+  pause does nothing.
+- **THE TROUBLEMAKER'S CARD** stays until the player taps GOT HIM (the button comes after 1.5 s); the clock and the line start only
+  after the tap — the card is the PAGE's, before the run's tick 0 (`TUNE.intro` 1). Still a pure memory test: no reminder during the
+  night. A troublemaker LET IN: the miss card shows THEIR PICTURE from the start beside BANNED TONIGHT → TURN AWAY.
+- **THE SAME KIND OF RULE BEFORE GUEST 40** (`night.js#kindOf`): ONLY → ONLY, NO → NO (another prop). A switch of kind only from
+  guest `flipFrom` (40), like FLIPPED; every change says what it replaces (WAS: …).
+- **THE PHONE CHECK** (`scripts/build-bouncer-sounds.py`): a sound that IS an event the player must hear loses ≤ 6 dB through a
+  phone-speaker model (nothing under ≈ 350 Hz) — else its BACKUP is used (the streak stings: an 808 kick lost 17 dB).
+- **A THING SHOWN RAISED IS DRAWN ONLY ON ITS OWN FRAME:** a guest who presents a wrist / holds a thing leaves on their standing
+  frame (a slide + a fade) — a band or a held thing never rides a bone onto a frame it was not rendered for (the floating wristband).
 
 ## THE STANDING RULES OF B2a-FIX 2 (the owner, Dec 14 — `docs/games/plan.md` "THE BOUNCER — B2a-FIX 2: THE SHIFT"; the pass: `docs/games/passes/bouncer-b2a-fix2.md`)
 - **THE SHIFT CLOCK** (`TUNE.shift · addRight · addPair · lose`): 60 s to start · +1 s a right call (+2 s a pair) · a wrong call = a
@@ -87,10 +117,10 @@ neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is work
 ## WHAT IT IS
 - You look OUT of the door at a wet neon street. THE LINE comes up the street toward you; the party at the rope is BIG.
 - A neon RULE SIGN at the top says who gets in tonight ("ONLY BALL CAPS GET IN"). It changes — and it reads only ONE family of props a night.
-- Tap the LEFT half = TURN AWAY, the RIGHT half = LET IN. A right call scores and adds a second to THE SHIFT CLOCK; a wrong call = a
+- Tap the LEFT half = TURN AWAY, the RIGHT half = LET IN — or SWIPE the guest LEFT / RIGHT. A right call scores and adds a second to THE SHIFT CLOCK; a wrong call = a
   STRIKE and −5 s. Three strikes or the clock at 0 end the night. Endless: no cap, no speed wall.
-- TWISTS: a **VIP** (a gold band with a big star) always gets in · the **troublemaker** (shown once, 2 s, at the start of every try —
-  two big traits) is always turned away · a **decoy** (ONE of the two traits) is judged by the rule · **pairs** get in only if BOTH pass.
+- TWISTS: a **VIP** (a bright gold band with a big star) always gets in · the **troublemaker** (shown once, at the start of every try,
+  until you tap GOT HIM — two big traits) is always turned away · a **decoy** (ONE of the two traits) is judged by the rule · **pairs** get in only if BOTH pass.
 - Every night has its WEATHER, its PROP FAMILY and ONE HOUSE RULE.
 
 ## THE FILES (`js/games/bouncer/`)
@@ -104,17 +134,21 @@ neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is work
 | `view-grey.js` | B1's GREY-BOX VIEW, as it was (`?grey`) — and the sign's drawn icons + the fallback street / rope both views share |
 | `sprites.js` | THE PACK's loader: `assets/bouncer/guests.json` + the atlases a night needs, decoded AHEAD into flat typed tables (the frame loop allocates nothing); the grey silhouettes, the tint copies |
 | `lab-read.js` | `/bouncer-lab?read`: THE READABILITY TEST |
-| `credits.js` | the art's credit lines (☰ → CREDITS + the lab's panel) |
+| `sound.js` | THE SOUND, PURE: the sounds' table, THE MIX (one table of levels), THE CUES (`cueTick`: what a tick of the run makes sound), THE AMBIENCE (the odd car / thunder), the beds' targets |
+| `sfx.js` | THE SOUND's PLAYER on the site's audio engine: fetch + decode, the voices, the loops (a BED), THE CLUB DOOR's low-pass |
+| `sound-data.js` | GENERATED by `scripts/build-bouncer-sounds.py`: every file's length, peak, loudness, loop window + its rev |
+| `credits.js` | the art's + the sound's credit lines (☰ → CREDITS + the lab's panel) |
 | `lab.js` | `/bouncer-lab`: the loop, THE PRESS QUEUE, the HUD, the cards, THE PANEL (THE FEEL METER, the switches, THE REPLAY LINE) |
 
-Outside: `bouncer-lab.html` · `css/bouncer-lab.css` (prefix `bn-`) · `scripts/bouncer-sim.mjs` · `tests/bouncer-engine.test.mjs` ·
-`tests/bouncer-seeds.test.mjs` · `tests/bouncer-lab.test.mjs` · `tests/integration/bouncer-lab.mjs`.
+Outside: `bouncer-lab.html` · `css/bouncer-lab.css` (prefix `bn-`) · `scripts/bouncer-sim.mjs` · `scripts/build-bouncer-sounds.py` ·
+`assets/bouncer/audio/` + `audio/bouncer/space-city.m4a` · `tests/bouncer-engine.test.mjs` · `tests/bouncer-seeds.test.mjs` ·
+`tests/bouncer-lab.test.mjs` · `tests/bouncer-sound.test.mjs` · `tests/integration/bouncer-lab.mjs`.
 The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32 — exact in every JavaScript engine).
 
 ## THE ENGINE (`engine.js`)
 - **Units.** A tick = 1 / 60 s. Everything is a whole number: ticks, guests, percents, points. No fraction is ever in the state.
 - **THE INPUT of a tick:** `IN_NONE` 0 · `IN_AWAY` 1 (the LEFT half) · `IN_LET` 2 (the RIGHT half).
-- **THE PHASES** (B2a-FIX 2): `PH_INTRO` (BANNED TONIGHT's flash — `intro` ticks; no tap counts) → `PH_RULE` (A RULE'S BEAT: `beat`
+- **THE PHASES** (B2a-FIX 2): `PH_INTRO` (ONE tick since THE PACKAGE, PART 1 — BANNED TONIGHT's card is the PAGE's, held until GOT HIM, before the run's first tick) → `PH_RULE` (A RULE'S BEAT: `beat`
   ticks — the first rule's, and every change's) → `PH_WALK` (the front party walks up: `walk` ticks, a fixed pace; its first `clear` the
   guest before is still leaving) → `PH_WAIT` (AT THE ROPE: the only callable phase; THE SHIFT CLOCK runs) · `PH_BUZZ` (a miss: the line
   stands `buzz` ticks) · `PH_OVER`.
@@ -148,7 +182,7 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
 - **THE PACKED LOG** (`packLog` / `unpackLog` — THE REPLAY LINE's): a call = `L` (TURN AWAY) / `R` (LET IN) + the ticks since the call
   before, base 36: `R4aL1cR…`. Unpacked, a call's guest is −1 (the replay names it).
 - **THE HASH** starts from `LOG_V` (2 since B2a: THE BAN TABLE + the texture cut changed the line · 3 since B2a-FIX 1: the traits · 4
-  since B2a-FIX 2: THE SHIFT), folds (tick · guest · side · the score / the strike) at every call and (tick · guest) when the clock runs
+  since B2a-FIX 2: THE SHIFT · 5 since THE PACKAGE, PART 1: THE SAME KIND OF RULE + the one-tick intro), folds (tick · guest · side · the score / the strike) at every call and (tick · guest) when the clock runs
   out, then the score · the guests · the strikes · the end tick · the clock left.
 - **What happened in a tick:** `R.ev` (a mask: `EV_RIGHT · EV_WRONG · EV_TIME · EV_NEXT · EV_BEAT · EV_RULE · EV_OVER · EV_START`) +
   `evSide · evOk · evWhy · evPts · evG · evClk` (the clock's +/−) — all a view needs; `R.dark` = the sign is dark now; `R.flip` = the
@@ -199,6 +233,11 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
   ELSE GETS IN) · `ONLY GREEN WRISTBANDS GET IN` · `BALL CAPS + SUNGLASSES GET IN` · `BALL CAPS + NO SUNGLASSES GET IN` · `SAME AS LAST
   GETS IN` — always positive, the wanted prop first, every combined rule ending GET IN, **never NOT-with-OR** (a rule is always "ALL of
   these").
+- **THE SAME KIND OF RULE before guest `flipFrom` (THE PACKAGE, PART 1 — `kindOf`):** a NO rule = ONE prop not wanted ("NO X":
+  everyone else gets in); everything else is an ONLY rule (it names who gets in: "ONLY X GET IN", every combined rule, SAME AS LAST).
+  The night's first sign picks its kind (ONLY 65 %); every change before guest 40 keeps it — after a NO rule only another NO rule
+  (never a combined rule, never SAME AS LAST), on another prop. On such a NO night the 4th sign (due before guest 40) stays a NO rule
+  and the layers below arrive ONE SIGN LATER (the first combined rule = sign 5, at guest ≥ 40). From guest 40 the kind is free.
 - **THE LAYERS arrive in order (B2a-FIX 2):** signs 1 · 2 · 3 = one prop each, each change to ANOTHER prop (the first change after
   `chg0Lo`–`chg0Hi` guests) · sign 4 = the first COMBINED rule (guest 30–42) · sign 5 = one prop · sign 6 = the first FLIPPED sign (sign
   5 turned round, guest ≥ 50) · then a mix: simple 20 % · flip 25 % · combined 30 % · a flip INSIDE a combined rule 25 % — a flip never
@@ -246,8 +285,7 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 | --- | --- | --- |
 | `strikes` | 3 | THREE STRIKES end the run |
 | `banned` | 1 | BANNED TONIGHT is in play (DECOY NIGHT needs it) |
-| `intro` | 120 | the troublemaker's flash at the start of every try, ticks (2 s); no tap counts in it |
-| `intro2` | 150 | … with TWO troublemakers (DOUBLE TROUBLE: 2.5 s) |
+| `intro` | 1 | the engine's own intro: ONE tick (THE PACKAGE, PART 1 — THE TROUBLEMAKER'S CARD is the page's: up until GOT HIM, at least 1.5 s, before the run's tick 0) |
 | `shift` | 3600 | THE SHIFT CLOCK a run starts with (60 s) — it runs ONLY while a party stands at the rope |
 | `addRight` | 60 | a right call on one guest: + 1 s |
 | `addPair` | 120 | … on a pair: + 2 s |
@@ -340,11 +378,73 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
   B2a-FIX 2 taught: a window that shrinks with the guest count is no time to SEE on a phone (the owner: 2.0 s → 0.6 s); the shift clock
   meets the player instead — a read slower than a second drains it, a faster one fills it.
 
+## THE SOUND (THE PACKAGE, PART 1 — `sound.js` · `sfx.js` · `sound-data.js` · `scripts/build-bouncer-sounds.py`)
+**NOBODY HAS HEARD THIS MIX** — the build machine has no speakers (nor had the delivery's): every level is MEASURED, the owner's ear
+decides. The proof a reviewer can not give: THE EVENT LOG (unit + in the real page), THE LOUDNESS TABLE, a screen capture with audio.
+- **THE FILES** (`python -P -E scripts/build-bouncer-sounds.py [--table <file.md>]` — ffmpeg from the imageio-ffmpeg package; the WAV
+  masters stay OFF git: `NS_ART_SRC\bouncer`, else `Downloads\grok\bouncer`): AAC .m4a, 2.3 MB in all. 18 ONE-SHOTS (mono, silence
+  trimmed, the DECODED peak inside −1 … −3 dBFS) in `assets/bouncer/audio/`; 4 BEDS there + THE MUSIC in `audio/bouncer/` (stereo,
+  levelled to round 3's list: rain −20 · club bass −22 · crowd −24 · neon hum −26 LUFS, the music −16). **A loop's file is the loop
+  PADDED** (its last 0.25 s before it + its first 0.25 s after it): the player loops the window `[at, at + loop]` — any window of
+  that length is the seamless loop, whatever a decoder does with AAC's priming; the seam is measured on the master AND on the decoded
+  file. `sound-data.js` is GENERATED (each file's seconds, peak, LUFS, loudest 100 ms, the same on a phone's speaker, KB, the loop
+  window; `SOUND_REV` = the files' hash — the unit test holds the table to the files on disk).
+- **THE PICKS:** every sound is its delivery's `_PICK` — except the three streak stings: **THE PHONE CHECK** (a sound that is an event
+  the player must hear loses ≤ 6 dB through the phone-speaker model) failed the 808-kick PICKs by 17 dB, so they are the BACKUPs
+  ("Level Up 01 / 02 / 03" by rhodesmas — **CC BY 4.0, the author's exact line is on the site**). The strike's thud + the door's
+  thump are bass by nature (PICK and BACKUP both lose 10 – 23 dB): they stay — the buzzer and the rope's clip carry those moments on
+  a phone. `too-slow` is retired; `steps` (the footsteps) is converted for PART 2 and never fetched (`UNWIRED`).
+- **THE SOUND MAP** (`sound.js#cueTick` — read from the engine's own events, each sound asked EXACTLY ONCE at its event's tick):
+
+  | the event | its sound(s) |
+  | --- | --- |
+  | a right call (`EV_RIGHT`) | `right` · on LET IN + `unclip` (the rope), `thump` 0.12 s on (the door takes them), `rehook` 0.36 s on (the rope swings shut) · a VIP let in + `cheer` |
+  | a streak level reached (×2 · ×3 · ×4) | `streak-1` · `streak-2` · `streak-3` (with the right call's chime) |
+  | a wrong call (`EV_WRONG`) | `wrong` (the buzzer) + `strike` (the thud) |
+  | a rule's beat starts (`EV_BEAT` — the first rule's too) | `sting` (THE NEW RULE appears) |
+  | the beat ends, the sign lights (`EV_RULE`) | `buzz-on` (the neon) |
+  | the shift clock runs down onto 10 … 1 s (only while it RUNS: a guest at the rope, uncalled) | `tick` |
+  | the run ends on the clock / the ceiling (`EV_OVER`) | `time-up` (three strikes: the last thud was it) |
+  | THE AMBIENCE (its own seeded clock, never a tick's) | `car` every 14 – 34 s on a wet road (never in FOG) · `thunder-1` / `-2` in turn every 22 – 46 s on a DOWNPOUR |
+
+- **THE BEDS** (loops; `sound.js#bedTarget`): `rain` (DRIZZLE 0.5 · DOWNPOUR 0.9; FOG + AFTER THE RAIN none) · `crowd` (the line's
+  murmur: 0.55 · 0.7 · 0.85 · 1.0 by the streak level — THE CROWD GETS LOUDER) · `hum` (the neon; off while the sign is dark / in a
+  beat) · `club` (the bass through the door: the club itself while no music sounds — MUSIC OFF, or before the song is in — and far
+  under the music's own bass otherwise: two beats at two tempos would be mud).
+- **THE MUSIC THROUGH THE CLUB DOOR** (`MUSIC_LEVELS` = the generated `DOOR_DATA`): two 12 dB / octave low-pass stages + a gain, a
+  streak level each — ×1 900 Hz × 0.46 · ×2 1.7 kHz × 0.57 · ×3 3.6 kHz × 0.75 · ×4 the song as it is. The gains are FOUND by the
+  build from the song itself so that each level is 4 dB over the last ON A PHONE's SPEAKER and ×1 is still heard there (a 650 Hz door
+  measured −41 dB on a phone: silence). It moves by `setTargetAtTime` (opening 0.35 s · a strike's knock-back 0.09 s · a duck in
+  0.06 s / out 0.5 s): never a click. A rule's beat ducks it (× 0.4); time-up drops it to the end card's level, muffled (× 0.5 of
+  ×1); a card before a run plays it muffled (× 0.6).
+- **THE PLAYER** (`sfx.js#createSound({ eng })` — `eng` = `audio/engine.js`, handed in: the unit tests pass a stand-in): a one-shot =
+  ONE buffer source → its voice's gain (a pool of 10) → a soft limiter → the engine's SFX bus; the beds the same way; the music → the
+  door → the engine's MUSIC bus. The calls' 13 sounds (123 KB) are fetched as the page opens and decoded AT ONCE through an
+  OfflineAudioContext (no tap needed); the street's one-shots + the beds come lazily once the guests are in (`loadRest`), the music
+  LAST (and not at all while the site's music is off). A loop is decoded at a lower rate (music + rain 32 kHz · crowd 24 kHz · club +
+  hum 22.05 kHz, stereo): ≈ 45 MB decoded in all. `isUnlocked()` is the one gate (never the context's state); MUTED / ALL OFF =
+  NOTHING RUNS (no source is made, every loop stopped — the cue is counted in `missed`); MUSIC OFF stops the music's voice alone;
+  the loops are ONE BED (`engine.js#holdBed`: leaving the page stops them at once, back they resume WHERE THEY WERE); a rebuilt
+  context forgets every node. A gain / a cut-off is sent only when its target CHANGED (never a call a frame).
+- **THE LAB's side:** `AE.installAudio()` at boot (the first touch unlocks — iOS); the site's three-way sound button top right
+  (`.music-btn.bn-snd`, 36 pt, a 48 pt tap area); `cueTick` + `ambienceTick` right after every engine tick, then `snd.take`; the
+  page's mode (a card · a run · the end) sets the beds. With the shared engine on the page every request to `/api/` stops at the
+  page (the engine counts a leave site-wide): still ZERO SERVER CALLS. The panel's SOUND line says what is decoded / sounding.
+- **THE CREDITS:** every sound's line in `credits.js` (☰ → CREDITS + the lab's panel).
+
 ## THE LAB — `/bouncer-lab` (`bouncer-lab.html` · `css/bouncer-lab.css` · `lab.js` · `view.js`)
-OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** (thirteen modules, its sheet, the fonts + `/assets/bouncer/` — the E2E
-reads the request list). NIGHT ONLY (it never reads THE GAME LOOK). No sound. This browser keeps three things: `bn:read:v1` (THE READABILITY TEST's tally), `bn:how:off` ("Don't show
+OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** (twenty modules — the lab's thirteen + the site's audio engine + the game's sound files —, its sheet, the fonts, `/assets/bouncer/` + the music under `/audio/bouncer/` — the E2E
+reads the request list; the shared engine's own beacons stop at the page). NIGHT ONLY (it never reads THE GAME LOOK). Sound: THE SOUND, above. This browser keeps three things: `bn:read:v1` (THE READABILITY TEST's tally), `bn:how:off` ("Don't show
 again") and `bn:lab:best`.
-- **THE INPUT:** `pointerdown` on the stage — the LEFT half = TURN AWAY, the RIGHT half = LET IN (← / → on a keyboard). THE PRESS QUEUE
+- **THE INPUT (THE PACKAGE, PART 1 — a TAP or a SWIPE; `lab.js#SWIPE`):** pointer events on the stage, one finger at a time. A TAP
+  = under 10 pt of movement + a lift within 0.5 s: the call of the half it went DOWN on (LEFT = TURN AWAY · RIGHT = LET IN), made at
+  the LIFT (a longer hold calls nothing). A SWIPE = a horizontal drag: the party at the front follows the finger (× 0.4) and LEANS
+  about its own feet (`view.js#drag`: up to 9°); past 25 % of the width the call COMMITS at once in the drag's direction (RIGHT =
+  LET IN · LEFT = TURN AWAY, wherever it began); a release short of it that was a FLICK (≥ 0.5 pt a ms over its last ~40 ms, ≥ 28
+  pt travelled) commits too; anything else SNAPS BACK in 0.17 s (`view.js#release`) with no call. One gesture = at most ONE call. A
+  gesture that STARTS while the door takes none (a rule's beat, a miss's pause, the troublemaker's card) is DEAD: nothing follows,
+  nothing is called. A guest called mid-swipe leaves from where the finger had them; a wrong call / a dropped one springs them back.
+  ← / → on a keyboard. THE PRESS QUEUE
   (8 taps, in order): a tick takes the head once a party stands AT THE ROPE (B2a-FIX 2) — a tap made while the party walks up in plain
   view (past `clear + lock` ticks of the walk) WAITS for the rope; a tap in the intro, a rule's beat, a miss, or while the line still
   clears (a double tap) is DROPPED. **A press is drawn in the next frame:** a frame
@@ -384,10 +484,10 @@ again") and `bn:lab:best`.
   one = not wanted, a "+" between two, a green check = GET IN — its words, the house rule's mark; its height never changes; under SAME
   AS LAST it SHOWS the last guest's prop and is painted again as every guest steps up; dark, it says THE SIGN IS DARK · the last rule
   still counts; it waits dimmed while the troublemaker is up) · the
-  street · the rope (it unclips at the right post for a LET IN) · the halves' faint ✕ / ✓ + TURN AWAY / LET IN · BANNED TONIGHT (the
-  intro's 2 s only) · the buzzer = THE MISS CARD (B2a-FIX 1: a red frame + a SLIM card right under the sign — low over the rope, `is-low`, when the
-  party reaches up to the sign — WRONG CALL / TOO SLOW + THE RIGHT CALL, "NO COWBOY HAT → TURN AWAY", and a ring on the deciding prop
-  on the guest; up exactly as long as the line stands) · THE TIMER (the rope's glow, from the pack's `front.rope.line`) · the cards:
+  street · the rope (it unclips at the right post for a LET IN; ITS GLOW = THE STREAK YOU FEEL — `view.js#glow`: ×1 a thin cyan line · ×2 violet, wider · ×3 hot pink · ×4 white-hot + breathing; a flare as a level is reached, it dies down on a strike; the HUD's ×n takes the same colour and jumps) · the halves' faint ✕ / ✓ + TURN AWAY / LET IN · BANNED TONIGHT (THE
+  TROUBLEMAKER'S CARD — `state` 'ban': their picture BIG, the two traits, REMEMBER — ALWAYS TURN THEM AWAY, a thin bar for 1.5 s, then the GOT HIM button (GOT THEM for two); no tick runs under it — a bot / a played-back line / `?auto` taps it at 1.5 s) · the buzzer = THE MISS CARD (B2a-FIX 1: a red frame + a SLIM card right under the sign — low over the rope, `is-low`, when the
+  party reaches up to the sign — WRONG CALL + THE RIGHT CALL, "NO COWBOY HAT → TURN AWAY", and a ring on the deciding prop
+  on the guest; a troublemaker LET IN: THEIR PICTURE from the start (`view.js#banPic`, 84 pt) beside BANNED TONIGHT → TURN AWAY; up exactly as long as the line stands) · THE TIMER (the rope's glow, from the pack's `front.rope.line`) · the cards:
   HOW TO PLAY (before the first-ever run; OK + "Don't show again") → TONIGHT (the weather, what tonight’s rules are about, THE HOUSE RULE) →
   the end (the score, guests let in / turned away, the best streak, how long, the cause).
 - **THE CANVASES** (three in the grey view; the sprite view adds the doorway's static layer)**:** the street (painted once a night / a resize) · the line (every frame: clear, the rain, the queue far to near, the
@@ -411,16 +511,16 @@ again") and `bn:lab:best`.
   its line), `readMeter()`, `hold` (a function of the run: true = freeze the picture there) / `resume()`, `press(side)`, `queue()`, `miss` (the miss card's
   words + the deciding prop, made once at the miss), `clock` (the HUD's number, low, the flash), `beat` (the card up, its words, FLIPPED, the sign dark); the
   view's `probe(R, live)` (every drawn party's boxes — the cover tests read it; `live` = the front party where the last frame drew it, its colours' alpha),
-  `where()` / `ring()` / `top()`, `signTo()`, `info().leaving`.
+  `where()` / `ring()` / `top()`, `signTo()`, `info().leaving`. THE PACKAGE, PART 1: `snd` (the player; `snd.state()`), `cues` (the run's ledger), `audio` (the engine), `ban` (the card: on · ready), `gotHim()`, `gesture` + `swipes` + `SWIPE`, the view's `drag()` / `release()` / `dragInfo()` / `banPic()`, `info().lv` + `.glow` (the streak's level, its colours).
 
 ## THE PROOFS
-- Unit (`node --test tests/bouncer-*.test.mjs`, ≈ 1 s): `bouncer-engine` (THE LINT · the tables · the night = f(seed) · the picks · THE
+- Unit (`node --test tests/bouncer-*.test.mjs`, ≈ 1 s): `bouncer-sound` (THE EVENT LOG over 120 runs · the tick · the player locked / muted / music off / as a bed · the door · the ambience · the files = the table · THE LOUDNESS · the credits · the lab's wiring), `bouncer-engine` (THE LINT · the tables · the night = f(seed) · the picks · THE
   SCHEDULE · THE LINE · THE VERDICT — VIP over every rule of every family, BANNED, decoys, pairs · every house rule · THE CURVE · the
   step · the score · a rule change · the dark sign · THE MATCH CLOCK · replay = live + the refused logs · the bots + THE MACHINE · zero
   garbage · the doc's tuning table), `bouncer-seeds` (250 nights × the bots: replay = live, the log + the packed line), `bouncer-lab`
   (the page as source).
 - `node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,
-  beat,clock,shots,speed,alloc,webkit · review] [--layout=old] [--line=old] [--secs=20] [--w=390]` (a plain `serve.mjs`, no emulators; `E2E_BASE` = its address): real CDP touches; the request list;
+  beat,clock,swipe,streak,sound,shots,speed,alloc,webkit · review · feel] [--layout=old] [--line=old] [--secs=20] [--w=390]` (a plain `serve.mjs`, no emulators; `E2E_BASE` = its address): real CDP touches; the request list;
   the layout at 390 / 402 / 430; every screen shot at four sizes; 4× CPU; Chromium's allocation sampler; WebKit (Playwright at `~/wk`).
 - `/bouncer-lab` is in THE PAGES LOAD list (`kit/page-loads.mjs`).
 

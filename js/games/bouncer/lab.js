@@ -5,11 +5,15 @@
 //               ("LOADING THE GUESTS…"); HANDS NIGHT (two atlases a guest) + JACKET NIGHT (the outfits) fetch their own when they
 //               come up. A load that fails says so
 //               and the grey boxes play instead. `?grey` = B1's grey-box view as it was · `?read` = THE READABILITY TEST (lab-read.js).
-//   THE INPUT   tap the LEFT half = TURN AWAY · the RIGHT half = LET IN (pointerdown, never click; ← / → on a keyboard). A tap is a call
-//               on the party AT THE ROPE (B2a-FIX 2). A tap made while they walk up in plain view WAITS for the rope; one made while
-//               the line still clears (a double tap), in the intro, a rule's beat or a miss is dropped (the screen says so: nothing moves).
+//   THE INPUT   (THE PACKAGE, PART 1) a TAP on the LEFT half = TURN AWAY · the RIGHT half = LET IN — or a SWIPE: LEFT = TURN AWAY,
+//               RIGHT = LET IN (the same sides): the guest follows the finger a little and leans; past a quarter of the width (or on
+//               a fast flick) the call commits, short of it the guest springs back. Pointer events, never click; ← / → on a keyboard.
+//               A call is on the party AT THE ROPE (B2a-FIX 2): one made while they walk up in plain view WAITS for the rope; one
+//               made while the line still clears (a double tap), in a rule's beat or a miss is dropped; a swipe that STARTS in a beat
+//               / a pause does nothing. One gesture = at most ONE call.
 //   THE SCREEN  the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK top centre + its +1 / +2 / −5 · three strike marks · the
-//               level) · the RULE SIGN · the line · the rope · the two halves · BANNED TONIGHT (2 s) · A RULE'S BEAT (the new rule
+//               level) · the RULE SIGN · the line · the rope · the two halves · BANNED TONIGHT (THE TROUBLEMAKER'S CARD: up until
+//               the player taps GOT HIM — at least 1.5 s; the clock and the line start only after the tap) · A RULE'S BEAT (the new rule
 //               big in the middle, 1.5 s) · THE MISS (1.5 s) · the cards: HOW TO PLAY (once) · TONIGHT · the end.
 //   THE PANEL   (the LAB tab, top-left — closed by default) THE FEEL METER: fps, frame p95 / p99, frames over 20 ms, PRESS → DRAWN
 //               (the page's own stopwatch + from the touch's own stamp) · tonight · the switches · THE REPLAY LINE (a run as ONE string:
@@ -20,8 +24,8 @@
 //               · ?grey (the grey boxes) · ?read (THE READABILITY TEST; its own ?ms=)
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, packLog, unpackLog, multOf, clearOf,
-  MODE_CLOCK, MODE_COUNT, PH_INTRO, PH_WALK, PH_WAIT, EV_RIGHT, EV_WRONG, EV_TIME, EV_NEXT, EV_BEAT, EV_RULE, EV_OVER, EV_START, END_CLOCK } from './engine.js';
-import { createNight, resetNight, ensureSched, ruleWords, ruleB, ruleBW, ruleSame, traitOf, mainItem, explain, LM, F_PAIR, FAMILIES, HOUSES, WEATHERS, WHY_VIP, WHY_BANNED } from './night.js';
+  MODE_CLOCK, MODE_COUNT, PH_WALK, PH_WAIT, EV_RIGHT, EV_WRONG, EV_TIME, EV_NEXT, EV_BEAT, EV_RULE, EV_OVER, EV_START, END_CLOCK } from './engine.js';
+import { createNight, resetNight, ensureSched, ruleWords, ruleB, ruleBW, ruleSame, traitOf, mainItem, explain, LM, F_PAIR, F_BAN_M, F_BAN_SH, FAMILIES, HOUSES, WEATHERS, WHY_VIP, WHY_BANNED } from './night.js';
 import { TUNE, TICK_HZ, TRAITS, PROPS, IN_NONE, IN_AWAY, IN_LET, P_CAP, P_VIP } from './tuning.js';
 import { createBot, resetBot, botInput, SKILLS } from './bot.js';
 import { createView } from './view.js';
@@ -80,9 +84,15 @@ function confOf(s) { T = tuneOf({ from: fromOf(s), speedPct }); conf = { T, mode
 const signC = h('canvas.bn-sign-c'), signW = h('b.bn-sign-w', ''), signW2 = h('span.bn-sign-w2', ''), signM = h('span.bn-sign-m', '');
 const sign = h('div.bn-sign', h('span.bn-sign-h', 'TONIGHT AT THE DOOR'), signM, signC, signW, signW2, h('span.bn-sign-d', h('b', 'THE SIGN IS DARK'), h('span', 'the last rule still counts')));
 const halfA = h('div.bn-half.bn-away', h('span.bn-ghost'), h('span.bn-lab', 'TURN AWAY')), halfL = h('div.bn-half.bn-let', h('span.bn-ghost'), h('span.bn-lab', 'LET IN'));
-const buzzT = h('b.bn-buzz-t', ''), buzzW = h('span.bn-buzz-w', ''), buzz = h('div.bn-buzz', h('div.bn-buzz-box', buzzT, buzzW));
+// (THE PACKAGE, PART 1: a troublemaker LET IN — the miss card shows THEIR PICTURE, as the start did, beside BANNED TONIGHT)
+const buzzT = h('b.bn-buzz-t', ''), buzzW = h('span.bn-buzz-w', ''), buzzPic = h('canvas.bn-buzz-pic', { width: 168, height: 168, hidden: true }), buzz = h('div.bn-buzz', h('div.bn-buzz-box', buzzPic, h('div.bn-buzz-words', buzzT, buzzW)));
 const banW = h('div.bn-banned-ws'), banBar = h('i'), pairEl = h('span.bn-pair', { hidden: true }, 'A PAIR: BOTH MUST PASS');
-const banned = h('div.bn-banned', { hidden: true }, h('b.bn-banned-t', 'BANNED TONIGHT'), h('div.bn-banned-foot', banW, h('span.bn-banned-s', 'REMEMBER THEM — ALWAYS TURN THEM AWAY'), h('div.bn-banned-bar', banBar)));
+// THE TROUBLEMAKER'S CARD (THE PACKAGE, PART 1 — the owner: "the troublemaker disappears too quick at the start"): BANNED TONIGHT with
+// their picture BIG, until the player taps GOT HIM — the button comes after GOT_MS (a thin bar counts it in: look first); the clock and
+// the line start only after the tap. Still a pure memory test after that: no reminder during the night.
+const GOT_MS = 1500;
+const banGo = h('button.final-bar.bn-got', { type: 'button', hidden: true }, h('span.final-bar-t', 'GOT HIM'));
+const banned = h('div.bn-banned', { hidden: true }, h('b.bn-banned-t', 'BANNED TONIGHT'), h('div.bn-banned-foot', banW, h('span.bn-banned-s', 'REMEMBER — ALWAYS TURN THEM AWAY'), h('div.bn-banned-bar', banBar), banGo));
 // A RULE'S BEAT (B2a-FIX 2): the line empty, the sign dark, THE NEW RULE big in the middle of the screen (its icons + its words; FLIPPED
 // when it turns the last one round), 1.5 s, no tap counts; then the sign lights with it and the next guest walks up
 const beatC = h('canvas.bn-beat-c'), beatH = h('span.bn-beat-h', 'NEW RULE'), beatW = h('b.bn-beat-w', ''), beatW2 = h('span.bn-beat-w2', ''), beatF = h('b.bn-beat-f', { hidden: true }, 'FLIPPED');
@@ -105,10 +115,10 @@ const picSign = pic(), picVip = pic(), picBan = pic();
 const howBox = h('input', { type: 'checkbox', id: 'bn-how-off' }), howOk = bar('OK');
 const howRow = (p, b, s) => h('div.bn-how-row', p, h('div', h('b', b), h('span.bn-how-s', s)));
 const howCard = h('div.bn-card.bn-how', { hidden: true }, h('h2.bn-card-h', 'HOW TO PLAY'),
-  howRow(h('div.bn-how-pic.bn-how-halves', h('span', '✕'), h('span', '✓')), 'TAP A HALF', 'Left = TURN AWAY. Right = LET IN.'),
+  howRow(h('div.bn-how-pic.bn-how-halves', h('span', '✕'), h('span', '✓')), 'TAP A HALF — OR SWIPE', 'Left = TURN AWAY. Right = LET IN.'),
   howRow(picSign, 'THE SIGN IS THE RULE', 'It keeps changing. Read it first.'),
   howRow(picVip, 'THE GOLD STAR', 'A VIP always gets in, whatever the sign says.'),
-  howRow(picBan, 'REMEMBER THE TROUBLEMAKER', 'Shown once at the start. Always turn them away.'),
+  howRow(picBan, 'REMEMBER THE TROUBLEMAKER', 'Shown once, at the start. Always turn them away.'),
   h('p.bn-how-foot', 'THE CLOCK: 60 s. It runs while a guest waits at the rope. Right call +1 s (a pair +2 s). Wrong call: a STRIKE and −5 s.'),
   h('p.bn-how-foot', '3 STRIKES, or the clock at 0, end the night.'),
   h('p.bn-how-foot.bn-how-pair', 'Two at the rope together? BOTH must pass.'),
@@ -165,8 +175,8 @@ let view = null, packFail = '';
 // THE SOUND: the player (null = no audio here: the game plays the same silent) · the run's cues · the street's own clock
 let snd = null;
 const CU = createCues(), AM = createAmbience();
-const MODE_OF = { how: M_CARD, night: M_CARD, load: M_CARD, run: M_RUN, ghost: M_RUN, end: M_END };
-let state = 'boot', bot = null, raf = 0, frameNo = 0, pairUp = false, held = -1, lastDark = -1, lastWhy = '', lastStrike = '', missRule = -1, ghost = null, gAt = 0, paused = false, clockShown = -1, clockLow = false;
+const MODE_OF = { how: M_CARD, night: M_CARD, load: M_CARD, ban: M_CARD, run: M_RUN, ghost: M_RUN, end: M_END };
+let state = 'boot', bot = null, raf = 0, frameNo = 0, pairUp = false, held = -1, lastDark = -1, lastWhy = '', lastStrike = '', missRule = -1, ghost = null, gAt = 0, paused = false, clockShown = -1, clockLow = false, multShown = 0, banAt = 0, banReady = false, swipes = 0;
 // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds)
 const NUM = new Float64Array(4), ACC = 0, LAST = 1, PANEL_AT = 2;
 // THE PRESS QUEUE: every tap queued in order as its event lands; a tick takes the head once the door takes calls
@@ -224,6 +234,8 @@ function hudAll() {
   scoreEl.textContent = String(R.score);
   const m = multOf(T, R.streak), lo = m === 1 ? 0 : m === 2 ? T.streak2 : m === 3 ? T.streak3 : T.streak4, hi = m === 1 ? T.streak2 : m === 2 ? T.streak3 : T.streak4;
   multEl.textContent = `×${m}`;
+  // THE STREAK YOU FEEL: the HUD's ×n takes the rope's colour for its level, and jumps as a level is reached
+  if (m !== multShown) { hud.dataset.lv = String(m); if (m > multShown && multShown > 0) flip(multEl); multShown = m; }
   meterI.style.transform = `scaleX(${m >= 4 ? 1 : Math.min(1, (R.streak - lo) / (hi - lo))})`;
   for (let k = 0; k < 3; k++) strikeEls[k].classList.toggle('is-on', k < R.strikes);
   strikesEl.setAttribute('aria-label', `${R.strikes} of 3 strikes used`);
@@ -250,7 +262,7 @@ function begin() {
   confOf(seed);
   resetRun(R, seed, conf);
   bot = botName ? createBot(botName, seed) : null; if (bot) resetBot(bot, seed);
-  NUM[ACC] = 0; NUM[LAST] = 0; qN = 0; qH = 0; held = -1; lastDark = -1; lastWhy = ''; lastStrike = ''; pPending = 0; meter.n = 0; meter.spikes = 0; clockShown = -1;
+  NUM[ACC] = 0; NUM[LAST] = 0; qN = 0; qH = 0; held = -1; lastDark = -1; lastWhy = ''; lastStrike = ''; pPending = 0; meter.n = 0; meter.spikes = 0; clockShown = -1; multShown = 0;
   resetCues(CU); if (snd) snd.night(R.N.weather);
   view.night(R.N);
   signM.textContent = R.N.house ? HOUSES[R.N.house].mark : ''; signM.title = HOUSES[R.N.house].name;
@@ -295,17 +307,31 @@ function start() {
   banW.classList.toggle('is-two', two);
   banW.replaceChildren(...[...R.N.banT].slice(0, R.N.nban).map(t => { const w = traitWords(t).split(' + '); return two ? h('span.bn-banned-w', w[0], ' +', h('br'), w[1]) : h('span.bn-banned-w', w.join(' + ')); }));
   sign.classList.add('is-wait');   // (the sign waits, dimmed, while the troublemaker is up: one thing to look at)
-  banned.style.setProperty('--bn-intro', `${(R.phT / TICK_HZ).toFixed(2)}s`);
-  banBar.style.animation = 'none'; void banBar.offsetWidth; banBar.style.animation = '';
-  banned.hidden = R.N.nban === 0;
-  resetCues(CU); resetAmbience(AM, seed, R.N.weather, performance.now());
+  resetCues(CU);
+  if (R.N.nban === 0) { go(); return; }
+  // THE TROUBLEMAKER'S CARD: up until GOT HIM (the button after GOT_MS — a bot, a played-back line and ?auto tap it themselves then)
+  banGo.firstChild.textContent = two ? 'GOT THEM' : 'GOT HIM'; banGo.hidden = true; banReady = false; banAt = performance.now();
+  banned.style.setProperty('--bn-intro', `${(GOT_MS / 1000).toFixed(2)}s`);
+  banBar.parentNode.hidden = false; banBar.style.animation = 'none'; void banBar.offsetWidth; banBar.style.animation = '';
+  banned.hidden = false;
+  setState('ban');
+}
+/** GOT HIM: the card goes, the run starts — the clock and the line only now (the engine's first tick) */
+function gotHim() {
+  if (state !== 'ban' || !banReady) return;
+  go();
+}
+function go() {
+  banned.hidden = true;
+  resetAmbience(AM, seed, R.N.weather, performance.now());
+  NUM[ACC] = 0; NUM[LAST] = 0;
   setState(ghost ? 'ghost' : 'run');
 }
 function setState(s) {
   state = s; app.dataset.state = s;
   if (snd) snd.mode(MODE_OF[s] || M_OFF);
   howCard.hidden = s !== 'how'; nightCard.hidden = s !== 'night'; endCard.hidden = s !== 'end'; loadEl.hidden = s !== 'load'; shade.hidden = !(s === 'how' || s === 'night' || s === 'end' || s === 'load');
-  if (s !== 'run' && s !== 'ghost') { banned.hidden = true; beatEl.hidden = true; qN = 0; buzz.classList.remove('is-on'); pairEl.hidden = true; pairUp = false; }
+  if (s !== 'run' && s !== 'ghost') { if (s !== 'ban') banned.hidden = true; beatEl.hidden = true; qN = 0; buzz.classList.remove('is-on'); pairEl.hidden = true; pairUp = false; }
 }
 function end() {
   const r = resultOf(R), log = logOf(R), v = replay(seed, log, conf);
@@ -391,6 +417,11 @@ function onTick(g, now) {
     const x = explain(R.N, g, R.rule);
     lastStrike = 'WRONG CALL'; lastWhy = callWords(x, R.rule); missRule = R.rule;
     buzz.classList.toggle('is-low', ringIt(g, x));
+    // (a troublemaker let in: THEIR PICTURE from the start, beside BANNED TONIGHT — "who was that?" is answered on the card)
+    const isBan = x.why === WHY_BANNED && !!view.banPic;
+    buzzPic.hidden = !isBan; buzz.classList.toggle('is-ban', isBan);
+    if (isBan) view.banPic(buzzPic, ((R.N.gF[g & LM] & F_BAN_M) >> F_BAN_SH) - 1);
+    if (view.release) view.release(now);   // (a wrong call by a swipe: the guest stays — and springs back)
     buzzT.textContent = lastStrike; buzzW.textContent = lastWhy; buzz.classList.add('is-on');   // (up for as long as the line stands: the engine's own half second)
     hudAll();
   }
@@ -419,7 +450,7 @@ function oneTick(now) {
   else if (qN) {
     if (canCall(R)) { inp = Q[qH]; mine = true; }                                                      // (AT THE ROPE: the call)
     else if (R.ph === PH_WALK && R.walk - R.wk >= clearOf(T) + T.lock) { /* the party is walking up in plain view: the tap waits for the rope */ }
-    else { qN = 0; pPending = 0; }                                                                     // (the intro, a beat, a miss, the line still clearing: dropped)
+    else { qN = 0; pPending = 0; if (view.release) view.release(now); }                                // (a beat, a miss, the line still clearing: dropped — a swiped guest springs back)
   }
   const g = R.i, took = tick(R, inp);
   if (mine) { qH = (qH + 1) & 7; qN--; if (took) pTook = 1; else pPending = 0; }
@@ -446,7 +477,9 @@ function loop(now) {
   }
   NUM[LAST] = now;
   if (snd) snd.frame(now);
-  view.frame(R, playing && !paused && NUM[ACC] > 0 ? NUM[ACC] / TICK_MS : 0, now, playing);
+  // THE TROUBLEMAKER'S CARD: GOT HIM comes after GOT_MS; a bot / a played-back line / ?auto taps it then
+  if (state === 'ban' && !banReady && now - banAt >= GOT_MS) { banReady = true; banBar.parentNode.hidden = true; banGo.hidden = false; if (bot || ghost || auto) gotHim(); }
+  view.frame(R, playing && !paused && NUM[ACC] > 0 ? NUM[ACC] / TICK_MS : 0, now, playing, state === 'ban');
   if (pPending && pTook) {   // PRESS → DRAWN: the tap's call is in this frame's picture
     const t = performance.now(), k = meter.pn % PR;
     prMs[k] = t - PRESS[P_AT]; prEv[k] = t - PRESS[P_EV]; prFr[k] = frameNo - PRESS[P_FRAME]; meter.pn++; pPending = 0; pTook = 0;
@@ -454,21 +487,73 @@ function loop(now) {
   if (!panel.hidden && now - NUM[PANEL_AT] > 500) { NUM[PANEL_AT] = now; paintPanel(); }
 }
 
-// ---- THE INPUT: the two halves (pointerdown — iOS sends no click to a plain area)
+// ---- THE INPUT (THE PACKAGE, PART 1): a TAP on a half, or a SWIPE — pointer events (iOS sends no click to a plain area)
 function press(side, e) {
   if (state !== 'run' || bot) return;
   flip(side === IN_AWAY ? halfA : halfL);
   if (qN < 8) { Q[(qH + qN) & 7] = side; qN++; }
   if (!pPending) { PRESS[P_AT] = performance.now(); PRESS[P_EV] = e && e.timeStamp ? e.timeStamp : PRESS[P_AT]; PRESS[P_FRAME] = frameNo; pPending = 1; pTook = 0; }
 }
-stage.addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX < view.G.W / 2 ? IN_AWAY : IN_LET, e); }, { passive: false });
+/**
+ * THE GESTURE: one finger at a time. A TAP = little movement (under `slop` px) + a quick release (within `tapMs`): the call of the half
+ * it went DOWN on. A SWIPE = a horizontal drag — the party at the front follows + leans (view.drag); past `commit` of the width the
+ * call COMMITS at once, in the drag's direction (RIGHT = LET IN · LEFT = TURN AWAY); a release short of it that was a fast FLICK
+ * (`flickV` px a ms over the last ~40 ms, at least `flickMin` px travelled) commits too; anything else SNAPS BACK (view.release) with
+ * no call. One gesture = at most ONE call (`pDone`). A gesture that STARTS while the door takes none — a rule's beat, a miss's pause,
+ * the troublemaker's card, off a run — is DEAD: nothing follows, nothing is called, whatever the door does before the finger lifts.
+ */
+const SWIPE = Object.freeze({ slop: 10, commit: 0.25, flickV: 0.5, flickMin: 28, tapMs: 500 });
+const PT = new Float64Array(7), P_X0 = 0, P_T0 = 1, P_XL = 2, P_TL = 3, P_XP = 4, P_TP = 5;   // (the finger's numbers: a handler makes nothing)
+let pId = -1, pDead = false, pDrag = false, pDone = false, pI = -1;
+function ptDown(e) {
+  e.preventDefault();
+  if (pId !== -1) return;   // (a second finger: the first one's gesture goes on)
+  const now = performance.now();
+  pId = e.pointerId; PT[P_X0] = PT[P_XL] = PT[P_XP] = e.clientX; PT[P_T0] = PT[P_TL] = PT[P_TP] = now;
+  pDrag = false; pDone = false; pI = R.i;
+  pDead = state !== 'run' || !!bot || !(R.ph === PH_WAIT || R.ph === PH_WALK);
+  try { stage.setPointerCapture(e.pointerId); } catch { /* an old browser: the moves still come while the finger is on the stage */ }
+}
+function ptMove(e) {
+  if (e.pointerId !== pId || pDead || pDone) return;
+  const now = performance.now(), dx = e.clientX - PT[P_X0];
+  if (now - PT[P_TL] > 40) { PT[P_XP] = PT[P_XL]; PT[P_TP] = PT[P_TL]; PT[P_XL] = e.clientX; PT[P_TL] = now; }
+  if (!pDrag && (dx > SWIPE.slop || dx < -SWIPE.slop)) pDrag = true;
+  if (!pDrag) return;
+  if (R.i !== pI || state !== 'run') { pDead = true; if (view.release) view.release(now); return; }   // (the guest went: the finger holds nobody)
+  if (view.drag) view.drag(pI, dx);
+  if (dx >= SWIPE.commit * view.G.W || dx <= -SWIPE.commit * view.G.W) { pDone = true; swipes++; press(dx > 0 ? IN_LET : IN_AWAY, e); }
+}
+function ptUp(e) {
+  if (e.pointerId !== pId) return;
+  pId = -1;
+  if (pDead || pDone) return;   // (dead from its start — or the swipe committed on its way: the call is already made)
+  const now = performance.now(), dx = e.clientX - PT[P_X0];
+  if (pDrag) {
+    const v = (e.clientX - PT[P_XP]) / (now - PT[P_TP] > 1 ? now - PT[P_TP] : 1);
+    if ((dx >= SWIPE.flickMin && v >= SWIPE.flickV) || (dx <= -SWIPE.flickMin && v <= -SWIPE.flickV)) { pDone = true; swipes++; press(dx > 0 ? IN_LET : IN_AWAY, e); return; }
+    if (view.release) view.release(now);   // (short of it: the guest snaps back — no call)
+    return;
+  }
+  if (now - PT[P_T0] <= SWIPE.tapMs) press(PT[P_X0] < view.G.W / 2 ? IN_AWAY : IN_LET, e);
+}
+function ptCancel(e) { if (e.pointerId !== pId) return; pId = -1; if (!pDead && pDrag && !pDone && view.release) view.release(performance.now()); }
+stage.addEventListener('pointerdown', ptDown, { passive: false });
+stage.addEventListener('pointermove', ptMove, { passive: true });
+stage.addEventListener('pointerup', ptUp, { passive: true });
+stage.addEventListener('pointercancel', ptCancel, { passive: true });
 for (const n of ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart']) stage.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 window.addEventListener('keydown', e => {
   if (e.repeat || e.target === lineIn) return;
   if (e.key === 'ArrowLeft') press(IN_AWAY, e); else if (e.key === 'ArrowRight') press(IN_LET, e);
-  else if (e.key === 'Enter' || e.key === ' ') { if (state === 'how') howOk.click(); else if (state === 'night') nGo.click(); else if (state === 'end') eGo.click(); }
+  else if (e.key === 'Enter' || e.key === ' ') { if (state === 'how') howOk.click(); else if (state === 'night') nGo.click(); else if (state === 'ban') gotHim(); else if (state === 'end') eGo.click(); }
 });
 window.addEventListener('blur', () => { qN = 0; });
+// GOT HIM sits INSIDE the stage (over the figure), where every touch is prevented (no zoom, no scroll, no synthesized click): the
+// button acts on its own press + lift — and on a click (a keyboard's Enter, a mouse); a second ask is a no-op (the card is gone).
+banGo.addEventListener('pointerdown', e => { e.stopPropagation(); });
+banGo.addEventListener('pointerup', e => { e.stopPropagation(); gotHim(); });
+banGo.addEventListener('click', gotHim);
 howOk.addEventListener('click', () => { if (howBox.checked) { howOff = true; try { localStorage.setItem(HOW_KEY, '1'); } catch { /* private mode */ } } showNight(); });
 nGo.addEventListener('click', () => { if (state === 'night') start(); });
 eGo.addEventListener('click', () => { if (state !== 'end') return; if (!fixedSeed) seed++; showNight(); });
@@ -502,7 +587,7 @@ function howPics() {
   const draw = (cv, p, t, only, v) => { const c = cv.getContext('2d'), k = 128 / v[2]; c.setTransform(k, 0, 0, k, 64 - v[0] * k, 64 - v[1] * k); drawFigure(c, p, t, 0, only, false); };
   draw(picSign, 1 << P_CAP, 0, P_CAP, ICON[P_CAP]); draw(picVip, 1 << P_VIP, 0, P_VIP, ICON[P_VIP]); draw(picBan, 0, 1 | (1 << 2), -1, [0, 6, 30]);
 }
-window.__bn = { R, meter, readMeter, get clock() { return { text: clockN.textContent, low: clockEl.classList.contains('is-low'), flash: clockD.textContent, bad: clockD.classList.contains('is-bad') }; }, get beat() { return { on: !beatEl.hidden, head: beatH.textContent, words: beatW.textContent + (beatW2.textContent ? ` ${beatW2.textContent}` : ''), flipped: !beatF.hidden, dark: sign.classList.contains('is-beat') }; }, get miss() { return { on: buzz.classList.contains('is-on'), low: buzz.classList.contains('is-low'), title: buzzT.textContent, words: buzzW.textContent, rule: missRule, sign: signW.textContent + (signW2.textContent ? ` ${signW2.textContent}` : '') }; }, sprites: pack, packInfo: () => packInfo(pack), get snd() { return snd; }, cues: CU, audio: AE, shots: SHOTS, last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get view() { return view; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
+window.__bn = { R, meter, readMeter, get clock() { return { text: clockN.textContent, low: clockEl.classList.contains('is-low'), flash: clockD.textContent, bad: clockD.classList.contains('is-bad') }; }, get beat() { return { on: !beatEl.hidden, head: beatH.textContent, words: beatW.textContent + (beatW2.textContent ? ` ${beatW2.textContent}` : ''), flipped: !beatF.hidden, dark: sign.classList.contains('is-beat') }; }, get miss() { return { on: buzz.classList.contains('is-on'), low: buzz.classList.contains('is-low'), title: buzzT.textContent, words: buzzW.textContent, rule: missRule, sign: signW.textContent + (signW2.textContent ? ` ${signW2.textContent}` : '') }; }, sprites: pack, packInfo: () => packInfo(pack), get snd() { return snd; }, cues: CU, audio: AE, shots: SHOTS, last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get view() { return view; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN, gotHim, get ban() { return { on: state === 'ban', ready: banReady, label: banGo.textContent, hidden: banGo.hidden }; }, get swipes() { return swipes; }, get gesture() { return { down: pId !== -1, dead: pDead, drag: pDrag, done: pDone }; }, SWIPE, GOT_MS };
 /** the first screen — once the guests are in (the cards wait for them) */
 function first() {
   if (snd) snd.loadRest();   // (the street + the music: lazily, once the guests are in)

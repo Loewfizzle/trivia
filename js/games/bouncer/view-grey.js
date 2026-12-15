@@ -374,7 +374,7 @@ export function createGreyView(stage, signCanvas, opts = {}) {
   function gone(i, now) { let l = L[0]; for (const q of L) if (!q.on) { l = q; break; } l.on = 1; l.i = i; l.side = IN_AWAY; l.t0 = now; l.x = G.W / 2; l.s = 1; }
 
   /** ONE FRAME: `part` = how much of the next tick has passed (0–1); `live` = a run is on (the troublemaker shows ONLY in its 2 s) */
-  function frame(R, part, now, live) {
+  function frame(R, part, now, live, ban) {
     const { W, H, dpr, u } = G;
     frameNo++;
     C.setTransform(1, 0, 0, 1, 0, 0); C.clearRect(0, 0, line.width, line.height);
@@ -385,7 +385,7 @@ export function createGreyView(stage, signCanvas, opts = {}) {
       for (let j = 0; j < n; j++) { const x = (j * 97 + frameNo * (2 + (j % 3))) % (W + 40) - 20, y = (j * 53 + frameNo * (17 + (j % 7))) % H; C.moveTo(x, y); C.lineTo(x - 3, y + 15); }
       C.stroke(); C.globalAlpha = 1;
     }
-    if (R.ph === PH_INTRO && live) { bannedBig(R); return; }
+    if (ban || (R.ph === PH_INTRO && live)) { bannedBig(R); return; }   // (THE PACKAGE, PART 1: the troublemaker's card is the page's — up until GOT HIM)
     // ---- the queue: how far the front party has stepped up (0 = still "the next guest" · 1 = at the rope)
     const p = R.ph === PH_WALK ? ease(Math.min(1, (R.walk - R.wk + part) / R.walk)) : R.ph > PH_WALK ? 1 : 0;
     const p256 = (p * 256) | 0;

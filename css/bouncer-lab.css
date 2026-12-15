@@ -25,6 +25,15 @@
 .bn-mult { font-family: var(--font-num); font-weight: 700; font-size: 14px; letter-spacing: 0; color: var(--bn-cyan); min-width: 2ch; }
 .bn-meter { width: 28px; height: 7px; border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 2px; overflow: hidden; }
 .bn-meter > i { display: block; height: 100%; background: var(--bn-cyan); transform-origin: left center; transform: scaleX(0); transition: transform 0.12s linear; }
+/* THE STREAK YOU FEEL (THE PACKAGE, PART 1): the HUD's ×n + its meter take the rope's colour for the level (×2 violet · ×3 hot pink · ×4
+   white-hot) — never the colour alone: the number says it; a level reached = the number jumps (two names take turns) */
+.bn-hud[data-lv='2'] .bn-mult { color: #c3adff; } .bn-hud[data-lv='2'] .bn-meter > i { background: #a98bff; }
+.bn-hud[data-lv='3'] .bn-mult { color: #ff7ad2; } .bn-hud[data-lv='3'] .bn-meter > i { background: #ff4fc3; }
+.bn-hud[data-lv='4'] .bn-mult { color: #fff; } .bn-hud[data-lv='4'] .bn-meter > i { background: #fff; }
+.bn-mult { display: inline-block; transform-origin: left center; }
+.bn-mult[data-k='a'] { animation: bn-up-a 0.5s ease-out both; } .bn-mult[data-k='b'] { animation: bn-up-b 0.5s ease-out both; }
+@keyframes bn-up-a { 0% { transform: scale(2.1); } 100% { transform: scale(1); } }
+@keyframes bn-up-b { 0% { transform: scale(2.1); } 100% { transform: scale(1); } }
 .bn-strikes { display: flex; gap: 7px; height: 26px; align-items: center; }
 .bn-strike { position: relative; width: 21px; height: 21px; border: 2px solid #fff; border-radius: 3px; box-sizing: border-box; }
 .bn-strike.is-on { background: var(--bad); border-color: var(--bad); }
@@ -131,6 +140,11 @@
 .bn-buzz-t { display: block; font-family: var(--font-display); font-weight: 900; font-size: 11px; line-height: 14px; letter-spacing: 0.2em; padding-left: 0.2em; color: #ffd9de; }
 .bn-buzz-w { display: block; font-family: var(--font-display); font-weight: 900; font-size: 16px; line-height: 20px; letter-spacing: 0.04em; color: #fff; }
 .bn-buzz.is-low .bn-buzz-w { font-size: 14px; line-height: 17px; }
+/* (THE PACKAGE, PART 1: a troublemaker LET IN — their PICTURE from the start, big, beside the words; the card sits under the sign) */
+.bn-buzz-pic { display: block; flex: none; width: 84px; height: 84px; border: 2px solid var(--bad); border-radius: 6px; background: #1b1030; }
+.bn-buzz-pic[hidden] { display: none; }
+.bn-buzz.is-ban .bn-buzz-box { display: flex; align-items: center; gap: 10px; text-align: left; padding: 6px 10px 6px 6px; top: calc(env(safe-area-inset-top, 0px) + 211px); bottom: auto; width: min(340px, calc(100vw - 28px)); }
+.bn-buzz.is-ban .bn-buzz-w { font-size: 16px; line-height: 20px; }
 
 /* ---- BANNED TONIGHT: the troublemaker, once, for the first 2 s of every try (the figure is the canvas's; the words sit over it) */
 .bn-banned { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 216px); bottom: 0; pointer-events: none; text-align: center; text-shadow: 0 2px 0 #05040f, 0 0 12px #05040f; }
@@ -146,6 +160,10 @@
 .bn-banned-bar { height: 5px; margin-top: 7px; background: rgba(255, 255, 255, 0.22); border-radius: 1px; overflow: hidden; }
 .bn-banned-bar > i { display: block; height: 100%; background: #fff; transform-origin: left center; animation: bn-drain var(--bn-intro, 2s) linear both; }
 @keyframes bn-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.bn-banned-bar[hidden] { display: none; }
+/* GOT HIM (THE PACKAGE, PART 1): the card stays until this is tapped; it comes after 1.5 s (the bar counts it in) */
+.bn-banned .bn-got { pointer-events: auto; width: 100%; margin-top: 8px; min-height: 54px; text-shadow: none; }
+.bn-banned .bn-got[hidden] { display: none; }
 
 /* ---- THE CARDS (HOW TO PLAY · TONIGHT · the end) */
 .bn-shade { position: absolute; inset: 0; background: rgba(5, 4, 15, 0.82); }
@@ -260,5 +278,6 @@ a.bn-read-tool { display: grid; place-items: center; text-decoration: none; }
   .bn-clock.is-low .bn-clock-n { animation: none; }
   .bn-clock-d[data-k='a'], .bn-clock-d[data-k='b'] { animation-name: bn-tick-still; }
   .bn-half[data-k] .bn-ghost { animation: none; }
+  .bn-mult[data-k] { animation: none; }
   .bn-meter > i, .bn-load-bar > i { transition: none; }
 }

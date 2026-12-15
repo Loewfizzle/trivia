@@ -12,8 +12,10 @@ export const MAX_CALLS = 16384;
 /** the run log's version (a call = guest index · side · tick) — 2 = B2a's rule set (THE BAN TABLE, the texture of the street) ·
  * 3 = B2a-FIX 1's (the troublemaker's traits: six, two an area — no face paint, no pigtails, no gold chain, no afro; a bandana · a pair fits the doorway) ·
  * 4 = B2a-FIX 2's THE SHIFT (the shift clock instead of a window per guest · a rule change its own beat · a miss a 1.5 s pause · a call only
- * AT the rope · the gentle first 20 guests · no straight opposite before guest 40 · RED · YELLOW · GREEN · BLUE wristbands · one extra thing a guest) */
-export const LOG_V = 4;
+ * AT the rope · the gentle first 20 guests · no straight opposite before guest 40 · RED · YELLOW · GREEN · BLUE wristbands · one extra thing a guest) ·
+ * 5 = THE PACKAGE, PART 1's (THE SAME KIND OF RULE before guest 40: ONLY → ONLY, NO → NO · THE TROUBLEMAKER'S CARD is the page's, before
+ * the run's first tick: the engine's own intro is ONE tick) */
+export const LOG_V = 5;
 
 // ---- THE PROPS the rules read. A prop's index = its bit in a guest's prop mask. One prop a SLOT (a body area).
 export const SL_HEAD = 0, SL_FACE = 1, SL_TORSO = 2, SL_BIG = 3, SL_SMALL = 4, SL_SHOULDER = 5, SL_WRIST = 6;
@@ -181,8 +183,8 @@ export const TUNE = Object.freeze({
   // ---- a run
   strikes: 3,        // THREE STRIKES end it
   banned: 1,         // BANNED TONIGHT is in play (DECOY NIGHT needs it)
-  intro: 120,        // the troublemaker's flash at the start of every try, ticks (2 s); taps do nothing in it
-  intro2: 150,       // … with TWO troublemakers (DOUBLE TROUBLE)
+  intro: 1,          // the engine's own intro: ONE tick. THE PACKAGE, PART 1 — THE TROUBLEMAKER'S CARD stays up until the player taps GOT
+                     // HIM (the page's, at least 1.5 s — lab.js#GOT_MS): the clock and the line start only after the tap, at the run's tick 0
   // ---- THE SHIFT CLOCK (B2a-FIX 2 — the owner: it replaces the window a guest had, no more TOO SLOW). It runs ONLY while a party stands
   // at the rope, callable — never while the line walks, never in a rule change's beat or a miss's pause. The clock at 0 ends the run.
   shift: 3600,       // the clock a run starts with, ticks (60 s)
@@ -213,7 +215,8 @@ export const TUNE = Object.freeze({
   // single rules only — no pairs, no combined rule, no SAME AS LAST, no dark sign, no decoy, no VIP; the troublemaker from guest 25.
   combiFrom: 20,     // a COMBINED rule
   sameFrom: 20,      // SAME AS LAST (its house rule)
-  flipFrom: 40,      // a STRAIGHT OPPOSITE ("X GET IN" ↔ "NO X" — any prop of the last rule turned round): never before; its sign says FLIPPED
+  flipFrom: 40,      // a STRAIGHT OPPOSITE ("X GET IN" ↔ "NO X" — any prop of the last rule turned round): never before; its sign says FLIPPED.
+                     // THE PACKAGE, PART 1 — … and THE SAME KIND OF RULE until here: ONLY → ONLY, NO → NO (night.js#kindOf)
   pairsFrom: 30,     // PAIRS (layer 4)
   pairAllFrom: 20,   // … on PAIRS ALL NIGHT
   darkFrom: 70,      // THE SIGN GOES DARK

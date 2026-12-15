@@ -8,7 +8,7 @@
 // second (a pair two), a wrong call is a STRIKE and takes five, and stops the game for THE MISS (`buzz`: the clock frozen, taps ignored).
 // THREE STRIKES or the clock at 0 end the run. A RULE CHANGE IS ITS OWN BEAT (`beat`): it lands only BETWEEN two parties — the line
 // empty, nobody at the rope, the clock frozen, taps ignored — then the next party walks up under the new sign. Never mid-guest, never
-// under a tap. The first rule of a run gets the same beat (after BANNED TONIGHT's flash).
+// under a tap. The first rule of a run gets the same beat (the run's first thing: BANNED TONIGHT's card was the page's, before tick 0).
 //
 // TWO CLOCKS for the schedule (rule changes · speed tiers · the dark sign) — the SAME schedule, in guest units:
 //   MODE_COUNT (the daily): the guests judged so far.   MODE_CLOCK (B4's room): the match clock — one "guest" every `clockPer` ticks; a
@@ -16,12 +16,13 @@
 //
 // A RUN = (seed, its conf, THE CALLS: guest index · side · tick). `replay(seed, calls, conf)` runs the SAME `step` the live run uses.
 //   createRun() · resetRun(R, seed, conf) · tick(R, inp) · replay(seed, calls, conf) · resultOf(R) · tuneOf(over) · packLog / unpackLog
-import { TUNE, TIER_AT, TICK_HZ, CEILING_TICKS, MAX_CALLS, LOG_V, IN_NONE, IN_AWAY, IN_LET, H_DOUBLE } from './tuning.js';
+import { TUNE, TIER_AT, TICK_HZ, CEILING_TICKS, MAX_CALLS, LOG_V, IN_NONE, IN_AWAY, IN_LET } from './tuning.js';
 import { createNight, resetNight, ensureLine, ensureSched, changeAt, darkAt, verdict, whyOf, AHEAD, LM, F_PAIR, F_BAN_M } from './night.js';
 
 export const MODE_COUNT = 0, MODE_CLOCK = 1;
-/** the phases of the door: BANNED TONIGHT's flash · walking up · AT THE ROPE (the only callable one; the shift clock runs) · THE MISS's
- * pause · A RULE CHANGE's beat · the end */
+/** the phases of the door: the intro (ONE tick since THE PACKAGE, PART 1: BANNED TONIGHT's card is the page's, held until GOT HIM —
+ * before the run's first tick) · walking up · AT THE ROPE (the only callable one; the shift clock runs) · THE MISS's pause · A RULE
+ * CHANGE's beat · the end */
 export const PH_INTRO = 0, PH_WALK = 1, PH_WAIT = 2, PH_BUZZ = 3, PH_RULE = 4, PH_OVER = 5;
 /** what happened in the last tick (R.ev, a mask): a right call · a wrong call · THE SHIFT CLOCK ran out · the next party steps up · a rule's
  * beat starts (the new rule is R.rule from this tick: shown BIG, the sign dark) · the beat is over (the sign lights) · the end · the first walk */
@@ -67,7 +68,7 @@ export function resetRun(R, seed, conf = {}) {
   R.t = 0; R.i = T.from; R.n = 0; R.ln = 0;
   ensureLine(R.N, R.i + AHEAD);
   R.ci = changeAt(R.N, R.i, 0); R.rule = R.N.sRule[R.ci]; R.flip = 0; R.tier = tierOf(T, R.i); R.dark = 0;
-  R.ph = PH_INTRO; R.phT = R.N.nban ? (R.N.house === H_DOUBLE ? T.intro2 : T.intro) : 1;
+  R.ph = PH_INTRO; R.phT = T.intro > 0 ? T.intro : 1;   // (THE PACKAGE, PART 1: ONE tick — BANNED TONIGHT's card is the page's, before tick 0)
   R.walk = walkOf(T); R.wk = R.walk; R.clk = T.shift; R.at = 0; R.fresh = 0;
   R.strikes = 0; R.score = 0; R.streak = 0; R.best = 0; R.lets = 0; R.aways = 0; R.rights = 0; R.wrongs = 0;
   R.ev = 0; R.evSide = 0; R.evOk = 0; R.evWhy = 0; R.evPts = 0; R.evG = 0; R.evClk = 0; R.cause = END_NONE; R.endTick = -1;

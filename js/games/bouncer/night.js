@@ -18,6 +18,10 @@ export const ruleA = r => r & 31, ruleAW = r => (r >> 5) & 1, ruleB = r => ((r >
 export const ruleSame = r => (r >> 12) & 1;
 /** how much there is to read: 1 = one prop · 2 = a combined rule */
 export const ruleTerms = r => (ruleSame(r) ? 1 : ruleB(r) >= 0 ? 2 : 1);
+/** THE KIND of a rule (THE PACKAGE, PART 1 — the owner: "ONLY X → NO Y still turns the call round for most guests"): 0 = a NO rule ("NO
+ * X": everyone else gets in) · 1 = an ONLY rule — it names who gets in ("ONLY X GET IN", every combined rule, SAME AS LAST). Before guest
+ * `flipFrom` a change keeps the kind of the sign before it: ONLY → ONLY, NO → NO (another prop). A switch of kind only from guest 40. */
+export const kindOf = r => (!ruleSame(r) && ruleB(r) < 0 && !ruleAW(r) ? 0 : 1);
 /** what a change IS (the schedule's sKind) */
 export const K_SIMPLE = 0, K_FLIP = 1, K_COMBI = 2, K_CFLIP = 3, K_SAME = 4;
 
@@ -150,11 +154,14 @@ function addChange(N) {
   // goes to ANOTHER prop: "COWBOY HATS GET IN → NO BALL CAPS") · sign 4 = the first COMBINED rule (guest ≥ 30) · sign 5 = one prop · sign 6
   // = the first FLIPPED sign (sign 5 turned round, guest ≥ 50) · then a mix that leans harder (simple 20 % · flip 25 % · combined 30 % ·
   // a flip inside a combined rule 25 %) — a flip never before `flipFrom`, a flip inside a combined rule never before `cflipFrom`.
+  // (THE PACKAGE, PART 1: on a night whose signs are NO rules, sign 4 — due before guest 40 — stays a NO rule (THE SAME KIND, below): the
+  //  layers then arrive ONE SIGN LATER — the first combined rule is sign 5, one prop, then the first FLIPPED sign. `L` = the layer.)
+  const L = c > 3 && N.sKind[3] !== K_COMBI ? c - 1 : c;
   let kind;
   if (c <= 2) kind = K_SIMPLE;
-  else if (c === 3) kind = K_COMBI;
-  else if (c === 4) kind = K_SIMPLE;
-  else if (c === 5) kind = flipOk ? K_FLIP : K_SIMPLE;
+  else if (L === 3) kind = K_COMBI;
+  else if (L === 4) kind = K_SIMPLE;
+  else if (L === 5) kind = flipOk ? K_FLIP : K_SIMPLE;
   else {
     x = nextRng(x);
     const r = x % 100;
@@ -164,7 +171,12 @@ function addChange(N) {
   }
   if ((kind === K_FLIP || kind === K_CFLIP) && !flipOk) kind = kind === K_FLIP ? K_SIMPLE : K_COMBI;
   if ((kind === K_COMBI || kind === K_CFLIP) && at < T.combiFrom) kind = K_SIMPLE;
-  if (N.house === H_SAME && c >= 2 && c !== 3 && pk !== K_SAME && at >= T.sameFrom) { x = nextRng(x); if (x % 100 < T.samePct) kind = K_SAME; }
+  if (N.house === H_SAME && c >= 2 && L !== 3 && pk !== K_SAME && at >= T.sameFrom) { x = nextRng(x); if (x % 100 < T.samePct) kind = K_SAME; }
+  // THE SAME KIND OF RULE before guest `flipFrom` (THE PACKAGE, PART 1): the night's first sign picks its kind; every change before guest
+  // 40 keeps it — after a NO rule only another NO rule (no combined rule, no SAME AS LAST: both name who gets in), after an ONLY rule an
+  // ONLY rule (a combined rule is one). −1 = free (the first sign, and from guest 40 on).
+  const keep = c > 0 && at < T.flipFrom ? kindOf(prev) : -1;
+  if (keep === 0 && kind !== K_SIMPLE) kind = K_SIMPLE;
   // ---- the rule itself
   const pa = prev >= 0 && !ruleSame(prev) ? ruleA(prev) : -1, pb = prev >= 0 && !ruleSame(prev) ? ruleB(prev) : -1;
   let rule = 0;
@@ -178,7 +190,7 @@ function addChange(N) {
     x = nextRng(x); const n = F.main.length + F.side.length;
     let i = x % n, a = i < F.main.length ? F.main[i] : F.side[i - F.main.length];
     for (let guard = 0; guard < n && (a === pa || a === pb); guard++) { i = (i + 1) % n; a = i < F.main.length ? F.main[i] : F.side[i - F.main.length]; }
-    x = nextRng(x); rule = ruleOf(a, x % 100 < 65 ? 1 : 0);
+    x = nextRng(x); rule = ruleOf(a, keep >= 0 ? keep : x % 100 < 65 ? 1 : 0);   // (the die is thrown all the same)
   } else if (kind === K_COMBI || (kind === K_CFLIP && rule === 0)) {
     // a combined rule: a main prop + the side prop — never one that turns round a prop of the last sign (that is only ever a FLIP),
     // never the last sign again. Tried in a fixed order from the dice: each main prop, the side wanted then not (the wanted one first).

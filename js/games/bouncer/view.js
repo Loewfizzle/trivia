@@ -28,11 +28,15 @@
 //   its colours — props and all — only once it is inside the doorway. A RULE'S BEAT: nobody at the rope, the line waits.
 //   THE WRIST IS PRESENTED (B2a-FIX 2): on WRISTBAND NIGHT every guest lifts the wrist (the raised-arm frame) — the band, the ticket or
 //   the bare wrist where the eye already is.
+//   THE PACKAGE, PART 1 — THE STREAK YOU FEEL: the rope's glow is the streak's — a level a multiplier (×1 a thin cyan line · ×2 violet,
+//   wider · ×3 hot pink · ×4 white-hot, pulsing), a FLARE as a level is reached, and it DIES DOWN on a strike. SWIPE: the party at the
+//   front follows the finger a little and TILTS about its own feet (drag()); short of a call it springs back (release()); a guest who
+//   is called mid-swipe leaves from where the finger had them. THE TROUBLEMAKER's picture (banPic()) for the miss card.
 //   Nothing in a frame builds an array, an object, a closure or a string.
 import { P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_LEATHER, P_HOODIE, P_HAWAII, P_TRACK, P_UMBRELLA, P_BOARD, P_BALLOON, P_BOOMBOX, P_GLOW, P_PHONE, P_TICKET, P_PARROT,
   P_RED, P_YELLOW, P_GREEN, P_BLUE, P_VIP, IN_AWAY, IN_LET, TA_HAIR, TA_FACE, TA_NECK, PROPS, BAN, FAMILIES, SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER, SL_WRIST } from './tuning.js';
 import { LM, F_PAIR } from './night.js';
-import { PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ, clearOf } from './engine.js';
+import { PH_INTRO, PH_WALK, PH_WAIT, PH_BUZZ, clearOf, multOf } from './engine.js';
 import { paintStreet, drawRope, paintSign, SLOTS, PAIR_S } from './view-grey.js';
 import { NF, NK, NO, TINT_MAX, SPN, PRN, PTN, F_ROPE, F_WALK, N_WALK, F_AWAY, F_IN, N_EXIT, K_GLOW_L, K_PHONE_L, K_TRAIT, RIDE_NO, RIDE_MOVE,
   PT_FACE, PT_EYES, PT_TOP, PT_HAND_R, PT_WRIST_R, PT_SH_R, PT_SH_L, PT_NECK, PT_CHIN } from './sprites.js';
@@ -71,6 +75,17 @@ const LEAVE_MS = 250, ROPE_MS = 420, LEAVE_DX = 0.22, IN_AT = 0.5, IN_SPAN = 0.0
 /** the sign's DARK icons (B2a-FIX 2): a black leather jacket / black sunglasses on the dark sign — a rim of light round them + a lift */
 const DARK_ICON = (1 << P_LEATHER) | (1 << P_SHADES);
 
+/** THE ROPE'S GLOW = THE STREAK YOU FEEL (THE PACKAGE, PART 1): a level a streak multiplier (×1 … ×4) — the core's colour + width, the
+ * halo's colour + width (master px: the rope is ~30 px thick there). A clear step at phone size: each level wider AND another colour.
+ * (The steady levels' alphas are LITERALS in glow(): a computed fraction handed to the canvas is boxed by Chromium, every frame.) */
+const GLOW_CORE = ['#27e0ff', '#a98bff', '#ff4fc3', '#ffffff'], GLOW_HALO = ['#27e0ff', '#8e6bff', '#ff4fc3', '#ff8ad8'];
+const GLOW_W = [5, 8, 11, 14], GLOW_HW = [16, 28, 40, 54];
+/** a level reached: the flare (ms) · a strike: the hot glow dies down (ms) */
+const FLARE_MS = 520, DIE_MS = 380;
+/** SWIPE: how much of the finger's travel the guest follows · the lean at a whole screen-width of travel (radians — about their own feet,
+ * so the head moves most) · the most they lean · the spring back (ms) */
+const DRAG_FOLLOW = 0.4, DRAG_TILT = 0.28, TILT_MAX = 0.16, SPRING_MS = 170;
+
 /** the arm state of an outfit: 0 = arms down · 1 = the right arm raised · 2 = both (a big thing AND a small one) */
 export const armOf = p => ((p & BIG) && (p & SMALL_L) ? 2 : p & RAISED ? 1 : 0);
 /** does a guest (props p, traits t, arm state) wear prop sprite k (sprites.js PROP_KEYS: 0–20 the engine's props · 21–22 the small
@@ -93,10 +108,11 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   const bg = document.createElement('canvas'), line = document.createElement('canvas'), door = document.createElement('canvas');
   bg.className = 'bn-bg'; line.className = 'bn-line'; door.className = 'bn-door';
   stage.prepend(bg, line, door);
-  const B = bg.getContext('2d', { alpha: false }), C = line.getContext('2d'), D = door.getContext('2d'), S = signCanvas.getContext('2d');
+  const B = bg.getContext('2d', { alpha: false }), CL = line.getContext('2d'), D = door.getContext('2d'), S = signCanvas.getContext('2d');
+  let C = CL;   // (the context a guest is drawn on: the line's — or, for a moment, a card's picture: banPic)
   const P = pack, IMG = P.img, SIL = P.sil, TINT = P.tint, SP = P.SP, PR = P.PR, RK = P.RK, RM = P.RM, SL = P.SL, TN = P.TN, NT = P.NT, OV = P.OV, PT = P.PT, PB = P.PB;
   // the geometry (CSS px) — set by layout(), read by every frame (hor … sag: the DRAWN street + rope's numbers, B1's)
-  const G = { W: 0, H: 0, Q: 0, dpr: 1, k: 1, yh: 0, kd: 1, signB: 0, u: 1, head: 0, hor: 0, rope: 0, xl: 0, xr: 0, ry: 0, postH: 0, ropeW: 7, ropeW2: 4, sag: 0, tf: 1 };
+  const G = { W: 0, H: 0, Q: 0, dpr: 1, k: 1, yh: 0, kd: 1, signB: 0, u: 1, head: 0, hor: 0, rope: 0, xl: 0, xr: 0, ry: 0, postH: 0, ropeW: 7, ropeW2: 4, sag: 0, tf: 1, lv: 0 };
   let N = null, frameNo = 0, weather = 0, reduced = false;
   const OLD = opts.old === true, NEXT_ALL = opts.old === true || opts.next === true;
   // (`?line=old`: B2a-FIX 1's line — the walk up starts as the leaver goes, in colour from its first step, a 0.36 s leave — the cover
@@ -107,7 +123,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   const readMask = f => { let m = 1 << P_VIP; for (const x of FAMILIES[f].main) m |= 1 << x; for (const x of FAMILIES[f].side) m |= 1 << x; return m; };
   let rainNo = 0;    // the rain's own clock: it stands still while a miss holds the line   // (`?next=colour`: the NEXT guest always in colour, props and all — B2a's, for the owner's A / B)
   // the leaving guests (a pool of three: a quick thumb can have two on their way out): where they stood (x0 · x1 = a pair's second) + how big
-  const L = [0, 1, 2].map(() => ({ on: 0, i: 0, side: 0, t0: 0, x0: 0, x1: 0, s: 1 }));
+  const L = [0, 1, 2].map(() => ({ on: 0, i: 0, side: 0, t0: 0, x0: 0, x1: 0, s: 1, a: 0 }));
   let ropeAt = -1e9;
   // THE RING(s) of a miss (CSS px: x · y · w · h · dashed), at most two (a pair that both pass)
   const RB = new Float64Array(10); let ringN = 0;
@@ -144,7 +160,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     B.fillStyle = '#05040f'; B.fillRect(0, 0, W, H);
     B.drawImage(P.street, (W - P.streetW * sc) / 2, yh - hz * sc, P.streetW * sc, P.streetH * sc);
   }
-  function night(n) { N = n; weather = n.weather; present = FAMILIES[n.family].slot === SL_WRIST && !OLD ? 1 : 0; READ = readMask(n.family); for (const l of L) l.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; paintBg(); }
+  function night(n) { N = n; weather = n.weather; present = FAMILIES[n.family].slot === SL_WRIST && !OLD ? 1 : 0; READ = readMask(n.family); for (const l of L) l.on = 0; ropeAt = -1e9; ringN = 0; fitFor = -1; clearFor = -1; wasClear = 0; gLv = 0; gUpAt = -1e9; gDieAt = -1e9; DR.i = -1; DR.x = 0; DR.a = 0; DR.relAt = 0; paintBg(); }
 
   // ---- THE FIT of the party at the front (its FINAL place at the rope): from the pack's own boxes — a guest's body + everything they wear
   let eL = 0, eR = 0;   // a guest's reach left / right of their ground point ON SCREEN (master px) — ext()'s answer
@@ -230,14 +246,28 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   // (MEASURED: S travels as an ARGUMENT on purpose — Chromium boxes a fraction once where it is made and every canvas call after
   // reuses that box; made inside guest() from whole numbers it was boxed again at each call: 20 → 28 KB a second.)
   let cB = 0, cF = 0, cX = 0, cY = 0, cS = 1, cSX = 1, cMoved = 0;
+  // THE LEAN (SWIPE): the guest being drawn is turned about their own ground point — tC / tS = its cosine / sine (1 · 0 = upright: the
+  // plain transforms, nothing computed). Set by the front party's / a leaver's draw, cleared right after.
+  let tC = 1, tS = 0;
+  let offRef = 0;    // how many times a thing shown RAISED (a held thing, a band) was drawn on a frame it was not rendered for
+  // THE DRAG: the party the finger holds (its index; −1 = none) · where the finger has it (CSS px, already × DRAG_FOLLOW) · its lean ·
+  // the spring back (its start time; 0 = held) from (x, lean)
+  const DR = { i: -1, x: 0, a: 0, relAt: 0, x0: 0, a0: 0 };
   /** one thing they wear (a prop sprite `k`), on the frame being drawn: as rendered, or riding its bone */
   function worn(k) {
     const at = cB * NK + k, o = at * PRN, slot = PR[o];
     if (slot < 0) return;
     const ride = RK[at * NF + cF];
     if (ride === RIDE_NO) return;
-    if (ride === RIDE_MOVE) { const m = (at * NF + cF) * 4; C.setTransform(cSX * RM[m], cS * RM[m + 1], -cSX * RM[m + 1], cS * RM[m], cX + cSX * RM[m + 2], cY + cS * RM[m + 3]); cMoved = 1; }
-    else if (cMoved) { C.setTransform(cSX, 0, 0, cS, cX, cY); cMoved = 0; }
+    if (ride === RIDE_MOVE) {
+      if (k >= P_UMBRELLA && k !== P_PARROT && k < K_TRAIT) offRef++;   // (a held thing / a band riding a bone: never — the tests read it)
+      const m = (at * NF + cF) * 4;
+      if (tS !== 0) {   // (leaning: the ride's matrix turned about the guest's ground point)
+        const a = cSX * RM[m], b = cS * RM[m + 1], c = -cSX * RM[m + 1], d = cS * RM[m], e = cSX * RM[m + 2], f = cS * RM[m + 3];
+        C.setTransform(tC * a - tS * b, tS * a + tC * b, tC * c - tS * d, tS * c + tC * d, cX + tC * e - tS * f, cY + tS * e + tC * f);
+      } else C.setTransform(cSX * RM[m], cS * RM[m + 1], -cSX * RM[m + 1], cS * RM[m], cX + cSX * RM[m + 2], cY + cS * RM[m + 3]);
+      cMoved = 1;
+    } else if (cMoved) { if (tS !== 0) C.setTransform(tC * cSX, tS * cSX, -tS * cS, tC * cS, cX, cY); else C.setTransform(cSX, 0, 0, cS, cX, cY); cMoved = 0; }
     C.drawImage(IMG[slot], PR[o + 1], PR[o + 2], PR[o + 3], PR[o + 4], PR[o + 5], PR[o + 6], PR[o + 7], PR[o + 8]);
   }
   /**
@@ -248,7 +278,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     const b = look & 7, sx = mir ? -S : S;
     if (far) {
       if (SIL[b] === null) return;
-      C.setTransform(sx, 0, 0, S, gx, gy);
+      if (tS !== 0) C.setTransform(tC * sx, tS * sx, -tS * S, tC * S, gx, gy); else C.setTransform(sx, 0, 0, S, gx, gy);
       C.drawImage(SIL[b], SL[b * 4], SL[b * 4 + 1], SL[b * 4 + 2], SL[b * 4 + 3]);
       return;
     }
@@ -257,8 +287,12 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     let arm = armIn(p), f = -1;
     const fit = p & OUTFITS ? (p & (1 << P_LEATHER) ? 0 : p & (1 << P_HOODIE) ? 1 : p & (1 << P_HAWAII) ? 2 : 3) : -1;
     const dressed = fit >= 0 && arm < 2 && OV[((b * NO + fit) * NF + arm) * SPN] >= 0;
+    // (THE PACKAGE, PART 1 — THE FLOATING WRISTBAND, the owner at 402 pt: "a band floating beside the guest while they walk": the exit
+    //  frames turn the body and drop the arms, and a band / a held thing — rendered ONCE, for the RAISED wrist seen from the front —
+    //  rode its bone onto them, off the wrist, beside the hip. A guest who shows a raised arm LEAVES ON THEIR STANDING FRAME (the
+    //  slide + the fade): a thing shown raised is only ever drawn on the frame it was rendered for.)
     if (dressed) f = -1;
-    else if (mode >= M_AWAY) {
+    else if (mode >= M_AWAY && arm === 0) {
       const j = (q1024 * N_EXIT) >> 10;
       let away = mode === M_AWAY;
       if (mir && (j >= N_GESTURE || !GESTURE_OWN)) away = !away;   // (a mirrored guest: the set whose flipped walk goes the real way)
@@ -273,7 +307,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     const o = (b * NF + f) * SPN;
     if (SP[o] < 0) return;
     cB = b; cF = f; cX = gx; cY = gy; cS = S; cSX = sx; cMoved = 0;
-    C.setTransform(sx, 0, 0, S, gx, gy);
+    if (tS !== 0) C.setTransform(tC * sx, tS * sx, -tS * S, tC * S, gx, gy); else C.setTransform(sx, 0, 0, S, gx, gy);
     C.drawImage(IMG[SP[o]], SP[o + 1], SP[o + 2], SP[o + 3], SP[o + 4], SP[o + 5], SP[o + 6], SP[o + 7], SP[o + 8]);
     // THE TINT LAYER (a plain garment the GAME colours — the pack's copy of colours[hue % n]): this frame's, right over the body
     if (NT[b] > 0) { const tn = (b * NF + f) * SPN; if (TN[tn] >= 0) C.drawImage(TINT[b * TINT_MAX + ((look >> 3) & 7) % NT[b]], TN[tn + 1], TN[tn + 2], TN[tn + 3], TN[tn + 4], TN[tn + 5], TN[tn + 6], TN[tn + 7], TN[tn + 8]); }
@@ -336,8 +370,28 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   function leave(i, side, now) {
     let l = L[0]; for (const q of L) if (!q.on) { l = q; break; }
     fit(i);
-    l.on = 1; l.i = i; l.side = side; l.t0 = now; l.x0 = fX0; l.x1 = fX1; l.s = fS;
+    l.on = 1; l.i = i; l.side = side; l.t0 = now; l.x0 = fX0; l.x1 = fX1; l.s = fS; l.a = 0;
+    // (called mid-swipe: they leave from where the finger had them, leaning its way — then the finger holds nobody)
+    if (DR.i === i) { const x = dragX(now); l.x0 += x; l.x1 += x; l.a = dragA(now); DR.i = -1; DR.x = 0; DR.a = 0; DR.relAt = 0; }
   }
+  // ---- SWIPE (THE PACKAGE, PART 1): the lab's finger → the party at the front
+  /** the finger has party i `dx` CSS px off its place (the raw travel): it follows a little and leans that way */
+  function drag(i, dx) {
+    DR.i = i; DR.relAt = 0; DR.x = dx * DRAG_FOLLOW;
+    const a = dx / G.W * DRAG_TILT; DR.a = a > TILT_MAX ? TILT_MAX : a < -TILT_MAX ? -TILT_MAX : a;
+  }
+  /** the finger let go short of a call (or the call was wrong / dropped): the guest springs back */
+  function release(now) {
+    if (DR.i < 0 || DR.relAt > 0) return;
+    if (reduced || (DR.x === 0 && DR.a === 0)) { DR.i = -1; DR.x = 0; DR.a = 0; return; }
+    DR.relAt = now; DR.x0 = DR.x; DR.a0 = DR.a;
+  }
+  /** where the dragged party is now: held = as the finger has it · let go = on its way back (an ease out, done in SPRING_MS) */
+  function spring(now) { const q = (now - DR.relAt) / SPRING_MS; if (q >= 1 || q < 0) { DR.i = -1; DR.x = 0; DR.a = 0; DR.relAt = 0; return 0; } const k = 1 - q; return k * k * k; }
+  const dragX = now => (DR.i < 0 ? 0 : DR.relAt > 0 ? DR.x0 * spring(now) : DR.x);
+  const dragA = now => (DR.i < 0 ? 0 : DR.relAt > 0 ? DR.a0 * spring(now) : DR.a);
+  /** the lean a guest is drawn with from here on (0 = upright) */
+  function lean(a) { if (a === 0) { tC = 1; tS = 0; } else { tC = Math.cos(a); tS = Math.sin(a); } }
 
   /** THE ROPE across the door (in front of everyone): THE FRONT's sprites (rope0 = clipped shut … the last = unclipped) or B1's drawn one */
   function ropeAcross(open) {
@@ -346,18 +400,26 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     C.setTransform(G.kd, 0, 0, G.kd, (G.W * G.dpr) >> 1, ((G.yh + P.eye * G.k) * G.dpr) | 0);
     C.drawImage(P.rope, RP[o], RP[o + 1], RP[o + 2], RP[o + 3], RP[o + 4], RP[o + 5], RP[o + 6], RP[o + 7]);
   }
-  /** THE TIMER: the rope's glow, what is left of it (f256 = the window left × 256) — it drains from both posts to the middle.
-   * The rope's own line (the pack's: three points of it, master px) → a curve through them; drawn as short strokes, whole numbers. */
-  function timer(f256) {
-    const RL = P.RL, hot = f256 < 86, n = 24;
+  /**
+   * THE ROPE'S GLOW (THE STREAK YOU FEEL): level lv (0 … 3 = ×1 … ×4) along the rope's own line (the pack's: three points of it, master
+   * px → a curve through them, short strokes, whole numbers) — a halo under a bright core. a256 = how much of it shows (× 256: the rope
+   * swinging open, a glow dying down) · f256 = the flare of a level just reached (× 256: wider + brighter, gone in FLARE_MS).
+   */
+  function glow(lv, a256, f256, now) {
+    const RL = P.RL, n = 24;
     C.setTransform(G.kd, 0, 0, G.kd, (G.W * G.dpr) >> 1, ((G.yh + P.eye * G.k) * G.dpr) | 0);
-    C.lineCap = 'round'; C.strokeStyle = hot ? '#ff5468' : '#27e0ff';
+    C.lineCap = 'round';
+    // (×4 breathes: the halo a little wider and back, ~1.3 times a second — a whole number of px)
+    const pulse = lv === 3 && !reduced ? ((Math.sin(now / 120) * 5) | 0) : 0;
     for (let pass = 0; pass < 2; pass++) {
-      C.globalAlpha = pass ? 1 : 0.35; C.lineWidth = pass ? (hot ? 9 : 6) : (hot ? 24 : 18);
+      C.strokeStyle = pass ? GLOW_CORE[lv] : GLOW_HALO[lv];
+      C.lineWidth = pass ? GLOW_W[lv] + ((f256 * 6) >> 8) : GLOW_HW[lv] + pulse + ((f256 * GLOW_HW[lv]) >> 9);
+      // (a steady glow: its alpha is one of these LITERALS — nothing computed; only a flare / a glow fading in or out computes one)
+      if (a256 >= 256 && f256 === 0) C.globalAlpha = pass ? 1 : lv === 0 ? 0.3 : lv === 1 ? 0.42 : lv === 2 ? 0.52 : 0.62;
+      else C.globalAlpha = (pass ? 256 : lv === 0 ? 77 : lv === 1 ? 108 : lv === 2 ? 133 : 159) * a256 / 65536 * (pass ? 1 : 1 + f256 / 512);
       C.beginPath();
       for (let j = 0; j <= n; j++) {
-        // t runs over the part that is left, centred on the rope's middle: 128 ± f256 / 2 (of 256)
-        const t = 128 - (f256 >> 1) + ((f256 * j / n) | 0), u = 256 - t;
+        const t = ((256 * j / n) | 0), u = 256 - t;
         const x = (u * u * RL[0] + 2 * u * t * RL[2] + t * t * RL[4]) >> 16, y = (u * u * RL[1] + 2 * u * t * RL[3] + t * t * RL[5]) >> 16;
         if (j) C.lineTo(x, y); else C.moveTo(x, y);
       }
@@ -365,9 +427,12 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     }
     C.globalAlpha = 1; C.lineCap = 'butt';
   }
+  // the streak's level as the last frame saw it · when it last rose (the flare) · when it last fell (the glow dies down) from which level
+  let gLv = 0, gUpAt = -1e9, gDieAt = -1e9, gDieLv = 0;
 
-  /** ONE FRAME: `part` = how much of the next tick has passed (0–1); `live` = a run is on (the troublemaker shows ONLY in its 2 s) */
-  function frame(R, part, now, live) {
+  /** ONE FRAME: `part` = how much of the next tick has passed (0–1); `live` = a run is on; `ban` = THE TROUBLEMAKER'S CARD is up (the
+   * page's, before the run: BANNED TONIGHT stands big until GOT HIM) */
+  function frame(R, part, now, live, ban) {
     const { W, H, dpr } = G;
     frameNo++;
     C.setTransform(1, 0, 0, 1, 0, 0); C.clearRect(0, 0, line.width, line.height);
@@ -381,7 +446,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
       for (let j = 0; j < n; j++) { const x = (j * 97 + rainNo * (2 + (j % 3))) % (W + 40) - 20, y = top + (j * 53 + rainNo * (17 + (j % 7))) % span; C.moveTo(x, y); C.lineTo(x - 3, y + 15); }
       C.stroke(); C.globalAlpha = 1;
     }
-    if (R.ph === PH_INTRO && live) { bannedBig(R); return; }
+    if (ban || (R.ph === PH_INTRO && live)) { bannedBig(R); return; }
     // ---- the queue: how far the front party has stepped up (0 = still "the next guest" · 1 = at the rope). THE LINE MOVES CLEAN: the
     // first `clear` ticks of the walk it waits (the leaver goes first); in a rule's beat nobody is at the rope (0)
     const cl = OLD_LINE ? 0 : clearOf(R.T);
@@ -407,7 +472,9 @@ export function createView(stage, signCanvas, pack, opts = {}) {
         continue;
       }
       const e = ease(q), dx = (l.side === IN_AWAY ? -e : e) * W * LEAVE_DX;
+      if (l.a !== 0) lean(l.a * (1 + e));   // (swiped away: they go as the finger sent them, leaning on)
       placed(l.i, l.x0 + dx, l.x1 + dx, l.s * (1 - e * 0.06), ((1 - q) * (1 - q) * 256) | 0, false, l.side === IN_AWAY ? M_AWAY : M_IN, ((N_GESTURE + q * (N_EXIT - N_GESTURE)) * 1024 / N_EXIT) | 0);
+      if (l.a !== 0) lean(0);
     }
     // ---- THE PARTY AT THE FRONT: up the MIDDLE to THE FIT's place (its x closes in faster than it grows: inside the doorway all the way)
     fit(R.i);
@@ -415,7 +482,9 @@ export function createView(stage, signCanvas, pack, opts = {}) {
       const i = R.i, pair = (N.gF[i & LM] & F_PAIR) !== 0, s0 = SLOT_S[1] * (pair ? PAIR_S : 1), s = s0 + (fS - s0) * p;
       const xq = OLD_LINE ? 1 - (1 - lin) * (1 - lin) : lin >= IN_AT ? 1 : ease(lin / IN_AT);
       const sx = spotX(i, 1), g0 = pair ? PAIR_GAP * G.Q * SLOT_S[1] : 0;
-      const x0 = sx - g0 + (fX0 - sx + g0) * xq, x1 = sx + g0 + (fX1 - sx - g0) * xq;
+      let x0 = sx - g0 + (fX0 - sx + g0) * xq, x1 = sx + g0 + (fX1 - sx - g0) * xq;
+      // SWIPE: the finger has this party — it follows a little and leans (a finger on a guest who has gone holds nobody)
+      if (DR.i >= 0) { if (DR.i !== i) { DR.i = -1; DR.x = 0; DR.a = 0; DR.relAt = 0; } else { const dx = dragX(now); x0 += dx; x1 += dx; lean(dragA(now)); } }
       let a = 256;
       if (OLD_LINE) { if (!wasClear && lin < 0.25) a = (lin * 1024) | 0; }
       // (B2a-FIX 2: a grey silhouette until it stands INSIDE THE DOORWAY — at IN_AT of the way up it is at its own place, smaller — then
@@ -425,14 +494,24 @@ export function createView(stage, signCanvas, pack, opts = {}) {
       //  ghost crown floating over the hat", the reviewer)
       if (a < 256) placed(i, x0, x1, s, 256 - a, true, M_IDLE, 0);
       if (a > 0) placed(i, x0, x1, s, a, false, mode, q1024);
+      lean(0);
       dX0 = x0; dX1 = x1; dS = s; dA = a; dI = i;
     }
     // ---- THE ROPE: it unclips at the right post for a LET IN, then clips back
     const rq = Math.min(1, (now - ropeAt) / ROPE_MS);
     ropeAcross(rq < 1 ? Math.sin(rq * Math.PI) : 0);
-    // ---- THE ROPE'S GLOW: decoration only (B2a-FIX 2 — the clock is the HUD's): lit while a party stands at the rope
+    // ---- THE ROPE'S GLOW = THE STREAK YOU FEEL (THE PACKAGE, PART 1): lit while the line moves (a party walking up / at the rope), its
+    // level the streak's multiplier — a FLARE as a level is reached; on a STRIKE the hot glow DIES DOWN (and the miss's pause has none)
     G.tf = R.ph === PH_WAIT ? 1 : 0;
-    if (live && P.RL[4] !== P.RL[0] && R.ph === PH_WAIT && rq >= 1) timer(256);
+    const lv = live ? multOf(R.T, R.streak) - 1 : 0;
+    if (lv > gLv) gUpAt = now; else if (lv < gLv) { gDieAt = now; gDieLv = gLv; }
+    gLv = lv; G.lv = lv;
+    if (live && P.RL[4] !== P.RL[0]) {
+      const shut = rq < 1 ? 256 - ((Math.sin(rq * Math.PI) * 256) | 0) : 256;   // (the rope swings open for a LET IN: its glow goes with it)
+      const die = !reduced && now - gDieAt < DIE_MS ? 256 - (((now - gDieAt) * 256 / DIE_MS) | 0) : 0;
+      if (die > 0) glow(gDieLv, (die * shut) >> 8, 0, now);
+      if (R.ph === PH_WAIT || R.ph === PH_WALK) glow(lv, ((256 - die) * shut) >> 8, !reduced && now - gUpAt < FLARE_MS ? 256 - (((now - gUpAt) * 256 / FLARE_MS) | 0) : 0, now);
+    }
     // ---- THE RING(s) of a miss: round the deciding prop (dashed: where the missing one would be) — a pulse while the card is up
     if (ringN) {
       const beat = reduced ? 1 : 0.78 + 0.22 * Math.sin(now / 90);
@@ -471,6 +550,21 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     N = keep; fitFor = -1; clearFor = -1;
     return s;   // (THE FIT's scale of the party at the rope: the tests read it)
   }
+
+  /**
+   * THE TROUBLEMAKER's PICTURE (THE PACKAGE, PART 1 — the miss card of a troublemaker let in shows them AS THE START DID): troublemaker k,
+   * their head + shoulders with the two traits, on `canvas` (its own pixels; never in a frame).
+   */
+  function banPic(canvas, k) {
+    const c2 = canvas.getContext('2d'), b = N.banL[k] & 7, box = partBox(b, 0, 7, PBOX);
+    const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, size = Math.max(box[2] - box[0], box[3] - box[1]) * 1.12, S2 = canvas.width / size, keep = present;
+    c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, canvas.width, canvas.height);
+    C = c2; present = 0;
+    try { guest(0, N.banT[k], N.banL[k], Math.round(canvas.width / 2 - cx * S2), Math.round(canvas.height / 2 - cy * S2), S2, true, false, false, M_IDLE, 0); } finally { C = CL; present = keep; C.setTransform(1, 0, 0, 1, 0, 0); }
+    return b;
+  }
+  /** the drag as it stands (the tests') */
+  const dragInfo = () => ({ i: DR.i, x: DR.x, a: DR.a, back: DR.relAt > 0 });
 
   // ---- WHERE a thing is on the party at the front (THE MISS CARD's ring · the tests' boxes). Everything below this line runs at a
   // miss / in a test, never in a frame.
@@ -567,6 +661,8 @@ export function createView(stage, signCanvas, pack, opts = {}) {
       toScreen(i, g, PT[pt + PT_FACE], PT[pt + PT_FACE + 1], PT[pt + PT_FACE + 2], PT[pt + PT_FACE + 3]); boxes.push({ what: 'face', box: [...BX] });
       // (the props the rules READ tonight + the VIP's band: a texture band hangs down with the arm — not a thing to judge)
       for (let k = 0; k <= P_VIP; k++) if ((p >> k) & 1 && ((READ >> k) & 1)) { where(i, g, k, 1); boxes.push({ what: PROPS[k].id, box: [...BX] }); }
+      // (THE PACKAGE, PART 1: a band is ON THE WRIST on every frame — the wrist's own box, for the walk test)
+      if (p & (CUFFS | (1 << P_VIP))) { partBox(b, arm, SL_WRIST, PBOX); toScreen(i, g, PBOX[0], PBOX[1], PBOX[2], PBOX[3]); boxes.push({ what: 'wrist', box: [...BX] }); }
       return boxes;
     };
     const mir0 = pair ? false : (i & 1) === 1;
@@ -631,7 +727,7 @@ export function createView(stage, signCanvas, pack, opts = {}) {
   /** (the lab swaps views when a later load fails: this one's canvases go) */
   function destroy() { bg.remove(); line.remove(); door.remove(); }
 
-  return { kind: 'sprite', layout, night, frame, call, gone, sign, signTo, pose, destroy, where, ring, top, probe, fitOf, BX, pack: P,
-    info: () => ({ kind: 'sprite', w: line.width, h: line.height, dpr: G.dpr, k: G.k, yh: G.yh, kd: G.kd, Q: G.Q, u: G.u, head: G.head, hor: G.hor, rope: G.rope, signB: G.signB, W: G.W, H: G.H, tf: G.tf, rings: ringN, leaving: L[0].on + L[1].on + L[2].on }), G };
+  return { kind: 'sprite', layout, night, frame, call, gone, sign, signTo, pose, destroy, where, ring, top, probe, fitOf, BX, pack: P, drag, release, dragInfo, banPic,
+    info: () => ({ kind: 'sprite', w: line.width, h: line.height, dpr: G.dpr, k: G.k, yh: G.yh, kd: G.kd, Q: G.Q, u: G.u, head: G.head, hor: G.hor, rope: G.rope, signB: G.signB, W: G.W, H: G.H, tf: G.tf, offRef, lv: G.lv, glow: { core: GLOW_CORE[G.lv], halo: GLOW_HALO[G.lv], w: GLOW_W[G.lv], hw: GLOW_HW[G.lv] }, rings: ringN, leaving: L[0].on + L[1].on + L[2].on }), G };
 }
-export { SLOT_X, SLOT_S, PAIR_GAP, PAIR_S, KNEE, SHOWN, WIDE, OPEN_M, PAIR_GAP_M, PAIR_MAX, FIT_MIN, LEAVE_MS, IN_AT, IN_SPAN };
+export { SLOT_X, SLOT_S, PAIR_GAP, PAIR_S, KNEE, SHOWN, WIDE, OPEN_M, PAIR_GAP_M, PAIR_MAX, FIT_MIN, LEAVE_MS, IN_AT, IN_SPAN, GLOW_CORE, GLOW_HALO, GLOW_W, GLOW_HW, FLARE_MS, DIE_MS, DRAG_FOLLOW, DRAG_TILT, TILT_MAX, SPRING_MS };

@@ -1,5 +1,5 @@
 // THE BOUNCER B1 — THE LAB in a real browser (docs/bouncer.md "THE PROOFS"; the page: /bouncer-lab — js/games/bouncer/lab.js).
-//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,beat,clock,sound,shots,speed,alloc,webkit · review · bar] [--layout=old] [--line=old] [--secs=20]
+//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,beat,clock,swipe,streak,sound,shots,speed,alloc,webkit · review · bar · feel] [--layout=old] [--line=old] [--secs=20]
 // The page is the LOCAL server's (a plain scripts/serve.mjs — no emulators: NEVER THE LIVE SITE). A pass's screenshots go to
 // Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens; it asks NOTHING of a server (no /api, no database, no socket — the request list); the LAB tab, the panel
@@ -8,7 +8,12 @@
 //           DRAWN (ink on the line); a pack that does not load says so and the grey boxes play
 //   grey    `?grey` = B1's grey-box view as it was: its three canvases, its layout numbers, no pack asked for
 //   read    `?read` = THE READABILITY TEST: a round by real taps (the flash, the grid, right ✓ / wrong ✕), the tally kept + shown
-//   cards   HOW TO PLAY (OK + "Don't show again", kept on the device) → TONIGHT (the house rule) → BANNED TONIGHT's 2 s → the door
+//   cards   HOW TO PLAY (OK + "Don't show again", kept on the device) → TONIGHT (the house rule) → THE TROUBLEMAKER'S CARD (up until
+//           GOT HIM — the button after 1.5 s; no tick runs under it) → the door
+//   swipe   (THE PACKAGE, PART 1) a tap on each half, a swipe each way, a flick each way, a short swipe that snaps back (no call), a long
+//           hold (no call), a swipe begun in a miss's pause (dead), ← / →; never a double call
+//   streak  THE STREAK YOU FEEL: the rope's glow at ×1 · ×2 · ×3 · ×4 (its colour + its area on the canvas: each a clear step), the HUD's
+//           ×n, a strike's die-down — and a troublemaker LET IN: the miss card with THEIR PICTURE
 //   input   A REAL THUMB (CDP touches): the LEFT half = TURN AWAY, the RIGHT half = LET IN; the call lands on the next tick and is drawn
 //           in the next frame (the page's own PRESS → DRAWN stopwatch); THE LOCK holds a double tap; the buzzer drops a tap; a strike
 //   run     an oracle with a real thumb works the door, then misses three: the end card; THE REPLAY LINE green; the log replays in Node
@@ -32,7 +37,8 @@ import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { replay } from '../../js/games/bouncer/engine.js';
 import { tuneOf } from '../../js/games/bouncer/engine.js';
-import { BODIES } from '../../js/games/bouncer/tuning.js';
+import { BODIES, TUNE as BN_TUNE, P_BOARD, P_TICKET, P_RED, P_YELLOW, P_GREEN, P_BLUE } from '../../js/games/bouncer/tuning.js';
+import { createNight, resetNight, ensureLine, FAMILIES as BN_FAMILIES, HOUSES as BN_HOUSES, LM as BN_LM, F_PAIR as BN_PAIR, F_VIP_A as BN_VIP, F_BAN_M as BN_BAN } from '../../js/games/bouncer/night.js';
 import { FRAME_KEYS, OUTFIT_KEYS, OUTFIT_FRAMES, layerKey } from '../../js/games/bouncer/sprites.js';
 import { SHOTS as SND_SHOTS, LOOPS as SND_LOOPS, CORE as SND_CORE, UNWIRED as SND_UNWIRED, MUSIC_LEVELS, MIX as SND_MIX } from '../../js/games/bouncer/sound.js';
 import { SOUND_DATA } from '../../js/games/bouncer/sound-data.js';
@@ -87,7 +93,8 @@ const MAN = JSON.parse(readFileSync(new URL('../../assets/bouncer/guests.json', 
 /** `need`: 1 = HANDS NIGHT's atlases ('rl' + 'ph') · 2 = JACKET NIGHT's (the outfits: 'o') — the body, the props and a tint layer always */
 const NEED = { rl: 1, ph: 1, o: 2 };
 const packFiles = need => ['guests.json', ...CAST.flatMap(n => Object.entries(MAN.guests[n].atlas).filter(([a]) => !NEED[a] || (need & NEED[a])).map(([, file]) => file)), ...['street', 'door', 'rope'].filter(k => MAN.front && MAN.front[k]).map(k => MAN.front[k].file)].sort();
-const packReqs = t => t.reqs.filter(r => /\/assets\/bouncer\//.test(r)).map(r => r.split('/').pop()).sort();
+// (the guests' pack: everything under /assets/bouncer/ but the SOUNDS — /assets/bouncer/audio/, THE PACKAGE, PART 1: the `sound` section's)
+const packReqs = t => t.reqs.filter(r => /\/assets\/bouncer\//.test(r) && !/\/assets\/bouncer\/audio\//.test(r)).map(r => r.split('/').pop()).sort();
 const snap = async (t, name) => { if (OUT) await t.p.screenshot({ path: join(OUT, `${name}.png`) }); };
 const st = p => p.evaluate(() => { const s = window.__bn, R = s.R; return { state: s.state, t: R.t, ph: R.ph, i: R.i, n: R.n, score: R.score, strikes: R.strikes, streak: R.streak, ln: R.ln, rule: R.rule, ci: R.ci, queue: s.queue(), paused: s.paused }; });
 /** the oracle's eyes (the page's own verdict) + "the door takes calls now" */
@@ -95,7 +102,10 @@ const eyes = p => p.evaluate(async () => { const N = await import('/js/games/bou
 const sideX = (t, right) => (right ? t.w * 0.8 : t.w * 0.2);
 /** hold the run still at a moment (the page's own freeze) */
 const holdAt = (p, body) => p.evaluate(`window.__bn.hold = R => (${body})`);
-const toDoor = async t => { await tapEl(t, '.bn-night .final-bar'); return waitFor(t.p, "window.__bn.state === 'run'"); };
+/** OPEN THE DOOR → THE TROUBLEMAKER'S CARD, its GOT HIM button up (THE PACKAGE, PART 1: the card stays until it is tapped) */
+const toCard = async t => { await tapEl(t, '.bn-night .final-bar'); return waitFor(t.p, "window.__bn.state === 'run' || (window.__bn.state === 'ban' && window.__bn.ban.ready)", 15000); };
+/** … → GOT HIM → the run (a night with nobody banned goes straight in) */
+const toDoor = async t => { if (!await toCard(t)) return false; if (await t.p.evaluate(() => window.__bn.state) === 'ban') await tapEl(t, '.bn-got'); return waitFor(t.p, "window.__bn.state === 'run'"); };
 
 if (want('load')) {
   const t = await open('seed=7');
@@ -111,7 +121,7 @@ if (want('load')) {
   ok(d.state === 'night' && /TONIGHT/.test(d.night) && /THE HOUSE RULE/.test(d.night) && /OPEN THE DOOR/.test(d.night), 'LOAD: a phone that knows the game lands on TONIGHT (the weather, the props, THE HOUSE RULE, OPEN THE DOOR)');
   ok(d.panel && d.tab[0] === 0 && d.tab[1] === 0 && d.tab[2] >= 44 && d.tab[3] >= 44, `LOAD: the LAB tab is the top-left corner (${d.tab[2]} × ${d.tab[3]} pt of touch); THE PANEL IS CLOSED`);
   ok(d.touchAction === 'none' && d.select === 'none' && !/user-scalable/.test(d.viewport), `LOAD: the stage — touch-action ${d.touchAction}, user-select ${d.select}; the viewport keeps its zoom meta`);
-  ok(d.canv.join() === 'bn-bg,bn-line,bn-door,bn-sign-c,bn-beat-c' && d.info.kind === 'sprite' && d.info.dpr === 2 && d.info.w === 780 && d.info.h === 1688, `LOAD: five canvases (the street · the line · the doorway's overlay · the sign's icons · A RULE'S BEAT's big icons) — THE SPRITE VIEW, ${d.info.w} × ${d.info.h} @${d.info.dpr}`);
+  ok(d.canv.join() === 'bn-bg,bn-line,bn-door,bn-sign-c,bn-beat-c,bn-buzz-pic' && d.info.kind === 'sprite' && d.info.dpr === 2 && d.info.w === 780 && d.info.h === 1688, `LOAD: six canvases (the street · the line · the doorway's overlay · the sign's icons · A RULE'S BEAT's big icons · THE MISS CARD's picture of a troublemaker) — THE SPRITE VIEW, ${d.info.w} × ${d.info.h} @${d.info.dpr}`);
   // ZERO SERVER CALLS: every request is this site's own file (the guests' pack under /assets/bouncer/ among them) or a font
   const site = new URL(BASE).host, bad = t.reqs.filter(r => { const u = new URL(r.split(' ')[1]); return !r.startsWith('GET') || /\/api\//.test(u.pathname) || /firebase|googleapis\.com\/(?!css2)|gstatic\.com\/firebasejs/.test(u.href) || (u.host !== site && !/fonts\.(googleapis|gstatic)\.com/.test(u.host)); });
   ok(bad.length === 0 && t.reqs.length >= 10, `LOAD: ZERO SERVER CALLS — ${t.reqs.length} requests, all this site's own files + the fonts (${bad.slice(0, 2).join(' | ') || 'none else'})`);
@@ -227,7 +237,7 @@ if (want('pack')) {
   const fl = await open('seed=7&house=plain', { block: /\/assets\/bouncer\/guests\.json/ });
   ok(await waitFor(fl.p, READY), 'PACK (no pack): the lab still opens');
   const fd = await fl.p.evaluate(() => ({ state: window.__bn.state, kind: window.__bn.view.info().kind, pack: window.__bn.sprites.state, note: !document.querySelector('.bn-night-note').hidden && document.querySelector('.bn-night-note').textContent, canv: [...document.querySelectorAll('.bn-stage canvas')].map(c => c.className).join() }));
-  ok(fd.state === 'night' && fd.kind === 'grey' && fd.pack === 'failed' && /did not load/.test(fd.note || '') && fd.canv === 'bn-bg,bn-line,bn-sign-c,bn-beat-c', `PACK (no pack): it says so on TONIGHT ("${fd.note}") and the grey boxes play`);
+  ok(fd.state === 'night' && fd.kind === 'grey' && fd.pack === 'failed' && /did not load/.test(fd.note || '') && fd.canv === 'bn-bg,bn-line,bn-sign-c,bn-beat-c,bn-buzz-pic', `PACK (no pack): it says so on TONIGHT ("${fd.note}") and the grey boxes play`);
   await tapEl(fl, '.bn-tab');
   ok(await waitFor(fl.p, "/THE GUESTS: ✕ the pack did not load/.test(document.querySelector('.bn-pack').textContent)", 4000), 'PACK (no pack): the panel says so too');
   await tapEl(fl, '.bn-tab');
@@ -243,9 +253,9 @@ if (want('grey')) {
   ok(await waitFor(t.p, READY), 'GREY: the lab');
   const d = await t.p.evaluate(() => ({ info: window.__bn.view.info(), canv: [...document.querySelectorAll('.bn-stage canvas')].map(c => c.className).join(), pack: window.__bn.sprites.state, state: window.__bn.state }));
   const u = Math.min((844 - d.info.signB) / 89, 390 / 54);
-  ok(d.info.kind === 'grey' && d.canv === 'bn-bg,bn-line,bn-sign-c,bn-beat-c' && d.state === 'night', 'GREY: ?grey = the grey-box view — B1\'s three canvases (+ the beat card\'s)');
+  ok(d.info.kind === 'grey' && d.canv === 'bn-bg,bn-line,bn-sign-c,bn-beat-c,bn-buzz-pic' && d.state === 'night', 'GREY: ?grey = the grey-box view — B1\'s three canvases (+ the beat card\'s + the miss card\'s, unused there)');
   ok(Math.abs(d.info.u - u) < 0.001 && Math.abs(d.info.head - (844 - 72 * u)) < 0.01 && Math.abs(d.info.hor - (d.info.head - 6 * u)) < 0.01 && Math.abs(d.info.rope - (d.info.head + 57 * u)) < 0.01, `GREY: B1's layout as it was — a figure unit ${d.info.u.toFixed(2)} pt, the head at ${d.info.head.toFixed(0)}, the horizon at ${d.info.hor.toFixed(0)}`);
-  ok(packReqs(t).length === 0 && d.pack === 'idle', 'GREY: it asks for no pack (not one file under /assets/bouncer/)');
+  ok(packReqs(t).length === 0 && d.pack === 'idle', 'GREY: it asks for no pack (not one of the guests\' files under /assets/bouncer/)');
   await holdAt(t.p, 'R.ph === 2 && R.t - R.at > 6');
   ok(await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', 60000), 'GREY: the door, a guest at the rope');
   await sleep(120);
@@ -358,13 +368,26 @@ if (want('cards')) {
   const n = await u.p.evaluate(() => { const c = document.querySelector('.bn-night'), N = window.__bn.R.N; return { text: c.textContent, house: N.house, nban: N.nban, mark: c.querySelector('.bn-night-mark').textContent, ph: window.__bn.R.ph }; });
   ok(n.house >= 1 && n.mark.length >= 1 && /THE WEATHER/.test(n.text) && /RULES ARE ABOUT/.test(n.text) && /NIGHT/.test(n.text), `TONIGHT: the weather · the props the rules read · THE HOUSE RULE with its mark "${n.mark}"`);
   await snap(u, 'night-390');
-  ok(await toDoor(u), 'TONIGHT: OPEN THE DOOR');
-  await sleep(500);
-  const ban = await u.p.evaluate(() => { const el = document.querySelector('.bn-banned'); return { hidden: el.hidden, text: el.textContent, ph: window.__bn.R.ph, t: window.__bn.R.t }; });
-  ok(!ban.hidden && ban.ph === 0 && /BANNED TONIGHT/.test(ban.text) && /ALWAYS TURN THEM AWAY/.test(ban.text) && / \+ /.test(ban.text), `BANNED TONIGHT: the troublemaker is up — "${ban.text.replace(/BANNED TONIGHT|REMEMBER.*/g, '').trim()}" (TWO traits)`);
+  // THE TROUBLEMAKER'S CARD (THE PACKAGE, PART 1): up until GOT HIM — the button only after 1.5 s; NO tick runs under it
+  await tapEl(u, '.bn-night .final-bar');
+  ok(await waitFor(u.p, "window.__bn.state === 'ban'", 8000), 'TONIGHT: OPEN THE DOOR → THE TROUBLEMAKER\'S CARD');
+  await sleep(400);
+  const ban = await u.p.evaluate(() => { const el = document.querySelector('.bn-banned'), g = document.querySelector('.bn-got'); return { hidden: el.hidden, text: el.textContent, ph: window.__bn.R.ph, t: window.__bn.R.t, ban: window.__bn.ban, got: g.hidden, bar: !document.querySelector('.bn-banned-bar').hidden, clock: window.__bn.clock.text }; });
+  ok(!ban.hidden && ban.t === 0 && /BANNED TONIGHT/.test(ban.text) && /ALWAYS TURN THEM AWAY/.test(ban.text) && / \+ /.test(ban.text), `BANNED TONIGHT: the troublemaker is up, BIG — "${ban.text.replace(/BANNED TONIGHT|REMEMBER.*/g, '').trim()}" (TWO traits)`);
+  ok(ban.ban.on && !ban.ban.ready && ban.got && ban.bar, 'THE CARD: GOT HIM is not there yet (the first 1.5 s: look first — a thin bar counts it in)');
+  const drawnBan = await ink(u.p);
+  ok(drawnBan.n > drawnBan.w * drawnBan.h * 0.08, `THE CARD: their picture is DRAWN (${(drawnBan.n * 100 / (drawnBan.w * drawnBan.h)).toFixed(0)} % of the line's canvas)`);
+  await tap(u, 300, 500); await tap(u, 90, 500); await u.p.evaluate(() => window.__bn.gotHim());
+  ok((await st(u.p)).state === 'ban' && await u.p.evaluate(() => window.__bn.R.t === 0 && window.__bn.queue() === 0), 'THE CARD: taps on the street — and a GOT HIM asked before its time — do nothing');
+  ok(await waitFor(u.p, 'window.__bn.ban.ready', 4000), 'THE CARD: after 1.5 s the GOT HIM button is up');
+  const got = await u.p.evaluate(() => { const g = document.querySelector('.bn-got'), r = g.getBoundingClientRect(), f = document.querySelector('.bn-banned-foot').getBoundingClientRect(), s = document.querySelector('.bn-banned-s').getBoundingClientRect(); return { text: g.textContent, w: r.width, h: r.height, top: r.top, bottom: r.bottom, footTop: f.top, H: innerHeight, sH: s.height, t: window.__bn.R.t, clock: window.__bn.clock.text, wait: document.querySelector('.bn-sign').classList.contains('is-wait') }; });
+  ok(got.text === 'GOT HIM' && got.h >= 54 && got.w >= 250 && got.bottom < got.H - 60 && got.sH <= 18, `THE CARD: "${got.text}" — ${got.w.toFixed(0)} × ${got.h.toFixed(0)} pt, over the two halves' words; the reminder on one line`);
+  await sleep(2200);
+  const still = await u.p.evaluate(() => ({ state: window.__bn.state, t: window.__bn.R.t, clock: window.__bn.clock.text, snd: window.__bn.cues.total }));
+  ok(still.state === 'ban' && still.t === 0 && still.clock === '60' && still.snd === 0, `THE CARD STAYS until the tap — ${((400 + 1500 + 2200) / 1000).toFixed(1)} s on: still up, the run's tick 0, the clock at ${still.clock}`);
   await snap(u, 'banned-390');
-  await tap(u, 300, 500); await tap(u, 90, 500);
-  ok(await waitFor(u.p, 'window.__bn.R.ph === 4') && await u.p.evaluate(() => window.__bn.R.t >= 120 && window.__bn.R.ln === 0 && window.__bn.R.strikes === 0 && document.querySelector('.bn-banned').hidden && window.__bn.beat.on && window.__bn.beat.head === 'TONIGHT’S FIRST RULE'), 'BANNED TONIGHT: 2 s, a tap in it does nothing, then it is gone for the whole run — and TONIGHT\'S FIRST RULE stands big (its own beat)');
+  await tapEl(u, '.bn-got');
+  ok(await waitFor(u.p, "window.__bn.state === 'run'", 4000) && await waitFor(u.p, 'window.__bn.R.ph === 4') && await u.p.evaluate(() => window.__bn.R.t < 60 && window.__bn.R.ln === 0 && window.__bn.R.strikes === 0 && document.querySelector('.bn-banned').hidden && window.__bn.beat.on && window.__bn.beat.head === 'TONIGHT’S FIRST RULE'), 'GOT HIM: the card is gone for the whole run, the clock and the line start NOW — TONIGHT\'S FIRST RULE stands big (its own beat)');
   ok(await waitFor(u.p, 'window.__bn.R.ph === 1 || window.__bn.R.ph === 2') && await u.p.evaluate(() => !window.__bn.beat.on && window.__bn.R.ln === 0), 'THE FIRST RULE\'S BEAT: then the sign lights and the first guest walks up');
   noErrors(u, 'CARDS');
   await u.close();
@@ -847,6 +870,14 @@ if (want('walk')) {
                 } });
               }
             }
+            // THE BAND IS ON THE WRIST, frame by frame (THE PACKAGE, PART 1): on every frame a band shows in colour its box overlaps the wrist's
+            if ((R.ph === 1 || R.ph === 2) && fam === 'wrist') {
+              const pr2 = v.probe(R, true);
+              if (pr2.alpha > 0) for (const g of pr2.guests) {
+                const wr = g.judge.find(j => j.what === 'wrist'), bd = g.judge.find(j => /^(red|yellow|green|blue|vip)$/.test(j.what));
+                if (wr && bd) { n.bands = (n.bands || 0) + 1; const A = bd.box, B = wr.box; if (!(A[0] < B[0] + B[2] && B[0] < A[0] + A[2] && A[1] < B[1] + B[3] && B[1] < A[1] + A[3])) bad.push(`tick ${R.t}: guest ${R.i}'s ${bd.what} band [${A.map(Math.round)}] is OFF the wrist [${B.map(Math.round)}]`); }
+              }
+            }
             // the leaver is gone in 0.25 s: 300 ms after a call, nothing of them is left on the line beside the front party
             if (R.ln * 3 - 1 >= 0 && R.log[R.ln * 3 - 1] !== lastCall) { lastCall = R.log[R.ln * 3 - 1]; lastI = performance.now(); }
             if (lastI > 0 && performance.now() - lastI > 320 && performance.now() - lastI < 360) { n.leave++; const L = v.info().leaving; if (L) bad.push(`tick ${R.t}: a leaver still on the line ${Math.round(performance.now() - lastI)} ms after the call`); lastI = -1; }
@@ -855,13 +886,16 @@ if (want('walk')) {
           requestAnimationFrame(f);
         });
         void lctx;
-        return { bad, n };
+        return { bad, n, offRef: v.info().offRef };
       }, fam);
-      bad = bad.concat(r.bad.map(x => `${w} ${fam}: ${x}`)); for (const k of ['frames', 'colour', 'boxes', 'leave']) n[k] += r.n[k]; n.runs++;
+      // THE FLOATING WRISTBAND (THE PACKAGE, PART 1): a band / a held thing is never drawn on a frame it was not rendered for — the walk,
+      // the raise, the wait and the LEAVE (the exit frames turned the body and the band rode its bone off the wrist)
+      ok(r.offRef === 0, `WALK ${w} ${fam}: a thing shown RAISED was never drawn off its own frame (${r.offRef} times) — the walk up, the rope, the leave`);
+      bad = bad.concat(r.bad.map(x => `${w} ${fam}: ${x}`)); for (const k of ['frames', 'colour', 'boxes', 'leave']) n[k] += r.n[k]; n.bands = (n.bands || 0) + (r.n.bands || 0); n.runs++;
       noErrors(t, `WALK ${w} ${fam}`);
       await t.close();
     }
-    ok(bad.length === 0 && n.colour > 1500 && n.leave > 20, `WALK ${w}: THE LINE MOVES CLEAN — ${n.frames} frames from a step up to the call (${n.colour} in colour), ${n.boxes} face + rule-prop boxes: nothing over them, nothing by the jamb; ${n.leave} leavers checked gone 0.32 s after their call${bad.length ? ` — ${bad.length} WRONG: ${bad.slice(0, 5).join(' | ')}` : ''}`);
+    ok(bad.length === 0 && n.colour > 1500 && n.leave > 20 && n.bands > 200, `WALK ${w}: THE LINE MOVES CLEAN — ${n.frames} frames from a step up to the call (${n.colour} in colour), ${n.boxes} face + rule-prop boxes: nothing over them, nothing by the jamb; ${n.bands} band frames, each ON its wrist; ${n.leave} leavers checked gone 0.32 s after their call${bad.length ? ` — ${bad.length} WRONG: ${bad.slice(0, 5).join(' | ')}` : ''}`);
   }
 }
 
@@ -885,7 +919,7 @@ if (ONLY.includes('review')) {
     ['r24-beat', 'seed=7&family=head&house=plain&bot=ace', 'R.ph === 4 && R.ci >= 1 && R.phT < 50'], ['r25-beat-flipped', 'seed=9&family=wrist&house=plain&layer=2&bot=ace', 'R.ph === 4 && R.flip === 1 && R.phT < 50'],
     ['r26-wrong', 'seed=7&family=hands&house=plain&bot=rookie&speed=150', `${BUZZ} && R.evSide !== 0`],
     ['r27-miss-late', 'seed=7&family=head&house=plain&layer=5&bot=rookie', `${BUZZ} && R.evSide !== 0`],
-    ['r28-banned', 'seed=7&family=jacket', 'R.ph === 0 && R.phT < 80'], ['r29-banned-double', 'seed=8&family=wrist&house=double', 'R.ph === 0 && R.phT < 100'],
+    ['r28-banned', 'seed=7&family=jacket', 'CARD'], ['r29-banned-double', 'seed=8&family=wrist&house=double', 'CARD'],
     ['r30-vip', 'seed=4&family=jacket&house=vip&bot=ace', `${AT} && (R.N.gF[R.i & 63] & 2)`],
   ];
   const ONE_R = (argv.find(x => x.startsWith('--shot=')) || '').slice(7);   // (--shot=r20: the shots whose name starts so)
@@ -893,13 +927,103 @@ if (ONLY.includes('review')) {
     if (ONE_R && !name.startsWith(ONE_R)) continue;
     const t = await open(q, { w: 402, h: 874, dpr: 3 });
     let got = await waitFor(t.p, READY);
-    if (got) { await holdAt(t.p, hold); got = await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', 120000); }
+    if (got && hold === 'CARD') got = await toCard(t);   // (THE TROUBLEMAKER'S CARD, its GOT HIM up)
+    else if (got) { await holdAt(t.p, hold); got = await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', 120000); }
     await sleep(450);
     await snap(t, name);
     ok(got, `REVIEW: ${name}`);
     noErrors(t, `REVIEW ${name}`);
     await t.close();
   }
+}
+
+// ---- THE FEEL SET (THE PACKAGE, PART 1): 30 LIVE shots at 402 × 874 @3 for THE FRESH-EYES REVIEWER, as a first-time player — the
+// troublemaker's card + GOT HIM, a swipe mid-drag + snapped back + committed, his miss card, each streak level's rope glow, a strike,
+// the rule change's beat, the skateboard on EVERY body that carries it, a walk-up with a wristband frame by frame, the VIP band, tickets
+// on a dark + a light shirt. `--only=feel` + a shots folder.
+if (ONLY.includes('feel')) {
+  const CUFFS = (1 << P_RED) | (1 << P_YELLOW) | (1 << P_GREEN) | (1 << P_BLUE);
+  /** a night whose line brings, early, ONE guest (never a pair, never the troublemaker) that `pred(props, body, flags)` picks → { seed, i } */
+  const find = (fam, pred, { house = 'plain', min = 1, max = 24, from = 1 } = {}) => {
+    const N = createNight(), F = BN_FAMILIES.findIndex(f => f.id === fam), H = BN_HOUSES.findIndex(h => h.id === house);
+    for (let seed = from; seed < from + 4000; seed++) {
+      resetNight(N, seed, BN_TUNE, { family: F, house: H }); ensureLine(N, max + 1);
+      for (let i = min; i <= max; i++) { const m = i & BN_LM, f = N.gF[m]; if ((f & BN_PAIR) || (f & BN_BAN)) continue; if (pred(N.gP0[m], N.gL0[m] & 7, f, N.gT0[m])) return { seed, i }; }
+    }
+    return null;
+  };
+  const AT = i => `R.ph === 2 && R.t - R.at > 6 && R.i === ${i}`;
+  let nShot = 0;
+  const held = async (name, q, hold, wait = 180000) => {
+    const t = await open(q, { w: 402, h: 874, dpr: 3 });
+    let got = await waitFor(t.p, READY);
+    if (got && hold === 'CARD') got = await toCard(t);
+    else if (got) { await holdAt(t.p, hold); got = await toDoor(t) && await waitFor(t.p, 'window.__bn.paused', wait); }
+    await sleep(500);
+    await snap(t, name); nShot++;
+    ok(got, `FEEL: ${name}`);
+    noErrors(t, `FEEL ${name}`);
+    await t.close();
+  };
+  // ---- THE TROUBLEMAKER'S CARD
+  { const t = await open('seed=7&family=head', { w: 402, h: 874, dpr: 3 });
+    ok(await waitFor(t.p, READY), 'FEEL: the page'); await tapEl(t, '.bn-night .final-bar'); await waitFor(t.p, "window.__bn.state === 'ban'", 8000); await sleep(600);
+    await snap(t, 'f01-card-first-second'); nShot++;
+    await waitFor(t.p, 'window.__bn.ban.ready', 5000); await sleep(200); await snap(t, 'f02-card-got-him'); nShot++; await t.close(); }
+  await held('f03-card-double-trouble', 'seed=8&family=jacket&house=double', 'CARD');
+  // ---- SWIPE: mid-drag · snapped back · committed
+  { const t = await open('seed=21&house=plain&family=head', { w: 402, h: 874, dpr: 3 });
+    ok(await waitFor(t.p, READY) && await toDoor(t), 'FEEL: the door (swipe)'); await eyes(t.p);
+    await waitFor(t.p, 'window.__bn.R.ph === 2 && window.__can()', 15000); await sleep(200);
+    await touch(t.cdp, 'touchStart', 201, 520); for (let k = 1; k <= 8; k++) { await touch(t.cdp, 'touchMove', 201 + 9 * k, 520); await sleep(20); }
+    await sleep(200); await snap(t, 'f04-swipe-mid-drag'); nShot++;
+    await touch(t.cdp, 'touchEnd'); await sleep(500); await snap(t, 'f05-swipe-snapped-back'); nShot++;
+    const right = await t.p.evaluate(() => window.__right()), dir = right ? 1 : -1;
+    await touch(t.cdp, 'touchStart', 201, 520); for (let k = 1; k <= 9; k++) { await touch(t.cdp, 'touchMove', 201 + dir * 13 * k, 520); await sleep(10); }
+    await sleep(70); await snap(t, 'f06-swipe-committed'); nShot++; await touch(t.cdp, 'touchEnd');
+    ok(await waitFor(t.p, 'window.__bn.R.ln === 1', 3000), 'FEEL: the swipe was the call'); await t.close(); }
+  // ---- THE STREAK's four levels, a strike
+  { const t = await open('seed=33&house=plain&family=head', { w: 402, h: 874, dpr: 3 });
+    ok(await waitFor(t.p, READY) && await toDoor(t), 'FEEL: the door (streak)'); await eyes(t.p);
+    const call = async wrong => { if (!await waitFor(t.p, "window.__bn.state !== 'run' || (window.__bn.R.ph === 2 && window.__can() && window.__bn.queue() === 0)", 15000)) return false; const s = await st(t.p), right = await t.p.evaluate(() => window.__right()); await tap(t, sideX(t, wrong ? !right : right), 640); return waitFor(t.p, `window.__bn.R.ln > ${s.ln}`, 3000); };
+    let k = 7;
+    for (const need of [0, 5, 12, 20]) {
+      while ((await st(t.p)).streak < need) await call(false);
+      await holdAt(t.p, 'R.ph === 2 && R.t - R.at > 4'); await waitFor(t.p, 'window.__bn.paused', 20000); await sleep(900);
+      await snap(t, `f${String(k).padStart(2, '0')}-streak-x${k - 6}`); k++; nShot++;
+      await t.p.evaluate(() => window.__bn.resume());
+    }
+    await call(true); await sleep(160); await snap(t, 'f11-strike-the-glow-dies'); nShot++; await t.close(); }
+  await held('f12-beat-new-rule', 'seed=7&family=head&house=plain&bot=ace', 'R.ph === 4 && R.ci >= 1 && R.phT < 50');
+  // ---- A TROUBLEMAKER LET IN: the miss card with their picture
+  { const t = await open('seed=7&house=plain&family=head&layer=5', { w: 402, h: 874, dpr: 3 });
+    ok(await waitFor(t.p, READY) && await toDoor(t), 'FEEL: the door (the troublemaker)'); await eyes(t.p);
+    const at = await t.p.evaluate(() => window.__bn.R.N.banAt[0]); let guard = 0;
+    while ((await st(t.p)).i < at && guard++ < 40) { if (!await waitFor(t.p, "window.__bn.state !== 'run' || (window.__bn.R.ph === 2 && window.__can() && window.__bn.queue() === 0)", 15000)) break; const s = await st(t.p), right = await t.p.evaluate(() => window.__right()); await tap(t, sideX(t, right), 640); await waitFor(t.p, `window.__bn.R.ln > ${s.ln}`, 3000); }
+    await waitFor(t.p, `window.__bn.R.i === ${at} && window.__bn.R.ph === 2 && window.__can()`, 15000); await tap(t, sideX(t, true), 640);
+    ok(await waitFor(t.p, 'window.__bn.miss.on', 4000), 'FEEL: the troublemaker was let in'); await sleep(250); await snap(t, 'f13-miss-card-troublemaker'); nShot++; await t.close(); }
+  // ---- THE SKATEBOARD on every body that carries it (HANDS NIGHT)
+  let n = 14;
+  for (const body of BODIES) {
+    const b = BODIES.indexOf(body), g = find('hands', (p, bb) => bb === b && ((p >> P_BOARD) & 1) === 1);
+    if (!g) { console.log(`     (FEEL: ${body} never carries a skateboard — THE BAN TABLE)`); continue; }
+    await held(`f${n++}-skateboard-${body}`, `seed=${g.seed}&family=hands&house=plain&bot=ace`, AT(g.i));
+  }
+  // ---- A WALK-UP WITH A WRISTBAND, frame by frame (WRISTBAND NIGHT): grey in the doorway → the colours come → at the rope
+  { const g = find('wrist', p => (p & CUFFS) !== 0, { min: 2, max: 8 }), q = `seed=${g.seed}&family=wrist&house=plain&bot=ace`;
+    for (const [k, name] of [[22, 'a-grey-step'], [27, 'b-colours-come'], [30, 'c-nearer'], [34, 'd-last-step']]) await held(`f${n}-wrist-walk-${name}`, q, `R.i === ${g.i} && R.ph === 1 && R.walk - R.wk >= ${k}`);
+    await held(`f${n++}-wrist-walk-e-at-the-rope`, q, AT(g.i)); }
+  // ---- THE GOLD VIP BAND: on a dark body, on a pale one, and on WRISTBAND NIGHT beside the colour bands
+  for (const [name, fam, pred] of [['vip-dark-body', 'head', (p, b, f) => (f & BN_VIP) !== 0 && b === 0], ['vip-pale-body', 'jacket', (p, b, f) => (f & BN_VIP) !== 0 && (b === 3 || b === 6)], ['vip-on-wristband-night', 'wrist', (p, b, f) => (f & BN_VIP) !== 0]]) {
+    const g = find(fam, pred, { min: 20, max: 30 });
+    if (g) await held(`f${n++}-${name}`, `seed=${g.seed}&family=${fam}&house=plain&bot=ace`, AT(g.i)); else ok(false, `FEEL: no night found for ${name}`);
+  }
+  // ---- TICKETS: on a dark shirt, on a light one, with a band
+  for (const [name, pred] of [['ticket-dark-shirt', (p, b) => ((p >> P_TICKET) & 1) === 1 && b === 0 && !(p & CUFFS)], ['ticket-light-shirt', (p, b) => ((p >> P_TICKET) & 1) === 1 && b === 1 && !(p & CUFFS)], ['ticket-with-a-band', (p, b) => ((p >> P_TICKET) & 1) === 1 && (p & CUFFS) !== 0]]) {
+    const g = find('wrist', pred, { min: 1, max: 30 });
+    if (g) await held(`f${n++}-${name}`, `seed=${g.seed}&family=wrist&house=plain&bot=ace`, AT(g.i)); else ok(false, `FEEL: no night found for ${name}`);
+  }
+  console.log(`     THE FEEL SET: ${nShot} shots in ${OUT}`);
 }
 
 // ---- THE BAR (B2a-FIX 2): the FRESH-EYES REVIEWER's set — a FIRST-TIME player's view, 402 × 874 @3: a ROOKIE bot's first 25 guests
@@ -954,7 +1078,8 @@ if (want('shots')) {
     if (ONE_S && !name.startsWith(ONE_S)) return;
     const t = await open(q, { w, h, dpr: w > 700 ? 1 : 3, how });
     let got = await waitFor(t.p, READY);
-    if (door && got) { if (hold) await holdAt(t.p, hold); got = await toDoor(t); if (hold) got = await waitFor(t.p, 'window.__bn.paused', 90000); }
+    if (door && got && hold === 'CARD') got = await toCard(t);
+    else if (door && got) { if (hold) await holdAt(t.p, hold); got = await toDoor(t); if (hold) got = await waitFor(t.p, 'window.__bn.paused', 90000); }
     // (B2a-FIX 2: three wrong calls end a run at once — a bot's run lasts minutes under THE SHIFT CLOCK)
     if (wrong3 && got) { await eyes(t.p); for (let k = 0; k < 3; k++) { await waitFor(t.p, "window.__bn.state !== 'run' || (window.__bn.R.ph === 2 && window.__bn.queue() === 0)", 20000); await t.p.evaluate(() => window.__bn.press(window.__right() ? 1 : 2)); await waitFor(t.p, `window.__bn.R.strikes > ${k} || window.__bn.state !== 'run'`, 5000); } }
     if (wait) got = got && await waitFor(t.p, wait, 90000);
@@ -969,7 +1094,7 @@ if (want('shots')) {
   for (const [w, h] of [...SIZES, [1440, 900]].filter(z => !ONE_W || z[0] === ONE_W)) {
     await shot('01-how', 'seed=7', { w, h, door: false, how: true });
     await shot('02-tonight', 'seed=7', { w, h, door: false });
-    await shot('03-banned', 'seed=7', { w, h, hold: 'R.ph === 0 && R.phT < 80' });
+    await shot('03-banned', 'seed=7', { w, h, hold: 'CARD' });
     await shot('04-door-simple', 'seed=7&house=plain&family=head&bot=ace', { w, h, hold: `${AT_ROPE} && R.i >= 2` });
     await shot('05-combined', 'seed=7&house=plain&family=head&layer=3&bot=ace', { w, h, hold: `${AT_ROPE} && R.ci >= 4 && R.i >= R.N.sAt[4] + 2` });
     await shot('06-pair', 'seed=7&house=pairs&family=jacket&bot=ace', { w, h, hold: `${AT_ROPE} && (R.N.gF[R.i & 63] & 1) && R.i >= 2` });
@@ -983,7 +1108,7 @@ if (want('shots')) {
     await shot('11-dark', 'seed=7&house=dark&bot=ace', { w, h, hold: `${AT_ROPE} && R.dark === 1` });
     await shot('12-end', 'seed=7', { w, h, wrong3: true, wait: "window.__bn.state === 'end'" });
     await shot('13-late', 'seed=3&layer=5&bot=ace', { w, h, hold: `${AT_ROPE} && R.i >= 150` });
-    await shot('14-double', 'seed=7&house=double', { w, h, hold: 'R.ph === 0 && R.phT < 100' });
+    await shot('14-double', 'seed=7&house=double', { w, h, hold: 'CARD' });
     await shot('15-same', 'seed=4&house=same&family=head&bot=ace', { w, h, hold: `${AT_ROPE} && (R.rule >> 12) & 1 && R.i > R.N.sAt[R.ci] + 1` });
   }
 }
@@ -1046,6 +1171,156 @@ if (want('alloc')) {
   for (const [name, v] of [...box].sort((a, b2) => b2[1] - a[1]).slice(0, 6)) console.log(`       ${kb(v).padStart(6)} KB / s  boxed numbers in ${name}`);
   ok(sum.own[0] / 1024 / S <= 6, `ALLOC: ZERO GARBAGE IN PLAY — the lab's own code makes ${kb(sum.own[0])} KB of objects a second while a bot calls ${((g1 - g0) / S).toFixed(1)} guests a second (the line: 6 — HIGH RISE's is 12; what is left = the HUD's words at a call)`);
   await t.close();
+}
+
+// ---- SWIPE (THE PACKAGE, PART 1): a REAL THUMB — tap left, tap right, swipe each way, a flick each way, a short swipe that snaps back
+if (want('swipe')) {
+  const t = await open('seed=21&house=plain&family=head', { w: 402, h: 874 });
+  ok(await waitFor(t.p, READY) && await toDoor(t), 'SWIPE: the door is open');
+  await eyes(t.p);
+  const W = t.w, mid = W / 2, Y = 520;
+  const info = () => t.p.evaluate(() => ({ d: window.__bn.view.dragInfo(), g: window.__bn.gesture, ln: window.__bn.R.ln, q: window.__bn.queue(), strikes: window.__bn.R.strikes, sw: window.__bn.swipes, ph: window.__bn.R.ph, i: window.__bn.R.i, side: window.__bn.R.ln ? window.__bn.R.log[window.__bn.R.ln * 3 - 2] : 0 }));
+  const atRope = () => waitFor(t.p, "window.__bn.R.ph === 2 && window.__can() && window.__bn.queue() === 0 && !window.__bn.gesture.down", 15000);
+  /** a drag from the middle: `dx` px in `steps` moves, `gap` ms apart — the finger stays down */
+  const dragTo = async (dx, steps = 8, gap = 14) => { await touch(t.cdp, 'touchStart', mid, Y); for (let k = 1; k <= steps; k++) { await touch(t.cdp, 'touchMove', mid + dx * k / steps, Y); await sleep(gap); } };
+  // ---- A SHORT SWIPE SNAPS BACK: 60 pt, held, let go — the guest followed + leaned, then sprang back; NO call
+  ok(await atRope(), 'SWIPE: a guest at the rope');
+  const s0 = await info(), where0 = await t.p.evaluate(() => window.__bn.view.probe(window.__bn.R, true).guests[0].x);
+  await dragTo(60, 6, 30); await sleep(160);
+  const mdrag = await info(), whereD = await t.p.evaluate(() => window.__bn.view.probe(window.__bn.R, true).guests[0].x);
+  ok(mdrag.g.drag && !mdrag.g.done && mdrag.d.i === s0.i && Math.abs(mdrag.d.x - 60 * 0.4) < 0.01 && Math.abs(whereD - where0 - 24) < 0.5 && mdrag.d.a > 0.03 && mdrag.ln === s0.ln && mdrag.q === 0, `A SHORT SWIPE: 60 pt right — the guest follows a little (${mdrag.d.x.toFixed(0)} pt) and leans (${(mdrag.d.a * 57.3).toFixed(1)}°); no call yet`);
+  await snap(t, 'swipe-402-mid-drag');
+  await touch(t.cdp, 'touchEnd');
+  const back = await info();
+  ok(back.d.back && back.ln === s0.ln && back.q === 0, 'A SHORT SWIPE: let go short of a quarter of the width — the guest SNAPS BACK');
+  await sleep(450);
+  const rest = await info(), where1 = await t.p.evaluate(() => window.__bn.view.probe(window.__bn.R, true).guests[0].x);
+  ok(rest.d.i === -1 && rest.d.x === 0 && rest.ln === s0.ln && rest.strikes === s0.strikes && rest.i === s0.i && Math.abs(where1 - where0) < 0.5, 'A SHORT SWIPE: … and is back where they stood — NO call, the same guest waits');
+  await snap(t, 'swipe-402-snapped-back');
+  // ---- A LONG HOLD (no movement, 0.7 s) is no tap · a tap that wobbles 4 pt still is
+  await touch(t.cdp, 'touchStart', mid + 80, Y); await sleep(700); await touch(t.cdp, 'touchEnd'); await sleep(120);
+  ok((await info()).ln === s0.ln, 'A LONG HOLD (0.7 s, no movement): no call');
+  // ---- the six gestures, each on a guest whose RIGHT call is its side (the oracle's eyes, a thumb's hands)
+  const todo = { tapL: 0, tapR: 0, swipeL: 0, swipeR: 0, flickL: 0, flickR: 0, keyL: 0, keyR: 0 };
+  let shot = false;
+  for (let n = 0; n < 60 && Object.values(todo).some(v => !v); n++) {
+    if (!await atRope()) break;
+    const a = await info(), right = await t.p.evaluate(() => window.__right()), S = right ? 'R' : 'L', dir = right ? 1 : -1;
+    const kind = ['tap', 'swipe', 'flick', 'key'].find(k => !todo[k + S]);
+    if (!kind) { await tap(t, sideX(t, right), Y); await waitFor(t.p, `window.__bn.R.ln > ${a.ln}`, 3000); continue; }
+    if (kind === 'tap') {
+      await touch(t.cdp, 'touchStart', sideX(t, right), Y); await touch(t.cdp, 'touchMove', sideX(t, right) + 4, Y + 3); await touch(t.cdp, 'touchEnd');
+    } else if (kind === 'swipe') {
+      // (started on the WRONG half on purpose: a swipe's side is its DIRECTION, never where it began)
+      await touch(t.cdp, 'touchStart', sideX(t, !right), Y);
+      for (let k = 1; k <= 9; k++) { await touch(t.cdp, 'touchMove', sideX(t, !right) + dir * W * 0.3 * k / 9, Y); await sleep(12); }
+      const m = await info();
+      ok(m.g.done && m.g.down && m.sw === a.sw + 1 && (m.ln === a.ln + 1 || m.q === 1), `SWIPE ${right ? 'RIGHT' : 'LEFT'}: past a quarter of the width the call COMMITS — the finger still down`);
+      if (!shot) { await snap(t, 'swipe-402-commit'); shot = true; }
+      await sleep(60); await touch(t.cdp, 'touchEnd');
+    } else if (kind === 'flick') {
+      // 60 pt as fast as the thumb goes (three events back to back, then the lift): far short of a quarter of the width (100 pt) — the
+      // SPEED commits it, at the lift (the three are sent in ONE batch: a round trip a touch would be the test's own slowness)
+      await Promise.all([touch(t.cdp, 'touchStart', mid, Y), touch(t.cdp, 'touchMove', mid + dir * 30, Y), touch(t.cdp, 'touchMove', mid + dir * 60, Y)]);
+      const pre = await info();
+      ok(!pre.g.done && pre.g.drag && pre.ln === a.ln && pre.q === 0, `FLICK ${right ? 'RIGHT' : 'LEFT'}: 60 pt is short of the threshold — no call while the finger is down`);
+      // (the oracle's look took a moment: one more move, then the lift at once — the last 40 ms are what a flick's speed is read from)
+      await Promise.all([touch(t.cdp, 'touchMove', mid + dir * 62, Y), touch(t.cdp, 'touchMove', mid + dir * 90, Y), touch(t.cdp, 'touchEnd')]);
+    } else await t.p.keyboard.press(right ? 'ArrowRight' : 'ArrowLeft');
+    ok(await waitFor(t.p, `window.__bn.R.ln === ${a.ln + 1}`, 4000), `${kind.toUpperCase()} ${right ? 'RIGHT' : 'LEFT'}: a call`);
+    const z = await info();
+    ok(z.side === (right ? 2 : 1) && z.strikes === a.strikes, `${kind.toUpperCase()} ${right ? 'RIGHT = LET IN' : 'LEFT = TURN AWAY'} — the right call, no strike`);
+    await sleep(700);
+    const z2 = await info();
+    ok(z2.ln === a.ln + 1 && z2.q === 0, `${kind.toUpperCase()} ${right ? 'RIGHT' : 'LEFT'}: ONE call — never a double (nothing queued 0.7 s later)`);
+    todo[kind + S] = 1;
+  }
+  ok(Object.values(todo).every(v => v), `SWIPE: a tap, a swipe, a flick and a key on EACH side were made (${Object.entries(todo).filter(e => !e[1]).map(e => e[0]).join(' ') || 'all eight'})`);
+  // ---- a WRONG call by a swipe: a strike — the guest stays, and springs back under the miss card
+  ok(await atRope(), 'SWIPE: a guest for the wrong call');
+  const w0 = await info(), wr = await t.p.evaluate(() => window.__right());
+  await dragTo((wr ? -1 : 1) * W * 0.32, 9, 12);
+  ok(await waitFor(t.p, `window.__bn.R.strikes === ${w0.strikes + 1}`, 3000), 'A WRONG SWIPE: a strike');
+  await touch(t.cdp, 'touchEnd'); await sleep(350);
+  const w1 = await info();
+  ok(w1.ph === 3 && w1.d.i === -1 && w1.i === w0.i, 'A WRONG SWIPE: the guest stays at the rope under the miss card — sprung back');
+  // ---- A SWIPE THAT STARTS IN THE MISS'S PAUSE DOES NOTHING — even when it ends after the pause
+  await dragTo(W * 0.35, 9, 12);
+  const dead = await info();
+  ok(dead.g.dead && !dead.g.drag && dead.d.i === -1 && dead.sw === w1.sw && dead.q === 0, 'A SWIPE BEGUN IN A PAUSE: dead — nothing follows the finger, nothing is called');
+  await waitFor(t.p, 'window.__bn.R.ph === 2', 6000); await sleep(100);
+  await touch(t.cdp, 'touchMove', mid + W * 0.45, Y); await sleep(60); await touch(t.cdp, 'touchEnd'); await sleep(300);
+  const dead2 = await info();
+  ok(dead2.ln === w1.ln && dead2.q === 0 && dead2.sw === w1.sw && dead2.strikes === w1.strikes, 'A SWIPE BEGUN IN A PAUSE: … still nothing when it ends after the pause, on the next guest');
+  // ---- the run's own proof: the log replays (a swipe is an ordinary call to the engine)
+  for (let k = 0; k < 3; k++) { if (!await atRope()) break; const r = await t.p.evaluate(() => window.__right()), a = await info(); await dragTo((r ? -1 : 1) * W * 0.3, 8, 10); await touch(t.cdp, 'touchEnd'); await waitFor(t.p, `window.__bn.R.strikes > ${a.strikes} || window.__bn.state !== 'run'`, 4000); await waitFor(t.p, "window.__bn.state !== 'run' || window.__bn.R.ph !== 3", 6000); }
+  ok(await waitFor(t.p, "window.__bn.state === 'end'", 20000), 'SWIPE: three wrong swipes in all end the night');
+  const last = await t.p.evaluate(() => ({ same: window.__bn.last.same, replay: document.querySelector('.bn-replay').textContent, wrongs: window.__bn.last.wrongs }));
+  ok(last.same && /^✓ REPLAY = LIVE/.test(last.replay) && last.wrongs === 3, 'SWIPE: THE REPLAY LINE is green — swipes, flicks, taps and keys are the same calls to the engine');
+  const pg = await t.p.evaluate(() => ({ y: scrollY, sel: String(getSelection()), vv: visualViewport ? visualViewport.scale : 1 }));
+  ok(pg.y === 0 && pg.sel === '' && pg.vv === 1, 'SWIPE: nothing scrolled, selected or zoomed');
+  noErrors(t, 'SWIPE');
+  await t.close();
+}
+
+// ---- THE STREAK YOU FEEL (THE PACKAGE, PART 1): the rope's glow a streak level — its colour + its AREA on the canvas, each a clear step
+if (want('streak')) {
+  const t = await open('seed=33&house=plain&family=head', { w: 402, h: 874 });
+  ok(await waitFor(t.p, READY) && await toDoor(t), 'STREAK: the door is open');
+  await eyes(t.p);
+  const call = async wrong => { if (!await waitFor(t.p, "window.__bn.state !== 'run' || (window.__bn.R.ph === 2 && window.__can() && window.__bn.queue() === 0)", 15000)) return false; const s = await st(t.p); const right = await t.p.evaluate(() => window.__right()); await tap(t, sideX(t, wrong ? !right : right), 640); return waitFor(t.p, `window.__bn.R.ln > ${s.ln}`, 3000); };
+  /** the line's canvas as it is drawn now (the frame held still): its pixels */
+  const grab = () => t.p.evaluate(() => { const c = document.querySelector('.bn-line'); return Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data); });
+  const frames = [], infos = [], huds = [];
+  for (const need of [0, 5, 12, 20]) {
+    while ((await st(t.p)).streak < need) await call(false);
+    await holdAt(t.p, 'R.ph === 2 && R.t - R.at > 4');
+    ok(await waitFor(t.p, 'window.__bn.paused', 20000), `STREAK: a guest held at the rope at a streak of ${need}`);
+    await sleep(900);   // (the flare of the level just reached is over: the steady glow)
+    infos.push(await t.p.evaluate(() => window.__bn.view.info()));
+    huds.push(await t.p.evaluate(() => ({ lv: document.querySelector('.bn-hud').dataset.lv, mult: document.querySelector('.bn-mult').textContent, col: getComputedStyle(document.querySelector('.bn-mult')).color })));
+    await snap(t, `streak-402-x${infos.length}`);
+    // THE SAME FROZEN FRAME at each level below this one too (the run is held: only the glow differs) — the pixels that change ARE the glow
+    if (need === 20) {
+      for (const sk of [0, 5, 12, 20]) { await t.p.evaluate(v => { window.__bn.R.streak = v; }, sk); await sleep(1000); frames.push(await grab()); }
+      await t.p.evaluate(() => { window.__bn.R.streak = 20; });
+    }
+    await t.p.evaluate(() => window.__bn.resume());
+  }
+  ok(infos.map(i => i.lv).join() === '0,1,2,3' && infos.map(i => i.glow.core).join() === '#27e0ff,#a98bff,#ff4fc3,#ffffff', `STREAK: the rope's glow follows the multiplier — ×1 ${infos[0].glow.core} · ×2 ${infos[1].glow.core} · ×3 ${infos[2].glow.core} · ×4 ${infos[3].glow.core}`);
+  ok(huds.map(h => h.mult).join() === '×1,×2,×3,×4' && huds.map(h => h.lv).join() === '1,2,3,4' && new Set(huds.map(h => h.col)).size === 4, `STREAK: the HUD's ×n says it and takes the level's colour (${huds.map(h => h.col).join(' · ')})`);
+  // the glow's AREA: the pixels of the SAME frame that differ from its ×1 picture (for ×1: from its ×2 picture, where ×1 is the brighter)
+  const diff = (A, B, pick) => { let n = 0, r = 0, g = 0, b = 0; for (let i = 0; i < A.length; i += 4) { if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 60) { n++; const P = pick ? A : B; r += P[i]; g += P[i + 1]; b += P[i + 2]; } } return { n, r: r / (n || 1), g: g / (n || 1), b: b / (n || 1) }; };
+  const d1 = diff(frames[1], frames[0], true), d2 = diff(frames[2], frames[0], true), d3 = diff(frames[3], frames[0], true);
+  console.log(`     THE GLOW's AREA (device px that differ from the ×1 frame): ×2 ${d1.n} · ×3 ${d2.n} · ×4 ${d3.n}; their mean colour ×2 rgb(${d1.r.toFixed(0)}, ${d1.g.toFixed(0)}, ${d1.b.toFixed(0)}) · ×3 rgb(${d2.r.toFixed(0)}, ${d2.g.toFixed(0)}, ${d2.b.toFixed(0)}) · ×4 rgb(${d3.r.toFixed(0)}, ${d3.g.toFixed(0)}, ${d3.b.toFixed(0)})`);
+  ok(d1.n > 3000 && d2.n > d1.n * 1.2 && d3.n > d2.n * 1.2, `STREAK: each level's glow covers MORE of the rope — a clear step at phone size (${d1.n} → ${d2.n} → ${d3.n} px)`);
+  ok(d1.b > d1.r && d1.b > d1.g && d2.r > d2.b && d2.b > d2.g && d3.r + d3.g + d3.b > d2.r + d2.g + d2.b + 30, 'STREAK: … and another COLOUR: ×2 violet (blue leads), ×3 hot pink (red, then blue), ×4 the brightest (white-hot)');
+  // A STRIKE: the hot glow dies down — the miss's pause has none, then ×1's thin line is back
+  await call(true);
+  await sleep(120);
+  const dying = await t.p.evaluate(() => ({ lv: window.__bn.view.info().lv, ph: window.__bn.R.ph, mult: document.querySelector('.bn-mult').textContent, hud: document.querySelector('.bn-hud').dataset.lv }));
+  ok(dying.ph === 3 && dying.lv === 0 && dying.mult === '×1' && dying.hud === '1', 'STREAK: a strike — the level is back to ×1 (the glow dying down under the miss card)');
+  await snap(t, 'streak-402-strike');
+  noErrors(t, 'STREAK');
+  await t.close();
+  // ---- A TROUBLEMAKER LET IN: the miss card shows THEIR PICTURE from the start + BANNED TONIGHT
+  const u = await open('seed=7&house=plain&family=head&layer=5', { w: 402, h: 874 });
+  ok(await waitFor(u.p, READY) && await toDoor(u), 'BANNED: the door (late in the line: the troublemaker comes soon)');
+  await eyes(u.p);
+  const at = await u.p.evaluate(() => window.__bn.R.N.banAt[0]);
+  let guard = 0;
+  while ((await st(u.p)).i < at && guard++ < 40) { if (!await waitFor(u.p, "window.__bn.state !== 'run' || (window.__bn.R.ph === 2 && window.__can() && window.__bn.queue() === 0)", 15000)) break; const s = await st(u.p), right = await u.p.evaluate(() => window.__right()); await tap(u, sideX(u, right), 640); await waitFor(u.p, `window.__bn.R.ln > ${s.ln}`, 3000); }
+  ok(await waitFor(u.p, `window.__bn.R.i === ${at} && window.__bn.R.ph === 2 && window.__can()`, 15000) && await u.p.evaluate(() => (window.__bn.R.N.gF[window.__bn.R.i & 63] & 12) !== 0), `BANNED: the troublemaker is at the rope (guest ${at})`);
+  await sleep(150); await snap(u, 'banned-402-at-rope');
+  await tap(u, sideX(u, true), 640);
+  ok(await waitFor(u.p, 'window.__bn.miss.on', 4000), 'BANNED: letting them in = a miss');
+  await sleep(200);
+  const mc = await u.p.evaluate(() => { const c = document.querySelector('.bn-buzz-pic'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; const r = c.getBoundingClientRect(), b = document.querySelector('.bn-buzz-box').getBoundingClientRect(), sg = document.querySelector('.bn-sign').getBoundingClientRect(); return { hidden: c.hidden, ink: n / (c.width * c.height), w: r.width, h: r.height, words: window.__bn.miss.words, title: window.__bn.miss.title, ban: document.querySelector('.bn-buzz').classList.contains('is-ban'), boxTop: b.top, boxBottom: b.bottom, signB: sg.bottom, rings: window.__bn.view.info().rings }; });
+  ok(!mc.hidden && mc.ban && mc.w === 84 && mc.h === 84 && mc.ink > 0.3, `BANNED: the miss card shows THEIR PICTURE (${mc.w} pt, ${(mc.ink * 100).toFixed(0)} % of it drawn)`);
+  ok(mc.words === 'BANNED TONIGHT → TURN AWAY' && mc.title === 'WRONG CALL' && mc.boxTop >= mc.signB && mc.rings === 1, `BANNED: "${mc.words}" beside it, under the sign; the ring on their head`);
+  await snap(u, 'banned-402-miss-card');
+  noErrors(u, 'BANNED');
+  await u.close();
 }
 
 // ---- THE SOUND (THE PACKAGE, PART 1): THE EVENT LOG in the real page — a real thumb (a CDP touch IS a user gesture: the engine unlocks)
@@ -1135,7 +1410,9 @@ if (want('webkit')) {
       await p.tap('.bn-how .final-bar');
       ok(await waitFor(p, "window.__bn.state === 'night'", 8000), 'WEBKIT: OK → TONIGHT');
       await p.tap('.bn-night .final-bar');
-      ok(await waitFor(p, "window.__bn.state === 'run'", 8000), 'WEBKIT: OPEN THE DOOR');
+      ok(await waitFor(p, "window.__bn.state === 'run' || (window.__bn.state === 'ban' && window.__bn.ban.ready)", 8000), 'WEBKIT: OPEN THE DOOR → THE TROUBLEMAKER\'S CARD, GOT HIM up after 1.5 s');
+      if (await p.evaluate(() => window.__bn.state) === 'ban') await p.tap('.bn-got');
+      ok(await waitFor(p, "window.__bn.state === 'run'", 8000), 'WEBKIT: GOT HIM → the door');
       await eyes(p);
       let made = 0; const t0 = Date.now();
       while (made < 30 && Date.now() - t0 < 90000) {

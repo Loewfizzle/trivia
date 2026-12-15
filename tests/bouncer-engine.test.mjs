@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { TUNE, TIER_AT, PROPS, SLOT_MASK, FAMILIES, HOUSES, CLASH, TRAITS, WEATHERS, TEXTURE, BODIES, BAN, BAN_T, LOG_V, CEILING_TICKS, MAX_CALLS, IN_NONE, IN_AWAY, IN_LET,
   SL_HEAD, SL_FACE, SL_TORSO, SL_BIG, SL_SMALL, SL_SHOULDER, SL_WRIST, P_CAP, P_COWBOY, P_PHONES, P_SHADES, P_VIP, P_GREEN, P_TICKET, P_LEATHER, P_PARROT,
   H_PLAIN, H_PAIRS, H_DOUBLE, H_SAME, H_DARK, H_FLIP, H_VIP, H_DECOY, H_NEVER, TA_HAIR, TA_FACE, TA_NECK, TRAIT_KEYS, WIDE, PAIR_WIDE } from '../js/games/bouncer/tuning.js';
-import { createNight, resetNight, ensureLine, ensureSched, changeAt, darkAt, verdict, whyOf, passes, mainItem, banMatch, housesFor, ruleWords,
+import { createNight, resetNight, ensureLine, ensureSched, changeAt, darkAt, verdict, whyOf, passes, mainItem, banMatch, housesFor, ruleWords, kindOf,
   ruleOf, ruleA, ruleAW, ruleB, ruleBW, ruleSame, ruleTerms, traitOf, traitBits, fitBody, turned, lookalike, R_SAME, LN, LM, K_SIMPLE, K_FLIP, K_COMBI, K_CFLIP, K_SAME,
   F_PAIR, F_VIP_A, F_VIP_B, F_BAN_M, F_BAN_SH, F_DECOY_A, F_DECOY_B, WHY_PASS, WHY_BREAK, WHY_VIP, WHY_BANNED, WHY_PAIR, explain, WHAT } from '../js/games/bouncer/night.js';
 import { createRun, resetRun, step, tick, replay, resultOf, logOf, isOver, canCall, tuneOf, tierOf, walkOf, clearOf, multOf, progressOf, packLog, unpackLog,
@@ -117,7 +117,7 @@ test('THE NIGHT\'S PICKS: every weather / family / house rule comes up; never a 
 
 test('THE SCHEDULE (B2a-FIX 2): one prop × 3 → combined → one prop → FLIPPED → a mix; the first change at guest 10–12; gaps 10–15, late 7–11; never NOT-with-OR; what arrives when', () => {
   const N = createNight();
-  let cflips = 0, darks = 0, combis = 0, flipped = 0;
+  let cflips = 0, darks = 0, combis = 0, flipped = 0, lateNights = 0;
   for (let s = 0; s < 400; s++) {
     resetNight(N, seedOf(s), TUNE, { house: s % 2 ? H_PLAIN : -1 });
     ensureSched(N, 900);
@@ -126,10 +126,13 @@ test('THE SCHEDULE (B2a-FIX 2): one prop × 3 → combined → one prop → FLIP
     const first = N.sAt[1];
     assert.ok(first >= 10 && first <= 12, `the first change after 10–12 guests (${first})`);
     if (N.house !== H_SAME) {
-      assert.deepEqual([N.sKind[0], N.sKind[1], N.sKind[2], N.sKind[3], N.sKind[4]], [K_SIMPLE, K_SIMPLE, K_SIMPLE, K_COMBI, K_SIMPLE], 'one prop × 3, the first combined rule, one prop');
-      assert.ok(N.sAt[3] >= 30 && N.sAt[3] <= 42, `the first combined rule at guest ${N.sAt[3]}`);
-      assert.equal(N.sKind[5], K_FLIP, 'the sixth sign is the first FLIPPED one'); assert.ok(N.sAt[5] >= TUNE.flipFrom);
-      assert.equal(N.sFlip[5], 1); assert.equal(ruleA(N.sRule[5]), ruleA(N.sRule[4])); assert.equal(ruleAW(N.sRule[5]), ruleAW(N.sRule[4]) ^ 1);
+      // (THE PACKAGE, PART 1: a NO night whose 4th sign is due before guest 40 keeps a NO rule there — the layers arrive one sign later)
+      const o = kindOf(N.sRule[2]) === 0 && N.sAt[3] < TUNE.flipFrom ? 1 : 0;
+      if (o) { lateNights++; assert.equal(N.sKind[3], K_SIMPLE); assert.equal(kindOf(N.sRule[3]), 0, 'a NO night: its 4th sign, before guest 40, is another NO rule'); }
+      assert.deepEqual([N.sKind[0], N.sKind[1], N.sKind[2], N.sKind[3 + o], N.sKind[4 + o]], [K_SIMPLE, K_SIMPLE, K_SIMPLE, K_COMBI, K_SIMPLE], 'one prop × 3, the first combined rule, one prop');
+      assert.ok(N.sAt[3] >= 30 && N.sAt[3] <= 42 && (!o || N.sAt[4] >= TUNE.flipFrom), `the first combined rule at guest ${N.sAt[3 + o]}`);
+      assert.equal(N.sKind[5 + o], K_FLIP, 'then the first FLIPPED one'); assert.ok(N.sAt[5 + o] >= TUNE.flipFrom);
+      assert.equal(N.sFlip[5 + o], 1); assert.equal(ruleA(N.sRule[5 + o]), ruleA(N.sRule[4 + o])); assert.equal(ruleAW(N.sRule[5 + o]), ruleAW(N.sRule[4 + o]) ^ 1);
     }
     for (let c = 0; c < N.sn - 1; c++) {
       const r = N.sRule[c], len = N.sLen[c], kind = N.sKind[c];
@@ -161,6 +164,7 @@ test('THE SCHEDULE (B2a-FIX 2): one prop × 3 → combined → one prop → FLIP
     assert.equal(changeAt(N, 0), 0); assert.equal(changeAt(N, N.sAt[3]), 3); assert.equal(changeAt(N, N.sAt[3] - 1, 5), 2);
   }
   assert.ok(cflips > 100 && darks > 100 && combis > 1000 && flipped > 1500, `${cflips} inside flips · ${darks} dark spells · ${combis} combined · ${flipped} FLIPPED signs`);
+  assert.ok(lateNights > 40 && lateNights < 200, `${lateNights} of 400 nights are NO nights whose layers arrive a sign later`);
   // (B2a-FIX 2's review: a one-prop rule says ONLY; every combined rule ends GET IN)
   assert.equal(ruleWords(ruleOf(P_CAP, 1)), 'ONLY BALL CAPS GET IN'); assert.equal(ruleWords(ruleOf(P_SHADES, 0)), 'NO SUNGLASSES'); assert.equal(ruleWords(ruleOf(P_GREEN, 1)), 'ONLY GREEN WRISTBANDS GET IN');
   assert.equal(ruleWords(ruleOf(P_CAP, 1, P_SHADES, 1)), 'BALL CAPS + SUNGLASSES GET IN'); assert.equal(ruleWords(ruleOf(P_CAP, 1, P_SHADES, 0)), 'BALL CAPS + NO SUNGLASSES GET IN'); assert.equal(ruleWords(R_SAME), 'SAME AS LAST GETS IN');
@@ -510,7 +514,7 @@ test('REPLAY = LIVE: every bot, the packed log too; the refused logs', () => {
       assert.deepEqual(replay(seed, [0, 1, 200.5], conf), { ok: false, why: 'log' });
       assert.deepEqual(replay(seed, [0, 3, 200], conf), { ok: false, why: 'side' }); assert.deepEqual(replay(seed, [0, 0, 200], conf), { ok: false, why: 'side' });
       assert.deepEqual(replay(seed, [0, 1, 300, 1, 1, 300], conf), { ok: false, why: 'order' }); assert.deepEqual(replay(seed, [0, 1, CEILING_TICKS], conf), { ok: false, why: 'order' });
-      assert.deepEqual(replay(seed, [0, 1, 5], conf), { ok: false, why: 'dead' }, 'a call in the intro');
+      assert.deepEqual(replay(seed, [0, 1, 1], conf), { ok: false, why: 'dead' }, 'a call in the intro (its one tick)');
       assert.deepEqual(replay(seed, [0, 1, TUNE.intro + 2], conf), { ok: false, why: 'dead' }, 'a call in the first rule\'s beat');
       assert.deepEqual(replay(seed, [-1, 1, TUNE.intro + TUNE.beat + 5], conf), { ok: false, why: 'dead' }, 'a call while the party walks up');
       const bad = log.slice(); bad[0] += 1; assert.deepEqual(replay(seed, bad, conf), { ok: false, why: 'guest' }, 'a call that names another guest');
@@ -605,8 +609,41 @@ test('THE BAN TABLE (B2a): the cast of seven; over 400 nights × 300 guests nobo
   assert.ok(stepped > 500, 'hats that victoria + ellie cannot wear walked on to the next body');
 });
 
-test('THE STREET\'S TEXTURE (B2a): hand things only on HANDS NIGHT, outfits + parrots only on JACKET NIGHT, tickets only on WRISTBAND NIGHT — a new rule set (LOG_V 2 — 3 since B2a-FIX 1\'s traits — 4 since B2a-FIX 2\'s SHIFT)', () => {
-  assert.equal(LOG_V, 4, 'the rules changed: the run log\'s version says so (the hash starts from it)');
+// THE PACKAGE, PART 1 — THE SAME KIND OF RULE (the owner, after B2a-FIX 2: "ONLY X → NO Y still turns the call round for most guests"):
+// before guest 40 every change keeps the KIND of the sign before it — ONLY → ONLY, NO → NO, on ANOTHER prop. A switch of kind only from
+// guest 40 (like FLIPPED), and it does come.
+test('THE SAME KIND OF RULE before guest 40: ONLY → ONLY, NO → NO, always another prop — on every night, family and house rule; a switch of kind only from guest 40 (and it comes)', () => {
+  assert.deepEqual([kindOf(ruleOf(P_CAP, 1)), kindOf(ruleOf(P_CAP, 0)), kindOf(ruleOf(P_CAP, 1, P_SHADES, 1)), kindOf(ruleOf(P_CAP, 1, P_SHADES, 0)), kindOf(R_SAME)], [1, 0, 1, 1, 1], 'a NO rule is ONE prop not wanted; everything else names who gets in');
+  const N = createNight();
+  let early = 0, noNights = 0, onlyNights = 0, switches = 0, firstSwitch = 1e9, nightsWithSwitch = 0, nights = 0;
+  for (let s = 0; s < 300; s++) for (let fam = 0; fam < FAMILIES.length; fam++) {
+    resetNight(N, seedOf(s * 7 + fam), TUNE, { family: fam, house: s % 3 === 0 ? -1 : s % HOUSES.length });
+    ensureSched(N, 400); nights++;
+    if (kindOf(N.sRule[0])) onlyNights++; else noNights++;
+    let sw = 0;
+    for (let c = 1; c < N.sn - 1 && N.sAt[c] < 300; c++) {
+      const a = N.sRule[c - 1], b = N.sRule[c];
+      if (N.sAt[c] < TUNE.flipFrom) {
+        early++;
+        assert.equal(kindOf(b), kindOf(a), `seed ${s} family ${fam}: the change at guest ${N.sAt[c]} keeps its kind (${ruleWords(a)} → ${ruleWords(b)})`);
+        assert.equal(kindOf(b), kindOf(N.sRule[0]), 'the night\'s first sign set the kind of everything before guest 40');
+        // (one prop → one prop: ANOTHER prop. A combined rule may keep the last sign's prop and add a second — the same kind, tighter.)
+        if (!ruleSame(a) && !ruleSame(b) && ruleB(b) < 0) { assert.notEqual(ruleA(b), ruleA(a), 'another prop'); if (ruleB(a) >= 0) assert.notEqual(ruleA(b), ruleB(a)); }
+        assert.notEqual(b, a, 'a change changes the rule');
+        assert.equal(N.sFlip[c], 0, 'and never a straight opposite');
+      } else if (kindOf(b) !== kindOf(a)) { switches++; sw++; if (N.sAt[c] < firstSwitch) firstSwitch = N.sAt[c]; }
+    }
+    if (sw) nightsWithSwitch++;
+    // … and the line agrees: under a NO rule most guests are let in, under an ONLY rule most are turned away — the same way all through the first 40
+  }
+  assert.ok(early > 2500, `${early} early changes were checked`);
+  assert.ok(noNights > nights * 0.25 && onlyNights > nights * 0.5, `both kinds of night exist (${noNights} NO · ${onlyNights} ONLY of ${nights})`);
+  assert.ok(firstSwitch >= TUNE.flipFrom && nightsWithSwitch > nights * 0.9, `a switch of kind comes from guest ${TUNE.flipFrom} on (the first at guest ${firstSwitch}; on ${nightsWithSwitch} of ${nights} nights, ${switches} in all)`);
+  assert.match(read('js/games/bouncer/lab.js'), /beatWas\.textContent = !first && R\.ci > 0 \? `WAS: \$\{ruleWords\(R\.N\.sRule\[R\.ci - 1\]\)\}` : '';/, 'every change — a switch of kind too — says what it replaces: WAS: …');
+});
+
+test('THE STREET\'S TEXTURE (B2a): hand things only on HANDS NIGHT, outfits + parrots only on JACKET NIGHT, tickets only on WRISTBAND NIGHT — a new rule set (LOG_V 2 — 3 since B2a-FIX 1\'s traits — 4 since B2a-FIX 2\'s SHIFT — 5 since THE PACKAGE, PART 1\'s SAME KIND)', () => {
+  assert.equal(LOG_V, 5, 'the rules changed: the run log\'s version says so (the hash starts from it)');
   const pct = Object.fromEntries(TEXTURE.map(t => [t.slot, t.pct]));
   assert.deepEqual([pct[SL_HEAD], pct[1], pct[SL_TORSO], pct[SL_BIG], pct[SL_SMALL], pct[SL_SHOULDER], pct[SL_WRIST]], [16, 10, 0, 0, 0, 0, 0], 'B2a-FIX 2: no colour band as texture');
   const N = createNight(), HAND = SLOT_MASK[SL_BIG] | SLOT_MASK[SL_SMALL], OUTFIT = SLOT_MASK[SL_TORSO] | SLOT_MASK[SL_SHOULDER], count = [0, 0, 0, 0], cuffs = [0, 0, 0, 0], hats = [0, 0, 0, 0];
