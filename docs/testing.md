@@ -1725,6 +1725,34 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 - **THE VARIETY GUARD** (`bouncer-lab`, in THE AUTOMATIC CHECK's test): every prop + trait is still carried by at least THREE bodies and every body by at least nine things — a ban that would leave a rule about one guest only is red. **THE REVIEW LOOP's own rule:** a reviewer round re-judges the tiles that CHANGED + all 30 live shots on fresh renders; a tile's PASS in one round is not a pass for ever (the parrot passed four rounds on the sheet and failed in a live shot, then by a pixel count of the air under its foot) — a FAIL is fixed at the render or banned, never argued.
 - **THE RENDER RIG's own traps** (docs/bouncer.md): a glTF object turns by QUATERNION — `rotation_euler` is ignored until `rotation_mode = 'XYZ'` (B2a's tilts were all dropped) · the skeleton's joint line can run 4 cm off a limb's middle (Rain's wrist): measure the limb's own cross-section, never the joint · the HAND's joints run 3 – 8 cm off the hand's own skin on five of the seven bodies: a held thing is placed on the skin's middle (`bn_props.grip`), never on the joints · a ray from ABOVE meets the head before a shoulder under its overhang (Rain's hair): start under the chin's line · a model made to stand on flat ground (the parrot: toes splayed 18 × 20 cm) can not stand on a shoulder until its feet grip · AgX washes a bright saturated red to salmon: deeper base colours, no emission.
 
+
+## THE BOUNCER B2a-FIX 2 — THE SHIFT (Dec 14 2026 — docs/bouncer.md "THE STANDING RULES OF B2a-FIX 2"; docs/games/passes/bouncer-b2a-fix2.md)
+- **A RULE SET's tests are its OWN rules' tests:** the engine's suite was rewritten for THE SHIFT, a test a new rule — the clock never
+  runs in a walk / a beat / a miss; a change never lands while a guest is callable; no straight opposite before guest 40 (`turned`);
+  one-prop rules only before guest 20; FLIPPED marks exactly the straight opposites; one extra thing a guest; the words; a look that
+  passes for a band (BAND_LOOK) never at the door on WRISTBAND NIGHT; never twins. `bouncer-seeds` ends a run on strikes, THE CLOCK or
+  the ceiling. A seed whose run reaches the 30:00 ceiling can take no "call after the end": pick a run that ends on strikes.
+- **The lab E2E** (`tests/integration/bouncer-lab.mjs`) — the old `timer` section is gone (no window a guest); NEW: **`beat`** (a bot's
+  whole run: every change its own beat — the card up, the sign dark, the clock frozen, never under a callable guest) · **`clock`** (the
+  HUD's number = the engine's clock, +1 / +2 / −5 by the engine's `evClk` — never "read the clock, tap, compare": it runs between the two
+  —, frozen in the walk, a big number clear of the score + the strikes at 390, low under 10 s) · **`walk`** = THE LINE MOVES CLEAN:
+  every frame from a step up to the call, over bots' runs at 390 / 402 / 430 × four nights — `view.probe(R, true)` (the front party
+  where the last frame DREW it, its colours' alpha) — nothing over the face / a rule prop, nothing by the jamb, the leaver gone 0.32 s
+  after its call. **`--line=old`** = B2a-FIX 1's line: RED (props behind the jamb on the walk up, leavers at 0.33 s). **`bar`** = THE
+  BAR's review set (59 shots at 402 × 874 @3, a rookie's first 25 guests + later moments + WRISTBAND NIGHT; the page's own hold on
+  each moment, a key per moment — `--only=bar` + a shots folder).
+- **The line moves only on a CALL now:** a test that waited for "guest 2 at the rope" with nobody tapping waited for ever (B1's TOO
+  SLOW moved the line). Hold the FIRST guest, or tap the guests before (the MISS section taps the first guest right, then holds the
+  last one before the change). A bot's run lasts minutes under THE SHIFT CLOCK: an end card / a replay line is made by three real
+  wrong taps (`wrong3`), never by waiting for a bot.
+- **`contain: paint` CLIPS what sits beside the box:** the clock's +1 / −5 flash sits outside `.bn-clock` — `paint` cut it to a dash
+  (three reviewer rounds read "+1" as "−1"). The browser pane, hidden, runs a CSS animation in the background (its opacity reads 0):
+  judge an animation's frame in the headless shots, not the pane.
+- **THE FRESH-EYES REVIEWER plays a FIRST-TIME PLAYER** (the pass's bar): a NEW reviewer each round, the owner's complaints verbatim,
+  five questions a shot (the deciding thing · the rule in force · a surprise change · anything covering · the clock), two halves in
+  parallel (the first 25 guests · the later moments + WRISTBAND NIGHT); a FAIL is fixed at its cause and the next round shoots fresh.
+  Seven rounds here (6 → 5 → 26 → 3 → 1 → 1 → 0 FAIL); the verdicts in `Downloads\NEON\bouncer-shots\b2a-fix2\verdicts\`.
+
 ## SIDEWAYS P3B — THE SOUND + THE STUTTERS (Dec 4 2026 — docs/sideways.md "THE PROOFS"; docs/games/passes/sideways-p3b.md)
 - Unit: NEW `tests/sideways-sound.test.mjs` (≈ 5 s) — the files + `sound-data.js`, THE LOOPS (the scrape: exactly 1.700 s), the build as source, THE MIX's order, the engine / screech / chirp rules, the backfires' picker (6,000 draws), a corner's scale, **the reversed GEAR UP's prediction against the engine's own gear tick** (6 seeds), and THE PLAYER (`sfx.js`) on the REAL `js/audio/engine.js` over a fake DOM + AudioContext + OfflineAudioContext (the audio-fixes pattern): silent + quiet before any tap, every event plays its sound, nothing fetched / decoded in a run, mute = silent. `sideways-lab` / `-world` / `-neon` / `-fx`: the source pins moved to the sliced road, the soft levels, THE DOOR.
 - **A FAKE SOURCE NEVER ENDS:** the fake `createBufferSource` plays for ever — the player's voices fill and the 11th sound is refused. The test ends every one-shot (`endAll`: its `onended`) before it listens for the next.

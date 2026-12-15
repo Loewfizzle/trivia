@@ -1,17 +1,60 @@
-# THE BOUNCER (NOT a game yet — B1: THE LAB · B2a: THE GUESTS · B2a-FIX 1: FAIR TO JUDGE)
+# THE BOUNCER (NOT a game yet — B1: THE LAB · B2a: THE GUESTS · B2a-FIX 1: FAIR TO JUDGE · B2a-FIX 2: THE SHIFT)
 
 A DAILY game + a live ROOM match, id `bouncer`: first person at the speakeasy's door at NIGHT; TURN AWAY (the left half) or LET IN (the
-right half) by a door rule that keeps changing; THREE STRIKES end the run. The owner's decisions: `docs/games/plan.md` "THE BOUNCER
+right half) by a door rule that keeps changing; THREE STRIKES or THE SHIFT CLOCK at 0 end the run. The owner's decisions: `docs/games/plan.md` "THE BOUNCER
 (Dec 13–14)". The passes: **B1 THE LAB** (`docs/games/passes/bouncer-b1.md` — the engine, the sim, the grey-box lab page) → B2 THE LOOK +
-THE SOUND (B2a THE GUESTS → **B2a-FIX 1 FAIR TO JUDGE** → B2a-FIX 2 FEEL → B2b THE STREET) → B3 THE DAILY → B4 THE ROOM.
+THE SOUND (B2a THE GUESTS → B2a-FIX 1 FAIR TO JUDGE → **B2a-FIX 2 THE SHIFT** → B2a-FIX 3 FEEL → B2b THE STREET) → B3 THE DAILY → B4 THE
+ROOM → B5.
 
-**Where it stands (after B2a-FIX 1):** the guests are FAIR TO JUDGE — every prop real size on its own body part, nothing over the
+**Where it stands (after B2a-FIX 2):** the game is FAIR TO LEARN — THE SHIFT CLOCK replaces the window a guest had (60 s, +1 a right
+call, −5 + a strike a wrong one, it runs only at the rope), a rule change is its own beat between two guests, a miss stops the game
+1.5 s, the first 20 guests are gentle, no straight opposite before guest 40 (then FLIPPED), neon RED · YELLOW · GREEN · BLUE wristbands
+the guest presents (below: THE STANDING RULES OF B2a-FIX 2). Next: B2a-FIX 3 FEEL (the core sounds, the rule change's sound + flare,
+the memory fix to ≤ ~120 MB decoded), then B2b THE STREET.
+**(after B2a-FIX 1):** the guests are FAIR TO JUDGE — every prop real size on its own body part, nothing over the
 rope guest, a miss card that names the right call, a timer on the rope (below: THE STANDING RULES OF B2a-FIX 1). Next: B2a-FIX 2 FEEL
 (the NEW RULE moment, the core sounds, the memory fix), then B2b THE STREET.
 **(after B2a):** the rules are built, pure and proven (`js/games/bouncer/` — no GAMES row, no meta, no cartridge, no
 server piece, no sound) and the GUESTS are real: seven rendered characters + every prop as sprites (`assets/bouncer/`), played by
 `/bouncer-lab` (`?grey` = B1's block people · `?read` = THE READABILITY TEST). Next: B2b THE STREET (the living scene, the sign's
 neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is working the door FUN on an upright iPhone?
+
+## THE STANDING RULES OF B2a-FIX 2 (the owner, Dec 14 — `docs/games/plan.md` "THE BOUNCER — B2a-FIX 2: THE SHIFT"; the pass: `docs/games/passes/bouncer-b2a-fix2.md`)
+- **THE SHIFT CLOCK** (`TUNE.shift · addRight · addPair · lose`): 60 s to start · +1 s a right call (+2 s a pair) · a wrong call = a
+  strike AND −5 s · THREE STRIKES or the clock at 0 end the run. It runs ONLY while a party stands AT THE ROPE (`PH_WAIT`) — never in
+  the walk, a rule's beat or a miss. **A call is taken only at the rope** (`canCall`): a tap made while the party walks up in plain view
+  waits for the rope (the lab's press queue); one made while the line still clears (a double tap) is dropped. No TOO SLOW. The hidden
+  30:00 ceiling stays. THE HUD: a big number top centre (whole seconds), under 10 s it pulses red; +1 / +2 green, −5 red beside it.
+- **A RULE CHANGE IS ITS OWN BEAT** (`PH_RULE`, `TUNE.beat` 90): it lands only BETWEEN two parties (`engine.js#next`) — the line
+  empty, the sign dark, THE NEW RULE big in the middle (its icons + its words; FLIPPED for a straight opposite), taps ignored, the clock
+  frozen, 1.5 s; then the sign lights and the next guest walks up. The first rule of a run gets one too ("TONIGHT'S FIRST RULE").
+  B4's match clock: a change that fell due lands at the next party's step.
+- **A MISS STOPS THE GAME 1.5 s** (`TUNE.buzz` 90): the card + the ring held, the clock frozen, taps ignored, nothing moves behind it
+  (the rain neither).
+- **THE SCHEDULE:** the first change after 10–12 guests, then 10–15, late 7–11 (never fewer than 7). **NO STRAIGHT OPPOSITE BEFORE
+  GUEST 40** (`night.js#turned`: a prop both signs name, wanted on one and not on the other — never before `flipFrom`; a combined rule
+  never turns the last sign's prop round); from it `sFlip` marks exactly those (the FLIPPED card). EARLY FLIP is never a day's pick
+  (`H_NEVER`; the lab's force: OFTEN FLIPPED, from guest 40).
+- **THE GENTLE FIRST MINUTE:** the first 20 guests see one-prop rules only — no pair (PAIRS ALL NIGHT from 20), no combined rule, no
+  SAME AS LAST, no dark sign, no decoy, no VIP; the troublemaker from guest 25 (the flash at the start stays).
+- **THE WORDS:** one word, one thing — BALL CAPS, CELL PHONES, the whole name inside a combined rule (LEATHER JACKETS, GREEN WRISTBANDS);
+  a test holds it (no prop's words inside another's). A one-prop rule says ONLY (ONLY COWBOY HATS GET IN — "COWBOY HATS GET IN" read
+  as "welcome too"); a NO rule's second line says EVERYONE ELSE GETS IN; every combined rule ends GET IN (the ✓ on the sign too).
+- **THE BEAT CARD's words:** TONIGHT'S FIRST RULE · NEW RULE · BACK AGAIN (a rule that was up before tonight) — and on every change
+  "WAS: <the last sign>"; FLIPPED is always a NEW RULE.
+- **NOTHING THAT PASSES FOR THE RULE:** AT MOST ONE extra thing a guest (a texture prop OR a trait of their own); no round glasses on a
+  night that can read sunglasses, no bandana on one that can read a hat (`night.js#lookalike`).
+- **THE WRISTBANDS:** RED dotted · YELLOW striped · GREEN checked · BLUE plain — neon bands that glow in their own colour (emissive in
+  Blender, graded to neon by `scripts/bouncer-render/neon_bands.py`, a halo of their colour in the pack), 6.6 cm × 8 mm (Rain 0.9 of
+  it). The VIP band: a deep AMBER, matt, unlit, its star rendered in a key green and graded back to a pale star — never the lemon of
+  the yellow band. On WRISTBAND NIGHT every guest PRESENTS the wrist (the raised-arm frame, band or not — `view.js#armIn`; TONIGHT's
+  card says "Every guest shows you the RAISED wrist — a band is always worn there"); Victoria (her own stacked black bangles) never
+  comes to the door that night (`tuning.js#BAND_LOOK`).
+- **THE LINE MOVES CLEAN:** a leaver is gone in 0.25 s (a short slide + a fade, behind everyone); the next party waits `clear` ticks,
+  then walks up the middle as a grey silhouette and takes its colours + props only inside the doorway (`IN_AT`). The walk-up cover test
+  (`--only=walk`): no frame from a step up to the call shows anything over the face or a rule prop.
+- **THE BAR:** a first-time player gets through the first 20 guests without feeling cheated — the bots (≥ 90 % of rookie runs at most one
+  strike in their first 20) + the fresh-eyes reviewer.
 
 ## THE STANDING RULES OF B2a-FIX 1 (the owner, Dec 14 — `docs/games/plan.md` "THE BOUNCER — B2a-FIX"; the pass: `docs/games/passes/bouncer-b2a-fix1.md`)
 - **REAL SIZE, BODY BY BODY, MEASURED WITHOUT HAIR.** A thing WORN is sized + placed from the body part it is worn on — THE MEASURES
@@ -33,8 +76,7 @@ neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is work
   names THE RIGHT CALL from what the guest HAS / HAS NOT (`night.js#explain` → "NO COWBOY HAT → TURN AWAY"), and the view RINGS the
   deciding prop (a dashed ring where a missing one would be). Its words are made once, at the miss. **THE RULE IS FROZEN UNDER IT**
   (the engine reads no schedule while the buzzer holds the line — tested in both clocks).
-- **THE TIMER** = the rope's glow: it drains from both posts to the middle with the engine's own window (`R.wn / R.win`); its last
-  third is red AND thicker.
+- **THE TIMER** = the rope's glow (B2a-FIX 1) — **gone with B2a-FIX 2**: the glow is decoration, THE SHIFT CLOCK is the HUD's number.
 - **THE TRAITS** (`tuning.js#TRAITS` — SIX, two an area): HAIR mohawk · bandana — FACE round glasses · moustache — NECK scarf · bow
   tie. No face paint, no pigtails, no gold chain (a trait never reads as a rule prop); no afro, no big beard (built twice, failed
   the review twice: a trait that can not be made right is not shipped wrong).
@@ -44,9 +86,9 @@ neon art, effects, sound). `/bouncer-lab` still asks ONE question first: is work
 
 ## WHAT IT IS
 - You look OUT of the door at a wet neon street. THE LINE comes up the street toward you; the party at the rope is BIG.
-- A neon RULE SIGN at the top says who gets in tonight ("CAPS GET IN"). It changes — and it reads only ONE family of props a night.
-- Tap the LEFT half = TURN AWAY, the RIGHT half = LET IN. A right call scores; a wrong call or a guest left waiting too long = a STRIKE.
-  Three strikes end the night. Endless: no cap, no speed wall.
+- A neon RULE SIGN at the top says who gets in tonight ("ONLY BALL CAPS GET IN"). It changes — and it reads only ONE family of props a night.
+- Tap the LEFT half = TURN AWAY, the RIGHT half = LET IN. A right call scores and adds a second to THE SHIFT CLOCK; a wrong call = a
+  STRIKE and −5 s. Three strikes or the clock at 0 end the night. Endless: no cap, no speed wall.
 - TWISTS: a **VIP** (a gold band with a big star) always gets in · the **troublemaker** (shown once, 2 s, at the start of every try —
   two big traits) is always turned away · a **decoy** (ONE of the two traits) is judged by the rule · **pairs** get in only if BOTH pass.
 - Every night has its WEATHER, its PROP FAMILY and ONE HOUSE RULE.
@@ -72,24 +114,23 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
 ## THE ENGINE (`engine.js`)
 - **Units.** A tick = 1 / 60 s. Everything is a whole number: ticks, guests, percents, points. No fraction is ever in the state.
 - **THE INPUT of a tick:** `IN_NONE` 0 · `IN_AWAY` 1 (the LEFT half) · `IN_LET` 2 (the RIGHT half).
-- **THE PHASES:** `PH_INTRO` (BANNED TONIGHT's flash — `intro` ticks; no tap counts) → `PH_WALK` (the front party walks up to the rope:
-  `walk` ticks) → `PH_WAIT` (at the rope: `win` ticks, then TOO SLOW) · `PH_BUZZ` (a strike: the line stands `buzz` ticks) · `PH_FLICK`
-  (the sign flickers `flick` ticks, THEN the new rule counts) · `PH_OVER`.
-- **THE CALL.** A tap is a call on the party at the FRONT — at the rope, or still walking up once THE LOCK is past (`lock` ticks after
-  they stepped up: a double tap never calls a guest unseen). Right → points, the next party steps up AT ONCE (the queue closes up: the
-  player sets the pace, the window sets the limit). Wrong → a strike + the buzzer's pause, then the next party. A call made while the
-  party is still walking up only saves time — it scores the same.
-- **TOO SLOW:** the window ran out → a strike + the buzzer (the log holds nothing for it: a replay reproduces it from the ticks).
-- **THREE STRIKES** end the run after the third buzzer. **THE CEILING** (the site's rule for every endless game): a hidden 30:00.
-- **A RULE CHANGE** (THE SCHEDULE, in `night.js`): the sign flickers `flick` ticks — the old rule is off, no tap counts, the walk and the
-  window stand — then the new rule counts from that tick, the party at the rope gets its window again + `freshAdd` (the new sign has to
-  be read), and the FIRST right call under the new sign earns the bonus (`fresh`; a wrong call or TOO SLOW throws it away). A NEW
-  combined rule (after a one-prop one) slows the line for `slowN` guests (`slowPct`).
-- **THE CURVE** (`walkOf` · `winOf`): `value(tier) = min + (first − min) × K / (K + tier − 1)` (K in tenths) — it falls FAST at first, then
-  flattens toward `min` and never gets there: **no wall**. A pair waits `pairWin` percent (two to read). The day's ramp moves `win0`
-  (± 6) and `winK` (± 2). `speedPct` = the lab's speed ×.
-- **THE SPEED TIERS** (`tierOf`): `TIER_AT` = the guest count a tier starts at (0 · 6 · 14 · 24 · 36 · 50 · 66 · 84 · 104 · 126 · 150),
-  then one more every `tierStep` guests, for ever (no top tier).
+- **THE PHASES** (B2a-FIX 2): `PH_INTRO` (BANNED TONIGHT's flash — `intro` ticks; no tap counts) → `PH_RULE` (A RULE'S BEAT: `beat`
+  ticks — the first rule's, and every change's) → `PH_WALK` (the front party walks up: `walk` ticks, a fixed pace; its first `clear` the
+  guest before is still leaving) → `PH_WAIT` (AT THE ROPE: the only callable phase; THE SHIFT CLOCK runs) · `PH_BUZZ` (a miss: the line
+  stands `buzz` ticks) · `PH_OVER`.
+- **THE CALL.** A tap is a call on the party AT THE ROPE (`canCall` = `PH_WAIT`). Right → points + `addRight` (a pair `addPair`) on the
+  clock, the next party walks up (or the line waits through a change's beat first). Wrong → a strike, − `lose` (never under 0), the
+  miss's pause, then the next party.
+- **THE SHIFT CLOCK** (`R.clk`): `shift` ticks to start; −1 every tick a party stands at the rope uncalled; at 0 the run ends
+  (`END_CLOCK`, `EV_TIME`; the log holds nothing for it: a replay reproduces it from the ticks). **THREE STRIKES** end the run after
+  the third pause (a wrong call that empties the clock: its pause, then `END_CLOCK`). **THE CEILING**: a hidden 30:00.
+- **A RULE CHANGE** (THE SCHEDULE, in `night.js`) lands only in `next()` — as a new party steps up (the daily: exactly at its guest; the
+  match clock: the latest change that fell due): `R.ci` moves, `R.rule` / `R.flip` (FLIPPED) are the new sign's, `EV_BEAT`, `PH_RULE`
+  for `beat` ticks (`EV_RULE` at its end), then the walk. The FIRST right call under the new sign earns the bonus (`fresh`; a wrong call
+  throws it away).
+- **THE SPEED TIERS** (`tierOf`) raise the POINTS, never the time: `TIER_AT` = the guest count a tier starts at (0 · 6 · 14 · 24 · 36 ·
+  50 · 66 · 84 · 104 · 126 · 150), then one more every `tierStep` guests, for ever. `speedPct` = the lab's speed × (the walk's pace).
+  B1's CURVE (a window that fell with the tier) is gone.
 - **THE SCORE** of a right call = `base` × the tier × the streak's multiplier (`multOf`: ×2 from `streak2` right calls in a row, ×3 from
   `streak3`, ×4 from `streak4` — THE CAP; a miss breaks it) — a PAIR `pairPts` percent of that — + `freshX` × (base × tier) for the first
   right call under a new sign + `banX` × (base × tier) for turning the troublemaker away. Uncapped; built to SPREAD players.
@@ -102,21 +143,24 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
   (`tick(R, inp)` writes it; `logOf(R)`). `replay(seed, calls, conf)` runs the SAME step → `{ ok, score, guests, lets, aways, rights,
   wrongs, slows, best, strikes, tier, cause, endTick, hash }`. After the last call the run plays on untouched to its end.
   Refused: `log` (not a flat list of whole triples) · `long` (over `MAX_CALLS` 16,384) · `order` (ticks not rising / at the ceiling) ·
-  `side` · `dead` (a call at a tick the door takes none: the intro, the buzzer, the flicker, THE LOCK, after the end) · `guest` (a call
+  `side` · `dead` (a call at a tick the door takes none: anywhere but AT THE ROPE — the intro, a beat, the walk, a miss, after the end) · `guest` (a call
   that names another guest than the one at the front; −1 = unnamed) · `after` (calls left over).
 - **THE PACKED LOG** (`packLog` / `unpackLog` — THE REPLAY LINE's): a call = `L` (TURN AWAY) / `R` (LET IN) + the ticks since the call
   before, base 36: `R4aL1cR…`. Unpacked, a call's guest is −1 (the replay names it).
-- **THE HASH** starts from `LOG_V` (2 since B2a: THE BAN TABLE + the texture cut changed the line · 3 since B2a-FIX 1: the traits), folds (tick · guest · side · the score / the strike) at every call and (tick · guest) at every
-  TOO SLOW, then the score · the guests · the strikes · the end tick.
-- **What happened in a tick:** `R.ev` (a mask: `EV_RIGHT · EV_WRONG · EV_SLOW · EV_NEXT · EV_FLICK · EV_RULE · EV_OVER · EV_START`) +
-  `evSide · evOk · evWhy · evPts · evG` — all a view needs; `R.dark` = the sign is dark now.
+- **THE HASH** starts from `LOG_V` (2 since B2a: THE BAN TABLE + the texture cut changed the line · 3 since B2a-FIX 1: the traits · 4
+  since B2a-FIX 2: THE SHIFT), folds (tick · guest · side · the score / the strike) at every call and (tick · guest) when the clock runs
+  out, then the score · the guests · the strikes · the end tick · the clock left.
+- **What happened in a tick:** `R.ev` (a mask: `EV_RIGHT · EV_WRONG · EV_TIME · EV_NEXT · EV_BEAT · EV_RULE · EV_OVER · EV_START`) +
+  `evSide · evOk · evWhy · evPts · evG · evClk` (the clock's +/−) — all a view needs; `R.dark` = the sign is dark now; `R.flip` = the
+  sign up is a FLIPPED one; `R.at` = the tick the party reached the rope.
 
 ## THE NIGHT (`night.js#resetNight`)
 - From the seed alone: the **WEATHER** (DRIZZLE · DOWNPOUR · FOG · AFTER THE RAIN — the view's; the rules never read it), the **PROP
   FAMILY**, ONE **HOUSE RULE** (never the plain night: that is the sim's + the lab's), the troublemaker(s), the ramp.
 - **THE PROPS** (21; a guest wears ONE a slot): HEAD cap · cowboy hat · headphones — FACE sunglasses — TORSO leather jacket · hoodie ·
   Hawaiian shirt · tracksuit — BIG (held) umbrella · skateboard · balloon · boombox — SMALL (the raised hand) glow sticks · phone ·
-  ticket — SHOULDER parrot — WRIST the cuffs: green (studded) · pink (striped) · blue (ridged) · orange (plain) · the gold VIP band.
+  ticket — SHOULDER parrot — WRIST the neon bands (B2a-FIX 2): red (dotted) · yellow (striped) · green (checked) · blue (plain) · the
+  amber VIP band.
 - **THE PROP FAMILIES** — a night's rules read ONE: `main` (one slot) + `side` (another slot, so "main + side" can be worn together):
 
   | family | main | side |
@@ -124,11 +168,14 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
   | `head` HEADWEAR NIGHT | caps · cowboy hats · headphones | sunglasses |
   | `hands` HANDS NIGHT | umbrellas · skateboards · balloons · boomboxes | glow sticks · phones |
   | `jacket` JACKET NIGHT | leather jackets · hoodies · Hawaiian shirts · tracksuits | parrots |
-  | `wrist` WRISTBAND NIGHT | green · pink · blue · orange wristbands | tickets |
+  | `wrist` WRISTBAND NIGHT | red · yellow · green · blue wristbands | tickets |
 
   A guest also wears things from the slots tonight's rules do NOT read (`TEXTURE` — the street's variety; low on purpose). **Since
-  B2a only the HEAD (16 %), the FACE (10 %) and the WRIST (20 %) are texture:** hand things appear on HANDS NIGHT alone, outfits +
-  parrots on JACKET NIGHT alone — their sprites are only fetched then.
+  B2a only the HEAD (16 %) and the FACE (10 %) are texture** (B2a-FIX 2: the colour bands left the texture — they come out on
+  WRISTBAND NIGHT alone; as texture, raised they were the brightest thing on the screen deciding nothing, lowered their sprite floated
+  beside the guest): hand things appear on HANDS NIGHT alone, outfits + parrots on JACKET NIGHT alone — their sprites are only fetched
+  then. AT MOST ONE extra thing a guest (B2a-FIX 2). A guest's body avoids the bodies of the TWO parties before; a pair's second guest
+  is never the first's body — a pair that could only be twins comes alone (B2a-FIX 2: NEVER TWINS).
 - **THE BAN TABLE** (`tuning.js#BAN` + `BAN_T` — THE READABILITY TEST's verdicts; `BODIES` = the cast in `look`'s order): `BAN[body]` =
   the props that body never wears, `BAN_T[body]` = the traits it never carries. The line obeys it WITHOUT one more die: a guest's body
   is rolled as before, then stepped to the next body until nothing they wear is banned on it (RAIN bans nothing since B2a-FIX 1: the walk always ends —
@@ -148,17 +195,21 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
 
 ## THE RULE SCHEDULE (`night.js#addChange` — built ahead, in guest units)
 - A rule = up to two TERMS (a prop + wanted / not wanted), or SAME AS LAST — packed in one number (`ruleOf`, `ruleA / AW / B / BW`,
-  `R_SAME`). The sign's words (`ruleWords`): `CAPS GET IN` · `NO SUNGLASSES` · `GREEN WRISTBANDS ONLY` · `CAPS + SUNGLASSES GET IN` ·
-  `CAPS + NO SUNGLASSES` · `SAME AS LAST GETS IN` — always positive, the wanted prop first, **never NOT-with-OR** (a rule is always
-  "ALL of these").
-- **THE LAYERS arrive in order:** sign 1 = simple · sign 2 = THE FLIP of it (the first change at guest `chg0Lo`–`chg0Hi`) · sign 3 =
-  another simple one · sign 4 = a flip or a simple one · sign 5 = the first COMBINED rule (guest ≈ 30–50) · then a mix: simple 20 % ·
-  flip 25 % · combined 30 % · a flip INSIDE a combined rule 25 % (from guest `cflipFrom`; before it: combined).
+  `R_SAME`). The sign's words (`ruleWords`, B2a-FIX 2): `ONLY BALL CAPS GET IN` · `NO SUNGLASSES` (the sign's second line: EVERYONE
+  ELSE GETS IN) · `ONLY GREEN WRISTBANDS GET IN` · `BALL CAPS + SUNGLASSES GET IN` · `BALL CAPS + NO SUNGLASSES GET IN` · `SAME AS LAST
+  GETS IN` — always positive, the wanted prop first, every combined rule ending GET IN, **never NOT-with-OR** (a rule is always "ALL of
+  these").
+- **THE LAYERS arrive in order (B2a-FIX 2):** signs 1 · 2 · 3 = one prop each, each change to ANOTHER prop (the first change after
+  `chg0Lo`–`chg0Hi` guests) · sign 4 = the first COMBINED rule (guest 30–42) · sign 5 = one prop · sign 6 = the first FLIPPED sign (sign
+  5 turned round, guest ≥ 50) · then a mix: simple 20 % · flip 25 % · combined 30 % · a flip INSIDE a combined rule 25 % — a flip never
+  before `flipFrom` (40), a flip inside a combined rule never before `cflipFrom`, a combined rule never before `combiFrom`.
 - **Uneven gaps:** `gapLo`–`gapHi` guests between changes early, shrinking from change `lateFrom` to `lateLo`–`lateHi` by change `lateFull`.
 - **A change always changes the rule**; a combined rule's two props are always in two slots.
-- **WHAT ARRIVES WHEN** (so minutes 2–4 are never "the same, faster"): PAIRS from guest `pairsFrom` · THE SIGN GOES DARK from
-  `darkFrom` (a spell of `darkLo`–`darkHi` guests inside a stretch: it starts after the rule was read and the sign is lit again before
-  the next change) · flips inside combined rules from `cflipFrom` · a VIP inside a pair from `vipPairFrom` · the troublemaker's return.
+- **WHAT ARRIVES WHEN** (so minutes 2–4 are never "the same, faster"; nothing before guest 20 — THE GENTLE FIRST MINUTE): PAIRS from
+  guest `pairsFrom` (PAIRS ALL NIGHT `pairAllFrom`) · VIPs + decoys from `vipFrom` / `decoyFrom` · the troublemaker from `banFrom` · THE
+  SIGN GOES DARK from `darkFrom` (its night: `darkNightFrom`; a spell of `darkLo`–`darkHi` guests inside a stretch: it starts after the
+  rule was read and the sign is lit again before the next change) · straight opposites from `flipFrom` · flips inside combined rules from
+  `cflipFrom` · a VIP inside a pair from `vipPairFrom` · the troublemaker's return.
 
 ## THE LINE (`night.js#buildParty` — a ring of 64 parties, built 8 ahead)
 - A party's dice come from (seed, take, its index) alone — the same guest whoever asks. A party = one guest, or a PAIR (never the
@@ -178,11 +229,11 @@ The dice are the project's integer ones: `js/games/lightsout/rng.js` (xorshift32
 ## THE HOUSE RULES (`HOUSES` — one a night, shown before the run + as the sign's mark)
 | house rule | mark | what changes |
 | --- | --- | --- |
-| PAIRS ALL NIGHT | `2` | pairs from the FIRST guest, `pairAllPct` % of parties |
+| PAIRS ALL NIGHT | `2` | pairs from guest `pairAllFrom` (20 — B2a-FIX 2: never in the gentle first minute), `pairAllPct` % of parties |
 | DOUBLE TROUBLE | `!!` | TWO troublemakers (both shown in the flash: `intro2` ticks) |
 | SAME AS LAST (on probation) | `=` | from the 3rd change, `samePct` % of signs say SAME AS LAST GETS IN: in only if they wear the same MAIN prop as the guest before (everyone under that sign — and the guest right before it — wears one) |
-| SIGN GOES DARK | `◐` | dark spells from the 2nd sign on, `darkNightPct` % of stretches |
-| EARLY FLIP | `⇄` | the first flip at guest `flip0Lo`–`flip0Hi`; every second sign is the last one flipped — inside combined rules too, from the start |
+| SIGN GOES DARK | `◐` | dark spells from guest `darkNightFrom` (20) on, `darkNightPct` % of stretches |
+| OFTEN FLIPPED (was EARLY FLIP — never a day's pick since B2a-FIX 2: `H_NEVER`; the lab's force only) | `⇄` | from guest `flipFrom` every second sign is the last one flipped |
 | VIP RUSH | `★` | `vipRushPct` % of guests are VIPs |
 | DECOY NIGHT | `?` | `decoyNightPct` % of guests are decoys |
 
@@ -245,7 +296,7 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 | `vipFail` | 70 | a VIP breaks the rule this often (the star is what lets them in) |
 | `decoyFrom` | 20 | a decoy never before this guest |
 | `decoyPct` | 6 | a guest is a decoy, percent |
-| `decoyNightPct` | 18 | … on DECOY NIGHT |
+| `decoyNightPct` | 13 | … on DECOY NIGHT (B2a-FIX 2: 18 → 13, every house rule within ± 20 % of the plain night) |
 | `decoyPass` | 65 | a decoy passes the rule this often (turning them away = the strike) |
 | `traitPct` | 12 | a guest carries some trait of an area, percent (never a banned one by accident; AT MOST ONE extra thing in all) |
 | `wearMain` | 78 | a guest wears one of tonight's main props, percent |
@@ -263,37 +314,40 @@ Ticks are 1 / 60 s. A run is judged with ITS table (`engine.js#tuneOf`): a numbe
 
 ## THE SIM (`node scripts/bouncer-sim.mjs [--seeds=200] [--skills=…] [--houses=1] [--clock=1] [--family=…] [--<a TUNE name>=N …]`)
 - **THE BOTS** (`bot.js#SKILLS` — every number a whole one) are made of a human's limits and read only what a player sees:
-  a COMFORTABLE READ (`rt` ticks ± a bell of `jit`; + `term` for a combined rule, + `pair`, + `sw` under a brand-new sign, + `dark`;
-  − `pre` % when the party could be read ahead as "the next guest") · a READ ERROR (`err` per mille a guest) that GROWS with the rule's
-  complexity (`errTerm · errPair · errFresh · errDark · errSame` percent) · a MEMORY for the troublemaker (`mem` %, fading `fade` a
-  hundred guests) · a chance to fall for a decoy (`decoy`) · an eye for the star (`vip`) · a thumb's tap-rate limit (`gap`) · and THE
-  SQUEEZE — a human's speed–accuracy trade: with less time than the comfortable read they hurry (down to `fast` % of it) and the hurry
-  costs accuracy (the square of the squeeze, up to `panic` %), sometimes they are simply late (`late`: TOO SLOW).
+  a READING TIME AT THE ROPE (B2a-FIX 2 — `rt` ticks ± a bell of `jit`, from the moment the party stands at the rope: the shift clock
+  runs meanwhile; + `term` for a combined rule, + `pair`, + `sw` under a brand-new sign, + `dark`; − `pre` % read on the way up, never
+  under a brand-new sign) · a READ ERROR (`err` per mille a guest) that GROWS with the rule's complexity (`errTerm · errPair · errFresh
+  · errDark · errSame` percent) · a MEMORY for the troublemaker (`mem` %, fading `fade` a hundred guests) · a chance to fall for a decoy
+  (`decoy`) · an eye for the star (`vip`) · a thumb's tap-rate limit (`gap`) · and THE SQUEEZE — with the shift clock nearly out they
+  hurry (down to `fast` % of their read) and the hurry costs accuracy (the square of the squeeze, up to `panic` %).
 
-  | bot | comfortable read | base error a guest |
+  | bot | reading time a guest | base error a guest |
   | --- | --- | --- |
   | `ace` | 0.50 s | 0.1 % |
-  | `sharp` | 0.60 s | 0.4 % |
-  | `decent` (THE MID BOT) | 0.73 s | 0.9 % |
-  | `casual` | 0.88 s | 1.0 % |
-  | `rookie` | 1.07 s | 1.5 % |
+  | `sharp` | 0.65 s | 0.4 % |
+  | `decent` (THE MID BOT) | 0.80 s | 0.9 % |
+  | `casual` | 1.10 s | 1.0 % |
+  | `rookie` | 1.60 s | 1.5 % |
 
   The reads are the pace of a one-feature yes / no card game (≈ 0.5 s a card for its best players, ≈ 1 s for a first-timer).
-  **THE MACHINE** (`machine` — never in a table of people): a perfect reader with a 0.3 s reaction — the proof THE CURVE has no wall.
-- **THE CURVE is tuned to:** rookie ≈ 45–60 s · decent ≈ 60–90 s · sharp 2–3 min · the ace 4 min+, no ceiling. The table of a pass's
-  numbers lives in that pass's log (B1: `docs/games/passes/bouncer-b1.md` "THE SIM'S CURVE"). **Run the sim after ANY change to
-  `tuning.js`** (≈ 1 s a table).
-- What the sim taught B1: with a fixed reaction time the window never mattered (every bot died of read errors alone, at a constant
-  rate — luck, not skill). The window has to MEET the player: the curve now falls from 2.5 s (walk + window) to ≈ 1.1 s by guest 40,
-  ≈ 0.8 s by guest 130, ≈ 0.65 s by guest 300 and flattens toward 0.42 s — each skill is squeezed where its own read no longer fits.
+  **THE MACHINE** (`machine` — never in a table of people): a perfect reader with a 0.3 s read — the proof the run is endless (it meets
+  the ceiling).
+- **THE BAR (B2a-FIX 2):** rookie gets through the first 20 guests with ≤ 1 strike on ≥ 90 % of seeds · casual's median run ≥ 2:00 ·
+  the ace runs long (the ceiling may be hit). The sim's table: "ends: 3 strikes · the clock · 30:00" + "first 20 guests ≤ 1 strike".
+  The table of a pass's numbers lives in that pass's log (B2a-FIX 2: `docs/games/passes/bouncer-b2a-fix2.md` "THE BOTS"). **Run the
+  sim after ANY change to `tuning.js`** (≈ 2 s a table at 500 seeds).
+- What the sim taught B1: with a fixed reaction time the window never mattered — the window had to MEET the player (B1's CURVE). What
+  B2a-FIX 2 taught: a window that shrinks with the guest count is no time to SEE on a phone (the owner: 2.0 s → 0.6 s); the shift clock
+  meets the player instead — a read slower than a second drains it, a faster one fills it.
 
 ## THE LAB — `/bouncer-lab` (`bouncer-lab.html` · `css/bouncer-lab.css` · `lab.js` · `view.js`)
 OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), **ZERO SERVER CALLS** (thirteen modules, its sheet, the fonts + `/assets/bouncer/` — the E2E
 reads the request list). NIGHT ONLY (it never reads THE GAME LOOK). No sound. This browser keeps three things: `bn:read:v1` (THE READABILITY TEST's tally), `bn:how:off` ("Don't show
 again") and `bn:lab:best`.
 - **THE INPUT:** `pointerdown` on the stage — the LEFT half = TURN AWAY, the RIGHT half = LET IN (← / → on a keyboard). THE PRESS QUEUE
-  (8 taps, in order): a tick takes the head once the door takes calls — a tap inside THE LOCK WAITS for it; a tap in the intro, on the
-  buzzer or while the sign flickers is DROPPED (the line stands; the screen says so). **A press is drawn in the next frame:** a frame
+  (8 taps, in order): a tick takes the head once a party stands AT THE ROPE (B2a-FIX 2) — a tap made while the party walks up in plain
+  view (past `clear + lock` ticks of the walk) WAITS for the rope; a tap in the intro, a rule's beat, a miss, or while the line still
+  clears (a double tap) is DROPPED. **A press is drawn in the next frame:** a frame
   that owes no tick but holds a tap runs its tick early (at most half a tick borrowed).
 - **THE CAMERA — THE LAYOUT OF THE RENDERED GUESTS** (B2a, `view.js#layout`): the camera is the render's — 1.25 m up, level.
   `k` = CSS px a metre at the rope = min((H − the sign's bottom) / 1.51, W / 0.92); the horizon `yh` = H − 0.77 k (0.48 m over the
@@ -323,8 +377,10 @@ again") and `bn:lab:best`.
   guest's bright headphones over the rope guest's hat read as the rope guest's); a guest takes their colours as they step into "next".
   A pair at the rope = two at 0.7 ×, 0.215 of the width to each side, + the words A PAIR: BOTH MUST PASS between the two labels.
 - **THE SCREEN:** the HUD band (the corners stay free for ☰ / music — the LAB tab sits where ☰ will): LEFT the score, STREAK ×n + its
-  meter (to the next multiplier); RIGHT three strike marks (outline = left, a filled box WITH a cross = used) + the speed bar (how far
-  THE CURVE has fallen — it never fills) · THE RULE SIGN ("TONIGHT AT THE DOOR", the rule as icons — each prop on a grey bust, a struck
+  meter (to the next multiplier); THE MIDDLE (B2a-FIX 2) THE SHIFT CLOCK — a big number, whole seconds, SECS under it, under 10 s it
+  pulses red, +1 / +2 green and −5 red beside it; RIGHT three strike marks (outline = left, a filled box WITH a cross = used) + LEVEL n
+  (the speed tier: the points) · A RULE'S BEAT (`.bn-beat`: NEW RULE / TONIGHT'S FIRST RULE, FLIPPED, the icons big, the words — the
+  sign dark meanwhile, `is-beat`; it lights again, `is-lit`) · THE RULE SIGN ("TONIGHT AT THE DOOR", the rule as icons — each prop on a grey bust, a struck
   one = not wanted, a "+" between two, a green check = GET IN — its words, the house rule's mark; its height never changes; under SAME
   AS LAST it SHOWS the last guest's prop and is painted again as every guest steps up; dark, it says THE SIGN IS DARK · the last rule
   still counts; it waits dimmed while the troublemaker is up) · the
@@ -347,13 +403,15 @@ again") and `bn:lab:best`.
   jacket|wrist` · `?layer=1…5` (JUMP up the line: 1 the start · 2 the first flip · 3 the first combined sign · 4 pairs · 5 late, guest
   130) · `?speed=<percent>` · `?clock=1` (B4's match clock) · `?bot=ace|sharp|decent|casual|rookie` (a bot works the door) · `?auto=1`
   (no cards: straight in, again after every end — the speed check's) · `?how=1` · `?panel=1` · `?dpr=N` · `?layout=old` (B2a's places — the cover test's red side) ·
-  `?next=colour` (the NEXT guest always in colour).
+  `?next=colour` (the NEXT guest always in colour) · `?line=old` (B2a-FIX 1's line: the walk-up cover test's red side).
 - **THE REPLAY LINE:** after every run `replay(seed, calls, conf)` is compared with the live run — `✓ REPLAY = LIVE` or a red
   `✕ REPLAY ≠ LIVE` that opens the panel. A run as ONE string: `bn1.<seed>.f<family|x>h<house|x>m<mode>r<from>s<speed>.<the packed
   calls>` (base 36) — paste it into the panel's box → PLAY THIS LINE BACK plays that night with those calls.
 - The page's hook (the tests'): `window.__bn` — `sprites` (the pack's loader + `packInfo()`: files, bytes, load time), `R` (the run), `view`, `state`, `seed`, `conf`, `last` (the last result + its log +
   its line), `readMeter()`, `hold` (a function of the run: true = freeze the picture there) / `resume()`, `press(side)`, `queue()`, `miss` (the miss card's
-  words + the deciding prop, made once at the miss); the view's `probe()` (every drawn party's boxes — the cover test reads it), `where()` / `ring()` / `top()`, `timer()`.
+  words + the deciding prop, made once at the miss), `clock` (the HUD's number, low, the flash), `beat` (the card up, its words, FLIPPED, the sign dark); the
+  view's `probe(R, live)` (every drawn party's boxes — the cover tests read it; `live` = the front party where the last frame drew it, its colours' alpha),
+  `where()` / `ring()` / `top()`, `signTo()`, `info().leaving`.
 
 ## THE PROOFS
 - Unit (`node --test tests/bouncer-*.test.mjs`, ≈ 1 s): `bouncer-engine` (THE LINT · the tables · the night = f(seed) · the picks · THE
@@ -361,8 +419,8 @@ again") and `bn:lab:best`.
   step · the score · a rule change · the dark sign · THE MATCH CLOCK · replay = live + the refused logs · the bots + THE MACHINE · zero
   garbage · the doc's tuning table), `bouncer-seeds` (250 nights × the bots: replay = live, the log + the packed line), `bouncer-lab`
   (the page as source).
-- `node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,shots,speed,alloc,
-  webkit] [--secs=20] [--w=390]` (a plain `serve.mjs`, no emulators; `E2E_BASE` = its address): real CDP touches; the request list;
+- `node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,
+  beat,clock,shots,speed,alloc,webkit · review] [--layout=old] [--line=old] [--secs=20] [--w=390]` (a plain `serve.mjs`, no emulators; `E2E_BASE` = its address): real CDP touches; the request list;
   the layout at 390 / 402 / 430; every screen shot at four sizes; 4× CPU; Chromium's allocation sampler; WebKit (Playwright at `~/wk`).
 - `/bouncer-lab` is in THE PAGES LOAD list (`kit/page-loads.mjs`).
 
@@ -421,8 +479,9 @@ royalty-free in games but may not be redistributed: they never enter the repo.
   by its handle at the chest — ON THE SHOULDER for the three whose hand is beside the face) · balloon · phone (15 cm) · parrot (on
   the shoulder, beside the face). A HELD thing sits in the hand's own SKIN (`grip()` — the hand's vertices, where the joints run
   more than 2.5 cm off them: five of the seven). BUILT HERE: the four wristbands — terry SWEATBANDS built round the arm's own
-  cross-section, the mark PRINTED on them (green dotted · pink striped · blue checked · orange plain; a thin dark rim) — the gold
-  VIP band with its star ON it, the glow sticks (21 cm), the ticket (15 × 6.5 cm), and the troublemaker's six traits (a fan of
+  cross-section, the mark PRINTED on them (B2a-FIX 2: NEON — red dotted · yellow striped · green checked · blue plain, emissive, 6.6
+  cm × 8 mm, the print dark; then graded to neon by `neon_bands.py`) — the amber VIP band (dark + matt in Blender, graded to amber,
+  its pale star untouched) with its star ON it, the glow sticks (21 cm), the ticket (15 × 6.5 cm), and the troublemaker's six traits (a fan of
   mohawk spikes, a dotted bandana with its knot, white round glasses a lens an eye — never dark lenses: those are the rule's
   sunglasses —, a moustache on the upper lip, a striped scarf, a violet bow tie). A thin bright edge is added by the pack (the
   traits get none); NEVER BIGGER than the real thing. AgX washes a saturated colour pale: the bands' base colours are deeper
@@ -448,15 +507,18 @@ royalty-free in games but may not be redistributed: they never enter the repo.
   ground, THE FIT's and the ring's) + `nofit`; `front.rope.line` (the rope's top edge at three points: the timer's path).
 - **THE RUN, start to end** (each step can be stopped + started; a frame already rendered is skipped unless `--force`; `--draft` = half
   size, 24 samples, into `<WORK>\draft`): `prep_guest.py` × 7 → `render_guest.py <name>` × 7 → `render_props.py <name>` × 7 →
-  `render_outfits.py <name>` × 7 → `render_front.py` → `python -P -E scripts/bouncer-render/pack.py --front` →
+  `render_outfits.py <name>` × 7 → `render_front.py` → `python -P -E scripts/bouncer-render/neon_bands.py` (B2a-FIX 2: the bands graded
+  to neon — after ANY run that re-renders a band; idempotent, the render kept as `<key>.raw.png`) → `python -P -E scripts/bouncer-render/pack.py --front` →
   `node scripts/bouncer-render/fit_check.mjs` (THE AUTOMATIC CHECK) → `python -P -E scripts/bouncer-render/read_sheet.py --out <folder>`
   (THE CONTACT SHEET: every prop × every body that may carry it, placed by THE FIT, 402 pt; `--only <bodies>` `--props <keys>` `--banned`).
   `pack.py --front` rewrites the three front files with the same pixels in other bytes: `git checkout HEAD -- assets/bouncer/street.webp
   assets/bouncer/door.webp assets/bouncer/rope.webp` after it unless the front was re-rendered. `<WORK>` = `Downloads\NEON\bouncer-b2a\work` (`BN_WORK`).
 
 ## WHAT THE NEXT PASSES INHERIT
+- **B2a-FIX 3 (FEEL — next):** the core sounds, the rule change's sound + its full flare (B2a-FIX 2's beat is plain visuals: the card,
+  the dark sign), the memory fix to ≤ ~120 MB decoded (decoding by need — the line is known 8 parties ahead).
 - **B2b (THE STREET — the living scene, the sign's neon art, effects, sound, three refine passes):** the guests + the front are in
-  (B2a). **B2a-FIX 2 (FEEL) comes first** — the owner's Dec 14 split (`docs/games/plan.md`). Open for B2b: a groomed BEARD + an afro
+  (B2a). Open for B2b: a groomed BEARD + an afro
   are modelling jobs (B2a-FIX 1 dropped both); Phil's hand holds nothing (every held thing + the colour bands are banned on him —
   a closed-fist pose would lift that); the sign's icons are the props' own sprites on a grey bust (neon art = B2b's); the street is ONE flattened still (`pack.py#front` — unflatten it
   layer by layer); a raised-arm / outfit guest walks up on a bobbing still; the idle is ONE frame (breathing = B2b's); the DECODED
@@ -474,3 +536,4 @@ royalty-free in games but may not be redistributed: they never enter the repo.
 - **B1 — THE LAB** (Dec 14 2026): `docs/games/passes/bouncer-b1.md`.
 - **B2a — THE GUESTS** (Dec 14 2026): `docs/games/passes/bouncer-b2a.md`.
 - **B2a-FIX 1 — FAIR TO JUDGE** (Dec 14 2026): `docs/games/passes/bouncer-b2a-fix1.md`.
+- **B2a-FIX 2 — THE SHIFT** (Dec 14 2026): `docs/games/passes/bouncer-b2a-fix2.md`.

@@ -3165,6 +3165,27 @@ and a reviewer who answers tile by tile against named failures.
   banned (THE BAN TABLE: 131 body × prop pairs left, every prop on at least three bodies). Held things sit in the hand's own skin
   (`grip`), the parrot's feet grip and stand on the measured shoulder.
 
+
+## THE BOUNCER — B2a-FIX 2: THE SHIFT (Dec 14, 2026 — docs/games/passes/bouncer-b2a-fix2.md; docs/bouncer.md "THE STANDING RULES OF B2a-FIX 2"; RE-PUBLISH: NO)
+The owner played B2a-FIX 1 on his iPhone and could not play it: a guest's window fell from 2.0 s to 0.6 s, a rule change was a 0.5 s
+flicker while the line moved, and a change was always the opposite of the sign before. The pass makes the game FAIR TO LEARN (a new
+rule set, `LOG_V` 4):
+- **THE SHIFT CLOCK** (60 s; +1 a right call, +2 a pair; a strike AND −5 a wrong call; three strikes or 0 end it) runs only while a
+  party stands at the rope — a call is taken only there; the walk is a fixed 0.6 s. No TOO SLOW.
+- **A RULE CHANGE IS ITS OWN BEAT** between two parties (1.5 s: the line empty, the sign dark, the new rule big in the middle with WAS:
+  the last sign, FLIPPED for a straight opposite); the first rule gets one too. **A MISS** stops the game 1.5 s.
+- **THE SCHEDULE:** changes after 10–12 guests, then 10–15, late 7–11; no straight opposite before guest 40; a gentle first 20 guests
+  (one-prop rules, no pair / decoy / VIP / dark sign, no unnamed side prop; the troublemaker from 25).
+- **THE WORDS:** BALL CAPS · CELL PHONES · ONLY X GET IN · NO Y + EVERYONE ELSE GETS IN · every combined rule ends GET IN; a pair under a
+  combined rule: EACH ONE NEEDS BOTH.
+- **THE WRISTBANDS:** RED · YELLOW · GREEN · BLUE neon bands (Blender + `neon_bands.py`'s grade + the pack's halo), presented on the
+  raised wrist; colour bands only on WRISTBAND NIGHT; Victoria, Ellie and Rex (a band-like look at the wrist) never at the door that
+  night; the VIP band a deep amber with a key-green star.
+- **THE LINE MOVES CLEAN:** the leaver gone in 0.25 s, the next guest walking up grey until inside the doorway; never twins; a guest
+  avoids the last two parties' bodies; one extra thing a guest.
+- **THE BAR:** the bots (rookie's first 20 guests ≤ 1 strike on 95 % of seeds; casual's median run 2:58; the ace 23 min) + a
+  first-time-player reviewer, seven rounds to zero FAIL; the wristbands' contact sheet five rounds to zero FAIL.
+
 ## THE BOUNCER — B2a: THE GUESTS (Dec 14, 2026 — docs/games/passes/bouncer-b2a.md; docs/bouncer.md "THE GUESTS — THE RENDER RIG"; RE-PUBLISH: NO)
 B1's grey-box got its people. The whole story, its numbers, the readability table and the calls: the pass's log.
 - **BLENDER 5.3.1 on the beelink** (the official zip, checksum checked; headless; Cycles on the Radeon 780M): a new OFFLINE tool beside
