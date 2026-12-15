@@ -33,6 +33,11 @@ import { TRIES, HOLDS, packLeg, ffFloors } from './legs.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 export const GAME_ID = 'freefall';
+// THE LID PASS — G2 (js/daily/today.js — the hubs): the run's end on its way is OWED (`today` names it OPEN meanwhile: this phone's own `today`
+// on a wake never closes it under its queued chunks) · THE LIVE NODE: the node written now + its window's end (a refused chunk of another leg /
+// try, or past z, is late — the quiet 'late-daily', never a row)
+const owe = p => { try { const f = globalThis.__nsDailyOwe; if (typeof f === 'function') f(GAME_ID, p); } catch { /* fine */ } return p; };
+const liveNode = (path, z) => { try { const N = globalThis.__nsDailyNode; if (N) N[GAME_ID] = path ? { node: String(path).replace(/^\/+/, ''), z: Number(z) || 0 } : null; } catch { /* fine */ } };
 const WANT = 'freefall-daily';
 /** the stage's own sheets (the cartridge's: index.js) */
 const SHEETS = ['kit', 'freefall-play'];
@@ -115,6 +120,7 @@ export function createView() {
     if (gone) return new Promise(() => {});
     if (!r.run || !r.run.path) { state = 'done'; resuming = false; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
     const run = r.run, resume = run.leg > 0;
+    liveNode(run.path, run.z);
     leg = { n: run.leg, path: run.path, T: run.t, go: run.go, holds: Number(run.holds) || 0, left: Number(run.left) || 0, tri: run.try, day: r.day, base: (run.ev || []).length, ev: run.ev || [] };   // (#8: the events before the leg = the server's log — the phone's run holds exactly those after the adopt)
     if (W) W.close();
     W = newWriter();
@@ -161,7 +167,7 @@ export function createView() {
     const day = leg && leg.day;
     // (THE FRESH-EYES REVIEW #9: the last chunk lands first — a FINISH that beats it closes the leg under it. THE BOOT HANG PASS — Group 0:
     //  W.settled — `e` answered, never a 1-s cap: an iPhone in the background froze the socket past it and the late chunk was refused)
-    (W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))
+    owe((W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true })))
       .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
   }
   // (hidden in a 3 · 2 · 1: nothing was played — held, no hold logged (the stage logs none before the leg's tick 0); hidden in play: the stage's onHide)
@@ -190,7 +196,7 @@ export function createView() {
     const said = res && endWords(res);
     if (said && C.cause) { C.cause.textContent = said; C.cause.hidden = false; }
     const p = W ? W.settled() : Promise.resolve();   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
-    p.then(() => ctx.judge.finish()).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
+    owe(p.then(() => ctx.judge.finish())).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
     return {};   // (the stage's own card stays down: this is the daily's)
   }
 

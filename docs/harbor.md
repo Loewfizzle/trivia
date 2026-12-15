@@ -1518,6 +1518,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE LOCKDOWN PASS | Dec 12–13 2026 | [passes/lockdown.md](harbor/passes/lockdown.md) | THE SERVER REVIEW's FIX NOW list: A1 /admin hijack · A2 rooms private (the server join + grant) · A3 ghost seats · A4 the report's small reads + THE CHUNK CLOCK + bounds · A5 lo/ shut · B13 · B15; RE-PUBLISH database.rules.dec13-lockdown.json |
 | THE HARDENING PASS | Dec 13–14 2026 | [passes/hardening.md](harbor/passes/hardening.md) | THE SERVER REVIEW's BEFORE-STRANGERS list, the city's share: the slim card's ResizeObserver loop (ONE owner of the strip) · e2e-hush rewritten · B1 PRISM rush timed by the server · B5 HOLD'EM's count floor · B6 THE HOST TICKET · B7 small-leaf readers · B8 the logs' prune · B9 budgets by address · B10 one canonical GET · B11 the dealer's seat check · B12 hrec/hole swept · B14 a new key signs the others out · D2 the start registry · C13 the old nodes · B18 the Firewall step (docs/launch.md) |
 | THE SAY CHEESE PASS | Dec 15 2026 | [passes/say-cheese.md](harbor/passes/say-cheese.md) | THE SEAT THAT ENDED (the FREEFALL podium's RULES REFUSED ×2 — the room swept under a sleeping phone, its listeners refused since THE LOCKDOWN); A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS (the iPhone's 306 refused boot files); SAY CHEESE (a 1-of-1 legendary gift); the owner's call: KEEP THE ONE-RELOAD FIX |
+| THE LID PASS | Dec 16 2026 | [passes/lid.md](harbor/passes/lid.md) | THE LID TEST (a page asleep like a closed Chromebook lid + THE SLOW RADIO); the woken host's refused beat + chat system line → THE FRESH CHECK (not-host / seat-lost, never a row); the chat's host lines through THE ONE GATE + ONE MESSAGE IN THE AIR; a daily try never closed under its own queued chunks (THE OWED RUN — `today`'s `open` for every daily) + a stale chunk = the quiet late-daily |
 | THE BOOT HANG PASS | Dec 14 2026 | [passes/boot-hang.md](harbor/passes/boot-hang.md) | the live JAYWALK daily RULES REFUSED (a FINISH ahead of its own last chunk — every daily tells the server only behind `proof-writer#settled`; the SDK's re-send = quiet `resent`) · THE BOOT HANGS (THE TIMER FRAMES; the worker never refuses a silent page; /js + /css revalidate; THE STALE COPY) · the Chromebook's right-click LOST TAP · THE FIREWALL = a $30 spend budget + Attack Mode; RE-PUBLISH: NO |
 | THE SMALL FIXES PASS | Dec 12 2026 | [passes/small-fixes.md](harbor/passes/small-fixes.md) | THE GAME LOOK's AUTO at the real sunrise + sunset; ☰ STATS' avg players per tab; THE ONE-RUN LOCK covers every timing check (readers-writer) |
 | THE TWO MORE GIFTS PASS | Dec 12 2026 | [passes/two-more-gifts.md](harbor/passes/two-more-gifts.md) | CLEVER GIRL + MISSING TIME; A GIFT IS OFFERED, NOT EQUIPPED; MEMBER Nº above MEMBER SINCE; THE ONE-RUN LOCK (one harbor run per machine) |
@@ -2211,3 +2212,81 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 
 - ONE DEPLOY AT A TIME: a phone never runs two deploys' code — `sw.js` pins every page to its build (lazy chunks too; gone → ONE reload, only at a RETURN — never mid-tap, mid-match or with a pop-up open — logged to /admin) → docs/harbor.md "ONE DEPLOY AT A TIME".
 - THE DAY PAINT (a sign's day face is PAINT) · THE PAGE'S CLOCK · NEVER A GAME TWICE AS A SIGN · THE LED BILLBOARD EXCEPTION · THE BOOT HEADERS (a boot module's long history: `docs/harbor/boot-headers.md`) → docs/harbor.md (moved Nov 25).
+
+## THE BOOT TRIM (THE LID PASS — Dec 16 2026)
+THE LID PASS added ~6.9 KB to the boot list (THE FRESH CHECK in firebase.js / room.js / rules-lag.js, THE OWED RUN in daily/today.js); it
+pays for it by moving these three pass-history comment blocks here VERBATIM (each file keeps a one-line pointer). No code changed.
+
+### `js/core/harbor-tower.js` (was lines 1…)
+```js
+// CITY 2.0 — 9e: THE CONSTRUCTION TOWER (plan.md "## THE CONSTRUCTION TOWER", the owner — PURE: tests/harbor-tower.test.mjs).
+// THE TOWER MOVE (Dec 12 2026 — the owner's Oct 28 8:34–8:39 pm decision, docs/harbor/decisions.md): ONE skyline spot — the far-left hero
+// `empire` (core/harbor-layout.js, f ≈ 0.105: the stepped tower with the mooring mast, its base hidden behind the speakeasy, its roof
+// billboard + the near band) — on a ~one-year cycle on the REAL calendar, the same for everyone (9e's slot was `wordV`, the vertical word
+// tower left of the wheel: it stays a normal finished building now and keeps its window words all year):
+//   SPRING   the old building comes down by IMPLOSION — always — on the third Sunday of April at 10:00 (announced by the banner plane the
+//            three days before: "DEMOLITION SUNDAY 10 AM"): the siren, the horn blasts, flashes down the floors, the drop, the dust cloud
+//            rolling over the harbor; anyone who missed it sees the empty lot + the settling dust later
+//   →        the lot cleared (the rubble + the excavator sit behind the speakeasy: the skyline shows the GAP) until June 1
+//   SUMMER   the new tower RISES a few floors a week, June 1 → September 1 (BNAME, the owner Oct 28: ~3 months, was 4.5) — a steel
+//            frame, the cladding following — with THE CRANE (its jib swinging by day, the red beacon at night) + work lights at night
+//   TOPPING OUT  (Sept 1–8) a small evergreen + a flag on the top beam
+//   FINISHING    clad, dark (no neon, no lit windows, NO WORDS — NO NEON on the construction, the owner Oct 28: the work-bulb lines only),
+//            the crane down mid-September, until THE GRAND-OPENING NIGHT (the FIRST Saturday of OCTOBER, 7 pm — clear of November's
+//            Thanksgiving build-up + the holidays): its neon lights for the first time, searchlights sweep the sky
+//   WINTER   it stands finished — until next April. Each cycle a different DESIGN (form, stone, crown), so the skyline evolves.
+// THE TALLEST IN THE CITY (the owner, Oct 28 8:37 + 8:39 pm): every NEW design (DESIGNS[1…]) stands taller than every other building — its
+// crown's tip LEVEL WITH the SPEAKEASY line ("——◇" left of the word), the crown + the line side by side, never touching the line's glow
+// (harbor-layout.js#tallSlot measures it on each screen) — WITH WORD WINDOWS by night (a second place for messages: until the owner picks
+// its words it lights whatever the vertical word tower lights — lights.js#twin). DESIGNS[0] = the EMPIRE exactly as it stands today.
+// THE SUN MUST NOT BREAK: the layout keeps a FIXED skyline envelope with this slot always at its TALL full height (harbor-layout.js#envelope)
+// — the sun's arch fit, its catch time + the god rays read it; only the drawing changes.
+// THE FIRST CYCLE starts with the April 2027 implosion: until then today's tower stands (9e's decision — no construction site appears
+```
+
+### `js/core/harbor-neon.js` (was lines 755…)
+```js
+  // (NEON PASS 5 — the owner's glance test: every name >= 10 pt at 390 wide. The roof signs are STACKED — the mark on top, the name
+  // across the whole cabinet under it — and take names of up to 6 letters; the longer ones hang as icons or on the billboard)
+  // (DT1 — the owner: THE LEFT ROOF-SIGN SLOT IS GONE — n-roof, the box on the top-left roof — so the EMPIRE behind it shows whole:
+  // its outline, fins, ledges and windows. 3 named signs a night + the billboard)
+  // (NEON PASS 5: n-par — PAR's narrow vertical name, 10.5 pt wide between PAR's roof and docked Rosie — is gone: six stacked letters
+  // stood 5.7 pt there, and no taller box fits)
+  // Part 6a (the owner's SIGN PLACEMENT RULE: no sign covers a hero tower's face or outline): the sunburst's named sign is gone
+  // and the HOTEL blade with it (its thin letters didn't read) — THE GAME BLADE takes the hotel's spot: a projecting vertical
+  // cabinet with chasing bulbs, tonight's game (≤ 6 letters: they stand ~9 pt tall on a phone, the glance test)
+  // NEON PASS 3 (the owner: the bulbs fought the letters): a bigger cabinet — the LETTERS win (bigger, brighter tubes on a dark
+  // panel), the bulbs on an OUTER FRAME with a dark gap between them and the letters (signs.js#bladeLayout)
+  // NEON PASS 4 (the owner: "the blade is partly hidden behind the building in front of it on some nights — the whole word must
+  // read"): it was docked ROSIE — her twin stacks + their bulb strings stood over its last letter for her four minutes alongside.
+  // She now rests bow-out (core/harbor-boats.js) and the blade ends 2.5 pt over her stern's bulb string (its top 1.5 pt under the
+  // hotel's roof): every letter clear, still ≥ 10 pt (signs.js#bladeLayout) — tested against her docked silhouette
+  // (DT1 — THE SLOT RULE: the blade takes ONE-WORD names only — words: 1)
+  // (CITY B — THE HOTEL BLADE, the owner Nov 14: `rot: 'hotel'` = its OWN seeded rotation of the playable names that fit (PRISM · HOLDEM ·
+  //  JAY / WALK), never the speakeasy blade's game that week; `split: 2` = a SIGN_SPLIT name may stack as its two words here)
+  // (CITY D — the owner, Nov 15: the hotel's vertical sign rotates PRISM / HOLDEM ONLY — JAY / WALK is too long there: no `split` — a two-word
+  //  name never fits it)
+```
+
+### `js/core/harbor-beat.js` (was lines 239…)
+```js
+// ---- THE LEAD (M2 → the beat-sync pass, Oct 24 2026 — docs/audio.md#the-beat-sync-pass). A mood song is an <audio> element; the
+// samples that reach the Web Audio graph (and the speaker after it) can run ahead of (lead < 0) or behind (lead > 0) its currentTime.
+// Nothing reports it, so each phone MEASURES it: a kick the listener hears at element-clock `at` entered the graph `lag` earlier (the
+// listener's own delay), so at − lag − the beat = the lead. Heard = at − the output − the lead. On iOS it MOVES: her phone read −34…−42
+// ms in a fresh session and +107 / +237 ms after coming back from the home screen (WebKit re-buffers the element's audio on the way
+// into the graph) — so the lead is ONE estimator that is always running:
+//   · every strong kick on a trusted grid gives its distance from the nearest beat AS THE LIGHTS PLACE IT (wrapped to ± half a beat
+//     round the current lead); the median of the last LEAD_KEEP, once LEAD_N agree (their middle half within LEAD_SPREAD), is the
+//     residual — how far the sound sits from the lights
+//   · SETTLING (leadFast: after a resume / rebuild / page return / route change): the lead moves to the residual in bounded steps
+//     (half the gap a kick, ≤ FAST_STEP) — a +240 ms shift is absorbed in ~5 agreeing kicks after the first LEAD_N; it ends when the
+//     residual is within LEAD_DONE (locked), or quietly after FAST_S s (the lead stays where it is: never a wrong value)
+//   · LOCKED: small nudges only (≤ SLOW_STEP a kick toward the residual); a residual steadily past SKEW_S (the sound moved with no
+//     event) starts a settle on its own
+//   · scattered kicks (the middle half past LEAD_SPREAD) never move it; the lead is bounded to LIVE_MIN…LIVE_MAX; the value SAVED per
+//     device stays within LEAD_MIN…LEAD_MAX (a return's shift is this visit's)
+//   · the kicks never change the tempo, the beat index or the source — only this one number, slowly
+// (Her iPhone: −42 ms with Safari's own outputLatency 18 ms — WebKit taps an element's audio ahead of its player clock; the sign is
+// right: the lights land 24 ms before the element's clock reaches a beat, i.e. when the beat is heard.)
+```

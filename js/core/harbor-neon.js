@@ -752,26 +752,7 @@ export function depthClashes(contacts, scheme = 'city') {
 // sunburst's sign, the wheel, the HOTEL blade breathe), never on the construction tower (the far-left EMPIRE since THE TOWER MOVE); the billboard is half
 // as big again (66×32) on the left near band's wall. NEON PASS 4: the JAZZ sign is gone (the left corner was cluttered).
 export const SPOTS = [
-  // (NEON PASS 5 — the owner's glance test: every name >= 10 pt at 390 wide. The roof signs are STACKED — the mark on top, the name
-  // across the whole cabinet under it — and take names of up to 6 letters; the longer ones hang as icons or on the billboard)
-  // (DT1 — the owner: THE LEFT ROOF-SIGN SLOT IS GONE — n-roof, the box on the top-left roof — so the EMPIRE behind it shows whole:
-  // its outline, fins, ledges and windows. 3 named signs a night + the billboard)
-  // (NEON PASS 5: n-par — PAR's narrow vertical name, 10.5 pt wide between PAR's roof and docked Rosie — is gone: six stacked letters
-  // stood 5.7 pt there, and no taller box fits)
-  // Part 6a (the owner's SIGN PLACEMENT RULE: no sign covers a hero tower's face or outline): the sunburst's named sign is gone
-  // and the HOTEL blade with it (its thin letters didn't read) — THE GAME BLADE takes the hotel's spot: a projecting vertical
-  // cabinet with chasing bulbs, tonight's game (≤ 6 letters: they stand ~9 pt tall on a phone, the glance test)
-  // NEON PASS 3 (the owner: the bulbs fought the letters): a bigger cabinet — the LETTERS win (bigger, brighter tubes on a dark
-  // panel), the bulbs on an OUTER FRAME with a dark gap between them and the letters (signs.js#bladeLayout)
-  // NEON PASS 4 (the owner: "the blade is partly hidden behind the building in front of it on some nights — the whole word must
-  // read"): it was docked ROSIE — her twin stacks + their bulb strings stood over its last letter for her four minutes alongside.
-  // She now rests bow-out (core/harbor-boats.js) and the blade ends 2.5 pt over her stern's bulb string (its top 1.5 pt under the
-  // hotel's roof): every letter clear, still ≥ 10 pt (signs.js#bladeLayout) — tested against her docked silhouette
-  // (DT1 — THE SLOT RULE: the blade takes ONE-WORD names only — words: 1)
-  // (CITY B — THE HOTEL BLADE, the owner Nov 14: `rot: 'hotel'` = its OWN seeded rotation of the playable names that fit (PRISM · HOLDEM ·
-  //  JAY / WALK), never the speakeasy blade's game that week; `split: 2` = a SIGN_SPLIT name may stack as its two words here)
-  // (CITY D — the owner, Nov 15: the hotel's vertical sign rotates PRISM / HOLDEM ONLY — JAY / WALK is too long there: no `split` — a two-word
-  //  name never fits it)
+  // (n-blade — THE GAME BLADE: its pass history (NEON PASS 3–5, Part 6a, DT1, CITY B + D) → docs/harbor.md "THE BOOT TRIM (THE LID PASS)")
   { id: 'n-blade', kind: 'named', type: 'vbox', host: 'hotel', bulbs: true, x: [248, 266], y: [474.5, 552], z: 229.4, cap: 6, words: 1, rot: 'hotel' },
   // NEON PASS 6 (the owner: "remove the tiny floating game icons — distracting"): every ICON spot is gone (i-par, i-par2, i-left,
   // i-c1, i-r1, i-r2; i-mid went in Neon Pass 5). The games are carried by the NAMED signs — the roof signs, the blade, the

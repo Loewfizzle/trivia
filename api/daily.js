@@ -462,7 +462,9 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         // (THE DROP A: a run in flight that can never come back — or ended with no finish — is scored now, at its last checkpoint)
         if (s0 && dailyOf(g) && dailyOf(g).tries) {
           // (DAILY A — condition 1: an open try that can't be in play any more is closed + counted here; the tries' state for the ticket)
-          const f = await settleRun({ pid, cart: dailyOf(g), day, now, today }).catch(() => null);
+          // (THE LID PASS — G2: + `open` — the asking phone's own try, on its screen or with its writes still owed (js/daily/today.js), is never
+          //  closed by its own `today`: a woken phone asked before its socket came back and its queued chunks met a closed node)
+          const f = await settleRun({ pid, cart: dailyOf(g), day, now, today, open: g === openId }).catch(() => null);
           if (f && f.score != null) { v = f.score; xg = await val(`${base}/x/${pid}`); }
           const rec = await val(`${base}/p/${pid}`), C = dailyOf(g), view = C.resume({ record: rec, data: null });
           triesOut[g] = { used: view.used, left: view.left, tries: view.tries, open: view.tries.some(x => x.open) };
@@ -668,6 +670,7 @@ export async function settleRun({ pid, cart, day, now, today = streakDay(now), f
   if (!cart || !cart.abandon) return null;
   // HIGH RISE DAILY A — a `held` cartridge: a run that can't come back ENDED at its last server tap (force: THE DAY'S CLOSE), then scored
   if (cart.held) {
+    if (open && !force) return null;   // (THE LID PASS — G2: THE OPEN RUN, as THE DROP's — its phone ends it)
     const [ended, r] = await Promise.all([cart.settle({ pid, day, now, force, today }).catch(e => { console.warn('settle held', e && e.message); return null; }), val(`dly/${cart.id}/${day}/r/${pid}`)]);
     if (!ended || r != null) return null;
     const fin = await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('settle', cart.id, day, e && e.code); return null; });
@@ -676,6 +679,7 @@ export async function settleRun({ pid, cart, day, now, today = streakDay(now), f
   }
   // DAILY A — a `tries` cartridge: its open try closed when it can't be in play (force: THE DAY'S CLOSE — whatever its state), then the day's score
   if (cart.tries) {
+    if (open && !force) return null;   // (THE LID PASS — G2: THE OPEN RUN, as THE DROP's — its phone ends it)
     const closed = await cart.settle({ pid, day, now, force }).catch(e => { console.warn('settle try', e && e.message); return null; });
     if (!closed) return null;
     const fin = await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('settle', cart.id, day, e && e.code); return null; });

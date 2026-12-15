@@ -15,7 +15,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { slot, useEmulator } from './identity.js';
 import { serverOffsetFrom } from './core/sync-math.js';
 import { noteDeploy } from './ui/lazy-import.js';
-import { isRefusal, pathShape, quietRoomRefusal, QUIET_WOKE, proofOfPath, roundOfPath, roundMoved } from './core/rules-lag.js';
+import { isRefusal, pathShape, quietRoomRefusal, QUIET_WOKE, proofOfPath, roundOfPath, roundMoved, roomOfPath, dailyNodeOf } from './core/rules-lag.js';
 import { lazyImport } from './ui/lazy-import.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0';
@@ -67,6 +67,13 @@ const quietFor = x => { if (x && x.kind) lazyImport(import('./errlog.js'), './er
 // (THE BOOT HANG PASS: a proof chunk / end in the air when the line DROPPED, refused after it — the SDK re-sent it: its first copy had landed, or
 //  the server had closed the run meanwhile. Counted ('resent'), never the re-publish alarm; one refused with no drop between still is)
 let drops = 0;
+// THE LID PASS (docs/data-model.md "THE SEAT THAT ENDED" + docs/match-kit.md): room.js — the FRESH CHECK + a held exit · today.js — a late daily
+let roomCheck = null, proofRefused = () => {}, dailyLate = null;
+export function setRoomCheck(fn) { roomCheck = typeof fn === 'function' ? fn : null; }
+export function setProofRefused(fn) { proofRefused = typeof fn === 'function' ? fn : () => {}; }
+export function setDailyLate(fn) { dailyLate = typeof fn === 'function' ? fn : null; }
+const DAILY_DEAD = globalThis.__nsDailyDead = globalThis.__nsDailyDead || new Set();
+const PROOF_ROOM = /^\/?rooms\/([^/]+)\/(?:jw|hr|ff|sw)\//;
 const PROOF_W = /^\/?(rooms\/[^/]+\/(jw|hr|ff|sw)\/[^/]+\/[^/]+|dly\/[a-z]+\/[^/]+\/w\/.+)\/(c\/\d+|e)$/;
 function refused(op, r, patch, e, d0 = drops) {
   if (!isRefusal(e)) return;
@@ -80,11 +87,33 @@ function refused(op, r, patch, e, d0 = drops) {
   const ex = exOf();
   if (d0 !== drops && PROOF_W.test(op === 'update' && kids.length === 1 ? `${rp.replace(/\/$/, '')}/${kids[0]}` : rp)) { quietFor({ kind: 'resent' }); return; }
   if (ex) { if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] ${ex.label}:`, shape); } quietFor(ex); return; }
+  // (THE LID PASS: a daily chunk of a try that is over = the quiet 'late-daily', once a node)
+  const dn = dailyNodeOf(op === 'update' && kids.length === 1 ? `${rp.replace(/\/$/, '')}/${kids[0]}` : rp);
+  if (dn && DAILY_DEAD.has(dn.node)) return;
+  if (dn && dailyLate) {
+    Promise.resolve().then(() => dailyLate(dn)).then(late => {
+      if (!late) { report(shape); return; }
+      if (DAILY_DEAD.has(dn.node)) return;
+      DAILY_DEAD.add(dn.node); quietFor({ kind: 'late-daily' });
+      console.info('[rules] a daily chunk after its try was over (a phone asleep):', shape);
+    }, () => report(shape));
+    return;
+  }
   if (/^\/?(rooms|chats)\//.test(rp)) { setTimeout(() => { const quiet = quietRoomRefusal(rp, { hostGone: safeGone, roomGone, woke }), pf = proofOfPath(rp);
+    { const pr = PROOF_ROOM.exec(rp); if (pr) { try { proofRefused(pr[1]); } catch { /* fine */ } } }   // (THE LID PASS — a held exit of a room that is gone)
     if (pf && (quiet || !proofLive(pf.code, pf.mid))) { quietFor({ kind: 'late-proof' }); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info('[rules] a late proof write (the room or the match had moved on):', shape); } return; }   // (THE LATE PROOF CHUNK — counted, never a RULES REFUSED row)
     if (quiet) { if (quiet === QUIET_WOKE) quietFor({ kind: 'not-host' }); else countGone(); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] ${quiet} — a write refused after ${quiet === 'no longer the host' ? 'the hand-off' : 'leaving'}:`, shape); } return; }
     const rd = roundOfPath(rp); if (rd && roundMoved(rd, safeGame(rd.code))) { quietFor({ kind: 'late-round' }); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info('[rules] a late write (its round had closed):', shape); } return; }   // (THE BOOT CLEANUP — counted, never a RULES REFUSED row)
     const late = exOf(); if (late) { if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] ${late.label}:`, shape); } quietFor(late); return; }   // (CITY I: an expectation this phone learned DURING the settle — it saw the match end just after the refusal)
+    // (THE LID PASS: nothing above called it quiet → ONE fresh check — room.js)
+    if (roomCheck) {
+      Promise.resolve().then(() => roomCheck(roomOfPath(rp), rp, kids)).then(k => {
+        if (!k) { report(shape); return; }
+        if (k !== 'seat-lost') quietFor({ kind: k });   // (seatLost counts its own)
+        if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] the fresh check — ${k}:`, shape); }
+      }, () => report(shape));
+      return;
+    }
     report(shape); }, HOST_SETTLE_MS); return; }
   report(shape);
 }

@@ -29,6 +29,18 @@ export const roomOfPath = path => { const m = /^\/?(?:rooms|chats)\/([^/]+)/.exe
 // (firebase.js waits HOST_SETTLE_MS for the newest room state), a refused room / chat write → its QUIET label (a console line), or null = the
 // alarm (/admin's errors: re-publish the rules). hostGone() = this phone lost the host moments ago; roomGone(code) = this phone isn't in that room.
 export const QUIET_HOST = 'no longer the host', QUIET_ROOM = 'no longer in the room', QUIET_WOKE = 'a stalled phone just woke (its mirror was old)';
+// THE LID PASS (docs/data-model.md "THE SEAT THAT ENDED"): THE FRESH CHECK's pure half
+/** PURE: a HOST's write = one naming no uid of this phone (a player's own writes always do: players/uid, presence/uid, its proof node, its
+ *  chat message's rate/uid, typing/uid) — `keys` = an update's child paths */
+export const hostWriteOf = (path, keys = [], uid = '') => !!uid && ![path, ...(keys || [])].some(p => String(p || '').split('/').includes(uid));
+/** PURE: the fresh check's answer → the quiet kind ('seat-lost' — room.js#seatLost counts it · 'not-host') or null (the alarm) */
+export function freshVerdict({ seat, host, hostWrite }) {
+  if (seat === 'gone') return 'seat-lost';
+  if (seat === 'seated' && hostWrite && host === false) return 'not-host';
+  return null;
+}
+/** PURE: a DAILY proof write's path (dly/{game}/{day}/w/{uid}/{try}[/{leg} — FREEFALL]/c/{i} · …/e) → { g, day, i, node } — null for any other */
+export const dailyNodeOf = path => { const m = /^\/?(dly\/([a-z]+)\/([^/]+)\/w\/[^/]+\/(\d+)(?:\/\d+)?)\/(?:c\/\d+|e)$/.exec(String(path || '')); return m ? { g: m[2], day: m[3], i: Number(m[4]), node: m[1] } : null; };
 export function quietRoomRefusal(path, { hostGone = () => false, roomGone = () => false, woke = () => false } = {}) {
   const code = roomOfPath(path);
   if (!code) return null;

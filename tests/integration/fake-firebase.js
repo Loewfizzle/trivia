@@ -61,5 +61,8 @@ export function setWoke() {}   // (CITY PART 1: host.js says when a stalled phon
 export function setRoomGone() {}   // (THE CHAT FALSE ALARM: room.js registers which room this phone left)
 export function setProofLive() {}   // (THE LATE PROOF CHUNK: room.js registers which match is live on this phone)
 export function setRoomGame() {}   // (THE BOOT CLEANUP: room.js — the room's game, for a late round write)
+export function setRoomCheck() {}   // (THE LID PASS: room.js — the fresh check after a refused room write)
+export function setProofRefused() {}   // (THE LID PASS: room.js — a held exit of a room that is gone)
+export function setDailyLate() {}   // (THE LID PASS: today.js — is that daily try over?)
 export function expectRefusal() {}
 export async function syncTimeNoSocket() { return null; }   // (/api/time's offset — the previews keep the page's own clock)

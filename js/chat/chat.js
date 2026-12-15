@@ -21,6 +21,9 @@ const C = code => `chats/${code}`;
 // its way) is logged quietly by firebase.js as "no longer in the room", never the re-publish alarm
 const roomGone = code => { try { const f = globalThis.__nsRoomGone; return typeof f === 'function' && !!f(code); } catch { return false; } };
 export const mayWrite = (code, host = false) => canChat(state, code, { gone: roomGone(code), host });
+// THE LID PASS — G3 (the owner's /admin, Dec 15 11:12 AM — "RULES REFUSED set chats/*/m/*" mid-FREEFALL: a SYSTEM line from a Chromebook woken from
+// its lid that still thought it was the host): every host line goes through THE ONE HOST-WRITE GATE (host.js#hostWriteOk, read through its hub)
+const hostOk = () => { try { const f = globalThis.__nsHostWriteOk; return typeof f !== 'function' || !!f(); } catch { return false; } };
 export const chat = {
   code: null,
   msgs: [],            // sorted by `at`: { k, u?, t?, s?, x?, at }
@@ -40,6 +43,8 @@ let unsubs = [];
 let lastSendAt = 0;
 let typingSince = 0, typingTimer = 0, typingArmed = '';
 const debug = { sounds: 0, notified: 0 };
+const sendQ = [];   // (THE LID PASS — ONE MESSAGE IN THE AIR AT A TIME: pump() below)
+let inAir = false, lastWrite = 0;
 
 // ---------------------------------------------------------------- lifecycle (follows the room)
 subscribe(st => {
@@ -54,6 +59,7 @@ function attach(code) {
   clearTimeout(typingTimer); typingSince = 0;   // (THE CHAT FALSE ALARM: the last room's typing timer never writes after the room is gone)
   Object.assign(chat, { code, msgs: [], loaded: false, typing: {}, unread: 0, denied: false });
   chat.outbox = new Map();
+  sendQ.length = 0;   // (THE LID PASS: a message for the last room is never sent into the next)
   typingArmed = '';
   emit('msgs'); emit('typing'); emit('unread');
   if (!code) return;
@@ -121,15 +127,33 @@ export function send(text, retryKey = null) {
   chat.outbox.set(k, { k, t, at: serverNow(), status: 'pending' });
   emit('outbox');
   stopTyping();
-  const n = String((state.players[state.uid] && state.players[state.uid].name) || 'PLAYER').slice(0, 16);
-  update(dbRef(C(code)), { [`m/${k}`]: { u: state.uid, n, t, at: serverTimestamp() }, [`rate/${state.uid}`]: serverTimestamp() })
-    .then(() => { chat.outbox.delete(k); emit('outbox'); })
-    .catch(e => {
-      console.warn('chat send', e && e.message);
-      const o = chat.outbox.get(k);
-      if (o) { o.status = 'failed'; emit('outbox'); }
-    });
+  sendQ.push({ k, t, code });
+  pump();
   return 'ok';
+}
+// THE LID PASS — G3: ONE MESSAGE IN THE AIR AT A TIME. A message sent under a dead line (a lid just opened, the radio not back) used to go into
+// the SDK's own queue — two of them landed in one burst on the reconnect and the rules' 800-ms rate (chats/{code}/rate/{uid}) refused the second:
+// an honest seated player's message refused. Now the next one goes only once the last is answered, ≥ CLIENT_GAP_MS after it was sent; one
+// whose room this phone no longer holds is never sent (it shows as failed — RETRY sends it into the room it is in).
+function pump() {
+  if (inAir || !sendQ.length) return;
+  const m = sendQ.shift(), o = chat.outbox.get(m.k);
+  if (!o) { pump(); return; }
+  if (m.code !== chat.code || !mayWrite(m.code)) { o.status = 'failed'; emit('outbox'); pump(); return; }
+  inAir = true;
+  setTimeout(() => {
+    if (m.code !== chat.code || !mayWrite(m.code)) { inAir = false; if (chat.outbox.get(m.k)) { chat.outbox.get(m.k).status = 'failed'; emit('outbox'); } pump(); return; }
+    lastWrite = Date.now();
+    const n = String((state.players[state.uid] && state.players[state.uid].name) || 'PLAYER').slice(0, 16);
+    update(dbRef(C(m.code)), { [`m/${m.k}`]: { u: state.uid, n, t: m.t, at: serverTimestamp() }, [`rate/${state.uid}`]: serverTimestamp() })
+      .then(() => { chat.outbox.delete(m.k); emit('outbox'); })
+      .catch(e => {
+        console.warn('chat send', e && e.message);
+        const x = chat.outbox.get(m.k);
+        if (x) { x.status = 'failed'; emit('outbox'); }
+      })
+      .finally(() => { inAir = false; lastWrite = Date.now(); pump(); });   // (the gap counts from the ANSWER: the server's rate is its arrival)
+  }, Math.max(0, CLIENT_GAP_MS - (Date.now() - lastWrite)));
 }
 export const retry = k => { const o = chat.outbox.get(k); return o ? send(o.t, k) : 'off'; };
 export const discard = k => { chat.outbox.delete(k); emit('outbox'); };
@@ -155,13 +179,13 @@ export function stopTyping() {
 // ---------------------------------------------------------------- host: system lines, pruning, clearing
 const SYS_MAX = 80;
 export function system(kind, text, key = null) {
-  if (!state.code || !isHost() || !mayWrite(state.code, true)) return Promise.resolve();
+  if (!state.code || !isHost() || !hostOk() || !mayWrite(state.code, true)) return Promise.resolve();
   const k = key || push(dbRef(`${C(state.code)}/m`)).key;
   return set(dbRef(`${C(state.code)}/m/${k}`), { s: kind, x: String(text).slice(0, SYS_MAX), at: serverTimestamp() }).catch(() => {});
 }
 
 export async function clearChat() {
-  if (!state.code || !isHost() || !mayWrite(state.code, true)) return;
+  if (!state.code || !isHost() || !hostOk() || !mayWrite(state.code, true)) return;
   await remove(dbRef(`${C(state.code)}/m`)).catch(e => console.warn('clear chat', e));
   await system('clear', 'The host cleared the chat');
 }
@@ -176,7 +200,7 @@ const announcedWins = new Set();
 // line already in this phone's chat, or already in the database = nothing to write. Host-only, as before; no rules change.
 export async function systemOnce(kind, text, key) {
   const code = state.code;
-  if (!code || !key || !isHost() || !mayWrite(code, true)) return;
+  if (!code || !key || !isHost() || !hostOk() || !mayWrite(code, true)) return;
   if (chat.code === code && chat.msgs.some(m => m.k === key)) return;
   try { if ((await get(dbRef(`${C(code)}/m/${key}`))).exists()) return; } catch { return; }   // (unread = unknown: never a blind write)
   if (state.code === code) return system(kind, text, key);
@@ -187,7 +211,7 @@ const nameOf = (players, uid) => (players[uid] && players[uid].name) || 'A playe
 /** Called by host.js on every tick (every client; only the host writes). */
 export function hostTick() {
   if (!state.code || !state.meta) { watch = null; return; }
-  const host = isHost();
+  const host = isHost() && hostOk();   // (THE LID PASS: a phone the gate holds — just woken, its mirror old — speaks for no one)
   const players = state.players || {};
   const online = {};
   for (const uid of Object.keys(players)) online[uid] = !(state.presence[uid] && state.presence[uid].online === false);
@@ -238,7 +262,7 @@ async function prune(oldestKeptAt) {
   const patch = {};
   snap.forEach(c => { patch[`m/${c.key}`] = null; });
   // (THE CHAT FALSE ALARM: the read took a moment — still this room's host? else the next host prunes)
-  if (Object.keys(patch).length && mayWrite(code, true)) await update(dbRef(C(code)), patch);
+  if (Object.keys(patch).length && hostOk() && mayWrite(code, true)) await update(dbRef(C(code)), patch);
 }
 
 /** Host: announce a new match (called from host.js#startGame). */

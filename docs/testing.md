@@ -560,6 +560,18 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   (hidden from the first byte, held / no callbacks) · `wk-swdead.mjs [--browser webkit|chromium]` (the worker: a cache gone, a deploy away,
   dropped fetches, a deploy INSIDE the boot) · `wk-nosw.mjs [--browser …]` (no worker: a deploy between two visits — the header + THE STALE
   COPY's one reload) · `e2e-taps` THE CHROMEBOOK's TOUCHPAD (a right / middle press never a LOST TAP; a 0-ms left click acts once).
+- **THE LID TEST (THE LID PASS, Dec 16):** `e2e-lid.mjs "<chromium>" [outDir] [--only=g1-1,g1-10,g1-65,g1-live,g2-1,g2-10,g2-65,g3-host,g3-send,g3-new] [--real]`
+  on `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu` (≈ 25 min whole). A page put to SLEEP like a closed Chromebook lid:
+  the radio first (the SDK's line off — the socket closed, writes queue), the page HIDDEN (`visibilitychange` — a daily try's own end), then
+  FROZEN (CDP `Page.setWebLifecycleState 'frozen'` — timers + frames stop); THE WAKE = resumed + visible while THE SLOW RADIO keeps the line down
+  `RADIO_S` (35) s more — past THE WAKE HOLD's 30-s window, the Chromebook's case — then up. N MINUTES: "1" = a real minute; "10" / "65" sleep
+  `LID_S` (20) real seconds and AGE the server's own stamps by N minutes (the room's `activeAt` / `hostBeat`, a try's `go` / `z` / its chunks'
+  `at`) — what the server would hold (`--real`: real minutes). G1 a SIDEWAYS room of two (the host's lid 1 / 10 — a handover · 65 both lids +
+  THE SWEEP's own plan · live: the sweep keeps a room its new host stamps, the idle test both sides) · G2 a JAYWALK daily try (1 / 10: every hop
+  played before the lid counts · 65: the window passed — the quiet `late-daily`; the card = the server's try) · G3 a FREEFALL room (the host's
+  lid: no system line from a host it no longer is · the guest's lid: two messages typed under the slow radio both land · a new room after
+  seat-lost: the chat follows it). Every check: no RULES REFUSED (+ no proof-log) row. WebKit: Playwright has no page freeze — the radio + the
+  hide + a blocked main thread are as close as it allows; the cases' logic is the same code (not browser-specific), so the suite runs on Chromium.
 - **THE SAY CHEESE PASS (Dec 15):** `e2e-room-gone.mjs "<chromium>" [outDir] [--only=s1,s2,s3,s4]` (≈ 3 min — a FREEFALL room of two to its
   podium per case: S1 the server's idle sweep (`roomSweepPatch`, applied over REST) under both awake phones · S2 the host's line down + its page
   frozen, the sweep, the wake · S3 the seat taken by another device (`seats/{pid}`) · S4 a host handover at the final step — every phone that

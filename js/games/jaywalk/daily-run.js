@@ -48,6 +48,11 @@ export function createApiJudge() {
 
 /** the try's end, the phone's half: `e` = the server's time (the rules: once, inside the try's window) — the chunks before it have landed */
 // (refused only when there is nothing to end: the app hidden in the 3 · 2 · 1 (before go) or past the try's window — the server closes it all the same)
+// THE LID PASS — G2: the run's end on its way (its last chunk, `e`, FINISH — behind a socket a lid may have frozen) is OWED: `today` names
+// the run OPEN meanwhile (js/daily/today.js — the hub), so this phone's own `today` on the wake never closes the try under its queued chunks
+const owe = p => { try { const f = globalThis.__nsDailyOwe; if (typeof f === 'function') f(GAME_ID, p); } catch { /* fine */ } return p; };
+/** … + THE LIVE NODE (the hub): the node this try writes + its window's end (a refused chunk past z, or of an older try, is late — quiet) */
+const liveNode = (path, z) => { try { const N = globalThis.__nsDailyNode; if (N) N[GAME_ID] = path ? { node: String(path).replace(/^\/+/, ''), z: Number(z) || 0 } : null; } catch { /* fine */ } };
 const writeEnd = path => { if (!path) return Promise.resolve(); expectRefusal(`${path}/e`, 'jaywalk daily: the try ended before GO / past its window'); return dbSet(dbRef(`${path}/e`), serverTimestamp()).catch(() => {}); };
 
 export function createView() {
@@ -64,7 +69,7 @@ export function createView() {
   function stopTry() {
     cur.ended = true;
     const path = cur.path, last = D && D.stop ? D.stop() : null;
-    return Promise.resolve(last).then(() => writeEnd(path));
+    return (cur.stopP = Promise.resolve(last).then(() => writeEnd(path)));   // (THE LID PASS: the end card's FINISH waits on this too)
   }
   /** END THE TRY (hidden · leaving · a refresh — J3: there is no STOP): the run stops, `e`, then FINISH with keepalive.
    *  THE BOOT HANG PASS — Group 0 (the owner's /admin, Dec 13: RULES REFUSED on a JAYWALK daily chunk): the FINISH goes only once `e` is
@@ -77,7 +82,7 @@ export function createView() {
     const day = cur.day;
     const fin = () => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }).catch(() => {});
     const ended = stopTry();
-    if (why === 'gone') fin(); else ended.then(fin);
+    if (why === 'gone') { fin(); owe(ended); } else owe(ended.then(fin));
     return null;
   }
   const onVis = () => { if (document.visibilityState === 'hidden') endTry('away'); };
@@ -97,6 +102,7 @@ export function createView() {
         if (!run || !run.path) { showRefused({ code: 'no_tries', extra: r }); throw new Error('no run'); }
         D.path = run.path;
         cur = { i: Number(run.try) || 0, left: Number(run.left) || 0, path: run.path, day: r.day || null, ended: false };
+        liveNode(run.path, run.z);
         return { seed: run.seed, go: run.go, cv: cvOf(run.cv) };
       },
       end: (over, line, sp, past) => endCard(over, line, sp, past),
@@ -113,8 +119,10 @@ export function createView() {
     const foot = h('div.dy-jw-foot');
     const kick = h('div.dy-jw-kick', cur ? `JAYWALK · TRY ${cur.i + 1} OF ${TRIES}` : 'JAYWALK');
     card = h('div.jw-final.dy-jw-end', h('div.dy-jw-in', kick, over && line ? h('div.dy-jw-cause', line) : null, big, past ? h('div.jw-fin-past', SHIP_PAST) : null, note, splits.el, foot));   // (JAYWALK ENDLESS: still in at THE MOTHERSHIP's flyby — a moment survived)
-    const ended = cur && !cur.ended ? (cur.ended = true, writeEnd(cur.path)) : Promise.resolve();
-    ended.then(() => ctx.judge.finish()).then(r => fill(r, big, note, foot, kick)).catch(e => {
+    // (THE LID PASS — G2: a try STOPPED (hidden — a lid) has its `e` still on its way behind the socket: the card's FINISH waits for it — it went
+    //  at once over HTTP while the socket was still down, and the server closed the try under its own last chunk)
+    const ended = cur && !cur.ended ? (cur.ended = true, writeEnd(cur.path)) : (cur && cur.stopP) || Promise.resolve();
+    owe(ended.then(() => ctx.judge.finish())).then(r => fill(r, big, note, foot, kick)).catch(e => {
       note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL';
       foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack() }));
     });

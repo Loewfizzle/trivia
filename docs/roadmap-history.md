@@ -3296,3 +3296,14 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
 - A SEVENTH DAILY: MAX_ROWS gone — the phone's counts follow the day's list.
 - A fresh-eyes review re-ran the probes (all pass) and its four fixes are in; e2e-coastclear's room fixture (pre-THE HARDENING PASS) made a real party.
 
+
+## THE LID PASS (Dec 16, 2026 — docs/harbor/passes/lid.md; RE-PUBLISH: NO)
+- **THE LID TEST** (`tests/integration/e2e-lid.mjs` + `wk-lid.mjs`): a page asleep like a closed Chromebook lid (the radio, hidden, frozen) and
+  woken under THE SLOW RADIO (the line back 35 s after the wake) — mid-SIDEWAYS room, mid-JAYWALK daily try, with chat messages pending.
+- **THE FRESH CHECK** (docs/data-model.md "THE SEAT THAT ENDED"): a woken host's refused hostBeat / chat system line (another seat had taken the
+  host while it slept) → its own presence stamped: seat gone = `seat-lost`, another host = the quiet `not-host` — never a RULES REFUSED row.
+- **THE CHAT**: host lines only through THE ONE HOST-WRITE GATE; ONE MESSAGE IN THE AIR AT A TIME (two queued under a dead line no longer
+  trip the 800-ms rate rule).
+- **THE OWED RUN** (docs/match-kit.md "A DAILY ACROSS A SLEEP"): a daily try is never closed by its own phone's `today` while its end is still
+  on its way (`open` honoured by every daily); a chunk for a try truly over = the quiet `late-daily`.
+- A room swept under a HELD run lets the exit go at its first refused proof write.

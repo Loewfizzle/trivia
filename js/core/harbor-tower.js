@@ -1,26 +1,4 @@
-// CITY 2.0 — 9e: THE CONSTRUCTION TOWER (plan.md "## THE CONSTRUCTION TOWER", the owner — PURE: tests/harbor-tower.test.mjs).
-// THE TOWER MOVE (Dec 12 2026 — the owner's Oct 28 8:34–8:39 pm decision, docs/harbor/decisions.md): ONE skyline spot — the far-left hero
-// `empire` (core/harbor-layout.js, f ≈ 0.105: the stepped tower with the mooring mast, its base hidden behind the speakeasy, its roof
-// billboard + the near band) — on a ~one-year cycle on the REAL calendar, the same for everyone (9e's slot was `wordV`, the vertical word
-// tower left of the wheel: it stays a normal finished building now and keeps its window words all year):
-//   SPRING   the old building comes down by IMPLOSION — always — on the third Sunday of April at 10:00 (announced by the banner plane the
-//            three days before: "DEMOLITION SUNDAY 10 AM"): the siren, the horn blasts, flashes down the floors, the drop, the dust cloud
-//            rolling over the harbor; anyone who missed it sees the empty lot + the settling dust later
-//   →        the lot cleared (the rubble + the excavator sit behind the speakeasy: the skyline shows the GAP) until June 1
-//   SUMMER   the new tower RISES a few floors a week, June 1 → September 1 (BNAME, the owner Oct 28: ~3 months, was 4.5) — a steel
-//            frame, the cladding following — with THE CRANE (its jib swinging by day, the red beacon at night) + work lights at night
-//   TOPPING OUT  (Sept 1–8) a small evergreen + a flag on the top beam
-//   FINISHING    clad, dark (no neon, no lit windows, NO WORDS — NO NEON on the construction, the owner Oct 28: the work-bulb lines only),
-//            the crane down mid-September, until THE GRAND-OPENING NIGHT (the FIRST Saturday of OCTOBER, 7 pm — clear of November's
-//            Thanksgiving build-up + the holidays): its neon lights for the first time, searchlights sweep the sky
-//   WINTER   it stands finished — until next April. Each cycle a different DESIGN (form, stone, crown), so the skyline evolves.
-// THE TALLEST IN THE CITY (the owner, Oct 28 8:37 + 8:39 pm): every NEW design (DESIGNS[1…]) stands taller than every other building — its
-// crown's tip LEVEL WITH the SPEAKEASY line ("——◇" left of the word), the crown + the line side by side, never touching the line's glow
-// (harbor-layout.js#tallSlot measures it on each screen) — WITH WORD WINDOWS by night (a second place for messages: until the owner picks
-// its words it lights whatever the vertical word tower lights — lights.js#twin). DESIGNS[0] = the EMPIRE exactly as it stands today.
-// THE SUN MUST NOT BREAK: the layout keeps a FIXED skyline envelope with this slot always at its TALL full height (harbor-layout.js#envelope)
-// — the sun's arch fit, its catch time + the god rays read it; only the drawing changes.
-// THE FIRST CYCLE starts with the April 2027 implosion: until then today's tower stands (9e's decision — no construction site appears
+// CITY 2.0 — 9e: THE CONSTRUCTION TOWER (PURE: tests/harbor-tower.test.mjs) — the whole design note: docs/harbor.md "THE BOOT TRIM (THE LID PASS)".
 // overnight; every stage is previewable from THE PREVIEW PANEL: &build=<stage>[&buildk=0..1], &force=implosion).
 import { knob } from './harbor-schedule.js';
 

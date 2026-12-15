@@ -153,7 +153,7 @@ test('THE HEADER + THE DAY WORDS: "JAYWALK · SOLO" / "JAYWALK · MATCH" is a bi
 test('THE REFUSED CHAT WRITE (the inbox, Nov 16 8:12 pm — "set chats/*/m/*" ×2 on game:jaywalk/final): the winner\'s + the start\'s keyed system lines are written ONCE — the host asks first; host-only, within the limits, NO rules change', () => {
   const c = read('js/chat/chat.js');
   const once = c.slice(c.indexOf('export async function systemOnce('), c.indexOf('const nameOf'));
-  assert.match(once, /if \(!code \|\| !key \|\| !isHost\(\) \|\| !mayWrite\(code, true\)\) return;/, 'the HOST only');
+  assert.match(once, /if \(!code \|\| !key \|\| !isHost\(\) \|\| !hostOk\(\) \|\| !mayWrite\(code, true\)\) return;/, 'the HOST only (THE LID PASS: through THE ONE HOST-WRITE GATE)');
   assert.match(once, /if \(chat\.code === code && chat\.msgs\.some\(m => m\.k === key\)\) return;/, 'already in this phone\'s chat → nothing');
   assert.match(once, /try \{ if \(\(await get\(dbRef\(`\$\{C\(code\)\}\/m\/\$\{key\}`\)\)\)\.exists\(\)\) return; \} catch \{ return; \}/, 'already in the database → nothing (an unread key is never written blind)');
   assert.match(once, /if \(state\.code === code\) return system\(kind, text, key\);/);

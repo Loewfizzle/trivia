@@ -59,7 +59,7 @@ test('settled(): at once when nothing is in the air; a dead / closed writer neve
 test('every daily tells the SERVER only behind its own writes: the end (FINISH) and THE ROOM WINS (the screens\' call)', () => {
   const jw = read('js/games/jaywalk/daily-run.js');
   assert.match(jw, /function stopTry\(\) \{[\s\S]*?D\.stop\(\)[\s\S]*?Promise\.resolve\(last\)\.then\(\(\) => writeEnd\(path\)\)/, 'JAYWALK: `e` behind the last chunk\'s answer');
-  assert.match(jw, /if \(why === 'gone'\) fin\(\); else ended\.then\(fin\);/, 'JAYWALK: FINISH behind `e` (a page on its way out: at once — the server waits for `e`)');
+  assert.match(jw, /if \(why === 'gone'\) \{ fin\(\); owe\(ended\); \} else owe\(ended\.then\(fin\)\);/, 'JAYWALK: FINISH behind `e` (a page on its way out: at once — the server waits for `e`; THE LID PASS: the chain OWED)');
   assert.match(jw, /roomWon\(\) \{ return playing\(\) \? stopTry\(\) : null; \}/, 'JAYWALK: THE ROOM WINS hands back its end');
   assert.match(read('js/games/jaywalk/view.js'), /D\.stop = \(\) => \{[^\n]*return W \? W\.settled\(\) : null; \}/, 'the view\'s stop hands back the writer\'s settled()');
   for (const g of ['highrise', 'freefall', 'sideways']) {

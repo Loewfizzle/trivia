@@ -62,6 +62,26 @@ pause): a FINISH that beat the last chunk on the socket closed the node first an
 (`api/_lib/phone-end.js`). A proof write in the air when the line DROPPED, refused after it = the SDK's re-send of a landed write: the quiet
 `resent` (`firebase.js` THE DROPPED-LINE COUNT). Proof: `e2e-jaywalk-daily-clock.mjs`, `tests/boot-hang.test.mjs`.
 
+**THE LID PASS (Dec 16) — A DAILY ACROSS A SLEEP** (the owner's /admin: `set dly/jaywalk/*/w/*/*/c/*` on the title — a Chromebook's lid shut
+mid-try; reproduced by THE LID TEST g2: the try closed `quiet` at 14 lanes while the phone had played 21). **The cause:** the hide ends the try
+(its last chunk + `e` queued behind the dead socket — `settled()` waits, rightly); on the wake the page's own `today` (the dock's re-read —
+plain HTTP, up before the socket) closed the try as QUIET (20 s without a chunk) — a `tries` daily ignored `today`'s `open` — then the queued
+chunk met a closed node. The end card's FINISH also went at once after an away-stop, ahead of its own `e`. **Now:**
+- **THE OPEN RUN covers every daily:** `today`'s `open` = the run on screen OR a run whose end is still OWED (`js/daily/today.js` — the hub
+  `__nsDailyOwe(id, promise)`: every daily run's FINISH chain registers; ~3 AWAKE minutes at most — a frozen page's timers stop, a sleep never ages
+  it out); `api/daily.js#settleRun` honours it for `tries` (JAYWALK · FREEFALL · SIDEWAYS) and `held` (HIGH RISE) as it did for THE DROP — its
+  own phone ends it; THE DAY'S CLOSE still forces. The try is never closed under a sleeping phone by that phone; its queued chunks land with
+  the SERVER's stamps (never re-stamped — THE CHUNK CLOCK + the window `z` untouched).
+- **The end card waits for the stop's own `e`** (JAYWALK: `cur.stopP`) — FINISH never beats the last chunk.
+- **A chunk for a try that truly ended** (its window `z` passed while asleep, or another device closed it): `firebase.js#setDailyLate` →
+  `today.js` decides — THE LIVE NODE (each run names the node it writes now + its `z`: `__nsDailyNode[game]`) another node or past `z` = late;
+  else a fresh `today` (no open try / run for that game = late) → the quiet **`late-daily`** (once a node — `__nsDailyDead`; later refusals of
+  it silent), never a row; the card shows the try as the server holds it (FINISH's answer). Same on all four proof dailies (the shared hubs).
+- **THE DROPPED SIGNAL still bounds it (measured, THE LID TEST g2):** a sleep inside its 75 s (`tuning.js#CLOCK.drop` — the lid + the radio's
+  return) keeps EVERY hop (21 of 21); longer, the hops that had not reached the server before the lid are CUT by THE CHUNK CLOCK
+  (`replay.js#clockProblem` — a burst after a longer silence can't be told from a forged one) and the try scores what the clock verifies (14 of
+  21 — closed by its own FINISH, never under it). The anti-cheat bound wins (the established rule) — OPEN FOR BEN in docs/harbor/passes/lid.md.
+
 
 A **proof game** (JAYWALK `jw`, HIGH RISE `hr`; FREEFALL `ff` since F4A — hidden, solo: its log is a stream of MOVES, so its writer sends only
 FINAL events, and its solo run HOLDS — a resume stamp `h/{i}` a hold, the speed check on THE RUN's CLOCK: docs/freefall.md "THE PROOF") is

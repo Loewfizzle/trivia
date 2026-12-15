@@ -86,6 +86,8 @@ export function hostWriteOk() {
   }
   return true;
 }
+// (THE LID PASS — G3: the HUB — the room chat (a lazy chunk: THE STALE-MODULE RULE) writes its host lines only through THE ONE GATE)
+globalThis.__nsHostWriteOk = hostWriteOk;
 // THE FIX PASS — P2 + P3: ONE WRITE the cache can't answer (a get() is answered from the listener's cache) — its ack comes after every earlier
 // event: the mirror is fresh. → true · false (refused) · 'slow' (asked again) — docs/harbor.md "THE WAKE HOLD's FRESH CHECK"
 export function roundTrip(code, asHost) {

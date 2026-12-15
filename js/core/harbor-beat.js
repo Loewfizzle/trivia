@@ -236,25 +236,7 @@ export function onsetStep(o, e, t) {
 /** the music's loudness right now, 0..1: the smoothed low-band level against the recent peak (a drop ≈ 1, a breakdown ≈ 0.2) */
 export const onsetEnergy = o => clamp01(o.level / (0.6 * Math.max(1e-4, o.peak)));
 
-// ---- THE LEAD (M2 → the beat-sync pass, Oct 24 2026 — docs/audio.md#the-beat-sync-pass). A mood song is an <audio> element; the
-// samples that reach the Web Audio graph (and the speaker after it) can run ahead of (lead < 0) or behind (lead > 0) its currentTime.
-// Nothing reports it, so each phone MEASURES it: a kick the listener hears at element-clock `at` entered the graph `lag` earlier (the
-// listener's own delay), so at − lag − the beat = the lead. Heard = at − the output − the lead. On iOS it MOVES: her phone read −34…−42
-// ms in a fresh session and +107 / +237 ms after coming back from the home screen (WebKit re-buffers the element's audio on the way
-// into the graph) — so the lead is ONE estimator that is always running:
-//   · every strong kick on a trusted grid gives its distance from the nearest beat AS THE LIGHTS PLACE IT (wrapped to ± half a beat
-//     round the current lead); the median of the last LEAD_KEEP, once LEAD_N agree (their middle half within LEAD_SPREAD), is the
-//     residual — how far the sound sits from the lights
-//   · SETTLING (leadFast: after a resume / rebuild / page return / route change): the lead moves to the residual in bounded steps
-//     (half the gap a kick, ≤ FAST_STEP) — a +240 ms shift is absorbed in ~5 agreeing kicks after the first LEAD_N; it ends when the
-//     residual is within LEAD_DONE (locked), or quietly after FAST_S s (the lead stays where it is: never a wrong value)
-//   · LOCKED: small nudges only (≤ SLOW_STEP a kick toward the residual); a residual steadily past SKEW_S (the sound moved with no
-//     event) starts a settle on its own
-//   · scattered kicks (the middle half past LEAD_SPREAD) never move it; the lead is bounded to LIVE_MIN…LIVE_MAX; the value SAVED per
-//     device stays within LEAD_MIN…LEAD_MAX (a return's shift is this visit's)
-//   · the kicks never change the tempo, the beat index or the source — only this one number, slowly
-// (Her iPhone: −42 ms with Safari's own outputLatency 18 ms — WebKit taps an element's audio ahead of its player clock; the sign is
-// right: the lights land 24 ms before the element's clock reaches a beat, i.e. when the beat is heard.)
+// ---- THE LEAD (the beat-sync pass, Oct 24 2026 — the estimator, its settle + lock: docs/harbor.md "THE BOOT TRIM (THE LID PASS)")
 export const KICK_LAG = 0.024;              // the listener at 60 frames a second (offline replay of the party songs: 15–37 ms per song)
 export const LEAD_MIN = -0.08, LEAD_MAX = 0.12;   // the range a SAVED device lead may take (a sane steady-state element lead)
 export const LIVE_MIN = -0.25, LIVE_MAX = 0.35;   // the range the live lead may take (a return can move it a quarter beat and more)

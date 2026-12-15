@@ -32,6 +32,11 @@ const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup
 /** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export — pinned equal by a test) */
 const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
 export const GAME_ID = 'highrise';
+// THE LID PASS — G2 (js/daily/today.js — the hubs): the run's end on its way is OWED (`today` names it OPEN meanwhile: this phone's own `today`
+// on a wake never closes it under its queued chunks) · THE LIVE NODE: the node written now + its window's end (a refused chunk of another leg /
+// try, or past z, is late — the quiet 'late-daily', never a row)
+const owe = p => { try { const f = globalThis.__nsDailyOwe; if (typeof f === 'function') f(GAME_ID, p); } catch { /* fine */ } return p; };
+const liveNode = (path, z) => { try { const N = globalThis.__nsDailyNode; if (N) N[GAME_ID] = path ? { node: String(path).replace(/^\/+/, ''), z: Number(z) || 0 } : null; } catch { /* fine */ } };
 const WANT = 'highrise-daily';
 /** the stage's own sheets (the cartridge's: index.js — the kit's + the stage's, never a page) */
 const SHEETS = ['kit', 'highrise-play'];
@@ -106,6 +111,7 @@ export function createView() {
     if (!r.run) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended); return new Promise(() => {}); }
     const run = r.run, base = (run.ev || []).filter(x => typeof x === 'number').length;
     leg = { path: run.path, T: run.t, base, go: run.go, left: Number(run.left) || 0, day: r.day };
+    liveNode(run.path, run.z);
     W = newWriter();
     state = 'count';
     count(run.go);
@@ -146,7 +152,7 @@ export function createView() {
     if (S) S.hold(true);
     if (W) W.end({});
     const day = leg && leg.day;
-    const fin = (why === 'pagehide' || !W ? Promise.resolve() : W.settled()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }));
+    const fin = owe((why === 'pagehide' || !W ? Promise.resolve() : W.settled()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true })));
     fin.then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
   }
   let finAfter = null;
@@ -164,7 +170,7 @@ export function createView() {
     const said = live && END_WORDS[live.cause];
     if (said && card.cause) { card.cause.textContent = said; card.cause.hidden = false; }
     const p = W ? W.settled() : Promise.resolve();   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
-    p.then(() => ctx.judge.finish()).then(r => endCard(r), e => { if (card) { card.note.textContent = e && e.code === 'not_done' ? 'RUN ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; } });
+    owe(p.then(() => ctx.judge.finish())).then(r => endCard(r), e => { if (card) { card.note.textContent = e && e.code === 'not_done' ? 'RUN ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; } });
     return {};   // (the stage's own card stays down: this is the daily's)
   }
 

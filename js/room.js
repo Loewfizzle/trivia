@@ -1,7 +1,7 @@
 // Room lifecycle: create / join / resume / leave / kick, live mirroring and presence.
 import {
   dbRef, get, set, update, remove, onValue, onDisconnect, serverTimestamp, serverNow,
-  want, release, expectRefusal, setRoomGone, setProofLive, setRoomGame } from './firebase.js';
+  want, release, expectRefusal, setRoomGone, setProofLive, setRoomGame, setRoomCheck, setProofRefused } from './firebase.js';
 import { state, setState } from './store.js';
 import { saveSession, loadSession, loadProfile, setUrlRoom, loadMe, testMode, loadQueue } from './identity.js';
 import { generateCode, normalizeCode, pickColor, sanitizeName, sanitizeAvatar, nextHost, roomIdle, normalizePresence, isOnline, isSoloMeta, soloCode, phoneSideNodes, mayClearSide, mirrorTree } from './core/room-logic.js';
@@ -15,7 +15,7 @@ import { closeAll } from './ui/layers.js';
 import { watchRoomProfiles, stopRoomProfiles } from './profile/public.js';
 import { claimSeatFor, takeSeat, freeSeat, watchSeat, seatConflict, myPid } from './seat.js';
 import { lazyImport } from './ui/lazy-import.js';
-import { isRefusal } from './core/rules-lag.js';
+import { isRefusal, hostWriteOf, freshVerdict } from './core/rules-lag.js';
 
 const R = code => `rooms/${code}`;
 // CONN: the database line is wanted while HOST / JOIN / a resume / an invite check runs ('join') and the whole time we're in a
@@ -589,6 +589,39 @@ function seatLost(code, why) {
     exitRoom(roomIdle(state.meta, serverNow()) ? 'ROOM CLOSED — NO GAME FOR AN HOUR' : 'ROOM CLOSED', 'warn', { how: 'closed' });
   });
 }
+// THE LID PASS — THE FRESH CHECK (docs/data-model.md "THE SEAT THAT ENDED"): a refused room / chat write nothing else called quiet → its own
+// presence stamped (a WRITE the cache can't answer — the mirror fresh): refused = seatLost · another phone the host + a HOST's write = 'not-host'
+const FRESH_MS = 5000;
+let freshAsk = null;
+function freshSeat(code) {
+  if (freshAsk && freshAsk.code === code) return freshAsk.p;
+  const w = update(dbRef(`${R(code)}/presence/${state.uid}`), { lastSeen: serverTimestamp() }).then(() => 'seated', e => (isRefusal(e) ? 'gone' : 'unknown'));
+  const p = Promise.race([w, new Promise(r => setTimeout(() => r('unknown'), FRESH_MS))]);
+  freshAsk = { code, p };
+  p.then(() => { if (freshAsk && freshAsk.p === p) freshAsk = null; });
+  return p;
+}
+setRoomCheck((code, path, keys) => {
+  if (!code || state.code !== code || !state.uid) return null;
+  return freshSeat(code).then(seat => {
+    if (state.code !== code) return seat === 'gone' ? 'seat-lost' : null;
+    const k = freshVerdict({ seat, host: !!(state.meta && state.meta.hostId === state.uid), hostWrite: hostWriteOf(path, keys, state.uid) });
+    if (k === 'seat-lost') seatLost(code, 'a room write was refused — the fresh check found the seat gone');
+    return k;
+  });
+});
+// (… + a room SWEPT under a held run: its proof refused → the held exit goes now — a kick's run still writes on its own GO)
+const proofDead = new Map();   // (code → its proof's last refusal)
+const heldGone = code => lostCode === code && Date.now() - (proofDead.get(code) || 0) < 60_000;
+setProofRefused(code => {
+  proofDead.set(code, Date.now());
+  if (lostCode !== code || !heldExit || heldExit.code !== code) return;
+  const x = heldExit;
+  heldExit = null;
+  if (globalThis.__nsRunHold) globalThis.__nsRunHold.wait = false;
+  console.info('[room] a held run in a room that is gone — its proof refused: the exit goes now');
+  exitRoom(x.reason, x.kind, { ...x.opts, force: true });
+});
 setRoomGone(leftRoom);
 setProofLive((code, mid) => state.code === code && !!state.game && state.game.matchId === mid && (state.game.phase === 'play' || state.game.phase === 'count'));   // (THE LATE PROOF CHUNK)
 globalThis.__nsRoomGone = leftRoom;
@@ -611,10 +644,10 @@ export function runHoldDone() {
   if (x && x.opts.how === 'closed' && state.code === x.code && state.meta && roomMetaBack) { roomMetaBack = false; return; }   // (the room's meta came back: nothing closed after all)
   if (x && state.code === x.code) exitRoom(x.reason, x.kind, x.opts);
 }
-export function exitRoom(reason, kind = 'warn', { keepSeat = false, how = 'closed' } = {}) {
+export function exitRoom(reason, kind = 'warn', { keepSeat = false, how = 'closed', force = false } = {}) {
   const code = state.code;
   const RH = globalThis.__nsRunHold;
-  if (code && HELD_HOWS.includes(how) && RH && RH.held()) {
+  if (code && HELD_HOWS.includes(how) && !force && !heldGone(code) && RH && RH.held()) {
     if (!heldExit) heldExit = { code, reason, kind, opts: { keepSeat, how } };
     RH.wait = true;
     if (how === 'kick') setState({ kicked: { ...(state.kicked || {}), [state.uid]: true } });   // (the self-heal never writes this phone back meanwhile)

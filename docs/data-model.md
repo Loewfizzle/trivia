@@ -623,3 +623,27 @@ the city) + the quiet kind **`seat-lost`** (once a room; /admin's counted line "
 listened to again (at most once a minute — never a loop); an unknown answer never throws anyone out. ONE ACCOUNT, ONE ROOM (a second device
 takes the seat) and a host handover at the final step were already clean (the old phone walks out / follows — no row); a grant / host ticket
 ending is not a cause (a seat reads its room by its `players` node). No rules change.
+
+**THE LID PASS (Dec 16 — docs/harbor/passes/lid.md; THE LID TEST `tests/integration/e2e-lid.mjs`) — HOST WRITES + THE CHAT + THE SWEEP:**
+- **The rows** (the same Chromebook, its lid): `update rooms/*/meta {hostBeat}` mid-SIDEWAYS (+ the quiet not-host at the same minute) and
+  `set chats/*/m/*` mid-FREEFALL (a HOST's system line — a player's own message is an `update` with `rate/{uid}`). **The cause, reproduced red
+  on both shapes:** another seat claimed the host while the lid was shut; on the wake THE WAKE HOLD's round trip was refused — but the socket
+  came back > 30 s after the wake (a Chromebook's Wi-Fi), past its quiet window (`WAKE_QUIET_MS`), and `lostHostRecently` reads the host the phone
+  last held minutes ago — nothing called the refusal quiet. The chat's `hostTick` wrote system lines BEFORE the one gate (its own `isHost()`
+  from the old mirror). **Not the sweep:** the room was alive (its new host stamping `activeAt`).
+- **THE FRESH CHECK (`firebase.js#setRoomCheck` → `room.js`):** a refused room / chat write nothing else calls quiet gets ONE check — this
+  phone's own presence stamped (`lastSeen` — a WRITE the cache can't answer; its ack comes after every earlier event, so the mirror is fresh):
+  refused = the seat is gone → `seatLost` (ROOM CLOSED, the city, `seat-lost`) · answered, another phone the host, and the refused write was a
+  HOST's (`core/rules-lag.js#hostWriteOf`: its path / keys name no uid of this phone) → the quiet **`not-host`** (it carries on as a player) ·
+  anything else (the host itself refused, its own write refused, no answer in 5 s) = the alarm, as before (`freshVerdict` — pure, tested).
+- **THE CHAT's host lines through THE ONE HOST-WRITE GATE:** `system` · `systemOnce` · `prune` · `clearChat` · `hostTick` ask
+  `globalThis.__nsHostWriteOk` (host.js's hub — the chat is a lazy chunk). **ONE MESSAGE IN THE AIR AT A TIME:** the outbox sends the next
+  message only once the last is answered, ≥ `CLIENT_GAP_MS` after it — two typed under a dead line used to land in one burst and the rules'
+  800-ms `rate/{uid}` refused the second (an honest seated player's message); a message for a room this phone no longer holds is never sent
+  (it shows failed; RETRY sends it into the room it is in). The chat follows `state.code` (attach) — it never pointed at an older room.
+- **THE SWEEP never closes a live game under its players:** whoever hosts a game in play stamps `activeAt` every 10 min (`host.js#beat`); a
+  host asleep is replaced in ~14 s by an awake seat, which stamps at once — the sweep (61 min) takes only a room NOBODY kept (every phone asleep /
+  gone). THE LID TEST g1-live proves the stamp + the idle test both sides on a fixed clock (59 min kept · 61 min + 1 ms swept).
+- **A ROOM SWEPT UNDER A HELD RUN** (THE RUN HOLD keeps a kicked / lost phone on its live run): a deleted room can take none of it — the first
+  refused proof write of that room (`firebase.js#setProofRefused`) lets the held exit go (`exitRoom({ force })`); a kick's run still writes on
+  its own GO (never refused — still held).

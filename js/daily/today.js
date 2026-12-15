@@ -4,7 +4,7 @@
 //   loadToday({ fresh }) → the answer (or the last one) · todayNow() · onToday(fn) → off() · markFinished(id, score)
 //   THE HELD RUN (THE ROOM WINS): heldRun() → { id, day } | null · holdRun(id, day) · dropHeld()   (per device — the RESUME chip after the match)
 import { api } from '../profile/api.js';
-import { serverNow } from '../firebase.js';
+import { serverNow, setDailyLate } from '../firebase.js';
 import { state } from '../store.js';
 import { streakDay } from '../core/streak.js';
 import { msToTurn } from './clock.js';
@@ -16,6 +16,32 @@ const subs = new Set();
 const tell = () => { for (const fn of subs) { try { fn(cache); } catch (e) { console.warn('[daily today]', e); } } };
 
 export const todayNow = () => cache;
+// THE LID PASS — THE OWED RUN (docs/match-kit.md "A DAILY ACROSS A SLEEP"): a run whose end is still on its way registers (the hub); `today`
+// names it OPEN — its own `today` never closes it under its queued chunks. ~3 AWAKE minutes at most (a frozen page's timers stop)
+const OWED = new Map(), OWE_MS = 3 * 60_000, OWE_TICK = 5000;
+let oweT = 0;
+const oweTick = () => { for (const [id, o] of OWED) if ((o.awake += OWE_TICK) > OWE_MS) OWED.delete(id); if (!OWED.size) { clearInterval(oweT); oweT = 0; } };
+globalThis.__nsDailyOwe = (id, p) => {
+  if (!id) return;
+  const o = { awake: 0 };
+  OWED.set(id, o);
+  if (!oweT && typeof setInterval === 'function') oweT = setInterval(oweTick, OWE_TICK);
+  Promise.resolve(p).catch(() => {}).then(() => { if (OWED.get(id) === o) OWED.delete(id); });
+};
+/** the run still owed on this phone (its id) | null */
+export const owedRun = () => (OWED.size ? OWED.keys().next().value : null);
+// … + THE LIVE NODE (each run's node + z): another node, past z, or closed in `today` = late
+const NODES = globalThis.__nsDailyNode = globalThis.__nsDailyNode || {};
+setDailyLate(async ({ g, node }) => {
+  const cur = NODES[g];
+  if (cur && cur.node && cur.node !== node) return true;
+  if (cur && Number(cur.z) > 0 && serverNow() > Number(cur.z)) return true;
+  const t = await loadToday({ fresh: true });
+  if (!t || t.down) return false;
+  const tr = t.tries && t.tries[g];
+  if (tr) return !tr.open;
+  return !(t.started && t.started[g]);
+});
 export function onToday(fn) { subs.add(fn); return () => subs.delete(fn); }
 
 /** today's dailies + your results + YOUR TABLE (≤ 12 friends — the server picks them) */
@@ -26,7 +52,7 @@ export function loadToday({ fresh = false } = {}) {
   if (inflight) return inflight;
   // (PRISM WRAP — A RUN OPEN ON THIS PHONE is never closed by this phone's own `today`: the dock re-reads it the moment the page comes back, and
   //  it used to race THE DROP's away tail — the run ended `abandoned` at its checkpoint, without the 15 s of play the rule keeps; docs/prism.md)
-  const run = state && state.daily && state.daily.v === 'run' ? state.daily.id : null;
+  const run = (state && state.daily && state.daily.v === 'run' ? state.daily.id : null) || owedRun();   // (THE LID PASS: + a run whose writes are owed)
   inflight = api('daily', { action: 'today', ...(run ? { open: run } : {}) })
     .then(r => { cache = r && Array.isArray(r.dailies) ? r : { dailies: [] }; at = Date.now(); armTurn(); tell(); return cache; })
     .catch(() => { if (!cache) { cache = { dailies: [], down: true }; tell(); } return cache; })

@@ -28,6 +28,11 @@ import { CLOCK, finalCount, packRange, RESUME_LEAD_MS } from './proof.js';
 import { TRIES, HOLDS, ALL_HOLDS, swCorners, HOWTO, statOf, bestLine } from './daily.js';
 
 export const GAME_ID = 'sideways';
+// THE LID PASS — G2 (js/daily/today.js — the hubs): the run's end on its way is OWED (`today` names it OPEN meanwhile: this phone's own `today`
+// on a wake never closes it under its queued chunks) · THE LIVE NODE: the node written now + its window's end (a refused chunk of another leg /
+// try, or past z, is late — the quiet 'late-daily', never a row)
+const owe = p => { try { const f = globalThis.__nsDailyOwe; if (typeof f === 'function') f(GAME_ID, p); } catch { /* fine */ } return p; };
+const liveNode = (path, z) => { try { const N = globalThis.__nsDailyNode; if (N) N[GAME_ID] = path ? { node: String(path).replace(/^\/+/, ''), z: Number(z) || 0 } : null; } catch { /* fine */ } };
 const WANT = 'sideways-daily';
 /** back on screen: the last chunk a moment to land before the way back's START */
 export const LAND_WAIT_MS = 2500;   // (THE PAUSE GAP is 2 s: a hold's chunk later than that never counts anyway)
@@ -82,6 +87,7 @@ export function createView() {
   function take(r, adopted) {
     const run = r.run, fresh = !leg || leg.tri !== run.try || adopted;
     const B0 = (run.ev || []).length + (run.holds || []).length;
+    liveNode(run.path, run.z);
     const next = { path: run.path, tri: run.try, day: r.day, left: Number(run.left) || 0, pl: Number(run.pl) || 0, room: !!run.room };
     // (the SAME try on this page: the writer is bound to ITS leg object — updated in place, never replaced, or its chunks stop)
     if (!fresh) { Object.assign(leg, next); return; }
@@ -139,7 +145,7 @@ export function createView() {
     state = 'ending';
     if (W) W.end({});
     const day = leg && leg.day;
-    (W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))
+    owe((W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true })))
       .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
   }
   const onVis = () => { if (document.visibilityState !== 'hidden' && state === 'ending' && finAfter) endCard(finAfter); };
@@ -149,8 +155,8 @@ export function createView() {
     state = 'ending';
     if (W) W.end({});
     const C = cardShell('SCORING YOUR TRY');
-    (W ? W.settled() : Promise.resolve())   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
-      .then(() => ctx.judge.finish()).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
+    owe((W ? W.settled() : Promise.resolve())   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
+      .then(() => ctx.judge.finish())).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
   }
 
   // ---- THE END CARD (the SERVER's corners) on SIDEWAYS' OWN end screen (css/sideways.css .sw-ec + css/daily.css .dy-sw-end — the dark veil in both looks)
