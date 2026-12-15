@@ -138,3 +138,9 @@ card's; renamed "THE DEC 15 PASS" before any commit reached a deploy (tests / do
 - **On /admin:** the counted line "rooms closed under a phone" = the Chromebook row's case, now quiet; a BOOT HANG row with every module failed
   fast should stop (THE COLD RADIO) — if one comes, its worker counts say which path.
 - **Two intermittent FREEFALL match-suite reds** handed to the FREEFALL chat (above).
+
+## THE CLOSE
+ONE cloud run, ALL GREEN on the first push (8db3c2b1 — harbor 49458663202: 15 / 15 jobs, `audio` + `street` among them = Group 0 confirmed again ·
+tests 49458663280 · deploy-watch). Live: `/api/time` answers `v` 8db3c2b16f3f; `/assets/vault/gift/cheese.webp` 200 (read-only fetches). Every
+server this pass started (the emulators, `serve.mjs --emu` on :5173, the base worktree's on :5174) was stopped; the base worktree removed; the
+owner's :5190 preview untouched. No inbox entry arrived after the final tests began.
