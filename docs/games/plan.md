@@ -1719,3 +1719,26 @@ line kept moving.) This pass makes the game FAIR TO LEARN. It is a rule change: 
 - **Roadmap:** B2a-FIX 3 FEEL (the core sounds, the rule change's sound + flare, the memory fix to ≤ ~120 MB decoded) → B2b THE STREET → B3 the
   daily → B4 the room → B5.
 - **Every BOUNCER pass copies its review sheets + shots to `C:\Users\benja\Downloads\NEON\bouncer-shots\<pass>\`.**
+
+### THE BOUNCER — THE PACKAGE, PART 1: SOUND, MUSIC, THE STREAK, SWIPE (Dec 14 — the owner's decisions after playing B2a-FIX 2 on his iPhone; the pass: docs/games/passes/bouncer-package-1.md)
+Why: "better than before, still kind of buggy … I like the way this game looks. I just don't know if it'll be fun." He can't judge fun in
+silence with guests who don't react. His notes: the gold wristband / tickets are hard to see; the troublemaker disappears too quick at the
+start; "the hand goes through the skateboard — it doesn't show it at all".
+- **B2a-FIX 3 becomes THE PACKAGE, in two parts:** **PART 1** sound, music, the streak feel, swipe, the troublemaker card, fixes ·
+  **PART 2** the guest reactions (let in: a cheer / fist pump, then through the door · turned away: a short argue (the round-3 taunt
+  clip) then storms off · the troublemaker caught: a big BUSTED, hands up) — keyed in Blender by Claude Code; Mixamo clips later only if
+  they look stiff. The owner judges fun after part 2. The memory fix (≤ ~120 MB decoded) moves to B2b.
+- **SWIPE:** swipe RIGHT = LET IN, LEFT = TURN AWAY (the same sides as the buttons); the guest follows the finger a little and tilts; past
+  the threshold the call commits, short of it the guest snaps back. A tap on a side still calls. Calls are unchanged for the engine.
+- **THE TROUBLEMAKER'S CARD** at the start stays until the player taps "GOT HIM" (min 1.5 s); the clock and the line start only after the
+  tap. Still a pure memory test after that: no reminder during the night. Letting him in shows the miss card WITH his picture from the
+  start ("BANNED TONIGHT").
+- **RULE CHANGES before guest 40 keep the same KIND of rule:** ONLY → ONLY, NO → NO (a different prop). A switch of kind only from guest
+  40, like FLIPPED.
+- **THE MUSIC** is the night bed (round 3's "Space City"), heard as if through the club door: muffled (low-passed, quiet) at streak ×1,
+  opening up and getting louder with each streak level, knocked back to muffled on a strike. A rule change and time-up duck it.
+- **THE STREAK YOU FEEL:** each streak level up → a streak sting, the rope glows hotter, the crowd gets louder; a strike → the thud, the
+  music drops back, the rope's glow dies down.
+- **Sound is polish:** the game plays the same silent; the site-wide mute is respected; iOS plays it (AAC .m4a from the WAVs; never
+  .ogg-only).
+- **Reaction / swipe / sound never change the engine's calls, clock or replay.**

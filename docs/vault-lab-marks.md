@@ -1,6 +1,6 @@
 # THE CARD LAB — the owner's marks (read this FIRST in the next VAULT pass)
 
-Exported 2026-12-15 02:19 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
+Exported 2026-12-15 04:27 UTC from https://www.neonspeakeasy.com by scripts/lab-export.mjs. APPROVE = ships as it is (the full card follows its strip) · FIX = rework it to the note · CUT = drop it. Unmarked = not looked at yet. CHANGED = a pass edited it after his mark (THE LAB 2.0 — it waits for his re-mark).
 
 | # | item | tier | mark | note | when | v |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -243,4 +243,6 @@ Exported 2026-12-15 02:19 UTC from https://www.neonspeakeasy.com by scripts/lab-
 | 248 | MISSING TIME (`card-gift-missingtime`) | legendary | APPROVE |  | 2026-12-12 13:04 UTC | v1 |
 | 249 | CLEVER GIRL · FULL CARD (`full-card-gift-clevergirl`) | legendary | APPROVE |  | 2026-12-12 13:04 UTC | v1 |
 | 250 | MISSING TIME · FULL CARD (`full-card-gift-missingtime`) | legendary | APPROVE |  | 2026-12-12 13:04 UTC | v1 |
+| 251 | SAY CHEESE (`card-gift-cheese`) | legendary | APPROVE |  | 2026-12-15 04:09 UTC | v1 |
+| 252 | SAY CHEESE · FULL CARD (`full-card-gift-cheese`) | legendary | APPROVE |  | 2026-12-15 04:10 UTC | v1 |
 | 208 | HORSESHOE (`emb-horseshoe`) | uncommon | APPROVE |  | 2026-11-15 22:10 UTC | v2 |
