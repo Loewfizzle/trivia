@@ -180,10 +180,16 @@ test('THE MATCH on v3: the podium settles at the LAST out — never at 6:00 + th
   const g0 = S3 + 60000, playAt = g0 + GO_LEAD_MS, code = 'LAST', m = 'lm';
   const game = { id: 'jaywalk', matchId: m, mode: 'match', phase: 'play', participants: { a: true, b: true }, seed: seedOf(code, m, g0), playAt, g0, phaseStartAt: playAt };
   // A is out (its end), B is still hopping at 7:00 — a chunk 1 s ago
-  const live = { runs: { a: { go: g0, cv: 3, c: { 0: { s: 'U9', at: playAt + 1000 } }, e: playAt + 2000 }, b: { go: g0 + 100, cv: 3, c: { 0: { s: 'U9', at: playAt + 419000 } } } } };
+  // (JAYWALK — THE LOCKDOWN, C4: B's run is a REAL one — the planner on the match's own course to 7:00, every hop arriving on its clock — the
+  //  podium + the server now ask THE REPLAY too: a single hop at tick 9 landing at 6:59 was a run cut behind the clock, never a live one)
+  const course = createCourse(game.seed, { cv: 3 }), run = createRun({ seed: game.seed, mode: 'match', cv: 3 });
+  const blog = playLog(run, course, steadyBot({ seed: 'b7', horizon: 240, budget: 4000 }), 419 * 60);
+  assert.ok(!isOver(run), 'B is still in at 6:59');
+  const live = { runs: { a: { go: g0, cv: 3, c: { 0: { s: 'U9', at: playAt + 1000 } }, e: playAt + 2000 }, b: { go: g0 + 100, cv: 3, c: chunksOf(blog, playAt) } } };
+  assert.ok(Object.values(live.runs.b.c).at(-1).at > playAt + 410000, 'B\'s last chunk: seconds ago');
   const online = { a: true, b: true };
   assert.equal(nextStep(game, { now: playAt + 420000, live, code, online }), null, '7:00, B still in: no podium (v2 would have ended at 6:09)');
-  const P = nextStep(game, { now: playAt + 419000 + 18000 + 10, live, code, online });
+  const P = nextStep(game, { now: Object.values(live.runs.b.c).at(-1).at + 18000 + 10, live, code, online });
   assert.equal(P && P.phase, 'final', 'B silent past the idle rule (out by then) → the podium');
   const lastResort = nextStep(game, { now: playAt + 1800000 + 9001, live: { runs: { ...live.runs, b: { ...live.runs.b, c: { 0: { s: 'U9', at: playAt + 1800000 } } } } }, code, online });
   assert.equal(lastResort && lastResort.phase, 'final', 'THE CEILING + the grace: the last resort');

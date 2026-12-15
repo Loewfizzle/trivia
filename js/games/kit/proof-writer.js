@@ -4,21 +4,7 @@
 export const STALL_MS = 1500, STALL_FLUSH_MS = 1000, LATE_TRIES = 3, END_TRIES = 5, GIVE_UP_MS = 90_000;
 export const RETRY_MS = Object.freeze([400, 800, 1600, 3000]);
 
-/**
- * createProofWriter({ count, pack, entriesOf, chunkMax, chunks, flushMs, left, onLate, onDead, io, pipe })
- *   count()          the moves logged so far (taps / hops)
- *   pack(a, b)       the chunk string of the moves [a, b)
- *   entriesOf(c)     a node's `c` as the SERVER holds it → how many moves it holds, −1 = broken (a hole, a bad chunk)
- *   chunkMax, chunks the rules' bounds: a chunk's length, the number of chunks
- *   flushMs()        new moves go up this often (a match: at once; a solo run: once a second)
- *   left()           this phone's mirror says the match moved on (the host's word — never a reason to drop a move by itself)
- *   gone()           THE FREEFALL CITY PASS — this phone has LEFT the room (its own leave; never a kick — THE RUN HOLD): nothing more is sent
- *                    (a queued chunk after the room would only be refused — THE LATE PROOF CHUNK); the moves are given up ('dropped')
- *   onLate(why)      'seen' = about to write although left() (the view makes the refusal EXPECTED) · 'dropped' = the moves were given up
- *   onDead(why)      the log can not be completed any more ('hole' — a chunk is missing behind a later one; 'refused' — GIVE_UP_MS of refusals)
- *   io               { now(), timer(fn, ms), chunk(i, s) → Promise, end(payload) → Promise, read() → Promise<the node's `c`> }
- * → { reset({ sent, next, verify }), flush(force), end(payload), close(), state(), owes(), settled() }
- */
+/** createProofWriter({ count, pack, entriesOf, chunkMax, chunks, flushMs, left, onLate, onDead, io, pipe }) … */
 export function createProofWriter({ count, pack, entriesOf, chunkMax, chunks, flushMs, left = () => false, gone = () => false, onLate = () => {}, onDead = () => {}, io, pipe = false }) {
   let sent = 0, acked = 0, next = 0, lastSend = -1e9, flights = [], rewind = null, verify = false, reading = false, retryAt = 0, tries = 0, lateTries = 0, failSince = 0;
   let dead = '', closed = false, endPayload = null, endState = 0, endTries = 0, armed = false, urgent = false, gen = 0;   // (endState: 0 none · 1 waiting · 2 in flight · 3 there · 4 given up)

@@ -25,8 +25,7 @@ export function logProblem(log, mode = 'solo', cv = 1) {
   const M = rulesOf(mode, cv);
   if (!M) return 'mode';
   if (!Array.isArray(log)) return 'log';
-  const E = M.cap || M.ceil || 0, cap = E ? Math.min(MAX_LOG, Math.floor(E / MIN_INPUT_GAP)) : MAX_LOG;
-  if (log.length > cap) return 'too long';
+  if (log.length > logCap(mode, cv)) return 'too long';
   for (let i = 0; i < log.length; i++) {
     const h = log[i];
     if (!h || typeof h !== 'object') return 'entry';
@@ -34,6 +33,22 @@ export function logProblem(log, mode = 'solo', cv = 1) {
     if (why) return why;
   }
   return null;
+}
+/** the most hops a log may hold (logProblem's 'too long') */
+export function logCap(mode = 'solo', cv = 1) {
+  const M = rulesOf(mode, cv), E = M ? M.cap || M.ceil || 0 : 0;
+  return E ? Math.min(MAX_LOG, Math.floor(E / MIN_INPUT_GAP)) : MAX_LOG;
+}
+/** THE LOCKDOWN (C3): more hops than `cap`? — counted from the hop letters (U D L R), never joined or unpacked */
+export function hopsOver(c, cap) {
+  if (!c || typeof c !== 'object') return false;
+  let n = 0;
+  for (const k in c) {
+    const s = chunkStr(c[k]);
+    if (s == null) continue;
+    for (let i = 0; i < s.length; i++) { const x = s.charCodeAt(i); if ((x === 85 || x === 68 || x === 76 || x === 82) && ++n > cap) return true; }   // (U D L R)
+  }
+  return false;
 }
 export const seedProblem = seed => (typeof seed !== 'string' || !seed || seed.length > SEED_MAX ? 'seed' : null);
 

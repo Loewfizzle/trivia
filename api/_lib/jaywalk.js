@@ -4,11 +4,11 @@
 // server's own result; a phone's claimed lanes are never read.
 // WIRED: /api/report counts a SOLO run only from jaywalkSolo (H3) and a MATCH only from jaywalkMatch (H4) — the proof nodes
 // rooms/{CODE}/jw/{matchId}/{uid} read by the server (GO's server time → the course; the chunks → the log + its clock).
-import { judgeRun, seedProblem, logFromChunks, chunkTimes } from '../../js/games/jaywalk/replay.js';
+import { judgeRun, seedProblem, logFromChunks, chunkTimes, hopsOver, logCap } from '../../js/games/jaywalk/replay.js';
 import { MODES } from '../../js/games/jaywalk/tuning.js';
-import { seedOf, matchStart, scoreNode, scoreCalls, featsOf, matchVersion, nodeVersion } from '../../js/games/jaywalk/logic.js';
+import { seedOf, matchStart, scoreNode, scoreCalls, featsOf, matchVersion, nodeVersion, CHUNKS_PER_SEC } from '../../js/games/jaywalk/logic.js';
 import { versionAt, setCvSwitch, setCv3Switch, cvOf } from '../../js/games/jaywalk/versions.js';
-import { onTime, goOf } from '../../js/core/proof.js';
+import { onTime, goOf, overChunkCeiling } from '../../js/core/proof.js';
 import { holdStats, tooPerfect, tooFar, HOLD_MIN_LANES } from '../../js/games/jaywalk/hold.js';
 import { hopsOf, copyPairs, laterOf } from '../../js/games/jaywalk/copycat.js';
 
@@ -53,6 +53,10 @@ export function verifyRun({ seed, mode = 'solo', log, go = null, times = null, f
  */
 export function verifyNode({ code, matchId, node } = {}) {
   if (!node || typeof node !== 'object' || !(Number(node.go) > 0)) return { ok: false, why: 'no go' };
+  // (JAYWALK — THE LOCKDOWN, C3: THE CHUNK CEILING at the top — the match path's own (logic.js#scoreNode) — then the log's length from its
+  //  hop letters: both before a byte is joined or unpacked)
+  if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };
+  if (hopsOver(node.c, logCap('solo'))) return { ok: false, why: 'too long' };   // (solo has no end tick on any version: MAX_LOG)
   const log = logFromChunks(node.c), times = chunkTimes(node.c);
   if (!log || !times) return { ok: false, why: 'chunks' };
   // (J2: the course version in force at its GO, checked against the node's own `cv` — none on v2 = an old-code phone: refused, its grace closed Nov 27)

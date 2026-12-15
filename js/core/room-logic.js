@@ -229,7 +229,7 @@ export const GAME_ON_LINE = 'A GAME IS STILL ON — WAIT FOR ITS END';
 export function staleProofPaths(trees, keep = [], lock = null) {
   const k = new Set(keep.filter(Boolean)), out = {}, L = lock && new Set(lock.nodes || []), RL = lock && new Set(lock.reportNodes || []);
   for (const [node, t] of Object.entries(trees || {})) if (t && typeof t === 'object') for (const m of Object.keys(t)) {
-    if (k.has(m) || (L && L.has(node) && !proofUnlocked(t[m], lock.uid, lock.now))) continue;   // (THE LIVE LOCK: the rules would refuse it — and one refused path takes the whole prune down)
+    if (k.has(m) || (L && L.has(node) && !proofUnlocked(t[m], lock.uid, lock.now, proofLockMs(node)))) continue;   // (JAYWALK's `jw`: 35 min)   // (THE LIVE LOCK: the rules would refuse it — and one refused path takes the whole prune down)
     if (RL && RL.has(node) && reportLocked(lock.night && lock.night[m], lock.now)) continue;
     out[`${node}/${m}`] = null;
   }
@@ -243,6 +243,11 @@ export function staleProofPaths(trees, keep = [], lock = null) {
  * with the room. PURE: `lock` = { nodes: the locked proof nodes, uid: the host, now: the server's time } → only what the rules allow.
  */
 export const PROOF_LOCK_MS = 600_000;
+/** JAYWALK — THE LOCKDOWN (B4, Dec 15): JAYWALK v3 has no match cap (THE CEILING: 30:00), so ITS tree is locked 35 min — a rival's run
+ *  is never deleted while it can still be going (the rules' `jw/$match` says 2100000). The other proof games end inside 10 min. */
+export const JW_PROOF_LOCK_MS = 2_100_000;
+/** the lock of one proof node ('jw' …) or one game ('jaywalk' …) */
+export const proofLockMs = k => (k === 'jw' || k === 'jaywalk' ? JW_PROOF_LOCK_MS : PROOF_LOCK_MS);
 /** THE REPORT LOCK (BEFORE-LAUNCH — the rules' prism / oc / ocm {match}): a host-graded match's boards stay PROOF_LOCK_MS after its night record (docs/match-kit.md) */
 export const REPORT_LOCK_NODES = Object.freeze(['prism', 'oc', 'ocm']);
 export const reportLocked = (night, now) => !!night && typeof night.at === 'number' && night.at > now - PROOF_LOCK_MS - PROOF_LOCK_SLACK_MS;
@@ -252,9 +257,9 @@ export const PROOF_LOCK_SLACK_MS = 30_000;
  *  that match and deleted its live tree): a tree that carries THE STAMP (`t0` — core/proof.js: the server's time of its first write; every
  *  GO in it is within 5 s of it) unlocks by ITS STAMP's age, whoever the host is; a tree without one (before the re-publish, an old
  *  phone's) by the host's own GO, as before. The rules say the same (database.rules.json `jw/$match` · `hr/$match`). */
-export const proofUnlocked = (tree, uid, now) => {
+export const proofUnlocked = (tree, uid, now, lockMs = PROOF_LOCK_MS) => {
   const t0 = tree && typeof tree.t0 === 'number' ? tree.t0 : 0, go = t0 > 0 ? t0 : Number(tree && tree[uid] && tree[uid].go);
-  return go > 0 && go < now - PROOF_LOCK_MS - PROOF_LOCK_SLACK_MS;
+  return go > 0 && go < now - lockMs - PROOF_LOCK_SLACK_MS;
 };
 
 /** LAST MILE — THE LIGHTER MATCH SYNC (`liveTrees`): a proof tree mirrored IN PLACE — leaves re-read, `c` appended (its last two re-read);

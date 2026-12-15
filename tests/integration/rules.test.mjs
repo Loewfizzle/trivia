@@ -1703,8 +1703,10 @@ test('JAYWALK H1 + H3 + H4 — the jw proof node: GO once, write-once chunks eac
   const kept = (await get(ref(db('host'), N))).val();
   assert.ok(kept && kept.go > 0 && kept.c[0].s === 'U0U9' && Math.abs(kept.c[0].at - now()) < 60000 && kept.c[1].at >= kept.c[0].at && kept.e.l === 12, 'the just-finished match\'s node survives the next start');
   // (THE PROOF PASS: a leaf hangs on its player's OWN GO + 3 h — never on the game the host writes: a late chunk of the match before still lands)
-  await assertSucceeds(set(ref(db('p2'), `${N}/c/2`), C('U1')), 'the old match — its node still takes its own player — a late chunk');
-  await assertFails(set(ref(db('host'), `${N}/c/3`), C('U1')), '… never from anyone else');
+  // (JAYWALK — THE LOCKDOWN, C2: … never after that player's OWN end — p2 is out; the host, still in, sends his)
+  await assertFails(set(ref(db('p2'), `${N}/c/2`), C('U1')), 'C2: nothing after its own end (as hr / ff / sw)');
+  await assertSucceeds(set(ref(db('host'), `${R}/jw/mm1/host/c/0`), C('U1')), 'the old match — its node still takes its own player — a late chunk');
+  await assertFails(set(ref(db('p2'), `${R}/jw/mm1/host/c/1`), C('U1')), '… never from anyone else');
   await assertFails(update(ref(db('p2'), R), { 'jw/mm0': null }), 'a guest never prunes');
   await assertSucceeds(update(ref(db('host'), R), { 'jw/mm0': null }), 'the host prunes the match before the last (host.js#pruneProofs keeps [mm1, mm2])');
   await assertFails(set(ref(db('host'), `${R}/jw/mm1`), { x: 1 }), 'the host only ever deletes');
@@ -2264,8 +2266,8 @@ test("HIGH RISE S4B — THE LIVE LOCK: the host never deletes a proof tree his o
     const room = playingRoom('play'), MIN = 60000;
     room.rooms[CODE].game = { id: gid, matchId: 'mm1', phase: 'play', participants: { host: true, p2: true }, playAt: now() - 5000, seed: 's', mode: 'match' };
     room.rooms[CODE][node] = {
-      mold: { host: { go: now() - 11 * MIN }, p2: { go: now() - 11 * MIN } },
-      myoung: { host: { go: now() - 9 * MIN }, p2: { go: 5 } },
+      mold: { host: { go: now() - OLD_AT(node) }, p2: { go: now() - OLD_AT(node) } },
+      myoung: { host: { go: now() - YOUNG_AT(node) }, p2: { go: 5 } },
       mnohost: { p2: { go: 1 } },
     };
     await seed(room);
@@ -2393,14 +2395,17 @@ function proofRoom(gid, mid = 'mat1', phase = 'play', extra = {}) {
 }
 /** THE CONSOLE FIX — THE TREE CAP: the phone's stamp = the tree's `t0` + the room's next tree count (`pt`), ONE update — exactly
  *  kit/proof-io.js#stampT0's write (`n` = the count it claims; default: the room's count + 1, read as that phone) */
-async function stampAt(d, path, { n = null } = {}) {
+async function stampAt(d, path, { n = null, mark = true } = {}) {
   const [, code, node, m] = path.split('/'), room = `rooms/${code}`;
   let cur = n != null ? n - 1 : 0;
   if (n == null) { try { cur = Number((await get(ref(d, `${room}/pt/n`))).val()) || 0; } catch { cur = 0; } }
-  return update(ref(d, room), { [`${node}/${m}/t0`]: serverTimestamp(), pt: { n: cur + 1, m, g: node } });
+  // (JAYWALK — THE LOCKDOWN, B4: + the match id's mark `pm/{m}` in the same write, as kit/proof-io.js#stampT0 sends it; `mark: false` = the old shape)
+  return update(ref(d, room), { [`${node}/${m}/t0`]: serverTimestamp(), pt: { n: cur + 1, m, g: node }, ...(mark ? { [`pm/${m}`]: serverTimestamp() } : {}) });
 }
 const chunkOf = s => ({ s, at: serverTimestamp() });
 const MIN = 60000;
+/** JAYWALK — THE LOCKDOWN (B4): a tree's age past / inside its node's host-delete lock (jw 35 min, the others 10) */
+const OLD_AT = node => (node === 'jw' ? 36 : 11) * MIN, YOUNG_AT = node => (node === 'jw' ? 34 : 9) * MIN;
 
 test('THE PROOF PASS — THE STAMP t0 (jw + hr): the tree\'s FIRST write, the SERVER\'s time, once, by a seated un-kicked player of THAT match, only in the GO window; never moved, never deleted by a player', async () => {
   for (const [gid, node] of PROOF_GAMES) {
@@ -2504,7 +2509,7 @@ test('THE PROOF PASS — hole (a) THE LEAF WRITES (jw + hr): a chunk, the end, t
     await assertFails(set(ref(db('p2'), `${N}/c/${i}`), { s, at: now() - 5000 }), `${node}: its time still the server's`);
     await assertSucceeds(set(ref(db('p2'), `${N}/e`), end), `${node}: the end lands too (kicked, the game gone)`);
     await assertSucceeds(update(ref(db('p2'), `${N}/k`), { w: 'host', at: serverTimestamp() }), `${node}: … and the call`);
-    if (node === 'hr') await assertFails(set(ref(db('p2'), `${N}/c/${i}`), chunkOf(s)), 'hr: nothing after its own end, as before');
+    await assertFails(set(ref(db('p2'), `${N}/c/${i}`), chunkOf(s)), `${node}: nothing after its own end (jw since THE LOCKDOWN, C2)`);
     // THE TIME BOUND: a leaf only within 3 h of its player's own GO
     const old = proofRoom(gid); old.rooms[CODE][node] = { mat1: { t0: now() - 181 * MIN, p2: { go: now() - 181 * MIN }, host: { go: now() - 181 * MIN } }, mat9: { t0: now() - 179 * MIN, p2: { go: now() - 179 * MIN, e: end }, host: { go: now() - 179 * MIN } } };
     await seed(old);
@@ -2521,7 +2526,7 @@ test('THE PROOF PASS — hole (a) THE LEAF WRITES (jw + hr): a chunk, the end, t
     await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${N}/e`), end));
     await assertFails(update(ref(db('p2'), `${N}/k`), { w: 'host', at: serverTimestamp() }), `${node}: no call 3 h after the GO`);
     await assertSucceeds(update(ref(db('p2'), `${R}/${node}/mat9/p2/k`), { w: 'host', at: serverTimestamp() }), `${node}: inside the 3 h a call lands`);
-    if (node === 'jw') await assertSucceeds(set(ref(db('p2'), `${R}/jw/mat9/p2/c/0`), chunkOf(s)), 'jw: inside the 3 h a chunk lands');
+    await assertSucceeds(set(ref(db('host'), `${R}/${node}/mat9/host/c/0`), chunkOf(s)), `${node}: inside the 3 h a chunk lands (a player still in — C2: never after its own end)`);
   }
 });
 
@@ -2529,10 +2534,10 @@ test('THE PROOF PASS — hole (b) THE PRE-DATED GO + THE LOCK BY THE STAMP (jw +
   for (const [gid, node] of PROOF_GAMES) {
     const room = proofRoom(gid);
     room.rooms[CODE][node] = {
-      mold: { t0: now() - 11 * MIN, p2: { go: now() - 11 * MIN + 900 } },                                           // (no GO of the host's in it: by the stamp it still goes)
-      myoung: { t0: now() - 9 * MIN, host: { go: now() - 9 * MIN + 100 }, p2: { go: now() - 9 * MIN + 400 } },
+      mold: { t0: now() - OLD_AT(node), p2: { go: now() - OLD_AT(node) + 900 } },                                           // (no GO of the host's in it: by the stamp it still goes)
+      myoung: { t0: now() - YOUNG_AT(node), host: { go: now() - YOUNG_AT(node) + 100 }, p2: { go: now() - YOUNG_AT(node) + 400 } },
       mat1: { t0: now() - 2000, host: { go: now() - 1900 }, p2: { go: now() - 1800, c: { 0: { s: 'x', at: now() - 900 } } } },
-      mfut: { t0: now() - 11 * MIN, host: { go: now() - 11 * MIN + 100 } },                                          // (THE PRE-DATED GO: written under a future id, 11 min ago)
+      mfut: { t0: now() - OLD_AT(node), host: { go: now() - OLD_AT(node) + 100 } },                                          // (THE PRE-DATED GO: written under a future id, 11 min ago)
     };
     await seed(room);
     const tree = m => `${R}/${node}/${m}`;
@@ -2663,7 +2668,7 @@ test('THE PROOF PASS — THE SWITCH-OVER IS OVER (jw + hr): an UNSTAMPED GO is R
     await assertFails(stampAt(db('p2'), `${T}/t0`), `${node} · a begun tree is never stamped`);
     await assertFails(set(ref(db('p2'), `${N}/go`), serverTimestamp()), `${node} · … and takes no second unstamped GO`);
     // … the host's prune (by his own GO's age) is still what the rules allow for a tree without a stamp
-    const pr = proofRoom(gid); pr.rooms[CODE][node] = { mold: { host: { go: now() - 11 * MIN }, p2: { go: now() - 11 * MIN } }, myoung: { host: { go: now() - 9 * MIN }, p2: { go: 5 } }, mnohost: { p2: { go: 1 } } };
+    const pr = proofRoom(gid); pr.rooms[CODE][node] = { mold: { host: { go: now() - OLD_AT(node) }, p2: { go: now() - OLD_AT(node) } }, myoung: { host: { go: now() - YOUNG_AT(node) }, p2: { go: 5 } }, mnohost: { p2: { go: 1 } } };
     await seed(pr);
     await assertSucceeds(remove(ref(db('host'), `${R}/${node}/mold`)), `${node} · a tree with no stamp: by the host's own GO, as before`);
     await assertFails(remove(ref(db('host'), `${R}/${node}/myoung`)), `${node} · … 9 min: it stays`);
@@ -2733,8 +2738,13 @@ test('THE CONSOLE FIX — THE TREE CAP (jw + hr): the stamp only WITH the room\'
     await before.seed(proofRoom(gid));
     // (HIGH RISE DAILY B: the owner RE-PUBLISHED since (e532904a — the fixture = the published rules, THE CONSOLE FIX's counter in it): this
     //  case follows the fixture — before the publish the combined stamp is refused + the plain one lands; after it the combined one lands)
-    if (/"pt"/.test(published)) await assertSucceeds(stampAt(before.db('p2'), `${T}/t0`), `${node} · the published rules (re-published: they know the counter): the combined stamp lands`);
-    else {
+    // (JAYWALK — THE LOCKDOWN, B4: the stamp now carries the match id's mark `pm/{m}` — rules published before it refuse the marked write,
+    //  the phone's fallback (kit/proof-io.js#stampT0) sends the counter + stamp alone, as before; after the re-publish the marked one lands)
+    if (/"pm"/.test(published)) await assertSucceeds(stampAt(before.db('p2'), `${T}/t0`), `${node} · the published rules know the mark: the marked stamp lands`);
+    else if (/"pt"/.test(published)) {
+      await assertFails(stampAt(before.db('p2'), `${T}/t0`), `${node} · the published rules (no mark yet): the MARKED stamp is refused (expected, silent)`);
+      await assertSucceeds(stampAt(before.db('p2'), `${T}/t0`, { mark: false }), `${node} · … the fallback (the counter + the stamp, no mark) lands`);
+    } else {
       await assertFails(stampAt(before.db('p2'), `${T}/t0`), `${node} · the published rules: the counter is unknown — the combined stamp is refused (expected, silent)`);
       await assertSucceeds(set(ref(before.db('p2'), `${T}/t0`), TS), `${node} · … the fallback's plain stamp lands`);
     }
@@ -2746,6 +2756,65 @@ test('THE CONSOLE FIX — THE TREE CAP (jw + hr): the stamp only WITH the room\'
     await assertFails(set(ref(db('p2'), `${T}/t0`), TS), `${node} · a phone on the old code: its plain stamp is refused`);
     await assertFails(set(ref(db('p2'), `${T}/p2/go`), TS), `${node} · … and its GO`);
   }
+});
+
+// JAYWALK — THE LOCKDOWN (Dec 15 — the review's B4 + C2; docs/games/passes/jaywalk-lockdown.md): (B4) THE LOCK is 35 min for `jw` (JAYWALK v3
+// runs to THE CEILING, 30:00 — the review's p02: at 10:05 the host deleted a rival's LIVE tree), the other proof trees keep 10; A MATCH ID IS
+// STAMPED ONCE — the stamp's write carries the room's mark `pm/{matchId}` (written once, never deleted but with the room) and the counter
+// takes no stamp of an id already marked: a host who waits the lock out can never re-play the same match alone. (C2) `jw`'s chunk rule:
+// nothing after its own end, as the other three.
+test('JAYWALK — THE LOCKDOWN: B4 the jw lock is 35 min, a match id is stamped ONCE (all four trees); C2 no jw chunk after its own end', async () => {
+  for (const [gid, node] of [['jaywalk', 'jw'], ['highrise', 'hr'], ['freefall', 'ff'], ['sideways', 'sw']]) {
+    const T = m => `${R}/${node}/${m}`, TS = serverTimestamp();
+    // (a) THE MARK: the stamp only WITH it, the mark only WITH the stamp + the counter's step; once; never deleted or moved
+    await seed(proofRoom(gid));
+    await assertFails(stampAt(db('p2'), `${T('mat1')}/t0`, { mark: false }), `${node}: the stamp + the counter WITHOUT the mark — refused (the new rules)`);
+    await assertFails(set(ref(db('p2'), `${R}/pm/mat1`), TS), `${node}: the mark ALONE — refused`);
+    await assertFails(update(ref(db('p2'), R), { [`${node}/mat1/t0`]: TS, pt: { n: 1, m: 'mat1', g: node }, 'pm/mat2': TS }), `${node}: a mark naming another match — refused`);
+    await assertFails(update(ref(db('p2'), R), { [`${node}/mat1/t0`]: TS, pt: { n: 1, m: 'mat1', g: node }, 'pm/mat1': 5 }), `${node}: a mark that is not the server's time — refused`);
+    await assertSucceeds(stampAt(db('p2'), `${T('mat1')}/t0`), `${node}: the stamp + the counter + the mark, ONE write`);
+    assert.equal(typeof (await get(ref(db('host'), `${R}/pm/mat1`))).val(), 'number', `${node}: the room remembers the id`);
+    await assertFails(remove(ref(db('host'), `${R}/pm/mat1`)), `${node}: the host never deletes a mark`);
+    await assertFails(remove(ref(db('host'), `${R}/pm`)), `${node}: … nor the list`);
+    await assertFails(update(ref(db('host'), R), { pm: null }), `${node}: … nor in an update`);
+    await assertFails(set(ref(db('host'), `${R}/pm/mat1`), TS), `${node}: … nor moves it`);
+    // (b) THE RE-STAMP (the review's p02 E1): the host deletes the tree once its lock is over (the admin stands in for the wait) and
+    //     stamps the SAME match id again → refused, so no GO either; another id stamps as ever
+    await env.withSecurityRulesDisabled(ctx => remove(ref(ctx.database(), T('mat1'))));
+    await assertFails(stampAt(db('host'), `${T('mat1')}/t0`), `${node}: THE SAME MATCH ID stamped again — refused`);
+    await assertFails(stampAt(db('host'), `${T('mat1')}/t0`, { mark: false }), `${node}: … without the mark either`);
+    await assertFails(set(ref(db('host'), `${T('mat1')}/host/go`), TS), `${node}: … and no GO without the stamp`);
+    await env.withSecurityRulesDisabled(ctx => update(ref(ctx.database(), `${R}/game`), { matchId: 'mat2' }));
+    await assertSucceeds(stampAt(db('host'), `${T('mat2')}/t0`), `${node}: a NEW match id stamps as ever (the counter's next step)`);
+    assert.equal((await get(ref(db('host'), `${R}/pt/n`))).val(), 2);
+    // (c) THE LOCK's length: jw 35 min (10:05 and 34 min held — the review's attack), the others 10
+    const room = proofRoom(gid, 'mlive');
+    room.rooms[CODE][node] = {
+      m1005: { t0: now() - 10 * MIN - 5000, host: { go: now() - 10 * MIN - 4900 }, p2: { go: now() - 10 * MIN - 4800, c: { 0: { s: 'U0', at: now() - 10 * MIN } } } },
+      m34: { t0: now() - 34 * MIN, host: { go: now() - 34 * MIN + 100 } },
+      m36: { t0: now() - 36 * MIN, host: { go: now() - 36 * MIN + 100 } },
+    };
+    await seed(room);
+    if (node === 'jw') {
+      await assertFails(remove(ref(db('host'), T('m1005'))), 'jw: a rival\'s tree at 10:05 — HELD (the review\'s p02 C)');
+      await assertFails(update(ref(db('host'), R), { 'game/phase': 'final', [`jw/m1005`]: null }), 'jw: … the flip + the delete in one write (p02 C as sent)');
+      await assertFails(remove(ref(db('host'), T('m34'))), 'jw: 34 min — held');
+      await assertSucceeds(set(ref(db('p2'), `${T('m1005')}/p2/c/1`), chunkOf('U2')), 'jw: the rival\'s next chunk lands (p02 D)');
+    } else {
+      await assertSucceeds(remove(ref(db('host'), T('m1005'))), `${node}: 10:05 — its own 10-min lock is over (its match ended by 6:10)`);
+      await assertSucceeds(remove(ref(db('host'), T('m34'))), `${node}: 34 min — gone`);
+    }
+    await assertSucceeds(remove(ref(db('host'), T('m36'))), `${node}: 36 min — gone (past every lock)`);
+  }
+  // (C2) jw: no chunk after its own `e` — as hr / ff / sw (the server replays anyway: the review's drift, M4)
+  await seed(proofRoom('jaywalk'));
+  const N = `${R}/jw/mat1/p2`;
+  await assertSucceeds(stampAt(db('p2'), `${R}/jw/mat1/t0`), 'the stamp');
+  await assertSucceeds(set(ref(db('p2'), `${N}/go`), serverTimestamp()), 'GO');
+  await assertSucceeds(set(ref(db('p2'), `${N}/c/0`), chunkOf('U0U9')), 'a chunk');
+  await assertSucceeds(update(ref(db('p2'), N), { e: { l: 2, t: 40, w: 'car' } }), 'the end');
+  await assertFails(set(ref(db('p2'), `${N}/c/1`), chunkOf('Ul')), 'C2: a chunk AFTER its own end — refused');
+  await assertFails(update(ref(db('p2'), N), { 'c/1': chunkOf('Ul') }), 'C2: … in an update either');
 });
 
 // JAYWALK J2 — COURSE RULES v2: the proof node's `cv` (the course version — js/games/jaywalk/versions.js): the player's OWN node, written ONCE,

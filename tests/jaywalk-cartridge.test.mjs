@@ -13,6 +13,12 @@ import { checkCartridge } from '../js/games/contract.js';
 import { MARKS } from '../js/core/marks.js';
 import { MODES, TICK_HZ } from '../js/games/jaywalk/tuning.js';
 import { setCvSwitch } from '../js/games/jaywalk/versions.js';
+import { createRun, isOver } from '../js/games/jaywalk/engine.js';
+import { createCourse } from '../js/games/jaywalk/course.js';
+import { packLog } from '../js/games/jaywalk/replay.js';
+import { steadyBot } from '../js/games/jaywalk/bot.js';
+import { playLog } from '../scripts/jaywalk-humans.mjs';
+import { matchVersion } from '../js/games/jaywalk/logic.js';
 setCvSwitch(Infinity);   // (J2: these cases are the MATCH / SOLO LOGIC on v1 courses at test times past the real switch — the versions themselves: tests/jaywalk-versions.test.mjs + jaywalk-v2-agree.test.mjs)
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -73,7 +79,12 @@ test('THE STEP (pure): the count holds until THE FIRST GO\'s tick 0 → play (th
   assert.deepEqual(p1, { phase: 'play', phaseStartAt: go + GO_LEAD_MS, playAt: go + GO_LEAD_MS, seed: seedOf('ROOM', 'm1', go), g0: go }, 'tick 0 = the first GO + 2 s; the course = hash(code + matchId + that GO)');
   const g = { ...g0, ...p1 }, cap = capAt(g);
   // both still hopping right up to the cap (a chunk a moment ago): only THE MOTHERSHIP ends it
-  const busy = at => ({ a: { go, c: { 0: { s: 'U9', at } } }, b: { go, c: { 0: { s: 'U9', at } } } });
+  // (JAYWALK — THE LOCKDOWN, C4: the podium asks THE REPLAY too — "still hopping" = a REAL run: the planner on the match's own course, every
+  //  hop arriving on its clock, its last chunk at `at`; one hop at tick 9 landing at 5:59 was a run cut behind the clock, never a live one)
+  const cv = matchVersion(g), course = createCourse(g.seed, { cv }), run = createRun({ seed: g.seed, mode: 'match', cv });
+  const hops = playLog(run, course, steadyBot({ seed: 'busy', horizon: 240, budget: 4000 }), Math.floor((cap - 600 - g.playAt) * TICK_HZ / 1000));
+  assert.ok(!isOver(run), 'the planner is still in just before THE MOTHERSHIP');
+  const busy = at => { const c = {}; hops.forEach((h, i) => { c[i] = { s: packLog(hops.slice(0, i + 1), i), at: Math.min(at, g.playAt + Math.ceil(h.t * 1000 / TICK_HZ) + 100) }; }); return { a: { go, c }, b: { go, c } }; };
   assert.equal(nextStep(g, { now: cap + END_GRACE_MS - 1, live: { runs: busy(cap - 500) }, code: 'ROOM', online: { a: true, b: true } }), null);
   const p = nextStep(g, { now: cap + END_GRACE_MS, live: { runs: busy(cap - 500) }, code: 'ROOM', online: { a: true, b: true } });
   assert.equal(p.phase, 'final'); assert.ok(p.results.a && p.results.b);

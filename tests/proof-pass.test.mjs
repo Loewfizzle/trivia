@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GO_WINDOW_MS, LEAF_MS, RS_MS, CALL_UID_MAX, T0_KEY, firstGo, goOf, stampOf, onTime, goUids, inMatch, fullDraw } from '../js/core/proof.js';
-import { proofUnlocked, staleProofPaths, PROOF_LOCK_MS, PROOF_LOCK_SLACK_MS } from '../js/core/room-logic.js';
+import { proofUnlocked, staleProofPaths, proofLockMs, PROOF_LOCK_MS, PROOF_LOCK_SLACK_MS } from '../js/core/room-logic.js';
 import * as JW from '../js/games/jaywalk/logic.js';
 import * as HR from '../js/games/highrise/logic.js';
 
@@ -50,14 +50,15 @@ test('THE NUMBERS ARE THE RULES\' (database.rules.json `jw` + `hr`): the GO wind
     }
     assert.doesNotMatch(U.k.w['.validate'], /game\//, `${node}/k/w: the named player by THEIR OWN go — not the host's list`);
     assert.ok(U.k.w['.validate'].startsWith(`newData.isString() && newData.val().length <= ${CALL_UID_MAX} && newData.val().matches(/^[A-Za-z0-9]+$/) && `), `${node}/k/w: a uid's shape, bounded (THE FRESH-EYES REVIEW: it had no bound)`);
-    assert.ok(M['.write'].endsWith(`(!data.exists() || (data.child('t0').isNumber() ? data.child('t0').val() < now - ${PROOF_LOCK_MS} : (data.child(auth.uid).child('go').isNumber() && data.child(auth.uid).child('go').val() < now - ${PROOF_LOCK_MS})))`), `${node}: THE LOCK — by the stamp's age; a tree without one by the host's own GO, as before`);
+    const L = proofLockMs(node);   // (JAYWALK — THE LOCKDOWN, B4: `jw` 35 min — past THE CEILING's 30:00)
+    assert.ok(M['.write'].endsWith(`(!data.exists() || (data.child('t0').isNumber() ? data.child('t0').val() < now - ${L} : (data.child(auth.uid).child('go').isNumber() && data.child(auth.uid).child('go').val() < now - ${L})))`), `${node}: THE LOCK — by the stamp's age; a tree without one by the host's own GO, as before`);
   }
   const same = s => JSON.stringify(s).split('highrise').join('G').split('jaywalk').join('G').split("/hr/'").join("/N/'").split("/jw/'").join("/N/'").split("=== 'jw'").join("=== 'N'").split("=== 'hr'").join("=== 'N'");   // (THE CONSOLE FIX: + the tree counter's node name)
   const jw = RULES.jw.$match, hr = RULES.hr.$match;
-  assert.equal(same(jw.t0), same(hr.t0)); assert.equal(same(jw.$uid.go), same(hr.$uid.go)); assert.equal(same(jw['.write']), same(hr['.write'])); assert.equal(same(jw.$uid.k), same(hr.$uid.k)); assert.equal(same(jw.$uid.e['.write']), same(hr.$uid.e['.write']));
+  assert.equal(same(jw.t0), same(hr.t0)); assert.equal(same(jw.$uid.go), same(hr.$uid.go)); assert.equal(same(jw['.write']).split('2100000').join('600000'), same(hr['.write']), 'the same lock but its length (jw 35 min — THE LOCKDOWN, B4)'); assert.equal(same(jw.$uid.k), same(hr.$uid.k)); assert.equal(same(jw.$uid.e['.write']), same(hr.$uid.e['.write']));
   // (THE LOCKDOWN PASS — A4: each chunk rule ends with THE CHUNK CLOCK at its own game's rate — compared without it)
   const noClock = w => w.slice(0, w.indexOf(' && ($i.length === 1 ||'));
-  assert.equal(same(noClock(hr.$uid.c.$i['.write'])), `${same(noClock(jw.$uid.c.$i['.write'])).slice(0, -1)} && !root.child('rooms/' + $code + '/N/' + $match + '/' + $uid + '/e').exists()"`, 'hr alone: nothing after its own end (as before)');
+  assert.equal(same(noClock(hr.$uid.c.$i['.write'])), same(noClock(jw.$uid.c.$i['.write'])), 'both: nothing after its own end (jw since THE LOCKDOWN, C2 — the review\'s drift)');
   // the file Ben publishes = the repo's (the pass saves it: Downloads\NEON\database.rules.nov20-proof.json)
   assert.ok(Object.keys(RULES.jw.$match).includes('t0') && Object.keys(RULES.hr.$match).includes('t0'));
 });
@@ -70,6 +71,8 @@ test('THE LIVE LOCK reads the stamp (core/room-logic.js#proofUnlocked — the ho
   assert.equal(proofUnlocked({ host: { go: OLD }, p2: { go: now } }, 'host', now), true, 'no stamp (before the re-publish / an old phone): the host\'s own GO, as before');
   assert.equal(proofUnlocked({ host: { go: YOUNG } }, 'host', now), false); assert.equal(proofUnlocked({ p2: { go: OLD } }, 'host', now), false); assert.equal(proofUnlocked(null, 'host', now), false);
   assert.equal(proofUnlocked({ t0: 'x', host: { go: OLD } }, 'host', now), true, 'a stamp is a NUMBER — junk falls back to the GO (the rules: isNumber)');
-  const trees = { jw: { keep1: { t0: now }, old1: { t0: OLD, p2: { go: OLD } }, live1: { t0: YOUNG, host: { go: YOUNG } } }, hr: { old2: { host: { go: OLD } }, mine: { p2: { go: 1 } } }, prism: { p1: { a: 1 } } };
-  assert.deepEqual(Object.keys(staleProofPaths(trees, ['keep1'], { nodes: ['jw', 'hr'], uid: 'host', now })).sort(), ['hr/old2', 'jw/old1', 'prism/p1'], 'the prune: only what the rules will take');
+  // (JAYWALK — THE LOCKDOWN, B4: a `jw` tree 10.5 min old is HELD now — its lock is 35 min; 35.5 min → it goes)
+  const JOLD = now - proofLockMs('jw') - PROOF_LOCK_SLACK_MS - 1;
+  const trees = { jw: { keep1: { t0: now }, old1: { t0: OLD, p2: { go: OLD } }, gone1: { t0: JOLD, p2: { go: JOLD } }, live1: { t0: YOUNG, host: { go: YOUNG } } }, hr: { old2: { host: { go: OLD } }, mine: { p2: { go: 1 } } }, prism: { p1: { a: 1 } } };
+  assert.deepEqual(Object.keys(staleProofPaths(trees, ['keep1'], { nodes: ['jw', 'hr'], uid: 'host', now })).sort(), ['hr/old2', 'jw/gone1', 'prism/p1'], 'the prune: only what the rules will take');
 });

@@ -104,7 +104,9 @@ test('THE SPEED CHECK, BOTH WAYS: an honest run passes (a slow network too) · a
   assert.deepEqual(verifyNode({ code: CODE, matchId: M, node: nodeOf(h, { lag: 3000 }) }).result, phone);
   // AHEAD — a log from the future: the whole log uploaded the moment the run began (made in advance, or a sped-up game)
   const future = nodeOf(h, { clock: () => h.go + 500, lag: 0 });
-  assert.deepEqual(verifyNode({ code: CODE, matchId: M, node: future }), { ok: false, why: 'ahead of the clock' });
+  // (JAYWALK — THE LOCKDOWN, C3: THE CHUNK CEILING now stands at the top of the solo path, as on the match's — a whole log landing 0.5 s
+  //  after GO is refused by it first, before a byte is unpacked; the judge itself still calls the same log AHEAD — below)
+  assert.deepEqual(verifyNode({ code: CODE, matchId: M, node: future }), { ok: false, why: 'too many chunks' });
   // … a game run at DOUBLE speed (each tick takes half its time)
   const fast = nodeOf(h, { clock: t => h.go + msOf(t) / 2 });
   assert.deepEqual(verifyNode({ code: CODE, matchId: M, node: fast }), { ok: false, why: 'ahead of the clock' });
@@ -148,9 +150,9 @@ test('THE SERVER\'S OWN RESULT → THE SOLO BEST: only a match the server replay
   assert.deepEqual(extractMatch({ ...claim, sv: 1, participants: { [uid]: true, u2: true }, results: { [uid]: { l: 50, t: 5 }, u2: { l: 40, t: 5 } } }).rows[uid].rec, { 'jaywalk-solo': 50 }, 'H6A — YOUR BEST ANYWHERE: a counted MATCH run raises the same best');
   // a run from the future: refused → 0 lanes, named in `rejected`, EMPTY (no XP, no streak day)
   const bad = jaywalkSolo({ code: CODE, matchId: M, uid, node: nodeOf(h, { clock: () => h.go + 500, lag: 0 }) });
-  assert.equal(bad.v.ok, false); assert.deepEqual(bad.game.results[uid], { l: 0, t: 0, w: '', e: -1, bad: 'ahead of the clock' });
+  assert.equal(bad.v.ok, false); assert.deepEqual(bad.game.results[uid], { l: 0, t: 0, w: '', e: -1, bad: 'too many chunks' });   // (C3: the ceiling first)
   const exBad = extractMatch(bad.game);
-  assert.deepEqual(exBad.rows[uid].rec, {}); assert.equal(exBad.rows[uid].empty, 1); assert.deepEqual(exBad.rejected, [{ uid, board: 'jaywalk-solo', v: 'ahead of the clock' }]);
+  assert.deepEqual(exBad.rows[uid].rec, {}); assert.equal(exBad.rows[uid].empty, 1); assert.deepEqual(exBad.rejected, [{ uid, board: 'jaywalk-solo', v: 'too many chunks' }]);
   // a slowed run: counted to its cut (marked), never its full lanes
   const cut = jaywalkSolo({ code: CODE, matchId: M, uid, node: nodeOf(h, { clock: t => h.go + msOf(t) * 2 }) });
   assert.equal(cut.game.results[uid].cut, 1); assert.ok(cut.game.results[uid].l < h.live.lanes);

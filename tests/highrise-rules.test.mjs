@@ -137,7 +137,8 @@ test('THE LIVE LOCK (the rules gap jw + hr shared): the host deletes ONE match\'
     assert.equal(rules[node]['.write'], undefined, `${node}: the WHOLE node is never the host's to delete (it was — refused only by game/phase, which the host writes)`);
     const w = rules[node].$match['.write'];
     // (THE PROOF PASS, Nov 20: a tree that carries THE STAMP unlocks by ITS STAMP's age — tests/proof-pass.test.mjs; without one: his own GO, as S4B)
-    assert.ok(w.endsWith(" && (!data.exists() || (data.child('t0').isNumber() ? data.child('t0').val() < now - 600000 : (data.child(auth.uid).child('go').isNumber() && data.child(auth.uid).child('go').val() < now - 600000)))"), `${node}: THE LOCK — the stamp (or, without one, his own GO), 10 min, or a tree that is not there`);
+    const L = node === 'jw' ? 2100000 : 600000;   // (JAYWALK — THE LOCKDOWN, B4: JAYWALK's 35 min — tests/jaywalk-lockdown.test.mjs)
+    assert.ok(w.endsWith(` && (!data.exists() || (data.child('t0').isNumber() ? data.child('t0').val() < now - ${L} : (data.child(auth.uid).child('go').isNumber() && data.child(auth.uid).child('go').val() < now - ${L})))`), `${node}: THE LOCK — the stamp (or, without one, his own GO), 10 min (jw 35), or a tree that is not there`);
     assert.ok(w.includes(`newData.parent().parent().child('game/id').val() === '${gid}'`) && w.includes('!newData.exists()') && w.includes("/meta/hostId').val() === auth.uid"), `${node}: … on top of what it always asked (the host, a delete, not the live match)`);
     for (const leaf of ['go', 'c', 'e', 'k']) assert.ok(rules[node].$match.$uid[leaf], `${node}/${leaf} untouched`);
   }
@@ -152,13 +153,14 @@ test('THE LIVE LOCK (the rules gap jw + hr shared): the host deletes ONE match\'
   const NOW = 1_800_000_000_000, old = NOW - PROOF_LOCK_MS - PROOF_LOCK_SLACK_MS - 1, young = NOW - PROOF_LOCK_MS;   // (young = old enough for the rules, NOT for the phone's clock: the slack)
   assert.equal(proofUnlocked({ h: { go: old } }, 'h', NOW), true); assert.equal(proofUnlocked({ h: { go: young } }, 'h', NOW), false);
   for (const t of [null, {}, { p: { go: old } }, { h: {} }, { h: { go: 0 } }, { h: { go: 'x' } }]) assert.equal(proofUnlocked(t, 'h', NOW), false, `no GO of the host's: never (${JSON.stringify(t)})`);
-  const trees = { jw: { a: { h: { go: old }, p: { go: old } }, b: { h: { go: young } }, c: { p: { go: old } }, keep: { h: { go: old } } }, hr: { d: { h: { go: old } }, e: { h: { go: NOW - 5000 } } }, prism: { f: { p: { st: 'out' } }, keep: {} }, oc: null };
-  assert.deepEqual(staleProofPaths(trees, ['keep'], { nodes: LOCKED_PROOF_NODES, uid: 'h', now: NOW }), { 'jw/a': null, 'hr/d': null, 'prism/f': null }, 'the held trees wait for a later start; the other games\' proofs as ever');
-  assert.deepEqual(staleProofPaths(trees, ['keep']), { 'jw/a': null, 'jw/b': null, 'jw/c': null, 'hr/d': null, 'hr/e': null, 'prism/f': null }, 'no lock named: as before (FR7 FIXES B\'s own test)');
+  const jold = NOW - 2100000 - PROOF_LOCK_SLACK_MS - 1;   // (JAYWALK — THE LOCKDOWN, B4: a jw tree goes only at 35 min)
+  const trees = { jw: { a: { h: { go: jold }, p: { go: old } }, a10: { h: { go: old } }, b: { h: { go: young } }, c: { p: { go: old } }, keep: { h: { go: old } } }, hr: { d: { h: { go: old } }, e: { h: { go: NOW - 5000 } } }, prism: { f: { p: { st: 'out' } }, keep: {} }, oc: null };
+  assert.deepEqual(staleProofPaths(trees, ['keep'], { nodes: LOCKED_PROOF_NODES, uid: 'h', now: NOW }), { 'jw/a': null, 'hr/d': null, 'prism/f': null }, 'the held trees wait for a later start (a jw tree at 10.5 min too); the other games\' proofs as ever');
+  assert.deepEqual(staleProofPaths(trees, ['keep']), { 'jw/a': null, 'jw/a10': null, 'jw/b': null, 'jw/c': null, 'hr/d': null, 'hr/e': null, 'prism/f': null }, 'no lock named: as before (FR7 FIXES B\'s own test)');
   const host = read('js/host.js'), again = read('js/games/kit/again.js');
   assert.ok(host.includes('const gone = staleProofPaths(trees, keep, { nodes: LOCKED_PROOF_NODES, uid: state.uid, now: serverNow(), reportNodes: REPORT_LOCK_NODES, night });'), 'host.js#pruneProofs asks with the lock');
   assert.ok(!host.includes('clearNewNodes(code)') && !host.includes('clearNewNodes(state.code)'), 'the proof nodes are never cleared whole (keepProof on every call)');
-  assert.ok(again.includes('const held = m => serverNow() - (endedAt.get(m) || 0) < PROOF_LOCK_MS + PROOF_LOCK_SLACK_MS;') && again.includes('pruneRuns(code, recent, m => pending(matchKey(code, m)) || held(m))'), 'PLAY AGAIN keeps a run inside the lock in its list — as a queued one');
+  assert.ok(again.includes('const held = m => serverNow() - (endedAt.get(m) || 0) < (lockOf.get(m) || PROOF_LOCK_MS) + PROOF_LOCK_SLACK_MS;') && again.includes("lockOf.set(g.matchId, g.id === 'jaywalk' ? JW_LOCK_MS : PROOF_LOCK_MS);") && again.includes('pruneRuns(code, recent, m => pending(matchKey(code, m)) || held(m))'), 'PLAY AGAIN keeps a run inside its game\'s lock in its list — as a queued one (JAYWALK 35 min)');
 });
 
 test('"+0 XP" SAYS WHY: it is the day\'s XP cap (THE SOLO LANE pays a streak day\'s first 4 solo runs — every solo game\'s; a room match stops at THE DAILY CEILING) — the WOULD COUNT line says DAILY CAP', async () => {

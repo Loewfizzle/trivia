@@ -30,18 +30,8 @@ function sortN(a, n) {
   for (let i = 1; i < n; i++) { const v = a[i]; let j = i - 1; while (j >= 0 && a[j] > v) { a[j + 1] = a[j]; j--; } a[j + 1] = v; }
 }
 
-/**
- * ZERO GARBAGE (HIGH RISE S4A FIX — the owner's iPhone: one stall a floor, the collector's): the rule is asked from a game's FRAME, so
- * it makes NOTHING while it runs — the samples live in two rings of numbers made once, a quantile is read off a scratch copy sorted in
- * place. (It used to copy + sort its 120 samples three times an asking, each with a comparator of its own.) The rule itself is unchanged.
- */
-/**
- * JAYWALK LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (opt-in: `createTiers({ quiet: () => bool })`; a game that doesn't ask keeps the rule
- * above, step for step). A tier change reallocates the canvas (+ the glow's targets): one big stall. With `quiet`, a step the rule DECIDES in
- * play is only remembered (the rule rests — one decision at a time) and made at the next quiet moment (the start line, a run's end, the final
- * screen: `quiet()` true — the game ticks there too). A still screen is never judged: its samples are dropped when play resumes, and a probe's
- * clock starts there (it compares play with play). `ask(t)` = a step from outside through the same queue; `set(t)` stays at once (a pin).
- */
+/** ZERO GARBAGE (HIGH RISE S4A FIX — the owner's iPhone: one stall a floor, the collector's): the rule is asked from a game's FRAME, so … */
+/** JAYWALK LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (opt-in: `createTiers({ quiet: () => bool })`; a game that doesn't ask keeps the rule … */
 export function createTiers({ apply, initial = 2, max = 2, window = 120, minSamples = 90, stutter = false, quiet = null } = {}) {
   let tier = initial, cool = 0, failed = -1, goodSince = 0, lastFrame = 0, capped = false;
   let probeOn = false, probeFrom = 0, probeP50 = 0, probeAt = 0;

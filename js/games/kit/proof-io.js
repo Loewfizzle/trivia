@@ -16,24 +16,26 @@ export const proofIo = path => ({
  *  Pinned equal to the rules by tests/console-fix.test.mjs. A run past it gets no stamp → no GO (HIGH RISE GO FIX: the old-code phones' grace is
  *  over): it plays UNPROVEN — a fresh room (BACK TO THE CITY → PLAY NOW) has its own 1,000. */
 export const TREE_CAP = 1000;
-/**
- * THE STAMP (core/proof.js): whoever GOes first stamps the match's tree — `t0`, the SERVER's time, once, only while the tree is empty
- * (the rules). A GO is then taken only within GO_WINDOW_MS of it, and the tree is locked for 10 min — nothing the host writes moves
- * either. THE CONSOLE FIX: the stamp + the room's tree counter (`pt` — THE TREE CAP) in ONE update; refused (the counter moved under it,
- * the tree begun, or the rules before THE CONSOLE FIX) → the plain stamp as before: a TRANSACTION, never applied locally. Every refusal is
- * EXPECTED and silent: another phone was first / began the tree, or the rules are not re-published yet (then GO works as before — the
- * fallback). → a Promise that settles once the stamp is decided — the GO goes up AFTER it (a GO first would make the tree "begun").
- */
+/** THE STAMP (core/proof.js): whoever GOes first stamps the match's tree — `t0`, the SERVER's time, once, only while the tree is empty … */
 export function stampT0(tree, label) {
   const path = `${tree}/t0`, [, code, node, m] = tree.split('/');
   expectRefusal(path, `${label} t0: the tree is already stamped or begun, or the rules are not re-published yet`, 8000, 'none');
   expectRefusal(`rooms/${code}/pt`, `${label} t0: the room's tree counter moved, or the rules are not re-published yet`, 8000, 'none');
+  expectRefusal(`rooms/${code}/pm/${m}`, `${label} t0: the match id is stamped already, or the rules are not re-published yet`, 8000, 'none');
   const plain = () => runTransaction(dbRef(path), cur => (cur == null ? serverTimestamp() : undefined), { applyLocally: false });
+  // (THE LOCKDOWN, B4 — A MATCH ID IS STAMPED ONCE: + its mark `pm/{m}`; the old rules refuse it → the old shape — docs/jaywalk.md)
+  const counter = n => ({ [`${node}/${m}/t0`]: serverTimestamp(), pt: { n, m, g: node } });
   return dbGet(dbRef(`rooms/${code}/pt/n`))
-    .then(snap => dbUpdate(dbRef(`rooms/${code}`), { [`${node}/${m}/t0`]: serverTimestamp(), pt: { n: (Number(snap.val()) || 0) + 1, m, g: node } }))
+    .then(snap => {
+      const n = (Number(snap.val()) || 0) + 1, room = dbRef(`rooms/${code}`);
+      const marked = () => dbUpdate(room, { ...counter(n), [`pm/${m}`]: serverTimestamp() }), old = () => dbUpdate(room, counter(n));
+      return OLD_STAMP.on ? old().catch(() => marked().then(() => { OLD_STAMP.on = false; })) : marked().catch(() => old().then(() => { OLD_STAMP.on = true; }));
+    })
     .catch(() => plain())
     .then(null, () => {});
 }
+/** the old rules refused the mark on this page: the old shape first */
+export const OLD_STAMP = { on: false };
 /**
  * GO (a MATCH): the stamp (if this phone is first), then this phone's own `go` — its proof of being there; the FIRST one to land is the
  * match's (core/proof.js#firstGo). A TRANSACTION, never applied locally (THE NODES ARE THE TRUTH: the mirror holds confirmed GOs only).

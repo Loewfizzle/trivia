@@ -43,15 +43,20 @@ for (const [name, D, L, M] of [['JAYWALK', JD, JL, JD], ['HIGH RISE', null, HL, 
       for (let i = 0; i < n; i++) {
         const u = `p${i}`, c = {};
         const chunks = Math.floor(rnd() * 5);
-        for (let j = 0; j < chunks; j++) c[j] = { s: 'x', at: g0 + 2000 + Math.floor(rnd() * 400_000) };
+        // (JAYWALK — THE LOCKDOWN, C4: half the JAYWALK nodes are REAL runs — a sideways hop a chunk in the first seconds, each landing on the
+        //  clock (the kid in, by the replay); the rest junk (a log the replay can never count: never live))
+        const real = M === JD && rnd() < 0.5;
+        for (let j = 0; j < chunks; j++) c[j] = real ? { s: (j % 2 ? 'R' : 'L') + (j ? 24 : 30).toString(36), at: g0 + 2000 + Math.round((30 + 24 * j) * 1000 / 60) + 120 } : { s: 'x', at: g0 + 2000 + Math.floor(rnd() * 400_000) };
         tree[u] = { go: g0 + (i ? Math.floor(rnd() * 4000) : 0), ...(rs ? { rs } : {}), ...(chunks ? { c } : {}), ...(rnd() < 0.3 ? { e: { l: 1 } } : {}) };
         online[u] = rnd() < 0.7;
       }
       const S = L.matchStart('ABCD', 'm1', tree), game = { mode: 'match', playAt: S.playAt, rs, participants: Object.fromEntries(Object.keys(tree).filter(u => u !== 't0').map(u => [u, true])) };
-      const now = g0 + Math.floor(rnd() * 480_000);
+      const now = g0 + Math.floor(rnd() * (M === JD && k % 4 === 0 ? 40_000 : 480_000));   // (C4: a quarter of JAYWALK's moments in the first 40 s — where its real runs are still in)
       const got = new Set(M.liveOf({ code: 'ABCD', matchId: 'm1', tree, now, online }).uids);
       for (const u of Object.keys(game.participants)) {
-        const want = now < cap(game) + (M === JD ? JL.END_GRACE_MS : HM.END_GRACE_MS) && !endedFor(game, tree[u], now, online[u]);
+        // (JAYWALK — THE LOCKDOWN, C4: the host's podium + the server both ask THE REPLAY too — director.js#replayEndedFor / liveOf's `ended`)
+        const replayed = M === JD && JL.replayOver({ seed: S.seed, node: tree[u], t0: S.playAt, from: S.g0, cv: JL.nodeVersion(tree[u], JL.matchVersion(S)) });
+        const want = now < cap(game) + (M === JD ? JL.END_GRACE_MS : HM.END_GRACE_MS) && !endedFor(game, tree[u], now, online[u]) && !replayed;
         assert.equal(got.has(u), want, `${u} at +${now - g0} ms`);
         if (want) live++; else ended++;
       }
@@ -139,6 +144,8 @@ test('THE TREE CAP (Group 3): the rules\' counter = the phones\' TREE_CAP; the s
   assert.match(rules.pt['.validate'], /child\('t0'\)\.val\(\) === now && !data\.parent\(\)/, '… only with a NEW stamp of a tree that did not exist');
   assert.equal(rules.pt['.write'], 'auth != null && newData.exists()', 'never deleted (the host can only close the whole room)');
   for (const n of ['jw', 'hr']) assert.ok(rules[n].$match.t0['.write'].includes("child('pt/m').val() === $match"), `${n}: the stamp needs the counter in the same write`);
-  assert.match(io, /pt: \{ n: \(Number\(snap\.val\(\)\) \|\| 0\) \+ 1, m, g: node \}/, 'the phone writes the next count with its stamp');
+  assert.match(io, /const n = \(Number\(snap\.val\(\)\) \|\| 0\) \+ 1/, 'the phone writes the next count with its stamp');
+  assert.match(io, /pt: \{ n, m, g: node \}/, '… the counter names the tree');
+  assert.match(io, /\[`pm\/\$\{m\}`\]: serverTimestamp\(\)/, 'JAYWALK — THE LOCKDOWN (B4): + the match id\'s mark in the same write (tests/jaywalk-lockdown.test.mjs)');
   assert.match(io, /\.catch\(\(\) => plain\(\)\)/, 'refused (the rules before THE CONSOLE FIX, a race) → the plain stamp as before');
 });

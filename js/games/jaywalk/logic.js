@@ -4,7 +4,9 @@ import { DEFAULT_SETTINGS, cleanSettings, chatLocked } from './meta.js';
 import { TICK_HZ, CLOCK, endTick } from './tuning.js';
 import { hashString } from '../../core/rng.js';
 import { CALL_MS, callBonus } from '../../core/playlist.js';
-import { judgeRun, logFromChunks, chunkTimes } from './replay.js';
+import { judgeRun, logFromChunks, chunkTimes, hopsOver, logCap, logProblem, clockProblem } from './replay.js';
+import { createRun, step, isOver } from './engine.js';
+import { createCourse } from './course.js';
 import { firstGo, onTime, goOf, inMatch, fullDraw, overChunkCeiling } from '../../core/proof.js';
 /** THE FIX PASS — S3 a: the most chunks a second this game's writer can send (a match: each move within CLOCK.flushMatchMs, stop-and-wait) */
 export const CHUNKS_PER_SEC = Math.ceil(1000 / CLOCK.flushMatchMs);
@@ -61,6 +63,8 @@ export const featsOf = r => Object.keys(r.feats || {}).filter(k => r.feats[k]).j
 export function scoreNode({ seed, mode, node, t0, from = null, until = null, out = null, cv = 1 }) {
   // (THE FIX PASS — S3 a: THE CHUNK CEILING before anything is unpacked — a node fatter than its own clock allows is a refused log)
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) { if (out) out.hops = 0; return { ...scoreNode({ seed, mode, node: null, t0, until, cv: cvOf(cv) }), bad: 'too many chunks' }; }
+  // (THE LOCKDOWN, C3: the log's length from its hop letters, before anything is unpacked)
+  if (node && (cv === 1 || cv === 2 || cv === 3) && hopsOver(node.c, logCap(mode, cv))) { if (out) out.hops = 0; return { ...scoreNode({ seed, mode, node: null, t0, until, cv: cvOf(cv) }), bad: 'too long' }; }
   const log = node && node.c != null ? logFromChunks(node.c) : [], times = node && node.c != null ? chunkTimes(node.c) : [];
   let j = log && times ? judgeRun({ seed, mode, log, go: t0, times, from, until, cv, end: (node && node.e) || null }) : { ok: false, why: 'chunks' }, bad = '';
   if (!j.ok) { bad = String(j.why || 'refused').slice(0, 24); j = judgeRun({ seed, mode, log: [], until, cv: cvOf(cv) }); }
@@ -70,6 +74,47 @@ export function scoreNode({ seed, mode, node, t0, from = null, until = null, out
   const sp = !bad && r.splits && r.splits.length ? r.splits : null;
   // (J2: + `cv` 2 — the course version the row was judged on, so its end line can rebuild the lane that hit them; a v1 row is unchanged)
   return { l: r.lanes, t: r.tick, w: r.cause || '', e: r.end, y: r.y, px: r.x, ...(r.taken ? { x: 1 } : {}), ...(f ? { f } : {}), ...(sp ? { sp } : {}), ...(j.cut ? { cut: 1 } : {}), ...(bad ? { bad } : {}), ...(cv === 2 || cv === 3 ? { cv } : {}) };
+}
+/** THE LOCKDOWN (C4 — docs/jaywalk.md "THE LOCKDOWN"): a node's chunks 0, 1, 2 … to the first one missing */
+function prefixOf(c) {
+  const out = {};
+  let n = 0;
+  if (c && typeof c === 'object') while (c[n] != null) { out[n] = c[n]; n++; }
+  return { c: out, n };
+}
+/** C4: when a player's proof last moved — its UNBROKEN log's newest chunk, else its GO, else tick 0 (a chunk past a hole never holds it live) */
+export function prefixSeen(node, playAt) {
+  let at = playAt || 0;
+  if (node && node.go > at) at = node.go;
+  const P = node ? prefixOf(node.c) : { n: 0 }, v = P.n ? P.c[P.n - 1] : null;
+  if (v && v.at > at) at = v.at;
+  return at;
+}
+/** C4: is this MATCH run over by THE SERVER's REPLAY of its own chunks? its `e` · a log that can never count · the kid out at (or before) its
+ *  last logged hop — replayed only to that hop (what follows is the time rule's). `memo` = the host's: the replay goes on where it stood */
+export function replayOver({ seed, node, t0, from = null, cv = 1, key = '' }, memo = null) {
+  if (!node || typeof node !== 'object') return false;
+  if (node.e) return true;
+  if (node.c == null) return false;
+  if (overChunkCeiling(node, CHUNKS_PER_SEC)) return true;
+  const P = prefixOf(node.c);
+  if (!P.n) return false;
+  if (cv !== 1 && cv !== 2 && cv !== 3) return true;
+  if (hopsOver(P.c, logCap('match', cv))) return true;
+  const log = logFromChunks(P.c), times = chunkTimes(P.c);
+  if (!log || !times) return true;
+  if (!log.length) return false;
+  if (logProblem(log, 'match', cv)) return true;
+  if (clockProblem(t0, times, { from, endBurst: 0 })) return true;   // (decided for good: the chunks are written once)
+  const until = log[log.length - 1].t + 1;
+  let st = memo ? memo.get(key) : null;
+  if (!st || st.seed !== seed || st.cv !== cv || st.i > log.length) st = { seed, cv, run: createRun({ seed, mode: 'match', cv }), course: createCourse(seed, { cv }), i: 0 };
+  const { run, course } = st;
+  let i = st.i;
+  while (!isOver(run) && run.t < until) { let d = ''; if (i < log.length && log[i].t === run.t) { d = log[i].d; i++; } step(run, course, d); }
+  st.i = i;
+  if (memo) memo.set(key, st);
+  return isOver(run);
 }
 /** … */
 export function scoreRun(game, node, now = null, code = '') {

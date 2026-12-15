@@ -1,6 +1,6 @@
 // JAYWALK — THE DIRECTOR (H1 + H4 — docs/jaywalk.md "THE MATCH"): the PURE host step. count (3 · 2 · 1) → play → final. THE GAME FRAME:
 // The long notes: docs/games/jaywalk-notes.md
-import { cleanSettings, modeOf, capAt, scoreRuns, scoreCalls, matchStart, startOf, seedOf, goBeforeGiveUp, COUNT_MS, END_GRACE_MS, NO_GO_MS, DROP_WAIT_MS } from './logic.js';
+import { cleanSettings, modeOf, capAt, scoreRuns, scoreCalls, matchStart, startOf, seedOf, goBeforeGiveUp, replayOver, prefixSeen, nodeVersion, matchVersion, COUNT_MS, END_GRACE_MS, NO_GO_MS, DROP_WAIT_MS } from './logic.js';
 import { liveGoers, onTime, GO_WINDOW_MS } from '../../core/proof.js';
 
 /** a kid nobody moves is out within this (the blackout: 8 lanes behind at the start + its 3 s wait — ≈ 16 s; ≤ 9 s later on) */
@@ -31,13 +31,7 @@ export function finalPatch(game0, runs, now, code) {
   return patch;
 }
 
-/**
- * JAYWALK FIXES + MATCH — S1 A SILENT PHONE (FREEFALL FIX B's, the owner's call: keep the idle rule + RE-SCORE): the podium was written
- * while a phone was silent (its presence still "online" after a hard drop) — when that player's END lands AFTER the final and before the
- * cap's grace is over, the host scores the match again from the nodes as they stand: `results` (+ the calls), written with `phase: 'final'`
- * so the night record is written again too (host.js#roomPatch); the podium's own moment (phaseStartAt / endAt) is kept. An end that
- * changes no row only marks itself seen. Only a podium that recorded its ends (`game.ends`) is ever re-scored — once per landing.
- */
+/** JAYWALK FIXES + MATCH — S1 A SILENT PHONE (FREEFALL FIX B's, the owner's call: keep the idle rule + RE-SCORE): the podium was written … */
 export function rescore(game, runs, now, code) {
   if (!game || game.mode === 'solo' || game.unproven || !game.ends || !game.results) return null;
   const cap = capAt(game);
@@ -52,13 +46,7 @@ export function rescore(game, runs, now, code) {
 }
 
 /** when a player's proof last moved (ms, a server time): their newest chunk's arrival, else their GO, else the match's tick 0 */
-export function lastSeen(game, node) {
-  let at = game.playAt;
-  if (node && node.go > at) at = node.go;
-  const c = node && node.c;
-  if (c) { let hi = -1; for (const k of Object.keys(c)) { const i = Number(k); if (i > hi) hi = i; } const v = hi >= 0 ? c[hi] : null; if (v && v.at > at) at = v.at; }
-  return at;
-}
+export const lastSeen = (game, node) => prefixSeen(node, game.playAt);   // (THE LOCKDOWN, C4)
 /** H4: has this player's run ended, as far as the room can tell? their own `e` — or a silence long enough that the kid is out AND (offline) … */
 export const endedFor = (game, node, now, online) => !!(node && node.e) || noRunFor(game, node, now) || now >= lastSeen(game, node) + IDLE_OUT_MS + (online ? 0 : DROP_WAIT_MS);
 /** JAYWALK FIXES + MATCH — S6 (b) (FREEFALL FIX B's): a phone with NO ON-TIME GO (a tab closed in the 3 · 2 · 1, a GO that came late) can
@@ -71,7 +59,22 @@ export const noRunFor = (game, node, now) => game.g0 > 0 && !onTime(node, game.g
 export function liveOf({ code, matchId, tree, now, online = null }) {
   const S = tree ? matchStart(code, matchId, tree) : null;
   if (!S) return { uids: [], until: 0 };
-  return liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ mode: 'match', playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
+  // (THE LOCKDOWN, C4: + THE REPLAY — a run it says is over is never live)
+  const ended = (u, node) => replayOver({ seed: S.seed, node, t0: S.playAt, from: S.g0, cv: nodeVersion(node, matchVersion(S)) });
+  return liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ mode: 'match', playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS, ended, seenAt: prefixSeen });
+}
+/** C4 — the host's side: each run's replay looked at again only when its log moved, at most once a REPLAY_LOOK_MS, from where it stood */
+export const REPLAY_LOOK_MS = 1000;
+const WATCH = new Map(), LOOK = new Map();
+export function replayEndedFor(game, node, uid, now) {
+  if (!game || !node || !(game.g0 > 0) || !game.seed) return false;
+  const key = `${game.matchId}/${uid}`, c = node.c, n = c && typeof c === 'object' ? Object.keys(c).length : 0, sig = `${n}`;
+  const was = LOOK.get(key);
+  if (was && (was.over || (was.sig === sig) || now - was.at < REPLAY_LOOK_MS)) return was.over;
+  if (LOOK.size > 64) for (const k of [...LOOK.keys()]) if (!k.startsWith(`${game.matchId}/`)) { LOOK.delete(k); WATCH.delete(k); }
+  const over = replayOver({ seed: game.seed, node, t0: game.playAt, from: game.g0, cv: nodeVersion(node, matchVersion({ g0: game.g0, playAt: game.playAt })), key }, WATCH);
+  LOOK.set(key, { sig, at: now, over });
+  return over;
 }
 
 /** → a patch, or null */
@@ -95,7 +98,8 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
     if (goBeforeGiveUp(game, S)) return { phase: 'play', phaseStartAt: S.playAt, playAt: S.playAt, seed: S.seed, g0: S.g0, unproven: null };
     return now >= game.playAt + UNPROVEN_MS ? finalPatch(game, runs, now, code) : null;
   }
-  const done = ids.length > 0 && ids.every(u => endedFor(game, runs[u], now, !online || !!online[u]));
+  // (THE LOCKDOWN, C4: … or THE REPLAY says it is over)
+  const done = ids.length > 0 && ids.every(u => endedFor(game, runs[u], now, !online || !!online[u]) || replayEndedFor(game, runs[u], u, now));
   return done ? finalPatch(game, runs, now, code) : null;
 }
 

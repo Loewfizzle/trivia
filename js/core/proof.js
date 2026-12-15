@@ -62,16 +62,8 @@ export function lastSeenAt(node, playAt) {
 }
 /** the soonest a report waits again (ms) · the longest (a live run sends a chunk at least every few seconds — the wait is re-asked) */
 export const LIVE_RETRY_MIN_MS = 2000, LIVE_RETRY_MAX_MS = 20_000;
-/**
- * THE LIVE RUNS of a proof match — the on-time GOs whose run has NOT ended as far as the database can tell: no `e`, its proof moved within
- * `idleMs` (+ `dropMs` while its player is offline — THE DROPPED SIGNAL) and the cap (+ `graceMs`) not yet passed. EXACTLY the host's own
- * "has it ended?" rule (director.js#endedFor — both games): an honest host writes `final` only once this is empty, so an honest match never
- * waits for it. NEVER FOREVER: past `capAt + graceMs` nothing is live (a modified rival who keeps writing can stall a report to the cap,
- * never past it); a dead phone idles out like it always did.
- * `tree` = { uid: node, t0 } · `online` = { uid: bool } (null = everyone online) · → { uids, until } (`until`: when the soonest of them
- * would end with no new chunk — the server's retryAfter)
- */
-export function liveGoers(tree, { now, online = null, playAt, capAt, idleMs, dropMs = 0, graceMs = 0 }) {
+/** THE LIVE RUNS of a proof match — the on-time GOs whose run has NOT ended as far as the database can tell: no `e`, its proof moved within … */
+export function liveGoers(tree, { now, online = null, playAt, capAt, idleMs, dropMs = 0, graceMs = 0, ended = null, seenAt = lastSeenAt }) {
   const uids = [];
   let until = 0;
   const g0 = firstGo(tree);
@@ -79,8 +71,8 @@ export function liveGoers(tree, { now, online = null, playAt, capAt, idleMs, dro
   for (const u in tree) {
     const node = tree[u];
     if (!onTime(node, g0) || node.e != null) continue;
-    const end = Math.min(capAt + graceMs, lastSeenAt(node, playAt) + idleMs + (online && !online[u] ? dropMs : 0));
-    if (now < end) { uids.push(u); if (!until || end < until) until = end; }
+    const end = Math.min(capAt + graceMs, seenAt(node, playAt) + idleMs + (online && !online[u] ? dropMs : 0));
+    if (now < end && !(ended && ended(u, node))) { uids.push(u); if (!until || end < until) until = end; }
   }
   return { uids, until };
 }

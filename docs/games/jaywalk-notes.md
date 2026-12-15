@@ -66,6 +66,21 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 // JAYWALK 120 ms, HIGH RISE 150 ms: the review's "× 2" would refuse an honest fast match), so an honest phone can never reach it.
 ```
 
+### before `export function liveGoers(tree, { now, online = null, playAt, capAt, idleMs, dropMs = 0, g`
+
+```js
+/**
+ * THE LIVE RUNS of a proof match — the on-time GOs whose run has NOT ended as far as the database can tell: no `e`, its proof moved within
+ * `idleMs` (+ `dropMs` while its player is offline — THE DROPPED SIGNAL) and the cap (+ `graceMs`) not yet passed. EXACTLY the host's own
+ * "has it ended?" rule (director.js#endedFor — both games): an honest host writes `final` only once this is empty, so an honest match never
+ * waits for it. NEVER FOREVER: past `capAt + graceMs` nothing is live (a modified rival who keeps writing can stall a report to the cap,
+ * never past it); a dead phone idles out like it always did.
+ * `tree` = { uid: node, t0 } · `online` = { uid: bool } (null = everyone online) · → { uids, until } (`until`: when the soonest of them
+ * would end with no new chunk — the server's retryAfter)
+ * THE LOCKDOWN (C4): `ended(uid, node)` = the game's REPLAY says it is over · `seenAt(node, playAt)` = its own "last moved"
+ */
+```
+
 ## js/core/splits.js
 
 ### the header
@@ -307,6 +322,18 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 // (THE PROOF PASS — A HOST HICCUP AT GO (HIGH RISE's REVIEW FIX A, SHOULD 1, ported): a FIRST GO the server stamped before this host
 //  gave up = a hiccup of the host's, not a match without proof: the unproven mark is taken back and the match runs on the GO's
 //  course + tick 0 — the phones' own startOf already does. A GO stamped after the give-up never moves a match on its stand-in.)
+```
+
+### before `export function rescore(game, runs, now, code) {`
+
+```js
+/**
+ * JAYWALK FIXES + MATCH — S1 A SILENT PHONE (FREEFALL FIX B's, the owner's call: keep the idle rule + RE-SCORE): the podium was written
+ * while a phone was silent (its presence still "online" after a hard drop) — when that player's END lands AFTER the final and before the
+ * cap's grace is over, the host scores the match again from the nodes as they stand: `results` (+ the calls), written with `phase: 'final'`
+ * so the night record is written again too (host.js#roomPatch); the podium's own moment (phaseStartAt / endAt) is kept. An end that
+ * changes no row only marks itself seen. Only a podium that recorded its ends (`game.ends`) is ever re-scored — once per landing.
+ */
 ```
 
 ## js/games/jaywalk/engine.js
@@ -944,6 +971,19 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 //  still lands in the winner's window. A turn order was tried and cost every other phone's GO a round trip: not worth it)
 ```
 
+### before `export function stampT0(tree, label) {`
+
+```js
+/**
+ * THE STAMP (core/proof.js): whoever GOes first stamps the match's tree — `t0`, the SERVER's time, once, only while the tree is empty
+ * (the rules). A GO is then taken only within GO_WINDOW_MS of it, and the tree is locked for 10 min — nothing the host writes moves
+ * either. THE CONSOLE FIX: the stamp + the room's tree counter (`pt` — THE TREE CAP) in ONE update; refused (the counter moved under it,
+ * the tree begun, or the rules before THE CONSOLE FIX) → the plain stamp as before: a TRANSACTION, never applied locally. Every refusal is
+ * EXPECTED and silent: another phone was first / began the tree, or the rules are not re-published yet (then GO works as before — the
+ * fallback). → a Promise that settles once the stamp is decided — the GO goes up AFTER it (a GO first would make the tree "begun").
+ */
+```
+
 ## js/games/kit/proof-writer.js
 
 ### the header
@@ -967,6 +1007,26 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 //     the line is back, as they always did (THE DROPPED SIGNAL: the judge wants a burst, each chunk less late than the one before).
 //   · THE END goes up only behind the last chunk's acknowledgement (HIGH RISE's rules take no chunk once `e` is there).
 // `pipe` (JAYWALK's DAILY — its own node, its own rules: unreadable, nothing after its end): the old way — every chunk at once, none again.
+```
+
+### before `export function createProofWriter({ count, pack, entriesOf, chunkMax, chunks, flushMs, lef`
+
+```js
+/**
+ * createProofWriter({ count, pack, entriesOf, chunkMax, chunks, flushMs, left, onLate, onDead, io, pipe })
+ *   count()          the moves logged so far (taps / hops)
+ *   pack(a, b)       the chunk string of the moves [a, b)
+ *   entriesOf(c)     a node's `c` as the SERVER holds it → how many moves it holds, −1 = broken (a hole, a bad chunk)
+ *   chunkMax, chunks the rules' bounds: a chunk's length, the number of chunks
+ *   flushMs()        new moves go up this often (a match: at once; a solo run: once a second)
+ *   left()           this phone's mirror says the match moved on (the host's word — never a reason to drop a move by itself)
+ *   gone()           THE FREEFALL CITY PASS — this phone has LEFT the room (its own leave; never a kick — THE RUN HOLD): nothing more is sent
+ *                    (a queued chunk after the room would only be refused — THE LATE PROOF CHUNK); the moves are given up ('dropped')
+ *   onLate(why)      'seen' = about to write although left() (the view makes the refusal EXPECTED) · 'dropped' = the moves were given up
+ *   onDead(why)      the log can not be completed any more ('hole' — a chunk is missing behind a later one; 'refused' — GIVE_UP_MS of refusals)
+ *   io               { now(), timer(fn, ms), chunk(i, s) → Promise, end(payload) → Promise, read() → Promise<the node's `c`> }
+ * → { reset({ sent, next, verify }), flush(force), end(payload), close(), state(), owes(), settled() }
+ */
 ```
 
 ## js/games/kit/run-hold.js
@@ -1000,6 +1060,28 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 //   const tiers = createTiers({ apply: t => { scene.setTier(t); sky.setTier(t); } });
 //   frame: const w0 = performance.now(); …draw…; tiers.sample(now, performance.now() - w0); tiers.tick(now);
 //   tiers.get() / tiers.set(t) (tests) / tiers.fps() / tiers.work()
+```
+
+### before `export function createTiers({ apply, initial = 2, max = 2, window = 120, minSamples = 90, `
+
+```js
+/**
+ * JAYWALK LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (opt-in: `createTiers({ quiet: () => bool })`; a game that doesn't ask keeps the rule
+ * above, step for step). A tier change reallocates the canvas (+ the glow's targets): one big stall. With `quiet`, a step the rule DECIDES in
+ * play is only remembered (the rule rests — one decision at a time) and made at the next quiet moment (the start line, a run's end, the final
+ * screen: `quiet()` true — the game ticks there too). A still screen is never judged: its samples are dropped when play resumes, and a probe's
+ * clock starts there (it compares play with play). `ask(t)` = a step from outside through the same queue; `set(t)` stays at once (a pin).
+ */
+```
+
+### before `/** JAYWALK LAST MILE — TIER SWITCHES ONLY AT QUIET MOMENTS (opt-in: `createTiers({ quiet:`
+
+```js
+/**
+ * ZERO GARBAGE (HIGH RISE S4A FIX — the owner's iPhone: one stall a floor, the collector's): the rule is asked from a game's FRAME, so
+ * it makes NOTHING while it runs — the samples live in two rings of numbers made once, a quantile is read off a scratch copy sorted in
+ * place. (It used to copy + sort its 120 samples three times an asking, each with a comparator of its own.) The rule itself is unchanged.
+ */
 ```
 
 ## js/ui/fin-neon.js
