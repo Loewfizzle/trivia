@@ -29,9 +29,24 @@ import { createGreyView, drawFigure, ICON } from './view-grey.js';
 import { createPack, loadPack, packReady, packInfo, NEED_HANDS, NEED_JACKET } from './sprites.js';
 import { startRead } from './lab-read.js';
 import { BOUNCER_CREDITS } from './credits.js';
+// THE SOUND (THE PACKAGE, PART 1): the SITE's audio engine (the unlock at the first touch, THE SOUND TABLE, the one mute) + the game's
+// own player on it (sfx.js) + what a tick makes sound (sound.js — pure). Plain imports (a lazy one would ask /api/time: THE SKEW WRAPPER).
+import * as AE from '../../audio/engine.js';
+import { wireSoundButton } from '../../audio/sound-state.js';
+import { createSound } from './sfx.js';
+import { createCues, resetCues, cueTick, createAmbience, resetAmbience, ambienceTick, SHOTS, M_OFF, M_CARD, M_RUN, M_END } from './sound.js';
 
 const TICK_MS = 1000 / TICK_HZ;
 const q = new URLSearchParams(location.search);
+// THE DOOR STAYS SHUT (SIDEWAYS's + HIGH RISE's test pages' rule): ZERO SERVER CALLS. The page now runs the site's shared audio engine,
+// and that module may call the server from wherever it runs (it COUNTS a leave once, site-wide — one anonymous beacon to the log; it
+// reports a cut on a link that says &debug=1): on THIS page every request to the server stops here, before it leaves the phone — and
+// the debug flag is dropped from the address before the engine is ever asked for anything.
+if (q.has('debug')) { try { q.delete('debug'); history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}`); } catch { /* fine */ } }
+const toServer = u => { try { return new URL(String((u && u.url) || u), location.href).pathname.startsWith('/api/'); } catch { return false; } };
+const pageFetch = window.fetch.bind(window), pageBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
+window.fetch = (u, o) => (toServer(u) ? Promise.reject(new TypeError('this page never calls the server')) : pageFetch(u, o));
+if (pageBeacon) navigator.sendBeacon = (u, d) => (toServer(u) ? true : pageBeacon(u, d));
 const int = (k, d) => { const v = q.get(k); return v != null && /^\d{1,9}$/.test(v) ? Number(v) : d; };
 const app = document.getElementById('app');
 
@@ -117,6 +132,8 @@ const endCard = h('div.bn-card.bn-end', { hidden: true }, eHead, eNum, h('span.b
 const shade = h('div.bn-shade', { hidden: true });
 // THE LAB tab + THE PANEL
 const tab = h('button.bn-tab', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'bn-panel' }, h('span', 'LAB'));
+// THE SOUND BUTTON, top right (the site's own three-way one — sound on → the music off → all off: THE ONE MUTE, kept on this device)
+const sndBtn = h('button.music-btn.bn-snd', { type: 'button' }), sndTap = wireSoundButton(sndBtn), mSound = h('p.bn-line-p.bn-sound');
 const mFps = h('p.bn-line-p'), mPress = h('p.bn-line-p'), mNight = h('p.bn-line-p'), mPack = h('p.bn-line-p.bn-pack'), mReplay = h('p.bn-line-p.bn-replay', 'THE REPLAY LINE: after a run'), lineOut = h('p.bn-line-p', '');
 const lineIn = h('textarea.bn-line-in', { rows: 2, placeholder: 'paste a replay line (bn1.…)', spellcheck: false, autocapitalize: 'off', autocomplete: 'off' }), lineGo = h('button.bn-go', { type: 'button' }, 'PLAY THIS LINE BACK');
 const link = (label, params) => {
@@ -139,12 +156,16 @@ const switches = h('div.bn-sws',
 );
 // THE ART'S CREDITS (CC BY: the credit is ON the page — the lab has no ☰; the same lines as ☰ → CREDITS, credits.js). Plain text: the
 // page links to nothing but its own switches.
-const credits = h('div.bn-credits', h('h3.bn-panel-h', 'THE ART — CREDITS'), BOUNCER_CREDITS.map(c => h('p.bn-line-p', `${c.title} — ${c.by} — ${c.licence} — ${c.link}`)));
-const panel = h('div.bn-panel', { id: 'bn-panel', hidden: true }, h('h3.bn-panel-h', 'THE FEEL METER'), mFps, mPress, mNight, mPack, h('h3.bn-panel-h', 'THE REPLAY LINE'), mReplay, lineOut, lineIn, lineGo, switches, credits);
+const credits = h('div.bn-credits', h('h3.bn-panel-h', 'THE ART + THE SOUND — CREDITS'), BOUNCER_CREDITS.map(c => h('p.bn-line-p', `${c.title} — ${c.by} — ${c.licence} — ${c.link}`)));
+const panel = h('div.bn-panel', { id: 'bn-panel', hidden: true }, h('h3.bn-panel-h', 'THE FEEL METER'), mFps, mPress, mNight, mPack, mSound, h('h3.bn-panel-h', 'THE REPLAY LINE'), mReplay, lineOut, lineIn, lineGo, switches, credits);
 
 // ---- the run. THE VIEW: the rendered guests (their pack loads first) — or B1's grey boxes (`?grey`, or a pack that did not load)
 const R = createRun(), pack = createPack();
 let view = null, packFail = '';
+// THE SOUND: the player (null = no audio here: the game plays the same silent) · the run's cues · the street's own clock
+let snd = null;
+const CU = createCues(), AM = createAmbience();
+const MODE_OF = { how: M_CARD, night: M_CARD, load: M_CARD, run: M_RUN, ghost: M_RUN, end: M_END };
 let state = 'boot', bot = null, raf = 0, frameNo = 0, pairUp = false, held = -1, lastDark = -1, lastWhy = '', lastStrike = '', missRule = -1, ghost = null, gAt = 0, paused = false, clockShown = -1, clockLow = false;
 // (ZERO GARBAGE IN PLAY: the clocks are floats that change every frame — in a typed array, never a variable a closure holds)
 const NUM = new Float64Array(4), ACC = 0, LAST = 1, PANEL_AT = 2;
@@ -170,6 +191,13 @@ function paintPanel() {
   mPress.textContent = m.pn ? `PRESS → DRAWN  p50 ${m.frP50} fr / ${m.pressP50.toFixed(0)} ms · p95 ${m.frP95} fr / ${m.pressP95.toFixed(0)} ms (${Math.min(m.pn, PR)} taps) · from the touch's own stamp: p50 ${m.evP50.toFixed(0)} · p95 ${m.evP95.toFixed(0)} ms` : 'PRESS → DRAWN  (tap a half in a run: it is timed)';
   mNight.textContent = `seed ${seed}${fixedSeed ? ' (?seed=)' : ''} · ${WEATHERS[N.weather]} · ${FAMILIES[N.family].name} · ${HOUSES[N.house].name}${N.clash ? ' (a CLASH — the lab only: the table never makes this night)' : ''} · banned: ${[...N.banT].slice(0, N.nban).map(traitWords).join(' / ')} at guest ${[...N.banAt].filter(x => x >= 0).join(', ')} · speed ${T.speedPct} %${T.from ? ` · from guest ${T.from}` : ''}${mode ? ' · THE MATCH CLOCK' : ''}${botName ? ` · bot: ${botName}` : ''}`;
   mPack.textContent = packWords();
+  mSound.textContent = soundWords();
+}
+/** THE SOUND in words: can it sound, what is decoded, the door (the music's streak level) */
+function soundWords() {
+  if (!snd) return 'SOUND: none (no audio here — the game plays the same silent)';
+  const st = snd.state(), on = st.loops.filter(l => l.on).map(l => l.id), mu = st.loops[4];
+  return `SOUND: ${st.unlocked ? 'ON' : st.hushed ? 'OFF (the site’s sound is off)' : 'waiting for the first tap'} · ${AE.soundNow().name} · ${st.decoded} sounds decoded (${st.decodedMb} MB)${st.fails ? ` · ${st.fails} failed` : ''} · beds: ${on.length ? on.join(' ') : 'none'} · the door: ×${st.level + 1}${mu.on ? ` (${mu.hz} Hz × ${mu.to.toFixed(2)})` : ' (no music)'} · ${st.played} played, ${CU.total} asked`;
 }
 /** THE GUESTS' PACK in words: how many are in, the first load's size + time, what is in now */
 function packWords() {
@@ -223,6 +251,7 @@ function begin() {
   resetRun(R, seed, conf);
   bot = botName ? createBot(botName, seed) : null; if (bot) resetBot(bot, seed);
   NUM[ACC] = 0; NUM[LAST] = 0; qN = 0; qH = 0; held = -1; lastDark = -1; lastWhy = ''; lastStrike = ''; pPending = 0; meter.n = 0; meter.spikes = 0; clockShown = -1;
+  resetCues(CU); if (snd) snd.night(R.N.weather);
   view.night(R.N);
   signM.textContent = R.N.house ? HOUSES[R.N.house].mark : ''; signM.title = HOUSES[R.N.house].name;
   sign.classList.remove('is-beat', 'is-lit', 'is-dark', 'is-wait'); beatEl.hidden = true; clockD.textContent = '';
@@ -269,10 +298,12 @@ function start() {
   banned.style.setProperty('--bn-intro', `${(R.phT / TICK_HZ).toFixed(2)}s`);
   banBar.style.animation = 'none'; void banBar.offsetWidth; banBar.style.animation = '';
   banned.hidden = R.N.nban === 0;
+  resetCues(CU); resetAmbience(AM, seed, R.N.weather, performance.now());
   setState(ghost ? 'ghost' : 'run');
 }
 function setState(s) {
   state = s; app.dataset.state = s;
+  if (snd) snd.mode(MODE_OF[s] || M_OFF);
   howCard.hidden = s !== 'how'; nightCard.hidden = s !== 'night'; endCard.hidden = s !== 'end'; loadEl.hidden = s !== 'load'; shade.hidden = !(s === 'how' || s === 'night' || s === 'end' || s === 'load');
   if (s !== 'run' && s !== 'ghost') { banned.hidden = true; beatEl.hidden = true; qN = 0; buzz.classList.remove('is-on'); pairEl.hidden = true; pairUp = false; }
 }
@@ -392,6 +423,9 @@ function oneTick(now) {
   }
   const g = R.i, took = tick(R, inp);
   if (mine) { qH = (qH + 1) & 7; qN--; if (took) pTook = 1; else pPending = 0; }
+  // THE SOUND of this tick (sound.js: what its events ask for — each exactly once) + the street's own odd car / thunder
+  cueTick(CU, R); ambienceTick(AM, now, CU);
+  if (snd) snd.take(CU);
   onTick(g, now);
   if (window.__bn.hold && window.__bn.hold(R)) paused = true;   // (the tests' + the shots' freeze: a moment held still)
 }
@@ -411,6 +445,7 @@ function loop(now) {
     if (!ran && qN && !paused && state === 'run' && NUM[ACC] > -TICK_MS / 2) { NUM[ACC] -= TICK_MS; oneTick(now); }
   }
   NUM[LAST] = now;
+  if (snd) snd.frame(now);
   view.frame(R, playing && !paused && NUM[ACC] > 0 ? NUM[ACC] / TICK_MS : 0, now, playing);
   if (pPending && pTook) {   // PRESS → DRAWN: the tap's call is in this frame's picture
     const t = performance.now(), k = meter.pn % PR;
@@ -439,6 +474,7 @@ nGo.addEventListener('click', () => { if (state === 'night') start(); });
 eGo.addEventListener('click', () => { if (state !== 'end') return; if (!fixedSeed) seed++; showNight(); });
 function toggle(open) { panel.hidden = !open; tab.setAttribute('aria-expanded', String(open)); if (open) paintPanel(); }
 tab.addEventListener('click', () => toggle(panel.hidden));
+sndBtn.addEventListener('click', () => { sndTap(); if (!panel.hidden) paintPanel(); });
 // THE REPLAY LINE, played back: bn1.<seed>.f<family>h<house>m<mode>r<from>s<speed>.<the packed calls>
 function parseLine(s) {
   const m = /^bn1\.([0-9a-z]{1,7})\.f([x0-9])h([x0-9])m([01])r([0-9a-z]{1,4})s([0-9a-z]{1,3})\.((?:[LR][0-9a-z]{1,5})*)$/.exec(String(s).trim());
@@ -466,13 +502,17 @@ function howPics() {
   const draw = (cv, p, t, only, v) => { const c = cv.getContext('2d'), k = 128 / v[2]; c.setTransform(k, 0, 0, k, 64 - v[0] * k, 64 - v[1] * k); drawFigure(c, p, t, 0, only, false); };
   draw(picSign, 1 << P_CAP, 0, P_CAP, ICON[P_CAP]); draw(picVip, 1 << P_VIP, 0, P_VIP, ICON[P_VIP]); draw(picBan, 0, 1 | (1 << 2), -1, [0, 6, 30]);
 }
-window.__bn = { R, meter, readMeter, get clock() { return { text: clockN.textContent, low: clockEl.classList.contains('is-low'), flash: clockD.textContent, bad: clockD.classList.contains('is-bad') }; }, get beat() { return { on: !beatEl.hidden, head: beatH.textContent, words: beatW.textContent + (beatW2.textContent ? ` ${beatW2.textContent}` : ''), flipped: !beatF.hidden, dark: sign.classList.contains('is-beat') }; }, get miss() { return { on: buzz.classList.contains('is-on'), low: buzz.classList.contains('is-low'), title: buzzT.textContent, words: buzzW.textContent, rule: missRule, sign: signW.textContent + (signW2.textContent ? ` ${signW2.textContent}` : '') }; }, sprites: pack, packInfo: () => packInfo(pack), last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get view() { return view; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
+window.__bn = { R, meter, readMeter, get clock() { return { text: clockN.textContent, low: clockEl.classList.contains('is-low'), flash: clockD.textContent, bad: clockD.classList.contains('is-bad') }; }, get beat() { return { on: !beatEl.hidden, head: beatH.textContent, words: beatW.textContent + (beatW2.textContent ? ` ${beatW2.textContent}` : ''), flipped: !beatF.hidden, dark: sign.classList.contains('is-beat') }; }, get miss() { return { on: buzz.classList.contains('is-on'), low: buzz.classList.contains('is-low'), title: buzzT.textContent, words: buzzW.textContent, rule: missRule, sign: signW.textContent + (signW2.textContent ? ` ${signW2.textContent}` : '') }; }, sprites: pack, packInfo: () => packInfo(pack), get snd() { return snd; }, cues: CU, audio: AE, shots: SHOTS, last: null, runs: 0, hold: null, resume() { paused = false; this.hold = null; }, get view() { return view; }, get paused() { return paused; }, get state() { return state; }, get seed() { return seed; }, get conf() { return conf; }, press: side => press(side, null), parseLine, queue: () => qN };
 /** the first screen — once the guests are in (the cards wait for them) */
 function first() {
+  if (snd) snd.loadRest();   // (the street + the music: lazily, once the guests are in)
   if (auto) autoGo(); else if (!howOff || q.get('how') === '1') setState('how'); else showNight();
 }
 function boot() {
-  app.replaceChildren(stage, hud, shade, loadEl, howCard, nightCard, endCard, tab, panel);
+  app.replaceChildren(stage, hud, shade, loadEl, howCard, nightCard, endCard, tab, sndBtn, panel);
+  // THE SOUND: the site's engine (the first touch unlocks it — iOS), the calls' sounds fetched + decoded now. Sound is polish: any of
+  // this may fail and the door still opens.
+  try { AE.installAudio(); snd = createSound({ eng: AE }); snd.load(); } catch { snd = null; }
   view = GREY ? createGreyView(stage, signC, { dpr: int('dpr', 2) }) : createView(stage, signC, pack, { dpr: int('dpr', 2), old: q.get('layout') === 'old', next: q.get('next') === 'colour', line: q.get('line') });
   pack.onprogress = paintLoad;
   peek(); view.night(R.N);

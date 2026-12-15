@@ -1,5 +1,5 @@
 // THE BOUNCER B1 — THE LAB in a real browser (docs/bouncer.md "THE PROOFS"; the page: /bouncer-lab — js/games/bouncer/lab.js).
-//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,beat,clock,shots,speed,alloc,webkit · review · bar] [--layout=old] [--line=old] [--secs=20]
+//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,beat,clock,sound,shots,speed,alloc,webkit · review · bar] [--layout=old] [--line=old] [--secs=20]
 // The page is the LOCAL server's (a plain scripts/serve.mjs — no emulators: NEVER THE LIVE SITE). A pass's screenshots go to
 // Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens; it asks NOTHING of a server (no /api, no database, no socket — the request list); the LAB tab, the panel
@@ -19,7 +19,11 @@
 //   shots   every screen at 390 / 402 / 430 + 1440 × 900 (the fresh-eyes reviewer judges these)
 //   speed   a 4× CPU throttle, a bot at the door on the busiest night: fps, frame p95 / p99, late frames
 //   alloc   ZERO GARBAGE IN PLAY: Chromium's allocation sampler — the objects the lab's own code makes a second
-//   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page, real taps, a run, the same hash in Node
+//   sound   (THE PACKAGE, PART 1) THE EVENT LOG in the real page: the calls' sounds decoded before any touch, the first touch unlocks,
+//           every event's sound STARTED exactly once (the player's ledger = the cues'), the door opens a streak level, a strike knocks
+//           it shut, the sound button mutes it all at once (nothing is made, no loop runs), the tick in the last 10 s, time-up
+//   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page, real taps, a run, the same hash in Node;
+//           + WEBKIT DECODES EVERY SOUND FILE (its media decoder: this build has no Web Audio — the run itself plays silent)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
@@ -30,6 +34,8 @@ import { replay } from '../../js/games/bouncer/engine.js';
 import { tuneOf } from '../../js/games/bouncer/engine.js';
 import { BODIES } from '../../js/games/bouncer/tuning.js';
 import { FRAME_KEYS, OUTFIT_KEYS, OUTFIT_FRAMES, layerKey } from '../../js/games/bouncer/sprites.js';
+import { SHOTS as SND_SHOTS, LOOPS as SND_LOOPS, CORE as SND_CORE, UNWIRED as SND_UNWIRED, MUSIC_LEVELS, MIX as SND_MIX } from '../../js/games/bouncer/sound.js';
+import { SOUND_DATA } from '../../js/games/bouncer/sound-data.js';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const argv = process.argv.slice(2), OUT = argv.slice(1).find(a => !a.startsWith('--')) || null;
@@ -48,6 +54,9 @@ const waitFor = async (p, js, ms = 30000) => { const end = Date.now() + ms; whil
 const READY = "!!window.__bn && window.__bn.state !== 'boot' && window.__bn.state !== 'load' && !!window.__bn.view && window.__bn.view.info().u > 1";
 const READ_UP = "!!window.__bn && !!window.__bn.read && window.__bn.read.phase === 'idle'";
 const SIZES = [[390, 844], [402, 874], [430, 932]];
+/** the lab's whole module graph (THE PACKAGE, PART 1: the thirteen of B2a + the site's audio engine's four + its lazy-import helper + the game's three sound files) */
+const LAB_MODS = ['/js/audio/engine.js', '/js/audio/settings.js', '/js/audio/sfx-kit.js', '/js/audio/sound-state.js', '/js/games/bouncer/bot.js', '/js/games/bouncer/credits.js', '/js/games/bouncer/engine.js', '/js/games/bouncer/lab-read.js', '/js/games/bouncer/lab.js', '/js/games/bouncer/night.js',
+  '/js/games/bouncer/sfx.js', '/js/games/bouncer/sound-data.js', '/js/games/bouncer/sound.js', '/js/games/bouncer/sprites.js', '/js/games/bouncer/tuning.js', '/js/games/bouncer/view-grey.js', '/js/games/bouncer/view.js', '/js/games/lightsout/rng.js', '/js/ui/dom.js', '/js/ui/lazy-import.js'];
 
 /** `block` = a pattern of addresses that fail (a pack that does not load) · `gate` = a promise the pack's files wait for (LOADING … held) ·
  * `man` = another manifest served as guests.json (the layers the real pack does not hold yet) */
@@ -107,14 +116,14 @@ if (want('load')) {
   const site = new URL(BASE).host, bad = t.reqs.filter(r => { const u = new URL(r.split(' ')[1]); return !r.startsWith('GET') || /\/api\//.test(u.pathname) || /firebase|googleapis\.com\/(?!css2)|gstatic\.com\/firebasejs/.test(u.href) || (u.host !== site && !/fonts\.(googleapis|gstatic)\.com/.test(u.host)); });
   ok(bad.length === 0 && t.reqs.length >= 10, `LOAD: ZERO SERVER CALLS — ${t.reqs.length} requests, all this site's own files + the fonts (${bad.slice(0, 2).join(' | ') || 'none else'})`);
   const mods = t.reqs.filter(r => /\/js\//.test(r)).map(r => new URL(r.split(' ')[1]).pathname).sort();
-  ok(mods.join() === ['/js/audio/settings.js', '/js/games/bouncer/bot.js', '/js/games/bouncer/credits.js', '/js/games/bouncer/engine.js', '/js/games/bouncer/lab-read.js', '/js/games/bouncer/lab.js', '/js/games/bouncer/night.js', '/js/games/bouncer/sprites.js', '/js/games/bouncer/tuning.js', '/js/games/bouncer/view-grey.js', '/js/games/bouncer/view.js', '/js/games/lightsout/rng.js', '/js/ui/dom.js'].join(), `LOAD: thirteen modules, no more (${mods.length}) — no firebase.js, no app shell`);
-  const other = t.reqs.map(r => new URL(r.split(' ')[1])).filter(u => u.host === site && !/^\/(js|css)\//.test(u.pathname) && !/^\/assets\/bouncer\//.test(u.pathname)).map(u => u.pathname).sort();
-  ok(other.join() === '/assets/favicon-64.png,/bouncer-lab' || other.join() === '/bouncer-lab', `LOAD: besides its modules, its sheets and the guests' pack the page asks this site for nothing (${other.join(' ')})`);
+  ok(mods.join() === LAB_MODS.join(), `LOAD: twenty modules, no more (${mods.length}) — the lab's own + the site's audio engine; no firebase.js, no app shell`);
+  const other = t.reqs.map(r => new URL(r.split(' ')[1])).filter(u => u.host === site && !/^\/(js|css)\//.test(u.pathname) && !/^\/assets\/bouncer\//.test(u.pathname) && u.pathname !== '/audio/bouncer/space-city.m4a').map(u => u.pathname).sort();
+  ok(other.join() === '/assets/favicon-64.png,/bouncer-lab' || other.join() === '/bouncer-lab', `LOAD: besides its modules, its sheets, the guests' pack and its sounds the page asks this site for nothing (${other.join(' ')})`);
   await tapEl(t, '.bn-tab'); await sleep(300);
   const pn = await t.p.evaluate(() => ({ hidden: document.querySelector('.bn-panel').hidden, text: document.querySelector('.bn-panel').textContent, state: window.__bn.state, sw: [...document.querySelectorAll('.bn-sw')].map(a => a.getBoundingClientRect().height) }));
   ok(!pn.hidden && pn.state === 'night', 'PANEL: a tap on the tab opens it — and starts no run');
   ok(/fps \d/.test(pn.text) && /frame p95/.test(pn.text) && /p99/.test(pn.text) && /over 20 ms/.test(pn.text) && /PRESS → DRAWN/.test(pn.text) && /seed 7 \(\?seed=\)/.test(pn.text) && /THE REPLAY LINE/.test(pn.text), 'PANEL: THE FEEL METER — fps, frame p95 / p99, frames over 20 ms, PRESS → DRAWN, the seed, THE REPLAY LINE');
-  ok(/THE GUESTS: \d of 7 in the pack/.test(pn.text) && /the first load: \d+ files · [\d.]+ MB · \d+ ms/.test(pn.text) && /THE READABILITY TEST/.test(pn.text) && /the grey boxes \(B1\)/.test(pn.text) && /THE ART — CREDITS/.test(pn.text) && /Blender Studio/.test(pn.text) && /CC BY 4\.0/.test(pn.text) && /sketchfab\.com\/3d-models\//.test(pn.text), `PANEL: THE GUESTS — ${(/THE GUESTS:[^·]*·[^·]*·[^·]*·[^·]*/.exec(pn.text) || [''])[0].trim()}`);
+  ok(/THE GUESTS: \d of 7 in the pack/.test(pn.text) && /the first load: \d+ files · [\d.]+ MB · \d+ ms/.test(pn.text) && /THE READABILITY TEST/.test(pn.text) && /the grey boxes \(B1\)/.test(pn.text) && /THE ART \+ THE SOUND — CREDITS/.test(pn.text) && /SOUND: /.test(pn.text) && /Level Up 01/.test(pn.text) && /Blender Studio/.test(pn.text) && /CC BY 4\.0/.test(pn.text) && /sketchfab\.com\/3d-models\//.test(pn.text), `PANEL: THE GUESTS — ${(/THE GUESTS:[^·]*·[^·]*·[^·]*·[^·]*/.exec(pn.text) || [''])[0].trim()}`);
   ok(/FORCE A HOUSE RULE/.test(pn.text) && /FORCE A PROP FAMILY/.test(pn.text) && /JUMP TO A RULE LAYER/.test(pn.text) && /SPEED ×/.test(pn.text) && pn.sw.length >= 30 && pn.sw.every(x => x >= 40), `PANEL: the seed, FORCE a house rule, FORCE a prop family, JUMP to a rule layer, speed × (${pn.sw.length} switches, each ≥ 40 pt)`);
   await snap(t, 'panel-390');
   noErrors(t, 'LOAD');
@@ -258,7 +267,7 @@ if (want('read')) {
   ok(!up.hud && up.go[3] >= 44 && up.modes.length === 2 && up.modes.every(m => m[1] >= 44) && up.modes[0][0] === '● AT THE ROPE' && up.modes[0][2] === 'true' && up.modes[1][0] === 'AS THE NEXT GUEST' && /600 ms a guest · 0 right of 0 shown/.test(up.sub), `READ: no run, no HUD — START, AT THE ROPE (on: a mark + its frame) / AS THE NEXT GUEST, "${up.sub}"`);
   ok(up.pack.hands && up.pack.jacket && packReqs(t).join() === packFiles(3).join() && t.bad.length === 0, `READ: it loads the whole pack (every prop can come up) — ${packReqs(t).length} files, no 404`);
   const mods = t.reqs.filter(r => /\/js\//.test(r)).map(r => new URL(r.split(' ')[1]).pathname);
-  ok(mods.includes('/js/games/bouncer/lab-read.js') && mods.length === 13, `READ: the lab's own thirteen modules, no more (${mods.length})`);
+  ok(mods.includes('/js/games/bouncer/lab-read.js') && mods.length === LAB_MODS.length, `READ: the lab's own twenty modules, no more (${mods.length})`);
   const empty = await ink(t.p);
   await tapEl(t, '.bn-read-go .final-bar');
   ok(await waitFor(t.p, "window.__bn.read.phase === 'show'", 5000), 'READ: START → WATCH… → the guest is up');
@@ -1039,6 +1048,76 @@ if (want('alloc')) {
   await t.close();
 }
 
+// ---- THE SOUND (THE PACKAGE, PART 1): THE EVENT LOG in the real page — a real thumb (a CDP touch IS a user gesture: the engine unlocks)
+if (want('sound')) {
+  const t = await open('seed=33&house=plain&family=head', { w: 402, h: 874 });
+  ok(await waitFor(t.p, READY), 'SOUND: the page');
+  const snd = () => t.p.evaluate(() => { const s = window.__bn.snd.state(); return { ...s, cues: Array.from(window.__bn.cues.count), asked: window.__bn.cues.total, row: window.__bn.audio.soundNow().name, weather: window.__bn.R.N.weather, streak: window.__bn.R.streak, clk: window.__bn.R.clk }; });
+  ok(await waitFor(t.p, 'window.__bn.snd && window.__bn.snd.state().core', 20000), 'SOUND: the calls\' thirteen sounds are DECODED before any touch (an OfflineAudioContext needs none)');
+  const s0 = await snd();
+  ok(!s0.unlocked && s0.starts.every(n => n === 0) && s0.loops.every(l => !l.on), 'SOUND: before the first touch NOTHING sounds (no source, no loop)');
+  const btn = await t.p.evaluate(() => { const b = document.querySelector('.bn-snd'), r = b.getBoundingClientRect(), a = getComputedStyle(b, '::before'); return { x: r.left, y: r.top, w: r.width, h: r.height, right: innerWidth - r.right, state: b.dataset.sound, label: b.getAttribute('aria-label'), svg: !!b.querySelector('svg'), tapW: r.width + 12, inset: a.inset || a.top }; });
+  ok(btn.svg && btn.w === 36 && btn.h === 36 && btn.right === 6 && btn.y === 6 && btn.state === 'on' && /Sound on/.test(btn.label), `SOUND: the site's three-way sound button, TOP-RIGHT — ${btn.w} pt, a ${btn.tapW} pt tap area, "${btn.label}"`);
+  ok(await toDoor(t), 'SOUND: the door (the tap on OPEN THE DOOR was the first touch)');
+  ok(await waitFor(t.p, 'window.__bn.snd.state().unlocked', 5000), 'SOUND: the first touch UNLOCKED the site\'s audio engine');
+  ok(await waitFor(t.p, 'window.__bn.snd.state().all', 30000), 'SOUND: the street\'s one-shots + the four beds + the music came lazily and are decoded');
+  await eyes(t.p);
+  // 14 right calls by real touches: the chime each, the rope's three sounds a LET IN, the streak sting at ×2 and ×3
+  const call = async wrong => {
+    if (!await waitFor(t.p, "window.__bn.state !== 'run' || (window.__bn.R.ph !== 3 && window.__can() && window.__bn.queue() === 0)", 15000)) return false;
+    const s = await st(t.p); if (s.state !== 'run') return false;
+    const right = await t.p.evaluate(() => window.__right());
+    await tap(t, sideX(t, wrong ? !right : right), 640);
+    return waitFor(t.p, `window.__bn.R.ln > ${s.ln}`, 3000);
+  };
+  for (let k = 0; k < 13; k++) await call(false);
+  await sleep(700);   // (the last call's hook-back is scheduled 0.36 s on)
+  const a = await snd(), I = n => SND_SHOTS.indexOf(n);
+  ok(a.streak === 13 && a.cues[I('right')] === 13 && a.cues[I('streak-1')] === 1 && a.cues[I('streak-2')] === 1 && a.cues[I('streak-3')] === 0, `SOUND: 13 right calls asked 13 chimes + the ×2 and the ×3 streak stings, once each (${a.cues.join(' ')})`);
+  ok(SND_SHOTS.every((n, i) => a.starts[i] === a.cues[i]) && a.missed.every(n => n === 0) && a.played === a.asked, `SOUND: THE EVENT LOG — every sound an event asked for STARTED exactly once (${a.played} of ${a.asked}; none missed, none twice)`);
+  ok(a.cues[I('unclip')] > 0 && a.cues[I('unclip')] === a.cues[I('rehook')] && a.cues[I('unclip')] === a.cues[I('thump')] && a.cues[I('sting')] >= 1 && a.cues[I('buzz-on')] >= 1, `SOUND: ${a.cues[I('unclip')]} LET INs: the rope unclips, the door thumps, the rope hooks back; the first rule's sting + the sign's buzz-on`);
+  ok(a.level === 2 && a.loops[4].on && a.loops[4].hz === MUSIC_LEVELS[2][0] && Math.abs(a.loops[4].to - MUSIC_LEVELS[2][1]) < 1e-6, `SOUND: THE MUSIC THROUGH THE DOOR — at ×3 the low-pass is open to ${a.loops[4].hz} Hz, its level ${a.loops[4].to}`);
+  ok(a.loops[1].on && a.loops[1].to === SND_MIX.crowd[2] && a.loops[3].on && a.loops[2].on && a.loops[2].to === SND_MIX.clubUnderMusic && a.loops[0].on === (a.weather < 2), `SOUND: the beds — the crowd louder at ×3 (${a.loops[1].to}), the hum, the club under the music, the rain ${a.weather < 2 ? 'on (a rain night)' : 'off (a dry night)'}`);
+  ok(a.rates.music && a.rates.music[1] === 2 && a.rates.rain[1] === 2 && Math.abs(a.rates.music[2] - SOUND_DATA.music.s) < 0.06 && a.rates.right[1] === 1 && a.decodedMb < 60, `SOUND: the loops decoded STEREO at their own lower rates (${a.rates.music[0]} Hz the music), the one-shots mono — ${a.decodedMb} MB decoded in all`);
+  // a wrong call: the buzzer + the thud, the door knocked shut
+  await call(true); await sleep(300);
+  const w = await snd();
+  ok(w.cues[I('wrong')] === 1 && w.cues[I('strike')] === 1 && w.starts[I('wrong')] === 1 && w.starts[I('strike')] === 1, 'SOUND: a wrong call = the buzzer + the strike\'s thud, once each');
+  ok(w.level === 0 && w.loops[4].hz === MUSIC_LEVELS[0][0] && w.loops[1].to === SND_MIX.crowd[0], `SOUND: A STRIKE knocks the door shut — the music back to ${w.loops[4].hz} Hz (muffled), the crowd back down`);
+  await waitFor(t.p, 'window.__bn.R.ph !== 3', 5000);
+  // THE ONE MUTE: the sound button → the music off → ALL OFF: nothing is made, no loop runs
+  await tapEl(t, '.bn-snd'); await sleep(400);
+  const m1 = await snd();
+  ok(m1.row === 'HEAR THE HARBOR' && !m1.loops[4].on && m1.loops[1].on && m1.loops[2].to === SND_MIX.club, 'SOUND: one tap on the button = MUSIC OFF — the music\'s voice stops, the street plays on, the club\'s own bass comes up');
+  await tapEl(t, '.bn-snd'); await sleep(600);
+  const m2 = await snd();
+  ok(m2.row === 'ALL OFF' && m2.hushed && m2.loops.every(l => !l.on), 'SOUND: a second tap = ALL OFF — every loop is stopped');
+  for (let k = 0; k < 3; k++) await call(false);
+  await sleep(500);
+  const m3 = await snd();
+  ok(SND_SHOTS.every((n, i) => m3.starts[i] === w.starts[i]) && m3.cues[I('right')] === w.cues[I('right')] + 3 && m3.missed[I('right')] === 3, 'SOUND: NOTHING PLAYS WHILE MUTED — three more right calls, three cues asked, not one sound started; the game played the same');
+  const hud = await t.p.evaluate(() => ({ score: document.querySelector('.bn-score').textContent, R: window.__bn.R.score, state: window.__bn.state }));
+  ok(hud.state === 'run' && hud.score === String(hud.R), 'SOUND: … and the game went on the same, silent');
+  await tapEl(t, '.bn-snd');
+  ok(await waitFor(t.p, "window.__bn.snd.state().loops.every(l => l.on || l.id === 'rain')", 6000) && (await snd()).row === 'MUSIC ON', 'SOUND: a third tap = SOUND ON — the beds + the music are back');
+  // THE CLOCK: nobody calls — the tick once a second from 10 to 1, then time-up
+  const c0 = await snd();
+  ok(await waitFor(t.p, "window.__bn.state === 'end'", 90000), 'SOUND: nobody calls: the clock runs out');
+  await sleep(300);
+  const e = await snd(), last = await t.p.evaluate(() => window.__bn.last);
+  ok(last.cause === 3 && e.cues[I('tick')] === 10 && e.starts[I('tick')] - c0.starts[I('tick')] === 10 && e.cues[I('time-up')] === 1 && e.starts[I('time-up')] === 1, `SOUND: THE TICK once a second in the last 10 s (${e.cues[I('tick')]} ticks, none before), then TIME-UP once`);
+  ok(e.mode === 3 && e.loops[4].on && e.loops[4].hz === MUSIC_LEVELS[0][0] && Math.abs(e.loops[4].to - MUSIC_LEVELS[0][1] * SND_MIX.musicEnd) < 1e-6, 'SOUND: time-up ducks the music — muffled, under the end card');
+  // the files: every sound the game plays was asked for, by its rev; none 404; the footsteps (PART 2) never; no server call ever left
+  const au = t.reqs.filter(r => /\.m4a/.test(r)).map(r => new URL(r.split(' ')[1])), names = au.map(u => u.pathname.split('/').pop().replace('.m4a', '')).sort();
+  const wantNames = [...SND_SHOTS.filter(n => !SND_UNWIRED.includes(n)), 'rain', 'crowd', 'club', 'hum', 'space-city'].sort();
+  ok(names.join() === wantNames.join() && au.every(u => /^\?v=[0-9a-f]{8}$/.test(u.search)) && t.bad.length === 0, `SOUND: ${au.length} .m4a files asked for (each once, by its rev), none 404, the unwired footsteps never`);
+  ok(au.slice(0, SND_CORE.length).every(u => SND_CORE.includes(u.pathname.split('/').pop().replace('.m4a', ''))) && au[au.length - 1].pathname === '/audio/bouncer/space-city.m4a', 'SOUND: the calls\' sounds first, the music LAST');
+  ok(!t.reqs.some(r => /\/api\//.test(r)), 'SOUND: with the site\'s audio engine on the page, still ZERO SERVER CALLS (its beacons stop at the page)');
+  noErrors(t, 'SOUND');
+  await snap(t, 'sound-402-end');
+  await t.close();
+}
+
 await b.close();
 
 // ---- WebKit (JavaScriptCore — the iPhone's engine) through Playwright at ~/wk, when it is installed (the cloud has none: skipped, named)
@@ -1087,6 +1166,29 @@ if (want('webkit')) {
       const E = await import('../../js/games/bouncer/engine.js'), B = await import('../../js/games/bouncer/bot.js'), R = E.createRun(), bot = B.createBot('sharp', 1), nodeHashes = [];
       for (let s = 0; s < 40; s++) { const seed = (Math.imul(s + 1, 2654435761) ^ 0xb0c5) >>> 0; E.resetRun(R, seed, { mode: s % 5 === 4 ? 1 : 0 }); B.resetBot(bot, seed); while (!E.isOver(R)) E.tick(R, B.botInput(bot, R)); nodeHashes.push(E.resultOf(R).hash); }
       ok(wkHashes.join() === nodeHashes.join(), 'WEBKIT: 40 seeded nights with a bot end on the SAME hash in JavaScriptCore and in Node (the engine is cross-engine safe)');
+      // WEBKIT DECODES EVERY SOUND FILE (THE PACKAGE, PART 1): Playwright's WebKit build on Windows has NO Web Audio (AudioContext is
+      // undefined — docs/audio.md), so decodeAudioData can not be asked here; its MEDIA decoder is WebKit's own AAC decoder all the
+      // same: every .m4a must load in it to its full length. (The run above played SILENT on this engine: the game is the same.)
+      const wa = await p.evaluate(() => ({ ctx: typeof (window.AudioContext || window.webkitAudioContext), snd: window.__bn.snd ? window.__bn.snd.state() : null, m4a: document.createElement('audio').canPlayType('audio/mp4; codecs="mp4a.40.2"') }));
+      console.log(`     WEBKIT: Web Audio here: ${wa.ctx} · AAC in the media decoder: "${wa.m4a}"`);
+      ok(wa.m4a === 'probably' || wa.m4a === 'maybe', `WEBKIT: AAC in an MP4 container is a format WebKit plays ("${wa.m4a}")`);
+      ok(!wa.snd || wa.ctx !== 'undefined' || wa.snd.starts.every(n => n === 0), 'WEBKIT: no Web Audio on this build → the run played silent, without an error (sound is polish)');
+      const files = [...SND_SHOTS.map(id => [`/assets/bouncer/audio/${id}.m4a`, SOUND_DATA[id].s]), ...SND_LOOPS.map(id => [id === 'music' ? '/audio/bouncer/space-city.m4a' : `/assets/bouncer/audio/${id}.m4a`, SOUND_DATA[id].s])];
+      // (ONE AT A TIME. A long file must reach `canplaythrough`; a SHORT one (≤ 2.5 s) never does in this WebKit build — fetched whole,
+      //  it stays at HAVE_FUTURE_DATA — so it is PLAYED, muted, to its `ended`: every frame of it went through the decoder.)
+      const dec = [];
+      for (const f of files) dec.push(await p.evaluate(([src, s]) => new Promise(res => {
+        const a = new Audio(), short = s <= 2.5; let done = false;
+        const end = (how, d) => { if (done) return; done = true; clearTimeout(t); const at = a.currentTime; a.pause(); a.removeAttribute('src'); a.load(); res([src, how, d, s, at]); };
+        const t = setTimeout(() => end(`timeout (readyState ${a.readyState})`, a.duration || 0), 20000);
+        a.preload = 'auto'; a.muted = true;
+        a.addEventListener('error', () => end(`error ${a.error && a.error.code}`, 0), { once: true });
+        if (short) { a.addEventListener('canplay', () => { a.play().catch(e => end(`play refused: ${e && e.name}`, a.duration)); }, { once: true }); a.addEventListener('ended', () => end(a.currentTime >= a.duration - 0.12 ? 'ok' : `ended early at ${a.currentTime}`, a.duration), { once: true }); }
+        else a.addEventListener('canplaythrough', () => end('ok', a.duration), { once: true });
+        a.src = src; a.load();
+      }), f));
+      const badDec = dec.filter(d => d[1] !== 'ok' || Math.abs(d[2] - d[3]) > 0.08);
+      ok(dec.length === 23 && badDec.length === 0, `WEBKIT DECODES EVERY SOUND FILE: ${dec.length - badDec.length} of ${dec.length} .m4a go through WebKit's AAC decoder at their full length — ${dec.filter(d => d[3] <= 2.5).length} short ones PLAYED to their end, ${dec.filter(d => d[3] > 2.5).length} long ones to canplaythrough (${badDec.slice(0, 3).map(d => `${d[0]} ${d[1]} ${d[2]}`).join(' | ') || 'all'})`);
       ok(errs.length === 0, `WEBKIT: no page error (${errs[0] || 'clean'})`);
       if (OUT) await p.screenshot({ path: join(OUT, 'webkit-402-end.png') });
       await ctx.close();

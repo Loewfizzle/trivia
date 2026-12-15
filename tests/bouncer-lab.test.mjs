@@ -42,20 +42,29 @@ function graphOf(entry) {
   }
   return seen;
 }
-const LAB_GRAPH = ['js/audio/settings.js', 'js/games/bouncer/bot.js', 'js/games/bouncer/credits.js', 'js/games/bouncer/engine.js', 'js/games/bouncer/lab-read.js', 'js/games/bouncer/lab.js', 'js/games/bouncer/night.js', 'js/games/bouncer/sprites.js', 'js/games/bouncer/tuning.js',
-  'js/games/bouncer/view-grey.js', 'js/games/bouncer/view.js', 'js/games/lightsout/rng.js', 'js/ui/dom.js'];
+// (THE PACKAGE, PART 1 — THE SOUND: + the SITE's audio engine (engine.js · its settings · THE SOUND TABLE · the shared effects' kit ·
+//  the lazy-import helper the engine carries) and the game's own three sound files: thirteen → twenty)
+const LAB_GRAPH = ['js/audio/engine.js', 'js/audio/settings.js', 'js/audio/sfx-kit.js', 'js/audio/sound-state.js', 'js/games/bouncer/bot.js', 'js/games/bouncer/credits.js', 'js/games/bouncer/engine.js', 'js/games/bouncer/lab-read.js', 'js/games/bouncer/lab.js', 'js/games/bouncer/night.js',
+  'js/games/bouncer/sfx.js', 'js/games/bouncer/sound-data.js', 'js/games/bouncer/sound.js', 'js/games/bouncer/sprites.js', 'js/games/bouncer/tuning.js', 'js/games/bouncer/view-grey.js', 'js/games/bouncer/view.js', 'js/games/lightsout/rng.js', 'js/ui/dom.js', 'js/ui/lazy-import.js'];
 
-test('ZERO SERVER CALLS: the lab\'s whole module graph is thirteen files — no database, no /api, no room, no report; the ONE fetch is the guests\' pack (static files); this browser keeps two keys', () => {
+test('ZERO SERVER CALLS: the lab\'s whole module graph is twenty files — no database, no /api, no room, no report; its fetches are the guests\' pack + the sounds (static files); the shared audio engine\'s beacons stop at the page; this browser keeps two keys', () => {
   const seen = graphOf(`${BN}lab.js`);
-  assert.deepEqual([...seen].sort(), LAB_GRAPH, 'thirteen modules: the engine, the two views, the pack\'s loader, THE READABILITY TEST, the art\'s credits, the shell\'s element helper (+ the settings it reads) and the dice');
+  assert.deepEqual([...seen].sort(), LAB_GRAPH, 'twenty modules: the engine, the two views, the pack\'s loader, THE READABILITY TEST, the credits, the shell\'s element helper, the dice — and THE SOUND: the site\'s audio engine (+ its settings, THE SOUND TABLE, the effects\' kit, its lazy-import helper), the game\'s cues, player and generated table');
   // THE ART'S CREDITS are ON the page (CC BY): every line of credits.js, in the panel — as text (the page links to nothing)
   assert.match(code(`${BN}lab.js`), /BOUNCER_CREDITS\.map\(c => h\('p\.bn-line-p', `\$\{c\.title\} — \$\{c\.by\} — \$\{c\.licence\} — \$\{c\.link\}`\)\)/);
+  // THE DOOR STAYS SHUT (THE PACKAGE, PART 1): the shared audio engine may call the server from wherever it runs (it counts a leave
+  // once, site-wide) — on THIS page every request to /api/ stops before it leaves the phone, and the debug flag is dropped first.
+  // The guard is the first thing the page does, and the ONLY place a bouncer file names the server.
+  const GUARD = /if \(q\.has\('debug'\)\) \{ try \{ q\.delete\('debug'\); history\.replaceState\(null, '', `\$\{location\.pathname\}\$\{q\.toString\(\) \? `\?\$\{q\}` : ''\}`\); \} catch \{[^}]*\} \}\s*const toServer = u => \{ try \{ return new URL\(String\(\(u && u\.url\) \|\| u\), location\.href\)\.pathname\.startsWith\('\/api\/'\); \} catch \{ return false; \} \};\s*const pageFetch = window\.fetch\.bind\(window\), pageBeacon = navigator\.sendBeacon \? navigator\.sendBeacon\.bind\(navigator\) : null;\s*window\.fetch = \(u, o\) => \(toServer\(u\) \? Promise\.reject\(new TypeError\('this page never calls the server'\)\) : pageFetch\(u, o\)\);\s*if \(pageBeacon\) navigator\.sendBeacon = \(u, d\) => \(toServer\(u\) \? true : pageBeacon\(u, d\)\);/;
+  const lab0 = code(`${BN}lab.js`);
+  assert.match(lab0, GUARD, 'the guard: /api/ is unreachable from this page');
+  assert.ok(lab0.search(GUARD) < lab0.indexOf('const app = document.getElementById'), '… before the page does anything else');
   for (const f of [...seen].filter(x => x.startsWith(BN))) {
-    const src = code(f);
+    const src = f === `${BN}lab.js` ? code(f).replace(GUARD, '') : code(f);
     assert.doesNotMatch(src, /initFirebase|firebase|profile\/api|\/api\/|sendBeacon|XMLHttpRequest|WebSocket|EventSource|reportError|errlog/, `${f}: no database, no /api, no report`);
     assert.doesNotMatch(src, /method:\s*'POST'/, `${f}: nothing posted`);
     const fetches = [...src.matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]), later = [...src.matchAll(/[^a-zA-Z.]import\(([^)]*)\)/g)].map(m => m[1]);
-    assert.deepEqual(fetches, f === `${BN}sprites.js` ? ['PACK_URL + name'] : [], `${f}: no fetch — but the pack's loader's ONE (GET, this site's own static files)`);
+    assert.deepEqual(fetches, f === `${BN}sprites.js` ? ['PACK_URL + name'] : f === `${BN}sfx.js` ? ['u, o'] : [], `${f}: no fetch — but the pack's loader's ONE and the sounds' ONE (GET, this site's own static files)`);
     assert.deepEqual(later, [], `${f}: nothing loaded later (a lazy module would need THE SKEW WRAPPER, whose check asks /api/time)`);
   }
   assert.match(code(`${BN}sprites.js`), /export const PACK_URL = '\/assets\/bouncer\/';/, 'the pack lives under /assets/bouncer/ (an absolute path of this site: cached like every asset)');
@@ -73,7 +82,7 @@ test('THE INPUT: the two halves by pointerdown (never click on a plain area), no
   assert.match(lab, /stage\.addEventListener\('pointerdown', e => \{ e\.preventDefault\(\); press\(e\.clientX < view\.G\.W \/ 2 \? IN_AWAY : IN_LET, e\); \}, \{ passive: false \}\);/, 'the LEFT half = TURN AWAY · the RIGHT half = LET IN');
   assert.match(lab, /for \(const n of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => \{ if \(e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\);/);
   assert.doesNotMatch(lab, /stage\.addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
-  assert.deepEqual([...lab.matchAll(/(\w+)\.addEventListener\('click'/g)].map(m => m[1]).sort(), ['eGo', 'howOk', 'lineGo', 'nGo', 'tab'], 'click only on REAL buttons');
+  assert.deepEqual([...lab.matchAll(/(\w+)\.addEventListener\('click'/g)].map(m => m[1]).sort(), ['eGo', 'howOk', 'lineGo', 'nGo', 'sndBtn', 'tab'], 'click only on REAL buttons');
   assert.doesNotMatch(lab, /swipe|pointermove|touchmove', e => \{[^}]*press/, 'tap, not swipe');
   // THE PRESS QUEUE: every tap queued in order; a tick takes the head once the door takes calls
   assert.match(lab, /if \(qN < 8\) \{ Q\[\(qH \+ qN\) & 7\] = side; qN\+\+; \}/);
