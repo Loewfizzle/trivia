@@ -11,11 +11,11 @@
 // no share data → its name + its result line (its meta's scoreLine). Up to 6 sections, scaled evenly. Both looks (the day sky / the night neon).
 // THE BAR: shown 360 px wide in a text thread, THE PASSWORD's grid colours, the time and the address still read (the pass log's shots).
 import { shareFrame, prepShare, shareAddress, paintName, paintBig, paintStat, spacedText, spacedWidth, RHYTHM, FOOT, SMALL_MIN, base64Of, blobHash, keptLink, keepLink, rememberedLink } from './share.js';
-import { shareTodayLine, MAX_ROWS } from './today-logic.js';
+import { shareTodayLine } from './today-logic.js';
 import { dateLineOf, nameInkOf } from './ticket-art.js';
 import { dailyRow } from '../core/daily.js';
 import { lazyImport } from '../ui/lazy-import.js';
-const list = t => (t && Array.isArray(t.dailies) ? t.dailies.slice(0, MAX_ROWS) : []);
+const list = t => (t && Array.isArray(t.dailies) ? t.dailies : []);   // (THE SERVER-REVIEW PASS: the day's whole list — no cap at six)
 
 const LOOKS = {
   night: { bg0: '#05040c', bg1: '#140a24', ink: '#f6f2ff', dim: 'rgba(226,222,246,0.72)', sign: '#ff6fc8', glow: 'rgba(255,111,200,0.75)', rule: 'rgba(226,222,246,0.34)' },
@@ -75,7 +75,7 @@ async function flameImage(state, w, look = 'night') {
 
 /** the plan (PURE — tests/share-today.test.mjs): which dailies get a section, which read NOT YET, whether ONE daily's own card is the whole image */
 export function planToday(today, share = {}, painters = Object.keys(SECTIONS)) {
-  const ds = (today.dailies || []).slice(0, MAX_ROWS);
+  const ds = today.dailies || [];
   const done = ds.filter(d => today.mine && today.mine[d.id] != null);
   const notYet = ds.filter(d => !done.includes(d));
   const sections = done.map(d => ({ id: d.id, name: d.name, own: painters.includes(d.id) && share && share[d.id] != null }));

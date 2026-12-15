@@ -1065,7 +1065,11 @@ seeds BEST QUICK RUN from the old QUICK · SOLO best (`core/board-fill.js#seedOc
 - **SIX TICKETS FIT** (`.dy-rows.is-six`: 76 pt rows, 9 between — every tap still 44): 390 × 844 + 430 × 932 with no scroll, 375 × 667 may scroll.
 - **SIX FINISHED** on SHARE TODAY (THE BIG FIVE): `FIVE.gap6` 40 between sections (5 = 16, unchanged) — a stat line no longer sits as close to the next
   name as to its own number. The 360 floor holds.
-- `today-logic.js#MAX_ROWS` is 6: a 7th live daily needs it raised first.
+- ~~`today-logic.js#MAX_ROWS` is 6~~ — **GONE (THE SERVER-REVIEW PASS, Dec 15 — the owner: "the phone's counts follow the day's own list of
+  dailies, never a fixed six"):** the dock count, THE GAUNTLET meter and SHARE TODAY (its line, its sections, NOT YET) read `today.dailies` whole,
+  any length; TODAY always drew every ticket and the server's GAUNTLET was always every live daily (`core/daily.js#sweptDay`). Before it, a
+  7-daily day showed six segments + ALL DONE on the dock with one daily left (`e2e-seven-dailies.mjs` — red on the old code). 7 or 8 finished on
+  SHARE TODAY = THE BIG FIVE at a smaller scale (the six-card's gap kept: names ≥ 36 px on the 1080 card at 8 — the unit test).
 
 ## THIS WEEK + THE CHAMPION (Nov 29 2026 — docs/games/passes/this-week.md; the owner's decisions: docs/games/plan.md "THE DAILIES — THIS WEEK + THE CHAMPION RECORD")
 

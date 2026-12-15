@@ -141,3 +141,39 @@ test('THE PASSWORD + COAST CLEAR — their per-run records are BOUNDED by constr
   for (const cell of [0, 0, 0, 1, 1]) { const r = CC.serverAct(board, rec, 'dig', { cell }, 10); if (r.record) rec = r.record; }
   assert.ok(rec.mv.length <= 2, `repeats store nothing (${rec.mv.length})`);
 });
+
+// ---- A SEVENTH DAILY — the phone's counts follow the day's own list (any length)
+import { dockState, sweepState, shareTodayLine, GAUNTLET_DONE } from '../js/daily/today-logic.js';
+import { planToday, fiveLayout, FIVE } from '../js/daily/share-today.js';
+import { sweptDay } from '../js/core/daily.js';
+
+test('A SEVENTH DAILY: 5, 6, 7 and 8 dailies in a day — the dock count, THE GAUNTLET meter, SHARE TODAY (its line + its sections + their layout) and the server\'s GAUNTLET all follow the day\'s list', () => {
+  const IDS = ['password', 'coastclear', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall', 'sideways'];
+  for (const n of [5, 6, 7, 8]) {
+    const dailies = IDS.slice(0, n).map(id => ({ id, name: id.toUpperCase() }));
+    const none = { day: 'd20261215', dailies, mine: {} };
+    assert.deepEqual(dockState(none), { show: true, state: 'waiting', left: n }, `${n}: the dock counts every daily left`);
+    const sw0 = sweepState(none);
+    assert.equal(sw0.of, n, `${n}: one meter segment a daily`); assert.equal(sw0.segs.length, n);
+    // all but the last done: one left, never swept
+    const most = { ...none, mine: Object.fromEntries(IDS.slice(0, n - 1).map(id => [id, 9])) };
+    assert.equal(dockState(most).left, 1, `${n}: the LAST one still counts`);
+    assert.deepEqual([sweepState(most).done, sweepState(most).swept], [n - 1, false]);
+    assert.match(shareTodayLine(most, (id, v) => String(v)), new RegExp(` · ${n - 1} of ${n} · `), `${n}: SHARE TODAY's line says ${n - 1} of ${n}`);
+    assert.equal(sweptDay(Object.fromEntries(IDS.slice(0, n - 1).map(id => [id, 1])), IDS.slice(0, n)), false, `${n}: the server — not swept`);
+    // all done: THE GAUNTLET cleared on the phone AND on the server
+    const all = { ...none, mine: Object.fromEntries(IDS.slice(0, n).map(id => [id, 9])) };
+    assert.deepEqual([dockState(all).state, sweepState(all).swept], ['done', true]);
+    assert.ok(shareTodayLine(all, (id, v) => String(v)).includes(GAUNTLET_DONE));
+    assert.equal(shareTodayLine(all, (id, v) => String(v)).split(' · ').filter(p => /^[A-Z]+ 9$/.test(p)).length, n, `${n}: every daily on the line`);
+    assert.equal(sweptDay(Object.fromEntries(IDS.slice(0, n).map(id => [id, 1])), IDS.slice(0, n)), true);
+    // SHARE TODAY's card: a section for every finished daily, laid out inside the card (never past its foot)
+    const plan = planToday(all, {});
+    assert.equal(plan.sections.length, n, `${n}: a section a daily`); assert.deepEqual(plan.notYet, []);
+    const top = 222, bottom = 1200, L = fiveLayout(n, top, bottom);
+    assert.ok(L.s <= 1 && L.ys[0] >= top && L.ys[n - 1] + FIVE.H * L.s <= bottom + 0.5, `${n}: inside the card (s ${L.s.toFixed(2)})`);
+    assert.ok(L.s * FIVE.namePx >= 36, `${n}: a name still ≥ 36 px on the 1080 card (${(L.s * FIVE.namePx).toFixed(0)})`);
+    const plan7 = planToday(most, {});
+    assert.deepEqual([plan7.sections.length, plan7.notYet.length], [n - 1, 1], `${n}: NOT YET names the one left`);
+  }
+});

@@ -22,10 +22,10 @@ test('no share data (or no painter) → a plain section (its name + its line), n
   assert.deepEqual(p.sections.map(s => [s.id, s.own]), [['password', false], ['nightcap', false]]);
   assert.equal(p.single, null);
 });
-test('up to 6 dailies (MAX_ROWS)', () => {
+test('every daily of the day — no cap (THE SERVER-REVIEW PASS, the owner Dec 15: the counts follow the day\'s own list; was MAX_ROWS = 6)', () => {
   const many = Array.from({ length: 8 }, (_, i) => ({ id: `d${i}`, name: `D${i}` }));
   const p = planToday({ dailies: many, mine: Object.fromEntries(many.map(d => [d.id, 1])) }, {});
-  assert.equal(p.sections.length, 6);
+  assert.equal(p.sections.length, 8);
 });
 test('THE PASSWORD\'s share data: the marks + the counts only — never a word, never a letter; back to the same score', () => {
   const answers = ['CRANE', 'GHOST'];

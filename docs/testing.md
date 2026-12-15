@@ -1845,6 +1845,19 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - THE UNIT JOB INSTALLS NOTHING (FIXES R1): a `tests/*.test.mjs` unit test never imports a file that reaches `api/_lib/fb.js` (or any package) — a server file's pure half gets its own module (`tests/unit-imports.test.mjs`).
 - THE PAGES LOAD (FIXES R1 — /admin shipped dead): every shipped file parses (`tests/parse-all.test.mjs`) + the smoke test loads /, /admin, /board, /lab, /daychart in Chromium + WebKit (`kit/page-loads.mjs`).
 
+## THE SERVER-REVIEW PASS (Dec 15 2026 — docs/games/passes/server-review-dailies.md)
+- Unit: `node --test tests/server-review-dailies.test.mjs` — THE HOLD's lines (THE PASSWORD ≤ 3 guesses · COAST CLEAR < 20 s), THE ANSWER GATE's
+  filters, the HELD LIST rows + `unhold`, GLOW's WRITE BOUND (the 254-word grid whole; keys past 399 unread), the bounded PASSWORD / COAST CLEAR
+  records, 5 – 8 dailies in a day (the dock, the meter, SHARE TODAY, the server's GAUNTLET).
+- `/api` (the emulators): `cd tests/integration && node --test server-review-dailies.test.mjs` — the review's e01 / e02 (a throwaway gets no word
+  / board; a 2-guess PASSWORD + a ~0 s COAST CLEAR HELD; RELEASE in full; a median run never held), 10 parallel share uploads → ONE code (red on
+  the old claim), 10 parallel starts → the stored stamp, /admin's REMOVE ALL CARDS + BLOCK UPLOADS. It clears `shr` / `shrx` / `shrp` when it
+  ends (share-card.test.mjs reads `shr` whole). `rules.test.mjs`: GLOW's chunk bound.
+- Browser: `e2e-seven-dailies.mjs` (its own server command: THE PASSWORD TIE-BREAK's note below).
+- **A fixture plays an HONEST run** when it tests something else: a 2- or 3-guess PASSWORD crack and a COAST CLEAR clear under 20 s are HELD now
+  (password.test, coastclear.test, daily-week's helper + 2 misses at THE BACK ROOM, daily-module's DAILY POINTS) — a new test that needs a
+  counted result plays ≥ 4 guesses / a clear ≥ 20 s on its own clock.
+
 ## THE PASSWORD TIE-BREAK (Dec 15 2026 — docs/games/passes/password-tiebreak.md)
 - Unit: `node --test tests/password-tiebreak.test.mjs` (the reported case on EVERYONE + YOUR TABLE, a time tie → the earlier finish, an old row
   with no time after a timed one, the rebuild + its cut, the place past the kept top, the other dailies unchanged, `runTime`).
@@ -1856,6 +1869,11 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   (`password,coastclear,highrise,freefall,test`) and STOPS with the command to use when its server lists anything else:
   `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_SET=password,coastclear,highrise,freefall,test node scripts/serve.mjs <port> --emu`.
   The other daily suites are unchanged by it (unset = every live daily).
+  (THE SERVER-REVIEW PASS, Dec 15: MAX_ROWS is gone — the phone follows any length. A day of SEVEN has its own suite: `e2e-seven-dailies.mjs` —
+  `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=drop,jaywalk DAILY_TEST_SET=password,coastclear,glow,drop,jaywalk,highrise,freefall node
+  scripts/serve.mjs <port> --emu`, then `node tests/integration/e2e-seven-dailies.mjs "<browser>" --base http://localhost:<port> --shots <dir>`
+  — the dock's count, the meter's 7 segments at 390, SHARE TODAY's 6 → 7 sections + its line, the GAUNTLET only at seven; no THE TEST DAILY in its
+  day, so it checks the list itself instead of `dailyTestMode`.)
 - `/api` (the emulators): `cd tests/integration && node --test password.test.mjs` — its last case plays the reported day through `/api/daily`
   on a day of its own (the node, the ticket's place, `every` + SHOW ALL, YOUR TABLE both ways, a time tie, THE REBUILD twice, an older deploy's
   write). Every clock is the test's own (`NOW + 63 days`): never date-bound.

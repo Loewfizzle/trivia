@@ -10,7 +10,7 @@ import { DAILIES } from '../js/config.js';
 import { registerDaily, unregisterDaily, todaysDailies, dailyRow, dailyRows, onItsDay, pairLiveIn, sweptDay } from '../js/core/daily.js';
 import { POINT_DAILIES } from '../js/core/daily-points.js';
 import { planToday } from '../js/daily/share-today.js';
-import { shareTodayLine, MAX_ROWS } from '../js/daily/today-logic.js';
+import { shareTodayLine } from '../js/daily/today-logic.js';
 
 const SIX = ['password', 'coastclear', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
 // (THE SIDEWAYS DAILY A: + SIDEWAYS' row right under THE DROP's — the second pair's slot; it ships OFF, so the day's live set above stays SIX)
@@ -34,7 +34,7 @@ test('THE SLOT ORDER: GLOW WORDS = COAST CLEAR\'s order 2, its row right under C
   // SCORES' boards (core/boards.js — one `daily-<id>` board a points daily) + /admin's rows read the same order
   assert.deepEqual(POINT_DAILIES, ROWS.filter(id => POINT_DAILIES.includes(id)), 'POINT_DAILIES: DAILIES\' order');
   assert.ok(POINT_DAILIES.indexOf('glow') === POINT_DAILIES.indexOf('coastclear') + 1, 'SCORES: GLOW WORDS right after COAST CLEAR');
-  assert.ok(MAX_ROWS >= 6, 'six dailies a day fit TODAY + SHARE TODAY');
+  // (THE SERVER-REVIEW PASS: no MAX_ROWS any more — TODAY + SHARE TODAY take the day's whole list: tests/server-review-dailies.test.mjs "A SEVENTH DAILY")
 });
 
 test('TODAY on a GLOW WORDS day = PASSWORD · GLOW WORDS · THE DROP · JAYWALK · HIGH RISE · FREEFALL — on a COAST CLEAR day the same with COAST CLEAR 2nd; SHARE TODAY + THIS WEEK + SCORES in the same order', () => {

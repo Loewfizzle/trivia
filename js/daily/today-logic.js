@@ -27,12 +27,13 @@ export function gatedWhy(today, id) {
 export const UNCHECKED = 'THIS RUN COULDN’T BE CHECKED';
 export const ROOM_BANNER = 'GAME STARTING · YOUR DAILY IS SAVED';
 export const RESUME_CHIP = 'RESUME YOUR DAILY';
-export const MAX_ROWS = 6;
+// (THE SERVER-REVIEW PASS — A SEVENTH DAILY, the owner Dec 15: MAX_ROWS (6) is GONE — the dock count, THE GAUNTLET meter + SHARE TODAY follow the
+//  day's own list (`today.dailies` = the server's todaysDailies / liveFor), any length. THE GAUNTLET = every daily live that day: core/daily.js#sweptDay)
 /** FREEFALL DAILY B (the owner, Nov 26) — all the live dailies in one streak day: the player's word for what the code calls THE SWEEP (`sw`, `swept`,
  *  the id `the-triple` — stored names never change) */
 export const GAUNTLET = 'THE GAUNTLET', GAUNTLET_DONE = 'GAUNTLET CLEARED';
 
-const list = t => (t && Array.isArray(t.dailies) ? t.dailies.slice(0, MAX_ROWS) : []);
+const list = t => (t && Array.isArray(t.dailies) ? t.dailies : []);
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k) && o[k] != null;
 
 /** the title dock's DAILY button: hidden with no live daily (THE GO-LIVE SWITCH off, /api down); WAITING while any is unplayed (+ how many) */

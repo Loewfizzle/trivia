@@ -58,3 +58,15 @@ the probes in `Downloads\NEON\reviews\dec12-probes\dailies2\`). Model: Opus, eff
 - Tests: `tests/server-review-dailies.test.mjs` (the 254-word grid whole; keys past 399 unread; the rules' pattern = the phone's; THE PASSWORD +
   COAST CLEAR records bounded) · `rules.test.mjs` (13 words / key 400 / key 1000 refused; 254 chunks + key 399 land) — 131 / 131 green;
   `daily-glow.test.mjs` 10 / 10.
+
+## GROUP 4 — A SEVENTH DAILY
+- `js/daily/today-logic.js#MAX_ROWS` (6) is GONE: `dockState` (the dock's count), `sweepState` (THE GAUNTLET meter) and SHARE TODAY
+  (`share-today.js` — its line, `planToday`'s sections + NOT YET) read `today.dailies` whole. TODAY always drew every ticket; the server's GAUNTLET
+  (`core/daily.js#sweptDay`) was always every live daily — the phone alone stopped at six (a 7-daily day: six segments, "every daily done" and
+  the dock ALL DONE with one daily left). SHARE TODAY at 7 – 8 finished = THE BIG FIVE scaled (the six-card's gap kept — it stops a stat line
+  reading as the next name's; names ≥ 36 px on the 1080 card at 8).
+- Tests: unit (`server-review-dailies.test.mjs` "A SEVENTH DAILY" — 5, 6, 7, 8 dailies: the dock, the meter, SHARE TODAY's line + sections +
+  layout, the server's GAUNTLET) · `share-today.test.mjs` (8 finished → 8 sections, was pinned at 6) · `e2e-seven-dailies.mjs` at 390 × 844
+  (10 / 10; RED 5 / 10 on the old code: the dock ALL DONE with one left, a 6-segment meter, no NOT YET). Shots: `Downloads\NEON\server-review-dailies\`
+  (meter-6of7-390 · meter-7of7-390 · share-6of7 · share-7of7 — the share card's GLOW / JAYWALK / FREEFALL read 0 there: the fixture writes only
+  the day's score, no run record, so their own share inputs are empty — the layout is what is judged).
