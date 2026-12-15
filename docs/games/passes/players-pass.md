@@ -109,3 +109,9 @@ docs/password.md · docs/coastclear.md · docs/cartridge.md · docs/data-model.m
   nothing — `week-points.js#pointsOf`, a stranger only by a shown row's board id"); it lives in docs/progression.md. A trim pass is due.
 - **Not this pass's, still OPEN for their chats:** the city chat's 10:26 am entry (two rules refused on the Chromebook) and the FREEFALL chat's
   (two intermittent `e2e-freefall-match` reds).
+
+## The close
+The tagged push 53401aa4: the cloud run is green (tests — the five unit shards + rules / `/api` / smoke; the deploy watch), live at 53401aa
+(`/api/log`). NOT MEASURED on the live site: the sheet with real players' weeks and COAST CLEAR's one-time rebuild of today's rows (both need a
+signed-in phone — the owner's look at SCORES → THIS WEEK → a RACE row, and SCORES → COAST CLEAR, is the check). This pass's own emulators and its
+`serve.mjs 5195` were stopped; the plain 5190 preview server is left up for the links.
