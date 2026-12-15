@@ -110,3 +110,9 @@ harbor-beat.js's LEAD notes) and shortening this pass's own comments: **net −2
   Measured: a lid + the radio back within ~75 s keeps every hop (21 of 21); past that, the hops played in the last moments before the lid that
   had not reached the server are cut (14 of 21) — the try is never closed under the phone any more, and no row rings. Keeping them would mean
   trusting a phone-held burst after a long silence (THE CHUNK CLOCK's bound). Kept the anti-cheat; say if you want a different bound.
+
+## THE CLOSE
+ONE cloud run, ALL GREEN on the first push (1d6fe43b — tests 49654994310 · harbor 49654994422: 15 / 15 jobs · deploy-watch). Live: `/api/time`
+answers `v` 1d6fe43bd9f8 (a read-only fetch). Every server this pass started (the emulators ×2, `serve.mjs --emu` on :5173 / :5176 / :5177 /
+:5178, the base worktree's on :5174) was stopped; the base worktree removed (its node_modules junction first); the owner's :5190 preview
+untouched. The inbox: both entries marked ✓ done; OPEN FOR BEN + the FREEFALL hand-off appended; no entry arrived after the final tests began.
