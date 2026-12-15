@@ -1759,3 +1759,11 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **THE PASSWORD's rows show the run time on EVERY row:** "9 GUESSES · 3:09" (not only on ties) — it says why a tie is ordered.
 - **COAST CLEAR's tie-break = the EXACT run time** (the server's), then the earlier finish, then the pid — whole seconds tie too often.
 - **A new player shows on EVERYONE from their FIRST counted daily** (the code already does this; the docs said the third: the docs fixed).
+
+### THE SERVER-REVIEW PASS — the dailies' items from THE SERVER REVIEW (Ben, Dec 15 — D3 · D5 · D6 + a seventh daily; the pass: docs/games/passes/server-review-dailies.md)
+- **THE PASSWORD + COAST CLEAR get THE HOLD:** a result no honest run makes goes to the HELD LIST (released or rejected in /admin like every
+  other held day). The bars are measured from real data, set so an honest run almost never trips them.
+- **A NON-COUNTING profile (a same-day account) gets its marks but never the day's word / board until the day is over.**
+- **The share card:** a player's day has ONE code, always; /admin can remove all of a player's cards and block their uploads in one tap.
+- **GLOW WORDS:** a run's stored node is bounded.
+- **The phone's counts (the dock count, the GAUNTLET meter, SHARE TODAY) follow the day's own list of dailies, never a fixed six.**
