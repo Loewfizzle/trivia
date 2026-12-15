@@ -159,6 +159,9 @@ export const CLOCK = Object.freeze({
   chunkMax: 400,
   chunks: 10000,                           // (c/0 … c/9999)
 });
+/** THE LOCKDOWN (D6 — docs/jaywalk.md "THE WRITE BOUND"): a DAILY try's node — at most DAILY_CHUNKS chunks of DAILY_CHUNK_MAX characters (the
+ *  biggest honest try measured: 1,790 chunks · 118 characters); the daily's writer splits at it; the server + the rules refuse past either */
+export const DAILY_CHUNKS = 2400, DAILY_CHUNK_MAX = 200;
 
 /** the hit causes, the run's states */
 export const CAUSES = Object.freeze(['car', 'water', 'train', 'edge', 'blackbird', 'ufo', 'wall', 'cap']);   // (`cap` = v3's CEILING — OFF THE CHARTS)

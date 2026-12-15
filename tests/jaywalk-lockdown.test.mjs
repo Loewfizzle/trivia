@@ -4,11 +4,14 @@
 //   C2  JAYWALK's chunk rule: nothing after its own end, as the other three proof games
 //   C3  THE CHUNK CEILING + the log's length on the solo path (verifyNode) before a byte is unpacked — the review's worst call 0.3 s → ms
 //   C4  "still live" = THE SERVER's REPLAY of the rival's own chunks (the review's p02 keep-alive is out within seconds) — an honest run never
+//   D6  THE DAILY WRITE BOUND: a try's node ≤ 2,400 chunks × 200 characters (the biggest honest try measured: 1,790 · 118) — rules + server
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { proofLockMs, proofUnlocked, PROOF_LOCK_MS, JW_PROOF_LOCK_MS, PROOF_LOCK_SLACK_MS } from '../js/core/room-logic.js';
-import { CEILING, CLOCK, MAX_LOG } from '../js/games/jaywalk/tuning.js';
+import { CEILING, CLOCK, MAX_LOG, DAILY_CHUNKS, DAILY_CHUNK_MAX } from '../js/games/jaywalk/tuning.js';
+import { writeBound, scoreTry } from '../api/_lib/jaywalk-tries.js';
+import { createProofWriter } from '../js/games/kit/proof-writer.js';
 import { unpackLog, packLog, logProblem, logCap, hopsOver, logFromChunks } from '../js/games/jaywalk/replay.js';
 import { replayOver, prefixSeen, matchStart, matchVersion, nodeVersion, CHUNKS_PER_SEC } from '../js/games/jaywalk/logic.js';
 import * as JD from '../js/games/jaywalk/director.js';
@@ -175,4 +178,60 @@ test('C4 — AN HONEST RUN IS NEVER OVER while its kid is in: THE CEILING\'s 30:
   assert.equal(prefixSeen(n, T + 2000), T + 3000);
   assert.equal(JD.lastSeen({ playAt: T + 2000 }, n), T + 3000, 'the host\'s lastSeen reads the same');
   void step; void matchVersion; void nodeVersion;
+});
+
+// ───────────── D6 — THE DAILY WRITE BOUND
+test('D6 — THE WRITE BOUND in the rules + the numbers: a daily try\'s keys 0 … 2399, ≤ 200 characters a chunk; the daily\'s writer splits at it; the room\'s nodes unchanged', () => {
+  assert.equal(DAILY_CHUNKS, 2400); assert.equal(DAILY_CHUNK_MAX, 200);
+  const c = RULES.dly.jaywalk.$day.w.$uid.$try.c.$i;
+  const key = new RegExp(/\$i\.matches\(\/(.+)\/\)/.exec(c['.validate'])[1]);
+  for (const k of ['0', '9', '10', '999', '1000', '1999', '2000', '2399']) assert.ok(key.test(k), `key ${k} taken`);
+  for (const k of ['2400', '2999', '3000', '9999', '10000', '01', '-1', 'x']) assert.ok(!key.test(k), `key ${k} refused`);
+  assert.ok(c.s['.validate'].includes('newData.val().length <= 200') && !c.s['.validate'].includes('<= 400'), '≤ 200 characters a chunk');
+  assert.ok(ROOM.jw.$match.$uid.c.$i.s['.validate'].includes('newData.val().length <= 400'), 'the room\'s node: as before');
+  const view = read('js/games/jaywalk/view.js');
+  assert.ok(view.includes('chunkMax: D ? DAILY_CHUNK_MAX : CLOCK.chunkMax, chunks: D ? DAILY_CHUNKS : CLOCK.chunks,'), 'the daily\'s writer splits at the bound');
+});
+
+/** the REAL writer (pipe — the daily's) over a log on a fake clock → { chunks, maxLen } */
+async function writeDaily(log, frame) {
+  let T = 0, rng = 7;
+  const rand = () => ((rng = (Math.imul(rng ^ (rng >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0) / 4294967296);
+  const node = {};
+  let logged = 0;
+  const W = createProofWriter({ count: () => logged, pack: (a, b) => packLog(log.slice(0, b), a), entriesOf: () => 0, chunkMax: DAILY_CHUNK_MAX, chunks: DAILY_CHUNKS, flushMs: () => CLOCK.flushMs, pipe: true,
+    io: { now: () => T, timer: () => {}, chunk: (i, s) => { node[i] = s; return Promise.resolve(); }, end: () => Promise.resolve(), read: () => Promise.resolve(node) } });
+  const endMs = Math.ceil(log[log.length - 1].t * 1000 / 60) + 500;
+  while (T < endMs) { T += frame(rand, T); const tick = Math.floor(T * 60 / 1000); while (logged < log.length && log[logged].t <= tick) logged++; W.flush(false); await null; await null; }
+  W.flush(true); for (let k = 0; k < 4; k++) await null;
+  const s = Object.values(node);
+  return { chunks: s.length, maxLen: Math.max(...s.map(x => x.length)), node };
+}
+test('D6 — the biggest honest try is inside the bound: the planner\'s 30:00 daily (THE CEILING fixture) + the densest log the rules take (20 hops a second to 30:00) through the REAL daily writer at 4× and at 6× with 2-s stalls', async () => {
+  const F = JSON.parse(read('tests/fixtures/jaywalk-ceiling.json')).daily, planner = unpackLog(F.log);
+  const dense = []; for (let t = 30; t < CEILING; t += 3) dense.push({ t, d: dense.length % 2 ? 'r' : 'l' });
+  assert.equal(logProblem(dense, 'daily', 3), null, 'the dense log is one the rules + the judge take');
+  const four = r => 55 + r() * 30, sixStall = (r, T) => (Math.floor(T / 30000) !== Math.floor((T + 90) / 30000) ? 2000 : 80 + r() * 40);
+  for (const [name, log, frame, chunksMax, lenMax] of [['the planner · 4×', planner, four, 1700, 40], ['the densest · 6× + stalls', dense, sixStall, 1800, 130]]) {
+    const r = await writeDaily(log, frame);
+    assert.ok(r.chunks <= chunksMax && r.chunks < DAILY_CHUNKS, `${name}: ${r.chunks} chunks (measured ≤ ${chunksMax}; the bound ${DAILY_CHUNKS})`);
+    assert.ok(r.maxLen <= lenMax && r.maxLen <= DAILY_CHUNK_MAX, `${name}: the biggest chunk ${r.maxLen} characters (measured ≤ ${lenMax}; the bound ${DAILY_CHUNK_MAX})`);
+    assert.equal(writeBound(Object.fromEntries(Object.entries(r.node).map(([k, s]) => [k, { s, at: 1 }]))), '', `${name}: the server takes it`);
+  }
+});
+
+test('D6 — the server refuses past the bound before anything is joined: a 2,401st chunk, a key past 2399, a chunk of 201 characters; an honest try scores as before', () => {
+  const ch = (n, s = 'U9') => Object.fromEntries(Array.from({ length: n }, (_, i) => [i, { s, at: T + 1000 * i }]));
+  assert.equal(writeBound(ch(DAILY_CHUNKS)), '', '2,400 chunks: inside');
+  assert.equal(writeBound(ch(DAILY_CHUNKS + 1)), 'too many chunks');
+  assert.equal(writeBound({ 0: { s: 'U9', at: T }, 2400: { s: 'U9', at: T } }), 'too many chunks', 'a key past 2399');
+  assert.equal(writeBound({ 0: { s: 'U9'.repeat(100), at: T } }), '', '200 characters');
+  assert.equal(writeBound({ 0: { s: 'U9', at: T }, 1: { s: 'U9'.repeat(100) + 'L', at: T } }), 'chunk too long', '201');
+  assert.equal(writeBound(null), ''); assert.equal(writeBound({}), '');
+  const F = JSON.parse(read('tests/fixtures/jaywalk-ceiling.json')).daily, log = unpackLog(F.log), go = T;
+  const c = {}; let from = 0, k = 0; while (from < log.length) { let to = from + 1; while (to < log.length && Math.floor(log[to].t / 60) === Math.floor(log[from].t / 60)) to++; c[k++] = { s: packLog(log.slice(0, to), from), at: go + msOf(log[to - 1].t) + 150 }; from = to; }
+  const honest = scoreTry({ seed: F.seed, go, node: { c }, cv: 3 });
+  assert.ok(!honest.bad && honest.l === F.lanes, `THE CEILING's daily, a chunk a second: ${honest.l} lanes (${Object.keys(c).length} chunks)`);
+  assert.equal(scoreTry({ seed: F.seed, go, node: { c: { ...c, [DAILY_CHUNKS]: { s: 'U9', at: go } } }, cv: 3 }).bad, 'too many chunks');
+  assert.equal(scoreTry({ seed: F.seed, go, node: { c: { ...c, 0: { s: c[0].s + 'L2'.repeat(100), at: c[0].at } } }, cv: 3 }).bad, 'chunk too long');
 });

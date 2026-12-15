@@ -15,7 +15,7 @@
 import { verifyRun, holdFields } from './jaywalk.js';
 import { featsOf } from '../../js/games/jaywalk/logic.js';
 import { logFromChunks, chunkTimes } from '../../js/games/jaywalk/replay.js';
-import { MODES, TICK_HZ, endTick } from '../../js/games/jaywalk/tuning.js';
+import { MODES, TICK_HZ, endTick, DAILY_CHUNKS, DAILY_CHUNK_MAX } from '../../js/games/jaywalk/tuning.js';
 import { cvOf } from '../../js/games/jaywalk/versions.js';
 import { jwScore } from '../../js/core/daily-best.js';
 import { shareBest } from '../../js/core/jw-times.js';
@@ -90,6 +90,10 @@ export function liveTry(t, node, now) {
 export function scoreTry({ seed, go, z = null, node, cv = 1 }) {
   // (the rules refuse a chunk past z — the server never reads one either: the log = the chunks up to the first one stamped after the window)
   let c = node && node.c;
+  // (THE LOCKDOWN, D6 — THE WRITE BOUND: a node past DAILY_CHUNKS chunks or with a chunk past DAILY_CHUNK_MAX characters is no honest try —
+  //  refused before anything is joined, as the rules refuse the write)
+  const over = writeBound(c);
+  if (over) return { l: 0, k: 0, s: jwScore(0, 0), w: '', bad: over };
   if (c && isNum(z)) { const kept = {}; for (let k = 0; c[k] != null && !(isNum(c[k].at) && c[k].at > z); k++) kept[k] = c[k]; c = kept; }
   const log = logFromChunks(c), times = chunkTimes(c);
   const bad = why => ({ l: 0, k: 0, s: jwScore(0, 0), w: '', bad: String(why || 'refused').slice(0, 24) });
@@ -107,6 +111,17 @@ export function scoreTry({ seed, go, z = null, node, cv = 1 }) {
   return { ...out, ...holdFields({ seed: String(seed), mode: 'daily', log, cv: cvOf(cv), row: { l: r.lanes, e: r.end }, until: v.cut ? v.cut.tick : null }) };
 }
 
+/** D6 — a daily try's node past THE WRITE BOUND? → 'too many chunks' | 'chunk too long' | '' (keys counted, lengths read — nothing unpacked) */
+export function writeBound(c) {
+  if (!c || typeof c !== 'object') return '';
+  let n = 0;
+  for (const k in c) {
+    if (++n > DAILY_CHUNKS || !(Number(k) < DAILY_CHUNKS)) return 'too many chunks';
+    const s = c[k] && typeof c[k] === 'object' ? c[k].s : c[k];
+    if (typeof s === 'string' && s.length > DAILY_CHUNK_MAX) return 'chunk too long';
+  }
+  return '';
+}
 /** CLOSE a try (inside the record's transaction): its result + `e` (server time) — a try already closed is left alone → the record | null */
 export function closeTry(rec, i, result, { now, why = 'fin' } = {}) {
   const t = rec && rec.t && rec.t[i];

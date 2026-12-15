@@ -48,6 +48,7 @@ import map); the RULES are a pure engine that never knows about it.
 | SEASONS 2 — THE FIXES · THE BOTTOM BAND · ONE CALENDAR · HALLOWEEN · SPRING · THE FOURTH OF JULY | Nov 30 2026 | `docs/games/passes/jaywalk-seasons2.md` | no rules change: the gold on the day's best try alone · a HELD run says YOUR SCORE IS BEING CHECKED · the match grace 9 s · sunrise to +12° · the TAP meter's refused hops · the lanes run to the screen's foot · Halloween by the city's own calendar, spring, Jul 4 ("SEASONS 2" below) |
 | ENDLESS — COURSE RULES v3 | Dec 2 2026 | `docs/games/passes/jaywalk-endless.md` | a RULES CHANGE (`jw/{match}/{uid}/cv` may be 3): no clock in a match or the daily — a run ends only at its own out · THE MOTHERSHIP a flyby (its card to everyone still in) · THE CEILING 30:00 · THE FAR LINE · "ENDLESS" below |
 | DAY SHADOWS — BAKED + FAKE | Dec 12 2026 | `docs/games/passes/jaywalk-shadows.md` | a VIEW only: the sun's depth pass GONE by day (the lab's `&shadow=real` keeps it for the A/B) — every day shadow = the contact shadow + THE SUN's SWEEP (each prop's silhouette profile measured once at load; the movers a soft patch) in the ONE shadow batch: "THE SHADOWS" below. No rules change |
+| THE LOCKDOWN — THE SERVER REVIEW's JAYWALK ITEMS (B4 · C2 · C3 · C4 · D6) | Dec 15 2026 | `docs/games/passes/jaywalk-lockdown.md` | a RULES CHANGE (RE-PUBLISH): THE LOCK 35 min · A MATCH ID STAMPED ONCE (`rooms/{CODE}/pm`) · no jw chunk after its end · THE CHUNK CEILING on the solo path · "live" from THE REPLAY · THE DAILY WRITE BOUND (2,400 × 200) — "THE LOCKDOWN" below; gameplay, courses, the look unchanged |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -2528,6 +2529,57 @@ banner's REAL entrance warmed (`.is-warm-anim`, unseen; again once the fonts lan
   the GPU the same within noise on a desktop GPU. Never add per-instance work to `put` (the frame's most-called wrapper): measure first.
 - **THE CHECKS**: `jaywalk-lab.mjs --shadows[=shots[:name+name]|night]` (kit/jaywalk-shadows.mjs — before / after sheets, the night A/B against a
   worktree on :5174) · `jaywalk-tapframe.mjs` `TF_TIER=2 TF_GPU=1` (`TF_Q='&shadow=real'` = before) · `kit/jaywalk-va.mjs` reads `tod().sweep`.
+
+## THE LOCKDOWN (Dec 15 — THE SERVER REVIEW's JAYWALK items: `Downloads\NEON\reviews\review-dec12.md` B4 · C2 · C3 · C4 · D6; the owner's calls `docs/games/plan.md` "JAYWALK — THE LOCKDOWN"; the pass log `docs/games/passes/jaywalk-lockdown.md`) — a RULES CHANGE; gameplay, courses (v1 · v2 · v3), the look unchanged
+
+### THE LOCK (B4 — `database.rules.json` `rooms/$code/jw/$match` · `core/room-logic.js#proofLockMs` · `kit/again.js#JW_LOCK_MS`)
+- The host may delete a JAYWALK match's proof tree only once its STAMP (`t0` — without one, his own GO) is **35 minutes** old — past THE
+  CEILING's 30:00 + the idle-out + a dropped signal's wait. The other proof trees keep 10 (their matches end by 6:10). The review's p02: at
+  10:05 the host deleted a rival's LIVE tree (v3 has no match cap) → the rival's run was gone, his own re-played match counted.
+- `proofUnlocked(tree, uid, now, lockMs)` + `staleProofPaths` ask the node's own lock (the prune never asks what the rules refuse); PLAY
+  AGAIN (a LAZY chunk — THE STALE-MODULE RULE) keeps its own copy, pinned equal by `tests/jaywalk-lockdown.test.mjs`.
+
+### A MATCH ID IS STAMPED ONCE (B4 — `rooms/{CODE}/pm/{matchId}`, all four proof trees)
+- THE STAMP's write (`kit/proof-io.js#stampT0`: the tree's `t0` + the room's counter `pt`) now carries the room's MARK of the match id —
+  `pm/{matchId}` = the server's time, written ONCE, only WITH the counter's step naming it, never deleted but with the room. The counter takes
+  no id already marked. So a host who waits a lock out and deletes a tree can never stamp the SAME match id again (no stamp → no GO → no run):
+  the review's "pt remembers the count, not the ids".
+- THE RULES-LAG: the rules before the re-publish refuse the mark → the phone sends the stamp without it, as before (one extra round trip at
+  most; a page that saw it once asks the old way first — and the new way again the moment the old one is refused: the publish came while it
+  was open). ≤ 1,000 marks a room (THE TREE CAP).
+
+### NOTHING AFTER THE END (C2)
+- `jw`'s chunk rule refuses a chunk once its own `e` is in — as `hr` / `ff` / `sw` always did (the server replays anyway: the review's drift,
+  Nov 22's M4). The honest writer sends its `e` only behind its last chunk's answer (`kit/proof-writer.js`).
+
+### THE CHUNK CEILING ON THE SOLO PATH (C3 — `api/_lib/jaywalk.js#verifyNode` · `replay.js#hopsOver` / `#logCap`)
+- A solo node is refused by THE CHUNK CEILING (`core/proof.js#overChunkCeiling` — the match path's own) and then by the log's length counted
+  from its hop letters (one of U D L R a hop — the rules' own pattern) BEFORE a byte is joined or unpacked; `logic.js#scoreNode` (the match
+  path) the same length check. The verdicts are the judge's own ('too many chunks', 'too long'). The review's worst call (10,000 chunks × 400
+  characters): **297 – 400 ms → 1 – 3 ms** of CPU.
+
+### "LIVE" IS THE REPLAY's (C4 — `logic.js#replayOver` · `director.js#liveOf` + `#replayEndedFor` · `core/proof.js#liveGoers`)
+- A match run is OVER when its `e` is in, when its log can never count (past THE CHUNK CEILING, too long, a bad hop, AHEAD of the clock, CUT
+  behind it mid-run — the chunks are written once: it never changes back), or when THE SERVER's REPLAY of its own chunks has the kid OUT at
+  (or before) its last logged hop. The replay goes only to that hop — never on into ticks whose hops may still be in the air (a dropped
+  signal's burst); what comes after the last hop is the time rule's, as before (the idle-out + THE DROPPED SIGNAL's wait).
+- The server's live check (api/report.js → `liveOf`, `ended`) and the host's podium (`nextStep` → `replayEndedFor` — the replay goes on
+  from where it stood, looked at again only when the log moved, at most once a second) ask the same. "Last moved" = the newest chunk of the
+  UNBROKEN log (`prefixSeen` — a chunk past a hole never holds a run live).
+- The review's p02 keep-alive (a sideways hop every 4 s — rule-valid, on the clock) held a match "live" to its cap; now it is out within
+  seconds (the blackout's ≤ 16 s + one keep-alive) and the podium settles. An honest run is never over while its kid is in — THE CEILING's
+  30:00 run at every chunk, a 60-s dropped signal mid-run, the locked phone (`tests/jaywalk-lockdown.test.mjs`, the E2E below).
+
+### THE DAILY WRITE BOUND (D6 — `tuning.js#DAILY_CHUNKS` / `#DAILY_CHUNK_MAX` · `api/_lib/jaywalk-tries.js#writeBound` · the rules)
+- A daily try's node holds at most **2,400 chunks** (keys 0 … 2399) of at most **200 characters** — the biggest honest try measured with
+  the REAL daily writer (pipe, a chunk a second): THE CEILING's planner 1,626 chunks · 17 – 32 characters; the densest log the rules take
+  (20 hops a second to 30:00) 1,790 chunks · 118 characters (6× CPU after a 2-s stall) — the sharpest human-like bot dies by ~2 min. The
+  daily's writer splits at 200 (the room's stays at 400). Refused at the server (`scoreTry` — 'too many chunks' / 'chunk too long', before
+  anything is joined) and in the rules. A try's node: ~4 MB possible → ≤ ~480 KB.
+
+### THE CHUNK CLOCK ON SLOW PHONES (Group 4 — `tests/integration/e2e-jaywalk-clock.mjs`; the 30:00 runs: the pass log)
+- Real pages at 4× / 6× CPU (a solo run with 20 s of no signal · one LOCKED 60 s · a 3-phone match with a phone locked 60 s · a daily
+  try) and a scripted 30:00 match + daily try: none refused, every one counted, the replay = the live run — the numbers in the pass log.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 18)
 DAILY A made room in CLAUDE.md (its 40 KB cap) for DAILY BEST's line: these two lines moved here VERBATIM; CLAUDE.md keeps a short pointer each.

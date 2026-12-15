@@ -2088,6 +2088,21 @@ test('DAILY A — JAYWALK daily proof node: own uid, append-only server-stamped 
   await assertFails(set(ref(db(null), `${D}/u1/0/c/2`), chunk('U3')), 'signed out: nothing');
 });
 
+// JAYWALK — THE LOCKDOWN (D6 — THE DAILY WRITE BOUND, the review's D6): a try's node ≤ 2,400 chunks (keys 0 … 2399) × 200 characters a chunk —
+// the biggest honest try measured: 1,790 chunks · 118 characters (docs/games/passes/jaywalk-lockdown.md); the server refuses past either too
+test('JAYWALK — THE LOCKDOWN, D6: a daily try\'s chunk keys 0 … 2399, ≤ 200 characters a chunk — past either refused', async () => {
+  const D = 'dly/jaywalk/d20261215/w', t0 = now() - 300_000;   // (a try 5 min in: THE CHUNK CLOCK takes a 2xxx key from 219 s)
+  await seed({ dly: { jaywalk: { d20261215: { w: { u1: { 0: { go: t0, z: t0 + 1_900_000 } } } } } } });
+  const chunk = s => ({ s, at: serverTimestamp() });
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/0`), chunk('U9'.repeat(100))), '200 characters: taken');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/1`), chunk('U9'.repeat(100) + 'L')), '201 characters: refused');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/1`), chunk('U9'.repeat(200))), '400 characters (the old bound): refused');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/1999`), chunk('U9')), 'key 1999: taken');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/2399`), chunk('U9')), 'key 2399 (the 2,400th chunk): taken');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/2400`), chunk('U9')), 'key 2400: refused');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/9999`), chunk('U9')), 'key 9999 (the old bound): refused');
+});
+
 // GLOW WORDS DAILY A — THE PROOF NODE: dly/glow/{day}/w/{uid} = { go, z, p (server-written at START), c/{i} = { s: THE CHUNK (js/games/glow/
 // rules.js — WORD.PATH.T, comma-separated), at: the SERVER's time }, e } — ONE run a day (no try index), never read by a phone
 test('GLOW WORDS DAILY A — the proof node: own uid, append-only server-stamped word chunks, nothing before go / past z / after e, never read', async () => {

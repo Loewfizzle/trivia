@@ -12,7 +12,7 @@ import { createFinal } from '../../ui/final.js';
 import { backToLobby } from '../../host.js';
 import { createTiers } from '../kit/tiers.js';
 import { showCall } from '../kit/call.js';
-import { TICK_HZ, CLOCK, FP, MODES, shipTick } from './tuning.js';
+import { TICK_HZ, CLOCK, FP, MODES, shipTick, DAILY_CHUNKS, DAILY_CHUNK_MAX } from './tuning.js';
 const SHIP_SEEN = 252;
 const SHIP_WARN = 600;
 const SHIP_FLY = 300;
@@ -527,7 +527,7 @@ export function createView() {
     if (W) W.close();
     W = createProofWriter({
       count: () => (dup() && W ? Math.min(log.length, W.state().sent) : log.length), pack: (a, b) => packLog(log.slice(0, b), a), entriesOf: c => { const l = logFromChunks(c); return l ? l.length : -1; },
-      chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => (isMatch ? CLOCK.flushMatchMs : CLOCK.flushMs), left: matchLeft, gone: roomLeftOf(() => (D ? '' : code)),
+      chunkMax: D ? DAILY_CHUNK_MAX : CLOCK.chunkMax, chunks: D ? DAILY_CHUNKS : CLOCK.chunks, flushMs: () => (isMatch ? CLOCK.flushMatchMs : CLOCK.flushMs), left: matchLeft, gone: roomLeftOf(() => (D ? '' : code)),
       onLate: why => { lateProof(why); if (why === 'dropped') countQuietLate(); },
       onDead: why => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(`JAYWALK: the proof log could not be completed (${why}) — the run can not count`), 'rules')).catch(() => {}),
       io: proofIo(nodePath), pipe: !!D,
