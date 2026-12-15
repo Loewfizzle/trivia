@@ -86,17 +86,19 @@ test('THE INPUT (THE PACKAGE, PART 1): a TAP on a half or a SWIPE — pointer ev
   // A TAP = the half it went DOWN on, at its lift: the LEFT half = TURN AWAY · the RIGHT half = LET IN
   assert.match(lab, /if \(now - PT\[P_T0\] <= SWIPE\.tapMs\) press\(PT\[P_X0\] < view\.G\.W \/ 2 \? IN_AWAY : IN_LET, e\);/, 'a tap: the LEFT half = TURN AWAY · the RIGHT half = LET IN');
   // A SWIPE: RIGHT = LET IN · LEFT = TURN AWAY (the same sides); the guest follows; past the threshold the call commits AT ONCE
-  assert.match(lab, /if \(view\.drag\) view\.drag\(pI, dx\);\s*if \(dx >= SWIPE\.commit \* view\.G\.W \|\| dx <= -SWIPE\.commit \* view\.G\.W\) \{ pDone = true; swipes\+\+; press\(dx > 0 \? IN_LET : IN_AWAY, e\); \}/, 'past a quarter of the width: the call, in the drag\'s direction');
-  assert.match(lab, /if \(\(dx >= SWIPE\.flickMin && v >= SWIPE\.flickV\) \|\| \(dx <= -SWIPE\.flickMin && v <= -SWIPE\.flickV\)\) \{ pDone = true; swipes\+\+; press\(dx > 0 \? IN_LET : IN_AWAY, e\); return; \}\s*if \(view\.release\) view\.release\(now\);/, 'a fast flick commits; anything else snaps back with no call');
+  assert.match(lab, /if \(view\.drag\) view\.drag\(pI, dx\);\s*arm\(dx > 0 \? IN_LET : IN_AWAY\);\s*if \(dx >= SWIPE\.commit \* view\.G\.W \|\| dx <= -SWIPE\.commit \* view\.G\.W\) \{ pDone = true; swipes\+\+; arm\(0\); press\(dx > 0 \? IN_LET : IN_AWAY, e\); \}/, 'past a quarter of the width: the call, in the drag\'s direction');
+  assert.match(lab, /if \(\(dx >= SWIPE\.flickMin && v >= SWIPE\.flickV\) \|\| \(dx <= -SWIPE\.flickMin && v <= -SWIPE\.flickV\)\) \{ pDone = true; swipes\+\+; press\(dx > 0 \? IN_LET : IN_AWAY, e\); return; \}\s*if \(view\.release\) view\.release\(now - NUM\[HELD\]\);/, 'a fast flick commits; anything else snaps back with no call');
+  assert.match(lab, /function arm\(side\) \{ if \(side === armed\) return; armed = side; halfA\.classList\.toggle\('is-arm', side === IN_AWAY\); halfL\.classList\.toggle\('is-arm', side === IN_LET\); \}/, 'the half a drag heads for lights up (written only when it changes)');
+  assert.match(css, /\.bn-half\.is-arm \.bn-ghost \{ opacity: 1; transform: scale\(1\.18\); \}/);
   // NEVER A DOUBLE CALL: a committed gesture is spent (its moves + its lift do nothing more)
   assert.match(lab, /if \(e\.pointerId !== pId \|\| pDead \|\| pDone\) return;/); assert.match(lab, /if \(pDead \|\| pDone\) return;/);
   assert.equal([...lab.matchAll(/press\((?:dx > 0 \? IN_LET : IN_AWAY|PT\[P_X0\] < view\.G\.W \/ 2 \? IN_AWAY : IN_LET), e\)/g)].length, 3, 'three places make a call from a gesture — each ends it');
   // A GESTURE THAT STARTS IN A BEAT / A PAUSE DOES NOTHING
   assert.match(lab, /pDead = state !== 'run' \|\| !!bot \|\| !\(R\.ph === PH_WAIT \|\| R\.ph === PH_WALK\);/, 'dead from its start: off a run, a rule\'s beat, a miss\'s pause');
-  assert.match(lab, /if \(R\.i !== pI \|\| state !== 'run'\) \{ pDead = true; if \(view\.release\) view\.release\(now\); return; \}/, 'the guest went under the finger: it holds nobody');
+  assert.match(lab, /if \(R\.i !== pI \|\| state !== 'run'\) \{ pDead = true; arm\(0\); if \(view\.release\) view\.release\(now - NUM\[HELD\]\); return; \}/, 'the guest went under the finger: it holds nobody');
   // a wrong call by a swipe, or one the queue drops: the guest springs back
   assert.match(lab, /if \(isBan\) view\.banPic\(buzzPic, [^\n]*\n\s*if \(view\.release\) view\.release\(now\);/, 'a wrong call by a swipe: the guest stays and springs back');
-  assert.match(lab, /function ptCancel\(e\) \{ if \(e\.pointerId !== pId\) return; pId = -1; if \(!pDead && pDrag && !pDone && view\.release\) view\.release\(performance\.now\(\)\); \}/, 'a cancelled touch calls nothing');
+  assert.match(lab, /function ptCancel\(e\) \{ if \(e\.pointerId !== pId\) return; pId = -1; arm\(0\); if \(!pDead && pDrag && !pDone && view\.release\) view\.release\(performance\.now\(\) - NUM\[HELD\]\); \}/, 'a cancelled touch calls nothing');
   assert.match(lab, /for \(const n of \['touchstart', 'touchmove', 'touchend', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart'\]\) stage\.addEventListener\(n, e => \{ if \(e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\);/);
   assert.doesNotMatch(lab, /stage\.addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
   assert.deepEqual([...lab.matchAll(/(\w+)\.addEventListener\('click'/g)].map(m => m[1]).sort(), ['banGo', 'eGo', 'howOk', 'lineGo', 'nGo', 'sndBtn', 'tab'], 'click only on REAL buttons');
@@ -110,7 +112,7 @@ test('THE INPUT (THE PACKAGE, PART 1): a TAP on a half or a SWIPE — pointer ev
   assert.match(lab, /if \(state !== 'run' \|\| bot\) return;/, 'no call outside a run');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ qN = 0; \}\);/);
   // a press is drawn in the next frame; a long stall never bursts
-  assert.match(lab, /if \(!ran && qN && !paused && state === 'run' && NUM\[ACC\] > -TICK_MS \/ 2\) \{ NUM\[ACC\] -= TICK_MS; oneTick\(now\); \}/);
+  assert.match(lab, /if \(!ran && qN && !paused && state === 'run' && NUM\[ACC\] > -TICK_MS \/ 2\) \{ NUM\[ACC\] -= TICK_MS; oneTick\(vnow\); \}/);
   assert.match(lab, /if \(NUM\[ACC\] > TICK_MS \* 6\) NUM\[ACC\] = TICK_MS;/);
   for (const rule of ['touch-action: none', '-webkit-touch-callout: none', '-webkit-user-select: none', 'user-select: none']) {
     assert.ok(css.match(/\.bn-stage \{[^}]*\}/)[0].includes(rule), `.bn-stage: ${rule}`);
@@ -161,11 +163,13 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK ·
   assert.match(view, /let s = \(A - gap\) \/ tot; if \(s > PAIR_MAX\) s = PAIR_MAX; if \(s < FIT_MIN\) s = FIT_MIN;/); assert.match(view, /let s = A \/ \(eL \+ eR\); if \(s > 1\) s = 1; if \(s < FIT_MIN\) s = FIT_MIN;/);
   // THE ROPE'S GLOW = THE STREAK YOU FEEL (THE PACKAGE, PART 1 — never a per-guest drain): its level is the streak's multiplier — each
   // level another colour AND wider (a clear step at phone size), a flare as a level is reached, and on a strike the hot glow dies down
-  assert.match(view, /const lv = live \? multOf\(R\.T, R\.streak\) - 1 : 0;\s*if \(lv > gLv\) gUpAt = now; else if \(lv < gLv\) \{ gDieAt = now; gDieLv = gLv; \}/, 'the level = the multiplier; up = a flare, down = it dies');
-  assert.match(view, /if \(die > 0\) glow\(gDieLv, \(die \* shut\) >> 8, 0, now\);\s*if \(R\.ph === PH_WAIT \|\| R\.ph === PH_WALK\) glow\(lv, /, 'lit while the line moves; the miss\'s pause shows only the glow dying');
-  assert.match(view, /const GLOW_CORE = \['#27e0ff', '#a98bff', '#ff4fc3', '#ffffff'\], GLOW_HALO = \['#27e0ff', '#8e6bff', '#ff4fc3', '#ff8ad8'\];\s*const GLOW_W = \[5, 8, 11, 14\], GLOW_HW = \[16, 28, 40, 54\];/, '×1 cyan · ×2 violet · ×3 hot pink · ×4 white-hot — each wider than the last');
-  assert.match(view, /if \(a256 >= 256 && f256 === 0\) C\.globalAlpha = pass \? 1 : lv === 0 \? 0\.3 : lv === 1 \? 0\.42 : lv === 2 \? 0\.52 : 0\.62;/, 'a steady glow hands the canvas LITERALS (nothing boxed a frame)');
-  assert.match(css, /\.bn-hud\[data-lv='2'\] \.bn-mult \{ color: #c3adff; \}/); assert.match(css, /\.bn-hud\[data-lv='3'\] \.bn-mult \{ color: #ff7ad2; \}/); assert.match(css, /\.bn-hud\[data-lv='4'\] \.bn-mult \{ color: #fff; \}/);
+  assert.match(view, /const lv = live \? multOf\(R\.T, R\.streak\) - 1 : 0;\s*if \(lv > gLv\) gUpAt = rq < 1 \? ropeAt \+ ROPE_MS : now; else if \(lv < gLv\) \{ gDieAt = now; gDieLv = gLv; \}/, 'the level = the multiplier; up = a flare (once the rope is shut), down = it dies');
+  assert.match(view, /if \(live && P\.RL\[4\] !== P\.RL\[0\] && rq >= 1\) \{/, 'never while the rope swings open: the glow is the CLOSED rope\'s (the review: "a cyan arc left hanging in mid-air")');
+  assert.match(view, /if \(die > 0\) glow\(gDieLv, die, 0, now\);\s*if \(R\.ph === PH_WAIT \|\| R\.ph === PH_WALK\) glow\(lv, 256 - die, /, 'lit while the line moves; the miss\'s pause shows only the glow dying');
+  assert.match(view, /const GLOW_CORE = \['#27e0ff', '#ffe94d', '#ffc2ee', '#ffffff'\], GLOW_HALO = \['#27e0ff', '#ffd23a', '#ff2fb4', '#ff7ad6'\];[^;]*?const GLOW_W = \[3, 8, 17, 30\], GLOW_HW = \[10, 30, 64, 112\];/, 'a flame\'s scale — ×1 cold cyan · ×2 yellow · ×3 hot pink · ×4 white-hot — each MUCH wider than the last (the size carries the order)');
+  { const W = [3, 8, 17, 30], HW = [10, 30, 64, 112]; for (let i = 1; i < 4; i++) assert.ok(W[i] >= W[i - 1] * 1.75 && HW[i] >= HW[i - 1] * 1.75, 'every level\'s line + halo: about TWICE the last'); }
+  assert.match(view, /if \(a256 >= 256 && f256 === 0\) C\.globalAlpha = pass \? 1 : lv === 0 \? 0\.3 : lv === 1 \? 0\.55 : lv === 2 \? 0\.6 : 0\.68;/, 'a steady glow hands the canvas LITERALS (nothing boxed a frame)');
+  assert.match(css, /\.bn-hud\[data-lv='2'\] \.bn-mult \{ color: #fff27a; \}/); assert.match(css, /\.bn-hud\[data-lv='3'\] \.bn-mult \{ color: #ff7ad2; \}/); assert.match(css, /\.bn-hud\[data-lv='4'\] \.bn-mult \{ color: #fff; \}/);
   assert.match(lab, /if \(m !== multShown\) \{ hud\.dataset\.lv = String\(m\); if \(m > multShown && multShown > 0\) flip\(multEl\); multShown = m; \}/, 'the HUD\'s ×n takes the rope\'s colour and jumps as a level is reached');
   assert.match(css, /@keyframes bn-up-a \{ 0% \{ transform: scale\(2\.1\); \} 100% \{ transform: scale\(1\); \} \}/, '… by transform alone');
   assert.doesNotMatch(view, /R\.wn|R\.win\b/);
@@ -184,9 +188,13 @@ test('THE SCREEN: the HUD (score · STREAK ×n + its meter · THE SHIFT CLOCK ·
   assert.match(lab, /const GOT_MS = 1500;/);
   assert.match(lab, /if \(state === 'ban' && !banReady && now - banAt >= GOT_MS\) \{ banReady = true; banBar\.parentNode\.hidden = true; banGo\.hidden = false; if \(bot \|\| ghost \|\| auto\) gotHim\(\); \}/, 'GOT HIM appears after 1.5 s; a bot taps it then');
   assert.match(lab, /function gotHim\(\) \{\s*if \(state !== 'ban' \|\| !banReady\) return;\s*go\(\);\s*\}/, 'never before the minimum');
-  assert.match(lab, /view\.frame\(R, playing && !paused && NUM\[ACC\] > 0 \? NUM\[ACC\] \/ TICK_MS : 0, now, playing, state === 'ban'\);/, 'the card is the PAGE\'s: no tick runs under it (the clock and the line start after the tap)');
+  assert.match(lab, /view\.frame\(R, playing && !paused && NUM\[ACC\] > 0 \? NUM\[ACC\] \/ TICK_MS : 0, vnow, playing, state === 'ban'\);/, 'the card is the PAGE\'s: no tick runs under it (the clock and the line start after the tap)');
   assert.match(lab, /banGo\.addEventListener\('pointerup', e => \{ e\.stopPropagation\(\); gotHim\(\); \}\);/, 'inside the stage a touch makes no click: the button acts on its own lift');
-  assert.match(css, /\.bn-banned \.bn-got \{ pointer-events: auto; width: 100%; margin-top: 8px; min-height: 54px;/);
+  // … its SLOT is there from the first frame (the card never jumps): the bar counts the 1.5 s in INSIDE it, then the button takes its place
+  assert.match(css, /\.bn-got-slot \{ position: relative; height: 54px; margin-top: 8px; \}/); assert.match(css, /\.bn-banned \.bn-got \{ pointer-events: auto; position: absolute; inset: 0; width: 100%; min-height: 54px;/);
+  assert.match(lab, /h\('div\.bn-got-slot', h\('div\.bn-banned-bar', banWait, banBar\), banGo\)/);
+  // THE VIEW's CLOCK STANDS STILL UNDER A HOLD: a held picture is one moment (a leaver's 0.25 s is the wall clock's)
+  assert.match(lab, /if \(paused && NUM\[LAST\] > 0\) NUM\[HELD\] \+= now - NUM\[LAST\];\s*const vnow = now - NUM\[HELD\];/);
   // … and a troublemaker LET IN: the miss card shows THEIR PICTURE from the start, beside BANNED TONIGHT
   assert.match(lab, /const isBan = x\.why === WHY_BANNED && !!view\.banPic;\s*buzzPic\.hidden = !isBan; buzz\.classList\.toggle\('is-ban', isBan\);\s*if \(isBan\) view\.banPic\(buzzPic, \(\(R\.N\.gF\[g & LM\] & F_BAN_M\) >> F_BAN_SH\) - 1\);/);
   assert.match(lab, /if \(x\.why === WHY_BANNED\) return `BANNED TONIGHT → \$\{call\}`;/);
@@ -254,7 +262,7 @@ test('ZERO GARBAGE IN PLAY, as source: the frame, the figure and the loop build 
   assert.match(sprites, /SP: new Int32Array\(NB \* NF \* SPN\)\.fill\(-1\), PR: new Int32Array\(NB \* NK \* PRN\)\.fill\(-1\), RK: new Int8Array\(NB \* NK \* NF\), RM: new Float32Array\(NB \* NK \* NF \* 4\),/, 'the pack = flat typed tables, made once');
   assert.match(sprites, /function silhouettes\(P\) \{/); assert.match(sprites, /c\.globalCompositeOperation = 'source-in'; c\.fillStyle = SIL_COL;/, 'ONE grey silhouette a guest, made at load');
   assert.doesNotMatch(sGuest + sParty + sFrame, /createElement|getContext|source-in/, 'never a bitmap made in a frame');
-  assert.match(lab, /const NUM = new Float64Array\(4\), ACC = 0, LAST = 1, PANEL_AT = 2;/, 'the clocks live in a typed array');
+  assert.match(lab, /const NUM = new Float64Array\(5\), ACC = 0, LAST = 1, PANEL_AT = 2, HELD = 3;/, 'the clocks live in a typed array');
   assert.match(lab, /const Q = new Int8Array\(8\); let qH = 0, qN = 0;/);
   // the three canvases: the street once a night, the sign once a rule, the line every frame
   assert.match(grey, /function night\(n\) \{ N = n; weather = n\.weather; for \(const l of L\) l\.on = 0; ropeAt = -1e9; paintStreet\(B, G, N\.seed, weather\); \}/);
@@ -471,4 +479,25 @@ test('THE PER-GAME BUDGET: the pack on the wire (all of it · an ordinary night\
   assert.ok(dec <= budget.decodedMb, `an ordinary night decodes to ${dec.toFixed(0)} MB (the line: ${budget.decodedMb})`);
   assert.ok(decH <= budget.handsMb, `HANDS NIGHT decodes to ${decH.toFixed(0)} MB (the line: ${budget.handsMb})`);
   assert.ok(decJ <= budget.jacketMb, `JACKET NIGHT decodes to ${decJ.toFixed(0)} MB (the line: ${budget.jacketMb})`);
+});
+
+// THE PACKAGE, PART 1 — THE SOUND's lines: every sound file on the wire (`soundKb`), the calls' sounds the page loads up front
+// (`soundFirstKb`), what the buffers hold decoded (`soundDecodedMb` — a loop at its own lower rate: sfx.js#LOOP_RATE) — and THE OWNER'S
+// TARGET for the whole game on the wire, art + sound: 12 MB (`wireKb`). If the music ever pushes it over: stream it after the first
+// guest rather than raise the line.
+test('THE PER-GAME BUDGET, the sound: every .m4a on the wire, the calls up front, the decoded buffers — and the whole game (the pack + the sound) inside the owner\'s 12 MB', async () => {
+  const budget = JSON.parse(read('tests/integration/game-budget.json')).games.bouncer;
+  const { SOUND_DATA, SOUND_KB } = await import('../js/games/bouncer/sound-data.js'), { SHOTS, LOOPS, CORE, UNWIRED } = await import('../js/games/bouncer/sound.js'), { LOOP_RATE } = await import('../js/games/bouncer/sfx.js');
+  assert.ok(budget.soundKb > 0 && budget.soundFirstKb > 0 && budget.soundDecodedMb > 0 && budget.wireKb === 12000, 'the bouncer\'s sound lines: soundKb · soundFirstKb · soundDecodedMb · wireKb (the owner\'s 12 MB)');
+  const file = id => new URL(id === 'music' ? '../audio/bouncer/space-city.m4a' : `../assets/bouncer/audio/${id}.m4a`, import.meta.url);
+  const kb = id => statSync(file(id)).size / 1024, all = [...SHOTS, ...LOOPS].reduce((a, id) => a + kb(id), 0), first = CORE.reduce((a, id) => a + kb(id), 0);
+  // decoded: a one-shot mono at 44.1 kHz, a loop stereo at its own rate — 4 bytes a sample (what sfx.js#state reports in the page)
+  const dec = [...SHOTS.filter(id => !UNWIRED.includes(id)).map(id => SOUND_DATA[id].s * 44100 * 4), ...LOOPS.map(id => SOUND_DATA[id].s * LOOP_RATE[id] * 2 * 4)].reduce((a, b) => a + b, 0) / 1e6;
+  const man = manifest(), packKb = [...new Set([...Object.values(man.guests).flatMap(g => Object.values(g.atlas)), ...['street', 'door', 'rope'].filter(p => man.front && man.front[p]).map(p => man.front[p].file), 'guests.json'])].reduce((a, f) => a + statSync(new URL(`../${PACK}${f}`, import.meta.url)).size / 1024, 0);
+  console.log(`     THE BOUNCER's sound: ${(all / 1024).toFixed(2)} MB on the wire (the calls, up front: ${first.toFixed(0)} KB) · ≈ ${dec.toFixed(0)} MB decoded · the whole game on the wire: ${((packKb + all) / 1024).toFixed(2)} MB (the owner's target: 12)`);
+  assert.ok(all <= budget.soundKb, `the sound is ${all.toFixed(0)} KB (the line: ${budget.soundKb})`);
+  assert.ok(first <= budget.soundFirstKb, `the calls' sounds are ${first.toFixed(0)} KB (the line: ${budget.soundFirstKb})`);
+  assert.ok(dec <= budget.soundDecodedMb, `the sound decodes to ${dec.toFixed(0)} MB (the line: ${budget.soundDecodedMb})`);
+  assert.ok(packKb + all <= budget.wireKb, `the whole game is ${((packKb + all) / 1024).toFixed(2)} MB on the wire (THE OWNER'S TARGET: 12 MB)`);
+  assert.ok(Math.abs(SOUND_KB.all - all) < 2 && Math.abs(SOUND_KB.first - first) < 2, 'the generated table\'s totals are the files\'');
 });

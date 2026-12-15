@@ -53,7 +53,11 @@
       "firstKb": 4850,
       "decodedMb": 204,
       "handsMb": 248,
-      "jacketMb": 250
+      "jacketMb": 250,
+      "soundKb": 2500,
+      "soundFirstKb": 140,
+      "soundDecodedMb": 50,
+      "wireKb": 12000
     }
   }
 }

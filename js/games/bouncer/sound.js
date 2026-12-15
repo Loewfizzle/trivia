@@ -38,7 +38,7 @@ export const VOICES = 10;
 // NOBODY HAS HEARD THIS MIX (the build machine has no speakers): the numbers are measured, the owner's ear decides.
 export const MIX = Object.freeze({
   shot: Object.freeze([
-    0.54,   // right     −17 dB: soft — hundreds of them a night
+    0.68,   // right     −15 dB: soft — hundreds of them a night — but over the music with the door wide open
     0.84,   // wrong     −13 dB: the buzzer
     1.0,    // strike    −15 dB: the thud under it (bass: its weight is on headphones — a phone plays the buzzer)
     0.78,   // streak-1  −13 dB  ×2
@@ -57,16 +57,21 @@ export const MIX = Object.freeze({
     0.4,    // cheer     −17 dB: a VIP goes in
     0.3,    // steps     (unwired)
   ]),
+  // THE BEDS SIT UNDER THE MUSIC'S DOOR (measured on the first capture with sound: a DOWNPOUR at 0.9 put the rain at −24 dB out — over
+  // the music even with the door wide open (−25), and 13 dB over it shut: the streak's whole point could not be heard). At the engine's
+  // default sliders (effects 0.7 · music 0.35) a right call lands near −18 dB, the beds −31 … −37, and the music climbs THROUGH them: ×1
+  // ≈ −35 (with the beds) → ×4 ≈ −23 (8 dB over them, 5 under a call).
   /** the rain by the weather: DRIZZLE · DOWNPOUR · FOG · AFTER THE RAIN (its file sits at −20 LUFS) */
-  rain: Object.freeze([0.5, 0.9, 0, 0]),
+  rain: Object.freeze([0.22, 0.4, 0, 0]),
   /** the crowd's murmur by the streak level ×1 … ×4 (−24 LUFS): THE CROWD GETS LOUDER */
-  crowd: Object.freeze([0.55, 0.7, 0.85, 1.0]),
+  crowd: Object.freeze([0.32, 0.42, 0.52, 0.62]),
   /** the club's bass through the door (−22 LUFS): the club itself while no music sounds · under the music's own bass */
-  club: 0.8, clubUnderMusic: 0.12,
+  club: 0.6, clubUnderMusic: 0.1,
   /** the neon's hum (−26 LUFS) · while the sign is dark */
-  hum: 0.7, humDark: 0,
-  /** the music (−16 LUFS × its streak level's gain — MUSIC_LEVELS): in a run · on a card before it · under the end card */
-  musicRun: 1, musicCard: 0.6, musicEnd: 0.5,
+  hum: 0.5, humDark: 0,
+  /** the music (−16 LUFS × its streak level's gain — MUSIC_LEVELS): in a run (+2 dB over the file: the club's own sound leads the
+   * street's) · on a card before it · under the end card */
+  musicRun: 1.25, musicCard: 0.8, musicEnd: 0.65,
   /** … ducked under a rule's beat (the sting). TIME-UP ducks it too: the run's end drops it to the end card's level, muffled (×1's door) */
   duckBeat: 0.4,
 });

@@ -28,7 +28,7 @@
 //   its colours — props and all — only once it is inside the doorway. A RULE'S BEAT: nobody at the rope, the line waits.
 //   THE WRIST IS PRESENTED (B2a-FIX 2): on WRISTBAND NIGHT every guest lifts the wrist (the raised-arm frame) — the band, the ticket or
 //   the bare wrist where the eye already is.
-//   THE PACKAGE, PART 1 — THE STREAK YOU FEEL: the rope's glow is the streak's — a level a multiplier (×1 a thin cyan line · ×2 violet,
+//   THE PACKAGE, PART 1 — THE STREAK YOU FEEL: the rope's glow is the streak's — a level a multiplier (×1 a thin cyan line · ×2 yellow,
 //   wider · ×3 hot pink · ×4 white-hot, pulsing), a FLARE as a level is reached, and it DIES DOWN on a strike. SWIPE: the party at the
 //   front follows the finger a little and TILTS about its own feet (drag()); short of a call it springs back (release()); a guest who
 //   is called mid-swipe leaves from where the finger had them. THE TROUBLEMAKER's picture (banPic()) for the miss card.
@@ -78,8 +78,17 @@ const DARK_ICON = (1 << P_LEATHER) | (1 << P_SHADES);
 /** THE ROPE'S GLOW = THE STREAK YOU FEEL (THE PACKAGE, PART 1): a level a streak multiplier (×1 … ×4) — the core's colour + width, the
  * halo's colour + width (master px: the rope is ~30 px thick there). A clear step at phone size: each level wider AND another colour.
  * (The steady levels' alphas are LITERALS in glow(): a computed fraction handed to the canvas is boxed by Chromium, every frame.) */
-const GLOW_CORE = ['#27e0ff', '#a98bff', '#ff4fc3', '#ffffff'], GLOW_HALO = ['#27e0ff', '#8e6bff', '#ff4fc3', '#ff8ad8'];
-const GLOW_W = [5, 8, 11, 14], GLOW_HW = [16, 28, 40, 54];
+// (the fresh-eyes review, round 1: ×2 was a violet — "it sinks into the purple street and the red rope; the crisp cyan ×1 pops more":
+//  a level must read HOTTER, so the scale is a flame's — cold cyan · YELLOW · hot pink · white-hot)
+const GLOW_CORE = ['#27e0ff', '#ffe94d', '#ffc2ee', '#ffffff'], GLOW_HALO = ['#27e0ff', '#ffd23a', '#ff2fb4', '#ff7ad6'];
+// (round 2: "×2 is the quietest step — the same thin line in another colour"; round 3: "×3 is another colour than ×2 but not HOTTER —
+//  the same stripe, and magenta looks dimmer than yellow": the SIZE carries the order now — every level's line is half again to twice
+//  the last one's and its halo a band wider, and ×3's core is a light hot pink, brighter than ×2's yellow reads on the red rope)
+// (round 6: "×2 is only a recolour of the same thin stripe — no halo, the same footprint as ×1": an orange halo sank into the red
+//  rope. ×1 is a hairline now, ×2 a band in a bright YELLOW halo that spills past the rope onto the dark street)
+// (round 7: "×3 is the same thickness as ×2 with only the colour swapped — yellow even reads hotter than pink": a level is TWICE
+//  the last one now, line + halo, and ×3's core is a pale pink — lighter than ×2's yellow — in its hot-pink halo)
+const GLOW_W = [3, 8, 17, 30], GLOW_HW = [10, 30, 64, 112];
 /** a level reached: the flare (ms) · a strike: the hot glow dies down (ms) */
 const FLARE_MS = 520, DIE_MS = 380;
 /** SWIPE: how much of the finger's travel the guest follows · the lean at a whole screen-width of travel (radians — about their own feet,
@@ -410,13 +419,13 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     C.setTransform(G.kd, 0, 0, G.kd, (G.W * G.dpr) >> 1, ((G.yh + P.eye * G.k) * G.dpr) | 0);
     C.lineCap = 'round';
     // (×4 breathes: the halo a little wider and back, ~1.3 times a second — a whole number of px)
-    const pulse = lv === 3 && !reduced ? ((Math.sin(now / 120) * 5) | 0) : 0;
+    const pulse = lv === 3 && !reduced ? ((Math.sin(now / 120) * 7) | 0) : 0;
     for (let pass = 0; pass < 2; pass++) {
       C.strokeStyle = pass ? GLOW_CORE[lv] : GLOW_HALO[lv];
       C.lineWidth = pass ? GLOW_W[lv] + ((f256 * 6) >> 8) : GLOW_HW[lv] + pulse + ((f256 * GLOW_HW[lv]) >> 9);
       // (a steady glow: its alpha is one of these LITERALS — nothing computed; only a flare / a glow fading in or out computes one)
-      if (a256 >= 256 && f256 === 0) C.globalAlpha = pass ? 1 : lv === 0 ? 0.3 : lv === 1 ? 0.42 : lv === 2 ? 0.52 : 0.62;
-      else C.globalAlpha = (pass ? 256 : lv === 0 ? 77 : lv === 1 ? 108 : lv === 2 ? 133 : 159) * a256 / 65536 * (pass ? 1 : 1 + f256 / 512);
+      if (a256 >= 256 && f256 === 0) C.globalAlpha = pass ? 1 : lv === 0 ? 0.3 : lv === 1 ? 0.55 : lv === 2 ? 0.6 : 0.68;
+      else C.globalAlpha = (pass ? 256 : lv === 0 ? 77 : lv === 1 ? 141 : lv === 2 ? 154 : 174) * a256 / 65536 * (pass ? 1 : 1 + f256 / 512);
       C.beginPath();
       for (let j = 0; j <= n; j++) {
         const t = ((256 * j / n) | 0), u = 256 - t;
@@ -504,13 +513,15 @@ export function createView(stage, signCanvas, pack, opts = {}) {
     // level the streak's multiplier — a FLARE as a level is reached; on a STRIKE the hot glow DIES DOWN (and the miss's pause has none)
     G.tf = R.ph === PH_WAIT ? 1 : 0;
     const lv = live ? multOf(R.T, R.streak) - 1 : 0;
-    if (lv > gLv) gUpAt = now; else if (lv < gLv) { gDieAt = now; gDieLv = gLv; }
+    // (a level reached by a LET IN: its flare waits for the rope to swing shut — the glow is the CLOSED rope's)
+    if (lv > gLv) gUpAt = rq < 1 ? ropeAt + ROPE_MS : now; else if (lv < gLv) { gDieAt = now; gDieLv = gLv; }
     gLv = lv; G.lv = lv;
-    if (live && P.RL[4] !== P.RL[0]) {
-      const shut = rq < 1 ? 256 - ((Math.sin(rq * Math.PI) * 256) | 0) : 256;   // (the rope swings open for a LET IN: its glow goes with it)
+    // (never while the rope swings open: the glow runs along the CLOSED rope's line — the review's round 1 saw "a thin cyan arc left
+    //  hanging in mid-air where the rope was")
+    if (live && P.RL[4] !== P.RL[0] && rq >= 1) {
       const die = !reduced && now - gDieAt < DIE_MS ? 256 - (((now - gDieAt) * 256 / DIE_MS) | 0) : 0;
-      if (die > 0) glow(gDieLv, (die * shut) >> 8, 0, now);
-      if (R.ph === PH_WAIT || R.ph === PH_WALK) glow(lv, ((256 - die) * shut) >> 8, !reduced && now - gUpAt < FLARE_MS ? 256 - (((now - gUpAt) * 256 / FLARE_MS) | 0) : 0, now);
+      if (die > 0) glow(gDieLv, die, 0, now);
+      if (R.ph === PH_WAIT || R.ph === PH_WALK) glow(lv, 256 - die, !reduced && now >= gUpAt && now - gUpAt < FLARE_MS ? 256 - (((now - gUpAt) * 256 / FLARE_MS) | 0) : 0, now);
     }
     // ---- THE RING(s) of a miss: round the deciding prop (dashed: where the missing one would be) — a pulse while the card is up
     if (ringN) {

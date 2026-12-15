@@ -218,7 +218,7 @@ test('THE MUSIC THROUGH THE CLUB DOOR + THE CROWD: muffled + quiet at ×1, the l
   S.night(0); S.mode(M_RUN);
   const Q = createCues(); resetCues(Q);
   const mu = () => S.state().loops[L_MUSIC], crowd = () => S.state().loops[L_CROWD];
-  assert.equal(mu().hz, MUSIC_LEVELS[0][0]); assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1]) < 1e-9, '×1: the door shut');
+  assert.equal(mu().hz, MUSIC_LEVELS[0][0]); assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1] * MIX.musicRun) < 1e-9, '×1: the door shut');
   let last = [mu().hz, mu().to, crowd().to];
   for (let lv = 1; lv <= 3; lv++) {
     A.made.ramps.length = 0;
@@ -239,16 +239,21 @@ test('THE MUSIC THROUGH THE CLUB DOOR + THE CROWD: muffled + quiet at ×1, the l
   assert.equal(crowd().to, MIX.crowd[0], 'the crowd drops back too');
   // a rule's beat ducks it; the sign dark = the hum off
   Q.strike = 0; Q.duck = 1; Q.dark = 1; S.take(Q);
-  assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1] * MIX.duckBeat) < 1e-9, 'ducked under the sting'); assert.equal(S.state().loops[L_HUM].to, MIX.humDark);
+  assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1] * MIX.musicRun * MIX.duckBeat) < 1e-9, 'ducked under the sting'); assert.equal(S.state().loops[L_HUM].to, MIX.humDark);
   Q.duck = 0; Q.dark = 0; S.take(Q);
-  assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1]) < 1e-9); assert.equal(S.state().loops[L_HUM].to, MIX.hum);
+  assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1] * MIX.musicRun) < 1e-9); assert.equal(S.state().loops[L_HUM].to, MIX.hum);
   // the end card: muffled + lower (time-up ducks it); a card before a run: muffled
   S.mode(M_END); assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1] * MIX.musicEnd) < 1e-9 && mu().hz === MUSIC_LEVELS[0][0]);
   S.mode(M_CARD); assert.ok(Math.abs(mu().to - MUSIC_LEVELS[0][1] * MIX.musicCard) < 1e-9);
   S.mode(M_OFF); assert.ok(S.state().loops.every(l => !l.on), 'the page left the game: every loop stops');
   // the pure targets
   const T = new Float64Array(2);
-  for (let lv = 0; lv < 4; lv++) { musicTarget(T, M_RUN, { level: lv, duck: 0 }); assert.equal(T[0], DOOR_DATA[lv][0]); assert.ok(Math.abs(T[1] - DOOR_DATA[lv][1]) < 1e-9); }
+  for (let lv = 0; lv < 4; lv++) { musicTarget(T, M_RUN, { level: lv, duck: 0 }); assert.equal(T[0], DOOR_DATA[lv][0]); assert.ok(Math.abs(T[1] - DOOR_DATA[lv][1] * MIX.musicRun) < 1e-9); }
+  assert.ok(MIX.musicRun > MIX.musicCard && MIX.musicCard > MIX.musicEnd && MIX.musicEnd > 0, 'the run leads; a card before it and the end card play it lower');
+  // THE BEDS SIT UNDER THE MUSIC'S DOOR: with the door open the music is over the heaviest rain + the loudest crowd; a call over all of it
+  { const out = (lufs, g, bus) => lufs + 20 * Math.log10(g * bus), SFX = 0.7, MUS = 0.35, open = out(SOUND_DATA.music.lufs, MUSIC_LEVELS[3][1] * MIX.musicRun, MUS);
+    assert.ok(open > out(SOUND_DATA.rain.lufs, MIX.rain[1], SFX) + 3 && open > out(SOUND_DATA.crowd.lufs, MIX.crowd[3], SFX) + 3, `the door wide open: the music (${open.toFixed(1)} dB out) leads the street`);
+    assert.ok(out(SOUND_DATA.right.loud, MIX.shot[S_RIGHT], SFX) > open + 3, 'a call is over the music'); }
   assert.deepEqual([0, 1, 2, 3].map(w => bedTarget(L_RAIN, M_RUN, { level: 0 }, w, true)), [MIX.rain[0], MIX.rain[1], 0, 0], 'the rain: DRIZZLE + DOWNPOUR only');
   assert.ok(MIX.rain[1] > MIX.rain[0] && MIX.rain[2] === 0 && MIX.rain[3] === 0);
   for (let i = 1; i < 4; i++) assert.ok(MIX.crowd[i] > MIX.crowd[i - 1]);

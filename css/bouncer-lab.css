@@ -25,9 +25,9 @@
 .bn-mult { font-family: var(--font-num); font-weight: 700; font-size: 14px; letter-spacing: 0; color: var(--bn-cyan); min-width: 2ch; }
 .bn-meter { width: 28px; height: 7px; border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 2px; overflow: hidden; }
 .bn-meter > i { display: block; height: 100%; background: var(--bn-cyan); transform-origin: left center; transform: scaleX(0); transition: transform 0.12s linear; }
-/* THE STREAK YOU FEEL (THE PACKAGE, PART 1): the HUD's ×n + its meter take the rope's colour for the level (×2 violet · ×3 hot pink · ×4
+/* THE STREAK YOU FEEL (THE PACKAGE, PART 1): the HUD's ×n + its meter take the rope's colour for the level (×2 yellow · ×3 hot pink · ×4
    white-hot) — never the colour alone: the number says it; a level reached = the number jumps (two names take turns) */
-.bn-hud[data-lv='2'] .bn-mult { color: #c3adff; } .bn-hud[data-lv='2'] .bn-meter > i { background: #a98bff; }
+.bn-hud[data-lv='2'] .bn-mult { color: #fff27a; } .bn-hud[data-lv='2'] .bn-meter > i { background: #ffd83a; }
 .bn-hud[data-lv='3'] .bn-mult { color: #ff7ad2; } .bn-hud[data-lv='3'] .bn-meter > i { background: #ff4fc3; }
 .bn-hud[data-lv='4'] .bn-mult { color: #fff; } .bn-hud[data-lv='4'] .bn-meter > i { background: #fff; }
 .bn-mult { display: inline-block; transform-origin: left center; }
@@ -119,6 +119,8 @@
 /* a press lights its half's ghost for a moment (two names take turns: a new press always restarts it) */
 .bn-half[data-k='a'] .bn-ghost { animation: bn-hit-a 0.22s ease-out both; }
 .bn-half[data-k='b'] .bn-ghost { animation: bn-hit-b 0.22s ease-out both; }
+/* SWIPE (THE PACKAGE, PART 1): the half a drag is heading for — its mark lit while the finger holds the guest that way */
+.bn-half.is-arm .bn-ghost { opacity: 1; transform: scale(1.18); }
 @keyframes bn-hit-a { 0% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.55; transform: scale(1); } }
 @keyframes bn-hit-b { 0% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.55; transform: scale(1); } }
 /* a PAIR is at the rope: the reminder hangs right under the sign (where the eye already is; a pair stands lower: the room is free).
@@ -157,12 +159,15 @@
 .bn-banned-w { display: block; font-family: var(--font-display); font-weight: 900; font-size: 14.5px; line-height: 20px; letter-spacing: 0.04em; color: #fff; white-space: nowrap; }
 .bn-banned-ws.is-two .bn-banned-w { font-size: 13px; line-height: 18px; }
 .bn-banned-s { display: block; margin-top: 2px; font-weight: 700; font-size: 13px; line-height: 17px; letter-spacing: 0.1em; color: #ffd9de; }
-.bn-banned-bar { height: 5px; margin-top: 7px; background: rgba(255, 255, 255, 0.22); border-radius: 1px; overflow: hidden; }
-.bn-banned-bar > i { display: block; height: 100%; background: #fff; transform-origin: left center; animation: bn-drain var(--bn-intro, 2s) linear both; }
-@keyframes bn-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* GOT HIM (THE PACKAGE, PART 1): the card stays until this is tapped. Its SLOT is there from the first frame (the card never jumps):
+   for the first 1.5 s the slot holds LOOK AT THEM… over a bar that fills, then the button takes its place. */
+.bn-got-slot { position: relative; height: 54px; margin-top: 8px; }
+.bn-banned-bar { position: absolute; inset: 0; display: grid; place-items: center; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 8px; overflow: hidden; }
+.bn-banned-bar > i { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.2); transform-origin: left center; animation: bn-fill var(--bn-intro, 1.5s) linear both; }
+.bn-got-wait { position: relative; z-index: 1; font-family: var(--font-display); font-weight: 900; font-size: 13px; letter-spacing: 0.16em; padding-left: 0.16em; color: #ffd9de; }
+@keyframes bn-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .bn-banned-bar[hidden] { display: none; }
-/* GOT HIM (THE PACKAGE, PART 1): the card stays until this is tapped; it comes after 1.5 s (the bar counts it in) */
-.bn-banned .bn-got { pointer-events: auto; width: 100%; margin-top: 8px; min-height: 54px; text-shadow: none; }
+.bn-banned .bn-got { pointer-events: auto; position: absolute; inset: 0; width: 100%; min-height: 54px; margin: 0; text-shadow: none; }
 .bn-banned .bn-got[hidden] { display: none; }
 
 /* ---- THE CARDS (HOW TO PLAY · TONIGHT · the end) */

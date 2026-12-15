@@ -1,5 +1,5 @@
 // THE BOUNCER B1 — THE LAB in a real browser (docs/bouncer.md "THE PROOFS"; the page: /bouncer-lab — js/games/bouncer/lab.js).
-//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,beat,clock,swipe,streak,sound,shots,speed,alloc,webkit · review · bar · feel] [--layout=old] [--line=old] [--secs=20]
+//   node tests/integration/bouncer-lab.mjs "<chromium>" [<shots folder>] [--only=load,pack,grey,read,cards,input,run,replay,layout,cover,walk,miss,beat,clock,swipe,streak,sound,shots,speed,alloc,webkit · review · bar · feel · capture] [--layout=old] [--line=old] [--secs=20]
 // The page is the LOCAL server's (a plain scripts/serve.mjs — no emulators: NEVER THE LIVE SITE). A pass's screenshots go to
 // Downloads\NEON\<pass>\, never the repo.
 //   load    the page opens; it asks NOTHING of a server (no /api, no database, no socket — the request list); the LAB tab, the panel
@@ -31,7 +31,8 @@
 //           + WEBKIT DECODES EVERY SOUND FILE (its media decoder: this build has no Web Audio — the run itself plays silent)
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
-import { mkdirSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -374,13 +375,15 @@ if (want('cards')) {
   await sleep(400);
   const ban = await u.p.evaluate(() => { const el = document.querySelector('.bn-banned'), g = document.querySelector('.bn-got'); return { hidden: el.hidden, text: el.textContent, ph: window.__bn.R.ph, t: window.__bn.R.t, ban: window.__bn.ban, got: g.hidden, bar: !document.querySelector('.bn-banned-bar').hidden, clock: window.__bn.clock.text }; });
   ok(!ban.hidden && ban.t === 0 && /BANNED TONIGHT/.test(ban.text) && /ALWAYS TURN THEM AWAY/.test(ban.text) && / \+ /.test(ban.text), `BANNED TONIGHT: the troublemaker is up, BIG — "${ban.text.replace(/BANNED TONIGHT|REMEMBER.*/g, '').trim()}" (TWO traits)`);
-  ok(ban.ban.on && !ban.ban.ready && ban.got && ban.bar, 'THE CARD: GOT HIM is not there yet (the first 1.5 s: look first — a thin bar counts it in)');
+  ok(ban.ban.on && !ban.ban.ready && ban.got && ban.bar && /LOOK AT THEM/.test(ban.text), 'THE CARD: GOT HIM is not there yet (the first 1.5 s: LOOK AT THEM… over a bar that fills, in the button\'s own slot)');
+  const foot0 = await u.p.evaluate(() => { const r = document.querySelector('.bn-banned-foot').getBoundingClientRect(); return [r.top, r.height]; });
   const drawnBan = await ink(u.p);
   ok(drawnBan.n > drawnBan.w * drawnBan.h * 0.08, `THE CARD: their picture is DRAWN (${(drawnBan.n * 100 / (drawnBan.w * drawnBan.h)).toFixed(0)} % of the line's canvas)`);
   await tap(u, 300, 500); await tap(u, 90, 500); await u.p.evaluate(() => window.__bn.gotHim());
   ok((await st(u.p)).state === 'ban' && await u.p.evaluate(() => window.__bn.R.t === 0 && window.__bn.queue() === 0), 'THE CARD: taps on the street — and a GOT HIM asked before its time — do nothing');
   ok(await waitFor(u.p, 'window.__bn.ban.ready', 4000), 'THE CARD: after 1.5 s the GOT HIM button is up');
   const got = await u.p.evaluate(() => { const g = document.querySelector('.bn-got'), r = g.getBoundingClientRect(), f = document.querySelector('.bn-banned-foot').getBoundingClientRect(), s = document.querySelector('.bn-banned-s').getBoundingClientRect(); return { text: g.textContent, w: r.width, h: r.height, top: r.top, bottom: r.bottom, footTop: f.top, H: innerHeight, sH: s.height, t: window.__bn.R.t, clock: window.__bn.clock.text, wait: document.querySelector('.bn-sign').classList.contains('is-wait') }; });
+  ok(Math.abs(got.footTop - foot0[0]) < 0.5, `THE CARD: it did not jump as the button came (the foot's top ${foot0[0].toFixed(0)} → ${got.footTop.toFixed(0)} pt)`);
   ok(got.text === 'GOT HIM' && got.h >= 54 && got.w >= 250 && got.bottom < got.H - 60 && got.sH <= 18, `THE CARD: "${got.text}" — ${got.w.toFixed(0)} × ${got.h.toFixed(0)} pt, over the two halves' words; the reminder on one line`);
   await sleep(2200);
   const still = await u.p.evaluate(() => ({ state: window.__bn.state, t: window.__bn.R.t, clock: window.__bn.clock.text, snd: window.__bn.cues.total }));
@@ -976,12 +979,15 @@ if (ONLY.includes('feel')) {
     ok(await waitFor(t.p, READY) && await toDoor(t), 'FEEL: the door (swipe)'); await eyes(t.p);
     await waitFor(t.p, 'window.__bn.R.ph === 2 && window.__can()', 15000); await sleep(200);
     await touch(t.cdp, 'touchStart', 201, 520); for (let k = 1; k <= 8; k++) { await touch(t.cdp, 'touchMove', 201 + 9 * k, 520); await sleep(20); }
+    ok(await t.p.evaluate(() => document.querySelector('.bn-let').classList.contains('is-arm') && !document.querySelector('.bn-away').classList.contains('is-arm')), 'FEEL: dragging right lights the LET IN mark');
     await sleep(200); await snap(t, 'f04-swipe-mid-drag'); nShot++;
     await touch(t.cdp, 'touchEnd'); await sleep(500); await snap(t, 'f05-swipe-snapped-back'); nShot++;
     const right = await t.p.evaluate(() => window.__right()), dir = right ? 1 : -1;
+    // (held 6 ticks — 0.1 s — after the call: the leaver is mid-way out, and the view's clock stands still under the hold)
+    await holdAt(t.p, 'R.ln === 1 && R.ph === 1 && R.walk - R.wk >= 6');
     await touch(t.cdp, 'touchStart', 201, 520); for (let k = 1; k <= 9; k++) { await touch(t.cdp, 'touchMove', 201 + dir * 13 * k, 520); await sleep(10); }
-    await sleep(70); await snap(t, 'f06-swipe-committed'); nShot++; await touch(t.cdp, 'touchEnd');
-    ok(await waitFor(t.p, 'window.__bn.R.ln === 1', 3000), 'FEEL: the swipe was the call'); await t.close(); }
+    ok(await waitFor(t.p, 'window.__bn.paused', 4000) && await t.p.evaluate(() => window.__bn.R.ln === 1 && window.__bn.view.info().leaving === 1), 'FEEL: the swipe was the call — the guest is on their way out');
+    await sleep(250); await snap(t, 'f06-swipe-committed'); nShot++; await touch(t.cdp, 'touchEnd'); await t.close(); }
   // ---- THE STREAK's four levels, a strike
   { const t = await open('seed=33&house=plain&family=head', { w: 402, h: 874, dpr: 3 });
     ok(await waitFor(t.p, READY) && await toDoor(t), 'FEEL: the door (streak)'); await eyes(t.p);
@@ -989,7 +995,7 @@ if (ONLY.includes('feel')) {
     let k = 7;
     for (const need of [0, 5, 12, 20]) {
       while ((await st(t.p)).streak < need) await call(false);
-      await holdAt(t.p, 'R.ph === 2 && R.t - R.at > 4'); await waitFor(t.p, 'window.__bn.paused', 20000); await sleep(900);
+      await holdAt(t.p, 'R.ph === 2 && R.t - R.at > 4'); await waitFor(t.p, 'window.__bn.paused', 20000); await t.p.evaluate(() => window.__bn.skip(1000)); await sleep(250);
       await snap(t, `f${String(k).padStart(2, '0')}-streak-x${k - 6}`); k++; nShot++;
       await t.p.evaluate(() => window.__bn.resume());
     }
@@ -1024,6 +1030,62 @@ if (ONLY.includes('feel')) {
     if (g) await held(`f${n++}-${name}`, `seed=${g.seed}&family=wrist&house=plain&bot=ace`, AT(g.i)); else ok(false, `FEEL: no night found for ${name}`);
   }
   console.log(`     THE FEEL SET: ${nShot} shots in ${OUT}`);
+}
+
+// ---- THE CAPTURE WITH SOUND (THE PACKAGE, PART 1 — a reviewer can not hear, the owner can): a bot's night as ONE .mp4 — the page's
+// own picture (the tab's screencast, frame by frame, at its own times) + the page's own SOUND (the audio engine's master output, the
+// very samples a phone's speaker would get, recorded in the page) — muxed by ffmpeg. Local only:
+//   FFMPEG=<ffmpeg.exe> node bouncer-lab.mjs "<chromium>" <folder> --only=capture [--run=seed=88&bot=rookie] [--secs=66]
+if (ONLY.includes('capture')) {
+  const FF = process.env.FFMPEG, RUN = (argv.find(a => a.startsWith('--run=')) || '').slice(6) || 'seed=88&bot=rookie', CAP_S = Number((argv.find(a => a.startsWith('--secs=')) || '').slice(7)) || 66;
+  if (!FF || !existsSync(FF) || !OUT) console.log('SKIP capture: it needs FFMPEG=<an ffmpeg> and a folder');
+  else {
+    const t = await open(RUN, { w: 402, h: 874, dpr: 2 });
+    ok(await waitFor(t.p, READY) && await waitFor(t.p, 'window.__bn.snd && window.__bn.snd.state().core', 20000), 'CAPTURE: the page, the calls\' sounds decoded');
+    // the first touch (the LAB tab, opened + closed: no run starts) unlocks the sound; every loop is in before the door opens
+    await tapEl(t, '.bn-tab'); await sleep(200); await tapEl(t, '.bn-tab');
+    ok(await waitFor(t.p, 'window.__bn.snd.state().unlocked && window.__bn.snd.state().all', 40000), 'CAPTURE: the sound is unlocked, every bed + the music decoded');
+    // THE SOUND: the engine's master → a stream → a recorder (the same samples the destination gets)
+    const a0 = await t.p.evaluate(() => new Promise(res => {
+      const AE = window.__bn.audio, ctx = AE.getContext(), dest = ctx.createMediaStreamDestination();
+      AE.getMaster().connect(dest);
+      const rec = new MediaRecorder(dest.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 192000 }), chunks = [];
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      window.__cap = { rec, chunks, stop: () => new Promise(r2 => { rec.onstop = async () => { const b = new Uint8Array(await new Blob(chunks).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); r2(btoa(s)); }; rec.stop(); }) };
+      rec.onstart = () => res(Date.now());
+      rec.start(1000);
+    }));
+    // THE PICTURE: every frame the tab paints, with its own time
+    const frames = [];
+    t.cdp.on('Page.screencastFrame', f => { frames.push([f.metadata.timestamp * 1000, f.data]); t.cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+    await t.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 });
+    await sleep(600);
+    await tapEl(t, '.bn-night .final-bar');
+    ok(await waitFor(t.p, "window.__bn.state === 'run'", 15000), 'CAPTURE: the door (the bot taps GOT HIM after 1.5 s)');
+    await sleep(CAP_S * 1000);
+    await t.cdp.send('Page.stopScreencast');
+    const audio = await t.p.evaluate(() => window.__cap.stop()), led = await t.p.evaluate(() => { const s = window.__bn.snd.state(); return { cues: Array.from(window.__bn.cues.count), starts: s.starts, missed: s.missed.reduce((x, y) => x + y, 0), state: window.__bn.state, t: window.__bn.R.t, n: window.__bn.R.n, strikes: window.__bn.R.strikes, best: window.__bn.R.best }; });
+    const dir = join(OUT, 'capture-tmp'); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'audio.webm'), Buffer.from(audio, 'base64'));
+    let list = '';
+    frames.forEach(([ts, data], k) => { const f = `f${String(k).padStart(5, '0')}.jpg`; writeFileSync(join(dir, f), Buffer.from(data, 'base64')); const d = k + 1 < frames.length ? Math.max(0.001, (frames[k + 1][0] - ts) / 1000) : 0.05; list += `file '${f}'\nduration ${d.toFixed(4)}\n`; });
+    list += `file 'f${String(frames.length - 1).padStart(5, '0')}.jpg'\n`;
+    writeFileSync(join(dir, 'list.txt'), list);
+    const lead = Math.max(0, (frames[0][0] - a0) / 1000), mp4 = join(OUT, 'run-with-sound.mp4');
+    const r = spawnSync(FF, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-ss', lead.toFixed(3), '-i', 'audio.webm', '-vf', 'fps=30,scale=804:-2', '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', mp4], { cwd: dir, encoding: 'utf8' });
+    ok(r.status === 0 && existsSync(mp4), `CAPTURE: ${frames.length} frames + the sound → ${mp4} (${r.stderr ? r.stderr.slice(-200) : 'muxed'})`);
+    // the proof it is not a silent film: the file's own loudness (EBU R128) + every sound an event asked for started
+    const m = spawnSync(FF, ['-hide_banner', '-nostats', '-i', mp4, '-map', '0:a:0', '-af', 'ebur128=peak=sample', '-f', 'null', '-'], { encoding: 'utf8' }), sum = (m.stderr || '').slice((m.stderr || '').lastIndexOf('Summary:'));
+    const I = Number((/I:\s+(-?[\d.]+) LUFS/.exec(sum) || [])[1]), PK = Number((/Peak:\s+(-?[\d.]+) dBFS/.exec(sum) || [])[1]), LRA = Number((/LRA:\s+(-?[\d.]+) LU/.exec(sum) || [])[1]);
+    const dur = spawnSync(FF, ['-hide_banner', '-i', mp4], { encoding: 'utf8' }).stderr.match(/Duration: (\d+):(\d+):([\d.]+)/), secs = dur ? Number(dur[1]) * 3600 + Number(dur[2]) * 60 + Number(dur[3]) : 0;
+    console.log(`     THE CAPTURE: ${secs.toFixed(1)} s · ${frames.length} frames · the sound: ${I} LUFS integrated, peak ${PK} dBFS, range ${LRA} LU · the run: ${led.n} guests, ${led.strikes} strike(s), best streak ${led.best} · asked ${led.cues.join(' ')}`);
+    ok(secs >= CAP_S - 2 && I > -40 && I < -8 && PK <= 0 && LRA > 1, `CAPTURE: ${secs.toFixed(0)} s WITH SOUND — ${I} LUFS, peak ${PK} dBFS (not silent, not clipped; its loudness moves ${LRA} LU: the door opens and shuts)`);
+    ok(SND_SHOTS.every((n, i) => led.starts[i] === led.cues[i]) && led.missed === 0 && led.cues[0] >= 10, `CAPTURE: every sound the night asked for is IN it (${led.starts.reduce((x, y) => x + y, 0)} started, none missed)`);
+    writeFileSync(join(OUT, 'run-with-sound.txt'), `THE BOUNCER — THE PACKAGE, PART 1 — run-with-sound.mp4\n/bouncer-lab?${RUN} — a ${RUN.match(/bot=(\w+)/) ? RUN.match(/bot=(\w+)/)[1] : ''} bot works the door, ${secs.toFixed(0)} s.\nThe picture: the tab's own frames. The sound: the page's audio engine's master output (what a speaker gets), recorded in the page.\nLoudness (EBU R128): ${I} LUFS integrated · peak ${PK} dBFS · range ${LRA} LU.\nThe night: ${led.n} guests judged, ${led.strikes} strike(s), best streak ${led.best}.\nSounds asked = started: ${SND_SHOTS.map((n, i) => `${n} ${led.starts[i]}`).filter(x => !/ 0$/.test(x)).join(' · ')}\n`);
+    rmSync(dir, { recursive: true, force: true });
+    noErrors(t, 'CAPTURE');
+    await t.close();
+  }
 }
 
 // ---- THE BAR (B2a-FIX 2): the FRESH-EYES REVIEWER's set — a FIRST-TIME player's view, 402 × 874 @3: a ROOKIE bot's first 25 guests
@@ -1276,25 +1338,27 @@ if (want('streak')) {
     while ((await st(t.p)).streak < need) await call(false);
     await holdAt(t.p, 'R.ph === 2 && R.t - R.at > 4');
     ok(await waitFor(t.p, 'window.__bn.paused', 20000), `STREAK: a guest held at the rope at a streak of ${need}`);
-    await sleep(900);   // (the flare of the level just reached is over: the steady glow)
+    // (the view's clock stands still under a hold: it is moved a second on — the flare of the level just reached is over: the steady glow)
+    await t.p.evaluate(() => window.__bn.skip(1000)); await sleep(200);
     infos.push(await t.p.evaluate(() => window.__bn.view.info()));
     huds.push(await t.p.evaluate(() => ({ lv: document.querySelector('.bn-hud').dataset.lv, mult: document.querySelector('.bn-mult').textContent, col: getComputedStyle(document.querySelector('.bn-mult')).color })));
     await snap(t, `streak-402-x${infos.length}`);
     // THE SAME FROZEN FRAME at each level below this one too (the run is held: only the glow differs) — the pixels that change ARE the glow
     if (need === 20) {
-      for (const sk of [0, 5, 12, 20]) { await t.p.evaluate(v => { window.__bn.R.streak = v; }, sk); await sleep(1000); frames.push(await grab()); }
+      for (const sk of [0, 5, 12, 20]) { await t.p.evaluate(v => { window.__bn.R.streak = v; }, sk); await sleep(120); await t.p.evaluate(() => window.__bn.skip(1500)); await sleep(200); frames.push(await grab()); }
       await t.p.evaluate(() => { window.__bn.R.streak = 20; });
     }
     await t.p.evaluate(() => window.__bn.resume());
   }
-  ok(infos.map(i => i.lv).join() === '0,1,2,3' && infos.map(i => i.glow.core).join() === '#27e0ff,#a98bff,#ff4fc3,#ffffff', `STREAK: the rope's glow follows the multiplier — ×1 ${infos[0].glow.core} · ×2 ${infos[1].glow.core} · ×3 ${infos[2].glow.core} · ×4 ${infos[3].glow.core}`);
+  ok(infos.map(i => i.lv).join() === '0,1,2,3' && infos.map(i => i.glow.core).join() === '#27e0ff,#ffe94d,#ffc2ee,#ffffff', `STREAK: the rope's glow follows the multiplier — ×1 ${infos[0].glow.core} · ×2 ${infos[1].glow.core} · ×3 ${infos[2].glow.core} · ×4 ${infos[3].glow.core}`);
   ok(huds.map(h => h.mult).join() === '×1,×2,×3,×4' && huds.map(h => h.lv).join() === '1,2,3,4' && new Set(huds.map(h => h.col)).size === 4, `STREAK: the HUD's ×n says it and takes the level's colour (${huds.map(h => h.col).join(' · ')})`);
   // the glow's AREA: the pixels of the SAME frame that differ from its ×1 picture (for ×1: from its ×2 picture, where ×1 is the brighter)
   const diff = (A, B, pick) => { let n = 0, r = 0, g = 0, b = 0; for (let i = 0; i < A.length; i += 4) { if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 60) { n++; const P = pick ? A : B; r += P[i]; g += P[i + 1]; b += P[i + 2]; } } return { n, r: r / (n || 1), g: g / (n || 1), b: b / (n || 1) }; };
   const d1 = diff(frames[1], frames[0], true), d2 = diff(frames[2], frames[0], true), d3 = diff(frames[3], frames[0], true);
   console.log(`     THE GLOW's AREA (device px that differ from the ×1 frame): ×2 ${d1.n} · ×3 ${d2.n} · ×4 ${d3.n}; their mean colour ×2 rgb(${d1.r.toFixed(0)}, ${d1.g.toFixed(0)}, ${d1.b.toFixed(0)}) · ×3 rgb(${d2.r.toFixed(0)}, ${d2.g.toFixed(0)}, ${d2.b.toFixed(0)}) · ×4 rgb(${d3.r.toFixed(0)}, ${d3.g.toFixed(0)}, ${d3.b.toFixed(0)})`);
-  ok(d1.n > 3000 && d2.n > d1.n * 1.2 && d3.n > d2.n * 1.2, `STREAK: each level's glow covers MORE of the rope — a clear step at phone size (${d1.n} → ${d2.n} → ${d3.n} px)`);
-  ok(d1.b > d1.r && d1.b > d1.g && d2.r > d2.b && d2.b > d2.g && d3.r + d3.g + d3.b > d2.r + d2.g + d2.b + 30, 'STREAK: … and another COLOUR: ×2 violet (blue leads), ×3 hot pink (red, then blue), ×4 the brightest (white-hot)');
+  // (the review's round 3: a level must read HOTTER by its SIZE alone — each covers at least a third more of the frame than the last)
+  ok(d1.n > 3000 && d2.n > d1.n * 1.33 && d3.n > d2.n * 1.33, `STREAK: each level's glow covers MUCH MORE of the rope — a clear step at phone size (${d1.n} → ${d2.n} → ${d3.n} px)`);
+  ok(d1.r > d1.b + 40 && d1.g > d1.b + 20 && d2.r > d2.b && d2.b > d2.g && d3.r + d3.g + d3.b > d2.r + d2.g + d2.b + 30, 'STREAK: … and another COLOUR, a flame\'s scale: ×2 YELLOW (red + green over blue), ×3 hot pink (red, then blue), ×4 the brightest (white-hot)');
   // A STRIKE: the hot glow dies down — the miss's pause has none, then ×1's thin line is back
   await call(true);
   await sleep(120);
@@ -1351,7 +1415,7 @@ if (want('sound')) {
   ok(a.streak === 13 && a.cues[I('right')] === 13 && a.cues[I('streak-1')] === 1 && a.cues[I('streak-2')] === 1 && a.cues[I('streak-3')] === 0, `SOUND: 13 right calls asked 13 chimes + the ×2 and the ×3 streak stings, once each (${a.cues.join(' ')})`);
   ok(SND_SHOTS.every((n, i) => a.starts[i] === a.cues[i]) && a.missed.every(n => n === 0) && a.played === a.asked, `SOUND: THE EVENT LOG — every sound an event asked for STARTED exactly once (${a.played} of ${a.asked}; none missed, none twice)`);
   ok(a.cues[I('unclip')] > 0 && a.cues[I('unclip')] === a.cues[I('rehook')] && a.cues[I('unclip')] === a.cues[I('thump')] && a.cues[I('sting')] >= 1 && a.cues[I('buzz-on')] >= 1, `SOUND: ${a.cues[I('unclip')]} LET INs: the rope unclips, the door thumps, the rope hooks back; the first rule's sting + the sign's buzz-on`);
-  ok(a.level === 2 && a.loops[4].on && a.loops[4].hz === MUSIC_LEVELS[2][0] && Math.abs(a.loops[4].to - MUSIC_LEVELS[2][1]) < 1e-6, `SOUND: THE MUSIC THROUGH THE DOOR — at ×3 the low-pass is open to ${a.loops[4].hz} Hz, its level ${a.loops[4].to}`);
+  ok(a.level === 2 && a.loops[4].on && a.loops[4].hz === MUSIC_LEVELS[2][0] && Math.abs(a.loops[4].to - MUSIC_LEVELS[2][1] * SND_MIX.musicRun) < 1e-6, `SOUND: THE MUSIC THROUGH THE DOOR — at ×3 the low-pass is open to ${a.loops[4].hz} Hz, its level ${a.loops[4].to}`);
   ok(a.loops[1].on && a.loops[1].to === SND_MIX.crowd[2] && a.loops[3].on && a.loops[2].on && a.loops[2].to === SND_MIX.clubUnderMusic && a.loops[0].on === (a.weather < 2), `SOUND: the beds — the crowd louder at ×3 (${a.loops[1].to}), the hum, the club under the music, the rain ${a.weather < 2 ? 'on (a rain night)' : 'off (a dry night)'}`);
   ok(a.rates.music && a.rates.music[1] === 2 && a.rates.rain[1] === 2 && Math.abs(a.rates.music[2] - SOUND_DATA.music.s) < 0.06 && a.rates.right[1] === 1 && a.decodedMb < 60, `SOUND: the loops decoded STEREO at their own lower rates (${a.rates.music[0]} Hz the music), the one-shots mono — ${a.decodedMb} MB decoded in all`);
   // a wrong call: the buzzer + the thud, the door knocked shut
