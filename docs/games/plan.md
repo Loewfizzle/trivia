@@ -1749,3 +1749,13 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   stamp, never a time the phone claims), then the earlier finish of the day, then the pid. One order everywhere the daily shows a place:
   EVERYONE · TODAY, YOUR TABLE, SHOW ALL, the ticket's place.
 - **THE PENTHOUSE keeps sharing its prize on a tie** (a prize, not a place).
+
+### THE PLAYERS' PASS — the dailies (Ben, Dec 15 — players asked; the pass: docs/games/passes/players-pass.md)
+- **THE POINTS BREAKDOWN:** tap any row in THE RACE (THIS WEEK and THE BOARD's RACE tab — yours too) → a sheet with that player's week by
+  game. THE RACE drops whole DAYS (the best 5 day totals of 7), never single games, so the sheet shows: each daily's points over the WHOLE
+  week, a Mon–Sun strip of the day totals with the dropped days dimmed, a "LOWEST DAYS DROPPED −N" line, then the TOTAL = THE RACE's
+  number. The server sends every number; the phone computes nothing.
+- **"· FRIEND" comes off every dailies board** (the card marks nothing; the FRIENDS box is how you find friends).
+- **THE PASSWORD's rows show the run time on EVERY row:** "9 GUESSES · 3:09" (not only on ties) — it says why a tie is ordered.
+- **COAST CLEAR's tie-break = the EXACT run time** (the server's), then the earlier finish, then the pid — whole seconds tie too often.
+- **A new player shows on EVERYONE from their FIRST counted daily** (the code already does this; the docs said the third: the docs fixed).
