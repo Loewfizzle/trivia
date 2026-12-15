@@ -189,4 +189,6 @@ pass's own emulators + `serve.mjs 5176 --emu`.
   addressed to THE BOUNCER arrived (the file never changed: 311,119 bytes). This pass's OPEN FOR BEN is appended there.
 - **THE SERVERS:** every server this pass started is stopped by PID (the plain serve on 5173, the emulators + `serve.mjs 5176
   --emu`); the owner's preview server on :5190 was left running. No Blender, no browser left.
-- **THE CLOUD:** (the line is added after the run)
+- **THE CLOUD:** the tagged push `71a17648` — **tests: green** (the unit + whole-match sims' five jobs, the rules + `/api` + smoke job;
+  9 m 30 s) · **deploy-watch: green** · harbor: skipped (a game pass). One cloud run. Live: `/bouncer-lab` serves the new view +
+  the sound files.
