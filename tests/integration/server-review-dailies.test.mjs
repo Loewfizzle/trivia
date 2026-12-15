@@ -83,13 +83,19 @@ test('D3 (b) THE ANSWER GATE — THE PASSWORD: a THROWAWAY\'s six misses close d
   let r = null;
   for (let i = 0; i < GUESSES; i++) r = await PW.G('sr-real', miss, NOW + (i + 1) * 1e3);
   assert.equal(r.word, W1, 'a counting profile sees the word of its own shut door');
-  // the day over: a throwaway's run of YESTERDAY resumed today (a run across 4 am — never finished) shows its word
+  // a run of YESTERDAY resumed today (a run across 4 am — never finished): that day can still be finished + counted by others (THE FRESH-EYES
+  // REVIEW #1) — still no word; a DON'T COUNT profile (the owner's flag, counting by age) is gated too (#2)
   await throwaway('sr-late', 'Late');
   await PW.S('sr-late', NOW);
   for (let i = 0; i < GUESSES; i++) await PW.G('sr-late', miss, NOW + (i + 1) * 1e3);
   const next = await PW.S('sr-late', NOW + 9 * 3600e3, day);   // (the next streak day, 5 am Eastern — its start resumes yesterday's unfinished run)
   assert.equal(next.day, day, 'yesterday\'s run resumed on its own day');
-  assert.equal(next.run.doors[0].word, W1, 'the day is over: the word shows');
+  assert.equal(next.run.doors[0].word, null, 'yesterday can still be finished: the word stays back');
+  await counting('sr-flag', 'Flagged'); await ref(`nocount/${await pidOf('sr-flag')}`).set({ at: NOW, by: 'x' }); clearNoCount();
+  await PW.S('sr-flag', NOW);
+  let fl = null;
+  for (let i = 0; i < GUESSES; i++) fl = await PW.G('sr-flag', miss, NOW + (i + 1) * 1e3);
+  assert.equal(fl.word, undefined, 'a DON\'T COUNT profile gets no word');
 });
 
 test('D3 (a) THE HOLD — THE PASSWORD: both doors in 2 guesses (the throwaway\'s words typed in) → HELD, not counted, on the HELD LIST (XP + streak paid); RELEASE → the day counts in full; a median 9-guess run never held', async () => {
@@ -275,10 +281,10 @@ test('D5 (b) /admin: REMOVE ALL CARDS + BLOCK UPLOADS — every live card of the
     const other = await saveShareCard({ pid: ok, day: today, games: ['password'], png: png(3), now: NOW, takeFn: take });
     assert.notEqual(y.code, t.code);
     const v0 = await adminAction('sr-boss', { action: 'player', pid: bad }, NOW + 1e3);
-    assert.deepEqual([v0.priv.shareBlocked, v0.priv.shareCards], [false, 2]);
+    assert.equal(v0.priv.shareBlocked, false);
     const v = await adminAction('sr-boss', { action: 'shareBlock', pid: bad, on: true }, NOW + 2e3);
     assert.deepEqual(v.share, { blocked: true, removed: 2 });
-    assert.deepEqual([v.priv.shareBlocked, v.priv.shareCards], [true, 0]);
+    assert.equal(v.priv.shareBlocked, true);
     assert.deepEqual([await val(`shr/${y.code}`), await val(`shr/${t.code}`), await val(`shrp/${bad}`), await liveCodes(bad)], [null, null, null, []], 'every card + slot + index row gone');
     assert.ok(await val(`shr/${other.code}`), 'another player\'s card untouched');
     assert.ok((await val(`ppriv/${bad}/shb`)).at > 0, 'the block: server-only (ppriv)');

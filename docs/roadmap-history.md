@@ -3286,3 +3286,13 @@ Players asked; the owner's five decisions (docs/games/plan.md "THE PLAYERS' PASS
 - **COAST CLEAR's tie-break:** the EXACT run time (`logic.js#tieMsOf` — the score's own total), then the earlier finish, then the pid; a TIE
   DAILY now (its hook replays the record on the board — `tieData`); today's kept rows rebuilt once.
 - **The docs:** a new player shows on EVERYONE / THE RACE from the FIRST counted daily (THE BOARD's 3rd-play floor was never theirs).
+
+## THE SERVER-REVIEW PASS — the dailies' items from THE SERVER REVIEW (Dec 15, 2026 — docs/games/passes/server-review-dailies.md; RE-PUBLISH: YES)
+The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review's D3 / D5 / D6 (Downloads\NEON\reviews\review-dec12.md).
+- D3: THE HOLD for THE PASSWORD + COAST CLEAR (the bars measured on the nightly backup's kept runs + the sims — docs/password.md /
+  docs/coastclear.md "THE HOLD"); THE ANSWER GATE (`api/daily.js#gateAnswer`).
+- D5: ONE share code a day, always (`share-card.js#claimSlot` — the claim never aborts; the same at `start`'s stamp); /admin's ONE tap.
+- D6: GLOW's write bound in the rules (keys 0…399, ≤ 12 words a chunk) + the judge.
+- A SEVENTH DAILY: MAX_ROWS gone — the phone's counts follow the day's list.
+- A fresh-eyes review re-ran the probes (all pass) and its four fixes are in; e2e-coastclear's room fixture (pre-THE HARDENING PASS) made a real party.
+

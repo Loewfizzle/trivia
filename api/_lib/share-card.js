@@ -169,7 +169,7 @@ export async function saveShareCard({ pid, day, games, png, run = null, now = Da
     day = streakDay(Number(res.at) || 0); gs = [g]; owner = `${pid}:${g}`;
   }
   if (!DAY_RE.test(String(day || '')) || (day !== today && day !== dayOf(dayNum(today) - 1))) throw new ApiError(400, 'bad_day', 'That day isn’t open.');
-  if (!isRun) gs = [...new Set((Array.isArray(games) ? games : []).filter(g => typeof g === 'string' && DAILIES.some(r => r.id === g)))].slice(0, 6);
+  if (!isRun) gs = [...new Set((Array.isArray(games) ? games : []).filter(g => typeof g === 'string' && DAILIES.some(r => r.id === g)))];   // (the day's own list — every daily is a DAILIES row: no cap at six, THE SERVER-REVIEW PASS)
   if (!gs.length) throw new ApiError(400, 'bad_game', 'Which daily?');
   if (typeof png !== 'string' || png.length > Math.ceil(MAX_BYTES / 3) * 4 + 8) throw new ApiError(413, 'too_big', 'The picture is too big.');
   const buf = Buffer.from(png, 'base64');

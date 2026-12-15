@@ -296,7 +296,7 @@ function render(v) {
     h('h3', 'Share cards'),
     h('div.ad-row', v.priv.shareBlocked
       ? [h('span.ad-tag.is-bad', 'UPLOADS BLOCKED'), confirmBtn('Unblock uploads', async () => { render(await call('shareBlock', { pid: p.pid, on: false })); toast('Uploads allowed again'); audit(); })]
-      : [h('span.ad-dim', `${v.priv.shareCards || 0} live card${v.priv.shareCards === 1 ? '' : 's'}`), confirmBtn('REMOVE ALL CARDS + BLOCK UPLOADS', async () => { const r = await call('shareBlock', { pid: p.pid, on: true }); render(r); toast(`${r.share.removed} card${r.share.removed === 1 ? '' : 's'} removed · uploads blocked`); audit(); }, 'is-danger')]),
+      : [h('span.ad-dim', 'Link cards on'), confirmBtn('REMOVE ALL CARDS + BLOCK UPLOADS', async () => { const r = await call('shareBlock', { pid: p.pid, on: true }); render(r); toast(`${r.share.removed} card${r.share.removed === 1 ? '' : 's'} removed · uploads blocked`); audit(); }, 'is-danger')]),
     h('h3', 'Boards'),
     boards.length ? h('div.ad-boards', ...boards.map(b => {
       const def = boardDef(b.b);

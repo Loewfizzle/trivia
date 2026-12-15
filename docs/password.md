@@ -186,8 +186,9 @@ typed both words in — a 2-guess run, counted, first on EVERYONE, SAFECRACKER, 
   so 3 in all is ≈ 1 honest run in 20,000. 4 stays open (one real player did it).
 - **THE ANSWER GATE:** a NON-COUNTING profile (made today — THE THROWAWAY GATE) gets its MARKS but never the word of a door that stayed SHUT
   while the day is open — on the guess's answer, a resume (`start`), a repeat (`k`) and `ended` (`api/daily.js#gateAnswer` → `logic.js#hideWords`;
-  a SOLVED door's word is the player's own last guess — kept). A counting profile keeps it (seeing the word after your run is the payoff); a run
-  that crossed 4 am (the day over) shows it. The phone's end card draws the shut door with no word (`end-card.js` — `d.word || ''`).
+  a SOLVED door's word is the player's own last guess — kept). A counting profile keeps it (seeing the word after your run is the payoff). A day
+  is OVER only once no run of it can still be finished — yesterday's stays gated today (a START is a 48-hour ticket); a DON'T COUNT profile
+  (`nocount/{pid}`) is gated too (THE FRESH-EYES REVIEW #1 + #2). The phone's end card draws the shut door with no word (`end-card.js` — `d.word || ''`).
   Tests: `tests/server-review-dailies.test.mjs` (pure) · `tests/integration/server-review-dailies.test.mjs` (the review's e01 as cases).
 
 ## THE REWARDS' art (THE VAULT — docs/vault.md)

@@ -44,7 +44,7 @@ const SET = process.env.DAILY_TEST_SET.split(',');
 async function words() {
   [W1, W2] = (await pwDay(day)).words;
   const bad = new Set((W1 + W2).split(''));
-  MISS = pwLists().answers.find(w => new Set(w).size === 5 && ![...w].some(c => bad.has(c))) || 'XXXXX';
+  MISS = pwLists().answers.find(w => new Set(w).size === 5 && ![...w].some(c => bad.has(c))) || pwLists().answers.find(w => w !== W1 && w !== W2);   // (any wrong word — a day may have no letter-free one; 'XXXXX' is no word)
 }
 
 const ev = (p, js) => p.evaluate(js);
@@ -112,15 +112,15 @@ await H.run(async () => {
   for (const g of ['password', 'coastclear', 'test']) { const node = (await val(`dly/${g}/${day}`)) || {}; await ref('/').update(Object.fromEntries(Object.keys(node).filter(k => k !== 'b' && k !== 'c').map(k => [`dly/${g}/${day}/${k}`, null]))); }
   const A = await openApp('dya', 'ALICE'); await backdate(A.pid);
   await ref('/').update({ [`pfr/${A.pid}/f/${bobPid}`]: Date.now(), [`pfr/${bobPid}/f/${A.pid}`]: Date.now() });   // (friends — FRIENDS A's shape)
-  // BOBBY cracks THE PASSWORD in three (a miss first)
+  // BOBBY cracks THE PASSWORD in five (a miss first, two at THE BACK ROOM — THE SERVER-REVIEW PASS: both doors in 3 or fewer is THE HOLD's line)
   await dailyAction('e2e-dy-bob', { action: 'start', game: 'password' });
   await words();
-  for (const w of [MISS, W1, W2]) await dailyAction('e2e-dy-bob', { action: 'guess', game: 'password', word: w });
+  for (const w of [MISS, W1, MISS, MISS, W2]) await dailyAction('e2e-dy-bob', { action: 'guess', game: 'password', word: w });
   const bf = await dailyAction('e2e-dy-bob', { action: 'finish', game: 'password' });
   log(`BOBBY's PASSWORD: ${bf.score}`);
   // DFIX5 — BOBBY clears COAST CLEAR with ONE spot (a light dug first, then every safe cell) — THE SPOT ICONS on SCORES, from the server's record
   { const bd = await ccBoard(day), LB = new Set(bd.lights);
-    await dailyAction('e2e-dy-bob', { action: 'start', game: 'coastclear' });
+    await dailyAction('e2e-dy-bob', { action: 'start', game: 'coastclear' }, Date.now() - 90e3);   // (THE SERVER-REVIEW PASS: a clear's clock under 20 s is HELD — his start 90 s back)
     let r = await dailyAction('e2e-dy-bob', { action: 'dig', game: 'coastclear', cell: bd.lights[0] });
     for (let i = 0; i < bd.w * bd.h && !r.done; i++) if (!LB.has(i)) r = await dailyAction('e2e-dy-bob', { action: 'dig', game: 'coastclear', cell: i });
     const cf = await dailyAction('e2e-dy-bob', { action: 'finish', game: 'coastclear' });
@@ -204,6 +204,8 @@ await H.run(async () => {
   const typeWord = async w => { for (const ch of w) { await A.page.click(`.gk-kb-key[data-k="${ch}"]`); await sleep(30); } await A.page.click('.gk-kb-r3 .gk-go'); };
   await typeWord(W1);
   await waitFor(A.page, `window.__password && window.__password.run().doors[0].state === 'solved' && !window.__password.busy() && !window.__password.state().reveal`, 'THE FRONT DOOR', 20000);
+  // (THE SERVER-REVIEW PASS: two misses at THE BACK ROOM — 4 in all; 3 or fewer is THE HOLD's line)
+  for (let i = 1; i <= 2; i++) { await typeWord(MISS); await waitFor(A.page, `window.__password && window.__password.run().doors[1].guesses.length === ${i} && !window.__password.busy()`, `THE BACK ROOM's miss ${i}`, 20000); }
   await typeWord(W2);
   await waitFor(A.page, `!!document.querySelector('.pw-endscr.is-in')`, 'the end screen', 20000);
   await sleep(1200);
@@ -212,9 +214,9 @@ await H.run(async () => {
   await waitFor(A.page, `/1ST OF 2 PLAYERS/.test(document.querySelector('.dy-ticket[data-id="password"]').innerText)`, 'the everyone place', 10000).catch(() => {});
   const pwRow = await ev(A.page, `document.querySelector('.dy-ticket[data-id="password"]').innerText.replace(/\\s+/g, ' ')`);
   const stamp = await A.page.evaluate(() => { const s = document.querySelector('.dy-ticket[data-id="password"] .dy-stamp'); if (!s) return null; const m = /rotate\((-?[\d.]+)deg\)|matrix\(([^)]+)\)/.exec(getComputedStyle(s).transform) || []; return { svg: !!s.querySelector('svg text'), word: (s.querySelector('svg text') || {}).textContent, check: !!document.querySelector('.dy-check'), serial: (document.querySelector('.dy-ticket[data-id="password"] .dy-serial') || {}).textContent, tilted: getComputedStyle(s).transform !== 'none' }; });
-  ok(/2 GUESSES/.test(pwRow) && /1ST OF 2 PLAYERS/.test(pwRow) && stamp && stamp.svg && stamp.word === 'ADMITTED' && !stamp.check && stamp.tilted && /^Nº \d{4}$/.test(stamp.serial || ''), `DONE: the score + the EVERYONE place (DAILY B — "1ST OF 2 PLAYERS") + the drawn ADMITTED stamp (tilted, no check circle) + the serial ${stamp && stamp.serial} ("${pwRow}")`);
+  ok(/4 GUESSES/.test(pwRow) && /1ST OF 2 PLAYERS/.test(pwRow) && stamp && stamp.svg && stamp.word === 'ADMITTED' && !stamp.check && stamp.tilted && /^Nº \d{4}$/.test(stamp.serial || ''), `DONE: the score + the EVERYONE place (DAILY B — "1ST OF 2 PLAYERS") + the drawn ADMITTED stamp (tilted, no check circle) + the serial ${stamp && stamp.serial} ("${pwRow}")`);
   if (H.SHOTS) await H.shotAll(A.page, 'dy-03-mixed');
-  // DFIX2 — SCORES after you play: ALICE 1ST (2 GUESSES) framed as YOU, BOBBY 2ND (3 GUESSES) — each their slim card, the score UNDER it
+  // DFIX2 — SCORES after you play: ALICE 1ST (4 GUESSES) framed as YOU, BOBBY 2ND (5 GUESSES) — each their slim card, the score UNDER it
   await click(A.page, '.dy-tab:nth-child(2)');
   await waitFor(A.page, `(() => { const l = document.querySelector('.dy-sec[data-id="password"] .dy-cards'); return l && l.dataset.strips === '2'; })()`, 'two slim cards', 10000);
   const sc2 = await A.page.evaluate(() => {
@@ -226,8 +228,8 @@ await H.run(async () => {
     return { rows: rows.map(r => `${place(r)}|${r.querySelector('.vl-name').textContent}|${r.querySelector('.dy-cscore').textContent}`),
       under: sc.top >= sr.bottom - 1, rightEnd: Math.abs(sc.right - sr.right) < 8, rankLeft: rk.right <= sr.left, frame: me.querySelector('.dy-card .vl-strip').classList.contains('sb-me') && getComputedStyle(me.querySelector('.dy-card .vl-strip'), '::after').animationName === 'sb-breathe' && getComputedStyle(me.querySelector('.dy-card'), '::after').boxShadow === 'none', still: !!document.querySelector('.dy-sec[data-id="password"] .dy-still') };
   });
-  // (THE PLAYERS' PASS — the owner, Dec 15: every PASSWORD row carries its run time, the server's — "2 GUESSES · 0:04")
-  ok(/^1ST\|ALICE\|2 GUESSES · \d+:\d\d$/.test(sc2.rows[0]) && /^2ND\|BOBBY\|3 GUESSES · \d+:\d\d$/.test(sc2.rows[1]), `SCORES · EVERYONE as slim cards, the run time on every row: ${sc2.rows.join(' · ')}`);
+  // (THE PLAYERS' PASS — the owner, Dec 15: every PASSWORD row carries its run time, the server's — "4 GUESSES · 0:04")
+  ok(/^1ST\|ALICE\|4 GUESSES · \d+:\d\d$/.test(sc2.rows[0]) && /^2ND\|BOBBY\|5 GUESSES · \d+:\d\d$/.test(sc2.rows[1]), `SCORES · EVERYONE as slim cards, the run time on every row: ${sc2.rows.join(' · ')}`);
   { const fr = await A.page.evaluate(() => [...document.querySelectorAll('.dy-sec[data-id="password"] .dy-crow')].map(r => !!r.querySelector('.vl-friend')));
     ok(fr.join() === 'false,false', `the everyone list: no card says FRIEND (the owner, Dec 10 — the FRIENDS box is the filter) (${fr.join()})`); }
   ok(sc2.under && sc2.rightEnd && sc2.rankLeft && sc2.frame && !sc2.still, `the rank LEFT of the card, the score UNDER it at its right end, YOU framed, nobody still to play (CITY H2: YOU = THE YOU ROW's glow) (${JSON.stringify({ under: sc2.under, rightEnd: sc2.rightEnd, rankLeft: sc2.rankLeft, frame: sc2.frame })})`);

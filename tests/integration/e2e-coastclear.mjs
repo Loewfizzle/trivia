@@ -17,6 +17,7 @@ process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { createHarness } from './kit/harness.mjs';
 import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { party } from './kit/party.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { buildBoard, unpackBoard } from '../../api/_lib/cc-board.js';
 import { dailySecret } from '../../api/_lib/daily-secret.js';
@@ -225,6 +226,7 @@ await H.run(async () => {
   // (THE FIX PASS S6: the game start's stamp + ANOTHER player with a COUNTED profile — this fixture predated it)
   await ref('ppriv/pccee2ebob22/at').set(Date.now() - 7 * 86_400_000);
   await ref('rooms/CCEE').set({ meta: { hostId: pUid, status: 'playing', createdAt: Date.now(), go: { m: 'gccee', at: Date.now(), g: 'overclock' } }, players: { [pUid]: { name: 'ALICE', pid: await pidOf(p) }, 'cc-e2e-bob': { name: 'BOB', pid: 'pccee2ebob22' } } });
+  await party('CCEE');   // (THE HARDENING PASS — D2: a REAL party — every player online + its own seat naming the room; this fixture predated it — red found by THE SERVER-REVIEW PASS's local run)
   await p.evaluate(() => window.__api({ action: 'pause', room: 'CCEE' }));
   await grab(p);
   await p.evaluate(() => window.__suspend());
@@ -294,6 +296,9 @@ await H.run(async () => {
 
   // ---- a SECOND PHONE on a 150 ms line: the press still instant, the taps pipelined; three lights → CAUGHT
   const q = await openPhone('cc1', 'BOB', { latency: 150 });
+  // (THE SERVER-REVIEW PASS — THE ANSWER GATE: BOB is a COUNTING profile (made a week ago), so CAUGHT reveals the board; a same-day profile's
+  //  CAUGHT doesn't — checked below)
+  await ref(`ppriv/${await pidOf(q)}/at`).set(Date.now() - 7 * 86_400_000);
   const qv = await V(q);
   const safeQ = [...Array(108).keys()].filter(i => !L.has(i) && !openSet(qv).has(i)).slice(0, 6);
   const t0 = Date.now();
@@ -339,10 +344,23 @@ await H.run(async () => {
   const qRec = await recOf(q);
   ok(qs.out === 'caught' && qs.spots === 3 && qEnd === 'CAUGHT' && replay(qRec, board).score > 9999, `CAUGHT: the third light ends the run (score ${replay(qRec, board).score} — below every finished run)`);
   await shotAll(q, 'cc-04-caught', [[390, 844]]);
+  let calRec = null;
+  { // THE ANSWER GATE on the real screen: CAL, a profile made today, caught → the dimmed harbor shows only the three lights that found CAL, never the board
+    const r3 = await openPhone('cc3', 'CAL'), seen = [];
+    r3.on('response', async r => { if (r.url().includes('/api/daily')) { try { if ((await r.text()).includes('"reveal"')) seen.push(1); } catch { /* */ } } });
+    for (const c of board.lights.slice(0, 2)) { await tap(r3, c); await calm(r3); }
+    await tap(r3, board.lights[2]);
+    await r3.waitForFunction(() => window.__coastclear.state().end, { timeout: 15000 });
+    const lit3 = await r3.evaluate(() => ({ spot: document.querySelectorAll('.cc-mc.is-spot').length, light: document.querySelectorAll('.cc-mc.is-light').length }));
+    await r3.waitForFunction(() => window.__coastclear.finished() === 'RECORDED', { timeout: 15000 });
+    calRec = await recOf(r3);
+    ok(lit3.spot === 3 && lit3.light === 0 && !seen.length, `THE ANSWER GATE: a same-day profile CAUGHT — its 3 spots, no other light revealed, no board in any answer (${JSON.stringify(lit3)})`);
+    await r3.browserContext().close();
+  }
   const rttB = await q.evaluate(() => window.__coastclear.rtts());
 
   // ---- NO LEAK: every answer names only cells its player's record has opened / lights it has spotted; no board, no record
-  const finals = { ALICE: runView(fin, board), BOB: runView(qRec, board) };
+  const finals = { ALICE: runView(fin, board), BOB: runView(qRec, board), CAL: runView(calRec, board) };
   let bad = 0;
   for (const a of answers) for (const b of (a.body && a.body.answers ? a.body.answers : [a.body])) {   // (DFIX3: a coalesced call's slots, each checked)
     const f = finals[a.name], open = new Map(f.open), lit = new Set(f.lit);

@@ -59,6 +59,20 @@ the probes in `Downloads\NEON\reviews\dec12-probes\dailies2\`). Model: Opus, eff
   COAST CLEAR records bounded) · `rules.test.mjs` (13 words / key 400 / key 1000 refused; 254 chunks + key 399 land) — 131 / 131 green;
   `daily-glow.test.mjs` 10 / 10.
 
+## THE FRESH-EYES REVIEW (a subagent — the review's probes re-run on the new code + the server diff read)
+- **Probes (adapted copies in the scratchpad — the originals need the old leak + Dec 12's players):** e01 → the throwaway's shut door: `word
+  … null` on the answer, the k-repeat, `ended`, a resume; a 2-guess paying finish ×6 at once → ONE outcome, `counted:false … held:true`,
+  `points:null`; RELEASE → n 2→3, 100 points, SAFECRACKER, on EVERYONE; two parallel re-releases → `gone`; three more finishes move nothing.
+  e02 → the caught throwaway (single digs AND a `moves` batch): `reveal … null hid=1`; a 29-ms clear → held, "A CLEAR IN 0.0 S (THE LINE: UNDER
+  20 S)"; RELEASE → GHOST RUN + 100 points, once. GLOW (the emulator's rules = the repo's, byte for byte): key 399 + 12 words ALLOWED; keys 400 /
+  999 / 1000 / 9999 / `0400` / `07` and 13 words REFUSED; a burst → the node holds 400 chunks = 192 KB. e57 / e58 / e59 → ONE distinct code, one
+  card, every round. ALL PASS.
+- **Its findings, built:** (1) the gate opened for YESTERDAY's day, which can still be finished + counted today → gated while a run of it can
+  finish; (2) a DON'T COUNT profile kept the word / board → gated; (3) /admin's player view read the whole card index on every open → only the
+  block's state now (the cards are found by the tap itself); (4) the last six-cap (`share-card.js`'s `games.slice(0, 6)`) gone; (5) a stale
+  MAX_ROWS comment in `dailies.js`. (6) PRE-EXISTING, every held daily alike: a same-day profile whose own run trips a hold reads BEING CHECKED
+  (x = 2) but no HELD row is written for it (it could never count) — left as it is, named for the owner.
+
 ## GROUP 4 — A SEVENTH DAILY
 - `js/daily/today-logic.js#MAX_ROWS` (6) is GONE: `dockState` (the dock's count), `sweepState` (THE GAUNTLET meter) and SHARE TODAY
   (`share-today.js` — its line, `planToday`'s sections + NOT YET) read `today.dailies` whole. TODAY always drew every ticket; the server's GAUNTLET
@@ -70,3 +84,17 @@ the probes in `Downloads\NEON\reviews\dec12-probes\dailies2\`). Model: Opus, eff
   (10 / 10; RED 5 / 10 on the old code: the dock ALL DONE with one left, a 6-segment meter, no NOT YET). Shots: `Downloads\NEON\server-review-dailies\`
   (meter-6of7-390 · meter-7of7-390 · share-6of7 · share-7of7 — the share card's GLOW / JAYWALK / FREEFALL read 0 there: the fixture writes only
   the day's score, no run record, so their own share inputs are empty — the layout is what is judged).
+
+## THE FINAL LOCAL RUN (the Beelink, nothing else busy — fresh emulators before the browser suites)
+- Unit: `node tests/unit.mjs` — 3,739 / 3,739 (two more tests had pinned the six-row cap: daily-screens "THE SWEEP meter" + share-today — both
+  now assert the owner's rule).
+- Emulators (`cd tests/integration && node --test …`): server-review-dailies 7 · password 12 · coastclear 18 · daily-release 12 · daily-week 9 ·
+  daily-module 24 · daily-glow 10 · daily-jaywalk 9 · daily-sideways 9 · daily-highrise 11 · daily-freefall 12 · daily-drop 16 · share-card 5 ·
+  backup 2 · progression 10 · rules 131 · server 104 — all green.
+- Browser (fresh emulators): smoke 38 / 38 · e2e-password 42 / 42 (+ THE ANSWER GATE on the real screen: a same-day profile locked out sees no
+  word) · e2e-coastclear 44 / 44 (+ a same-day profile CAUGHT sees only its 3 spots; its answers in THE NO-LEAK sweep) · e2e-glow-daily 20 / 20 ·
+  e2e-glow-daily-b 28 / 28 · e2e-daily 176 / 176 · e2e-seven-dailies 10 / 10.
+- **Reds met + fixed (none carried):** e2e-coastclear stopped at its PAUSE — its room fixture predated THE HARDENING PASS's party rule (the other
+  player's own seat): now `kit/party.mjs`, like the unit suites (pre-existing, never in the cloud). e2e-password / e2e-coastclear / e2e-daily /
+  the unit + emulator fixtures above that played a fresh profile or an impossible run: now a counting profile / an honest run, as each check meant.
+- The harbor suite: not touched by this pass (no city code) — not run (THE LOCAL TESTING RULE).

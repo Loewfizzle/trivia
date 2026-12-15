@@ -200,7 +200,8 @@ dug only safe water — a 0-second clear, counted, first on EVERYONE, GHOST RUN,
   20 s under every honest clear seen with room, and catches more: a board typed in from a second account by hand takes a person ~30 s+, a
   script a second.
 - **THE ANSWER GATE:** a NON-COUNTING profile (made today) never gets the board (`reveal`) while the day is open — on the move's answer (a batch
-  too), a resume and `ended` (`api/daily.js#gateAnswer` → `logic.js#hideBoard`, which sets `hid`). A counting profile keeps it; a day over shows it.
+  too), a resume and `ended` (`api/daily.js#gateAnswer` → `logic.js#hideBoard`, which sets `hid`). A counting profile keeps it; yesterday's stays gated (it can still be finished
+  today); a DON'T COUNT profile is gated too.
   Without the board the end screen's harbor draws the player's own buoys as buoys, an unknown cell shut (`endMap` — `hid`); a clear needs no
   board (every unopened cell IS a light).
   Tests: `tests/server-review-dailies.test.mjs` (pure) · `tests/integration/server-review-dailies.test.mjs` (the review's e02 as cases).

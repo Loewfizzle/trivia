@@ -172,6 +172,9 @@ await H.run(async () => {
 
   // ---- a second phone: THE FRONT DOOR HELD (six misses) → 206, THE BACK ROOM never opened, its word in no response
   const p2 = await openPhone('pw1', 'BOB');
+  // (THE SERVER-REVIEW PASS — THE ANSWER GATE: a profile made TODAY never gets a shut door's word while the day is open — BOB is a COUNTING
+  //  profile (made a week ago) so his end screen shows it; CAL below is today's and doesn't)
+  await ref(`ppriv/${await p2.evaluate(() => window.__daily.pid)}/at`).set(Date.now() - 7 * 864e5);
   const leaks = [];
   p2.on('response', async r => { if (r.url().includes('/api/daily')) { try { const t = await r.text(); if (t.includes(`"${W2}"`)) leaks.push(t.slice(0, 80)); } catch { /* */ } } });
   for (let i = 0; i < 5; i++) { await typeWord(p2, MISS); await enter(p2); await settle(p2); }
@@ -184,6 +187,16 @@ await H.run(async () => {
   const end2 = await endOf(p2);
   ok(end2.t === 'LOCKED OUT' && end2.n == null && /^6 GUESSES · \d+:\d\d$/.test(end2.line) && end2.grids.join() === '6' && end2.words.join() === W1 && (await doorsOf(p2)).join('|') === 'held:LOCKED OUT|locked:', 'THE END SCREEN: LOCKED OUT (no big number — one small line: 6 GUESSES · the time) · ONE mini grid + its word · THE FRONT DOOR reads LOCKED OUT, THE BACK ROOM dim with no label');
   ok(!/HELD|RECORD/.test(await p2.$eval('.pw-endscr', e => e.textContent)), 'no HELD, no status text anywhere on the end screen');
+  { // THE ANSWER GATE on the real screen: CAL, a profile made today, locked out at THE FRONT DOOR → the end screen with NO word, nothing in any answer
+    const p3 = await openPhone('pw3', 'CAL'), seen = [];
+    p3.on('response', async r => { if (r.url().includes('/api/daily')) { try { const t = await r.text(); if (t.includes(`"${W1}"`) || t.includes(`"${W2}"`)) seen.push(t.slice(0, 80)); } catch { /* */ } } });
+    for (let i = 0; i < 5; i++) { await typeWord(p3, MISS); await enter(p3); await settle(p3); }
+    await typeWord(p3, MISS); await enter(p3);
+    await p3.waitForFunction(() => document.querySelector('.pw-endscr.is-in') && window.__password.finished(), { timeout: 15000 });
+    const end3 = await endOf(p3);
+    ok(end3.t === 'LOCKED OUT' && end3.grids.join() === '6' && !end3.words.filter(Boolean).length && !seen.length, `THE ANSWER GATE: a same-day profile locked out — its grid, NO word on the end screen or in any answer (${end3.words.join() || 'none'})`);
+    await p3.browserContext().close();
+  }
   ok((await val(`dly/password/${day}/r/${await p2.evaluate(() => window.__daily.pid)}`)) === 206 && leaks.length === 0, 'the server: 206; THE BACK ROOM\'s word was in NO response to BOB');
   const fit = await p2.evaluate(() => { const e = document.querySelector('.pw-end-t'); return { fits: e.scrollWidth <= e.clientWidth + 1, size: getComputedStyle(e).fontSize }; });
   ok(fit.fits && fit.size === (await p.$eval('.pw-end-t', e => getComputedStyle(e).fontSize)), `LOCKED OUT fits its line at the same size + weight as WELCOME IN (${fit.size})`);

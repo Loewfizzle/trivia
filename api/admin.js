@@ -142,10 +142,10 @@ async function playerView(pid, now) {
   }
   // records the player holds but which aren't on the boards (hidden) still show here
   for (const b of Object.keys(s.b || {})) if (!boards[b] && boardDef(b)) boards[b] = { b, label: boardDef(b).label, game: boardDef(b).game, all: { v: s.b[b].a, rank: null }, week: s.b[b].wk === wk ? { v: s.b[b].w, rank: null } : null };
-  // (THE SERVER-REVIEW PASS — D5 b: the link-card block + how many live cards the player has — the panel's ONE tap names both)
-  const { blockedOf, cardsOf } = await import('./_lib/share-card.js');
-  const [shb, cards] = await Promise.all([blockedOf(pid), cardsOf(pid)]);
-  return { profile, priv: { ...priv, shareBlocked: !!shb, shareCards: cards.length }, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {} }, boards: Object.values(boards) };
+  // (THE SERVER-REVIEW PASS — D5 b: the link-card block's state — one small read; the cards themselves are found only by the block's own tap
+  //  (cardsOf reads the whole card index — never on every player open: THE FRESH-EYES REVIEW #3))
+  const { blockedOf } = await import('./_lib/share-card.js');
+  return { profile, priv: { ...priv, shareBlocked: !!(await blockedOf(pid)) }, stats: { xp: s.xp || 0, g: s.g || {}, gw: s.wk === wk ? s.gw || {} : {} }, boards: Object.values(boards) };
 }
 
 async function removeRecord(pid, b, p, now) {

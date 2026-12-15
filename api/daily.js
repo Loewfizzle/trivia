@@ -174,12 +174,16 @@ const createdAtOf = pid => val(`ppriv/${pid}/at`);
 /**
  * THE ANSWER GATE (THE SERVER-REVIEW PASS — D3, the owner, Dec 15): a NON-COUNTING profile (a same-day account — THE THROWAWAY GATE) gets its
  * MARKS but never the day's answer while that day is open — THE PASSWORD's shut-door word, COAST CLEAR's board (a cartridge's showsAnswer /
- * hideAnswer). A counting profile keeps it (seeing it after your own run is the payoff); a day that is over (a run finished across 4 am) shows it.
+ * hideAnswer). A counting profile keeps it (seeing it after your own run is the payoff). A day is OVER only once no run of it can still be finished:
+ * yesterday's stays gated today (a START is a 48-hour ticket — DFIX1: a run that crossed 4 am still finishes + counts on its own day; THE FRESH-EYES
+ * REVIEW #1). A DON'T COUNT profile (the owner's flag on a second account — nocount/{pid}, read as every list reads it) is gated too (#2).
  * The profile's creation time is read only when an answer would carry one (never on a plain dig) — and kept per warm function: it never changes.
  */
 const MADE = new Map();
 async function hidesAnswer(pid, day, now) {
-  if (day !== streakDay(now)) return false;
+  const today = streakDay(now);
+  if (day !== today && day !== prevDay(today)) return false;
+  if ((await noCountSet(now)).has(pid)) return true;
   let at = MADE.get(pid);
   if (at == null) {
     at = Number(await createdAtOf(pid)) || 0;

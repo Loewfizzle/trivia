@@ -19,12 +19,12 @@ test('the dock button: hidden with no live daily (the switch off · /api down), 
   assert.equal(dockState({ dailies: D('password', 'coastclear', 'fake3'), mine: { password: 0 } }).left, 2, 'a score of 0 is a score');
 });
 
-test('TODAY rows + THE SWEEP meter (one segment per daily, 1–6)', () => {
+test('TODAY rows + THE SWEEP meter (one segment per daily, ANY number — THE SERVER-REVIEW PASS: was 1–6)', () => {
   const t = { dailies: D('a', 'b', 'c'), mine: { a: 3 }, started: { b: true } };
   assert.deepEqual(['a', 'b', 'c'].map(id => rowState(t, id)), ['done', 'progress', 'waiting']);
   assert.deepEqual(sweepState(t), { segs: [{ id: 'a', done: true }, { id: 'b', done: false }, { id: 'c', done: false }], done: 1, of: 3, swept: false });
   assert.equal(sweepState({ dailies: D('a'), mine: { a: 1 } }).swept, true);
-  assert.equal(sweepState({ dailies: D('a', 'b', 'c', 'd', 'e', 'f', 'g') }).of, 6, 'at most 6 rows');
+  assert.equal(sweepState({ dailies: D('a', 'b', 'c', 'd', 'e', 'f', 'g') }).of, 7, 'seven dailies = seven segments (the day\'s own list — never a fixed six)');
 });
 
 test('YOUR TABLE: places share ties, friends hidden until you play, waiting friends last, never a stranger, a same-day result unranked', () => {
