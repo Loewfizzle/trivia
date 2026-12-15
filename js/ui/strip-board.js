@@ -46,7 +46,7 @@ export function stripKit() {
 
 /**
  * ONE player's slim card. pub = their public face ({ n, x | l, cd, es, tb, g, mn, a, c } — profiles/{pid}, a friend's card, your `me`), p = the room
- * node's fallbacks ({ name, color, avatar, friend? — DFIX5: "LV n · FRIEND" in gold foil on the plate, the everyone lists on SCORES }). An unapproved card → its plain colours; no card → the Gilded plain strip; the NAME always whole.
+ * node's fallbacks ({ name, color, avatar } — THE PLAYERS' PASS, Dec 15: the card marks NO friend, anywhere — the FRIENDS box is how you find them; DFIX5's "LV n · FRIEND" gone). An unapproved card → its plain colours; no card → the Gilded plain strip; the NAME always whole.
  * → { el, card, real }
  */
 export function stripFor(K, pub, p = {}) {
@@ -56,7 +56,7 @@ export function stripFor(K, pub, p = {}) {
   noteChampion((todayNow() || {}).champ);   // (THE CHAMPION LOOK: the record rides on the dock's own `today`; a board's answer notes its own)
   const champ = champOf(pub);
   const el = K.V.stripEl({ champ, crowns: crownsOf(pub), card: real ? card : null, tier, plain: real ? null : K.cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(),
-    lv, emblem: pub && pub.es, avatar: p.avatar || (pub && pub.a), color: p.color || (pub && pub.c), tube: pub && pub.tb, glow: pub && pub.g, no: pub ? memberLabel(pub.mn) : null, friend: !!p.friend });
+    lv, emblem: pub && pub.es, avatar: p.avatar || (pub && pub.a), color: p.color || (pub && pub.c), tube: pub && pub.tb, glow: pub && pub.g, no: pub ? memberLabel(pub.mn) : null });
   if (K.isOneOfOne(card) && real) lazyImport(import('../vault/dress.js'), '../vault/dress.js').then(m => m.oneOfOne(el)).catch(() => {});
   return { el, card, real, champ };
 }

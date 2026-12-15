@@ -120,7 +120,7 @@ const place = r => rankMedal(r.rank, { size: 30, cls: 'eb-medal' }) || String(r.
 function paintRows(list, rows, cfg, SB, AV, face) {
   const strips = [];
   list.replaceChildren(...rows.map(r => {
-    const st = SB.m.stripFor(SB.K, face(r), { friend: false }); strips.push(st);
+    const st = SB.m.stripFor(SB.K, face(r)); strips.push(st);
     return h('li', { class: r.me ? 'is-me' : null }, h('span.eb-n', place(r)), h('div.eb-card', SB.m.markMine(st.el, !!r.me)),
       h('b.eb-v', valText(r.v, cfg.b), cfg.avg ? h('small.eb-av', AV.avgLabel(r.av != null && Number.isFinite(Number(r.av)) ? r.av : null)) : null));
   }));

@@ -289,7 +289,7 @@ function openScreen(tab0) {
   // the TODAY'S SCORES / ALL TIME switch on the left + a drawn ☐ FRIENDS box on the right (its own line under the switch when it can't fit);
   // UNCHECKED on every visit. Unchecked = EVERYONE: each daily's panel lists the day's top counting finishers (/api/daily `every` — once a
   // visit; SHOW ALL n asks for up to 50) as slim cards — the rank left, the card, the result under it at its right end (COAST CLEAR's spots
-  // as drawn searchlights); YOU = the lit frame; a FRIEND = "LV 3 · FRIEND" in gold foil on the card; you below the top 10 → one more row with
+  // as drawn searchlights); YOU = the lit frame; a FRIEND's card is marked by nothing (THE PLAYERS' PASS — the FRIENDS box finds them); you below the top 10 → one more row with
   // your place. Checked = YOUR TABLE (DFIX2's view — "YOUR FRIENDS · TODAY", no FRIEND word); ALL TIME the same two ways (the daily's ALL TIME
   // board top 10 + YOU, friends marked · YOUR TABLE's averages). The ten-days rule + the average unchanged. Works for 1–6 dailies.
   function scopeRow() {
@@ -463,7 +463,7 @@ function openScreen(tab0) {
     const go = () => { if (!target || (!target.pid && !target.id && !target.bid)) return; sfx('select'); lazyImport(import('../profile/player-page.js'), '../profile/player-page.js').then(m => m.openPlayer(target)).catch(() => {}); };
     return { role: 'button', tabindex: '0', 'data-press': true, 'aria-label': nm ? `${nm} — their card` : 'Their card', onclick: go, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } } };
   }
-  /** the strips into the EVERYONE rows (one surface per panel): a public face from the server (YOU: your own card), a FRIEND's "LV n · FRIEND" */
+  /** the strips into the EVERYONE rows (one surface per panel): a public face from the server (YOU: your own card) — a friend's card reads "LV n" like everyone's */
   async function dressEvery(list, rows, d) {
     const K = await stripKit();
     if (gone || !list.isConnected) return;
@@ -474,7 +474,7 @@ function openScreen(tab0) {
       const slot = slots[i];
       if (!slot) return;
       const pub = r.me && !r.id ? (pidMod && pidMod.myPublic && pidMod.myPublic()) || { n: me().name } : r;
-      const strip = stripFor(K, pub, { friend: !!r.f });
+      const strip = stripFor(K, pub);
       slot.prepend(markMine(strip.el, !!r.me));   // (CITY H2 — THE YOU ROW)
       stripFx(K, surface, strip, i + 1);
     });
@@ -541,7 +541,7 @@ function openScreen(tab0) {
       if (gone || !ev.isConnected) return;
       const surface = K.liveList(ev, { label: `every:${d.id}` }); surfaces.push(surface);
       const slots = [...ev.querySelectorAll('.dy-crow .dy-card')];
-      all.forEach((r, i) => { const slot = slots[i]; if (!slot) return; const pub = r.mine ? (pidMod && pidMod.myPublic && pidMod.myPublic()) || { n: me().name } : r; const st = stripFor(K, pub, { friend: !!r.f && !r.me }); slot.prepend(markMine(st.el, !!(r.me || r.mine))); stripFx(K, surface, st, i + 1); });
+      all.forEach((r, i) => { const slot = slots[i]; if (!slot) return; const pub = r.mine ? (pidMod && pidMod.myPublic && pidMod.myPublic()) || { n: me().name } : r; const st = stripFor(K, pub); slot.prepend(markMine(st.el, !!(r.me || r.mine))); stripFx(K, surface, st, i + 1); });
       ev.dataset.strips = String(all.length);
     }).catch(() => {});
   }

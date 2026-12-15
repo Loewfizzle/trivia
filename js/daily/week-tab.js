@@ -96,7 +96,7 @@ export function createWeek(env) {
       const slot = slots[i];
       if (!slot) return;
       const pub = r.pid ? (r.me ? env.myPublic() : env.friendCard(r.pid)) || { n: r.name } : r.me ? env.myPublic() || (r.id ? r : { n: env.me().name }) : r;
-      const strip = stripFor(K, pub, { name: r.name, friend: !!r.f });
+      const strip = stripFor(K, pub, { name: r.name });
       slot.prepend(markMine(strip.el, !!r.me));
       stripFx(K, surface, strip, i + 1);
     });
@@ -113,7 +113,7 @@ export function createWeek(env) {
       if (env.gone() || !slot.isConnected) return;
       const surface = K.liveList(slot, { label: 'week:champion' });
       surfaces.push(surface);
-      const strip = stripFor(K, (c.me && env.myPublic()) || c, { friend: !!c.f });
+      const strip = stripFor(K, (c.me && env.myPublic()) || c);
       slot.prepend(strip.el);
       stripFx(K, surface, strip, 1);
       el.dataset.strips = '1';

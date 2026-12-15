@@ -148,7 +148,7 @@ export const embTier = id => (id && ((LAB.find(x => x.id === id) || {}).tier || 
 
 /** one strip: card (an id with a LOOK) — or plain (a card not approved yet: its palette's vars, a plain strip) + tier; embEl = the player's
  *  own emblem element (else a test emblem); the NAME always whole (ui/fit.js — shrunk, then two lines; never an ellipsis) */
-export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tierIn, no, avatar, color, tube, glow, friend, champ, crowns = 0 }) {
+export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tierIn, no, avatar, color, tube, glow, champ, crowns = 0 }) {
   const look = plain ? { mat: 'plain' } : (LOOKS[card] || LOOKS['card-brushed']), tier = tierIn || tierOf(card);
   // THE EMBLEM (THE VAULT 2A): the player's own (an emblem with art, else their sign-up shape in neon) with its tube style — or 1A's test pair
   let embId, mode, emb;
@@ -164,7 +164,7 @@ export function stripEl({ card, name, lv, emblem, host, embEl, plain, tier: tier
   let plate = null;   // (THE HARDENING PASS: the name's fit belongs to the strip's ONE layout — layStrip below)
   plate = h('div.vl-plate',
     h('span.vl-emb', emb),
-    h('span.vl-who', fitName(nameEl, { min: 12, one: true, lay: () => layStrip(plate) }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`] : [`LV ${lv}`, crowns ? crownMark(crowns) : null, host ? ' · HOST' : null])));   // (THE CROWN COUNT: a past winner's small plain crown)   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (THE TWO GIFTS PASS — the owner: "· FRIEND" wasted the plate; the lists have FRIENDS ONLY — gone from every slim card; `friend` still accepted, unused)
+    h('span.vl-who', fitName(nameEl, { min: 12, one: true, lay: () => layStrip(plate) }), h('small.vl-lv', champ ? [h('span.vl-ch-w', 'CHAMPION'), ` · LV ${lv}${host ? ' · HOST' : ''}`] : [`LV ${lv}`, crowns ? crownMark(crowns) : null, host ? ' · HOST' : null])));   // (THE CROWN COUNT: a past winner's small plain crown)   // (THE POLISH PASS: ONE line — shrunk, then an ellipsis; never split mid-word — ui/fit.js o.one) (THE TWO GIFTS PASS — the owner: "· FRIEND" wasted the plate; the lists have FRIENDS ONLY — gone from every slim card; THE PLAYERS' PASS, Dec 15: the `friend` option itself gone — no caller can mark a friend)
   const el = h('div.vl-strip', { class: `vl-t-${tier} vl-s-${look.mat}${one ? ' vl-dev1' : ''}${one && !dev ? ' vl-gift' : ''}`, style: plain || undefined, dataset: { card: card || '', tier, emblem: embEl ? '' : embId, lead: mode } },
     h('i.vl-mat', { 'aria-hidden': 'true' }),
     plate,

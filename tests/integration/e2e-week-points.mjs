@@ -60,6 +60,23 @@ function rule(S, where) {
   ok(S.g.every(x => /^(\d+|—)$/.test(x.p)) && S.totalTxt === `${S.total} PTS`, `${where}: a daily's points or "—" (${S.g.map(x => `${x.id} ${x.p}`).join(' · ')})`);
 }
 try {
+  // ================================================================ 0. "· FRIEND" OFF EVERY DAILIES LIST (the sample marks BEN · KIM · MAXIMILIANOS as friends — `f: 1`)
+  for (const [q, what] of [['state=swept&drop=1&dropst=done&jw=done&hr=done&ff=done&tab=scores&look=night', 'EVERYONE · TODAY'], ['state=swept&drop=1&dropst=done&jw=done&hr=done&ff=done&tab=scores&look=night&all=1', 'SHOW ALL'],
+    ['state=swept&drop=1&dropst=done&jw=done&hr=done&ff=done&tab=scores&look=night&scope=all', 'ALL TIME'], [`${WEEK}&look=night&rank=4`, 'THIS WEEK'], ['state=swept&drop=1&dropst=done&jw=done&hr=done&ff=done&tab=scores&look=night&jwt=1', 'THE TIME BOARDS']]) {
+    const p = await open(q);
+    await p.waitForFunction(`document.querySelectorAll('.dy-cards').length && [...document.querySelectorAll('.dy-cards')].every(l => l.dataset.strips)`, { timeout: 15000, polling: 60 }).catch(() => {});
+    const F = async () => p.evaluate(() => { const subs = [...document.querySelectorAll('.dy-crow .vl-lv, .dy-crow .lb-sub, .dy-champ .vl-lv')]; return { n: subs.length, bad: subs.map(e => e.innerText).filter(t => /FRIEND/i.test(t)), friends: document.querySelectorAll('.dy-crow').length }; });
+    let f = await F();
+    ok(f.n > 0 && !f.bad.length, `${what}: no slim card's sub-line says FRIEND (${f.n} lines${f.bad.length ? ` — ${f.bad.join(' | ')}` : ''})`);
+    if (what === 'EVERYONE · TODAY' || what === 'THIS WEEK') {   // (YOUR TABLE / YOUR FRIENDS — the FRIENDS box)
+      await p.evaluate(() => document.querySelector('.dy-fbox').click());
+      await new Promise(r => setTimeout(r, 900));
+      f = await F();
+      ok(f.n > 0 && !f.bad.length, `${what} · FRIENDS: no sub-line says FRIEND (${f.n} lines)`);
+    }
+    await p.close();
+  }
+
   // ================================================================ 1. THIS WEEK: a stranger, YOU, a 2-drop row, a no-drop row
   let p = await open(`${WEEK}&look=night&rank=4`);
   await raceRows(p, '');
