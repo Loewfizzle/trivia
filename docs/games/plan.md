@@ -1742,3 +1742,10 @@ start; "the hand goes through the skateboard — it doesn't show it at all".
 - **Sound is polish:** the game plays the same silent; the site-wide mute is respected; iOS plays it (AAC .m4a from the WAVs; never
   .ogg-only).
 - **Reaction / swipe / sound never change the engine's calls, clock or replay.**
+
+### THE PASSWORD TIE-BREAK (Ben, Dec 15 — a small fix pass; the pass: docs/games/passes/password-tiebreak.md)
+Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ranked above 9 guesses @ 3:09.
+- **THE PASSWORD TIE-BREAK:** a tie on THE PASSWORD's score goes to the FASTER RUN — the server's own run time (its start stamp → its finish
+  stamp, never a time the phone claims), then the earlier finish of the day, then the pid. One order everywhere the daily shows a place:
+  EVERYONE · TODAY, YOUR TABLE, SHOW ALL, the ticket's place.
+- **THE PENTHOUSE keeps sharing its prize on a tie** (a prize, not a place).
