@@ -753,6 +753,23 @@ page relabelled to the live build; 23/23 WebKit + Chromium), `tests/one-build.te
 rewrite module files, never the bundle — steps 4 + 6 had been red on Chromium since the bundle took every visit) and clears the emulator's
 /api/log buckets before its /admin check (8 reports an hour per IP — a few runs in an hour dropped the row).
 
+**THE BOOT HANG PASS (Dec 13–14)** → **THE OWNER's CALL (Dec 15, THE SAY CHEESE PASS — on THE BOOT HANG PASS's OPEN FOR BEN): (a) KEEP THE
+ONE-RELOAD FIX.** A WebKit tab with NO worker left open across a deploy can run a module it kept beside a new deploy's chunk (WebKit reuses a
+tab's modules whatever the header) until THE STALE COPY's ONE reload (`ui/lazy-import.js#checkSkew` — at the next return, logged) heals it.
+No import map of per-deploy module addresses, no new build step: the boot bundle stays the ONE exception to "no build step".
+**A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS (THE SAY CHEESE PASS, Dec 15 — the owner's /admin, Dec 14 12:17 AM ET: an iPhone on build
+338306b, the worker in control, one other tab, every one of the 306 boot modulepreloads "failed to load" at 140 ms, FATAL, NO deploy in
+flight):** the build-gone question no longer refuses anything — the page is still asked (it queues its ONE reload for its return), but whatever
+it answers (or doesn't) the file is the network's, the live build's; THE COLD RADIO — a page's file is asked again 250 → 500 → 1000 → 1500 ms
+apart while each try fails FAST (~3.3 s), then the page's own request as it came (a stall or a page load as before); anything the handler didn't foresee = `fetch(req)`. The only `Response.error()` left for a
+page's file comes after the network itself failed (`tests/sw-never-refuses.test.mjs`). Proof: `tests/integration/wk-swfail.mjs` (WebKit +
+Chromium — the entry's suspects E1–E9: the copies partly evicted, a second tab on the same / an older build, a worker update claiming the
+booting page, a cold app start with two tabs, the worker's own fetch failing, the cold radio; E7 = the row's fast refusal on 338306b's worker —
+its build question found no client and it refused at once — a race, red only alone; E8 = THE COLD RADIO, the row's shape with no deploy:
+every module preload failed at 264 ms, FATAL, the watchdog's reload on this pass's starting worker in Chromium; E9 = the page's NO, red on the
+starting worker + 338306b's). The likeliest cause of the row: a phone back from a long idle whose network refused at once for its first
+moment — the worker gave a file two tries 250 ms apart (pass log: docs/harbor/passes/say-cheese.md).
+
 ### THE SUPPORTED FLOOR
 
 PLAY NOW 0d (Nov 13): **iOS / Safari 15.4 · Chrome 92 · Firefox 90** — the LOWEST that runs the app, checked feature by feature (never block a
@@ -1500,6 +1517,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE TOWER MOVE | Dec 12 2026 | [passes/tower-move.md](harbor/passes/tower-move.md) | the construction slot → the far-left EMPIRE; five NEW designs, each THE TALLEST (tallOf: the tip level with the SPEAKEASY line, clear of its glow), word windows (THE TWIN); the sun's envelope at the tall height all year (L.skyline for the other sky layers); the frame in its setbacks; the near bake band over the tall tower; `--crop tower` + `--tap` |
 | THE LOCKDOWN PASS | Dec 12–13 2026 | [passes/lockdown.md](harbor/passes/lockdown.md) | THE SERVER REVIEW's FIX NOW list: A1 /admin hijack · A2 rooms private (the server join + grant) · A3 ghost seats · A4 the report's small reads + THE CHUNK CLOCK + bounds · A5 lo/ shut · B13 · B15; RE-PUBLISH database.rules.dec13-lockdown.json |
 | THE HARDENING PASS | Dec 13–14 2026 | [passes/hardening.md](harbor/passes/hardening.md) | THE SERVER REVIEW's BEFORE-STRANGERS list, the city's share: the slim card's ResizeObserver loop (ONE owner of the strip) · e2e-hush rewritten · B1 PRISM rush timed by the server · B5 HOLD'EM's count floor · B6 THE HOST TICKET · B7 small-leaf readers · B8 the logs' prune · B9 budgets by address · B10 one canonical GET · B11 the dealer's seat check · B12 hrec/hole swept · B14 a new key signs the others out · D2 the start registry · C13 the old nodes · B18 the Firewall step (docs/launch.md) |
+| THE SAY CHEESE PASS | Dec 15 2026 | [passes/say-cheese.md](harbor/passes/say-cheese.md) | THE SEAT THAT ENDED (the FREEFALL podium's RULES REFUSED ×2 — the room swept under a sleeping phone, its listeners refused since THE LOCKDOWN); A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS (the iPhone's 306 refused boot files); SAY CHEESE (a 1-of-1 legendary gift); the owner's call: KEEP THE ONE-RELOAD FIX |
 | THE BOOT HANG PASS | Dec 14 2026 | [passes/boot-hang.md](harbor/passes/boot-hang.md) | the live JAYWALK daily RULES REFUSED (a FINISH ahead of its own last chunk — every daily tells the server only behind `proof-writer#settled`; the SDK's re-send = quiet `resent`) · THE BOOT HANGS (THE TIMER FRAMES; the worker never refuses a silent page; /js + /css revalidate; THE STALE COPY) · the Chromebook's right-click LOST TAP · THE FIREWALL = a $30 spend budget + Attack Mode; RE-PUBLISH: NO |
 | THE SMALL FIXES PASS | Dec 12 2026 | [passes/small-fixes.md](harbor/passes/small-fixes.md) | THE GAME LOOK's AUTO at the real sunrise + sunset; ☰ STATS' avg players per tab; THE ONE-RUN LOCK covers every timing check (readers-writer) |
 | THE TWO MORE GIFTS PASS | Dec 12 2026 | [passes/two-more-gifts.md](harbor/passes/two-more-gifts.md) | CLEVER GIRL + MISSING TIME; A GIFT IS OFFERED, NOT EQUIPPED; MEMBER Nº above MEMBER SINCE; THE ONE-RUN LOCK (one harbor run per machine) |
@@ -1698,7 +1716,7 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   own key is its WORK DAY (yesterday until the billposter's evening turn), which kept THE DROP out of the rotation on its go-live day.
 
 
-## THE BOOT TRIM (THE SAY CHEESE PASS) — a comment moved out of the boot files, verbatim
+## THE BOOT TRIM (THE DEC 15 PASS — THE SAY CHEESE PASS) — a comment moved out of the boot files, verbatim
 
 THE SAY CHEESE PASS's THE SEAT THAT ENDED (`room.js#seatLost` + the quiet kind `seat-lost`) added ~1.9 KB to the boot graph; one pass-history
 comment block moved here word for word (code unchanged — CITY G's way), so the static list ends the pass under where it started.

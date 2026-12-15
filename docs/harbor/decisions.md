@@ -815,3 +815,9 @@ site + a free uptime monitor). Build nothing until he decides. [plan.md: WALK-AW
   (review-dec12 A4 / B18, Nov 22's S3). No App Check. The code half of A4 is built regardless (docs/launch.md "THE DATABASE'S PLAN").
 - **NO AUTO-LOCK** when a room's first game starts — the server-checked join + member-only reads close A2; a late friend still joins.
 - **PRISM SCORE RUSH solo keeps its board** (B1) — the server times the run: THE NEXT city pass.
+
+## THE SAY CHEESE PASS (the owner, Dec 15 2026 — passes/say-cheese.md; the inbox Dec 14 11:40 am + 1:06 pm)
+- **THE BOOT HANG PASS's OPEN FOR BEN → (a) KEEP THE ONE-RELOAD FIX:** a WebKit tab with no service worker, left open across a deploy, is healed by
+  THE STALE COPY's ONE reload (logged) — no import map of per-deploy module addresses, no new build step (docs/harbor.md "ONE DEPLOY AT A TIME").
+- **SAY CHEESE** — a new 1-of-1 LEGENDARY gift card (the owner's approved Grok art AS IS: the graffiti ":]" smiley, the camera flash): given only
+  from /admin → GIFTS, OFFERED never equipped, the 1 OF 1 tag + the rainbow gem, never FOUNDING MEMBER.

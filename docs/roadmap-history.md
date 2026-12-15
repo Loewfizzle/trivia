@@ -3224,3 +3224,17 @@ a changing door rule FUN on an upright iPhone? Nothing else is built until that 
   toothed "ridged" cuff, a wide four-wheel skateboard, the dark sign's words, A PAIR: BOTH MUST PASS, …).
 - **OPEN FOR BEN:** the verdict (play it) · whether a fast call should earn points · SAME AS LAST (tweaked: the sign shows the last
   guest's prop).
+
+## THE SAY CHEESE PASS (Dec 15, 2026 — docs/harbor/passes/say-cheese.md; RE-PUBLISH: NO)
+- **GROUP 0:** last pass's two harbor test fixes (3a720506 — music's dropped frames vs THE TIMER FRAMES; freeze after hiddenboot) were already
+  green in the cloud on 6253b62b (run 49246359247 — audio + street among 15 green jobs); this pass's tagged push runs them again.
+- **THE SEAT THAT ENDED** (the inbox Dec 14 11:40 am — a Chromebook at game:freefall/final, RULES REFUSED on its own presence + its hostBeat):
+  the room closed under it (the server's idle sweep while it slept on the podium); since THE LOCKDOWN a deleted room's listeners are CANCELLED,
+  never emptied — the phone never learned. Now a refused room listener / own presence → one fresh read of its seat → the city + `seat-lost`
+  (docs/data-model.md). `e2e-room-gone.mjs` S1–S4.
+- **A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS** (the inbox Dec 14 1:06 pm — an iPhone on 338306b's worker, 306 boot files refused, no
+  deploy in flight — reproduced as THE COLD RADIO: a network refusing at once for the boot's first moment): the worker never refuses on the build
+  question; a page's file is asked again 250 → 500 → 1000 → 1500 ms apart while each try fails fast, then the page's own request;
+  an unforeseen failure = the network (docs/harbor.md "ONE DEPLOY AT A TIME"). `wk-swfail.mjs` E1–E9.
+- **SAY CHEESE** — a 1-of-1 legendary gift (docs/vault.md "THE SAY CHEESE PASS").
+- **THE OWNER's CALL:** THE BOOT HANG PASS's OPEN FOR BEN → (a) KEEP THE ONE-RELOAD FIX (no import map, no new build step).

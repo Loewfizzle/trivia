@@ -3194,7 +3194,8 @@ test('THE GIFT TOOL: owner-only, one profile ever, granted (not equipped) + reve
   process.env.ADMIN_PIDS = `${owner.pid}`;
   try {
     const list0 = (await adminAction('u-gift-owner', { action: 'giftList' })).gifts;
-    assert.equal(list0.length, 22, 'twenty-two giftable cards (the owner\'s own never listed; + the seeing-stars card, Nov 6; + THE CARD PASS\'s seven, Nov 7; + THE TWO GIFTS PASS\'s two, Dec 10; + THE TWO MORE GIFTS PASS\'s two, Dec 12)');
+    assert.equal(list0.length, 23, 'twenty-three giftable cards (the owner\'s own never listed; + the seeing-stars card, Nov 6; + THE CARD PASS\'s seven, Nov 7; + THE TWO GIFTS PASS\'s two, Dec 10; + THE TWO MORE GIFTS PASS\'s two, Dec 12; + THE SAY CHEESE PASS\'s one, Dec 15)');
+    assert.ok(list0.some(g => g.id === 'card-gift-cheese' && g.name === 'SAY CHEESE'), 'SAY CHEESE is listed in /admin → GIFTS, its name the server\'s');
     assert.ok(!list0.some(g => g.id === 'card-gift-anarchist') && list0.every(g => !g.given && g.name && g.name !== g.id));
     await rejects(adminAction('u-gift-owner', { action: 'giftGive', card: 'card-gift-anarchist', tag: tagOf(kid) }), 403, 'not_giftable');
     await rejects(adminAction('u-gift-owner', { action: 'giftGive', card: 'card-gilded', tag: tagOf(kid) }), 400, 'bad_card');

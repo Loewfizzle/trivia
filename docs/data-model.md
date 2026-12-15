@@ -602,3 +602,18 @@ stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (n
   CHUNKS_PER_SEC, `core/proof.js#chunkCeiling`), by its leading digit and length. RTDB rules can't compute "the previous index" (no
   arithmetic on a key, no child count), so this bounds the burst instead: ~2× the judge's own ceiling at any moment.
 - **`lo/{match}`** — SHUT (`.read` + `.write` false) until LIGHTS OUT's go-live; the lab's block: `tests/fixtures/lo-lab-rules.json` (docs/lightsout.md).
+
+## THE SEAT THAT ENDED (THE SAY CHEESE PASS, Dec 15 2026 — docs/harbor/passes/say-cheese.md; `js/room.js#seatLost`)
+The owner's /admin (Dec 14 9:37 AM): a Chromebook at `game:freefall/final` rang RULES REFUSED on its OWN presence
+(`update rooms/*/presence/* {online, lastSeen, v, c/*}`) and its `meta {hostBeat}` at the same moment. **The cause** (reproduced:
+`tests/integration/e2e-room-gone.mjs`): the room CLOSED under the phone — the server's hourly idle sweep (`api/_lib/room-sweep.js`, the
+plan `core/room-logic.js#roomSweepPatch`) took a room whose end screen had stopped stamping `activeAt` (THE FIX PASS D8's `END_IDLE_MS`)
+while its host slept on the podium. Since THE LOCKDOWN a room is read only by its seats, so **a deleted room's listeners are CANCELLED
+(permission denied) — never a null snapshot**: `room.js` only logged the cancel, the phone never saw ROOM CLOSED, its host loop kept beating
+into the gone room and its wake re-wrote its presence — both refused. **Now:** a room listener refused, or this phone's own presence write
+refused → the room is marked left at once (`leftRoom` — `firebase.js`'s settle judges any refusal of that moment quiet), then ONE fresh read
+of `rooms/{CODE}/players/{uid}` decides: refused or gone → `exitRoom` (the listeners, presence + the host loop's room torn down, ROOM CLOSED,
+the city) + the quiet kind **`seat-lost`** (once a room; /admin's counted line "rooms closed under a phone"); still seated → the room is
+listened to again (at most once a minute — never a loop); an unknown answer never throws anyone out. ONE ACCOUNT, ONE ROOM (a second device
+takes the seat) and a host handover at the final step were already clean (the old phone walks out / follows — no row); a grant / host ticket
+ending is not a cause (a seat reads its room by its `players` node). No rules change.

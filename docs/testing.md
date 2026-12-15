@@ -560,6 +560,14 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   (hidden from the first byte, held / no callbacks) · `wk-swdead.mjs [--browser webkit|chromium]` (the worker: a cache gone, a deploy away,
   dropped fetches, a deploy INSIDE the boot) · `wk-nosw.mjs [--browser …]` (no worker: a deploy between two visits — the header + THE STALE
   COPY's one reload) · `e2e-taps` THE CHROMEBOOK's TOUCHPAD (a right / middle press never a LOST TAP; a 0-ms left click acts once).
+- **THE SAY CHEESE PASS (Dec 15):** `e2e-room-gone.mjs "<chromium>" [outDir] [--only=s1,s2,s3,s4]` (≈ 3 min — a FREEFALL room of two to its
+  podium per case: S1 the server's idle sweep (`roomSweepPatch`, applied over REST) under both awake phones · S2 the host's line down + its page
+  frozen, the sweep, the wake · S3 the seat taken by another device (`seats/{pid}`) · S4 a host handover at the final step — every phone that
+  lost its seat leaves for the city, no RULES REFUSED row) · `wk-swfail.mjs [--browser webkit|chromium] [--sw new|head|old] [--only E1,…]`
+  (the worker through THE LINE: E1 the code copies evicted · E2 + a second tab · E3 a second tab on an older build · E4 a worker update claiming
+  the booting page · E6 the worker's fetch dropped · E7 the build question nobody answers (338306b's fast refusal — `--sw old` red) · E8 the
+  cold radio (`--sw head` red in Chromium — the row's shape) · E9 the page answers NO (`--sw head` red) · E5 a cold app start, two tabs, a persistent profile; ≈ 4 min a browser) · THE LINE's
+  `failMs` (an outage from the first matching request, every match dropped at once).
 - **SIDEWAYS — THE LOCKDOWN CHECK (Dec 13):** `e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily [--base <a DAILY_TEST server>]`
   — THE CHUNK CLOCK on real pages (every page's socket watched for a refused write — `kit/chunk-clock.mjs#refusalWatch`; every proof node held
   against the rule read from the file) + member-only rooms; solo ≈ 8 min (three phones at once), room ≈ 3 – 7 min, daily ≈ 10 min. The unit

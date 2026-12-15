@@ -142,6 +142,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - A DAILY TELLS THE SERVER ONLY BEHIND ITS OWN WRITES (`kit/proof-writer.js#settled` — FINISH, THE ROOM WINS); a proof write refused across a dropped line = the quiet `resent` → docs/match-kit.md (THE BOOT HANG PASS).
 - ROOMS ARE THEIR SEATS' (THE LOCKDOWN PASS, Dec 12): a room is read only by its seats / host / a SERVER GRANT (`rooms/{CODE}/grant/{uid}` — `/api/profile roomJoin`, the word's attempt budget); a host self-claim (the host still seated) only from a seat ≥ 2 min old or taken before the game's start; the PAID count = distinct real profiles (`report-pure.js#countReal`) → docs/data-model.md.
 - THE HOST TICKET (THE HARDENING PASS, Dec 13): a room OPENS only through the server (`/api/profile roomOpen` — it picks the code, budgets uid + ADDRESS; `hosting/{uid}`); every call budget also keys the address; the server never reads a room whole → docs/profiles.md.
+- THE SEAT THAT ENDED (Dec 15): a refused room listener / own presence → ONE fresh seat read; gone = the city + the quiet `seat-lost` (`room.js#seatLost`) → docs/data-model.md.
 - THE FIX PASS (Nov 22): THE ROOM LIST IS CLOSED (`rooms/.read` false) · THE ERROR BOUNDARY (`ui/game-broke.js`) · the server's housekeeping claims its window (`api/_lib/due.js`) → docs/data-model.md (moved Nov 25).
 - HOST TRUST: a host-graded result is checked against the players' OWN data; A LIVE PROVEN RUN IS NEVER TAKEN AWAY BY THE HOST → docs/match-kit.md (moved Dec 9).
 - ITEM NAMES ONLY TO OWNERS · THE ADD-ME LINK (a server-made `flink/` code) + STATS · THE OWNER'S NAME TAG (`ui/owner-tag.js` — OWNER-ONLY lists, never a public screen) → docs/profiles.md (moved Nov 25).
@@ -181,6 +182,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE RULES-LAG: every write through `firebase.js#write`; a rules change fails `tests/rules-live.test.mjs` until its ack names it, and the pass
   summary's FIRST line says RE-PUBLISH + how; a feature on a new rule keeps a fallback that works on the old one.
 - THE EDGE CACHE is live (one copy per deploy); THE FROZEN SONGS OUT OF DEPLOYS (`.vercelignore`); a pass's screenshots go to `Downloads\NEON\<pass>\`, NEVER the repo (`tests/repo-growth.test.mjs`: LEGACY or a named REFERENCE).
+- A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS (`sw.js`, Dec 15): a `Response.error()` only after the network itself failed → docs/harbor.md.
 - ONE DEPLOY AT A TIME: `sw.js` pins every page to its build (lazy chunks too; gone → ONE reload, only at a RETURN) → docs/harbor.md (moved Dec 9).
 - THE NIGHTLY BACKUP (CITY E): every top-level node is DURABLE, LIVE or SECRET (`api/_lib/backup.js` — `tests/backup.test.mjs`); never a backup file / the token in this repo → docs/backup.md.
 - THE CARRY (CITY A): `node scripts/build-file-hashes.mjs` after ANY change under js/ css/ assets/ data/; THE FIRST-VISIT BUNDLE is BUILT AT DEPLOY (never committed) → docs/harbor.md (moved Dec 3).

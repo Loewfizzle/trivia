@@ -33,7 +33,7 @@ test('the worker: every page pinned (in memory + META), a miss reaches the netwo
   assert.ok(sw.includes(String.raw`const CODE_RE = /^\/((js|css)\/|boot-bundle\.json$)/;`), '/js + /css are the code (+ THE FIX PASS — P6: the boot bundle, one build file)');
   assert.match(sw, /modes\.set\(id, modeP\); modeP\.then\(M => pin\(id, M\)\)/, 'a page load pins its client');
   assert.match(sw, /caches\.open\(META\)\.then\(c => c\.put\('\/__pins'/, 'the pins persisted (a restarted worker still knows)');
-  assert.match(sw, /const live = await liveBuild\(\);\s*if \(live && live !== M\.v\) \{[\s\S]{0,120}if \(!await askPage\(cid, M\.v, live\)\) \{ stats\.refused\+\+; return Response\.error\(\); \}/, 'the build is gone: ask the page, else refuse');
+  assert.match(sw, /const live = await liveBuild\(\);\s*if \(live && live !== M\.v\) \{[\s\S]{0,900}if \(!await askPage\(cid, M\.v, live\)\) stats\.refused\+\+;/, 'the build is gone: ask the page — never refused (THE SAY CHEESE PASS: A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS — its NO is counted)');
   assert.match(sw, /else if \(!live\) keepIt = false;/, 'an unchecked build: never kept as this build\'s');
   assert.match(sw, /event\.waitUntil\(kept\.then\(\(\) => noteKept\(M, key\)\)\)/, 'each burst of misses checked again once it settles');
   assert.match(sw, /if \(live && live !== b\.v\) \{[\s\S]{0,200}for \(const k of b\.keys\) await c\.delete\(k\);\s*await tellGone\(b\.v, live\);/, 'a deploy mid-burst: copies dropped, pages told');

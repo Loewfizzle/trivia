@@ -47,8 +47,9 @@ test('the BOOT HANG report: a kind /api/log keeps + /admin names', () => {
   assert.match(read('js/admin/groups.js'), /'boot' \? 'BOOT HANG'/);
 });
 
-test('the service worker tries the network twice before its cache', () => {
-  assert.match(read('sw.js'), /await net\(\)\.catch\(\(\) => new Promise\(r => setTimeout\(r, 250\)\)\.then\(net\)\)/);
+test('the service worker tries the network again before its cache (a page load twice; a page\'s file through THE COLD RADIO\'s patient tries)', () => {
+  // (THE SAY CHEESE PASS: a page's file is asked again 250 → 500 → 1000 → 1500 ms apart while each try fails fast — tests/sw-never-refuses.test.mjs)
+  assert.match(read('sw.js'), /req\.mode === 'navigate' \? await net\(\)\.catch\(\(\) => wait\(250\)\.then\(net\)\) : await patient\(\)/);
 });
 
 // LOAD FIX 4 — GROK'S BOOT AUDIT, the small fixes (docs/harbor/passes/load-fix-4.md): the WebKit / Chromium proofs are the harbor load group
