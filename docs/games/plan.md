@@ -1767,3 +1767,15 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **The share card:** a player's day has ONE code, always; /admin can remove all of a player's cards and block their uploads in one tap.
 - **GLOW WORDS:** a run's stored node is bounded.
 - **The phone's counts (the dock count, the GAUNTLET meter, SHARE TODAY) follow the day's own list of dailies, never a fixed six.**
+
+### JAYWALK — THE LOCKDOWN: THE SERVER REVIEW's JAYWALK ITEMS (Ben, Dec 15 — B4 · C2 · C3 · C4 · D6; the review: Downloads\NEON\reviews\review-dec12.md; the pass: docs/games/passes/jaywalk-lockdown.md)
+- **B4 THE LOCK → 35 min for JAYWALK** (past THE CEILING's 30:00): the host may delete a JAYWALK match's proof tree only once its stamp is
+  35 minutes old (the rules + `room-logic.js#proofUnlocked`), and **a match id can be stamped only once** (the room remembers the ids, not
+  only a count) — a host can never wipe a rival's live run and re-play the same match alone.
+- **C2** JAYWALK's chunk rule gets the "not after the end" clause the other three proof games have.
+- **C3** THE CHUNK CEILING on the solo path (`verifyNode`) too — the same ceiling the match path uses.
+- **C4** "still live" is read from THE SERVER's REPLAY of the rival's chunks (an idle kid is caught by the blackout within seconds), never
+  from chunk times alone — a rival sending keep-alive chunks is out; the podium settles.
+- **D6** the daily try's write bound: chunks per try + bytes per chunk, from the biggest honest try measured (THE CEILING, the sharpest
+  human-like bot, a dense-hop run) + a margin — refused at the server and in the rules (GLOW WORDS' pattern).
+- **The hard line:** an honest player is never refused — a slow phone, a locked phone that wakes, a 30:00 run — proven on real pages.
