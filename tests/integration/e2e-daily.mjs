@@ -226,7 +226,8 @@ await H.run(async () => {
     return { rows: rows.map(r => `${place(r)}|${r.querySelector('.vl-name').textContent}|${r.querySelector('.dy-cscore').textContent}`),
       under: sc.top >= sr.bottom - 1, rightEnd: Math.abs(sc.right - sr.right) < 8, rankLeft: rk.right <= sr.left, frame: me.querySelector('.dy-card .vl-strip').classList.contains('sb-me') && getComputedStyle(me.querySelector('.dy-card .vl-strip'), '::after').animationName === 'sb-breathe' && getComputedStyle(me.querySelector('.dy-card'), '::after').boxShadow === 'none', still: !!document.querySelector('.dy-sec[data-id="password"] .dy-still') };
   });
-  ok(sc2.rows[0] === '1ST|ALICE|2 GUESSES' && sc2.rows[1] === '2ND|BOBBY|3 GUESSES', `SCORES · EVERYONE as slim cards: ${sc2.rows.join(' · ')}`);
+  // (THE PLAYERS' PASS — the owner, Dec 15: every PASSWORD row carries its run time, the server's — "2 GUESSES · 0:04")
+  ok(/^1ST\|ALICE\|2 GUESSES · \d+:\d\d$/.test(sc2.rows[0]) && /^2ND\|BOBBY\|3 GUESSES · \d+:\d\d$/.test(sc2.rows[1]), `SCORES · EVERYONE as slim cards, the run time on every row: ${sc2.rows.join(' · ')}`);
   { const fr = await A.page.evaluate(() => [...document.querySelectorAll('.dy-sec[data-id="password"] .dy-crow')].map(r => !!r.querySelector('.vl-friend')));
     ok(fr.join() === 'false,false', `the everyone list: no card says FRIEND (the owner, Dec 10 — the FRIENDS box is the filter) (${fr.join()})`); }
   ok(sc2.under && sc2.rightEnd && sc2.rankLeft && sc2.frame && !sc2.still, `the rank LEFT of the card, the score UNDER it at its right end, YOU framed, nobody still to play (CITY H2: YOU = THE YOU ROW's glow) (${JSON.stringify({ under: sc2.under, rightEnd: sc2.rightEnd, rankLeft: sc2.rankLeft, frame: sc2.frame })})`);

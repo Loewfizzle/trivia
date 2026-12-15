@@ -4842,6 +4842,9 @@ test('THE SMOKE FIX — THE TRUE RUN\'s PROOF: the owner\'s 37 nights (anonymise
   const OWNER = JSON.parse(readFileSync(new URL('../fixtures/smoke-fix-owner.json', import.meta.url), 'utf8'));
   const { streakPlay, streakDay: sd, dayNum: dn, dayOf: df, TRUE_PROOF } = await import('../../js/core/streak.js');
   clock = Math.max(clock, Date.UTC(2026, 11, 20, 17));
+  // (THE PLAYERS' PASS — an ORDER red: progression.test.mjs's OUTAGE BUTTON leaves Nov 11 marked as an outage on shared emulators, inside the
+  //  owner's Nov 8 → Dec 10 run — stepped over, 33 → 32. This case owns the outage list it reads: none until it marks its own below)
+  await ref('streak/outage').remove();
   t.after(async () => { await ref('dly').remove(); await ref('streak/outage').remove(); });
   const me = uid => profileAction(uid, { action: 'me' }, '', clock);
   // ---- THE OWNER (his record as THE LEGENDS PASS's deploy left it: a daily on Dec 10 came first → t 16 · tb 16 · tg 1, never looked up)
