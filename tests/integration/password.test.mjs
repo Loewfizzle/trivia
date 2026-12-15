@@ -380,7 +380,9 @@ test('THE PASSWORD TIE-BREAK — the reported case on the server: 9 guesses @ 4:
   for (const body of [{ action: 'every' }, { action: 'every', all: ['password'] }]) {
     const ev = (await dailyAction('tb-slow', body, LATE)).every.password;
     assert.deepEqual(ev.rows.map(r => [r.n, r.rank, r.v]), [['FASTONE', 1, 9], ['SLOWONE', 2, 9]], 'EVERYONE · TODAY: the 3:09 run above the 4:14 run');
-    assert.ok(ev.rows.every(r => !('t' in r) && !('at' in r) && !('k' in r)), 'a public row carries no time stamp, no pid');
+    // (THE PLAYERS' PASS — the owner, Dec 15: EVERY row carries its RUN TIME — "9 GUESSES · 3:09" — once you have played; never a stamp, never a pid)
+    assert.deepEqual(ev.rows.map(r => r.t), [189_000, 254_000], 'each row\'s run time (the server\'s)');
+    assert.ok(ev.rows.every(r => !('at' in r) && !('k' in r)), 'a public row carries no finish stamp, no pid');
   }
   // YOUR TABLE: friends both ways → the friend's score comes with ITS verified time; the phone's table = the list's order
   await ref(`pfr/${pid['tb-slow']}/f/${pid['tb-fast']}`).set(T0); await ref(`pfr/${pid['tb-fast']}/f/${pid['tb-slow']}`).set(T0);

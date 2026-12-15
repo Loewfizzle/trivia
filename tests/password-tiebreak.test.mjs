@@ -134,3 +134,19 @@ test('THE RUN\'s TIME is ONE rule (logic.js#runTime): the score\'s time = the ti
   const byRank = [A, B, C].sort((x, y) => rankOf(x.s, x.t) - rankOf(y.s, y.t)).map(r => r.k);
   assert.deepEqual([A, B, C].sort(cmpRows('low')).map(r => r.k), byRank);
 });
+
+// ---- THE PLAYERS' PASS (the owner, Dec 15): the run time on EVERY row — "9 GUESSES · 3:09" — it says why a tie is ordered
+import { rowLine, rowClock, scoreLine } from '../js/games/password/meta.js';
+test('THE PLAYERS’ PASS — every PASSWORD row reads "9 GUESSES · 3:09" (m:ss; h:mm:ss past an hour); a lockout keeps its words + the time; no time = the score alone', () => {
+  assert.equal(rowLine(9, 189_000), '9 GUESSES · 3:09');
+  assert.equal(rowLine(1, 4_400), '1 GUESS · 0:04');
+  assert.equal(rowLine(104, 189_499), 'LOCKED OUT · 3:09');
+  assert.equal(rowLine(206, 59_500), 'LOCKED OUT · 1:00', 'the end screen’s rounding (logic.js#fmtTime)');
+  assert.equal(rowLine(7, 3_725_000), '7 GUESSES · 1:02:05', 'past an hour: h:mm:ss');
+  assert.equal(rowClock(3_600_000), '1:00:00'); assert.equal(rowClock(3_599_400), '59:59');
+  for (const t of [null, undefined, '', NaN, -5]) assert.equal(rowLine(9, t), scoreLine(9));
+  // the time only once YOU have played (the scores' own rule): EVERYONE's view carries `t` with the score, never before
+  const rows = [{ k: 'a', s: 9, t: 189_000, at: 2 }, { k: 'b', s: 9, t: 254_000, at: 1 }];
+  assert.deepEqual(everyView(rows, { pid: 'me', played: true }).list.map(r => r.t), [189_000, 254_000]);
+  assert.ok(everyView(rows, { pid: 'me', played: false }).list.every(r => !('t' in r) && !('s' in r)));
+});

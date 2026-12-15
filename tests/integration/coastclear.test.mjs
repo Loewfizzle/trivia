@@ -488,3 +488,62 @@ test('FIXES R2 — TAP A TICKET: `ended` = YOUR OWN finished run (the final boar
   assert.equal(r.e && r.e.sp, 3, 'its extra (the spots) with it');
   await rejects(A('cc-tk2', 'ended', NOW + 6e3), 409, 'not_finished');   // (only the caller's own run — tk2 never played)
 });
+
+// ---------------------------------------------------------------- THE PLAYERS' PASS — COAST CLEAR's TIE-BREAK (the owner, Dec 15: "whole seconds tie too often")
+import { tableFor } from '../../js/daily/today-logic.js';
+import { TIE_V } from '../../js/core/every.js';
+/** a clean clear for uid started at `st` whose LAST dig lands at st + endMs (the server's own stamps) → the finish at `finAt` */
+async function clearAt(uid, st, endMs, finAt) {
+  await A(uid, 'start', st);
+  const board = await ccBoard(day), counts = countsOf(board), L = new Set(board.lights), open = new Set(board.open), safeN = safeCount(board);
+  let t = st + 500;
+  for (let i = 0; i < 108 && open.size < safeN; i++) {
+    if (L.has(i) || open.has(i)) continue;
+    const ends = open.size + flood(board, counts, i, open).length >= safeN;
+    const r = await A(uid, 'dig', ends ? st + endMs : t, { cell: i });
+    for (const [c] of r.cells) open.add(c);
+    t += 400;
+  }
+  return A(uid, 'finish', finAt);
+}
+
+test('THE PLAYERS’ PASS — COAST CLEAR’s TIE-BREAK on the server: two clears on 1:19 — 1:19.4 finished FIRST vs 1:18.6 finished later → the faster EXACT time 1ST on EVERYONE, the ticket’s place and YOUR TABLE; the day’s kept rows rebuilt once from the records, twice = the same', async () => {
+  for (const [u, n] of [['cc-tslow', 'SLOWCC'], ['cc-tfast', 'FASTCC']]) await ensure(u, n);
+  const slow = await pidOf('cc-tslow'), fast = await pidOf('cc-tfast'), base = `dly/coastclear/${day}`;
+  const S0 = NOW + 30 * 60_000, F0 = NOW + 60 * 60_000;
+  const fs = await clearAt('cc-tslow', S0, 79_400, S0 + 80_000);
+  const ff = await clearAt('cc-tfast', F0, 78_600, F0 + 2 * 3600_000);   // (its finish call two hours late — a dropped line: the run's own end counts)
+  assert.deepEqual([fs.score, ff.score], [79, 79], 'both 1:19 on the score');
+  let t = await val(`${base}/t`);
+  assert.equal(t.tk, TIE_V, 'the node says its rows carry their times');
+  const at = k => t.rows.findIndex(r => r.k === k);
+  assert.ok(at(fast) >= 0 && at(fast) < at(slow), 'the faster exact time ahead');
+  assert.deepEqual([t.rows[at(fast)].t, t.rows[at(slow)].t], [78_600, 79_400], 't = the server’s exact run time (no spot, no pause)');
+  assert.deepEqual([t.rows[at(fast)].at, t.rows[at(slow)].at], [F0 + 78_600, S0 + 79_400], 'at = the run’s own end');
+  // the ticket's place + YOUR TABLE
+  const LATE = F0 + 3 * 3600_000;
+  const ts = await dailyAction('cc-tslow', { action: 'today' }, LATE), tf = await dailyAction('cc-tfast', { action: 'today' }, LATE);
+  assert.equal(tf.place.coastclear.p + 1, ts.place.coastclear.p, 'FAST one place above SLOW');
+  assert.equal(ts.dailies.find(d => d.id === 'coastclear').tie, 1, 'COAST CLEAR is a tie daily now (its places never shared)');
+  assert.deepEqual(ts.tie.coastclear, { t: 79_400, at: S0 + 79_400 });
+  await ref(`pfr/${slow}/f/${fast}`).set(NOW); await ref(`pfr/${fast}/f/${slow}`).set(NOW);
+  const t2 = await dailyAction('cc-tslow', { action: 'today' }, LATE + 1e3);
+  assert.deepEqual(t2.friends[fast].coastclear && [t2.friends[fast].coastclear.score, t2.friends[fast].coastclear.t], [79, 78_600]);
+  const tb = tableFor(t2, 'coastclear', { me: { pid: slow, name: 'SLOW' }, names: { [fast]: 'FAST' }, better: 'low' });
+  assert.deepEqual(tb.rows.filter(r => r.place).map(r => [r.name, r.place]), [['FAST', 1], ['SLOW', 2]], 'YOUR TABLE: FAST 1ST, SLOW 2ND (was: both 1ST)');
+  // EVERYONE: the order, and COAST CLEAR's rows carry NO time (the time is THE PASSWORD's row line only — tieShow)
+  const ev = (await dailyAction('cc-tslow', { action: 'every', all: ['coastclear'] }, LATE + 2e3)).every.coastclear;
+  const names = ev.rows.map(r => r.n);
+  assert.ok(names.indexOf('FASTCC') < names.indexOf('SLOWCC'));
+  assert.ok(ev.rows.every(r => !('t' in r) && !('at' in r) && !('k' in r)));
+  // THE REBUILD: the node as the code BEFORE this pass left it (no times, no mark, the earlier finish first) → the first read puts it right, once
+  const rebuilt0 = t;
+  await ref(`${base}/t`).set({ v: 1, rows: rebuilt0.rows.map(({ t: _t, tk: _k, ...r }) => r).sort((a, b) => a.s - b.s || (a.at || 0) - (b.at || 0)) });
+  const ev1 = (await dailyAction('cc-tfast', { action: 'every', all: ['coastclear'] }, LATE + 3e3)).every.coastclear.rows.map(r => r.n);
+  assert.ok(ev1.indexOf('FASTCC') < ev1.indexOf('SLOWCC'), 'the first read after the deploy: right at once');
+  const rebuilt = await val(`${base}/t`);
+  assert.equal(rebuilt.tk, TIE_V);
+  assert.deepEqual(rebuilt.rows.map(r => [r.k, r.s, r.t]), rebuilt0.rows.map(r => [r.k, r.s, r.t]), 'the rebuilt node = the node the new code writes at each finish');
+  await dailyAction('cc-tslow', { action: 'every' }, LATE + 4e3);
+  assert.deepEqual(await val(`${base}/t`), rebuilt, 'twice = the same node');
+});

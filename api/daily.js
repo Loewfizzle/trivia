@@ -71,7 +71,7 @@ const weekLib = () => import('./_lib/week.js');   // (lazy — it pulls the boar
 const crownWeek = o => weekLib().then(m => m.crownWeek(o));
 const forgetWeek = () => { weekLib().then(m => m.forgetWeek()).catch(() => {}); };
 import { timing, noTiming } from './_lib/timing.js';
-import { ensureTop, addTop, extraOf, tieKey } from './_lib/every.js';
+import { ensureTop, addTop, extraOf, tieKey, tieKeyOn, tieDataOf } from './_lib/every.js';
 import { everyView, placeIn, placePast, dropFlagged, countWithout, TOP_KEEP, TOP_SHOW } from '../js/core/every.js';
 import { noCountSet } from './_lib/nocount.js';
 /** CITY I — DON'T COUNT: how many flagged accounts (not the viewer) counted a finish on this daily's day (one small read each — the set is tiny) */
@@ -462,7 +462,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
           // (THE PASSWORD TIE-BREAK — YOUR TABLE's order: your own run's verified time, from the SERVER's record + start stamp — a tie daily only)
           !xg && dailyOf(g) && typeof dailyOf(g).tie === 'function' ? val(`${base}/p/${pid}`).catch(() => null) : null]);
         if (ex) extraMine[g] = ex;
-        { const tk = tieRec ? tieKey(dailyOf(g), tieRec, s0) : null; if (tk) tieMine[g] = tk; }
+        { const tk = tieRec ? await tieKeyOn(dailyOf(g), tieRec, s0, day).catch(() => null) : null; if (tk) tieMine[g] = tk; }
         if (rf) rfOf[g] = true;
         // (THIS WEEK — WHY it doesn't count, the server's word: x = 2 = THE HOLD → 'held' (YOUR SCORE IS BEING CHECKED) · 1 = a same-day profile → 'new'
         //  (COUNTS FROM TOMORROW); `checked` stays for a phone on the deploy before)
@@ -494,7 +494,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
           theirs[g] = v;
           // (THE PASSWORD TIE-BREAK — a tie daily: their run's verified time rides with their score (once you have played — the score's own rule),
           //  from the SERVER's record + start stamp: YOUR TABLE sorts by the list's own compare — core/every.js#cmpRows)
-          if (mineScores[g] != null && dailyOf(g) && typeof dailyOf(g).tie === 'function') { const [s1, rec] = await Promise.all([val(`dly/${g}/${day}/s/${p}`), val(`dly/${g}/${day}/p/${p}`)]).catch(() => [null, null]); const tk = tieKey(dailyOf(g), rec, s1); if (tk) tks[g] = tk; }
+          if (mineScores[g] != null && dailyOf(g) && typeof dailyOf(g).tie === 'function') { const [s1, rec] = await Promise.all([val(`dly/${g}/${day}/s/${p}`), val(`dly/${g}/${day}/p/${p}`)]).catch(() => [null, null]); const tk = await tieKeyOn(dailyOf(g), rec, s1, day).catch(() => null); if (tk) tks[g] = tk; }
           // (DFIX5 — their spot icons, once you have played that daily too — the score's own rule)
           if (mineScores[g] != null && dailyOf(g) && dailyOf(g).extra) { const e = await extraOf(dailyOf(g), `dly/${g}/${day}`, p, { day, now }).catch(() => null); if (e) ex[g] = e; }
         }));
@@ -542,7 +542,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         const hidden = new Set(top.filter(r => !faces[r.k]).map(r => r.k));
         const limit = body.all === true || (Array.isArray(body.all) && body.all.includes(g)) ? TOP_KEEP : TOP_SHOW;
         const v = everyView(top, { pid, friends: friendsOf, played, hidden, limit });
-        const face = r => { const f = faces[r.k] || {}; return { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}), rank: r.rank, ...(r.s != null ? { v: r.s } : {}), ...(r.e ? { e: r.e } : {}), ...(r.me ? { me: 1 } : {}), ...(r.f ? { f: 1 } : {}) }; };
+        const face = r => { const f = faces[r.k] || {}; return { id: f.id, n: f.n, a: f.a, c: f.c, r: f.r, l: f.l, cd: f.cd, es: f.es, tb: f.tb, g: f.g, ...(f.cw ? { cw: f.cw } : {}), rank: r.rank, ...(r.s != null ? { v: r.s } : {}), ...(r.e ? { e: r.e } : {}), ...(r.t != null && cart.tieShow ? { t: r.t } : {}), ...(r.me ? { me: 1 } : {}), ...(r.f ? { f: 1 } : {}) }; };   // (THE PLAYERS' PASS — `t`: a `tieShow` daily's run time on EVERY row — THE PASSWORD's "9 GUESSES · 3:09")
         // YOU: your row when below the shown ones; a same-day profile's own result (never ranked) — NOT COUNTED; a counted one past the kept top
         let me = v.mine ? face(v.mine) : null;
         if (!me && played && !top.some(r => r.k === pid)) {
@@ -747,7 +747,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
     const b0 = bucketOf(cart, was), b1 = bucketOf(cart, kept);
     if (first) await ref('/').update({ [`${base}/h/${b1}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1), [`${base}/x/${pid}`]: null });
     else if (b0 !== b1) await ref('/').update({ [`${base}/h/${b0}`]: ServerValue.increment(-1), [`${base}/h/${b1}`]: ServerValue.increment(1) });
-    const tk = tieKey(cart, record, startedAt);   // (THE PASSWORD TIE-BREAK: a tie daily's row keeps its verified time + its own finish stamp)
+    const tk = tieKey(cart, record, startedAt, data || await tieDataOf(cart, day));   // (THE PASSWORD TIE-BREAK: a tie daily's row keeps its verified time + its own finish stamp — COAST CLEAR's from its board)
     await addTop(cart, base, { pid, score: kept, at: (tk && tk.at) || at, ...(tk ? { t: tk.t } : {}), e: release && cart.extra ? await val(`${base}/e/${pid}`) : null, day, now }).catch(e => console.warn('every', cart.id, e && e.message));   // (THE FRESH-EYES REVIEW #5: EVERYONE ON SCORES too)
   }
   let next = null, got = null;
@@ -917,7 +917,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
     // rebuilt from the day's scores when it is missing, and a later finish re-sorts it)
     // (THE PASSWORD TIE-BREAK — a tie daily: the row carries the run's VERIFIED time (`t` — the server's start stamp → its finish stamp) and
     //  that finish stamp as its `at` (the run's own end — not the moment this call landed: a finish sent late over a weak line ranks the same))
-    const tk = counts ? tieKey(cart, record, startedAt) : null;
+    const tk = counts ? tieKey(cart, record, startedAt, data) : null;
     if (counts) await addTop(cart, base, { pid, score: kept, at: (tk && tk.at) || now, ...(tk ? { t: tk.t } : {}), e: extra, day, now }).catch(e => console.warn('every', cart.id, e && e.message));
   }
   const [hist, n] = await Promise.all([val(`${base}/h`), val(`${base}/n`)]);

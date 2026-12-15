@@ -169,6 +169,25 @@ copy) and stored as `{ v, w, h, l: 'cell,…', s: start, a: attempts }` (~95 byt
 - Registered by `api/_lib/dailies.js#loadDailies` **only under `DAILY_TEST=1`**: production answers 404 `no_daily`. No rules change (`dly/` is the
   rules' default deny — server-only).
 
+## THE TIE-BREAK (THE PLAYERS' PASS — the owner, Dec 15 2026: "whole seconds tie too often"; docs/games/plan.md; the pass: docs/games/passes/players-pass.md)
+**The rule:** a tie on the score goes to the **EXACT run time** (the server's), then the **earlier finish of the day**, then the pid — THE ONE
+ORDER (`js/core/tie-order.js`) on EVERYONE · TODAY, SHOW ALL, the ticket's place and YOUR TABLE (COAST CLEAR is now a TIE DAILY: `today`'s
+row says `tie: 1`, so YOUR TABLE never shares a place either). THE PENTHOUSE keeps sharing its prize on a tie (the histogram's — a prize).
+- **The time = the very total the score rounds:** `logic.js#tieMsOf(replay)` = the clock in ms (the record's own stamps, the pauses out —
+  `replay().ms`) + 30 s a spot + 15 s a pause. The score is `round(that / 1000)` (capped), so a lower tie time is NEVER a worse score.
+  A caught run's ties (the same safe cells left) go to the same time.
+- **The hook:** `api/_lib/cc.js` `CC_DAILY.tie({ record, startedAt, data })` replays the record on the day's board (`tieData: true` — every
+  caller hands the board in: the finish paths their own, `today` + THE REBUILD load it — `api/_lib/every.js#tieDataOf`); `at` = the record's
+  finish stamp `e` (a finish call landing late over a weak line ranks the same). Stored in the day's kept row beside `s`:
+  `dly/coastclear/{day}/t = { tk: 1, rows: [{ k, s, t, at, e? }] }` — THE PASSWORD's way.
+- **THE REBUILD (no owner step):** a day's node from before this pass has no `tk` mark → its first read rebuilds it ONCE from the stored records
+  (every counting score + each record's replayed time — `core/every.js#retieTop`, one transaction, idempotent) — today's list is right at the
+  first `today` / `every` after the deploy.
+- **The rows show no time** (`tieShow` is THE PASSWORD's alone): COAST CLEAR's result line IS a time already ("1:19").
+- **Tests:** `tests/coastclear-tiebreak.test.mjs` (two clears on 1:19 → the faster exact time 1ST on EVERYONE + YOUR TABLE, from either seat;
+  the score still first; a spot in the time as in the score; the rebuild) · `tests/integration/coastclear.test.mjs` "THE PLAYERS' PASS" (the same
+  on the emulators: the node, the ticket, YOUR TABLE, `every`, the rebuild twice).
+
 ## THE ONE-TIME HINT (DFIX3, Nov 8 — the owner: the practice harbor glitched on his first play → CUT; `js/games/coastclear/index.js#HINT`)
 A player's FIRST COAST CLEAR shows ONE calm line right under the board — **EACH NUMBER = SEARCHLIGHTS TOUCHING THAT SQUARE** (`.cc-hint`, one line at
 390 — `clamp(10px, 2.7vw, 12px)`, both looks through the game's tokens). It stays until the first dig that reveals a NUMBER, then fades (opacity only;

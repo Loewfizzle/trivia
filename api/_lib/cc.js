@@ -12,7 +12,7 @@
 import { ref, val } from './fb.js';
 import { dailySecret } from './daily-secret.js';
 import { boardFor } from './cc-board.js';
-import { runView, serverAct, newRecord, replay, bucketOf, BUCKETS, GHOST_S, runFlags, shareInputs } from '../../js/games/coastclear/logic.js';
+import { runView, serverAct, newRecord, replay, bucketOf, BUCKETS, GHOST_S, runFlags, shareInputs, tieMsOf } from '../../js/games/coastclear/logic.js';
 export { GHOST_S, runFlags };   // (CC2 — the rule lives in the pure logic.js: the unit tests + the simulation read it without firebase-admin)
 
 /** THE DAY's BOARD (server-only): memory → the stored copy → built + stored once — from THE DAILY SECRET (DM1 ADD-ON: never the pepper) */
@@ -37,6 +37,15 @@ export const CC_DAILY = {
     if (!record || !data) return null;
     const r = replay(record, data, { startedAt });
     return r ? r.score : null;
+  },
+  /** THE PLAYERS' PASS — THE TIE-BREAK (the owner, Dec 15: "whole seconds tie too often"): a tie on the score goes to the EXACT run time → { t, at }
+   *  from the SERVER's replay of the record on the day's board (`data` — tieData: the callers load it) — `t` = the time the score is made from, in
+   *  ms (logic.js#tieMsOf: the clock + 30 s a spot + 15 s a pause), `at` = the record's finish stamp (the next step: the earlier finish) | null */
+  tieData: true,
+  tie({ record, startedAt, data } = {}) {
+    if (!record || !data || !(Number(record.e) > 0)) return null;
+    const r = replay(record, data, { startedAt });
+    return r ? { t: tieMsOf(r), at: Number(record.e) } : null;
   },
   /** BOARD 2.0 B — SHARE TODAY's section: a FINISHED run's NO-BOARD inputs (logic.js#shareInputs — the headline, the time, the line, the lit lamps) */
   share({ record, day, startedAt, data } = {}) {

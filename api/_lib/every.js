@@ -16,14 +16,18 @@ import { ref, val } from './fb.js';
 import { topRows, insertTop, buildTop, retieTop, tied, TOP_KEEP } from '../../js/core/every.js';
 
 /** a run's tie key from the cartridge's own hook — never a throw (a record it can't read = no time: the row sorts after the timed ones) */
-export function tieKey(cart, record, startedAt) {
+export function tieKey(cart, record, startedAt, data = null) {
   if (!cart || typeof cart.tie !== 'function' || !record) return null;
-  try { const k = cart.tie({ record, startedAt }); return k && Number.isFinite(Number(k.t)) ? { t: Number(k.t), ...(Number.isFinite(Number(k.at)) ? { at: Number(k.at) } : {}) } : null; } catch { return null; }
+  try { const k = cart.tie({ record, startedAt, data }); return k && Number.isFinite(Number(k.t)) ? { t: Number(k.t), ...(Number.isFinite(Number(k.at)) ? { at: Number(k.at) } : {}) } : null; } catch { return null; }
 }
 /** the day's tie keys: every record that has one (s/ = the starts, p/ = the records) */
-export function tiesOf(cart, starts, records) {
+/** a tie daily whose hook needs the day's data (`tieData` — COAST CLEAR's board: its replay) → that data, else null (THE PASSWORD's needs none) */
+export const tieDataOf = (cart, day) => (cart && cart.tieData && typeof cart.load === 'function' && day ? Promise.resolve(cart.load(day)).catch(() => null) : Promise.resolve(null));
+/** THE PLAYERS' PASS — a tie key where only the day is at hand (`today`: yours + your friends'): the data loaded first when the hook needs it */
+export async function tieKeyOn(cart, record, startedAt, day) { return tieKey(cart, record, startedAt, await tieDataOf(cart, day)); }
+export function tiesOf(cart, starts, records, data = null) {
   const out = {};
-  for (const [pid, rec] of Object.entries(records || {})) { const k = tieKey(cart, rec, starts && starts[pid]); if (k) out[pid] = k; }
+  for (const [pid, rec] of Object.entries(records || {})) { const k = tieKey(cart, rec, starts && starts[pid], data); if (k) out[pid] = k; }
   return out;
 }
 
@@ -51,8 +55,8 @@ export async function ensureTop(cart, base, { day, now = Date.now() } = {}) {
     // (THE REBUILD: the day's scores + every record's own time — two whole-node reads ONCE a day a tie daily (its first counting finish; the
     //  deploy day: its first read), never again while the mark stands. The transaction builds from the node AS IT IS THEN: a row a finish put
     //  in since the reads is kept)
-    const [r, x, e, s, p] = await Promise.all([val(`${base}/r`), val(`${base}/x`), val(`${base}/e`), val(`${base}/s`), val(`${base}/p`)]);
-    const src = { scores: r || {}, notCounted: x || {}, extras: e || {}, ties: tiesOf(cart, s || {}, p || {}) };
+    const [r, x, e, s, p, data] = await Promise.all([val(`${base}/r`), val(`${base}/x`), val(`${base}/e`), val(`${base}/s`), val(`${base}/p`), tieDataOf(cart, day)]);
+    const src = { scores: r || {}, notCounted: x || {}, extras: e || {}, ties: tiesOf(cart, s || {}, p || {}, data) };
     const tx = await ref(`${base}/t`).transaction(cur => (tied(cur) ? undefined : retieTop(cur, src, cart.better, TOP_KEEP)));
     return topRows(tx.snapshot.val() || retieTop(t, src, cart.better, TOP_KEEP), cart.better);
   }

@@ -19,6 +19,14 @@ export const MIN_PLAYERS = 1;
 export const BANNER_NAME = 'THE PASSWORD';
 /** DM2 — THE DAILY SCREEN's line for a score (TODAY's DONE row, YOUR TABLE, SHARE TODAY — spoiler-free): a crack = the guesses, a held door = LOCKED OUT */
 export const scoreLine = s => (s < 100 ? `${s} ${s === 1 ? 'GUESS' : 'GUESSES'}` : 'LOCKED OUT');
+/** THE PLAYERS' PASS (the owner, Dec 15) — the run's time on a LIST row: m:ss, h:mm:ss past an hour (the end screen's rounding — logic.js#fmtTime) */
+export const rowClock = ms => {
+  const s = Math.max(0, Math.round(Number(ms) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+};
+/** EVERY row on EVERYONE · SHOW ALL · YOUR TABLE: "9 GUESSES · 3:09" / "LOCKED OUT · 3:09" — the server's run time (the TIE-BREAK's own `t`), so a
+ *  player SEES why one 9 is above another; no time sent (before the viewer has played — the scores' own rule) = the score alone */
+export const rowLine = (s, t) => (t != null && t !== '' && Number.isFinite(Number(t)) && Number(t) >= 0 ? `${scoreLine(s)} · ${rowClock(t)}` : scoreLine(s));
 
 /** a solo daily: the chat is never locked (there is nobody to chat with mid-run; the console hides it in a room of one anyway) */
 export function chatLocked() {

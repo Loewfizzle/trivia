@@ -400,7 +400,11 @@ word, avg: true }` (THE CONTRACT's optional table — `games/contract.js`). `ui/
   `pause` / `resume` + `bind(driver)` (THE ROOM WINS' pause carries the run's freshest chunk).
 - **`tie({ record, startedAt }) → { t, at } | null`** (THE PASSWORD TIE-BREAK, Dec 15 — docs/password.md "THE TIE-BREAK"): a daily whose score
   ties often names its TIE TIME (ms, lower first — from the SERVER's own stamps) and its finish stamp; the day's lists then order by it
-  (`js/core/tie-order.js`) and YOUR TABLE never shares its places. Only THE PASSWORD has one; a daily that packs its tie rule into its score needs none.
+  (`js/core/tie-order.js`) and YOUR TABLE never shares its places. THE PASSWORD + COAST CLEAR have one; a daily that packs its tie rule into its score needs none.
+  THE PLAYERS' PASS (Dec 15) added two optional flags beside it: **`tieData: true`** = the hook needs the day's data (`load(day)` — COAST CLEAR's
+  board, to replay the record: `tie({ record, startedAt, data })`); every caller hands it in (the finish paths their own `data`, `today` +
+  THE REBUILD through `api/_lib/every.js#tieDataOf` / `#tieKeyOn`) · **`tieShow: true`** = EVERYONE's rows carry the time too, for the row line
+  (THE PASSWORD's "9 GUESSES · 3:09" — its meta's `rowLine(score, t)`, which `screens/daily.js#resultEl` uses when a row has a `t`).
 
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 

@@ -54,8 +54,9 @@ async function loadMetas(ds) { await Promise.all(ds.map(async d => { META[d.id] 
 export const lineOf = (id, score) => { const m = META[id]; return m && typeof m.scoreLine === 'function' ? m.scoreLine(score) : String(score); };
 /** DFIX5 — A RESULT ON SCREEN: the score's line + a daily's own drawn marks (its meta's resultMarks / RESULT_MARK — COAST CLEAR: one searchlight
  *  per spot, "2:18 [lamp]"), in the result's colour, ONE line (never wrapping); the marks named for a screen reader ("2:18, 1 spot") */
-export function resultEl(id, score, extra, cls = 'lb-score.dy-cscore') {
-  const m = META[id] || {}, text = lineOf(id, score);
+/** (THE PLAYERS' PASS — `t`: the run's time a LIST row carries (THE PASSWORD: "9 GUESSES · 3:09" — its meta's rowLine); none = the score alone) */
+export function resultEl(id, score, extra, cls = 'lb-score.dy-cscore', t = null) {
+  const m = META[id] || {}, text = t != null && typeof m.rowLine === 'function' ? m.rowLine(score, t) : lineOf(id, score);
   const n = typeof m.resultMarks === 'function' && m.RESULT_MARK ? m.resultMarks(score, extra) : 0;
   // (DAILY FIX — the reviewer's #3: on a ticket a result wraps only BETWEEN its parts — "2:38.9 ·" / "101 LINES" — never "101" / "LINES")
   if (!n && cls === 'dy-result') { const parts = String(text).split(' · '); return h(`span.${cls}`, ...parts.flatMap((p, i) => (i ? [' · ', h('span.dy-nw', p)] : [h('span.dy-nw', p)]))); }
@@ -363,7 +364,7 @@ function openScreen(tab0) {
           h('span.lb-rank', r.place && !soloTable ? ordinal(r.place) : ''),
           h('div.lb-card.dy-card', opener({ pid: r.pid, row: { n: r.name } }, r.name), h('div.lb-sub',
             r.gated ? h('small.dy-cnote', 'NOT COUNTED') : null,
-            h('span.lb-pts', r.score != null ? resultEl(d.id, r.score, extraOf(r)) : h('span.lb-score.dy-cscore', 'PLAYED')))))));
+            h('span.lb-pts', r.score != null ? resultEl(d.id, r.score, extraOf(r), undefined, mineDone || r.me ? r.t : null) : h('span.lb-score.dy-cscore', 'PLAYED')))))));
       const more = cut.hidden.length ? h('button.dy-more', { type: 'button', 'data-press': true, onclick: () => { sfx('select'); showAll[d.id] = true; paint(); } }, h('span', `SHOW ALL ${cut.more}`), h('i', { 'aria-hidden': 'true' })) : null;
       const still = stillToPlay(waiting);
       if (tb.rows.length > 1) lonely = false;
@@ -415,7 +416,9 @@ function openScreen(tab0) {
           continue;
         }
         const pl = t.place && t.place[d.id];
-        const meRow = E.me ? { ...E.me, rank: E.me.gated ? null : E.me.rank || (pl && pl.p) || null, below: true } : null;
+        // (THE PLAYERS' PASS: YOUR row past the kept top carries no time from `every` — yours rides on `today`'s tie key)
+        const tie0 = t.tie && t.tie[d.id];
+        const meRow = E.me ? { ...E.me, rank: E.me.gated ? null : E.me.rank || (pl && pl.p) || null, below: true, ...(E.me.t == null && tie0 && tie0.t != null ? { t: tie0.t } : {}) } : null;
         const rows = [...E.rows, ...(meRow ? [meRow] : [])];
         const list = h('ol.board-list.is-strips.dy-cards.dy-every-today', { 'aria-label': `${d.name} — everyone today` }, ...rows.map((r, i) => everyRow(d, r, E.played, i)));
         sec.append(list);
@@ -434,7 +437,7 @@ function openScreen(tab0) {
       h('span.lb-rank', shown && r.rank ? (rankMedal(r.rank, { size: 32 }) || ordinal(r.rank)) : ''),   // (CITY B: THE DECO MEDALS for 1–3)
       h('div.lb-card.dy-card', opener(r.me && !r.id ? { pid: me().pid } : { id: r.id, dg: d.id, row: r }, r.me ? me().name : r.n), h('div.lb-sub',
         r.gated ? h('small.dy-cnote', 'NOT COUNTED') : null,
-        h('span.lb-pts', shown ? resultEl(d.id, r.v, r.e) : h('span.lb-score.dy-cscore', 'PLAYED')))));
+        h('span.lb-pts', shown ? resultEl(d.id, r.v, r.e, undefined, r.t) : h('span.lb-score.dy-cscore', 'PLAYED')))));
   }
   /** J3 — THE TIME BOARDS' tab row (THE NEON TABS, one sideways-scrolling row): MOST LANES (the default) · FASTEST TO 50 · TO 100 · … — a tab
    *  only for a 50 someone in the shown scope reached; its scroll kept over a repaint → { el, cur (0 = MOST LANES | the 50 shown) } */

@@ -77,6 +77,26 @@ try {
     await p.close();
   }
 
+  // ================================================================ 0b. THE PASSWORD's rows: "9 GUESSES · 3:09" on EVERY row (EVERYONE · SHOW ALL · YOUR TABLE), FIT next to a long name
+  for (const w of [375, 390, 430]) for (const [extra, what] of [['', 'EVERYONE'], ['&all=1', 'SHOW ALL'], ['&fr=1', 'YOUR TABLE']]) {
+    const p = await open(`state=swept&drop=1&dropst=done&jw=done&hr=done&ff=done&tab=scores&look=night&pwt=1${extra.replace('&fr=1', '')}`, { w, h: 844 });
+    await p.waitForFunction(`document.querySelector('.dy-sec[data-id="password"] .dy-cards') && document.querySelector('.dy-sec[data-id="password"] .dy-cards').dataset.strips`, { timeout: 15000, polling: 60 });
+    if (extra === '&fr=1') { await p.evaluate(() => document.querySelector('.dy-fbox').click()); await p.waitForFunction(`/YOUR FRIENDS/.test((document.querySelector('.dy-sec[data-id="password"] .dy-sub') || {}).innerText || '') && document.querySelector('.dy-sec[data-id="password"] .dy-cards').dataset.strips`, { timeout: 8000 }); }
+    const R = await p.evaluate(() => [...document.querySelectorAll('.dy-sec[data-id="password"] .dy-crow')].map(r => {
+      const sub = r.querySelector('.lb-pts'), row = r.getBoundingClientRect(), s = sub.getBoundingClientRect(), card = r.querySelector('.dy-card').getBoundingClientRect();
+      return { t: sub.innerText.trim(), name: (r.querySelector('.vl-name') || {}).innerText || '', fits: s.left >= card.left - 0.5 && s.right <= row.right + 0.5 && sub.scrollWidth <= sub.clientWidth + 1, oneLine: s.height < 30 };
+    }));
+    const RX = /^(\d+ GUESSES?|LOCKED OUT) · (\d+:\d\d|\d+:\d\d:\d\d)$/;
+    ok(R.length >= (what === 'YOUR TABLE' ? 3 : 8) && R.every(r => RX.test(r.t) && r.fits && r.oneLine),
+      `${what} at ${w}: every PASSWORD row "N GUESSES · m:ss", on one line, inside its row (${R.length} rows — ${[...new Set(R.map(r => r.t))].slice(0, 4).join(' | ')}${R.some(r => !r.fits || !r.oneLine) ? ` — OUT: ${R.filter(r => !r.fits || !r.oneLine).map(r => r.name + ' ' + r.t).join(', ')}` : ''})`);
+    if (what !== 'YOUR TABLE') {
+      if (what === 'SHOW ALL') ok(R.some(r => /^LOCKED OUT · \d+:\d\d$/.test(r.t)) && R.some(r => / · 1:02:05$/.test(r.t)), `${what} at ${w}: a lockout keeps its words + the time; past an hour = h:mm:ss (the 11th + 12th rows)`);
+      ok(R.some(r => /MAXIMILIANOS/.test(r.name) && r.fits), `${what} at ${w}: the time fits next to the 12-letter name`);
+    }
+    if (w === 390) await shot(p, `pw-rows-${what.replace(/\s/g, '').toLowerCase()}-390`);
+    await p.close();
+  }
+
   // ================================================================ 1. THIS WEEK: a stranger, YOU, a 2-drop row, a no-drop row
   let p = await open(`${WEEK}&look=night&rank=4`);
   await raceRows(p, '');

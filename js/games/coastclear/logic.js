@@ -232,6 +232,9 @@ export function scoreOf({ out, ms = 0, spots = 0, pauses = 0, safeLeft = 0 }) {
   if (out === 'caught') return CAUGHT + Math.max(0, Math.min(W * H, safeLeft));
   return Math.min(SCORE_MAX_CLEAR, Math.max(0, Math.round(ms / 1000)) + SPOT_S * spots + PAUSE_S * pauses);
 }
+/** THE PLAYERS' PASS (the owner, Dec 15) — THE TIE-BREAK's time: the run's EXACT time in ms (the server's own stamps — replay's `ms`, the pauses out) +
+ *  the same penalties the score adds (SPOT_S a spot, PAUSE_S a pause) — the very total the score rounds, so a lower time is never a worse score */
+export const tieMsOf = r => Math.max(0, Math.round(Number(r && r.ms) || 0)) + 1000 * (SPOT_S * ((r && r.spots) || 0) + PAUSE_S * ((r && r.pauses) || 0));
 /**
  * THE SERVER's CHECK: a stored record replayed on the day's board → { out, spots, pauses, ms, safeLeft, score, moves } — or null (unfinished, or a
  * record no run makes: a bad move, a no-op recorded, a move after the end, an outcome / an end time that doesn't match, impossible pauses)

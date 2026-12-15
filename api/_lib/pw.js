@@ -110,6 +110,7 @@ export const PW_DAILY = {
   id: 'password', name: 'THE PASSWORD', better: 'low', buckets: SCORE_MAX - SCORE_MIN + 1,
   bucket: score => score - SCORE_MIN,
   judged: true,                                                  // the server holds the record: start returns the run, guess exists, finish ignores the claim
+  tieShow: true,                                                 // THE PLAYERS' PASS: EVERY row on EVERYONE · SHOW ALL carries its run time (`t`) — "9 GUESSES · 3:09"
   /** DM1 — the day's server-side data before any call: the day's pair, FIXED by the 4 am picker (pwDay — THE FROZEN SCHEDULE) */
   load: (day, now) => pwDay(day, now),
   /** a resume: the record → what the phone may see */

@@ -82,11 +82,12 @@ export const placePast = (better, kept, flaggedAbove = 0) => Math.max((Number(be
  * PLACE; the scores only once the caller has finished that daily (the YOUR TABLE rule — "play it to see their scores"); friends marked; the
  * hidden profiles (the boards' opt-out) left out of the list (their places stay — the list never re-ranks around them).
  *   rows: the kept rows · { pid, friends: Set, played, hidden: Set, limit }
- *   → { list: [{ k, rank, s?, e?, me?, f? }], mine: { rank, s?, e? } | null, more }   (more = how many rows SHOW ALL would list)
+ *   → { list: [{ k, rank, s?, e?, t?, me?, f? }], mine: { rank, s?, e?, t? } | null, more }   (more = how many rows SHOW ALL would list; `t` = a tie
+ *   daily's run time — THE PLAYERS' PASS: THE PASSWORD shows it on every row — only once the caller has played, as the score)
  */
 export function everyView(rows, { pid = null, friends = new Set(), played = false, hidden = new Set(), limit = TOP_SHOW } = {}) {
   const all = (rows || []).map((r, i) => ({ r, rank: i + 1 })).filter(x => !hidden.has(x.r.k));
-  const face = ({ r, rank }) => ({ k: r.k, rank, ...(played ? { s: r.s, ...(r.e ? { e: r.e } : {}) } : {}), ...(r.k === pid ? { me: 1 } : {}), ...(friends.has(r.k) && r.k !== pid ? { f: 1 } : {}) });
+  const face = ({ r, rank }) => ({ k: r.k, rank, ...(played ? { s: r.s, ...(r.e ? { e: r.e } : {}), ...(r.t != null ? { t: r.t } : {}) } : {}), ...(r.k === pid ? { me: 1 } : {}), ...(friends.has(r.k) && r.k !== pid ? { f: 1 } : {}) });
   const list = all.slice(0, limit).map(face);
   const meAt = all.findIndex(x => x.r.k === pid);
   const mine = meAt >= limit ? face(all[meAt]) : null;

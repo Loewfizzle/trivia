@@ -86,7 +86,7 @@ try {
   if (q.get('dev') === '1') localStorage.setItem('na:pv:me', JSON.stringify({ uid: 'pv', pid: 'P_ava', profile: { n: 'LOEWFIZZLE', t: '0001', l: 16, x: 4200, a: 'bolt', c: 'magenta', cd: 'card-dev-switchboard', es: null, g: null, tb: null, mn: 1 } }));
 } catch { /* fine */ }
 const D = [
-  { id: 'password', name: 'THE PASSWORD', order: 1, ticket: 'password', lesson: false, better: 'low', hook: 'Two doors. Six guesses each.' },
+  { id: 'password', name: 'THE PASSWORD', order: 1, ticket: 'password', lesson: false, better: 'low', hook: 'Two doors. Six guesses each.', ...(new URLSearchParams(location.search).get('pwt') === '1' ? { tie: 1 } : {}) },
   { id: 'coastclear', name: 'COAST CLEAR', order: 2, ticket: 'coastclear', lesson: true, better: 'low', hook: 'Slip past the searchlights.' },
 ];
 // THE DROP B — &drop=1: THE DROP's row as the third ticket (its states ride on each scripted state below: &dropst=play|progress|done)
@@ -288,6 +288,15 @@ const table2 = q.get('solo') === '1' ? [] : table;
   if (pick.mine.coastclear != null) pick.extraMine = { coastclear: { sp: 1 } };
   // YOUR TABLE's spots (the FRIENDS box): BEN clean, RAY two spots, KIM caught
   for (const [p, sp] of [['P_ben', 0], ['P_ray', 2]]) if (pick.friends[p] && pick.friends[p].coastclear && pick.friends[p].coastclear.score != null) pick.friends[p].coastclear.e = { sp };
+  // THE PLAYERS' PASS — &pwt=1: THE PASSWORD's rows carry their RUN TIME (the server's `t` — "9 GUESSES · 3:09"): EVERYONE · SHOW ALL · YOUR TABLE;
+  // the 12th row LOCKED OUT, the 11th past an hour (h:mm:ss); the times rise with the place (the server's order on a tie)
+  if (q.get('pwt') === '1' && window.__dyEvery.password) {
+    const E = window.__dyEvery.password, all = E.full || E.rows;
+    all.forEach((r, i) => { if (r.v == null) return; if (i === 11) r.v = 104; r.t = i === 10 ? 3_725_000 : 98_000 + i * 7_013; });
+    if (E.me && E.me.v != null) E.me.t = 251_000;
+    for (const [p, f] of Object.entries(pick.friends || {})) if (f && f.password && f.password.score != null) f.password.t = 101_000 + p.charCodeAt(2) * 997;
+    if (pick.mine && pick.mine.password != null) pick.tie = { ...(pick.tie || {}), password: { t: 189_000, at: Date.now() - 3600e3 } };
+  }
   if (window.__dyPoints) window.__dyPoints.ids = { me: 'bme', f: ['b1', 'b3', 'b5'] };
   if (q.get('scope') === 'week') {
     const { weekSample, weekPointsSample } = await import('/tests/integration/week-sample.js');
@@ -304,7 +313,7 @@ const table2 = q.get('solo') === '1' ? [] : table;
   }
 }
 for (const x of (q.get('why') || '').split(',').filter(Boolean)) { const [why, id] = x.split(':'); if (pick.mine[id] != null) pick.gated = { ...(pick.gated || {}), [id]: why === 'true' ? true : why }; }
-window.__dyToday = { day: 'd20261108', dailies, best: bestOf, ...(pick.tries ? { tries: pick.tries } : {}), mine: pick.mine, ...(pick.place ? { place: pick.place } : {}), ...(pick.prog ? { prog: pick.prog } : {}), ...(pick.extraMine ? { extra: pick.extraMine } : {}), gated: pick.gated || {}, started: pick.started || {}, startedDay: {}, stand: pick.stand || {}, lessons: {}, friends: pick.friends, table: table2, ...(pick.jt ? { jt: pick.jt } : {}), ...(pick.countsFrom ? { countsFrom: pick.countsFrom } : {}) };
+window.__dyToday = { day: 'd20261108', dailies, best: bestOf, ...(pick.tie ? { tie: pick.tie } : {}), ...(pick.tries ? { tries: pick.tries } : {}), mine: pick.mine, ...(pick.place ? { place: pick.place } : {}), ...(pick.prog ? { prog: pick.prog } : {}), ...(pick.extraMine ? { extra: pick.extraMine } : {}), gated: pick.gated || {}, started: pick.started || {}, startedDay: {}, stand: pick.stand || {}, lessons: {}, friends: pick.friends, table: table2, ...(pick.jt ? { jt: pick.jt } : {}), ...(pick.countsFrom ? { countsFrom: pick.countsFrom } : {}) };
 
 const { state, setState, subscribe } = await import('/js/store.js');
 state.uid = 'pv';

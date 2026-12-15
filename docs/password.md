@@ -141,7 +141,7 @@ a place — `core/daily.js#penthouseWinners`, untouched).
   time a phone claims; a finish call that lands late (a dropped line) changes nothing — neither the time nor the "earlier finish" (the row's
   `at` = the run's own end, not the call's clock).
 - **The hook:** `api/_lib/pw.js` `PW_DAILY.tie({ record, startedAt }) → { t (ms), at } | null`. A cartridge with a `tie` hook is a TIE DAILY
-  (`today`'s list row says `tie: 1`); only THE PASSWORD has one — every other daily packs its tie rule into its score.
+  (`today`'s list row says `tie: 1`); THE PASSWORD + (THE PLAYERS' PASS, Dec 15) COAST CLEAR have one — every other daily packs its tie rule into its score.
 - **The compare is ONE module:** `js/core/tie-order.js` — `cmpTie(better)` (the score → the lower `t`, a row without one AFTER one with one →
   the earlier `at`; 0 = a full tie) + `cmpRows` (cmpTie, then the pid). `core/every.js` (the day's kept rows) and `daily/today-logic.js#tableFor`
   (YOUR TABLE) both sort with it — never a second copy. It matches `logic.js#rankOf` (the game's packed number) wherever that number can tell
@@ -150,7 +150,14 @@ a place — `core/daily.js#penthouseWinners`, untouched).
   `api/daily.js#finishRun` writes `t` + `at` with the row (`_lib/every.js#addTop`).
 - **YOUR TABLE:** `today` sends your own time (`today.tie.password = { t, at }`) and each friend's with their score
   (`friends[pid].password = { score, t, at }` — only once YOU have played, the score's own rule), both read from the stored records;
-  `tableFor` gives a tie daily DISTINCT places (was: two on 9 = both 1ST). A public EVERYONE row never carries a time stamp.
+  `tableFor` gives a tie daily DISTINCT places (was: two on 9 = both 1ST). A public EVERYONE row never carries a finish STAMP (`at`).
+- **THE TIME ON EVERY ROW (THE PLAYERS' PASS — the owner, Dec 15):** every PASSWORD row on EVERYONE · TODAY, SHOW ALL and YOUR TABLE reads
+  **"9 GUESSES · 3:09"** — the run time (the tie's own `t`; `meta.js#rowLine` / `#rowClock`: m:ss, h:mm:ss past an hour, the end screen's rounding),
+  not only on a tie: it says WHY one 9 is above another. A lockout keeps its words: "LOCKED OUT · 3:09". The time follows the score's rule —
+  none before the viewer has played (`core/every.js#everyView` sends `t` inside the `played` block; `api/daily.js` `every` passes it for a
+  `tieShow` cartridge — `PW_DAILY.tieShow`; YOUR row past the kept top takes `today.tie`). `screens/daily.js#resultEl(id, score, extra, cls, t)`
+  draws it; the line sits under the card at its right end, one line at 375 / 390 / 430 next to a 12-letter name (`e2e-week-points.mjs`).
+  COAST CLEAR breaks its ties by its exact time too (docs/coastclear.md "THE TIE-BREAK") but shows no time on its rows — its score IS a time.
 - **THE REBUILD (no owner step):** the first read of a day's node that has no `tk` mark rebuilds it from what the day stores — every counting
   score (`r/` less `x/`) + each record's own time (`s/` + `p/`) — sorted, cut at 50, marked (`core/every.js#retieTop`, in ONE transaction; a
   finish that lands meanwhile is kept). So the deploy day's rows are right at the first `today` / `every` after the deploy, and a tied run the
