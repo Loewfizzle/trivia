@@ -60,6 +60,9 @@ export const WHIP_MS = 420;
 export const RESUME_TRIES = 3;
 /** a press this soon after a restart starts nothing (the second tap of a double tap on PLAY AGAIN) */
 export const RESTART_GUARD_MS = 350;
+/** THE WAKE WITHOUT FRAMES (Dec 16): on screen with no animation frame for NOFRAME_MS → the run steps from a timer, every WAKE_EVERY_MS;
+ *  a gap past NOFRAME_LONG_MS was no frame at all (the first frame after it is not a HITCH) */
+export const NOFRAME_MS = 250, WAKE_EVERY_MS = 125, NOFRAME_LONG_MS = 1000;
 
 /** a button that acts on its own press + lift (never a click), and is never a drag on the tower */
 function press(node, fn) {
@@ -615,6 +618,7 @@ export function createStage(app0, o = {}) {
     if (match && t0 != null && o.matchT0) { const T = o.matchT0(); if (T != null && Number.isFinite(T) && Math.abs(T - t0) > 250) t0 = T; }   // (a real jump only — never the server offset's own jitter)
     if (held && !countAt && !o.heldWait) startCount();
     if (glDown) { clearTimeout(lostTimer); lostTimer = 0; rebuild(); }
+    catchUp();   // (THE WAKE WITHOUT FRAMES: the run is where the clock says NOW — a slept run that is OUT is OUT — before any frame comes)
   }
   // F4A — a hold's way back went on WITHOUT its stamp (the … stage.js#66
   function unstampedNow() { try { runNote = `${o.onUnstamped() || ''}`; setNote(runNote); note.hidden = !runNote; } catch { /* the view's own business */ } }
@@ -633,7 +637,9 @@ export function createStage(app0, o = {}) {
       countAt = end; stamped = true;
     }, () => {});
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hide(); else { show(); rz(); } }, sig);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { wakeOn(false); hide(); } else { show(); rz(); wakeOn(true); } }, sig);
+  // (THE WAKE: a page brought back without a visibility change — a bfcache return, a window focused — catches up at once too)
+  window.addEventListener('pageshow', () => catchUp(), sig); window.addEventListener('focus', () => catchUp(), sig);
 
   // ---- the moments of a batch of events → the HUD (the sounds: sounds.js#cuesOf)
   function moments(from, to, now, late) {
@@ -750,22 +756,13 @@ export function createStage(app0, o = {}) {
   }
   let raf = 0, last = 0, frameN = 0, prevWork = 0;
   const frames = new Float32Array(600); let frameK = 0;
-  function frame(now) {
-    raf = requestAnimationFrame(frame);
-    const dt = last ? Math.min(250, now - last) : TICK_MS;
-    last = now;
-    if (document.visibilityState === 'hidden') return;
-    const w0 = performance.now();
-    if (BRK) { pingGap = Math.max(pingMax, w0 - pingLast); }
-    frameN++;
-    if (!warmed && frameN > 2 && t0 == null) warmed = view.warm(run);
-    if (frameN % 15 === 0) { // stage#77
-      const L = o.lookLock && o.lookLock();
-      if (L) { if (cleanLk(L) !== lookT) forceLook(L); } else setLook(o.lookNow ? o.lookNow() : lookWant);
-    }
-    if (lookT !== lookSeen) lookNow();
-    if (dimming && (frameN & 3) === 0 && (view.skyIn() || now - dimFrom > DIM_MAX_MS || t0 != null || starting)) { dimming = false; stage.classList.remove('is-dim'); }
-    if (frameN % 15 === 0 && !teach && t0 != null && MODE !== 'match' && run.floor === 0 && !isOver(run) && !held && now - turnAt > TEACH_MS) teachOn(true);
+  // THE WAKE WITHOUT FRAMES (Dec 16 — docs/freefall.md "THE WAKE WITHOUT FRAMES"): the RUN steps on the CLOCK, never on the picture. A page on
+  // screen can get NO animation frame for many seconds (THE LID PASS: a Chromebook's lid opened — ~20 s; an iPhone unlocked): the run, its
+  // proof chunks, a slept run's OUT (S15) and the match's end then come from a TIMER — `advance` is the run's own step, the frame loop's
+  // and the timer's alike (stepTo / settle never step a tick twice: the engine's run.t is the ONE last stepped tick); the frame draws
+  // only. Back on screen (visible · pageshow · focus) the step runs AT ONCE, before any frame. The timer never runs while hidden.
+  let frameAt = 0, wakeT = 0, wakes = 0;
+  function advance(now) {
     let tau = FIRST;   // (THE OPENING: the ball rests on floor 0)
     if (t0 != null) {
       if (held) {
@@ -784,12 +781,14 @@ export function createStage(app0, o = {}) {
         tau = Math.max(0, (now - t0) / TICK_MS);
         if (!isOver(run) && !spect) {
           const T = Math.floor(tau);
+          // (THE WAKE: a frame stamped a moment BEFORE the timer's last step — an arrow key's tick is never counted twice)
           if (keyDir) { for (let t = Math.max(keyTick + 1, T - 3); t <= T; t++) owed += keyDir * KEY_SPIN; }
-          keyTick = T;
+          if (T > keyTick) keyTick = T;
           if (hook.auto) autoTurn(T);
           autoTick = T;
           settle(T);                          // (the turn still owed — MAX SPIN's catching up, an arrow key — up to this frame's tick)
           stepTo(run, T, ev);                 // … THEN the landings up to it
+          const w0 = performance.now();
           if (w0 - awakeAt > 1000) { awakeAt = w0; awake(true); }
         }
       }
@@ -807,26 +806,67 @@ export function createStage(app0, o = {}) {
     if (o.onFrame && t0 != null) o.onFrame(now);   // (F4A — the cartridge: the proof's new chunks — view.js)
     if (over && !overTold && o.onOver) { overTold = true; try { o.onOver(resultOf(run)); } catch { /* the view's own business */ } }
     if (over && !shown && now - endedAt >= (run.st === 'made' ? END_HOLD_MADE_MS : END_HOLD_MS)) showEnd(now);
+    return tau;
+  }
+  // F4B — THE MATCH: the world's tick runs on past my own end → … stage.js#80
+  // (THE WAKE: the rivals' ghosts + the rail's rows step with the run — the frame's or the timer's; → mR0 · mTauD · mLead, no garbage a frame)
+  let mR0 = null, mTauD = 0, mLead = 0;
+  function matchStep(now, tau, over, lead) {
+    let R0 = run, tauD = over ? run.end : tau;
+    const tauW = now > t0 ? (now - t0) / TICK_MS : 0;
+    if (watchUid) {
+      const g = ghostOf(watchUid), tw = tauW > watchDelay ? tauW - watchDelay : 0;
+      if (g) {
+        const again = stepWatch(WA, g.G, Math.floor(tw), evW);
+        if (again && watchDelay < WATCH_DELAY_MAX) watchDelay += 30; // stage#81
+        if (again || wNew) { wNew = false; view.reset(WA.run); view.adopt(WA.run, evW, evW.length); wfed = evW.length; }
+        else if (evW.length > wfed) { view.feed(evW, wfed, evW.length); wfed = evW.length; }
+        R0 = WA.run; tauD = isOver(R0) ? R0.end : tw;
+      }
+    }
+    if (R0 === run) lead += spinAhead(tau);
+    ghostsFrame(now, tauW, R0, tauD, lead);
+    mR0 = R0; mTauD = tauD; mLead = lead;
+  }
+  /** THE WAKE: the run caught up to the clock NOW — no frame needed (back on screen · the timer while no frame comes) */
+  function catchUp() {
+    if (gone || document.visibilityState === 'hidden') return;
+    const now = performance.now(), tau = advance(now);
+    if (match && t0 != null) matchStep(now, tau, isOver(run), 0);
+    wakes++;
+  }
+  /** … the timer: on screen and no frame for NOFRAME_MS → the step (a frame that comes after a long gap is not a HITCH: the page had none) */
+  function wakeTick() {
+    if (gone || document.visibilityState === 'hidden') return;
+    const gap = performance.now() - frameAt;
+    if (gap < NOFRAME_MS) return;
+    if (gap > NOFRAME_LONG_MS) last = 0;
+    catchUp();
+  }
+  const wakeOn = on => { clearInterval(wakeT); wakeT = on && !gone ? setInterval(wakeTick, WAKE_EVERY_MS) : 0; };
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    frameAt = performance.now();
+    const dt = last ? Math.min(250, now - last) : TICK_MS;
+    last = now;
+    if (document.visibilityState === 'hidden') return;
+    const w0 = performance.now();
+    if (BRK) { pingGap = Math.max(pingMax, w0 - pingLast); }
+    frameN++;
+    if (!warmed && frameN > 2 && t0 == null) warmed = view.warm(run);
+    if (frameN % 15 === 0) { // stage#77
+      const L = o.lookLock && o.lookLock();
+      if (L) { if (cleanLk(L) !== lookT) forceLook(L); } else setLook(o.lookNow ? o.lookNow() : lookWant);
+    }
+    if (lookT !== lookSeen) lookNow();
+    if (dimming && (frameN & 3) === 0 && (view.skyIn() || now - dimFrom > DIM_MAX_MS || t0 != null || starting)) { dimming = false; stage.classList.remove('is-dim'); }
+    if (frameN % 15 === 0 && !teach && t0 != null && MODE !== 'match' && run.floor === 0 && !isOver(run) && !held && now - turnAt > TEACH_MS) teachOn(true);
+    const tau = advance(now), over = isOver(run);
     // (what the tower shows AHEAD of the run: the finger's moves … stage.js#79
     let lead = t0 == null ? pre : now < t0 ? owed : 0;
     if (now - whipAt < WHIP_MS) { const k = 1 - (now - whipAt) / WHIP_MS; lead += Math.round(TURN * k * k * k); }
-    // F4B — THE MATCH: the world's tick runs on past my own end → … stage.js#80
     let R0 = run, tauD = over ? run.end : tau;
-    if (match && t0 != null) {
-      const tauW = now > t0 ? (now - t0) / TICK_MS : 0;
-      if (watchUid) {
-        const g = ghostOf(watchUid), tw = tauW > watchDelay ? tauW - watchDelay : 0;
-        if (g) {
-          const again = stepWatch(WA, g.G, Math.floor(tw), evW);
-          if (again && watchDelay < WATCH_DELAY_MAX) watchDelay += 30; // stage#81
-          if (again || wNew) { wNew = false; view.reset(WA.run); view.adopt(WA.run, evW, evW.length); wfed = evW.length; }
-          else if (evW.length > wfed) { view.feed(evW, wfed, evW.length); wfed = evW.length; }
-          R0 = WA.run; tauD = isOver(R0) ? R0.end : tw;
-        }
-      }
-      if (R0 === run) lead += spinAhead(tau);
-      ghostsFrame(now, tauW, R0, tauD, lead);
-    } else lead += spinAhead(tau);
+    if (match && t0 != null) { matchStep(now, tau, over, lead); R0 = mR0; tauD = mTauD; lead = mLead; } else lead += spinAhead(tau);
     // the HUD (FIX D): what changed → the GL HUD, BEFORE the picture (drawn in it — the number in the same frame as its floor)
     if (R0.floor !== hudFloor) hudFloorNow(R0);
     const overD = isOver(R0), gap = overD ? 9 : darkGap(R0);
@@ -973,7 +1013,7 @@ export function createStage(app0, o = {}) {
     ghosts: ghosts.map((g, i) => ({ uid: g.uid, name: g.name, floor: g.G.floor, over: g.G.over, end: g.G.end, lost: g.G.lost, held: g.G.held, moves: g.G.moves, bad: g.G.bad, a: g.G.a, y: g.G.y, phi: gData[i * GHOST_STRIDE], alpha: gData[i * GHOST_STRIDE + 5], near: gData[i * GHOST_STRIDE + 6] })) });
   Object.assign(hook, {
     matchState: matchInfo, watch: uid => watch(uid), simShift: n => { simShift = Math.max(0, Math.floor(n) || 0); }, simNear: v => { simNear = !!v; },
-    state: () => ({ mode: MODE, seed, note: runNote, look: lookT, lookWant, lookAttr: stage.dataset.look, areaAttr: hudInk, started: t0 != null, starting, shown, held, counting: !!countAt, over: isOver(run), st: run.st, cause: run.cause, t: run.t, a: run.a, floor: run.floor, clean: run.clean, blaze: run.blaze, dark: darkGap(run), darkAttr: darkV, rumble: snd && snd.rumbling ? snd.rumbling() : 0, nl: run.nl, pl: run.pl, fl: run.fl, entries: run.lt.length, holds: run.holds, saves: run.saves, bounces: run.bounces, shatters: run.shatters, owed, clamped, best, tapeFloor, newBest, warmed, rebuilds, tier: tiers.get(), tierPath: tierPath.slice(), spike: { off: spikeOff, trial: trialFrom, rate: trialRate, ms: trialMs, hits: trialHits, said: spikeSaid, play: playMs }, fpsLine: fps ? fpsA.data : '', brk: BRK ? { kinds: Array.from(kN), sum: Array.from(pSum), long: longOn ? longN : -1 } : null, hitches, worstMs, hitchLog: Array.from({ length: Math.min(hN, HLOG) }, (_, k) => { const i = (hN - 1 - k + HLOG * 1000) % HLOG; return { ms: Math.round(hMs[i]), floor: hFloor[i], why: WHY[hWhy[i]] }; }), finished, muffles: snd && snd.muffles ? snd.muffles() : 0, events: ev.length, lates: snd && snd.lates ? snd.lates() : 0, cls: `${stage.className}${goldOn ? ' is-gold' : ''}${nearOn ? ' is-near' : ''}`, num: String(numShown), area: hudArea, banner: BNR.info(), gl: H.info(), top: topText, call: callText, frame: view.frame(run), info: view.info(), veil: view.veilInfo(), pxPerRad: view.pxPerRad() }),
+    state: () => ({ mode: MODE, seed, note: runNote, look: lookT, lookWant, lookAttr: stage.dataset.look, areaAttr: hudInk, started: t0 != null, starting, shown, held, counting: !!countAt, over: isOver(run), st: run.st, cause: run.cause, t: run.t, a: run.a, floor: run.floor, clean: run.clean, blaze: run.blaze, dark: darkGap(run), darkAttr: darkV, rumble: snd && snd.rumbling ? snd.rumbling() : 0, nl: run.nl, pl: run.pl, fl: run.fl, entries: run.lt.length, holds: run.holds, saves: run.saves, bounces: run.bounces, shatters: run.shatters, owed, clamped, best, tapeFloor, newBest, warmed, rebuilds, tier: tiers.get(), tierPath: tierPath.slice(), spike: { off: spikeOff, trial: trialFrom, rate: trialRate, ms: trialMs, hits: trialHits, said: spikeSaid, play: playMs }, fpsLine: fps ? fpsA.data : '', brk: BRK ? { kinds: Array.from(kN), sum: Array.from(pSum), long: longOn ? longN : -1 } : null, hitches, worstMs, hitchLog: Array.from({ length: Math.min(hN, HLOG) }, (_, k) => { const i = (hN - 1 - k + HLOG * 1000) % HLOG; return { ms: Math.round(hMs[i]), floor: hFloor[i], why: WHY[hWhy[i]] }; }), finished, muffles: snd && snd.muffles ? snd.muffles() : 0, events: ev.length, lates: snd && snd.lates ? snd.lates() : 0, wakes, cls: `${stage.className}${goldOn ? ' is-gold' : ''}${nearOn ? ' is-near' : ''}`, num: String(numShown), area: hudArea, banner: BNR.info(), gl: H.info(), top: topText, call: callText, frame: view.frame(run), info: view.info(), veil: view.veilInfo(), pxPerRad: view.pxPerRad() }),
     /** the tower turn that brings the nearest gap (as the floor stands at the next landing) under the ball */
     toGap: () => gapTurn(GAP), toSafe: () => gapTurn(SAFE),
     /** … stage.js#94 (docs/freefall.md) */
@@ -999,11 +1039,12 @@ export function createStage(app0, o = {}) {
     shot: () => lastShot(),
     frames: () => { const out = [], n = Math.min(frameK, 600); for (let i = n - 1; i >= 0; i--) out.push(frames[(frameK - 1 - i + 6000) % 600]); return out; },
     setLook: l => setLook(l), setTier: t => tiers.set(t), hitch: ms => hitchNow(ms, performance.now()), mh: { callout: (t, c) => MH.callout(t, c), reset: () => MH.reset(), last: w => MH.last(w) }, drawn: () => view.drawn ? Array.from(view.drawn()) : null, smoothOn: () => SMOOTH, lose: () => { const gl = view.el && (view.el.getContext('webgl2') || view.el.getContext('webgl')), x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return !!x; },
-    stop() { cancelAnimationFrame(raf); },
+    stop() { cancelAnimationFrame(raf); wakeOn(false); },
   });
   if (o.hook) window[o.hook] = hook;
   restart(); restartAt = -1e9;
   raf = requestAnimationFrame(frame);
+  frameAt = performance.now(); wakeOn(document.visibilityState !== 'hidden');
   return {
     hook, restart, el: stage,
     // the cartridge's PLAY AGAIN: a stage kept warm (its scene, … stage.js#91
@@ -1031,6 +1072,6 @@ export function createStage(app0, o = {}) {
     block(text) { const t = String(text || ''); if (t === blockTxt) return; blockTxt = t; stage.classList.toggle('is-blocked', !!t); if (t) { setNote(t); note.hidden = false; } else if (!runNote) { setNote(PAGE ? 'TEST PAGE — NOTHING COUNTS YET' : ''); note.hidden = !PAGE; } },
     showCard(text) { runNote = String(text || ''); setNote(runNote); note.hidden = !runNote; end.hidden = false; },
     hideCard() { end.hidden = true; note.hidden = true; },
-    destroy() { gone = true; unduck(); clearInterval(pingT); if (longObs) longObs.disconnect(); MH.destroy(); cancelAnimationFrame(raf); ac.abort(); acIn.abort(); awake(false); clearTimeout(lostTimer); clearInterval(sunTimer); clearTimeout(bnrTimer); BNR.destroy(); offGL(); H.destroy(); try { view.destroy(); } catch { /* gone */ } if (snd) snd.stopAll(); stage.remove(); if (o.hook && window[o.hook] === hook) delete window[o.hook]; },
+    destroy() { gone = true; unduck(); clearInterval(pingT); wakeOn(false); if (longObs) longObs.disconnect(); MH.destroy(); cancelAnimationFrame(raf); ac.abort(); acIn.abort(); awake(false); clearTimeout(lostTimer); clearInterval(sunTimer); clearTimeout(bnrTimer); BNR.destroy(); offGL(); H.destroy(); try { view.destroy(); } catch { /* gone */ } if (snd) snd.stopAll(); stage.remove(); if (o.hook && window[o.hook] === hook) delete window[o.hook]; },
   };
 }

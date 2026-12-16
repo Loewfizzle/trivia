@@ -156,7 +156,14 @@ test('THE RUN ON THE PAGE: FAIR INPUT (each move at its own event time, coalesce
   assert.match(s, /if \(t0 == null\) \{ if \(starting\) pre \+= units; return; \}/, 'the finger\'s moves before tick 0 are kept');
   // THE HOLD
   assert.match(s, /if \(!isOver\(run\) && hold\(run, Math\.max\(T \+ 1, run\.mt\), ev, room === true\)\) \{/, 'the page hidden: the run is stepped to now, then HELD at the next free tick (engine.js#hold)');
-  assert.match(s, /document\.addEventListener\('visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) hide\(\); else \{ show\(\); rz\(\); \} \}, sig\);/);
+  assert.match(s, /document\.addEventListener\('visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) \{ wakeOn\(false\); hide\(\); \} else \{ show\(\); rz\(\); wakeOn\(true\); \} \}, sig\);/, 'THE WAKE WITHOUT FRAMES (Dec 16): the timer never runs while hidden');
+  // THE WAKE WITHOUT FRAMES (Dec 16 — docs/freefall.md): the run's step is the frame's AND the timer's; back on screen it runs AT ONCE
+  assert.match(s, /export const NOFRAME_MS = 250, WAKE_EVERY_MS = 125, NOFRAME_LONG_MS = 1000;/);
+  assert.match(s, /rebuild\(\); \}\n    catchUp\(\);/, 'show() catches the run up before any frame');
+  assert.match(s, /window\.addEventListener\('pageshow', \(\) => catchUp\(\), sig\); window\.addEventListener\('focus', \(\) => catchUp\(\), sig\);/);
+  assert.match(s, /const tau = advance\(now\), over = isOver\(run\);/, 'the frame steps through the SAME advance the timer runs');
+  assert.match(s, /if \(gap < NOFRAME_MS\) return;/, 'the timer steps only when no frame has come');
+  assert.match(s, /if \(T > keyTick\) keyTick = T;/, 'an arrow key\'s tick is never counted twice (a frame stamped before the timer\'s last step)');
   assert.match(s, /if \(held && !countAt && !o\.heldWait\) startCount\(\);/, 'back: 3 · 2 · 1 (FREEFALL DAILY A: the daily waits for its START — o.heldWait)');
   assert.match(s, /countAt = performance\.now\(\) \+ 3 \* COUNT_MS; countShown = 0; stamped = false; countTries\+\+;\n    if \(!o\.resume\) return;/, 'F4A: the page\'s count is the same 3 × COUNT_MS — only the cartridge stamps the way back');
   assert.match(s, /held = false; t0 = \(stamped \? countAt : now\) - heldT \* TICK_MS; countAt = 0;/, '… then on from the hold\'s tick: the time away never was run time');
@@ -294,7 +301,8 @@ test('ZERO GARBAGE IN PLAY (HIGH RISE\'s LAG RULES — static): no function that
   const BUILDS = [[/=>/, 'an arrow function'], [/\bfunction\b/, 'an inner function'], [/\.\.\./, 'a spread'], [/`/, 'a template string'], [/[=(,:?]\s*\[/, 'a list'], [/[=(,:?]\s*\{/, 'a record'],
     [/\bnew\s+[A-Z]/, 'a new object'], [/\.(map|filter|slice|concat|flatMap|reduce|split|join|keys|values|entries|toFixed|toString|padStart)\(/, 'a list- / string-making call'], [/Array\.from|Object\.(assign|keys|values|entries)|JSON\.|String\(/, 'a builder'], [/\bfor\s*\([^)]*\bof\b/, 'a for … of (an iterator)']];
   const frameFns = {
-    'stage.js': ['  function frame(now) {', '  function settle(T) {', '  function ghostsFrame(now, tauW, R0, tauD, lead) {'],   // (F4B: + the match's own frame)
+    'stage.js': ['  function frame(now) {', '  function settle(T) {', '  function ghostsFrame(now, tauW, R0, tauD, lead) {',   // (F4B: + the match's own frame)
+      '  function advance(now) {', '  function matchStep(now, tau, over, lead) {', '  function catchUp() {', '  function wakeTick() {'],   // (THE WAKE WITHOUT FRAMES, Dec 16: the run's step — the frame's AND the timer's)
     'ghosts.js': ['export function stepGhost(G, tau, now) {', 'export function liftOf(run, tau) {', 'export function copyState(to, from) {'],
     'ghost-fx.js': ['  function place(n, data, w, h, dpr, ballX, ballY) {'],
     'night.js': ['  function draw(run, tau, dt, extra = 0) {', '  function putFloor(i, n, alpha, out, tick) {', '  function floorRec(i) {', '  function colourOf(i, slot) {', '  function ballLift(run, tau) {', '  function place(c, pitchDeg, back, ballY, camY, kick) {', '  function walls(floor) {', '  const wantWall = k => {'],
