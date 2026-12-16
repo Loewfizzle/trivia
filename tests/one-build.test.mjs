@@ -80,8 +80,11 @@ test('THE WHOLE CARTRIDGE PRELOADED: the match screen a cartridge\'s lazyView lo
     const rel = f.replace(/\\/g, '/').replace(/^.*?\/(js\/games\/)/, '$1');
     assert.ok(PRELOAD[id].includes(rel) || !rel.startsWith('js/games/'), `${id}: ${rel} preloaded`);
   }
-  // (SIDEWAYS' match screen is screen.js — lazyView(() => import('./screen.js')) — not its view.js; its stage + the bot that imports jumpNear)
-  for (const f of ['screen.js', 'stage.js', 'bot.js', 'engine.js']) assert.ok(PRELOAD.sideways.includes(`js/games/sideways/${f}`), `sideways: ${f}`);
+  // (SIDEWAYS' match screen is screen.js — lazyView(() => import('./screen.js')) — not its view.js; its stage + the engine. THE HOLD + THE CAP
+  //  (B3): bot.js is NO LONGER in a live page's graph — stage.js loads it lazily on a ghost's page only (the lab, a local test ghost), so it is
+  //  never preloaded (tests/sideways-no-bot.test.mjs) and a live page never fetches it at all)
+  for (const f of ['screen.js', 'stage.js', 'engine.js']) assert.ok(PRELOAD.sideways.includes(`js/games/sideways/${f}`), `sideways: ${f}`);
+  assert.ok(!PRELOAD.sideways.includes('js/games/sideways/bot.js'), 'sideways: bot.js never preloaded (B3)');
 });
 
 // THE TWO GIFTS PASS — /admin's second row (Dec 9 9:17 pm, an iPhone: six RULES REFUSED rows, remove fleets/* · spy/* · rrsec/* · glsonar/* · rrp/* ·

@@ -580,7 +580,14 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   the booting page · E6 the worker's fetch dropped · E7 the build question nobody answers (338306b's fast refusal — `--sw old` red) · E8 the
   cold radio (`--sw head` red in Chromium — the row's shape) · E9 the page answers NO (`--sw head` red) · E5 a cold app start, two tabs, a persistent profile; ≈ 4 min a browser) · THE LINE's
   `failMs` (an outage from the first matching request, every match dropped at once).
-- **SIDEWAYS — THE LOCKDOWN CHECK (Dec 13):** `e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily [--base <a DAILY_TEST server>]`
+- **SIDEWAYS — THE HOLD + THE CAP (Dec 16 — docs/sideways.md "THE HOLD + THE CAP"):** `e2e-sideways-clock.mjs "<chromium>" [outDir] --only=hold` (≈ 3 min, two
+  phones at once: the LITE ace as a page's own test ghost → HELD — its /admin row, no record on sideways-v12, YOUR SCORE IS BEING CHECKED · the
+  great ghost → COUNTED; a first run's proof is the player's OWN record `pstats/{pid}/b/sideways-v12` — THE BOARD lists from the 3rd play) ·
+  unit `tests/sideways-hold-cap.test.mjs` (THE LINE, the solo / match / daily hold, THE CAP) + `tests/sideways-no-bot.test.mjs` (bot.js in no live
+  page's graph) · /api: server.test "SIDEWAYS — THE HOLD + THE CAP" + daily-sideways.test "THE SIGNATURE HOLDS A TRY" · rules.test "THE HOLD + THE
+  CAP, D6". The signature's sweep: `Downloads\NEON\sideways-hold-cap\probes\sig-bots.mjs <repo> [--seeds=40] [--cap=300] [--match=1] [--rows]`;
+  the biggest honest try: `cap-size.mjs <repo>`.
+- **SIDEWAYS — THE LOCKDOWN CHECK (Dec 13):** `e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily|hold [--base <a DAILY_TEST server>]`
   — THE CHUNK CLOCK on real pages (every page's socket watched for a refused write — `kit/chunk-clock.mjs#refusalWatch`; every proof node held
   against the rule read from the file) + member-only rooms; solo ≈ 8 min (three phones at once), room ≈ 3 – 7 min, daily ≈ 10 min. The unit
   half: `tests/sideways-chunk-clock.test.mjs` (the real writer on a fake clock). `e2e-sideways-match.mjs` takes `SW_CPU=<rate>` (every phone

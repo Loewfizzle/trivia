@@ -130,8 +130,11 @@ async function partSolo() {
     soloRun({ key: 's1', label: 'S1 ace 4× · NO SIGNAL 20 s', rate: 4, target: { corners: 200, chunks: 1001, ms: 15 * 60_000, must: true },
       during: async ({ p, tag, path }) => {
         await sleep(45_000);
-        const n0 = await chunkCount(path);
-        await signal(p, false); note(`${tag} NO SIGNAL (the database client's own goOffline) at ${n0} chunks`);
+        await signal(p, false);
+        // (the count once the cut node is QUIET — a chunk already on the wire at the cut lands after it: read before the cut, it looked like a
+        //  chunk "landed with no signal")
+        const n0 = await until(async () => { const a = await chunkCount(path); await sleep(700); const b = await chunkCount(path); return a === b ? String(b) : null; }, 10000, 0).then(Number);
+        note(`${tag} NO SIGNAL (the database client's own goOffline) at ${n0} chunks`);
         await sleep(20_000);
         const n1 = await chunkCount(path);
         await signal(p, true);
@@ -331,7 +334,7 @@ async function partDaily() {
     p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
     p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|REFUSED/i.test(m.text())) errors.push(m.text()); });
     await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    const slot = `swcd${Date.now() % 100000}`;
+    const slot = `swcd${Date.now() % 10000}`;   // (≤ 8 characters — js/identity.js keeps 8: a 9th made the page another slot than the one waited on)
     await p.evaluateOnNewDocument(s => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: 'SWCLOCK', color: 'cyan', avatar: 'bolt' })); localStorage.setItem('na:settings', JSON.stringify({ musicOff: true })); } catch { /* fine */ } }, slot);
     const url = guardUrl(`${DAILY_BASE}/?emu&slot=${slot}&swbot=ace`, 'e2e-sideways-clock daily');
     await p.goto(url);

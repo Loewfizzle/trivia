@@ -59,7 +59,8 @@ js/games/sideways/tables.js   THE DIRECTION TABLE — GENERATED (scripts/build-s
 js/games/sideways/tuning.js   THE TUNING TABLE — every constant of the rules: the units, THE STAGES, TUNE, THE STEERING + THE INPUT's codes
 js/games/sideways/course.js   THE COURSE = f(seed) — the centre line's samples (+ the speed, the stage, the bridges), built ahead into a ring
 js/games/sideways/engine.js   THE ENGINE — step (one tick: the drift + PERFECT's judge), a run + its log, replay, tuneOf
-js/games/sideways/bot.js      THE GHOST BOTS — THE ACE (the look-ahead) + four skills with a human's timing (TWO THUMBS: they pick the half)
+js/games/sideways/bot.js      THE GHOST BOTS — THE ACE (the look-ahead) + four skills with a human's timing (TWO THUMBS: they pick the half) — NEVER on a live page (THE HOLD + THE CAP: stage.js loads it lazily on a ghost's page only)
+js/games/sideways/signature.js THE SCRIPT'S SIGNATURE (FIX A) — the measure against THE ACE (the SERVER's: api/_lib/sideways.js) · sigline.js THE LINE alone (no imports — THE HOLD + THE CAP)
 js/games/sideways/lab.js      THE LAB's page — the input, the loop, the HUD, THE FEEL METER, THE STUTTER METER, the tiers, the switches
 js/games/sideways/view.js     THE VIEW (three.js) — the camera, the road, THE SKY, THE WATER, THE CLOUDS, the placeholder bridge, the bloom
 js/games/sideways/sky-data.js THE SKY's NUMBERS — GENERATED (scripts/build-sideways-assets.py): each stage's horizon + palette, the clouds' cells
