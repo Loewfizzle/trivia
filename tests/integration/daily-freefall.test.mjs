@@ -11,7 +11,8 @@ process.env.MATCH_GAP_MS = '20000';
 process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
-process.env.DAILY_TEST_OFF = 'freefall';     // (FREEFALL's daily opens by its own day — the row's liveFrom; here it is open whatever the date)
+process.env.DAILY_TEST_OFF = 'freefall';
+process.env.DAILY_SECRET = 'freefall-daily-test-tower';   // (THE TWO REDS + THE CAP, Dec 16: `dsecret` is wiped in before() — a random secret = a random tower each run; pinned as daily-drop · glow · jaywalk · sideways do)     // (FREEFALL's daily opens by its own day — the row's liveFrom; here it is open whatever the date)
 
 import { withParty, party } from './kit/party.mjs';
 import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
@@ -56,8 +57,10 @@ const pidOf = uid => val(`uids/${uid}`);
  * → { run (the phone's), H (the hold's tick), sent (the events the server got, global), end (the server time it stopped) }
  */
 async function playLeg(answer, bot, { floors = Infinity, hide = false, room = false, lose = false, late = 0, lag = 140, warp = 1 } = {}) {
-  const { seed, go, t: T, path, ev = [] } = answer.run;
-  const run = standAfter(seed, ev), base = engineLog(run).length;
+  const { seed, go, t: T, path, ev = [], rs } = answer.run;
+  // (THE TWO REDS + THE CAP, Dec 16 — a red found on the way: the phone's run rebuilt on the default CLASSIC set while every new try is DEEP —
+  //  on a tower the bot took to floor 200 the phone 'made' THE BOTTOM and the server's judge fell on. The phone plays the try's own set)
+  const run = standAfter(seed, ev, rs), base = engineLog(run).length;
   playBot(run, bot, { maxFloor: run.floor + floors });
   let H = null;
   if (hide && !isOver(run)) { H = run.t + 3; if (!hold(run, H, null, room)) H = null; }

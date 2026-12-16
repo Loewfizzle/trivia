@@ -613,7 +613,10 @@ stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (n
   `dly/jaywalk/…/c/$i` keys 0 – 2399 × 200 characters (JAYWALK — THE LOCKDOWN) · GLOW's `dly/glow/…/c/$i` keys 0 – 399 × 12 words (THE
   SERVER-REVIEW PASS) · **SIDEWAYS — THE CAP (THE HOLD + THE CAP, Dec 16): `rooms/{CODE}/sw/…/c/$i` AND `dly/sideways/…/c/$i` keys 0 – 7499 ×
   200 characters** (was 0 – 9999 × 400 ≈ 4 MB a node → ≤ 1.5 MB; THE CEILING's whole 30:00 run ≈ 4,400 chunks, the writer's most 7,200 —
-  `sideways/proof.js#CLOCK` + `writeBound`; docs/sideways.md "THE CAP").
+  `sideways/proof.js#CLOCK` + `writeBound`; docs/sideways.md "THE CAP") · **FREEFALL — THE CAP (THE TWO REDS + THE CAP, Dec 16):
+  `rooms/{CODE}/ff/…/c/$i` AND `dly/freefall/…/$leg/c/$i` keys 0 – 7999 × 200 characters** (was 0 – 9999 × 400; THE CEILING at a move every
+  tick = one chunk a flush, 7,200; a daily try's legs counted together at the server) — `freefall/proof.js#CLOCK` + `writeBound` +
+  `legs.js#logOf`; ONLY for a run whose GO is past `CAP_AT` (Dec 17 2026, 4 am New York): a stored run replays as before (docs/freefall.md "THE CAP").
 - **`lo/{match}`** — SHUT (`.read` + `.write` false) until LIGHTS OUT's go-live; the lab's block: `tests/fixtures/lo-lab-rules.json` (docs/lightsout.md).
 
 ## THE SEAT THAT ENDED (THE SAY CHEESE PASS, Dec 15 2026 — docs/harbor/passes/say-cheese.md; `js/room.js#seatLost`)

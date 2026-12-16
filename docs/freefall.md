@@ -52,6 +52,7 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | THE WRAP (the last pass) | Nov 30 2026 | `docs/games/passes/freefall-wrap.md` | THE CORNER (the GL HUD never measured from a page that can't be) · a match's LAST 10 s (the big clock, a tick, THE BELL) · THE HELD WINNER (FREEFALL · JAYWALK · HIGH RISE) |
 | FREEFALL ENDLESS | Dec 1 2026 | `docs/games/passes/freefall-endless.md` | THE DEEP ROW (every mode endless) · THE TRENCH RAMP past 360 (the far gap · red round the gap · faster moving red) · THE CEILING 30:00 · the match settles at the last out · the daily's try names its set · the clock gone · THE BOTTOM a pass-through moment · HOW TO PLAY's line · a held run says YOUR SCORE IS BEING CHECKED |
 | FREEFALL LONE ROOM | Dec 2 2026 | `docs/games/passes/freefall-lone-room.md` | TRUSTED SCORING — A RUN ALONE IN A ROOM: a match where only one player played → the proven run = a proven SOLO run (the board, THE AVERAGE, the cards; no win); THE HOLD + THE DAILY CEILING still apply; JAYWALK + HIGH RISE too |
+| THE TWO REDS + THE CAP | Dec 16 2026 | `docs/games/passes/freefall-reds-cap.md` | the two intermittent e2e-freefall-match reds found + fixed at their causes (both the TEST's: S15's page clock set back with no real time passing · the test phones' ONE hand → THE COPYCAT) · THE CAP (D6): a NEW run's proof ≤ 8,000 chunks × 200 characters in the rules AND the judge, a run stored before CAP_AT read as before |
 | THE TWO MATCH FIXES (in SIDEWAYS P5) | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | a match's rule set from an ALLOW-LIST (deep) + the host re-scores on the nodes' `rs` · Call the Winner: a refused row is OUT — "THE TWO MATCH FIXES" below |
 | FREEFALL CLOUD FIX | Dec 2 2026 | `docs/games/passes/freefall-cloud-fix.md` | the cloud /api job red since FREEFALL ENDLESS: two server.test fixtures built nodes naming no set (= an old phone's classic run, refused in a deep match) — they name `rs` now, as a phone does · the JAYWALK cases' `cv: 2` nodes, due red at v3 (Dec 3 09:00 UTC), move the v3 switch past themselves · no game code changed |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
@@ -65,6 +66,34 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 2. **Call the Winner: a REFUSED row is OUT** (`match.js#scoreCalls`): a row the judge refused (a copy, another rule set, THE THUMB — `bad`,
    `e` −1) counted as "still in" — it could be called and it raised the bonus. Now it is never called, never counted in the bonus's "still in".
 Pinned by `tests/freefall-match-fixes.test.mjs` (+ `freefall-fixc`'s N7: a first GO naming classic → the match is deep); e2e-freefall FAST.
+
+## THE CAP (THE TWO REDS + THE CAP, Dec 16 — the server review's D6; `docs/games/passes/freefall-reds-cap.md`; the owner: `docs/games/plan.md` "FREEFALL — THE TWO REDS + THE CAP")
+- **THE CAP = a NEW run's proof holds at most 8,000 chunks (keys 0 … 7999) of at most 200 characters** (was 10,000 × 400) — a room's node
+  (`rooms/{CODE}/ff/{match}/{uid}`: a match or a room's solo run) and a daily try's legs (`dly/freefall/{day}/w/{uid}/{try}/{leg}`, the try's
+  legs COUNTED TOGETHER at the server). `proof.js#CLOCK` (`chunks: 8000`, `chunkMax: 200` — the writers split a backlog at 200) ·
+  `proof.js#writeBound` (keys counted, lengths read, nothing unpacked → `'too many chunks'` · `'chunk too long'`) in `judgeNode` (a room's run)
+  and `legs.js#logOf` (a daily try, every leg before anything is read) · database.rules.json on both nodes (`.validate`: the key regex + `s`'s
+  length). The CHUNK CLOCK (7 a second, by leading digit) and the judge's ceiling (`core/proof.js#overChunkCeiling`) are unchanged.
+- **The numbers come from THE CEILING at WORST-CASE honest input, never from typical runs** (`tests/freefall-cap.test.mjs` — the REAL writer,
+  `kit/proof-writer.js`, wired as view.js / daily-run.js wire it, 30:00 of play with a move EVERY tick at full spin — 3 characters a move, the
+  densest the packed log gets — × 60 fps / a 4× phone / a 6× phone with 2 s stalls × a good / jittery line / NO SIGNAL 20 s + 75 s): the most
+  chunks a room's node = **7,027**, a daily try's 4 legs together = **7,074** (one a 250 ms flush at the most: 7,200 in 30:00); a steady 60 fps
+  chunk ≤ 51 characters (15 – 17 moves), split at 200 the longest is 198 — **unsplit a stalling phone makes 441** (so the old writer's 400
+  split was reached: the READ bound stays 400, below). THE WORST RUN the engine can play (`tests/integration/kit/ff-cap.mjs#worstRun` —
+  107,996 moves, floor 5,999, ends AT THE CEILING) sent as a phone sends it = 7,200 chunks of ≤ 42 characters → 8,000 = the 7,200 + 11 %.
+- **THE CAP STOPS NEW WRITES ONLY (the owner, Dec 16): `proof.js#CAP_AT` = the 4 am New York line of Dec 17 2026** (after this pass's
+  deploy). A run whose server-stamped GO (a match: THE FIRST GO's tick 0; a daily leg: the record's GO) is before it is never measured
+  against THE CAP — RECOUNT DAILY RUNS, THE AVERAGE, a HELD day's RELEASE, a room's podium (the host's `scoreMatchNode` + the server's
+  `freefallMatch`) replay it exactly as before; `CHUNK_READ_MAX` (400 — `logFromChunks`) is the old read bound, kept for those runs. A run
+  from after it is measured in EVERY path — the recount refuses what its close refused (never credits a run its close threw out).
+- Before the owner publishes the rules, the old live rules (≤ 9999 keys, ≤ 400 characters) take what the new writer sends (≤ 200) — nothing
+  breaks in the window. A page opened before the deploy keeps the old writer (400) until its RETURN: a chunk of 201 – 400 after a stall,
+  written after CAP_AT, is refused by the new rules (once published) / THE CAP — the run goes unproven, as SIDEWAYS's and JAYWALK's caps did.
+- Tests: `tests/freefall-cap.test.mjs` (THE MEASURE · the numbers in both rules · writeBound / capped · the judge new vs stored · a daily
+  try's legs together · a room's podium: the server + the host on the worst run, the edges 8,000 / 8,001 · 200 / 201, new vs stored) ·
+  `tests/integration/ff-cap.test.mjs` (the /api on fixed clocks either side of CAP_AT: a NEW try — the worst run taken, 8,001 chunks + a
+  201-character chunk refused, the edges taken; a STORED try over THE CAP — judged as before at FINISH, HELD, THE RECOUNT's re-judge, the
+  RELEASE → DEEPEST RUN + THE AVERAGE) · `rules.test.mjs` (both nodes: 200 / 201 characters, keys 7199 / 7999 / 8000 / 9999).
 
 ## ENDLESS (FREEFALL ENDLESS, Dec 1 — `docs/games/passes/freefall-endless.md`; the owner: `docs/games/plan.md` "FREEFALL — ENDLESS")
 The owner: "the one time someone gets to 400, the game must not end because of an arbitrary rule." **Every mode ends only at the player's
@@ -84,7 +113,7 @@ own out.** One new rule-set row, `deep` (`tuning.js` — "THE RULE-SET TABLE"); 
 - **THE CEILING = 30:00 of play (`CEILING_TICKS` 108,000 ticks):** the longest bot run of 20,000 GREAT runs on the deep row is 9:52 (floor
   708) — the ceiling is 3.0× it (4,000 seeds: 3.3× the longest, 9:06). A run can't stall to it (the darkness takes a still ball in ≤ 8 s); the
   deepest any run can reach before it is ~6,000 floors (one a FALL). Checked against: the proof node — a 30:00 run ≈ 1,150 chunks at a bot's
-  pace, ≤ 7,200 at a finger moving every tick, under the rules' 10,000 (`c/$i` ≤ 9999); ≈ 33 KB packed (≤ 210 KB for a move every tick) ·
+  pace, ≤ 7,200 at a finger moving every tick, under the rules' 10,000 (`c/$i` ≤ 9999; THE CAP, Dec 16: 8,000 × 200 — "THE CAP" above); ≈ 33 KB packed (≤ 210 KB for a move every tick) ·
   the server's replay — ≈ 15 ms for a 30:00 run on the Beelink (the longest bot run: 4.6 ms for 9:06), a refused node's prefix search ≤ 14
   replays ≈ 0.25 s · the phone's log — `MAX_LOG` unchanged (108,000 entries, as solo's 30:00 cap before). A run that ever reached it ends as
   `cap`: OFF THE CHARTS (`logic.js#END_WORDS`), never "TIME'S UP". `MAX_LOG` / `HOLDS_MAX` are taken over EVERY row.
@@ -232,7 +261,7 @@ keeps its board row, THE AVERAGE and the cards off. Since the go-live each held 
   sealed towers: p10 104 · median 145 · p90 179 floors (THE BOTTOM 4 %: the median well under 200 → the cap ≈ the p90). 50 → 51 · 100 → 73 ·
   145 → 89. DAILY BEST: the most floors (the earlier tick on a tie). The score line "N FLOORS" (`metas.js`). SHARE inputs (spoiler-free):
   `{ t: [floors × 3], m: [made × 3], b, nb, day }`.
-- **THE RULES** (`dly/freefall/$day/w/$uid/$try/$leg`): own uid, append-only server-stamped chunks (FREEFALL's packed-log alphabet, ≤ 400),
+- **THE RULES** (`dly/freefall/$day/w/$uid/$try/$leg`): own uid, append-only server-stamped chunks (FREEFALL's packed-log alphabet, ≤ 400 — THE CAP, Dec 16: ≤ 200, keys 0 … 7999),
   nothing before go / past z / after e; tries 0–2, legs 0–6; go / z / p / x server-only; never read by a phone (the records + scores
   server-only). `tests/integration/rules.test.mjs` "FREEFALL DAILY A".
 - **THE PHONE** (`js/games/freefall/daily-run.js` — `js/screens/daily.js#DAILY_RUNS.freefall`; never the cartridge: not in FREEFALL's preload
@@ -1415,7 +1444,7 @@ its smoke start) — it fails when it goes stale. (F4B: `RUN_CARD_WAITS` + `MATC
 rooms/{CODE}/ff/{matchId}/
   t0                 THE STAMP — the tree's first write (the SERVER's time, with the room's tree counter `pt`): a GO only within 5 s of it
   {uid}/go           the SERVER's time, once — the SEED is picked from it (logic.js#seedOf(code, matchId, go)); tick 0 = go + 600 ms
-  {uid}/c/{i}        { s: a chunk of THE PACKED INPUT LOG, at: the SERVER's time it ARRIVED } — append only, i 0 … 9999, ≤ 400 characters
+  {uid}/c/{i}        { s: a chunk of THE PACKED INPUT LOG, at: the SERVER's time it ARRIVED } — append only, i 0 … 9999, ≤ 400 characters (THE CAP, Dec 16: i 0 … 7999, ≤ 200)
   {uid}/h/{0 … 2}    a HOLD's way back: the SERVER's time the 3 · 2 · 1 began — the run goes on 2.4 s after it (re-written at every count)
   {uid}/e            { f, t, w } — the run's end, once: a SIGNAL for the host's step, never read as a score
   {uid}/k            Call the Winner (F4B's match — the rule ships now)

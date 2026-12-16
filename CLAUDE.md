@@ -141,6 +141,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY; their ceilings, holds, music, SIDEWAYS' car rules → each doc's "(moved Dec 16 — THE TRIM)".
 - A MATCH ID IS STAMPED ONCE (`rooms/{CODE}/pm`, all four proof trees) · a proof tree's lock is its own (`room-logic.js#proofLockMs` — JAYWALK 35 min) → docs/jaywalk.md "THE LOCKDOWN".
+- THE CAP (D6): a proof node's write bound (chunks × characters) = its 30:00 ceiling at WORST-CASE input + a margin, in the rules AND its judge; a run stored before a cap's line replays as before (FREEFALL: `proof.js#CAP_AT`) → docs/freefall.md "THE CAP".
 - THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
 - THE BOUNCER — PAUSED (the owner, Dec 15), not a game; its rules: docs/bouncer.md.
 - LIGHTS OUT — PAUSED (the owner, Dec 15), not a game; its rules: docs/lightsout.md.
