@@ -8,13 +8,15 @@
 //   · its line (60 ms · 0.3–0.9 s of jitter · 20 s with NO SIGNAL, then the backlog at once · 75 s — THE DROPPED SIGNAL's longest)
 //   · the daily's pauses (all 3, one of 9 minutes — HOLD_MAX_MS is 10) + a FRESH PAGE rebuilding the try after a pause (K0 = what landed)
 //   · a room's refresh / rejoin (the writer reset to what the node holds)
-//   · the digits: 9 → 10, 99 → 100, 999 → 1000 and on to the writer's own cap (CLOCK.chunks — 10,000 chunks ≈ 42 min of steering)
+//   · the digits: 9 → 10, 99 → 100, 999 → 1000 and on to the writer's own cap (CLOCK.chunks — THE CAP's 7,500: a whole 30:00 run at a chunk
+//     every flush is 7,200) — and THE CAP (THE HOLD + THE CAP, D6): every landed chunk inside 7,500 keys × 200 characters, as the rules ask
 // Every chunk is checked against the RULE at the moment it LANDS (the server's `now`); the judge's own ceiling (core/proof.js) on the node.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createProofWriter } from '../js/games/kit/proof-writer.js';
 import { overChunkCeiling, chunkCeiling, CHUNK_SLACK } from '../js/core/proof.js';
-import { CLOCK, CHUNKS_PER_SEC, HOLD_MAX_MS, HOLDS_MAX } from '../js/games/sideways/proof.js';
+import { CLOCK, CHUNKS_PER_SEC, HOLD_MAX_MS, HOLDS_MAX, writeBound } from '../js/games/sideways/proof.js';
+import { CEILING_TICKS, TICK_HZ } from '../js/games/sideways/tuning.js';
 
 import { clockOf, needOf, SW_ROOM_RULE, SW_DAILY_RULE } from './integration/kit/chunk-clock.mjs';
 
@@ -22,7 +24,7 @@ const ROOM = clockOf(SW_ROOM_RULE), DAILY = clockOf(SW_DAILY_RULE);
 
 test('THE CHUNK CLOCK in the rules file: the same bound on the room\'s `sw` and the daily\'s `dly/sideways` — 7 a second (SIDEWAYS\'s CHUNKS_PER_SEC), the judge\'s ceiling less 2 s, by leading digit', () => {
   assert.equal(CHUNKS_PER_SEC, 7);
-  for (let i = 0; i < 10000; i++) for (const age of [0, 999, 5000, 60_000, 1_000_000]) assert.equal(ROOM(i, age), DAILY(i, age), `index ${i} at ${age} ms`);
+  for (let i = 0; i < CLOCK.chunks; i++) for (const age of [0, 999, 5000, 60_000, 1_000_000]) assert.equal(ROOM(i, age), DAILY(i, age), `index ${i} at ${age} ms`);
   for (let i = 0; i <= 39; i++) assert.ok(ROOM(i, 0), `index ${i}: at once (the first chunks right after GO)`);
   // the class of index i asks for (its smallest index − the judge's slack) / 7 s less 2 s — never more than the judge's own ceiling
   for (const lead of [40, 50, 90, 100, 200, 900, 1000, 2000, 9000]) {
@@ -31,7 +33,7 @@ test('THE CHUNK CLOCK in the rules file: the same bound on the room\'s `sw` and 
     // the judge (core/proof.js#chunkCeiling) takes `lead` chunks once floor(age) * 7 + 10 ≥ lead — the rule is never later than that
     assert.ok(chunkCeiling({ go: 1, c: { 0: { at: 1 + need + 2000 } } }, CHUNKS_PER_SEC) >= lead - CHUNKS_PER_SEC, `index ${lead}: the rule ≤ the judge's ceiling + 1 s`);
   }
-  assert.ok(!ROOM(10000, 1e9), 'five digits: never (the index is ≤ 4 digits — CLOCK.chunks is 10,000)');
+  assert.ok(!ROOM(10000, 1e9), 'five digits: never (the .write clause takes ≤ 4 digits; THE CAP — the .validate — stops at 7,499: rules.test.mjs)');
   // and it is a REAL bound: a burst of 100 chunks in the first second is refused from index 40 on
   assert.ok(!ROOM(40, 1000) && !ROOM(99, 1000) && !ROOM(100, 9000) && !ROOM(1000, 138_000));
 });
@@ -68,6 +70,7 @@ async function simulate({ mode, frame, evPerSec, net, minutes, pauses = [], fres
           if (me !== pageNo()) return true;   // (a page gone: its socket is gone with it — nothing more lands from it)
           const idx = k0 + i, age = at - GO;
           if (node[idx] || !allow(idx, age)) { refusals.push({ idx, age, why: node[idx] ? 'taken' : 'THE CHUNK CLOCK' }); return false; }
+          if (idx >= CLOCK.chunks || s.length > CLOCK.chunkMax) { refusals.push({ idx, age, len: s.length, why: 'THE CAP' }); return false; }   // (D6 — the rules' bound)
           node[idx] = { s, at }; landed++; if (idx > maxIdx) maxIdx = idx;
           const need = needOf(allow, idx); if (need > 0 && age - need < minMargin) minMargin = age - need;   // (0 – 39 land at once: no margin to keep)
           return true;
@@ -111,7 +114,7 @@ async function simulate({ mode, frame, evPerSec, net, minutes, pauses = [], fres
     if (!paused) W.flush(false);
   }
   const judgeNode = { go: GO, c: node }, keys = Object.keys(node).map(Number).sort((a, b) => a - b);
-  return { whole: keys.every((k, i) => k === i), clock: refusals.filter(r => r.why === 'THE CHUNK CLOCK'), refusals, landed, maxIdx, minMargin, judgeTooMany: overChunkCeiling(judgeNode, CHUNKS_PER_SEC), keys: Object.keys(node).length, dead: W.state().dead, offline: (net.off || []).length };
+  return { whole: keys.every((k, i) => k === i), clock: refusals.filter(r => r.why === 'THE CHUNK CLOCK'), cap: refusals.filter(r => r.why === 'THE CAP'), bound: writeBound(node), longest: Object.values(node).reduce((m, c) => Math.max(m, c.s.length), 0), refusals, landed, maxIdx, minMargin, judgeTooMany: overChunkCeiling(judgeNode, CHUNKS_PER_SEC), keys: Object.keys(node).length, dead: W.state().dead, offline: (net.off || []).length };
 }
 
 const FRAMES = {
@@ -137,6 +140,7 @@ for (const mode of ['room', 'daily']) {
       const pauses = mode === 'daily' ? [{ at: 70_000, ms: 4000 }, { at: 200_000, ms: 9 * 60_000 }, { at: 600_000, ms: 30_000 }] : [];
       const r = await simulate({ mode, frame, evPerSec: ev, net, minutes: mode === 'daily' ? 22 : 12, pauses, freshAfterPause: mode === 'daily' ? 2 : -1, refreshAt: mode === 'room' ? 150_000 : -1, seed: fn.length * 31 + tn.length * 7 + ln.length });
       assert.deepEqual(r.clock, [], `${fn} · ${tn} · ${ln}: refused ${JSON.stringify(r.clock.slice(0, 3))}`);
+      assert.deepEqual(r.cap, [], `${fn} · ${tn} · ${ln}: past THE CAP ${JSON.stringify(r.cap.slice(0, 3))}`); assert.equal(r.bound, '', 'the judge\'s writeBound takes it');
       assert.ok(r.whole, `${fn} · ${tn} · ${ln}: the node is whole — no hole (a rejoin's 'taken' answer is the writer's own resync)`);
       assert.ok(!r.dead, `${fn} · ${tn} · ${ln}: the writer is alive (${r.dead})`);
       assert.ok(!r.judgeTooMany, `${fn} · ${tn} · ${ln}: the judge's ceiling holds the node too (${r.keys} chunks)`);
@@ -149,14 +153,19 @@ for (const mode of ['room', 'daily']) {
   });
 }
 
-test('SIDEWAYS: the digits on a long run — 9 → 10, 99 → 100, 999 → 1000, on to the writer\'s own cap (10,000 chunks ≈ 42 min of steady steering), never refused', async t => {
+test('SIDEWAYS: the digits on a long run — 9 → 10, 99 → 100, 999 → 1000 — a WHOLE 30:00 run (THE CEILING) at a chunk every flush fits THE CAP, never refused; past it the writer stops at its cap', async t => {
+  assert.deepEqual([CLOCK.chunks, CLOCK.chunkMax], [7500, 200], 'THE CAP (D6): 7,500 chunks × 200 characters');
+  assert.equal(CEILING_TICKS, 30 * 60 * TICK_HZ, 'THE CEILING ends every run at 30:00');
   for (const mode of ['room', 'daily']) {
-    const r = await simulate({ mode, frame: FRAMES['60 fps'], evPerSec: THUMBS['an event every tick (60 a second — the ceiling)'], net: LINES['a good line (60 ms)'], minutes: 44 });
+    const r = await simulate({ mode, frame: FRAMES['60 fps'], evPerSec: THUMBS['an event every tick (60 a second — the ceiling)'], net: LINES['a good line (60 ms)'], minutes: 30 });
     assert.deepEqual(r.refusals, [], `${mode}: ${JSON.stringify(r.refusals.slice(0, 3))}`);
-    assert.equal(r.keys, CLOCK.chunks, `${mode}: every chunk up to the writer's cap (CLOCK.chunks)`);
-    assert.equal(r.maxIdx, CLOCK.chunks - 1);
+    assert.ok(r.keys <= 30 * 60 * 4 + 1 && r.keys < CLOCK.chunks, `${mode}: a whole 30:00 run = ${r.keys} chunks (one a 250 ms flush at the most) — inside THE CAP`);
+    assert.equal(r.bound, ''); assert.ok(r.longest <= CLOCK.chunkMax);
     assert.ok(r.minMargin > 5000, `${mode}: the closest chunk ${(r.minMargin / 1000).toFixed(1)} s inside the clock`);
-    t.diagnostic(`${mode}: 10,000 chunks in 44 min at an event every tick — the closest ${(r.minMargin / 1000).toFixed(1)} s inside the clock`);
+    t.diagnostic(`${mode}: ${r.keys} chunks in 30:00 at an event every tick — the closest ${(r.minMargin / 1000).toFixed(1)} s inside the clock`);
+    const over = await simulate({ mode, frame: FRAMES['60 fps'], evPerSec: THUMBS['an event every tick (60 a second — the ceiling)'], net: LINES['a good line (60 ms)'], minutes: 33 });
+    assert.deepEqual(over.refusals, [], `${mode}: the writer never sends past its cap`);
+    assert.equal(over.keys, CLOCK.chunks, `${mode}: the writer stops at CLOCK.chunks`); assert.equal(over.maxIdx, CLOCK.chunks - 1);
   }
 });
 

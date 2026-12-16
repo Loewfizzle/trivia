@@ -609,6 +609,11 @@ stamp). Writes stop 40 min after the stamp. LIVE in `api/_lib/backup-pure.js` (n
   an index of 2+ digits only once its GO is old enough for it at the game's rate (7 a second; JAYWALK 9; GLOW 10 — the judges'
   CHUNKS_PER_SEC, `core/proof.js#chunkCeiling`), by its leading digit and length. RTDB rules can't compute "the previous index" (no
   arithmetic on a key, no child count), so this bounds the burst instead: ~2× the judge's own ceiling at any moment.
+- **THE WRITE BOUNDS** (the server review's D6 — a proof node's SIZE, each in the rules' `.validate` AND its judge): JAYWALK's daily try
+  `dly/jaywalk/…/c/$i` keys 0 – 2399 × 200 characters (JAYWALK — THE LOCKDOWN) · GLOW's `dly/glow/…/c/$i` keys 0 – 399 × 12 words (THE
+  SERVER-REVIEW PASS) · **SIDEWAYS — THE CAP (THE HOLD + THE CAP, Dec 16): `rooms/{CODE}/sw/…/c/$i` AND `dly/sideways/…/c/$i` keys 0 – 7499 ×
+  200 characters** (was 0 – 9999 × 400 ≈ 4 MB a node → ≤ 1.5 MB; THE CEILING's whole 30:00 run ≈ 4,400 chunks, the writer's most 7,200 —
+  `sideways/proof.js#CLOCK` + `writeBound`; docs/sideways.md "THE CAP").
 - **`lo/{match}`** — SHUT (`.read` + `.write` false) until LIGHTS OUT's go-live; the lab's block: `tests/fixtures/lo-lab-rules.json` (docs/lightsout.md).
 
 ## THE SEAT THAT ENDED (THE SAY CHEESE PASS, Dec 15 2026 — docs/harbor/passes/say-cheese.md; `js/room.js#seatLost`)

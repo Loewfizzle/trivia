@@ -54,7 +54,12 @@ export const HOLDS_ANY = 6;
 /** a hold stamped more than this after it has no way back (FREEFALL FIX C — S5): the run is cut there */
 export const HOLD_MAX_MS = 10 * 60 * 1000;
 // THE CLOCK (FREEFALL's + JAYWALK's + HIGH RISE's numbers): 2 s ahead · 8 s behind · the pause gap 2 s · a dropped signal 75 s, caught up in 15
-export const CLOCK = Object.freeze({ ahead: 2 * TICK_HZ, behind: 8 * TICK_HZ, grant: 2 * TICK_HZ, drop: 75 * 1000, catchUp: 15 * 1000, jitter: 6, flushMs: 250, chunkMax: 400, chunks: 10000 });
+/** THE HOLD + THE CAP (D6 — the server review; docs/sideways.md "THE CAP"): a proof node — a room's / a solo run's `rooms/{CODE}/sw/…` and a daily
+ *  try's `dly/sideways/…` — holds at most `chunks` chunks (keys 0 … 7499) of at most `chunkMax` characters (was 10,000 × 400 ≈ 4 MB a node →
+ *  ≤ 1.5 MB). THE BIGGEST HONEST RUN: THE CEILING (30:00) ends every run — the longest ace drove 842 – 902 corners there, ~4,400 chunks (5.3 – 6 a
+ *  corner, ≤ 9 characters each: one per 250 ms flush with new events); the writer's own most is one a flush = 7,200 in 30:00 + a chunk a pause.
+ *  The writers split at chunkMax (a backlog after a dropped signal); the judge (writeBound) + database.rules.json refuse past either. */
+export const CLOCK = Object.freeze({ ahead: 2 * TICK_HZ, behind: 8 * TICK_HZ, grant: 2 * TICK_HZ, drop: 75 * 1000, catchUp: 15 * 1000, jitter: 6, flushMs: 250, chunkMax: 200, chunks: 7500 });
 const MS = 1000 / TICK_HZ;
 export const clockProblem = makeClock({ MS, START_LEAD_MS, RESUME_LEAD_MS, CLOCK, HOLD_MAX_MS });
 /**
@@ -149,6 +154,18 @@ export function logFromChunks(c) {
   for (const k of n) sum += k;
   return sum === log.length ? { log, n } : null;
 }
+/** THE HOLD + THE CAP (D6) — a node's chunks past THE CAP? → 'too many chunks' (a key ≥ CLOCK.chunks or more of them) | 'chunk too long' (a
+ *  chunk past CLOCK.chunkMax characters) | '' — keys counted, lengths read, nothing unpacked (JAYWALK's jaywalk-tries.js#writeBound) */
+export function writeBound(c) {
+  if (!c || typeof c !== 'object') return '';
+  let n = 0;
+  for (const k in c) {
+    if (++n > CLOCK.chunks || !(Number(k) < CLOCK.chunks)) return 'too many chunks';
+    const s = chunkStr(c[k]);
+    if (s != null && s.length > CLOCK.chunkMax) return 'chunk too long';
+  }
+  return '';
+}
 /** how many events a node's chunks hold (the writer's read-back) · −1 = broken */
 export const eventsOf = c => { const L = logFromChunks(c); return L ? L.log.length : -1; };
 /** THE CHUNKS' OWN CLOCK (FREEFALL's): [{ at, n, t0, t1, s0, s1, hn }] or null */
@@ -208,6 +225,7 @@ export function judgeNode({ seed, node, mirror = false, mode = 'solo', rules = n
   const rs = node.rs == null ? RULES : node.rs, match = mode === 'match';
   if (!RULES_OK(rs) || (rules != null && rs !== rules)) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };
+  { const over = writeBound(node.c); if (over) return { ok: false, why: over }; }   // (THE HOLD + THE CAP — D6: past THE CAP before anything is joined)
   const L = logFromChunks(node.c), times = chunkTimes(node.c, L);
   if (!L || !times) return { ok: false, why: 'chunks' };
   const go = Number(node.go);

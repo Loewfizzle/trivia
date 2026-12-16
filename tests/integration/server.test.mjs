@@ -4896,6 +4896,131 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   assert.ok(await val(`lb/sideways-v12/all/${pid}`) != null, '… never the boards');
 });
 
+// SIDEWAYS — THE HOLD + THE CAP (Dec 16 — THE SERVER REVIEW's B3 + D6; docs/sideways.md "THE SIGNATURE HOLDS" · "THE CAP"): a run THE SIGNATURE
+// flags is HELD through /api/report — SOLO: no board row, no AVERAGE, /admin's HELD LIST (its signature + WHY), the end card's BEING CHECKED
+// (`hd`); RELEASE puts it on the board · REJECT drops it. A MATCH: the ace held, its win MOVES (THE HELD WINNER). An honest run counts. A node
+// past THE CAP (7,500 chunks × 200 characters) is refused. (THE DAILY's path: tests/integration/daily-sideways.test.mjs.)
+test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the board · REJECT → dropped) · a flagged match run HELD, its win moved · an honest run counted · past THE CAP refused', async (t) => {
+  t.after(async () => { await ref('testReportAll').set(true); });
+  await ref('testReportAll').set(null);
+  const { seedOf } = await import('../../js/games/sideways/logic.js');
+  const { createRun, resetRun, tick: stepRun, logOf, resultOf } = await import('../../js/games/sideways/engine.js');
+  const { createBot } = await import('../../js/games/sideways/bot.js');
+  const { RULE_SETS, TICK_HZ } = await import('../../js/games/sideways/tuning.js');
+  const { packRange, finalCount, START_LEAD_MS, RULES: RS } = await import('../../js/games/sideways/proof.js');
+  const { matchStart } = await import('../../js/games/sideways/match.js');
+  const { botRun } = await import('../../js/games/sideways/matchsim.js');
+  const { heldRelease, heldReject } = await import('../../api/_lib/held.js');
+  const code = nextCode();
+  let mN = 0;
+  /** a solo v12 run: `skill` drives `secs`, then the thumb lets go (the car runs wide at the next bend — a real, FINISHED log) */
+  const soloNode = (matchId, skill, secs, go) => {
+    const seed = seedOf(code, matchId, go), R = createRun(); resetRun(R, seed, RULE_SETS[RS]);
+    const b = createBot(skill, 7);
+    while (R.car.st === 0 && R.car.t < secs * TICK_HZ) stepRun(R, b.held(R));
+    while (R.car.st === 0) stepRun(R, 0);
+    const log = logOf(R), res = resultOf(R), RR = { n: log.length, log: Int32Array.from(log) }, N = finalCount(RR, []), c = {};
+    for (let ev = 0, i = 0; ev < N; ev += 6) { const to = Math.min(N, ev + 6); c[i++] = { s: packRange(RR, [], ev, to), at: Math.round(go + START_LEAD_MS + (log[to - 1] >> 2) * 1000 / TICK_HZ + 120) }; }
+    return { res, node: { go, rs: RS, c, e: { c: res.corners, t: res.outTick, w: res.why ? 'car' : 'out' } } };
+  };
+  const seedSolo = async (uid, who, skill, secs = 100, over = null) => {
+    const pid = await val(`uids/${uid}`), matchId = `h${(mN++).toString(36)}swh${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), go = clock - 400_000;
+    const r = soloNode(matchId, skill, secs, go);
+    if (over) over(r.node);
+    await ref(`rooms/${code}`).update({
+      meta: { hostId: uid, status: 'playing', createdAt: clock - 900_000, activeAt: clock, locked: true, settings: { solo: { on: true, g: 'sideways' } } },
+      players: { [uid]: { name: who, color: 'cyan', avatar: 'bolt', joinedAt: 1, pid } },
+      game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', seed: 'host', settings: {}, participants: { [uid]: true }, playAt: go - 50, phaseStartAt: clock, results: { [uid]: { c: 9999, p: 0, t: 5, w: 'out' } } },
+      [`night/${matchId}`]: { g: 'sideways', at: clock, p: { [uid]: 0 }, n: { [uid]: who } },
+      [`sw/${matchId}/${uid}`]: r.node,
+    });
+    return { code, matchId, res: r.res, pid };
+  };
+  const heldOf = async pid => Object.entries((await val('ffheld')) || {}).filter(([, x]) => x.pid === pid && x.g === 'sideways');
+  // ---- SOLO: the ace (100 s of the look-ahead script) → HELD; RELEASE → its row on sideways-v12
+  await ensure('u-swh-ace', 'ACEY');
+  tick(60_000);
+  const A = await seedSolo('u-swh-ace', 'ACEY', 'ace');
+  assert.ok(A.res.corners >= 40, `the ace's fixture run: ${A.res.corners} corners`);
+  const ra = await report('u-swh-ace', A);
+  assert.equal(ra.status, 'counted', 'the run is played (its XP, its day) — its SCORE waits');
+  assert.equal(ra.outcome.hd, 1, 'the end card: YOUR SCORE IS BEING CHECKED');
+  assert.deepEqual(ra.why, ['held']);
+  assert.equal(await val(`lb/sideways-v12/all/${A.pid}`), null, 'HELD: no board row');
+  const hA = await heldOf(A.pid);
+  assert.equal(hA.length, 1, 'ONE row on /admin\'s HELD LIST');
+  const [idA, rowA] = hA[0];
+  assert.deepEqual([rowA.bd, rowA.so, rowA.sg], ['sideways-v12', 1, 1]);
+  assert.ok(rowA.f >= A.res.corners, `the held row's corners (${rowA.f})`);
+  assert.ok(rowA.sa >= 400 || rowA.sw >= 800, `its signature: AGREE ${rowA.sa} ‰ · WANT ${rowA.sw} ‰`);
+  assert.match(rowA.why, /^THE SCRIPT'S SIGNATURE: ACE-AGREE \d+ % · ACE-WANT \d+ %/);
+  const sigA = Object.values((await val('swsig')) || {}).find(x => x.pid === A.pid);
+  assert.ok(sigA && sigA.fl === 1, 'THE SIGNATURE is still LOGGED (swsig/ — flagged)');
+  const rel = await heldRelease(idA, clock + 5000);
+  assert.ok(rel && rel.pid === A.pid, 'RELEASED');
+  assert.equal(await val(`lb/sideways-v12/all/${A.pid}`), rowA.f, 'RELEASE: the run on THE BOARD');
+  assert.equal(await val(`ffheld/${idA}`), null, 'off the list');
+  // ---- SOLO: another ace → HELD → REJECT: never on the board
+  await ensure('u-swh-rex', 'REXY');
+  tick(60_000);
+  const X = await seedSolo('u-swh-rex', 'REXY', 'ace');
+  const rx = await report('u-swh-rex', X);
+  assert.equal(rx.outcome.hd, 1);
+  const [[idX]] = await heldOf(X.pid);
+  await heldReject(idX, clock + 5000);
+  assert.equal(await val(`ffheld/${idX}`), null, 'REJECTED: off the list');
+  assert.equal(await val(`lb/sideways-v12/all/${X.pid}`), null, 'REJECTED: never on the board');
+  // ---- SOLO: an honest run (the great bot's hands) → COUNTED, on the board, never held
+  await ensure('u-swh-hon', 'HONY');
+  tick(60_000);
+  const H = await seedSolo('u-swh-hon', 'HONY', 'great');
+  const rh = await report('u-swh-hon', H);
+  assert.equal(rh.status, 'counted'); assert.ok(!rh.outcome.hd, 'not held'); assert.deepEqual(rh.why, []);
+  assert.equal(await val(`lb/sideways-v12/all/${H.pid}`), H.res.corners, `counted: ${H.res.corners} corners on the board`);
+  assert.equal((await heldOf(H.pid)).length, 0);
+  // ---- THE CAP (D6): a node of 7,501 chunks — or one chunk of 201 characters — is refused (never joined)
+  tick(60_000);
+  const C1 = await seedSolo('u-swh-hon', 'HONY', 'great', 30, n => { n.c[7500] = { s: '+1', at: n.c[0].at }; });
+  const rc1 = await report('u-swh-hon', C1);
+  assert.deepEqual(rc1.why, ['too many chunks'], `past 7,500 chunks: refused (${JSON.stringify(rc1.why)})`);
+  tick(60_000);
+  const C2 = await seedSolo('u-swh-hon', 'HONY', 'great', 30, n => { n.c[0] = { ...n.c[0], s: n.c[0].s + '+1'.repeat(100) }; });
+  const rc2 = await report('u-swh-hon', C2);
+  assert.deepEqual(rc2.why, ['chunk too long'], `a chunk past 200 characters: refused (${JSON.stringify(rc2.why)})`);
+  // ---- A MATCH: [the ace, great, decent] on THE FIRST GO's seed → the ace HELD (no board row, on the HELD LIST), its win MOVED
+  const U = ['u-swh-m0', 'u-swh-m1', 'u-swh-m2'], NM = ['MACE', 'MGRT', 'MDCT'];
+  for (let i = 0; i < 3; i++) await ensure(U[i], NM[i]);
+  const PM = await Promise.all(U.map(u => val(`uids/${u}`)));
+  tick(60_000);
+  const g0 = clock - 400_000, matchId = `mh${Math.floor(clock % 1e6).toString(36)}`, S = matchStart(code, matchId, { a: { go: g0 } }), MS = 1000 / 60;
+  const runs = ['ace', 'great', 'decent'].map((s, k) => botRun(S.seed, k, { skill: s }));
+  const nodes = {};
+  U.forEach((u, i) => { const c = {}; runs[i].chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: RS, c, e: runs[i].end.e }; });
+  await ref(`rooms/${code}`).update({
+    meta: { hostId: U[0], status: 'playing', createdAt: clock - 600_000, activeAt: clock },
+    players: Object.fromEntries(U.map((u, i) => [u, { name: NM[i], color: 'cyan', avatar: 'bolt', joinedAt: i + 1, pid: PM[i] }])),
+    presence: Object.fromEntries(U.map(u => [u, { online: true, lastSeen: clock, v: 2, c: { a: true } }])),
+    game: { id: 'sideways', matchId, phase: 'final', mode: 'match', seed: 'forged', playAt: 12345, g0: 1, participants: Object.fromEntries(U.map(u => [u, true])), settings: {}, phaseStartAt: clock, results: Object.fromEntries(U.map(u => [u, { c: 1, t: 5, w: 'out', e: 9 }])) },
+    [`night/${matchId}`]: { g: 'sideways', at: clock, p: Object.fromEntries(U.map((u, i) => [u, i === 0 ? 3 : 1])), n: Object.fromEntries(U.map((u, i) => [u, NM[i]])) },
+    [`sw/${matchId}`]: nodes,
+  });
+  const rm = await report(U[1], { code, matchId });
+  assert.equal(rm.status, 'counted', JSON.stringify(rm));
+  const hM = await heldOf(PM[0]);
+  assert.equal(hM.length, 1, 'the ace\'s match run: HELD'); assert.deepEqual([hM[0][1].so, hM[0][1].sg], [0, 1]);
+  assert.equal(await val(`lb/sideways-v12/all/${PM[0]}`), null, 'no board row for the held ace');
+  for (const k of [1, 2]) assert.equal((await heldOf(PM[k])).length, 0, `${NM[k]} (${runs[k].skill}): never held`);
+  const res = await val(`results/${code}_${matchId}`);
+  assert.ok(res && res.o && res.o[PM[0]] && res.o[PM[0]].hd === 1, 'the ace\'s outcome: BEING CHECKED');
+  const aceTop = runs[0].result.corners > Math.max(runs[1].result.corners, runs[2].result.corners);
+  if (aceTop) {
+    const night = await val(`rooms/${code}/night/${matchId}`), best = runs[1].result.corners >= runs[2].result.corners ? 1 : 2;
+    assert.equal(night.p[U[best]], 3, `THE HELD WINNER: the night's 3 points moved to the best honest run (${NM[best]}) — ${JSON.stringify(night.p)}`);
+    assert.ok(!(night.p[U[0]] >= 3), 'the held ace keeps no win');
+  }
+  console.log(`[sideways hold] solo ace ${A.res.corners} corners: AGREE ${rowA.sa} ‰ · WANT ${rowA.sw} ‰ — HELD · honest great ${H.res.corners} corners — counted · match: ace ${runs[0].result.corners} vs ${runs[1].result.corners} / ${runs[2].result.corners} (the ace on top: ${aceTop})`);
+});
+
 // THE LEGENDS PASS (Dec 10) — THE SMOKE TUBE, GRANDFATHERED "only as far as the server's records PROVE": a streak kept before the deploy is seeded on
 // the first read (`me` — api/_lib/true-streak.js): its own 15-day record + the DAILY finishes in dly/ (a held / non-counting one never proves) → a
 // proven 30 = UNBROKEN + the tube, once; days nothing proves never count.

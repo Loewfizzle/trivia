@@ -8,7 +8,7 @@ import { matchStart, liveOf, scoreCalls } from '../../js/games/sideways/match.js
 import { matchRow } from '../../js/games/sideways/director.js';
 import { onTime, goOf } from '../../js/core/proof.js';
 import { SW_PLAYED, swPlayed, seedOf } from '../../js/games/sideways/logic.js';
-import { signatureOf, SIG } from '../../js/games/sideways/signature.js';
+import { signatureOf, SIG, sigFlag } from '../../js/games/sideways/signature.js';
 import { RULE_SETS, MATCH_CAP_TICKS } from '../../js/games/sideways/tuning.js';
 import { runRecord } from './swrun-pure.js';
 
@@ -40,13 +40,16 @@ export function sidewaysSolo({ code, matchId, uid, node }) {
   const sig = v.ok ? sigOf(seed, v, 0) : null;
   // (v12 — KEEP CRASHED RUNS: the run's replay record — its GO + seed + rule set + log + result — kept 7 days server-side: api/_lib/swrun.js)
   const runs = { [uid]: runRecord({ code, matchId, go, seed, v, solo: 1 }) };
-  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: serverRow(v) } }, v, sig: sig ? { [uid]: sig } : null, runs };
+  return { game: { id: 'sideways', matchId, phase: 'final', mode: 'solo', sv: 1, participants: { [uid]: true }, settings: {}, results: { [uid]: sigMark(serverRow(v), sig) } }, v, sig: sig ? { [uid]: sig } : null, runs };
 }
 /**
  * FIX A — THE SCRIPT'S SIGNATURE (the review's M1 (b); the owner, Dec 9: LOGGED for a week, NO hold): a judged run of SIG.from+ corners →
  * { c, p, rs, n, a: ACE-AGREE ‰, w: ACE-WANT ‰ } (api/report.js writes it to swsig/ — server-only, /admin's SIDEWAYS SIGNATURES) · else null.
  * Never throws (a log that cannot be measured is simply not logged): the count never waits on it.
  */
+/** THE HOLD + THE CAP (B3 — the owner, Dec 16): THE SIGNATURE HOLDS — a row whose signature crosses the line (`sigFlag`) carries `sg` + its
+ *  numbers (`sa` ACE-AGREE ‰ · `sw` ACE-WANT ‰): match-report.js#sidewaysExtra HOLDS it (THE HELD LIST — the owner's RELEASE / REJECT) */
+export const sigMark = (row, g) => (row && !row.bad && g && sigFlag(g.c, g) ? { ...row, sg: 1, sa: g.a, sw: g.w } : row);
 export function sigOf(seed, v, stopAt) {
   if (!v || !v.ok || !(v.corners >= SIG.from) || !Array.isArray(v.ev) || !RULE_SETS[v.rules]) return null;
   try { const g = signatureOf(seed, v.ev, RULE_SETS[v.rules], stopAt); return { c: v.corners, p: v.perfects, rs: v.rules, n: g.n, a: g.a, w: g.w }; } catch { return null; }
@@ -79,6 +82,7 @@ export function sidewaysMatch({ code, matchId, uids, nodes }) {
   for (const [a, b, d] of copyPairs(logs)) { const late = laterOf(nodes[a], nodes[b], logs[a], logs[b], d) === 'a' ? a : b; results[late] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: 'copy' }; }
   const played = Object.keys(results).filter(u => swPlayed(results[u]) || (results[u].bad && onTime(nodes[u], S.g0) && swPlayed(prefixRun(S, nodes[u]))));
   for (const u of Object.keys(sig)) if (results[u].bad) delete sig[u];   // (a copy is not measured: its log is someone else's)
+  for (const u of Object.keys(sig)) results[u] = sigMark(results[u], sig[u]);   // (THE HOLD + THE CAP — B3: a flagged run is HELD)
   return { game: { id: 'sideways', matchId, phase: 'final', mode: 'match', sv: 1, seed: S.seed, playAt: S.playAt, g0: S.g0, rs: S.rs, participants, settings: {}, results }, played, sig: Object.keys(sig).length ? sig : null, runs };
 }
 /** … its live runs (the report waits while any is — api/report.js) · Call the Winner's results (the held winner named by the server) */

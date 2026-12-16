@@ -18,6 +18,7 @@ import { holdWhy as hrHoldWhy } from '../games/highrise/hold.js';
 import * as ffMeta from '../games/freefall/meta.js';
 import * as swMeta from '../games/sideways/meta.js';
 import { gameStandings as sidewaysStandings, swPlayed } from '../games/sideways/logic.js';
+import { SIG } from '../games/sideways/sigline.js';
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
 import { gameStandings as highriseStandings, towerScore } from '../games/highrise/logic.js';
 import { boardDef } from './boards.js';
@@ -518,7 +519,7 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
   //  its own measure (hy · hn · hm — js/games/highrise/hold.js) + WHY; a held DAILY day's row names no board: a RELEASE writes none, FREEFALL's rule)
   ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}) }
     : r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd), far: !!r.hf, l: Math.floor(num(r.f)) }) }
-    : r.g === 'sideways' ? { bd: r.board || SW_BOARD, p: Math.floor(num(r.p)), why: swHoldWhy({ c: num(r.f), p: num(r.p) }), ...(r.board === 'sideways-daily' ? { dy: 1 } : {}) }   // (SIDEWAYS P4A: `f` = its CORNERS · THE SIDEWAYS DAILY A: a held DAILY try — its board is no board: a RELEASE writes none, FREEFALL's rule)
+    : r.g === 'sideways' ? { bd: r.board || SW_BOARD, p: Math.floor(num(r.p)), ...swSigFields(r), why: swHoldWhy({ c: num(r.f), p: num(r.p), sg: r.sg, a: r.sa, w: r.sw }), ...(r.board === 'sideways-daily' ? { dy: 1 } : {}) }   // (SIDEWAYS P4A: `f` = its CORNERS · THE SIDEWAYS DAILY A: a held DAILY try — its board is no board: a RELEASE writes none, FREEFALL's rule)
     : r.g === 'glow' ? { bd: 'glow-daily', dy: 1, nw: Math.floor(num(r.n)), hy: String(r.hy || ''), hm: Math.floor(num(r.hm)), why: glowHoldWhy(r) }
     // (THE SERVER-REVIEW PASS — D3: THE PASSWORD's + COAST CLEAR's held DAY — a daily: no board, a RELEASE writes none; `f` = the guesses in all /
     //  the clear's whole seconds, `hm` its measure, `hl` the line it crossed)
@@ -536,7 +537,13 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
 export const SW_HOLD = Object.freeze({ corners: 600 });
 export const swTooPerfect = r => !!r && num(r.c) >= SW_HOLD.corners;
 // (a row held under the old clause keeps the WHY it was given — ffheld/{id}.why; a new one names only the line it crossed)
-export const swHoldWhy = ({ c }) => `${Math.floor(num(c))} CORNERS IN ONE RUN (THE LINE: ${SW_HOLD.corners})`;
+export const swHoldWhy = ({ c, sg, a, w }) => (sg && num(c) < SW_HOLD.corners
+  ? `THE SCRIPT'S SIGNATURE: ACE-AGREE ${Math.round(num(a) / 10)} % · ACE-WANT ${Math.round(num(w) / 10)} % (THE LINE: ${SIG.agree / 10} % / ${SIG.want / 10} %)`
+  : `${Math.floor(num(c))} CORNERS IN ONE RUN (THE LINE: ${SW_HOLD.corners})`);
+/** THE HOLD + THE CAP (B3 — the owner, Dec 16): the judge's row carries `sg` when THE SIGNATURE flagged it (api/_lib/sideways.js#sigMark) */
+export const swSigHeld = r => !!r && num(r.sg) === 1;
+/** … the held row's signature numbers (/admin's row + WHY): `sg` · `sa` ACE-AGREE ‰ · `sw` ACE-WANT ‰ (none when the length line held it) */
+export const swSigFields = r => (swSigHeld(r) ? { sg: 1, sa: Math.floor(num(r.sa)), sw: Math.floor(num(r.sw)) } : {});
 /** FIX A (M1 — the owner, Dec 9): the games whose HELD row KEEPS a match win it took (the replay's order stands; heldWinners + passNight never
  *  move it): SIDEWAYS — its hold is a length line only (600+ corners — a match ends at 4:00, ≈ 120 corners for the ace), never "too good" */
 export const HELD_KEEPS_WIN = Object.freeze(['sideways']);
@@ -549,7 +556,9 @@ function sidewaysExtra(game, uid, out) {
   if (game.sv !== 1) return;
   const solo = Object.keys(game.participants || {}).length === 1;
   if (r.old) return;
-  if (swTooPerfect(r)) { out.held = 1; out.rejected.push({ uid, board: SW_BOARD, v: 'held', g: 'sideways', f: Math.floor(num(r.c)), p: Math.floor(num(r.p)), ff: '', so: solo ? 1 : 0 }); return; }
+  // (THE HOLD + THE CAP — B3: THE SIGNATURE HOLDS too — `held: 'sig'` = a run too much like the script: its match win MOVES (THE HELD WINNER,
+  //  FREEFALL · JAYWALK · HIGH RISE's rule); the length line alone keeps HELD_KEEPS_WIN's)
+  if (swTooPerfect(r) || swSigHeld(r)) { out.held = swSigHeld(r) ? 'sig' : 1; out.rejected.push({ uid, board: SW_BOARD, v: 'held', g: 'sideways', f: Math.floor(num(r.c)), p: Math.floor(num(r.p)), ff: '', so: solo ? 1 : 0, ...swSigFields(r) }); return; }
   if (num(r.c) > 0) out.rec[SW_BOARD] = Math.floor(num(r.c));
   if (solo) out.av = { [SW_BOARD]: Math.max(0, Math.floor(num(r.c))) };
 }
@@ -689,7 +698,7 @@ export function extractMatch(game, ctx = {}) {
     EXTRA[game.id](game, row.uid, o, row, ctx, win);
     if (solo && (soloEmpty(game, row.uid, row) || o.hidden)) o.empty = 1;   // (B1: nothing answered, nothing scored → never counted; THE DROP B: a solo SURVIVAL's time past its rows — hidden time — neither)
     // (FREEFALL FIX C — THE HOLD: a HELD row is no win on the wins board and no verified play toward THE BOARD's listing — the XP stands)
-    if (o.held && !HELD_KEEPS_WIN.includes(game.id)) { o.win = false; delete o.c.w; held.push(row.uid); }   // (FIX A: a held SIDEWAYS row keeps its win — HELD_KEEPS_WIN)
+    if (o.held && (o.held === 'sig' || !HELD_KEEPS_WIN.includes(game.id))) { o.win = false; delete o.c.w; held.push(row.uid); }   // (FIX A: a held SIDEWAYS row keeps its win — HELD_KEEPS_WIN; THE HOLD + THE CAP: a SIGNATURE hold never does)
     if (game.sv === 1 && VERIFIED_SOLO.includes(game.id) && !((game.results || {})[row.uid] || {}).bad && !o.empty && !o.held) o.sv = 1;
     delete o.held;   // (THE PROOF PASS: the server's own replay, not refused)
     delete o.hidden;

@@ -290,6 +290,37 @@ test('THE HOLD (600+ corners — the line lowered for the test) → a NON-COUNTI
   } finally { delete process.env.SW_HOLD_TEST; }
 });
 
+// THE HOLD + THE CAP (Dec 16 — B3): THE SIGNATURE HOLDS A DAILY TRY — the look-ahead script's try (the ace's hands) is HELD like a 600+ one:
+// a non-counting finish (the ticket: BEING CHECKED), /admin's HELD LIST row carries its signature + WHY · RELEASE → the day counts · an
+// honest try (the great bot's hands) is never held
+test('THE SIGNATURE HOLDS A TRY (THE HOLD + THE CAP — B3): the ace\'s try → HELD (its WHY the signature) · RELEASE → the day counts · an honest try is never held', async () => {
+  const uid = 'sw-sig'; await ensure(uid, 'SwSig');
+  const pid = await pidOf(uid), at = NOW + 9000e3;
+  const s = await D(uid, { action: 'start', game: G }, at);
+  const P = phone(s, 'ace', 1);
+  await leg(P, s, { until: 100 * TICK_HZ });
+  P.bot = { held: () => 0 };   // (then the thumb lets go: the car runs wide at the next bend — a finished try)
+  const L = await leg(P, s);
+  await ref(`${P.path}/e`).set(L.end);
+  const f = await D(uid, { action: 'finish', game: G }, L.end + 100);
+  assert.ok(corners(P) >= 40, `the ace's try: ${corners(P)} corners`);
+  assert.ok(f.try.hh, `HELD (${JSON.stringify(f.try)})`); assert.equal(f.counted, false, 'a non-counting finish (BEING CHECKED)');
+  const held = Object.entries((await val('ffheld')) || {}).filter(([, x]) => x.pid === pid);
+  assert.equal(held.length, 1);
+  const [id, row] = held[0];
+  assert.deepEqual([row.bd, row.dy, row.sg, row.f], ['sideways-daily', 1, 1, f.try.c]);
+  assert.ok(row.sa >= 400 || row.sw >= 800, `AGREE ${row.sa} ‰ · WANT ${row.sw} ‰`);
+  assert.match(row.why, /^THE SCRIPT'S SIGNATURE: ACE-AGREE \d+ % · ACE-WANT \d+ %/);
+  assert.ok(Object.values((await val('swsig')) || {}).some(x => x.pid === pid && x.fl === 1), 'still LOGGED (swsig/)');
+  const { heldRelease } = await import('../../api/_lib/held.js');
+  const rel = await heldRelease(id, L.end + 5000);
+  assert.ok(rel.day, 'RELEASE: the day put back'); assert.equal(await val(`dly/${G}/${s.day}/r/${pid}`), f.score);
+  // an honest try: never held
+  const u2 = 'sw-sig2'; await ensure(u2, 'SwSig2');
+  const t2 = await oneTry(u2, at, 'great', 5);
+  assert.ok(!t2.f.try.hh, `the great bot's try (${t2.f.try.c} corners) is never held`); assert.equal(t2.f.counted, true);
+});
+
 test('AN ABANDONED TRY: `today` closes it once it can\'t come back (no hold reached the server, quiet 20 s+) — never one held with a way back; THE DAY\'S CLOSE whatever its state · THE PRUNE past 7 days', async () => {
   const uid = 'sw-ian'; await ensure(uid, 'SwIan');
   const pid = await pidOf(uid);

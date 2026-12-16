@@ -12,8 +12,8 @@ import { trafficNear } from './traffic.js';
 import { MASK } from './course.js';
 import { FP } from './tuning.js';
 
-/** from: a run of fewer corners is not measured · cap: the changes asked at most · agree / want: the review's proposed lines (shown, never enforced) */
-export const SIG = Object.freeze({ from: 40, cap: 300, agree: 400, want: 800 });
+import { SIG, sigFlag } from './sigline.js';
+export { SIG, sigFlag };
 const NEAR_BACK = 8 * FP, NEAR_AHEAD = 70 * FP;
 
 /**
@@ -40,5 +40,4 @@ export function signatureOf(seed, ev, T, stopAt = 0) {
   }
   return n ? { n, a: Math.round(agree * 1000 / n), w: Math.round(want * 1000 / n) } : { n: 0, a: 0, w: 0 };
 }
-/** would the review's proposed rule flag it? (40+ corners, 60+ changes asked, ACE-AGREE ≥ 40 % or ACE-WANT ≥ 80 %) — /admin's mark only */
-export const sigFlag = (corners, s) => !!s && corners >= SIG.from && s.n >= 60 && (s.a >= SIG.agree || s.w >= SIG.want);
+// (THE HOLD + THE CAP: the line — SIG + sigFlag — lives in sigline.js (no imports: the report names it without the bots); a flagged run is HELD)

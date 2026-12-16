@@ -14,12 +14,12 @@ import { ref, val } from './fb.js';
 import { dailySeed, testingEnv } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
-import { swTooPerfect, swHoldWhy } from '../../js/core/match-report.js';
+import { swTooPerfect, swHoldWhy, swSigFields } from '../../js/core/match-report.js';
 import { judgeTry, resumeOf, tryLive, stampsOf, holdsLeft, legT0, swCorners, PROOF_DAYS } from '../../js/games/sideways/daily.js';
 import { START_LEAD_MS, RESUME_LEAD_MS } from '../../js/games/sideways/proof.js';
 import { TRIES, triesOf, openOf, leftOf, usedOf, openTry, reopenTry, addStamp, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomHold } from './sideways-tries.js';
 import { runRecord } from './swrun-pure.js';
-import { sigOf } from './sideways.js';
+import { sigOf, sigMark } from './sideways.js';
 
 export const GAME = 'sideways';
 const SEEDS = new Map();
@@ -44,22 +44,23 @@ async function closeNode(day, tr, now, why) {
   await ref(proofPath(day, tr.u, tr.i)).transaction(cur => (cur && cur.e != null ? undefined : { ...(cur || {}), x: why, e: now }), undefined, false).catch(e => console.warn('sw close node', e && e.message));
 }
 
-/** THE JUDGE's answer for a try (+ THE HOLD — 600+ corners: `hh`, the line /admin's HELD LIST shows) → { r, v, seed } */
+/** THE JUDGE's answer for a try (+ THE HOLD — 600+ corners, or THE SIGNATURE (THE HOLD + THE CAP — B3): `hh`, the line /admin's HELD LIST
+ *  shows) → { r, v, seed, g: the try's signature (logged by keepRun — measured ONCE) } */
 async function scoreOf(day, tr) {
   const [{ seed }, node] = await Promise.all([swDay(day), val(proofPath(day, tr.u, tr.i))]);
-  const { r, v } = judgeTry({ seed, tr, node });
+  const { r: r0, v } = judgeTry({ seed, tr, node });
+  const g = v && v.ok ? sigOf(seed, v, 0) : null, r = sigMark(r0, g);
   // (the /api test's own line — SW_HOLD_TEST, honoured ONLY under DAILY_TEST off Vercel (dailies.js#testingEnv): no bot drives 600 corners)
   const line = testingEnv() && Number(process.env.SW_HOLD_TEST) > 0 ? Number(process.env.SW_HOLD_TEST) : 0;
-  const held = !r.bad && (line ? r.c >= line : swTooPerfect(r));
-  return { r: held ? { ...r, hh: 1, hw: swHoldWhy(r).slice(0, 80) } : r, v, seed };
+  const held = !r.bad && (line ? r.c >= line : swTooPerfect(r)) || !!r.sg;
+  return { r: held ? { ...r, hh: 1, hw: swHoldWhy({ c: r.c, sg: r.sg, a: r.sa, w: r.sw }).slice(0, 96) } : r, v, seed, g };
 }
 /** KEEP CRASHED RUNS + THE SIGNATURE (logged only) for a closed try — best effort, never the count */
-async function keepRun({ pid, day, tr, v, seed, now }) {
+async function keepRun({ pid, day, tr, v, seed, g = null, now }) {
   const key = `dly_${GAME}_${day}_${tr.i}`;
   try {
     const { recordRuns } = await import('./swrun.js');
     await recordRuns({ key, runs: { [pid]: runRecord({ code: 'DAILY', matchId: `${day}_${tr.i}`, go: tr.go, seed, v, solo: 1, now }) }, pidOf: async () => pid, now });
-    const g = v && v.ok ? sigOf(seed, v, 0) : null;
     if (g) { const { recordSig } = await import('./swsig.js'); await recordSig({ key, ex: { sig: { [pid]: g }, solo: 1 }, pids: { [pid]: pid }, at: Number(tr.go) || now, now }); }
   } catch (e) { console.warn('sw daily keep', (e && e.message) || e); }
 }
@@ -74,7 +75,7 @@ export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false
   if (!tr) return null;
   if (onlyIfGone && !(await gone(day, tr, now, today))) return null;
   await closeNode(day, tr, now, 'end');
-  const { r, v, seed } = await scoreOf(day, tr);
+  const { r, v, seed, g } = await scoreOf(day, tr);
   let closed = null;
   await ref(`${base(day)}/p/${pid}`).transaction(cur => {
     if (cur == null) return null;
@@ -84,7 +85,7 @@ export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false
     closed = nx ? { i: tr.i, ...r } : null;
     return nx || undefined;
   });
-  if (closed) await keepRun({ pid, day, tr, v, seed, now });
+  if (closed) await keepRun({ pid, day, tr, v, seed, g, now });
   return closed;
 }
 /** can the open try no longer come back? (its phone ended it · quiet and no way back · a past day's) */
@@ -186,7 +187,7 @@ export const SIDEWAYS_DAILY = {
   heldDay: ({ record }) => heldDay(record),
   /** DAILY RUNS COUNT ON THE BOARDS: a counted try = a proven run on SIDEWAYS' board (core/match-report.js#dailyRun → sideways-v12) */
   runBoard: true,
-  heldRow: (closed, pid) => ({ uid: pid, board: 'sideways-daily', v: 'held', g: GAME, f: Math.floor(Number(closed.c) || 0), p: Math.floor(Number(closed.p) || 0), ff: '', so: 0 }),
+  heldRow: (closed, pid) => ({ uid: pid, board: 'sideways-daily', v: 'held', g: GAME, f: Math.floor(Number(closed.c) || 0), p: Math.floor(Number(closed.p) || 0), ff: '', so: 0, ...swSigFields(closed) }),
   /** THE ROOM WINS (`pause { room }` — api/daily.js checks the room really started a game): a FREE hold owed on the open try */
   act({ action, record, room = false, roomProof = null }) {
     if (action !== 'pause') return { refused: 'bad_move', status: 400 };

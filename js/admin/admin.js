@@ -105,7 +105,7 @@ function shell() {
       h('ol.ad-errs', { id: 'ad-held-l' }, h('li.ad-dim', 'Loading…')),
       // SIDEWAYS FIX A — THE SCRIPT'S SIGNATURE (api/_lib/swsig.js — read-only): a week's log, never a hold
       h('h3.ad-h3', 'SIDEWAYS SIGNATURES'),
-      h('p.ad-dim', 'Every counted SIDEWAYS run of 40+ corners, measured against the look-ahead script (since Dec 9 — LOGGED ONLY, nothing is held on it). ACE-WANT = how often the thumb chose what the script wanted at that tick; ACE-AGREE = … on the exact tick the script would. The script itself: WANT 100 %, AGREE ~75 %. The bots with human hands: WANT 43 – 77 %, AGREE 7 – 28 %. FLAG = the review’s proposed line (AGREE ≥ 40 % or WANT ≥ 80 %, 60+ changes). After a week: decide whether to hold on it.'),
+      h('p.ad-dim', 'Every judged SIDEWAYS run of 40+ corners, measured against the look-ahead script (logged since Dec 9). ACE-WANT = how often the thumb chose what the script wanted at that tick; ACE-AGREE = … on the exact tick the script would. The script itself: WANT ~97 %, AGREE ~70 %. Real players (Dec 9 – 16): WANT ≤ 50 %, AGREE ≤ 14 %. FLAG = THE LINE (AGREE ≥ 40 % or WANT ≥ 80 %, 60+ changes) — since Dec 16 a FLAGGED run is HELD: it waits in Held runs above for your RELEASE / REJECT.'),
       h('div.ad-row', h('button.btn.btn-ghost.btn-sm.ad-btn', { type: 'button', onclick: swSigs }, 'Load signatures')),
       h('ol.ad-errs', { id: 'ad-swsig-l' }),
       // SIDEWAYS v12 — KEEP CRASHED RUNS (api/_lib/swrun.js — read-only): every judged run's replay record, 7 days, each player's last 10
@@ -900,7 +900,7 @@ function renderHeld(list) {
       confirmBtn('REJECT', act(x, 'heldReject', 'REJECTED'), 'is-danger')),
     h('div.ad-err-meta',
       h('span', day(x.at)),
-      h('span', DAILY_META[x.g] ? DAILY_META[x.g](x) : sw(x) ? `${where(x)} · ${x.p} perfects` : hr(x) ? `${where(x)} · ${x.p} perfects · best streak ${x.ms}` : jw(x) ? `${where(x)} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${where(x)} · ${x.b} bounces · best no-bounce run ${x.br}`),
+      h('span', DAILY_META[x.g] ? DAILY_META[x.g](x) : sw(x) ? `${where(x)} · ${x.p} perfects${x.sg ? ` · THE SIGNATURE: AGREE ${Math.round((x.sa || 0) / 10)} % · WANT ${Math.round((x.sw || 0) / 10)} %` : ''}` : hr(x) ? `${where(x)} · ${x.p} perfects · best streak ${x.ms}` : jw(x) ? `${where(x)} · ${x.hw} waits · ${x.hm} of them ${x.hmd} ticks after the gap opened` : `${where(x)} · ${x.b} bounces · best no-bounce run ${x.br}`),
       x.ff ? h('span', `cards waiting: ${x.ff.toUpperCase()}`) : null,
       h('span', dk(x) ? `the daily of ${new Date(Date.UTC(+dk(x)[1], +dk(x)[2] - 1, +dk(x)[3])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).toUpperCase()}` : `room ${String(x.key || '').replace('_', ' · ')}`)),
     h('p.ad-dim.ad-held-why', `HELD: ${x.why}`))) : [h('li.ad-dim', 'No held runs.')]));

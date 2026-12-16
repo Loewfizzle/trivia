@@ -3101,6 +3101,28 @@ test('SIDEWAYS P4A — the sw proof node: THE STAMP then GO once, server-stamped
   await assertFails(stampAt(db('p2'), `${R}/sw/sm2/t0`), 'sw only while SIDEWAYS is the game on');
 });
 
+// SIDEWAYS — THE HOLD + THE CAP (D6 — the server review): a SIDEWAYS proof node holds at most 7,500 chunks (keys 0 … 7499) of at most 200
+// characters — the room's / a solo run's rooms/{CODE}/sw/… AND a daily try's dly/sideways/… (was 10,000 × 400). The biggest honest try: THE
+// CEILING (30:00) ends every run — ~4,400 chunks of ≤ 9 characters; the writer's own most 7,200 in 30:00 (docs/sideways.md "THE CAP")
+test('SIDEWAYS — THE HOLD + THE CAP, D6: a room\'s and a daily try\'s chunk keys 0 … 7499, ≤ 200 characters a chunk — past either refused', async () => {
+  const room = playingRoom('play');
+  room.rooms[CODE].game = { id: 'sideways', matchId: 'cap1', phase: 'play', participants: { p2: true }, playAt: now() - 1_300_000, seed: 's', mode: 'solo' };
+  room.rooms[CODE].sw = { cap1: { p2: { t0: now() - 1_301_000, go: now() - 1_300_000, rs: 'v12' } } };
+  const D = 'dly/sideways/d20261216/w', t0 = now() - 1_300_000;   // (a try ~22 min in: THE CHUNK CLOCK takes a 7xxx key from ~1,000 s)
+  await seed({ ...room, dly: { sideways: { d20261216: { w: { u1: { 0: { go: t0, z: t0 + 1_900_000, rs: 'v12', p: 'pAAAAAAAAAAA' } } } } } } });
+  const C = x => ({ s: x, at: serverTimestamp() });
+  for (const [who, base] of [['p2', `${R}/sw/cap1/p2/c`], ['u1', `${D}/u1/0/c`]]) {
+    await assertSucceeds(set(ref(db(who), `${base}/0`), C('+1'.repeat(100))), `${base}: 200 characters — taken`);
+    await assertFails(set(ref(db(who), `${base}/1`), C('+1'.repeat(100) + '2')), `${base}: 201 characters — refused`);
+    await assertFails(set(ref(db(who), `${base}/1`), C('+1'.repeat(200))), `${base}: 400 characters (the old bound) — refused`);
+    await assertSucceeds(set(ref(db(who), `${base}/1`), C('-a.l+1')), `${base}: the next chunk`);
+    await assertSucceeds(set(ref(db(who), `${base}/4400`), C('+1')), `${base}: key 4400 (a whole 30:00 run's ~4,400) — taken`);
+    await assertSucceeds(set(ref(db(who), `${base}/7499`), C('+1')), `${base}: key 7499 (the 7,500th chunk) — taken`);
+    await assertFails(set(ref(db(who), `${base}/7500`), C('+1')), `${base}: key 7500 — refused`);
+    await assertFails(set(ref(db(who), `${base}/9999`), C('+1')), `${base}: key 9999 (the old bound) — refused`);
+  }
+});
+
 // ---- THE LOCKDOWN PASS (THE SERVER REVIEW Dec 12)
 test('THE LOCKDOWN PASS — A1: game/id + game/phase take a short plain string only (an object never reaches /admin)', async () => {
   await seed(lobbyRoom());
