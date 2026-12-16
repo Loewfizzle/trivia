@@ -1122,6 +1122,12 @@ The leftovers after THE TWO GIFTS PASS were three causes, not one:
   observer of its own (its fonts + first-frame triggers run the whole layout). The first frame unchanged (strip-match 0 over at 402 + 330 still,
   card-swap 0 over). THE ONE-OWNER GUARD = harbor `stripfit` (every observer spied: no delivery may resize a watched box at its own depth or above;
   nothing inside a strip watched by a resizing observer; 0 loop errors — red on the old code). The FULL card keeps its own observers (no loop seen).
+- **THE LATE SHEET (FREEFALL — THE WAKE WITHOUT FRAMES pass, Dec 16 — `docs/games/passes/freefall-wake.md`):** `vault/sheet.js#vaultSheet` stops
+  waiting at 2.5 s, so on a busy phone / a slow line a strip can paint BEFORE `css/vault.css` applies — its plate laid UNSTYLED (~720 px tall) and the
+  sheet's arrival changes the PLATE, never the strip THE ONE OBSERVER watches: the step line ran far below the card (a podium +467 px, MORE BELOW — the
+  8-player FREEFALL E2E, red on the old code too). Now the sheet's own `load` (any loader's — captured at the document) lays every slim card on the
+  page once more (`vault/strip.js`, the `load` listener above `watchStrip`); no new observer, nothing watched. Proof: `ffend-preview.html?…&latesheet=1`
+  (`window.__lateSheet()`) — old code 719 px steps + 440 px of scroll after the sheet, new 60 px + 0 (`freefall-play.mjs --wake` · `tests/vault-late-sheet.test.mjs`).
 
 ## THE SAY CHEESE PASS (Dec 15 2026 — docs/harbor/passes/say-cheese.md) — SAY CHEESE, a 1-of-1 LEGENDARY gift
 - **The card** (`card-gift-cheese`, material `g-cheese`, art `cheese`; the NAME server-side only — `api/_lib/catalog.js` + `lab-text.js`; the

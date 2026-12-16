@@ -180,7 +180,9 @@ try {
   await P.ev("document.querySelector('.eb-tick').click()");
   ok(await P.waitFor("document.querySelector('.eb-note').textContent === 'NO FRIENDS YET' && document.querySelector('.eb-k').textContent === 'GLOBAL TOP 10' && document.querySelector('.eb-tick').getAttribute('aria-checked') === 'false'", 15000), `F5B — FRIENDS ticked with no friends yet: "${await P.ev("document.querySelector('.eb-note').textContent")}" — everyone stays (the server's YOUR TABLE asked once; THE FREEFALL CITY PASS: the heading back to GLOBAL TOP 10)`);
   ok(await P.ev("localStorage.getItem('ns:endb:fr')") === '0', 'FIX C — S11: the tick that unticked itself is REMEMBERED off (\'0\') — the next end screen never says NO FRIENDS YET again');
-  ok(eb.k === 'GLOBAL TOP 10FRIENDS ONLY + a heading' && eb.rows <= 3 && eb.winner === 'none' && !eb.stats && eb.scroll <= 1, `… "${eb.k}" (${eb.rows} rows${eb.note ? ` — ${eb.note}` : ''}), no winner line, no stats line, NOTHING SCROLLS (${eb.scroll} px over)`);
+  // (THE WAKE pass, Dec 16: `rows <= 3` was F5B's TOP 3 — the owner made it GLOBAL TOP 10 on Nov 29 (ui/end-board.js#TOP_GLOBAL); the check held only
+  //  while the emulator's board had ≤ 3 counted players and went red once a day of runs filled it — the rule is ≤ TOP_GLOBAL, the podium never scrolling)
+  ok(eb.k === 'GLOBAL TOP 10FRIENDS ONLY + a heading' && eb.rows >= 1 && eb.rows <= 10 && eb.winner === 'none' && !eb.stats && eb.scroll <= 1, `… "${eb.k}" (${eb.rows} rows${eb.note ? ` — ${eb.note}` : ''}), no winner line, no stats line, NOTHING SCROLLS (${eb.scroll} px over)`);
   // THE FRIENDS FIX (Nov 29 — the owner's iPhone: FREEFALL's YOUR FRIENDS "misses a friend"): the FOURTH friend is below the three-row window; a real
   // FINGER on the list must scroll it here too (the stage's "no page scroll under a finger" cancelled every touchmove under its whole page)
   const FR = [['pfriendaaaaa', 'ZACK', 40], ['pfriendbbbbb', 'DIMETIME', 30], ['pfriendccccc', 'RYLEN', 5]].map(([fp, nm, d]) => ({ fp, nm, v: res1.floor + d }));
@@ -265,7 +267,11 @@ try {
   await P.ev(`${ST}.auto = 'red'`);
   ok(await toFinal(P), 'the run ends on the podium');
   const nodeB = await nodeOf(g2b.code, g2b.m, uid), vB = verifyRun({ code: g2b.code, matchId: g2b.m, node: nodeB });
-  ok(vB.ok && vB.cut && (vB.cut.why === 'pause' || vB.cut.why === 'hold') && vB.floor <= heldFloorB + 1, `THE JUDGE: the hold's chunk landed late — the run is CUT at the pause (${vB.ok ? `floor ${vB.floor}, cut: ${vB.cut && vB.cut.why}` : `refused: ${vB.why}`}; held on floor ${heldFloorB})`);
+  // (THE WAKE pass, Dec 16 — this check went red once: `floor <= held + 1` was a proxy. THE JUDGE's rule (proof.js#judgeNode): CUT at the pause, then
+  //  "the tower stands still and the run ends where the rules end it" — a ball over a column of aligned gaps falls on (a seed's tower: floor 4 →
+  //  7 in 27 ticks, every tick before the cut honest). The property itself: the cut sits AT OR BEFORE the pause's own tick — nothing after it counts)
+  const holdB = (logFromChunks(nodeB.c).log || []).find(e => e.k === 'hold'), holdT = holdB ? holdB.t : -1;
+  ok(vB.ok && vB.cut && (vB.cut.why === 'pause' || vB.cut.why === 'hold') && holdT >= 0 && vB.cut.tick <= holdT, `THE JUDGE: the hold's chunk landed late — the run is CUT at the pause (${vB.ok ? `cut: ${vB.cut && vB.cut.why} at tick ${vB.cut && vB.cut.tick}, the pause's tick ${holdT}; the still tower ends it on floor ${vB.floor}` : `refused: ${vB.why}`}; held on floor ${heldFloorB})`);
 
   // ---- 7. THE KILL SWITCH (FREEFALL_COUNTS = false — here the emulators' two-way flip): judged, WOULD COUNT, NOTHING written
   await counted(g2b.code, g2b.m, 90000);   // (the cut run's own count lands first — never inside the snapshot below)

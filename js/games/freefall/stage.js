@@ -60,8 +60,7 @@ export const WHIP_MS = 420;
 export const RESUME_TRIES = 3;
 /** a press this soon after a restart starts nothing (the second tap of a double tap on PLAY AGAIN) */
 export const RESTART_GUARD_MS = 350;
-/** THE WAKE WITHOUT FRAMES (Dec 16): on screen with no animation frame for NOFRAME_MS → the run steps from a timer, every WAKE_EVERY_MS;
- *  a gap past NOFRAME_LONG_MS was no frame at all (the first frame after it is not a HITCH) */
+/** THE WAKE WITHOUT FRAMES (docs/freefall.md) */
 export const NOFRAME_MS = 250, WAKE_EVERY_MS = 125, NOFRAME_LONG_MS = 1000;
 
 /** a button that acts on its own press + lift (never a click), and is never a drag on the tower */
@@ -349,6 +348,11 @@ export function createStage(app0, o = {}) {
     for (let k = 0; k < SLICES; k++) if (kindAtTick(fl, k, run.nl, run.R) === kind) { const d = angDiff(sliceStart(k) + 170, p); if (bestD == null || Math.abs(d) < Math.abs(bestD)) bestD = d; }
     return bestD == null ? 0 : -bestD;
   }
+  function hasKind(kind) {
+    const fl = floorNow(run);
+    for (let k = 0; k < SLICES; k++) if (kindAtTick(fl, k, run.nl, run.R) === kind) return true;
+    return false;
+  }
   function live(ts) {
     starting = false; stage.classList.remove('is-starting'); stage.classList.add('is-live');
     soundsBtn.hidden = true; note.hidden = !runNote; H.edge(0); H.check();
@@ -395,7 +399,8 @@ export function createStage(app0, o = {}) {
   /** … stage.js#99 (docs/freefall.md) */
   function autoTurn(T) {
     const a = hook.auto, n = Math.max(1, Math.min(4, T - autoTick)), lim = 90 * n;
-    let want = gapTurn(a === 'red' ? RED : a === 'safe' || (a === 'play' && run.fl !== 'bounce') || (a === 'smash' && run.blaze) ? SAFE : GAP);
+    // ('red' on a floor with NO red takes the gap down — docs/games/passes/freefall-wake.md)
+    let want = gapTurn(a === 'red' ? (hasKind(RED) ? RED : GAP) : a === 'safe' || (a === 'play' && run.fl !== 'bounce') || (a === 'smash' && run.blaze) ? SAFE : GAP);
     // (F3B — 'play' never turns ACROSS red: if the gap is further … stage.js#41
     if (a === 'play' && !run.blaze) {
       const fl = floorNow(run), reach = 90 * Math.max(0, run.nl - T), dir = want < 0 ? -1 : 1;
@@ -618,7 +623,7 @@ export function createStage(app0, o = {}) {
     if (match && t0 != null && o.matchT0) { const T = o.matchT0(); if (T != null && Number.isFinite(T) && Math.abs(T - t0) > 250) t0 = T; }   // (a real jump only — never the server offset's own jitter)
     if (held && !countAt && !o.heldWait) startCount();
     if (glDown) { clearTimeout(lostTimer); lostTimer = 0; rebuild(); }
-    catchUp();   // (THE WAKE WITHOUT FRAMES: the run is where the clock says NOW — a slept run that is OUT is OUT — before any frame comes)
+    catchUp();   // (THE WAKE: the clock's run NOW, before any frame)
   }
   // F4A — a hold's way back went on WITHOUT its stamp (the … stage.js#66
   function unstampedNow() { try { runNote = `${o.onUnstamped() || ''}`; setNote(runNote); note.hidden = !runNote; } catch { /* the view's own business */ } }
@@ -638,7 +643,6 @@ export function createStage(app0, o = {}) {
     }, () => {});
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { wakeOn(false); hide(); } else { show(); rz(); wakeOn(true); } }, sig);
-  // (THE WAKE: a page brought back without a visibility change — a bfcache return, a window focused — catches up at once too)
   window.addEventListener('pageshow', () => catchUp(), sig); window.addEventListener('focus', () => catchUp(), sig);
 
   // ---- the moments of a batch of events → the HUD (the sounds: sounds.js#cuesOf)
@@ -756,11 +760,7 @@ export function createStage(app0, o = {}) {
   }
   let raf = 0, last = 0, frameN = 0, prevWork = 0;
   const frames = new Float32Array(600); let frameK = 0;
-  // THE WAKE WITHOUT FRAMES (Dec 16 — docs/freefall.md "THE WAKE WITHOUT FRAMES"): the RUN steps on the CLOCK, never on the picture. A page on
-  // screen can get NO animation frame for many seconds (THE LID PASS: a Chromebook's lid opened — ~20 s; an iPhone unlocked): the run, its
-  // proof chunks, a slept run's OUT (S15) and the match's end then come from a TIMER — `advance` is the run's own step, the frame loop's
-  // and the timer's alike (stepTo / settle never step a tick twice: the engine's run.t is the ONE last stepped tick); the frame draws
-  // only. Back on screen (visible · pageshow · focus) the step runs AT ONCE, before any frame. The timer never runs while hidden.
+  // THE WAKE WITHOUT FRAMES (docs/freefall.md): the run steps on the clock — `advance` = the frame's step AND the no-frame timer's
   let frameAt = 0, wakeT = 0, wakes = 0;
   function advance(now) {
     let tau = FIRST;   // (THE OPENING: the ball rests on floor 0)
@@ -781,7 +781,6 @@ export function createStage(app0, o = {}) {
         tau = Math.max(0, (now - t0) / TICK_MS);
         if (!isOver(run) && !spect) {
           const T = Math.floor(tau);
-          // (THE WAKE: a frame stamped a moment BEFORE the timer's last step — an arrow key's tick is never counted twice)
           if (keyDir) { for (let t = Math.max(keyTick + 1, T - 3); t <= T; t++) owed += keyDir * KEY_SPIN; }
           if (T > keyTick) keyTick = T;
           if (hook.auto) autoTurn(T);
@@ -809,7 +808,6 @@ export function createStage(app0, o = {}) {
     return tau;
   }
   // F4B — THE MATCH: the world's tick runs on past my own end → … stage.js#80
-  // (THE WAKE: the rivals' ghosts + the rail's rows step with the run — the frame's or the timer's; → mR0 · mTauD · mLead, no garbage a frame)
   let mR0 = null, mTauD = 0, mLead = 0;
   function matchStep(now, tau, over, lead) {
     let R0 = run, tauD = over ? run.end : tau;
@@ -828,14 +826,12 @@ export function createStage(app0, o = {}) {
     ghostsFrame(now, tauW, R0, tauD, lead);
     mR0 = R0; mTauD = tauD; mLead = lead;
   }
-  /** THE WAKE: the run caught up to the clock NOW — no frame needed (back on screen · the timer while no frame comes) */
   function catchUp() {
     if (gone || document.visibilityState === 'hidden') return;
     const now = performance.now(), tau = advance(now);
     if (match && t0 != null) matchStep(now, tau, isOver(run), 0);
     wakes++;
   }
-  /** … the timer: on screen and no frame for NOFRAME_MS → the step (a frame that comes after a long gap is not a HITCH: the page had none) */
   function wakeTick() {
     if (gone || document.visibilityState === 'hidden') return;
     const gap = performance.now() - frameAt;

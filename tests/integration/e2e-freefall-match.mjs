@@ -580,9 +580,10 @@ async function partB() {
   // (THE WAKE pass, Dec 16 — match1's red "nothing scrolls": DANA's podium read 900 ms after it came showed MORE BELOW + a card's faint edge
   //  under the board — its slim cards (THE LIVE LANE's surface, ui/strip-board.js) still settling on a machine running 8 browsers; the next
   //  run, the same shared 2nd place, read 0. A fixed sleep raced the settle: the read waits for the podiums to SETTLE (≤ 8 s — one that still
-  //  scrolls then is a real overflow, red, with the DIAG below), the time it took noted)
-  const tSet = Date.now(), settled = await until(async () => (await all(I, p => p.evaluate(() => { const f = document.querySelector('.ff-final .final'); return f ? f.scrollHeight - f.clientHeight : 99; }))).every(v => v <= 1), 8000, 150);
-  note(`the 8 podiums ${settled ? `settled (no scroll) ${Date.now() - tSet} ms after the read began` : 'did NOT settle in 8 s'}`);
+  //  scrolls then is a real overflow, red, with the DIAG below), the time it took noted. SETTLED = every board's 3 rows painted (they come from a
+  //  lazy kit — read at once, a board can still be empty) AND no scroll)
+  const tSet = Date.now(), settled = await until(async () => (await all(I, p => p.evaluate(() => { const f = document.querySelector('.ff-final .final'); return f && f.querySelector('.final-eb.has-rows') && f.querySelectorAll('.final-eb .eb-list li').length === 3 ? f.scrollHeight - f.clientHeight : 99; }))).every(v => v <= 1), 8000, 150);
+  note(`the 8 podiums ${settled ? `settled (the board's 3 rows in, no scroll) ${Date.now() - tSet} ms after the read began` : 'did NOT settle in 8 s'}`);
   const pod = await all(I, p => podiumOf(p, NAMES.slice(0, N)));
   const want = J.st.map(r => NAMES[uids.indexOf(r.uid)]).join(' ');
   // (F5B — THE FINAL SHAPE: THIS MATCH's TOP 3 on every phone, in the ranking's order; a player 4th or lower reads "YOU · 5TH · 49 FLOORS")
