@@ -49,6 +49,7 @@ import map); the RULES are a pure engine that never knows about it.
 | ENDLESS — COURSE RULES v3 | Dec 2 2026 | `docs/games/passes/jaywalk-endless.md` | a RULES CHANGE (`jw/{match}/{uid}/cv` may be 3): no clock in a match or the daily — a run ends only at its own out · THE MOTHERSHIP a flyby (its card to everyone still in) · THE CEILING 30:00 · THE FAR LINE · "ENDLESS" below |
 | DAY SHADOWS — BAKED + FAKE | Dec 12 2026 | `docs/games/passes/jaywalk-shadows.md` | a VIEW only: the sun's depth pass GONE by day (the lab's `&shadow=real` keeps it for the A/B) — every day shadow = the contact shadow + THE SUN's SWEEP (each prop's silhouette profile measured once at load; the movers a soft patch) in the ONE shadow batch: "THE SHADOWS" below. No rules change |
 | THE LOCKDOWN — THE SERVER REVIEW's JAYWALK ITEMS (B4 · C2 · C3 · C4 · D6) | Dec 15 2026 | `docs/games/passes/jaywalk-lockdown.md` | a RULES CHANGE (RE-PUBLISH): THE LOCK 35 min · A MATCH ID STAMPED ONCE (`rooms/{CODE}/pm`) · no jw chunk after its end · THE CHUNK CEILING on the solo path · "live" from THE REPLAY · THE DAILY WRITE BOUND (2,400 × 200) — "THE LOCKDOWN" below; gameplay, courses, the look unchanged |
+| THE TALL SCREEN — NO BLACK BAND IN THE HOME-SCREEN APP | Dec 15 2026 | `docs/games/passes/jaywalk-tall.md` | a VIEW only: the stage runs to the screen's foot in a home-screen app laid out short (100lvh in the standalone mode + `tall.js#fillStage`) · the night blackout = a soft purple VEIL (one sheet, its front faded in) over a ground that keeps a trace of itself — never a flat-black slab under a hard line: "THE TALL SCREEN" below. No rules change |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -939,6 +940,9 @@ course / engine / replay / logic / director / tuning / versions + the server's j
 ### THE FOURTH OF JULY — `fireworks.js` kind `july4`: the eve's rate, the palette #ff3b4a · #ffffff · #3a7bff, the finale 22:00–22:05 local; fetched on the day only.
 ### THE BOTTOM BAND — `css .jw-blackout` 17 % → 5 % · `camera.js#wallSeen`: the wall is DRAWN up to 1.7 lanes lower while it rests at its 5-lane leash (it lay across the screen's
 foot), and exactly where the rules have it from 2.5 lanes behind the kid: what can catch him is never drawn late. The camera is untouched.
+  **EVERY PHONE HEIGHT (THE TALL SCREEN, Dec 15 — "THE TALL SCREEN" below):** SEASONS 2 checked the wall held at its leash (5) — a steady run sits
+  at 3–5, and there the blackout was still a flat-black slab under a hard line; and a home-screen app laid out short left the screen's foot black. Both fixed;
+  `tests/integration/jaywalk-tall.mjs` checks every phone height (402 × 874 · 440 × 956 · 393 × 852 · 430 × 932 · 375 × 667), the start + mid-run, day + night.
 ### THE CHECKS — `tests/jaywalk-seasons2.test.mjs` · `jaywalk-seasons2.mjs` (the look shots, `--only= --sizes= --tier=`) · `jaywalk-arrival-tap.mjs` (THE AREA-ARRIVAL CHECK; `AT_DATE` `AT_TIER` = the speed
 check) · `jaywalk-held.mjs` (a held run's end screen) · `JW_DAY=<date>` on the E2Es.
 ### A HELD RUN — `api/report.js#credit` marks the held player's OWN outcome (`hd: 1`, kept with the result: a resend reads it too); `victory.js` shows YOUR SCORE IS BEING CHECKED under
@@ -2183,7 +2187,8 @@ screen-relative** (up = the next lane, left / right = sideways, down = back — 
   turn is about the kid: he stands in the same place either way. The horizon stays level (a yaw, never a roll): the skyline band still
   reads as a horizon — its picture sits a step over in the turned view and slides against the follow.
 - **THE FRAMING**: the kid's feet **62 % down** the screen on every screen shape (`CAM.kidAt` — the aim is solved per shape); **3–4 lanes
-  clear behind him**, ≈ 6 to the screen's very foot (SEASONS 2 — THE BOTTOM BAND: the fade is the last 5 % alone, the lanes run to it) → THE BLACKOUT is seen climbing before it bites (the
+  clear behind him**, ≈ 6 to the screen's very foot (SEASONS 2 — THE BOTTOM BAND: the fade is the last 5 % alone, the lanes run to it; THE TALL SCREEN: on
+  every phone height, the home-screen app's full window too — the stage runs to the screen's foot, the blackout a soft veil) → THE BLACKOUT is seen climbing before it bites (the
   owner's brother: you see it coming). ≈ 12 lanes ahead at ZOOM 8. The lane count sits over the skyline; nothing covers the play.
 - A ZOOM / ANGLE change eases (`EASE_MS.set` 170 ms); the far plane + the fog follow the rig's scale; a closer zoom lays fewer lanes.
 - Tests: `tests/jaywalk-camera.test.mjs` (the numbers, every screen shape, the follow's clamp + ease, the turn, PURE) +
@@ -2580,6 +2585,27 @@ banner's REAL entrance warmed (`.is-warm-anim`, unseen; again once the fonts lan
 ### THE CHUNK CLOCK ON SLOW PHONES (Group 4 — `tests/integration/e2e-jaywalk-clock.mjs`; the 30:00 runs: the pass log)
 - Real pages at 4× / 6× CPU (a solo run with 20 s of no signal · one LOCKED 60 s · a 3-phone match with a phone locked 60 s · a daily
   try) and a scripted 30:00 match + daily try: none refused, every one counted, the replay = the live run — the numbers in the pass log.
+
+## THE TALL SCREEN (Dec 15 — the owner's iPhone 16 Pro, the home-screen app, night; the decisions `docs/games/plan.md` "JAYWALK — THE TALL SCREEN"; the pass log `docs/games/passes/jaywalk-tall.md`) — a VIEW only: no course, hit, tuning, proof or server change; REPLAY = LIVE untouched; the camera, its zoom + the kid's place untouched
+The owner: the bottom ~20 % of the screen FLAT BLACK below a HARD EDGE under the fog, all run. TWO causes, both fixed:
+- **THE SHORT PAGE (the layout):** the stage was `position: fixed; inset: 0` — the box iOS can lay out SHORT of the screen in a home-screen app
+  (the known fault — THE DEAD BAND, `ui/end-board.js#shortBy`); the city's own canvas is `100lvh` and never showed it. Now: in the standalone
+  display mode the stage is `100lvh`, anchored at the top (css `.jw-stage`, as `.nd-scene.nd-lvh` — no bars in an app, so the kid's place is the
+  same); where even that falls short, `tall.js#fillStage` sets the SCREEN's height (`.jw-full` + `--jw-vh` — `stageShort` PURE: an upright iPhone
+  in the app, the page under the status bar, a gap of 8 pt … 30 % of the screen), measured at the mount + a resize (+ 600 ms), never in a frame.
+  A Safari tab: untouched.
+- **THE BLACKOUT AT A STEADY RUN'S DISTANCE (the scene):** a steady run keeps the wall 3–5 lanes behind (SEASONS 2 held it at 5). Behind the
+  edge the night's ground went to 5 % of itself and a 0.93-black BOX lay over it — its straight front edge = THE HARD LINE, under it = THE SLAB.
+  Now: **THE VEIL** (`night.js#VEIL`) — ONE flat sheet at the box's old top (2.5 up: all the camera ever saw of it), its front `front` 1 lane
+  behind the drawn wall FADING IN over `ramp` 2.6 lanes (a 128-texel alpha map) to `nightA` 0.78 of a deep purple `0x0b0718`; the ground under
+  the blackout = a deep purple + 30 → 16 % of itself (deepening over lanes 1.5 … 6 behind the edge, `night-fx.js`); the screen's edge gradient
+  in the veil's purple, never pure black. By day: the fog bank's white sheet, solid from its front (the lip stands on that edge) — a 1-px white
+  map swapped in (never a map added / removed: no new program). One mesh, one draw, as the box; no per-frame garbage (positions only).
+- **THE CHECK:** `tests/integration/jaywalk-tall.mjs` (`kit/jaywalk-foot.mjs`: a FLAT-BLACK row = ≥ 97 % of its pixels near-black; a BAND = a
+  run of them ≥ 1.5 % of the screen; a HARD EDGE = the light falling into one within 6 px) — `short` (the stage + canvas to the screen's foot
+  in an emulated home-screen app laid out short: a LAYOUT check — Chromium never paints past its window) · `lab` (every size, day + night, the
+  start + mid-run, the wall 2.5 · 3.5 · 5 behind) · `run` (the real game at 402 × 874, a steady bot past lane 60, a frame every 0.7 s). Red on the
+  old code (the pass log). `tests/jaywalk-tall.test.mjs` = the pure parts + the wiring.
 
 ## THE RULES FROM CLAUDE.md (moved Nov 18)
 DAILY A made room in CLAUDE.md (its 40 KB cap) for DAILY BEST's line: these two lines moved here VERBATIM; CLAUDE.md keeps a short pointer each.

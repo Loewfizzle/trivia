@@ -1213,6 +1213,10 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   own node) → NEW BEST → HOP AGAIN ×4 (**`HOP_AGAIN_MS`** = the tap → a course ready to hop) → a forged log refused → BACK TO THE CITY.
   `--perf` = the REAL view at 390 × 844 @3 under a 4× CPU throttle, the bot playing (it hops again when a run ends), 7 s a tier: `PERF`
   rows (fps · frame · p95 · worst · work · draw calls).
+- **THE TALL SCREEN (Dec 15):** `node tests/integration/jaywalk-tall.mjs "<chromium>" [outDir] [--only=short,lab,run] [--tag=after]` (the emulators +
+  `serve.mjs --emu`; ~10 min) — no black band at the screen's foot on every phone height: `short` (an emulated home-screen app laid out short — the
+  stage + canvas to the SCREEN's foot; a layout check) · `lab` (5 sizes × day / night × the start + mid-run, the wall 2.5 · 3.5 · 5 behind) · `run`
+  (the real game at 402 × 874, a steady bot past lane 60, a frame every 0.7 s; its shots → outDir). The foot reader: `kit/jaywalk-foot.mjs`.
 - The view's test hook `window.__jwGame` (`state()` · `hop` · `bot(on)` · `setTier(t)` · `frames()` / `cost()`) exists ONLY on a local
   emulator page (`localhost` + `?emu`) — never on the live site.
 - The lab check: `--h3` = H3's three shots only (the water + the logs, a car from behind, the truck); its camera-default checks are now
