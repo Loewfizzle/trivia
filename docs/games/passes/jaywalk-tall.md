@@ -100,3 +100,7 @@ colour): they pin the new values now — the look this pass changes on purpose.
    (water, logs, cars) and go darker toward the foot. Darker / lighter = one number (`night.js#VEIL.nightA`); the old look was 0.93 black over 5 %.
 3. Named, not asked: by DAY nothing changed (the fog bank was never black; its white sheet + lip as before) · the edge gradient's last 5 % is the
    veil's purple now, not black · /jaywalk-lab (a Safari page) is not wired to the stage fill · the comment blocks moved to jaywalk-notes.md.
+
+## THE CLOUD
+The tagged push (238f3a5d): **tests GREEN** (rules + /api + smoke · unit + whole-match simulations 5 / 5 — run 49728632664) · **the deploy watch
+GREEN** · harbor skipped (a `ci` push; no city file touched). Live at 238f3a5d.
