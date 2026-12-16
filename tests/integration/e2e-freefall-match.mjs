@@ -66,9 +66,11 @@ const diver = p => p.evaluate(() => { clearInterval(window.__dv); window.__dv = 
 /** OWN HANDS (THE TWO REDS, Dec 16 — the cause of [3 host change]'s + [4 lock + signal]'s intermittent reds): test phones that all play ONE
  *  hand on ONE tower land alike — the same floor at the same tick, 30 landings in a row — and THE SERVER's COPYCAT (api/_lib/freefall.js#isCopy,
  *  the server's alone: the host's podium can never know it) rightly refuses the later node 'copy'. A real room never lands alike; here each
- *  phone gets a hand of its OWN: 'play' with its own number of extra bounces a floor — phone 0 none · 1 one on every floor · 2 one on every 2nd ·
- *  3 one on every 3rd — so no two phones ever fall at the same pace (in step for a few landings at the most, never 30; never 90 % alike). */
-const own = (p, k) => p.evaluate(k => { clearInterval(window.__dv); let fl = -1, b0 = 0; window.__dv = setInterval(() => { const S = window.__ffStage; if (!S) return; const r = S.result(); if (r.floor !== fl) { fl = r.floor; b0 = r.bounces; } const extra = k === 1 ? 1 : k === 2 ? (fl % 2 === 0 ? 1 : 0) : k === 3 ? (fl % 3 === 0 ? 1 : 0) : 0; S.auto = r.bounces - b0 >= 1 + extra ? 'play' : 'safe'; }, 40); }, k);
+ *  phone gets a hand of its OWN: 'play' with an extra bounce on every k-th floor — phone 0 none · 1 every 3rd · 2 every 4th · 3 every 5th —
+ *  so no two phones ever fall at the same pace (in step for a few floors at the most, never 30 landings; never 90 % alike), each still well
+ *  ahead of the darkness (the slowest ~66 ticks a floor against its 120). The floor a hand STARTS on counts as bounced: back from a stand on
+ *  safe ground (part 4's lock), it takes the gap at once — as 'play' does. */
+const own = (p, k) => p.evaluate(k => { clearInterval(window.__dv); let fl = null, b0 = 0; window.__dv = setInterval(() => { const S = window.__ffStage; if (!S) return; const r = S.result(); if (fl === null) { fl = r.floor; b0 = -1e9; } else if (r.floor !== fl) { fl = r.floor; b0 = r.bounces; } const extra = k > 0 && fl % (k + 2) === 0 ? 1 : 0; S.auto = r.bounces - b0 >= 1 + extra ? 'play' : 'safe'; }, 40); }, k);
 /** THE SLOW ONE (the 3:00 cap): 'play', and a second on safe ground at every 8th floor — alive to the bell, never at THE BOTTOM before it */
 const pacer = p => p.evaluate(() => { clearInterval(window.__dv); let last = -1, stay = 0; window.__dv = setInterval(() => { const S = window.__ffStage; if (!S) return; const f = S.result().floor; if (f !== last && f % 8 === 0 && f > 0) stay = performance.now() + 1000; last = f; S.auto = performance.now() < stay ? 'safe' : 'play'; }, 40); });
 const hideShow = (p, hidden) => p.evaluate(hd => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hd ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
