@@ -53,6 +53,7 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | FREEFALL ENDLESS | Dec 1 2026 | `docs/games/passes/freefall-endless.md` | THE DEEP ROW (every mode endless) · THE TRENCH RAMP past 360 (the far gap · red round the gap · faster moving red) · THE CEILING 30:00 · the match settles at the last out · the daily's try names its set · the clock gone · THE BOTTOM a pass-through moment · HOW TO PLAY's line · a held run says YOUR SCORE IS BEING CHECKED |
 | FREEFALL LONE ROOM | Dec 2 2026 | `docs/games/passes/freefall-lone-room.md` | TRUSTED SCORING — A RUN ALONE IN A ROOM: a match where only one player played → the proven run = a proven SOLO run (the board, THE AVERAGE, the cards; no win); THE HOLD + THE DAILY CEILING still apply; JAYWALK + HIGH RISE too |
 | THE TWO REDS + THE CAP | Dec 16 2026 | `docs/games/passes/freefall-reds-cap.md` | the two intermittent e2e-freefall-match reds found + fixed at their causes (both the TEST's: S15's page clock set back with no real time passing · the test phones' ONE hand → THE COPYCAT) · THE CAP (D6): a NEW run's proof ≤ 8,000 chunks × 200 characters in the rules AND the judge, a run stored before CAP_AT read as before |
+| THE WAKE WITHOUT FRAMES | Dec 16 2026 | `docs/games/passes/freefall-wake.md` | a page ON SCREEN that gets no animation frame (THE LID PASS: a Chromebook's lid opened — ~20 s; an iPhone unlock) never moved the run: the run's step split from the picture (`stage.js#advance`), run by a TIMER while no frame comes + AT ONCE on the wake — the proof chunks, a slept run's OUT (S15), the end on the clock · `tests/integration/kit/frames.mjs` (the frame gate) · `freefall-play.mjs --wake` |
 | THE TWO MATCH FIXES (in SIDEWAYS P5) | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | a match's rule set from an ALLOW-LIST (deep) + the host re-scores on the nodes' `rs` · Call the Winner: a refused row is OUT — "THE TWO MATCH FIXES" below |
 | FREEFALL CLOUD FIX | Dec 2 2026 | `docs/games/passes/freefall-cloud-fix.md` | the cloud /api job red since FREEFALL ENDLESS: two server.test fixtures built nodes naming no set (= an old phone's classic run, refused in a deep match) — they name `rs` now, as a phone does · the JAYWALK cases' `cv: 2` nodes, due red at v3 (Dec 3 09:00 UTC), move the v3 switch past themselves · no game code changed |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
@@ -1084,7 +1085,7 @@ FREEFALL stays HIDDEN; THE SWITCH stays OFF. No rules-file change.
   `row.gone` (lost > `ghosts.js#LOST_GONE_MS` 2 s) out of the count + LAST ONE STANDING, the leader the deepest one HEARD · **S8** not in
   the room's solo run → "PLAYING — WAIT FOR THE REMATCH" (`stage.js#block`), BACK → `setState({ quit })` for a non-host · **S9** the
   podium's plain list when the shared block has no rows (`view.js#plainList`) · **S15** `show()` anchors a match's tick 0 again from the
-  server's time (`o.matchT0`).
+  server's time (`o.matchT0`) — and since THE WAKE WITHOUT FRAMES (Dec 16, below) steps the run there AT ONCE, before any frame.
 - **THE FINISH CARD ZOOMED IN** (`shot.js` `SHOT_ZOOM.made` · `stagingOf().party`): the ball + its gold ring big, the celebration kept in
   the staged frame · **LAST ONE STANDING** in two lines, the dot ending the first.
 
@@ -1256,6 +1257,23 @@ already controls, `sw.js` itself asks `/api/time` at a navigation — ONE DEPLOY
 - `?seed=` (the same tower every restart) · `?mode=solo|match` · `?fps=1` · RESTART (the top-right corner, always; + the end card's).
   The mode switch + the seed are off the screen while a run is live (a thumb at the foot is a drag). Hiding the tab = no pause: the
   darkness ends the run.
+
+## THE WAKE WITHOUT FRAMES (Dec 16 — `docs/games/passes/freefall-wake.md`; the owner: `docs/games/plan.md` "FREEFALL — THE WAKE WITHOUT FRAMES")
+- **THE CLOCK IS THE TRUTH, FRAMES OR NOT:** the RUN steps on the clock, never on the picture. `stage.js#advance(now)` is the run's whole
+  step — the 3 · 2 · 1 of a hold's way back, the moves owed (a finger, an arrow key, the checks' hand), `stepTo` to the clock's tick, the
+  events → the moments + the sounds + the scene, `handOn`, `o.onFrame` (the cartridge's PROOF CHUNKS), `o.onOver` (the END written), the
+  end card — and the frame loop runs it before it draws (`frame` = advance + the picture). A match's rivals + the rail's rows step with it
+  (`matchStep`).
+- **NO FRAME → A TIMER:** on screen and no animation frame for `NOFRAME_MS` (250 ms) → `wakeTick` runs the same step every
+  `WAKE_EVERY_MS` (125 ms) until frames come back; the first real frame only draws (nothing is stepped twice: the engine's `run.t` is the ONE
+  last stepped tick — `stepTo` / `settle` never go back; an arrow key's tick only goes forward). A gap past `NOFRAME_LONG_MS` (1 s) was no
+  frame at all — the first frame after it is not a HITCH. The timer NEVER runs while the page is hidden (`visibilitychange` stops / starts it).
+- **BACK ON SCREEN = AT ONCE:** `show()` (visible) — after S15's re-anchor of a match's tick 0 and a hold's 3 · 2 · 1 — runs `catchUp()`
+  before any frame; `pageshow` + `focus` do too. A slept run that the clock says is OUT is OUT at that moment, its `e` written (THE LID
+  PASS's scene: the run "still falling" for 20 s with no frame, so the room waited IDLE_OUT + DROP_WAIT and THE RUN HOLD kept the phone).
+- **Unchanged:** no HTML changes in a fall (the timer runs the frame's own step — no new page write), no write beyond what the engine already
+  sends, the rules / the judge / REPLAY = LIVE. Proven: `e2e-freefall-match` 4 (a2) + (c), `e2e-freefall` 6, `e2e-freefall-daily`'s
+  pause, `freefall-play.mjs --wake` — each red on the code before (the frames held by `tests/integration/kit/frames.mjs`'s GATE).
 
 ## THE MATCH (F4B — 2 … 8 players; HIDDEN: a room THE OWNER hosts; `match.js` · `director.js` · `view.js` · `stage.js` · `matchhud.js`; HIGH RISE's match is the pattern, JAYWALK's start number for number)
 ONE ball each down the SAME tower. **Only the host starts** (the console's gate: the owner's phone while the game is being built), **2 minimum**,
