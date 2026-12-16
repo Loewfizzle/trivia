@@ -1818,3 +1818,29 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   move (THE RUN HOLD) with a run it can never drive; the cause is named + fixed, never a longer wait, a retry or a skipped check.
 - **NO RED IS EVER CARRIED:** reproduced locally first (a guest launched without WebGL), then proven 20 / 20 + the normal smoke + SIDEWAYS's
   match E2E; a permanent test keeps the no-WebGL guest's return to the room in the cloud's run.
+
+### SIDEWAYS — THE DISTRICTS (Dec 16) (look only + THE TUNNEL CITY + THE SOFT LIGHTS — the owner's brief; the pass: docs/games/passes/sideways-districts.md)
+- **LOOK ONLY:** the road, traffic, speed, scoring, the engine + the judge are UNTOUCHED — rule set v12, every existing replay identical, no
+  board reset, the daily untouched. **THE FAIRNESS RULE:** the road, the cars, the barrier + the lane markings keep their colours +
+  readability in EVERY district — only the sky, skyline, fog, roadside + the light play change; no district may ever make traffic harder to read.
+- **THE ORDER (by stage, ~10 corners a stage):** DOWNTOWN (stages 1–5, today's city) → THE DOCKS (6–10: cranes, stacked containers, glowing
+  water) → THE DESERT HIGHWAY (11–15: mesas, a big moon by night / a hot sun by day) → THE STORM (16–20: rain streaks, slow lightning) →
+  THE TUNNEL CITY (21+, THE FINAL DISTRICT: no loop back — a run past it stays inside, its light colours shifting each stage). It matches the
+  difficulty: the chase peaks in the Desert (stage 14), the top speed in the Storm (18), the traffic in the Tunnel City (26).
+- **THE MOMENT:** each change happens on a GEAR UP bridge (the doorway): the district's name big (GEAR UP's text style — "THE DOCKS"), the
+  sky + fog crossfading to the new look; nothing slows down.
+- **THE TUNNEL CITY (the showpiece — only the best players see it):** a GRAND ENTRANCE at stage 21 (the road dives into a huge glowing
+  portal mouth, the name + a light flare); NEON RINGS racing past overhead; light strips along the walls pulsing gently to the music's beat,
+  their colour shifting each stage; the player's headlights + the cop's red / blue lighting the walls; a short TUNNEL ECHO on the engine +
+  siren while inside; WINDOWS TO THE CITY — the wall opening for a second onto the neon skyline. **NO STROBING:** every pulse slow + smooth.
+- **BRAGGING:** the end card gets one line "REACHED THE DESERT" (the furthest district); the share carries it inside THE BIG FIVE's
+  one-stat-line rule (e.g. folded into the stat line) — the pass names the call.
+- **THE SOFT LIGHTS (the owner, Dec 16: "they're cut off like by a horizontal line — it needs to diffuse more"):** the cop's red / blue
+  light-bar glows + their road spill, and the night headlight beams, end in hard lines (cars.js LAMP_F: the beam is brightest at its quad's
+  near edge, so it starts as a line; the flat glow quads are cut where they meet the car body / road / barrier). Every light fades to
+  nothing at ALL its edges and is never clipped by what it touches (additive, no depth cut), with a soft second halo so it blooms —
+  night = a big soft bloom, day = subtle. THE CLOSING GLOW (the screen's bottom edge) checked on screen too.
+- **ASSETS:** the skies are Grok's (Downloads\NEON\sideways-districts\, credits.txt) — Poly Haven + ambientCG, CC0; the rain "Ambience,
+  Rain, Heavy, A.wav" by InspectorJ (www.jshaw.co.uk) of Freesound.org, CC BY 4.0 — credited. NEVER an .exr or a backup sky in the repo
+  (646 MB) — only the chosen .jpg skies, cropped to what an upright phone shows (the horizon + up), sized like today's skies, encoded as
+  .webp like them.
