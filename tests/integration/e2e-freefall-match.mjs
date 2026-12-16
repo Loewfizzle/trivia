@@ -63,6 +63,12 @@ const hand = (p, a) => p.evaluate(x => { clearInterval(window.__dv); window.__dv
 /** THE DIVER: the gap whenever it is in reach before the next landing, else 'play' (safe ground, then its gap). The plain 'gap' hand dies
  *  on red in THE DEEP (floors 148 … 195 in three tries on the test page); this one reaches THE BOTTOM in ~70 s. */
 const diver = p => p.evaluate(() => { clearInterval(window.__dv); window.__dv = setInterval(() => { const S = window.__ffStage; if (!S) return; const ms = S.msToLanding(); if (ms == null) return; S.auto = Math.abs(S.toGap()) <= 85 * Math.max(0, ms * 60 / 1000 - 1) ? 'gap' : 'play'; }, 8); });
+/** OWN HANDS (THE TWO REDS, Dec 16 — the cause of [3 host change]'s + [4 lock + signal]'s intermittent reds): test phones that all play ONE
+ *  hand on ONE tower land alike — the same floor at the same tick, 30 landings in a row — and THE SERVER's COPYCAT (api/_lib/freefall.js#isCopy,
+ *  the server's alone: the host's podium can never know it) rightly refuses the later node 'copy'. A real room never lands alike; here each
+ *  phone gets a hand of its OWN: 'play' with its own number of extra bounces a floor — phone 0 none · 1 one on every floor · 2 one on every 2nd ·
+ *  3 one on every 3rd — so no two phones ever fall at the same pace (in step for a few landings at the most, never 30; never 90 % alike). */
+const own = (p, k) => p.evaluate(k => { clearInterval(window.__dv); let fl = -1, b0 = 0; window.__dv = setInterval(() => { const S = window.__ffStage; if (!S) return; const r = S.result(); if (r.floor !== fl) { fl = r.floor; b0 = r.bounces; } const extra = k === 1 ? 1 : k === 2 ? (fl % 2 === 0 ? 1 : 0) : k === 3 ? (fl % 3 === 0 ? 1 : 0) : 0; S.auto = r.bounces - b0 >= 1 + extra ? 'play' : 'safe'; }, 40); }, k);
 /** THE SLOW ONE (the 3:00 cap): 'play', and a second on safe ground at every 8th floor — alive to the bell, never at THE BOTTOM before it */
 const pacer = p => p.evaluate(() => { clearInterval(window.__dv); let last = -1, stay = 0; window.__dv = setInterval(() => { const S = window.__ffStage; if (!S) return; const f = S.result().floor; if (f !== last && f % 8 === 0 && f > 0) stay = performance.now() + 1000; last = f; S.auto = performance.now() < stay ? 'safe' : 'play'; }, 40); });
 const hideShow = (p, hidden) => p.evaluate(hd => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hd ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
@@ -371,9 +377,10 @@ async function partA() {
   // =================================================================================================================================
   // MATCH 2 — a phone that LOCKS · a phone that DROPS SIGNAL · a REFRESH · a LATE JOINER
   section = '4 lock + signal';
-  await all(I, p => hand(p, 'play'));
-  // (the test phones' ONE hand on ONE tower lands alike — THE COPYCAT then rightly refuses one (the go-live's note): ALICE takes a bounce more first)
-  await hand(pages[0], 'safe'); await sleep(1300); await hand(pages[0], 'play');
+  // (the test phones' ONE hand on ONE tower lands alike — THE COPYCAT then rightly refuses one (the go-live's note). A bounce more first was not
+  //  enough: a lag in seconds rounds to whole bounces and two phones fell in step again — OWN HANDS: a pace of its own each)
+  await all(I, (p, i) => own(p, i));
+  await hand(pages[0], 'safe'); await sleep(1300); await own(pages[0], 0);
   await until(async () => (await all(I, floorOf)).every(f => f >= 4), 30000);
   // (a) CHARLIE's phone LOCKS for 3 s on safe ground: NO hold in a match — never PAUSED, the run goes on, he is back in time
   await hand(pages[2], 'safe'); await sleep(900);
@@ -385,7 +392,7 @@ async function partA() {
   const gh = (await state(pages[0])).hud.ghosts.find(x => x.uid === uids[2]);
   ok(gh && !gh.over && !gh.bad, `… on ALICE's phone his ghost is still in the match while he is away (floor ${gh && gh.floor}${gh && gh.lost ? ', not drawn — no news' : ''})`);
   await hideShow(pages[2], false);
-  await hand(pages[2], 'play');
+  await own(pages[2], 2);
   const c1 = await until(async () => { const s = await stg(pages[2]); return s.over || s.floor >= c0.floor + 3 ? s : null; }, 15000);
   ok(!!c1 && !c1.over && c1.holds === 0 && (await state(pages[2])).proven, `… back in time: the run went on behind the hidden page and goes on (floor ${c0.floor} → ${c1 && c1.floor}${c1 && c1.over ? ` — OUT: ${c1.cause}` : ''}), still proven`);
   // (b) BOB's phone DROPS SIGNAL for ~6 s while he plays on: the others never see him out; back, the queued chunks land together
@@ -436,7 +443,7 @@ async function partA() {
   let alive = !r1s.over;
   if (alive) {
     ok(r1s.entries >= rLog.log.length && r1s.floor >= r0.floor && r1.sent >= rLog.log.length, `… HIS RUN IS TAKEN BACK UP from his node: the ${rLog.log.length} moves of before replayed (floor ${r0.floor} → ${r1s.floor}), still falling`);
-    await hand(pages[1], 'play');
+    await own(pages[1], 1);
     const r2 = await until(async () => { const s = await stg(pages[1]); return s.over || s.floor >= r1s.floor + 3 ? s : null; }, 15000);
     const kA = await chunksOf(uids[1]);
     ok(!!r2 && !r2.over && kA > Object.keys(rNode.c).length, `… and goes on: floor ${r2 && r2.floor}, new chunks behind the old ones (${Object.keys(rNode.c).length} → ${kA})`);
@@ -484,7 +491,7 @@ async function partA() {
 
   // ---- 3. THE HOST's PHONE DIES mid-match: the next phone carries the match on to its `final`
   section = '3 host change';
-  await all(I4, p => hand(p, 'play'));
+  await all(I4, (p, i) => own(p, i));
   await until(async () => (await all(I4, floorOf)).every(f => f >= 3), 30000);
   const aFloor = await floorOf(pages[0]), t0 = Date.now();
   const hi = await H.killHost({ timeout: 60000 });
@@ -629,16 +636,22 @@ async function partD() {
   ok(!!grew, `… his run's chunks now come from the second tab (${c0} → ${grew ? Object.keys(grew.c).length : '?'}); the yielded first tab sends nothing more (proven ${oldW.proven})`);
   await pages[1].close(); pages[1] = tab2;
   // ---- S15 THE CLOCK AFTER A LOCK: CHARLIE's phone locks on safe ground and its PAGE CLOCK sleeps 20 s (iOS) — back, the ball is where
-  //      the match's clock says (the darkness has had him), never where it hung
+  //      the match's clock says (the darkness has had him), never where it hung. (THE TWO REDS, Dec 16 — the cause of the old intermittent
+  //      red: the test set the page clock 20 s back but let NO real time pass, so the match's clock had moved ~1 s; the run ended only when the
+  //      one frame already asked for on the OLD clock came after the show (20 s ahead of the new one) — a race. Now as iOS does it: the world
+  //      goes on 20 s while the page is away, THEN its clock is 20 s behind, the frames asked for on the old clock spent before it is back.)
   await hand(pages[2], 'safe'); await sleep(500);
   const s0 = await stg(pages[2]);
-  const dk0 = await pages[2].evaluate(() => { const e = window.__ffStage.events().filter(x => x.e === 'dark'); return e.length ? e[e.length - 1].floor : 0; }), tS = Date.now();
-  await hideShow(pages[2], true); await sleep(400);
+  const dk0 = await pages[2].evaluate(() => { const e = window.__ffStage.events().filter(x => x.e === 'dark'); return e.length ? e[e.length - 1].floor : 0; });
+  await hideShow(pages[2], true);
+  await sleep(20000);
   await pages[2].evaluate(() => { const real = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window); performance.now = () => real() - 20000; window.requestAnimationFrame = cb => raf(t => cb(t - 20000)); });
+  await pages[2].evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // (every frame asked for on the old clock has run — hidden: drawn none)
+  const sH = await stg(pages[2]), tS = Date.now();
   await hideShow(pages[2], false);
   const s1 = await until(async () => { const s = await stg(pages[2]); return s.over ? s : null; }, 3000, 50);
-  note(`DIAG S15: the darkness on floor ${dk0}, the ball on ${s0.floor} (${s0.floor - dk0} floors ahead) at the hide · ${s1 ? `out ${((Date.now() - tS) / 1000).toFixed(1)} s after` : 'not out'}`);
-  ok(!!s1 && s1.cause === 'dark', `S15 — 20 s of a SLEPT page clock on safe ground: back, the run is OUT at once (THE LIGHTS WENT OUT — ${s1 ? `${s1.cause} @${s1.floor}` : `still falling @${(await stg(pages[2])).floor}`}; floor ${s0.floor} before)`);
+  note(`S15: the darkness on floor ${dk0}, the ball on ${s0.floor} (${s0.floor - dk0} floors ahead) at the lock; still ${sH.over ? 'OVER (!)' : 'falling'} at tick ${sH.t} just before the show · ${s1 ? `out ${((Date.now() - tS) / 1000).toFixed(1)} s after the show, at tick ${s1.t}` : 'not out'}`);
+  ok(!sH.over && !!s1 && s1.cause === 'dark', `S15 — 20 s of a SLEPT page clock on safe ground: back, the run is OUT at once (THE LIGHTS WENT OUT — ${s1 ? `${s1.cause} @${s1.floor}` : `still falling @${(await stg(pages[2])).floor}`}; floor ${s0.floor} before)`);
   // ---- S6 (a) A DELIBERATE LEAVE: BOB leaves the room mid-run → his END is written at once (w: 'left')
   const b0 = await stg(pages[1]);
   ok(!b0.over, `BOB is still falling (floor ${b0.floor})`);
