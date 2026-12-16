@@ -21,7 +21,12 @@
 // P4D — `?streak=hot|fire|nuclear` (the lab + the test page — never a clocked run): HOT STREAK's look held at that level the whole run.
 import { h } from '../../ui/dom.js';
 import { createRun, resetRun, tick, step, copyCar, createCar, replay, resultOf, logOf, tuneOf, inputOf, ST_RUN, ST_OUT } from './engine.js';
-import { createBot, SKILLS } from './bot.js';
+// (THE HOLD + THE CAP — B3: the ghost bots (bot.js) are NEVER in a live page's module graph — loaded on demand only by the lab or a LOCAL test
+//  ghost's page (`o.testBot`): `botMod()` below; tests/sideways-no-bot.test.mjs fails if the cartridge's preload graph ever holds bot.js again)
+let BOTS = null;
+const botMod = () => (BOTS ? Promise.resolve(BOTS) : lazyImport(import('./bot.js'), './bot.js').then(B => (BOTS = B)));
+const isSkill = name => !!(BOTS && name && Object.prototype.hasOwnProperty.call(BOTS.SKILLS, name));
+const BOT_NAME = /^[a-z]{2,12}$/;
 import { createView, DRAWN, LOGO } from './view.js';
 import { loadCar, boxCar } from './car.js';
 import { loadProps, boxProps } from './props.js';
@@ -94,7 +99,7 @@ export function createStage(root, o = {}) {
   const forcedLook = q.get('look') === 'day' || q.get('look') === 'night' ? q.get('look') : '';
   // (a ghost drives: the lab's `?bot=` · the cartridge's checks on a LOCAL emulator page only — screen.js#testBot; never the live site)
   const BOT_DICE = 1 + Math.floor(Math.random() * 999983);
-  const botName = LAB && SKILLS[q.get('bot')] ? q.get('bot') : o.testBot && Object.prototype.hasOwnProperty.call(SKILLS, o.testBot) ? o.testBot : '';
+  const botName = LAB && BOT_NAME.test(q.get('bot') || '') ? q.get('bot') : o.testBot && BOT_NAME.test(o.testBot) ? o.testBot : '';   // (checked against bot.js#SKILLS once it is loaded — api.ready)
   const paint = LAB && /^[0-9a-f]{6}$/i.test(q.get('paint') || '') ? `#${q.get('paint')}` : '#ff2fa0';
   const pinStage = LAB && /^[1-4]$/.test(q.get('stage') || '') ? Number(q.get('stage')) - 1 : -1;
   const pinTier = /^[0-2]$/.test(q.get('tier') || '') ? Number(q.get('tier')) : -1, pinDpr = int('dpr', 0), LIVE = LAB && q.get('live') === '1';
@@ -348,7 +353,7 @@ export function createStage(root, o = {}) {
     resetRun(R, seed, T_RUN || T);
     capped = false; watchI = -1; watchCar = null;
     for (let i = 0; i < RIVALS.length; i++) { resetGhost(RIVALS[i].G, seed, T_RUN || T); stopWatch(RIVALS[i].G); }   // (each ghost on its OWN ring, laid from the match's seed)
-    bot = PLAY ? playDriver(PLAY.ev) : botName ? createBot(botName, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null;   // (P4C: a page's ghost plans LITE — the full plan is the sim's)   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
+    bot = PLAY ? playDriver(PLAY.ev) : isSkill(botName) ? BOTS.createBot(botName, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null;   // (P4C: a page's ghost plans LITE — the full plan is the sim's)   // (P4B: a string seed — the cartridge's, a match's — takes this page's own dice: two phones' test ghosts never drive alike)
     N[ACC] = 0; shown = -1; meter.runSpikes = 0; meter.pending = false; result = null; wentOut = null;
     stut.n = 0; stut.worst = 0; stut.js = 0; stut.frames = 0; cN.fill(0); kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0);
     CK.fill(0); HT.fill(0); SH.fill(0); N[COUNT_END] = 0;
@@ -1118,7 +1123,11 @@ export function createStage(root, o = {}) {
     /** 7A — the LAB's hands: a ghost takes the wheel (`name` — a skill) or lets go of it (null) mid-run (the jump tests: the ace to the ramp, then a thumb) */
     // (THE LOCKDOWN CHECK: a TEST ghost's page too — `o.testBot`, a local emulator page only (screen.js / daily-run.js#TEST): the E2Es end a
     //  run on purpose (the wheel let go → the next bend) instead of waiting out a seed's long tail)
-    driver(name) { if (!LAB && !o.testBot) return; bot = name && SKILLS[name] ? createBot(name, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null; },
+    driver(name) {
+      if (!LAB && !o.testBot) return;
+      if (!name) { bot = null; return; }
+      botMod().then(() => { bot = isSkill(name) ? BOTS.createBot(name, typeof seed === 'number' ? seed : BOT_DICE, { lite: true }) : null; }).catch(() => {});
+    },
     pad(inp) { const was = padInp; padInp = inp === IN_LEFT || inp === IN_RIGHT ? inp : IN_NONE; if (padInp !== IN_NONE && was === IN_NONE) { if (state === 'run') IQS.press++; press(null); } else if (padInp === IN_NONE && state === 'run') armed = true; noteIn(); },
     /** P4B — the GL HUD off (the end screen over the picture) / on */
     hudOff(v) { hudOff = !!v; },
@@ -1167,6 +1176,8 @@ export function createStage(root, o = {}) {
     const OWN_MUSIC = o.music !== 'console';
     const mods = [lazyImport(import('../../audio/engine.js'), '../../audio/engine.js'), lazyImport(import('./sfx.js'), './sfx.js'), lazyImport(import('../../audio/music.js'), '../../audio/music.js'), OWN_MUSIC && !DRIVE ? lazyImport(import('../../audio/mood.js'), '../../audio/mood.js') : null, lazyImport(import('../../audio/sound-state.js'), '../../audio/sound-state.js'), lazyImport(import('../../audio/settings.js'), '../../audio/settings.js')];
     const sounds = Promise.all(mods).then(m => { [AE, SF, MU, MO, SS, ST] = m; if (OWN_MUSIC) AE.installAudio(); SF.fetchSounds(); return true; }, () => false);
+    // (THE HOLD + THE CAP — B3: a ghost's page only — the lab's `?bot=` / a local test ghost — loads the bots before its first run; never a live page)
+    if (botName) { try { await botMod(); } catch { /* no ghost: the page drives by thumb */ } }
     try { car = LAB && q.get('car') === 'box' ? boxCar() : await loadCar(); } catch { car = boxCar(); el.dataset.car = 'box'; }
     // THE ROADSIDE's models (the lamp, the sign's frame): plain stand-ins if they will not load — never a dead page
     try { props = await loadProps(); } catch { props = boxProps(); el.dataset.props = 'box'; }
