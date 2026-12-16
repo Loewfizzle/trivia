@@ -95,6 +95,11 @@ unconfigured the app behaves as it always did (no tags, no emblems, results wait
   count from a phone. `server.test.mjs` "FR7-A C1": the forgery on both paths, a real 2- and 8-player match paid by the formula.
 - The answer (`outcome`: XP gained + parts, rank from/to, personal bests, ranks before/after on the boards that changed) is stored
   in `results/{key}/o/{pid}`, so every phone gets its own, even the ones whose report arrived second.
+- **A CLAIM ABORTED BY THE OTHER PHONE'S SEAL IS NO 500 (SIDEWAYS — THE RED CLOUD, Dec 16):** the claim on `results/{key}` goes through
+  `report.js#claimTx`: two phones of one match reporting at once in ONE server process share its database client, and the claim-holder's own
+  `results/{key}.set(…)` (`done` / `retry`) aborts the other's claim still in flight (the SDK's `Error('set')`). That only means another
+  processor wrote the node: it is read as it stands and answered as a claim that did not commit (done → done + the phone's outcome ·
+  otherwise 425 busy). `server.test.mjs` "THE RED CLOUD" makes the race in one tick (a plain transaction: `Error('set')`; `claimTx`: done).
 
 ## Boards
 - Ids are database keys, so **dashes**: records `slip-dist`, `pulse-{song}-{diff}`, `prism-rush`, `overclock-std`, `cipher-score`,

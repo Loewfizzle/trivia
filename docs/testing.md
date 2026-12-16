@@ -587,6 +587,12 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   page's graph) · /api: server.test "SIDEWAYS — THE HOLD + THE CAP" + daily-sideways.test "THE SIGNATURE HOLDS A TRY" · rules.test "THE HOLD + THE
   CAP, D6". The signature's sweep: `Downloads\NEON\sideways-hold-cap\probes\sig-bots.mjs <repo> [--seeds=40] [--cap=300] [--match=1] [--rows]`;
   the biggest honest try: `cap-size.mjs <repo>`.
+- **SIDEWAYS — THE RED CLOUD (Dec 16 — `docs/games/passes/sideways-red-cloud.md`):** `e2e-sideways-nogl.mjs "<chromium>" [outDir]` — a
+  phone with NO WebGL follows its host from SIDEWAYS back to the room: two regular phones in a browser launched with `--disable-3d-apis`, each
+  round SIDEWAYS → the play phase past THE FIRST GO → the room back → the guest in the room within 15 s, holding no run, no GO left open.
+  `ROUNDS=20` default (≈ 5 min); the cloud job runs `ROUNDS=3` after the smoke. **A no-WebGL browser on purpose:** the launch flag
+  `--disable-3d-apis` (the kit passes a launch's `args` through); the smoke's `NOGL=1` runs the cloud's browser here — there three.js's own
+  "WebGL context could not be created" lines are COUNTED in a NOTE (an error only while the page can still make a context).
 - **SIDEWAYS — THE LOCKDOWN CHECK (Dec 13):** `e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily|hold [--base <a DAILY_TEST server>]`
   — THE CHUNK CLOCK on real pages (every page's socket watched for a refused write — `kit/chunk-clock.mjs#refusalWatch`; every proof node held
   against the rule read from the file) + member-only rooms; solo ≈ 8 min (three phones at once), room ≈ 3 – 7 min, daily ≈ 10 min. The unit
