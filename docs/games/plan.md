@@ -1779,3 +1779,11 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **D6** the daily try's write bound: chunks per try + bytes per chunk, from the biggest honest try measured (THE CEILING, the sharpest
   human-like bot, a dense-hop run) + a margin — refused at the server and in the rules (GLOW WORDS' pattern).
 - **The hard line:** an honest player is never refused — a slow phone, a locked phone that wakes, a 30:00 run — proven on real pages.
+
+### JAYWALK — THE TALL SCREEN: NO BLACK BAND IN THE HOME-SCREEN APP (Ben, Dec 15; the pass: docs/games/passes/jaywalk-tall.md)
+- (Dec 15) THE TALL SCREEN (the owner's iPhone 16 Pro, the HOME-SCREEN APP, night, Dec 15): the bottom ~20 % of the screen is FLAT BLACK
+  below a HARD EDGE under the fog, and it stays all run (not only at the start). SEASONS 2's bottom-band fix was checked at 390×844 /
+  430×932 / 375×667, not at the standalone app's full height. Fixed: ground under the whole screen on every phone height, the blackout a
+  soft fade.
+- **The hard lines:** a VIEW fix only (no course, hit, tuning, proof or server change; replay = live); the camera's angle, zoom and the kid's
+  place on screen stay as players know them; the blackout stays a clear "keep moving" warning — a soft fade, never a hard black slab.
