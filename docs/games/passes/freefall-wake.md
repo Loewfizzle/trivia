@@ -109,3 +109,9 @@ Commits: 7824ff2f (Step 0) · 0c65df8a (Group 0 — the reproduction) · 6b128a1
 c3383931 (Group 2 — THE LATE SHEET + the re-score of nothing) · cc2e750e (Group 2 (2) — the checks' hand + two stale checks + the comments) ·
 the tagged docs commit. Inbox: ✓ DONE marks + OPEN FOR BEN + a TO HIGH RISE + JAYWALK entry (their `scoredNow` does the same). Servers: this
 pass's emulators + both `serve.mjs --emu` stopped at the end (Ben's :5190 preview server left running).
+
+**THE CLOUD (53416810):** `tests` — unit + whole-match simulations 1–5 / 5 **green**; **rules + /api + smoke RED**: rules, /api and every
+server suite green, THE PAGES LOAD green, the smoke's seven games watched green, then after SIDEWAYS the GUEST never left its no-WebGL game
+screen for the room (15 s — e2e-smoke.mjs:220; the host did). The job's first red in 40 runs; not reproduced locally (smoke 38 / 38 twice, with
+WebGL). Not fixed in this pass — left OPEN as the next pass's GROUP 0 with its evidence (the inbox; `Downloads\NEON\freefall-wake\cloud-shots\`).
+`deploy-watch` green (deployed) · `harbor` skipped (a ci push).
