@@ -1807,3 +1807,8 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   honest input (a finger moving every tick) + a margin — never from typical runs, so the longest legal run always fits; anything over is refused.
 - **THE CAP STOPS NEW WRITES ONLY:** a run already stored before this pass (kept 7 days) replays exactly as before — RECOUNT DAILY RUNS, THE
   AVERAGE, the RELEASE of a HELD day, a room's podium — never refused after the fact.
+
+### FREEFALL — THE WAKE WITHOUT FRAMES (Dec 16 — the inbox entry "A MATCH PAGE THAT GETS NO FRAMES NEVER ENDS ITS RUN"; THE LID PASS's evidence; the pass: docs/games/passes/freefall-wake.md)
+- **THE CLOCK IS THE TRUTH, FRAMES OR NOT:** on wake (visible again), FREEFALL's run catches up to the match clock at once, whether or not the
+  browser draws a frame: the run steps forward from a timer when no frame comes, and a slept run that the clock says is out is OUT at once
+  (S15) — never "still falling" while the page waits for frames. View + timing only; the rules / judge / REPLAY = LIVE unchanged.
