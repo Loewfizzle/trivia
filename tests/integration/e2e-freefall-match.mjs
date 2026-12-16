@@ -28,6 +28,7 @@ const { gameStandings, END_WORDS } = await import('../../js/games/freefall/logic
 const { logFromChunks, chunkTimes } = await import('../../js/games/freefall/proof.js');
 const { goUids, stampOf, GO_WINDOW_MS } = await import('../../js/core/proof.js');
 const { callBonus } = await import('../../js/core/playlist.js');
+const { holdFrames, framesQueued } = await import('./kit/frames.mjs');
 
 const argv = process.argv.slice(2);
 const FAST = argv.includes('--fast') || process.env.FAST === '1';
@@ -397,6 +398,15 @@ async function partA() {
   await own(pages[2], 2);
   const c1 = await until(async () => { const s = await stg(pages[2]); return s.over || s.floor >= c0.floor + 3 ? s : null; }, 15000);
   ok(!!c1 && !c1.over && c1.holds === 0 && (await state(pages[2])).proven, `… back in time: the run went on behind the hidden page and goes on (floor ${c0.floor} → ${c1 && c1.floor}${c1 && c1.over ? ` — OUT: ${c1.cause}` : ''}), still proven`);
+  // (a2) THE WAKE WITHOUT FRAMES (Dec 16 — docs/games/passes/freefall-wake.md): CHARLIE's page is ON SCREEN but the browser draws NO frame for
+  //      3 s (THE LID PASS's Chromebook after the lid opened): his run still falls with the match's clock and its chunks still go up
+  const ffC = async () => Object.keys((await dbGet(`rooms/${code}/ff/${m2}/${uids[2]}/c`)) || {}).length;
+  await holdFrames(pages[2], true);
+  const fa0 = await stg(pages[2]), fk0 = await ffC(), tF0 = Date.now();
+  await sleep(3000);
+  const fa1 = await stg(pages[2]), fk1 = await ffC(), fq = await framesQueued(pages[2]), fT = Math.round((Date.now() - tF0) * 60 / 1000);
+  await holdFrames(pages[2], false);
+  ok(fq >= 1 && !fa1.over && fa1.t - fa0.t >= fT - 45 && fa1.floor > fa0.floor && fk1 > fk0, `THE WAKE WITHOUT FRAMES — 3 s on screen with NO frame drawn (${fq} asked for, none ran): the run went on with the clock (tick ${fa0.t} → ${fa1.t}, ~${fT} on the clock; floor ${fa0.floor} → ${fa1.floor}) and its chunks went up (${fk0} → ${fk1})`);
   // (b) BOB's phone DROPS SIGNAL for ~6 s while he plays on: the others never see him out; back, the queued chunks land together
   section = '4 lock + signal';
   const chunksOf = async u => { const c = await dbGet(`rooms/${code}/ff/${m2}/${u}/c`); return c ? Object.keys(c).length : 0; };
@@ -464,11 +474,16 @@ async function partA() {
     await hideShow(pages[2], true);
     await sleep(10000);
     const c3h = await pages[2].evaluate(`(() => { const s = ${STG}, h = document.querySelector('.ff-hold'); return { held: s.held, holds: s.holds, paused: !!h && !h.hidden }; })()`);
+    // (THE WAKE WITHOUT FRAMES, Dec 16: back from the lock the browser draws NO frame — THE LID PASS's shape; the clock alone ends the run)
+    await holdFrames(pages[2], true);
+    const tW = Date.now();
     await hideShow(pages[2], false);
-    const c3 = await until(async () => { const s = await stg(pages[2]); return s.over ? s : null; }, 6000);
-    ok(!c3h.held && !c3h.paused && !!c3 && c3.cause === 'dark' && c3.holds === 0, `A PHONE LOCKED 10 s: the run went on behind the hidden page and THE LIGHTS WENT OUT (floor ${c3 && c3.floor}, ${c3 && c3.cause}) — never PAUSED`);
+    const c3 = await until(async () => { const s = await stg(pages[2]); return s.over ? s : null; }, 6000, 50), tOut = Date.now() - tW;
+    ok(!c3h.held && !c3h.paused && !!c3 && c3.cause === 'dark' && c3.holds === 0 && tOut < 1500, `A PHONE LOCKED 10 s, back with NO FRAME drawn: the run went on behind the hidden page and THE LIGHTS WENT OUT at once (${c3 ? `${(tOut / 1000).toFixed(2)} s after the show, ` : ''}floor ${c3 && c3.floor}, ${c3 && c3.cause}) — never PAUSED`);
     const cw = await until(async () => { const s = await state(pages[2]); return s.wroteE && s.out ? s : null; }, 8000);
-    ok(!!cw, '… back: his end is written, he is OUT (the watcher\'s view follows)');
+    const cn = await dbGet(`rooms/${code}/ff/${m2}/${uids[2]}`), cq = await framesQueued(pages[2]);
+    ok(!!cw && !!cn && !!cn.e && cn.e.w === 'dark' && cq >= 1, `… back: his end is written (${cn && cn.e ? JSON.stringify(cn.e) : 'no e'}), he is OUT (the watcher's view follows) — still no frame drawn (${cq} asked for, none ran)`);
+    await holdFrames(pages[2], false);
   } else ok(false, `CHARLIE was already out before the long lock (${c2.cause} at floor ${c2.floor})`);
   // the end of match 2: BOB + ALICE onto the red
   if (alive) await hand(pages[1], 'red');

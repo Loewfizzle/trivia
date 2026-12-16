@@ -17,6 +17,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { holdFrames, framesQueued } from './kit/frames.mjs';
 import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
@@ -143,6 +144,9 @@ try {
   const during = await N.p.evaluate(`({ floor: ${ST}.state().floor, t: ${ST}.state().t, over: ${ST}.state().over })`);
   ok(!during.over && during.floor === before.floor && during.t <= before.t + 4, `six seconds hidden: nothing fell, nothing ended (${JSON.stringify(during)})`);
   // ---- BACK: the hold's START — leg 1 AT the hold's tick, after a 3 · 2 · 1 on the dark cover
+  // (THE WAKE WITHOUT FRAMES, Dec 16 — docs/games/passes/freefall-wake.md: back on screen the browser draws NO frame — THE PAUSE's way back,
+  //  its 3 · 2 · 1 and the run after it go on from the clock alone; the frames come back once the try is live again)
+  await holdFrames(N.p, true);
   await N.setVis(false);
   ok(await N.waitFor(`!!${RUN}.leg() && /\\/0\\/1$/.test(${RUN}.leg().path)`, 20000), 'BACK: the hold\'s START — leg 1');
   await sleep(700);
@@ -153,6 +157,10 @@ try {
   const s0 = await val(leg0.path);
   ok(Number.isFinite(s0.e) && s0.x === 'hold', 'leg 0 CLOSED by the server (THE UNDO GUARD — no queued chunk lands after the hold)');
   ok(await N.waitFor(`${RUN}.state() === 'live' && !${ST}.state().held`, 15000), 'the count ends: live again');
+  const wl0 = await N.p.evaluate(`${ST}.state().t`); await sleep(1200);
+  const wl1 = await N.p.evaluate(`(s => ({ t: s.t, over: s.over }))(${ST}.state())`), wq = await framesQueued(N.p);
+  await holdFrames(N.p, false);
+  ok(wq >= 1 && (wl1.over || wl1.t - wl0 >= 50), `THE WAKE WITHOUT FRAMES: the pause's way back, the 3 · 2 · 1 and the fall after it with NO frame drawn (${wq} asked for, none ran — tick ${wl0} → ${wl1.t} in 1.2 s)`);
   ok(await playTo(N, before.floor + 5), 'played on after the pause');
   // ---- THE END: onto the red → `e` + FINISH → the SERVER's floors on the end card
   ok(await endTry(N), 'onto the red: the try is over');

@@ -14,6 +14,7 @@
 //   node tests/integration/e2e-freefall.mjs "<chromium>" [outDir]
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { holdFrames, framesQueued } from './kit/frames.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { verifyRun } from '../../api/_lib/freefall.js';
@@ -219,8 +220,14 @@ try {
   for (let i = 0; i < 40 && !(nh && logFromChunks(nh.c) && logFromChunks(nh.c).log.some(e => e.k === 'hold')); i++) { await sleep(150); nh = await nodeOf(g2.code, g2.m, uid); }
   ok(nh && logFromChunks(nh.c).log.some(e => e.k === 'hold') && !nh.h, 'the hold goes up with the log as the page hides (a logged event) — no way back stamped yet');
   await sleep(1500);   // (away)
+  // (THE WAKE WITHOUT FRAMES, Dec 16 — docs/games/passes/freefall-wake.md: back on screen the browser draws NO frame — the 3 · 2 · 1 and
+  //  the run after it go on from the clock alone)
+  await holdFrames(P.p, true);
   await P.hideShow(false);
   ok(await P.waitFor(`!${ST}.state().held && !${ST}.state().over`, 8000), 'back: 3 · 2 · 1, then the run goes on');
+  const w6a = await P.ev(`${ST}.state().t`); await sleep(1200); const w6b = await P.ev(`(s => ({ t: s.t, over: s.over, held: s.held }))(${ST}.state())`), q6 = await framesQueued(P.p);
+  await holdFrames(P.p, false);
+  ok(q6 >= 1 && !w6b.held && (w6b.over || w6b.t - w6a >= 50), `THE WAKE WITHOUT FRAMES: back with NO frame drawn (${q6} asked for, none ran) — the count ended and the run falls on the clock (tick ${w6a} → ${w6b.t} in 1.2 s)`);
   nh = await nodeOf(g2.code, g2.m, uid);
   const st6 = stampsOf(nh);
   ok(st6.length === 1 && st6[0] > nh.go && Math.abs(st6[0] - Date.now()) < 60000, `the way back is STAMPED by the server (h/0, ${Date.now() - st6[0]} ms ago — the run went on ${RESUME_LEAD_MS} ms after it)`);

@@ -1980,7 +1980,73 @@ async function endless() {
   }
 }
 
-if (argv.includes('--endless')) await endless();
+// ---- THE WAKE WITHOUT FRAMES (Dec 16 — docs/games/passes/freefall-wake.md; `--wake`): the page ON SCREEN with NO animation frame (THE LID
+//      PASS's Chromebook after the lid opened — kit/frames.mjs's gate): the run steps on the CLOCK from a timer — the bot match falls on, a
+//      slept run on safe ground is OUT at once; solo: the hold's 3 · 2 · 1 ends and the run falls on. Then `?fps=2` on a bot match (the
+//      bot playing 30 s): the numbers for THE A/B against the code before (E2E_BASE=<the old worktree's server>) — `--wake-ab` alone.
+async function wake() {
+  const { holdFrames, framesQueued } = await import('./kit/frames.mjs');
+  const S = 'window.__ffPlay.state()';
+  if (!argv.includes('--wake-ab')) {
+    // (1) THE BOT MATCH — on screen, no frame for 3 s: the run goes on with the clock
+    let t = await open(390, 844, 3, '?seed=wake1&mode=match&rivals=3');
+    try {
+      ok(await waitFor(t.p, `!!window.__ffBot && window.__ffBot.state().adopted && ${S}.started`, 20000), 'the bot match: GO — the run is on');
+      await auto(t.p, 'play'); await sleep(2500);
+      await holdFrames(t.p, true);
+      const a0 = await st(t.p), at = Date.now(); await sleep(3000);
+      const a1 = await st(t.p), q = await framesQueued(t.p), clock = Math.round((Date.now() - at) * 60 / 1000);
+      await holdFrames(t.p, false);
+      ok(q >= 1 && !a1.over && a1.t - a0.t >= clock - 45 && a1.floor > a0.floor && a1.wakes > a0.wakes, `THE BOT MATCH, 3 s on screen with NO frame (${q} asked for, none ran): the run fell on with the clock (tick ${a0.t} → ${a1.t}, ~${clock} on the clock; floor ${a0.floor} → ${a1.floor}; ${a1.wakes - a0.wakes} timer steps)`);
+      // … a slept run on safe ground, back with NO frame: OUT at once (S15 without a frame)
+      await auto(t.p, 'safe'); await sleep(600);
+      const b0 = await st(t.p);
+      await hideShow(t.p, true); await sleep(10000);
+      const bh = await st(t.p);
+      await holdFrames(t.p, true);
+      const tw = Date.now();
+      await hideShow(t.p, false);
+      let b1 = null; for (let i = 0; i < 60 && !(b1 && b1.over); i++) { b1 = await st(t.p); if (!b1.over) await sleep(50); }
+      const ms = Date.now() - tw;
+      await sleep(400);   // (the frame the loop asked for before the show reaches the gate — none runs)
+      const q2 = await framesQueued(t.p), b2 = await st(t.p);
+      ok(!bh.over && b1.over && b1.cause === 'dark' && ms < 1500 && q2 >= 1 && b2.over, `… 10 s hidden on safe ground (floor ${b0.floor}, still falling while hidden: ${!bh.over}), back with NO frame: THE LIGHTS WENT OUT at once (${(ms / 1000).toFixed(2)} s, ${b1.cause} @${b1.floor}; ${q2} frames asked for, none ran)`);
+      await holdFrames(t.p, false);
+      ok(await waitFor(t.p, `${S}.cls.includes('is-over')`, 5000), '… the frames back: the run\'s end on screen');
+      ok(!t.errs.length, `no page error (${t.errs.join(' · ') || 'none'})`);
+    } finally { await t.close(); }
+    // (2) SOLO — THE HOLD's way back with NO frame: the 3 · 2 · 1 ends, the run falls on
+    t = await open(390, 844, 3, '?seed=wake2');
+    try {
+      ok(await start(t), 'solo: the run is on');
+      await auto(t.p, 'play');
+      ok(await waitFor(t.p, `${S}.floor >= 3`, 30000), '… floor 3');
+      await hideShow(t.p, true);
+      ok(await waitFor(t.p, `${S}.held`, 3000), '… hidden: HELD');
+      const h0 = await st(t.p);
+      await sleep(1500);
+      await holdFrames(t.p, true);
+      await hideShow(t.p, false);
+      const back = await waitFor(t.p, `!${S}.held && ${S}.t > ${h0.t} + 30`, 6000), h1 = await st(t.p), q = await framesQueued(t.p);
+      await holdFrames(t.p, false);
+      ok(back && q >= 1 && !h1.over && h1.holds === 1, `… back with NO frame (${q} asked for, none ran): 3 · 2 · 1, then the run falls on (tick ${h0.t} → ${h1.t}, floor ${h0.floor} → ${h1.floor})`);
+      ok(!t.errs.length, `no page error (${t.errs.join(' · ') || 'none'})`);
+    } finally { await t.close(); }
+  }
+  // (3) `?fps=2` on a bot match — the bot plays 30 s: THE BREAKDOWN's numbers (a measure for THE A/B, not a check: a timing number is read
+  //     against the code before on the same machine, quiet)
+  const t = await open(390, 844, 3, '?seed=wakeab&fps=2&mode=match&rivals=3');
+  try {
+    await waitFor(t.p, `!!window.__ffBot && window.__ffBot.state().adopted && ${S}.started`, 20000);
+    await auto(t.p, 'play');
+    await sleep(30000);
+    const s = await st(t.p);
+    console.log(`MEASURE ${BASE} · ?fps=2 bot match 30 s · floor ${s.floor}${s.over ? ` (OUT ${s.cause})` : ''} · HITCH ${s.hitches} · worst ${Math.round(s.worstMs)} ms · wake steps ${s.wakes == null ? 'n/a (the old code)' : s.wakes} · ${JSON.stringify(s.brk)}\n  ${String(s.fpsLine).replace(/\n/g, '\n  ')}`);
+  } finally { await t.close(); }
+}
+
+if (argv.includes('--wake') || argv.includes('--wake-ab')) await wake();
+else if (argv.includes('--endless')) await endless();
 else if (argv.includes('--wrap')) await wrap();
 else if (argv.includes('--golive')) await golive();
 else if (argv.includes('--hudab')) await hudab();
