@@ -279,9 +279,17 @@ G('newstart', async () => {
   if (SHOTS) await p.screenshot({ path: `${OUT}newstart-full-2300.png` });
   // (THE LOAD FIX — green means green: this was a FIXED-TIME sample at 2.3 s; the cloud's slow runner read 'wait' there once while the walk
   //  starts at ~1.45 s on the mini PC before + after the pass. Now a CONDITION: the host walks (or is in) before the fade, the sign lit then)
-  const walkP = `(() => { const r = window.__district.room(); const h = r && r.people.find(x => x.uid === '${me}'); const g = window.__arcade.state.meta.go; return h && g && (h.inside || (h.s && h.s.pose === 'walk')) && window.__arcade.serverNow() - g.at < 4300; })()`;
+  // (THE TRIM + GIFT PASS — the cloud's red "the host wait at 2454 ms": the condition held (the host WALKING), then a SECOND read a moment later
+  //  found the walker paused in the line ('wait'). Two reads of a moving walker = a race. Now the moment the condition first holds is CAPTURED
+  //  in the same evaluation — the pose, the start's age and the lit tubes of THAT frame — and the check reads that capture: the same claim.)
+  const walkP = `(() => { const r = window.__district.room(); const h = r && r.people.find(x => x.uid === '${me}'); const g = window.__arcade.state.meta.go; const age = g ? window.__arcade.serverNow() - g.at : null;
+    const yes = !!(h && g && (h.inside || (h.s && h.s.pose === 'walk')) && age < 4300);
+    if (yes && !window.__walkSeen) { const t = document.querySelector('.rc-tonight'); const L = t ? [...t.querySelectorAll('.ndl-light')] : [];
+      window.__walkSeen = { pose: h.s && h.s.pose, inside: !!h.inside, age: Math.round(age), lit: L.filter(e => +getComputedStyle(e).opacity > 0.9).length }; }
+    return yes; })()`;
+  await ev(p, 'window.__walkSeen = null');
   const walked = await waitFor(p, walkP, 'the host walking in', 4000).then(() => true, () => false);
-  const walk = walked ? { ...(await ev(p, `(() => { const r = window.__district.room(); const h = r && r.people.find(x => x.uid === '${me}'); return h ? { pose: h.s && h.s.pose, inside: h.inside } : null; })()`)), age: await ageOf(p), lit: (await signState(p)).lit } : null;
+  const walk = walked ? await ev(p, 'window.__walkSeen') : null;
   const s3 = await at(4000);
   ok(s1.go && s1.full && s1.lit === 0, `THE FULL START: NEON powers down first — the game's sign not lit yet at ${s1.age} ms (${s1.lit} tubes lit)`);
   ok(s2.tubes >= 6 && s2.lit === s2.tubes && s2.pink && s2.shown > 0.95, `…THE GAME's OWN SIGN lit for real — every tube (${s2.lit}/${s2.tubes}) in the NEON pink by ${s2.age} ms`);

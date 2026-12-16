@@ -75,6 +75,14 @@
 - `node scripts/build-file-hashes.mjs` after every js / css change. THE BOOT BUDGET: no change — `core/ranks.js` now imports `config.js`, already
   in the boot graph; the reveal + /admin are lazy / off the boot.
 
+## THE CLOUD (the first tagged push, 9c3a80d0)
+- tests **green** · deploy-watch **green** · harbor: **14 of 15 jobs green; lobbyfix 75 / 76** — "…the lines walk in UNDER the lit sign (the host
+  **wait** at 2454 ms, 13 tubes lit)". Not this pass's code, its cause found anyway: the check's `waitFor` saw the host WALKING, then a SECOND read
+  a moment later found the walker paused in the line ('wait') — two reads of a moving walker is a race. FIX (`harbor-e2e/lobbyfix.mjs`): the
+  moment the condition first holds is CAPTURED in that same evaluation (the pose, the start's age, the lit tubes of that frame) and the check
+  reads the capture — the same claim, no slack. Locally `ONLY=newstart` 3 / 3 green (16 / 16 each: walk at 2505 / 2429 / 2461 ms, 13 tubes lit).
+  The second tagged push (the pass's last cloud run) confirms it.
+
 ## OPEN FOR BEN
 1. **RE-PUBLISH: NO.**
 2. **YOUR STEP**: https://www.neonspeakeasy.com/admin → GIFTS → SAY CHEESE (now at the top) → read its state; to put it on for them: EQUIP FOR THEM →
