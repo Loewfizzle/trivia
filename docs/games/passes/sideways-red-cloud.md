@@ -87,3 +87,10 @@ before the count's last 1.8 s, in every run here. Its code is the missed start's
 
 Nothing in database.rules.json (RE-PUBLISH: NO). No look change (the no-WebGL line is the same). The WebGL loss on the runner itself is
 GitHub's GPU process, not ours: the smoke now passes the same either way, and a page that loses WebGL WHILE it can still make one stays red.
+
+## THE CLOUD
+
+The tagged push b1ef1c0c: `tests` run 49932186241 **GREEN** — every unit shard, and "rules + /api + smoke": the smoke 25 / 25 (SIDEWAYS
+watched into play — the runner had its WebGL this time: no NOTE), **`e2e-sideways-nogl.mjs` ROUNDS=3: 3 / 3** ("the guest has no WebGL (as
+the cloud runner)"), CONN 21 / 21, presence 13 / 13. The deploy: b1ef1c0c live on www.neonspeakeasy.com. Local servers stopped (the owner's
+:5190 preview left running).
