@@ -10,6 +10,15 @@
 <link rel="stylesheet" href="/css/screens.css">
 <link rel="stylesheet" href="/css/board.css">
 <link rel="stylesheet" href="/css/vault.css">
+<script>
+  // (Dec 16 — THE LATE SHEET, vault/strip.js: &latesheet=1 = the podium's cards are painted BEFORE css/vault.css applies — as on a busy phone
+  //  where vault/sheet.js#vaultSheet stops waiting at 2.5 s; `window.__lateSheet()` then brings the sheet in, its own `load` as a real one)
+  if (new URLSearchParams(location.search).get('latesheet')) {
+    const L = document.querySelector('link[href="/css/vault.css"]'); L.remove();
+    const ph = document.createElement('link'); ph.dataset.vl = '1'; ph.rel = 'preconnect'; ph.href = location.origin; document.head.append(ph);   // (vaultSheet: "already here" — it waits for nothing)
+    window.__lateSheet = () => new Promise(res => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/vault.css?late=1'; l.onload = res; l.onerror = res; document.head.append(l); });
+  }
+</script>
 <link rel="stylesheet" href="/css/freefall-play.css">
 <style>html, body { margin: 0; background: #07040f; } .ff-stage { position: relative; height: 100dvh; overflow: hidden; --ff-w: min(100vw, 560px); }</style>
 <script>
@@ -47,15 +56,19 @@
   const players = Object.fromEntries(NAMES.slice(0, N).map(([u, name, color, avatar]) => [u, { name, color, avatar }]));
   // (a match: you are the LAST — the YOU line from 4th down; solo: your run)
   const order = match ? [...Object.keys(players).filter(u => u !== 'me'), 'me'] : ['me'];
+  // (Dec 16 — THE WAKE pass's 8-player podium: &at=k puts you k-th · &tie=1 = the 2nd + 3rd share their place — the same floors, the same tick)
+  const AT = match ? Math.max(1, Math.min(N, Number(Q.get('at')) || N)) : 1, TIE = match && !!Q.get('tie');
+  if (match && AT !== N) { order.pop(); order.splice(AT - 1, 0, 'me'); }
   const results = Object.fromEntries(order.map((u, i) => [u, { f: made && i === 0 ? 200 : Math.max(3, 140 - i * 23), t: 4000 + i * 300, w: made && i === 0 ? 'made' : i % 2 ? 'dark' : 'red', bl: i % 3, b: 9, br: 4, go: 1 }]));
   if (!match && made) results.me = { f: 200, w: 'made', t: 5000, bl: 3 };
+  if (TIE && order.length > 2) results[order[2]] = { ...results[order[2]], f: results[order[1]].f, t: results[order[1]].t };
   // (F5C — the server's answer for this match, as profile/queue.js keeps it — consistent with the board fixture (the fresh-eyes review): &best=1
   //  = a NEW BEST of THIS run's floors (was 120) · &avg=1 = YOUR BEST 160 · both with the stored AVG the board's BENNY row shows)
   try { const k = 'rc:ABCD_mprev', av = { 'freefall-solo': CASE === 'top' ? 88 : 61 }; sessionStorage.removeItem(k); if (Q.get('best')) sessionStorage.setItem(k, JSON.stringify({ pbs: [{ b: 'freefall-solo', v: results.me.f, prev: Math.min(120, results.me.f - 1) }], av })); else if (Q.get('avg')) sessionStorage.setItem(k, JSON.stringify({ bests: { 'freefall-solo': 160 }, av })); } catch { /* fine */ }
   const game = { id: 'freefall', matchId: 'mprev', mode: match ? 'match' : 'solo', phase: 'final', participants: Object.fromEntries(Object.keys(players).map(u => [u, true])), results };
   setState({ code: 'ABCD', uid: 'me', players, rv: {}, meta: { hostId: 'me', status: 'playing' }, game });
   globalThis.__nsPlayNow = { isSolo: () => !match, again: () => false, leave: () => false };
-  const rows = order.map((u, i) => ({ uid: u, rank: i + 1, score: results[u].f }));
+  const rows = order.map((u, i) => ({ uid: u, rank: TIE && i === 2 ? 2 : i + 1, score: results[u].f }));
   const final = createFinal({ game, rows, players, me: 'me', presence: {}, kicker: match ? 'FREEFALL · MATCH' : 'FREEFALL · SOLO', mode: match ? 'MATCH' : 'SOLO', scoreLabel: 'FLOORS', winnerLine: nm => `${nm} FELL THE DEEPEST` });
   const kick = final.el.querySelector('.sheet-kicker');
   if (kick) { kick.classList.add('ff-kick'); kick.replaceChildren(endLogo(match ? 'match' : 'solo')); }

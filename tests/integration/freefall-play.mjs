@@ -2033,6 +2033,21 @@ async function wake() {
       ok(!t.errs.length, `no page error (${t.errs.join(' · ') || 'none'})`);
     } finally { await t.close(); }
   }
+  // (2b) THE LATE SHEET (the 8-player E2E's podium red, old code too — vault/strip.js): the match podium's slim cards painted BEFORE
+  //      css/vault.css applies (ffend-preview's &latesheet=1), then the sheet lands: every card's step line laid again, nothing scrolls
+  if (!argv.includes('--wake-ab')) {
+    const ctx = await b.createBrowserContext(), p = await ctx.newPage();
+    try {
+      await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await p.goto(guardUrl(`${BASE}/tests/integration/ffend-preview.html?mode=match&n=8&latesheet=1`, 'freefall-play'), { waitUntil: 'load' });
+      const M = "(() => { const f = document.querySelector('.ff-final .final'), s = [...document.querySelectorAll('.vl-strip > .vl-plate > .vl-step')].map(x => Number(x.getAttribute('height'))); return f && s.length === 3 ? { scroll: f.scrollHeight - f.clientHeight, steps: s } : null; })()";
+      await waitFor(p, `!!${M}`, 15000); await sleep(600);
+      const a = await p.evaluate(M);
+      await p.evaluate(() => window.__lateSheet()); await sleep(800);
+      const z = await p.evaluate(M);
+      ok(a && z && a.steps.every(v => v > 200) && z.steps.every(v => v > 0 && v < 100) && z.scroll <= 1, `THE LATE SHEET: the podium's cards painted before css/vault.css (steps ${a && a.steps.join(' / ')} px, the podium +${a && a.scroll} px) → the sheet lands: laid again (steps ${z && z.steps.join(' / ')} px), nothing scrolls (+${z && z.scroll} px)`);
+    } finally { await ctx.close(); }
+  }
   // (3) `?fps=2` on a bot match — the bot plays 30 s: THE BREAKDOWN's numbers (a measure for THE A/B, not a check: a timing number is read
   //     against the code before on the same machine, quiet)
   const t = await open(390, 844, 3, '?seed=wakeab&fps=2&mode=match&rivals=3');

@@ -77,6 +77,15 @@ const pacer = p => p.evaluate(() => { clearInterval(window.__dv); let last = -1,
 const hideShow = (p, hidden) => p.evaluate(hd => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hd ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
 const outCardOf = p => p.evaluate(() => { const c = document.querySelector('.ff-outcard'); return c ? { k: c.querySelector('.ff-outcard-k').textContent, w: c.querySelector('.ff-outcard-w').textContent, n: c.querySelector('.ff-outcard-n').textContent, made: c.classList.contains('is-made') } : null; });
 const GH = 'window.__ffStage ? (() => { const s = window.__ffStage.result(), m = window.__ffStage.matchState(); return { floor: s.floor, over: s.over, g: m.ghosts.map(x => ({ uid: x.uid, floor: x.floor, bad: x.bad, lost: x.lost, held: x.held, moves: x.moves, over: x.over, end: x.end })) }; })() : null';
+/** (DIAG — THE WAKE pass, Dec 16) the podium's blocks as laid out: class:top+height:text, two levels down where a block is tall */
+const PODIUM_TREE = () => {
+  const f = document.querySelector('.ff-final .final');
+  if (!f) return 'no final';
+  const cl = e => (typeof e.className === 'string' ? e.className : e.tagName).slice(0, 40);
+  const walk = (e, d) => [...e.children].map(c => { const r = c.getBoundingClientRect(), t = (c.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24), sub = d < 2 && r.height > 60 ? ' [' + walk(c, d + 1).join(' ; ') + ']' : ''; return '>'.repeat(d) + cl(c) + ':' + Math.round(r.top) + '+' + Math.round(r.height) + ':' + t + sub; });
+  const fb = f.getBoundingClientRect().bottom, below = [...f.querySelectorAll('*')].filter(e => e.getBoundingClientRect().bottom > fb + 2).slice(0, 12).map(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return cl(e) + ' @' + Math.round(r.top) + '+' + Math.round(r.height) + ' ' + cs.position + ' ' + (cs.transform === 'none' ? '' : cs.transform) + ' ' + cs.display + ' op' + cs.opacity; });
+  return walk(f, 0).join(' | ') + ' · final ' + f.scrollHeight + '/' + f.clientHeight + ' · BELOW THE FOLD: ' + (below.join(' ; ') || 'nothing');
+};
 /** the podium as a phone shows it: the header, the winner's line, the players it LISTS (in the order their names stand on it), the body */
 const podiumOf = (p, names) => p.evaluate(list => {
   const q = s => document.querySelector(s), root = q('.ff-final');
@@ -568,7 +577,12 @@ async function partB() {
   const J = await judged(code, m, ids);
   ok(J.sameHonest && J.sorted && Object.keys(J.fin.results).length === N, `everyone's end → the podium: ${N} rows = the judge's replay; the server agrees (${J.line})${J.copies.length ? ` — ${J.copies.length} test phone(s) playing the SAME hand refused 'copy' by the server's COPYCAT (FIX C — the server's alone): ${J.copies.map(u => NAMES[uids.indexOf(u)]).join(', ')}` : ''}`);
   if (J.copies.length) note(`THE COPYCAT in the 8-phone fixture: ${J.copies.length} of ${N} nodes refused 'copy' (the test's one hand on one tower — a real room never lands alike)`);
-  await sleep(900);
+  // (THE WAKE pass, Dec 16 — match1's red "nothing scrolls": DANA's podium read 900 ms after it came showed MORE BELOW + a card's faint edge
+  //  under the board — its slim cards (THE LIVE LANE's surface, ui/strip-board.js) still settling on a machine running 8 browsers; the next
+  //  run, the same shared 2nd place, read 0. A fixed sleep raced the settle: the read waits for the podiums to SETTLE (≤ 8 s — one that still
+  //  scrolls then is a real overflow, red, with the DIAG below), the time it took noted)
+  const tSet = Date.now(), settled = await until(async () => (await all(I, p => p.evaluate(() => { const f = document.querySelector('.ff-final .final'); return f ? f.scrollHeight - f.clientHeight : 99; }))).every(v => v <= 1), 8000, 150);
+  note(`the 8 podiums ${settled ? `settled (no scroll) ${Date.now() - tSet} ms after the read began` : 'did NOT settle in 8 s'}`);
   const pod = await all(I, p => podiumOf(p, NAMES.slice(0, N)));
   const want = J.st.map(r => NAMES[uids.indexOf(r.uid)]).join(' ');
   // (F5B — THE FINAL SHAPE: THIS MATCH's TOP 3 on every phone, in the ranking's order; a player 4th or lower reads "YOU · 5TH · 49 FLOORS")
@@ -577,7 +591,10 @@ async function partB() {
   const topOf = i => { const t = J.st.slice(0, 3), me = J.st.find(q => q.uid === uids[i]); if (me && !t.includes(me) && me.rank <= 3) { const k = t.map(q => q.rank).lastIndexOf(me.rank); if (k >= 0) t[k] = me; } return t.map(q => NAMES[uids.indexOf(q.uid)]).join(' '); };
   ok(pod.every(x => x && /^Freefall, match · MATCH$/.test(x.kicker)) && pod.every((x, i) => x.ebRows === 3 && x.order.slice(0, 3).join(' ') === topOf(i)), `the podium on all ${N} phones: THIS MATCH's TOP 3 in the ranking's order (${top3}; a shared 3rd place shows the phone's own player) — ${pod.map(x => (x ? x.order.slice(0, 3).join(' ') : '—')).join(' | ')}`);
   const yous = pod.map((x, i) => { const r = J.st.find(q => q.uid === uids[i]); return { want: r.rank >= 4 ? `YOU · ${ordN(r.rank)} · ${J.fin.results[uids[i]].f} FLOORS` : '', got: x.you }; });
-  ok(yous.every(y => y.got === y.want) && pod.every(x => x.scroll <= 1), `… the YOU line from 4th down only (${yous.map(y => y.got || '—').join(' | ')}); nothing scrolls`);
+  ok(yous.every(y => y.got === y.want) && pod.every(x => x.scroll <= 1), `… the YOU line from 4th down only (${yous.map(y => y.got || '—').join(' | ')}); nothing scrolls${pod.some(x => x.scroll > 1) ? ` — SCROLLS: ${pod.map((x, i) => (x.scroll > 1 ? `${NAMES[i]} +${x.scroll}px` : '')).filter(Boolean).join(', ')}` : ''}`);
+  // (DIAG, Dec 16 — THE WAKE pass's match1: DANA's podium, a SHARED 2nd place, showed MORE BELOW: what the board holds on a phone that scrolls)
+  for (const i of I) if (pod[i] && (pod[i].ebRows !== 3 || pod[i].order.length < 3)) note(`DIAG ${NAMES[i]}'s podium has ${pod[i].ebRows} board rows (${pod[i].order.join(' ') || 'no names'}): ${await pages[i].evaluate(PODIUM_TREE)}`);
+  for (const i of I) if (pod[i] && pod[i].scroll > 1) note(`DIAG ${NAMES[i]}'s podium scrolls +${pod[i].scroll}px: ${await pages[i].evaluate(PODIUM_TREE)}`);
   await H.shot(pages[0], 'eight-podium'); await H.shot(pages[3], 'eight-podium-2');
 }
 

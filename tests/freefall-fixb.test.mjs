@@ -60,6 +60,10 @@ test('S1 — the phones: the late phone\'s own podium is scored from the nodes a
   const v = read('js/games/freefall/view.js');
   assert.match(v, /const lateMine = g => !!outSrv && mine\(g\) && g\.endAt > 0 && outSrv > g\.endAt;/);
   assert.match(v, /const podiumGame = g => \(liveWait\.waited\(\) \|\| lwWas\(\) \|\| lateMine\(g\) \? scoredNow\(g\) : g\);/);   // (FIX C — N10: + a refresh keeps "waited")
+  // (THE WAKE pass, Dec 16 — "DEADLOCK · SHARED VICTORY" + an empty board on one phone: a re-score with NO nodes in the mirror keeps the host's podium)
+  assert.match(v, /const hasNodes = \(g, runs\) => !!runs && Object\.keys\(\(g && g\.participants\) \|\| \{\}\)\.some\(u => runs\[u\] && runs\[u\]\.go > 0\);/);
+  assert.match(v, /const scoredNow = g => \{ const runs = runsNow\(\); if \(!hasNodes\(g, runs\)\) return g;/);
+  assert.doesNotMatch(v, /finalPatch\(g, runsNow\(\) \|\| \{\}/, 'never a re-score of nothing');
   assert.match(v, /showFinal\(podiumGame\(g\)\); \}\n    \}\n    \/\/ FIX B — S1: THE HOST RE-SCORED/);
   assert.match(v, /else if \(final && g\.phase === 'final' && resKey\(g\) !== finalRes\) \{ final\.destroy\(\);/);
 });

@@ -200,6 +200,15 @@ const ROWS = el => [el.querySelector('.vl-name, .vl-fc-name'), el.querySelector(
 // only — a box nothing inside it can resize (the plate is absolute; the strip's size is its list's) — and lays the whole plate in ONE pass:
 // the cap → the name's fit → the step. Nothing it changes is watched by anyone (harbor `stripfit` — THE ONE-OWNER GUARD). The fonts + the
 // first frame run the same pass (fitName's o.lay), so the FIRST frame is still right (THE INVISIBLE SWAP's stills unchanged).
+// THE LATE SHEET (FREEFALL — THE WAKE WITHOUT FRAMES pass, Dec 16 — the 8-player E2E's podium red, old code too): a strip painted BEFORE
+// css/vault.css applies (vault/sheet.js#vaultSheet stops waiting at 2.5 s — a slow line, a busy phone) laid its plate UNSTYLED (~760 px tall):
+// its step line ran far below the card and the podium scrolled (MORE BELOW). The sheet's arrival changes the PLATE, never the strip the ONE
+// observer watches — so the sheet's own `load` (any loader's: captured at the document) lays every slim card on the page once more.
+if (typeof document !== 'undefined') document.addEventListener('load', e => {
+  const t = e.target;
+  if (!t || t.tagName !== 'LINK' || !/\/css\/vault\.css(\?|$)/.test(t.href || '')) return;
+  for (const p of document.querySelectorAll('.vl-strip > .vl-plate')) layStrip(p);
+}, true);
 function watchStrip(strip) {
   if (typeof ResizeObserver === 'undefined') return;
   if (!stripRO) stripRO = new ResizeObserver(es => { for (const e of es) layStrip(e.target.querySelector(':scope > .vl-plate')); });

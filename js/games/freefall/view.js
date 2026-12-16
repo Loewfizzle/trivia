@@ -112,7 +112,11 @@ export function createView() {
     return since < (outRes.cause === 'made' ? MADE_SHOW_MS : OUT_SHOW_MS) || (since < END_OWED_MS && W.owes());
   }
   // the podium after a wait: scored from the nodes as they … view.js#16
-  const scoredNow = g => { try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runsNow() || {}, serverNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };   // (FIX B: the podium's own moment stays the host's)
+  // (THE WAKE pass, Dec 16 — the 8-player E2E's "DEADLOCK · SHARED VICTORY" on one phone, an empty board: the re-score ran on NO nodes — the
+  //  mirror not (or no longer) holding the match's proof tree — and scored every player nothing. A re-score is only ever truer than the
+  //  host's podium WITH the nodes: none in the mirror → the host's own podium)
+  const hasNodes = (g, runs) => !!runs && Object.keys((g && g.participants) || {}).some(u => runs[u] && runs[u].go > 0);
+  const scoredNow = g => { const runs = runsNow(); if (!hasNodes(g, runs)) return g; try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, serverNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };   // (FIX B: the podium's own moment stays the host's)
   const mine = g => !!(g && g.participants && g.participants[uid]);
   const treePath = () => `rooms/${code}/ff/${matchId}`, nodePath = () => `${treePath()}/${uid}`;
   let lkGame = null, lkKey = null;
