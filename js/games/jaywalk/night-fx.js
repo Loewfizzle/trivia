@@ -35,8 +35,7 @@ uniform sampler2D uShTex; uniform mat4 uShM; uniform float uShK; uniform vec2 uS
 varying vec2 vP; varying vec4 vKind; varying vec3 vState; varying float vFog; varying float vLane; varying vec3 vW;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-// (VARIETY B1 — THE SNOW-START SEAM: the ground's noise coordinate wraps ON A GATEWAY lane (every 50 — its paving + trim edge is a
-// seam already), never at lane 0: mod(lane, 64) read lane −1 as 63 — a hard line across the snow right under the kid's start)
+// (VARIETY B1 — THE SNOW-START SEAM: the ground's noise coordinate wraps ON A GATEWAY lane (every 50 — its paving + trim edge is a …
 float lwOf(float l) { return l < 50.0 ? l + 50.0 : mod(l, 50.0); }
 float joint(vec2 f, float w) { return smoothstep(0.0, w, f.x) * smoothstep(1.0, 1.0 - w, f.x) * smoothstep(0.0, w * 2.0, f.y) * smoothstep(1.0, 1.0 - w * 2.0, f.y); }
 // JT1 — ROOM FIRST: THE SEASON's ground (J4 — the snow, the plowed roads, WET NEON STREETS · JT1 — autumn's golden grass + fallen
@@ -96,9 +95,7 @@ vec3 areaGround(float ar, float x, float z, float seed, float lane) {
   return c;
 }
 void main() {
-  // (JAYWALK FINAL — Grok's review: THE FOG EARLY-OUT. A pixel that ends as pure fog, or under the day's fog bank (its colour is all it keeps),
-  //  skips the ground's work. The same result: mix() at 0.9999+ is the fog colour to well under a step of 8 bits. The night's blackout keeps
-  //  the ground under it, so it stays as it is.)
+  // (JAYWALK FINAL — Grok's review: THE FOG EARLY-OUT. A pixel that ends as pure fog, or under the day's fog bank (its colour is all it keeps), …
   if (vFog > 0.9999) { gl_FragColor = vec4(uFogCol, 1.0); return; }
   if (uDay > 0.5 && uWall - (vLane + vP.y) > 3.4) { gl_FragColor = vec4(mix(uFogBank * 0.98, uFogCol, vFog), 1.0); return; }
   float type = vKind.x, dn = vKind.y, up = vKind.z, seed = vKind.w, x = vP.x, z = vP.y, ar = vState.z;
@@ -232,11 +229,13 @@ void main() {
     }
   } else {
     float ly = vLane + z, d = uWall - ly;
-    if (d > 1.5) c = vec3(0.012, 0.016, 0.03) + c * 0.05;
+    // (THE TALL SCREEN: a dark trace of itself under the blackout, never flat black)
+    vec3 bk = vec3(0.028, 0.022, 0.068) + c * mix(0.3, 0.16, smoothstep(1.5, 6.0, d));
+    if (d > 1.5) c = bk;
     else if (d > -1.7) {
       float e = d + (0.6 * vnoise(vec2(x * 0.5 + uTime * 0.12, ly * 0.9 + uTime * 0.07)) + 0.4 * vnoise(vec2(x * 1.4 - uTime * 0.2, ly * 2.1 + 5.0)) - 0.5) * 1.7;
       float dkp = smoothstep(-0.75, 0.55, e);
-      c = mix(c, vec3(0.012, 0.016, 0.03) + c * 0.05, clamp(dkp + fl * 0.35, 0.0, 1.0));
+      c = mix(c, bk, clamp(dkp + fl * 0.35, 0.0, 1.0));
       c += vec3(0.42, 0.28, 0.80) * smoothstep(0.5, 0.0, abs(e + 0.25)) * 0.36 * (1.0 - dkp * 0.6);
     }
   }

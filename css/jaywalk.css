@@ -17,12 +17,17 @@
 /* the stage: a phone-shaped column (a wide window gets the same play area, centred — DESKTOP COMES FREE) */
 .jw-stage { position: fixed; inset: 0; width: min(100vw, calc(100dvh * 0.62)); margin: 0 auto; overflow: hidden; background: #07060b;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* THE TALL SCREEN (Dec 15): a HOME-SCREEN APP can lay its page out SHORT of the screen (iOS) — `inset: 0` then stops above the screen's foot and
+   the rest is flat black. There the stage is the LARGE viewport (the city's own `.nd-scene.nd-lvh`: the whole window in an app — no bars to hide
+   under), anchored at the top; a phone where even that falls short gets the screen's own height (tall.js#fillStage → .jw-full). A Safari tab: untouched. */
+@media (display-mode: standalone) { .jw-stage { bottom: auto; height: 100vh; height: 100lvh; } }
+.jw-stage.jw-full { bottom: auto; height: var(--jw-vh, 100lvh); }
 .jw-play { position: absolute; inset: 0; touch-action: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
 .jw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 @media (hover: none) { .jw-play { cursor: auto; } }
 /* the skyline band's space at the top (an empty dark band for now — H2's skyline) + the bottom blackout gradient: screen-space, over the canvas */
 .jw-sky { position: absolute; left: 0; right: 0; top: 0; height: 24%; pointer-events: none; background: linear-gradient(#07060b 0, #07060b 72%, rgba(7, 6, 11, 0) 100%); }
-.jw-blackout { position: absolute; left: 0; right: 0; bottom: 0; height: 5%; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.62) 100%); }   /* (SEASONS 2 — THE BOTTOM BAND: the very edge only — the lanes run to it) */
+.jw-blackout { position: absolute; left: 0; right: 0; bottom: 0; height: 5%; pointer-events: none; background: linear-gradient(rgba(11, 7, 24, 0) 0, rgba(11, 7, 24, 0.62) 100%); }   /* (SEASONS 2 — THE BOTTOM BAND: the very edge only — the lanes run to it; THE TALL SCREEN: the veil's own deep purple, never pure black) */
 
 .jw-hud { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 10px); text-align: center; pointer-events: none; }
 .jw-lanes { font: 900 64px/1 var(--font-num, var(--font-display)); letter-spacing: 0.02em; color: #fff; text-shadow: 0 2px 0 #000, 0 0 22px rgba(255, 79, 196, 0.55); }

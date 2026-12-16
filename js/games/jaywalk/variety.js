@@ -1,8 +1,4 @@
-// JAYWALK — THE AREA TRAFFIC (VARIETY B1 — docs/jaywalk.md "VARIETY B1"): COSMETIC — the rules' road slots (a 1-cell car · the 2-cell van ·
-// the 3-cell box truck) are unchanged; this only says WHICH MODEL draws a slot, by THE AREA, from the course's seed (the same on every phone).
-// Plain cars stay the majority: more TYPES on screen, never more vehicles. A model fills EXACTLY its slot's length (night.js scales it to the
-// rule's length). The models load PER AREA, a stretch AHEAD (createVariety) — never the start bundle; until a model is in (a slow network)
-// the slot draws its plain vehicle — and the end line names the vehicle drawn (KNOWN: causes.js#vehicleAt asks it).
+// JAYWALK — THE AREA TRAFFIC (VARIETY B1 — docs/jaywalk.md "VARIETY B1"): COSMETIC — the rules' road slots (a 1-cell car · the 2-cell van · …
 
 /** every variety vehicle: its slot (cells), its drawn width + height (cells), its emergency light bar ('' = none; `bar` = along the body from the … */
 export const VARIETY = Object.freeze({
@@ -21,8 +17,7 @@ export const VARIETY = Object.freeze({
   schoolbus: { slot: 3, w: 0.9, h: 0.95 },
   semi: { slot: 3, w: 0.9, h: 1.05, dayK: 0.8 },
   bendy: { slot: 3, w: 0.88, h: 0.95 },
-  // VARIETY B2 — THE WINTER TRUCKS (winter runs only — setWinterTraffic): built from the dump / delivery truck + parts in code; an AMBER
-  // beacon (flashing at night, unlit by day) + one shared spray (`spray`: the plow's snow off its blade · the salt fanned from the spinner)
+  // VARIETY B2 — THE WINTER TRUCKS (winter runs only — setWinterTraffic): built from the dump / delivery truck + parts in code; an AMBER …
   plow: { slot: 2, w: 0.92, h: 0.82, light: 'beacon', bar: [0.319, 0.995], spray: 'snow' },   // (JAYWALK FINAL: rebuilt from the turned dump truck — the blade + beacon at its cab)
   salt: { slot: 2, w: 0.8, h: 0.92, dayK: 0.88, light: 'beacon', bar: [0.154, 0.778], spray: 'salt' },
 });

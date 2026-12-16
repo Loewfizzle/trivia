@@ -24,10 +24,7 @@ export function createArrival(parent, LOOKS) {
   parent.append(el);
   let t = 0, on = false, warmF = 0;
   const hide = () => { clearTimeout(t); if (!on) return; on = false; el.classList.remove('is-on'); };
-  // SMOOTH 2 — THE ONE-OFF SPIKE: the FIRST banner of a page made the GPU build its paint (the glow, the board) at lane 50, mid-run: 83 ms here. It
-  // paints once now, all but invisible, in each look for a few frames, while nobody is playing yet
-  // THE ANTI-CHEAT PASS — THE DOCKS HITCH: the warm-up runs the REAL entrance too (is-on — its animated layer built — under a board held at
-  // 0.004, .is-warm-anim) in both looks, and once more when the fonts have landed (the first one may have rastered the fallback face)
+  // SMOOTH 2 — THE ONE-OFF SPIKE: the FIRST banner of a page made the GPU build its paint (the glow, the board) at lane 50, mid-run: 83 ms here. It …
   const L0 = LOOKS[0];
   const warm = () => {
     if (!L0 || typeof requestAnimationFrame !== 'function' || on || warmF) return;
@@ -52,8 +49,7 @@ export function createArrival(parent, LOOKS) {
       nameEl.textContent = w.name; subEl.textContent = w.sub;
       el.dataset.look = look === 'day' ? 'day' : 'night';
       el.style.setProperty('--c', hex(L.accent)); el.style.setProperty('--p', hex(shade(L.paint, 0.72)));
-      // (THE DOCKS HITCH: a banner already off — the usual gate, 50 lanes after the last — just goes on: no forced layout of the page in the
-      //  frame; only a banner still on (or the warm-up's) is restarted the old way)
+      // (THE DOCKS HITCH: a banner already off — the usual gate, 50 lanes after the last — just goes on: no forced layout of the page in the …
       if (was) { el.classList.remove('is-on'); void el.offsetWidth; }
       el.classList.add('is-on');
       on = true; clearTimeout(t); t = setTimeout(hide, ARRIVE_MS);

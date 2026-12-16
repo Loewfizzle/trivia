@@ -49,8 +49,7 @@ export function decode() {
   if (!ctx) return Promise.resolve();
   if (bufCtx !== ctx) { bufs.clear(); decoding.clear(); bufCtx = ctx; }
   const jobs = [];
-  // (a decode IN FLIGHT is shared — ten hops asked before it lands are ONE decode a file, not ten; a file whose decode FAILED is forgotten
-  //  with its bytes: the next ask fetches + decodes it again; the lead-in is measured here, never inside a hop's frame)
+  // (a decode IN FLIGHT is shared — ten hops asked before it lands are ONE decode a file, not ten; a file whose decode FAILED is forgotten …
   for (const [k, p] of bytes) if (!bufs.has(k)) jobs.push(decodeOnce(ctx, k, p, decoding, (b, had) => { if (b && bufCtx === ctx) { bufs.set(k, b); leadIn(b); } else if (!b && had && bytes.get(k) === p) bytes.delete(k); }));
   return Promise.all(jobs);
 }
@@ -113,8 +112,7 @@ export function play(id, o = {}) {
     const src = ready ? A.src : ctx.createBufferSource(), g = ready ? A.g : ctx.createGain(), v = { src, g, pn: null, id, pri: s.loop ? 9 : s.pri, at: t0, fade: s.fade || 0 };
     if (ready) { A.src = A.g = A.ctx = A.buf = null; A.key = ''; } else src.buffer = bufs.get(key);
     src.playbackRate.value = o.rate || 1; src.loop = !!(o.loop || s.loop);
-    // (THE AUDIO FIXES — THE LATE CUES: an MP3's encoder lead-in (out-drop 27.9 ms, runway-tick 26.8, leaf-crunch 22.4, area-arrive 15.5 —
-    //  measured) is skipped: the sound starts at its first audible sample, ON its hop — HIGH RISE's rule, ONE helper: audio/sfx-kit.js)
+    // (THE AUDIO FIXES — THE LATE CUES: an MP3's encoder lead-in (out-drop 27.9 ms, runway-tick 26.8, leaf-crunch 22.4, area-arrive 15.5 — …
     const lead = leadIn(src.buffer);
     g.gain.value = s.gain * (o.vol == null ? 1 : o.vol);
     // (H5A — PANNED by the side it is on: a stereo panner where the browser has one; none = the middle)

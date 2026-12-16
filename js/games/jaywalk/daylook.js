@@ -1,6 +1,4 @@
-// JAYWALK — VARIETY A (docs/jaywalk.md "VARIETY A"): THE TIERS' budget · THE TIMES OF DAY · OVERCAST — PURE (a VIEW: no rule, replay or
-// server file reads it — tests/jaywalk-variety-a.test.mjs). The times of day sit on the CITY's own sun model: core/sky.js's elevation at the
-// phone's place (the same place + curve AUTO's day / night uses — kit/look.js#sunUpNow) + core/harbor-dark.js's DUSK ramps for the lights.
+// JAYWALK — VARIETY A (docs/jaywalk.md "VARIETY A"): THE TIERS' budget · THE TIMES OF DAY · OVERCAST — PURE (a VIEW: no rule, replay or …
 import { duskDark, litK } from '../../core/harbor-dark.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { currentLook, HORIZON_EL } from '../kit/look.js';

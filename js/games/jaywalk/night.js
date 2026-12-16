@@ -21,6 +21,8 @@ import { GRADE, gradeOf, lightsOf } from './daylook.js';
 import { uploadRange, emptyHide } from './gl-upload.js';
 
 const BACK = 9, AHEAD = 27, POOL = BACK + AHEAD;
+/** THE TALL SCREEN — THE VEIL over the night blackout (docs/jaywalk.md) */
+export const VEIL = Object.freeze({ front: 1.0, ramp: 2.6, depth: 24, night: 0x0b0718, nightA: 0.78 });
 const NEON = [0xff3fb4, 0x22e0ff, 0xa05bff, 0xff5a7a, 0x4d7dff, 0xf1eee8, 0xff8a3d, 0x2fd6a0, 0xc9a7ff, 0xb8264a, 0x8a96a6];
 /** two colours a phone could confuse (the go-live review: a cyan kid vanished against two cyan vans) */
 const nearHex = (a, b) => Math.abs((a >> 16) - (b >> 16)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255)) < 150;
@@ -391,8 +393,11 @@ export function createNight(host, o = {}) {
   const prGet = () => { if (!prAsk) prAsk = lazyImport(import('./props.js'), './props.js').then(M => { if (dead) return; PR = M.createProps({ kind, lambert, parseGlb, parseSteps: SMOOTH ? parseGlbSteps : null, unkind: unkindQ, K, reduce, clock: () => clock }); decor.clear(); vwKey = -1; needWarm = true; }).catch(() => { prAsk = null; }); };
   const shopGet = () => { if (!shopAsk) shopAsk = lazyImport(import('./shops.js'), './shops.js').then(M => { if (!dead) SH = M.createShops({ kind, K, rewarm() { needWarm = true; } }); }).catch(NOP); };
   const flyGet = () => { if (!flyAsk) flyAsk = lazyImport(import('./flyers.js'), './flyers.js').then(M => { if (!dead) FL = M.createFlyers({ renderer, scene, cam, host, K, hazeAt, reduce, rewarm() { needWarm = true; } }); }).catch(NOP); };
-  const curtain = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.93, depthWrite: false, fog: false }));
-  curtain.renderOrder = 6; scene.add(curtain);
+  // (THE VEIL: one sheet at the old box's top, its front faded in — by day solid white, the lip on its edge)
+  const veilTex = (() => { const n = 128, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const u = Math.min(1, (1 - (i + 0.5) / n) * VEIL.depth / VEIL.ramp), a = u * u * (3 - 2 * u); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = Math.round(a * 255); } const t = new THREE.DataTexture(d, 1, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
+  const veilSolid = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })();
+  const curtain = new THREE.Mesh(flatGeo, new THREE.MeshBasicMaterial({ color: VEIL.night, map: veilTex, transparent: true, opacity: VEIL.nightA, depthWrite: false, fog: false }));
+  curtain.renderOrder = 6; curtain.frustumCulled = false; scene.add(curtain);
   const lipTex = (() => { const n = 32, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const u = 1 - i / (n - 1), a = u * u * (3 - 2 * u); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = Math.round(a * 255); } const t = new THREE.DataTexture(d, 1, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
   const lip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xdfe7ee, map: lipTex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
   lip.renderOrder = 6.1; lip.visible = false; scene.add(lip);
@@ -524,7 +529,7 @@ export function createNight(host, o = {}) {
     K.shadow.mesh.material.uniforms.uDay.value = day ? 1 : 0;
     shadowLook(g);
     fish.material.blending = day ? THREE.NormalBlending : THREE.AdditiveBlending; fish.material.needsUpdate = true;
-    curtain.material.color.setHex(day ? 0xdfe7ee : 0x000000); curtain.material.opacity = day ? 1 : 0.93; lip.visible = day;
+    curtain.material.color.setHex(day ? 0xdfe7ee : VEIL.night); curtain.material.opacity = day ? 1 : VEIL.nightA; curtain.material.map = day ? veilSolid : veilTex; lip.visible = day;   // (swapped, never added: no new program)
     fogPaint();
   }
   /** JAYWALK DAY SHADOWS — the sun's sweep for the look, set with the look (never a frame's work): its way, its stretch (cot of the sun's
@@ -1318,7 +1323,7 @@ export function createNight(host, o = {}) {
       }
     }
     if (day) { lip.position.set(0, 2.5 + 0.9, Z(wallE - 3.1)); lip.scale.set(60, 1.8, 1); }
-    curtain.position.set(0, 1.2, Z(wallE - (day ? 3.1 : 2.3) - 20)); curtain.scale.set(60, 2.6, 40);
+    curtain.position.set(0, 2.5, Z(wallE - (day ? 3.1 : VEIL.front) - VEIL.depth / 2)); curtain.scale.set(60, 1, VEIL.depth);
     ground.uniforms.uWall.value = wallE;
     if (SE) { v3.copy(kidPos).project(cam); FR.kidX = v3.x; FR.kidY = v3.y; FR.camX = rig.x(); FR.camY = camY; FR.w = w; FR.h = h; SE.end(FR); }
     ground.uniforms.uWet.value = !day && wetOn && tier === 2 && SE ? SZ.wet : 0;
@@ -1478,7 +1483,7 @@ export function createNight(host, o = {}) {
       for (const { m, g } of made) { scene.remove(m); m.material.dispose(); if (g) g.dispose(); m.dispose(); }
       for (const g of Object.values(GEO)) g.dispose();
       for (const m of flyWarm.L) { scene.remove(m); m.material.dispose(); if (m.dispose) m.dispose(); } flyWarm.g.dispose();
-      curtain.material.dispose(); lip.geometry.dispose(); lip.material.dispose(); lipTex.dispose(); if (FL) FL.destroy();
+      curtain.material.dispose(); veilTex.dispose(); veilSolid.dispose(); lip.geometry.dispose(); lip.material.dispose(); lipTex.dispose(); if (FL) FL.destroy();
       if (kidGeo) { kidGeo.userData.poses.tex.dispose(); kidGeo.dispose(); }
       if (SP) SP.destroy();
       for (const L of Object.values(LBL)) { scene.remove(L.m); L.m.material.dispose(); L.tex.dispose(); L.cv.width = 0; L.cv.height = 0; }

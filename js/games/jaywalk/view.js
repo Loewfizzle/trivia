@@ -45,6 +45,7 @@ import { createMomentsView } from './moments-view.js';
 import { keepShot, shotMs } from './shot.js';
 import { createCount, prepNums } from './numerals.js';
 import { BOARD, TABLE_KEEP_MS, parseTable, linesFor, isRecord, crossedFriends } from './lines.js';
+import { fillStage } from './tall.js';
 
 /** how long the hit is seen before the end screen / the spectator's view covers it (ms) */
 export const END_HOLD_MS = 850;
@@ -130,7 +131,7 @@ export function createView() {
   let rosterEl = null, rosterKey = '';
   let cues = createCues(), ducked = null, duckT = 0, trainOn = false, momK = 1;
   let lines = { best: 0, friends: [] }, record = false, lineKey = '', tableN = 0;
-  let mom = null, momAt = 0, stageW = 390, stageH = 844, offSize = null;
+  let mom = null, momAt = 0, stageW = 390, stageH = 844, offSize = null, offTall = null;
   let isMatch = false, watching = false, followUid = '', followPick = '', callEl = null, callLine = '', callDone = false, liveRuns = null, orderKey = '', countKey = '', watchKey = '';
   let glTries = 0, waitTap = false, startEl = null, firstHop = '', veilAt = 0, veilFrom = 0, offPad = null, tapAt = 0, heldMs = -1;
   let quietNow = true;
@@ -181,6 +182,7 @@ export function createView() {
     play = had ? had.play : h('div.jw-play', { role: 'application', 'aria-label': 'Jaywalk — tap to hop, swipe to move' });
     root = h('div.jw-stage.jw-game', play, h('div.jw-blackout'), tagsEl, h('div.jw-hud', lanesEl, markEl), orderEl, rosterEl, countEl, watchEl, hintEl, overEl);
     el.replaceChildren(root); document.body.classList.add('jw-on');   // (SMOOTH 3: the app's animated background stops behind a full-screen stage)
+    if (offTall) offTall(); offTall = fillStage(root);
     arriveEl = createArrival(root, AREA_LOOKS);
     if (isMatch) {
       mom = createMomentsView(root, { nameOf, colorOf: u => colorHex(playerOf(u).color), sound: id => { if (sndOn) { try { SFX.play(id); } catch { /* silent */ } } } });
@@ -978,7 +980,7 @@ export function createView() {
         if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(play, night); else { night.destroy(); keepShot(null); try { SFX.release(); } catch { /* silent */ } }
       }
       if (arriveEl) { arriveEl.destroy(); arriveEl = null; }
-      if (mom) { mom.destroy(); mom = null; } if (offSize) { offSize(); offSize = null; }
+      if (mom) { mom.destroy(); mom = null; } if (offSize) { offSize(); offSize = null; } if (offTall) { offTall(); offTall = null; }
       if (root) root.remove();
       root = null; night = null;
     },

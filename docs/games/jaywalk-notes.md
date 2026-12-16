@@ -163,6 +163,22 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 // the OUT card) and the lab (lab.js) both show it.
 ```
 
+### before `const L0 = LOOKS[0];` (THE TALL SCREEN, Dec 15)
+
+```js
+  // SMOOTH 2 — THE ONE-OFF SPIKE: the FIRST banner of a page made the GPU build its paint (the glow, the board) at lane 50, mid-run: 83 ms here. It
+  // paints once now, all but invisible, in each look for a few frames, while nobody is playing yet
+  // THE ANTI-CHEAT PASS — THE DOCKS HITCH: the warm-up runs the REAL entrance too (is-on — its animated layer built — under a board held at
+  // 0.004, .is-warm-anim) in both looks, and once more when the fonts have landed (the first one may have rastered the fallback face)
+```
+
+### before `if (was) { el.classList.remove('is-on'); void el.offsetWidth; }` (THE TALL SCREEN, Dec 15)
+
+```js
+      // (THE DOCKS HITCH: a banner already off — the usual gate, 50 lanes after the last — just goes on: no forced layout of the page in the
+      //  frame; only a banner still on (or the warm-up's) is restarted the old way)
+```
+
 ## js/games/jaywalk/camera.js
 
 ### the header
@@ -391,6 +407,13 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 // mirrored for everyone: the same seed + a player's log = their run, tick for tick (the see-through ghosts — H4)
 ```
 
+### before `try { const D = await lazyImport(import('./daylook.js'), './daylook.js'), k = D.stampOf(aw` (THE TALL SCREEN, Dec 15)
+
+```js
+  // VARIETY A — THE HOST's CLOCK (the owner): AUTO in a match = the time of day by the HOST's sun at the start (daylook.js — the city's model),
+  // sent with the start so every phone shows the same look (a VIEW: no rule, replay or count reads it; a phone on DAY / NIGHT keeps its own)
+```
+
 ## js/games/jaywalk/lab-prefs.js
 
 ### the header
@@ -491,6 +514,14 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 // A refresh / rejoin takes the state as it stands as its BASELINE (no moment replayed); the strip is drawn from the state itself.
 ```
 
+### before `const endOf = e => (e && typeof e === 'object' ? { out: e.w !== 'taken' && e.w !== 'quiet'` (THE TALL SCREEN, Dec 15)
+
+```js
+// (JAYWALK FIXES + MATCH: a LEAVER's end (`w: 'left'` — view.js#leaveEnd) is no OUT: nothing got them — they left. THE ANTI-CHEAT PASS
+//  (the owner, Nov 28): a leaver gets its OWN moment — a `left` event, the banner's "MIA LEFT" form, no gravestone — and HEAD TO HEAD + LAST
+//  ONE STANDING react to it exactly as to an out)
+```
+
 ## js/games/jaywalk/night-fx.js
 
 ### the header
@@ -502,6 +533,21 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 // camera — pools, trails, beams, rings, lamps: NO real point light anywhere), the blob shadows, the paint patch (a car's body / the kid's
 // hoodie takes its colour; everything else keeps Kenney's), a tiny generated neon environment (the gloss) and THE HALF-RES BLOOM (top tier
 // only). Colours in these shaders are DISPLAY values (no colour-space pass): they match the scene's fog colour as the screen shows it.
+```
+
+### before `if (vFog > 0.9999) { gl_FragColor = vec4(uFogCol, 1.0); return; }` (THE TALL SCREEN, Dec 15)
+
+```js
+  // (JAYWALK FINAL — Grok's review: THE FOG EARLY-OUT. A pixel that ends as pure fog, or under the day's fog bank (its colour is all it keeps),
+  //  skips the ground's work. The same result: mix() at 0.9999+ is the fog colour to well under a step of 8 bits. The night's blackout keeps
+  //  the ground under it, so it stays as it is.)
+```
+
+### before `float lwOf(float l) { return l < 50.0 ? l + 50.0 : mod(l, 50.0); }` (THE TALL SCREEN, Dec 15)
+
+```js
+// (VARIETY B1 — THE SNOW-START SEAM: the ground's noise coordinate wraps ON A GATEWAY lane (every 50 — its paving + trim edge is a
+// seam already), never at lane 0: mod(lane, 64) read lane −1 as 63 — a hard line across the snow right under the kid's start)
 ```
 
 ## js/games/jaywalk/night.js
@@ -583,6 +629,7 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 //  still late past its time, was slow motion all along: the run counts up to the burst's first hop)
 ```
 
+
 ## js/games/jaywalk/season-gate.js
 
 ### the header
@@ -625,6 +672,20 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 ```js
 // H5A — THE WORLD's CUES (cues.js#cuesAt → here): the bell is ONE seamless loop held while the signals flash — started on `bell-on`
 // (a start that lands late, the first sound after an unlock, is still wanted or let go), FADED OUT on `bell-off` (H5B: 0.5 s — `FADE_S`)
+```
+
+### before `for (const [k, p] of bytes) if (!bufs.has(k)) jobs.push(decodeOnce(ctx, k, p, decoding, (b` (THE TALL SCREEN, Dec 15)
+
+```js
+  // (a decode IN FLIGHT is shared — ten hops asked before it lands are ONE decode a file, not ten; a file whose decode FAILED is forgotten
+  //  with its bytes: the next ask fetches + decodes it again; the lead-in is measured here, never inside a hop's frame)
+```
+
+### before `const lead = leadIn(src.buffer);` (THE TALL SCREEN, Dec 15)
+
+```js
+    // (THE AUDIO FIXES — THE LATE CUES: an MP3's encoder lead-in (out-drop 27.9 ms, runway-tick 26.8, leaf-crunch 22.4, area-arrive 15.5 —
+    //  measured) is skipped: the sound starts at its first audible sample, ON its hop — HIGH RISE's rule, ONE helper: audio/sfx-kit.js)
 ```
 
 ## js/games/jaywalk/shot.js
@@ -735,6 +796,8 @@ one of these modules writes its long notes HERE (or in docs/jaywalk.md) and keep
 // (the emulator page's own: `?emu&jwcv=0` = v2 from the start — read ONCE at load, on a LOCAL host only; the phone, its host's podium and
 //  the local /api — JW_CV_SWITCH_MS — then agree. Never on the live site: the hostname is checked)
 ```
+
+
 
 ## js/games/jaywalk/victory.js
 
@@ -2633,6 +2696,31 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 - `if (W) W.close();` — // (… what is logged leaves now, in order; nothing is tried again once the view is gone)
 - `if (performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(play, night); else { night.des` — // (leaving: the run's picture + ≈ 15 MB of decoded sounds are let go)
 
+### the header (THE TALL SCREEN, Dec 15)
+
+```js
+// JAYWALK — THE AREA TRAFFIC (VARIETY B1 — docs/jaywalk.md "VARIETY B1"): COSMETIC — the rules' road slots (a 1-cell car · the 2-cell van ·
+// the 3-cell box truck) are unchanged; this only says WHICH MODEL draws a slot, by THE AREA, from the course's seed (the same on every phone).
+// Plain cars stay the majority: more TYPES on screen, never more vehicles. A model fills EXACTLY its slot's length (night.js scales it to the
+// rule's length). The models load PER AREA, a stretch AHEAD (createVariety) — never the start bundle; until a model is in (a slow network)
+// the slot draws its plain vehicle — and the end line names the vehicle drawn (KNOWN: causes.js#vehicleAt asks it).
+```
+
+### the header (THE TALL SCREEN, Dec 15)
+
+```js
+// JAYWALK — VARIETY A (docs/jaywalk.md "VARIETY A"): THE TIERS' budget · THE TIMES OF DAY · OVERCAST — PURE (a VIEW: no rule, replay or
+// server file reads it — tests/jaywalk-variety-a.test.mjs). The times of day sit on the CITY's own sun model: core/sky.js's elevation at the
+// phone's place (the same place + curve AUTO's day / night uses — kit/look.js#sunUpNow) + core/harbor-dark.js's DUSK ramps for the lights.
+```
+
+### before `plow: { slot: 2, w: 0.92, h: 0.82, light: 'beacon', bar: [0.319, 0.995], spray: 'snow' }, ` (THE TALL SCREEN, Dec 15)
+
+```js
+  // VARIETY B2 — THE WINTER TRUCKS (winter runs only — setWinterTraffic): built from the dump / delivery truck + parts in code; an AMBER
+  // beacon (flashing at night, unlit by day) + one shared spray (`spray`: the plow's snow off its blade · the salt fanned from the spinner)
+```
+
 ## TAP (Nov 30 2026) — the notes moved out of the start bundle
 
 ### js/games/jaywalk/controls.js — before `export const TAPS_WAIT = 2, TAP_WAIT_TICKS = 12;`
@@ -3402,4 +3490,16 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 
 ```js
       // (SMOOTH: a phone's tiled GPU would write the map's whole depth buffer back to memory each frame — nothing ever reads it)
+```
+
+## js/games/jaywalk/gl-upload.js
+
+### the header (THE TALL SCREEN, Dec 15)
+
+```js
+// JAYWALK FINAL — THE UPLOADS (Grok's review, Nov 24; docs/jaywalk.md "FINAL"): an instanced kind sends the GPU only the instances it uses,
+// through three r160's kept `_updateRange` record (the owner's correction: NEVER addUpdateRange / clearUpdateRanges — each call allocates a
+// range record, every frame: garbage = stutter). The ONLY change from J4's write: an EMPTY kind asks for no upload at all (three resets the
+// record's count to −1 after each upload, so an empty kind used to send its WHOLE array every frame). Zero garbage: no record, list or
+// closure is made here. PURE (no three import): tests/jaywalk-final.test.mjs drives it with a stand-in attribute.
 ```

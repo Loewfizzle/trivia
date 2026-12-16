@@ -18,9 +18,7 @@ export function graveAhead(p, kid) {
 export const createMoments = () => ({ base: false, seen: {}, h2h: false, last: false });
 
 /** a player's end as the moments read it: null (still in) · { out: bool (false = THE MOTHERSHIP took them), l (lanes) } */
-// (JAYWALK FIXES + MATCH: a LEAVER's end (`w: 'left'` — view.js#leaveEnd) is no OUT: nothing got them — they left. THE ANTI-CHEAT PASS
-//  (the owner, Nov 28): a leaver gets its OWN moment — a `left` event, the banner's "MIA LEFT" form, no gravestone — and HEAD TO HEAD + LAST
-//  ONE STANDING react to it exactly as to an out)
+// (JAYWALK FIXES + MATCH: a LEAVER's end (`w: 'left'` — view.js#leaveEnd) is no OUT: nothing got them — they left. THE ANTI-CHEAT PASS …
 const endOf = e => (e && typeof e === 'object' ? { out: e.w !== 'taken' && e.w !== 'quiet' && e.w !== 'left', gone: e.w === 'left', l: Math.max(0, Math.floor(Number(e.l) || 0)) } : null);
 
 /** … */
