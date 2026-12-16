@@ -1812,3 +1812,9 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **THE CLOCK IS THE TRUTH, FRAMES OR NOT:** on wake (visible again), FREEFALL's run catches up to the match clock at once, whether or not the
   browser draws a frame: the run steps forward from a timer when no frame comes, and a slept run that the clock says is out is OUT at once
   (S15) — never "still falling" while the page waits for frames. View + timing only; the rules / judge / REPLAY = LIVE unchanged.
+
+### SIDEWAYS — THE RED CLOUD (Dec 16 — the inbox entry "the cloud's smoke red on FREEFALL — THE WAKE WITHOUT FRAMES's push (53416810)"; the pass: docs/games/passes/sideways-red-cloud.md)
+- **A PHONE WITH NO WebGL ALWAYS FOLLOWS ITS HOST from SIDEWAYS back to the room:** a phone that can not draw the game never holds the room's
+  move (THE RUN HOLD) with a run it can never drive; the cause is named + fixed, never a longer wait, a retry or a skipped check.
+- **NO RED IS EVER CARRIED:** reproduced locally first (a guest launched without WebGL), then proven 20 / 20 + the normal smoke + SIDEWAYS's
+  match E2E; a permanent test keeps the no-WebGL guest's return to the room in the cloud's run.
