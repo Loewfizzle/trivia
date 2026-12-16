@@ -3273,6 +3273,92 @@ test('THE GIFT QUEUE: five in order, seen never replays, a refresh resumes, the 
   } finally { process.env.ADMIN_PIDS = ''; await ref('audit').remove(); await ref('gifts').remove(); }
 });
 
+// THE TRIM + GIFT PASS — THE GIFT CHECK (api/_lib/gifts.js): a closed reveal leaves a LASTING record on the gift itself (gifts/{card} seenAt +
+// choice 'worn' | 'kept' — the line is cleared, the record stays); /admin's list says WHO (name#tag + MEMBER Nº) · WHEN · the STATE (+ WORN NOW);
+// a gift from before the record = SEEN once its line is gone; EQUIP FOR THEM (the owner's override — once, only a card that player owns, the
+// same write as their own EQUIP IT; a waiting reveal opens on EQUIPPED ✓); SHOW AGAIN re-queues a seen gift (refused while it waits); a
+// non-owner refused; THE NAME CASE: a name made only of symbols (":]") gets its gift by its tag.
+test('THE GIFT CHECK: the record, the states, EQUIP FOR THEM (once), SHOW AGAIN, a ":]" name', async () => {
+  const owner = await ensure('u-gc-owner', 'Giver'), sym = await ensure('u-gc-sym', ':]'), maya = await ensure('u-gc-maya', 'Maya'), old = await ensure('u-gc-old', 'Oldie');
+  const tagOf = p => `${p.profile.n}#${p.profile.t}`;
+  assert.equal(sym.profile.n, ':]', 'a name made only of symbols is kept as typed');
+  process.env.ADMIN_PIDS = owner.pid;
+  const CH = 'card-gift-cheese', P1 = 'card-gift-playerone', HF = 'card-gift-halloffame', EN = 'card-gift-enforcer';
+  const rowOf = (r, id) => r.gifts.find(g => g.id === id).given;
+  try {
+    // THE NAME CASE: ":]#tag" finds the player (tags/:%5d/<tag>)
+    const g1 = await adminAction('u-gc-owner', { action: 'giftGive', card: CH, tag: tagOf(sym) }, clock);
+    assert.equal(g1.gift.who, tagOf(sym));
+    assert.ok(await val(`tags/:%5d/${sym.profile.t}`), 'the symbol name\'s tag key');
+    let row = rowOf(g1, CH);
+    assert.equal(row.who, tagOf(sym)); assert.equal(row.at, clock); assert.equal(row.st, 'waiting'); assert.equal(row.now, false);
+    assert.ok(/^\d{4}$/.test(row.no), `the MEMBER Nº, never a pid (${row.no})`);
+    assert.ok(!JSON.stringify(g1.gifts).includes(sym.pid), 'the list carries no pid');
+    // a non-owner: refused for both buttons
+    await rejects(adminAction('u-gc-maya', { action: 'giftEquipFor', card: CH }), 403, 'not_admin');
+    await rejects(adminAction('u-gc-maya', { action: 'giftShowAgain', card: CH }), 403, 'not_admin');
+    // SHOW AGAIN while it still waits: refused
+    await rejects(adminAction('u-gc-owner', { action: 'giftShowAgain', card: CH }, clock), 409, 'waiting');
+    // the reveal: its name + WEAR IT → the record says WORN
+    let q = await profileAction('u-gc-sym', { action: 'giftCheck' }, '', clock);
+    assert.equal(q.gifts[0].name, 'SAY CHEESE', 'the card\'s name for the reveal\'s headline (theirs: they own it)');
+    assert.equal(q.gifts[0].on, undefined);
+    await profileAction('u-gc-sym', { action: 'style', card: CH }, '', clock + 1);
+    await profileAction('u-gc-sym', { action: 'giftSeen', k: q.gifts[0].k, c: 'worn' }, '', clock + 2);
+    assert.equal(await val(`ppriv/${sym.pid}/gq`), null, 'the line is cleared …');
+    const rec = await val(`gifts/${CH}`);
+    assert.equal(rec.seenAt, clock + 2); assert.equal(rec.choice, 'worn', '… the gift\'s own record stays');
+    row = rowOf(await adminAction('u-gc-owner', { action: 'giftList' }), CH);
+    assert.deepEqual([row.st, row.seenAt, row.now], ['worn', clock + 2, true], 'SEEN · WORN · WORN NOW');
+    // EQUIP FOR THEM on a card they already wear: refused (nothing to do)
+    await rejects(adminAction('u-gc-owner', { action: 'giftEquipFor', card: CH }, clock), 409, 'worn');
+    // LATER → KEPT; then EQUIP FOR THEM → WORN NOW, ONCE
+    await adminAction('u-gc-owner', { action: 'giftGive', card: P1, tag: tagOf(maya) }, clock);
+    q = await profileAction('u-gc-maya', { action: 'giftCheck' }, '', clock);
+    await profileAction('u-gc-maya', { action: 'giftSeen', k: q.gifts[0].k, c: 'worn' }, '', clock + 3);   // (says WEAR IT, wears nothing: not believed)
+    assert.equal((await val(`gifts/${P1}`)).choice, 'kept');
+    assert.equal((await val(`profiles/${maya.pid}/cd`)) ?? null, null);
+    const eq = await adminAction('u-gc-owner', { action: 'giftEquipFor', card: P1 }, clock + 4);
+    assert.equal(await val(`profiles/${maya.pid}/cd`), P1, 'her worn card — the EQUIP IT write');
+    assert.deepEqual(await val(`gifts/${P1}/eq`), { at: clock + 4, by: owner.pid });
+    row = rowOf(eq, P1);
+    assert.deepEqual([row.st, row.now, row.eq], ['kept', true, clock + 4], 'SEEN · KEPT · WORN NOW + equipped for her');
+    assert.ok(Object.values((await val('audit')) || {}).some(l => l.act === 'giftEquipFor' && l.pid === maya.pid), 'audited');
+    assert.equal((await profileAction('u-gc-maya', { action: 'me' }, '', clock + 5)).profile.cd, P1, 'her next load wears it');
+    await profileAction('u-gc-maya', { action: 'style', card: '' }, '', clock + 6);   // (she changes it back in CUSTOMIZE)
+    await rejects(adminAction('u-gc-owner', { action: 'giftEquipFor', card: P1 }, clock + 7), 409, 'done_once');
+    assert.equal((await val(`profiles/${maya.pid}/cd`)) ?? null, null, 'once: her own pick stands');
+    // EQUIP FOR THEM before the reveal: the reveal opens on EQUIPPED ✓ (giftCheck's on), the state WAITING · WORN NOW
+    await adminAction('u-gc-owner', { action: 'giftGive', card: HF, tag: tagOf(maya) }, clock + 8);
+    row = rowOf(await adminAction('u-gc-owner', { action: 'giftEquipFor', card: HF }, clock + 9), HF);
+    assert.deepEqual([row.st, row.now], ['waiting', true]);
+    q = await profileAction('u-gc-maya', { action: 'giftCheck' }, '', clock + 10);
+    assert.equal(q.gifts[0].id, HF); assert.equal(q.gifts[0].on, true, 'the reveal opens on EQUIPPED ✓');
+    // a card not theirs (given to someone, then taken out of their items) can't be equipped for them
+    await adminAction('u-gc-owner', { action: 'giftGive', card: EN, tag: tagOf(old) }, clock);
+    await ref(`pstats/${old.pid}/it/${EN}`).remove();
+    await rejects(adminAction('u-gc-owner', { action: 'giftEquipFor', card: EN }, clock), 409, 'not_owned');
+    await rejects(adminAction('u-gc-owner', { action: 'giftEquipFor', card: 'card-gift-zark' }, clock), 404, 'not_given');
+    await rejects(adminAction('u-gc-owner', { action: 'giftEquipFor', card: 'card-gilded' }, clock), 400, 'bad_card');
+    // A GIFT FROM BEFORE THE RECORD: still queued = WAITING; its line gone (no record) = SEEN, no date
+    await ref(`gifts/${EN}`).update({ seenAt: null, choice: null });
+    assert.equal(rowOf(await adminAction('u-gc-owner', { action: 'giftList' }), EN).st, 'waiting');
+    await ref(`ppriv/${old.pid}/gq`).remove();
+    row = rowOf(await adminAction('u-gc-owner', { action: 'giftList' }), EN);
+    assert.deepEqual([row.st, row.seenAt], ['seen', 0]);
+    // SHOW AGAIN: the seen SAY CHEESE waits again (once), plays, and its record updates
+    row = rowOf(await adminAction('u-gc-owner', { action: 'giftShowAgain', card: CH }, clock + 20), CH);
+    assert.deepEqual([row.st, row.again], ['waiting', true], 'WAITING — shown again');
+    await rejects(adminAction('u-gc-owner', { action: 'giftShowAgain', card: CH }, clock + 21), 409, 'waiting');
+    q = await profileAction('u-gc-sym', { action: 'giftCheck' }, '', clock + 22);
+    assert.equal(q.gifts.length, 1); assert.equal(q.gifts[0].id, CH); assert.equal(q.gifts[0].on, true);
+    await profileAction('u-gc-sym', { action: 'giftSeen', k: q.gifts[0].k, c: 'kept' }, '', clock + 23);
+    row = rowOf(await adminAction('u-gc-owner', { action: 'giftList' }), CH);
+    assert.deepEqual([row.st, row.seenAt, row.now, row.again], ['kept', clock + 23, true, false]);
+    assert.ok(Object.values((await val('audit')) || {}).some(l => l.act === 'giftShowAgain' && l.pid === sym.pid), 'audited');
+  } finally { process.env.ADMIN_PIDS = ''; await ref('audit').remove(); await ref('gifts').remove(); }
+});
+
 // FRIENDS B — FACE ID / PASSKEY SIGN-IN (api/_lib/passkeys.js): ADD on the card's ACCOUNT → a new device SIGNS IN WITH FACE ID → the same card,
 // exactly like a restore key; a wrong origin, a replayed challenge, a removed passkey, a cloned one (the counter) and no Face ID all refuse
 test('PASSKEYS: add → sign in on a new device → the same card; the bad cases refuse', async () => {

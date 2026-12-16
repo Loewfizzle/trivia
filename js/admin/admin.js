@@ -18,6 +18,7 @@ import { groupErrors, groupReports, filterGroups, countLine } from './groups.js'
 import { lazyImport } from '../ui/lazy-import.js';
 import { big, statsBlocks, dailyChart } from './stats-view.js';   // (CITY C — ONE stats builder: /admin + the ☰ STATS sheet)
 import { ownerTag } from '../ui/owner-tag.js';
+import { giftStateLabel } from '../core/gift-cards.js';
 import { neonTabs } from '../ui/neon-tabs.js';
 
 const app = document.getElementById('app');
@@ -203,9 +204,10 @@ function shell() {
       h('p.ad-dim', 'The site was down? Mark the day: nobody’s streak breaks over it (no freeze used, no day added). The streak day turns at 4 am Eastern.'),
       h('div.ad-row', { id: 'ad-outage-row' }, h('span.ad-dim', 'Loading…'))),
     // SHELL 2.0 B2 — THE GIFT TOOL (api/_lib/gifts.js): a 1-of-1 card → a player's name tag → GIVE (the second tap confirms). Server-granted,
-    // equipped, audited; ONE PROFILE EVER — a card that belongs to anyone can't be given again. The owner's own card is never listed.
+    // OFFERED (never equipped — THE TWO MORE GIFTS PASS), audited; ONE PROFILE EVER — a card that belongs to anyone can't be given again. The
+    // owner's own card is never listed. (THE TRIM + GIFT PASS — THE GIFT CHECK: each GIVEN card says who · when · its state + EQUIP FOR THEM / SHOW AGAIN)
     card('ad-gifts', 'Gifts', { cls: 'ad-gifts', open: false },
-      h('p.ad-dim', 'Give a 1-of-1 card. Pick it, type the player’s name tag (NAME#1234), GIVE — then tap again to confirm. It goes onto their card at once (equipped); their next visit shows “A gift from the house”. A gift card belongs to ONE player, ever — it can’t be given twice or taken back here.'),
+      h('p.ad-dim', 'Give a 1-of-1 card. Pick it, type the player’s name tag (NAME#1234), GIVE — then tap again to confirm. It’s theirs at once (in their collection, not worn); their next visit shows “YOU GOT A GIFT” — WEAR IT or LATER. Each given card says if they’ve seen it: WAITING · SEEN · WORN · KEPT · WORN NOW. A gift card belongs to ONE player, ever — it can’t be given twice or taken back here.'),
       h('div.ad-gift-list', { id: 'ad-gift-list' }, h('p.ad-dim', 'Loading…')),
       h('div.ad-gift-prev', { id: 'ad-gift-prev' }),
       h('div.ad-row.ad-gift-give', h('input.input.ad-gift-tag', { id: 'ad-gift-tag', type: 'text', placeholder: 'NAME#1234', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'The player’s name tag' }),
@@ -368,9 +370,11 @@ async function gifts(r) {
   const free = list.filter(g => !g.given).length;
   { const c = cardOf('ad-gifts'); if (c) c.count(`${free} to give · ${list.length - free} given`); }
   if (!giftPick || !list.some(g => g.id === giftPick && !g.given)) giftPick = (list.find(g => !g.given) || {}).id || null;
-  box.replaceChildren(...list.map(g => h('label.ad-gift-row', { dataset: { id: g.id }, class: `${g.given ? 'is-given' : ''}${g.id === giftPick ? ' is-on' : ''}` },
-    h('input', { type: 'radio', name: 'ad-gift', value: g.id, checked: g.id === giftPick, disabled: !!g.given, onchange: () => { giftPick = g.id; gifts({ gifts: list }); } }),
-    h('b', g.name), g.given ? h('span.ad-tag', `GIVEN · ${g.given.who} · ${when(g.given.at)}`) : h('span.ad-tag.is-free', 'FREE'))));
+  // (THE GIFT CHECK: the GIVEN cards first, the newest gift on top — the owner looks for the one he just gave — then the free ones to pick)
+  const shown = [...list.filter(g => g.given).sort((a, b) => b.given.at - a.given.at), ...list.filter(g => !g.given)];
+  box.replaceChildren(...shown.map(g => (g.given ? givenRow(g, list) : h('label.ad-gift-row', { dataset: { id: g.id }, class: g.id === giftPick ? 'is-on' : '' },
+    h('input', { type: 'radio', name: 'ad-gift', value: g.id, checked: g.id === giftPick, onchange: () => { giftPick = g.id; gifts({ gifts: list }); } }),
+    h('b', g.name), h('span.ad-tag.is-free', 'FREE')))));
   // the picked card's slim strip, live (its art + motion — the vault's own strip on one surface)
   const prev = document.getElementById('ad-gift-prev');
   if (prev && giftPick && (!giftPrev || giftPrev.id !== giftPick)) {
@@ -380,12 +384,50 @@ async function gifts(r) {
     giftPrev = { id: giftPick, m: S.mountStrips(host, [{ card: giftPick, name: 'PREVIEW', lv: 1 }]) };
   }
 }
+// THE TRIM + GIFT PASS — THE GIFT CHECK: a GIVEN card's row — WHO (name#tag + MEMBER Nº; never a pid) · WHEN given · its STATE (WAITING ·
+// SEEN <when> · WORN · KEPT, + WORN NOW from their profile) + the owner's two buttons, each behind a confirm SHEET (never a pop-up a phone loses)
+function givenRow(g, list) {
+  const v = g.given;
+  const st = { st: v.st, at: v.seenAt, now: v.now, again: v.again };   // (the server's giftState — core/gift-cards.js)
+  const tone = v.st === 'worn' ? 'is-worn' : v.st === 'waiting' ? 'is-wait' : 'is-seen';   // (the record's own colour; WORN NOW is its own green tag)
+  const eqB = tubeButton(v.eq ? 'EQUIPPED ✓' : 'EQUIP FOR THEM', { size: 'sm', cls: 'ad-btn ad-gift-eq', disabled: !!(v.eq || v.now || v.gone),
+    onClick: () => giftConfirm(g, 'eq', list) });
+  const agB = tubeButton('SHOW AGAIN', { size: 'sm', cls: 'ad-btn ad-gift-again', disabled: v.st === 'waiting' || !!v.gone, onClick: () => giftConfirm(g, 'again', list) });
+  return h('div.ad-gift-row.is-given', { dataset: { id: g.id, st: v.st, now: v.now ? '1' : '' } },
+    h('div.ad-gift-main',
+      h('b', g.name),
+      h('span.ad-gift-who', `TO ${v.who}${v.no ? ` · MEMBER Nº ${v.no}` : ''} · GIVEN ${when(v.at)}`),
+      h('span.ad-gift-tags', h(`span.ad-tag.ad-gift-st.${tone}`, giftStateLabel({ ...st, now: false }, when)), v.now ? h('span.ad-tag.ad-gift-st.is-worn.is-now', 'WORN NOW') : ''),
+      v.eq ? h('span.ad-gift-who.ad-dim', `YOU EQUIPPED IT FOR THEM ${when(v.eq)}`) : ''),
+    h('div.ad-gift-acts', eqB, agB));
+}
+async function giftConfirm(g, what, list) {
+  const { openSheet, closeAllSheets } = await lazyImport(import('../ui/sheet.js'), '../ui/sheet.js');
+  const who = g.given.who;
+  const eq = what === 'eq';
+  const go = tubeButton(eq ? 'YES, EQUIP IT' : 'YES, SHOW IT AGAIN', { kind: 'main', block: true, cls: 'ad-gift-yes', onClick: async () => {
+    go.disabled = true;
+    try {
+      const r = await call(eq ? 'giftEquipFor' : 'giftShowAgain', { card: g.id });
+      closeAllSheets();
+      toast(eq ? `${r.gift.name} is on ${who}’s card` : `${r.gift.name} will show again`, 'ok', { sub: eq ? 'Their next load wears it — they can change it in CUSTOMIZE YOUR CARD.' : 'Their next open plays the reveal once more.' });
+      gifts(r); audit();
+    } catch { go.disabled = false; }
+  } });
+  openSheet({ title: eq ? 'EQUIP FOR THEM?' : 'SHOW AGAIN?', kicker: g.name, cls: 'ad-gift-sheet', label: eq ? 'Equip for them' : 'Show again', body: [
+    h('p.ad-gift-q', eq
+      ? `${g.name} goes on as ${who}’s card — what their own WEAR IT does. Once only: after this, what they wear is theirs to change in CUSTOMIZE YOUR CARD.${g.given.st === 'waiting' ? ' Their reveal still plays next open, already EQUIPPED ✓.' : ''}`
+      : `${who}’s next open plays the ${g.name} reveal once more — YOU GOT A GIFT, WEAR IT or LATER.`),
+    go,
+    tubeButton('CANCEL', { block: true, cls: 'ad-gift-no', onClick: () => closeAllSheets() }),
+  ] });
+}
 async function giveGift() {
   const tag = (document.getElementById('ad-gift-tag') || {}).value || '';
   if (!giftPick) { toast('Pick a card', 'err'); return; }
   if (!/#\s*\d{4}\s*$/.test(tag)) { toast('Type a name tag like MIKE#4821', 'err'); return; }
   const r = await call('giftGive', { card: giftPick, tag });
-  toast(`${r.gift.name} is ${r.gift.who}’s now`, 'ok', { sub: 'Equipped — their next visit shows the gift.' });
+  toast(`${r.gift.name} is ${r.gift.who}’s now`, 'ok', { sub: 'Offered — their next visit shows the gift (WEAR IT or LATER).' });
   document.getElementById('ad-gift-tag').value = '';
   giftPick = null; gifts(r); audit();
 }

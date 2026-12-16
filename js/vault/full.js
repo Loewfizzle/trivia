@@ -235,7 +235,7 @@ export async function upgradeScene(placeholder, card, o = {}) {
 }
 
 let open = null;
-onCloseAll(() => { if (open) open.close(); });   // (FR6 FIXES A — B1)
+onCloseAll(() => { if (open) open.close('forced'); });   // (FR6 FIXES A — B1)   (THE TRIM + GIFT PASS: a FORCED close — a match starting, a kick — tells `who.onClose('forced')`: the gift's reveal is not SEEN by it)
 // SPEED PASS B — THE COVER: the fx surfaces behind held, the page's CSS animations paused (css/vault.css: body.vl-covered — everything but
 // the full card itself), the city held (title.js listens for 'vl-cover'); covers count (a card opened over a card) → uncover()
 let coverN = 0;
@@ -248,7 +248,7 @@ export function coverBehind(el) {   // (BOARD 2.0 B: THE PLAYER PAGE covers thro
 }
 /** a sheet with the full card (approved art — else the Gilded card in its palette) */
 export async function openFullCard(id, who = {}) {
-  if (open) open.close();
+  if (open) open.close('replaced');
   await Promise.all([pgSheet(), vaultSheet()]);
   const ok = await canShowFull(id);
   let surface = null, card;
@@ -258,7 +258,7 @@ export async function openFullCard(id, who = {}) {
   } else card = gildedCard({ ...(who.pub || {}), n: who.name, a: who.avatar, c: who.color, cd: id, ...(isOwnerWho(who) ? { pr: true } : {}) }, {}, { card: id });
   let release = null, uncover = null;
   let closed = false;
-  const close = () => { if (closed) return; closed = true; if (surface) surface.destroy(); el.remove(); open = null; if (release) release(); if (uncover) { uncover(); uncover = null; } if (who.onClose) try { who.onClose(); } catch { /* fine */ } };
+  const close = why => { if (closed) return; closed = true; if (surface) surface.destroy(); el.remove(); open = null; if (release) release(); if (uncover) { uncover(); uncover = null; } if (who.onClose) try { who.onClose(typeof why === 'string' ? why : ''); } catch { /* fine */ } };   // (why: '' = the player closed it · 'forced' · 'replaced')
   const stage = h('div.vl-full-stage', card);
   // (LOBBY FIXES: `who.foot` — a row under the card, e.g. the owner's CREW switch on a room player's card)
   // (SHELL 2.0 B2 — THE GIFT's reveal: `who.head` above the card (the gift line), `who.flip` = the card flips in; `who.onClose`)
@@ -267,7 +267,7 @@ export async function openFullCard(id, who = {}) {
   //  layout's fit) keeps the main thread busy for a moment — the button's `click` came late (past the tap watch's 350 ms) or the press was counted
   //  lost while a late layout nudged it. CLOSE acts on its OWN pointer-up now (a primary press that lifts ON it, not a long-press — the CUSTOMIZE
   //  tiles' way: ui/tapwatch.js#tapHandled), the click stays for the keyboard; close() runs once)
-  const xb = h('button.vl-full-x', { type: 'button', 'aria-label': 'Close', onclick: close }, who.closeWord || 'CLOSE');
+  const xb = h('button.vl-full-x', { type: 'button', 'aria-label': 'Close', onclick: () => close() }, who.closeWord || 'CLOSE');
   let xDown = 0;
   xb.addEventListener('pointerdown', e => { if (e.isPrimary !== false) xDown = performance.now(); });
   xb.addEventListener('pointerup', e => {

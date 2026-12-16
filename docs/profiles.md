@@ -413,6 +413,11 @@ card's frame, CUSTOMIZE YOUR CARD + the level bar; hot pink = the end of round's
 - **THE GIFT CARDS** — server grants only: `/admin → GIFTS` (`api/_lib/gifts.js`: owner-only, audited, `gifts/{card}` = one profile ever; the card
   equipped + a reveal waiting in `ppriv/{pid}/gift`; `/api/profile giftCheck` · `giftSeen`). The owner's own gift card is granted on 'me' to
   ADMIN_PIDS like the dev cards (audited once), refused on 'style' to anyone else, taken back from anyone else's items. docs/vault.md.
+  (THE TRIM + GIFT PASS, Dec 16 — THE GIFT CHECK: `giftList` carries each GIVEN card's WHO (name#tag + MEMBER Nº — never a pid), WHEN and STATE
+  (WAITING · SEEN <when> · WORN · KEPT + WORN NOW from the profile — the record `gifts/{card}` seenAt / choice / eq / again); two more admin
+  actions, both audited: `giftEquipFor { card }` (THE OWNER's OVERRIDE — the card worn for that player ONCE, their own EQUIP IT's write) and
+  `giftShowAgain { card }` (a seen gift's reveal queued again); `/api/profile giftSeen { k, c: 'worn' | 'kept' }`; `giftCheck` carries each
+  gift's `name` + `on`. docs/vault.md "THE GIFT CHECK".)
 - **YOUR PREVIOUS KEY** on YOU → ACCOUNT (it only lived in City 1.0's key sheet): a glass row under YOUR KEY when this phone has one
   (`me.js#previousKey` — the key held before a restore / a new key): tap = COPY; FORGET (a second tap confirms).
 - **MAKE HOST** (the room): the host's row on a player's card (docs/data-model.md — the rule takes a hand-off only to a live online player).

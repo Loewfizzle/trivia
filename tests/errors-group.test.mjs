@@ -73,7 +73,7 @@ test('THE LOST TAPS: the SCORES tab\'s tap area 44 pt + every answer\'s repaint 
   assert.doesNotMatch(d, /\.finally\(\(\) => \{ if \(!gone\) paint\(\); \}\)/, 'no answer repaints at once');
   const f = read('js/vault/full.js');
   assert.match(f, /xb\.addEventListener\('pointerup', e => \{/); assert.match(f, /tapHandled\(\); close\(\);/);
-  assert.match(f, /const close = \(\) => \{ if \(closed\) return; closed = true;/, 'close() runs once (the pointer-up + the click)');
+  assert.match(f, /const close = why => \{ if \(closed\) return; closed = true;/, 'close() runs once (the pointer-up + the click)');   // (THE TRIM + GIFT PASS: close(why) — a forced close says so)
 });
 
 test('the previews\' fake firebase.js carries every export the real one has (a missing one = every look preview down — found with expectRefusal)', () => {

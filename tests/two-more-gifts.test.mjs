@@ -171,11 +171,16 @@ test('PAID POOPER v7 — no plate cap (DIMETIME\'s plate at its normal size), it
 // GROUP 4 — the two inbox entries THE STALL FIX PASS left open (Dec 12 12:00 am + 12:27 am)
 test('A GIFT IS OFFERED, NOT EQUIPPED: the GIFT TOOL grants + reveals, never wears it; the reveal offers EQUIP IT (the pink main) or KEEP MY CARD', () => {
   const g = read('api/_lib/gifts.js'), r = read('js/profile/gift-reveal.js');
-  assert.doesNotMatch(g, /profiles\/\$\{pid\}\/cd/, 'giftGive never writes the worn card');
+  // (THE TRIM + GIFT PASS: the owner's EQUIP FOR THEM — giftEquipFor, his override — is the one writer; GIVE itself never wears it)
+  const give = g.slice(g.indexOf('export async function giftGive'));
+  assert.ok(give.length > 200); assert.doesNotMatch(give, /profiles\/\$\{pid\}\/cd/, 'giftGive never writes the worn card');
+  assert.equal((g.match(/\[`profiles\/\$\{pid\}\/cd`\]: card/g) || []).length, 1, 'one writer: giftEquipFor');
+  assert.ok(g.indexOf('export async function giftEquipFor') < g.indexOf('[`profiles/${pid}/cd`]: card') && g.indexOf('[`profiles/${pid}/cd`]: card') < g.indexOf('export async function giftShowAgain'));
   assert.match(g, /\[`pstats\/\$\{pid\}\/it\/\$\{card\}`\]: now/, 'it grants the card (owned)');
-  assert.match(r, /tubeButton\('EQUIP IT', \{ kind: 'main'/, 'EQUIP IT = the screen\'s one pink main (THE NEON TUBE)');
+  // (THE TRIM + GIFT PASS — the owner's kid-simple words: WEAR IT IS EQUIP IT, LATER IS KEEP MY CARD)
+  assert.match(r, /tubeButton\(worn \? 'EQUIPPED ✓' : 'WEAR IT', \{ kind: 'main'/, 'WEAR IT (= EQUIP IT) = the screen\'s one pink main (THE NEON TUBE)');
   assert.match(r, /api\('profile', \{ action: 'style', card: id \}\)/, 'EQUIP IT = the vault\'s own equip (style — the server checks ownership)');
-  assert.match(r, /closeWord: 'KEEP MY CARD'/, 'KEEP MY CARD = the quiet close');
+  assert.match(r, /closeWord: worn \? \(more \? 'NEXT GIFT ›' : 'DONE'\) : 'LATER'/, 'LATER (= KEEP MY CARD) = the quiet close');
   assert.doesNotMatch(r, /cd: id \}/, 'closing never marks the card worn on the phone');
   assert.match(r, /'EQUIPPED ✓'/);
 });

@@ -157,7 +157,7 @@ export async function profileAction(uid, body, ip = '', now = Date.now(), req = 
     // SHELL 2.0 B2 — THE GIFT's reveal seen (the phone showed "A gift from the house"): clear the waiting gift
     // (THE CARD PASS — THE GIFT QUEUE: the whole waiting line + how many of it are seen; `gift` = the first, for an old phone)
     case 'giftCheck': { const q = await giftQueue(await mine(uid)); return { ...q, gift: q.gifts[0] ? { id: q.gifts[0].id, at: q.gifts[0].at } : null }; }   // (a light boot check — profile/gift-reveal.js)
-    case 'giftSeen': return giftSeen(await mine(uid), body.k ? String(body.k) : '', now);
+    case 'giftSeen': return giftSeen(await mine(uid), body.k ? String(body.k) : '', now, body.c === 'worn' || body.c === 'kept' ? body.c : '');   // (THE TRIM + GIFT PASS: c = WEAR IT 'worn' | LATER 'kept' → the gift's lasting record)
     case 'restore': return restore(uid, body.key, ip, now);
     case 'roomOpen': return roomOpen(uid, body, ip, now);   // (THE HARDENING PASS — B6 THE HOST TICKET: the server picks the code + budgets the open by uid AND address — api/_lib/room-open.js)
     case 'roomJoin': return roomJoin(uid, body, ip, now);   // (THE LOCKDOWN PASS — A2: the server checks the word + writes the room's GRANT; no profile needed — api/_lib/room-join.js)

@@ -38,8 +38,11 @@
 //                                    RESET (api/_lib/reset.js): the preview (a dry run), then a backup + FOUNDING MEMBER first + the reset
 //                                    (typed RESET); the backups; a restore (typed RESTORE) — every one audited
 //   giftList · giftGive { card, tag } → SHELL 2.0 B2 — THE GIFT TOOL (api/_lib/gifts.js): the giftable 1-of-1 cards + who has each; GIVE a
-//                                    card to a player's name tag — server-granted, equipped, a reveal waiting; ONE PROFILE EVER (gifts/{card}),
-//                                    the owner's own card never giftable; audited
+//                                    card to a player's name tag — server-granted (OFFERED, never equipped), a reveal waiting; ONE PROFILE EVER
+//                                    (gifts/{card}), the owner's own card never giftable; audited
+//   giftEquipFor { card } · giftShowAgain { card } → THE TRIM + GIFT PASS (Dec 16): THE OWNER's OVERRIDE — the given card worn for that player
+//                                    ONCE (their own EQUIP IT's write) · a seen gift's reveal queued again; both audited; the list carries each
+//                                    gift's STATE (WAITING · SEEN · WORN · KEPT · WORN NOW) + the player's MEMBER Nº
 //   radio…                         → CITY CONTROLS A — THE RADIO (api/_lib/radio.js): radioState · radioFire · radioStop · radioClearAll ·
 //                                    radioBoard · radioBoardEdit · radioBoardCancel · radioDial · radioRooms · radioWho · radioHello —
 //                                    each checks the caller's ROLE (the owner = ADMIN_PIDS, THE CREW = radio/crew/{pid}) per action
@@ -104,7 +107,7 @@ import { boardsBackfill } from './_lib/board-fill.js';
 import { weekBackfill } from './_lib/week-fill.js';   // (THIS WEEK — THE BACKFILL)
 import { recrownFor } from './_lib/week.js';
 import { bestBackfill } from './_lib/daily-best-fill.js';   // (DAILY A — THE DAILY BEST BACKFILL)
-import { giftList, giftGive } from './_lib/gifts.js';
+import { giftList, giftGive, giftEquipFor, giftShowAgain } from './_lib/gifts.js';
 
 async function audit(by, act, pid, detail = {}) {
   await ref('audit').push({ at: Date.now(), by, act, pid: pid || null, ...detail });
@@ -643,6 +646,9 @@ export async function adminAction(uid, body, now = Date.now()) {
     // SHELL 2.0 B2 — THE GIFT TOOL (api/_lib/gifts.js): the giftable cards + who has each; GIVE (one profile ever — audited)
     case 'giftList': return giftList();
     case 'giftGive': { const r = await giftGive(me, body, now); await audit(me, 'giftGive', r.gift.pid, { b: `${r.gift.id} → ${r.gift.who}` }); return { ...r, ...(await giftList()) }; }
+    // (THE TRIM + GIFT PASS — THE GIFT CHECK: EQUIP FOR THEM — the owner's override, once · SHOW AGAIN — a seen gift's reveal re-queued; both audited)
+    case 'giftEquipFor': { const r = await giftEquipFor(me, body, now); await audit(me, 'giftEquipFor', r.gift.pid, { b: `${r.gift.id} → ${r.gift.who} (worn for them)` }); return { ...r, ...(await giftList()) }; }
+    case 'giftShowAgain': { const r = await giftShowAgain(me, body, now); await audit(me, 'giftShowAgain', r.gift.pid, { b: `${r.gift.id} → ${r.gift.who} (shown again)` }); return { ...r, ...(await giftList()) }; }
     case 'progressRestore': {
       const r = await progressRestore({ stamp: body.stamp, confirm: body.confirm === true, typed: String(body.typed || '') });
       if (r.done) await audit(me, 'progressRestore', null, { b: `${r.stamp} · ${r.profiles} profiles` });

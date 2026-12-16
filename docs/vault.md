@@ -1141,6 +1141,42 @@ The leftovers after THE TWO GIFTS PASS were three causes, not one:
   wink or bounce. Reduced motion = the approved picture. THE INVISIBLE SWAP: 15 stills `assets/vault/still/card-gift-cheese-*` (card-swap 0 over,
   strip-match 0 over).
 
+## THE GIFT CHECK (THE TRIM + GIFT PASS, Dec 16 2026 — docs/harbor/passes/trim-gifts.md) — the record, the states, EQUIP FOR THEM, SHOW AGAIN, THE REVEAL MADE KID-SIMPLE
+The owner gave his 1-of-1 SAY CHEESE and could not tell if the player ever saw the offer: `giftSeen` stamped the line entry and cleared the line once
+all were seen — nothing lasted.
+- **THE RECORD** (server-written only — `gifts/` is DURABLE, no client rule): the gift's own lock `gifts/{card}` = `{ pid, at, by }` + **`seenAt`** +
+  **`choice`** ('worn' | 'kept') written when the reveal is CLOSED BY THE PLAYER (`api/_lib/gifts.js#giftSeen` — the phone says `c`: WEAR IT →
+  'worn', LATER → 'kept'; 'worn' is believed only when the profile wears the card — `core/gift-cards.js#giftChoice`; an old phone's word-less
+  close = what it wears) + **`eq`** `{ at, by }` (EQUIP FOR THEM) + **`again`** (SHOW AGAIN's time). A SHOWN-AGAIN reveal's close writes the
+  record again (the latest).
+- **THE STATES** (`core/gift-cards.js#giftState` + `#giftStateLabel`, PURE): **WAITING** (an unseen entry in `ppriv/{pid}/gq` — or the old single
+  slot — whatever the record says: "WAITING — shown again" after SHOW AGAIN) · **SEEN <when>** · **SEEN <when> · WORN** · **SEEN <when> · KEPT**, and
+  **WORN NOW** whenever the player's profile wears it (`profiles/{pid}/cd`), whatever the record says. A gift given BEFORE the record (Dec 16): its
+  line still queued = WAITING; its line gone = SEEN with no date ("SEEN (before the record began)").
+- **/admin → GIFTS** (`js/admin/admin.js#givenRow`): the GIVEN cards first, the newest on top; each says **TO name#tag · MEMBER Nº nnnn · GIVEN <when>**
+  (through `giftList` — owner-only; never a pid on screen), its state tag (amber WAITING · blue SEEN / KEPT · green WORN) + a green **WORN NOW**
+  tag, "YOU EQUIPPED IT FOR THEM <when>", and the owner's two buttons, each behind a confirm **SHEET** (`ui/sheet.js` — never a pop-up a phone can lose):
+  - **EQUIP FOR THEM — THE OWNER's OVERRIDE** (the owner, Dec 16 — HIS button only; "OFFERED, never equipped" stands for everyone else):
+    `giftEquipFor` (ADMIN_PIDS — the admin gate) — the card must be given AND in that player's items; refused when already worn (`worn`) or done
+    once (`done_once` — after it, what they wear is theirs). The write is their own EQUIP IT's (`profiles/{pid}/cd` + the old finish id `f`
+    retired): their next load wears it (the slim card, the full card, the stills); CUSTOMIZE YOUR CARD changes it any time. Audited
+    (`giftEquipFor`). A reveal still waiting plays next open already on **EQUIPPED ✓** + DONE (`giftCheck`'s `on`).
+  - **SHOW AGAIN**: `giftShowAgain` queues a SEEN gift's reveal once more (`{ id, at, again: true }` in their line); refused while it waits
+    (`waiting`). Audited.
+- **THE REVEAL MADE KID-SIMPLE** (`profile/gift-reveal.js`): **YOU GOT A GIFT** + the CARD's NAME big in gold (`giftCheck` now carries `name` — theirs:
+  ITEM NAMES ONLY TO OWNERS) + ONE OF ONE · FROM THE HOUSE, on a dark backing (the title's own words never show through); the card flips in; ONE
+  big **WEAR IT** (the pink main, xl — it IS EQUIP IT) → EQUIPPED ✓; a small **LATER** (= KEEP MY CARD; after WEAR IT: NEXT GIFT › / DONE). Read at
+  390 / 402 / 430 + 1440 (`tests/integration/e2e-gifts.mjs` checks the headline, WEAR IT and LATER all on screen, ≥ 44 pt).
+- **IT CAN'T BE MISSED**: a reveal CLOSED BY SOMETHING ELSE — a match starting (`room-city.js`'s `closeAll`), a kick, another full card opening — is
+  NOT seen: `vault/full.js` tells `who.onClose('forced' | 'replaced')`, the reveal sends no `giftSeen`, the line stops, the gift plays again next
+  open. Before this pass the match start's `closeAll` closed the reveal AS SEEN. `/api` down at the open (no `giftCheck` answer) = nothing shown,
+  nothing marked — the next open plays it (both proven in the E2E).
+- **WEAR IT — the one exception to EQUIP, NOT WEAR** (LOBBY 2.0 A's player-text rule — `tests/lobby-2a.test.mjs`): the owner's own words for the
+  reveal's big button (Dec 16 — "ONE big WEAR IT … it IS EQUIP IT"); every other player-facing label still says EQUIP (the lab's line too).
+  /admin's WORN / KEPT / WORN NOW are owner-only words.
+- **THE NAME CASE**: a username made only of symbols (":]") — `parseTag(':]#5061')`, `nameKey` = ":]", the tag key `tags/:%5d/5061` (`encodeKey`
+  escapes "]"), `boardName` shows it as typed; /admin's row, the reveal's card (`tests/trim-gifts.test.mjs`, the /api suite, the E2E).
+
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 - SLIM CARDS EVERYWHERE A PLAYER LIST SHOWS — only through `ui/strip-board.js` (never a second strip system); every place 1 / 2 / 3 = THE DECO MEDALS (`ui/medal.js`).
 - THE YOU ROW (CITY H2): YOUR card in EVERY slim-card list = ONE breathing pink glow (`ui/strip-board.js#markMine`); no list keeps its own "me" box / edge / tint → docs/vault.md.

@@ -133,7 +133,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - SLIM CARDS EVERYWHERE (`ui/strip-board.js` only) · THE YOU ROW · THE LIVE LANE + THE STRIP MATCH → THE VAULT below.
 
 **THE VAULT** (→ docs/vault.md (moved))
-- EMBLEMS ON THE COMPOSITOR · A FULL CARD HOLDS EVERYTHING (`vault/full.js#openFullCard`) · THE CARD LAYOUT RULE · NO BLACK TILES · THE INVISIBLE SWAP · THE SLIM-CARD LAYER · THE GIFT CARDS (OFFERED, never equipped) · a lab item's art edit bumps `LAB_V` + its `LAB_CHANGES` line → docs/vault.md "THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM)".
+- EMBLEMS ON THE COMPOSITOR · A FULL CARD HOLDS EVERYTHING (`vault/full.js#openFullCard`) · THE CARD LAYOUT RULE · NO BLACK TILES · THE INVISIBLE SWAP · THE SLIM-CARD LAYER · THE GIFT CARDS (OFFERED, never equipped — the owner's EQUIP FOR THEM his one override; THE GIFT CHECK's record) · a lab item's art edit bumps `LAB_V` + its `LAB_CHANGES` line → docs/vault.md "THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM)".
 - An unknown path gets THE WRONG DOOR (`404.html` — keep vercel.json free of rewrites).
 - THE LAB FEEDS EVERY PASS: every pass runs scripts/lab-export.mjs <live> at its START and builds the open FIX marks (bump LAB_V + its LAB_CHANGES line) — rebuilt items show under CHANGED for the owner's re-mark → docs/vault.md.
 

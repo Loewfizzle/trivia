@@ -31,3 +31,34 @@ export const isGiftCard = id => GIFT_CARDS.includes(id);
 export const isOwnerGift = id => OWNER_GIFTS.includes(id);
 /** a gift card the owner may GIVE (not his own one) */
 export const isGiftable = id => GIFTABLE.includes(id);
+
+// THE TRIM + GIFT PASS — THE GIFT CHECK (the owner, Dec 16: he gave a 1-of-1 and could not tell if it was ever seen). A gift's lasting
+// RECORD lives on the lock itself — `gifts/{card}` = { pid, at, by, seenAt?, choice?, eq?, again? } (server-written only): `seenAt` + `choice`
+// ('worn' = WEAR IT on the reveal · 'kept' = LATER) when its reveal CLOSES BY THE PLAYER; `eq` = the owner's EQUIP FOR THEM (once); `again`
+// = SHOW AGAIN's re-queue. PURE (the server's /admin list + the unit tests).
+export const GIFT_STATES = Object.freeze(['waiting', 'seen', 'worn', 'kept']);
+/** the choice a closed reveal records: 'worn' only when the player said WEAR IT AND wears it now; LATER / an old phone wearing something else
+ *  = 'kept'; an old phone (no word) wearing it = 'worn' */
+export function giftChoice(said, wearing) {
+  if (said === 'worn') return wearing ? 'worn' : 'kept';
+  if (said === 'kept') return 'kept';
+  return wearing ? 'worn' : 'kept';
+}
+/** a given gift's STATE: rec = gifts/{card}; queued = its reveal still waits unseen in the player's line (or the old single slot);
+ *  qSeen = a stamped line entry's time (a line not yet cleared); worn = their profile wears it NOW (whatever the record says).
+ *  A gift given before THE GIFT CHECK has no record: its line gone = SEEN (the moment unknown — at 0). → { st, at, now, again } */
+export function giftState(rec, { queued = false, qSeen = 0, worn = false } = {}) {
+  const r = rec || {};
+  let st = 'seen', at = 0;
+  if (queued) st = 'waiting';
+  else if (r.seenAt) { st = r.choice === 'worn' ? 'worn' : r.choice === 'kept' ? 'kept' : 'seen'; at = r.seenAt; }
+  else at = qSeen || 0;
+  return { st, at, now: !!worn, again: !!(queued && r.again) };
+}
+/** /admin's words for a state (fmt = a time → text): WAITING (not seen yet) · SEEN <when> · SEEN <when> · WORN · SEEN <when> · KEPT (+ WORN NOW) */
+export function giftStateLabel(s, fmt = t => new Date(t).toISOString()) {
+  const seen = s.at ? `SEEN ${fmt(s.at)}` : 'SEEN (before the record began)';
+  const main = s.st === 'waiting' ? (s.again ? 'WAITING — shown again, not seen yet' : 'WAITING — not seen yet')
+    : s.st === 'worn' ? `${seen} · WORN` : s.st === 'kept' ? `${seen} · KEPT` : seen;
+  return s.now ? `${main} · WORN NOW` : main;
+}
