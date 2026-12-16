@@ -79,7 +79,7 @@ jobs:
       # (FR7 FIXES B — FR7-A F: + the four /api suites of what is LIVE — both dailies, FRIENDS, HOLD'EM's dealer + its LEAK SCAN; each its own
       #  node --test, one after another, before any page opens: friends.test's intercom case goes red beside an open page, holdem-server wants
       #  the emulators to itself)
-      - name: Rules, /api, the smoke test, the database connections (CONN) and presence (a refresh mid-round) on the emulators
+      - name: Rules, /api, the smoke test, the no-WebGL SIDEWAYS guest, the database connections (CONN) and presence (a refresh mid-round) on the emulators
         working-directory: tests/integration
         env:
           CHROME: /usr/bin/google-chrome
@@ -102,6 +102,7 @@ jobs:
             (cd ../.. && node scripts/serve.mjs --emu > /tmp/serve.log 2>&1 &)
             for i in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
             node e2e-smoke.mjs "$CHROME" ./shots
+            ROUNDS=3 node e2e-sideways-nogl.mjs "$CHROME" ./shots
             if [ "$PRIVATE_REPO" != "true" ]; then
               node e2e-conn.mjs "$CHROME" ./shots
               SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence

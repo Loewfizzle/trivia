@@ -49,7 +49,8 @@ const errors = [];
 const checks = [];
 const ok = (cond, what) => { checks.push({ what, ok: !!cond }); log(cond ? 'OK  ' : 'FAIL', what); if (!cond) errors.push(`check failed: ${what}`); };
 
-const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+// (SIDEWAYS — THE RED CLOUD: NOGL=1 = the cloud runner's own browser — no WebGL at all (--disable-3d-apis) — run here on purpose)
+const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(process.env.NOGL === '1' ? ['--disable-3d-apis'] : [])] });
 const NAMES = ['HOSTY', 'GUEST'];
 const pages = [];
 async function open(i, qs = '') {

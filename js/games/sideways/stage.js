@@ -1016,6 +1016,9 @@ export function createStage(root, o = {}) {
     el, R, T, D, meter, readMeter, held, input: inputNow, start, showCard, tiers, calm: CALM, reduced: REDUCED, gear: GEAR, ab: AB,
     state: () => state, seed: () => seed, result: () => result, run: () => R, holdTicks: () => Array.from(HT.subarray(0, CK[1])), unstamped: () => CK[7] === 1,
     view: null, fx: null, snd: null, sfx: null, warmed: false, last: null,
+    /** SIDEWAYS — THE RED CLOUD: true once this page proved it can NOT draw the game (no WebGL — the view would not build): it can never drive a
+     *  run, so its host (screen.js) never asks a GO for it and never holds the room's move with one (THE RUN HOLD) */
+    noGl: false,
     best: () => ({ corners: best, metres: bestM, by: bestByC > 0 ? 'corners' : 'metres', line: bestByC > 0 ? bestK : bestM >= BEST_MIN ? START_AT + bestM * PER_M : -1 }),
     /** FIX B — Group 3: the host's best changed (the account's answer landed) — read again; off a run the line moves at once (in a run: the next run) */
     refreshBest() { bestOwed = true; if (state !== 'run' && state !== 'held' && state !== 'go') { bestOwed = false; readBest(); bestLine(view); bestEl.textContent = best ? `best ${best}` : ''; } },
@@ -1186,7 +1189,7 @@ export function createStage(root, o = {}) {
     if (!traffic.real) el.dataset.traffic = 'box';
     if (gone) return false;
     try { view = createView(viewOpts()); }
-    catch { el.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).')); return false; }
+    catch { api.noGl = true; el.replaceChildren(h('p.sw-nogl', 'This browser can’t draw the game (no WebGL).')); return false; }
     view.setPaint(paint);
     api.view = view; api.fx = view.fx;
     watchGL(canvas);

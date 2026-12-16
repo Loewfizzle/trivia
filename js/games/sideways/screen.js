@@ -79,6 +79,10 @@ export function createView() {
   const report = (msg, kind) => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(msg), kind)).catch(() => {});
   const refused = () => report('SIDEWAYS: the proof node was refused — the run plays UNPROVEN (re-publish database.rules.json: rooms/{CODE}/sw)', 'rules');
   const dup = () => !!(st && st.dupTab);
+  // SIDEWAYS — THE RED CLOUD (Dec 16): a page that can NOT draw the game (no WebGL — stage.js#noGl) can never drive a run: it asks no GO, a GO
+  // it already had ends at once (a missed start's way: `e` at 0), and it NEVER holds the room's move (THE RUN HOLD) — its run never steps, so
+  // before this a no-WebGL guest stayed on "can't draw the game" for good while its room went back to the lobby (the cloud's smoke red)
+  const blind = () => !!(S && S.noGl);
   let lkGame = null, lkKey = null;
   const runsNow = () => { const g = st && st.game; if (!g) return null; if (g !== lkGame) { lkGame = g; lkKey = liveKeyFor(g); } return (st.liveKey === lkKey && st.live && st.live.runs) || null; };
   let lateSeen = '';
@@ -89,7 +93,7 @@ export function createView() {
   }
   // THE PROOF (kit/proof-writer.js — JAYWALK's + HIGH RISE's + FREEFALL's): the run's events go up in chunks, the server's time on each
   const W = createProofWriter({
-    count: () => { if (!S || !proven || missed) return 0; const n = finalCount(S.run(), S.holdTicks()); return capN >= 0 && n > capN ? capN : n; },
+    count: () => { if (!S || !proven || missed || blind()) return 0; const n = finalCount(S.run(), S.holdTicks()); return capN >= 0 && n > capN ? capN : n; },
     pack: (a, b) => packRange(S.run(), S.holdTicks(), a, b), entriesOf: eventsOf,
     chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => CLOCK.flushMs, left: matchLeft, gone: roomLeftOf(() => code),
     onLate: why => { lateProof(why); }, onDead: why => report(`SIDEWAYS: the proof log could not be completed (${why}) — the run can not count`, 'rules'),
@@ -196,7 +200,7 @@ export function createView() {
   // + tick 0) · my run on the clock, my proof node · the rivals' ghosts (their nodes, mirrored) · OUT → the card → Call the Winner → WATCH
   // THE LEADER · the podium (the host's step; the nodes are the truth). A hidden phone is NOT paused — its run goes on (the stage: no holds).
   function askGoMatch() {
-    if (goAsked || dup()) return;
+    if (goAsked || dup() || blind()) return;
     goAsked = true;
     const m = matchId, runs = runsNow(), node = runs ? runs[uid] : null;
     if (node && node.go > 0) { haveGo = true; return; }
@@ -306,7 +310,7 @@ export function createView() {
     proven = !lateGo && ((haveGo && !g.unproven && mine(g)) || everProven);
     if (dup()) proven = false;
     if (proven) everProven = true;
-    if (missed && proven && !wroteE) { wroteE = true; spent = true; W.end({ c: 0, t: 0, w: 'out' }); }
+    if ((missed || blind()) && proven && !wroteE) { wroteE = true; spent = true; W.end({ c: 0, t: 0, w: 'out' }); }
     if (proven && started && !wroteE && !missed && !stranded && S.me(meRec).over && S.result()) over(S.result());
     if (adopted && !final) {
       const rows = feedRivals(g, runs || {});
@@ -320,10 +324,10 @@ export function createView() {
     } else if (final && g.phase === 'final' && String(g.rescored || 0) !== finalRes) { final.destroy(); final = null; if (finalWrap) { finalWrap.remove(); finalWrap = null; } showFinal(podiumGame(g)); }
     if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter();
   }
-  const runLive = () => isMatch && proven && started && adopted && !missed && !stranded && !!S && !S.me(meRec).over;
+  const runLive = () => isMatch && proven && started && adopted && !missed && !stranded && !!S && !blind() && !S.me(meRec).over;
   function holdsRun() {
     if (!isMatch) return !!S && started && (S.state() === 'run' || S.state() === 'held' || S.state() === 'go');
-    if (gone || !proven || !S) return false;
+    if (gone || !proven || !S || blind()) return false;
     if (runLive()) return true;
     if (!wroteE || !outRes) return false;
     const since = performance.now() - outAt;
@@ -415,7 +419,7 @@ export function createView() {
       if (had) { S = had; S.moveTo(host); S.hooks(hooks()); S.toTitle(); }
       // (THE LOOK LOCK — a match: the host's AUTO / DAY / NIGHT at the start, every phone's for the whole match; solo: THE GAME LOOK, live)
       else S = createStage(host, { ...hooks(), music: 'console', look: () => { const L = isMatch && st && st.game ? st.game.look : ''; return L === 'day' || L === 'night' ? L : lookNow(); }, hook: TEST ? '__swStage' : '', match: isMatch, testBot: TEST ? (new URLSearchParams(location.search).get('swbot') || '') : '' });
-      if (TEST) globalThis.__swGame = { stage: S, writer: () => W.state(), state: () => ({ matchId, go, proven, spent, started, wroteE, whyNot, final: !!final, last: lastR, isMatch, haveGo, seed: mSeed, playAt: mPlayAt, adopted, lateGo, missed, stranded, holds: holdsRun(), watching: S ? S.watching() : '', follow: followUid, call: !!callEl, callLine, out: !!outRes, hud: S ? S.matchState() : null }) };
+      if (TEST) globalThis.__swGame = { stage: S, writer: () => W.state(), state: () => ({ matchId, go, proven, spent, started, wroteE, whyNot, final: !!final, last: lastR, isMatch, haveGo, seed: mSeed, playAt: mPlayAt, adopted, lateGo, missed, stranded, blind: blind(), holds: holdsRun(), watching: S ? S.watching() : '', follow: followUid, call: !!callEl, callLine, out: !!outRes, hud: S ? S.matchState() : null }) };
       if (isMatch) { S.setMatch(true); pumpIv = setInterval(pumpMatch, 100); }
       sync();
       askBest();
