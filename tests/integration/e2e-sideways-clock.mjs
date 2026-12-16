@@ -15,7 +15,9 @@
 //          T1 all 3 pauses (one of 90 s) + NO SIGNAL 20 s · T2 PLAY AGAIN, a pause, then a FRESH PAGE rebuilds the held try · T3 PLAY AGAIN at 4×
 //          CPU to the 1001st chunk (999 → 1000)
 // A run is ENDED on purpose (the stage's `driver(null)` — the wheel let go: the next bend) — never a wait on a seed's long tail.
-//   node tests/integration/e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily [--base …]
+//   hold   (THE HOLD + THE CAP, Dec 16 — B3): H1 the ACE as a real page's test ghost → HELD (/admin's row, no board row, BEING CHECKED) ·
+//          H2 the GREAT ghost → COUNTED (its board row, never held)
+//   node tests/integration/e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily|hold [--base …]
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
@@ -430,7 +432,64 @@ async function partDaily() {
   }
 }
 
-const PARTS = { solo: partSolo, room: partRoom, daily: partDaily };
+// =====================================================================================================================================
+// HOLD — THE HOLD + THE CAP (Dec 16, B3): THE SIGNATURE HOLDS on a REAL page. Two phones at once, each its own room of one: H1 the ACE as the
+// page's own test ghost (the LITE plan a page's ghost runs — the review's "shipped bot posts 567 corners live" in its live-style form) to
+// 60+ corners → the wheel let go → the podium → the server's count: HELD (/admin's HELD LIST row with the signature, NO board row, the end
+// card's YOUR SCORE IS BEING CHECKED) · H2 the GREAT ghost's honest hands → COUNTED (its board row, never held, no BEING CHECKED).
+async function holdRun({ key, label, skill, corners, held }) {
+  const H = await createHarness({ name: `swc-${key}`, slot: `swc${key}${Date.now() % 10000}x`, hook: '__swGame', sizes: [[390, 844]], out: `${OUTDIR}/`, extraArgs: ['--enable-webgl', '--ignore-gpu-blocklist'] });
+  const tag = `[${label}]`;
+  try {
+    const host = await H.joinAll(1), code = H.code, uid = H.uids[0];
+    await setSkill(host, skill);
+    ok(await startPlain(H, host), `${tag} a solo run starts`);
+    const run = await until(async () => { const s = await sample(host); return s && s.st === 'run' && s.t > 0 ? s : null; }, 90000, 250);
+    ok(!!run, `${tag} the ${skill} ghost drives`);
+    if (!run) return;
+    const m = run.m, t0 = Date.now();
+    let last = null;
+    const reached = await until(async () => { const s = await sample(host); last = s; return s && (s.out || s.c >= corners) ? (s.out ? 'out' : 'target') : null; }, 8 * 60_000, 1000);
+    note(`${tag} ${reached === 'target' ? `${corners} corners reached` : reached === 'out' ? 'the run ended by itself' : 'NOT reached in time'}: ${last && last.c} corners, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    if (held) ok(reached === 'target', `${tag} the ace reached ${corners}+ corners (${last && last.c}) — THE SIGNATURE measures from 40`);
+    await letGo(host);
+    ok(!!(await until(() => podiumOn(host), 90000, 500)), `${tag} the wheel let go → the out → the podium`);
+    const done = await until(async () => { const d = await dbGet(`results/${code}_${m}`); return d && d.st === 'done' ? d : null; }, 45000, 500);
+    const pid = await dbGet(`uids/${uid}`), node = await dbGet(`rooms/${code}/sw/${m}/${uid}`), v = verifyRun({ code, matchId: m, node });
+    ok(!!done && !!pid && v.ok, `${tag} the server counted the match (results/ done) · the judge: ${v.ok ? `${v.corners} corners` : v.why}`);
+    const rows = Object.entries((await dbGet('ffheld')) || {}).filter(([, x]) => x && x.pid === pid && x.g === 'sideways');
+    // (THE BOARD lists a player from their 3rd counted play (api/_lib/lb.js — `hidden`): a first run's proof is the player's OWN record — the
+    //  board row a listing shows — pstats/{pid}/b/sideways-v12, written for a counted run, never for a held one)
+    const rec = await dbGet(`pstats/${pid}/b/sideways-v12/a`), sig = Object.values((await dbGet('swsig')) || {}).find(x => x && x.pid === pid);
+    const chk = await until(() => host.evaluate("(document.querySelector('.sw-ec-chk') || {}).textContent || ''").catch(() => ''), held ? 20000 : 4000, 300);
+    if (held) {
+      const r = rows[0] && rows[0][1];
+      ok(rows.length === 1 && r.sg === 1 && r.so === 1 && r.bd === 'sideways-v12' && /^THE SCRIPT'S SIGNATURE/.test(r.why || ''), `${tag} HELD: ONE /admin row — ${r ? `${r.f} corners · AGREE ${Math.round(r.sa / 10)} % · WANT ${Math.round(r.sw / 10)} % · "${r.why}"` : 'none'}`);
+      ok(rec == null, `${tag} NOT on THE BOARD (its record on sideways-v12: ${rec})`);
+      ok(/BEING CHECKED/.test(chk || ''), `${tag} the end card says it: "${chk}"`);
+    } else {
+      ok(!rows.length, `${tag} never held (${v.corners} corners${sig ? ` · AGREE ${Math.round(sig.a / 10)} % · WANT ${Math.round(sig.w / 10)} %` : ' — under 40: not measured'})`);
+      ok(v.corners <= 0 || rec === v.corners, `${tag} COUNTED: on THE BOARD (its record on sideways-v12: ${rec})`);
+      ok(!/BEING CHECKED/.test(chk || ''), `${tag} no BEING CHECKED on the end card`);
+    }
+    if (sig) note(`${tag} THE SIGNATURE (swsig/ — still logged): ${sig.c} corners · n ${sig.n} · AGREE ${sig.a} ‰ · WANT ${sig.w} ‰${sig.fl ? ' · FLAGGED' : ''}`);
+    const pe = H.errors.filter(e => !/^check failed/.test(e));
+    ok(!pe.length, `${tag} no page errors${pe.length ? ` — ${pe.slice(0, 3).join(' | ')}` : ''}`);
+    await host.screenshot({ path: `${OUTDIR}/hold-${key}.png` }).catch(() => {});
+  } catch (e) {
+    ok(false, `${tag} FATAL ${e.stack || e.message}`);
+  } finally {
+    await H.browser.close().catch(() => {});
+  }
+}
+async function partHold() {
+  await Promise.all([
+    holdRun({ key: 'h1', label: 'H1 the ace (a page\'s ghost) → HELD', skill: 'ace', corners: 60, held: true }),
+    holdRun({ key: 'h2', label: 'H2 the great ghost → COUNTED', skill: 'great', corners: 60, held: false }),
+  ]);
+}
+
+const PARTS = { solo: partSolo, room: partRoom, daily: partDaily, hold: partHold };
 for (const k of ONLY.split(',')) if (PARTS[k]) await PARTS[k]();
 const passed = BOOK.checks.filter(c => c.ok).length;
 console.log('');

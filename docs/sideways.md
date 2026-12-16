@@ -1347,7 +1347,7 @@ speed check, the end-burst) on the sealed seed, with the RECORD's GO + stamps (n
 THE GAUNTLET, PERFECT WEEK, THE THROWAWAY GATE, DAILY POINTS, EVERYONE + the histogram, DAILY BEST, THE ONE DAY LINE); a better later try raises the
 score · points · lists · DAILY BEST only; the place + the lists wait until the 3rd try or the day's end (`allDay`). Every closed try = a proven run
 on `sideways-v12` (DAILY RUNS COUNT ON THE BOARDS — `match-report.js#DAILY_RUN.sideways`, once a try; THE RECOUNT knows it) + its replay record
-(KEEP CRASHED RUNS — `swrun/`, `cd: 'DAILY'`) + THE SIGNATURE's log (`swsig/`, logged only). **THE HOLD** = the game's: 600+ corners → a
+(KEEP CRASHED RUNS — `swrun/`, `cd: 'DAILY'`) + THE SIGNATURE's log (`swsig/` — since Dec 16 a FLAGGED try is HELD: "THE HOLD + THE CAP"). **THE HOLD** = the game's: 600+ corners → a
 non-counting finish, /admin's HELD LIST (`bd: 'sideways-daily'`, `dy: 1`) → RELEASE puts the day back (+ the board) · REJECT → NOT COUNTED TODAY.
 (The /api test lowers the line with `SW_HOLD_TEST` — honoured only under DAILY_TEST off Vercel.) **WEEKLY BOARDS:** SIDEWAYS = its best 3 days,
 ranked from 2; THE DROP the same from SIDEWAYS' go-live week (`weekly.js#SW_PAIR_FROM` — none yet: 5 / 3).
@@ -1398,6 +1398,98 @@ older phone keeps reading `pair`).
   how-to hides the stage's title words (`css/daily.css` `.dy-sw:has(.dy-sw-how) .sw-hint`) · the preview's `?view=end&game=sideways` drives a REAL
   try (no thumb: off the road → FINISH → the card over the look's own scene; `&swover=1` = the old "try already over" answer, the card on the
   stage's black DIP) · `e2e-sideways-daily.mjs` checks all three + shoots the card only once its entrance is done.
+
+## THE HOLD + THE CAP (Dec 16 2026 — THE SERVER REVIEW's B3 + D6; the owner's brief: `docs/games/plan.md` "SIDEWAYS — THE HOLD + THE CAP"; the pass log: `docs/games/passes/sideways-hold-cap.md`)
+The review (`Downloads\NEON\reviews\review-dec12.md`): **B3** — "the shipped `ace` bot posts 567 corners live; the script signature is logged,
+never enforced" · **D6** — a proof node could hold 10,000 chunks × 400 characters (≈ 4 MB) a try. Three changes:
+
+### THE SIGNATURE HOLDS (B3 — `sigline.js` the line · `signature.js` the measure · `api/_lib/sideways.js#sigMark` · `core/match-report.js#sidewaysExtra`)
+- **THE LINE (unchanged — measured first, below):** a judged run of **40+ corners** with **60+ input changes asked** (no car near) is
+  FLAGGED at **ACE-AGREE ≥ 40 % or ACE-WANT ≥ 80 %** (`sigline.js#SIG` · `sigFlag` — NO imports: core/match-report.js reaches phones and
+  names the line without the bots; `signature.js` measures, imports bot.js, the SERVER's).
+- **A FLAGGED RUN IS HELD — solo, a match or a daily try** — THE SAME HELD LIST as JAYWALK / HIGH RISE / FREEFALL (`ffheld/` — /admin →
+  Held runs → RELEASE / REJECT): the judge's row carries `sg` + `sa` (ACE-AGREE ‰) + `sw` (ACE-WANT ‰) (`sigMark` — a refused row never);
+  `sidewaysExtra` holds it beside the 600+ line → no board row, no AVERAGE, no verified play toward THE BOARD's listing; the XP + the day
+  are paid as every held run's (FREEFALL's rule: the run was PLAYED and proven — its SCORE waits). The /admin row: `SIDEWAYS n CORNERS ·
+  SOLO · p perfects · THE SIGNATURE: AGREE a % · WANT w %` + **HELD: THE SCRIPT'S SIGNATURE: ACE-AGREE a % · ACE-WANT w % (THE LINE: 40 % /
+  80 %)** (`swHoldWhy` — a run past 600 keeps the length line's words). RELEASE writes the board row (+ THE AVERAGE); REJECT drops it.
+- **A MATCH:** a SIGNATURE hold MOVES the win — THE HELD WINNER (the best honest run, credited as first; the night's points —
+  `held.js#passNight`), FREEFALL · JAYWALK · HIGH RISE's rule. The 600+ length line alone keeps `HELD_KEEPS_WIN` (a match ends at 4:00 —
+  never reached). (`extractMatch`: `held: 'sig'`.)
+- **THE DAILY:** `api/_lib/sideways-daily.js#scoreOf` measures the closed try ONCE (`sigOf`) and holds it (`hh` + the WHY) — the day's
+  HELD path as the 600+ line's: a non-counting finish (the ticket + the end card: YOUR SCORE IS BEING CHECKED), an honest later try always
+  wins the day (`bestTry`), /admin's row `bd: 'sideways-daily'`, `dy: 1` + the signature → RELEASE puts the day back · REJECT → NOT COUNTED
+  TODAY. THE RECOUNT re-judges the same way.
+- **The phone** says it as the other games do: the server's `hd` → the end screen's YOUR SCORE IS BEING CHECKED (`endscreen.js#checked`);
+  the daily's `held` → BEING CHECKED. Nothing new on the phone.
+- **Still logged:** every judged run of 40+ corners → `swsig/` (held or not — `fl: 1` when flagged); /admin's SIDEWAYS SIGNATURES text
+  now says a FLAGGED run is HELD.
+
+### THE SIGNATURE's NUMBERS (Group 1 — measured BEFORE enforcing)
+Before enforcing (the owner's rule: never hold honest play — the old 50 % PERFECT clause held Bill's honest 142). **The real players** —
+every `swsig/` row in the nightly backup (`C:\Users\benja\NeonBackups\2026-12-16\swsig.json.gz` — READ-ONLY, never the live database; the
+log began with FIX A on **Dec 9**, not Dec 6: nothing was measured before it; every counted run of 40+ corners up to Dec 16 4:45 am ET):
+
+| player (account) | runs | flagged | corners max | ACE-AGREE max | ACE-WANT max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Billy | 49 | **0** | 191 | 12.2 % | 46.5 % |
+| DimeTime | 39 | **0** | 103 | 13.7 % | 50.3 % |
+| ZACK (2 accounts) | 3 + 10 | **0** | 96 | 13.1 % | 47.3 % |
+| BEN | 6 | **0** | 70 | 11.6 % | 47.9 % |
+| Colton · RYLEN · Langston | 1 · 1 · 1 | **0** | 51 | 11.6 % | 47.8 % |
+| **all — 110 runs, 8 accounts** | **110** | **0** | 191 | **13.7 %** | **50.3 %** |
+
+**The sims** (`Downloads\NEON\sideways-hold-cap\probes\sig-bots.mjs` — v12, 40 seeds a driver, a run to its out or 5:00; MEASURED = 40+ corners):
+
+| driver | measured | FLAGGED | ACE-AGREE p10 · p50 · max | ACE-WANT p10 · p50 · max |
+| --- | ---: | ---: | --- | --- |
+| **THE ACE** (the sims' full plan) | 40 | **40** | 70.7 · 74.0 · 78.7 % (min 68.0) | 96.7 · 98.0 · 99.7 % (min 95.7) |
+| **the ace, LITE** (a page's ghost — the review's live run) | 40 | **40** | 69.3 · 73.7 · 80.7 % (min 67.3) | 95.3 · 97.7 · 99.7 % |
+| the ace, 1 tick late | 37 | **37** | 61.3 · 65.4 · 75.0 % (min 59.7) | 96.3 · 98.0 · 99.7 % |
+| the ace, 2 ticks late | 35 | **35** | 52.3 · 55.6 · 59.7 % (min 51.0) | 96.2 · 98.0 · 100 % |
+| great (human hands, ± 1 tick) | 24 | **0** | 21.4 · 24.0 · 28.0 % | 66.0 · 71.2 · **75.5 %** |
+| the shaker | 23 | **0** | 21.0 · 24.0 · 27.7 % | 64.0 · 71.5 · 75.9 % |
+| decent | 7 | **0** | 15.6 · 19.4 · 22.8 % | 63.3 · 66.2 · 67.3 % |
+| first-timer | 0 (none reach 40) | 0 | — | — |
+| THE INSIDE LINE (the fast thumb — the old clause's victim) | 29 | **0** | 6.3 · 8.7 · 13.0 % | 42.7 · 43.7 · 48.3 % |
+
+**Before → after: honest runs flagged 0 → 0 (real 0 / 110 · sims 0 / 83); script runs flagged 152 / 152 (every measured ace run, the
+live-style lite plan and the lagged variants included).** No tightening was needed — THE LINE is the review's, unchanged. The margins: the
+nearest honest number is a BOT's (the shaker's WANT 75.9 % · the great bot's 75.5 % — sharper eyes than any thumb: real players top out at 50.3 %); the nearest
+script numbers are the 2-ticks-late ace's AGREE 51.0 % and the lite ace's WANT 94.3 %. A real-time script that plays like the ace is caught by WANT (≥ 94.3 %
+in every measured run). The proof on a real page: `e2e-sideways-clock.mjs --only=hold` (the lite ace HELD at AGREE 74 % · WANT 97 %; the
+great ghost counted at 25 % / 68 %).
+**In a match** (the judge cuts at 4:00 — `--match=1`, 30 seeds a driver): the ace family **115 / 115** flagged (the ace 30 · lite 30 · 1 tick late 28 · 2 ticks late 27 — AGREE ≥ 51.0 %, WANT ≥ 94.3 %); the honest drivers **0 / 65** (great 18 · shaker 18 · decent 6 · the inside line 23 — WANT ≤ 75.9 %). The logs: `Downloads\NEON\sideways-hold-cap\probes\solo-40x300.log` · `match-30.log`.
+
+### THE BOTS NEVER SHIP (B3 — `stage.js#botMod`; `tests/sideways-no-bot.test.mjs`)
+- `bot.js` (THE ACE — the look-ahead script the signature measures against) is in NO live page's module graph: `stage.js` loads it on
+  demand (`botMod()` — a lazy import) only on a ghost's page — the lab's `?bot=`, a LOCAL emulator page's test ghost (`o.testBot` —
+  `&swbot=`), the test page's bot room (`/sideways-play?mode=match` → `botmatch.js`, already lazy; that page never calls the server). The
+  server's judge imports it itself (`signature.js`).
+- **The guard:** `tests/sideways-no-bot.test.mjs` fails if any preload list, the city's boot graph or the static closure of SIDEWAYS' live
+  entries (index · view · screen · stage · daily-run · daily-share · share) holds `bot.js`, `signature.js`, `matchsim.js` or `botmatch.js`.
+- **The budget line:** SIDEWAYS' preload graph **52 modules / 880 KB → 51 / 869 KB** (budget 58 / 970 — `tests/integration/game-budget.json`).
+
+### THE CAP (D6 — `proof.js#CLOCK` · `writeBound`; database.rules.json; `tests/integration/rules.test.mjs`)
+- **A SIDEWAYS proof node holds at most 7,500 chunks (keys 0 … 7499) of at most 200 characters** — BOTH nodes: `rooms/{CODE}/sw/{match}/{uid}/c/$i`
+  (a solo run + a match) and `dly/sideways/{day}/w/{uid}/{try}/c/$i` (a daily try). Was 0 … 9999 × 400 (≈ 4 MB a node) → ≤ 1.5 MB.
+- **THE BIGGEST HONEST TRY (measured — `Downloads\NEON\sideways-hold-cap\probes\cap-size.mjs`):** THE CEILING (30:00) ends every run — the
+  ace (a page ghost's lite plan) drove **842 corners** on the v12 road there (out at 30:00 — 4,473 chunks, 7,108 events) and **902** on the
+  bare road (no cars, jumps or chases: the road's own corner clock — 4,385 chunks): **~1,000 corners can't be reached before THE CEILING**.
+  Every honest run: **5.2 – 6.0 chunks a corner, 2.4 – 2.7 a second, ≤ 9 characters a chunk** (one per 250 ms flush with new events). The
+  writer's own most: one chunk a flush = **7,200 in 30:00** (+ a chunk a pause). THE CAP = that + every pause + a margin: no honest try —
+  a 30:00 run at a chunk every flush, all 3 pauses + THE ROOM WINS' 3 — reaches it (`tests/sideways-chunk-clock.test.mjs`: a whole 30:00
+  run at an event every tick lands ≤ 7,201 chunks, none refused; past 30:00 the writer stops at its cap).
+- **200 characters:** an honest chunk is ≤ 9 (a 250 ms flush); only a BACKLOG (after a dropped signal — THE DROPPED SIGNAL's 75 s) packs
+  more, and the writers split it at `CLOCK.chunkMax` (`screen.js` + `daily-run.js` read it) — JAYWALK's daily bound's size.
+- **Refused past either:** the rules' `.validate` (keys + length) AND the judge (`proof.js#writeBound` — keys counted, lengths read, nothing
+  unpacked → `'too many chunks'` / `'chunk too long'`, before anything is joined: `judgeNode` — solo, match and the daily alike). THE CHUNK
+  CLOCK is unchanged (its `.write` still takes 4-digit keys by their leading digit; THE CAP is the `.validate`).
+- **RE-PUBLISH:** the rules changed (`tests/fixtures/rules-live.ack.json` names the two paths + every path still owed — JAYWALK's LOCKDOWN +
+  GLOW's bound); `Downloads\NEON\database.rules.dec16-swcap.json`. **Until Ben publishes, the OLD rules (10,000 × 400) take every new write**
+  (the new bound is smaller) — nothing breaks; the judge's bound is live with the deploy. **The one edge (the deploy's own minute only):** a
+  page still on the OLD build (ONE DEPLOY AT A TIME keeps it until its next return) splits a backlog at 400 — a run on it that lost signal
+  for ≥ ~25 s mid-run sends one 201 – 400-character chunk the new judge refuses. JAYWALK's daily bound (THE LOCKDOWN) took the same edge.
 
 ## THE CHUNK CLOCK + MEMBER-ONLY ROOMS (THE LOCKDOWN CHECK — Dec 13 2026; the pass log: `docs/games/passes/sideways-lockdown-check.md`)
 THE LOCKDOWN PASS (Dec 12 – 13) bounded every proof chunk by THE CHUNK CLOCK (docs/data-model.md) and made rooms member-only. SIDEWAYS lives
@@ -1760,6 +1852,7 @@ RANKS · THE THUMB ON THE PHONE · THE END-BURST BY EVENT · THE MATCH's EDGES (
 OFF, HOW TO PLAY, the first play — is FIX B.)
 
 ### THE HOLD (FIX A — the review's M1; `core/match-report.js#SW_HOLD` · `HELD_KEEPS_WIN`)
+**Dec 16 — THE HOLD + THE CAP (above): THE SIGNATURE HOLDS too (its WHY names it) and a SIGNATURE hold in a match MOVES the win; the 600+ line below stands.**
 - **THE HOLD = 600+ corners in one run, ONLY.** "50 % PERFECT from 30 corners" is GONE (the owner, Dec 9): it was set in P4A on bots that
   hold the MIDDLE of the road; a real strong thumb drives the INSIDE line — which is what PERFECT rewards. The P6B fast thumb's MEDIAN share is
   47 %: the clause held 28 % of that driver's runs (the owner's own 18 / 36 among them) and passed 37 % of 15-minute script runs.
@@ -1772,6 +1865,7 @@ OFF, HOW TO PLAY, the first play — is FIX B.)
   the old clause caught) are never held; 18 / 37 · 18 / 36 · 16 / 35 · 71 / 142 · 599 / 599 are not; 600 is.
 
 ### THE SCRIPT'S SIGNATURE — LOGGED, NEVER A HOLD (FIX A — M1 (b); `js/games/sideways/signature.js` · `api/_lib/swsig.js` · /admin)
+**SUPERSEDED Dec 16 — THE SIGNATURE HOLDS ("THE HOLD + THE CAP" above): a flagged run is HELD; the log goes on.**
 - On every judged run of **40+ corners** the server replays the run's input events with A FRESH ACE (bot.js — the look-ahead script) asked
   at every input change where no car is near (≤ 300 a run): **ACE-WANT** = the share whose NEW input is what the ace wants at that tick ·
   **ACE-AGREE** = … and the ace still wanted the OLD input one tick before (the EXACT tick). ≈ 80 ms a run (the judge's own replay is there).
