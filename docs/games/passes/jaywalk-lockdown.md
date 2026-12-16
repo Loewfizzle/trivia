@@ -129,3 +129,6 @@ CLAUDE.md: NO line — it stands at 40,925 of its 40,960-byte cap (`tests/claude
 ## SERVERS
 Started by this pass and stopped at its end: the emulators (`npm run emulators`), `serve.mjs --emu` :5173 (twice — restarted for D6's
 server code), the DAILY_TEST server :5181. Ben's :5190 left running.
+
+**THE CLOUD (the tagged push 0aaf79df, ONE run):** `tests` GREEN — unit shards 1 – 5 + rules + /api + smoke (run 49682939520); the deploy out
+(deploy-watch green); `harbor` skipped (a `ci` push). LIVE at 0aaf79df — the new rules wait for the re-publish.
