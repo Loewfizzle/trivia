@@ -1787,3 +1787,14 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   soft fade.
 - **The hard lines:** a VIEW fix only (no course, hit, tuning, proof or server change; replay = live); the camera's angle, zoom and the kid's
   place on screen stay as players know them; the blackout stays a clear "keep moving" warning — a soft fade, never a hard black slab.
+
+### SIDEWAYS — THE HOLD + THE CAP (Dec 16 — THE SERVER REVIEW's B3 + D6; the review: Downloads\NEON\reviews\review-dec12.md; the pass: docs/games/passes/sideways-hold-cap.md)
+- **B3 — THE SIGNATURE HOLDS:** a run THE SIGNATURE flags (solo, room or a daily try) goes to THE HOLD — it doesn't count (no board, no XP
+  rank, no daily place / points) until the owner RELEASEs it at /admin; REJECT drops it. The same HELD LIST + /admin rows as JAYWALK / HIGH
+  RISE / FREEFALL. The 600+ corner hold stays. Before enforcing, THE SIGNATURE is measured against the real players' logged runs (swsig/ —
+  logged since Dec 9) + the bots; it must not hold honest play (the old 50 % PERFECT hold held Bill's honest 142 — never again).
+- **B3 — the bot (`js/games/sideways/bot.js`) is never served to live pages** — test / lab pages only.
+- **D6 — THE CAP:** the SIDEWAYS daily proof node gets a WRITE BOUND (chunks per try + characters per chunk) in the server AND
+  database.rules.json, set from the biggest honest try + a margin — at least the chunks for ~1,000 corners (past THE HOLD's 600 so a held run
+  can still be stored + released), never the old 10,000. Over the bound = refused. The room node `rooms/{CODE}/sw` gets the same bound if it
+  has none.
