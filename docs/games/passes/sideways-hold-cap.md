@@ -83,3 +83,6 @@ bound — `tests/fixtures/rules-live.ack.json`). Until then the old rules take e
   — only its score waits · THE CAP 7,500 × 200 (no honest run can reach 1,000 corners before THE CEILING; 7,500 holds a whole 30:00 run at
   the writer's most).
 - /admin → Held runs: a flagged run shows `THE SIGNATURE: AGREE a % · WANT w %` and `HELD: THE SCRIPT'S SIGNATURE …` — RELEASE / REJECT.
+
+## THE CLOUD
+- The tagged push 4872e062: tests run 49826306361 **GREEN** (rules + /api + smoke · unit + whole-match simulations 5 / 5) · the deploy watch green · harbor skipped (a game pass). Live at 4872e062.
