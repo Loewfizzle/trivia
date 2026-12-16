@@ -244,7 +244,7 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   const hrOff = !!SWITCHED[night.g] && !(await SWITCHED[night.g].counts());   // (FREEFALL F4A: + FREEFALL — its own switch, the same path)
   if (Number(resetAt) > 0 && at < Number(resetAt)) {
     if (hrOff) return { ok: true, status: 'before_reset', outcome: null };   // (counting OFF: not even the sealed record)
-    await ref(`results/${key}`).transaction(cur => (cur && cur.st === 'done' ? undefined : { st: 'done', at: now, pre: 1, by: uid, o: {} }));
+    await claimTx(`results/${key}`, cur => (cur && cur.st === 'done' ? undefined : { st: 'done', at: now, pre: 1, by: uid, o: {} }));
     return { ok: true, status: 'before_reset', outcome: null };
   }
   // (THE LOCKDOWN PASS — A4: only now the big reads, for a caller the match names; a refusal from here on is remembered — refusedRead)
@@ -486,11 +486,20 @@ async function wreck(key, uid, now, why) {
   await ref('logstats/wreck').transaction(cur => ({ n: ((cur && cur.n) || 0) + 1, last: now })).catch(() => {});
   throw new ApiError(409, 'mismatch', 'The results don’t match the players’ own boards.');
 }
+/** SIDEWAYS — THE RED CLOUD (found in its match E2E — one phone of three got a 500): a CLAIM on results/{key}. Two phones of one match
+ *  reporting at once in ONE server process (the emulator's serve.mjs; a warm Vercel instance takes concurrent calls too) share one database
+ *  client: the claim-holder's own `results/{key}.set(…)` (its `done` / `retry`) ABORTS the other phone's claim still in flight on that node —
+ *  the SDK rejects it with Error('set'). That only means another processor wrote the node: read it as it stands now and answer like a claim
+ *  that did not commit (done → done + this phone's outcome · otherwise busy) — never a 500. Any other failure is thrown as before. */
+export async function claimTx(path, fn) {
+  try { return await ref(path).transaction(fn); }
+  catch (e) { if (e && e.message === 'set') return { committed: false, snapshot: await ref(path).once('value') }; throw e; }
+}
 /** the verified match → the players' stats (one processor at a time; M4's resend keeps the checked extract — THE DROP A Group 0 (c)) */
 async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   const { code, meta, win } = room;
   // one processor at a time (a stuck claim expires); pstats/m keeps it exactly-once even if two overlap
-  const claim = await ref(`results/${key}`).transaction(cur => {
+  const claim = await claimTx(`results/${key}`, cur => {
     if (cur && cur.st === 'done') return undefined;
     if (cur && cur.st === 'busy' && now - (cur.at || 0) < 30_000) return undefined;
     return { st: 'busy', at: now, by: uid, ...(cur && cur.o ? { o: cur.o } : {}), ...(cur && cur.xs ? { xs: cur.xs } : {}) };   // (M4: the outcomes of an earlier try are kept — + its checked extract)

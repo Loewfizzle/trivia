@@ -5454,3 +5454,36 @@ test('THE HARDENING PASS — loopback is never an address budget (room opens + e
   assert.equal(opened, OPEN_LIMITS.addr.max + 5, 'room opens from loopback: past the address cap');
   await ref('rl').remove(); await ref('hosting').remove();
 });
+
+// SIDEWAYS — THE RED CLOUD (docs/games/passes/sideways-red-cloud.md): two phones of one match reporting at once in ONE server process — the
+// claim-holder's own `results/{key}.set(…)` aborted the other's claim in flight (Error('set')) and that phone was answered 500 (its match E2E,
+// "BOB 500 server error"). The cause, made to happen in one tick: a claim in flight + the same node written → the claim reads the node instead
+test('THE RED CLOUD — a results claim aborted by another processor\'s write of the node answers from the node (done / busy), never throws', async () => {
+  const { claimTx } = await import('../../api/report.js');
+  // (each race on a node of its OWN: a node this process already read (the first race's) is cached — a claim then runs on that copy and is
+  //  never stale; the scene needs a claim that goes out on nothing)
+  const paths = [];
+  const fresh = () => { const p = `results/rc-claim-${paths.length}-${Date.now().toString(36)}`; paths.push(p); return p; };
+  const claim = cur => (cur && cur.st === 'done' ? undefined : cur && cur.st === 'busy' ? undefined : { st: 'busy', at: 3, by: 'u-b' });
+  // the scene: the other phone's claim is ON the node (this process holds no copy of it), this phone's claim goes out on what it knows (nothing)
+  // — stale, the server refuses it — and in that same moment the other phone's seal is written here: the SDK aborts the claim with Error('set')
+  const race = async tx => {
+    const path = fresh();
+    await ref(path).set({ st: 'busy', at: 1, by: 'u-a' });
+    const p = tx(path);
+    const seal = ref(path).set({ st: 'done', at: 2, by: 'u-a', o: {} });
+    const out = await p.then(r => ({ r }), e => ({ e }));
+    await seal;
+    return out;
+  };
+  const raw = await race(path => ref(path).transaction(claim));   // (the cause itself, on the SDK alone)
+  assert.equal(raw.e && raw.e.message, 'set', 'a plain transaction is aborted with Error("set") — the 500 the match E2E saw');
+  const got = await race(path => claimTx(path, claim));
+  assert.ok(!got.e, `claimTx never throws it (${got.e && got.e.message})`);
+  assert.equal(got.r.committed, false, 'the claim did not commit');
+  assert.equal(got.r.snapshot.val().st, 'done', 'and it reads the node as the other processor left it — the phone is answered done');
+  const q = await claimTx(fresh(), claim);   // (a claim nobody races commits as before)
+  assert.equal(q.committed, true);
+  assert.equal(q.snapshot.val().st, 'busy');
+  for (const p of paths) await ref(p).remove();
+});

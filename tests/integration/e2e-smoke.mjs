@@ -52,6 +52,14 @@ const ok = (cond, what) => { checks.push({ what, ok: !!cond }); log(cond ? 'OK  
 // (SIDEWAYS — THE RED CLOUD: NOGL=1 = the cloud runner's own browser — no WebGL at all (--disable-3d-apis) — run here on purpose)
 const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', ...(process.env.NOGL === '1' ? ['--disable-3d-apis'] : [])] });
 const NAMES = ['HOSTY', 'GUEST'];
+// SIDEWAYS — THE RED CLOUD: a browser with NO WebGL (the cloud runner's lost its own once — "BindToCurrentSequence failed") makes three.js
+// say so on the console when a game's view will not build — the app's own no-WebGL path ("This browser can't draw the game") is what runs then,
+// and this smoke still checks every screen of it (stray text, the room's return). Such a line is an ERROR only while the page CAN still make a
+// WebGL context (then a context broke that should not have); with none to make it is COUNTED + named in the summary — never silent
+const GL_FAIL = /^THREE\.WebGLRenderer: (A WebGL context could not be created|Error creating WebGL context)/;
+const hasGl = page => page.evaluate(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }).catch(() => true);
+const glAsked = [];
+let glNotes = 0;
 const pages = [];
 async function open(i, qs = '') {
   const ctx = await browser.createBrowserContext();
@@ -60,7 +68,7 @@ async function open(i, qs = '') {
   page.on('console', m => { if (m.type() === 'warning' && /game view/.test(m.text())) errors.push(`game view failed to load: ${m.text()}`); });
   page.on('console', m => { if (m.type() === 'warning' && /^lobby\b/.test(m.text())) log(NAMES[i], 'NOTE backToLobby\'s write failed:', m.text()); });   // (host.js#backToLobby warns 'lobby', e)
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(NAMES[i], 'PAGEERROR', e.message); });
-  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED|TOO LATE/i.test(t) && !/blocked by CORS policy/i.test(t) /* an outside site (the trivia APIs) refusing a request: not ours */) { errors.push(`${NAMES[i]}: ${t}`); log(NAMES[i], 'console.error', t); } });
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && GL_FAIL.test(t)) { glAsked.push(hasGl(page).then(gl => { if (gl) { errors.push(`${NAMES[i]}: ${t}`); log(NAMES[i], 'console.error (WebGL IS there)', t); } else glNotes++; })); return; } if (m.type() === 'error' && !/ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED|TOO LATE/i.test(t) && !/blocked by CORS policy/i.test(t) /* an outside site (the trivia APIs) refusing a request: not ours */) { errors.push(`${NAMES[i]}: ${t}`); log(NAMES[i], 'console.error', t); } });
   await page.setViewport({ width: VW, height: VH, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await page.goto(`${BASE}/?emu${qs}`); // no &slot= : a regular phone
   pages[i] = page;
@@ -213,6 +221,9 @@ try {
     await waitFor(host, (s, g) => s.game && s.game.id === g, `${id} started`, 20000, id);
     await waitFor(guest, (s, g) => s.game && s.game.id === g, `${id} on the guest`, 20000, id);
     await watch(id, WATCH_MS);
+    // (SIDEWAYS — THE RED CLOUD: the watch used to end in the count OR in play by the runner's speed — only a room moved AFTER the guest's GO
+    //  met the no-WebGL hold, once in 40 cloud runs. Now always after it: the room's move meets a run the guest took, live or never drawn)
+    if (id === 'sideways') { await waitFor(guest, s => s.game && s.game.id === 'sideways' && s.game.phase === 'play', 'sideways: the play phase on the guest', 30000); await sleep(2500); }
     await guest.screenshot({ path: `${OUT}smoke-${id}${SFX}.png` });
     if (process.env.MENU === '1') { await guest.click('.menu-btn'); await guest.waitForSelector('.gm .sh-panel'); await sleep(350); await guest.screenshot({ path: `${OUT}smoke-${id}${SFX}-menu.png` }); await guest.click('.menu-btn'); await sleep(300); }
     const phase = await evalIn(guest, s => s.game && s.game.phase);
@@ -229,6 +240,8 @@ try {
   errors.push(e.message);
   for (let i = 0; i < pages.length; i++) await pages[i]?.screenshot({ path: `${OUT}smoke-fail-${i}.png` }).catch(() => {});
 } finally {
+  await Promise.all(glAsked);
+  if (glNotes) log('NOTE', `this browser has NO WebGL: three.js said so ${glNotes} times — every game ran its no-WebGL path (checked as above)`);
   log('errors', errors.length ? errors : 'none');
   if (errors.length) process.exitCode = 1;
   writeFileSync(`${OUT}smoke-report.json`, JSON.stringify({ checks, errors }, null, 2));
