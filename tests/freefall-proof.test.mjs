@@ -8,7 +8,7 @@ import { packRun, judgeRun } from '../js/games/freefall/replay.js';
 import { makeBot, playBot } from '../js/games/freefall/bot.js';
 import { seedOf } from '../js/games/freefall/logic.js';
 import { TICK_HZ } from '../js/games/freefall/tuning.js';
-import { finalCount, packRange, logFromChunks, eventsOf, chunkTimes, stampsOf, clockProblem, judgeNode, judgeSolo, CLOCK, START_LEAD_MS, RESUME_LEAD_MS, CHUNKS_PER_SEC, HOLD_STAMPS } from '../js/games/freefall/proof.js';
+import { finalCount, packRange, logFromChunks, eventsOf, chunkTimes, stampsOf, clockProblem, judgeNode, judgeSolo, CLOCK, START_LEAD_MS, RESUME_LEAD_MS, CHUNKS_PER_SEC, HOLD_STAMPS, CHUNK_READ_MAX, CAP_AT } from '../js/games/freefall/proof.js';
 
 const MS = 1000 / TICK_HZ, GO = 1_800_000_000_000;
 const rng = seed => { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
@@ -220,9 +220,11 @@ test('THE SPEED CHECK: a log made in advance (AHEAD) is refused · slow motion (
   assert.deepEqual(judgeNode({ seed, node: fast }), { ok: false, why: 'too many chunks' });
   // … the same log in a FEW full chunks (as a script would send it): ahead of the clock
   const events = P.chunks.join('').match(/(\.[0-9a-z]+)?[+-][0-9a-z]+|![0-9a-z]+/g), big = [];
-  for (const e of events) { if (!big.length || big[big.length - 1].length + e.length > CLOCK.chunkMax) big.push(''); big[big.length - 1] += e; }
+  for (const e of events) { if (!big.length || big[big.length - 1].length + e.length > CHUNK_READ_MAX) big.push(''); big[big.length - 1] += e; }
   assert.equal(big.join(''), packRun(P.run));
-  const few = at => ({ go: GO, c: Object.fromEntries(big.map((x, i) => [i, { s: x, at: at(i) }])) });
+  // (THE CAP, Dec 16: chunks this long are a STORED run's only — an old writer split at 400; the same clock, the whole node moved before CAP_AT)
+  const D = GO - (CAP_AT - 86_400_000), few = at => ({ go: GO - D, c: Object.fromEntries(big.map((x, i) => [i, { s: x, at: at(i) - D }])) });
+  assert.deepEqual(judgeNode({ seed, node: { go: GO, c: Object.fromEntries(big.map((x, i) => [i, { s: x, at: GO + START_LEAD_MS + 80 }])) } }), { ok: false, why: 'chunk too long' }, 'a NEW run (past CAP_AT): THE CAP names it first');
   const bigT = chunkTimes(few(() => GO + 1).c);
   assert.deepEqual(judgeNode({ seed, node: few(i => GO + 1000 + i) }), { ok: false, why: 'ahead of the clock' });
   // … a run played at double speed
@@ -261,7 +263,9 @@ test('HOSTILE NODES — forged, out of order, truncated, too many: every one get
   const hole = structuredClone(P.node); delete hole.c[2]; assert.deepEqual(bad(hole), { ok: false, why: 'chunks' });
   const swap = structuredClone(P.node); [swap.c[2].s, swap.c[3].s] = [swap.c[3].s, swap.c[2].s];
   assert.notDeepEqual((v => [v.ok, v.floor, v.tick])(bad(swap)), [true, live.floor, live.tick], 'two chunks swapped: another log — refused or another (shorter) run, never the honest one');
-  for (const s of [5, null, '', 'x'.repeat(401), '12+3', '+', '+0', '.1+5', '+5.', '!', '-zzzz', '+5 ', '\u0000+5', '+5+', '..3+4']) {
+  assert.deepEqual(bad((n => { n.c[1].s = '+5'.repeat(101); return n; })(structuredClone(P.node))), { ok: false, why: 'chunk too long' }, 'THE CAP: 202 characters in a NEW run');
+  assert.deepEqual(judgeNode({ seed, node: (n => { n.go -= GO - CAP_AT + 1; for (const k in n.c) n.c[k].at -= GO - CAP_AT + 1; n.c[1].s = 'x'.repeat(401); return n; })(structuredClone(P.node)) }), { ok: false, why: 'chunks' }, 'a STORED run (before CAP_AT): past the read bound (400) — never a chunk, as always');
+  for (const s of [5, null, '', '12+3', '+', '+0', '.1+5', '+5.', '!', '-zzzz', '+5 ', '\u0000+5', '+5+', '..3+4']) {
     const n = structuredClone(P.node); n.c[1].s = s;
     assert.deepEqual(bad(n), { ok: false, why: 'chunks' }, `chunk ${JSON.stringify(s)}`);
   }

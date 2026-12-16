@@ -16,7 +16,7 @@
 // the rules end it, as every CUT in FREEFALL). Each leg passes THE SPEED CHECK on its own clock.
 import { createRun, stepTo, turn, hold, isOver, resultOf, angDiff } from './engine.js';
 import { judgeRun, isHold, packMove } from './replay.js';
-import { logFromChunks, chunkTimes, clockProblem, START_LEAD_MS, CHUNKS_PER_SEC } from './proof.js';
+import { logFromChunks, chunkTimes, clockProblem, START_LEAD_MS, CHUNKS_PER_SEC, writeBound, capped } from './proof.js';
 import { overChunkCeiling } from '../../core/proof.js';
 import { MODES, TICK_HZ, TURN, BOTTOM_FLOOR, HARBOR_FLOOR, RULES_DEFAULT, RULES_LEGACY, ruleSet } from './tuning.js';
 
@@ -97,6 +97,14 @@ function keptChunks(c, z) {
 export function logOf(tr, nodes) {
   const legs = legsOf(tr), events = [], out = [];
   const no = why => ({ events: [], legs: [], why });
+  // (THE CAP — a NEW try only (its legs' GO at / after CAP_AT): every leg's chunks, the try counted WHOLE — before anything is read)
+  for (let n = 0, nc = 0; n < legs.length; n++) {
+    const L = legs[n], node = nodes && nodes[L.i], c = node && node.c;
+    if (!c || !capped(L.go) || (node.go != null && Number(node.go) !== Number(L.go))) continue;   // (another profile's node: 'other leg', below)
+    const over = writeBound(c, nc);
+    if (over) return no(over);
+    nc += Object.keys(c).length;
+  }
   let A = 0;
   for (let n = 0; n < legs.length; n++) {
     const L = legs[n], node = nodes && nodes[L.i], next = legs[n + 1];

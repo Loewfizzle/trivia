@@ -19,7 +19,27 @@ export const RESUME_LEAD_MS = 2400;
 export const HOLD_STAMPS = HOLDS_MAX;
 
 // THE CLOCK (JAYWALK's + HIGH RISE's, number for number) … proof.js#11
-export const CLOCK = Object.freeze({ ahead: 2 * TICK_HZ, behind: 8 * TICK_HZ, grant: 2 * TICK_HZ, drop: 75 * 1000, catchUp: 15 * 1000, jitter: 6, flushMs: 250, chunkMax: 400, chunks: 10000 });
+export const CLOCK = Object.freeze({ ahead: 2 * TICK_HZ, behind: 8 * TICK_HZ, grant: 2 * TICK_HZ, drop: 75 * 1000, catchUp: 15 * 1000, jitter: 6, flushMs: 250, chunkMax: 200, chunks: 8000 });
+/** THE CAP (Dec 16 — the server review's D6; docs/freefall.md "THE CAP"): a NEW run's proof node — a match / room run, or ONE daily try's legs
+ *  together — holds at most CLOCK.chunks chunks (keys 0 … 7999) of at most CLOCK.chunkMax characters (was 10,000 × 400). Measured: THE
+ *  CEILING (30:00) with a finger moving EVERY tick = one chunk a 250 ms flush = 7,200, each ≤ 45 characters (15 moves × 3); the writer
+ *  splits a backlog at chunkMax. A run whose GO is before CAP_AT (THE CAP's 4 am line) is read as it always was: CHUNK_READ_MAX + no count. */
+export const CAP_AT = Date.UTC(2026, 11, 17, 9);
+export const CHUNK_READ_MAX = 400;
+/** a node's chunks past THE CAP? → 'too many chunks' | 'chunk too long' | '' (keys counted, lengths read — nothing unpacked); `n0` = the
+ *  chunks of the try's earlier legs (the daily counts the try whole) */
+export function writeBound(c, n0 = 0) {
+  if (!c || typeof c !== 'object') return '';
+  let n = n0;
+  for (const k in c) {
+    if (++n > CLOCK.chunks || !(Number(k) < CLOCK.chunks)) return 'too many chunks';
+    const s = chunkStr(c[k]);
+    if (s != null && s.length > CLOCK.chunkMax) return 'chunk too long';
+  }
+  return '';
+}
+/** THE CAP only for a run that began at / after CAP_AT (its server-stamped GO): a stored run from before replays exactly as before */
+export const capped = go => Number(go) >= CAP_AT;
 /** THE PAUSE GAP (F4B — the owner, Nov 26: "a pause is granted only after the moves before it are sent + stamped; nothing arrives late"):
  *  the phone's own margin — it calls a pause GRANTED only when the hold's chunk was stamped this long after the hold at the most (tighter
  *  than the judge's CLOCK.grant: the phone's idea of the server's clock is a network's beat off) */
@@ -66,7 +86,7 @@ const chunkKeys = c => Object.keys(c).map(Number).sort((a, b) => a - b);
 /** the events one chunk's text holds: every event has exactly ONE of + − ! (a move's sign, a hold's mark); 0 = not a chunk (it must
  *  BEGIN an event — never a digit: a chunk is cut BETWEEN two events — and end in a digit) */
 function eventsIn(x) {
-  if (!x || x.length > CLOCK.chunkMax) return 0;
+  if (!x || x.length > CHUNK_READ_MAX) return 0;   // (THE CAP: the READ bound stays the old 400 — a stored run's chunks)
   const c0 = x.charCodeAt(0), cz = x.charCodeAt(x.length - 1);
   if (c0 !== 46 && c0 !== 43 && c0 !== 45 && c0 !== 33) return 0;                       // . + - !
   if (!((cz >= 48 && cz <= 57) || (cz >= 97 && cz <= 122))) return 0;                  // 0-9 a-z
@@ -148,6 +168,7 @@ export function judgeNode({ seed, mode = 'solo', node, mirror = false, ev = null
   const rs = node.rs == null ? RULES_LEGACY : node.rs;   // (ENDLESS: a node without `rs` = an old phone's run = classic)
   if (rules != null && rs !== rules) return { ok: false, why: 'rules' };
   if (overChunkCeiling(node, CHUNKS_PER_SEC)) return { ok: false, why: 'too many chunks' };   // (before anything is unpacked)
+  { const over = capped(node.go) ? writeBound(node.c) : ''; if (over) return { ok: false, why: over }; }   // (THE CAP — a new run only)
   const L = logFromChunks(node.c), times = chunkTimes(node.c, L);
   if (!L || !times) return { ok: false, why: 'chunks' };
   const go = Number(node.go);
