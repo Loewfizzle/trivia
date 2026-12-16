@@ -2290,3 +2290,24 @@ pays for it by moving these three pass-history comment blocks here VERBATIM (eac
 // (Her iPhone: −42 ms with Safari's own outputLatency 18 ms — WebKit taps an element's audio ahead of its player clock; the sign is
 // right: the lights land 24 ms before the element's clock reaches a beat, i.e. when the beat is heard.)
 ```
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+- THE WINDOW RULE: every window moment enters by its own motion or the blind cycle (`core/harbor-moments.js#ENTERS_BY_MOTION`).
+- THE WINDOW STANDARD: the shadowboxer + the boss's TV room are the bar — one real light, its shadows, smooth eased motion.
+- THE PEOPLE RULE: nobody appears or vanishes in view on the promenade (`core/harbor-witness.js#rejoinVisits`, people.js#guard).
+- THE SOLIDS: every solid thing on the promenade is ONE registry (`core/harbor-solids.js`) — every walk goes round it.
+- NO LAMPPOSTS: the implied lamps; the light in ONE pure module (`core/harbor-light.js`; `&light=old` for A/B).
+- NOTHING STARTS COLD: a sky show begins only with its pieces ready (a warm-up a piece a task + a ready() gate) → docs/harbor.md (moved Dec 8).
+- NEVER REVEAL UNBAKED: the city shows only with its first bake in (the boot screen / held picture stays; THE HARD CEILING 20 s); then the late pieces ONE AT A TIME (`harbor/turns.js`) → docs/harbor.md "THE SCHOOL-BOOK FIX".
+- THE TIMER FRAMES: no frame callback for 2 s on screen → the scene's frames from a timer (`scene.js#timerCheck`); /js + /css revalidate; THE STALE COPY's one reload → docs/harbor.md (THE BOOT HANG PASS).
+- THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL (a weak device's dock move settles first; a late weather answer never holds its reveal) → docs/harbor.md "THE STALL FIX PASS".
+- NO TRAFFIC DURING THE LEGENDARIES + THE FIREWORKS (`core/harbor-legend.js#trafficHold`); every vehicle planner reads it.
+- THE TOWER MOVE (Dec 12): the construction slot = the far-left `empire`; every NEW design THE TALLEST (tip level with the SPEAKEASY line, never in its glow — `harbor-layout.js#tallOf`) + word windows (wordV's words — lights.js THE TWIN) → docs/harbor.md.
+- THE WEEK REMEMBERS: every playable game is up on a city sign each week — a roof takes a name not yet up this week first (`core/harbor-neon.js#assignSigns`).
+- THE CHAMPION'S ANNOUNCEMENT (`core/harbor-champshow.js`, lazy — 0 in the boot): one day + one night show a phone a week; it waits for the sky → docs/harbor.md.
+- THE WIND IS ONE STATE (`core/harbor-wind.js` → scene.js#WF once a frame): anything that moves in the wind reads it.
+- THE CHRISTMAS LIGHT RULE: no live light — glows + pools BAKED once a look, nothing allocated in a running frame → docs/harbor.md (moved Dec 8).
+- THE BEAT: the lights follow the song's grid; a TRUSTED GRID ALWAYS PUNCHES; the kicks only calibrate the lead (`core/harbor-beat.js`).
+- 3D only as BAKED sprites (`scripts/bake-model.mjs`); lettering nothing passes in front of → THE CRISP LAYER (crisp.js).
+- The city's module rules (the force flags + `safeCtx` · THE CITY TIMETABLE · THE RADIO · THE LOAD / BOOT BUDGET / PRELOAD / WATCHDOG · THE REJOIN LIMIT · `lazyImport` · THE BOX GATE · THE TRI-VISION · THE SIGNS …) → docs/harbor.md (moved Nov 22).
+- THE DAY PAINT · THE PAGE'S CLOCK · NEVER A GAME TWICE AS A SIGN · THE LED BILLBOARD EXCEPTION · THE BOOT HEADERS → docs/harbor.md (moved Dec 9).

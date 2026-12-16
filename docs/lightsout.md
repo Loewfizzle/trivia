@@ -1205,3 +1205,7 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - LIGHTS OUT P7 — THE FEEL RULE: THE INPUT STAYS ONE BYTE (64 directions × 3 speeds; a half's byte keeps the last move); a tick's byte = THE THUMB'S INTEGRAL (`feel.js#createThumb` — the drawn trooper never slides back); the body faces the thumb, the gun the aim; THE CAMERA FOLLOWS; every old way = a lab switch → docs/lightsout.md "THE FEEL RULE".
 (the doc table's row)
 | `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, THE RULES + THE DECK, the lockstep net `lo/{match}`, rollback, the server replay, THE SIM, THE WORLD (the rooftop, day + night), P7 FEEL, /lightsout-lab) |
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, the lockstep net, THE WORLD, THE FEEL RULE, /lightsout-lab) |
+- LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel) — P6 + P7's rules (THE WORLD, THE FEEL RULE) → docs/lightsout.md.

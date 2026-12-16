@@ -2642,3 +2642,6 @@ no server calls): `tests/integration/pb-share-preview.html` (`?only=jaywalk|high
 The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
 
 - JAYWALK: the rules PURE + CROSS-ENGINE SAFE, a result = THE REPLAY; v1 + v2 FROZEN, v3 = ENDLESS (THE CEILING 30:00, THE FAR LINE); a season / a time of day = a VIEW; SMOOTHNESS · THE STILL-SCREEN RULE · THE BLEND RULE · LAST MILE · THE TAP QUEUE · THE HOLD + THE COPYCAT → docs/jaywalk.md (moved Dec 3).
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+- JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).

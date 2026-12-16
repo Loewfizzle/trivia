@@ -1140,3 +1140,16 @@ The leftovers after THE TWO GIFTS PASS were three causes, not one:
   (THE LIVE LANE) = the pop + the sparkles at its own hero (the strip picture's own mapping) + glints, the burst clipped off his face; no drips,
   wink or bounce. Reduced motion = the approved picture. THE INVISIBLE SWAP: 15 stills `assets/vault/still/card-gift-cheese-*` (card-swap 0 over,
   strip-match 0 over).
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+- SLIM CARDS EVERYWHERE A PLAYER LIST SHOWS — only through `ui/strip-board.js` (never a second strip system); every place 1 / 2 / 3 = THE DECO MEDALS (`ui/medal.js`).
+- THE YOU ROW (CITY H2): YOUR card in EVERY slim-card list = ONE breathing pink glow (`ui/strip-board.js#markMine`); no list keeps its own "me" box / edge / tint → docs/vault.md.
+- THE LIVE LANE (lists = baked STILLS, ≤ 3 live strips) · THE STRIP MATCH (a slim card's material frames its picture as its effect does) → docs/vault.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)".
+- EMBLEMS + GLOWS MOVE ON THE COMPOSITOR (`js/vault/emblem-art.js` — never a CSS animation on an SVG element); THE PROMINENCE RULE is the budget.
+- A FULL CARD ON TOP HOLDS EVERYTHING BEHIND IT — every full card through `vault/full.js#openFullCard`.
+- THE CARD LAYOUT RULE (`js/vault/layout.js`) + THE CARD TEXT STANDARD; THE SLIM-CARD LONG-NAME STANDARD (`config.js#NAME_MAX` 12); THE HERO-SPOT RULE (`js/vault/hero.js`).
+- NO BLACK TILES: a card drawn in code = a baked still (`js/vault/stills.js` + `node scripts/build-card-stills.mjs`); a SLIM card at ANY height = its 64-pt layout scaled, its still picked by ASPECT (`fx/renderer.js#slotScale`) → docs/vault.md.
+- THE INVISIBLE SWAP (THE CARD + TAP FIX): a still IS the first live frame, the motion at its own pace, never a blend (`card-swap.mjs` + `strip-match.mjs`) → docs/vault.md.
+- THE SLIM-CARD LAYER (CITY PART 2): a CSS-art card whose effect ADDS a layer = stills kind `l` (the layer baked transparent over its picture until the effect paints) → docs/vault.md.
+- THE GIFT CARDS: 1-of-1, given ONLY by the owner's `/admin → GIFTS` — OFFERED, never equipped (EQUIP IT / KEEP MY CARD); the DEV cards the owner's only; a MEMBER Nº is server-written, on EVERY full card above MEMBER SINCE → docs/vault.md.
+- A pass that edits a lab item's art bumps `js/vault/catalog.js#LAB_V` + writes its line in `api/_lib/lab-text.js#LAB_CHANGES`.

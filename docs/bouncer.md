@@ -646,3 +646,7 @@ royalty-free in games but may not be redistributed: they never enter the repo.
 - **B2a — THE GUESTS** (Dec 14 2026): `docs/games/passes/bouncer-b2a.md`.
 - **B2a-FIX 1 — FAIR TO JUDGE** (Dec 14 2026): `docs/games/passes/bouncer-b2a-fix1.md`.
 - **B2a-FIX 2 — THE SHIFT** (Dec 14 2026): `docs/games/passes/bouncer-b2a-fix2.md`.
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+| `docs/bouncer.md` | **THE BOUNCER** (NOT a game yet — B1 – B2a-FIX 1: the engine, the sim, THE RENDER RIG (Blender), /bouncer-lab; every pass indexed there) |
+- THE BOUNCER (not in GAMES — the lab): the engine PURE + INTEGERS ONLY, a run = seed + conf + the calls; its guests = BLENDER renders (`scripts/bouncer-render/`, OFFLINE; raw + Mixamo files never in git; `pack.py` sets every sprite's size); THE BAN TABLE (`tuning.js#BAN`); B2a-FIX 1: props REAL SIZE from the body's own parts measured WITHOUT hair, else banned (THE AUTOMATIC CHECK — `tests/bouncer-fit.mjs`), NOTHING COVERS WHAT YOU JUDGE (`view.js` THE FIT), a look is passed TILE BY TILE on THE CONTACT SHEET; B2a-FIX 2: THE SHIFT CLOCK runs only at the rope (a call only there), a rule change only between two guests (its own beat); THE PACKAGE 1: sound on the SITE's engine (cues PURE: `sound.js`), a RAISED thing only on its own frame → docs/bouncer.md.

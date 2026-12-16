@@ -2952,3 +2952,6 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - FREEFALL: ENDLESS in every mode (no set named = `classic`); a result = THE REPLAY (`ff`); THE HOLD (paid XP; the rest waits on /admin's HELD LIST); THE HELD WINNER + A RUN ALONE IN A ROOM (all 3 proof games); THE DAILY = three HELD RUNS in LEGS → docs/freefall.md (moved Dec 3).
 (the doc table's row)
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), the judge + THE TIE-BREAK, THE SWITCH ON, THE HOLD + /admin's HELD LIST, the board, /freefall-play; every pass indexed there) |
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+- JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).

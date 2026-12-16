@@ -24,3 +24,17 @@ test('every "(moved)" doc CLAUDE.md points at has the moved section', () => {
     assert.ok(s.includes('## THE RULES FROM CLAUDE.md (moved Nov 13)'), `docs/${d}.md has no moved section`);
   }
 });
+
+// THE TRIM (Dec 16): every doc a CLAUDE.md line sends to "(moved Dec 16 — THE TRIM)" holds that section (the verbatim lines — the
+// line-by-line proof is `node scripts/claude-md-coverage.mjs`, which needs the git history a shallow cloud clone does not have).
+test('every doc CLAUDE.md sends to "moved Dec 16 — THE TRIM" has the section', () => {
+  const md = readFileSync(join(root, 'CLAUDE.md'), 'utf8');
+  const lines = md.split('\n').filter((l) => l.includes('moved Dec 16 — THE TRIM'));
+  assert.ok(lines.length >= 4);
+  const docs = new Set(lines.flatMap((l) => [...l.matchAll(/docs\/([a-z-]+)\.md/g)].map((m) => m[1])));
+  for (const d of ['harbor', 'vault', 'progression', 'glow']) assert.ok(docs.has(d), `CLAUDE.md no longer sends ${d} to THE TRIM`);
+  for (const d of [...docs, 'jaywalk', 'highrise', 'freefall', 'sideways', 'bouncer', 'lightsout']) {
+    const s = readFileSync(join(root, 'docs', `${d}.md`), 'utf8');
+    assert.ok(s.includes('## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM'), `docs/${d}.md has no "moved Dec 16 — THE TRIM" section`);
+  }
+});

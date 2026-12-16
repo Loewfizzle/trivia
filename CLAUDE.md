@@ -8,7 +8,7 @@ CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since
 HOLD'EM's dealer, THE BOARD, admin, errors, the dailies, the weather, the clock). In code the city is still "the district" (`nd-` prefix,
 `window.__district`). The full intro: docs/roadmap-history.md (moved). `ROADMAP.md` = what shipped + what is next.
 
-**THIS FILE IS THE SHORT GUIDE (THE CLAUDE.md DIET, Nov 13):** ≤ 40 KB (`tests/claude-md-size.test.mjs`); THE HOUSEKEEPING PASS (Nov 25) took it under 36 KB — keep it there (a game's / an area's long lines live in its doc). A pass adds AT MOST ONE line here per
+**THIS FILE IS THE SHORT GUIDE (THE CLAUDE.md DIET, Nov 13):** ≤ 40 KB (`tests/claude-md-size.test.mjs`); THE HOUSEKEEPING PASS (Nov 25) took it under 36 KB, THE TRIM (Dec 16) back under it (40,925 → 35,571 bytes) — keep it there (a game's / an area's long lines live in its doc). A pass adds AT MOST ONE line here per
 new standing rule; its detail goes in the doc that owns the area. "(moved)" after a doc = its section **THE RULES FROM CLAUDE.md (moved Nov 13)** —
 the full text this file used to hold, verbatim (`scripts/claude-md-coverage.mjs` proves nothing was lost). **Keep this file, ROADMAP.md (one line
 per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `docs/*.md` updated as you work.**
@@ -33,9 +33,8 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/jaywalk.md` | **JAYWALK**: the engine, the replay + the proof node, THE SOLO GAME + its anti-cheat, THE LAB (/jaywalk-lab), THE DAILY |
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
-| `docs/lightsout.md` | **LIGHTS OUT** (NOT a game yet — P1 – P7: the engine, the lockstep net, THE WORLD, THE FEEL RULE, /lightsout-lab) |
+| `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
-| `docs/bouncer.md` | **THE BOUNCER** (NOT a game yet — B1 – B2a-FIX 1: the engine, the sim, THE RENDER RIG (Blender), /bouncer-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
@@ -85,24 +84,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 ## Standing rules by area — one line each (the full text: the doc named)
 
 **City 2.0** (the bible `docs/harbor.md`; the full standing-rule text: docs/harbor.md (moved) "CITY 2.0 IN CLAUDE.md")
-- THE WINDOW RULE: every window moment enters by its own motion or the blind cycle (`core/harbor-moments.js#ENTERS_BY_MOTION`).
-- THE WINDOW STANDARD: the shadowboxer + the boss's TV room are the bar — one real light, its shadows, smooth eased motion.
-- THE PEOPLE RULE: nobody appears or vanishes in view on the promenade (`core/harbor-witness.js#rejoinVisits`, people.js#guard).
-- THE SOLIDS: every solid thing on the promenade is ONE registry (`core/harbor-solids.js`) — every walk goes round it.
-- NO LAMPPOSTS: the implied lamps; the light in ONE pure module (`core/harbor-light.js`; `&light=old` for A/B).
-- NOTHING STARTS COLD: a sky show begins only with its pieces ready (a warm-up a piece a task + a ready() gate) → docs/harbor.md (moved Dec 8).
-- NEVER REVEAL UNBAKED: the city shows only with its first bake in (the boot screen / held picture stays; THE HARD CEILING 20 s); then the late pieces ONE AT A TIME (`harbor/turns.js`) → docs/harbor.md "THE SCHOOL-BOOK FIX".
-- THE TIMER FRAMES: no frame callback for 2 s on screen → the scene's frames from a timer (`scene.js#timerCheck`); /js + /css revalidate; THE STALE COPY's one reload → docs/harbor.md (THE BOOT HANG PASS).
-- THE CAMERA RE-BAKES AT MOST ONCE AFTER THE REVEAL (a weak device's dock move settles first; a late weather answer never holds its reveal) → docs/harbor.md "THE STALL FIX PASS".
-- NO TRAFFIC DURING THE LEGENDARIES + THE FIREWORKS (`core/harbor-legend.js#trafficHold`); every vehicle planner reads it.
-- THE TOWER MOVE (Dec 12): the construction slot = the far-left `empire`; every NEW design THE TALLEST (tip level with the SPEAKEASY line, never in its glow — `harbor-layout.js#tallOf`) + word windows (wordV's words — lights.js THE TWIN) → docs/harbor.md.
-- THE WEEK REMEMBERS: every playable game is up on a city sign each week — a roof takes a name not yet up this week first (`core/harbor-neon.js#assignSigns`).
-- THE CHAMPION'S ANNOUNCEMENT (`core/harbor-champshow.js`, lazy — 0 in the boot): one day + one night show a phone a week; it waits for the sky → docs/harbor.md.
-- THE WIND IS ONE STATE (`core/harbor-wind.js` → scene.js#WF once a frame): anything that moves in the wind reads it.
-- THE CHRISTMAS LIGHT RULE: no live light — glows + pools BAKED once a look, nothing allocated in a running frame → docs/harbor.md (moved Dec 8).
-- THE BEAT: the lights follow the song's grid; a TRUSTED GRID ALWAYS PUNCHES; the kicks only calibrate the lead (`core/harbor-beat.js`).
-- 3D only as BAKED sprites (`scripts/bake-model.mjs`); lettering nothing passes in front of → THE CRISP LAYER (crisp.js).
-- The city's module rules (the force flags + `safeCtx` · THE CITY TIMETABLE · THE RADIO · THE LOAD / BOOT BUDGET / PRELOAD / WATCHDOG · THE REJOIN LIMIT · `lazyImport` · THE BOX GATE · THE TRI-VISION · THE SIGNS …) → docs/harbor.md (moved Nov 22).
+- THE CITY's per-feature rules — THE WINDOW RULE + STANDARD · THE PEOPLE RULE · THE SOLIDS · NO LAMPPOSTS · NOTHING STARTS COLD · NEVER REVEAL UNBAKED · THE TIMER FRAMES · THE CAMERA RE-BAKES ONCE · NO TRAFFIC DURING THE LEGENDARIES · THE TOWER MOVE · THE WEEK REMEMBERS · THE CHAMPION'S ANNOUNCEMENT · THE WIND IS ONE STATE · THE CHRISTMAS LIGHT RULE · THE BEAT · 3D only as BAKED sprites · the module rules · THE DAY PAINT → docs/harbor.md "THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM)" (read it before any Harbor pass).
 
 **The console + the room** (→ docs/harbor.md (moved), docs/cartridge.md, docs/title.md)
 - THE ROOM IN THE CITY: the old lobby screen is RETIRED — the room lives in the city from the join to the podium (`screens/room-city.js`,
@@ -148,32 +130,20 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - ITEM NAMES ONLY TO OWNERS · THE ADD-ME LINK (a server-made `flink/` code) + STATS · THE OWNER'S NAME TAG (`ui/owner-tag.js` — OWNER-ONLY lists, never a public screen) → docs/profiles.md (moved Nov 25).
 - SECOND ACCOUNTS + DON'T COUNT (owner-only; `nocount/{pid}` applied AT READ) · S8 (`profiles/{pid}` readable by its owner + a ROOM-MATE only; a stranger named by the BOARD ID, never a pid) → docs/profiles.md (moved Nov 25).
 - FRIENDS: `pfr/{pid}` server-written + server-read (`core/friends.js#friendStep`); PASSKEYS (`api/_lib/passkeys.js`, the RESTORE KEY stays the fallback) → docs/profiles.md (moved).
-- SLIM CARDS EVERYWHERE A PLAYER LIST SHOWS — only through `ui/strip-board.js` (never a second strip system); every place 1 / 2 / 3 = THE DECO MEDALS (`ui/medal.js`).
-- THE YOU ROW (CITY H2): YOUR card in EVERY slim-card list = ONE breathing pink glow (`ui/strip-board.js#markMine`); no list keeps its own "me" box / edge / tint → docs/vault.md.
-- THE LIVE LANE (lists = baked STILLS, ≤ 3 live strips) · THE STRIP MATCH (a slim card's material frames its picture as its effect does) → docs/vault.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)".
+- SLIM CARDS EVERYWHERE (`ui/strip-board.js` only) · THE YOU ROW · THE LIVE LANE + THE STRIP MATCH → THE VAULT below.
 
 **THE VAULT** (→ docs/vault.md (moved))
-- EMBLEMS + GLOWS MOVE ON THE COMPOSITOR (`js/vault/emblem-art.js` — never a CSS animation on an SVG element); THE PROMINENCE RULE is the budget.
-- A FULL CARD ON TOP HOLDS EVERYTHING BEHIND IT — every full card through `vault/full.js#openFullCard`.
-- THE CARD LAYOUT RULE (`js/vault/layout.js`) + THE CARD TEXT STANDARD; THE SLIM-CARD LONG-NAME STANDARD (`config.js#NAME_MAX` 12); THE HERO-SPOT RULE (`js/vault/hero.js`).
-- NO BLACK TILES: a card drawn in code = a baked still (`js/vault/stills.js` + `node scripts/build-card-stills.mjs`); a SLIM card at ANY height = its 64-pt layout scaled, its still picked by ASPECT (`fx/renderer.js#slotScale`) → docs/vault.md.
-- THE INVISIBLE SWAP (THE CARD + TAP FIX): a still IS the first live frame, the motion at its own pace, never a blend (`card-swap.mjs` + `strip-match.mjs`) → docs/vault.md.
-- THE SLIM-CARD LAYER (CITY PART 2): a CSS-art card whose effect ADDS a layer = stills kind `l` (the layer baked transparent over its picture until the effect paints) → docs/vault.md.
-- THE GIFT CARDS: 1-of-1, given ONLY by the owner's `/admin → GIFTS` — OFFERED, never equipped (EQUIP IT / KEEP MY CARD); the DEV cards the owner's only; a MEMBER Nº is server-written, on EVERY full card above MEMBER SINCE → docs/vault.md.
-- A pass that edits a lab item's art bumps `js/vault/catalog.js#LAB_V` + writes its line in `api/_lib/lab-text.js#LAB_CHANGES`.
+- EMBLEMS ON THE COMPOSITOR · A FULL CARD HOLDS EVERYTHING (`vault/full.js#openFullCard`) · THE CARD LAYOUT RULE · NO BLACK TILES · THE INVISIBLE SWAP · THE SLIM-CARD LAYER · THE GIFT CARDS (OFFERED, never equipped) · a lab item's art edit bumps `LAB_V` + its `LAB_CHANGES` line → docs/vault.md "THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM)".
 - An unknown path gets THE WRONG DOOR (`404.html` — keep vercel.json free of rewrites).
-- THE DAY PAINT · THE PAGE'S CLOCK · NEVER A GAME TWICE AS A SIGN · THE LED BILLBOARD EXCEPTION · THE BOOT HEADERS → docs/harbor.md (moved Dec 9).
 - THE LAB FEEDS EVERY PASS: every pass runs scripts/lab-export.mjs <live> at its START and builds the open FIX marks (bump LAB_V + its LAB_CHANGES line) — rebuilt items show under CHANGED for the owner's re-mark → docs/vault.md.
-
-**The dailies** (→ docs/progression.md, docs/password.md, docs/coastclear.md; the full rule lines: docs/progression.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
-- A daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); THIS WEEK + THE CHAMPION · THE GAUNTLET (= `sweep` in code) · THE BIG FIVE → docs/progression.md (moved Dec 9).
-- GLOW WORDS (`glow`, DAILY-ONLY, LIVE Dec 10): THE SERVER JUDGES every word; a RUDE word can never be traced (THE RE-ROLL — MILD never scores); THE PAIR SCHEDULE (`days`); emulators: `DAILY_TEST_PAIR=off` keeps both halves → docs/glow.md.
 
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)" + "(moved Dec 9 …)")
 - OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.
-- JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).
-- THE BOUNCER (not in GAMES — the lab): the engine PURE + INTEGERS ONLY, a run = seed + conf + the calls; its guests = BLENDER renders (`scripts/bouncer-render/`, OFFLINE; raw + Mixamo files never in git; `pack.py` sets every sprite's size); THE BAN TABLE (`tuning.js#BAN`); B2a-FIX 1: props REAL SIZE from the body's own parts measured WITHOUT hair, else banned (THE AUTOMATIC CHECK — `tests/bouncer-fit.mjs`), NOTHING COVERS WHAT YOU JUDGE (`view.js` THE FIT), a look is passed TILE BY TILE on THE CONTACT SHEET; B2a-FIX 2: THE SHIFT CLOCK runs only at the rope (a call only there), a rule change only between two guests (its own beat); THE PACKAGE 1: sound on the SITE's engine (cues PURE: `sound.js`), a RAISED thing only on its own frame → docs/bouncer.md.
-- LIGHTS OUT (not in GAMES): DETERMINISTIC LOCKSTEP (only inputs travel) — P6 + P7's rules (THE WORLD, THE FEEL RULE) → docs/lightsout.md.
+- JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY; their ceilings, holds, music, SIDEWAYS' car rules → each doc's "(moved Dec 16 — THE TRIM)".
+- A MATCH ID IS STAMPED ONCE (`rooms/{CODE}/pm`, all four proof trees) · a proof tree's lock is its own (`room-logic.js#proofLockMs` — JAYWALK 35 min) → docs/jaywalk.md "THE LOCKDOWN".
+- THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
+- THE BOUNCER — PAUSED (the owner, Dec 15), not a game; its rules: docs/bouncer.md.
+- LIGHTS OUT — PAUSED (the owner, Dec 15), not a game; its rules: docs/lightsout.md.
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).

@@ -213,3 +213,6 @@ fixed test grid) — the owner's phone link on the plain 5190 server: http://192
 ## THE BACKUP
 Every GLOW WORDS node lives under `dly/` (DURABLE — `api/_lib/backup.js`): `dly/glow/{day}/b` (the day), `p/{pid}` (the run), `w/{uid}` (the
 proof — pruned after 7 days), `s` · `r` · `x` · `h` · `n` (the shared daily nodes), `rj/{pid}` (a REJECTED held day — any daily).
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+- GLOW WORDS (`glow`, DAILY-ONLY, LIVE Dec 10): THE SERVER JUDGES every word; a RUDE word can never be traced (THE RE-ROLL — MILD never scores); THE PAIR SCHEDULE (`days`); emulators: `DAILY_TEST_PAIR=off` keeps both halves → docs/glow.md.

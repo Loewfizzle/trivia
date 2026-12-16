@@ -1289,3 +1289,7 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
   its hold-to-see panel "UNBROKEN — Thirty nights in a row. Not one missed, not one saved. It came with THE SMOKE TUBE."; the tube's own line unchanged.
 - Tests: `tests/smoke-glow.test.mjs` (the row, both paid together, a holder once via carryOver, the grandfathered seed, the source line, the CSS rules) ·
   `tests/integration/server.test.mjs` "THE SMOKE GLOW" (a holder at the next `me` read, once + counted once; a new UNBROKEN pays both together; no tube, no glow).
+
+## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
+**The dailies** (→ docs/progression.md, docs/password.md, docs/coastclear.md; the full rule lines: docs/progression.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
+- A daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); THIS WEEK + THE CHAMPION · THE GAUNTLET (= `sweep` in code) · THE BIG FIVE → docs/progression.md (moved Dec 9).
