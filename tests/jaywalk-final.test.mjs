@@ -48,7 +48,8 @@ test('GROUP 1 — THE FOG EARLY-OUT: pure fog + the day fog bank skip the ground
   const lines = main.split('\n').slice(0, 8).join('\n');
   assert.match(lines, /if \(vFog > 0\.9999\) \{ gl_FragColor = vec4\(uFogCol, 1\.0\); return; \}/);
   assert.match(lines, /if \(uDay > 0\.5 && uWall - \(vLane \+ vP\.y\) > 3\.4\) \{ gl_FragColor = vec4\(mix\(uFogBank \* 0\.98, uFogCol, vFog\), 1\.0\); return; \}/);
-  assert.ok(f.includes('if (d > 3.4) c = uFogBank * 0.98;') && f.includes('if (d > 1.5) c = vec3(0.012, 0.016, 0.03) + c * 0.05;'), 'the bank + the blackout as they were further down');
+  // (THE TALL SCREEN, Dec 15: the night blackout's ground = `bk`, a dark trace of itself — never the old flat 5 %; the early-out still leaves it to the full shader)
+  assert.ok(f.includes('if (d > 3.4) c = uFogBank * 0.98;') && f.includes('if (d > 1.5) c = bk;'), 'the bank + the blackout as they are further down');
 });
 
 test('GROUP 1 — THE BLOOM SPLIT: the glow\'s offscreen passes before the main picture, its add right after', () => {
