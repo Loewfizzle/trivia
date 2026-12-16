@@ -1798,3 +1798,12 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   database.rules.json, set from the biggest honest try + a margin — at least the chunks for ~1,000 corners (past THE HOLD's 600 so a held run
   can still be stored + released), never the old 10,000. Over the bound = refused. The room node `rooms/{CODE}/sw` gets the same bound if it
   has none.
+
+### FREEFALL — THE TWO REDS + THE CAP (Dec 16 — the Dec 15 inbox entry + THE SERVER REVIEW's D6; the review: Downloads\NEON\reviews\review-dec12.md; the pass: docs/games/passes/freefall-reds-cap.md)
+- **NO RED IS EVER CARRIED:** a red test is fixed at its real cause, never re-run, skipped or loosened (the owner, Dec 10) — the two
+  intermittent e2e-freefall-match reds ([3 host change] the new host's podium · [D fix b] S15) are this pass's Group 0.
+- **D6 — FREEFALL's proof write bound:** chunks per run + characters per chunk are capped at the server AND in database.rules.json, for the
+  DAILY proof legs and the MATCH proof node (rooms/{CODE}/ff/{match}/{uid}) alike; the cap comes from the 30:00 SAFETY CEILING at WORST-CASE
+  honest input (a finger moving every tick) + a margin — never from typical runs, so the longest legal run always fits; anything over is refused.
+- **THE CAP STOPS NEW WRITES ONLY:** a run already stored before this pass (kept 7 days) replays exactly as before — RECOUNT DAILY RUNS, THE
+  AVERAGE, the RELEASE of a HELD day, a room's podium — never refused after the fact.

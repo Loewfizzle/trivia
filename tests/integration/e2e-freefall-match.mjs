@@ -499,6 +499,7 @@ async function partA() {
   await onPodium(L3, (IDLE_OUT_MS + DROP_WAIT_MS) + 60000, 'the podium, from the new host\'s step');
   const J3 = await judged(code, m3, I4.map(i => uids[i]));
   ok(J3.fin.matchId === m3 && J3.fin.phase === 'final' && J3.same && J3.sorted, `the new host's podium = the judge's replay of every node — the dead phone's too (${J3.line}); the server agrees (${((Date.now() - t0) / 1000).toFixed(0)} s after her phone died)`);
+  if (!J3.same) note(`DIAG the rows that differ — ${I4.map(i => uids[i]).filter(u => JSON.stringify(J3.fin.results[u]) !== JSON.stringify(J3.srv.game && J3.srv.game.results[u])).map(u => `${NAMES[uids.indexOf(u)]}: host ${JSON.stringify(J3.fin.results[u])} · server ${JSON.stringify(J3.srv.game && J3.srv.game.results[u])}`).join(' | ')}`);
   ok(J3.fin.results[uids[0]].f >= aFloor - 1 && !J3.fin.results[uids[0]].bad, `… ALICE's row = what her phone had sent: floor ${J3.fin.results[uids[0]].f}, ${J3.fin.results[uids[0]].w || '—'}`);
   await H.shot(pages[hi], 'match-podium-new-host');
   // REMATCH on a PLAIN host's phone (the old host gone): FREEFALL is playable — a new match (THE GO-LIVE; it was "Coming soon" while hidden)
@@ -631,10 +632,12 @@ async function partD() {
   //      the match's clock says (the darkness has had him), never where it hung
   await hand(pages[2], 'safe'); await sleep(500);
   const s0 = await stg(pages[2]);
+  const dk0 = await pages[2].evaluate(() => { const e = window.__ffStage.events().filter(x => x.e === 'dark'); return e.length ? e[e.length - 1].floor : 0; }), tS = Date.now();
   await hideShow(pages[2], true); await sleep(400);
   await pages[2].evaluate(() => { const real = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window); performance.now = () => real() - 20000; window.requestAnimationFrame = cb => raf(t => cb(t - 20000)); });
   await hideShow(pages[2], false);
   const s1 = await until(async () => { const s = await stg(pages[2]); return s.over ? s : null; }, 3000, 50);
+  note(`DIAG S15: the darkness on floor ${dk0}, the ball on ${s0.floor} (${s0.floor - dk0} floors ahead) at the hide · ${s1 ? `out ${((Date.now() - tS) / 1000).toFixed(1)} s after` : 'not out'}`);
   ok(!!s1 && s1.cause === 'dark', `S15 — 20 s of a SLEPT page clock on safe ground: back, the run is OUT at once (THE LIGHTS WENT OUT — ${s1 ? `${s1.cause} @${s1.floor}` : `still falling @${(await stg(pages[2])).floor}`}; floor ${s0.floor} before)`);
   // ---- S6 (a) A DELIBERATE LEAVE: BOB leaves the room mid-run → his END is written at once (w: 'left')
   const b0 = await stg(pages[1]);
