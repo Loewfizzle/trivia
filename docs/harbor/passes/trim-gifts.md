@@ -82,6 +82,7 @@
   moment the condition first holds is CAPTURED in that same evaluation (the pose, the start's age, the lit tubes of that frame) and the check
   reads the capture — the same claim, no slack. Locally `ONLY=newstart` 3 / 3 green (16 / 16 each: walk at 2505 / 2429 / 2461 ms, 13 tubes lit).
   The second tagged push (the pass's last cloud run) confirms it.
+- The second tagged push (9d47a357): **tests green · harbor green (every job) · deploy-watch green** — LIVE at 9d47a357.
 
 ## OPEN FOR BEN
 1. **RE-PUBLISH: NO.**
