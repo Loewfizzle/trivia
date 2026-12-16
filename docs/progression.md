@@ -482,6 +482,15 @@ The review: docs/games/review-dailies-2.md (each finding carries its DFIX2 line)
   A week's older solo plays (no `gs`): "Paid with your next room match". Paid exactly once (`tests/goal-paid.test.mjs`). Preview:
   `progress-preview.html?view=profile&goal=done|wait|half`.
 
+## THE GOAL SAYS ROOMS (THE TRIM + GIFT PASS, Dec 16 2026 — the owner, Dec 15; docs/harbor/passes/trim-gifts.md)
+- The goal counts ROOM matches only (by design — above), but "Play 5 different games" read as BROKEN to the owner after his solo SIDEWAYS +
+  JAYWALK runs and the dailies left it at 0 / 5. Every goal's words now say rooms — **"Play 8 matches with friends" · "Win 3 matches with
+  friends" · "Play 5 different games with friends" · "Play 4 matches of <GAME> with friends"** (the game's name, its spaces non-breaking: PRISM DROP
+  never splits) — and ONE line under the bar: **"Room matches count · solo runs and dailies don’t"** (`core/ranks.js#GOAL_NOTE`).
+- THE WORDS LIVE IN ONE PLACE: `core/ranks.js#weeklyGoal` (`goal.text`); the goal tile (`progress/profile.js#goalTile`) reads it — no screen keeps
+  its own copy. A goal over 30 characters sets a little smaller (`.pf-gt-goal.is-long`) + `text-wrap: balance`: two even lines at 390 / 402 / 430
+  (shots `Downloads\NEON\trim-gifts\goal\`; `profile-preview.html?wk=<week key>` = that week's goal). What counts and what pays: unchanged.
+
 ## DAILY POINTS (BOARD 2.0 A, Nov 9 — docs/harbor/passes/board-2a.md; the owner's decision: "each day's result → points (the server, from its own record)")
 - **THE TABLE** = `js/core/daily-points.js` (pure, a row per daily — a new daily = its row + its cartridge): the SERVER's stored score → 0–100.
   THE PASSWORD: both doors 100 − 4 × (G − 2) (100 … 60) · the first door in g, then locked out 55 − 6 × (g − 1) (55 … 25) · locked out at the first

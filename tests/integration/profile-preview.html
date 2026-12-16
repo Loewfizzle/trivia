@@ -6,7 +6,7 @@
 <title>Profile — preview</title>
 <!-- LOBBY 2.0 A — THE PROFILE without Firebase / the server: the REAL profile screen (js/screens/profile.js createView) with the progress
      preview's sample member (js/progress/preview.js#sampleProfile); /api/profile is answered by this page (me · ranks · style · pct).
-     &name=LOEWFIZZLE &card=card-inferno &dev=1 &streak=N (the sample's flags) &new=1 (no saved key: ALREADY A MEMBER?) &goal=done
+     &name=LOEWFIZZLE &card=card-inferno &dev=1 &streak=N (the sample's flags) &new=1 (no saved key: ALREADY A MEMBER?) &goal=done &wk=<week key> (that week's goal)
      window.__pf for tests. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
@@ -31,6 +31,7 @@ import { weekKey } from '/js/core/week.js';
 const q = new URLSearchParams(location.search);
 const data = sampleProfile(q);
 if (q.get('goal') === 'done') { data.stats.wk = weekKey(Date.now()); data.stats.gd = data.stats.wk; }
+if (q.get('wk')) data.stats.wk = q.get('wk');   // (THE TRIM + GIFT PASS: &wk=w20261207 — a week's own goal words, e.g. the variety week)
 setPctForTest({ i: Object.fromEntries(ITEMS.map((x, i) => [x.id, 3 + (i * 7) % 40])), a: { 'top-shelf': 22, 'first-round': 96, 'house-warming': 41, 'night-owl': 9 } });
 try {
   localStorage.setItem('na:1:profile', JSON.stringify({ name: data.profile.n, color: data.profile.c, avatar: data.profile.a }));

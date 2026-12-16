@@ -16,10 +16,9 @@ import { trophiesSection, openTrophyCase } from './trophies.js';
 import { row } from '../ui/components.js';
 import { openDress } from '../vault/dress.js';
 import { vaultSheet } from '../vault/sheet.js';
-import { goalPaid, weeklyGoal, goalProgress, GOAL_XP } from '../core/ranks.js';
+import { goalPaid, weeklyGoal, goalProgress, GOAL_XP, GOAL_NOTE } from '../core/ranks.js';
 import { goalGames } from '../core/boards.js';
 import { weekKey, weekEndsAt } from '../core/week.js';
-import { GAMES } from '../config.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 const sum = (g, k) => Object.values(g || {}).reduce((a, x) => a + ((x && x[k]) || 0), 0);
@@ -90,14 +89,14 @@ export function goalTile(data, now = Date.now()) {
   const s = data.stats || {};
   const wk = s.wk || weekKey(now), goal = weeklyGoal(wk, goalGames(wk)), gp = goalProgress(goal, s.gw, s.gs);
   const paid = s.gd === wk, days = Math.max(1, Math.ceil((weekEndsAt(now) - now) / 86_400_000));
-  const gname = goal.game ? (GAMES.find(g => g.id === goal.game) || {}).name : null;
   const frac = Math.max(0, Math.min(1, gp.have / Math.max(1, gp.n)));
   return h('section.pf-goal-t', { class: paid ? 'is-done' : '', 'aria-label': 'This week’s goal' },
     h('div.pf-gt-h', h('span', 'THIS WEEK’S GOAL'), h('span', paid ? 'DONE THIS WEEK' : `${days} DAY${days > 1 ? 'S' : ''} LEFT`)),
-    h('b.pf-gt-goal', goal.kind === 'game' ? `Play 4 matches of ${gname}` : goal.text),
+    h('b.pf-gt-goal', { class: goal.text.length > 30 ? 'is-long' : '' }, goal.text),   // (THE TRIM + GIFT PASS: the words are core/ranks.js#weeklyGoal's — one place)
     h('div.pf-gt-row',
       h('div.pf-gt-bar', h('i', { style: { transform: `scaleX(${paid ? 1 : frac})` } })),
       h('span.pf-gt-n', paid ? `${gp.n} / ${gp.n}` : `${gp.have} / ${gp.n}`)),
+    h('p.pf-gt-note', GOAL_NOTE),   // (THE GOAL SAYS ROOMS: what counts, under the bar)
     h('div.pf-gt-f',
       h('span.pf-gt-k', paid ? 'REWARD' : 'THE REWARD'),
       h('span.pf-gt-chip', h('b', `+${GOAL_XP}`), ' XP'),

@@ -1,6 +1,7 @@
 // SPEAKEASY RANKS + XP, PURE. The server awards XP (api/_lib/stats.js); the client only displays it.
 // Tuning: a match is worth ≈ 45–110 XP, an evening (6–10 matches) ≈ 400–700. REGULAR lands in the first evening,
 // INSIDER after a few nights, MADE after a couple of months of weekly play, LEGEND takes months of regular play.
+import { GAMES } from '../config.js';   // (THE TRIM + GIFT PASS: a game week names its game in the goal's own words)
 export const RANKS = [
   { id: 'newcomer', name: 'NEWCOMER', xp: 0, line: 'Just walked in' },
   { id: 'regular', name: 'REGULAR', xp: 250, line: 'The bartender knows your drink' },
@@ -100,16 +101,21 @@ function hash(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { 
 // (LOBBY 2.0 A — 18 of the next 52 weeks were IMPOSSIBLE with two playable games: "Play 5 different games", or 4 matches of a hidden game.
 //  The callers pass the PLAYABLE board games (core/boards.js#GOAL_GAMES — config.js's one switch); the KIND is still rolled the same way
 //  (h % 4 — no week already running changes), and a variety week with fewer than 5 games to play becomes "Play 8 matches".)
+// (THE TRIM + GIFT PASS — THE GOAL SAYS ROOMS (the owner, Dec 15): the goal counts ROOM matches only — goalProgress below, by design — but
+//  "Play 5 different games" read as broken after solo runs + the dailies left it at 0 / 5. Every goal's words say "with friends", the game's
+//  NAME in a game week; GOAL_NOTE is the line under the bar. The words live HERE only — every screen reads goal.text. What counts + pays: unchanged.)
+export const GOAL_NOTE = 'Room matches count · solo runs and dailies don’t';
 export function weeklyGoal(wk, games) {
   const h = hash(String(wk));
   let kind = GOAL_KINDS[h % GOAL_KINDS.length];
   if (kind === 'variety' && !(games && games.length >= 5)) kind = 'play';
   if (kind === 'game' && !(games && games.length)) kind = 'play';
   const game = games && games.length ? games[(h >>> 8) % games.length] : null;
-  if (kind === 'play') return { kind, n: 8, text: 'Play 8 matches' };
-  if (kind === 'win') return { kind, n: 3, text: 'Win 3 matches' };
-  if (kind === 'variety') return { kind, n: 5, text: 'Play 5 different games' };
-  return { kind: 'game', game, n: 4, text: 'Play 4 matches of the featured game' };
+  if (kind === 'play') return { kind, n: 8, text: 'Play 8 matches with friends' };
+  if (kind === 'win') return { kind, n: 3, text: 'Win 3 matches with friends' };
+  if (kind === 'variety') return { kind, n: 5, text: 'Play 5 different games with friends' };
+  const name = (GAMES.find(g => g.id === game) || {}).name || 'the featured game';
+  return { kind: 'game', game, n: 4, text: `Play 4 matches of ${name.replace(/ /g, '\u00a0')} with friends` };   // (the name never splits over two lines: PRISM DROP)
 }
 /** PURE (CITY FIXES): the server paid THIS week's goal — stats.gd = the week key `wk` (the profile's one quiet line, never before it's paid) */
 export function goalPaid(s, wk) { return !!(s && s.gd && s.gd === wk && (!s.wk || s.wk === wk)); }

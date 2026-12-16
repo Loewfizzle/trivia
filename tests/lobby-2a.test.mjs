@@ -125,7 +125,7 @@ test('EVERY WEEKLY GOAL IS POSSIBLE: the playable games only (the server + the p
     if (g.kind === 'game') assert.ok(playable.includes(g.game), `${g.game} is playable`);
     assert.ok(!(g.kind === 'variety' && GOAL_GAMES.length < 5), 'no impossible variety week');
   }
-  assert.equal(weeklyGoal('w20261102', GOAL_GAMES).text, 'Play 8 matches', 'this week unchanged');
+  assert.equal(weeklyGoal('w20261102', GOAL_GAMES).text, 'Play 8 matches with friends', 'this week unchanged (THE TRIM + GIFT PASS: the words say rooms)');
   assert.match(read('js/core/progress.js'), /weeklyGoal\(wk, goalGames\(wk\)\)/, 'the server counts the same goal (FREEFALL GO-LIVE: the week’s own games)');
 });
 
