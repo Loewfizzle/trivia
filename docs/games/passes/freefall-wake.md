@@ -104,3 +104,8 @@ THE FINAL ROUND (the code as pushed): see "THE FINAL ROUND" below.
 | `?fps=2` bot match, 30 s, before → after | 60 fps · HITCH 0 · worst 18 ms → 60 fps · HITCH 0 · worst 18 ms (1 timer step — the page's first frames) |
 
 Logs: `Downloads\NEON\freefall-wake\logs\` (chain*.log name each run's file). RE-PUBLISH the rules: **NO** (no rules change).
+
+Commits: 7824ff2f (Step 0) · 0c65df8a (Group 0 — the reproduction) · 6b128a1f (Group 1 — the fix) · 9172ceb5 (the preload line + docs) ·
+c3383931 (Group 2 — THE LATE SHEET + the re-score of nothing) · cc2e750e (Group 2 (2) — the checks' hand + two stale checks + the comments) ·
+the tagged docs commit. Inbox: ✓ DONE marks + OPEN FOR BEN + a TO HIGH RISE + JAYWALK entry (their `scoredNow` does the same). Servers: this
+pass's emulators + both `serve.mjs --emu` stopped at the end (Ben's :5190 preview server left running).
