@@ -618,9 +618,13 @@ test('THE PACKED LOG: tick gaps + the tower\'s turns in base 36 — CANONICAL (p
   // REFUSED UNREAD: longer than any log packs to (9 characters an entry × the longest log) — and a caller's own bound
   const huge = '+1'.repeat(600000);
   assert.equal(huge.length > 9 * MAX_LOG, true);
-  const t0 = process.hrtime.bigint();
-  assert.equal(unpackLog(huge), null);
-  assert.ok(Number(process.hrtime.bigint() - t0) < 5e6, 'refused before it is read');
+  // (JAYWALK — THE LOCKDOWN: was a wall clock — "< 5 ms" — red once with three browsers beside the unit suite. Now DETERMINISTIC and
+  //  stricter: the reader looks a character up through String.prototype.indexOf (D36.indexOf(str[i])) — refused UNREAD = not one lookup)
+  const indexOf = String.prototype.indexOf, looked = s => { let n = 0; String.prototype.indexOf = function (...a) { n++; return indexOf.apply(this, a); }; try { return { v: unpackLog(s), n }; } finally { String.prototype.indexOf = indexOf; } };
+  const H = looked(huge), C = looked('+1+1');
+  assert.equal(H.v, null);
+  assert.equal(H.n, 0, 'refused before it is read: not one character looked up');
+  assert.ok(C.n > 0 && C.v && C.v.length === 2, 'the control: a real log IS read (the counter sees it)');
   assert.equal(unpackLog('+1+1+1', 4), null); assert.deepEqual(unpackLog('+1+1', 4), [{ t: 0, a: 1 }, { t: 1, a: 2 }]);
   // a long honest log parses in one pass (no regex over it, no recursion)
   const long = '+1-1'.repeat(50000);

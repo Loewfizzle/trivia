@@ -74,11 +74,15 @@ function bigNode(unit, n, perSec) {
   return { go: GO, cv: 3, c };
 }
 test('C3 — the solo path: THE CHUNK CEILING + the log\'s length BEFORE anything is unpacked — the review\'s worst calls (10,000 × 400 characters) in milliseconds, the same verdicts', () => {
+  // (DETERMINISTIC — never a wall clock: replay.js#unpackLog checks every hop's wait with a RegExp; refused unread = not one such check)
+  const test0 = RegExp.prototype.test, unpacked = fn => { let n = 0; RegExp.prototype.test = function (x) { n++; return test0.call(this, x); }; try { return { v: fn(), n }; } finally { RegExp.prototype.test = test0; } };
+  const ctrl = unpacked(() => verifyNode({ code: 'BCPU', matchId: 'm1abc', node: { go: GO, cv: 3, c: { 0: { s: 'U9L2', at: GO + 1000 } } } }));
+  assert.ok(ctrl.n > 0, 'the control: a real node IS unpacked (the counter sees it)');
   for (const [label, perSec, why] of [['one burst', 0, 'too many chunks'], ['the writer rate', CHUNKS_PER_SEC, 'too long']]) {
     for (const unit of ['U1', 'U2', 'Uzz']) {
-      const node = bigNode(unit, 10_000, perSec), t = performance.now(), v = verifyNode({ code: 'BCPU', matchId: 'm1abc', node }), ms = performance.now() - t;
+      const node = bigNode(unit, 10_000, perSec), { v, n } = unpacked(() => verifyNode({ code: 'BCPU', matchId: 'm1abc', node }));
       assert.equal(v.ok, false); assert.equal(v.why, why, `${label} '${unit}'`);
-      assert.ok(ms < 60, `${label} '${unit}': ${ms.toFixed(1)} ms (was ~300 – 400 ms)`);
+      assert.equal(n, 0, `${label} '${unit}': refused before a hop is unpacked (was ~0.3 s of unpacking — the pass log has the CPU before / after)`);
     }
   }
   // hopsOver = logProblem's 'too long', counted from the letters alone (random logs either side of the caps)

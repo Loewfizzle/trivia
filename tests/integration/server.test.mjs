@@ -1917,7 +1917,10 @@ test('THE CONSOLE FIX — a host\'s early `final` never counts over a LIVE run (
       const c = {};
       if (gid === 'jaywalk') {
         const course = JW.course.createCourse(sd), run = JW.engine.createRun({ seed: sd, mode: 'match' });
-        const log = JW.bot.playBot(run, course, JW.bot.greedyBot({ seed: sd + u }), i ? 2400 : 300);
+        // (JAYWALK — THE LOCKDOWN, C4: the server's live check reads THE REPLAY — the leader is a REAL long run (the planner, to the 6:00 cap),
+        //  his "live" node the chunks landed by then, each at its own time; a chunk of second-1 hops stamped minutes later was a run CUT behind
+        //  the clock — never a live one)
+        const log = JW.bot.playBot(run, course, i ? JW.bot.steadyBot({ seed: sd + u, horizon: 240, budget: 4000 }) : JW.bot.greedyBot({ seed: sd + u }), i ? 360 * 60 : 300);
         while (!JW.engine.isOver(run)) JW.engine.step(run, course, '');
         let from = 0, k = 0;
         while (from < log.length) { const edge = (Math.floor(log[from].t / 30) + 1) * 30; let to = from; while (to < log.length && log[to].t < edge) to++; c[k++] = { s: JW.replay.packLog(log.slice(0, to), from), at: playAt + Math.ceil(edge * 1000 / 60) + 140 }; from = to; }
@@ -1929,11 +1932,14 @@ test('THE CONSOLE FIX — a host\'s early `final` never counts over a LIVE run (
         nodes[u] = { go: g0 + i * 37, rs: 'classic', c, e: { f: j.floor, t: j.tick, w: j.cause } }; score[u] = j.floor;   // (HIGH RISE ENDLESS: a CLASSIC match — its 6:00 cap is what this test waits out)
       }
     });
-    if (score[U[1]] > score[U[0]] && score[U[0]] > 0 && Object.keys(nodes[U[1]].c).length > cut + 2) break;
+    if (score[U[1]] > score[U[0]] && score[U[0]] > 0 && Object.keys(nodes[U[1]].c).length > cut + 2 && (gid !== 'jaywalk' || Object.values(nodes[U[1]].c).some(x => x.at > playAt + 358_000))) break;
     }
     const lead = nodes[U[1]], keys = Object.keys(lead.c).map(Number).sort((a, b) => a - b).slice(0, cut);
     assert.ok(Object.keys(lead.c).length > cut + 2, `the fixture: the leader's run goes on past the host's early end (${Object.keys(lead.c).length} chunks)`);
-    const liveLead = { go: lead.go, ...(lead.rs ? { rs: lead.rs } : {}), c: Object.fromEntries(keys.map((k, n) => [k, n === keys.length - 1 ? { ...lead.c[k], at: at != null ? at : clock - fresh } : lead.c[k]])) };
+    const T = at != null ? at : clock - fresh;
+    const liveLead = gid === 'jaywalk'
+      ? { go: lead.go, c: Object.fromEntries(Object.keys(lead.c).map(Number).sort((a, b) => a - b).filter(k => lead.c[k].at <= T).map(k => [k, lead.c[k]])) }   // (C4: what had landed by then, as it landed)
+      : { go: lead.go, ...(lead.rs ? { rs: lead.rs } : {}), c: Object.fromEntries(keys.map((k, n) => [k, n === keys.length - 1 ? { ...lead.c[k], at: T } : lead.c[k]])) };
     const participants = { [U[0]]: true, [U[1]]: true };
     const game = { id: gid, matchId, phase: 'final', mode: 'match', seed: sd, playAt, g0, participants, phaseStartAt: clock, settings: {}, results: {} };
     await ref(`rooms/${code}`).update({

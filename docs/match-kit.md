@@ -55,6 +55,11 @@ console's podium rise. **The results rows** (every `leaderboard()` — the podiu
   `answer.js` (docs/cartridge.md D9).
 
 ## THE PROOF TREE + THE PROOF WRITER (THE PROOF PASS, Nov 20 — the code JAYWALK + HIGH RISE share)
+**JAYWALK — THE LOCKDOWN (Dec 15 — docs/jaywalk.md "THE LOCKDOWN"):** A MATCH ID IS STAMPED ONCE — every proof tree's stamp carries
+the room's mark `rooms/{CODE}/pm/{matchId}` (once, never deleted but with the room; the counter `pt` takes no id already marked) — a host
+who waits a lock out can never re-play the same match id. A game's LOCK may be its own (`room-logic.js#proofLockMs` — JAYWALK's 35 min,
+past THE CEILING). A game's `liveOf` may pass `ended(uid, node)` — its REPLAY says the run is over — + `seenAt` to `core/proof.js#liveGoers`
+(JAYWALK does: keep-alive chunks never hold a match live). A new proof game copies all three.
 **THE BOOT HANG PASS (Dec 14) — `settled()`:** the writer's promise that nothing it sent is still in the air and an end asked for is
 answered (never a timer — a frozen line answers when it comes back). **A DAILY TELLS THE SERVER ONLY BEHIND IT** (FINISH, THE ROOM WINS'
 pause): a FINISH that beat the last chunk on the socket closed the node first and its `e` refused the chunk — the try scored without its tail

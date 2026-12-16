@@ -283,6 +283,8 @@ pfr/{pid}:        FRIENDS A — { f{pid: at} friends (both sides), in{pid: at} /
                     read: the profile's OWNER only (uids/{auth.uid} === $pid); written by the server only (/api/profile — docs/profiles.md "FRIENDS A")
 ppriv/{pid}/ps/{k}: FRIENDS A — INVITE NOTIFICATIONS' push subscriptions { endpoint, keys{p256dh, auth}, at } (≤ 4)   server only
 radio/crewIc:     FRIENDS A — THE CREW INTERCOM's switch { on, at, by } (default OFF); radio/limits/{room}/{night}/ic = the crew's clips tonight   server only
+rooms/{CODE}/pm/{matchId}: the stamp's server time — JAYWALK — THE LOCKDOWN (B4): THE STAMP's MARK — a proof tree's match id, written ONCE in the
+  stamp's own write (with `pt`'s step naming it), never deleted but with the room: `pt` takes no id already marked (≤ 1,000 — THE TREE CAP)
 rooms/{CODE}/rv/{uid}: matchId — LOBBY 2.0 B: THE REMATCH VOTE — your own vote for the match just played (only while meta/back.rm, the room in the lobby,
   you a player); the host clears them all (a start, another game)
 ```
