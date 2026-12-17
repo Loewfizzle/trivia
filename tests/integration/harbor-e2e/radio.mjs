@@ -299,12 +299,33 @@ G('radio', async () => {
   // phone (the LEDGER: nixies + NOW PLAYING + TODAY). And a face whose file FAILS (THE PROGRAM's first fetch a 503) shows "Couldn't open … TAP
   // TO RETRY" + reports it (errlog's ring); one tap = a fresh import → the face. (WebKit's twin: tests/integration/wk-radio-faces.mjs — the
   // shipped build fails its stale case.)
+  // THE CLOUD'S REDS (Dec 17 — THE iPHONE FIX PASS's lazyImport asks a fetch that failed ONCE MORE, at ?again=1): (a) THE SECOND ASK ARRIVES —
+  // the program's first ask refused, its ?again=1 answered → the face paints, no TAP TO RETRY, nothing reported (a load that arrived is a
+  // working face); (b) below, BOTH asks refused → "Couldn't open … TAP TO RETRY" + reported; the tap asks a THIRD address (?retry=1 — never
+  // one that already failed: SAFARI KEEPS A FAILED import()) → the face
+  { const seen = []; let refuse = 1;
+    const A = await open({ slot: 'rdfa', qs: 'when=2026-11-03T21:00', view: [390, 844], intercept: u => {
+      if (/\/js\/screens\/harbor\/radio-program\.js/.test(u)) seen.push(u.replace(/^.*\//, ''));
+      if (/\/js\/screens\/harbor\/radio-program\.js$/.test(u) && refuse > 0) { refuse--; return { status: 503, contentType: 'text/plain', body: 'down' }; }
+      return null; } });
+    await harborUp(A.page);
+    { const apid = await pidOf(A.page); await dbPut(`testAdmins/${apid}`, true); await ev(A.page, 'sessionStorage.clear()'); await A.page.reload(); await harborUp(A.page); }
+    await waitFor(A.page, '!!document.querySelector(".rd-btn")', 'the radio button', 20000);
+    await ev(A.page, `document.querySelector('.rd-btn').click()`);
+    await waitFor(A.page, '!!document.querySelector(".rd-modal.is-in .rd-jack")', 'the desk', 10000);
+    await ev(A.page, `[...document.querySelectorAll('.rd-bb')].find(b => b.textContent === 'PROGRAM').click()`);
+    const t0 = Date.now();
+    const painted = await waitFor(A.page, '!!document.querySelector(".rd-paperwrap[data-face=program] .rd-paper") || !!document.querySelector(".rd-retry")', 'the program (or its retry)', 10000).then(() => Date.now() - t0).catch(() => null);
+    const st = await ev(A.page, `import('/js/errlog.js').then(m => ({ paper: !!document.querySelector('.rd-paperwrap[data-face=program] .rd-paper'), retry: !!document.querySelector('.rd-retry'), reported: m.recentErrors().some(e => /radio-program/.test(e.m)) }))`);
+    ok(painted != null && st.paper && !st.retry && !st.reported && seen.join(' ') === 'radio-program.js radio-program.js?again=1', `RADIO: THE SECOND ASK ARRIVES — the program's first ask refused, ?again=1 answered → the face painted in ${painted} ms (paper ${st.paper}), no TAP TO RETRY (${st.retry}), nothing reported (${st.reported}); asks: ${seen.join(' ')}`);
+    await A.ctx.close(); }
   { const STALE = readFileSync(new URL('../../../js/audio/music.js', import.meta.url), 'utf8').replace(/export const musicFileOf\b/, 'const musicFileOf');
-    let progFails = 1; const seen = [];
+    let progFails = 2; const seen = [];
     const F = await open({ slot: 'rdfp', qs: 'when=2026-11-03T21:00', view: [390, 844], intercept: u => {
       if (/\/js\/audio\/music\.js(\?|$)/.test(u)) return { status: 200, contentType: 'text/javascript', body: STALE };
       if (/\/js\/screens\/harbor\/radio-program\.js/.test(u)) seen.push(u.replace(/^.*\//, ''));
-      if (/\/js\/screens\/harbor\/radio-program\.js$/.test(u) && progFails > 0) { progFails--; return { status: 503, contentType: 'text/plain', body: 'down' }; }
+      // (BOTH asks refused: the first + lazyImport's second, ?again=1 — the tap's own ?retry=1 answered)
+      if (/\/js\/screens\/harbor\/radio-program\.js(\?again=\d+)?$/.test(u) && progFails > 0) { progFails--; return { status: 503, contentType: 'text/plain', body: 'down' }; }
       return null; } });
     await harborUp(F.page);
     { const fpid = await pidOf(F.page); await dbPut(`testAdmins/${fpid}`, true); await ev(F.page, 'sessionStorage.clear()'); await F.page.reload(); await harborUp(F.page); }
@@ -321,6 +342,7 @@ G('radio', async () => {
     if (!retryTxt) { await F.ctx.close(); throw new Error('the retry never showed'); }
     await ev(F.page, `document.querySelector('.rd-retry').click()`);
     t.PROGRAM = await paints('!!document.querySelector(".rd-paperwrap[data-face=program] .rd-paper")');
+    ok(seen.join(' ') === 'radio-program.js radio-program.js?again=1 radio-program.js?retry=1', `RADIO: the tap asks a NEW address — never one that already failed (${seen.join(' ')})`);
     await ev(F.page, `[...document.querySelectorAll('.rd-bb')].find(b => b.textContent === 'LEDGER').click()`);
     t.LEDGER = await paints('(() => { const w = document.querySelector(".rd-paperwrap[data-face=ledger]"); return !!(w && w.querySelector(".rd-big3 .rd-nixie") && /^NOW PLAYING · /.test((w.querySelector(".rd-np") || {}).textContent || "") && [...w.querySelectorAll(".rd-paper h4")].some(e => /^TODAY/.test(e.textContent))); })()');
     const still = t.LEDGER == null ? await ev(F.page, `(document.querySelector('.rd-paperwrap') || {}).textContent || ''`) : '';

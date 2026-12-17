@@ -397,7 +397,7 @@ export function createRemote({ scene, api = apiCall }) {
   // THE OLD REDS (Nov 29) — THE PANEL's SHEET IS THE OWNER'S: ~53 KB no visitor ever opens left the boot. It is fetched once the server has said
   // "admin" (adminOn — before the ☰ rows appear, so a tap finds it there), through THE SKEW WRAPPER; a failed fetch is tried again at the tap.
   let pn = null, pnLoad = null, pnN = 0;   // (Safari keeps a failed import for the page: a retry asks under a new address — help-open.js's ?again)
-  const loadPanel = () => pnLoad || (pnLoad = (pnN++ ? lazyImport(import(`./remote-panel.js?again=${pnN}`), './remote-panel.js') : lazyImport(import('./remote-panel.js'), './remote-panel.js', import.meta.url)).then(m => (pn = m.createPanel(panelCtx))).catch(e => { pnLoad = null; throw e; }));
+  const loadPanel = () => pnLoad || (pnLoad = (pnN++ ? lazyImport(import(`./remote-panel.js?retry=${pnN}`), './remote-panel.js', import.meta.url) : lazyImport(import('./remote-panel.js'), './remote-panel.js', import.meta.url)).then(m => (pn = m.createPanel(panelCtx))).catch(e => { pnLoad = null; throw e; }));
   const withPanel = fn => { if (pn) { fn(pn); return; } loadPanel().then(p => { if (!destroyed) fn(p); }).catch(e => { console.warn('[harbor] the panel', e); toast('THE PANEL DID NOT LOAD — TAP AGAIN', 'warn'); }); };
   const panelCtx = {
     scene, api,

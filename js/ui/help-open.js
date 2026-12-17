@@ -12,7 +12,7 @@ function load() {
   if (mod) return Promise.resolve(mod);
   if (!loading) {
     const n = tries;
-    loading = (n ? lazyImport(import(`./help.js?again=${n}`), './help.js') : lazyImport(import('./help.js'), './help.js', import.meta.url))
+    loading = (n ? lazyImport(import(`./help.js?retry=${n}`), './help.js', import.meta.url) : lazyImport(import('./help.js'), './help.js', import.meta.url))
       .then(m => { if (!m || typeof m.openHelp !== 'function') throw new Error('help.js has no openHelp()'); mod = m; return m; })
       .finally(() => { loading = null; });
   }

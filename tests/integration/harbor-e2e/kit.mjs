@@ -54,7 +54,9 @@ export let browser = null;               // (launched when this process first ru
 // for the WS endpoint URL") — the launch gets 90 s on CI and ONE retry of the launch itself (only that error: a page or a check that
 // fails is never retried))
 const LAUNCH_MS = process.env.CI ? 90000 : 30000;
-const launchOnce = () => puppeteer.launch({ executablePath: BROWSER, headless: true, timeout: LAUNCH_MS, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(process.env.GPU ? ['--enable-gpu', '--use-angle=d3d11'] : [])] });
+// (THE CLOUD'S REDS: CHROME_ARGS="--a --b" adds launch flags — the cloud's GPU-less browser here: CHROME_ARGS=--disable-gpu)
+const EXTRA = String(process.env.CHROME_ARGS || '').split(/\s+/).filter(Boolean);
+const launchOnce = () => puppeteer.launch({ executablePath: BROWSER, headless: true, timeout: LAUNCH_MS, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(process.env.GPU ? ['--enable-gpu', '--use-angle=d3d11'] : []), ...EXTRA] });
 // (DESKTOP Group 2 — a second browser on the REAL compositor, for the one check that measures frame pacing (the calm load): opened lazily,
 //  closed by closeReal(); kit/puppeteer.mjs#testArgs keeps software compositing for everything else)
 let realBrowser = null;

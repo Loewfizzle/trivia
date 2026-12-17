@@ -142,3 +142,17 @@ test('EVERY lazy import outside js/games/ gives its base (import.meta.url) — t
   }
   assert.deepEqual(bare, [], 'write it as lazyImport(import(\'./x.js\'), \'./x.js\', import.meta.url)');
 });
+// THE CLOUD'S REDS (Dec 17): a caller's OWN retry (TAP TO RETRY, an engine's next try) asked `./x.js?again=${n}` — the very address lazyImport's
+// second ask had just used (and Safari keeps a failed one): the tap would ask a dead address. `?again=` is lazyImport's alone; a caller's own
+// retry is `?retry=${n}` and gives its base (its own failure gets lazyImport's next ?again= too)
+test("a caller's own retry never asks lazyImport's address: ?retry=${n} + its base, never ?again=", () => {
+  const bad = [];
+  for (const f of files) {
+    if (!f.startsWith('js/') || f === 'js/ui/lazy-import.js') continue;
+    const t = code(read(f));
+    for (const m of t.matchAll(/lazyImport\(import\(`[^`]*\?again=[^`]*`\)/g)) bad.push(`${f}: ${m[0].slice(0, 90)}`);
+    for (const m of t.matchAll(/lazyImport\(import\(`[^`]*\?retry=\$\{\w+\}`\),\s*'[^']*'\)/g)) bad.push(`${f} (no base): ${m[0].slice(0, 90)}`);
+  }
+  assert.deepEqual(bad, [], "write it as lazyImport(import(`./x.js?retry=${n}`), './x.js', import.meta.url)");
+  assert.ok(files.filter(f => f.startsWith('js/')).some(f => /\?retry=\$\{/.test(read(f))), 'the retries are still there (help-open.js, the radio faces, the panel, the champion, the fireworks)');
+});

@@ -426,7 +426,7 @@ G('fireworks', async () => {
     await harborUp(Q.page);
     await waitFor(Q.page, `(() => { const f = ${F}; return f.failed || (f.gl && f.shells > 0); })()`, 'the first shells up', 20000);
     let f = await ev(Q.page, F);
-    ok(f.gl && !f.failed && f.under && f.under.afterCity && /nd-scene/.test(f.under.parent), `THE FIREWORKS ENGINE on the GPU (WebGL2: ${f.gl}${f.failed ? ' — ' + f.why : ''}), its layer above the city's canvas + under the crisp lettering, inside the scene's box — under the sign (${JSON.stringify(f.under)})`);
+    ok(f.gl && !f.failed && f.under && f.under.afterCity && /nd-scene/.test(f.under.parent), `THE FIREWORKS ENGINE on the GPU (WebGL2: ${f.gl}${f.failed ? ' — ' + (f.glWhy || '?') : ''}), its layer above the city's canvas + under the crisp lettering, inside the scene's box — under the sign (${JSON.stringify(f.under)})`);
     await sleep(6000);   // (timed: the show's opening salvo + its smoke)
     f = await ev(Q.page, F);
     const sd = await ev(Q.page, 'window.__district.signDim()');

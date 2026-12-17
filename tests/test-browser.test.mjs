@@ -23,6 +23,18 @@ test('the test flags: muted always; software compositing only on Windows without
   assert.ok(!testArgs(['--enable-gpu']).includes('--disable-gpu-compositing'));
 });
 
+// THE CLOUD'S REDS (Dec 17): the cloud's GPU-less browser draws WebGL on SwiftShader by name — never by luck of its GPU process
+test("THE CLOUD's WebGL: SwiftShader named on the cloud, never here; a launch's own GL / no-3D choice kept", async () => {
+  const { testArgs } = await import('./integration/kit/puppeteer.mjs').catch(() => ({ testArgs: null }));
+  if (!testArgs) return;
+  const cl = testArgs([], { cloud: true });
+  assert.ok(cl.includes('--use-angle=swiftshader') && cl.includes('--enable-unsafe-swiftshader'));
+  assert.ok(!testArgs([], { cloud: false }).some(a => /swiftshader/.test(a)));
+  assert.deepEqual(testArgs(['--disable-3d-apis'], { cloud: true }).filter(a => /swiftshader/.test(a)), []);
+  assert.deepEqual(testArgs(['--use-angle=d3d11'], { cloud: true }).filter(a => /angle|swiftshader/.test(a)), ['--use-angle=d3d11']);
+  assert.deepEqual(testArgs(['--use-gl=angle', '--enable-unsafe-swiftshader'], { cloud: true }).filter(a => /swiftshader/.test(a)), ['--enable-unsafe-swiftshader']);
+});
+
 // SHELL 2.0 B1 Group 0 — THE GPU PIN: booted with no display, Windows lists the Basic Render Driver first (+ ACTIVE) and Chromium's GPU
 // process crashes on it; the kit pins the first real adapter's LUID. The text is what chrome://gpu printed on the mini PC (Nov 5).
 test('THE GPU PIN picks the real adapter when the Basic Render Driver is active, nothing when a real GPU is', async () => {

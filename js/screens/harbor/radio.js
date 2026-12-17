@@ -511,12 +511,12 @@ export function createRadio({ role = 'owner', remote = () => null, roomCode = ()
     sheet.scrollTop = keep;
   }
   // FR7 FIXES C2 — THE LEDGER WOULDN'T OPEN (the owner's iPhone, Nov 13 7 am: "Tuning in…" forever — a failed import was only console.warn'd):
-  // a face whose import OR paint fails shows "Couldn't open the … — TAP TO RETRY" (one tap = one fresh import, ?again=N past the module map's
+  // a face whose import OR paint fails shows "Couldn't open the … — TAP TO RETRY" (one tap = one fresh import, ?retry=N — never lazyImport's own ?again= — past the module map's
   // cached failure) and the error is REPORTED to /admin (errlog.js#reportError, once per face + message)
   const faceErr = { program: null, ledger: null }, faceTries = { program: 0, ledger: 0 };
   const importFace = (id, n) => (id === 'program'
-    ? (n ? lazyImport(import(`./radio-program.js?again=${n}`), './radio-program.js') : lazyImport(import('./radio-program.js'), './radio-program.js', import.meta.url))
-    : (n ? lazyImport(import(`./radio-ledger.js?again=${n}`), './radio-ledger.js') : lazyImport(import('./radio-ledger.js'), './radio-ledger.js', import.meta.url)));
+    ? (n ? lazyImport(import(`./radio-program.js?retry=${n}`), './radio-program.js', import.meta.url) : lazyImport(import('./radio-program.js'), './radio-program.js', import.meta.url))
+    : (n ? lazyImport(import(`./radio-ledger.js?retry=${n}`), './radio-ledger.js', import.meta.url) : lazyImport(import('./radio-ledger.js'), './radio-ledger.js', import.meta.url)));
   function faceFailed(id, e) {
     faceErr[id] = e || new Error('the face failed');
     console.warn('[radio]', id, e);
