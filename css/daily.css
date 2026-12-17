@@ -679,6 +679,31 @@ body[data-look="day"] .dy-overlay .dy-sw-how .btn-primary { --tc: var(--tube-pin
 .dy-wp-day.is-empty { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
 .dy-wp-day.is-later { box-shadow: none; background: rgba(255, 255, 255, 0.025); }
 .dy-wp-day.is-today small { color: #fff; }
+/* THE RESCORE (Dec 17) — TAP A DAY: a played day is a button (the slot li is only the grid's place); the open one lit (a magenta ring + its
+   label white — a ring AND the label, never colour alone) · THE OUT OF: "/ 300" smaller + dimmer than its number */
+.dy-wp-slot { display: block; min-width: 0; }   /* (a real list item — THE REVIEW #4: display: contents can drop the item's role in VoiceOver) */
+.dy-wp-slot > .dy-wp-day { width: 100%; height: 100%; }
+button.dy-wp-day { width: 100%; margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }
+button.dy-wp-day:focus-visible { outline: 2px solid #ffc2ee; outline-offset: 2px; }
+button.dy-wp-day:active { opacity: 0.85; }
+.dy-wp-day.is-open { background: rgba(255, 43, 214, 0.16); box-shadow: inset 0 0 0 2px var(--magenta), 0 0 10px rgba(255, 43, 214, 0.45); }
+.dy-wp-day.is-open small { color: #fff; }
+.dy-wp-day.is-open.is-drop b { color: #fff; text-decoration-color: rgba(255, 194, 238, 0.9); }
+.dy-wp-v { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 5px; white-space: nowrap; }
+.dy-wp-mx { font: 600 13px/1 var(--font-num); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.dy-wp-mx:empty { display: none; }
+.dy-wp-total b .dy-wp-mx { font-size: 15px; font-weight: 600; text-shadow: none; }
+.dy-wp-dayline span { position: relative; letter-spacing: 0.12em; white-space: nowrap; min-height: 1em; }
+.dy-wp-dn { font-style: normal; }
+/* DROPPED: a small dim tag over the day's name, in the room the big number already makes — it adds no height (the two feet stay one size) */
+.dy-wp-dd { position: absolute; left: 0; bottom: calc(100% + 5px); font: 700 11px/1 var(--font-display); letter-spacing: 0.16em; color: var(--text-dim); }
+.dy-wp-dayline b { min-height: 1em; }   /* (empty while the week is on show — never shorter than when a day fills it) */
+.dy-wp-back { margin: 10px 0 0; align-self: flex-start; }
+.dy-wp-dy .dy-wp-dayline { margin-top: 4px; padding-top: 6px; }
+.dy-wp-foot { display: grid; }
+.dy-wp-foot > .dy-wp-wk, .dy-wp-foot > .dy-wp-dy { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: flex-start; }
+.dy-wp-foot > .dy-wp-wk { justify-content: flex-end; }   /* (a week with no drop line: the TOTAL at the foot, the spare height above it — THE REVIEW #3) */
+.dy-wp-foot > .is-off { visibility: hidden; pointer-events: none; }
 /* the drop line + THE TOTAL (= THE RACE's row) */
 .dy-wp-drop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 12px 2px 0; font: 700 12px/1.2 var(--font-display); letter-spacing: 0.13em; color: var(--text-dim); }
 .dy-wp-drop b { font: 700 18px/1 var(--font-num); letter-spacing: 0; color: var(--text-dim); font-variant-numeric: tabular-nums; }

@@ -94,7 +94,7 @@ for (const game of GAMES) test(`${game.toUpperCase()}: hold → RELEASE = the sa
   const got = await left('hld', game, day);
   assert.deepEqual(got, ctl, 'everything the day left = the control’s, to the millisecond it FINISHED');
   assert.equal(await val(`${base}/n`), 2); assert.equal(Object.values(await val(`${base}/h`)).reduce((a, b) => a + b, 0), 2);
-  assert.equal((await val(`pstats/${hp}/dp/d/${day}/g/${game}`)), dailyPoints(game, h.f.score));
+  assert.equal((await val(`pstats/${hp}/dp/d/${day}/g/${game}`)), dailyPoints(game, h.f.score, day));
   td = await T(at(1, 10)); assert.equal(td.gated[game], undefined, 'never BEING CHECKED again'); assert.ok(td.place[game] && td.place[game].n === 2, 'the place line'); assert.equal(td.best[game].newBest, true);
   const ev = (await D('ctl', { action: 'every' }, at(1, 10))).every[game]; assert.equal(ev.n, 2); assert.equal(ev.rows.length, 2, 'EVERYONE');
   // twice = once: the tap again (409), and the row put back (a call that died before taking it off the list)
@@ -169,7 +169,7 @@ test('AFTER THE CROWNING: the crown stays, THE RACE history of that week takes t
   const pub0 = await val('progress/champion');
   await heldRelease(`dly_highrise_${dayK(2)}_0_${hp}`, at(7, 8));
   assert.deepEqual(await val('progress/champion'), pub0, 'the crown is final');
-  const race = await val(`week/${WK}/r/${hp}`), p2 = dailyPoints('highrise', hrScore(190, 10, 6000)), p3 = dailyPoints('highrise', hrScore(5, 10, 6000));
+  const race = await val(`week/${WK}/r/${hp}`), p2 = dailyPoints('highrise', hrScore(190, 10, 6000), dayK(2)), p3 = dailyPoints('highrise', hrScore(5, 10, 6000), dayK(3));
   assert.deepEqual({ t: race.t, at: race.at }, { t: p2 + p3, at: at(3, 7) + 120e3 }, 'the history: the total, reached at the LATER finish'); assert.ok(race.t > (await val(`week/${WK}/r/${ap}`)).t);
   assert.equal((await val(`week/${WK}/b/highrise/${hp}`)).s, hrScore(190, 10, 6000));
   fresh(); await crownWeek({ now: at(7, 9) }); await D('ann', { action: 'week' }, at(7, 10));
@@ -184,7 +184,13 @@ test('AN OLDER WEEK (3 back — the stats keep two): the history updated whole, 
   const w0 = await val(`week/${WK}/r/${hp}`), id = `dly_highrise_${dayK(1)}_0_${hp}`;
   const lb0 = { a: await val(`lb/daily/w20261214/${hp}`), b: await val(`lb/daily/w20261221/${hp}`), c: await val(`lb/daily/${WK}/${hp}`) };
   await heldRelease(id, at(1 + KEEP_DAYS - 1, 8));
-  const pts = dailyPoints('highrise', hrScore(100, 10, 6000)), w1 = await val(`week/${WK}/r/${hp}`);
+  const pts = dailyPoints('highrise', hrScore(100, 10, 6000), dayK(1)), w1 = await val(`week/${WK}/r/${hp}`);
+  // (THE RESCORE — the line on the server: the Dec 22 run (day 15) stored on the NEW curve, while the Dec 8 day released on Dec 22 (after the
+  //  line) keeps the OLD one — by the day's own date, never the release's)
+  assert.equal(await val(`pstats/${hp}/dp/d/${dayK(15)}/g/highrise`), dailyPoints('highrise', hrScore(20, 10, 6000), dayK(15)), 'a run after the line: the new curve');
+  assert.notEqual(dailyPoints('highrise', hrScore(20, 10, 6000), dayK(15)), dailyPoints('highrise', hrScore(20, 10, 6000), dayK(1)), '(the two curves differ there)');
+  assert.equal(await val(`pstats/${hp}/dp/d/${dayK(1)}/g/highrise`), pts, 'the released old day: its OLD points');
+  assert.ok(pts !== dailyPoints('highrise', hrScore(100, 10, 6000), dayK(15)), '(…not the new curve’s)');
   assert.deepEqual({ t: w1.t, at: w1.at }, { t: w0.t + pts, at: at(1, 6) + 120e3 }); assert.equal(Object.keys(w1.d).length, 2, 'both days of it'); assert.equal((await val(`week/${WK}/b/highrise/${hp}`)).s, hrScore(100, 10, 6000));
   assert.deepEqual({ a: await val(`lb/daily/w20261214/${hp}`), b: await val(`lb/daily/w20261221/${hp}`), c: await val(`lb/daily/${WK}/${hp}`) }, lb0);
   assert.equal((await val(`pstats/${hp}/db/highrise`)).s, hrScore(100, 10, 6000));
@@ -208,7 +214,7 @@ for (const game of ['jaywalk', 'freefall']) test(`${game.toUpperCase()}’s 3 tr
   const xp = await val(`pstats/${pid}/xp`);
   let r = await heldRelease(a.id, at(1, 8)); assert.equal(r.day.first, false, 'the day already counted'); assert.equal(r.day.score, sc(140));
   assert.equal(await val(`${base}/r/${pid}`), sc(140)); assert.equal(await val(`${base}/n`), 1); assert.deepEqual(Object.values(await val(`${base}/h`)).filter(Boolean), [1]);
-  assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/${game}`), dailyPoints(game, sc(140))); assert.equal((await val(`pstats/${pid}/db/${game}`)).s, sc(140)); assert.equal((await val(`week/${WK}/b/${game}/${pid}`)).s, sc(140));
+  assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/${game}`), dailyPoints(game, sc(140), day)); assert.equal((await val(`pstats/${pid}/db/${game}`)).s, sc(140)); assert.equal((await val(`week/${WK}/b/${game}/${pid}`)).s, sc(140));
   assert.equal(await val(`pstats/${pid}/xp`), xp); assert.equal(await val(`pstats/${pid}/cp`), 1);
   // 2. a held try UNDER an honest one: released → nothing of the day moves
   await ensure('p2'); pid = await pidOf('p2');
@@ -221,8 +227,8 @@ for (const game of ['jaywalk', 'freefall']) test(`${game.toUpperCase()}’s 3 tr
   assert.equal(await val(`${base}/x/${pid}`), 2); assert.equal((await heldList()).filter(x => x.pid === pid).length, 3);
   r = await heldRelease(t2.id, at(1, 9)); assert.deepEqual([r.day.first, r.day.score], [true, sc(80)]); assert.equal(await val(`${base}/n`), 3); assert.equal((await val(`${base}/t`)).rows.find(x => x.k === pid).at, at(1, 7) + 90e3);
   r = await heldRelease(t3.id, at(1, 10)); assert.deepEqual([r.day.first, r.day.score], [false, sc(130)]); assert.equal(await val(`${base}/n`), 3);
-  r = await heldRelease(t1.id, at(1, 11)); assert.equal(await val(`${base}/r/${pid}`), sc(130)); assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/${game}`), dailyPoints(game, sc(130)));
-  assert.equal(await val(`week/${WK}/r/${pid}/t`), dailyPoints(game, sc(130))); assert.equal(await val(`pstats/${pid}/cp`), 1); assert.equal((await heldList()).filter(x => x.pid === pid).length, 0);
+  r = await heldRelease(t1.id, at(1, 11)); assert.equal(await val(`${base}/r/${pid}`), sc(130)); assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/${game}`), dailyPoints(game, sc(130), day));
+  assert.equal(await val(`week/${WK}/r/${pid}/t`), dailyPoints(game, sc(130), day)); assert.equal(await val(`pstats/${pid}/cp`), 1); assert.equal((await heldList()).filter(x => x.pid === pid).length, 0);
   assert.equal(Object.values(await val(`${base}/h`)).reduce((x, y) => x + y, 0), 3, 'the histogram = the finishers');
   // 4. a try HELD AGAIN after its release (a row back with its hold): released again — the same numbers
   if (game === 'freefall') {
@@ -254,4 +260,23 @@ test('/admin: owner only, audited with the day; a day from before the progress r
     assert.equal(td.gated.highrise, 'rejected'); assert.ok(!(td.checked && td.checked.highrise), 'never "being checked" once rejected');
   } finally { process.env.ADMIN_PIDS = ''; }
   void HIGHRISE_DAILY;
+});
+
+// THE RESCORE PASS — GROUP 4 (the owner, Dec 17): a SAME-DAY profile (made today — THE THROWAWAY GATE: it counts from tomorrow anyway) whose run
+// trips THE HOLD reads COUNTS FROM TOMORROW, never YOUR SCORE IS BEING CHECKED — and no held row is written for it (nothing for /admin to release:
+// the day could never count). The control beside it: a profile that WOULD count, the same held run → BEING CHECKED + its row on the HELD LIST.
+test('A SAME-DAY PROFILE whose run trips THE HOLD: COUNTS FROM TOMORROW (x = 1, no `held`, a countsFrom) — never BEING CHECKED; no held row', async () => {
+  await ensure('nwh', 'NEWHELD', at(1, 5)); await ensure('olh', 'OLDHELD');
+  const np = await pidOf('nwh'), op = await pidOf('olh'), day = dayK(1), base = `dly/highrise/${day}`;
+  const f = await hr('nwh', at(1, 6), 84, { held: true });
+  assert.equal(f.counted, false); assert.equal(f.held, undefined, 'never "held" on the answer'); assert.ok(f.countsFrom > at(1, 6), 'COUNTS FROM TOMORROW — its time');
+  assert.equal(await val(`${base}/x/${np}`), 1, 'the throwaway gate’s mark, never THE HOLD’s 2');
+  const td = await D('nwh', { action: 'today' }, at(1, 7));
+  assert.equal(td.gated.highrise, 'new'); assert.ok(!(td.checked && td.checked.highrise), 'never "being checked"');
+  assert.equal((await heldList()).filter(x => x.pid === np).length, 0, 'no held row for a day that could never count');
+  // (the control: the same held run on a profile that would count)
+  const g = await hr('olh', at(1, 6, 5), 84, { held: true });
+  assert.deepEqual([g.counted, g.held], [false, true]); assert.equal(g.countsFrom, undefined); assert.equal(await val(`${base}/x/${op}`), 2);
+  assert.equal((await D('olh', { action: 'today' }, at(1, 7))).gated.highrise, 'held');
+  assert.equal((await heldList()).filter(x => x.pid === op).length, 1, 'its row on the HELD LIST');
 });

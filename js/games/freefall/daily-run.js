@@ -233,7 +233,7 @@ export function createView() {
     usedN = TRIES - left;
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     // (THE FRESH-EYES REVIEW #1: the gold is the DAY's best try's — a worse later try says TODAY'S BEST, never NEW DAILY BEST under its own floors)
-    const isDay = dayS != null && f === ffFloors(dayS), heldDay = !!(r && r.counted === false && tries.some(x => x.held) && tries.filter(x => !x.open).every(x => x.held));
+    const isDay = dayS != null && f === ffFloors(dayS), heldDay = !!(r && r.counted === false && r.held && tries.some(x => x.held) && tries.filter(x => !x.open).every(x => x.held));
     const setNote = () => {
       if (r && r.counted === false) { C.note.textContent = heldDay ? 'YOUR SCORE IS BEING CHECKED' : COUNTS_FROM_TOMORROW; return; }
       C.note.className = `dy-jw-note dy-jw-end-rec${gold ? ' dy-gold' : ''}`;

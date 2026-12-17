@@ -99,7 +99,7 @@ test('no week yet → every row "—", the days empty, TOTAL 0; a daily outside 
 test('THE WIRING: the server answer is pointsOf + a public face, NEVER a pid; a stranger only by the board id; the call budget is week’s; the phone computes nothing', () => {
   const W = read('api/_lib/week.js'), D = read('api/daily.js'), C = read('js/daily/week-points.js');
   assert.match(W, /export async function pointsView/);
-  assert.match(W, /pointsOf\(dp, wk, \{ games \}\)/);
+  assert.match(W, /pointsOf\(dp, wk, \{ games, live \}\)/);   // (THE RESCORE: + each day's own list)
   const body = W.slice(W.indexOf('export async function pointsView'), W.indexOf('/** THE RACE on THE BOARD'));
   assert.match(body, /return \{ week: wk, day: streakDay\(now\), face: pubFace, \.\.\.\(who === pid \? \{ me: 1 \} : \{\}\), \.\.\.b \}/, 'the answer: the face + the numbers, no pid key');
   assert.match(body, /raceShown\(bid, wk, now, nc\)/, 'a stranger only through THE RACE’s shown rows');
@@ -109,4 +109,49 @@ test('THE WIRING: the server answer is pointsOf + a public face, NEVER a pid; a 
   assert.match(D, /case 'weekPoints':/);
   assert.match(C, /action: 'weekPoints'/);
   assert.doesNotMatch(C, /raceOf|raceTotal|pointsOf|BEST_DAYS|reduce\(/, 'the phone draws the server’s numbers — it sums nothing');
+});
+
+// ---- THE RESCORE (Dec 17 — docs/games/plan.md "THE RESCORE"): the sheet's "OUT OF" (from THE RESCORE's week only — the server sends every max) +
+// TAP A DAY (every day's breakdown sent with the sheet: a tap loads nothing)
+test('THE OUT OF: a week from the line on — each daily’s max = 100 × the days it was live so far (today in); a day’s max = 100 × its own list', () => {
+  const W2 = 'w20261221', D2 = daysOfWeek(W2), t2 = i => Date.UTC(2026, 11, 21, 12) + i * 864e5;
+  let dp = null;
+  // (Mon–Thu so far: THE PASSWORD every day, COAST CLEAR Mon / Wed, GLOW WORDS Tue / Thu — THE PAIR; Thu = today)
+  const live = { [D2[0]]: ['password', 'coastclear'], [D2[1]]: ['password', 'glow'], [D2[2]]: ['password', 'coastclear', 'jaywalk'], [D2[3]]: ['password', 'glow', 'jaywalk'] };
+  dp = fin(dp, 'password', D2[0], 5, t2(0)); dp = fin(dp, 'coastclear', D2[0], 141, t2(0) + 6e4);
+  dp = fin(dp, 'password', D2[1], 9, t2(1));
+  dp = fin(dp, 'jaywalk', D2[2], 205 * 1e5 + 90000, t2(2));
+  dp = fin(dp, 'password', D2[3], 7, t2(3)); dp = fin(dp, 'glow', D2[3], 9e7 + 6e4 + 44, t2(3) + 6e4);
+  const b = pointsOf(dp, W2, { games: ['password', 'coastclear', 'glow', 'drop', 'jaywalk'], live, today: D2[3] });
+  assert.ok(addsUp(b), 'THE RULE CHECK unchanged: the rows − the dropped = the TOTAL');
+  assert.equal(b.of, 1, 'the out-of is on');
+  const G = id => b.games.find(g => g.id === id);
+  assert.deepEqual(['password', 'coastclear', 'glow', 'drop', 'jaywalk'].map(id => G(id).mx ?? null), [400, 200, 200, null, 200], 'a daily not live yet this week: no max');
+  assert.equal(G('drop').p, null);
+  assert.deepEqual(b.days.map(x => x.mx ?? null), [200, 200, 300, 300, null, null, null], 'a day’s max = 100 × ITS OWN list (never a fixed number); future days none');
+  // TAP A DAY: each day's games, summing to the day's total
+  for (const x of b.days) {
+    const sum = Object.values(x.g || {}).reduce((a, p) => a + p, 0);
+    assert.equal(sum, x.t, `${x.d}: the games sum to the day (${JSON.stringify(x.g)} = ${x.t})`);
+  }
+  assert.deepEqual(b.days[0].g, { password: dailyPoints('password', 5, D2[0]), coastclear: dailyPoints('coastclear', 141, D2[0]) });
+  assert.deepEqual(b.days[2].on, ['password', 'coastclear', 'jaywalk'], 'the day’s own list rides with it (the "/ 100" only on a daily that played that day)');
+  assert.equal(b.days[4].g, undefined, 'a day not played: no breakdown (not tappable)');
+});
+
+test('THE OUT OF is NEVER on a week scored with the old curves — the days still break down (TAP A DAY works on any week)', () => {
+  let dp = null;
+  dp = fin(dp, 'password', DAYS[0], 4, at(0)); dp = fin(dp, 'freefall', DAYS[0], 150e5 + 90000, at(0) + 6e4); dp = fin(dp, 'password', DAYS[2], 9, at(2));
+  const live = Object.fromEntries(DAYS.slice(0, 4).map(d => [d, ['password', 'freefall']]));
+  const b = pointsOf(dp, WK, { games: ['password', 'freefall'], live, today: DAYS[3] });
+  assert.ok(addsUp(b));
+  assert.equal(b.of, undefined); assert.ok(b.games.every(g => g.mx == null) && b.days.every(x => x.mx == null && x.on == null), 'no max anywhere on an old week');
+  assert.deepEqual(b.days[0].g, dp.d[DAYS[0]].g);
+  assert.equal(Object.values(b.days[0].g).reduce((a, p) => a + p, 0), b.days[0].t);
+});
+
+test('THE SERVER sends the day lists (api/daily.js weekPoints → liveFor every day of the week up to today) — the phone computes no max', () => {
+  const D = read('api/daily.js'), V = read('js/daily/week-points.js');
+  assert.match(D, /pointsView\(\{ pid, target, now, games: weekDailies\(now\), live: weekLive\(now\) \}\)/);
+  assert.doesNotMatch(V, /\* ?100\b|100 \*/, 'the phone multiplies nothing');
 });

@@ -11,6 +11,7 @@ import { h } from '../ui/dom.js';
 import { openSheet } from '../ui/sheet.js';
 import { api } from '../profile/api.js';
 import { afterTap } from '../ui/tapwatch.js';
+import { tubeButton } from '../ui/components.js';
 import { stripKit, stripFor, stripFx, markMine } from '../ui/strip-board.js';
 import { TICKET_ART, nameInkOf } from './ticket-art.js';
 import { weekLabel } from './week-text.js';
@@ -18,6 +19,8 @@ import { dropLine } from '../core/week-points.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — markup only through this code-only key — js/ui/dom.js#HTML)
 
 export const WD = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+/** TAP A DAY's bottom line ("MONDAY 312") */
+export const DAY_NAMES = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const ptsOf = n => `${n} ${n === 1 ? 'PT' : 'PTS'}`;
 /** the minus a drop line reads ("−74", a real minus sign) */
 export const minus = n => `−${n}`;
@@ -54,23 +57,72 @@ export function openWeekPoints({ target = {}, face = null, me = false, name = ''
     // (THE FRESH-EYES REVIEW #6: the week is the SERVER's — a list kept from before Monday 4 am names the old one; the answer's own week wins)
     const k = s.el.querySelector('.sh-t small');
     if (k && r.week && r.week !== week) k.textContent = `THE RACE · ${weekLabel(r.week)}`;
-    const games = h('ol.dy-wp-games', { 'aria-label': 'Points by daily, the whole week' }, ...(r.games || []).map(g => {
-      const ink = nameInkOf(g.ticket || g.id, 'night'), none = g.p == null;
-      return h(`li.dy-wp-g${none ? '.is-none' : ''}`, { style: { '--tk': ink }, dataset: { id: g.id }, 'aria-label': `${g.name}: ${none ? 'not played this week' : ptsOf(g.p)}` },
+    // THE RESCORE (Dec 17 — docs/progression.md "THE POINTS BREAKDOWN"): THE OUT OF ("259 / 300" — the server's `mx`, only on a week from the
+    // line on: `r.of`) + TAP A DAY (a played day box → the rows show THAT day; the same box again or BACK TO WEEK → the week). Every number the
+    // server's (each day's `g` / `mx` / `on` came with the sheet — a tap loads nothing); the rows are built ONCE and set in place.
+    const rows = (r.games || []).map(g => {
+      const ink = nameInkOf(g.ticket || g.id, 'night');
+      const p = h('span.dy-wp-p', { 'aria-hidden': 'true' }), mx = h('small.dy-wp-mx', { 'aria-hidden': 'true' });
+      const li = h('li.dy-wp-g', { style: { '--tk': ink }, dataset: { id: g.id } },
         h('span.dy-wp-mark', { 'aria-hidden': 'true', [HTML]: TICKET_ART[g.ticket] || TICKET_ART.star }),
         h('b.dy-wp-name', { 'aria-hidden': 'true' }, g.name),
-        h('span.dy-wp-p', { 'aria-hidden': 'true' }, none ? '—' : String(g.p)));
-    }));
-    if (r.other > 0) games.append(h('li.dy-wp-g.is-other', { 'aria-label': `Earlier dailies: ${ptsOf(r.other)}` }, h('span.dy-wp-mark', { 'aria-hidden': 'true' }), h('b.dy-wp-name', { 'aria-hidden': 'true' }, 'EARLIER DAILIES'), h('span.dy-wp-p', { 'aria-hidden': 'true' }, String(r.other))));
+        h('span.dy-wp-v', { 'aria-hidden': 'true' }, p, mx));
+      return { g, li, p, mx };
+    });
+    const games = h('ol.dy-wp-games', { 'aria-label': 'Points by daily, the whole week' }, ...rows.map(x => x.li));
+    const other = r.other > 0 ? h('li.dy-wp-g.is-other', { 'aria-label': `Earlier dailies: ${ptsOf(r.other)}` }, h('span.dy-wp-mark', { 'aria-hidden': 'true' }), h('b.dy-wp-name', { 'aria-hidden': 'true' }, 'EARLIER DAILIES'), h('span.dy-wp-v', { 'aria-hidden': 'true' }, h('span.dy-wp-p', String(r.other)))) : null;
+    if (other) games.append(other);
     const today = String(r.day || '');
-    const days = h('ol.dy-wp-days', { 'aria-label': 'Each day’s points, Monday to Sunday' }, ...(r.days || []).map((x, i) => {
-      const drop = x.t > 0 && !x.c, later = today && x.d > today;
-      return h(`li.dy-wp-day${drop ? '.is-drop' : ''}${x.t > 0 ? '' : '.is-empty'}${later ? '.is-later' : ''}${x.d === today ? '.is-today' : ''}`, { dataset: { d: x.d }, 'aria-label': `${WD[i]}: ${x.t > 0 ? `${ptsOf(x.t)}${drop ? ', dropped' : ''}` : 'no points'}` },
-        h('small', { 'aria-hidden': 'true' }, WD[i]), h('b', { 'aria-hidden': 'true' }, x.t > 0 ? String(x.t) : ''));
-    }));
+    let open = null;   // (the day on show — null = the week)
+    const boxes = (r.days || []).map((x, i) => {
+      const drop = x.t > 0 && !x.c, later = today && x.d > today, tappable = x.t > 0 && !later;
+      const cls = `${drop ? '.is-drop' : ''}${x.t > 0 ? '' : '.is-empty'}${later ? '.is-later' : ''}${x.d === today ? '.is-today' : ''}`;
+      const label = `${WD[i]}: ${x.t > 0 ? `${ptsOf(x.t)}${drop ? ', dropped' : ''}` : 'no points'}`;
+      const kids = [h('small', { 'aria-hidden': 'true' }, WD[i]), h('b', { 'aria-hidden': 'true' }, x.t > 0 ? String(x.t) : '')];
+      return tappable
+        ? h(`button.dy-wp-day${cls}`, { type: 'button', 'data-press': true, 'aria-pressed': 'false', dataset: { d: x.d }, 'aria-label': `${label} — show this day`, onclick: () => show(open === i ? null : i) }, ...kids)
+        : h(`li.dy-wp-day${cls}`, { dataset: { d: x.d }, 'aria-label': label }, ...kids);
+    });
+    const days = h('ol.dy-wp-days', { 'aria-label': 'Each day’s points, Monday to Sunday — tap a played day to see it' }, ...boxes.map(b => (b.tagName === 'BUTTON' ? h('li.dy-wp-slot', b) : b)));
     const dl = r.drop && r.drop.n > 0 && !r.sum ? h('p.dy-wp-drop', h('span', dropLine(r.drop.n)), h('b', minus(r.drop.t))) : null;
     const total = h('div.dy-wp-total', { 'aria-label': `Total: ${ptsOf(r.total)}` }, h('span', { 'aria-hidden': 'true' }, 'TOTAL'), h('b', { 'aria-hidden': 'true' }, ptsOf(r.total)));
-    body.replaceChildren(games, days, ...(dl ? [dl] : []), total);
+    const weekFoot = [...(dl ? [dl] : []), total];
+    // (the day's name, DROPPED a small tag over it — THE FRESH-EYES REVIEW #1: "WEDNESDAY · DROPPED" on one line beside "312 / 700"
+    //  overran a 390 phone; stacked, the longest line is the day's name)
+    const dName = h('i.dy-wp-dn'), dDrop = h('small.dy-wp-dd');
+    const dayLine = h('div.dy-wp-total.dy-wp-dayline', h('span', dName, dDrop), h('b'));
+    // (BACK TO WEEK hides itself: the focus goes back to the day box it came from — never lost to the page — THE REVIEW #4)
+    const back = tubeButton('BACK TO WEEK', { size: 'sm', cls: 'dy-wp-back', attrs: { 'data-press': true }, onClick: () => { const j = open; show(null); if (j != null && boxes[j] && boxes[j].focus) boxes[j].focus({ preventScroll: true }); } });
+    // (the week's foot + the day's foot share ONE grid cell — the cell is as tall as the taller one, so the sheet never changes height between
+    //  the two and a day box never moves under the finger; the one not on show is `.is-off` — visibility: hidden + aria-hidden: out of sight AND out of the words; never [hidden] — base.css makes that display: none)
+    const wkF = h('div.dy-wp-wk', ...weekFoot), dayF = h('div.dy-wp-dy.is-off', { 'aria-hidden': 'true' }, back, dayLine);   // (BACK where the drop line was, the day's line where the TOTAL was — the same height: the eight-dailies sheet still fits a 375 × 667)
+    const onShow = (el, on) => { el.classList.toggle('is-off', !on); if (on) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); };
+    const foot = h('div.dy-wp-foot', wkF, dayF);
+    /** the rows + the foot for the week (i = null) or day i — set in place (never rebuilt under a finger) */
+    function show(i) {
+      open = i;
+      const x = i == null ? null : r.days[i];
+      for (const R of rows) {
+        const v = x ? ((x.g || {})[R.g.id] ?? null) : R.g.p, max = x ? (r.of && x.on && x.on.includes(R.g.id) ? r.pm || null : null) : (r.of ? R.g.mx || null : null);
+        R.p.textContent = v == null ? '—' : String(v);
+        R.mx.textContent = max ? `/ ${max}` : '';
+        R.li.classList.toggle('is-none', v == null);
+        R.li.setAttribute('aria-label', `${R.g.name}: ${v == null ? (x ? 'not played that day' : 'not played this week') : ptsOf(v)}${max ? ` of ${max}` : ''}`);
+      }
+      if (other) other.hidden = !!x;
+      boxes.forEach((b, j) => { if (b.tagName === 'BUTTON') { b.classList.toggle('is-open', j === i); b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); } });
+      games.setAttribute('aria-label', x ? `Points by daily, ${DAY_NAMES[i]}` : 'Points by daily, the whole week');
+      if (x) {
+        const dropped = x.t > 0 && !x.c;
+        dName.textContent = DAY_NAMES[i]; dDrop.textContent = dropped ? 'DROPPED' : '';
+        dayLine.lastChild.replaceChildren(String(x.t), ...(r.of && x.mx ? [h('small.dy-wp-mx', ` / ${x.mx}`)] : []));
+        dayLine.setAttribute('aria-label', `${DAY_NAMES[i]}${dropped ? ', dropped' : ''}: ${ptsOf(x.t)}${r.of && x.mx ? ` of ${x.mx}` : ''}`);
+        onShow(wkF, false); onShow(dayF, true);
+        s.el.dataset.day = x.d;
+      } else { onShow(wkF, true); onShow(dayF, false); delete s.el.dataset.day; }
+    }
+    show(null);
+    body.replaceChildren(games, days, foot);
     s.el.dataset.total = String(r.total);
   }
   return { ...s, ready };

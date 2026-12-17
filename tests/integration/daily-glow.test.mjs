@@ -72,7 +72,7 @@ test('A FULL RUN: START = the grid + the fingerprints + the clock; the words up;
   const f = await D('gl-ann', { action: 'finish', game: 'glow' }, s.run.go + 81_000);
   const pts = run.reduce((a, x) => a + ptsFor(x.w.length), 0);
   assert.deepEqual(glowParts(f.score), { p: pts, n: 15, cap: capOf(Dd.pp) });
-  assert.equal(f.counted, true); assert.ok(f.outcome && f.outcome.xp.total > 0); assert.equal(f.outcome.points, dailyPoints('glow', f.score));
+  assert.equal(f.counted, true); assert.ok(f.outcome && f.outcome.xp.total > 0); assert.equal(f.outcome.points, dailyPoints('glow', f.score, day));
   assert.equal(f.try.p, pts); assert.equal(verdictsOf(f.try).filter(x => x.why === 'ok').length, 15, 'the verdict per word, the run\'s own');
   assert.equal(f.best.s, f.score); assert.equal(f.first, true);
   assert.equal(await val(`dly/glow/${day}/r/${pid}`), f.score); assert.equal(await val(`dly/glow/${day}/n`), 1);

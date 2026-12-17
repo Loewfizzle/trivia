@@ -18,7 +18,9 @@ import { highriseMatch } from '../api/_lib/highrise.js';
 import { isCopy as isCopyOf } from '../js/games/highrise/copycat.js';
 import { hashString } from '../js/core/rng.js';
 import { hrInputs, F_MAX } from '../js/games/highrise/daily-share.js';
-import { dailyPoints } from '../js/core/daily-points.js';
+import { dailyPoints as dailyPointsOn } from '../js/core/daily-points.js';
+// (THE RESCORE, Dec 17: these checks pin the OLD curve — still every day's before daily-points.js#RESCORE_DAY; the new one: daily-rescore.test.mjs)
+const dailyPoints = (g, s) => dailyPointsOn(g, s, 'd20261215');
 
 const E = RULE_SETS.endless, C = RULE_SETS.classic;
 const ms = t => Math.round(t * 1000 / TICK_HZ);

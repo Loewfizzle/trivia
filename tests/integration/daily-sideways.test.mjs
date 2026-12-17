@@ -134,7 +134,7 @@ test('A FULL TRY = THE DAY COUNTED: the SERVER\'s corners = the phone\'s · the 
   const st = await val(`pstats/${pid}`);
   assert.ok(st.m[`daily_${G}_${day}`], 'the streak day stepped');
   assert.equal(st.dl.days[day].g[G], 1, 'the day\'s counted finish — THE GAUNTLET (THE SWEEP) + PERFECT WEEK read it');
-  assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/${G}`), dailyPoints(G, f.score), 'DAILY POINTS from the one table');
+  assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/${G}`), dailyPoints(G, f.score, day), 'DAILY POINTS from the one table');
   assert.equal(f.first, true); assert.equal((await val(`pstats/${pid}/db/${G}`)).s, f.score, 'DAILY BEST');
   assert.ok(Number(await val(`dly/${G}/${day}/n`)) >= 1, 'EVERYONE: a finisher more');
   const hist = await val(`dly/${G}/${day}/h`), b = SIDEWAYS_DAILY.bucket(f.score);
@@ -165,7 +165,7 @@ test('THREE TRIES ALL DAY: a BETTER later try raises ONLY the score · points ·
   assert.equal(st2.xp, st1.xp, 'no 2nd XP'); assert.deepEqual(st2.st, st1.st, 'no 2nd streak step'); assert.equal(st2.dl.days[A.s.day].g[G], 1, 'one counted finish');
   assert.equal(await val(`dly/${G}/${A.s.day}/n`), n1, 'EVERYONE: still one finisher');
   assert.equal(await val(`dly/${G}/${A.s.day}/r/${pid}`), Bt.f.score, 'the day = the best try');
-  assert.equal(await val(`pstats/${pid}/dp/d/${A.s.day}/g/${G}`), dailyPoints(G, Bt.f.score), 'the points RAISED');
+  assert.equal(await val(`pstats/${pid}/dp/d/${A.s.day}/g/${G}`), dailyPoints(G, Bt.f.score, A.s.day), 'the points RAISED');
   assert.equal((await val(`pstats/${pid}/db/${G}`)).s, Bt.f.score, 'DAILY BEST raised');
   // (the place + the lists wait until the 3rd try or the day's end: the ticket — JAYWALK J3's allDay — stays TRY AGAIN with tries left)
   const { ticketState } = await import('../../js/daily/today-logic.js');

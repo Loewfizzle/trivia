@@ -4,7 +4,18 @@
 import { raceRows, dailyRows, reRank, topAndMe, daysOfWeek, raceTotal } from '../../js/core/weekly.js';
 import { pointsOf } from '../../js/core/week-points.js';
 
-const WK = 'w20261207';   // (a week of the averages — w20261130 on)
+let WK = 'w20261207', WDAY = 'd20261213';   // (a week of the averages — w20261130 on)
+/** THE RESCORE (Dec 17): the sample's week — `wpnew` = THE RESCORE's first week (its sheet shows the OUT OF: every daily on every day's list, the
+ *  week up to its Sunday) — call before weekSample */
+let BIG = false;
+export function setSampleWeek(wk = 'w20261207', day = 'd20261213', { big = false } = {}) { WK = wk; WDAY = day; BIG = big; }
+/** (THE RESCORE's FRESH-EYES REVIEW #1 — `wpbig`: every sheet = a full week of 3-digit days, two of them DROPPED (201 + 190) — the widest day
+ *  line there is; the generated weeks never drop a 3-digit day) */
+function bigWeek(games) {
+  const T = [312, 288, 201, 330, 276, 190, 298], d = {};
+  daysOfWeek(WK).forEach((day, i) => { const g = {}, q = Math.floor(T[i] / games.length); games.forEach((id, k) => { g[id] = q + (k === 0 ? T[i] - q * games.length : 0); }); d[day] = { g, t: T[i] }; });
+  return { d, w: { [WK]: { t: T.reduce((a, x) => a + x, 0), at: T0 } } };
+}
 const H = 3600e3, T0 = Date.UTC(2026, 10, 9, 15);
 /** each daily's made-up week scores, best first (its own measure) — index = the player */
 export const SCORES = {
@@ -45,11 +56,12 @@ export function weekPointsSample(body = {}, dailies = []) {
   if (!LAST) return null;
   const k = body.id ? body.id : body.pid ? LAST.pidOf[body.pid] || null : LAST.me;
   if (!k || !LAST.r[k]) return null;
-  const i = Object.keys(LAST.r).indexOf(k), dp = dpFor(LAST.r[k].t, i, LAST.games.length ? LAST.games : ['password']);
-  const b = pointsOf(dp, WK, { games: dailies.map(x => x.id) });
+  const i = Object.keys(LAST.r).indexOf(k), dp = BIG ? bigWeek(dailies.map(x => x.id)) : dpFor(LAST.r[k].t, i, LAST.games.length ? LAST.games : ['password']);
+  const live = Object.fromEntries(daysOfWeek(WK).filter(d => d <= WDAY).map(d => [d, dailies.map(x => x.id)]));   // (THE RESCORE: each day's own list — here every daily, every day)
+  const b = pointsOf(dp, WK, { games: dailies.map(x => x.id), live });
   const nm = Object.fromEntries(dailies.map(x => [x.id, x]));
   const { f, ...face } = LAST.byId[k] || {}; void f;
-  return { week: WK, day: 'd20261213', face, ...(k === LAST.me ? { me: 1 } : {}), ...b, games: b.games.map(g => ({ ...g, name: (nm[g.id] || {}).name || g.id.toUpperCase(), ticket: (nm[g.id] || {}).ticket || g.id })) };
+  return { week: WK, day: WDAY, face, ...(k === LAST.me ? { me: 1 } : {}), ...b, games: b.games.map(g => ({ ...g, name: (nm[g.id] || {}).name || g.id.toUpperCase(), ticket: (nm[g.id] || {}).ticket || g.id })) };
 }
 export function weekSample({ faces, me, friends = [], games, rank = 4, champ = true, empty = false, played = null, oneDay = false }) {
   const everyone = [...faces], mine = { id: me.id, k: me.id };

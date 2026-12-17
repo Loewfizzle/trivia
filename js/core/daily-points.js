@@ -2,7 +2,7 @@
 // the sum; ALL TIME = the average per day played, shown from 10 days played; skipping a day never helps; a played-and-lost day always beats not
 // playing"). ONE table, a row per daily (PLUG-AND-PLAY: a new daily = its row here + its cartridge — the boards, the back-fill + the server's step
 // find it by itself). A row turns the SERVER's stored score (dly/{game}/{day}/r/{pid} — judged from the server's own record: never a phone's
-// claim) into 0–100 points:
+// claim) into 0–100 points (THE RESCORE, Dec 17: on the curve of the run's DAY — the old rows below before RESCORE_DAY, `r1` from it):
 //   · a better result NEVER scores fewer points (whole points: two close results can tie) · a played-and-lost day ≥ POINTS_FLOOR (> 0) ·
 //     not playing = 0 · only a COUNTED result (THE THROWAWAY GATE) earns points.
 // The boards (core/boards.js — `daily` = all the dailies summed per day, `daily-<game>` one each): THIS WEEK = the sum of the week's days;
@@ -119,24 +119,96 @@ function sidewaysPoints(score) {
   return Math.min(POINTS_MAX - 1, Math.floor(POINTS_FLOOR + (POINTS_MAX - POINTS_FLOOR) * Math.pow(c / SW_TOP, SW_EXP)));
 }
 
-/** THE TABLE — a row per daily: its score → points (+ the row's own best / worst / lost, for the docs + the tests) */
+// ==== THE RESCORE (Dec 17 2026 — the owner, Dec 16: "a quick fix now, fine-tune in a month or two"; docs/games/plan.md "THE RESCORE"; the pass:
+// docs/games/passes/rescore.md): every daily re-set from the REAL counted runs (the Dec 17 nightly backup) so a TYPICAL run (the median) earns
+// about 65–70 and only a rare great run reaches 100 — straight lines between NAMED marks (`curve` below: [measure, points] pairs, the measure
+// rising = a better run), 100 only AT the top mark (99 at most below it), 10 for any played day, a better run never fewer points.
+// ONE LINE: a run's DAY (its 4 am New York streak day) from RESCORE_DAY on scores on these (`r1`); a day before it keeps the OLD rows above
+// FOREVER — the finish, a raised try, a released held day, the back-fill: all by the day's own date (tests/daily-rescore.test.mjs's golden).
+// Re-check planned mid-January; a daily whose RULES change later gets its marks re-checked in that pass, switching at the next Monday.
+/** the first day on the new curves — Mon Dec 21 2026 (the week line) */
+export const RESCORE_DAY = 'd20261221';
+/** its week (the points sheet's "OUT OF" from this week on — js/core/week-points.js) */
+export const RESCORE_WEEK = 'w20261221';
+/** the curve a day scores on: 'old' (before RESCORE_DAY) | 'r1' — no day = the newest (a pure caller with no day: the sims; the server always hands one in) */
+export const curveOf = day => (typeof day === 'string' && day && day < RESCORE_DAY ? 'old' : 'r1');
+/** straight lines between the marks ([x, pts], x rising) → whole points: below the first mark = its points, at / past the last = 100, never 100 before it */
+function curve(marks, x) {
+  const last = marks[marks.length - 1];
+  if (x >= last[0]) return POINTS_MAX;
+  if (x <= marks[0][0]) return marks[0][1];
+  for (let i = 1; i < marks.length; i++) {
+    const [x1, y1] = marks[i];
+    if (x <= x1) { const [x0, y0] = marks[i - 1]; return Math.min(POINTS_MAX - 1, Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0))); }
+  }
+  return POINTS_MAX;
+}
+// THE PASSWORD (Ben's): both doors in 4 or 5 = 100 (2–3 too), then −10 a guess (6 = 90 … 12 = 30) · the first door in g (1–6), then LOCKED OUT =
+// 25 − 2 × (g − 1) (25 … 15) · locked out at the first door = 10. The worst two-door run (30) over the best one-door run (25).
+function passwordR1(score) {
+  const s = Math.round(Number(score));
+  if (!Number.isFinite(s) || s < 2) return null;
+  if (s <= 12) return s <= 5 ? POINTS_MAX : 100 - 10 * (s - 5);
+  if (s >= 100 && s < 200) { const g = Math.min(6, Math.max(1, s - 100 - 6)); return 25 - 2 * (g - 1); }
+  return POINTS_FLOOR;
+}
+// COAST CLEAR (Ben's — the real clears: 8 of 88 at 1:20 or faster, so 100 stays at 1:20): the clock's seconds, NEGATED so the curve rises with a
+// better run · CAUGHT = 10 + up to 15 by the share of the harbor opened (10 … 25 — the best caught run under the slowest clear, 30)
+const CC_R1 = [[-600, 30], [-420, 40], [-360, 50], [-300, 57], [-240, 65], [-180, 75], [-120, 85], [-105, 92], [-80, 100]];
+function coastR1(score) {
+  const s = Number(score);
+  if (!Number.isFinite(s) || s < 0) return null;
+  if (s >= CC_CAUGHT) { const left = Math.min(CC_SAFE, Math.max(0, s - CC_CAUGHT)); return POINTS_FLOOR + Math.round(15 * (CC_SAFE - left) / CC_SAFE); }
+  return curve(CC_R1, -Math.floor(s));
+}
+// THE DROP (from the real runs — the group's best 2:36, median 1:57, p90 2:19; Ben: "3 minutes is an absolute struggle"): 3:00 = 100 (just
+// above the best, NEVER the 8:00 end) · 2:30 = 88 · 2:00 = 70 · 1:30 = 50 · 1:00 = 30 · 0 = 10 — the time in tenths; the lines only rank
+const DROP_R1 = [[0, 10], [600, 30], [900, 50], [1200, 70], [1500, 88], [1800, 100]];
+const dropR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(DROP_R1, Math.floor(s / 1000)); };
+// JAYWALK (Ben's): 300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10
+const JW_R1 = [[0, 10], [50, 18], [100, 25], [150, 50], [200, 67], [250, 83], [300, 100]];
+const jaywalkR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(JW_R1, Math.floor(s / 100000)); };
+// HIGH RISE (MOVED from Ben's 200 / 175 = 86 / 150 = 73 / 125 = 59 / 100 = 45 / 50 = 25 — the real median, 113 floors, earned 52 there): 200 = 100
+// · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10 (the median 67, p90 159 → 84; 200+ = 4 runs of 126)
+const HR_R1 = [[0, 10], [50, 35], [100, 62], [125, 71], [150, 80], [175, 90], [200, 100]];
+const highriseR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(HR_R1, Math.floor(s / 1e8)); };
+// FREEFALL (Ben's — the 210 mark stays: MAGMA B's bots on 'magma2', the daily's set from the same Monday): 210 = 100 · 180 = 75 · 150 = 55 · 100 = 30 · 0 = 10
+const FF_R1 = [[0, 10], [100, 30], [150, 55], [180, 75], [210, 100]];
+const freefallR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(FF_R1, Math.floor(s / 1e5)); };
+// SIDEWAYS (from the real runs — 12, the best 95 corners, median 48, p90 78): 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10
+const SW_R1 = [[0, 10], [25, 40], [50, 68], [75, 86], [100, 100]];
+const sidewaysR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(SW_R1, Math.floor(s / 1e4)); };
+// GLOW WORDS (THE CAP re-check — still against EACH DAY's grid: the stored CAP = 50 % of the grid's possible points, rules.js#CAP_SHARE; the real
+// runs: median 20 % of it, p90 47 %, the best 66 %): 100 at 70 % of the CAP (= 35 % of the grid) · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10
+// (the share in thousandths of the CAP — the same point on every grid; a fraction between marks, rounded with the rest)
+const GLOW_R1 = [[0, 10], [100, 40], [200, 66], [400, 86], [700, 100]];
+function glowR1(score) {
+  const s = Number(score);
+  if (!Number.isFinite(s) || s < 0) return null;
+  const p = Math.floor(s / 1e7), cap = Math.floor(s % 1e4) || 1;
+  return curve(GLOW_R1, (p * 1000) / cap);
+}
+
+/** THE TABLE — a row per daily: its score → points on the OLD curve (`of` — every day before RESCORE_DAY) and THE RESCORE's (`r1`) + the row's
+ *  own best / worst / lost (the docs + the tests) + `marks` (the new curve's named points, as words) */
 export const POINTS = Object.freeze({
-  password: { of: passwordPoints, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door' },
-  coastclear: { of: coastPoints, best: 30, worstWin: 3600, lost: 10090, label: 'cleared in 0:30 · cleared in 1:00:00 · caught with nothing opened' },
-  drop: { of: dropPoints, best: DROP_END_TENTHS * 1000 + 120, worstWin: 600 * 1000, lost: 0, label: 'THE END (8:00) · 1:00 survived · topped out at once', high: true },
-  jaywalk: { of: jaywalkPoints, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true },
-  highrise: { of: highrisePoints, best: 200e8 + 200e5 + 99999 - 12000, worstWin: 50e8 + 99999 - 3000, lost: 99999, label: '200 floors (200+ = the top) · 50 floors · none', high: true },
-  freefall: { of: freefallPoints, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (180+ = the top) · 50 floors · none', high: true },
-  sideways: { of: sidewaysPoints, best: 160e4 + 50, worstWin: 20e4 + 3, lost: 0, label: '160 corners (82+ = the top) · 20 corners · a crash at once', high: true },
-  glow: { of: glowPoints, best: 40e7 + 30e4 + 32, worstWin: 8e7 + 6e4 + 32, lost: 32, label: '40 of a 32-point cap · 8 of it · no word', high: true },
+  password: { of: passwordPoints, r1: passwordR1, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door', marks: 'both doors in 4–5 = 100 · −10 a guess (12 = 30) · one door then locked out 25 … 15 · locked out at the first = 10' },
+  coastclear: { of: coastPoints, r1: coastR1, best: 30, worstWin: 3600, lost: 10090, label: 'cleared in 0:30 · cleared in 1:00:00 · caught with nothing opened', marks: '1:20 = 100 · 1:45 = 92 · 2:00 = 85 · 3:00 = 75 · 4:00 = 65 · 5:00 = 57 · 6:00 = 50 · 7:00 = 40 · 10:00+ = 30 · caught 10 … 25' },
+  drop: { of: dropPoints, r1: dropR1, best: DROP_END_TENTHS * 1000 + 120, worstWin: 600 * 1000, lost: 0, label: 'THE END (8:00) · 1:00 survived · topped out at once', high: true, marks: '3:00 = 100 · 2:30 = 88 · 2:00 = 70 · 1:30 = 50 · 1:00 = 30 · 0 = 10' },
+  jaywalk: { of: jaywalkPoints, r1: jaywalkR1, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true, marks: '300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10' },
+  highrise: { of: highrisePoints, r1: highriseR1, best: 200e8 + 200e5 + 99999 - 12000, worstWin: 50e8 + 99999 - 3000, lost: 99999, label: '200 floors (200+ = the top) · 50 floors · none', high: true, marks: '200 floors = 100 · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10' },
+  freefall: { of: freefallPoints, r1: freefallR1, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (old: 180+ = the top) · 50 floors · none', high: true, marks: '210 floors = 100 · 180 = 75 · 150 = 55 · 100 = 30 · 0 = 10' },
+  sideways: { of: sidewaysPoints, r1: sidewaysR1, best: 160e4 + 50, worstWin: 20e4 + 3, lost: 0, label: '160 corners (old: 82+ = the top) · 20 corners · a crash at once', high: true, marks: '100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10' },
+  glow: { of: glowPoints, r1: glowR1, best: 40e7 + 30e4 + 32, worstWin: 8e7 + 6e4 + 32, lost: 32, label: '40 of a 32-point cap · 8 of it · no word', high: true, marks: '70 % of the day’s CAP = 100 · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10' },
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */
 export const POINT_DAILIES = DAILIES.map(d => d.id).filter(id => POINTS[id]);
-/** a stored score → its points (0–100), or null (no row / a score no run makes) */
-export function dailyPoints(game, score) {
+/** a stored score on its DAY → its points (0–100), or null (no row / a score no run makes). The day picks the curve (curveOf — THE RESCORE's line):
+ *  every server caller hands the run's own day in (tests/daily-rescore.test.mjs) */
+export function dailyPoints(game, score, day) {
   const row = POINTS[game];
   if (!row || score == null) return null;
-  const v = row.of(score);
+  const v = (curveOf(day) === 'old' ? row.of : row.r1)(score);
   return v == null ? null : Math.max(0, Math.min(POINTS_MAX, Math.round(v)));
 }
 
@@ -211,6 +283,6 @@ export function pointsFromRecords(daily, pid) {
     runs.push({ game, day, score });
   }
   runs.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.game < b.game ? -1 : 1));
-  for (const r of runs) { const pts = dailyPoints(r.game, r.score); const nx = pointsStep(dp, { game: r.game, day: r.day, pts }); if (nx) dp = nx; }
+  for (const r of runs) { const pts = dailyPoints(r.game, r.score, r.day); const nx = pointsStep(dp, { game: r.game, day: r.day, pts }); if (nx) dp = nx; }
   return dp;
 }

@@ -94,7 +94,7 @@ test('A WHOLE RUN over /api: checkpoints → the final upload → finish = the r
   const want = scoreOf(P.run.k * TICK, P.run.eng.lines);
   assert.equal(f.score, want, 'the server\'s replay = the phone\'s run');
   assert.equal(f.counted, true);
-  assert.equal(f.outcome.points, dailyPoints('drop', want));
+  assert.equal(f.outcome.points, dailyPoints('drop', want, f.day));
   assert.equal(await val(`dly/drop/${P.day}/r/${await pidOf('dr-cal')}`), want);
   const h = T.header();
   assert.match(h, /replay;dur=[\d.]+;desc="[\d.]+ ms"/, `Server-Timing names the replay (${h})`);

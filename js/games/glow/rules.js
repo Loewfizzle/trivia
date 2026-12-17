@@ -59,7 +59,7 @@ export function unpackChunk(s) {
 // ---- THE DAY's SCORE (one number the boards sort — DAILY BEST, the histogram, the points): POINTS first, then the WORDS, then the day's CAP (the
 //      50 % mark (CAP_SHARE — DAILY B, the owner Dec 9: was 30 %) — daily-points.js reads it: the points are relative to the day's grid). Every part an integer.
 export const SCORE_P = 1e7, SCORE_W = 1e4;
-/** the cap = CAP_SHARE of the grid's possible points (≥ 1) — reaching it = 100 DAILY POINTS. DAILY B (the owner, Dec 9): 50 % (was 30 % — the
+/** the cap = CAP_SHARE of the grid's possible points (≥ 1) — reaching it = 100 DAILY POINTS on the old curve (THE RESCORE, from d20261221: 70 % of it = 100 — daily-points.js `glowR1`). DAILY B (the owner, Dec 9): 50 % (was 30 % — the
  *  "great" bot maxed it); re-check after a week of real play. A stored score carries its own cap, so a change never moves a day already scored. */
 export const CAP_SHARE = 0.5;
 export const capOf = possible => Math.max(1, Math.min(SCORE_W - 1, Math.ceil(CAP_SHARE * Math.max(0, Math.floor(possible)))));

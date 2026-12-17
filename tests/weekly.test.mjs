@@ -58,7 +58,7 @@ test('AN HONEST TRY that swaps a HELD day’s claim: the held one never touched 
   const D = read('api/daily.js');
   assert.match(D, /const wdp = points != null \? weekStep\(cur && cur\.dp, res\.next\.dp, \{ game: cart\.id, day, score: kept, now, extra \}\) : null;/, 'finishRun: a COUNTED result only, inside the stats transaction');
   assert.match(D, /const wdp = pts != null \? weekStep\(cur0\.dp, changed \? nx\.dp : cur0\.dp, \{ game: cart\.id, day, score: kept, now: at, extra: null, late: !!release \}\) : null;/, 'raiseRun the same (THE RELEASE: at the time the run finished)');
-  assert.match(D, /const points = counts \? dailyPoints\(cart\.id, kept\) : null;/); assert.match(D, /const pts = counts \? dailyPoints\(cart\.id, kept\) : null, /);
+  assert.match(D, /const points = counts \? dailyPoints\(cart\.id, kept, day\) : null;/); assert.match(D, /const pts = counts \? dailyPoints\(cart\.id, kept, day\) : null, /);
 });
 
 test('TIES = whoever reached the total FIRST; an unknown time loses a tie; DON’T COUNT out (the viewer’s own row stays)', () => {
@@ -270,7 +270,8 @@ test('THE NOT-COUNTING REASON: the server’s word on the ticket — held → BE
   assert.equal(gatedWhy({ gated: {} }, 'x'), null); assert.equal(gatedWhy(null, 'x'), null);
   const D = read('api/daily.js');
   assert.match(D, /gated\[g\] = xg === 1 \? 'new' : \(await val\(`\$\{base\}\/rj\/\$\{pid\}`\)\) \? 'rejected' : 'held';/, '(GLOW WORDS DAILY A: + a REJECTED held day)');
-  assert.match(D, /: \{ \[`\$\{base\}\/x\/\$\{pid\}`\]: held && !preReset \? 2 : 1 \}\)/, 'held wins if both');
+  assert.match(D, /: \{ \[`\$\{base\}\/x\/\$\{pid\}`\]: review \? 2 : 1 \}\)/, 'held only when the day would have counted — a SAME-DAY profile\'s held run = 1, COUNTS FROM TOMORROW (THE RESCORE PASS, the owner: was "held wins if both")');
+  assert.match(D, /const review = held && countsOn\(createdAt, day\) && !preReset;/);
   assert.match(read('js/daily/today.js'), /\[id\]: extra\.held \? 'held' : 'new'/);
 });
 

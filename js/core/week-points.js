@@ -9,6 +9,7 @@
 // (the sum of every day): nothing dropped (`sum`). A day's points no daily can be named for (a seeded old week's day the stats no longer keep) =
 // `other` (so the rows still add up) — never in the running week (the stats keep 16 days).
 import { raceDays, raceTotal, daysOfWeek, BEST_FROM, BEST_DAYS } from './weekly.js';
+import { RESCORE_WEEK, POINTS_MAX } from './daily-points.js';
 
 const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
@@ -17,7 +18,13 @@ const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : 
  * tickets' order (a daily with points this week that isn't listed is added after them — the rows always add up)
  * → { games: [{ id, p | null }], days: [{ d, t, c }], drop: { n, t }, total, sum?, other? }
  */
-export function pointsOf(dp, wk, { games = [] } = {}) {
+// THE RESCORE (Dec 17 — docs/games/plan.md "THE RESCORE"):
+//   · TAP A DAY: every played day carries its breakdown `g` ({ game: pts } — the points each finish stored; they sum to the day's `t`), sent with
+//     the sheet (a tap loads nothing);
+//   · THE OUT OF — only from RESCORE_WEEK on (never on a week scored with the old curves): `live` = { [day]: [the dailies on that day's own list] }
+//     for the days of this week up to today (the SERVER's — api/daily.js#weekLive) → `of: 1` + each daily's `mx` = 100 × the days it was live so
+//     far (none yet = no `mx`: "—") + each such day's `mx` = 100 × its own list, `on` = that list. The phone multiplies nothing.
+export function pointsOf(dp, wk, { games = [], live: lists = null } = {}) {
   const W = dp && dp.w && dp.w[wk], live = !!(W && W.t > 0);
   const all = daysOfWeek(wk), raced = live ? raceDays(dp, wk) : {};
   const per = {}, order = [...games];
@@ -36,15 +43,25 @@ export function pointsOf(dp, wk, { games = [] } = {}) {
   // (the counted days: the highest totals first; equal totals → the EARLIER day counts, the later one is the one dropped)
   const played = all.filter(d => raced[d]).map((d, i) => ({ d, t: raced[d].t, i })).sort((a, b) => b.t - a.t || a.i - b.i);
   const counted = new Set((sum ? played : played.slice(0, BEST_DAYS)).map(x => x.d));
-  const days = all.map(d => ({ d, t: raced[d] ? raced[d].t : 0, c: counted.has(d) ? 1 : 0 }));
+  const of = !!lists && wk >= RESCORE_WEEK;
+  const dayG = d => { const g = (dp.d && dp.d[d] && dp.d[d].g) || {}, o = {}; for (const [id, p] of Object.entries(g)) { const v = num(p); if (v > 0) o[id] = v; } return o; };
+  const days = all.map(d => {
+    const x = { d, t: raced[d] ? raced[d].t : 0, c: counted.has(d) ? 1 : 0 };
+    if (raced[d]) { const g = dayG(d); if (Object.keys(g).length) x.g = g; }
+    const on = of && Array.isArray(lists[d]) ? lists[d] : null;
+    if (on && on.length) { x.on = on; x.mx = POINTS_MAX * on.length; }
+    return x;
+  });
   const kept = days.filter(x => x.c).reduce((a, x) => a + x.t, 0), whole = days.reduce((a, x) => a + x.t, 0);
   const total = live ? raceTotal(dp, wk).t : 0;
   const dropped = days.filter(x => x.t > 0 && !x.c);
   const other = whole - named;
+  // (THE OUT OF: a daily's max = 100 × the days on whose list it was — so far, today in)
+  const mxOf = id => days.filter(x => x.on && x.on.includes(id)).length * POINTS_MAX;
   return {
-    games: order.map(id => ({ id, p: per[id] > 0 ? per[id] : null })),
+    games: order.map(id => { const mx = of ? mxOf(id) : 0; return { id, p: per[id] > 0 ? per[id] : null, ...(mx > 0 ? { mx } : {}) }; }),
     days, drop: { n: dropped.length, t: whole - kept }, total,
-    ...(sum ? { sum: 1 } : {}), ...(other > 0 ? { other } : {}),
+    ...(sum ? { sum: 1 } : {}), ...(other > 0 ? { other } : {}), ...(of ? { of: 1, pm: POINTS_MAX } : {}),   // (pm: one daily's max on a day — TAP A DAY's "/ 100")
   };
 }
 

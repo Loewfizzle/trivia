@@ -201,7 +201,7 @@ export function createView() {
     C.el.dataset.corners = String(c); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
     const dayC = r && r.score != null ? swCorners(r.score) : null;
     const B = bestLine({ c, i: mine && mine.i != null ? Number(mine.i) : 0, tries, dayC, newDaily: !!(r && r.newBest && r.best && r.best.day === r.day) });
-    const heldDay = !!(r && r.counted === false && tries.some(x => x.held) && tries.filter(x => !x.open).every(x => x.held));
+    const heldDay = !!(r && r.counted === false && r.held && tries.some(x => x.held) && tries.filter(x => !x.open).every(x => x.held));
     const setNote = () => {
       C.best.textContent = r && r.counted === false ? '' : dayC != null || mine ? B.text : '';
       C.best.classList.toggle('is-new', !!B.gold && !(r && r.counted === false));

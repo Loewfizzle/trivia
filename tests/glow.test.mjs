@@ -8,13 +8,15 @@ import { blocked, rude, mild, BLOCK_TRACE } from '../api/_lib/glow-block.js';
 import { wordList, isWord, solve, rudeOn, rollGrid, buildDay, gridProblem, gridStats, MIN_WORDS, LONG_LEN, MAX_ROLLS, SAFE_GRID, DICE } from '../api/_lib/glow.js';
 import { openTry, closeTry, scoreRun, judgeWords, holdOf, shareOf, runFlags, dayScore, heldDay, liveTry, verdictsOf, HOLD, LEAD_MS, GRACE_MS } from '../api/_lib/glow-run.js';
 import { touches, pathOk, spell, ptsFor, fingerprint, packWord, unpackChunk, CHUNK_RE, glowScore, glowParts, capOf, RUN_MS, NEIGHBORS } from '../js/games/glow/rules.js';
-import { dailyPoints, POINTS } from '../js/core/daily-points.js';
+import { dailyPoints as dailyPointsOn, POINTS } from '../js/core/daily-points.js';
 import { avgOf, avgRows, weekRule, pairFrom, PAIR_FROM, PAIR_DAYS, BEST_DAYS, RANK_DAYS, MEASURE } from '../js/core/weekly.js';
 import { weekdayOf, onItsDay, rowOpenOn } from '../js/core/daily.js';
 import { DAILIES } from '../js/config.js';
 import { BEST_RULES, isBetter } from '../js/core/daily-best.js';
 import { scoreLine } from '../js/games/glow/meta.js';
 import { ofDays, youLine, avgValue } from '../js/daily/week-text.js';
+// (THE RESCORE, Dec 17: these checks pin the OLD curve — still every day's before daily-points.js#RESCORE_DAY; the new one: daily-rescore.test.mjs)
+const dailyPoints = (g, s) => dailyPointsOn(g, s, 'd20261215');
 
 const seedOf = day => parseInt(createHash('sha256').update(`glow-test:${day}`).digest('hex').slice(0, 8), 16);
 const dayKey = n => { const d = new Date(Date.UTC(2026, 11, 10) + n * 864e5); return `d${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };

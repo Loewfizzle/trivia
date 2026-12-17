@@ -109,7 +109,7 @@ test('THREE TRIES: the FIRST closed try counts the day (streak, XP once); a BETT
   assert.equal(f.score, jwScore(p.live.lanes, p.live.tick)); assert.equal(f.counted, true); assert.ok(f.outcome && f.outcome.xp.total > 0, 'the XP, once');
   assert.equal(f.left, 2); assert.equal(f.first, true, 'DAILY BEST: the first ever');
   const xp1 = (await val(`pstats/${pid}/xp`)), st1 = await val(`pstats/${pid}/st`);
-  const pts1 = dailyPoints('jaywalk', f.score);
+  const pts1 = dailyPoints('jaywalk', f.score, f.day);
   assert.equal((await val(`pstats/${pid}/dp/d/${s.day}/g/jaywalk`)), pts1);
   ANN_FIRST = f.score;
   // try 2: a strong run → RAISES
@@ -122,7 +122,7 @@ test('THREE TRIES: the FIRST closed try counts the day (streak, XP once); a BETT
   assert.equal(f.raised, true); assert.equal(f.score, strong); assert.equal(f.from, ANN_FIRST);
   assert.equal(await val(`dly/jaywalk/${s.day}/r/${pid}`), strong, 'the day\'s score = the best try');
   assert.equal(await val(`pstats/${pid}/xp`), xp1, 'no second XP'); assert.deepEqual(await val(`pstats/${pid}/st`), st1, 'no second streak step');
-  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/jaywalk`), dailyPoints('jaywalk', strong), 'the points RAISED to the best try');
+  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/jaywalk`), dailyPoints('jaywalk', strong, s.day), 'the points RAISED to the best try');
   assert.equal(await val(`pstats/${pid}/dp/a/n`), 1, 'still ONE day played');
   assert.equal(f.newBest, false, 'DAILY BEST: beating your own first try TODAY is no NEW best'); assert.equal(f.first, true, '… still the first best ever');
   const top = await val(`dly/jaywalk/${s.day}/t`);
@@ -232,7 +232,7 @@ test('J3 — THE TIME BOARDS: the day split board = each player best SERVER spli
   assert.deepEqual(await val(`dly/jaywalk/${day}/sp`), before, 'rebuilt from the records: the same board');
   assert.equal(await val(`dly/jaywalk/${day}/spb`), 1);
   // the time boards are a VIEW: the lanes result + the points unchanged
-  assert.equal(await val(`pstats/${cal}/dp/d/${day}/g/jaywalk`), dailyPoints('jaywalk', await val(`dly/jaywalk/${day}/r/${cal}`)));
+  assert.equal(await val(`pstats/${cal}/dp/d/${day}/g/jaywalk`), dailyPoints('jaywalk', await val(`dly/jaywalk/${day}/r/${cal}`), day));
 });
 
 test('condition 1 — AN UNFINISHED TRY is scored: on the next START (as it stands), by `today` only once it can\'t be in play, at THE DAY\'S CLOSE', async () => {

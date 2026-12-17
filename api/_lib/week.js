@@ -188,7 +188,7 @@ async function raceShown(bid, wk, now, nc) {
  * write lost after a finish) it is written again from them — what a finish sent again does (weekly.js#weekPaths) — so the row and the sheet agree.
  * → { week, day, face | null, me?, games: [{ id, p | null }], days: [{ d, t, c }], drop: { n, t }, total, sum?, other? } — NEVER a pid
  */
-export async function pointsView({ pid, target = {}, now = Date.now(), games = [] }) {
+export async function pointsView({ pid, target = {}, now = Date.now(), games = [], live = null }) {
   const wk = weekKey(now);
   const [pfr, nc] = await Promise.all([target.pid && target.pid !== pid ? val(`pfr/${pid}/f`) : null, noCountSet(now)]);
   let who = null;
@@ -204,7 +204,7 @@ export async function pointsView({ pid, target = {}, now = Date.now(), games = [
   // (a stranger with no public face — the boards' opt-out, the admin's hide — is never on THE RACE: never here either)
   if (who !== pid && target.id != null && !face) throw new ApiError(404, 'not_found', 'That player isn’t in this week’s race.');
   const W = dp0 && dp0.w && dp0.w[wk], dp = { d: (dp0 && dp0.d) || {}, w: W ? { [wk]: W } : {} };
-  const b = pointsOf(dp, wk, { games });
+  const b = pointsOf(dp, wk, { games, live });   // (THE RESCORE: + `live` — each day's own list → the OUT OF from RESCORE_WEEK on + every day's breakdown)
   // (only a copy BEHIND the stats: a week's RACE total never goes down, so a copy AHEAD means this read met a finish mid-way — never written back over)
   // (…and the copy read once more right before the write: a finish that landed meanwhile wrote its own, newer copy — never written over)
   if (b.total > (Number(copyT) || 0) && b.total > (Number(await val(`week/${wk}/r/${who}/t`).catch(() => Infinity)) || 0)) { await ref('/').update(weekPaths(who, dp, wk)).then(forgetWeek).catch(e => console.warn('race copy heal', e && e.message)); }

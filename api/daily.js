@@ -35,7 +35,7 @@
 //   DAILY A — DAILY BEST: a finish answers { best, newBest, first } for its daily; `today` carries best: { game: { best, newBest, first } }
 //                                 (pstats/{pid}/db — js/core/daily-best.js: each daily's own rule)
 //   week   {}                  → { day, week, ends, champ, faces, race, games, friends }   THIS WEEK (_lib/week.js#weekView — server-only `week/{wk}`)
-//   weekPoints { id? | pid? }  → { week, day, face, me?, games: [{ id, name, ticket, p }], days: [{ d, t, c }], drop: { n, t }, total }   THE POINTS
+//   weekPoints { id? | pid? }  → { week, day, face, me?, games: [{ id, name, ticket, p, mx? }], days: [{ d, t, c, g?, mx?, on? }], drop: { n, t }, total, of? }   THE POINTS
 //                                 BREAKDOWN (THE PLAYERS' PASS — _lib/week.js#pointsView): a RACE row's player by daily + by day; never a pid
 //   points { pids? }           → { mine, friends: { pid: … }, table }   BOARD 2.0 A — DAILY POINTS for YOU + YOUR TABLE (the same friends `today` reads):
 //                                 per board (daily · daily-<game>) { week, all, avg, days } — the values THE DAILIES' BOARDS hold (core/overall.js)
@@ -601,7 +601,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // the stats THE RACE is made from; a stranger only by the row's BOARD id, a friend by YOUR TABLE's pid, {} = you). The call budget = `week`'s (CALLS)
       const pid = await mine(uid);
       const target = typeof body.id === 'string' && body.id ? { id: body.id.slice(0, 32) } : typeof body.pid === 'string' && body.pid ? { pid: body.pid.slice(0, 64) } : {};
-      const v = await (await weekLib()).pointsView({ pid, target, now, games: weekDailies(now) });
+      const v = await (await weekLib()).pointsView({ pid, target, now, games: weekDailies(now), live: weekLive(now) });   // (THE RESCORE: + each day's own list — the sheet's OUT OF)
       // (each daily's row: its name + ticket — the same two `today` sends — so the phone draws its mark + its ink; the numbers are the server's)
       return { ...v, games: v.games.map(g => { const r = dailyRow(g.id) || {}, c = dailyOf(g.id) || {}; return { ...g, name: r.name || c.name || String(g.id).toUpperCase(), ticket: r.ticket || g.id }; }) };
     }
@@ -774,10 +774,10 @@ async function finishTry({ pid, cart, day, now, today, why, T = noTiming }) {
  *     older day's week is read back whole (weekly.js#seedWeek). The weekly CROWN is never touched.
  * A day already closed re-ranks (PENTHOUSE can only be ADDED). The streak, the daily XP: never again.
  */
-async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, startedAt, preReset, held = false, first = false, record = null, data = null, release = null }) {
+async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, startedAt, preReset, held = false, review = held && !preReset /* (THE RESCORE PASS: every caller passes finishRun's `review` — held AND the day would have counted; this default is the old meaning) */, first = false, record = null, data = null, release = null }) {
   const { ServerValue } = await import('firebase-admin/database');
   const at = (release && release.at) || now;
-  if (!counts) await ref(`${base}/x/${pid}`).set(held && !preReset ? 2 : 1);   // (THIS WEEK — the reason follows the KEPT try: held wins over a same-day profile)
+  if (!counts) await ref(`${base}/x/${pid}`).set(review ? 2 : 1);   // (THIS WEEK — the reason follows the KEPT try: held → 2 only when the day would have counted (THE RESCORE PASS — a same-day profile's held run = 1: COUNTS FROM TOMORROW))
   if (counts) {
     const b0 = bucketOf(cart, was), b1 = bucketOf(cart, kept);
     if (first) await ref('/').update({ [`${base}/h/${b1}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1), [`${base}/x/${pid}`]: null });
@@ -787,7 +787,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
   }
   let next = null, got = null;
   if (!preReset) {
-    const pts = counts ? dailyPoints(cart.id, kept) : null, wk = weekOfDay(day);
+    const pts = counts ? dailyPoints(cart.id, kept, day) : null, wk = weekOfDay(day);   // (THE RESCORE: the curve of the run's OWN day — a released old day keeps the old one)
     const [fOpen, seed] = await Promise.all([first || release ? import('./_lib/founder.js').then(m => m.founderOpen(now)).catch(() => false) : false, release ? weekSeed(pid, wk) : null]);
     const flags = counts && cart.judged && cart.flags && record ? cart.flags({ record, day, startedAt, data }) : null;
     await ref(`pstats/${pid}`).transaction(cur => {
@@ -828,7 +828,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
   const h = { ...(hist || {}) };
   if (!counts) h[bucketOf(cart, kept)] = (h[bucketOf(cart, kept)] || 0) + 1;
   const stand = standing(cart, h, (n || 0) + (counts ? 0 : 1) || 1, kept);
-  return { day, score: kept, again: false, raised: true, from: was, counted: counts, ...bestView(((next && next.db) || {})[cart.id], day), ...(preReset ? { pre: true } : {}), ...(held && !preReset ? { held: true } : {}),
+  return { day, score: kept, again: false, raised: true, from: was, counted: counts, ...bestView(((next && next.db) || {})[cart.id], day), ...(preReset ? { pre: true } : {}), ...(review ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: counts && stand.band ? stand.band.name : null }, outcome: null, ...(release ? { counted1: first, got } : {}) };
 }
 /** THE POINTS BREAKDOWN's rows (THE PLAYERS' PASS): every daily with a points row that was on a ticket some day of THIS week up to today — the
@@ -837,6 +837,15 @@ function weekDailies(now) {
   const today = streakDay(now), on = new Set();
   for (const d of daysOfWeek(weekKey(now))) { if (d > today) break; for (const id of liveFor(d)) on.add(id); for (const P of livePairs(d)) for (const id of P) on.add(id); }
   return todaysDailies().filter(id => on.has(id) && POINTS[id]);
+}
+
+/** THE RESCORE (Dec 17 — the points sheet's OUT OF): each day of THIS week up to today → the dailies on THAT day's own list with a points row
+ *  (liveFor — THE PAIR SCHEDULE: a paired daily only on its own days) → { [day]: [id…] } (the sheet's maxes: core/week-points.js#pointsOf — from
+ *  RESCORE_WEEK on; a day before it changes nothing) */
+function weekLive(now) {
+  const today = streakDay(now), out = {};
+  for (const d of daysOfWeek(weekKey(now))) { if (d > today) break; out[d] = liveFor(d).filter(id => POINTS[id]); }
+  return out;
 }
 
 /** THE RELEASE: THE BOARD's copy of one player's week (only read when the stats may no longer keep it — weekly.js#seedWeek) → { r, b } */
@@ -933,7 +942,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   }
   const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (swap || (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur)) ? score : undefined) : score; });
   const kept = claim.snapshot.val();
-  if ((claim.committed || release) && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, startedAt, preReset, held, first: swap, record, data, release: release && { at: finishedAt(record, kept) || now } });
+  if ((claim.committed || release) && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, startedAt, preReset, held, review, first: swap, record, data, release: release && { at: finishedAt(record, kept) || now } });
   if (rescued && claim.committed) {
     await ref(`${base}/p/${pid}`).update(rescued.mark || { rf: 'refused' }).catch(() => {});
     // (no id, no name — the reason + the run's shape; one entry per reason, counted: api/log.js#logServer)
@@ -946,7 +955,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
     const { ServerValue } = await import('firebase-admin/database');
     await ref('/').update({ ...(counts
       ? { [`${base}/h/${bucketOf(cart, kept)}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1) }
-      : { [`${base}/x/${pid}`]: held && !preReset ? 2 : 1 }),                         // (a non-counting result: kept for the player, out of the day's histogram)
+      : { [`${base}/x/${pid}`]: review ? 2 : 1 }),   // (THE RESCORE PASS — GROUP 4: a SAME-DAY profile's held run = 1 → COUNTS FROM TOMORROW, never BEING CHECKED)                         // (a non-counting result: kept for the player, out of the day's histogram)
       ...(extra ? { [`${base}/e/${pid}`]: extra } : {}) });
     // DFIX5 — EVERYONE ON SCORES: a COUNTING finish → its row in the day's top (one transaction; a failure never fails the finish — the node is
     // rebuilt from the day's scores when it is missing, and a later finish re-sorts it)
@@ -973,7 +982,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   //  keeps its own day's set, and a day before a go-live is swept with the dailies it had)
   const live = liveFor(day);
   // BOARD 2.0 A — DAILY POINTS from the KEPT score (the server's own — never the phone's claim), a COUNTED result only
-  const points = counts ? dailyPoints(cart.id, kept) : null;
+  const points = counts ? dailyPoints(cart.id, kept, day) : null;   // (THE RESCORE: by the run's own DAY — daily-points.js#RESCORE_DAY)
   let cur0 = null;
   let db = null;
   if (!preReset) await ref(`pstats/${pid}`).transaction(cur => {
@@ -1006,7 +1015,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   else if (points != null && cur0) { const wp = weekPaths(pid, cur0.dp, weekOfDay(day)); if (Object.keys(wp).length) { await ref('/').update(wp).catch(() => {}); forgetWeek(); } }
   // THE ONE DAY LINE (S2): a counting finish on a day already CLOSED (the run crossed 4 am) re-ranks it once more — it can only ADD a PENTHOUSE
   if (counts && claim.committed && day !== today) await recloseDay({ game: cart.id, day, now }).catch(e => console.warn('reclose', e && e.message));
-  return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || held ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(held && !preReset ? { held: true } : {}),
+  return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || review ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(review ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: stand.band ? stand.band.name : null },
     outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept ? res.week || 0 : 0, points: res.points } : null };
 }

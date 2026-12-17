@@ -110,7 +110,7 @@ test('A FULL RUN: start → the tap chunks → finish: the SERVER\'s floors = th
   assert.equal(f.score, hrScore(L.floor, L.perfects, L.tick), `the server's replay = the phone's run (${L.floor} floors, ${L.perfects} perfects)`);
   assert.equal(f.counted, true); assert.ok(f.outcome && f.outcome.xp.total > 0, 'the XP, once');
   assert.equal(f.first, true, 'DAILY BEST: the first ever');
-  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/highrise`), dailyPoints('highrise', f.score), 'DAILY POINTS from the one table');
+  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/highrise`), dailyPoints('highrise', f.score, s.day), 'DAILY POINTS from the one table');
   assert.equal((await val(`pstats/${pid}/db/highrise`)).s, f.score, 'DAILY BEST = the server-kept best');
   const rec = await val(`dly/highrise/${s.day}/p/${pid}`);
   assert.equal(rec.f, L.floor); assert.equal(rec.o, 'fin'); assert.ok(rec.e);
@@ -364,7 +364,7 @@ test('ENDLESS — A DAY PAST THE DAY LINE: the run goes on past 200 + past 5:00 
   const f = await D(uid, { action: 'finish', game: 'highrise' }, b.endAll + 100);
   const L = resultOf(b.run);
   assert.equal(f.score, hrScore(L.floor, L.perfects, L.tick), `the server's replay = the phone's run (${L.floor} floors)`);
-  assert.equal(hrFloors(f.score), b.run.floor); assert.equal(dailyPoints('highrise', f.score), 100);
+  assert.equal(hrFloors(f.score), b.run.floor); assert.equal(dailyPoints('highrise', f.score, f.day), 100);
 });
 
 // DAILY RUNS COUNT ON THE BOARDS (Dec 7) — THE RECOUNT for HIGH RISE: a run whose credit is wiped (a day before the deploy) is re-judged from its legs

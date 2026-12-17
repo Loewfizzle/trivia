@@ -76,12 +76,12 @@ test('A WEEK OF FINISHES: the RACE total + its time on the stats in the finish�
   await password('w-ann', at(1, 6), 3);
   const cc = await caught('w-bob', at(1, 7), 4);
   await password('w-cat', at(1, 9), 0);
-  const P = s => dailyPoints('password', s), dp = await val(`pstats/${ann}/dp`);
+  const P = s => dailyPoints('password', s, WK.replace('w', 'd')), dp = await val(`pstats/${ann}/dp`);
   assert.deepEqual([dp.w[WK].t, dp.w[WK].b.password.s], [P(4) + P(7), 4], 'the points add up; the best stays Monday’s');
   assert.ok(dp.w[WK].at > at(1, 6) && dp.w[WK].at < at(1, 6) + 60e3, 'the time THIS total was reached');
   const copy = await val(`week/${WK}/r/${ann}`);
   assert.deepEqual([copy.t, copy.at, Object.keys(copy.d).length], [dp.w[WK].t, dp.w[WK].at, 2], 'the copy (+ its days — BEST 5 OF 7)');
-  assert.equal((await val(`week/${WK}/r/${bob}`)).t, P(6) + dailyPoints('coastclear', cc.score));
+  assert.equal((await val(`week/${WK}/r/${bob}`)).t, P(6) + dailyPoints('coastclear', cc.score, WK.replace('w', 'd')));
   const bb = await val(`week/${WK}/b`);
   assert.deepEqual([bb.password[ann].s, bb.password[bob].s, bb.password[cat].s, bb.coastclear[bob].s], [4, 6, 4, cc.score]);
   assert.ok(bb.coastclear[bob].e && bb.coastclear[bob].e.sp === 3, 'COAST CLEAR’s spots ride with its best');
@@ -208,17 +208,17 @@ test('THE BACKFILL: the weeks BEFORE this was built — a half week is never cro
   await D('b-ada', { action: 'today' }, now);
   assert.equal(await val('progress/champion'), null, 'half a week (nothing recorded): never crowned by itself');
   const p1 = await weekBackfill({ confirm: false, now });
-  assert.ok(p1.dryRun && p1.preview.weeks.length === 2 && p1.preview.champion.n === 'BEN' && p1.preview.champion.t === dailyPoints('password', 4), JSON.stringify(p1.preview));
+  assert.ok(p1.dryRun && p1.preview.weeks.length === 2 && p1.preview.champion.n === 'BEN' && p1.preview.champion.t === dailyPoints('password', 4, 'd20261116'), JSON.stringify(p1.preview));
   assert.deepEqual(p1.preview.weeks.map(w => [w.week, w.players]), [['w20261116', 3], ['w20261123', 2]]);
   assert.equal(await val('week'), null, 'PREVIEW writes nothing');
   await ensure('b-own', 'OWNER2'); process.env.ADMIN_PIDS = await pidOf('b-own');
   try {
     await assert.rejects(adminAction('b-ada', { action: 'weekBackfill', confirm: true }, now), e => e.status === 403);
     const r = await adminAction('b-own', { action: 'weekBackfill', confirm: true }, now);
-    assert.ok(r.done && r.written >= 4, JSON.stringify(r)); assert.deepEqual(r.crowned, { week: 'w20261116', pts: dailyPoints('password', 4) });
+    assert.ok(r.done && r.written >= 4, JSON.stringify(r)); assert.deepEqual(r.crowned, { week: 'w20261116', pts: dailyPoints('password', 4, 'd20261116') });
     const snap = JSON.stringify([await val('week'), await val('progress/champion'), await val(`pstats/${ada}/dp`), await val(`pstats/${cyd}/dp`)]);
     assert.equal(await val('progress/champion/pid'), ben, 'the tie: whoever finished first');
-    assert.deepEqual([(await val(`week/w20261123/r/${ada}`)).t, (await val(`week/w20261123/b/password/${ada}`)).s, (await val(`week/w20261123/b/coastclear/${cyd}`)).e.sp], [dailyPoints('password', 6), 6, 3]);
+    assert.deepEqual([(await val(`week/w20261123/r/${ada}`)).t, (await val(`week/w20261123/b/password/${ada}`)).s, (await val(`week/w20261123/b/coastclear/${cyd}`)).e.sp], [dailyPoints('password', 6, 'd20261123'), 6, 3]);
     assert.ok((await val(`week/w20261116/r/${ben}`)).at > M1);
     fresh(); const r2 = await adminAction('b-own', { action: 'weekBackfill', confirm: true }, now + 60e3);
     assert.deepEqual([r2.written, r2.crowned], [0, null]);

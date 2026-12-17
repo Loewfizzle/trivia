@@ -505,6 +505,31 @@ The review: docs/games/review-dailies-2.md (each finding carries its DFIX2 line)
 - **Proof**: `tests/board-points.test.mjs` (every row, the order, skipping, 10 days, the 4 am crossing, the gate, a repeat, the back-fill, THE
   SIMULATION — `scripts/sim-board.mjs`: 40 bots × 2 weeks = the hand-computed order) + `daily-module.test.mjs` over /api.
 
+## THE RESCORE — the dailies' points re-set from real runs (Dec 17 2026 — docs/games/passes/rescore.md; the owner: docs/games/plan.md "THE RESCORE")
+**ONE LINE: `daily-points.js#RESCORE_DAY` = d20261221 (Mon Dec 21, 4 am New York — the week line).** A run's points come from the curve of its
+OWN DAY (`dailyPoints(game, score, day)` → `curveOf(day)`): before the line the OLD rows (`POINTS[g].of` — unchanged, forever: the finish, a
+raised try, a RELEASE of an old held day after the line, THE BACK-FILL's `pointsFromRecords` — each by its day; the golden:
+`tests/fixtures/daily-points-old.json`, 2,000+ old points re-checked) · from it THE RESCORE's (`POINTS[g].r1`). The aim: a TYPICAL run (the
+median of the real counted runs, Dec 17's backup) ≈ 65–70, only a rare great run 100. Straight lines between NAMED marks (`curve`), 100 only AT
+the top mark (99 at most below it), 10 any played day, a better run never fewer points, a lost run under the worst win.
+| daily | the marks (from d20261221) |
+| --- | --- |
+| THE PASSWORD | both doors in 4–5 = 100, −10 a guess (6 = 90 … 12 = 30) · the first door then LOCKED OUT 25 … 15 (by its guesses) · locked out at the first door 10 |
+| COAST CLEAR | 1:20 = 100 · 1:45 = 92 · 2:00 = 85 · 3:00 = 75 · 4:00 = 65 · 5:00 = 57 · 6:00 = 50 · 7:00 = 40 · 10:00+ = 30 · CAUGHT 10 + 15 × the harbor opened (10 … 25) |
+| THE DROP | 3:00 = 100 (just above the group's best, 2:36 — never the 8:00 end) · 2:30 = 88 · 2:00 = 70 · 1:30 = 50 · 1:00 = 30 · 0 = 10 |
+| JAYWALK | 300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10 |
+| HIGH RISE | 200 floors = 100 · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10 (MOVED from the starting marks — the median earned 52) |
+| FREEFALL | 210 floors = 100 · 180 = 75 · 150 = 55 · 100 = 30 · 0 = 10 |
+| SIDEWAYS | 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10 |
+| GLOW WORDS | against each day's grid: 70 % of the day's CAP (= 35 % of the grid's possible points) = 100 · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10 |
+- **Re-check planned mid-January** (more runs: SIDEWAYS + GLOW WORDS were measured on 12 + 18). A daily whose RULES change later gets its marks
+  re-checked in that pass — a NEW curve key beside `r1`, switching at the next Monday, never a change to a curve a stored day was scored on.
+- **The sheet's "OUT OF" + TAP A DAY:** "THE POINTS BREAKDOWN" below. **A same-day profile's held run** reads COUNTS FROM TOMORROW (x = 1), never
+  BEING CHECKED — no held row (`api/daily.js#finishRun` `review`; the phones' `heldDay` asks the answer's `held` too).
+- Proof: `tests/daily-rescore.test.mjs` (the line, the golden, every mark, the order, the floor + cap, the lost runs, every server caller hands
+  the day in) · `daily-release.test.mjs` (the server: a run after the line on the new curve, an old day released after it on the old) · each
+  daily's own suite hands its run's day in (TESTS ARE NEVER DATE-BOUND).
+
 ## BOARD 2.0 B — SCORES' ALL TIME + SHARE TODAY AS ONE CARD (Nov 9 — docs/harbor/passes/board-2b.md)
 - **SCORES: TODAY'S SCORES · ALL TIME** (`js/screens/daily.js#paintAllTime`): per daily, YOUR TABLE · AVERAGE A DAY from `/api/daily points` (once a
   visit — `today-logic.js#allTimeRows` / `allTimeLine`, PURE: ranked from MIN_DAYS 10, ties share a place; YOU below: "3 MORE DAYS TO BE RANKED ·
@@ -1166,6 +1191,14 @@ emulators) · `tests/integration/e2e-week-points.mjs` (the screens: every row ta
 - **THE COPY HEALS:** when THE RACE's copy (`week/{wk}/r/{pid}/t`) is BEHIND the stats (a copy write lost after a finish) the sheet's call writes it
   again (`weekly.js#weekPaths` — what a finish sent again does); a copy AHEAD (this read met a finish mid-way — a week's total never goes down) is
   never written back over.
+- **THE OUT OF + TAP A DAY (THE RESCORE, Dec 17 — the owner):** from `RESCORE_WEEK` (w20261221) only — never a week scored with the old curves —
+  each daily row reads "259 / 300" (`mx` = 100 × the days that daily was on the day's own list so far this week, today in — `api/daily.js#weekLive`
+  → `liveFor(day)` each day, THE PAIR SCHEDULE kept; none yet = "—", no max); the "/ max" smaller + dimmer (`.dy-wp-mx`, 13 px `--text-dim`). The
+  week TOTAL + MON–SUN unchanged. **TAP A DAY** (any week): a played, past day box is a button (THE TAP WATCH `data-press`) → the rows show that day
+  (`days[i].g`, sent with the sheet — a tap loads nothing; "—" = not played that day; "/ 100" (`pm`) on a daily that was on that day's list (`on`)),
+  the box lit (magenta ring + white label, `aria-pressed`), the foot = "MONDAY 312 / 600" (+ " · DROPPED"; `/ N` = 100 × that day's own list, `mx`)
+  + BACK TO WEEK (a small tube); the same box again or BACK TO WEEK → the week. Rows set in place, never rebuilt. Empty / future days: not tappable.
+  Tests: `week-points.test.mjs` (the maxes, each day's games = its total, nothing on an old week) · `e2e-week-points.mjs` section 4.
 - **Where:** `js/daily/week-points.js` (LAZY, at the tap — `openWeekPoints`) · `js/daily/week-tab.js` (`pointsOpener` on THE RACE's rows only; the
   champion banner + each daily's week keep their tap = the player's page) · `js/board/view.js` (`points: () => !pub && signed in` — /board, the public
   page, has no sign-in: its RACE rows open nothing) · `css/daily.css` `.dy-wp-*`.

@@ -76,6 +76,10 @@ that day is live at once), never GAMES.
 the 30 %). **In real numbers:** the possible points run p10 80 · median 106 · p90 177, so **the cap = 40 · 53 · 89 points** (a median grid: 53 points
 ≈ 40 words = 100). THE HONEST BOTS (365 grids — `scripts/sim-glow.mjs`): casual 13 words / 53 points-of-100 · good 21 / 68 · great 29 / 83 · ace 39
 / 97. Re-check after a week of real play (the owner's word).
+**THE RESCORE (Dec 17 — docs/progression.md "THE RESCORE"):** from the streak day d20261221 the points come from `glowR1` — still against EACH
+day's grid (the stored CAP, unchanged): **70 % of the CAP = 100** (= 35 % of the grid's possible points) · 40 % = 86 · 20 % = 66 · 10 % = 40 ·
+none = 10, straight lines between. The real runs (18, Dec 10–15): median 20 % of the CAP, p90 47 %, the best 66 % — the curve above gave the
+median 44; this one 66. A day before the line keeps the curve above.
 
 ## THE RUN PATH (JAYWALK's TRIES path with ONE try — `api/daily.js` stays game-agnostic)
 - **START** (`start { game: 'glow' }` — the phone calls it ONLY from THE RULES CARD's OK — DAILY B): a NEW run → `{ run: { grid, salt, fp (the

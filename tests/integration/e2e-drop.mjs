@@ -140,7 +140,7 @@ await H.run(async () => {
   const r = await val(`dly/drop/${day}/r/${A.pid}`);
   ok(end.result && end.result.score === r && r > 0, `the stored score = the finish's (${r})`);
   ok(Math.floor(r / 1000) === Math.round(end.t / 100) && r % 1000 === end.lines, `the score = the phone's run: tenths × 1000 + lines (${(end.t / 1000).toFixed(1)} s, ${end.lines} lines)`);
-  ok(end.result.outcome && end.result.outcome.points === dailyPoints('drop', r), `the points (${end.result.outcome && end.result.outcome.points})`);
+  ok(end.result.outcome && end.result.outcome.points === dailyPoints('drop', r, day), `the points (${end.result.outcome && end.result.outcome.points})`);
   const endCard = await A.page.evaluate(() => document.querySelector('.dr-card').innerText.replace(/\s+/g, ' '));
   ok(/PRISM DROP/.test(endCard) && /SCORED/.test(endCard), `the end card: ${endCard}`);
   { const E = await endsOf(A.page, '.dr-card'); ok(endsOk(E), `THE END CARD: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }

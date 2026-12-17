@@ -182,6 +182,96 @@ try {
   await p.waitForFunction(`document.querySelectorAll('.bd-race .dy-crow').length > 3`, { timeout: 15000 }).catch(() => {});
   ok(await p.evaluate(() => [...document.querySelectorAll('.bd-race .dy-crow .dy-card')].every(c => c.getAttribute('role') !== 'button')), '/board (public, no sign-in): the RACE rows open nothing');
   await p.close();
+
+  // ================================================================ 4. THE RESCORE (Dec 17): THE OUT OF ("259 / 300" — a week from the line on only) + TAP A DAY
+  const sheetNow = pg => pg.evaluate(() => {
+    const s = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop(), num = t => Number(String(t).replace(/[^0-9]/g, '')) || 0;
+    const foot = s.querySelector('.dy-wp-foot');
+    return { g: [...s.querySelectorAll('.dy-wp-g')].map(e => ({ id: e.dataset.id, p: e.querySelector('.dy-wp-p').innerText, mx: (e.querySelector('.dy-wp-mx') || {}).innerText || '', none: e.classList.contains('is-none') })),
+      days: [...s.querySelectorAll('.dy-wp-day')].map(e => ({ d: e.dataset.d, btn: e.tagName === 'BUTTON', t: num(e.querySelector('b').innerText), drop: e.classList.contains('is-drop'), open: e.classList.contains('is-open'), pressed: e.getAttribute('aria-pressed') })),
+      foot: foot.innerText.replace(/\s+/g, ' ').trim(), back: !!foot.querySelector('.dy-wp-dy:not(.is-off) .dy-wp-back'), total: !!foot.querySelector('.dy-wp-wk:not(.is-off) .dy-wp-total'), day: s.dataset.day || null,
+      h: Math.round(s.querySelector('.sh-panel').getBoundingClientRect().height), boxY: Math.round(s.querySelector('.dy-wp-days').getBoundingClientRect().top) };
+  });
+  const tapDay = async (pg, i) => { const b = await pg.evaluate(i => { const e = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop().querySelectorAll('.dy-wp-day')[i]; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, i); await pg.touchscreen.tap(b.x, b.y); await new Promise(r => setTimeout(r, 250)); };
+  const DAYN = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+  for (const [w, h] of [[390, 844], [402, 874], [430, 932], [1440, 900]]) {
+    p = await open(`${WEEK}&look=night&rank=4&wpnew=1`, { w, h, dsf: w > 1000 ? 1 : 3 });
+    await raceRows(p, '');
+    S = await tapRow(p, 4); rule(S, `THE RESCORE ${w}`);
+    let N = await sheetNow(p);
+    const played = N.days.filter(x => x.t > 0).length;
+    ok(N.g.every(x => x.mx === '/ 700') && /THE RACE · DEC 21 – 27/.test(S.kicker), `${w}: THE OUT OF on a week from the line on — every row "n / 700" (each daily on all 7 days' lists): ${N.g.map(x => `${x.p} ${x.mx}`).join(' · ')}`);
+    ok(N.days.filter(x => x.btn).length === played && N.days.filter(x => !x.btn).every(x => x.t === 0), `${w}: the ${played} played days are buttons; a day with no points is not`);
+    if (w === 390) await shot(p, 'rescore-week-390');
+    // TAP A DAY: each played day → its own breakdown (the games sum to the box's total), "/ 100" on each, "<DAY> n / N" (+ · DROPPED)
+    for (let i = 0; i < 7; i++) {
+      if (!N.days[i].btn) continue;
+      await tapDay(p, i);
+      const D = await sheetNow(p), x = D.days[i];
+      const sum = D.g.reduce((a, g) => a + (Number(g.p) || 0), 0);
+      ok(D.day === x.d && x.open && x.pressed === 'true' && D.days.filter(y => y.open).length === 1, `${w} ${DAYN[i]}: the box lit (aria-pressed), only it`);
+      ok(sum === x.t && D.g.every(g => g.mx === '/ 100' && (g.none ? g.p === '—' : /^\d+$/.test(g.p))), `${w} ${DAYN[i]}: the rows = that day (${D.g.map(g => `${g.p} ${g.mx}`).join(' · ')} → ${sum} = the box's ${x.t})`);
+      ok(D.foot === `BACK TO WEEK ${DAYN[i]}${x.drop ? ' DROPPED' : ''} ${x.t} / 600` && D.back && !D.total, `${w}: the bottom line "${D.foot}" — the drop line + TOTAL gone`);
+      if (w === 390 && (x.drop || i === 0)) await shot(p, `rescore-day-${x.drop ? 'dropped' : 'mon'}-390`);
+      ok(D.h === N.h && D.boxY === N.boxY, `${w} ${DAYN[i]}: the sheet keeps its height (${N.h} → ${D.h}) — the day boxes never move under the finger (${N.boxY} → ${D.boxY})`);
+    }
+    // the same day again → the week; BACK TO WEEK → the week
+    const first = N.days.findIndex(x => x.btn);
+    await tapDay(p, first); await tapDay(p, first);
+    N = await sheetNow(p);
+    ok(N.day == null && N.total && !N.back && N.g.every(x => x.mx === '/ 700') && N.days.every(x => !x.open), `${w}: the same day again → the week (the TOTAL back, nothing lit)`);
+    await tapDay(p, first);
+    const bb = await p.evaluate(() => { const e = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop().querySelector('.dy-wp-back'); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; });
+    await p.touchscreen.tap(bb.x, bb.y); await new Promise(r => setTimeout(r, 250));
+    N = await sheetNow(p);
+    ok(N.day == null && N.total && bb.h >= 44, `${w}: BACK TO WEEK → the week (its tap area ${Math.round(bb.h)} pt)`);
+    // FIT in the day view (the widest line: a dropped WEDNESDAY), nothing out or cut
+    const dropI = N.days.findIndex(x => x.drop && x.btn);
+    if (dropI >= 0) await tapDay(p, dropI);
+    const f = await p.evaluate(() => { const s = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop(), panel = s.querySelector('.sh-panel').getBoundingClientRect();
+      const bad = [...s.querySelectorAll('.dy-wp-g, .dy-wp-day, .dy-wp-dayline, .dy-wp-dayline span, .dy-wp-dayline b, .dy-wp-v, .dy-wp-back')].filter(e => { const r = e.getBoundingClientRect(); return r.left < panel.left - 0.5 || r.right > panel.right + 0.5 || e.scrollWidth > e.clientWidth + 1; }).map(e => e.className);
+      const mx = [...s.querySelectorAll('.dy-wp-mx')].filter(e => e.innerText).map(e => parseFloat(getComputedStyle(e).fontSize)), p = parseFloat(getComputedStyle(s.querySelector('.dy-wp-p')).fontSize);
+      return { bad, mx: Math.min(...mx), p, sc: s.querySelector('.sh-body').scrollHeight - s.querySelector('.sh-body').clientHeight };
+    });
+    ok(!f.bad.length && f.mx < f.p && f.mx >= 13, `${w}: the day view fits (out / cut: ${f.bad.join('|') || 'none'}), "/ max" ${f.mx} px — smaller than the number's ${f.p} px`);
+    if (dropI >= 0 && w !== 1440) await shot(p, `rescore-day-dropped-${w}`);
+    if (w === 1440) await shot(p, 'rescore-day-1440');
+    await p.close();
+  }
+  // (THE FRESH-EYES REVIEW #1: a week with 3-digit days AND 3-digit DROPPED days — every day's line at 375 / 390 / 430: nothing out, nothing
+  //  wrapped, the sheet's height unchanged)
+  for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) {
+    p = await open(`${WEEK}&look=night&rank=4&wpnew=1&wpbig=1`, { w, h, dsf: 3 });   // (wpbig: week-sample.js#bigWeek — 3-digit days, two DROPPED)
+    await raceRows(p, '');
+    const who = 0;
+    await tapRow(p, who);
+    const W0 = await sheetNow(p), big = W0.days.filter(x => x.drop && x.t >= 100).length;
+    let worst = null;
+    for (let i = 0; i < 7; i++) {
+      if (!W0.days[i].btn) continue;
+      await tapDay(p, i);
+      const D = await sheetNow(p);
+      const f = await p.evaluate(() => { const s = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop(), panel = s.querySelector('.sh-panel').getBoundingClientRect(), L = s.querySelector('.dy-wp-dy .dy-wp-dayline');
+        const parts = [L, ...L.children, ...L.querySelectorAll('i, small')]; const out = parts.filter(e => { const r = e.getBoundingClientRect(); return r.left < panel.left - 0.5 || r.right > panel.right + 0.5 || e.scrollWidth > e.clientWidth + 1; }).map(e => e.className || e.tagName);
+        const b = L.querySelector('b').getBoundingClientRect(), sp = L.querySelector('span').getBoundingClientRect();
+        return { out, gap: Math.round(b.left - sp.right), oneLine: b.height < 40, text: L.innerText.replace(/\s+/g, ' ') }; });
+      if (!worst || f.gap < worst.gap || f.out.length) worst = { ...f, d: DAYN[i] };
+      ok(!f.out.length && f.gap >= 8 && f.oneLine && D.h === W0.h, `${w} row ${who + 1}'s ${DAYN[i]} (${W0.days[i].t}${W0.days[i].drop ? ', dropped' : ''}): "${f.text}" fits (out: ${f.out.join('|') || 'none'}, ${f.gap} px between, one line, the height ${W0.h} → ${D.h})`);
+    }
+    ok(big >= 1, `${w}: row ${who + 1}'s week has a 3-digit DROPPED day (${big})`);
+    const dropI = W0.days.findIndex(x => x.drop && x.t >= 100); if (dropI >= 0) { await tapDay(p, dropI); await shot(p, `rescore-leader-dropped-${w}`); }
+    await p.close();
+  }
+  // an OLD week (before the line): no "/ max" anywhere — TAP A DAY still shows the day
+  p = await open(`${WEEK}&look=night&rank=4`);
+  await raceRows(p, '');
+  await tapRow(p, 4);
+  let O = await sheetNow(p);
+  ok(O.g.every(x => x.mx === ''), `an OLD week: no "/ max" (${O.g.map(x => x.p).join(' · ')})`);
+  const oi = O.days.findIndex(x => x.btn);
+  await tapDay(p, oi); O = await sheetNow(p);
+  ok(O.day && O.g.every(x => x.mx === '') && O.g.reduce((a, g) => a + (Number(g.p) || 0), 0) === O.days[oi].t && new RegExp(`^BACK TO WEEK ${DAYN[oi]}( DROPPED)? ${O.days[oi].t}$`).test(O.foot), `an OLD week's day: its rows, no max ("${O.foot}")`);
+  await p.close();
 } catch (e) { fails.push(`threw: ${e.message}`); console.log(e); } finally { await browser.close(); }
 console.log(`\n${checks - fails.filter(f => !/^page error|^console|^threw/.test(f)).length} / ${checks} checks${fails.length ? ` — FAILED:\n  ${fails.join('\n  ')}` : ' — all green'}`);
 process.exit(fails.length ? 1 : 0);

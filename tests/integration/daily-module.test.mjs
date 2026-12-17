@@ -573,9 +573,9 @@ test('BOARD 2.0 A — DAILY POINTS: the server\'s score → points, the boards, 
   await D('bp-one', { action: 'guess', game: 'password', word: miss }, at + 1800);
   await D('bp-one', { action: 'guess', game: 'password', word: W2 }, at + 2e3);
   const f = await D('bp-one', { action: 'finish', game: 'password', result: { score: 999 } }, at + 3e3);
-  const PTS = dailyPoints('password', 4);
+  const PTS = dailyPoints('password', 4, d);
   assert.equal(f.counted, true); assert.equal(f.score, 4);
-  assert.equal(f.outcome.points, PTS, 'both doors in 4 = 92 (the server\'s own score — the phone\'s claim ignored)');
+  assert.equal(f.outcome.points, PTS, 'both doors in 4 = the day\'s curve (the server\'s own score — the phone\'s claim ignored)');
   const st = await val(`pstats/${me.pid}`);
   assert.deepEqual(st.dp.d[d], { g: { password: PTS }, t: PTS });
   assert.equal(await val(`lb/daily-password/${wk}/${me.pid}`), PTS, 'THIS WEEK on the password board');
@@ -597,7 +597,7 @@ test('BOARD 2.0 A — DAILY POINTS: the server\'s score → points, the boards, 
     const r = (await adminAction('bp-one', { action: 'boardsBackfill', confirm: true }, at + 20e3)).backfill;
     assert.ok(r.done && r.preview.pointsPlayers >= 1, JSON.stringify(r.preview));
     const dp = (await val(`pstats/${me.pid}`)).dp;
-    assert.equal(dp.d[d].g.password, dailyPoints('password', 4));
+    assert.equal(dp.d[d].g.password, dailyPoints('password', 4, d));
     assert.equal(dp.a.t, st.dp.a.t); assert.equal(dp.a.n, 1);
     assert.equal(await val(`lb/daily/${wk}/${me.pid}`), PTS, 'back on the board');
     assert.equal(await val(`pstats/${await pidOf('g-crack')}/dp`), null, 'a non-counting result still earns nothing');

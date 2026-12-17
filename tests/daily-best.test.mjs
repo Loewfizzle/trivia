@@ -3,8 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEST_RULES, BEST_DAILIES, bestCounts, isBetter, bestStep, bestView, bestFromRecords, pointsRaise, jwScore, jwLanes, jwTick, JW_SPAN } from '../js/core/daily-best.js';
-import { dailyPoints, pointsStep, POINTS, JW_TOP, POINTS_FLOOR, POINTS_MAX } from '../js/core/daily-points.js';
+import { dailyPoints as dailyPointsOn, pointsStep, POINTS, JW_TOP, POINTS_FLOOR, POINTS_MAX } from '../js/core/daily-points.js';
 import { DAILIES } from '../js/config.js';
+// (THE RESCORE, Dec 17: these checks pin the OLD curve — still every day's before daily-points.js#RESCORE_DAY; the new one: daily-rescore.test.mjs)
+const dailyPoints = (g, s) => dailyPointsOn(g, s, 'd20261215');
 
 test('every daily has a DAILY BEST rule (plug-and-play: a new row needs its rule)', () => {
   for (const d of DAILIES) assert.ok(BEST_RULES[d.id], `${d.id} has a best rule`);

@@ -3,7 +3,7 @@
 // nothing, THE BACK-FILL's rebuild, and THE SIMULATION (40 bots × 2 weeks → the boards' order = a hand-computed one).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyPoints, POINTS, POINT_DAILIES, POINTS_FLOOR, MIN_DAYS, pointsStep, pointsValues, pointsFromRecords, weekOfDay, averageOf, ALL_TIME_RULE } from '../js/core/daily-points.js';
+import { dailyPoints as dailyPointsOn, POINTS, POINT_DAILIES, POINTS_FLOOR, MIN_DAYS, pointsStep, pointsValues, pointsFromRecords, weekOfDay, averageOf, ALL_TIME_RULE } from '../js/core/daily-points.js';
 import { dailyStep } from '../js/core/progress.js';
 import { overallValues } from '../js/core/overall.js';
 import { boardDef, fmtValue } from '../js/core/boards.js';
@@ -11,6 +11,8 @@ import { dayOf, dayNum, dayStartAt } from '../js/core/streak.js';
 import { weekKey } from '../js/core/week.js';
 import { DAILIES } from '../js/config.js';
 import { simulate } from '../scripts/sim-board.mjs';
+// (THE RESCORE, Dec 17: these checks pin the OLD curve — still every day's before daily-points.js#RESCORE_DAY; the new one: daily-rescore.test.mjs)
+const dailyPoints = (g, s) => dailyPointsOn(g, s, 'd20261215');
 
 const T = ['password', 'coastclear'];
 const at = (day, h = 9) => dayStartAt(day) + (h - 4) * 3600e3;   // (an Eastern hour on that daily-day)

@@ -6,11 +6,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TRIES, triesOf, openOf, usedOf, leftOf, openTry, addLeg, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomFree, roomHold } from '../api/_lib/freefall-tries.js';
 import { ffScore, ffFloors, LEAD_MS, legEnd, HOLDS, tryRules } from '../js/games/freefall/legs.js';
-import { dailyPoints, POINTS, FF_TOP, POINTS_MAX, POINTS_FLOOR } from '../js/core/daily-points.js';
+import { dailyPoints as dailyPointsOn, POINTS, FF_TOP, POINTS_MAX, POINTS_FLOOR } from '../js/core/daily-points.js';
 import { BEST_RULES, isBetter } from '../js/core/daily-best.js';
 import { META } from '../js/games/metas.js';
 import { dailyRow } from '../js/core/daily.js';
 import { ticketState } from '../js/daily/today-logic.js';
+// (THE RESCORE, Dec 17: these checks pin the OLD curve — still every day's before daily-points.js#RESCORE_DAY; the new one: daily-rescore.test.mjs)
+const dailyPoints = (g, s) => dailyPointsOn(g, s, 'd20261215');
 
 const NOW = Date.UTC(2026, 10, 28, 18);
 

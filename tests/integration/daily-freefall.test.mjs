@@ -132,7 +132,7 @@ test('A FULL TRY: start → the log chunks → finish: the SERVER\'s floors = th
   assert.equal(f.try.f, L.floor); assert.equal(f.try.w, L.cause);
   assert.equal(f.counted, true); assert.ok(f.outcome && f.outcome.xp.total > 0, 'the XP, once'); assert.equal(f.left, TRIES - 1);
   assert.equal(f.first, true, 'DAILY BEST: the first ever');
-  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', f.score), 'DAILY POINTS from the one table');
+  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', f.score, s.day), 'DAILY POINTS from the one table');
   assert.equal((await val(`pstats/${pid}/db/freefall`)).s, f.score, 'DAILY BEST = the server-kept best');
   const rec = await val(`dly/freefall/${s.day}/p/${pid}`);
   assert.equal(rec.t[0].f, L.floor); assert.equal(rec.t[0].why, 'fin'); assert.ok(rec.t[0].e);
@@ -167,7 +167,7 @@ test('THREE TRIES ALL DAY: the day COUNTS at try 1\'s finish (the streak, DAILY_
   assert.equal(B.f.raised, true); assert.equal(B.f.score, strong); assert.equal(B.f.from, A.f.score);
   assert.equal(await val(`dly/freefall/${A.s.day}/r/${pid}`), strong, 'the day\'s score = the best try');
   assert.equal(await val(`pstats/${pid}/xp`), xp1, 'no second XP'); assert.deepEqual(await val(`pstats/${pid}/st`), st1.st, 'no second streak step');
-  assert.equal(await val(`pstats/${pid}/dp/d/${A.s.day}/g/freefall`), dailyPoints('freefall', strong), 'the points RAISED to the best try');
+  assert.equal(await val(`pstats/${pid}/dp/d/${A.s.day}/g/freefall`), dailyPoints('freefall', strong, A.s.day), 'the points RAISED to the best try');
   assert.equal((await val(`pstats/${pid}/db/freefall`)).s, strong, 'DAILY BEST raised');
   // DAILY RUNS COUNT ON THE BOARDS (Dec 7): every counted try = a proven run on DEEPEST RUN (freefall-solo) — all time + this week, THE AVERAGE,
   // the board's row — and never a second XP, streak step or counted play
@@ -390,13 +390,13 @@ test('THE HOLD (anti-cheat): a too-perfect try (a tower-reading script) = a NON-
   assert.equal(f2.score, honest, 'the honest try is the day'); assert.equal(f2.counted, true);
   assert.equal(await val(`dly/freefall/${s.day}/r/${pid}`), honest);
   assert.equal(await val(`dly/freefall/${s.day}/x/${pid}`), null, 'off the non-counting list');
-  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', honest), 'the day\'s FULL points');
+  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', honest, s.day), 'the day\'s FULL points');
   assert.equal((await val(`pstats/${pid}/db/freefall`)).s, honest, 'DAILY BEST = the honest try');
   // (THE RELEASE, Nov 29) the held try released: the day = the BEST of the honest tries, it among them — raised, never a second finisher, no XP
   const { heldRelease } = await import('../../api/_lib/held.js'), n0 = await val(`dly/freefall/${s.day}/n`), xp0 = await val(`pstats/${pid}/xp`), best = Math.max(f.try.s, honest);
   const r = await heldRelease(`dly_freefall_${s.day}_${f.try.i}_${pid}`, p2.end + 5000);
   assert.deepEqual([r.day.first, r.day.score], [false, best]); assert.equal(await val(`dly/freefall/${s.day}/r/${pid}`), best); assert.equal(await val(`dly/freefall/${s.day}/n`), n0); assert.equal(await val(`pstats/${pid}/xp`), xp0);
-  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', best)); assert.equal((await val(`pstats/${pid}/db/freefall`)).s, best);
+  assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/freefall`), dailyPoints('freefall', best, s.day)); assert.equal((await val(`pstats/${pid}/db/freefall`)).s, best);
   // (DAILY RUNS COUNT ON THE BOARDS: the RELEASE writes the held try's per-run board row + THE AVERAGE + its cards — ONCE)
   const sb = await val(`pstats/${pid}`);
   assert.equal(sb.b["freefall-solo"].a, Math.max(f.try.f, f2.try.f), `DEEPEST RUN = the best of the honest try (${f2.try.f}) and the released one (${f.try.f} — the judge's floors)`);

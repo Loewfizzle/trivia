@@ -167,7 +167,8 @@ test('IN PLAY? — `today` never closes a try a phone is driving: something land
 });
 
 test('DAILY POINTS (Group 4 — the v12 bots on 30 sealed days, scripts/sim-sideways-daily.mjs): floor 10 · decent ≈ 50 · great ≈ 97 · 82+ = 100 · never fewer for more corners', async () => {
-  const { dailyPoints, SW_TOP, POINT_DAILIES, POINTS_FLOOR } = await import('../js/core/daily-points.js');
+  const { dailyPoints: dailyPointsOn, SW_TOP, POINT_DAILIES, POINTS_FLOOR } = await import('../js/core/daily-points.js');
+  const dailyPoints = (g, sc) => dailyPointsOn(g, sc, 'd20261215');   // (THE RESCORE: the OLD curve — every day before RESCORE_DAY; the new one: daily-rescore.test.mjs)
   const P = c => dailyPoints('sideways', swScore(c, 0));
   assert.equal(P(0), POINTS_FLOOR, 'a crash at once still beats not playing');
   assert.equal(P(39), 50, 'the decent bot\'s day (median 39)'); assert.ok(P(80) >= 95 && P(80) <= 100, `the great bot's day (median 80): ${P(80)}`);
