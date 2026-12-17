@@ -9,6 +9,7 @@ import { gaussBot, BOTS } from '../js/games/highrise/bot.js';
 import { packFrom } from '../js/games/highrise/proof.js';
 import { rngFrom, hashString } from '../js/core/rng.js';
 import { MODES, BEAT, TICK_HZ } from '../js/games/highrise/tuning.js';
+import { markToken } from '../js/games/highrise/held.js';
 import { HOLDS, ROOM_HOLDS, LEGS_MAX, logOf, standAfter, nextHoldTick, judgeHeld, shareOf, hrScore, hrFloors, hrPerfects, hrTick, legsOf, holdsOf, holdsLeft, nextHoldKind, legEnd } from '../js/games/highrise/held.js';
 
 const edges = r => ({ floor: r.floor, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, perfects: r.perfects, streak: r.streak, at: r.at });
@@ -131,8 +132,12 @@ const GO0 = 1_800_000_000_000;
 function legsFor(events, { slow = null, ahead = false, gap = 60_000 } = {}) {
   const rec = { l: {} }, nodes = {};
   let leg = -1, go = 0, t = 0, base = 0, taps = [];
-  const close = () => { if (leg < 0) return; const c = {}; taps.forEach((tk, k) => { const local = tk - t; c[k] = { s: packFrom(taps.map(x => x - t), k, k + 1), at: go + Math.round(local * 1000 / TICK_HZ * (ahead && leg === 0 ? 0.5 : 1)) + 80 + (slow && leg === slow.leg && k >= slow.from ? (k - slow.from + 1) * 9000 : 0) }; }); nodes[leg] = { go, z: legEnd(go, t), c }; };
-  const open = (T, r) => { close(); leg++; t = T; go = GO0 + base; base += gap + 3_000_000; rec.l[leg] = { u: 'u1', go, z: legEnd(go, T), t: T, ...(r ? { r: 1 } : {}) }; taps = []; };
+  const close = (T = null) => { if (leg < 0) return; const c = {}; taps.forEach((tk, k) => { const local = tk - t; c[k] = { s: packFrom(taps.map(x => x - t), k, k + 1), at: go + Math.round(local * 1000 / TICK_HZ * (ahead && leg === 0 ? 0.5 : 1)) + 80 + (slow && leg === slow.leg && k >= slow.from ? (k - slow.from + 1) * 9000 : 0) }; });
+    // (THE SECURITY PASS: a leg with a NEXT one was HELD — the phone's HOLD MARK as its last chunk, stamped 80 ms after the hide (the hold's tick,
+    //  T: the next slab's entry — a beat after the last tap, the tower still standing))
+    if (T != null) { const k = taps.length, mt = T - t, last = k ? c[k - 1].at : go - 1; c[k] = { s: markToken(mt), at: Math.max(last, go + Math.round(mt * 1000 / TICK_HZ * (ahead && leg === 0 ? 0.5 : 1)) + 80) }; }
+    nodes[leg] = { go, z: legEnd(go, t), c }; };
+  const open = (T, r) => { close(T); leg++; t = T; go = GO0 + base; base += gap + 3_000_000; rec.l[leg] = { u: 'u1', go, z: legEnd(go, T), t: T, ...(r ? { r: 1 } : {}) }; taps = []; };
   open(0);
   for (const x of events) { if (typeof x === 'number') taps.push(x); else open(x.t, x.r); }
   close();

@@ -12,6 +12,10 @@
 // THE RECORD (server-only — the rules' default deny) dly/highrise/{day}/p/{pid} = { st, l: { [i]: { u, go, z, t, r? } }, room?: 1 (a free
 //   hold owed), e?: the end (server time), o?: why it ended ('fin' · 'holds' · 'over' · 'gone' · 'close' · 'bad'), f/p/k/w/h/rh/cut/bad
 //   (the judge's answer, written at the finish), + hh/hy/hn/hm (THE HOLD: too perfect for a human — the anti-cheat) }
+// THE SECURITY PASS (Dec 17 — THE SERVER REVIEW's D1 + D6; docs/highrise.md "THE HOLD MARK"): a START on a run in flight is a HOLD only when the open
+// leg ends in the phone's HOLD MARK — landed within 2 s of the hide (FREEFALL's PAUSE GAP), the tower still standing there on the SERVER's taps
+// (held.js#markProblem); anything else ENDS the run where the server last heard it (`o: 'hold'`) — a withheld fatal tap is never "un-happened".
+// THE WRITE BOUND: CHUNKS_MAX chunks a run, CHUNK_CHARS a chunk (held.js#writeBound — the rules too). Both from held.js#MARK_AT (a leg's GO).
 import { ref, val, emulated } from './fb.js';
 import { phoneEnd } from './phone-end.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
@@ -19,10 +23,15 @@ import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
 import { holdFields, setAntiCheat } from './highrise.js';
 import { dropsOf } from '../../js/games/highrise/hold.js';
-import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey, dayRules } from '../../js/games/highrise/held.js';
+import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey, dayRules, MARK_AT, readLeg, markProblem } from '../../js/games/highrise/held.js';
+
+/** THE CUTOVER (held.js#MARK_AT) — the EMULATORS may move it (`HR_MARK_AT` — the E2E proves the rule on today's clock); the live server never */
+export const markAtNow = () => { const v = emulated() && process.env.HR_MARK_AT != null ? Number(process.env.HR_MARK_AT) : NaN; return Number.isFinite(v) ? v : MARK_AT; };
 
 export const GAME = 'highrise';
 const SEEDS = new Map();
+/** THE SECURITY PASS — D6's note: the closed legs' log of an open run, read once a warm instance (progress) — `${day}|${pid}|${legs}|${last GO}` */
+const PREFIX = new Map();
 /** THE DAY: its seed (an HMAC of THE DAILY SECRET — the same for everyone, memoised per warm function; practice never uses it) */
 export async function hrDay(day) {
   if (!SEEDS.has(day)) {
@@ -32,7 +41,7 @@ export async function hrDay(day) {
   }
   return SEEDS.get(day);
 }
-export const forgetHrDays = () => SEEDS.clear();
+export const forgetHrDays = () => { SEEDS.clear(); PREFIX.clear(); };
 
 const base = day => `dly/${GAME}/${day}`;
 /** a leg's proof node (the phone writes here — the uid that opened the leg, its index) */
@@ -126,8 +135,11 @@ export async function startHeld({ pid, uid, day, now, startedAt, today = streakD
   if (day !== today && !legLive(L, node, now)) { await endRun({ pid, day, now, why: 'close' }); return { ended: 'close' }; }
   // THE UNDO GUARD: the open leg closed FIRST — then what the server has is final; a tap the server never got is gone with the hold
   await closeLeg(day, rec, now);
-  const nodes = await nodesOf(day, rec), log = logOf(rec, nodes);
-  if (log.why || log.cut) { await endRun({ pid, day, now, why: 'bad' }); return { ended: 'bad' }; }
+  const nodes = await nodesOf(day, rec), log = logOf(rec, nodes, { seed, rs: dayRules(day), markAt: markAtNow() });
+  // (THE SECURITY PASS — D1: an earlier leg's mark that did not count (never an honest record: START refuses it first) or the open leg's own →
+  //  the run ENDS where the server last heard it — never a hold)
+  if (log.why || (log.cut && log.cut.why !== 'hold')) { await endRun({ pid, day, now, why: 'bad' }); return { ended: 'bad' }; }
+  if (log.cut || log.hold) { await endRun({ pid, day, now, why: 'hold' }); return { ended: 'hold' }; }
   const kind = nextHoldKind(rec), T = nextHoldTick(seed, log.events, dayRules(day));
   if (T == null || !kind) { const why = T == null ? 'over' : 'holds'; await endRun({ pid, day, now, why }); return { ended: why }; }
   const i = legs.length, go = now + LEAD_MS, z = legEnd(go, T, dayRules(day));
@@ -158,6 +170,9 @@ export async function settleHeld({ pid, day, now, force = false, today = streakD
   // (the phone's own end that never reached FINISH: its leg's `e` — never one the SERVER wrote (`x`: a hold's close, mid-resume)
   if (node && Number.isFinite(node.e) && !node.x) return endRun({ pid, day, now, why: 'fin' });
   if (day !== today) return live ? null : endRun({ pid, day, now, why: 'close' });
+  // (THE SECURITY PASS — D1: a quiet open leg from the cutover whose HOLD MARK is missing / late can't come back — its START would end it.
+  //  The cheap half only (the mark + its stamp — the fuse is START's): a leg still in play, or a mark on time, waits for its START)
+  if (!live && L && node && Number(L.go) >= markAtNow()) { const R = readLeg(node.c); if (R && /^(none|after|early|late|ahead|clock)$/.test(markProblem({ L, R }))) return endRun({ pid, day, now, why: 'hold' }); }
   if (live || nextHoldKind(rec)) return null;
   return endRun({ pid, day, now, why: 'gone' });
 }
@@ -167,7 +182,7 @@ async function judged({ record, data, day, pid }) {
   if (record && record.f != null && record.s != null) return record;
   if (emulated()) setAntiCheat((await val('testHrAntiCheat')) !== false);   // (THE ANTI-CHEAT PASS: the emulators' flip — api/report.js says why)
   // (THE ANTI-CHEAT PASS — THE HOLD on the day's run: `hh` + the line it crossed, kept on the record with the judge's answer — every leg's drops)
-  const rules = dayRules(day), nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes, rules, review: (v, events) => holdFields(v, () => dropsOf({ seed: data.seed, mode: 'daily', taps: events, rules })) });
+  const rules = dayRules(day), nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes, rules, markAt: markAtNow(), review: (v, events) => holdFields(v, () => dropsOf({ seed: data.seed, mode: 'daily', taps: events, rules })) });
   await ref(`${base(day)}/p/${pid}`).update(J).catch(e => console.warn('hr judged', e && e.message));
   return { ...record, ...J };
 }
@@ -184,7 +199,7 @@ export async function rejudge({ day, record }) {
   if (!legs.length || legs.some(L => !nodes[L.i])) return [{ i: 0, gone: 1, hh: !!record.hh }];
   if (emulated()) setAntiCheat((await val('testHrAntiCheat')) !== false);
   const { seed } = await hrDay(day), rules = dayRules(day);
-  const J = judgeHeld({ seed, record, nodes, rules, review: (v, events) => holdFields(v, () => dropsOf({ seed, mode: 'daily', taps: events, rules })) });
+  const J = judgeHeld({ seed, record, nodes, rules, markAt: markAtNow(), review: (v, events) => holdFields(v, () => dropsOf({ seed, mode: 'daily', taps: events, rules })) });
   return [{ i: 0, r: { ...J, e: record.e }, hh: !!record.hh, rl: !!record.rl }];
 }
 
@@ -240,7 +255,7 @@ export const HIGHRISE_DAILY = {
   /** DAILY B — SHARE TODAY's inputs (SPOILER-FREE — held.js#shareOf: { f, p, w[], x[], pf[] }) + NEW DAILY BEST from the player's own DAILY BEST */
   async share({ record, data, day, pid }) {
     if (!record || !record.e || !data) return null;
-    const L = logOf(record, await nodesOf(day, record));
+    const L = logOf(record, await nodesOf(day, record), { seed: data.seed, rs: dayRules(day), markAt: markAtNow() });
     const S = L.why ? { f: 0, p: 0, w: [], x: [], pf: [] } : shareOf(data.seed, L.events, dayRules(day));
     const nb = pid ? bestView(await val(`pstats/${pid}/db/${GAME}`), day).newBest : false;
     // (HIGH RISE DAILY B — `c`: how the run ended, THE JUDGE's word (the own card's poster line) — kept on the record by the finish's judge)
@@ -248,13 +263,24 @@ export const HIGHRISE_DAILY = {
   },
   /** HIGH RISE DAILY B — a HELD run's ticket (`today { prog }`): the floor the run stands on in the SERVER's own log (the legs it has — never the
    *  phone's word) + the holds left → { f, left } | null (no run / ended / a refused log) */
+  // (THE SECURITY PASS — D6's note: `today` read EVERY leg of the open run each call — now the CLOSED legs (every leg before the last: final once
+  //  a later one is open) are read + logged ONCE a warm instance (PREFIX), the open leg each call — it is the one that changes)
   async progress({ pid, day }) {
     const record = await val(`${base(day)}/p/${pid}`);
     if (!record || record.e || !record.l) return null;
-    const [data, nodes] = await Promise.all([hrDay(day), nodesOf(day, record)]);
-    const L = logOf(record, nodes);
-    if (L.why || !data) return null;
-    return { f: floorsAfter(data.seed, L.events, dayRules(day)), left: holdsLeft(record) };
+    const legs = legsOf(record), data = await hrDay(day), rs = dayRules(day), opts = { seed: data && data.seed, rs, markAt: markAtNow() };
+    if (!data || !legs.length) return null;
+    const last = legs[legs.length - 1], key = `${day}|${pid}|${legs.length}|${last.go}`;
+    let from = legs.length > 1 ? PREFIX.get(key) : null;
+    if (legs.length > 1 && !from) {
+      const head = { ...record, l: Object.fromEntries(legs.slice(0, -1).map(x => [x.i, record.l[x.i]])) }, P = logOf(head, await nodesOf(day, head), opts);
+      if (P.why || P.cut || P.hold) from = null;   // (a log that ends early: read whole below, as before)
+      else { from = { n: legs.length - 1, events: P.events, legs: P.legs, nc: P.nc }; PREFIX.set(key, from); for (const k of [...PREFIX.keys()].slice(0, -200)) PREFIX.delete(k); }
+    }
+    const nodes = from ? { [last.i]: await val(proofPath(day, last.u, last.i)) } : await nodesOf(day, record);
+    const L = logOf(record, nodes, { ...opts, from });
+    if (L.why) return null;
+    return { f: floorsAfter(data.seed, L.events, rs), left: holdsLeft(record) };
   },
   /** THE DAY'S CLOSE + `today`'s settle gate (settleHeld does the work) */
   abandon: () => null,

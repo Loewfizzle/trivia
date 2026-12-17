@@ -2191,6 +2191,31 @@ test('HIGH RISE DAILY A — the held run\'s leg nodes: own uid, append-only serv
   await assertFails(set(ref(db(null), `${D}/u1/1/c/2`), chunk('1c')), 'signed out: nothing');
 });
 
+// HIGH RISE — THE SECURITY PASS (Dec 17 — D1 + D6; docs/highrise.md "THE HOLD MARK" + "THE WRITE BOUND"): a leg's chunks are bounded — keys
+// 0 … 1999, ≤ 120 characters, a tap ≤ 3 characters — and THE HOLD MARK ('1' + five, the leg's LAST token) rides them; a chunk that is ONLY the
+// mark may land from the leg's opening (a hide in the 3 · 2 · 1: GO − 4 s), a tap never before GO.
+test('HIGH RISE — THE SECURITY PASS: the daily leg\'s chunks bounded (keys 0 … 1999, 120 characters, a tap ≤ 3 characters); THE HOLD MARK last, alone from GO − 4 s', async () => {
+  const D = 'dly/highrise/d20261218/w', t0 = now();
+  await seed({ dly: { highrise: { d20261218: { w: {
+    u1: { 0: { go: t0 - 400_000, z: t0 + 400_000 }, 1: { go: t0 + 2500, z: t0 + 400_000 }, 2: { go: t0 + 9000, z: t0 + 400_000 }, 3: { go: t0 - 400_000, z: t0 + 400_000 }, 4: { go: t0 - 5000, z: t0 + 400_000 } },
+  } } } } });
+  const chunk = s => ({ s, at: serverTimestamp() });
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/0`), chunk('1c.8k.84')), 'taps of up to 2 characters (a floor is never past 292 ticks)');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/1`), chunk('zz9')), 'a 3-character tap (the margin)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/2`), chunk('1zz9')), 'a 4-character tap: never a floor\'s gap');
+  await assertFails(set(ref(db('u1'), `${D}/u1/0/c/2`), chunk(`${'1c.'.repeat(40)}1c`)), '121 characters: past THE WRITE BOUND');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/2`), chunk(`${'1c.'.repeat(39)}1c`)), '119 characters (40 taps): fine');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/0/c/3`), chunk('1c.10002s')), 'THE HOLD MARK as the chunk\'s last token');
+  await assertFails(set(ref(db('u1'), `${D}/u1/3/c/0`), chunk('10002s.1c')), 'a mark is never before a tap in its chunk');
+  await assertFails(set(ref(db('u1'), `${D}/u1/3/c/0`), chunk('20002s')), 'a 6-character token that is not a mark');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/1/c/0`), chunk('100000')), 'a hide in the 3 · 2 · 1: THE HOLD MARK (tick 0) before the GO');
+  await assertFails(set(ref(db('u1'), `${D}/u1/1/c/1`), chunk('1c')), '… a TAP never before the GO');
+  await assertFails(set(ref(db('u1'), `${D}/u1/2/c/0`), chunk('100000')), 'the mark not before the leg\'s opening (GO − 4 s)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/3/c/2000`), chunk('1c')), 'key 2000: past THE WRITE BOUND');
+  await assertSucceeds(set(ref(db('u1'), `${D}/u1/3/c/1999`), chunk('1c')), 'key 1999 (its own clock: 139 s after GO — the hole is the judge\'s)');
+  await assertFails(set(ref(db('u1'), `${D}/u1/4/c/1000`), chunk('1c')), 'THE CHUNK CLOCK still: key 1000 not 5 s after GO');
+});
+
 // THE SIDEWAYS DAILY A — A TRY's PROOF NODE: dly/sideways/{day}/w/{uid}/{try} = { go, z, rs, p, h/{k} (each way back) — server-written at START;
 // c/{i} = { s, at: the SERVER's time } (append-only, SIDEWAYS' packed log), e (the phone's end — once), x (the SERVER's close) }. Own uid only ·
 // nothing before go / after z / once e is set · tries 0 … 2 · a phone never stamps a way back (h), never moves go / z · never read by a phone.

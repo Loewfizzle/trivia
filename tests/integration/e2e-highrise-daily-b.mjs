@@ -23,7 +23,7 @@ import { deleteApp } from 'firebase-admin/app';
 import { openDailies, clearSwitchCache } from '../../api/_lib/dailies.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { DAILIES } from '../../js/config.js';
-import { hrFloors, standAfter, LEAD_MS } from '../../js/games/highrise/held.js';
+import { hrFloors, standAfter, LEAD_MS, markToken } from '../../js/games/highrise/held.js';
 import { dailyAction } from '../../api/daily.js';
 import { stepTo, tap } from '../../js/games/highrise/engine.js';
 import { packFrom } from '../../js/games/highrise/proof.js';
@@ -220,7 +220,9 @@ try {
     await ref(`ppriv/${pid2}/at`).set(WEEK_AGO);
     const at0 = Date.now() - 150_000, st = await dailyAction(uid2, { action: 'start', game: 'highrise' }, at0), run = standAfter(st.run.seed, []), taps = [];
     while (run.floor < 45) { stepTo(run, run.s0); const t = Math.round(run.s0 + run.S / 2); if (!tap(run, t)) break; taps.push(t); }
-    await ref(`${st.run.path}/c`).set(Object.fromEntries(taps.map((t, i) => [i, { s: packFrom(taps, i, i + 1), at: at0 + LEAD_MS + Math.round(t * 1000 / 60) + 150 }])));
+    // (THE SECURITY PASS: the script's page was then HIDDEN — its HOLD MARK, 0.5 s after its last tap, stamped 150 ms later: a hold the server counts)
+    const mt = taps[taps.length - 1] + 30;
+    await ref(`${st.run.path}/c`).set(Object.fromEntries([...taps.map((t, i) => [i, { s: packFrom(taps, i, i + 1), at: at0 + LEAD_MS + Math.round(t * 1000 / 60) + 150 }]), [taps.length, { s: markToken(mt), at: at0 + LEAD_MS + Math.round(mt * 1000 / 60) + 150 }]]));
     await q.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen', tab: 'today' } })));
     await q.evaluate(() => import('/js/daily/today.js').then(m => m.loadToday({ fresh: true })));
     await q.waitForFunction(() => /FLOOR 45 · ONE SHOT/.test((document.querySelector('.dy-ticket[data-id="highrise"]') || {}).innerText || ''), { timeout: 30000 });

@@ -14,7 +14,7 @@ import { SIM } from '../js/games/highrise/matchsim.js';
 import { packFrom, clockProblem, judgeNode, chunkTimes, END_BURST_MS, CLOCK } from '../js/games/highrise/proof.js';
 import { seedOf, matchStart, towerScore, floorOf } from '../js/games/highrise/logic.js';
 import { scoreMatchNode } from '../js/games/highrise/director.js';
-import { judgeHeld, legEnd } from '../js/games/highrise/held.js';
+import { judgeHeld, legEnd, markToken } from '../js/games/highrise/held.js';
 import { judgeRun } from '../js/games/highrise/replay.js';
 import { highriseSolo, highriseMatch, holdFields } from '../api/_lib/highrise.js';
 import { extractMatch, heldNode } from '../js/core/match-report.js';
@@ -152,7 +152,7 @@ test('A MATCH\'s END-BURST: a run that ENDS inside a dropped-signal burst takes 
   assert.deepEqual([c.why, c.taps, c.tick], ['behind', 13, 1400], 'cut at the first tap PLAYED during the silence (past its start + 8 s)');
   assert.equal(clockProblem(go, times(40)), null, 'solo / the daily: the old rule');
   assert.ok(CLOCK.drop === 75000);
-  assert.match(read('js/games/highrise/proof.js'), /clockProblem\(Number\(node\.go\), times, mode === 'match' \? END_BURST_MS : 0\)/); assert.match(read('js/games/highrise/held.js'), /clockProblem\(L\.go, times\)/, 'the daily: the old rule');
+  assert.match(read('js/games/highrise/proof.js'), /clockProblem\(Number\(node\.go\), times, mode === 'match' \? END_BURST_MS : 0\)/); assert.match(read('js/games/highrise/held.js'), /clockProblem\(L\.go, R\.times\)/, 'the daily: the old rule');
   // through the judge: a real match run whose last 25 s arrive in one burst 10 s after a 30 s silence — cut; the same run SOLO is whole; 12 s = whole
   const S = matchStart(CODE, 'mb', { u: { go: GO } }), P = playLog(S.seed, 'match', gaussBot({ sigmaMs: 25, seed: 'burst' })), N = P.taps.length;
   const burst = silence => {
@@ -171,8 +171,9 @@ test('THE DAILY: a script\'s day is HELD (`hh` on the judge\'s answer, holds or 
   const day = (bot, holdAt) => {
     const P = playLog(seed, 'daily', bot, { holdAt }), rec = { st: GO, l: {}, e: 1 }, nodes = {};
     let go = GO, T = 0, i = 0, local = [];
-    const close = () => { nodes[i] = nodeOf(local, go); rec.l[i] = { u: 'u', go, z: legEnd(go, T), t: T }; };
-    for (const x of P.taps) { if (typeof x === 'number') { local.push(x - T); continue; } close(); go += ms(x.t - T) + 60_000; T = x.t; i++; local = []; }
+    // (THE SECURITY PASS: a leg with a next one ends in the phone's HOLD MARK — the hide at the next slab's entry, stamped 250 ms later)
+    const close = H => { nodes[i] = nodeOf(local, go); if (H != null) { const k = local.length; nodes[i].c[k] = { s: markToken(H - T), at: go + ms(H - T) + 250 }; } rec.l[i] = { u: 'u', go, z: legEnd(go, T), t: T }; };
+    for (const x of P.taps) { if (typeof x === 'number') { local.push(x - T); continue; } close(x.t); go += ms(x.t - T) + 60_000; T = x.t; i++; local = []; }
     close();
     return { P, J: judgeHeld({ seed, record: rec, nodes, review }), plain: judgeHeld({ seed, record: rec, nodes }) };
   };

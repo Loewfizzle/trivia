@@ -4,7 +4,11 @@
 // THE RUN = the REAL HIGH RISE stage (stage.js — the night / day look, its sounds, its HUD) in mode 'daily' (THE MOTHERSHIP at floor 200):
 // START → the day's seed + the leg's GO + its tick T + the log the SERVER has (a resume: replayed at once, unheard) → the 3 · 2 · 1 → the slab
 // enters at T. Every tap goes up AT ONCE as its own server-stamped chunk on the leg's node (THE UNDO GUARD: a hold resumes from the last tap
-// the SERVER has — the 3-holds cap is what bounds a tap lost on the way). ONE SHOT — no TRY AGAIN.
+// the SERVER has). ONE SHOT — no TRY AGAIN.
+// THE SECURITY PASS (Dec 17 — D1 THE UN-MISS; docs/highrise.md "THE HOLD MARK"): every hold — hidden, pagehide, ‹ BACK, THE ROOM WINS — LOGS
+// its moment: THE HOLD MARK (held.js#markToken — the hide's local tick) goes up AT ONCE behind the last tap, as the leg's last entry. The
+// server holds the run only when that mark landed within 2 s (FREEFALL's PAUSE GAP) with the tower still standing there; else the START
+// says the run ENDED (`ended: 'hold'`) and the end card says why — a miss the phone saw always stands.
 // THE HELD RUN: hidden / refreshed / killed with a hold left = the run HELD (the clock stops; nothing ends) → back on screen: the queued chunk
 // a moment to land, then START again = a hold (the slab that was swinging enters again at its entry after a 3 · 2 · 1). No hold left: a hide
 // ENDS the run (`e`, FINISH with keepalive). Leaving with the back button = a hold (the ticket says RESUME). THE ROOM WINS = a FREE hold.
@@ -23,9 +27,8 @@ import { placeLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-log
 import { stampSvg } from '../../daily/ticket-art.js';
 import { END_WORDS } from './logic.js';
 import { createProofWriter } from '../kit/proof-writer.js';
-import { CLOCK } from './proof.js';
 import { TICK_HZ } from './tuning.js';
-import { HOLDS, hrFloors, hrPerfects } from './held.js';
+import { HOLDS, hrFloors, hrPerfects, markToken, CHUNKS_MAX, CHUNK_CHARS } from './held.js';
 import { layersOpen } from '../../ui/layers.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
@@ -45,6 +48,8 @@ export const LAND_WAIT_MS = 1500;
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
 const floorsOf = f => `${f} ${f === 1 ? 'FLOOR' : 'FLOORS'}`;
 const holdsLine = n => (n <= 0 ? 'NO HOLDS LEFT — HIDING THE APP ENDS THE RUN' : `${n} ${n === 1 ? 'HOLD' : 'HOLDS'} LEFT`);
+/** the end card's line when the server could not count a hold (THE SECURITY PASS — FREEFALL's NOT PAUSED, HIGH RISE's word) */
+export const NOT_HELD = 'NOT HELD — THE RUN ENDED WHEN YOU LEFT';
 
 /** the run's shell (one player, ONE SHOT — the run's own course comes from START) */
 export const daily = {
@@ -66,13 +71,19 @@ export function createView() {
   const perfOf = srv => performance.now() - (serverNow() - srv);
   const playing = () => state === 'live' || state === 'count' || state === 'held' || state === 'starting';
 
-  // ---- THE CHUNKS: every tap at once (pipe — one connection keeps them in order), its LOCAL tick (the leg's tick 0 = T)
+  // ---- THE CHUNKS: every tap at once (pipe — one connection keeps them in order), its LOCAL tick (the leg's tick 0 = T) — and THE HOLD MARK,
+  //      the leg's last entry once the run is held (`leg.mark` — the hide's local tick)
   function newWriter() {
-    const taps = () => (S ? S.taps() : []);
+    const L = leg, taps = () => (S ? S.taps() : []), nTaps = () => Math.max(0, taps().length - L.base);
     return createProofWriter({
-      count: () => Math.max(0, taps().length - leg.base),
-      pack: (a, b) => { const t = taps(); let s = '', p = a > 0 ? t[leg.base + a - 1] - leg.T : 0; for (let i = a; i < b; i++) { const v = t[leg.base + i] - leg.T; s += (i > a ? '.' : '') + (v - p).toString(36); p = v; } return s; },
-      entriesOf: () => -1, chunkMax: CLOCK.chunkMax, chunks: CLOCK.chunks, flushMs: () => 0, pipe: true,   // (ENDLESS: a leg holds 10,000 chunks — the rules' `$i` ≤ 9999, re-published Dec 2)
+      count: () => nTaps() + (L.mark != null ? 1 : 0),
+      pack: (a, b) => {
+        const t = taps(), n = nTaps();
+        let s = '', p = a > 0 && a <= n ? t[L.base + a - 1] - L.T : 0;
+        for (let i = a; i < b; i++) { if (i >= n) { s += (i > a ? '.' : '') + markToken(L.mark); continue; } const v = t[L.base + i] - L.T; s += (i > a ? '.' : '') + (v - p).toString(36); p = v; }
+        return s;
+      },
+      entriesOf: () => -1, chunkMax: CHUNK_CHARS, chunks: CHUNKS_MAX, flushMs: () => 0, pipe: true,   // (THE SECURITY PASS — THE WRITE BOUND: held.js; the rules' own)
       io: {
         now: () => performance.now(), timer: (fn, ms) => setTimeout(fn, ms),
         chunk: (i, s) => { const path = leg.path; expectRefusal(`${path}/c`, 'highrise daily: a chunk after the leg closed (a hold / the end)', 30_000, 'late-proof'); return (lastChunk = dbSet(dbRef(`${path}/c/${i}`), { s, at: serverTimestamp() })); },
@@ -127,11 +138,18 @@ export function createView() {
   const T2ms = t => (t * 1000) / TICK_HZ;
 
   // ---- THE HELD RUN
-  /** hidden / leaving: a hold left → HELD (the clock stops; the chunks so far go up now) · none → the run ENDS here */
+  /** THE HOLD MARK (THE SECURITY PASS): the moment the run is held, on the leg's own clock (its LOCAL tick — 0 in the 3 · 2 · 1; never before
+   *  the leg's last tap), logged once — the writer sends it behind the taps (`W.flush(true)` right after) */
+  function markNow() {
+    if (!leg || leg.mark != null) return;
+    const t = S ? S.taps() : [], lastLocal = t.length > leg.base ? t[t.length - 1] - leg.T : 0;
+    leg.mark = Math.max(0, lastLocal, Math.floor((serverNow() - leg.go) * TICK_HZ / 1000));
+  }
+  /** hidden / leaving: a hold left → HELD (the clock stops; the chunks so far + THE HOLD MARK go up now) · none → the run ENDS here */
   function away(why) {
     if (!S || (state !== 'live' && state !== 'count')) return;
+    if (leg && leg.left > 0) { S.hold(true); markNow(); if (W) W.flush(true); state = 'held'; cancelAnimationFrame(countRaf); if (countEl) countEl.textContent = ''; return; }
     if (W) W.flush(true);
-    if (leg && leg.left > 0) { state = 'held'; S.hold(true); cancelAnimationFrame(countRaf); if (countEl) countEl.textContent = ''; return; }
     endRun(why);
   }
   /** back on screen: the last chunk a moment to land, then START again (a hold — the server picks the slab's entry from what it has) */
@@ -192,6 +210,7 @@ export function createView() {
     const score = r && r.score != null ? r.score : null, f = score != null ? hrFloors(score) : 0;
     C.big.textContent = floorsOf(f);
     C.el.dataset.floors = String(f); C.el.dataset.perfects = String(score != null ? hrPerfects(score) : 0); if (why) C.el.dataset.ended = why;
+    if (why === 'hold' && C.cause) { C.cause.textContent = NOT_HELD; C.cause.hidden = false; }   // (THE SECURITY PASS: the hold the server could not count)
     const gold = !!(r && r.newBest && r.best && r.best.day === r.day);
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     const bestS = r && r.best && r.best.s != null ? r.best.s : score;
@@ -256,19 +275,20 @@ export function createView() {
     playing,
     left: () => (leg ? leg.left : HOLDS),
     /** THE ROOM WINS (js/screens/daily.js — its pause call tells the server: a FREE hold): the run is held here at once */
-    roomWon() { if (state === 'live' || state === 'count') { if (W) W.flush(true); state = 'held'; if (S) S.hold(true); roomHeld = true; return W ? W.settled() : null; } return null; },   // (→ the screens' call waits for it: THE BOOT HANG PASS)
+    roomWon() { if (state === 'live' || state === 'count') { if (S) S.hold(true); markNow(); if (W) W.flush(true); state = 'held'; roomHeld = true; return W ? W.settled() : null; } return null; },   // (THE SECURITY PASS: a FREE hold is logged too — THE HOLD MARK)   // (→ the screens' call waits for it: THE BOOT HANG PASS)
     unmount() {
       document.removeEventListener('visibilitychange', onVis);
       removeEventListener('pagehide', onHide);
       // (leaving mid-run: with a hold left (or THE ROOM WINS' free one) the run is HELD — the ticket says RESUME; none left → it ENDS here)
-      if (!roomHeld && (state === 'live' || state === 'count')) { if (leg && leg.left > 0) { if (W) W.flush(true); } else endRun('leave'); }
+      if (!roomHeld && (state === 'live' || state === 'count')) { if (leg && leg.left > 0) { if (S) S.hold(true); markNow(); if (W) W.flush(true); } else endRun('leave'); }
       gone = true;
       cancelAnimationFrame(countRaf);
       if (offToday) offToday();
       try { if (S) S.destroy ? S.destroy() : S.stop(); } catch { /* fine */ }
       S = null;
       if (host) host.remove();
-      if (wanted) { release(WANT); wanted = false; }
+      // (the socket a moment longer: THE HOLD MARK / the end just sent must land — THE PARKED DATABASE; FREEFALL's)
+      if (wanted) { wanted = false; setTimeout(() => release(WANT), 4000); }
     },
   };
 }

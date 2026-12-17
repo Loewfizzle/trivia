@@ -30,7 +30,7 @@ import { createRun, stepTo, tap, hold, isOver, resultOf, endBy } from '../../js/
 import { gaussBot } from '../../js/games/highrise/bot.js';
 import { packFrom } from '../../js/games/highrise/proof.js';
 import { TICK_HZ } from '../../js/games/highrise/tuning.js';
-import { LEAD_MS, HOLDS, standAfter, hrScore, hrFloors, legEnd, dayRules, ENDLESS_DAY } from '../../js/games/highrise/held.js';
+import { LEAD_MS, HOLDS, standAfter, hrScore, hrFloors, legEnd, dayRules, ENDLESS_DAY, MARK_AT, markToken, GRANT_MS, CHUNKS_MAX } from '../../js/games/highrise/held.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
 import { towerScore } from '../../js/games/highrise/logic.js';
 
@@ -71,7 +71,15 @@ async function playLeg(answer, { sigma = 25, floors = Infinity, lose = false, la
   send.forEach((t, k) => { patch[`${path}/c/${k}`] = { s: packFrom(send.map(x => x - T), k, k + 1), at: go + Math.round(msOf(t - T) * warp) + lag }; });
   if (Object.keys(patch).length) await ref('/').update(patch);
   const last = taps.length ? taps[taps.length - 1] : T;
-  return { run, taps, end: go + msOf(last - T) + lag + 50, endAll: go + msOf((isOver(run) ? run.end : last) - T) + lag + 400 };
+  return { run, taps, sent: send.length, end: go + msOf(last - T) + lag + 50, endAll: go + msOf((isOver(run) ? run.end : last) - T) + lag + 400 };
+}
+/** THE SECURITY PASS — the phone's HOLD MARK on a leg (after the `sent` chunks playLeg wrote): the hide `hideMs` after the leg's last tap (its
+ *  local tick), the mark's chunk stamped `lag` ms after the hide. `tick` = a hide tick of its own (local). → { at (the hide's server time), t } */
+async function markLeg(answer, p, { hideMs = 400, lag = 150, tick = null } = {}) {
+  const { go, t: T, path } = answer.run, last = p.taps.length ? p.taps[p.sent - 1] - T : 0;
+  const t = tick != null ? tick : Math.max(0, last + Math.round(hideMs * TICK_HZ / 1000));
+  await ref(`${path}/c/${p.sent}`).set({ s: markToken(t), at: go + msOf(t) + lag });
+  return { at: go + msOf(t) + lag, t };
 }
 /** the phone's end of a leg: `e` = the server's time (the rules: once, inside the leg's window) */
 const writeEnd = (path, at) => ref(`${path}/e`).set(at);
@@ -379,4 +387,133 @@ test('THE RECOUNT (HIGH RISE): the one run re-judged from its legs → TALLEST T
   assert.deepEqual([now1.b['highrise-solo'], now1.av, now1.xp, now1.st, now1.cp], [keep.b['highrise-solo'], keep.av, keep.xp, keep.st, keep.cp], 'the same board + average the finish wrote — no XP, streak or play');
   const r2 = await recountChunk({ now: NOW + 3 * 86_400_000 + 60e3, budgetMs: 60e3 });
   assert.equal(r2.counts.highrise.credited, 0); assert.deepEqual(await val(`pstats/${pid}`), now1);
+});
+
+// ================================================================ HIGH RISE — THE SECURITY PASS (Dec 17 — D1 THE UN-MISS + D6 THE WRITE BOUND)
+// A clock AFTER the cutover (held.js#MARK_AT — a FIXED test clock: TESTS ARE NEVER DATE-BOUND): Mon Dec 21 2026, noon New York.
+const SEC = Date.UTC(2026, 11, 21, 17, 0, 0);
+test('THE SECURITY PASS — the clock: SEC is past THE CUTOVER (MARK_AT), the tests above before it (their runs read as they always were)', () => {
+  assert.ok(SEC > MARK_AT && NOW < MARK_AT);
+});
+/** a tap that ENDS the run from where the log stands (the review's probe: the engine is public) → its tick */
+function fatalTick(seed, events, rs) {
+  const at = standAfter(seed, events, rs); stepTo(at, at.s0);
+  for (let t = at.s0 + 1; t < at.s0 + 400; t++) { const c = standAfter(seed, events, rs); stepTo(c, c.s0); if (tap(c, t) && isOver(c)) return t; }
+  return null;
+}
+
+test('THE SECURITY PASS — D1 THE UN-MISS (the review\'s v3-hr-undo, in-process): a FATAL tap withheld, the page re-opened 0.3 s later → the run ENDS where the server last heard it — 6 floors, counted as 6 (red before: 3 misses undone, 18 floors)', async () => {
+  const uid = 'hs-und'; await ensure(uid, 'HsUndo');
+  const pid = await pidOf(uid);
+  const s = await D(uid, { action: 'start', game: 'highrise' }, SEC);
+  assert.equal(s.run.rs, dayRules(s.day));
+  const p = await playLeg(s, { floors: 6, sigma: 22, botSeed: 'bob0' });
+  assert.equal(p.run.floor, 6);
+  const ft = fatalTick(s.run.seed, p.taps, s.run.rs), dead = standAfter(s.run.seed, p.taps, s.run.rs);
+  stepTo(dead, dead.s0); tap(dead, ft);
+  assert.ok(isOver(dead), 'the withheld tap ends the run on the phone');
+  const again = await D(uid, { action: 'start', game: 'highrise' }, s.run.go + msOf(ft - s.run.t) + 300);
+  assert.equal(again.run, null, 'no RESUME: the miss stands');
+  assert.equal(again.ended, 'hold');
+  const rec = await val(`dly/highrise/${s.day}/p/${pid}`);
+  assert.deepEqual([rec.f, rec.o, rec.h], [6, 'hold', 0], 'the run ENDED at floor 6 — no hold spent');
+  assert.equal(hrFloors(again.done), 6); assert.equal(again.fin.counted, true, 'counted as 6');
+  const third = await D(uid, { action: 'start', game: 'highrise' }, s.run.go + 120e3);
+  assert.equal(third.run, null); assert.equal(third.done, again.done, 'ONE SHOT: the day\'s score');
+});
+
+test('THE SECURITY PASS — HONEST HOLDS still resume: the mark landed 0.15 – 1.9 s after the hide → a hold (3 of them, the slab from its entry), the floors = the phone\'s; a 4th hide ENDS it as before', async () => {
+  const uid = 'hs-hon'; await ensure(uid, 'HsHonest');
+  const pid = await pidOf(uid);
+  let s = await D(uid, { action: 'start', game: 'highrise' }, SEC + 10e3), p = await playLeg(s, { floors: 9, botSeed: 'hon' });
+  const all = [...p.taps];
+  for (const [h, lag] of [[1, 150], [2, 1200], [3, GRANT_MS - 100]]) {
+    const m = await markLeg(s, p, { hideMs: 300 + 200 * h, lag });
+    const r = await D(uid, { action: 'start', game: 'highrise' }, m.at + 30e3);
+    assert.ok(r.run, `hold ${h} (the mark ${lag} ms after the hide): RESUMED (${JSON.stringify({ ended: r.ended })})`);
+    assert.equal(r.run.leg, h); assert.equal(r.run.left, HOLDS - h);
+    assert.equal(r.run.t, standAfter(r.run.seed, r.run.ev, r.run.rs).s0, 'the slab that was swinging enters at its own entry');
+    assert.equal(r.run.ev.filter(x => typeof x === 'number').length, all.length, 'every tap the server had');
+    s = r; p = await playLeg(s, { floors: 6, botSeed: 'hon' }); all.push(...p.taps);
+  }
+  const m4 = await markLeg(s, p, { hideMs: 500 });
+  const r4 = await D(uid, { action: 'start', game: 'highrise' }, m4.at + 20e3);
+  assert.equal(r4.run, null); assert.equal(r4.ended, 'holds', 'no hold left: the run ENDED (as it always did)');
+  const rec = await val(`dly/highrise/${s.day}/p/${pid}`);
+  const phone = createRun({ seed: s.run.seed, mode: 'daily', rules: s.run.rs });
+  for (const x of [...s.run.ev, ...p.taps]) { if (typeof x === 'number') tap(phone, x); else hold(phone, x.t, !!x.r); }
+  stepTo(phone, endBy(phone, phone.t));
+  assert.deepEqual([rec.f, rec.h, rec.o], [phone.floor, HOLDS, 'holds'], `the server's floors = the phone's (${phone.floor})`);
+});
+
+test('THE SECURITY PASS — a hold that does NOT count ENDS the run: no mark (a killed page) · the mark LATE (2.5 s — THE PAUSE GAP) · a forged mark past THE FUSE · taps after the mark · a mark AHEAD of the clock', async () => {
+  const cases = [
+    ['none', async () => null],
+    ['late', (s, p) => markLeg(s, p, { hideMs: 300, lag: GRANT_MS + 500 })],
+    ['fuse', (s, p) => markLeg(s, p, { hideMs: 9000 })],           // (9 s after the last tap: the slab fell by its fuse long before)
+    ['ahead', (s, p) => markLeg(s, p, { hideMs: 300, lag: -3500 })],
+    ['after', async (s, p) => { const m = await markLeg(s, p, { hideMs: 200 }); await ref(`${s.run.path}/c/${p.sent + 1}`).set({ s: '9', at: m.at + 200 }); return m; }],
+  ];
+  for (const [i, [why, mark]] of cases.entries()) {
+    const uid = `hs-no${i}`; await ensure(uid, `HsNo${i}`);
+    const pid = await pidOf(uid);
+    const s = await D(uid, { action: 'start', game: 'highrise' }, SEC + 100e3 + i * 1000), p = await playLeg(s, { floors: 5, botSeed: `no${i}` });
+    await mark(s, p);
+    const r = await D(uid, { action: 'start', game: 'highrise' }, s.run.go + 60e3);
+    assert.equal(r.run, null, `${why}: no RESUME`); assert.equal(r.ended, 'hold', why);
+    const rec = await val(`dly/highrise/${s.day}/p/${pid}`);
+    assert.equal(rec.h, 0, `${why}: no hold spent`); assert.ok(rec.f >= 5 || why === 'after', `${why}: scored where the server last heard it (${rec.f})`);
+    if (why !== 'after') assert.equal(rec.f, p.run.floor, `${why}: the floors the server had`);
+  }
+});
+
+test('THE SECURITY PASS — THE ROOM WINS\' FREE hold is gated the same (a free hold can not undo a miss) · a hide in the 3 · 2 · 1 (the mark at tick 0, before the GO) holds, the slab where it was · `today` ends a quiet unmarked leg, never a marked one', async () => {
+  // THE ROOM WINS: the room really started a game — the free hold is owed; the START then asks for the mark like any hold
+  for (const marked of [false, true]) {
+    const uid = `hs-rw${marked ? 1 : 0}`; await ensure(uid, `HsRoom${marked ? 1 : 0}`);
+    const pid = await pidOf(uid), host = `hs-rwh${marked ? 1 : 0}`; await ensure(host, `HsRoomH${marked ? 1 : 0}`);
+    const s = await D(uid, { action: 'start', game: 'highrise' }, SEC + 200e3), p = await playLeg(s, { floors: 4, botSeed: `rw${marked}` });
+    const code = marked ? 'HSRB' : 'HSRA';
+    await ref(`rooms/${code}`).set({ meta: { hostId: host, status: 'playing', go: { at: p.end + 150, m: `m${code}`, g: 'overclock' } }, players: { [uid]: { name: 'A', pid }, [host]: { name: 'H', pid: await pidOf(host) } } });
+    if (marked) await markLeg(s, p, { hideMs: 250 });
+    const r = await D(uid, { action: 'pause', game: 'highrise', day: s.day, room: code }, p.end + 200);
+    assert.equal(r.held, 1, 'the free hold owed');
+    const back = await D(uid, { action: 'start', game: 'highrise' }, p.end + 90e3);
+    if (marked) { assert.equal(back.run.leg, 1); assert.equal(back.run.room, 1); assert.equal(back.run.left, HOLDS, 'the free hold, none of the 3'); }
+    else { assert.equal(back.run, null, 'no mark: the free hold never revives it'); assert.equal(back.ended, 'hold'); }
+  }
+  // a hide in the 3 · 2 · 1: nothing played — the mark at tick 0 lands BEFORE the GO (the rules take it from the leg's opening)
+  const c = 'hs-cnt'; await ensure(c, 'HsCount');
+  const sc = await D(c, { action: 'start', game: 'highrise' }, SEC + 300e3), pc = await playLeg(sc, { floors: 3, botSeed: 'cnt' });
+  const m = await markLeg(sc, pc, { hideMs: 300 });
+  const r1 = await D(c, { action: 'start', game: 'highrise' }, m.at + 10e3);
+  await ref(`${r1.run.path}/c/0`).set({ s: markToken(0), at: r1.run.go - 2000 });
+  const r2 = await D(c, { action: 'start', game: 'highrise' }, r1.run.go + 120e3);
+  assert.ok(r2.run, 'hidden in the 3 · 2 · 1 — held'); assert.equal(r2.run.leg, 2); assert.equal(r2.run.t, r1.run.t, 'the slab where it was');
+  // `today`: a quiet leg with NO mark can't come back — ended + scored; a marked one waits for its START
+  const q = 'hs-qui'; await ensure(q, 'HsQuiet');
+  const sq = await D(q, { action: 'start', game: 'highrise' }, SEC + 400e3), pq = await playLeg(sq, { floors: 7, botSeed: 'qui' });
+  const tq = await D(q, { action: 'today' }, pq.end + 60e3);
+  assert.equal(hrFloors(tq.mine.highrise), pq.run.floor, '`today`: the unmarked quiet leg ended at its last server tap');
+  const w = 'hs-wai'; await ensure(w, 'HsWait');
+  const sw = await D(w, { action: 'start', game: 'highrise' }, SEC + 500e3), pw = await playLeg(sw, { floors: 7, botSeed: 'wai' });
+  const mw = await markLeg(sw, pw, { hideMs: 300 });
+  const tw = await D(w, { action: 'today' }, mw.at + 60e3);
+  assert.equal(tw.mine.highrise, undefined, 'a marked leg: RESUME on the ticket'); assert.equal(tw.started.highrise, true);
+  assert.equal(tw.prog && tw.prog.highrise && tw.prog.highrise.f, pw.run.floor, 'its ticket\'s floor = the server\'s log');
+});
+
+test('THE SECURITY PASS — D6 THE WRITE BOUND: a run past CHUNKS_MAX chunks (its legs together) or a chunk past CHUNK_CHARS is refused — no tower; a run AT the bound counts', async () => {
+  for (const [i, over] of [[0, 'keys'], [1, 'long'], [2, '']]) {
+    const uid = `hs-cap${i}`; await ensure(uid, `HsCap${i}`);
+    const pid = await pidOf(uid);
+    const s = await D(uid, { action: 'start', game: 'highrise' }, SEC + 600e3 + i * 1000), p = await playLeg(s, { floors: 5, botSeed: `cap${i}` });
+    if (over === 'keys') await ref(`${s.run.path}/c/${CHUNKS_MAX}`).set({ s: '9', at: p.end + 10 });   // (an admin write — the rules refuse it anyway)
+    if (over === 'long') await ref(`${s.run.path}/c/${p.sent}`).set({ s: `${'1c.'.repeat(40)}1c`, at: p.end + 10 });
+    await writeEnd(s.run.path, p.endAll);
+    const fin = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 2000);
+    const rec = await val(`dly/highrise/${s.day}/p/${pid}`);
+    if (over) { assert.equal(hrFloors(fin.score), 0, `${over}: no tower`); assert.equal(rec.bad, over === 'keys' ? 'too many chunks' : 'chunk too long'); }
+    else assert.equal(rec.f, p.run.floor, 'inside the bound: counted');
+  }
 });

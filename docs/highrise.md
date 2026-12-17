@@ -1207,6 +1207,44 @@ START that finds ANOTHER profile's node at its path ENDS that run and JUDGES it 
 path (`api/_lib/highrise-daily.js#takeNode`); the judge refuses a node whose GO is not its leg's (`held.js#logOf` — 'other leg'). JAYWALK's
 daily: the same (another profile's open try closed first; never judged on the other's node). `daily-highrise.test.mjs` "S5".
 
+### THE HOLD MARK (THE SECURITY PASS, Dec 17 — THE SERVER REVIEW's D1 "THE UN-MISS"; the owner's words: `docs/games/plan.md` "HIGH RISE — THE SECURITY PASS"; the pass log `docs/games/passes/highrise-security.md`)
+A miss the phone saw must stand: a hold / resume is never an undo. Before, ANY START on a run in flight closed the open leg and resumed from the
+last tap the server had — a fatal tap held back offline (airplane mode → miss → the tab closed → re-opened) simply never happened (the review's
+probe: 3 misses undone, 18 floors instead of 6). FREEFALL's PAUSE GAP, HIGH RISE's way:
+- **THE MARK** (`held.js#markToken`): the phone LOGS every hold — hidden, pagehide, ‹ BACK, THE ROOM WINS — as its leg's LAST entry: ONE token,
+  `36^5 + the hide's LOCAL tick` in base 36 ('1' + five characters; a tap's gap is never past two). `daily-run.js#markNow` (the tick on the
+  server's clock, never before the leg's last tap, 0 in the 3 · 2 · 1) → `W.flush(true)` sends it behind the taps (the writer's `count` + 1).
+- **IT COUNTS** (`held.js#markProblem`) only as the leg's last entry, stamped ≤ `GRANT_MS` (2,000 ms — FREEFALL's) after the hide on the leg's
+  clock, not ahead of it (a tick-0 mark from the leg's opening: GO − 4 s), AND with the tower still STANDING at that tick on the SERVER's taps
+  (`fuse` — the server's log stepped to the hide: a withheld fatal tap's run is over by its fuse; this is what makes the gap mean anything).
+- **ELSE THE RUN ENDS** where the server last heard it: START answers `ended: 'hold'` (the record's `o`; no hold spent; the judge plays the
+  server's taps, the fuse ends it) and the end card says NOT HELD — THE RUN ENDED WHEN YOU LEFT. `logOf` CUTS a run at any earlier leg whose
+  mark did not count (never an honest record); its `hold` = the last leg's verdict. THE ROOM WINS' free hold: the same gate. `today` (settle)
+  ends a quiet open leg whose mark is missing / late; a marked one waits for its START.
+- **THE CUTOVER** — ONE constant `held.js#MARK_AT` (Fri Dec 18 2026, 4 am New York — by a leg's GO): before it a leg reads as it always did. The
+  emulators may move it (`HR_MARK_AT`, `highrise-daily.js#markAtNow`, `emulated()` only).
+- **THE RULES-LAG:** the mark rides the chunks the published rules already take; only a mark-only chunk BEFORE the GO (a hide in the 3 · 2 · 1)
+  needs the Dec 17 rules — refused before, the writer sends it again (at the GO, where the page's timers run).
+- **SOLO + MATCH** have no hold — the clock never stops: a withheld miss ends by THE FUSE at the server's last tap; a page that "goes on" past it
+  has no tower at all (`highrise-security.test.mjs`).
+- Tests: `tests/highrise-security.test.mjs` (the pure half) · `tests/integration/daily-highrise.test.mjs` "THE SECURITY PASS" (the /api half,
+  a fixed clock past THE CUTOVER) · `tests/integration/e2e-highrise-hold.mjs` (REAL pages — Chromium 1× / 4× / 6× CPU + WebKit: every honest
+  hold counted, the mark 8–84 ms after the hide; THE THUMB'S UNDO ended) · `me\v3-hr-undo.mjs` (the review's probe: floors 6).
+
+### THE WRITE BOUND (THE SECURITY PASS — D6; FREEFALL's CAP, HIGH RISE's numbers)
+A daily run takes at most `held.js#CHUNKS_MAX` = 2,000 chunks (its legs counted WHOLE), each ≤ `CHUNK_CHARS` = 120 characters, a tap ≤ 3, the
+mark '1' + five as the chunk's last token — in `database.rules.json` (`dly/highrise/$day/w/$uid/$leg/c/$i`: keys 0 … 1999) AND the judge
+(`held.js#writeBound`, before anything is unpacked: over = the run refused, `bad`). Measured against THE CEILING: one tap = one floor or the end,
+one chunk a tap at the slowest → 1,501 taps + 6 marks = 1,507 at the worst (a 33 % margin); the widest gap 292 ticks ("84"); the oracle's best
+of 200 seeds 676 floors; the bots 1.003 – 1.033 taps a floor. From THE CUTOVER (`MARK_AT`); a stored run replays as before. `today`'s ticket
+floor (`progress`) reads the CLOSED legs once a warm instance (`PREFIX`), the open leg each call.
+
+### THE WAKE WITHOUT FRAMES (THE SECURITY PASS, GROUP 0 — FREEFALL's, Dec 16: `docs/freefall.md` "THE WAKE WITHOUT FRAMES")
+`stage.js#advance(now, gap)` is the run's whole step (the tick, `stepTo`, the events + sounds, the chunks `o.onFrame`, the end `o.onOver`, the end
+card) — the frame's AND the timer's (`wakeTick` every `WAKE_EVERY_MS` 125 ms once no frame came for `NOFRAME_MS` 250 ms; `gap` −1: its batch read
+at once, its chunks at once); `pictureOf` = the frame's picture half. Back on screen / `pageshow` / `focus` catch up at once. A podium re-scored
+from a mirror with none of the match's nodes keeps the host's (`director.js#rescoredNow` — FREEFALL's `hasNodes`). `highrise-play.mjs --wake`.
+
 ## THE PERSONAL-BEST CARD (THE GARDEN PARTY PASS, Nov 21 — the owner's add-on, 11:16 pm; docs/harbor/passes/garden-party.md "GROUP 5")
 A run that is a NEW PERSONAL BEST — the SERVER's answer for that match (`profile/queue.js` outcome `pbs`, the same the end card's NEW BEST reads:
 JAYWALK any `jaywalk-solo` PB · HIGH RISE only a best BEATEN, `prev` > 0 — `kit/share-run.js#pbFrom`) — shares a card whose big number is in THE
