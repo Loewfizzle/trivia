@@ -95,7 +95,7 @@ function landing(run, L, ev) {
     run.fl = 'bounce'; run.pl = L; run.nl = L + R.bounce;
     if (saved) { run.saves++; if (ev) ev.push({ e: 'bounce', floor: f, slice: s, red: true, t: L }); }
     else if (ev) ev.push({ e: 'bounce', floor: f, slice: s, t: L });
-    if (C && f > C.from && ev) ev.push({ e: 'crack', floor: f, t: L });   // (the 1st bounce: the floor glows cracked — the next one breaks it)
+    if (C && f > C.from && ev) ev.push(C.hits > 2 ? { e: 'crack', floor: f, t: L, n: run.fb } : { e: 'crack', floor: f, t: L });   // (the 1st bounce: the floor glows cracked — the next one breaks it · MAGMA B's 3-bounce row: `n` = which crack, 1 · 2)
     return;
   }
   // the floor is PASSED

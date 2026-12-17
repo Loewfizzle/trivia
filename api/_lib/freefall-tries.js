@@ -26,7 +26,7 @@ export const lastLeg = tr => { const L = legsOf(tr); return L.length ? L[L.lengt
 /**
  * START a NEW try (inside the record's transaction) — refused while one is open (the caller resumes or closes it first) or once all three are
  * used. Its leg 0: tick 0 at GO = now + LEAD_MS (the 3 · 2 · 1). Its rule set (`rs`): the DAY's — `dayAt` = the day's 4 am line (MAGMA A:
- * legs.js#newTryRules — 'deep' before MAGMA_DAILY_AT, 'magma' from it). → { record, i, go, z } | { refused: 'open' | 'no_tries' }
+ * legs.js#newTryRules — 'deep' before MAGMA_DAILY_AT, 'magma2' (MAGMA B) from it). → { record, i, go, z } | { refused: 'open' | 'no_tries' }
  */
 export function openTry(rec0, { uid, now, startedAt, dayAt }) {
   const rec = rec0 && typeof rec0 === 'object' ? rec0 : { st: startedAt || now, n: 0, t: {} };

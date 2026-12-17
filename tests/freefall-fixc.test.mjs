@@ -35,7 +35,7 @@ const nodeOfBot = (B, S, lagMs = 0, go = S.g0) => ({ go, rs: S.rs, c: Object.fro
 test('S3 THE HOLD: no sim bot is ever held (4 bots × solo + match × 30 seeds); the scripts always are', () => {
   assert.deepEqual(FF_HOLD, { bestRun: 40, from: 100, rate: 0.3, slam: 5 });   // (MAGMA A: + the slam's floors — the lines count the player's OWN floors)
   // (FREEFALL ENDLESS: both rows, every mode — the deep row's match + daily fall past floor 200 now: the line still holds no honest run there)
-  for (const rules of ['classic', 'deep', 'magma']) for (const mode of ['solo', 'match', 'daily']) for (const id of BOT_IDS) for (let i = 0; i < 30; i++) {
+  for (const rules of ['classic', 'deep', 'magma', 'magma2']) for (const mode of ['solo', 'match', 'daily']) for (const id of BOT_IDS) for (let i = 0; i < 30; i++) {
     const run = createRun({ seed: `fxh-${mode}-${id}-${i}`, mode, rules });
     playBot(run, makeBot(id, `b${i}`));
     const r = resultOf(run), row = { f: r.floor, b: r.bounces, br: r.bestRun, od: r.ods, sb: r.slamBounces };
@@ -115,13 +115,14 @@ test('N7 THE RULE-SET LEAF: a node\'s `rs` (none = classic); unknown → refused
   const B = botRun(S.seed, 1, { bot: 'good' }), node = nodeOfBot(B, S);
   // (FREEFALL ENDLESS: a MATCH's first GO that names no set YET = the default (MAGMA A: 'magma' — its `rs` lands right behind its GO: the start never races it);
   //  a lone NODE without `rs` is still judged as classic — an old phone's run)
-  assert.equal(matchRules({ A: { go: G0 } }), 'magma'); assert.equal(matchRules({ A: { go: G0, rs: 'zz' } }), 'magma', 'a set nobody knows is never the match’s');
+  assert.equal(matchRules({ A: { go: G0 } }), 'magma2'); assert.equal(matchRules({ A: { go: G0, rs: 'zz' } }), 'magma2', 'a set nobody knows is never the match’s');
   // (SIDEWAYS P5 — the inbox: a match's set from the ALLOW-LIST only — a first GO naming the old 'classic' can never make it the match's set)
-  assert.equal(matchRules({ A: { go: G0, rs: 'classic' } }), 'magma', 'an old set named by the first GO is never the match’s (the ALLOW-LIST)');
-  assert.equal(matchRules({ A: { go: G0, rs: 'deep' } }), 'magma', 'MAGMA A: past the switch an old phone\'s deep is never the match\'s');
-  assert.equal(S.rs, 'magma');
-  assert.ok(judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: 'magma' }).ok);
-  assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: undefined }, playAt: S.playAt, rules: 'magma' }), { ok: false, why: 'rules' }, 'a node naming none = classic: not this match');
+  assert.equal(matchRules({ A: { go: G0, rs: 'classic' } }), 'magma2', 'an old set named by the first GO is never the match’s (the ALLOW-LIST)');
+  assert.equal(matchRules({ A: { go: G0, rs: 'deep' } }), 'magma2', 'MAGMA A: past the switch an old phone\'s deep is never the match\'s');
+  assert.equal(matchRules({ A: { go: G0, rs: 'magma' } }), 'magma2', 'MAGMA B: past its switch an old phone\'s magma is never the match\'s');
+  assert.equal(S.rs, 'magma2');
+  assert.ok(judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: 'magma2' }).ok);
+  assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: undefined }, playAt: S.playAt, rules: 'magma2' }), { ok: false, why: 'rules' }, 'a node naming none = classic: not this match');
   assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: 'turbo' }, playAt: S.playAt, rules: 'magma' }), { ok: false, why: 'rules' });
   assert.deepEqual(judgeMatch({ seed: S.seed, node: { ...node, rs: 'deep' }, playAt: S.playAt, rules: 'magma' }), { ok: false, why: 'rules' }, 'MAGMA A: an old phone\'s deep node in a magma match');
   assert.equal(judgeNode({ seed: 's', mode: 'solo', node: { go: G0, rs: 'zz', c: {} } }).why, 'rules', 'a set the table does not hold');

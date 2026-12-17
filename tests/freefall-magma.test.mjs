@@ -55,8 +55,8 @@ function perfectScript(seed, spin, maxFloor = 400, ev = null) {
 const play = (run, want, ev, until = () => false) => { for (let k = 0; k < 20000 && !isOver(run) && !until(run); k++) flight(run, want, ev); return run; };
 
 test('MAGMA A — THE ROW: magma = deep + OVERDRIVE { at 10 · freeze 1 s · 5 floors } + CRUMBLING { past 250 · the 2nd bounce }; the default for new runs; deep + classic untouched', () => {
-  assert.equal(RULES_DEFAULT, 'magma'); assert.equal(RULES_LEGACY, 'classic');
-  assert.deepEqual(Object.keys(RULE_SETS), ['classic', 'deep', 'magma']);
+  assert.equal(RULES_DEFAULT, 'magma2', 'MAGMA B: the 3-bounce set is the default now (tests/freefall-magma-b.test.mjs)'); assert.equal(RULES_LEGACY, 'classic');
+  assert.deepEqual(Object.keys(RULE_SETS), ['classic', 'deep', 'magma', 'magma2']);
   assert.equal(ruleSet('magma'), M);
   assert.deepEqual({ ...O }, { at: 10, freeze: TICK_HZ, step: 10, floors: 5 }, 'the trigger stays FIXED at 10 (the owner, from his own play)');
   assert.deepEqual({ ...M.crumble }, { from: 250, hits: 2 });
@@ -308,9 +308,9 @@ test('THE DAILY CUTOVER: \'deep\' until MAGMA_DAILY_AT = Mon Dec 21 2026, 4 am N
   assert.equal(weekdayOf('d20261221'), 0, 'a Monday — the week line: a week\'s RACE never mixes the two');
   // the server's clock either side (NY time): 3:59:59.999 am Monday is still SUNDAY's day → deep · 4:00 am → Monday → magma
   for (const [now, day, rs] of [
-    [MAGMA_DAILY_AT - 1, 'd20261220', 'deep'], [MAGMA_DAILY_AT, 'd20261221', 'magma'], [MAGMA_DAILY_AT + 3_600_000, 'd20261221', 'magma'],
+    [MAGMA_DAILY_AT - 1, 'd20261220', 'deep'], [MAGMA_DAILY_AT, 'd20261221', 'magma2'], [MAGMA_DAILY_AT + 3_600_000, 'd20261221', 'magma2'],   // (MAGMA B: the daily's set from the cutover = the 3-bounce 'magma2' — 'magma' never)
     [Date.UTC(2026, 11, 21, 4, 59), 'd20261220', 'deep'],    // (Sun 11:59 pm New York)
-    [Date.UTC(2026, 11, 17, 18, 0), 'd20261217', 'deep'], [Date.UTC(2026, 11, 28, 18, 0), 'd20261228', 'magma'],
+    [Date.UTC(2026, 11, 17, 18, 0), 'd20261217', 'deep'], [Date.UTC(2026, 11, 28, 18, 0), 'd20261228', 'magma2'],
   ]) {
     assert.equal(streakDay(now), day);
     assert.equal(newTryRules(dayStartAt(day)), rs, `${new Date(now).toISOString()} → ${day} → ${rs}`);
@@ -327,10 +327,10 @@ test('THE MATCH: \'magma\' for every new match; a match whose FIRST GO came befo
   const before = MAGMA_MATCH_AT - 60_000, after = MAGMA_MATCH_AT + 60_000;
   assert.ok(MAGMA_MATCH_AT > Date.UTC(2026, 11, 17, 12) && MAGMA_MATCH_AT < Date.UTC(2026, 11, 18), 'the switch: the deploy\'s day');
   assert.equal(matchRules({ A: { go: before, rs: 'deep' }, B: { go: before + 9, rs: 'deep' } }), 'deep', 'running at the deploy: keeps deep');
-  assert.equal(matchRules({ A: { go: after, rs: 'deep' }, B: { go: after + 9, rs: 'magma' } }), 'magma', 'a new match: magma, whoever went first');
-  assert.equal(matchRules({ A: { go: after, rs: 'magma' } }), 'magma');
-  assert.equal(matchRules({ A: { go: before, rs: 'classic' } }), 'magma', 'classic never');
-  assert.ok(MATCH_RULES_OK('magma') && !MATCH_RULES_OK('deep') && MATCH_RULES_OK('deep', before) && !MATCH_RULES_OK('deep', after) && !MATCH_RULES_OK('classic', before));
+  assert.equal(matchRules({ A: { go: after, rs: 'deep' }, B: { go: after + 9, rs: 'magma' } }), 'magma2', 'a new match: the default (MAGMA B: magma2), whoever went first');
+  assert.equal(matchRules({ A: { go: after, rs: 'magma' } }), 'magma', '(MAGMA B: a first GO before ITS switch keeps magma — tests/freefall-magma-b.test.mjs)');
+  assert.equal(matchRules({ A: { go: before, rs: 'classic' } }), 'magma2', 'classic never');
+  assert.ok(MATCH_RULES_OK('magma2') && MATCH_RULES_OK('magma', after) && !MATCH_RULES_OK('deep') && MATCH_RULES_OK('deep', before) && !MATCH_RULES_OK('deep', after) && !MATCH_RULES_OK('classic', before));
 });
 
 test('daily-points.js is NOT touched by MAGMA A (the dailies chat re-tunes FREEFALL\'s points in its own pass)', () => {
@@ -343,7 +343,7 @@ test('THE CAP on magma: the worst honest run (30:00, a move every tick it is all
   const { worstRun, cutsFlush, chunksOf, shapeOf } = await import('./integration/kit/ff-cap.mjs');
   const { judgeMatch, CLOCK } = await import('../js/games/freefall/proof.js');
   const { matchStart } = await import('../js/games/freefall/match.js');
-  const g0 = MAGMA_MATCH_AT + 86_400_000, S = matchStart('CAPM', 'mg1', { A: { go: g0, rs: 'magma' } });
+  const g0 = MAGMA_MATCH_AT + 3_600_000, S = matchStart('CAPM', 'mg1', { A: { go: g0, rs: 'magma' } });   // (MAGMA B: a magma match = one whose first GO came before MAGMA2_MATCH_AT)
   assert.equal(S.rs, 'magma');
   const run = worstRun(S.seed, 'match', 'magma'), c = chunksOf(run, cutsFlush(run), S.playAt), sh = shapeOf(c);
   assert.equal(run.st, 'cap'); assert.ok(run.ods > 300, `${run.ods} overdrives`);

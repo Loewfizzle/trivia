@@ -438,7 +438,7 @@ test('F5B — THE BLIND FLOORS: floors 40 + 120 carry NO red on 2,400 towers; ev
 
 // ---- FREEFALL ENDLESS (Dec 1 — docs/freefall.md "ENDLESS"): THE DEEP ROW — what new runs play
 test('ENDLESS — THE DEEP ROW: floors 0 … 360 are the classic row\'s, TO THE BIT (twist, gaps, red, movers, the movers\' pace); new runs play it, a run that names none is classic', () => {
-  assert.equal(RULES_DEFAULT, 'magma'); assert.equal(RULES_LEGACY, 'classic');   // (MAGMA A, Dec 17: new runs play 'magma' — the deep row's tower, bit for bit)
+  assert.equal(RULES_DEFAULT, 'magma2'); assert.equal(RULES_LEGACY, 'classic');   // (MAGMA A, Dec 17: new runs play 'magma' — MAGMA B: 'magma2' — the deep row's tower, bit for bit)
   const C = RULE_SETS.classic, D = RULE_SETS.deep;
   for (let k = 0; k < 200; k++) { const h = seedHash(`e${k}`); for (let i = 0; i <= 360; i++) assert.deepEqual(floorAt(h, i, D), floorAt(h, i, C), `seed e${k} floor ${i}`); }
   for (let i = 0; i <= 360; i++) assert.equal(movePaceAt(D, i), 45);

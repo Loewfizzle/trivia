@@ -105,10 +105,19 @@ const MAGMA_ROW = {
   od: { at: 10, freeze: TICK_HZ, step: 10, floors: 5 },
   crumble: { from: 250, hits: 2 },
 };
+// MAGMA B (Dec 17 — docs/freefall.md "MAGMA B"; the owner: docs/games/plan.md "FREEFALL — MAGMA B") = THE MAGMA ROW with THE 3-BOUNCE
+//   CRUMBLE: past `from` a floor cracks on its 1st bounce, cracks MORE on its 2nd and gives way on its 3rd (the blind drop stays). A NEW row —
+//   never a change to 'magma' in place: every MAGMA A run replays exactly as it was played.
+const MAGMA2_ROW = {
+  ...MAGMA_ROW,
+  id: 'magma2',
+  crumble: { from: 250, hits: 3 },
+};
 export const RULE_SETS = Object.freeze({
   classic: makeRuleSet(CLASSIC_ROW),
   deep: makeRuleSet(DEEP_ROW),
   magma: makeRuleSet(MAGMA_ROW),
+  magma2: makeRuleSet(MAGMA2_ROW),
 });
 /** OVERDRIVE's whole window on row `R`: the freeze + the slam (its floors + the last drop onto the floor below) — 0 on a row without it */
 export const odTicks = R => (R.od ? R.od.freeze + R.od.step * (R.od.floors + 1) : 0);
@@ -132,9 +141,9 @@ export function darkPaceAt(R, floor) {
   if (floor >= D.easeTo) return D.paceDeep;
   return D.pace + Math.floor((D.paceDeep - D.pace) * (floor - D.easeFrom) / (D.easeTo - D.easeFrom));
 }
-/** the rule set every NEW run is played on (FREEFALL ENDLESS, Dec 1: 'deep' · MAGMA A, Dec 17: 'magma' — the phone writes it in its proof
- *  node's `rs`; THE DAILY waits for its own cutover — legs.js#MAGMA_DAILY_AT) */
-export const RULES_DEFAULT = 'magma';
+/** the rule set every NEW run is played on (FREEFALL ENDLESS, Dec 1: 'deep' · MAGMA A, Dec 17: 'magma' · MAGMA B, Dec 17: 'magma2' — the
+ *  phone writes it in its proof node's `rs`; THE DAILY waits for its own cutover — legs.js#MAGMA_DAILY_AT) */
+export const RULES_DEFAULT = 'magma2';
 /** the rule set a log / a proof node / a daily try that NAMES NONE is judged on — everything recorded before ENDLESS: 'classic', for ever */
 export const RULES_LEGACY = 'classic';
 /** a rule set's id is short + plain (F4's proof node `rs` — the rules will allow nothing else) */

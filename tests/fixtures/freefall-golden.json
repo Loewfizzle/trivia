@@ -361,5 +361,248 @@
    "floor": 180,
    "d": "e1f1c42494e8d9ad285673e0"
   }
- ]
+ ],
+ "magma": [
+  {
+   "id": "gold-magma-solo-sloppy-0",
+   "floor": 78,
+   "d": "86a00e0e218a2f5adb4c2b3c"
+  },
+  {
+   "id": "gold-magma-solo-sloppy-1",
+   "floor": 66,
+   "d": "4f37249e3520d369e1697313"
+  },
+  {
+   "id": "gold-magma-solo-sloppy-2",
+   "floor": 38,
+   "d": "73218352a8780e1e11435c79"
+  },
+  {
+   "id": "gold-magma-solo-good-0",
+   "floor": 80,
+   "d": "8e3b488ffdf756d6a8f7017a"
+  },
+  {
+   "id": "gold-magma-solo-good-1",
+   "floor": 139,
+   "d": "f916cf531b50a0b6f83cfddb"
+  },
+  {
+   "id": "gold-magma-solo-good-2",
+   "floor": 129,
+   "d": "e0fca05a2ea376a87722bf8a"
+  },
+  {
+   "id": "gold-magma-solo-great-0",
+   "floor": 242,
+   "d": "9bef671b908a592390929d55"
+  },
+  {
+   "id": "gold-magma-solo-great-1",
+   "floor": 199,
+   "d": "95ca93981bd45e40ee71e451"
+  },
+  {
+   "id": "gold-magma-solo-great-2",
+   "floor": 251,
+   "d": "3560bd127d0f30765b663748"
+  },
+  {
+   "id": "gold-magma-solo-human-0",
+   "floor": 108,
+   "d": "8f25e5169f040d223678fe77"
+  },
+  {
+   "id": "gold-magma-solo-human-1",
+   "floor": 142,
+   "d": "5c4b5538b41f54f84f996401"
+  },
+  {
+   "id": "gold-magma-solo-human-2",
+   "floor": 182,
+   "d": "6cb5c46da132953303b2cda5"
+  },
+  {
+   "id": "gold-magma-match-sloppy-0",
+   "floor": 13,
+   "d": "523e1cba84c34048dda3644a"
+  },
+  {
+   "id": "gold-magma-match-sloppy-1",
+   "floor": 64,
+   "d": "171f9d355b71939550ba6673"
+  },
+  {
+   "id": "gold-magma-match-sloppy-2",
+   "floor": 89,
+   "d": "405ac3f57fa60311ec29b38c"
+  },
+  {
+   "id": "gold-magma-match-good-0",
+   "floor": 79,
+   "d": "cf125bc2613e36ea1770c995"
+  },
+  {
+   "id": "gold-magma-match-good-1",
+   "floor": 130,
+   "d": "98c96954265f7a6693a1212b"
+  },
+  {
+   "id": "gold-magma-match-good-2",
+   "floor": 76,
+   "d": "aaefcc4b92a6b2b65505dae3"
+  },
+  {
+   "id": "gold-magma-match-great-0",
+   "floor": 266,
+   "d": "66e312eaf5691a44f7955895"
+  },
+  {
+   "id": "gold-magma-match-great-1",
+   "floor": 216,
+   "d": "5788edd98df6cea816a2ddc3"
+  },
+  {
+   "id": "gold-magma-match-great-2",
+   "floor": 211,
+   "d": "9bc9a6e478401e33eeb75a6f"
+  },
+  {
+   "id": "gold-magma-match-human-0",
+   "floor": 114,
+   "d": "93606530ad417e823f664d44"
+  },
+  {
+   "id": "gold-magma-match-human-1",
+   "floor": 155,
+   "d": "639966153c15681cafc7ecbf"
+  },
+  {
+   "id": "gold-magma-match-human-2",
+   "floor": 126,
+   "d": "65a2ebedd9c04e2bc48f58dd"
+  },
+  {
+   "id": "gold-magma-daily-sloppy-0",
+   "floor": 76,
+   "d": "19ffc61c37b63b3264d03a82"
+  },
+  {
+   "id": "gold-magma-daily-sloppy-1",
+   "floor": 85,
+   "d": "67f754a75167665110933df2"
+  },
+  {
+   "id": "gold-magma-daily-sloppy-2",
+   "floor": 52,
+   "d": "0853fb738ba9197af5382772"
+  },
+  {
+   "id": "gold-magma-daily-good-0",
+   "floor": 156,
+   "d": "62f314658e147a333fbfa249"
+  },
+  {
+   "id": "gold-magma-daily-good-1",
+   "floor": 129,
+   "d": "10a01e96fd9ed49b1caee460"
+  },
+  {
+   "id": "gold-magma-daily-good-2",
+   "floor": 98,
+   "d": "0cc348482704c841fa505ffd"
+  },
+  {
+   "id": "gold-magma-daily-great-0",
+   "floor": 298,
+   "d": "4963ad82238d5fb782f42f65"
+  },
+  {
+   "id": "gold-magma-daily-great-1",
+   "floor": 420,
+   "d": "177cd9d87e112a489dc73ec2"
+  },
+  {
+   "id": "gold-magma-daily-great-2",
+   "floor": 185,
+   "d": "ce6dbc3b977bfd09be75e173"
+  },
+  {
+   "id": "gold-magma-daily-human-0",
+   "floor": 126,
+   "d": "df73591dce95b46fd7ef72a8"
+  },
+  {
+   "id": "gold-magma-daily-human-1",
+   "floor": 174,
+   "d": "eba4e6f22c5c4aa1f0bb79cf"
+  },
+  {
+   "id": "gold-magma-daily-human-2",
+   "floor": 109,
+   "d": "0e4b2a2f301391518051f314"
+  },
+  {
+   "id": "gold-magma-solo-hunter-0",
+   "floor": 205,
+   "d": "763ce786f2e713f0b53c6baf"
+  },
+  {
+   "id": "gold-magma-solo-hunter-1",
+   "floor": 341,
+   "d": "ad94b0cfc0d3f2d47a56ef48"
+  },
+  {
+   "id": "gold-magma-solo-hunter-2",
+   "floor": 308,
+   "d": "38cea28343f4408ffda86892"
+  },
+  {
+   "id": "gold-magma-solo-hunter-3",
+   "floor": 215,
+   "d": "3777f3e76733563249e9e2ac"
+  },
+  {
+   "id": "gold-magma-match-hunter-0",
+   "floor": 234,
+   "d": "1cc8dd733193aaa7895c206b"
+  },
+  {
+   "id": "gold-magma-match-hunter-1",
+   "floor": 322,
+   "d": "d145851df96cadee50e1bd71"
+  },
+  {
+   "id": "gold-magma-match-hunter-2",
+   "floor": 228,
+   "d": "9050412551a188766f0e93bc"
+  },
+  {
+   "id": "gold-magma-match-hunter-3",
+   "floor": 234,
+   "d": "f1a80aadc7a863f410bec699"
+  },
+  {
+   "id": "gold-magma-daily-hunter-0",
+   "floor": 303,
+   "d": "9d1f15160df68b40cb4c3eae"
+  },
+  {
+   "id": "gold-magma-daily-hunter-1",
+   "floor": 239,
+   "d": "609896fcc5e78e53bb9fcf9b"
+  },
+  {
+   "id": "gold-magma-daily-hunter-2",
+   "floor": 356,
+   "d": "0dc6c696c3d58fdaaea11660"
+  },
+  {
+   "id": "gold-magma-daily-hunter-3",
+   "floor": 290,
+   "d": "5cbfd6b353eb88b1d88a5204"
+  }
+ ],
+ "_magma": "MAGMA B — the magma golden runs, written before the 3-bounce set existed (tests/fixtures/freefall-golden.mjs --write-magma)"
 }

@@ -1,8 +1,9 @@
 // FREEFALL — MAGMA A (Dec 17 — docs/freefall.md "MAGMA A"): THE DAILY CUTOVER on the emulators (/api, no browser), on FIXED clocks either
 // side of MAGMA_DAILY_AT (Mon Dec 21 2026, 4 am New York — the week line; TESTS ARE NEVER DATE-BOUND):
 //   · SUNDAY's day (Dec 20, 1 pm New York · 3:59 am Monday — still Sunday's streak day) → the server opens the try on 'deep'
-//   · MONDAY's day (4:00:00 am New York on) → 'magma' — a phone still on SUNDAY's day asking at 4:01 am gets a fresh try of TODAY (Monday): magma
-//   · a whole 'magma' try played by a bot as a phone sends it (the leg's chunks) → FINISH: the server's floors = the phone's (overdrives,
+//   · MONDAY's day (4:00:00 am New York on) → 'magma2' (MAGMA B — the 3-bounce crumble; 'magma' is never a daily's) — a phone still on SUNDAY's day
+//     asking at 4:01 am gets a fresh try of TODAY (Monday): magma2
+//   · a whole 'magma2' try played by a bot as a phone sends it (the leg's chunks) → FINISH: the server's floors = the phone's (overdrives,
 //     crumbles and all — the judge plays the try's OWN set), never held
 //   cd tests/integration && node --test ff-magma.test.mjs        (the emulators running — its OWN file: it wipes the nodes it uses)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
@@ -47,9 +48,9 @@ test('THE DAILY CUTOVER — the server names the try\'s set by its DAY: Sunday (
   for (const [uid, at, day, rs] of [
     ['mg-sun', SUN, null, 'deep'],
     ['mg-edge', MAGMA_DAILY_AT - 1000, null, 'deep'],
-    ['mg-four', MAGMA_DAILY_AT, null, 'magma'],
-    ['mg-mon', MON, null, 'magma'],
-    ['mg-late', MAGMA_DAILY_AT + 60_000, 'd20261220', 'magma'],   // (a FRESH try is always TODAY's — api/daily.js 'start': never opened on yesterday's day)
+    ['mg-four', MAGMA_DAILY_AT, null, 'magma2'],
+    ['mg-mon', MON, null, 'magma2'],
+    ['mg-late', MAGMA_DAILY_AT + 60_000, 'd20261220', 'magma2'],   // (a FRESH try is always TODAY's — api/daily.js 'start': never opened on yesterday's day)
   ]) {
     const s = await start(uid, at, day);
     assert.equal(s.run.rs, rs, `${uid} @ ${new Date(at).toISOString()}${day ? ` (day ${day})` : ''}: the try plays ${rs}`);
@@ -63,7 +64,7 @@ test('A MAGMA TRY end to end: a bot plays it as a phone sends it → FINISH: the
   let checked = 0;
   for (let k = 0; k < 4; k++) {
     const uid = `mg-play${k}`, s = await start(uid, MON + k * 600_000);
-    assert.equal(s.run.rs, 'magma');
+    assert.equal(s.run.rs, 'magma2');
     const { seed, go, t: T0, path, ev = [], rs } = s.run, run = standAfter(seed, ev, rs), base = engineLog(run).length;
     playBot(run, makeBot('great', `mg${k}`));
     assert.ok(isOver(run));

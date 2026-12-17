@@ -39,7 +39,8 @@ const MS = 1000 / TICK_HZ;
 export const tryRules = tr => (tr && typeof tr.rs === 'string' && ruleSet(tr.rs) ? tr.rs : RULES_LEGACY);
 /**
  * MAGMA A — THE DAILY CUTOVER (the dailies chat, Dec 16): THE FREEFALL DAILY plays 'deep' until MAGMA_DAILY_AT — MON DEC 21 2026, 4 am
- * New York (the week line: js/core/streak.js#dayStartAt('2026-12-21')) — and 'magma' (RULES_DEFAULT) from it. A try's set follows the START of
+ * New York (the week line: js/core/streak.js#dayStartAt('2026-12-21')) — and RULES_DEFAULT from it (MAGMA B: 'magma2' — the 3-bounce crumble;
+ * 'magma' is never a daily's set). A try's set follows the START of
  * its DAY (the server's `day`, never the phone's word, never the moment it was opened): a week's RACE + weekly boards never mix the two. The
  * dailies' rescore pass keys on this ONE moment.
  */
