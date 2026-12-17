@@ -4795,6 +4795,11 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
 test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways-solo never written · FIX A (S10) + 7A: an older set paid, never ranked · THE LATE GAME — ONE FRESH BOARD: ONLY v12 ranks, on sideways-v12 — a v11 node is paid, never ranked + KEEP CRASHED RUNS (written · read in /admin · gone after 7 days); the retired sideways-v7 never written', async (t) => {
   t.after(async () => { await ref('testReportAll').set(true); });
   await ref('testReportAll').set(null);
+  // (THE RESCORE PASS — an ORDER red: THE KEEP below sweeps EVERY player's swrun/ rows. On emulators another suite used first (the smoke's
+  //  SIDEWAYS match) leaves rows; one that this case's test clock (moved by the cases before it) sees as 1–7 days old survives the /admin list
+  //  above (it drops > 7 days only) and is swept at clock + 6 days — "inside 7 days: nothing swept" red. Proven: such a row planted → red on
+  //  the old case, green with this line. The case owns the node it sweeps: it starts with none)
+  await ref('swrun').remove();
   const { seedOf } = await import('../../js/games/sideways/logic.js');
   const { createRun, resetRun, tick: stepRun, logOf, resultOf } = await import('../../js/games/sideways/engine.js');
   const { createBot } = await import('../../js/games/sideways/bot.js');
