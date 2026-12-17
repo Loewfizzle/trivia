@@ -10,7 +10,7 @@
 // THE DAY = the BEST closed try (floors, then the earlier tick — legs.js#ffScore); the FIRST closed try counts the day (api/daily.js#finishRun:
 // the streak, the XP once, THE SWEEP, THE THROWAWAY GATE), a better later one RAISES it (the lists, the points, DAILY BEST). A HELD try (`hh`)
 // is the day's only when every closed try is held — an honest try always wins the day.
-import { legsOf, holdsOf, holdsLeft, nextHoldKind, legEnd, LEAD_MS, TRIES, ROOM_HOLDS, NEW_TRY_RULES, tryRules } from '../../js/games/freefall/legs.js';
+import { legsOf, holdsOf, holdsLeft, nextHoldKind, legEnd, LEAD_MS, TRIES, ROOM_HOLDS, newTryRules, tryRules } from '../../js/games/freefall/legs.js';
 
 export { TRIES };
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
@@ -25,15 +25,16 @@ export const lastLeg = tr => { const L = legsOf(tr); return L.length ? L[L.lengt
 
 /**
  * START a NEW try (inside the record's transaction) — refused while one is open (the caller resumes or closes it first) or once all three are
- * used. Its leg 0: tick 0 at GO = now + LEAD_MS (the 3 · 2 · 1). → { record, i, go, z } | { refused: 'open' | 'no_tries' }
+ * used. Its leg 0: tick 0 at GO = now + LEAD_MS (the 3 · 2 · 1). Its rule set (`rs`): the DAY's — `dayAt` = the day's 4 am line (MAGMA A:
+ * legs.js#newTryRules — 'deep' before MAGMA_DAILY_AT, 'magma' from it). → { record, i, go, z } | { refused: 'open' | 'no_tries' }
  */
-export function openTry(rec0, { uid, now, startedAt }) {
+export function openTry(rec0, { uid, now, startedAt, dayAt }) {
   const rec = rec0 && typeof rec0 === 'object' ? rec0 : { st: startedAt || now, n: 0, t: {} };
   if (openOf(rec)) return { refused: 'open' };
   const i = usedOf(rec);
   if (i >= TRIES) return { refused: 'no_tries' };
-  const go = now + LEAD_MS, z = legEnd(go, 0, NEW_TRY_RULES);   // (ENDLESS: a new try is played on NEW_TRY_RULES — written on the try: `rs`)
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), rs: NEW_TRY_RULES, l: { 0: { u: String(uid), go, z, t: 0 } } } } }, i, go, z };
+  const rs = newTryRules(dayAt), go = now + LEAD_MS, z = legEnd(go, 0, rs);   // (a new try is played on its DAY's set — written on the try: `rs`)
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), rs, l: { 0: { u: String(uid), go, z, t: 0 } } } } }, i, go, z };
 }
 /**
  * A HOLD's NEW LEG on the open try `i` (inside the transaction): the try's legs must still be `n` (no other START in between), its GO = now +

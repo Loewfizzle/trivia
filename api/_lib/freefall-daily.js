@@ -11,7 +11,7 @@
 //   settle  → `today` / THE DAY'S CLOSE: an open try that can't come back is CLOSED + scored (force: the day is over — whatever its state)
 import { ref, val } from './fb.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
-import { streakDay } from '../../js/core/streak.js';
+import { streakDay, dayStartAt } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
 import { ffTooPerfect, ffHoldWhy } from '../../js/core/match-report.js';
 import { PROOF_DAYS, legsOf, legLive, logOf, judgeTry, resumeProblem, nextHoldKind, holdsLeft, tryRules } from '../../js/games/freefall/legs.js';
@@ -53,7 +53,7 @@ async function scoreOf(day, tr) {
   const [{ seed }, nodes] = await Promise.all([ffDay(day), nodesOf(day, tr)]);
   const J = judgeTry({ seed, tr, nodes });
   if (J.bad) return J;
-  const r = { f: J.f, b: J.b, br: J.br };
+  const r = { f: J.f, b: J.b, br: J.br, od: J.od, sb: J.sb };
   return ffTooPerfect(r) ? { ...J, hh: 1, hw: ffHoldWhy(r).slice(0, 80) } : J;
 }
 
@@ -147,7 +147,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   if (resume) { const last = triesOf(rec).filter(x => Number.isFinite(x.e)).pop() || null; return { ended: 'gone', prior: null, last: last ? { i: last.i, f: last.f || 0, w: last.w || '' } : null, run: { seed, left: leftOf(rec), tries: triesView(rec) } }; }
   let opened = null, refused = null;
   const tx = await recRef.transaction(cur => {
-    const r = openTry(cur, { uid, now: goNow(), startedAt });
+    const r = openTry(cur, { uid, now: goNow(), startedAt, dayAt: dayStartAt(day) });
     if (r.refused) { refused = r.refused; opened = null; return undefined; }
     refused = null; opened = r;
     return r.record;
@@ -195,7 +195,7 @@ export const FREEFALL_DAILY = {
   runBoard: true,
   /** a HELD try's /admin row (api/daily.js#creditTry → api/_lib/held.js — `ffheld/`): the row names the daily (no board of its own); its RELEASE puts the
    *  day back (api/daily.js#releaseDay) AND credits the try on freefall-solo — the record, THE AVERAGE, the cards (DAILY RUNS COUNT ON THE BOARDS, Dec 7) */
-  heldRow: (closed, pid) => ({ uid: pid, board: 'freefall-daily', v: 'held', f: Math.floor(Number(closed.f) || 0), b: Math.floor(Number(closed.b) || 0), br: Math.floor(Number(closed.br) || 0), ff: '', so: 0 }),
+  heldRow: (closed, pid) => ({ uid: pid, board: 'freefall-daily', v: 'held', f: Math.floor(Number(closed.f) || 0), b: Math.floor(Number(closed.b) || 0), br: Math.floor(Number(closed.br) || 0), ...(closed.od ? { od: Math.floor(Number(closed.od) || 0) } : {}), ...(closed.sb ? { sb: Math.floor(Number(closed.sb) || 0) } : {}), ff: '', so: 0 }),
   /** THE ROOM WINS (`pause { room }` — api/daily.js checks the room really started a game): a FREE hold owed on the open try */
   act({ action, record, room = false, roomProof = null }) {
     if (action !== 'pause') return { refused: 'bad_move', status: 400 };

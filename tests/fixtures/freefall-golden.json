@@ -1,0 +1,365 @@
+{
+ "_": "MAGMA A — the classic + deep golden runs (tests/fixtures/freefall-golden.mjs)",
+ "cases": [
+  {
+   "id": "gold-classic-solo-sloppy-0",
+   "floor": 92,
+   "d": "c6c0e1cea99671220dab8f65"
+  },
+  {
+   "id": "gold-classic-solo-sloppy-1",
+   "floor": 83,
+   "d": "3c2fbbf6bebec465e2e28cf4"
+  },
+  {
+   "id": "gold-classic-solo-sloppy-2",
+   "floor": 61,
+   "d": "ea2c1a1d75075ffb31bd8a5a"
+  },
+  {
+   "id": "gold-classic-solo-good-0",
+   "floor": 123,
+   "d": "b0c2f43636d764d6e2f6cebe"
+  },
+  {
+   "id": "gold-classic-solo-good-1",
+   "floor": 144,
+   "d": "2b27d9e4444afa63fc04c60b"
+  },
+  {
+   "id": "gold-classic-solo-good-2",
+   "floor": 146,
+   "d": "0fda7f6c3250b03292fb56dd"
+  },
+  {
+   "id": "gold-classic-solo-great-0",
+   "floor": 185,
+   "d": "f7a1fa28549fe26196fddb37"
+  },
+  {
+   "id": "gold-classic-solo-great-1",
+   "floor": 569,
+   "d": "713563542a5fb0d854652331"
+  },
+  {
+   "id": "gold-classic-solo-great-2",
+   "floor": 286,
+   "d": "1f19528144d6dfc9c6bd023c"
+  },
+  {
+   "id": "gold-classic-solo-human-0",
+   "floor": 159,
+   "d": "ba20a5c64a34d72735aeb2eb"
+  },
+  {
+   "id": "gold-classic-solo-human-1",
+   "floor": 107,
+   "d": "29668284fdeb220172a3a52c"
+  },
+  {
+   "id": "gold-classic-solo-human-2",
+   "floor": 188,
+   "d": "71e1c8ff1a97d90df2e009d0"
+  },
+  {
+   "id": "gold-classic-match-sloppy-0",
+   "floor": 108,
+   "d": "40a33ca0f239cb983064df48"
+  },
+  {
+   "id": "gold-classic-match-sloppy-1",
+   "floor": 95,
+   "d": "438583254e91f54335c7697f"
+  },
+  {
+   "id": "gold-classic-match-sloppy-2",
+   "floor": 55,
+   "d": "69571b216ba5c189c9ae201a"
+  },
+  {
+   "id": "gold-classic-match-good-0",
+   "floor": 142,
+   "d": "93f30ce8fd88c93212e3aefd"
+  },
+  {
+   "id": "gold-classic-match-good-1",
+   "floor": 145,
+   "d": "2fdce80e404d4355a413d1fc"
+  },
+  {
+   "id": "gold-classic-match-good-2",
+   "floor": 122,
+   "d": "6436c9bfca93d039c96cba13"
+  },
+  {
+   "id": "gold-classic-match-great-0",
+   "floor": 200,
+   "d": "2376396673f9a0a26d579efa"
+  },
+  {
+   "id": "gold-classic-match-great-1",
+   "floor": 200,
+   "d": "a30d1130520f3c9763fac82e"
+  },
+  {
+   "id": "gold-classic-match-great-2",
+   "floor": 200,
+   "d": "d9c18e576dcb1d8d394b3d0e"
+  },
+  {
+   "id": "gold-classic-match-human-0",
+   "floor": 84,
+   "d": "51a17e78f75562ce9992ba65"
+  },
+  {
+   "id": "gold-classic-match-human-1",
+   "floor": 142,
+   "d": "30d424c1a122ab556aae60b6"
+  },
+  {
+   "id": "gold-classic-match-human-2",
+   "floor": 169,
+   "d": "2d8689cf7ad740b0678a0a75"
+  },
+  {
+   "id": "gold-classic-daily-sloppy-0",
+   "floor": 59,
+   "d": "698052d25bb235bad8e9bbb0"
+  },
+  {
+   "id": "gold-classic-daily-sloppy-1",
+   "floor": 76,
+   "d": "4e567d0ce044279693744d3f"
+  },
+  {
+   "id": "gold-classic-daily-sloppy-2",
+   "floor": 45,
+   "d": "6a0544882ff8cc7d0ccf8150"
+  },
+  {
+   "id": "gold-classic-daily-good-0",
+   "floor": 138,
+   "d": "acece85b129d3b0b26fdc3bc"
+  },
+  {
+   "id": "gold-classic-daily-good-1",
+   "floor": 119,
+   "d": "eb4e74d8a357d4941b124c1f"
+  },
+  {
+   "id": "gold-classic-daily-good-2",
+   "floor": 110,
+   "d": "55262b923d1195d5367d7a0b"
+  },
+  {
+   "id": "gold-classic-daily-great-0",
+   "floor": 184,
+   "d": "038e6688bee63ead7e39c85b"
+  },
+  {
+   "id": "gold-classic-daily-great-1",
+   "floor": 200,
+   "d": "c2f77c5feb702e72fc256e53"
+  },
+  {
+   "id": "gold-classic-daily-great-2",
+   "floor": 200,
+   "d": "82b5faa391d33d00de0e734a"
+  },
+  {
+   "id": "gold-classic-daily-human-0",
+   "floor": 128,
+   "d": "a93445605be29074cff03e2f"
+  },
+  {
+   "id": "gold-classic-daily-human-1",
+   "floor": 171,
+   "d": "502f3b886ea5dfde2a27cb1b"
+  },
+  {
+   "id": "gold-classic-daily-human-2",
+   "floor": 162,
+   "d": "90dc961d7629fd912f1c25cf"
+  },
+  {
+   "id": "gold-deep-solo-sloppy-0",
+   "floor": 42,
+   "d": "943cfcf6d80cab99c5647f52"
+  },
+  {
+   "id": "gold-deep-solo-sloppy-1",
+   "floor": 72,
+   "d": "89c521b7a76420134fb3a037"
+  },
+  {
+   "id": "gold-deep-solo-sloppy-2",
+   "floor": 68,
+   "d": "e4849ddda5d163fc8b138a70"
+  },
+  {
+   "id": "gold-deep-solo-good-0",
+   "floor": 81,
+   "d": "6120dc42805902d1e181c379"
+  },
+  {
+   "id": "gold-deep-solo-good-1",
+   "floor": 154,
+   "d": "f73731f950da027ccc17b866"
+  },
+  {
+   "id": "gold-deep-solo-good-2",
+   "floor": 86,
+   "d": "6d7b475aba3f30744bd4e10b"
+  },
+  {
+   "id": "gold-deep-solo-great-0",
+   "floor": 243,
+   "d": "650a9f859aba2e486780b8e5"
+  },
+  {
+   "id": "gold-deep-solo-great-1",
+   "floor": 185,
+   "d": "ae5ffbeaf8292f69cbefb98f"
+  },
+  {
+   "id": "gold-deep-solo-great-2",
+   "floor": 253,
+   "d": "217d2ccac85329918f84c3b0"
+  },
+  {
+   "id": "gold-deep-solo-human-0",
+   "floor": 169,
+   "d": "07a04778b2f928b997ddc50e"
+  },
+  {
+   "id": "gold-deep-solo-human-1",
+   "floor": 113,
+   "d": "425f8bc4f9e05091ae4924b3"
+  },
+  {
+   "id": "gold-deep-solo-human-2",
+   "floor": 203,
+   "d": "901d4da35308e76a70299db9"
+  },
+  {
+   "id": "gold-deep-match-sloppy-0",
+   "floor": 71,
+   "d": "9b61bcf6be53bd1da94b7453"
+  },
+  {
+   "id": "gold-deep-match-sloppy-1",
+   "floor": 59,
+   "d": "412bc69fb4dc10670310bcbc"
+  },
+  {
+   "id": "gold-deep-match-sloppy-2",
+   "floor": 77,
+   "d": "f4ad67a864b5f281f69feb39"
+  },
+  {
+   "id": "gold-deep-match-good-0",
+   "floor": 107,
+   "d": "f2416d822c1b885521c4acd8"
+  },
+  {
+   "id": "gold-deep-match-good-1",
+   "floor": 118,
+   "d": "ba54f12de385383361960f2a"
+  },
+  {
+   "id": "gold-deep-match-good-2",
+   "floor": 150,
+   "d": "df74f3a458aca0f9b0402e72"
+  },
+  {
+   "id": "gold-deep-match-great-0",
+   "floor": 209,
+   "d": "92d2437a6f1b79f0d2319b98"
+  },
+  {
+   "id": "gold-deep-match-great-1",
+   "floor": 327,
+   "d": "0cbd7726f38c1de7c6dac27c"
+  },
+  {
+   "id": "gold-deep-match-great-2",
+   "floor": 202,
+   "d": "5b5d567cfef1956996ad5790"
+  },
+  {
+   "id": "gold-deep-match-human-0",
+   "floor": 126,
+   "d": "d9faa5b8dc42e1b31113afcc"
+  },
+  {
+   "id": "gold-deep-match-human-1",
+   "floor": 212,
+   "d": "a6d4f33ba01fa0da61de2bcc"
+  },
+  {
+   "id": "gold-deep-match-human-2",
+   "floor": 160,
+   "d": "ec8a0244c1de5f32a9caad7a"
+  },
+  {
+   "id": "gold-deep-daily-sloppy-0",
+   "floor": 46,
+   "d": "ddbc5ac26164a5ed3059deed"
+  },
+  {
+   "id": "gold-deep-daily-sloppy-1",
+   "floor": 87,
+   "d": "ad8dbdaad89c77ad563ec2a7"
+  },
+  {
+   "id": "gold-deep-daily-sloppy-2",
+   "floor": 97,
+   "d": "fb1650157f8aa9413e4e75ad"
+  },
+  {
+   "id": "gold-deep-daily-good-0",
+   "floor": 123,
+   "d": "9a23e9966dc9f57f680e6baf"
+  },
+  {
+   "id": "gold-deep-daily-good-1",
+   "floor": 73,
+   "d": "a4919c80658569bfc6f38f79"
+  },
+  {
+   "id": "gold-deep-daily-good-2",
+   "floor": 137,
+   "d": "b69e4433798dda8ef787effb"
+  },
+  {
+   "id": "gold-deep-daily-great-0",
+   "floor": 181,
+   "d": "53ce35cb860739446f56f1fb"
+  },
+  {
+   "id": "gold-deep-daily-great-1",
+   "floor": 284,
+   "d": "fd1eb5a7525b8a18a1c32c1a"
+  },
+  {
+   "id": "gold-deep-daily-great-2",
+   "floor": 48,
+   "d": "bd589ba8bf12a2d2a0a15be0"
+  },
+  {
+   "id": "gold-deep-daily-human-0",
+   "floor": 130,
+   "d": "f7390d889ef70634e43f07ad"
+  },
+  {
+   "id": "gold-deep-daily-human-1",
+   "floor": 125,
+   "d": "8b719ee09752ae7edfe0d8c0"
+  },
+  {
+   "id": "gold-deep-daily-human-2",
+   "floor": 180,
+   "d": "e1f1c42494e8d9ad285673e0"
+  }
+ ]
+}

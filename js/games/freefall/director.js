@@ -25,7 +25,7 @@ const NONE = Object.freeze({ f: 0, t: 0, w: '', e: -1 });
 const rowOf = (v, node, solo) => {
   if (!v.ok) return { ...NONE, ...(solo ? { go: Number(node.go) } : {}), bad: String(v.why || 'refused').slice(0, 24) };
   const ft = Object.keys(v.feats || {}).filter(k => v.feats[k]).join(' ');
-  return { f: v.floor, t: v.tick, w: v.cause, e: v.end, b: v.bounces, bl: v.blazes, br: v.bestRun, ...(solo ? { go: Number(node.go) } : {}), ...(v.holds ? { h: v.holds } : {}), ...(ft ? { ft } : {}), ...(v.cut ? { cut: 1 } : {}) };
+  return { f: v.floor, t: v.tick, w: v.cause, e: v.end, b: v.bounces, bl: v.blazes, br: v.bestRun, ...(v.ods ? { od: v.ods } : {}), ...(v.slamBounces ? { sb: v.slamBounces } : {}), ...(solo ? { go: Number(node.go) } : {}), ...(v.holds ? { h: v.holds } : {}), ...(ft ? { ft } : {}), ...(v.cut ? { cut: 1 } : {}) };
 };
 export function scoreNode(code, matchId, node, mirror = true) {
   if (!node || !(Number(node.go) > 0)) return { ...NONE };

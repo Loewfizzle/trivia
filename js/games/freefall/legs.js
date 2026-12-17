@@ -37,8 +37,15 @@ const MS = 1000 / TICK_HZ;
 /** ENDLESS (Dec 1): a TRY's rule set — the server writes it on the try at its START (`rs`: RULES_DEFAULT, 'deep' — endless, THE CEILING its only
  *  bound); a try that names none was opened before ENDLESS = classic (THE BOTTOM at 200, the 3:00 cap). Never the phone's word. */
 export const tryRules = tr => (tr && typeof tr.rs === 'string' && ruleSet(tr.rs) ? tr.rs : RULES_LEGACY);
-/** the rule set a NEW try is opened on */
-export const NEW_TRY_RULES = RULES_DEFAULT;
+/**
+ * MAGMA A — THE DAILY CUTOVER (the dailies chat, Dec 16): THE FREEFALL DAILY plays 'deep' until MAGMA_DAILY_AT — MON DEC 21 2026, 4 am
+ * New York (the week line: js/core/streak.js#dayStartAt('2026-12-21')) — and 'magma' (RULES_DEFAULT) from it. A try's set follows the START of
+ * its DAY (the server's `day`, never the phone's word, never the moment it was opened): a week's RACE + weekly boards never mix the two. The
+ * dailies' rescore pass keys on this ONE moment.
+ */
+export const MAGMA_DAILY_AT = Date.UTC(2026, 11, 21, 9, 0);
+/** the rule set a NEW try of the day that starts at `dayAt` (ms — the day's 4 am line) is opened on */
+export const newTryRules = dayAt => (Number(dayAt) >= MAGMA_DAILY_AT ? RULES_DEFAULT : 'deep');
 const capOf = rs => (ruleSet(rs) || ruleSet(RULES_LEGACY)).modes[MODE].capTicks;
 /** a leg's last moment: its GO + the play left to the cap (ENDLESS: THE CEILING) + the grace */
 export const legEnd = (go, t, rs = RULES_LEGACY) => go + Math.ceil(Math.max(0, capOf(rs) - t) * MS) + GRACE_MS;
@@ -184,7 +191,7 @@ export function judgeTry({ seed, tr, nodes }) {
   if (L.why) return bad(L.why);
   const v = judgeRun({ seed: String(seed), mode: MODE, log: judgedLog(L.events), rules: tryRules(tr) });   // (ENDLESS: the try's own rule set)
   if (!v.ok) return bad(v.why);
-  return { f: v.floor, k: v.tick, s: ffScore(v.floor, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, b: v.bounces, br: v.bestRun, sh: v.shatters, bl: v.blazes, ft: featsOf(v), ...(v.made ? { made: 1 } : {}), ...(L.cut ? { cut: 1 } : {}) };
+  return { f: v.floor, k: v.tick, s: ffScore(v.floor, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, b: v.bounces, br: v.bestRun, ...(v.ods ? { od: v.ods } : {}), ...(v.slamBounces ? { sb: v.slamBounces } : {}), sh: v.shatters, bl: v.blazes, ft: featsOf(v), ...(v.made ? { made: 1 } : {}), ...(L.cut ? { cut: 1 } : {}) };
 }
 
 /**

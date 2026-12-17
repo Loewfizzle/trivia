@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRun, stepTo, setAngle, isOver, resultOf } from '../js/games/freefall/engine.js';
-import { TICK_HZ, MODES, BALL, CEILING_TICKS } from '../js/games/freefall/tuning.js';
+import { TICK_HZ, MODES, BALL, CEILING_TICKS, RULES_DEFAULT } from '../js/games/freefall/tuning.js';
 import { seedOf, gameStandings } from '../js/games/freefall/logic.js';
 import { CLOCK, START_LEAD_MS, judgeMatch } from '../js/games/freefall/proof.js';
 import * as M from '../js/games/freefall/match.js';
@@ -25,11 +25,11 @@ const parts = n => Object.fromEntries(ids(n).map(u => [u, true]));
  *  time they arrived at, its end. → { tree, S (the match's start), sim } */
 function roomOf(n, o = {}) {
   // (FREEFALL ENDLESS: a new match is played on the deep row — the first GO's node names it, every bot plays it)
-  const S = M.matchStart(CODE, MID, { a: { go: GO, rs: 'deep' } }), sim = createSim(S.seed, n, o), tree = { t0: GO - 5 };
+  const S = M.matchStart(CODE, MID, { a: { go: GO, rs: RULES_DEFAULT } }), sim = createSim(S.seed, n, o), tree = { t0: GO - 5 };
   sim.runs.forEach((B, k) => {
     const c = {};
     B.chunks.forEach((x, i) => { c[i] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; });
-    tree[B.uid] = { go: GO + k * 40, rs: 'deep', c, e: B.end.e };
+    tree[B.uid] = { go: GO + k * 40, rs: RULES_DEFAULT, c, e: B.end.e };
   });
   return { tree, S, sim };
 }
@@ -55,14 +55,14 @@ test('THE STEPS: count → (THE FIRST GO: the seed + tick 0 for all) → play �
   const runs = { bot1: { go: GO + 90 }, bot0: { go: GO } };
   assert.equal(nextStep(g, { now: GO + 1999, live: { runs }, code: CODE }), null);
   const p = nextStep(g, { now: GO + 2000, live: { runs }, code: CODE });
-  assert.deepEqual(p, { phase: 'play', phaseStartAt: GO + 2000, playAt: GO + 2000, seed: seedOf(CODE, MID, GO), g0: GO, rs: 'deep' });   // (FIX C — N7: + the match's rule set)
-  assert.deepEqual(M.startOf(g, runs, CODE), { g0: GO, playAt: GO + 2000, seed: p.seed, rs: 'deep' }, 'THE NODES ARE THE TRUTH — in the count already');
+  assert.deepEqual(p, { phase: 'play', phaseStartAt: GO + 2000, playAt: GO + 2000, seed: seedOf(CODE, MID, GO), g0: GO, rs: RULES_DEFAULT });   // (FIX C — N7: + the match's rule set)
+  assert.deepEqual(M.startOf(g, runs, CODE), { g0: GO, playAt: GO + 2000, seed: p.seed, rs: RULES_DEFAULT }, 'THE NODES ARE THE TRUTH — in the count already');
   // no GO anywhere: UNPROVEN after NO_GO_MS — a stand-in seed, never counted
   const u = nextStep(g, { now: g.playAt + M.NO_GO_MS, live: { runs: {} }, code: CODE });
   assert.equal(u.unproven, 1); assert.equal(u.phase, 'play'); assert.notEqual(u.seed, p.seed);
   const gu = { ...g, ...u };
   // … a FIRST GO stamped BEFORE the host gave up: the mark is taken back, the match is the GO's
-  assert.deepEqual(nextStep(gu, { now: gu.playAt + 100, live: { runs }, code: CODE }), { unproven: null, playAt: GO + 2000, seed: p.seed, g0: GO, rs: 'deep' });
+  assert.deepEqual(nextStep(gu, { now: gu.playAt + 100, live: { runs }, code: CODE }), { unproven: null, playAt: GO + 2000, seed: p.seed, g0: GO, rs: RULES_DEFAULT });
   // … one stamped AFTER it never moves a match already falling on its stand-in; it ends unscored after UNPROVEN_MS
   const late = { bot0: { go: gu.phaseStartAt + 50 } };
   assert.equal(nextStep(gu, { now: gu.playAt + 100, live: { runs: late }, code: CODE }), null);
@@ -225,7 +225,7 @@ test('WHERE A GHOST STANDS: on its real floor over the SAME slice — the world 
 test('WATCH THE LEADER = an EXACT playback, 1.5 s behind the world: at every tick the watched run is the player\'s own run at that tick (floor, angle, flight) — and it never ends before their own end is here', () => {
   const { sim, S } = roomOf(3, { bots: ['great', 'good', 'sloppy'] });
   for (let k = 0; k < 3; k++) {
-    const B = sim.runs[k], gh = G.createGhost(S.seed), W = G.createWatch(S.seed), ref = createRun({ seed: S.seed, mode: 'match', rules: 'deep' }), ev = [];
+    const B = sim.runs[k], gh = G.createGhost(S.seed), W = G.createWatch(S.seed), ref = createRun({ seed: S.seed, mode: 'match', rules: RULES_DEFAULT }), ev = [];
     let li = 0, rebuilt = 0, checked = 0;
     for (let tick = 0; tick <= B.end.at + G.WATCH_DELAY + 5; tick++) {
       G.feedGhost(gh, sim.reveal(tick)[B.uid]);

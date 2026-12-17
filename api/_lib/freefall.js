@@ -57,7 +57,7 @@ export const FREEFALL_COUNTS = true;   // (THE GO-LIVE, Nov 28: ON — the would
 export const verifyRun = ({ code, matchId, node } = {}) => judgeSolo({ code, matchId, node });
 
 /** the judged row a report reads: serverRow + what the end card + the would-line say (b / bl / br: bounces · blazes · the best no-bounce run; h: the holds; cut) */
-const judgedRow = v => ({ ...serverRow(v), ...(v && v.ok ? { b: v.bounces, bl: v.blazes, br: v.bestRun, ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}) } : {}) });
+const judgedRow = v => ({ ...serverRow(v), ...(v && v.ok ? { b: v.bounces, bl: v.blazes, br: v.bestRun, ...(v.ods ? { od: v.ods } : {}), ...(v.slamBounces ? { sb: v.slamBounces } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}) } : {}) });
 
 /**
  * THE SERVER'S OWN RESULT (PURE): a SOLO run as a match the report can read — built ONLY from the server's replay of the player's proof

@@ -46,6 +46,7 @@ export const makeRuleSet = r => {
     human: Object.freeze({ ...r.human }),
     gen: Object.freeze({ ...r.gen, gaps: freezeKnots(r.gen.gaps), wide: freezeKnots(r.gen.wide), red: freezeKnots(r.gen.red), hug: freezeKnots(r.gen.hug), lap: Object.freeze({ ...r.gen.lap }), move: r.gen.move ? Object.freeze({ ...r.gen.move }) : null, blind: Object.freeze([...(r.gen.blind || [])]), deep: r.gen.deep ? Object.freeze({ ...r.gen.deep, ring: Object.freeze([...r.gen.deep.ring]) }) : null }),
     modes: Object.freeze(Object.fromEntries(Object.entries(r.modes).map(([k, v]) => [k, Object.freeze({ ...v })]))),
+    ...(r.od ? { od: Object.freeze({ ...r.od }) } : {}), ...(r.crumble ? { crumble: Object.freeze({ ...r.crumble }) } : {}),
     reach, hop: hop < 1 ? 1 : hop,
   });
   ROWS.add(row);
@@ -93,10 +94,24 @@ const DEEP_ROW = {
     daily: { finish: null, capTicks: CEILING_TICKS, holds: 3, roomHolds: 3 },
   },
 };
+// MAGMA A (Dec 17 — docs/freefall.md "MAGMA A"; the owner: docs/games/plan.md "FREEFALL — MAGMA A") = THE DEEP ROW + two rules:
+//   OVERDRIVE (`od`): `at` floors in a row WITHOUT A BOUNCE (a shatter counts) → the run FREEZES `freeze` ticks (no move counts, the
+//     darkness waits), then the ball SLAMS through `floors` floors — one every `step` ticks — and lands one `step` later on a floor that is
+//     NEVER RED under the ball (THE SLAM's floor reads no red at all — floor 201's blind rule). The count starts again after it.
+//   CRUMBLING (`crumble`): every floor PAST `from` gives way on its `hits`-th bounce — the ball drops BLIND (red below = out).
+const MAGMA_ROW = {
+  ...DEEP_ROW,
+  id: 'magma',
+  od: { at: 10, freeze: TICK_HZ, step: 10, floors: 5 },
+  crumble: { from: 250, hits: 2 },
+};
 export const RULE_SETS = Object.freeze({
   classic: makeRuleSet(CLASSIC_ROW),
   deep: makeRuleSet(DEEP_ROW),
+  magma: makeRuleSet(MAGMA_ROW),
 });
+/** OVERDRIVE's whole window on row `R`: the freeze + the slam (its floors + the last drop onto the floor below) — 0 on a row without it */
+export const odTicks = R => (R.od ? R.od.freeze + R.od.step * (R.od.floors + 1) : 0);
 /** THE DEEP LAP of floor `i` on row `R` (0 = above `gen.deep.from`, or a row without the ramp — classic) */
 export const deepLapOf = (R, i) => { const D = R.gen.deep; return D && i > D.from ? Math.floor((i - D.from - 1) / D.every) + 1 : 0; };
 /** MOVING RED's PACE on floor `i` (ticks a slice): the row's `move.pace` — a tick faster each deep lap down to `paceMin` (ENDLESS). PURE. */
@@ -117,8 +132,9 @@ export function darkPaceAt(R, floor) {
   if (floor >= D.easeTo) return D.paceDeep;
   return D.pace + Math.floor((D.paceDeep - D.pace) * (floor - D.easeFrom) / (D.easeTo - D.easeFrom));
 }
-/** the rule set every NEW run is played on (FREEFALL ENDLESS, Dec 1: 'deep' — the phone writes it in its proof node's `rs`) */
-export const RULES_DEFAULT = 'deep';
+/** the rule set every NEW run is played on (FREEFALL ENDLESS, Dec 1: 'deep' · MAGMA A, Dec 17: 'magma' — the phone writes it in its proof
+ *  node's `rs`; THE DAILY waits for its own cutover — legs.js#MAGMA_DAILY_AT) */
+export const RULES_DEFAULT = 'magma';
 /** the rule set a log / a proof node / a daily try that NAMES NONE is judged on — everything recorded before ENDLESS: 'classic', for ever */
 export const RULES_LEGACY = 'classic';
 /** a rule set's id is short + plain (F4's proof node `rs` — the rules will allow nothing else) */

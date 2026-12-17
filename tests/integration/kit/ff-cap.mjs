@@ -16,11 +16,13 @@ function gapSlice(run) {
   return s0;
 }
 /** THE WORST HONEST RUN: 30:00 of play on `seed` (deep row, `mode`), a move every tick → the engine's run (st 'cap') */
-export function worstRun(seed, mode = 'solo') {
-  const run = createRun({ seed, mode, rules: 'deep' }), cap = run.R.modes[mode].capTicks;
+//  (MAGMA A: `rules` — on 'magma' no move counts in an OVERDRIVE's window (engine.js#turn), so the script waits it out: the densest it can be)
+export function worstRun(seed, mode = 'solo', rules = 'deep') {
+  const run = createRun({ seed, mode, rules }), cap = run.R.modes[mode].capTicks;
   for (let T = 1; T < cap && !isOver(run); T++) {
     stepTo(run, T - 1);
     if (isOver(run)) break;
+    if (T <= run.ow) continue;
     if (T === run.ll + 1 || T === 1) { const A = wrap(BALL - floorNow(run).twist - (sliceStart(gapSlice(run)) + 170)); for (let q = T; run.a !== A; q++) turn(run, q, angDiff(A, run.a)); }
     turn(run, T, T % 2 ? 1 : -1);
   }

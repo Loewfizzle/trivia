@@ -499,8 +499,12 @@ export const FF_FEATS = Object.freeze({ reachedHarbor: 'harbor', terminal: 'term
  *  sloppy · good · great · human, solo + match, 200 seeds each): best no-bounce run ≤ 18, ≥ 0.53 bounces a floor; a script that reads the
  *  tower: 401 floors / 1 bounce at MAX SPIN, a no-bounce run of 76–126 at a human's spin. HELD = the XP is paid (the run was played and
  *  proven), the board row, the AVERAGE and the cards are NOT written — named in `rejected` as 'held' for /admin. */
-export const FF_HOLD = Object.freeze({ bestRun: 40, from: 100, rate: 0.3 });
-export const ffTooPerfect = r => !!r && (num(r.br) >= FF_HOLD.bestRun || (num(r.f) >= FF_HOLD.from && num(r.b) / num(r.f) < FF_HOLD.rate));
+// (MAGMA A: the lines read the PLAYER's own play — `slam` = the floors an OVERDRIVE smashes through (FREEFALL tuning.js `od.floors`): a row's
+//  `od` overdrives take `slam` floors each off the rate's floors, its `sb` bounces of a slam's own landing (the frozen tower's) off its bounces;
+//  `br` never counted either (engine.js#pass · #landing). The rate is judged from `from` floors SCORED — what the board would show.)
+export const FF_HOLD = Object.freeze({ bestRun: 40, from: 100, rate: 0.3, slam: 5 });
+const ffOwn = r => Math.max(1, num(r.f) - FF_HOLD.slam * num(r.od)), ffOwnB = r => Math.max(0, num(r.b) - num(r.sb));
+export const ffTooPerfect = r => !!r && (num(r.br) >= FF_HOLD.bestRun || (num(r.f) >= FF_HOLD.from && ffOwnB(r) / ffOwn(r) < FF_HOLD.rate));
 /** GO-LIVE — THE HELD LIST's words: which line a held run crossed (the /admin row says it) */
 /** GLOW WORDS (DAILY A — api/_lib/glow-run.js#HOLD): why a run was held, for /admin's HELD LIST */
 export const glowHoldWhy = r => (r.hy === 'total' ? `${Math.floor(num(r.hm))} WORDS IN 80 S` : r.hy === 'rate' ? `${Math.floor(num(r.hm))} WORDS IN 15 S` : r.hy === 'swipe' ? `${Math.floor(num(r.hm))} SWIPES FASTER THAN A THUMB` : 'HELD');
@@ -508,7 +512,7 @@ export const glowHoldWhy = r => (r.hy === 'total' ? `${Math.floor(num(r.hm))} WO
 export const pwHoldWhy = r => `BOTH DOORS IN ${Math.floor(num(r.hm))} ${Math.floor(num(r.hm)) === 1 ? 'GUESS' : 'GUESSES'} (THE LINE: ${Math.floor(num(r.hl))} OR FEWER)`;
 export const ccHoldWhy = r => `A CLEAR IN ${(num(r.hm) / 1000).toFixed(1)} S (THE LINE: UNDER ${Math.round(num(r.hl) / 1000)} S)`;
 export const ffHoldWhy = r => (num(r.br) >= FF_HOLD.bestRun ? `NO BOUNCE FOR ${Math.floor(num(r.br))} FLOORS (THE LINE: ${FF_HOLD.bestRun})`
-  : `${(num(r.b) / Math.max(1, num(r.f))).toFixed(2)} BOUNCES A FLOOR OVER ${Math.floor(num(r.f))} FLOORS (THE LINE: UNDER ${FF_HOLD.rate} FROM ${FF_HOLD.from})`);
+  : `${(ffOwnB(r) / ffOwn(r)).toFixed(2)} BOUNCES A FLOOR OVER ${Math.floor(ffOwn(r))} FLOORS (THE LINE: UNDER ${FF_HOLD.rate} FROM ${FF_HOLD.from})`);
 /** GO-LIVE — a held run's /admin row (ffheld/{id} — api/_lib/held.js): who, the run's numbers, why, the feats its replay earned (PURE) */
 export const heldId = (key, pid) => `${key}_${pid}`.replace(/[.#$[\]/]/g, '-').slice(0, 120);
 // (THE JAYWALK ANTI-CHEAT PASS: + `bd` — the board a RELEASE writes (none = FREEFALL's freefall-solo, every row before it) · JAYWALK's rows
@@ -524,7 +528,7 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
     // (THE SERVER-REVIEW PASS — D3: THE PASSWORD's + COAST CLEAR's held DAY — a daily: no board, a RELEASE writes none; `f` = the guesses in all /
     //  the clear's whole seconds, `hm` its measure, `hl` the line it crossed)
     : r.g === 'password' || r.g === 'coastclear' ? { bd: `${r.g}-daily`, dy: 1, hm: Math.floor(num(r.hm)), hl: Math.floor(num(r.hl)), why: r.g === 'password' ? pwHoldWhy(r) : ccHoldWhy(r) }   // (GLOW WORDS DAILY A: `f` = its POINTS — a daily: no board, a RELEASE writes none)
-    : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
+    : { b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), ...(r.od ? { od: Math.floor(num(r.od)) } : {}), ...(r.sb ? { sb: Math.floor(num(r.sb)) } : {}), why: ffHoldWhy(r), ...(r.board === 'freefall-daily' ? { bd: 'freefall-daily', dy: 1 } : {}) }) });   // (FREEFALL DAILY A: a held DAILY try — its board is no board: a RELEASE writes none)
 // SIDEWAYS (P4A — FREEFALL's rule: the CORNERS of a run the SERVER replayed itself — `game.sv`, api/_lib/sideways.js#sidewaysSolo — → rec
 // 'sideways-v7' (P6 — a `both` board: the solo lane keeps the id) + THE AVERAGE; a refused run (`bad`) is named in `rejected`, earns nothing).
 /** THE HOLD (FREEFALL FIX C's S3 — the owner's anti-cheat ships with the game): a judged run TOO LONG FOR A HUMAN — `corners`+ corners in one
@@ -568,7 +572,7 @@ function freefallExtra(game, uid, out) {
   if (game.sv !== 1) return;
   const solo = Object.keys(game.participants || {}).length === 1;
   // (GO-LIVE: the held row keeps what a RELEASE needs — the feats its replay earned + solo / match — ffheld/ via api/_lib/held.js)
-  if (ffTooPerfect(r)) { out.held = 1; out.rejected.push({ uid, board: 'freefall-solo', v: 'held', f: Math.floor(num(r.f)), b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), ff: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(FF_FEATS, k)).map(k => FF_FEATS[k]).join(' '), so: solo ? 1 : 0 }); return; }
+  if (ffTooPerfect(r)) { out.held = 1; out.rejected.push({ uid, board: 'freefall-solo', v: 'held', f: Math.floor(num(r.f)), b: Math.floor(num(r.b)), br: Math.floor(num(r.br)), ...(r.od ? { od: Math.floor(num(r.od)) } : {}), ...(r.sb ? { sb: Math.floor(num(r.sb)) } : {}), ff: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(FF_FEATS, k)).map(k => FF_FEATS[k]).join(' '), so: solo ? 1 : 0 }); return; }
   if (num(r.f) > 0) out.rec[solo ? 'freefall' : 'freefall-solo'] = Math.floor(num(r.f));
   for (const k of String(r.ft || '').split(' ')) if (Object.prototype.hasOwnProperty.call(FF_FEATS, k)) (out.f ||= {})[FF_FEATS[k]] = 1;
   if (solo) out.av = { 'freefall-solo': Math.max(0, Math.floor(num(r.f))) };

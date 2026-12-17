@@ -28,14 +28,18 @@ export const MATCH_MIN = 2, MATCH_MAX = 8;
 export const matchStart = (code, matchId, runs) => { const g0 = firstGo(runs); return g0 ? { g0, playAt: g0 + GO_LEAD_MS, seed: seedOf(String(code), String(matchId), g0), rs: matchRules(runs, g0) } : null; };
 // SIDEWAYS P5 (the inbox, from SIDEWAYS … match.js#11
 export const MATCH_RULES = Object.freeze([RULES_DEFAULT]);
-export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
+/** MAGMA A (Dec 17): a match whose FIRST GO the server stamped before this moment (the deploy + a margin) keeps 'deep' — a match already
+ *  running keeps its set; from it on a first GO naming 'deep' (a phone still on the old deploy) is ENDLESS's 'classic': the match is 'magma'
+ *  and that phone's own node is refused 'rules' */
+export const MAGMA_MATCH_AT = Date.UTC(2026, 11, 17, 19, 0);
+export const MATCH_RULES_OK = (rs, g0 = Infinity) => MATCH_RULES.includes(rs) || (rs === 'deep' && g0 < MAGMA_MATCH_AT);
 // FIX C — N7: a MATCH's … match.js#12
 export function matchRules(runs, g0 = firstGo(runs)) {
   if (!(g0 > 0)) return RULES_DEFAULT;
   let first = null;
   for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
   const rs = first === null ? null : runs[first].rs;
-  return rs != null && ruleSet(rs) && MATCH_RULES_OK(rs) ? rs : RULES_DEFAULT;   // match.js#13
+  return rs != null && ruleSet(rs) && MATCH_RULES_OK(rs, g0) ? rs : RULES_DEFAULT;   // match.js#13
 }
 
 // THE NODES ARE THE TRUTH (JAYWALK … match.js#14

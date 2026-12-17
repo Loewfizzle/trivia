@@ -1,5 +1,5 @@
 // FREEFALL — THE ENGINE (F1 — docs/freefall.md "THE ENGINE"): … engine.js#1
-import { TURN, GAP, RED, MODE_IDS, MAX_LOG, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, RULE_SETS, RULES_LEGACY, ruleSet, isRuleRow, AREAS, darkPaceAt } from './tuning.js';
+import { TURN, SAFE, GAP, RED, MODE_IDS, MAX_LOG, HARBOR_FLOOR, BOTTOM_FLOOR, TERMINAL_RUN, RULE_SETS, RULES_LEGACY, ruleSet, isRuleRow, AREAS, darkPaceAt, odTicks } from './tuning.js';
 import { seedHash, floorInto, sliceUnder, kindAtTick, wrap, angDiff } from './tower-gen.js';
 import { areaIndex } from './logic.js';
 
@@ -41,6 +41,10 @@ export function createRun({ seed, mode = 'solo', rules = RULES_LEGACY } = {}) {
     dk: -R.dark.lead, dn: R.dark.grace + R.dark.pace,   // THE DARKNESS: the floor it has reached · the tick of its next floor down
     area: 0,                                // the area the ball's floor is in (tuning.js#AREAS)
     cause: '', end: -1,                     // out: 'red' | 'dark' · the tick the run ended
+    // (MAGMA A — a row with `od` / `crumble`: OVERDRIVE's count · the overdrives · the slam's smashes so far · the window's last tick (the
+    //  landing after the slam — no move counts before it) · THE SLAM's floor (it reads no red) · this floor's bounces · the crumbles · the
+    //  bounces of a slam's own landing)
+    oc: 0, ods: 0, oi: 0, ow: -1, bf: -1, fb: 0, crumbles: 0, sb: 0,
     cur: { i: -1, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 },   // the floor record the landings read (ONE, rewritten — never a new object in play)
   };
 }
@@ -67,17 +71,31 @@ export function floorNow(run) {
  *   F2 — MOVING RED (THE TRENCH): the slice's kind is read AT THE LANDING's TICK (tower-gen.js#kindAtTick).
  */
 function landing(run, L, ev) {
-  const R = run.R, f = run.floor, fl = floorNow(run), s = sliceUnder(run.a, fl.twist), kind = kindAtTick(fl, s, L, R);
+  if (run.fl === 'od') return smash(run, L, ev);
+  const R = run.R, f = run.floor, fl = floorNow(run), s = sliceUnder(run.a, fl.twist);
+  let kind = kindAtTick(fl, s, L, R);
+  if (kind === RED && f === run.bf) kind = SAFE;   // (MAGMA A — THE SLAM's floor reads no red: floor 201's blind rule)
   const after = run.sh;   // (this landing is the one right after a shatter)
   run.ll = L; run.sh = false;
   if (ev) ev.push({ e: 'land', floor: f, slice: s, kind, t: L, a: run.a });   // (FIX C: + the tower's angle — THE COPYCAT's signature)
   if (kind !== GAP && !run.blaze) {
     const saved = kind === RED && after && R.shatterSafe === true;
     if (kind === RED && !saved) return finish(run, 'out', 'red', L, ev);
-    run.clean = 0; run.nb = 0; run.bounces++;
+    run.clean = 0; run.oc = 0;
+    // (MAGMA A — THE SLAM's own landing (at `ow`) is the frozen tower's, never the player's: the no-bounce run carries on over it — `sb`)
+    if (L !== run.ow) run.nb = 0; else run.sb++;
+    // MAGMA A — CRUMBLING: a floor past `crumble.from` gives way on its `hits`-th bounce — the ball drops BLIND (red below = out)
+    const C = R.crumble;
+    if (C && f > C.from && ++run.fb >= C.hits) {
+      run.crumbles++;
+      if (ev) ev.push({ e: 'crumble', floor: f, slice: s, t: L });
+      return pass(run, f, L, ev, false, false);
+    }
+    run.bounces++;
     run.fl = 'bounce'; run.pl = L; run.nl = L + R.bounce;
     if (saved) { run.saves++; if (ev) ev.push({ e: 'bounce', floor: f, slice: s, red: true, t: L }); }
     else if (ev) ev.push({ e: 'bounce', floor: f, slice: s, t: L });
+    if (C && f > C.from && ev) ev.push({ e: 'crack', floor: f, t: L });   // (the 1st bounce: the floor glows cracked — the next one breaks it)
     return;
   }
   // the floor is PASSED
@@ -89,21 +107,57 @@ function landing(run, L, ev) {
     run.clean++;
     if (!run.blaze && run.clean >= R.blaze) { run.blaze = true; run.blazes++; lit = true; }
   }
-  run.nb++;
-  if (run.nb > run.maxNb) run.maxNb = run.nb;
-  run.floor = f + 1; run.at = L;
-  run.fl = 'fall'; run.pl = L; run.nl = L + R.fall;
-  if (ev) ev.push({ e: 'fall', floor: run.floor, clean: run.clean, t: L });
+  pass(run, f, L, ev, lit, false);
+}
+
+/**
+ * floor `f` is PASSED at tick L (a gap · a shatter · a crumble · a slam's smash `od`): the ball now falls to f + 1 — its events in order
+ * fall → blaze → area → dark → made. A pass that is not a smash counts toward OVERDRIVE (a row with `od`); the `at`-th sets it off; a smash
+ * adds to neither the no-bounce run (`nb` — bestRun, THE HOLD's line, TERMINAL VELOCITY: the player's OWN floors) nor OVERDRIVE's count.
+ */
+function pass(run, f, L, ev, lit, od) {
+  const R = run.R;
+  if (!od) { run.nb++; if (run.nb > run.maxNb) run.maxNb = run.nb; }   // (a SMASH is not the player's own floor: the no-bounce run carries over it)
+  run.floor = f + 1; run.at = L; run.fb = 0;
+  if (!od) { run.fl = 'fall'; run.pl = L; run.nl = L + R.fall; }
+  if (ev) ev.push(od ? { e: 'fall', floor: run.floor, clean: run.clean, t: L, od: 1 } : { e: 'fall', floor: run.floor, clean: run.clean, t: L });
   if (lit && ev) ev.push({ e: 'blaze', floor: run.floor, t: L });
   const k = areaIndex(run.floor);
   if (k !== run.area) { run.area = k; if (ev) ev.push({ e: 'area', id: AREAS[k].id, floor: run.floor, t: L }); }
   // THE DARKNESS is never more than `lead` floors above the … engine.js#6
   if (run.floor - R.dark.lead > run.dk) {
     run.dk = run.floor - R.dark.lead; run.dn = L + darkPaceAt(R, run.floor);
+    if (od && run.dn < run.ow) run.dn = run.ow;   // (the darkness waits out OVERDRIVE's window)
     if (ev) ev.push({ e: 'dark', floor: run.dk, t: L });
   }
   const M = R.modes[run.mode];
-  if (M.finish != null && run.floor >= M.finish) finish(run, 'made', '', L, ev);
+  if (M.finish != null && run.floor >= M.finish) return finish(run, 'made', '', L, ev);
+  if (!od && R.od && ++run.oc >= R.od.at) overdrive(run, L, ev);
+}
+
+/**
+ * MAGMA A — OVERDRIVE at tick L (the `at`-th floor in a row without a bounce was just passed): THE FREEZE — `freeze` ticks with nothing
+ * moving (the ball stays put; no move counts — turn() refuses every tick to the window's end; THE DARKNESS waits the whole window) — then
+ * THE SLAM: one floor smashed through every `step` ticks (gap, solid or red alike — smash()), `floors` of them, and the landing `step`
+ * after the last on THE SLAM's floor, which reads NO red (`bf`). Its event: od { floor, t, end } (`end` = that landing's tick).
+ */
+function overdrive(run, L, ev) {
+  const O = run.R.od, W = odTicks(run.R);
+  run.oc = 0; run.ods++;
+  run.fl = 'od'; run.pl = L; run.oi = 0; run.ow = L + W;
+  run.nl = L + O.freeze + O.step;
+  run.dn += W;
+  if (ev) ev.push({ e: 'od', floor: run.floor, t: L, end: run.ow });
+}
+/** THE SLAM smashes through the floor the ball is at (tick L): smash { floor } + the pass's own events (fall `od: 1` …); the last one lays
+ *  THE SLAM's floor — the next landing, `step` ticks on, is on it */
+function smash(run, L, ev) {
+  const O = run.R.od, f = run.floor;
+  run.ll = L; run.oi++;
+  if (ev) ev.push({ e: 'smash', floor: f, t: L });
+  run.pl = L; run.nl = L + O.step;
+  pass(run, f, L, ev, false, true);
+  if (run.st === 'live' && run.oi >= O.floors) { run.fl = 'fall'; run.bf = run.floor; }
 }
 
 /** THE DARKNESS comes one floor down at tick D — when it reaches the ball's floor the run is OUT ('dark') */
@@ -153,6 +207,7 @@ export function turn(run, T, d, ev) {
   let te = T + 0;   // (+ 0: a −0 tick is tick 0 — never a negative zero in the log)
   if (te <= run.ll) te = run.ll + 1;
   if (te < run.mt) te = run.mt;
+  if (te <= run.ow) return 0;   // (MAGMA A — OVERDRIVE's window: the freeze + the slam — the tower stands still to its landing)
   const R = run.R, cap = R.modes[run.mode].capTicks;
   if (cap != null && te >= cap) return 0;
   const n = run.lt.length, same = n > 0 && run.lt[n - 1] === te, base = same ? run.pa : run.a, had = same ? angDiff(run.a, base) : 0;
@@ -231,6 +286,9 @@ export function resultOf(run) {
     bounces: run.bounces, shatters: run.shatters, blazes: run.blazes, bestRun: run.maxNb, moves: run.lt.length,
     ...(run.holds ? { holds: run.holds } : {}),
     ...(run.rh ? { rh: run.rh } : {}),
+    ...(run.ods ? { ods: run.ods } : {}),
+    ...(run.crumbles ? { crumbles: run.crumbles } : {}),
+    ...(run.sb ? { slamBounces: run.sb } : {}),
     feats: { reachedHarbor: run.floor >= HARBOR_FLOOR, terminal: run.maxNb >= TERMINAL_RUN, reachedBottom: run.floor >= BOTTOM_FLOOR },
   };
 }

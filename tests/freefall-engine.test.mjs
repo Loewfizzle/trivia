@@ -74,7 +74,7 @@ test('THE NUMBERS: 60 ticks a second · one turn = 4096 units, 12 slices · MAX 
   assert.throws(() => createRun({ seed: 'a', rules: 'nope' }), /unknown rule set/);
   assert.throws(() => createRun({ seed: 'a', rules: { ...C } }), /unknown rule set/, 'a look-alike object is not a rule set');
   assert.equal(ruleSet('classic'), C); assert.equal(ruleSet('constructor'), null); assert.equal(ruleSet('CLASSIC'), null); assert.equal(ruleSet(null), null);
-  assert.equal(RULES_DEFAULT, 'deep'); assert.equal(RULES_LEGACY, 'classic'); assert.ok(isRuleRow(C) && !isRuleRow({ ...C }) && !isRuleRow(null));
+  assert.equal(RULES_DEFAULT, 'magma'); assert.equal(RULES_LEGACY, 'classic'); assert.ok(isRuleRow(C) && !isRuleRow({ ...C }) && !isRuleRow(null));
   assert.equal(createRun({ seed: 'a' }).rules, 'classic');
 });
 

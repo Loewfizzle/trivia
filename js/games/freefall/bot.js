@@ -110,6 +110,7 @@ function fallPlan(run, bot, fl, p, left) {
 
 /** ONE FLIGHT's plan: the local turn the bot will make before the next landing + the ticks it waits first → { d, wait } */
 export function planFlight(run, bot) {
+  if (run.fl === 'od') return { d: 0, wait: 0 };   // (MAGMA A — OVERDRIVE's freeze + slam: nothing to steer, no dice rolled)
   const { P } = bot, R = run.R, fl0 = floorNow(run);
   // (F2 — MOVING RED, THE TRENCH: as a person does, a bot keeps off the slice a moving red stands on NOW — and a CAREFUL one off the
   //  slice it is stepping to as well (where it stands a slice's time from now: the landing lies between the two). A floor with no
