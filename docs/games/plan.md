@@ -1920,3 +1920,7 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   lit; the bottom line reads "MONDAY 312" (+ " · DROPPED" on a dropped day) instead of the drop line + the week total; the same day again or
   "BACK TO WEEK" returns. Days not played / future days are not tappable. The server sends every day's breakdown with the sheet (no load on a tap).
 - **A same-day profile whose run trips a hold reads COUNTS FROM TOMORROW**, never YOUR SCORE IS BEING CHECKED (no held row written for it).
+- **THE RESCORE answers (Ben, Dec 17 — the follow-up; docs/games/passes/rescore.md "FOLLOW-UP"):** THE PASSWORD −8 a guess (not −10): both
+  doors in 4 or 5 = 100 · 6 = 92 · 7 = 84 · 8 = 76 · 9 = 68 · 10 = 60 · 11 = 52 · 12 = 44; first door only then locked out = 25 down to 15;
+  locked out at the first door = 10 (both stay below 44). FREEFALL 150 floors = 62 and 180 = 80 (210 = 100 · 100 ≈ 30 · 0 = 10, the straight
+  lines re-fit through them). THE DROP keeps 100 at 3:00. HIGH RISE keeps the pass's marks. The d20261221 switch + every old day unchanged.
