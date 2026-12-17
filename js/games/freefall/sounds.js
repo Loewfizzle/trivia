@@ -17,7 +17,7 @@ export const SOUNDS = Object.freeze([
   // F5C — THE MATCH MOMENTS: JAYWALK's own two files … sounds.js#3
   snd('out-drop', 'A RIVAL OUT (A MATCH)', 'jaywalk', 0.8, 3),
   snd('last-standing', 'LAST ONE STANDING', 'jaywalk', 1.1, 4),
-  // MAGMA A — OVERDRIVE + CRUMBLING (Grok-made, the owner's — plain swappable files: audio/freefall/CREDITS.md)
+  // MAGMA A — OVERDRIVE + CRUMBLING … sounds.js#13
   snd('overdrive-charge', 'OVERDRIVE — THE CHARGE', 'freefall', 1.0, 4),
   snd('overdrive-release', 'OVERDRIVE — THE RELEASE', 'freefall', 1.0, 4),
   snd('crumble', 'A FLOOR CRUMBLES', 'freefall', 0.9, 3),
@@ -53,13 +53,13 @@ export const BREAK_HIT_S = 8 / 60, BOTTOM_HIT_S = 18 / 60;
 export const BREAK_AT = Object.freeze({ skylight: 40, splash: 120, seabed: 200 });
 /** FIREWORKS (a finish — the stage plays it; F5A: in both looks): softly, right after the seabed's hit */
 export const CUE_FIREWORKS = Object.freeze({ id: 'fireworks', delay: BOTTOM_HIT_S + 0.9 });
-// (ZERO GARBAGE — HIGH RISE's: every cue is one of a few CONSTANT records)
+// (ZERO GARBAGE — HIGH RISE's: every … sounds.js#14
 const CUE = Object.freeze({
   bounce: Object.freeze({ id: 'bounce', vary: true }), whoosh: Object.freeze({ id: 'whoosh' }), blaze: Object.freeze({ id: 'blaze' }), shatter: Object.freeze({ id: 'shatter' }),
   crash: Object.freeze({ id: 'crash' }), crack: Object.freeze({ id: 'crash', rate: 1.6, vol: 0.45 }), dark: Object.freeze({ id: 'lights-out' }), bottom: Object.freeze({ id: 'bottom' }), area: Object.freeze({ id: 'area-arrive', delay: 0.12 }),
   // F3B — THE BREAKTHROUGHS, each at the moment the ball gets … sounds.js#8
   skylight: Object.freeze({ id: 'skylight', delay: BREAK_HIT_S }), splash: Object.freeze({ id: 'splashdown', delay: BREAK_HIT_S }), seabed: Object.freeze({ id: 'bottom', delay: BOTTOM_HIT_S }),
-  // MAGMA A — the charge at the trigger, the release when THE FREEZE ends (1 s: the row's `od.freeze`) · the crumbles take turns · the 1st bounce's crack
+  // MAGMA A — the charge at … sounds.js#15
   odCharge: Object.freeze({ id: 'overdrive-charge' }), odRelease: Object.freeze({ id: 'overdrive-release', delay: 1 }),
   crumble: Object.freeze({ id: 'crumble' }), crumble2: Object.freeze({ id: 'crumble-backup' }), crackle: Object.freeze({ id: 'crumble', rate: 1.35, vol: 0.32 }),
 });

@@ -29,7 +29,7 @@ export const BELOW = 9;
 const RAD = Math.PI / 180, UNIT = 2 * Math.PI / TURN, WEDGE = 2 * Math.PI / SLICES, MARGIN = 0.02, SEG = 6;
 const RING = 32;                 // the floors kept (a ring of records)
 const MAXI = (BELOW + 3) * SLICES;
-const SHARDS = 48, SPARKS = 192, LIGHTS = 10, PUNCH0 = 3, PUNCHES = 4, OD0 = 8;   // (MAGMA A: 8 = OVERDRIVE's plasma · 9 = its arc-flash)
+const SHARDS = 48, SPARKS = 192, LIGHTS = 10, PUNCH0 = 3, PUNCHES = 4, OD0 = 8;   // night.js#81
 // THE BLAZE's flame sprites: a FIXED pool — the tiers trim … night.js#7
 export const FLAMES = 96, FLAME_RATE = Object.freeze([46, 84, 128]), EMBER_RATE = Object.freeze([10, 22, 36]);
 // a flame's longest life in seconds … night.js#71
@@ -44,8 +44,8 @@ export const AREA_DAY = Object.freeze([
   [1, 1, 1, 0.56, 0.74, 0.93, 0.09, 0.105, 0.15, 0, 0, 4],           // THE ROOFTOP: the open air · THE STORM CLOUD
   [0.5, 0.62, 0.86, 0.2, 0.37, 0.72, 0.03, 0.04, 0.08, 0, 3, 4], // night#9
   [0.82, 0.68, 0.6, 0.5, 0.33, 0.22, 0.035, 0.02, 0.02, 0, 3, 4],      // THE SPEAKEASY: brick + brass, a warm dusty haze
-  [1, 1.08, 1.1, 0.0018, 0.042, 0.107, 0.012, 0.045, 0.04, 1, 1, 4],   // UNDER THE HARBOR: the water (#063a5c below) · THE MURK · bubbles
-  DEEP_D, DEEP_D, DEEP_D,                                             // THE DEEP: deep blue, the wreck's warm lamps · drifting particles
+  [1, 1.08, 1.1, 0.0018, 0.042, 0.107, 0.012, 0.045, 0.04, 1, 1, 4],   // night.js#82
+  DEEP_D, DEEP_D, DEEP_D,                                             // night.js#83
 ]);
 // an area's haze strength by day (how far the tower's lower … night.js#10
 export const FOG_K = Object.freeze([0.2, 1, 1, 1, 1, 1, 1]);
@@ -73,7 +73,7 @@ const wedgeGeo = () => {
   const { RO, RI, THICK } = SHAPE, a0 = MARGIN, a1 = WEDGE - MARGIN;
   const pt = (r, th, y) => [r * Math.sin(th), y, r * Math.cos(th)];
   const tri = (A, B, C, n, ea, eb, ec) => {
-    // (the winding follows the normal asked for: front faces only are drawn)
+    // (the winding follows the normal asked … night.js#84
     const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
     const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx, flip = cx * n[0] + cy * n[1] + cz * n[2] < 0;
     const L = flip ? [A, C, B] : [A, B, C], Le = flip ? [ea, ec, eb] : [ea, eb, ec];
@@ -129,15 +129,15 @@ export function createNight(host, o = {}) {
   const PL = new Float32Array((PALETTES.length + TRENCH_PALETTES.length) * 15);
   [...PALETTES, ...TRENCH_PALETTES].forEach((p, i) => { PL.set([...lin(p.a), ...lin(p.b), ...lin(p.rim), ...lin(p.day), ...lin(p.dayRim)], i * 15); });
 
-  // ---- the uniforms every material shares (ONE object each: a twin material in the bloom pass reads the same values)
+  // ---- the uniforms every material shares … night.js#85
   const G = { uBloom: { value: 0 }, uTime: { value: 0 }, uTopY: { value: 0 }, uSpin: { value: 0 }, uAspect: { value: 1 }, uGrey: { value: 0 },
     // (F3 — THE LOOK) 1 = day · by day a light COVERS what is … night.js#14
     uDay: { value: 0 }, uCover: { value: 0 }, uFog: { value: new THREE.Vector3(0.62, 0.84, 0.98) }, uCaust: { value: 0 },
     // (F4A — THE HAZE FOLLOWS THE FLOOR: the area BELOW the … night.js#15
     uFogB: { value: new THREE.Vector3(0.62, 0.84, 0.98) }, uFogKB: { value: FOG_K[0] }, uCaustB: { value: 0 }, uFogSeam: { value: -1e5 },
-    // (F3B) how strongly the tower fades into that haze (the area's — THE ROOFTOP: almost none)
+    // (F3B) how strongly the tower fades … night.js#86
     uFogK: { value: FOG_K[0] }, uFogS: { value: 0 }, uFogSB: { value: 0 },
-    // (F3B) the pillar is not drawn under this height: THE ROOF is shut until the skylight breaks
+    // (F3B) the pillar is not drawn … night.js#87
     uCutY: { value: -1e9 } };
   const TWINS = [];
   // (a twin is BUILT from the material's own pieces + the SAME … night.js#16
@@ -149,7 +149,7 @@ export function createNight(host, o = {}) {
   const derivs = { derivatives: true };
   const premul = { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 
-  // ---- THE SHAFT: the wall, drawn into a half-res target by its own little scene, then copied up behind everything
+  // ---- THE SHAFT: the wall, drawn … night.js#88
   const wallU = {
     tA: { value: null }, tB: { value: null }, uCam: { value: new THREE.Vector3() }, uRight: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uFwd: { value: new THREE.Vector3() },
     uTintA: { value: new THREE.Vector3(1, 1, 1) }, uTintB: { value: new THREE.Vector3(1, 1, 1) }, uTan: { value: Math.tan(CAM.fov * RAD / 2) }, uAspect: G.uAspect,
@@ -219,7 +219,7 @@ export function createNight(host, o = {}) {
   // THE ROOFTOP: FREEFALL's own panoramas — the night's, the … night.js#27
   const PANO_URL = ['night', 'day'].map(lk => new URL(`../../../assets/freefall/sky/rooftop-${lk}.webp?v=${FF_ART_REV}`, import.meta.url).href);
   const skyNow = () => (day ? picture('pano-day', PANO_URL[1], 2) : picture('pano', PANO_URL[0], 2));
-  // THE ROOF BELOW (F3B): the building's own roof from above + the city round it, by look
+  // THE ROOF BELOW (F3B): the building's … night.js#89
   const ROOF_URL = ['night', 'day'].map(lk => [new URL(`../../../assets/freefall/roof/below-${lk}.webp?v=${FF_ART_REV}`, import.meta.url).href, new URL(`../../../assets/freefall/roof/city-${lk}.webp?v=${FF_ART_REV}`, import.meta.url).href]);
   const roofNow = () => (day ? picture('roof-day', ROOF_URL[1][0], 4) : picture('roof', ROOF_URL[0][0], 4));
   const cityNow = () => (day ? picture('city-day', ROOF_URL[1][1], 3) : picture('city', ROOF_URL[0][1], 3));
@@ -229,25 +229,25 @@ export function createNight(host, o = {}) {
   // THE STUTTERS (F3B — the owner's iPhone: HITCH 9 a run): a … night.js#29
   let landed = 0;
   function preload() { for (let k = 1; k <= 4; k++) wantWall(k); skyNow(); roofNow(); cityNow(); }
-  // (THE BLAZE's sprites — Kenney's Particle Pack: two flames, the hot speckle, the smoke, side by side)
+  // (THE BLAZE's sprites — Kenney's Particle … night.js#90
   const fxTex = picture('blaze', new URL(`../../../assets/freefall/fx/blaze.webp?v=${FF_ART_REV}`, import.meta.url).href, false);
 
   // ---- THE TOWER: the pillar + the slices (ONE instanced mesh)
   const pillarMat = new THREE.ShaderMaterial({ vertexShader: PILLAR_V, fragmentShader: PILLAR_F, uniforms: { uBloom: G.uBloom, uTopY: G.uTopY, uDay: G.uDay, uFog: G.uFog, uFogK: G.uFogK, uFogS: G.uFogS, uFogSB: G.uFogSB, uFogB: G.uFogB, uFogKB: G.uFogKB, uFogSeam: G.uFogSeam, uCutY: G.uCutY, uCol: { value: new THREE.Color(0x2a1466) } } });
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(SHAPE.RI - 0.004, SHAPE.RI - 0.004, 44, 28, 1, false), pillarMat);   // (capped: the tower's top is its end — nothing stands over the ball's floor)
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(SHAPE.RI - 0.004, SHAPE.RI - 0.004, 44, 28, 1, false), pillarMat);   // night.js#91
   pillar.frustumCulled = false; scene.add(pillar); twin(pillar, pillarMat);
   const sGeo = wedgeGeo(), aI = inst(sGeo, 'aI', MAXI, 4), aC = inst(sGeo, 'aC', MAXI, 4), aF = inst(sGeo, 'aF', MAXI, 4), aR = inst(sGeo, 'aR', MAXI, 3);
   const sliceMat = new THREE.ShaderMaterial({ vertexShader: SLICE_V, fragmentShader: SLICE_F, uniforms: { uBloom: G.uBloom, uTopY: G.uTopY, uTime: G.uTime, uSpin: G.uSpin, uGrey: G.uGrey, uDay: G.uDay, uCaust: G.uCaust, uFog: G.uFog, uFogK: G.uFogK, uFogS: G.uFogS, uFogSB: G.uFogSB, uFogB: G.uFogB, uFogKB: G.uFogKB, uCaustB: G.uCaustB, uFogSeam: G.uFogSeam, uRing: { value: SHAPE.RO - SHAPE.RI }, uWidth: { value: SHAPE.RO * (WEDGE - 2 * MARGIN) / 2 } }, extensions: derivs, ...premul });
   const slices = new THREE.Mesh(sGeo, sliceMat);
   slices.frustumCulled = false; sGeo.instanceCount = 0; scene.add(slices); twin(slices, sliceMat);
 
-  // ---- YOUR BEST's gold tape (round the rim of that floor — only while it is in sight)
+  // ---- YOUR BEST's gold tape (round … night.js#92
   const tapeU = { uCol: { value: new THREE.Color(GOLD) }, uGlow: { value: 1 }, uBloom: G.uBloom, uHalf: { value: 0.05 }, uDark: { value: 0 } };
   const tapeMat = new THREE.ShaderMaterial({ vertexShader: TAPE_V, fragmentShader: TAPE_F, uniforms: tapeU, extensions: derivs, side: THREE.DoubleSide, depthWrite: false, ...premul });
   const tape = new THREE.Mesh(new THREE.CylinderGeometry(SHAPE.RO + 0.02, SHAPE.RO + 0.02, 0.1, 72, 1, true), tapeMat);
   tape.frustumCulled = false; tape.visible = false; scene.add(tape); twin(tape, tapeMat);
 
-  // ---- THE BALL (at the FRONT — the rules' fixed angle 0 = +Z here; it never turns with the tower)
+  // ---- THE BALL (at the FRONT … night.js#93
   const ballU = { uBloom: G.uBloom, uDay: G.uDay, uBlaze: { value: 0 }, uOd: { value: 0 }, uOdT: { value: 0 }, uTime: G.uTime, uOut: { value: 0 }, uSquash: { value: new THREE.Vector3(1, 1, 1) }, uEdge: { value: new THREE.Color(0xff8a5c) } };
   const ballMat = new THREE.ShaderMaterial({ vertexShader: BALL_V, fragmentShader: BALL_F, uniforms: ballU });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(SHAPE.R_BALL, 28, 18), ballMat);
@@ -270,7 +270,7 @@ export function createNight(host, o = {}) {
   const lGeo = quadGeo(), lP = inst(lGeo, 'aP', LIGHTS, 4), lQ = inst(lGeo, 'aQ', LIGHTS, 4), lC = inst(lGeo, 'aC', LIGHTS, 3);
   lGeo.instanceCount = LIGHTS;
   const lightMat = new THREE.ShaderMaterial({ vertexShader: LIGHT_V, fragmentShader: LIGHT_F, uniforms: { uTime: G.uTime, uBloom: G.uBloom, uAspect: G.uAspect, uCover: G.uCover, uHalo: { value: 1 }, uOnBed: { value: 0 } }, side: THREE.DoubleSide, ...addOpt });
-  // THE BLAZE = NEON FIRE: the flame sprites (a fixed pool, flown in their shader) + the ribbon behind the ball
+  // THE BLAZE = NEON FIRE: the … night.js#94
   const fGeo = quadGeo(), fO = inst(fGeo, 'aO', FLAMES, 3), fV = inst(fGeo, 'aV', FLAMES, 3), fT = inst(fGeo, 'aT', FLAMES, 4);
   for (let i = 0; i < FLAMES; i++) { fT.array[i * 4] = -100; fT.array[i * 4 + 1] = 1; }
   fGeo.instanceCount = FLAMES;
@@ -317,7 +317,7 @@ export function createNight(host, o = {}) {
     // THE AREA PALETTE, DEPTH-RELATIVE: this floor's own colour — … night.js#36
     const k = areaIndex(i), p = palOf(i), from = k >= 6 ? TRENCH_FROM + Math.floor((i - TRENCH_FROM) / LAP) * LAP : AREAS[k].from, len = k === 5 ? 1 : LAP;
     const t = len > 1 ? (i - from) / (len - 1) : 0, d = from + len - i, q = d <= 3 ? palOf(i + d) : p, tt = q !== p ? (4 - d) / 4 : 0;
-    const s3 = slot * 3, lean = i & 1 ? 0.9 : 1;   // (a floor a shade off its neighbours: every second one a little deeper)
+    const s3 = slot * 3, lean = i & 1 ? 0.9 : 1;   // night.js#95
     for (let c = 0; c < 3; c++) {
       const top = PL[p + c] + (PL[p + 3 + c] - PL[p + c]) * t;
       fcol[s3 + c] = (top + (PL[q + c] - top) * tt) * lean;
@@ -336,11 +336,11 @@ export function createNight(host, o = {}) {
     return FL[slot];
   }
 
-  // ---- the scratch numbers a frame shares (typed: never a boxed fraction two functions pass)
+  // ---- the scratch numbers a frame … night.js#96
   const S = new Float64Array(24);
   const CAMY = 0, KICK = 1, SQUASH = 2, BLAZE = 3, TIME = 4, GH0 = 5, GH1 = 6, GT0 = 7, GT1 = 8, PITCH = 9, BACK = 10, BALLY = 11, PF = 12, PT = 13, OUTK = 14, BEST = 15, LANDT = 16, SHAKE = 17, LASTFLOOR = 18, ENDAGE = 19, ROOFA = 20, ODT = 21, ODK = 22, ODR = 23;
   S[GH0] = S[GH1] = -1; S[PITCH] = POSE.play.pitch; S[BACK] = 1; S[BALLY] = POSE.play.ballY; S[BEST] = 0; S[LANDT] = -10; S[ROOFA] = 1; S[ODR] = -10;
-  let odRel = -1, crkF = -1, bfNow = -1;   // (MAGMA A: the overdrive whose ARC-FLASH went off (its window's end) · the floor that glows cracked · THE SLAM's floor (no red))
+  let odRel = -1, crkF = -1, bfNow = -1;   // night.js#97
   let poseFrom = POSE.play, poseTo = POSE.play, poseT0 = -1e9, state = 'live', tier = o.tier == null ? 2 : o.tier, bloom = null, day = o.look === 'day';
   // FIX B — THE TEST PAGE's A/B SWITCHES (`o.ab` — play.js; the … night.js#37
   const AB = o.ab || {}, AB_BLOOM = AB.bloom !== false, AB_FX = AB.fx !== false, AB_WALL = AB.wall !== false, AB_GHOSTS = AB.ghosts !== false;
@@ -369,7 +369,7 @@ export function createNight(host, o = {}) {
     fogSnap = true; moteA = 0; moteKind = 0;
   }
 
-  // ---- THE EFFECTS a shatter / a landing spawns (written into the pools — no object made)
+  // ---- THE EFFECTS a shatter / … night.js#98
   function spark(x, y, z, vx, vy, vz, life, wid, r, g, b) {
     const i = sparkN++ % SPARKS;
     pO.array[i * 3] = x; pO.array[i * 3 + 1] = y; pO.array[i * 3 + 2] = z;
@@ -394,7 +394,7 @@ export function createNight(host, o = {}) {
   }
   function shatter(floor, red, kind = 0) {
     const y = -floor * SHAPE.H - SHAPE.THICK / 2, slot = floor % RING;
-    // (by day a shard is the floor's own pastel glass, a little frosted · MAGMA A: a crumble's = black glass lit amber)
+    // (by day a shard is the … night.js#99
     let cr = red ? 1 : day ? 0.25 + 0.75 * fday[slot * 3] : fcol[slot * 3], cg = red ? 0.03 : day ? 0.25 + 0.75 * fday[slot * 3 + 1] : fcol[slot * 3 + 1], cb = red ? 0.09 : day ? 0.25 + 0.75 * fday[slot * 3 + 2] : fcol[slot * 3 + 2];
     if (kind === 1) { cr = 0.5; cg = 0.27; cb = 0.06; }
     const n = (reduce ? 4 : tier === 0 ? 8 : 14) + (kind === 1 && !reduce ? 8 : 0);
@@ -408,7 +408,7 @@ export function createNight(host, o = {}) {
       cT.array[i * 4] = S[TIME]; cT.array[i * 4 + 1] = 0.75 + rnd() * 0.45; cT.array[i * 4 + 2] = 0.07 + rnd() * 0.11; cT.array[i * 4 + 3] = (rnd() - 0.5) * 22;
     }
     cO.needsUpdate = cV.needsUpdate = cAx.needsUpdate = cC.needsUpdate = cT.needsUpdate = true;
-    if (kind) {   // (MAGMA A — a crumble: amber embers, no fire · a smash: plasma-blue sparks — the slam's own kick is draw()'s)
+    if (kind) {   // night.js#100
       if (kind === 1) { burst(tier === 0 ? 8 : 18, y + 0.08, 1, 0.6, 0.12, 2.6, 1.8); if (!reduce) { S[KICK] = 0.1; S[SHAKE] = 0.7; } }
       else burst(tier === 0 ? 5 : 12, y + 0.08, 0.45, 0.75, 1, 3.6, 2.4);
       return;
@@ -417,8 +417,8 @@ export function createNight(host, o = {}) {
     const p = punchN++ % PUNCHES;
     punchAt[p] = S[TIME];
     lP.array[(PUNCH0 + p) * 4] = 0; lP.array[(PUNCH0 + p) * 4 + 1] = -floor * SHAPE.H + 0.02; lP.array[(PUNCH0 + p) * 4 + 2] = SHAPE.RB; lP.array[(PUNCH0 + p) * 4 + 3] = 0.95;
-    lP.array[(PUNCH0 + p) * 4 + 3] = 1.2;   // (THE FIRE SHOCKWAVE: its colours are the fire's own ramp — night-fx.js LIGHT_F kind 3)
-    // … and THE FIRE goes through with the ball: a burst of flame along the floor (its shockwave ring is the punch)
+    lP.array[(PUNCH0 + p) * 4 + 3] = 1.2;   // night.js#101
+    // … and THE FIRE goes through … night.js#102
     const fb = reduce ? 3 : tier === 0 ? 7 : 12;
     for (let k = 0; k < fb; k++) { const a = rnd() * 6.2832, v = 1.1 + rnd() * 1.6; flame((rnd() - 0.5) * 0.15, y + 0.12, SHAPE.RB + (rnd() - 0.5) * 0.15, Math.cos(a) * v, 0.5 + rnd() * 0.9, Math.sin(a) * v * 0.6 + 0.3, 0.3 + rnd() * 0.25, 0.2 + rnd() * 0.16); }
     fO.needsUpdate = fV.needsUpdate = fT.needsUpdate = true;
@@ -485,7 +485,7 @@ export function createNight(host, o = {}) {
     dpr = Math.min(devDpr, dprMax, tier === 2 ? 3 : tier === 1 ? 2 : 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(w, hh, false);
     cam.aspect = pcam.aspect = w / hh;
-    // THE RING ≈ CAM.fill OF THE SCREEN WIDTH (on a wide screen: of a phone-shaped column in its middle)
+    // THE RING ≈ CAM.fill OF THE … night.js#103
     const a = Math.min(cam.aspect, CAM.aspectMax);
     dist = SHAPE.RO / (CAM.fill * a * Math.tan(CAM.fov * RAD / 2));
     cam.updateProjectionMatrix(); pcam.updateProjectionMatrix();
@@ -521,9 +521,9 @@ export function createNight(host, o = {}) {
     if (run.st === 'made') return SHAPE.H * (1 - u) * (1 - 0.45 * u); // night#44
     if (run.st !== 'live') return run.cause === 'red' ? 0 : SHAPE.HOP * 0.5;
     if (run.fl === 'bounce') return SHAPE.HOP * 4 * u * (1 - u);
-    if (run.fl === 'drop') return SHAPE.HOP * 0.55 * 4 * u * (1 - u);   // (the start: one small hop on floor 0 — the ball was resting there)
-    if (run.fl === 'od') return SHAPE.H * (1 - odU(run, tau));   // (MAGMA A: THE FREEZE holds it where it was · THE SLAM: a floor a `step`, straight down)
-    // a fall: from the floor above — one H up — down to this one, speeding up
+    if (run.fl === 'drop') return SHAPE.HOP * 0.55 * 4 * u * (1 - u);   // night.js#104
+    if (run.fl === 'od') return SHAPE.H * (1 - odU(run, tau));   // night.js#105
+    // a fall: from the floor above … night.js#106
     return SHAPE.H * (1 - u) * (1 - 0.45 * u);
   }
 
@@ -531,11 +531,11 @@ export function createNight(host, o = {}) {
   function odU(run, tau) { const O = run.R.od, t0 = run.oi === 0 ? run.pl + O.freeze : run.pl; return Math.min(1, Math.max(0, (tau - t0) / O.step)); }
   // the walls the shaft shows now: the camera's area (A) + the … night.js#45
   function walls(floor) {
-    const k = areaIndex(Math.max(0, floor - 5));   // (the seam stays in sight a few floors after the ball crossed it)
+    const k = areaIndex(Math.max(0, floor - 5));   // night.js#107
     const nk = Math.min(AREAS.length - 1, k + 1), seam = k === nk ? -1e5 : -AREAS[nk].from * SHAPE.H;
     const A = wantWall(k), B = floor > AREAS[nk].from - 34 ? wantWall(nk) : null, sk = skyNow(), rf = roofNow(), ct = cityNow();
     const ha = A ? A.have : 0, hb = B ? B.have : 0;
-    if (k === wK && ha === wA && hb === wB && sk.have === wS && rf.have === wR && ct.have === wC) return;   // (asked every frame: a few numbers compared — no key built; a look change resets wK)
+    if (k === wK && ha === wA && hb === wB && sk.have === wS && rf.have === wR && ct.have === wC) return;   // night.js#108
     wK = k; wA = ha; wB = hb; wS = sk.have; wR = rf.have; wC = ct.have; areaA = k;
     skyU.tRoof.value = rf.tex; skyU.uHaveR.value = rf.have; skyU.uFlipR.value = rf.flip; skyU.tCity.value = ct.tex; skyU.uHaveC.value = ct.have; skyU.uFlipC.value = ct.flip;
     wallU.uSkyA.value = WALLS[k] ? 0 : 1; wallU.uSkyB.value = WALLS[nk] ? 0 : 1;
@@ -564,7 +564,7 @@ export function createNight(host, o = {}) {
       const kind = i === bfNow ? 0 : (rec.red >> s) & 1 ? 1 : (mv >> s) & 1 ? 2 : 0, q = n * 4, shade = s & 1 ? 1 : 0.93;
       I[q] = (sliceStart(s) + rec.twist) * UNIT; I[q + 1] = y; I[q + 2] = kind ? SHAPE.RISE : 0; I[q + 3] = kind;
       C[q] = r * shade; C[q + 1] = g * shade; C[q + 2] = b * shade; C[q + 3] = alpha;
-      F[q] = flash[slot * SLICES + s]; F[q + 1] = i === bfNow ? 0 : (warn >> s) & 1 ? wk : 0; F[q + 2] = i === crkF && !kind ? 2 : (crk >> s) & 1;   // (the amber cracks on the SAFE slices only: red stays plain danger) F[q + 3] = out;
+      F[q] = flash[slot * SLICES + s]; F[q + 1] = i === bfNow ? 0 : (warn >> s) & 1 ? wk : 0; F[q + 2] = i === crkF && !kind ? 2 : (crk >> s) & 1;   // night.js#109
       RM[n * 3] = rc[s3]; RM[n * 3 + 1] = rc[s3 + 1]; RM[n * 3 + 2] = rc[s3 + 2];
       n++;
     }
@@ -581,22 +581,22 @@ export function createNight(host, o = {}) {
     const cy = px + ry * ROOF.far, cz = pz + rz * ROOF.far, Cy = cy + (ROOF_Y - cy) * t, Cz = cz + (0 - cz) * t;
     const dy = Cy - px, dz = Cz - pz, dist = Math.sqrt(dy * dy + dz * dz);
     const lean = (ROOF.tilt * RAD - Math.atan2(-ry, -rz)) * (1 - t), ca = Math.cos(lean), sa = Math.sin(lean);
-    // its scale: painting widths the screen's width shows (far) → the true roof's size at its true distance
+    // its scale: painting widths the screen's … night.js#110
     const rise = camy < ROOF.to ? camy / ROOF.to : 1, shows = ROOF.s0 * Math.exp(Math.log(ROOF.s1 / ROOF.s0) * rise);
     const farK = 2 * Math.tan(CAM.fov * RAD / 2) * (cam.aspect < CAM.aspectMax ? cam.aspect : CAM.aspectMax) / shows, trueK = ROOF_WIDE / dist;
     const wide = dist * farK * Math.exp(Math.log(trueK / farK) * t), k = wide / ROOF_WIDE;
     const e = roofM.elements;
     e[0] = k; e[1] = 0; e[2] = 0; e[3] = 0; e[4] = 0; e[5] = k * ca; e[6] = k * sa; e[7] = 0; e[8] = 0; e[9] = -k * sa; e[10] = k * ca; e[11] = 0; e[12] = 0; e[13] = Cy; e[14] = Cz; e[15] = 1;
     skyU.uGN.value.set(0, ca, sa); skyU.uGV.value.set(0, sa, -ca); skyU.uGC.value.set(0, dy, dz); skyU.uGK.value = dy * ca + dz * sa; skyU.uGW.value = 1 / wide;
-    // (F5A — THE ROOF GRAIN comes in as the roof comes close: the deck's own measure — the plane's scale, 0.3 → 0.8)
+    // (F5A — THE ROOF GRAIN comes … night.js#111
     { const gk = (k - 0.3) / 0.5, gp = PICS.grain; skyU.uGrain.value = gk <= 0 ? 0 : gk >= 1 ? 1 : gk; skyU.tGrain.value = gp.tex; skyU.uHaveG.value = gp.have; }
-    G.uCutY.value = breaks.out[0] > 0.5 ? -1e9 : Cy;   // (the roof is shut: the pillar ends where it goes into it)
+    G.uCutY.value = breaks.out[0] > 0.5 ? -1e9 : Cy;   // night.js#112
   }
 
   // F4B — THE GHOSTS (ghost-fx.js): the match's rivals on MY … night.js#46
   let overlay = null;
   const CSZ = [0, 0, 0];
-  const veil = createVeil(renderer, reduce);   // (FIX C — THE VEIL: the darkness + the shade, the frame's last pass)
+  const veil = createVeil(renderer, reduce);   // night.js#113
   const ghostLayer = createGhostLayer({ renderer, cam, uDay: G.uDay, RB: SHAPE.RB, R_BALL: SHAPE.R_BALL });
   let ghostN = 0, ghostData = null;
   // a rival passed a BREAKTHROUGH (the skylight · the … night.js#47
@@ -613,8 +613,7 @@ export function createNight(host, o = {}) {
     if (!sized) size();
     if (!w) return;
     frames++;
-    // MAGMA A — OVERDRIVE: THE FREEZE stops the scene's own clock (sparks, shards, flames, the walls' shimmer — everything) while the ball
-    //  charges on ITS clock (ODT); the release = THE ARC-FLASH (ODR: when) — then the slam, the plasma fading after its landing
+    // MAGMA A — OVERDRIVE: THE FREEZE … night.js#114
     const O = run.R.od, inOd = !!O && run.st === 'live' && run.fl === 'od', frozen = inOd && run.oi === 0 && tau < run.pl + O.freeze;
     const sec = frozen && !staged ? 0 : dt / 1000;
     S[TIME] += sec; S[ODT] += dt / 1000;
@@ -633,7 +632,7 @@ export function createNight(host, o = {}) {
     // the pose eases (THE OPENING → the play camera: one sweep)
     const pk = Math.min(1, Math.max(0, (time - poseT0) * 1000 / POSE_MS)), pe = pk * pk * (3 - 2 * pk);
     S[PITCH] = poseFrom.pitch + (poseTo.pitch - poseFrom.pitch) * pe; S[BACK] = poseFrom.back + (poseTo.back - poseFrom.back) * pe; S[BALLY] = poseFrom.ballY + (poseTo.ballY - poseFrom.ballY) * pe;
-    // the camera follows the ball's FLOOR (never its bounce); in a fall it glides down with the ball
+    // the camera follows the ball's FLOOR … night.js#115
     const span = run.nl - run.pl, u = inOd ? odU(run, tau) : (run.st === 'live' || run.st === 'made') && run.fl === 'fall' && span > 0 ? Math.min(1, Math.max(0, (tau - run.pl) / span)) : 1;
     const want = run.floor - (1 - u);
     S[CAMY] += (want - S[CAMY]) * (inOd ? Math.max(k, 0.5) : k);
@@ -648,7 +647,7 @@ export function createNight(host, o = {}) {
 
     // the flashes fade
     for (let i = 0; i < RING * SLICES; i++) if (flash[i] > 0) { flash[i] -= sec * 3.2; if (flash[i] < 0) flash[i] = 0; }
-    // the slices: the deepest floor first, the ball's last, then the floors just passed (fading out)
+    // the slices: the deepest floor first, … night.js#116
     let n = 0;
     // (a finish: no floor from THE BOTTOM down — the seabed is … night.js#52
     const roofAt = breaks.out[0] > 0.5 ? 1e9 : BREAK_FLOORS.skylight;
@@ -671,7 +670,7 @@ export function createNight(host, o = {}) {
     const raised = !bed && solid && ((((fr.red | (fr.m1 ? moversAt(fr, tick, RR) : 0)) >> su) & 1)) ? SHAPE.RISE : 0;
     ball.position.set(0, by + (lift < 0.02 ? raised : 0), SHAPE.RB); ball.updateMatrix(); ball.matrixWorld.copy(ball.matrix);
     roofPlane();
-    // THE BREAKTHROUGHS: each piece shown while its floor is near, each moment played once when its tick comes
+    // THE BREAKTHROUGHS: each piece shown while … night.js#117
     breaks.update(run, tau, time, sec, S[CAMY], 0, ball.position.y, SHAPE.RB, tier);
     S[SQUASH] *= Math.exp(-sec * 14);
     const sq = reduce ? 0 : S[SQUASH] * 0.28;
@@ -683,19 +682,19 @@ export function createNight(host, o = {}) {
     if (frozen && !reduce) { const pz = 1 + 0.12 * S[ODK] * (0.5 + 0.5 * Math.sin(S[ODT] * 31)); ballU.uSquash.value.set(pz, pz, pz); }   // (it pulses as it charges)
     S[OUTK] += ((state === 'dark' ? 1 : 0) - S[OUTK]) * Math.min(1, sec * 6);
     ballU.uOut.value = S[OUTK];
-    ball.visible = state !== 'red';   // (HIT THE RED: the ball bursts — the sparks are what is left)
+    ball.visible = state !== 'red';   // night.js#118
 
-    // THE LIGHTS: 0 the ball's halo · 1 its trail · 2 THE MARK where its centre comes down · 3… the punches
-    const P = lP.array, Q = lQ.array, LC = lC.array, alive = state === 'live' || state === 'made' || state === 'cap' ? 1 : 0, bz = S[BLAZE] * (1 - S[ODK]);   // (MAGMA A: in OVERDRIVE the plasma takes the fire's place)
+    // THE LIGHTS: 0 the ball's halo … night.js#119
+    const P = lP.array, Q = lQ.array, LC = lC.array, alive = state === 'live' || state === 'made' || state === 'cap' ? 1 : 0, bz = S[BLAZE] * (1 - S[ODK]);   // night.js#120
     P[0] = 0; P[1] = ball.position.y; P[2] = SHAPE.RB; P[3] = SHAPE.R_BALL * (3.6 + 1.6 * bz);
     Q[0] = 0; Q[1] = (day ? 0.34 + 0.56 * bz : 0.5 + 0.45 * bz) * alive; Q[2] = 0; Q[3] = 0;
     LC[0] = 1; LC[1] = day ? 0.09 + 0.13 * bz : 0.42 - 0.2 * bz; LC[2] = day ? 0.42 + 0.16 * bz : 0.36 + 0.22 * bz; // night#53
     if (S[ODK] > 0) { const k = S[ODK]; LC[0] += (0.25 - LC[0]) * k; LC[1] += (0.55 - LC[1]) * k; LC[2] += (1 - LC[2]) * k; Q[1] *= 1 - 0.45 * k; }   // (the halo goes PLASMA BLUE)
     const falling = run.st === 'live' && run.fl === 'fall' ? 1 : 0;
     P[4] = 0; P[5] = ball.position.y; P[6] = SHAPE.RB; P[7] = SHAPE.R_BALL * (1.25 + 0.5 * bz);
-    Q[4] = 1; Q[5] = falling * 0.3 * (1 - bz) * alive; Q[6] = 0.55; Q[7] = 1.7;   // (the plain fall's faint streak; THE BLAZE has its ribbon + its flames)
+    Q[4] = 1; Q[5] = falling * 0.3 * (1 - bz) * alive; Q[6] = 0.55; Q[7] = 1.7;   // night.js#121
     LC[3] = 1; LC[4] = 0.47 + 0.2 * (1 - bz); LC[5] = 0.08 + 0.6 * (1 - bz);
-    // THE MARK: on the slice under the ball's centre — through a gap, on the floor below (dimmer)
+    // THE MARK: on the slice under … night.js#122
     let my = -run.floor * SHAPE.H + raised + 0.008, ms = solid ? 0.95 : 0;
     if (!solid) {
       const nf = floorRec(run.floor + 1), ns = sliceUnder(run.a, nf.twist);
@@ -703,16 +702,16 @@ export function createNight(host, o = {}) {
     }
     P[8] = 0; P[9] = my; P[10] = SHAPE.RB; P[11] = SHAPE.R_BALL * 1.35;
     Q[8] = 2; Q[9] = ms * alive * (1 - 0.5 * Math.min(1, lift / SHAPE.HOP)); Q[10] = 0; Q[11] = 0;
-    LC[6] = day ? 0.92 : 1; LC[7] = day ? 0.05 : 0.82; LC[8] = day ? 0.36 : 0.95;   // (by day THE MARK is a pink ring on the ice — white light is lost on it)
-    if (staged && shotGlow > 0 && solid) { P[11] = SHAPE.R_BALL * 3.4; Q[9] = shotGlow; LC[6] = 1; LC[7] = 0.1; LC[8] = 0.16; }   // (F5A — the staged frame: the slice it is about to land on GLOWS RED)
+    LC[6] = day ? 0.92 : 1; LC[7] = day ? 0.05 : 0.82; LC[8] = day ? 0.36 : 0.95;   // night.js#123
+    if (staged && shotGlow > 0 && solid) { P[11] = SHAPE.R_BALL * 3.4; Q[9] = shotGlow; LC[6] = 1; LC[7] = 0.1; LC[8] = 0.16; }   // night.js#124
     for (let p = 0; p < PUNCHES; p++) { const age = (time - punchAt[p]) / 0.5, q = (PUNCH0 + p) * 4; Q[q] = 3; Q[q + 1] = !staged && age >= 0 && age < 1 ? 1.2 : 0; Q[q + 2] = Math.min(1, Math.max(0, age)); Q[q + 3] = 0; }
-    // MAGMA A — OVERDRIVE: 8 = the PLASMA round the ball (it grows with the charge) · 9 = THE ARC-FLASH (0.7 s, running out from the ball)
+    // MAGMA A — OVERDRIVE: 8 = … night.js#125
     const odK = S[ODK] * alive, rel = (time - S[ODR]) / 0.7, q8 = OD0 * 4, q9 = q8 + 4;
     P[q8] = 0; P[q8 + 1] = ball.position.y; P[q8 + 2] = SHAPE.RB; P[q8 + 3] = SHAPE.R_BALL * (3.2 + 3.4 * odK);
     Q[q8] = 4; Q[q8 + 1] = odK > 0.01 ? (day ? 1.5 : 1.15) : 0; Q[q8 + 2] = odK; Q[q8 + 3] = S[ODT];
     P[q9] = 0; P[q9 + 1] = ball.position.y; P[q9 + 2] = SHAPE.RB; P[q9 + 3] = SHAPE.R_BALL * 14;
     Q[q9] = 5; Q[q9 + 1] = rel >= 0 && rel < 1 && !staged ? (day ? 1.6 : 1.4) : 0; Q[q9 + 2] = Math.min(1, Math.max(0, rel)); Q[q9 + 3] = S[ODT];
-    LC[OD0 * 3] = LC[OD0 * 3 + 3] = day ? 0.1 : 0.3; LC[OD0 * 3 + 1] = LC[OD0 * 3 + 4] = day ? 0.36 : 0.62; LC[OD0 * 3 + 2] = LC[OD0 * 3 + 5] = 1;   // (PLASMA BLUE: by night brighter than any cyan here; by day a deep electric blue that reads on the light)
+    LC[OD0 * 3] = LC[OD0 * 3 + 3] = day ? 0.1 : 0.3; LC[OD0 * 3 + 1] = LC[OD0 * 3 + 4] = day ? 0.36 : 0.62; LC[OD0 * 3 + 2] = LC[OD0 * 3 + 5] = 1;   // night.js#126
     lP.needsUpdate = lQ.needsUpdate = lC.needsUpdate = true;
 
     // THE BLAZE = NEON FIRE: the ribbon behind the ball, flames … night.js#54
@@ -729,7 +728,7 @@ export function createNight(host, o = {}) {
       if (made) fO.needsUpdate = fV.needsUpdate = fT.needsUpdate = true;
       if (emberOwed >= 1) {
         emberOwed -= 1;
-        // an ember: gold or neon pink, slow, drifting out + up as the ball leaves it behind
+        // an ember: gold or neon pink, … night.js#127
         const pink = rnd() < 0.4 ? 1 : 0, a = rnd() * 6.2832, v = 0.3 + rnd() * 0.8;
         spark((rnd() - 0.5) * 0.14, ball.position.y + rnd() * 0.2, SHAPE.RB + (rnd() - 0.5) * 0.1, Math.cos(a) * v, 0.4 + rnd() * 1.1, Math.sin(a) * v * 0.6 + 0.2, 0.45 + rnd() * 0.45, 0.009 + rnd() * 0.009, 1, pink ? 0.2 : 0.74, pink ? 0.62 : 0.26);
         pO.needsUpdate = pV.needsUpdate = pT.needsUpdate = pC.needsUpdate = true;
@@ -737,7 +736,7 @@ export function createNight(host, o = {}) {
       }
     } else { flameOwed = 0; emberOwed = 0; }
 
-    // YOUR BEST's tape: round the rim of that floor while it is in sight below
+    // YOUR BEST's tape: round the rim … night.js#128
     const best = S[BEST];
     tape.visible = best > 0 && best >= run.floor && best <= run.floor + BELOW;
     if (tape.visible) { tape.position.y = -best * SHAPE.H - 0.045; tape.updateMatrix(); tape.matrixWorld.copy(tape.matrix); tapeU.uGlow.value = 0.85 + 0.15 * Math.sin(time * 3); }
@@ -748,7 +747,7 @@ export function createNight(host, o = {}) {
     G.uFog.value.set(FA[3], FA[4], FA[5]); G.uFogB.value.set(FB[3], FB[4], FB[5]);
     G.uFogK.value = FOG_K[fk]; G.uFogKB.value = FOG_K[fn > fa ? fn : fa];
     G.uFogS.value = FOG_START[fk]; G.uFogSB.value = FOG_START[fn > fa ? fn : fa];
-    const NA = AREA_NIGHT[fk], NB = AREA_NIGHT[fn > fa ? fn : fa];   // (F5B — THE WATER SWAP: by night UNDER THE HARBOR's slices shimmer too)
+    const NA = AREA_NIGHT[fk], NB = AREA_NIGHT[fn > fa ? fn : fa];   // night.js#129
     G.uCaust.value = tier > 0 ? (day ? FA : NA)[9] : 0; G.uCaustB.value = tier > 0 ? (day ? FB : NB)[9] : 0;
     G.uFogSeam.value = -AREAS[fn > fa ? fn : fa].from * SHAPE.H + 0.5;   // (half a floor above the border's first floor)
     fogSnap = false;
@@ -769,7 +768,7 @@ export function createNight(host, o = {}) {
     wallU.uCam.value.copy(cam.position); wallU.uRight.value.set(e[0], e[1], e[2]); wallU.uUp.value.set(e[4], e[5], e[6]); wallU.uFwd.value.set(-e[8], -e[9], -e[10]);
     wallU.uBallY.value = -S[CAMY] * SHAPE.H;
     wallU.uDarkY.value = run.st === 'live' || state === 'dark' ? -run.dk * SHAPE.H : 1e4;
-    skyQuad.visible = wallU.uSkyA.value > 0.5;   // (only while the rooftop is on screen — no full-screen pass below it)
+    skyQuad.visible = wallU.uSkyA.value > 0.5;   // night.js#130
     skyU.uRise.value = Math.min(PANO.rise, S[CAMY] * PANO.riseK);
     // THE BREAKTHROUGHS' word back: the skylight open (the room … night.js#56
     const BO = breaks.out;
@@ -791,10 +790,10 @@ export function createNight(host, o = {}) {
       ghostLayer.place(ghostN, ghostData, w, hh, dpr, (V.x + 1) * 0.5 * w, (1 - V.y) * 0.5 * hh);
       ghostLayer.draw();
     }
-    if (!staged) { veil.draw(subAt); if (overlay) overlay(); }   // (FIX D — THE GL HUD: the frame's last pass, never in a share frame)
+    if (!staged) { veil.draw(subAt); if (overlay) overlay(); }   // night.js#131
   }
 
-  // (a static scene: no mesh composes its matrix a frame — the ones that move set theirs in draw)
+  // (a static scene: no mesh composes … night.js#132
   for (const m of scene.children) { m.updateMatrix(); m.matrixAutoUpdate = false; m.matrixWorld.copy(m.matrix); }
   scene.matrixAutoUpdate = false; scene.matrixWorldAutoUpdate = false;
   cam.matrixWorldAutoUpdate = false;   // (place() sets it — once a frame)
@@ -809,7 +808,7 @@ export function createNight(host, o = {}) {
       breaks.force(true); // night#61
       renderer.compile(scene, cam); renderer.compile(wallScene, wallCam);
       draw(run, FIRST, 16);
-      ghostLayer.warm(); veil.warm();   // (F4B: the ghosts' three programs too — a match builds nothing at its first rival)
+      ghostLayer.warm(); veil.warm();   // night.js#133
       breaks.force(false);
       for (let i = 0; i < SHARDS; i++) cT.array[i * 4] = -100;
       for (let i = 0; i < SPARKS; i++) pT.array[i * 3] = -100;
@@ -826,7 +825,7 @@ export function createNight(host, o = {}) {
     G.uDay.value = day ? 1 : 0; G.uCover.value = day ? 1 : 0;
     tapeLook();
     breaks.setLook(day);
-    if (moteKind > 0) moteKind = -1;   // (F5B: the motes' colour is the look's — they come back in its own)
+    if (moteKind > 0) moteKind = -1;   // night.js#134
     preload(); // night#63
     wK = -1; fogSnap = true;
   }
@@ -854,7 +853,7 @@ export function createNight(host, o = {}) {
     /** YOUR BEST's floor (0 = none): the gold tape lies round its rim */
     setBest(floor) { S[BEST] = floor > 0 ? floor : 0; tapeLook(); },
     /** the review's shot: the picture with the colour removed (red must still read) */
-    grey(on) { G.uGrey.value = 0; el.style.filter = on ? 'grayscale(1)' : ''; },   // (the WHOLE picture — the fire too; a check's tool, never on in play)
+    grey(on) { G.uGrey.value = 0; el.style.filter = on ? 'grayscale(1)' : ''; },   // night.js#135
     /** the page went away / came back: the targets are let go while nobody looks (the memory a hidden tab holds) */
     rest(hidden) { if (hidden) { wallRT.setSize(2, 2); if (bloom) bloom.size(4, 4); } else sized = false; },
     /** the screen pixels one RADIAN of tower turn moves the ring under the ball (the play pose) — the drag's 1 : 1 */
@@ -882,7 +881,7 @@ export function createNight(host, o = {}) {
         S[KICK] = 0; S[SHAKE] = 0; S[SQUASH] = 0;
         if (o.alive) {
           state = 'live'; S[OUTK] = 0;
-          // (the camera stands where it stood THEN: on the ball's floor — in a fall, gliding down with it)
+          // (the camera stands where it stood … night.js#136
           const span = runX.nl - runX.pl, u = runX.fl === 'fall' && span > 0 ? Math.min(1, Math.max(0, (tauX - runX.pl) / span)) : 1;
           S[CAMY] = runX.floor - (1 - u);
         }

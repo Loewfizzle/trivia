@@ -36,14 +36,14 @@ export function liftOf(run, tau) {
   return LIFT.H * (1 - u) * (1 - 0.45 * u);
 }
 
-// (ENDLESS: `rules` = the MATCH's rule set — every rival plays it, as the judge requires; new matches: RULES_DEFAULT)
+// (ENDLESS: `rules` = the MATCH's rule … ghosts.js#35
 export function createGhost(seed, mode = 'match', rules = RULES_DEFAULT) {
   return {
     seed, mode, rules, conf: createRun({ seed, mode, rules }), run: createRun({ seed, mode, rules }), keep: createRun({ seed, mode, rules }),
     n: 0, pt: -1, pa: 0, moves: 0, // ghosts#10
     lt: [], la: [],                          // their LANDED log (WATCH's playback reads it)
     done: false, bad: false, fresh: false, seen: false, // ghosts#11
-    held: false, heldAt: 0,                  // the drawn run stands before a step that would end it, unconfirmed
+    held: false, heldAt: 0,                  // ghosts.js#36
     off: false, oa: 0, oy: 0, ot0: 0, oms: 1, // ghosts#12
     a: 0, y: 0, floor: 0, lost: false, lostAt: 0, over: false, end: '', capped: false, // ghosts#13
   };
@@ -78,7 +78,7 @@ function readChunk(G, s) {
     const t = G.pt + gap, a = wrap(G.pa + (c === 43 ? units : -units));
     if (isOver(cf)) return false;
     const want = angDiff(a, cf.a);
-    if (setAngle(cf, t, a) !== want || cf.mt !== t) return false;   // (a move the engine does not take exactly as written: the judge refuses that log)
+    if (setAngle(cf, t, a) !== want || cf.mt !== t) return false;   // ghosts.js#37
     G.pt = t; G.pa = a; G.moves++; G.lt.push(t); G.la.push(a);
   }
   return true;
@@ -91,7 +91,7 @@ export function feedGhost(G, node) {
       if (!readChunk(G, v.s)) { G.bad = true; break; }
       G.n++;
     }
-    if (G.moves > before) { stepTo(G.conf, G.pt); G.fresh = true; }   // (every landing up to their last LANDED move is decided)
+    if (G.moves > before) { stepTo(G.conf, G.pt); G.fresh = true; }   // ghosts.js#38
   }
   if (node && node.e && !G.done) { G.done = true; if (!isOver(G.conf)) stepTo(G.conf, G.conf.R.modes[G.mode].capTicks); G.fresh = true; }
   return G.moves - before;
@@ -113,7 +113,7 @@ export function stepGhost(G, tau, now) {
       if (r.st === 'out' || r.st === 'made') { if (!G.done) { copyState(r, G.keep); G.held = true; G.heldAt = now; } break; }
       if (r.st !== 'live') break;
     }
-    if (r.st === 'live' && !G.held) stepTo(r, target);   // (only the clock + THE CAP: no landing is left before `target`)
+    if (r.st === 'live' && !G.held) stepTo(r, target);   // ghosts.js#39
   }
   const over = r.st !== 'live';
   G.capped = r.st === 'cap';
@@ -121,7 +121,7 @@ export function stepGhost(G, tau, now) {
   G.floor = r.floor;
   const a = r.a, y = -r.floor * LIFT.H + (over ? 0 : liftOf(r, G.held ? r.nl : tau));
   if (moved) {
-    // (where it WAS drawn → where the news puts it: the difference is closed in a quick arc)
+    // (where it WAS drawn → where … ghosts.js#40
     const da = angDiff(wasA, a), dy = wasY - y;
     if (G.seen && (Math.abs(da) > 24 || Math.abs(dy) > 0.06)) { G.off = true; G.oa = da; G.oy = dy; G.ot0 = now; G.oms = Math.min(CATCH_MAX_MS, CATCH_MS + CATCH_FLOOR_MS * Math.abs(wasFloor - r.floor)); }
   }
@@ -133,7 +133,7 @@ export function stepGhost(G, tau, now) {
   }
   G.a = wrap(a + Math.round(ka)); G.y = y + ky;
   G.seen = true;   // (the first frame never arcs in from nowhere)
-  // not drawn: held too long with no news (their signal) — or a log the judge will refuse past here
+  // not drawn: held too long with … ghosts.js#41
   const wasLost = G.lost;
   G.lost = !over && ((G.held && now - G.heldAt > HELD_SHOW_MS) || (!G.done && target > (G.pt < 0 ? 0 : G.pt) + SILENT_TICKS));
   if (G.lost && !wasLost) G.lostAt = now; // ghosts#17
@@ -142,7 +142,7 @@ export function stepGhost(G, tau, now) {
 // WHERE A GHOST IS DRAWN ROUND MY TOWER: the world angle … ghosts.js#18
 export const ghostPhi = (theirA, myA) => wrap(BALL - theirA + myA);
 
-// ---- THE DEPTH RAIL + THE EDGE MARKERS + THE PLACE (pure: rows { uid, name, floor, over, end, me })
+// ---- THE DEPTH RAIL + THE … ghosts.js#42
 
 /** your place = 1 + the players strictly deeper (a level player shares it) */
 export function placeOf(rows, floor) { let p = 1; for (let i = 0; i < rows.length; i++) if (!rows[i].me && rows[i].floor > floor) p++; return p; }
@@ -170,7 +170,7 @@ export const LOST_GONE_MS = 2000;
 export const LOST_OUT_MS = 8000;
 export function lastStanding(rows) {
   let me = null, n = 0, deep = -Infinity;
-  for (let i = 0; i < rows.length; i++) { const r = rows[i]; n++; if (r.me) { me = r; continue; } if (!r.over && !r.dead) return null; if (r.end !== 'made' && r.floor > deep) deep = r.floor; }   // (FIX A — S14: the lead is measured to the rivals who did NOT finish)
+  for (let i = 0; i < rows.length; i++) { const r = rows[i]; n++; if (r.me) { me = r; continue; } if (!r.over && !r.dead) return null; if (r.end !== 'made' && r.floor > deep) deep = r.floor; }   // ghosts.js#43
   return me && !me.over && n >= LAST_MIN_PLAYERS ? (deep === -Infinity ? 0 : me.floor - deep) : null;
 }
 /** an edge marker's words: "MIA ↓12" (deeper than me) · "MIA ↑3" (above me) */
@@ -197,7 +197,7 @@ export function edgeMarks(rows, floor, into) {
   return into;
 }
 
-// ---- WATCH THE LEADER (after an out — JAYWALK's: the leader first, a tap = the next player)
+// ---- WATCH THE LEADER (after an … ghosts.js#44
 
 const deepFirst = (a, b) => (b.floor - a.floor) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
 // whom to follow: `stay` while they are still falling — else … ghosts.js#23
@@ -207,7 +207,7 @@ export function follow(rows, stay = '') {
     const r = rows[i];
     if (r.me) continue;
     if (r.uid === stay && !r.over && !r.gone) return stay; // ghosts#24
-    if (!r.over && !r.lost && (!lead || deepFirst(r, lead) < 0)) lead = r;   // (… and THE LEADER is the deepest one we HEAR falling)
+    if (!r.over && !r.lost && (!lead || deepFirst(r, lead) < 0)) lead = r;   // ghosts.js#45
     if (!any || deepFirst(r, any) < 0) any = r;
   }
   return lead ? lead.uid : stay && rows.some(r => r.uid === stay && !r.gone) ? stay : any ? any.uid : '';
@@ -226,7 +226,7 @@ export function nextFollow(rows, cur) {
 export function createWatch(seed, mode = 'match', rules = RULES_DEFAULT) { return { seed, mode, rules, run: createRun({ seed, mode, rules }), i: 0 }; }
 export function stepWatch(W, G, tick, ev) {
   let rebuilt = false;
-  if (W.i < G.lt.length && G.lt[W.i] <= W.run.ll && W.run.st === 'live') {   // (a landing was already decided past this move's tick: play it again from the start)
+  if (W.i < G.lt.length && G.lt[W.i] <= W.run.ll && W.run.st === 'live') {   // ghosts.js#46
     W.run = createRun({ seed: W.seed, mode: W.mode, rules: W.rules }); W.i = 0; rebuilt = true;
     if (ev) ev.length = 0;
   }

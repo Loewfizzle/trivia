@@ -1,4 +1,4 @@
-// FREEFALL — YOUR BEST (F2 — docs/freefall.md "YOUR BEST"; HIGH RISE's best.js pattern): PURE (no DOM, no storage — the page hands the (→ §1, docs/freefall.md MODULE NOTES)
+// FREEFALL — YOUR BEST (F2 — … best.js#1
 
 /** the phone's own memory of the test page (never a profile key): the best floor */
 export const BEST_KEY = 'ff:play:best';

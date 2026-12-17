@@ -3196,6 +3196,280 @@ left `// <file>#<n>`). The proof: every changed file's TOKENS (acorn, comments a
 - **view.js#72** — FIX B — S1: the podium a phone shows — scored from the nodes as they stand NOW when the room waited on a live run, or when MY OWN run ended after the host's podium was written (a silent phone: the host's early row of mine is stale) — never the host's stale row
 - **view.js#73** — a refresh mid-run: the run's clock ran on without this page — it can not be taken back up. Its end is written from the node AS IT STANDS (the judge's own replay — the tower stood still from its last event); the podium comes with the host's step.
 
+## THE CODE NOTES — MAGMA B (moved Dec 17 — MAGMA B's Group 0, the budget's room)
+THE ROOM (FREEFALL — MAGMA B, Group 0): FREEFALL's line was 604 / 620 KB with the Magma Core still to build — more long comments of its
+view modules moved here VERBATIM (MAGMA A's pattern: a whole-line block left ONE line `// <its first words> … <file>#<n>`; a trailing
+comment left `// <file>#<n>`). The proof: every changed file's TOKENS (acorn, comments aside) are identical before and after.
+
+#### banner.js
+- **banner.js#9** — createBanner(H) → { el, src, prepare, ready, dirty, show(name, sub, onDone, cls), showing, say, clear, info, destroy } — H = the GL HUD
+- **banner.js#10** — the band crosses: its frames on the GL HUD's clock (opacity + a slide; a reduced-motion phone: it only fades)
+
+#### best.js
+- **best.js#1** — FREEFALL — YOUR BEST (F2 — docs/freefall.md "YOUR BEST"; HIGH RISE's best.js pattern): PURE (no DOM, no storage — the page hands the (→ §1, docs/freefall.md MODULE NOTES)
+
+#### breaks.js
+- **breaks.js#40** — (F4A — THE HAZE: the surface is off the floors 0.35 s after the plunge — it was 0.6 s)
+- **breaks.js#41** — its throw: out from the impact (the nearest pieces the hardest) + a little up, then gravity has it
+- **breaks.js#42** — (its own dice: where a spark flies is the view's alone — never the rules')
+- **breaks.js#43** — (each glazing bar in three lengths: it comes down in pieces, never as one long rod)
+- **breaks.js#44** — (the tubes go round the frame from the front left: the short runs out in that order)
+- **breaks.js#45** — (FIX A — THE WATER's ripple map: Grok's water-normal, two layers scrolled)
+- **breaks.js#46** — ---- THE SEABED: the plane (outside the square that cracks) · the pieces (the square) · a few rocks
+- **breaks.js#47** — (F5B — bedCrisp: THE BOTTOM's share picture alone)
+- **breaks.js#48** — two directions across the surface here: t1 = up × d (or x × d at the poles), t2 = d × t1
+- **breaks.js#49** — (round the tower's foot, behind + beside it — the front sector is the ball's)
+- **breaks.js#50** — (F5A — each rock's soft SHADOW on the sand: the rocks' own instances on a flat card, drawn just before them)
+- **breaks.js#51** — (F5A — THE DAY CELEBRATION's sun rays: one upright card behind the ball, pure added light — break-fx.js RAYS_F)
+- **breaks.js#52** — THE SPLASHDOWN: 0 calm · 1 plunged (the waterline sweeping) · 2 under
+- **breaks.js#53** — ---- the moments (each called ONCE, from update — never an object made)
+- **breaks.js#54** — (F4A — THE HAZE: gone in 0.4 s — it lay over the floors below for a second)
+- **breaks.js#55** — the crown: drops thrown up + out in a cone (lit from above by night), spray, a ring of foam
+- **breaks.js#56** — (the fresh-eyes review: its heart is a GLINT in a soft glow — the scorch's cell read as a dark spiky disc)
+- **breaks.js#57** — (… a ball of stars about 1 across: all of it on a phone's screen)
+- **breaks.js#58** — (F5A — the review: small hot points, never flat cream discs)
+- **breaks.js#59** — (its heart: a small glint of sun — by day a light COVERS: a big one is a white disc)
+- **breaks.js#60** — (the shimmer: glints of sun that come + go among the bubbles as they rise)
+- **breaks.js#61** — a run that jumped past a breakthrough (a `?floor=` start, a scene built again): it just happened
+- **breaks.js#62** — (it rides the roof below from the title screen on — sharp at every distance)
+
+#### director.js
+- **director.js#12** — (`_`: never an empty object — the database would drop it, and with it the re-score)
+- **director.js#13** — (THE LOOK LOCK: the host's look, every phone's for the whole match)
+
+#### endscreen.js
+- **endscreen.js#9** — (F5B: `stats: false` = the cartridge's FINAL SHAPE — no stats line, no table slot)
+- **endscreen.js#10** — (each digit its own box — a little room between two: a 1 never runs into its neighbour)
+- **endscreen.js#11** — (`was` kept for the callers — F5C's NEW BEST line names the new number)
+- **endscreen.js#12** — (ENDLESS — the inbox, Dec 1: a HELD run (the server's `hd`) says so under YOUR BEST — JAYWALK's victory.js#checked, word for word)
+
+#### final.js
+- **final.js#7** — (NEW BEST only of a best that was BEATEN — a first counted run is YOUR BEST)
+- **final.js#8** — (a watcher — a late joiner: nothing of their own; the frame's block shows the match)
+
+#### ghost-fx.js
+- **ghost-fx.js#11** — away from MY ball: a tag that would lie on it steps to the side its ghost is on
+
+#### ghosts.js
+- **ghosts.js#35** — (ENDLESS: `rules` = the MATCH's rule set — every rival plays it, as the judge requires; new matches: RULES_DEFAULT)
+- **ghosts.js#36** — the drawn run stands before a step that would end it, unconfirmed
+- **ghosts.js#37** — (a move the engine does not take exactly as written: the judge refuses that log)
+- **ghosts.js#38** — (every landing up to their last LANDED move is decided)
+- **ghosts.js#39** — (only the clock + THE CAP: no landing is left before `target`)
+- **ghosts.js#40** — (where it WAS drawn → where the news puts it: the difference is closed in a quick arc)
+- **ghosts.js#41** — not drawn: held too long with no news (their signal) — or a log the judge will refuse past here
+- **ghosts.js#42** — ---- THE DEPTH RAIL + THE EDGE MARKERS + THE PLACE (pure: rows { uid, name, floor, over, end, me })
+- **ghosts.js#43** — (FIX A — S14: the lead is measured to the rivals who did NOT finish)
+- **ghosts.js#44** — ---- WATCH THE LEADER (after an out — JAYWALK's: the leader first, a tap = the next player)
+- **ghosts.js#45** — (… and THE LEADER is the deepest one we HEAR falling)
+- **ghosts.js#46** — (a landing was already decided past this move's tick: play it again from the start)
+
+#### hudgl.js
+- **hudgl.js#61** — (SIDEWAYS P4B: the painter half — bakeEl · glyphSet · the shadow parser — lives in js/games/kit/hudpaint.js, moved verbatim: SIDEWAYS's GL HUD shares it)
+- **hudgl.js#62** — (owe: 1 = look, 2 = bake — at the next frame the page can be MEASURED)
+- **hudgl.js#63** — THE TOP LINE clears the corner buttons (GO-LIVE G0.1 — docs/freefall.md): centred right of `edge`, too wide → two lines at the last ' · '
+- **hudgl.js#64** — (the number's group target: made with the look — never in a run)
+- **hudgl.js#65** — THE WRAP — never baked from a page that can't be measured (hidden · 0 × 0 · the end screen's display: none): docs/freefall.md "THE CORNER"
+- **hudgl.js#66** — (only ever grows — made with the look, wide enough)
+- **hudgl.js#67** — GO-LIVE G0.2 — the EASED names kept NAME_GAP apart too: two names passing each other never cross mid-ease (insertion sort, no garbage)
+
+#### logic.js
+- **logic.js#10** — logic#2 — ENDLESS: only an OLD classic run's end (THE BOTTOM was its finish); a new run never ends there
+- **logic.js#11** — (ENDLESS: THE CEILING — no bot ever reaches it; never "TIME'S UP")
+
+#### match.js
+- **match.js#21** — (Thu Dec 17 2026, 17:00 UTC = noon New York: this pass's push ~16:35 UTC + its deploy + a margin)
+
+#### matchhud.js
+- **matchhud.js#9** — (ENDLESS: no finish — the rail's foot is floor 200 until a ball passes it, then the next hundred past the deepest: it grows, never clips)
+- **matchhud.js#10** — (GO-LIVE G0.2: a name's box is 14.4 px — 17 = never touching)
+- **matchhud.js#11** — (FIX A — the callouts live in the BANDS' zone under the number now: one waits while an arrival band is up)
+- **matchhud.js#12** — uid → the rail's record { uid, me, hex, name, rn, out, cls, y, ny } (the GL HUD eases + draws it)
+- **matchhud.js#13** — (FIX A: in the bands' zone — it waits for a band to leave)
+
+#### meta.js
+- **meta.js#1** — FREEFALL — its thin meta = its ROW in js/games/metas.js (THE ONE META MODULE — docs/cartridge.md): the cartridge, core + the server import it here; the boot reads the row (registry.js).
+
+#### night-fx.js
+- **night-fx.js#15** — ---- THE PILLAR: the tower's dark core (a soft light down its front, a ring of light where each floor meets it)
+
+#### night.js
+- **night.js#81** — (MAGMA A: 8 = OVERDRIVE's plasma · 9 = its arc-flash)
+- **night.js#82** — UNDER THE HARBOR: the water (#063a5c below) · THE MURK · bubbles
+- **night.js#83** — THE DEEP: deep blue, the wreck's warm lamps · drifting particles
+- **night.js#84** — (the winding follows the normal asked for: front faces only are drawn)
+- **night.js#85** — ---- the uniforms every material shares (ONE object each: a twin material in the bloom pass reads the same values)
+- **night.js#86** — (F3B) how strongly the tower fades into that haze (the area's — THE ROOFTOP: almost none)
+- **night.js#87** — (F3B) the pillar is not drawn under this height: THE ROOF is shut until the skylight breaks
+- **night.js#88** — ---- THE SHAFT: the wall, drawn into a half-res target by its own little scene, then copied up behind everything
+- **night.js#89** — THE ROOF BELOW (F3B): the building's own roof from above + the city round it, by look
+- **night.js#90** — (THE BLAZE's sprites — Kenney's Particle Pack: two flames, the hot speckle, the smoke, side by side)
+- **night.js#91** — (capped: the tower's top is its end — nothing stands over the ball's floor)
+- **night.js#92** — ---- YOUR BEST's gold tape (round the rim of that floor — only while it is in sight)
+- **night.js#93** — ---- THE BALL (at the FRONT — the rules' fixed angle 0 = +Z here; it never turns with the tower)
+- **night.js#94** — THE BLAZE = NEON FIRE: the flame sprites (a fixed pool, flown in their shader) + the ribbon behind the ball
+- **night.js#95** — (a floor a shade off its neighbours: every second one a little deeper)
+- **night.js#96** — ---- the scratch numbers a frame shares (typed: never a boxed fraction two functions pass)
+- **night.js#97** — (MAGMA A: the overdrive whose ARC-FLASH went off (its window's end) · the floor that glows cracked · THE SLAM's floor (no red))
+- **night.js#98** — ---- THE EFFECTS a shatter / a landing spawns (written into the pools — no object made)
+- **night.js#99** — (by day a shard is the floor's own pastel glass, a little frosted · MAGMA A: a crumble's = black glass lit amber)
+- **night.js#100** — (MAGMA A — a crumble: amber embers, no fire · a smash: plasma-blue sparks — the slam's own kick is draw()'s)
+- **night.js#101** — (THE FIRE SHOCKWAVE: its colours are the fire's own ramp — night-fx.js LIGHT_F kind 3)
+- **night.js#102** — … and THE FIRE goes through with the ball: a burst of flame along the floor (its shockwave ring is the punch)
+- **night.js#103** — THE RING ≈ CAM.fill OF THE SCREEN WIDTH (on a wide screen: of a phone-shaped column in its middle)
+- **night.js#104** — (the start: one small hop on floor 0 — the ball was resting there)
+- **night.js#105** — (MAGMA A: THE FREEZE holds it where it was · THE SLAM: a floor a `step`, straight down)
+- **night.js#106** — a fall: from the floor above — one H up — down to this one, speeding up
+- **night.js#107** — (the seam stays in sight a few floors after the ball crossed it)
+- **night.js#108** — (asked every frame: a few numbers compared — no key built; a look change resets wK)
+- **night.js#109** — (the amber cracks on the SAFE slices only: red stays plain danger) F[q + 3] = out;
+- **night.js#110** — its scale: painting widths the screen's width shows (far) → the true roof's size at its true distance
+- **night.js#111** — (F5A — THE ROOF GRAIN comes in as the roof comes close: the deck's own measure — the plane's scale, 0.3 → 0.8)
+- **night.js#112** — (the roof is shut: the pillar ends where it goes into it)
+- **night.js#113** — (FIX C — THE VEIL: the darkness + the shade, the frame's last pass)
+- **night.js#114** — MAGMA A — OVERDRIVE: THE FREEZE stops the scene's own clock (sparks, shards, flames, the walls' shimmer — everything) while the ball charges on ITS clock (ODT); the release = THE ARC-FLASH (ODR: when) — then the slam, the plasma fading after its landing
+- **night.js#115** — the camera follows the ball's FLOOR (never its bounce); in a fall it glides down with the ball
+- **night.js#116** — the slices: the deepest floor first, the ball's last, then the floors just passed (fading out)
+- **night.js#117** — THE BREAKTHROUGHS: each piece shown while its floor is near, each moment played once when its tick comes
+- **night.js#118** — (HIT THE RED: the ball bursts — the sparks are what is left)
+- **night.js#119** — THE LIGHTS: 0 the ball's halo · 1 its trail · 2 THE MARK where its centre comes down · 3… the punches
+- **night.js#120** — (MAGMA A: in OVERDRIVE the plasma takes the fire's place)
+- **night.js#121** — (the plain fall's faint streak; THE BLAZE has its ribbon + its flames)
+- **night.js#122** — THE MARK: on the slice under the ball's centre — through a gap, on the floor below (dimmer)
+- **night.js#123** — (by day THE MARK is a pink ring on the ice — white light is lost on it)
+- **night.js#124** — (F5A — the staged frame: the slice it is about to land on GLOWS RED)
+- **night.js#125** — MAGMA A — OVERDRIVE: 8 = the PLASMA round the ball (it grows with the charge) · 9 = THE ARC-FLASH (0.7 s, running out from the ball)
+- **night.js#126** — (PLASMA BLUE: by night brighter than any cyan here; by day a deep electric blue that reads on the light)
+- **night.js#127** — an ember: gold or neon pink, slow, drifting out + up as the ball leaves it behind
+- **night.js#128** — YOUR BEST's tape: round the rim of that floor while it is in sight below
+- **night.js#129** — (F5B — THE WATER SWAP: by night UNDER THE HARBOR's slices shimmer too)
+- **night.js#130** — (only while the rooftop is on screen — no full-screen pass below it)
+- **night.js#131** — (FIX D — THE GL HUD: the frame's last pass, never in a share frame)
+- **night.js#132** — (a static scene: no mesh composes its matrix a frame — the ones that move set theirs in draw)
+- **night.js#133** — (F4B: the ghosts' three programs too — a match builds nothing at its first rival)
+- **night.js#134** — (F5B: the motes' colour is the look's — they come back in its own)
+- **night.js#135** — (the WHOLE picture — the fire too; a check's tool, never on in play)
+- **night.js#136** — (the camera stands where it stood THEN: on the ball's floor — in a fall, gliding down with it)
+
+#### palettes.js
+- **palettes.js#6** — THE ROOFTOP: hot pink + magenta · by day a soft pink-lavender (cool — never peach)
+- **palettes.js#7** — THE SPEAKEASY: BRASS GOLD — warm neon gold, brighter gold rims · by day champagne gold
+- **palettes.js#8** — UNDER THE HARBOR: teal + aqua · by day PEARL (a faint aqua tint), bright cyan rims
+
+#### replay.js
+- **replay.js#15** — (ENDLESS: a log that names NO set = an old run = classic — new runs always name theirs)
+- **replay.js#16** — the last move's tick · its angle · the last hold's tick · the holds so far
+- **replay.js#17** — (a bad `until` counts nothing — never the whole run)
+- **replay.js#18** — (FIX C: `ev` — the server's COPYCAT check reads the landings)
+- **replay.js#19** — (a hand-written reader — one pass, no regex over an unbounded string, no recursion)
+- **replay.js#20** — base-36 digits from i: no leading zero, at most `max` digits → the value, or −1
+- **replay.js#21** — (≤ 4 digits: the longest log's last tick is "2bbz")
+
+#### shot.js
+- **shot.js#11** — (F5B: THE BOTTOM 0.3 → 0.12 — still a hazy white blur at 360 px)
+
+#### sounds.js
+- **sounds.js#13** — MAGMA A — OVERDRIVE + CRUMBLING (Grok-made, the owner's — plain swappable files: audio/freefall/CREDITS.md)
+- **sounds.js#14** — (ZERO GARBAGE — HIGH RISE's: every cue is one of a few CONSTANT records)
+- **sounds.js#15** — MAGMA A — the charge at the trigger, the release when THE FREEZE ends (1 s: the row's `od.freeze`) · the crumbles take turns · the 1st bounce's crack
+
+#### stage.js
+- **stage.js#109** — (ENDLESS: a moment you fall THROUGH in every mode — never words of an end)
+- **stage.js#110** — (ENDLESS: the rule set this page's runs play — a new run: RULES_DEFAULT ('deep'); a match: the MATCH's (adopt's `rs`); a held daily try: its own)
+- **stage.js#111** — (unmounted: every listener on the document goes with it)
+- **stage.js#112** — (THE HITCH LOG's clocks — set where the one-off work happens, read by hitchNow below)
+- **stage.js#113** — (the cartridge's own card — an unproven run's: the way out alone)
+- **stage.js#114** — (the cartridge: an UNPROVEN run says so for as long as it is on — NOT COUNTED — …)
+- **stage.js#115** — FIX C — HOW TO PLAY on the TEST PAGE: ☰ top-left on the opening + the pause → the ONE opener (ui/help-open.js — lazy, the frame at the tap)
+- **stage.js#116** — (the page installs the shared engine itself; in the console it is running long since)
+- **stage.js#117** — ---- the view (the night look) + its quality tiers; a browser with no WebGL gets the stage + one line saying so
+- **stage.js#118** — (G0.1: the top line keeps right of SOUNDS — a state change only)
+- **stage.js#119** — (the pop: POP's frames, ease-out over its time — the GL HUD's)
+- **stage.js#120** — (… the ball is already past it: THE BOTTOM's band first, this one after it)
+- **stage.js#121** — (a `?floor=N` start can land past the ones made ready: baked now, once)
+- **stage.js#122** — (the call that waited for the band: said now, if its moment is not long gone)
+- **stage.js#123** — (the HUD is baked for its size: a real resize — a phone turned — bakes it again, once it settles)
+- **stage.js#124** — (max: a phone whose storage is blocked still keeps its best for the visit)
+- **stage.js#125** — (FIX D: the plain + the gold digits are the GL HUD's atlases — baked with the look)
+- **stage.js#126** — (F4B: a new run has no rivals yet — the bot room / the match's view sets them again)
+- **stage.js#127** — (MAGMA A: a dive takes a bounce before a 10th floor without one — no OVERDRIVE while diving: it lands where it was asked, in a plain flight)
+- **stage.js#128** — (the test page's bot room: `?mode=match&rivals=N`)
+- **stage.js#129** — (FIX B — S8: a phone that is not in this run's match never starts one)
+- **stage.js#130** — (S12: a TAP started it — the hint stays until the tower turns)
+- **stage.js#131** — (taken IN the touch — where iOS lets a context wake)
+- **stage.js#132** — (ENDLESS: the try's own rule set — the server's; a try that names none is a classic one)
+- **stage.js#133** — ('red' on a floor with NO red takes the gap down — docs/games/passes/freefall-wake.md)
+- **stage.js#134** — (what was still owed belongs to the ticks before this move)
+- **stage.js#135** — (MAGMA A — OVERDRIVE's freeze + slam: the move is DROPPED, never owed — the tower never snaps after it)
+- **stage.js#136** — (a wild flick: never more than 8 ticks — 0.13 s — of catching up after the finger)
+- **stage.js#137** — (a browser whose event clock is not the page's: the handler's own time)
+- **stage.js#138** — (the whole page is the drag's ground — the dark bars beside the phone's column on a wide screen too)
+- **stage.js#139** — (F4B — WATCH THE LEADER: a tap = the next player — the view's pick; the test page's bot room: the stage's own)
+- **stage.js#140** — (a second finger never steals the drag: the first one keeps it)
+- **stage.js#141** — every sample the browser gathered since the last frame, each at its own time (a 120 Hz finger on a 60 Hz frame)
+- **stage.js#142** — ---- F4B — THE MATCH (docs/freefall.md "THE MATCH" · "THE GHOSTS" · "THE DEPTH RAIL")
+- **stage.js#143** — (the bot room's own line — in the cartridge the view writes it, with the floor)
+- **stage.js#144** — (ENDLESS: the rivals play the MATCH's set; this phone's own run = what its own node names — RULES_DEFAULT)
+- **stage.js#145** — (FIX B — S7: a phone with no news for LOST_OUT_MS is not PLAYING)
+- **stage.js#146** — (the bot room with `&watch=1`: every bot is down — its own card comes now)
+- **stage.js#147** — (FREEFALL ENDLESS, Dec 1: no match clock — the WRAP's last-10-s countdown, tick + bell are gone)
+- **stage.js#148** — (a finish that came in this very step: handed on before the page sleeps)
+- **stage.js#149** — (no hold left — or a match: the run goes on unseen; back from it only its END sounds)
+- **stage.js#150** — (F4A: what is logged goes up now — the hold with it)
+- **stage.js#151** — (a real jump only — never the server offset's own jitter)
+- **stage.js#152** — (the stamp's answer came too late for this count: the next one writes it again)
+- **stage.js#153** — ---- the moments of a batch of events → the HUD (the sounds: sounds.js#cuesOf)
+- **stage.js#154** — (THE TRENCH's later laps — the engine names an area once)
+- **stage.js#155** — (the cartridge's own card has no SHARE: the console's footer shares its podium's run)
+- **stage.js#156** — (FIX A: a BUSY state from the tap until the share settles — never a dead second while the phone's sheet comes up)
+- **stage.js#157** — YOUR BEST (this phone's — nothing counts): a `?floor=N` start is not a run
+- **stage.js#158** — (F5C: the test page counts nothing — its AVG is a dash)
+- **stage.js#159** — (F5B: the share picture is ready by the time a thumb reaches SHARE)
+- **stage.js#160** — (F4B — the test page's bot room with `&watch=1`: OUT = WATCH THE LEADER — its card comes when every bot is down)
+- **stage.js#161** — (a picture is polish: whatever goes wrong here never reaches the frame)
+- **stage.js#162** — THE WAKE WITHOUT FRAMES (docs/freefall.md): the run steps on the clock — `advance` = the frame's step AND the no-frame timer's
+- **stage.js#163** — (F4A: the way back was not stamped — the line: the count runs again)
+- **stage.js#164** — … then on: the clock picks up at the hold's tick (the time away + the 3 · 2 · 1 never were run time)
+- **stage.js#165** — (the turn still owed — MAX SPIN's catching up, an arrow key — up to this frame's tick)
+- **stage.js#166** — (MAGMA A — nothing is owed across OVERDRIVE's window: an arrow key, a flick)
+- **stage.js#167** — (THE BOTTOM's band: with the impact — before this frame's own events)
+- **stage.js#168** — (F4A — the cartridge: the proof's new chunks — view.js)
+- **stage.js#169** — MAGMA A — WHAT'S NEW (OVERDRIVE): ONCE a phone, at a CALM moment — the opening, no run started, never a match. `o.whatsNew` = the caller's own memory of it { seen(), mark() } (the cartridge + the daily: this phone's storage — the stage stores nothing; the test page: `?whatsnew=1` = never seen); a lazy chunk (whatsnew.js), fetched only when it is due
+- **stage.js#170** — (MAGMA A — MY FREEZE holds the rivals on THIS screen: they are not stepped (their runs, their nodes go on); after it each glides to where its news puts it — ghosts.js's own catch-up arc)
+- **stage.js#171** — the HUD (FIX D): what changed → the GL HUD, BEFORE the picture (drawn in it — the number in the same frame as its floor)
+- **stage.js#172** — (FIX B — `?fps=2`: the scene build · the render submit)
+- **stage.js#173** — FIX D — the GL HUD's frame: the stage's state (classes that change OUTSIDE a fall — read, never written here)
+- **stage.js#174** — (a tier step's own stall never counts toward the next one)
+- **stage.js#175** — (over the hitches: upd · build · submit · busy · wait)
+- **stage.js#176** — (F4B: the rumble is MY run's — never a watched player's)
+- **stage.js#177** — (FIX A: the END-OF-RUN SUMMARY stays up on the end screen)
+- **stage.js#178** — (a red slice stands proud: the one in front of this one would hide it)
+- **stage.js#179** — (DAILY A — the daily run: a room hold · the way back at the server's GO · a held try)
+
+#### veil.js
+- **veil.js#2** — each value eases from → to over its own time, as its old CSS transition did: [from, to, start ms, length ms, eased?]
+
+#### view.js
+- **view.js#74** — (THE SOLO GO — PURE + generic: up to 7 tries, the server's copy read again, ≤ 9 s)
+- **view.js#75** — (the pass's own checks — tests/integration/e2e-freefall.mjs — on a LOCAL emulator page only: never on the live site)
+- **view.js#76** — (MAGMA A — WHAT'S NEW: OVERDRIVE, once a phone — stage.js#wnNow)
+- **view.js#77** — (FIX B — S15: a match's tick 0 on this page's clock NOW, from the server's time)
+- **view.js#78** — (THE SHARE CARD's frame is kept under the match's id — share.js finds it there)
+- **view.js#79** — (THE STALE-MODULE RULE: an existing export, lazily)
+- **view.js#80** — (an UNPROVEN run needs no stamp: its count runs from now — a yielded tab writes none)
+- **view.js#81** — (THE PROOF PASS: the stamp + the GO are the kit's — kit/proof-io.js#writeMatchGo, JAYWALK's + HIGH RISE's too)
+- **view.js#82** — (a rejoin after their own end: straight to watching — FIX C N10: the OUT card is never shown twice)
+- **view.js#83** — (FIX C — N10: a refresh rebuilds the call line from the MIRRORED call — kit/call.js's own words)
+- **view.js#84** — (the floor of the run as it is DRAWN — the delayed playback)
+- **view.js#85** — (everyone seen is out: the room waits for an end not yet signalled — a dropped signal gets its time)
+- **view.js#86** — (FIX B — G2: a yielded duplicate tab is never proven — it writes nothing)
+- **view.js#87** — (FIX C — N10: "the podium waited on a live run" outlives a refresh — this tab's session keeps it a match)
+- **view.js#88** — (a podium is built again only when the HOST re-scored)
+- **view.js#89** — (the podium takes the screen — the stage's own NO SIGNAL card is put away)
+- **view.js#90** — (the block that comes LATE — a slow line — takes over: the plain list goes)
+- **view.js#91** — (a run's own end is SEEN first — the stage's end hold)
+- **view.js#92** — (… what is logged leaves now, in order; nothing is tried again once the view is gone)
+
 ## THE RULES FROM CLAUDE.md (moved Dec 3 — LIGHTS OUT P5, THE CLAUDE.md TRIM: the text CLAUDE.md held, verbatim)
 - FREEFALL: ENDLESS in every mode (Dec 1 — the `deep` row; no finish, no clock; anything that names no set = `classic`); a result = THE REPLAY (`ff`); THE HOLD — a too-perfect run is paid XP, its board / average / cards wait on /admin's HELD LIST (`ffheld/`, RELEASE once); THE HELD WINNER (`match-report.js#heldWinners` — all three proof games): a held run never takes a match's win, the best non-held run does; THE DAILY = three tries, each a HELD RUN in LEGS (`legs.js` — a hold counts only within 2 s); A RUN ALONE IN A ROOM = a proven SOLO run, never a win (`match-report.js#LONE_RUN` — all 3 proof games) → docs/freefall.md.
 

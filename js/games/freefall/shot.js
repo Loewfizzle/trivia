@@ -18,7 +18,7 @@ export const SHOT_AT = Object.freeze({ red: 200, dark: 240, cap: 60, made: 600 }
 // F5A — THE HERO FRAME TELLS … shot.js#8
 export const SHOT_BEFORE = Object.freeze({ red: 9, dark: 9, cap: 0, made: 0 });
 export const SHOT_ZOOM = Object.freeze({ red: 1.32, dark: 1.28, cap: 1.28, made: 0.5 }); // shot#4
-export const SHOT_BLOOM = Object.freeze({ red: 0.75, dark: 0.75, cap: 0.75, made: 0.16 });   // (F5B: THE BOTTOM 0.3 → 0.12 — still a hazy white blur at 360 px)
+export const SHOT_BLOOM = Object.freeze({ red: 0.75, dark: 0.75, cap: 0.75, made: 0.16 });   // shot.js#11
 export const SHOT_GLOW = 1.15; // shot#5
 const own = (T, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(T, k);   // (the table's own rows only: never 'constructor')
 export const shotMs = cause => (own(SHOT_AT, cause) ? SHOT_AT[cause] : SHOT_AT.cap);

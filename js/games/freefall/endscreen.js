@@ -35,7 +35,7 @@ export const avgWords = avg => (avg == null || avg === '' || !Number.isFinite(Nu
 export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '' : isNew ? `NEW BEST · ${say(v)}` : `YOUR BEST ${say(v)}`; };
 
 // endCard({ header }) → { el, … endscreen.js#8
-export function endCard({ header = '', stats = true } = {}) {   // (F5B: `stats: false` = the cartridge's FINAL SHAPE — no stats line, no table slot)
+export function endCard({ header = '', stats = true } = {}) {   // endscreen.js#9
   const cause = h('div.ff-ec-cause.fn-line'), n = h('div.ff-ec-n'), fl = h('div.ff-ec-fl', 'FLOORS'), bestL = h('div.ff-ec-best'), avgL = h('div.ff-ec-avg'), line = h('div.ff-ec-line'), table = h('div.ff-ec-table');
   cause.style.setProperty('--fn', NEON.teal); cause.style.setProperty('--fn-g', NEON.teal);
   const hd = header ? h('div.ff-ec-hd', endLogo(header)) : null;
@@ -47,20 +47,20 @@ export function endCard({ header = '', stats = true } = {}) {   // (F5B: `stats:
       const f = whole(floor);
       el.classList.toggle('is-made', !!made); cause.classList.toggle('is-gold', !!made);   // (YOU HIT THE BOTTOM = the gold line)
       cause.textContent = words || '';
-      // (each digit its own box — a little room between two: a 1 never runs into its neighbour)
+      // (each digit its own box — … endscreen.js#10
       n.replaceChildren(...[...String(f)].map(d => h('span.ff-dg', { 'aria-hidden': 'true' }, d)));
       n.setAttribute('aria-label', String(f)); n.dataset.dg = String(String(f).length);
       fl.textContent = f === 1 ? 'FLOOR' : 'FLOORS';
       if (stats) line.textContent = statsLine(bounces, blazes, bestRun);
     },
-    best(value, isNew, was = 0, avg = null) {   // (`was` kept for the callers — F5C's NEW BEST line names the new number)
+    best(value, isNew, was = 0, avg = null) {   // endscreen.js#11
       const v = whole(value), nb = !!isNew && v > 0, av = v ? avgWords(avg) : '', text = bestWords(v, nb);
       bestL.textContent = av && !nb ? `${text} · ${av}` : text;
       avgL.textContent = av && nb ? av : '';
       bestL.classList.toggle('is-new', nb);
       el.classList.toggle('is-new', nb);
     },
-    // (ENDLESS — the inbox, Dec 1: a HELD run (the server's `hd`) says so under YOUR BEST — JAYWALK's victory.js#checked, word for word)
+    // (ENDLESS — the inbox, Dec 1: … endscreen.js#12
     checked() { if (!el.querySelector('.ff-ec-chk')) avgL.after(h('div.ff-ec-chk', 'YOUR SCORE IS BEING CHECKED')); },
   };
 }

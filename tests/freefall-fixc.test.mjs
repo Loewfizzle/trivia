@@ -164,7 +164,7 @@ test('GROUP 5 — N1 the call\'s picks (on-time GO, not lost; no sheet past the 
     assert.equal(shareOk({ unproven: 1, results: { a: { f: 9 } } }, 'a'), false); assert.equal(shareOk({ results: { a: { f: 0, bad: 'late go' } } }, 'a'), false);
   }
   assert.match(readFileSync('js/ui/final.js', 'utf8'), /typeof mod\.shareOk !== 'function' \|\| mod\.shareOk\(g, me\) !== false/, 'N2: the shared podium asks');
-  assert.ok(v.includes("outShown = true; }   // (a rejoin after their own end") && v.includes('callLine = `YOUR CALL · ${nameOf(node.k.w)}`') && v.includes('if (waiting) lwKeep(true);'), 'N10');
+  assert.ok(v.includes("if (node && node.e) { wroteE = true; callDone = true; outShown = true; }") && v.includes('callLine = `YOUR CALL · ${nameOf(node.k.w)}`') && v.includes('if (waiting) lwKeep(true);'), 'N10');
 });
 
 test('S2 — WHO CAME LATER is judged PER SHARED LANDING (the review: a mean over chunks can be gamed): an honest leader whose last chunks came in a 5 s burst is never the one refused', async () => {

@@ -2,7 +2,7 @@
 import { TURN, MAX_LOG, HOLDS_MAX, SEED_MAX, ENTRY_CHARS_MAX, RULE_SETS, RULES_LEGACY, ruleSet } from './tuning.js';
 import { createRun, stepTo, turn, hold, isOver, resultOf, modeRow, angDiff } from './engine.js';
 
-const CLASSIC = RULE_SETS[RULES_LEGACY];   // (ENDLESS: a log that names NO set = an old run = classic — new runs always name theirs)
+const CLASSIC = RULE_SETS[RULES_LEGACY];   // replay.js#15
 /** the rule set a log names: none named = "classic"; an unknown one = null (THE JUDGE refuses it) */
 export const rulesOf = rules => (rules == null ? CLASSIC : ruleSet(rules));
 
@@ -22,7 +22,7 @@ export function logProblem(log, mode, R = CLASSIC) {
   if (!M) return 'mode';
   if (!Array.isArray(log)) return 'log';
   if (log.length > maxEntries(mode, R)) return 'too many entries';
-  let pt = -1, pa = 0, ph = -1, held = 0, room = 0;   // the last move's tick · its angle · the last hold's tick · the holds so far
+  let pt = -1, pa = 0, ph = -1, held = 0, room = 0;   // replay.js#16
   for (let i = 0; i < log.length; i++) {
     const e = log[i];
     if (e === null || typeof e !== 'object') return 'entry';
@@ -51,7 +51,7 @@ export function logProblem(log, mode, R = CLASSIC) {
 
 // (NOT the hostile-safe door — it … replay.js#13
 export function replay({ seed, mode = 'solo', log = [], until = null, rules = RULES_LEGACY, ev = null } = {}) {
-  if (until != null && !(Number.isSafeInteger(until) && until >= 0)) until = 0;   // (a bad `until` counts nothing — never the whole run)
+  if (until != null && !(Number.isSafeInteger(until) && until >= 0)) until = 0;   // replay.js#17
   const run = createRun({ seed, mode, rules });
   let used = 0, bad = -1, why = '';
   for (let i = 0; i < log.length; i++) {
@@ -86,7 +86,7 @@ export function judgeRun(input) {
   if (live && !tickOk(until)) return { ok: false, why: 'until' };
   const bad = logProblem(log, mode, R);
   if (bad) return { ok: false, why: bad };
-  const r = replay({ seed, mode, log, rules: R.id, until: live ? until : null, ev: Array.isArray(ev) ? ev : null });   // (FIX C: `ev` — the server's COPYCAT check reads the landings)
+  const r = replay({ seed, mode, log, rules: R.id, until: live ? until : null, ev: Array.isArray(ev) ? ev : null });   // replay.js#18
   if (r.bad >= 0) return { ok: false, why: r.why };
   if (!live && !r.over) return { ok: false, why: 'never ended' }; // replay#8
   return { ok: true, rules: R.id, floor: r.floor, tick: r.tick, end: r.end, cause: r.cause, made: r.made, bounces: r.bounces, shatters: r.shatters, blazes: r.blazes, bestRun: r.bestRun, moves: r.moves, feats: r.feats, ...(r.ods ? { ods: r.ods } : {}), ...(r.crumbles ? { crumbles: r.crumbles } : {}), ...(r.slamBounces ? { slamBounces: r.slamBounces } : {}), ...(r.holds ? { holds: r.holds } : {}), ...(r.rh ? { rh: r.rh } : {}), ...(live ? { over: r.over } : {}) };
@@ -121,8 +121,8 @@ export function unpackLog(str, maxLen = ENTRY_CHARS_MAX * (MAX_LOG + HOLDS_MAX))
   if (typeof str !== 'string' || str.length > maxLen) return null;
   const out = [], n = str.length;
   let i = 0, t = -1, a = 0, moved = false; // replay#11
-  // (a hand-written reader — one pass, no regex over an unbounded string, no recursion)
-  const num = max => {   // base-36 digits from i: no leading zero, at most `max` digits → the value, or −1
+  // (a hand-written reader — one pass, … replay.js#19
+  const num = max => {   // replay.js#20
     let v = 0, k = 0;
     while (i < n && k <= max) { const c = D36.indexOf(str[i]); if (c < 0) break; if (k === 0 && c === 0) return -1; v = v * 36 + c; i++; k++; }
     return k === 0 || k > max ? -1 : v;
@@ -137,7 +137,7 @@ export function unpackLog(str, maxLen = ENTRY_CHARS_MAX * (MAX_LOG + HOLDS_MAX))
       continue;
     }
     let gap = 1;
-    if (str[i] === '.') { i++; gap = num(4); if (gap < 2) return null; }   // (≤ 4 digits: the longest log's last tick is "2bbz")
+    if (str[i] === '.') { i++; gap = num(4); if (gap < 2) return null; }   // replay.js#21
     const sign = str[i] === '+' ? 1 : str[i] === '-' ? -1 : 0;
     if (!sign) return null;
     i++;

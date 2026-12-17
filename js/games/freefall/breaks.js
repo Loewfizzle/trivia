@@ -13,7 +13,7 @@ export const CROWN = Object.freeze({ day: Object.freeze([0.34, 0.62, 0.74]), nig
 // the skylight: its glass's half size (the ring is 1 wide: it … breaks.js#2
 export const SKYLIGHT = Object.freeze({ half: 1.25, up: 0.4, bar: 0.07 });
 // the water: how far above floor 120 the surface lies · THE … breaks.js#3
-export const WATER = Object.freeze({ up: 0.45, lineAt: 0.05, lineFor: 0.3 });   // (F4A — THE HAZE: the surface is off the floors 0.35 s after the plunge — it was 0.6 s)
+export const WATER = Object.freeze({ up: 0.45, lineAt: 0.05, lineFor: 0.3 });   // breaks.js#40
 // the seabed: how far under floor 200's top it lies in SOLO … breaks.js#4
 export const SEABED = Object.freeze({ down: 0.26, half: 3.3, mouth: 1.14 }); // breaks#5
 // a break is only PLAYED when its moment is fresh: an event … breaks.js#6
@@ -60,7 +60,7 @@ export function fractureGeo(half, ix, iz, sectors, rings, seed, throwK = 1, up =
   for (let i = 0; i < n; i++) {
     const [A, B, C] = tris[i], cx = (A[0] + B[0] + C[0]) / 3, cz = (A[1] + B[1] + C[1]) / 3, dx = cx - ix, dz = cz - iz, d = Math.hypot(dx, dz) || 1e-3;
     a0.set([A[0], 0, A[1]], i * 3); a1.set([B[0], 0, B[1]], i * 3); a2.set([C[0], 0, C[1]], i * 3);
-    // its throw: out from the impact (the nearest pieces the hardest) + a little up, then gravity has it
+    // its throw: out from the impact … breaks.js#41
     const out = (0.5 + 1.4 * rnd()) / (0.6 + d) * throwK;
     aV.set([dx / d * out + (rnd() - 0.5) * 0.5 * throwK, up + rnd() * 1.1 * throwK - d * 0.25 * throwK, dz / d * out + (rnd() - 0.5) * 0.5 * throwK], i * 3);
     aR.set([rnd() - 0.5, (rnd() - 0.5) * 0.5, rnd() - 0.5, (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 8) * spinK], i * 4);
@@ -75,7 +75,7 @@ export function fractureGeo(half, ix, iz, sectors, rings, seed, throwK = 1, up =
 // createBreaks(X) — X = the scene's … breaks.js#36
 export function createBreaks(X) {
   const { scene, twin, G, SHAPE, ROOF } = X;
-  // (its own dice: where a spark flies is the view's alone — never the rules')
+  // (its own dice: where a spark … breaks.js#42
   let dice = 0x3c6ef372;
   const rnd = () => { dice ^= dice << 13; dice >>>= 0; dice ^= dice >>> 17; dice ^= dice << 5; dice >>>= 0; return dice / 4294967296; };
   const meshes = [];
@@ -122,9 +122,9 @@ export function createBreaks(X) {
   const boxes = [];
   const bar = 0.07, tube = 0.035;
   for (const [x, z, sx, sz] of [[0, H + bar / 2, 2 * H + 2 * bar, bar], [0, -H - bar / 2, 2 * H + 2 * bar, bar], [H + bar / 2, 0, bar, 2 * H], [-H - bar / 2, 0, bar, 2 * H]]) boxes.push([x, 0, z, sx, 0.09, sz, 0, 0, rnd()]);
-  // (each glazing bar in three lengths: it comes down in pieces, never as one long rod)
+  // (each glazing bar in three lengths: … breaks.js#43
   for (let k = 1; k < 6; k++) for (let j = 0; j < 3; j++) { const o = -H + k * 2 * H / 6, m = (j - 1) * 2 * H / 3, len = 2 * H / 3; boxes.push([o, 0.01, m, 0.022, 0.05, len, 1, 0, rnd()]); boxes.push([m, 0.01, o, len, 0.05, 0.022, 1, 0, rnd()]); }
-  // (the tubes go round the frame from the front left: the short runs out in that order)
+  // (the tubes go round the frame … breaks.js#44
   const T = H + bar + tube, L = H + bar;
   [[-L / 2, T, L, 0], [L / 2, T, L, 0], [T, L / 2, 0, L], [T, -L / 2, 0, L], [L / 2, -T, L, 0], [-L / 2, -T, L, 0], [-T, -L / 2, 0, L], [-T, L / 2, 0, L]].forEach(([x, z, lx, lz], i) => boxes.push([x, 0.06, z, lx ? lx - 0.06 : tube, tube, lz ? lz - 0.06 : tube, 2, i, rnd()]));
   const fGeo = new THREE.InstancedBufferGeometry(), box0 = new THREE.BoxGeometry(1, 1, 1);
@@ -148,15 +148,15 @@ export function createBreaks(X) {
   // (F5A — THE WATER SURFACE: worked out in its shader — the … breaks.js#12
   const waterU = { tWall: W.tA, uHaveW: W.uHaveA, uTileW: W.uTileA, uTime: G.uTime, uDay: G.uDay, uBloom: G.uBloom, uRW: { value: SHAPE.RW }, uRP: { value: SHAPE.RI },
     uSplashT: { value: 1e9 }, uLine: { value: -2 }, uBall: { value: new THREE.Vector3() }, uImpact: { value: new THREE.Vector2(0, SHAPE.RB) }, uRO: { value: SHAPE.RO },
-    tRip: { value: null }, uHaveR: { value: 0 } };   // (FIX A — THE WATER's ripple map: Grok's water-normal, two layers scrolled)
+    tRip: { value: null }, uHaveR: { value: 0 } };   // breaks.js#45
   const waterMat = new THREE.ShaderMaterial({ vertexShader: WATER_V, fragmentShader: WATER_F, uniforms: waterU, extensions: derivs, ...blend });
   const water = add(new THREE.Mesh(plane(22), waterMat), 1.5, waterMat);
   water.position.set(0, waterY, 0);
 
-  // ---- THE SEABED: the plane (outside the square that cracks) · the pieces (the square) · a few rocks
+  // ---- THE SEABED: the plane (outside … breaks.js#46
   const bedOrigin = { value: new THREE.Vector3(0, 0, 0) }, bedBreak = { value: 1e9 }, bedM = { value: new THREE.Matrix4() };
   const sandU = () => ({ tSand: { value: null }, tSandN: { value: null }, uHaveS: { value: 0 }, uFlipS: { value: 0 }, uHaveSN: { value: 0 }, uFlipSN: { value: 0 }, uTime: G.uTime, uDay: G.uDay, uBloom: G.uBloom, uImpT: bedImp, uRW: { value: SHAPE.RW }, uRimC: bedRim, uBall: waterU.uBall, uImpact: { value: new THREE.Vector2(0, SHAPE.RB) }, uHole: bedHole, uCrisp: bedCrisp });
-  const bedImp = { value: 1e9 }, bedRim = { value: new THREE.Vector3() }, bedHole = { value: 0 }, bedCrisp = { value: 0 };   // (F5B — bedCrisp: THE BOTTOM's share picture alone)
+  const bedImp = { value: 1e9 }, bedRim = { value: new THREE.Vector3() }, bedHole = { value: 0 }, bedCrisp = { value: 0 };   // breaks.js#47
   const bedU = { ...sandU(), uHalf: { value: SEABED.half }, uOuter: { value: 1 } };
   const bedMat = new THREE.ShaderMaterial({ vertexShader: SEABED_V, fragmentShader: SEABED_F, uniforms: bedU, ...blend });
   const bed = add(new THREE.Mesh(plane(22), bedMat), 1.5, bedMat);
@@ -173,7 +173,7 @@ export function createBreaks(X) {
     const q = new Float64Array(9), e = 0.02;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      // two directions across the surface here: t1 = up × d (or x × d at the poles), t2 = d × t1
+      // two directions across the surface here: … breaks.js#48
       let t1x = -z, t1y = 0, t1z = x;
       if (Math.abs(y) > 0.95) { t1x = 0; t1y = -z; t1z = y; }
       const tl = Math.hypot(t1x, t1y, t1z) || 1; t1x /= tl; t1y /= tl; t1z /= tl;
@@ -189,7 +189,7 @@ export function createBreaks(X) {
   rGeo.setAttribute('position', ico.getAttribute('position')); rGeo.setAttribute('normal', ico.getAttribute('normal'));
   const rP = new Float32Array(rockN * 4), rS = new Float32Array(rockN * 3);
   for (let i = 0; i < rockN; i++) {
-    // (round the tower's foot, behind + beside it — the front sector is the ball's)
+    // (round the tower's foot, behind + … breaks.js#49
     const back = rockN - FRONT_ROCKS, a = (0.2 + 0.6 * (i + 0.5 * rnd()) / back) * 2 * Math.PI + Math.PI * 0.8, r = 1.3 + rnd() * 0.65, size = 0.1 + rnd() * 0.17;
     if (i >= back) { const j = i - back, fx = (j & 1 ? 1 : -1) * (0.35 + rnd() * 0.75) + (j === 4 ? 0.2 : 0), fz = SHAPE.RB + 0.75 + j * 0.42 + rnd() * 0.2, fs = 0.09 + rnd() * 0.13; rP.set([fx, fs * 0.3, fz, fs], i * 4); rS.set([0.8 + rnd() * 0.5, 0.7 + rnd() * 0.4, rnd() * 6.2832], i * 3); continue; }
     // (… and never in THE TRENCH's MOUTH — the cleft that runs … breaks.js#16
@@ -202,13 +202,13 @@ export function createBreaks(X) {
   rGeo.instanceCount = rockN;
   const rockMat = new THREE.ShaderMaterial({ vertexShader: ROCK_V, fragmentShader: ROCK_F, uniforms: { uOrigin: bedOrigin, uTime: G.uTime, uBreakT: bedBreak, uDay: G.uDay, uBloom: G.uBloom, uRimC: bedRim }, ...blend });
   const rocks = add(new THREE.Mesh(rGeo, rockMat), 1.55, rockMat);
-  // (F5A — each rock's soft SHADOW on the sand: the rocks' own instances on a flat card, drawn just before them)
+  // (F5A — each rock's soft SHADOW … breaks.js#50
   const shGeo = new THREE.InstancedBufferGeometry(), shQuad = plane(1);
   shGeo.index = shQuad.index; shGeo.setAttribute('position', shQuad.getAttribute('position'));
   shGeo.setAttribute('aP', rGeo.getAttribute('aP')); shGeo.setAttribute('aS', rGeo.getAttribute('aS')); shGeo.instanceCount = rockN;
   const shMat = new THREE.ShaderMaterial({ vertexShader: RSHADOW_V, fragmentShader: RSHADOW_F, uniforms: { uOrigin: bedOrigin, uTime: G.uTime, uBreakT: bedBreak, uDay: G.uDay, uBloom: G.uBloom }, depthWrite: false, transparent: true });
   const rockSh = add(new THREE.Mesh(shGeo, shMat), 1.54, shMat);
-  // (F5A — THE DAY CELEBRATION's sun rays: one upright card behind the ball, pure added light — break-fx.js RAYS_F)
+  // (F5A — THE DAY CELEBRATION's sun … breaks.js#51
   const raysU = { uTime: G.uTime, uBloom: G.uBloom, uT0: { value: -100 }, uO: { value: new THREE.Vector3() } };
   const raysMat = new THREE.ShaderMaterial({ vertexShader: RAYS_V, fragmentShader: RAYS_F, uniforms: raysU, depthWrite: false, ...blend });
   const rays = add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), raysMat), 5.5, raysMat);
@@ -216,7 +216,7 @@ export function createBreaks(X) {
   // ---- the state (numbers only): each breakthrough's stage · … breaks.js#17
   let fin = -1;
   let skSt = 0, skHit = -1, skT = 1e9;                       // THE SKYLIGHT: 0 whole · 1 breaking · 2 gone
-  let spSt = 0, spHit = -1, spT = 1e9, spBub = 0, spWake = 0; // THE SPLASHDOWN: 0 calm · 1 plunged (the waterline sweeping) · 2 under
+  let spSt = 0, spHit = -1, spT = 1e9, spBub = 0, spWake = 0; // breaks.js#52
   let boSt = 0, boHit = -1, boT = 1e9, boCrack = -1, boCT = 1e9, fwAt = 1e9, fwN = 0;   // THE BOTTOM: 0 · 1 hit · 2 cracking open · 3 gone
   let bedY = 0, played = 0;
 
@@ -245,7 +245,7 @@ export function createBreaks(X) {
     } else if (e.e === 'fall' && e.floor === BREAK_FLOORS.bottom + 1 && boSt < 2) { if (tau - e.t < STALE) boCrack = e.t + 3; else boSt = 3; }
   }
 
-  // ---- the moments (each called ONCE, from update — never an object made)
+  // ---- the moments (each called ONCE, … breaks.js#53
   function breakSkylight() {
     skSt = 1; skT = time; breakT.value = time; played++;
     out[0] = 1; out[2] = time + 0.12;
@@ -254,7 +254,7 @@ export function createBreaks(X) {
     puff(0, y + 0.05, SHAPE.RB, 0, 0.2, 0, 0.2, 0.3, 1.3, 6, 0, 0, 0, 0, 0.85, 0.85, 0.85, 0);
     for (let k = 0; k < share(6); k++) puff((rnd() - 0.5) * 0.7, y + 0.1 + rnd() * 0.3, SHAPE.RB + (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 1.2, 0.6 + rnd(), (rnd() - 0.5) * 1.2, 0.3 + rnd() * 0.3, 0.05, 0.26, 5, -2, 0, 0, 3, 1, 1, 1, 0);
     // a puff of glass dust
-    for (let k = 0; k < share(5); k++) puff((rnd() - 0.5) * 1.2, y, SHAPE.RB * 0.5 + (rnd() - 0.5) * 1.2, (rnd() - 0.5) * 0.6, -0.4 - rnd() * 0.6, (rnd() - 0.5) * 0.6, 0.28 + rnd() * 0.14, 0.2, 0.6, 1, -0.3, 1.2, 0.05, 0.6, day ? 0.42 : 0.3, day ? 0.45 : 0.27, day ? 0.5 : 0.42, day ? 0.3 : 0.25);   // (F4A — THE HAZE: gone in 0.4 s — it lay over the floors below for a second)
+    for (let k = 0; k < share(5); k++) puff((rnd() - 0.5) * 1.2, y, SHAPE.RB * 0.5 + (rnd() - 0.5) * 1.2, (rnd() - 0.5) * 0.6, -0.4 - rnd() * 0.6, (rnd() - 0.5) * 0.6, 0.28 + rnd() * 0.14, 0.2, 0.6, 1, -0.3, 1.2, 0.05, 0.6, day ? 0.42 : 0.3, day ? 0.45 : 0.27, day ? 0.5 : 0.42, day ? 0.3 : 0.25);   // breaks.js#54
     // THE SHORT (night): the neon tubes throw a shower of sparks … breaks.js#20
     for (let k = 0; k < n; k++) {
       const side = k & 3, u = (rnd() - 0.5) * 2 * H, e = H + 0.12, x = side === 0 ? u : side === 1 ? e : side === 2 ? u : -e, z = side === 0 ? e : side === 1 ? u : side === 2 ? -e : u;
@@ -270,7 +270,7 @@ export function createBreaks(X) {
   function splash(bx, bz) {
     spSt = 1; spT = time; waterU.uSplashT.value = time; played++; spBub = time + 0.16; spWake = time + 3.2;
     const y = waterY;
-    // the crown: drops thrown up + out in a cone (lit from above by night), spray, a ring of foam
+    // the crown: drops thrown up + … breaks.js#55
     for (let k = 0; k < (X.reduce ? 6 : share(22)); k++) { const a = rnd() * 6.2832, o = 0.5 + rnd() * 1.5, up = 1.8 + rnd() * 2.6; X.spark(bx + Math.cos(a) * 0.12, y + 0.04, bz + Math.sin(a) * 0.12, Math.cos(a) * o, up, Math.sin(a) * o * 0.8, 0.45 + rnd() * 0.45, 0.007 + rnd() * 0.007, day ? 0.5 : 0.6, day ? 0.64 : 0.54, day ? 0.68 : 0.42); } // breaks#21
     X.sparksDirty();
     for (let k = 0; k < share(6); k++) { const a = k / 6 * 6.2832 + rnd() * 0.6, o = 0.6 + rnd() * 1.1; puff(bx + Math.cos(a) * 0.24, y + 0.12, bz + Math.sin(a) * 0.15, Math.cos(a) * o, 1.6 + rnd() * 1.6, Math.sin(a) * o, 0.3 + rnd() * 0.12, 0.07, 0.24, 4, -5.5, 0, 0, 2, day ? CROWN.day[0] : CROWN.night[0], day ? CROWN.day[1] : CROWN.night[1], day ? CROWN.day[2] : CROWN.night[2], 0.3); } // breaks#22
@@ -309,12 +309,12 @@ export function createBreaks(X) {
   // one firework-style burst: glowing stars thrown out all … breaks.js#27
   function firework(x, y, z, r, g, b) {
     played++;
-    // (the fresh-eyes review: its heart is a GLINT in a soft glow — the scorch's cell read as a dark spiky disc)
+    // (the fresh-eyes review: its heart is … breaks.js#56
     puff(x, y, z, 0, 0, 0, 0.3, 0.16, 0.72, 5, 0, 0, 0, 1.2, r * 0.9 + 0.15, g * 0.9 + 0.15, b * 0.9 + 0.15, 0);
     puff(x, y, z, 0, 0, 0, 0.55, 0.35, 1.2, 2, 0, 0, 0, 0, r * 0.45, g * 0.45, b * 0.45, 0);
     for (let k = 0; k < share(30); k++) {
-      const u = rnd() * 2 - 1, a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = 1.9 + rnd() * 1.1;   // (… a ball of stars about 1 across: all of it on a phone's screen)
-      puff(x, y, z, Math.cos(a) * s * v, u * v, Math.sin(a) * s * v * 0.6, 1.1 + rnd() * 0.5, 0.12, 0.035, 2, -0.9, 2.2, 0.03, 0, r * 1.15, g * 1.15, b * 1.15, 0);   // (F5A — the review: small hot points, never flat cream discs)
+      const u = rnd() * 2 - 1, a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = 1.9 + rnd() * 1.1;   // breaks.js#57
+      puff(x, y, z, Math.cos(a) * s * v, u * v, Math.sin(a) * s * v * 0.6, 1.1 + rnd() * 0.5, 0.12, 0.035, 2, -0.9, 2.2, 0.03, 0, r * 1.15, g * 1.15, b * 1.15, 0);   // breaks.js#58
     }
     for (let k = 0; k < share(18); k++) { const a = rnd() * 6.2832, v = 1.3 + rnd() * 1.6; X.spark(x, y, z, Math.cos(a) * v, Math.sin(a) * v + 0.8, (rnd() - 0.5) * v * 0.6, 0.45 + rnd() * 0.45, 0.011 + rnd() * 0.01, r, g, b); }
     X.sparksDirty();
@@ -322,12 +322,12 @@ export function createBreaks(X) {
   // F5A — THE DAY CELEBRATION's burst: … breaks.js#38
   function bubbles(x, y, z) {
     played++;
-    puff(x, y, z, 0, 0, 0, 0.3, 0.14, 0.5, 5, 0, 0, 0, 1.2, 1, 1, 0.92, 0);   // (its heart: a small glint of sun — by day a light COVERS: a big one is a white disc)
+    puff(x, y, z, 0, 0, 0, 0.3, 0.14, 0.5, 5, 0, 0, 0, 1.2, 1, 1, 0.92, 0);   // breaks.js#59
     for (let k = 0; k < share(24); k++) {
       const u = rnd() * 2 - 1, a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = 1.5 + rnd() * 1.3, big = rnd();
       puff(x, y, z, Math.cos(a) * s * v, u * v + 0.5, Math.sin(a) * s * v * 0.6, 1.3 + rnd() * 0.8, 0.035 + big * 0.05, 0.07 + big * 0.1, 3, 0.55, 2.1, 0.07, 0, 0.88, 1, 1, 0.12);
     }
-    // (the shimmer: glints of sun that come + go among the bubbles as they rise)
+    // (the shimmer: glints of sun that … breaks.js#60
     for (let k = 0; k < share(9); k++) {
       const u = rnd() * 2 - 1, a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), v = 0.9 + rnd() * 1.1;
       puff(x + Math.cos(a) * s * 0.2, y + u * 0.2, z, Math.cos(a) * s * v, u * v + 0.6, Math.sin(a) * s * v * 0.5, 0.5 + rnd() * 0.6, 0.02, 0.16, 5, 0.3, 2, 0.05, 2.5, 1, 1, 0.9, 0);
@@ -350,7 +350,7 @@ export function createBreaks(X) {
   function update(run, tau, now, sec, camY, bx, by, bz, tier) {
     time = now; tierK = BURST_K[tier];
     const pics = X.pics;
-    // a run that jumped past a breakthrough (a `?floor=` start, a scene built again): it just happened
+    // a run that jumped past a … breaks.js#61
     if (skSt === 0 && skHit < 0 && run.floor >= BREAK_FLOORS.skylight) skSt = 2;
     if (spSt === 0 && spHit < 0 && run.floor >= BREAK_FLOORS.splash) spSt = 2;
     if (boSt === 0 && boHit < 0 && run.floor > BREAK_FLOORS.bottom) boSt = 3;
@@ -358,7 +358,7 @@ export function createBreaks(X) {
 
     // ---- THE SKYLIGHT
     if (skSt === 0 && skHit >= 0 && tau >= skHit) breakSkylight();
-    const skNear = skSt < 2 && camY < 46.5;   // (it rides the roof below from the title screen on — sharp at every distance)
+    const skNear = skSt < 2 && camY < 46.5;   // breaks.js#62
     if (skSt === 1 && camY >= 46.5) skSt = 2;
     // (F4B — THE FRAME BAR: once the pane breaks nothing of the … breaks.js#28
     deck.visible = skNear && (skSt === 0 || now - skT < 0.3); frame.visible = skNear && (skSt === 0 || now - skT < 0.8); glass.visible = skNear && (skSt === 0 || now - skT < 2.2);

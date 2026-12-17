@@ -5,10 +5,10 @@ import { h } from '../../ui/dom.js';
 import { OUT_CALL_MS, OUT_CALL_MAX, LAST_CARD_MS, outWords } from './ghosts.js';
 
 /** THE BOTTOM — the rail's foot (a match's finish) */
-// (ENDLESS: no finish — the rail's foot is floor 200 until a ball passes it, then the next hundred past the deepest: it grows, never clips)
+// (ENDLESS: no finish — the rail's … matchhud.js#9
 const footOf = rows => { let m = 0; for (let i = 0; i < rows.length; i++) if (rows[i].floor > m) m = rows[i].floor; return m < 200 ? 200 : Math.ceil((m + 1) / 100) * 100; };
 // FIX A — THE RAIL's NAMES: a name's line height (px — names … matchhud.js#2
-export const NAME_GAP = 17, NAME_MAX = 7;   // (GO-LIVE G0.2: a name's box is 14.4 px — 17 = never touching)
+export const NAME_GAP = 17, NAME_MAX = 7;   // matchhud.js#10
 export const railName = s => { const t = String(s || '').toUpperCase(); return t.length > NAME_MAX ? `${t.slice(0, NAME_MAX - 1)}…` : t; };
 // FIX A — the rivals' names beside their dots: [{ y }] … matchhud.js#3
 export function spreadNames(list, gap, h) {
@@ -32,7 +32,7 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
   let outWait = 0, gen = 0; // matchhud#4
   const lines = [];
   function nextOut() {
-    // (FIX A — the callouts live in the BANDS' zone under the number now: one waits while an arrival band is up)
+    // (FIX A — the callouts live … matchhud.js#11
     if (outQ.length && busy()) { if (!outWait) outWait = setTimeout(() => { outWait = 0; nextOut(); }, 250); return; }
     while (outN < OUT_CALL_MAX && outQ.length) {
       const o = outQ.shift();
@@ -41,7 +41,7 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
       setTimeout(() => { if (g0 !== gen) return; lines.shift(); outN--; nextOut(); }, OUT_CALL_MS);
     }
   }
-  const recs = new Map();   // uid → the rail's record { uid, me, hex, name, rn, out, cls, y, ny } (the GL HUD eases + draws it)
+  const recs = new Map();   // matchhud.js#12
   const list = [], spread = [];
   let railH = 0, countKey = null, namesKey = null, watchKey = '', outCard = null, keyNow = '';
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { railH = railIn.clientHeight; }) : null;
@@ -88,7 +88,7 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
     callout(text, hex) { outQ.push({ text, hex }); nextOut(); },
     /** F5C — LAST ONE STANDING: JAYWALK's moment card, once a match (the stage decides when) */
     last(words) {
-      if (busy()) { const g0 = gen; setTimeout(() => { if (g0 === gen) this.last(words); }, 250); return; }   // (FIX A: in the bands' zone — it waits for a band to leave)
+      if (busy()) { const g0 = gen; setTimeout(() => { if (g0 === gen) this.last(words); }, 250); return; }   // matchhud.js#13
       // (FIX B: TWO lines, the dot ENDS the first — "CHARLIE HIT … matchhud.js#6
       const W = String(words), k = W.indexOf(' · ');
       H.last(k < 0 ? [W] : [`${W.slice(0, k)}\u00a0·`, W.slice(k + 3)], LAST_CARD_MS);   // (FIX B: a no-break space — the dot ends line 1)

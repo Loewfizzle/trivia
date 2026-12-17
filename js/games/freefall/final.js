@@ -23,7 +23,7 @@ function serverAnswer(el, EC, game, code) {
       if (o.would) { el.dataset.would = String(o.would.floor); el.dataset.wouldSkip = o.would.skip ? '1' : ''; return; }
       if (o.hd) EC.checked();
       const pb = (o.pbs || []).find(x => x.b === BOARD), cur = (o.bests || {})[BOARD], av = o.av && BOARD in o.av ? o.av[BOARD] : undefined;
-      if (pb) { ls.set(SRV_BEST_KEY, cleanBest(pb.v)); EC.best(cleanBest(pb.v), pb.prev != null && cleanBest(pb.prev) > 0, cleanBest(pb.prev), av); }   // (NEW BEST only of a best that was BEATEN — a first counted run is YOUR BEST)
+      if (pb) { ls.set(SRV_BEST_KEY, cleanBest(pb.v)); EC.best(cleanBest(pb.v), pb.prev != null && cleanBest(pb.prev) > 0, cleanBest(pb.prev), av); }   // final.js#7
       else if (cur != null) { ls.set(SRV_BEST_KEY, cleanBest(cur)); EC.best(cleanBest(cur), false, 0, av); }
     };
     show(Q.outcomeFor(k));
@@ -38,7 +38,7 @@ export function finalScene(el, game, state) {
   // (a MATCH: the console's own list of every place is replaced … final.js#3
   if (!solo) el.dataset.podium = 'all';
   const mine = !!(game && game.participants && game.participants[uid]);
-  if (!mine) return;   // (a watcher — a late joiner: nothing of their own; the frame's block shows the match)
+  if (!mine) return;   // final.js#8
   warmShare(game, state);
   const r = ((game && game.results) || {})[uid] || {}, floor = Math.max(0, Math.floor(Number(r.f) || 0)), made = r.w === 'made';
   const EC = endCard({ stats: false });

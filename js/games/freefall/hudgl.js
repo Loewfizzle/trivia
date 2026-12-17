@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { NAME_GAP } from './matchhud.js';
 import { BIG_BLUR, fontOf, parseShadows, bakeEl, glyphSet, MAXW, NIL, nm, clear, pens, midDrop } from '../kit/hudpaint.js';
-// (SIDEWAYS P4B: the painter half — bakeEl · glyphSet · the shadow parser — lives in js/games/kit/hudpaint.js, moved verbatim: SIDEWAYS's GL HUD shares it)
+// (SIDEWAYS P4B: the painter half — … hudgl.js#61
 export { BIG_BLUR, fontOf, parseShadows, bakeEl, glyphSet };
 
 // ---- THE GL PASS: quads in canvas … hudgl.js#11
@@ -66,7 +66,7 @@ const DOTS = ['', 'is-lost', 'is-made', 'is-out'], ME_DOTS = ['', 'is-made', 'is
 export function createHud(P, o = {}) {
   const reduce = !!o.reduce, view2 = new THREE.Vector2(1, 1), uView = { value: view2 };
   let R = null, scene = null, cam = null, dpr = 1, cw = 1, chh = 1, ox = 0, oy = 0, bakes = 0, gen = 0, want = '', cur = '';
-  let Qs = [], order = [], QG0 = null, api = null, muted = false, owe = 0, szK = '';   // (owe: 1 = look, 2 = bake — at the next frame the page can be MEASURED)
+  let Qs = [], order = [], QG0 = null, api = null, muted = false, owe = 0, szK = '';   // hudgl.js#62
   const QG = () => (QG0 ||= new THREE.PlaneGeometry(1, 1));
   function quads(n, slot) {
     const g = new THREE.InstancedBufferGeometry(), q0 = QG();
@@ -134,7 +134,7 @@ export function createHud(P, o = {}) {
   // the big number's spacing (the old baked … hudgl.js#41
   function digitPens(set, t, gap) { const out = new Float64Array(t.length); let x = 0; for (let i = 0; i < t.length; i++) { out[i] = x; x += set.m.measureText(t[i]).width + gap; } return out; }
   const digitSpan = (set, t, gap) => { let w = 0; for (let i = 0; i < t.length; i++) w += set.m.measureText(t[i]).width + (i ? gap : 0); return w; };
-  // THE TOP LINE clears the corner buttons (GO-LIVE G0.1 — docs/freefall.md): centred right of `edge`, too wide → two lines at the last ' · '
+  // THE TOP LINE clears the corner … hudgl.js#63
   function topLines(set, t, A, edge) {
     const l = Math.max(A.l, edge + 6), cx = (l + A.r) / 2, i = t.lastIndexOf(' · ');
     if (set.width(t) <= A.r - l || i < 0) return [{ t, x: centred(set, t, cx), y: A.base }];
@@ -192,7 +192,7 @@ export function createHud(P, o = {}) {
     const s = k.num;
     k.numBase = k.numA.t + (s.lh - (s.fa + s.fd)) / 2 + s.fa;   // hudgl.js#21
     k.callL = [...k.calls.values()]; k.nameL = [...k.names.values()];
-    if (!grp) groupMake(Math.ceil(cw * dpr), Math.ceil(k.num.fs * 2.4 * dpr));   // (the number's group target: made with the look — never in a run)
+    if (!grp) groupMake(Math.ceil(cw * dpr), Math.ceil(k.num.fs * 2.4 * dpr));   // hudgl.js#64
     k.runs = { num: runQ(SL.num, 12), top: runQ(SL.top, 240), sub: runQ(SL.bandS, 120), watch: runQ(SL.watch, 480), last: [runQ(SL.lastL, 160), runQ(SL.lastL, 160)] };
     K[lk] = k; bakes++;
     if (fonts.size) { const F = [...fonts]; fonts.clear(); Promise.all(F.map(f => document.fonts.load(f))).then(() => { if (R && api) api.dirty(); }, () => {}); }   // hudgl.js#46
@@ -209,7 +209,7 @@ export function createHud(P, o = {}) {
     K.night = K.day = null; cur = ''; gen++;
     railS = null; grp = null; st.roster = null; st.rosterKey = ''; st.noteS = null; st.noteKey = '';
   }
-  // THE WRAP — never baked from a page that can't be measured (hidden · 0 × 0 · the end screen's display: none): docs/freefall.md "THE CORNER"
+  // THE WRAP — never baked from … hudgl.js#65
   const boxes = () => [P.play.getBoundingClientRect(), P.num.getBoundingClientRect()], keyOf = r => `${Math.round(r.width)}x${Math.round(r.height)}`;
   const seen = ([r, n]) => document.visibilityState !== 'hidden' && r.width > 0 && r.height > 0 && n.width > 0 && n.height > 0;
   // the size changed, or the number sits > 8 px from its source?
@@ -273,7 +273,7 @@ export function createHud(P, o = {}) {
   function groupOn(Rn, a) {
     const b = Rn.box, w = Math.max(1, Math.ceil((b[2] - b[0]) * dpr)), h = Math.max(1, Math.ceil((b[3] - b[1]) * dpr));
     if (!grp) groupMake(w, h);
-    if (w > grp.rt.width || h > grp.rt.height) grp.rt.setSize(Math.max(w, grp.rt.width), Math.max(h, grp.rt.height));   // (only ever grows — made with the look, wide enough)
+    if (w > grp.rt.width || h > grp.rt.height) grp.rt.setSize(Math.max(w, grp.rt.width), Math.max(h, grp.rt.height));   // hudgl.js#66
     const W = grp.rt.width, H = grp.rt.height;
     grp.Q.put(0, b[0], b[1], w / dpr, h / dpr, 0, 1, w / W, 1 - h / H); grp.Q.done(1);
     grp.Rn = Rn; grp.on = true; grp.w = W; grp.h = H;
@@ -348,7 +348,7 @@ export function createHud(P, o = {}) {
     if (N) show(N.S, true, f.o, 1, tx + b.dx, 0);
     show(k.runs.sub, true, f.o, 1, tx, 0);
   }
-  // GO-LIVE G0.2 — the EASED names kept NAME_GAP apart too: two names passing each other never cross mid-ease (insertion sort, no garbage)
+  // GO-LIVE G0.2 — the EASED names … hudgl.js#67
   const NS = [];
   function apart(M, n, now) {
     let m = 0, hi = -1e9;

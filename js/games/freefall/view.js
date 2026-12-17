@@ -26,7 +26,7 @@ import { DUCK } from './sounds.js';
 import { duckMusic, musicDuckLevel } from '../../audio/music.js';
 import { SRV_BEST_KEY } from './lines.js';
 import { createStage, newSeed } from './stage.js';
-import { soloGo, GO_WAIT_MS } from '../highrise/go.js';   // (THE SOLO GO — PURE + generic: up to 7 tries, the server's copy read again, ≤ 9 s)
+import { soloGo, GO_WAIT_MS } from '../highrise/go.js';   // view.js#74
 
 export { GO_WAIT_MS };
 /** an UNPROVEN run's words — on screen while it is on (the stage's quiet line) + its end card's reason */
@@ -51,7 +51,7 @@ export const CALL_AFTER_MS = OUT_SHOW_MS + 400, WATCH_AFTER_MS = OUT_SHOW_MS + 5
 /** FIX C — N1: the sheet opens only while this much of the judge's call window is still left (a pick takes a few seconds) */
 export const CALL_MARGIN_MS = 4000;
 
-// (the pass's own checks — tests/integration/e2e-freefall.mjs — on a LOCAL emulator page only: never on the live site)
+// (the pass's own checks — tests/integration/e2e-freefall.mjs … view.js#75
 const TEST = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '');
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* this page only */ } } };
 
@@ -61,11 +61,11 @@ const unpark = () => { if (!parked) return null; clearTimeout(parked.t); const p
 const park = S => { if (parked) { clearTimeout(parked.t); parked.S.destroy(); } S.el.remove(); parked = { S, t: setTimeout(() => { if (parked && parked.S === S) { parked = null; S.destroy(); } }, 2500) }; };
 const lookNow = () => (typeof document !== 'undefined' && document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
 const drv = {
-  whatsNew: { seen: () => { try { return localStorage.getItem('ff:new:overdrive') === '1'; } catch { return true; } }, mark: () => { try { localStorage.setItem('ff:new:overdrive', '1'); } catch { /* fine */ } } },   // (MAGMA A — WHAT'S NEW: OVERDRIVE, once a phone — stage.js#wnNow)
+  whatsNew: { seen: () => { try { return localStorage.getItem('ff:new:overdrive') === '1'; } catch { return true; } }, mark: () => { try { localStorage.setItem('ff:new:overdrive', '1'); } catch { /* fine */ } } },   // view.js#76
   hook: TEST ? '__ffStage' : '',
   lookNow,
   lookLock: () => (cur && cur.lookLock ? cur.lookLock() : null),
-  matchT0: () => (cur && cur.matchT0 ? cur.matchT0() : null),   // (FIX B — S15: a match's tick 0 on this page's clock NOW, from the server's time)
+  matchT0: () => (cur && cur.matchT0 ? cur.matchT0() : null),   // view.js#77
   said: { seen: s => ls.get('ff:last') === s, keep: s => ls.set('ff:last', s) }, // view#8
   // YOUR BEST: the SERVER's — the best it last told this phone … view.js#9
   best: { read: () => cleanBest(ls.get(SRV_BEST_KEY)) || cleanBest(ls.get(BEST_KEY)), write() {} },
@@ -79,7 +79,7 @@ const drv = {
   onLeave: () => (cur ? cur.leave() : null),
   onAgain: () => (cur ? cur.again() : false),
   onWatchTap: () => { if (cur && cur.watchTap) cur.watchTap(); },
-  shotKey: () => (cur && cur.shotKey ? cur.shotKey() : ''),   // (THE SHARE CARD's frame is kept under the match's id — share.js finds it there)
+  shotKey: () => (cur && cur.shotKey ? cur.shotKey() : ''),   // view.js#78
   leaveWords: 'BACK',
   // F5C — THE MUSIC DUCKS under the big moments (sounds.js#DUCK … view.js#10
   duck: on => { try { if (on) { if (ducked == null) ducked = musicDuckLevel(); duckMusic(Math.min(ducked, DUCK.level), DUCK.inS); } else if (ducked != null) { duckMusic(ducked, DUCK.outS); ducked = null; } } catch { /* polish */ } },
@@ -124,7 +124,7 @@ export function createView() {
   const matchLeft = () => !!matchId && (!st.game || st.game.matchId !== matchId || (st.game.phase !== 'play' && !(isMatch && st.game.phase === 'count')));   // (a match: the count's last 2 s still take a GO)
   const report = (msg, kind) => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(new Error(msg), kind)).catch(() => {});
   const refused = () => report('FREEFALL: the proof node was refused — the run plays UNPROVEN (re-publish database.rules.json: rooms/{CODE}/ff)', 'rules');
-  const countQuietLate = () => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => { if (typeof m.countQuiet === 'function') m.countQuiet('late-proof'); }).catch(() => {});   // (THE STALE-MODULE RULE: an existing export, lazily)
+  const countQuietLate = () => lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => { if (typeof m.countQuiet === 'function') m.countQuiet('late-proof'); }).catch(() => {});   // view.js#79
   // a chunk / the end still in flight when the match left … view.js#17
   function lateProof(why) {
     if (lateSeen === matchId || !proven) return;
@@ -189,7 +189,7 @@ export function createView() {
   }
   // a HOLD's way back, stamped: h/{i} … view.js#64
   function resume(i) {
-    if (!proven || dup()) return Promise.resolve(performance.now());   // (an UNPROVEN run needs no stamp: its count runs from now — a yielded tab writes none)
+    if (!proven || dup()) return Promise.resolve(performance.now());   // view.js#80
     const m = matchId, path = `${nodePath()}/h/${i}`;
     if (matchLeft()) lateProof('seen');
     expectRefusal(path, 'freefall: a hold\'s stamp — the rules are not re-published yet, or the match moved on', STAMP_WAIT_MS + 4000);
@@ -261,7 +261,7 @@ export function createView() {
     const m = matchId, runs = runsNow(), node = runs ? runs[uid] : null;
     if (node && node.go > 0) { haveGo = true; return; }
     const tryAgain = () => { if (gone || m !== matchId) return; if (goTries++ < 7) setTimeout(() => { goAsked = false; }, 420); else refused(); };
-    // (THE PROOF PASS: the stamp + the GO are the kit's — kit/proof-io.js#writeMatchGo, JAYWALK's + HIGH RISE's too)
+    // (THE PROOF PASS: the stamp + … view.js#81
     writeMatchGo(treePath(), uid, 'freefall', runs).then(ok => { if (gone || m !== matchId) return; if (ok) { haveGo = true; wroteRs = false; writeRs(); } else tryAgain(); }, tryAgain);
   }
   // "YOUR OWN PHONE MISSED THE GO": has a ball NOBODY STEERED … view.js#31
@@ -278,8 +278,8 @@ export function createView() {
     const g = st.game, node = runs && mine(g) ? runs[uid] : null, old = node && node.c ? logFromChunks(node.c) : null, moves = old ? old.log : [];
     W.reset({ sent: moves.length, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) });
     if (node && node.go > 0) haveGo = true;
-    if (node && node.e) { wroteE = true; callDone = true; outShown = true; }   // (a rejoin after their own end: straight to watching — FIX C N10: the OUT card is never shown twice)
-    // (FIX C — N10: a refresh rebuilds the call line from the MIRRORED call — kit/call.js's own words)
+    if (node && node.e) { wroteE = true; callDone = true; outShown = true; }   // view.js#82
+    // (FIX C — N10: a refresh … view.js#83
     if (node && node.k && typeof node.k.w === 'string') callLine = `YOUR CALL · ${nameOf(node.k.w)}`;
     followUid = ''; adopted = true; started = true; partsSeen = null;
     // "YOUR OWN PHONE MISSED THE GO" (HIGH RISE's): it reaches … view.js#32
@@ -338,7 +338,7 @@ export function createView() {
     let txt = '';
     if (S.watching() || !mine(g) || dupSeen || since > WATCH_AFTER_MS) {
       const F = others.find(x => x.uid === followUid);
-      const fl = F && S.watching() === F.uid && S.watchFloor() >= 0 ? S.watchFloor() : F ? F.floor : 0;   // (the floor of the run as it is DRAWN — the delayed playback)
+      const fl = F && S.watching() === F.uid && S.watchFloor() >= 0 ? S.watchFloor() : F ? F.floor : 0;   // view.js#84
       // (a rival with NO NEWS — a dead phone, a dropped signal: … view.js#37
       const up = live.filter(x => !x.lost);
       // (TWO SHORT LINES — the match's end-to-end run: one long … view.js#38
@@ -346,7 +346,7 @@ export function createView() {
       if (F && up.length) txt = `WATCHING ${F.name} · ${fl}`;
       else if (F) txt = `${F.name} · FLOOR ${fl}`;
       if (!up.length) {
-        // (everyone seen is out: the room waits for an end not yet signalled — a dropped signal gets its time)
+        // (everyone seen is out: the room … view.js#85
         const wait = Object.keys(g.participants || {}).filter(u => !(runs && runs[u] && runs[u].e) && !(u === uid && wroteE));
         txt = g.unproven ? 'WAITING FOR THE END' : wait.length ? `WAITING FOR ${nameOf(wait[0])}${wait.length > 1 ? ` + ${wait.length - 1}` : ''} · NO SIGNAL` : txt || 'THE END';
       }
@@ -374,7 +374,7 @@ ${sub}`;
     lateGo = !!myNode && goOf(myNode) > 0 && !onTime(myNode, firstGo(runs));
     // (THE CONSOLE FIX: once proven, the host's game can not take … view.js#43
     proven = !lateGo && ((haveGo && !g.unproven && mine(g)) || everProven);
-    if (dupSeen || dup()) proven = false;   // (FIX B — G2: a yielded duplicate tab is never proven — it writes nothing)
+    if (dupSeen || dup()) proven = false;   // view.js#86
     if (proven) everProven = true;
     // (… a phone that MISSED THE START and has a GO of its own: … view.js#44
     if (missed && proven && !wroteE) { wroteE = true; spent = true; W.end({ f: 0, t: 0, w: 'dark' }); }
@@ -398,12 +398,12 @@ ${sub}`;
   }
   // FIX B — S1: the podium … view.js#72
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
-  // (FIX C — N10: "the podium waited on a live run" outlives a refresh — this tab's session keeps it a match)
+  // (FIX C — N10: "the podium … view.js#87
   const lwKey = () => `ff:lw:${code}:${matchId}`;
   const lwKeep = v => { try { if (v) sessionStorage.setItem(lwKey(), '1'); } catch { /* a private window forgets: fine */ } };
   const lwWas = () => { try { return sessionStorage.getItem(lwKey()) === '1'; } catch { return false; } };
   const podiumGame = g => (liveWait.waited() || lwWas() || lateMine(g) ? scoredNow(g) : g);
-  const resKey = g => String(g.rescored || 0);   // (a podium is built again only when the HOST re-scored)
+  const resKey = g => String(g.rescored || 0);   // view.js#88
   // the stage's end moment in a match: OUT (or the finish / the … view.js#48
   function endMatch(r) { if (!outRes) { outRes = r; outAt = performance.now(); outSrv = serverNow(); } sync(); return { own: false, watch: true }; }
 
@@ -433,7 +433,7 @@ ${sub}`;
   /** the console's podium frame; its body = this game's end screen (final.js#finalScene) */
   function showFinal(g) {
     clearTimeout(finalTimer);
-    S.hideCard();   // (the podium takes the screen — the stage's own NO SIGNAL card is put away)
+    S.hideCard();   // view.js#89
     if (callEl) { callEl.remove(); callEl = null; }
     S.outCard(null); S.watchLine('');
     // (a MATCH's rows: everyone in order with their floors + how … view.js#52
@@ -455,7 +455,7 @@ ${sub}`;
     const top = rows.filter(r => r.rank === 1), win = top.length === 1 ? `${nameOf(top[0].uid)} FELL THE DEEPEST` : 'A SHARED FIRST';
     const P = h('div.ff-fin-plain', h('div.ff-fin-win', win), h('ol', ...rows.map(r => h('li', { class: r.uid === uid ? 'is-me' : null }, h('b', String(r.rank)), h('span', nameOf(r.uid)), h('i', `${n(r)} ${n(r) === 1 ? 'FLOOR' : 'FLOORS'}`)))));
     body.append(P);
-    // (the block that comes LATE — a slow line — takes over: the plain list goes)
+    // (the block that comes LATE — … view.js#90
     const iv = setInterval(() => { if (!P.isConnected || gone) { clearInterval(iv); return; } if (F.el.querySelector('.eb.has-rows')) { P.remove(); clearInterval(iv); } }, 500);
     setTimeout(() => clearInterval(iv), 30000);
   }
@@ -472,7 +472,7 @@ ${sub}`;
     if (isMatch) { pumpMatch(); if (final) final.refresh(); return; }
     // FIX B — S8: a phone NOT in the room's solo run (back after … view.js#58
     S.block(g.phase !== 'final' && g.matchId === matchId && !mine(g) ? NOT_HERE : '');
-    if (g.phase === 'final' && g.matchId === matchId && !final && !againing && (!started || S.state().shown)) showFinal(g);   // (a run's own end is SEEN first — the stage's end hold)
+    if (g.phase === 'final' && g.matchId === matchId && !final && !againing && (!started || S.state().shown)) showFinal(g);   // view.js#91
     if (g.phase === 'play' && mine(g) && !started && !S.state().starting && !d) { const runs = runsNow(), n = runs ? runs[uid] : null; if (n && n.go > 0 && !n.e) strand(n); }
     if (final) final.refresh();
   }
@@ -502,7 +502,7 @@ ${sub}`;
       // FIX B — S6 (a): a deliberate LEAVE (the room left) mid-run … view.js#60
       const A = globalThis.__arcade && globalThis.__arcade.state;
       if (isMatch && runLive() && !wroteE && !dup() && (!A || A.code !== code || !(A.players && A.players[uid]))) { const r = S.result(); wroteE = true; spent = true; W.end({ f: r.floor, t: r.tick, w: 'left' }); }
-      W.close();   // (… what is logged leaves now, in order; nothing is tried again once the view is gone)
+      W.close();   // view.js#92
       if (final) final.destroy();
       if (finalWrap) finalWrap.remove();
       if (cur && cur.go === askGo) cur = null;

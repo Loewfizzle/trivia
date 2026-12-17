@@ -1,10 +1,10 @@
 // FREEFALL — THE AREA PALETTES (F3 — docs/freefall.md "THE … palettes.js#1
 // THE AREA PALETTES — DEPTH-RELATIVE (F3 … palettes.js#5
 export const PALETTES = Object.freeze([
-  Object.freeze({ a: 0xff2fb4, b: 0xf23be6, rim: 0xffd0f2, day: 0xdc8cea, dayRim: 0xdc6ef4 }),   // THE ROOFTOP: hot pink + magenta · by day a soft pink-lavender (cool — never peach)
+  Object.freeze({ a: 0xff2fb4, b: 0xf23be6, rim: 0xffd0f2, day: 0xdc8cea, dayRim: 0xdc6ef4 }),   // palettes.js#6
   Object.freeze({ a: 0x9a3cff, b: 0x3a63ff, rim: 0xd9d4ff, day: 0xb4c2f8, dayRim: 0x4f86ff }), // palettes#2
-  Object.freeze({ a: 0xeb9a1c, b: 0xc97f16, rim: 0xffe07a, day: 0xf0d590, dayRim: 0xe0a83a }),   // THE SPEAKEASY: BRASS GOLD — warm neon gold, brighter gold rims · by day champagne gold
-  Object.freeze({ a: 0x12b8ae, b: 0x35d9f2, rim: 0xd6fff8, day: 0xd0f5ef, dayRim: 0x22e0f0 }),   // UNDER THE HARBOR: teal + aqua · by day PEARL (a faint aqua tint), bright cyan rims
+  Object.freeze({ a: 0xeb9a1c, b: 0xc97f16, rim: 0xffe07a, day: 0xf0d590, dayRim: 0xe0a83a }),   // palettes.js#7
+  Object.freeze({ a: 0x12b8ae, b: 0x35d9f2, rim: 0xd6fff8, day: 0xd0f5ef, dayRim: 0x22e0f0 }),   // palettes.js#8
   Object.freeze({ a: 0x4a40c0, b: 0x3a34a8, rim: 0xb46bff, day: 0xa48cea, dayRim: 0x8f6cff }), // palettes#3
   Object.freeze({ a: 0x3a34a8, b: 0x3a34a8, rim: 0xb46bff, day: 0xa48cea, dayRim: 0x8f6cff }),   // THE BOTTOM: the deep's
 ]);

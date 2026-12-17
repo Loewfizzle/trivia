@@ -56,7 +56,7 @@ export function createVeil(renderer, reduced) {
   const tri = new THREE.Mesh(geo, mat); tri.frustumCulled = false;
   const scene = new THREE.Scene(); scene.add(tri); scene.matrixAutoUpdate = false; tri.matrixAutoUpdate = false;
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  // each value eases from → to over its own time, as its old CSS transition did: [from, to, start ms, length ms, eased?]
+  // each value eases from → to … veil.js#2
   const tw = { on: [0, 0, 0, 450, 0], edge: [-1, -1, 0, 550, 1], vig: [0, 0, 0, 550, 0], shade: [0, 0, 0, 450, 1] };
   let now0 = 0, kDay = null, kArea = null;
   const cur = k => { const a = tw[k], x = a[3] > 0 && !reduced ? Math.min(1, Math.max(0, (now0 - a[2]) / a[3])) : 1; return a[0] + (a[1] - a[0]) * (a[4] ? ease(x) : x); };

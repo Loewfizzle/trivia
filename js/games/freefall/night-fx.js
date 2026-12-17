@@ -337,7 +337,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// ---- THE PILLAR: the tower's dark core (a soft light down its front, a ring of light where each floor meets it)
+// ---- THE PILLAR: the tower's dark … night-fx.js#15
 export const PILLAR_V = /* glsl */`
 varying vec3 vW, vN;
 void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;

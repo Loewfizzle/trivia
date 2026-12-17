@@ -17,7 +17,7 @@ export const BANNER_GOLD_KEYS_STILL = Object.freeze([{ opacity: BANNER_REST }, {
 export const BANNER_KEEP = 10;
 /** a reader is told of the arrival this long after the band is up (never in the arrival's own frame) */
 export const BANNER_SAY_MS = 350;
-// createBanner(H) → { el, src, prepare, ready, dirty, show(name, sub, onDone, cls), showing, say, clear, info, destroy } — H = the GL HUD
+// createBanner(H) → { el, src, prepare, … banner.js#9
 export function createBanner(H) {
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const live = h('span.ff-banner-live', { role: 'status', 'aria-live': 'polite' });
@@ -29,7 +29,7 @@ export function createBanner(H) {
     el, src: { node, t, n, s },
     /** (every band is baked with its look — nothing to make ready) */
     prepare() {}, ready: () => true, dirty() {},
-    // the band crosses: its frames on the GL HUD's clock (opacity + a slide; a reduced-motion phone: it only fades)
+    // the band crosses: its frames on … banner.js#10
     show(name, sub, onDone, cls) {
       if (performance.now() < until) return false;
       gold = cls === 'is-gold';

@@ -29,7 +29,7 @@ export const END_HOLD_MS = 700;
 // … and this long after a FINISH (F3B — THE BOTTOM: the last … stage.js#3
 export const END_HOLD_MADE_MS = 2600;
 /** THE BOTTOM's gold band: its words (the arrival's own stay THE BOTTOM · FLOOR 200 — logic.js) */
-export const BOTTOM_WORDS = 'THE BOTTOM';   // (ENDLESS: a moment you fall THROUGH in every mode — never words of an end)
+export const BOTTOM_WORDS = 'THE BOTTOM';   // stage.js#109
 /** THE SPLASHDOWN: the mix goes under water for this long (s), from a moment after the plunge's own splash */
 export const MUFFLE_S = 1.5, MUFFLE_AFTER_S = 0.25;
 // the START waits at most this long for the sounds' decode … stage.js#4
@@ -86,7 +86,7 @@ export function createStage(app0, o = {}) {
   let app = app0, acIn = new AbortController(); // stage#8
   const PAGE = !!o.page, FIXED = String(o.seed || '').slice(0, SEED_MAX);
   let MODE = MODE_IDS.includes(o.mode) ? o.mode : 'solo';   // (F4B: the cartridge's match sets it — setMatch)
-  // (ENDLESS: the rule set this page's runs play — a new run: RULES_DEFAULT ('deep'); a match: the MATCH's (adopt's `rs`); a held daily try: its own)
+  // (ENDLESS: the rule set this page's … stage.js#110
   const rulesOf_ = rs => (rs && ruleSet(rs) ? rs : RULES_DEFAULT);
   let RULES = rulesOf_(o.rules), GRULES = RULES;
   const FROM = Math.max(0, Math.min(600, Math.floor(Number(o.from) || 0)));
@@ -94,9 +94,9 @@ export function createStage(app0, o = {}) {
   const LOOK_Q = o.look === 'day' || o.look === 'night' ? o.look : null, cleanLk = l => (l === 'day' ? 'day' : 'night');
   let lookT = cleanLk((o.lookLock && o.lookLock()) || (o.lookNow ? o.lookNow() : LOOK_Q || guessLook(new Date().getHours()))), lookSeen = '';
   const bestAt = o.best || { read: () => 0, write() {} }, readBest = () => cleanBest(bestAt.read()), writeBest = n => bestAt.write(n);
-  const ac = new AbortController(), sig = { signal: ac.signal };   // (unmounted: every listener on the document goes with it)
+  const ac = new AbortController(), sig = { signal: ac.signal };   // stage.js#111
   let gone = false;
-  // (THE HITCH LOG's clocks — set where the one-off work happens, read by hitchNow below)
+  // (THE HITCH LOG's clocks — set … stage.js#112
   let hN = 0, worstMs = 0, domAt = -1e9, tierAt = -1e9;
   // THE SOUND SYNC (HIGH RISE S4A): a LIVE run holds the audio … stage.js#10
   const awake = on => { const f = globalThis.__nsHoldAwake; if (f) { try { f(on, 'freefall'); } catch { /* audio is polish */ } } };
@@ -137,9 +137,9 @@ export function createStage(app0, o = {}) {
   const linkIco = id => { const i = h('i.ff-link-i', { 'aria-hidden': 'true' }); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${id === 'share' ? '<path d="M12 15V3.8"/><path d="M7.6 8 12 3.6 16.4 8"/><path d="M5 12.5v6.5h14v-6.5"/>' : '<path d="M3.8 11.2 12 4l8.2 7.2"/><path d="M6.3 9.4V20h11.4V9.4"/><path d="M10 20v-5.2h4V20"/>'}</svg>`; return i; };
   const shareT = h('span', 'SHARE'), share = h('button.ff-link.ff-share', { type: 'button' }, linkIco('share'), shareT);
   const city = o.onLeave ? h('button.ff-link.ff-city', { type: 'button' }, linkIco('home'), h('span', o.leaveWords || 'BACK')) : h('a.ff-link.ff-city', { href: '/' }, linkIco('home'), h('span', 'HOME'));
-  const end = h('div.ff-end', { hidden: true }, EC.el, h('div.ff-endfoot', again, h('div.ff-links', ...(o.onLeave ? [city] : [share, h('i.ff-link-div', { 'aria-hidden': 'true' }), city]))));   // (the cartridge's own card — an unproven run's: the way out alone)
+  const end = h('div.ff-end', { hidden: true }, EC.el, h('div.ff-endfoot', again, h('div.ff-links', ...(o.onLeave ? [city] : [share, h('i.ff-link-div', { 'aria-hidden': 'true' }), city]))));   // stage.js#113
   const note = h('div.ff-note', PAGE ? 'TEST PAGE — NOTHING COUNTS YET' : '');
-  let runNote = '';   // (the cartridge: an UNPROVEN run says so for as long as it is on — NOT COUNTED — …)
+  let runNote = '';   // stage.js#114
   const fpsA = document.createTextNode(''), fps = o.fps ? h('div.ff-fps', fpsA) : null;
   // FIX C — `?hud=0` (the test … stage.js#103
   const HUD0 = !!(o.ab && o.ab.hud === false);
@@ -150,7 +150,7 @@ export function createStage(app0, o = {}) {
     sheetOpen = true;
     lazyImport(import('./audition.js'), './audition.js').then(A => A.openAudition({ press, onClose: () => { sheetOpen = false; last = 0; } })).catch(() => { sheetOpen = false; });
   });
-  // FIX C — HOW TO PLAY on the TEST PAGE: ☰ top-left on the opening + the pause → the ONE opener (ui/help-open.js — lazy, the frame at the tap)
+  // FIX C — HOW TO PLAY … stage.js#115
   const helpBtn = PAGE ? press(h('button.ff-menu', { type: 'button', 'aria-label': 'How to play' }, h('i.ff-menu-i', { 'aria-hidden': 'true' }, h('b'), h('b'), h('b'))), () => { lazyImport(import('../../ui/help-open.js'), '../../ui/help-open.js').then(m => m.openHelp('freefall', { only: true })).catch(() => {}); }) : null;
   const stage = h(`div.ff-stage.is-open.ff-gl${HUD0 ? '.ff-nohud' : ''}`, { 'data-look': lookT }, play, dark, shade, topL, hud, BNR.el, MH.el, open, foot, holdEl, end, helpBtn, PAGE ? soundsBtn : null, PAGE || o.go ? note : null, fps);
   app.replaceChildren(stage);
@@ -160,11 +160,11 @@ export function createStage(app0, o = {}) {
   const dimFrom = performance.now();
   stage.classList.add('is-dim');
   const hook = { ends: [], view: null, sfx: null, auto: null };
-  // (the page installs the shared engine itself; in the console it is running long since)
+  // (the page installs the shared engine … stage.js#116
   Promise.all([PAGE ? lazyImport(import('../../audio/engine.js'), '../../audio/engine.js') : null, lazyImport(import('./sfx.js'), './sfx.js')])
     .then(([E, S]) => { if (gone) return; if (E) E.installAudio(); S.fetchSounds(); Promise.resolve(S.decode()).catch(() => {}); snd = S; hook.sfx = S; }).catch(() => { /* silent: audio is polish */ });
 
-  // ---- the view (the night look) + its quality tiers; a browser with no WebGL gets the stage + one line saying so
+  // ---- the view (the night look) … stage.js#117
   const pin = o.tier == null ? null : Math.max(0, Math.min(2, o.tier));
   const noGL = () => h('p.ff-nogl', 'This browser can’t draw the game here (it has no WebGL).');
   let view, glDown = null;
@@ -220,7 +220,7 @@ export function createStage(app0, o = {}) {
     if (n && n % 10 === 0) BNR.say(`FLOOR ${n}`);
   }
   const setTop = t => { topText = t; H.top(t); };
-  const edge = () => H.edge(PAGE && !soundsBtn.hidden ? soundsBtn.getBoundingClientRect().right : 0);   // (G0.1: the top line keeps right of SOUNDS — a state change only)
+  const edge = () => H.edge(PAGE && !soundsBtn.hidden ? soundsBtn.getBoundingClientRect().right : 0);   // stage.js#118
   const setGold = on => { goldOn = on; H.gold(on); };
   const setNote = t => { note.textContent = t; noteTxt = t; H.note(t); };
   // THE ANNOUNCER: one call at a time, a bigger moment never … stage.js#23
@@ -234,7 +234,7 @@ export function createStage(app0, o = {}) {
     if (now < callUntil && pri < callPri) return;
     domAt = now;
     callUntil = now + ms; callPri = pri; callText = text; callCls = cls; callMs = ms; callAt = now;
-    H.say(text, ms, now);   // (the pop: POP's frames, ease-out over its time — the GL HUD's)
+    H.say(text, ms, now);   // stage.js#119
   }
   // ---- THE ARRIVALS: the band of the NEXT arrival is made … stage.js#25
   let bnrQueued = -1, bnrTimer = 0, bedDue = 0;
@@ -248,7 +248,7 @@ export function createStage(app0, o = {}) {
   function arrive(floor) {
     // (THE BOTTOM's gold band comes with the IMPACT — a whole … stage.js#28
     if (floor === BREAK_AT.seabed) { bedDue = performance.now() + BOTTOM_HIT_S * 1000; return; }
-    if (bedDue) { bedDue = 0; band(BREAK_AT.seabed); }   // (… the ball is already past it: THE BOTTOM's band first, this one after it)
+    if (bedDue) { bedDue = 0; band(BREAK_AT.seabed); }   // stage.js#120
     band(floor);
   }
   /** an arrival's band crosses now — or right after the one that is up */
@@ -261,17 +261,17 @@ export function createStage(app0, o = {}) {
       callUntil = 0; callPri = 0; H.unsay();
     }
     domAt = at;
-    BNR.show(bandName(floor, w), w.sub, bannerDone, bandCls(floor));   // (a `?floor=N` start can land past the ones made ready: baked now, once)
+    BNR.show(bandName(floor, w), w.sub, bannerDone, bandCls(floor));   // stage.js#121
     clearTimeout(bnrTimer);
     bnrTimer = setTimeout(() => { if (!gone && !BNR.showing()) prepBanner(run.floor); }, (bandCls(floor) ? BANNER_GOLD_MS : BANNER_MS) + 250);
   }
   function bannerDone() {
     if (gone) return;
     if (bnrQueued >= 0) { const f = bnrQueued; bnrQueued = -1; band(f); return; }
-    // (the call that waited for the band: said now, if its moment is not long gone)
+    // (the call that waited for the … stage.js#122
     if (pendText) { const now = performance.now(), t = pendText, c = pendCls, p = pendPri, m = pendMs, old = now - pendAt > 1800; pendText = ''; pendPri = 0; if (!old) say(t, c, p, m, now); }
   }
-  // (the HUD is baked for its size: a real resize — a phone turned — bakes it again, once it settles)
+  // (the HUD is baked for its … stage.js#123
   let rzT = 0;
   const rz = () => { clearTimeout(rzT); rzT = setTimeout(H.check, 150); };
   window.addEventListener('resize', rz, sig); window.addEventListener('pageshow', rz, sig);
@@ -315,24 +315,24 @@ export function createStage(app0, o = {}) {
     held = false; countAt = 0; away = false; hitches = 0; cN.fill(0); cMax.fill(0); spikeK = 0; kN.fill(0); kSum.fill(0); kMax.fill(0); pSum.fill(0); allWork = 0; allN = 0; longN = 0; longMax = 0; if (teach) teachOn(false); whipAt = -1e9; countN++; countTries = 0; stamped = false; overTold = false; runNote = '';
     if (!PAGE) setNote('');
     worstMs = 0; hN = 0;
-    best = Math.max(best, readBest()); tapeFloor = best; newBest = false; fromRun = false;   // (max: a phone whose storage is blocked still keeps its best for the visit)
+    best = Math.max(best, readBest()); tapeFloor = best; newBest = false; fromRun = false;   // stage.js#124
     view.reset(run); view.setBest(tapeFloor); view.pose('open', true);
     end.hidden = true; holdEl.hidden = true; soundsBtn.hidden = false; note.hidden = false;
     stage.classList.remove('is-live', 'is-over', 'is-gold', 'is-held', 'is-near', 'is-starting'); stage.classList.add('is-open'); edge();
     setTop(bestLine(best)); setGold(false); nearOn = false; H.near(false, 0);
     hudFloor = -1; hudGap = -99; hudArea = ''; callUntil = 0; callPri = 0; H.unsay(); callText = '';
-    setNum(0); hudArea = areaOf(0).name; hudInk = areaOf(0).id;   // (FIX D: the plain + the gold digits are the GL HUD's atlases — baked with the look)
+    setNum(0); hudArea = areaOf(0).name; hudInk = areaOf(0).id;   // stage.js#125
     bnrQueued = -1; clearTimeout(bnrTimer); BNR.clear(); prepBanner(0);
     bedDue = 0; pendText = ''; pendPri = 0; finished = null; handed = false;
     darkV = ''; vDark = 0;
-    // (F4B: a new run has no rivals yet — the bot room / the match's view sets them again)
+    // (F4B: a new run has no … stage.js#126
     sim = null; spect = false; ghosts.length = 0; rows.length = 0; view.ghosts(0, null); watchUid = ''; WA = null; playing = -1; rowsDirty = true;
     MH.reset(); stage.classList.remove('is-watch'); momentsAt = Infinity; lastSaid = false; unduck();
   }
   // `n` floors played at once through the REAL engine (a gap … stage.js#36
   function dive(n) {
     while (!isOver(run) && (run.floor < n || run.fl === 'od')) {
-      // (MAGMA A: a dive takes a bounce before a 10th floor without one — no OVERDRIVE while diving: it lands where it was asked, in a plain flight)
+      // (MAGMA A: a dive takes a … stage.js#127
       const d = gapTurn(run.R.od && run.oc >= run.R.od.at - 3 ? SAFE : GAP);
       let rest = d;
       for (let t = Math.max(run.mt + 1, run.ll + 1, 0); t <= run.nl && rest !== 0; t++) rest -= turn(run, t, rest, ev);
@@ -359,18 +359,18 @@ export function createStage(app0, o = {}) {
     if (FROM) { dive(FROM); fromRun = true; t0 = ts - run.t * TICK_MS; prepBanner(run.floor); }
     owed = Math.max(-OWED_MAX, Math.min(OWED_MAX, pre)); pre = 0;
     awakeAt = performance.now(); awake(true); momentsAt = awakeAt + MOMENTS_QUIET_MS;
-    if (o.rivals && !o.go) startSim();   // (the test page's bot room: `?mode=match&rivals=N`)
+    if (o.rivals && !o.go) startSim();   // stage.js#128
     if (document.visibilityState === 'hidden') hide(); // stage#38
   }
   // THE START: the first drag. Tick 0 waits a moment (≤ … stage.js#39
   function begin(ts) {
-    if (starting || t0 != null || shown || blockTxt) return;   // (FIX B — S8: a phone that is not in this run's match never starts one)
+    if (starting || t0 != null || shown || blockTxt) return;   // stage.js#129
     starting = true; startN++;
     stage.classList.remove('is-open'); stage.classList.add('is-starting');
-    turnAt = performance.now(); if (!pre && MODE !== 'match') teachOn(true);   // (S12: a TAP started it — the hint stays until the tower turns)
+    turnAt = performance.now(); if (!pre && MODE !== 'match') teachOn(true);   // stage.js#130
     view.pose('play');
     if (!warmed) warmed = view.warm(run);
-    awakeAt = performance.now(); awake(true);   // (taken IN the touch — where iOS lets a context wake)
+    awakeAt = performance.now(); awake(true);   // stage.js#131
     const ready = !snd || !snd.ready || snd.ready();
     const m = startN;
     if (o.go) {
@@ -385,7 +385,7 @@ export function createStage(app0, o = {}) {
   /** F4A — the GO's answer: the run is the GO's own seed's (the opening stood on a stand-in tower: the real floors take their place as the
    *  tower SPINS UP — WHIP_MS), tick 0 = `G.t0` */
   function adoptGo(G) {
-    RULES = rulesOf_(G.rs);   // (ENDLESS: the try's own rule set — the server's; a try that names none is a classic one)
+    RULES = rulesOf_(G.rs);   // stage.js#132
     if (G.events) { adoptHeld(G.seed, G.events, G.rs); if (G.at) resumeAt(G.at); return; }   // (DAILY A: a held try goes on)
     seed = String(G.seed); run = createRun({ seed, mode: MODE, rules: RULES }); ev = []; fed = 0;
     view.reset(run); view.setBest(tapeFloor);
@@ -398,7 +398,7 @@ export function createStage(app0, o = {}) {
   /** … stage.js#99 (docs/freefall.md) */
   function autoTurn(T) {
     const a = hook.auto, n = Math.max(1, Math.min(4, T - autoTick)), lim = 90 * n;
-    // ('red' on a floor with NO red takes the gap down — docs/games/passes/freefall-wake.md)
+    // ('red' on a floor with NO … stage.js#133
     let want = gapTurn(a === 'red' ? (hasKind(RED) ? RED : GAP) : a === 'safe' || (a === 'play' && run.fl !== 'bounce') || (a === 'smash' && run.blaze) ? SAFE : GAP);
     // (F3B — 'play' never turns ACROSS red: if the gap is further … stage.js#41
     if (a === 'play' && !run.blaze) {
@@ -424,30 +424,30 @@ export function createStage(app0, o = {}) {
     if (isOver(run)) return;
     const T = tickOf(ts, t0);
     if (T < 0) { owed += units; if (owed > OWED_MAX) owed = OWED_MAX; else if (owed < -OWED_MAX) owed = -OWED_MAX; return; } // stage#45
-    settle(T - 1);          // (what was still owed belongs to the ticks before this move)
-    if (T <= run.ow) { owed = 0; return; }   // (MAGMA A — OVERDRIVE's freeze + slam: the move is DROPPED, never owed — the tower never snaps after it)
+    settle(T - 1);          // stage.js#134
+    if (T <= run.ow) { owed = 0; return; }   // stage.js#135
     owed += units;
     owed -= turn(run, T, owed, ev);
-    if (owed > OWED_MAX) owed = OWED_MAX; else if (owed < -OWED_MAX) owed = -OWED_MAX;   // (a wild flick: never more than 8 ticks — 0.13 s — of catching up after the finger)
+    if (owed > OWED_MAX) owed = OWED_MAX; else if (owed < -OWED_MAX) owed = -OWED_MAX;   // stage.js#136
   }
-  const stamp = ts => { const now = performance.now(); return ts > 0 && ts <= now + 4 && now - ts < 1000 ? ts : now; };   // (a browser whose event clock is not the page's: the handler's own time)
+  const stamp = ts => { const now = performance.now(); return ts > 0 && ts <= now + 4 && now - ts < 1000 ? ts : now; };   // stage.js#137
   const onUi = e => !!(e.target && e.target.closest && e.target.closest('button, a, .sheet, .sheet-backdrop'));
-  // (the whole page is the drag's ground — the dark bars beside the phone's column on a wide screen too)
+  // (the whole page is the drag's … stage.js#138
   function wire() {
   const sig = { signal: acIn.signal };
   app.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    // (F4B — WATCH THE LEADER: a tap = the next player — the view's pick; the test page's bot room: the stage's own)
+    // (F4B — WATCH THE LEADER: a … stage.js#139
     if ((watchUid || spect) && !onUi(e) && !sheetOpen) { if (o.onWatchTap) o.onWatchTap(); else if (sim) watch(nextFollow(rows, watchUid)); return; }
     if (onUi(e) || shown || sheetOpen) return;
-    if (drag) return;                                               // (a second finger never steals the drag: the first one keeps it)
+    if (drag) return;                                               // stage.js#140
     if (t0 == null && !(match && !o.rivals)) { if (performance.now() - restartAt < RESTART_GUARD_MS) return; begin(stamp(e.timeStamp)); } // stage#46
     drag = { id: e.pointerId, x: e.clientX };
     try { app.setPointerCapture(e.pointerId); } catch { /* fine */ }
   }, sig);
   app.addEventListener('pointermove', e => {
     if (!drag || drag.id !== e.pointerId) return;
-    // every sample the browser gathered since the last frame, each at its own time (a 120 Hz finger on a 60 Hz frame)
+    // every sample the browser gathered since … stage.js#141
     const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null, n = list && list.length ? list.length : 1;
     for (let i = 0; i < n; i++) {
       const s = list && list.length ? list[i] : e;
@@ -479,7 +479,7 @@ export function createStage(app0, o = {}) {
   }, sig);
   document.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keyDir = 0; }, sig);
 
-  // ---- F4B — THE MATCH (docs/freefall.md "THE MATCH" · "THE GHOSTS" · "THE DEPTH RAIL")
+  // ---- F4B — THE MATCH (docs/freefall.md … stage.js#142
   const lin = v => Math.pow(v / 255, 2.2);
   const hexOk = hex => (/^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#00f0ff');
   const ghostOf = uid => { for (let i = 0; i < ghosts.length; i++) if (ghosts[i].uid === uid) return ghosts[i]; return null; };
@@ -504,11 +504,11 @@ export function createStage(app0, o = {}) {
     watchUid = uid; WA = createWatch(seed, 'match', GRULES); evW = []; wfed = 0; wNew = true; watchDelay = WATCH_DELAY;
     view.pose('play'); hudFloor = -1; hudGap = -99; rowsDirty = true;
     stage.classList.add('is-watch'); setGold(false);
-    if (sim) MH.watching(`WATCHING ${g.name} · TAP FOR THE NEXT`);   // (the bot room's own line — in the cartridge the view writes it, with the floor)
+    if (sim) MH.watching(`WATCHING ${g.name} · TAP FOR THE NEXT`);   // stage.js#143
   }
   // the match's run lands (THE FIRST GO's seed + tick 0 — it … stage.js#51
   function adoptMatch(A) {
-    seed = String(A.seed); spect = !!A.spectate; GRULES = rulesOf_(A.rs);   // (ENDLESS: the rivals play the MATCH's set; this phone's own run = what its own node names — RULES_DEFAULT)
+    seed = String(A.seed); spect = !!A.spectate; GRULES = rulesOf_(A.rs);   // stage.js#144
     startN++; // stage#52
     RULES = RULES_DEFAULT; run = createRun({ seed, mode: 'match', rules: RULES }); ev = []; fed = 0;
     shown = spect; endedAt = 0; overTold = false; handed = false; finished = null; away = false; held = false; owed = 0; pre = 0; newBest = false; drag = null;
@@ -549,9 +549,9 @@ export function createStage(app0, o = {}) {
     // F5C — LAST ONE STANDING (3+ players, every rival over, me … stage.js#56
     if (!lastSaid && !spect && performance.now() >= momentsAt) { const lead = lastStanding(rows); if (lead != null) { lastSaid = true; saidKeep(); MH.last(lastWords(lead, madeAhead(rows))); if (snd) { snd.play('last-standing'); duckFor(DUCK_MS['last-standing']); } } }
     let n = 0;
-    for (let i = 0; i < rows.length; i++) if (!rows[i].over && !rows[i].dead) n++;   // (FIX B — S7: a phone with no news for LOST_OUT_MS is not PLAYING)
+    for (let i = 0; i < rows.length; i++) if (!rows[i].over && !rows[i].dead) n++;   // stage.js#145
     if (n !== playing) { playing = n; setTop(`${best > 0 && !spect ? `${bestLine(best)}${n ? ' · ' : ''}` : ''}${n ? `${n} PLAYING` : ''}`); }   // (FIX A — N13: never "0 PLAYING")
-    // (the bot room with `&watch=1`: every bot is down — its own card comes now)
+    // (the bot room with `&watch=1`: every … stage.js#146
     if (sim && o.watchSim && watchUid && n === 0) { watch(''); end.hidden = false; }
   }
   // ONE FRAME of the match: every ghost to the world's tick … stage.js#57
@@ -583,7 +583,7 @@ export function createStage(app0, o = {}) {
         row.floor = G.floor; row.over = G.over; row.lost = G.lost; row.gone = gn; row.dead = dead; row.end = G.end; rowsDirty = true;
       }
     }
-    if (rowsDirty) matchHudNow(R0);   // (FREEFALL ENDLESS, Dec 1: no match clock — the WRAP's last-10-s countdown, tick + bell are gone)
+    if (rowsDirty) matchHudNow(R0);   // stage.js#147
   }
 
   // ---- THE HOLD: the page hidden / the phone locked holds a … stage.js#62
@@ -605,19 +605,19 @@ export function createStage(app0, o = {}) {
     if (t0 == null || isOver(run) || spect || (o.heldWait && performance.now() < t0)) { if (t0 != null && !spect) handOn(); return; }
     const T = Math.max(0, Math.floor((performance.now() - t0) / TICK_MS));
     settle(T); stepTo(run, T, ev);
-    handOn();   // (a finish that came in this very step: handed on before the page sleeps)
+    handOn();   // stage.js#148
     if (!isOver(run) && hold(run, Math.max(T + 1, run.mt), ev, room === true)) {
       held = true; heldT = run.t; countAt = 0; drag = null; owed = 0; carry = 0; keyDir = 0;
       stage.classList.add('is-held'); holdEl.hidden = false; holdN.textContent = ''; countShown = 0;
       const left = MODES[MODE].holds - run.holds;
       holdL.textContent = left === 1 ? '1 PAUSE LEFT' : left > 1 ? `${left} PAUSES LEFT` : 'NO PAUSE LEFT';
-    } else away = true;   // (no hold left — or a match: the run goes on unseen; back from it only its END sounds)
-    if (o.onHide) { try { o.onHide(held); } catch { /* the view's own business */ } }   // (F4A: what is logged goes up now — the hold with it)
+    } else away = true;   // stage.js#149
+    if (o.onHide) { try { o.onHide(held); } catch { /* the view's own business */ } }   // stage.js#150
   }
   function show() {
     view.rest(false); last = 0; tiers.reset(); hudGap = -99; // stage#64
     // FIX B — S15 THE CLOCK AFTER A LOCK: a MATCH's tick 0 is the … stage.js#65
-    if (match && t0 != null && o.matchT0) { const T = o.matchT0(); if (T != null && Number.isFinite(T) && Math.abs(T - t0) > 250) t0 = T; }   // (a real jump only — never the server offset's own jitter)
+    if (match && t0 != null && o.matchT0) { const T = o.matchT0(); if (T != null && Number.isFinite(T) && Math.abs(T - t0) > 250) t0 = T; }   // stage.js#151
     if (held && !countAt && !o.heldWait) startCount();
     if (glDown) { clearTimeout(lostTimer); lostTimer = 0; rebuild(); }
     catchUp();   // (THE WAKE: the clock's run NOW, before any frame)
@@ -634,14 +634,14 @@ export function createStage(app0, o = {}) {
       if (at < 0) { countTries = RESUME_TRIES; return; } // stage#67
       if (!(at > 0)) return;
       const end = at + 3 * COUNT_MS;
-      if (end - performance.now() < 200) return;   // (the stamp's answer came too late for this count: the next one writes it again)
+      if (end - performance.now() < 200) return;   // stage.js#152
       countAt = end; stamped = true;
     }, () => {});
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { wakeOn(false); hide(); } else { show(); rz(); wakeOn(true); } }, sig);
   window.addEventListener('pageshow', () => catchUp(), sig); window.addEventListener('focus', () => catchUp(), sig);
 
-  // ---- the moments of a batch of events → the HUD (the sounds: sounds.js#cuesOf)
+  // ---- the moments of a batch … stage.js#153
   function moments(from, to, now, late) {
     for (let i = from; i < to; i++) {
       const e = ev[i];
@@ -652,7 +652,7 @@ export function createStage(app0, o = {}) {
       else if (e.e === 'chain') say(`${e.n}…`, 'is-od', 2, 650, now);   // (MAGMA A — OVERDRIVE's build-up)
       else if (e.e === 'od') say('OVERDRIVE!', 'is-od', 3, 2100, now);
       else if (e.e === 'area') arrive(e.floor);
-      else if (e.e === 'fall' && e.floor > LAP0 && isArrival(e.floor)) arrive(e.floor);   // (THE TRENCH's later laps — the engine names an area once)
+      else if (e.e === 'fall' && e.floor > LAP0 && isArrival(e.floor)) arrive(e.floor);   // stage.js#154
       // F3B — THE BREAKTHROUGHS (the scene plays them — night.js; … stage.js#68
       if (e.e === 'area' && e.floor === BREAK_AT.splash && snd && snd.muffle) snd.muffle(MUFFLE_S, BREAK_HIT_S + MUFFLE_AFTER_S);
       if (e.e === 'made' && snd && !reduceM) snd.playCues(FIREWORK_CUES); // stage#69
@@ -679,14 +679,14 @@ export function createStage(app0, o = {}) {
   const picKit = () => (picMods ||= Promise.all([lazyImport(import('./send.js'), './send.js'), lazyImport(import('./card.js'), './card.js')]).catch(e => { picMods = null; throw e; }));
   function warmPic() {
     pic = null;
-    if (o.onLeave) return;   // (the cartridge's own card has no SHARE: the console's footer shares its podium's run)
+    if (o.onLeave) return;   // stage.js#155
     const res = resultOf(run), n = startN, shot = lastShot();
     // (F5C — the card always shows the player's name: the page … stage.js#71
     let name = ''; try { name = String((o.name && o.name()) || '').slice(0, 24); } catch { /* none */ }
     const card = { floor: res.floor, blazes: res.blazes, cause: res.cause, made: res.made, mode: MODE === 'solo' ? 'solo' : MODE, name };
     picKit().then(([S, C]) => { if (n !== startN) return; pic = S.prepPicture(() => (n === startN ? C.cardFor(card, shot) : null)); pic.warm(); }, () => {});
   }
-  // (FIX A: a BUSY state from the tap until the share settles — never a dead second while the phone's sheet comes up)
+  // (FIX A: a BUSY state from … stage.js#156
   const shareBusy = p => { share.classList.add('is-busy'); const slow = setTimeout(() => { shareT.textContent = 'SHARING…'; }, 250); Promise.resolve(p).finally(() => { clearTimeout(slow); shareT.textContent = 'SHARE'; share.classList.remove('is-busy'); }); };
   const sharePage = () => {
     if (!shown || end.hidden || share.classList.contains('is-busy')) return;
@@ -708,19 +708,19 @@ export function createStage(app0, o = {}) {
     const verdict = judgeRun({ seed, mode: MODE, log, rules: run.rules });
     if (!verdict.ok) same = false;
     try { console[same ? 'info' : 'error'](same ? `[freefall] REPLAY = LIVE ✓ · floor ${r.floor} · tick ${r.tick} · ${log.length} entries${run.holds ? ` · ${run.holds} hold${run.holds === 1 ? '' : 's'}` : ''}${clamped ? ` · max spin held ${clamped} ticks` : ''}` : `[freefall] REPLAY ≠ LIVE ✗ · first differs at tick ${at < 0 || at === Infinity ? '?' : at} · live floor ${res.floor} ${res.cause} · replay floor ${r.floor} ${r.cause}${why ? ` (${why})` : ''}${verdict.ok ? '' : ` · the judge: ${verdict.why}`}`); } catch { /* no console */ }
-    // YOUR BEST (this phone's — nothing counts): a `?floor=N` start is not a run
+    // YOUR BEST (this phone's — nothing … stage.js#157
     const isNew = !fromRun && res.floor > was;
     if (isNew) { best = nextBest(best, res.floor); writeBest(best); }
     // F3B — THE FINISH's HOOK (match + daily: THE BOTTOM is their … stage.js#73
     if (res.made) { handOn(); finished.same = same; finished.judged = verdict.ok === true; }
     EC.set({ words: endWords(res), made: res.made, floor: res.floor, bounces: res.bounces, blazes: res.blazes, bestRun: res.bestRun });
-    EC.best(fromRun ? was : best, isNew, was, null);   // (F5C: the test page counts nothing — its AVG is a dash)
-    warmPic();   // (F5B: the share picture is ready by the time a thumb reaches SHARE)
+    EC.best(fromRun ? was : best, isNew, was, null);   // stage.js#158
+    warmPic();   // stage.js#159
     // F4A — THE CARTRIDGE: a PROVEN run ends on the console's … stage.js#74
     const E = o.onEnd ? o.onEnd(res) || { own: true } : { own: true };
     if (E.note) { runNote = String(E.note); setNote(runNote); }
     end.hidden = !E.own; soundsBtn.hidden = false; note.hidden = !(PAGE || (E.own && runNote));
-    // (F4B — the test page's bot room with `&watch=1`: OUT = WATCH THE LEADER — its card comes when every bot is down)
+    // (F4B — the test page's bot … stage.js#160
     if (sim && o.watchSim && rows.some(r => !r.me && !r.over)) { end.hidden = true; watch(follow(rows)); }
     stage.classList.remove('is-live', 'is-near'); stage.classList.add('is-over'); edge();
     hook.ends.push({ seed, mode: MODE, same, at, live: res, replay: r, judge: verdict, entries: log.length, holds: run.holds, clamped, best, was, isNew });
@@ -744,7 +744,7 @@ export function createStage(app0, o = {}) {
   function takeShot(tauD, lead) {
     shotRun = startN;
     if (!view.snap) return;
-    try {   // (a picture is polish: whatever goes wrong here never reaches the frame)
+    try {   // stage.js#161
       const res = resultOf(run), cause = res.cause, at = ballAt(cause), rect = (sw, sh, bx, by, col) => shotCrop(sw, sh, bx, by, at, col);
       let cv = null;
       if (view.shot) {
@@ -758,7 +758,7 @@ export function createStage(app0, o = {}) {
   }
   let raf = 0, last = 0, frameN = 0, prevWork = 0;
   const frames = new Float32Array(600); let frameK = 0;
-  // THE WAKE WITHOUT FRAMES (docs/freefall.md): the run steps on the clock — `advance` = the frame's step AND the no-frame timer's
+  // THE WAKE WITHOUT FRAMES (docs/freefall.md): the … stage.js#162
   let frameAt = 0, wakeT = 0, wakes = 0;
   function advance(now) {
     let tau = FIRST;   // (THE OPENING: the ball rests on floor 0)
@@ -767,9 +767,9 @@ export function createStage(app0, o = {}) {
         tau = heldT;
         if (countAt) {
           const left = countAt - now;
-          if (left <= 0 && o.resume && !stamped && countTries < RESUME_TRIES) startCount();   // (F4A: the way back was not stamped — the line: the count runs again)
+          if (left <= 0 && o.resume && !stamped && countTries < RESUME_TRIES) startCount();   // stage.js#163
           else if (left <= 0) {
-            // … then on: the clock picks up at the hold's tick (the time away + the 3 · 2 · 1 never were run time)
+            // … then on: the clock picks … stage.js#164
             if (o.resume && !stamped && o.onUnstamped) unstampedNow();
             countN++; countTries = 0;
             held = false; t0 = (stamped ? countAt : now) - heldT * TICK_MS; countAt = 0; hudGap = -99; keyTick = heldT; holdEl.hidden = true; stage.classList.remove('is-held'); awakeAt = performance.now(); awake(true);
@@ -783,15 +783,15 @@ export function createStage(app0, o = {}) {
           if (T > keyTick) keyTick = T;
           if (hook.auto) autoTurn(T);
           autoTick = T;
-          settle(T);                          // (the turn still owed — MAX SPIN's catching up, an arrow key — up to this frame's tick)
+          settle(T);                          // stage.js#165
           stepTo(run, T, ev);                 // … THEN the landings up to it
-          if (T <= run.ow) owed = 0;          // (MAGMA A — nothing is owed across OVERDRIVE's window: an arrow key, a flick)
+          if (T <= run.ow) owed = 0;          // stage.js#166
           const w0 = performance.now();
           if (w0 - awakeAt > 1000) { awakeAt = w0; awake(true); }
         }
       }
     }
-    if (bedDue && now >= bedDue && !held) { bedDue = 0; band(BREAK_AT.seabed); }   // (THE BOTTOM's band: with the impact — before this frame's own events)
+    if (bedDue && now >= bedDue && !held) { bedDue = 0; band(BREAK_AT.seabed); }   // stage.js#167
     if (ev.length > fed) {
       const late = away; away = false;
       moments(fed, ev.length, now, late);
@@ -801,7 +801,7 @@ export function createStage(app0, o = {}) {
     }
     const over = isOver(run);
     if (over && !endedAt) { endedAt = now; awake(false); handOn(); }
-    if (o.onFrame && t0 != null) o.onFrame(now);   // (F4A — the cartridge: the proof's new chunks — view.js)
+    if (o.onFrame && t0 != null) o.onFrame(now);   // stage.js#168
     if (over && !overTold && o.onOver) { overTold = true; try { o.onOver(resultOf(run)); } catch { /* the view's own business */ } }
     if (over && !shown && now - endedAt >= (run.st === 'made' ? END_HOLD_MADE_MS : END_HOLD_MS)) showEnd(now);
     return tau;
@@ -809,9 +809,7 @@ export function createStage(app0, o = {}) {
   // F4B — THE MATCH: the world's tick runs on past my own end → … stage.js#80
   let mR0 = null, mTauD = 0, mLead = 0;
   let gHeld = false;   // (MAGMA A — the rivals held in MY freeze)
-  // MAGMA A — WHAT'S NEW (OVERDRIVE): ONCE a phone, at a CALM moment — the opening, no run started, never a match. `o.whatsNew` = the
-  //  caller's own memory of it { seen(), mark() } (the cartridge + the daily: this phone's storage — the stage stores nothing; the test page:
-  //  `?whatsnew=1` = never seen); a lazy chunk (whatsnew.js), fetched only when it is due
+  // MAGMA A — WHAT'S NEW (OVERDRIVE): … stage.js#169
   const WN = o.whatsNew || null;
   let wnDue = !!WN;
   function wnNow() {
@@ -833,8 +831,7 @@ export function createStage(app0, o = {}) {
       }
     }
     if (R0 === run) lead += spinAhead(tau);
-    // (MAGMA A — MY FREEZE holds the rivals on THIS screen: they are not stepped (their runs, their nodes go on); after it each glides to
-    //  where its news puts it — ghosts.js's own catch-up arc)
+    // (MAGMA A — MY FREEZE holds … stage.js#170
     const O = run.R.od;
     gHeld = !!O && R0 === run && run.fl === 'od' && run.oi === 0 && tau < run.pl + O.freeze;
     if (!gHeld) ghostsFrame(now, tauW, R0, tauD, lead);
@@ -878,7 +875,7 @@ export function createStage(app0, o = {}) {
     if (now - whipAt < WHIP_MS) { const k = 1 - (now - whipAt) / WHIP_MS; lead += Math.round(TURN * k * k * k); }
     let R0 = run, tauD = over ? run.end : tau;
     if (match && t0 != null) { matchStep(now, tau, over, lead); R0 = mR0; tauD = mTauD; lead = mLead; } else lead += spinAhead(tau);
-    // the HUD (FIX D): what changed → the GL HUD, BEFORE the picture (drawn in it — the number in the same frame as its floor)
+    // the HUD (FIX D): what changed … stage.js#171
     if (R0.floor !== hudFloor) hudFloorNow(R0);
     const overD = isOver(R0), gap = overD ? 9 : darkGap(R0);
     if (gap !== hudGap) hudDarkNow(gap, overD);
@@ -887,7 +884,7 @@ export function createStage(app0, o = {}) {
     view.veil(HUD0 ? 0 : vDark, !HUD0 && (stage.classList.contains('is-live') || stage.classList.contains('is-starting')), hudInk);   // (FIX C — THE VEIL)
     view.draw(R0, tauD, dt, lead);
     if (over && R0 === run && !spect && shotRun !== startN && t0 != null && now - endedAt >= shotMs(run.st === 'out' ? run.cause : run.st)) takeShot(tauD, lead); // stage#82
-    if (BRK) { const we = performance.now(), sa = view.submitAt(); fBuild = sa > wd && sa < we ? sa - wd : we - wd; fSub = sa > wd && sa < we ? we - sa : 0; }   // (FIX B — `?fps=2`: the scene build · the render submit)
+    if (BRK) { const we = performance.now(), sa = view.submitAt(); fBuild = sa > wd && sa < we ? sa - wd : we - wd; fSub = sa > wd && sa < we ? we - sa : 0; }   // stage.js#172
     const work = performance.now() - w0;
     tiers.sample(now, prevWork); prevWork = work;
     if (t0 != null && !over && !held && now - t0 > 1000) trialTick(dt);
@@ -898,7 +895,7 @@ export function createStage(app0, o = {}) {
     if (fps && frameN % 30 === 0) fpsLine();
     if (BRK) { qOurs = pUpd + pBuild + pSub; qGap = pingGap; pBuild = fBuild; pSub = fSub; pUpd = Math.max(0, work - fBuild - fSub); allWork += work; allN++; pingMax = 0; pingLast = performance.now(); }
   }
-  // FIX D — the GL HUD's frame: the stage's state (classes that change OUTSIDE a fall — read, never written here)
+  // FIX D — the GL HUD's … stage.js#173
   const HS = { live: false, starting: false, over: false, open: false, watch: false, match: false, final: false, dim: false, nohud: HUD0, sheet: false, noteHidden: false };
   function hudFrame(now) {
     const c = stage.classList;
@@ -931,7 +928,7 @@ export function createStage(app0, o = {}) {
     hitches++; if (dt > worstMs) worstMs = dt;
     cN[w]++; if (dt > cMax[w]) { cMax[w] = dt; cFl[w] = run.floor; }
     if (BRK) breakdownNow(dt, i);
-    if (w === 4 || pin != null) return;   // (a tier step's own stall never counts toward the next one)
+    if (w === 4 || pin != null) return;   // stage.js#174
     hitPlay[hitK++ % 32] = playMs;
     if (trialFrom >= 0) { if (trialMs >= SPIKE.settle) trialHits++; return; }
     spikeAt[spikeK++ % SPIKE.n] = now;
@@ -963,7 +960,7 @@ export function createStage(app0, o = {}) {
   const BRK = o.fps === 2, KIND = ['ours', 'busy', 'gpu'];
   const bOurs = new Float32Array(HLOG), bBusy = new Float32Array(HLOG), bWait = new Float32Array(HLOG), bKind = new Uint8Array(HLOG);
   const kN = new Uint16Array(3), kSum = new Float32Array(3), kMax = new Float32Array(3), kFl = new Int32Array(3);
-  const pSum = new Float64Array(5);   // (over the hitches: upd · build · submit · busy · wait)
+  const pSum = new Float64Array(5);   // stage.js#175
   let fBuild = 0, fSub = 0, pUpd = 0, pBuild = 0, pSub = 0, allWork = 0, allN = 0, pingMax = 0, pingLast = 0, pingT = 0, longN = 0, longMax = 0, longOn = false, longObs = null;
   if (BRK) {
     const ping = () => { const t = performance.now(), g = t - pingLast; if (g > pingMax) pingMax = g; pingLast = t; };
@@ -1006,12 +1003,12 @@ export function createStage(app0, o = {}) {
     vDark = on ? Math.max(1, Math.min(3, gap)) : 0;
     darkV = vDark ? String(vDark) : '';
     nearOn = gap <= 1 && on; H.near(nearOn, performance.now());
-    if (snd && snd.rumble) snd.rumble(!on || held || watchUid || spect ? 0 : gap <= 1 ? 1 : gap === 2 ? 0.5 : 0);   // (F4B: the rumble is MY run's — never a watched player's)
+    if (snd && snd.rumble) snd.rumble(!on || held || watchUid || spect ? 0 : gap <= 1 ? 1 : gap === 2 ? 0.5 : 0);   // stage.js#176
   }
   function countLine(c) { countShown = c; holdN.textContent = String(c); }
   /** `?fps=1`: the last 120 frames, twice a second */
   function fpsLine() {
-    if (t0 != null && isOver(run) && !spect) { const t = runSummary(); if (fpsA.data !== t) fpsA.data = t; return; }   // (FIX A: the END-OF-RUN SUMMARY stays up on the end screen)
+    if (t0 != null && isOver(run) && !spect) { const t = runSummary(); if (fpsA.data !== t) fpsA.data = t; return; }   // stage.js#177
     let sum = 0, worst = 0;
     const n = Math.min(frameK, 120);
     for (let i = 0; i < n; i++) { const v = frames[(frameK - 1 - i + 6000) % 600]; sum += v; if (v > worst) worst = v; }
@@ -1035,7 +1032,7 @@ export function createStage(app0, o = {}) {
         if (kindAtTick(rec, k, run.t, run.R) !== want) continue;
         let phi = wrap(sliceStart(k) + 170 + rec.twist + run.a) * 2 * Math.PI / TURN; if (phi > Math.PI) phi -= 2 * Math.PI;
         const d = Math.abs(Math.abs(phi) - 0.8);
-        if (!red && kindAtTick(rec, (k + (phi > 0 ? SLICES - 1 : 1)) % SLICES, run.t, run.R) === RED) continue;   // (a red slice stands proud: the one in front of this one would hide it)
+        if (!red && kindAtTick(rec, (k + (phi > 0 ? SLICES - 1 : 1)) % SLICES, run.t, run.R) === RED) continue;   // stage.js#178
         if (Math.abs(phi) > (df ? 0.1 : 0.42) && Math.abs(phi) < 1.25 && d < bestD) { bestD = d; bestP = view.project(0.8 * Math.sin(phi), -f * SHAPE.H + (red ? SHAPE.RISE : 0) + 0.002, 0.8 * Math.cos(phi)); }
       }
       return bestP;
@@ -1074,7 +1071,7 @@ export function createStage(app0, o = {}) {
     me(rec) { rec.floor = run.floor; rec.over = isOver(run); rec.made = run.st === 'made'; rec.cause = run.st === 'made' ? 'made' : run.st === 'cap' ? 'cap' : run.cause || ''; return rec; },
     matchState: () => matchInfo(),
     start() { begin(performance.now()); },
-    holdNow: room => hide(room), resumeAt, adoptHeld,   // (DAILY A — the daily run: a room hold · the way back at the server's GO · a held try)
+    holdNow: room => hide(room), resumeAt, adoptHeld,   // stage.js#179
     // F4B — THE SHARE CARD's frame of THIS stage's run (shot.js — … stage.js#92
     shot: () => shotFor(shotKey()),
     // FIX B — S8: no run here (a phone not in the room's solo … stage.js#93

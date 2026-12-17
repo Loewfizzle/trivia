@@ -121,7 +121,7 @@ export function createGhostLayer({ renderer, cam, uDay, RB, R_BALL }) {
       V.set(x, y + R_BALL, z).project(cam);   // (the top of the ball: the tag sits just over it)
       if (V.z > 1 || V.x < -1.1 || V.x > 1.1 || V.y < -1.1 || V.y > 1.1) continue;
       let sx = (V.x + 1) * 0.5 * w, sy = (1 - V.y) * 0.5 * h - TAG_H * 0.5 - 2;
-      // away from MY ball: a tag that would lie on it steps to the side its ghost is on
+      // away from MY ball: a tag … ghost-fx.js#11
       if (Math.abs(sx - ballX) < 58 && Math.abs(sy - ballY) < 44) sx += (sx >= ballX ? 1 : -1) * (58 - Math.abs(sx - ballX));
       // stacked when two would overlap (the ghosts start on the … ghost-fx.js#8
       for (let pass = 0, hit = true; hit && pass < GHOSTS_MAX; pass++) { hit = false; for (let j = 0; j < tagged; j++) if (Math.abs(tx[j] - sx) < TAG_W * 0.66 && Math.abs(ty[j] - sy) < TAG_H * 0.92) { sy = ty[j] - TAG_H * 0.95; hit = true; } }
