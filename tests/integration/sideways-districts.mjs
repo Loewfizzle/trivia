@@ -66,7 +66,7 @@ if (want('look')) {
       let s = await info(t.p);
       const d = DISTRICTS.indexOf(dist);
       ok(s.stage === FROM[dist] && s.d.district === d && Math.abs(s.d.weights[d] - 1) < 1e-6, `LOOK ${dist} ${look}: the run STARTS in its district (stage ${s.stage + 1}, district ${s.d.district}, weights ${s.d.weights.map(x => x.toFixed(2)).join(' ')})`);
-      ok((d === 0 || d === 4 || s.d.skies[look] >= 1) && s.d.skyB && s.i.sky === 4, `LOOK ${dist} ${look}: its own sky is on the GPU BEFORE the first drive (${s.d.skies[look]} district skies up; the look's others are fetched behind the run: ${s.d.pending} on their way)`);
+      ok(s.d.skies[look] === 3 && s.d.skyB && s.i.sky === 4, `LOOK ${dist} ${look}: EVERY sky of the look is on the GPU BEFORE the first drive — its own four + the three districts' (${s.d.skies[look]}): nothing loads in a run`);
       await tap(t); await sleep(Math.min(SECS, 6) * 1000);
       s = await info(t.p);
       ok(s.state === 'run' && s.t > 200, `LOOK ${dist} ${look}: the ghost drives (${s.corners} corners)`);
@@ -92,7 +92,7 @@ if (want('look')) {
     // (the road's own colour beside the car: lit the same in every district — the day deck takes a tint of its sky, as DOWNTOWN's four always did)
     const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], base = lum(road.downtown);
     const worst = Math.max(...DISTRICTS.map(k => Math.abs(lum(road[k]) - base)));
-    ok(worst < (look === 'day' ? 46 : 30), `FAIRNESS ${look}: the asphalt ahead of the car reads alike in every district — luminance ${DISTRICTS.map(k => `${k} ${lum(road[k]).toFixed(0)}`).join(' · ')} (the most it moves: ${worst.toFixed(0)} of 255)`);
+    ok(worst < 20, `FAIRNESS ${look}: the asphalt ahead of the car reads alike in every district — luminance ${DISTRICTS.map(k => `${k} ${lum(road[k]).toFixed(0)}`).join(' · ')} (the most it moves: ${worst.toFixed(0)} of 255)`);
   }
 }
 
@@ -164,52 +164,56 @@ if (want('sound')) {
 }
 
 if (want('lights')) {
-  // THE SOFT LIGHTS: a chasing cop's bars + spill, a traffic car's lamps + beam, THE CLOSING GLOW — the picture's own pixels.
-  // A LINE = a row where the light steps hard right across the lamp's width: the median, over a strip's columns, of the step from one pixel row
-  // to the next (a car's own edges are a few columns wide: the median never sees them); the most of it over the strip's rows + six moments.
+  // THE SOFT LIGHTS, measured on THE LIGHT's OWN PICTURE: the same frame drawn twice (no time between — the glow test's way), once with a
+  // light mesh's colour off → the difference is that mesh's light alone: nothing of the scene is in it. A LINE = a pixel row where the light
+  // steps hard right across its own width: over the columns the light reaches (20 + of them), the MEDIAN step from a row to the next but one;
+  // the most of it over the rows + six moments of a chase. `traffic` = the cars' lamps + beams + a cop's bars + his spill (cars.js's ONE
+  // instanced mesh) · `car` = the player's own flares + beams (view.js's glow quads). Shots: the whole frame + zooms (LOOK at them).
   const TAG = arg('tag', 'after');
-  const lineOf = async (t, x, y, w, h) => {
-    if (x < 0 || y < 0 || x + w > t.w || y + h > t.h) return -1;
-    const png = await t.p.screenshot({ clip: { x, y, width: w, height: h }, encoding: 'base64' });
-    return t.p.evaluate(async b64 => {
-      const im = new Image(); im.src = `data:image/png;base64,${b64}`; await im.decode();
-      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-      const d = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height, L = (x2, y2) => { const o = (y2 * W + x2) * 4; return 0.2126 * d[o] + 0.7152 * d[o + 1] + 0.0722 * d[o + 2]; };
-      let most = 0; const col = new Float32Array(W);
-      for (let y2 = 0; y2 < H - 2; y2++) { for (let x2 = 0; x2 < W; x2++) col[x2] = Math.abs(L(x2, y2 + 2) - L(x2, y2)); const s2 = Array.from(col).sort((p2, q2) => p2 - q2); if (s2[W >> 1] > most) most = s2[W >> 1]; }
-      return most;
-    }, png);
-  };
+  const lightOf = (t, which) => t.p.evaluate(which2 => {
+    const s = window.__sw, v = s.view, gl = v.renderer.getContext(), i = v.info(), W = i.pxW, H = i.pxH, D = s.D, keep = D[8];
+    const mesh = v.scene.children.find(o => o.geometry && o.geometry.attributes && (which2 === 'traffic' ? o.geometry.attributes.aL : o.geometry.attributes.aKind && o.geometry.attributes.aCol && o.geometry.attributes.position.count === 28));
+    if (!mesh) return { line: -1, lit: 0 };
+    const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4);
+    D[8] = 0;
+    mesh.material.colorWrite = false; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, B);
+    mesh.material.colorWrite = true; v.frame(D, true); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, A);
+    D[8] = keep;
+    const L = new Float32Array(W * H); let lit = 0;
+    for (let q = 0, o = 0; q < W * H; q++, o += 4) { const d = 0.2126 * (A[o] - B[o]) + 0.7152 * (A[o + 1] - B[o + 1]) + 0.0722 * (A[o + 2] - B[o + 2]); L[q] = d > 0 ? d : 0; if (d > 6) lit++; }
+    let line = 0; const st = [];
+    for (let y = 0; y < H - 2; y++) {
+      st.length = 0;
+      for (let x = 0; x < W; x++) { const p0 = L[y * W + x], p1 = L[(y + 2) * W + x]; if (p0 > 6 || p1 > 6) st.push(p1 > p0 ? p1 - p0 : p0 - p1); }
+      if (st.length >= 20 * i.dpr) { st.sort((p2, q2) => p2 - q2); const m = st[st.length >> 1]; if (m > line) line = m; }
+    }
+    return { line, lit };
+  }, which);
   for (const [w, h] of SIZES) for (const look of ['night', 'day']) {
-    const t = await open(`seed=11&look=${look}&bot=ace&chaseon=1&from=6`, { w, h, dpr: 3 }); t.w = w; t.h = h;
+    const t = await open(`seed=11&look=${look}&bot=ace&chaseon=1&from=6`, { w, h, dpr: 3 });
     ok(await waitFor(t.p, READY), `LIGHTS ${look} ${w}: the lab is up`);
     await tap(t);
-    const chased = await waitFor(t.p, "window.__sw.view.chaseState().a > 0.95 && window.__sw.view.chaseState().bar > 0.5 && window.__sw.R.car.bridge === 0", 60000);
-    ok(chased, `LIGHTS ${look} ${w}: a cop chases (pinned: ?chaseon=1)`);
-    let bar = 0;
+    ok(await waitFor(t.p, "window.__sw.view.chaseState().a > 0.95 && window.__sw.view.chaseState().bar > 0.5 && window.__sw.R.car.bridge === 0", 60000), `LIGHTS ${look} ${w}: a cop chases (pinned: ?chaseon=1)`);
+    let traffic = 0, car = 0, lit = 0;
     for (let i = 0; i < 6; i++) {
-      const c = await t.p.evaluate(() => { const s = window.__sw, v = s.view, cs = v.chaseState(), q = v.project(cs.x, cs.y); return [q.x, q.y, cs.a]; });
+      const c = await t.p.evaluate(() => { const s = window.__sw, v = s.view, cs = v.chaseState(), q = v.project(cs.x, cs.y); return [q.x, q.y]; });
       if (i < 3) await snap(t, `lights-${TAG}-chase-${look}-${w}-${i}`);
-      if (OUT && i === 0) await t.p.screenshot({ path: join(OUT, `lights-${TAG}-chase-zoom-${look}-${w}.png`), clip: { x: Math.max(0, Math.round(c[0] - 110)), y: Math.max(0, Math.min(h - 240, Math.round(c[1] - 150))), width: Math.min(220, w), height: 240 } });
-      // (the deck AHEAD of him, 100 px wide: his bars' + his spill's quads end there — a car in the strip is a few columns: the median never sees it)
-      bar = Math.max(bar, await lineOf(t, Math.round(c[0] - 50), Math.round(c[1] - 150), 100, 128));
+      if (OUT && i === 0) await t.p.screenshot({ path: join(OUT, `lights-${TAG}-chase-zoom-${look}-${w}.png`), clip: { x: Math.max(0, Math.min(w - 220, Math.round(c[0] - 110))), y: Math.max(0, Math.min(h - 240, Math.round(c[1] - 150))), width: 220, height: 240 } });
+      const a = await lightOf(t, 'traffic'); traffic = Math.max(traffic, a.line); lit = Math.max(lit, a.lit);
+      if (look === 'night') car = Math.max(car, (await lightOf(t, 'car')).line);
       await sleep(137);
     }
-    console.log(`  LINE ${TAG} ${look} ${w}: the cop's bars + spill ${bar.toFixed(1)} (levels of 255 from one row to the next but one, right across the strip — a hard line is 25 +)`);
-    if (TAG === 'after') ok(bar >= 0 && bar < 18, `LIGHTS ${look} ${w}: NO LINE across the cop's lights — the hardest row step ahead of him ${bar.toFixed(1)} (of 255)`);
+    console.log(`  LINE ${TAG} ${look} ${w}: the cars' lamps + the cop's bars + spill ${traffic.toFixed(1)}${look === 'night' ? ` · the player's own lamps ${car.toFixed(1)}` : ''} (the light's own picture, levels of 255 from a row to the next but one across its width; ${lit} px lit at the most)`);
+    if (TAG === 'after') {
+      ok(lit > 2000 && traffic < 9, `LIGHTS ${look} ${w}: NO LINE in the cars' lights — the cop's bars + his spill${look === 'night' ? ', the lamps + the beams' : ''}: the hardest row step ${traffic.toFixed(1)} of 255 (the code before: 40 +)`);
+      if (look === 'night') ok(car < 9, `LIGHTS ${look} ${w}: NO LINE in the player's own lamps + beams — the hardest row step ${car.toFixed(1)} of 255`);
+    }
     // THE CLOSING GLOW (the screen's bottom edge)
     if (OUT) await t.p.screenshot({ path: join(OUT, `lights-${TAG}-closing-${look}-${w}.png`), clip: { x: 0, y: h - 300, width: w, height: 300 } });
-    // a traffic car's lamps + its beam (night): the nearest car ahead, on screen
-    if (look === 'night') {
-      const found = await waitFor(t.p, "window.__sw.view.trafficDrawn().some(c => c[4] > 14 && c[4] < 34 && c[3] > 0.99)", 30000);
-      if (found) {
-        const c = await t.p.evaluate(() => { const s = window.__sw, v = s.view, k = v.trafficDrawn().filter(c2 => c2[4] > 14 && c2[4] < 34 && c2[3] > 0.99)[0], q = v.project(k[1], k[2]); return [q.x, q.y]; });
-        await snap(t, `lights-${TAG}-traffic-${look}-${w}`);
-        if (OUT) await t.p.screenshot({ path: join(OUT, `lights-${TAG}-traffic-zoom-${look}-${w}.png`), clip: { x: Math.max(0, Math.min(w - 220, Math.round(c[0] - 110))), y: Math.max(0, Math.round(c[1] - 190)), width: 220, height: 260 } });
-        const beam = await lineOf(t, Math.round(c[0] - 14), Math.max(0, Math.round(c[1] - 190)), 28, 150);
-        console.log(`  LINE ${TAG} ${look} ${w}: a traffic car's beam ${beam.toFixed(1)}`);
-        if (TAG === 'after') ok(beam < 18, `LIGHTS ${look} ${w}: NO LINE where a traffic car's beam begins or ends — the hardest row step ${beam.toFixed(1)} (of 255)`);
-      } else console.log(`  (no traffic car near on screen: ${look} ${w})`);
+    if (look === 'night' && await waitFor(t.p, "window.__sw.view.trafficDrawn().some(c => c[4] > 14 && c[4] < 34 && c[3] > 0.99)", 30000)) {
+      const c = await t.p.evaluate(() => { const s2 = window.__sw, v = s2.view, k = v.trafficDrawn().filter(c2 => c2[4] > 14 && c2[4] < 34 && c2[3] > 0.99)[0], q = v.project(k[1], k[2]); return [q.x, q.y]; });
+      await snap(t, `lights-${TAG}-traffic-${look}-${w}`);
+      if (OUT) await t.p.screenshot({ path: join(OUT, `lights-${TAG}-traffic-zoom-${look}-${w}.png`), clip: { x: Math.max(0, Math.min(w - 220, Math.round(c[0] - 110))), y: Math.max(0, Math.round(c[1] - 190)), width: 220, height: 260 } });
     }
     noErrors(t, `LIGHTS ${look} ${w}`);
     await t.close();

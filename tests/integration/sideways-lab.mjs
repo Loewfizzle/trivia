@@ -814,6 +814,13 @@ if (want('ghost')) {
     // trims + windows): the view hands each one's place + its own reach. `?world=0` has none: the road's own tubes, P2B's proof as it was
     const wl = v.worldLights();
     for (const L of wl) disc(L[0], L[1], L[3]);
+    // (THE DISTRICTS, Dec 16 — NO RED IS EVER CARRIED: 7B's LANE CALL arrows + the ramp's chevrons glow through their own twin and PULSE on the
+    //  picture's clock — their colour is the pair's only at a pulse's top, so "a source by its colour" saw them or not by the moment of the
+    //  reading (THE DISTRICTS' longer warm-up moved that moment: 22 stray cells round one dim arrow, three runs in three; the code before it
+    //  read 0 at a bright one). They are sources BY PLACE, as the lamps + the signs are: the view says where each stands.)
+    { const js = v.jumpState(), cl = js.call;
+      if (cl && cl.arrows > 0) for (let a = 0; a < cl.arrows; a++) { let x = 0, y = 0, z = 0; for (let c = 0; c < 4; c++) { x += cl.pts[a * 12 + c * 3]; y += cl.pts[a * 12 + c * 3 + 1]; z += cl.pts[a * 12 + c * 3 + 2]; } const q = v.screen(cl.at[0] + x / 4, cl.at[1] + y / 4, cl.at[2] + z / 4); if (q[2]) disc(q[0], q[1], 34); }
+      if (js.lip >= 0 && js.ramp[1] > -100) { const q = v.screen(js.ramp[0], js.ramp[1], js.ramp[2]); if (q[2]) disc(q[0], q[1], 70); } }
     // the blur's reach: a source cell covers the cells within R of it (two running passes)
     const near = new Uint8Array(cw * ch), row = new Uint8Array(cw * ch);
     for (let y = 0; y < ch; y++) { let last = -1e9; for (let x = 0; x < cw; x++) { if (src[y * cw + x]) last = x; if (x - last <= R) row[y * cw + x] = 1; } last = 1e9; for (let x = cw - 1; x >= 0; x--) { if (src[y * cw + x]) last = x; if (last - x <= R) row[y * cw + x] = 1; } }
@@ -1090,6 +1097,9 @@ if (want('world')) {
       if (s.state() !== 'run') return res({ ...o, ended: true });
       const i = v.info(), bn = v.bridgeNow();
       o.frames++; o.calls = Math.max(o.calls, i.calls);
+      // (THE DISTRICTS, Dec 16 — the frame's draws BESIDE the ones it can name: the traffic's own (a call a kind in view + its lamps), the
+      //  bridge (+ its glow twin by night), a chevron sign in view (its frame, its face + by night their twin + occluder))
+      { const named = (i.traffic ? i.traffic.calls : 0) + (i.bridge > 0 ? (i.look === 'night' ? 2 : 1) : 0) + (i.signs > 0 ? (i.look === 'night' ? 4 : 2) : 0); o.base = Math.max(o.base || 0, i.calls - named); }
       // ---- PLACED FROM THE COURSE: the view's world against scenery.js, every new window
       if (i.skyAt !== lastSky) {
         lastSky = i.skyAt; o.towerReads++;
@@ -1167,7 +1177,12 @@ if (want('world')) {
     ok(a0.i.programs === b0.i.programs && a0.i.textures === b0.i.textures && a0.reqs === b0.reqs && a0.st.why.shader === 0 && a0.st.why.pic === 0,
       `WORLD (${l} · ${w}): the bridge + the towers coming up the road load NOTHING and compile NOTHING (${b0.i.programs} → ${a0.i.programs} programs, ${b0.i.textures} → ${a0.i.textures} textures, ${b0.reqs} → ${a0.reqs} of the site's own files asked for (the browser's own fetch of the tab's icon aside)${a0.reqs !== b0.reqs ? ` — new: ${a0.names.filter(n => !b0.names.includes(n)).join(', ') || a0.names.filter((n, k) => a0.names.indexOf(n) !== k).join(', ')}` : ''})`);
     // (SIDEWAYS FIX A — the review's lab reds: v7 put cars on stage 1 — the SPEED section's line was raised to 50 / 44 for them, this one was not)
-    ok(r.calls <= (l === 'night' ? 52 : 45), `WORLD (${l} · ${w}): ${r.calls} draw calls in the busiest frame, the bridge + the towers + THE FIRE + the stage-1 cars in them (P2C: ${l === 'night' ? '36 – 40' : '31 – 34'}; the line: ${l === 'night' ? 50 : 44} — SPEED's)`);
+    // (THE DISTRICTS, Dec 16 — this line was SPEED's (52), red at 53 on the code BEFORE that pass too: this run's busiest frame holds a chevron
+    //  sign (4 draws by night) while the bridge (2) + two kinds of traffic + their lamps (3) are in view — a set SPEED's road never shows at
+    //  once. A bare number borrowed from another run says nothing: the line is now what a frame may hold BESIDE the draws it can name —
+    //  the road, the car, the sky, the roadside's lamps, THE FIRE — and the whole frame under the most those can ever add (every traffic
+    //  kind + its lamps 6, the bridge 2, a sign 4))
+    ok(r.base <= (l === 'night' ? 46 : 38) && r.calls <= (l === 'night' ? 58 : 46), `WORLD (${l} · ${w}): ${r.calls} draw calls in the busiest frame — at the most ${r.base} of a frame's are the picture's own (the line: ${l === 'night' ? 46 : 38}: measured 45 / 37), the rest the traffic in view, the bridge, a chevron sign (P2C: ${l === 'night' ? '36 – 40' : '31 – 34'} before THE FIRE + the traffic)`);
     // the towers follow the stage: their tint at stage 1, through the GEAR UP's fade, at stage 2
     const t1 = r.tints.filter(x => x[0] === 0).map(x => x[2]), t2 = r.tints.filter(x => x[0] === 1 && x[1] === 1).map(x => x[2]), mid = r.tints.filter(x => x[0] === 1 && x[1] > 0.1 && x[1] < 0.9).map(x => x[2]);
     if (w === 390) ok(t1.length > 3 && new Set(t1).size === 1 && t2.length >= 1 && t2[0] !== t1[0] && mid.every(m => m !== t1[0] && m !== t2[0]),

@@ -538,7 +538,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(lab, /const AB = Object\.freeze\(\{ road: ROAD, skid: !off\('skid'\), trails: !off\('trails'\), parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\), clouds: !off\('clouds'\), water: !off\('water'\), hud: !HUD0, hudMode: HUD0 \? 'off' : HUD_DOM \? 'dom' : 'gl' \}\);/);
   assert.match(lab, /const FPS = q\.get\('fps'\) === '2' \? 2 : q\.get\('fps'\) === '1' \? 1 : 0, BRK = FPS === 2, HUD0 = off\('hud'\);/);
   assert.match(lab, /if \(HUD0\) el\.classList\.add\('sw-nohud'\);/);
-  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old', from: T\.from \}\);/);
+  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old' \}\);/);
   assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;/);
   assert.match(view, /water\.visible = waterOn !== false;/); assert.match(view, /if \(cloudsOn === false\) \{ clouds\.visible = false; cloudsNear\.visible = false; \}/);
   assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, trails \}\)/);

@@ -2,8 +2,8 @@
 // everything a district draws that DOWNTOWN does not — the view (view.js) asks it WHICH sky + palette a stage wears, WHICH roadside
 // shapes stand in a slot, and lets it run its own small pieces a frame. LOOK ONLY: the road, the cars, the barrier + the lane markings are
 // never touched here (THE FAIRNESS RULE).
-//   THE SKIES     docks · desert · storm, a picture a look (district-data.js — fetched behind the run, handed to the GPU on a title / an
-//                 OUT card / a bridge's straight: never in a corner); THE TUNNEL CITY wears the city's own sky behind its windows
+//   THE SKIES     docks · desert · storm, a picture a look (district-data.js — 9 … 28 KB each: on the GPU behind the opening with the look's
+//                 own four, NOTHING is loaded or uploaded in a run); THE TUNNEL CITY wears the city's own sky behind its windows
 //   THE ROADSIDE  the towers' own instanced draw, other templates: THE DOCKS' cranes + container stacks · THE DESERT's mesas (world.js's
 //                 Deco blocks — a shape = a TEMPLATE laid behind the opening; where it stands = scenery.js#towerAt, f(the course))
 //   THE STORM     rain = ONE instanced draw of thin streaks (a few px wide: no fill to speak of) · LIGHTNING = districts.js#boltAt (a slow
@@ -185,7 +185,7 @@ export function createDistricts(THREE, { scene, ride, timeU, nightU, hazeU, camU
   const S = new Float64Array(DST.n), W = new Float64Array(5), BO = new Float64Array(4), tex = { night: [null, null, null, null], day: [null, null, null, null] };
   // (I: [0] the bolt whose thunder was called (its window) · [1] the tunnel's first sample (−1 unknown) · [2] the rain's level asked · [3] the
   //  stage painted · [4] the frame a picture last went up)
-  const I = new Int32Array([-1, -1, -1, -1, 0]), pend = [], asked = { night: [0, 0, 0, 0], day: [0, 0, 0, 0] };
+  const I = new Int32Array([-1, -1, -1, -1, 0]), asked = { night: [null, null, null, null], day: [null, null, null, null] };
   const OUT = { rec: null, tex: null, haze: 0 };
   const cA = new THREE.Color(), cB = new THREE.Color();
   // ---- the uniforms the view's own shaders read (the backdrop, the water, the clouds)
@@ -224,13 +224,11 @@ export function createDistricts(THREE, { scene, ride, timeU, nightU, hazeU, camU
   const rain = new THREE.Mesh(rainG, new THREE.ShaderMaterial({ vertexShader: RAIN_V, fragmentShader: RAIN_F, uniforms: rainU, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }));
   rain.frustumCulled = false; rain.renderOrder = 6; rain.visible = false; scene.add(rain);
 
-  /** a district's sky of a look → fetched now (decoded off the frame), handed to the GPU when the view may (feed) */
+  /** a district's sky of a look → fetched, decoded off the frame, on the GPU when it lands (behind the opening: the view's warm awaits it) */
   function ask(look, d) {
-    if (d < 1 || d > 3 || asked[look][d]) return null;
-    asked[look][d] = 1;
-    return loadPicture(`${SKY_URL}${DISTRICT_SKY[IDS[d]][look].file}?v=${DISTRICT_REV}`).then(im => { pend.push({ look, d, im }); }, () => { asked[look][d] = 0; });
+    if (!asked[look][d]) asked[look][d] = loadPicture(`${SKY_URL}${DISTRICT_SKY[IDS[d]][look].file}?v=${DISTRICT_REV}`).then(im => { tex[look][d] = upload(im, true, false, true); }, () => { asked[look][d] = null; });
+    return asked[look][d];
   }
-  const put = p => { tex[p.look][p.d] = upload(p.im, true, false, true); };
   const D = {
     S, U, W, TA, TB, rings, ringsGlow, rain, wallM, wallGlowM, wallU, ringSideA, ringSide,
     /** the sky a stage wears → OUT.rec (its palette: top · mid · hor · sun · sea + its horizon) · OUT.tex (null = not on the GPU yet) ·
@@ -242,14 +240,10 @@ export function createDistricts(THREE, { scene, ride, timeU, nightU, hazeU, camU
       OUT.haze = d === TUNNEL ? TUN_HAZE[look] : OUT.rec.hor;
       return OUT;
     },
-    /** behind the opening: the skies a run starting at `from` needs AT ONCE are awaited (→ promises); every other one of the look is only asked for */
-    warm(look, from) {
-      const jobs = [], d0 = districtOf(from);
-      for (let d = 1; d <= 3; d++) { const need = d === d0 || d === districtOf(from + 1), p = ask(look, d); if (need && p) jobs.push(p.then(() => { for (let i = pend.length - 1; i >= 0; i--) if (pend[i].look === look) put(pend.splice(i, 1)[0]); })); }
-      return jobs;
-    },
-    /** a picture that has arrived goes up — one, on a frame the view calls quiet (no run · a bridge's straight); never two within half a second */
-    feed(quiet, frame) { S[DST.loading] = pend.length; if (!pend.length || !quiet || frame - I[4] < 30) return false; I[4] = frame; put(pend.shift()); return true; },
+    /** behind the opening: the look's three district skies, each on the GPU as it lands (→ the promises the view's warm awaits — NOTHING is
+     *  loaded or uploaded in a run: a crossfade into a district only mixes two pictures that are there; one that will not load leaves the
+     *  sky before it standing) */
+    warm(look) { return [1, 2, 3].map(d => ask(look, d)); },
     /** THE STAGE's PAINT (the view's paintStage, a stage / a fade's change): the district's own share of the palette — the weights, the
      *  clouds, the dry ground, the orb, the tunnel's lights → how much light the roadside's bodies keep (the night's gain; 1 by day) */
     paint(look, stage, fade, rec) {
@@ -327,7 +321,7 @@ export function createDistricts(THREE, { scene, ride, timeU, nightU, hazeU, camU
     fog(near, far) { wallU.uFog.value.set(near, far); },
     reset() { I[0] = -1; I[1] = -1; S[DST.thunders] = 0; S[DST.inside] = 0; S[DST.flash] = 0; U.uFlash.value.x = 0; U.uWin.value.set(0, 0); rings.count = 0; ringsGlow.count = 0; },
     info: () => ({ district: S[DST.d], weights: Array.from(W), rain: rain.visible ? rainG.instanceCount : 0, flash: S[DST.flash], thunders: S[DST.thunders], inside: S[DST.inside], tunnelAt: I[1], rings: rings.count, vault: U.uVault.value.w, win: [U.uWin.value.x, U.uWin.value.y],
-      orb: U.uOrb.value.w, dry: U.uDry.value.w, cloud: U.uK.value, pulse: wallU.uPulse.value, skies: { night: tex.night.filter(Boolean).length, day: tex.day.filter(Boolean).length }, pending: pend.length }),
+      orb: U.uOrb.value.w, dry: U.uDry.value.w, cloud: U.uK.value, pulse: wallU.uPulse.value, skies: { night: tex.night.filter(Boolean).length, day: tex.day.filter(Boolean).length } }),
     dispose() { ringG.dispose(); rainG.dispose(); wallM.dispose(); wallGlowM.dispose(); rings.material.dispose(); ringsGlow.material.dispose(); rain.material.dispose(); for (const l of ['night', 'day']) for (const t of tex[l]) if (t) t.dispose(); },
   };
   return D;

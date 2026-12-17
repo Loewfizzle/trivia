@@ -626,7 +626,7 @@ void main() {
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true, cardBurst = true, bridgeAhead: bridgeAheadOn = true, from: from0 = 0 }) {
+export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true, cardBurst = true, bridgeAhead: bridgeAheadOn = true }) {
   const PRE = bridgeAheadOn !== false;   // (P5 — THE BRIDGE AHEAD; `?bridge=old` = P2C's one-frame copy, the A/B)
   const BURST_ON = cardBurst !== false;   // (P5 — THE BURST in the share card's hero frame; `?cardburst=0` = P4A's plain car, the A/B)
   /** P3B — THE STUTTERS' A/B (the lab's switches): `?road=whole` = the road as P3A built it (the whole window in the frame that needs
@@ -823,6 +823,11 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const tubeU = { uA0: { value: NEON.a0 }, uB0: { value: NEON.b0 }, uA1: { value: NEON.a1 }, uB1: { value: NEON.b1 }, uWave: waveU, uT: timeU, uChase: chaseU, uBreak: { value: new THREE.Vector3(0, 0, 0) } };
   const topNightM = new THREE.ShaderMaterial({ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false });
   const topGlowM = new THREE.ShaderMaterial({ vertexShader: TUBE_V, fragmentShader: TUBE_F, uniforms: tubeU, fog: false });      // (THE BLOOM PASS DRAWS TWINS: its own material)
+  // THE SOFT LIGHTS + THE FAIRNESS RULE: a light is never clipped by what it touches — but it never RECOLOURS THE ROAD's EDGE: the barrier's
+  // tops (the night's tubes, the day's paint) write the stencil (as the player's own car does); every added light (the car's glows, the
+  // traffic's lamps, a cop's bars + spill) is drawn everywhere else. (The first take let a headlight beam wash a tube toward white where
+  // the car aimed at the barrier — the lab's glow test no longer knew the tube's colour there: the right red.)
+  for (const m of [topDayM, topNightM]) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; }
   const road = new THREE.Group();
   const surf = new THREE.Mesh(surfG, surfM), wall = new THREE.Mesh(wallG, wallM), topDay = new THREE.Mesh(topG, topDayM), topNight = new THREE.Mesh(topG, topNightM), topGlow = new THREE.Mesh(topG, topGlowM);
   surf.receiveShadow = true; wall.castShadow = true; wall.receiveShadow = true;
@@ -865,8 +870,8 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   waterU.uDry = DV.U.uDry; cloudU.uK = DV.U.uK;
   const tunG = mk(8, true, false), tun = new THREE.Mesh(tunG, DV.wallM), tunGlow = new THREE.Mesh(tunG, DV.wallGlowM);
   tun.frustumCulled = false; tun.visible = false; road.add(tun); ride(tunGlow, road, false); tunGlow.visible = false;
-  /** the song's place in its beat (0 … 1; −1 = none: the strips keep a slow breath of their own) · the frames drawn */
-  const BEAT = new Float64Array([-1]), FRN = new Int32Array(1);
+  /** the song's place in its beat (0 … 1; −1 = none: the strips keep a slow breath of their own) */
+  const BEAT = new Float64Array([-1]);
   const occSurf = ride(new THREE.Mesh(surfG, occM), road, true), occWall = ride(new THREE.Mesh(wallG, occM), road, true);
   // the tubes' colours: pink on the left, cyan on the right (set once: the window only moves the positions)
   // (the tops' SIDES — set once: r = the left barrier, g = the right; the colours themselves are the pair's uniforms)
@@ -1092,6 +1097,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // 7B — THE LANE CALL's arrows (made once, ALWAYS drawn — parked far under the world when no jump is near: compiled by the warm-up)
   const arrowU = { ...rampU, uGlow: { value: 0 } }, arrowGlowU = { ...rampU, uGlow: { value: 1 } }, arrowG = arrowGeometry(THREE), AP = arrowG.getAttribute('position').array;
   const arrows = new THREE.Mesh(arrowG, new THREE.ShaderMaterial({ vertexShader: ARROW_V, fragmentShader: ARROW_F, uniforms: arrowU, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  // (THE SOFT LIGHTS + THE FAIRNESS RULE: … nor the road's SIGNALS — the ramp's chevrons + THE LANE CALL's arrows keep their own colour under a
+  //  headlight's beam: the same stencil as the barrier's tubes)
+  for (const m of [ramp.material, arrows.material]) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; }
   const arrowsGlow = new THREE.Mesh(arrowG, new THREE.ShaderMaterial({ vertexShader: ARROW_V, fragmentShader: ARROW_F, uniforms: arrowGlowU, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   arrows.renderOrder = 1;
   /** JC (7B — THE LANE CALL): [0] the first arrow's sample (−1 none) · [1] the ramp's start sample · [2..3] the lane's point at the ramp's start (x, z) ·
@@ -1819,8 +1827,8 @@ void main() {
         jobs.push(loadPicture(`${FX_URL}${FX_FILE}?v=${FX_REV}`).then(im => { fxTex = upload(im, false, false, false); fx.atlas(fxTex); }, () => {}));
         fxIn = true;
       }
-      // THE DISTRICTS' skies: the ones this run starts in are awaited; the look's others are only asked for (they go up behind the run)
-      for (const j of DV.warm(l, C ? C.T.from : from0)) jobs.push(j);
+      // THE DISTRICTS' skies (the look's three — 9 … 28 KB each): on the GPU here, with everything else — never in a run
+      for (const j of DV.warm(l)) jobs.push(j);
       await Promise.all(jobs);
       PAL[0] = -1;
       return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex && roadPics === 4 && worldPics === 1 && (!FX_ON || !!fxTex);
@@ -1946,10 +1954,7 @@ void main() {
       else if (!WHOLE && !staged()) { stageStep(); if (dt > 0.025 && !staged()) stageStep(); }
       if (PRE && WORLD && NUMI[0] < 0 && !SHOT[0] && C) bridgeAhead();   // (P5 — THE BRIDGE AHEAD: a slice a frame while no bridge stands)
       WORK[3] = performance.now() - r0; if (WORK[3] > WORK[4]) WORK[4] = WORK[3];
-      // THE DISTRICTS: a sky that has arrived goes up on a quiet frame (no run · a bridge's straight BEFORE its shift line — never in a
-      // crossfade's own frames: THE MOMENT stays clean) · the tunnel's first stage fades in by the car's own place (past THE PORTAL)
-      FRN[0]++;
-      if (DV.feed(d[DRAWN.run] !== 1 || (!!C && C.pb[didx & MASK] === 1 && dfade >= 1), FRN[0])) { PAL[0] = -1; WORK[1] = performance.now(); }
+      // THE DISTRICTS: the tunnel's first stage fades in by the car's own place (past THE PORTAL), not on the bridge before it
       const tin = DV.enter(dstage, didx, C ? C.T.from : 0), pfade = C && dstage === 20 && C.T.from < 20 ? tin : dfade;
       if (dstage !== PAL[0] || pfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = pfade; paintStage(dstage, pfade); }
       const night = look === 'night';

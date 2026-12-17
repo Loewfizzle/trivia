@@ -44,9 +44,8 @@ export const TUNNEL_DAY = Object.freeze({ a: 0xfff1cf, b: 0xffd27a });
 export const tunnelLight = stage => TUNNEL_LIGHTS[(whole(stage) - DISTRICTS[TUNNEL].from + TUNNEL_LIGHTS.length * 64) % TUNNEL_LIGHTS.length];
 
 /** THE STATE the view keeps a frame (district-view.js writes it; the stage + the sounds read it — ONE Float64Array): the district now · the
- *  rain 0 … 1 · thunders so far · the last one's strength · its place across (−1 … 1) · inside the tunnel 0 … 1 · the lightning's light now ·
- *  district skies still on their way to the GPU */
-export const DST = Object.freeze({ d: 0, rain: 1, thunders: 2, thK: 3, thPan: 4, inside: 5, flash: 6, loading: 7, n: 8 });
+ *  rain 0 … 1 · thunders so far · the last one's strength · its place across (−1 … 1) · inside the tunnel 0 … 1 · the lightning's light now */
+export const DST = Object.freeze({ d: 0, rain: 1, thunders: 2, thK: 3, thPan: 4, inside: 5, flash: 6, n: 7 });
 /** a beat of the game's own driving songs, seconds (measured off the files: night-drive 100 BPM · day-drive 81.7 BPM) — the tunnel's strips breathe on it */
 export const BEATS = Object.freeze({ night: 0.6, day: 0.7346 });
 

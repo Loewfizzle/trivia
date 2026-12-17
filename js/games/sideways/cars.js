@@ -154,7 +154,9 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   const lampG = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   const aL = new THREE.InstancedBufferAttribute(new Float32Array(LAMP_MAX * 4), 4);
   aL.setUsage(THREE.DynamicDrawUsage); lampG.setAttribute('aL', aL);
-  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uHudR: hud.uHudR, uHudF: hud.uHudF, uHalo: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }), LAMP_MAX);
+  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uHudR: hud.uHudR, uHudF: hud.uHudF, uHalo: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    // (never over the road's own edge — the barrier's tubes / paint — nor the player's car: the view's stencil; view.js "THE SOFT LIGHTS")
+    stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 1, stencilWriteMask: 0 }), LAMP_MAX);
   const haloU = lamps.material.uniforms.uHalo;
   lamps.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lamps.frustumCulled = false; lamps.count = 0; lamps.visible = false; lamps.renderOrder = 5;
   scene.add(lamps);

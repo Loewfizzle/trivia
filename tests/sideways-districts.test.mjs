@@ -121,7 +121,10 @@ test('LOOK ONLY: the rules never read a district — the engine, the course, the
   const d = read(`${SW}districts.js`);
   assert.ok(!/from 'three'|document\.|window\.|Date\.now|performance\.now|Math\.random/.test(d));
   assert.match(d, /^\/\/ SIDEWAYS — THE DISTRICTS/);
-  assert.deepEqual(Object.keys(DST), ['d', 'rain', 'thunders', 'thK', 'thPan', 'inside', 'flash', 'loading', 'n']); assert.equal(DST.n, 8);
+  assert.deepEqual(Object.keys(DST), ['d', 'rain', 'thunders', 'thK', 'thPan', 'inside', 'flash', 'n']); assert.equal(DST.n, 7);
+  // NOTHING IS LOADED IN A RUN: the look's three district skies are warmed with its own four (the view's warm awaits them)
+  assert.match(read(`${SW}view.js`), /for \(const j of DV\.warm\(l\)\) jobs\.push\(j\);\s*await Promise\.all\(jobs\);/);
+  assert.match(read(`${SW}district-view.js`), /warm\(look\) \{ return \[1, 2, 3\]\.map\(d => ask\(look, d\)\); \}/);
 });
 
 test('THE ROADSIDE: the docks\' cranes + stacks and the desert\'s mesas are the towers\' kind of template — a block budget each, never over the road', () => {
