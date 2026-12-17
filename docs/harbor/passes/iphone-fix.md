@@ -157,7 +157,33 @@ cloud's compositor: `VSYNC=display`): `--use-angle=swiftshader --enable-unsafe-s
 only lets WebGL fall back; fireworks 8/8 on it; the whole `street` job 103/103. Fixed: `--enable-unsafe-swiftshader` ONLY (the unit test refuses
 a `--use-angle` / `--use-gl` on the cloud). Unit 3,795 / 3,795 again.
 
-**THE CLOUD — run 2:** CLOUD2
+**THE CLOUD — run 2 (22e6edca, harbor 50000242821; `tests` 50000242737 green): 13 of 15 jobs GREEN — `models` and `room2` among them
+(the fireworks on the GPU, both radio cases); `street` RED; `audio` cancelled by fail-fast after DIRECT BEAT had passed in it (0.009 beats off at
+the frame's instant · 0.090 stale).** The street red: `freeze` — "Navigation timeout of 30000 ms exceeded", 77 / 77 checks passed before it.
+NOT the flag: the SAME red on Dec 14 (run 49221135498, THE BOOT HANG PASS's push — never named since); here it reproduces with no flag and
+with the real GPU alike.
+- **THE CAUSE (an APP bug — the city's sign halo):** `freeze` opens five 3× cities at once. The first pages ran their first frames before the
+  page's layout settled (the city at a stale **640 × 640**) and read the sign's word box as **0,1863 402×10055** → `haloSprite` built an
+  **892 × 22,600 px** canvas with a `blur()`, rasterized at its first `drawImage` in ONE frame: **8.6 s** with the page's thread held — its
+  `load` 10.4–10.9 s here (16 threads), past 30 s on the 4-core runner. Found step by step: the slow pages' late requests (the thread busy) ·
+  one 9.4-s frame each (long-animation-frame) · this pass's own frame timer: "the sky 8303 ms" · finer marks: `signHalo` · inside it: the
+  first `drawImage` 8,684 ms (the sprite's build 20 ms — 10× the others') · the box + the canvas size logged. Not the date, the snow or the
+  TR-3B (each split out), not the fonts (held back 6 s: no long frame), not the GPU.
+- **THE FIX:** `scene.js#haloFits` — signHalo draws a halo only from a box that can be the sign on ITS canvas (finite, non-empty, inside it,
+  never taller than half the screen); a box from before the layout waits for the next measure. Unit (`tests/boot-hang.test.mjs`): the red's
+  two boxes refused, the phone's + the desktop's kept. RED → GREEN, the five-page probe: the first two pages' `load` 10.4 / 10.9 s → **2.0 /
+  2.3 s**, their longest frame 9.4 s → 0.5 s. NO LOOK CHANGE: `pixdiff.mjs` A/B against the code before (a worktree on :5174), 402 × 874 +
+  1440 × 900, night · party · noon — the only pixels past the noise are the jack-o'-lanterns' candle flicker on the promenade; the sign and its
+  halo identical. Harbor `street` (its 6 groups, the cloud's browser here) 103 / 103 with no navigation past 10 s (before: 10–12 s every run);
+  `core,dock` 30 / 30; unit 3,796 / 3,796.
+- **For the owner's iPhone stall (GROUP 1 above — "the page was BUSY", "t2 · snow fresh", the title):** a phone whose city frames before its
+  layout settles (a cold start, a slow network for the CSS) would build the same giant blurred halo — over Safari's canvas limit at that size.
+  A CANDIDATE, not proven on an iPhone: the next stall row names its frame part (Group 1) — "the sky" there = this.
+- **THE harbor kit's navigation** now names a long one: its page, its time, readyState and what was still loading (the Dec 14 + 17 rows said
+  nothing) — and logs SLOW NAV past 10 s.
+- **NO THIRD CLOUD RUN** (the pass's cap is two): the halo fix is pushed WITHOUT the harbor tag — not deployed, the cloud's `street` + `audio`
+  not re-run on it. The next city pass's tagged push carries it (its first harbor run confirms `street` + `audio`).
 
-Commits: `17498009` Group 1 (models) · `e32a78df` Group 2 (room2) · `75d5f464` Group 3 (audio) · the docs (tagged for the harbor run).
-Servers: this pass's own emulators + serve.mjs --emu stopped at the end (the owner's :5190 preview untouched).
+Servers: this pass's own emulators + serve.mjs --emu (and the A/B :5174 + its worktree) stopped at the end (the owner's :5190 untouched).
+
+Commits: `17498009` Group 1 (models) · `e32a78df` Group 2 (room2) · `75d5f464` Group 3 (audio) · `3855c4c4` the docs (run 1) · `22e6edca` the flag (run 2) · the halo fix + this log (untagged).

@@ -1078,7 +1078,10 @@ flat at 40 cycles (+5.3). A pass that adds an idle / timer CHAIN in the city end
   a fast-forwarded snowy morning in WebKit, every other weather at 4× — the worst frame 417 ms, never the snow's).** The row's own words: for
   ≥ 1.5 s no frame AND no timer ran, then a tap — one long stretch of the thread. What it was can't be read from that row: Safari has no
   long-task API, so a long FRAME named nothing. Since this pass A STALL NAMES ITS FRAME (below): the next such row says "… the longest frame:
-  <the part> NNNN ms of NNNN" — read it, then fix that part.
+  <the part> NNNN ms of NNNN" — read it, then fix that part. **A CANDIDATE, fixed (THE CLOUD'S REDS, Dec 17 — passes/iphone-fix.md):** a city
+  whose first frames ran before the layout settled read the sign's word box as 10,055 pt tall and built an 892 × 22,600 px blurred halo sprite —
+  8.6 s in ONE frame on a PC (harbor street › freeze's cloud red); `scene.js#haloFits` now refuses such a box. Unproven on an iPhone: a row
+  naming "the sky" after this fix = look again.
 - **THE HOLD LETS GO BEFORE A SLOW RE-BAKE LANDS (4× CPU)** (THE POOL FIXES 0e, Nov 13 — docs/games/passes/pool-fixes.md): `hours-dusk@16:40` at
   a 4× CPU throttle (the reveal ~7 s — twice the cloud's) goes red on the FRAMES check, before and after 0e's paint-order fix: the re-bake for the
   new camera starts while the page is hidden (nothing bakes hidden), lands ~5.3 s after the return, and the hold's safety `HOLD_MAX` (4 s on screen)

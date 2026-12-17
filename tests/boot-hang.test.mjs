@@ -108,3 +108,22 @@ test('ONE DEPLOY WITHOUT A WORKER (#3): /js + /css asked again every time; a lin
   assert.match(li, /const v = v0 === 'same' && STALE\.test\([^\n]*\) && done !== live \? 'reload' : v0;/, 'the same deploy + a link error = reload once (the marker: never a loop)');
   assert.match(li, /performance\.getEntriesByType\('resource'\)[^\n]*\/\\\/\(js\|css\)\\\//, 'every module this page loaded asked afresh before the reload');
 });
+
+// THE CLOUD'S REDS (Dec 17 — harbor street › freeze's "Navigation timeout", Dec 14 + Dec 17): a city whose first frames ran before the layout
+// settled (W × H 640 × 640) took the sign's word box as 0,1863 402×10055 and built an 892 × 22,600 px blurred halo sprite — 8.6 s in ONE frame.
+// signHalo draws only a box that can be the sign on its own canvas (scene.js#haloFits)
+test("THE HALO's BOX: a box from before the layout never builds a sprite (scene.js#haloFits)", () => {
+  const src = readFileSync(new URL('../js/screens/harbor/scene.js', import.meta.url), 'utf8');
+  const line = src.split('\n').find(l => l.startsWith('export function haloFits('));
+  assert.ok(line, 'haloFits is a one-line pure function');
+  const haloFits = new Function(`${line.replace(/^export /, '')}; return haloFits;`)();
+  assert.equal(haloFits({ x: 0, y: 1863, w: 402, h: 10055 }, 640, 640), false, "the red's word box (10055 tall, below the canvas)");
+  assert.equal(haloFits({ x: 28, y: 692, w: 346, h: 107 }, 640, 640), false, "the red's logo box (below a 640-tall canvas)");
+  assert.equal(haloFits({ x: 59, y: 87, w: 283, h: 88 }, 402, 874), true, 'the phone: the logo');
+  assert.equal(haloFits({ x: 108, y: 198, w: 207, h: 21 }, 402, 874), true, 'the phone: the word');
+  assert.equal(haloFits({ x: 420, y: 60, w: 600, h: 140 }, 1440, 900), true, 'the desktop: the logo');
+  assert.equal(haloFits(null, 402, 874), false);
+  assert.equal(haloFits({ x: NaN, y: 0, w: 10, h: 10 }, 402, 874), false);
+  assert.equal(haloFits({ x: 10, y: 10, w: 0, h: 10 }, 402, 874), false);
+  assert.match(src, /if \(!haloFits\(nr, W, H\) \|\| !haloFits\(wr, W, H\)\) return;/, 'signHalo asks it before a sprite');
+});

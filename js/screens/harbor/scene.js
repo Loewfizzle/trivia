@@ -185,6 +185,9 @@ const LIVE = new Set();
 let kept = null;
 const WORK = { key: '', c: null };   // (CITY G: the crew's plan for the billboard's game at a layout — pure data, one geometry, shared by every scene)
 const halfOf = full => { const pic = document.createElement('canvas'); pic.width = Math.max(1, Math.round(full.width / 2)); pic.height = Math.max(1, Math.round(full.height / 2)); const x = safeCtx(pic, { alpha: false }); x.imageSmoothingQuality = 'high'; x.drawImage(full, 0, 0, pic.width, pic.height); full.width = full.height = 0; return pic; };
+/** PURE (THE CLOUD'S REDS — signHalo): can this box (the sign's logo / word, in the canvas's points) be the sign on a W × H canvas? Finite,
+ *  non-empty, inside the canvas give or take its own size, never taller than half the screen — else a measurement from before the layout */
+export function haloFits(r, W, H) { return !!r && [r.x, r.y, r.w, r.h].every(Number.isFinite) && W > 0 && H > 0 && r.w > 0 && r.h > 0 && r.w <= W * 1.5 && r.h <= H * 0.5 && r.x + r.w > 0 && r.x < W && r.y + r.h > 0 && r.y < H; }
 export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = skyClock(), games = [] } = {}) {
   if (typeof window !== 'undefined' && window.__boot) window.__boot.stage('the city started');   // (LOAD FIX 3: THE BOOT WATCHDOG's stage)
   // NIGHT-C — THE PARTY SONG IN SYNC: the live city runs on the SERVER clock (core/sky.js#setRealNow — the saved offset while parked, no
@@ -2904,6 +2907,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const tr = S.textRects, nr = un(tr && tr.neon), wr = un(tr && (tr.glyphs || tr.word));
     if (typeof document !== 'undefined') document.documentElement.classList.toggle('nd-nohalo', clock.force.has('no-halo'));
     if (!nr || !wr || clock.force.has('no-halo')) return;
+    // (THE CLOUD'S REDS, Dec 17 — harbor street › freeze's "Navigation timeout" (Dec 14 + Dec 17): a city whose first frames ran before the
+    //  page's layout settled (W × H still 640 × 640) read the sign's word box as 0,1863 402×10055 → a halo sprite 892 × 22,600 px with a blur,
+    //  rasterized in ONE frame: 8.6 s with the page's thread held. A box that can't be the sign on THIS canvas is a measurement from before the
+    //  layout — no halo until the next one: haloFits)
+    if (!haloFits(nr, W, H) || !haloFits(wr, W, H)) return;
     const key = [nr.x, nr.y, nr.w, nr.h, wr.x, wr.y, wr.w, wr.h].map(v => Math.round(v)).join(',');
     if (key !== haloKey || !haloSp) { haloKey = key; if (haloSp) haloSp.cv.width = 0; haloSp = haloSprite(nr, wr); }
     if (!haloSp) return;

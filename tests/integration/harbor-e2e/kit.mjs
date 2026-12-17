@@ -109,7 +109,18 @@ export async function open({ slot = 'h', qs = '', city = true, view = [390, 844]
   //  (CITY G: { delay: ms } = the server's answer, held back that long — a picture still loading while the city is rebuilt; THE STALL FIX PASS:
 //   { delay, status, contentType, body } = that answer, given that late — a late weather answer with no network)
   if (intercept) { await p.setRequestInterception(true); p.on('request', r => { let m = null; try { m = intercept(r.url()); } catch { /* the server */ } if (m && m.delay) setTimeout(() => (m.status ? r.respond(m) : r.continue()).catch(() => {}), m.delay); else if (m) r.respond(m).catch(() => {}); else r.continue().catch(() => {}); }); }
-  await p.goto(`${BASE}/?emu&slot=${slot}&${qs}${city ? '&city=2' : ''}`);
+  // (THE CLOUD'S REDS — street › freeze's "Navigation timeout of 30000 ms exceeded" (Dec 14 + Dec 17) named nothing: a navigation that runs
+  //  long names its page, how long it took and what was still loading — the page's `load` waits on those)
+  const pend = new Map(), seen = r => { try { return r.url().replace(BASE, '').slice(0, 90); } catch { return '?'; } };
+  const onReq = r => pend.set(r, [seen(r), Date.now()]), onEnd = r => pend.delete(r);
+  p.on('request', onReq); p.on('requestfinished', onEnd); p.on('requestfailed', onEnd);
+  const navT0 = Date.now();
+  try { await p.goto(`${BASE}/?emu&slot=${slot}&${qs}${city ? '&city=2' : ''}`); } catch (e) {
+    const rs = await p.evaluate('document.readyState').catch(() => '?');
+    const left = [...pend.values()].map(([u, t]) => `${u} (${Math.round((Date.now() - t) / 1000)} s)`);
+    throw new Error(`${e.message} — ${slot} (${Date.now() - navT0} ms, readyState ${rs}; still loading: ${left.join(', ') || 'nothing'})`);
+  } finally { p.off('request', onReq); p.off('requestfinished', onEnd); p.off('requestfailed', onEnd); }
+  if (Date.now() - navT0 > 10000) log('SLOW NAV', `${slot}: ${Date.now() - navT0} ms to the page's load`);
   await waitFor(p, wait ? '!!window.__district && window.__district.phase().done' : '!!window.__district', `title ${slot}`, 25000);
   return { ctx, page: p, files };
 }
