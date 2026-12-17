@@ -63,7 +63,7 @@ export function expectRefusal(path, label, ms = 6000, kind = '') { EXPECT.push({
 const expectedOf = p => { const now = Date.now(); for (let i = EXPECT.length - 1; i >= 0; i--) { const x = EXPECT[i]; if (x.until < now) { EXPECT.splice(i, 1); continue; } if (p.startsWith(x.path)) return x; } return null; };
 const expected = p => { const x = expectedOf(p); return x ? x.label : null; };
 /** an expected refusal → its quiet count (CITY I: the entry's `kind`, else 'gone' — a room's / chat's write after the phone left it) */
-const quietFor = x => { if (x && x.kind) lazyImport(import('./errlog.js'), './errlog.js').then(m => { if (typeof m.countQuiet === 'function') m.countQuiet(x.kind); }).catch(() => {}); else countGone(); };
+const quietFor = x => { if (x && x.kind) lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => { if (typeof m.countQuiet === 'function') m.countQuiet(x.kind); }).catch(() => {}); else countGone(); };
 // (THE BOOT HANG PASS: a proof chunk / end in the air when the line DROPPED, refused after it — the SDK re-sent it: its first copy had landed, or
 //  the server had closed the run meanwhile. Counted ('resent'), never the re-publish alarm; one refused with no drop between still is)
 let drops = 0;
@@ -87,6 +87,8 @@ function refused(op, r, patch, e, d0 = drops) {
   const ex = exOf();
   if (d0 !== drops && PROOF_W.test(op === 'update' && kids.length === 1 ? `${rp.replace(/\/$/, '')}/${kids[0]}` : rp)) { quietFor({ kind: 'resent' }); return; }
   if (ex) { if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info(`[rules] ${ex.label}:`, shape); } quietFor(ex); return; }
+  // (THE iPHONE FIX PASS: LIGHTS OUT is PAUSED and lo/ CLOSED — the lab writes none; one that still happens is the quiet 'lo-closed', never a RULES REFUSED row)
+  if (/^\/?lo\//.test(rp)) { quietFor({ kind: 'lo-closed' }); if (!NOT_HOST.has(shape)) { NOT_HOST.add(shape); console.info('[rules] lo/ is closed (LIGHTS OUT is paused):', shape); } return; }
   // (THE LID PASS: a daily chunk of a try that is over = the quiet 'late-daily', once a node)
   const dn = dailyNodeOf(op === 'update' && kids.length === 1 ? `${rp.replace(/\/$/, '')}/${kids[0]}` : rp);
   if (dn && DAILY_DEAD.has(dn.node)) return;
@@ -123,12 +125,12 @@ const safeGone = () => { try { return !!hostGone(); } catch { return false; } };
 //  /admin's errors (errlog.js#countQuiet 'gone'), never a row per write, never a toast)
 let goneN = 0;
 export const goneRefusals = () => goneN;
-function countGone() { goneN++; lazyImport(import('./errlog.js'), './errlog.js').then(m => { if (typeof m.countQuiet === 'function') m.countQuiet('gone'); }).catch(() => {}); }
+function countGone() { goneN++; lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => { if (typeof m.countQuiet === 'function') m.countQuiet('gone'); }).catch(() => {}); }
 function report(shape) {
   if (REFUSED.has(shape) || REFUSED.size >= 6) return;
   REFUSED.add(shape);
   console.warn('[rules] refused:', shape);
-  lazyImport(import('./errlog.js'), './errlog.js').then(m => m.reportError(new Error(`RULES REFUSED ${shape} — the live database rules may be older than the code: re-publish database.rules.json`), 'rules')).catch(() => {});
+  lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.reportError(new Error(`RULES REFUSED ${shape} — the live database rules may be older than the code: re-publish database.rules.json`), 'rules')).catch(() => {});
 }
 /** the refusals this page has reported (tests + &debug) */
 export const refusals = () => [...REFUSED];

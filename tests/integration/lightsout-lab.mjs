@@ -50,7 +50,7 @@ async function open(q, { w = 390, h = 844, ctx = null, dpr = 2 } = {}) {
   p.on('pageerror', e => errs.push(String(e.message || e)));
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(`${m.type()}: ${m.text()}`); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
-  await p.goto(guardUrl(`${BASE}/lightsout-lab?emu&${q}`, 'lightsout-lab'), { waitUntil: 'load' });
+  await p.goto(guardUrl(`${BASE}/lightsout-lab?emu&online=1&${q}`, 'lightsout-lab'), { waitUntil: 'load' });
   return { p, ctx: c, errs, logs, close: () => c.close() };
 }
 const result = p => p.evaluate(() => window.__lo.result);
@@ -136,11 +136,11 @@ if (want('refresh')) {
   await A.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => /HOST/.test(x.textContent)).click());
   await waitFor(A.p, 'window.__lo.match && window.__lo.net && window.__lo.net.stats.state === "wait"');
   const m = await A.p.evaluate(() => window.__lo.match);
-  await B.p.goto(guardUrl(`${BASE}/lightsout-lab?emu&auto=1&join=${m}`, 'lightsout-lab'), { waitUntil: 'load' });
+  await B.p.goto(guardUrl(`${BASE}/lightsout-lab?emu&online=1&auto=1&join=${m}`, 'lightsout-lab'), { waitUntil: 'load' });
   ok(await waitFor(A.p, "document.querySelectorAll('.lo-seat-w').length === 4 && [...document.querySelectorAll('.lo-seat-w')].filter(x => x.textContent !== 'open').length === 2"), 'REFRESH: two phones seated in one room (HOST + JOIN by code)');
   await A.p.evaluate(() => [...document.querySelectorAll('.lo-btn')].find(x => x.textContent === 'START').click());
   ok(await waitFor(B.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.tick > 120; })()", 40000), 'REFRESH: both run');
-  await B.p.goto(guardUrl(`${BASE}/lightsout-lab?emu&auto=1&join=${m}`, 'lightsout-lab'), { waitUntil: 'load' });
+  await B.p.goto(guardUrl(`${BASE}/lightsout-lab?emu&online=1&auto=1&join=${m}`, 'lightsout-lab'), { waitUntil: 'load' });
   ok(await waitFor(B.p, "(() => { const n = window.__lo.net; return !!n && !!n.L && n.stats.me === 1 && n.stats.live && n.L.mode[1] === 0 && n.stats.tick > 200; })()", 60000), 'REFRESH: the reloaded phone took its seat back, caught up from tick 0 and PLAYS again (woken if it had been marked idle)');
   await sleep(1500);
   const [sa, sb] = [await live(A.p), await live(B.p)];

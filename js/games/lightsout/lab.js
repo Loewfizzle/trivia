@@ -44,6 +44,13 @@ import { seedFor, skyOf, skyRow } from './look.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
 const meter = installWsMeter();   // (before initFirebase() loads the SDK: the socket it opens is the counted one)
+// THE iPHONE FIX PASS (Dec 16) — LIGHTS OUT IS PAUSED (the owner, Dec 15) and `lo/` is CLOSED (THE LOCKDOWN PASS — `.read` / `.write` false, kept so):
+//  the owner's taps on PLAY SOLO / HOST were ~8 "RULES REFUSED set lo/<code>/meta" rows. While PAUSED the lab never opens the database: PLAY SOLO
+//  = THE PRACTICE path (this phone's local db — lab-local.js), HOST / JOIN say ONLINE_OFF and write nothing (a `?join=` / `?bots=` / `?run=1`
+//  link too). The day LIGHTS OUT plays again: PAUSED false + its `lo/` rules reopened (docs/lightsout.md "THE PAUSED LAB")
+//  (`?emu&online=1` — on the EMULATORS only, never the live site — keeps the lab's own online suite runnable: tests/integration/lightsout-lab.mjs)
+export const PAUSED = !(useEmulator && new URLSearchParams(location.search).get('online') === '1');
+export const ONLINE_OFF = 'ONLINE PLAY IS OFF WHILE LIGHTS OUT IS PAUSED';
 const P = new URLSearchParams(location.search);
 const num = (k, d) => (P.has(k) && Number.isFinite(Number(P.get(k))) ? Number(P.get(k)) : d);
 const OPT = {
@@ -260,12 +267,12 @@ function lobby(note = '') {
     note ? h('p.lo-note', note) : null,
     gunPick(),
     lookRow(),
-    isConfigured && !OPT.local ? h('button.lo-btn.lo-main', { type: 'button', onclick: () => { OPT.run = true; host(); } }, 'PLAY SOLO') : null,
-    isConfigured && !OPT.local ? h('button.lo-btn', { type: 'button', onclick: () => host() }, 'HOST A ROOM') : null,
-    isConfigured && !OPT.local ? h('div.lo-join', inp, h('button.lo-btn', { type: 'button', onclick: () => join(inp.value) }, 'JOIN')) : null,
+    PAUSED || (isConfigured && !OPT.local) ? h('button.lo-btn.lo-main', { type: 'button', dataset: { lo: 'solo' }, onclick: () => (PAUSED ? startLocal({ bots: 0, wave: 1, god: false }) : (OPT.run = true, host())) }, 'PLAY SOLO') : null,
+    PAUSED || (isConfigured && !OPT.local) ? h('button.lo-btn', { type: 'button', dataset: { lo: 'host' }, onclick: () => (PAUSED ? lobby(ONLINE_OFF) : host()) }, 'HOST A ROOM') : null,
+    PAUSED || (isConfigured && !OPT.local) ? h('div.lo-join', inp, h('button.lo-btn', { type: 'button', dataset: { lo: 'join' }, onclick: () => (PAUSED ? lobby(ONLINE_OFF) : join(inp.value)) }, 'JOIN')) : null,
     say('lo-k', 'PRACTICE — THIS PHONE ONLY'),
     h('div.lo-prac', bBots, bWave, bGod),
-    h('button.lo-btn', { type: 'button', class: OPT.local ? 'lo-main' : '', onclick: () => startLocal(practice) }, 'START PRACTICE'),
+    h('button.lo-btn', { type: 'button', class: OPT.local && !PAUSED ? 'lo-main' : '', onclick: () => startLocal(practice) }, 'START PRACTICE'),
     h('p.lo-p.lo-dim', 'Move: drag your thumb on the lower half. You aim and fire by yourself; tap an alien to lock on, the floor to let go. Red on the floor = step out of it. Keys: WASD / arrows.'),
     h('p.lo-p.lo-dim', `Input delay ${OPT.delay} ticks (${OPT.delay * TICK_MS} ms) · rollback ${OPT.rollback ? `${OPT.rollback} ticks` : 'OFF'} · your own trooper ${OPT.predict ? 'INSTANT' : 'WAITS (predict off)'}.`)));
 }
@@ -664,6 +671,7 @@ async function startLocal({ bots: nb = 0, wave = 1, god = false } = {}) {
   await host();
 }
 async function host(again = false) {
+  if (PAUSED && !local) { lobby(ONLINE_OFF); return; }   // (the last door: nothing online while paused — the buttons above never get here)
   const m = code();
   isHost = true;
   if (!session.started) session.started = performance.now();
@@ -676,6 +684,7 @@ async function host(again = false) {
   renderRoom();
 }
 async function join(raw) {
+  if (PAUSED) { lobby(ONLINE_OFF); return; }
   const m = String(raw || '').trim().toLowerCase();
   if (!MATCH_RE.test(m)) { lobby('A room code is 5 letters.'); return; }
   isHost = false;
@@ -698,9 +707,10 @@ let uid0 = '';
   // (THE 3D VIEW comes in by itself, BEHIND THE START SCREEN — three.js from its CDN: the lobby never waits for it; a room waits at most 4 s
   //  (`open`); without it, or without WebGL 2, the lab keeps the gray box and still plays)
   if (!OPT.view2d) V3P = lazyImport(import('./view3d.js'), './view3d.js').then(m => (m.can3D() ? m : null), () => null).then(m => (V3 = m));
-  if (OPT.local || !isConfigured) {
-    if (OPT.local && (P.has('wave') || P.has('god') || P.has('bots') || P.get('run') === '1')) { await startLocal({ bots: OPT.bots, wave: OPT.wave, god: OPT.god }); return; }
-    OPT.local = true; lobby(isConfigured ? '' : 'Firebase is not configured: PRACTICE only.');
+  if (OPT.local || !isConfigured || PAUSED) {
+    // (PAUSED: a `?bots=` / `?run=1` link plays its run LOCALLY; a `?join=` link says the line — the database is never opened)
+    if ((OPT.local || PAUSED) && (P.has('wave') || P.has('god') || P.has('bots') || P.get('run') === '1' || P.has('mins'))) { await startLocal({ bots: OPT.bots, wave: OPT.wave, god: OPT.god }); return; }
+    OPT.local = true; lobby(PAUSED ? (P.get('join') ? ONLINE_OFF : '') : isConfigured ? '' : 'Firebase is not configured: PRACTICE only.');
     return;
   }
   try {

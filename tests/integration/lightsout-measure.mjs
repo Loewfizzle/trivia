@@ -29,7 +29,7 @@ for (const n of PLAYERS) {
   p.on('pageerror', e => logs.push(`pageerror: ${String(e.message || e).slice(0, 200)}`));
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const t0 = Date.now();
-  await p.goto(guardUrl(`${BASE}/lightsout-lab?${LIVE ? '' : 'emu&'}bots=${n}&watch=1&mins=${MINS}&delay=${DELAY}&rollback=${ROLLBACK}&spike=${SPIKE}&skill=2`, 'lightsout-measure'), { waitUntil: 'load' });
+  await p.goto(guardUrl(`${BASE}/lightsout-lab?${LIVE ? '' : 'emu&online=1&'}bots=${n}&watch=1&mins=${MINS}&delay=${DELAY}&rollback=${ROLLBACK}&spike=${SPIKE}&skill=2`, 'lightsout-measure'), { waitUntil: 'load' });
   let r = null, note = '';
   for (let last = 0; !r && Date.now() - t0 < (MINS + 8) * 60000;) {
     await sleep(1000);
