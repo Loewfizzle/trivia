@@ -1844,3 +1844,30 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   Rain, Heavy, A.wav" by InspectorJ (www.jshaw.co.uk) of Freesound.org, CC BY 4.0 — credited. NEVER an .exr or a backup sky in the repo
   (646 MB) — only the chosen .jpg skies, cropped to what an upright phone shows (the horizon + up), sized like today's skies, encoded as
   .webp like them.
+
+### FREEFALL — MAGMA A: OVERDRIVE + CRUMBLING FLOORS (Dec 16 — the rules pass; the owner's brief; the pass: docs/games/passes/freefall-magma-a.md)
+- **A NEW RULE SET 'magma'** becomes RULES_DEFAULT for solo, matches and the House AT DEPLOY. 'deep' and 'classic' stay exactly as they
+  are — every old run, proof, ghost and board row replays on its own set; NO board reset. Matches already running keep their set.
+- **THE DAILY CUTOVER (the dailies chat, Dec 16):** the FREEFALL DAILY stays 'deep' until MON DEC 21, 4 am New York (the week line), then
+  plays 'magma'. A week's RACE + weekly boards never mix 'deep' and 'magma' days. ONE exported cutover constant (the moment) that the
+  dailies' rescore pass keys on. A daily try names its set at its START — the server decides, never the client.
+- **js/core/daily-points.js is NOT touched by this pass** — the dailies chat re-tunes FREEFALL's points in its own pass right after MAGMA A
+  (both before Dec 21, 4 am NY).
+- **OVERDRIVE:** earned by falling 10 FLOORS WITHOUT A BOUNCE (blazes count as clean). A visible chain build-up from 7 (7… 8… 9…). At 10:
+  EVERYTHING FREEZES for 1 s (the tower, the sparks, the darkness, the ghosts — in a match only on that player's screen; the player's
+  darkness pauses too) while the ball, staying put, charges PLASMA BLUE (glow, crackling arcs, a shake / pulse, the rising charge sound).
+  Then THE ARC-FLASH release (a blue-white flash + an expanding ring of arcs + the release sound) → the ball SLAMS down exactly 5 FLOORS in
+  ~1 s (gaps or red — it smashes through), shards + a camera kick → control back. The slice under the ball after the slam is NEVER red (the
+  floor-201 blind-landing rule). The tower never snaps (it resumes from where it froze). The count resets after an Overdrive. Plasma blue
+  clearly brighter than any cyan in the game (day ghosts, the harbor) — the arcs carry it. From floor 1, in every mode playing 'magma'.
+  The trigger stays FIXED at 10 (Ben, from his own play; adjustable later).
+- **CRUMBLING FLOORS:** EVERY floor past floor 250 crumbles on its 2nd bounce. After bounce 1 it glows cracked (amber cracks — never red;
+  you see it coming). On bounce 2 it crumbles (shards + one of the two crumble sounds, alternating) and the ball drops BLIND onto whatever is
+  below — it CAN be red (no safe-landing rule for crumbles).
+- **A ONE-TIME "WHAT'S NEW" POP-UP** the first time a player opens FREEFALL after the update: OVERDRIVE ONLY (how to earn it + what it does,
+  short, readable at real iPhone size, one dismiss button). NOTHING about floor 250, the Magma Core or crumbling floors. HOW TO PLAY also
+  gains OVERDRIVE (one short entry).
+- **SOUNDS (Grok-made, Ben-approved, no credit needed):** overdrive-charge, overdrive-release, crumble + crumble-backup (alternate). Plain
+  swappable files — Ben may replace them later.
+- **MAGMA B (the next pass, look only, no rules change):** the Magma Core walls + obsidian floors from 250, the seabed-crack breakthrough,
+  the magma rumble (plays only in the HEAR THE HARBOR sound state).
