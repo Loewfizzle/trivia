@@ -543,8 +543,12 @@ G('music', async () => {
     const d2 = await PUNCH(2600);
     ok(d2.out === 'direct' && d2.src === 'direct-grid' && d2.hi - d2.lo > 0.3, `DIRECT BEAT (after a tap, the rebuilt context dead too): '${d2.src}', the punch ${d2.lo} → ${d2.hi}`);
     // the bars land where the grid says on the direct element's clock (beat 0 mod 4 = a downbeat)
-    const ph = await ev(q, `(() => { const b = window.__arcade.beat(), p = window.__district.party(); const g = b.grid; const k = (b.pos - (g.t0 || 0)) * g.bpm / 60 - (g.down || 0); let d = ((k - p.beatsF) % 4 + 4) % 4; return { d: Math.min(d, 4 - d), direct: b.direct }; })()`);
-    ok(ph.direct && ph.d < 0.15, `DIRECT BEAT: on the grid's bars on the direct element's clock (${ph.d.toFixed(3)} beats off)`);
+    // (THE CLOUD'S REDS, Dec 17 — 0.154 beats off in run 49979426854; the green runs before it 0.064 … 0.144: the probe's own b.pos is read
+    //  LATER than the frame that set beatsF — by however old that frame is (~75 ms at a party tempo on the cloud's runner) — staleness, not
+    //  the clock under test. ATM-B's SONG CLOCK fix, here too: the lights against the grid AT THE SAME INSTANT — the song position the city's
+    //  last frame used (party().songPos); the stale reading printed beside it)
+    const ph = await ev(q, `(() => { const b = window.__arcade.beat(), p = window.__district.party(); const g = b.grid; const at = p.songPos != null ? p.songPos : b.pos; const kOf = x => (x - (g.t0 || 0)) * g.bpm / 60 - (g.down || 0); const off = k => { const d = ((k - p.beatsF) % 4 + 4) % 4; return Math.min(d, 4 - d); }; return { d: off(kOf(at)), stale: off(kOf(b.pos)), same: p.songPos != null, direct: b.direct }; })()`);
+    ok(ph.direct && ph.same && ph.d < 0.15, `DIRECT BEAT: on the grid's bars on the direct element's clock (${ph.d.toFixed(3)} beats off at the frame's own instant; ${ph.stale.toFixed(3)} against the probe's later read)`);
     // an untrusted song (party3's kind) on the direct element: a gentle steady pulse at its tempo
     await ev(q, `import('/js/audio/mood.js').then(m => { m.moodData().songs['${sid}'].grid.trusted = false; })`);
     await sleep(1500);
