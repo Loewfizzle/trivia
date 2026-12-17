@@ -12,6 +12,18 @@ the EMULATORS on its own block: `tests/fixtures/lo-lab-rules.json`, loaded by `t
 loads it for its run and puts the repo's rules back; `rules.test.mjs`'s `loTest`). P10 (THE GO-LIVE) brings the block back with a
 server-made match id, slots bounded by the clock and a sweep.
 
+**THE PAUSED LAB (THE iPHONE FIX PASS, Dec 16 — the owner paused LIGHTS OUT on Dec 15; /admin then showed ~8 "RULES REFUSED set lo/<code>/meta"
+rows, his own taps on /lightsout-lab's PLAY SOLO / HOST against the closed `lo/`):** `js/games/lightsout/lab.js#PAUSED` — while it is true the
+lab NEVER OPENS THE DATABASE (no SDK, no socket, no sign-in): **PLAY SOLO** plays THE PRACTICE path (this phone's local db — `lab-local.js`, no
+bots, wave 1); **HOST A ROOM** / **JOIN** / a `?join=` link say **"ONLINE PLAY IS OFF WHILE LIGHTS OUT IS PAUSED"** and write nothing; a
+`?bots=` / `?run=1` link plays its run LOCALLY. A refused `lo/` write that still happens anywhere = the quiet count `lo-closed`
+(`js/firebase.js` — `core/quiet-kinds.js`), never a RULES REFUSED row. **No rules change** — `lo/` stays closed. The lab's own online suite
+keeps running on the EMULATORS: `?emu&online=1` (`useEmulator` only — never the live site) turns PAUSED off for `lightsout-lab.mjs` /
+`lightsout-measure.mjs`. The proof: `tests/integration/lightsout-paused.mjs` (no SDK, no socket, nothing written to the emulator's `lo/`;
+PLAY SOLO plays; HOST / JOIN / the links say the line). /bouncer-lab and every other lab page (/jaywalk-lab, /sideways-lab, /lab,
+/highrise-play, /freefall-play, /sideways-play, /lightsout-models, /daychart) checked: none writes the database (the card lab + /daychart sign in
+for their `/api` calls only). **THE DAY IT PLAYS AGAIN:** `PAUSED` false + the `lo/` block back in the rules (P10).
+
 **WHERE IT STANDS (P7, Dec 3 2026 — FEEL):** the trooper goes exactly where the thumb says, the moment it moves. **THE STICK** is floating,
 small, a 30 pt throw, and follows the thumb (a reversal is a flick). **THE MOVE IS FULL-ANALOG** — 64 directions × 3 speeds in the same
 ONE byte a tick (the chunk, the database's rules and the download are P1's: nothing to re-publish) — and the byte is **THE THUMB'S

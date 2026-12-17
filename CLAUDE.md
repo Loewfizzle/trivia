@@ -100,6 +100,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - HOW TO PLAY = a LAZY chunk through ONE opener (`ui/help-open.js` — the frame at the tap, TAP TO RETRY); never a static import of help.js (`tests/help-lazy.test.mjs`).
 - THE STALE-MODULE RULE (FR7 FIXES C2): a LAZY chunk never imports a boot-graph module for a NEW export — it reads a hub that module registers (`globalThis.__nsNowPlaying`) → docs/audio.md (moved Nov 25).
 - SAFARI KEEPS A FAILED `import()`: a retry asks under a new address (`./x.js?again=${n}`, help-open.js) — never the same import twice → docs/harbor.md "THE CHAMPION + PANEL FIX".
+- EVERY LAZY IMPORT GIVES ITS BASE (THE iPHONE FIX PASS): `lazyImport(import('./x.js'), './x.js', import.meta.url)` outside js/games/ — a failed fetch asked once more under a new address; one nobody catches = quiet `lazy-fail` → docs/testing.md.
 - A SCREEN ON TOP OF THE CITY OWNS THE TOUCH: the city answers a touch only through `title-taps.js#covered` (`ui/layers.js#cityCovered`); never a per-screen class list → docs/title.md (moved Nov 25).
 - THE NEON TABS (CITY E): every tab row on THE BOARD + STATS / /admin's stats through ONE builder (`ui/neon-tabs.js` — neon-underline, built once, set in place) → docs/title.md.
 - THE TAP WATCH (`ui/tapwatch.js`): EVERY TAP ACTS on its press + lift; never re-render under a finger; `:hover` only in `@media (hover: hover)` → docs/title.md (moved Dec 9).

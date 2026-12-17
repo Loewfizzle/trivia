@@ -1932,3 +1932,18 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - **THE OUTAGE LEFT BEHIND (an ORDER red, this pass's GROUP 0):** `progression.test.mjs` marks Nov 11 2026 an outage and leaves it; the SMOKE FIX
   case in `server.test.mjs` (a run over Nov 8 → Dec 10) read it when progression ran first on the same emulators (33 → 32). That case now clears
   `streak/outage` at its own start. Rule kept: a case that reads a shared node it does not wipe in `before` clears it itself.
+
+## THE iPHONE FIX PASS (Dec 16 2026 — docs/harbor/passes/iphone-fix.md)
+- **A STALL NAMES ITS FRAME** — harbor group `stallfix` (the `windows` job) part 3: one `drawImage` made to take 1.7 s inside the city's frame (the
+  test's own wrapper on `CanvasRenderingContext2D.prototype` — the page's code untouched) → the stall's LOAD LOG row must say `the page was BUSY`
+  + `the longest frame: <the part> NNNN ms of NNNN`. Its WebKit twin: `node tests/integration/wk-stallname.mjs` (local — Safari's engine, where
+  the long-task API is missing: the reason the iPhone's row named nothing).
+- **THE SECOND ASK + NEVER UNCAUGHT** — `tests/lazy-import.test.mjs` (unit): a fetch failure asked once more at `?again=1` beside the caller (never
+  a link error), the module named on the error (`nsModule` → the row's place `lazy ./x.js`), `errlog.js#lazyQuiet`, EVERY lazy import outside
+  `js/games/` passing `import.meta.url` (the cartridges: `registry.js#loadGame`). The browser proof: `node tests/integration/wk-lazyfail.mjs`
+  (WebKit, the emulators; `--files` to pick): A. a title file refused ONCE arrives at its second address; B. refused EVERY time → nothing
+  uncaught, any row named `lazy …`.
+- **THE PAUSED LAB** — `node tests/integration/lightsout-paused.mjs "<chromium>"` (the emulators): no SDK, no socket, nothing written to `lo/`;
+  PLAY SOLO plays locally; HOST / JOIN / `?join=` say the line. The lab's own online suite now loads `?emu&online=1` (emulators only).
+- The repro scripts of Group 1 (the snow switches at 4×, the live snowy path, WebKit's fast-forwarded snowy morning) were one-offs — their
+  numbers are in the pass log; their logs: Downloads\NEON\iphone-fix\logs\.

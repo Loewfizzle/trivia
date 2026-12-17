@@ -1073,6 +1073,12 @@ back at its canvas inside Blink, so the value kept its own key alive — a WeakS
 flat at 40 cycles (+5.3). A pass that adds an idle / timer CHAIN in the city ends it in its module's destroy.
 
 **Open**
+- **THE SNOW STALL (the owner's iPhone, Dec 16 10:24 AM — "harbor stall … the loop restarted (tap) — the page was BUSY (t2 · snow fresh)", build
+  4872e06) — NOT REPRODUCED (THE iPHONE FIX PASS, passes/iphone-fix.md: every snow switch, a cold start into snow, the LIVE snowy path, 30 min of
+  a fast-forwarded snowy morning in WebKit, every other weather at 4× — the worst frame 417 ms, never the snow's).** The row's own words: for
+  ≥ 1.5 s no frame AND no timer ran, then a tap — one long stretch of the thread. What it was can't be read from that row: Safari has no
+  long-task API, so a long FRAME named nothing. Since this pass A STALL NAMES ITS FRAME (below): the next such row says "… the longest frame:
+  <the part> NNNN ms of NNNN" — read it, then fix that part.
 - **THE HOLD LETS GO BEFORE A SLOW RE-BAKE LANDS (4× CPU)** (THE POOL FIXES 0e, Nov 13 — docs/games/passes/pool-fixes.md): `hours-dusk@16:40` at
   a 4× CPU throttle (the reveal ~7 s — twice the cloud's) goes red on the FRAMES check, before and after 0e's paint-order fix: the re-bake for the
   new camera starts while the page is hidden (nothing bakes hidden), lands ~5.3 s after the return, and the hold's safety `HOLD_MAX` (4 s on screen)
@@ -1518,6 +1524,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE LOCKDOWN PASS | Dec 12–13 2026 | [passes/lockdown.md](harbor/passes/lockdown.md) | THE SERVER REVIEW's FIX NOW list: A1 /admin hijack · A2 rooms private (the server join + grant) · A3 ghost seats · A4 the report's small reads + THE CHUNK CLOCK + bounds · A5 lo/ shut · B13 · B15; RE-PUBLISH database.rules.dec13-lockdown.json |
 | THE HARDENING PASS | Dec 13–14 2026 | [passes/hardening.md](harbor/passes/hardening.md) | THE SERVER REVIEW's BEFORE-STRANGERS list, the city's share: the slim card's ResizeObserver loop (ONE owner of the strip) · e2e-hush rewritten · B1 PRISM rush timed by the server · B5 HOLD'EM's count floor · B6 THE HOST TICKET · B7 small-leaf readers · B8 the logs' prune · B9 budgets by address · B10 one canonical GET · B11 the dealer's seat check · B12 hrec/hole swept · B14 a new key signs the others out · D2 the start registry · C13 the old nodes · B18 the Firewall step (docs/launch.md) |
 | THE SAY CHEESE PASS | Dec 15 2026 | [passes/say-cheese.md](harbor/passes/say-cheese.md) | THE SEAT THAT ENDED (the FREEFALL podium's RULES REFUSED ×2 — the room swept under a sleeping phone, its listeners refused since THE LOCKDOWN); A FILE IS NEVER REFUSED WHILE THE NETWORK WORKS (the iPhone's 306 refused boot files); SAY CHEESE (a 1-of-1 legendary gift); the owner's call: KEEP THE ONE-RELOAD FIX |
+| THE iPHONE FIX PASS | Dec 16 2026 | [passes/iphone-fix.md](harbor/passes/iphone-fix.md) | THE SNOW STALL measured, not reproduced — A STALL NAMES ITS FRAME (Safari's long frames); "Importing a module script failed." — a failed lazy import names its module, is asked once more under a new address, never uncaught; THE PAUSED LIGHTS OUT LAB writes nothing to lo/; RE-PUBLISH: NO |
 | THE LID PASS | Dec 16 2026 | [passes/lid.md](harbor/passes/lid.md) | THE LID TEST (a page asleep like a closed Chromebook lid + THE SLOW RADIO); the woken host's refused beat + chat system line → THE FRESH CHECK (not-host / seat-lost, never a row); the chat's host lines through THE ONE GATE + ONE MESSAGE IN THE AIR; a daily try never closed under its own queued chunks (THE OWED RUN — `today`'s `open` for every daily) + a stale chunk = the quiet late-daily |
 | THE TRIM + GIFT PASS | Dec 16 2026 | [passes/trim-gifts.md](harbor/passes/trim-gifts.md) | THE CLAUDE.md TRIM (40,925 → 35.6 KB, nothing lost — `claude-md-coverage.mjs` checks every moved line verbatim); THE GIFT CHECK (the record, /admin's states, EQUIP FOR THEM once, SHOW AGAIN, the kid-simple reveal that a match can't mark SEEN, the ":]" name — docs/vault.md); THE GOAL SAYS ROOMS (docs/progression.md) |
 | THE BOOT HANG PASS | Dec 14 2026 | [passes/boot-hang.md](harbor/passes/boot-hang.md) | the live JAYWALK daily RULES REFUSED (a FINISH ahead of its own last chunk — every daily tells the server only behind `proof-writer#settled`; the SDK's re-send = quiet `resent`) · THE BOOT HANGS (THE TIMER FRAMES; the worker never refuses a silent page; /js + /css revalidate; THE STALE COPY) · the Chromebook's right-click LOST TAP · THE FIREWALL = a $30 spend budget + Attack Mode; RE-PUBLISH: NO |
@@ -2291,6 +2298,17 @@ pays for it by moving these three pass-history comment blocks here VERBATIM (eac
 // (Her iPhone: −42 ms with Safari's own outputLatency 18 ms — WebKit taps an element's audio ahead of its player clock; the sign is
 // right: the lights land 24 ms before the element's clock reaches a beat, i.e. when the beat is heard.)
 ```
+
+## THE iPHONE FIX PASS (Dec 16 2026 — docs/harbor/passes/iphone-fix.md)
+- **A STALL NAMES ITS FRAME** (`scene.js#frame` → `frameEnd`): every frame times its parts — mk9's marks (+ `the tower + the radio`, `the look
+  + the weather`, `a re-fit`), one clock read a mark — and a frame ≥ 60 ms leaves `frame: <its heaviest part> N ms` in the stall report's long
+  tasks (`ui/long-tasks.js` — Safari's only record of a long frame: it has no long-task API); a turns piece leaves `turn: <name>` (`turns.js`, the
+  at-once path too). A stall's row adds the longest inside its gap (`frameGap` → `longFrameIn`): "the city stalled 1733 ms (a frame gap — the
+  page was BUSY, the longest frame: bakes 1700 ms of 1715)". Proof: harbor `stallfix` part 3 + `wk-stallname.mjs` (red before, green after).
+- **THE SNOW STALL** itself was NOT reproduced (KNOWN ISSUES) — no look change, nothing moved off a frame: nothing measured needed it.
+- **A FAILED LAZY IMPORT** names its module, is asked ONCE MORE under a new address, and one nobody catches is the quiet `lazy-fail`
+  (`ui/lazy-import.js`, `errlog.js#lazyQuiet` — docs/testing.md "THE iPHONE FIX PASS"). ONE DEPLOY AT A TIME + "a file is never refused while
+  the network works" unchanged: the second ask is a new address the worker serves like any other.
 
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 - THE WINDOW RULE: every window moment enters by its own motion or the blind cycle (`core/harbor-moments.js#ENTERS_BY_MOTION`).
