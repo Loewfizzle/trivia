@@ -143,12 +143,13 @@ function curve(marks, x) {
   }
   return POINTS_MAX;
 }
-// THE PASSWORD (Ben's): both doors in 4 or 5 = 100 (2–3 too), then −10 a guess (6 = 90 … 12 = 30) · the first door in g (1–6), then LOCKED OUT =
-// 25 − 2 × (g − 1) (25 … 15) · locked out at the first door = 10. The worst two-door run (30) over the best one-door run (25).
+// THE PASSWORD (Ben's; the FOLLOW-UP, Dec 17: −8 a guess, not −10 — the real median, 9 guesses, 60 → 68): both doors in 4 or 5 = 100 (2–3 too),
+// then −8 a guess (6 = 92 · 7 = 84 · 8 = 76 · 9 = 68 · 10 = 60 · 11 = 52 · 12 = 44) · the first door in g (1–6), then LOCKED OUT =
+// 25 − 2 × (g − 1) (25 … 15) · locked out at the first door = 10. The worst two-door run (44) over the best one-door run (25).
 function passwordR1(score) {
   const s = Math.round(Number(score));
   if (!Number.isFinite(s) || s < 2) return null;
-  if (s <= 12) return s <= 5 ? POINTS_MAX : 100 - 10 * (s - 5);
+  if (s <= 12) return s <= 5 ? POINTS_MAX : 100 - 8 * (s - 5);
   if (s >= 100 && s < 200) { const g = Math.min(6, Math.max(1, s - 100 - 6)); return 25 - 2 * (g - 1); }
   return POINTS_FLOOR;
 }
@@ -172,8 +173,9 @@ const jaywalkR1 = score => { const s = Number(score); return !Number.isFinite(s)
 // · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10 (the median 67, p90 159 → 84; 200+ = 4 runs of 126)
 const HR_R1 = [[0, 10], [50, 35], [100, 62], [125, 71], [150, 80], [175, 90], [200, 100]];
 const highriseR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(HR_R1, Math.floor(s / 1e8)); };
-// FREEFALL (Ben's — the 210 mark stays: MAGMA B's bots on 'magma2', the daily's set from the same Monday): 210 = 100 · 180 = 75 · 150 = 55 · 100 = 30 · 0 = 10
-const FF_R1 = [[0, 10], [100, 30], [150, 55], [180, 75], [210, 100]];
+// FREEFALL (Ben's — the 210 mark stays: MAGMA B's bots on 'magma2', the daily's set from the same Monday; the FOLLOW-UP, Dec 17: 150 = 62 + 180 = 80 —
+// the real median, 158 floors, 60 → 67): 210 = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10
+const FF_R1 = [[0, 10], [100, 30], [150, 62], [180, 80], [210, 100]];
 const freefallR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(FF_R1, Math.floor(s / 1e5)); };
 // SIDEWAYS (from the real runs — 12, the best 95 corners, median 48, p90 78): 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10
 const SW_R1 = [[0, 10], [25, 40], [50, 68], [75, 86], [100, 100]];
@@ -192,12 +194,12 @@ function glowR1(score) {
 /** THE TABLE — a row per daily: its score → points on the OLD curve (`of` — every day before RESCORE_DAY) and THE RESCORE's (`r1`) + the row's
  *  own best / worst / lost (the docs + the tests) + `marks` (the new curve's named points, as words) */
 export const POINTS = Object.freeze({
-  password: { of: passwordPoints, r1: passwordR1, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door', marks: 'both doors in 4–5 = 100 · −10 a guess (12 = 30) · one door then locked out 25 … 15 · locked out at the first = 10' },
+  password: { of: passwordPoints, r1: passwordR1, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door', marks: 'both doors in 4–5 = 100 · −8 a guess (12 = 44) · one door then locked out 25 … 15 · locked out at the first = 10' },
   coastclear: { of: coastPoints, r1: coastR1, best: 30, worstWin: 3600, lost: 10090, label: 'cleared in 0:30 · cleared in 1:00:00 · caught with nothing opened', marks: '1:20 = 100 · 1:45 = 92 · 2:00 = 85 · 3:00 = 75 · 4:00 = 65 · 5:00 = 57 · 6:00 = 50 · 7:00 = 40 · 10:00+ = 30 · caught 10 … 25' },
   drop: { of: dropPoints, r1: dropR1, best: DROP_END_TENTHS * 1000 + 120, worstWin: 600 * 1000, lost: 0, label: 'THE END (8:00) · 1:00 survived · topped out at once', high: true, marks: '3:00 = 100 · 2:30 = 88 · 2:00 = 70 · 1:30 = 50 · 1:00 = 30 · 0 = 10' },
   jaywalk: { of: jaywalkPoints, r1: jaywalkR1, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true, marks: '300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10' },
   highrise: { of: highrisePoints, r1: highriseR1, best: 200e8 + 200e5 + 99999 - 12000, worstWin: 50e8 + 99999 - 3000, lost: 99999, label: '200 floors (200+ = the top) · 50 floors · none', high: true, marks: '200 floors = 100 · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10' },
-  freefall: { of: freefallPoints, r1: freefallR1, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (old: 180+ = the top) · 50 floors · none', high: true, marks: '210 floors = 100 · 180 = 75 · 150 = 55 · 100 = 30 · 0 = 10' },
+  freefall: { of: freefallPoints, r1: freefallR1, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (old: 180+ = the top) · 50 floors · none', high: true, marks: '210 floors = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10' },
   sideways: { of: sidewaysPoints, r1: sidewaysR1, best: 160e4 + 50, worstWin: 20e4 + 3, lost: 0, label: '160 corners (old: 82+ = the top) · 20 corners · a crash at once', high: true, marks: '100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10' },
   glow: { of: glowPoints, r1: glowR1, best: 40e7 + 30e4 + 32, worstWin: 8e7 + 6e4 + 32, lost: 32, label: '40 of a 32-point cap · 8 of it · no word', high: true, marks: '70 % of the day’s CAP = 100 · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10' },
 });

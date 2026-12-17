@@ -337,7 +337,7 @@ test('daily-points.js is NOT touched by MAGMA A (the dailies chat re-tunes FREEF
   const sha = createHash('sha256').update(readFileSync(new URL('../js/core/daily-points.js', import.meta.url))).digest('hex');
   assert.equal(sha, DAILY_POINTS_SHA, 'js/core/daily-points.js is the file MAGMA A found (its next change is the dailies chat\'s — update this line then)');
 });
-const DAILY_POINTS_SHA = '1e5d73e08b7c1dbb20ed7f40d4611c9ce8e28689dde1576b0ba69973014699a2';   // (THE RESCORE PASS, Dec 17 — the dailies chat's change: the new curves from d20261221)
+const DAILY_POINTS_SHA = '1de8b0189d4c00fdeaa91d16eb3202ea142fe7dd81bc798016869896c6927621';   // (THE RESCORE — FOLLOW-UP, Dec 17 — the dailies chat's change: PASSWORD −8 a guess, FREEFALL 150 = 62 · 180 = 80)
 
 test('THE CAP on magma: the worst honest run (30:00, a move every tick it is allowed) as a phone sends it fits 8,000 chunks × 200 characters, and the judge takes it', async () => {
   const { worstRun, cutsFlush, chunksOf, shapeOf } = await import('./integration/kit/ff-cap.mjs');

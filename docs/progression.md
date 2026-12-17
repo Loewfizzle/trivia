@@ -514,12 +514,12 @@ median of the real counted runs, Dec 17's backup) ≈ 65–70, only a rare great
 the top mark (99 at most below it), 10 any played day, a better run never fewer points, a lost run under the worst win.
 | daily | the marks (from d20261221) |
 | --- | --- |
-| THE PASSWORD | both doors in 4–5 = 100, −10 a guess (6 = 90 … 12 = 30) · the first door then LOCKED OUT 25 … 15 (by its guesses) · locked out at the first door 10 |
+| THE PASSWORD | both doors in 4–5 = 100, −8 a guess (6 = 92 … 9 = 68 … 12 = 44 — the FOLLOW-UP, Dec 17; was −10) · the first door then LOCKED OUT 25 … 15 (by its guesses) · locked out at the first door 10 |
 | COAST CLEAR | 1:20 = 100 · 1:45 = 92 · 2:00 = 85 · 3:00 = 75 · 4:00 = 65 · 5:00 = 57 · 6:00 = 50 · 7:00 = 40 · 10:00+ = 30 · CAUGHT 10 + 15 × the harbor opened (10 … 25) |
 | THE DROP | 3:00 = 100 (just above the group's best, 2:36 — never the 8:00 end) · 2:30 = 88 · 2:00 = 70 · 1:30 = 50 · 1:00 = 30 · 0 = 10 |
 | JAYWALK | 300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10 |
 | HIGH RISE | 200 floors = 100 · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10 (MOVED from the starting marks — the median earned 52) |
-| FREEFALL | 210 floors = 100 · 180 = 75 · 150 = 55 · 100 = 30 · 0 = 10 |
+| FREEFALL | 210 floors = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10 (the FOLLOW-UP, Dec 17; was 180 = 75 · 150 = 55) |
 | SIDEWAYS | 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10 |
 | GLOW WORDS | against each day's grid: 70 % of the day's CAP (= 35 % of the grid's possible points) = 100 · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10 |
 - **Re-check planned mid-January** (more runs: SIDEWAYS + GLOW WORDS were measured on 12 + 18). A daily whose RULES change later gets its marks

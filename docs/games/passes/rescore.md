@@ -142,3 +142,36 @@ default, docs/glow.md) → **fixed**. 6. "— / 100" → kept (the spec).
   and **FREEFALL** (the median 158 floors; 150 = 62 · 180 = 80 would put it at 67). Say the word and either is a one-line add-on before Monday.
 - **THE DROP's 100 at 3:00** (your guess was 3:30–4:00 — the group's best ever is 2:36).
 - Not a rules change, nothing to publish.
+
+## FOLLOW-UP (Dec 17, later — Ben's answers to OPEN FOR BEN; docs/games/plan.md "THE RESCORE answers")
+- **The start:** the inbox — nothing addressed to this follow-up (the open entries are the next city pass's + HIGH RISE / JAYWALK's next
+  passes'). The cloud: `gh run list` all green (THE RESCORE's 63bdc0ad: tests 50148539818 + deploy-watch; harbor skipped as tagged).
+- **STEP 0:** Ben's answers appended to docs/games/plan.md (f4732b9e).
+- **THE PASSWORD (`passwordR1`):** −8 a guess, not −10: both doors in 2–5 = 100 · 6 = 92 · 7 = 84 · 8 = 76 · 9 = 68 · 10 = 60 · 11 = 52 ·
+  12 = 44. Unchanged: one door then locked out = 25 − 2 × (g − 1) (25 … 15), locked out at the first door = 10 — both under the worst
+  two-door run (44).
+- **FREEFALL (`FF_R1`):** the straight lines re-fit through 0 = 10 · 100 = 30 · 150 = 62 · 180 = 80 · 210 = 100 (100 "≈ 30" kept AT 30 — the
+  line 100 → 150 now climbs 0.64 a floor, 150 → 180 0.6, 180 → 210 0.67: a better run never fewer points, 99 at most below 210).
+- **Unchanged:** THE DROP (100 at 3:00), HIGH RISE (the pass's moved marks), every other row, `RESCORE_DAY` d20261221, every old day — the
+  golden (`tests/fixtures/daily-points-old.json`, 2,202 old points) green UNTOUCHED.
+- **Tests:** `daily-rescore.test.mjs` — the named points (PASSWORD 6 … 12, FREEFALL 0 / 100 / 150 / 180 / 210 / 260) + each real median now
+  inside 65–70 (9 guesses → 68, 158 floors → 67). `freefall-magma.test.mjs`'s file pin of daily-points.js updated (its own words: the dailies
+  chat's change). The file hashes rebuilt (THE CARRY).
+- **THE SUMMARY TABLE's two rows again** (the same Dec 17 backup, the same counted runs — the old HEAD's rows reproduce the table above
+  exactly: PASSWORD 60 / 80 / mean 58, FREEFALL 60 / 98 / mean 65):
+| daily | 100 mark | typical (median) old → new | great (p90) old → new | mean old → new | runs at 100 old → new |
+| --- | --- | --- | --- | --- | --- |
+| THE PASSWORD | both doors in 4–5 | 9 guesses: 72 → **68** (was 60) | 7: 80 → **84** (was 80) | 68 → **65** (was 58) | 0 → 4 |
+| FREEFALL | 210 floors | 158: 93 → **67** (was 60) | 207: 100 → **98** | 90 → **68** (was 65) | 32 → 9 |
+- **A correction:** the table above says "all 975 counted runs" — the eight dailies' runs sum to **875** (224 + 133 + 129 + 136 + 126 + 97 +
+  12 + 18); a typo in the count only, every row was measured on the same runs.
+- **Tests (the Beelink — this follow-up's own emulators + its own `serve.mjs` 5173 / 5181 (DAILY_TEST) / 5182 (e2e-daily's set), every one
+  stopped at the end; Ben's :5190 preview left running; logs: Downloads\NEON\rescore-followup\logs):** unit `node tests/unit.mjs` **3,846 /
+  3,846** (the first run: 1 red — file-hashes, THE CARRY not yet re-built for daily-points.js; re-built, green) · smoke **38 / 38** ·
+  `e2e-week-points` **346 / 346** · `e2e-this-week` **79 / 79** · `e2e-freefall-daily` ALL GREEN (72) · `e2e-daily` **176 / 176** · the
+  emulator suites daily-release 13 · daily-module 24 · daily-week 9 · daily-drop 16 · daily-freefall 12 · daily-glow 10 · daily-highrise 11 ·
+  daily-jaywalk 9 · daily-sideways 10 (114 / 114 — each file alone: run together in one `node --test` they wipe each other's profiles, 56 false
+  `no_profile` reds, the harness's not the code's) · `/api` server **107 / 107**. Rules: not run (no rules change). RE-PUBLISH: NO.
+- **Calls made:** FREEFALL's "100 ≈ 30" kept AT 30 (the brief's own mark; the line through it already monotone). The curve key stays `r1`
+  (no stored day is on it yet — the switch is Dec 21; THE RESCORE's rule "a NEW key for a re-tune" is for a curve a stored day was scored on).
+- **OPEN FOR BEN:** nothing new. The curves switch on by themselves Mon Dec 21, 4 am NY.

@@ -46,8 +46,9 @@ test('THE BACK-FILL rebuilds each day by ITS OWN date: an old day old, a new day
   assert.notEqual(dp.d[OLD].g.highrise, dp.d[NEW].g.highrise, 'the same run, two days, two curves');
 });
 
-test('THE PASSWORD — 4 or 5 = 100, −10 a guess to 12 = 30; one door then locked out 25 … 15; locked out at the first door 10', () => {
-  assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(s => P('password', s)), [100, 100, 100, 100, 90, 80, 70, 60, 50, 40, 30]);
+test('THE PASSWORD — 4 or 5 = 100, −8 a guess to 12 = 44 (the FOLLOW-UP); one door then locked out 25 … 15; locked out at the first door 10', () => {
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(s => P('password', s)), [100, 100, 100, 100, 92, 84, 76, 68, 60, 52, 44]);
+  assert.ok(P('password', 9) >= 65 && P('password', 9) <= 70, 'the real median (9 guesses) in the 65–70 band');
   assert.deepEqual([107, 108, 109, 110, 111, 112].map(s => P('password', s)), [25, 23, 21, 19, 17, 15], 'the first door in 1 … 6, then locked out');
   assert.equal(P('password', 206), POINTS_FLOOR);
   assert.ok(P('password', 12) > P('password', 107), 'the worst two-door run over the best one-door run');
@@ -79,8 +80,9 @@ test('HIGH RISE (moved — the real median 113 floors earned 52 on the starting 
   assert.equal(P('highrise', hr(120, 0, 100)), P('highrise', hr(120, 90, 9000)), 'perfects + the tick only rank');
 });
 
-test('FREEFALL — 210 = 100 · 180 = 75 · 150 = 55 · 100 = 30 · 0 = 10 (the 210 mark stays: MAGMA B\'s bots)', () => {
-  assert.deepEqual([0, 100, 150, 180, 210, 260].map(f => P('freefall', ffScore(f, 3000))), [10, 30, 55, 75, 100, 100]);
+test('FREEFALL — 210 = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10 (the FOLLOW-UP; the 210 mark stays: MAGMA B\'s bots)', () => {
+  assert.deepEqual([0, 100, 150, 180, 210, 260].map(f => P('freefall', ffScore(f, 3000))), [10, 30, 62, 80, 100, 100]);
+  assert.ok(P('freefall', ffScore(158, 0)) >= 65 && P('freefall', ffScore(158, 0)) <= 70, `the real median (158) → ${P('freefall', ffScore(158, 0))}`);
   assert.ok(P('freefall', ffScore(209, 0)) < POINTS_MAX);
 });
 
