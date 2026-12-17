@@ -587,6 +587,15 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   page's graph) · /api: server.test "SIDEWAYS — THE HOLD + THE CAP" + daily-sideways.test "THE SIGNATURE HOLDS A TRY" · rules.test "THE HOLD + THE
   CAP, D6". The signature's sweep: `Downloads\NEON\sideways-hold-cap\probes\sig-bots.mjs <repo> [--seeds=40] [--cap=300] [--match=1] [--rows]`;
   the biggest honest try: `cap-size.mjs <repo>`.
+- **SIDEWAYS — THE DISTRICTS (Dec 16 — `docs/games/passes/sideways-districts.md`):** `sideways-districts.mjs "<chromium>" [outDir]
+  [--only=look,moment,tunnel,sound,lights,shots,speed] [--sizes=390x844,430x932] [--secs=9] [--tiers=2,1,0] [--cpu=1,4] [--tag=after]` on a
+  plain `serve.mjs` (the lab page — never the live site): `look` every district × both looks (its sky on the GPU before the first drive,
+  its own pieces only there, THE FAIRNESS RULE off the picture) · `moment` the name + the crossfade on the bridge · `tunnel` the entrance,
+  the walls + rings, a window, NO STROBING live · `sound` the storm's late sounds + the echo · `lights` THE SOFT LIGHTS' row-step measure
+  (`E2E_BASE` a worktree of the code before = `--tag=before`) · `shots` every district's first frame, bridge moment, mid-district ·
+  `speed` THE GATE — the fps matrix + the district changes: a TIMING run (the one-run lock), a FRESH browser every four cells (the
+  beelink's headless Chromium stalls once ≈ 2 min into its life). Unit: `tests/sideways-districts.test.mjs`. The replay-hash proof:
+  `Downloads\NEON\sideways-districts\proof\hashes.mjs <repo> <out.csv>`.
 - **SIDEWAYS — THE RED CLOUD (Dec 16 — `docs/games/passes/sideways-red-cloud.md`):** `e2e-sideways-nogl.mjs "<chromium>" [outDir]` — a
   phone with NO WebGL follows its host from SIDEWAYS back to the room: two regular phones in a browser launched with `--disable-3d-apis`, each
   round SIDEWAYS → the play phase past THE FIRST GO → the room back → the guest in the room within 15 s, holding no run, no GO left open.
