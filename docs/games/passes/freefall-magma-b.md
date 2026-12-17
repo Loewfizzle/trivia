@@ -43,7 +43,7 @@ the strong bots ever reach 250 (the human-paced bot's p90 is 183). Real players 
 - THE CAP: the worst magma2 run (30:00, a move every tick it is allowed) = 62,061 moves · floor 5,743 · 383 overdrives → **4,520 chunks,
   the longest 43 characters** (8,000 × 200) — the judge takes it.
 
-## GROUP 2 — THE MAGMA CORE (commit — see the final log below)
+## GROUP 2 — THE MAGMA CORE + GROUP 3 (commit b3fae7ac)
 - As docs/freefall.md "MAGMA B" says: a VIEW area from 250 (the rules' areas untouched — the engine's `area` events, its golden runs) · the
   Grok walls (142 + 215 KB WebP, drawn at 2 round the shaft) · OBSIDIAN floors + dim thin veins + a sheen · the 2nd crack (more, wider,
   brighter, faster) · the lava's glow from below · embers · THE CRUST breakthrough (THE BOTTOM's bed + pieces re-laid at 250) · the rumble
@@ -60,3 +60,43 @@ the strong bots ever reach 250 (the human-paced bot's p90 is 183). Real players 
   FREEFALL's `whatsnew.js`: WN_ID 'magma-b' · WN_DATE 'DEC 17' · the lines · the HERO (Canvas 2D, the game's own colours — the stage's WebGL
   stays the stage's: a second context + shader compiles at the opening would cost a hitch). The view + the daily ask `ns:wn:freefall` ===
   'magma-b'; every test phone has seen it (`kit/puppeteer.mjs`).
+
+## THE SPEED (tier 1 = the mid tier, 390 × 844 × 3, `freefall-play.mjs --magmab` with `MAGMA_ONLY=perf` — the page's clock at 0.25× over the moment, real ms)
+| look | moment (at floor) | 1× CPU | 4× CPU |
+| --- | --- | --- | --- |
+| night | THE BREAKTHROUGH (250) | 60.0 fps · p95 17.1 · worst 18.1 ms | 60.0 fps · p95 17.6 · worst 18.7 ms |
+| night | a 3-bounce crumble (253) | 60.0 · p95 17.2 · worst 17.8 | 60.0 · p95 18.1 · worst 19.7 |
+| night | an OVERDRIVE in the core (270+) | 60.0 · p95 17.2 · worst 17.8 | 60.1 · p95 18.1 · worst 19.8 |
+| day | THE BREAKTHROUGH (250) | 60.0 · p95 17.1 · worst 17.9 | 60.0 · p95 17.6 · worst 19.1 |
+| day | a 3-bounce crumble (254) | 60.0 · p95 17.2 · worst 18.2 | 60.0 · p95 17.8 · worst 19.0 |
+| day | an OVERDRIVE in the core (272) | 60.0 · p95 17.3 · worst 17.9 | 60.0 · p95 17.7 · worst 18.9 |
+WHAT'S NEW's hero: 28 frames in 0.45 s (≈ 62 fps) at 390 × 844 × 3 — stopped on close (0 frames after), ONE frame under reduced motion.
+MAGMA A's own speed rows re-run on this code: 59.9 – 60.1 fps, worst 28.0 ms (night overdrive, 4× — one frame) — its line holds.
+
+## THE BUDGET
+FREEFALL 604 KB → 590 (Group 0) → **603 / 620 KB** (45 modules / 46). The kit's WHAT'S NEW + FREEFALL's hero are a LAZY chunk (outside it).
+The new files: the walls 142 + 215 KB (WebP, fetched as the run nears 250 — the wall's own lazy load), `magma-rumble.mp3` 165 KB +
+`seabed-crack.mp3` 51 KB (LATE: fetched from floor 200 only — never at the game's start).
+
+## THE FINAL TESTS (local, the Beelink — fresh emulators + this pass's own servers, every one stopped at the end; NO RED IS EVER CARRIED)
+- GROUP 0's cloud check: `gh run list` — the last `tests` run green (MAGMA A's push); the last `harbor` red (lobbyfix2, run 50061926756)
+  already fixed at its cause by 47ce10ba and deployed by MAGMA A's push — its cloud proof waits for the next harbor-tagged push (this pass
+  pushes `[ci]`, as the brief says); locally harbor core + dock 30 / 30.
+- unit **3,827 / 3,827** · `/api` server.test **107 / 107** · ff-magma (the /api cutover, now magma2) **2 / 2** · daily-freefall 12 / 12 ·
+  ff-cap 2 / 2 · rules untouched (no change to database.rules.json).
+- e2e-freefall **65 / 65** · e2e-freefall-match (FULL, the 8-player part too) **147 / 147** · e2e-freefall-daily **ALL GREEN** · e2e-smoke
+  **38 / 38** · freefall-play (the default checks) **191 / 191** · `--magma` **36 / 36** · **`--magmab` 62 / 62 + 12 / 12 (THE SPEED)** ·
+  harbor core + dock 30 / 30.
+- **REDS FOUND ON THE WAY, fixed at their causes (all this pass's own — the checks pinned the old shape):** MAGMA A's crumble check expected
+  'crack crumble' on the test page, which now plays the default (magma2: 'crack crack crumble') · seven static pins named the old lists
+  (the sounds, the walls, the arrivals, the fog table, BREAK_FLOORS, the page's sheets + module graph, the A/B switches) · one check read a
+  moved comment's words (Group 0) · the engine's `area` events must never hold THE MAGMA CORE — found by THE GOLDEN RUNS themselves the
+  moment the view area was first added to `areaIndex` (the engine reads it): split into the rules' `areaIndex` + the view's `viewAreaIndex`.
+
+## OPEN FOR BEN — nothing new to decide. Named, not asked:
+- The new set's name: **`magma2`**. A match keeps `magma` only from a first GO before `MAGMA2_MATCH_AT` (Fri Dec 18, 00:00 UTC).
+- THE MAGMA CORE is a VIEW area: it has its own arrival band ("THE MAGMA CORE / FLOOR 250"), its own laps from 250 ("LAP 2 · FLOOR 290"),
+  the HUD + the end card name it — WHAT'S NEW still says nothing of it (the surprise is the band).
+- THE CRUST cracks when the ball reaches floor 250 (under it, the mouth round the tower open: the floor under the ball always in sight).
+- The 2nd crack's sound = the crack's own, louder + lower (no new file).
+- The bots almost never bounce 3 times on one floor (0.05 crumbles a run on magma2): real players who stay on a floor past 250 meet it more.

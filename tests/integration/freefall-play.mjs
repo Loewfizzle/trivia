@@ -2153,7 +2153,7 @@ async function magma() {
         const crumbled = await waitFor(c.p, `${S}.od.crumbles >= 1 || ${S}.over || ${S}.floor !== ${f}`, 30000);
         await c.p.evaluate(() => window.__slowmo(0.05)); await sleep(400); await shot(c.p, `cr-2-crumble-${lk}.png`);
         const e = await c.p.evaluate(F => window.__ffPlay.events().filter(x => (x.e === 'crack' || x.e === 'crumble') && x.floor === F).map(x => x.e).join(' '), f);
-        ok(crumbled && e === 'crack crumble', `${lk}: floor ${f} (past 250) — the 1st bounce cracks it (amber), the 2nd crumbles it (${e})`);
+        ok(crumbled && e === 'crack crack crumble', `${lk}: floor ${f} (past 250) — the 1st bounce cracks it (amber), on the default set (MAGMA B: magma2) the 2nd cracks it more, the 3rd crumbles it (${e})`);
         ok(!c.errs.length, `${lk}: no page error (${c.errs.join(' | ') || 'none'})`);
       } finally { await c.close(); }
       if (!again) break;
