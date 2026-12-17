@@ -125,9 +125,20 @@ export async function open({ slot = 'h', qs = '', city = true, view = [390, 844]
   return { ctx, page: p, files };
 }
 export const ev = (p, js) => p.evaluate(js);
+// (THE RESCORE PASS, Dec 17 — lobbyfix2's `leaver` once spent 187 s in a 20 s wait for "lvpn in the room" on the Beelink, no other line: one
+//  page.evaluate hung for puppeteer's 180 s protocol timeout — the page's main thread did not answer. Not reproduced in the next runs. A wait
+//  now NAMES that: a page silent for 60 s (a cloud SwiftShader frame can run 10–50 s) throws "… the page stopped answering" with what it was asked, instead of eating three minutes)
+const FROZEN_MS = 60000, HUNG = Symbol('hung');
 export async function waitFor(p, js, what, timeout = 20000) {
   const end = Date.now() + timeout;
-  while (Date.now() < end) { try { if (await ev(p, js)) return true; } catch { /* navigating */ } await sleep(100); }
+  while (Date.now() < end) {
+    const t0 = Date.now();
+    let v = null;
+    try { v = await Promise.race([ev(p, js), sleep(FROZEN_MS).then(() => HUNG)]); } catch { /* navigating */ }
+    if (v === HUNG) throw new Error(`timeout: ${what} — the page stopped answering (no reply to an evaluate in ${Math.round((Date.now() - t0) / 1000)} s: its main thread frozen)`);
+    if (v) return true;
+    await sleep(100);
+  }
   throw new Error(`timeout: ${what}`);
 }
 export async function tapAt(p, x, y) {
