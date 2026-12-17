@@ -31,7 +31,7 @@ export const MATCH_RULES = Object.freeze([RULES_DEFAULT]);
 /** MAGMA A (Dec 17): a match whose FIRST GO the server stamped before this moment (the deploy + a margin) keeps 'deep' — a match already
  *  running keeps its set; from it on a first GO naming 'deep' (a phone still on the old deploy) is ENDLESS's 'classic': the match is 'magma'
  *  and that phone's own node is refused 'rules' */
-export const MAGMA_MATCH_AT = Date.UTC(2026, 11, 17, 19, 0);
+export const MAGMA_MATCH_AT = Date.UTC(2026, 11, 17, 17, 0);   // (Thu Dec 17 2026, 17:00 UTC = noon New York: this pass's push ~16:35 UTC + its deploy + a margin)
 export const MATCH_RULES_OK = (rs, g0 = Infinity) => MATCH_RULES.includes(rs) || (rs === 'deep' && g0 < MAGMA_MATCH_AT);
 // FIX C — N7: a MATCH's … match.js#12
 export function matchRules(runs, g0 = firstGo(runs)) {

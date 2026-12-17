@@ -83,7 +83,7 @@ written BEFORE `magma` existed) replay byte for byte (events · result · packed
   (line 40), fewest own bounces a floor 0.45 (line 0.30). THE COPYCAT (60 honest rooms of 8, 1,680 pairs): most alike 16 in a row (30), 83 %
   shared (90 %) — 0 copies.
 - **THE MATCH (`match.js#MATCH_RULES_OK(rs, g0)`):** `magma` only — and `deep` for a match whose FIRST GO the server stamped before
-  `MAGMA_MATCH_AT` (the deploy + a margin: a match already running keeps its set). After it a phone still on the old deploy naming `deep`
+  `MAGMA_MATCH_AT` (Dec 17 2026, 17:00 UTC — the deploy + a margin: a match already running keeps its set). After it a phone still on the old deploy naming `deep`
   is ENDLESS's `classic`: its own node refused `rules`, never the match.
 - **THE DAILY CUTOVER (`legs.js#MAGMA_DAILY_AT` = Mon Dec 21 2026, 4 am New York = `dayStartAt('d20261221')`, 09:00 UTC — THE ONE
   CONSTANT the dailies' rescore keys on):** a try's set = its DAY's (`newTryRules(dayStartAt(day))`, written by the SERVER at START —

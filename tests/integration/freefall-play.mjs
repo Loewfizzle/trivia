@@ -50,6 +50,7 @@ async function open(w, h, dpr, q = '', { best = 0, auto = false } = {}) {
     const now = () => (on ? vbase + (real() - base) * k : real());
     window.__slowmo = v => { const n = now(); vbase = n; base = real(); k = v; if (!on) { on = true; performance.now = now; window.requestAnimationFrame = cb => raf(() => cb(now())); } };
   });
+  p.__ffNew = true;   // (MAGMA A: the test page keeps no WHAT'S NEW memory — `?whatsnew=1` shows it; the kit's seed would be a key it never wrote)
   if (best) await p.evaluateOnNewDocument(n => { try { localStorage.setItem('ff:play:best', String(n)); } catch { /* fine */ } }, best);
   await p.goto(guardUrl(`${BASE}/freefall-play${q}`, 'freefall-play'), { waitUntil: 'load' });
   const up = await waitFor(p, "!!window.__ffPlay && !!document.querySelector('canvas.ff-canvas') && window.__ffPlay.state().info.frames > 3");
@@ -896,6 +897,8 @@ async function checks4() {
     ok(s.info.roof[1] < shows0 * 0.6 && s.info.roof[0] === 1 && s.info.breaks.skylight === 0, `${lk}: by floor ${s.floor} the roof has RISEN toward you (a world unit shows ${(shows0 / s.info.roof[1]).toFixed(2)}× the painting it did on floor 0)`);
     // THE SKYLIGHT (floor 40)
     await waitFor(t.p, 'window.__ffPlay.state().info.breaks.skylight >= 1', 30000);
+    // (MAGMA A: the gap hand's OVERDRIVE can fire AT floor 40 — THE FREEZE holds the breakthrough's own clock; the moment is read after it)
+    await waitFor(t.p, "window.__ffPlay.state().fl !== 'od'", 5000);
     await sleep(700);
     s = await st(t.p);
     const w = await wanted(t.p);

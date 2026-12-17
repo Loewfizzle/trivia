@@ -36,6 +36,11 @@ const fails = [];
 let n = 0;
 const ok = (c, what) => { n++; if (!c) fails.push(what); console.log(c ? 'OK  ' : 'FAIL', what); };
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+// (MAGMA A — NO RED IS EVER CARRIED: the end board's check (part 4) needs ONE LISTED row on THE BOARD, but on FRESH emulators nobody is
+//  listed — a profile is listed from its 3rd COUNTED play (api/_lib/lb.js#minMatches) and this test's player has one; the check passed only
+//  on emulators an earlier suite had filled. A listed rival, seeded here: the check is the same on any database)
+await dbPut('profiles/ff-e2e-rival', { n: 'ROOFER', a: 'bolt', c: 'cyan', m: 5 });
+await dbPut('lb/freefall-solo/all/ff-e2e-rival', 40);
 const UP = '!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && window.__arcade.state.ready && !!window.__arcade.state.uid';
 const S = 'window.__arcade.state', G = 'window.__ffGame', ST = 'window.__ffStage';
 

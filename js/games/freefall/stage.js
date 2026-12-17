@@ -331,8 +331,9 @@ export function createStage(app0, o = {}) {
   }
   // `n` floors played at once through the REAL engine (a gap … stage.js#36
   function dive(n) {
-    while (!isOver(run) && run.floor < n) {
-      const d = gapTurn(GAP);
+    while (!isOver(run) && (run.floor < n || run.fl === 'od')) {
+      // (MAGMA A: a dive takes a bounce before a 10th floor without one — no OVERDRIVE while diving: it lands where it was asked, in a plain flight)
+      const d = gapTurn(run.R.od && run.oc >= run.R.od.at - 3 ? SAFE : GAP);
       let rest = d;
       for (let t = Math.max(run.mt + 1, run.ll + 1, 0); t <= run.nl && rest !== 0; t++) rest -= turn(run, t, rest, ev);
       stepTo(run, run.nl, ev);
