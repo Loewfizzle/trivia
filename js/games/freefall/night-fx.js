@@ -57,6 +57,7 @@ void main() {
   if (uDay > 0.5) {${DAY_MAIN}
   } else {
     if (on) {
+      uv.x += 0.0025 * sin(hit.y * 2.3 + uTime * 1.7) * step(6.5, mix(uAreaA, uAreaB, k));   // (MAGMA B — the lava's heat shimmer: a slow wobble, no extra fetch)
       vec3 A = uSkyA > 0.5 ? sky(d) : wallTex(tA, uHaveA, uFlipA, uTintA, uv * uTileA);
       vec3 B = uSkyB > 0.5 ? sky(d) : wallTex(tB, uHaveB, uFlipB, uTintB, uv * uTileB);
       col = mix(A, B, k);
@@ -90,8 +91,11 @@ void main() {
     float deep = uBallY - hitY;
     float fog = smoothstep(6.5, 17.0, deep);
     vec3 glow = mix(vec3(0.1, 0.02, 0.3), vec3(0.9, 0.1, 0.6), smoothstep(9.0, 19.0, deep));
-    col = mix(col, glow, fog * uGlow);
-    col += vec3(0.6, 0.05, 0.5) * pow(smoothstep(-0.35, -1.0, vS.y), 2.0) * 0.35 * uGlow;
+    // (MAGMA B — THE MAGMA CORE: the glow from below is the LAVA's — amber into orange, stronger)
+    float mgW = mix(step(6.5, uAreaA), step(6.5, uAreaB), k);
+    glow = mix(glow, mix(vec3(0.25, 0.06, 0.01), vec3(1.0, 0.4, 0.05), smoothstep(7.0, 18.0, deep)), mgW);
+    col = mix(col, glow, fog * uGlow * (1.0 + 0.6 * mgW));
+    col += mix(vec3(0.6, 0.05, 0.5), vec3(1.0, 0.36, 0.04), mgW) * pow(smoothstep(-0.35, -1.0, vS.y), 2.0) * 0.35 * uGlow * (1.0 + mgW);
     // (the top of the screen is the HUD's: the wall steps back behind the big number)
     col *= mix(1.0, 0.5, smoothstep(0.3, 1.0, vS.y));
     // F3B — UNDER THE HARBOR BY NIGHT: the speakeasy's neon falls through the surface — soft shafts of teal + pink light slanting down
@@ -228,7 +232,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 export const SLICE_F = /* glsl */`
-uniform float uBloom, uTopY, uTime, uRing, uWidth, uGrey, uDay, uCaust, uFogK, uCaustB, uFogKB, uFogSeam, uFogS, uFogSB;
+uniform float uBloom, uTopY, uTime, uRing, uWidth, uGrey, uDay, uCaust, uFogK, uCaustB, uFogKB, uFogSeam, uFogS, uFogSB, uMagY;
 uniform vec3 uFog, uFogB;
 varying vec4 vE, vC, vF;
 varying vec3 vW, vN, vR;
@@ -252,6 +256,12 @@ void main() {
   float dSide = (1.0 - abs(ang)) * uWidth * (0.2 + 0.8 * rad);   // to a cut side (a wedge is narrow at the pillar)
   float aa = fwidth(dOut) * 1.2 + 1e-5, aas = fwidth(dSide) * 1.2 + 1e-5;
   vec3 col; float alpha = vC.a;
+  // MAGMA B — THE MAGMA CORE (floor 250 on: under uMagY): OBSIDIAN — black glass with DIM, THIN amber veins (the base look), a cool sheen
+  // across it; never on red. The CRUMBLE's cracks (vF.z 2 · 3) are BRIGHT, WIDE + PULSING: they read apart from the veins, in greyscale too
+  float mg = step(vW.y, uMagY) * (1.0 - red);
+  float vx = ang * 3.1 + rad * 4.3 + 0.9 * sin(rad * 7.0 + ang * 2.3 + vW.y * 3.7) + vW.y * 1.3, vw = fwidth(vx) * 1.2 + 1e-4;
+  float vein = mg * step(face, 0.5) * (1.0 - smoothstep(0.03 - vw, 0.03 + vw, abs(fract(vx) - 0.5)));
+  float sheen = mg * smoothstep(0.62, 0.98, 0.5 + 0.5 * sin(ang * 2.0 - rad * 5.0 + vW.y * 1.7));
   if (uDay > 0.5) {${DAY_SLICE}
   } else {
   float emit = 0.0; vec3 emitC = vec3(0.0);
@@ -297,12 +307,13 @@ void main() {
       vec2 q = vec2(ang, rad * 2.0 - 1.0);
       float c1 = abs(q.y - 0.55 * q.x - 0.1 * sin(q.x * 9.0)), c2 = abs(q.y + 0.8 * q.x + 0.12 * sin(q.x * 7.0 + 1.0)), c3 = abs(q.x - 0.15 * sin(q.y * 8.0) + 0.1);
       float crack = 1.0 - smoothstep(0.0, 0.07, min(c1, min(c2, c3)));
-      float amb = step(1.5, vF.z);   // (MAGMA A — a CRUMBLING floor after its 1st bounce: BOLD AMBER cracks that glow — never red)
-      crack = max(crack, amb * (1.0 - smoothstep(0.03, 0.13, min(c1, min(c2, c3)))));
-      float pulse = 0.5 + 0.5 * sin(uTime * 6.0);
-      col = mix(col, vec3(0.55, 0.3, 0.05) * (0.8 + 0.3 * pulse), amb * 0.35);
-      col = mix(col, mix(vec3(0.02, 0.0, 0.01), vec3(1.0, 0.66, 0.16) * (1.8 + 0.4 * pulse), amb), crack * 0.95);
-      emit += crack * amb; emitC = mix(emitC, vec3(1.0, 0.62, 0.12), crack * amb);
+      float amb = step(1.5, vF.z), amb2 = step(2.5, vF.z);   // (MAGMA A — a CRUMBLING floor after its 1st bounce: BOLD AMBER cracks that glow — never red · MAGMA B: after its 2nd (vF.z 3): MORE cracks, WIDER, BRIGHTER, a faster pulse)
+      float cm = min(min(c1, min(c2, c3)), mix(9.0, abs(q.y + 0.25 * q.x - 0.4 + 0.08 * sin(q.x * 11.0)), amb2));
+      crack = max(crack, amb * (1.0 - smoothstep(0.03, mix(0.13, 0.24, amb2), cm)));
+      float pulse = 0.5 + 0.5 * sin(uTime * mix(6.0, 11.0, amb2));
+      col = mix(col, vec3(0.55, 0.3, 0.05) * (0.8 + 0.3 * pulse) * (1.0 + 0.8 * amb2), amb * mix(0.35, 0.6, amb2));
+      col = mix(col, mix(vec3(0.02, 0.0, 0.01), vec3(1.0, 0.66, 0.16) * (1.8 + 0.4 * pulse + amb2 * (1.2 + 0.8 * pulse)), amb), crack * 0.95);
+      emit += crack * amb * (1.0 + amb2); emitC = mix(emitC, vec3(1.0, 0.62, 0.12), crack * amb);
     }
     // F5B — THE WATER SWAP: UNDER THE HARBOR by night the slices wear the day's faint caustic shimmer, in cyan (the night's uCaust)
     if (uCaust + uCaustB > 0.001) {
@@ -312,6 +323,10 @@ void main() {
     // THE BALL's LIGHT on its own floor (never under it by more than a floor: the eye goes to where the ball is)
     float pool = exp(-dot(vW.xz - vec2(0.0, 0.66), vW.xz - vec2(0.0, 0.66)) / 0.2) * smoothstep(1.2, 0.0, depth);
     col += base * pool * 0.3;
+    // (MAGMA B — obsidian: the sheen, the veins dim + thin (under the cracks), the ball's light white on the glass)
+    col += vec3(0.42, 0.4, 0.55) * sheen * 0.16 + vec3(0.9, 0.85, 1.0) * pool * mg * 0.12;
+    col = mix(col, rimHue * 0.5, vein * 0.5 * (1.0 - step(1.5, vF.z)));
+    emit += vein * 0.12; emitC = mix(emitC, rimHue, vein * 0.4);
   } else if (face < 1.5) {
     // THE OUTER WALL: darker than the top; the rim seen from the side = a bright line along its top edge
     float topEdge = 1.0 - smoothstep(0.012, 0.03, vE.w * 0.2);   // (0.2 = the slab's thickness: night.js SHAPE.THICK)
@@ -327,6 +342,7 @@ void main() {
     if (red > 0.5) col = RED * 0.3;
   }
   col *= dim;
+  col += vec3(1.0, 0.42, 0.06) * step(vW.y, uMagY) * (1.0 - red) * far * 0.1;   // (MAGMA B: the lava's glow from below on the deeper floors)
   float flash = vF.x;
   col += vec3(1.0, 0.9, 0.95) * flash * (face < 0.5 ? 0.7 : 0.25);
   if (uGrey > 0.5) { float g = dot(col, vec3(0.2126, 0.7152, 0.0722)); col = vec3(g); }   // (the review's shot: red must read with the colour removed)

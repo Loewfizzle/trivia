@@ -313,3 +313,13 @@
   .gk-laser, .gk-strike { animation: none !important; transform: none; }
   .gk-answer-glow { opacity: 1; }
 }
+
+/* WHAT'S NEW (MAGMA B — js/games/kit/whats-new.js): a game's one-time "what changed" sheet — the HERO (a live picture the game draws, a
+   fixed height: the sheet never jumps), the short lines (17 px and up: read at a real iPhone's size, unzoomed), ONE pink GOT IT. No pills. */
+.gk-wn { display: grid; gap: 12px; padding: 2px 2px calc(env(safe-area-inset-bottom) + 14px); }
+.gk-wn-hero { height: 188px; border-radius: 12px; overflow: hidden; background: #0b0820; box-shadow: inset 0 0 0 1px rgba(150, 130, 255, 0.28); }
+.gk-wn-cv { display: block; width: 100%; height: 100%; }
+.gk-wn-line { margin: 0; text-align: center; font: 500 17px/1.4 var(--font-ui); color: var(--text); }
+.gk-wn-line:first-of-type { font: 700 19px/1.3 var(--font-display); letter-spacing: 0.02em; }
+.gk-wn-line b { font-weight: 700; }
+.gk-wn-ok { margin-top: 4px; }

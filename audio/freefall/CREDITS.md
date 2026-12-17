@@ -34,3 +34,8 @@ MAGMA A (Dec 17) — OVERDRIVE + CRUMBLING FLOORS: `overdrive-charge.mp3` · `ov
 (the two crumbles ALTERNATE) — GROK-MADE for Neon Speakeasy (synthesised, no samples; the owner approved them: no credit needed), byte
 copies of `Downloads\grok\freefall\magma\` (its `notes.txt`: −16.3 · −16.9 · −16.5 · −16.5 LUFS — matched to the rest). Plain swappable
 files: a new file under the same name replaces one (bump nothing else).
+
+MAGMA B (Dec 17) — THE MAGMA CORE: `seabed-crack.mp3` (a byte copy) · `magma-rumble.mp3` (made from Grok's `magma-rumble-loop.wav`: the 12 s
+seamless loop with 1 s of its own wrap before + after, mono 96 kbps — `scripts/build-freefall-assets.py --only=magma`) — GROK-MADE for Neon
+Speakeasy (synthesised, no samples; the owner approved them: no credit needed), from `Downloads\grok\freefall\magma\` (its `notes.txt`:
+−16.3 · −20.3 LUFS — the rumble a quiet bed on purpose). The walls `assets/freefall/walls/magma-night.webp` · `magma-day.webp` — Grok-made too.

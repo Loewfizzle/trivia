@@ -22,7 +22,16 @@ export const SOUNDS = Object.freeze([
   snd('overdrive-release', 'OVERDRIVE — THE RELEASE', 'freefall', 1.0, 4),
   snd('crumble', 'A FLOOR CRUMBLES', 'freefall', 0.9, 3),
   snd('crumble-backup', 'A FLOOR CRUMBLES (THE OTHER)', 'freefall', 0.9, 3),
+  // MAGMA B — THE MAGMA CORE (Grok-made, the owner's; `late`: fetched only once a run is deep — sfx.js#fetchLate — never at the game's start)
+  snd('seabed-crack', 'THE MAGMA CORE — THE CRUST CRACKS (FLOOR 250)', 'freefall', 1.0, 4, true, { late: true }),
+  snd('magma-rumble', 'THE MAGMA CORE — THE RUMBLE (HEAR THE HARBOR ONLY)', 'freefall', 0.55, 1, true, { late: true }),
 ]);
+/** MAGMA B — THE MAGMA RUMBLE: a BED from floor `from` on, ONLY in HEAR THE HARBOR (SOUND_TABLE 'music': the music off, the beds on) — never
+ *  with MUSIC ON, never ALL OFF. The file = the 12 s seamless loop with 1 s of its own wrap before + after (scripts/build-freefall-assets.py
+ *  magma): any 12 s window from `at` (± a decoder's lead-in) is seamless */
+export const MAGMA_BED = Object.freeze({ id: 'magma-rumble', from: 250, at: 1.0, loop: 12.0, max: 0.55, ease: 0.6 });
+/** PURE: does the rumble play? `row` = js/audio/sound-state.js#soundRow(settings) · the ball's floor · the run live + seen */
+export const magmaBedOn = (row, floor, live = true) => !!row && row.beds === true && row.music === false && live === true && floor >= MAGMA_BED.from;
 // F5C — THE MIX (docs/games/passes/freefall-f5c.md "THE … sounds.js#4
 export const DUCK = Object.freeze({ level: 0.5, inS: 0.25, outS: 0.9 });
 /** … the cues that duck it + how long it stays down from the cue's own start (ms) */
@@ -50,7 +59,7 @@ export function scaleRate(n) {
 // F3B — the breakthroughs' moments after their `area` event … sounds.js#7
 export const BREAK_HIT_S = 8 / 60, BOTTOM_HIT_S = 18 / 60;
 /** the floors whose arrival is a BREAKTHROUGH (its own sound takes the arrival's place) */
-export const BREAK_AT = Object.freeze({ skylight: 40, splash: 120, seabed: 200 });
+export const BREAK_AT = Object.freeze({ skylight: 40, splash: 120, seabed: 200, magma: 250 });
 /** FIREWORKS (a finish — the stage plays it; F5A: in both looks): softly, right after the seabed's hit */
 export const CUE_FIREWORKS = Object.freeze({ id: 'fireworks', delay: BOTTOM_HIT_S + 0.9 });
 // (ZERO GARBAGE — HIGH RISE's: every … sounds.js#14
@@ -62,6 +71,8 @@ const CUE = Object.freeze({
   // MAGMA A — the charge at … sounds.js#15
   odCharge: Object.freeze({ id: 'overdrive-charge' }), odRelease: Object.freeze({ id: 'overdrive-release', delay: 1 }),
   crumble: Object.freeze({ id: 'crumble' }), crumble2: Object.freeze({ id: 'crumble-backup' }), crackle: Object.freeze({ id: 'crumble', rate: 1.35, vol: 0.32 }),
+  crackle2: Object.freeze({ id: 'crumble', rate: 1.15, vol: 0.5 }),   // (MAGMA B — a 3-bounce floor's 2nd crack: louder, lower)
+  magma: Object.freeze({ id: 'seabed-crack', delay: BOTTOM_HIT_S }),   // (MAGMA B — THE BREAKTHROUGH: the crust cracks as the ball reaches floor 250)
 });
 // the note's eight cues (one a step of the scale), a little … sounds.js#9
 const CUE_NOTE = Object.freeze(SCALE_STEPS.map((_, i) => Object.freeze({ id: 'bounce', rate: scaleRate(i + 1), vol: 0.85 })));
@@ -70,7 +81,7 @@ export const CUE_NEW_BEST = Object.freeze({ id: 'new-best' });
 // THE TRIGGERS (PURE): one frame's engine … sounds.js#11
 export function cuesOf(events, late = false, out = [], from = 0) {
   out.length = 0;
-  let bed = false;
+  let bed = false, crust = false;
   for (let i = from; i < events.length; i++) {
     const e = events[i];
     if (e.e === 'out') { out.push(e.cause === 'dark' ? CUE.dark : CUE.crash); continue; }
@@ -80,7 +91,8 @@ export function cuesOf(events, late = false, out = [], from = 0) {
     else if (e.e === 'shatter') out.push(CUE.shatter);
     else if (e.e === 'od') { out.push(CUE.odCharge); out.push(CUE.odRelease); }
     else if (e.e === 'crumble') out.push(e.floor & 1 ? CUE.crumble2 : CUE.crumble);   // (floor after floor they alternate)
-    else if (e.e === 'crack') out.push(CUE.crackle);
+    else if (e.e === 'crack') out.push(e.n > 1 ? CUE.crackle2 : CUE.crackle);
+    else if (e.e === 'fall' && e.floor === BREAK_AT.magma && !crust) { crust = true; out.push(CUE.magma); if (!e.od) out.push(CUE.whoosh); }   // (MAGMA B: the crust's crack takes the arrival's place)
     else if (e.e === 'fall' && e.od) continue;   // (THE SLAM's floors: the release carries them)
     else if (e.e === 'fall') { out.push(CUE.whoosh); if (e.clean > 0) out.push(CUE_NOTE[e.clean > SCALE_STEPS.length ? SCALE_STEPS.length - 1 : e.clean - 1]); }
     else if (e.e === 'blaze') out.push(CUE.blaze);

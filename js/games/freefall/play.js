@@ -51,7 +51,7 @@ const myName = () => {
 // `?fx=0` no particles / fire / trails / sparks · `?wall=0` the shaft's wall a plain colour (its pass skipped) · `?ghosts=0` no rivals
 // drawn · `?smooth=0` the tower steps once a tick (the old way) · `?hud=0` (FIX C) no HTML layer over the canvas in play — with `?dpr=` + `?tier=` (as before) + `?fps=2` (the breakdown)
 const off = k => Q.get(k) === '0';
-const AB = Object.freeze({ bloom: !off('bloom'), fx: !off('fx'), wall: !off('wall'), ghosts: !off('ghosts'), smooth: !off('smooth'), hud: !off('hud') });
+const AB = Object.freeze({ bloom: !off('bloom'), fx: !off('fx'), wall: !off('wall'), ghosts: !off('ghosts'), smooth: !off('smooth'), hud: !off('hud'), crust: !off('crust') });   // (MAGMA B: `?crust=0` — THE CRUST's breakthrough not played: the run the same)
 
 // THE PAGE = THE STAGE (stage.js — the run loop, the scene, the HUD, the sounds) with the page's own pieces on (`page`): the SOUNDS
 // list, the note; YOUR BEST = this phone's (`ff:play:best`)

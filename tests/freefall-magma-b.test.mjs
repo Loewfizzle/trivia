@@ -207,3 +207,69 @@ test('THE CAP on magma2: the worst honest run (30:00, a move every tick it is al
   assert.ok(v.ok && v.floor === run.floor, JSON.stringify(v));
   console.log(`[magma2 cap] the worst magma2 run: ${run.lt.length} moves · floor ${run.floor} · ${run.ods} overdrives · ${run.crumbles || 0} crumbles · ${sh.n} chunks · longest ${sh.longest} characters (THE CAP: ${CLOCK.chunks} × ${CLOCK.chunkMax})`);
 });
+
+test('THE MAGMA RUMBLE plays ONLY in HEAR THE HARBOR (the music off, the beds on) from floor 250 — never MUSIC ON, never ALL OFF, never before 250 or off a live run', async () => {
+  const { magmaBedOn, MAGMA_BED, SOUNDS } = await import('../js/games/freefall/sounds.js');
+  const { SOUND_TABLE, soundRow } = await import('../js/audio/sound-state.js');
+  assert.equal(MAGMA_BED.from, 250);
+  assert.equal(magmaBedOn(SOUND_TABLE.music, 250), true, 'HEAR THE HARBOR, floor 250');
+  assert.equal(magmaBedOn(SOUND_TABLE.music, 400), true);
+  assert.equal(magmaBedOn(SOUND_TABLE.on, 300), false, 'never with MUSIC ON');
+  assert.equal(magmaBedOn(SOUND_TABLE.all, 300), false, 'never ALL OFF');
+  assert.equal(magmaBedOn(SOUND_TABLE.music, 249), false, 'not before the core');
+  assert.equal(magmaBedOn(SOUND_TABLE.music, 300, false), false, 'not off a live run (held, over, watching)');
+  assert.equal(magmaBedOn(soundRow({ musicOff: true }), 260), true); assert.equal(magmaBedOn(soundRow({ musicOff: true, sfxOff: true }), 260), false); assert.equal(magmaBedOn(soundRow({ muted: true }), 260), false); assert.equal(magmaBedOn(soundRow({}), 260), false);
+  // the two files are LATE (fetched once a run is deep — never at the game's start) and ship
+  assert.deepEqual(SOUNDS.filter(s => s.late).map(s => s.id), ['seabed-crack', 'magma-rumble']);
+  const sfx = readFileSync(new URL('../js/games/freefall/sfx.js', import.meta.url), 'utf8');
+  assert.match(sfx, /const EARLY = SOUNDS\.filter\(s => !s\.late\)/); assert.match(sfx, /export function fetchSounds\(list = EARLY\)/);
+  assert.match(sfx, /!pageQuiet\(\) && magmaBedOn\(soundRow\(settings\), floor, live === true\)/, 'a page that holds the music off itself never plays it');
+  assert.match(sfx, /src\.loopStart = MAGMA_BED\.at; src\.loopEnd = MAGMA_BED\.at \+ MAGMA_BED\.loop;/, 'the seamless 12 s window');
+});
+
+test('THE CUES: the crust\'s crack once as the ball reaches 250 (it takes the arrival\'s place) · a 3-bounce floor\'s 2nd crack is its own (louder, lower)', async () => {
+  const { cuesOf } = await import('../js/games/freefall/sounds.js');
+  const ids = ev => cuesOf(ev).map(c => c.id);
+  assert.deepEqual(ids([{ e: 'fall', floor: 250, clean: 0, t: 1 }]), ['seabed-crack', 'whoosh']);
+  assert.deepEqual(ids([{ e: 'fall', floor: 250, clean: 0, t: 1, od: 1 }]), ['seabed-crack'], 'a slam through 250: the crack, no whoosh');
+  assert.deepEqual(ids([{ e: 'fall', floor: 251, clean: 0, t: 1 }]), ['whoosh']);
+  const c1 = cuesOf([{ e: 'crack', floor: 260, t: 1, n: 1 }])[0], c2 = cuesOf([{ e: 'crack', floor: 260, t: 1, n: 2 }])[0], c0 = cuesOf([{ e: 'crack', floor: 260, t: 1 }])[0];
+  assert.ok(c2.vol > c1.vol && c2.rate < c1.rate && c0 === c1, 'the 2nd crack: louder + lower; a magma crack (no n) = the 1st');
+});
+
+test('THE BREAKTHROUGH + THE MAGMA CORE are a VIEW only: the engine\'s events never change (THE MAGMA CORE is no rules area) — the look never writes the run', () => {
+  const br = readFileSync(new URL('../js/games/freefall/breaks.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(br, /\brun\.[a-zA-Z_]+\s*(=(?!=)|\+\+|--|\+=|-=)/, 'breaks.js never writes the run');
+  assert.doesNotMatch(br, /from '\.\/engine\.js'|from '\.\/tuning\.js'/, 'the breakthroughs import no rules');
+  const lg = readFileSync(new URL('../js/games/freefall/logic.js', import.meta.url), 'utf8');
+  assert.match(lg, /export const areaIndex = floor => indexIn\(AREAS, floor\);/, 'the rules\' area index never holds THE MAGMA CORE');
+  assert.match(readFileSync(new URL('../js/games/freefall/engine.js', import.meta.url), 'utf8'), /import \{ areaIndex \} from '\.\/logic\.js';/);
+  // the shaders: the crumble's two crack stages + the dim veins (bright + wide + pulsing vs dim + thin)
+  const fx = readFileSync(new URL('../js/games/freefall/night-fx.js', import.meta.url), 'utf8'), dfx = readFileSync(new URL('../js/games/freefall/day-fx.js', import.meta.url), 'utf8');
+  assert.match(fx, /amb2 = step\(2\.5, vF\.z\)/); assert.match(dfx, /amb2 = step\(2\.5, vF\.z\)/);
+  assert.match(fx, /col = mix\(col, rimHue \* 0\.5, vein \* 0\.5 \* \(1\.0 - step\(1\.5, vF\.z\)\)\);/, 'the veins dim, under the cracks');
+  assert.match(fx, /float mg = step\(vW\.y, uMagY\) \* \(1\.0 - red\);/, 'obsidian never on red');
+});
+
+test('WHAT\'S NEW — THE KIT\'s sheet, reusable: seen PER GAME + UPDATE ID (a new id shows it once more), safe when storage fails; FREEFALL\'s: "UPDATED · DEC 17", OVERDRIVE only, its memory everywhere it is asked', async () => {
+  const { wnSeen, wnMark, wnMemory } = await import('../js/games/kit/whats-new.js');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
+  const S = mem();
+  assert.equal(wnSeen('freefall', 'magma-b', S), false);
+  assert.equal(wnMark('freefall', 'magma-b', S), true); assert.equal(wnSeen('freefall', 'magma-b', S), true);
+  assert.equal(wnSeen('freefall', 'magma-c', S), false, 'a NEW update id shows it once more');
+  assert.equal(wnSeen('sideways', 'magma-b', S), false, 'per GAME');
+  const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  assert.equal(wnSeen('freefall', 'x', broken), true, 'storage that fails = seen (never a sheet every visit)'); assert.equal(wnMark('freefall', 'x', broken), false);
+  assert.equal(wnSeen('freefall', 'x', null), true);
+  const M = wnMemory('freefall', 'magma-b', S); assert.equal(M.seen(), true);
+  const W = await import('../js/games/freefall/whatsnew.js');
+  assert.equal(W.WN_ID, 'magma-b'); assert.equal(W.WN_DATE, 'DEC 17');
+  const words = JSON.stringify(W.WN_LINES);
+  assert.match(words, /10 FLOORS/); assert.match(words, /5 FLOORS/); assert.doesNotMatch(words, /250|crumbl|magma|core/i, 'nothing of floor 250 / the core / the crumbling');
+  for (const f of ['js/games/freefall/view.js', 'js/games/freefall/daily-run.js']) assert.match(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /localStorage\.getItem\('ns:wn:freefall'\) === 'magma-b'/, `${f}: the memory is the kit's key + this update's id`);
+  assert.match(readFileSync(new URL('./integration/kit/puppeteer.mjs', import.meta.url), 'utf8'), /localStorage\.setItem\('ns:wn:freefall', 'magma-b'\)/, 'every test phone has seen it');
+  const src = readFileSync(new URL('../js/games/freefall/whatsnew.js', import.meta.url), 'utf8');
+  assert.match(src, /prefers-reduced-motion: reduce/); assert.match(src, /cancelAnimationFrame\(raf\)/); assert.match(src, /new ResizeObserver/);
+  assert.doesNotMatch(src.slice(src.indexOf('function draw')), /getBoundingClientRect|clientWidth|offsetWidth/, 'no layout read in the frame');
+});

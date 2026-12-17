@@ -55,9 +55,57 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | THE TWO REDS + THE CAP | Dec 16 2026 | `docs/games/passes/freefall-reds-cap.md` | the two intermittent e2e-freefall-match reds found + fixed at their causes (both the TEST's: S15's page clock set back with no real time passing · the test phones' ONE hand → THE COPYCAT) · THE CAP (D6): a NEW run's proof ≤ 8,000 chunks × 200 characters in the rules AND the judge, a run stored before CAP_AT read as before |
 | THE WAKE WITHOUT FRAMES | Dec 16 2026 | `docs/games/passes/freefall-wake.md` | a page ON SCREEN that gets no animation frame (THE LID PASS: a Chromebook's lid opened — ~20 s; an iPhone unlock) never moved the run: the run's step split from the picture (`stage.js#advance`), run by a TIMER while no frame comes + AT ONCE on the wake — the proof chunks, a slept run's OUT (S15), the end on the clock · `tests/integration/kit/frames.mjs` (the frame gate) · `freefall-play.mjs --wake` |
 | MAGMA A — OVERDRIVE + CRUMBLING FLOORS (the rules pass) | Dec 17 2026 | `docs/games/passes/freefall-magma-a.md` | the rule set `magma` (deep + OVERDRIVE + CRUMBLING) = RULES_DEFAULT at deploy · the daily on `deep` until MAGMA_DAILY_AT (Mon Dec 21, 4 am NY) · THE HOLD reads the player's OWN floors + bounces · the plasma charge, the arc-flash, the slam, the amber cracks, the crumble · the four sounds · WHAT'S NEW (OVERDRIVE) + HOW TO PLAY's line · Group 0: 30.7 KB of comments moved to THE CODE NOTES — MAGMA A |
+| MAGMA B — THE MAGMA CORE + THE 3-BOUNCE CRUMBLE + WHAT'S NEW UPGRADED | Dec 17 2026 | `docs/games/passes/freefall-magma-b.md` | the rule set `magma2` (= magma, the crumble on the 3rd bounce past 250) = RULES_DEFAULT; magma's golden runs (crumbles + overdrives) byte-identical · the daily: deep until MAGMA_DAILY_AT, then magma2 · THE MAGMA CORE from 250 (a VIEW area): Grok's walls, OBSIDIAN floors + dim veins, the lava's glow, rising embers, the crack stages · THE BREAKTHROUGH (THE CRUST) at 250 · THE MAGMA RUMBLE (HEAR THE HARBOR only) · WHAT'S NEW = THE KIT's reusable sheet + a live hero · Group 0: 14 KB of comments moved to THE CODE NOTES — MAGMA B |
 | THE TWO MATCH FIXES (in SIDEWAYS P5) | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | a match's rule set from an ALLOW-LIST (deep) + the host re-scores on the nodes' `rs` · Call the Winner: a refused row is OUT — "THE TWO MATCH FIXES" below |
 | FREEFALL CLOUD FIX | Dec 2 2026 | `docs/games/passes/freefall-cloud-fix.md` | the cloud /api job red since FREEFALL ENDLESS: two server.test fixtures built nodes naming no set (= an old phone's classic run, refused in a deep match) — they name `rs` now, as a phone does · the JAYWALK cases' `cv: 2` nodes, due red at v3 (Dec 3 09:00 UTC), move the v3 switch past themselves · no game code changed |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
+
+## MAGMA B — THE MAGMA CORE + THE 3-BOUNCE CRUMBLE + THE WHAT'S NEW UPGRADE (Dec 17 — `docs/games/passes/freefall-magma-b.md`; the owner: `docs/games/plan.md` "FREEFALL — MAGMA B")
+**A NEW RULE SET `magma2` = THE MAGMA ROW with THE 3-BOUNCE CRUMBLE, RULES_DEFAULT from the deploy** (solo, matches, the bots). `magma` is
+NEVER changed in place: THE MAGMA GOLDEN RUNS (`tests/fixtures/freefall-golden.json` `magma` — 48 runs: 4 bots + an overdrive HUNTER × solo /
+match / daily, holds too, crumbled runs + overdrives among them — written from the engine BEFORE `magma2` existed) replay byte for byte, as
+do MAGMA A's 72 classic + deep ones (`tests/freefall-magma-b.test.mjs`).
+- **THE 3-BOUNCE CRUMBLE (`tuning.js` magma2 `crumble: { from: 250, hits: 3 }` — the engine's own rule, no new code path):** past floor 250
+  a floor's 1st bounce = `crack { floor, n: 1 }` (BOLD AMBER cracks) · its 2nd = `crack { n: 2 }` (the view: MORE cracks, WIDER, BRIGHTER, a
+  faster pulse + a warmer wash — `vF.z` 3, `night-fx.js` / `day-fx.js` `amb2`; the sound: the crack louder + lower, `sounds.js` crackle2) ·
+  its 3rd = `crumble` → the floor passed, the BLIND drop (red below = OUT). `n` rides only on a row whose `hits` > 2 (magma's events unchanged).
+- **THE MATCH (`match.js#MAGMA2_MATCH_AT` = Fri Dec 18 2026 00:00 UTC — this pass's push + its deploy + a margin):** `magma2` for every new
+  match; a match whose FIRST GO came before it keeps `magma`; after it a phone still on the old deploy naming `magma` = its node refused
+  `rules` (MAGMA A's `deep` rule, the same way). A SOLO run on an old deploy names `magma` and is judged on `magma` (the table holds it).
+- **THE DAILY:** `legs.js#newTryRules` — `deep` until `MAGMA_DAILY_AT` (Mon Dec 21, 4 am NY), then RULES_DEFAULT = `magma2`; `magma` is
+  never a daily's set. `js/core/daily-points.js` untouched (its hash pinned in `tests/freefall-magma.test.mjs`). The 100 mark stays at 210.
+- **THE HOLD + THE COPYCAT + THE CAP on magma2:** 450 honest runs (4 bots + a human-paced overdrive hunter × solo / match / daily × 30): 0 held ·
+  6 honest rooms of 8: 0 copies · the worst magma2 run (30:00, a move every tick) = 62,061 moves, floor 5,743, 383 overdrives → 4,520
+  chunks × ≤ 43 characters (the cap 8,000 × 200). (The SUPERHUMAN hunter — always looking ahead, daring any gap a third of a turn off — can
+  cross the 40-in-a-row line, like THE PERFECT SCRIPT: it is a script's play, not a person's; MAGMA A's numbers held its 4 bots alone too.)
+- **THE MAGMA CORE (floor 250 on, endless, both looks) = a VIEW AREA (`logic.js#VIEW_AREAS` · `viewAreaIndex`):** the rules' areas
+  (`tuning.js#AREAS` — the engine's `area` events, `logic.js#areaIndex`) never hold it — no run's events change. Its arrival band "THE MAGMA
+  CORE / FLOOR 250" (THE TRENCH's lap at 241 kept), its own laps every 40 from 250 ("LAP 2 · FLOOR 290"), the HUD's area name, the end card's
+  words. WALLS: Grok's `ff-magma-night.png` / `-day.png` → `assets/freefall/walls/magma-<look>.webp` (1024², BOX, WebP q 80, the wrap + NO
+  BRIGHT RED checked — `build-freefall-assets.py --only=magma`), drawn LARGE (2 round the shaft, THE DEEP night wall's scale) + a slow heat
+  shimmer (the wall's u, no extra fetch). FLOORS: OBSIDIAN — `palettes.js#MAGMA_PALETTES` (near-black glass by night, smoky dark grey-brown by
+  day; the rim the lava's — amber · deep orange · gold · ember, a lap each) + a cool sheen + DIM, THIN amber veins (`uMagY`: every slice
+  under floor 250; never on red, under the cracks). RED stays the only red (shape + chevrons + pulse). THE LAVA's GLOW: the wall's glow from
+  below turns amber → orange and stronger (`mgW`); the deeper floors glow warm from below; by day the haze below is the lava's. EMBERS: the
+  motes' kind 4 (rising amber, its own night colour). The tiers trim the particles as before.
+- **THE BREAKTHROUGH at 250 = THE CRUST (`breaks.js` `mgSt` · `crustOn` · `crustOpen` — VIEW ONLY, once a run):** THE BOTTOM's OWN bed +
+  60 pieces, laid again under floor 250 once THE BOTTOM is gone (`bedMag`: the sand's light + relief on near-black BASALT, a net of LAVA
+  seams glowing through it — `break-fx.js` SAND's `uMag`), the mouth open round the tower (the floor under the ball always in sight). The
+  ball reaches floor 250 → it cracks open under it (the lava's flash, the cracks glow lava, the pieces fall into the chamber), embers +
+  sparks rise, floors 249 – 251 flash, a camera kick; `seabed-crack.mp3` (the cues: on the fall to 250, once — the arrival's sound's place).
+  A run that jumps past it (`?floor=`, a batch back from a hidden page) = it just happened. The test page's `?crust=0` = not played.
+- **THE MAGMA RUMBLE (`sfx.js#magma` · `sounds.js#MAGMA_BED` / `#magmaBedOn`):** a bed from floor 250 ONLY in HEAR THE HARBOR (SOUND_TABLE
+  `music`: the music off, the beds on) — never MUSIC ON, never ALL OFF, never while a page holds the music off itself (`pageQuiet`), never
+  held / over / watching; ONE voice of its own, an engine BED. The file: Grok's 12 s seamless loop with 1 s of its own wrap before + after
+  (mono 96k — any 12 s window from 1.0 s is seamless whatever a decoder's lead-in). `seabed-crack` + `magma-rumble` are LATE sounds
+  (`late: true`): fetched once a run reaches floor 200 (`sfx.js#fetchLate`), never at the game's start.
+- **WHAT'S NEW, UPGRADED = THE KIT's REUSABLE SHEET (`js/games/kit/whats-new.js` — docs/cartridge.md "WHAT'S NEW"; css/kit.css `gk-wn`):**
+  FREEFALL its first user (`whatsnew.js`): "UPDATED · DEC 17" (`WN_DATE`), "NEW: OVERDRIVE", three short lines (nothing of 250 / the core /
+  the crumbling), a HERO the game draws itself (Canvas 2D: the ball charging plasma blue → THE ARC-FLASH → the slam through 5 floors, their
+  shards → again, a 3 s loop at 60 fps; stopped when the sheet closes; ONE still frame under reduced motion; sized by a ResizeObserver).
+  Seen per game + update id: `ns:wn:freefall` = `WN_ID` 'magma-b' (MAGMA A's `ff:new:overdrive` no longer read — it shows once more).
+- **THE SPEED + THE NUMBERS:** the pass log (`freefall-magma-b.md`). **Tests:** `tests/freefall-magma-b.test.mjs` (13) ·
+  `node tests/integration/freefall-play.mjs "<chromium>" <dir> --magmab` (62 checks + the shots; `MAGMA_ONLY=look` · `perf`).
 
 ## MAGMA A — OVERDRIVE + CRUMBLING FLOORS (Dec 17 — `docs/games/passes/freefall-magma-a.md`; the owner: `docs/games/plan.md` "FREEFALL — MAGMA A")
 **A NEW RULE SET `magma` = THE DEEP ROW + OVERDRIVE + CRUMBLING, RULES_DEFAULT from the deploy** (solo, matches, the bots). `deep` and
@@ -1645,7 +1693,7 @@ The shared block went on for JAYWALK, HIGH RISE, PRISM DROP + OVERCLOCK; FREEFAL
 
 ## THE RULE-SET TABLE (`tuning.js` — HIGH RISE's `rules.js` pattern)
 Every rule number lives in ONE row per rule set — `RULE_SETS` (made by `makeRuleSet`, frozen, its derived `reach` + `hop` worked out).
-Two rows: **`classic`** (F1 … THE WRAP — every run before Dec 1) and **`deep`** (FREEFALL ENDLESS — every new run). A later tuning = a NEW
+Two rows: **`classic`** (F1 … THE WRAP — every run before Dec 1) and **`deep`** (FREEFALL ENDLESS — every new run). (MAGMA A + B: + **`magma`** · **`magma2`** — RULES_DEFAULT now `magma2`: "MAGMA B" above.) A later tuning = a NEW
 row; every run ever recorded still replays on the row it was played on. **`RULES_DEFAULT` = 'deep'** (what a new run names — the phone writes
 it in its proof node's `rs`; the daily's try gets it SERVER-written at its START) · **`RULES_LEGACY` = 'classic'** (what anything that names
 NO set is: `createRun` with no `rules`, the judge with none, a node / try without `rs` — an old run, for ever). The names by name

@@ -18,21 +18,30 @@ export const seedOf = (code, matchId, go) => `f${hashString(`${code}:${matchId}:
 export const tickOf = (ms, t0) => Math.round((ms - t0) * TICK_HZ / 1000) + 0;   // (+ 0: never a negative zero)
 
 // THE AREAS — by floor (pure, … logic.js#7
-export function areaIndex(floor) {
-  let k = 0;
-  for (let i = 1; i < AREAS.length; i++) if (floor >= AREAS[i].from) k = i;
-  return k;
-}
+// MAGMA B — THE MAGMA CORE (floor 250 on): a VIEW area only — the walls, the floors' look, the banner, the end card's words. The rules'
+// AREAS (tuning.js — the engine's `area` events) never hold it: no run's events change. VIEW_AREAS = the rules' + it.
+export const MAGMA_FROM = 250;
+export const VIEW_AREAS = Object.freeze([...AREAS, Object.freeze({ id: 'magma', from: MAGMA_FROM, name: 'THE MAGMA CORE' })]);
+const indexIn = (L, floor) => { let k = 0; for (let i = 1; i < L.length; i++) if (floor >= L[i].from) k = i; return k; };
+/** THE RULES' area of a floor (the engine's `area` events — tuning.js#AREAS: never THE MAGMA CORE) */
+export const areaIndex = floor => indexIn(AREAS, floor);
+/** the VIEW's area of a floor (VIEW_AREAS: THE MAGMA CORE from 250 — the walls, the palettes, the banners, the words) */
+export const viewAreaIndex = floor => indexIn(VIEW_AREAS, floor);
 export function areaOf(floor) {
-  const k = areaIndex(floor), A = AREAS[k];
-  return { id: A.id, name: A.name, from: A.from, index: k, lap: A.id === 'trench' ? Math.floor((floor - A.from) / GEN.lap.every) + 1 : 0 };
+  const k = viewAreaIndex(floor), A = VIEW_AREAS[k];
+  return { id: A.id, name: A.name, from: A.from, index: k, lap: k >= 6 ? Math.floor((floor - A.from) / GEN.lap.every) + 1 : 0 };
 }
 
 // THE ARRIVALS (F3 — the banners): the floor the NEXT area … logic.js#4
 export function nextArrival(floor) {
-  for (let i = 0; i < AREAS.length; i++) if (AREAS[i].from > floor) return AREAS[i].from;
-  const T = AREAS[AREAS.length - 1].from, L = GEN.lap.every;
-  return T + (Math.floor((floor - T) / L) + 1) * L;
+  // (MAGMA B: THE TRENCH's laps run to THE MAGMA CORE at 250 — which then laps on its own, every 40 from 250)
+  const L = GEN.lap.every;
+  for (let i = 0; i < VIEW_AREAS.length; i++) {
+    const A = VIEW_AREAS[i], end = i + 1 < VIEW_AREAS.length ? VIEW_AREAS[i + 1].from : Infinity;
+    if (A.from > floor) return A.from;
+    if (i >= 6 && floor < end) { const n = A.from + (Math.floor((floor - A.from) / L) + 1) * L; return n < end ? n : end; }
+  }
+  return floor + 1;
 }
 /** is `floor` an arrival — an area's first floor, a trench lap's first floor? */
 export const isArrival = floor => Number.isSafeInteger(floor) && floor > 0 && nextArrival(floor - 1) === floor;

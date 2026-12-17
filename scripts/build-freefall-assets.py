@@ -2,7 +2,7 @@
 """FREEFALL F2 + F3 — THE FILES IN (docs/freefall.md "THE ASSETS"): COPIES the owner's delivered files into the repo, small. The originals
 (Downloads\\grok\\freefall\\ by default) are only READ — never moved, renamed or edited. HIGH RISE's pattern (build-highrise-assets.py).
 
-    python -P -E scripts/build-freefall-assets.py [source folder] [--only=walls,sfx,fx,title,sky,roof,break,grain]
+    python -P -E scripts/build-freefall-assets.py [source folder] [--only=walls,sfx,fx,title,sky,roof,break,grain,magma]
     (-P -E: nothing is imported from the script's folder / the working folder / the environment; numpy lives in the user's site-packages,
      which -I would hide)
 
@@ -457,6 +457,51 @@ if want('roof'):
     print('THE ROOF BELOW'); roof()
 if want('break'):
     print('THE BREAKTHROUGHS (the textures)'); breaks()
+
+
+MAGMA_PAD = 1.0   # (s: the rumble's wrap padding a side — any 12 s window inside [0, 2 · pad] of the file is the seamless loop)
+
+
+def magma():
+    """MAGMA B — THE MAGMA CORE (Grok-made, Ben-approved, no credit needed; `Downloads\\grok\\freefall\\magma\\` is only READ):
+    ff-magma-night.png / ff-magma-day.png → assets/freefall/walls/magma-<look>.webp (the deep walls' size + settings: 1024², BOX, WebP q 80,
+    the wrap checked) · seabed-crack.mp3 → audio/freefall/ (a byte copy) · magma-rumble-loop.wav (the seamless 12 s loop, 24-bit) →
+    audio/freefall/magma-rumble.mp3: the loop with MAGMA_PAD s of its own wrap before + after (the last second · the loop · the first second),
+    mono 96 kbps, no ID3 — so ANY 12 s window from MAGMA_PAD (± an MP3 decoder's own lead-in) is the seamless loop (sounds.js#MAGMA_BED)."""
+    src = os.path.join(SRC, 'magma')
+    for look in LOOKS:
+        im = Image.open(os.path.join(src, f'ff-magma-{look}.png')).convert('RGB')
+        assert im.size == (2048, 2048), (look, im.size)
+        small = im.resize((WALL_PX, WALL_PX), Image.BOX)
+        out = os.path.join(OUT_W, f'magma-{look}.webp')
+        small.save(out, 'WEBP', quality=80, method=6)
+        back = Image.open(out).convert('RGB')
+        lr, tb, ix, iy = seam(back)
+        a = np.asarray(back.convert('HSV'), np.float32)
+        hue, sat, val = a[..., 0] * 360 / 255, a[..., 1] / 255, a[..., 2] / 255   # (BRIGHT red = the danger colour; the encode leaves a few dim browns at hue < 15)
+        red = int((((hue < 15) | (hue >= 340)) & (sat > 0.5) & (val > 0.5)).sum())
+        print(f'  magma/ff-magma-{look}.png → {os.path.relpath(out, ROOT)}  {kb(out)}  mean luminance {np.asarray(back.convert("L"), np.float32).mean():.0f}'
+              f'  seam left|right {lr:.1f} (inside {ix:.1f}) · top|bottom {tb:.1f} (inside {iy:.1f}) · danger-red pixels {red}')
+        assert lr < 2.5 * ix + 4 and tb < 2.5 * iy + 4, f'magma-{look}: the wall no longer wraps'
+        assert red == 0, f'magma-{look}: RED is the danger colour only'
+    import shutil, subprocess, wave
+    out = os.path.join(OUT_A, 'seabed-crack.mp3')
+    shutil.copyfile(os.path.join(src, 'seabed-crack.mp3'), out)
+    print(f'  magma/seabed-crack.mp3 → {os.path.relpath(out, ROOT)}  {kb(out)} (a byte copy)')
+    import imageio_ffmpeg
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    raw = subprocess.run([ff, '-v', 'error', '-i', os.path.join(src, 'magma-rumble-loop.wav'), '-f', 'f32le', '-ac', '1', '-ar', '44100', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32)
+    n, pad = len(x), int(MAGMA_PAD * 44100)
+    assert abs(n / 44100 - 12.0) < 0.01, n
+    y = np.concatenate([x[n - pad:], x, x[:pad]]).astype(np.float32)
+    out = os.path.join(OUT_A, 'magma-rumble.mp3')
+    subprocess.run([ff, '-v', 'error', '-y', '-f', 'f32le', '-ar', '44100', '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', '-id3v2_version', '0', '-write_xing', '1', out], input=y.tobytes(), check=True)
+    print(f'  magma/magma-rumble-loop.wav (12.0 s) → {os.path.relpath(out, ROOT)}  {kb(out)}  ({len(y) / 44100:.1f} s: {MAGMA_PAD} s of its wrap a side, mono 96k)')
+
+
+if want('magma'):
+    print('THE MAGMA CORE (MAGMA B)'); magma()
 
 
 def grain():

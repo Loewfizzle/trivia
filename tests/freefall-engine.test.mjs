@@ -74,7 +74,7 @@ test('THE NUMBERS: 60 ticks a second · one turn = 4096 units, 12 slices · MAX 
   assert.throws(() => createRun({ seed: 'a', rules: 'nope' }), /unknown rule set/);
   assert.throws(() => createRun({ seed: 'a', rules: { ...C } }), /unknown rule set/, 'a look-alike object is not a rule set');
   assert.equal(ruleSet('classic'), C); assert.equal(ruleSet('constructor'), null); assert.equal(ruleSet('CLASSIC'), null); assert.equal(ruleSet(null), null);
-  assert.equal(RULES_DEFAULT, 'magma'); assert.equal(RULES_LEGACY, 'classic'); assert.ok(isRuleRow(C) && !isRuleRow({ ...C }) && !isRuleRow(null));
+  assert.equal(RULES_DEFAULT, 'magma2'); assert.equal(RULES_LEGACY, 'classic'); assert.ok(isRuleRow(C) && !isRuleRow({ ...C }) && !isRuleRow(null));
   assert.equal(createRun({ seed: 'a' }).rules, 'classic');
 });
 
@@ -570,8 +570,9 @@ test('THE RESULT + THE FEATS + THE AREAS + THE RANKING + THE WORDS + THE SEED', 
   assert.deepEqual(FEAT_NAMES, { reachedHarbor: 'SPLASHDOWN', terminal: 'TERMINAL VELOCITY', reachedBottom: 'ROCK BOTTOM' });
   assert.deepEqual(END_WORDS, { red: 'HIT THE RED', dark: 'THE LIGHTS WENT OUT', made: 'THE BOTTOM', cap: 'OFF THE CHARTS' });
   // THE AREAS
-  assert.deepEqual([0, 39, 40, 79, 80, 119, 120, 159, 160, 199, 200, 201, 240, 241, 281].map(f => areaOf(f).id), ['rooftop', 'rooftop', 'offices', 'offices', 'speakeasy', 'speakeasy', 'harbor', 'harbor', 'deep', 'deep', 'bottom', 'trench', 'trench', 'trench', 'trench']);
-  assert.deepEqual([areaOf(201).lap, areaOf(240).lap, areaOf(241).lap, areaOf(281).lap, areaOf(199).lap], [1, 1, 2, 3, 0]);
+  assert.deepEqual([0, 39, 40, 79, 80, 119, 120, 159, 160, 199, 200, 201, 240, 241, 249, 250, 281].map(f => areaOf(f).id), ['rooftop', 'rooftop', 'offices', 'offices', 'speakeasy', 'speakeasy', 'harbor', 'harbor', 'deep', 'deep', 'bottom', 'trench', 'trench', 'trench', 'trench', 'magma', 'magma']);   // (MAGMA B: THE MAGMA CORE from 250 — a VIEW area: the rules' areaIndex never has it)
+  assert.deepEqual([249, 250, 400].map(areaIndex), [6, 6, 6], 'the rules\' areas: THE TRENCH goes on (no run\'s events change)');
+  assert.deepEqual([areaOf(201).lap, areaOf(240).lap, areaOf(241).lap, areaOf(249).lap, areaOf(250).lap, areaOf(289).lap, areaOf(290).lap, areaOf(199).lap], [1, 1, 2, 2, 1, 1, 2, 0]);   // (MAGMA B: THE MAGMA CORE's own laps from 250)
   assert.deepEqual(areaOf(130), { id: 'harbor', name: 'UNDER THE HARBOR', from: 120, index: 3, lap: 0 });
   assert.equal(areaIndex(-5), 0);
   // THE RANKING (F5C — THE TIE-BREAK): floors → the earlier tick that floor was reached → more blazes → a draw (a shared place)

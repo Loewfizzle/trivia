@@ -7,7 +7,7 @@ import { SOUNDS, fetchSounds, decode, play, stopAll } from './sfx.js';
 import { SCALE_STEPS, scaleRate } from './sounds.js';
 
 export function openAudition({ press, onClose = null } = {}) {
-  fetchSounds(); Promise.resolve(decode()).catch(() => {});
+  fetchSounds(SOUNDS); Promise.resolve(decode()).catch(() => {});   // (MAGMA B: the list plays every sound — the late two too)
   let climb = 0;
   const stopClimb = () => { clearTimeout(climb); climb = 0; };
   const tube = (label, fn) => press(h('button.btn.btn-ghost.btn-sm.ff-au-play', { type: 'button' }, h('span', label)), fn);

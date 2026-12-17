@@ -1,11 +1,11 @@
 // FREEFALL — THE STAGE (F2 — docs/freefall.md "THE TEST … stage.js#1
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { TICK_MS, TURN, SLICES, BALL, SAFE, GAP, RED, MODES, MODE_IDS, MAX_SPIN, SEED_MAX, FIRST, AREAS, RULES_DEFAULT, ruleSet } from './tuning.js';
+import { TICK_MS, TURN, SLICES, BALL, SAFE, GAP, RED, MODES, MODE_IDS, MAX_SPIN, SEED_MAX, FIRST, RULES_DEFAULT, ruleSet } from './tuning.js';
 import { createRun, stepTo, turn, setAngle, hold, isOver, resultOf, logOf, darkGap, floorNow } from './engine.js';
 import { sliceStart, sliceUnder, kindAtTick, wrap, angDiff, floorInto } from './tower-gen.js';
 import { replay, judgeRun, isHold } from './replay.js';
-import { endWords, tickOf, areaOf, nextArrival, isArrival, arrivalWords } from './logic.js';
+import { endWords, tickOf, areaOf, nextArrival, isArrival, arrivalWords, VIEW_AREAS } from './logic.js';
 import { cleanBest, bestLine, crossedBest, nextBest } from './best.js';
 import { CUE_NEW_BEST, CUE_FIREWORKS, BREAK_AT, BREAK_HIT_S, BOTTOM_HIT_S, DUCK_MS } from './sounds.js';
 import { createTiers } from '../kit/tiers.js';
@@ -22,7 +22,8 @@ import { keepShot, shotFor, lastShot, shotMs, ballAt, shotCrop, SHOT_BOX, stagin
 // the wall behind the top of the screen is the area's of this … stage.js#2
 const INK_LAG = 5;
 /** THE TRENCH's first floor: past it an arrival is a LAP's first floor (241 · 281 · …) */
-const LAP0 = 201;
+const LAP0 = 201, LATE_SFX_AT = 200;
+let lateSfx = false;
 export const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a); return [...a].map(x => x.toString(36)).join(''); };
 /** the end card comes this long after EVERY end (the ball's last moment is seen) */
 export const END_HOLD_MS = 700;
@@ -111,7 +112,7 @@ export function createStage(app0, o = {}) {
   const hud = h('div.ff-hud', num, call, warn); // stage#12
   // THE ARRIVAL BANNERS (banner.js): a band across the foot of … stage.js#13
   // FIX D — THE GL HUD (hudgl.js): every piece on screen in a fall is drawn IN the 3D picture; these nodes are its hidden sources
-  const HP = {}, HO = { reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, kinds: [['BLAZE!', 'is-blaze'], ['SMASH!', 'is-blaze'], ['CLOSE CALL', 'is-teal'], ['NEW BEST', 'is-gold'], ['7…', 'is-od'], ['8…', 'is-od'], ['9…', 'is-od'], ['OVERDRIVE!', 'is-od']], pop: null, areas: [...new Set(AREAS.map(a => a.name))].map(n => [n, false]).concat([[BOTTOM_WORDS, true]]) }, H = createHud(HP, HO);
+  const HP = {}, HO = { reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, kinds: [['BLAZE!', 'is-blaze'], ['SMASH!', 'is-blaze'], ['CLOSE CALL', 'is-teal'], ['NEW BEST', 'is-gold'], ['7…', 'is-od'], ['8…', 'is-od'], ['9…', 'is-od'], ['OVERDRIVE!', 'is-od']], pop: null, areas: [...new Set(VIEW_AREAS.map(a => a.name))].map(n => [n, false]).concat([[BOTTOM_WORDS, true]]) }, H = createHud(HP, HO);
   const BNR = createBanner(H);
   // F4B — THE MATCH's HUD (matchhud.js): 3 · 2 · 1 + the names, … stage.js#14
   const MH = createMatchHud({ busy: () => BNR.showing(), hud: H });
@@ -645,6 +646,7 @@ export function createStage(app0, o = {}) {
   function moments(from, to, now, late) {
     for (let i = from; i < to; i++) {
       const e = ev[i];
+      if (e.e === 'fall' && e.floor >= LATE_SFX_AT && !lateSfx && snd && snd.fetchLate) { lateSfx = true; snd.fetchLate(); }   // (MAGMA B: THE MAGMA CORE's two sounds — fetched once a run is deep, never at the start)
       if (late) continue;
       if (e.e === 'blaze') say('BLAZE!', 'is-blaze', 2, 900, now);
       else if (e.e === 'shatter') say('SMASH!', 'is-blaze', 2, 800, now);
@@ -879,6 +881,7 @@ export function createStage(app0, o = {}) {
     if (R0.floor !== hudFloor) hudFloorNow(R0);
     const overD = isOver(R0), gap = overD ? 9 : darkGap(R0);
     if (gap !== hudGap) hudDarkNow(gap, overD);
+    if (snd && snd.magma) snd.magma(R0.floor, t0 != null && !overD && !held && !watchUid && !spect);   // (MAGMA B — THE MAGMA RUMBLE: a bed from 250, HEAR THE HARBOR only — sounds.js#magmaBedOn)
     hudFrame(now);
     const wd = BRK ? performance.now() : 0;
     view.veil(HUD0 ? 0 : vDark, !HUD0 && (stage.classList.contains('is-live') || stage.classList.contains('is-starting')), hudInk);   // (FIX C — THE VEIL)

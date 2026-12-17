@@ -97,7 +97,7 @@ test('THE CARD\'s WORDS — from the run\'s PUBLIC numbers only: the cause (the 
   // the floors + the singular · the deepest area by floor (logic.js#areaOf — every area's first floor)
   assert.equal(H.ffRunCard({ floor: 1 }).bigUnit, 'FLOOR'); assert.equal(H.ffRunCard({ floor: 0 }).big, '0'); assert.equal(H.ffRunCard({ floor: 0 }).blazes, '', 'F5B: 0 BLAZES never shows'); assert.equal(H.ffRunCard({ floor: 9, blazes: 1 }).blazes, '1 BLAZE'); assert.equal(H.ffRunCard({ floor: -4.2, blazes: 'x' }).big, '0');
   for (const A of AREAS) assert.equal(H.ffRunCard({ floor: A.from }).area, A.name, `floor ${A.from} → ${A.name}`);
-  assert.equal(H.ffRunCard({ floor: 39 }).area, 'THE ROOFTOP'); assert.equal(H.ffRunCard({ floor: 159 }).area, 'UNDER THE HARBOR'); assert.equal(H.ffRunCard({ floor: 612 }).area, 'THE TRENCH');
+  assert.equal(H.ffRunCard({ floor: 39 }).area, 'THE ROOFTOP'); assert.equal(H.ffRunCard({ floor: 159 }).area, 'UNDER THE HARBOR'); assert.equal(H.ffRunCard({ floor: 249 }).area, 'THE TRENCH'); assert.equal(H.ffRunCard({ floor: 612 }).area, 'THE MAGMA CORE');   // (MAGMA B)
   // THE MODE LINE
   assert.equal(H.modeLine({ mode: 'solo' }), 'SOLO'); assert.equal(H.modeLine({ mode: 'match', place: 2, of: 4 }), 'MATCH · 2ND OF 4'); assert.equal(H.modeLine({ mode: 'match' }), 'MATCH', 'no place yet'); assert.equal(H.modeLine({ mode: 'match', place: 1, of: 1 }), 'MATCH'); assert.equal(H.modeLine({ mode: 'daily' }), 'DAILY'); assert.equal(H.modeLine(), 'SOLO');
   assert.deepEqual([1, 2, 3, 4, 8, 11, 12, 13, 21, 22, 23, 101, 111].map(H.ordinal), ['1ST', '2ND', '3RD', '4TH', '8TH', '11TH', '12TH', '13TH', '21ST', '22ND', '23RD', '101ST', '111TH']);

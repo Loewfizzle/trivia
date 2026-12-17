@@ -15,5 +15,13 @@ export const TRENCH_PALETTES = Object.freeze([
   Object.freeze({ a: 0x6229a0, b: 0x481f80, rim: 0xff5ce0, day: 0xd68cea, dayRim: 0xd65cee }),   // magenta
   Object.freeze({ a: 0x1a6878, b: 0x145262, rim: 0x5dffc0, day: 0x86e2c2, dayRim: 0x35e0aa }),   // mint
 ]);
+/** MAGMA B — THE MAGMA CORE (floor 250 on) = OBSIDIAN: black glass (the body near-black by night, a smoky dark grey-brown by day), its RIM
+ *  the lava's — and a lap (40 floors) each the heat shifts: amber · deep orange · gold · ember (never red: red is danger only) */
+export const MAGMA_PALETTES = Object.freeze([
+  Object.freeze({ a: 0x1a1210, b: 0x0e0a0c, rim: 0xffa630, day: 0x3c302c, dayRim: 0xffa21e }),   // amber
+  Object.freeze({ a: 0x1c100c, b: 0x100908, rim: 0xff8a1c, day: 0x40302a, dayRim: 0xff8c14 }),   // deep orange
+  Object.freeze({ a: 0x1a1408, b: 0x0e0b06, rim: 0xffc640, day: 0x3e3428, dayRim: 0xf2b42a }),   // gold
+  Object.freeze({ a: 0x160e12, b: 0x0c080c, rim: 0xff9a4a, day: 0x3a2e30, dayRim: 0xf89448 }),   // ember (a touch of violet in the glass)
+]);
 // the areas whose floors are GOLD (tuning.js#AREAS' index): … palettes.js#4
 export const GOLD_AREAS = Object.freeze([2]);

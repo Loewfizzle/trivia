@@ -6,7 +6,9 @@
 // ZERO GARBAGE: a sound that starts makes ONE thing — its buffer source; its voice is one of a pool made once.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, SOUND_FILES, VOICES, BOUNCE_VARY_DB, admitSlot, cuesOf } from './sounds.js';
+import { SOUNDS, SOUND_FILES, VOICES, BOUNCE_VARY_DB, MAGMA_BED, admitSlot, cuesOf, magmaBedOn } from './sounds.js';
+import { settings, pageQuiet } from '../../audio/settings.js';
+import { soundRow } from '../../audio/sound-state.js';
 export { SOUNDS, cuesOf };
 
 const DIR = new URL('../../../audio/', import.meta.url);
@@ -44,7 +46,10 @@ let workAt = 0;                        // the last time the sounds did one-off w
 export const lastWork = () => workAt;
 
 /** fetch the bytes now (no AudioContext needed) — every file of the table by default (nine small MP3s) */
-export function fetchSounds(list = SOUNDS) {
+const EARLY = SOUNDS.filter(s => !s.late), LATE = SOUNDS.filter(s => s.late);
+/** MAGMA B: THE MAGMA CORE's two (`late` — sounds.js): fetched once a run is deep (the stage), decoded at once when the sound is unlocked */
+export function fetchLate() { fetchSounds(LATE); try { if (isUnlocked()) decode().catch(() => {}); } catch { /* at the unlock, then */ } }
+export function fetchSounds(list = EARLY) {
   for (const s of list) {
     const k = keyOf(s);
     if (bytes.has(k)) continue;
@@ -187,8 +192,33 @@ export function rumble(level) {
 }
 /** the rumble's level now (0 = silent) — the checks */
 export const rumbling = () => { try { return rum ? rum.g.gain.value : 0; } catch { return 0; } };
+// MAGMA B — THE MAGMA RUMBLE (sounds.js#MAGMA_BED · #magmaBedOn): a quiet volcanic bed from floor 250, ONLY in HEAR THE HARBOR (the music off,
+// the beds on) — never MUSIC ON, never ALL OFF; ONE voice of its own (outside the pool), a BED of the engine's (leaving the page stops it at
+// once; the stage asks again every frame). Its loop = the file's 12 s window from MAGMA_BED.at (the file carries 1 s of its own wrap a side).
+let mg = null, mgBed = null;
+export function magma(floor, live) {
+  try {
+    const ctx = getContext(), on = !!ctx && isUnlocked() && !pageQuiet() && magmaBedOn(soundRow(settings), floor, live === true);   // (a page that holds the music off itself hides the player's own choice: no rumble then)
+    if (mg && (!on || mg.ctx !== ctx)) {
+      const m = mg; mg = null;
+      try { m.g.gain.setTargetAtTime(0, m.ctx.currentTime, 0.2); m.src.stop(m.ctx.currentTime + 1); } catch { /* it is gone already */ }
+    }
+    if (!on || mg) return !!mg;
+    const buf = bufs.get(keyOf(BY[MAGMA_BED.id]));
+    if (!buf || bufCtx !== ctx) return false;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; src.loop = true; src.loopStart = MAGMA_BED.at; src.loopEnd = MAGMA_BED.at + MAGMA_BED.loop;
+    g.gain.value = 0; src.connect(g); g.connect(out(ctx)); src.start(0, MAGMA_BED.at);
+    g.gain.setTargetAtTime(MAGMA_BED.max, ctx.currentTime, MAGMA_BED.ease);
+    mg = { src, g, ctx };
+    if (!mgBed && globalThis.__nsAudioBeds) mgBed = globalThis.__nsAudioBeds({ pause() { magma(0, false); }, resume() {} });
+    return true;
+  } catch { return false; }
+}
+/** the magma rumble's level now (0 = silent) — the checks */
+export const magmaLevel = () => { try { return mg ? mg.g.gain.value : 0; } catch { return 0; } };
 /** silence everything still sounding (the sheet closing, the page leaving) */
-export function stopAll() { for (let i = 0; i < POOL; i++) endVoice(slots[i]); rumble(0); }
+export function stopAll() { for (let i = 0; i < POOL; i++) endVoice(slots[i]); rumble(0); magma(0, false); }
 /** the test hooks: what started on the audio context · what was asked for · the voices sounding */
 export const played = () => ringOut(log, logN, l => ({ id: l.id, rate: l.rate, gain: l.gain }));
 export const wanted = () => ringOut(asked, askedN, q => ({ id: q.id, rate: q.rate, delay: q.delay }));

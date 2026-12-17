@@ -61,7 +61,7 @@ const unpark = () => { if (!parked) return null; clearTimeout(parked.t); const p
 const park = S => { if (parked) { clearTimeout(parked.t); parked.S.destroy(); } S.el.remove(); parked = { S, t: setTimeout(() => { if (parked && parked.S === S) { parked = null; S.destroy(); } }, 2500) }; };
 const lookNow = () => (typeof document !== 'undefined' && document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
 const drv = {
-  whatsNew: { seen: () => { try { return localStorage.getItem('ff:new:overdrive') === '1'; } catch { return true; } }, mark: () => { try { localStorage.setItem('ff:new:overdrive', '1'); } catch { /* fine */ } } },   // view.js#76
+  whatsNew: { seen: () => { try { return localStorage.getItem('ns:wn:freefall') === 'magma-b'; } catch { return true; } }, mark: () => { try { localStorage.setItem('ns:wn:freefall', 'magma-b'); } catch { /* fine */ } } },   // view.js#76
   hook: TEST ? '__ffStage' : '',
   lookNow,
   lookLock: () => (cur && cur.lookLock ? cur.lookLock() : null),

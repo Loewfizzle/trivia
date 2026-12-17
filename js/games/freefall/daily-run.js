@@ -291,7 +291,7 @@ export function createView() {
         if (gone) return;
         const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
         S = M.createStage(stageEl, {
-          mode: 'daily', heldWait: true, whatsNew: { seen: () => { try { return localStorage.getItem('ff:new:overdrive') === '1'; } catch { return true; } }, mark: () => { try { localStorage.setItem('ff:new:overdrive', '1'); } catch { /* fine */ } } },   // (MAGMA A — WHAT'S NEW, once a phone)
+          mode: 'daily', heldWait: true, whatsNew: { seen: () => { try { return localStorage.getItem('ns:wn:freefall') === 'magma-b'; } catch { return true; } }, mark: () => { try { localStorage.setItem('ns:wn:freefall', 'magma-b'); } catch { /* fine */ } } },   // (WHAT'S NEW, once a phone an update — the kit's key `ns:wn:<game>` = the update's id: whatsnew.js#WN_ID; MAGMA B's)
           hook: TEST ? '__ffDaily' : '', lookNow, best: { read: () => 0, write() {} },
           go, onFrame: frame, onOver: over, onEnd: ended, onHide,
         });

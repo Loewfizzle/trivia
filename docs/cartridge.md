@@ -368,6 +368,16 @@ word, avg: true }` (THE CONTRACT's optional table — `games/contract.js`). `ui/
   - **The look preview** now takes `?game=freefall` too (its stage + endLogo header) and a match's XP (`&noxp=1` = none); `__ebEnd()` adds `fxp`
     (the footer line), `rh` (the row height) and `free` (the room between the block and the foot).
 
+## WHAT'S NEW — THE KIT's ONE-TIME "WHAT CHANGED" SHEET (FREEFALL MAGMA B, Dec 17 — `js/games/kit/whats-new.js`, prefix `gk-wn`; css/kit.css)
+REUSABLE: `openWhatsNew({ game, date, title, lines, hero, onClose })` — the kicker "UPDATED · <date>" (the game's constant), the title,
+short lines (a string or parts: strings + `{ b: 'BOLD' }`; 17 px and up — read unzoomed at a real iPhone's size), an optional HERO
+(`hero(box)` draws a live picture into a fixed-height box and returns its stop(), called once when the sheet closes — a loop never runs
+behind a closed sheet; the game owns reduced motion: one still frame), ONE pink GOT IT (THE SHEET + the .btn markup — a test page never takes
+ui/components.js). SEEN PER GAME + UPDATE ID: `ns:wn:<game>` holds the last update id this phone saw (`wnSeen` · `wnMark` · `wnMemory(game,
+id)` = a caller's `{ seen, mark }`); a NEW id shows it once more; storage that fails = SEEN (never a sheet at every visit), never a throw.
+A LAZY chunk with its game's own module (FREEFALL: `whatsnew.js`, opened by the stage at a calm moment — never in a match, never mid-run).
+Every test browser has seen FREEFALL's (`tests/integration/kit/puppeteer.mjs`). The next game's update: its own `whatsnew.js` + an id.
+
 ## THE PODIUM FRAME's rules for a body (FRIENDS B, Nov 8)
 - **The list from 4th (B4):** the frame's results list starts at 4th — the body (a `finalScene` or the console's own podium) already shows 1st–3rd. A
   body that shows NO podium says so with `el.dataset.podium = 'none'` (OVERCLOCK's NOBODY SCORED) → the whole list; a body that shows EVERY place

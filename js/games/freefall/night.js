@@ -1,9 +1,9 @@
 // FREEFALL — THE SCENE: THE NIGHT LOOK (F2) + THE DAY LOOK … night.js#1
 import * as THREE from 'three';
-import { TURN, SLICES, AREAS, FIRST, FALL, RULE_SETS, RULES_DEFAULT, movePaceAt } from './tuning.js';
+import { TURN, SLICES, FIRST, FALL, RULE_SETS, RULES_DEFAULT, movePaceAt } from './tuning.js';
 import { floorInto, sliceStart, sliceUnder, moversAt } from './tower-gen.js';
-import { areaIndex } from './logic.js';
-import { PALETTES, TRENCH_PALETTES, GOLD_AREAS } from './palettes.js';
+import { viewAreaIndex as areaIndex, VIEW_AREAS as AREAS, MAGMA_FROM } from './logic.js';
+import { PALETTES, TRENCH_PALETTES, MAGMA_PALETTES, GOLD_AREAS } from './palettes.js';
 import { WALL_V, WALL_F, SKY_V, SKY_F, COPY_V, COPY_F, SLICE_V, SLICE_F, PILLAR_V, PILLAR_F, BALL_V, BALL_F, LIGHT_V, LIGHT_F, SHARD_V, SHARD_F, SPARK_V, SPARK_F, TAPE_V, TAPE_F, FLAME_V, FLAME_F, RIBBON_V, RIBBON_F, createBloom } from './night-fx.js';
 import { MOTE_V, MOTE_F } from './day-fx.js';
 import { createBreaks, SKYLIGHT, BREAK_FLOORS } from './breaks.js';
@@ -35,28 +35,31 @@ export const FLAMES = 96, FLAME_RATE = Object.freeze([46, 84, 128]), EMBER_RATE 
 // a flame's longest life in seconds … night.js#71
 export const FLAME_LIFE = 0.82;
 /** the wall of each area (tuning.js#AREAS, in order): null = the open sky (THE ROOFTOP) */
-export const WALLS = Object.freeze([null, 'offices', 'speakeasy', 'harbor', 'deep', 'deep', 'deep']);
+export const WALLS = Object.freeze([null, 'offices', 'speakeasy', 'harbor', 'deep', 'deep', 'deep', 'magma']);   // (MAGMA B: + THE MAGMA CORE — logic.js#VIEW_AREAS)
 // an area's numbers by look (tuning.js#AREAS' … night.js#72
 const DEEP_N = [1.25, 1.25, 1.4, 0, 0, 0, 0, 0, 0, 0, 0, 2], DEEP_D = [0.9, 1.0, 1.5, 0.004, 0.012, 0.05, 0.006, 0.02, 0.022, 0, 2, 4];
+// (MAGMA B — THE MAGMA CORE: its wall drawn LARGE (2 round the shaft, as THE DEEP's night wall — 4 showed the lava falls repeating) · by day
+//  the haze below = the lava's glow · the darkness a smoky black · the motes = rising EMBERS (kind 4))
+const MAGMA_N = [1.15, 1.05, 1.0, 0, 0, 0, 0, 0, 0, 0, 4, 2], MAGMA_D = [1.0, 0.96, 0.92, 0.42, 0.13, 0.025, 0.018, 0.008, 0.004, 0, 4, 2];
 // (F5B — THE WATER SWAP: UNDER THE HARBOR by night is UNDER … night.js#8
-export const AREA_NIGHT = Object.freeze([[1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4], [1.3, 1.3, 1.45, 0, 0, 0, 0, 0, 0, 0, 0, 4], [0.95, 0.86, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4], [1.05, 1.1, 1.15, 0, 0, 0, 0, 0, 0, 1, 1, 4], DEEP_N, DEEP_N, DEEP_N]);
+export const AREA_NIGHT = Object.freeze([[1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4], [1.3, 1.3, 1.45, 0, 0, 0, 0, 0, 0, 0, 0, 4], [0.95, 0.86, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4], [1.05, 1.1, 1.15, 0, 0, 0, 0, 0, 0, 1, 1, 4], DEEP_N, DEEP_N, DEEP_N, MAGMA_N]);
 export const AREA_DAY = Object.freeze([
   [1, 1, 1, 0.56, 0.74, 0.93, 0.09, 0.105, 0.15, 0, 0, 4],           // THE ROOFTOP: the open air · THE STORM CLOUD
   [0.5, 0.62, 0.86, 0.2, 0.37, 0.72, 0.03, 0.04, 0.08, 0, 3, 4], // night#9
   [0.82, 0.68, 0.6, 0.5, 0.33, 0.22, 0.035, 0.02, 0.02, 0, 3, 4],      // THE SPEAKEASY: brick + brass, a warm dusty haze
   [1, 1.08, 1.1, 0.0018, 0.042, 0.107, 0.012, 0.045, 0.04, 1, 1, 4],   // night.js#82
-  DEEP_D, DEEP_D, DEEP_D,                                             // night.js#83
+  DEEP_D, DEEP_D, DEEP_D, MAGMA_D,                                             // night.js#83
 ]);
 // an area's haze strength by day (how far the tower's lower … night.js#10
-export const FOG_K = Object.freeze([0.2, 1, 1, 1, 1, 1, 1]);
+export const FOG_K = Object.freeze([0.2, 1, 1, 1, 1, 1, 1, 1]);
 // F5A's ADD-ON — THE DAY OFFICES … night.js#73
-export const FOG_START = Object.freeze([0, 0.36, 0, 0, 0, 0, 0]);
+export const FOG_START = Object.freeze([0, 0.36, 0, 0, 0, 0, 0, 0]);
 // THE ROOF BELOW (F3B — docs/freefall.md): … night.js#74
 export const ROOF = Object.freeze({ cx: 0.505, cy: 0.472, sky: 0.130, s0: 0.92, s1: 0.4, to: 34, tilt: 40, curl: 2.2, far: 30, land: 38.6 });
 // … ONE PLANE ALL THE WAY … night.js#75
 export const ROOF_WIDE = (SKYLIGHT.half + SKYLIGHT.bar) / ROOF.sky, ROOF_Y = -BREAK_FLOORS.skylight * SHAPE.H + SKYLIGHT.up;
 // THE MOTES by kind: [the shader's kind (1 a bubble · 2 a … night.js#11
-export const MOTE_KINDS = Object.freeze([null, [1, 0.55, 0.05, 0.9, 0.85, 1, 1], [2, -0.07, 0.024, 0.7, 0.75, 0.9, 1], [2, 0.04, 0.015, 0.5, 1, 0.98, 0.9]]);
+export const MOTE_KINDS = Object.freeze([null, [1, 0.55, 0.05, 0.9, 0.85, 1, 1], [2, -0.07, 0.024, 0.7, 0.75, 0.9, 1], [2, 0.04, 0.015, 0.5, 1, 0.98, 0.9], [2, 0.16, 0.02, 0.9, 1, 0.66, 0.2, 1, 0.48, 0.08]]);   // (MAGMA B — 4: EMBERS rising, amber; [7 … 9] = its own NIGHT colour)
 /** F5B — THE WATER SWAP: the night's bubbles glow CYAN on the dark teal (the day's are white-aqua) · F5C: brighter + MOTE_NIGHT_SIZE bigger —
  *  as clearly seen as DAY UNDER's */
 export const MOTE_NIGHT = Object.freeze([0.55, 1.0, 1.0]);
@@ -126,11 +129,11 @@ export function createNight(host, o = {}) {
   const col = new THREE.Color();
   const lin = hex => { col.set(hex); return [col.r, col.g, col.b]; };
   // (the palettes in linear light, flat: an area's 15 numbers — … night.js#13
-  const PL = new Float32Array((PALETTES.length + TRENCH_PALETTES.length) * 15);
-  [...PALETTES, ...TRENCH_PALETTES].forEach((p, i) => { PL.set([...lin(p.a), ...lin(p.b), ...lin(p.rim), ...lin(p.day), ...lin(p.dayRim)], i * 15); });
+  const PL = new Float32Array((PALETTES.length + TRENCH_PALETTES.length + MAGMA_PALETTES.length) * 15);
+  [...PALETTES, ...TRENCH_PALETTES, ...MAGMA_PALETTES].forEach((p, i) => { PL.set([...lin(p.a), ...lin(p.b), ...lin(p.rim), ...lin(p.day), ...lin(p.dayRim)], i * 15); });
 
   // ---- the uniforms every material shares … night.js#85
-  const G = { uBloom: { value: 0 }, uTime: { value: 0 }, uTopY: { value: 0 }, uSpin: { value: 0 }, uAspect: { value: 1 }, uGrey: { value: 0 },
+  const G = { uBloom: { value: 0 }, uTime: { value: 0 }, uTopY: { value: 0 }, uSpin: { value: 0 }, uAspect: { value: 1 }, uGrey: { value: 0 }, uMagY: { value: -MAGMA_FROM * SHAPE.H + 0.05 },
     // (F3 — THE LOOK) 1 = day · by day a light COVERS what is … night.js#14
     uDay: { value: 0 }, uCover: { value: 0 }, uFog: { value: new THREE.Vector3(0.62, 0.84, 0.98) }, uCaust: { value: 0 },
     // (F4A — THE HAZE FOLLOWS THE FLOOR: the area BELOW the … night.js#15
@@ -237,7 +240,7 @@ export function createNight(host, o = {}) {
   const pillar = new THREE.Mesh(new THREE.CylinderGeometry(SHAPE.RI - 0.004, SHAPE.RI - 0.004, 44, 28, 1, false), pillarMat);   // night.js#91
   pillar.frustumCulled = false; scene.add(pillar); twin(pillar, pillarMat);
   const sGeo = wedgeGeo(), aI = inst(sGeo, 'aI', MAXI, 4), aC = inst(sGeo, 'aC', MAXI, 4), aF = inst(sGeo, 'aF', MAXI, 4), aR = inst(sGeo, 'aR', MAXI, 3);
-  const sliceMat = new THREE.ShaderMaterial({ vertexShader: SLICE_V, fragmentShader: SLICE_F, uniforms: { uBloom: G.uBloom, uTopY: G.uTopY, uTime: G.uTime, uSpin: G.uSpin, uGrey: G.uGrey, uDay: G.uDay, uCaust: G.uCaust, uFog: G.uFog, uFogK: G.uFogK, uFogS: G.uFogS, uFogSB: G.uFogSB, uFogB: G.uFogB, uFogKB: G.uFogKB, uCaustB: G.uCaustB, uFogSeam: G.uFogSeam, uRing: { value: SHAPE.RO - SHAPE.RI }, uWidth: { value: SHAPE.RO * (WEDGE - 2 * MARGIN) / 2 } }, extensions: derivs, ...premul });
+  const sliceMat = new THREE.ShaderMaterial({ vertexShader: SLICE_V, fragmentShader: SLICE_F, uniforms: { uBloom: G.uBloom, uTopY: G.uTopY, uTime: G.uTime, uSpin: G.uSpin, uGrey: G.uGrey, uMagY: G.uMagY, uDay: G.uDay, uCaust: G.uCaust, uFog: G.uFog, uFogK: G.uFogK, uFogS: G.uFogS, uFogSB: G.uFogSB, uFogB: G.uFogB, uFogKB: G.uFogKB, uCaustB: G.uCaustB, uFogSeam: G.uFogSeam, uRing: { value: SHAPE.RO - SHAPE.RI }, uWidth: { value: SHAPE.RO * (WEDGE - 2 * MARGIN) / 2 } }, extensions: derivs, ...premul });
   const slices = new THREE.Mesh(sGeo, sliceMat);
   slices.frustumCulled = false; sGeo.instanceCount = 0; scene.add(slices); twin(slices, sliceMat);
 
@@ -296,7 +299,7 @@ export function createNight(host, o = {}) {
   const roofM = new THREE.Matrix4();
   // THE BREAKTHROUGHS (F3B — breaks.js): the skylight (its … night.js#33
   const BX = {
-    scene, twin, G, SHAPE, ROOF, FALL, PAL: PALETTES, pics: PICS, wallU, lin, reduce, roofM,
+    scene, twin, G, SHAPE, ROOF, FALL, PAL: PALETTES, pics: PICS, wallU, lin, reduce, roofM, noCrust: !!(o.ab && o.ab.crust === false),
     spark: (x, y, z, vx, vy, vz, life, wid, r, g, b) => spark(x, y, z, vx, vy, vz, life, wid, r, g, b),
     sparksDirty() { pO.needsUpdate = pV.needsUpdate = pT.needsUpdate = pC.needsUpdate = true; },
     kick(k, sh) { if (!reduce) { S[KICK] = k; S[SHAKE] = sh; } },
@@ -312,10 +315,10 @@ export function createNight(host, o = {}) {
   const FL = [], FLi = new Int32Array(RING).fill(-1), broken = new Uint16Array(RING), cracked = new Uint16Array(RING), flash = new Float32Array(RING * SLICES), fcol = new Float32Array(RING * 3), frim = new Float32Array(RING * 3), fday = new Float32Array(RING * 3), fdrim = new Float32Array(RING * 3);
   for (let i = 0; i < RING; i++) FL.push({ i: -1, twist: 0, gap: 0, red: 0, m1: 0, m2: 0 });
   /** a floor's palette (its place in PL): its area's — THE TRENCH's by its lap */
-  const palOf = i => { const k = areaIndex(i); return (k >= 6 ? PALETTES.length + Math.floor((i - TRENCH_FROM) / LAP) % TRENCH_PALETTES.length : k) * 15; };
+  const palOf = i => { const k = areaIndex(i); return (k >= 7 ? PALETTES.length + TRENCH_PALETTES.length + Math.floor((i - MAGMA_FROM) / LAP) % MAGMA_PALETTES.length : k >= 6 ? PALETTES.length + Math.floor((i - TRENCH_FROM) / LAP) % TRENCH_PALETTES.length : k) * 15; };
   function colourOf(i, slot) {
     // THE AREA PALETTE, DEPTH-RELATIVE: this floor's own colour — … night.js#36
-    const k = areaIndex(i), p = palOf(i), from = k >= 6 ? TRENCH_FROM + Math.floor((i - TRENCH_FROM) / LAP) * LAP : AREAS[k].from, len = k === 5 ? 1 : LAP;
+    const k = areaIndex(i), p = palOf(i), from = k >= 6 ? AREAS[k].from + Math.floor((i - AREAS[k].from) / LAP) * LAP : AREAS[k].from, len = k === 5 ? 1 : LAP;
     const t = len > 1 ? (i - from) / (len - 1) : 0, d = from + len - i, q = d <= 3 ? palOf(i + d) : p, tt = q !== p ? (4 - d) / 4 : 0;
     const s3 = slot * 3, lean = i & 1 ? 0.9 : 1;   // night.js#95
     for (let c = 0; c < 3; c++) {
@@ -340,7 +343,7 @@ export function createNight(host, o = {}) {
   const S = new Float64Array(24);
   const CAMY = 0, KICK = 1, SQUASH = 2, BLAZE = 3, TIME = 4, GH0 = 5, GH1 = 6, GT0 = 7, GT1 = 8, PITCH = 9, BACK = 10, BALLY = 11, PF = 12, PT = 13, OUTK = 14, BEST = 15, LANDT = 16, SHAKE = 17, LASTFLOOR = 18, ENDAGE = 19, ROOFA = 20, ODT = 21, ODK = 22, ODR = 23;
   S[GH0] = S[GH1] = -1; S[PITCH] = POSE.play.pitch; S[BACK] = 1; S[BALLY] = POSE.play.ballY; S[BEST] = 0; S[LANDT] = -10; S[ROOFA] = 1; S[ODR] = -10;
-  let odRel = -1, crkF = -1, bfNow = -1;   // night.js#97
+  let odRel = -1, crkF = -1, crkN = 1, bfNow = -1;   // night.js#97
   let poseFrom = POSE.play, poseTo = POSE.play, poseT0 = -1e9, state = 'live', tier = o.tier == null ? 2 : o.tier, bloom = null, day = o.look === 'day';
   // FIX B — THE TEST PAGE's A/B SWITCHES (`o.ab` — play.js; the … night.js#37
   const AB = o.ab || {}, AB_BLOOM = AB.bloom !== false, AB_FX = AB.fx !== false, AB_WALL = AB.wall !== false, AB_GHOSTS = AB.ghosts !== false;
@@ -564,7 +567,7 @@ export function createNight(host, o = {}) {
       const kind = i === bfNow ? 0 : (rec.red >> s) & 1 ? 1 : (mv >> s) & 1 ? 2 : 0, q = n * 4, shade = s & 1 ? 1 : 0.93;
       I[q] = (sliceStart(s) + rec.twist) * UNIT; I[q + 1] = y; I[q + 2] = kind ? SHAPE.RISE : 0; I[q + 3] = kind;
       C[q] = r * shade; C[q + 1] = g * shade; C[q + 2] = b * shade; C[q + 3] = alpha;
-      F[q] = flash[slot * SLICES + s]; F[q + 1] = i === bfNow ? 0 : (warn >> s) & 1 ? wk : 0; F[q + 2] = i === crkF && !kind ? 2 : (crk >> s) & 1;   // night.js#109
+      F[q] = flash[slot * SLICES + s]; F[q + 1] = i === bfNow ? 0 : (warn >> s) & 1 ? wk : 0; F[q + 2] = i === crkF && !kind ? 1 + crkN : (crk >> s) & 1;   // night.js#109
       RM[n * 3] = rc[s3]; RM[n * 3 + 1] = rc[s3 + 1]; RM[n * 3 + 2] = rc[s3 + 2];
       n++;
     }
@@ -620,7 +623,7 @@ export function createNight(host, o = {}) {
     if (frozen) S[ODK] = Math.min(1, (tau - run.pl) / O.freeze);
     else if (inOd) { S[ODK] = 1; if (odRel !== run.ow) { odRel = run.ow; S[ODR] = S[TIME]; if (!reduce) { S[KICK] = 0.32; S[SHAKE] = 1.2; } } }
     else S[ODK] = Math.max(0, S[ODK] - dt / 450);
-    crkF = run.R.crumble && run.fb > 0 && run.floor > run.R.crumble.from && run.st === 'live' ? run.floor : -1;
+    crkF = run.R.crumble && run.fb > 0 && run.floor > run.R.crumble.from && run.st === 'live' ? run.floor : -1; crkN = run.fb > 1 ? 2 : 1;   // (MAGMA B — the 2nd crack of a 3-bounce floor: wider, brighter, pulsing)
     bfNow = inOd ? run.floor + O.floors - run.oi : run.bf;
     // (F3B — a FINISH: the run is over at the tick the 200th … night.js#49
     S[ENDAGE] = run.st === 'live' ? 0 : S[ENDAGE] + sec;
@@ -756,7 +759,7 @@ export function createNight(host, o = {}) {
       moteA -= sec * 3;
       if (moteA <= 0) {
         moteA = 0; moteKind = mk;
-        if (mk) { const M = MOTE_KINDS[mk]; moteU.uKind.value = M[0]; moteU.uSpeed.value = M[1] * SHAPE.H; moteU.uSize.value = M[2] * (day || M[0] !== 1 ? 1 : MOTE_NIGHT_SIZE); if (day) moteU.uCol.value.set(M[4], M[5], M[6]); else moteU.uCol.value.set(MOTE_NIGHT[0], MOTE_NIGHT[1], MOTE_NIGHT[2]); }
+        if (mk) { const M = MOTE_KINDS[mk]; moteU.uKind.value = M[0]; moteU.uSpeed.value = M[1] * SHAPE.H; moteU.uSize.value = M[2] * (day || M[0] !== 1 ? 1 : MOTE_NIGHT_SIZE); if (day) moteU.uCol.value.set(M[4], M[5], M[6]); else if (M[7] != null) moteU.uCol.value.set(M[7], M[8], M[9]); else moteU.uCol.value.set(MOTE_NIGHT[0], MOTE_NIGHT[1], MOTE_NIGHT[2]); }
       }
     } else if (moteA < 1) moteA = Math.min(1, moteA + sec * 1.6);
     motes.visible = moteKind > 0 && moteA > 0;

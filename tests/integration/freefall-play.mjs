@@ -2079,15 +2079,15 @@ async function magma() {
   for (const lk of ['night', 'day']) for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) {
     const t = await open(w, h, dpr, `?look=${lk}&seed=magma-new&whatsnew=1`);
     try {
-      const up = await waitFor(t.p, "!!document.querySelector('.ff-wn-sheet.is-in .ff-wn')", 8000);
+      const up = await waitFor(t.p, "!!document.querySelector('.gk-wn-sheet.is-in .gk-wn')", 8000);
       await sleep(400); await shot(t.p, `new-${w}x${h}-${lk}.png`);
       if (w === 390) {
-        const r = await t.p.evaluate(() => { const q = s => document.querySelector(s), txt = q('.ff-wn-sheet').textContent, px = [...q('.ff-wn').querySelectorAll('p, li')].map(e => parseFloat(getComputedStyle(e).fontSize)), b = [...q('.ff-wn-sheet').querySelectorAll('.ff-wn button')];
+        const r = await t.p.evaluate(() => { const q = s => document.querySelector(s), txt = q('.gk-wn-sheet').textContent, px = [...q('.gk-wn').querySelectorAll('p, li')].map(e => parseFloat(getComputedStyle(e).fontSize)), b = [...q('.gk-wn-sheet').querySelectorAll('.gk-wn button')];
           return { txt, min: Math.min(...px), buttons: b.length, label: b[0] && b[0].textContent, bh: b[0] ? b[0].getBoundingClientRect().height : 0, fits: q('.sh-panel').getBoundingClientRect().top >= 0 }; });
         ok(up && /OVERDRIVE/.test(r.txt) && /10 FLOORS/.test(r.txt) && /5 FLOORS/.test(r.txt) && !/250|crumbl|magma|core/i.test(r.txt), `${lk}: WHAT'S NEW — OVERDRIVE only (how to earn it + what it does; nothing of floor 250, the core, the crumbling)`);
         ok(r.min >= 16 && r.buttons === 1 && /GOT IT/.test(r.label) && r.bh >= 44 && r.fits, `${lk}: … readable unzoomed (text ${r.min} px), ONE button (${r.label}, ${Math.round(r.bh)} px tall), the whole sheet on screen`);
-        await t.p.evaluate(() => document.querySelector('.ff-wn-ok').click());
-        ok(await waitFor(t.p, "!document.querySelector('.ff-wn-sheet')", 3000), `${lk}: GOT IT closes it`);
+        await t.p.evaluate(() => document.querySelector('.gk-wn-ok').click());
+        ok(await waitFor(t.p, "!document.querySelector('.gk-wn-sheet')", 3000), `${lk}: GOT IT closes it`);
         await start(t);
         ok((await st(t.p)).started, `${lk}: … and the run starts on the next touch`);
       }
@@ -2201,7 +2201,170 @@ async function magma() {
   console.log('\nTHE SPEED (MAGMA A — tier 1):'); for (const r of rows) console.log(`  ${r.lk} · ${r.what} · ${r.rate}× CPU: ${r.fps.toFixed(1)} fps · p50 ${r.p50.toFixed(1)} · p95 ${r.p95.toFixed(1)} · worst ${r.worst.toFixed(1)} ms (${r.n} frames)`);
 }
 
-if (argv.includes('--magma')) await magma();
+// FREEFALL — MAGMA B (Dec 17 — docs/games/passes/freefall-magma-b.md): THE MAGMA CORE on the test page, both looks —
+//   · THE BREAKTHROUGH at 250 (THE CRUST cracks open under the ball, once) — the run's own log judged = its live result (the look changes
+//     nothing), and `?crust=0` plays on the same · the walls + the obsidian floors past 250 · THE 3-BOUNCE CRUMBLE (crack · crack more ·
+//     break) + its greyscale shots · an OVERDRIVE in the core · THE MAGMA RUMBLE only in HEAR THE HARBOR · THE SPEED at the mid tier (1),
+//     1× + 4× CPU, over the breakthrough, a crumble + an overdrive at 250+        node tests/integration/freefall-play.mjs "<chromium>" <dir> --magmab
+async function magmaB() {
+  const S = 'window.__ffPlay.state()', rows = [];
+  const ONLY = process.env.MAGMA_ONLY || '';
+  const soundAs = (t, s) => t.p.evaluateOnNewDocument(v => { try { localStorage.setItem('na:settings', JSON.stringify(v)); } catch { /* fine */ } }, s);
+  const judged = p => p.evaluate(async () => { const P = window.__ffPlay, R = await import('/js/games/freefall/replay.js'), s = P.state(), r = P.result(); const j = R.judgeRun({ seed: s.seed, mode: s.mode, log: P.log(), rules: r.rules, until: s.t }); return { ok: j.ok, why: j.why, jf: j.floor, f: r.floor, t: r.tick, jt: j.tick, rules: r.rules }; });
+  if (ONLY !== 'perf') {
+  // ---- WHAT'S NEW, UPGRADED (THE KIT's sheet): "UPDATED · DEC 17", the HERO drawn live (frames go by), short lines, nothing of 250;
+  //      GOT IT stops the hero's loop; under prefers-reduced-motion ONE still frame
+  for (const [w, h, dpr, reduce] of [[390, 844, 3, false], [402, 874, 3, false], [430, 932, 3, false], [1440, 900, 1, false], [390, 844, 3, true]]) for (const lk of reduce ? ['night'] : ['night', 'day']) {
+    const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(String(e.message || e)));
+    await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
+    if (reduce) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    try {
+      await p.goto(guardUrl(`${BASE}/freefall-play?look=${lk}&seed=mb-new&whatsnew=1`, 'freefall-play'), { waitUntil: 'load' });
+      const up = await waitFor(p, "!!document.querySelector('.gk-wn-sheet.is-in .gk-wn-cv')", 10000);
+      await sleep(900);
+      const tag = reduce ? '-reduced' : w === 390 ? '' : `-${w}x${h}`;
+      await shot(p, `new${tag}-${lk}.png`);
+      const r = await p.evaluate(async () => {
+        const q = s => document.querySelector(s), cv = q('.gk-wn-cv'), f0 = cv.__frames || 0;
+        const px = () => { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 40, 40); return Array.from(g.getImageData(0, 0, 40, 40).data).join(','); };
+        const a = px(); await new Promise(res => setTimeout(res, 450)); const b2 = px();
+        const fs = [...q('.gk-wn').querySelectorAll('p')].map(e => parseFloat(getComputedStyle(e).fontSize)), bt = [...q('.gk-wn').querySelectorAll('button')];
+        return { txt: q('.gk-wn-sheet').textContent, moved: a !== b2, blank: !/[1-9]/.test(a), frames: (cv.__frames || 0) - f0, min: Math.min(...fs), buttons: bt.length, bh: bt[0] ? bt[0].getBoundingClientRect().height : 0, fits: q('.sh-panel').getBoundingClientRect().top >= 0, heroH: cv.getBoundingClientRect().height };
+      });
+      if (!reduce) {
+        ok(up && /UPDATED · DEC 17/.test(r.txt) && /OVERDRIVE/.test(r.txt) && /10 FLOORS/.test(r.txt) && /5 FLOORS/.test(r.txt) && !/250|crumbl|magma|core/i.test(r.txt), `${w}×${h} ${lk}: WHAT'S NEW — "UPDATED · DEC 17", OVERDRIVE only, nothing of floor 250 / the core / the crumbling`);
+        ok(r.moved && r.frames > 15 && !r.blank && r.heroH >= 150, `${w}×${h} ${lk}: … THE HERO drawn live (${r.frames} frames in 0.45 s, ${Math.round(r.heroH)} px tall)`);
+        ok(r.min >= 16 && r.buttons === 1 && r.bh >= 44 && r.fits, `${w}×${h} ${lk}: … readable unzoomed (text ${r.min} px), ONE button (${Math.round(r.bh)} px), the whole sheet on screen`);
+        await p.evaluate(() => { window.__wnCv = document.querySelector('.gk-wn-cv'); document.querySelector('.gk-wn-ok').click(); });
+        await waitFor(p, "!document.querySelector('.gk-wn-sheet')", 3000);
+        const f1 = await p.evaluate(() => window.__wnCv.__frames); await sleep(500); const f2 = await p.evaluate(() => window.__wnCv.__frames);
+        ok(f1 === f2, `${w}×${h} ${lk}: GOT IT closes it — the hero's loop stops (${f1} → ${f2} frames)`);
+      } else ok(up && !r.moved && !r.blank && r.frames <= 1, `reduced motion: THE HERO is ONE still frame (moved ${r.moved}, ${r.frames} frames)`);
+      ok(!errs.length, `${w}×${h} ${lk}${reduce ? ' reduced' : ''}: no page error (${errs.join(' | ') || 'none'})`);
+    } finally { await ctx.close(); }
+  }
+  for (const lk of ['night', 'day']) {
+    // ---- THE BREAKTHROUGH at 250, frame by frame (the page's clock slowed)
+    for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) {
+      const t = await open(w, h, dpr, `?look=${lk}&seed=mb-brk-${lk}&floor=246&tier=2`, { best: 30 });
+      try {
+        await start(t); await auto(t.p, 'play');   // (a bounce, then a gap: never an OVERDRIVE at 250 — its freeze would hold the breakthrough's own clock)
+        await waitFor(t.p, `${S}.floor >= 249 || ${S}.over`, 60000);
+        await t.p.evaluate(() => window.__slowmo(0.1));
+        const hit = await waitFor(t.p, `${S}.info.breaks.crust >= 1 || ${S}.over`, 60000);
+        const tag = w === 390 ? '' : `-${w}x${h}`;
+        await sleep(250); await shot(t.p, `brk-1-crack${tag}-${lk}.png`);
+        await sleep(2500); await shot(t.p, `brk-2-open${tag}-${lk}.png`);
+        await sleep(5000); await shot(t.p, `brk-3-chamber${tag}-${lk}.png`);
+        if (w === 390) {
+          await t.p.evaluate(() => window.__slowmo(1));
+          ok(hit && (await st(t.p)).info.breaks.crust >= 1, `${lk}: THE BREAKTHROUGH at 250 — THE CRUST cracks open under the ball`);
+          await auto(t.p, 'gap'); await waitFor(t.p, `${S}.floor >= 262 || ${S}.over`, 60000); await waitFor(t.p, `${S}.info.breaks.crust === 2`, 6000);
+          const s = await st(t.p);
+          ok(s.info.breaks.crust === 2 && s.info.breaks.played >= 1, `${lk}: … once, then gone (crust ${s.info.breaks.crust})`);
+          ok(s.area === 'THE MAGMA CORE' && /magma/.test(s.info.walls), `${lk}: THE MAGMA CORE — its name on the HUD, its wall in (${s.area} · ${s.info.walls})`);
+          await shot(t.p, `core-play-${lk}.png`); await grey(t.p, true); await shot(t.p, `core-play-greyscale-${lk}.png`); await grey(t.p, false);
+          const j = await judged(t.p);
+          ok(j.ok && j.jf === j.f, `${lk}: the look changes nothing — the live run's own log judged = the run (${j.jf} = ${j.f} floors, ${j.rules})`);
+          ok(!t.errs.length, `${lk}: no page error (${t.errs.join(' | ') || 'none'})`);
+        }
+      } finally { await t.close(); }
+    }
+    if (lk === 'night') {
+      const t = await open(390, 844, 3, `?look=night&seed=mb-brk-night&floor=246&tier=2&crust=0`, { best: 30 });
+      try {
+        await start(t); await auto(t.p, 'play');
+        await waitFor(t.p, `${S}.floor >= 256 || ${S}.over`, 60000);
+        const s = await st(t.p), j = await judged(t.p);
+        ok(s.info.breaks.crust !== 1 && j.ok && j.jf === j.f && (s.floor >= 256 || s.over), `?crust=0 — no breakthrough played, the run the same engine's (${j.jf} = ${j.f})`);
+      } finally { await t.close(); }
+    }
+    // ---- THE 3-BOUNCE CRUMBLE: crack · crack MORE · break
+    for (let k = 0; k < 5; k++) {
+      const c = await open(390, 844, 3, `?look=${lk}&seed=mb-cr-${lk}-${k}&floor=252&tier=2`, { best: 30 });
+      let again = false;
+      try {
+        await start(c); await auto(c.p, 'safe');
+        const c1 = await waitFor(c.p, `${S}.od.fb >= 1 || ${S}.over`, 30000);
+        await c.p.evaluate(() => window.__slowmo(0.25)); await sleep(700); await c.p.evaluate(() => window.__slowmo(0.02));   // (past the landing's white flash: the crack itself)
+        let s = await st(c.p);
+        if (!c1 || s.over || s.od.fb !== 1) { again = k < 4; continue; }
+        const f = s.floor;
+        await shot(c.p, `cr-1-crack-${lk}.png`); await grey(c.p, true); await shot(c.p, `cr-1b-crack-greyscale-${lk}.png`); await grey(c.p, false);
+        await c.p.evaluate(() => window.__slowmo(0.15));
+        const c2 = await waitFor(c.p, `${S}.od.fb >= 2 || ${S}.over || ${S}.floor !== ${f}`, 30000);
+        await c.p.evaluate(() => window.__slowmo(0.25)); await sleep(700); await c.p.evaluate(() => window.__slowmo(0.02)); s = await st(c.p);
+        if (!c2 || s.od.fb !== 2) { again = k < 4; continue; }
+        await shot(c.p, `cr-2-crack-more-${lk}.png`); await grey(c.p, true); await shot(c.p, `cr-2b-crack-more-greyscale-${lk}.png`); await grey(c.p, false);
+        await c.p.evaluate(() => window.__slowmo(0.15));
+        const c3 = await waitFor(c.p, `${S}.od.crumbles >= 1 || ${S}.over || ${S}.floor !== ${f}`, 30000);
+        await c.p.evaluate(() => window.__slowmo(0.05)); await sleep(400); await shot(c.p, `cr-3-break-${lk}.png`);
+        const e = await c.p.evaluate(F => window.__ffPlay.events().filter(x => (x.e === 'crack' || x.e === 'crumble') && x.floor === F).map(x => x.e + (x.n ? x.n : '')).join(' '), f);
+        ok(c3 && e === 'crack1 crack2 crumble', `${lk}: floor ${f} — bounce 1 cracks, bounce 2 cracks MORE, bounce 3 breaks it (${e})`);
+        ok(!c.errs.length, `${lk}: no page error (${c.errs.join(' | ') || 'none'})`);
+      } finally { await c.close(); }
+      if (!again) break;
+    }
+    // ---- an OVERDRIVE in THE MAGMA CORE
+    {
+      const t = await open(390, 844, 3, `?look=${lk}&seed=mb-od-${lk}&floor=262&tier=2`, { best: 30 });
+      try {
+        await start(t); await auto(t.p, 'gap');
+        await waitFor(t.p, `${S}.od.oc >= 8 || ${S}.fl === 'od'`, 60000); await t.p.evaluate(() => window.__slowmo(0.12));
+        const hit = await waitFor(t.p, `${S}.fl === 'od' || ${S}.over`, 30000), s0 = await st(t.p);
+        await waitFor(t.p, `${S}.t >= ${s0.pl + 45} || ${S}.over`, 30000); await shot(t.p, `core-od-charge-${lk}.png`);
+        await waitFor(t.p, `${S}.t >= ${s0.pl + 62} || ${S}.over`, 30000); await shot(t.p, `core-od-arc-flash-${lk}.png`);
+        await waitFor(t.p, `${S}.t >= ${s0.pl + 90} || ${S}.over`, 30000); await shot(t.p, `core-od-slam-${lk}.png`);
+        ok(hit && s0.fl === 'od' && s0.floor > 250, `${lk}: an OVERDRIVE in THE MAGMA CORE (floor ${s0.floor})`);
+      } finally { await t.close(); }
+    }
+  }
+  // ---- THE MAGMA RUMBLE: a bed from 250 in HEAR THE HARBOR only — never MUSIC ON, never ALL OFF
+  for (const [name, set, want] of [['HEAR THE HARBOR', { musicOff: true, sfxOff: false, muted: false }, true], ['MUSIC ON', { musicOff: false, sfxOff: false, muted: false }, false], ['ALL OFF', { musicOff: true, sfxOff: true, muted: false }, false]]) {
+    const ctx = await b.createBrowserContext(), p = await ctx.newPage();
+    await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await p.evaluateOnNewDocument(v => { try { localStorage.setItem('na:settings', JSON.stringify(v)); localStorage.setItem('ff:play:best', '30'); } catch { /* fine */ } }, set);
+    const cdp = await p.createCDPSession();
+    const t = { p, cdp, touch: true, w: 390, h: 844 };
+    try {
+      await p.goto(guardUrl(`${BASE}/freefall-play?look=night&seed=mb-rum&floor=252&tier=0`, 'freefall-play'), { waitUntil: 'load' });
+      await waitFor(p, "!!window.__ffPlay && window.__ffPlay.state().info.frames > 3", 20000);
+      await start(t); await auto(p, 'gap');
+      await waitFor(p, `${S}.floor >= 254 || ${S}.over`, 30000);
+      const on = await waitFor(p, '!!window.__ffPlay.sfx && window.__ffPlay.sfx.magmaLevel() > 0.05', want ? 15000 : 4000);
+      const lv = await p.evaluate(() => (window.__ffPlay.sfx ? window.__ffPlay.sfx.magmaLevel() : -1));
+      ok(want ? on : !on && lv <= 0.001, `THE MAGMA RUMBLE in ${name}: ${want ? 'plays' : 'silent'} (level ${lv.toFixed(3)})`);
+    } finally { await ctx.close(); }
+  }
+  }
+  // ---- THE SPEED: the MID tier (1), 1× + 4× CPU — the breakthrough, a 3-bounce crumble, an overdrive at 250+ (the clock at 0.25×)
+  if (ONLY !== 'look') for (const lk of ['night', 'day']) for (const rate of [1, 4]) for (const what of ['breakthrough', 'crumble', 'overdrive']) {
+    const q = what === 'breakthrough' ? `?seed=mb-perfb-${lk}&floor=246&tier=1&look=${lk}` : what === 'crumble' ? `?seed=mb-perfc-${lk}&floor=252&tier=1&look=${lk}` : `?seed=mb-perfo-${lk}&floor=262&tier=1&look=${lk}`;
+    const d = await open(390, 844, 3, q);
+    try {
+      await start(d); await auto(d.p, what === 'crumble' ? 'safe' : 'gap');
+      await d.cdp.send('Emulation.setCPUThrottlingRate', { rate });
+      if (what === 'breakthrough') await waitFor(d.p, `${S}.floor >= 249 || ${S}.over`, 60000);
+      else if (what === 'overdrive') await waitFor(d.p, `${S}.od.oc >= 9 || ${S}.fl === 'od'`, 60000);
+      else await waitFor(d.p, `${S}.od.fb >= 1 || ${S}.over`, 30000);
+      await d.p.evaluate(() => window.__slowmo(0.25)); await sleep(300);
+      await d.p.evaluate(() => { window.__n0 = window.__ffPlay.state().info.frames; window.__r0 = Date.now(); });
+      if (what === 'breakthrough') { await waitFor(d.p, `${S}.info.breaks.crust >= 1 || ${S}.over`, 30000); await sleep(4000); }
+      else if (what === 'overdrive') await waitFor(d.p, `(${S}.od.ods >= 1 && ${S}.t > ${S}.od.ow + 6) || ${S}.over`, 30000);
+      else { await waitFor(d.p, `${S}.od.crumbles >= 1 || ${S}.over`, 30000); await sleep(3000); }
+      const r = await d.p.evaluate(() => { const P = window.__ffPlay, fr = P.frames(), s = P.state(), n = s.info.frames - window.__n0, ms = Date.now() - window.__r0, a = fr.slice(-Math.min(fr.length, n)).sort((x, y) => x - y);
+        return { n, ms, fps: n * 1000 / ms, p50: (a[a.length >> 1] || 0) * 4, p95: (a[Math.floor(a.length * 0.95)] || 0) * 4, worst: (a[a.length - 1] || 0) * 4, tier: s.tier, floor: s.floor, over: s.over }; });
+      await d.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      rows.push({ lk, rate, what, ...r });
+      ok(r.tier === 1 && r.n > 60 && r.fps >= 58 && r.p95 <= 20, `${lk} · ${what} (floor ${r.floor}) · tier 1 at ${rate}× CPU: ${r.fps.toFixed(1)} fps over ${r.n} frames (frame p50 ${r.p50.toFixed(1)} · p95 ${r.p95.toFixed(1)} · worst ${r.worst.toFixed(1)} ms)`);
+    } finally { await d.close(); }
+  }
+  console.log('\nTHE SPEED (MAGMA B — tier 1):'); for (const r of rows) console.log(`  ${r.lk} · ${r.what} · ${r.rate}× CPU: ${r.fps.toFixed(1)} fps · p50 ${r.p50.toFixed(1)} · p95 ${r.p95.toFixed(1)} · worst ${r.worst.toFixed(1)} ms (${r.n} frames)`);
+}
+
+if (argv.includes('--magmab')) await magmaB();
+else if (argv.includes('--magma')) await magma();
 else if (argv.includes('--wake') || argv.includes('--wake-ab')) await wake();
 else if (argv.includes('--endless')) await endless();
 else if (argv.includes('--wrap')) await wrap();

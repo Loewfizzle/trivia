@@ -190,10 +190,10 @@ test('YOUR BEST (best.js — PURE): this phone\'s; no best = no line; the fall t
 });
 
 test('THE SOUNDS\' TABLE (sounds.js — PURE): twelve sounds (F3B: + the breakthroughs\' three), every file ships (ten of FREEFALL\'s + JAYWALK\'s two), THE NOTE up a major-pentatonic scale holding after 8; the triggers on REAL runs', () => {
-  assert.deepEqual(SOUND_IDS, ['bounce', 'whoosh', 'blaze', 'shatter', 'crash', 'lights-out', 'bottom', 'area-arrive', 'new-best', 'skylight', 'splashdown', 'fireworks', 'out-drop', 'last-standing', 'overdrive-charge', 'overdrive-release', 'crumble', 'crumble-backup']);   // (MAGMA A: + OVERDRIVE's two + the crumbles)   // (FREEFALL ENDLESS: the WRAP's tick + bell left with the match clock)
+  assert.deepEqual(SOUND_IDS, ['bounce', 'whoosh', 'blaze', 'shatter', 'crash', 'lights-out', 'bottom', 'area-arrive', 'new-best', 'skylight', 'splashdown', 'fireworks', 'out-drop', 'last-standing', 'overdrive-charge', 'overdrive-release', 'crumble', 'crumble-backup', 'seabed-crack', 'magma-rumble']);   // (MAGMA A: + OVERDRIVE's two + the crumbles · MAGMA B: + THE MAGMA CORE's two, fetched late)   // (FREEFALL ENDLESS: the WRAP's tick + bell left with the match clock)
   for (const [dir, file] of SOUND_FILES) { const u = new URL(`../audio/${dir}/${file}.mp3`, import.meta.url); assert.ok(existsSync(u), `audio/${dir}/${file}.mp3 ships`); assert.ok(statSync(u).size > 2000); }
   assert.deepEqual(SOUNDS.filter(s => s.dir === 'jaywalk').map(s => s.id), ['area-arrive', 'new-best', 'out-drop', 'last-standing'], 'area arrival + NEW BEST + F5C\'s RIVAL OUT + LAST ONE STANDING are JAYWALK\'s files (reused, no copy)');
-  assert.deepEqual(readdirSync(new URL('../audio/freefall/', import.meta.url)).sort(), ['CREDITS.md', 'blaze.mp3', 'bottom.mp3', 'bounce.mp3', 'crash.mp3', 'crumble-backup.mp3', 'crumble.mp3', 'fireworks.mp3', 'lights-out.mp3', 'overdrive-charge.mp3', 'overdrive-release.mp3', 'shatter.mp3', 'skylight.mp3', 'splashdown.mp3', 'whoosh.mp3'], 'the seven picks (take A) + the breakthroughs\' three + their credits: no B take, no -backup ships');
+  assert.deepEqual(readdirSync(new URL('../audio/freefall/', import.meta.url)).sort(), ['CREDITS.md', 'blaze.mp3', 'bottom.mp3', 'bounce.mp3', 'crash.mp3', 'crumble-backup.mp3', 'crumble.mp3', 'fireworks.mp3', 'lights-out.mp3', 'magma-rumble.mp3', 'overdrive-charge.mp3', 'overdrive-release.mp3', 'seabed-crack.mp3', 'shatter.mp3', 'skylight.mp3', 'splashdown.mp3', 'whoosh.mp3'], 'the seven picks (take A) + the breakthroughs\' three + their credits: no B take, no -backup ships');
   const credits = read('audio/freefall/CREDITS.md');
   for (const id of ['bounce', 'whoosh', 'blaze', 'shatter', 'crash', 'lights-out', 'bottom', 'skylight', 'splashdown', 'fireworks']) assert.match(credits, new RegExp(`\\| \`${id}\\.mp3\` \\| ".+CC0 1\\.0`), `${id}: its source is credited (CC0)`);
   // (FIX C — N4: FREEFALL's OWN files are all CC0; the CC BY lines name the ONE shared sound it also plays — JAYWALK's NEW BEST, its author)
@@ -359,15 +359,15 @@ test('THE ADD-ONS (the owner, Nov 26) — THE LIGHTS GO OUT = JAYWALK-STYLE PRES
   assert.match(build, /WALL_SRC = \{\('offices', 'night'\): 'ff-offices-night-v2\.png', \('harbor', 'night'\): 'ff-harbor-night-v2\.png', \('deep', 'night'\): 'ff-deep-night-v2\.png'\}/);
   assert.match(n, /const DEEP_N = \[1\.25, 1\.25, 1\.4, 0, 0, 0, 0, 0, 0, 0, 0, 2\]/, 'THE DEEP by night repeats twice round the shaft (the others four times): a larger scale');
   assert.match(fx, /vec3 A = uSkyA > 0\.5 \? sky\(d\) : wallTex\(tA, uHaveA, uFlipA, uTintA, uv \* uTileA\);/);
-  assert.match(fx, /col = mix\(col, glow, fog \* uGlow\);/, 'the pink / violet glow from below: eased (0.4 — it was 0.85)');
+  assert.match(fx, /col = mix\(col, glow, fog \* uGlow \* \(1\.0 \+ 0\.6 \* mgW\)\);/, 'the pink / violet glow from below: eased (0.4 — it was 0.85) — MAGMA B: the lava\'s in THE MAGMA CORE');
 });
 
 test('THE ARRIVAL BANNERS (F3): an arrival = an area\'s first floor, a trench lap\'s first floor (pure — logic.js); the band\'s words BAKED ahead of the arrival, one one-shot of opacity + transform, 1.6 s; night a dark band between pink rules, day a frosted pale band with navy words; F2\'s small area name is gone', () => {
-  assert.deepEqual([0, 1, 39, 40, 79, 80, 119, 159, 160, 199, 200, 201, 240, 241, 280, 281, 600].map(nextArrival), [40, 40, 40, 80, 80, 120, 120, 160, 200, 200, 201, 241, 241, 281, 281, 321, 601]);
-  const arrivals = []; for (let i = 0; i <= 330; i++) if (isArrival(i)) arrivals.push(i);
-  assert.deepEqual(arrivals, [40, 80, 120, 160, 200, 201, 241, 281, 321], '40 · 80 · 120 · 160 · 200 (+ THE TRENCH at 201), then a lap every 40 floors');
+  assert.deepEqual([0, 1, 39, 40, 79, 80, 119, 159, 160, 199, 200, 201, 240, 241, 249, 250, 289, 290, 600].map(nextArrival), [40, 40, 40, 80, 80, 120, 120, 160, 200, 200, 201, 241, 241, 250, 250, 290, 290, 330, 610]);   // (MAGMA B: THE MAGMA CORE at 250, its laps from there)
+  const arrivals = []; for (let i = 0; i < 330; i++) if (isArrival(i)) arrivals.push(i);
+  assert.deepEqual(arrivals, [40, 80, 120, 160, 200, 201, 241, 250, 290], '40 · 80 · 120 · 160 · 200 (+ THE TRENCH at 201), a lap every 40 floors — THE MAGMA CORE at 250, its laps from there');
   for (const bad of [0, -1, 1.5, NaN, '40', null]) assert.equal(isArrival(bad), false);
-  assert.deepEqual([40, 80, 120, 160, 200, 201, 241, 281].map(f => { const w = arrivalWords(f); return `${w.name} / ${w.sub}`; }), ['THE OFFICES / FLOOR 40', 'THE SPEAKEASY / FLOOR 80', 'UNDER THE HARBOR / FLOOR 120', 'THE DEEP / FLOOR 160', 'THE BOTTOM / FLOOR 200', 'THE TRENCH / FLOOR 201', 'THE TRENCH / LAP 2 · FLOOR 241', 'THE TRENCH / LAP 3 · FLOOR 281']);
+  assert.deepEqual([40, 80, 120, 160, 200, 201, 241, 250, 290].map(f => { const w = arrivalWords(f); return `${w.name} / ${w.sub}`; }), ['THE OFFICES / FLOOR 40', 'THE SPEAKEASY / FLOOR 80', 'UNDER THE HARBOR / FLOOR 120', 'THE DEEP / FLOOR 160', 'THE BOTTOM / FLOOR 200', 'THE TRENCH / FLOOR 201', 'THE TRENCH / LAP 2 · FLOOR 241', 'THE MAGMA CORE / FLOOR 250', 'THE MAGMA CORE / LAP 2 · FLOOR 290']);
   const b = code(`${FF}banner.js`), st = code(`${FF}stage.js`), css = read('css/freefall-play.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(b, /export const BANNER_MS = 1600;/, '~1.6 s in + out');
   assert.match(b, /export const BANNER_KEYS = Object\.freeze\(\[\{ opacity: BANNER_REST, transform: 'translate3d\(-5%, 0, 0\)' \}/); assert.match(b, /export const BANNER_REST = 0\.001;/, 'at rest a band is all but clear — never 0: its layer stays painted'); assert.doesNotMatch(b.slice(b.indexOf('export const BANNER_KEYS'), b.indexOf('export const BANNER_KEEP')).replace(/opacity|transform|offset/g, ''), /[a-zA-Z]+: /, 'opacity + transform only');
@@ -414,7 +414,7 @@ test('THE DAY LOOK (F3 — static): ONE scene, a LOOK read LIVE (every material 
   const n = code(`${FF}night.js`), fx = read(`${FF}night-fx.js`), dfx = read(`${FF}day-fx.js`), st = code(`${FF}stage.js`), css = read('css/freefall-play.css').replace(/\/\*[\s\S]*?\*\//g, '');
   // the pictures: the APPROVED day walls ship, small; the rooftop = JAYWALK's day skyline (reused, no copy); the caustics picture is NOT shipped
   for (const w of ['offices', 'speakeasy', 'harbor', 'deep']) { const u = new URL(`../assets/freefall/walls/${w}-day.webp`, import.meta.url); assert.ok(existsSync(u) && statSync(u).size < 160000, `${w}: its day wall ships, small`); }
-  assert.deepEqual(readdirSync(new URL('../assets/freefall/walls/', import.meta.url)).sort(), ['deep-day.webp', 'deep-night.webp', 'harbor-day.webp', 'harbor-night.webp', 'offices-day.webp', 'offices-night.webp', 'speakeasy-day.webp', 'speakeasy-night.webp'], 'eight walls — no caustics picture, no -v1 / -v2');
+  assert.deepEqual(readdirSync(new URL('../assets/freefall/walls/', import.meta.url)).sort(), ['deep-day.webp', 'deep-night.webp', 'harbor-day.webp', 'harbor-night.webp', 'magma-day.webp', 'magma-night.webp', 'offices-day.webp', 'offices-night.webp', 'speakeasy-day.webp', 'speakeasy-night.webp'], 'ten walls (MAGMA B: + THE MAGMA CORE\'s two) — no caustics picture, no -v1 / -v2, no -backup');
   assert.match(n, /const skyNow = \(\) => \(day \? picture\('pano-day', PANO_URL\[1\], 2\) : picture\('pano', PANO_URL\[0\], 2\)\);/, 'the day panorama is asked for only when the look is day');
   // ONE scene: the look is a uniform every material reads — never a second scene, never a rebuild
   assert.match(n, /uDay: \{ value: 0 \}, uCover: \{ value: 0 \}, uFog: \{ value: new THREE\.Vector3\(0\.62, 0\.84, 0\.98\) \}, uCaust: \{ value: 0 \}/);
@@ -545,7 +545,7 @@ test('THE AREA PALETTES (F3 — DEPTH-RELATIVE: a floor wears its OWN area\'s co
 
 test('THE AREAS\' WALLS + THE END (static): each area its wall (THE ROOFTOP = the open sky), THE TRENCH cycles the deep\'s palettes; the end = JAYWALK\'s standard — header, cause, number, YOUR BEST, one line, the table\'s slot, PLAY AGAIN · SHARE | CITY', () => {
   const n = code(`${FF}night.js`);
-  assert.match(n, /export const WALLS = Object\.freeze\(\[null, 'offices', 'speakeasy', 'harbor', 'deep', 'deep', 'deep'\]\);/);
+  assert.match(n, /export const WALLS = Object\.freeze\(\[null, 'offices', 'speakeasy', 'harbor', 'deep', 'deep', 'deep', 'magma'\]\);/);
   assert.equal(AREAS.length, 7, 'one wall an area');
   assert.equal(TRENCH_PALETTES.length, 4, 'THE TRENCH = THE DEEP\'s, cycled: four laps\' rims'); assert.deepEqual([TRENCH_PALETTES[0].a, TRENCH_PALETTES[0].b, TRENCH_PALETTES[0].rim], [PALETTES[4].a, PALETTES[4].b, PALETTES[4].rim], 'its first lap = the deep\'s own');
   const e = code(`${FF}endscreen.js`), s = code(`${FF}stage.js`);
@@ -612,7 +612,7 @@ test('F3B — THE ROOF BELOW + THE BREAKTHROUGHS (static): a VIEW only (the rule
   assert.match(fx, /texture2D\(tGrain, ru \* 15\.0\)\.r - 0\.5\) \* 0\.5 \+ \(texture2D\(tGrain, vec2\(ru\.y, -ru\.x\) \* 5\.7 \+ 0\.31\)\.r - 0\.5\) \* 0\.5;\n {4}rf \*= 1\.0 \+ gr \* uGrain/, 'THE ROOF GRAIN: on the roof below, in as it comes close');
   assert.match(bfx, /texture2D\(tGrain, ru \* 15\.0\)\.r - 0\.5\) \* 0\.5 \+ \(texture2D\(tGrain, vec2\(ru\.y, -ru\.x\) \* 5\.7 \+ 0\.31\)\.r - 0\.5\) \* 0\.5;\n {2}c \*= 1\.0 \+ gr \* uNear/, '… and on the deck: the same reading (one roof)');
   // F5A's ADD-ON — THE DAY OFFICES FOG: the area's haze starts FOG_START of the way down (THE OFFICES alone), a deeper blue than its floors
-  assert.match(n, /export const FOG_START = Object\.freeze\(\[0, 0\.36, 0, 0, 0, 0, 0\]\);/, 'only THE OFFICES\' haze starts further down');
+  assert.match(n, /export const FOG_START = Object\.freeze\(\[0, 0\.36, 0, 0, 0, 0, 0, 0\]\);/, 'only THE OFFICES\' haze starts further down');
   assert.match(fx.slice(fx.indexOf('export const PILLAR_F')) + read(`${FF}day-fx.js`), /hz = clamp\(\(far - fs\) \/ \(1\.0 - fs\), 0\.0, 1\.0\)/, 'the slices + the pillar read the haze\'s start');
   // (the review) the bed thins out toward the shaft's far wall — never a ruler-straight line; the ball's halo fades out over the sand
   assert.match(bfx, /float farFade\(vec2 xz\)/); assert.match(fx, /a \*= mix\(1\.0, smoothstep\(-0\.46, -0\.1, vQ\.y\), uOnBed\);/);
@@ -625,7 +625,7 @@ test('F3B — THE ROOF BELOW + THE BREAKTHROUGHS (static): a VIEW only (the rule
   const sky = fx.slice(fx.indexOf('export const SKY_F'), fx.indexOf('export const COPY_V'));
   assert.match(sky, /g = mix\(g, hz, smoothstep\(0\.7, 2\.6, q\.y\) \* mix\(0\.75, 0\.6, uDay\)\);/, 'the haze begins well past the roof\'s far edge');
   assert.match(sky, /gl_FragColor = vec4\(col, \(1\.0 - k \* uOpen\) \* \(1\.0 - uBloom\)\);/, 'the room below shows under the seam only once the skylight is open');
-  assert.match(n, /export const FOG_K = Object\.freeze\(\[0\.2, 1, 1, 1, 1, 1, 1\]\);/, 'the tower barely fades into haze on the rooftop');
+  assert.match(n, /export const FOG_K = Object\.freeze\(\[0\.2, 1, 1, 1, 1, 1, 1, 1\]\);/, 'the tower barely fades into haze on the rooftop');
   assert.match(n, /const roofAt = breaks\.out\[0\] > 0\.5 \? 1e9 : BREAK_FLOORS\.skylight;/, 'no floor under the shut roof is drawn'); assert.match(fx, /if \(vW\.y < uCutY\) discard;/);
   // ONE PLANE ALL THE WAY DOWN: far (leaning, on the camera's ray) → the true roof by ROOF.land; the 3D skylight rides its matrix
   assert.match(n, /const lean = \(ROOF\.tilt \* RAD - Math\.atan2\(-ry, -rz\)\) \* \(1 - t\), ca = Math\.cos\(lean\), sa = Math\.sin\(lean\);/); assert.match(n, /const wide = dist \* farK \* Math\.exp\(Math\.log\(trueK \/ farK\) \* t\), k = wide \/ ROOF_WIDE;/);

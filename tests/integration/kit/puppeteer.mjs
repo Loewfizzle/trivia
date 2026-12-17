@@ -51,10 +51,10 @@ async function guard(browser) {
   if (!proto.__liveGuard) {
     const goto = proto.goto;
     // (MAGMA A — WHAT'S NEW, Dec 17: FREEFALL's one-time OVERDRIVE sheet opens over the game's opening on a phone that never saw it — every
-    //  test phone HAS seen it (`ff:new:overdrive`), as every test phone has met OVERCLOCK's cards (kit/oc-seen.mjs); a check of the sheet
+    //  test phone HAS seen it (`ff:new:overdrive` · MAGMA B: the kit's `ns:wn:freefall` = whatsnew.js#WN_ID), as every test phone has met OVERCLOCK's cards (kit/oc-seen.mjs); a check of the sheet
     //  itself sets `page.__ffNew = true` before its first goto)
     proto.goto = async function (url, o) {
-      if (!this.__ffNew && !this.__ffSeen) { this.__ffSeen = true; await this.evaluateOnNewDocument(() => { try { if (!localStorage.getItem('ff:new:overdrive')) localStorage.setItem('ff:new:overdrive', '1'); } catch { /* fine */ } }); }
+      if (!this.__ffNew && !this.__ffSeen) { this.__ffSeen = true; await this.evaluateOnNewDocument(() => { try { if (!localStorage.getItem('ff:new:overdrive')) localStorage.setItem('ff:new:overdrive', '1'); if (!localStorage.getItem('ns:wn:freefall')) localStorage.setItem('ns:wn:freefall', 'magma-b'); } catch { /* fine */ } }); }
       return goto.call(this, guardUrl(url, 'a test page'), o);
     };
     proto.__liveGuard = true;

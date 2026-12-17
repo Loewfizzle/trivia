@@ -361,7 +361,7 @@ void main() {
 const SAND = /* glsl */`
 ${HASH}
 uniform sampler2D tSand, tSandN;
-uniform float uHaveS, uFlipS, uHaveSN, uFlipSN, uTime, uDay, uBloom, uImpT, uRW, uHole, uCrisp;
+uniform float uHaveS, uFlipS, uHaveSN, uFlipSN, uTime, uDay, uBloom, uImpT, uRW, uHole, uCrisp, uMag;
 uniform vec3 uRimC, uBall;
 uniform vec2 uImpact;
 /** THE TRENCH's MOUTH (SOLO — the tower goes on down; the fresh-eyes review: the floor under the ball is ALWAYS in sight): the bed is open
@@ -421,6 +421,14 @@ vec4 sand(vec2 xz, float under, float lit) {
   col *= 1.0 - step(uHole, 0.0) * mix(0.62, 0.42, uDay) * exp(-foot * foot / 0.035);
   // (a piece seen from below: bare wet rock — dark, but a solid thing, never see-through)
   col = mix(col, mix(vec3(0.05, 0.04, 0.09), vec3(0.1, 0.13, 0.15), uDay) * (0.6 + 0.8 * dif), under);
+  // MAGMA B — THE CRUST over THE MAGMA CORE (uMag: THE BOTTOM's own bed + pieces, laid again at floor 250): the sand's light + relief kept
+  // on near-black BASALT, a net of LAVA seams glowing through it (never red: orange → gold), the lava's light under a piece that tumbles
+  if (uMag > 0.5) {
+    float g = vn2(xz * 3.1 + 5.0) * 0.72 + vn2(xz * 8.6 + 1.0) * 0.28, seam = 1.0 - smoothstep(0.0, 0.035, abs(g - 0.5));
+    vec3 lava = vec3(1.0, 0.48, 0.07) * (1.1 + 0.3 * sin(uTime * 2.2 + g * 11.0));
+    col = mix(col * mix(vec3(0.2, 0.15, 0.13), vec3(0.42, 0.34, 0.3), uDay), lava, seam * 0.8 * (1.0 - under)) + vec3(1.0, 0.42, 0.05) * under * 0.35;
+    emit += seam * 0.55;
+  }
   return vec4(col, emit * (1.0 - under));
 }`;
 export const SEABED_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
@@ -456,7 +464,7 @@ void main() {
   // THE CRACKS: dark clefts along the lines it breaks on — the trench's own light glows up through them
   float e = min(vB.x, min(vB.y, vB.z)), ew = fwidth(e) * 1.4 + 0.002, line = 1.0 - smoothstep(0.0, ew * 2.2, e);
   float dI = length(vRest.xz - uImpact), front = (uTime - uBreakT) * uCrack, crack = line * smoothstep(0.0, 0.4, front - dI) * step(uBreakT, uTime);
-  vec3 col = mix(s.rgb, mix(uRimC * 1.6, vec3(0.3, 0.9, 1.0), uDay * 0.6), crack * 0.9 * (1.0 - 0.75 * fly));
+  vec3 col = mix(s.rgb, mix(uRimC * 1.6, vec3(0.3, 0.9, 1.0), uDay * 0.6 * (1.0 - uMag)), crack * 0.9 * (1.0 - 0.75 * fly));   // (MAGMA B: the crust's cracks glow lava by day too)
   float alpha = (1.0 - fly * smoothstep(0.6, 1.0, vK)) * farFade(vRest.xz);
   if (uBloom > 0.5) col = mix(uRimC, vec3(1.0), 0.3) * (s.w * 0.6 + crack * 0.7);
   gl_FragColor = vec4(col * alpha, alpha);

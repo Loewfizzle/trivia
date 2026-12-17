@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { HIT_TICKS, CRACK, BURST_V, BURST_F, FRACT_V, GLASS_F, FRAME_V, FRAME_F, DECK_V, DECK_F, WATER_V, WATER_F, SEABED_V, SEABED_F, CHUNK_F, ROCK_V, ROCK_F, RSHADOW_V, RSHADOW_F, RAYS_V, RAYS_F } from './break-fx.js';
 
 /** the three breakthroughs' floors (tuning.js#AREAS' starts: THE OFFICES · UNDER THE HARBOR · THE BOTTOM) */
-export const BREAK_FLOORS = Object.freeze({ skylight: 40, splash: 120, bottom: 200 });
+export const BREAK_FLOORS = Object.freeze({ skylight: 40, splash: 120, bottom: 200, magma: 250 });   // (MAGMA B: + THE CRUST over THE MAGMA CORE)
 /** the sprites' FIXED pool · how much of a burst each tier sheds (tier 0 · 1 · 2) */
 export const BURSTS = 176, BURST_K = Object.freeze([0.45, 0.7, 1]);
 // F5B — THE PLUNGE's CROWN: its … breaks.js#35
@@ -155,8 +155,8 @@ export function createBreaks(X) {
 
   // ---- THE SEABED: the plane (outside … breaks.js#46
   const bedOrigin = { value: new THREE.Vector3(0, 0, 0) }, bedBreak = { value: 1e9 }, bedM = { value: new THREE.Matrix4() };
-  const sandU = () => ({ tSand: { value: null }, tSandN: { value: null }, uHaveS: { value: 0 }, uFlipS: { value: 0 }, uHaveSN: { value: 0 }, uFlipSN: { value: 0 }, uTime: G.uTime, uDay: G.uDay, uBloom: G.uBloom, uImpT: bedImp, uRW: { value: SHAPE.RW }, uRimC: bedRim, uBall: waterU.uBall, uImpact: { value: new THREE.Vector2(0, SHAPE.RB) }, uHole: bedHole, uCrisp: bedCrisp });
-  const bedImp = { value: 1e9 }, bedRim = { value: new THREE.Vector3() }, bedHole = { value: 0 }, bedCrisp = { value: 0 };   // breaks.js#47
+  const sandU = () => ({ tSand: { value: null }, tSandN: { value: null }, uHaveS: { value: 0 }, uFlipS: { value: 0 }, uHaveSN: { value: 0 }, uFlipSN: { value: 0 }, uTime: G.uTime, uDay: G.uDay, uBloom: G.uBloom, uImpT: bedImp, uRW: { value: SHAPE.RW }, uRimC: bedRim, uBall: waterU.uBall, uImpact: { value: new THREE.Vector2(0, SHAPE.RB) }, uHole: bedHole, uCrisp: bedCrisp, uMag: bedMag });
+  const bedImp = { value: 1e9 }, bedRim = { value: new THREE.Vector3() }, bedHole = { value: 0 }, bedCrisp = { value: 0 }, bedMag = { value: 0 };   // breaks.js#47
   const bedU = { ...sandU(), uHalf: { value: SEABED.half }, uOuter: { value: 1 } };
   const bedMat = new THREE.ShaderMaterial({ vertexShader: SEABED_V, fragmentShader: SEABED_F, uniforms: bedU, ...blend });
   const bed = add(new THREE.Mesh(plane(22), bedMat), 1.5, bedMat);
@@ -219,12 +219,25 @@ export function createBreaks(X) {
   let spSt = 0, spHit = -1, spT = 1e9, spBub = 0, spWake = 0; // breaks.js#52
   let boSt = 0, boHit = -1, boT = 1e9, boCrack = -1, boCT = 1e9, fwAt = 1e9, fwN = 0;   // THE BOTTOM: 0 · 1 hit · 2 cracking open · 3 gone
   let bedY = 0, played = 0;
+  // MAGMA B — THE CRUST (floor 250 — the seabed's OWN bed + pieces, laid again under floor 250 once THE BOTTOM is gone): 0 whole · 1 cracking
+  // open · 2 gone. A VIEW only, once a run: the ball reaches floor 250, the crust cracks open under it, its pieces fall into the chamber
+  let mgSt = 0, mgHit = -1, mgT = 1e9;
+  const MAGMA_Y = -BREAK_FLOORS.magma * SHAPE.H - SEABED.down;
+  function crustOn(on) {
+    if (bedMag.value === (on ? 1 : 0)) return;
+    bedMag.value = on ? 1 : 0;
+    const y = on ? MAGMA_Y : bedY;
+    bed.position.set(0, y, 0); bed.updateMatrix(); bed.matrixWorld.copy(bed.matrix);
+    bedOrigin.value.set(0, y, 0); bedM.value.makeTranslation(0, y, 0);
+    if (on) { bedHole.value = SEABED.mouth; bedImp.value = 1e9; bedBreak.value = 1e9; bedU.uOuter.value = 1; }
+    setLook(day);
+  }
 
   function reset(run) {
     const M = run.R.modes[run.mode];
     fin = M.finish == null ? -1 : M.finish;
     skSt = 0; skHit = -1; skT = 1e9; spSt = 0; spHit = -1; spT = 1e9; spBub = 0; spWake = 0;
-    boSt = 0; boHit = -1; boT = 1e9; boCrack = -1; boCT = 1e9; fwAt = 1e9; fwN = 0; played = 0; raysUntil = -1; raysU.uT0.value = -100;
+    boSt = 0; boHit = -1; boT = 1e9; boCrack = -1; boCT = 1e9; fwAt = 1e9; fwN = 0; played = 0; mgSt = fin < 0 ? 0 : 2; mgHit = -1; mgT = 1e9; bedMag.value = 0; setLook(day); raysUntil = -1; raysU.uT0.value = -100;
     breakT.value = 1e9; waterU.uSplashT.value = 1e9; waterU.uLine.value = -2; bedImp.value = 1e9; bedBreak.value = 1e9; bedU.uOuter.value = 1;
     rGeo.instanceCount = shGeo.instanceCount = fin === BREAK_FLOORS.bottom ? rockN : rockN - FRONT_ROCKS;
     bedHole.value = fin === BREAK_FLOORS.bottom ? 0 : SEABED.mouth; // breaks#18
@@ -243,6 +256,7 @@ export function createBreaks(X) {
       else if (e.floor === BREAK_FLOORS.splash && spSt === 0) { if (fresh) spHit = e.t + HIT_TICKS; else spSt = 2; }
       else if (e.floor === BREAK_FLOORS.bottom && boSt === 0) { if (fresh) boHit = e.t + X.FALL; else boSt = fin < 0 ? 3 : 1; }
     } else if (e.e === 'fall' && e.floor === BREAK_FLOORS.bottom + 1 && boSt < 2) { if (tau - e.t < STALE) boCrack = e.t + 3; else boSt = 3; }
+    else if (e.e === 'fall' && e.floor === BREAK_FLOORS.magma && mgSt === 0 && !X.noCrust) { if (tau - e.t < STALE) mgHit = e.t + (e.od ? 2 : X.FALL); else mgSt = 2; }
   }
 
   // ---- the moments (each called ONCE, … breaks.js#53
@@ -339,11 +353,25 @@ export function createBreaks(X) {
     X.kick(0.16, 0.7);
   }
 
-  /** the look turned: the colours the water + the bed mirror */
+  // MAGMA B — THE CRUST cracks open under the ball (floor 250): the lava's light flares up through the net of seams, its pieces fall into the
+  // chamber, EMBERS + sparks rise out of it, a camera kick (the drop into THE MAGMA CORE); the seabed-crack sound is the cues' (sounds.js)
+  function crustOpen(bx, bz) {
+    mgSt = 1; mgT = time; bedImp.value = time; bedBreak.value = time + 0.1; played++;
+    const y = MAGMA_Y, n = X.reduce ? 6 : share(30);
+    puff(bx, y + 0.2, bz, 0, 0, 0, 0.5, 0.4, 1.8, 5, 0, 0, 0, 1.2, 1, 0.55, 0.12, 0);   // (the lava's flash at the impact)
+    puff(bx, y + 0.1, bz, 0, 0.3, 0, 1.2, 0.6, 2.4, 2, 0, 0, 0, 0, 0.7, 0.28, 0.04, 0);   // (… and its glow, slower)
+    for (let k = 0; k < n; k++) { const a = rnd() * 6.2832, r = 0.25 + rnd() * 1.8; puff(bx + Math.cos(a) * r, y + 0.06, bz + Math.sin(a) * r, Math.cos(a) * 0.35, 0.9 + rnd() * 1.8, Math.sin(a) * 0.35, 2 + rnd() * 1.6, 0.08, 0.03, 2, 0.35, 1.1, 0.3, 0, 1, 0.5 + rnd() * 0.25, 0.1, 0); }
+    X.flashFloors(BREAK_FLOORS.magma - 1, BREAK_FLOORS.magma + 1, 0.45);
+    for (let k = 0; k < share(8); k++) { const a = rnd() * 6.2832; puff(bx + Math.cos(a) * 0.4, y + 0.1, bz + Math.sin(a) * 0.4, Math.cos(a) * 0.9, 0.4 + rnd() * 0.6, Math.sin(a) * 0.9, 1 + rnd() * 0.6, 0.3, 0.9, k & 1, -0.15, 1.8, 0.05, 0.4, day ? 0.06 : 0.035, day ? 0.045 : 0.025, day ? 0.04 : 0.022, day ? -0.3 : -0.42); }
+    for (let k = 0; k < share(20); k++) { const a = rnd() * 6.2832, v = 1.2 + rnd() * 1.8; X.spark(bx, y + 0.1, bz, Math.cos(a) * v, 1.4 + rnd() * 1.6, Math.sin(a) * v * 0.6, 0.5 + rnd() * 0.5, 0.012 + rnd() * 0.01, 1, 0.55, 0.12); }
+    X.sparksDirty();
+    X.kick(0.28, 1);
+  }
+  /** the look turned: the colours the water + the bed mirror (MAGMA B: THE CRUST's = the lava's) */
   function setLook(d) {
     day = !!d;
     const dp = X.PAL[4];
-    const b = X.lin(day ? dp.dayRim : dp.rim); bedRim.value.set(b[0], b[1], b[2]);
+    const b = bedMag.value ? [1, 0.42, 0.06] : X.lin(day ? dp.dayRim : dp.rim); bedRim.value.set(b[0], b[1], b[2]);
   }
 
   // one frame: the run, its clock … breaks.js#39
@@ -420,8 +448,15 @@ export function createBreaks(X) {
       if (now - boCT > 1.7) boSt = 3;
     }
     const boNear = boSt < 3 && camY > 184 && camY < 207;
-    bed.visible = boNear && bedU.uOuter.value > 0.003; chunks.visible = boNear; rocks.visible = boNear; rockSh.visible = boNear; rays.visible = boNear && now < raysUntil;
-    if (boNear) {
+    // ---- MAGMA B — THE CRUST (floor 250)
+    if (mgSt === 0 && mgHit < 0 && run.floor > BREAK_FLOORS.magma) mgSt = 2;
+    const mgNear = mgSt < 2 && boSt === 3 && camY > 226 && camY < 257;
+    if (mgNear !== (bedMag.value > 0)) crustOn(mgNear);
+    if (mgSt === 0 && mgHit >= 0 && tau >= mgHit) crustOpen(bx, bz);
+    if (mgSt === 1) { const k = (now - mgT - 0.25) / 0.5; bedU.uOuter.value = k <= 0 ? 1 : k >= 1 ? 0 : 1 - k; if (now - mgT > 1.9) mgSt = 2; }
+    const bedOn = boNear || mgNear;
+    bed.visible = bedOn && bedU.uOuter.value > 0.003; chunks.visible = bedOn; rocks.visible = boNear; rockSh.visible = boNear; rays.visible = boNear && now < raysUntil;
+    if (bedOn) {
       const s = pics.sand, sn = pics.sandN;
       if (bedU.tSand.value !== s.tex || bedU.tSandN.value !== sn.tex) {
         bedU.tSand.value = s.tex; bedU.uHaveS.value = s.have; bedU.uFlipS.value = s.flip; bedU.tSandN.value = sn.tex; bedU.uHaveSN.value = sn.have; bedU.uFlipSN.value = sn.flip;
@@ -448,6 +483,6 @@ export function createBreaks(X) {
     crisp(on) { bedCrisp.value = on ? 1 : 0; },
     /** the seabed's height (a finish: the ball comes to rest on it) */
     bedY: () => bedY,
-    info: () => ({ skylight: skSt, splash: spSt, bottom: boSt, played, mouth: bedHole.value, rocks: rGeo.instanceCount, line: waterU.uLine.value, sprites: bursts.visible ? BURSTS : 0, deck: deck.visible, frame: frame.visible, glass: glass.visible, water: water.visible, bed: bed.visible || chunks.visible, pieces: [glass.geometry.instanceCount, chunks.geometry.instanceCount] }),
+    info: () => ({ skylight: skSt, splash: spSt, bottom: boSt, crust: mgSt, played, mouth: bedHole.value, rocks: rGeo.instanceCount, line: waterU.uLine.value, sprites: bursts.visible ? BURSTS : 0, deck: deck.visible, frame: frame.visible, glass: glass.visible, water: water.visible, bed: bed.visible || chunks.visible, pieces: [glass.geometry.instanceCount, chunks.geometry.instanceCount] }),
   };
 }
