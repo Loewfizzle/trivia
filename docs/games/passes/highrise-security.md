@@ -3,7 +3,7 @@
 The brief: the owner's prompt (D1 + D6 of THE SERVER REVIEW, `Downloads\NEON\reviews\review-dec12.md`; the inbox's "Dec 16 — TO HIGH RISE +
 JAYWALK — THEIR NEXT PASSES — from FREEFALL — THE WAKE WITHOUT FRAMES"). The owner's decisions: `docs/games/plan.md` "HIGH RISE — THE SECURITY
 PASS". The rules: `docs/highrise.md` "THE HOLD MARK" · "THE WRITE BOUND" · "THE WAKE WITHOUT FRAMES". Commits: ded1801c (STEP 0) · 19254460
-(GROUP 0) · GROUPS 1 + 2 · the review's fixes · the final push (the log + the docs).
+(GROUP 0) · d2972645 (GROUPS 1 + 2) · 4bd1f454 (the review's fixes) · the final push (the log).
 
 **RE-PUBLISH: YES** — `Downloads\NEON\database.rules.dec17-hrbound.json` (the whole file: this pass's `dly/highrise/$day/w/$uid/$leg/c/$i` + every
 earlier change still owed — FREEFALL's CAP, SIDEWAYS' HOLD + CAP, JAYWALK's LOCKDOWN, GLOW's D6). Nothing breaks before it: THE HOLD MARK rides
