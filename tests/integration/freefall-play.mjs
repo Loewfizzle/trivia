@@ -2060,7 +2060,146 @@ async function wake() {
   } finally { await t.close(); }
 }
 
-if (argv.includes('--wake') || argv.includes('--wake-ab')) await wake();
+// FREEFALL — MAGMA A (Dec 17 — docs/games/passes/freefall-magma-a.md): OVERDRIVE + CRUMBLING on the test page, both looks —
+//   · THE BUILD-UP (7 · 8 · 9) + OVERDRIVE at the 10th floor; THE FREEZE: the ball held, the tower held (a REAL drag in it moves nothing and
+//     is never owed — no snap after), the darkness held; THE ARC-FLASH; THE SLAM = 5 floors; its floor never red; control back
+//   · A MATCH (the bot match): the rivals HELD on this screen through my freeze, their own runs going on — caught up after it
+//   · CRUMBLING past 250: the 1st bounce's AMBER cracks, the 2nd's crumble (the floor gone, its shards)
+//   · the review's shots frame by frame (the page's clock slowed) at 390 / 402 / 430 + 1440 × 900 · the fps at the MID tier (1) — 1× + 4× CPU —
+//     over the freeze + the release + the slam, and over a crumble        node tests/integration/freefall-play.mjs "<chromium>" <dir> --magma
+async function magma() {
+  const S = 'window.__ffPlay.state()', rows = [];
+  const ONLY = process.env.MAGMA_ONLY || '';   // ('perf' = the speed alone)
+  if (ONLY !== 'perf') {
+  // ---- WHAT'S NEW (the test page: `?whatsnew=1` = a phone that never saw it): over the opening, OVERDRIVE only, readable at a real
+  //      iPhone's size (17 px and up), ONE button — GOT IT closes it and the run starts on the next touch as ever
+  for (const lk of ['night', 'day']) for (const [w, h, dpr] of [[390, 844, 3], [402, 874, 3], [430, 932, 3], [1440, 900, 1]]) {
+    const t = await open(w, h, dpr, `?look=${lk}&seed=magma-new&whatsnew=1`);
+    try {
+      const up = await waitFor(t.p, "!!document.querySelector('.ff-wn-sheet.is-in .ff-wn')", 8000);
+      await sleep(400); await shot(t.p, `new-${w}x${h}-${lk}.png`);
+      if (w === 390) {
+        const r = await t.p.evaluate(() => { const q = s => document.querySelector(s), txt = q('.ff-wn-sheet').textContent, px = [...q('.ff-wn').querySelectorAll('p, li')].map(e => parseFloat(getComputedStyle(e).fontSize)), b = [...q('.ff-wn-sheet').querySelectorAll('.ff-wn button')];
+          return { txt, min: Math.min(...px), buttons: b.length, label: b[0] && b[0].textContent, bh: b[0] ? b[0].getBoundingClientRect().height : 0, fits: q('.sh-panel').getBoundingClientRect().top >= 0 }; });
+        ok(up && /OVERDRIVE/.test(r.txt) && /10 FLOORS/.test(r.txt) && /5 FLOORS/.test(r.txt) && !/250|crumbl|magma|core/i.test(r.txt), `${lk}: WHAT'S NEW — OVERDRIVE only (how to earn it + what it does; nothing of floor 250, the core, the crumbling)`);
+        ok(r.min >= 16 && r.buttons === 1 && /GOT IT/.test(r.label) && r.bh >= 44 && r.fits, `${lk}: … readable unzoomed (text ${r.min} px), ONE button (${r.label}, ${Math.round(r.bh)} px tall), the whole sheet on screen`);
+        await t.p.evaluate(() => document.querySelector('.ff-wn-ok').click());
+        ok(await waitFor(t.p, "!document.querySelector('.ff-wn-sheet')", 3000), `${lk}: GOT IT closes it`);
+        await start(t);
+        ok((await st(t.p)).started, `${lk}: … and the run starts on the next touch`);
+      }
+    } finally { await t.close(); }
+  }
+  const odAt = async t => { await waitFor(t.p, `${S}.od.oc >= 8 || ${S}.fl === 'od'`, 60000); await t.p.evaluate(() => window.__slowmo(0.12)); return waitFor(t.p, `${S}.fl === 'od' || ${S}.over`, 30000); };
+  const tickAt = (t, k) => waitFor(t.p, `${S}.t >= ${k} || ${S}.over`, 60000);
+  for (const lk of ['night', 'day']) {
+    // ---- THE OVERDRIVE (the stage's own hand takes every gap: an overdrive every 10 floors), frame by frame at 390 × 844
+    const t = await open(390, 844, 3, `?look=${lk}&seed=magma-od-${lk}&tier=2`, { best: 30 });
+    try {
+      await start(t); await auto(t.p, 'gap');
+      const hit = await odAt(t);
+      let s = await st(t.p);
+      const ev = await t.p.evaluate(() => window.__ffPlay.events().filter(e => ['chain', 'od', 'bounce'].includes(e.e)).map(e => `${e.e}:${e.n || e.floor}`));
+      const L = s.pl, ow = s.od.ow, chain = ev.filter(x => /^chain|^od/.test(x)).slice(0, 4).join(' ');
+      ok(hit && s.fl === 'od' && chain === 'chain:7 chain:8 chain:9 od:10', `${lk}: THE BUILD-UP 7 · 8 · 9, then OVERDRIVE at the 10th floor without a bounce (${chain})`);
+      await auto(t.p, null);
+      const d0 = await t.p.evaluate(() => Array.from(window.__ffPlay.drawn())), dark0 = s.dark, a0 = s.a;
+      await tickAt(t, L + 20); await shot(t.p, `od-1-charge-third-${lk}.png`);
+      // a REAL drag in THE FREEZE: nothing turns, nothing is owed
+      await drag(t, 195, 600, 140, { steps: 6 });
+      await tickAt(t, L + 45); await shot(t.p, `od-2-charge-full-${lk}.png`);
+      s = await st(t.p);
+      const d1 = await t.p.evaluate(() => Array.from(window.__ffPlay.drawn()));
+      ok(s.a === a0 && s.owed === 0 && Math.abs(d1[2] - d0[2]) < 1e-6 && s.dark === dark0, `${lk}: THE FREEZE — the ball held (y ${d0[2].toFixed(3)} → ${d1[2].toFixed(3)}), the tower held through a real drag (a ${a0} → ${s.a}, owed ${s.owed}), the darkness held (${dark0} → ${s.dark})`);
+      await grey(t.p, true); await shot(t.p, `od-2b-charge-greyscale-${lk}.png`); await grey(t.p, false);
+      await tickAt(t, L + 62); await shot(t.p, `od-3-arc-flash-${lk}.png`);
+      await tickAt(t, L + 90); await shot(t.p, `od-4-slam-${lk}.png`);
+      await tickAt(t, ow + 2); s = await st(t.p);
+      ok(s.floor >= ev.filter(x => x.startsWith('od:')).map(x => Number(x.slice(3)))[0] + 5 && s.od.bf > 0 && !s.over, `${lk}: THE SLAM — 5 floors (on floor ${s.floor}, THE SLAM's floor ${s.od.bf}), still in`);
+      const land = await t.p.evaluate(w => window.__ffPlay.events().find(e => e.e === 'land' && e.t === w), ow);
+      ok(land && land.kind !== 2, `${lk}: … its landing is never on red (${land ? `kind ${land.kind}` : 'none'})`);
+      await shot(t.p, `od-5-landed-${lk}.png`);
+      ok(s.a === a0, `${lk}: no snap after the window — the tower where it froze (${s.a})`);
+      await t.p.evaluate(() => window.__slowmo(1));
+      await drag(t, 195, 600, 60, { steps: 3 });
+      ok(await waitFor(t.p, `${S}.a !== ${a0} || ${S}.over`, 4000), `${lk}: control back — a drag turns the tower again`);
+      ok(!t.errs.length, `${lk}: no page error (${t.errs.join(' | ') || 'none'})`);
+    } finally { await t.close(); }
+    // ---- the review's sizes: the charge + the arc-flash at 402 / 430 + 1440 × 900
+    for (const [w, h, dpr] of [[402, 874, 3], [430, 932, 3], [1440, 900, 1]]) {
+      const u = await open(w, h, dpr, `?look=${lk}&seed=magma-od-${lk}&tier=2`, { best: 30 });
+      try {
+        await start(u); await auto(u.p, 'gap'); await odAt(u); const s0 = await st(u.p); await auto(u.p, null);
+        await tickAt(u, s0.pl + 45); await shot(u.p, `od-charge-${w}x${h}-${lk}.png`);
+        await tickAt(u, s0.pl + 62); await shot(u.p, `od-arc-flash-${w}x${h}-${lk}.png`);
+      } finally { await u.close(); }
+    }
+    // ---- CRUMBLING past 250: the crack (amber) then the crumble
+    for (let k = 0; k < 4; k++) {
+      const c = await open(390, 844, 3, `?look=${lk}&seed=magma-cr-${lk}-${k}&floor=252&tier=2`, { best: 30 });
+      let again = false;
+      try {
+        await start(c); await auto(c.p, 'safe');
+        const cracked = await waitFor(c.p, `${S}.od.fb >= 1 || ${S}.over`, 30000);
+        await c.p.evaluate(() => window.__slowmo(0.02)); await sleep(300);
+        let s = await st(c.p);
+        if (!cracked || s.over || s.od.fb < 1) { again = k < 3; continue; }
+        await shot(c.p, `cr-1-cracked-${lk}.png`); await grey(c.p, true); await shot(c.p, `cr-1b-cracked-greyscale-${lk}.png`); await grey(c.p, false);
+        const f = s.floor;
+        await c.p.evaluate(() => window.__slowmo(0.15));
+        const crumbled = await waitFor(c.p, `${S}.od.crumbles >= 1 || ${S}.over || ${S}.floor !== ${f}`, 30000);
+        await c.p.evaluate(() => window.__slowmo(0.05)); await sleep(400); await shot(c.p, `cr-2-crumble-${lk}.png`);
+        const e = await c.p.evaluate(F => window.__ffPlay.events().filter(x => (x.e === 'crack' || x.e === 'crumble') && x.floor === F).map(x => x.e).join(' '), f);
+        ok(crumbled && e === 'crack crumble', `${lk}: floor ${f} (past 250) — the 1st bounce cracks it (amber), the 2nd crumbles it (${e})`);
+        ok(!c.errs.length, `${lk}: no page error (${c.errs.join(' | ') || 'none'})`);
+      } finally { await c.close(); }
+      if (!again) break;
+    }
+  }
+  // ---- A MATCH: my freeze holds the rivals on MY screen only
+  {
+    const t = await open(390, 844, 3, '?look=night&seed=magma-match&mode=match&rivals=3&tier=2', { best: 30 });
+    try {
+      await waitFor(t.p, `!!window.__ffBot && ${S}.started`, 25000);
+      await auto(t.p, 'gap');
+      await odAt(t);
+      const g0 = await t.p.evaluate(() => window.__ffPlay.matchState().ghosts.map(g => `${g.floor}:${g.y.toFixed(3)}`).join(' ')), s0 = await st(t.p);
+      await tickAt(t, s0.pl + 50);
+      const g1 = await t.p.evaluate(() => window.__ffPlay.matchState().ghosts.map(g => `${g.floor}:${g.y.toFixed(3)}`).join(' ')), s1 = await st(t.p);
+      const bots = await t.p.evaluate(() => window.__ffBot.state().rows.filter(r => !r.me).map(r => r.floor).join(' '));
+      ok(g0 === g1 && s1.od.gHeld, `match: THE FREEZE holds the rivals on this screen (${g0} → ${g1}) — their own runs go on`);
+      await t.p.evaluate(() => window.__slowmo(1)); await sleep(1500);
+      const s2 = await st(t.p), g2 = await t.p.evaluate(() => window.__ffPlay.matchState().ghosts.map(g => g.floor));
+      ok(!s2.od.gHeld && g2.some((f, i) => f > Number(g0.split(' ')[i].split(':')[0])), `match: after it the rivals caught up (${g2.join(' ')}; the bots' own: ${bots})`);
+      await shot(t.p, 'od-match-night.png');
+    } finally { await t.close(); }
+  }
+  }
+  // ---- THE SPEED: the MID tier (1), 1× + 4× CPU — the frames over the freeze + the release + the slam (the clock at 0.25×: the same work a
+  //      frame, four times the frames) · and over a crumble's moment
+  for (const lk of ['night', 'day']) for (const rate of [1, 4]) for (const what of ['overdrive', 'crumble']) {
+    const q = what === 'overdrive' ? `?seed=magma-perf-${lk}&tier=1&look=${lk}` : `?seed=magma-perfc-${lk}&floor=252&tier=1&look=${lk}`;
+    const d = await open(390, 844, 3, q);
+    try {
+      await start(d); await auto(d.p, what === 'overdrive' ? 'gap' : 'safe');
+      await d.cdp.send('Emulation.setCPUThrottlingRate', { rate });
+      if (what === 'overdrive') { await waitFor(d.p, `${S}.od.oc >= 9 || ${S}.fl === 'od'`, 60000); await d.p.evaluate(() => window.__slowmo(0.25)); await waitFor(d.p, `${S}.fl === 'od'`, 30000); }
+      else { await waitFor(d.p, `${S}.od.fb >= 1 || ${S}.over`, 30000); await d.p.evaluate(() => window.__slowmo(0.25)); }
+      await sleep(300);   // (the frame across the clock's switch is not a frame of the moment: counted from here)
+      await d.p.evaluate(() => { window.__f0 = performance.now(); window.__n0 = window.__ffPlay.state().info.frames; window.__r0 = Date.now(); });
+      if (what === 'overdrive') await waitFor(d.p, `${S}.t > ${S}.od.ow + 6 || ${S}.over`, 30000); else { await waitFor(d.p, `${S}.od.crumbles >= 1 || ${S}.over`, 30000); await sleep(3000); }
+      const r = await d.p.evaluate(() => { const P = window.__ffPlay, fr = P.frames(), s = P.state(), n = s.info.frames - window.__n0, ms = Date.now() - window.__r0, a = fr.slice(-Math.min(fr.length, n)).sort((x, y) => x - y);
+        return { n, ms, fps: n * 1000 / ms, p50: (a[a.length >> 1] || 0) * 4, p95: (a[Math.floor(a.length * 0.95)] || 0) * 4, worst: (a[a.length - 1] || 0) * 4, tier: s.tier, ods: s.od.ods, crumbles: s.od.crumbles, over: s.over }; });   // (× 4: the frames are timed on the page's clock, 0.25 × the real one)
+      await d.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      rows.push({ lk, rate, what, ...r });
+      ok(r.tier === 1 && r.n > 60 && r.fps >= 58 && r.p95 <= 20, `${lk} · ${what} · tier 1 at ${rate}× CPU: ${r.fps.toFixed(1)} fps over ${r.n} frames (frame p50 ${r.p50.toFixed(1)} · p95 ${r.p95.toFixed(1)} · worst ${r.worst.toFixed(1)} ms)`);
+    } finally { await d.close(); }
+  }
+  console.log('\nTHE SPEED (MAGMA A — tier 1):'); for (const r of rows) console.log(`  ${r.lk} · ${r.what} · ${r.rate}× CPU: ${r.fps.toFixed(1)} fps · p50 ${r.p50.toFixed(1)} · p95 ${r.p95.toFixed(1)} · worst ${r.worst.toFixed(1)} ms (${r.n} frames)`);
+}
+
+if (argv.includes('--magma')) await magma();
+else if (argv.includes('--wake') || argv.includes('--wake-ab')) await wake();
 else if (argv.includes('--endless')) await endless();
 else if (argv.includes('--wrap')) await wrap();
 else if (argv.includes('--golive')) await golive();

@@ -11,7 +11,7 @@ test('THE MIX: JAYWALK\'s shared files at JAYWALK\'s own gains; the out-drop LOU
   assert.ok(gain(SOUNDS, 'out-drop') > gain(JW, 'out-drop'), 'RIVAL OUT louder than JAYWALK\'s 0.28');
   assert.ok(gain(SOUNDS, 'bounce') <= 0.5, 'the bounce stays soft');
   for (const id of Object.keys(DUCK_MS)) assert.ok(SOUND_IDS.includes(id), `${id}: a real sound`);
-  assert.deepEqual(Object.keys(DUCK_MS).sort(), ['bottom', 'crash', 'last-standing', 'lights-out', 'skylight', 'splashdown']);
+  assert.deepEqual(Object.keys(DUCK_MS).sort(), ['bottom', 'crash', 'last-standing', 'lights-out', 'overdrive-charge', 'overdrive-release', 'skylight', 'splashdown']);   // (MAGMA A: + OVERDRIVE's two)
   assert.ok(DUCK.level >= 0.3 && DUCK.level <= 0.62, 'within JAYWALK\'s own duck levels (0.3 … 0.62)');
   const st = readFileSync(new URL('../js/games/freefall/stage.js', import.meta.url), 'utf8'), vw = readFileSync(new URL('../js/games/freefall/view.js', import.meta.url), 'utf8');
   assert.ok(st.includes('for (let i = 0; i < cues.length; i++) { const ms = DUCK_MS[cues[i].id]; if (ms) duckFor(ms + (cues[i].delay || 0) * 1000); }'), 'every big cue ducks the music');

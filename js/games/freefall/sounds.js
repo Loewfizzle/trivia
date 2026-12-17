@@ -17,11 +17,16 @@ export const SOUNDS = Object.freeze([
   // F5C — THE MATCH MOMENTS: JAYWALK's own two files … sounds.js#3
   snd('out-drop', 'A RIVAL OUT (A MATCH)', 'jaywalk', 0.8, 3),
   snd('last-standing', 'LAST ONE STANDING', 'jaywalk', 1.1, 4),
+  // MAGMA A — OVERDRIVE + CRUMBLING (Grok-made, the owner's — plain swappable files: audio/freefall/CREDITS.md)
+  snd('overdrive-charge', 'OVERDRIVE — THE CHARGE', 'freefall', 1.0, 4),
+  snd('overdrive-release', 'OVERDRIVE — THE RELEASE', 'freefall', 1.0, 4),
+  snd('crumble', 'A FLOOR CRUMBLES', 'freefall', 0.9, 3),
+  snd('crumble-backup', 'A FLOOR CRUMBLES (THE OTHER)', 'freefall', 0.9, 3),
 ]);
 // F5C — THE MIX (docs/games/passes/freefall-f5c.md "THE … sounds.js#4
 export const DUCK = Object.freeze({ level: 0.5, inS: 0.25, outS: 0.9 });
 /** … the cues that duck it + how long it stays down from the cue's own start (ms) */
-export const DUCK_MS = Object.freeze({ crash: 1300, 'lights-out': 1800, skylight: 1800, splashdown: 2300, bottom: 2400, 'last-standing': 1800 });
+export const DUCK_MS = Object.freeze({ crash: 1300, 'lights-out': 1800, skylight: 1800, splashdown: 2300, bottom: 2400, 'last-standing': 1800, 'overdrive-charge': 1100, 'overdrive-release': 1400 });
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
 /** every file the table names: [dir, file] (the fetch list + the test that each exists) */
 export const SOUND_FILES = Object.freeze(SOUNDS.map(s => Object.freeze([s.dir, s.file])));
@@ -54,6 +59,9 @@ const CUE = Object.freeze({
   crash: Object.freeze({ id: 'crash' }), crack: Object.freeze({ id: 'crash', rate: 1.6, vol: 0.45 }), dark: Object.freeze({ id: 'lights-out' }), bottom: Object.freeze({ id: 'bottom' }), area: Object.freeze({ id: 'area-arrive', delay: 0.12 }),
   // F3B — THE BREAKTHROUGHS, each at the moment the ball gets … sounds.js#8
   skylight: Object.freeze({ id: 'skylight', delay: BREAK_HIT_S }), splash: Object.freeze({ id: 'splashdown', delay: BREAK_HIT_S }), seabed: Object.freeze({ id: 'bottom', delay: BOTTOM_HIT_S }),
+  // MAGMA A — the charge at the trigger, the release when THE FREEZE ends (1 s: the row's `od.freeze`) · the crumbles take turns · the 1st bounce's crack
+  odCharge: Object.freeze({ id: 'overdrive-charge' }), odRelease: Object.freeze({ id: 'overdrive-release', delay: 1 }),
+  crumble: Object.freeze({ id: 'crumble' }), crumble2: Object.freeze({ id: 'crumble-backup' }), crackle: Object.freeze({ id: 'crumble', rate: 1.35, vol: 0.32 }),
 });
 // the note's eight cues (one a step of the scale), a little … sounds.js#9
 const CUE_NOTE = Object.freeze(SCALE_STEPS.map((_, i) => Object.freeze({ id: 'bounce', rate: scaleRate(i + 1), vol: 0.85 })));
@@ -70,6 +78,10 @@ export function cuesOf(events, late = false, out = [], from = 0) {
     if (late) continue;
     if (e.e === 'bounce') { out.push(CUE.bounce); if (e.red) out.push(CUE.crack); }
     else if (e.e === 'shatter') out.push(CUE.shatter);
+    else if (e.e === 'od') { out.push(CUE.odCharge); out.push(CUE.odRelease); }
+    else if (e.e === 'crumble') out.push(e.floor & 1 ? CUE.crumble2 : CUE.crumble);   // (floor after floor they alternate)
+    else if (e.e === 'crack') out.push(CUE.crackle);
+    else if (e.e === 'fall' && e.od) continue;   // (THE SLAM's floors: the release carries them)
     else if (e.e === 'fall') { out.push(CUE.whoosh); if (e.clean > 0) out.push(CUE_NOTE[e.clean > SCALE_STEPS.length ? SCALE_STEPS.length - 1 : e.clean - 1]); }
     else if (e.e === 'blaze') out.push(CUE.blaze);
     else if (e.e === 'area') {

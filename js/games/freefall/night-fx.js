@@ -297,7 +297,12 @@ void main() {
       vec2 q = vec2(ang, rad * 2.0 - 1.0);
       float c1 = abs(q.y - 0.55 * q.x - 0.1 * sin(q.x * 9.0)), c2 = abs(q.y + 0.8 * q.x + 0.12 * sin(q.x * 7.0 + 1.0)), c3 = abs(q.x - 0.15 * sin(q.y * 8.0) + 0.1);
       float crack = 1.0 - smoothstep(0.0, 0.07, min(c1, min(c2, c3)));
-      col = mix(col, vec3(0.02, 0.0, 0.01), crack * 0.9);
+      float amb = step(1.5, vF.z);   // (MAGMA A — a CRUMBLING floor after its 1st bounce: BOLD AMBER cracks that glow — never red)
+      crack = max(crack, amb * (1.0 - smoothstep(0.03, 0.13, min(c1, min(c2, c3)))));
+      float pulse = 0.5 + 0.5 * sin(uTime * 6.0);
+      col = mix(col, vec3(0.55, 0.3, 0.05) * (0.8 + 0.3 * pulse), amb * 0.35);
+      col = mix(col, mix(vec3(0.02, 0.0, 0.01), vec3(1.0, 0.66, 0.16) * (1.8 + 0.4 * pulse), amb), crack * 0.95);
+      emit += crack * amb; emitC = mix(emitC, vec3(1.0, 0.62, 0.12), crack * amb);
     }
     // F5B — THE WATER SWAP: UNDER THE HARBOR by night the slices wear the day's faint caustic shimmer, in cyan (the night's uCaust)
     if (uCaust + uCaustB > 0.001) {
@@ -374,7 +379,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const BALL_F = /* glsl */`
-uniform float uBloom, uBlaze, uTime, uOut, uDay;
+uniform float uBloom, uBlaze, uTime, uOut, uDay, uOd, uOdT;
 uniform vec3 uEdge;
 varying vec3 vN, vW;
 ${FIRE_RAMP}
@@ -399,8 +404,12 @@ void main() {
   // THE BLAZE: the ball IS the fire's heart — white-yellow through its middle, orange, a neon-pink rim that flickers
   vec3 burn = fire(clamp(0.12 + nv * 1.05 + 0.06 * sin(uTime * 22.0 + N.y * 9.0), 0.0, 1.0)) * (1.15 + 0.5 * k);
   col = mix(col, burn, uBlaze);
+  // MAGMA A — OVERDRIVE: PLASMA — a white-hot heart, electric blue out to the rim, flickering on its own clock
+  float fl = 0.75 + 0.25 * sin(uOdT * 47.0 + N.y * 13.0 + N.x * 7.0) * sin(uOdT * 23.0 - N.z * 9.0);
+  vec3 plasma = mix(vec3(0.08, 0.32, 1.0), vec3(0.72, 0.88, 1.0), smoothstep(0.62, 0.99, nv)) * (1.0 + 0.5 * fl);
+  col = mix(col, plasma, uOd);
   col = mix(col, vec3(0.2, 0.2, 0.26) * (0.4 + 0.6 * nv), uOut);   // (the lights took it: a dead grey ball)
-  if (uBloom > 0.5) col *= mix(mix(0.34, 0.12, uDay), 0.9, uBlaze) * (1.0 - uOut);   // (unlit: a soft glow — its rim + its centre dot must stay read through its own bloom)
+  if (uBloom > 0.5) col *= mix(mix(mix(0.34, 0.12, uDay), 0.9, uBlaze), 0.62, uOd) * (1.0 - uOut);   // (unlit: a soft glow — its rim + its centre dot must stay read through its own bloom)
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -415,13 +424,13 @@ varying vec2 vQ; varying vec4 vK; varying vec3 vC;
 void main() {
   float kind = aQ.x;
   vec4 c;
-  if (kind > 1.5) {
+  if (kind > 1.5 && kind < 3.5) {
     // flat on a floor: a quad in the world's XZ plane
     c = projectionMatrix * viewMatrix * vec4(aP.xyz + vec3(position.x, 0.0, position.y) * 2.0 * aP.w, 1.0);
   } else {
     c = projectionMatrix * viewMatrix * vec4(aP.xyz, 1.0);
     float sx = projectionMatrix[0][0], sy = projectionMatrix[1][1];
-    vec2 off = vec2(position.x * 2.0 * aP.w, kind > 0.5 ? (position.y + 0.5) * aQ.z : position.y * 2.0 * aP.w);
+    vec2 off = vec2(position.x * 2.0 * aP.w, kind > 0.5 && kind < 1.5 ? (position.y + 0.5) * aQ.z : position.y * 2.0 * aP.w);   // (MAGMA A: 4 + 5 face the camera too)
     c.xy += vec2(off.x * sx, off.y * sy);
   }
   gl_Position = c;
@@ -450,6 +459,23 @@ void main() {
     heart = smoothstep(0.5, 0.0, x) * (1.0 - t) * 0.7;
   }
   else if (kind < 2.5) { float r = length(vQ); a = exp(-r * r * 5.0) * 0.55 + (1.0 - smoothstep(0.0, 0.07, abs(r - 0.62))) * 0.9 + (1.0 - smoothstep(0.08, 0.2, r)) * 1.2; a *= smoothstep(1.0, 0.85, r); heart = (1.0 - smoothstep(0.08, 0.2, r)); }
+  else if (kind > 3.5) {
+    // MAGMA A — OVERDRIVE (vK.z = the charge 0…1 · the ring's age; vK.w = its own clock): kind 4 = PLASMA — a blue-white aura + crackling
+    // ARCS that jump round the ball ~14 times a second · kind 5 = THE ARC-FLASH — a ring of arcs running out, white-hot at first
+    float r = length(vQ), th = atan(vQ.y, vQ.x), k = vK.z, t = vK.w, ring5 = step(4.5, kind);
+    float rr = mix(0.0, 0.12 + 0.86 * (1.0 - (1.0 - k) * (1.0 - k)), ring5), fade = mix(0.4 + 0.6 * k, (1.0 - k) * (1.0 - k), ring5);
+    a = exp(-r * r * mix(7.0, 30.0, ring5)) * fade * mix(0.45, (1.0 - k) * 0.8, ring5);
+    for (int i = 0; i < 6; i++) {
+      float fi = float(i), an = fi * 1.0472 + floor(t * 14.0 + fi * 3.1) * 2.399, d = th - an;
+      d -= 6.2832 * floor(d / 6.2832 + 0.5);
+      float jag = 0.07 * sin(r * 37.0 + t * 90.0 + fi * 5.0) + 0.04 * sin(r * 71.0 - t * 131.0 + fi);
+      float arc = exp(-pow((d * max(r, 0.05) + jag) / (0.026 + 0.026 * (1.0 - r)), 2.0));
+      a += arc * mix(smoothstep(0.95, 0.4, r) * smoothstep(0.08, 0.2, r) * (0.5 + 1.1 * k), smoothstep(rr + 0.02, rr - 0.25, r) * smoothstep(rr - 0.45, rr - 0.25, r) * fade * 1.5, ring5);
+    }
+    float lip = (r - rr) / (0.035 + 0.05 * k);
+    a += ring5 * exp(-lip * lip) * fade * 1.3;
+    heart = mix(smoothstep(0.16, 0.0, r) * k * 0.5, exp(-r * r * 60.0) * (1.0 - k), ring5);
+  }
   else {
     // THE FIRE SHOCKWAVE: a ring running out from the shatter — white-yellow at its inner lip, orange, neon pink at its outer edge
     float r = length(vQ), k = vK.z, rr = 0.12 + 0.84 * (1.0 - (1.0 - k) * (1.0 - k)), wd = 0.06 + 0.1 * k, d = (r - rr) / wd;

@@ -22,7 +22,7 @@ export const WATCH_DELAY = 90;
 // … on a slower line the delay grows with the rival's own … ghosts.js#7
 export const WATCH_DELAY_MAX = 300;
 
-const FIELDS = ['t', 'st', 'a', 'pa', 'mt', 'floor', 'at', 'fl', 'pl', 'nl', 'll', 'clean', 'blaze', 'nb', 'maxNb', 'bounces', 'shatters', 'blazes', 'sf', 'sh', 'saves', 'holds', 'dk', 'dn', 'area', 'cause', 'end'];
+const FIELDS = ['t', 'st', 'a', 'pa', 'mt', 'floor', 'at', 'fl', 'pl', 'nl', 'll', 'clean', 'blaze', 'nb', 'maxNb', 'bounces', 'shatters', 'blazes', 'sf', 'sh', 'saves', 'holds', 'dk', 'dn', 'area', 'cause', 'end', 'oc', 'ods', 'oi', 'ow', 'bf', 'fb', 'crumbles', 'sb'];   // (MAGMA A: + OVERDRIVE's + CRUMBLING's)
 // a run's whole state into another run of the SAME seed + … ghosts.js#8
 export function copyState(to, from) { for (let i = 0; i < FIELDS.length; i++) { const k = FIELDS[i]; to[k] = from[k]; } return to; }
 
@@ -32,6 +32,7 @@ export function liftOf(run, tau) {
   if (run.st !== 'live') return 0;
   if (run.fl === 'bounce') return LIFT.HOP * 4 * u * (1 - u);
   if (run.fl === 'drop') return LIFT.HOP * 0.55 * 4 * u * (1 - u);
+  if (run.fl === 'od') { const O = run.R.od, t0 = run.oi === 0 ? run.pl + O.freeze : run.pl; return LIFT.H * (1 - Math.min(1, Math.max(0, (tau - t0) / O.step))); }   // (MAGMA A: a rival's freeze + slam)
   return LIFT.H * (1 - u) * (1 - 0.45 * u);
 }
 

@@ -50,7 +50,13 @@ async function guard(browser) {
   const pages = await browser.pages(), p = pages[0] || await browser.newPage(), proto = Object.getPrototypeOf(p);
   if (!proto.__liveGuard) {
     const goto = proto.goto;
-    proto.goto = function (url, o) { return goto.call(this, guardUrl(url, 'a test page'), o); };
+    // (MAGMA A — WHAT'S NEW, Dec 17: FREEFALL's one-time OVERDRIVE sheet opens over the game's opening on a phone that never saw it — every
+    //  test phone HAS seen it (`ff:new:overdrive`), as every test phone has met OVERCLOCK's cards (kit/oc-seen.mjs); a check of the sheet
+    //  itself sets `page.__ffNew = true` before its first goto)
+    proto.goto = async function (url, o) {
+      if (!this.__ffNew && !this.__ffSeen) { this.__ffSeen = true; await this.evaluateOnNewDocument(() => { try { if (!localStorage.getItem('ff:new:overdrive')) localStorage.setItem('ff:new:overdrive', '1'); } catch { /* fine */ } }); }
+      return goto.call(this, guardUrl(url, 'a test page'), o);
+    };
     proto.__liveGuard = true;
   }
   guarded = true;

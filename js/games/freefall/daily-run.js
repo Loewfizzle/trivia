@@ -291,7 +291,8 @@ export function createView() {
         if (gone) return;
         const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
         S = M.createStage(stageEl, {
-          mode: 'daily', heldWait: true, hook: TEST ? '__ffDaily' : '', lookNow, best: { read: () => 0, write() {} },
+          mode: 'daily', heldWait: true, whatsNew: { seen: () => { try { return localStorage.getItem('ff:new:overdrive') === '1'; } catch { return true; } }, mark: () => { try { localStorage.setItem('ff:new:overdrive', '1'); } catch { /* fine */ } } },   // (MAGMA A — WHAT'S NEW, once a phone)
+          hook: TEST ? '__ffDaily' : '', lookNow, best: { read: () => 0, write() {} },
           go, onFrame: frame, onOver: over, onEnd: ended, onHide,
         });
         S.el.classList.add('ff-game');

@@ -23,7 +23,7 @@ test('local hosts pass; the live site is refused without LIVE=1, and carries &te
 
 test('every test browser page goes through the guard (kit/puppeteer.mjs patches page.goto; wk-room guards its own)', () => {
   const kit = read('tests/integration/kit/puppeteer.mjs');
-  assert.match(kit, /proto\.goto = function/);
+  assert.match(kit, /proto\.goto = (async )?function/);   // (MAGMA A: async — it seeds FREEFALL's WHAT'S NEW as seen first)
   assert.match(kit, /guardUrl\(url/);
   const wk = read('tests/integration/wk-room.mjs');
   assert.match(wk, /guardUrl\(PROD \?/);

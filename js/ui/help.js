@@ -416,6 +416,7 @@ RULES.freefall = {
       'RED = OUT. Never land on red.',
       '3 FLOORS CLEAN in a row = THE BLAZE.',
       'THE BLAZE smashes the next floor, even red.',
+      '10 FLOORS, NO BOUNCE = OVERDRIVE: SLAMS 5 DOWN.',   // (MAGMA A — the owner: one short entry)
     ]],
     ['HOW IT ENDS', [
       'DON’T STALL: the LIGHTS GO OUT above you.',
@@ -431,7 +432,8 @@ RULES.freefall.pics = [
     svg('<path d="M2 15h7M15 15h7"/><circle cx="12" cy="7" r="3"/><path d="M12 12v6M9.5 16l2.5 3 2.5-3" opacity=".7"/>', '#27e0e6'),    // the ball over the gap, falling through
     svg('<path d="M3 15h18"/><path d="M8 15l2-3 2 3 2-3 2 3" stroke="#ff3b5c"/><circle cx="12" cy="7" r="3"/><path d="M5 4l14 14" opacity=".8"/>', '#ff5a8a'),   // RED = OUT: a red floor, struck
     svg('<path d="M4 6h5M4 12h5M4 18h5"/><path d="M15 20c-2.5-2-2.2-5 0-7.5.4 1.6 1.3 2.3 2.2 1.6-.4-2.4.8-4.5 2.3-6.1.2 3 1.5 4.3 1.5 7 0 3-2 5-3.5 5h-2.5z"/>', '#ffb347'),   // three floors + the flame
-    svg('<path d="M3 16h7M14 16h7"/><path d="M10 16l1.5-2.5M14 16l-1.5-2.5M11 19l-1.5 2M13 19l1.5 2"/><circle cx="12" cy="7" r="3"/>', '#ff7fd6')],   // the smash: the floor bursting under the ball
+    svg('<path d="M3 16h7M14 16h7"/><path d="M10 16l1.5-2.5M14 16l-1.5-2.5M11 19l-1.5 2M13 19l1.5 2"/><circle cx="12" cy="7" r="3"/>', '#ff7fd6'),   // the smash: the floor bursting under the ball
+    svg('<path d="M13 2l-5 8h5l-3 7"/><path d="M5 14h4M15 14h4M5 18h4M15 18h4M12 19v3"/>', '#6fb0ff')],   // OVERDRIVE (MAGMA A): the bolt, slamming through the floors
   [svg('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/><path d="M4 4l16 16" opacity=".8"/>', '#b8a6ff'),   // the lights out: a bulb, struck
     svg('<rect x="9" y="3" width="6" height="18" rx="1"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="14" r="2"/><path d="M12 7v3M12 13v3" opacity=".5"/>', '#27e0e6'),   // one tower, two balls
     svg('<path d="M12 3v10M8 9l4 4 4-4"/><path d="M12 16v1.5M12 20.5v.5"/>', '#ffd36a'),                                           // ENDLESS: down, and on down

@@ -111,7 +111,7 @@ export function createStage(app0, o = {}) {
   const hud = h('div.ff-hud', num, call, warn); // stage#12
   // THE ARRIVAL BANNERS (banner.js): a band across the foot of … stage.js#13
   // FIX D — THE GL HUD (hudgl.js): every piece on screen in a fall is drawn IN the 3D picture; these nodes are its hidden sources
-  const HP = {}, HO = { reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, kinds: [['BLAZE!', 'is-blaze'], ['SMASH!', 'is-blaze'], ['CLOSE CALL', 'is-teal'], ['NEW BEST', 'is-gold']], pop: null, areas: [...new Set(AREAS.map(a => a.name))].map(n => [n, false]).concat([[BOTTOM_WORDS, true]]) }, H = createHud(HP, HO);
+  const HP = {}, HO = { reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, kinds: [['BLAZE!', 'is-blaze'], ['SMASH!', 'is-blaze'], ['CLOSE CALL', 'is-teal'], ['NEW BEST', 'is-gold'], ['7…', 'is-od'], ['8…', 'is-od'], ['9…', 'is-od'], ['OVERDRIVE!', 'is-od']], pop: null, areas: [...new Set(AREAS.map(a => a.name))].map(n => [n, false]).concat([[BOTTOM_WORDS, true]]) }, H = createHud(HP, HO);
   const BNR = createBanner(H);
   // F4B — THE MATCH's HUD (matchhud.js): 3 · 2 · 1 + the names, … stage.js#14
   const MH = createMatchHud({ busy: () => BNR.showing(), hud: H });
@@ -424,6 +424,7 @@ export function createStage(app0, o = {}) {
     const T = tickOf(ts, t0);
     if (T < 0) { owed += units; if (owed > OWED_MAX) owed = OWED_MAX; else if (owed < -OWED_MAX) owed = -OWED_MAX; return; } // stage#45
     settle(T - 1);          // (what was still owed belongs to the ticks before this move)
+    if (T <= run.ow) { owed = 0; return; }   // (MAGMA A — OVERDRIVE's freeze + slam: the move is DROPPED, never owed — the tower never snaps after it)
     owed += units;
     owed -= turn(run, T, owed, ev);
     if (owed > OWED_MAX) owed = OWED_MAX; else if (owed < -OWED_MAX) owed = -OWED_MAX;   // (a wild flick: never more than 8 ticks — 0.13 s — of catching up after the finger)
@@ -647,6 +648,8 @@ export function createStage(app0, o = {}) {
       if (e.e === 'blaze') say('BLAZE!', 'is-blaze', 2, 900, now);
       else if (e.e === 'shatter') say('SMASH!', 'is-blaze', 2, 800, now);
       else if (e.e === 'bounce' && e.red) say('CLOSE CALL', 'is-teal', 1, 800, now);
+      else if (e.e === 'chain') say(`${e.n}…`, 'is-od', 2, 650, now);   // (MAGMA A — OVERDRIVE's build-up)
+      else if (e.e === 'od') say('OVERDRIVE!', 'is-od', 3, 2100, now);
       else if (e.e === 'area') arrive(e.floor);
       else if (e.e === 'fall' && e.floor > LAP0 && isArrival(e.floor)) arrive(e.floor);   // (THE TRENCH's later laps — the engine names an area once)
       // F3B — THE BREAKTHROUGHS (the scene plays them — night.js; … stage.js#68
@@ -781,6 +784,7 @@ export function createStage(app0, o = {}) {
           autoTick = T;
           settle(T);                          // (the turn still owed — MAX SPIN's catching up, an arrow key — up to this frame's tick)
           stepTo(run, T, ev);                 // … THEN the landings up to it
+          if (T <= run.ow) owed = 0;          // (MAGMA A — nothing is owed across OVERDRIVE's window: an arrow key, a flick)
           const w0 = performance.now();
           if (w0 - awakeAt > 1000) { awakeAt = w0; awake(true); }
         }
@@ -803,6 +807,17 @@ export function createStage(app0, o = {}) {
   }
   // F4B — THE MATCH: the world's tick runs on past my own end → … stage.js#80
   let mR0 = null, mTauD = 0, mLead = 0;
+  let gHeld = false;   // (MAGMA A — the rivals held in MY freeze)
+  // MAGMA A — WHAT'S NEW (OVERDRIVE): ONCE a phone, at a CALM moment — the opening, no run started, never a match. `o.whatsNew` = the
+  //  caller's own memory of it { seen(), mark() } (the cartridge + the daily: this phone's storage — the stage stores nothing; the test page:
+  //  `?whatsnew=1` = never seen); a lazy chunk (whatsnew.js), fetched only when it is due
+  const WN = o.whatsNew || null;
+  let wnDue = !!WN;
+  function wnNow() {
+    wnDue = false;
+    if (WN.seen() || match || spect || MODE === 'match' || t0 != null || starting || gone) return;
+    lazyImport(import('./whatsnew.js'), './whatsnew.js').then(W => { if (!gone && t0 == null && !starting) { WN.mark(); W.openWhatsNew(); } }).catch(() => {});
+  }
   function matchStep(now, tau, over, lead) {
     let R0 = run, tauD = over ? run.end : tau;
     const tauW = now > t0 ? (now - t0) / TICK_MS : 0;
@@ -817,7 +832,11 @@ export function createStage(app0, o = {}) {
       }
     }
     if (R0 === run) lead += spinAhead(tau);
-    ghostsFrame(now, tauW, R0, tauD, lead);
+    // (MAGMA A — MY FREEZE holds the rivals on THIS screen: they are not stepped (their runs, their nodes go on); after it each glides to
+    //  where its news puts it — ghosts.js's own catch-up arc)
+    const O = run.R.od;
+    gHeld = !!O && R0 === run && run.fl === 'od' && run.oi === 0 && tau < run.pl + O.freeze;
+    if (!gHeld) ghostsFrame(now, tauW, R0, tauD, lead);
     mR0 = R0; mTauD = tauD; mLead = lead;
   }
   function catchUp() {
@@ -844,6 +863,7 @@ export function createStage(app0, o = {}) {
     if (BRK) { pingGap = Math.max(pingMax, w0 - pingLast); }
     frameN++;
     if (!warmed && frameN > 2 && t0 == null) warmed = view.warm(run);
+    if (wnDue && frameN > 30) wnNow();
     if (frameN % 15 === 0) { // stage#77
       const L = o.lookLock && o.lookLock();
       if (L) { if (cleanLk(L) !== lookT) forceLook(L); } else setLook(o.lookNow ? o.lookNow() : lookWant);
@@ -890,7 +910,7 @@ export function createStage(app0, o = {}) {
   // FIX B — SMOOTH MOTION THROUGH A MISSED FRAME (VIEW ONLY): … stage.js#83
   const SMOOTH = !(o.ab && o.ab.smooth === false);
   function spinAhead(tau) {
-    if (!SMOOTH || t0 == null || held || spect || isOver(run) || tau < 1) return 0;
+    if (!SMOOTH || t0 == null || held || spect || isOver(run) || tau < 1 || tau <= run.ow + 1) return 0;
     const f = tau - Math.floor(tau);
     let d = owed + keyDir * KEY_SPIN;
     if (d > MAX_SPIN) d = MAX_SPIN; else if (d < -MAX_SPIN) d = -MAX_SPIN;
@@ -1003,7 +1023,7 @@ export function createStage(app0, o = {}) {
     ghosts: ghosts.map((g, i) => ({ uid: g.uid, name: g.name, floor: g.G.floor, over: g.G.over, end: g.G.end, lost: g.G.lost, held: g.G.held, moves: g.G.moves, bad: g.G.bad, a: g.G.a, y: g.G.y, phi: gData[i * GHOST_STRIDE], alpha: gData[i * GHOST_STRIDE + 5], near: gData[i * GHOST_STRIDE + 6] })) });
   Object.assign(hook, {
     matchState: matchInfo, watch: uid => watch(uid), simShift: n => { simShift = Math.max(0, Math.floor(n) || 0); }, simNear: v => { simNear = !!v; },
-    state: () => ({ mode: MODE, seed, note: runNote, look: lookT, lookWant, lookAttr: stage.dataset.look, areaAttr: hudInk, started: t0 != null, starting, shown, held, counting: !!countAt, over: isOver(run), st: run.st, cause: run.cause, t: run.t, a: run.a, floor: run.floor, clean: run.clean, blaze: run.blaze, dark: darkGap(run), darkAttr: darkV, rumble: snd && snd.rumbling ? snd.rumbling() : 0, nl: run.nl, pl: run.pl, fl: run.fl, entries: run.lt.length, holds: run.holds, saves: run.saves, bounces: run.bounces, shatters: run.shatters, owed, clamped, best, tapeFloor, newBest, warmed, rebuilds, tier: tiers.get(), tierPath: tierPath.slice(), spike: { off: spikeOff, trial: trialFrom, rate: trialRate, ms: trialMs, hits: trialHits, said: spikeSaid, play: playMs }, fpsLine: fps ? fpsA.data : '', brk: BRK ? { kinds: Array.from(kN), sum: Array.from(pSum), long: longOn ? longN : -1 } : null, hitches, worstMs, hitchLog: Array.from({ length: Math.min(hN, HLOG) }, (_, k) => { const i = (hN - 1 - k + HLOG * 1000) % HLOG; return { ms: Math.round(hMs[i]), floor: hFloor[i], why: WHY[hWhy[i]] }; }), finished, muffles: snd && snd.muffles ? snd.muffles() : 0, events: ev.length, lates: snd && snd.lates ? snd.lates() : 0, wakes, cls: `${stage.className}${goldOn ? ' is-gold' : ''}${nearOn ? ' is-near' : ''}`, num: String(numShown), area: hudArea, banner: BNR.info(), gl: H.info(), top: topText, call: callText, frame: view.frame(run), info: view.info(), veil: view.veilInfo(), pxPerRad: view.pxPerRad() }),
+    state: () => ({ mode: MODE, seed, note: runNote, look: lookT, lookWant, lookAttr: stage.dataset.look, areaAttr: hudInk, started: t0 != null, starting, shown, held, counting: !!countAt, over: isOver(run), st: run.st, cause: run.cause, t: run.t, a: run.a, floor: run.floor, clean: run.clean, blaze: run.blaze, dark: darkGap(run), darkAttr: darkV, rumble: snd && snd.rumbling ? snd.rumbling() : 0, nl: run.nl, pl: run.pl, fl: run.fl, od: { oc: run.oc, ods: run.ods, oi: run.oi, ow: run.ow, bf: run.bf, fb: run.fb, crumbles: run.crumbles, gHeld }, entries: run.lt.length, holds: run.holds, saves: run.saves, bounces: run.bounces, shatters: run.shatters, owed, clamped, best, tapeFloor, newBest, warmed, rebuilds, tier: tiers.get(), tierPath: tierPath.slice(), spike: { off: spikeOff, trial: trialFrom, rate: trialRate, ms: trialMs, hits: trialHits, said: spikeSaid, play: playMs }, fpsLine: fps ? fpsA.data : '', brk: BRK ? { kinds: Array.from(kN), sum: Array.from(pSum), long: longOn ? longN : -1 } : null, hitches, worstMs, hitchLog: Array.from({ length: Math.min(hN, HLOG) }, (_, k) => { const i = (hN - 1 - k + HLOG * 1000) % HLOG; return { ms: Math.round(hMs[i]), floor: hFloor[i], why: WHY[hWhy[i]] }; }), finished, muffles: snd && snd.muffles ? snd.muffles() : 0, events: ev.length, lates: snd && snd.lates ? snd.lates() : 0, wakes, cls: `${stage.className}${goldOn ? ' is-gold' : ''}${nearOn ? ' is-near' : ''}`, num: String(numShown), area: hudArea, banner: BNR.info(), gl: H.info(), top: topText, call: callText, frame: view.frame(run), info: view.info(), veil: view.veilInfo(), pxPerRad: view.pxPerRad() }),
     /** the tower turn that brings the nearest gap (as the floor stands at the next landing) under the ball */
     toGap: () => gapTurn(GAP), toSafe: () => gapTurn(SAFE),
     /** … stage.js#94 (docs/freefall.md) */

@@ -132,7 +132,7 @@ function pass(run, f, L, ev, lit, od) {
   }
   const M = R.modes[run.mode];
   if (M.finish != null && run.floor >= M.finish) return finish(run, 'made', '', L, ev);
-  if (!od && R.od && ++run.oc >= R.od.at) overdrive(run, L, ev);
+  if (!od && R.od) { run.oc++; if (run.oc >= R.od.at) overdrive(run, L, ev); else if (ev && run.oc > R.od.at - 4) ev.push({ e: 'chain', n: run.oc, t: L }); }   // (THE BUILD-UP: 7 · 8 · 9)
 }
 
 /**

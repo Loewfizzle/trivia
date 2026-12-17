@@ -29,7 +29,7 @@ export const BELOW = 9;
 const RAD = Math.PI / 180, UNIT = 2 * Math.PI / TURN, WEDGE = 2 * Math.PI / SLICES, MARGIN = 0.02, SEG = 6;
 const RING = 32;                 // the floors kept (a ring of records)
 const MAXI = (BELOW + 3) * SLICES;
-const SHARDS = 48, SPARKS = 192, LIGHTS = 8, PUNCH0 = 3, PUNCHES = 4;
+const SHARDS = 48, SPARKS = 192, LIGHTS = 10, PUNCH0 = 3, PUNCHES = 4, OD0 = 8;   // (MAGMA A: 8 = OVERDRIVE's plasma · 9 = its arc-flash)
 // THE BLAZE's flame sprites: a FIXED pool — the tiers trim … night.js#7
 export const FLAMES = 96, FLAME_RATE = Object.freeze([46, 84, 128]), EMBER_RATE = Object.freeze([10, 22, 36]);
 // a flame's longest life in seconds … night.js#71
@@ -248,7 +248,7 @@ export function createNight(host, o = {}) {
   tape.frustumCulled = false; tape.visible = false; scene.add(tape); twin(tape, tapeMat);
 
   // ---- THE BALL (at the FRONT — the rules' fixed angle 0 = +Z here; it never turns with the tower)
-  const ballU = { uBloom: G.uBloom, uDay: G.uDay, uBlaze: { value: 0 }, uTime: G.uTime, uOut: { value: 0 }, uSquash: { value: new THREE.Vector3(1, 1, 1) }, uEdge: { value: new THREE.Color(0xff8a5c) } };
+  const ballU = { uBloom: G.uBloom, uDay: G.uDay, uBlaze: { value: 0 }, uOd: { value: 0 }, uOdT: { value: 0 }, uTime: G.uTime, uOut: { value: 0 }, uSquash: { value: new THREE.Vector3(1, 1, 1) }, uEdge: { value: new THREE.Color(0xff8a5c) } };
   const ballMat = new THREE.ShaderMaterial({ vertexShader: BALL_V, fragmentShader: BALL_F, uniforms: ballU });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(SHAPE.R_BALL, 28, 18), ballMat);
   ball.frustumCulled = false; scene.add(ball); twin(ball, ballMat);
@@ -338,8 +338,9 @@ export function createNight(host, o = {}) {
 
   // ---- the scratch numbers a frame shares (typed: never a boxed fraction two functions pass)
   const S = new Float64Array(24);
-  const CAMY = 0, KICK = 1, SQUASH = 2, BLAZE = 3, TIME = 4, GH0 = 5, GH1 = 6, GT0 = 7, GT1 = 8, PITCH = 9, BACK = 10, BALLY = 11, PF = 12, PT = 13, OUTK = 14, BEST = 15, LANDT = 16, SHAKE = 17, LASTFLOOR = 18, ENDAGE = 19, ROOFA = 20;
-  S[GH0] = S[GH1] = -1; S[PITCH] = POSE.play.pitch; S[BACK] = 1; S[BALLY] = POSE.play.ballY; S[BEST] = 0; S[LANDT] = -10; S[ROOFA] = 1;
+  const CAMY = 0, KICK = 1, SQUASH = 2, BLAZE = 3, TIME = 4, GH0 = 5, GH1 = 6, GT0 = 7, GT1 = 8, PITCH = 9, BACK = 10, BALLY = 11, PF = 12, PT = 13, OUTK = 14, BEST = 15, LANDT = 16, SHAKE = 17, LASTFLOOR = 18, ENDAGE = 19, ROOFA = 20, ODT = 21, ODK = 22, ODR = 23;
+  S[GH0] = S[GH1] = -1; S[PITCH] = POSE.play.pitch; S[BACK] = 1; S[BALLY] = POSE.play.ballY; S[BEST] = 0; S[LANDT] = -10; S[ROOFA] = 1; S[ODR] = -10;
+  let odRel = -1, crkF = -1, bfNow = -1;   // (MAGMA A: the overdrive whose ARC-FLASH went off (its window's end) · the floor that glows cracked · THE SLAM's floor (no red))
   let poseFrom = POSE.play, poseTo = POSE.play, poseT0 = -1e9, state = 'live', tier = o.tier == null ? 2 : o.tier, bloom = null, day = o.look === 'day';
   // FIX B — THE TEST PAGE's A/B SWITCHES (`o.ab` — play.js; the … night.js#37
   const AB = o.ab || {}, AB_BLOOM = AB.bloom !== false, AB_FX = AB.fx !== false, AB_WALL = AB.wall !== false, AB_GHOSTS = AB.ghosts !== false;
@@ -358,7 +359,7 @@ export function createNight(host, o = {}) {
     run0 = run; h = run.h; RR = run.R;
     FLi.fill(-1); broken.fill(0); cracked.fill(0); flash.fill(0);
     S[CAMY] = 0; S[KICK] = 0; S[SQUASH] = 0; S[BLAZE] = 0; S[GH0] = S[GH1] = -1; S[OUTK] = 0; S[LANDT] = -10; S[SHAKE] = 0; S[LASTFLOOR] = 0; S[ENDAGE] = 0; S[ROOFA] = 1;
-    state = 'live'; areaA = 0; wK = -1;
+    state = 'live'; areaA = 0; wK = -1; odRel = -1; S[ODK] = 0; S[ODR] = -10;
     breaks.reset(run); fin = breaks.out[4] > 0.5 ? RR.modes[run.mode].finish : -1;
     for (let i = 0; i < SHARDS; i++) cT.array[i * 4] = -100;
     for (let i = 0; i < SPARKS; i++) pT.array[i * 3] = -100;
@@ -391,11 +392,12 @@ export function createNight(host, o = {}) {
     fV.array[i * 3] = vx; fV.array[i * 3 + 1] = vy; fV.array[i * 3 + 2] = vz;
     fT.array[i * 4] = S[TIME]; fT.array[i * 4 + 1] = life; fT.array[i * 4 + 2] = size; fT.array[i * 4 + 3] = rnd();
   }
-  function shatter(floor, red) {
+  function shatter(floor, red, kind = 0) {
     const y = -floor * SHAPE.H - SHAPE.THICK / 2, slot = floor % RING;
-    // (by day a shard is the floor's own pastel glass, a little frosted)
-    const cr = red ? 1 : day ? 0.25 + 0.75 * fday[slot * 3] : fcol[slot * 3], cg = red ? 0.03 : day ? 0.25 + 0.75 * fday[slot * 3 + 1] : fcol[slot * 3 + 1], cb = red ? 0.09 : day ? 0.25 + 0.75 * fday[slot * 3 + 2] : fcol[slot * 3 + 2];
-    const n = reduce ? 4 : tier === 0 ? 8 : 14;
+    // (by day a shard is the floor's own pastel glass, a little frosted · MAGMA A: a crumble's = black glass lit amber)
+    let cr = red ? 1 : day ? 0.25 + 0.75 * fday[slot * 3] : fcol[slot * 3], cg = red ? 0.03 : day ? 0.25 + 0.75 * fday[slot * 3 + 1] : fcol[slot * 3 + 1], cb = red ? 0.09 : day ? 0.25 + 0.75 * fday[slot * 3 + 2] : fcol[slot * 3 + 2];
+    if (kind === 1) { cr = 0.5; cg = 0.27; cb = 0.06; }
+    const n = (reduce ? 4 : tier === 0 ? 8 : 14) + (kind === 1 && !reduce ? 8 : 0);
     for (let k = 0; k < n; k++) {
       const i = shardN++ % SHARDS, a = (rnd() - 0.5) * 1.5, v = 1.2 + rnd() * 2.2, rr = SHAPE.RI + (SHAPE.RO - SHAPE.RI) * (0.2 + 0.75 * rnd()), th = (rnd() - 0.5) * 0.45;
       cO.array[i * 3] = rr * Math.sin(th); cO.array[i * 3 + 1] = y; cO.array[i * 3 + 2] = rr * Math.cos(th);
@@ -406,6 +408,11 @@ export function createNight(host, o = {}) {
       cT.array[i * 4] = S[TIME]; cT.array[i * 4 + 1] = 0.75 + rnd() * 0.45; cT.array[i * 4 + 2] = 0.07 + rnd() * 0.11; cT.array[i * 4 + 3] = (rnd() - 0.5) * 22;
     }
     cO.needsUpdate = cV.needsUpdate = cAx.needsUpdate = cC.needsUpdate = cT.needsUpdate = true;
+    if (kind) {   // (MAGMA A — a crumble: amber embers, no fire · a smash: plasma-blue sparks — the slam's own kick is draw()'s)
+      if (kind === 1) { burst(tier === 0 ? 8 : 18, y + 0.08, 1, 0.6, 0.12, 2.6, 1.8); if (!reduce) { S[KICK] = 0.1; S[SHAKE] = 0.7; } }
+      else burst(tier === 0 ? 5 : 12, y + 0.08, 0.45, 0.75, 1, 3.6, 2.4);
+      return;
+    }
     burst(tier === 0 ? 8 : 16, y + 0.08, 1, 0.78, 0.3, 3.4, 2.6); burst(tier === 0 ? 4 : 10, y + 0.08, 1, 0.2, 0.62, 3, 2.2);   // (gold + neon-pink sparks)
     const p = punchN++ % PUNCHES;
     punchAt[p] = S[TIME];
@@ -424,6 +431,7 @@ export function createNight(host, o = {}) {
       const e = events[k];
       breaks.feed(e, tauNow);
       if (e.e === 'shatter') { floorRec(e.floor); broken[e.floor % RING] |= 1 << e.slice; shatter(e.floor, e.red); S[BLAZE] = 0; }
+      else if (e.e === 'smash' || e.e === 'crumble') { floorRec(e.floor); broken[e.floor % RING] = 0xfff; shatter(e.floor, false, e.e === 'smash' ? 2 : 1); }
       else if (e.e === 'bounce') {
         S[SQUASH] = 1; S[LANDT] = S[TIME];
         floorRec(e.floor);
@@ -447,6 +455,7 @@ export function createNight(host, o = {}) {
       const e = events[k];
       if (e.floor == null || e.floor < run.floor - 1) continue;
       if (e.e === 'shatter') { floorRec(e.floor); broken[e.floor % RING] |= 1 << e.slice; }
+      else if (e.e === 'smash' || e.e === 'crumble') { floorRec(e.floor); broken[e.floor % RING] = 0xfff; }
       else if (e.e === 'bounce' && e.red) { floorRec(e.floor); cracked[e.floor % RING] |= 1 << e.slice; }
       else if (e.e === 'out') state = e.cause;
     }
@@ -513,10 +522,13 @@ export function createNight(host, o = {}) {
     if (run.st !== 'live') return run.cause === 'red' ? 0 : SHAPE.HOP * 0.5;
     if (run.fl === 'bounce') return SHAPE.HOP * 4 * u * (1 - u);
     if (run.fl === 'drop') return SHAPE.HOP * 0.55 * 4 * u * (1 - u);   // (the start: one small hop on floor 0 — the ball was resting there)
+    if (run.fl === 'od') return SHAPE.H * (1 - odU(run, tau));   // (MAGMA A: THE FREEZE holds it where it was · THE SLAM: a floor a `step`, straight down)
     // a fall: from the floor above — one H up — down to this one, speeding up
     return SHAPE.H * (1 - u) * (1 - 0.45 * u);
   }
 
+  /** MAGMA A — how far down its floor's height the ball is in THE FREEZE (0) / a slam's step (0 … 1) */
+  function odU(run, tau) { const O = run.R.od, t0 = run.oi === 0 ? run.pl + O.freeze : run.pl; return Math.min(1, Math.max(0, (tau - t0) / O.step)); }
   // the walls the shaft shows now: the camera's area (A) + the … night.js#45
   function walls(floor) {
     const k = areaIndex(Math.max(0, floor - 5));   // (the seam stays in sight a few floors after the ball crossed it)
@@ -549,10 +561,10 @@ export function createNight(host, o = {}) {
     for (let s = 0; s < SLICES; s++) {
       if (((rec.gap | gone_) >> s) & 1) continue;
       if (n >= MAXI) return n;
-      const kind = (rec.red >> s) & 1 ? 1 : (mv >> s) & 1 ? 2 : 0, q = n * 4, shade = s & 1 ? 1 : 0.93;
+      const kind = i === bfNow ? 0 : (rec.red >> s) & 1 ? 1 : (mv >> s) & 1 ? 2 : 0, q = n * 4, shade = s & 1 ? 1 : 0.93;
       I[q] = (sliceStart(s) + rec.twist) * UNIT; I[q + 1] = y; I[q + 2] = kind ? SHAPE.RISE : 0; I[q + 3] = kind;
       C[q] = r * shade; C[q + 1] = g * shade; C[q + 2] = b * shade; C[q + 3] = alpha;
-      F[q] = flash[slot * SLICES + s]; F[q + 1] = (warn >> s) & 1 ? wk : 0; F[q + 2] = (crk >> s) & 1; F[q + 3] = out;
+      F[q] = flash[slot * SLICES + s]; F[q + 1] = i === bfNow ? 0 : (warn >> s) & 1 ? wk : 0; F[q + 2] = i === crkF && !kind ? 2 : (crk >> s) & 1;   // (the amber cracks on the SAFE slices only: red stays plain danger) F[q + 3] = out;
       RM[n * 3] = rc[s3]; RM[n * 3 + 1] = rc[s3 + 1]; RM[n * 3 + 2] = rc[s3 + 2];
       n++;
     }
@@ -601,8 +613,16 @@ export function createNight(host, o = {}) {
     if (!sized) size();
     if (!w) return;
     frames++;
-    const sec = dt / 1000;
-    S[TIME] += sec;
+    // MAGMA A — OVERDRIVE: THE FREEZE stops the scene's own clock (sparks, shards, flames, the walls' shimmer — everything) while the ball
+    //  charges on ITS clock (ODT); the release = THE ARC-FLASH (ODR: when) — then the slam, the plasma fading after its landing
+    const O = run.R.od, inOd = !!O && run.st === 'live' && run.fl === 'od', frozen = inOd && run.oi === 0 && tau < run.pl + O.freeze;
+    const sec = frozen && !staged ? 0 : dt / 1000;
+    S[TIME] += sec; S[ODT] += dt / 1000;
+    if (frozen) S[ODK] = Math.min(1, (tau - run.pl) / O.freeze);
+    else if (inOd) { S[ODK] = 1; if (odRel !== run.ow) { odRel = run.ow; S[ODR] = S[TIME]; if (!reduce) { S[KICK] = 0.32; S[SHAKE] = 1.2; } } }
+    else S[ODK] = Math.max(0, S[ODK] - dt / 450);
+    crkF = run.R.crumble && run.fb > 0 && run.floor > run.R.crumble.from && run.st === 'live' ? run.floor : -1;
+    bfNow = inOd ? run.floor + O.floors - run.oi : run.bf;
     // (F3B — a FINISH: the run is over at the tick the 200th … night.js#49
     S[ENDAGE] = run.st === 'live' ? 0 : S[ENDAGE] + sec;
     if (run.st === 'made') { tau = run.end + S[ENDAGE] * 60; if (S[ENDAGE] >= 0.3 && S[ENDAGE] - sec < 0.3) { S[SQUASH] = 1; S[LANDT] = S[TIME]; } if (poseTo !== POSE.finish) pose('finish'); }
@@ -614,11 +634,11 @@ export function createNight(host, o = {}) {
     const pk = Math.min(1, Math.max(0, (time - poseT0) * 1000 / POSE_MS)), pe = pk * pk * (3 - 2 * pk);
     S[PITCH] = poseFrom.pitch + (poseTo.pitch - poseFrom.pitch) * pe; S[BACK] = poseFrom.back + (poseTo.back - poseFrom.back) * pe; S[BALLY] = poseFrom.ballY + (poseTo.ballY - poseFrom.ballY) * pe;
     // the camera follows the ball's FLOOR (never its bounce); in a fall it glides down with the ball
-    const span = run.nl - run.pl, u = (run.st === 'live' || run.st === 'made') && run.fl === 'fall' && span > 0 ? Math.min(1, Math.max(0, (tau - run.pl) / span)) : 1;
+    const span = run.nl - run.pl, u = inOd ? odU(run, tau) : (run.st === 'live' || run.st === 'made') && run.fl === 'fall' && span > 0 ? Math.min(1, Math.max(0, (tau - run.pl) / span)) : 1;
     const want = run.floor - (1 - u);
-    S[CAMY] += (want - S[CAMY]) * k;
+    S[CAMY] += (want - S[CAMY]) * (inOd ? Math.max(k, 0.5) : k);
     S[KICK] *= Math.exp(-sec * 9); S[SHAKE] *= Math.exp(-sec * 11);
-    const shake = S[SHAKE] > 0.01 ? Math.sin(time * 71) * 0.035 * S[SHAKE] : 0;
+    const shake = S[SHAKE] > 0.01 ? Math.sin(time * 71) * 0.035 * S[SHAKE] : frozen && !reduce ? Math.sin(S[ODT] * 83) * 0.012 * S[ODK] : 0;   // (THE CHARGE trembles the picture)
     const lookY = place(cam, S[PITCH], S[BACK] * shotZoom, S[BALLY], S[CAMY], -S[KICK] + shake);
     // (a FINISH: over the last floor's fall the core stays behind … night.js#50
     const stump = fin >= 0 && S[CAMY] > fin - 1 ? STUMP * (S[CAMY] - fin + 1 > 1 ? 1 : S[CAMY] - fin + 1) : 0;
@@ -658,16 +678,19 @@ export function createNight(host, o = {}) {
     ballU.uSquash.value.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
     const lit = run.blaze && run.st === 'live' ? 1 : 0;
     S[BLAZE] += (lit - S[BLAZE]) * Math.min(1, sec * 10);
-    ballU.uBlaze.value = S[BLAZE];
+    ballU.uBlaze.value = S[BLAZE] * (1 - S[ODK]);
+    ballU.uOd.value = S[ODK] * (run.st === 'live' ? 1 : 0); ballU.uOdT.value = S[ODT];
+    if (frozen && !reduce) { const pz = 1 + 0.12 * S[ODK] * (0.5 + 0.5 * Math.sin(S[ODT] * 31)); ballU.uSquash.value.set(pz, pz, pz); }   // (it pulses as it charges)
     S[OUTK] += ((state === 'dark' ? 1 : 0) - S[OUTK]) * Math.min(1, sec * 6);
     ballU.uOut.value = S[OUTK];
     ball.visible = state !== 'red';   // (HIT THE RED: the ball bursts — the sparks are what is left)
 
     // THE LIGHTS: 0 the ball's halo · 1 its trail · 2 THE MARK where its centre comes down · 3… the punches
-    const P = lP.array, Q = lQ.array, LC = lC.array, alive = state === 'live' || state === 'made' || state === 'cap' ? 1 : 0, bz = S[BLAZE];
+    const P = lP.array, Q = lQ.array, LC = lC.array, alive = state === 'live' || state === 'made' || state === 'cap' ? 1 : 0, bz = S[BLAZE] * (1 - S[ODK]);   // (MAGMA A: in OVERDRIVE the plasma takes the fire's place)
     P[0] = 0; P[1] = ball.position.y; P[2] = SHAPE.RB; P[3] = SHAPE.R_BALL * (3.6 + 1.6 * bz);
     Q[0] = 0; Q[1] = (day ? 0.34 + 0.56 * bz : 0.5 + 0.45 * bz) * alive; Q[2] = 0; Q[3] = 0;
     LC[0] = 1; LC[1] = day ? 0.09 + 0.13 * bz : 0.42 - 0.2 * bz; LC[2] = day ? 0.42 + 0.16 * bz : 0.36 + 0.22 * bz; // night#53
+    if (S[ODK] > 0) { const k = S[ODK]; LC[0] += (0.25 - LC[0]) * k; LC[1] += (0.55 - LC[1]) * k; LC[2] += (1 - LC[2]) * k; Q[1] *= 1 - 0.45 * k; }   // (the halo goes PLASMA BLUE)
     const falling = run.st === 'live' && run.fl === 'fall' ? 1 : 0;
     P[4] = 0; P[5] = ball.position.y; P[6] = SHAPE.RB; P[7] = SHAPE.R_BALL * (1.25 + 0.5 * bz);
     Q[4] = 1; Q[5] = falling * 0.3 * (1 - bz) * alive; Q[6] = 0.55; Q[7] = 1.7;   // (the plain fall's faint streak; THE BLAZE has its ribbon + its flames)
@@ -683,6 +706,13 @@ export function createNight(host, o = {}) {
     LC[6] = day ? 0.92 : 1; LC[7] = day ? 0.05 : 0.82; LC[8] = day ? 0.36 : 0.95;   // (by day THE MARK is a pink ring on the ice — white light is lost on it)
     if (staged && shotGlow > 0 && solid) { P[11] = SHAPE.R_BALL * 3.4; Q[9] = shotGlow; LC[6] = 1; LC[7] = 0.1; LC[8] = 0.16; }   // (F5A — the staged frame: the slice it is about to land on GLOWS RED)
     for (let p = 0; p < PUNCHES; p++) { const age = (time - punchAt[p]) / 0.5, q = (PUNCH0 + p) * 4; Q[q] = 3; Q[q + 1] = !staged && age >= 0 && age < 1 ? 1.2 : 0; Q[q + 2] = Math.min(1, Math.max(0, age)); Q[q + 3] = 0; }
+    // MAGMA A — OVERDRIVE: 8 = the PLASMA round the ball (it grows with the charge) · 9 = THE ARC-FLASH (0.7 s, running out from the ball)
+    const odK = S[ODK] * alive, rel = (time - S[ODR]) / 0.7, q8 = OD0 * 4, q9 = q8 + 4;
+    P[q8] = 0; P[q8 + 1] = ball.position.y; P[q8 + 2] = SHAPE.RB; P[q8 + 3] = SHAPE.R_BALL * (3.2 + 3.4 * odK);
+    Q[q8] = 4; Q[q8 + 1] = odK > 0.01 ? (day ? 1.5 : 1.15) : 0; Q[q8 + 2] = odK; Q[q8 + 3] = S[ODT];
+    P[q9] = 0; P[q9 + 1] = ball.position.y; P[q9 + 2] = SHAPE.RB; P[q9 + 3] = SHAPE.R_BALL * 14;
+    Q[q9] = 5; Q[q9 + 1] = rel >= 0 && rel < 1 && !staged ? (day ? 1.6 : 1.4) : 0; Q[q9 + 2] = Math.min(1, Math.max(0, rel)); Q[q9 + 3] = S[ODT];
+    LC[OD0 * 3] = LC[OD0 * 3 + 3] = day ? 0.1 : 0.3; LC[OD0 * 3 + 1] = LC[OD0 * 3 + 4] = day ? 0.36 : 0.62; LC[OD0 * 3 + 2] = LC[OD0 * 3 + 5] = 1;   // (PLASMA BLUE: by night brighter than any cyan here; by day a deep electric blue that reads on the light)
     lP.needsUpdate = lQ.needsUpdate = lC.needsUpdate = true;
 
     // THE BLAZE = NEON FIRE: the ribbon behind the ball, flames … night.js#54

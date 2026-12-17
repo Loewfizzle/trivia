@@ -71,6 +71,7 @@
 .ff-numc { position: absolute; left: 50%; top: 0; transform: translateX(-50%); pointer-events: none; }
 .ff-call { margin-top: 10px; min-height: 36px; font: 900 clamp(26px, calc(var(--ff-w) * 0.082), 34px)/1.1 var(--font-display); letter-spacing: 0.03em; color: #fff; opacity: 0; white-space: nowrap; }
 .ff-call.is-blaze { color: #fff3d6; text-shadow: 0 0 2px #fff, 0 0 12px rgba(255, 180, 74, 0.98), 0 0 30px rgba(255, 140, 30, 0.7), 0 2px 0 rgba(30, 12, 0, 0.6); }
+.ff-call.is-od { color: #f2f8ff; text-shadow: 0 0 2px #fff, 0 0 10px rgba(120, 190, 255, 1), 0 0 26px rgba(70, 140, 255, 0.9), 0 0 44px rgba(60, 110, 255, 0.55), 0 2px 0 rgba(4, 10, 40, 0.6); }   /* MAGMA A — OVERDRIVE */
 .ff-call.is-gold { color: #fff6d8; text-shadow: 0 0 2px #fff, 0 0 12px rgba(255, 200, 60, 0.95), 0 0 28px rgba(255, 170, 30, 0.6), 0 2px 0 rgba(30, 14, 0, 0.6); }
 .ff-call.is-teal { font-size: clamp(20px, calc(var(--ff-w) * 0.06), 24px); color: #e9feff; text-shadow: 0 0 2px #fff, 0 0 12px rgba(39, 224, 230, 0.95), 0 0 28px rgba(39, 224, 230, 0.55), 0 2px 0 rgba(2, 24, 30, 0.7); }
 /* F4A (the owner): THE WARNING PLATE lies in the band's lane — under the number, ABOVE the ball's highest point (it sat under the call's
@@ -162,6 +163,7 @@
 .ff-stage[data-look='day'] .ff-call.is-blaze { color: #fff4d6; text-shadow: 0 0 2px rgba(46, 10, 0, 1), 0 2px 0 rgba(46, 10, 0, 0.95), 0 0 4px rgba(46, 10, 0, 0.95), 0 0 10px rgba(46, 10, 0, 0.8), 0 0 20px rgba(46, 10, 0, 0.55); }   /* (F4A — the owner: day BLAZE! was orange on the orange flame — pale letters on a dark, warm backing) */
 .ff-stage[data-look='day'] .ff-call.is-gold { color: #ffc83c; text-shadow: var(--ff-out); }
 .ff-stage[data-look='day'] .ff-call.is-teal { color: #37ecf0; text-shadow: var(--ff-out); }
+.ff-stage[data-look='day'] .ff-call.is-od { color: #eaf3ff; text-shadow: 0 0 2px rgba(6, 14, 60, 1), 0 2px 0 rgba(6, 14, 60, 0.95), 0 0 4px rgba(6, 14, 60, 0.95), 0 0 14px rgba(40, 110, 255, 0.95); }
 /* THE DARKNESS BY DAY — the same rule + timing, another look: THE STORM CLOUD closes in over the rooftop (slate), indoors the lights go
    out, THE MURK closes in under the water — the same clear window round the ball + its floor (never dimmed) */
 /* (F4A — the owner: NO PALE STRIPE through the big number by day — the edge's line of light is the night's; by day the step's foot is a DARKER
@@ -455,3 +457,13 @@
 .ff-stage.ff-gl :is(.ff-rail-dot, .ff-rail-name) { will-change: auto; transition: none; }
 .ff-stage.ff-gl:is(.is-live, .is-starting) :is(.ff-note, .ff-fps) { visibility: hidden; }
 .ff-stage.ff-gl :is(.ff-out, .ff-last) { animation: none; }   /* (a source is measured at rest — its entry animation is the GL HUD's) */
+
+/* MAGMA A — WHAT'S NEW: OVERDRIVE (js/games/freefall/whatsnew.js — THE SHEET; read at a real iPhone's size: 17 px and up, one pink main) */
+.ff-wn { display: grid; gap: 14px; padding: 2px 2px calc(env(safe-area-inset-bottom) + 14px); }
+.ff-wn-art { width: 132px; height: 132px; justify-self: center; filter: drop-shadow(0 0 10px rgba(90, 166, 255, 0.55)); }
+.ff-wn-art svg { width: 100%; height: 100%; display: block; }
+.ff-wn-lead { margin: 0; text-align: center; font: 600 18px/1.35 var(--font-ui); color: var(--text); }
+.ff-wn-lead b { display: block; font: 700 19px/1.3 var(--font-display); letter-spacing: 0.02em; color: #e4f0ff; text-shadow: 0 0 12px rgba(80, 150, 255, 0.7); }
+.ff-wn-steps { margin: 0; padding: 0 0 0 26px; display: grid; gap: 8px; font: 500 17px/1.4 var(--font-ui); color: var(--text); }
+.ff-wn-steps b { color: #cfe4ff; }
+.ff-wn-ok { margin-top: 4px; }

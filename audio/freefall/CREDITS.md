@@ -29,3 +29,8 @@ against ≈ −16): they are loudness-matched by their GAIN in `js/games/freefal
 Area arrival + NEW BEST + (F5C) a rival's OUT + LAST ONE STANDING are JAYWALK's files (`audio/jaywalk/area-arrive.mp3` · `new-best.mp3` ·
 `out-drop.mp3` · `last-standing.mp3` — `audio/jaywalk/CREDITS.md`). THE WRAP — a match's last 10 s: JAYWALK's `runway-tick.mp3` (Ben, CC0) + HIGH
 RISE's `perfect.mp3` an octave down (crystal-bell-08, arseniiv, CC0 — `audio/highrise/CREDITS.md`). The site's credits sheet lists all of FREEFALL's in its own group (`js/ui/credits.js`).
+
+MAGMA A (Dec 17) — OVERDRIVE + CRUMBLING FLOORS: `overdrive-charge.mp3` · `overdrive-release.mp3` · `crumble.mp3` · `crumble-backup.mp3`
+(the two crumbles ALTERNATE) — GROK-MADE for Neon Speakeasy (synthesised, no samples; the owner approved them: no credit needed), byte
+copies of `Downloads\grok\freefall\magma\` (its `notes.txt`: −16.3 · −16.9 · −16.5 · −16.5 LUFS — matched to the rest). Plain swappable
+files: a new file under the same name replaces one (bump nothing else).

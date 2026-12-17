@@ -106,7 +106,9 @@ export const DAY_SLICE = /* glsl */`
       if (vF.z > 0.5) {
         vec2 q = vec2(ang, rad * 2.0 - 1.0);
         float c1 = abs(q.y - 0.55 * q.x - 0.1 * sin(q.x * 9.0)), c2 = abs(q.y + 0.8 * q.x + 0.12 * sin(q.x * 7.0 + 1.0)), c3 = abs(q.x - 0.15 * sin(q.y * 8.0) + 0.1);
-        col = mix(col, vec3(0.16, 0.0, 0.02), (1.0 - smoothstep(0.0, 0.07, min(c1, min(c2, c3)))) * 0.9);
+        float amb = step(1.5, vF.z), cm = min(c1, min(c2, c3));   // (MAGMA A: a crumbling floor — a warm wash + BOLD AMBER cracks)
+        col = mix(col, vec3(1.0, 0.72, 0.35), amb * 0.3);
+        col = mix(col, mix(vec3(0.16, 0.0, 0.02), vec3(0.95, 0.5, 0.04), amb), (1.0 - smoothstep(0.0, mix(0.07, 0.13, amb), cm)) * 0.92);
       }
       // the ball's soft shadow on its own floor (by day the ball gives no pool of light)
       vec2 bd = vW.xz - vec2(0.0, 0.66);

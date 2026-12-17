@@ -54,9 +54,67 @@ daily-ready only; its seed will come from the daily module's server-sealed day s
 | FREEFALL LONE ROOM | Dec 2 2026 | `docs/games/passes/freefall-lone-room.md` | TRUSTED SCORING — A RUN ALONE IN A ROOM: a match where only one player played → the proven run = a proven SOLO run (the board, THE AVERAGE, the cards; no win); THE HOLD + THE DAILY CEILING still apply; JAYWALK + HIGH RISE too |
 | THE TWO REDS + THE CAP | Dec 16 2026 | `docs/games/passes/freefall-reds-cap.md` | the two intermittent e2e-freefall-match reds found + fixed at their causes (both the TEST's: S15's page clock set back with no real time passing · the test phones' ONE hand → THE COPYCAT) · THE CAP (D6): a NEW run's proof ≤ 8,000 chunks × 200 characters in the rules AND the judge, a run stored before CAP_AT read as before |
 | THE WAKE WITHOUT FRAMES | Dec 16 2026 | `docs/games/passes/freefall-wake.md` | a page ON SCREEN that gets no animation frame (THE LID PASS: a Chromebook's lid opened — ~20 s; an iPhone unlock) never moved the run: the run's step split from the picture (`stage.js#advance`), run by a TIMER while no frame comes + AT ONCE on the wake — the proof chunks, a slept run's OUT (S15), the end on the clock · `tests/integration/kit/frames.mjs` (the frame gate) · `freefall-play.mjs --wake` |
+| MAGMA A — OVERDRIVE + CRUMBLING FLOORS (the rules pass) | Dec 17 2026 | `docs/games/passes/freefall-magma-a.md` | the rule set `magma` (deep + OVERDRIVE + CRUMBLING) = RULES_DEFAULT at deploy · the daily on `deep` until MAGMA_DAILY_AT (Mon Dec 21, 4 am NY) · THE HOLD reads the player's OWN floors + bounces · the plasma charge, the arc-flash, the slam, the amber cracks, the crumble · the four sounds · WHAT'S NEW (OVERDRIVE) + HOW TO PLAY's line · Group 0: 30.7 KB of comments moved to THE CODE NOTES — MAGMA A |
 | THE TWO MATCH FIXES (in SIDEWAYS P5) | Dec 6 2026 | `docs/games/passes/sideways-p5.md` | a match's rule set from an ALLOW-LIST (deep) + the host re-scores on the nodes' `rs` · Call the Winner: a refused row is OUT — "THE TWO MATCH FIXES" below |
 | FREEFALL CLOUD FIX | Dec 2 2026 | `docs/games/passes/freefall-cloud-fix.md` | the cloud /api job red since FREEFALL ENDLESS: two server.test fixtures built nodes naming no set (= an old phone's classic run, refused in a deep match) — they name `rs` now, as a phone does · the JAYWALK cases' `cv: 2` nodes, due red at v3 (Dec 3 09:00 UTC), move the v3 switch past themselves · no game code changed |
 | THE FIX PASS B — SPEED BY EXPERIMENT + THE MATCH + STABILITY | Nov 27 2026 | `docs/games/passes/freefall-fixb.md` | THE SPIKE RULE steps down only if it HELPS · `?fps=2` THE BREAKDOWN · THE A/B SWITCHES (`?bloom=0 · ?fx=0 · ?wall=0 · ?ghosts=0 · ?smooth=0`) · SMOOTH MOTION (the tower at the real time) · a lost context keeps the rivals · a yielded tab never writes proof · S1 the re-score · S6 leavers · S7 lost phones · S8 not in the run · S9 the podium's fallback · S15 the clock after a lock · the finish card zoomed in · LAST ONE STANDING's two lines |
+
+## MAGMA A — OVERDRIVE + CRUMBLING FLOORS (Dec 17 — `docs/games/passes/freefall-magma-a.md`; the owner: `docs/games/plan.md` "FREEFALL — MAGMA A")
+**A NEW RULE SET `magma` = THE DEEP ROW + OVERDRIVE + CRUMBLING, RULES_DEFAULT from the deploy** (solo, matches, the bots). `deep` and
+`classic` are untouched: THE GOLDEN RUNS (`tests/fixtures/freefall-golden.json` — 72 classic + deep runs, every bot, every mode, holds,
+written BEFORE `magma` existed) replay byte for byte (events · result · packed log · the judge). No board reset. MAGMA B (next) = look only.
+- **OVERDRIVE (`tuning.js` magma `od: { at: 10, freeze: 60, step: 10, floors: 5 }` · `engine.js#pass` · `#overdrive` · `#smash`):** the
+  `at`-th floor passed in a row WITHOUT A BOUNCE (a gap or a shatter — a crumble's drop too; a smash never) → event `od { floor, end }`; the
+  build-up's events `chain { n: 7 | 8 | 9 }`. THE FREEZE = `freeze` ticks with NOTHING moving: no landing, THE DARKNESS waits the whole
+  window (`dn` + the window), and NO MOVE COUNTS to the window's end (`turn()` refuses `te <= ow` — the stage DROPS the finger's moves there,
+  never owes them: the tower never snaps). THE SLAM: a floor smashed every `step` ticks (`smash { floor }` + its pass's `fall { od: 1 }` …),
+  `floors` of them, then the landing `step` later on THE SLAM's floor (`bf`) — which reads NO RED at all (floor 201's blind rule, for this
+  run: `kindAtTick` RED → SAFE there; the view draws it with none from the trigger on). The whole window = `odTicks(R)` = 120 ticks (2 s).
+  The count starts again after it (the smashes never count). REPLAY = LIVE: the judge, the ghosts, the bots, the match sim play it.
+- **CRUMBLING (`crumble: { from: 250, hits: 2 }`):** every floor PAST 250 (251 on) — its 1st bounce: `crack { floor }` (the view: BOLD
+  AMBER cracks + a warm wash on its SAFE slices — never red, red slices stay plain danger); its 2nd: `crumble { floor, slice }` instead of the
+  bounce — the floor is passed (no clean, no blaze; counts toward OVERDRIVE), the ball drops BLIND: red below = OUT (no safe-landing rule).
+- **THE HOLD reads the PLAYER's own play (`core/match-report.js#ffTooPerfect` — the lines unchanged: 40 · 100 · 0.3; FF_HOLD.slam 5):**
+  `bestRun` never counts a smash (`engine.js#pass`); a slam's OWN landing (at `ow` — the frozen tower's, not the player's) never breaks the
+  no-bounce run and is not one of the player's bounces (`slamBounces` → the row's `sb`); the rate = (b − sb) / (f − 5 · od) from 100
+  floors SCORED. Rows carry `od` + `sb` (only when non-zero). THE PROOF it keeps the protection: the perfect script at MAX SPIN + a human's
+  spin — every run of 60+ floors HELD; at a slow spin every run scoring 100+ (without the measure fix a slam's forced bounce let a
+  human-spin script score 94 unheld). 12,000 honest magma runs (4 bots × solo / match / daily × 1,000): 0 held — longest no-bounce run 22
+  (line 40), fewest own bounces a floor 0.45 (line 0.30). THE COPYCAT (60 honest rooms of 8, 1,680 pairs): most alike 16 in a row (30), 83 %
+  shared (90 %) — 0 copies.
+- **THE MATCH (`match.js#MATCH_RULES_OK(rs, g0)`):** `magma` only — and `deep` for a match whose FIRST GO the server stamped before
+  `MAGMA_MATCH_AT` (the deploy + a margin: a match already running keeps its set). After it a phone still on the old deploy naming `deep`
+  is ENDLESS's `classic`: its own node refused `rules`, never the match.
+- **THE DAILY CUTOVER (`legs.js#MAGMA_DAILY_AT` = Mon Dec 21 2026, 4 am New York = `dayStartAt('d20261221')`, 09:00 UTC — THE ONE
+  CONSTANT the dailies' rescore keys on):** a try's set = its DAY's (`newTryRules(dayStartAt(day))`, written by the SERVER at START —
+  `freefall-tries.js#openTry({ dayAt })`): `deep` before, `magma` from it; a fresh try is always TODAY's (api/daily.js), so a week never
+  mixes the two. `js/core/daily-points.js` untouched (its hash pinned in `tests/freefall-magma.test.mjs` — the dailies chat's pass updates it).
+- **THE CAP (8,000 × 200) on magma:** the worst magma run (30:00, a move every tick it is allowed — no move counts in a window) = 62,061
+  moves, floor 5,743, 383 overdrives → 4,520 chunks, the longest 43 characters (deep's worst: 7,200 × 42). The time-bound worst (one chunk
+  a 250 ms flush) is any set's: 7,200.
+- **THE LOOK (`night.js` · `night-fx.js` · `day-fx.js`):** THE FREEZE stops the SCENE's clock (`S[TIME]`: sparks, shards, flames, the
+  walls' shimmer) while the ball charges on its OWN (`ODT`): the ball goes PLASMA (`BALL_F uOd` — electric blue to a white-hot heart,
+  flickering), light 8 = THE PLASMA (kind 4: a blue-white aura + six crackling arcs jumping ~14 times a second), the picture trembles, the
+  ball pulses; the blaze's fire steps back, the halo turns plasma blue. The release = THE ARC-FLASH (light 9, kind 5: a ring of arcs
+  running out, 0.7 s) + a camera kick; THE SLAM: plasma-blue sparks + the floor's own shards at every smash; the plasma fades after the
+  landing. A crumble: black-glass shards lit amber + amber embers + a small kick. The rivals in a match are NOT STEPPED in my freeze (this
+  screen only — their runs go on); after it each glides to its news (ghosts.js's catch-up arc). Night + day; the tiers trim the particles
+  as before. Callouts (the GL HUD's baked kinds): `7…` `8…` `9…` `OVERDRIVE!` in `.ff-call.is-od` (plasma blue).
+- **THE SOUNDS (`sounds.js` — Grok-made, the owner's, plain swappable files `audio/freefall/`):** `overdrive-charge` at the trigger,
+  `overdrive-release` 1 s later (the freeze's end) — both duck the music; `crumble` / `crumble-backup` by the floor's parity (they
+  alternate floor after floor); the crack = `crumble` at 1.35× rate, soft. A slam's floors play no whoosh (the release carries them).
+- **WHAT'S NEW (`whatsnew.js` — a LAZY chunk, outside the budget):** ONCE a phone (`ff:new:overdrive` — kept by the CALLER: the cartridge
+  `view.js` + the daily `daily-run.js`; the stage stores nothing), at a calm moment only (the opening, no run started, NEVER in a match);
+  OVERDRIVE only; THE SHEET + one pink GOT IT; 17 px text. The test page: `?whatsnew=1`. Every test browser has seen it
+  (`tests/integration/kit/puppeteer.mjs` — `page.__ffNew = true` to see it). HOW TO PLAY: "10 FLOORS, NO BOUNCE = OVERDRIVE: SLAMS 5 DOWN."
+- **THE TEST PAGE's previews:** `?auto=gap` (the ball takes every gap: an overdrive every 10 floors) · `?auto=safe` (lands on solid ground:
+  past 250 the crack + the crumble) · `?auto=play` — a tap starts the run; with `?floor=N` to begin deep.
+- **THE SPEED (tier 1 = the mid tier, 390 × 844 × 3, the page's clock at 0.25× over the moment):** the freeze + release + slam 59.9 – 60.0
+  fps (p95 ≤ 17.5 ms, worst ≤ 25 ms) and a crumble 60.0 fps (worst ≤ 18.5 ms) — night + day, 1× + 4× CPU (`freefall-play.mjs --magma`).
+- **Tests:** `tests/freefall-magma.test.mjs` (14 — the row, THE GOLDEN RUNS, the trigger at exactly 10, THE FREEZE + THE SLAM, the slam's
+  floor never red, crumbling + its blind landing, REPLAY = LIVE, THE HOLD + the scripts, the daily cutover both sides, the match switch,
+  daily-points untouched, THE CAP) · `tests/integration/ff-magma.test.mjs` (the /api on fixed clocks either side of the cutover + a whole
+  magma try judged) · `node tests/integration/freefall-play.mjs "<chromium>" <dir> --magma` (36 browser checks + the shots + THE SPEED).
 
 ## THE TWO MATCH FIXES (Dec 6 — done in SIDEWAYS P5, from the inbox: SIDEWAYS P4B's fresh-eyes review found both in SIDEWAYS's copies)
 1. **A MATCH's RULE SET FROM AN ALLOW-LIST** (`match.js#MATCH_RULES = ['deep']` · `MATCH_RULES_OK`): `matchRules` took ANY known set THE FIRST
