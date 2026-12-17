@@ -34,7 +34,7 @@ import { seedOf, gameStandings, END_WORDS, perfectsLine } from './logic.js';
 import { TICK_HZ } from './tuning.js';
 import { RULES_DEFAULT, RULES_LEGACY } from './rules.js';
 import { startOf, liveOf } from './match.js';
-import { finalPatch } from './director.js';
+import { rescoredNow } from './director.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
 import { createRival, resetRival, feedRival, capRival, rivalOver, rivalEnd, rivalSilent, matchCalls, follow, nextFollow } from './rivals.js';
 import { CLOCK, packFrom, tapsFromChunks, matchRules } from './proof.js';
@@ -144,8 +144,8 @@ export function createView() {
     return since < (outRes.cause === 'made' ? MADE_SHOW_MS : OUT_SHOW_MS) || (since < END_OWED_MS && W.owes());
   }
   /** the podium after a wait: scored from the nodes as they stand now (the host's own step — director.js#finalPatch), never an early
-   *  `final`'s numbers */
-  const scoredNow = g => { try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runsNow() || {}, serverNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };   // (S1: the podium's own moment stays the host's)
+   *  `final`'s numbers — a mirror with none of the match's nodes keeps the host's (director.js#rescoredNow — THE SECURITY PASS, GROUP 0) */
+  const scoredNow = g => rescoredNow(g, runsNow(), serverNow(), code);   // (S1: the podium's own moment stays the host's)
   /** S1 — the podium a phone shows: scored from the nodes as they stand NOW when the room waited on a live run, or when MY OWN run ended after
    *  the host's podium was written (a silent phone: the host's early row of mine is stale) */
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;

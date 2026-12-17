@@ -36,7 +36,8 @@ test('THE BAKE IS PAINTED: every bitmap is drawn once (primeNow) — at once in 
 });
 
 test('THE PROOF’s WRITE is off the landing’s frames (a solo run’s once-a-second chunk fell exactly there) — and never waits at the run’s end', () => {
-  assert.ok(s.includes('const quiet = frameN >= landF + LATER_QUIET;\n    if (t0 != null && o.onFrame && (quiet || over)) o.onFrame(now);'));
+  assert.ok(s.includes('const quiet = gap < 0 || frameN >= landF + LATER_QUIET;   // (the wake timer has no frame budget to spare a landing: its chunks go up at once)\n    if (t0 != null && o.onFrame && (quiet || over)) o.onFrame(now);'));
+  assert.ok(s.includes('const io = view.io, quiet = frameN >= landF + LATER_QUIET;'), 'the picture\'s quiet job: frames only');
   assert.ok(s.indexOf('if (t0 != null && o.onFrame && (quiet || over))') < s.indexOf('if (over && !endedAt && o.onOver) o.onOver(resultOf(run));'), 'the chunk first, then the end');
 });
 

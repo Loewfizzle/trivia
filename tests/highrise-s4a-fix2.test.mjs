@@ -67,7 +67,7 @@ test('THE LANDING FRAME: the slab + its sound now — the moments, the number, t
   const s = read(`${HI}stage.js`), n = read(`${HI}night.js`);
   assert.match(s, /const LATER_MOMENTS = 1, LATER_NUM = 2, LATER_TAGS = 3;/);
   assert.match(s, /else \{ momFrom = from; momTo = liveN; momDue = frameN \+ LATER_MOMENTS; landF = frameN; \}/, 'a landing\'s moments are read off the kept events next frame');
-  assert.match(s, /if \(momDue >= 0 && frameN >= momDue\) runMoments\(now\);/);
+  assert.match(s, /if \(momDue >= 0 && \(gap < 0 \|\| frameN >= momDue\)\) runMoments\(now\);/);   // (THE WAKE WITHOUT FRAMES: the timer's batch at once)
   assert.match(s, /&& frameN >= landF \+ LATER_NUM\) \{\n      if \(TR\) \{ if \(run\.floor !== hudFloor\) TR\.ev \|= EV\.num; \}\n      if \(TR\) TR\.lap\(PH\.hud\);\n      hudFloor = run\.floor;/, 'the big number two frames after (its frame named in the trace: S4B)');
   assert.match(s, /if \(run\.floor !== needFloor && frameN >= landF \+ LATER_NUM\)/, 'a flyer\'s fetch / the hull never on the landing frame');
   assert.match(s, /function showEnd\(now\) \{\n    if \(momDue >= 0\) runMoments\(now\);/, 'the last landing\'s moments before its end card');

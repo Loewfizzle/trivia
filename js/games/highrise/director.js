@@ -72,6 +72,18 @@ export function finalPatch(game0, runs, now, code) {
   return patch;
 }
 
+/** HIGH RISE — THE SECURITY PASS, GROUP 0 (the inbox, Dec 16 — FREEFALL's `hasNodes`, freefall/view.js): does this phone's MIRROR hold any of
+ *  the match's nodes (a participant's node with a GO)? */
+export const hasNodes = (g, runs) => !!runs && Object.keys((g && g.participants) || {}).some(u => runs[u] && Number(runs[u].go) > 0);
+/** a phone's OWN re-score of the podium (view.js#scoredNow — a podium that waited on a live run / a late own end): the host's own step
+ *  (finalPatch) on the nodes in the mirror as they stand now — the podium's moment stays the host's. A mirror holding NONE of the match's
+ *  nodes keeps the HOST's podium as it is: re-scored from nothing it scored EVERY player nothing (FREEFALL's "DEADLOCK · SHARED VICTORY"
+ *  over an empty board, Dec 16). → the game to show */
+export function rescoredNow(g, runs, now, code) {
+  if (!hasNodes(g, runs)) return g;
+  try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, now, code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; }
+}
+
 /** → a patch, or null */
 export function nextStep(game, { now, live, code = '', online = null } = {}) {
   if (!game || !game.phase) return null;

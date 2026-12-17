@@ -69,7 +69,7 @@ test('S7 A LOST PHONE is never THE LEADER: a silent row is followed only when no
 
 test('THE VIEW\'s halves: S1 the late phone\'s own podium = scoredNow + a re-score rebuilds every podium · S6 (a) a leave writes `e` at once, straight, only a live proven run\'s · S9 the plain list · S15 a match\'s tick 0 re-anchored on every show · a yielded duplicate tab writes nothing, every edge re-adopted', () => {
   const v = read('js/games/highrise/view.js');
-  assert.ok(v.includes('const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);') && v.includes('const { phaseStartAt, endAt, ...p } = finalPatch(') && v.includes("if (g.phase === 'final' && final && resKey(g) !== finalRes) { dropFinal(); showFinal(podiumGame(g)); }"));
+  assert.ok(v.includes('const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);') && v.includes('const scoredNow = g => rescoredNow(g, runsNow(), serverNow(), code);') && read('js/games/highrise/director.js').includes('const { phaseStartAt, endAt, ...p } = finalPatch(') && v.includes("if (g.phase === 'final' && final && resKey(g) !== finalRes) { dropFinal(); showFinal(podiumGame(g)); }"));
   assert.ok(v.includes('if (leftSent || !isMatch || !runLive() || wroteE || dup() || !roomGone()) return;') && v.includes("proofIo(nodePath).end({ f: r.floor, t: r.tick, w: 'left' })"));
   assert.ok(v.indexOf('leaveEnd();   // (S6 (a)') < v.indexOf('W.close();   // (… what is logged leaves now'), 'a leave\'s end goes up before the writer closes');
   assert.ok(v.includes("F.el.querySelector('.eb.has-rows')") && v.includes('PLAIN_AFTER_MS = 3000'));

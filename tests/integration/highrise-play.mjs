@@ -1273,7 +1273,42 @@ async function s3() {
   }
 }
 
+// ---- THE WAKE WITHOUT FRAMES (HIGH RISE — THE SECURITY PASS, GROUP 0; the inbox, Dec 16 — FREEFALL's, docs/games/passes/freefall-wake.md;
+//      `--wake`): the page ON SCREEN with NO animation frame (kit/frames.mjs's gate — a Chromebook after its lid, an iPhone on an unlock): the
+//      run steps on the CLOCK from a timer — no tap, THE FUSE ends it where the clock says, its end card comes; a TAP drops its slab and the run
+//      goes on (red on the code before: the tick stood still, the run never ended)
+async function wake() {
+  const { holdFrames, framesQueued } = await import('./kit/frames.mjs');
+  for (const tapIn of [false, true]) {
+    const t = await open(390, 844, 3, `?seed=wake${tapIn ? 2 : 1}`), { p } = t;
+    try {
+      ok(t.up && await ready(p), 'the page + its look are up');
+      await tapAt(t, 195, 500);
+      ok(await waitFor(p, 'window.__hiPlay.state().started', 3000), 'the run is on');
+      if (await atPerfect(p, 14) === 'go') await tapAt(t, 195, 500);
+      ok(await waitFor(p, 'window.__hiPlay.state().floor >= 1', 4000), '… floor 1');
+      await holdFrames(p, true);
+      const a0 = await st(p), at = Date.now();
+      if (tapIn) {
+        // a TAP with no frame: its slab drops at the touch's tick (the touch handler), the run goes on with the clock
+        await sleep(400);
+        if (await atPerfect(p, 14) === 'go') await tapAt(t, 195, 500);
+        await sleep(600);
+        const a1 = await st(p), q = await framesQueued(p), clock = Math.round((Date.now() - at) * 60 / 1000);
+        ok(q >= 1 && a1.floor === a0.floor + 1 && !a1.over && a1.t - a0.t >= clock - 30 && a1.wakes > a0.wakes, `a TAP on a page with NO frame (${q} asked for, none ran): the slab dropped (floor ${a0.floor} → ${a1.floor}), the run steps on with the clock (tick ${a0.t} → ${a1.t}, ~${clock} on the clock; ${a1.wakes - a0.wakes} timer steps)`);
+      }
+      await sleep(7000);   // (past THE FUSE: the beat + two sweeps ≈ 4.9 s at the start's slowest sweep)
+      const a2 = await st(p), q2 = await framesQueued(p), clock = Math.round((Date.now() - at) * 60 / 1000);
+      ok(q2 >= 1 && a2.over && a2.st === 'out' && a2.words === 'TOO SLOW' && a2.shown && a2.wakes > a0.wakes, `${tapIn ? 'then ' : ''}${Math.round((Date.now() - at) / 1000)} s on screen with NO frame (${q2} asked for, none ran): THE FUSE ended the run on the clock — ${a2.words || a2.st} @${a2.floor} (tick ${a0.t} → ${a2.t} by the engine, ~${clock} on the clock), its end card's moment came (${a2.wakes - a0.wakes} timer steps)`);
+      await holdFrames(p, false);
+      ok(await waitFor(p, "!!document.querySelector('.hi-ec-cause') && document.querySelector('.hi-ec-cause').textContent === 'TOO SLOW'", 5000), '… the frames back: the end card on screen (TOO SLOW)');
+      ok(!t.errs.length, `no page error (${t.errs.join(' · ') || 'none'})`);
+    } finally { await t.close(); }
+  }
+}
+
 if (LOOK) await look();
+else if (argv.includes('--wake')) await wake();
 else if (argv.includes('--ufo')) await ufoLook();
 else if (argv.includes('--flash')) await flashLook();
 else if (argv.includes('--screens')) await screensLook();
@@ -1287,7 +1322,7 @@ else if (PERF) await perf();
 else if (argv.includes('--webkit')) await webkit();
 else if (argv.includes('--review')) await review();
 else if (argv.includes('--s3')) await s3();
-else { await main(); await review(); await s3(); await flashLook(); }
+else { await main(); await review(); await s3(); await flashLook(); await wake(); }
 
 await b.close();
 console.log(`\n${checks - fails.length}/${checks} checks passed`);

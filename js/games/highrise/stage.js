@@ -42,6 +42,9 @@ const RETRY_MS = 600;
 const CAP_GRACE = 6;
 /** a frame that comes this long after the last one = the tab was away: its batch of events is LATE (only the OUT sounds — sounds.js#cuesOf) */
 const LATE_MS = 900;
+/** THE WAKE WITHOUT FRAMES (FREEFALL's, Dec 16 — HIGH RISE's in THE SECURITY PASS; docs/highrise.md): no frame for NOFRAME_MS on a VISIBLE page →
+ *  the timer (every WAKE_EVERY_MS) runs the run's step itself; a gap past NOFRAME_LONG_MS is never counted as a HITCH by the next frame */
+export const NOFRAME_MS = 250, WAKE_EVERY_MS = 125, NOFRAME_LONG_MS = 1000;
 /** THE HITCH COUNTER (S2 FIX — THE LAG HUNT; `?fps=1` shows it): a frame that took longer than this, in a live run, after its first
  *  second — AND longer than HITCH_X × the phone's own usual frame (iOS Low Power Mode draws at 30 Hz: every frame is 33.3 ms, none a hitch) */
 const HITCH_MS = 33, HITCH_X = 1.5;
@@ -905,6 +908,7 @@ export function createStage(app, o = {}) {
   // the tags' words, the sounds' sources) is written into nodes + records made once.
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    frameAt = performance.now();
     if (frozen) now = frozen;   // (the pass's pixel test: the SAME instant drawn again — hook.freeze)
     if (o.lookNow && frameN % 15 === 0) { const l = o.lookNow(); if (l !== lookT) setLook(l); }   // (the console's GAME LOOK, read LIVE — four times a second)
     // (a fraction that a branch picks is written into the scratch, never held in a variable: FS[GAP] · FS[TAU])
@@ -918,10 +922,22 @@ export function createStage(app, o = {}) {
     if (TR) { TR.begin(w0, gap, run.floor, last && gap < LATE_MS && FS[PREV_AT] && trLive); trLive = t0 != null && now - t0 > 1000 && !shown && !isOver(run); }
     last = now;
     if (document.hidden || sheetOpen) { FS[PREV_AT] = 0; wAway = true; return; }
+    const over = advance(now, gap);
+    pictureOf(now, gap, over, w0);
+  }
+  // THE WAKE WITHOUT FRAMES (FREEFALL's — tests/integration/kit/frames.mjs; docs/highrise.md "THE WAKE WITHOUT FRAMES"): the run's STEP is the
+  // frame's AND the timer's — a page on screen that gets no animation frame (a Chromebook after its lid, an iPhone on an unlock) still steps its
+  // run on the clock: THE FUSE ends it, the chunks go up (o.onFrame), its end is written (o.onOver), its end card comes. ZERO GARBAGE either way.
+  let frameAt = 0, wakeT = 0, wakes = 0;
+  /** the run's whole step at `now`: the clock's tick, stepTo, the events (the view's, the moments, the sounds), the chunks, the end + its card.
+   *  `gap` = the frame's (ms); −1 = the wake timer's (nothing is drawn: a batch is read at once, the HUD's moments not deferred). → the run over */
+  function advance(now, gap) {
+    const R = gap >= 0 ? TR : null;   // (the frame record's laps: a frame's only)
     FS[TAU] = 0;
     if (t0 != null) {
       FS[TAU] = Math.max(0, (now - t0) / TICK_MS);
       if (watchW) {
+        if (gap < 0) return isOver(run);   // (a WATCHED tower is a picture: its playback is the frames')
         // (THE PLAYBACK: a delay that must grow is eased in — the playback runs at (1 − WATCH_SLEW) of real time until it is there)
         // (… and a delay that may shrink, the same way: the playback at (1 + WATCH_SLEW) until it is down — never a jump either way)
         if (wD < wDT) wD = Math.min(wDT, wD + WATCH_SLEW * Math.min(250, gap) / TICK_MS);
@@ -932,19 +948,19 @@ export function createStage(app, o = {}) {
         FS[TAU] = heldTau;   // (DAILY A — a HELD run: the clock stands where the page was hidden; nothing steps)
       } else if (!isOver(run)) {
         const tk = Math.floor(FS[TAU]), cap = run.R.modes[MODE].capTicks;
-        if (TR) TR.lap(PH.other);
+        if (R) R.lap(PH.other);
         stepTo(run, cap != null && tk >= cap && tk < cap + CAP_GRACE ? cap - 1 : tk, ev);
-        if (TR) TR.lap(PH.engine);
+        if (R) R.lap(PH.engine);
       }
     }
     if (ev.length && watchW) { T.feed(ev); view.events(ev); ev.length = 0; sounded = 0; hush = false; }   // (a watched tower: drawn, never sounded, never called)
     if (ev.length) {
-      const late = gap > LATE_MS || hush;
-      if (TR) { TR.lap(PH.other); for (let i = 0; i < ev.length; i++) { const k = ev[i].e; TR.ev |= k === 'land' ? EV.land : k === 'perfect' ? EV.perfect : k === 'cut' ? EV.cut : k === 'grow' ? EV.grow : k === 'out' ? EV.out : 0; } }
+      const late = gap < 0 || gap > LATE_MS || hush;   // (the wake timer's batch: nothing was drawn of it — read at once, as a hidden tab's)
+      if (R) { R.lap(PH.other); for (let i = 0; i < ev.length; i++) { const k = ev[i].e; R.ev |= k === 'land' ? EV.land : k === 'perfect' ? EV.perfect : k === 'cut' ? EV.cut : k === 'grow' ? EV.grow : k === 'out' ? EV.out : 0; } }
       T.feed(ev); view.events(ev);
-      if (TR) TR.lap(PH.fx);
+      if (R) R.lap(PH.fx);
       soundNow(late);
-      if (TR) TR.lap(PH.audio);
+      if (R) R.lap(PH.audio);
       if (liveN + ev.length > liveEv.length && liveEv.length < 400000) growLive();   // (past ~680 floors)
       // THE LANDING FRAME (S4A FIX 2): this frame snaps the slab (the tower, above) + its sounds started in the touch. The HUD's moments —
       // the announcer, a band's arrival, YOUR BEST / a friend crossed, a flyer's start, their extra sounds — are read off the run's kept
@@ -959,14 +975,33 @@ export function createStage(app, o = {}) {
       else { momFrom = from; momTo = liveN; momDue = frameN + LATER_MOMENTS; landF = frameN; }
       ev.length = 0; sounded = 0; hush = false;
     }
-    if (momDue >= 0 && frameN >= momDue) runMoments(now);
+    if (momDue >= 0 && (gap < 0 || frameN >= momDue)) runMoments(now);
     if ((t0 != null || starting) && !shown && now - awakeAt > 1000) { awakeAt = now; awake(true); }   // (THE SOUND SYNC: the lease, renewed while the run is live)
     const over = isOver(run);
-    const quiet = frameN >= landF + LATER_QUIET;
+    const quiet = gap < 0 || frameN >= landF + LATER_QUIET;   // (the wake timer has no frame budget to spare a landing: its chunks go up at once)
     if (t0 != null && o.onFrame && (quiet || over)) o.onFrame(now);
     if (over && !endedAt && o.onOver) o.onOver(resultOf(run));
     if (over && !endedAt) endedAt = now;   // (the end's own frame — whether THE FUSE ended it in this frame or a TAP did in the touch handler: the review — a miss used to bring the card at once, over the falling slab)
     if (over && !shown && now - endedAt >= (run.st === 'made' ? MADE_HOLD_MS : END_HOLD_MS)) showEnd(now);
+    return over;
+  }
+  /** THE WAKE: the run's step now, before any frame (back on screen · pageshow · focus · the timer) */
+  function catchUp() {
+    if (gone || frozen || document.hidden || sheetOpen) return;
+    advance(performance.now(), -1);
+    wakes++;
+  }
+  function wakeTick() {
+    if (gone || document.visibilityState === 'hidden') return;
+    const gap = performance.now() - frameAt;
+    if (gap < NOFRAME_MS) return;
+    if (gap > NOFRAME_LONG_MS) { last = 0; FS[PREV_AT] = 0; }   // (the first frame after a long frameless wait is not a HITCH)
+    catchUp();
+  }
+  const wakeOn = on => { clearInterval(wakeT); wakeT = on && !gone ? setInterval(wakeTick, WAKE_EVERY_MS) : 0; };
+  /** the frame's picture half: what the step left on screen (the tower, the HUD, the tags, the tier) — frames only */
+  function pictureOf(now, gap, over, w0) {
+    const io = view.io, quiet = frameN >= landF + LATER_QUIET;
     io[0] = watchW ? wP : FS[TAU]; if (over) io[0] = run.end; else if (watchW && run.st === 'slide' && io[0] > run.s0 + 2 * run.S - 1) io[0] = run.s0 + 2 * run.S - 1;   // (a watched slab is HELD at its sweep's last tick: it waits for its tap / their end)
     if (watchW) {
       if (run.st === 'slide') { if (wDrawn < run.s0) wDrawn = run.s0; if (io[0] > wDrawn) wDrawn = io[0]; } else wDrawn = -1;
@@ -1013,12 +1048,13 @@ export function createStage(app, o = {}) {
     if (fps && now - fpsAt >= FPS_EVERY_MS) { fpsAt = now; if (FPS2) fpsSum(); else fpsLine(); }
     if (TR) TR.lap(PH.other);
   }
-  document.addEventListener('visibilitychange', () => { tiers.reset(); if (document.visibilityState === 'hidden') { awake(false); if (o.onHide) o.onHide(); } else if (o.onShow) o.onShow(); if (glDown && document.visibilityState === 'visible') { tries = 0; rebuild(); } }, sig);
+  document.addEventListener('visibilitychange', () => { tiers.reset(); if (document.visibilityState === 'hidden') { wakeOn(false); awake(false); if (o.onHide) o.onHide(); } else { if (o.onShow) o.onShow(); catchUp(); wakeOn(true); } if (glDown && document.visibilityState === 'visible') { tries = 0; rebuild(); } }, sig);
+  window.addEventListener('pageshow', () => catchUp(), sig); window.addEventListener('focus', () => catchUp(), sig);   // (THE WAKE: the clock's run NOW, before any frame — after onShow's re-anchor)
 
   // (the pass's own checks — tests/integration/highrise-play.mjs)
   const hook = {
     ends: [], view, sfx: null, el: stage,
-    state: () => ({ mode: MODE, seed, look: lookT, choice, sky: stage.dataset.sky, started: t0 != null, starting, connecting: !connL.hidden, shown, card, lates: snd && snd.lates ? snd.lates() : 0, over: isOver(run), st: run.st, t: run.t, floor: run.floor, streak: run.streak, perfects: run.perfects, shownPerfects: run.perfects - skipP, shownStreak: run.streak - skipS, lean: LEAN, leans: [...LEANS], warm: warmOk(), s0: run.s0, S: run.S, taps: taps.length, best, tapeOn: tapeFloor > 0, newBest, band: bandNow, words: endSaid, check: check.hidden ? '' : check.textContent, call: call.textContent, tag: tag.hidden ? '' : tag.textContent, ftag: ftag.hidden ? '' : ftag.textContent, friendTape, top: { x0: run.x0, x1: run.x1, z0: run.z0, z1: run.z1, floor: run.floor }, viewTop: view.top(), tier: tiers.get(), tierPath: tierPath.slice(), rebuilds, sheet: sheetOpen, info: view.info() }),
+    state: () => ({ mode: MODE, seed, look: lookT, choice, sky: stage.dataset.sky, started: t0 != null, starting, connecting: !connL.hidden, shown, card, lates: snd && snd.lates ? snd.lates() : 0, over: isOver(run), st: run.st, t: run.t, floor: run.floor, streak: run.streak, perfects: run.perfects, shownPerfects: run.perfects - skipP, shownStreak: run.streak - skipS, lean: LEAN, leans: [...LEANS], warm: warmOk(), s0: run.s0, S: run.S, taps: taps.length, best, tapeOn: tapeFloor > 0, newBest, band: bandNow, words: endSaid, check: check.hidden ? '' : check.textContent, call: call.textContent, tag: tag.hidden ? '' : tag.textContent, ftag: ftag.hidden ? '' : ftag.textContent, friendTape, top: { x0: run.x0, x1: run.x1, z0: run.z0, z1: run.z1, floor: run.floor }, viewTop: view.top(), tier: tiers.get(), tierPath: tierPath.slice(), rebuilds, sheet: sheetOpen, wakes, info: view.info() }),
     /** THE TAP FRAME — `&bot=1` (taplab.js#startBot): a drop NOW, through the touch's own path but with no event at all · the run it aims at */
     drop: () => touch(performance.now()), sliding: () => run,
     /** ms until the sliding slab is next dead on the tower — on its way out, or on its way back (null = no slab / its last pass is gone) */
@@ -1053,7 +1089,7 @@ export function createStage(app, o = {}) {
       if (t0 == null) { startN++; starting = false; stage.classList.remove('is-starting'); live(performance.now()); }
       return climbBy(n, off);
     },
-    stop() { cancelAnimationFrame(raf); offGL(); view.destroy(); },
+    stop() { cancelAnimationFrame(raf); wakeOn(false); offGL(); view.destroy(); },
     // ---- S4A — THE CARTRIDGE's handles (view.js) + THE SOUND SYNC's measure
     /** START with no tap (PLAY AGAIN's remount) · a run handed in whole (a rejoin) · tick 0 moved onto this page's clock again (back on screen) */
     start: () => { if (t0 == null && !shown) begin(performance.now()); }, adopt: G => adopt(G),
@@ -1139,7 +1175,7 @@ export function createStage(app, o = {}) {
     /** the cartridge unmounts: every listener, timer + the scene go */
     destroy() {
       if (gone) return;
-      gone = true; cancelAnimationFrame(raf); ac.abort(); clearInterval(sunIv); clearTimeout(lostTimer); clearTimeout(padHide); clearTimeout(connT); ro.disconnect(); awake(false);
+      gone = true; cancelAnimationFrame(raf); wakeOn(false); ac.abort(); clearInterval(sunIv); clearTimeout(lostTimer); clearTimeout(padHide); clearTimeout(connT); ro.disconnect(); awake(false);
       if (offPad) { try { offPad(); } catch { /* fine */ } offPad = null; }
       offGL(); try { view.destroy(); } catch { /* gone already */ }
       try { if (snd) snd.stopAll(); } catch { /* silent */ }
@@ -1153,5 +1189,6 @@ export function createStage(app, o = {}) {
   // (`?rivals=N` — the test page only: N bot rivals on the same seed, their towers through the same engine: THE MATCH's look with a full room)
   if (PAGE && MODE === 'match' && o.sim > 0) lazyImport(import('./matchsim.js'), './matchsim.js').then(M => { if (!gone) hook.sim = M.startSim(hook, Math.min(7, Math.floor(o.sim))); }).catch(() => {});
   raf = requestAnimationFrame(frame);
+  frameAt = performance.now(); wakeOn(document.visibilityState !== 'hidden');   // (THE WAKE WITHOUT FRAMES: the timer from the mount)
   return hook;
 }

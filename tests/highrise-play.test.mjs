@@ -344,7 +344,7 @@ test('THE TRIGGERS (sounds.js#cuesOf — PURE, on REAL runs): drop on every land
   assert.deepEqual(cuesOf(ev, true), [{ id: 'out' }]);
   // the page: the cues of the frame's events, LATE after a long gap; the band's arrival + NEW BEST are its own
   const s = code(`${HI}stage.js`);
-  assert.match(s, /const late = gap > LATE_MS \|\| hush;/); assert.match(s, /soundNow\(late\);\n/); assert.match(s, /const x = moments\(liveEv, from, to, now, false\);\n    if \(snd && x\.length\) snd\.playCues\(x\);/, "S4A FIX 2: the moments' own cues — a frame after the landing");
+  assert.match(s, /const late = gap < 0 \|\| gap > LATE_MS \|\| hush;/); assert.match(s, /soundNow\(late\);\n/); assert.match(s, /const x = moments\(liveEv, from, to, now, false\);\n    if \(snd && x\.length\) snd\.playCues\(x\);/, "S4A FIX 2: the moments' own cues — a frame after the landing");
   // (S4A — THE SOUND SYNC: a tap's own sounds are asked IN THE TOUCH — `sounded` keeps the frame from asking them twice)
   assert.match(s, /if \(tap\(run, tk, ev\)\) taps\.push\(tk\);[^\n]*\n[^\n]*\n\s*soundNow\(false\);/); assert.match(s, /const from = sounded;\s*sounded = ev\.length;/); assert.match(s, /snd\.playCues\(snd\.cuesOf\(ev, late, cues, from, skipS\)\);/); assert.match(s, /ev\.length = 0; sounded = 0; hush = false;/);
   assert.match(s, /if \(!late\) cues\.push\(CUE_BAND\);/); assert.match(s, /CUE_BAND = Object\.freeze\(\{ id: 'band-arrival' \}\)/);
