@@ -187,3 +187,10 @@ with the real GPU alike.
 Servers: this pass's own emulators + serve.mjs --emu (and the A/B :5174 + its worktree) stopped at the end (the owner's :5190 untouched).
 
 Commits: `17498009` Group 1 (models) · `e32a78df` Group 2 (room2) · `75d5f464` Group 3 (audio) · `3855c4c4` the docs (run 1) · `22e6edca` the flag (run 2) · the halo fix + this log (untagged).
+
+**THE CONFIRM (Dec 17 — the halo fix af6ae77a's cloud proof).** `gh run list` at the start: the last harbor run (50000242821) red — `street ›
+freeze` (fixed by af6ae77a) + `audio` cancelled by fail-fast; af6ae77a's own push untagged (skipped). No inbox entry for this pass but the
+CLOUD'S REDS note; the lab export: no open FIX mark. LOCAL, on main = af6ae77a (the Beelink, one run at a time, its own emulators +
+serve.mjs --emu): unit 3,796 / 3,796 · the smoke 38 / 38, errors none · harbor `JOB=street` 103 / 103 (freeze 102 s, no SLOW NAV) · harbor
+`JOB=audio` 236 / 236 (DIRECT BEAT 0.008 beats at the frame's own instant · 0.076 stale). This line's push carries the harbor tag: Vercel deploys
+af6ae77a and the cloud runs the WHOLE harbor suite — its result: the next line.
