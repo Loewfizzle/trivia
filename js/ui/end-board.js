@@ -47,8 +47,8 @@ export function pickRows(rows, n = TOP) {
 // ---- the reads: THE WORLD's top 100 = ONE a session, kept · YOUR TABLE = fresh at every ask (THE OLD REDS, Nov 29 — it was kept too, cleared only by
 // YOUR OWN new best: a friend's first run after your first look never showed until a reload); `tables` holds only the ask in flight
 const boards = new Map(), tables = new Map();
-const api = () => lazyImport(import('../profile/api.js'), '../profile/api.js');
-const myBid = () => lazyImport(import('../identity.js'), '../identity.js').then(I => { const m = I.loadMe(); return (m && m.profile && m.profile.bid) || null; }).catch(() => null);
+const api = () => lazyImport(import('../profile/api.js'), '../profile/api.js', import.meta.url);
+const myBid = () => lazyImport(import('../identity.js'), '../identity.js', import.meta.url).then(I => { const m = I.loadMe(); return (m && m.profile && m.profile.bid) || null; }).catch(() => null);
 function worldRows(b) {
   if (!boards.has(b)) boards.set(b, Promise.all([api().then(A => A.board(b, 'all', { n: 100 })), myBid()]).then(([d, bid]) => (noteChampion(d && d.champ), (d && d.rows) || []).map(r => ({ ...r, me: !!(bid && r.id === bid) }))).catch(e => { boards.delete(b); throw e; }));
   return boards.get(b);
@@ -86,8 +86,8 @@ export function newBests(outcome) {
   }
 }
 let heard = false;
-const hear = () => { if (heard) return; heard = true; lazyImport(import('../profile/queue.js'), '../profile/queue.js').then(Q => Q.onOutcome((k, o) => newBests(o))).catch(() => { heard = false; }); };
-const kits = () => Promise.all([lazyImport(import('./strip-board.js'), './strip-board.js').then(m => m.stripKit().then(K => ({ m, K }))), lazyImport(import('../core/board-avg.js'), '../core/board-avg.js')]);
+const hear = () => { if (heard) return; heard = true; lazyImport(import('../profile/queue.js'), '../profile/queue.js', import.meta.url).then(Q => Q.onOutcome((k, o) => newBests(o))).catch(() => { heard = false; }); };
+const kits = () => Promise.all([lazyImport(import('./strip-board.js'), './strip-board.js', import.meta.url).then(m => m.stripKit().then(K => ({ m, K }))), lazyImport(import('../core/board-avg.js'), '../core/board-avg.js', import.meta.url)]);
 
 /** THE FRIENDS FIX — THE DEAD BAND (PURE): how far an end screen's frame stops short of the SCREEN's bottom → pt (0 = nothing to do). Only an iPhone's
  *  HOME-SCREEN APP, upright: the page runs under the status bar (black-translucent) and to the home indicator — BOTH safe areas > 0 say the app's

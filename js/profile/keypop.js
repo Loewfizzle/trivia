@@ -45,7 +45,7 @@ function blocked(busy) {
 }
 
 async function show(why, busy = null) {
-  const [{ openPfSheet }, { memberCard }, B, { h }] = await Promise.all([lazyImport(import('./sheets.js'), './sheets.js'), lazyImport(import('../screens/profile.js'), '../screens/profile.js'), lazyImport(import('./bring.js'), './bring.js'), lazyImport(import('../ui/dom.js'), '../ui/dom.js')]);
+  const [{ openPfSheet }, { memberCard }, B, { h }] = await Promise.all([lazyImport(import('./sheets.js'), './sheets.js', import.meta.url), lazyImport(import('../screens/profile.js'), '../screens/profile.js', import.meta.url), lazyImport(import('./bring.js'), './bring.js', import.meta.url), lazyImport(import('../ui/dom.js'), '../ui/dom.js', import.meta.url)]);
   if (open || keyPopState() !== 'show') return;
   // (CITY G — the e2e-rematch find: the check ran BEFORE these lazy imports — a game started in the gap (the host's next game a second after the
   //  room came back) got the sheet over its end screen, on the REMATCH bar. Asked again now; still blocked → wait as ever)

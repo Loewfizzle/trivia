@@ -191,7 +191,7 @@ test('… THE GO GUARD: the run stopped waiting (the player left, another match)
 test('THE PINS: the pad is the STAGE\'s one wiring (the cartridge, the daily + the test page), lazy — never in a start bundle; the mark is on; touch is untouched', () => {
   const st = read('js/games/highrise/stage.js'), v = read('js/games/highrise/view.js'), d = read('js/games/highrise/daily-run.js');
   assert.equal(META.highrise.CONTROLLER, true);
-  assert.match(st, /lazyImport\(import\('\.\.\/kit\/gamepad\.js'\), '\.\.\/kit\/gamepad\.js'\)\.then\(P => \{\s*if \(gone\) return;\s*offPad = P\.wirePad\(\{ a: padPress, say: t => padSay\(t, P\.SAY_MS\) \}\);/, 'A = a tap; no dir, no b: the D-pad, the stick + B do nothing in a run');
+  assert.match(st, /lazyImport\(import\('\.\.\/kit\/gamepad\.js'\), '\.\.\/kit\/gamepad\.js'(?:, import\.meta\.url)?\)\.then\(P => \{\s*if \(gone\) return;\s*offPad = P\.wirePad\(\{ a: padPress, say: t => padSay\(t, P\.SAY_MS\) \}\);/, 'A = a tap; no dir, no b: the D-pad, the stick + B do nothing in a run');
   assert.match(st, /addEventListener\('gamepadconnected', padOn, sig\);\s*try \{ if \(navigator\.getGamepads && \[\.\.\.navigator\.getGamepads\(\)\]\.some\(Boolean\)\) padOn\(\); \}/, 'on the first pad this page sees (or one already there)');
   for (const f of ['js/games/highrise/stage.js', 'js/games/highrise/view.js', 'js/games/highrise/daily-run.js', 'js/games/highrise/play.js', 'js/games/highrise/index.js']) assert.doesNotMatch(read(f), /^import [^\n]*gamepad\.js/m, `${f}: never a static import of the kit's pad`);
   assert.ok(!bundleList().some(f => /kit\/gamepad\.js/.test(f)), 'not in THE FIRST-VISIT BUNDLE (its list — the bundle itself is built at deploy)');

@@ -415,7 +415,7 @@ function lazyMeteors(force) {
   let real = null, size = null, gone = false, asked = false;
   const load = () => {
     if (asked || gone) return; asked = true;
-    turn('meteors', () => lazyImport(import('./meteors.js'), './meteors.js')).then(m => {   // (THE SCHOOL-BOOK FIX: in an idle slot of its own — turns.js)
+    turn('meteors', () => lazyImport(import('./meteors.js'), './meteors.js', import.meta.url)).then(m => {   // (THE SCHOOL-BOOK FIX: in an idle slot of its own — turns.js)
        if (gone) return; real = m.createMeteors(); if (size) real.resize(...size); }).catch(() => { asked = false; });
   };
   if (force && (force.has('meteor') || force.has('fireball'))) load();

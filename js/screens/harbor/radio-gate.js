@@ -36,7 +36,7 @@ export function startRadioGate(o) {
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/radio.css'; l.dataset.rd = '1';
         l.onload = l.onerror = () => res(true); setTimeout(() => res(true), 3000); document.head.append(l);
       });
-      const m = await lazyImport(import('./radio.js'), './radio.js');
+      const m = await lazyImport(import('./radio.js'), './radio.js', import.meta.url);
       const made = m.createRadio({ role, remote: o.remote, roomCode: o.roomCode, sheetsReady: css, onGone: () => { if (radio === made) { radio = null; ss.set(KEY, null); try { delete window.__radio; } catch { /* fine */ } } } });
       radio = made;
       try { window.__radio = radio; } catch { /* (tests: the desk's debug) */ }

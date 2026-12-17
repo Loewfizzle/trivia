@@ -42,12 +42,12 @@ let lookMod = null, lookSun = null, lookSunAt = -1e9, lookOnNow = false, lookHoo
 let radioGate = null, crewSeen;
 
 // THE BOARD and the profile load only when opened (they're behind the title's buttons)
-const createBoardScreen = lazyView(() => lazyImport(import('./board/screen.js'), './board/screen.js'));
-const createProfileScreen = lazyView(() => lazyImport(import('./screens/profile.js'), './screens/profile.js'));
+const createBoardScreen = lazyView(() => lazyImport(import('./board/screen.js'), './board/screen.js', import.meta.url));
+const createProfileScreen = lazyView(() => lazyImport(import('./screens/profile.js'), './screens/profile.js', import.meta.url));
 // profiles + the results queue: loaded once Firebase is up (never on the first paint)
 let profileMods = null;
 let diagLoaded = false;            // (the AUDIO panel's module: loaded once it was ever on — FP's live switch)
-const withProfile = () => (profileMods ||= Promise.all([lazyImport(import('./profile/me.js'), './profile/me.js'), lazyImport(import('./profile/queue.js'), './profile/queue.js')]).then(([me, queue]) => ({ me, queue })));
+const withProfile = () => (profileMods ||= Promise.all([lazyImport(import('./profile/me.js'), './profile/me.js', import.meta.url), lazyImport(import('./profile/queue.js'), './profile/queue.js', import.meta.url)]).then(([me, queue]) => ({ me, queue })));
 
 document.title = APP_NAME;
 const stage = $('#stage');
@@ -102,7 +102,7 @@ function paintLook(st) {
   applyLook();
 }
 async function applyLook() {
-  if (!lookMod) { try { lookMod = await lazyImport(import('./games/kit/look.js'), './games/kit/look.js'); } catch { return; } }
+  if (!lookMod) { try { lookMod = await lazyImport(import('./games/kit/look.js'), './games/kit/look.js', import.meta.url); } catch { return; } }
   if (!lookHooked) { lookHooked = true; window.addEventListener(lookMod.LOOK_EVENT, () => { if (lookOnNow) applyLook(); }); setInterval(() => { if (lookOnNow) applyLook(); }, 60000); }
   if (lookLock) return;
   const choice = lookMod.currentLook();
@@ -249,7 +249,7 @@ let dailyMod = null;
 function paintDaily(st) {
   if (dailyMod) { dailyMod.syncDaily(st); return; }
   if (!st.daily) return;
-  lazyImport(import('./screens/daily.js'), './screens/daily.js').then(m => { dailyMod = m; m.syncDaily(state); }).catch(e => console.warn('[app] the dailies didn’t load', e));
+  lazyImport(import('./screens/daily.js'), './screens/daily.js', import.meta.url).then(m => { dailyMod = m; m.syncDaily(state); }).catch(e => console.warn('[app] the dailies didn’t load', e));
 }
 
 // Which music track a state should hear. [track, fallbackIfMissing]
@@ -397,7 +397,7 @@ subscribe(st => {
   const back = lastStatus === 'playing' && s === 'lobby';
   lastStatus = s;
   // (LOBBY 2.0 A — THE SAVE-YOUR-KEY POP-UP: back from a counted match — a new player's first — profile/keypop.js; it waits while anything is up)
-  if (back) lazyImport(import('./profile/keypop.js'), './profile/keypop.js').then(k => setTimeout(() => k.maybeKeyPop({ why: 'match' }), 1400)).catch(() => {});
+  if (back) lazyImport(import('./profile/keypop.js'), './profile/keypop.js', import.meta.url).then(k => setTimeout(() => k.maybeKeyPop({ why: 'match' }), 1400)).catch(() => {});
 });
 // THE CARTRIDGE PLUG (LOBBY 2.0 B — docs/cartridge.md): a game's own quick replies on the chat's chips row while it's on screen
 let chipsFor = '';
@@ -405,14 +405,14 @@ subscribe(st => {
   const k = routeKey(st), id = k.startsWith('game:') ? k.split(':')[1] : '';
   if (id === chipsFor) return;
   chipsFor = id;
-  lazyImport(import('./games/cartridge.js'), './games/cartridge.js').then(C => lazyImport(import('./chat/ui.js'), './chat/ui.js').then(m => m.setGameChips(C.chipsOf(metaOf(id))))).catch(() => {});
+  lazyImport(import('./games/cartridge.js'), './games/cartridge.js', import.meta.url).then(C => lazyImport(import('./chat/ui.js'), './chat/ui.js', import.meta.url).then(m => m.setGameChips(C.chipsOf(metaOf(id))))).catch(() => {});
 });
 // Room chat loads the first time we're in a room (never on the first paint): the in-game chat button.
 let chatInstalled = false;
 subscribe(st => {
   if (chatInstalled || !st.code) return;
   chatInstalled = true;
-  lazyImport(import('./chat/ui.js'), './chat/ui.js').then(m => m.installChatFab()).catch(e => { chatInstalled = false; console.warn('chat', e); });
+  lazyImport(import('./chat/ui.js'), './chat/ui.js', import.meta.url).then(m => m.installChatFab()).catch(e => { chatInstalled = false; console.warn('chat', e); });
 });
 
 // ---- connection banner: "reconnecting…" while our own socket is down, "back online" when it returns ----
@@ -497,11 +497,11 @@ async function boot() {
   installAudio();
   installSettingsPanel();
   // (SHELL 2.0 B1 — body[data-cb]: the answer tokens swapped — CITY F THE BOOT TRIM: loaded, not in the boot; no game is on screen before it)
-  lazyImport(import('./ui/colorblind.js'), './ui/colorblind.js').then(m => m.installColorBlind()).catch(() => {});
+  lazyImport(import('./ui/colorblind.js'), './ui/colorblind.js', import.meta.url).then(m => m.installColorBlind()).catch(() => {});
   installVV();
   // &debug=1: THE AUDIO DIAGNOSTIC (docs/audio.md#m3) — what the music is doing, on any screen; FP: or switched on from THE PREVIEW
   // PANEL → TOOLS → AUDIO PANEL on this device (ui/debug-tools.js: remembered, live on / off)
-  const syncDiag = () => { if (PAGE_SILENT) return; const on = debugTool('audio'); if (on || diagLoaded) lazyImport(import('./audio/diag.js'), './audio/diag.js').then(m => { diagLoaded = true; if (debugTool('audio')) m.mountAudioDiag(); else m.unmountAudioDiag(); }).catch(() => {}); };
+  const syncDiag = () => { if (PAGE_SILENT) return; const on = debugTool('audio'); if (on || diagLoaded) lazyImport(import('./audio/diag.js'), './audio/diag.js', import.meta.url).then(m => { diagLoaded = true; if (debugTool('audio')) m.mountAudioDiag(); else m.unmountAudioDiag(); }).catch(() => {}); };
   syncDiag();
   onDebugTools(id => { if (id === 'audio') syncDiag(); });
   const fxClass = () => document.body.classList.toggle('reduced-fx', !!settings.reducedFx);
@@ -535,9 +535,9 @@ async function boot() {
   setState({ invite: inviteCode() });
   render(state);
   // (SHELL 2.0 B2 — THE MUSIC's IDLE CUTOFF: 5 h with no tap / key / scroll → the music fades + one message; never during a match in a room)
-  lazyImport(import('./audio/idle.js'), './audio/idle.js').then(m => m.startIdleCutoff({ inMatch: () => !!(state.code && state.game && state.meta && state.meta.status === 'playing'), say: line => toast(line, 'info', { ms: 24 * 3600e3 }) })).catch(() => {});
+  lazyImport(import('./audio/idle.js'), './audio/idle.js', import.meta.url).then(m => m.startIdleCutoff({ inMatch: () => !!(state.code && state.game && state.meta && state.meta.status === 'playing'), say: line => toast(line, 'info', { ms: 24 * 3600e3 }) })).catch(() => {});
   // (SHELL 2.0 B2 — THE GIFT's REVEAL: a gift card given by the owner waits on the server → one light check once the title is up)
-  setTimeout(() => { lazyImport(import('./profile/gift-reveal.js'), './profile/gift-reveal.js').then(m => m.checkGift()).catch(() => {}); }, 6000);
+  setTimeout(() => { lazyImport(import('./profile/gift-reveal.js'), './profile/gift-reveal.js', import.meta.url).then(m => m.checkGift()).catch(() => {}); }, 6000);
   // First-time visitors: show the title first, then start the Firebase SDK (~120 KB) once it has painted —
   // nothing on the title needs it (HOST/JOIN wait for firebaseReady). Returning players reconnect right away.
   if (!resuming) { await dismissBoot(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
@@ -569,7 +569,7 @@ async function boot() {
       const resumed = await resumeSession();
       if (resumed === 'ok') setState({ invite: '', rejoin: '' });   // (CITY 1.0 OUT — THE STUCK JOIN: a reload in a room left ?room= as an "invite" that filled JOIN after a LEAVE)
       else if (resumed === 'gone') setState({ inviteExpired: wasSolo ? '' : saved.code, invite: '', rejoin: '' });
-      else if (resumed === 'moved') { setState({ invite: '', rejoin: '' }); lazyImport(import('./room.js'), './room.js').then(m => toast(`You’re in room ${m.movedTo() || ''} on another device`, 'info', { ms: 5000, sub: 'Join here to move your seat.' })).catch(() => {}); }
+      else if (resumed === 'moved') { setState({ invite: '', rejoin: '' }); lazyImport(import('./room.js'), './room.js', import.meta.url).then(m => toast(`You’re in room ${m.movedTo() || ''} on another device`, 'info', { ms: 5000, sub: 'Join here to move your seat.' })).catch(() => {}); }
       else if (resumed === 'idle') { setState({ invite: '', rejoin: '' }); if (!wasSolo) toast('YOUR ROOM CLOSED AFTER AN HOUR WITHOUT A GAME', 'info', 5000); }
       // Couldn't reach the room (weak signal): keep the seat and offer a one-tap REJOIN on the title.
       else if (resumed === 'error') setState({ rejoin: saved.code });
@@ -595,7 +595,7 @@ async function boot() {
   dismissBoot();
   startHostLoop();
   // CITY CONTROLS A — THE RADIO: the server says who has one (radio-gate.js) — only then does anything load (City 2.0 only)
-  setTimeout(() => lazyImport(import('./screens/harbor/radio-gate.js'), './screens/harbor/radio-gate.js').then(m => { radioGate = m.startRadioGate({ remote: harborRemote, roomCode: () => state.code || null }); paintCrew(state); }).catch(e => console.warn('radio', e)), 2500);
+  setTimeout(() => lazyImport(import('./screens/harbor/radio-gate.js'), './screens/harbor/radio-gate.js', import.meta.url).then(m => { radioGate = m.startRadioGate({ remote: harborRemote, roomCode: () => state.code || null }); paintCrew(state); }).catch(e => console.warn('radio', e)), 2500);
   // Installable app: a network-first service worker (never caches Firebase traffic). Not on localhost/dev.
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^(localhost|127\.)/.test(location.hostname)) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});

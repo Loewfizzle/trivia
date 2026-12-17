@@ -228,7 +228,7 @@ test('H2B\'s LOOK FIXES: the water reads as water, the kid always stands out, a 
 test('THE LAB\'s TOOLS: ?gray=1 keeps the graybox, ZOOM + ANGLE (remembered — tests/jaywalk-camera.test.mjs), SOUNDS → THE SHEET, every button on its own press + lift; the skyline + the neon count', () => {
   const lab = code('lab.js'), au = code('audition.js'), css = read('css/jaywalk.css'), html = read('jaywalk-lab.html');
   assert.match(lab, /const GRAY = Q\.get\('gray'\) === '1';/);
-  assert.match(lab, /GRAY \? lazyImport\(import\('\.\/graybox\.js'\), '\.\/graybox\.js'\) : lazyImport\(import\('\.\/night\.js'\), '\.\/night\.js'\)/, 'only the look asked for is fetched');
+  assert.match(lab, /GRAY \? lazyImport\(import\('\.\/graybox\.js'\), '\.\/graybox\.js'(?:, import\.meta\.url)?\) : lazyImport\(import\('\.\/night\.js'\), '\.\/night\.js'(?:, import\.meta\.url)?\)/, 'only the look asked for is fetched');
   assert.match(lab, /let zoom = Number\(pick\('zoom', ZOOMS, ZOOM\)\), angle = pick\('angle', ANGLES, ANGLE\);/, 'a link\'s ?zoom / ?angle, else what the phone remembers, else 8 + turned');
   assert.match(lab, /E\.installAudio\(\); S\.useLabPicks\(true\); S\.fetchSounds\(\);/, 'the SHARED engine: unlocked by the first tap, the bytes at preload (the lab plays its own picks — BEFORE THE FLIP)');
   assert.match(lab, /if \(snd\) snd\.onEvent\(e\);/);

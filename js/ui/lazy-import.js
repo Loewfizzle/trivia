@@ -55,10 +55,31 @@ export function skewVerdict(page, live, reloadedFor) {
   return reloadedFor === live ? 'done' : 'reload';
 }
 
-/** wrap a dynamic import's promise: `lazyImport(import('./x.js'), 'x')` — resolves / rejects exactly as the import does */
-export function lazyImport(p, tag = '') {
+// THE iPHONE FIX PASS (Dec 16 — /admin: "TypeError: Importing a module script failed." ×1, an iPhone on the title, 8 minutes after a deploy, NO
+// file / line): (1) THE PLACE — a failed lazy import NAMES ITS MODULE (`e.nsModule` = its tag; errlog.js puts it in the row's place: "lazy
+// ./x.js"); (2) THE SECOND ASK — a FETCH that failed (not a link error: a new address links the same) is asked ONCE MORE, AGAIN_MS later, under a
+// new address beside the caller (`base` = the caller's import.meta.url — SAFARI KEEPS A FAILED import(): the same address fails for the life of
+// the page); each later failure of the same module gets the next address (?again=2 …); (3) one nobody catches = the quiet 'lazy-fail'
+// (errlog.js#lazyQuiet), never an uncaught row. `o` = tests only ({ load, wait }).
+const FETCH_FAIL = /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Load failed/i;
+/** PURE: a module that never ARRIVED (the network, a refused file) — not one that arrived and couldn't link */
+export const fetchFailed = e => !!e && FETCH_FAIL.test(String(e.message || '')) && !/does not provide an export|Importing binding name|ambiguous indirect export/i.test(String(e.message || ''));
+export const AGAIN_MS = 1500;
+const tries = new Map();   // (the module's address → the second asks it has had: each gets a NEW address)
+const named = (e, tag) => { try { if (e && typeof e === 'object' && !e.nsModule) Object.defineProperty(e, 'nsModule', { value: String(tag || '?').slice(0, 80), configurable: true }); } catch { /* a frozen error keeps its own place */ } return e; };
+const againOf = (tag, base) => { try { if (!base || !/^\.{1,2}\//.test(tag)) return null; const u = new URL(tag, base), k = u.href, n = (tries.get(k) || 0) + 1; tries.set(k, n); u.searchParams.set('again', String(n)); return u.href; } catch { return null; } };
+/** wrap a dynamic import's promise: `lazyImport(import('./x.js'), './x.js', import.meta.url)` — resolves / rejects as the import does (a fetch that
+ *  failed: as the SECOND ask does) */
+export function lazyImport(p, tag = '', base = '', o = null) {
   const done = (globalThis.__nsLazyMark && globalThis.__nsLazyMark(tag)) || (() => {});   // (THE BOOT CLEANUP: the city's STALL report names the last lazy imports — ui/long-tasks.js)
-  return Promise.resolve(p).then(m => { done(); return m; }, e => { done(); if (maySkew(e)) checkSkew(e, tag); throw e; });
+  const fail = e => { done(); named(e, tag); if (maySkew(e)) checkSkew(e, tag); throw e; };
+  return Promise.resolve(p).then(m => { done(); return m; }, e => {
+    const url = fetchFailed(e) ? againOf(tag, base) : null;
+    if (!url) return fail(e);
+    const load = (o && o.load) || (u => import(u)), ms = o && o.wait != null ? o.wait : AGAIN_MS;
+    console.warn(`[lazy] ${tag} didn't arrive (${(e && e.message) || e}) — asked once more under a new address in ${ms} ms`);
+    return new Promise(r => setTimeout(r, ms)).then(() => load(url)).then(m => { done(); return m; }, fail);
+  });
 }
 
 async function liveDeploy() {

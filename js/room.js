@@ -122,7 +122,7 @@ export function hostRoom(p, waitMs = HOST_WAIT_MS) {
 // way, which works on the rules before the publish; on the new ones the meta write is refused and the phone says so.
 async function askOpen(kind, not = []) {
   try {
-    const A = await lazyImport(import('./profile/api.js'), './profile/api.js');
+    const A = await lazyImport(import('./profile/api.js'), './profile/api.js', import.meta.url);
     const r = await A.api('profile', { action: 'roomOpen', kind, not });
     return r && typeof r === 'object' && typeof r.ok === 'boolean' ? r : null;
   } catch { return null; }
@@ -206,7 +206,7 @@ function roomPushLater(code) {
   pushTimer = setTimeout(() => {
     pushTimer = null;
     if (state.code !== code || !state.players || !state.players[state.uid]) return;
-    lazyImport(import('./profile/api.js'), './profile/api.js').then(m => m.api('admin', { action: 'radioRoomOpened', room: code, ...(testMode ? { silent: true } : {}) })).catch(() => {});   // (a TEST tab: silent)
+    lazyImport(import('./profile/api.js'), './profile/api.js', import.meta.url).then(m => m.api('admin', { action: 'radioRoomOpened', room: code, ...(testMode ? { silent: true } : {}) })).catch(() => {});   // (a TEST tab: silent)
   }, ROOM_PUSH_MS);
 }
 
@@ -234,7 +234,7 @@ function closeRoom(code, solo = false) {
   const now = Date.now();
   for (const [c, t] of closedHere) if (now - t > CLOSED_KEEP_MS) closedHere.delete(c);
   if (closingRooms.has(code)) return closingRooms.get(code);
-  if (closedHere.has(code)) { lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('gone')).catch(() => {}); return Promise.resolve(); }
+  if (closedHere.has(code)) { lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.countQuiet && m.countQuiet('gone')).catch(() => {}); return Promise.resolve(); }
   const p = closeRoomOnce(code, solo).finally(() => { closingRooms.delete(code); closedHere.set(code, Date.now()); });
   closingRooms.set(code, p);
   return p;
@@ -250,7 +250,7 @@ async function closeRoomOnce(code, solo) {
     // (CITY G — THE DOUBLE CLOSE: the word rests only WITH the room's deletion — already gone = done + a quiet 'gone' count, never refused)
     let there = true;
     try { there = (await get(dbRef(`${R(code)}/meta`))).exists(); } catch { /* unknown (or refused: no longer ours to read): try the close */ }
-    if (!there) { gone = true; lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('gone')).catch(() => {}); }
+    if (!there) { gone = true; lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.countQuiet && m.countQuiet('gone')).catch(() => {}); }
     else {
       try { await update(dbRef(), { [R(code)]: null, [`hush/${code}`]: { closedAt: serverTimestamp() } }); gone = true; }
       catch { gone = await remove(dbRef(R(code))).then(() => true, () => false); }
@@ -262,7 +262,7 @@ async function closeRoomOnce(code, solo) {
   let meta = null;
   if (!gone) { try { const s = await get(dbRef(`${R(code)}/meta`)); meta = s.exists() ? s.val() : null; } catch { meta = undefined; } }
   if (mayClearSide(meta, state.uid)) await clearSideNodes(code);
-  else lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {});
+  else lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {});
 }
 
 // ---- the guessing guard (light): a device that keeps typing words that open nothing waits 30 s. Device-wide, not per slot.
@@ -282,7 +282,7 @@ export const LOCKED_MSG = 'The door’s locked. Ask the host to let you in.';
 // way (the room read straight): that works on the rules before the publish; on the new ones the read is refused and the phone says so.
 async function askGrant(code) {
   try {
-    const A = await lazyImport(import('./profile/api.js'), './profile/api.js');
+    const A = await lazyImport(import('./profile/api.js'), './profile/api.js', import.meta.url);
     const r = await A.api('profile', { action: 'roomJoin', code });
     return r && typeof r === 'object' && typeof r.ok === 'boolean' ? r : null;
   } catch { return null; }
@@ -389,7 +389,7 @@ export const movedTo = () => lastMoved;
 function birthdayRoom(code) {
   let bd = null; try { bd = JSON.parse(localStorage.getItem('nd:bd') || 'null'); } catch { /* fine */ }
   if (!bd || !bd.m) return;
-  setTimeout(() => Promise.all([lazyImport(import('./core/birthday.js'), './core/birthday.js'), lazyImport(import('./profile/api.js'), './profile/api.js')]).then(([B, A]) => {
+  setTimeout(() => Promise.all([lazyImport(import('./core/birthday.js'), './core/birthday.js', import.meta.url), lazyImport(import('./profile/api.js'), './profile/api.js', import.meta.url)]).then(([B, A]) => {
     const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } })();
     if (!B.isBirthdayOn(bd, serverNow(), tz)) return;
     return A.api('profile', { action: 'birthdayRoom', room: code, tz });
@@ -444,7 +444,7 @@ function enterRoom(code, { solo = false } = {}) {
   listen('radio', radio => {
     const all = Object.entries(radio || {}).map(([id, x]) => ({ id, ...(x || {}) }));
     const list = all.filter(x => x.kind === 'intercom');
-    if (list.length) lazyImport(import('./audio/intercom.js'), './audio/intercom.js').then(m => m.intercomFeed('room', list)).catch(e => console.warn('[intercom]', e));
+    if (list.length) lazyImport(import('./audio/intercom.js'), './audio/intercom.js', import.meta.url).then(m => m.intercomFeed('room', list)).catch(e => console.warn('[intercom]', e));
     // (LOBBY 2.0 B — the owner's ADD-ON: THE CREW's Blackbird "didn't fly". The server wrote the crew's / a favor's / the owner's LOBBY ONLY
     //  sky moments here all along, but only the intercom was ever played — the rest waited for the lobby to be the live city (LOBBY 2.0) and
     //  were never switched on. Now every phone IN the room hands them to its city (title.js → the remote's feed → scene-radio: each plays
@@ -585,7 +585,7 @@ function seatLost(code, why) {
     if (state.code !== code) return;
     if (r === 'seated' || r === 'unknown') { lostCode = null; if (r === 'seated' && Date.now() - (relisten.get(code) || 0) > 60_000) { relisten.set(code, Date.now()); console.info('[room] a refusal passed — still seated:', why); enterRoom(code); } return; }
     console.info(`[room] this phone's seat in ${code} ended (${why}) — the room is closed for it`);
-    if (lostCounted !== code) { lostCounted = code; lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('seat-lost')).catch(() => {}); }
+    if (lostCounted !== code) { lostCounted = code; lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.countQuiet && m.countQuiet('seat-lost')).catch(() => {}); }
     exitRoom(roomIdle(state.meta, serverNow()) ? 'ROOM CLOSED — NO GAME FOR AN HOUR' : 'ROOM CLOSED', 'warn', { how: 'closed' });
   });
 }

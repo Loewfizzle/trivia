@@ -33,7 +33,7 @@ test('THE OPT-IN: ui/final.js mounts the block ONLY for a cartridge naming END_B
   const f = read('js/ui/final.js');
   assert.match(f, /const ebCfg = mod && mod\.END_BOARD, ebThis = /, 'the frame asks the cartridge');
   assert.match(f, /const eb = ebThis && g && /);
-  assert.match(f, /lazyImport\(import\('\.\/end-board\.js'\), '\.\/end-board\.js'\)/, 'loaded only then — never a static import');
+  assert.match(f, /lazyImport\(import\('\.\/end-board\.js'\), '\.\/end-board\.js'(?:, import\.meta\.url)?\)/, 'loaded only then — never a static import');
   assert.doesNotMatch(f, /^import [^\n]*end-board/m);
   const on = readdirSync(new URL('../js/games/', import.meta.url), { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(new URL(`../js/games/${d.name}/index.js`, import.meta.url)))
     .filter(d => /export const END_BOARD\b/.test(read(`js/games/${d.name}/index.js`))).map(d => d.name);

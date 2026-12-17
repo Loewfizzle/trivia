@@ -90,7 +90,7 @@ test('THE MOMENTS\' FINISH: THE UFO solid (no transparency), smaller + a little 
 
 test('DOWNTOWN\'s EDGE SHOPS: Kenney\'s storefronts (CC0), fetched ON DEMAND; lit windows + a neon sign by night; the code-built box until they land', () => {
   const S = code('shops.js'), A = code('areas.js');
-  assert.match(N, /lazyImport\(import\('\.\/shops\.js'\), '\.\/shops\.js'\)/, 'through THE SKEW WRAPPER'); assert.match(N, /if \(q\.k === 'shop' && !SH\) shopGet\(\);/, 'asked for when a shop first comes into the window');
+  assert.match(N, /lazyImport\(import\('\.\/shops\.js'\), '\.\/shops\.js'(?:, import\.meta\.url)?\)/, 'through THE SKEW WRAPPER'); assert.match(N, /if \(q\.k === 'shop' && !SH\) shopGet\(\);/, 'asked for when a shop first comes into the window');
   assert.match(A, /if \(shop && c\.SH && c\.SH\(q, x, z, dim, lt, on, c\.day, sg\)\) return;/, 'the box is drawn only until the models land');
   assert.match(S, /export const SHOPS = Object\.freeze\(\['shop-a', 'shop-b', 'shop-c', 'shop-d'\]\);/);
   for (const n of ['shop-a', 'shop-b', 'shop-c', 'shop-d']) { const f = new URL(`../assets/jaywalk/models/${n}.glb`, import.meta.url); assert.ok(existsSync(f)); const b = readFileSync(f); assert.ok(b.length > 8000 && b.length < 60 * 1024, `${n}.glb: ${b.length} B`); assert.equal(b.toString('ascii', 0, 4), 'glTF'); assert.ok(!b.includes(Buffer.from('image/png')), 'no texture: the colormap is in its vertex colours'); }

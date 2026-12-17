@@ -139,7 +139,7 @@ test('THE PODIUM\'s FRAME: the body (a game\'s finalScene or the podium) → the
   assert.match(f, /h\('button\.final-link\.final-back', \{ type: 'button', 'data-press': true, 'data-pad': 'b', 'aria-label': 'Back to the room', onclick: backTap \}/);
   assert.match(f, /h\('button\.final-bar\.final-rematch', \{ type: 'button', 'data-press': true/);
   assert.match(f, /h\('button\.final-bar\.final-again', \{ type: 'button', 'data-press': true/);
-  assert.match(f, /import\('\.\.\/host\.js'\), '\.\.\/host\.js'\)\.then\(m => m\.rematch\(\{ inPlace: true \}\)\)/, "the host's REMATCH — in place (CITY G)");
+  assert.match(f, /import\('\.\.\/host\.js'\), '\.\.\/host\.js'(?:, import\.meta\.url)?\)\.then\(m => m\.rematch\(\{ inPlace: true \}\)\)/, "the host's REMATCH — in place (CITY G)");
   assert.match(f, /writeVote\(state\.code, state\.uid, mine \? null : m\)/, "a guest's vote: rv/{uid} = this match (CITY PART 1: through writeVote — its late refusal a quiet count)");
   assert.match(f, /return dbUpdate\(dbRef\(`rooms\/\$\{code\}`\), \{ \[`rv\/\$\{uid\}`\]: value \}\);/, 'writeVote writes rv/{uid}');
   assert.match(read('css/components.css'), /\.final-bar \{[\s\S]{0,400}border-radius: 12px;[\s\S]{0,200}background: var\(--fin, var\(--magenta\)\); color: var\(--fin-ink, #0b0a14\);/, "the bar: a rounded rect in the game's accent, never a pill");
@@ -150,7 +150,7 @@ test('THE PODIUM\'s FRAME: the body (a game\'s finalScene or the podium) → the
 });
 
 test('ADD-ON: THE RESULTS ROWS = the players\' SLIM CARDS (every results list) on ONE shared surface, calm; THE XP LINE in the foot', () => {
-  assert.match(read('js/ui/components.js'), /lazyImport\(import\('\.\/strip-board\.js'\), '[^']*'\)\.then\(m => m\.upgradeBoard\(list, rows, players\)\)/);   // (LOAD FIX 4: through the skew wrapper)
+  assert.match(read('js/ui/components.js'), /lazyImport\(import\('\.\/strip-board\.js'\), '[^']*'(?:, import\.meta\.url)?\)\.then\(m => m\.upgradeBoard\(list, rows, players\)\)/);   // (LOAD FIX 4: through the skew wrapper)
   const sb = read('js/ui/strip-board.js');
   assert.match(sb, /const surface = K\.liveList\(list, \{ label: 'results' \}\);/, 'THE LIVE LANE for the list (CITY D: stills, ≤ 3 live on screen)');   // (DFIX2: the kit's — stripKit() loads the pieces once; SCORES shares them)
   assert.match(read('js/screens/daily.js'), /stripKit, stripFor, stripFx, markMine \} from '\.\.\/ui\/strip-board\.js'/, 'DFIX2 — SLIM CARDS ON SCORES through the same code, never a second strip system');

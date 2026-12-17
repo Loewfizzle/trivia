@@ -33,7 +33,7 @@ export async function openGuestList(ctx) {
   let unhold = ctx.hold || holdCity(), closedEarly = false;
   // (a guest's NAME ROW while their strip waits its frame — it acts like the strip: a tap = their card)
   const phRow = (uid, name) => h('div.rg-row.rg-ph', { 'data-press': true, role: 'button', tabindex: '0', dataset: { uid, ph: '1' }, 'aria-label': `${name || 'A guest'} — their card`, onclick: () => ctx.openCard(uid) }, h('span', String(name || '').toUpperCase()));
-  const { openPfSheet } = await lazyImport(import('../profile/sheets.js'), '../profile/sheets.js');
+  const { openPfSheet } = await lazyImport(import('../profile/sheets.js'), '../profile/sheets.js', import.meta.url);
   const list = h('div.rg-list'), count = h('span.rg-count'), lockRow = h('div.rg-lock'), night = h('div.rg-night');
   const surfHost = h('div.rg-strips');
   list.append(surfHost);
@@ -49,11 +49,11 @@ export async function openGuestList(ctx) {
   const sheet = openPfSheet({ kicker: 'THE GUEST LIST', title: 'IN THE ROOM', cls: 'rg-sheet', body: [inv, h('div.rg-h', count), list, lockRow, night, leave].filter(Boolean),
     onClose: () => { closedEarly = true; if (unhold) { unhold(); unhold = null; } if (surface) surface.destroy(); if (ctx.onClose) ctx.onClose(); } });
   const [V, { FX }, { cardVars }, { approvedIds }, { isOneOfOne }, { lobbySfx }] = await Promise.all([
-    lazyImport(import('../vault/strip.js'), '../vault/strip.js'), lazyImport(import('../fx/index.js'), '../fx/index.js'), lazyImport(import('../progress/look.js'), '../progress/look.js'), lazyImport(import('../vault/approved.js'), '../vault/approved.js'), lazyImport(import('../core/dev-cards.js'), '../core/dev-cards.js'), lazyImport(import('../audio/lobby-sfx.js'), '../audio/lobby-sfx.js')]);
+    lazyImport(import('../vault/strip.js'), '../vault/strip.js', import.meta.url), lazyImport(import('../fx/index.js'), '../fx/index.js', import.meta.url), lazyImport(import('../progress/look.js'), '../progress/look.js', import.meta.url), lazyImport(import('../vault/approved.js'), '../vault/approved.js', import.meta.url), lazyImport(import('../core/dev-cards.js'), '../core/dev-cards.js', import.meta.url), lazyImport(import('../audio/lobby-sfx.js'), '../audio/lobby-sfx.js', import.meta.url)]);
   // (LOBBY 2.0 B — the owner's ADD-ON: LEAVE ROOM at the foot of the guest list — red-edged, a second tap = "SURE?")
   // (SHELL 2.0 A: the danger tube; the second tap = the button itself red — ui/components.js#confirmTap)
   // (CITY D — THE LIVE LANE: the guests' strips show their stills; ≤ 3 on screen run live — a joiner's entrance first — ui/live-lane.js)
-  const { liveList } = await lazyImport(import('../ui/live-lane.js'), '../ui/live-lane.js');
+  const { liveList } = await lazyImport(import('../ui/live-lane.js'), '../ui/live-lane.js', import.meta.url);
   if (closedEarly) return { update: () => {}, close: () => {} };
   V.vaultSheet();
   let approved = new Set();
@@ -110,7 +110,7 @@ export async function openGuestList(ctx) {
         const row = h('div.rg-row', { 'data-press': true, dataset: { uid }, class: `${off ? 'is-off' : ''}${uid === st.uid ? ' is-me' : ''}`, role: 'button', tabindex: '0', 'aria-label': `${p.name}${off ? ' — signal lost' : ''} — their card`,
           onclick: () => ctx.openCard(uid), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ctx.openCard(uid); } } },
           el, off ? h('span.rg-off', 'SIGNAL LOST') : null, kick);
-        if (isOneOfOne(card) && real) lazyImport(import('../vault/dress.js'), '../vault/dress.js').then(m => m.oneOfOne(el)).catch(() => {});
+        if (isOneOfOne(card) && real) lazyImport(import('../vault/dress.js'), '../vault/dress.js', import.meta.url).then(m => m.oneOfOne(el)).catch(() => {});
         // THE JOIN ENTRANCE: a strip that wasn't in the list when it opened slides in at its FULL animation once, then the calm cut
         const fresh = !r && !first;
         if (r) { const old = r.el.querySelector('.vl-strip'); if (old) surface.remove(old); r.el.replaceWith(row); }

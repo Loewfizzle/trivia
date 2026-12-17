@@ -11,7 +11,7 @@ const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = t => { const d = new Date(t); return `${MON[d.getMonth()]} ${d.getDate()}`; };
-const sfx = n => lazyImport(import('../audio/sfx.js'), '../audio/sfx.js').then(m => m.sfx(n)).catch(() => {});
+const sfx = n => lazyImport(import('../audio/sfx.js'), '../audio/sfx.js', import.meta.url).then(m => m.sfx(n)).catch(() => {});
 
 /** ACCOUNT → FACE ID SIGN-IN (list: me's pk — [{ h, n, at, u }]) */
 export function passkeyBlock({ list = [], onChange = null } = {}) {

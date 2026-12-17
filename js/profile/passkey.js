@@ -86,7 +86,7 @@ export async function signInWithPasskey({ onRetry } = {}) {
     if (e instanceof ApiFail && e.code === 'pk_unknown') { try { window.PublicKeyCredential.signalUnknownCredential && await window.PublicKeyCredential.signalUnknownCredential({ rpId: o.rpId, credentialId: cred.id }); } catch { /* fine */ } }
     throw e;
   }
-  const { adoptCard } = await lazyImport(import('./me.js'), './me.js');
+  const { adoptCard } = await lazyImport(import('./me.js'), './me.js', import.meta.url);
   adoptCard(out, null);
   return out;
 }

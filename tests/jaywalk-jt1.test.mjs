@@ -43,7 +43,7 @@ test('JT1 ROOM FIRST: the season clock, the pack\'s code + the fireworks are NEV
   const g = graph('js/games/jaywalk/index.js', false);
   for (const f of PACK) assert.ok(!g.includes(f), `no STATIC import reaches ${f}`);
   const N = strip(read('js/games/jaywalk/night.js'));
-  assert.match(N, /lazyImport\(import\('\.\/seasonal\.js'\), '\.\/seasonal\.js'\)/, 'the pack comes in through the skew wrapper, on a season day');
+  assert.match(N, /lazyImport\(import\('\.\/seasonal\.js'\), '\.\/seasonal\.js'(?:, import\.meta\.url)?\)/, 'the pack comes in through the skew wrapper, on a season day');
   assert.doesNotMatch(strip(read('js/games/jaywalk/night-fx.js')), /snowOn\(vec3 c[^)]*\) \{\s*if|createSnow|SNOW_V2|jwSnowUp/, 'J4\'s snow GLSL + the falling snow left night-fx.js (the pack\'s seasonal-fx.js)');
   assert.doesNotMatch(strip(read('js/games/jaywalk/models.js')), /loadWinter|WINTER_MODELS/, 'the winter loader left models.js');
   assert.doesNotMatch(strip(read('js/games/jaywalk/view.js')), /from '\.\/season\.js'/, 'the view knows only the gate');

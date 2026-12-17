@@ -146,7 +146,7 @@ test('THE GIFT TOOL: owner-only on the server (the admin gate), one profile ever
   assert.match(prof, /case 'giftCheck':/); assert.match(prof, /case 'giftSeen':/);
   // (THE TRIM + GIFT PASS — the kid-simple head: GIFT n OF m over YOU GOT A GIFT + the card's name; FROM THE HOUSE stays)
   assert.match(rev, /o\.n \? h\('small\.vl-gift-count', `GIFT \$\{o\.n\} OF \$\{o\.of\}`\) : ''/); assert.match(rev, /h\('strong\.vl-gift-hl', 'YOU GOT A GIFT'\)/); assert.match(rev, /FROM THE HOUSE/); assert.match(rev, /flip: true/);
-  assert.match(app, /lazyImport\(import\('\.\/profile\/gift-reveal\.js'\), '[^']*'\)\.then\(m => m\.checkGift\(\)\)/);   // (LOAD FIX 4: through the skew wrapper)
+  assert.match(app, /lazyImport\(import\('\.\/profile\/gift-reveal\.js'\), '[^']*'(?:, import\.meta\.url)?\)\.then\(m => m\.checkGift\(\)\)/);   // (LOAD FIX 4: through the skew wrapper)
   assert.match(read('js/admin/admin.js'), /tubeButton\('GIVE', \{ kind: 'main', size: 'sm', cls: 'ad-btn ad-gift-go', confirm: 'TAP AGAIN TO GIVE'/);
 });
 

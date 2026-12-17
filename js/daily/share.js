@@ -233,8 +233,8 @@ export const shareHold = () => { try { globalThis.__nsShareAt = Date.now(); } ca
  *  nothing over the card (no message) → 'shown' */
 export async function showCard({ blob, file = null, line = '', can = false } = {}) {
   try {
-    const [{ openSheet }, { h }, { tubeButton }] = await Promise.all([lazyImport(import('../ui/sheet.js'), '../ui/sheet.js'),
-      lazyImport(import('../ui/dom.js'), '../ui/dom.js'), lazyImport(import('../ui/components.js'), '../ui/components.js')]);
+    const [{ openSheet }, { h }, { tubeButton }] = await Promise.all([lazyImport(import('../ui/sheet.js'), '../ui/sheet.js', import.meta.url),
+      lazyImport(import('../ui/dom.js'), '../ui/dom.js', import.meta.url), lazyImport(import('../ui/components.js'), '../ui/components.js', import.meta.url)]);
     const url = URL.createObjectURL(blob);
     const img = h('img.shr-img', { src: url, alt: 'Your share card', draggable: 'false' });
     let busy = false;

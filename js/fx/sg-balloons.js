@@ -19,7 +19,7 @@ function art(B, key, R, scheme, light, dpr, kind) {
   if (!arts.has(k)) { if (arts.size > 16) arts.clear(); arts.set(k, B.balloonArt(R, scheme, light, dpr, kind)); }
   return arts.get(k);
 }
-const loadB = () => city('balloons', () => lazyImport(import('../screens/harbor/balloons.js'), '../screens/harbor/balloons.js'));
+const loadB = () => city('balloons', () => lazyImport(import('../screens/harbor/balloons.js'), '../screens/harbor/balloons.js', import.meta.url));
 /** a balloon's burner: a few tongues of flame up into the mouth + its warm halo (b 0..1) */
 function burner(c, x, y, R, b, t, still) {
   if (b < 0.02) return;

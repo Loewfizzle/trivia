@@ -230,7 +230,7 @@ export function mountLab(root, o = {}) {
   //  nothing granted: /admin → GIFTS gives)
   function giftStage(stage, row, face, surface) {
     const els = cardStage(stage, row, face, surface);
-    const pv = h('button.vl-tab.vl-gift-pv', { type: 'button', onclick: () => lazyImport(import('../profile/gift-reveal.js'), '../profile/gift-reveal.js').then(m => m.revealGift(row.item.id, undefined, { preview: true, cardName: row.item.name || '' })).catch(() => {}) }, 'PREVIEW ON MY CARD ›');
+    const pv = h('button.vl-tab.vl-gift-pv', { type: 'button', onclick: () => lazyImport(import('../profile/gift-reveal.js'), '../profile/gift-reveal.js', import.meta.url).then(m => m.revealGift(row.item.id, undefined, { preview: true, cardName: row.item.name || '' })).catch(() => {}) }, 'PREVIEW ON MY CARD ›');
     stage.append(h('div.vl-gift-pvrow', pv, h('small', 'The full card as its owner meets it — “YOU GOT A GIFT”, its one big button or LATER. Nothing is given here: /admin → GIFTS.')));
     return els;
   }

@@ -553,7 +553,7 @@ function body(id) {
         ? h('ul.help-legend', LEGEND.map(([s, ch, label]) => h('li', h('span.help-tile', { dataset: { s } }, ch), h('span', label))))
         : items === 'holdem-rankings'
           // (HE3 — the 10 hands best → worst, each with a tiny example: the cartridge's own sheet, loaded on the tap)
-          ? h('button.btn.btn-ghost.btn-sm.help-more', { type: 'button', onclick: () => lazyImport(import('../games/holdem/rankings.js'), '../games/holdem/rankings.js').then(m => m.openRankings()).catch(() => {}) }, 'SEE THE HAND RANKINGS')
+          ? h('button.btn.btn-ghost.btn-sm.help-more', { type: 'button', onclick: () => lazyImport(import('../games/holdem/rankings.js'), '../games/holdem/rankings.js', import.meta.url).then(m => m.openRankings()).catch(() => {}) }, 'SEE THE HAND RANKINGS')
           : r.pics
             ? h('ul.help-list.help-pics', items.map((t, i) => h('li', h('span.help-pic', { [HTML]: r.pics[s][i] }), h('span', t))))   // (one small drawing a line — JAYWALK)
             : h('ul.help-list', items.map(t => h('li', t))))),

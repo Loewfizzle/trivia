@@ -137,7 +137,7 @@ test('… the view: the line FIRST (a read no mirror and no queued write can ans
   assert.ok(v.includes('lineBack({ ask: () => dbGet(dbRef(`rooms/${code}/hr/0`)),'), 'a path no listener + no write of this phone is on (rooms/$code/pt holds a queued stamp: the SDK would answer from it)');
   assert.match(v, /if \(!ok \|\| !on\(\)\) return 'no answer';\s*if \(!atFinal\(\) && !ranProven\) \{\s*marked = true;/, 'a dead line: nothing written · a proven run ends on its own `e`');
   assert.match(v, /if \(gone \|\| !g \|\| g\.matchId !== m \|\| !alone \|\| !isHost\(\) \|\| !mine\(g\) \|\| dup\(\)\) \{ no\('again'\); return; \}/);
-  assert.match(v, /freshAt = now\(\);\s*return lazyImport\(import\('\.\.\/kit\/again\.js'\), '\.\.\/kit\/again\.js'\)\.then\(A => A\.instantAgain\(\)\);/, 'THE INSTANT AGAIN (lazy)');
+  assert.match(v, /freshAt = now\(\);\s*return lazyImport\(import\('\.\.\/kit\/again\.js'\), '\.\.\/kit\/again\.js'(?:, import\.meta\.url)?\)\.then\(A => A\.instantAgain\(\)\);/, 'THE INSTANT AGAIN (lazy)');
   assert.match(v, /const quick = performance\.now\(\) - freshAt < QUICK_GO_MS, total = quick \? FRESH_GO_MS : GO_WAIT_MS;/, 'the fresh match\'s GO: the short budget');
   assert.match(v, /!marked && \(!started \|\| S\.state\(\)\.shown\)\) showFinal\(g\);/, 'an unproven run\'s marked-ended match never shows a podium');
   assert.ok(START_LATE_MS === 2500 && START_LATE_MS * TICK_HZ / 1000 < FLOOR_TICKS_MAX * 0.6, 'a late GO leaves at least 40 % of the first slab\'s fuse');
@@ -186,7 +186,7 @@ test('CONNECTING… — the cartridge only, only while GO is waited for, only af
 test('THE HUD MEASURE (lab only): `?fps=2` · `&hud=0` · `&empty=1` are the test page’s alone — the cartridge + the daily never pass them; in play nothing is written; `&hud=0` hides EVERY layer but the canvas’s', () => {
   const p = read('js/games/highrise/play.js'), s = read('js/games/highrise/stage.js'), css = read('css/highrise-play.css'), e = code('js/games/highrise/empty.js');
   assert.ok(p.includes("const FPS = Q.get('fps') === '1' ? 1 : Q.get('fps') === '2' ? 2 : 0,") && p.includes("fps: FPS, noHud: Q.get('hud') === '0',"));
-  assert.match(p, /else if \(Q\.get\('empty'\) === '1'\) lazyImport\(import\('\.\/empty\.js'\), '\.\/empty\.js'\)/);
+  assert.match(p, /else if \(Q\.get\('empty'\) === '1'\) lazyImport\(import\('\.\/empty\.js'\), '\.\/empty\.js'(?:, import\.meta\.url)?\)/);
   assert.ok(s.includes('const FPS2 = PAGE && o.fps === 2, HUD0 = PAGE && !!o.noHud;'), 'a stage that is not the test page’s never takes them');
   for (const f of ['view.js', 'daily-run.js', 'index.js']) assert.doesNotMatch(code(`js/games/highrise/${f}`), /noHud|empty\.js|fps:/, `${f}: never`);
   assert.match(s, /function fpsSum\(\) \{\s*if \(!shown \|\| summed\) return;/, 'written once, with the end card — nothing in play');

@@ -57,7 +57,7 @@ export function flushSightings() {
 /** a queued sighting that unlocked its pair later: a quiet toast + the bell (the reveal plays only live) */
 async function told(r, id) {
   try {
-    const [{ SIGHTING }, { toast }, { pgSfx }] = await Promise.all([lazyImport(import('../core/sightings.js'), '../core/sightings.js'), lazyImport(import('../ui/toast.js'), '../ui/toast.js'), lazyImport(import('../audio/progress-sfx.js'), '../audio/progress-sfx.js')]);
+    const [{ SIGHTING }, { toast }, { pgSfx }] = await Promise.all([lazyImport(import('../core/sightings.js'), '../core/sightings.js', import.meta.url), lazyImport(import('../ui/toast.js'), '../ui/toast.js', import.meta.url), lazyImport(import('../audio/progress-sfx.js'), '../audio/progress-sfx.js', import.meta.url)]);
     const s = SIGHTING[id];
     if (!s || !r.first) return;
     toast(`SPOTTED · ${s.name}`, 'ok', 4800);

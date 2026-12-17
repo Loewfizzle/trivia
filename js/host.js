@@ -29,7 +29,7 @@ let chatMod = null;
 let chatLoading = false;
 const withChat = fn => {
   if (chatMod) return fn(chatMod);
-  if (!chatLoading) { chatLoading = true; lazyImport(import('./chat/chat.js'), './chat/chat.js').then(m => { chatMod = m; }).catch(() => { chatLoading = false; }); }
+  if (!chatLoading) { chatLoading = true; lazyImport(import('./chat/chat.js'), './chat/chat.js', import.meta.url).then(m => { chatMod = m; }).catch(() => { chatLoading = false; }); }
   return undefined;
 };
 
@@ -102,7 +102,7 @@ function askHost() {
     if (wake !== w || state.code !== code || r === 'slow') return;   // (a write that never answers: asked again)
     w.ok = r === true && state.meta && state.meta.hostId === state.uid && inRoom();
     if (w.ok) wake = null;
-    else lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {});   // (it follows)
+    else lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {});   // (it follows)
   }).catch(() => {}).finally(() => { w.asking = false; });
 }
 // (P3: ROOM IDLE only on a fresh mirror — every seated phone round-trips first)
@@ -329,7 +329,7 @@ export function startGame(gameId, settings, { quick = false, solo = false, inPla
 }
 async function startGameNow(gameId, settings, quick = false) {
   globalThis.__nsHandoff = { at: performance.now(), why: `game ${gameId}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: the city's gaps from here are the opening's, never a stall — core/handoff.js)
-  lazyImport(import('./games/preload.js'), './games/preload.js').then(P => P.wireGame(gameId)).catch(() => {});   // (FRIENDS C — THE SLOW-3G START: its whole graph at once)
+  lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (FRIENDS C — THE SLOW-3G START: its whole graph at once)
   const mod = await loadGame(gameId).catch(() => null);   // (SHELL 2.0 B1 — THE LAZY LOGIC: the cartridge loads on the host's tap; FRIENDS C: its whole graph at once)
   if (!mod) return false;
   if (!hostWriteOk() && !(await writeOkSoon())) return false;   // (CITY PART 1: the one host-write gate — THE PLAY BOUNCE: a pending wake check is waited for)
@@ -362,7 +362,7 @@ async function startGameNow(gameId, settings, quick = false) {
   const bad = frameProblems(created, gameId, matchId);
   if (bad.length) {
     update(dbRef(`rooms/${state.code}/meta`), { go: null }).catch(() => {});
-    lazyImport(import('./errlog.js'), './errlog.js').then(m => m.reportError(new Error(`${gameId}: COULD NOT START — ${bad.join(' · ')}`), 'cartridge')).catch(() => {});
+    lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.reportError(new Error(`${gameId}: COULD NOT START — ${bad.join(' · ')}`), 'cartridge')).catch(() => {});
     console.warn(`[cartridge] ${gameId} could not start:`, bad);
     toast('COULD NOT START — TRY AGAIN', 'err');
     return false;
@@ -411,7 +411,7 @@ async function playSoloNow(gameId, settings) {
   if (!isPlayable(gameId)) { toast('COMING SOON', 'info'); return false; }
   if (state.code && !isSoloMeta(state.meta)) { toast('You’re in a room — the host picks the game', 'info'); return false; }
   try {
-    lazyImport(import('./games/preload.js'), './games/preload.js').then(P => P.wireGame(gameId)).catch(() => {});   // (the cartridge's graph, at once)
+    lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (the cartridge's graph, at once)
     await Promise.race([firebaseReady, new Promise((_, rej) => setTimeout(() => rej(new Error('network')), 20000))]);
     if (!state.code) await createSoloRoom(prof, gameId);
     const ready = await until(() => !!state.code && isHost() && !!(state.players && state.players[state.uid]) && isOnline(state.presence, state.uid), 8000);
@@ -441,7 +441,7 @@ async function playSoloNow(gameId, settings) {
 //  against is deleted by the leave; profile/queue.js#settle)
 async function soloLeave() {
   const code = state.code, g = state.game || null, m = g && g.matchId ? g.matchId : (state.meta && state.meta.back && state.meta.back.m);
-  if (code && m) await lazyImport(import('./profile/queue.js'), './profile/queue.js').then(q => q.settle(q.matchKey(code, m), 3000)).catch(() => {});   // (lazy — the queue is never in the boot graph)
+  if (code && m) await lazyImport(import('./profile/queue.js'), './profile/queue.js', import.meta.url).then(q => q.settle(q.matchKey(code, m), 3000)).catch(() => {});   // (lazy — the queue is never in the boot graph)
   return leaveRoom();
 }
 if (typeof globalThis !== 'undefined') globalThis.__nsPlayNow = Object.freeze({ isSolo: () => isSoloMeta(state.meta), again: () => rematch(), leave: () => soloLeave() });
@@ -451,7 +451,7 @@ if (typeof globalThis !== 'undefined') globalThis.__nsPlayNow = Object.freeze({ 
 /** a same-game REMATCH. inPlace (CITY G — the end screen's bar): the 'r' start, no city / room / walk; the room's ring: the QUICK walk-in */
 // (THE BEFORE-LAUNCH PASS — HOST TRUST: the server checks a host-graded match only while it is the room's game — the honest host's REMATCH /
 //  BACK first lets this phone's own report of the podium's match land, ≤ 6 s; profile/queue.js#settle)
-const settleFinal = () => { const g = state.game; return g && g.phase === 'final' && g.matchId && state.code ? lazyImport(import('./profile/queue.js'), './profile/queue.js').then(q => q.settle(q.matchKey(state.code, g.matchId), 6000)).catch(() => {}) : Promise.resolve(); };
+const settleFinal = () => { const g = state.game; return g && g.phase === 'final' && g.matchId && state.code ? lazyImport(import('./profile/queue.js'), './profile/queue.js', import.meta.url).then(q => q.settle(q.matchKey(state.code, g.matchId), 6000)).catch(() => {}) : Promise.resolve(); };
 export function rematch({ inPlace = false } = {}) {
   const back = state.meta && state.meta.back;
   if (!hostWriteOk() || !(state.game || (back && back.g))) return Promise.resolve(false);
@@ -471,9 +471,9 @@ function stampRefused(kind, e) {
   console.warn(kind, e);
   if (refusedSaid || !/permission/i.test(String(e && (e.code || e.message) || e))) return;
   // (CITY PART 1: the blame only for a confirmed host IN the room — else the quiet 'not-host')
-  if (justWoke() || !isHost() || !inRoom() || (wake && wake.ok === false)) { lazyImport(import('./errlog.js'), './errlog.js').then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {}); return; }
+  if (justWoke() || !isHost() || !inRoom() || (wake && wake.ok === false)) { lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.countQuiet && m.countQuiet('not-host')).catch(() => {}); return; }
   refusedSaid = true;
-  lazyImport(import('./errlog.js'), './errlog.js').then(m => m.reportError(new Error(`ROOM STAMP REFUSED (${kind}) — the live database rules are older than the code: re-publish database.rules.json (meta/go, meta/back, rv)`), 'rules')).catch(() => {});
+  lazyImport(import('./errlog.js'), './errlog.js', import.meta.url).then(m => m.reportError(new Error(`ROOM STAMP REFUSED (${kind}) — the live database rules are older than the code: re-publish database.rules.json (meta/go, meta/back, rv)`), 'rules')).catch(() => {});
 }
 // FR7 FIXES B — A SEAT IS NOT A PLAY (the owner's add-on): the server credits a player only with their OWN node of the match (api/report.js#
 // PROOF_PATHS — PRISM's board, OVERCLOCK's boards / combo marks / sealed picks). A report can land AFTER the room is back (the snapshot path —

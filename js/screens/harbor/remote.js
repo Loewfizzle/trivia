@@ -223,7 +223,7 @@ export function createRemote({ scene, api = apiCall }) {
   // (FR7 FIXES B — THE QUEUE + THE STAMP AGREE: after a hello the server's city-open stamp covers now — a sighting queued meanwhile goes;
   //  the queue's module is loaded only when something waits in it)
   const sgQueued = () => { try { return (localStorage.getItem('nd:sg-q') || '[]').length > 2; } catch { return false; } };
-  const afterHello = () => { if (sgQueued()) lazyImport(import('../../profile/sightings.js'), '../../profile/sightings.js').then(m => m.flushSightings()).catch(() => {}); };
+  const afterHello = () => { if (sgQueued()) lazyImport(import('../../profile/sightings.js'), '../../profile/sightings.js', import.meta.url).then(m => m.flushSightings()).catch(() => {}); };
   // (PLAY NOW — WHO'S ON: the hello says where this phone is — a room (the server reads which from the rooms), a daily run, or the city.
   //  The app's state through its hub (window.__arcade — app.js), never a new import: no new call, the same ~5-min hello)
   const whereNow = () => { try { const s = (window.__arcade && window.__arcade.state) || {}; if (s.code) return { k: 'room' }; if (s.daily && s.daily.v === 'run' && s.daily.id) return { k: 'daily', d: String(s.daily.id) }; } catch { /* the city */ } return { k: 'city' }; };
@@ -252,7 +252,7 @@ export function createRemote({ scene, api = apiCall }) {
     try {
       await firebaseReady;
       let r = await ask();
-      if (!r.pid) { try { const { syncMe } = await lazyImport(import('../../profile/me.js'), '../../profile/me.js'); await syncMe(); } catch { /* fine */ } r = await ask(); }
+      if (!r.pid) { try { const { syncMe } = await lazyImport(import('../../profile/me.js'), '../../profile/me.js', import.meta.url); await syncMe(); } catch { /* fine */ } r = await ask(); }
       return r.admin ? true : r.pid ? false : null;
     } catch { return null; }                      // (null = NOT KNOWN — a lost call is never a "no": the owner's device asks again)
   }
@@ -301,7 +301,7 @@ export function createRemote({ scene, api = apiCall }) {
     // (LOBBY FIXES — the owner, Nov 4 3:01 pm "where is /admin?": an ADMIN row beside THE LAB → /admin — the same server yes; the old
     //  preview-panel row below reads CITY PREVIEW so the two never share a name)
     // (CITY C — STATS: an owner-only row → THE SHEET over the city (js/admin/stats-view.js — the same builder as /admin); the page never changes)
-    setMenuExtra('stats', ({ close: closeMenu }) => (destroyed || !admin ? null : row({ icon: 'admin', ic: '#7dd8ff', label: 'Stats', sub: 'The history · the owner only', cls: 'gm-stats', onClick: () => { Promise.all([lazyImport(import('../../admin/stats-view.js'), '../../admin/stats-view.js'), lazyImport(import('../../ui/sheet.js'), '../../ui/sheet.js')]).then(([m, Sh]) => m.openStatsSheet({ api: apiCall, openSheet: Sh.openSheet })).catch(() => {}); } })));
+    setMenuExtra('stats', ({ close: closeMenu }) => (destroyed || !admin ? null : row({ icon: 'admin', ic: '#7dd8ff', label: 'Stats', sub: 'The history · the owner only', cls: 'gm-stats', onClick: () => { Promise.all([lazyImport(import('../../admin/stats-view.js'), '../../admin/stats-view.js', import.meta.url), lazyImport(import('../../ui/sheet.js'), '../../ui/sheet.js', import.meta.url)]).then(([m, Sh]) => m.openStatsSheet({ api: apiCall, openSheet: Sh.openSheet })).catch(() => {}); } })));
     setMenuExtra('adminpage', ({ close: closeMenu }) => (destroyed || !admin ? null : row({ icon: 'admin', ic: '#ffc23d', label: 'Admin', cls: 'gm-admpage', attrs: { 'aria-label': 'Admin — players, reports, test players' }, onClick: () => { closeMenu(); location.href = '/admin'; } })));
     setMenuExtra('admin', adminRow);
     if (liveNext && !cd) countdown('all', liveNext.startAt, R.describe(liveNext.state));
@@ -397,7 +397,7 @@ export function createRemote({ scene, api = apiCall }) {
   // THE OLD REDS (Nov 29) — THE PANEL's SHEET IS THE OWNER'S: ~53 KB no visitor ever opens left the boot. It is fetched once the server has said
   // "admin" (adminOn — before the ☰ rows appear, so a tap finds it there), through THE SKEW WRAPPER; a failed fetch is tried again at the tap.
   let pn = null, pnLoad = null, pnN = 0;   // (Safari keeps a failed import for the page: a retry asks under a new address — help-open.js's ?again)
-  const loadPanel = () => pnLoad || (pnLoad = (pnN++ ? lazyImport(import(`./remote-panel.js?again=${pnN}`), './remote-panel.js') : lazyImport(import('./remote-panel.js'), './remote-panel.js')).then(m => (pn = m.createPanel(panelCtx))).catch(e => { pnLoad = null; throw e; }));
+  const loadPanel = () => pnLoad || (pnLoad = (pnN++ ? lazyImport(import(`./remote-panel.js?again=${pnN}`), './remote-panel.js') : lazyImport(import('./remote-panel.js'), './remote-panel.js', import.meta.url)).then(m => (pn = m.createPanel(panelCtx))).catch(e => { pnLoad = null; throw e; }));
   const withPanel = fn => { if (pn) { fn(pn); return; } loadPanel().then(p => { if (!destroyed) fn(p); }).catch(e => { console.warn('[harbor] the panel', e); toast('THE PANEL DID NOT LOAD — TAP AGAIN', 'warn'); }); };
   const panelCtx = {
     scene, api,

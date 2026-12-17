@@ -73,7 +73,7 @@ function chatHostRows() {
   } });
   const clear = tubeButton('CLEAR CHAT', { kind: 'danger', block: true, confirm: 'TAP AGAIN TO CLEAR THE CHAT', onClick: () => {
     clear.firstChild.textContent = 'CLEARING…';
-    lazyImport(import('../chat/chat.js'), '../chat/chat.js').then(m => m.clearChat()).then(() => { clear.firstChild.textContent = 'CHAT CLEARED'; });
+    lazyImport(import('../chat/chat.js'), '../chat/chat.js', import.meta.url).then(m => m.clearChat()).then(() => { clear.firstChild.textContent = 'CHAT CLEARED'; });
   } });
   return [h('div.sh-sub', 'CHAT · HOST'), sw, clear];
 }
@@ -93,7 +93,7 @@ function gameLookRow() {
       h('span.set-hint.set-look-note', `${name} plays at ${lock}`));
   }
   const el = h('div.set-row.set-seg.set-look', h('span.label', 'GAME LOOK'));
-  lazyImport(import('../games/kit/look.js'), '../games/kit/look.js').then(LK => {
+  lazyImport(import('../games/kit/look.js'), '../games/kit/look.js', import.meta.url).then(LK => {
     el.append(segmented(LK.LOOKS.map(v => ({ value: v, label: LK.LOOK_LABEL[v] })), LK.currentLook(), v => LK.saveLook(v)));
   }).catch(() => {});
   return el;
@@ -136,12 +136,12 @@ function open() {
       h('div.sh-sub', 'HOLD’EM'),
       tableRow(),
       h('div.set-row.set-seg', h('span.label', 'CARD COLOURS'), segmented([{ value: 'four', label: 'FOUR' }, { value: 'two', label: 'CLASSIC' }], settings.heDeck || 'four', v => updateSettings({ heDeck: v })))] : []),
-    ...(playable('slip') ? [h('div.sh-sub', 'SLIPSTREAM'), row({ label: 'Your ride', onClick: () => { close(); const me = state.players && state.players[state.uid]; lazyImport(import('../games/slip/ride.js'), '../games/slip/ride.js').then(m => m.openRidePicker({ color: colorHex(me ? me.color : 'cyan') })); } })] : []),
-    ...(playable('pulse') ? [h('div.sh-sub', 'PULSE'), toggle('Hit sounds', 'pulseHits'), row({ label: 'Recalibrate audio sync', onClick: () => { close(); lazyImport(import('../games/pulse/calibrate.js'), '../games/pulse/calibrate.js').then(m => m.openCalibration({ reason: 'PULSE · RECALIBRATE (DO THIS AFTER SWITCHING HEADPHONES)' })); } })] : []),
+    ...(playable('slip') ? [h('div.sh-sub', 'SLIPSTREAM'), row({ label: 'Your ride', onClick: () => { close(); const me = state.players && state.players[state.uid]; lazyImport(import('../games/slip/ride.js'), '../games/slip/ride.js', import.meta.url).then(m => m.openRidePicker({ color: colorHex(me ? me.color : 'cyan') })); } })] : []),
+    ...(playable('pulse') ? [h('div.sh-sub', 'PULSE'), toggle('Hit sounds', 'pulseHits'), row({ label: 'Recalibrate audio sync', onClick: () => { close(); lazyImport(import('../games/pulse/calibrate.js'), '../games/pulse/calibrate.js', import.meta.url).then(m => m.openCalibration({ reason: 'PULSE · RECALIBRATE (DO THIS AFTER SWITCHING HEADPHONES)' })); } })] : []),
     ...chatHostRows(),
     state.code ? h('div.set-room', h('span.label', 'HUSH WORD'), h('strong', state.code)) : null,
     h('div.sh-sub', 'ABOUT'),
-    row({ icon: 'credits', label: 'Credits', onClick: () => { lazyImport(import('./credits.js'), './credits.js').then(m => m.openCredits()).catch(() => {}); } }),
+    row({ icon: 'credits', label: 'Credits', onClick: () => { lazyImport(import('./credits.js'), './credits.js', import.meta.url).then(m => m.openCredits()).catch(() => {}); } }),
   ] });
 }
 
@@ -149,7 +149,7 @@ function open() {
 //  a tap changes the table live, this phone only)
 function tableRow() {
   const body = h('div.set-pick');
-  lazyImport(import('../games/holdem/picker.js'), '../games/holdem/picker.js')
+  lazyImport(import('../games/holdem/picker.js'), '../games/holdem/picker.js', import.meta.url)
     .then(m => body.replaceChildren(m.tablePicker(settings.heSkin, id => updateSettings({ heSkin: id })))).catch(() => {});
   return h('div.set-row.set-table', h('span.label', 'TABLE'), body);
 }
@@ -160,7 +160,7 @@ function skinsRows() {
   const box = h('div.set-skins');
   // (PFIX-3 — K4: the picker + every skin's code (25 modules) load once the sheet is UP and the page is idle — never in the tap that opens
   //  Settings; its tiles then paint one a frame — games/prism/picker.js#queuePaint)
-  const load = () => lazyImport(import('../games/prism/picker.js'), '../games/prism/picker.js')
+  const load = () => lazyImport(import('../games/prism/picker.js'), '../games/prism/picker.js', import.meta.url)
     .then(m => box.replaceChildren(...m.skinRows(settings, (look, id) => updateSettings(look === 'day' ? { prismSkinDay: id } : { prismSkinNight: id }))
       .map(r => h('div.set-row.set-table.set-skin', { 'data-look': r.look }, h('span.label', r.label), h('div.set-pick', r.el))))).catch(() => {});
   if (typeof requestIdleCallback === 'function') requestIdleCallback(load, { timeout: 900 }); else setTimeout(load, 320);
@@ -216,13 +216,13 @@ function installGameMenu() {
   menuBtn = h('button.menu-btn', { type: 'button', 'aria-label': 'Menu', 'aria-expanded': 'false', onclick: () => (menuPanel ? closeMenu() : openMenu()) },
     h('span.mb-bars', h('i'), h('i'), h('i')), dot, cueEl);
   document.body.append(menuBtn);
-  lazyImport(import('../chat/chat.js'), '../chat/chat.js').then(m => {
+  lazyImport(import('../chat/chat.js'), '../chat/chat.js', import.meta.url).then(m => {
     chatMod = m;
     const paintDot = () => { dot.hidden = !m.chat.unread || m.locked(); };   // (THE CHAT LOCK: no unread dot for a chat you can't open)
     m.onChat(paintDot);
     paintDot();
   }).catch(() => {});
-  lazyImport(import('../chat/ui.js'), '../chat/ui.js').then(m => { chatUi = m; }).catch(() => {});
+  lazyImport(import('../chat/ui.js'), '../chat/ui.js', import.meta.url).then(m => { chatUi = m; }).catch(() => {});
 }
 
 // THE ☰ MENU (SHELL 2.0 A — docs/harbor/refs/shell/shell-look.png): THE SHEET with big glass rows — Your card (your name on the right) ·
@@ -244,7 +244,7 @@ function openMenu() {
   // (CITY H1 — LEAVE AT THE VERY TOP (the owner): in a room — a game or not — LEAVE opens THE LEAVE SHEET (ui/leave-sheet.js: LEAVE <WORD>? ·
   //  LEAVE · STAY — no more "TAP AGAIN TO LEAVE"); a SOLO room keeps ONE way out: QUIT — BACK TO THE CITY (the same sheet), no room rows)
   const solo = inRoom && !!(globalThis.__nsPlayNow && globalThis.__nsPlayNow.isSolo());
-  const askLeave = () => { closeMenu(); lazyImport(import('./leave-sheet.js'), './leave-sheet.js').then(m => m.openLeave({ solo, inGame: playing, onLeave: () => (solo ? globalThis.__nsPlayNow.leave() : leaveRoom()) })).catch(() => {}); };
+  const askLeave = () => { closeMenu(); lazyImport(import('./leave-sheet.js'), './leave-sheet.js', import.meta.url).then(m => m.openLeave({ solo, inGame: playing, onLeave: () => (solo ? globalThis.__nsPlayNow.leave() : leaveRoom()) })).catch(() => {}); };
   if (inRoom) rows.push(row({ icon: solo ? 'quit' : 'leave', ic: solo ? '#ffc23d' : null, label: solo ? 'Quit — back to the city' : 'Leave', danger: !solo, cls: solo ? 'gm-solo-quit' : 'gm-leave', onClick: askLeave }));
   // (THE CHAT LOCK — SHELL 2.0 A: a game that locks chat HIDES the row for the match; DOUBLE AGENT's same-room mode has its own chat)
   if (playing && !document.body.classList.contains('da-inline-chat') && chatMod && chatUi && !chatMod.locked()) {
@@ -254,7 +254,7 @@ function openMenu() {
   // (SHELL 2.0 B1 — ‹ BACK ON EVERY NESTED SHEET, the owner 9:15 am: SHELL 2.0 A closed the menu before opening these, so they came up
   //  top-level with only an ×. HOW TO PLAY + SETTINGS now open ON the menu (‹ = back to it, × = everything); YOUR CARD is a full screen —
   //  the menu steps aside and the card's own ‹ BACK brings it back (backToMenu))
-  rows.push(row({ icon: 'card', label: 'Your card', value: myName(), cls: 'gm-card', onClick: () => { closeMenu(); menuReturn = true; if (inRoom) lazyImport(import('../screens/profile.js'), '../screens/profile.js').then(m => m.openCard()); else setState({ view: 'profile' }); } }));
+  rows.push(row({ icon: 'card', label: 'Your card', value: myName(), cls: 'gm-card', onClick: () => { closeMenu(); menuReturn = true; if (inRoom) lazyImport(import('../screens/profile.js'), '../screens/profile.js', import.meta.url).then(m => m.openCard()); else setState({ view: 'profile' }); } }));
   rows.push(row({ icon: 'help', ic: '#5fe3ff', label: 'How to play', cls: 'gm-help', onClick: () => { openHelp(playing ? state.game.id : undefined); } }));
   rows.push(row({ icon: 'settings', ic: '#b48cff', label: 'Settings', cls: 'gm-settings', onClick: () => { open(); } }));
   rows.push(row({ icon: 'sound', ic: '#4dff9a', label: 'Sound effects', cls: 'gm-sfx', on: !settings.sfxOff && !settings.muted, toggle: next => updateSettings(next ? { sfxOff: false, muted: false } : { sfxOff: true }) }));
@@ -272,7 +272,7 @@ function openMenu() {
       const viaGame = () => loadGame(state.game.id).then(mod => mod.endGame({ code: state.code }))
         .catch(e => toast(e && e.code === 'ended' ? 'The game is already over' : 'Could not end it — try again', 'err'));
       rows.push(row({ icon: 'end', label: 'End game for everyone', sub: line || undefined, danger: true, cls: 'gm-end', confirm: line ? 'TAP AGAIN — END IT NOW' : 'TAP AGAIN TO END IT',
-        onClick: () => { closeMenu(); if (line) viaGame(); else lazyImport(import('../host.js'), '../host.js').then(m => m.backToLobby()); } }));
+        onClick: () => { closeMenu(); if (line) viaGame(); else lazyImport(import('../host.js'), '../host.js', import.meta.url).then(m => m.backToLobby()); } }));
     }
   }
   // (THE CHAMPION LOOK PASS — a row tapped while the menu still slides: the browser sends no click for a control that moved under the finger —

@@ -239,8 +239,8 @@ export function createDockWork(T) {
   // page comes back (a finish elsewhere, the 4 am turn). /api down or the switch off → hidden (the pill as it always was)
   let dailyOff = null, dailyDead = false, dailyHeld = null;
   function watchDaily() {
-    lazyImport(import('../daily/today.js'), '../daily/today.js').then(async T2 => {
-      const L = await lazyImport(import('../daily/today-logic.js'), '../daily/today-logic.js');
+    lazyImport(import('../daily/today.js'), '../daily/today.js', import.meta.url).then(async T2 => {
+      const L = await lazyImport(import('../daily/today-logic.js'), '../daily/today-logic.js', import.meta.url);
       if (!dock || dailyDead) return;
       dailyHeld = T2.heldRun;
       const paint = t => {
@@ -255,7 +255,7 @@ export function createDockWork(T) {
         //  IN a room it stays (the room's dock has no DAILIES), only while a daily is live
         const ds = L.dockState(t);
         // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME: the panel's modules in the city's next idle slot — harbor/turns.js's line, reached through its hub)
-        (globalThis.__nsTurn || ((n, f) => f()))('settings-panel', () => Promise.all([lazyImport(import('../ui/settings-panel.js'), '../ui/settings-panel.js'), lazyImport(import('../ui/components.js'), '../ui/components.js')])).then(([S, Cm]) => S.setMenuExtra('dailies', ds.show
+        (globalThis.__nsTurn || ((n, f) => f()))('settings-panel', () => Promise.all([lazyImport(import('../ui/settings-panel.js'), '../ui/settings-panel.js', import.meta.url), lazyImport(import('../ui/components.js'), '../ui/components.js', import.meta.url)])).then(([S, Cm]) => S.setMenuExtra('dailies', ds.show
           ? ({ close }) => (state.code ? Cm.row({ icon: ICON.daily, ic: '#ff6fc8', label: 'The dailies', value: ds.state === 'waiting' ? `${ds.left} LEFT` : 'ALL DONE', cls: 'gm-dailies', onClick: () => { close(); setState({ daily: { v: 'screen' } }); } }) : null)
           : null)).catch(() => {});
       };

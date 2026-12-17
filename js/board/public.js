@@ -25,7 +25,7 @@ function me() {
 
 installEmblems();
 try { installAudio(); } catch { /* sound is polish */ }
-if (/[?&]debug=1(?:&|$)/.test(location.search)) lazyImport(import('../audio/diag.js'), '../audio/diag.js').then(m => m.mountAudioDiag()).catch(() => {});
+if (/[?&]debug=1(?:&|$)/.test(location.search)) lazyImport(import('../audio/diag.js'), '../audio/diag.js', import.meta.url).then(m => m.mountAudioDiag()).catch(() => {});
 // MOOD MUSIC here too (docs/audio.md): it can only start after the visitor's first tap (the audio engine unlocks on it);
 // the music button turns it on / off like in the app (same saved setting)
 loadMoodMusic().then(d => {
@@ -53,4 +53,4 @@ view.start();
 window.__board = { state: () => view.state(), pick: (g, c, p) => view.pick(g, c, p), music: () => musicDebug() };
 requestAnimationFrame(() => document.documentElement.classList.add('bd-ready'));
 // VERCEL WEB ANALYTICS (Nov 12 night): Vercel's script AFTER the board's first paint — never in the page's head (ui/analytics.js)
-setTimeout(() => lazyImport(import('../ui/analytics.js'), '../ui/analytics.js').then(m => m.loadAnalytics()).catch(() => {}), 1500);
+setTimeout(() => lazyImport(import('../ui/analytics.js'), '../ui/analytics.js', import.meta.url).then(m => m.loadAnalytics()).catch(() => {}), 1500);

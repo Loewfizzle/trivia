@@ -11,7 +11,7 @@ const HI = 'js/games/highrise/', n = read(`${HI}night.js`), s = read(`${HI}stage
 
 test('LAB ONLY: play.js alone loads bisect.js — lazily, only with a switch on its address; the cartridge\'s graph never holds it', () => {
   assert.match(p, /const BISECT = Q\.get\('buf'\) === 'ring' \|\| Q\.get\('up'\) === '0' \|\| Q\.get\('fx'\) === '0' \|\| Q\.get\('bloom'\) === '0' \|\| Q\.get\('warm'\) === '1';/);
-  assert.match(p, /else if \(BISECT\) lazyImport\(import\('\.\/bisect\.js'\), '\.\/bisect\.js'\)/);
+  assert.match(p, /else if \(BISECT\) lazyImport\(import\('\.\/bisect\.js'\), '\.\/bisect\.js'(?:, import\.meta\.url)?\)/);
   for (const f of ['stage.js', 'night.js', 'night-fx.js', 'view.js', 'index.js', 'match.js', 'daily-run.js', 'empty.js', 'taplab.js']) assert.doesNotMatch(read(`${HI}${f}`).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''), /bisect|bufring/, `${f} imports none of it`);
   assert.doesNotMatch(read('js/games/preload-graph.js'), /bisect|bufring|taplab/);
   for (const f of ['view.js', 'daily-run.js']) assert.doesNotMatch(read(`${HI}${f}`), /\blab:/, `${f} never hands one in`);

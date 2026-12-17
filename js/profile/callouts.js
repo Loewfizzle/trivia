@@ -95,7 +95,7 @@ export function attachCallouts(code, game) {
     if (shown || destroyed || !o || o.none) return;
     shown = true;
     // (PROGRESSION A — RAINMAKER / SNOWED IN: a counted match → the server looks up the REAL weather where this phone is)
-    if (!o.skip) lazyImport(import('./events.js'), './events.js').then(m => m.progressEvent('weather', { again: true })).catch(() => {});
+    if (!o.skip) lazyImport(import('./events.js'), './events.js', import.meta.url).then(m => m.progressEvent('weather', { again: true })).catch(() => {});
     // wait for the podium's crown (≈ 2.6 s after the podium appears)
     const wait = Math.max(0, 2900 - (performance.now() - t0));
     later(() => play(o), reduced() ? 0 : wait);
@@ -120,7 +120,7 @@ export function attachCallouts(code, game) {
   function openTheMoment(o) {
     const night = (state.night && Object.keys(state.night).length) || 1;
     const me = loadMe();
-    lazyImport(import('../progress/moment.js'), '../progress/moment.js').then(m => { if (!destroyed) return m.openMoment(o, { game: game.id, match: night, name: (me && me.profile && me.profile.n) || '', avatar: me && me.profile && me.profile.a, color: me && me.profile && me.profile.c }).then(x => { moment = x; }); }).catch(() => {});
+    lazyImport(import('../progress/moment.js'), '../progress/moment.js', import.meta.url).then(m => { if (!destroyed) return m.openMoment(o, { game: game.id, match: night, name: (me && me.profile && me.profile.n) || '', avatar: me && me.profile && me.profile.a, color: me && me.profile && me.profile.c }).then(x => { moment = x; }); }).catch(() => {});
   }
 
   /** the solo line: "+15 XP · SOLO RUN · 3 OF 4 TODAY" while it pays, "TODAY’S SOLO XP DONE · MORE AT 4 AM" once it doesn't — null without the
@@ -153,7 +153,7 @@ export function attachCallouts(code, game) {
   // the parts, the bar, the streak are THE END-OF-ROUND MOMENT's (progress/moment.js) — the line says what you earned + where you stand
   function xpLine(o) {
     const to = levelInfo(o.xp.to), gain = h('b', '+0');
-    const line = h('button.rc-xp', { type: 'button', style: { '--rk': RANK_COLORS[to.band.r] }, 'aria-label': 'Your card', onclick: () => lazyImport(import('../screens/profile.js'), '../screens/profile.js').then(m => m.openCard()) },
+    const line = h('button.rc-xp', { type: 'button', style: { '--rk': RANK_COLORS[to.band.r] }, 'aria-label': 'Your card', onclick: () => lazyImport(import('../screens/profile.js'), '../screens/profile.js', import.meta.url).then(m => m.openCard()) },
       h('span.rc-xp-top', gain, h('span', ' XP')), h('span.rc-xp-step', `${to.band.name} · LEVEL ${to.lvl}`), h('span.rc-xp-chev', { 'aria-hidden': 'true' }, '›'));
     foot.append(line);
     turnOn(line, 'is-in');

@@ -68,7 +68,7 @@ export function endShare(make, lineOf, key = () => '') {
   let H = null, at = null, busy = false;
   const handle = async () => {
     const k = key();
-    if (!H || k !== at) { const S = await lazyImport(import('./share.js'), './share.js'); at = k; H = S.prepShare(make); }
+    if (!H || k !== at) { const S = await lazyImport(import('./share.js'), './share.js', import.meta.url); at = k; H = S.prepShare(make); }
     return H;
   };
   return {

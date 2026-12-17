@@ -34,7 +34,7 @@ test('THE LAB IS OPEN (H2B — the owner: his brother tests it from a shared lin
   assert.match(read('js/audio/engine.js'), /const reportable = \(\) => \{ try \{ return document\.body\.classList\.contains\('rd-owner'\) \|\| \/\[\?&\]debug=1\(\?:&\|\$\)\/\.test\(location\.search\); \}/, 'the audio engine reports only from the owner\'s phone in the app, or with &debug=1');
   assert.doesNotMatch(code, /rd-owner/, 'the lab never marks a phone as the owner\'s');
   assert.doesNotMatch(code, /^import [^\n]*(graybox|three|night)/m, 'the views + three.js are never static imports of the page');
-  assert.match(lab, /lazyImport\(import\('\.\/graybox\.js'\), '\.\/graybox\.js'\)/);
+  assert.match(lab, /lazyImport\(import\('\.\/graybox\.js'\), '\.\/graybox\.js'(?:, import\.meta\.url)?\)/);
   assert.match(read('js/games/jaywalk/graybox.js'), /^import \* as THREE from 'three';/m);
   assert.match(code, /catch \{ app\.querySelector\('\.jw-stage'\)\.append\(h\('p\.jw-nogl',/, 'no WebGL: the page still loads and says so');
 });

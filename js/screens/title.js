@@ -257,19 +257,19 @@ export function createTitle() {
     if (inRoom && !roomUi && !roomLoading && scene) {
       roomLoading = true;
       dk.openJoin(false);
-      lazyImport(import('./room-city.js'), './room-city.js').then(m => {
+      lazyImport(import('./room-city.js'), './room-city.js', import.meta.url).then(m => {
         roomLoading = false;
         if (destroyed || !st || !st.code || roomUi) return;
         roomUi = m.createRoomCity({ scene, sign: els.sign, dockHost: els.door.parentElement, lightFrom: roomLight });
         els.root.classList.add('is-room'); tap.wake();
         roomUi.update(st);
-        lazyImport(import('../profile/keypop.js'), '../profile/keypop.js').then(k => keyPopDot(k.keyPopState())).catch(() => {});
+        lazyImport(import('../profile/keypop.js'), '../profile/keypop.js', import.meta.url).then(k => keyPopDot(k.keyPopState())).catch(() => {});
       }).catch(e => { roomLoading = false; console.warn('room', e); });
     }
     if (!inRoom && roomUi) {
       roomUi.destroy(); roomUi = null; els.root.classList.remove('is-room');
       // (LOBBY 2.0 B — THE NIGHT's CHAMPION: leaving after 2+ games — this phone's city flies LAST CALL — <the leader> WINS THE NIGHT)
-      if (scene) lazyImport(import('./room-banner.js'), './room-banner.js').then(m => { if (!destroyed && scene) m.champBanner(scene, 'last-call', !!(st && st.code)); }).catch(() => {});
+      if (scene) lazyImport(import('./room-banner.js'), './room-banner.js', import.meta.url).then(m => { if (!destroyed && scene) m.champBanner(scene, 'last-call', !!(st && st.code)); }).catch(() => {});
     }
     if (roomUi) roomUi.update(state);
     feedRoomRadio(state);
@@ -332,7 +332,7 @@ export function createTitle() {
     // (LOAD FIX 2: loaded AT ONCE, in the hidden frames before the reveal — its modules come with THE BOOT PRELOAD (build-boot-preload.mjs
     //  ENTRIES), so this is their evaluation only. Moved to 1.5 s after the reveal first, it evaluated IN VIEW: the harbor sightings
     //  group's capture caught a 100-ms frame. The reveal never waits for it unless a JUST ME state is stored for the tab (SP4))
-    const loadRemote = () => { if (!destroyed) lazyImport(import('./harbor/remote.js'), './harbor/remote.js').then(m => { if (!destroyed && scene) { remote = m.createRemote({ scene: () => scene }); liveRemote = remote; roomRadioSig = ''; feedRoomRadio(st); } }).catch(e => { console.warn('preview panel', e); if (!destroyed && !remote) remoteT = setTimeout(loadRemote, 8000); }); };
+    const loadRemote = () => { if (!destroyed) lazyImport(import('./harbor/remote.js'), './harbor/remote.js', import.meta.url).then(m => { if (!destroyed && scene) { remote = m.createRemote({ scene: () => scene }); liveRemote = remote; roomRadioSig = ''; feedRoomRadio(st); } }).catch(e => { console.warn('preview panel', e); if (!destroyed && !remote) remoteT = setTimeout(loadRemote, 8000); }); };
     remoteT = setTimeout(loadRemote, 0);
 
     // the sign is there from the start, dark (glass tubes only, like the boot screen); the power-on lights it
@@ -548,7 +548,7 @@ export function createTitle() {
   function cityExtras(n = 0) {
     if (destroyed) return;
     if (!remote || !remote.localMoments) { if (n < 40) extrasT = setTimeout(() => cityExtras(n + 1), 500); return; }
-    Promise.all([lazyImport(import('../core/birthday.js'), '../core/birthday.js'), lazyImport(import('../progress/extras.js'), '../progress/extras.js'), lazyImport(import('../firebase.js'), '../firebase.js')]).then(([B, X, F]) => {
+    Promise.all([lazyImport(import('../core/birthday.js'), '../core/birthday.js', import.meta.url), lazyImport(import('../progress/extras.js'), '../progress/extras.js', import.meta.url), lazyImport(import('../firebase.js'), '../firebase.js', import.meta.url)]).then(([B, X, F]) => {
       if (destroyed || !remote) return;
       const srv = () => { try { return F.serverNow(); } catch { return Date.now(); } };
       let hand = null; try { hand = JSON.parse(sessionStorage.getItem('nd:local-moment') || 'null'); sessionStorage.removeItem('nd:local-moment'); } catch { /* fine */ }
@@ -567,7 +567,7 @@ export function createTitle() {
       try { localStorage.setItem('nd:bday-sky', key); } catch { /* fine */ }
       const at = srv() + 3500, name = (loadProfile() || {}).name || '';
       remote.localMoments([{ id: `bday-${key}`, jack: 'skywrite', at, until: at + 90e3, text: B.bdayText(name), colour: 'ff6fd0' }]);
-      lazyImport(import('../profile/events.js'), '../profile/events.js').then(m => m.progressEvent('birthday', { tz })).catch(() => {});
+      lazyImport(import('../profile/events.js'), '../profile/events.js', import.meta.url).then(m => m.progressEvent('birthday', { tz })).catch(() => {});
     }).catch(e => console.warn('[city extras]', e));
   }
   // THE VAULT 1A — BRING YOUR CARD: a device with NOTHING saved (no key, no profile) is asked "ALREADY A MEMBER?" — the Home Screen app
@@ -577,7 +577,7 @@ export function createTitle() {
   function bringCard() {
     const q = new URLSearchParams(location.search), force = q.get('bringcard') === '1', chip = q.get('bringcard') === 'chip';
     if (!force && !chip && ['when', 'tz', 'force', 'wx', 'at', 'preview', 'sgdemo'].some(k => q.get(k))) return;
-    lazyImport(import('../profile/bring.js'), '../profile/bring.js').then(B => {
+    lazyImport(import('../profile/bring.js'), '../profile/bring.js', import.meta.url).then(B => {
       if (destroyed || (!force && !chip && !B.shouldOffer())) return;
       if (force || (!chip && B.standalone())) { bycT = setTimeout(() => { if (!destroyed && !document.querySelector('.sh, .modal')) B.openBring({ lead: true }); }, 900); return; }
       if (els.actions && !els.actions.querySelector('.byc-chip')) B.offerChip(els.actions);
@@ -586,7 +586,7 @@ export function createTitle() {
   function sightDemo() {
     const id = new URLSearchParams(location.search).get('sgdemo');
     if (!id || !scene || !scene.sightBoxes) return;
-    lazyImport(import('../progress/sighting.js'), '../progress/sighting.js').then(m => m.prewarm()).catch(() => {});
+    lazyImport(import('../progress/sighting.js'), '../progress/sighting.js', import.meta.url).then(m => m.prewarm()).catch(() => {});
     // (THE VAULT 2B — the owner's ghost-ship check: the demo snapped ~2 s in, the ship still fading in at the edge → it waits until the
     //  legendary is FULLY VISIBLE: faded all the way in (a ≥ 0.85 — the ship's lantern flicker dips a little) + at least 70 % of it on
     //  screen (the ship enters from the right edge at ~½ pt a second on a phone: its whole hull can take minutes), held 0.9 s; the photo
@@ -600,7 +600,7 @@ export function createTitle() {
       if (!b) seenAt = 0; else if (!seenAt) seenAt = performance.now();
       if (b && performance.now() - seenAt > 900) {
         const sg = scene.sightTap(b.x, b.y);
-        if (sg) { sg.demo = true; sg.live = false; sg.seenA = b.a; sg.again = Math.max(0, Math.min(999, Number(new URLSearchParams(location.search).get('sgagain')) || 0)); lazyImport(import('../progress/sighting.js'), '../progress/sighting.js').then(m => m.onSighting(sg, { scene, reduced: reduced() })).catch(e => console.warn('[sighting]', e)); }
+        if (sg) { sg.demo = true; sg.live = false; sg.seenA = b.a; sg.again = Math.max(0, Math.min(999, Number(new URLSearchParams(location.search).get('sgagain')) || 0)); lazyImport(import('../progress/sighting.js'), '../progress/sighting.js', import.meta.url).then(m => m.onSighting(sg, { scene, reduced: reduced() })).catch(e => console.warn('[sighting]', e)); }
         return;
       }
       sgDemoT = setTimeout(look, 200);
@@ -844,16 +844,16 @@ export function createTitle() {
     tap.warmArtSoon(3200);   // (THE OLD REDS: the game card's posters left the boot — ready before a hand reaches a sign)
     friendsSoon(3400);   // (FRIENDS A — the requests badge on YOU + INVITES THAT WAIT: ONE /api call, never a socket)
     // (VERCEL WEB ANALYTICS — Nov 12 night: Vercel's script AFTER THE CITY's reveal, once a page — never in THE BOOT BUDGET: ui/analytics.js)
-    setTimeout(() => lazyImport(import('../ui/analytics.js'), '../ui/analytics.js').then(m => m.loadAnalytics()).catch(() => {}), 2000);
+    setTimeout(() => lazyImport(import('../ui/analytics.js'), '../ui/analytics.js', import.meta.url).then(m => m.loadAnalytics()).catch(() => {}), 2000);
     // (LOBBY 2.0 B — THE NIGHT's CHAMPION: the app closed during a night of 2+ games → LAST NIGHT'S CHAMPION: <them>, the next open within ~12 h, once)
-    setTimeout(() => { if (!destroyed && scene && !(st && st.code)) lazyImport(import('./room-banner.js'), './room-banner.js').then(m => { if (!destroyed && scene) m.champBanner(scene, 'last-night', !!(st && st.code)); }).catch(() => {}); }, 4200);
+    setTimeout(() => { if (!destroyed && scene && !(st && st.code)) lazyImport(import('./room-banner.js'), './room-banner.js', import.meta.url).then(m => { if (!destroyed && scene) m.champBanner(scene, 'last-night', !!(st && st.code)); }).catch(() => {}); }, 4200);
   }
   // LOBBY 2.0 A — THE SAVE-YOUR-KEY POP-UP (profile/keypop.js): a RETURNING player whose key isn't saved meets it once, on the city, a moment
   // after the reveal — never over a legendary (it waits); its YOU dot on the docks until the key is saved
   let keyPopT = 0, offKeyPop = null;
   function keyPopSoon(ms) {
     clearTimeout(keyPopT);
-    keyPopT = setTimeout(() => { if (!destroyed) lazyImport(import('../profile/keypop.js'), '../profile/keypop.js').then(k => { if (destroyed) return; k.maybeKeyPop({ why: 'open', busy: () => !!(scene && scene.legendBusy && scene.legendBusy()) }); keyPopDot(k.keyPopState()); if (!offKeyPop) offKeyPop = k.onKeyPop(keyPopDot); }).catch(() => {}); }, ms);
+    keyPopT = setTimeout(() => { if (!destroyed) lazyImport(import('../profile/keypop.js'), '../profile/keypop.js', import.meta.url).then(k => { if (destroyed) return; k.maybeKeyPop({ why: 'open', busy: () => !!(scene && scene.legendBusy && scene.legendBusy()) }); keyPopDot(k.keyPopState()); if (!offKeyPop) offKeyPop = k.onKeyPop(keyPopDot); }).catch(() => {}); }, ms);
   }
   // FRIENDS A — THE BADGE (pending friend requests) on YOU + INVITES THAT WAIT (profile/invites.js: a friend's room → the card, after a match)
   let frT = 0, offFrB = null;
@@ -861,7 +861,7 @@ export function createTitle() {
     clearTimeout(frT);
     frT = setTimeout(() => {
       if (destroyed) return;
-      Promise.all([lazyImport(import('../profile/invites.js'), '../profile/invites.js'), lazyImport(import('../profile/friends.js'), '../profile/friends.js')]).then(([I, F]) => {
+      Promise.all([lazyImport(import('../profile/invites.js'), '../profile/invites.js', import.meta.url), lazyImport(import('../profile/friends.js'), '../profile/friends.js', import.meta.url)]).then(([I, F]) => {
         if (destroyed) return;
         if (!offFrB) offFrB = F.onFriends(() => frBadge(F.pendingBadge()));
         I.checkInvites({ busy: () => !!(scene && scene.legendBusy && scene.legendBusy()) }).then(() => { frBadge(F.pendingBadge()); knockNote(I.lastRequest()); addLinkSoon(); }).catch(() => {});
@@ -881,24 +881,24 @@ export function createTitle() {
   function addLinkSoon() {
     let code = null; try { code = localStorage.getItem('ns:fr:addme'); } catch { /* fine */ }
     if (!code || destroyed) return;
-    lazyImport(import('../profile/me.js'), '../profile/me.js').then(M => {
+    lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url).then(M => {
       if (!M.myPid()) return;   // (no profile yet — it waits for the first one)
       // (FIXES R1 — THE REVIEW A14: the link is forgotten only once the server ANSWERED — a failed fetch keeps "ADD <NAME>?" for the next visit)
-      return lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js').then(m => m.openAddLink(code))
+      return lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url).then(m => m.openAddLink(code))
         .then(() => { try { localStorage.removeItem('ns:fr:addme'); } catch { /* fine */ } });
     }).catch(() => {});
   }
   { const q0 = new URLSearchParams(location.search), add = q0.get('add'), fr = q0.get('fr');
     if (add && /^[a-z0-9]{7}$/i.test(add)) { try { localStorage.setItem('ns:fr:addme', add.toLowerCase()); } catch { /* fine */ } }
     if (add || fr) { try { q0.delete('add'); q0.delete('fr'); history.replaceState(history.state, '', `${location.pathname}${q0.toString() ? `?${q0}` : ''}${location.hash}`); } catch { /* fine */ } }
-    if (fr === 'in') setTimeout(() => { if (!destroyed) lazyImport(import('./profile.js'), './profile.js').then(m => m.openCard()).catch(() => {}); }, 3600); }
+    if (fr === 'in') setTimeout(() => { if (!destroyed) lazyImport(import('./profile.js'), './profile.js', import.meta.url).then(m => m.openCard()).catch(() => {}); }, 3600); }
   // (CITY B's add-on: the YOU tab's badge never changes under a finger — afterTap)
   function frBadge(n) { afterTap(() => frBadgeNow(n)); }
   function frBadgeNow(n) {
     for (const t of [els.youTab, roomUi && roomUi.dock && roomUi.dock.els.youTab]) {
       if (!t) continue;
       let b = t.querySelector(':scope > .fr-badge');
-      if (!b && n > 0) { lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js').then(m => m.frSheet()).catch(() => {}); b = h('i.fr-badge', { 'aria-hidden': 'true' }); t.append(b); }
+      if (!b && n > 0) { lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url).then(m => m.frSheet()).catch(() => {}); b = h('i.fr-badge', { 'aria-hidden': 'true' }); t.append(b); }
       if (b) { b.hidden = !(n > 0); b.textContent = n > 9 ? '9+' : String(n); }
       t.setAttribute('aria-description', n > 0 ? `${n} friend request${n > 1 ? 's' : ''} waiting` : '');
     }
@@ -918,7 +918,7 @@ export function createTitle() {
   function pgPreviewSoon(ms) {
     if (!pgPv) return;
     const v = pgPv; pgPv = null;
-    setTimeout(() => { if (!destroyed) lazyImport(import('../progress/preview.js'), '../progress/preview.js').then(m => m.preview(v, new URLSearchParams(location.search))).catch(() => {}); }, ms);
+    setTimeout(() => { if (!destroyed) lazyImport(import('../progress/preview.js'), '../progress/preview.js', import.meta.url).then(m => m.preview(v, new URLSearchParams(location.search))).catch(() => {}); }, ms);
   }
   if (pgPv) setTimeout(() => pgPreviewSoon(0), 4000);
   function clearZones() {

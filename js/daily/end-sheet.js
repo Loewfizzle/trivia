@@ -38,7 +38,7 @@ export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (
     const el = await paint(d.id, r, uid);
     body.replaceChildren(el);
     const t = el.querySelector('.pw-end-t, .cc-end-t');
-    if (t) { const { fitTitle } = await lazyImport(import('./end.js'), './end.js'); fitTitle(t); }   // (the live end screen's own fit: a long headline never overruns the sheet)
+    if (t) { const { fitTitle } = await lazyImport(import('./end.js'), './end.js', import.meta.url); fitTitle(t); }   // (the live end screen's own fit: a long headline never overruns the sheet)
     body.dataset.state = 'end';
   } catch {
     body.replaceChildren(h('p.dy-quiet', why === 'not_finished' ? 'Finish today’s run to see how it ended.' : 'Couldn’t load your run — try again in a minute.'));
@@ -49,13 +49,13 @@ export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (
 
 async function paint(id, r, uid) {
   if (id === 'password') {
-    const [{ pwEndResult }, { loadSheet }] = await Promise.all([lazyImport(import('../games/password/end-card.js'), '../games/password/end-card.js'), lazyImport(import('../games/lazy-view.js'), '../games/lazy-view.js')]);
+    const [{ pwEndResult }, { loadSheet }] = await Promise.all([lazyImport(import('../games/password/end-card.js'), '../games/password/end-card.js', import.meta.url), lazyImport(import('../games/lazy-view.js'), '../games/lazy-view.js', import.meta.url)]);
     await loadSheet('password');
     const { el, crack } = pwEndResult(r.run);
     return h(`div.pw-tok.pw-endscr.dy-endscr${crack ? '.is-crack' : '.is-fail'}`, el);
   }
   if (id === 'coastclear') {
-    const [{ ccEndResult }, { loadSheet }] = await Promise.all([lazyImport(import('../games/coastclear/end-card.js'), '../games/coastclear/end-card.js'), lazyImport(import('../games/lazy-view.js'), '../games/lazy-view.js')]);
+    const [{ ccEndResult }, { loadSheet }] = await Promise.all([lazyImport(import('../games/coastclear/end-card.js'), '../games/coastclear/end-card.js', import.meta.url), lazyImport(import('../games/lazy-view.js'), '../games/lazy-view.js', import.meta.url)]);
     await loadSheet('coastclear');
     // (this phone's buoys for the day — the run's own key; a clear buoys every shut cell itself: endMap shows every light once it's over)
     let buoys = [];
@@ -64,38 +64,38 @@ async function paint(id, r, uid) {
     return h('div.cc-tok.cc-end.is-still.dy-endscr', { dataset: { out: r.run.out || '' } }, el);
   }
   if (id === 'drop') {
-    const { renderShare } = await lazyImport(import('../games/drop/share.js'), '../games/drop/share.js');
+    const { renderShare } = await lazyImport(import('../games/drop/share.js'), '../games/drop/share.js', import.meta.url);
     return picture(await renderShare({ inputs: r.run, look: look() }), 'your final board, your time and your lines');
   }
   if (id === 'jaywalk') {
     // (it had NO branch here: the sheet fell through to "Your run is resting" — THE DAILIES FIX, Nov 29. The server's own share inputs; an older server: its tries)
-    const { renderShare } = await lazyImport(import('../games/jaywalk/daily-share.js'), '../games/jaywalk/daily-share.js');
+    const { renderShare } = await lazyImport(import('../games/jaywalk/daily-share.js'), '../games/jaywalk/daily-share.js', import.meta.url);
     const t = [null, null, null];
     for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) t[x.i] = x.l;
     return picture(renderShare({ inputs: { t, b: r.run.best ? r.run.best.i : -1, ...(r.run.s || {}), nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your three tries today, the best one lit');
   }
   if (id === 'freefall') {
     // (FREEFALL DAILY B — its daily card's own picture, from the server's read-back of YOUR tries: never the tower)
-    const { renderShare } = await lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js');
+    const { renderShare } = await lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js', import.meta.url);
     const t = [null, null, null];
     for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) t[x.i] = x.f;
     return picture(renderShare({ inputs: { t, b: r.run.best ? r.run.best.i : -1, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your tries today, the best one lit');
   }
   if (id === 'highrise') {
     // (the server's judged numbers + its share inputs — never the seed, never a tick; an older server sends no `s`: the numbers alone)
-    const { renderEnd } = await lazyImport(import('../games/highrise/daily-share.js'), '../games/highrise/daily-share.js');
+    const { renderEnd } = await lazyImport(import('../games/highrise/daily-share.js'), '../games/highrise/daily-share.js', import.meta.url);
     return picture(renderEnd({ inputs: { ...(r.run.s || {}), f: r.run.f, p: r.run.p, c: r.run.w, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your tower today, your floors and how it ended');
   }
   if (id === 'glow') {
     // (GLOW WORDS DAILY B — its share card's picture from the server's read-back + your own words as it judged them, the counted ones first)
-    const { renderShare } = await lazyImport(import('../games/glow/daily-share.js'), '../games/glow/daily-share.js');
+    const { renderShare } = await lazyImport(import('../games/glow/daily-share.js'), '../games/glow/daily-share.js', import.meta.url);
     const b = r.run.best || {}, img = await picture(renderShare({ inputs: { ...(r.run.s || {}), p: b.p, n: b.n, lc: b.lc || (r.run.s && r.run.s.lc), nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your points, your words and their lengths today');
     const ws = (r.run.words || []).filter(x => x.why === 'ok').sort((a, c) => c.p - a.p || c.w.length - a.w.length || (a.w < c.w ? -1 : 1));
     return h('div.dy-end-glow', img, ws.length ? h('p.dy-end-words', ws.map(x => x.w).join(' · ')) : null);
   }
   if (id === 'sideways') {
     // (SIDEWAYS DAILY B — its daily card's own picture, from the server's read-back of YOUR tries (api/_lib/sideways-tries.js#triesView): never the course)
-    const { renderShare } = await lazyImport(import('../games/sideways/daily-share.js'), '../games/sideways/daily-share.js');
+    const { renderShare } = await lazyImport(import('../games/sideways/daily-share.js'), '../games/sideways/daily-share.js', import.meta.url);
     const c = [null, null, null], p = [null, null, null], e = [null, null, null], w = ['', '', ''];
     for (const x of (r.run.tries || [])) if (!x.open && x.i >= 0 && x.i < 3) { c[x.i] = x.c; p[x.i] = x.p; e[x.i] = x.ce || 0; w[x.i] = x.w || ''; }
     return picture(renderShare({ inputs: { c, p, e, w, b: r.run.best ? r.run.best.i : -1, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your best try today: its corners, your perfect corners and the cops you escaped');

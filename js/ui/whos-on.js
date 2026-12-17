@@ -28,7 +28,7 @@ export function whosOnBlock({ api }) {
     if (dead || busy) return;
     busy = true;
     try {
-      const [d, SB] = await Promise.all([api('admin', { action: 'radioWhosOn' }), lazyImport(import('./strip-board.js'), './strip-board.js').then(m => m.stripKit().then(K => ({ ...m, K })))]);
+      const [d, SB] = await Promise.all([api('admin', { action: 'radioWhosOn' }), lazyImport(import('./strip-board.js'), './strip-board.js', import.meta.url).then(m => m.stripKit().then(K => ({ ...m, K })))]);
       if (dead) return;
       const rows = (d && d.rows) || [];
       list.classList.toggle('is-strips', rows.length > 0);
@@ -82,7 +82,7 @@ export function openRooms({ api, openSheet, rooms = [], playing = false }) {
 function openRoom({ api, openSheet, room }) {
   const list = h('ol.wo-list.is-still', { 'aria-live': 'polite' }, h('li.wo-wait', 'Asking the room…'));
   const s = openSheet({ title: `ROOM ${room.code}`, kicker: room.game ? `${NAMES[room.game] || room.game.toUpperCase()} · ${room.status === 'playing' ? 'PLAYING' : 'LOBBY'}` : 'IN THE LOBBY', cls: 'wo-sheet', label: `Room ${room.code}`, body: [h('div.wo', list)] });
-  Promise.all([api('admin', { action: 'radioWhosOn' }), lazyImport(import('./strip-board.js'), './strip-board.js').then(m => m.stripKit().then(K => ({ ...m, K })))]).then(([d, SB]) => {
+  Promise.all([api('admin', { action: 'radioWhosOn' }), lazyImport(import('./strip-board.js'), './strip-board.js', import.meta.url).then(m => m.stripKit().then(K => ({ ...m, K })))]).then(([d, SB]) => {
     const rows = ((d && d.rows) || []).filter(r => r.where && r.where.k === 'room' && r.where.code === room.code);
     list.classList.toggle('is-strips', rows.length > 0);
     list.replaceChildren(...(rows.length ? rows.map(r => h('li.wo-row', h('div.wo-card', SB.stripFor(SB.K, r.card).el), h('div.wo-meta', ownerTag(r.t), h('small.wo-ago', agoLine(r.at, d.now))))) : [h('li.wo-wait', 'Only guests here (no card yet) — or they just left.')]));

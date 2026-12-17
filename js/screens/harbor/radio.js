@@ -114,7 +114,7 @@ export function createRadio({ role = 'owner', remote = () => null, roomCode = ()
   //  one he scheduled before a reload plays at its time; intercom.js keeps one copy per id)
   function feedIntercom() {
     const L = ((st && st.intercom) || []).filter(m => m.aud === 'me' && m.state !== 'stopped' && m.until > serverNow());
-    if (L.length) lazyImport(import('../../audio/intercom.js'), '../../audio/intercom.js').then(m => m.intercomFeed('desk', L)).catch(() => {});
+    if (L.length) lazyImport(import('../../audio/intercom.js'), '../../audio/intercom.js', import.meta.url).then(m => m.intercomFeed('desk', L)).catch(() => {});
   }
   async function act(body, okSound) {
     busy = true;
@@ -515,8 +515,8 @@ export function createRadio({ role = 'owner', remote = () => null, roomCode = ()
   // cached failure) and the error is REPORTED to /admin (errlog.js#reportError, once per face + message)
   const faceErr = { program: null, ledger: null }, faceTries = { program: 0, ledger: 0 };
   const importFace = (id, n) => (id === 'program'
-    ? (n ? lazyImport(import(`./radio-program.js?again=${n}`), './radio-program.js') : lazyImport(import('./radio-program.js'), './radio-program.js'))
-    : (n ? lazyImport(import(`./radio-ledger.js?again=${n}`), './radio-ledger.js') : lazyImport(import('./radio-ledger.js'), './radio-ledger.js')));
+    ? (n ? lazyImport(import(`./radio-program.js?again=${n}`), './radio-program.js') : lazyImport(import('./radio-program.js'), './radio-program.js', import.meta.url))
+    : (n ? lazyImport(import(`./radio-ledger.js?again=${n}`), './radio-ledger.js') : lazyImport(import('./radio-ledger.js'), './radio-ledger.js', import.meta.url)));
   function faceFailed(id, e) {
     faceErr[id] = e || new Error('the face failed');
     console.warn('[radio]', id, e);

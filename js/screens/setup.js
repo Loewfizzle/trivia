@@ -75,7 +75,7 @@ export function createSetup() {
       h('div.form-cta', els.err = h('p.form-error', { role: 'alert', hidden: true }), els.go));
     renderPicks();
     // (THE VAULT 1A — BRING YOUR CARD: nothing saved on this device → a member brings their card instead of starting over)
-    lazyImport(import('../profile/bring.js'), '../profile/bring.js').then(B => {
+    lazyImport(import('../profile/bring.js'), '../profile/bring.js', import.meta.url).then(B => {
       if (!B.nothingSaved() || !els.byc) return;
       B.bringCss();
       els.byc.replaceChildren(h('button.byc-chip-go.setup-byc-go', { type: 'button', onclick: () => B.openBring({ onDone: r => { profile = { name: r.profile.n, color: r.profile.c || profile.color, avatar: r.profile.a || profile.avatar }; els.name.value = profile.name; renderPicks(); els.byc.replaceChildren(); } }) }, h('span', 'ALREADY A MEMBER?'), h('b', 'BRING YOUR CARD ›')));
@@ -112,10 +112,10 @@ export function createSetup() {
     }
     const p = { ...profile, name };
     saveProfile(p);
-    lazyImport(import('../profile/me.js'), '../profile/me.js').then(m => m.syncMe()).catch(() => {}); // the global profile follows (renames: once a day)
+    lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url).then(m => m.syncMe()).catch(() => {}); // the global profile follows (renames: once a day)
     if (mode === 'edit') { sfx('lock'); try { sessionStorage.setItem('nd:back', '1'); } catch { /* fine */ } setState({ view: 'title' }); return; }
     // (PLAY NOW — a guest's first PLAY NOW: the name saved, then straight into the solo run — host.js#playSolo opens its own room)
-    if (mode === 'solo' && game) { const want = soloWant; sfx('lock'); setState({ view: 'title', setupGame: null, setupSolo: null }); lazyImport(import('../host.js'), '../host.js').then(m => m.playSolo(game, want ? { settings: want } : {})).catch(() => {}); return; }   // (PD-6: the solo button's mode kept)
+    if (mode === 'solo' && game) { const want = soloWant; sfx('lock'); setState({ view: 'title', setupGame: null, setupSolo: null }); lazyImport(import('../host.js'), '../host.js', import.meta.url).then(m => m.playSolo(game, want ? { settings: want } : {})).catch(() => {}); return; }   // (PD-6: the solo button's mode kept)
     busy = true;
     els.go.classList.add('is-busy');
     els.go.firstChild.textContent = mode === 'host' ? 'ALLOCATING…' : 'CONNECTING…';

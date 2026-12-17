@@ -100,7 +100,7 @@ test('THE ROOM CLOSE CLEANUP: only the allowed phone clears a room\'s side nodes
   assert.equal(RL.mayClearSide({ hostId: 'u2' }, 'u1'), false, 'another phone hosts it now (a KEPT room closed later) → no write');
   assert.equal(RL.mayClearSide(undefined, 'u1'), false, 'unread → no write');
   const room = fs.readFileSync('js/room.js', 'utf8');
-  assert.match(room, /if \(mayClearSide\(meta, state\.uid\)\) await clearSideNodes\(code\);\s*else lazyImport\(import\('\.\/errlog\.js'\), '\.\/errlog\.js'\)\.then\(m => m\.countQuiet && m\.countQuiet\('not-host'\)\)/);
+  assert.match(room, /if \(mayClearSide\(meta, state\.uid\)\) await clearSideNodes\(code\);\s*else lazyImport\(import\('\.\/errlog\.js'\), '\.\/errlog\.js'(?:, import\.meta\.url)?\)\.then\(m => m\.countQuiet && m\.countQuiet\('not-host'\)\)/);
   assert.match(room, /expectRefusal\(`\$\{n\}\/\$\{code\}`, 'a side node of a room this phone no longer hosts', 8000, 'not-host'\)/);
   assert.ok((await import('../js/core/quiet-kinds.js')).QUIET_KINDS.includes('not-host'));
 });

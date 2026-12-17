@@ -31,7 +31,7 @@ const curtain = (u, tt, base, amp, ph, sp) => base + amp * Math.sin(u * 7 + tt *
 export default {
   id: 'sg-aurora', tier: 'legendary', bleed: 10, stillT: 5,
   draw(c, s, t, Q) {
-    const A = city('aurora', () => lazyImport(import('../screens/harbor/aurora.js'), '../screens/harbor/aurora.js'));
+    const A = city('aurora', () => lazyImport(import('../screens/harbor/aurora.js'), '../screens/harbor/aurora.js', import.meta.url));
     if (!A) return false;   // (the curtain on its way: the strip keeps its still)
     const S = stage(s), { w, h, full } = S, dpr = bakeDpr(Q), still = Q.still, rad = s.opts.radius || 12, tt = still ? 5 : t;
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();

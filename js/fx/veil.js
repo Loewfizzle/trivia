@@ -25,7 +25,7 @@ export default {
   id: 'veil', tier: 'rare', bleed: 0, stillT: 4,
   draw(c, s, t, Q) {
     const { w, h } = s, rad = s.opts.radius || 12, full = !!s.opts.full, tt = Q.still ? 4 : t;
-    const A = city('aurora', () => lazyImport(import('../screens/harbor/aurora.js'), '../screens/harbor/aurora.js'));
+    const A = city('aurora', () => lazyImport(import('../screens/harbor/aurora.js'), '../screens/harbor/aurora.js', import.meta.url));
     if (!A) return false;   // (the strands on their way: the card's own picture stays)
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();
     c.globalCompositeOperation = 'lighter';

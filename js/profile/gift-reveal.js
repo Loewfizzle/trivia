@@ -49,7 +49,7 @@ export function playLine(line, done = 0, m = loadMe(), o = {}) {
 
 /** the reveal itself (also the lab's preview: who = { name, lv, … }); o.n / o.of = "GIFT n OF m" in a line; o.after = the next one */
 export async function revealGift(id, m = loadMe(), o = {}) {
-  const [{ openFullCard }, { levelOf }, { memberLabel }] = await Promise.all([lazyImport(import('../vault/full.js'), '../vault/full.js'), lazyImport(import('../core/levels.js'), '../core/levels.js'), lazyImport(import('../core/member.js'), '../core/member.js')]);
+  const [{ openFullCard }, { levelOf }, { memberLabel }] = await Promise.all([lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url), lazyImport(import('../core/levels.js'), '../core/levels.js', import.meta.url), lazyImport(import('../core/member.js'), '../core/member.js', import.meta.url)]);
   const p = (m && m.profile) || {};
   const head = h('div.vl-gift-head',
     o.n ? h('small.vl-gift-count', `GIFT ${o.n} OF ${o.of}`) : '',

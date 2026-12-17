@@ -56,8 +56,8 @@ function show(x, next) {
   const join = tubeButton('JOIN', { kind: 'main', cls: 'fr-wait-join', onClick: async () => {
     close(true);
     // (the normal join: the title dock's knock — LOCK THE DOOR, kicked, a full room answer as for any join; a closed room says so)
-    const { setState } = await lazyImport(import('../store.js'), '../store.js');
-    if (state.code) { try { const R = await lazyImport(import('../room.js'), '../room.js'); await R.leaveRoom(); } catch { /* the join below still knocks */ } }
+    const { setState } = await lazyImport(import('../store.js'), '../store.js', import.meta.url);
+    if (state.code) { try { const R = await lazyImport(import('../room.js'), '../room.js', import.meta.url); await R.leaveRoom(); } catch { /* the join below still knocks */ } }
     setState({ invite: x.room, autoJoin: x.room });   // (title.js knocks once it sees it — dk.join)
   } });
   const later = tubeButton('NOT NOW', { kind: 'secondary', cls: 'fr-wait-later', onClick: () => close(true) });

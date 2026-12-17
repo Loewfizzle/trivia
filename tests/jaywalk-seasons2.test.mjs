@@ -157,7 +157,7 @@ test('HALLOWEEN\'s PLACEMENT is the course\'s seed + the lane alone: the same on
 
 test('HALLOWEEN\'s FILES are fetched in its window ALONE: its code through lazyImport in seasonal.js only, its models in its own module only; the folder = the pack', () => {
   const S = strip(read('js/games/jaywalk/seasonal.js'));
-  assert.match(S, /lazyImport\(import\('\.\/halloween\.js'\), '\.\/halloween\.js'\)/); assert.doesNotMatch(S, /from '\.\/halloween\.js'/);
+  assert.match(S, /lazyImport\(import\('\.\/halloween\.js'\), '\.\/halloween\.js'(?:, import\.meta\.url)?\)/); assert.doesNotMatch(S, /from '\.\/halloween\.js'/);
   assert.equal((S.match(/loadHalloween\(\)/g) || []).length, 3, 'the loader + its two callers'); assert.match(S, /if \(s\.halloween > 0\) ps\.push\(loadHalloween\(\)\);/); assert.match(S, /if \(s\.halloween > 0\) loadHalloween\(\);/);
   assert.doesNotMatch(read('js/games/preload-graph.js'), /halloween/);
   assert.ok(PACKS.halloween.live && PACKS.halloween.models.length === 6);

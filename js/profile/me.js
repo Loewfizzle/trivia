@@ -98,7 +98,7 @@ async function linkRoomSeat(tries = 0) {
   if (!state.code) return;
   if (!state.players[state.uid]) { if (tries < 20) setTimeout(() => linkRoomSeat(tries + 1), 500); return; }
   if (state.players[state.uid].pid === myPid()) return;
-  try { const { updateMyProfile } = await lazyImport(import('../room.js'), '../room.js'); await updateMyProfile(loadProfile()); } catch { /* next join */ }
+  try { const { updateMyProfile } = await lazyImport(import('../room.js'), '../room.js', import.meta.url); await updateMyProfile(loadProfile()); } catch { /* next join */ }
 }
 
 /** Links this device to the profile a key belongs to. Throws ApiFail with a readable message. */
@@ -163,7 +163,7 @@ export async function setShown(on) {
 export async function fetchMe() {
   const r = await api('profile', { action: 'me' });
   store(r.pid, r.profile);
-  if (r.priv && typeof r.priv.cb === 'boolean') lazyImport(import('../ui/colorblind.js'), '../ui/colorblind.js').then(m => m.adoptProfileCb(r.priv.cb)).catch(() => {});   // (SHELL 2.0 B1)
+  if (r.priv && typeof r.priv.cb === 'boolean') lazyImport(import('../ui/colorblind.js'), '../ui/colorblind.js', import.meta.url).then(m => m.adoptProfileCb(r.priv.cb)).catch(() => {});   // (SHELL 2.0 B1)
   return r;
 }
 

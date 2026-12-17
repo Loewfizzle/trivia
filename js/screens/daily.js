@@ -191,7 +191,7 @@ function openScreen(tab0) {
   els.tabs = h('nav.dy-tabs', { role: 'tablist' },
     els.tToday = h('button.dy-tab', { type: 'button', 'data-press': true, role: 'tab', onclick: () => goScreen('today') }, 'TODAY'),
     els.tScores = h('button.dy-tab', { type: 'button', 'data-press': true, role: 'tab', onclick: () => goScreen('scores') }, 'SCORES'),
-    h('button.dy-help', { type: 'button', 'data-press': true, 'aria-label': 'How the week works', 'aria-haspopup': 'dialog', onclick: () => lazyImport(import('../daily/week-help.js'), '../daily/week-help.js').then(m => { if (!gone) m.openWeekHelp(); }).catch(() => {}) }, h('i', { 'aria-hidden': 'true' }, '?')));
+    h('button.dy-help', { type: 'button', 'data-press': true, 'aria-label': 'How the week works', 'aria-haspopup': 'dialog', onclick: () => lazyImport(import('../daily/week-help.js'), '../daily/week-help.js', import.meta.url).then(m => { if (!gone) m.openWeekHelp(); }).catch(() => {}) }, h('i', { 'aria-hidden': 'true' }, '?')));
   els.body = h('div.dy-body');
   els.scroll = h('div.dy-scroll', els.head, els.tabs, els.body);
   O.el.append(els.scroll);
@@ -272,7 +272,7 @@ function openScreen(tab0) {
     // (FIXES R2 — TAP A TICKET: a FINISHED ticket (made or failed) opens its END SCREEN in a sheet — js/daily/end-sheet.js, the server's own
     //  read-back of YOUR run; an unfinished ticket isn't tappable)
     const endTap = st === 'done' ? { role: 'button', tabindex: '0', 'data-press': true, 'aria-label': `${d.name} — how your run ended`,
-      onclick: () => { sfx('select'); lazyImport(import('../daily/end-sheet.js'), '../daily/end-sheet.js').then(m => m.openEndSheet(d, { uid: state.uid || '' })).catch(() => {}); },
+      onclick: () => { sfx('select'); lazyImport(import('../daily/end-sheet.js'), '../daily/end-sheet.js', import.meta.url).then(m => m.openEndSheet(d, { uid: state.uid || '' })).catch(() => {}); },
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } } } : {};
     const ticket = h(`div.dy-ticket.is-${st}`, { dataset: { id: d.id }, style: inkVars(d.id), ...endTap },
       h('div.dy-stub', art, serial), info, act ? h('div.dy-act', act) : h('div.dy-act'), h('i.dy-foil', { 'aria-hidden': 'true' }));
@@ -313,7 +313,7 @@ function openScreen(tab0) {
   let week = null, weekP = null;
   function loadWeekTab() {
     if (week || weekP) return;
-    weekP = lazyImport(import('../daily/week-tab.js'), '../daily/week-tab.js').then(M => {
+    weekP = lazyImport(import('../daily/week-tab.js'), '../daily/week-tab.js', import.meta.url).then(M => {
       week = M.createWeek({ inkVars, opener, resultEl, upd, me, names, friendCard, myPublic: () => (pidMod && pidMod.myPublic && pidMod.myPublic()) || null, friendsOnly: () => friendsOnly,
         repaint: () => { rev++; repaint(); }, keep: w => keepScores({ day: dayNow(), week: w }), gone: () => gone, scroller: () => els.scroll });
       const C = scoresCache();
@@ -386,7 +386,7 @@ function openScreen(tab0) {
   // the scores; SHOW ALL asks for that daily's 50)
   function loadEvery() {
     if (evP) { evAgain = true; return; }
-    evP = lazyImport(import('../daily/contract.js'), '../daily/contract.js').then(C => C.dailyEvery([...evAll]))
+    evP = lazyImport(import('../daily/contract.js'), '../daily/contract.js', import.meta.url).then(C => C.dailyEvery([...evAll]))
       .then(r => { ev = (r && r.every) || {}; evCached = false; evFailed = false; rev++; if (!evAll.size) keepScores({ day: (r && r.day) || dayNow(), ev }); }).catch(() => { if (ev && evCached) { evCached = false; evFailed = true; rev++; } else if (!ev) { ev = { down: true }; rev++; } })
       .finally(() => { evP = null; if (evAgain) { evAgain = false; loadEvery(); } else if (!gone) repaint(); });
   }
@@ -463,7 +463,7 @@ function openScreen(tab0) {
    *  that only stops a scrolling list never acts: tapwatch.js#SCROLL_STOP_MS). target: { pid } (a friend / you) | { id } (a public face) */
   function opener(target, name) {
     const nm = String(name || '').toUpperCase();
-    const go = () => { if (!target || (!target.pid && !target.id && !target.bid)) return; sfx('select'); lazyImport(import('../profile/player-page.js'), '../profile/player-page.js').then(m => m.openPlayer(target)).catch(() => {}); };
+    const go = () => { if (!target || (!target.pid && !target.id && !target.bid)) return; sfx('select'); lazyImport(import('../profile/player-page.js'), '../profile/player-page.js', import.meta.url).then(m => m.openPlayer(target)).catch(() => {}); };
     return { role: 'button', tabindex: '0', 'data-press': true, 'aria-label': nm ? `${nm} — their card` : 'Their card', onclick: go, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } } };
   }
   /** the strips into the EVERYONE rows (one surface per panel): a public face from the server (YOU: your own card) — a friend's card reads "LV n" like everyone's */
@@ -489,7 +489,7 @@ function openScreen(tab0) {
   // days played — the boards' rule; YOU below it: "3 MORE DAYS TO BE RANKED · YOUR AVERAGE 83.3"). /api down → a quiet line, never a dead panel.
   function paintAllTime(t) {
     if ((!pts || ptsCached) && !ptsP) {
-      ptsP = lazyImport(import('../daily/contract.js'), '../daily/contract.js').then(C => C.dailyPoints(((friends && friends.friends) || []).map(c => c.pid)))
+      ptsP = lazyImport(import('../daily/contract.js'), '../daily/contract.js', import.meta.url).then(C => C.dailyPoints(((friends && friends.friends) || []).map(c => c.pid)))
         .then(r => { pts = r || { down: true }; ptsCached = false; ptsFailed = false; rev++; if (r && !r.down) keepScores({ day: dayNow(), pts: r }); }).catch(() => { if (pts && ptsCached) { ptsCached = false; ptsFailed = true; rev++; } else if (!pts) { pts = { down: true }; rev++; } }).finally(() => { if (!gone) repaint(); });
     }
     if (!pts) { els.body.append(h('p.dy-quiet', 'Counting up the averages…')); return; }
@@ -524,7 +524,7 @@ function openScreen(tab0) {
     if (!got || (everyCached.has(board) && !everyAsked.has(board))) {
       everyAsked.add(board);
       if (!got) every[board] = 'loading';
-      lazyImport(import('../profile/api.js'), '../profile/api.js').then(A => A.board(board, 'all', { n: 100 })).then(r => { every[board] = (r && r.rows) || []; everyCached.delete(board); everyFailed.delete(board); rev++; const kept = (scoresCache() || {}).boards || {}; keepScores({ day: dayNow(), boards: { ...kept, [board]: every[board].slice(0, 20) } }); }).catch(() => { if (!Array.isArray(every[board])) every[board] = []; else if (everyCached.has(board)) everyFailed.add(board); everyCached.delete(board); rev++; }).finally(() => { if (!gone) repaint(); });
+      lazyImport(import('../profile/api.js'), '../profile/api.js', import.meta.url).then(A => A.board(board, 'all', { n: 100 })).then(r => { every[board] = (r && r.rows) || []; everyCached.delete(board); everyFailed.delete(board); rev++; const kept = (scoresCache() || {}).boards || {}; keepScores({ day: dayNow(), boards: { ...kept, [board]: every[board].slice(0, 20) } }); }).catch(() => { if (!Array.isArray(every[board])) every[board] = []; else if (everyCached.has(board)) everyFailed.add(board); everyCached.delete(board); rev++; }).finally(() => { if (!gone) repaint(); });
     }
     if (!Array.isArray(got)) { ev.replaceWith(h('p.dy-quiet', '…')); return; }
     const ids = (pts && pts.ids) || {}, fids = new Set(ids.f || []);
@@ -593,7 +593,7 @@ function openScreen(tab0) {
   //  tap to land (ui/tapwatch.js#afterTap — the shared layer's rule); a tap's own repaint stays at once)
   const repaint = () => afterTap(() => { if (!gone) paint(); });
   const off = onToday(t => { today = t; if (t && !t.down && Array.isArray(t.dailies) && t.dailies.length && t.day) keepScores({ day: t.day, today: t }); repaint(); });
-  lazyImport(import('../profile/friends.js'), '../profile/friends.js').then(F => F.loadFriends()).then(f => { friends = f; if (!gone) repaint(); }).catch(() => {});
+  lazyImport(import('../profile/friends.js'), '../profile/friends.js', import.meta.url).then(F => F.loadFriends()).then(f => { friends = f; if (!gone) repaint(); }).catch(() => {});
   paint();
   // (CITY D: the kept scores were another player's — a key restored on this phone: back to waiting for the fresh ones)
   pidReady.then(() => { if (fresh0 && fresh0.pid && pidNow() && fresh0.pid !== pidNow()) { if (evCached) { ev = null; evCached = false; } if (ptsCached) { pts = null; ptsCached = false; } for (const b of everyCached) delete every[b]; everyCached.clear(); if (week) week.seed(null); evFailed = ptsFailed = false; everyFailed.clear(); rev++; } if (!gone) repaint(); });
@@ -613,7 +613,7 @@ function scoresCache() { try { const v = JSON.parse(localStorage.getItem(SKEY) |
 function keepScores(patch) {
   try { const cur = scoresCache(), base = cur && cur.day === patch.day ? cur : {}; localStorage.setItem(SKEY, JSON.stringify({ ...base, ...patch, pid: pidNow(), at: Date.now() })); } catch { /* private mode: no keeping */ }
 }
-const pidReady = lazyImport(import('../profile/me.js'), '../profile/me.js').then(m => { pidMod = m; }).catch(() => {});
+const pidReady = lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url).then(m => { pidMod = m; }).catch(() => {});
 /** DFIX3 — the one hint at the foot of SCORES while no friend sits at any table (the house small-caps style) */
 export const FOOT_HINT = 'ADD FRIENDS BY THEIR NAME TAG — THEIR SCORES LAND HERE';
 /** a daily's ink on the ticket (its theme accent — THE DROP B: ONE per-id table, js/daily/ticket-art.js#TICKET_INK) — THE PASSWORD pink, COAST
@@ -630,7 +630,7 @@ async function play(id) {
   if (!pidNow()) {
     const p = loadProfile();
     if (!p || !p.name) { setState({ daily: null, view: 'setup', setupMode: 'edit' }); return; }
-    try { const m = await lazyImport(import('../profile/me.js'), '../profile/me.js'); pidMod = m; await m.syncMe(); } catch { /* the run says so */ }
+    try { const m = await lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url); pidMod = m; await m.syncMe(); } catch { /* the run says so */ }
   }
   setState({ daily: { v: 'run', id } });
 }
@@ -646,7 +646,7 @@ const shareKeyOf = t => `${t.day}|${document.body.dataset.look === 'day' ? 'day'
 async function shareHandle(t) {
   const key = shareKeyOf(t);
   if (key === shareKey && shareH) return shareH;
-  const m = await lazyImport(import('../daily/share-today.js'), '../daily/share-today.js');
+  const m = await lazyImport(import('../daily/share-today.js'), '../daily/share-today.js', import.meta.url);
   if (key !== shareKey || !shareH) { shareKey = key; shareH = m.prepToday(t, lineOf, { streak: shareStreak(), pid: pidNow() }); }
   return shareH;
 }
@@ -663,11 +663,11 @@ async function shareToday(t) {
 
 // ------------------------------------------------------------------------------------------------ A RUN (+ its one-time hint)
 /** DAILY B — the dailies whose RUN is its own module (not the room cartridge): JAYWALK's tries (js/games/jaywalk/daily-run.js) · HIGH RISE's held run */
-const DAILY_RUNS = { jaywalk: () => lazyImport(import('../games/jaywalk/daily-run.js'), '../games/jaywalk/daily-run.js'),
-  highrise: () => lazyImport(import('../games/highrise/daily-run.js'), '../games/highrise/daily-run.js'),   // (HIGH RISE DAILY A — ONE SHOT, THE HELD RUN)
-  freefall: () => lazyImport(import('../games/freefall/daily-run.js'), '../games/freefall/daily-run.js'),   // (FREEFALL DAILY A — three tries, each a HELD RUN)
-  glow: () => lazyImport(import('../games/glow/daily-run.js'), '../games/glow/daily-run.js'),   // (GLOW WORDS DAILY B — ONE RUN, 80 s, the server judges every word)
-  sideways: () => lazyImport(import('../games/sideways/daily-run.js'), '../games/sideways/daily-run.js') };   // (THE SIDEWAYS DAILY A — three tries, each a HELD TRY on one proof node)
+const DAILY_RUNS = { jaywalk: () => lazyImport(import('../games/jaywalk/daily-run.js'), '../games/jaywalk/daily-run.js', import.meta.url),
+  highrise: () => lazyImport(import('../games/highrise/daily-run.js'), '../games/highrise/daily-run.js', import.meta.url),   // (HIGH RISE DAILY A — ONE SHOT, THE HELD RUN)
+  freefall: () => lazyImport(import('../games/freefall/daily-run.js'), '../games/freefall/daily-run.js', import.meta.url),   // (FREEFALL DAILY A — three tries, each a HELD RUN)
+  glow: () => lazyImport(import('../games/glow/daily-run.js'), '../games/glow/daily-run.js', import.meta.url),   // (GLOW WORDS DAILY B — ONE RUN, 80 s, the server judges every word)
+  sideways: () => lazyImport(import('../games/sideways/daily-run.js'), '../games/sideways/daily-run.js', import.meta.url) };   // (THE SIDEWAYS DAILY A — three tries, each a HELD TRY on one proof node)
 function openRun(id) {
   globalThis.__nsHandoff = { at: performance.now(), why: `daily ${id}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: the run's modules load over the city — core/handoff.js)
   try { const f = globalThis.__nsKeyPopAside; if (typeof f === 'function') f(); } catch { /* fine */ }   // (THE LID PASS: SAVE YOUR KEY never over a run's play — it waits)
@@ -682,7 +682,7 @@ function openRun(id) {
     // (DAILY B — a daily with its OWN run module (DAILY_RUNS — JAYWALK's tries) loads it, never the room cartridge: nothing of the daily
     //  lands in that game's preload graph / its budget)
     if (DAILY_RUNS[id]) mod = await DAILY_RUNS[id]();
-    else { const reg = await lazyImport(import('../games/registry.js'), '../games/registry.js'); mod = await reg.loadGame(id); }
+    else { const reg = await lazyImport(import('../games/registry.js'), '../games/registry.js', import.meta.url); mod = await reg.loadGame(id); }
     if (gone) return;
     const t = todayNow() || (await loadToday());
     if (gone) return;
@@ -696,7 +696,7 @@ function openRun(id) {
   /** the hint has gone (the first number landed) → seen once per player (the server keeps it on the profile) */
   function hintSeen() {
     markLesson(id);
-    lazyImport(import('../profile/api.js'), '../profile/api.js').then(a => a.api('daily', { action: 'lesson', game: id })).catch(() => {});
+    lazyImport(import('../profile/api.js'), '../profile/api.js', import.meta.url).then(a => a.api('daily', { action: 'lesson', game: id })).catch(() => {});
   }
   function mount(hint = null) {
     clear(stage);

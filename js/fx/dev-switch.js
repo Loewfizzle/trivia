@@ -104,7 +104,7 @@ const airSign = (bw, bh) => { const k = `${bw.toFixed(1)}:${bh.toFixed(1)}`; let
 
 /** the beat's phase now (0..1 through a beat) — the song's grid when one is playing, a steady 112 bpm else */
 function beatPhase(t) {
-  const B = city('beat', () => lazyImport(import('../audio/beat.js'), '../audio/beat.js'));
+  const B = city('beat', () => lazyImport(import('../audio/beat.js'), '../audio/beat.js', import.meta.url));
   try {
     const s = B && B.beatSource ? B.beatSource() : null;
     if (s && s.bpm > 0) { const p = 60 / (s.grid ? s.grid.bpm : s.bpm); return fract((s.pos - ((s.grid && s.grid.t0) || 0)) / p); }

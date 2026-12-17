@@ -72,7 +72,7 @@ test('REGISTERED — PLAYABLE (THE GO-LIVE, Nov 28 — was F4A\'s hidden `previe
   const idx = read('js/games/freefall/index.js');
   assert.match(idx, /export const livePaths = g => \(\{ runs: `ff\/\$\{g\.matchId\}` \}\);/);
   assert.match(idx, /if \(n < 1 \|\| n > MATCH_MAX\) return null;/, 'F4B: one player = the solo run · 2 … 8 = THE MATCH (the console gate says WHO may start it)');
-  assert.match(idx, /lazyView\(\(\) => lazyImport\(import\('\.\/view\.js'\), '\.\/view\.js'\), \['kit', 'freefall-play'\]/, 'the SAME stage + sheet as the test page');
+  assert.match(idx, /lazyView\(\(\) => lazyImport\(import\('\.\/view\.js'\), '\.\/view\.js'(?:, import\.meta\.url)?\), \['kit', 'freefall-play'\]/, 'the SAME stage + sheet as the test page');
   assert.match(idx, /export const soloAgain = /); assert.match(idx, /export \{ finalScene \} from '\.\/final\.js';/);
   assert.match(read('js/config.js'), /id: 'freefall'[^\n]*playable: true, live: '2026-11-28' \}/, 'PLAYABLE since its go-live pass');
 });

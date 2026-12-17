@@ -22,16 +22,16 @@ export async function saveYou(patch) {
   const q = { ...(loadProfile() || {}), ...patch };
   saveProfile(q);
   sfx('lock');
-  if (state.code) lazyImport(import('../room.js'), '../room.js').then(m => m.updateMyProfile(q)).catch(() => {});
+  if (state.code) lazyImport(import('../room.js'), '../room.js', import.meta.url).then(m => m.updateMyProfile(q)).catch(() => {});
   try { window.dispatchEvent(new CustomEvent('ns:you', { detail: { ...patch } })); } catch { /* fine */ }
-  try { const m = await lazyImport(import('./me.js'), './me.js'); await m.syncMe(); } catch { /* the server catches up on the next visit */ }
+  try { const m = await lazyImport(import('./me.js'), './me.js', import.meta.url); await m.syncMe(); } catch { /* the server catches up on the next visit */ }
   return q;
 }
 
 /** THE SPEED PASS — ONE EDITOR, THE NAME + THE COLOUR (the owner, Nov 4 6:25 pm FINAL): CUSTOMIZE's one EDIT USERNAME row opens this sheet —
  *  the name field, the colour swatches under it, SAVE (only what changed is saved) → onDone({ name, color }, done) */
 export async function openYouEditor(onDone) {
-  const { openPfSheet } = await lazyImport(import('./sheets.js'), './sheets.js');
+  const { openPfSheet } = await lazyImport(import('./sheets.js'), './sheets.js', import.meta.url);
   const q = loadProfile() || {};
   let pick = q.color, s = null;
   const input = h('input.input.input-name.pf-name-in', { type: 'text', maxLength: NAME_MAX, value: q.name || '', autocomplete: 'nickname', autocapitalize: 'off', spellcheck: false, 'aria-label': 'Your username' });

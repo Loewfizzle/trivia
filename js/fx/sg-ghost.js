@@ -47,7 +47,7 @@ function art(G, k, dpr) {
 export default {
   id: 'sg-ghost', tier: 'legendary', bleed: 10, stillT: 2.6, startT: 4.7,
   draw(c, s, t, Q) {
-    const G = city('ghostship', () => lazyImport(import('../screens/harbor/ghostship.js'), '../screens/harbor/ghostship.js'));
+    const G = city('ghostship', () => lazyImport(import('../screens/harbor/ghostship.js'), '../screens/harbor/ghostship.js', import.meta.url));
     if (!G) return false;   // (the ship on its way: the strip keeps its still)
     const S = stage(s), { w, h, full } = S, dpr = bakeDpr(Q), still = Q.still, rad = s.opts.radius || 12, tt = still ? 2.6 : t;
     c.save(); rrect(c, 0, 0, w, h, rad); c.clip();

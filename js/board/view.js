@@ -292,7 +292,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
     ];
     // (FRIENDS A — ADD FRIEND on THE BOARD: the row's ⋯ = that player — ADD FRIEND (in the app, signed in; never on the public /board), then REPORT)
     const fr = h('div.bd-rep-fr');
-    if (!pub) lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js').then(F => { if (els.rep) fr.replaceChildren(F.friendButton({ b: def.id, bid: r.id }, { name: r.n })); }).catch(() => {});
+    if (!pub) lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url).then(F => { if (els.rep) fr.replaceChildren(F.friendButton({ b: def.id, bid: r.id }, { name: r.n })); }).catch(() => {});
     els.rep = openSheet({ title: pub ? 'REPORT' : String(r.n || '').toUpperCase(), kicker: `${els.label.textContent} · #${r.rank}`, cls: 'bd-rep', label: `${r.n}`, onClose: () => { els.rep = null; }, body: [
       h('div.bd-rep-who', avatar(r.a, r.c, 30), h('b', r.n)),
       fr,
@@ -363,16 +363,16 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
   const keepRace = w => { try { const m = me(); localStorage.setItem(RKEY, JSON.stringify({ pid: (m && m.pid) || null, w })); } catch { /* private mode */ } };
   /** the public answer, YOUR row lit by your board id (the public rows carry no `me`) */
   const markBid = w => { const bid = myBid(); if (bid && w) { for (const r of (w.race && w.race.rows) || []) if (r.id === bid) r.me = 1; if (w.champ && w.champ.id === bid) w.champ.me = 1; } return w; };
-  const publicRace = () => lazyImport(import('../profile/api.js'), '../profile/api.js').then(A => A.raceBoard()).then(markBid);
+  const publicRace = () => lazyImport(import('../profile/api.js'), '../profile/api.js', import.meta.url).then(A => A.raceBoard()).then(markBid);
   function raceKit() {
     if (race) return Promise.resolve(race);
-    if (!raceP) raceP = lazyImport(import('../daily/week-tab.js'), '../daily/week-tab.js').then(async M => {
+    if (!raceP) raceP = lazyImport(import('../daily/week-tab.js'), '../daily/week-tab.js', import.meta.url).then(async M => {
       await M.weekSheet();
       const m0 = me();
       race = M.createWeek({
         raceOnly: true, help: true,
         points: () => !pub && !!(me() && me().pid),   // (THE PLAYERS' PASS — THE POINTS BREAKDOWN: a RACE row → the sheet; /board (no sign-in) + no profile: none)
-        fetch: pub || !(m0 && m0.pid) ? publicRace : () => lazyImport(import('../profile/api.js'), '../profile/api.js').then(A => A.api('daily', { action: 'week' })).catch(() => publicRace()),
+        fetch: pub || !(m0 && m0.pid) ? publicRace : () => lazyImport(import('../profile/api.js'), '../profile/api.js', import.meta.url).then(A => A.api('daily', { action: 'week' })).catch(() => publicRace()),
         inkVars: () => ({}), resultEl: () => null,
         opener: (target, name) => (pub || !onPlayer ? {} : { role: 'button', tabindex: '0', 'data-press': true, 'aria-label': `${String(name || '').toUpperCase()} — their card`, onclick: () => { boardSfx('tab'); onPlayer(target); } }),
         upd: (on, failed) => (on ? h('span.dy-upd', ' · UPDATING…') : failed ? h('span.dy-upd.is-failed', ' · COULDN’T UPDATE') : null),
@@ -409,7 +409,7 @@ export function createBoardView({ mode = 'app', me = () => null, ranks = null, o
     dropSurface();
     const [t, line] = emptyOf(def, S.period);
     const mark = h('span.bd-empty-mark');
-    lazyImport(import('../vault/emblem-art.js'), '../vault/emblem-art.js').then(E => mark.replaceChildren(E.emblemEl({ avatar: 'crown', color: 'yellow', mode: 'quiet', size: 84 }))).catch(() => mark.replaceChildren(emblem(0, 46, { mini: false })));
+    lazyImport(import('../vault/emblem-art.js'), '../vault/emblem-art.js', import.meta.url).then(E => mark.replaceChildren(E.emblemEl({ avatar: 'crown', color: 'yellow', mode: 'quiet', size: 84 }))).catch(() => mark.replaceChildren(emblem(0, 46, { mini: false })));
     els.rows = h('ol.bd-rows', h('li.bd-empty', mark, h('b', t), line ? h('span', line) : null));
     els.scroll.replaceChildren(els.rows);
   }

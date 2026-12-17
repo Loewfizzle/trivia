@@ -30,7 +30,7 @@ export function createChampShow(C) {
   let run = null, fw = [], lookAt = -1e9, forcedEnd = -1e9, why = '', asked = false;
   let tried = false, heldAt = 0, heldWhy = '', lastStop = '', lastRec = null, askN = 0, askAt = performance.now(), broke = 0, shown = '';      // (tried: this visit's show ended before its name — the next visit tries again)
   const counted = new Set();
-  const count = kind => { if (!kind || counted.has(kind)) return; counted.add(kind); lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.countQuiet && m.countQuiet(kind)).catch(() => {}); };
+  const count = kind => { if (!kind || counted.has(kind)) return; counted.add(kind); lazyImport(import('../../errlog.js'), '../../errlog.js', import.meta.url).then(m => m.countQuiet && m.countQuiet(kind)).catch(() => {}); };
   const goneHeld = () => { if (heldWhy && !run) count(heldKind(heldWhy)); };
   const onVis = () => { if (document.visibilityState === 'hidden') { goneHeld(); if (run) run.away = true; } else { tried = false; heldWhy = ''; askN = 0; askAt = performance.now(); if (run) run.away = false; } };
   const onClear = () => { mem = null; try { localStorage.removeItem(SEEN_KEY); } catch { /* nothing kept */ } tried = false; counted.clear(); lastStop = ''; why = ''; };
@@ -129,7 +129,7 @@ export function createChampShow(C) {
     if (broke > 2) return;
     try { tick0(); } catch (e) {
       broke++; const R = run; run = null; tried = true; lastStop = why = 'error'; count(stopKind('error')); try { if (R) dim(false); } catch { /* the sign's own */ }
-      lazyImport(import('../../errlog.js'), '../../errlog.js').then(m => m.reportError(e, 'THE CHAMPION’S ANNOUNCEMENT')).catch(() => {});
+      lazyImport(import('../../errlog.js'), '../../errlog.js', import.meta.url).then(m => m.reportError(e, 'THE CHAMPION’S ANNOUNCEMENT')).catch(() => {});
     }
   }
   function tick0() {

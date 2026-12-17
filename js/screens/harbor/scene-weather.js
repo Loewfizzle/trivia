@@ -67,7 +67,7 @@ export function createSceneWeather(C) {
   const extrasT = setTimeout(() => {
     // (Part 6a: the planes + the birds are the Harbor's own now — screens/harbor/skyfx.js; the district's aircraft + wildlife
     // modules are no longer loaded here)
-    Promise.all([lazyImport(import('./weather-fx.js'), './weather-fx.js'), lazyImport(import('./frost.js'), './frost.js')]).then(([a, f]) => {
+    Promise.all([lazyImport(import('./weather-fx.js'), './weather-fx.js', import.meta.url), lazyImport(import('./frost.js'), './frost.js', import.meta.url)]).then(([a, f]) => {
       if (C.destroyed) return;
       C.wfx = a.createWeatherFx({ onFlash: ev => { if (C.S.onFlash) C.S.onFlash(ev); } }); C.frost = f.createFrost({ bold: true });
       C.wfx.resize(C.W, C.H, C.HZ);

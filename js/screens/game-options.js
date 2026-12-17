@@ -68,7 +68,7 @@ function saidNothing(before) { const now = msgNow(); if (!now || now === before)
 export async function quickStart(g, { meta = null } = {}) {
   const mod = metaOf(g.id) || await loadGame(g.id).catch(() => null);
   if (!mod) { toast('Couldn’t load the game — try again', 'warn'); return false; }
-  lazyImport(import('../games/preload.js'), '../games/preload.js').then(P => P.wireGame(g.id)).catch(() => {});
+  lazyImport(import('../games/preload.js'), '../games/preload.js', import.meta.url).then(P => P.wireGame(g.id)).catch(() => {});
   preloadSheets(g.id);
   const min = minPlayersOf(mod, MIN_PLAYERS);
   if (onlineCount() < min) { toast(`NEED ${min}+ CONNECTED PLAYERS`, 'err'); return false; }
@@ -82,7 +82,7 @@ export function openGameOptions(g, { meta = null, onClose = null } = {}) {
   // (HE8 — a game with no thin meta at boot (HOLD'EM, the owner's TEST): its cartridge first — it carries the same options)
   if (!metaOf(g.id)) { loadGame(g.id).then(m => { if (m) openGameOptions(g, { meta, onClose }); else toast('Couldn’t load the game — try again', 'warn'); }, () => toast('Couldn’t load the game — try again', 'warn')); return; }
   const mod = metaOf(g.id);   // (SHELL 2.0 B1 — THE THIN META: the sheet reads it; the cartridge starts loading now, so INITIATE is quick)
-  lazyImport(import('../games/preload.js'), '../games/preload.js').then(P => P.wireGame(g.id)).catch(() => {});   // (FRIENDS C: the whole graph at once)
+  lazyImport(import('../games/preload.js'), '../games/preload.js', import.meta.url).then(P => P.wireGame(g.id)).catch(() => {});   // (FRIENDS C: the whole graph at once)
   loadGame(g.id).catch(() => {});
   prefetch(mod.MUSIC);
   preloadSheets(g.id);   // its screen's stylesheets, so the match starts styled at once

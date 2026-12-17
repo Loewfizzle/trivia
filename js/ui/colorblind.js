@@ -18,7 +18,7 @@ export function installColorBlind() {
     was = now;
     try { localStorage.setItem(SET_KEY, '1'); } catch { /* fine */ }
     // (on the profile too — quietly: no profile / /api down = this device only)
-    if (loadMe()) lazyImport(import('../profile/api.js'), '../profile/api.js').then(a => a.api('profile', { action: 'prefs', cb: now })).catch(() => {});
+    if (loadMe()) lazyImport(import('../profile/api.js'), '../profile/api.js', import.meta.url).then(a => a.api('profile', { action: 'prefs', cb: now })).catch(() => {});
   });
 }
 /** the profile's copy (fetchMe's priv.cb) → this device, unless this device chose for itself */

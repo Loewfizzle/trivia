@@ -68,7 +68,7 @@ test('THE SHARE SENDS ONLY THE LINK: the dailies\' sender (the link alone when t
   assert.match(d, /if \(L && !L\.tried\) \{   \/\/ \(the first SHARE: the card goes up now — once\)/, '… it goes up at the first SHARE, ONCE');
   assert.match(d, /if \(!tapStillLive\(t0\)\) return 'ready';/, '… a spent tap → ready (the next tap shares inside its own gesture)');
   assert.match(read('js/ui/final.js'), /else if \(how === 'ready'\) share\.classList\.add\('is-ready'\);/, 'the console\'s SHARE: PREPARING… → SHARE (lit)');
-  assert.match(v, /lazyImport\(import\('\.\/share\.js'\), '\.\/share\.js'\)\.then\(m => m\.warmShare\(game, state\)\)/, 'THE CARD IS BUILT BEFORE THE TAP: the end screen warms it (solo + match)');
+  assert.match(v, /lazyImport\(import\('\.\/share\.js'\), '\.\/share\.js'(?:, import\.meta\.url)?\)\.then\(m => m\.warmShare\(game, state\)\)/, 'THE CARD IS BUILT BEFORE THE TAP: the end screen warms it (solo + match)');
   assert.match(s, /kept\.pid === pid && kept\.h === h/, 'the same picture again shares the remembered link — nothing uploaded');
   // the kit: a cartridge's own middle box + no result line when the card has none (PRISM DROP + OVERCLOCK unchanged)
   assert.match(k, /export function drawRunCard\(card, drawMiddle = null, o = \{\}\)/); assert.match(k, /const box = o\.box \|\| \{ x: 140, y: 360, w: W - 280, h: 690 \};/); assert.match(k, /if \(card\.result\) \{/);

@@ -134,7 +134,7 @@ test('THE CONTROLLER MARK = ONE LIGHT BLUE (the owner, Dec 2): the rows, the leg
 test('ONE THING AT A TIME only where it pays: the scene makes the line serial on the lowest tier / a weak device (kept in step a frame); the season\'s big pieces first in line', () => {
   const sc = src('js/screens/harbor/scene.js'), hol = src('js/screens/harbor/scene-holiday.js'), tu = src('js/screens/harbor/turns.js');
   assert.equal((sc.match(/turnsSerial\(weak \|\| tier === 0\);/g) || []).length, 2, 'at the start + every frame');
-  assert.match(tu, /if \(!H\.serial\) \{/, 'a strong phone: every piece at once');
+  assert.match(tu, /if \(!H\.serial\) (\{|return )/, 'a strong phone: every piece at once');
   assert.match(tu, /requestIdleCallback\(\(\) => cb\(\), \{ timeout: 120 \}\)/, '≤ 120 ms of waiting for an idle moment (a city is never idle)');
   assert.match(hol, /turn\(n, \(\) => \(C\.destroyed \? null : f\(\)\), \{ first: true \}\)/, 'the Christmas modules first in line');
 });

@@ -51,5 +51,5 @@ test('the wiring: the server once a streak day → progress/gameOrder, served in
   assert.match(act, /ref\('progress\/gameOrder'\)\.set\(\{ day, order, at: now \}\)/);
   assert.match(adm, /return \{ live: [^\n]*, radio, order, at: now \};/, 'in the cached city feed — no new poll');
   assert.match(readFileSync('js/screens/harbor/remote.js', 'utf8'), /localStorage\.setItem\('nd:gorder', JSON\.stringify\(j\.order\)\)/);
-  for (const f of ['js/screens/title-taps.js', 'js/screens/room-city.js']) assert.match(readFileSync(f, 'utf8'), /lazyImport\(import\('\.\.\/core\/game-order\.js'\), '\.\.\/core\/game-order\.js'\)/, `${f}: lazy`);
+  for (const f of ['js/screens/title-taps.js', 'js/screens/room-city.js']) assert.match(readFileSync(f, 'utf8'), /lazyImport\(import\('\.\.\/core\/game-order\.js'\), '\.\.\/core\/game-order\.js'(?:, import\.meta\.url)?\)/, `${f}: lazy`);
 });

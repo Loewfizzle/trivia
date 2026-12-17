@@ -33,8 +33,8 @@ export function stripKit() {
   if (kitP) return kitP;
   kitP = (async () => {
     const [V, { FX }, { cardVars }, { approvedIds }, { createSurface }, { isOneOfOne }, { liveList }] = await Promise.all([
-      lazyImport(import('../vault/strip.js'), '../vault/strip.js'), lazyImport(import('../fx/index.js'), '../fx/index.js'), lazyImport(import('../progress/look.js'), '../progress/look.js'), lazyImport(import('../vault/approved.js'), '../vault/approved.js'), lazyImport(import('../fx/renderer.js'), '../fx/renderer.js'),
-      lazyImport(import('../core/dev-cards.js'), '../core/dev-cards.js'), lazyImport(import('./live-lane.js'), './live-lane.js')]);
+      lazyImport(import('../vault/strip.js'), '../vault/strip.js', import.meta.url), lazyImport(import('../fx/index.js'), '../fx/index.js', import.meta.url), lazyImport(import('../progress/look.js'), '../progress/look.js', import.meta.url), lazyImport(import('../vault/approved.js'), '../vault/approved.js', import.meta.url), lazyImport(import('../fx/renderer.js'), '../fx/renderer.js', import.meta.url),
+      lazyImport(import('../core/dev-cards.js'), '../core/dev-cards.js', import.meta.url), lazyImport(import('./live-lane.js'), './live-lane.js', import.meta.url)]);
     V.vaultSheet();
     let approved = new Set();
     try { approved = new Set((await approvedIds()) || []); } catch { /* the plain colours */ }
@@ -57,7 +57,7 @@ export function stripFor(K, pub, p = {}) {
   const champ = champOf(pub);
   const el = K.V.stripEl({ champ, crowns: crownsOf(pub), card: real ? card : null, tier, plain: real ? null : K.cardVars(card), name: String((pub && pub.n) || p.name || '').toUpperCase(),
     lv, emblem: pub && pub.es, avatar: p.avatar || (pub && pub.a), color: p.color || (pub && pub.c), tube: pub && pub.tb, glow: pub && pub.g, no: pub ? memberLabel(pub.mn) : null });
-  if (K.isOneOfOne(card) && real) lazyImport(import('../vault/dress.js'), '../vault/dress.js').then(m => m.oneOfOne(el)).catch(() => {});
+  if (K.isOneOfOne(card) && real) lazyImport(import('../vault/dress.js'), '../vault/dress.js', import.meta.url).then(m => m.oneOfOne(el)).catch(() => {});
   return { el, card, real, champ };
 }
 /** the card's motion on a shared surface — its effect, CALM, the strip's corner radius; a plain / still card adds nothing → the slot | null */

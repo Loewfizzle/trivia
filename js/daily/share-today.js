@@ -26,23 +26,23 @@ const FONT_U = '"Chakra Petch", system-ui, sans-serif';
 export const HEAD = Object.freeze({ bare: 160, streak: 248 });
 /** the dailies whose OWN share card can paint a section: the module + its inputs from the server's share data */
 const SECTIONS = {
-  password: { load: () => Promise.all([lazyImport(import('../games/password/share.js'), '../games/password/share.js'), lazyImport(import('../games/password/logic.js'), '../games/password/logic.js')]).then(([S, G]) => ({ S, input: s => ({ run: G.runFromShare(s) }), ok: s => !!G.runFromShare(s) })) },
-  coastclear: { load: () => lazyImport(import('../games/coastclear/share.js'), '../games/coastclear/share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s })) },
+  password: { load: () => Promise.all([lazyImport(import('../games/password/share.js'), '../games/password/share.js', import.meta.url), lazyImport(import('../games/password/logic.js'), '../games/password/logic.js', import.meta.url)]).then(([S, G]) => ({ S, input: s => ({ run: G.runFromShare(s) }), ok: s => !!G.runFromShare(s) })) },
+  coastclear: { load: () => lazyImport(import('../games/coastclear/share.js'), '../games/coastclear/share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s })) },
   // THE DROP B: its card / section from the server's spoiler-free inputs (the time, the lines, the final board with every junk row SOLID —
   // api/_lib/drop.js#share) + PRISM DROP's board module (its mini — the tubes by night, the crayon by day)
-  drop: { load: () => Promise.all([lazyImport(import('../games/drop/share.js'), '../games/drop/share.js'), lazyImport(import('../games/prism/board.js'), '../games/prism/board.js')])
+  drop: { load: () => Promise.all([lazyImport(import('../games/drop/share.js'), '../games/drop/share.js', import.meta.url), lazyImport(import('../games/prism/board.js'), '../games/prism/board.js', import.meta.url)])
     .then(([S, B]) => ({ S, input: s => ({ inputs: s, P: B }), ok: s => !!s && Number.isFinite(Number(s.t)) })) },
   // DAILY B — JAYWALK: its tries as three bars (js/games/jaywalk/daily-share.js — the server's spoiler-free inputs: never the course)
-  jaywalk: { load: () => lazyImport(import('../games/jaywalk/daily-share.js'), '../games/jaywalk/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.t) })) },
+  jaywalk: { load: () => lazyImport(import('../games/jaywalk/daily-share.js'), '../games/jaywalk/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.t) })) },
   // HIGH RISE DAILY B — HIGH RISE: the player's tower (js/games/highrise/daily-share.js — the server's spoiler-free inputs: never the seed); its
   // own card = THE POSTER + the DAILY · ONE SHOT tag
-  highrise: { load: () => lazyImport(import('../games/highrise/daily-share.js'), '../games/highrise/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.f)) && Array.isArray(s.w) })) },
+  highrise: { load: () => lazyImport(import('../games/highrise/daily-share.js'), '../games/highrise/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.f)) && Array.isArray(s.w) })) },
   // FREEFALL DAILY B — FREEFALL: its tries as three depth bars (js/games/freefall/daily-share.js — the server's spoiler-free inputs: never the tower)
-  freefall: { load: () => lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.t) })) },
+  freefall: { load: () => lazyImport(import('../games/freefall/daily-share.js'), '../games/freefall/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.t) })) },
   // GLOW WORDS DAILY B — the word lengths as five bars (js/games/glow/daily-share.js — the server's spoiler-free inputs: never the grid, never a word)
-  glow: { load: () => lazyImport(import('../games/glow/daily-share.js'), '../games/glow/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.p)) })) },
+  glow: { load: () => lazyImport(import('../games/glow/daily-share.js'), '../games/glow/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.p)) })) },
   // SIDEWAYS DAILY B — the day's best try: its corners, ONE stat line, THE CHEVRONS (js/games/sideways/daily-share.js — the server's judged tries: never the course)
-  sideways: { load: () => lazyImport(import('../games/sideways/daily-share.js'), '../games/sideways/daily-share.js').then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.c) })) },
+  sideways: { load: () => lazyImport(import('../games/sideways/daily-share.js'), '../games/sideways/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.c) })) },
 };
 
 // ---- HIGH RISE DAILY B — THE BIG FIVE (the owner, Nov 21): 5 OR MORE dailies FINISHED → TEXT ONLY. Each section = the NAME in its TICKET's ink
@@ -67,7 +67,7 @@ function fiveOf(sec, M, share, today, lineOf) {
 /** the streak flame (js/progress/flame-art.js — the one flame everywhere) as a bitmap */
 async function flameImage(state, w, look = 'night') {
   try {
-    const { flameSvg } = await lazyImport(import('../progress/flame-art.js'), '../progress/flame-art.js');
+    const { flameSvg } = await lazyImport(import('../progress/flame-art.js'), '../progress/flame-art.js', import.meta.url);
     const s = new XMLSerializer().serializeToString(flameSvg(state, w, { glow: look !== 'day' }));   // (PFIX-3 — N7: by day no night glow)
     return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`; });
   } catch { return null; }
@@ -180,7 +180,7 @@ export function prepToday(today, lineOf, { streak = 0, look, pid = null } = {}) 
   return prepShare(async () => {
     const line = shareTodayLine(today, (id, s) => String(lineOf(id, s)).toLowerCase());
     let share = {};
-    try { const { dailyShare } = await lazyImport(import('./contract.js'), './contract.js'); const r = await dailyShare(); share = (r && r.day === today.day && r.share) || {}; } catch { /* the sections fall back to the result lines */ }
+    try { const { dailyShare } = await lazyImport(import('./contract.js'), './contract.js', import.meta.url); const r = await dailyShare(); share = (r && r.day === today.day && r.share) || {}; } catch { /* the sections fall back to the result lines */ }
     // (CITY E — THE TAPPABLE SHARE CARD: the card's half-size PNG goes to the server while the screen opens; the tap then shares the LINK — its
     //  preview IS this card. The dailies it names = the ones this player finished today (the server checks each has its judged result))
     const games = list(today).filter(d => today.mine && today.mine[d.id] != null).map(d => d.id);
@@ -188,12 +188,12 @@ export function prepToday(today, lineOf, { streak = 0, look, pid = null } = {}) 
     //  the remembered link; nothing goes up)
     const upload = games.length ? async png0 => {
       // (HIGH RISE DAILY B — HIGH RISE alone = THE POSTER: a photo-like picture — fitted under the server's cap as its run card is: kit/share-run.js#fitPng)
-      const png = await lazyImport(import('../games/kit/share-run.js'), '../games/kit/share-run.js').then(K => K.fitPng(png0)).catch(() => png0) || png0;
+      const png = await lazyImport(import('../games/kit/share-run.js'), '../games/kit/share-run.js', import.meta.url).then(K => K.fitPng(png0)).catch(() => png0) || png0;
       const h = await blobHash(png).catch(() => '');
       const who = { pid: pid || '', day: today.day, h };
       const kept = h ? rememberedLink(keptLink(), who) : '';
       if (kept) return kept;
-      const { dailyShareCard } = await lazyImport(import('./contract.js'), './contract.js');
+      const { dailyShareCard } = await lazyImport(import('./contract.js'), './contract.js', import.meta.url);
       const r = await dailyShareCard(today.day, games, await base64Of(png));
       const url = r && r.path ? new URL(r.path, location.origin).href : '';
       if (url && h) keepLink({ ...who, url });

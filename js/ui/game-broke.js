@@ -6,7 +6,7 @@ import { lazyImport } from './lazy-import.js';   // (the shell + the store lazil
 export function brokeCard(el, t, p) {
   const P = globalThis.__nsPlayNow, solo = !!(P && typeof P.isSolo === 'function' && P.isSolo());
   el.replaceChildren(h('div.gk-broke', { role: 'alert' }, h('b.gk-broke-t', t), p ? h('p.gk-broke-p', p) : null));
-  Promise.all([lazyImport(import('./components.js'), './components.js'), lazyImport(import('../store.js'), '../store.js')]).then(([{ tubeButton }, { state, setState }]) => {
+  Promise.all([lazyImport(import('./components.js'), './components.js', import.meta.url), lazyImport(import('../store.js'), '../store.js', import.meta.url)]).then(([{ tubeButton }, { state, setState }]) => {
     const out = () => {
       if (solo) { Promise.resolve(P.leave()).catch(() => {}); return; }
       if (state.game && state.game.matchId) setState({ quit: state.game.matchId });

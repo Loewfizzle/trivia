@@ -23,7 +23,7 @@ test('CITY I: no module anywhere imports help.js statically — only help-open.j
   walk(new URL('js', ROOT).pathname.replace(/^\/(\w:)/, '$1'));
   assert.deepEqual(bad, [], `a static import of help.js: ${bad.join(', ')}`);
   const op = read('js/ui/help-open.js');
-  assert.match(op, /lazyImport\(import\('\.\/help\.js'\), '\.\/help\.js'\)/, 'the opener loads help.js through THE SKEW WRAPPER');
+  assert.match(op, /lazyImport\(import\('\.\/help\.js'\), '\.\/help\.js'(?:, import\.meta\.url)?\)/, 'the opener loads help.js through THE SKEW WRAPPER');
   assert.match(op, /TAP TO RETRY/, 'a failed load shows TAP TO RETRY');
   assert.match(op, /reportError\(/, '…and is reported');
   assert.match(read('js/screens/title.js'), /warmHelpSoon\(/, 'the title pre-warms it after the reveal');

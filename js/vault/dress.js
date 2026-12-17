@@ -117,7 +117,7 @@ export function openDress(data, o = {}) {
   const pinSurf = tracked(pin, 'dress-pin');
   const paintPin = () => { pinSurf.clear(); pinBox.replaceChildren(wornStrip(pinSurf, W, who, approved)); pin.dataset.card = W.card; };
   // (THE XP SCREEN + THE RACE — WHERE IT CAME FROM: a full card opened from here carries HOW YOU GOT IT · HOW RARE under it — `foot`)
-  const full = id => { const w = { ...who, shape: W.shape, tube: W.tube, glow: W.glow, foot: sourcePanel(id) || '' }; return o.view ? o.view(id, w) : lazyImport(import('./full.js'), './full.js').then(m => m.openFullCard(id, w)); };
+  const full = id => { const w = { ...who, shape: W.shape, tube: W.tube, glow: W.glow, foot: sourcePanel(id) || '' }; return o.view ? o.view(id, w) : lazyImport(import('./full.js'), './full.js', import.meta.url).then(m => m.openFullCard(id, w)); };
   const view = () => full(W.card);
 
   // the tabs + the grid (one surface for the tiles, inside the scrolling list)

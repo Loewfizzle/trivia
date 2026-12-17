@@ -615,7 +615,7 @@ function sendLeave() {
   let e = null;
   try { e = JSON.parse(localStorage.getItem(LEAVE_REC_KEY) || 'null'); } catch { e = null; }
   if (!e || !Array.isArray(e.sig) || !e.left) return;
-  return lazyImport(import('./leave-text.js'), './leave-text.js').then(T => {
+  return lazyImport(import('./leave-text.js'), './leave-text.js', import.meta.url).then(T => {
     lastLeave = { why: `leave@${e.at}`, text: T.leaveReportText(e) };
     if (!reportable()) return;                               // (kept for later)
     try { localStorage.removeItem(LEAVE_REC_KEY); } catch { /* fine */ }
@@ -649,7 +649,7 @@ export function cutReportText(t) {
 //  &debug=1; every other phone's leave / cut is COUNTED (errlog.js#countQuiet 'snd' — one number in /admin's errors, never a row))
 const reportable = () => { try { return document.body.classList.contains('rd-owner') || /[?&]debug=1(?:&|$)/.test(location.search); } catch { return false; } };
 let quietSaid = false;
-function quietAudio() { if (quietSaid) return; quietSaid = true; lazyImport(import('../errlog.js'), '../errlog.js').then(m => { if (typeof m.countQuiet === 'function') m.countQuiet('snd'); }).catch(() => {}); }
+function quietAudio() { if (quietSaid) return; quietSaid = true; lazyImport(import('../errlog.js'), '../errlog.js', import.meta.url).then(m => { if (typeof m.countQuiet === 'function') m.countQuiet('snd'); }).catch(() => {}); }
 function report(row, kind = 'audio') {
   if (row && !reportable()) { quietAudio(); return; }
   if (!row || cutSent.has(row.why) || !reportable()) return;

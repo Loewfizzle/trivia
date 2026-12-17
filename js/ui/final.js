@@ -55,7 +55,7 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
   // (THE CONSOLE FIX: `game` = the match as the game scored it on this phone — a podium that waited for a live run reads the nodes, never an …
   const g = game || state.game;
   if (state.code && g && g.matchId && g.participants && g.participants[me]) {
-    lazyImport(import('../profile/callouts.js'), '../profile/callouts.js').then(m => { if (gone) return; rc = m.attachCallouts(state.code, g); rcSlot.append(rc.el); if (rc.foot) xpFoot.append(rc.foot); }).catch(() => {});
+    lazyImport(import('../profile/callouts.js'), '../profile/callouts.js', import.meta.url).then(m => { if (gone) return; rc = m.attachCallouts(state.code, g); rcSlot.append(rc.el); if (rc.foot) xpFoot.append(rc.foot); }).catch(() => {});
   }
   // THE BODY: the game's own scene (finalScene) — or the console's podium
   const mod = g && metaOf(g.id);   // (the cartridge — loaded: its match just ended here)
@@ -72,7 +72,7 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
   const ebCfg = mod && mod.END_BOARD, ebThis = (() => { try { return !!ebCfg && (typeof ebCfg.on !== 'function' || !!ebCfg.on(g)) && (ebSolo || ebCfg.match !== false); } catch { return false; } })();
   const eb = ebThis && g && (!ebSolo || (g.participants || {})[me]) ? h('div.final-eb') : null;
   let ebH = null;
-  if (eb) lazyImport(import('./end-board.js'), './end-board.js').then(m => { if (!gone) ebH = m.mountEndBoard(eb, mod.END_BOARD, { rows, players, me, solo: ebSolo, pubOf }); }).catch(() => eb.remove());
+  if (eb) lazyImport(import('./end-board.js'), './end-board.js', import.meta.url).then(m => { if (!gone) ebH = m.mountEndBoard(eb, mod.END_BOARD, { rows, players, me, solo: ebSolo, pubOf }); }).catch(() => eb.remove());
   const podium = h('div.podium');
   const places = [rows[1], rows[0], rows[2]];
   const delays = { 1: 2400, 2: 1300, 3: 500 };
@@ -85,8 +85,8 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
     const pub = place === 1 ? pubOf(p) : null, cd = pub && pub.cd;
     // (FRIENDS A — tap ANY other player on the podium → their card with ADD FRIEND under it; your own winner's card as before)
     const other = r.uid !== state.uid && p.pid;
-    const openCard = other ? () => lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js').then(F => F.openTheirCard({ pid: p.pid, name: p.name, color: p.color, avatar: p.avatar, pub: pubOf(p) })).catch(() => {})
-      : cd ? () => Promise.all([lazyImport(import('../vault/full.js'), '../vault/full.js'), lazyImport(import('../core/member.js'), '../core/member.js')]).then(([F, Mb]) => F.openFullCard(cd, { name: p.name, lv: pub.x != null ? levelOf(pub.x) : 1, avatar: p.avatar, color: p.color, at: pub.at, no: Mb.memberLabel(pub.mn), pub })).catch(() => {}) : null;   // (THE TWO MORE GIFTS PASS: + MEMBER Nº)
+    const openCard = other ? () => lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url).then(F => F.openTheirCard({ pid: p.pid, name: p.name, color: p.color, avatar: p.avatar, pub: pubOf(p) })).catch(() => {})
+      : cd ? () => Promise.all([lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url), lazyImport(import('../core/member.js'), '../core/member.js', import.meta.url)]).then(([F, Mb]) => F.openFullCard(cd, { name: p.name, lv: pub.x != null ? levelOf(pub.x) : 1, avatar: p.avatar, color: p.color, at: pub.at, no: Mb.memberLabel(pub.mn), pub })).catch(() => {}) : null;   // (THE TWO MORE GIFTS PASS: + MEMBER Nº)
     podium.append(h(`div.pod.pod-${place}`, { style: { '--c': colorHex(p.color), '--d': `${delays[place]}ms` } },
       h('div.pod-who', openCard ? { role: 'button', tabindex: '0', 'aria-label': `${p.name}'s card`, onclick: openCard, onkeydown: e => { if (e.key === 'Enter') openCard(); } } : {}, avatar(p.avatar, p.color, place === 1 ? 64 : 46), fitName(h('div.pod-name', p.name, rankBadge(pubOf(p), { tag: false })), { min: 10 }),
         h('div.pod-score-wrap', scoreEl, scoreLabel ? h('small', scoreLabel) : null)),
@@ -114,7 +114,7 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
   };
   const back = h('button.final-link.final-back', { type: 'button', 'data-press': true, 'data-pad': 'b', 'aria-label': 'Back to the room', onclick: backTap }, finIcon('room'), h('span', 'ROOM'));
   // (PLAY NOW — PLAY AGAIN = the same game + options, THE SOLO START (JAYWALK H3 — THE INSTANT AGAIN: a cartridge with `soloAgain` starts its …
-  const instant = (soloRoom || oneRoom) && mod && typeof mod.soloAgain === 'function' ? lazyImport(import('../games/kit/again.js'), '../games/kit/again.js').catch(() => null) : null;
+  const instant = (soloRoom || oneRoom) && mod && typeof mod.soloAgain === 'function' ? lazyImport(import('../games/kit/again.js'), '../games/kit/again.js', import.meta.url).catch(() => null) : null;
   let leave = null, bar = null;
   if (soloRoom || oneRoom) {
     bar = h('button.final-bar.final-again', { type: 'button', 'data-press': true, 'data-pad': 'a', onclick: () => {
@@ -149,7 +149,7 @@ export function createFinal({ rows, players, me, presence, winnerLine, scoreLabe
       if (isHost()) {
         bar.classList.add('is-busy');
         // (CITY G — REMATCH IN PLACE: straight into the same game's count on every phone — no city, no room screen in between)
-        lazyImport(import('../host.js'), '../host.js').then(m => m.rematch({ inPlace: true })).then(ok => { if (!ok) bar.classList.remove('is-busy'); }, () => bar.classList.remove('is-busy'));
+        lazyImport(import('../host.js'), '../host.js', import.meta.url).then(m => m.rematch({ inPlace: true })).then(ok => { if (!ok) bar.classList.remove('is-busy'); }, () => bar.classList.remove('is-busy'));
         return;
       }
       const m = g && g.matchId;

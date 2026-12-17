@@ -379,7 +379,7 @@ async function gifts(r) {
   const prev = document.getElementById('ad-gift-prev');
   if (prev && giftPick && (!giftPrev || giftPrev.id !== giftPick)) {
     if (giftPrev) giftPrev.m.destroy();
-    const S = await lazyImport(import('../vault/strip.js'), '../vault/strip.js'); await S.vaultSheet();
+    const S = await lazyImport(import('../vault/strip.js'), '../vault/strip.js', import.meta.url); await S.vaultSheet();
     prev.replaceChildren(); const host = h('div.ad-gift-strip'); prev.append(host);
     giftPrev = { id: giftPick, m: S.mountStrips(host, [{ card: giftPick, name: 'PREVIEW', lv: 1 }]) };
   }
@@ -402,7 +402,7 @@ function givenRow(g, list) {
     h('div.ad-gift-acts', eqB, agB));
 }
 async function giftConfirm(g, what, list) {
-  const { openSheet, closeAllSheets } = await lazyImport(import('../ui/sheet.js'), '../ui/sheet.js');
+  const { openSheet, closeAllSheets } = await lazyImport(import('../ui/sheet.js'), '../ui/sheet.js', import.meta.url);
   const who = g.given.who;
   const eq = what === 'eq';
   const go = tubeButton(eq ? 'YES, EQUIP IT' : 'YES, SHOW IT AGAIN', { kind: 'main', block: true, cls: 'ad-gift-yes', onClick: async () => {
@@ -567,7 +567,7 @@ function whoSection() {
   //  right half, "DIME TIME" broke letter by letter — now its own class, laid out like the LEDGER's sheet: the heading on its line, full-width rows)
   const sec = h('section.ad-whoson', h('h3.ad-h3', 'WHO’S ON', h('small', ' · online now')));
   if (whoBlock) sec.append(whoBlock.el);
-  else lazyImport(import('../ui/whos-on.js'), '../ui/whos-on.js').then(m => { whoBlock = whoBlock || m.whosOnBlock({ api }); if (!whoBlock.el.isConnected) sec.append(whoBlock.el); }).catch(() => {});
+  else lazyImport(import('../ui/whos-on.js'), '../ui/whos-on.js', import.meta.url).then(m => { whoBlock = whoBlock || m.whosOnBlock({ api }); if (!whoBlock.el.isConnected) sec.append(whoBlock.el); }).catch(() => {});
   return sec;
 }
 function renderStats() {
@@ -593,7 +593,7 @@ async function dailyStats() {
     const S = (await call('dailyStats')).stats;
     const metas = Object.fromEntries(await Promise.all(S.dailies.map(async d => [d.id, await dyMeta(d.id)])));
     const line = (id, score) => { const m = metas[id]; return m && typeof m.scoreLine === 'function' ? m.scoreLine(score) : String(score); };
-    const { friendButton } = await lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js');
+    const { friendButton } = await lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url);
     // (CITY G — THE DAILIES CHART: ONE builder, js/admin/stats-view.js#dailyChart — the ☰ STATS sheet draws the same)
     const blocks = S.dailies.map(d => h('div.ad-block.ad-dly-g', ...dailyChart(d.name, d.days, S.day)));
     const rows = S.players.map(p => h('li.ad-dly-p',
@@ -725,7 +725,7 @@ async function outages(r) {
   if (!row) return;
   try {
     r ||= await call('outages');
-    const { dayNum, dayOf } = await lazyImport(import('../core/streak.js'), '../core/streak.js');
+    const { dayNum, dayOf } = await lazyImport(import('../core/streak.js'), '../core/streak.js', import.meta.url);
     const T = dayNum(r.today), on = r.outage || {};
     row.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
       const d = dayOf(T - i), lit = !!on[d];
@@ -862,7 +862,7 @@ async function swReplay(x, out) {
   try {
     const r = (await call('swRun', { pid: x.pid, key: x.key })).run;
     if (!r) { out.replaceChildren(h('span', 'Gone (older than 7 days).')); return; }
-    const [E, TU, L] = await Promise.all([lazyImport(import('../games/sideways/engine.js'), '../games/sideways/engine.js'), lazyImport(import('../games/sideways/tuning.js'), '../games/sideways/tuning.js'), lazyImport(import('../games/sideways/runlink.js'), '../games/sideways/runlink.js')]);
+    const [E, TU, L] = await Promise.all([lazyImport(import('../games/sideways/engine.js'), '../games/sideways/engine.js', import.meta.url), lazyImport(import('../games/sideways/tuning.js'), '../games/sideways/tuning.js', import.meta.url), lazyImport(import('../games/sideways/runlink.js'), '../games/sideways/runlink.js', import.meta.url)]);
     const T = TU.RULE_SETS[r.rs], ev = L.decodeLog(r.l || ''), sd = /^\d{1,9}$/.test(r.sd) ? Number(r.sd) : r.sd;
     if (!T || !ev) { out.replaceChildren(h('span', `Can’t replay (rule set ${r.rs || '—'}${ev ? '' : ', no log'}).`)); return; }
     const v = E.replay(sd, ev, T, undefined, r.so ? 0 : TU.MATCH_CAP_TICKS);

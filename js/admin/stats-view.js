@@ -140,7 +140,7 @@ function foldBtn(view, key, n, rerender) {
 /** CITY D: the slim cards into a list's rows once it HAS a width (a sheet still opening measures 0 — the long-name fit then wrapped a name
  *  one letter a line) — the STILLS (stripFor: no effect, ui/live-lane.js's rule), ONE per frame */
 function fillWhenSized(ol, faces) {
-  const go = () => lazyImport(import('../ui/strip-board.js'), '../ui/strip-board.js').then(m => m.stripKit().then(K => {
+  const go = () => lazyImport(import('../ui/strip-board.js'), '../ui/strip-board.js', import.meta.url).then(m => m.stripKit().then(K => {
     const rows = [...ol.children];
     const step = i => { if (i >= rows.length || !ol.isConnected) return; const c = rows[i].querySelector('.wo-card'); if (c && faces[i]) c.replaceChildren(m.stripFor(K, faces[i]).el); requestAnimationFrame(() => step(i + 1)); };
     step(0);

@@ -13,7 +13,7 @@ const previewMarks = () => { try { return LOCAL_HOST.test(location.hostname) ? n
 export function labMarks() {
   if (marksP) return marksP;
   const pm = previewMarks();
-  if (pm === 'all') { marksP = lazyImport(import('./catalog.js'), './catalog.js').then(C => Object.fromEntries(C.LAB_IDS.map(id => [id, { m: 'approve' }]))); return marksP; }
+  if (pm === 'all') { marksP = lazyImport(import('./catalog.js'), './catalog.js', import.meta.url).then(C => Object.fromEntries(C.LAB_IDS.map(id => [id, { m: 'approve' }]))); return marksP; }
   if (pm) { marksP = Promise.resolve(Object.fromEntries(pm.split(',').filter(Boolean).map(id => [id, { m: 'approve' }]))); return marksP; }
   marksP = fetch('/api/admin?lab=export', { cache: 'no-store' }).then(r => (r.ok ? r.json() : { marks: {} })).then(j => j.marks || {}).catch(() => ({}));
   return marksP;

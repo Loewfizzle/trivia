@@ -70,9 +70,9 @@ export async function preview(view, q = new URLSearchParams(), root = null, keep
   if (q.get('rm') === '1') document.documentElement.classList.add('pg-rm');
   const data = keep || sampleProfile(q);   // (2A: a wear in the preview repaints with the same sample — what it wears kept)
   // (the album: the preview's own prints — the &sgdemo links' — never the real album's)
-  try { (await lazyImport(import('../profile/album.js'), '../profile/album.js')).useAlbum('ns-album-preview'); } catch { /* polish */ }
+  try { (await lazyImport(import('../profile/album.js'), '../profile/album.js', import.meta.url)).useAlbum('ns-album-preview'); } catch { /* polish */ }
   if (view === 'moment') {
-    const { openMoment } = await lazyImport(import('./moment.js'), './moment.js');
+    const { openMoment } = await lazyImport(import('./moment.js'), './moment.js', import.meta.url);
     const o = sampleOutcome(q);
     // (THE XP SCREEN + THE RACE: &game=<id> — the screen for any game; a solo run (&solo=1) never shows a match number)
     const gid = q.get('game') || (o.solo ? o.gid : 'prism');
@@ -82,25 +82,25 @@ export async function preview(view, q = new URLSearchParams(), root = null, keep
     return;
   }
   if (view === 'streak') {
-    const { openStreakCard } = await lazyImport(import('./streak-card.js'), './streak-card.js');
+    const { openStreakCard } = await lazyImport(import('./streak-card.js'), './streak-card.js', import.meta.url);
     window.__pg = { streak: await openStreakCard(data.stats.st) };
     return;
   }
   if (view === 'card' || view === 'profile') {
-    const { gildedCard } = await lazyImport(import('./card.js'), './card.js');
-    const { progressSections, customizeBar } = await lazyImport(import('./profile.js'), './profile.js');
-    const { birthdayRow } = await lazyImport(import('./extras.js'), './extras.js');
-    const { openStreakCard } = await lazyImport(import('./streak-card.js'), './streak-card.js');
+    const { gildedCard } = await lazyImport(import('./card.js'), './card.js', import.meta.url);
+    const { progressSections, customizeBar } = await lazyImport(import('./profile.js'), './profile.js', import.meta.url);
+    const { birthdayRow } = await lazyImport(import('./extras.js'), './extras.js', import.meta.url);
+    const { openStreakCard } = await lazyImport(import('./streak-card.js'), './streak-card.js', import.meta.url);
     const host = root || h('div.pg-pv-in');
     if (!root) {
-      const { pgSheet } = await lazyImport(import('./look.js'), './look.js');
+      const { pgSheet } = await lazyImport(import('./look.js'), './look.js', import.meta.url);
       await pgSheet();
       // (CITY A — FABLE REVIEW 2's C2: ✕ removed the shell WITHOUT its release — the city dead until a reload. ✕ + Esc both give it back)
       let pvRelease = null;
       const pvClose = () => { shell.remove(); if (pvRelease) { pvRelease(); pvRelease = null; } };
       const shell = h('div.pg-pv', { role: 'dialog', 'aria-label': 'Membership card preview' }, h('div.pg-veil'), h('div.pg-pv-bar', { 'aria-hidden': 'true' }), h('button.pg-x', { type: 'button', 'aria-label': 'Close', onclick: () => pvClose() }, '✕'), host);
       host.append(h('div.pg-pv-k', 'PREVIEW · A SAMPLE MEMBER'));
-      lazyImport(import('../ui/layers.js'), '../ui/layers.js').then(L => { if (shell.isConnected) pvRelease = L.takeLayer(shell, { min: 9000, close: pvClose }); }).catch(() => {});   // (SHELL 2.0 A — H2: on THE LAYER STACK)
+      lazyImport(import('../ui/layers.js'), '../ui/layers.js', import.meta.url).then(L => { if (shell.isConnected) pvRelease = L.takeLayer(shell, { min: 9000, close: pvClose }); }).catch(() => {});   // (SHELL 2.0 A — H2: on THE LAYER STACK)
       document.body.append(shell);
     }
     if (q.get('cards') === '1') {
@@ -113,7 +113,7 @@ export async function preview(view, q = new URLSearchParams(), root = null, keep
     }
     if ((view === 'profile' || !root) && q.get('cards') !== '1') host.append(birthdayRow(data, { preview: true }));
     // (THE VAULT 2B: &dress=1 — the DRESS screen open at once; &tab=emblem|glow|tube)
-    if (q.get('dress') === '1' && !window.__dressOpened) { window.__dressOpened = true; const D = await lazyImport(import('../vault/dress.js'), '../vault/dress.js'); const d = D.openDress(data, { name: NAME, wear: async (slot, id) => { const k = { card: 'cd', shape: 'es', tube: 'tb', glow: 'g' }[slot]; if (slot === 'shape' && /^emb-sign-/.test(id || '')) { data.profile.a = id.slice(9); data.profile.es = null; return true; } data.profile[k] = id || null; return true; } }); if (q.get('tab')) { const b = d.el.querySelector(`[data-tab="${q.get('tab')}"]`); if (b) b.click(); } window.__dress = d; }
+    if (q.get('dress') === '1' && !window.__dressOpened) { window.__dressOpened = true; const D = await lazyImport(import('../vault/dress.js'), '../vault/dress.js', import.meta.url); const d = D.openDress(data, { name: NAME, wear: async (slot, id) => { const k = { card: 'cd', shape: 'es', tube: 'tb', glow: 'g' }[slot]; if (slot === 'shape' && /^emb-sign-/.test(id || '')) { data.profile.a = id.slice(9); data.profile.es = null; return true; } data.profile[k] = id || null; return true; } }); if (q.get('tab')) { const b = d.el.querySelector(`[data-tab="${q.get('tab')}"]`); if (b) b.click(); } window.__dress = d; }
     window.__pg = { host };
     return host;
   }

@@ -25,7 +25,7 @@ test('loaded AFTER the page is up, on index / board / 404 only — never a tag i
   assert.match(read('js/screens/title.js'), /\/\/ \(VERCEL WEB ANALYTICS[^\n]*\n    setTimeout\(\(\) => lazyImport\(import\('\.\.\/ui\/analytics\.js'\)/, 'the title: after the reveal');
   const t = read('js/screens/title.js'), r = t.indexOf('  function reveal() {'), a = t.indexOf("import('../ui/analytics.js')");
   assert.ok(a > r && a < r + 2400, 'inside reveal()');
-  assert.match(read('js/board/public.js'), /lazyImport\(import\('\.\.\/ui\/analytics\.js'\), '\.\.\/ui\/analytics\.js'\)\.then\(m => m\.loadAnalytics\(\)\)/);
+  assert.match(read('js/board/public.js'), /lazyImport\(import\('\.\.\/ui\/analytics\.js'\), '\.\.\/ui\/analytics\.js'(?:, import\.meta\.url)?\)\.then\(m => m\.loadAnalytics\(\)\)/);
   const nf = read('404.html');
   assert.match(nf, /<script>addEventListener\('load', function \(\) \{ try \{[^]*?navigator\.webdriver[^]*?e\.src = '\/_vercel\/insights\/script\.js'; document\.head\.appendChild\(e\);/, 'the 404: a plain loader after load (THE WRONG DOOR has no modules)');
   for (const f of ['index.html', 'board.html', 'admin.html', 'js/vault/lab.html', 'daychart.html']) {

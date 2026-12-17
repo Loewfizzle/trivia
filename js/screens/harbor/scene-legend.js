@@ -55,7 +55,7 @@ export function createSceneLegend(C) {
   function needLegends() {
     if (C.legends || C.legendsLoading) return;
     C.legendsLoading = true;
-    lazyImport(import('./legends.js'), './legends.js').then(m => {
+    lazyImport(import('./legends.js'), './legends.js', import.meta.url).then(m => {
       if (C.destroyed) return;
       C.legends = m.createLegends({ clock: C.clock, qp: C.qp, host: () => C.canvas && C.canvas.parentElement }); C.legends.setTier(C.tier);
       if (C.L) C.legends.layout(C.L, legendLayout());

@@ -177,7 +177,7 @@ test('REPLAY = LIVE across many seeds — through UFO zones, flight paths and TH
 test('THE MOMENTS ARE A VIEW, ON DEMAND: flyers.js out of the eager graph, never imported by a rule / the replay / the server; its numbers; the words', () => {
   const fl = read('js/games/jaywalk/flyers.js'), night = read('js/games/jaywalk/night.js'), view = read('js/games/jaywalk/view.js');
   assert.ok(!PRELOAD.jaywalk.includes('js/games/jaywalk/flyers.js'), 'flyers.js is NOT in the cartridge\'s eager graph (THE PER-GAME BUDGET)');
-  assert.match(night, /lazyImport\(import\('\.\/flyers\.js'\), '\.\/flyers\.js'\)/, 'night.js fetches it on demand, through THE SKEW WRAPPER');
+  assert.match(night, /lazyImport\(import\('\.\/flyers\.js'\), '\.\/flyers\.js'(?:, import\.meta\.url)?\)/, 'night.js fetches it on demand, through THE SKEW WRAPPER');
   for (const f of readdirSync(new URL('../js/games/jaywalk/', import.meta.url))) if (f !== 'night.js' && f.endsWith('.js')) assert.doesNotMatch(read(`js/games/jaywalk/${f}`), /from '\.\/flyers\.js'|import\('\.\/flyers\.js'\)/, `${f} never imports the moments`);
   for (const f of ['api/_lib/jaywalk.js', 'api/report.js', 'js/core/match-report.js']) assert.doesNotMatch(read(f), /flyers|jaywalk\/night|from 'three'/, `${f}: the rules + the server never see the view`);
   for (const f of ['engine.js', 'replay.js', 'course.js', 'tuning.js', 'logic.js']) assert.doesNotMatch(read(`js/games/jaywalk/${f}`), /flyers/, f);

@@ -64,8 +64,9 @@ export function normalizeError(input, origin) {
   if (extensionNoise(m, stack) || extensionNoise('', input.filename)) return { ext: true };   // (CITY A — item 28: counted, never a row)
   const firstFrame = /(https?:\/\/[^\s)]+?):(\d+):(\d+)/.exec(stack);
   const file = input.filename || (firstFrame && firstFrame[1]) || '';
-  const s = ownPath(file, origin);
+  let s = ownPath(file, origin);
   if (s === null) return null;                     // an extension or another site's script — not ours to fix
+  if (!s && err && typeof err === 'object' && err.nsModule) s = `lazy ${err.nsModule}`;   // (THE iPHONE FIX PASS: a lazy import with no file / line — its MODULE is its place)
   return {
     m: clip(m, 300),
     s: clip(s, 120),
@@ -194,6 +195,9 @@ function checkKilled() {
 /** Report an error by hand (a caught failure that leaves the player stuck: a game screen that couldn't load…). */
 export const reportError = (error, label = '') => record({ error: error instanceof Error ? error : new Error(String(error)) }, label);
 const onEvent = input => record(input);
+/** PURE (THE iPHONE FIX PASS): a rejection nobody caught that is a lazy import that never ARRIVED (lazy-import.js named it + asked it once more) —
+ *  counted ('lazy-fail'), never a row. A module failure outside lazyImport, or a lazy module's own bug, stays a row. */
+export const lazyQuiet = r => !!r && typeof r === 'object' && !!r.nsModule && /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Load failed/i.test(String(r.message || ''));
 
 if (typeof window !== 'undefined' && typeof location !== 'undefined' && !window.__errlog) {
   window.__errlog = { reportError, pending: () => queue.slice(), seen: () => [...seen], quiet: quietCounts };
@@ -202,7 +206,7 @@ if (typeof window !== 'undefined' && typeof location !== 'undefined' && !window.
     if (ev.target && ev.target !== window && !ev.message) return;
     onEvent({ message: ev.message, filename: ev.filename, lineno: ev.lineno, colno: ev.colno, error: ev.error });
   });
-  window.addEventListener('unhandledrejection', ev => onEvent({ reason: ev.reason }));
+  window.addEventListener('unhandledrejection', ev => { if (lazyQuiet(ev.reason)) { try { ev.preventDefault(); } catch { /* fine */ } countQuiet('lazy-fail'); return; } onEvent({ reason: ev.reason }); });
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   // (CITY D — the killed-page marker: checked once at load, cleared on every clean exit, back on screen = written again)

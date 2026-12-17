@@ -37,6 +37,6 @@ test('THE STAGE: the pad\'s side is the SAME input a thumb gives (inputNow → t
   assert.match(st, /const inputNow = \(\) => \(!armed \? IN_NONE : newest >= 0 \? PSIDE\[newest\] : padInp !== IN_NONE \? padInp : keyInp\);/, 'ONE input: a thumb, else the pad, else a key');
   assert.match(st, /hold: s => api\.pad\(s === 'l' \? IN_LEFT : s === 'r' \? IN_RIGHT : IN_NONE\),/);
   assert.match(kit, /if \(m && m\.hs && hold\) hold\('', performance\.now\(\)\);/, 'a pad unplugged mid-hold = a release');
-  assert.match(st, /lazyImport\(import\('\.\.\/kit\/gamepad\.js'\), '\.\.\/kit\/gamepad\.js'\)/, 'lazy: fetched on the first pad');
+  assert.match(st, /lazyImport\(import\('\.\.\/kit\/gamepad\.js'\), '\.\.\/kit\/gamepad\.js'(?:, import\.meta\.url)?\)/, 'lazy: fetched on the first pad');
   assert.equal(META.sideways.CONTROLLER, true, 'THE CONTROLLER MARK on its cartridge (docs/cartridge.md)');
 });

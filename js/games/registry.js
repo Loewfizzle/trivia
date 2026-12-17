@@ -40,7 +40,7 @@ export function loadGame(id) {
   if (GAME_MODULES[id]) return Promise.resolve(GAME_MODULES[id]);
   if (!LOADERS[id]) return Promise.resolve(null);
   if (FROZEN_IDS.includes(id) && !frozenOk()) return Promise.resolve(null);
-  return (pending[id] ||= lazyImport(LOADERS[id](), `games/${id}`).then(m => {   // (LOAD FIX 4: the skew wrapper)
+  return (pending[id] ||= lazyImport(LOADERS[id](), `./${id}/index.js`, import.meta.url).then(m => {   // (LOAD FIX 4: the skew wrapper)
     GAME_MODULES[id] = m;
     // (FIXES R2 — B2 T3: on localhost the contract is checked as the cartridge loads — its gaps named in the console, never a stop)
     if (isLocal()) lazyImport(import('./contract.js'), './contract.js').then(C => { const p = C.checkCartridge(id, m); if (p.length) console.warn(`[cartridge] ${id} — the contract:`, p); }).catch(() => {});

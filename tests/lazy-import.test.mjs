@@ -100,3 +100,45 @@ test('never mid-match: app.js holds the skew reload while a match is on screen (
   // (CITY A — item 10: the reload is QUEUED for a return; at the return it still waits while a match is on — hold() — or a sheet is open)
   assert.match(read('js/ui/lazy-import.js'), /holding = !!hold\(\); gated = !!gate\(\);/);
 });
+
+// THE iPHONE FIX PASS (Dec 16 — /admin: "TypeError: Importing a module script failed." ×1, iPhone Safari, the title, 8 minutes after a deploy,
+// NO file / line): a failed lazy import NAMES ITS MODULE, is asked ONCE MORE under a new address (SAFARI KEEPS A FAILED import()), and one nobody
+// catches is a quiet count ('lazy-fail'), never an uncaught row. The browser proof: tests/integration/wk-lazyfail.mjs.
+const SAFARI_FAIL = () => new TypeError('Importing a module script failed.');
+test('A FAILED LAZY IMPORT IS ASKED ONCE MORE under a new address (the caller\'s base + ?again=1) — a fetch failure only, never a link error', async () => {
+  const { lazyImport: L } = await import(`../js/ui/lazy-import.js?t=${Date.now()}`);
+  const asked = [];
+  const load = u => { asked.push(u); return Promise.resolve({ ok: 1 }); };
+  const m = await L(Promise.reject(SAFARI_FAIL()), './b.js', 'http://x/js/ui/a.js', { load, wait: 0 });
+  assert.equal(m.ok, 1, 'the second ask\'s module');
+  assert.deepEqual(asked, ['http://x/js/ui/b.js?again=1'], 'ONE more ask, at a new address beside the caller');
+  const asked2 = [];
+  await assert.rejects(L(Promise.reject(new SyntaxError("The requested module './c.js' does not provide an export named 'x'")), './b.js', 'http://x/js/ui/a.js', { load: u => { asked2.push(u); return Promise.resolve({}); }, wait: 0 }),
+    e => e.nsModule === './b.js', 'a LINK error: no second ask (a new address links the same) — it names its module');
+  assert.deepEqual(asked2, []);
+  await assert.rejects(L(Promise.reject(SAFARI_FAIL()), './b.js', 'http://x/js/ui/a.js', { load: () => Promise.reject(SAFARI_FAIL()), wait: 0 }),
+    e => e.nsModule === './b.js' && /Importing a module script failed/.test(e.message), 'the second ask fails too: the error out, its module named');
+  await assert.rejects(L(Promise.reject(SAFARI_FAIL()), './b.js'), e => e.nsModule === './b.js', 'no base: no second ask, the module named');
+});
+test('THE PLACE: a lazy failure with no file / line is reported AT ITS MODULE (errlog.js#normalizeError) — one nobody caught is the quiet \'lazy-fail\'', async () => {
+  const { normalizeError, lazyQuiet } = await import('../js/errlog.js');
+  const e = Object.defineProperty(SAFARI_FAIL(), 'nsModule', { value: '../ui/settings-panel.js' });
+  const n = normalizeError({ reason: e }, 'http://x');
+  assert.equal(n.s, 'lazy ../ui/settings-panel.js', `the row's place: ${n.s}`);
+  assert.equal(normalizeError({ reason: SAFARI_FAIL() }, 'http://x').s, '', 'an import that never went through lazyImport keeps its own place');
+  assert.ok(lazyQuiet(e), 'a lazy import nobody caught: counted, never a row');
+  assert.ok(!lazyQuiet(SAFARI_FAIL()), 'a module failure outside lazyImport stays a row (the gap it shows is real)');
+  assert.ok(!lazyQuiet(Object.defineProperty(new RangeError('x'), 'nsModule', { value: './x.js' })), 'a lazy module\'s own bug is a row');
+  const { QUIET_KINDS } = await import('../js/core/quiet-kinds.js');
+  assert.ok(QUIET_KINDS.includes('lazy-fail') && QUIET_KINDS.includes('lo-closed'), 'the quiet kinds: lazy-fail + lo-closed (ONE list — the server reads it too)');
+});
+test('EVERY lazy import outside js/games/ gives its base (import.meta.url) — the second ask needs the caller\'s address', () => {
+  const bare = [];
+  for (const f of files) {
+    if (!f.startsWith('js/') || f.startsWith('js/games/') || f === 'js/ui/lazy-import.js') continue;
+    const t = code(read(f));
+    const re = /lazyImport\(import\((['"])(\.{1,2}\/[^'"`]+)\1\),\s*(['"])[^'"]*\3\)/g;
+    let m; while ((m = re.exec(t))) bare.push(`${f}: ${m[0].slice(0, 90)}`);
+  }
+  assert.deepEqual(bare, [], 'write it as lazyImport(import(\'./x.js\'), \'./x.js\', import.meta.url)');
+});

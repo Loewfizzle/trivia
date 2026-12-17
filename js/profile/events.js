@@ -14,7 +14,7 @@ const sent = new Set();
 
 async function told(r) {
   try {
-    const [{ ACH }, { ITEM }, { toast }, { pgSfx }] = await Promise.all([lazyImport(import('../core/achievements.js'), '../core/achievements.js'), lazyImport(import('../core/items.js'), '../core/items.js'), lazyImport(import('../ui/toast.js'), '../ui/toast.js'), lazyImport(import('../audio/progress-sfx.js'), '../audio/progress-sfx.js')]);
+    const [{ ACH }, { ITEM }, { toast }, { pgSfx }] = await Promise.all([lazyImport(import('../core/achievements.js'), '../core/achievements.js', import.meta.url), lazyImport(import('../core/items.js'), '../core/items.js', import.meta.url), lazyImport(import('../ui/toast.js'), '../ui/toast.js', import.meta.url), lazyImport(import('../audio/progress-sfx.js'), '../audio/progress-sfx.js', import.meta.url)]);
     const a = (r.ach || []).map(id => ACH[id]).filter(Boolean)[0];
     const it = !a && (r.items || []).map(id => ITEM[id]).filter(Boolean)[0];
     if (!a && !it) return;

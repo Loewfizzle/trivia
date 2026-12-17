@@ -81,10 +81,10 @@ export function trophiesSection(data, o = {}) {
 
 /** THE TROPHY CASE — every trophy you hold, newest first (a pop-up over the profile; ‹ goes back to it) */
 export async function openTrophyCase(data, o = {}) {
-  const { openPfSheet } = await lazyImport(import('../profile/sheets.js'), '../profile/sheets.js');
+  const { openPfSheet } = await lazyImport(import('../profile/sheets.js'), '../profile/sheets.js', import.meta.url);
   const s = data.stats || {}, now = o.now || Date.now(), held = heldNewest(s.ac);
   const list = h('div.pg-trs.pf-case.vl-dr-still', ...held.map(a => trophyRow(a, data, o, now)));
   const sh = openPfSheet({ kicker: `${held.length} EARNED · NEWEST FIRST`, title: 'THE TROPHY CASE', body: [h('p.sh-note', 'Tap a reward to equip it.'), list], cls: 'pf-case-sheet' });
-  lazyImport(import('./look.js'), './look.js').then(L => L.pctFor().then(P => { list.querySelectorAll('.pg-pct').forEach(x => { x.textContent = L.pctLine(P.a[x.dataset.a]); }); })).catch(() => {});
+  lazyImport(import('./look.js'), './look.js', import.meta.url).then(L => L.pctFor().then(P => { list.querySelectorAll('.pg-pct').forEach(x => { x.textContent = L.pctLine(P.a[x.dataset.a]); }); })).catch(() => {});
   return sh;
 }

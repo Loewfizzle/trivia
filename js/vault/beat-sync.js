@@ -9,7 +9,7 @@ let timer = 0, mods = null, last = { per: 0, on: false };
 
 export function beatSync() {
   if (timer || typeof document === 'undefined') return;
-  if (!mods) mods = Promise.all([lazyImport(import('../audio/beat.js'), '../audio/beat.js'), lazyImport(import('../core/party.js'), '../core/party.js')]).catch(() => null);
+  if (!mods) mods = Promise.all([lazyImport(import('../audio/beat.js'), '../audio/beat.js', import.meta.url), lazyImport(import('../core/party.js'), '../core/party.js', import.meta.url)]).catch(() => null);
   timer = setInterval(tick, 1500);
   setTimeout(tick, 60);
 }

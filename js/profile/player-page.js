@@ -40,12 +40,12 @@ const queryOf = t => (t.pid ? { pid: t.pid } : t.bid ? { bid: t.bid, ...(t.b ? {
 
 export async function openPlayer(target = {}, o = {}) {
   const row = target.row || o.row || {}, extra = (o.extra || target.extra || []).filter(Boolean), report = o.report || target.report || null;   // (CITY H2: THE BOARD's REPORT — in MORE)
-  if (isSelf(target)) { lazyImport(import('../screens/profile.js'), '../screens/profile.js').then(m => m.openCard()).catch(() => {}); return null; }
+  if (isSelf(target)) { lazyImport(import('../screens/profile.js'), '../screens/profile.js', import.meta.url).then(m => m.openCard()).catch(() => {}); return null; }
   const q = queryOf(target);
   if (!q) return null;
   if (open) open.close();
-  const [F, { pgSheet }] = await Promise.all([lazyImport(import('../vault/full.js'), '../vault/full.js'), lazyImport(import('../progress/look.js'), '../progress/look.js'), playerSheet()]);
-  await Promise.all([pgSheet(), lazyImport(import('../vault/strip.js'), '../vault/strip.js').then(m => m.vaultSheet())]);
+  const [F, { pgSheet }] = await Promise.all([lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url), lazyImport(import('../progress/look.js'), '../progress/look.js', import.meta.url), playerSheet()]);
+  await Promise.all([pgSheet(), lazyImport(import('../vault/strip.js'), '../vault/strip.js', import.meta.url).then(m => m.vaultSheet())]);
   const name = String(row.n || row.name || '').toUpperCase();
   let surface = null, release = null, uncover = null, gone = false;
   const close = () => { if (gone) return; gone = true; if (surface) surface.destroy(); el.remove(); if (open && open.close === close) open = null; if (release) release(); if (uncover) uncover(); };
@@ -81,32 +81,32 @@ export async function openPlayer(target = {}, o = {}) {
 
   function paintLimited(line, c = {}) {
     stage.replaceChildren(h('div.pp-lim', h('span.pp-lim-emb'), h('b', String(c.n || name || 'MEMBER').toUpperCase()), h('span', line)));
-    lazyImport(import('../vault/emblem-art.js'), '../vault/emblem-art.js').then(E => { const s = stage.querySelector('.pp-lim-emb'); if (s) s.replaceChildren(E.emblemEl({ avatar: c.a || 'bolt', color: c.c || 'magenta', mode: 'quiet', size: 96 })); }).catch(() => {});
+    lazyImport(import('../vault/emblem-art.js'), '../vault/emblem-art.js', import.meta.url).then(E => { const s = stage.querySelector('.pp-lim-emb'); if (s) s.replaceChildren(E.emblemEl({ avatar: c.a || 'bolt', color: c.c || 'magenta', mode: 'quiet', size: 96 })); }).catch(() => {});
     foot.replaceChildren(...extra.map(x => h('div.pp-extra', x)));
   }
 
   async function paintCard(D) {
     const c = D.card, lv = c.l || 1;
-    const { memberLabel } = await lazyImport(import('../core/member.js'), '../core/member.js');   // (THE TWO MORE GIFTS PASS: MEMBER Nº on the page's full card too)
+    const { memberLabel } = await lazyImport(import('../core/member.js'), '../core/member.js', import.meta.url);   // (THE TWO MORE GIFTS PASS: MEMBER Nº on the page's full card too)
     const who = { name: c.n, lv, avatar: c.a, color: c.c, shape: c.es, tube: c.tb, glow: c.g, at: c.at, no: memberLabel(c.mn), fd: !!c.fd, pr: !!c.pr, cardName: c.cn || '', pub: { ch: c.ch, cw: c.cw, id: target.id || target.bid } };   // (cn: the WORN card's name — CARD NAMES YOU CAN SEE)
     let card;
     if (c.cd && await F.canShowFull(c.cd)) card = F.fullCardEl({ card: c.cd, who });
     else {
-      const { gildedCard } = await lazyImport(import('../progress/card.js'), '../progress/card.js');
+      const { gildedCard } = await lazyImport(import('../progress/card.js'), '../progress/card.js', import.meta.url);
       // (THE TWO MORE GIFTS PASS: their MEMBER Nº on the page's card too — CITY C took it off when the answer never carried it)
       card = gildedCard({ n: c.n, a: c.a, c: c.c, cd: c.cd || 'card-gilded', g: c.g, at: c.at, mn: c.mn, fd: c.fd, pr: c.pr, ch: c.ch, cw: c.cw, id: target.id || target.bid, x: XP_AT[lv] || 0 }, {}, { card: c.cd || 'card-gilded' });
     }
     if (gone) return;
     stage.replaceChildren(card);
-    if (card.classList.contains('vl-fc')) { const { createSurface } = await lazyImport(import('../fx/renderer.js'), '../fx/renderer.js'); if (gone) return; surface = createSurface(stage, { label: 'player' }); F.mountFull(surface, card, c.cd); }
+    if (card.classList.contains('vl-fc')) { const { createSurface } = await lazyImport(import('../fx/renderer.js'), '../fx/renderer.js', import.meta.url); if (gone) return; surface = createSurface(stage, { label: 'player' }); F.mountFull(surface, card, c.cd); }
     const band = bandOf(lv);
-    const flame = D.streak && D.streak.alive && D.streak.n ? await lazyImport(import('../progress/flame-art.js'), '../progress/flame-art.js').then(m => h('span.pp-fl', { 'aria-label': `${D.streak.n}-day streak` }, m.flameArt('lit', 26), String(D.streak.n))).catch(() => null) : null;
+    const flame = D.streak && D.streak.alive && D.streak.n ? await lazyImport(import('../progress/flame-art.js'), '../progress/flame-art.js', import.meta.url).then(m => h('span.pp-fl', { 'aria-label': `${D.streak.n}-day streak` }, m.flameArt('lit', 26), String(D.streak.n))).catch(() => null) : null;
     const lvBox = h('div.pp-lv', h('span.pp-lvn', h('small', 'LEVEL'), String(lv)), h('span.pp-band', h('b', D.band || band.name), h('span', band.line)), flame);
     const top = Array.isArray(D.top) ? D.top.slice(0, 3) : [];
     // (FIXES R2 — the owner: the block always shows — none yet = its heading + a quiet line, fewer than 3 = what they have)
     let meds;
     if (top.length) {
-      const { medal } = await lazyImport(import('../progress/trophies.js'), '../progress/trophies.js');
+      const { medal } = await lazyImport(import('../progress/trophies.js'), '../progress/trophies.js', import.meta.url);
       meds = h('div.pp-meds', h('div.pp-h', 'RAREST ACHIEVEMENTS'), ...top.map(a => h('div.pp-med', { dataset: { id: a.id } }, medal({ id: a.id, group: a.group, item: a.item }, a.tier || 'common'), h('b', a.name || ''), h('em', pctText(a.pct)))));
     } else meds = h('div.pp-meds.is-none', h('div.pp-h', 'RAREST ACHIEVEMENTS'), h('p.pp-none', 'NO ACHIEVEMENTS YET'));
     foot.replaceChildren(lvBox, meds, ...extra.map(x => h('div.pp-extra', x)));
@@ -129,14 +129,14 @@ export async function openPlayer(target = {}, o = {}) {
         try { const r = await api('profile', { action: 'friendInvite', pid, room: state.code }); sent = true; toast(`${D.card.n} is invited`, 'ok', { sub: r.sent ? 'A notification is on its way — and it waits on their card for 30 min.' : 'It waits on their card for 30 min.' }); }
         catch (e) { toast((e && e.message) || 'Couldn’t send the invite.', 'warn'); }
       } }));
-    } else lazyImport(import('./friends-ui.js'), './friends-ui.js').then(m => { if (!gone) slot.replaceChildren(m.friendButton(ft, { name: D.card.n, size: 'sm', labels: BAR_LABELS, rel: D.rel && D.rel !== 'self' ? D.rel : null })); }).catch(() => {});
+    } else lazyImport(import('./friends-ui.js'), './friends-ui.js', import.meta.url).then(m => { if (!gone) slot.replaceChildren(m.friendButton(ft, { name: D.card.n, size: 'sm', labels: BAR_LABELS, rel: D.rel && D.rel !== 'self' ? D.rel : null })); }).catch(() => {});
     const more = tubeButton('MORE', { kind: 'secondary', size: 'sm', cls: 'pp-more', attrs: { 'data-press': true, 'aria-label': 'More — remove, block' }, onClick: () => openMore(D, ft, rel) });
     return [slot, more];
   }
 
   /** ⋯ → by `rel`: friend → REMOVE · BLOCK; none → ADD FRIEND · BLOCK; in → ACCEPT · BLOCK; out → CANCEL REQUEST · BLOCK; blocked → UNBLOCK */
   async function openMore(D, ft, rel) {
-    const [{ openPfSheet }, FR] = await Promise.all([lazyImport(import('./sheets.js'), './sheets.js'), lazyImport(import('./friends.js'), './friends.js')]);
+    const [{ openPfSheet }, FR] = await Promise.all([lazyImport(import('./sheets.js'), './sheets.js', import.meta.url), lazyImport(import('./friends.js'), './friends.js', import.meta.url)]);
     let s = null;
     const run = (kind, ok) => async () => { try { await FR.friendDo(kind, ft); if (ok) toast(ok, 'ok'); } catch (e) { toast((e && e.message) || 'Couldn’t do that.', 'warn'); } if (s) s.close(); if (kind === 'remove' || kind === 'block') close(); };
     const n = D.card.n;
@@ -164,6 +164,6 @@ function materialIn(stage) {
 /** the card-shaped skeleton: the emblem + the name the screen already had (a board row, a friend, a name tag) */
 function skeletonCard(row, name) {
   const emb = h('span.pp-sk-emb');
-  lazyImport(import('../vault/emblem-art.js'), '../vault/emblem-art.js').then(E => emb.replaceChildren(E.emblemEl({ avatar: row.a || row.avatar || 'bolt', color: row.c || row.color || 'magenta', mode: 'quiet', size: 34 }))).catch(() => {});
+  lazyImport(import('../vault/emblem-art.js'), '../vault/emblem-art.js', import.meta.url).then(E => emb.replaceChildren(E.emblemEl({ avatar: row.a || row.avatar || 'bolt', color: row.c || row.color || 'magenta', mode: 'quiet', size: 34 }))).catch(() => {});
   return h('div.pp-sk', { 'aria-hidden': 'true' }, h('i.pp-sk-sheen'), h('div.pp-sk-plate', emb, h('b', name || ' ')));
 }

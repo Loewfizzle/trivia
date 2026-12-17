@@ -63,7 +63,7 @@ export function watchSeat(code, onMoved) {
 
 /** THE QUESTION: "You're already in room XXXX on another device" · MOVE HERE · CANCEL → true (move) | false */
 export async function askMoveHere(conflict) {
-  const [{ openPfSheet }, { h }] = await Promise.all([lazyImport(import('./profile/sheets.js'), './profile/sheets.js'), lazyImport(import('./ui/dom.js'), './ui/dom.js')]);
+  const [{ openPfSheet }, { h }] = await Promise.all([lazyImport(import('./profile/sheets.js'), './profile/sheets.js', import.meta.url), lazyImport(import('./ui/dom.js'), './ui/dom.js', import.meta.url)]);
   return new Promise(resolve => {
     let answer = false;
     const done = v => { answer = v; s.close(); };

@@ -79,7 +79,7 @@ test('B1 — ONE PACK PER SEASON: autumn + winter + (SEASONS 2) spring, Hallowee
   assert.equal(packOf(seasonOf('2026-11-25')), 'autumn'); assert.equal(packOf(seasonOf('2026-12-24')), 'winter'); assert.equal(packOf(seasonOf('2027-01-01')), 'winter');
   assert.equal(packOf(seasonOf('2027-02-10')), 'winter'); assert.equal(packOf(seasonOf('2026-07-15')), '');
   const sp = src('js/games/jaywalk/seasonal.js');
-  assert.match(sp, /lazyImport\(import\('\.\/sky-snow\.js'\), '\.\/sky-snow\.js'\)/, 'the skyline snow: the winter pack’s own chunk, on a snow day only');
+  assert.match(sp, /lazyImport\(import\('\.\/sky-snow\.js'\), '\.\/sky-snow\.js'(?:, import\.meta\.url)?\)/, 'the skyline snow: the winter pack’s own chunk, on a snow day only');
   assert.ok(!/from '\.\/sky-snow\.js'/.test(sp), 'never a static import');
   assert.match(sp, /if \(modelsDay\(s\)\) ps\.push\(loadModels\(\)\);\n\s*if \(s\.autumn > 0\) ps\.push\(loadPile\(\)\);/, 'the winter models on a winter day, the pile on an autumn day');
 });

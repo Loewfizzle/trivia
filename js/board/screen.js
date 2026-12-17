@@ -20,11 +20,11 @@ export function createView() {
       view = createBoardView({
         mode: 'app',
         me,
-        ranks: async boards => (await lazyImport(import('../profile/me.js'), '../profile/me.js')).myRanks(boards),
+        ranks: async boards => (await lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url)).myRanks(boards),
         onBack: () => { try { sessionStorage.setItem('nd:back', '1'); } catch { /* fine */ } setState({ view: 'title' }); },
         onProfile: () => setState({ view: 'profile' }),
         // (BOARD 2.0 B — a tap on a card = THE PLAYER PAGE (js/profile/player-page.js); your own card = YOUR CARD)
-        onPlayer: who => lazyImport(import('../profile/player-page.js'), '../profile/player-page.js').then(m => m.openPlayer(who)).catch(() => {}),
+        onPlayer: who => lazyImport(import('../profile/player-page.js'), '../profile/player-page.js', import.meta.url).then(m => m.openPlayer(who)).catch(() => {}),
         initial: { game: st.boardGame || undefined, board: st.boardBoard || undefined, period: st.boardPeriod || undefined },
       });
       el.append(view.el);

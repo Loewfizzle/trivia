@@ -35,5 +35,5 @@ test('THE WAKE HOLD + THE ONE GATE: a tick gap >= 5 s (or a 5 s hide) holds ever
     /clearedGo === go\.m \|\| !hostWriteOk\(\)\) return;/, /!state\.code \|\| !game \|\| !hostWriteOk\(\) \|\| !soloRoom\(game\)/, /if \(!hostWriteOk\(\) && !\(await writeOkSoon\(\)\)\) return false;/,
     /if \(!hostWriteOk\(\) \|\| !\(state\.game \|\| \(back && back\.g\)\)\) return Promise\.resolve\(false\);/, /export async function backToLobby\(\) \{\n  if \(!hostWriteOk\(\) \|\| !state\.code\) return;/]) assert.match(h, re);
   // the ROOM STAMP self-check: the re-publish blame only for a confirmed host IN the room
-  assert.match(h, /if \(justWoke\(\) \|\| !isHost\(\) \|\| !inRoom\(\) \|\| \(wake && wake\.ok === false\)\) \{ lazyImport\(import\('\.\/errlog\.js'\), '\.\/errlog\.js'\)\.then\(m => m\.countQuiet && m\.countQuiet\('not-host'\)\)/);
+  assert.match(h, /if \(justWoke\(\) \|\| !isHost\(\) \|\| !inRoom\(\) \|\| \(wake && wake\.ok === false\)\) \{ lazyImport\(import\('\.\/errlog\.js'\), '\.\/errlog\.js'(?:, import\.meta\.url)?\)\.then\(m => m\.countQuiet && m\.countQuiet\('not-host'\)\)/);
 });

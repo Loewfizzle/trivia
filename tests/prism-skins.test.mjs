@@ -201,7 +201,7 @@ test('THE HOST\'s deal is wired: start() stores game.sk + its key in the night\'
   const v = read('js/games/prism/view.js');
   assert.match(v, /const matchSkin = lk => skinOf\(game, lk, phoneOf\(settings\)\);/);
   // the settings sheet: the rows come from the picker, lazily; a look with one owned skin has no row
-  assert.match(read('js/ui/settings-panel.js'), /lazyImport\(import\('\.\.\/games\/prism\/picker\.js'\), '\.\.\/games\/prism\/picker\.js'\)/);
+  assert.match(read('js/ui/settings-panel.js'), /lazyImport\(import\('\.\.\/games\/prism\/picker\.js'\), '\.\.\/games\/prism\/picker\.js'(?:, import\.meta\.url)?\)/);
   assert.match(read('js/games/prism/picker.js'), /if \(ids\.length < 2\) continue;/);
 });
 

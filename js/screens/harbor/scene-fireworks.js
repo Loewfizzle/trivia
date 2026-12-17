@@ -30,7 +30,7 @@ export function createSceneFireworks(C) {
   function engine() {
     if (eng || engN > 4 || performance.now() - engAt < 4000) return eng;
     engAt = performance.now();
-    (engN++ ? lazyImport(import(`./fireworks.js?again=${engN}`), './fireworks.js') : lazyImport(import('./fireworks.js'), './fireworks.js'))
+    (engN++ ? lazyImport(import(`./fireworks.js?again=${engN}`), './fireworks.js') : lazyImport(import('./fireworks.js'), './fireworks.js', import.meta.url))
       .then(m => { if (!eng && !gone) eng = m.createHarborFireworks(engOpts()); }).catch(e => console.warn('[harbor] fireworks', e));
     return eng;
   }

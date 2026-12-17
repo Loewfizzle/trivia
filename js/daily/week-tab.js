@@ -36,7 +36,7 @@ export function weekSheet() {
 }
 /** the "?" → HOW THE WEEK WORKS (week-help.js — lazy, ONE opener; the dailies' "?" beside SCORES opens the same) */
 export const helpButton = (gone = () => false) => h('button.dy-help.dy-wk-help', { type: 'button', 'data-press': true, 'aria-label': 'How the week works', 'aria-haspopup': 'dialog',
-  onclick: () => lazyImport(import('./week-help.js'), './week-help.js').then(m => { if (!gone()) m.openWeekHelp(); }).catch(() => {}) }, h('i', { 'aria-hidden': 'true' }, '?'));
+  onclick: () => lazyImport(import('./week-help.js'), './week-help.js', import.meta.url).then(m => { if (!gone()) m.openWeekHelp(); }).catch(() => {}) }, h('i', { 'aria-hidden': 'true' }, '?'));
 /** env: { inkVars, opener, resultEl, upd, me(), names(), friendCard(pid), myPublic(), friendsOnly(), repaint(), keep(w), gone() , scroller(),
  *        raceOnly?, help?, fetch?() } */
 export function createWeek(env) {
@@ -79,7 +79,7 @@ export function createWeek(env) {
     const go = () => {
       if (!r.me && !r.pid && !r.id) return;
       sfx('select');
-      lazyImport(import('./week-points.js'), './week-points.js').then(m => { if (!env.gone()) m.openWeekPoints({ target, face, me: !!r.me, name: nm, week: w && w.week, card: env.opener(playerOf(r), nameOf(r)) }); }).catch(() => {});
+      lazyImport(import('./week-points.js'), './week-points.js', import.meta.url).then(m => { if (!env.gone()) m.openWeekPoints({ target, face, me: !!r.me, name: nm, week: w && w.week, card: env.opener(playerOf(r), nameOf(r)) }); }).catch(() => {});
     };
     return { role: 'button', tabindex: '0', 'data-press': true, 'aria-haspopup': 'dialog', 'aria-label': nm ? `${nm} — points this week` : 'Points this week', onclick: go, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } } };
   }
