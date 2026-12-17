@@ -84,7 +84,7 @@ test('GROUP 0 — THE LOOK FIXES as source: THE BRIDGE AHEAD (slices, the commit
   assert.match(view, /unBurst = BURST_ON \? fx\.heroBurst\(d\) : null;/); assert.match(view, /if \(unBurst\) unBurst\(\);/);
   assert.match(cars, /export const HUD_GLSL = 'uniform vec4 uHudR; uniform vec2 uHudF; float swHud\(\)/);
   assert.match(cars, /float swF = vF \* swHud\(\);/, 'the traffic\'s screen-door thins under the score');
-  assert.match(cars, /min\(vL\.a, 1\.4\) \* swHud\(\)/, 'its lamps too');
+  assert.match(cars, /gl_FragColor = vec4\(vL\.rgb \* k \* swHud\(\), 1\.0\);/, 'its lamps too');
   assert.match(view, /vA \* swHud\(\)/, 'the ghosts too');
   assert.match(stage, /for \(const el of \[numEl, capEl, tallyEl, streakEl\]\)/, 'the box = the score\'s block (measured at the HUD\'s bake)');
   assert.match(stage, /cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old'/, 'the two A/B switches');

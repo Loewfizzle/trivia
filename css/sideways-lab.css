@@ -179,7 +179,12 @@
 .sw-jumpm i { font-style: normal; font-size: 15px; color: #ffd6fb; }
 .sw-esc { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); height: 30px; font-family: var(--font-display); font-weight: 900; font-size: 24px; line-height: 30px; letter-spacing: 0.2em; padding-left: 0.2em; color: #fff; white-space: nowrap; opacity: 0;
   text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, -8px 0 14px rgba(255, 30, 50, 0.9), 8px 0 14px rgba(40, 90, 255, 0.9), 0 0 28px rgba(195, 161, 255, 0.5); }
-.sw-gl .sw-jumpm, .sw-gl .sw-esc { opacity: 1; }   /* (P4D: a source of the GL HUD's look — painted whole, flashed in the picture) */
+/* THE DISTRICTS — THE MOMENT (Dec 16): a district's NAME on the bridge that enters it — GEAR UP's own style, bigger, in its place (a long
+   name on two lines); a GL HUD source only, as the two above */
+.sw-dist { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-family: var(--font-display); font-weight: 900; font-size: 33px; line-height: 38px; letter-spacing: 0.16em; padding-left: 0.16em; color: #fff; white-space: nowrap; opacity: 0;
+  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 0 18px rgba(118, 20, 245, 0.95), 0 0 34px rgba(195, 161, 255, 0.6); }
+.sw-dist i { display: block; font-style: normal; }
+.sw-gl .sw-jumpm, .sw-gl .sw-esc, .sw-gl .sw-dist { opacity: 1; }   /* (P4D: a source of the GL HUD's look — painted whole, flashed in the picture) */
 /* THE MATCH (P4B): the clock of the last 30 s (top left, under the corner button) · a rival's name tag (its own paint, a near-black rim) ·
    an edge marker's gap — all three only sources (out of the column's flow) */
 .sw-clock, .sw-tag, .sw-mark { position: absolute; left: 0; top: 0; white-space: nowrap; color: #fff;

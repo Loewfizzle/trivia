@@ -40,7 +40,7 @@ import { MASK, ensure, JUMP_RAMP, JUMP_GAP, laneCallAt } from './course.js';
 import { createTraffic, HUD_GLSL, hudUniforms, CH_N } from './cars.js';
 import { poseOf, HIT_BACK, CH_STAGE, CH_LIFT, CH_ROLL, CH_PITCH, WRECK } from './carsee.js';
 import { chaseCop, TRAFFIC_MAX } from './traffic.js';
-import { FP, A16, DS, JUMP, RING, KINDS, CHASE as COP_CHASE } from './tuning.js';
+import { FP, A16, DS, JUMP, RING, KINDS, CHASE as COP_CHASE, STAGES, COL } from './tuning.js';
 import { SKY, SKY_W, SKY_H, CLOUD_ATLAS } from './sky-data.js';
 import { LAMP_HEAD, FACE, SIGN_SCALE } from './props.js';
 import { bridgeAt, towerAt, neonAt, BR, TW as TWR, TOWER_EVERY, NEON_PAIRS, REACH, BRIDGE_SAMPLES as BRIDGE_SPAN } from './scenery.js';
@@ -48,6 +48,8 @@ import { createBlocks, bridgeTemplates, towerTemplates, windowTexture, DECO_V, D
 import { createFx, FXN, FX_FILE } from './fx.js';
 import { POD_DOWN } from './car.js';
 import { ranged } from './ranges.js';
+import { createDistricts, roadsideSets, portalTemplate, PORTAL_TINT, BACK_PARS, BACK_SKY, BACK_END, WATER_PARS, WATER_DRY, DST, TUN } from './district-view.js';
+import { districtOf, CALM as DCALM } from './districts.js';
 
 const TAU = Math.PI * 2, RAD_A = TAU / A16, STEP_M = DS / FP;
 const BACK = 96, FRONT = 448, NS_WIN = BACK + FRONT, CHUNK = 8;      // the ribbon's window: 48 m behind … 224 m ahead; a new one every 4 m
@@ -344,15 +346,16 @@ vec3 skyAt(vec2 uv, float soft) {
 const BACK_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 const BACK_F = `${SKY_FN}
 uniform sampler2D tSoft; uniform float uBand; uniform float uHRow; uniform float uTop; uniform vec3 uHaze; varying vec2 vUv;
+${BACK_PARS}
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float top = 1.0 - vUv.y;
   vec3 sky = skyAt(vec2(vUv.x, uTop + min(top / uBand, 1.0) * (uHRow - uTop)), 0.0);        // (the band: the picture's rows uTop … the horizon)
-  vec3 soft = texture2D(tSoft, vUv).rgb;
+  vec3 soft = texture2D(tSoft, vUv).rgb;${BACK_SKY}
   // the horizon: the sky runs into the water over a short haze (the clouds dissolve into it — they never cover the sky)
   float k = smoothstep(uBand - 0.012, uBand + 0.02, top);
   vec3 c = mix(sky, soft, k);
-  c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;
+  c += uHaze * exp(-abs(top - uBand) * 46.0) * 0.16;${BACK_END}
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
   gl_FragColor.rgb += (grain(gl_FragCoord.xy) - 0.5) * (2.0 / 255.0);
@@ -364,6 +367,7 @@ const WATER_V = 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(posi
 const WATER_F = `${SKY_FN}
 uniform sampler2D tN; uniform float uBand; uniform float uHRow; uniform float uT; uniform float uNight;
 uniform vec2 uRes; uniform vec3 uSea; uniform vec3 uSun; varying vec3 vW;
+${WATER_PARS}
 void main() {
   vec2 sc = gl_FragCoord.xy / uRes; float top = 1.0 - sc.y;
   float t = max(top - uBand, 0.0) / uBand;                         // band heights below the horizon
@@ -374,12 +378,12 @@ void main() {
   float up = 1.0 - exp(-t * 0.62);                                 // how far up the picture the mirror has climbed
   vec2 uv = vec2(sc.x + n.x * 0.03, clamp((1.0 - up) * uHRow - n.y * (0.035 + 0.03 * up) - 0.004, 0.01, uHRow));
   vec3 refl = skyAt(uv, 1.2 + t * 0.8);
-  vec3 c = mix(refl, uSea, 0.22 + 0.38 * up) * (0.95 - 0.2 * up) * (1.0 + n.y * 0.1 + n1.x * 0.05);          // (the ripples catch the light)
+  vec3 c = mix(refl, uSea, 0.22 + 0.38 * up) * (0.95 - 0.2 * up) * (1.0 + n.y * 0.1 + n1.x * 0.05);          // (the ripples catch the light)${WATER_DRY}
   // the sun's glitter path: a lane under the sun, widening toward the camera — sparks where two ripples cross
   float lane = exp(-pow((sc.x - 0.5) / (0.035 + 0.11 * t), 2.0));
   float spark = smoothstep(0.3, 0.7, n1.x * n2.y + n1.y * n2.x + 0.55 * n.y);
   float sheen = 0.5 + 0.5 * n.y;
-  c += uSun * lane * (spark * 1.5 + sheen * 0.2) * (mix(0.85, 0.7, uNight) / (1.0 + t * 0.5));
+  c += uSun * lane * (spark * 1.5 + sheen * 0.2) * (mix(0.85, 0.7, uNight) / (1.0 + t * 0.5)) * (1.0 - uDry.a);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -398,11 +402,11 @@ void main() {
   vQ = uv; vUv = aCell.xy + uv * aCell.zw;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
-const CLOUD_F = `uniform sampler2D tC; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uGlow; uniform float uNight;
+const CLOUD_F = `uniform sampler2D tC; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uGlow; uniform float uNight; uniform float uK;
 varying vec2 vUv; varying vec2 vQ; varying float vA;
 void main() {
   float a = texture2D(tC, vUv).r;
-  float alpha = smoothstep(0.02, 0.42, a) * vA;
+  float alpha = smoothstep(0.02, 0.42, a) * vA * uK;
   float lit = smoothstep(0.3, 0.95, a);
   // DAY: pastel bodies, their tops lit gold · NIGHT: dark bodies lit pink / violet FROM BELOW by the city
   vec3 day = mix(uShade, uLit, clamp(0.18 + 0.82 * vQ.y, 0.0, 1.0) * (0.62 + 0.38 * lit));
@@ -437,8 +441,10 @@ const GLOW_V = 'attribute vec3 aCol; attribute float aKind; varying vec2 vUv; va
 const GLOW_F = `uniform vec3 uUnder; uniform float uHeadK; varying vec2 vUv; varying vec3 vCol; varying float vKind;
 void main() {
   vec2 d = vUv * 2.0 - 1.0; float r = length(d);
-  float flare = pow(max(1.0 - r, 0.0), 2.2);
-  float beam = pow(max(1.0 - abs(d.x) / (0.25 + 0.75 * vUv.y), 0.0), 1.6) * pow(1.0 - vUv.y, 1.3) * smoothstep(0.0, 0.06, vUv.y);
+  // (THE SOFT LIGHTS, Dec 16: a flare = a bright core + a wide soft halo, gone at its quad's edge · a beam swells in from BEHIND the lamps —
+  //  never a line across the road — and is gone before its quad's sides + far end; none of it is depth-tested: light is never clipped)
+  float flare = pow(max(1.0 - r * 2.16, 0.0), 2.2) + 0.1 * exp(-r * r * 4.2) * (1.0 - smoothstep(0.55, 1.0, r));
+  float bw = 0.12 + 0.6 * vUv.y, beam = exp(-pow(d.x / bw, 2.0) * 2.4) * (1.0 - smoothstep(0.7, 1.0, abs(d.x))) * smoothstep(0.02, 0.24, vUv.y) * pow(1.0 - vUv.y, 1.3) * 0.62;
   float a = vKind < 0.5 || vKind > 2.5 ? flare : vKind < 1.5 ? beam : pow(max(1.0 - r, 0.0), 1.4);
   a *= vKind < 1.5 ? uHeadK : 1.0;
   gl_FragColor = vec4((vKind > 1.5 && vKind < 2.5 ? uUnder : vCol) * a, 1.0);          // (the underglow = the pair's first colour: a uniform)
@@ -620,7 +626,7 @@ void main() {
 const CLOUD_LAYERS = [[-54, 6, 80, 120, 0.5, 0.74, 0.55], [-33, 11, 48, 76, 0.9, 0.88, 0.3], [-16, 22, 26, 44, 1.5, 0.95, 0.15]];
 const CLOUD_N = CLOUD_LAYERS.reduce((a, l) => a + l[1], 0), TILE_X = 300, TILE_Z = 380;
 
-export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true, cardBurst = true, bridgeAhead: bridgeAheadOn = true }) {
+export function createView({ canvas, car: car0, props, traffic: trafficKit = null, antialias = null, glow: glowMode = '', calm = false, world = true, neon: neonPin = -1, flash: flashK = 0.9, fx: fxOn = true, chase = true, reduced = false, road: roadMode = '', gpu: gpuMode = '', soft: softPin = -1, parts: partsOn = true, skid = true, trails = true, clouds: cloudsOn = true, water: waterOn = true, cardBurst = true, bridgeAhead: bridgeAheadOn = true, from: from0 = 0 }) {
   const PRE = bridgeAheadOn !== false;   // (P5 — THE BRIDGE AHEAD; `?bridge=old` = P2C's one-frame copy, the A/B)
   const BURST_ON = cardBurst !== false;   // (P5 — THE BURST in the share card's hero frame; `?cardburst=0` = P4A's plain car, the A/B)
   /** P3B — THE STUTTERS' A/B (the lab's switches): `?road=whole` = the road as P3A built it (the whole window in the frame that needs
@@ -851,6 +857,16 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   }
   function unride(m) { const i = TW.indexOf(m); if (i >= 0) { TW.splice(i, 1); TO.splice(i, 1); } glowScene.remove(m); }
   ride(topGlow, road, false);
+  // ---- THE DISTRICTS (Dec 16 — district-view.js; docs/sideways.md "THE DISTRICTS"): the skies + palettes past DOWNTOWN, the roadside's other
+  // shapes, THE STORM's rain + lightning, THE TUNNEL CITY — its walls are a ribbon of the road's own window (`tunG`: build() lays it, the
+  // ring + the two sets + the ranged uploads are the road's), its rings, its portal. LOOK ONLY: the road's own meshes are never touched.
+  const DV = createDistricts(THREE, { scene, ride, timeU, nightU, hazeU, camU, SKY, skyTex, loadPicture, upload, reduced: REDUCED });
+  Object.assign(backM.uniforms, { uOrb: DV.U.uOrb, uOrbC: DV.U.uOrbC, uFlash: DV.U.uFlash, uVault: DV.U.uVault, uWin: DV.U.uWin, uAsp: DV.U.uAsp, uT: timeU });
+  waterU.uDry = DV.U.uDry; cloudU.uK = DV.U.uK;
+  const tunG = mk(8, true, false), tun = new THREE.Mesh(tunG, DV.wallM), tunGlow = new THREE.Mesh(tunG, DV.wallGlowM);
+  tun.frustumCulled = false; tun.visible = false; road.add(tun); ride(tunGlow, road, false); tunGlow.visible = false;
+  /** the song's place in its beat (0 … 1; −1 = none: the strips keep a slow breath of their own) · the frames drawn */
+  const BEAT = new Float64Array([-1]), FRN = new Int32Array(1);
   const occSurf = ride(new THREE.Mesh(surfG, occM), road, true), occWall = ride(new THREE.Mesh(wallG, occM), road, true);
   // the tubes' colours: pink on the left, cyan on the right (set once: the window only moves the positions)
   // (the tops' SIDES — set once: r = the left barrier, g = the right; the colours themselves are the pair's uniforms)
@@ -866,16 +882,16 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     t.setIndex(g.index); t.boundingSphere = g.boundingSphere; t.rowIdx = g.rowIdx; t.setDrawRange(0, g.drawRange.count);
     return t;
   };
-  const RG = [{ surf: surfG, wall: wallG, top: topG }, WHOLE ? null : { surf: twinG(surfG, ['normal']), wall: twinG(wallG, []), top: twinG(topG, ['normal', 'color']) }];
+  const RG = [{ surf: surfG, wall: wallG, top: topG, tun: tunG }, WHOLE ? null : { surf: twinG(surfG, ['normal']), wall: twinG(wallG, []), top: twinG(topG, ['normal', 'color']), tun: twinG(tunG, ['normal']) }];
   // P4A — THE HITCH HUNT: A SLICE GOES UP WHEN IT IS BUILT. P3B handed the whole window (≈ 250 KB: the surface, the walls, the tops) to
   // the GPU in the ONE frame that swapped it in; now each set's changing attributes carry UPLOAD RANGES (ranges.js — zero garbage) and an
   // UPLOADER (a mesh of the staged set that draws nothing: its material is never drawn, but the renderer still hands a changed geometry's
   // ranges to the GPU) takes each slice up in the very frame it was built — the swap itself uploads nothing.
   const RANGED = ['position', 'normal', 'uv', 'aLane', 'aCh'];
   // (each set's ranged attributes in ONE flat list, made once: [ranged, floats a sample] — a frame's loop walks it by index: no list, no iterator)
-  for (const G of RG) if (G) { G.ups = []; G.geos = [G.surf, G.wall, G.top]; for (const k of ['surf', 'wall', 'top']) { const g = G[k]; g.rr = {}; for (const a of RANGED) if (g.attributes[a] && !(k !== 'wall' && a === 'normal')) { g.rr[a] = ranged(g.attributes[a]); G.ups.push(g.rr[a], g.attributes[a].array.length / NS); } } }
+  for (const G of RG) if (G) { G.ups = []; G.geos = [G.surf, G.wall, G.top, G.tun]; for (const k of ['surf', 'wall', 'top', 'tun']) { const g = G[k]; g.rr = {}; for (const a of RANGED) if (g.attributes[a] && !(k !== 'wall' && a === 'normal')) { g.rr[a] = ranged(g.attributes[a]); G.ups.push(g.rr[a], g.attributes[a].array.length / NS); } } }
   const uplM = new THREE.MeshBasicMaterial({ visible: false });
-  const upl = WHOLE ? null : ['surf', 'wall', 'top'].map(k => { const m = new THREE.Mesh(RG[1][k], uplM); m.frustumCulled = false; m.renderOrder = -100; scene.add(m); return m; });
+  const upl = WHOLE ? null : ['surf', 'wall', 'top', 'tun'].map(k => { const m = new THREE.Mesh(RG[1][k], uplM); m.frustumCulled = false; m.renderOrder = -100; scene.add(m); return m; });
   /** a slice s0 … s1 of the staged set is written: its ranges go up (each attribute's floats a sample) */
   function sliceUp(G, s0, s1) {
     const a = RS[0] + s0 > RS[11] ? RS[0] + s0 : RS[11], b = RS[0] + s1;
@@ -924,6 +940,19 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   skyline.renderOrder = -4; skyline.visible = false; soft.add(skyline);
   const skyGlow = ride(skyB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: skyDecoU })), skyline, false);
   skyGlow.visible = false;
+  // THE PORTAL (the tunnel's GRAND ENTRANCE — district-view.js#portalTemplate): Deco blocks through the bridge's own shader, its neon the
+  // tunnel's pair; laid ONCE here (the deck's width of the tunnel's first stage) — the road's build finds its place, a commit only moves it
+  const portalU = decoU(new THREE.Vector4(-34, -9, 0, 0.7)), portalB = createBlocks(THREE, 96);
+  portalU.uSeq = { value: new THREE.Vector4(0, 1, 1e6, 0) }; portalU.uNeonA0 = portalU.uNeonA1 = { value: DV.TA }; portalU.uNeonB0 = portalU.uNeonB1 = { value: DV.TB };
+  { const T = portalTemplate(STAGES[Math.min(20, STAGES.length - 1)][COL.w] / 10 + SHOULDER + WALL_T), c = new THREE.Color();
+    if (T.n > portalB.max) throw new Error('the portal is over its blocks');
+    portalB.m.set(T.m); portalB.info.set(T.info); portalB.n = T.n;
+    for (let i = 0; i < T.n; i++) { const g = T.role[i * 2 + 1]; c.set(PORTAL_TINT[T.role[i * 2]]); portalB.col.set([c.r, c.g, c.b], i * 3); portalB.glow.set([g === 1 ? 1 : 0, g === 2 ? 1 : 0, 0], i * 3); }
+    portalB.flush(T.n); }
+  const portal = portalB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_F, uniforms: portalU, transparent: true }));
+  portal.renderOrder = 1; portal.visible = false; portal.count = portalB.n; scene.add(portal);
+  const portalGlow = ride(portalB.mesh(new THREE.ShaderMaterial({ vertexShader: DECO_V, fragmentShader: DECO_GLOW_F, uniforms: portalU })), portal, false);
+  portalGlow.count = portalB.n; portalGlow.visible = false;
   /** the towers standing now (the tests' eyes): x, z (metres, three's axes), its kind, its tip's height — four numbers a tower */
   const MAX_TOWERS = 40, TOWN = new Float32Array(MAX_TOWERS * 4);
   /** whole numbers a layout keeps: [0] the bridge that is laid (its first sample; −1 none) · [1] the slot the skyline was laid for ·
@@ -1005,7 +1034,10 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   glowG.setAttribute('position', new THREE.BufferAttribute(glP, 3).setUsage(THREE.DynamicDrawUsage));
   glowG.setAttribute('aCol', new THREE.BufferAttribute(glC, 3)); glowG.setAttribute('aKind', new THREE.BufferAttribute(glK, 1)); glowG.setAttribute('uv', new THREE.BufferAttribute(glUv, 2));
   { const idx = new Uint16Array(GQ * 6); for (let q = 0; q < GQ; q++) { const a = q * 4, o = q * 6; idx[o] = a; idx[o + 1] = a + 2; idx[o + 2] = a + 1; idx[o + 3] = a + 1; idx[o + 4] = a + 2; idx[o + 5] = a + 3; } glowG.setIndex(new THREE.BufferAttribute(idx, 1)); }
-  const glow = new THREE.Mesh(glowG, new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uUnder: { value: NEON.under }, uHeadK: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  const glow = new THREE.Mesh(glowG, new THREE.ShaderMaterial({ vertexShader: GLOW_V, fragmentShader: GLOW_F, uniforms: { uUnder: { value: NEON.under }, uHeadK: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    // (THE SOFT LIGHTS: never clipped by the road, the barrier or another car — but never over ITS OWN car either: the car's body writes the
+    //  stencil (setCar), its glows are drawn everywhere else — the paint stays the paint)
+    stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 1, stencilWriteMask: 0 }));
   glow.frustumCulled = false; glow.renderOrder = 3; scene.add(glow);
   const glowHeadK = glow.material.uniforms.uHeadK;
   const setGlowCol = (q, c, k) => { for (let v = 0; v < 4; v++) { const o = (q * 4 + v) * 3; glC[o] = c.r * k; glC[o + 1] = c.g * k; glC[o + 2] = c.b * k; } glowG.attributes.aCol.needsUpdate = true; };
@@ -1033,6 +1065,7 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   function setCar(c) {
     if (car) { scene.remove(car.group); if (lampGlow) unride(lampGlow); if (glassGlow) unride(glassGlow); for (const m of carOcc) unride(m); carOcc.length = 0; }
     car = c; car.group.rotation.order = 'YXZ';
+    car.group.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; } });   // (THE SOFT LIGHTS: its own glows stay off its body)
     car.paint.color.copy(paintC);
     lampGlow = ride(new THREE.Mesh(car.lamps.geometry, lampGlowM), car.lamps, false);
     glassGlow = ride(new THREE.Mesh(car.podGlass.geometry, glassGlowM), car.podGlass, false);
@@ -1353,6 +1386,7 @@ void main() {
     nightU.value = night ? 1 : 0;
     if (car) { car.lampMat.color.setScalar(night ? 1 : 0.62); if (lampGlow) lampGlow.visible = night; if (glassGlow) glassGlow.visible = night; car.paint.emissive.copy(paintC).multiplyScalar(night ? 0.42 : 0); }
     setGlowCol(0, HEADC, 1); setGlowCol(1, HEADC, 1); setGlowCol(2, TAILC, 1); setGlowCol(3, TAILC, 1); setGlowCol(4, HEADC, 0.34); setGlowCol(5, HEADC, 0.34);
+    tunGlow.visible = tun.visible && night; portalGlow.visible = portal.visible && night; portalU.uNightBody.value.set(0x4a4c72);
     PAL[0] = -1; layoutSky();
     // (a look change re-keys the lit materials once — never in a frame of play)
     scene.traverse(o => { if (o.material && o.material.isMaterial) o.material.needsUpdate = true; });
@@ -1371,9 +1405,10 @@ void main() {
   // ---- THE STAGE's PALETTE (sky-data.js — measured off each picture): the haze, the water's own colour, the sun's glitter, the clouds
   const cA = new THREE.Color(), cB = new THREE.Color(), WHITE = new THREE.Color(0xffffff);
   function paintStage(stage, fade) {
-    const S = SKY[look], a = S[(((stage - 1) % 4) + 4) % 4], b = S[((stage % 4) + 4) % 4], T = skyTex[look], night = look === 'night';
-    skyU.tA.value = T[(((stage - 1) % 4) + 4) % 4] || blank; skyU.tB.value = T[((stage % 4) + 4) % 4] || blank; skyU.uFade.value = fade;
-    hazeU.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade); scene.fog.color.copy(hazeU.value);
+    // (THE DISTRICTS: a stage's sky + palette = its district's — DOWNTOWN's four in turn, as ever; a district's first GEAR UP crossfades into it)
+    const A0 = DV.sky(look, stage - 1), a = A0.rec, ta = A0.tex, ha = A0.haze, B0 = DV.sky(look, stage), b = B0.rec, tb = B0.tex, hb = B0.haze, night = look === 'night';
+    skyU.tA.value = ta || tb || blank; skyU.tB.value = tb || ta || blank; skyU.uFade.value = fade;
+    hazeU.value.copy(cA.set(ha)).lerp(cB.set(hb), fade); scene.fog.color.copy(hazeU.value);
     waterU.uSea.value.copy(cA.set(a.sea)).lerp(cB.set(b.sea), fade);
     waterU.uSun.value.copy(cA.set(a.sun)).lerp(cB.set(b.sun), fade);
     roadU.uSunC.value.copy(waterU.uSun.value);   // (FIX B — S2: the day deck's sheen = this stage's sun)
@@ -1409,6 +1444,8 @@ void main() {
     // NIGHT — silhouettes in the stage's own upper sky (their neon + their windows are theirs)
     if (night) skyDecoU.uNightBody.value.copy(cA.set(a.top)).lerp(cB.set(b.top), fade).lerp(cA.set(a.mid), 0.3).multiplyScalar(0.62).addScalar(0.01);
     else skyDecoU.uTint.value.copy(cA.set(a.hor)).lerp(cB.set(b.hor), fade).lerp(WHITE, 0.5);
+    // (… and the district's own share: its weights, clouds, ground, orb, the tunnel's lights — + how lit the roadside's bodies stay by night)
+    { const bk = DV.paint(look, stage, fade, b); if (night) skyDecoU.uNightBody.value.multiplyScalar(bk); }
   }
 
   // ---- the window: the road's samples → the ribbon, the piers, the bridge
@@ -1444,22 +1481,24 @@ void main() {
   //       [8] the towers · [9] the set it is built into · [10] the set on screen
   // P4A: RS[11] = the first sample the staged set still NEEDS (its ribbon is written from there on: the ring keeps the rest) · SETK = the
   // window each set holds (RS_NONE: nothing yet) · RFI[0] = the run's origin is fixed (THE RING: one origin a run — slot writes never move)
-  const RS = new Int32Array(12), RF = new Float64Array(2), SETK = new Int32Array([RS_NONE, RS_NONE]), RFI = new Int32Array(1);          // RF: the staged window's own place (x, z — its first sample)
+  const RS = new Int32Array(13), RF = new Float64Array(2), SETK = new Int32Array([RS_NONE, RS_NONE]), RFI = new Int32Array(1);          // RF: the staged window's own place (x, z — its first sample)
   RS[0] = RS_NONE;
   const sLamp = new Float32Array(MAX_LAMPS * 16), sPool = new Float32Array(MAX_LAMPS * 16), sSign = new Float32Array(MAX_SIGNS * 16), sPart = new Float32Array(MAX_PARTS * 16);
+  const sRing = new Float32Array(TUN.rings * 16), sRingSide = new Float32Array(TUN.rings), SETS = roadsideSets(TT), RING_EVERY = DCALM.ring * 2;   // (THE DISTRICTS: the tunnel's rings as staged · the roadside's shapes a district · RS[12] = the rings staged)
   const sLampSide = new Float32Array(MAX_LAMPS), sSignDir = new Float32Array(MAX_SIGNS), sPartKind = new Float32Array(MAX_PARTS), sLP = new Float32Array(LP.length);
   const sSkyM = new Float32Array(skyB.m.length), sSkyC = new Float32Array(skyB.col.length), sSkyG = new Float32Array(skyB.glow.length), sSkyI = new Float32Array(skyB.info.length), sTown = new Float32Array(TOWN.length);
   /** THE TOWERS THROUGH THE CLOUDS: every slot of the window, either side (scenery.js#towerAt — the same towers for every player) →
    *  its variant's template, scaled, moved and tinted into the STAGE (typed arrays only: no call carries a float) */
   function laySky(k0, ox, oz) {
-    const M = sSkyM, CC = sSkyC, GG = sSkyG, II = sSkyI, tint = TT.tint, neon = TT.neon;
+    const M = sSkyM, CC = sSkyC, GG = sSkyG, II = sSkyI;
     const s0 = Math.ceil(k0 / TOWER_EVERY), s1 = Math.floor((k0 + NS - 1) / TOWER_EVERY);
     let n = 0, nt = 0;
     for (let slot = s0 < 0 ? 0 : s0; slot <= s1; slot++) for (let side = -1; side <= 1; side += 2) {
       if (!towerAt(C, slot, side, SC)) continue;
-      const T = TT.T[SC[TWR.kind]];
+      // (THE DISTRICTS: the slot's own stage picks the shapes — DOWNTOWN's towers · THE DOCKS' cranes + stacks · THE DESERT's mesas)
+      const TS = SETS[districtOf(C.pg[(slot * TOWER_EVERY) & MASK] + C.T.from)], tint = TS.tint, neon = TS.neon, T = TS.T[SC[TWR.kind] % TS.T.length];
       if (n + T.n > SKY_MAX || nt >= MAX_TOWERS) continue;
-      const s = SC[TWR.size] / 100, x = SC[TWR.x] / FP - ox, z = -SC[TWR.y] / FP - oz, tip = -SC[TWR.tip] / 10, ti = SC[TWR.tint] * 9, ne = SC[TWR.neon] * 6;
+      const s = SC[TWR.size] / 100, x = SC[TWR.x] / FP - ox, z = -SC[TWR.y] / FP - oz, tip = -SC[TWR.tip] / 10, ti = (SC[TWR.tint] % TS.nt) * TS.w, ne = SC[TWR.neon] * 6;
       const tm = T.m, tinfo = T.info, role = T.role, fl = T.floor;
       sTown[nt * 4] = x + ox; sTown[nt * 4 + 1] = z + oz; sTown[nt * 4 + 2] = SC[TWR.kind]; sTown[nt * 4 + 3] = tip; nt++;
       for (let b = 0; b < T.n; b++, n++) {
@@ -1494,6 +1533,7 @@ void main() {
       PB[4] = k;
       if (k >= lim) return;
       const m = SC[BR.k0] & MASK, st = C.pg[m] + C.T.from, row = st < 0 ? 0 : st >= BT.length ? BT.length - 1 : st, T = BT[row];
+      if (st >= 20) { PB[4] = SC[BR.k0] + BRIDGE_SPAN; return; }   // (a bridge inside the tunnel: nothing to stage)
       PB[0] = SC[BR.k0]; PB[1] = row; PB[2] = 0; PB[3] = T.n; PB[4] = SC[BR.k0] + BRIDGE_SPAN;
       bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info);
     }
@@ -1507,10 +1547,10 @@ void main() {
    *  whenever they are laid — scenery.js's promise), its place taken, its counts cleared */
   function stageBegin(k0) {
     ensure(C, k0 + NS - 1 + REACH + 1);
-    RS[0] = k0; RS[1] = 0; RS[2] = 0; RS[3] = 0; RS[4] = 0; RS[5] = -1; RS[7] = 0; RS[8] = 0;
+    RS[0] = k0; RS[1] = 0; RS[2] = 0; RS[3] = 0; RS[4] = 0; RS[5] = -1; RS[7] = 0; RS[8] = 0; RS[12] = 0;
     RS[6] = WORLD && Math.floor(k0 / TOWER_EVERY) !== NUMI[1] ? 0 : 1;
     RS[9] = WHOLE ? 0 : 1 - RS[10];
-    if (upl) { const G = RG[RS[9]]; upl[0].geometry = G.surf; upl[1].geometry = G.wall; upl[2].geometry = G.top; }
+    if (upl) { const G = RG[RS[9]]; upl[0].geometry = G.surf; upl[1].geometry = G.wall; upl[2].geometry = G.top; upl[3].geometry = G.tun; }
     // THE RING (P4A): the set holds window SETK — only the samples past its end are written (a window's move = CHUNK new samples, the
     // ribbon a set missed the move before = CHUNK more); a set that holds nothing, or too far back, is written whole
     // (a set being written holds NO window until its swap: a build left half-way — a restart, a skipped window — is written whole next time)
@@ -1535,6 +1575,11 @@ void main() {
       const sx = SM[0], sz = SM[1], sa = SM[2], rx = Math.cos(sa), rz = Math.sin(sa), x = sx - ox, z = sz - oz, e = SM[3] + SHOULDER, o = e + WALL_T;
       // (P4A — THE RING: a sample's slot; its ribbon only when the staged set does not hold it yet)
       const slot = WHOLE ? s : ((k % NS) + NS) % NS;
+      // THE DISTRICTS — THE TUNNEL CITY: is this sample inside it (its walls: both · one side open — a WINDOW)? THE PORTAL stands just past
+      // the entrance bridge's end (the bridge of the stage before the tunnel's first: found at its first sample in the window)
+      const kk = k < 0 ? 0 : k >= C.n ? C.n - 1 : k, stg = C.pg[kk & MASK] + C.T.from;
+      if (C.pb[kk & MASK] === 1 && DV.tunnelFrom() < 0 && (s === 0 || C.pb[(kk - 1) & MASK] !== 1) && bridgeAt(C, kk, SC) && C.pg[SC[BR.k0] & MASK] + C.T.from === 19) DV.tunnelAt(SC[BR.k0] + SC[BR.len] + TUN.portal);
+      const tw = DV.wallsAt(k, stg, C.T.from);
       if (k >= RS[11]) {
       // the surface: left edge, right edge (its normal is straight up: written once, shared by both sets)
       let i = slot * 6;
@@ -1560,6 +1605,19 @@ void main() {
       tp[i] = x - rx * o; tp[i + 1] = ty; tp[i + 2] = z - rz * o; tp[i + 3] = x - rx * e; tp[i + 4] = ty; tp[i + 5] = z - rz * e; tp[i + 6] = x + rx * e; tp[i + 7] = ty; tp[i + 8] = z + rz * e; tp[i + 9] = x + rx * o; tp[i + 10] = ty; tp[i + 11] = z + rz * o;
       // THE CHASE LIGHTS: the metres along · the side of the corner that comes next (the course's own `ps`)
       { const al = k * STEP_M, ps = C.ps[k < 0 ? 0 : k & MASK], c8 = slot * 8; tc[c8] = al; tc[c8 + 1] = ps; tc[c8 + 2] = al; tc[c8 + 3] = ps; tc[c8 + 4] = al; tc[c8 + 5] = ps; tc[c8 + 6] = al; tc[c8 + 7] = ps; }
+      // THE TUNNEL's walls: [the ledge: inner, outer] [the slope: foot, top] a side. A side that is OFF (outside the tunnel · a window) or has no
+      // room (the INSIDE of a tight corner: the wall never reaches the bend's own centre — past it, it would lie over the road) is one point: no area
+      { const tq = G.tun.attributes.position.array, tu = G.tun.attributes.uv.array, al = k * STEP_M;
+        const kap = tw ? (((C.ph[(kk + 6) & MASK] - C.ph[(kk > 6 ? kk - 6 : 0) & MASK] + 98304) & 65535) - 32768) * RAD_A / 6 : 0;
+        for (let sd = -1, q = slot * 24, u = slot * 16; sd <= 1; sd += 2, q += 12, u += 8) {
+          const on = tw === 1 || (tw === 2 && sd > 0) || (tw === 3 && sd < 0);
+          let reach = !on ? 0 : sd * kap > 0.0001 ? Math.min(TUN.reach, 1 / (sd * kap) - o - 1.5) : TUN.reach;
+          if (reach < 0.8) reach = 0;
+          const a0 = o + (reach > 0 ? 0.2 : 0), a1 = a0 + Math.min(TUN.ledge, reach), a2 = a0 + reach, y2 = 0.9 + (a2 - a1) * TUN.rise;
+          tq[q] = x + sd * rx * a0; tq[q + 1] = 0.9; tq[q + 2] = z + sd * rz * a0; tq[q + 3] = x + sd * rx * a1; tq[q + 4] = 0.9; tq[q + 5] = z + sd * rz * a1;
+          tq[q + 6] = tq[q + 3]; tq[q + 7] = 0.9; tq[q + 8] = tq[q + 5]; tq[q + 9] = x + sd * rx * a2; tq[q + 10] = y2; tq[q + 11] = z + sd * rz * a2;
+          tu[u] = al; tu[u + 1] = sd * 0.001; tu[u + 2] = al; tu[u + 3] = sd; tu[u + 4] = al; tu[u + 5] = sd; tu[u + 6] = al; tu[u + 7] = sd * 2;
+        } }
       // 7A — THE BROKEN GAP: each pair of the cross-section (the surface's two edges, each wall face's two, each top's two) onto its FIRST
       // vertex — every quad that touches this sample has no area (the deck, the barriers + their tubes stop at the broken edges)
       if (gt >= 0) {
@@ -1583,13 +1641,17 @@ void main() {
         }
         // THE STREET LAMPS: one a side every 48 m, the two sides staggered (none on a bridge: it has its towers); its arm over the edge line
         const lm = k % LAMP_EVERY;
-        if (!onBridge && (lm === 0 || lm === LAMP_EVERY / 2) && nl < MAX_LAMPS) {
+        if (!onBridge && !tw && (lm === 0 || lm === LAMP_EVERY / 2) && nl < MAX_LAMPS) {   // (… none in the tunnel: its strips light it)
           const sd = lm === 0 ? -1 : 1, d = (e + WALL_T / 2) * sd, lx = sx + rx * d, lz = sz + rz * d, hx = lx - rx * sd * reach, hz = lz - rz * sd * reach;
           Q.setFromAxisAngle(YUP, Math.atan2(rx * sd, rz * sd));
           M4.compose(V.set(lx, WALL_H, lz), Q, ONE3); M4.toArray(sLamp, nl * 16); sLampSide[nl] = sd;
           M4.compose(V.set(hx, 0.05, hz), Q, ONE3); M4.toArray(sPool, nl * 16);
           sLP[nl * 3] = hx; sLP[nl * 3 + 1] = WALL_H + headY; sLP[nl * 3 + 2] = hz;
           nl++;
+        }
+        // THE RINGS overhead (the tunnel): one every 48 m, the pair's two colours in turn
+        if (tw && k % RING_EVERY === 0 && RS[12] < TUN.rings) {
+          Q.setFromAxisAngle(YUP, -sa); M4.compose(V.set(sx, 0.9, sz), Q, S3.set(o + 0.6, 1, 1)); M4.toArray(sRing, RS[12] * 16); sRingSide[RS[12]] = (k / RING_EVERY) & 1; RS[12]++;
         }
       }
       // a pier under the deck every 32 m: a column + a cap beam across (a bridge hangs: none under it)
@@ -1608,12 +1670,17 @@ void main() {
     const k0 = RS[0], G = RG[RS[9]], firstB = RS[5], nl = RS[3], ng = RS[4], np = RS[2];
     // (P4A: the slices went up as they were built — sliceUp; P3A's whole build — `?road=whole` / `static` — goes up here, whole)
     if (WHOLE) { for (let i = 0; i < G.ups.length; i += 2) G.ups[i].whole(); }
-    else { SETK[RS[9]] = k0; const s0 = ((k0 % NS) + NS) % NS; for (let i = 0; i < 3; i++) { const g = G.geos[i]; g.setDrawRange(s0 * g.rowIdx, (NS - 1) * g.rowIdx); } }
-    if (RS[9] !== RS[10]) { RS[10] = RS[9]; surf.geometry = G.surf; occSurf.geometry = G.surf; wall.geometry = G.wall; occWall.geometry = G.wall; topDay.geometry = G.top; topNight.geometry = G.top; topGlow.geometry = G.top; }
+    else { SETK[RS[9]] = k0; const s0 = ((k0 % NS) + NS) % NS; for (let i = 0; i < 4; i++) { const g = G.geos[i]; g.setDrawRange(s0 * g.rowIdx, (NS - 1) * g.rowIdx); } }
+    if (RS[9] !== RS[10]) { RS[10] = RS[9]; surf.geometry = G.surf; occSurf.geometry = G.surf; wall.geometry = G.wall; occWall.geometry = G.wall; topDay.geometry = G.top; topNight.geometry = G.top; topGlow.geometry = G.top; tun.geometry = G.tun; tunGlow.geometry = G.tun; }
     road.position.set(RF[0], 0, RF[1]);
     placeJump(k0);   // (7A — the ramp + the broken edges: moved only when the window's jump changes)
     lamps.instanceMatrix.array.set(sLamp); pools.instanceMatrix.array.set(sPool); signs.instanceMatrix.array.set(sSign); parts.instanceMatrix.array.set(sPart);
     lampSide.set(sLampSide); signDir.set(sSignDir); partKind.set(sPartKind); LP.set(sLP);
+    // THE TUNNEL: its rings · its walls drawn only while the window reaches it · THE PORTAL at its first sample
+    DV.rings.instanceMatrix.array.set(sRing); DV.ringSide.set(sRingSide); DV.rings.count = RS[12]; DV.ringsGlow.count = RS[12]; DV.rings.instanceMatrix.needsUpdate = true; DV.ringSideA.needsUpdate = true;
+    { const kf = k0 + NS - 1 < C.n ? k0 + NS - 1 : C.n - 1, kp = DV.tunnelFrom(), on = kp >= 0 && kp > k0 - 160 && kp < k0 + NS;
+      tun.visible = C.pg[kf & MASK] + C.T.from >= 20; tunGlow.visible = tun.visible && look === 'night';
+      portal.visible = on; portalGlow.visible = on && look === 'night'; if (on) { sample(kp); portal.position.set(SM[0], 0, SM[1]); } }
     // THE BRIDGE (P2C — the first bridge in the window; scenery.js#bridgeAt): it runs straight up the screen (the course's rule), and its
     // whole shape is its stage's row's — world.js laid a TEMPLATE for every row behind the opening. A new bridge in the window = ONE
     // copy of its template into the blocks' buffers; while it stays, nothing.
@@ -1622,10 +1689,12 @@ void main() {
         const m = SC[BR.k0] & MASK, st = C.pg[m] + C.T.from, row = st < 0 ? 0 : st >= BT.length ? BT.length - 1 : st, T = BT[row];
         NUMI[0] = SC[BR.k0]; NUMI[3] = row;
         // (P5 — THE BRIDGE AHEAD: staged + handed over already → nothing to copy; half handed over → the rest now (counted); none → whole)
-        if (PRE && PB[0] === SC[BR.k0] && PB[1] === row) { if (PB[2] < PB[3]) { bridgeB.flushRange(PB[2], PB[3]); PB[5]++; } }
+        // (THE TUNNEL CITY: a bridge inside it is a plain straight — no towers, no cables; THE WAVE still runs along the barriers' tubes)
+        if (st >= 20) { /* nothing to lay */ }
+        else if (PRE && PB[0] === SC[BR.k0] && PB[1] === row) { if (PB[2] < PB[3]) { bridgeB.flushRange(PB[2], PB[3]); PB[5]++; } }
         else { bridgeB.m.set(T.m); bridgeB.col.set(T.col); bridgeB.glow.set(T.glow); bridgeB.info.set(T.info); bridgeB.flush(T.n); if (PRE) PB[5]++; }
         PB[0] = -1; PB[2] = 0; PB[3] = 0;
-        bridge.count = T.n; bridgeGlow.count = T.n; bridge.visible = true; bridgeGlow.visible = true;
+        { const bn = st >= 20 ? 0 : T.n; bridge.count = bn; bridgeGlow.count = bn; bridge.visible = bn > 0; bridgeGlow.visible = bn > 0; }
         bridge.position.set(C.px[m] / FP, 0, -C.py[m] / FP);
         waveU.value.x = -C.py[m] / FP; waveU.value.y = 1 / T.len;
       }
@@ -1663,7 +1732,7 @@ void main() {
     // 30 m of road across on an upright phone; never less than 52 m up the screen on a wide one
     camDist = Math.max(30 / (2 * t * aspect), 52 / (2 * t));
     cam.aspect = aspect; cam.far = camDist + 900; cam.updateProjectionMatrix();
-    scene.fog.near = camDist + 70; scene.fog.far = camDist + 290;
+    scene.fog.near = camDist + 70; scene.fog.far = camDist + 290; DV.fog(scene.fog.near, scene.fog.far);
   }
 
   // a glow quad: its middle + its two half axes come through GV (nine floats handed as arguments are nine boxes at a call the engine's
@@ -1706,7 +1775,7 @@ void main() {
       const gd = Math.min(dpr, 2);
       bloom.size(Math.round(w * gd), Math.round(h * gd), GPU_OLD);
       view.soft(softL);
-      fit(); layoutSky(); placeTitle();
+      fit(); layoutSky(); placeTitle(); DV.size(w, h);
     },
     /** THE SOFT LEVEL (P3B): 0 … 2 — which of the soft pass's + the glow's targets a frame draws into (all made + drawn into behind
      *  the opening: a step in a run swaps a texture and two numbers). → the level now */
@@ -1750,6 +1819,8 @@ void main() {
         jobs.push(loadPicture(`${FX_URL}${FX_FILE}?v=${FX_REV}`).then(im => { fxTex = upload(im, false, false, false); fx.atlas(fxTex); }, () => {}));
         fxIn = true;
       }
+      // THE DISTRICTS' skies: the ones this run starts in are awaited; the look's others are only asked for (they go up behind the run)
+      for (const j of DV.warm(l, C ? C.T.from : from0)) jobs.push(j);
       await Promise.all(jobs);
       PAL[0] = -1;
       return skyTex[l].every(Boolean) && !!cloudTex && !!rippleTex && roadPics === 4 && worldPics === 1 && (!FX_ON || !!fxTex);
@@ -1762,7 +1833,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; },
-    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; },
+    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; tun.visible = false; tunGlow.visible = false; PAL[0] = -1; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1796,6 +1867,9 @@ void main() {
      *  (under 0 = none) — its front climbs the bridge's cables + towers and the barriers' tubes from the bridge's near end, the NEW pair
      *  behind it, the old one still ahead; the front itself flashes (`flash`: the lab's `?gear=flash` makes it a bright one). */
     bridgeFlash(t) { NUM[2] = t < 0 || t >= 1 ? -1 : t; },
+    /** THE DISTRICTS: the state the stage + the sounds read (district-view.js#DST — the record itself) · the tests' eyes · the song's place in its beat */
+    district: DV.S, districtInfo: () => ({ ...DV.info(), portal: portal.visible, walls: tun.visible, skyA: !!skyU.tA.value.image && skyU.tA.value !== blank, skyB: skyU.tB.value !== blank }),
+    beat(p) { BEAT[0] = p; },
     /** P3B — the OTHER set of the road's buffers goes on screen with the same window (behind the opening: both sets are drawn —
      *  handed to the GPU — before the first drive; a run's first swap then hands it nothing new) */
     flip() { if (!WHOLE && base > -1e8) { RS[0] = RS_NONE; roadTo(base); WORK[4] = 0; WORK[5] = 0; } },
@@ -1872,7 +1946,12 @@ void main() {
       else if (!WHOLE && !staged()) { stageStep(); if (dt > 0.025 && !staged()) stageStep(); }
       if (PRE && WORLD && NUMI[0] < 0 && !SHOT[0] && C) bridgeAhead();   // (P5 — THE BRIDGE AHEAD: a slice a frame while no bridge stands)
       WORK[3] = performance.now() - r0; if (WORK[3] > WORK[4]) WORK[4] = WORK[3];
-      if (dstage !== PAL[0] || dfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = dfade; paintStage(dstage, dfade); }
+      // THE DISTRICTS: a sky that has arrived goes up on a quiet frame (no run · a bridge's straight BEFORE its shift line — never in a
+      // crossfade's own frames: THE MOMENT stays clean) · the tunnel's first stage fades in by the car's own place (past THE PORTAL)
+      FRN[0]++;
+      if (DV.feed(d[DRAWN.run] !== 1 || (!!C && C.pb[didx & MASK] === 1 && dfade >= 1), FRN[0])) { PAL[0] = -1; WORK[1] = performance.now(); }
+      const tin = DV.enter(dstage, didx, C ? C.T.from : 0), pfade = C && dstage === 20 && C.T.from < 20 ? tin : dfade;
+      if (dstage !== PAL[0] || pfade !== PAL[1]) { PAL[0] = dstage; PAL[1] = pfade; paintStage(dstage, pfade); }
       const night = look === 'night';
       // THE FIRE: this frame's effects are born + the moments are read off the drawn car (the shake asked, the pods, the crash's pose come back in FN)
       timeU.value = dt0;
@@ -1948,27 +2027,32 @@ void main() {
       else { sun.position.copy(SUN_DIR).multiplyScalar(80); }
       const ch = Math.cos(dh + FN[FXN.yaw]), shh = Math.sin(dh + FN[FXN.yaw]);
       roadU.uCar.value.set(cx, cz); roadU.uCarF.value.set(shh, -ch);            // (NIGHT GLOSS: where the car's lamps lie on the wet deck)
+      // THE DISTRICTS' own frame: the rain, the lightning (the sky's light lifts a touch with it — never the road's colours), the tunnel's lights
+      DV.frame(d, DRAWN, night, C ? C.sd : 1, cx, cz, shh, -ch, headK, CHR, BEAT[0], softL, !SHOT[0]);
+      hemi.intensity = L.hemi * (1 + 0.14 * DV.S[DST.flash]);
+      if (portal.visible) { const dk = (didx - DV.tunnelFrom()) * STEP_M; portalU.uNeonK.value = 1 + 1.5 * Math.exp(-dk * dk / 900); }
       // THE WAVE: while a GEAR UP's change runs (bridgeFlash's `t`), its front climbs the bridge + the road beyond; else the new pair everywhere
       waveU.value.z = NUM[2] < 0 ? 1e6 : NUM[2] * WAVE; waveU.value.w = NUM[2] < 0 ? 0 : flashK;
       // THE SOFT PASS — the water + the clouds, at half size (before the main picture: a tiled GPU never breaks its canvas pass off)
       WORK[6] = performance.now();   // (P4A — `?fps=2`: the frame's own build ends here, the render's submit begins)
-      renderer.setRenderTarget(softRT); renderer.render(soft, cam); renderer.setRenderTarget(null);
+      // (deep in the tunnel — no window near — the vault hides the soft pass whole: it is not drawn)
+      if (!(DV.softHidden() && d[DRAWN.run] === 1)) { renderer.setRenderTarget(softRT); renderer.render(soft, cam); renderer.setRenderTarget(null); }
       // the glows (night)
       if (look === 'night') {
         const cu = Math.cos(PITCH), su2 = Math.sin(PITCH);
         for (let i = 0; i < 4; i++) {
-          const p = i < 2 ? car.head[i] : car.tail[i - 2], r = i < 2 ? 1.25 : 1.05, wx = cx + p[0] * ch - p[2] * shh, wz = cz + p[0] * shh + p[2] * ch;
+          const p = i < 2 ? car.head[i] : car.tail[i - 2], r = i < 2 ? 2.7 : 2.3, wx = cx + p[0] * ch - p[2] * shh, wz = cz + p[0] * shh + p[2] * ch;   // (THE SOFT LIGHTS: the quad holds the halo — the core is a fifth of it)
           GV[0] = wx; GV[1] = p[1] + 0.12; GV[2] = wz; GV[3] = r; GV[4] = 0; GV[5] = 0; GV[6] = 0; GV[7] = r * cu; GV[8] = -r * su2; quad(i);   // facing the camera (its pitch is fixed)
         }
         const fwx = shh, fz = -ch;                                                 // the car's forward on the ground
         for (let i = 0; i < 2; i++) {
-          const p = car.head[i], wx = cx + p[0] * ch - p[2] * shh, wz = cz + p[0] * shh + p[2] * ch, len = 17, wide = 5.2;
-          GV[0] = wx + fwx * len / 2; GV[1] = 0.05; GV[2] = wz + fz * len / 2; GV[3] = ch * wide / 2; GV[4] = 0; GV[5] = shh * wide / 2; GV[6] = fwx * len / 2; GV[7] = 0; GV[8] = fz * len / 2; quad(4 + i);
+          const p = car.head[i], wx = cx + p[0] * ch - p[2] * shh, wz = cz + p[0] * shh + p[2] * ch, len = 20, wide = 7.6, at = len / 2 - 2.2;   // (it begins 2.2 m BEHIND the lamps: it swells in)
+          GV[0] = wx + fwx * at; GV[1] = 0.05; GV[2] = wz + fz * at; GV[3] = ch * wide / 2; GV[4] = 0; GV[5] = shh * wide / 2; GV[6] = fwx * len / 2; GV[7] = 0; GV[8] = fz * len / 2; quad(4 + i);
         }
         GV[0] = cx; GV[1] = 0.045; GV[2] = cz; GV[3] = ch * 3.4; GV[4] = 0; GV[5] = shh * 3.4; GV[6] = fwx * 5.2; GV[7] = 0; GV[8] = fz * 5.2; quad(6);
         glowG.attributes.position.needsUpdate = true;
         // the twins ride their originals (the car's lamps, the road's tubes): this frame's world matrices, copied
-        car.group.updateMatrixWorld(); road.updateMatrixWorld(); bridge.updateMatrixWorld();
+        car.group.updateMatrixWorld(); road.updateMatrixWorld(); bridge.updateMatrixWorld(); portal.updateMatrixWorld();
         for (let i = 0; i < TW.length; i++) { TW[i].matrixWorld.copy(TO[i].matrixWorld); if (!GLOW_OLD) TW[i].matrix.copy(TO[i].matrixWorld); }
         bloom.prepare(glowScene, cam);
       } else renderer.shadowMap.needsUpdate = true;                                // (the sun's map: once, in the main picture's render)
@@ -1987,7 +2071,7 @@ void main() {
         }
       }
       // P4C — TRAFFIC: the cars in view (the course built far enough ahead that every exit in view is known — VIEW_BUILD)
-      if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); chaserFrame(TC || C, d, dt0, dt); TR.frame(TC || C, d, night, DRAWN, CHR); }
+      if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); chaserFrame(TC || C, d, dt0, dt); TR.frame(TC || C, d, night, DRAWN, CHR, softL); }
       // P4B — THE GHOSTS: this frame's places + alphas (seven at the most; a hidden one draws nothing)
       if (ghostMesh) {
         let shown = 0;
@@ -2058,7 +2142,7 @@ void main() {
     },
     /** where a point of the road lands on screen (px) — the E2E's eyes: is the next corner on screen? */
     project(xm, ym) { V.set(xm, 0, -ym).project(cam); return { x: (V.x + 1) / 2 * w, y: (1 - V.y) / 2 * h, z: V.z }; },
-    dispose() { fx.dispose(); bloom.dispose(); for (const t of SOFT_RT) t.dispose(); renderer.dispose(); },
+    dispose() { DV.dispose(); fx.dispose(); bloom.dispose(); for (const t of SOFT_RT) t.dispose(); renderer.dispose(); },
   };
   return view;
 }

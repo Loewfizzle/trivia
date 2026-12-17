@@ -269,8 +269,8 @@ const TINTS = [
  *  round · all its first colour · all its second */
 const TOWER_NEON = [[[1, 0, 0], [0, 1, 0]], [[0, 1, 0], [1, 0, 0]], [[1, 0, 0], [1, 0, 0]], [[0, 1, 0], [0, 1, 0]]];
 
-function bakeTower(kind) {
-  const S = shape(); TOWERS[kind](S);
+function bakeTower(kind, fn = TOWERS[kind]) {
+  const S = shape(); fn(S);
   const rows = S.rows, n = rows.length, m = new Float32Array(n * NM), info = new Float32Array(n * 4), role = new Uint8Array(n * 2), floor = new Uint8Array(n);
   let half = 0, low = 0;
   rows.forEach((r, i) => {
@@ -281,6 +281,9 @@ function bakeTower(kind) {
   });
   return { n, m, info, role, floor, half, low };
 }
+/** THE DISTRICTS (Dec 16 — district-view.js): a roadside shape of another district, baked the towers' way (its y = 0 is its TIP) · a colour → linear rgb */
+export const bakeShape = fn => bakeTower(0, fn);
+export const linRGB = lin;
 /** the six variants' templates + the palettes as flat numbers (linear rgb): TINT[tint * 9 + role * 3 …] · NEON[neon * 6 + (which − 1) * 3 …] */
 export function towerTemplates() {
   const T = TOWERS.map((_, k) => bakeTower(k));

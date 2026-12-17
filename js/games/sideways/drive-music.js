@@ -111,6 +111,8 @@ export function createDriveMusic({ eng, mu, set = 'a', rest = () => false, fetch
       level: () => duck,
       tone: (hz, s) => { if (mu && mu.filterMusic) mu.filterMusic(hz, s); },
     },
+    /** THE DISTRICTS (the tunnel's strips breathe on the beat): seconds into the song's own loop · −1 = not playing */
+    beat: () => { const d = data(); return src && d ? posNow() - d.at : -1; },
     /** the tests' eyes + the SOUND line */
     state: () => ({ name, set, fetched: !!(got || buf), decoded: !!buf, playing: !!src, mode, duck, level: gain ? gain.gain.value : 0, starts, decodes, fails, loop: buf && src ? [src.loopStart, src.loopEnd] : null, rate: buf ? buf.sampleRate : 0, channels: buf ? buf.numberOfChannels : 0 }),
   };

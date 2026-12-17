@@ -39,3 +39,17 @@ The same lines are on the lab's panel (a `.md` never ships). **Two are CC BY 4.0
 
 Reused, not copied: FREEFALL's `audio/freefall/shatter.mp3` (THE CRASH's glass — its credit: `audio/freefall/CREDITS.md`) ·
 JAYWALK's `audio/jaywalk/new-best.mp3` (YOUR BEST — `audio/jaywalk/CREDITS.md`). Not used: `sfx-speed-up.mp3`.
+
+## THE DISTRICTS — THE STORM (Dec 16 2026) — `rain-loop.mp3` · `rain-loop-b.mp3` · `thunder.mp3` · `thunder-b.mp3`
+
+Built by `scripts/build-sideways-districts.py` (the owner's delivery: `Downloads\NEON\sideways-districts\credits.txt`); MONO 96 kbps.
+LATE sounds: fetched behind a run from THE DESERT on (`sounds.js#LATE`), never before the first drive.
+
+- `rain-loop.mp3` — **CC BY 4.0 — the credit is REQUIRED:** "Ambience, Rain, Heavy, A.wav" by InspectorJ (www.jshaw.co.uk) of Freesound.org,
+  licensed under CC BY 4.0. Trimmed and looped. — https://freesound.org/s/321173/ · https://creativecommons.org/licenses/by/4.0/
+  (the build: the rumble under 160 Hz out, levelled, saved padded.)
+- `thunder.mp3` — "Heavy Thunder Strike - no Rain - QUADRO.wav" by BlueDelta — https://freesound.org/s/446753/ — CC0 1.0
+  (the build: its mids brightened for a phone's speaker, levelled.)
+- `rain-loop-b.mp3` (`?rain=b`) — "R22-21-Rain on Hard Surface.wav" by craigsmith — https://freesound.org/s/486257/ — CC0 1.0
+- `thunder-b.mp3` (`?thunder=b`) — **CC BY 4.0 — the credit is REQUIRED:** "Dry Thunder3.wav" by juskiddink (freesound.org/s/101948),
+  licensed under CC BY 4.0. Trimmed, faded and normalised. — https://freesound.org/s/101948/

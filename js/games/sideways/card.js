@@ -8,6 +8,7 @@ import { ctx2d } from '../../ui/canvas-safe.js';
 import { SHARE_W, SHARE_H, SITE, spacedText } from '../../daily/share.js';
 import { CARD_LOGO_URL as LOGO_URL } from './endscreen.js';
 import { perfectsLine } from './logic.js';
+import { statLine } from './districts.js';
 
 export const CARD_W = SHARE_W, CARD_H = SHARE_H;
 /** THE HERO FRAME's box on the card (the mockup: 960 × 620 at 60, 320) + its corner radius */
@@ -15,7 +16,7 @@ export const SW_CARD = Object.freeze({ box: Object.freeze({ x: 60, y: 320, w: 96
 export const VIOLET = '#7614f5', VIOLET_HI = '#9a5cff', LAVENDER = '#cdbcff', GOLD = '#ffc83c', INK = '#0b0618';
 /** the logo's place: its width + its top (the mockup: ~ 830 wide, the trails from the left) */
 export const HEAD = Object.freeze({ logoW: 860, logoY: 46, modeY: 296, modePx: 34 });
-export const TYPE = Object.freeze({ bigY: 1132, bigPx: 210, capY: 1222, capPx: 52, lineY: 1280, linePx: 40, siteY: 1328, sitePx: 26 });
+export const TYPE = Object.freeze({ bigY: 1132, bigPx: 210, capY: 1222, capPx: 52, lineY: 1280, linePx: 40, lineMax: 980, siteY: 1328, sitePx: 26 });
 export const LOGO_WAIT_MS = 3000;
 let logoP = null;
 /** the logo, decoded (once a page; null after LOGO_WAIT_MS — the card is drawn without it, never a broken card) */
@@ -25,8 +26,9 @@ export function loadLogo(ms = LOGO_WAIT_MS) {
 }
 const whole = n => Math.max(0, Math.floor(Number(n) || 0));
 /** PURE: the card's words from a run's PUBLIC numbers only (never a name, a uid, a key) */
-export function swRunCard({ corners = 0, perfects = 0, isNew = false, look = 'night', mode = 'solo' } = {}) {
-  return { big: String(whole(corners)), cap: whole(corners) === 1 ? 'CORNER' : 'CORNERS', line: `${perfectsLine(perfects)}${isNew ? ' · NEW BEST' : ''}`, mode: mode === 'match' ? 'MATCH' : 'SOLO', look: look === 'day' ? 'day' : 'night' };
+/** (THE DISTRICTS — BRAGGING: the furthest district rides IN the one stat line — "12 PERFECTS · THE DESERT · NEW BEST"; never a second line) */
+export function swRunCard({ corners = 0, perfects = 0, isNew = false, look = 'night', mode = 'solo', stage = 0 } = {}) {
+  return { big: String(whole(corners)), cap: whole(corners) === 1 ? 'CORNER' : 'CORNERS', line: statLine(perfectsLine(perfects), stage, isNew), mode: mode === 'match' ? 'MATCH' : 'SOLO', look: look === 'day' ? 'day' : 'night' };
 }
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 /**
@@ -61,7 +63,9 @@ export function drawSwCard(card, shot = null, logo = null) {
   c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   c.font = `700 ${TYPE.bigPx}px Orbitron, sans-serif`; c.fillStyle = '#ffffff'; c.shadowColor = VIOLET_HI; c.shadowBlur = 40; c.fillText(card.big, CARD_W / 2, TYPE.bigY); c.shadowBlur = 12; c.fillText(card.big, CARD_W / 2, TYPE.bigY);
   c.shadowBlur = 0; c.font = `700 ${TYPE.capPx}px "Chakra Petch", sans-serif`; c.fillStyle = LAVENDER; spacedText(c, card.cap, CARD_W / 2, TYPE.capY, 18);
-  c.font = `700 ${TYPE.linePx}px "Chakra Petch", sans-serif`; c.fillStyle = GOLD; c.shadowColor = 'rgba(255,170,40,0.55)'; c.shadowBlur = 16; spacedText(c, card.line, CARD_W / 2, TYPE.lineY, 9);
+  // (the ONE stat line always fits the card: with a district + NEW BEST in it, its type steps down until it does — 40 px at the most)
+  { let px = TYPE.linePx, sp = 9; c.font = `700 ${px}px "Chakra Petch", sans-serif`; while (px > 24 && c.measureText(card.line).width + sp * (card.line.length - 1) > TYPE.lineMax) { px -= 2; sp = Math.max(4, sp - 0.5); c.font = `700 ${px}px "Chakra Petch", sans-serif`; }
+    c.fillStyle = GOLD; c.shadowColor = 'rgba(255,170,40,0.55)'; c.shadowBlur = 16; spacedText(c, card.line, CARD_W / 2, TYPE.lineY, sp); }
   c.shadowBlur = 0; c.font = `600 ${TYPE.sitePx}px "Chakra Petch", sans-serif`; c.fillStyle = '#8a82a6'; spacedText(c, SITE.toUpperCase(), CARD_W / 2, TYPE.siteY, 7);
   c.restore();
   return cv;

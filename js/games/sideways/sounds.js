@@ -4,6 +4,7 @@
 // tests read all of it without a sound card. A VIEW's file: the engine, the replay and the hash never
 // hear it — the game works silent.
 import { SOUND_DATA } from './sound-data.js';
+import { DISTRICT_SOUND } from './district-data.js';
 
 /** a sound: its id, its file (`dir/file.mp3` under audio/ — or `assets/sideways/audio/` for `sw`), its PRIORITY (who keeps a voice
  *  when all are busy: 4 a moment that must sound · 3 a big one · 2 the car's · 1 a corner's note) */
@@ -208,3 +209,16 @@ export const sirenGain = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) *
  *  to the side the car was on (`pan`) */
 export const NEAR_HORN = Object.freeze({ gap: 2.6, delay: 0.09, rateVar: 0.06 });
 export const nearHorn = (kind, sinceHorn) => (sinceHorn < NEAR_HORN.gap ? '' : kind === 4 ? 'horn-t' : 'horn');
+
+// ---- THE DISTRICTS (Dec 16 — docs/sideways.md "THE DISTRICTS"): THE STORM's rain (a loop) + its thunder · THE TUNNEL's echo. LATE SOUNDS —
+// never among the sounds decoded before the first drive (most runs never hear them): fetched + decoded behind the run once it reaches THE
+// DESERT (sfx.js#fetchLate). `?rain=b` · `?thunder=b` = the backups (the lab + the test page). The game works silent.
+const late = (id, file, pri) => Object.freeze({ id, dir: 'sw', file, pri, data: DISTRICT_SOUND[file] || null, late: true });
+export const LATE = Object.freeze([late('rain', 'rain-loop', 0), late('rain-b', 'rain-loop-b', 0), late('thunder', 'thunder', 3), late('thunder-b', 'thunder-b', 3)]);
+/** THE STORM's levels: the rain WELL UNDER THE ENGINE (the file −14.1 dB → −30 dB; the engine's bed sits at −25.5 … −22.5), in / out over
+ *  these seconds · the thunder with the other moments (the file −13.4 → −11.1 dB; `b`: −10.2 → −11.1), ± `thunderVar` of pitch a strike,
+ *  the music dipping a little under it [the level, seconds] */
+export const STORM_SND = Object.freeze({ rain: 0.16, rainB: 0.18, rainIn: 1.2, rainOut: 0.8, thunder: 1.3, thunderB: 0.9, thunderVar: 0.1, duck: Object.freeze([0.6, 1.4]) });
+/** THE TUNNEL ECHO (the engine + the siren only, while inside): ONE short feedback delay behind a send — `wet` the send's level, in / out
+ *  over `fade` s, its repeats darkened at `tone` Hz */
+export const ECHO = Object.freeze({ delay: 0.105, feedback: 0.36, wet: 0.55, tone: 2600, fade: 0.5 });

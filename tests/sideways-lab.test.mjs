@@ -70,7 +70,7 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
   assert.ok(lab0.indexOf('window.fetch = (u, o)') < lab0.indexOf('import(') , 'the door stands before any shared module is asked for');
   assert.match(lab0, /if \(q\.has\('debug'\)\) \{ try \{ q\.delete\('debug'\);/, 'the engine reports a cut only on a ?debug=1 link: the flag is dropped first');
   const fetches = FILES.flatMap(f => [...code(`${SW}${f}`).matchAll(/[^a-zA-Z.]fetch\(([^)]*)\)/g)].map(m => m[1]));
-  assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s'], 'THREE fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files — the site\'s own, every one');
+  assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s', 'urlOf(BY[id]'], 'FOUR fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files · (THE DISTRICTS) the storm\'s two late sounds — the site\'s own, every one');
   // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
   const labSrc = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
   assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY']);
@@ -124,7 +124,7 @@ test('THE REPLAY LINE + THE PANEL: after every run replay(seed, log) is compared
   assert.match(lab, /const r = resultOf\(R\), log = logOf\(R\), v = replay\(seed, log, T_RUN \|\| T, undefined, capped \? MATCH_CAP_TICKS : 0\);/, 'the run\'s own table (P4B: a match\'s rule set + THE CAP)');
   assert.match(lab, /const same = v\.ok && v\.corners === r\.corners && v\.outTick === r\.outTick && v\.hash === r\.hash && v\.distance === r\.distance && v\.stage === r\.stage && v\.perfects === r\.perfects;/, 'P3A: the perfects too');
   assert.match(lab, /\? `✓ REPLAY = LIVE —/); assert.match(lab, /: `✕ REPLAY ≠ LIVE —/);
-  assert.match(lab, /result = \{ \.\.\.r, seed, log, same, replay: v,/, 'the stage hands the check to its host'); assert.match(lab, /onPaint: r => paint\(r\)/);
+  assert.match(lab, /result = \{ \.\.\.r, from: T\.from, seed, log, same, replay: v,/, 'the stage hands the check to its host'); assert.match(lab, /onPaint: r => paint\(r\)/);
   assert.match(lab, /mReplay\.textContent = r\.same\s*\?/); assert.match(lab, /mReplay\.classList\.toggle\('is-same', r\.same\); mReplay\.classList\.toggle\('is-diff', !r\.same\);\s*if \(!r\.same\) toggle\(true\);/, 'a difference opens the panel');
   assert.match(lab, /const panel = h\('div\.sw-panel', \{ id: 'sw-panel', hidden: true \}/, 'closed by default');
   for (const k of ['seed', 'look', 'cam', 'glow', 'stage', 'from', 'car', 'paint', 'turn', 'grip', 'assist', 'speed', 'tier', 'bot', 'panel', 'dpr', 'aa', 'world', 'neon', 'gear', 'fx', 'chase']) assert.ok((read(`${SW}lab.js`) + read(`${SW}stage.js`)).includes(`?${k}=`), `the header names ?${k}=`);
@@ -204,7 +204,7 @@ test('THE SKY (P2A): 8 stages at their REAL size, one backdrop band at full shar
   assert.doesNotMatch(view, /SphereGeometry|EquirectangularReflectionMapping|CubeTexture|scene\.background =/, 'never a 360° wrap');
   // THE CROSSFADE: the two stages' pictures mixed by ONE number; the stage = the GEAR UPs behind the car, looping over 4
   assert.match(view, /return mix\(texture2D\(tA, c, soft\)\.rgb, texture2D\(tB, c, soft\)\.rgb, uFade\);/);
-  assert.match(view, /const S = SKY\[look\], a = S\[\(\(\(stage - 1\) % 4\) \+ 4\) % 4\], b = S\[\(\(stage % 4\) \+ 4\) % 4\]/, 'N1 → N4 → N1 · D1 → D4 → D1');
+  assert.match(view, /const A0 = DV\.sky\(look, stage - 1\), a = A0\.rec, ta = A0\.tex, ha = A0\.haze, B0 = DV\.sky\(look, stage\), b = B0\.rec, tb = B0\.tex, hb = B0\.haze/, 'N1 → N4 → N1 · D1 → D4 → D1');
   assert.match(lab, /const FADE_TICKS = 2 \* TICK_HZ;/, '≈ 2 s');
   assert.match(lab, /if \(pinStage < 0\) \{ D\[DRAWN\.stage\] = K\.stage \+ T\.from; D\[DRAWN\.fade\] = K\.gearTick < 0 \? 1 : Math\.min\(1, \(K\.t - K\.gearTick \+ a\) \/ FADE_TICKS\); \}/);
   assert.match(lab, /const pinStage = LAB && \/\^\[1-4\]\$\/\.test\(q\.get\('stage'\) \|\| ''\) \? Number\(q\.get\('stage'\)\) - 1 : -1;/, '?stage=1..4 pins one (the lab\'s)');
@@ -331,7 +331,7 @@ test('THE ROAD (P2B): real asphalt + concrete from the owner\'s delivery, THE PA
   assert.match(view, /const pt = C\.pt\[k & MASK\];\s*if \(pt !== 0 && ng < MAX_SIGNS\) \{/, 'THE CHEVRONS come from the course\'s own `pt` samples');
   assert.match(view, /const d = \(o - 0\.6 \+ SIGN_HALF\) \* \(pt > 0 \? -1 : 1\)/, '… on the OUTSIDE of the corner (a right bend: the left of the road)');
   assert.match(view, /sSignDir\[ng\] = pt;/); assert.match(view, /float u = aDir < 0\.0 \? 1\.0 - uv\.x : uv\.x;/, 'the arrows point the way the corner bends (a left bend mirrors the picture)');
-  assert.match(view, /const lm = k % LAMP_EVERY;\s*if \(!onBridge && \(lm === 0 \|\| lm === LAMP_EVERY \/ 2\) && nl < MAX_LAMPS\) \{/, 'a lamp a side every 48 m, the two sides staggered, none on a bridge');
+  assert.match(view, /const lm = k % LAMP_EVERY;\s*if \(!onBridge && !tw && \(lm === 0 \|\| lm === LAMP_EVERY \/ 2\) && nl < MAX_LAMPS\) \{/, 'a lamp a side every 48 m, the two sides staggered, none on a bridge');
   assert.match(view, /lampsGlow\.instanceMatrix = lamps\.instanceMatrix;/); assert.match(view, /facesGlow\.instanceMatrix = signs\.instanceMatrix;/); assert.match(view, /signsOcc\.instanceMatrix = signs\.instanceMatrix;/);
   assert.match(view, /pools\.visible = night;/, 'the lamps\' pools: by night only (a glow quad — never a real light)'); assert.doesNotMatch(view, /PointLight|SpotLight|RectAreaLight/);
   assert.match(view, /lamps\.castShadow = true; signs\.castShadow = true;/, 'by day: real shadows');
@@ -397,8 +397,8 @@ test('THE ROAD IN SLICES (P3B, as source): the NEXT window is built ahead, a sli
   // THE OTHER SET: the build never writes the set on screen; the swap hands the staged set to the meshes (the picture + the glow's occluders + the tubes)
   assert.match(view, /RS\[9\] = WHOLE \? 0 : 1 - RS\[10\];/, 'a window is built into the set that is NOT on screen');
   assert.match(view, /const ox = RF\[0\], oz = RF\[1\], G = RG\[RS\[9\]\];/);
-  assert.match(view, /if \(RS\[9\] !== RS\[10\]\) \{ RS\[10\] = RS\[9\]; surf\.geometry = G\.surf; occSurf\.geometry = G\.surf; wall\.geometry = G\.wall; occWall\.geometry = G\.wall; topDay\.geometry = G\.top; topNight\.geometry = G\.top; topGlow\.geometry = G\.top; \}/);
-  assert.match(view, /const RG = \[\{ surf: surfG, wall: wallG, top: topG \}, WHOLE \? null : \{ surf: twinG\(surfG, \['normal'\]\), wall: twinG\(wallG, \[\]\), top: twinG\(topG, \['normal', 'color'\]\) \}\];/, 'two sets; what never changes is shared (the indices, the tops\' sides, the flat normals)');
+  assert.match(view, /if \(RS\[9\] !== RS\[10\]\) \{ RS\[10\] = RS\[9\]; surf\.geometry = G\.surf; occSurf\.geometry = G\.surf; wall\.geometry = G\.wall; occWall\.geometry = G\.wall; topDay\.geometry = G\.top; topNight\.geometry = G\.top; topGlow\.geometry = G\.top; tun\.geometry = G\.tun; tunGlow\.geometry = G\.tun; \}/);
+  assert.match(view, /const RG = \[\{ surf: surfG, wall: wallG, top: topG, tun: tunG \}, WHOLE \? null : \{ surf: twinG\(surfG, \['normal'\]\), wall: twinG\(wallG, \[\]\), top: twinG\(topG, \['normal', 'color'\]\), tun: twinG\(tunG, \['normal'\]\) \}\];/, 'two sets; what never changes is shared (the indices, the tops\' sides, the flat normals)');
   assert.match(view, /t\.setIndex\(g\.index\); t\.boundingSphere = g\.boundingSphere;/);
   // the small lists are staged too: the build never touches what is being drawn
   const build = view.slice(view.indexOf('  function build(k0, s0, s1) {'), view.indexOf('  function commit() {'));
@@ -498,9 +498,9 @@ test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks 
   assert.match(view, /const RANGED = \['position', 'normal', 'uv', 'aLane', 'aCh'\];/);
   assert.match(view, /g\.rr\[a\] = ranged\(g\.attributes\[a\]\);/);
   assert.match(view, /const uplM = new THREE\.MeshBasicMaterial\(\{ visible: false \}\);/);
-  assert.match(view, /if \(upl\) \{ const G = RG\[RS\[9\]\]; upl\[0\]\.geometry = G\.surf; upl\[1\]\.geometry = G\.wall; upl\[2\]\.geometry = G\.top; \}/, 'the uploader follows the set being built');
+  assert.match(view, /if \(upl\) \{ const G = RG\[RS\[9\]\]; upl\[0\]\.geometry = G\.surf; upl\[1\]\.geometry = G\.wall; upl\[2\]\.geometry = G\.top; upl\[3\]\.geometry = G\.tun; \}/, 'the uploader follows the set being built');
   // (each set's ranged attributes in ONE flat list made once — [ranged, floats a sample, …] — walked by index in a run's frame)
-  assert.match(view, /G\.ups = \[\]; G\.geos = \[G\.surf, G\.wall, G\.top\];/); assert.match(view, /G\.ups\.push\(g\.rr\[a\], g\.attributes\[a\]\.array\.length \/ NS\);/);
+  assert.match(view, /G\.ups = \[\]; G\.geos = \[G\.surf, G\.wall, G\.top, G\.tun\];/); assert.match(view, /G\.ups\.push\(g\.rr\[a\], g\.attributes\[a\]\.array\.length \/ NS\);/);
   assert.match(view, /for \(let i = 0; i < U\.length; i \+= 2\) \{ const per = U\[i \+ 1\]; U\[i\]\.add\(sa \* per, n1 \* per\); if \(n > n1\) U\[i\]\.add\(0, \(n - n1\) \* per\); \}/, 'a slice\'s samples (wrapped round the ring: two ranges)');
   const commit = view.slice(view.indexOf('  function commit() {'), view.indexOf('  function roadTo(k0) {')), build = view.slice(view.indexOf('  function build(k0, s0, s1) {'), view.indexOf('  function commit() {'));
   assert.doesNotMatch(commit + build, /attributes\.(position|normal|uv|aLane|aCh)\.needsUpdate|surfG\.attributes|wallG\.attributes|topG\.attributes/, 'the ribbon is never handed up whole in a run');
@@ -516,8 +516,8 @@ test('THE RANGED UPLOADS (P4A, as source): the sprites, the ribbons, the blocks 
   assert.match(view, /const a = \(j % NS\) \* verts \+ p, b = a \+ 1, c = \(\(j \+ 1\) % NS\) \* verts \+ p, d = c \+ 1;/);
   assert.match(build, /const slot = WHOLE \? s : \(\(k % NS\) \+ NS\) % NS;/); assert.match(build, /if \(k >= RS\[11\]\) \{/, 'a sample the set already holds is not written again');
   assert.match(view, /if \(!WHOLE\) \{ const sk = SETK\[RS\[9\]\]; RS\[11\] = sk !== RS_NONE && k0 >= sk && k0 - sk < NS \? sk \+ NS : k0; SETK\[RS\[9\]\] = RS_NONE; \} else RS\[11\] = k0;/);
-  assert.match(commit, /SETK\[RS\[9\]\] = k0; const s0 = \(\(k0 % NS\) \+ NS\) % NS; for \(let i = 0; i < 3; i\+\+\) \{ const g = G\.geos\[i\]; g\.setDrawRange\(s0 \* g\.rowIdx, \(NS - 1\) \* g\.rowIdx\); \}/);
-  assert.match(view, /const RS = new Int32Array\(12\), RF = new Float64Array\(2\), SETK = new Int32Array\(\[RS_NONE, RS_NONE\]\), RFI = new Int32Array\(1\);/);
+  assert.match(commit, /SETK\[RS\[9\]\] = k0; const s0 = \(\(k0 % NS\) \+ NS\) % NS; for \(let i = 0; i < 4; i\+\+\) \{ const g = G\.geos\[i\]; g\.setDrawRange\(s0 \* g\.rowIdx, \(NS - 1\) \* g\.rowIdx\); \}/);
+  assert.match(view, /const RS = new Int32Array\(13\), RF = new Float64Array\(2\), SETK = new Int32Array\(\[RS_NONE, RS_NONE\]\), RFI = new Int32Array\(1\);/);
   // … the ring's own arithmetic (the view's formulas, on a small ring): every window's ONE range joins sample k to k + 1, k0 … k0 + NS − 1
   for (const NS of [8, 13]) {
     const rows = [];
@@ -538,7 +538,7 @@ test('THE A/B SWITCHES (P4A — THE HITCH HUNT): each turns ONE moving system of
   assert.match(lab, /const AB = Object\.freeze\(\{ road: ROAD, skid: !off\('skid'\), trails: !off\('trails'\), parts: !off\('fx'\), fire: !off\('fire'\), chase: !off\('chase'\), clouds: !off\('clouds'\), water: !off\('water'\), hud: !HUD0, hudMode: HUD0 \? 'off' : HUD_DOM \? 'dom' : 'gl' \}\);/);
   assert.match(lab, /const FPS = q\.get\('fps'\) === '2' \? 2 : q\.get\('fps'\) === '1' \? 1 : 0, BRK = FPS === 2, HUD0 = off\('hud'\);/);
   assert.match(lab, /if \(HUD0\) el\.classList\.add\('sw-nohud'\);/);
-  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old' \}\);/);
+  assert.match(lab, /fx: AB\.fire, chase: AB\.chase,/, 'THE FIRE whole = `?fire=0` (P3A\'s `?fx=0`)'); assert.match(lab, /parts: AB\.parts, skid: AB\.skid, trails: AB\.trails, clouds: AB\.clouds, water: AB\.water, cardBurst: q\.get\('cardburst'\) !== '0', bridgeAhead: q\.get\('bridge'\) !== 'old', from: T\.from \}\);/);
   assert.match(fx, /const PARTS = parts !== false, SKIDS = skid !== false, TRAILS = trails !== false;/);
   assert.match(view, /water\.visible = waterOn !== false;/); assert.match(view, /if \(cloudsOn === false\) \{ clouds\.visible = false; cloudsNear\.visible = false; \}/);
   assert.match(view, /const fx = createFx\(THREE, \{[^}]*parts: partsOn, skid, trails \}\)/);

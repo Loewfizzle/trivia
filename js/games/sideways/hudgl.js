@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { bakeEl, glyphSet, nm } from '../kit/hudpaint.js';
 
 /** the per-frame record the stage fills (ONE Float64Array, for ever) */
-export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, n: 15 });   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
+export const HUD = Object.freeze({ on: 0, num: 1, pf: 2, pfT: 3, gearT: 4, split: 5, clock: 6, sk: 7, skT: 8, skL: 9, jA: 10, jX: 11, cg: 12, escT: 13, clk: 14, dT: 15, dI: 16, n: 17 });   // (THE DISTRICTS: dT the name's clock · dI which district, 1 … 4)   // (P4D: sk the STREAK shown (0 = none) · skT its callout's clock · skL the callout's level · 7B: jA jX THE LANE CALL's JUMP marker (alpha, x px) · cg THE CLOSING GLOW (0 none … 1 he is on you) · escT ESCAPED!'s clock · clk the page's clock, s)
 /** a rival's slot in the rivals' record (8 numbers each): its tag's place + alpha, its edge marker (side −1 ahead · 1 behind · 0 none), the gap */
 export const RIV = Object.freeze({ x: 0, y: 1, a: 2, side: 3, mx: 4, gap: 5, n: 8 });
 export const RIVALS_MAX = 7;
@@ -24,6 +24,8 @@ export const GEAR_FRAMES = [{ at: 0, o: 0, s: 1.9 }, { at: 0.12, o: 1, s: 1 }, {
 export const CALL_S = PF_S;
 /** 7B — ESCAPED! (the streak callout's style, a little longer) · THE JUMP marker's room from the corner buttons (px) */
 export const ESC_S = 1.25, JUMP_EDGE = 58;
+/** THE DISTRICTS — THE MOMENT: a district's NAME shows this long on its bridge (in GEAR UP's place, over every other flash) */
+export const DIST_S = 2.6, DIST_FRAMES = [{ at: 0, o: 0, s: 1.22 }, { at: 0.1, o: 1, s: 1 }, { at: 0.84, o: 1, s: 1 }, { at: 1, o: 0, s: 1.03 }];
 /** 7B — THE CLOSING GLOW (the cop chase): a red / blue light along the screen's bottom edge — `hMin` + `hK` × the closeness of the screen's
  *  height, red on the left half, blue on the right, the two flashing in turn `hz` times a second (the light bar's own rhythm); reduced motion:
  *  a steady tint of both. Additive (never darkens the road) */
@@ -206,10 +208,12 @@ export function createHud({ renderer, src, reduced = false }) {
     // 7B — THE LANE CALL's JUMP marker (the screen's top edge — moved across to the ramp's lane) · ESCAPED! (in the callouts' place)
     P.jump = src.jump ? sprite(src.jump) : null;
     P.esc = src.esc ? sprite(src.esc) : null;
+    P.dist = src.dist ? src.dist.map(el => sprite(el)) : [];   // (THE DISTRICTS: a name a district)
     // (P6 — the edge markers AHEAD stack under the score's block wherever it sits: never over the corner's numbers)
     // (FIX B — M3: … and under the centred flashes' column too (GEAR UP · the callouts — now under the block): a marker never meets a flash)
     let flashFoot = P.gear.t + P.gear.h; for (const S of P.calls) flashFoot = Math.max(flashFoot, S.t + S.h);
     if (P.esc) flashFoot = Math.max(flashFoot, P.esc.t + P.esc.h);
+    for (const S of P.dist) flashFoot = Math.max(flashFoot, S.t + S.h);
     P.markTop = Math.max(MARK_TOP, Math.ceil(Math.max(P.tallyA.bottom, P.skA ? P.skA.bottom : 0)) + 12, Math.ceil(flashFoot) + 8);
     parts = P; baked++;
     state.num = -1; state.pf = -1; state.sk = -1; state.clock = -999; state.gaps.fill(-99999);
@@ -252,8 +256,11 @@ export function createHud({ renderer, src, reduced = false }) {
     if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.r - P.tallyC.ls - W, P.tallyA.base); } else P.tallyQ.done(0); }
     P.tallyQ.show(on && pf > 0);
     // GEAR UP: its flash
-    const gT = H[HUD.gearT], gearOn = on && gT >= 0 && gT < GEAR_S;
-    if (gearOn) { const f = keyframe(GEAR_FRAMES, gT / GEAR_S); showS(P.gear, true, f.o, reduced ? 1 : f.s); } else showS(P.gear, false);
+    // (THE DISTRICTS — THE MOMENT: the district's name takes GEAR UP's place on that bridge — and every other flash waits for it)
+    const dT = H[HUD.dT], dI = H[HUD.dI] | 0, distOn = on && dT >= 0 && dT < DIST_S, dists = P.dist || NONE;
+    for (let i = 0; i < dists.length; i++) { if (distOn && dI === i + 1) { const f = keyframe(DIST_FRAMES, dT / DIST_S); showS(dists[i], true, f.o, reduced ? 1 : f.s); } else showS(dists[i], false); }
+    const gT = H[HUD.gearT], gearOn = distOn || (on && gT >= 0 && gT < GEAR_S);
+    if (gearOn && !distOn) { const f = keyframe(GEAR_FRAMES, gT / GEAR_S); showS(P.gear, true, f.o, reduced ? 1 : f.s); } else showS(P.gear, false);
     // P4D — HOT STREAK: "STREAK n" (re-laid on a change only; 0 = hidden) + the level's callout as it is REACHED (never over GEAR UP's word)
     if (P.skQ) {
       const sk = H[HUD.sk] | 0;

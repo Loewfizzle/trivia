@@ -15,7 +15,7 @@ const whole = n => Math.max(0, Math.floor(Number(n) || 0));
 export function runOf(game, uid, extra = {}) {
   const r = ((game && game.results) || {})[uid] || {};
   // (FIX B — S11: a MATCH's card says MATCH — the game's own mode, never a hard-coded SOLO)
-  return { corners: whole(r.c), perfects: whole(r.p), mode: game && game.mode && game.mode !== 'solo' ? 'match' : 'solo', isNew: !!extra.isNew, look: extra.look || 'night' };
+  return { corners: whole(r.c), perfects: whole(r.p), stage: whole(r.g), mode: game && game.mode && game.mode !== 'solo' ? 'match' : 'solo', isNew: !!extra.isNew, look: extra.look || 'night' };
 }
 let held = null;   // { m, prep } — ONE match's picture at a time
 function prepRun(game, state, extra) {

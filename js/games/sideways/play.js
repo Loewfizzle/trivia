@@ -49,7 +49,7 @@ if (BOTS) {
 } else S = createStage(app, {
   q, hook: '__swPlay', best, music: 'own', note: 'TEST PAGE — NOTHING COUNTS YET',
   onEnd: r => {
-    EC.set({ words: r.words, corners: r.corners, perfects: r.perfects, streak: r.streak });
+    EC.set({ words: r.words, corners: r.corners, perfects: r.perfects, streak: r.streak, reached: r.stage + (r.from || 0) });
     EC.best(r.best, r.isNew, null);
     EC.hint(hintFor({ ticks: r.outTick, store: ls }));   // (FIX B — S20: THE FIRST-PLAY HINT — the test page's own phone memory)
     learnRun(ls, r.corners);
@@ -57,7 +57,7 @@ if (BOTS) {
     // THE SHARE CARD: the staged hero frame + the run's numbers — drawn + encoded while the end screen is read (never at the tap)
     pic = null;
     const shot = S.shot(960, 620);
-    lazyImport(import('./share.js'), './share.js').then(m => { pic = m.pagePicture({ corners: r.corners, perfects: r.perfects, isNew: r.isNew, look: r.look }, shot); pic.warm(); window.__swPlay.share = pic; }).catch(() => {});
+    lazyImport(import('./share.js'), './share.js').then(m => { pic = m.pagePicture({ corners: r.corners, perfects: r.perfects, isNew: r.isNew, look: r.look, stage: r.stage + (r.from || 0) }, shot); pic.warm(); window.__swPlay.share = pic; }).catch(() => {});
   },
 });
 if (!BOTS) app.append(endEl);

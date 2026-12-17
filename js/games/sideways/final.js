@@ -65,7 +65,7 @@ export function finalScene(el, game, state) {
   const unproven = solo && !(Number(r.go) > 0) && !r.bad && runNote.matchId === game.matchId && !!runNote.why;
   const corners = unproven ? runNote.corners : Math.max(0, Math.floor(Number(r.c) || 0));
   const EC = endCard({});
-  EC.set({ words: (game.unproven && !solo) || r.bad || unproven ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: unproven ? 0 : r.p, streak: unproven ? 0 : r.s });   // (P4D — r.s: BEST STREAK, the judge's own replay)
+  EC.set({ words: (game.unproven && !solo) || r.bad || unproven ? 'NOT COUNTED' : r.w === 'cap' && !solo ? 'TIME’S UP' : endWords(r.w) || (solo ? 'THE RUN IS OVER' : 'NO RUN'), corners, perfects: unproven ? 0 : r.p, streak: unproven ? 0 : r.s, reached: unproven ? -1 : r.g });   // (P4D — r.s: BEST STREAK, the judge's own replay)
   // (FIX B — S20: a run over in under 5 s — the one calm line, until this phone / account has learnt it)
   if (Number(r.e) >= 0 && !r.bad) EC.hint(hintFor({ ticks: r.e, store: ls, accountBest: cleanBest(ls.get(SRV_BEST_KEY)) }));
   if (unproven) EC.note(runNote.why);

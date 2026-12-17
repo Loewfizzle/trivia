@@ -5,6 +5,7 @@
 import { h } from '../../ui/dom.js';
 import { perfectsLine } from './logic.js';
 import { STREAK } from './tuning.js';
+import { reachedLine } from './districts.js';
 
 // the logo's cache key — P5B: THE END SCREEN = FREEFALL's: the owner's "DRIFT" lettering KEYED off its black (assets/sideways/title/
 // logo-end-780 / -1170.webp — an alpha channel, made by scripts/build-sideways-assets.py --only=title from the title's own crop): it sits on
@@ -40,24 +41,27 @@ export const streakWords = n => { const v = whole(n); return v >= STREAK.at[0] ?
 export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '' : isNew ? `NEW BEST · ${say(v)}` : `YOUR BEST ${say(v)}`; };
 
 /**
- * endCard({ header }) → { el, header(mode), set({ words, corners, perfects, streak }), best(value, isNew, avg), checked(), would(text), note(text), hint(text) }
+ * endCard({ header }) → { el, header(mode), set({ words, corners, perfects, streak, reached (the stage the run ended in — THE DISTRICTS) }), best(value, isNew, avg), checked(), would(text), note(text), hint(text) }
  *   header: 'solo' = the card wears THE LOGO itself (the test page); none = the console's frame shows it (the cartridge)
  */
 export function endCard({ header = '' } = {}) {
   const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would'), noteL = h('div.sw-ec-note'), hintL = h('div.sw-ec-hint');
+  // THE DISTRICTS — BRAGGING: ONE line under the stats, "REACHED THE DESERT" (the furthest district — the judge's own stage; none in DOWNTOWN)
+  const reachL = h('div.sw-ec-reach');
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
   // (P5B: N PERFECTS + BEST STREAK in one box — two lines; one line side by side on the shortest screens: css .sw-ec-stats)
-  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), hintL, bestL, avgL, noteL, wouldL);
+  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), reachL, hintL, bestL, avgL, noteL, wouldL);
   return {
     el,
     header(mode) { if (hd) hd.replaceChildren(endLogo(mode)); },
-    set({ words, corners, perfects, streak = 0 }) {
+    set({ words, corners, perfects, streak = 0, reached = -1 }) {
       const c = whole(corners);
       cause.textContent = words || '';
       n.textContent = String(c); n.setAttribute('aria-label', String(c)); n.dataset.dg = String(String(c).length);
       cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
       pf.textContent = perfectsLine(perfects);
       skL.textContent = streakWords(streak);   // (P4D: BEST STREAK n — hidden under 3)
+      reachL.textContent = reachedLine(reached);
     },
     best(value, isNew, avg = null) {
       const v = whole(value), nb = !!isNew && v > 0, av = v ? avgWords(avg) : '', text = bestWords(v, nb);

@@ -69,6 +69,9 @@
 /* P4D — HOT STREAK's line with the run's stats (hidden under 3): a warm orange */
 .sw-ec-sk { font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 1.2; letter-spacing: 0.2em; padding-left: 0.2em; color: #ff9f4a; }
 .sw-ec-sk:empty { display: none; }
+/* THE DISTRICTS — BRAGGING: "REACHED THE DESERT" — ONE line under the stats, the game's violet (never a pill, never gold: that is the PERFECTS') */
+.sw-ec-reach { margin-top: 5px; font-family: var(--font-display); font-weight: 800; font-size: 14px; line-height: 1.2; letter-spacing: 0.2em; padding-left: 0.2em; color: #d9c8ff; text-shadow: 0 0 12px rgba(118, 20, 245, 0.9); }
+.sw-ec-reach:empty { display: none; }
 .sw-ec-best { margin-top: 4px; font-size: 15px; line-height: 1.25; font-weight: 700; letter-spacing: 0.12em; color: #e9e3ff; white-space: nowrap; }
 .sw-ec-best.is-new { color: #ffc83c; font-size: 18px; }
 .sw-ec-avg, .sw-ec-chk, .sw-ec-would { font-size: 13px; line-height: 1.2; font-weight: 700; letter-spacing: 0.12em; color: #bdb4dc; }

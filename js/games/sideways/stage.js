@@ -33,6 +33,7 @@ import { loadProps, boxProps } from './props.js';
 import { loadTraffic, boxTraffic } from './cars.js';
 import { carPose } from './traffic.js';
 import { FP, A16, DS, TICK_HZ, START_AT, PER_M, IN_NONE, IN_LEFT, IN_RIGHT, RULE_SETS, MATCH_CAP_TICKS, STREAK, JUMP, CHASE } from './tuning.js';
+import { DISTRICTS, districtFrom, enters, BEATS } from './districts.js';
 import { createGhost, resetGhost, feedGhost, stepGhost, stepWatch, stopWatch, paintOf, GHOST_A, GHOST_NEAR_A, NEAR_M, WATCH_DELAY } from './ghosts.js';
 import { MARK_TOP, MARK_FOOT } from './hudgl.js';
 import { MASK, JUMP_RAMP } from './course.js';
@@ -89,6 +90,10 @@ export function createStage(root, o = {}) {
   if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
   // 7A — `?from=` on the TEST PAGE too (never a clocked run — nothing counts there): straight to the jumps (`?from=3` = stage 4, its first stage a jump stage)
   if (!CLOCKED && !LAB) { const f = int('from', -1); if (f >= 0 && f <= 40) over.from = f; }
+  // THE DISTRICTS — `?district=docks|desert|storm|tunnel` (the lab + the test page — never a clocked run: nothing counts there): the run STARTS
+  // inside that district (its first stage); `&look=day|night` picks the look · `?rain=b` · `?thunder=b` = the storm's backup takes
+  if (!CLOCKED) { const f = districtFrom(q.get('district') || ''); if (f > 0) over.from = f; }
+  const RAIN_B = !CLOCKED && q.get('rain') === 'b', THUNDER_B = !CLOCKED && q.get('thunder') === 'b';
   const T = tuneOf(over);
   /** v12 — KEEP CRASHED RUNS: THE PLAYBACK (THE LAB only — /admin's REPLAY links): a kept run's own seed (`?sd=`), rule set (`?rs=`) + input log
    *  (`?rlog=` — runlink.js) drive the car, exactly as the judge replayed it; `?at=` = the tick the picture starts at (the engine runs there
@@ -144,7 +149,9 @@ export function createStage(root, o = {}) {
   const jumpEl = h('b.sw-jumpm', { 'aria-hidden': 'true' }, h('i', '▲'), 'JUMP'), escEl = h('b.sw-esc', { 'aria-hidden': 'true' }, 'ESCAPED!');
   const clockEl = h('span.sw-clock', { 'aria-hidden': 'true' }, '0:00'), tagEl = h('span.sw-tag', { hidden: true, 'aria-hidden': 'true' }, 'NAME'), markEl = h('span.sw-mark', { 'aria-hidden': 'true' }, '+0');
   // (P6 — THE SCORE IN THE CORNER: the score's block top-right; the flashes big + centred in their own block)
-  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, tallyEl, streakEl), h('div.sw-mid', pfEl, h('div.sw-flash', gearEl, ...callEls, escEl)), clockEl, tagEl, markEl, jumpEl);
+  // THE DISTRICTS — THE MOMENT: the district's NAME, big, in GEAR UP's place on the bridge that enters it (GEAR UP's style; a long name on two lines)
+  const distEls = DISTRICTS.slice(1).map(d => { const w = d.name.split(' '), cut = w.length > 2 ? 2 : w.length; return h('b.sw-dist', { 'aria-hidden': 'true' }, h('i', w.slice(0, cut).join(' ')), cut < w.length ? h('i', w.slice(cut).join(' ')) : null); });
+  const hud = h('div.sw-hud', h('div.sw-corners', numEl, capEl, tallyEl, streakEl), h('div.sw-mid', pfEl, h('div.sw-flash', gearEl, ...callEls, escEl, ...distEls)), clockEl, tagEl, markEl, jumpEl);
   // THE TITLE SCREEN (P2C; laid out again in P3A): THE LOGO up top (the view draws it over its dark band — this is its place on the
   // page + its name for a reader), the car parked on the start line, clear in the middle, and BELOW THE CAR: how to play (two lines), ONE
   // bar in SIDEWAYS's ELECTRIC VIOLET (the shell's end-screen bar — a rounded rectangle, never a pill; a tap anywhere drives too), the
@@ -206,8 +213,8 @@ export function createStage(root, o = {}) {
   const CK = new Int32Array(8), HT = new Int32Array(Math.max(1, HOLDS));
   // P4B — THE GL HUD's record (hudgl.js#HUD) + the rivals' (RIV a rival) + its moments (the picture's clock, s: PERFECT's flash · GEAR UP's ·
   // the guide's fade) — ONE typed array each, for ever
-  const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(4).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2, SK_AT = 3;
-  let ghud = null, hudOff = false, hudDirty = false, nRiv = 0, shownGear = 0;
+  const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(5).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2, SK_AT = 3, DIST_AT = 4;
+  let ghud = null, hudOff = false, hudDirty = false, nRiv = 0, shownGear = 0, distI = 0;   // (distI: the district whose name shows — 1 … 4)
   // P4D — HOT STREAK as shown: the count (0 = none: under HOT) · its level (the pin's at least) · the callout's level · the DOM HUD's flash turn
   let shownSk = 0, shownSkL = 0, callL = 0, callK = 0;
   // P4B — THE MATCH: on/off · this page's clock at tick 0 (0 = not adopted) · a spectator (no run of my own) · the rule set's table ·
@@ -440,7 +447,7 @@ export function createStage(root, o = {}) {
     const same = v.ok && v.corners === r.corners && v.outTick === r.outTick && v.hash === r.hash && v.distance === r.distance && v.stage === r.stage && v.perfects === r.perfects;
     const isNew = r.corners > best;
     const cause = K.st === ST_OUT ? causeOf(K.why) : 'cap';
-    result = { ...r, seed, log, same, replay: v, holds: Array.from(HT.subarray(0, CK[1])), cause, end: capped ? MATCH_CAP_TICKS : r.outTick, words: endWords(cause), best: Math.max(best, r.corners), was: best, isNew, look: lookNow, neon: view ? view.info().neon : 0 };
+    result = { ...r, from: T.from, seed, log, same, replay: v, holds: Array.from(HT.subarray(0, CK[1])), cause, end: capped ? MATCH_CAP_TICKS : r.outTick, words: endWords(cause), best: Math.max(best, r.corners), was: best, isNew, look: lookNow, neon: view ? view.info().neon : 0 };
     if (r.corners > best) best = r.corners;
     // YOUR BEST (per device / the server's): the furthest a run has come, metres — the next run's gold line
     if (r.distance > bestM) bestM = r.distance;
@@ -659,7 +666,7 @@ export function createStage(root, o = {}) {
     holdEl.hidden = false; holdN.textContent = '';
     const left = HOLDS - CK[1];
     holdL.textContent = o.leftLine ? o.leftLine() : left === 1 ? '1 PAUSE LEFT' : left > 1 ? `${left} PAUSES LEFT` : 'NO PAUSE LEFT';
-    if (snd) snd.frame(D, K, R.course);
+    if (snd) snd.frame(D, K, R.course, lost ? null : view.district);
     if (o.onHide) { try { o.onHide(true); } catch { /* the host's own business */ } }
   }
   function show() {
@@ -738,6 +745,7 @@ export function createStage(root, o = {}) {
     HR[HUD.pf] = shownPf;
     HR[HUD.pfT] = HM[PF_AT] >= 0 ? N[CLOCK] - HM[PF_AT] : -1;
     HR[HUD.gearT] = HM[GEAR_AT] >= 0 ? N[CLOCK] - HM[GEAR_AT] : -1;
+    HR[HUD.dT] = HM[DIST_AT] >= 0 ? N[CLOCK] - HM[DIST_AT] : -1; HR[HUD.dI] = distI;   // (THE DISTRICTS — THE MOMENT)
     HR[HUD.sk] = shownSk; HR[HUD.skL] = callL; HR[HUD.skT] = HM[SK_AT] >= 0 ? N[CLOCK] - HM[SK_AT] : -1;   // (P4D — HOT STREAK)
     // 7B — THE LANE CALL's JUMP marker (the view's own record: alpha, x) · the page's clock (THE CLOSING GLOW's flashes)
     const lc = view.laneCall; HR[HUD.jA] = st === 'run' && lc ? lc[4] : 0; HR[HUD.jX] = lc ? lc[5] : 0; HR[HUD.clk] = N[CLOCK];
@@ -845,11 +853,11 @@ export function createStage(root, o = {}) {
 
   // ---- P5B — THE LOST CONTEXT + THE LEAKS (FREEFALL's stage.js: lost → preventDefault → a rebuild a moment later; restored → at once)
   /** the view's switches — ONE place: the first build and a rebuild make the same view */
-  const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old' });
+  const viewOpts = () => ({ canvas, car, props, traffic, antialias: q.get('aa') == null || !LAB ? null : q.get('aa') === '1', glow: LAB && (q.get('glow') === 'p2a' || q.get('glow') === 'flat') ? q.get('glow') : '', calm: CALM, world: !(LAB && q.get('world') === '0'), neon: pinNeon, flash: SOFT ? 0.35 : 0.9, fx: AB.fire, chase: AB.chase, reduced: REDUCED, road: ROAD, gpu: GPU_OLD ? 'p3a' : '', soft: pinSoft, parts: AB.parts, skid: AB.skid, trails: AB.trails, clouds: AB.clouds, water: AB.water, cardBurst: q.get('cardburst') !== '0', bridgeAhead: q.get('bridge') !== 'old', from: T.from });
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
-  const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl });
+  const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl, dist: distEls });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
-  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, sirenFade: SIREN_FADE, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, sirenFade: SIREN_FADE, rainB: RAIN_B, thunderB: THUNDER_B, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
   const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
   const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };
@@ -948,7 +956,8 @@ export function createStage(root, o = {}) {
       // PERFECT: the word flashes under the score (its animation alone — the two names take turns, so a new one always starts), the tally counts
       if (K.pf !== shownPf) { shownPf = K.pf; HM[PF_AT] = N[CLOCK]; if (HUD_DOM) { tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); } }
       // GEAR UP (P4B): its word flashes under the tally
-      if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) HM[GEAR_AT] = N[CLOCK]; }
+      // (THE DISTRICTS — THE MOMENT: a GEAR UP that enters a district shows its NAME — the drawn record's stage, never a rule)
+      if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) { HM[GEAR_AT] = N[CLOCK]; const e = enters(K.stage + T.from); if (e) { distI = e; HM[DIST_AT] = N[CLOCK]; } } }
       // P4D — HOT STREAK (streak.js — stepped with every tick: R.sk): its level (the `?streak=` pin's at least) + the count shown while ≥ HOT
       {
         const sk = R.sk, l = PIN_SK > sk.lvl ? PIN_SK : sk.lvl, show = l > 0 ? (PIN_SK && sk.n < STREAK.at[PIN_SK - 1] ? STREAK.at[PIN_SK - 1] : sk.n) : 0;
@@ -990,9 +999,9 @@ export function createStage(root, o = {}) {
     else if (N[TITLE_A] > 0) { N[TITLE_A] = Math.max(0, N[TITLE_A] - dt / 250); view.title(N[TITLE_A]); }
     // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
     view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);
-    if (!lost) { view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
+    if (!lost) { if (DM) { const b = DM.beat(); view.beat(b >= 0 ? (b / BEATS[lookNow === 'day' ? 'day' : 'night']) % 1 : -1); } view.frame(D); if (ghud) hudFrame(); }   // (P5B — THE LOST CONTEXT: nothing drawn until the rebuilt view is up)
     const w2 = performance.now();
-    if (snd) snd.frame(D, K, R.course);
+    if (snd) snd.frame(D, K, R.course, lost ? null : view.district);
     // P5B — THE MUSIC: decoded only at a quiet moment (never while the car drives) + the site's setting checked twice a second
     if (DM) { if (state !== 'run' && state !== 'held' && state !== 'go') DM.warm(); if (now - N[MUS_AT] > 500) { N[MUS_AT] = now; DM.tick(); } }
     if (meter.pending && turned) {

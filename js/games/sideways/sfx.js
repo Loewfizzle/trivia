@@ -14,12 +14,13 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenGain } from './sounds.js';
+import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenGain, LATE, STORM_SND, ECHO } from './sounds.js';
+import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
 
 const SW_DIR = new URL('../../../assets/sideways/audio/', import.meta.url), AUDIO_DIR = new URL('../../../audio/', import.meta.url);
-const BY = Object.fromEntries(SOUNDS.map(s => [s.id, s]));
+const BY = Object.fromEntries([...SOUNDS, ...LATE].map(s => [s.id, s]));
 const urlOf = s => (s.dir === 'sw' ? new URL(`${s.file}.mp3?v=${SOUND_REV}`, SW_DIR) : new URL(`${s.dir}/${s.file}.mp3`, AUDIO_DIR));
 
 const bytes = new Map();               // id → Promise<ArrayBuffer | null>
@@ -53,7 +54,16 @@ function decoder() {
   return (useOffline && offline) || getContext();
 }
 /** is every sound of the table decoded (a run would wait for none)? */
-export const ready = () => bufs.size >= SOUNDS.length;
+export const ready = () => { for (let i = 0; i < SOUNDS.length; i++) if (!bufs.has(SOUNDS[i].id)) return false; return true; };
+/** THE DISTRICTS' LATE SOUNDS (the storm's rain + thunder — sounds.js#LATE): asked ONCE, behind the run, from THE DESERT on — fetched, then
+ *  decoded the table's own way (off the main thread; nothing waits for them — a storm that comes before they do is silent) */
+let lateAsked = false;
+export function fetchLate(rainB = false, thunderB = false) {
+  if (lateAsked) return;
+  lateAsked = true;
+  for (const id of [rainB ? 'rain-b' : 'rain', thunderB ? 'thunder-b' : 'thunder']) bytes.set(id, fetch(urlOf(BY[id])).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  Promise.all([...bytes.values()]).then(() => decode()).catch(() => {});
+}
 /** → a promise: every sound decoded — or `ms` passed (a missing file, no audio at all: the page never waits longer) */
 export function whenReady(ms = 1500) {
   if (!decoder()) return Promise.resolve();       // (nothing can decode before a tap here: the page does not wait for one)
@@ -151,6 +161,7 @@ function startLoops() {
   try {
     const dst = out(ctx);
     const e = loopOf(ctx, 'engine', dst), s = loopOf(ctx, 'screech', dst), c = loopOf(ctx, 'scrape', dst);
+    { const es = echoOf(ctx); if (es) e[1].connect(es); }   // (THE TUNNEL ECHO's send: silent outside the tunnel)
     loops.engine = e[0]; loops.eg = e[1]; loops.screech = s[0]; loops.sg = s[1]; loops.scrape = c[0]; loops.cg = c[1];
     loops.ctx = ctx; loops.on = true;
     // (EVERY LOOPING SOURCE IS A BED — engine.js#holdBed through its hub: leaving the page stops it AT ONCE; the frame starts it again)
@@ -182,6 +193,7 @@ function sirenOn(delay) {
     src.buffer = buf; src.loop = true; src.loopStart = d.at; src.loopEnd = d.at + d.loop;
     g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(MIX.siren[0], t + delay, MIX.sirenIn / 3);
     src.connect(g); g.connect(out(ctx)); src.start(t + delay, d.at);
+    { const es = echoOf(ctx); if (es) g.connect(es); }
     siren.on = true; siren.ctx = ctx; siren.src = src; siren.g = g; siren.lvl = MIX.siren[0]; siren.starts++;
     if (!siren.bed && globalThis.__nsAudioBeds) siren.bed = globalThis.__nsAudioBeds({ pause() { sirenOff(0.02); }, resume() {} });
     return true;
@@ -198,6 +210,40 @@ function sirenOff(fade, hold = 0) {
   siren.src = null; siren.g = null;
 }
 
+// ---- THE DISTRICTS — THE RAIN: a loop of its own while it rains (the siren's way: the padded file's own window) · THE TUNNEL ECHO: ONE
+// feedback delay behind a send the engine's + the siren's gains feed (made once a context; the send is at 0 outside the tunnel)
+const rain = { on: false, ctx: null, src: null, g: null, bed: null, lvl: 0, starts: 0 };
+function rainOn(id) {
+  const ctx = getContext(), buf = bufs.get(id), d = BY[id] && BY[id].data;
+  if (rain.on || !ctx || !buf || !d) return false;
+  try { if (!isUnlocked()) return false; } catch { return false; }
+  try {
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; src.loop = true; src.loopStart = d.at; src.loopEnd = d.at + d.loop;
+    g.gain.value = 0; src.connect(g); g.connect(out(ctx)); src.start(0, d.at);
+    rain.on = true; rain.ctx = ctx; rain.src = src; rain.g = g; rain.lvl = 0; rain.starts++;
+    if (!rain.bed && globalThis.__nsAudioBeds) rain.bed = globalThis.__nsAudioBeds({ pause() { rainOff(0.02); }, resume() {} });
+    return true;
+  } catch { rain.on = false; return false; }
+}
+function rainOff(fade) {
+  if (!rain.on) return;
+  rain.on = false;
+  try { const t = rain.ctx.currentTime, g = rain.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(0, t, fade / 3); rain.src.stop(t + fade + 0.1); } catch { /* gone already */ }
+  rain.src = null; rain.g = null; rain.lvl = 0;
+}
+const echo = { ctx: null, send: null, lvl: 0 };
+function echoOf(ctx) {
+  if (echo.ctx === ctx) return echo.send;
+  try {
+    const send = ctx.createGain(), dl = ctx.createDelay(0.5), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
+    send.gain.value = 0; dl.delayTime.value = ECHO.delay; fb.gain.value = ECHO.feedback; lp.type = 'lowpass'; lp.frequency.value = ECHO.tone;
+    send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(out(ctx));
+    echo.ctx = ctx; echo.send = send; echo.lvl = 0;
+  } catch { echo.ctx = ctx; echo.send = null; }
+  return echo.send;
+}
+
 /**
  * THE SOUND of one page: createSound({ fx, gear, crashB, music }) → { frame, begin, end, state }.
  *   fx      the view's EVENT BUS (fx.on)                 gear    GEAR UP's take (sounds.js#GEAR_TAKES — P4A: `?gear=shift|shift-b|blowoff|none`)
@@ -205,7 +251,7 @@ function sirenOff(fade, hold = 0) {
  *                                                                low-pass, filterMusic — HOT STREAK's sweep); or null
  *   D       the drawn car's record (the view's DRAWN: where each number sits)
  */
-export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = false, whoopB = false, wreckB = false, sirenFade = false, music = null, gearGain = 1, rnd = Math.random } = {}) {
+export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = false, whoopB = false, wreckB = false, sirenFade = false, music = null, gearGain = 1, rnd = Math.random, rainB = false, thunderB = false } = {}) {
   const take = gearTake(gear), TAKE = GEAR_TAKES[take];
   // (typed: a frame + a handler make nothing)  S: [0] the engine's gain as last set · [1] its rate · [2] the screech's gain · [3] its rate ·
   // [4] the scrape's gain wanted · [5] the GEAR UP's lift (1 → 0) · [6] the slide's start (the picture's clock) · [7] its peak ·
@@ -295,9 +341,26 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
      * ONE FRAME (the lab's, after the picture): d = the drawn car (the view's DRAWN record), K = the engine's car, C = the course.
      * The loops' pitch + level, a corner cleared, the music's level.
      */
-    frame(d, K, C) {
+    frame(d, K, C, X = null) {
       const run = d[DRAWN.run], now = performance.now();
       S[16] = d[DRAWN.t];
+      // THE DISTRICTS (X = the view's record — districts.js#DST): the late sounds asked for from THE DESERT on · THE RAIN in with its level ·
+      // THUNDER on the lightning's cue · THE TUNNEL ECHO's send up while inside
+      if (X) {
+        if (run === 1 && X[DST.d] >= 2) fetchLate(rainB, thunderB);
+        const rl = run === 1 ? X[DST.rain] : 0;
+        if (rl > 0.05 && !rain.on) rainOn(rainB ? 'rain-b' : 'rain');
+        if (rain.on) {
+          if (rl <= 0.01) rainOff(STORM_SND.rainOut);
+          else { const g = (rainB ? STORM_SND.rainB : STORM_SND.rain) * rl; if (g - rain.lvl > 0.004 || rain.lvl - g > 0.004) { rain.lvl = g; try { rain.g.gain.setTargetAtTime(g, rain.ctx.currentTime, STORM_SND.rainIn / 3); } catch { /* gone */ } } }
+        }
+        if (X[DST.thunders] !== I[7]) {
+          if (X[DST.thunders] > I[7] && run === 1 && start(thunderB ? 'thunder-b' : 'thunder', 1 + (rnd() * 2 - 1) * STORM_SND.thunderVar, (thunderB ? STORM_SND.thunderB : STORM_SND.thunder) * X[DST.thK], 0, 0, false)) { I[3]++; if (S[11] > STORM_SND.duck[0] || now >= S[10]) duck(STORM_SND.duck[0], STORM_SND.duck[1]); }
+          I[7] = X[DST.thunders];
+        }
+        const wet = run === 1 ? ECHO.wet * X[DST.inside] : 0;
+        if (echo.send && (wet - echo.lvl > 0.01 || echo.lvl - wet > 0.01)) { echo.lvl = wet; try { echo.send.gain.setTargetAtTime(wet, echo.ctx.currentTime, ECHO.fade / 3); } catch { /* gone */ } }
+      }
       if (run === 1) {
         if (I[2] !== 1) { I[0] = K.corners; I[1] = 0; I[6] = 0; S[5] = 0; S[0] = 0; S[1] = 0; S[2] = 0; S[3] = 0; S[4] = 0; S[15] = 0; S[13] = 0; }
         // (a live run keeps the audio context awake — a LEASE, renewed once a second: engine.js#holdAwake through its hub)
@@ -339,10 +402,11 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
     /** P4B — THE BELL (a match's cap: TIME'S UP) */
     bell() { start('bell', 1, MIX.bell, 0, 0, false); },
     /** the page is leaving / the lab is torn down */
-    end() { stopLoops(0.02); sirenOff(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); if (S[19] > 0 && music && music.tone) { S[19] = 0; try { music.tone(20000, 0.05); } catch { /* polish */ } } for (const off of offs) { try { off(); } catch { /* gone */ } } },
+    end() { stopLoops(0.02); sirenOff(0.02); rainOff(0.02); for (let i = 0; i < POOL; i++) endVoice(slots[i]); awake(false); if (S[19] > 0 && music && music.tone) { S[19] = 0; try { music.tone(20000, 0.05); } catch { /* polish */ } } for (const off of offs) { try { off(); } catch { /* gone */ } } },
     /** the panel's SOUND line + the tests' eyes */
     state() {
       return { ready: ready(), decoded: bufs.size, of: SOUNDS.length, decodes, decodedAt, unlocked: (() => { try { return isUnlocked(); } catch { return false; } })(), loops: loops.on, gear: take, crashB,
+        rain: rain.on ? rain.lvl : 0, rains: rain.starts, thunders: I[3], echo: echo.lvl, late: lateAsked,
         engine: [S[0], S[1]], screech: [S[2], S[3]], scrape: S[4], music: S[9], siren: siren.on ? siren.lvl : 0, sirens: siren.starts, whoopB, sirenFade, lates: lateN, sounding: slots.filter(v => v.on).length,
         last: Object.fromEntries(HEARD.map((n, i) => [n, last[i]])), heard: Object.fromEntries(HEARD.map((n, i) => [n, heard[i]])) };
     },

@@ -484,7 +484,7 @@ test('MUTE = SILENT: with the site\'s sound off nothing plays, no loop runs, not
 test('ZERO GARBAGE (as source): the player\'s frame + its handlers make no list, record, closure or string; a one-shot makes ONE thing — its buffer source; the loops are made once a run', () => {
   const sf = code(`${SW}sfx.js`);
   const body = (from, to) => sf.slice(sf.indexOf(from), sf.indexOf(to, sf.indexOf(from)));
-  const frame = body('    frame(d, K, C) {', '    end() {').slice(20), start = body('function start(id, rate, vol, delay, off, late) {', 'let lateId').slice(50), ease = body('  function ease(param, k, v, min, tau, ctx) {', '  return {');
+  const frame = body('    frame(d, K, C, X = null) {', '    end() {').slice(30), start = body('function start(id, rate, vol, delay, off, late) {', 'let lateId').slice(50), ease = body('  function ease(param, k, v, min, tau, ctx) {', '  return {');
   for (const [name, src] of [['frame', frame], ['ease', ease.slice(44)]]) {
     assert.ok(src.length > 80, `${name} found`);
     assert.doesNotMatch(src, /=>|\bfunction\b|\bnew \w|\[\s*\.\.\.|\{\s*\.\.\.|`|\.map\(|\.filter\(|\.slice\(|\.push\(|\.concat\(|Object\.\w+\(|JSON\./, `${name}: no closure, no new, no spread, no template, no list method`);
@@ -513,9 +513,9 @@ test('THE LAB (as source): the shared engine + the sounds + the music arrive beh
   assert.match(lab, /AE\.installAudio\(\); SF\.fetchSounds\(\);/, 'the shared unlock (the first tap) + the bytes, as the page opens');
   assert.match(lab, /await SF\.whenReady\(1500\);/, 'every sound is decoded BEFORE the page says TAP TO DRIVE');
   assert.ok(lab.indexOf('await SF.whenReady(1500);') < lab.lastIndexOf("setState('ready');"), '… before the first drive (the opening\'s own ready)');
-  assert.match(lab, /const makeSound = \(\) => SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, sirenFade: SIREN_FADE, gearGain: GEAR_GAIN, music: DM \? DM\.hands : \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel, tone: MU\.filterMusic \} \}\);/, 'P4D: + the music\'s low-pass (HOT STREAK\'s sweep) — P5B: ONE maker (a LOST CONTEXT\'s rebuild hangs the sounds on the new view\'s bus)');
+  assert.match(lab, /const makeSound = \(\) => SF\.createSound\(\{ fx: view\.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, sirenFade: SIREN_FADE, rainB: RAIN_B, thunderB: THUNDER_B, gearGain: GEAR_GAIN, music: DM \? DM\.hands : \{ duck: MU\.duckMusic, level: MU\.musicDuckLevel, tone: MU\.filterMusic \} \}\);/, 'P4D: + the music\'s low-pass (HOT STREAK\'s sweep) — P5B: ONE maker (a LOST CONTEXT\'s rebuild hangs the sounds on the new view\'s bus)');
   assert.match(lab, /snd = makeSound\(\);/);
-  assert.match(lab, /if \(snd\) snd\.frame\(D, K, R\.course\);/, 'a frame of the sound after the picture\'s');
+  assert.match(lab, /if \(snd\) snd\.frame\(D, K, R\.course, lost \? null : view\.district\);/, 'a frame of the sound after the picture\'s');
   assert.match(lab, /MU\.playMusic\(musicFor\(l\)\[0\]\);/, 'the music by THE GAME LOOK (the decks are in before it is asked for: the fallback song is never fetched)');
   assert.match(lab, /MU\.setListProvider\(`mood:\$\{md\}`,/, 'the mood stations\' decks (the shared music system)');
   assert.ok(raw.includes('SOUND: '), 'the panel\'s SOUND line');
