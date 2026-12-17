@@ -59,11 +59,7 @@ const CUE = Object.freeze({
 const CUE_NOTE = Object.freeze(SCALE_STEPS.map((_, i) => Object.freeze({ id: 'bounce', rate: scaleRate(i + 1), vol: 0.85 })));
 export const CUE_NEW_BEST = Object.freeze({ id: 'new-best' });
 
-/**
- * THE TRIGGERS (PURE): one frame's engine EVENTS (engine.js#stepTo / turn / hold — in order) from `from` on → the cues to play, written
- * into `out`: [{ id, rate?, vol?, vary?, delay? (s) }]. `late` = a batch that came after the page was away (a match's run went on
- * unseen): only its END sounds — never a burst of every bounce that "happened" while nobody watched.
- */
+// THE TRIGGERS (PURE): one frame's engine … sounds.js#11
 export function cuesOf(events, late = false, out = [], from = 0) {
   out.length = 0;
   let bed = false;
@@ -84,10 +80,7 @@ export function cuesOf(events, late = false, out = [], from = 0) {
   return out;
 }
 
-/**
- * PRIORITY on a POOL of voice slots (HIGH RISE's): −1 = a voice is free · −2 = a full house and the new sound is outranked (dropped) ·
- * else the slot it takes over (the lowest-ranked sounding, the oldest of those)
- */
+// PRIORITY on a POOL of voice … sounds.js#12
 export function admitSlot(slots, pri, max = VOICES) {
   let n = 0, lo = -1;
   for (let i = 0; i < slots.length; i++) {

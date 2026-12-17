@@ -646,8 +646,7 @@ export function createBloom(renderer, uBloom) {
   const black = new THREE.Color(0x000000), keep = new THREE.Color();
   return {
     size(w, h) { a.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); b.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); c.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); },
-    /** after the main picture: the lights again → blur → add. `twins` = [mesh, its material for THIS pass, (a slot)] — a material drawn
-     *  to the screen AND into a target changes program each time in three.js (HIGH RISE's LAG RULES 2): a twin is only ever drawn here. */
+    // after the main picture: the lights … night-fx.js#14
     render(scene, cam, twins, k = 1) {
       const auto = renderer.autoClear;
       renderer.getClearColor(keep); const alpha = renderer.getClearAlpha();

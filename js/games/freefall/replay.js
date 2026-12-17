@@ -16,14 +16,7 @@ export const maxEntries = (mode, R = CLASSIC) => { const M = modeRow(mode, R); r
 
 const tickOk = t => typeof t === 'number' && Number.isSafeInteger(t) && t >= 0 && !Object.is(t, -0);   // (a −0 is not a tick: one log, one JSON text)
 
-/**
- * THE INPUT LOG's BOUNDS (PURE, no replay — cheap: the judge refuses these before it plays a tick): null = fine, else why.
- *   not a list · longer than the mode has ticks · an entry that is not { t: a whole tick ≥ 0, a: a whole angle 0 … 4095 } · ticks not
- *   rising · a tick at / past the mode's CAP · an entry that changes nothing (the log holds the CHANGES only) · MAX SPIN: a turn of more
- *   than maxSpin units in one tick ('spin') · F2: a HOLD that is not { k: 'hold', t: a whole tick ≥ 0 } ('entry'), before the event before it /
- *   a move at or before a hold ('ticks not rising'), more holds than the mode has ('too many holds').
- * Every one of them is ALSO what the engine's own turn() never logs — the replay below is the truth; these give the refusal its name.
- */
+// THE INPUT LOG's BOUNDS (PURE, no … replay.js#12
 export function logProblem(log, mode, R = CLASSIC) {
   const M = modeRow(mode, R);
   if (!M) return 'mode';
@@ -56,12 +49,7 @@ export function logProblem(log, mode, R = CLASSIC) {
   return null;
 }
 
-/**
- * (NOT the hostile-safe door — it takes a log THE BOUNDS already passed: logProblem, or the engine's own; judgeRun is the door.)
- * replay({ seed, mode, log, until }) → the run's result + `used` (the entries played) + `bad` (the index of the first entry the engine
- * did not take exactly as written, −1 = none) + `why` for it. Without `until` the run is played to its END — after the last move THE
- * DARKNESS (or the finish, or THE CAP) always ends it. `until` (a tick) = the run as it stands then (a run still going — a match scored live).
- */
+// (NOT the hostile-safe door — it … replay.js#13
 export function replay({ seed, mode = 'solo', log = [], until = null, rules = RULES_LEGACY, ev = null } = {}) {
   if (until != null && !(Number.isSafeInteger(until) && until >= 0)) until = 0;   // (a bad `until` counts nothing — never the whole run)
   const run = createRun({ seed, mode, rules });
@@ -86,13 +74,7 @@ export function replay({ seed, mode = 'solo', log = [], until = null, rules = RU
   return { ...resultOf(run), used, bad, why };
 }
 
-/**
- * THE JUDGE (PURE): ONE run from its seed + mode + input log → { ok: true, rules, floor, tick, end, cause, made, bounces, shatters,
- * blazes, bestRun, moves, feats } | { ok: false, why }. The floor is the judge's own — a phone's claimed depth is never read.
- * `mode` is REQUIRED (a missing one is never quietly judged as solo). NOTHING THROWS: every hostile input gets its { ok: false, why }.
- * REFUSED: an unknown rule set ('rules') · an unknown mode · a malformed seed · a log that breaks its bounds (logProblem) · a move after
- * the run was over ('past the end').
- */
+// THE JUDGE (PURE): ONE run from … replay.js#14
 export function judgeRun(input) {
   const { seed, mode, log, rules, until, ev = null } = input !== null && typeof input === 'object' ? input : {};
   const R = rulesOf(rules);

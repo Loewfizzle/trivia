@@ -55,8 +55,7 @@ export function createMatchHud({ busy = () => false, hud: H } = {}) {
       if (key !== countKey) { countKey = key; countN.textContent = key; count.hidden = !key; countN.classList.toggle('is-go', key === 'GO'); countN.classList.toggle('is-word', key.length > 2); }
       if (names !== namesKey) { namesKey = names; countNames.replaceChildren(...(names || []).map(p => h(`span.ff-count-name${p.me ? '.is-me' : ''}`, { style: { '--c': p.hex } }, p.me ? `${p.name} · YOU` : p.name))); }
     },
-    // THE DEPTH RAIL: rows [{ uid, hex, name, floor, over, end ('out' | 'made' | …), lost, me }] → the records (a dot's y on the rail, its
-    // state; a rival's name beside it, nudged apart — spreadNames) — no page write: the GL HUD draws them
+    // THE DEPTH RAIL: rows [{ uid, … matchhud.js#8
     rail(rows) {
       if (rail.hidden) { rail.hidden = false; railH = railIn.clientHeight; }
       if (!railH) railH = railIn.clientHeight;

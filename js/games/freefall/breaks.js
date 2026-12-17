@@ -6,8 +6,7 @@ import { HIT_TICKS, CRACK, BURST_V, BURST_F, FRACT_V, GLASS_F, FRAME_V, FRAME_F,
 export const BREAK_FLOORS = Object.freeze({ skylight: 40, splash: 120, bottom: 200 });
 /** the sprites' FIXED pool · how much of a burst each tier sheds (tier 0 · 1 · 2) */
 export const BURSTS = 176, BURST_K = Object.freeze([0.45, 0.7, 1]);
-/** F5B — THE PLUNGE's CROWN: its spray puffs' colour, by look — the water's own aqua (day) / cyan (night), never white: these are the
- *  brightest a puff may be (by night they ADD to the scene: six at most, spread round the ring, so no point gets more than two) */
+// F5B — THE PLUNGE's CROWN: its … breaks.js#35
 /** … and its ring of foam (seven large puffs — by night they ADD: the near-white cloud of the plunge) */
 export const FOAM_RING = Object.freeze({ day: Object.freeze([0.26, 0.5, 0.62]), night: Object.freeze([0.1, 0.28, 0.34]) });
 export const CROWN = Object.freeze({ day: Object.freeze([0.34, 0.62, 0.74]), night: Object.freeze([0.16, 0.4, 0.48]) });   // (night: they ADD + bloom — held well under white)
@@ -73,14 +72,7 @@ export function fractureGeo(half, ix, iz, sectors, rings, seed, throwK = 1, up =
   return g;
 }
 
-/**
- * createBreaks(X) — X = the scene's own hands (night.js): { scene, twin(mesh, mat), G (the shared uniforms), pics: { roof(), pano(),
- * burst, water, sand, sandN }, wallU, SHAPE, ROOF, FALL, spark(…), sparksDirty(), kick(k, shake), flashFloors(from, to, v), lin(hex),
- * PAL (the palettes), reduce }
- * → { reset(run), feed(e, tau), update(run, tau, time, sec, camY, bx, by, bz, tier), setLook(day), out (what the scene reads back:
- *     [0] the skylight is open · [1] how much of THE ROOF BELOW is there · [2] the time the room's lights come on (−1000 = long since) ·
- *     [3] the light shafts under the harbor (0 … 1) · [4] 1 = a FINISH: no floor at THE BOTTOM, the bed is the floor), meshes, info() }
- */
+// createBreaks(X) — X = the scene's … breaks.js#36
 export function createBreaks(X) {
   const { scene, twin, G, SHAPE, ROOF } = X;
   // (its own dice: where a spark flies is the view's alone — never the rules')
@@ -285,8 +277,7 @@ export function createBreaks(X) {
     for (let k = 0; k < share(7); k++) { const a = k / 7 * 6.2832 + rnd() * 0.5, o = 0.7 + rnd() * 0.6; puff(bx + Math.cos(a) * 0.25, y + 0.05, bz + Math.sin(a) * 0.25, Math.cos(a) * o, 0.2 + rnd() * 0.3, Math.sin(a) * o, 0.3 + rnd() * 0.12, 0.14, 0.46, k & 1, -0.4, 1.5, 0, 0.5, day ? FOAM_RING.day[0] : FOAM_RING.night[0], day ? FOAM_RING.day[1] : FOAM_RING.night[1], day ? FOAM_RING.day[2] : FOAM_RING.night[2], 0.28); } // breaks#23
     X.kick(0.32, 0.5);
   }
-  /** SOLO: a place on the bed's own sand — the shelves beside the mouth (two of three) or behind the tower — and the way out from it → sx, sz, svx, svz.
-   *  (The fresh-eyes review: a cloud over the cleft would hide the floors below — the very thing the mouth is open for.) */
+  // SOLO: a place on the bed's … breaks.js#37
   let sx = 0, sz = 0, svx = 0, svz = 0;
   function shelf(k) {
     if (k % 3 === 2) { sx = (rnd() - 0.5) * 2.6; sz = -1.5 - rnd() * 0.7; svx = sx * 0.4; svz = -0.6 - rnd() * 0.5; return; }
@@ -328,8 +319,7 @@ export function createBreaks(X) {
     for (let k = 0; k < share(18); k++) { const a = rnd() * 6.2832, v = 1.3 + rnd() * 1.6; X.spark(x, y, z, Math.cos(a) * v, Math.sin(a) * v + 0.8, (rnd() - 0.5) * v * 0.6, 0.45 + rnd() * 0.45, 0.011 + rnd() * 0.01, r, g, b); }
     X.sparksDirty();
   }
-  /** F5A — THE DAY CELEBRATION's burst: a shimmering ball of BUBBLES thrown out round a point, then rising — slowed by the water, each a
-   *  bright ring — with glints of sunlight among them + a soft flash at its heart */
+  // F5A — THE DAY CELEBRATION's burst: … breaks.js#38
   function bubbles(x, y, z) {
     played++;
     puff(x, y, z, 0, 0, 0, 0.3, 0.14, 0.5, 5, 0, 0, 0, 1.2, 1, 1, 0.92, 0);   // (its heart: a small glint of sun — by day a light COVERS: a big one is a white disc)
@@ -356,11 +346,7 @@ export function createBreaks(X) {
     const b = X.lin(day ? dp.dayRim : dp.rim); bedRim.value.set(b[0], b[1], b[2]);
   }
 
-  /**
-   * one frame: the run, its clock `tau` (ticks — a finish's own drop goes on past the run's end), the scene's time + step (s), the floor
-   * the camera is at, the ball's place, the tier. Shows each piece only while its floor is near, plays each moment once when its tick
-   * comes, keeps the pictures' uniforms current (numbers compared — nothing built).
-   */
+  // one frame: the run, its clock … breaks.js#39
   function update(run, tau, now, sec, camY, bx, by, bz, tier) {
     time = now; tierK = BURST_K[tier];
     const pics = X.pics;

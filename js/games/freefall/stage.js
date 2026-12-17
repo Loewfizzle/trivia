@@ -72,8 +72,7 @@ function press(node, fn) {
   node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(e); } });
   return node;
 }
-/** FIX C — N12: a button that acts on its CLICK (the share sheet needs the browser's own user activation — iOS gives it to a click, not
- *  always to a pointerup); its press + lift still never reach the tower */
+// FIX C — N12: a button … stage.js#102
 function clickPress(node, fn) {
   node.addEventListener('pointerdown', e => e.stopPropagation());
   node.addEventListener('pointerup', e => e.stopPropagation());
@@ -142,8 +141,7 @@ export function createStage(app0, o = {}) {
   const note = h('div.ff-note', PAGE ? 'TEST PAGE — NOTHING COUNTS YET' : '');
   let runNote = '';   // (the cartridge: an UNPROVEN run says so for as long as it is on — NOT COUNTED — …)
   const fpsA = document.createTextNode(''), fps = o.fps ? h('div.ff-fps', fpsA) : null;
-  /** FIX C — `?hud=0` (the test page's A/B): no HTML layer over the canvas while a run is on (the number, the top line, the rail, the bands,
-   *  the calls, the fps line, the veil) — the end card shows the result */
+  // FIX C — `?hud=0` (the test … stage.js#103
   const HUD0 = !!(o.ab && o.ab.hud === false);
   // THE SOUNDS (sfx.js — the SHARED audio engine's SFX bus; … stage.js#18
   let snd = null, sheetOpen = false;
@@ -461,10 +459,7 @@ export function createStage(app0, o = {}) {
   }, sig);
   const lift = e => { if (drag && drag.id === e.pointerId) drag = null; };
   app.addEventListener('pointerup', lift, sig); app.addEventListener('pointercancel', lift, sig);
-  // SIDEWAYS 7A — THE GHOST THUMB (iOS sometimes never delivers a lift: the drag's finger stayed "down" for ever and no other finger could steer)
-  // — THE STEERING HOTFIX (Dec 10): 7A's "a lost capture = a lift" + "every finger new = the old drag was a ghost" could drop a finger that was
-  // really on the glass (iOS's implicit touch capture, its own event order). Now: a lost capture lifts a MOUSE / PEN only; a touch drag goes at
-  // its own pointerup / pointercancel or when the glass is EMPTY (a touchend / touchcancel with no finger left) — never while a finger is down.
+  // SIDEWAYS 7A — THE GHOST THUMB … stage.js#104
   app.addEventListener('lostpointercapture', e => { if (e.pointerType !== 'touch') lift(e); }, sig);
   const glass = e => { if (e.touches && e.touches.length === 0) drag = null; };
   for (const n of ['touchend', 'touchcancel']) app.addEventListener(n, glass, { passive: true, signal: acIn.signal });
@@ -627,8 +622,7 @@ export function createStage(app0, o = {}) {
   }
   // F4A — a hold's way back went on WITHOUT its stamp (the … stage.js#66
   function unstampedNow() { try { runNote = `${o.onUnstamped() || ''}`; setNote(runNote); note.hidden = !runNote; } catch { /* the view's own business */ } }
-  /** THE HOLD's way back: 3 · 2 · 1. F4A — the cartridge stamps it (`o.resume(i)` → this page's clock at the SERVER's stamp, 0 = none): the
-   *  run goes on exactly 3 × COUNT_MS after the stamp — the judge's own number (proof.js#RESUME_LEAD_MS) */
+  // THE HOLD's way back: 3 · … stage.js#105
   function startCount() {
     countAt = performance.now() + 3 * COUNT_MS; countShown = 0; stamped = false; countTries++;
     if (!o.resume) return;
@@ -936,7 +930,7 @@ export function createStage(app0, o = {}) {
     if (trialMs < SPIKE.settle + SPIKE.trial) return;
     const rate = trialHits * 1000 / SPIKE.trial, helped = rate <= trialRate * SPIKE.helped;
     spikeSaid = `spike ${trialFrom}→${trialFrom - 1}: ${trialRate.toFixed(2)}/s → ${rate.toFixed(2)}/s ${helped ? 'HELPED' : 'NO HELP → back'}`;
-    if (!helped) { spikeOff = true; tiers.set(trialFrom); tiers.rest(); }   // (GO-LIVE G0.3: the timing rule + its cap probe rest too — they flapped 2→1→2→1→2; real work may still step down)
+    if (!helped) { spikeOff = true; tiers.set(trialFrom); tiers.rest(); }   // stage.js#106
     trialFrom = -1; spikeK = 0;
   }
   /** `?fps=1`, the run over: what was left — the worst frame, the hitches, the top three causes with their floors */
@@ -1045,11 +1039,9 @@ export function createStage(app0, o = {}) {
     hook, restart, el: stage,
     // the cartridge's PLAY AGAIN: a stage kept warm (its scene, … stage.js#91
     moveTo(next) { acIn.abort(); acIn = new AbortController(); app = next; drag = null; app.replaceChildren(stage); wire(); },
-    /** F4A — the cartridge's hands (view.js): the run as it stands (its log is the proof's), the start (PLAY AGAIN's remount: the tap WAS
-     *  the start), the stage's own card with a line (NO SIGNAL), the card put away (the podium takes the screen) */
+    // F4A — the cartridge's hands (view.js): … stage.js#107
     run: () => run, result: () => resultOf(run), state: () => ({ started: t0 != null, starting, shown, held, over: isOver(run), seed, note: runNote }),
-    /** F4B — THE MATCH's hands (view.js): the mode · 3 · 2 · 1 + the names · the run on THE FIRST GO's seed + clock · the rivals + their
-     *  proof nodes · WATCH · the OUT card + the WATCHING line · the overlay Call the Winner sits in · my own numbers */
+    // F4B — THE MATCH's hands (view.js): … stage.js#108
     setMatch(on) { match = !!on; MODE = on ? 'match' : MODE_IDS.includes(o.mode) ? o.mode : 'solo'; stage.classList.toggle('is-match', match); run = createRun({ seed, mode: MODE, rules: RULES }); view.reset(run); },
     count: (text, names) => MH.count(text, names),
     adopt: A => adoptMatch(A),

@@ -21,12 +21,7 @@ export function createGame({ matchId, settings, participants, now, seed, look = 
 }
 
 const NONE = Object.freeze({ f: 0, t: 0, w: '', e: -1 });
-/**
- * ONE proof node → its result row — THE JUDGE's (the host's podium and the server's count both come through proof.js#judgeNode):
- * { f: floors, t: the tick that floor was reached, w: the cause, e: the end's tick, b / bl / br (bounces · blazes · the best no-bounce run —
- * the end card's line), go (the run's own GO), h? (the holds used), ft? (the feats), cut? (a slowed log / a hold with no way back: counted
- * to its last on-time event), bad? (why — a refused log: no run) }. No GO = no run. `mirror` = the host's own live mirror (proof.js).
- */
+// ONE proof node → its result … director.js#9
 const rowOf = (v, node, solo) => {
   if (!v.ok) return { ...NONE, ...(solo ? { go: Number(node.go) } : {}), bad: String(v.why || 'refused').slice(0, 24) };
   const ft = Object.keys(v.feats || {}).filter(k => v.feats[k]).join(' ');
@@ -88,13 +83,7 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
   const gone = u => game.mode === 'solo' && !!game.x && !!game.x[u];
   return ids.length > 0 && ids.every(u => (runs[u] && runs[u].e) || gone(u)) ? finalPatch(game, runs, now, code) : null;
 }
-/**
- * FIX B — S1 A SILENT PHONE (the owner's call: keep the 18 s rule + RE-SCORE): the podium was written while a phone was silent (presence
- * still "online" after a hard drop) — when that player's END lands AFTER the final and before the cap's grace is over, the host scores the
- * match again from the nodes as they stand: `results` (+ the calls) — written with `phase: 'final'` so the night record is written again
- * too (host.js#roomPatch); the podium's own moment (phaseStartAt / endAt) is kept. An end that changes no row only marks itself seen.
- * Only a podium that recorded its ends (`game.ends`) is ever re-scored; once each, so the host's judge runs at a landing, never a frame.
- */
+// FIX B — S1 A SILENT … director.js#10
 export function rescore(game, runs, now, code) {
   if (game.mode === 'solo' || game.unproven || !game.ends || !game.results || !(now < capAt(game) + END_GRACE_MS)) return null;
   const ids = Object.keys(game.participants || {}), fresh = ids.filter(u => runs[u] && runs[u].e && !game.ends[u]);
@@ -108,7 +97,6 @@ export function rescore(game, runs, now, code) {
 /** the run as it stands → the podium (the host's END GAME) */
 export const endNow = (game, { now, live, code = '' } = {}) => (game && (game.phase === 'count' || game.phase === 'play') ? finalPatch(game, (live && live.runs) || {}, now, code) : null);
 
-/** PLAY AGAIN after a SOLO run (PURE — the console's INSTANT AGAIN: games/kit/again.js): the NEXT run — a match of its own (its own id,
- *  its own proof node, its own report), the same player, `play` at once. null = not a finished solo run. */
+// PLAY AGAIN after a SOLO run … director.js#11
 export const nextRun = (game, { matchId, now }) => (game && game.phase === 'final' && game.mode === 'solo' && matchId
   ? createGame({ matchId, settings: game.settings, participants: game.participants, now, seed: `again:${game.matchId}` }) : null);

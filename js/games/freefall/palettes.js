@@ -1,16 +1,5 @@
 // FREEFALL — THE AREA PALETTES (F3 — docs/freefall.md "THE … palettes.js#1
-/** THE AREA PALETTES — DEPTH-RELATIVE (F3 — the owner, Nov 26: replaces F2's gradient on one screen): a floor wears the colour of ITS
- *  OWN floor — its area's — never of its place on the screen. An area = [a → b: its top colour walks from a to b down its 40 floors ·
- *  rim: its neon rim · day: the colour of its frosted glass by day · dayRim: its rim by day, a brighter version of that colour]. The last
- *  three floors of an area lean to the next one's (¼ · ½ · ¾): the next area's colour shows in the floors below as you come to it.
- *  F3B (the owner, Nov 26) — THE COLOUR FIXES: THE SPEAKEASY = BRASS GOLD IN BOTH LOOKS (F3's rose sat close to red): by night warm neon
- *  gold faces + brighter gold rims, by day champagne gold (#f0d590, rims #e0a83a — the owner's own hexes); UNDER THE HARBOR by day = PEARL
- *  / ice-white glass with a faint aqua tint (about 15 % saturation) + BRIGHT CYAN rims (contrast by lightness against the teal water);
- *  THE OFFICES by day = a lighter, whiter periwinkle with brighter rims (they sat close to the blue glass wall).
- *  THE COLOUR RULE (tests/freefall-play.test.mjs): RED IS THE ONLY RED — by night no colour within 25° of hue 352; BY DAY every colour
- *  ≥ 60° of hue from red (THE SPEAKEASY's gold is the one named exception: the owner's hexes are 51° / 48° away — brass can not be 60°
- *  from red and still be brass), and red is the darkest + the most saturated thing on a day floor.
- *  In tuning.js#AREAS' order — THE BOTTOM (one floor) wears THE DEEP's. */
+// THE AREA PALETTES — DEPTH-RELATIVE (F3 … palettes.js#5
 export const PALETTES = Object.freeze([
   Object.freeze({ a: 0xff2fb4, b: 0xf23be6, rim: 0xffd0f2, day: 0xdc8cea, dayRim: 0xdc6ef4 }),   // THE ROOFTOP: hot pink + magenta · by day a soft pink-lavender (cool — never peach)
   Object.freeze({ a: 0x9a3cff, b: 0x3a63ff, rim: 0xd9d4ff, day: 0xb4c2f8, dayRim: 0x4f86ff }), // palettes#2

@@ -25,8 +25,7 @@ function newSeed() {
   return [...a].map(x => x.toString(36)).join('');
 }
 
-/** ONE player = THE SOLO RUN · 2 … 8 = THE MATCH (F4B). (WHO may start it is the console's gate — the owner's phone only while the game
- *  is being built; a late joiner is not among the participants: they WATCH until the REMATCH deals them in.) */
+// ONE player = THE SOLO RUN … index.js#10
 export async function start({ matchId, settings, participants, now }) {
   const n = Object.keys(participants || {}).length;
   if (n < 1 || n > MATCH_MAX) return null;
@@ -47,8 +46,7 @@ export function preload() {
 // PLAY AGAIN after a solo run — the console's INSTANT AGAIN … index.js#7
 export const soloAgain = (game, { matchId, now }) => nextRun(game, { matchId, now });
 export { finalScene } from './final.js';
-/** SHARE (F4B): THE SHARE CARD (share.js — the run's real end frame, the floors, the cause, the area + the blazes) on the site's share kit; the
- *  console's universal footer shows SHARE for a cartridge with it (ui/final.js) — solo + match */
+// SHARE (F4B): THE SHARE CARD (share.js … index.js#11
 export { shareNow as shareRun } from './final.js'; // index#8
 /** FIX C — N2: NO SHARE when the card would mislead — an unproven match, my row refused (a late / no GO = "missed the start", a copy, a bad log) */
 export const shareOk = (game, me) => !(game && game.unproven) && !((((game && game.results) || {})[me] || {}).bad);

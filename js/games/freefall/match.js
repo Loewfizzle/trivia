@@ -11,14 +11,11 @@ export const COUNT_MS = 3000;             // (3 · 2 · 1 before GO)
 export const GO_LEAD_MS = 2000;
 // no GO at all this long after the count's end (no signal … match.js#2
 export const NO_GO_MS = 3000;
-/** after the 3:00 cap: the last chunks land — longer than the judge's own lateness (proof.js CLOCK.behind, 8 s: THE FRESH-EYES REVIEW — at
- *  HIGH RISE's 4 s a capped run on a 5 s line was scored a floor short by the host's step while the server already had every chunk) */
+// after the 3:00 cap: the last … match.js#8
 export const END_GRACE_MS = 9000;
-/** THE DROPPED SIGNAL in a match (proof.js#CLOCK.drop — pinned equal by a test): an OFFLINE player's end is waited for this long (their
- *  moves may still be queued on the phone) before the match ends without it */
+// THE DROPPED SIGNAL in a match … match.js#9
 export const DROP_WAIT_MS = 75000;
-/** a ball nobody steers is OUT within 9 s (THE LIGHTS GO OUT): a player whose proof has not moved for this long, with no end signalled,
- *  has a dead phone — the room stops waiting (an OFFLINE one gets DROP_WAIT_MS on top). 18 s — JAYWALK's + HIGH RISE's own (pinned equal) */
+// a ball nobody steers is OUT … match.js#10
 export const IDLE_OUT_MS = 18000;
 /** an UNPROVEN match (no proof can be written — nobody's end can be signalled) simply ends after this (JAYWALK's) */
 export const UNPROVEN_MS = 90000;
@@ -29,34 +26,25 @@ export const MATCH_MIN = 2, MATCH_MAX = 8;
 
 // PURE: the phones, the host's director and the server derive … match.js#4
 export const matchStart = (code, matchId, runs) => { const g0 = firstGo(runs); return g0 ? { g0, playAt: g0 + GO_LEAD_MS, seed: seedOf(String(code), String(matchId), g0), rs: matchRules(runs, g0) } : null; };
-/** SIDEWAYS P5 (the inbox, from SIDEWAYS P4B's fresh-eyes review): a MATCH is played on a set from this ALLOW-LIST only — today's ENDLESS
- *  'deep'. A first GO naming an older set (a phone still on an old deploy: 'classic') can never make it the match's set — that refused every
- *  honest node of the match 'rules'; now the old phone's own node is the one refused (SIDEWAYS's match.js#matchRules + proof.js#MATCH_RULES) */
+// SIDEWAYS P5 (the inbox, from SIDEWAYS … match.js#11
 export const MATCH_RULES = Object.freeze([RULES_DEFAULT]);
 export const MATCH_RULES_OK = rs => MATCH_RULES.includes(rs);
-/** FIX C — N7: a MATCH's rule set = the one THE FIRST GO's player named, FROM THE ALLOW-LIST (none YET = the default; an old set or one nobody
- *  knows is never the match's; two GOs in one millisecond: the LOWEST uid's) — HIGH RISE's matchRules: the phones, the host and the server agree */
+// FIX C — N7: a MATCH's … match.js#12
 export function matchRules(runs, g0 = firstGo(runs)) {
   if (!(g0 > 0)) return RULES_DEFAULT;
   let first = null;
   for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
   const rs = first === null ? null : runs[first].rs;
-  return rs != null && ruleSet(rs) && MATCH_RULES_OK(rs) ? rs : RULES_DEFAULT;   // (ENDLESS: a first GO that names none YET = the default — its `rs` lands right behind its GO and the start must never race it; only a phone on the old deploy names none at all)
+  return rs != null && ruleSet(rs) && MATCH_RULES_OK(rs) ? rs : RULES_DEFAULT;   // match.js#13
 }
 
-/**
- * THE NODES ARE THE TRUTH (JAYWALK H4B): the seed + tick 0 a phone PLAYS (and the host scores) = THE FIRST GO among the proof nodes it
- * has from the SERVER — exactly what the server's own count derives (api/_lib/freefall.js#freefallMatch) — whatever the game says; the
- * game's own (the director's GO patch, or an UNPROVEN match's stand-in) only when there is no node to read. `runs` must hold CONFIRMED
- * values only: a phone writes its GO as a transaction that is never applied locally (view.js). null = not known yet (the count holds).
- */
+// THE NODES ARE THE TRUTH (JAYWALK … match.js#14
 export function startOf(game, runs, code) {
   const m = game && game.mode !== 'solo' && runs ? matchStart(code, game.matchId, runs) : null;
   if (m && (!game.unproven || goBeforeGiveUp(game, m))) return m;
   return game && game.phase !== 'count' && game.seed ? { g0: game.g0 || 0, playAt: game.playAt, seed: game.seed, rs: game.rs || RULES_DEFAULT } : null;
 }
-/** A HOST HICCUP AT GO (HIGH RISE's REVIEW FIX A): a FIRST GO the server stamped BEFORE the host gave up (the unproven step's own time)
- *  means the GO was there all along — the match is proven on the GO's seed + tick 0 (the director takes the unproven mark back) */
+// A HOST HICCUP AT GO (HIGH … match.js#15
 export const goBeforeGiveUp = (game, S) => !!(S && game && game.phaseStartAt && S.g0 <= game.phaseStartAt);
 // a match's clock: a server time → its tick (tick 0 = … match.js#5
 export const tickAt = (game, now) => Math.floor((now - game.playAt) * TICK_HZ / 1000);
@@ -72,34 +60,22 @@ export function lastSeen(game, node) {
   if (c) { let hi = -1; for (const k of Object.keys(c)) { const i = Number(k); if (i > hi) hi = i; } const v = hi >= 0 ? c[hi] : null; if (v && v.at > at) at = v.at; }
   return at;
 }
-/** has this player's run ended, as far as the room can tell? their own `e` — or a silence long enough that the darkness has ended the run
- *  AND (offline) a dropped signal has had its time to come back */
+// has this player's run ended, as … match.js#16
 export const endedFor = (game, node, now, online) => !!(node && node.e) || noRunFor(game, node, now) || now >= lastSeen(game, node) + IDLE_OUT_MS + (online ? 0 : DROP_WAIT_MS);
-/** FIX B — S6 (b): a phone with NO ON-TIME GO (a tab closed in the 3 · 2 · 1, a GO that came late) can never have a run (core/proof.js#liveGoers
- *  says so): the room stops waiting for it NO_GO_END_MS after THE FIRST GO's window — never the 18 + 75 s of a silent run */
+// FIX B — S6 (b): a … match.js#17
 export const NO_GO_END_MS = 3000;
 export const noRunFor = (game, node, now) => game.g0 > 0 && !onTime(node, game.g0) && now >= game.g0 + GO_WINDOW_MS + NO_GO_END_MS;
 
-/**
- * THE CONSOLE FIX — THE LIVE RUNS of a match (core/proof.js#liveGoers on this game's clock: THE FIRST GO's tick 0, the 3:00 cap +
- * END_GRACE_MS, IDLE_OUT_MS, DROP_WAIT_MS): the on-time runs not ended yet, read from the proof nodes ALONE (never the host's game) —
- * THE SERVER holds a report while any is (api/report.js), the podium waits for them (view.js). → { uids, until }
- */
+// THE CONSOLE FIX — THE LIVE … match.js#18
 export function liveOf({ code, matchId, tree, now, online = null }) {
   const S = tree ? matchStart(code, matchId, tree) : null;
   if (!S) return { uids: [], until: 0 };
   return liveGoers(tree, { now, online, playAt: S.playAt, capAt: capAt({ playAt: S.playAt }), idleMs: IDLE_OUT_MS, dropMs: DROP_WAIT_MS, graceMs: END_GRACE_MS });
 }
 
-/** Call the Winner's END RULE (THE SMOKE FIX, Dec 10 — exported so a test fixture reads the rule itself, never a copy): who is out WHEN →
- *  u → the end tick; −1 = no run on time or a refused row (out before anyone); Infinity = still in at the end */
+// Call the Winner's END RULE (THE … match.js#19
 export function callEnds(runs, results) { const g0 = firstGo(runs); return u => { const r = results[u] || {}; return !inMatch(runs, u, g0) || r.bad ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; }; }
-/**
- * CALL THE WINNER (the match kit's piece; the call = the caller's own proof node's `k: { w, at }` — the rules: only once their own end
- * is signalled, a player still in, once, the server's time). At the end: a call counts when the caller was OUT (never one who fell to
- * the end), named a player who was still in at that moment, and made it within CALL_WINDOW_MS of their own end; right = that player won
- * (alone or tied for first). → { uid: { w, ok, bonus } } — the bonus = core/playlist.js#callBonus(the players still in then): game-night points.
- */
+// CALL THE WINNER (the match kit's … match.js#20
 // (`first`: THE HELD WINNER — the server names who really won: core/match-report.js#heldWinners)
 export function scoreCalls(game, runs, results, first = gameStandings({ participants: game.participants, results }).filter(r => r.rank === 1).map(r => r.uid)) {
   const out = {}, ids = Object.keys(game.participants || {});

@@ -14,8 +14,7 @@ const warmShare = (game, state) => shareMod().then(m => (typeof m.warmShare === 
 /** SHARE (index.js#shareRun — the console's universal footer): the picture alone, in the tap's own turn */
 export const shareNow = (game, state) => (SH ? SH.shareRun(game, state) : shareMod().then(m => m.shareRun(game, state)));
 
-/** the server's answer for this match (profile/queue.js — it REPLAYED the run): THE SWITCH OFF = WOULD COUNT (kept on the body's data only);
- *  counting ON = NEW BEST / YOUR BEST + THE AVERAGE (JAYWALK's JT2: from 5 counted runs, a dash under that) */
+// the server's answer for this match … final.js#6
 function serverAnswer(el, EC, game, code) {
   lazyImport(import('../../profile/queue.js'), '../../profile/queue.js').then(Q => {
     const k = Q.matchKey(code, game.matchId);

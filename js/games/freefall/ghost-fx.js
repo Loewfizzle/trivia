@@ -56,11 +56,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/**
- * createGhostLayer({ renderer, cam, uDay, RB, R_BALL }) → { names(list, dpr), place(n, data, w, h, dpr, ballX, ballY), draw(), info(), dispose() }
- *   names: [{ name, hex }] in the ghosts' own order → the atlas (baked again only when a name / a colour / the sharpness changed)
- *   place: the stage's array (GHOST_STRIDE numbers a ghost) → the instances + the tags' places; (ballX, ballY) = MY ball on the screen, CSS px
- */
+// createGhostLayer({ renderer, cam, uDay, RB, R_BALL … ghost-fx.js#10
 export function createGhostLayer({ renderer, cam, uDay, RB, R_BALL }) {
   const scene = new THREE.Scene();
   const premul = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };

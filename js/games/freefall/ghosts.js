@@ -17,8 +17,7 @@ export const MARK_FLOORS = 5, MARKS_MAX = 3;
 export const MARK_UP = 2;
 /** a ghost this close to my ball (floors) fades to an OUTLINE with no tag (it never hides my own ball's landing) */
 export const NEAR_FLOORS = 1.2;
-/** WATCH THE LEADER: the watched player is played back this many ticks behind the world (1.5 s) — a move is FINAL only at the landing
- *  after it (≤ 0.6 s) + the next flush (0.25 s) + the line: by then their moves are here, the playback is exact, tick for tick */
+// WATCH THE LEADER: the watched player … ghosts.js#28
 export const WATCH_DELAY = 90;
 // … on a slower line the delay grows with the rival's own … ghosts.js#7
 export const WATCH_DELAY_MAX = 300;
@@ -56,8 +55,7 @@ export function resetGhost(G, seed, mode = G.mode, rules = G.rules || RULES_DEFA
 }
 
 const digit = c => (c >= 48 && c <= 57 ? c - 48 : c >= 97 && c <= 122 ? c - 87 : -1);
-/** ONE chunk of the packed log (replay.js#packLog's own text, cut between two events) through the confirmed run → false = a text / a move
- *  the engine does not take as written (a hold: a match never holds). One hand-written pass — no regex, no list. */
+// ONE chunk of the packed log … ghosts.js#29
 function readChunk(G, s) {
   const cf = G.conf, n = s.length;
   let i = 0;
@@ -84,10 +82,7 @@ function readChunk(G, s) {
   }
   return true;
 }
-/**
- * a rival's proof node as it stands → the chunks not read yet go through the confirmed run (each chunk ONCE); their `e` = the log is
- * complete: the run is played to its END (the tower standing still from its last move — what the judge does). → the new moves landed
- */
+// a rival's proof node as it … ghosts.js#30
 export function feedGhost(G, node) {
   const before = G.moves, c = node && node.c;
   if (c && !G.bad && !G.done) {
@@ -101,10 +96,7 @@ export function feedGhost(G, node) {
   return G.moves - before;
 }
 
-/**
- * ONE FRAME: the ghost to THE WORLD's TICK `tau` (a fraction into the next tick — the ball's arc is the view's); `now` = the frame's
- * time (ms — only the catch-up's + the hold's own clocks). Fills G.a · G.y · G.floor · G.lost · G.over · G.end.
- */
+// ONE FRAME: the ghost to THE … ghosts.js#31
 export function stepGhost(G, tau, now) {
   const cf = G.conf, r = G.run, target = Math.floor(tau);
   const moved = G.fresh, wasA = G.a, wasY = G.y, wasFloor = G.floor;
@@ -173,8 +165,7 @@ export function madeAhead(rows) {
  *  LAST_MIN_PLAYERS or more · null = not (yet) */
 // FIX B — S7: a rival with no news this long (a dead phone, a … ghosts.js#22
 export const LOST_GONE_MS = 2000;
-/** … and one with no news THIS long is OUT of "n PLAYING" + LAST ONE STANDING's way (the fresh-eyes review: 2 s let a network blip fire the
- *  once-a-match card; a held projection is lost after 0.9 s) */
+// … and one with no news … ghosts.js#32
 export const LOST_OUT_MS = 8000;
 export function lastStanding(rows) {
   let me = null, n = 0, deep = -Infinity;
@@ -184,11 +175,7 @@ export function lastStanding(rows) {
 /** an edge marker's words: "MIA ↓12" (deeper than me) · "MIA ↑3" (above me) */
 export const markText = (name, df) => `${name} ${df > 0 ? '↓' : '↑'}${Math.abs(df)}`;
 const nearFirst = (a, b) => a.d - b.d || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0);
-/**
- * THE EDGE MARKERS: the ghosts still falling that are MARK_FLOORS or more away from `floor` → `into` { up: [], down: [] } filled IN PLACE
- * with kept records { uid, name, hex, df, d, side (F5C: −1 left · 1 right — the side of the tower the rival is on), text } — nearest first, at most MARKS_MAX each way (a marker's words are built only when
- * its name / its distance changed).
- */
+// THE EDGE MARKERS: the ghosts still … ghosts.js#33
 export function edgeMarks(rows, floor, into) {
   const up = into.up, down = into.down, pool = into.pool || (into.pool = []);
   up.length = 0; down.length = 0;
@@ -234,12 +221,7 @@ export function nextFollow(rows, cur) {
   return list[(i + 1) % list.length].uid;
 }
 
-/**
- * THE WATCHED RUN — an EXACT, delayed playback of one player's LANDED log (G.lt · G.la) on a run of its own, with its own events (the
- * view shows their tower: the broken + cracked slices, the breakthroughs). `stepWatch(W, G, tick, ev)` plays every landed move with a
- * tick ≤ `tick` and steps to it; a move that lands LATER than its tick was played (the line was slower than WATCH_DELAY) rebuilds the
- * playback from the log — rare, and never a wrong picture for more than a frame. → true = rebuilt (the caller adopts the events again)
- */
+// THE WATCHED RUN — an EXACT, … ghosts.js#34
 export function createWatch(seed, mode = 'match', rules = RULES_DEFAULT) { return { seed, mode, rules, run: createRun({ seed, mode, rules }), i: 0 }; }
 export function stepWatch(W, G, tick, ev) {
   let rebuilt = false;

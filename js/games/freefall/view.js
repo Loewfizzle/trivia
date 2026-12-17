@@ -46,8 +46,7 @@ export const GO_EARLY_MS = 1800;
 export const OUT_SHOW_MS = 2300, MADE_SHOW_MS = 3600;
 // FIX B — S8: the line on a phone that is not in the room's … view.js#6
 export const NOT_HERE = 'PLAYING — WAIT FOR THE REMATCH', PLAIN_AFTER_MS = 3000;
-/** THE ORDER: the cause's words → Call the Winner → WATCH (the match's end-to-end run: the watch began 0.9 s after an out, under the OUT
- *  card, and the call's sheet then opened over both). The call opens once the OUT card has left; the watch waits for the card AND the call. */
+// THE ORDER: the cause's words → … view.js#61
 export const CALL_AFTER_MS = OUT_SHOW_MS + 400, WATCH_AFTER_MS = OUT_SHOW_MS + 500;
 /** FIX C — N1: the sheet opens only while this much of the judge's call window is still left (a pick takes a few seconds) */
 export const CALL_MARGIN_MS = 4000;
@@ -144,8 +143,7 @@ export function createView() {
   });
 
   // GO: the proof node's first write — the SERVER's time, read … view.js#19
-  /** FIX C — N7 THE RULE SET (HIGH RISE's S4B): the run RECORDS the rule set it is played on — `rs` on its own proof node, once, right
-   *  behind its GO. Best effort: on rules not yet re-published the write is refused (expected, quiet) — THE JUDGE reads no `rs` as "classic". */
+  // FIX C — N7 THE RULE … view.js#62
   let wroteRs = false;
   function writeRs() {
     if (wroteRs || gone || dup()) return;
@@ -166,8 +164,7 @@ export function createView() {
         go = goAt; proven = true; whyNot = ''; wroteE = false; capN = -1; W.reset(); wroteRs = false; writeRs();
         fin({ seed: seedOf(code, matchId, go), t0: perfOf(go + START_LEAD_MS), note: '' });
       };
-      /** no proof here (no signal, the rules not published, this match's one GO already spent): the run still PLAYS — on its own seed, never
-       *  counted, and SAYS SO for as long as it is on. This match's one GO is SPENT with it. */
+      // no proof here (no signal, the … view.js#63
       const unproven = why => { if (stale()) return; if (why === 'refused') refused(); go = 0; proven = false; spent = true; whyNot = why; W.reset(); fin({ seed: newSeed(), t0: performance.now(), note: notCounted(why) }); };
       if (dup()) { go = 0; proven = false; whyNot = 'dup'; fin({ seed: newSeed(), t0: performance.now(), note: NOT_COUNTED.dup }); return; } // view#21
       if (spent || matchLeft()) { unproven('again'); return; }
@@ -189,8 +186,7 @@ export function createView() {
       });
     });
   }
-  /** a HOLD's way back, stamped: h/{i} = the SERVER's time the 3 · 2 · 1 began → this page's clock at that moment (0 = no stamp: the line).
-   *  Written again at every count (a page hidden again in the 3 · 2 · 1 starts it over) — the judge reads the last one. */
+  // a HOLD's way back, stamped: h/{i} … view.js#64
   function resume(i) {
     if (!proven || dup()) return Promise.resolve(performance.now());   // (an UNPROVEN run needs no stamp: its count runs from now — a yielded tab writes none)
     const m = matchId, path = `${nodePath()}/h/${i}`;
@@ -198,7 +194,7 @@ export function createView() {
     expectRefusal(path, 'freefall: a hold\'s stamp — the rules are not re-published yet, or the match moved on', STAMP_WAIT_MS + 4000);
     return new Promise(res => {
       const t = setTimeout(() => res(0), STAMP_WAIT_MS);
-      const stamp = () => dbSet(dbRef(path), serverTimestamp()).then(() => dbGet(dbRef(path))).then(snap => { clearTimeout(t); const v = snap.val(); if (typeof v === 'number' && holdSrv > 0 && v - holdSrv > HOLD_MAX_MS - 30000) { pauseWhy = 'long'; res(-1); return; }   // (FIX C — S5: the judge cuts at a hold that long — the phone 30 s early: its idea of the hold's time is not the judge's run clock)
+      const stamp = () => dbSet(dbRef(path), serverTimestamp()).then(() => dbGet(dbRef(path))).then(snap => { clearTimeout(t); const v = snap.val(); if (typeof v === 'number' && holdSrv > 0 && v - holdSrv > HOLD_MAX_MS - 30000) { pauseWhy = 'long'; res(-1); return; }   // view.js#65
         res(!gone && m === matchId && typeof v === 'number' && v > 0 ? perfOf(v) : 0); });
       // F4B — THE PAUSE GAP: WAS THIS PAUSE GRANTED? The hold's own … view.js#25
       granted(i, holdSrv).then(ok => { if (ok === false) { clearTimeout(t); res(-1); return null; } return stamp(); }).catch(() => { clearTimeout(t); res(0); });
@@ -225,16 +221,13 @@ export function createView() {
       look();
     });
   }
-  /** a hold's way back went on WITHOUT its stamp (three counts, no answer): the run says so, and nothing past that hold is sent — the judge
-   *  counts the run up to it (a stamp that still lands later changes nothing: proof.js cuts there too) */
+  // a hold's way back went on … view.js#66
   function unstamped() {
     if (!proven || !S) return '';
     if (capN < 0) capN = finalCount(S.run()); // view#28
     return NOT_COUNTED[pauseWhy] || NOT_COUNTED.pause;
   }
-  /** PLAY AGAIN on the stage's OWN card (an UNPROVEN run, NO SIGNAL): this match's one GO is spent and its match never ended (no `e`) — the
-   *  host (this phone, a room of one) marks the run ended (`game.x/{uid}`: director.js ends the match), then THE INSTANT AGAIN starts a NEW
-   *  match — its own GO: the next run can count. No line / not the host → false: the stage starts over in this match (not counted, said so) */
+  // PLAY AGAIN on the stage's OWN … view.js#67
   function again() {
     const g = st && st.game, m = matchId;
     if (againing || gone || dup() || !g || g.matchId !== m || !isHost() || !mine(g)) return Promise.resolve(false);
@@ -260,9 +253,7 @@ export function createView() {
     W.end({ f: r.floor, t: r.tick, w: String(r.cause || '').slice(0, 12) });
   }
   // ---- F4B — THE MATCH
-  /** GO (a MATCH): this phone's own `go` — its proof of being there; the FIRST one to land is the match's (core/proof.js#firstGo). A
-   *  TRANSACTION, never applied locally (THE NODES ARE THE TRUTH: the mirror holds confirmed GOs only). A refusal (this phone's clock a
-   *  touch early, a rejoin) is looked at and tried again a few times — never a stuck start: the count runs on. */
+  // GO (a MATCH): this phone's own … view.js#68
   function askGoMatch() {
     if (goAsked || dup()) return;
     goAsked = true;
@@ -280,8 +271,7 @@ export function createView() {
     stepTo(r, tick);
     return isOver(r);
   }
-  /** the match's seed + tick 0 land (THE FIRST GO — in `play` the game's own): the stage takes the run; a rejoin replays this player's own
-   *  moves so far; a WATCHER (not a participant) has no run of their own */
+  // the match's seed + tick 0 … view.js#69
   function adoptMatch(St, runs) {
     mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt;
     const g = st.game, node = runs && mine(g) ? runs[uid] : null, old = node && node.c ? logFromChunks(node.c) : null, moves = old ? old.log : [];
@@ -308,8 +298,7 @@ export function createView() {
     if (!countNames) countNames = Object.keys(g.participants || {}).sort((a, b) => (a === uid ? -1 : b === uid ? 1 : a < b ? -1 : 1)).map(u => ({ name: nameOf(u), hex: hexOf(u), me: u === uid }));
     S.count(key, key ? countNames : null);
   }
-  /** everyone's proof nodes → their ghosts (ghosts.js through the stage: each chunk once, no move assumed). The rivals' list is built
-   *  again only when the room's players / the match's participants changed (a name / a colour that landed late) */
+  // everyone's proof nodes → their ghosts … view.js#70
   function feedRivals(g, runs) {
     const parts = g.participants || {};
     if (st.players !== playersSeen || parts !== partsSeen) {
@@ -328,8 +317,7 @@ export function createView() {
       const made = r.cause === 'made';
       S.outCard({ kicker: made ? 'THE BOTTOM' : r.cause === 'cap' ? 'THE END' : 'OUT', words: g.unproven || !haveGo || lateGo ? 'NOT COUNTED' : made ? END_WORDS.made : END_WORDS[r.cause] || 'THE END', floors: r.floor, made, ms: made ? MADE_SHOW_MS : OUT_SHOW_MS });
     }
-    // (FIX C — N1: the picks = the players still falling with an ON-TIME GO and news (never a no-show, never a lost phone — a pick the
-    //  rules or the judge would refuse); no sheet once the judge's window is nearly over — after a long lock the call could never count)
+    // (FIX C — N1: the picks … view.js#71
     const g0 = firstGo(runs), cands = live.filter(x => !x.lost && onTime(runs && runs[x.uid], g0)).map(x => x.uid);
     const inWindow = r && r.end >= 0 && serverNow() < mPlayAt + r.end * 1000 / TICK_HZ + CALL_WINDOW_MS - CALL_MARGIN_MS;
     if (!callDone && r && mine(g) && (r.cause === 'red' || r.cause === 'dark') && since > CALL_AFTER_MS && g.phase === 'play' && !g.unproven && wroteE && cands.length && inWindow) {
@@ -407,8 +395,7 @@ ${sub}`;
     else if (final && g.phase === 'final' && resKey(g) !== finalRes) { final.destroy(); final = null; if (finalWrap) { finalWrap.remove(); finalWrap = null; } showFinal(podiumGame(g)); }
     if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter();   // (the run is over + written — follow the room)
   }
-  /** FIX B — S1: the podium a phone shows — scored from the nodes as they stand NOW when the room waited on a live run, or when MY OWN run
-   *  ended after the host's podium was written (a silent phone: the host's early row of mine is stale) — never the host's stale row */
+  // FIX B — S1: the podium … view.js#72
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
   // (FIX C — N10: "the podium waited on a live run" outlives a refresh — this tab's session keeps it a match)
   const lwKey = () => `ff:lw:${code}:${matchId}`;
@@ -434,8 +421,7 @@ ${sub}`;
     if (!soloRoom && !isHost()) { if (st && st.game && st.game.matchId) setState({ quit: st.game.matchId }); return Promise.resolve(); }
     return Promise.resolve(soloRoom ? PN.leave() : backToLobby());
   }
-  /** a refresh mid-run: the run's clock ran on without this page — it can not be taken back up. Its end is written from the node AS IT
-   *  STANDS (the judge's own replay — the tower stood still from its last event); the podium comes with the host's step. */
+  // a refresh mid-run: the run's clock … view.js#73
   function strand(node) {
     if (stranded) return;
     stranded = true; spent = true;

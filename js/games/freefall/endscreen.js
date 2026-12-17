@@ -14,9 +14,7 @@ const art = w => new URL(`../../../assets/freefall/title/lettering-${w}.webp?v=$
 export const modeWords = (mode = 'solo') => (mode === 'match' ? 'MATCH' : mode === 'daily' ? 'DAILY' : 'SOLO');
 const LOGO_ATTRS = { width: '780', height: '379', sizes: '250px', srcset: `${art(780)} 780w, ${art(1170)} 1170w`, src: art(780) };
 let warmImg = null;
-/** F5C — THE LOGO ALWAYS SHOWS: the lettering is fetched + DECODED during play (the same srcset + sizes as the end screen's, so the
- *  browser picks the same file) — the end screen's image then paints in its first frame; before F5C it was asked for at the end screen
- *  and decoded async: a slow fetch (or a shot) caught its empty box. Once a page; a failure is quiet (the end screen asks again). */
+// F5C — THE LOGO ALWAYS SHOWS: … endscreen.js#6
 export function warmLogo() {
   if (warmImg || typeof Image !== 'function') return;
   try { warmImg = new Image(); warmImg.sizes = LOGO_ATTRS.sizes; warmImg.srcset = LOGO_ATTRS.srcset; warmImg.src = LOGO_ATTRS.src; if (warmImg.decode) warmImg.decode().catch(() => {}); } catch { /* polish */ }
@@ -30,19 +28,13 @@ export function endLogo(mode = 'solo') {
 }
 // "12 BOUNCES · 3 BLAZES · BEST RUN 9" (1 BOUNCE · 1 BLAZE) — … endscreen.js#5
 export const statsLine = (bounces, blazes, bestRun) => [many(bounces, 'BOUNCE'), whole(blazes) > 0 ? many(blazes, 'BLAZE') : '', `BEST RUN ${say(bestRun)}`].filter(Boolean).join(' · ');
-/** THE AVERAGE's words beside YOUR BEST (JAYWALK's JT2 — core/board-avg.js): a number = "AVG 62" · anything else = fewer than 5 counted
- *  runs (or none known here — the test page, counting OFF): "AVG —" (F5C — the owner: the AVG always shows, a dash under 5 runs) */
+// THE AVERAGE's words beside YOUR BEST … endscreen.js#7
 export const avgWords = avg => (avg == null || avg === '' || !Number.isFinite(Number(avg)) ? 'AVG —' : `AVG ${say(avg)}`);
 /** F5C — YOUR BEST's line (the owner, Nov 27): "YOUR BEST 141 · AVG 62" · a NEW BEST = its own celebrated line "NEW BEST · 141" (the AVG
  *  under it — `avgWords`) · no best yet = '' */
 export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '' : isNew ? `NEW BEST · ${say(v)}` : `YOUR BEST ${say(v)}`; };
 
-/**
- * endCard({ header }) → { el, table, header(mode), set({ words, made, floor, bounces, blazes, bestRun }), best(value, isNew, was, avg), checked() }
- *   header: 'solo' | 'match' = the card wears THE LOGO itself (the test page); none = the console's frame shows it (the cartridge)
- *   best: YOUR BEST's line — 0 = no best yet (no line); isNew = this run beat it (F5C: "NEW BEST · n", celebrated, the AVG on its own
- *   line under it); `avg` = THE AVERAGE (avgWords — a dash when it isn't known): "YOUR BEST n · AVG n"
- */
+// endCard({ header }) → { el, … endscreen.js#8
 export function endCard({ header = '', stats = true } = {}) {   // (F5B: `stats: false` = the cartridge's FINAL SHAPE — no stats line, no table slot)
   const cause = h('div.ff-ec-cause.fn-line'), n = h('div.ff-ec-n'), fl = h('div.ff-ec-fl', 'FLOORS'), bestL = h('div.ff-ec-best'), avgL = h('div.ff-ec-avg'), line = h('div.ff-ec-line'), table = h('div.ff-ec-table');
   cause.style.setProperty('--fn', NEON.teal); cause.style.setProperty('--fn-g', NEON.teal);

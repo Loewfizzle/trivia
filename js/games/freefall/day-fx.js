@@ -14,8 +14,7 @@ export const NOISE = /* glsl */`
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fbm(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.1 + 7.3) * 0.3 + vnoise(p * 4.3 + 1.7) * 0.15; }`;
 
-/** (THE ROOFTOP BY DAY is the panorama layer's — night-fx.js SKY_F.) An area's DAY WALL:
- *  its painting, tinted — THE DEEP adds a sunken wreck's warm lamps (a few warm lights on the wall, breathing). */
+// (THE ROOFTOP BY DAY is the … day-fx.js#4
 export const DAY_WALLS = /* glsl */`
 vec3 skyDay(vec3 d) { return vec3(0.62, 0.84, 0.98); }   // (the rooftop's day sky is the full-resolution panorama layer's — night-fx.js SKY_F; this is only the ground under it)
 vec3 wallDay(sampler2D t, float have, float flip, vec3 tint, vec2 uv, float area) {
@@ -75,9 +74,7 @@ export const DAY_MAIN = /* glsl */`
     col = mix(dk * (0.65 + 0.7 * roll), col, lit);
     col = mix(col, dk * 0.5, exp(-pow((hitY - uDarkY - 0.3) / 0.24, 2.0)) * 0.55);`;
 
-/** a slice's DAY half (inside the slice shader's main): FROSTED GLASS in its area's own PASTEL colour (vC = the palette's `day`; vR its
- *  `dayRim`), cyan-white seams, a rim in a brighter version of the colour; RED = the same red, the same chevrons + pulse; under the ball the tower fades into the
- *  area's haze and thins; UNDER THE HARBOR the caustics run over it */
+// a slice's DAY half (inside the … day-fx.js#5
 export const DAY_SLICE = /* glsl */`
     // CLEARLY COLOURED (the owner, Nov 26 — never near-white ice everywhere): the face IS the area's pastel (vC), white only in the frost
     // (a milky bloom toward the rim), the highlights + the seams; the rim = a brighter version of the area's colour (vR)
@@ -134,10 +131,7 @@ export const DAY_SLICE = /* glsl */`
     col = mix(col, vec3(1.0, 0.36, 0.7), clamp(vF.x, 0.0, 1.0) * (face < 0.5 ? 0.5 : 0.2));   // (a landing's flash: the ball's own pink on the ice)
     if (uBloom > 0.5) col = vec3(0.0);`;
 
-/** THE MOTES (a FIXED pool of small quads — the tiers trim how many are drawn, never the pool): UNDER THE HARBOR's rising BUBBLES ·
- *  THE DEEP's drifting particles · the dust in a sunlit room. A mote = (its angle round the shaft, its height's phase, how far out, a
- *  seed): its place is a pure function of the time — it stands in the WORLD (wrapped into a window round the camera), never on the
- *  screen; none in the sector in front of the ball. uKind: 1 a bubble (a bright ring, a highlight) · 2 a soft dot. */
+// THE MOTES (a FIXED pool of … day-fx.js#6
 export const MOTE_V = /* glsl */`
 attribute vec4 aS;
 uniform float uTime, uBaseY, uSpan, uSpeed, uSize;

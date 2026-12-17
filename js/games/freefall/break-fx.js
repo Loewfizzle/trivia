@@ -1,7 +1,6 @@
 // FREEFALL — THE BREAKTHROUGHS' SHADERS (F3B — … break-fx.js#1
 
-/** the breakthroughs' moments on the rules' clock: the ball leaves the floor above at the `area` event's tick — it meets the surface
- *  `HIT_TICKS` later (the skylight's glass, the water) · the cracks race out at `CRACK` world units a second */
+// the breakthroughs' moments on the rules' … break-fx.js#11
 export const HIT_TICKS = 8;
 export const CRACK = 11;
 
@@ -80,9 +79,7 @@ void main() {
   vW = (uM * vec4(p, 1.0)).xyz; vN = normalize(mat3(uM) * n); vB = aB; vRest = rest; vK = k; vSeed = aD.y;
   gl_Position = k > 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
-/** THE SKYLIGHT's GLASS: intact = the roof's own skylight (by night the lit room glowing warm through frosted panes, by day blue glass
- *  mirroring the sky); the cracks race out white from the impact; a flying shard = REAL GLASS — the panorama mirrored in it (soft), bright
- *  fresnel edges, a glint as it turns to the light; by night it catches the pink / violet neon. */
+// THE SKYLIGHT's GLASS: intact = the … break-fx.js#12
 export const GLASS_F = /* glsl */`
 uniform sampler2D tPano;
 uniform float uTime, uBreakT, uDay, uBloom, uHaveP, uFlipP, uCrack, uHalf;
@@ -466,9 +463,7 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-/** THE ROCKS on the bed (a few instanced boulders: aP = its place + size, aS = its squash + turn). F5A — THE ROCKS READ AS ROCKS: a
- *  smooth, worn boulder (breaks.js: a finer ball, pushed about by a slow noise — never a spiky low-poly lump), lit softly from above +
- *  by the tower's own glow, darker where it sits in the sand, mottled stone with sand lying on its top; each on its own soft SHADOW. */
+// THE ROCKS on the bed (a … break-fx.js#13
 export const ROCK_V = /* glsl */`
 attribute vec4 aP;
 attribute vec3 aS;

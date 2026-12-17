@@ -12,19 +12,12 @@ export const END_WORDS = Object.freeze({
 /** a result → its words ('' = the run is still going) */
 export const endWords = result => { const c = result && result.cause; return typeof c === 'string' && Object.prototype.hasOwnProperty.call(END_WORDS, c) ? END_WORDS[c] : ''; };   // (the table's own words only: never 'constructor')
 
-/**
- * THE SEED IS PICKED AFTER GO (JAYWALK's + HIGH RISE's way): hash(room code + matchId + a SERVER time the rules enforce). PURE — the phone
- * and the server derive the same seed. (F4 wires the run node; nothing calls this yet but the tests. THE DAILY's seed will come from the
- * daily module's server-sealed day set — never from the date.)
- */
+// THE SEED IS PICKED AFTER GO … logic.js#6
 export const seedOf = (code, matchId, go) => `f${hashString(`${code}:${matchId}:${go}`).toString(36)}${hashString(`ff:${go}:${matchId}:${code}`).toString(36)}`;
 // a tick ↔ a clock: tick 0 = `t0` (ms) — the ONE mapping … logic.js#3
 export const tickOf = (ms, t0) => Math.round((ms - t0) * TICK_HZ / 1000) + 0;   // (+ 0: never a negative zero)
 
-/**
- * THE AREAS — by floor (pure, for the views): 0 THE ROOFTOP · 40 THE OFFICES · 80 THE SPEAKEASY · 120 UNDER THE HARBOR · 160 THE DEEP ·
- * 200 THE BOTTOM · past it (solo) THE TRENCH — the deep's palettes cycled, harder each LAP (1 = floors 201 … 240, 2 = 241 … 280, …).
- */
+// THE AREAS — by floor (pure, … logic.js#7
 export function areaIndex(floor) {
   let k = 0;
   for (let i = 1; i < AREAS.length; i++) if (floor >= AREAS[i].from) k = i;
@@ -51,8 +44,7 @@ export const FEAT_NAMES = Object.freeze({ reachedHarbor: 'SPLASHDOWN', terminal:
 /** a result's feats as a row carries them: 'reachedHarbor terminal' ('' = none) */
 export const featsOf = r => Object.keys((r && r.feats) || {}).filter(k => r.feats[k]).join(' ');
 
-/** THE RANKING (F5C — THE TIE-BREAK, the owner, Nov 27): THE FLOORS first; equal floors → who reached that final floor FIRST (the earlier
- *  tick); then → MORE BLAZES; still equal = a DRAW (a shared place). Match + daily alike. (a < 0 = a is ahead) */
+// THE RANKING (F5C — THE TIE-BREAK, … logic.js#8
 export const rankCompare = (a, b) => (b.floor - a.floor) || (a.tick - b.tick) || ((b.blazes || 0) - (a.blazes || 0));
 // rows { uid, floor, tick, blazes } → [{ uid, rank, floor, … logic.js#5
 export function standings(rows) {
@@ -66,8 +58,7 @@ export function standings(rows) {
   });
 }
 
-/** F4A — a GAME's standings (the console's podium + the server's report: core/match-report.js): its results { uid: { f: floors, t: tick, bl: blazes } }
- *  → [{ uid, rank, score (= the floors), floor, tick }] for every participant (no row = no run) */
+// F4A — a GAME's standings (the … logic.js#9
 export function gameStandings(game) {
   const res = (game && game.results) || {};
   return standings(Object.keys((game && game.participants) || {}).map(uid => { const r = res[uid] || {}; return { uid, floor: r.f, tick: r.t, blazes: r.bl }; })).map(r => ({ ...r, score: r.floor }));

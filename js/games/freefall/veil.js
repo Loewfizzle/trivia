@@ -1,8 +1,4 @@
-// FREEFALL — THE VEIL (FIX C, Group 0 — the compositing fix; docs/freefall.md "THE VEIL"): THE DARKNESS (the dark edge creeping down from
-// the top + the sides closing in) and THE SHADE (the dark fall behind the HUD while a run is on) drawn as the LAST pass of the 3D picture —
-// one full-screen triangle, a few lines of maths — instead of three full-screen HTML layers composited over the canvas on every frame at the
-// phone's full 3× (the iPhone A/B: no canvas switch helped, every hitch "gpu"). The shapes + colours are the old stylesheet's, number for
-// number; the eases are its transitions (0.45 s linear · 0.55 s ease). Never in a staged share frame (the HTML darkness was never in it).
+// FREEFALL — THE VEIL (FIX C, … veil.js#1
 import * as THREE from 'three';
 
 const V = /* glsl */`

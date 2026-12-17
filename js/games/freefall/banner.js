@@ -5,13 +5,11 @@ import { framesOf, EASE_OUT } from './hudgl.js';
 
 /** a band's whole stay: in, read, out */
 export const BANNER_MS = 1600;
-/** the band's way in + out: opacity + transform only (a reduced-motion phone: it only fades). At rest a band is ALL BUT CLEAR (0.001 — never
- *  0: a clear layer is dropped by the browser and painted again at the arrival; this one stays on the GPU) */
+// the band's way in + out: … banner.js#7
 export const BANNER_REST = 0.001;
 export const BANNER_KEYS = Object.freeze([{ opacity: BANNER_REST, transform: 'translate3d(-5%, 0, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)', offset: 0.16 }, { opacity: 1, transform: 'translate3d(0, 0, 0)', offset: 0.84 }, { opacity: BANNER_REST, transform: 'translate3d(5%, 0, 0)' }]);
 export const BANNER_KEYS_STILL = Object.freeze([{ opacity: BANNER_REST }, { opacity: 1, offset: 0.16 }, { opacity: 1, offset: 0.84 }, { opacity: BANNER_REST }]);
-/** F4A — THE BOTTOM's GOLD BAND (the owner: in SOLO it read "faint grey by night, near-invisible by day" — it was seen in its 0.26 s fade in +
- *  out, with THE TRENCH's band a floor behind it): the gold band SNAPS in (0.09 s), stays longer and leaves fast — solo + a finish alike */
+// F4A — THE BOTTOM's GOLD BAND … banner.js#8
 export const BANNER_GOLD_MS = 2200;
 export const BANNER_GOLD_KEYS = Object.freeze([{ opacity: BANNER_REST, transform: 'translate3d(-2%, 0, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)', offset: 0.04 }, { opacity: 1, transform: 'translate3d(0, 0, 0)', offset: 0.93 }, { opacity: BANNER_REST, transform: 'translate3d(2%, 0, 0)' }]);
 export const BANNER_GOLD_KEYS_STILL = Object.freeze([{ opacity: BANNER_REST }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.93 }, { opacity: BANNER_REST }]);

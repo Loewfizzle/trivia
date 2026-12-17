@@ -12,9 +12,7 @@ import { createVeil } from './veil.js';
 
 /** bump when a picture is replaced (the walls' cache key) */
 export const FF_ART_REV = 1;
-/** the world (the lab's graybox numbers — the DRAG's 1 : 1 scale is the owner's phone check): a floor every H down the shaft; the ring
- *  from the pillar (RI) out to RO; the ball rides at RB. The ball is drawn a little smaller than the graybox's (its CENTRE decides: less
- *  of it hangs over the neighbour) — still ≥ 34 pt at 390 wide; a red slice stands RISE proud of the floor */
+// the world (the lab's graybox numbers … night.js#70
 export const SHAPE = Object.freeze({ H: 1, RO: 1, RI: 0.2, RB: 0.66, R_BALL: 0.125, THICK: 0.2, HOP: 0.42, RISE: 0.1, RW: 2.7 });
 // THE CAMERA (the graybox's): in front of the ball, `pitch`° … night.js#2
 export const CAM = Object.freeze({ fov: 46, pitch: 33, fill: 0.8, ballY: 0.34, aspectMax: 0.47 });
@@ -34,17 +32,11 @@ const MAXI = (BELOW + 3) * SLICES;
 const SHARDS = 48, SPARKS = 192, LIGHTS = 8, PUNCH0 = 3, PUNCHES = 4;
 // THE BLAZE's flame sprites: a FIXED pool — the tiers trim … night.js#7
 export const FLAMES = 96, FLAME_RATE = Object.freeze([46, 84, 128]), EMBER_RATE = Object.freeze([10, 22, 36]);
-/** a flame's longest life in seconds (F3 — the owner: the column ~2× longer, a little wider; F2's was 0.41): the ball falls away from its flames, so a
- *  flame's life IS the column's length — the pool still holds every flame alive at once (128 a second × ≤ 0.82 s × ¾ on average < 96) */
+// a flame's longest life in seconds … night.js#71
 export const FLAME_LIFE = 0.82;
 /** the wall of each area (tuning.js#AREAS, in order): null = the open sky (THE ROOFTOP) */
 export const WALLS = Object.freeze([null, 'offices', 'speakeasy', 'harbor', 'deep', 'deep', 'deep']);
-/** an area's numbers by look (tuning.js#AREAS' order — THE BOTTOM + THE TRENCH wear THE DEEP's): the wall's tint (3) · BY DAY: the haze the
- *  tower fades into below (3) · THE DARKNESS's colour — THE STORM CLOUD on the rooftop, the lights out indoors, THE MURK under the water (3)
- *  · 1 = under the water (the water's gradient, the sun rays, the caustics) · its MOTES (0 none · 1 rising bubbles · 2 drifting particles ·
- *  3 dust in a sunlit room) · how often its wall repeats round the shaft (4 — THE DEEP's night wall 2: a LARGER scale, its vents made a
- *  lattice at 4). Linear light. THE NIGHT WALLS v2 (the add-on, Nov 26: offices · harbor · deep, relit from the day walls) are shown near
- *  their own light (the old offices wall was held down to 0.5, the old harbor wall pushed × 2). */
+// an area's numbers by look (tuning.js#AREAS' … night.js#72
 const DEEP_N = [1.25, 1.25, 1.4, 0, 0, 0, 0, 0, 0, 0, 0, 2], DEEP_D = [0.9, 1.0, 1.5, 0.004, 0.012, 0.05, 0.006, 0.02, 0.022, 0, 2, 4];
 // (F5B — THE WATER SWAP: UNDER THE HARBOR by night is UNDER … night.js#8
 export const AREA_NIGHT = Object.freeze([[1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4], [1.3, 1.3, 1.45, 0, 0, 0, 0, 0, 0, 0, 0, 4], [0.95, 0.86, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4], [1.05, 1.1, 1.15, 0, 0, 0, 0, 0, 0, 1, 1, 4], DEEP_N, DEEP_N, DEEP_N]);
@@ -57,19 +49,11 @@ export const AREA_DAY = Object.freeze([
 ]);
 // an area's haze strength by day (how far the tower's lower … night.js#10
 export const FOG_K = Object.freeze([0.2, 1, 1, 1, 1, 1, 1]);
-/** F5A's ADD-ON — THE DAY OFFICES FOG (the owner's iPhone: by day the offices' floors washed into pale blue from the 3rd floor under the
- *  ball, ~40 % down the screen — the speakeasy + the harbor fade from 60 – 70 %): how far down the haze STARTS, as a share of its 7 floors
- *  (0 = from the ball's own floor, as every other area: a dark haze only shows 4 – 5 floors down; THE OFFICES' pale floors on a pale blue
- *  ground showed it at once) — its floors keep their colour + contrast as far down the screen as the other areas' */
+// F5A's ADD-ON — THE DAY OFFICES … night.js#73
 export const FOG_START = Object.freeze([0, 0.36, 0, 0, 0, 0, 0]);
-/** THE ROOF BELOW (F3B — docs/freefall.md): the painting's skylight (its centre + its frame's half size, as fractions of the picture —
- *  scripts/build-freefall-assets.py ROOF_SKY measures them) · how much of the painting's width the screen's width shows: `s0` on the
- *  title screen + floor 0 → `s1` by floor `to` (it RISES toward you floor by floor, by the same share each floor — then it stops: the
- *  painting was made at 1024, it is never shown closer than about 2½ screen pixels a source texel on a phone at 3×) · `tilt`° = how
- *  steeply the roof's plane is seen (a flat roof from high above) · `curl` = how fast the city past its far edge runs off to the horizon */
+// THE ROOF BELOW (F3B — docs/freefall.md): … night.js#74
 export const ROOF = Object.freeze({ cx: 0.505, cy: 0.472, sky: 0.130, s0: 0.92, s1: 0.4, to: 34, tilt: 40, curl: 2.2, far: 30, land: 38.6 });
-/** … ONE PLANE ALL THE WAY DOWN: from floor `to` to floor `land` the roof's plane settles into THE TRUE ROOF — the painting at the skylight's
- *  real size (this many world units wide), level, at the skylight's own height: the 3D skylight that rode on it is then exactly where the ball hits it */
+// … ONE PLANE ALL THE WAY … night.js#75
 export const ROOF_WIDE = (SKYLIGHT.half + SKYLIGHT.bar) / ROOF.sky, ROOF_Y = -BREAK_FLOORS.skylight * SHAPE.H + SKYLIGHT.up;
 // THE MOTES by kind: [the shader's kind (1 a bubble · 2 a … night.js#11
 export const MOTE_KINDS = Object.freeze([null, [1, 0.55, 0.05, 0.9, 0.85, 1, 1], [2, -0.07, 0.024, 0.7, 0.75, 0.9, 1], [2, 0.04, 0.015, 0.5, 1, 0.98, 0.9]]);
@@ -78,10 +62,7 @@ export const MOTE_KINDS = Object.freeze([null, [1, 0.55, 0.05, 0.9, 0.85, 1, 1],
 export const MOTE_NIGHT = Object.freeze([0.55, 1.0, 1.0]);
 export const MOTE_NIGHT_SIZE = 1.35;
 /** the motes' FIXED pool — the tiers trim how many are drawn (tier 0 · 1 · 2) */
-/** THE ROOFTOP's PANORAMA (the add-on, Nov 26 — FREEFALL's own, 3072 × 1024, a 360° picture): shown across `az` radians of the compass (it
- *  repeats round it — a texel is never stretched past ~1.3 screen pixels on a 390 / 430-wide phone at 3×), `el` radians tall, its top at
- *  `top` (so its horizon — 63 % down it — sits in the upper quarter of the opening); it rises up to `rise` as the ball goes down; the
- *  night's GLOW FROM BELOW (`glow`: 0.4 — it was 0.85 and washed every area purple) */
+// THE ROOFTOP's PANORAMA (the add-on, Nov … night.js#76
 export const PANO = Object.freeze({ az: 1.2, el: 0.4, top: 0.012, rise: 0.06, riseK: 0.004, glow: 0.4 });
 export const MOTES = 48, MOTE_N = Object.freeze([18, 32, 48]), MOTE_SPAN = 12;
 const GOLD = 0xffc83c, GOLD_DAY = 0xe89400, LAP = 40, TRENCH_FROM = 201;
@@ -578,15 +559,7 @@ export function createNight(host, o = {}) {
     return n;
   }
 
-  /**
-   * THE ROOF BELOW's PLANE (F3B — once a frame, before anything is drawn on it): ONE plane all the way down.
-   *  · FAR (the title screen … floor ROOF.to): its centre on the camera's ray through the tower's top ring — the skylight straight under the
-   *    tower on the screen —, leaning toward the viewer (a flat roof seen from high above); its scale = how much of the painting the screen's
-   *    width shows: it RISES floor by floor (the same share a floor), then it has risen as far as the painting stays sharp.
-   *  · LANDING (ROOF.to … ROOF.land): it settles into THE TRUE ROOF — level, at the skylight's own height + real size — so the 3D skylight
-   *    that rode on it all the way (sharp at every distance) is exactly where the ball hits it. From there on it is the world's own roof.
-   * → roofM (the pieces' matrix) + the sky layer's plane uniforms.
-   */
+  // THE ROOF BELOW's PLANE (F3B — … night.js#77
   function roofPlane() {
     const camy = S[CAMY], px = cam.position.y, pz = cam.position.z;
     const oy = -camy * SHAPE.H - px, oz = -pz, ol = Math.sqrt(oy * oy + oz * oz), ry = oy / ol, rz = oz / ol;
@@ -840,8 +813,7 @@ export function createNight(host, o = {}) {
     /** FIX D — THE GL HUD: the canvas's CSS size + its pixel ratio · the pass drawn after the veil */
     cssSize: () => { CSZ[0] = w || cssW; CSZ[1] = hh || cssH; CSZ[2] = dpr; return CSZ; }, setOverlay(fn) { overlay = fn || null; },
     lookNow: () => (day ? 'day' : 'night'),
-    /** F4B — THE GHOSTS: the stage's records (ghost-fx.js GHOST_STRIDE numbers a ghost — the array is READ each frame, never copied) · their
-     *  names' tags (baked once: [{ name, hex }]) · a rival's small echo at a breakthrough */
+    // F4B — THE GHOSTS: the stage's … night.js#78
     ghosts(n, data) { ghostN = data ? n : 0; ghostData = data || null; if (!ghostN) ghostLayer.clear(); },
     ghostNames(list) { ghostLayer.names(list, dpr); workAt = performance.now(); },
     ghostEcho,
@@ -858,11 +830,7 @@ export function createNight(host, o = {}) {
     /** the screen pixels one RADIAN of tower turn moves the ring under the ball (the play pose) — the drag's 1 : 1 */
     pxPerRad: () => ppr,
     project: (x, y, z) => proj(x, y, z),
-    /** (F4B — THE SHARE CARD's frame; HIGH RISE S5's night.js#snap) the picture on the canvas NOW → a 2D canvas `bw` × `bh` of the part
-     *  `rect(width, height, ballX, ballY, column)` names (shot.js#shotCrop — the ball's place 0 … 1 of the picture, the phone column's
-     *  shape) + where the ball stands on it (ballX / ballY, 0 … 1); null = this phone can't. ONLY RIGHT AFTER draw(), IN THE SAME FRAME:
-     *  the drawing buffer is that frame's until the browser shows it (no preserveDrawingBuffer). Asked once a run (its end + a beat —
-     *  stage.js#takeShot): never in play. */
+    // (F4B — THE SHARE CARD's frame; … night.js#79
     snap(bw, bh, rect) {
       if (!w || !el.width || !el.height) return null;
       const b = proj(ball.position.x, ball.position.y, ball.position.z), q = rect(el.width, el.height, b[0], b[1], CAM.aspectMax);
@@ -873,12 +841,7 @@ export function createNight(host, o = {}) {
       cv.ballX = (b[0] * el.width - q.x) / q.w; cv.ballY = (b[1] * el.height - q.y) / q.h;
       return cv;
     },
-    /** F5A — THE SHARE CARD's STAGED FRAME (shot.js: the hero frame tells the story): the scene drawn ONCE MORE for the card alone — the
-     *  run `runX` at its clock `tauX` (stage.js: the moment a beat before the end, replayed; THE BOTTOM: the run itself at the impact),
-     *  the camera a step back (o.zoom), the ball alive (o.alive), the slice under it glowing (o.glow), the glow's share (o.bloom), no
-     *  punch light + no sparks — then copied off the canvas as snap() does. Nothing of it stays: the view's own eased numbers, the
-     *  slice's flash + the sparks are put back; the stage draws the screen's own frame again right after (the same animation frame — the
-     *  staged picture is never shown). Once a run, after its end: never in play. */
+    // F5A — THE SHARE CARD's STAGED … night.js#80
     shot(runX, tauX, bw, bh, rect, o) {
       if (!w || !el.width || !el.height) return null;
       SV.set(S);
