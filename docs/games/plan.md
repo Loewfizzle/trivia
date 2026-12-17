@@ -1924,3 +1924,12 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   doors in 4 or 5 = 100 · 6 = 92 · 7 = 84 · 8 = 76 · 9 = 68 · 10 = 60 · 11 = 52 · 12 = 44; first door only then locked out = 25 down to 15;
   locked out at the first door = 10 (both stay below 44). FREEFALL 150 floors = 62 and 180 = 80 (210 = 100 · 100 ≈ 30 · 0 = 10, the straight
   lines re-fit through them). THE DROP keeps 100 at 3:00. HIGH RISE keeps the pass's marks. The d20261221 switch + every old day unchanged.
+
+## HIGH RISE — THE SECURITY PASS (Dec 17 — the owner; D1 + D6 of THE SERVER REVIEW, Downloads\NEON\reviews\review-dec12.md; the pass log: docs/games/passes/highrise-security.md)
+- **THE UN-MISS IS CLOSED (THE SERVER REVIEW D1, Dec 12):** a miss the phone saw must stand. A hold / resume is never an undo. HIGH RISE takes
+  FREEFALL's PAUSE GAP rule: a hold counts only when the phone logged it and that chunk (with every move before it) reached the server within
+  ~2 s; a START on a run in flight after a longer silence ends the run where the server last heard it. Honest locks / app switches still resume.
+- **THE DAILY'S WRITE BOUND (D6, from the dailies chat Dec 15):** a HIGH RISE daily run takes at most N chunks and B bytes a chunk, at the
+  server AND in database.rules.json; anything over is refused. N is measured against the hidden CEILING (floor 1,500 — a run that
+  legitimately reaches it must never be refused), with a margin — not just the best honest run.
+- **D2 (the self-served room hold) is NOT in this pass** — shared daily-room code; OPEN FOR BEN.
