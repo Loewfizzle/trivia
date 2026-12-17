@@ -126,11 +126,13 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   HDMI plug (a 4K headless display emulator) would make the machine look like it has a display — no longer needed for the tests.
 - **THE CLOUD's WebGL** (THE CLOUD'S REDS, Dec 17 — harbor `models`' "WebGL2: false"; SIDEWAYS — THE RED CLOUD's smoke): the runner has NO GPU and
   Chrome 158 allows its software WebGL only with `--enable-unsafe-swiftshader` once its GPU path is off — a runner whose GPU process came up
-  "Disabled" had no WebGL at all, by luck of the launch. `kit/puppeteer.mjs#testArgs` names SwiftShader on the cloud (Linux + CI):
-  `--use-angle=swiftshader --enable-unsafe-swiftshader` for every test browser; a launch that names its own GL (`--use-angle` / `--use-gl`) or
-  none (`--disable-3d-apis` — e2e-sideways-nogl, the smoke's `NOGL=1`) keeps it. The harbor suite's `CHROME_ARGS="…"` adds flags locally:
-  `CHROME_ARGS=--disable-gpu` = the cloud's dead-GPU browser (the fireworks red, "— no webgl2"); `+ --use-angle=swiftshader
-  --enable-unsafe-swiftshader` = the cloud's browser now (green).
+  "Disabled" had no WebGL at all, by luck of the launch. `kit/puppeteer.mjs#testArgs` ALLOWS the fallback on the cloud (Linux + CI):
+  `--enable-unsafe-swiftshader` for every test browser (a no-3D launch — `--disable-3d-apis`: e2e-sideways-nogl, the smoke's `NOGL=1` — keeps
+  none). **NEVER `--use-angle=swiftshader` there:** it puts the COMPOSITOR + every canvas on SwiftShader too — run 49994070288: 8 drawn frames
+  in 4 s, "the harbor baked" timeouts, 5 jobs red (`tests/test-browser.test.mjs` refuses it). The harbor suite's `CHROME_ARGS="…"` adds flags
+  locally; the cloud's browser here = `VSYNC=display CHROME_ARGS="--disable-gpu --enable-unsafe-swiftshader"` (no GPU, software
+  compositing, SwiftShader WebGL — harbor street 103/103, people at the same timings as without the flag); `CHROME_ARGS=--disable-gpu` alone =
+  the dead-GPU red ("— no webgl2").
 - **THE DISPLAY CHECK** (SHELL 2.0 B2 — the owner, Nov 5 12:58 pm: NO dummy plug). The two VAULT lobbies measured on the REAL compositor (the
   frames a screen would show — `launchReal`) are slow with no display attached whatever the page does (DWM presents display-less). They ask
   `kit/puppeteer.mjs#displayAttached()` first (Windows' present monitors: `Get-PnpDevice -Class Monitor -PresentOnly`; `DISPLAY_ATTACHED=1|0`

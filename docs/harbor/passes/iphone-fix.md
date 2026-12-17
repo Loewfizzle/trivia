@@ -110,9 +110,10 @@ WebGL (SwiftShader) only with `--enable-unsafe-swiftshader` once its GPU path is
 launch. Measured (a probe, this machine's Chromium): plain → the Radeon · `--disable-gpu` → **no webgl2** · `--disable-gpu
 --enable-unsafe-swiftshader` (± `--use-angle=swiftshader`) → "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device …))". RED here: `CHROME_ARGS=--disable-gpu
 ONLY=fireworks` — the cloud's exact four reds (`fw-deadgpu-before.log`); GREEN: the same dead GPU + the two flags, 8/8 (`fw-deadgpu-after.log`).
-- **The fix:** `kit/puppeteer.mjs#testArgs` names SwiftShader on the cloud (Linux + CI) for every test browser — `--use-angle=swiftshader
-  --enable-unsafe-swiftshader`; a launch that names its own GL or none (`--disable-3d-apis`: e2e-sideways-nogl, the smoke's NOGL) keeps it
-  (`tests/test-browser.test.mjs`). The harbor kit's `CHROME_ARGS` = a local launch like the cloud's.
+- **The fix:** `kit/puppeteer.mjs#testArgs` ALLOWS the SwiftShader fallback on the cloud (Linux + CI) for every test browser —
+  `--enable-unsafe-swiftshader` alone; a no-3D launch (`--disable-3d-apis`: e2e-sideways-nogl, the smoke's NOGL) keeps none
+  (`tests/test-browser.test.mjs`). The harbor kit's `CHROME_ARGS` = a local launch like the cloud's. (The FIRST cut also forced
+  `--use-angle=swiftshader` — the cloud run below went red on it; see THE CLOUD.)
 - **The red that named nothing:** `harbor().fireworks()` spread the engine's debug and then overwrote its `why` with the show's ("— on"); the
   engine's reason is `glWhy` now — the same dead-GPU red reads "— no webgl2".
 - Not this pass's code: fireworks.js is unchanged; scene-fireworks.js only gained the base on its first ask.
@@ -147,7 +148,16 @@ section timer (Group 1) is a few clock reads a frame — no part of it. The tole
 **THE LOCAL RUNS (the Beelink, one at a time, nothing else busy):** unit 3,795 / 3,795 · harbor `models` (its 8 groups) 148 / 148 · `room2` (11)
 64 / 64 · `audio` (11) 236 / 236 (DIRECT BEAT 0.008 at the frame's instant · 0.081 stale) · the smoke (`e2e-smoke.mjs`) 38 / 38, errors none.
 
-**THE CLOUD:** the tagged push of this section — its result in the line below (filled after the run).
+**THE CLOUD — run 1 (3855c4c4, harbor 49994070288): RED, 5 jobs (wild · legend · street · lobbyfix2 · perf; the other 9 cancelled by
+fail-fast; `tests` 49994070281 green).** Every red was frame starvation — "8 drawn frames at 1500.6 / 3996.8 ms", "the harbor baked" timeouts,
+17–21 frames through a leaver's walk-off, the helicopter's 19° heading steps. The cause: this pass's FIRST cut of the WebGL fix also forced
+`--use-angle=swiftshader`, which moves Chrome's COMPOSITOR and every 2D canvas onto SwiftShader GL — not only WebGL. Reproduced here (the
+cloud's compositor: `VSYNC=display`): `--use-angle=swiftshader --enable-unsafe-swiftshader` → harbor people RED (the dog's turn: 0 windows), 216 s;
+`--disable-gpu --enable-unsafe-swiftshader` → 20/20 at the SAME timings as `--disable-gpu` alone (183 s, 186 vs 187 dog windows) — the flag
+only lets WebGL fall back; fireworks 8/8 on it; the whole `street` job 103/103. Fixed: `--enable-unsafe-swiftshader` ONLY (the unit test refuses
+a `--use-angle` / `--use-gl` on the cloud). Unit 3,795 / 3,795 again.
+
+**THE CLOUD — run 2:** CLOUD2
 
 Commits: `17498009` Group 1 (models) · `e32a78df` Group 2 (room2) · `75d5f464` Group 3 (audio) · the docs (tagged for the harbor run).
 Servers: this pass's own emulators + serve.mjs --emu stopped at the end (the owner's :5190 preview untouched).

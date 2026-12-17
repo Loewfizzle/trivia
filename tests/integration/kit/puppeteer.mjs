@@ -21,19 +21,20 @@ import path from 'node:path';
 import { guardUrl } from './live-guard.mjs';
 import { takeRunLock } from './run-lock.mjs';
 
-//  · THE CLOUD'S WebGL (THE CLOUD'S REDS, Dec 17): on the cloud (Linux + CI: a runner with NO GPU) every browser draws WebGL on SwiftShader BY
-//    NAME — --use-angle=swiftshader --enable-unsafe-swiftshader. Chrome 158 allows its software WebGL only with the unsafe flag once its GPU
-//    path is off, so a runner whose GPU process came up "Disabled" (GL_VENDOR = Disabled … BindToCurrentSequence failed — SIDEWAYS — THE RED
-//    CLOUD's smoke red; harbor `models`' "WebGL2: false" in run 49979426854) had NO WebGL at all, by luck of the launch. Measured here
-//    (--disable-gpu = that runner): no webgl2 → with the two flags "ANGLE (Google, Vulkan … SwiftShader driver)". A launch that names its
-//    own GL (--use-angle / --use-gl) or none (--disable-3d-apis: the no-WebGL tests) is left as it asked.
+//  · THE CLOUD'S WebGL (THE CLOUD'S REDS, Dec 17): on the cloud (Linux + CI: a runner with NO GPU) every browser may fall back to SwiftShader
+//    for WebGL — --enable-unsafe-swiftshader. Chrome 158 allows its software WebGL only with that flag once its GPU path is off, so a runner
+//    whose GPU process came up "Disabled" (GL_VENDOR = Disabled … BindToCurrentSequence failed — SIDEWAYS — THE RED CLOUD's smoke red;
+//    harbor `models`' "WebGL2: false" in run 49979426854) had NO WebGL at all, by luck of the launch. Measured here (--disable-gpu = that
+//    runner): no webgl2 → + the flag: "ANGLE (Google, Vulkan … SwiftShader driver)", the page's frames unchanged (harbor people 20/20, the
+//    same timings as without it). NEVER --use-angle=swiftshader on the cloud: it puts the COMPOSITOR + every canvas on SwiftShader too —
+//    run 49994070288: 8 drawn frames in 4 s, "the harbor baked" timeouts in 5 jobs. A no-3D launch (--disable-3d-apis) is left as it asked.
 export function testArgs(args = [], o = {}) {
   const out = [...args];
   if (!out.includes('--mute-audio')) out.push('--mute-audio');
   const gpu = out.includes('--enable-gpu') || !!process.env.GPU;
   if (process.platform === 'win32' && !gpu && !o.realCompositor && process.env.VSYNC !== 'display' && !out.includes('--disable-gpu-compositing')) out.push('--disable-gpu-compositing');
   const cloud = o.cloud != null ? o.cloud : (process.platform === 'linux' && !!process.env.CI);
-  if (cloud && !out.some(a => /^--(use-angle|use-gl|disable-3d-apis)\b/.test(a))) out.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
+  if (cloud && !out.includes('--disable-3d-apis') && !out.includes('--enable-unsafe-swiftshader')) out.push('--enable-unsafe-swiftshader');
   return out;
 }
 
