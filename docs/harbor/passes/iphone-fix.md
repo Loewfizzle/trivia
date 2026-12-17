@@ -209,3 +209,26 @@ af6ae77a and the cloud runs the WHOLE harbor suite — its result: the next line
   (SwiftShader is the software GL a phone never runs — their own comment). On the cloud they draw on 2D as on Dec 16 (their speed half was
   already skipped on CI; the rule half, tier 2, held on 2D); every other browser keeps the fallback (the fireworks' WebGL). Nothing
   loosened, the cap unchanged. Unit (`tests/test-browser.test.mjs`): RED on the old kit + vault, GREEN now; unit 3,797 / 3,797.
+- **THE CLOUD — run 4 (1be3a7d2, harbor 50061926756; `tests` 50061926747 green; deploy-watch 50061927308: the deployment SUCCESS):** 14 of
+  15 jobs GREEN — **`audio` GREEN in 12:53** (was the cap's 15:16) and `street` green again. ONE red: `lobbyfix2` › **THE LEAVER ONCE (a
+  drop, the host's screen): "most at once 2 of 489 frames"** (100 / 101; green in run 3 on the same code for it — nothing of this pass's
+  reaches that group). Not reproduced here (`ONLY=leaver` 3 / 3) — and not chance in the frames:
+- **THE CAUSE (an APP bug — two guests dressed alike):** a room figure's LOOK seed was `3000 + uidSeed(uid) % 997` alone, so ONE ROOM IN 997
+  gave two players the same seed — two identical figures on every phone (the owner's LEAVER DOUBLES, Nov 4, by another road). The check counts
+  every drawn figure that is the leaver's OR wears his seed: with the HOST on the same seed, the host's own figure counted — "2" from the first
+  frame (the cloud's anonymous uids are random: one run in ~330 for this group's three rooms). Every other road to a second figure ruled out:
+  the room's figures are keyed by uid (one each a frame); the city's own people draw their seeds from 0–999,999 (a one-in-a-million match).
+- **THE FIX:** `core/room-seed.js#roomSeed(uid, taken)` (PURE) — the uid's own seed, stepped past one a room-mate already wears (a leaver still
+  walking off included; a rejoiner keeps its own; in roster order — the first to come keeps theirs); `people.js#room` passes the seeds its
+  figures wear. Its OWN module: `room-lines.js` is in the boot graph (room.js) and the city is a lazy chunk (THE STALE-MODULE RULE). The drop
+  check now names its doubled figures + the seed (the red said nothing). Unit `tests/room-seed.test.mjs` (a colliding pair found by search):
+  RED on the old people.js, GREEN now; THE BOOT PRELOAD + the hashes rebuilt; unit 3,800 / 3,800.
+- **NO THIRD CLOUD RUN** (this pass's cap is two — runs 3 + 4): the seed fix is pushed WITHOUT the harbor tag (not deployed); its local proof
+  below; the next city pass's tagged push is its cloud proof (`lobbyfix2`).
+- **THE LOCAL RUNS (the Beelink, one at a time, its own emulators + serve.mjs --emu):** unit 3,800 / 3,800 · harbor `JOB=lobbyfix2` 101 / 101
+  · `ONLY=room,core,dock` 52 / 52 · `ONLY=vault` 63 / 63 (the softGL launches) · the smoke 38 / 38, errors none (before the fixes: unit
+  3,796 · smoke 38 · `JOB=street` 103 · `JOB=audio` 236). No look change: the seed differs only for a room-mate on a worn one.
+
+Servers: this confirm's own emulators + serve.mjs --emu stopped at the end (the owner's :5190 untouched). Logs: Downloads\NEON\confirm\.
+
+Commits (THE CONFIRM): `5e52df74` the confirm line (run 3) · `1be3a7d2` the vault's softGL (run 4) · the room seed + this log (untagged).

@@ -265,8 +265,10 @@ G('leaver', async () => {
   await N.Q.ctx.close().catch(() => {});
   await dbDel(`rooms/${H.code}/players/${N.me}`);
   await sleep(12400);
-  const s = await ev(H.p, 'window.__lv') || [], seed = await ev(H.p, 'window.__lvSeed'), max = Math.max(0, ...s.map(x => x.n));
-  ok(seed != null && s.length > 40 && max === 1, `THE LEAVER ONCE (a drop, the host's screen): one figure (most at once ${max} of ${s.length} frames)`);
+  const s = await ev(H.p, 'window.__lv') || [], seed = await ev(H.p, 'window.__lvSeed'), max = Math.max(0, ...s.map(x => x.n)), two = s.filter(x => x.n > 1);
+  // (THE CONFIRM, Dec 17: the red names its doubled figures — run 50061926756's "most at once 2" said nothing; the cause, two room-mates on
+  //  one seed, is core/room-seed.js now)
+  ok(seed != null && s.length > 40 && max === 1, `THE LEAVER ONCE (a drop, the host's screen): one figure (most at once ${max} of ${s.length} frames${two.length ? `; ${two.length} doubled, e.g. ${two[0].vids} — seed ${seed}` : ''})`);
   await H.Q.ctx.close().catch(() => {});
 });
 

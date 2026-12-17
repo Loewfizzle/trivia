@@ -16,6 +16,7 @@ import { reportVehicle } from './occluders.js';
 import { project } from '../../core/harbor-layout.js';
 import { FOLK, folkMap, folkAt, folkWarmSteps, legendWarmSteps, roofAt, linePlaces, linePlaces2, lineRect, capByTier, planVisit, visitAt, route, pathLen, doorLeg, DOOR } from '../../core/harbor-people.js';
 import { roomSlots, roomRects, uidSeed, arriveSide } from '../../core/harbor-room.js';
+import { roomSeed } from '../../core/room-seed.js';   // (THE CONFIRM: its own module — THE STALE-MODULE RULE)
 import { rngFrom } from '../../core/rng.js';
 import { tierVal } from '../../core/harbor-tiers.js';
 import { promenadeSolids } from '../../core/harbor-solids.js';
@@ -383,7 +384,10 @@ export function createPeople() {
       const slot = S[q.slot]; if (!slot) continue;
       let st = roomSt.get(q.uid);
       if (!st || st.leaving) {
-        st = { uid: q.uid, slot: q.slot, col: q.col, online: q.online !== false, lieAt: -9, seed: 3000 + uidSeed(q.uid) % 997 };
+        // (THE CONFIRM, Dec 17: TWO GUESTS NEVER DRESSED ALIKE — never a seed another figure of the room wears, a leaver still walking off
+        //  included; a rejoiner keeps its own. In roster order: the first to come keeps theirs — core/room-seed.js)
+        const worn = new Set(); for (const [u2, o2] of roomSt) if (u2 !== q.uid) worn.add(o2.seed);
+        st = { uid: q.uid, slot: q.slot, col: q.col, online: q.online !== false, lieAt: -9, seed: roomSeed(q.uid, worn) };
         st.vis = !roomSeen && q.outT != null && roomMap ? planOut(st, slot, t - q.outT)
           : (!roomSeen && !q.fresh) || !roomMap || q.goT != null ? { t0: t, t1: t + 1e7, legs: [standLeg(slot.x, slot.z, slot.hd, t - 5)] } : roomPlan(st, 'arrive', t, slot);
         roomSt.set(q.uid, st);
