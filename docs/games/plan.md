@@ -1871,3 +1871,25 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   swappable files — Ben may replace them later.
 - **MAGMA B (the next pass, look only, no rules change):** the Magma Core walls + obsidian floors from 250, the seabed-crack breakthrough,
   the magma rumble (plays only in the HEAR THE HARBOR sound state).
+
+### FREEFALL — MAGMA B: THE MAGMA CORE + THE 3-BOUNCE CRUMBLE + THE WHAT'S NEW UPGRADE (Dec 17 — the owner's brief; the pass: docs/games/passes/freefall-magma-b.md)
+- **CRUMBLE CHANGE (Ben):** past floor 250 a floor takes THREE bounces — bounce 1 = it cracks · bounce 2 = it cracks MORE (wider, brighter
+  amber, a pulse) · bounce 3 = it breaks → the BLIND drop stays (it can land on red). Not a cheat: the drop is blind, the floors past 250 are
+  mostly red, and the darkness keeps chasing. (This replaces MAGMA A's "MAGMA B = look only, no rules change" line.)
+- **A NEW RULE SET, never a change to 'magma' in place (the dailies chat, Dec 17):** every MAGMA A 'magma' run replays exactly as played.
+  The new set becomes RULES_DEFAULT for solo / matches / the bots at deploy; matches whose first GO came before this deploy keep their set;
+  the DAILY stays 'deep' until MAGMA_DAILY_AT (Mon Dec 21, 4 am NY) and from then plays the NEW set ('magma' is never a daily's set).
+- **THE MAGMA CORE = floor 250 onward (endless), both looks.** Walls: Grok's ff-magma-night.png / ff-magma-day.png (Ben-approved). Floors:
+  OBSIDIAN (black glass) with DIM, thin amber veins as the base look; lava glow below / embers rising. RED stays the only red (shape +
+  chevrons + pulse; the greyscale test passes). The crumble cracks must read UNMISTAKABLY against the base veins at real iPhone size and in
+  greyscale (bright, wide, pulsing vs dim, thin).
+- **THE BREAKTHROUGH at 250 (visual only — no rule, no pause, no change to the run):** the seabed cracks open under the ball → shards → the
+  camera drops into the magma chamber, embers rising; the seabed-crack sound. Once per run.
+- **THE MAGMA RUMBLE:** plays ONLY in the HEAR THE HARBOR sound state (music off, beds on — SOUND_TABLE 'music'), as a bed from floor 250 on;
+  never with MUSIC ON, never with ALL OFF.
+- **WHAT'S NEW upgrade (Ben):** header "UPDATED · DEC 17" (a constant) + a HERO = a ~3 s loop drawn by the game itself (the real ball
+  charging plasma blue → arc-flash → slams through floors → loop), lazy-loaded with the sheet, 60 fps, stops when closed, one still frame
+  under prefers-reduced-motion. Short text; still NOTHING about 250 / the Magma Core / crumbling. Bump its update id so it shows once more.
+  The sheet becomes REUSABLE (game, date, title, lines, optional hero; seen per game + update id) — FREEFALL is its first user.
+- The night Overdrive glow stays as MAGMA A made it (Ben checked it on his phone).
+- The daily's 100 mark stays at 210 floors (the dailies chat); B does not touch js/core/daily-points.js.
