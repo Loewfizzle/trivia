@@ -423,8 +423,11 @@ G('leaveroom', async () => {
   const { Q: B, p: q, me: meB } = await joinRoom('lrb', code);
   await settledRoom(p, 2, 40000).catch(() => {});
   // CITY H1 — THE LEAVE SHEET: ☰ → LEAVE at the VERY TOP (red-edged) → "LEAVE <WORD>?" · STAY · LEAVE (no more TAP AGAIN); STAY keeps you in
-  const sheetOf = pg => ev(pg, "(() => { const s = document.querySelector('.lv-sheet'); return s ? { t: (s.querySelector('.sh-t b') || {}).textContent, note: (s.querySelector('.lv-note') || {}).textContent || '', stay: !!s.querySelector('.lv-stay'), go: !!s.querySelector('.lv-go') } : null; })()");
-  const lvOpen = pg => waitFor(pg, "!!document.querySelector('.lv-sheet .lv-go')", 'the leave sheet', 8000).then(() => true, () => false);
+  const sheetOf = pg => ev(pg, "(() => { const s = document.querySelector('.lv-sheet.is-in'); return s ? { t: (s.querySelector('.sh-t b') || {}).textContent, note: (s.querySelector('.lv-note') || {}).textContent || '', stay: !!s.querySelector('.lv-stay'), go: !!s.querySelector('.lv-go') } : null; })()");
+  // (THE CLOUD'S REDS, Dec 17 — room2's null click: STAY's sheet stays in the page for its 280 ms slide-out (is-out, no taps); the wait matched
+  //  ITS LEAVE and the click met it gone on the cloud — here it hit the dying sheet's LEAVE, a button no finger can reach. The leave sheet = the
+  //  one IN (.is-in — set on its first frame, gone at its close); STAY = its sheet GONE from the page)
+  const lvOpen = pg => waitFor(pg, "!!document.querySelector('.lv-sheet.is-in .lv-go')", 'the leave sheet', 8000).then(() => true, () => false);
   await ev(q, "document.querySelector('.menu-btn').click()"); await waitFor(q, "!!document.querySelector('.gm .sh-row')", 'the menu', 5000);
   const m = await ev(q, "(() => { const f = document.querySelector('.gm .sh-row'); return { first: f.querySelector('.sh-row-l b').textContent, red: f.classList.contains('gm-leave') && f.classList.contains('is-danger') }; })()");
   if (SHOTS) await q.screenshot({ path: `${OUT}room2-menu-leave.png` });
@@ -432,8 +435,8 @@ G('leaveroom', async () => {
   await lvOpen(q);
   const sh = await sheetOf(q);
   if (SHOTS) await q.screenshot({ path: `${OUT}room2-leave-sheet.png` });
-  await ev(q, "document.querySelector('.lv-sheet .lv-stay').click()");
-  await waitFor(q, "!document.querySelector('.lv-sheet.is-in')", 'STAY closes it', 5000).catch(() => {});
+  await ev(q, "document.querySelector('.lv-sheet.is-in .lv-stay').click()");
+  await waitFor(q, "!document.querySelector('.lv-sheet')", 'STAY closes it (gone from the page)', 5000);
   const still = await ev(q, '!!window.__arcade.state.code');
   ok(m.first === 'Leave' && m.red && sh && sh.t === `LEAVE ${code}?` && sh.stay && sh.go && still, `☰ → LEAVE: the FIRST row (${m.first}, red-edged ${m.red}) → the sheet "${sh && sh.t}" · STAY · LEAVE; STAY keeps you in (${still})`);
   // (THE BOOT HANG PASS — the cloud's room2 red: after STAY the ☰ menu is still UP under the closed sheet (ONE SHEET STACK) — a ☰ tap then
@@ -442,7 +445,7 @@ G('leaveroom', async () => {
   const menuUp = "!!document.querySelector('.sh.gm.is-in:not(.is-out) .gm-leave')";
   if (!(await ev(q, menuUp))) { await waitFor(q, "!document.querySelector('.sh.gm')", 'the old menu gone', 5000).catch(() => {}); await ev(q, "document.querySelector('.menu-btn').click()"); await waitFor(q, menuUp, 'the menu', 5000); }
   await ev(q, "document.querySelector('.sh.gm.is-in:not(.is-out) .gm-leave').click()"); await lvOpen(q);
-  await ev(q, "document.querySelector('.lv-sheet .lv-go').click()");
+  await ev(q, "document.querySelector('.lv-sheet.is-in .lv-go').click()");
   const left = await waitFor(q, '!window.__arcade.state.code', 'B left', 8000).then(() => true, () => false);
   const wave = await waitFor(p, `(() => { const r = window.__district.room(); const x = r && r.people.find(y => y.uid === '${meB}'); return !!(x && x.leaving); })()`, 'the wave on A', 6000).then(() => true, () => false);
   ok(left && wave, `… LEAVE → out (${left}) — the other phone sees them wave + walk off (${wave})`);
@@ -453,14 +456,14 @@ G('leaveroom', async () => {
   await ev(p, "document.querySelector('.rdk-dock .rdk-leave').click()"); await lvOpen(p);
   const hs = await sheetOf(p), cName = await ev(p, `(window.__arcade.state.players['${meC}'] || {}).name || ''`);
   if (SHOTS) await p.screenshot({ path: `${OUT}room2-leave-host.png` });
-  await ev(p, "document.querySelector('.lv-sheet .lv-stay').click()");
+  await ev(p, "document.querySelector('.lv-sheet.is-in .lv-stay').click()");
   ok(ring && ring.w === 'LEAVE' && ring.ic && hs && hs.note === `HOST GOES TO ${String(cName).toUpperCase()}`, `THE DOCK's LEAVE ring (${JSON.stringify(ring)}) → the host's sheet: "${hs && hs.t}" — "${hs && hs.note}"`);
   // GUESTS → LEAVE ROOM at the foot → the same sheet
   await ev(c, "document.querySelector('.rdk-guests').click()"); await waitFor(c, "!!document.querySelector('.rg-sheet .rg-leave')", 'the guest list', 10000);
   const pos = await ev(c, "(() => { const b = document.querySelector('.rg-sheet .rg-leave'), body = document.querySelector('.rg-sheet .sh-body'); return { last: body.lastElementChild === b, txt: b.textContent, inv: !!body.firstElementChild && body.firstElementChild.classList.contains('rg-invite') }; })()");
   if (SHOTS) await c.screenshot({ path: `${OUT}room2-guests-invite.png` });
   await ev(c, "document.querySelector('.rg-sheet .rg-leave').click()"); await lvOpen(c);
-  await ev(c, "document.querySelector('.lv-sheet .lv-go').click()");
+  await ev(c, "document.querySelector('.lv-sheet.is-in .lv-go').click()");
   const left2 = await waitFor(c, '!window.__arcade.state.code', 'C left', 8000).then(() => true, () => false);
   const wave2 = await waitFor(p, `(() => { const r = window.__district.room(); const x = r && r.people.find(y => y.uid === '${meC}'); return !!(x && x.leaving); })()`, 'the wave on A', 6000).then(() => true, () => false);
   ok(pos.last && pos.inv && pos.txt === 'LEAVE ROOM' && left2 && wave2, `GUESTS: INVITE at the top (${pos.inv}), LEAVE ROOM at the foot (${pos.last}) → the sheet → LEAVE → out (${left2}); the wave on the other phone (${wave2})`);
