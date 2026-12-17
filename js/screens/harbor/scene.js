@@ -166,7 +166,7 @@ import { holidayAt, holidaySeason, lightRules } from '../../core/harbor-holiday.
 import { lazyImport } from '../../ui/lazy-import.js';
 import { turn, turnsDebug, turnsSerial } from './turns.js';
 import { handoffOn } from '../../core/handoff.js';   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: a game / daily opening is never a city stall)   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME after the reveal)
-import { blurredAt, causeLines, listen, longTask } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
+import { blurredAt, causeLines, causeState, listen, longTask } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
 listen();
 
 const TIERS = [0, 1, 2].map(t => ({ dpr: t === 2 ? BAKE_CAP : tierVal('sceneDpr', t) / 10, bakeMs: tierVal('bakeMs', t) }));
@@ -759,7 +759,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const champC = { clock, srv: serverNow, dim: signDim, qp: () => qp, dark: () => clamp01((TW.day || 0) + 0.8 * (TW.gold || 0)) < 0.2, LK: () => LK, sky: () => sky, legends: () => legends, fwState, fwHold: (a, b) => fwHold(a, b), traffic: () => trafficHoldNow(), raid: () => raidPlanNow(), bird: () => bb.on(),
     radio: () => radioScene.debug(), remote: () => remoteWho, shown: () => shownAt >= 0, sinceShown: () => performance.now() - shownAt, real: () => (!clock.preview && !(clock.speed > 1)) || qp.get('champ') === '1', legend: (kind, at) => { if (legends) legends.start(kind, at, { dir: 1 }); }, log: w => LOADLOG.add('champ', w),
     warmLegend: () => { if (legends) legends.prewarm('tr3b'); else needLegends(); }, legendReady: () => !!legends && legends.ready('tr3b') && (!snd || !snd.legendReady || snd.legendReady('tr3b', sndPicks())), fwWarm: () => sceneFw.warm(), stopLegend: () => { if (legends) legends.stop(); } };
-  const champTick = () => { if (champ) champ.tick(); else if (champN < 4 && shownAt >= 0 && performance.now() - shownAt > champAt) { champAt = Infinity; (champN++ ? lazyImport(import(`./champ-show.js?again=${champN}`), './champ-show.js') : lazyImport(import('./champ-show.js'), './champ-show.js')).then(m => { if (!destroyed) champ = m.createChampShow(champC); }).catch(() => { champAt = performance.now() - shownAt + 15e3; countQuiet('champ-held:module'); }); } };
+  const champTick = () => { if (champ) champ.tick(); else if (champN < 4 && shownAt >= 0 && performance.now() - shownAt > champAt) { champAt = Infinity; (champN++ ? lazyImport(import(`./champ-show.js?again=${champN}`), './champ-show.js') : lazyImport(import('./champ-show.js'), './champ-show.js', import.meta.url)).then(m => { if (!destroyed) champ = m.createChampShow(champC); }).catch(() => { champAt = performance.now() - shownAt + 15e3; countQuiet('champ-held:module'); }); } };
 
   // ---- the camera + the layout + the bake plan
   function rects() {
@@ -1308,7 +1308,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const triNote = (ev, x = '') => { triLog.push(`${(clock.now() / 1000).toFixed(2)} ${ev}${x ? ` ${x}` : ''}`); if (triLog.length > 40) triLog.shift(); };   // (CITY A: turns whose hold ran out before the new bake landed — 0 expected; the debug hook shows it)
   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME: every sign art in an idle slot of its own (turns.js); the board's PICKED face — it holds the reveal — first in line)
   const artTurn = (id, f) => turn(`${id}-art`, f, { first: shownAt < 0 && tri.pick === id });
-  const ROW_ART = { highrise: () => artTurn('highrise', () => lazyImport(import('./highrise-art.js'), './highrise-art.js')), freefall: () => artTurn('freefall', () => lazyImport(import('./freefall-art.js'), './freefall-art.js')) };   // (the row faces' painters — lazy)
+  const ROW_ART = { highrise: () => artTurn('highrise', () => lazyImport(import('./highrise-art.js'), './highrise-art.js', import.meta.url)), freefall: () => artTurn('freefall', () => lazyImport(import('./freefall-art.js'), './freefall-art.js', import.meta.url)) };   // (the row faces' painters — lazy)
   /** the faces the board turns between today, once JAYWALK's art has decoded (warmed after the reveal) — else null (HOLD'EM alone) */
   function triFacesNow(key) {
     if (!jaywalkForced && (clock.force.has('billboard-jaywalk') || clock.force.has('trivision')) && LK.local) { jaywalkForced = true; setJaywalkForce({ since: workDayOf(clock.now() / 1000 - 86400, LK.local.off || 0).key, bar: qp.get('jaywalk') === 'open' ? 'open' : 'soon' }); }
@@ -1321,9 +1321,9 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     //  switch dates (newestFace) — and that ONE face's picture warms at once, before the reveal; the others after it, as ever)
     if (F && tri.lastN == null) tri.pick = F[newestFace(F, faceDates())];   // (until it opens the pick follows the feed — COMING SOON → NOW OPEN)
     const early = f => shownAt >= 0 || tri.pick === f;
-    if (needSoon && !tri.warmed && early('jaywalk') && performance.now() >= tri.retryAt) { tri.warmed = true; artTurn('jaywalk', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js')).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jw = m; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (!destroyed) triWarmFailed(`poster art (${why})`); }); }).catch(e => { if (!destroyed) triWarmFailed(`painter (${(e && e.message) || e})`); }); }   // (the poster's module + its art: AFTER the reveal — never the boot graph)
-    if (needOpen && !tri.openWarmed && early('jaywalk-open') && performance.now() >= tri.retryAt) { tri.openWarmed = true; artTurn('jaywalk-open', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js')).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jwOpen = true; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`the open-now poster (${why})`); }, true); }).catch(e => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`painter (${(e && e.message) || e})`); }); }
-    if (needDr && !tri.drWarm && early('drop') && performance.now() >= tri.drRetry) { tri.drWarm = true; artTurn('drop', () => lazyImport(import('./drop-art.js'), './drop-art.js')).then(m => { if (!destroyed) m.warmDrop(() => { if (destroyed) return; tri.dr = m; setDropPainter(m.paintDrop); boardCheck = 0; }); }).catch(e => { if (destroyed) return; tri.drWarm = false; tri.drRetry = performance.now() + 15e3; reportError(new Error(`THE TRI-VISION: THE DROP's painter failed to load (${(e && e.message) || e})`), 'trivision art'); }); }
+    if (needSoon && !tri.warmed && early('jaywalk') && performance.now() >= tri.retryAt) { tri.warmed = true; artTurn('jaywalk', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js', import.meta.url)).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jw = m; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (!destroyed) triWarmFailed(`poster art (${why})`); }); }).catch(e => { if (!destroyed) triWarmFailed(`painter (${(e && e.message) || e})`); }); }   // (the poster's module + its art: AFTER the reveal — never the boot graph)
+    if (needOpen && !tri.openWarmed && early('jaywalk-open') && performance.now() >= tri.retryAt) { tri.openWarmed = true; artTurn('jaywalk-open', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js', import.meta.url)).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jwOpen = true; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`the open-now poster (${why})`); }, true); }).catch(e => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`painter (${(e && e.message) || e})`); }); }
+    if (needDr && !tri.drWarm && early('drop') && performance.now() >= tri.drRetry) { tri.drWarm = true; artTurn('drop', () => lazyImport(import('./drop-art.js'), './drop-art.js', import.meta.url)).then(m => { if (!destroyed) m.warmDrop(() => { if (destroyed) return; tri.dr = m; setDropPainter(m.paintDrop); boardCheck = 0; }); }).catch(e => { if (destroyed) return; tri.drWarm = false; tri.drRetry = performance.now() + 15e3; reportError(new Error(`THE TRI-VISION: THE DROP's painter failed to load (${(e && e.message) || e})`), 'trivision art'); }); }
     for (const id of ROW_FACES) if (F && F.includes(id) && !tri.rowWarm[id] && early(id) && performance.now() >= tri.retryAt) { tri.rowWarm[id] = true; ROW_ART[id]().then(m => { if (!destroyed) m.warm(() => { if (destroyed) return; tri.row[id] = true; tri.fails = 0; setRowPainter(id, m.paint); boardCheck = 0; }, why => { if (!destroyed) { tri.rowWarm[id] = false; triWarmFailed(`${id} poster (${why})`); } }); }).catch(e => { if (!destroyed) { tri.rowWarm[id] = false; triWarmFailed(`${id} painter (${(e && e.message) || e})`); } }); }   // (lazy — never the boot graph; a failure retries on the backoff)
     if (!F) return null;
     const G = F.filter(f => (f !== 'jaywalk' || tri.jw) && (f !== 'jaywalk-open' || tri.jwOpen) && (f !== 'drop' || tri.dr) && (!ROW_FACES.includes(f) || tri.row[f]));
@@ -1528,7 +1528,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
         const r = watcherStep(st0, Date.now() / 1000, document.visibilityState === 'visible', day);
         localStorage.setItem(key, JSON.stringify(r.state));
         if (r.fire) bbWatchPend = 1;
-        if (document.visibilityState === 'visible' || r.fire) lazyImport(import('../../profile/events.js'), '../../profile/events.js').then(m => m.progressEvent(r.fire ? 'watch' : 'watchStart')).catch(() => {});
+        if (document.visibilityState === 'visible' || r.fire) lazyImport(import('../../profile/events.js'), '../../profile/events.js', import.meta.url).then(m => m.progressEvent(r.fire ? 'watch' : 'watchStart')).catch(() => {});
       } catch { /* private mode: no reward */ }
     }
     if (bbWatchPend && !bb.on() && !(legends && legends.active())) { const hy = bbStrip(); if (bb.start('watcher', nowMs + (BB.tell + 1.5) * 1000, Math.random() < 0.5 ? 1 : -1, hy.y, { clipTop: hy.clip, clipBot: hy.clipBot })) bbWatchPend = 0; }
@@ -1831,7 +1831,20 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   let showcaseQ;   // (SCHED: the dial's last value applied — undefined → the first frame applies it)
   let snapWant = null;   // (PROGRESSION B: the polaroid's capture, run after the next drawn frame)
   let devDpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+  // THE iPHONE FIX PASS (Dec 16) — A STALL NAMES ITS FRAME (/admin: "harbor stall … the page was BUSY (t2 · snow fresh)", an iPhone on the title —
+  //  Safari has no long-task API, so a long FRAME named nothing): every frame times its parts (mk9's marks — one clock read a mark); a frame
+  //  ≥ 60 ms leaves its heaviest part in the stall report's long tasks (ui/long-tasks.js), and a stall's row names it (frameGap)
   function frame(now) {
+    const f0 = performance.now(); mkAt = f0; mkTop = ''; mkTopMs = 0; markNow = "the frame's start";
+    try { frameBody(now); } finally { frameEnd(f0); }
+  }
+  function frameEnd(f0) {
+    const n = performance.now(), ms = n - f0;
+    if (mkAt && n - mkAt > mkTopMs) { mkTopMs = n - mkAt; mkTop = markNow; }
+    mkAt = 0;
+    if (ms >= FRAME_LONG) longTask(`frame: ${mkTop || '?'} ${Math.round(mkTopMs)} ms`, f0, ms);
+  }
+  function frameBody(now) {
     if (!timerFrame) { rafCbAt = performance.now(); rafCbN++; }   // (THE BOOT HANG PASS: a REAL frame callback — THE TIMER FRAMES hand back to it)
     { const sq = qp.get('showcase'); if (sq !== showcaseQ) { showcaseQ = sq; setShowcase(sq); } }
     if (!running) return;
@@ -1844,6 +1857,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (away && document.visibilityState === 'visible') awayBack('a frame first');
     if (away) return;   // (CITY G: hidden + freed — nothing to draw)
     turnsSerial(weak || tier === 0);
+    if (wantBuild) mk9('a re-fit');
     if (wantBuild && primeN < 2 && stepRefit(wantBuild)) { primeN++; try { prime(); } catch { primeN = 2; } seenAt = lastRaf = performance.now(); if (wantBuild !== 'the start') { refitStaged = true; LOADLOG.add('note', `a re-fit in steps: prime ${primeN} of 2`); } return; }
     if (wantBuild) { const why = typeof wantBuild === 'string' ? wantBuild : 'a rebuild'; wantBuild = false; measure(); build(why); if (shownAt < 0 || (holdOn && (why.startsWith('back from away') || stepRefit(why)))) { seenAt = lastRaf = performance.now(); return; } }      // (FP3a: the clear and the redraw in ONE frame — never a blank one; CITY G: before the reveal (nothing shown) a build is its frame's only work — the draw in the next; THE BOOT CLEANUP: nor on a return, under the held picture)
     if (benchPause || coverPause) { seenAt = performance.now(); lastRaf = now; last = now; return; }   // (+ SPEED PASS B: under a full card)   // (SKY-B: THE BENCH's COOL-DOWN — the city's frames skipped)
@@ -1930,10 +1944,17 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     return true;
   }
   let gapFrom = null;   // (the reported gap's first moment: the report's focus line)
+  // (THE iPHONE FIX PASS: the longest of this page's long frames / turns inside the gap — ', the longest frame: the harbor 1702 ms of 1716')
+  function longFrameIn(n, ms) {
+    try {
+      const t = causeState().tasks.filter(x => x.at >= n - ms - 120 && /^(frame|turn): /.test(x.name)).sort((a, b) => b.ms - a.ms)[0];
+      return t ? `, the longest ${t.name.startsWith('turn') ? 'piece' : 'frame'}: ${t.name.replace(/^(frame|turn): /, '')} of ${Math.round(t.ms)}` : '';
+    } catch { return ''; }
+  }
   function frameGap(ms, how, free = freeThrough(performance.now(), ms)) {
     if (blurGap(ms, performance.now())) return;
     if (handoffGap(ms, how)) return;
-    { const n = performance.now(), c = causeOf(n, ms); how = `${how} — ${free ? 'the page was FREE (the phone held the frames)' : 'the page was BUSY'}${c && !/held the frames/.test(c) ? `, ${c}` : ''}`; }
+    { const n = performance.now(), c = causeOf(n, ms), lf = longFrameIn(n, ms); how = `${how} — ${free ? 'the page was FREE (the phone held the frames)' : 'the page was BUSY'}${c && !/held the frames/.test(c) ? `, ${c}` : ''}${lf}`; }
     LOADLOG.add('note', `the city stalled ${Math.round(ms)} ms (${how})`);
     if (stallSent) return;
     stallSent = true; gapFrom = performance.now() - ms;
@@ -2058,14 +2079,19 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     return '';
   }
 
-  const mk9 = (m) => { markNow = m; if (reporter) reporter.mark(m); };   // (9e: the part of the frame we're in — a hang names it)
+  // (9e: the part of the frame we're in — a hang names it; THE iPHONE FIX PASS: + each part's time — the frame's heaviest part, frameEnd)
+  const FRAME_LONG = 60;
+  let mkAt = 0, mkTop = '', mkTopMs = 0;
+  const mk9 = (m) => { const n = performance.now(); if (mkAt && n - mkAt > mkTopMs) { mkTopMs = n - mkAt; mkTop = markNow; } if (mkAt) mkAt = n; markNow = m; if (reporter) reporter.mark(m); };
   function draw(t, dt, now) {
+    mk9('the tower + the radio');
     try { towerTick(now); } catch (e) { if (!towerFailed) { towerFailed = true; reportError(e, 'harbor tower'); } }
     const c = ctx;
     try { radioScene.tick(); } catch (e) { console.warn('[harbor] radio', e); }
     champTick();
     syncForce();
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mk9('the look + the weather');
     refreshLook(performance.now());
     weatherTick(dt);
     if (L) swayPlan(t, dt);   // (ATM-A: the crowns' springs on the shared wind — before the layers, which cut the moving ones out)
@@ -2218,7 +2244,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if (!off.has('no-rainbow')) bow.sky(c, fs);
     fw.draw(c, dt, S.motion);
     // 11a-1 — THE WITCH across the moon (+ her sparks); the bats' Halloween input for birds.js (sky.low, below)
-    if (!hsky && !hskyLoading && hskyWanted()) { hskyLoading = true; lazyImport(import('./ghostship.js'), './ghostship.js').then(m => { if (!destroyed) hsky = m.createHalloweenSky(); }).catch(e => { hskyLoading = false; console.warn('[harbor] halloween sky', e); }); }
+    if (!hsky && !hskyLoading && hskyWanted()) { hskyLoading = true; lazyImport(import('./ghostship.js'), './ghostship.js', import.meta.url).then(m => { if (!destroyed) hsky = m.createHalloweenSky(); }).catch(e => { hskyLoading = false; console.warn('[harbor] halloween sky', e); }); }
     fs.hween = null;
     if (hsky) { fs.hween = hsky.sky(c, hskyEnv({ t, dt, lanes: L.lanes, moonAt: fs.moonAt || null, safeTop: safeTopV })); if (hsky.busy()) fastUntil = Math.max(fastUntil, performance.now() + 200); }
     drawEvents(c, 'sky');
@@ -3276,7 +3302,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   setTapContext(() => ({ 'the city': shownAt < 0 ? 'not shown yet' : 'running', 'last frame ms': lastDt, 'a bake pending': !!(baker.pending || litBaker.pending || neon.pending) }));
   // C4c — THE PHONE BENCH (`&bench=1`, LAZY: bench.js): the heaviest scenes ~20 s each through the panel's own switch, measured; the report
   // on screen (COPY) + to /admin. Never without the flag; it starts on a tap. While it runs the panel's re-apply is held off (benchHold)
-  if (qp.get('bench') === '1') lazyImport(import('./bench.js'), './bench.js').then(m => {
+  if (qp.get('bench') === '1') lazyImport(import('./bench.js'), './bench.js', import.meta.url).then(m => {
     if (destroyed) return;
     bench = m.createBench({
       apply: p => applyRemote(p, {}),

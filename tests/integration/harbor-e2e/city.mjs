@@ -1615,6 +1615,20 @@ G('stallfix', async () => {
   ok(!!late && /wx seeded/.test(rv) && !all.some(m => /held by [^·]*the weather look/.test(m)), `THE WEATHER's BUDGET: a late answer never holds the reveal (no re-bake for its look before it: ${rv.slice(0, 120)})`);
   await waitFor(q, `(${H}.loadLog.rows || []).some(x => /the late answer comes in now/.test(x.msg))`, 'the late answer in after the reveal', 15000).then(() => ok(true, 'THE WEATHER\'s BUDGET: the answer comes in after the reveal\'s first seconds'), () => ok(false, 'THE WEATHER\'s BUDGET: the late answer never came in after the reveal'));
   await Q.ctx.close();
+  // ---- 3. THE iPHONE FIX PASS — A STALL NAMES ITS FRAME (the owner's iPhone, Dec 16: "harbor stall … the page was BUSY (t2 · snow fresh)" — Safari has
+  //  no long-task API, so a long FRAME named nothing): one drawImage made to take 1.7 s inside the city's frame (the test's own wrapper — the page's
+  //  code untouched) → the stall row names the frame's section it was in, with its time
+  const jank = { fn: () => { const d0 = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (...a) { const ms = window.__jank; if (ms) { window.__jank = 0; const t = performance.now(); while (performance.now() - t < ms) { /* busy */ } } return d0.apply(this, a); }; }, arg: null };
+  const J = await open({ slot: 'sfj', qs: `when=2026-12-16T10:24${GR}&wx=clear&snow=fresh`, view: [402, 874], dpr: 3, init: jank, wait: false });
+  const j = J.page;
+  await waitFor(j, `!!${H} && ${H}.shown`, 'the reveal (the jank page)', 60000);
+  await sleep(3000);
+  await ev(j, 'window.__jank = 1700');
+  await waitFor(j, `(${H}.loadLog.rows || []).some(x => /the city stalled/.test(x.msg))`, 'the stall seen', 15000).catch(() => {});
+  const st = await ev(j, `((${H}.loadLog.rows || []).find(x => /the city stalled/.test(x.msg)) || {}).msg || ''`);
+  log(`A STALL NAMES ITS FRAME: ${st}`);
+  ok(/the city stalled \d+ ms/.test(st) && /the page was BUSY/.test(st) && /the longest frame: [a-z][^,)]* \d{4} ms of \d{4}/.test(st), `A STALL NAMES ITS FRAME: a 1.7 s frame's row names its section ("${st.slice(0, 200)}")`);
+  await J.ctx.close();
 });
 
 // THE SCHOOL-BOOK FIX — the evening vendor's wheeled stall is GONE FOR GOOD (the owner, Dec 3): never drawn — a cold-month party night at its old

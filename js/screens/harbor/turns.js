@@ -6,6 +6,7 @@
 // (title-dock.js) reaches it without importing this lazy file (THE STALE-MODULE RULE); with no city loaded a job simply runs.
 // (serial: the scene's call — the lowest tier or a weak device (scene.js#turnsSerial); any other phone starts every piece AT ONCE, as before the line:
 //  on a strong phone nothing visible changes)
+import { longTask } from '../../ui/long-tasks.js';   // (THE iPHONE FIX PASS: a piece's own time — a stall's row names the longest)
 const H = globalThis.__nsTurns || (globalThis.__nsTurns = { q: [], busy: false, log: [], n: 0, serial: false });
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // (an idle moment — or 120 ms: a city animating every frame is never idle, and a 1.5 s wait a piece put the Christmas tree 15 s late on a FAST phone;
@@ -22,6 +23,7 @@ function next() {
     const t0 = now();
     let p;
     try { p = Promise.resolve(it.job()); } catch (e) { p = Promise.reject(e); }
+    longTask(`turn: ${it.name}`, t0, now() - t0);
     p.then(it.res, it.rej).finally(() => {
       H.log.push(`${it.name} ${Math.round(now() - t0)} ms (waited ${Math.round(t0 - it.at)})`); if (H.log.length > 30) H.log.shift();
       painted(() => { H.busy = false; next(); });
@@ -31,7 +33,7 @@ function next() {
 
 /** run job() (→ a value or a promise) in the city's NEXT idle slot, after every piece queued before it; → its promise. first: to the front of the line */
 export function turn(name, job, { first = false } = {}) {
-  if (!H.serial) { const t0 = now(); return Promise.resolve().then(job).finally(() => { H.log.push(`${name} at once`); if (H.log.length > 30) H.log.shift(); void t0; }); }
+  if (!H.serial) return Promise.resolve().then(() => { const t0 = now(); try { return job(); } finally { longTask(`turn: ${name}`, t0, now() - t0); } }).finally(() => { H.log.push(`${name} at once`); if (H.log.length > 30) H.log.shift(); });
   return new Promise((res, rej) => {
     const it = { name, job, res, rej, at: now(), n: ++H.n };
     if (first) H.q.unshift(it); else H.q.push(it);
