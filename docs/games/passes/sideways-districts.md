@@ -136,3 +136,9 @@ the cars' lamps + the cop's bars + spill — day 46.7 → 1.1 · 42.5 → 1.0 ·
 mid-district, night + day, 390 + 430 (three refine rounds looked at: round 1 → the tunnel's strips thinned, the flares pulled back,
 night gains for the docks' + the desert's roadside, the sun hotter, dunes; round 2 → the tunnel's windows show the real city, the
 name kept inside the screen, lights off the road's edge) · `shots\lights\` the soft lights before / after.
+
+## THE PUSH + THE CLOUD
+Commits `38e49a3f` (Step 0) · `f8123b7c` (Groups 1 – 4) · `fad14e99` (the reds met on the way) · `0897abaf` (the docs — the tagged push).
+The cloud `tests` run **49963605581: GREEN** (12 m 34 s — the five unit shards + the rules + /api + smoke job) · `deploy-watch` green ·
+live at `0897abaf`. Unit locally before the push: 3,790 / 3,790. This pass's servers (two static, two emulator-backed, the emulators)
+were stopped by PID as its last step; the owner's :5190 preview was left running.
