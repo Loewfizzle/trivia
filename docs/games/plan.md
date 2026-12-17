@@ -1893,3 +1893,30 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   The sheet becomes REUSABLE (game, date, title, lines, optional hero; seen per game + update id) — FREEFALL is its first user.
 - The night Overdrive glow stays as MAGMA A made it (Ben checked it on his phone).
 - The daily's 100 mark stays at 210 floors (the dailies chat); B does not touch js/core/daily-points.js.
+
+### THE RESCORE — the dailies' points re-set from real runs + the points sheet's "out of" + TAP A DAY (Dec 17 — the owner's brief, Dec 16: "a quick fix now, fine-tune in a month or two"; the pass: docs/games/passes/rescore.md)
+- **THE RESCORE:** every daily's points re-set so a TYPICAL run earns about 65–70 and only a rare great run reaches 100. Capped at 100, 10 for
+  any played day, a better run never fewer points. **Switches on at the week line, Mon Dec 21, 4 am NY** (the streak day d20261221): a day
+  before it keeps the OLD curve forever — stored points, RECOUNT, a released held day, the backfill: all by the DAY's date. Re-check planned
+  mid-January; a daily whose RULES change later gets its marks re-checked in that pass, switching at the next Monday.
+- **Ben's starting numbers** (the pass checks each against the real runs and moves one ONLY if it is clearly out of line, and says why):
+  · THE PASSWORD: both doors in 4 or 5 guesses = 100, then −10 a guess (6 = 90 · 7 = 80 · 8 = 70 · 9 = 60 · 10 = 50 · 11 = 40 · 12 = 30);
+    first door only, then locked out = 25 down to 15 (by the first door's guesses); locked out at the first door = 10.
+  · COAST CLEAR: 1:20 or faster = 100 · 1:45 = 92 · 2:00 = 85 · 3:00 = 75 · 4:00 = 65 · 5:00 = 57 · 6:00 = 50 · 7:00 = 40 · 10:00 and
+    slower = 30 (any clear ≥ 30); CAUGHT = 10–25 by how much of the harbor was opened (if real clears beat 1:20 often, 100 moves toward 1:10).
+  · JAYWALK: 300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10 (straight lines between).
+  · HIGH RISE: 200 floors = 100 · 175 = 86 · 150 = 73 · 125 = 59 · 100 = 45 · 50 = 25 · 0 = 10.
+  · FREEFALL: 210 floors = 100 · 180 ≈ 75 · 150 ≈ 55 · 100 ≈ 30 · 0 = 10 — 3 tries a day; MAGMA B's bots on 'magma2' (the daily from Dec 21):
+    Overdrive + the crumble add ~0 floors (human-paced best of 3: median 170, p90 198) → 210 STAYS.
+  · PRISM DROP (THE DROP): from the REAL runs — 100 just above the group's best real runs ("3 minutes is an absolute struggle"; expect
+    ~3:30–4:00), NEVER the 8:00 end.
+  · SIDEWAYS + GLOW WORDS: from the real runs, the same rule (typical ≈ 65–70, a rare great run = 100). GLOW keeps scoring against each day's
+    grid — THE CAP re-check.
+- **THE POINTS SHEET's "OUT OF"** (from Dec 21's week only — never on a week scored with the old curves): the week view's game rows read
+  "259 / 300" (the max = 100 × the days that daily has been live so far this week, today included; a daily not live yet this week = "—", no
+  max); TAP A DAY reads each game "/ 100" and the day's total "/ N" (N = 100 × that day's dailies — the day's own list, never a fixed 600).
+  The week TOTAL and the Mon–Sun boxes stay as they are. The "/ max" smaller + dimmer than the number. The server sends every max.
+- **TAP A DAY:** on the points sheet a day box tapped → the game rows show that day's points per game ("—" = not played that day), the box
+  lit; the bottom line reads "MONDAY 312" (+ " · DROPPED" on a dropped day) instead of the drop line + the week total; the same day again or
+  "BACK TO WEEK" returns. Days not played / future days are not tappable. The server sends every day's breakdown with the sheet (no load on a tap).
+- **A same-day profile whose run trips a hold reads COUNTS FROM TOMORROW**, never YOUR SCORE IS BEING CHECKED (no held row written for it).
