@@ -19,7 +19,7 @@
 //   · `--fly` = the flyers' look shots · `--hitch` = THE LAG HUNT's long run (HITCH_Q='&look=day' = by day; the flyers fly in it)
 //   node tests/integration/highrise-play.mjs "<chromium>" [outDir] [--look] [--fly] [--perf] [--webkit] [--review] [--s3] [--hitch] [--end]   (--review = the fresh-eyes review's finds only; the whole check runs them too · --end = S4B's END SCREEN: every cause + the finish, both looks)
 import { frameCheck } from './kit/frame-report.mjs';
-import puppeteer from './kit/puppeteer.mjs';
+import puppeteer, { KIT_SEEDED_KEYS } from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { flashWatch } from './kit/flash-watch.mjs';
 import { mkdirSync } from 'node:fs';
@@ -327,6 +327,7 @@ async function main() {
   ok(!t.reqs.some(q => COUNTS.test(q.replace('/highrise-play', ''))), 'no /api, no Firebase, no profile / progression / report / share / cards / app module was loaded');
   ok(t.sockets.length === 0, 'no web socket');
   const page = await p.evaluate(async () => ({ ls: Object.keys(localStorage), ss: Object.keys(sessionStorage).length, cookie: document.cookie, sw: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0, arcade: typeof window.__arcade }));
+  page.ls = page.ls.filter(k => !KIT_SEEDED_KEYS.includes(k));   // (the test kit's own seeded keys — never the page's)
   ok(page.ls.every(k => /^hi:play:/.test(k) || /^na:(settings|audio)/.test(k)) && page.ls.includes('hi:play:best') && page.ss === 0 && page.cookie === '' && page.sw === 0 && page.arcade === 'undefined', `the only thing stored: this phone's own best (${page.ls.join(', ')}); no cookie, no service worker, no app`);
   await t.close();
 

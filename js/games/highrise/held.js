@@ -50,6 +50,17 @@ export const markToken = t => (HOLD_MARK + Math.max(0, Math.floor(Number(t) || 0
 const isMarkToken = x => x.length === 6 && x.charCodeAt(0) === 49 && /^1[0-9a-z]{5}$/.test(x);
 /** THE PAUSE GAP (FREEFALL's — the owner, Nov 26 + Dec 17): the mark counts only when it ARRIVED within this of the hide on its leg's clock */
 export const GRANT_MS = 2000;
+/** THE FRESH-EYES REVIEW (#2): a phone whose idea of the server's clock LAGS (its taps pass THE SPEED CHECK up to 8 s behind) stamps its mark
+ *  just as late — the gap is measured from the leg's OWN lag (the median of its tap chunks' stamp − their last tap's moment, ≥ LAG_MIN_CHUNKS
+ *  chunks), at most LAG_MAX_MS: "the mark came no later than its taps did, + 2 s". A thumb never gains by it (the pipe sends a withheld tap
+ *  before any mark); the fuse still bounds the hide's tick */
+export const LAG_MAX_MS = 4000, LAG_MIN_CHUNKS = 3;
+export function legLag(L, R) {
+  const T = (R && R.times) || [];
+  if (T.length < LAG_MIN_CHUNKS) return 0;
+  const v = T.map(k => k.at - (L.go + k.t1 * 1000 / TICK_HZ)).sort((a, b) => a - b), m = v[Math.floor(v.length / 2)];
+  return Math.max(0, Math.min(LAG_MAX_MS, m));
+}
 /** … the phone's own margin: it calls its hold GRANTED only when the mark was stamped this soon (a network's beat under the judge's) */
 export const GRANT_PHONE_MS = 1500;
 /** a mark at tick 0 (a hide in the 3 · 2 · 1 — nothing played) may arrive before the GO: from the leg's opening (its START) on */
@@ -152,7 +163,7 @@ export function markProblem({ L, R, before = [], seed = null, rs = RULES_LEGACY 
   const lastAt = R.times.length ? R.times[R.times.length - 1].at : -Infinity;
   if (M.at < lastAt) return 'clock';
   const wall = L.go + M.t * 1000 / TICK_HZ;
-  if (M.at - wall > GRANT_MS) return 'late';
+  if (M.at - wall > GRANT_MS + legLag(L, R)) return 'late';
   if (wall - M.at > (M.t === 0 ? EARLY_MS : CLOCK.ahead * 1000 / TICK_HZ)) return 'ahead';
   if (seed != null) {
     const run = standAfter(String(seed), [...before, ...(L.i > 0 ? [{ k: 'hold', t: L.t, ...(L.r ? { r: 1 } : {}) }] : []), ...R.taps.map(k => k + L.t)], rs);

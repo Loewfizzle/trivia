@@ -1221,6 +1221,10 @@ probe: 3 misses undone, 18 floors instead of 6). FREEFALL's PAUSE GAP, HIGH RISE
   server's taps, the fuse ends it) and the end card says NOT HELD — THE RUN ENDED WHEN YOU LEFT. `logOf` CUTS a run at any earlier leg whose
   mark did not count (never an honest record); its `hold` = the last leg's verdict. THE ROOM WINS' free hold: the same gate. `today` (settle)
   ends a quiet open leg whose mark is missing / late; a marked one waits for its START.
+- **THE CLOCK's LAG** (THE FRESH-EYES REVIEW): the 2 s count from the leg's OWN lag (`held.js#legLag` — its tap chunks' median stamp − moment,
+  ≥ 3 chunks, ≤ 4 s): a phone whose idea of the server's clock lags still holds. **WHAT IS LEFT:** a SCRIPT that withholds its fatal tap and marks
+  within 2 s still holds — FREEFALL's residue, no more than a script that never taps badly (THE HOLD reviews those). A run already OVER (on the
+  phone, or on the server's taps) is ENDED by a hide — `'over'`, never a hold.
 - **THE CUTOVER** — ONE constant `held.js#MARK_AT` (Fri Dec 18 2026, 4 am New York — by a leg's GO): before it a leg reads as it always did. The
   emulators may move it (`HR_MARK_AT`, `highrise-daily.js#markAtNow`, `emulated()` only).
 - **THE RULES-LAG:** the mark rides the chunks the published rules already take; only a mark-only chunk BEFORE the GO (a hide in the 3 · 2 · 1)

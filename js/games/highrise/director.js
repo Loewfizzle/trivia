@@ -81,6 +81,9 @@ export const hasNodes = (g, runs) => !!runs && Object.keys((g && g.participants)
  *  over an empty board, Dec 16). → the game to show */
 export function rescoredNow(g, runs, now, code) {
   if (!hasNodes(g, runs)) return g;
+  // (THE FRESH-EYES REVIEW #6: a PART of the mirror — the seed is the FIRST GO's: a missing node may be it — every tower the host scored must be there)
+  const R = (g && g.results) || {};
+  if (Object.keys(R).some(u => R[u] && R[u].f > 0 && !(runs[u] && Number(runs[u].go) > 0))) return g;
   try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, now, code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; }
 }
 

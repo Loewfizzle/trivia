@@ -124,13 +124,55 @@ profile-day's seven legs ≈ 2 MB (the review's ~70 MB).
   before the last — final once a later one is open) are read + logged ONCE a warm instance (`PREFIX`, keyed by the day, the profile, the legs +
   the last GO; 200 kept), the open leg each call. Simple — done.
 
-## THE FRESH-EYES REVIEW
+## THE FRESH-EYES REVIEW (a fresh agent on `ded1801c..d2972645`, told to break D1 again: offline misses, a refresh mid-fall, two tabs, the room's free holds)
 
-(below — written when it reports)
+Its verdict: **no path lets a thumb undo a miss** (airplane mode + kill + reopen; a refresh mid-fall — the fatal chunk is flushed on the next frame,
+the fuse check catches it; marks early / late / doubled / mid-chunk / on a closed leg; THE ROOM WINS; the 3 · 2 · 1 window; D6's bounds against
+the rules' regex; the PREFIX memo = the whole read; the stage split, ZERO GARBAGE) — its experiments in the session's scratchpad. Its finds, fixed:
+1. **CONFIRMED — the delayed socket release dropped the NEXT view's want** (`daily-run.js` — one reason `'highrise-daily'` for every view: ‹ BACK,
+   then RESUME within 4 s → the old timer released the new run's want; a later 3 · 2 · 1 hide's mark could go up on a reconnecting socket).
+   Fixed: each view its OWN reason (`highrise-daily#n`). (FREEFALL's daily-run.js has the same line — NOT changed here: its own pass, named below.)
+2. **CONFIRMED — a phone whose clock estimate LAGS ≥ 1.9 s got every hold refused** while its taps passed (they may run 8 s behind). Fixed:
+   the gap counts from the leg's OWN lag (`held.js#legLag` — the median of its tap chunks' stamp − their last tap's moment, ≥ 3 chunks, at most
+   4 s): "no later than its own taps, + 2 s". A thumb gains nothing (the pipe sends a withheld tap before any mark; the fuse still bounds the
+   tick). Unit: 1.9 / 2.6 / 3.5 s behind hold, 2 s past their own lag is late, a 7 s lag counts as 4 s.
+3. **CONFIRMED — a hide between a MISS and its end card** (the stage is still `live` for END_HOLD_MS) took the hold path → START said NOT HELD
+   (`o: 'hold'`; before the pass: `'over'`; the score the same). Fixed both ends: the phone's `away` / `unmount` / `roomWon` END a run already
+   over on its own engine (never a hold; `ended()` skips a second finish); the server ends a run already over on its OWN taps as `'over'`
+   (/api case: the miss sent, then a mark → `ended: 'over'`, 5 floors).
+4. **PLAUSIBLE (the design's residue) — a SCRIPT** that withholds its fatal tap and marks a few ticks later (≤ 2 s) still holds — named in
+   docs/highrise.md "THE HOLD MARK" (as WHAT IS LEFT above); THE HOLD (the anti-cheat) reviews too-perfect runs either way.
+5. **NAMED (behaviour):** a SECOND device / tab tapping TAP TO GO ON while the first still plays now ENDS the run (no mark — 'none'): right for
+   security, a trap for an honest user — OPEN FOR BEN. On iOS, if the app-switcher gesture freezes the page before `visibilitychange`, the
+   mark's tick is the moment the event comes (not verifiable on this machine; the honest WebKit lag here: 34–40 ms).
+6. **LOW — the podium from a PART of the mirror** (one node only: the seed is the FIRST GO's — a missing node may be it → every player 0).
+   Fixed: `rescoredNow` keeps the host's podium unless every tower the host scored is in the mirror (unit: each node missing in turn).
+7. **KNOWN —** the rules not re-published by THE CUTOVER: a 3 · 2 · 1 hide on a sleeping phone ends its run (OPEN FOR BEN 1).
 
-## TESTS + FINISH
+## TESTS + FINISH (the Beelink, nothing else busy; the final code)
 
-(below)
+- **Unit** `node tests/unit.mjs`: **3,854 / 3,854** (+ `tests/highrise-security.test.mjs` 8 — the podium, THE HOLD MARK, solo + match, THE
+  WRITE BOUND measured, the review's #2 + #6; the HIGH RISE files 209 / 209 — the engine digests, ENDLESS, the anti-cheat, the daily's legs). The
+  two pure suites' leg builders now write the phone's mark (their fixed 2027 clock is past THE CUTOVER: they prove the honest held runs judge
+  exactly as before — "exactly the answer it was").
+- **Rules** `rules.test.mjs` **136 / 136** (+ "HIGH RISE — THE SECURITY PASS", 14 checks) · **/api** `server.test.mjs` **107 / 107** ·
+  `daily-highrise.test.mjs` **18 / 18** (+ 7 SECURITY cases on a fixed clock past THE CUTOVER; the Nov 21 cases untouched) ·
+  `daily-freefall.test.mjs` **12 / 12**.
+  - **A RED FOUND + FIXED (never carried):** `daily-highrise.test.mjs` "THE ANTI-CHEAT PASS — THE HOLD on a day" went red on a run AFTER
+    e2e-highrise + e2e-highrise-match: those suites leave `testHrAntiCheat` = false on the emulators (their dead-on bots) and this suite never
+    cleared it (its HOLD case needs the code's own ON). Its `before()` now clears it — green from that leaked state (18 / 18).
+- **Browser** (Chromium unless named): `e2e-highrise-hold.mjs` (NEW) **51 / 51** (Chromium 1× / 4× / 6× + WebKit; the marks 8 – 84 ms after
+  the hide over two runs) · `e2e-highrise-daily` ALL GREEN (40) · `e2e-highrise-daily-b` ALL GREEN (25) — both on the new rule (`HR_MARK_AT=0`) ·
+  `e2e-highrise` (solo) **132 / 132** · `e2e-highrise-match` **72 / 72** · smoke **38 / 38** · `highrise-play.mjs` (the whole check + `--wake`)
+  **254 / 254** · `highrise-alloc.mjs` (ZERO GARBAGE, the frame path refactored) **12 / 12** · `e2e-freefall-daily` ALL GREEN (72) ·
+  `me\v3-hr-undo.mjs` floors 6 (twice).
+  - **A RED FOUND + FIXED (never carried):** `highrise-play.mjs` "the only thing stored" — red since MAGMA A (d6869964): the TEST KIT
+    (`kit/puppeteer.mjs`) seeds `ff:new:overdrive` + `ns:wn:freefall` on every test page (FREEFALL's WHAT'S NEW seen); HIGH RISE's page writes
+    neither. The kit now exports the keys it seeds (`KIT_SEEDED_KEYS`) and the check leaves exactly those out (253 → 254).
+- **Harbor:** no city file touched — no harbor group run (THE LOCAL TESTING RULE; the cloud runs it on a tagged harbor push).
+- **ONE final push**, tagged for the tests + the deploy, after these. **THE CUTOVER** `MARK_AT` = Dec 18 09:00 UTC — this push lands ~9 h
+  before it.
+- **Servers:** the emulators, :5173, :5175 and the old-code worktree's :5174 — stopped by PID at the end; the worktree removed. Ben's :5190 left.
 
 ## OPEN FOR BEN
 
@@ -140,5 +182,8 @@ profile-day's seven legs ≈ 2 MB (the review's ~70 MB).
 2. **D2 — THE ROOM WINS' self-served free hold** (the review's D2: the player hosts, his day-old second account sits, each `meta/go` he writes is a
    "game start") — shared daily-room code (`api/_lib/daily-room.js`), every daily's: yours to schedule. HIGH RISE's half of the harm is gone with
    D1 — a free hold can no longer undo a miss; it can still PAUSE the run (3 a day).
-3. **A refresh / a killed page with no line at that moment ENDS the run now** (no mark can land) — FREEFALL's rule, the owner's "honest locks / app
+3. **A SECOND device / tab** tapping TAP TO GO ON while the first still plays now ENDS the run (the first wrote no mark) — before, a hold.
+   Right for security (a fresh START is exactly what the undo used); yours if you want a softer word on the ticket for it.
+4. **FREEFALL's daily-run.js has the same delayed `release(WANT)`** (the review's #1 — one reason for every view): left to FREEFALL's next pass.
+5. **A refresh / a killed page with no line at that moment ENDS the run now** (no mark can land) — FREEFALL's rule, the owner's "honest locks / app
    switches still resume" holds (proven above); a dropped signal DURING play still bursts back in (THE DROPPED SIGNAL — unchanged).

@@ -32,6 +32,9 @@ import { takeRunLock } from './run-lock.mjs';
 //    the software GL a phone never runs. With the fallback the cloud's 2-core runner drew them on it ("GPU at tier 2 3×, 119 draws", 4–14
 //    fps, 11–50 s a measure — Dec 16 without it: "2D at tier 2 2×, 0 draws", ~6 s) and harbor `audio` ran into its 15-min cap in all three
 //    runs since (49994070288 · 50000242821 · 50055648267 — every check passed). Their speed half is skipped on CI; the rule half holds on 2D.
+/** the localStorage keys THIS KIT seeds on every test page (MAGMA A + B — FREEFALL's WHAT'S NEW seen): a page's "what it stores" check leaves
+ *  exactly these out (HIGH RISE — THE SECURITY PASS: highrise-play's "the only thing stored" was red on them since MAGMA A) */
+export const KIT_SEEDED_KEYS = Object.freeze(['ff:new:overdrive', 'ns:wn:freefall']);
 export function testArgs(args = [], o = {}) {
   const out = [...args];
   if (!out.includes('--mute-audio')) out.push('--mute-audio');

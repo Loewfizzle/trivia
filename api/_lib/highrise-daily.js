@@ -23,7 +23,8 @@ import { streakDay } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
 import { holdFields, setAntiCheat } from './highrise.js';
 import { dropsOf } from '../../js/games/highrise/hold.js';
-import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey, dayRules, MARK_AT, readLeg, markProblem } from '../../js/games/highrise/held.js';
+import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey, dayRules, MARK_AT, readLeg, markProblem, standAfter } from '../../js/games/highrise/held.js';
+import { isOver } from '../../js/games/highrise/engine.js';
 
 /** THE CUTOVER (held.js#MARK_AT) — the EMULATORS may move it (`HR_MARK_AT` — the E2E proves the rule on today's clock); the live server never */
 export const markAtNow = () => { const v = emulated() && process.env.HR_MARK_AT != null ? Number(process.env.HR_MARK_AT) : NaN; return Number.isFinite(v) ? v : MARK_AT; };
@@ -139,7 +140,11 @@ export async function startHeld({ pid, uid, day, now, startedAt, today = streakD
   // (THE SECURITY PASS — D1: an earlier leg's mark that did not count (never an honest record: START refuses it first) or the open leg's own →
   //  the run ENDS where the server last heard it — never a hold)
   if (log.why || (log.cut && log.cut.why !== 'hold')) { await endRun({ pid, day, now, why: 'bad' }); return { ended: 'bad' }; }
-  if (log.cut || log.hold) { await endRun({ pid, day, now, why: 'hold' }); return { ended: 'hold' }; }
+  if (log.cut || log.hold) {
+    // (THE FRESH-EYES REVIEW #3: the run already OVER on the server's own taps (the miss landed, its end card had not come yet) = 'over', as before)
+    const why = isOver(standAfter(seed, log.events, dayRules(day))) ? 'over' : 'hold';
+    await endRun({ pid, day, now, why }); return { ended: why };
+  }
   const kind = nextHoldKind(rec), T = nextHoldTick(seed, log.events, dayRules(day));
   if (T == null || !kind) { const why = T == null ? 'over' : 'holds'; await endRun({ pid, day, now, why }); return { ended: why }; }
   const i = legs.length, go = now + LEAD_MS, z = legEnd(go, T, dayRules(day));

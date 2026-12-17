@@ -41,6 +41,7 @@ export const GAME_ID = 'highrise';
 const owe = p => { try { const f = globalThis.__nsDailyOwe; if (typeof f === 'function') f(GAME_ID, p); } catch { /* fine */ } return p; };
 const liveNode = (path, z) => { try { const N = globalThis.__nsDailyNode; if (N) N[GAME_ID] = path ? { node: String(path).replace(/^\/+/, ''), z: Number(z) || 0 } : null; } catch { /* fine */ } };
 const WANT = 'highrise-daily';
+let views = 0;   // (THE FRESH-EYES REVIEW #1: each view its OWN want reason — a view's delayed release never drops the next view's want: ‹ BACK, then RESUME within 4 s)
 /** the stage's own sheets (the cartridge's: index.js — the kit's + the stage's, never a page) */
 const SHEETS = ['kit', 'highrise-play'];
 /** back on screen: the last chunk a moment to land before the hold's START (the server closes the leg — a later one is refused) */
@@ -64,6 +65,7 @@ export function createApiJudge() {
 
 export function createView() {
   let host = null, ctx = null, S = null, gone = false, wanted = false, offToday = null;
+  const wantId = `${WANT}#${++views}`;
   let leg = null;        // the leg in play: { path, T, base (the log's taps before it), go, left, day }
   let state = 'idle';    // 'idle' (the welcome) · 'starting' · 'count' (the 3 · 2 · 1) · 'live' · 'held' · 'ending' · 'done'
   let W = null, lastChunk = Promise.resolve(), countEl = null, countRaf = 0, card = null, holdEl = null, resuming = false;
@@ -148,6 +150,7 @@ export function createView() {
   /** hidden / leaving: a hold left → HELD (the clock stops; the chunks so far + THE HOLD MARK go up now) · none → the run ENDS here */
   function away(why) {
     if (!S || (state !== 'live' && state !== 'count')) return;
+    if (S.result().over) { if (W) W.flush(true); endRun(why); return; }   // (THE FRESH-EYES REVIEW #3: the miss before its end card — the run's END, never a hold)
     if (leg && leg.left > 0) { S.hold(true); markNow(); if (W) W.flush(true); state = 'held'; cancelAnimationFrame(countRaf); if (countEl) countEl.textContent = ''; return; }
     if (W) W.flush(true);
     endRun(why);
@@ -181,7 +184,7 @@ export function createView() {
   function over() { if (W) W.flush(true); }
   function ended(live) {
     // (the stage's end moment — the out (ENDLESS: no finish, no cap; a classic day: THE MOTHERSHIP / the 5:00): `e` behind the last chunk, then FINISH → the SERVER's floors)
-    if (state === 'done') return {};
+    if (state === 'done' || state === 'ending') return {};   // ('ending': a hide's endRun is already scoring it — its card follows)
     state = 'ending';
     if (W) W.end({});
     card = cardShell('SCORING YOUR RUN');
@@ -249,7 +252,7 @@ export function createView() {
     mount(el, st) {
       // (THE FRESH-EYES REVIEW: absolute, edge to edge — as JAYWALK's .dy-jw: the stage's own .screen padding showed the day sky round the run)
       host = h('div.dy-hr', { style: { position: 'absolute', inset: '0' } }); el.append(host); ctx = st;
-      want(WANT); wanted = true;   // (THE PARKED DATABASE: the chunks need the socket while the run is open)
+      want(wantId); wanted = true;   // (THE PARKED DATABASE: the chunks need the socket while the run is open)
       document.addEventListener('visibilitychange', onVis);
       addEventListener('pagehide', onHide);
       // (the stage is a phone-shaped column — .hi-stage's own width; centred on a wide screen: THE DESKTOP COMES FREE)
@@ -275,12 +278,12 @@ export function createView() {
     playing,
     left: () => (leg ? leg.left : HOLDS),
     /** THE ROOM WINS (js/screens/daily.js — its pause call tells the server: a FREE hold): the run is held here at once */
-    roomWon() { if (state === 'live' || state === 'count') { if (S) S.hold(true); markNow(); if (W) W.flush(true); state = 'held'; roomHeld = true; return W ? W.settled() : null; } return null; },   // (THE SECURITY PASS: a FREE hold is logged too — THE HOLD MARK)   // (→ the screens' call waits for it: THE BOOT HANG PASS)
+    roomWon() { if ((state === 'live' || state === 'count') && !(S && S.result().over)) { if (S) S.hold(true); markNow(); if (W) W.flush(true); state = 'held'; roomHeld = true; return W ? W.settled() : null; } return null; },   // (THE SECURITY PASS: a FREE hold is logged too — THE HOLD MARK)   // (→ the screens' call waits for it: THE BOOT HANG PASS)
     unmount() {
       document.removeEventListener('visibilitychange', onVis);
       removeEventListener('pagehide', onHide);
       // (leaving mid-run: with a hold left (or THE ROOM WINS' free one) the run is HELD — the ticket says RESUME; none left → it ENDS here)
-      if (!roomHeld && (state === 'live' || state === 'count')) { if (leg && leg.left > 0) { if (S) S.hold(true); markNow(); if (W) W.flush(true); } else endRun('leave'); }
+      if (!roomHeld && (state === 'live' || state === 'count')) { if (leg && leg.left > 0 && !(S && S.result().over)) { if (S) S.hold(true); markNow(); if (W) W.flush(true); } else endRun('leave'); }
       gone = true;
       cancelAnimationFrame(countRaf);
       if (offToday) offToday();
@@ -288,7 +291,7 @@ export function createView() {
       S = null;
       if (host) host.remove();
       // (the socket a moment longer: THE HOLD MARK / the end just sent must land — THE PARKED DATABASE; FREEFALL's)
-      if (wanted) { wanted = false; setTimeout(() => release(WANT), 4000); }
+      if (wanted) { wanted = false; setTimeout(() => release(wantId), 4000); }
     },
   };
 }

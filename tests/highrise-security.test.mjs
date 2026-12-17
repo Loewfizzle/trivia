@@ -106,7 +106,7 @@ test('THE HOLD MARK — markProblem: counts only landed ≤ GRANT_MS after the h
   assert.equal(P(A.c), 'none', 'no mark: a killed page / a withheld tap');
   assert.equal(P(withMark(A.c, hide, G1 + ms(hide) + 150)), '', 'an honest hide, the mark 150 ms later');
   assert.equal(P(withMark(A.c, hide, G1 + ms(hide) + GRANT_MS)), '', '… at the gap\'s edge');
-  assert.equal(P(withMark(A.c, hide, G1 + ms(hide) + GRANT_MS + 1)), 'late', 'THE PAUSE GAP: 1 ms past it');
+  assert.equal(P(withMark(A.c, hide, G1 + ms(hide) + 120 + GRANT_MS + 1)), 'late', 'THE PAUSE GAP: 1 ms past it (counted from the leg\'s own 120 ms lag — THE FRESH-EYES REVIEW #2)');
   assert.equal(P(withMark(A.c, last - 5, G1 + ms(last) + 200)), 'early', 'a mark before the tap it follows');
   assert.equal(P(withMark(A.c, hide + 600, G1 + ms(hide))), 'ahead', 'a hide the clock had not reached');
   const fuse = last + 2 * 12 + 2 * 140 + 30;
@@ -176,4 +176,25 @@ test('D6 — THE WRITE BOUND, MEASURED against THE CEILING (1,500 floors): one t
     playBot(r, gaussBot({ sigmaMs: BOTS[id], seed: id }));
     assert.ok(r.taps <= r.floor + 1 && r.taps < CHUNKS_MAX / 3, `${id}: ${r.floor} floors, ${r.taps} taps (= chunks at most)`);
   }
+});
+
+//   THE FRESH-EYES REVIEW's finds (the pass log "THE FRESH-EYES REVIEW")
+import { legLag, LAG_MAX_MS } from '../js/games/highrise/held.js';
+test('THE FRESH-EYES REVIEW #2 — a phone whose clock LAGS (its taps 1.9 – 3.5 s behind, inside THE SPEED CHECK) still holds: the gap counts from the leg\'s own lag; a mark late against its OWN taps is still late; the lag is capped', () => {
+  const seed = 'skw', L = { i: 0, go: G1, t: 0 };
+  for (const skew of [1900, 2600, 3500]) {
+    const A = leg0(seed, 6, { lag: skew }), last = A.taps[A.taps.length - 1], hide = last + 20;
+    const R = c => readLeg(c);
+    assert.ok(Math.abs(legLag(L, R(A.c)) - skew) < 20, `the leg's lag ≈ ${skew} ms (${legLag(L, R(A.c))})`);
+    assert.equal(markProblem({ L, R: R(withMark(A.c, hide, G1 + ms(hide) + skew + 150)), seed, rs: 'endless' }), '', `${skew} ms behind: the hold counts`);
+    assert.equal(markProblem({ L, R: R(withMark(A.c, hide, G1 + ms(hide) + skew + GRANT_MS + 50)), seed, rs: 'endless' }), 'late', `${skew} ms behind: 2 s past its own lag — late`);
+  }
+  const far = leg0(seed, 6, { lag: 7000 }), lf = far.taps[far.taps.length - 1] + 20;
+  assert.equal(legLag(L, readLeg(far.c)), LAG_MAX_MS, 'capped');
+  assert.equal(legLag(L, readLeg({ 0: { s: '1c', at: G1 + 9000 } })), 0, 'too few chunks to measure: none');
+  assert.equal(markProblem({ L, R: readLeg(withMark(far.c, lf, G1 + ms(lf) + 7000)), seed, rs: 'endless' }), 'late', 'a 7 s lag: counted at 4 s — the mark 7 s late is late');
+});
+test('THE FRESH-EYES REVIEW #6 — a PART of the mirror (a tower the host scored missing) keeps the host\'s podium: the seed is the first GO\'s', () => {
+  const { fin, runs, endAt } = finished();
+  for (const u of Object.keys(runs)) { const part = { ...runs }; delete part[u]; if (fin.results[u].f > 0) assert.equal(rescoredNow(fin, part, endAt + 5000, CODE), fin, `${u}'s node missing: the host's`); }
 });

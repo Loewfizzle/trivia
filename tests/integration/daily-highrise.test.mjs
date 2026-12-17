@@ -36,7 +36,8 @@ import { towerScore } from '../../js/games/highrise/logic.js';
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0, 0);   // Sat Nov 21 2026, 1 pm Eastern
 const DAY = 86_400_000, WEEK_AGO = NOW - 30 * DAY;
-const NODES = ['profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'dly', 'dsched', 'pcount', 'streak', 'progress', 'pfr', 'seats', 'dsecret'];
+// (THE SECURITY PASS: `testHrAntiCheat` cleared too — e2e-highrise / e2e-highrise-match leave it false (their dead-on bots); THE HOLD's case here needs the code's own ON — a run after them went red)
+const NODES = ['testHrAntiCheat', 'profiles', 'uids', 'pstats', 'ppriv', 'pkeys', 'tags', 'rl', 'lb', 'results', 'audit', 'rooms', 'dly', 'dsched', 'pcount', 'streak', 'progress', 'pfr', 'seats', 'dsecret'];
 before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n, null]))); forgetPicks(); forgetHrDays(); clearSwitchCache(); loadDailies(); forgetClosed(); forgetSwept(); });
 after(async () => { await deleteApp(fb().app); });
 
@@ -516,4 +517,17 @@ test('THE SECURITY PASS — D6 THE WRITE BOUND: a run past CHUNKS_MAX chunks (it
     if (over) { assert.equal(hrFloors(fin.score), 0, `${over}: no tower`); assert.equal(rec.bad, over === 'keys' ? 'too many chunks' : 'chunk too long'); }
     else assert.equal(rec.f, p.run.floor, 'inside the bound: counted');
   }
+});
+
+test('THE SECURITY PASS — THE FRESH-EYES REVIEW #3: the MISS landed (its chunk sent), then a hide before the end card → the run ended \'over\' as before (never NOT HELD), scored at the miss', async () => {
+  const uid = 'hs-ovr'; await ensure(uid, 'HsOver');
+  const pid = await pidOf(uid);
+  const s = await D(uid, { action: 'start', game: 'highrise' }, SEC + 700e3), p = await playLeg(s, { floors: 5, botSeed: 'ovr' });
+  const ft = fatalTick(s.run.seed, p.taps, s.run.rs), T = s.run.t;
+  await ref(`${s.run.path}/c/${p.sent}`).set({ s: packFrom([...p.taps, ft].map(x => x - T), p.taps.length, p.taps.length + 1), at: s.run.go + msOf(ft - T) + 120 });
+  await ref(`${s.run.path}/c/${p.sent + 1}`).set({ s: markToken(ft - T + 10), at: s.run.go + msOf(ft - T + 10) + 150 });
+  const r = await D(uid, { action: 'start', game: 'highrise' }, s.run.go + msOf(ft - T) + 20e3);
+  assert.equal(r.run, null); assert.equal(r.ended, 'over');
+  const rec = await val(`dly/highrise/${s.day}/p/${pid}`);
+  assert.deepEqual([rec.f, rec.o, rec.h], [5, 'over', 0]);
 });
