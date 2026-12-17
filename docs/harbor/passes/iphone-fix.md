@@ -97,3 +97,57 @@ the database (the card lab + /daychart sign in for their /api calls only) — no
 ## COMMITS
 `abf757e3` Group 1 · `e72b5a52` Group 2 · `70ceb45a` Group 3 · the docs (tagged for the harbor run). Servers: the pass's own emulators +
 serve.mjs --emu stopped at the end (the owner's :5190 preview untouched).
+
+## THE CLOUD'S REDS (Dec 17 — the tagged push ab16f086's harbor run 49979426854: 3 of 15 jobs red)
+The last harbor run before it (49718554749, Dec 16) was green, on the runner image ubuntu-26.04 **20261129**; this one ran on **20261214** (the
+same Chrome 158 — its first harbor run on that image). Each red reproduced (or proven) here, named, fixed — nothing loosened, skipped or re-run.
+Logs: Downloads\NEON\cloud-reds\logs\. RE-PUBLISH: NO (no rules change).
+
+**1a. models — THE FIREWORKS ("WebGL2: false", 0 shells, 0 booms, the sign check after them).** The engine LOADED (the red came 2.7 s into the
+group — the lazy load's own retries would take ≥ 16 s) and found NO WebGL2: the runner's browser, not the app. Chrome 158 allows its software
+WebGL (SwiftShader) only with `--enable-unsafe-swiftshader` once its GPU path is off — so a GPU-less runner whose GPU process came up "Disabled"
+(`GL_VENDOR = Disabled … BindToCurrentSequence failed` — what SIDEWAYS — THE RED CLOUD saw on this same image) had no WebGL at all, by luck of the
+launch. Measured (a probe, this machine's Chromium): plain → the Radeon · `--disable-gpu` → **no webgl2** · `--disable-gpu
+--enable-unsafe-swiftshader` (± `--use-angle=swiftshader`) → "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device …))". RED here: `CHROME_ARGS=--disable-gpu
+ONLY=fireworks` — the cloud's exact four reds (`fw-deadgpu-before.log`); GREEN: the same dead GPU + the two flags, 8/8 (`fw-deadgpu-after.log`).
+- **The fix:** `kit/puppeteer.mjs#testArgs` names SwiftShader on the cloud (Linux + CI) for every test browser — `--use-angle=swiftshader
+  --enable-unsafe-swiftshader`; a launch that names its own GL or none (`--disable-3d-apis`: e2e-sideways-nogl, the smoke's NOGL) keeps it
+  (`tests/test-browser.test.mjs`). The harbor kit's `CHROME_ARGS` = a local launch like the cloud's.
+- **The red that named nothing:** `harbor().fireworks()` spread the engine's debug and then overwrote its `why` with the show's ("— on"); the
+  engine's reason is `glWhy` now — the same dead-GPU red reads "— no webgl2".
+- Not this pass's code: fireworks.js is unchanged; scene-fireworks.js only gained the base on its first ask.
+
+**1b. models — RADIO ("a face that fails to load … the retry never showed").** Caused by this pass, as designed: the test refused the program's
+first ask once; lazyImport's second ask (`?again=1`) arrived — a load that arrives IS a working face. The test now proves both sides: **(a) THE
+SECOND ASK ARRIVES** — the first ask refused, `?again=1` answered → the face paints in ~1.7 s, no TAP TO RETRY, nothing reported; **(b) BOTH asks
+refused** → "Couldn't open the program — TAP TO RETRY" + reported (the face's own `reportError`, FR7 FIXES C2 — a screen that shows it); the tap
+→ the face.
+- **Found on the way (a real bug of this pass):** six callers' OWN retries — the radio's PROGRAM + LEDGER taps, the remote panel, the champion's
+  show, the fireworks engine, HOW TO PLAY — asked `` `./x.js?again=${n}` ``: the very address lazyImport's second ask had just used (and on
+  Safari, failed for the life of the page). A TAP TO RETRY after both asks failed would ask a dead address. Now `` `./x.js?retry=${n}` `` + the
+  caller's base (its own failure gets lazyImport's next `?again=` too) — one count per key, never one address twice. The radio test checks the
+  asks in order: `radio-program.js · ?again=1 · ?retry=1`. `tests/lazy-import.test.mjs` fails on a caller's `?again=` / a base-less `?retry=`
+  (RED on the old callers: 6 lines). No new export (THE STALE-MODULE RULE: radio.js etc. read nothing new from lazy-import.js).
+- `ONLY=radio`: 55/55.
+
+**2. room2 — leaveroom ("Cannot read properties of null (reading 'click')").** Not the codemod (leave-sheet.js loads as it did). After STAY the
+old leave sheet stays in the page for its 280 ms slide-out (`is-out` — `pointer-events: none`: no finger reaches it); the test's wait matched
+`.lv-sheet .lv-go` — THAT sheet's — and the click found it removed on the cloud's slower runner. Here it passed by accident: proven with a
+one-off line — at the click the only `.lv-sheet` in the page was `"sh lv-sheet is-out"`, and the click ran the DYING sheet's LEAVE. The test
+now waits on the real conditions: STAY = its sheet gone from the page; the leave sheet = `.lv-sheet.is-in` (e2e-playnow.mjs's pattern).
+`ONLY=leaveroom` 3/3.
+
+**3. audio — DIRECT BEAT ("on the grid's bars on the direct element's clock (0.154 beats off)").** Not this pass: the check read the element's
+clock NOW (`beat().pos`) against the beats the city's LAST frame computed — the frame's age is staleness (~75 ms at a party tempo on the
+cloud), not the clock under test. The green runs before this pass: 0.064 · 0.079 · 0.089 · **0.144** · 0.088 · 0.098 (one 0.006 from the line).
+ATM-B fixed the same staleness in SONG CLOCK (`party().songPos` — the position that frame used); DIRECT BEAT now compares at that instant too
+and prints the stale reading beside it: here **0.007 beats at the frame's own instant · 0.102 against the probe's later read**. The per-frame
+section timer (Group 1) is a few clock reads a frame — no part of it. The tolerance unchanged (0.15).
+
+**THE LOCAL RUNS (the Beelink, one at a time, nothing else busy):** unit 3,795 / 3,795 · harbor `models` (its 8 groups) 148 / 148 · `room2` (11)
+64 / 64 · `audio` (11) 236 / 236 (DIRECT BEAT 0.008 at the frame's instant · 0.081 stale) · the smoke (`e2e-smoke.mjs`) 38 / 38, errors none.
+
+**THE CLOUD:** the tagged push of this section — its result in the line below (filled after the run).
+
+Commits: `17498009` Group 1 (models) · `e32a78df` Group 2 (room2) · `75d5f464` Group 3 (audio) · the docs (tagged for the harbor run).
+Servers: this pass's own emulators + serve.mjs --emu stopped at the end (the owner's :5190 preview untouched).

@@ -124,6 +124,13 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   "<browser>"`** (WebGL / WebGL2 + the renderer string + chrome://gpu's feature table; exit 1 on no WebGL2 or a software renderer) — run it first
   whenever the speed checks go red together. Proof: `ONLY=perf` 12/12 with the TV off (the calm load tier 2 held, the guard 0.45–0.56×). A dummy
   HDMI plug (a 4K headless display emulator) would make the machine look like it has a display — no longer needed for the tests.
+- **THE CLOUD's WebGL** (THE CLOUD'S REDS, Dec 17 — harbor `models`' "WebGL2: false"; SIDEWAYS — THE RED CLOUD's smoke): the runner has NO GPU and
+  Chrome 158 allows its software WebGL only with `--enable-unsafe-swiftshader` once its GPU path is off — a runner whose GPU process came up
+  "Disabled" had no WebGL at all, by luck of the launch. `kit/puppeteer.mjs#testArgs` names SwiftShader on the cloud (Linux + CI):
+  `--use-angle=swiftshader --enable-unsafe-swiftshader` for every test browser; a launch that names its own GL (`--use-angle` / `--use-gl`) or
+  none (`--disable-3d-apis` — e2e-sideways-nogl, the smoke's `NOGL=1`) keeps it. The harbor suite's `CHROME_ARGS="…"` adds flags locally:
+  `CHROME_ARGS=--disable-gpu` = the cloud's dead-GPU browser (the fireworks red, "— no webgl2"); `+ --use-angle=swiftshader
+  --enable-unsafe-swiftshader` = the cloud's browser now (green).
 - **THE DISPLAY CHECK** (SHELL 2.0 B2 — the owner, Nov 5 12:58 pm: NO dummy plug). The two VAULT lobbies measured on the REAL compositor (the
   frames a screen would show — `launchReal`) are slow with no display attached whatever the page does (DWM presents display-less). They ask
   `kit/puppeteer.mjs#displayAttached()` first (Windows' present monitors: `Get-PnpDevice -Class Monitor -PresentOnly`; `DISPLAY_ATTACHED=1|0`
