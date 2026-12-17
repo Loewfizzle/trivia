@@ -132,7 +132,11 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   in 4 s, "the harbor baked" timeouts, 5 jobs red (`tests/test-browser.test.mjs` refuses it). The harbor suite's `CHROME_ARGS="…"` adds flags
   locally; the cloud's browser here = `VSYNC=display CHROME_ARGS="--disable-gpu --enable-unsafe-swiftshader"` (no GPU, software
   compositing, SwiftShader WebGL — harbor street 103/103, people at the same timings as without the flag); `CHROME_ARGS=--disable-gpu` alone =
-  the dead-GPU red ("— no webgl2").
+  the dead-GPU red ("— no webgl2"). **A GPU-PATH MEASURE ASKS `{ softGL: false }`** (THE CONFIRM, Dec 17): the vault's speed loops measure
+  the REAL GPU path; on the fallback the 2-core runner drew them in software ("GPU at tier 2 3×, 119 draws", 4–14 fps, 11–50 s a measure vs
+  ~6 s on 2D) and harbor `audio` ran into its 15-min job cap in three runs running — every check passed, the job "cancelled" (NOT fail-fast:
+  `fail-fast: false` — a "cancelled" job with no red beside it is its `timeout-minutes`). The beelink can't show the slowness (two pinned
+  cores still draw SwiftShader fast) — the cloud's per-group seconds are the measure.
 - **THE DISPLAY CHECK** (SHELL 2.0 B2 — the owner, Nov 5 12:58 pm: NO dummy plug). The two VAULT lobbies measured on the REAL compositor (the
   frames a screen would show — `launchReal`) are slow with no display attached whatever the page does (DWM presents display-less). They ask
   `kit/puppeteer.mjs#displayAttached()` first (Windows' present monitors: `Get-PnpDevice -Class Monitor -PresentOnly`; `DISPLAY_ATTACHED=1|0`

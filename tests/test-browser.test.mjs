@@ -36,6 +36,19 @@ test("THE CLOUD's WebGL: the SwiftShader FALLBACK allowed on the cloud (never fo
   assert.equal(testArgs(['--enable-unsafe-swiftshader'], { cloud: true }).filter(a => /swiftshader/.test(a)).length, 1);
 });
 
+// THE CONFIRM (Dec 17): a GPU-path measure never runs on the cloud's SwiftShader (harbor `audio` hit its 15-min cap in 3 runs on the vault's)
+test('THE CLOUD\'s WebGL: a GPU-path measure ({ softGL: false }) gets no SwiftShader fallback — the vault\'s speed loops ask for it', async () => {
+  const { testArgs } = await import('./integration/kit/puppeteer.mjs').catch(() => ({ testArgs: null }));
+  if (testArgs) {
+    assert.deepEqual(testArgs(['--enable-gpu'], { cloud: true, softGL: false }).filter(a => /swiftshader/.test(a)), []);
+    assert.ok(testArgs(['--enable-gpu'], { cloud: true }).includes('--enable-unsafe-swiftshader'));   // (everyone else keeps it — the fireworks' WebGL)
+  }
+  const src = readFileSync(new URL('harbor-e2e/vault.mjs', ROOT), 'utf8');
+  const gpuLaunches = src.split('\n').filter(l => /puppeteer\.launch\(/.test(l) && /--enable-gpu/.test(l));
+  assert.ok(gpuLaunches.length >= 2, 'the vault\'s GPU-path launches');
+  for (const l of gpuLaunches) assert.match(l, /softGL: false/);
+});
+
 // SHELL 2.0 B1 Group 0 — THE GPU PIN: booted with no display, Windows lists the Basic Render Driver first (+ ACTIVE) and Chromium's GPU
 // process crashes on it; the kit pins the first real adapter's LUID. The text is what chrome://gpu printed on the mini PC (Nov 5).
 test('THE GPU PIN picks the real adapter when the Basic Render Driver is active, nothing when a real GPU is', async () => {

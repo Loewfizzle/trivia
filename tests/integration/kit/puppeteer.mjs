@@ -28,13 +28,17 @@ import { takeRunLock } from './run-lock.mjs';
 //    runner): no webgl2 → + the flag: "ANGLE (Google, Vulkan … SwiftShader driver)", the page's frames unchanged (harbor people 20/20, the
 //    same timings as without it). NEVER --use-angle=swiftshader on the cloud: it puts the COMPOSITOR + every canvas on SwiftShader too —
 //    run 49994070288: 8 drawn frames in 4 s, "the harbor baked" timeouts in 5 jobs. A no-3D launch (--disable-3d-apis) is left as it asked.
+//    A GPU-PATH MEASURE ASKS { softGL: false } (THE CONFIRM, Dec 17): the vault's speed loops measure the REAL GPU path — SwiftShader is
+//    the software GL a phone never runs. With the fallback the cloud's 2-core runner drew them on it ("GPU at tier 2 3×, 119 draws", 4–14
+//    fps, 11–50 s a measure — Dec 16 without it: "2D at tier 2 2×, 0 draws", ~6 s) and harbor `audio` ran into its 15-min cap in all three
+//    runs since (49994070288 · 50000242821 · 50055648267 — every check passed). Their speed half is skipped on CI; the rule half holds on 2D.
 export function testArgs(args = [], o = {}) {
   const out = [...args];
   if (!out.includes('--mute-audio')) out.push('--mute-audio');
   const gpu = out.includes('--enable-gpu') || !!process.env.GPU;
   if (process.platform === 'win32' && !gpu && !o.realCompositor && process.env.VSYNC !== 'display' && !out.includes('--disable-gpu-compositing')) out.push('--disable-gpu-compositing');
   const cloud = o.cloud != null ? o.cloud : (process.platform === 'linux' && !!process.env.CI);
-  if (cloud && !out.includes('--disable-3d-apis') && !out.includes('--enable-unsafe-swiftshader')) out.push('--enable-unsafe-swiftshader');
+  if (cloud && o.softGL !== false && !out.includes('--disable-3d-apis') && !out.includes('--enable-unsafe-swiftshader')) out.push('--enable-unsafe-swiftshader');
   return out;
 }
 
@@ -101,9 +105,9 @@ async function adapterLuid(exe) {
 // Inside a timing run (its env mark) or a suite already marked, nothing more is taken.
 const scriptName = () => path.basename(process.argv[1] || 'a browser script');
 const launch = async (opts = {}) => {
-  const { realCompositor, timing, ...rest } = opts;
+  const { realCompositor, timing, softGL, ...rest } = opts;
   await takeRunLock({ kind: timing ? 'timing' : 'suite', label: scriptName() });
-  const args = testArgs(rest.args, { realCompositor });
+  const args = testArgs(rest.args, { realCompositor, softGL });
   if (!args.some(a => a.startsWith('--use-adapter-luid')) && !args.includes('--disable-gpu')) {
     const luid = await adapterLuid(rest.executablePath).catch(() => null);
     if (luid) {

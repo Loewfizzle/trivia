@@ -306,9 +306,11 @@ async function anyPage(url, { view = [402, 874], dpr = 2, real = false, cpu = 0 
 G('vault', async () => {
   // THE GPU PATH at the FULL tier: 8 legendaries, then the 8 samples, 4× CPU, the real compositor, 3× — every frame on time
   // (its own browser: the real compositor + the GPU for WebGL — headless Chromium's default GL is a software one, which a phone never runs)
+  // (THE CONFIRM, Dec 17: softGL: false — never the cloud's SwiftShader fallback here: on the 2-core runner it made each measure 11–50 s and
+  //  harbor `audio` ran into its 15-min cap; kit/puppeteer.mjs#testArgs. The cloud draws these on 2D, as before Dec 17 — the speed half skipped there)
   // (THE VAULT 1C: + THE 8 SIGHTINGS + THE NEW 21's lobby mix — every new card at the same bar)
   for (const mix of ['samples', 'legend', 'sightings', 'held', 'gifts', 'gifts2']) {   // (SHELL 2.0 B2: + THE GIFT CARDS — the 12 in two lobbies of 8: 0–7 + 4–11)
-    const gpuB = await puppeteer.launch({ executablePath: BROWSER, headless: 'new', realCompositor: true, args: ['--enable-gpu', '--mute-audio', '--no-sandbox'] });   // (a fresh one per mix, like THE VAULT BENCH)
+    const gpuB = await puppeteer.launch({ executablePath: BROWSER, headless: 'new', realCompositor: true, softGL: false, args: ['--enable-gpu', '--mute-audio', '--no-sandbox'] });   // (a fresh one per mix, like THE VAULT BENCH)
     const ctx = await gpuB.createBrowserContext(), p = await ctx.newPage();
     await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     await p.goto(`${BASE}/tests/integration/vault-preview.html?view=lobby&mix=${mix}&bare=1&tier=2`);
@@ -326,7 +328,7 @@ G('vault', async () => {
   // SHELL 2.0 B2 — THE GIFT CARDS' FULL SHOW (the full card plays every layer): the three busiest, alone at 3×, 4× CPU, the GPU path — 60 fps
   // (THE CARD PASS: + its seven — the embers' full-card plate, the terminal's typing, the nine jiggling letters, the flag's 30 ripple slices …)
   for (const id of ['card-gift-anarchist', 'card-gift-goldenboot', 'card-gift-icecold', 'card-gift-youngbuck', 'card-gift-buzzed', 'card-gift-dispatcher', 'card-gift-outoforder', 'card-gift-notguilty', 'card-gift-wastelander', 'card-gift-survivor', 'card-gift-zadomovinu', 'card-gift-starimost', 'card-gift-paidpooper', 'card-gift-zark', 'card-gift-clevergirl', 'card-gift-missingtime', 'card-gift-cheese']) {   // (+ CARD FIXES' ADD-ON: the tape card's new show; + Nov 6: the seeing-stars card — the turning spiral, the cut-out, the orbit)
-    const gpuB = await puppeteer.launch({ executablePath: BROWSER, headless: 'new', realCompositor: true, args: ['--enable-gpu', '--mute-audio', '--no-sandbox'] });
+    const gpuB = await puppeteer.launch({ executablePath: BROWSER, headless: 'new', realCompositor: true, softGL: false, args: ['--enable-gpu', '--mute-audio', '--no-sandbox'] });
     const ctx = await gpuB.createBrowserContext(), p = await ctx.newPage();
     await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     await p.goto(`${BASE}/tests/integration/vault-preview.html?view=gifts&filter=all&face=full&only=${id}&marks=none&tier=2`);

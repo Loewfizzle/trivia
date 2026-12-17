@@ -194,3 +194,18 @@ CLOUD'S REDS note; the lab export: no open FIX mark. LOCAL, on main = af6ae77a (
 serve.mjs --emu): unit 3,796 / 3,796 · the smoke 38 / 38, errors none · harbor `JOB=street` 103 / 103 (freeze 102 s, no SLOW NAV) · harbor
 `JOB=audio` 236 / 236 (DIRECT BEAT 0.008 beats at the frame's own instant · 0.076 stale). This line's push carries the harbor tag: Vercel deploys
 af6ae77a and the cloud runs the WHOLE harbor suite — its result: the next line.
+- **THE CLOUD — run 3 (5e52df74, harbor 50055648267; `tests` 50055648221 green; deploy-watch 50055648070: the Vercel deployment SUCCESS —
+  af6ae77a is live):** 14 of 15 jobs GREEN — **`street` among them: the halo fix CONFIRMED** (freeze passed). `audio` "cancelled" — every one
+  of its checks passed (DIRECT BEAT 0.001 beats at the frame's own instant) until the job's `timeout-minutes: 15` stopped it at 15:16 in the
+  vault group's speed loop. NOT fail-fast (`fail-fast: false`): run 2's "cancelled by fail-fast" above was this same cap, and run 1's too —
+  all three audio runs since the WebGL fallback end at 15:15–15:16; Dec 16's green audio job took 11:40.
+- **THE CAUSE (this pass's own flag):** the vault's GPU-path loops (`harbor-e2e/vault.mjs` — six lobbies + seventeen gift-card shows, each
+  its own browser at 4× CPU) got `--enable-unsafe-swiftshader` too: Dec 16 the cloud drew them "2D at tier 2 2× (0 draws)", ~6 s a measure,
+  the group 273 s; now "GPU at tier 2 3× (119 draws)" in SOFTWARE, 4–14 fps, 11–50 s a measure, the group 419 s and not done at the cap
+  (the other groups ~60 s slower too, the city's sky on SwiftShader). The probe (`Downloads\NEON\confirm\vault-softgl-probe*.log`) shows
+  the switch here exactly (no fallback → 2D 2× 0 draws; + the flag → GPU 3× 32 / 117 draws) — but not the slowness: the Beelink's cores (even
+  two pinned) draw SwiftShader fast; the cloud's per-group seconds are the measure.
+- **THE FIX:** `kit/puppeteer.mjs#testArgs` — a launch that asks `{ softGL: false }` gets no fallback; the vault's two GPU-path loops ask
+  (SwiftShader is the software GL a phone never runs — their own comment). On the cloud they draw on 2D as on Dec 16 (their speed half was
+  already skipped on CI; the rule half, tier 2, held on 2D); every other browser keeps the fallback (the fireworks' WebGL). Nothing
+  loosened, the cap unchanged. Unit (`tests/test-browser.test.mjs`): RED on the old kit + vault, GREEN now; unit 3,797 / 3,797.
