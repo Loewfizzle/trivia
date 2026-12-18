@@ -91,6 +91,8 @@ art key), lesson (a first-time lesson — DM2), on }`. **A new daily** = (1) its
 theme, registry loader — `tests/cartridge.test.mjs` `DAILY_ONLY`); (2) its SERVER half (`api/_lib/<id>.js`: `{ id, name, better, buckets, bucket,
 verify, judged?, load(day) (its day built from THE DAILY SECRET + stored once — THE 4 AM PICKER), resume, judge | act + moves, flags }`) in
 `api/_lib/dailies.js#SERVER_CARTS`; (3) ONE row in `DAILIES`. THE SWEEP, the daily XP cap, the picker, `today` and DM2's screens follow by themselves.
+**THE POINTS FILE's OWNER (the owner, Dec 18 — docs/games/plan.md "THE RESCORE — SIDEWAYS RESTORE"):** `js/core/daily-points.js` (every daily's
+points curve) changes ONLY in a dailies-chat pass. A game's pass that thinks its daily's points need changing names it under OPEN FOR BEN instead.
 A judged daily's phone side = `createDailyJudge(id, { moves })` + the kit's end parts. OC5 (OVERCLOCK, `js/games/overclock/daily.js`)
 added the `daySet` slot (+ `code`, the solo room's code its trivia bank is encoded with) and two more pieces the module calls:
 `result(game, uid) → { score, time, rank }` (ONE comparable number: the points, then the faster run) and `replay(daySet, record, uid)` (the

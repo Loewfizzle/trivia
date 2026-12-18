@@ -337,7 +337,7 @@ test('daily-points.js is NOT touched by MAGMA A (the dailies chat re-tunes FREEF
   const sha = createHash('sha256').update(readFileSync(new URL('../js/core/daily-points.js', import.meta.url))).digest('hex');
   assert.equal(sha, DAILY_POINTS_SHA, 'js/core/daily-points.js is the file MAGMA A found (its next change is the dailies chat\'s — update this line then)');
 });
-const DAILY_POINTS_SHA = '61b27a0d68215eaac143175b827056a8d050ef7b67c319a6a0122f20b25f9151';   // (SIDEWAYS v13, Dec 18 — SIDEWAYS's curve re-set from the v13 bots (its rules changed); FREEFALL's rows untouched · THE RESCORE — FOLLOW-UP, Dec 17 — the dailies chat's change: PASSWORD −8 a guess, FREEFALL 150 = 62 · 180 = 80)
+const DAILY_POINTS_SHA = '228d9e8ab3d1ee973a21837d35192099d2d4ea9790ae546e6578c862aaf9b629';   // (THE RESCORE — SIDEWAYS RESTORE, Dec 18 — the dailies chat's change: SIDEWAYS back on THE RESCORE's real-run marks + the points file's owner line; FREEFALL's rows untouched · SIDEWAYS v13, Dec 18 — SIDEWAYS's curve re-set from the v13 bots (its rules changed); FREEFALL's rows untouched · THE RESCORE — FOLLOW-UP, Dec 17 — the dailies chat's change: PASSWORD −8 a guess, FREEFALL 150 = 62 · 180 = 80)
 
 test('THE CAP on magma: the worst honest run (30:00, a move every tick it is allowed) as a phone sends it fits 8,000 chunks × 200 characters, and the judge takes it', async () => {
   const { worstRun, cutsFlush, chunksOf, shapeOf } = await import('./integration/kit/ff-cap.mjs');

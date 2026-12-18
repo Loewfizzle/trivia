@@ -150,7 +150,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE WAKE WITHOUT FRAMES (FREEFALL Dec 16 · HIGH RISE Dec 17): a run steps on the CLOCK, never on the picture — on screen with no frame a timer runs its step, back on screen at once (`stage.js#advance`) → docs/freefall.md.
 - THE CAP (D6): a proof node's write bound (chunks × characters) = its 30:00 ceiling at WORST-CASE input + a margin, in the rules AND its judge; a run stored before a cap's line replays as before (FREEFALL: `proof.js#CAP_AT` · HIGH RISE: `held.js#MARK_AT`) → docs/freefall.md "THE CAP".
 - A HOLD IS NEVER AN UNDO (HIGH RISE, Dec 17 — D1): a daily hold counts only by its LOGGED mark, landed ≤ 2 s after the hide with the run still standing there on the server's moves (`held.js#markProblem`); else START ENDS the run → docs/highrise.md "THE HOLD MARK".
-- THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
+- THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess; `core/daily-points.js` (every curve) = a dailies-chat pass ONLY (a game's pass → OPEN FOR BEN; its top line) → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
 - THE BOUNCER — PAUSED (the owner, Dec 15), not a game; its rules: docs/bouncer.md.
 - LIGHTS OUT — PAUSED (the owner, Dec 15), not a game; its rules: docs/lightsout.md.
 

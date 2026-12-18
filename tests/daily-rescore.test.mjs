@@ -86,9 +86,24 @@ test('FREEFALL — 210 = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10 (the 
   assert.ok(P('freefall', ffScore(209, 0)) < POINTS_MAX);
 });
 
-test('SIDEWAYS — v13 (Dec 18 — from the v13 bots, before the line scored a day): 80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10', () => {
-  assert.deepEqual([0, 19, 46, 76, 79, 80, 160].map(c => P('sideways', swScore(c, 0))), [10, 27, 50, 97, 99, 100, 100]);
+test('SIDEWAYS — THE RESCORE\'s real-run marks RESTORED (the owner, Dec 18 — v13\'s bot curve withdrawn): 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10', () => {
+  assert.deepEqual([0, 25, 50, 75, 100, 160].map(c => P('sideways', swScore(c, 0))), [10, 40, 68, 86, 100, 100]);
+  assert.deepEqual([12, 46, 62, 80, 90, 99].map(c => P('sideways', swScore(c, 0))), [24, 64, 77, 89, 94, 99], 'straight lines between the marks');
+  assert.ok(P('sideways', swScore(99, 9999)) < POINTS_MAX, '100 only AT 100 corners');
   assert.equal(P('sideways', swScore(48, 0)), P('sideways', swScore(48, 30)), 'PERFECT only ranks');
+  // the real runs (THE RESCORE's 12 counted runs — the Dec 18 backup holds the same 12): the median 48 → 66 (the bot curve gave 53), the p90 79 → 88 (bot 99)
+  assert.equal(P('sideways', swScore(48, 0)), 66, 'the real median inside 65–70 again');
+  assert.equal(P('sideways', swScore(79, 0)), 88, 'the real p90');
+  // v13's bot curve's own marks no longer hold (80 = 100 · 76 = 97 · 46 = 50)
+  assert.notEqual(P('sideways', swScore(80, 0)), 100); assert.notEqual(P('sideways', swScore(46, 0)), 50);
+  assert.equal(POINTS.sideways.marks, '100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10');
+});
+
+test('THE POINTS FILE\'s OWNER (the owner, Dec 18): the line at the top of daily-points.js + docs/cartridge.md', () => {
+  const src = readFileSync(new URL('../js/core/daily-points.js', import.meta.url), 'utf8');
+  assert.match(src.split('\n')[0], /THE POINTS FILE's OWNER/);
+  assert.match(src.slice(0, 400), /ONLY in a dailies-chat pass[\s\S]*OPEN FOR BEN/);
+  assert.match(readFileSync(new URL('../docs/cartridge.md', import.meta.url), 'utf8'), /THE POINTS FILE's OWNER[\s\S]{0,200}daily-points\.js[\s\S]{0,200}dailies-chat pass[\s\S]{0,200}OPEN FOR BEN/);
 });
 
 test('GLOW WORDS — still against each day\'s grid (THE CAP re-check): 100 at 70 % of the day\'s CAP · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10', () => {

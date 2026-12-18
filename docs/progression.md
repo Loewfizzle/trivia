@@ -520,7 +520,7 @@ the top mark (99 at most below it), 10 any played day, a better run never fewer 
 | JAYWALK | 300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10 |
 | HIGH RISE | 200 floors = 100 · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10 (MOVED from the starting marks — the median earned 52) |
 | FREEFALL | 210 floors = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10 (the FOLLOW-UP, Dec 17; was 180 = 75 · 150 = 55) |
-| SIDEWAYS | **v13 (Dec 18 — the RULES changed: re-set from the v13 bots before the line scored a day — docs/sideways.md "v13"):** 80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10 (was, from the 12 real runs on v12: 100 = 100 · 75 = 86 · 50 = 68 · 25 = 40) |
+| SIDEWAYS | 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10 (from the 12 real runs; v13's bot curve — 80 = 100 · 76 = 97 · 46 = 50 — WITHDRAWN by the owner, Dec 18, before it scored a day: THE SIDEWAYS RESTORE, docs/games/passes/rescore.md) |
 | GLOW WORDS | against each day's grid: 70 % of the day's CAP (= 35 % of the grid's possible points) = 100 · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10 |
 - **Re-check planned mid-January** (more runs: SIDEWAYS + GLOW WORDS were measured on 12 + 18). A daily whose RULES change later gets its marks
   re-checked in that pass — a NEW curve key beside `r1`, switching at the next Monday, never a change to a curve a stored day was scored on.

@@ -1538,7 +1538,10 @@ a second, 5.2 – 5.5 a corner, ≤ 8 characters a chunk: a 30:00 v13 run ≈ 4,
 
 **THE DAILY's POINTS** (`scripts/sim-sideways-daily.mjs` on v13 — 30 sealed days, the best of 3 tries): the day's median — first-timer 19 ·
 decent **46** · great **76** · the shaker 85 corners → THE CURVE (`daily-points.js#SW_R1`, from Mon Dec 21 — THE RESCORE's line, no day had scored on
-it): **80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10** (a first-timer's day 27). The days before the line keep the old rows.
+it): ~~80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10~~ — **WITHDRAWN by the owner, Dec 18 (THE SIDEWAYS RESTORE — docs/games/passes/rescore.md):
+THE RESCORE's real-run marks are back — 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10** (the bot curve gave a typical real run ~52 vs
+66–70 on every other daily; re-checked from real v13 runs at the mid-January rescore). The days before the line keep the old rows. The points
+file is the dailies chat's (docs/cartridge.md): a SIDEWAYS pass that thinks the curve should move names it under OPEN FOR BEN.
 
 ## THE WEATHER ZONES (Dec 17 2026 — THE DISTRICTS, Dec 16, redone as WEATHER; LOOK ONLY; the owner's brief: `docs/games/plan.md` "SIDEWAYS — THE WEATHER ZONES (Dec 17)"; the pass logs: `docs/games/passes/sideways-weather.md` · `docs/games/passes/sideways-districts.md`)
 **THE LESSON (the owner, Dec 16: "you couldn't really tell them apart, and it felt cheap — but the rain, the storm and the lightning

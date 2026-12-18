@@ -175,3 +175,41 @@ default, docs/glow.md) → **fixed**. 6. "— / 100" → kept (the spec).
 - **Calls made:** FREEFALL's "100 ≈ 30" kept AT 30 (the brief's own mark; the line through it already monotone). The curve key stays `r1`
   (no stored day is on it yet — the switch is Dec 21; THE RESCORE's rule "a NEW key for a re-tune" is for a curve a stored day was scored on).
 - **OPEN FOR BEN:** nothing new. The curves switch on by themselves Mon Dec 21, 4 am NY.
+
+## SIDEWAYS RESTORE (Dec 18 — the owner's decisions: docs/games/plan.md "THE RESCORE — SIDEWAYS RESTORE")
+**RE-PUBLISH: NO** (no rules change).
+- **The start:** the inbox has nothing addressed to this pass (the open entries are for the next city pass and for the next HIGH RISE + JAYWALK
+  passes). The cloud (`gh run list`): `tests` green on v13's push (50281600166) and deploy-watch green. The last real `harbor` run is red
+  (50061926756, `lobbyfix2` › THE LEAVER ONCE, Dec 17): THE RESCORE's GROUP 0 above already covers it (fixed by 47ce10ba, confirmed locally
+  101 / 101). It goes green on the next run tagged with the harbor tag (a city pass), so it is named here, not carried.
+  THE LAB: `scripts/lab-export.mjs` against the live site found 242 marks and no FIX open (only the timestamp line moved, so it was not committed).
+- **STEP 0:** the decisions appended to docs/games/plan.md (ab366c7f).
+- **THE CURVE (`daily-points.js#SW_R1`):** back to THE RESCORE's marks EXACTLY (the array 5487c21f set): 100 corners = 100 · 75 = 86 · 50 = 68 ·
+  25 = 40 · 0 = 10 (straight lines; 99 at most below 100; the row's `marks` words too). v13's bot curve (80 = 100 · 76 = 97 · 46 = 50) is
+  withdrawn: it never scored a day. The key stays `r1` because no stored day is on it before Mon Dec 21. Every day before the line is
+  unchanged: the golden (`tests/fixtures/daily-points-old.json`) stays green and UNTOUCHED.
+- **THE POINTS FILE's OWNER:** a line at the top of `js/core/daily-points.js` + docs/cartridge.md ("THE DAILY REGISTRY") + one clause on
+  CLAUDE.md's THE DAILIES line. docs/progression.md's SIDEWAYS row + docs/sideways.md "v13"'s DAILY POINTS paragraph now say the bot curve is withdrawn.
+- **Tests:** `daily-rescore.test.mjs` checks SIDEWAYS' named points (0 / 25 / 50 / 75 / 100 / 160 → 10 / 40 / 68 / 86 / 100 / 100), the
+  points between marks (12 / 46 / 62 / 80 / 90 / 99 → 24 / 64 / 77 / 89 / 94 / 99), 100 only at 100 corners, PERFECT only ranks, the real median
+  48 → 66 + the p90 79 → 88, v13's marks gone, plus a new case for the owner line (the file's first line + docs/cartridge.md).
+  `freefall-magma.test.mjs`'s file pin moved (FREEFALL's rows untouched). The file hashes were rebuilt (THE CARRY).
+- **THE SUMMARY TABLE's SIDEWAYS row again** (the newest nightly backup, Dec 18 4:45 am: the SAME 12 counted runs THE RESCORE measured — 7
+  players, days d20261214 + d20261216; v13 went live after it, so no v13 runs exist yet; the scratchpad script is not committed):
+| SIDEWAYS | old (v12 rows) | v13's bot curve (withdrawn) | **restored** |
+| --- | --- | --- | --- |
+| typical (the median, 48 corners) | 60 | 53 | **66** |
+| p75 (58) | 71 | 69 | **74** |
+| great (the p90, 79) | 96 | 99 | **88** |
+| the best (95) | 100 | 100 | **97** |
+| the mean of the 12 runs | 59.1 | 56.9 | **61.3** |
+| runs at 100 | — | 1 | **0** |
+- **Local tests (the Beelink, this pass's own emulators + `serve.mjs` 5173 and a DAILY_TEST 5198; every one stopped by PID at the end,
+  Ben's :5190 preview left running; logs: Downloads\NEON\sideways-restore\logs):** unit `node tests/unit.mjs` **3,878 / 3,878**. The first run
+  had 1 red, `claude-md-size` › THE TRIM sections: the new CLAUDE.md clause named docs/cartridge.md on a TRIM line. Reworded and green.
+  Emulator suites: daily-sideways 10 · daily-week 9 · daily-release 13 · daily-module 24 (each file alone). Smoke **38 / 38**.
+  `e2e-sideways-daily` ALL OK (32). `e2e-week-points` **346 / 346**. `/api` server **107 / 107**. Rules: not run (no rules change).
+- **Calls made:** the CLAUDE.md clause points to "its top line" (the file's own owner line), not the doc. A doc path on a TRIM line must
+  hold a TRIM section (the test), and docs/cartridge.md has none.
+- **OPEN FOR BEN:** nothing new. SIDEWAYS switches to these marks with every other daily on Mon Dec 21, 4 am NY. The real v13 runs are
+  re-checked at the mid-January rescore.
