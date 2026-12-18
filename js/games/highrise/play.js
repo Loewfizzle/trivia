@@ -8,6 +8,7 @@
 // HIDING THE APP = NO PAUSE (the owner — JAYWALK's rule): the run is on the clock; back from a hidden tab THE FUSE has ended it (TOO SLOW).
 import { h } from '../../ui/dom.js';
 import { MODE_IDS, SEED_MAX } from './tuning.js';
+import { TWISTS } from './rules.js';
 import { BEST_KEY, cleanBest } from './best.js';
 import { createStage } from './stage.js';
 import { lazyImport } from '../../ui/lazy-import.js';
@@ -33,6 +34,8 @@ const MODE = MODE_IDS.includes(Q.get('mode')) ? Q.get('mode') : 'solo';
 /** HIGH RISE ENDLESS — `?rules=classic`: the OLD row (a match's floor-200 FINISH + its clock) for an A/B; none = every new run's (endless). THE
  *  POSTER's hero shots stay classic (the MOTHERSHIP's shot IS the classic match's finish) */
 /** `?look=day|night` — that look for this visit (nothing stored); else this phone's choice: AUTO (the real sun) · DAY · NIGHT */
+/** FUN PASS A — `?twist=gold|wide|night`: that twist's row (rules.js#TWISTS) + THE START MESSAGE at the START (`&card=daily|match` — the daily's by
+ *  default) · `&thin=1`: the START's climb leaves the run THIN (under THE COMEBACK's line — stage.js#THIN), the comeback one streak away */
 const LOOK_Q = Q.get('look') === 'day' || Q.get('look') === 'night' ? Q.get('look') : null;
 /** `?floor=N` (S3 — THE TEST PAGE's LOOK CHECK, the JAYWALK lab's `?lane=N`): the START tap plays N clean drops at once — the run
  *  goes on LIVE from floor N (the flyby from ~30, the UFO from ~80, THE MOTHERSHIP + floor 200 from ~190: minutes of near-perfect play
@@ -50,7 +53,7 @@ const writeBest = n => { try { localStorage.setItem(BEST_KEY, String(n)); } catc
 // THE PAGE = THE STAGE (stage.js — the run loop, the scene, the HUD, the sounds: the SAME module the cartridge mounts) with the page's own
 // pieces on (`page`): the look switch, the SOUNDS list, the note, its own end card + PLAY AGAIN; YOUR BEST = this phone's (`hi:play:best`)
 function mount(cam = null, shot = null, lab = null) {
-  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, rules: shot ? 'classic' : Q.get('rules'), look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: FPS, noHud: Q.get('hud') === '0', trace: FPS === 2 ? createTapMeter() : Q.get('trace') === '1' ? createTrace({ lean: LEAN === '1' || LEAN === 'all' }) : null, lean: LEAN, bot: BOT, touchOld: Q.get('touch') === 'old', snd: /^(0|old)$/.test(Q.get('snd') || '') ? Q.get('snd') : '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', lab, best: { read: readBest, write: writeBest } });
+  const S = createStage(app, { page: true, cam, noFly: !!shot, hook: '__hiPlay', seed: shot ? shot.seed : FIXED, mode: shot ? shot.mode : MODE, rules: shot ? 'classic' : TWISTS[Q.get('twist')] || Q.get('rules'), card: Q.get('card') || (TWISTS[Q.get('twist')] ? 'daily' : ''), thin: Q.get('thin') === '1', look: shot ? 'night' : LOOK_Q, from: shot ? shot.floor : FROM, fps: FPS, noHud: Q.get('hud') === '0', trace: FPS === 2 ? createTapMeter() : Q.get('trace') === '1' ? createTrace({ lean: LEAN === '1' || LEAN === 'all' }) : null, lean: LEAN, bot: BOT, touchOld: Q.get('touch') === 'old', snd: /^(0|old)$/.test(Q.get('snd') || '') ? Q.get('snd') : '', sim: Math.max(0, Math.min(7, Math.floor(Number(Q.get('rivals')) || 0))), tier: /^[012]$/.test(Q.get('tier') || '') ? Number(Q.get('tier')) : null, dpr: Number(Q.get('dpr')) || 0, stutter: Q.get('stutter') === '1', lab, best: { read: readBest, write: writeBest } });
   if (S && BOT) window.__hiBot = startBot(S);
   if (S && lab) window.__hiLab = lab;
   // S5 — `?poster=1` (JAYWALK's lab's): THE POSTER for THE B1 BILLBOARD — the staged moment in the real night scene, the board drawn over it

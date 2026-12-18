@@ -17,20 +17,20 @@ export function createTower(run, hooks = {}, keep = 44) {
   const top = { x0: run.x0, x1: run.x1, z0: run.z0, z1: run.z1 };
   const slabs = [{ x0: top.x0, x1: top.x1, z0: top.z0, z1: top.z1, floor: run.floor }], spare = [];
   // the slab of the last 'drop' event, until its 'land' (it lies there) or its 'out' (it falls)
-  const pend = { on: false, floor: 0, x: false, r: { x0: 0, x1: 0, z0: 0, z1: 0 } }, pc = { x0: 0, x1: 0, z0: 0, z1: 0 };
-  const newSlab = () => ({ x0: 0, x1: 0, z0: 0, z1: 0, floor: 0 });   // (only while the list is still filling: the first keep + 8 floors)
+  const pend = { on: false, floor: 0, x: false, g: 0, r: { x0: 0, x1: 0, z0: 0, z1: 0 } }, pc = { x0: 0, x1: 0, z0: 0, z1: 0 };
+  const newSlab = () => ({ x0: 0, x1: 0, z0: 0, z1: 0, floor: 0, g: 0 });   // (`g` FUN PASS A: a GOLD slab landed perfect — it stays gold on the tower)   // (only while the list is still filling: the first keep + 8 floors)
   function feed(events) {
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
       if (e.e === 'drop') {
         const x = e.axis === 'x', r = pend.r;
-        pend.on = true; pend.floor = e.floor; pend.x = x;
+        pend.on = true; pend.floor = e.floor; pend.x = x; pend.g = 0;
         r.x0 = top.x0 + (x ? e.off : 0); r.x1 = top.x1 + (x ? e.off : 0); r.z0 = top.z0 + (x ? 0 : e.off); r.z1 = top.z1 + (x ? 0 : e.off);
       } else if (e.e === 'land') {
         // (the engine's own word for where the slab lies: nothing is worked out here, so no batching can lose or double a slab)
         top.x0 = e.x0; top.x1 = e.x1; top.z0 = e.z0; top.z1 = e.z1;
         const s = spare.length ? spare.pop() : newSlab();
-        s.x0 = e.x0; s.x1 = e.x1; s.z0 = e.z0; s.z1 = e.z1; s.floor = e.floor;
+        s.x0 = e.x0; s.x1 = e.x1; s.z0 = e.z0; s.z1 = e.z1; s.floor = e.floor; s.g = pend.on ? pend.g : 0;
         slabs.push(s);
         if (slabs.length > keep + 8) {
           const cut = slabs.length - keep;
@@ -40,7 +40,7 @@ export function createTower(run, hooks = {}, keep = 44) {
         }
         pend.on = false;
       } else if (!pend.on) continue;
-      else if (e.e === 'perfect') { if (hooks.onPerfect) hooks.onPerfect(pend.floor); }
+      else if (e.e === 'perfect') { if (e.gold) pend.g = 1; if (hooks.onPerfect) hooks.onPerfect(pend.floor); }
       else if (e.e === 'cut') {
         // the overhang: the part of the dropped slab past the top slab's edge, on the side it hangs
         const r = pend.r, s = e.side;

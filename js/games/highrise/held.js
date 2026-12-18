@@ -18,14 +18,20 @@ import { createRun, tap, hold, isOver, resultOf, stepTo } from './engine.js';
 import { judgeRun, isHold, replay, unpackTaps } from './replay.js';
 import { clockProblem, CLOCK } from './proof.js';
 import { featsOf } from './logic.js';
-import { RULE_SETS, RULES_DEFAULT, RULES_LEGACY, TICK_HZ, ruleSet, runTicksMax } from './rules.js';
+import { RULE_SETS, RULES_LEGACY, TICK_HZ, TWISTS, ruleSet, twistOf, runTicksMax } from './rules.js';
+import { TWIST_DAY, dayTwist } from './logic.js';
 
 export const MODE = 'daily';
 const R = RULE_SETS[RULES_LEGACY], M = R.modes[MODE];   // (the holds: the same 3 + 3 on every row — tests/highrise-endless.test.mjs)
 /** ENDLESS (Dec 1) — THE DAY LINE: every try of a day is played on ONE rule set, by its DAY (A RUN KEEPS ITS OWN DAY) — from ENDLESS_DAY (the
  *  first 4 am New York after the ENDLESS deploy) the endless row, every day before it classic. PURE: the phone + the server read the same day. */
 export const ENDLESS_DAY = 'd20261203';
-export const dayRules = day => (typeof day === 'string' && /^d\d{8}$/.test(day) && day >= ENDLESS_DAY ? RULES_DEFAULT : RULES_LEGACY);
+/** FUN PASS A — THE DAY LINE (the owner: "the daily's twists start Mon Dec 21, 4 am New York"): from TWIST_DAY every day plays ONE TWIST — THE DAY
+ *  picks it (dayTwist: never the same twist two days running) — on its twist's row (THE COMEBACK included: the daily's comeback starts with its
+ *  twists — one rule set a day); the days before it keep the endless row to the tick (A RUN KEEPS ITS OWN DAY). */
+export { TWIST_DAY, dayTwist };   // (logic.js — light: core/match-report.js reads the day's twist too)
+const dayOk = day => typeof day === 'string' && /^d\d{8}$/.test(day);
+export const dayRules = day => (!dayOk(day) || day < ENDLESS_DAY ? RULES_LEGACY : day < TWIST_DAY ? 'endless' : TWISTS[dayTwist(day)]);
 const rowOf = rs => ruleSet(rs) || R;
 /** the most PLAY a run on `rs` can hold (ticks): classic's 5:00 cap — an endless row has none: the longest a run on it can last (THE CEILING) */
 const playMax = rs => { const X = rowOf(rs), c = X.modes[MODE].capTicks; return c != null ? c : runTicksMax(X); };
@@ -254,7 +260,8 @@ export function judgeHeld({ seed, record, nodes, review = null, rules = RULES_LE
   if (L.why) return bad(L.why);
   const v = judgeRun({ seed: String(seed), mode: MODE, taps: L.events, rules });   // (ENDLESS: the DAY's rule set — dayRules)
   if (!v.ok) return bad(v.why);
-  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(L.cut ? { cut: 1 } : {}), ...(review ? review(v, L.events) : {}) };
+  // (FUN PASS A: a twisted day's run names its twist — `tw`: never on TALLEST TOWER — core/match-report.js#dailyRun)
+  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(twistOf(rules) ? { tw: twistOf(rules) } : {}), ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(L.cut ? { cut: 1 } : {}), ...(review ? review(v, L.events) : {}) };
 }
 
 /**

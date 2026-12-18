@@ -25,7 +25,8 @@ import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
 import { placeLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
-import { END_WORDS } from './logic.js';
+import { END_WORDS, dayTwist, twistName } from './logic.js';
+import { twistOf } from './rules.js';
 import { createProofWriter } from '../kit/proof-writer.js';
 import { TICK_HZ } from './tuning.js';
 import { HOLDS, hrFloors, hrPerfects, markToken, CHUNKS_MAX, CHUNK_CHARS } from './held.js';
@@ -66,7 +67,7 @@ export function createApiJudge() {
 export function createView() {
   let host = null, ctx = null, S = null, gone = false, wanted = false, offToday = null;
   const wantId = `${WANT}#${++views}`;
-  let leg = null;        // the leg in play: { path, T, base (the log's taps before it), go, left, day }
+  let leg = null, legRs = '';   // (FUN PASS A: the run's own row — the server's word: the end card names its twist)        // the leg in play: { path, T, base (the log's taps before it), go, left, day }
   let state = 'idle';    // 'idle' (the welcome) · 'starting' · 'count' (the 3 · 2 · 1) · 'live' · 'held' · 'ending' · 'done'
   let W = null, lastChunk = Promise.resolve(), countEl = null, countRaf = 0, card = null, holdEl = null, resuming = false;
   let roomHeld = false;  // (THE ROOM WINS held the run: unmount never ends it — the free hold is the server's)
@@ -135,9 +136,14 @@ export function createView() {
     const events = [...(run.ev || []), ...(run.leg > 0 ? [run.room ? { k: 'hold', t: run.t, r: 1 } : { k: 'hold', t: run.t }] : [])];
     // (the answer landed while the page is hidden: the run is held the moment the stage has adopted it — never live unseen)
     if (document.visibilityState === 'hidden') setTimeout(() => away('hidden'), 0);
-    return { mode: 'daily', seed: run.seed, rules: run.rs, t0: perfOf(run.go - T2ms(run.t)), events };   // (ENDLESS: the DAY's rule set — the server's word, held.js#dayRules)
+    // (FUN PASS A — THE START MESSAGE: a twisted day's FIRST start on this phone shows DAILY TWIST at the top through the 3 · 2 · 1 — once a day, never
+    //  on a resume (the same one shot), never a second time (`hr:tw:<day>`))
+    legRs = run.rs; const card = twistOf(run.rs) && !(run.leg > 0) && !cardSeen(r.day) ? 'daily' : '';
+    return { mode: 'daily', seed: run.seed, rules: run.rs, t0: perfOf(run.go - T2ms(run.t)), events, ...(card ? { card } : {}) };   // (ENDLESS: the DAY's rule set — the server's word, held.js#dayRules)
   }
   const T2ms = t => (t * 1000) / TICK_HZ;
+  /** FUN PASS A: has this phone shown today's DAILY TWIST card? (asked once a start: the first asks it, marks it) */
+  function cardSeen(day) { const k = `hr:tw:${day || ''}`; try { if (localStorage.getItem(k)) return true; localStorage.setItem(k, '1'); } catch { /* a blocked store: shown each first start */ } return false; }
 
   // ---- THE HELD RUN
   /** THE HOLD MARK (THE SECURITY PASS): the moment the run is held, on the leg's own clock (its LOCAL tick — 0 in the 3 · 2 · 1; never before
@@ -210,6 +216,7 @@ export function createView() {
     if (S) S.hold(true);
     cancelAnimationFrame(countRaf); if (countEl) countEl.textContent = ''; holdNote('');
     const C = cardShell('');
+    { const tn = twistName(twistOf(legRs)) || twistName(dayTwist(r && r.day)); C.kick.textContent = tn ? `HIGH RISE · ${tn}` : 'HIGH RISE · ONE SHOT'; }   // (FUN PASS A: a twisted day's card names its twist)
     const score = r && r.score != null ? r.score : null, f = score != null ? hrFloors(score) : 0;
     C.big.textContent = floorsOf(f);
     C.el.dataset.floors = String(f); C.el.dataset.perfects = String(score != null ? hrPerfects(score) : 0); if (why) C.el.dataset.ended = why;

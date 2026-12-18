@@ -6,7 +6,7 @@
 // ONE take a sound (S3 — the owner's picks are final: ALL A; S2's B takes + this phone's `hi:play:snd:<id>` picks left the game).
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadOf, leadIn, LEAD_AT, LEAD_MAX, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, SOUND_FILES, VOICES, DROP_VARY, OLD_GROW_KEY, admitSlot, cuesOf } from './sounds.js';
+import { SOUNDS, SOUND_FILES, FUN_SOUNDS, VOICES, DROP_VARY, OLD_GROW_KEY, admitSlot, cuesOf } from './sounds.js';
 export { SOUNDS, cuesOf };
 
 const DIR = new URL('../../../audio/highrise/', import.meta.url);
@@ -16,7 +16,7 @@ export const HI_SFX_REV = 3;   // (bump when a sound file is replaced — 2: the
 // sound stays ON its tap. Measured once a buffer, when its decode lands (THE AUDIO FIXES, Nov 25: the ONE helper — audio/sfx-kit.js#leadIn,
 // JAYWALK's sounds use it too; a play only reads the remembered number).
 export { leadOf, LEAD_AT, LEAD_MAX };
-const BY = Object.fromEntries(SOUNDS.map(s => [s.id, s]));
+const BY = Object.fromEntries([...SOUNDS, ...FUN_SOUNDS].map(s => [s.id, s]));   // (FUN PASS A: + the four lazy ones — sounds.js#FUN_SOUNDS)
 export const LIMITER = Object.freeze({ threshold: -8, knee: 6, ratio: 8, attack: 0.002, release: 0.16 });
 export const TRIM = 0.8;       // (takes the compressor's own make-up gain back out: a lone sound plays at its level)
 
@@ -90,6 +90,14 @@ export function fetchSounds(files = runFiles()) {
     bytes.set(f, p);
   }
   if (!hooked) { hooked = true; try { onUnlock(() => { decode(); }); } catch { /* no engine */ } }
+}
+/** FUN PASS A — THE LAZY FOUR (sounds.js#FUN_SOUNDS): fetched on demand (a twisted run's adopt · a run's first landing), decoded as they land
+ *  once the engine is unlocked — never in the default list (the preload + START's wait never carry them) */
+export function fetchFun(files) {
+  const want = (files || []).filter(f => !bytes.has(f));
+  if (!want.length) return;
+  fetchSounds(want);
+  Promise.all(want.map(f => bytes.get(f))).then(() => { try { if (isUnlocked()) decode(); } catch { /* at the unlock */ } }, () => {});
 }
 /** decode what was fetched, once for the live context (the unlock, or a call after it) → a promise */
 export function decode() {

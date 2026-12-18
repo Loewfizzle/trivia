@@ -61,7 +61,7 @@ test('NOTHING CHANGED IN PLAY: the same tap logs → the same floors, ticks, cau
 
 test('THE TABLE: every rule number in ONE row — "classic" = S1 / S2\'s numbers, to the unit; tuning.js only NAMES that row (never a second copy); the engine + the judge hold no rule number of their own', () => {
   const C = RULE_SETS.classic;
-  assert.deepEqual(Object.keys(RULE_SETS), ['classic', 'endless'], 'classic + ENDLESS (Dec 1)'); assert.equal(RULES_DEFAULT, 'endless'); assert.equal(RULES_LEGACY, 'classic');
+  assert.deepEqual(Object.keys(RULE_SETS), ['classic', 'endless', 'comeback', 'tw-gold', 'tw-wide', 'tw-night'], 'classic + ENDLESS (Dec 1) + FUN PASS A (Dec 17): THE COMEBACK + the three twists'); assert.equal(RULES_DEFAULT, 'comeback'); assert.equal(RULES_LEGACY, 'classic');
   assert.deepEqual({ ...C, sweep: C.sweep.map(k => [...k]), tight: { ...C.tight }, modes: JSON.parse(JSON.stringify(C.modes)) }, {
     id: 'classic', start: 10000, perfect: 500, grow: 400, growStreak: 6, thin: 500, travel: 15000, fuseSweeps: 2, beat: 12,
     sweep: [[1, 140], [120, 84]], wobble: 3, tight: { from: 200, every: 10, by: 3, min: 24 },
@@ -109,12 +109,12 @@ test('EVERY RUN RECORDS ITS RULE SET; THE JUDGE CHECKS IT + REFUSES AN UNKNOWN O
   // A MATCH = ONE rule set: THE FIRST GO's; a node that names another is refused (the others are judged as ever)
   const nodes = { u1: { go: GO + 40, c, rs: 'classic' }, u2: { go: GO, c }, u3: { go: GO + 90, c, rs: 'turbo' } };
   // (ENDLESS: a first GO that names none YET = RULES_DEFAULT — FREEFALL's race fix; every phone since S4B names its set right behind its GO)
-  assert.equal(matchRules(nodes), 'endless', 'the first GO\'s player named none (yet): the default'); assert.equal(matchRules({}), 'endless');
+  assert.equal(matchRules(nodes), RULES_DEFAULT, 'the first GO\'s player named none (yet): the default'); assert.equal(matchRules({}), RULES_DEFAULT);
   assert.equal(matchRules({ ...nodes, u2: { ...nodes.u2, rs: 'classic' } }), 'classic', 'a first GO that names classic, nobody naming endless: a classic match (an all-old room)');
   assert.equal(matchRules({ ...nodes, u2: { ...nodes.u2, rs: 'classic' }, u4: { go: GO + 50, rs: 'endless' } }), 'endless', 'THE REVIEW: an old phone GOing first never voids the new phones — any node naming endless makes the match endless (the old node is the one refused)');
   // THE CLOSE's REVIEW: a set NOBODY KNOWS is never the match's — the first GO's player naming "zz" voided EVERYONE's tower (a draw at
   // will). The match stays classic; the one refused is the player who named it. Two GOs in one millisecond: the lowest uid's.
-  for (const bad of ['x1', 'zz', 'constructor', '', 7]) assert.equal(matchRules({ a: { go: 5, rs: bad }, b: { go: 9, rs: 'classic' } }), 'endless', `an unknown set is never the match's: ${JSON.stringify(bad)}`);
+  for (const bad of ['x1', 'zz', 'constructor', '', 7]) assert.equal(matchRules({ a: { go: 5, rs: bad }, b: { go: 9, rs: 'classic' } }), RULES_DEFAULT, `an unknown set is never the match's: ${JSON.stringify(bad)}`);
   assert.equal(matchRules({ b: { go: 5, rs: 'zz' }, a: { go: 5, rs: 'classic' } }), 'classic'); assert.equal(matchRules({ a: { go: 5, rs: 'classic' }, b: { go: 5, rs: 'zz' } }), 'classic');
   assert.ok(read('js/games/highrise/proof.js').includes('(first === null || u < first)'), 'a tied first GO: the LOWEST uid — never the order the keys came in');
   const grief = { u1: { go: GO, c, rs: 'zz' }, u2: { go: GO + 40, c, rs: 'endless' }, u3: { go: GO + 90, c } };

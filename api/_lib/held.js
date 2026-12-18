@@ -62,7 +62,8 @@ export async function heldRelease(id, now = Date.now()) {
     catch (e) { await ref(`ffheld/${id}`).update({ st: null, bt: null }).catch(() => {}); throw e; }
   }
   let res = null;
-  const tx = await ref(`pstats/${h.pid}`).transaction(cur => { res = releaseStep(cur, { id, b: h.bd || BOARD, v: h.bv || h.f, a: h.f, solo: !!h.so, ft: h.ff, gid: h.g || 'freefall', at: h.at }, now, { founderOpen: fo }); return res.skip ? undefined : res.next; });
+  // (FUN PASS A: a held TWISTED run — `tw` — names no board + no card: a RELEASE writes none, never FREEFALL's fallback)
+  const tx = await ref(`pstats/${h.pid}`).transaction(cur => { res = releaseStep(cur, { id, b: h.tw ? '' : h.bd || BOARD, v: h.bv || h.f, a: h.f, solo: !!h.so, ft: h.tw ? '' : h.ff, gid: h.g || 'freefall', at: h.at }, now, { founderOpen: fo }); return res.skip ? undefined : res.next; });
   let all = false;
   if (res && !res.skip) {
     const played = playCount(tx.snapshot.val());

@@ -9,7 +9,7 @@
 import { judgeRun, unpackTaps } from './replay.js';
 import { TICK_HZ } from './tuning.js';
 import { seedOf, firstGo } from './logic.js';
-import { RULES_DEFAULT, RULES_LEGACY, ruleSet } from './rules.js';
+import { RULES_DEFAULT, RULES_LEGACY, TWISTS, ruleSet } from './rules.js';
 import { overChunkCeiling } from '../../core/proof.js';
 /** THE FIX PASS — S3 a: the most chunks a second this game's writer can send (a match: each tap within view.js#FLUSH_MATCH_MS = 150, stop-and-wait) */
 export const CHUNKS_PER_SEC = 7;
@@ -114,15 +114,43 @@ export function judgeNode({ seed, mode = 'solo', node, mirror = false, rules = n
   const j = judgeRun({ seed, mode, taps, rules: rs });
   return j.ok && cut ? { ...j, cut } : j;
 }
-/** S4B — a MATCH's rule set = THE FIRST GO's (none YET = RULES_DEFAULT) — PURE: the phones, the host + the server agree. ENDLESS: ANY node
- *  naming RULES_DEFAULT = the match's (an old phone's GO first never voids the new ones). An unknown set is never it; a tie: the LOWEST uid. */
-export function matchRules(runs) {
+/** FUN PASS A — THE NEW ROWS a fresh match plays (THE COMEBACK's + the three twists': logic.js#matchRow) */
+export const CURRENT_ROWS = Object.freeze([RULES_DEFAULT, ...Object.values(TWISTS)]);
+/**
+ * S4B — a MATCH's rule set = THE FIRST GO's (none YET = `want` — RULES_DEFAULT, or the row the phone itself expects: logic.js#matchRow) — PURE: the
+ * phones, the host + the server agree. ENDLESS: ANY node naming endless = the match's (an old phone's GO first never voids the new ones). An unknown
+ * set is never it; a tie: the LOWEST uid. FUN PASS A — THE NEW ROWS (comeback + the twists): any node naming one makes the match one of them — the row
+ * MOST nodes name (a griefer naming another row voids only himself while the honest phones are the more); a tie → the one THE EARLIEST GO names (its
+ * lowest uid). Every honest phone of a match names the SAME row (the host's NORMAL / TWIST MODE + the match id — logic.js#matchRow).
+ */
+export function matchRules(runs, want = RULES_DEFAULT) {
   const g0 = firstGo(runs);
-  if (!(g0 > 0)) return RULES_DEFAULT;
+  if (!(g0 > 0)) return want;
   let first = null, any = false;
-  for (const u of Object.keys(runs || {})) { const n = runs[u]; if (n && n.rs === RULES_DEFAULT) any = true; if (n && Number(n.go) === g0 && (first === null || u < first)) first = u; }
+  const n = new Map(), at = new Map();
+  for (const u of Object.keys(runs || {})) {
+    const x = runs[u];
+    if (!x) continue;
+    if (x.rs === 'endless') any = true;
+    if (Number(x.go) === g0 && (first === null || u < first)) first = u;
+    if (CURRENT_ROWS.includes(x.rs)) {
+      n.set(x.rs, (n.get(x.rs) || 0) + 1);
+      const go = Number(x.go) > 0 ? Number(x.go) : Infinity, b = at.get(x.rs);
+      if (!b || go < b.go || (go === b.go && u < b.u)) at.set(x.rs, { go, u });
+    }
+  }
+  if (n.size) {
+    let best = null;
+    for (const [rs, k] of n) {
+      if (!best) { best = rs; continue; }
+      const kb = n.get(best), a = at.get(rs), b = at.get(best);
+      if (k > kb || (k === kb && (a.go < b.go || (a.go === b.go && a.u < b.u)))) best = rs;
+    }
+    return best;
+  }
+  if (any) return 'endless';
   const rs = first === null ? null : runs[first].rs;
-  return !any && rs != null && ruleSet(rs) ? rs : RULES_DEFAULT;
+  return rs != null && ruleSet(rs) ? rs : want;
 }
 /** a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER GO */
 export const judgeSolo = ({ code, matchId, node, mirror = false } = {}) => (node && Number(node.go) > 0

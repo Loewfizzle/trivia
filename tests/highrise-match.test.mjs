@@ -361,5 +361,5 @@ test('THE PROOF PASS — "YOUR OWN PHONE MISSED THE GO" (REVIEW FIX A left it he
   assert.ok(v.includes("if (missed && proven && !wroteE) { wroteE = true; spent = true; W.end({ f: 0, t: 0, w: 'slow' }); }"), 'its end is signalled (a GO of its own may be there): the room does not wait 18 s');
   assert.ok(v.includes('if (outRes || !climbs(g)) afterOut(g, runs, rows);') && v.includes('const climbs = g => mine(g) && !missed && !dup();') && v.includes('me = climbs(g) ? S.me(meRec) : null'), 'the watcher\'s view + rows from then on');
   // a rejoin WITH taps of its own, or before the fuse: plays on as before
-  assert.ok(v.includes("} else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : RULES_DEFAULT });"));
+  assert.ok(v.includes("} else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : rsMine });"));
 });

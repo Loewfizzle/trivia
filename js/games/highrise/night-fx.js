@@ -23,7 +23,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 export const GLASS_F = /* glsl */`
-uniform float uBloom, uTopY, uFadeH, uEnvOn, uEnvRot, uEnvFlip, uDay, uEnvDOn, uEnvDFlip;
+uniform float uBloom, uTopY, uFadeH, uEnvOn, uEnvRot, uEnvFlip, uDay, uEnvDOn, uEnvDFlip, uNight, uNightH, uTime;
 uniform sampler2D uEnv, uEnvD;
 uniform vec3 uSun, uHaze;
 varying vec3 vLocal, vHalf, vNl, vNw, vWorld, vColor;
@@ -80,9 +80,26 @@ void main() {
     vec3 env = uDay < 0.999 ? min(envAt(uEnv, R, uEnvFlip), vec3(2.2)) : vec3(0.0);
     vec3 refl = mix(env, vColor * dot(env, vec3(0.3, 0.6, 0.1)) * 1.7, 0.5) * uEnvOn * (top > 0.5 ? 0.2 : 0.13) * (0.5 + 2.0 * fres);
     vec3 hot = mix(vColor, vec3(1.0), 0.4);
+    // FUN PASS A — GOLD FLOORS: a gold slab (kind's fraction .25 — night.js) is POLISHED METAL, never glass — an opaque warm body under the same
+    // light, a slow GLINT sweeping across it, white-gold edges (real metal reads by its contrast + its moving light, never a flat yellow)
+    float goldK = step(abs(fract(kind) - 0.25), 0.05);
+    float sw = fract((vWorld.x - vWorld.z) * 0.85 + vWorld.y * 0.4 - uTime * 0.35);
+    float glint = goldK * smoothstep(0.0, 0.05, sw) * (1.0 - smoothstep(0.05, 0.18, sw));
+    if (goldK > 0.5) {
+      // (a sliding gold slab: the same metal — never the glass's fill, which washed it to a flat yellow)
+      body = vColor * (0.16 + 0.9 * lit * grad * grad) + vec3(1.0, 0.92, 0.7) * glint * 1.1 + vec3(1.0, 0.8, 0.45) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.35;
+      refl = vColor * dot(env, vec3(0.3, 0.6, 0.1)) * uEnvOn * (0.25 + 1.4 * fres);
+      hot = mix(vColor, vec3(1.0), 0.72);
+    }
     vec3 edge = (hot * line * 1.7 + vColor * halo * 0.7) * vFx.x;
     vec3 flash = vec3(vFx.y) * (0.3 + 0.7 * max(line, halo));
-    if (uBloom > 0.5) { col = (edge * 0.9 + flash) * mix(0.35, 1.0, dim) * (1.0 - uDay); }
+    // FUN PASS A — NIGHT SHIFT: the tower goes DARK — every glass body near black, its edges lit only on the last few floors (topK — uNightH under
+    // the top), YOUR slab (a slider) as ever; by day the same fall reads as A STORM (below)
+    float sl = step(1.5, kind);
+    float topK = clamp(1.0 - (uTopY - vWorld.y) / uNightH, 0.0, 1.0);
+    float nk = uNight * (1.0 - sl);
+    body *= 1.0 - 0.92 * nk; refl *= 1.0 - 0.9 * nk; edge *= mix(1.0, topK * topK, nk); flash *= mix(1.0, topK, nk);
+    if (uBloom > 0.5) { col = (edge * 0.9 + flash + vColor * glint * 0.7) * mix(0.35, 1.0, dim) * (1.0 - uDay); }
     else { col = (body + refl) * dim + edge * mix(0.4, 1.0, dim) + flash; alpha = vFx.z * mix(0.9, 1.0, max(line, top * 0.5)); }
     if (uDay > 0.001 && uBloom < 0.5) {
       // ---- THE DAY LOOK: FROSTED GLASS + POLISHED CHROME RIMS, lit by ONE sun (behind, on the left) + the sky. A milky body, the
@@ -97,6 +114,7 @@ void main() {
       // (THE SLIDING SLAB: its colour at full strength — night.js hands it the band's ACCENT: the clearest thing on a sunlit screen)
       vec3 strong = vColor * (top > 0.5 ? 1.0 : 0.72) + vec3(0.03);
       milk = mix(milk, strong, slider);
+      milk = mix(milk, vColor * 1.06, goldK);   // (FUN PASS A — GOLD FLOORS by day: polished gold, not frosted glass)
       // the sky's fill (cool on a face turned from the sun) + the sun
       vec3 amb = mix(vec3(0.2, 0.27, 0.46), vec3(0.42, 0.46, 0.52), N.y * 0.5 + 0.5);
       vec3 light = amb * (1.0 - 0.24 * shadeSide) + vec3(1.0, 0.95, 0.86) * (0.74 * ndl);
@@ -119,6 +137,8 @@ void main() {
       float rim = 1.0 - smoothstep(lw - aa, lw + aa, e);
       float inner = (1.0 - smoothstep(lw * 3.0 - aa, lw * 3.0 + aa, e)) * (1.0 - rim);
       vec3 chrome = mix(vec3(0.62, 0.7, 0.84), vec3(1.0), clamp(0.3 + 0.95 * ndl + 0.35 * top, 0.0, 1.0)) * (0.92 + 0.16 * vFx.x);
+      chrome = mix(chrome, vec3(1.0, 0.86, 0.45) * (0.9 + 0.3 * ndl), goldK);
+      dcol += vec3(1.0, 0.95, 0.8) * glint * 0.7;
       dcol = mix(dcol, dcol * mix(0.52, 0.5, slider), inner * 0.8);
       // (the sliding slab's EDGE GLOW: its faces lift to white toward the rim)
       dcol = mix(dcol, vec3(1.0), slider * 0.5 * exp(-e / 0.04));
@@ -126,6 +146,9 @@ void main() {
       // a landing's flare + a PERFECT's flash: gold-white by day
       dcol = mix(dcol, vec3(1.0, 0.94, 0.72) * 1.08, clamp(vFx.y * (0.4 + 0.5 * max(rim, halo)), 0.0, 1.0));
       dcol = mix(dcol, uHaze, (1.0 - fall) * 0.36 * (1.0 - slider));
+      // FUN PASS A — NIGHT SHIFT by day = A STORM (never black at noon): the tower in the storm's shadow, its last floors' rims still catching the
+      // light (topK), your slab bright as ever
+      dcol *= mix(1.0, mix(0.26, 1.0, topK * topK), uNight * (1.0 - slider));
       col = mix(col, dcol, uDay); alpha = mix(alpha, vFx.z, uDay);
     }
   }
@@ -140,7 +163,7 @@ varying vec2 vS;
 void main() { vS = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.9999, 1.0); }`;
 export const PLATE_F = /* glsl */`
 uniform sampler2D tA, tB, tC, tD;   // (tA · tB = the NIGHT look's two plates, tC · tD = the DAY look's — a look switch cross-fades the pairs by uDay)
-uniform float uMix, uHaveA, uHaveB, uHaveC, uHaveD, uDriftA, uDriftB, uDim, uFlipA, uFlipB, uFlipC, uFlipD, uDay, uSpace, uTime, uAspect;
+uniform float uMix, uHaveA, uHaveB, uHaveC, uHaveD, uDriftA, uDriftB, uDim, uFlipA, uFlipB, uFlipC, uFlipD, uDay, uSpace, uTime, uAspect, uNight;
 uniform vec2 uFit;
 varying vec2 vS;
 // (no picture yet: a plain night sky — dark navy up top, a violet glow low; by day a clear blue one)
@@ -175,6 +198,8 @@ void main() {
   vec3 n = uDay < 0.999 ? mix(plate(tA, uHaveA, uDriftA, uFlipA, 0.0), plate(tB, uHaveB, uDriftB, uFlipB, 0.0), uMix) * uDim : vec3(0.0);
   vec3 d = uDay > 0.001 ? mix(plate(tC, uHaveC, uDriftA, uFlipC, 1.0), plate(tD, uHaveD, uDriftB, uFlipD, 1.0), uMix) : vec3(0.0);
   vec3 c = mix(n, d, uDay);
+  // FUN PASS A — NIGHT SHIFT: the night sky near black · by day A STORM: the sky dimmed to a slate blue-grey (never black at noon)
+  if (uNight > 0.001) { float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, mix(c * 0.16, vec3(l) * vec3(0.62, 0.68, 0.82) * 0.78, uDay), uNight); }
   if (uSpace > 0.001) c += space() * uSpace;
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>

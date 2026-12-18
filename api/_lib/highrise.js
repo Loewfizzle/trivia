@@ -3,7 +3,7 @@
 // (js/games/highrise/…): the judge's replay IS the phone's run. S4A: WIRED into /api/report (the solo run's proof node; the match's half
 // ready for S4B) — behind THE SWITCH (HIGHRISE_COUNTS, below: OFF until go-live — judged, never awarded).
 import { judgeRun as judge, unpackTaps } from '../../js/games/highrise/replay.js';
-import { featsOf, matchStart, seedOf } from '../../js/games/highrise/logic.js';
+import { featsOf, matchStart, seedOf, twistOf } from '../../js/games/highrise/logic.js';
 import { judgeNode, judgeSolo, matchRules, tapsFromChunks, chunkTimes } from '../../js/games/highrise/proof.js';
 import { onTime, goOf } from '../../js/core/proof.js';
 import { dropsOf, holdStats, tooPerfect, HOLD_MIN_FLOORS } from '../../js/games/highrise/hold.js';
@@ -30,8 +30,10 @@ export function judgePacked(input) {
 }
 
 /** the result row a report will read (S2+): { f: floor, t: tick, w: cause, e: end, p: perfects, s: maxStreak, ft?: feats } — a refused run = no tower */
+// (FUN PASS A: a TWISTED run's row names its twist — `tw` (rules.js#twistOf of the row the judge replayed it on): core/match-report.js keeps it off
+//  TALLEST TOWER — the record, its week, THE AVERAGE, the height cards; the match's result + podium + XP as ever)
 export const serverRow = v => (v && v.ok
-  ? { f: v.floor, t: v.tick, w: v.cause, e: v.end, p: v.perfects, s: v.maxStreak, ...(featsOf(v) ? { ft: featsOf(v) } : {}) }
+  ? { f: v.floor, t: v.tick, w: v.cause, e: v.end, p: v.perfects, s: v.maxStreak, ...(twistOf(v.rules) ? { tw: twistOf(v.rules) } : {}), ...(featsOf(v) ? { ft: featsOf(v) } : {}) }
   : { f: 0, t: 0, w: '', e: -1, p: 0, s: 0, bad: String((v && v.why) || 'refused').slice(0, 24) });
 
 // ---- S4A — WIRED: /api/report judges a HIGH RISE run ONLY from its PROOF NODE (rooms/{CODE}/hr/{matchId}/{uid} — js/games/highrise/proof.js:

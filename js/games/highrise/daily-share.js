@@ -10,7 +10,7 @@
 import { RHYTHM, OWN, shareFrame, shareFoot, paintName, paintBig, paintStat, prepShare, base64Of } from '../../daily/share.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
-import { END_WORDS } from './logic.js';
+import { END_WORDS, dayTwist, twistName } from './logic.js';
 import { RULE_SETS } from './rules.js';
 import { nameInkOf } from '../../daily/ticket-art.js';   // (THE TICKET NAMES' LAST TWO, Dec 12: its OWN card's name in its ticket's ink — night bright, day darkened as far as its sky needs)
 
@@ -32,15 +32,17 @@ export function hrInputs(o = {}) {
   const arr = (a, lo, hi) => (Array.isArray(a) ? a.slice(0, F_MAX).map(v => num(v, lo, hi)) : []);
   const w = arr(o && o.w, 0, 1.5), x = arr(o && o.x, -3, 3), pf = Array.isArray(o && o.pf) ? o.pf.slice(0, F_MAX).map(v => (v ? 1 : 0)) : [];
   const n = Math.min(w.length, x.length);
-  return { f, p, w: w.slice(0, n), x: x.slice(0, n), pf: pf.slice(0, n), nb: !!(o && o.nb), chk: !!(o && o.chk), day: /^d\d{8}$/.test(String((o && o.day) || '')) ? String(o.day) : null,
+  return { f, p, w: w.slice(0, n), x: x.slice(0, n), pf: pf.slice(0, n), nb: !!(o && o.nb), chk: !!(o && o.chk), day: /^d\d{8}$/.test(String((o && o.day) || '')) ? String(o.day) : null, tw: twistName(o && o.tw) ? String(o.tw) : '',
     c: o && Object.prototype.hasOwnProperty.call(END_WORDS, o.c) ? o.c : null };
 }
 export const floorsLine = f => `${f} ${f === 1 ? 'FLOOR' : 'FLOORS'}`;
-export const statOf = I => (I.chk ? BEING_CHECKED : `ONE SHOT · ${I.p} ${I.p === 1 ? 'PERFECT' : 'PERFECTS'}`);
+/** FUN PASS A — a twisted day's name ('GOLD FLOORS') in place of ONE SHOT on the stat line, the plain line + the own card's tag ('' = a plain day) */
+export const twistOfDay = I => twistName(I && I.tw) || twistName(dayTwist(I && I.day));   // (the server's `tw` first — the day's own pick else)
+export const statOf = I => (I.chk ? BEING_CHECKED : `${twistOfDay(I) || 'ONE SHOT'} · ${I.p} ${I.p === 1 ? 'PERFECT' : 'PERFECTS'}`);
 /** THE BIG FIVE (share-today.js): the big result + ONE stat line */
 export const fiveLine = ({ inputs } = {}) => { const I = hrInputs(inputs); return { big: floorsLine(I.f), stat: statOf(I) }; };
 /** the plain line */
-export const shareLine = (inputs, site = 'neonspeakeasy.com') => { const I = hrInputs(inputs); return `HIGH RISE · ONE SHOT · ${floorsLine(I.f)} · ${I.chk ? `${BEING_CHECKED} · ` : ''}${site}`; };
+export const shareLine = (inputs, site = 'neonspeakeasy.com') => { const I = hrInputs(inputs); return `HIGH RISE · ${twistOfDay(I) || 'ONE SHOT'} · ${floorsLine(I.f)} · ${I.chk ? `${BEING_CHECKED} · ` : ''}${site}`; };
 
 /** PURE: THE TOWER's slabs in a box (cx = its centre line, bottom = its foot, h = its height) → [{ x, y, w, h, lit }] bottom-up */
 export function towerOf(inputs, { cx = 540, bottom = 0, h = 100, full = TOWER_W, max = SLAB_MAX } = {}) {
@@ -79,7 +81,7 @@ export async function renderShare({ inputs } = {}) {
   const S = await lazyImport(import('./share.js'), './share.js');
   const run = { floor: I.f, perfects: I.p, cause: I.c || '', made: I.c === 'made', mode: 'solo', name: '', pb: I.nb };   // (THE PERSONAL-BEST CARD: a NEW DAILY BEST = the gold + PERSONAL BEST · ENDLESS: the MOTHERSHIP's gold = a classic day's finish only — an endless day's card is its band's, solo's way)
   const hero = await S.loadHero(S.hiRunCard(run).hero);
-  const card = { ...S.hiRunCard(run), mode: I.chk ? BEING_CHECKED : DAILY_TAG };
+  const card = { ...S.hiRunCard(run), mode: I.chk ? BEING_CHECKED : twistOfDay(I) ? `DAILY · ${twistOfDay(I)}` : DAILY_TAG };
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
   const c = cv.getContext('2d');
   if (!c) return null;

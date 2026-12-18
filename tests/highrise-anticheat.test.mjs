@@ -11,7 +11,7 @@ import { HOLD, HOLD_MIN_FLOORS, dropsOf, holdStats, tooPerfect, holdWhy } from '
 import { COPY, copyScore, isCopy, laterOf } from '../js/games/highrise/copycat.js';
 import { BOTS, gaussBot } from '../js/games/highrise/bot.js';
 import { SIM } from '../js/games/highrise/matchsim.js';
-import { packFrom, clockProblem, judgeNode, chunkTimes, END_BURST_MS, CLOCK } from '../js/games/highrise/proof.js';
+import { packFrom, clockProblem, judgeNode, chunkTimes, END_BURST_MS, CLOCK, matchRules } from '../js/games/highrise/proof.js';
 import { seedOf, matchStart, towerScore, floorOf } from '../js/games/highrise/logic.js';
 import { scoreMatchNode } from '../js/games/highrise/director.js';
 import { judgeHeld, legEnd, markToken } from '../js/games/highrise/held.js';
@@ -20,6 +20,7 @@ import { highriseSolo, highriseMatch, holdFields } from '../api/_lib/highrise.js
 import { extractMatch, heldNode } from '../js/core/match-report.js';
 import { releaseStep } from '../js/core/progress.js';
 import { TICK_HZ } from '../js/games/highrise/tuning.js';
+import { RULES_DEFAULT } from '../js/games/highrise/rules.js';
 import { hrInputs, statOf, shareLine, fiveLine } from '../js/games/highrise/daily-share.js';
 import { ticketState, BEING_CHECKED, COUNTS_FROM_TOMORROW } from '../js/daily/today-logic.js';
 
@@ -115,7 +116,8 @@ test('THE COPYCAT: honest rooms of 8 on one tower are never a copy (every skill 
 
 test('THE COPYCAT in highriseMatch: the LATER node is refused `copy` — still PLAYED; the leader + the honest rival untouched; per shared drop (a leader\'s late burst never makes the LEADER the copy); an honest 8-bot match never trips copy or burst; the copy never wins, the leader does', () => {
   const gos = { a: GO + 1000, b: GO + 1100, c: GO + 1200 }, S = matchStart(CODE, 'mc', Object.fromEntries(Object.entries(gos).map(([u, g]) => [u, { go: g }])));
-  const A = playLog(S.seed, 'match', gaussBot({ sigmaMs: 20, seed: 'lead' })), B = playLog(S.seed, 'match', gaussBot({ sigmaMs: 34, seed: 'riv' }));
+  // (FUN PASS A: the bots play the row the match is judged on — nodes that name none = the match's own: RULES_DEFAULT, THE COMEBACK's)
+  const A = playLog(S.seed, 'match', gaussBot({ sigmaMs: 20, seed: 'lead' }), { rules: RULES_DEFAULT }), B = playLog(S.seed, 'match', gaussBot({ sigmaMs: 34, seed: 'riv' }), { rules: RULES_DEFAULT });
   assert.ok(A.floor >= 90 && B.floor < A.floor, `${A.floor} / ${B.floor}`);
   const nodes = { a: nodeOf(A.taps, gos.a, S.playAt), b: nodeOf(B.taps, gos.b, S.playAt), c: nodeOf(A.taps, gos.c, S.playAt, 900) };
   const J = highriseMatch({ code: CODE, matchId: 'mc', uids: ['a', 'b', 'c'], nodes });
@@ -123,15 +125,15 @@ test('THE COPYCAT in highriseMatch: the LATER node is refused `copy` — still P
   assert.ok(J.played.includes('c'), 'still PLAYED: the count + the winner\'s pay never shrink');
   const ex = extractMatch(J.game); assert.equal(ex.rows.a.win, true, 'the leader wins'); assert.equal(ex.rows.c.win, false); assert.deepEqual(ex.rejected.filter(x => x.uid === 'c').map(x => x.v), ['copy']);
   // WHO CAME LATER: the leader's last quarter 5 s late (a lost line's burst) — still not the copy
-  const d = dropsOf({ seed: S.seed, mode: 'match', taps: A.taps }), TA = chunkTimes(nodes.a.c), TC = chunkTimes(nodes.c.c), n = TA.length;
+  const d = dropsOf({ seed: S.seed, mode: 'match', taps: A.taps, rules: RULES_DEFAULT }), TA = chunkTimes(nodes.a.c), TC = chunkTimes(nodes.c.c), n = TA.length;
   assert.equal(laterOf(TA, TC, d, d), 'b'); assert.equal(laterOf(TA.map((x, i) => (i >= n - Math.floor(n / 4) ? { ...x, at: x.at + 5000 } : x)), TC, d, d), 'b');
   assert.equal(laterOf(TC, TA, d, d), 'a');
   // AN HONEST 8-BOT MATCH (three towers, every skill): nothing held, refused or cut — the rows = the host's podium rows
   for (const mid of ['h8a', 'h8b', 'h8c']) {
     const us = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'], sg = [...SIM_SIGMAS, 10], g8 = Object.fromEntries(us.map((u, i) => [u, GO + 100 * i])), S8 = matchStart(CODE, mid, Object.fromEntries(us.map(u => [u, { go: g8[u] }])));
-    const N8 = Object.fromEntries(us.map((u, i) => [u, nodeOf(playLog(S8.seed, 'match', gaussBot({ sigmaMs: sg[i], seed: `${mid}${u}` })).taps, g8[u], S8.playAt, 150 + 90 * i)]));
+    const N8 = Object.fromEntries(us.map((u, i) => [u, nodeOf(playLog(S8.seed, 'match', gaussBot({ sigmaMs: sg[i], seed: `${mid}${u}` }), { rules: RULES_DEFAULT }).taps, g8[u], S8.playAt, 150 + 90 * i)]));
     const J8 = highriseMatch({ code: CODE, matchId: mid, uids: us, nodes: N8 }), game = { mode: 'match', seed: S8.seed, playAt: S8.playAt, g0: S8.g0, participants: Object.fromEntries(us.map(u => [u, true])) };
-    for (const u of us) { const r = J8.game.results[u], host = scoreMatchNode(game, N8[u]); assert.ok(!r.bad && !r.hh && !r.cut, `${mid} ${u}: ${JSON.stringify(r)}`); assert.equal(r.f, host.f); assert.equal(r.p, host.p); assert.equal(r.t, host.t); }
+    for (const u of us) { const r = J8.game.results[u], host = scoreMatchNode(game, N8[u], matchRules(N8)); assert.ok(!r.bad && !r.hh && !r.cut, `${mid} ${u}: ${JSON.stringify(r)}`); assert.equal(r.f, host.f); assert.equal(r.p, host.p); assert.equal(r.t, host.t); }
     assert.deepEqual(extractMatch(J8.game).rejected, []); assert.equal(Object.values(extractMatch(J8.game).rows).filter(x => x.win).length, 1);
   }
 });
@@ -199,5 +201,5 @@ test('THE DAILY: a script\'s day is HELD (`hh` on the judge\'s answer, holds or 
 
 test('SERVER-SIDE: hold.js + copycat.js are in nobody\'s cartridge graph; the engine, the rules + the replay import nothing of them; the cartridge\'s proof.js did not grow', () => {
   for (const f of ['js/games/preload-graph.js', 'js/games/highrise/index.js', 'js/games/highrise/view.js', 'js/games/highrise/stage.js', 'js/games/highrise/engine.js', 'js/games/highrise/replay.js', 'js/games/highrise/rules.js', 'js/games/highrise/proof.js', 'js/games/highrise/director.js', 'js/games/highrise/held.js', 'js/games/highrise/daily-run.js']) assert.doesNotMatch(read(f), /highrise\/(hold|copycat)\.js|'\.\/(hold|copycat)\.js'/, f);
-  assert.ok(Buffer.byteLength(read('js/games/highrise/proof.js')) <= 9560, 'proof.js: ~9,553 bytes before this pass');
+  assert.ok(Buffer.byteLength(read('js/games/highrise/proof.js')) <= 10900, 'proof.js: ~9,553 bytes before this pass · FUN PASS A + THE NEW ROWS\' majority (matchRules — 10,825): never hold.js / copycat.js');
 });

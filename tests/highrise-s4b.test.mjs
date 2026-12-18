@@ -79,7 +79,7 @@ test('THE PRE-WARM: everything a run can need is fetched, built + uploaded BEHIN
   assert.ok(s.includes('if (FlyMod) needAll();'), 'the flyers\' sounds are decoded at the START touch (the audio\'s unlock)');
   // the trace's check: first-time work while a run is live
   assert.ok(s.includes("if (liveRun && (k === 'plate' || k === 'compile' || k === 'audio')) TR.setup(k === 'plate' ? SETUP.upload : k === 'compile' ? SETUP.compile : SETUP.decode, liveRun.floor);"));
-  assert.ok(s.includes('liveRun = run; };') && s.includes('shown = true; overAt = now; liveRun = null;'), 'live = from the first tap to the end card');
+  assert.ok(s.includes('liveRun = run; if (CARD && twistNow) hook.twist(CARD); };') && s.includes('shown = true; overAt = now; liveRun = null;'), 'live = from the first tap to the end card');
   const { createTrace, SETUP } = await import(new URL(`../${HI}trace.js`, import.meta.url));
   const T = createTrace(), L = createTrace({ lean: true });
   assert.equal(T.lines().pop(), 'SET-UP AFTER START: none');
@@ -114,8 +114,8 @@ test('WHAT REPAINTS IN PLAY — the fixes: an ended call writes nothing, the clo
 
 test('`?floor=N` counts toward NOTHING: the shortcut\'s perfects + streak are taken off what the announcer, the chime and the end card show; YOUR BEST is never set or compared', async () => {
   const s = read(`${HI}stage.js`);
-  assert.ok(s.includes('if (FROM) { climbBy(FROM, null); skipP = run.perfects; skipS = run.streak; }'));
-  assert.ok(s.includes('const st = e.streak - skipS;') && s.includes('if (st > streakTop) streakTop = st;') && s.includes("} else if (e.e === 'cut') { skipS = 0; }"), 'the announcer + the best streak count what was PLAYED; a cut ends the shortcut\'s streak too');
+  assert.ok(s.includes('if (FROM) { climbBy(FROM, THIN ? i => (i >= FROM - 16 ? 4 : 0) : null); skipP = run.perfects; skipS = run.streak; }'));
+  assert.ok(s.includes('const st = e.streak - skipS;') && s.includes('if (st > streakTop) streakTop = st;') && s.includes("} else if (e.e === 'cut') { skipS = 0; cbSaid = false; }"), 'the announcer + the best streak count what was PLAYED; a cut ends the shortcut\'s streak too');
   assert.ok(s.includes('perfects: live.perfects - skipP, streak: FROM ? streakTop : live.maxStreak });'));
   assert.ok(s.includes('if (!FROM && !matchOn && crossedBest(best, e.floor)) {') && s.includes('const gold = live && !FROM && !matchOn && best > 0 && run.floor <= best,') && s.includes('best = FROM || matchOn || !runsSetBest ? was : nextBest(was, live.floor);'), 'no gold line, no NEW BEST, nothing stored');
   // the chime climbs from its first step again (sounds.js#cuesOf's `skip`)
@@ -139,7 +139,7 @@ test('THE MATCH on the phone (view.js): GO is a TRANSACTION never applied locall
   assert.ok(/const NO_VIEW = \{ el: null, setRival\(\) \{\}, dimRivals\(\) \{\}, showRivals\(\) \{\},/.test(read('js/games/highrise/stage.js')), 'no WebGL: PLAY AGAIN never throws on a match handle');
   assert.ok(read('js/games/highrise/matchhud.js').includes('if ((key !== orderKey || more !== moreN) && !(heldAt && performance.now() - heldAt < 1500)) {'), 'NEVER RE-RENDER UNDER A FINGER: the altimeter\'s order waits while a row is pressed');
   assert.ok(v.includes("if (mine(g) && !goAsked && !haveGo && (g.phase === 'play' || (g.phase === 'count' && now >= g.playAt - GO_EARLY_MS))) askGoMatch();") && v.includes('export const GO_EARLY_MS = 1800;'), 'each phone writes its GO in the count\'s last 2 s (the rules\' window)');
-  assert.ok(v.includes("} else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : RULES_DEFAULT });") && v.includes("else S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules });"), 'a participant plays (a rejoin: their own taps so far); anyone else WATCHES');
+  assert.ok(v.includes("} else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : rsMine });") && v.includes("else S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules });"), 'a participant plays (a rejoin: their own taps so far); anyone else WATCHES');
   assert.ok(v.includes('flushMs: () => (isMatch ? FLUSH_MATCH_MS : CLOCK.flushMs),') && v.includes('export const FLUSH_MATCH_MS = 150;'), 'a rival\'s height is never a second old');
   assert.ok(v.includes("if (!isMatch && performance.now() - (globalThis.__nsAgainAt || -1e9) < 3000) park(S); else S.destroy();") && s.includes("if (t0 == null) { if (matchOn && !PAGE) return; begin(ts); return; }"));
   // the rivals: everyone's proof nodes through rivals.js; the calls through the match kit's announcer; Call the Winner = the kit's, `k` on your own node

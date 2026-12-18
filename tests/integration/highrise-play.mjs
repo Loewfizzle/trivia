@@ -143,6 +143,71 @@ async function lookOf(lk) {
   }
 }
 
+// ---- FUN PASS A (docs/games/passes/highrise-fun-a.md): THE START MESSAGE at every phone size + 1440 × 900 (each twist, both looks), THE COMEBACK's
+// flare (`&thin=1` → a streak of perfects → the 4th grows: the flare, the pulse up the edges, COMEBACK!), GOLD FLOORS (the gold slab sliding in, its
+// PERFECT, a gold floor in the tower), WIDE LOAD, NIGHT SHIFT — `--fun` (LOOKS=night,day · FUN_SIZES)
+async function fun() {
+  const start = async t => { const vp = t.p.viewport(); await tapAt(t, vp.width / 2, vp.height * 0.6); };
+  const cardUp = p => waitFor(p, '(() => { const e = document.querySelector(".hi-twist"); return !!e && !e.hidden && getComputedStyle(e).opacity > 0.95; })()', 5000);
+  const sizes = (process.env.FUN_SIZES || '375x667x2,390x844x3,402x874x3,430x932x3,1440x900x1').split(',').map(s => s.split('x').map(Number));
+  for (const lk of (process.env.LOOKS || 'night,day').split(',')) {
+    const L = lk === 'day' ? '-day' : '';
+    // THE START MESSAGE: each twist at each size (the daily's words; one match card at 390)
+    for (const tw of ['gold', 'wide', 'night']) for (const [w, h, dpr] of sizes) {
+      if (lk === 'day' && w !== 390 && w !== 375) continue;
+      const t = await open(w, h, dpr, `?seed=funcard&twist=${tw}&look=${lk}${w === 402 ? '&card=match' : ''}`);
+      await ready(t.p); await sleep(300); await start(t);
+      const up = await cardUp(t.p);
+      ok(up, `${tw} ${w}×${h} ${lk}: THE START MESSAGE is up`);
+      const box = await t.p.evaluate(() => { const r = document.querySelector('.hi-tw-in').getBoundingClientRect(), n = document.querySelector('.hi-tw-name').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, nw: n.width, nr: n.right, vw: innerWidth }; });
+      ok(box.l >= 0 && box.r <= box.vw && box.nr <= box.r - 8, `${tw} ${w}×${h}: the card + its name inside the screen (${JSON.stringify(box)})`);
+      await shot(t.p, `fun-card-${tw}-${w}x${h}${L}.png`);
+      ok(t.errs.length === 0, `${tw} ${w}×${h}: no page error (${t.errs.join(' | ')})`);
+      await t.close();
+    }
+    // THE COMEBACK: a THIN run, then perfects — the 4th in a row flares
+    {
+      const t = await open(390, 844, 3, `?seed=funcb&thin=1&look=${lk}`);
+      await ready(t.p); await sleep(300); await start(t);
+      await waitFor(t.p, 'window.__hiPlay.state().floor >= 24', 8000); await sleep(400);
+      await shot(t.p, `fun-thin${L}.png`);
+      let flared = false;
+      for (let i = 0; i < 8 && !flared; i++) {
+        await t.p.evaluate(() => window.__hiPlay.climb(1, () => 0));
+        flared = await waitFor(t.p, '(() => { const f = window.__hiPlay.fx(); return !!f && f.flare >= 0 && f.flare < 2000; })()', 300);
+      }
+      ok(flared, `${lk}: THE COMEBACK flares on a thin slab's 4th perfect in a row`);
+      await sleep(90); await shot(t.p, `fun-comeback-flare${L}.png`);
+      await sleep(260); await shot(t.p, `fun-comeback-pulse${L}.png`);
+      await sleep(900); await shot(t.p, `fun-comeback-after${L}.png`);
+      ok(t.errs.length === 0, `${lk} comeback: no page error (${t.errs.join(' | ')})`);
+      await t.close();
+    }
+    // GOLD FLOORS: the gold slab sliding in (floor 10), its PERFECT (GOLD!), the gold floor standing in the tower
+    {
+      const t = await open(390, 844, 3, `?seed=fungold&twist=gold&card=none&look=${lk}`);
+      await ready(t.p); await sleep(300);
+      await climb(t.p, 9, 'i => (i % 3 === 1 ? 3 : 0)');
+      if (await waitFor(t.p, '(() => { const m = window.__hiPlay.msToPerfect(); return m != null && m > 200 && m < 520; })()', 4000)) await shot(t.p, `fun-gold-slide${L}.png`);
+      await t.p.evaluate(() => window.__hiPlay.climb(1, () => 0)); await sleep(70); await shot(t.p, `fun-gold-perfect${L}.png`);
+      await climb(t.p, 4, 'i => (i % 2 ? 3 : 0)'); await sleep(500); await shot(t.p, `fun-gold-tower${L}.png`);
+      ok((await t.p.evaluate(() => window.__hiPlay.fx().tw)) === 'gold', `${lk}: the view plays GOLD FLOORS`);
+      ok(t.errs.length === 0, `${lk} gold: no page error (${t.errs.join(' | ')})`);
+      await t.close();
+    }
+    // WIDE LOAD + NIGHT SHIFT mid-run
+    for (const tw of ['wide', 'night']) {
+      const t = await open(390, 844, 3, `?seed=fun${tw}&twist=${tw}&card=none&look=${lk}`);
+      await ready(t.p); await sleep(300);
+      await climb(t.p, 14, 'i => (i % 4 === 3 ? 3 : 0)'); await sleep(1500);
+      if (await waitFor(t.p, '(() => { const m = window.__hiPlay.msToPerfect(); return m != null && m > 200 && m < 520; })()', 4000)) await shot(t.p, `fun-${tw}-run${L}.png`);
+      if (tw === 'night') ok((await t.p.evaluate(() => window.__hiPlay.fx().night)) > 0.99, `${lk}: NIGHT SHIFT is fully dark by floor 14`);
+      ok(t.errs.length === 0, `${lk} ${tw}: no page error (${t.errs.join(' | ')})`);
+      await t.close();
+    }
+  }
+}
+
 // ---- THE WHOLE CHECK
 async function main() {
   const t = await open(390, 844, 3);
@@ -1309,6 +1374,7 @@ async function wake() {
 }
 
 if (LOOK) await look();
+else if (argv.includes('--fun')) await fun();   // (FUN PASS A)
 else if (argv.includes('--wake')) await wake();
 else if (argv.includes('--ufo')) await ufoLook();
 else if (argv.includes('--flash')) await flashLook();

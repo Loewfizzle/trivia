@@ -79,7 +79,7 @@ export function copyOf(seed, sigma, j, tag, rules) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args = process.argv.slice(2), num = args.filter(a => /^\d+$/.test(a)).map(Number), n = num[0] || 500, RS = args.includes('--endless') ? 'endless' : undefined;
+  const args = process.argv.slice(2), num = args.filter(a => /^\d+$/.test(a)).map(Number), n = num[0] || 500, rsArg = args.find(a => a.startsWith('--rules=')), RS = rsArg ? rsArg.slice(8) : args.includes('--endless') ? 'endless' : undefined;   // (FUN PASS A: --rules=<row> — comeback · tw-gold · tw-wide · tw-night)
   if (args.includes('--copy')) {
     for (const [name, sg] of [['every skill', undefined], ['near-perfect clones', [9, 9, 10, 10, 9, 10, 9, 10]], ['good clones', [25, 25, 22, 22, 25, 22, 28, 25]], ['a σ 12 room', [12, 12, 12, 12, 12, 12, 12, 12]]]) { const o = copySweep(num[0] || 60, sg, `r${name[0]}`, RS); console.log(`HONEST ${name}: ${o.pairs} pairs · flagged ${o.flagged} · same cut in a row ≤ ${o.row} · within a tick in a row ≤ ${o.near} · shared ≤ ${p2(o.shared)} % (60+)`); }
     for (const j of [0, 1, 2]) for (const sg of [10, 15, 25]) { let long = 0, f = 0, fl = []; for (let i = 0; i < (num[0] || 60); i++) { const c = copyOf(`cp${i}`, sg, j, `L${i}`, RS); fl.push(c.C.length); if (c.C.length >= 60) { long++; if (isCopy(c.s)) f++; } } fl.sort((a, b) => a - b); console.log(`A COPY ± ${j} of a σ ${sg} leader: ${fl[fl.length >> 1]} floors (median) · 60+ floors: ${f} / ${long} flagged`); }

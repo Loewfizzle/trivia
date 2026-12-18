@@ -57,6 +57,7 @@ export function createRun({ seed, mode = 'solo', rules = RULES_LEGACY } = {}) {
     streak: 0, perfects: 0, maxStreak: 0, taps: 0,
     cause: '', end: -1,                     // out: 'miss' | 'thin' | 'slow' · the tick the run ended
     holds: 0, rh: 0,                        // (DAILY A — THE HELD RUN: the player's holds used · THE ROOM WINS' free holds used)
+    cbs: 0,                                 // (FUN PASS A — THE COMEBACK's grow-backs: a view's count, never a rule)
   };
 }
 export const isOver = run => run.st === 'out' || run.st === 'made' || run.st === 'cap';
@@ -66,11 +67,16 @@ function finish(run, st, cause, T, ev) {
   if (ev) ev.push(st === 'out' ? { e: 'out', cause, t: T } : { e: st, t: T });
 }
 
+/** FUN PASS A — GOLD FLOORS: is `floor`'s slab gold on row `R` (every `gold`-th; 0 = a row without them) */
+export const isGold = (R, floor) => R.gold > 0 && floor % R.gold === 0;
+/** FUN PASS A — THE COMEBACK: is the run's TOP slab under the row's thin line (its thinner side) — a row without one: never */
+export const isThin = run => run.R.cbLine > 0 && (run.x1 - run.x0 < run.z1 - run.z0 ? run.x1 - run.x0 : run.z1 - run.z0) < run.R.cbLine;
+
 /** the next slab enters (at run.s0) */
 function spawn(run, ev) {
   const floor = run.floor + 1;
   run.st = 'slide'; run.S = sweepTicks(run.h, floor, run.R); run.e = endOf(run.h, floor);
-  if (ev) ev.push({ e: 'spawn', floor, axis: axisOf(floor), from: run.e, S: run.S, t: run.s0 });
+  if (ev) ev.push(isGold(run.R, floor) ? { e: 'spawn', floor, axis: axisOf(floor), from: run.e, S: run.S, t: run.s0, gold: 1 } : { e: 'spawn', floor, axis: axisOf(floor), from: run.e, S: run.S, t: run.s0 });
 }
 
 /**
@@ -88,11 +94,15 @@ function drop(run, T, fuse, ev) {
   if (a <= R.perfect) {
     run.streak++; run.perfects++;
     if (run.streak > run.maxStreak) run.maxStreak = run.streak;
-    if (ev) ev.push({ e: 'perfect', floor, streak: run.streak, t: T });
-    if (run.streak > R.growStreak && size < R.start) {
+    // (FUN PASS A — THE COMEBACK: on a THIN top slab the streak's line is `cbStreak` · GOLD FLOORS: a gold slab landed perfect grows back at once —
+    //  ONE grow-back either way: the streak's, the comeback's and the gold's are one test, never two grows)
+    const thin = isThin(run), gold = isGold(R, floor), cb = thin && run.streak > R.cbStreak;
+    if (ev) ev.push(gold ? { e: 'perfect', floor, streak: run.streak, t: T, gold: 1 } : { e: 'perfect', floor, streak: run.streak, t: T });
+    if ((run.streak > R.growStreak || cb || gold) && size < R.start) {
       const g = R.start - size < R.grow ? R.start - size : R.grow, l = Math.floor(g / 2);
       nlo = lo - l; nhi = hi + (g - l);
-      if (ev) ev.push({ e: 'grow', floor, axis, by: g, t: T });
+      if (cb) run.cbs++;
+      if (ev) ev.push(cb || gold ? { e: 'grow', floor, axis, by: g, t: T, ...(cb ? { cb: 1 } : {}), ...(gold ? { gold: 1 } : {}) } : { e: 'grow', floor, axis, by: g, t: T });
     }
   } else {
     run.streak = 0;

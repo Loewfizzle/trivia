@@ -92,7 +92,7 @@ test('THE HOLD through the judge: a SOLO script run → `hh` on the server\'s ro
   // a FREEFALL held row is unchanged (its floors · bounces · best run · its own why)
   const ff = heldNode({ key: 'K', pid: 'p', name: 'X', r: { f: 120, b: 3, br: 50, ff: 'harbor', so: 1 }, gid: 'freefall', at: GO, now: GO });
   assert.deepEqual([ff.g, ff.bd, ff.b, ff.br], ['freefall', undefined, 3, 50]); assert.match(ff.why, /NO BOUNCE FOR 50 FLOORS/);
-  assert.match(read('api/_lib/held.js'), /b: h\.bd \|\| BOARD/, 'RELEASE writes the row\'s own board');
+  assert.match(read('api/_lib/held.js'), /b: h\.tw \? '' : h\.bd \|\| BOARD/, 'RELEASE writes the row\'s own board (FUN PASS A: a HIGH RISE twisted row — `tw` — none)');
   assert.match(read('js/admin/admin.js'), /JAYWALK \$\{x\.f\} LN/, '/admin names a JAYWALK row by its lanes + its waits');
 });
 

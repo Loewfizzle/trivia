@@ -13,7 +13,7 @@
 //   sparks, no trail. THE WARM FRAME: every program is built in one hidden frame before the first slab moves.
 import * as THREE from 'three';
 import { START, TRAVEL } from './tuning.js';
-import { slabInto } from './engine.js';
+import { slabInto, isGold } from './engine.js';
 import { CAM, camDist, SLAB_H } from './camera.js';
 import { plateMix, plateMixInto, plateDrift, slabColor, sliderColor, hazeInto, SLACK } from './bands.js';
 import { PH, EV } from './trace-ids.js';
@@ -60,6 +60,10 @@ const GOLD = F64([1, 0.78, 0.2]), BG = 0x0a0716;
 const DAY_SPARK = F64([1, 0.46, 0.03]), DAY_SPARK_HOT = F64([1, 0.76, 0.22]), DAY_RING = F64([1, 0.72, 0.16]), DAY_SPARK_SIZE = 1.7;
 const NO_UP = F64([1, 0, 1, 0]);
 const KIND = { slab: 0, slider: 2, tape: 3, trail: 4 };
+// FUN PASS A — GOLD FLOORS: a gold box = its kind + GOLD_K (the shader reads the fraction: polished metal, its glint) · its gold (sRGB → linear at
+// the view's start) · THE COMEBACK's FLARE: its mint light + how long the pulse runs up the edges · NIGHT SHIFT's lit band under the top (floors)
+const GOLD_K = 0.25, GOLD_SRGB = [1, 0.7, 0.16], GOLD_SL_SRGB = [1, 0.66, 0.12], MINT = F64([0.62, 1, 0.84]), FLARE_MS = 900, FLARE_REACH = 7;
+export const NIGHT_FLOORS = 3.4;
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 const LOOK_IDS = ['night', 'day'];
 
@@ -95,13 +99,15 @@ export function createNight(host, o = {}) {
   const NOSPARK = !!HERO && HERO.sparks === false;
   // the uniforms every material shares (one object each: a pass flips them once)
   const G = { uBloom: { value: 0 }, uTime: { value: 0 }, uTopY: { value: 0 }, uFadeH: { value: 3.5 }, uEnv: { value: null }, uEnvOn: { value: 0 }, uEnvFlip: { value: 0 }, uEnvD: { value: null }, uEnvDOn: { value: 0 }, uEnvDFlip: { value: 0 }, uEnvRot: { value: 0.18 }, uAspect: { value: 1 },
-    uDay: { value: dayK }, uSun: { value: new THREE.Vector3(SUN[0], SUN[1], SUN[2]).normalize() }, uHaze: { value: new THREE.Vector3(0.4, 0.65, 0.9) } };
+    uDay: { value: dayK }, uSun: { value: new THREE.Vector3(SUN[0], SUN[1], SUN[2]).normalize() }, uHaze: { value: new THREE.Vector3(0.4, 0.65, 0.9) },
+    // (FUN PASS A — NIGHT SHIFT: 0 … 1, eased in at the run's start — the glass + the plates; the lit band under the top = NIGHT_FLOORS floors)
+    uNight: { value: 0 }, uNightH: { value: NIGHT_FLOORS * H } };
   const made = [];   // (everything to dispose)
 
   // ---- THE PLATES: a screen-filling quad behind everything
   const blank = new THREE.DataTexture(new Uint8Array([10, 7, 22, 255]), 1, 1); blank.needsUpdate = true; made.push(blank);
   const plateU = { tA: { value: blank }, tB: { value: blank }, tC: { value: blank }, tD: { value: blank }, uMix: { value: 0 }, uHaveA: { value: 0 }, uHaveB: { value: 0 }, uHaveC: { value: 0 }, uHaveD: { value: 0 }, uDriftA: { value: 0 }, uDriftB: { value: 0 }, uFit: { value: new THREE.Vector2(1, 1) }, uDim: { value: 0.92 }, uFlipA: { value: 0 }, uFlipB: { value: 0 }, uFlipC: { value: 0 }, uFlipD: { value: 0 },
-    uDay: G.uDay, uSpace: { value: 0 }, uTime: G.uTime, uAspect: G.uAspect };
+    uDay: G.uDay, uSpace: { value: 0 }, uTime: G.uTime, uAspect: G.uAspect, uNight: G.uNight };
   const plateMat = new THREE.ShaderMaterial({ vertexShader: PLATE_V, fragmentShader: PLATE_F, uniforms: plateU, depthTest: false, depthWrite: false });
   const plateGeo = new THREE.PlaneGeometry(2, 2), plate = new THREE.Mesh(plateGeo, plateMat);
   plate.frustumCulled = false; plate.renderOrder = -100; scene.add(plate); made.push(plateMat, plateGeo);
@@ -191,7 +197,7 @@ export function createNight(host, o = {}) {
   const aColor = new THREE.InstancedBufferAttribute(new Float32Array(BOXES * 3), 3), aFx = new THREE.InstancedBufferAttribute(new Float32Array(BOXES * 4), 4), aUp = new THREE.InstancedBufferAttribute(new Float32Array(BOXES * 4), 4);
   aColor.setUsage(THREE.DynamicDrawUsage); aFx.setUsage(THREE.DynamicDrawUsage); aUp.setUsage(THREE.DynamicDrawUsage);
   boxGeo.setAttribute('aColor', aColor); boxGeo.setAttribute('aFx', aFx); boxGeo.setAttribute('aUp', aUp);
-  const glassMat = new THREE.ShaderMaterial({ vertexShader: GLASS_V, fragmentShader: GLASS_F, uniforms: { uBloom: G.uBloom, uTopY: G.uTopY, uFadeH: G.uFadeH, uEnv: G.uEnv, uEnvOn: G.uEnvOn, uEnvFlip: G.uEnvFlip, uEnvD: G.uEnvD, uEnvDOn: G.uEnvDOn, uEnvDFlip: G.uEnvDFlip, uEnvRot: G.uEnvRot, uDay: G.uDay, uSun: G.uSun, uHaze: G.uHaze }, transparent: true, depthWrite: true, extensions: { derivatives: true } });   // (derivatives: the edges' fwidth on a WebGL 1 phone — without it the whole tower failed to build there: the review)
+  const glassMat = new THREE.ShaderMaterial({ vertexShader: GLASS_V, fragmentShader: GLASS_F, uniforms: { uBloom: G.uBloom, uTopY: G.uTopY, uFadeH: G.uFadeH, uEnv: G.uEnv, uEnvOn: G.uEnvOn, uEnvFlip: G.uEnvFlip, uEnvD: G.uEnvD, uEnvDOn: G.uEnvDOn, uEnvDFlip: G.uEnvDFlip, uEnvRot: G.uEnvRot, uDay: G.uDay, uSun: G.uSun, uHaze: G.uHaze, uNight: G.uNight, uNightH: G.uNightH, uTime: G.uTime }, transparent: true, depthWrite: true, extensions: { derivatives: true } });   // (derivatives: the edges' fwidth on a WebGL 1 phone — without it the whole tower failed to build there: the review)
   const boxes = new THREE.InstancedMesh(boxGeo, glassMat, BOXES);
   boxes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); boxes.frustumCulled = false; boxes.count = 0; scene.add(boxes); made.push(boxGeo, glassMat);
   // THE BLOOM PASS's TWINS (S2 FIX — night-fx.js#createBloom "twins"): the same shader + the SAME uniforms, drawn only into the bloom's
@@ -317,6 +323,22 @@ export function createNight(host, o = {}) {
     const o = i * JN;
     jArg[o] = r.x0; jArg[o + 1] = r.x1; jArg[o + 2] = r.z0; jArg[o + 3] = r.z1; jArg[o + 4] = floor; jArg[o + 5] = reach; jArg[o + 6] = life; jArg[o + 7] = c[0]; jArg[o + 8] = c[1]; jArg[o + 9] = c[2]; jArg[o + 10] = k;
   }
+  /** FUN PASS A — THE COMEBACK's spark burst off the slab's four top corners (a job: the NEXT frame's), its count by tier — never past the pool */
+  const J_FLARE = 3, FLARE_SPARKS = [6, 10, 14];
+  function flareLater(r, floor) {
+    if (NOSPARK) return;
+    let i = jobSlot(J_FLARE), o = i * JN;
+    if (i < 0) { i = JQ; o = JQ * JN; }
+    jArg[o] = r.x0; jArg[o + 1] = r.x1; jArg[o + 2] = r.z0; jArg[o + 3] = r.z1; jArg[o + 4] = floor;
+    if (i === JQ) flareNow(o);
+  }
+  function flareNow(o) {
+    const x0 = jArg[o] * U, x1 = jArg[o + 1] * U, z0 = jArg[o + 2] * U, z1 = jArg[o + 3] * U, y = jArg[o + 4] * H, n = FLARE_SPARKS[tier] || 6, day = lookNow() === 'day';
+    for (let k = 0; k < 4; k++) {
+      const cx = k & 1 ? x1 : x0, cz = k & 2 ? z1 : z0, ox = k & 1 ? 1 : -1, oz = k & 2 ? 1 : -1;
+      for (let i = 0; i < n; i++) spark(cx, y, cz, ox * (0.2 + Math.random() * 0.7), 1.2 + Math.random() * 2.2, oz * (0.2 + Math.random() * 0.7), 0.4 + Math.random() * 0.45, (0.007 + Math.random() * 0.006) * (day ? DAY_SPARK_SIZE : 1), day ? (Math.random() < 0.5 ? DAY_SPARK_HOT : DAY_SPARK) : Math.random() < 0.45 ? HOT : MINT);
+    }
+  }
   function runJobs() {
     for (let i = 0; i < JQ; i++) {
       if (!jKind[i] || jDue[i] > frames) continue;
@@ -325,6 +347,7 @@ export function createNight(host, o = {}) {
       if (TRC) TRC.ev |= EV.deferred;
       if (kind === J_RING) { JR.x0 = jArg[o]; JR.x1 = jArg[o + 1]; JR.z0 = jArg[o + 2]; JR.z1 = jArg[o + 3]; JC[0] = jArg[o + 7]; JC[1] = jArg[o + 8]; JC[2] = jArg[o + 9]; ring(JR, jArg[o + 4], jArg[o + 5], jArg[o + 6], JC, jArg[o + 10]); }
       else if (kind === J_SPARKS) sparksNow(o);
+      else if (kind === J_FLARE) flareNow(o);
     }
   }
 
@@ -477,7 +500,12 @@ export function createNight(host, o = {}) {
   // (the frame's kept records — nothing is made in a frame: the plates' mix, the sliding slab at two ticks, the day's air, a grow-back,
   //  a perfect's ring colour, the few numbers `?fps=1` shows)
   const MIX = { a: 0, b: 0, m: 0 }, SA = { floor: 0, axis: 'x', off: 0, x0: 0, x1: 0, z0: 0, z1: 0 }, SB = { floor: 0, axis: 'x', off: 0, x0: 0, x1: 0, z0: 0, z1: 0 };
-  const HZ = [0, 0, 0], GROW = { on: false, floor: 0, x: false, by: 0, at: 0 }, RINGC = new Float64Array(3);
+  const HZ = [0, 0, 0], GROW = { on: false, floor: 0, x: false, by: 0, at: 0, cb: false }, RINGC = new Float64Array(3);
+  // FUN PASS A: the run's twist ('' · gold · wide · night — the stage's setTwist) · THE COMEBACK's flare (its floor + its start on the view's clock)
+  let TW = '', nightTo = 0;
+  const FLARE = { floor: -1e9, at: -1e9 }, GOLDC = new Float64Array(3), GOLDS = new Float64Array(3);
+  C.setRGB(GOLD_SRGB[0], GOLD_SRGB[1], GOLD_SRGB[2], THREE.SRGBColorSpace); GOLDC[0] = C.r; GOLDC[1] = C.g; GOLDC[2] = C.b;
+  C.setRGB(GOLD_SL_SRGB[0], GOLD_SL_SRGB[1], GOLD_SL_SRGB[2], THREE.SRGBColorSpace); GOLDS[0] = C.r; GOLDS[1] = C.g; GOLDS[2] = C.b;
   const STAT = { tier: 2, bloom: false, calls: 0, tris: 0, w: 0, h: 0, dpr: 1 };
   let tapeFloor = 0, tapeAt = -1e9, ftapeFloor = 0, ftapeAt = -1e9;
   let dist = 14, w = 0, h = 0, dpr = 1, fitAsk = 2;
@@ -541,7 +569,10 @@ export function createNight(host, o = {}) {
           const c = colOf(e.floor);
           RINGC[0] = 0.55 + 0.45 * c[0]; RINGC[1] = 0.55 + 0.45 * c[1]; RINGC[2] = 0.55 + 0.45 * c[2];
           ringLater(e, e.floor, 0.34 + Math.min(perfect, 8) * 0.03, 0.5, lookNow() === 'day' ? DAY_RING : RINGC);
-          if (grew) { GROW.on = true; GROW.floor = e.floor; GROW.x = grew.axis === 'x'; GROW.by = grew.by * U; GROW.at = NUM[CLK]; ringLater(e, e.floor, 0.42, 0.6, c, 0.55); }
+          if (grew) { GROW.on = true; GROW.floor = e.floor; GROW.x = grew.axis === 'x'; GROW.by = grew.by * U; GROW.at = NUM[CLK]; GROW.cb = !!grew.cb; ringLater(e, e.floor, 0.42, 0.6, c, 0.55); }
+          // FUN PASS A — THE COMEBACK's FLARE: the slab flares wider (GROW.cb — a brighter swell), a mint pulse runs UP the tower's edges to it (draw),
+          // a second wider ring + a short SPARK BURST off its four corners (a job: the next frame's — the landing frame draws the slab alone)
+          if (grew && grew.cb && !reduce) { FLARE.floor = e.floor; FLARE.at = NUM[CLK]; ringLater(e, e.floor, lookNow() === 'day' ? 0.55 : 0.85, 0.75, MINT, lookNow() === 'day' ? 0.6 : 0.9); flareLater(e, e.floor); }
         }
         perfect = 0; grew = null;
       } else if (e.e === 'out') { outAt = NUM[CLK]; perfect = 0; grew = null; }
@@ -685,6 +716,8 @@ export function createNight(host, o = {}) {
     const tau = IO[0], dt = IO[1];
     if (fitAsk) { const f = fitAsk === 2; fitAsk = 0; fitNow(f); }
     NUM[CLK] += dt; G.uTime.value = NUM[CLK] / 1000;
+    // (FUN PASS A — NIGHT SHIFT eased in / out over ~1.2 s: one number, written only while it moves)
+    if (G.uNight.value !== nightTo) { const v = G.uNight.value + (nightTo > G.uNight.value ? dt : -dt) / 1200; G.uNight.value = nightTo > 0.5 ? (v > 1 ? 1 : v) : (v < 0 ? 0 : v); }
     renderer.info.reset();
     slabs = T.slabs(); top = T.top();
     if (TRC) TRC.lap(PH.other);
@@ -746,7 +779,9 @@ export function createNight(host, o = {}) {
     nb = 0;
     const landAge = NUM[CLK] - landAt, perfAge = NUM[CLK] - perfAt, first = slabs[0].floor;
     // THE BUILDING under the first slab: full-size floors of the same glass, each its own colour (the tower is a tower from the first second)
-    if (first <= 0) for (let fl = Math.max(first - KEEP, topFloor - KEEP + 1); fl < first; fl++) { BX[0] = 0; BX[1] = (fl - 0.5) * H; BX[2] = 0; BX[3] = 1; BX[4] = H; BX[5] = 1; BX[6] = 1; BX[7] = 0; BX[8] = 1; BX[9] = KIND.slab; put(colMix(fl), null, null); }
+    // (FUN PASS A — WIDE LOAD: the building is the ROW's start size — the wide tower never stands on a narrower base)
+    const bw = run && run.R ? run.R.start * U : 1;
+    if (first <= 0) for (let fl = Math.max(first - KEEP, topFloor - KEEP + 1); fl < first; fl++) { BX[0] = 0; BX[1] = (fl - 0.5) * H; BX[2] = 0; BX[3] = bw; BX[4] = H; BX[5] = bw; BX[6] = 1; BX[7] = 0; BX[8] = 1; BX[9] = KIND.slab; put(colMix(fl), null, null); }
     for (let i = Math.max(0, slabs.length - KEEP); i < slabs.length; i++) {
       const s = slabs[i], isTop = s.floor === topFloor && s.floor === landFloor;
       // (a slab's own numbers are worked out IN the scratch — RX its four edges, BX[6] its glow, BX[7] its white flash: a fraction that a
@@ -758,23 +793,31 @@ export function createNight(host, o = {}) {
         if (perfAge < 700) BX[7] = 0.95 * Math.exp(-perfAge / 150);
         if (GROW.on && GROW.floor === s.floor) {
           // GROW-BACK: the slab swells out from the size it snapped to
-          const k = clamp01((NUM[CLK] - GROW.at) / 240), left = GROW.by * (1 - k) * (1 - k) / 2;
+          const k = clamp01((NUM[CLK] - GROW.at) / (GROW.cb ? 340 : 240)), left = GROW.by * (1 - k) * (1 - k) / 2;
           if (GROW.x) { RX[0] += left; RX[1] -= left; } else { RX[2] += left; RX[3] -= left; }
-          BX[6] += 0.9 * (1 - k);
+          BX[6] += (GROW.cb ? 2.2 : 0.9) * (1 - k); if (GROW.cb) BX[7] += 0.55 * (1 - k);   // (FUN PASS A: a COMEBACK swells brighter + whiter)
         }
+      }
+      // (FUN PASS A — THE COMEBACK's PULSE: a band of light running UP the tower's edges to the flared slab, FLARE_REACH floors in FLARE_MS)
+      const fa = NUM[CLK] - FLARE.at;
+      if (fa < FLARE_MS && s.floor <= FLARE.floor && s.floor > FLARE.floor - FLARE_REACH - 1) {
+        const at = FLARE.floor - FLARE_REACH + FLARE_REACH * 1.25 * fa / FLARE_MS, dd = s.floor - at, pk = Math.exp(-dd * dd / 1.4) * (1 - fa / FLARE_MS);
+        BX[6] += 1.6 * pk; BX[7] += 0.45 * pk;
       }
       // (the slab lying ON this one: THE DAY LOOK's shadow on the ledge it leaves)
       let up = null;
       if (i + 1 < slabs.length) { const n = slabs[i + 1]; UPV[0] = n.x0 * U; UPV[1] = n.x1 * U; UPV[2] = n.z0 * U; UPV[3] = n.z1 * U; up = UPV; }
-      BX[0] = (RX[0] + RX[1]) / 2; BX[1] = (s.floor - 0.5) * H; BX[2] = (RX[2] + RX[3]) / 2; BX[3] = RX[1] - RX[0]; BX[4] = H; BX[5] = RX[3] - RX[2]; BX[8] = 1; BX[9] = KIND.slab; put(colMix(s.floor), null, up);
+      const gold = s.g === 1 && TW === 'gold';   // (FUN PASS A — a gold slab landed perfect stays gold: polished metal)
+      BX[0] = (RX[0] + RX[1]) / 2; BX[1] = (s.floor - 0.5) * H; BX[2] = (RX[2] + RX[3]) / 2; BX[3] = RX[1] - RX[0]; BX[4] = H; BX[5] = RX[3] - RX[2]; BX[8] = 1; BX[9] = gold ? KIND.slab + GOLD_K : KIND.slab; put(gold ? GOLDC : colMix(s.floor), null, up);
     }
     // the sliding slab, eased between its two ticks — a stronger colour, a brighter edge, a short trail behind it
     const k0 = Math.floor(tau), a = slabInto(run, k0, SA);
     if (a) {
-      const b = slabInto(run, k0 + 1, SB), f = tau - k0, mx = (a.x0 + a.x1) / 2, mz = (a.z0 + a.z1) / 2, c = colSlider(a.floor);
+      const gs = TW === 'gold' && isGold(run.R, a.floor);   // (FUN PASS A — GOLD FLOORS: the gold slab slides in GOLD — a brighter gold, its glint)
+      const b = slabInto(run, k0 + 1, SB), f = tau - k0, mx = (a.x0 + a.x1) / 2, mz = (a.z0 + a.z1) / 2, c = gs ? GOLDS : colSlider(a.floor);
       const x = (mx + ((b.x0 + b.x1) / 2 - mx) * f) * U, z = (mz + ((b.z0 + b.z1) / 2 - mz) * f) * U, y = (a.floor - 0.5) * H, sx = (a.x1 - a.x0) * U, sz = (a.z1 - a.z0) * U;
       NUM[SGLOW] += (1 - NUM[SGLOW]) * Math.min(1, dt / 90);
-      BX[0] = x; BX[1] = y; BX[2] = z; BX[3] = sx; BX[4] = H; BX[5] = sz; BX[6] = 1.25 + 0.2 * NUM[SGLOW]; BX[7] = 0; BX[8] = 1; BX[9] = KIND.slider; put(c, null, null);
+      BX[0] = x; BX[1] = y; BX[2] = z; BX[3] = sx; BX[4] = H; BX[5] = sz; BX[6] = 1.25 + 0.2 * NUM[SGLOW]; BX[7] = 0; BX[8] = 1; BX[9] = gs ? KIND.slider + GOLD_K : KIND.slider; put(c, null, null);
       if (tier > 0 && !reduce) {
         const v = (b.off - a.off) * U, dir = v > 0 ? 1 : v < 0 ? -1 : 0, len = Math.min(0.5, Math.abs(v) * 9);
         if (dir && len > 0.02) {
@@ -898,6 +941,10 @@ export function createNight(host, o = {}) {
   const zoneNow = () => { zoneFrom(false); return NUM[ZONE]; };
   const api = {
     el, adopt, events, fall, draw, setTier, setBest, setFriend, resize: () => fit(true),
+    /** FUN PASS A — the run's TWIST ('' · 'gold' · 'wide' · 'night'): GOLD FLOORS' metal slabs · NIGHT SHIFT's dark tower (eased in) — WIDE LOAD
+     *  needs nothing here (the rules' bigger slab is drawn from its edges) */
+    setTwist(t) { TW = t === 'gold' || t === 'wide' || t === 'night' ? t : ''; nightTo = TW === 'night' ? 1 : 0; if (!frames) G.uNight.value = nightTo; },
+    twist: () => ({ tw: TW, night: G.uNight.value, flare: NUM[CLK] - FLARE.at }),
     /** S4B — a rival's HEIGHT TAPE: slot i (0 … RIVAL_TAPES − 1) round the slab of `floor` (0 = none) in their colour (r g b, 0 … 1) */
     setRival(i, floor, r, g, b) { const R = RTAPES[i]; if (!R) return; const f = floor > 0 ? Math.floor(floor) : 0; if (R.floor !== f) { R.floor = f; R.drawn = -1; } if (f) R.u.uCol.value.set(r, g, b); },
     /** … DIM while a slab slides · (the pass's pixel test) every rival tape off / on */

@@ -37,7 +37,7 @@ export async function dayCounts(pid, game, day) {
  * SAME transaction (JAYWALK's best splits — api/daily.js) → { pbs, av, items, ach, also } | { skip } (already credited / nothing to credit)
  */
 export async function creditRun({ pid, game, day, i = 0, run, now = Date.now(), also = null }) {
-  const h = dailyRun(game, run);
+  const h = dailyRun(game, run, day);   // (FUN PASS A: the day — a HIGH RISE twist day never credits TALLEST TOWER)
   if (!h && !also) return { skip: 'nothing' };
   const { founderOpen } = await import('./founder.js');
   const fOpen = await founderOpen(now).catch(() => false);

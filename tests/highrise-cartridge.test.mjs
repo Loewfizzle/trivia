@@ -57,7 +57,7 @@ test('PLAYABLE (THE GO-LIVE, Nov 20): its GAMES row playable: true, live 2026-11
 });
 
 test('THE CARTRIDGE (meta + director — PURE): SOLO, both looks, no options; `play` from the start; the run ends on the player\'s `e`; the rows are THE JUDGE\'s; PLAY AGAIN = a match of its own; a room of two can not start it yet (S4B)', async () => {
-  assert.equal(META.SOLO, true); assert.deepEqual(META.LOOKS, ['day', 'night']); assert.deepEqual(META.OPTIONS, []); assert.equal(META.ACCENT, '#ff4fd8'); assert.equal(META.OWN_VICTORY_SOUND, true);
+  assert.equal(META.SOLO, true); assert.deepEqual(META.LOOKS, ['day', 'night']); assert.deepEqual(META.OPTIONS.map(o => [o.key, o.choices.map(c => c.value)]), [['tw', ['normal', 'twist']]], 'FUN PASS A: the host\'s MODE — NORMAL · TWIST MODE'); assert.equal(META.OPTIONS[0].choices[1].when(1), false, 'a room of one: no TWIST MODE (SOLO stays plain)'); assert.deepEqual(META.cleanSettings({ tw: 'twist' }, 1), { tw: 'normal' }); assert.deepEqual(META.cleanSettings({ tw: 'twist' }, 3), { tw: 'twist' }); assert.deepEqual(META.cleanSettings({ tw: 'zz' }, 3), { tw: 'normal' }); assert.equal(META.ACCENT, '#ff4fd8'); assert.equal(META.OWN_VICTORY_SOUND, true);
   assert.match(read('js/games/highrise/meta.js'), /^import \{ META \} from '\.\.\/metas\.js';$/m, 'meta.js = its row of THE ONE META MODULE (pure — metas.js imports nothing)');
   assert.doesNotMatch(read('js/games/metas.js'), /^import /m, 'metas.js imports nothing');
   const g = createGame({ matchId: M, settings: {}, participants: { u1: true }, now: 1000, seed: 'x' });
@@ -280,7 +280,7 @@ test('THE VIEW WRITES THE PROOF — AND ONLY ITS OWN NODE: GO once (the server\'
   assert.ok(io.includes('chunk: (i, s) => dbSet(dbRef(`${path()}/c/${i}`), { s, at: serverTimestamp() }),') && io.includes('end: e => dbUpdate(dbRef(path()), { e }),'), 'a chunk = its taps + the SERVER\'s time; the end = `e` on the node');
   assert.ok(v.includes("W.end({ f: r.floor, t: r.tick, w: String(r.cause || '').slice(0, 12) });") && v.includes('io: proofIo(nodePath),'), 'the end: a signal only, behind the last chunk');
   assert.equal((v.match(/dbSet\(|dbUpdate\(|runTransaction\(/g) || []).length, 3, 'three writes of the view\'s own: GO (a transaction — HIGH RISE GO FIX), the rule set (S4B: `rs`, once, right behind GO), an unproven run\'s end mark (game.x — PLAY AGAIN\'s fresh GO) — the chunks + the end are the writer\'s');
-  assert.match(v, /dbSet\(dbRef\(path\), RULES_DEFAULT\)\.catch\(/, 'the rule set: best effort — a refused write is read as classic by the judge');
+  assert.match(v, /dbSet\(dbRef\(path\), rsMine\)\.catch\(/, 'the rule set: best effort — a refused write is read as classic by the judge (FUN PASS A: the row this phone plays — a solo run THE COMEBACK\'s, a match its own)');
   // (THE PROOF PASS — the review's MUST 2 a: the taps are NEVER dropped on the mirror alone — a mirror that says the match moved on only
   //  makes a refusal expected; they go after LATE_TRIES refusals in that state)
   assert.ok(v.includes("left: matchLeft,") && v.includes("onLate: why => { lateProof(why); if (why === 'dropped') countQuietLate(); },"));

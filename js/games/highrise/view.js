@@ -30,9 +30,9 @@ import { liveKeyFor } from '../registry.js';
 import { createFinal } from '../../ui/final.js';
 import { backToLobby } from '../../host.js';
 import { isHost } from '../../store.js';
-import { seedOf, gameStandings, END_WORDS, perfectsLine } from './logic.js';
+import { seedOf, gameStandings, END_WORDS, perfectsLine, matchRow, isTwistMode } from './logic.js';
 import { TICK_HZ } from './tuning.js';
-import { RULES_DEFAULT, RULES_LEGACY } from './rules.js';
+import { RULES_DEFAULT, RULES_LEGACY, twistOf } from './rules.js';
 import { startOf, liveOf } from './match.js';
 import { rescoredNow } from './director.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
@@ -113,6 +113,8 @@ export function createView() {
   let go = 0, proven = false, spent = false, started = false, wroteE = false, lateSeen = '';
   let final = null, finalWrap = null, leaveBtn = null, goTimer = 0, finalTimer = 0, finalSeen = 0, friends = [], whyNot = '', padArm = 0, ranProven = false, marked = false, endTaps = null;
   // the match (S4B)
+  // (FUN PASS A: `rsMine` = the row THIS phone's fresh run plays + writes as its `rs` — a solo run THE COMEBACK's, a match the host's NORMAL / TWIST MODE row (logic.js#matchRow) · `cardFor` = the match whose start message was shown)
+  let rsMine = RULES_DEFAULT, cardFor = '';
   let isMatch = false, haveGo = false, goAsked = false, goTries = 0, mSeed = '', mRules = RULES_DEFAULT, mPlayAt = 0, adopted = false, pumpIv = 0, rowsKey = '', lateGo = false, missed = false;
   let outCard = null, outAt = 0, outRes = null, callEl = null, callLine = '', callDone = false, liveRuns = null, followUid = '', followPick = '', pickAny = '', watchKey = '', countNames = null;
   const rivals = new Map(), memo = { sides: {}, said: {} };   // uid → rivals.js's record + { uid, name, hex, rgb }
@@ -186,7 +188,7 @@ export function createView() {
     wroteRs = true;
     const path = `${nodePath()}/rs`;
     expectRefusal(path, 'highrise rs: already written (a rejoin) or the rules are not re-published yet', 90_000);
-    dbSet(dbRef(path), RULES_DEFAULT).catch(() => { /* the judge reads no `rs` as classic */ });
+    dbSet(dbRef(path), rsMine).catch(() => { /* the judge reads no `rs` as classic */ });
   }
   /** GO: the proof node's first write — the SERVER's time, read back → the seed + tick 0. → the run the stage adopts */
   function askGo() {
@@ -319,8 +321,9 @@ export function createView() {
   /** the match's seed + tick 0 land (THE FIRST GO — in `play` the game's own): the stage takes the run; a rejoin replays this player's
    *  own taps so far; a WATCHER (not a participant) has no run of their own */
   function adoptMatch(St, runs) {
-    mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt; mRules = matchRules(runs);   // (ENDLESS: everyone in a match climbs THE FIRST GO's rule set)
     const g = st.game, node = runs && mine(g) ? runs[uid] : null, old = node && node.c ? tapsFromChunks(node.c) : null;
+    rsMine = matchRow(g && g.settings, code, matchId);   // (FUN PASS A: the host's NORMAL / TWIST MODE — the same row on every phone)
+    mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt; mRules = matchRules(runs, rsMine);   // (ENDLESS: everyone in a match climbs THE FIRST GO's rule set · FUN PASS A: the NEW rows' majority, none yet = the match's own)
     W.reset({ sent: old ? old.length : 0, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) });
     if (node && node.go > 0) haveGo = true;
     if (node && node.e) { wroteE = true; callDone = true; }   // (a rejoin after their own end: straight to watching)
@@ -337,7 +340,7 @@ export function createView() {
       callDone = true;
       S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules });
       S.hud().announce('YOU MISSED THE START — NOT COUNTED', 'passed');
-    } else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : RULES_DEFAULT });
+    } else if (mine(g)) S.adopt({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), taps: old || [], rules: node && node.rs ? node.rs : rsMine });
     else S.spectate({ mode: 'match', seed: St.seed, t0: perfOf(St.playAt), rules: mRules });
   }
   /** 3 · 2 · 1 · GO — from the match's own tick 0 once the first GO has landed (till then the count the host set) */
@@ -446,6 +449,8 @@ export function createView() {
     const runs = runsNow(), now = serverNow();
     dupEdge(runs);
     drawCount(g, now);
+    // (FUN PASS A — THE START MESSAGE: a TWIST MODE match — every phone, at the count, before the first slab: TWIST MODE · the match's twist)
+    if (cardFor !== matchId && g.phase === 'count' && isTwistMode(g.settings)) { cardFor = matchId; S.twist('match', Math.max(1500, g.playAt - now + 1800), twistOf(matchRow(g.settings, code, matchId))); }
     if (mine(g) && !goAsked && !haveGo && (g.phase === 'play' || (g.phase === 'count' && now >= g.playAt - GO_EARLY_MS))) askGoMatch();
     // the seed + tick 0 (match.js#startOf: THE NODES ARE THE TRUTH) — in the count and in `play` alike; the game's own only with no node to read (UNPROVEN)
     const St = startOf(g, runs, code);
@@ -517,7 +522,7 @@ export function createView() {
     const n = runs && runs[uid];
     if (isMatch) {
       if (!adopted || final) return;
-      mSeed = ''; mRules = RULES_DEFAULT; mPlayAt = 0; adopted = false; proven = false; followUid = ''; followPick = ''; pickAny = ''; rowsKey = '';
+      mSeed = ''; mRules = RULES_DEFAULT; rsMine = RULES_DEFAULT; mPlayAt = 0; adopted = false; proven = false; followUid = ''; followPick = ''; pickAny = ''; rowsKey = '';
       if (outCard) { outCard.remove(); outCard = null; }
       if (callEl) { callEl.remove(); callEl = null; }
       if (!d) { everProven = false; haveGo = false; goAsked = false; wroteE = false; outRes = null; callDone = false; S.hud().watching(''); watchKey = ''; }

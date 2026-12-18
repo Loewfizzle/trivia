@@ -49,6 +49,21 @@ export function runTicksMax(R) {
  *               + (HIGH RISE DAILY A — THE HELD RUN) `holds` (the player's holds a run may use — a hidden / refreshed page; none = 0) + `roomHolds` (THE ROOM
  *               WINS' free holds — a room that really started a game); a hold in a mode without them is refused by the engine + the judge
  */
+// FUN PASS A — THE COMEBACK's numbers (endless's, + the thin line) and WIDE LOAD's (THE SIMS — scripts/highrise-sim.mjs --fun; docs/highrise.md
+// "FUN PASS A — THE SIMS"): every value an integer, the rules' math unchanged (+ − × Math.floor only)
+const ENDLESS_NUMS = Object.freeze({
+  start: 10000, perfect: 500, grow: 400, growStreak: 6, thin: 500,
+  travel: 15000, fuseSweeps: 2, beat: 12,
+  sweep: [[1, 140], [120, 84]], wobble: 3,
+  tight: { from: 200, every: 10, by: 3, min: 24 },
+  ceiling: 1500,
+  modes: { solo: { finish: null, capTicks: null }, match: { finish: null, capTicks: null }, daily: { finish: null, capTicks: null, holds: 3, roomHolds: 3 } },
+});
+/** THE COMEBACK: under `cbLine` units on the top slab's THINNER side (a third of the start, rounded — THE SIMS' line) grow-back starts after `cbStreak` perfects in a row */
+const COMEBACK = Object.freeze({ ...ENDLESS_NUMS, id: 'comeback', cbLine: 3300, cbStreak: 3, twist: null, gold: 0 });
+/** WIDE LOAD: the slab 1.4 × as wide (its perfect window, too thin, grow-back + the thin line kept in UNITS — the slab is bigger, the
+ *  window is not), the slide faster (THE SIMS: a wide slab forgives a cut, the speed takes it back) */
+const WIDE = Object.freeze({ start: 14000, cbLine: 4620, sweep: [[1, 120], [120, 76]] });
 export const RULE_SETS = Object.freeze({
   classic: freezeRow({
     id: 'classic',
@@ -70,9 +85,28 @@ export const RULE_SETS = Object.freeze({
     ceiling: 1500,
     modes: { solo: { finish: null, capTicks: null }, match: { finish: null, capTicks: null }, daily: { finish: null, capTicks: null, holds: 3, roomHolds: 3 } },
   }),
+  // FUN PASS A (the owner, Dec 16–17 — docs/games/plan.md "HIGH RISE — FUN PASS A"): THE COMEBACK — endless's numbers to the unit, + under the THIN
+  // LINE (the top slab's thinner side under `cbLine`) grow-back starts after `cbStreak` perfects in a row instead of `growStreak` (a wide slab keeps
+  // endless's rule). The rule set every NEW solo run + every NORMAL match plays (RULES_DEFAULT) and the daily's from its day line.
+  comeback: freezeRow({ ...COMEBACK }),
+  // … + THE TWISTS (FUN PASS A): each twist its OWN ROW (its id IS the twist the run recorded — the proof node's `rs`; the judge refuses a row it does
+  // not know). THE DAILY's day (held.js#dayRules) + a TWIST MODE match (logic.js#matchRow) play one; SOLO never does; no twisted row ever counts on
+  // TALLEST TOWER (core/match-report.js — the server's rows carry `tw`).
+  //   gold   GOLD FLOORS — every `gold`-th slab is gold: land it PERFECT and it grows back at once (ONE grow-back — never two with the streak's)
+  //   wide   WIDE LOAD — bigger slabs (`start`), a faster slide (`sweep`) — THE SIMS set both (docs/highrise.md "FUN PASS A")
+  //   night  NIGHT SHIFT — comeback's numbers to the unit: a LOOK (the tower dark, only your slab + the top edges lit) — its own row so the
+  //          run RECORDS it (a twisted run never counts on TALLEST TOWER)
+  'tw-gold': freezeRow({ ...COMEBACK, id: 'tw-gold', twist: 'gold', gold: 10 }),
+  'tw-wide': freezeRow({ ...COMEBACK, ...WIDE, id: 'tw-wide', twist: 'wide' }),
+  'tw-night': freezeRow({ ...COMEBACK, id: 'tw-night', twist: 'night' }),
 });
-/** ENDLESS (Dec 1): the rule set every NEW run is played on (and names — the proof node's `rs`, the daily's day line) */
-export const RULES_DEFAULT = 'endless';
+/** ENDLESS (Dec 1): the rule set every NEW run is played on (and names — the proof node's `rs`, the daily's day line) · FUN PASS A: THE COMEBACK's row */
+export const RULES_DEFAULT = 'comeback';
+/** FUN PASS A — THE TWISTS: a twist's id → its row's id (the order = the seed's pick: logic.js#twistPick) */
+export const TWISTS = Object.freeze({ gold: 'tw-gold', wide: 'tw-wide', night: 'tw-night' });
+export const TWIST_IDS = Object.freeze(Object.keys(TWISTS));
+/** a rule set's twist ('gold' | 'wide' | 'night') — '' = a plain row (classic · endless · comeback) or an unknown one */
+export const twistOf = id => { const R = ruleSet(id); return R && R.twist ? R.twist : ''; };
 /** the rule set a run is played on when it names NONE (a node / log written before `rs` could be, an old phone's: classic) */
 export const RULES_LEGACY = 'classic';
 /** a rule set's id is short + plain (the proof node's `rs` — the rules allow nothing else) */

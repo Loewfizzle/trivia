@@ -33,7 +33,7 @@ test('THE ENDLESS ROW: classic\'s numbers to the unit (+ the tightening past 200
   assert.deepEqual(JSON.parse(JSON.stringify(E.modes)), { solo: { finish: null, capTicks: null }, match: { finish: null, capTicks: null }, daily: { finish: null, capTicks: null, holds: 3, roomHolds: 3 } });
   assert.equal(E.ceiling, 1500); assert.equal(C.ceiling, null);
   assert.ok(Object.isFrozen(E) && Object.isFrozen(E.modes.daily));
-  assert.equal(RULES_DEFAULT, 'endless'); assert.equal(RULES_LEGACY, 'classic'); assert.equal(ruleSet('endless'), E);
+  assert.equal(RULES_DEFAULT, 'comeback', 'FUN PASS A (Dec 17): every NEW run names THE COMEBACK\'s row — endless\'s numbers + the thin line (tests/highrise-fun-a.test.mjs); the endless row stays, every run on it replays'); assert.equal(RULES_LEGACY, 'classic'); assert.equal(ruleSet('endless'), E);
   assert.equal(createRun({ seed: 'n' }).rules, 'classic', 'a run that names no set = classic (an old node / log — as the judge reads it)');
   assert.equal(HOLDS, E.modes.daily.holds); assert.equal(ROOM_HOLDS, E.modes.daily.roomHolds, 'the daily\'s holds: the same on both rows');
   // THE LONGEST A RUN CAN LAST: every floor to THE CEILING at its slowest — ≈ 39.5 min; classic has none (its caps are the clock)
@@ -138,7 +138,7 @@ test('THE MATCH: no clock — it ends at the LAST out; a tower still climbing pa
 
 test('THE DAILY: THE DAY LINE (every try of a day on ONE rule set — from ENDLESS_DAY the endless row) · the leg\'s window from the longest run · no 5:00 · the judge reads the day\'s row · the card reads the real floors', () => {
   assert.equal(ENDLESS_DAY, 'd20261203');
-  assert.equal(dayRules('d20261202'), 'classic'); assert.equal(dayRules('d20261203'), 'endless'); assert.equal(dayRules('d20270101'), 'endless');
+  assert.equal(dayRules('d20261202'), 'classic'); assert.equal(dayRules('d20261203'), 'endless'); assert.equal(dayRules('d20261220'), 'endless', 'the last endless day (FUN PASS A: from d20261221 a twist row — tests/highrise-fun-a.test.mjs)');
   for (const bad of [null, '', '20261203', 'x', 5]) assert.equal(dayRules(bad), 'classic');
   assert.equal(legEnd(1000, 0), 1000 + ms(5 * 60 * TICK_HZ) + GRACE_MS, 'classic: the 5:00 + the grace (unchanged)');
   assert.equal(legEnd(1000, 0, 'endless'), 1000 + Math.ceil(142070 * 1000 / TICK_HZ) + GRACE_MS, 'endless: the longest a run can last + the grace');

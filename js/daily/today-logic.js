@@ -201,7 +201,10 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
   const earlier = B && B.best && B.best.day !== t.day ? B.best : null;
   const bestText = s => `DAILY BEST · ${bestLine(id, s, lineOf)}`;
   // (HIGH RISE DAILY B — a HELD run (`today.prog` — the floor the SERVER's log stands on): "FLOOR 47 · ONE SHOT" in the hook's place)
-  const before = st => { const P = st === 'progress' ? progLine(d, t.prog && t.prog[id]) : ''; return { st, line: P ? { text: P } : earlier ? { text: bestText(earlier.s), best: true } : { text: d.hook || '' }, act: st === 'progress' ? 'RESUME' : 'PLAY' }; };
+  // (HIGH RISE FUN PASS A — THE DAY's TWIST (`today.tw` — the server names it, PURE: 'GOLD FLOORS'): the ticket says it before the run — "GOLD FLOORS · ONE
+  //  SHOT" in the hook's place (over DAILY BEST: the twist is today's news) · a held run "FLOOR 47 · GOLD FLOORS")
+  const tw = t.tw && typeof t.tw[id] === 'string' ? t.tw[id].slice(0, 24) : '';
+  const before = st => { const P = st === 'progress' ? progLine(d, t.prog && t.prog[id], tw) : ''; return { st, line: P ? { text: P } : tw ? { text: twistLine(tw, d.hook) } : earlier ? { text: bestText(earlier.s), best: true } : { text: d.hook || '' }, act: st === 'progress' ? 'RESUME' : 'PLAY' }; };
   const doneLine = () => {
     if (t.gated && t.gated[id]) { const w = gatedWhy(t, id); return { text: w === 'held' ? BEING_CHECKED : w === 'rejected' ? NOT_COUNTED : COUNTS_FROM_TOMORROW, why: true }; }
     if (t.rf && t.rf[id]) return { text: UNCHECKED };
@@ -230,9 +233,11 @@ export function ticketState(today, d, { lineOf = (id, v) => String(v), done = fa
   return before(st);
 }
 /** HIGH RISE DAILY B — a held run's line (a `floors` daily: ONE SHOT, THE HELD RUN): "FLOOR 47 · ONE SHOT" | '' (no progress sent) */
-export function progLine(d, p) {
+export function progLine(d, p, tw = '') {
   if (!p || !Number.isFinite(Number(p.f)) || (d && d.measure && d.measure !== 'floors')) return '';
-  return `FLOOR ${Math.max(0, Math.floor(Number(p.f)))} · ONE SHOT`;
+  return `FLOOR ${Math.max(0, Math.floor(Number(p.f)))} · ${tw || 'ONE SHOT'}`;
 }
+/** HIGH RISE FUN PASS A — a twisted day's ticket line: "GOLD FLOORS · ONE SHOT" (the hook's words, its full stop off, in the ticket's caps) */
+export const twistLine = (tw, hook = '') => { const k = String(hook || '').replace(/\.$/, '').toUpperCase(); return k ? `${tw} · ${k}` : tw; };
 /** THE ROOM WINS on a `tries` daily: the try ended, no RESUME — "TRY ENDED · 2 TRIES LEFT" (none left: "TRY ENDED") */
 export const tryEndedLine = left => (left > 0 ? `TRY ENDED · ${left} ${left === 1 ? 'TRY' : 'TRIES'} LEFT` : 'TRY ENDED');

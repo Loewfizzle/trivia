@@ -27,3 +27,13 @@ brought to −20 dBFS RMS by `scripts/build-highrise-growback.mjs` (it was take 
 | file | source | author | licence |
 | --- | --- | --- | --- |
 | grow-back.mp3 | "Heal Restore" — https://freesound.org/s/878621/ | Qvantor | CC0 1.0 |
+
+## FUN PASS A — THE COMEBACK + THE TWISTS (Dec 17 — the owner's A picks, Downloads\grok\highrise; mixed to mono + re-encoded to the game's format — MPEG-1 Layer III, 44.1 kHz, 128 kbps, no tag — nothing else changed)
+All four CC0 — credited anyway. Loaded LAZILY (js/games/highrise/sounds.js#FUN_SOUNDS — never in a run's default fetch).
+
+| file | role | source | author | licence |
+| --- | --- | --- | --- | --- |
+| comeback-flare.mp3 | a COMEBACK grow-back | "Transition,action,jump,pitch-shift,short,shimmer,whoosh,positive,soft" — https://freesound.org/people/CJDeets/sounds/449645/ | CJDeets | CC0 1.0 |
+| gold-slab.mp3 | a GOLD slab enters | "Starry_UI_Click_64" — https://freesound.org/people/SignatureSoundsOrg/sounds/876011/ | SignatureSoundsOrg | CC0 1.0 |
+| gold-perfect.mp3 | a GOLD slab landed perfect | "Shine Chime" — https://freesound.org/people/Qvantor/sounds/879797/ | Qvantor | CC0 1.0 |
+| twist-stinger.mp3 | the start message (DAILY TWIST / TWIST MODE) | "Power Up Charge" — https://freesound.org/people/Qvantor/sounds/878599/ | Qvantor | CC0 1.0 |

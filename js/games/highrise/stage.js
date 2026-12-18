@@ -7,7 +7,7 @@
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { TICK_MS, TICK_HZ, MODE_IDS, SEED_MAX, TIGHT } from './tuning.js';
-import { RULES_DEFAULT, ruleSet } from './rules.js';
+import { RULES_DEFAULT, ruleSet, twistOf } from './rules.js';
 import { RIVAL_TAPES } from './night.js';
 import { createRun, stepTo, tap, hold, isOver, resultOf, endBy, slabInto } from './engine.js';
 import { replay } from './replay.js';
@@ -16,7 +16,8 @@ import { createTower } from './tower.js';
 import { BANDS, bandAt, skyTone } from './bands.js';
 import { LOOKS, LOOK_LABEL, cleanLook, readLook, writeLook, guessLook, resolveLook, sunUpNow } from './look.js';
 import { BEST_KEY, cleanBest, bestTag, crossedBest, nextBest, tagY } from './best.js';
-import { STREAK_EVERY } from './sounds.js';
+import { STREAK_EVERY, funFiles } from './sounds.js';
+import { createTwistCard, CARD_MS } from './twistcard.js';
 import { nextFriend, crossedFriend, friendTag } from './lines.js';
 import { FLY_FLOORS, flyPlan, flyDue, flyNeeds } from './flyplan.js';
 import { createTiers } from '../kit/tiers.js';
@@ -127,7 +128,10 @@ export function createStage(app, o = {}) {
   let MODE = MODE_IDS.includes(o.mode) ? o.mode : 'solo';   // (S4B: a cartridge's stage plays a SOLO run or a MATCH — `adopt` says which)
   // (ENDLESS, Dec 1: the RULE SET this stage's runs play — every new run's RULES_DEFAULT; a run handed in names its own: `adopt` / `spectate`)
   let RS = ruleSet(o.rules) ? o.rules : RULES_DEFAULT;
-  const FROM = Math.max(0, Math.min(400, Math.floor(Number(o.from) || 0))), LOOK_Q = o.look === 'day' || o.look === 'night' ? o.look : null;
+  // (FUN PASS A — the test page's `&thin=1`: the START's climb CUTS its last 16 floors 4 ticks late — the run goes on live THIN, under THE COMEBACK's
+  //  line, its streak 0: the comeback is one streak of perfects away · `&card=daily|match`: a twisted run shows THE START MESSAGE at its START)
+  const THIN = !!o.thin && !!o.page, CARD = o.page && (o.card === 'daily' || o.card === 'match') ? o.card : '';
+  const FROM0 = Math.max(0, Math.min(400, Math.floor(Number(o.from) || 0))), FROM = THIN ? Math.max(24, FROM0) : FROM0, LOOK_Q = o.look === 'day' || o.look === 'night' ? o.look : null;
   // S5 — THE EFFECTS BISECT (the test page only): `?lean=1` = every DOM / CSS effect over the 3D view off while a run is live (S4B's A/B);
   // `?lean=num,call,…` = only THOSE (LEAN_PARTS) — each effect's own cost measured alone (tests/integration/highrise-paint.mjs --bisect)
   const leanQ = PAGE ? String(o.lean === true ? '1' : o.lean || '') : '', LEAN = leanQ === '1' || leanQ === 'all';
@@ -207,8 +211,14 @@ export function createStage(app, o = {}) {
     lazyImport(import('./audition.js'), './audition.js').then(A => A.openAudition({ press, onClose: () => { sheetOpen = false; last = 0; } })).catch(() => { sheetOpen = false; });
   });
   // (the page installs the shared engine itself; in the console it is running long since — and the sounds are DECODED AHEAD there, never on the first drop)
-  Promise.all([PAGE ? lazyImport(import('../../audio/engine.js'), '../../audio/engine.js') : null, lazyImport(import('./sfx.js'), './sfx.js')]).then(([E, S]) => { if (gone) return; if (E) E.installAudio(); S.fetchSounds(); Promise.resolve(S.decode()).catch(() => {}); if (!(PAGE && o.snd === '0')) snd = S; hook.sfx = S; }).catch(() => { /* silent: audio is polish */ });
+  Promise.all([PAGE ? lazyImport(import('../../audio/engine.js'), '../../audio/engine.js') : null, lazyImport(import('./sfx.js'), './sfx.js')]).then(([E, S]) => { if (gone) return; if (E) E.installAudio(); S.fetchSounds(); Promise.resolve(S.decode()).catch(() => {}); if (!(PAGE && o.snd === '0')) snd = S; hook.sfx = S; funFetch(); }).catch(() => { /* silent: audio is polish */ });
+  // FUN PASS A — THE TWIST this run plays ('' = a plain row): its LAZY sounds fetched at its start (sounds.js#funFiles — never in the preload / START's
+  // wait) · THE COMEBACK's flare after the run's first landing · THE START MESSAGE (twistcard.js) on the stage's top
+  let twistNow = '', cbSaid = false, cbAsk = false;
+  const funFetch = (files = funFiles(twistNow)) => { const S = hook.sfx; if (S && S.fetchFun && files.length) S.fetchFun(files); };
+  const twistCard = createTwistCard();
   const stage = h('div.hi-stage', { class: [LEAN ? 'is-lean' : '', HUD0 ? 'is-nohud' : '', ...[...LEANS].map(k => `lean-${k}`)].join(' ').trim() || null, 'data-look': lookT, 'data-sky': skyTone(lookT, 0) }, play, endBg, shade, hud, tag, ftag, start, end, check, lines, PAGE ? soundsBtn : null, PAGE ? note : null, fps, again);
+  stage.append(twistCard.el);   // (FUN PASS A — THE START MESSAGE: on top of the HUD, under nothing that takes a tap — pointer-events none)
   app.replaceChildren(stage);
 
   // ---- the view (the night look) + its quality tiers; a browser with no WebGL gets the stage + one line saying so
@@ -449,7 +459,7 @@ export function createStage(app, o = {}) {
   // S5 — THE CLOSE's REVIEW: the baked HUD WARMED behind the welcome — a first NEW BEST / PERFECT / STREAK / FASTER bakes nothing in its
   // frame: the gold set of the number (a run that can beat a best), the lane's words + digits in each of its classes. The stage is
   // dressed in each style for a moment and dressed back (a style recalc each — no paint: nothing is drawn between). Cached across runs.
-  const WARM_CALLS = [['hi-call is-perfect', ['PERFECT ×0123456789', 'PERFECT']], ['hi-call is-streak', ['STREAK ×0123456789']], ['hi-call is-gold', ['NEW BEST', 'THE MOTHERSHIP']], ['hi-call is-fast', ['FASTER']]];
+  const WARM_CALLS = [['hi-call is-perfect', ['PERFECT ×0123456789', 'PERFECT']], ['hi-call is-streak', ['STREAK ×0123456789']], ['hi-call is-gold', ['NEW BEST', 'THE MOTHERSHIP', 'GOLD!']], ['hi-call is-fast', ['FASTER']], ['hi-call is-comeback', ['COMEBACK!']]];   // (FUN PASS A: + GOLD! + COMEBACK!)
   function warmHud() {
     if (best > 0 && !FROM && !matchOn) { stage.classList.add('is-gold'); BN.warm(); stage.classList.remove('is-gold'); }
     BN.dirty();
@@ -504,6 +514,7 @@ export function createStage(app, o = {}) {
     stillN++; stage.classList.remove('has-still'); if (view.snap) view.snap(null);   // (THE CLOSE's REVIEW: a still asked for and not yet taken is let go — the next run's welcome never grabs it)
     wD = wDT = WATCH_DELAY_MS / TICK_MS; wPin = false; lateRing.fill(0); lateN = 0; wPast = 0; wAway = false;   // (REVIEW FIX A: a new run / match = the playback's own numbers afresh)
     setNote(''); connOff();
+    twistNow = twistOf(RS); cbSaid = false; cbAsk = false; stage.dataset.twist = twistNow; if (view.setTwist) view.setTwist(twistNow); funFetch(); if (!twistNow) twistCard.hide();   // (FUN PASS A)
     seed = s; momDue = -1; landF = -1e9; run = createRun({ seed, mode: MODE, rules: RS }); liveRun = null; watchW = null; mine = null; mineT = null; pendEnd = null; wN = 0; watchMode(false); if (MH) MH.reset(); for (let i = 0; i < RIVAL_TAPES; i++) view.setRival(i, 0, 0, 0, 0); skipP = 0; skipS = 0; streakTop = 0; taps = []; holdsAt.length = 0; held = false; t0 = null; shown = false; card = false; overAt = 0; endedAt = 0; ev.length = 0; liveN = 0; sounded = 0; hush = false; starting = false; startN++; stage.classList.remove('is-starting');
     T = createTower(run, hooks, KEEP);
     best = Math.max(best, readBest()); tapeFloor = 0; newBest = false; bandNow = 0; notch = 0;   // (max: a phone whose storage is blocked still keeps its best for the visit)
@@ -518,7 +529,7 @@ export function createStage(app, o = {}) {
     band.textContent = BANDS[0].name; setNum(0); tag.hidden = true; tagAt = -1e9; ftagAt = -1e9;
   }
   // (while a run is LIVE the SOUNDS button + the note are off the screen: a thumb anywhere is a DROP, never a menu)
-  const live = ts => { t0 = ts; start.hidden = true; soundsBtn.hidden = true; note.hidden = true; stage.classList.remove('is-welcome'); stage.classList.add('is-live'); if (LEANS.size) BN.dirty(); view.pose('play'); view.welcome(false); if (TR) TR.reset(); awakeAt = performance.now(); awake(true); armWant = true; if (FlyMod) needAll(); runF0 = runF1 = frameN; if (FROM) { climbBy(FROM, null); skipP = run.perfects; skipS = run.streak; } liveRun = run; };   // (needAll at the unlock: the flyers' sounds are decoded now)
+  const live = ts => { t0 = ts; start.hidden = true; soundsBtn.hidden = true; note.hidden = true; stage.classList.remove('is-welcome'); stage.classList.add('is-live'); if (LEANS.size) BN.dirty(); view.pose('play'); view.welcome(false); if (TR) TR.reset(); awakeAt = performance.now(); awake(true); armWant = true; if (FlyMod) needAll(); runF0 = runF1 = frameN; if (FROM) { climbBy(FROM, THIN ? i => (i >= FROM - 16 ? 4 : 0) : null); skipP = run.perfects; skipS = run.streak; } liveRun = run; if (CARD && twistNow) hook.twist(CARD); };   // (needAll at the unlock: the flyers' sounds are decoded now)
   // THE START (S4A). THE PAGE: tick 0 = the START touch — but START waits a moment (≤ START_WAIT_MS) until EVERY sound is decoded: no
   // sound of a run ever takes the late path (THE SOUND SYNC; a first-ever tap is also the audio's unlock). THE CARTRIDGE: tick 0 = GO —
   // `o.go()` writes the proof node's first value (the SERVER's time), reads it back and hands in the seed picked from it + that moment
@@ -554,6 +565,7 @@ export function createStage(app, o = {}) {
     }
     hush = taps.length > 0;
     live(G.t0);
+    if (G.card && twistNow) hook.twist(G.card);   // (FUN PASS A — THE START MESSAGE: the daily's first start of the day)
     setNote(G.note);   // (HIGH RISE PAD + GO: an UNPROVEN run says so for as long as it is on — "NOT COUNTED — NO CONNECTION")
   }
   // THE SOUND SYNC (S4A): a batch's sounds are asked the moment its events exist — a tap's own IN THE TOUCH, never a frame later.
@@ -686,12 +698,16 @@ export function createStage(app, o = {}) {
         const st = e.streak - skipS;   // (a `?floor=N` start's own perfects count toward nothing)
         if (st > streakTop) streakTop = st;
         if (st > 0 && st % STREAK_EVERY === 0) say(`STREAK ×${st}`, 'hi-call is-streak', 3, 1500, now);
+        else if (e.gold) say('GOLD!', 'hi-call is-gold', 3, 1500, now);   // (FUN PASS A — GOLD FLOORS: a gold slab landed perfect)
         else say(st > 1 ? `PERFECT ×${st}` : 'PERFECT', 'hi-call is-perfect', 1, 1500, now);   // (S5 — THE ANNOUNCER CHECK: 0.7 s was gone before it was read; the next perfect replaces it — the same priority)
-      } else if (e.e === 'cut') { skipS = 0; }   // (a cut ends the streak — the shortcut's too)
+      } else if (e.e === 'cut') { skipS = 0; cbSaid = false; }   // (a cut ends the streak — the shortcut's too · FUN PASS A: the next comeback is called again)
+      // (FUN PASS A — THE COMEBACK: the announcer's COMEBACK! at the FIRST comeback grow-back of a streak — the flare + its sound at every one: the view's + sounds.js)
+      else if (e.e === 'grow' && e.cb) { if (!cbSaid) { cbSaid = true; say('COMEBACK!', 'hi-call is-comeback', 4, 1700, now); } }
       else if (e.e === 'made') {
         // THE FINISH (a match's floor 200): the white-gold light pours onto the top slab — then the gold end card
         view.fly('pour');
       } else if (e.e === 'land') {
+        if (!cbAsk && run.R.cbLine > 0) { cbAsk = true; funFetch(['comeback-flare']); }   // (FUN PASS A: THE COMEBACK's flare — fetched behind the run's first landing)
         if (!FROM && !matchOn && crossedBest(best, e.floor)) {   // (a `?floor=N` run never compares a best)
           tapeFloor = best; newBest = true; view.setBest(tapeFloor, true); stage.classList.add('is-gold'); BN.dirty();
           say('NEW BEST', 'hi-call is-gold', 5, 1900, now); if (!late) cues.push(CUE_BEST);
@@ -1100,6 +1116,9 @@ export function createStage(app, o = {}) {
     held: () => held, log: () => logNow(),
     /** the run's tap log (the SAME list the engine's drops are logged in — the proof's chunks are cut from it) · its result as it stands */
     taps: () => taps, result: () => resultOf(mine || run), seed: () => seed, rules: () => RS,
+    /** FUN PASS A — THE START MESSAGE: the run's twist on the card ('daily' · 'match') + the stinger → true = shown (a plain run: never) */
+    twist: (kind, ms = CARD_MS, tw = twistNow) => { if (!tw) return false; if (!twistCard.show(kind, tw, ms)) return false; const S = snd || hook.sfx; if (S) { if (S.fetchFun) S.fetchFun(funFiles(tw)); S.play('twist-stinger'); } return true; },
+    twistOff: () => twistCard.hide(), twistNow: () => twistNow, twistOn: () => twistCard.on(), fx: () => (view.twist ? view.twist() : null),
     /** HIGH RISE PAD + GO — the pad's wiring as the pass's check reads it: wired? · the last press (its stamp, the poll before, when it
      *  was noticed, the time + tick it counted at, did it drop) · tick 0 on this page's clock · the two quiet lines */
     pad: () => ({ wired: !!offPad, ...padSeen, t0, line: padL.classList.contains('is-on') ? padT.data : '', note: noteNow }),

@@ -3,6 +3,33 @@
 import { hashString } from '../../core/rng.js';
 import { firstGo } from '../../core/proof.js';
 import { TICK_HZ } from './tuning.js';
+import { RULES_DEFAULT, TWISTS, TWIST_IDS, twistOf } from './rules.js';
+export { twistOf };   // (the server half reads it here — api/_lib/highrise.js imports the phone's own modules only)
+
+/** FUN PASS A — THE DAY LINE (the owner: "the daily's twists start Mon Dec 21, 4 am New York"): from TWIST_DAY every HIGH RISE daily day plays ONE
+ *  TWIST (held.js#dayRules — its row; THE COMEBACK included: the daily's comeback starts with its twists, one rule set a day) */
+export const TWIST_DAY = 'd20261221';
+/** a day id 'dYYYYMMDD' → its day number (days since 1970-01-01 — integers only, no clock: the civil-calendar walk) */
+export function dayNum(day) {
+  const m = Number(day.slice(5, 7)), d = Number(day.slice(7, 9)), y = Number(day.slice(1, 5)) - (m <= 2 ? 1 : 0);
+  const era = Math.floor(y / 400), yoe = y - era * 400, doy = Math.floor((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
+}
+/** the day's twist ('gold' | 'wide' | 'night') — '' = a day before TWIST_DAY (or no day). PURE: the phone + the server read the same day; THE DAY picks
+ *  it — its own hash, re-drawn among the OTHER two when it would repeat yesterday's (never the same twist two days running: a walk from TWIST_DAY, a
+ *  few hundred integer steps a year) */
+export function dayTwist(day) {
+  if (typeof day !== 'string' || !/^d\d{8}$/.test(day) || day < TWIST_DAY) return '';
+  const N = TWIST_IDS.length, last = dayNum(day);
+  let prev = -1;
+  for (let d = dayNum(TWIST_DAY); d <= last; d++) {
+    const h = hashString(`hrtwist:day:${d}`);
+    let k = h % N;
+    if (k === prev) k = (k + 1 + ((h >>> 8) % (N - 1))) % N;
+    prev = k;
+  }
+  return TWIST_IDS[prev];
+}
 // (THE THIN META — S4A: the console's values live in meta.js, PURE + no imports — one source)
 import { DEFAULT_SETTINGS, cleanSettings, chatLocked } from './meta.js';
 export { DEFAULT_SETTINGS, cleanSettings, chatLocked };
@@ -76,6 +103,21 @@ export const GO_LEAD_MS = 2000;
 /** THE FIRST GO: the EARLIEST `go` among a match's proof nodes (0 = none yet) — final the moment it lands (the server stamps on arrival) */
 export { firstGo };   // (THE PROOF PASS: ONE copy — core/proof.js, JAYWALK's too)
 /** a match's clock + seed from its proof nodes (null = no GO yet) — PURE: the phones, the host's director and the server agree */
+/** FUN PASS A — TWIST MODE (the host's pick on the start screen: game.settings.tw === 'twist'): the match's twist = THE MATCH's own pick (its room +
+ *  match id — the same on every phone, known at the start: the start message names it before the count) · a NORMAL match / SOLO: THE COMEBACK's
+ *  plain row. PURE. */
+export const twistPick = (code, matchId) => TWIST_IDS[hashString(`hrtwist:${code}:${matchId}`) % TWIST_IDS.length];
+export const isTwistMode = settings => !!settings && settings.tw === 'twist';
+/** FUN PASS A — the twists' WORDS (ONE place: the start message, the ticket (the server's `today.tw`), the end card, SHARE TODAY + THE BIG FIVE) */
+// (in TWIST_IDS' own order — gold · wide · the dark one — keyed by it: the rules' file never names a look)
+const WORDS = [
+  ['GOLD FLOORS', 'Every 10th slab is gold. Land it PERFECT and your slab grows back.'],
+  ['WIDE LOAD', 'Bigger slabs, and they slide faster.'],
+  ['NIGHT SHIFT', 'The tower goes dark. Only your slab and the top edges glow.'],
+];
+export const TWIST_WORDS = Object.freeze(Object.fromEntries(TWIST_IDS.map((id, i) => [id, Object.freeze({ name: WORDS[i][0], line: WORDS[i][1] })])));
+export const twistName = t => (Object.prototype.hasOwnProperty.call(TWIST_WORDS, t) ? TWIST_WORDS[t].name : '');
+export const matchRow = (settings, code, matchId) => (isTwistMode(settings) ? TWISTS[twistPick(String(code), String(matchId))] : RULES_DEFAULT);
 export const matchStart = (code, matchId, runs) => { const g0 = firstGo(runs); return g0 ? { g0, playAt: g0 + GO_LEAD_MS, seed: seedOf(code, matchId, g0) } : null; };
 /**
  * S4A — A TOWER AS ONE NUMBER (the board highrise-solo — core/boards.js fmt 'floor'): THE RANKING in one sort value — the FLOOR first,

@@ -425,3 +425,33 @@
 .hi-final .hi-fin-plain span { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hi-final .hi-fin-plain i { font-style: normal; font-family: var(--font-num); color: #d9dbff; }
 .hi-final .hi-fin-plain li.is-me span { color: #ff8fe0; }
+
+/* FUN PASS A — THE START MESSAGE (twistcard.js): a twisted game's card at the TOP, before the first slab — "DAILY TWIST" / "TWIST MODE" · the twist's
+   name big · one line · its picture · the small print. A dark plate in BOTH looks (every line ≥ 4.5 : 1 on it); in + out by opacity + transform only. */
+.hi-twist { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 50px); z-index: 6; display: flex; justify-content: center; padding: 0 10px; pointer-events: none;
+  opacity: 0; transform: translateY(-14px); transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.hi-twist.is-on { opacity: 1; transform: none; }
+.hi-tw-in { width: min(360px, calc(var(--hi-w) - 20px)); box-sizing: border-box; padding: 12px 14px 10px; border-radius: 6px; background: rgba(10, 7, 22, 0.95);
+  border: 1.5px solid rgba(255, 79, 216, 0.75); box-shadow: 0 0 18px rgba(255, 43, 214, 0.35), inset 0 0 14px rgba(255, 79, 216, 0.12); text-align: left; }
+.hi-tw-kind { font: 700 13px/1 var(--font-display); letter-spacing: 0.24em; color: #ff9ae8; text-shadow: 0 0 10px rgba(255, 79, 216, 0.7); }
+.hi-tw-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.hi-tw-pic { flex: none; width: 84px; height: 63px; }
+.hi-tw-svg, .hi-tw-svg svg { display: block; width: 84px; height: 63px; }
+.hi-tw-txt { min-width: 0; }
+.hi-tw-name { font: 900 italic clamp(24px, calc(var(--hi-w) * 0.075), 31px)/1 var(--font-display); letter-spacing: 0.02em; color: #fff; white-space: nowrap;
+  text-shadow: 0 0 2px #fff, 0 0 12px rgba(255, 79, 216, 0.9), 0 0 26px rgba(255, 43, 214, 0.5); }
+.hi-tw-line { margin-top: 6px; font: 600 15px/1.25 var(--font-ui); color: #ece8ff; }
+.hi-tw-fair { margin-top: 9px; font: 500 12px/1.3 var(--font-ui); color: #b9b2d9; }
+.hi-twist[data-twist='gold'] .hi-tw-in { border-color: rgba(255, 200, 60, 0.85); box-shadow: 0 0 18px rgba(255, 170, 30, 0.35), inset 0 0 14px rgba(255, 200, 60, 0.12); }
+.hi-twist[data-twist='gold'] .hi-tw-kind { color: #ffd77a; text-shadow: 0 0 10px rgba(255, 170, 30, 0.7); }
+.hi-twist[data-twist='gold'] .hi-tw-name { text-shadow: 0 0 2px #fff, 0 0 12px rgba(255, 200, 60, 0.95), 0 0 26px rgba(255, 170, 30, 0.55); }
+.hi-twist[data-twist='wide'] .hi-tw-in { border-color: rgba(54, 201, 255, 0.8); box-shadow: 0 0 18px rgba(0, 150, 255, 0.35), inset 0 0 14px rgba(54, 201, 255, 0.12); }
+.hi-twist[data-twist='wide'] .hi-tw-kind { color: #8fe3ff; text-shadow: 0 0 10px rgba(0, 170, 255, 0.7); }
+.hi-twist[data-twist='wide'] .hi-tw-name { text-shadow: 0 0 2px #fff, 0 0 12px rgba(54, 201, 255, 0.95), 0 0 26px rgba(0, 150, 255, 0.55); }
+.hi-twist[data-twist='night'] .hi-tw-in { border-color: rgba(158, 126, 255, 0.8); box-shadow: 0 0 18px rgba(120, 90, 255, 0.35), inset 0 0 14px rgba(158, 126, 255, 0.12); }
+.hi-twist[data-twist='night'] .hi-tw-kind { color: #c9b6ff; text-shadow: 0 0 10px rgba(130, 100, 255, 0.7); }
+@media (prefers-reduced-motion: reduce) { .hi-twist { transform: none; transition: opacity 0.2s; } }
+/* FUN PASS A — the announcer's COMEBACK! (the lane's own style: the slab's flare is the view's) */
+.hi-call.is-comeback { color: #eafff6; text-shadow: 0 0 2px #fff, 0 0 12px rgba(40, 255, 170, 0.95), 0 0 28px rgba(0, 230, 140, 0.6), 0 2px 0 rgba(10, 7, 22, 0.6); }
+.hi-stage[data-sky='bright'] .hi-call.is-comeback { color: #006b45; text-shadow: var(--hi-edge), 0 0 12px rgba(255, 255, 255, 0.85); }
+.hi-stage.is-twist .hi-hud { opacity: 0; }   /* (FUN PASS A: the card stands where the floor number is — before the first slab there is nothing to read there) */

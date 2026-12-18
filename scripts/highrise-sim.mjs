@@ -55,8 +55,46 @@ export function simEndless(bot, mode, n, tag) {
   return { floors: q(fl), mins: q(mn), end };
 }
 
+/** FUN PASS A — THE COMEBACK + THE TWISTS (docs/highrise.md "FUN PASS A — THE SIMS"): one player on row `rules`, `n` seeds, mode `mode`, to its own out →
+ *  floors (p10 · p50 · p90 · max) + minutes (p10 · p50 · p90 · max) + THE THIN SPELL: of the runs whose top slab ever went under the thin line, the
+ *  share that came back over it (a comeback) and the floors they climbed after first going thin (p50) */
+export function simRow(bot, rules, n, tag, mode = 'match') {
+  const fl = [], mn = [], after = [];
+  let thin = 0, back = 0, cbs = 0;
+  for (let i = 0; i < n; i++) {
+    const seed = `${tag}${i}`, run = createRun({ seed, mode, rules }), b = typeof bot === 'number' ? gaussBot({ sigmaMs: bot, seed }) : bot;
+    let thinAt = -1, cameBack = false;
+    while (!isOver(run)) {
+      const t = isThinRun(run);
+      if (t && thinAt < 0) thinAt = run.floor;
+      if (!t && thinAt >= 0) cameBack = true;
+      const taps = playBot(run, b, { maxFloor: run.floor + 1 });
+      if (!taps.length) break;
+    }
+    fl.push(run.floor); mn.push(run.end / TICK_HZ / 60); cbs += run.cbs;
+    if (thinAt >= 0) { thin++; if (cameBack) back++; after.push(run.floor - thinAt); }
+  }
+  fl.sort((a, b) => a - b); mn.sort((a, b) => a - b); after.sort((a, b) => a - b);
+  const q = a => [pct(a, 0.1), pct(a, 0.5), pct(a, 0.9), a[a.length - 1]];
+  return { floors: q(fl), mins: q(mn), thin: thin / n, back: thin ? back / thin : 0, after: pct(after, 0.5), cbs: cbs / n };
+}
+/** a run's top slab under THE COMEBACK's thin line (for the sims: the endless row has no line — measured against comeback's, so the two compare) */
+const CB_LINE = RULE_SETS.comeback.cbLine;
+const isThinRun = run => { const w = run.x1 - run.x0, d = run.z1 - run.z0, line = run.R.cbLine > 0 ? run.R.cbLine : CB_LINE * run.R.start / RULE_SETS.comeback.start; return (w < d ? w : d) < line; };
+export const FUN_ROWS = Object.freeze(['endless', 'comeback', 'tw-gold', 'tw-wide', 'tw-night']);
+export const FUN_PLAYERS = Object.freeze([['sloppy σ 60', 60], ['casual σ 40', 40], ['good σ 25', 25], ['near-perfect σ 10', 10], ['σ 5', 5], ['the machine (oracle)', oracle]]);
+
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop());
-if (isMain && process.argv.includes('--endless')) {
+if (isMain && process.argv.includes('--fun')) {
+  const n = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 2000, mode = process.argv.includes('--daily') ? 'daily' : 'match';
+  console.log(`HIGH RISE FUN PASS A — every row · ${n} seeds a player · mode ${mode} (endless: no finish, no clock) · the thin line ${CB_LINE} units (wide: scaled)`);
+  console.log('| row | player | floors p10 · p50 · p90 · max | minutes p10 · p50 · p90 · max | went thin | came back | floors after thin p50 | comebacks a run |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const rows of FUN_ROWS) for (const [name, bot] of FUN_PLAYERS) {
+    const r = simRow(bot, rows, n, `f${rows}${name[0]}`, mode);
+    console.log(`| ${rows} | ${name} | ${r.floors.join(' · ')} | ${r.mins.map(m => mmss(m * 60)).join(' · ')} | ${(r.thin * 100).toFixed(0)} % | ${(r.back * 100).toFixed(0)} % | ${r.after} | ${r.cbs.toFixed(2)} |`);
+  }
+} else if (isMain && process.argv.includes('--endless')) {
   const n = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 4000, E = RULE_SETS.endless;
   console.log(`HIGH RISE ENDLESS — the endless row (THE CEILING ${E.ceiling} floors · the longest a run can last ${mmss(runTicksMax(E) / TICK_HZ)}) · ${n} seeds a player a mode`);
   console.log('| mode | player | floors p50 · p90 · p99 · max | minutes p50 · p90 · p99 · max | how they ended |');

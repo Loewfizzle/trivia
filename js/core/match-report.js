@@ -20,7 +20,7 @@ import * as swMeta from '../games/sideways/meta.js';
 import { gameStandings as sidewaysStandings, swPlayed } from '../games/sideways/logic.js';
 import { SIG } from '../games/sideways/sigline.js';
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
-import { gameStandings as highriseStandings, towerScore } from '../games/highrise/logic.js';
+import { gameStandings as highriseStandings, towerScore, dayTwist as hrDayTwist } from '../games/highrise/logic.js';
 import { boardDef } from './boards.js';
 import { VERIFIED_SOLO } from './proof.js';
 import { cleanSplits } from './splits.js';
@@ -471,6 +471,8 @@ function jaywalkExtra(game, uid, out) {
 // from that same replay — `clouds` (floor 60, one run, any mode) · `top` (floor 200). NOTHING of this is ever written while counting is
 // OFF (api/report.js: the switch returns before any credit).
 export const HI_FEATS = Object.freeze({ reachedClouds: 'clouds', reachedTop: 'top' });
+/** FUN PASS A — a held TWISTED run's /admin row names this "board": no board has it, so a RELEASE writes none (FREEFALL's daily rule) */
+export const HR_TWIST_BOARD = 'highrise-twist';
 function highriseExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: 'highrise-solo', v: r.bad }); return; }
@@ -479,7 +481,12 @@ function highriseExtra(game, uid, out) {
   // (THE ANTI-CHEAT PASS, Nov 29 — THE HOLD, FREEFALL FIX C's S3: `hh` = the SERVER's replay found the run too perfect for a human (api/_lib/
   //  highrise.js#holdFields — js/games/highrise/hold.js) → HELD: the XP is paid; the board row, THE AVERAGE + the cards are not written; named in
   //  `rejected` as 'held' with what /admin's HELD LIST + its RELEASE need — the tower (floor · perfects · tick), the cards' flags, solo / match)
-  if (r.hh) { out.held = 1; out.rejected.push({ uid, board: 'highrise-solo', v: 'held', g: 'highrise', f: Math.floor(num(r.f)), p: Math.floor(num(r.p)), k: Math.floor(num(r.t)), ms: Math.floor(num(r.s)), ff: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(HI_FEATS, k)).map(k => HI_FEATS[k]).join(' '), so: solo ? 1 : 0, hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)) }); return; }
+  // (FUN PASS A — THE BOARDS: a TWISTED run (`tw` — the server's own row: api/_lib/highrise.js#serverRow) NEVER counts on TALLEST TOWER — no record,
+  //  no week, no AVERAGE, no height card; its XP, the streak + the match's result as ever. Held, its /admin row names NO board (HR_TWIST_BOARD — a
+  //  RELEASE writes none) and no card)
+  const tw = !!r.tw;
+  if (r.hh) { out.held = 1; out.rejected.push({ uid, board: tw ? HR_TWIST_BOARD : 'highrise-solo', v: 'held', g: 'highrise', f: Math.floor(num(r.f)), p: Math.floor(num(r.p)), k: Math.floor(num(r.t)), ms: Math.floor(num(r.s)), ff: tw ? '' : String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(HI_FEATS, k)).map(k => HI_FEATS[k]).join(' '), so: solo ? 1 : 0, hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), ...(tw ? { tw: String(r.tw).slice(0, 8) } : {}) }); return; }
+  if (tw) return;
   if (num(r.f) > 0) out.rec[solo ? 'highrise' : 'highrise-solo'] = towerScore(r.f, r.p, r.t);
   for (const k of String(r.ft || '').split(' ')) if (HI_FEATS[k]) (out.f ||= {})[HI_FEATS[k]] = 1;
   // (THE END-BOARD SWITCH-ON, Nov 27 — THE AVERAGE, JAYWALK's JT2 + FREEFALL's: a SOLO run's FLOORS (the floor alone — never the tower's sort
@@ -521,7 +528,7 @@ export const heldNode = ({ key, pid, name, tag = null, r, gid, at, now }) => ({ 
   f: Math.floor(num(r.f)), ff: String(r.ff || ''), so: r.so ? 1 : 0, rec: now,
   // (THE HIGH RISE ANTI-CHEAT PASS: `f` = its FLOORS, `bv` = the tower as the board's ONE sort number — what a RELEASE writes (THE AVERAGE takes `f`) —
   //  its own measure (hy · hn · hm — js/games/highrise/hold.js) + WHY; a held DAILY day's row names no board: a RELEASE writes none, FREEFALL's rule)
-  ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}) }
+  ...(r.g === 'highrise' ? { bd: r.board || 'highrise-solo', bv: towerScore(r.f, r.p, r.k), p: Math.floor(num(r.p)), ms: Math.floor(num(r.ms)), hy: String(r.hy || ''), hn: Math.floor(num(r.hn)), hm: Math.floor(num(r.hm)), why: hrHoldWhy(r), ...(r.board === 'highrise-daily' ? { dy: 1 } : {}), ...(r.tw ? { tw: String(r.tw).slice(0, 8) } : {}) }
     : r.g === 'jaywalk' ? { bd: r.board || 'jaywalk-solo', hw: Math.floor(num(r.hw)), hm: Math.floor(num(r.hm)), hmd: Math.floor(num(r.hmd)), why: jwHoldWhy({ w: num(r.hw), m: num(r.hm), md: num(r.hmd), far: !!r.hf, l: Math.floor(num(r.f)) }) }
     : r.g === 'sideways' ? { bd: r.board || SW_BOARD, p: Math.floor(num(r.p)), ...swSigFields(r), why: swHoldWhy({ c: num(r.f), p: num(r.p), sg: r.sg, a: r.sa, w: r.sw }), ...(r.board === 'sideways-daily' ? { dy: 1 } : {}) }   // (SIDEWAYS P4A: `f` = its CORNERS · THE SIDEWAYS DAILY A: a held DAILY try — its board is no board: a RELEASE writes none, FREEFALL's rule)
     : r.g === 'glow' ? { bd: 'glow-daily', dy: 1, nw: Math.floor(num(r.n)), hy: String(r.hy || ''), hm: Math.floor(num(r.hm)), why: glowHoldWhy(r) }
@@ -595,7 +602,7 @@ export const LONE_RUN = Object.freeze({
 });
 export function loneExtras(gid, row, result) {
   const L = LONE_RUN[gid];
-  if (!L || !row || row.sv !== 1 || !result || result.bad) return null;
+  if (!L || !row || row.sv !== 1 || !result || result.bad || result.tw) return null;   // (FUN PASS A: a TWISTED run never credits its game's per-run board)
   const out = { lr: 1, rec: {}, av: { [L.board]: L.av(result) } };
   const v = row.rec && row.rec[L.board];
   if (v != null) out.rec[L.board] = v;
@@ -617,9 +624,12 @@ const DAILY_RUN = Object.freeze({
   sideways: r => ({ v: Math.floor(num(r.c)), ft: '' }),   // (THE SIDEWAYS DAILY A — js/games/sideways/daily.js#judgeTry `{ c, p }`: its CORNERS on sideways-v12)
 });
 export const DAILY_RUN_GAMES = Object.freeze(Object.keys(DAILY_RUN));
-export function dailyRun(gid, r) {
+export function dailyRun(gid, r, day = null) {
   const D = DAILY_RUN[gid], L = LONE_RUN[gid];
   if (!D || !L || !r || r.bad || r.hh) return null;
+  // (FUN PASS A — THE BOARDS: a TWISTED day's run (HIGH RISE from TWIST_DAY — the DAY says it, whatever the run row carries) never credits TALLEST TOWER;
+  //  the daily's own board, points + ticket count it as ever)
+  if (gid === 'highrise' && (r.tw || hrDayTwist(day))) return null;
   const a = Math.max(0, Math.floor(num(L.av(r))));
   if (!(a > 0)) return null;
   const x = D(r);
