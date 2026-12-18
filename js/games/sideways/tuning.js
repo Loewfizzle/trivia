@@ -136,8 +136,29 @@ export const STAGES_V12 = Object.freeze([
   [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 24, 26, 50, 49],
   [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 24, 26, 50, 50],
 ].map(r => Object.freeze(r)));
-/** v13 — GOLD GEMS + SMART TRAFFIC: v12's road, row for row (THE SIM: the gems' score + the smart traffic's teeth land a great run where v12's did) */
-export const STAGES = STAGES_V12;
+/** v13 — THE LATE ROAD (Group 3 — THE SIM: the gems pay a great run ~10 % more score, so from stage 10 the traffic gap is v12's × 90 %; stages 1 – 9 =
+ *  v12's, row for row — the learning curve kept). Everything else (the corners, the speeds, the deck, the pairs, the semis) is v12's */
+export const STAGES = Object.freeze([
+  // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
+  ...STAGES_V12.slice(0, 9),
+  [11, 369, 51, 92, 40, 46, 12, 24, 62, 113, 42, 19, 50, 8, 50, 33],
+  [11, 369, 51, 92, 40, 46, 12, 24, 62, 114, 46, 21, 45, 10, 50, 35],
+  [11, 379, 51, 92, 41, 47, 12, 24, 61, 115, 50, 23, 41, 12, 50, 37],
+  [11, 379, 51, 92, 41, 47, 12, 23, 60, 116, 53, 25, 37, 14, 50, 38],
+  [11, 379, 51, 92, 41, 47, 12, 23, 60, 116, 55, 27, 36, 16, 50, 40],
+  [12, 389, 51, 92, 42, 48, 12, 23, 60, 117, 57, 29, 34, 18, 50, 41],
+  [12, 389, 51, 92, 42, 48, 12, 23, 60, 118, 58, 30, 32, 19, 50, 42],
+  [12, 389, 51, 92, 42, 48, 12, 22, 60, 119, 59, 31, 30, 20, 50, 43],
+  [12, 399, 51, 92, 43, 49, 12, 22, 60, 120, 60, 32, 28, 21, 50, 44],
+  [12, 399, 51, 92, 43, 49, 12, 22, 60, 121, 60, 33, 27, 22, 50, 45],
+  [12, 399, 51, 92, 43, 49, 12, 22, 60, 122, 60, 34, 26, 23, 50, 46],
+  [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 35, 25, 24, 50, 46],
+  [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 35, 24, 24, 50, 47],
+  [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 23, 25, 50, 48],
+  [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 22, 25, 50, 48],
+  [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 21, 26, 50, 49],
+  [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 21, 26, 50, 50],
+].map(r => Object.freeze(r)));
 export const COL = Object.freeze({ n: 0, spd: 1, a0: 2, a1: 3, r0: 4, r1: 5, s0: 6, s1: 7, w: 8, b: 9, t: 10, h: 11, tg: 12, tp: 13, tf: 14, tt: 15 });
 /** A FAST START (P2B): the run's first EASY corners are GENTLE (EASY_A degrees) — with the opening straight ≈ 5 s of gentle road, then real corners */
 export const EASY = 2;

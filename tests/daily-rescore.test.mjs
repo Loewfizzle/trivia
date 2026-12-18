@@ -86,8 +86,8 @@ test('FREEFALL — 210 = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10 (the 
   assert.ok(P('freefall', ffScore(209, 0)) < POINTS_MAX);
 });
 
-test('SIDEWAYS — from the real runs: 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10', () => {
-  assert.deepEqual([0, 25, 50, 75, 100, 160].map(c => P('sideways', swScore(c, 0))), [10, 40, 68, 86, 100, 100]);
+test('SIDEWAYS — v13 (Dec 18 — from the v13 bots, before the line scored a day): 80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10', () => {
+  assert.deepEqual([0, 19, 46, 76, 79, 80, 160].map(c => P('sideways', swScore(c, 0))), [10, 27, 50, 97, 99, 100, 100]);
   assert.equal(P('sideways', swScore(48, 0)), P('sideways', swScore(48, 30)), 'PERFECT only ranks');
 });
 

@@ -134,7 +134,7 @@ const P = createCar();
 export function createBot(skill = 'ace', seed = 1, { lite = false } = {}) {
   const sk = typeof skill === 'string' ? SKILLS[skill] : skill;
   let rng = seedRng((seed >>> 0) ^ 0x5bd1e995), due = -1, dueInp = IN_NONE, since = 1000;
-  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491), n: lite ? PLAN_LITE : sk.lag === 0 ? PLAN_ACE : PLAN_N, every: lite ? PLAN_LITE_EVERY : PLAN_EVERY, shake: sk.shake | 0, ace: sk.lag === 0 ? 1 : 0, gem: sk.lag === 0 ? 0 : 1 };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
+  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491), n: lite ? PLAN_LITE : sk.lag === 0 ? PLAN_ACE : PLAN_N, every: lite ? PLAN_LITE_EVERY : PLAN_EVERY, shake: sk.shake | 0, ace: sk.lag === 0 ? 1 : 0, gem: sk.noise > 0 ? 1 : 0 };   // (v13: only a human's hands go for gems — every ace, lagged or not, is the pure script THE SIGNATURE measures)   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
   return {
     /** THE INPUT for the run's NEXT tick (0 · 2 left · 3 right) */
     held(R) {

@@ -62,7 +62,7 @@ test('THE END CARD\'s words: ONE stat line (PERFECT · cops escaped) · YOUR BES
 
 test('THE SHARE: the corners big + ONE stat line from the server\'s kept try — "14 PERFECT · 2 COPS ESCAPED" · BUSTED in the cops\' place; never the course, never the seed', () => {
   const I = SWS.swInputs({ c: [63, 88, 41], p: [14, 21, 9], e: [2, 1, 0], w: ['cop', 'car', 'out'], b: 1, nb: 0, day: 'd20261214', seed: 'dSECRET', ev: [1, 2, 3] });
-  assert.deepEqual(Object.keys(I).sort(), ['b', 'c', 'day', 'e', 'nb', 'p', 'w'], 'the only keys — a seed / a log dropped');
+  assert.deepEqual(Object.keys(I).sort(), ['b', 'c', 'day', 'e', 'g', 'nb', 'p', 'w'], 'v13: + g (each try’s stage — its zone) · the only keys — a seed / a log dropped');
   // (THE WEATHER ZONES, Dec 17: the zone the kept try reached rides in the one line — 88 corners = NEON FOG, from 44)
   assert.deepEqual(SWS.fiveLine({ inputs: I }), { big: '88 CORNERS', stat: '21 PERFECT · THE NEON FOG · 1 COP ESCAPED' });
   assert.equal(SWS.shareLine(I), 'SIDEWAYS · 88 CORNERS · 21 PERFECT · THE NEON FOG · 1 COP ESCAPED · neonspeakeasy.com');
@@ -78,7 +78,7 @@ test('THE SHARE: the corners big + ONE stat line from the server\'s kept try —
   rec = closeTry(rec, 0, { c: 63, p: 14, ce: 2, w: 'cop', s: swScore(63, 14) }, { now: 10 });
   rec = closeTry(rec, 1, { c: 88, p: 21, ce: 1, w: 'car', s: swScore(88, 21) }, { now: 11 });
   const S = shareOf(rec, { day: 'd20261214', nb: true });
-  assert.deepEqual(S, { c: [63, 88, null], p: [14, 21, null], e: [2, 1, null], w: ['cop', 'car', ''], b: 1, nb: 1, day: 'd20261214' });
+  assert.deepEqual(S, { c: [63, 88, null], p: [14, 21, null], e: [2, 1, null], w: ['cop', 'car', ''], g: [null, null, null], b: 1, nb: 1, day: 'd20261214' });
   assert.ok(!/seed|go|"z"|rs|"h"/.test(JSON.stringify(S)));
   assert.equal(SWS.fiveLine({ inputs: S }).big, '88 CORNERS');
 });

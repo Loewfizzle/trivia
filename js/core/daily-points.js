@@ -177,8 +177,11 @@ const highriseR1 = score => { const s = Number(score); return !Number.isFinite(s
 // the real median, 158 floors, 60 → 67): 210 = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10
 const FF_R1 = [[0, 10], [100, 30], [150, 62], [180, 80], [210, 100]];
 const freefallR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(FF_R1, Math.floor(s / 1e5)); };
-// SIDEWAYS (from the real runs — 12, the best 95 corners, median 48, p90 78): 100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10
-const SW_R1 = [[0, 10], [25, 40], [50, 68], [75, 86], [100, 100]];
+// SIDEWAYS — v13 (GOLD GEMS + SMART TRAFFIC, Dec 18 — the owner: "re-set from v13 bots: a decent day ≈ 50, a great ≈ 97, floor 10"; the RULES
+// changed, so the marks were re-checked in that pass — BEFORE this line ever scored a day): scripts/sim-sideways-daily.mjs on v13, 30 sealed days,
+// the best of 3 tries — the decent bot's median day 46 corners → 50 · the great bot's 76 → 97 · 80 = 100 (the first-timer's 19 → 27 · the shaker's
+// 85 → 100). (THE RESCORE's own marks from the 12 real runs — 100 = 100 · 75 = 86 · 50 = 68 · 25 = 40 — never scored a day: they stood for v12.)
+const SW_R1 = [[0, 10], [46, 50], [76, 97], [80, 100]];
 const sidewaysR1 = score => { const s = Number(score); return !Number.isFinite(s) || s < 0 ? null : curve(SW_R1, Math.floor(s / 1e4)); };
 // GLOW WORDS (THE CAP re-check — still against EACH DAY's grid: the stored CAP = 50 % of the grid's possible points, rules.js#CAP_SHARE; the real
 // runs: median 20 % of it, p90 47 %, the best 66 %): 100 at 70 % of the CAP (= 35 % of the grid) · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10
@@ -200,7 +203,7 @@ export const POINTS = Object.freeze({
   jaywalk: { of: jaywalkPoints, r1: jaywalkR1, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true, marks: '300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10' },
   highrise: { of: highrisePoints, r1: highriseR1, best: 200e8 + 200e5 + 99999 - 12000, worstWin: 50e8 + 99999 - 3000, lost: 99999, label: '200 floors (200+ = the top) · 50 floors · none', high: true, marks: '200 floors = 100 · 175 = 90 · 150 = 80 · 125 = 71 · 100 = 62 · 50 = 35 · 0 = 10' },
   freefall: { of: freefallPoints, r1: freefallR1, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (old: 180+ = the top) · 50 floors · none', high: true, marks: '210 floors = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10' },
-  sideways: { of: sidewaysPoints, r1: sidewaysR1, best: 160e4 + 50, worstWin: 20e4 + 3, lost: 0, label: '160 corners (old: 82+ = the top) · 20 corners · a crash at once', high: true, marks: '100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10' },
+  sideways: { of: sidewaysPoints, r1: sidewaysR1, best: 160e4 + 50, worstWin: 20e4 + 3, lost: 0, label: '160 corners (old: 82+ = the top) · 20 corners · a crash at once', high: true, marks: '80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10' },
   glow: { of: glowPoints, r1: glowR1, best: 40e7 + 30e4 + 32, worstWin: 8e7 + 6e4 + 32, lost: 32, label: '40 of a 32-point cap · 8 of it · no word', high: true, marks: '70 % of the day’s CAP = 100 · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10' },
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */

@@ -155,7 +155,10 @@ test('THE RECORD: a stamp (player / room), a fresh restart, a close, the best tr
   assert.equal(bestTry(rec).i, 1, 'an honest try always wins the day'); assert.ok(!heldDay(rec));
   assert.equal(closeTry(rec, 1, { c: 1 }, { now: NOW }), null, 'a closed try stays closed');
   const sh = shareOf(rec, { day: 'd20261216' });
-  assert.deepEqual(sh, { c: [700, 40, null], p: [9, 3, null], e: [0, 0, null], w: ['', '', ''], b: 1, nb: 0, day: 'd20261216' }, 'the share: the corners, never the course');
+  assert.deepEqual(sh, { c: [700, 40, null], p: [9, 3, null], e: [0, 0, null], w: ['', '', ''], g: [null, null, null], b: 1, nb: 0, day: 'd20261216' }, 'the share: the corners, never the course');
+  { const r2 = closeTry(openTry(rec, { uid: 'u1', now: NOW + 2e6 }).record, 2, { c: 60, p: 2, s: swScore(60, 2), g: 6 }, { now: NOW + 2.1e6 });
+    assert.deepEqual(shareOf(r2).g, [null, null, 6], 'v13: each try\'s STAGE rides along (its zone — the corners hold the gems too)');
+    assert.equal(triesView(r2)[2].g, 6, '… and the phone\'s view of it'); }
 });
 
 test('IN PLAY? — `today` never closes a try a phone is driving: something landed within 20 s, inside its window, no end', () => {

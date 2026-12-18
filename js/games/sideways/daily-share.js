@@ -8,7 +8,7 @@
 //   "SIDEWAYS · 63 CORNERS · 14 PERFECT · 2 COPS ESCAPED · neonspeakeasy.com"
 //   swInputs(o) — PURE (the only keys) · bestOf(I) · statLine(…) — PURE · paintSection(c, …) · renderShare(…) · prepDaily(…) (the end card's SHARE)
 import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, base64Of, SHARE_LINK_KEY, paintName, paintBig, paintStat } from '../../daily/share.js';
-import { shortByCorners } from './districts.js';
+import { shortByCorners, reachedShort } from './districts.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { MARKS } from '../../core/marks.js';
@@ -27,20 +27,21 @@ const arr = (a, f) => Array.from({ length: TRIES }, (_, i) => f(Array.isArray(a)
 export function swInputs(o = {}) {
   const c = arr(o && o.c, v => (v == null ? null : int(v, TOP)));
   const p = arr(o && o.p, v => (v == null ? null : int(v, TOP))), e = arr(o && o.e, v => (v == null ? null : int(v, 999)));
-  const w = arr(o && o.w, v => (CAUSES.includes(v) ? v : ''));
+  const w = arr(o && o.w, v => (CAUSES.includes(v) ? v : '')), g = arr(o && o.g, v => (v == null ? null : int(v, 999)));   // (v13: the try's STAGE — its zone; a try kept before v13 has none)
   let b = Number.isInteger(o && o.b) && o.b >= 0 && o.b < TRIES && c[o.b] != null ? o.b : -1;
   if (b < 0) c.forEach((v, i) => { if (v != null && (b < 0 || v > c[b] || (v === c[b] && (p[i] || 0) > (p[b] || 0)))) b = i; });
-  return { c, p, e, w, b, nb: !!(o && o.nb), day: /^d\d{8}$/.test(String((o && o.day) || '')) ? String(o.day) : null };
+  return { c, p, e, w, g, b, nb: !!(o && o.nb), day: /^d\d{8}$/.test(String((o && o.day) || '')) ? String(o.day) : null };
 }
 /** the kept try's numbers → { c, p, e, w } (none played: zeros) */
-export const bestOf = I => (I.b >= 0 ? { c: I.c[I.b] || 0, p: I.p[I.b] || 0, e: I.e[I.b] || 0, w: I.w[I.b] || '' } : { c: 0, p: 0, e: 0, w: '' });
+export const bestOf = I => (I.b >= 0 ? { c: I.c[I.b] || 0, p: I.p[I.b] || 0, e: I.e[I.b] || 0, w: I.w[I.b] || '', g: I.g ? I.g[I.b] : null } : { c: 0, p: 0, e: 0, w: '', g: null });
 export const cornersLine = n => `${n} ${n === 1 ? 'CORNER' : 'CORNERS'}`;
 /** THE ONE STAT LINE (the owner's words): "14 PERFECT · 2 COPS ESCAPED" — a try the cop caught: "14 PERFECT · BUSTED" (BUSTED takes the cops'
  *  place) — no chase escaped: "14 PERFECT" */
-export function statLine({ p = 0, e = 0, w = '', c = 0 } = {}) {
+export function statLine({ p = 0, e = 0, w = '', c = 0, g = null } = {}) {
   const P = `${Math.max(0, Math.floor(Number(p) || 0))} PERFECT`, E = Math.max(0, Math.floor(Number(e) || 0));
   // (THE WEATHER ZONES: the zone the kept try reached rides IN the one line — "14 PERFECT · THE SNOW · 2 COPS ESCAPED"; the painter fits it)
-  return [P, shortByCorners(c), w === 'cop' ? 'BUSTED' : E > 0 ? `${E} ${E === 1 ? 'COP' : 'COPS'} ESCAPED` : ''].filter(Boolean).join(' · ');
+  // (v13: a try's corners hold its GOLD GEMS too — its zone comes from the STAGE it reached when the server kept it; by the corners before v13)
+  return [P, g != null ? reachedShort(g) : shortByCorners(c), w === 'cop' ? 'BUSTED' : E > 0 ? `${E} ${E === 1 ? 'COP' : 'COPS'} ESCAPED` : ''].filter(Boolean).join(' · ');
 }
 /** THE BIG FIVE (share-today.js): the big result + ONE stat line — text only */
 export const fiveLine = ({ inputs } = {}) => { const B = bestOf(swInputs(inputs)); return { big: cornersLine(B.c), stat: statLine(B) }; };

@@ -1,5 +1,6 @@
 # SIDEWAYS — the game's doc
 
+**RULE SET v13 SINCE v13 — GOLD GEMS + SMART TRAFFIC (Dec 18 2026): a gold gem every 5 – 9 corners (THE INSIDE of a corner or THE SQUEEZE beside a car — drive through = +1 CORNER, one score) · a car SIGNALS then CHANGES LANE · a SEMI's CAUTION then it BRAKES (from stage 4, every fairness rule checked on the pattern) · ONE FRESH BOARD `sideways-v13` — "v13 — GOLD GEMS + SMART TRAFFIC" below.**
 **THE WEATHER ZONES (Dec 17 2026 — THE DISTRICTS, Dec 16, redone as WEATHER; LOOK ONLY, rule set v12 untouched): five zones by stage — CLEAR 1 – 5 (DOWNTOWN as ever) · NEON FOG 6 – 10 · SNOW 11 – 15 · THE STORM 16 – 20 · THE TUNNEL CITY 21 + (the final one) — each entered on a GEAR UP bridge (its NAME big, the WHOLE screen's atmosphere crossfading); the built roadside props are GONE; THE FAIRNESS RULE (the road, the cars, the barrier + the lane markings never change — FOG + SNOW NEVER HIDE TRAFFIC); THE WEATHER STOPS DEAD AT THE PORTAL; THE DAY TUBE; NO GREY VOID; REACHED on the end card + in the share's one stat line (the daily's too); THE SOFT LIGHTS — "THE WEATHER ZONES" below.**
 **PLAYABLE FOR EVERYONE SINCE THE GO-LIVE (P5, Dec 6 2026) — THE SWITCH ON (judged by the server, then counted): "GO-LIVE (P5)" below.**
 **RULE SET v12 SINCE THE LATE GAME (Dec 11 2026 — "the difficulty stops increasing after 80"): THE RAMP from stage 10 + BIG GEAR (+1.0 m/s every 3rd stage) + NO CEILING (the traffic tightens to a floor at stage 26) · THE LATE CHASE (most stages, the cop a little faster each stage to 14) · THE SHAKE (a near miss in a chase may WRECK him — ESCAPED) · KEEP CRASHED RUNS (every judged run's replay record, 7 days, /admin → REPLAY) · ONE FRESH BOARD `sideways-v12` — "THE LATE GAME (v12)" below.**
@@ -1415,6 +1416,119 @@ older phone keeps reading `pair`).
   how-to hides the stage's title words (`css/daily.css` `.dy-sw:has(.dy-sw-how) .sw-hint`) · the preview's `?view=end&game=sideways` drives a REAL
   try (no thumb: off the road → FINISH → the card over the look's own scene; `&swover=1` = the old "try already over" answer, the card on the
   stage's black DIP) · `e2e-sideways-daily.mjs` checks all three + shoots the card only once its entrance is done.
+
+## v13 — GOLD GEMS + SMART TRAFFIC (Dec 18 2026 — rule set v13; the owner's brief: `docs/games/plan.md` "SIDEWAYS — v13: GOLD GEMS + SMART TRAFFIC (Dec 18)"; the pass log: `docs/games/passes/sideways-v13.md`)
+**RULE SET v13** (`LOG_V` 13 — `TUNE.gem` 1 · `TUNE.smart` 1 · `STAGES` = v12's rows, the traffic gap × 90 % from stage 10). v12 is judged by its own
+table (`RULE_SETS.v12` — `gem` 0 · `smart` 0 · `STAGES_V12`), paid, NEVER RANKED (`proof.js#RANKED = ['v13']`, `MATCH_RULES = ['v13']`); v13 opens **ONE
+FRESH BOARD `sideways-v13`** (`sideways-v12` RETIRED — its rows kept, never shown, never written; the phone's bests on `sw:best13` · `sw:play:best13`). Rooms +
+THE SIDEWAYS DAILY play v13 from the deploy (the daily opens each try on `proof.js#RULES`). **v12 replays UNCHANGED:** the weather pass's 120-row mix
+(`Downloads\NEON\sideways-weather\proof\after.csv`) re-played on `RULE_SETS.v12` with this pass's code — 120 / 120 rows identical (tick · corners ·
+perfects · stage · hash).
+
+### GOLD GEMS (`tuning.js#GEM` · `course.js#gemCorner` · `traffic.js#gemBeside` · `engine.js#gemStep` — PURE + integers)
+- **WHERE:** the course lays a gem as it draws a corner, every `every0` … `every1` (5 – 9) corners — its OWN dice (`grng`, the seed's: the road + the
+  traffic are drawn exactly as v12 draws them); the run's first after `start` + its dice. FIXED on the road (FP along + across, `gA` · `gL` · `gT` — a ring of
+  `GEMS` 32). Two kinds, always a slightly risky line:
+  - **THE INSIDE** (`gT` 1): the corner's middle sample, `inPct` 55 % of the half width toward its inside — the tight line.
+  - **THE SQUEEZE** (`gT` 2, `tpct` 55 % when one is in reach): beside a traffic car's PASS POINT (where a car on the stage's pace passes it — a pattern
+    number, as chaseCop's: the same whenever the road is built) from `winCm` 60 m before the corner to its end, in the lane next to it, `nearCm` 50 cm
+    toward it — grab it = a near miss. Never a pair's car, never a moving one. (A player off the pace meets the car a little before / after the gem.)
+- **THE GRAB** (`gemStep`, after the out checks — a car that went out on that tick grabs nothing): your centre CROSSES a gem's line within your box's
+  half width + `rCm` 35 cm → `K.gm`++ (+ `gt` the tick · `gg` the gem · `ct` — THE MATCH's tie-break); passing it by costs nothing.
+- **ONE SCORE:** `K.corners` = `K.rk` (the road's corners — PERFECT, the chase's corners to come, the gold line read the road's) + `K.gm`; the result:
+  `corners` (the score — the boards, the daily, THE HOLD's 600, the match) · `road` · `gems`; v13 folds `gm` into the hash.
+- **The same whenever the road is built** (a phone 600 m ahead, the judge 320 m): `tests/sideways-v13.test.mjs` "THE LAYING" builds 60 roads a sample at
+  a time + 300 m at a time — the same gems.
+
+### SMART TRAFFIC (`tuning.js#SMART` · `traffic.js#smartLay` · `smartSee` · `slipOf` · `latOf` — PURE + integers)
+- **THE LANE CHANGE** (`tbh` 1): a single car (never a semi, never a pair's) SIGNALS, then slides ONE lane over in `move` 48 ticks (a smoothstep,
+  integers) — `latOf` is part of `carPose`: the hit, the near miss, THE AIR + the drawing read it.
+- **THE BRAKE** (`tbh` 2): a SEMI lights its CAUTION, then brakes — its speed falls `brakePct` 36 % over `brakeT` 60 ticks and holds there until it
+  has dropped `brakeCm` 14 m behind the pattern, then rolls on (long behind you) — `slipOf` is part of `carAlong` (it came onto the road by the
+  pattern's own place: never off it).
+- **LAID ON THE PATTERN** (`smartLay`, as the stage is laid — its OWN dice: the pattern is v12's): from the road's stage 4 (`from` 3), a single car's
+  chance `lc0` 8 % + `lcK` 3 a stage (at most 32), a semi's `br0` 12 % + `brK` 4 (at most 44) — rare at first, more common later. **THE FAIRNESS RULES —
+  a move that would break one is NEVER laid:** never a pair's car · never two moved rows running · ONE lane over · THE GAP RULE held to the rows before +
+  after it **DURING** the move (the car across both lanes — the free way at its narrowest) and **AFTER** it, paid from the die the pattern REALLY drew
+  (never assumed) · a brake only where the gap behind the semi holds its whole 14 m drop more. A changer is never the chase cop.
+- **STARTED BY THE RUN'S OWN CAR** (`smartSee` — inside THE SEE LINE's own call, the run's car only: `tbt` = the tick it signals): a car THE SEE LINE put
+  ON the road signals the tick its REAR comes within the slot's trigger distance of your NOSE — `warn` + `move` ticks of the stage's closing + `marginCm`
+  10 m, never further than where it is WHOLE on the picture (its centre ≤ 56 m from yours — the far fade's end): **≥ `warn` 60 ticks (1 s) of readable
+  warning**, the lane change over while the car is still ahead of your nose. A look-ahead's copy (the bots, a ghost's guess) never starts one.
+- **THE PROOF:** `tests/sideways-v13.test.mjs` — every pattern of 600 stages × 4 roads (2,331 lane changes · 2,566 brakes) checked against the
+  pattern's own geometry (THE GAP RULE re-computed, never the generator's dice); on the road (the lite ace, 32 runs from stages 4 · 9 · 15 · 21): 93
+  moves started, every one ON + whole on the picture + room for its warning + move, 48 lane changes over ahead of you · `tests/sideways-carsee.test.mjs`
+  on v13 (every car you can hit drawn, whole, where the engine has it — 2,506 + 3,874 checks of a car MID-MOVE).
+
+### THE LOOK + THE SOUND (`gemview.js` · `cars.js#SIG` · `carsee.js#slipAt` · `latAt` · `fx.js#gem` · `sfx.js`)
+- **THE GEM** (`gemview.js` — one InstancedMesh of 4 + its glow twin): a brilliant cut (table · crown · pavilion, flat facets) in GOLD, its axis TIPPED
+  up the screen (`tilt` — square to the camera's look: it shows its profile, crown + point, the classic gem), spinning + bobbing 2.5 m over the deck; its
+  facets catch a light sweeping round it and glint one by one; a gold HALO with a four-point star turning on it; a pool of gold light under it by
+  night, a soft shadow by day. The glow pass blooms its hot bits. Reduced motion: no bob, a slow turn.
+- **THE GRAB:** the gem gone at once · `fx.gem` — a gold-white flash, a gold ring racing out on the deck + a white one, gold sparks + glints · a big gold
+  "**+1**" over YOUR car (it rides with you, rising, fading over its last half — it stays on the picture as you drive on) · the `gem` event → the chime.
+- **THE SIGNALS** (carsee.js's row [8] → cars.js, BOTH looks, through the fog / snow / rain like every lamp — soft quads, no hard edge): THE BLINKER —
+  amber at the turning side's front + rear corners + a side repeater (three amber beats along that side), 1.6 soft blinks a second; the car's nose
+  turns a touch into its move · THE SEMI's CAUTION — its four corners blinking together + two amber beacons on the cab's roof in turn · braking: big red
+  BRAKE LIGHTS + a red pool behind it by night. Reduced motion: steady.
+- **THE SOUND:** the gem's chime (`gem-pickup.mp3` — ONE a grab, its pitch a touch off each time; `?gem=b` the backup) · the AIR BRAKE as a semi starts to
+  brake within ≈ 90 m (`air-brake.mp3` · `air-brake-b.mp3`, in turn at random) — "THE SOUND" above. The game works silent.
+- **HOW TO PLAY:** + "BLINKERS: that car is changing lanes!" · "A semi FLASHING AMBER is about to BRAKE." · "GOLD GEMS: drive through one = +1 CORNER."
+- **THE DAILY's REACHED** (THE WEATHER ZONES' line) reads the try's STAGE now (the server kept it with every try — `sideways-tries.js` hands `g` to
+  the phone + the share): a try's corners hold its gems.
+- **The lab:** `tests/integration/sideways-v13.mjs` — `--only=gem` (a gem comes, drawn; THE GRAB: the event, the "+1", one score) · `--only=smart` (a
+  blinker, the lane change mid-move, a braking semi + its air brake), 390 · 430 · 1440, night + day; the shots: `Downloads\NEON\sideways-v13\shots\`.
+
+### THE LATE ROAD + THE NUMBERS (Group 3 — THE SIM: `Downloads\NEON\sideways-v13\probes\difficulty.mjs` (v12's probe + gems + smart moves) · `ace.mjs` · `escape.mjs`)
+On v12's table the gems paid a great run ~10 % more score at the top (score p90 102 → 118, max 160 → 207 — the gem-chasing bots also plan more:
+they drive better near a gem) — so **from stage 10 the traffic gap `tg` is v12's × 90 %** (`STAGES` — stages 1 – 9 = v12's row for row; the corners,
+the speeds, the deck, the pairs + semis all v12's). THE NEAR-MISS GEMS, THE BLINKERS + THE BRAKES then make the late road harder to SURVIVE (fewer
+road corners) while the score lands where v12's did.
+
+**From the start (200 seeds — SCORE p10 · p50 · p90 · max; the road's own corners p50 · p90; gems grabbed of those passed):**
+
+| who | v12 | v13 | v13 road corners | gems grabbed |
+| --- | --- | --- | --- | --- |
+| first-timer | 4 · 11 · 22 · 36 | 4 · 12 · 24 · 46 | 11 · 22 | 47 % |
+| decent | 12 · 29 · 53 · 83 | 15 · 32 · 61 · 92 | 31 · 57 | 53 % |
+| great | 22 · 52 · 102 · 160 | 22 · 51 · 118 · 184 | 47 · 108 | 62 % |
+| the shaker | 22 · 50 · 91 · 166 | 22 · 50 · 108 · 152 | 45 · 100 | 62 % |
+| the inside-line thumb (no gem-seeking) | 30 · 64 · 120 · 200 | 23 · 59 · 110 · 171 | 57 · 104 | 32 % |
+
+**A great run ends ~150 – 200** (max 184 · 152 · 171). **Of the runs that ENTER a stage, the share that END in it** (from stage 10 / 15, 300 seeds):
+
+| | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| great — v12 | 33 % | 30 % | 35 % | 29 % | 35 % | 62 % | 44 % | 33 % |
+| **— v13** | **34 %** | **38 %** | **39 %** | **45 %** | **37 %** | **50 %** | **54 %** | **50 %** |
+| the inside line — v12 | 18 % | 25 % | 34 % | 30 % | 32 % | 43 % | 33 % | 59 % |
+| **— v13** | **21 %** | **30 %** | **32 %** | **43 %** | **33 %** | **56 %** | **42 %** | **45 %** |
+
+| from stage 15 | 15 | 16 | 17 | 18 | 19 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| great — v12 · **v13** | 47 · **47 %** | 47 · **50 %** | 48 · **49 %** | 55 · **51 %** | 40 · **55 %** |
+| the inside line — v12 · **v13** | 39 · **38 %** | 42 · **44 %** | 50 · **47 %** | 55 · **64 %** | 54 · **60 %** |
+
+From stage 10 the road's corners p90: great 61 → **52** · the inside line 73 → **62** · the shaker 62 → 62. **SMART TRAFFIC met** (from the start, 200 runs):
+great 99 lane changes · 57 brakes · the shaker 94 · 49 · the inside line 104 · 67 — outs on a car MID-MOVE 5 · 10 · 5 (a bot's late swerve; THE ACE: 0).
+**THE CHASES:** escapes great 99 % · the shaker 99 % (23 wrecked) from the start; from stage 15 great 85 % (v12 78 %).
+
+**THE ACE — THE NEVER-IMPOSSIBLE PROOF** (`ace.mjs` — 200 seeds × 90 s, 8 shards): from stage 13 **198 / 200** never out (247 lane changes ·
+205 brakes met, 0 outs on a smart car) — the two outs BUSTED (seeds 104 · 119), each with A WAY THROUGH (THE NAMED ESCAPE — 3,000 seeded chains
+from 5 s before: chains 3 · 401) · on the hardest road (stage 31+) **196 / 200** (227 lane changes · 336 brakes met, 0 on a smart car) — the four
+outs (seeds 40 · 140 off the edge · 54 · 198 on a car — never a moving one) each with A WAY THROUGH (chains 1 · 346 · 225 · 14). v12's own proof:
+199 / 200 there.
+
+**THE HOLD (600+) + THE SIGNATURE on v13** (`Downloads\NEON\sideways-hold-cap\probes\sig-bots.mjs`, v13 — 40 seeds a driver to its out or 5:00 ·
+a match: 30 seeds to 4:00; MEASURED = 40+ corners): **honest runs flagged 0** (solo 0 / 97 — great 26 · the shaker 26 · decent 13 · the inside line
+32; a match 0 / 69) — the highest ACE-WANT 72.1 %, ACE-AGREE 26.6 % (v12's 75.9 / 28.0: a gem-chasing thumb agrees with the gem-blind ace
+LESS); **the script family 100 % flagged** (solo 151 / 151 — the ace 40 · lite 40 · 1 tick late 36 · 2 ticks late 35; a match 114 / 114) — AGREE ≥
+52.0 %, WANT ≥ 94.3 %. THE LINE unchanged (40 % / 80 %). Only a human's hands go for gems in the bots (`bot.js` — `gem` = noise > 0): every ace,
+lagged or not, is the pure script THE SIGNATURE measures. The best honest v13 run in THE SIM is 184 — far under 600.
+
+**THE DAILY's POINTS** (`scripts/sim-sideways-daily.mjs` on v13 — 30 sealed days, the best of 3 tries): the day's median — first-timer 19 ·
+decent **46** · great **76** · the shaker 85 corners → THE CURVE (`daily-points.js#SW_R1`, from Mon Dec 21 — THE RESCORE's line, no day had scored on
+it): **80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10** (a first-timer's day 27). The days before the line keep the old rows.
 
 ## THE WEATHER ZONES (Dec 17 2026 — THE DISTRICTS, Dec 16, redone as WEATHER; LOOK ONLY; the owner's brief: `docs/games/plan.md` "SIDEWAYS — THE WEATHER ZONES (Dec 17)"; the pass logs: `docs/games/passes/sideways-weather.md` · `docs/games/passes/sideways-districts.md`)
 **THE LESSON (the owner, Dec 16: "you couldn't really tell them apart, and it felt cheap — but the rain, the storm and the lightning

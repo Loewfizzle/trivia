@@ -168,7 +168,7 @@ test('v12 — THE WRECK: every car you can hit stays drawn, whole, where it is �
   // (seeds whose shaker run wrecks the cop — THE SIM's: from stage 10, 200 s each; the chase record = the view's wreck — he lunges at the threaded
   //  car's tail, then tumbles off: the threaded car + the lit cop stay the picker's, drawn whole wherever the engine can still hit them)
   const tally = { ticks: 0, cars: 0, byChaser: 0, chases: 0, maxRows: 0, maxKind: 0, maxOff: 0, corners: 0, stage: 0, wrecks: 0, wreckTicks: 0 };
-  for (const seed of [6, 8, 21, 44, 54]) botRun('shaker', seed, 9, 200, tally);   // (v13: the seeds whose shaker wrecks the cop on v13's road — the probe's)
+  for (const seed of [11, 21, 33, 46, 53]) botRun('shaker', seed, 9, 200, tally);   // (v13: the seeds whose shaker wrecks the cop on v13's road — the probe's)
   assert.ok(tally.wrecks >= 4, `wrecks met: ${tally.wrecks}`);
   assert.ok(tally.wreckTicks >= 4 * Math.floor((WRECK.hit + WRECK.life) * TICK_HZ), `ticks under a wreck checked: ${tally.wreckTicks} (4 whole wrecks at least — a run may end inside one)`);
   assert.ok(tally.chases >= 8 && tally.stage >= 15, `chases ${tally.chases} · the deepest stage ${tally.stage}`);
