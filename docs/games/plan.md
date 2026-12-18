@@ -1975,3 +1975,32 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **WHERE THEY SHOW:** today's ticket (the three goals before you play, lit as you earn them after) · the end card (each star lands with a small
   spark + a soft chime — the existing sound set, no new files) · the daily's SCORES (each friend's stars beside their floors) · SHARE TODAY + THE
   BIG FIVE (★★☆) · HOW TO PLAY (one line: "Three stars a day: small goals — chase them even on a bad run").
+
+## SIDEWAYS — THE WEATHER ZONES (Dec 17) (the districts redone as weather — the owner, Dec 16: "you couldn't really tell them apart, and it felt cheap — but the rain, the storm and the lightning really stuck out"; the pass log: docs/games/passes/sideways-weather.md)
+- **THE LESSON:** the camera looks DOWN at the road, so the road fills the screen. Scenery beside the road (cranes, containers, mesas, dunes)
+  sits at the edges, is too small to read at phone size and looked cheap; the owner couldn't tell the districts apart. What worked was
+  WEATHER — the Storm's rain + lightning: ON the screen, OVER the road, moving, impossible to miss. Every zone is now defined by on-screen
+  atmosphere, not roadside props.
+- **THE ZONES** (same stage bands, LOOK ONLY — rule set v12, every replay identical, no board reset): CLEAR (1–5, Downtown as today) →
+  NEON FOG (6–10) → SNOW (11–15) → THE STORM (16–20) → THE TUNNEL CITY (21+, the final zone, no loop). The bridge MOMENT stays (the zone's
+  name big + the crossfade) — the whole screen's atmosphere switches, not just the sky.
+- **THE ZONES' LOOK:** NEON FOG = thick glowing fog banks rolling across the view, every car's lights blooming through it. SNOW = flakes
+  streaking past the camera, glittering in the headlights. THE STORM = today's rain + lightning pushed further: heavier rain, tire spray
+  behind cars, a lightning flash that lights the whole screen (at most one every ~9 s — never a strobe). THE TUNNEL CITY = the weather
+  stops dead at the portal.
+- **THE NIGHT TUNNEL IS APPROVED AS IT IS (the owner, Dec 16)** — its look is not changed; only the weather stopping at the portal + the
+  no-grey-void check apply to it. The DAY tunnel gets warm, bright light strips + the rings / strips sweeping OVER the car more often (it
+  should feel like a tube, not grey racetrack walls).
+- **REMOVED:** the built roadside props (cranes, containers, water glow, mesas, dunes) — they don't read and look cheap; the code they free
+  pays for the weather (and leaves room for v13).
+- **THE FAIRNESS RULE (unchanged + stronger):** the road, the cars, the barrier + lane markings keep their colours + readability; FOG + SNOW
+  NEVER HIDE TRAFFIC — the fog thins over the road band itself, cars + their lights always cut through it, snow is never dense over the
+  lane ahead of the car.
+- **NO GREY VOID:** whatever the camera sees beyond the road (every zone, both looks, tight turns + the jumps included) is a clear, defined
+  surface or a clean dark / sky fade — never a smeared, stretched or banded grey haze (the owner's Dec 16 screenshot: the DAY tunnel's
+  beyond-the-wall area in a tight turn).
+- **THE DAILY:** its end card + share carry the REACHED line too (look only).
+- **THE SWITCH:** `?district=clear|fog|snow|storm|tunnel` (the old words docks / desert / downtown keep working as aliases) — the lab + the
+  test page; `/sideways-play` passes every documented test-page switch on to the stage.
+- **PERFORMANCE (the gate):** a MEASURED 60 fps in every zone, both looks, every tier, 1× + 4× CPU, NUCLEAR on the densest road + a chase;
+  no big frame at a zone change or the portal; lower tiers thin the weather first, never the fairness rule.
