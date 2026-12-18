@@ -1933,3 +1933,27 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   server AND in database.rules.json; anything over is refused. N is measured against the hidden CEILING (floor 1,500 — a run that
   legitimately reaches it must never be refused), with a margin — not just the best honest run.
 - **D2 (the self-served room hold) is NOT in this pass** — shared daily-room code; OPEN FOR BEN.
+
+## HIGH RISE — FUN PASS A: THE COMEBACK + THE TWISTS (Dec 17 — the owner; the pass log: docs/games/passes/highrise-fun-a.md)
+- **WHY (Ben, Dec 16–17):** friends call HIGH RISE "stressful" and "repetitive". Keep the runaway-train panic (the tower chipped away) — it's the
+  game's best feeling. Give it a way back (THE COMEBACK) and variety (THE TWISTS). THREE STARS is FUN PASS B.
+- **THE COMEBACK (every mode — solo, match, daily):** when the slab is THIN (≈ under a third of the full width on its thinner side — the sims set
+  the exact line, named), grow-back starts after 3 perfects in a row instead of 6. Each comeback grow-back: the slab flares wider,
+  comeback-flare.mp3, the announcer's "COMEBACK!". A wide slab keeps today's rule.
+- **THE TWISTS (this pass ships three; HEAVY WIND later):**
+  · GOLD FLOORS — every 10th slab is gold. Land it PERFECT and the slab grows back at once (one grow-back, no streak needed). Not perfect = an
+    ordinary floor. gold-slab.mp3 when it enters (soft), gold-perfect.mp3 on a perfect gold landing (the best sound in the game).
+  · WIDE LOAD — bigger slabs, a faster slide (the sims set both so it plays fair and feels different, the numbers named).
+  · NIGHT SHIFT — the tower goes dark; only your slab (and the last few floors' edges, so the player can aim) glow. Readable on an iPhone,
+    unzoomed, by day and night.
+- **WHERE TWISTS PLAY:** THE DAILY always has one (the day picks it). MATCHES: the host picks on the start screen NORMAL or TWIST MODE; TWIST
+  MODE = a RANDOM twist each match (the match picks it — the same on every phone), not the daily's. SOLO stays plain.
+- **THE BOARDS (fairness):** a twisted run (daily or match) NEVER counts on the all-time TALLEST TOWER board (highrise-solo: the record, its
+  week, THE AVERAGE, the height cards). It still counts on the daily's own board / points / ticket and on the match's result + podium + XP.
+- **THE START MESSAGE:** when a twisted game starts, at the TOP of the screen before the first slab: "DAILY TWIST" (the daily) or "TWIST MODE"
+  (a match) · the twist's name big · one line saying what it does (+ a small picture: a gold slab, a wide slab, a dark tower) · under it in
+  small print: "* For fairness, twist runs don't count on the TALLEST TOWER board." twist-stinger.mp3 with it. Daily: once a day, not on every
+  try; match: every phone, before the match starts. Readable unzoomed at 375 wide.
+- **THE DAY LINE:** the daily's twists start Mon Dec 21, 4 am New York (one rule set per day); matches + THE COMEBACK go live at the deploy. If
+  the pass ships after that line, the next 4 am HIGH RISE daily day instead — named.
+- **A NEW RULES VERSION:** every run ever played still replays on the row it was played on.
