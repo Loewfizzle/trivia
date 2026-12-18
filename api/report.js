@@ -40,7 +40,7 @@ import { pidOf } from './_lib/profiles.js';
 import { dedupePids } from '../js/core/progress.js';
 import { applyMatch, wouldApply, needsRetry, mergeOutcomes, MIN_MATCH_GAP_MS } from './_lib/stats.js';
 import { bumpPlayed } from './_lib/activity.js';
-import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, loneExtras, loneHeld } from '../js/core/match-report.js';
+import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, loneExtras, loneHeld, SW_BOARD } from '../js/core/match-report.js';
 import { ocRegrade } from '../js/games/overclock/regrade.js';
 import { ocBank } from './_lib/oc-banks.js';
 import { GAMES, MAX_PLAYERS } from '../js/config.js';
@@ -143,7 +143,7 @@ export const sidewaysCounts = async () => { if (emulated()) { const t = await va
 export const SWITCHED = Object.freeze(Object.assign(Object.create(null), {   // (no inherited key: 'constructor' is no game)
   highrise: Object.freeze({ counts: highriseCounts, board: 'highrise-solo', cards: Object.freeze([['above-the-clouds', 'clouds'], ['top-of-the-world', 'top']]) }),
   freefall: Object.freeze({ counts: freefallCounts, board: 'freefall-solo', cards: Object.freeze([['splashdown', 'harbor'], ['terminal-velocity', 'terminal'], ['rock-bottom', 'bottom']]) }),
-  sideways: Object.freeze({ counts: sidewaysCounts, board: 'sideways-v14', cards: Object.freeze([['gold-rush', 'goldrush'], ['shakedown', 'shakedown'], ['end-of-the-line', 'endofline']]) }),   // (P6: THE FRESH BOARD — v7 runs only · THE CARDS PASS: its three cards)
+  sideways: Object.freeze({ counts: sidewaysCounts, board: SW_BOARD, cards: Object.freeze([['gold-rush', 'goldrush'], ['shakedown', 'shakedown'], ['end-of-the-line', 'endofline']]) }),   // (P6: THE FRESH BOARD — v7 runs only · THE CARDS PASS: its three cards)
 }));
 /** PURE — the WOULD-AWARD the phone is told while counting is OFF: the server's own judged row + what the counted path would have done.
  *  `row` = the server's result row { f, p, t, w, s, ft?, cut?, bad? } · `w` = stats.js#wouldApply's answer · `rec` = the board value */
@@ -170,6 +170,7 @@ export function wouldAward(row, w, rec, gid = 'highrise') {
 export const MAX_REPORT_NAMES = MAX_PLAYERS * 2;
 export { realPlayers, countReal } from './_lib/report-pure.js';   // (THE LOCKDOWN PASS: the pure count in its own module — the unit job installs nothing)
 import { countReal } from './_lib/report-pure.js';
+import { carryIfDue } from './_lib/sw-carry.js';
 /** PURE: the uids a match's trees prove */
 export function provenUids(gid, trees) {
   const out = new Set();
@@ -591,6 +592,7 @@ export default route(['POST'], async (req, res) => {
     // (THE FIX PASS — S3 b: THE CALL BUDGET — every report call is several database reads; an honest phone's podium retries ≤ every 2 s
     //  while a run is live (≤ ~180 in a 6-minute hold) + its queue — a script's flood is refused before anything is read)
     if (!reportBudget(uid, Date.now(), clientIp(req))) throw new ApiError(429, 'slow_down', 'Too many reports — wait a minute.', { retryAfter: 60_000 });
+    await carryIfDue();   // (SIDEWAYS — THE OLD BOARD BACK: v14's rows in sideways-v13 before any run is compared to a best — memoised: free after the first)
     send(res, 200, withShow(await processReport(uid, body, Date.now(), clientIp(req))));
   } catch (e) {
     if (!(e instanceof ApiError) || e.status >= 500 || e.status === 401) throw e;

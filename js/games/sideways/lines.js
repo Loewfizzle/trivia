@@ -1,8 +1,8 @@
 // SIDEWAYS — THE BOARD's LINES + YOUR BEST (P4A — docs/sideways.md "THE BOARD + AVG"; FREEFALL's lines.js + best.js are the pattern). PURE.
 /** P6 — A FRESH BOARD: rule set v7's (the v6 board `sideways-solo` RETIRED — core/boards.js) */
-export const BOARD = 'sideways-v14';   // (v14 — BUSIER SMART TRAFFIC: ONE FRESH BOARD — `sideways-v13` RETIRED)   // (v13 — GOLD GEMS + SMART TRAFFIC: ONE FRESH BOARD — `sideways-v12` RETIRED · THE LATE GAME — ONE FRESH BOARD: rule set v12's — `sideways-v11` RETIRED · 7B — ONE FRESH BOARD with THE COP CHASE: rule set v11's — `sideways-v7` RETIRED)
+export const BOARD = 'sideways-v13';   // (THE OLD BOARD BACK — Dec 18, the owner: v13 + v14 rank on ONE board, `sideways-v13`; v14's few rows carried in — api/_lib/sw-carry.js · `sideways-v14` RETIRED)   // (v14's line: ONE FRESH BOARD — `sideways-v13` RETIRED)   // (v13 — GOLD GEMS + SMART TRAFFIC: ONE FRESH BOARD — `sideways-v12` RETIRED · THE LATE GAME — ONE FRESH BOARD: rule set v12's — `sideways-v11` RETIRED · 7B — ONE FRESH BOARD with THE COP CHASE: rule set v11's — `sideways-v7` RETIRED)
 /** the best the SERVER last told this phone (corners) — written only from the server's own answer (counting ON) */
-export const SRV_BEST_KEY = 'sw:best14';   // (v14: a fresh key with the fresh board)   // (v13 + THE LATE GAME + 7B: a fresh key with the fresh board)   // (P6: a fresh key with the fresh board — a v6 best is never shown as the v7 road's)
+export const SRV_BEST_KEY = 'sw:best13';   // (THE OLD BOARD BACK: the v13 board's key again — the server's table answer corrects it at the mount)   // (v14: a fresh key with the fresh board)   // (v13 + THE LATE GAME + 7B: a fresh key with the fresh board)   // (P6: a fresh key with the fresh board — a v6 best is never shown as the v7 road's)
 /** the TEST PAGE's own memory (never a profile key): this phone's best corners + the furthest metres (YOUR BEST's gold line) */
 export const BEST_KEY = 'sw:play:best13', BEST_M_KEY = 'sw:play:bestm13';
 /** a stored value → a whole best ≥ 0 (anything else = no best yet) */

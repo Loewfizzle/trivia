@@ -20,6 +20,7 @@ import * as swMeta from '../games/sideways/meta.js';
 import { gameStandings as sidewaysStandings, swPlayed } from '../games/sideways/logic.js';
 import { SIG } from '../games/sideways/sigline.js';
 import { featWords as swFeatWords } from '../games/sideways/feats.js';
+import { BOARD as SW_BOARD_ID } from '../games/sideways/lines.js';   // (THE OLD BOARD BACK: the board's ONE name — lines.js is PURE, no imports)
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
 import { gameStandings as highriseStandings, towerScore, dayTwist as hrDayTwist } from '../games/highrise/logic.js';
 import { boardDef } from './boards.js';
@@ -561,7 +562,7 @@ export const swSigFields = r => (swSigHeld(r) ? { sg: 1, sa: Math.floor(num(r.sa
 export const HELD_KEEPS_WIN = Object.freeze(['sideways']);
 /** SIDEWAYS P6 — A FRESH BOARD: only a run on THE CURRENT rule set ranks (v7 — `sideways-v7`; the old `sideways-solo` is RETIRED). A run the judge
  *  replayed on an OLDER set (the row's `old` — api/_lib/sideways.js#serverRow: a phone still on the old deploy) keeps its XP + streak day, no board */
-export const SW_BOARD = 'sideways-v14';   // (v14 — BUSIER SMART TRAFFIC: ONE FRESH BOARD; `sideways-v13` RETIRED)   // (v13 — ONE FRESH BOARD: rule set v13's; `sideways-v12` RETIRED · THE LATE GAME — ONE FRESH BOARD: rule set v12's; `sideways-v11` RETIRED · 7B — ONE FRESH BOARD: rule set v11's; `sideways-v7` RETIRED)
+export const SW_BOARD = SW_BOARD_ID;   // (THE OLD BOARD BACK — Dec 18: ONE name, js/games/sideways/lines.js#BOARD = `sideways-v13` — v13 + v14 on one board)   // (v14's line: ONE FRESH BOARD; `sideways-v13` RETIRED)   // (v13 — ONE FRESH BOARD: rule set v13's; `sideways-v12` RETIRED · THE LATE GAME — ONE FRESH BOARD: rule set v12's; `sideways-v11` RETIRED · 7B — ONE FRESH BOARD: rule set v11's; `sideways-v7` RETIRED)
 function sidewaysExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: SW_BOARD, v: r.bad }); return; }

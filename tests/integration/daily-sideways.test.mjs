@@ -123,7 +123,7 @@ test('THE ROW + THE PAIR: SIDEWAYS live by its own liveFrom (Mon Dec 14) — eve
   assert.equal(other.run.seed, seed, 'the same course for everyone');
 });
 
-test('A FULL TRY = THE DAY COUNTED: the SERVER\'s corners = the phone\'s · the streak + DAILY_XP once · the day\'s counted finish (THE GAUNTLET + PERFECT WEEK read it) · DAILY POINTS · EVERYONE + the histogram · DAILY BEST · the per-run board (sideways-v14) · KEEP CRASHED RUNS', async () => {
+test('A FULL TRY = THE DAY COUNTED: the SERVER\'s corners = the phone\'s · the streak + DAILY_XP once · the day\'s counted finish (THE GAUNTLET + PERFECT WEEK read it) · DAILY POINTS · EVERYONE + the histogram · DAILY BEST · the per-run board (sideways-v13) · KEEP CRASHED RUNS', async () => {
   const uid = 'sw-bob'; await ensure(uid, 'SwBob');
   const pid = await pidOf(uid);
   const { s, P, f } = await oneTry(uid, NOW + 60e3, 'decent', 11);
@@ -139,7 +139,7 @@ test('A FULL TRY = THE DAY COUNTED: the SERVER\'s corners = the phone\'s · the 
   assert.ok(Number(await val(`dly/${G}/${day}/n`)) >= 1, 'EVERYONE: a finisher more');
   const hist = await val(`dly/${G}/${day}/h`), b = SIDEWAYS_DAILY.bucket(f.score);
   assert.ok(hist && hist[b] >= 1, `the histogram's bucket ${b}`);
-  assert.equal(await val(`lb/${SW_BOARD}/all/${pid}`), r.corners, 'DAILY RUNS COUNT ON THE BOARDS: the try on sideways-v14');
+  assert.equal(await val(`lb/${SW_BOARD}/all/${pid}`), r.corners, 'DAILY RUNS COUNT ON THE BOARDS: the try on sideways-v13');
   assert.ok(st.dr[`${G}_${day}_0`], 'credited once (pstats.dr)');
   const kept = Object.values((await val(`swrun/${pid}`)) || {});
   assert.equal(kept.length, 1, 'KEEP CRASHED RUNS: the try\'s replay record'); assert.equal(kept[0].c, r.corners); assert.equal(kept[0].sd, s.run.seed); assert.equal(kept[0].cd, 'DAILY');

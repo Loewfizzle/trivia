@@ -185,7 +185,7 @@ export const SIDEWAYS_DAILY = {
   /** the day's score = the best CLOSED try (the record's — the phone's claim is never read) */
   verify: async (seed, result, { record } = {}) => dayScore(record),
   heldDay: ({ record }) => heldDay(record),
-  /** DAILY RUNS COUNT ON THE BOARDS: a counted try = a proven run on SIDEWAYS' board (core/match-report.js#dailyRun → sideways-v14) */
+  /** DAILY RUNS COUNT ON THE BOARDS: a counted try = a proven run on SIDEWAYS' board (core/match-report.js#dailyRun → SW_BOARD, `sideways-v13` — THE OLD BOARD BACK) */
   runBoard: true,
   heldRow: (closed, pid) => ({ uid: pid, board: 'sideways-daily', v: 'held', g: GAME, f: Math.floor(Number(closed.c) || 0), p: Math.floor(Number(closed.p) || 0), ff: '', so: 0, ...swSigFields(closed) }),
   /** THE ROOM WINS (`pause { room }` — api/daily.js checks the room really started a game): a FREE hold owed on the open try */

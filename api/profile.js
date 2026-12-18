@@ -48,6 +48,7 @@ import { noteSeen } from './_lib/seen.js';
 import { ensureProfile, pidOf, publicProfile, restore, newKey, rename, setShown, privateInfo, setPrefs } from './_lib/profiles.js';
 import { boardPaths, rankOf } from './_lib/lb.js';
 import { boardDef, fromSort } from '../js/core/boards.js';
+import { carryIfDue as swCarry, CARRY as SW_CARRY } from './_lib/sw-carry.js';   // (SIDEWAYS — THE OLD BOARD BACK: v14's rows carried into sideways-v13 once)
 import { avgOf } from '../js/core/board-avg.js';
 import { founderOpen } from './_lib/founder.js';
 import { progressEvent } from './_lib/events.js';
@@ -91,6 +92,8 @@ export async function myRanks(pid, boards, now = Date.now()) {
 }
 
 export async function profileAction(uid, body, ip = '', now = Date.now(), req = null) {
+  // (SIDEWAYS — THE OLD BOARD BACK: YOUR TABLE / a rank on the SIDEWAYS board → v14's rows carried in first, once — api/_lib/sw-carry.js)
+  if ((body.action === 'table' && body.b === SW_CARRY.to) || (body.action === 'ranks' && Array.isArray(body.boards) && body.boards.includes(SW_CARRY.to))) await swCarry(now);
   switch (body.action) {
     case 'ensure': { const r = await ensureProfile(uid, { name: body.name, avatar: body.avatar, color: body.color }, now, ip); if (r && r.pid) await noteSeen(r.pid, ip, now); return r; }   // (CITY I — SECOND ACCOUNTS: the hashed address noted at the sign-in — api/_lib/seen.js)
     case 'me': {

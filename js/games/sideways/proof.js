@@ -18,7 +18,7 @@ import { makeClock } from '../kit/proof-clock.js';
 export const RULES = `v${LOG_V}`;
 /** the rule sets whose runs RANK on `sideways-v7` (P6B: v8 + v7 · FIX A: v9 only — a phone can't name an older, easier road to rank); any
  *  other set is paid, never ranked (api/_lib/sideways.js#serverRow's `old`) */
-export const RANKED = Object.freeze(['v14']);   // (v14 — BUSIER SMART TRAFFIC: v14 ALONE ranks, on ONE FRESH BOARD `sideways-v14` — a v13 node is judged by its own, paid, never ranked)   // (v13 — GOLD GEMS + SMART TRAFFIC: v13 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v13`) — a v12 / v11 … node is judged by its own table, paid, never ranked)
+export const RANKED = Object.freeze(['v14']);   // (THE OLD BOARD BACK — Dec 18: v14 ALONE ranks NEW runs, on `sideways-v13` again (v13's rows stay ranked as they were; a NEW v13 node is judged by its own, paid, never ranked — as v13 treated v12))   // (v14's line: v14 ALONE ranks, on ONE FRESH BOARD `sideways-v14`)   // (v13 — GOLD GEMS + SMART TRAFFIC: v13 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v13`) — a v12 / v11 … node is judged by its own table, paid, never ranked)
 // (THE LATE GAME's line:)   // (THE LATE GAME: v12 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v12`) — a v11 / v10 … node is judged by its own table, paid, never ranked)
 // (7B's line:)   // (7B — THE COP CHASE: v11 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v11`) — a v10 / v9 … node is judged by its own table, paid, never ranked)
 // (7A's line:)   // (7A — JUMPS: v10 ALONE ranks — a v9 node is judged by its own table, paid, never ranked; the board is NOT reset: 7B ends with ONE fresh board)

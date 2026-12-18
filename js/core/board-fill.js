@@ -5,8 +5,10 @@
 // (the owner — never a pass on the live site); a second run writes the same numbers (each player's counter = the larger of the live one and the
 // rebuilt one — a payment landing during the run is never lost).
 import { weekKey } from './week.js';
+import { better } from './boards.js';
 import { DAILY_XP, SWEEP_XP } from './daily.js';
 import { VERIFIED_SOLO } from './proof.js';
+import { avgStep, avgOf } from './board-avg.js';
 
 /**
  * results: { key: { at, o } } · daily: { [game]: { [day]: { r, s, x } } } · live: the dailies on the list (core/daily.js#todaysDailies) ·
@@ -142,4 +144,32 @@ export function seedOcQuick(b, wk) {
   if (!(Number(cur.a) >= Number(old.a))) next.a = Number(old.a);
   if (old.wk === wk && Number(old.w) > 0 && !(cur.wk === wk && Number(cur.w) >= Number(old.w))) { next.w = Number(old.w); next.wk = wk; }
   return JSON.stringify(next) === JSON.stringify(cur) ? null : next;
+}
+
+// SIDEWAYS — THE OLD BOARD BACK (Dec 18 — the owner: "keep the friends' scores"; docs/sideways.md "THE OLD BOARD BACK"): v14's fresh board
+// undone — a player's rows on the RETIRED board `from` (sideways-v14) CARRIED INTO `to` (sideways-v13): ALL TIME = the better of the two, THIS
+// WEEK the same (a newer week wins; the same week = the better), THE AVERAGE's box = both boxes' runs added day by day (they are different runs —
+// a run went into ONE box), the newest `def.avg.days` days kept. The carried row is marked `cr` (kept, never shown — a retired board has no
+// definition): a second carry is a no-op, so a run counted twice NEVER happens. PURE → { next, avg } | null (nothing to carry / already carried).
+export function carryBoard(stats, from, to, def) {
+  const old = stats && stats.b && stats.b[from];
+  if (!old || old.cr || !def) return null;
+  const cur = (stats.b && stats.b[to]) || {}, b = { ...cur };
+  const ok = v => v != null && Number.isFinite(Number(v));
+  if (ok(old.a) && (!ok(cur.a) || better(def, Number(old.a), Number(cur.a)))) b.a = Number(old.a);
+  if (old.wk && ok(old.w)) {
+    if (!cur.wk || old.wk > cur.wk || !ok(cur.w)) { b.w = Number(old.w); b.wk = old.wk; }
+    else if (old.wk === cur.wk && better(def, Number(old.w), Number(cur.w))) b.w = Number(old.w);
+  }
+  const next = { ...stats, b: { ...stats.b, [to]: b, [from]: { ...old, cr: 1 } } };
+  let avg;
+  const ob = def.avg && stats.av && stats.av[from];
+  if (ob) {
+    const days = def.avg.days, box = avgStep(stats.av[to], null, null, days), add = avgStep(ob, null, null, 9999);
+    for (const [d, [n, t]] of Object.entries(add)) { const c = box[d] || [0, 0]; box[d] = [c[0] + n, c[1] + t]; }
+    const keep = Object.keys(box).sort().slice(-days);
+    next.av = { ...stats.av, [to]: Object.fromEntries(keep.map(k => [k, box[k]])) };
+    avg = avgOf(next.av[to], def.avg.min).avg;
+  }
+  return { next, ...(avg !== undefined ? { avg } : {}) };
 }

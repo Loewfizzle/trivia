@@ -4713,7 +4713,7 @@ test('LIGHTS OUT — THE SERVER REPLAY: { lo } answers the server\'s own wave / 
 // SIDEWAYS P4B → P5 GO-LIVE — THE MATCH through /api/report: every run from the SERVER's replay of its own `sw` node on THE FIRST GO's seed +
 // clock — never the host's forged rows. THE KILL SWITCH forced OFF first (the emulators' two-way flip): WOULD COUNT for each reporter, NOTHING
 // written; the host who DROPS the leader — the tree says who played; a LIVE run holds the report (425). Then THE SWITCH ON (the code's own —
-// THE GO-LIVE, Dec 6): a match COUNTED for all (XP, the streak day, the best on sideways-v14 = the server's replay, the win); a FORGED node
+// THE GO-LIVE, Dec 6): a match COUNTED for all (XP, the streak day, the best on sideways-v13 = the server's replay, the win); a FORGED node
 // (a chunk ahead of the clock) REFUSED — no board row — while the honest players count
 test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KILL SWITCH OFF = WOULD COUNT, nothing written; the dropped leader; a live run holds; ON = counted for all, a forged node refused', async (t) => {
   t.after(async () => { await ref('testReportAll').set(true); await ref('testSidewaysCounts').set(null); });
@@ -4786,7 +4786,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
   const top = [...U].sort((a, b) => (G2.live[b].corners - G2.live[a].corners) || (G2.live[a].cornerTick - G2.live[b].cornerTick))[0];
   assert.equal(!!done.o[P[U.indexOf(top)]].win, true, 'the most corners wins (the replay) — never the host\'s forged 999');
   assert.ok(rg.outcome.xp.gain > 0 && rg.outcome.streak >= 1, 'XP + the streak day');
-  { const a = await val(`pstats/${P[1]}/b/sideways-v14/a`); assert.equal(a, G2.live[U[1]].corners, `the best on sideways-v14 = the server's replay (${a})`); }
+  { const a = await val(`pstats/${P[1]}/b/sideways-v13/a`); assert.equal(a, G2.live[U[1]].corners, `the best on sideways-v13 = the server's replay (${a})`); }
   assert.equal((await report(U[0], G2, clock + 3000)).status, 'done', 'credited once (the host\'s own report finds it done)');
   // ---- A FORGED NODE (a chunk claiming inputs a minute AHEAD of the clock — a script's run): REFUSED, no board row; the honest two count
   tick(60_000);
@@ -4794,13 +4794,13 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
   { const n = F.nodes[U[2]], ks = Object.keys(n.c).map(Number).sort((a, b) => a - b), k = ks[Math.floor(ks.length / 2)];
     n.c[k] = { ...n.c[k], at: n.c[k].at - 60_000 };
     await ref(`rooms/${code}/sw/${F.matchId}/${U[2]}/c/${k}`).set(n.c[k]); }
-  const best2 = await val(`pstats/${P[2]}/b/sideways-v14/a`);
+  const best2 = await val(`pstats/${P[2]}/b/sideways-v13/a`);
   assert.equal((await report(U[0], F)).status, 'counted', 'the forged match: the host reports — counted for the honest');
   const doneF = await val(`results/${code}_${F.matchId}`);
   assert.ok(doneF.o[P[0]] && doneF.o[P[1]] && !doneF.o[P[0]].skip && !doneF.o[P[1]].skip, 'the honest two credited');
   const o2 = doneF.o[P[2]];
-  assert.ok(!o2 || o2.skip || !(o2.pbs || []).some(x => x.b === 'sideways-v14'), `the forger: no board row (${JSON.stringify(o2 || null).slice(0, 160)})`);
-  assert.equal(await val(`pstats/${P[2]}/b/sideways-v14/a`), best2, 'the forger\'s best unmoved');
+  assert.ok(!o2 || o2.skip || !(o2.pbs || []).some(x => x.b === 'sideways-v13'), `the forger: no board row (${JSON.stringify(o2 || null).slice(0, 160)})`);
+  assert.equal(await val(`pstats/${P[2]}/b/sideways-v13/a`), best2, 'the forger\'s best unmoved');
   const { sidewaysMatch: judge } = await import('../../api/_lib/sideways.js');
   assert.ok(judge({ code, matchId: F.matchId, uids: U, nodes: F.nodes }).game.results[U[2]].bad, 'the judge refused the forged node by name');
   await ref('testSidewaysCounts').set(null);
@@ -4809,7 +4809,7 @@ test('SIDEWAYS P4B → THE GO-LIVE — THE MATCH: judged from the nodes; THE KIL
 // SIDEWAYS P6 — A FRESH BOARD (docs/sideways.md "PASS 6"): a SOLO run judged on rule set v7 counts on `sideways-v7`; a solo node naming v6 (a
 // phone still on the old deploy) is judged by v6's own table — PAID (XP, the streak day) — and NEVER ranked (no board row, no AVERAGE row);
 // the retired `sideways-solo` is never written
-test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways-solo never written · FIX A (S10) + 7A: an older set paid, never ranked · THE LATE GAME — ONE FRESH BOARD: ONLY v12 ranks, on sideways-v14 — a v11 node is paid, never ranked + KEEP CRASHED RUNS (written · read in /admin · gone after 7 days); the retired sideways-v7 never written', async (t) => {
+test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways-solo never written · FIX A (S10) + 7A: an older set paid, never ranked · THE LATE GAME — ONE FRESH BOARD: ONLY v12 ranks, on sideways-v13 — a v11 node is paid, never ranked + KEEP CRASHED RUNS (written · read in /admin · gone after 7 days); the retired sideways-v7 never written', async (t) => {
   t.after(async () => { await ref('testReportAll').set(true); });
   await ref('testReportAll').set(null);
   // (THE RESCORE PASS — an ORDER red: THE KEEP below sweeps EVERY player's swrun/ rows. On emulators another suite used first (the smoke's
@@ -4851,35 +4851,35 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
     });
     return { code, matchId, res: r.res };
   };
-  // (7B — ONE FRESH BOARD: `v7` reads the CURRENT board sideways-v14; `old` = a row on either retired board)
-  const best = async () => { const st = await stats(uid); return { v7: st && st.b && st.b['sideways-v14'] ? st.b['sideways-v14'].a : null, old: !!(st && st.b && (st.b['sideways-solo'] || st.b['sideways-v7'] || st.b['sideways-v11'] || st.b['sideways-v12'])), av: !!(st && st.av && st.av['sideways-v14']) }; };
+  // (7B — ONE FRESH BOARD: `v7` reads the CURRENT board sideways-v13; `old` = a row on either retired board)
+  const best = async () => { const st = await stats(uid); return { v7: st && st.b && st.b['sideways-v13'] ? st.b['sideways-v13'].a : null, old: !!(st && st.b && (st.b['sideways-solo'] || st.b['sideways-v7'] || st.b['sideways-v11'] || st.b['sideways-v12'] || st.b['sideways-v14'])), av: !!(st && st.av && st.av['sideways-v13']) }; };
   // ---- a v6 node: judged by v6's own table — counted (XP, the day), NO board row
   const A = await seedRun('v6');
   assert.ok(A.res.corners >= 1, `the v6 fixture run: ${A.res.corners} corners`);
   const ra = await report(uid, A);
   assert.equal(ra.status, 'counted', 'a v6 run (the old deploy) is still judged + counted');
   assert.ok(ra.outcome.xp.gain > 0, 'paid: its XP');
-  assert.ok(!(ra.outcome.pbs || []).some(x => x.b === 'sideways-v14' || x.b === 'sideways-v12' || x.b === 'sideways-v11' || x.b === 'sideways-v7' || x.b === 'sideways-solo'), `never ranked (${JSON.stringify(ra.outcome.pbs || [])})`);
+  assert.ok(!(ra.outcome.pbs || []).some(x => x.b === 'sideways-v13' || x.b === 'sideways-v12' || x.b === 'sideways-v11' || x.b === 'sideways-v7' || x.b === 'sideways-solo'), `never ranked (${JSON.stringify(ra.outcome.pbs || [])})`);
   assert.deepEqual(await best(), { v7: null, old: false, av: false }, 'no row on the fresh board, none on the retired one, no AVERAGE row');
-  assert.equal(await val(`lb/sideways-v14/all/${pid}`), null, 'THE BOARD: no v6 row'); assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, 'the retired v7 board: never written'); assert.equal(await val(`lb/sideways-solo/all/${pid}`), null, 'nor on the retired board');
+  assert.equal(await val(`lb/sideways-v13/all/${pid}`), null, 'THE BOARD: no v6 row'); assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, 'the retired v7 board: never written'); assert.equal(await val(`lb/sideways-solo/all/${pid}`), null, 'nor on the retired board');
   // ---- FIX A (S10): a v7 + a v8 node — judged by their own tables, counted (XP, the day), NEVER ranked: a phone can't name an easier road
-  for (const rs of ['v10', 'v11', 'v12']) {   // (v13: v12 too, v9 left to the unit tests — only v13 ranks · 7A: v9 too · 7B: v10 too · THE LATE GAME: v11 too, v8 left to the unit tests — only v12 ranks, on the fresh board; v7 left to the unit tests: a 5th paid solo report in a row earns no XP here)
+  for (const rs of ['v11', 'v12', 'v13']) {   // (THE OLD BOARD BACK: v13 too — a NEW v13 node is judged by its own, paid, never ranked (as v13 treated v12), v10 left to the unit tests · v13: v12 too, v9 left to the unit tests — only v13 ranks · 7A: v9 too · 7B: v10 too · THE LATE GAME: v11 too, v8 left to the unit tests — only v12 ranks, on the fresh board; v7 left to the unit tests: a 5th paid solo report in a row earns no XP here)
     tick(60_000);
     const O = await seedRun(rs), ro = await report(uid, O);
     assert.equal(ro.status, 'counted', `a ${rs} run is judged + counted`);
     assert.ok(ro.outcome.xp.gain > 0, `${rs}: paid its XP`);
-    assert.ok(!(ro.outcome.pbs || []).some(x => x.b === 'sideways-v14' || x.b === 'sideways-v12' || x.b === 'sideways-v11' || x.b === 'sideways-v7'), `${rs}: never ranked (${JSON.stringify(ro.outcome.pbs || [])})`);
+    assert.ok(!(ro.outcome.pbs || []).some(x => x.b === 'sideways-v13' || x.b === 'sideways-v14' || x.b === 'sideways-v12' || x.b === 'sideways-v11' || x.b === 'sideways-v7'), `${rs}: never ranked (${JSON.stringify(ro.outcome.pbs || [])})`);
     assert.deepEqual(await best(), { v7: null, old: false, av: false }, `${rs}: no board row, no AVERAGE row`);
   }
-  // ---- a v14 node (BUSIER SMART TRAFFIC): ranks on THE FRESH BOARD sideways-v14 (the server's replay — never the host's 9999)
+  // ---- a v14 node (BUSIER SMART TRAFFIC): ranks on sideways-v13 again (THE OLD BOARD BACK — v13 + v14 on ONE board) (the server's replay — never the host's 9999)
   tick(60_000);
   const B = await seedRun('v14');
   const rb = await report(uid, B);
   assert.equal(rb.status, 'counted');
   const b = await best();
-  assert.equal(b.v7, B.res.corners, `the best on sideways-v14 = the server's replay of the v14 run (${b.v7})`);
+  assert.equal(b.v7, B.res.corners, `the best on sideways-v13 = the server's replay of the v14 run (${b.v7})`);
   assert.ok(b.av && !b.old, 'THE AVERAGE takes it; the retired boards untouched');
-  assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, '7B: the retired sideways-v7 is never written'); assert.equal(await val(`lb/sideways-v11/all/${pid}`), null, 'THE LATE GAME: the retired sideways-v11 is never written'); assert.equal(await val(`lb/sideways-v12/all/${pid}`), null, 'v13: the retired sideways-v12 is never written');
+  assert.equal(await val(`lb/sideways-v7/all/${pid}`), null, '7B: the retired sideways-v7 is never written'); assert.equal(await val(`lb/sideways-v11/all/${pid}`), null, 'THE LATE GAME: the retired sideways-v11 is never written'); assert.equal(await val(`lb/sideways-v12/all/${pid}`), null, 'v13: the retired sideways-v12 is never written'); assert.equal(await val(`lb/sideways-v14/all/${pid}`), null, 'THE OLD BOARD BACK: the retired sideways-v14 is never written');
   // ---- KEEP CRASHED RUNS (v12): every judged run (all five above — paid or ranked) kept server-side: its GO, seed, rule set, log, result
   const { decodeLog } = await import('../../js/games/sideways/runlink.js');
   const { replay } = await import('../../js/games/sideways/engine.js');
@@ -4915,7 +4915,7 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   const sw = await sweepRuns({ now: clock + 8 * 24 * 3600_000 });
   assert.ok(sw.n >= 10, `past 7 days: swept (${sw.n})`);
   assert.equal(await val(`swrun/${pid}`), null, 'gone after 7 days');
-  assert.ok(await val(`lb/sideways-v14/all/${pid}`) != null, '… never the boards');
+  assert.ok(await val(`lb/sideways-v13/all/${pid}`) != null, '… never the boards');
 });
 
 // SIDEWAYS — THE HOLD + THE CAP (Dec 16 — THE SERVER REVIEW's B3 + D6; docs/sideways.md "THE SIGNATURE HOLDS" · "THE CAP"): a run THE SIGNATURE
@@ -4959,7 +4959,7 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
     return { code, matchId, res: r.res, pid };
   };
   const heldOf = async pid => Object.entries((await val('ffheld')) || {}).filter(([, x]) => x.pid === pid && x.g === 'sideways');
-  // ---- SOLO: the ace (100 s of the look-ahead script) → HELD; RELEASE → its row on sideways-v14
+  // ---- SOLO: the ace (100 s of the look-ahead script) → HELD; RELEASE → its row on sideways-v13
   await ensure('u-swh-ace', 'ACEY');
   tick(60_000);
   const A = await seedSolo('u-swh-ace', 'ACEY', 'ace');
@@ -4968,11 +4968,11 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   assert.equal(ra.status, 'counted', 'the run is played (its XP, its day) — its SCORE waits');
   assert.equal(ra.outcome.hd, 1, 'the end card: YOUR SCORE IS BEING CHECKED');
   assert.deepEqual(ra.why, ['held']);
-  assert.equal(await val(`lb/sideways-v14/all/${A.pid}`), null, 'HELD: no board row');
+  assert.equal(await val(`lb/sideways-v13/all/${A.pid}`), null, 'HELD: no board row');
   const hA = await heldOf(A.pid);
   assert.equal(hA.length, 1, 'ONE row on /admin\'s HELD LIST');
   const [idA, rowA] = hA[0];
-  assert.deepEqual([rowA.bd, rowA.so, rowA.sg], ['sideways-v14', 1, 1]);
+  assert.deepEqual([rowA.bd, rowA.so, rowA.sg], ['sideways-v13', 1, 1]);
   assert.ok(rowA.f >= A.res.corners, `the held row's corners (${rowA.f})`);
   assert.ok(rowA.sa >= 400 || rowA.sw >= 800, `its signature: AGREE ${rowA.sa} ‰ · WANT ${rowA.sw} ‰`);
   assert.match(rowA.why, /^THE SCRIPT'S SIGNATURE: ACE-AGREE \d+ % · ACE-WANT \d+ %/);
@@ -4980,7 +4980,7 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   assert.ok(sigA && sigA.fl === 1, 'THE SIGNATURE is still LOGGED (swsig/ — flagged)');
   const rel = await heldRelease(idA, clock + 5000);
   assert.ok(rel && rel.pid === A.pid, 'RELEASED');
-  assert.equal(await val(`lb/sideways-v14/all/${A.pid}`), rowA.f, 'RELEASE: the run on THE BOARD');
+  assert.equal(await val(`lb/sideways-v13/all/${A.pid}`), rowA.f, 'RELEASE: the run on THE BOARD');
   assert.equal(await val(`ffheld/${idA}`), null, 'off the list');
   // ---- SOLO: another ace → HELD → REJECT: never on the board
   await ensure('u-swh-rex', 'REXY');
@@ -4991,14 +4991,14 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   const [[idX]] = await heldOf(X.pid);
   await heldReject(idX, clock + 5000);
   assert.equal(await val(`ffheld/${idX}`), null, 'REJECTED: off the list');
-  assert.equal(await val(`lb/sideways-v14/all/${X.pid}`), null, 'REJECTED: never on the board');
+  assert.equal(await val(`lb/sideways-v13/all/${X.pid}`), null, 'REJECTED: never on the board');
   // ---- SOLO: an honest run (the great bot's hands) → COUNTED, on the board, never held
   await ensure('u-swh-hon', 'HONY');
   tick(60_000);
   const H = await seedSolo('u-swh-hon', 'HONY', 'great');
   const rh = await report('u-swh-hon', H);
   assert.equal(rh.status, 'counted'); assert.ok(!rh.outcome.hd, 'not held'); assert.deepEqual(rh.why, []);
-  assert.equal(await val(`lb/sideways-v14/all/${H.pid}`), H.res.corners, `counted: ${H.res.corners} corners on the board`);
+  assert.equal(await val(`lb/sideways-v13/all/${H.pid}`), H.res.corners, `counted: ${H.res.corners} corners on the board`);
   assert.equal((await heldOf(H.pid)).length, 0);
   // ---- THE CAP (D6): a node of 7,501 chunks — or one chunk of 201 characters — is refused (never joined)
   tick(60_000);
@@ -5030,7 +5030,7 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   assert.equal(rm.status, 'counted', JSON.stringify(rm));
   const hM = await heldOf(PM[0]);
   assert.equal(hM.length, 1, 'the ace\'s match run: HELD'); assert.deepEqual([hM[0][1].so, hM[0][1].sg], [0, 1]);
-  assert.equal(await val(`lb/sideways-v14/all/${PM[0]}`), null, 'no board row for the held ace');
+  assert.equal(await val(`lb/sideways-v13/all/${PM[0]}`), null, 'no board row for the held ace');
   for (const k of [1, 2]) assert.equal((await heldOf(PM[k])).length, 0, `${NM[k]} (${runs[k].skill}): never held`);
   const res = await val(`results/${code}_${matchId}`);
   assert.ok(res && res.o && res.o[PM[0]] && res.o[PM[0]].hd === 1, 'the ace\'s outcome: BEING CHECKED');
@@ -5041,6 +5041,62 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
     assert.ok(!(night.p[U[0]] >= 3), 'the held ace keeps no win');
   }
   console.log(`[sideways hold] solo ace ${A.res.corners} corners: AGREE ${rowA.sa} ‰ · WANT ${rowA.sw} ‰ — HELD · honest great ${H.res.corners} corners — counted · match: ace ${runs[0].result.corners} vs ${runs[1].result.corners} / ${runs[2].result.corners} (the ace on top: ${aceTop})`);
+});
+
+// SIDEWAYS — THE OLD BOARD BACK (Dec 18 — the owner: "keep the friends' scores"; docs/sideways.md "THE OLD BOARD BACK"): the rows v14 wrote on
+// `sideways-v14` CARRIED INTO `sideways-v13` by the server itself (api/_lib/sw-carry.js — the board's first read runs it): a v13 row + a v14 row
+// for the same player → ONE entry, the best (all time + this week); a v14-only player joins; a player under the listing floor is carried but
+// stays unlisted; THE AVERAGE's runs added once; a SECOND carry changes nothing (no row lost, none doubled); YOUR TABLE + a new v14 run read it
+test('SIDEWAYS — THE OLD BOARD BACK: v14\'s rows carried into sideways-v13 once — the best per player, the AVERAGE added once, safe twice', async () => {
+  const { forgetCarry, carryAll, CARRY } = await import('../../api/_lib/sw-carry.js');
+  const { streakDay } = await import('../../js/core/streak.js');
+  assert.deepEqual([CARRY.from, CARRY.to], ['sideways-v14', 'sideways-v13']);
+  tick(60_000);
+  const wk = weekKey(clock), d1 = streakDay(clock), d0 = streakDay(clock - DAY);
+  const P = {};
+  for (const [u, n] of [['u-swc-a', 'CARRYA'], ['u-swc-b', 'CARRYB'], ['u-swc-c', 'CARRYC'], ['u-swc-d', 'CARRYD']]) P[u] = (await ensure(u, n)).pid;
+  const seedRow = async (pid, v13, v14, { listed = true, av13 = null, av14 = null } = {}) => {
+    const patch = { [`profiles/${pid}/m`]: listed ? 5 : 0, [`pstats/${pid}/cp`]: listed ? 5 : 0 };
+    if (v13 != null) { patch[`pstats/${pid}/b/sideways-v13`] = { a: v13, w: v13, wk }; if (listed) { patch[`lb/sideways-v13/all/${pid}`] = v13; patch[`lb/sideways-v13/${wk}/${pid}`] = v13; } }
+    if (v14 != null) { patch[`pstats/${pid}/b/sideways-v14`] = { a: v14, w: v14, wk }; if (listed) { patch[`lb/sideways-v14/all/${pid}`] = v14; patch[`lb/sideways-v14/${wk}/${pid}`] = v14; } }
+    if (av13) patch[`pstats/${pid}/av/sideways-v13`] = av13;
+    if (av14) patch[`pstats/${pid}/av/sideways-v14`] = av14;
+    await ref('/').update(patch);
+  };
+  await seedRow(P['u-swc-a'], 70, 90, { av13: { [d0]: [3, 150] }, av14: { [d1]: [2, 180] } });   // (the v14 best is higher → 90; the AVERAGE 330 / 5 = 66)
+  await seedRow(P['u-swc-b'], 120, 80);                                                       // (the v13 best stays)
+  await seedRow(P['u-swc-c'], null, 50);                                                      // (v14 only → joins the board)
+  await seedRow(P['u-swc-d'], null, 40, { listed: false });                                   // (under the floor: carried, never listed)
+  await ref(CARRY.mark).remove(); forgetCarry(); clearBoardCache();
+  const all = await boardQuery({ b: 'sideways-v13', p: 'all' }, clock), week = await boardQuery({ b: 'sideways-v13', p: 'week' }, clock);
+  const on = (B, u) => B.rows.filter(r => r.id === boardId(P[u])).map(r => r.v);
+  for (const B of [all, week]) {
+    assert.deepEqual(on(B, 'u-swc-a'), [90], `${B.p}: A — ONE entry, the v14 best`);
+    assert.deepEqual(on(B, 'u-swc-b'), [120], `${B.p}: B — ONE entry, the v13 best kept`);
+    assert.deepEqual(on(B, 'u-swc-c'), [50], `${B.p}: C — the v14-only row joins`);
+    assert.deepEqual(on(B, 'u-swc-d'), [], `${B.p}: D — under the floor: never listed`);
+  }
+  const st = async u => val(`pstats/${P[u]}`);
+  const A1 = await st('u-swc-a');
+  assert.deepEqual([A1.b['sideways-v13'].a, A1.b['sideways-v13'].w, A1.b['sideways-v13'].wk], [90, 90, wk]);
+  assert.deepEqual(A1.av['sideways-v13'], { [d0]: [3, 150], [d1]: [2, 180] }, 'THE AVERAGE: both boxes\' runs, added');
+  assert.equal(await val(`profiles/${P['u-swc-a']}/av/sideways-v13`), 66, 'the profile\'s AVERAGE (the board\'s column) = 330 / 5');
+  assert.equal(A1.b['sideways-v14'].cr, 1, 'the carried row: kept + marked');
+  assert.equal(await val(`lb/sideways-v14/all/${P['u-swc-a']}`), 90, 'the retired board\'s rows stay (never shown) — no row lost');
+  assert.equal((await st('u-swc-d')).b['sideways-v13'].a, 40, 'D: carried (the best is the player\'s, listed or not)');
+  assert.equal(await val(`lb/sideways-v13/all/${P['u-swc-d']}`), null, 'D: no public row');
+  const mark = await val(CARRY.mark);
+  assert.ok(mark && mark.carried >= 4, `the marker: ${JSON.stringify(mark)}`);
+  // ---- SAFE TWICE: the sweep again (the marker gone, a cold function) → nothing carried, nothing changed
+  const snap = JSON.stringify([await st('u-swc-a'), await st('u-swc-b'), await val('lb/sideways-v13')]);
+  await ref(CARRY.mark).remove(); forgetCarry();
+  const again = await carryAll(clock);
+  assert.equal(again.carried, 0, 'a second carry carries nothing');
+  assert.equal(JSON.stringify([await st('u-swc-a'), await st('u-swc-b'), await val('lb/sideways-v13')]), snap, 'and changes nothing (THE AVERAGE never doubled)');
+  // ---- YOUR TABLE reads the one board
+  const t = await profileAction('u-swc-a', { action: 'table', b: 'sideways-v13' }, '', clock);
+  assert.ok(JSON.stringify(t).includes('90'), `YOUR TABLE: A's best 90 (${JSON.stringify(t).slice(0, 200)})`);
+  await ref(CARRY.mark).set({ t: clock, players: 0, carried: 0 });
 });
 
 // THE LEGENDS PASS (Dec 10) — THE SMOKE TUBE, GRANDFATHERED "only as far as the server's records PROVE": a streak kept before the deploy is seeded on

@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { route, send, readBody, clientIp, canonicalGet, ApiError } from './_lib/http.js';
 import { ref, fb } from './_lib/fb.js';
 import { topRows, TOP_N } from './_lib/lb.js';
+import { carryIfDue, CARRY } from './_lib/sw-carry.js';   // (SIDEWAYS — THE OLD BOARD BACK: v14's rows carried into sideways-v13 once)
 import { boardDef } from '../js/core/boards.js';
 import { isBoardId } from '../js/core/nicknames.js';
 import { weekEndsAt } from '../js/core/week.js';
@@ -45,6 +46,7 @@ export async function boardQuery(q, now = Date.now()) {
   if (!boardDef(b)) throw new ApiError(400, 'bad_board');
   const start = Math.max(0, Math.min(TOP_N, Number(q.start) || 0));
   const n = Math.max(1, Math.min(TOP_N, Number(q.n) || TOP_N));
+  if (b === CARRY.to) await carryIfDue(now);   // (THE OLD BOARD BACK: the board's first reader after the deploy sees v14's rows carried in — then free)
   const data = await topRows(b, p, now);
   const champ = await (await import('./_lib/week.js')).championPub(now).catch(() => null);   // (THE CHAMPION LOOK: the record rides on the answer)
   return { b, p, key: data.p, ...(champ ? { champ } : {}), rows: data.rows.slice(start, start + n).map(pub), more: data.rows.length > start + n, at: data.at, ends: p === 'week' ? weekEndsAt(now) : null,

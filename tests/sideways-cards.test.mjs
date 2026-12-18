@@ -146,7 +146,7 @@ test('THE CATALOG: three cards (rare · epic · legendary) + three achievements 
     assert.equal(ACH[ach].check({ b: { [SW_BOARD]: { a: 900 } } }, { gf: { 'freefall-bottom': 1 } }), false, 'never from a number — its own flag only');
   }
   const rep = read('api/report.js');
-  assert.match(rep, /sideways: Object\.freeze\(\{ counts: sidewaysCounts, board: 'sideways-v14', cards: Object\.freeze\(\[\['gold-rush', 'goldrush'\], \['shakedown', 'shakedown'\], \['end-of-the-line', 'endofline'\]\]\) \}\)/, 'SWITCHED.sideways.cards: WOULD COUNT names a card by its FEAT — never its name (wouldAward maps the achievements through it)');
+  assert.match(rep, /sideways: Object\.freeze\(\{ counts: sidewaysCounts, board: SW_BOARD, cards: Object\.freeze\(\[\['gold-rush', 'goldrush'\], \['shakedown', 'shakedown'\], \['end-of-the-line', 'endofline'\]\]\) \}\)/, 'SWITCHED.sideways.cards: WOULD COUNT names a card by its FEAT — never its name (wouldAward maps the achievements through it)');
   const shown = withShow({ ok: true, credit: { items: ['card-goldrush'], ach: ['gold-rush'] } });
   assert.ok(shown.show && shown.show.items['card-goldrush'] && shown.show.items['card-goldrush'].name === 'GOLD RUSH', 'a daily try\'s credit is named for its owner (withShow takes `credit`)');
   assert.deepEqual(SW_CARDS, CARDS.map(c => c[0]));
