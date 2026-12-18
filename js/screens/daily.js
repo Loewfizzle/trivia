@@ -64,6 +64,8 @@ export function resultEl(id, score, extra, cls = 'lb-score.dy-cscore', t = null)
   return h(`span.${cls}.dy-marked`, { 'aria-label': `${text}, ${m.RESULT_MARK.label(n)}` }, h('span', { 'aria-hidden': 'true' }, text),
     h('span.dy-marks', { 'aria-hidden': 'true' }, ...Array.from({ length: n }, () => h('i.dy-mark', { [HTML]: `<svg viewBox="${m.RESULT_MARK.box}">${m.RESULT_MARK.svg}</svg>` }))));
 }
+/** HIGH RISE FUN PASS B — a goal's star (drawn — never a glyph): an outline until earned, then filled gold (css/daily.css .dy-goal.is-lit) */
+const GOAL_STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.6l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.4 5.6 21l1.5-7.1L1.7 9l7.2-.8z"/></svg>';
 /** the FRIENDS box's tick (drawn — never a glyph) */
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4l3 3 6.2-7"/></svg>';
 
@@ -257,11 +259,14 @@ function openScreen(tab0) {
     const bits = S.line && S.line.best ? S.line.text.split(' · ') : null;
     const ln = S.line ? h(`${S.result != null ? 'small.dy-rank' : 'span.dy-hook'}${S.line.best ? '.dy-best' : ''}${S.line.gold ? '.dy-gold' : ''}${S.line.why ? '.dy-why' : ''}`, ...(bits && bits.length === 2 ? [`${bits[0]} · `, h('span.dy-nw', bits[1])] : [S.line.text])) : null;
     let info, act;
+    // (HIGH RISE FUN PASS B — THREE STARS: a daily with the day's goals (`today.goals` — [{ id, w }]) shows them under the name + the button as three small star lines;
+    //  a FINISHED run's earned ones lit gold — the SERVER's stars (its result's extra `st`); the result line then carries no star marks of its own)
+    const goals = goalsEl(t, d, st);
     if (S.result != null) {
       // a result where the hook was: DONE (DFIX5: COAST CLEAR's spot icons) · BETWEEN TRIES (the last try)
       // (DAILY FIX — "LAST TRY · 143 LANES": ONE line, the label quieter than the lanes — css/daily.css .dy-result.is-last)
       const lt = st === 'between' ? String(S.result).split(' · ') : null;
-      info = h('div.dy-info', h('b.dy-name', d.name), st === 'done' ? resultEl(d.id, t.mine[d.id], t.extra && t.extra[d.id], 'dy-result')
+      info = h('div.dy-info', h('b.dy-name', d.name), st === 'done' ? resultEl(d.id, t.mine[d.id], goals ? null : t.extra && t.extra[d.id], 'dy-result')
         : lt && lt.length === 2 ? h('span.dy-result.is-last', h('span.dy-lt', `${lt[0]} · `), ...unitQuiet(lt[1], d.measure || row.measure)) : h('span.dy-result', S.result), ln);
     } else info = h('div.dy-info', h('b.dy-name', d.name), ln);
     if (st === 'done') act = h('span.dy-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' });
@@ -274,9 +279,21 @@ function openScreen(tab0) {
     const endTap = st === 'done' ? { role: 'button', tabindex: '0', 'data-press': true, 'aria-label': `${d.name} — how your run ended`,
       onclick: () => { sfx('select'); lazyImport(import('../daily/end-sheet.js'), '../daily/end-sheet.js', import.meta.url).then(m => m.openEndSheet(d, { uid: state.uid || '' })).catch(() => {}); },
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } } } : {};
-    const ticket = h(`div.dy-ticket.is-${st}`, { dataset: { id: d.id }, style: inkVars(d.id), ...endTap },
-      h('div.dy-stub', art, serial), info, act ? h('div.dy-act', act) : h('div.dy-act'), h('i.dy-foil', { 'aria-hidden': 'true' }));
+    // (THREE STARS: the goals take the ticket's full width under the name + the button — their own grid row, the stub spanning both)
+    const ticket = h(`div.dy-ticket.is-${st}${goals ? '.has-goals' : ''}`, { dataset: { id: d.id }, style: inkVars(d.id), ...endTap },
+      h('div.dy-stub', art, serial), info, act ? h('div.dy-act', act) : h('div.dy-act'), goals, h('i.dy-foil', { 'aria-hidden': 'true' }));
     return h('div.dy-tkw', ticket);
+  }
+  /** HIGH RISE FUN PASS B — THREE STARS on a ticket: the day's three goals (EASY · MEDIUM · HARD), each an empty star + its words — earned ones lit gold
+   *  (a finished run's SERVER stars; a held run's wait — the server sends none). null = a daily without goals today */
+  function goalsEl(t, d, st) {
+    const G = t.goals && t.goals[d.id];
+    if (!Array.isArray(G) || G.length !== 3) return null;
+    const e = st === 'done' && t.extra ? t.extra[d.id] : null, bits = e && Number.isSafeInteger(e.st) ? e.st : 0;
+    const n = (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
+    return h('ul.dy-goals', { 'aria-label': st === 'done' ? `Today's stars: ${n} of 3` : "Today's three goals" },
+      ...G.map((g, i) => { const lit = !!(bits & (1 << i)); return h(`li.dy-goal${lit ? '.is-lit' : ''}`, { 'aria-label': `${['Easy', 'Medium', 'Hard'][i]}: ${g.w}${st === 'done' ? (lit ? ' — earned' : ' — not this time') : ''}` },
+        h('i.dy-gstar', { [HTML]: GOAL_STAR, 'aria-hidden': 'true' }), h('span.dy-gw', { 'aria-hidden': 'true' }, String(g.w || ''))); }));
   }
   /** the stamp comes DOWN (the daily just finished on this phone): scale-in + a settle + a tiny ink spread — transform + opacity only; reduced
    *  motion = it is simply there */

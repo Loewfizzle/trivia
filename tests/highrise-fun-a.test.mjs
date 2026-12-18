@@ -245,7 +245,7 @@ test('THE END CARD + SHARE TODAY + THE BIG FIVE name the day\'s twist (the serve
   assert.match(shareLine({ ...base, day: 'd20261222' }), /^HIGH RISE · GOLD FLOORS · 84 FLOORS · /);
   assert.deepEqual(fiveLine({ inputs: { ...base, tw: 'night' } }), { big: '84 FLOORS', stat: 'NIGHT SHIFT · 32 PERFECTS' });
   assert.equal(twistOfDay(hrInputs(base)), '');
-  assert.match(read('js/games/highrise/daily-share.js'), /mode: I\.chk \? BEING_CHECKED : twistOfDay\(I\) \? `DAILY · \$\{twistOfDay\(I\)\}` : DAILY_TAG/, 'the own card\'s tag: DAILY · GOLD FLOORS');
+  assert.match(read('js/games/highrise/daily-share.js'), /mode: I\.chk \? BEING_CHECKED : `\$\{twistOfDay\(I\) \? `DAILY · \$\{twistOfDay\(I\)\}` : DAILY_TAG\}/, 'the own card\'s tag: DAILY · GOLD FLOORS (FUN PASS B: + its stars on a star day)');
   assert.match(read('js/games/highrise/daily-run.js'), /C\.kick\.textContent = tn \? `HIGH RISE · \$\{tn\}` : 'HIGH RISE · ONE SHOT'/, 'the end card\'s kick');
   assert.match(read('api/_lib/highrise-daily.js'), /\.\.\.\(twistOf\(dayRs\(day\)\) \? \{ tw: twistOf\(dayRs\(day\)\) \} : \{\}\)/, 'the server\'s share inputs carry the twist');
   assert.match(read('api/_lib/highrise-daily.js'), /emulated\(\) \? process\.env\.HR_TWIST : ''/, 'HR_TWIST: the emulators only');

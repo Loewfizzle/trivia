@@ -31,6 +31,7 @@ import { createProofWriter } from '../kit/proof-writer.js';
 import { TICK_HZ } from './tuning.js';
 import { HOLDS, hrFloors, hrPerfects, markToken, CHUNKS_MAX, CHUNK_CHARS } from './held.js';
 import { layersOpen } from '../../ui/layers.js';
+import { sfx } from '../../audio/sfx.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 /** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export — pinned equal by a test) */
@@ -201,6 +202,8 @@ export function createView() {
     return {};   // (the stage's own card stays down: this is the daily's)
   }
 
+  /** FUN PASS B — a goal's star (drawn: an outline until earned) */
+  const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1.6l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.4 5.6 21l1.5-7.1L1.7 9l7.2-.8z"/></svg>';
   // ---- THE END CARD (the SERVER's floors) — HIGH RISE DAILY B: JAYWALK's daily end card (css/daily.css .dy-jw-end + .dy-hr-end)
   function cardShell(noteText) {
     if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
@@ -230,6 +233,7 @@ export function createView() {
       C.note.textContent = gold ? NEW_BEST : placeNow() || (bestS != null ? `DAILY BEST · ${floorsOf(hrFloors(bestS))}` : '');
     };
     setNote();
+    starsOn(C, r);
     if (offToday) offToday();
     offToday = onToday(() => { if (!gone && C.note.isConnected) setNote(); });
     // ADMITTED — the one shot is spent: the day's result (JAYWALK's after its 3rd try)
@@ -237,6 +241,31 @@ export function createView() {
     // SHARE — the day's HIGH RISE card (THE POSTER + the DAILY · ONE SHOT tag), built now from the SERVER's share inputs, sent at the tap (its link)
     const share = score != null ? shareTube(r && r.day) : null;
     C.foot.replaceChildren(...[share, tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) })].filter(Boolean));
+  }
+  /** FUN PASS B — THREE STARS on the end card: the floor number stays the brag; under it the day's three goals (the finish's `goals` — [{ id, w }]),
+   *  each star LANDING in turn (EASY → HARD, ~0.45 s apart) — an earned one lights gold with a small spark + a soft chime (the shared `node` tone,
+   *  rising — no new file); one not earned stays an outline. The stars are the SERVER's (`e.st` — none while THE HOLD keeps the run). Reduced
+   *  motion: lit at once, no spark. Once a card */
+  function starsOn(C, r) {
+    const G = r && Array.isArray(r.goals) && r.goals.length === 3 ? r.goals : null;
+    if (!G || C.stars) return;
+    const bits = r.counted !== false && r.e && Number.isSafeInteger(r.e.st) ? r.e.st : 0, n = (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
+    const rows = G.map((g, i) => h('li.dy-hr-goal', { 'aria-label': `${['Easy', 'Medium', 'Hard'][i]}: ${g && g.w}${bits & (1 << i) ? ' — earned' : ''}` },
+      h('i.dy-hr-gstar', { [HTML]: STAR_SVG, 'aria-hidden': 'true' }), h('span', { 'aria-hidden': 'true' }, String((g && g.w) || ''))));
+    C.stars = h('ul.dy-hr-stars', { 'aria-label': `Today's stars: ${n} of 3`, dataset: { st: String(bits) } }, ...rows);
+    C.note.after(C.stars);
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rows.forEach((row, i) => {
+      if (!(bits & (1 << i))) return;
+      if (calm) { row.classList.add('is-lit'); return; }
+      setTimeout(() => {
+        if (gone || !row.isConnected) return;
+        row.classList.add('is-lit', 'is-landing');
+        const star = row.querySelector('.dy-hr-gstar');
+        if (star) star.append(h('i.dy-hr-spark', { 'aria-hidden': 'true' }, ...Array.from({ length: 6 }, (_, k) => h('i', { style: { '--a': `${k * 60 + 30}deg` } }))));
+        try { sfx('node', { i: 3 + i * 2 }); } catch { /* audio is polish */ }
+      }, 520 + i * 460);
+    });
   }
   /** SHARE on the end card: daily-share.js#prepDaily — the card drawn as the card shows (its PNG kept), the link made at the first tap (its user
    *  activation kept: 'ready' → the NEXT tap shares it at once — the console's SHARE pattern) */

@@ -419,7 +419,12 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         const out = await finishRun({ pid, cart, day, now, today, result: body.result, T });
         // (DAILY RUNS COUNT ON THE BOARDS: the run on its game's per-run board too — once; a finish sent again finds it credited)
         const credit = await creditOneRun({ pid, cart, day, now }).catch(e => { console.warn('run credit', e && e.message); return null; });
-        return credit ? { ...out, credit } : out;
+        // (HIGH RISE FUN PASS B — THREE STARS: the run's stars, the SERVER's (the judge's `st` — none while THE HOLD keeps the run) + the day's three
+        //  goals: the end card lights them — a finish sent again gets the same answer)
+        const e = cart.extra ? await extraOf(cart, `dly/${cart.id}/${day}`, pid, { day, now }).catch(() => null) : null;
+        const goals = typeof cart.goals === 'function' ? cart.goals(day) : null;
+        const more = { ...(credit ? { credit } : {}), ...(e ? { e } : {}), ...(goals ? { goals } : {}) };
+        return Object.keys(more).length ? { ...out, ...more } : out;
       }
       return finishRun({ pid, cart, day, now, today, result: body.result, T });
     }
@@ -451,6 +456,11 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // (HIGH RISE FUN PASS A — THE DAY's TWIST: a cartridge with a `twist(day)` names its day's twist ('GOLD FLOORS' …) — the ticket says it; PURE, no read)
       const twOf = {};
       for (const g of games) { const C = dailyOf(g); const n = C && typeof C.twist === 'function' ? C.twist(day) : ''; if (n) twOf[g] = String(n).slice(0, 24); }
+      // (HIGH RISE FUN PASS B — THREE STARS: a cartridge with `goals(day)` names its day's three goals (ids — the phone has their words) — the ticket shows
+      //  them before the run ([{ id, w }] — the words too: the dailies screen never loads the game); PURE, no read. Each player's stars ride on their
+      //  result's `extra` like COAST CLEAR's spots)
+      const goalsOf = {};
+      for (const g of games) { const C = dailyOf(g); const v = C && typeof C.goals === 'function' ? C.goals(day) : null; if (Array.isArray(v) && v.length === 3) goalsOf[g] = v.map(x => ({ id: String(x && x.id).slice(0, 12), w: String(x && x.w).slice(0, 48) })); }
       // (CITY D — SCORES SHOWS INSTANTLY: the profile's own reads + YOUR TABLE's friends list start NOW, beside the dailies' reads — never after)
       const lsP = Promise.all([val(`pstats/${pid}/ls`), createdAtOf(pid)]), pfrP = val(`pfr/${pid}`), dbP = val(`pstats/${pid}/db`);
       const triesOut = {};
@@ -552,7 +562,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       for (const g of games) { const b = bestView(db[g], day); if (b.best) best[g] = b; }
       await closing;
       const champ = await weekLib().then(m => m.championPub(now)).catch(() => null);   // (THE CHAMPION LOOK: the record rides on the dock's own call)
-      return { day, dailies, ...(champ ? { champ } : {}), ...(pairLiveOn(day, 'glow') ? { pair: 1 } : {})   /* (THE SIDEWAYS DAILY A: `pair` = THE GLOW WORDS PAIR — an older phone's PAIR_RULE) */, ...((P2 => (P2.length ? { pairs: P2 } : {}))(livePairs(day)))   /* (SIDEWAYS DAILY B: every live pair — week-text.js#pairRules names each one's line) */, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(twOf).length ? { tw: twOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), ...(Object.keys(tieMine).length ? { tie: tieMine } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
+      return { day, dailies, ...(champ ? { champ } : {}), ...(pairLiveOn(day, 'glow') ? { pair: 1 } : {})   /* (THE SIDEWAYS DAILY A: `pair` = THE GLOW WORDS PAIR — an older phone's PAIR_RULE) */, ...((P2 => (P2.length ? { pairs: P2 } : {}))(livePairs(day)))   /* (SIDEWAYS DAILY B: every live pair — week-text.js#pairRules names each one's line) */, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(twOf).length ? { tw: twOf } : {}), ...(Object.keys(goalsOf).length ? { goals: goalsOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), ...(Object.keys(tieMine).length ? { tie: tieMine } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
         ...(countsOn(createdAt, day) ? {} : { countsFrom: dayStartAt(dayOf(dayNum(day) + 1)) }) };
     }
     case 'every': {
@@ -786,7 +796,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
     if (first) await ref('/').update({ [`${base}/h/${b1}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1), [`${base}/x/${pid}`]: null });
     else if (b0 !== b1) await ref('/').update({ [`${base}/h/${b0}`]: ServerValue.increment(-1), [`${base}/h/${b1}`]: ServerValue.increment(1) });
     const tk = tieKey(cart, record, startedAt, data || await tieDataOf(cart, day));   // (THE PASSWORD TIE-BREAK: a tie daily's row keeps its verified time + its own finish stamp — COAST CLEAR's from its board)
-    await addTop(cart, base, { pid, score: kept, at: (tk && tk.at) || at, ...(tk ? { t: tk.t } : {}), e: release && cart.extra ? await val(`${base}/e/${pid}`) : null, day, now }).catch(e => console.warn('every', cart.id, e && e.message));   // (THE FRESH-EYES REVIEW #5: EVERYONE ON SCORES too)
+    await addTop(cart, base, { pid, score: kept, at: (tk && tk.at) || at, ...(tk ? { t: tk.t } : {}), e: release && cart.extra ? await extraOf(cart, base, pid, { day, now }).catch(() => null) : null, day, now }).catch(e => console.warn('every', cart.id, e && e.message));   // (THE FRESH-EYES REVIEW #5: EVERYONE ON SCORES too · HIGH RISE FUN PASS B: a RELEASED run's extra worked out NOW from its unheld record — a held run's stars came with nothing)
   }
   let next = null, got = null;
   if (!preReset) {
