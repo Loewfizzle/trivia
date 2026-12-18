@@ -602,6 +602,8 @@ test('FUN PASS B — THREE STARS: `today` names the day\'s three goals (+ their 
     assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/highrise`), dailyPoints('highrise', f.score, day), 'DAILY POINTS: the score\'s, untouched');
     const again = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 4000);
     assert.deepEqual([again.again, again.e], [true, { st: want }], 'a finish sent again: the same stars');
+    const s2 = await D(uid, { action: 'start', game: 'highrise' }, p.endAll + 4500);
+    assert.deepEqual([s2.run, s2.e, s2.goals && s2.goals.length], [null, { st: want }, 3], 'a START on the done day (a reload\'s end card): its stars + the three');
   }
   assert.ok(got.every(n => n > 0), `0 · 1 · 2 · 3 stars all earned (${got.join(' · ')})`);
   const ev = await D('hs-p3', { action: 'every' }, STAR + 3600e3);
@@ -617,7 +619,7 @@ test('FUN PASS B — THREE STARS on a HELD day (THE HOLD: too perfect for a huma
   await writeEnd(s.run.path, p.endAll);
   const f = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 100);
   assert.deepEqual([f.counted, f.held, f.e], [false, true, undefined], 'held: no stars on the finish');
-  assert.ok(f.goals, '… the day\'s goals still named (the end card: all outlines)');
+  assert.ok(f.goals, '… the day\'s goals named (the end card shows none for a held run: they wait)');
   const rec = await val(`dly/highrise/${day}/p/${pid}`);
   assert.ok(rec.hh && Number.isSafeInteger(rec.sr), 'the judge worked them out (kept with the run)');
   assert.equal(await val(`dly/highrise/${day}/e/${pid}`), null, 'nothing beside the score');
@@ -631,6 +633,7 @@ test('FUN PASS B — THREE STARS on a HELD day (THE HOLD: too perfect for a huma
   assert.deepEqual(t2.extra.highrise, { st: rec.sr }); assert.equal(t2.share.highrise.st, rec.sr);
   const ev = await D(uid, { action: 'every' }, p.endAll + 7000), me = ev.every.highrise.rows.find(r => r.me) || ev.every.highrise.me;
   assert.deepEqual(me && me.e, { st: rec.sr }, 'EVERYONE: the released row carries them');
+  assert.ok(JSON.stringify(await val(`pstats/${pid}/dp`)).includes(`"e":{"st":${rec.sr}}`), 'THIS WEEK\'s best row: the released run\'s stars (the review\'s find)');
 });
 
 test('FUN PASS B — A DAY BEFORE THE STARS (the day line STARS_DAY = the twists\' Dec 21): no goals on `today`, no stars on the finish / the record — as every day was', async () => {
@@ -642,6 +645,8 @@ test('FUN PASS B — A DAY BEFORE THE STARS (the day line STARS_DAY = the twists
   await writeEnd(s.run.path, p.endAll);
   const f = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 100);
   assert.deepEqual([f.e, f.goals], [undefined, undefined]);
+  await D(uid, { action: 'today' }, p.endAll + 2000);
+  assert.deepEqual(await val(`dly/highrise/${s.day}/e/${await pidOf(uid)}`), { ns: 1 }, 'a day without stars: `{ ns: 1 }` STORED once — `today` never re-reads the record (the review\'s find)');
   const rec = await val(`dly/highrise/${s.day}/p/${await pidOf(uid)}`);
   assert.deepEqual([rec.sr, rec.sg], [undefined, undefined]); assert.ok(rec.st > 1e12, 'the START stamp as ever');
 });

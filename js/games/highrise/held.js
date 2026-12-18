@@ -257,6 +257,8 @@ export const hrTick = score => HR_PERF - 1 - (Math.max(0, Math.floor(Number(scor
  */
 // (FUN PASS B — THREE STARS: `day` = the run's day — from STARS_DAY the judge also works out the day's three goals off the SAME log it replayed:
 //  `sr` (bit t = tier t's goal met — never `st`: the record's start stamp) + `sg` (the three ids) — stars.js#judgeStars; the phone's word is never read, a refused log earns none)
+/** (THE FRESH-EYES REVIEW: the stars can never fail a run's SCORE — a throw in them = no stars, the floors stand) */
+const starsSafe = f => { try { return f(); } catch { return {}; } };
 export function judgeHeld({ seed, record, nodes, review = null, rules = RULES_LEGACY, markAt = MARK_AT, day = null, starsFrom = undefined }) {
   const L = logOf(record, nodes, { seed, rs: rules, markAt });
   const bad = why => ({ f: 0, p: 0, k: 0, s: hrScore(0, 0, 0), w: '', h: 0, rh: 0, bad: String(why || 'refused').slice(0, 24) });
@@ -264,7 +266,7 @@ export function judgeHeld({ seed, record, nodes, review = null, rules = RULES_LE
   const v = judgeRun({ seed: String(seed), mode: MODE, taps: L.events, rules });   // (ENDLESS: the DAY's rule set — dayRules)
   if (!v.ok) return bad(v.why);
   // (FUN PASS A: a twisted day's run names its twist — `tw`: never on TALLEST TOWER — core/match-report.js#dailyRun)
-  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(twistOf(rules) ? { tw: twistOf(rules) } : {}), ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(L.cut ? { cut: 1 } : {}), ...(day ? judgeStars({ seed: String(seed), events: L.events, rules, day, ...(starsFrom ? { from: starsFrom } : {}) }) : {}), ...(review ? review(v, L.events) : {}) };
+  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(twistOf(rules) ? { tw: twistOf(rules) } : {}), ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(L.cut ? { cut: 1 } : {}), ...(day ? starsSafe(() => judgeStars({ seed: String(seed), events: L.events, rules, day, ...(starsFrom ? { from: starsFrom } : {}) })) : {}), ...(review ? review(v, L.events) : {}) };
 }
 
 /**

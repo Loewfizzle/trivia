@@ -238,7 +238,9 @@ export const HIGHRISE_DAILY = {
   /** … a finished run's STARS (`e/{pid}` — the day's spot beside its score: the ticket, YOUR TABLE, EVERYONE, the week's best draw them — js/games/
    *  highrise/meta.js#resultMarks) = the JUDGE's `sr` off the server's own record (its `st` is the run's START stamp) (never a phone's word). A run THE HOLD keeps (`hh`) shows none: its
    *  stars wait with it and come with its RELEASE (the record unheld → api/daily.js#raiseRun asks again). A day before STARS_DAY: none */
-  extra: ({ record }) => (record && !record.hh && !record.bad && Number.isSafeInteger(record.sr) && record.sr >= 0 && record.sr <= 7 ? { st: record.sr } : null),
+  // (THE FRESH-EYES REVIEW: a day WITHOUT stars / a refused run = `{ ns: 1 }` (no stars — the database keeps no empty object) — STORED once (every.js#extraOf caches a truthy extra): no record read again on every
+  //  `today`; a HELD run = null — never cached: its RELEASE works the stars out then)
+  extra: ({ record, day }) => (!record ? null : record.hh ? null : record.bad || !dayGoals(day, twistOf(dayRs(day)), starsFrom()) ? { ns: 1 } : Number.isSafeInteger(record.sr) && record.sr >= 0 && record.sr <= 7 ? { st: record.sr } : null),
   judged: true,
   held: true,                                         // (THE HELD RUN — api/daily.js: start = startHeld · finish = endRun first · settle = settleHeld)
   moves: ['pause'],                                   // (THE ROOM WINS — a free hold; the 3 player holds are taken by START itself)

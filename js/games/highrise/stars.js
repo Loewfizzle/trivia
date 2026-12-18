@@ -44,8 +44,8 @@ export const GOALS = Object.freeze([
   // THE TWISTS' OWN (a twist day draws ONE of its own into its tier)
   { id: 'gd5', k: 'gold', n: 5, tier: 0, tw: 'gold', w: 'Land 5 gold perfects' },
   { id: 'gd10', k: 'gold', n: 10, tier: 1, tw: 'gold', w: 'Land 10 gold perfects' },
-  { id: 'hf40', k: 'half', n: 40, tier: 0, tw: 'wide', w: 'Keep half your slab to floor 40' },
-  { id: 'hf70', k: 'half', n: 70, tier: 1, tw: 'wide', w: 'Keep half your slab to floor 70' },
+  { id: 'hf40', k: 'half', n: 40, tier: 0, tw: 'wide', w: 'Both sides half-wide to floor 40' },
+  { id: 'hf70', k: 'half', n: 70, tier: 1, tw: 'wide', w: 'Both sides half-wide to floor 70' },
   { id: 'dk60', k: 'floor', n: 60, tier: 0, tw: 'night', w: 'Reach the clouds in the dark' },
   { id: 'dk16', k: 'streak', n: 16, tier: 1, tw: 'night', w: '16 perfects in a row in the dark' },
 ].map(g => Object.freeze(g)));

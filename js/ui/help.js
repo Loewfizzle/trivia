@@ -513,7 +513,7 @@ RULES.highrise = {
       'After 6 PERFECTS in a row, each PERFECT GROWS BACK.',
       'COMEBACK: thin? After 3 PERFECTS it GROWS BACK.',
       'TWISTS: in TWIST MODE matches and every DAILY.',
-      'THREE STARS a day: small goals. Chase them!',
+      'THREE STARS every DAILY: small goals. Chase them!',
       'KEYBOARD: SPACE or ENTER drops.',
     ]],
     ['HOW IT ENDS', [

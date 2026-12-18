@@ -123,7 +123,7 @@ export function createView() {
     let r;
     try { r = await ctx.judge.start(); } catch (e) { state = 'idle'; showFail(e); return new Promise(() => {}); }
     if (gone) return new Promise(() => {});
-    if (!r.run) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended); return new Promise(() => {}); }
+    if (!r.run) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day, ...(r.e ? { e: r.e } : {}), ...(r.goals ? { goals: r.goals } : {}) }, r.ended); return new Promise(() => {}); }   // (FUN PASS B: a reload's end card keeps its stars)
     const run = r.run, base = (run.ev || []).filter(x => typeof x === 'number').length;
     leg = { path: run.path, T: run.t, base, go: run.go, left: Number(run.left) || 0, day: r.day };
     liveNode(run.path, run.z);
@@ -248,8 +248,10 @@ export function createView() {
    *  motion: lit at once, no spark. Once a card */
   function starsOn(C, r) {
     const G = r && Array.isArray(r.goals) && r.goals.length === 3 ? r.goals : null;
-    if (!G || C.stars) return;
-    const bits = r.counted !== false && r.e && Number.isSafeInteger(r.e.st) ? r.e.st : 0, n = (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
+    // (THE FRESH-EYES REVIEW: a run THE HOLD keeps shows no stars at all — they WAIT with it (the note says YOUR SCORE IS BEING CHECKED), never three
+    //  empty outlines read as "missed"; any other run lights the SERVER's stars — the ticket's own, counted today or not)
+    if (!G || C.stars || r.held) return;
+    const bits = r.e && Number.isSafeInteger(r.e.st) ? r.e.st : 0, n = (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
     const rows = G.map((g, i) => h('li.dy-hr-goal', { 'aria-label': `${['Easy', 'Medium', 'Hard'][i]}: ${g && g.w}${bits & (1 << i) ? ' — earned' : ''}` },
       h('i.dy-hr-gstar', { [HTML]: STAR_SVG, 'aria-hidden': 'true' }), h('span', { 'aria-hidden': 'true' }, String((g && g.w) || ''))));
     C.stars = h('ul.dy-hr-stars', { 'aria-label': `Today's stars: ${n} of 3`, dataset: { st: String(bits) } }, ...rows);

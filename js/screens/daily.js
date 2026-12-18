@@ -289,10 +289,12 @@ function openScreen(tab0) {
   function goalsEl(t, d, st) {
     const G = t.goals && t.goals[d.id];
     if (!Array.isArray(G) || G.length !== 3) return null;
-    const e = st === 'done' && t.extra ? t.extra[d.id] : null, bits = e && Number.isSafeInteger(e.st) ? e.st : 0;
+    // (THE FRESH-EYES REVIEW: a day THE HOLD keeps (YOUR SCORE IS BEING CHECKED) — its stars WAIT: the goals as before the run, never "not this time")
+    const wait = !!(t.checked && t.checked[d.id]) || (t.gated && t.gated[d.id] === 'held');
+    const done = st === 'done' && !wait, e = done && t.extra ? t.extra[d.id] : null, bits = e && Number.isSafeInteger(e.st) ? e.st : 0;
     const n = (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
-    return h('ul.dy-goals', { 'aria-label': st === 'done' ? `Today's stars: ${n} of 3` : "Today's three goals" },
-      ...G.map((g, i) => { const lit = !!(bits & (1 << i)); return h(`li.dy-goal${lit ? '.is-lit' : ''}`, { 'aria-label': `${['Easy', 'Medium', 'Hard'][i]}: ${g.w}${st === 'done' ? (lit ? ' — earned' : ' — not this time') : ''}` },
+    return h('ul.dy-goals', { 'aria-label': done ? `Today's stars: ${n} of 3` : wait ? "Today's three goals — your stars come once your score is checked" : "Today's three goals" },
+      ...G.map((g, i) => { const lit = !!(bits & (1 << i)); return h(`li.dy-goal${lit ? '.is-lit' : ''}`, { 'aria-label': `${['Easy', 'Medium', 'Hard'][i]}: ${g.w}${done ? (lit ? ' — earned' : ' — not this time') : ''}` },
         h('i.dy-gstar', { [HTML]: GOAL_STAR, 'aria-hidden': 'true' }), h('span.dy-gw', { 'aria-hidden': 'true' }, String(g.w || ''))); }));
   }
   /** the stamp comes DOWN (the daily just finished on this phone): scale-in + a settle + a tiny ink spread — transform + opacity only; reduced

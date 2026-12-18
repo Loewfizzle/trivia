@@ -24,7 +24,7 @@ test('HOW TO PLAY: RULES.highrise in ui/help.js — one line + two short section
   assert.equal(lines.length, 14, 'FUN PASS A: + THE COMEBACK + THE TWISTS · FUN PASS B: + THREE STARS');
   const all = lines.join(' ');
   assert.ok(lines.includes('After 6 PERFECTS in a row, each PERFECT GROWS BACK.'), 'grow-back: the 7th perfect in a row is the first that grows (engine.js — streak > 6)');
-  for (const w of ['TAP', 'CUT OFF', 'PERFECT', 'GROWS BACK', 'COMEBACK: thin? After 3 PERFECTS', 'TWIST MODE matches and every DAILY', 'THREE STARS a day', 'SPACE or ENTER', 'MISSED THE STACK', 'SLIPPED OFF', 'TOO SLOW', 'No pause', 'tallest tower wins', 'No clock', 'MOTHERSHIP', 'Then keep climbing']) assert.ok(all.includes(w), `the rules say ${w}`);
+  for (const w of ['TAP', 'CUT OFF', 'PERFECT', 'GROWS BACK', 'COMEBACK: thin? After 3 PERFECTS', 'TWIST MODE matches and every DAILY', 'THREE STARS every DAILY', 'SPACE or ENTER', 'MISSED THE STACK', 'SLIPPED OFF', 'TOO SLOW', 'No pause', 'tallest tower wins', 'No clock', 'MOTHERSHIP', 'Then keep climbing']) assert.ok(all.includes(w), `the rules say ${w}`);
   const pics = help.slice(help.indexOf('RULES.highrise.pics = ['), help.indexOf('const LEGEND = ['));
   assert.equal((pics.match(/svg\('/g) || []).length, 14, 'one drawing a line');
   assert.match(help, /const TAB = \{ jaywalk: 'JW', highrise: 'HR',/, 'its tab');
