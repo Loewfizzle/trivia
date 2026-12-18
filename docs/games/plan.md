@@ -2004,3 +2004,26 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   test page; `/sideways-play` passes every documented test-page switch on to the stage.
 - **PERFORMANCE (the gate):** a MEASURED 60 fps in every zone, both looks, every tier, 1× + 4× CPU, NUCLEAR on the densest road + a chase;
   no big frame at a zone change or the portal; lower tiers thin the weather first, never the fairness rule.
+
+## SIDEWAYS — v13: GOLD GEMS + SMART TRAFFIC (Dec 18) (a new rule set + a fresh board — the owner; the pass log: docs/games/passes/sideways-v13.md)
+- **GOLD GEMS:** a gold gem about once every 6–8 corners (varied — never predictable), FIXED on the road (never moving), always on a slightly
+  risky line: tight on a corner's INSIDE, or placed so a traffic car is passing right beside that spot when the player arrives (a near miss to
+  grab it). Driving through it = **+1 CORNER** (added into the corner score — still ONE number); ignoring it costs nothing. THE LOOK = premium,
+  like a polished video game: a cut gem, spinning, sparkling, hovering just above the road, readable at real phone size, never mistakable for a
+  car or a sign; the grab = a gold burst + a floating "+1". DAY + NIGHT. Deterministic + judged (the server's replay places + scores every gem).
+- **SMART TRAFFIC — two behaviours:** (1) a car SIGNALS (its blinker) then CHANGES LANE ~1 s later; (2) a SEMI switches on its flashing CAUTION
+  lights, then SLOWS + BRAKES (an air-brake hiss). From stage 4, rare at first, more common later (like the chases). THE FAIRNESS RULES: always
+  ≥ ~1 s of readable warning before the move; never into / never closing the ONLY open lane; never inside THE SEE LINE; THE GAP RULE holds. A
+  move the player can't react to is a bug, not difficulty. Deterministic + judged.
+- **SOUNDS** (`Downloads\NEON\sideways-v13\`, credits.txt): the gem = gem-pickup.wav (CC0, Qvantor) — ONE chime every time, a tiny random
+  pitch change per grab (never a second sound); measured −9.1 LUFS (very loud — played well down, level-matched). The air brake = BOTH takes
+  alternating at random: semi-airbrake.wav (CC0, buzkill; −20.6 LUFS — brought up) + semi-airbrake-b.wav (CC BY 4.0 — "Truck, air release." by
+  SoundLover16 (Freesound), trimmed, high-pass filtered and level-adjusted). `?gem=b` lab switch for gem-pickup-b (CC BY 4.0 — "UI Reward
+  Sparkle V02" by zenosounds, credited only if shipped). The game works silently.
+- **THE BOARD:** v13 = a FRESH board `sideways-v13` (old rows hidden, never deleted — as v12). v12 and older: paid, never ranked. Rooms + THE
+  SIDEWAYS DAILY move to v13.
+- **CODE BUDGET:** SIDEWAYS is 945 of 970 KB — v13 must FIT (lean engine logic, reuse the near-miss / lamp / spark / HUD code); if it doesn't,
+  trim old code — never raise the budget.
+- **THE TUNE:** a great run still ends ~150–200 corners on v13 (gems add score, smart traffic adds difficulty: harder to master, not easier);
+  the 600+ HOLD + THE SIGNATURE re-measured (0 honest runs flagged, the cheat bot 100 %); THE DAILY's points curve re-set from v13 bots (a
+  decent day ≈ 50, a great ≈ 97, floor 10). PERFORMANCE: a measured 60 fps.
