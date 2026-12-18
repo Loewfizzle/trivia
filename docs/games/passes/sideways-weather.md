@@ -172,7 +172,8 @@ flakes, more shape + pastel in the day bank. Every zone reads apart at a glance;
 
 ## THE PUSH + THE CLOUD
 Commits `c7571cf2` (Step 0) · `4daf14bc` (Groups 0 – 4, the first take) · `48e01c08` (the refine rounds, the priming, the tests, the docs —
-the first tagged push) · the cloud's-red fix (this log's one sentence — the second tagged push). The cloud: run 50243741392 RED (the
+the first tagged push) · `df41f89b` (the cloud's-red fix: this log's one sentence — the second tagged push). The cloud: run 50243741392 RED (the
 one doc-links check above — everything else green: unit shards 1 · 3 · 4 · 5, the rules + /api + smoke job; deploy-watch green) → the
-fix's run: the summary + the inbox entry name it (a commit can not hold its own run). This pass's servers (two static, two
+fix `df41f89b`: **run 50246340396 GREEN** (all five unit shards + the rules / api / smoke job; deploy-watch green) — live at df41f89b
+(the test page's links answer: `play-keys.js`, the new skies). This pass's servers (two static, two
 emulator-backed, the emulators) were stopped by PID after the final tests; the owner's :5190 preview was left running.
