@@ -1676,6 +1676,7 @@ test('HIGH RISE S4B → THE GO-LIVE — THE MATCH: every run from the SERVER\'s 
   const { judgeRun } = await import('../../js/games/highrise/replay.js');
   const { gaussBot, playBot } = await import('../../js/games/highrise/bot.js');
   const { highriseMatch, HIGHRISE_COUNTS } = await import('../../api/_lib/highrise.js');
+  const { RULES_DEFAULT } = await import('../../js/games/highrise/rules.js');
   assert.equal(HIGHRISE_COUNTS, true, 'THE SWITCH ships ON since THE GO-LIVE');
   await ref('testReportAll').set(null); await ref('testHighriseCounts').set(false);   // (THE KILL SWITCH forced OFF for the OFF half)
   const U = ['u-hm1', 'u-hm2', 'u-hm3'], NAME = ['HOSTA', 'GUESTA', 'GUESTB'];
@@ -1686,15 +1687,16 @@ test('HIGH RISE S4B → THE GO-LIVE — THE MATCH: every run from the SERVER\'s 
   /** a finished match as the room holds it: each player's proof node (a bot's taps on THE FIRST GO's seed — a chunk a tap, stamped a beat
    *  after it on the match's own clock; each stops at its own floor: THE FUSE then ends that tower), the night record, the game (final)
    *  with FORGED host values the server must never read */
-  const seedMatch = async ({ moved = false, players = U, unproven = false, noProof = false, floors = [40, 24, 9], sig = [12, 20, 30] } = {}) => {
+  // (FUN PASS A: the bots play the row the match is judged on — RULES_DEFAULT when the nodes name none, or `rs` (a TWIST MODE match: every node names it))
+  const seedMatch = async ({ moved = false, players = U, unproven = false, noProof = false, floors = [40, 24, 9], sig = [12, 20, 30], rs = null } = {}) => {
     const matchId = `m${(mN++).toString(36)}hm${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12);
-    const g0 = clock - 400_000, seed = seedOf(code, matchId, g0), playAt = g0 + GO_LEAD_MS, nodes = {}, live = {};
+    const g0 = clock - 400_000, seed = seedOf(code, matchId, g0), playAt = g0 + GO_LEAD_MS, nodes = {}, live = {}, rules = rs || RULES_DEFAULT;
     players.forEach((u, i) => {
-      const taps = playBot(createRun({ seed, mode: 'match' }), gaussBot({ sigmaMs: sig[i], seed: matchId + u }), { maxFloor: floors[i] });
+      const taps = playBot(createRun({ seed, mode: 'match', rules }), gaussBot({ sigmaMs: sig[i], seed: matchId + u }), { maxFloor: floors[i] });
       const c = {};
       taps.forEach((t, k) => { c[k] = { s: packFrom(taps, k, k + 1), at: playAt + Math.round(t * 1000 / 60) + 200 }; });
-      const j = judgeRun({ seed, mode: 'match', taps });
-      nodes[u] = { go: g0 + i * 37, ...(taps.length ? { c } : {}), e: { f: j.floor, t: j.tick, w: j.cause } };
+      const j = judgeRun({ seed, mode: 'match', taps, rules });
+      nodes[u] = { go: g0 + i * 37, ...(taps.length ? { c } : {}), e: { f: j.floor, t: j.tick, w: j.cause }, ...(rs ? { rs } : {}) };
       live[u] = j;
     });
     const participants = Object.fromEntries(players.map(u => [u, true]));
@@ -1763,6 +1765,21 @@ test('HIGH RISE S4B → THE GO-LIVE — THE MATCH: every run from the SERVER\'s 
   assert.ok(rg.outcome.xp.gain > 0 && rg.outcome.streak >= 1, 'XP + the streak day (JAYWALK\'s rules)');
   assert.deepEqual((rg.outcome.pbs || []).filter(x => x.b === 'highrise-solo').map(x => floorOf(x.v)), [G2.live[U[1]].floor], 'a counted MATCH run raises YOUR BEST (the same board)');
   assert.equal((await report(U[0], G2, clock + 3000)).status, 'done', 'credited once (the host\'s own report finds it done)');
+  // ---- FUN PASS A — A TWIST MODE match (every node names tw-gold, a TALLER tower than the guest's best): COUNTED — the XP, the streak, the win —
+  //      but TALLEST TOWER never (no record, no week, no AVERAGE, no card) — at the server
+  tick(60_000);
+  const bestOf = async pid => { const st = await val(`pstats/${pid}`); return st && st.b && st.b['highrise-solo'] ? JSON.stringify(st.b['highrise-solo']) : null; };
+  const b1 = await bestOf(P[1]), lb1 = await val(`lb/highrise-solo/all/${P[1]}`), av1 = JSON.stringify((await val(`pstats/${P[1]}/av`)) || null), gf1 = JSON.stringify((await val(`pstats/${P[1]}/pa/gf`)) || null);
+  const TW = await seedMatch({ rs: 'tw-gold', floors: [80, 70, 9], sig: [10, 12, 30] });
+  assert.ok(TW.live[U[1]].floor > G2.live[U[1]].floor && TW.live[U[1]].floor >= 60, `the fixture: the guest's twisted tower is taller than his best (${TW.live[U[1]].floor} vs ${G2.live[U[1]].floor}) + above the clouds`);
+  const rt = await report(U[1], TW);
+  assert.equal(rt.status, 'counted', 'a TWIST MODE match counts (the match\'s result + podium + XP)');
+  assert.ok(rt.outcome.xp.gain > 0, 'its XP');
+  assert.deepEqual((rt.outcome.pbs || []).filter(x => x.b === 'highrise-solo'), [], 'no NEW BEST on TALLEST TOWER');
+  assert.equal(await bestOf(P[1]), b1, 'TALLEST TOWER\'s record + its week untouched'); assert.equal(await val(`lb/highrise-solo/all/${P[1]}`), lb1, '… its board row untouched');
+  assert.equal(JSON.stringify((await val(`pstats/${P[1]}/av`)) || null), av1, '… THE AVERAGE untouched'); assert.equal(JSON.stringify((await val(`pstats/${P[1]}/pa/gf`)) || null), gf1, '… no height card from a twisted run');
+  const tdone = await val(`results/${code}_${TW.matchId}`);
+  assert.deepEqual(Object.keys(tdone.o || {}).sort(), [...P].sort(), 'ALL THREE credited (XP, the streak)'); assert.equal(!!tdone.o[P[0]].win, true, 'the tallest twisted tower wins its match');
   await ref('testHighriseCounts').set(null);
   await ref('testReportAll').set(true);
   tick();

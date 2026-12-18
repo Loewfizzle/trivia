@@ -17,7 +17,8 @@
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';   // (GPU=off: the software renderer — a machine whose GPU path is down; THE CONSOLE FIX)
 const { createHarness } = await import('./kit/harness.mjs');
 const { highriseMatch } = await import('../../api/_lib/highrise.js');
-const { matchStart, firstGo, GO_LEAD_MS, gameStandings, floorOf } = await import('../../js/games/highrise/logic.js');
+const { matchStart, firstGo, GO_LEAD_MS, gameStandings, floorOf, twistPick, TWIST_WORDS } = await import('../../js/games/highrise/logic.js');
+const { RULES_DEFAULT, TWISTS, twistOf } = await import('../../js/games/highrise/rules.js');
 const { tapsFromChunks } = await import('../../js/games/highrise/proof.js');
 const { goUids, stampOf, GO_WINDOW_MS } = await import('../../js/core/proof.js');   // (THE PROOF PASS: the tree's stamp + its players' nodes)
 // THE PROOF PASS — THE SWITCH-OVER: `OLD_RULES=1` = this run is on the rules as published BEFORE the pass (kit/swap-rules.mjs loads them into
@@ -125,6 +126,36 @@ async function matchFixes(code, ix) {
   ok(!(await pages[a].$('.hi-final .hi-fin-plain')) && !!(await until(() => pages[a].$('.hi-final .eb.has-rows'), 8000)), `… ${NAMES[a]}'s block came: no plain list there`);
   await H.shot(pages[c], 'fixm-podium-fallback');
   ok(!errs.length, `no page error on the second tab (${errs.slice(0, 2).join(' | ') || 'none'})`);
+}
+
+/** 9. FUN PASS A — A TWIST MODE MATCH (docs/highrise.md "FUN PASS A"): the host's MODE = TWIST MODE → THE START MESSAGE on every phone at the count
+ *  (TWIST MODE · the match's twist), every phone on the SAME twist row (logic.js#twistPick — the room + the match id), every node names it, the
+ *  server's rows carry it, the match COUNTS — and TALLEST TOWER is untouched */
+async function twistMatch(host, n, code, pids) {
+  const bestBefore = await Promise.all(pids.map(pid => dbGet(`pstats/${pid}/b/highrise-solo`)));
+  ok(await H.startGame(host, 'highrise', { tw: 'twist' }), 'TWIST MODE: the host starts HIGH RISE with its MODE = TWIST MODE');
+  for (let i = 0; i < n; i++) await waitFor(pages[i], s => s.game && s.game.id === 'highrise' && s.game.phase !== 'final' && !!window.__hiGame && !!document.querySelector('.hi-stage.hi-game canvas.hi-canvas'), `${NAMES[i]}: the twist match's screen`, 40000);
+  const m = await evalIn(host, s => s.game.matchId), tw = twistPick(code, m), want = TWISTS[tw];
+  ok((await dbGet(`rooms/${code}/game/settings/tw`)) === 'twist', 'the game carries the host\'s MODE (locked with the match)');
+  const cards = await until(async () => { const a = await all(n, p => p.evaluate(() => { const e = document.querySelector('.hi-twist'); return e && !e.hidden && e.classList.contains('is-on') ? { kind: e.querySelector('.hi-tw-kind').textContent, name: e.querySelector('.hi-tw-name').textContent, fair: e.querySelector('.hi-tw-fair').textContent } : null; })); return a.every(Boolean) ? a : null; }, 15000);
+  ok(!!cards && cards.every(c => c.kind === 'TWIST MODE' && c.name === TWIST_WORDS[tw].name && /TALLEST TOWER/.test(c.fair)), `THE START MESSAGE on every phone at the count: TWIST MODE · ${TWIST_WORDS[tw].name} (${cards ? cards.map(c => c.name).join(' / ') : 'none'})`);
+  await H.shot(pages[0], `match-twist-card-${tw}`);
+  await atGo(n);
+  const rows = await all(n, p => p.evaluate(() => window.__hiStage.rules()));
+  ok(rows.every(r => r === want), `every phone climbs the SAME twist row: ${rows.join(' / ')} (= ${want})`);
+  await bot(pages[0], 14); await bot(pages[1], 6);
+  const podOk = await until(async () => (await all(n, p => p.evaluate(mm => { const g = window.__arcade.state.game; return !!g && g.matchId === mm && g.phase === 'final' && !!document.querySelector('.hi-final .final'); }, m))).every(Boolean), 90000, 500);
+  if (!podOk) log('  (the twist match, as each phone has it)', JSON.stringify(await all(n, async p => { const s = await state(p); return { phase: (await evalIn(p, x => x.game && x.game.phase)), out: s.out, wroteE: s.wroteE, proven: s.proven, floor: s.stage && s.stage.floor, st: s.stage && s.stage.st, over: s.stage && s.stage.over, final: !!s.final }; })), JSON.stringify(await dbGet(`rooms/${code}/game`)).slice(0, 600), JSON.stringify(Object.fromEntries(Object.entries((await dbGet(`rooms/${code}/hr/${m}`)) || {}).map(([u, x]) => [u, { go: x.go, rs: x.rs, e: x.e, nc: x.c ? Object.keys(x.c).length : 0 }]))));
+  ok(podOk, 'the twist match\'s podium on every phone');
+  const nodes = await dbGet(`rooms/${code}/hr/${m}`), srv = highriseMatch({ code, matchId: m, uids: uids.slice(0, n), nodes });
+  ok(uids.slice(0, n).every(u => nodes[u] && nodes[u].rs === want), `every node names the twist row (${uids.slice(0, n).map(u => nodes[u] && nodes[u].rs).join(' / ')})`);
+  ok(uids.slice(0, n).every(u => srv.game.results[u].tw === twistOf(want) && !srv.game.results[u].bad), `the server's rows carry the twist (\`tw\` ${twistOf(want)}) — judged, none refused`);
+  // (the match gap — api/_lib/stats.js MIN_MATCH_GAP_MS 45 s: a report < 45 s after the last counted match is retried — `too_soon`)
+  const res = await until(async () => { const r = await dbGet(`results/${code}_${m}`); return r && r.st === 'done' ? r : null; }, 90000, 500);
+  ok(!!res && pids.every(pid => res.o && res.o[pid]), 'the twist match is COUNTED for every player (XP, the streak, the podium)');
+  const bestAfter = await Promise.all(pids.map(pid => dbGet(`pstats/${pid}/b/highrise-solo`)));
+  ok(JSON.stringify(bestAfter) === JSON.stringify(bestBefore), 'TALLEST TOWER untouched by the twisted run (every player\'s record + week as before)');
+  await H.shot(pages[0], 'match-twist-podium');
 }
 
 let fatal = null;
@@ -265,7 +296,7 @@ try {
   await all(N, (p, i) => waitFor(p, s => s.game && s.game.phase === 'final' && !!document.querySelector('.hi-final .final'), `${NAMES[i]}: the podium`, 60000));
   const fin = await dbGet(`rooms/${code}/game`), nodes = await dbGet(`rooms/${code}/hr/${m}`);
   const srv = highriseMatch({ code, matchId: m, uids: uids.slice(0, N), nodes });
-  ok(uids.slice(0, N).every(u => !nodes[u] || !nodes[u].go || nodes[u].rs === 'endless'), `S4B: every proven node names its RULE SET (ENDLESS: every new run's) (${uids.slice(0, N).map(u => (nodes[u] && nodes[u].rs) || '-').join(' ')}) — the match is judged on ONE`);
+  ok(uids.slice(0, N).every(u => !nodes[u] || !nodes[u].go || nodes[u].rs === RULES_DEFAULT), `S4B: every proven node names its RULE SET (FUN PASS A: every NORMAL match's — THE COMEBACK's) (${uids.slice(0, N).map(u => (nodes[u] && nodes[u].rs) || '-').join(' ')}) — the match is judged on ONE`);
   ok(srv.game && uids.slice(0, N).every(u => srv.game.results[u].f === fin.results[u].f && srv.game.results[u].p === fin.results[u].p && srv.game.results[u].t === fin.results[u].t && srv.game.results[u].w === fin.results[u].w), `the podium's rows = THE JUDGE's replay of each node — THE SERVER's own count agrees to the floor (${uids.slice(0, N).map((u, i) => `${NAMES[i]} ${fin.results[u].f} ${fin.results[u].w}`).join(' · ')})`);
   const st = gameStandings(fin);
   ok(st[0].uid === uids[0] && fin.results[uids[0]].f > fin.results[uids[1]].f && fin.results[uids[1]].f === bobFloor, 'THE RANKING: ALICE built the tallest; BOB\'s row = the 5 floors he dropped');
@@ -329,5 +360,6 @@ try {
     await until(async () => { const g = await dbGet(`rooms/${code}/game`); return g && g.matchId !== m3 && g.phase !== 'final' ? g : null; }, 60000);
     await matchFixes(code, left);
   }
+  if (FAST) await twistMatch(host, N, code, pids);   // (FUN PASS A — the fast run's last part: a TWIST MODE match)
 } catch (e) { fatal = e; }
 await H.finish(fatal);

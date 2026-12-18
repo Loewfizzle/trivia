@@ -531,3 +531,31 @@ test('THE SECURITY PASS — THE FRESH-EYES REVIEW #3: the MISS landed (its chunk
   const rec = await val(`dly/highrise/${s.day}/p/${pid}`);
   assert.deepEqual([rec.f, rec.o, rec.h], [5, 'over', 0]);
 });
+
+test('FUN PASS A — A TWISTED DAY (HR_TWIST=gold — the emulators\' switch; the live day line: d20261221): START names tw-gold; the server\'s floors = the phone\'s on GOLD FLOORS; DAILY POINTS + DAILY BEST + the day\'s board count it — TALLEST TOWER never (no record, no AVERAGE, no credit); `today` names GOLD FLOORS; the share inputs carry the twist', async () => {
+  process.env.HR_TWIST = 'gold';
+  try {
+    const uid = 'hd-twist'; await ensure(uid, 'HiTwist');
+    const pid = await pidOf(uid);
+    const t0 = await D(uid, { action: 'today' }, NOW + 90e3);
+    assert.equal(t0.tw && t0.tw.highrise, 'GOLD FLOORS', 'the ticket\'s word: the server names the day\'s twist');
+    const s = await D(uid, { action: 'start', game: 'highrise' }, NOW + 100e3);
+    assert.equal(s.run.rs, 'tw-gold', 'the day\'s row: GOLD FLOORS');
+    const p = await playLeg(s, { sigma: 22, botSeed: 'twist' });
+    assert.equal(p.run.rules, 'tw-gold'); assert.ok(p.run.floor >= 20, `a real run (${p.run.floor} floors)`);
+    await writeEnd(s.run.path, p.endAll);
+    const f = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 100);
+    const L = resultOf(p.run);
+    assert.equal(f.score, hrScore(L.floor, L.perfects, L.tick), `the server's replay on tw-gold = the phone's run (${L.floor} floors)`);
+    assert.equal(f.counted, true); assert.ok(f.outcome.xp.total > 0, 'the daily\'s XP + the streak, as ever');
+    assert.equal(await val(`pstats/${pid}/dp/d/${s.day}/g/highrise`), dailyPoints('highrise', f.score, s.day), 'DAILY POINTS from the one table');
+    assert.equal((await val(`pstats/${pid}/db/highrise`)).s, f.score, 'DAILY BEST counts it');
+    const sb = (await val(`pstats/${pid}`)) || {};
+    assert.ok(!(sb.b && sb.b['highrise-solo']), 'TALLEST TOWER: no record'); assert.ok(!(sb.av && sb.av['highrise-solo']), '… no AVERAGE');
+    assert.ok(!(sb.dr && sb.dr[`highrise_${s.day}_0`]), '… no per-run credit'); assert.equal(await val(`lb/highrise-solo/all/${pid}`), null, '… no board row');
+    assert.ok(!(sb.pa && sb.pa.gf && sb.pa.gf['highrise-clouds']), '… no height card');
+    assert.equal((await val(`dly/highrise/${s.day}/p/${pid}`)).tw, 'gold', 'the judged record names its twist');
+    const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 7000);
+    assert.equal(e.run.s.tw, 'gold', 'the share inputs carry the twist (SHARE TODAY + THE BIG FIVE name it)');
+  } finally { delete process.env.HR_TWIST; }
+});

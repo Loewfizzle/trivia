@@ -18,6 +18,10 @@ import { deleteApp } from 'firebase-admin/app';
 import { streakDay } from '../../js/core/streak.js';
 import { judgeRun } from '../../js/games/highrise/replay.js';
 import { hrFloors, hrPerfects, hrScore } from '../../js/games/highrise/held.js';
+import { TWISTS } from '../../js/games/highrise/rules.js';
+import { TWIST_WORDS } from '../../js/games/highrise/logic.js';
+// FUN PASS A — A TWISTED DAY: `HR_TWIST=gold|wide|night` on BOTH this script and its server (api/_lib/highrise-daily.js#dayRs — the emulators' switch)
+const TW = TWISTS[process.env.HR_TWIST] ? process.env.HR_TWIST : '';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -48,6 +52,10 @@ try {
   await ref(`ppriv/${pid}/at`).set(WEEK_AGO);   // (an old member: the result COUNTS — THE THROWAWAY GATE)
   const listed = await p.evaluate(() => import('/js/profile/api.js').then(m => m.api('daily', { action: 'today' })).then(r => r.dailies.map(d => d.id)));
   ok(listed.includes('highrise'), `HIGH RISE's daily opened on the emulators only (DAILY_TEST_OFF — its row ships OFF): ${listed.join(' · ')}`);
+  if (TW) {
+    const tk0 = await p.evaluate(async () => { const m = await import('/js/profile/api.js'), L = await import('/js/daily/today-logic.js'); const t = await m.api('daily', { action: 'today' }); return { tw: t.tw, st: L.ticketState(t, { id: 'highrise', hook: 'One shot.', measure: 'floors' }) }; });
+    ok(tk0.tw && tk0.tw.highrise === TWIST_WORDS[TW].name && tk0.st.line.text === `${TWIST_WORDS[TW].name} · ONE SHOT`, `FUN PASS A — THE TICKET names the day's twist: "${tk0.st.line.text}"`);
+  }
 
   // ---- THE RUN: the dailies screen's run overlay → the real stage
   await p.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id: 'highrise' } })));
@@ -59,6 +67,11 @@ try {
   await p.waitForFunction(() => window.__hiDailyRun.state() === 'count' || window.__hiDailyRun.state() === 'live', { timeout: 20000 });
   await sleep(1200);
   await p.screenshot({ path: join(SHOTS, 'hd-02-count.png') });
+  if (TW) {
+    const card = await p.evaluate(() => { const e = document.querySelector('.dy-run .hi-twist'); return e && !e.hidden && e.classList.contains('is-on') ? { kind: e.querySelector('.hi-tw-kind').textContent, name: e.querySelector('.hi-tw-name').textContent } : null; });
+    ok(!!card && card.kind === 'DAILY TWIST' && card.name === TWIST_WORDS[TW].name, `THE START MESSAGE at the day's first START: ${card ? `${card.kind} · ${card.name}` : 'none'}`);
+    ok((await p.evaluate(() => window.__hiDaily.rules())) === TWISTS[TW], `the run climbs the day's twist row (${TWISTS[TW]})`);
+  }
   await p.waitForFunction(() => window.__hiDailyRun.state() === 'live' && window.__hiDaily.state().st === 'slide', { timeout: 15000 });
   const leg0 = await p.evaluate(() => window.__hiDailyRun.leg());
   ok(leg0 && /\/w\/[^/]+\/0$/.test(leg0.path) && leg0.T === 0 && leg0.left === 3, `START: leg 0 (${leg0 && leg0.path}), tick 0, 3 holds`);
@@ -99,6 +112,7 @@ try {
   await sleep(900);
   await p.screenshot({ path: join(SHOTS, 'hd-04-back-count.png') });
   const leg1 = await p.evaluate(() => window.__hiDailyRun.leg());
+  if (TW) ok(!(await p.evaluate(() => { const e = document.querySelector('.dy-run .hi-twist'); return !!e && !e.hidden && e.classList.contains('is-on'); })), 'a RESUME never shows the card again (once a day, the same one shot)');
   ok(leg1.left === 2 && leg1.base === before.taps, `BACK: a HOLD — leg 1, 2 holds left, the log the server had (${leg1.base} taps) replayed`);
   const after = await p.evaluate(() => ({ floor: window.__hiDaily.state().floor, s0: window.__hiDaily.state().s0, log: window.__hiDaily.log() }));
   ok(after.floor === before.floor && after.s0 === leg1.T, `the tower as it was (${after.floor} floors); the next slab enters at T = ${leg1.T}`);
@@ -113,13 +127,19 @@ try {
   await p.screenshot({ path: join(SHOTS, 'hd-05-end.png') });
   const end = await p.evaluate(() => { const c = document.querySelector('.dy-run .dy-hr-end'); return { floors: Number(c.dataset.floors), perfects: Number(c.dataset.perfects), text: c.innerText, phone: window.__hiDaily.result(), log: window.__hiDaily.log() }; });
   const seedNow = await p.evaluate(() => window.__hiDaily.seed());
-  const J = judgeRun({ seed: seedNow, mode: 'daily', taps: end.log });
+  const J = judgeRun({ seed: seedNow, mode: 'daily', taps: end.log, rules: await p.evaluate(() => window.__hiDaily.rules()) });   // (the run's OWN row — the day's: FUN PASS A's twist rows are not classic's)
   ok(J.ok && J.floor === end.phone.floor && J.perfects === end.phone.perfects && J.holds === 1, `REPLAY = LIVE: the phone's log (taps + the hold) judged = the phone's run (${J.floor} floors, ${J.perfects} perfects, ${J.holds} hold)`);
   const rec = await val(`dly/highrise/${day}/p/${pid}`), r = await val(`dly/highrise/${day}/r/${pid}`);
   ok(rec && rec.e && rec.f === end.phone.floor && rec.p === end.phone.perfects && rec.h === 1, `THE SERVER's replay of both legs = the phone's (${rec && rec.f} floors, ${rec && rec.p} perfects, ${rec && rec.h} hold — ${rec && rec.o})`);
   ok(r === hrScore(end.phone.floor, end.phone.perfects, end.phone.tick), 'the day\'s score = floors → perfects → the earlier tick');
   ok(end.floors === end.phone.floor && end.perfects === end.phone.perfects && /FLOOR/.test(end.text) && /BACK TO THE DAILIES/.test(end.text) && !/TRY AGAIN|PLAY AGAIN/.test(end.text), `the end card: the SERVER's ${end.floors} floors, BACK TO THE DAILIES, no TRY AGAIN (ONE SHOT)`);
   ok(hrFloors(r) === end.floors && hrPerfects(r) === end.perfects, 'the card reads the stored score');
+  if (TW) {
+    ok(new RegExp(`HIGH RISE · ${TWIST_WORDS[TW].name}`).test(end.text), `the end card names the twist ("${end.text.split(String.fromCharCode(10))[0]}")`);
+    ok(rec.tw === TW, 'the judged record names its twist');
+    await sleep(1500);
+    ok(!(await val(`pstats/${pid}/b/highrise-solo`)) && !(await val(`lb/highrise-solo/all/${pid}`)), 'TALLEST TOWER never credited by the twisted day (no record, no board row)');
+  }
   // (the look: the end card at the other phone widths + THE DESKTOP — the pass's sizes)
   for (const [w, hh, mob] of [[402, 874, true], [430, 932, true], [1440, 900, false]]) { await p.setViewport({ width: w, height: hh, deviceScaleFactor: mob ? 2 : 1, isMobile: true, hasTouch: true });   // (isMobile kept: flipping it reloads the page)
     await sleep(700); await p.screenshot({ path: join(SHOTS, `hd-06-end-${w}.png`) }); }

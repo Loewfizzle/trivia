@@ -455,3 +455,5 @@
 .hi-call.is-comeback { color: #eafff6; text-shadow: 0 0 2px #fff, 0 0 12px rgba(40, 255, 170, 0.95), 0 0 28px rgba(0, 230, 140, 0.6), 0 2px 0 rgba(10, 7, 22, 0.6); }
 .hi-stage[data-sky='bright'] .hi-call.is-comeback { color: #006b45; text-shadow: var(--hi-edge), 0 0 12px rgba(255, 255, 255, 0.85); }
 .hi-stage.is-twist .hi-hud { opacity: 0; }   /* (FUN PASS A: the card stands where the floor number is — before the first slab there is nothing to read there) */
+.hi-start-top { transition: opacity 0.3s; }
+.hi-stage.is-twist .hi-start-top { opacity: 0; }   /* (FUN PASS A: a match's count shows the welcome sign — the card takes its place while it is up, never the two over each other) */
