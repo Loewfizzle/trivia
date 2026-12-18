@@ -17,7 +17,7 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
   const open = () => { if (sheet) return; build(); button.setAttribute('aria-expanded', 'true'); };
   function close() { if (!sheet) return; sheet.remove(); sheet = null; button.setAttribute('aria-expanded', 'false'); button.focus({ preventScroll: true }); }
   button.addEventListener('click', () => (sheet ? close() : open()));
-  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  // (no Escape key of its own: the site keeps ONE Esc — ui/layers.js; CLOSE + a tap outside close it)
 
   function value() {
     const o = over(), c = { ...base, ...o };

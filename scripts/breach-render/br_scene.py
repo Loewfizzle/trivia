@@ -120,6 +120,10 @@ def steel(name, tint, rust=0.5, marks=True, wear=.06, dirt=.75, T=6.5, rot=0.0, 
     if marks: rm = M(nt, 'MULTIPLY', rm, M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', mapimg(nt, 'clean.png'), .88)))     # the signs' ground is kept clean
     rm = M(nt, 'MULTIPLY', rm, ramp(nt, M(nt, 'SUBTRACT', 1, r_m), .30, .72))                                    # RUST, not flaking paint: the scan's pale paint chips stay steel (they read pink under the magenta lamp)
     rustc = mix(nt, .52, V(nt, 'SCALE', mix(nt, .35, r_c, V(nt, 'SCALE', (1, 1, 1), s=bw(nt, r_c))), s=2.3), V(nt, 'SCALE', (.17, .055, .018), s=M(nt, 'MULTIPLY_ADD', bw(nt, r_c), 14.0, .35)))   # the scan's rust, lifted toward the mock-up's orange
+    # P2 — THE RUST UNDER THE MAGENTA LAMP warm orange-brown, never dark crimson: that lamp (1, .12, .55) gives almost no green, so on
+    # the right a rust with blue in it reads crimson. There it is yellower (more green, almost no blue) and a little brighter
+    sx = N(nt, 'ShaderNodeSeparateXYZ'); L(pos(nt), sx.inputs[0])
+    rustc = mix(nt, ramp(nt, sx.outputs['X'], .9, 4.3), rustc, mix(nt, 1.0, rustc, (1.30, 1.55, .30, 1), 'MULTIPLY'))
     col = mix(nt, rm, col, rustc)
     g = N(nt, 'ShaderNodeNewGeometry')
     bv = N(nt, 'ShaderNodeBevel', samples=6); bv.inputs[0].default_value = wear                                 # the edges, rubbed back to bright metal
@@ -130,9 +134,17 @@ def steel(name, tint, rust=0.5, marks=True, wear=.06, dirt=.75, T=6.5, rot=0.0, 
     rough = mix(nt, rm, ramp(nt, a_r, .15, .70, (.26,) * 3 + (1,), (.58,) * 3 + (1,)), ramp(nt, r_r, .2, .9, (.62,) * 3 + (1,), (.92,) * 3 + (1,)))
     metal = M(nt, 'SUBTRACT', .90, M(nt, 'MULTIPLY', rm, .72))
     if marks:
-        t = mapimg(nt, 'etch.png'); col = mix(nt, M(nt, 'MULTIPLY', t, .86), col, (.62, .60, .56, 1)); nrm = bump(nt, t, .95, .07, nrm, invert=True)
-        metal = M(nt, 'MULTIPLY', metal, M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', t, .85)))                        # a cut line is bare + chalky: it takes ANY light (the right-hand strip is in shadow)
-        b.inputs['Emission Color'].default_value = (.62, .62, .58, 1); L(M(nt, 'MULTIPLY', t, .022), b.inputs['Emission Strength'])   # and it never quite goes out
+        # P2 — THE SIGNS WORN INTO THE METAL (never printed): the cut (worn shallow in places), dirt packed into most of its floor, and
+        # its EDGE rubbed bright by years of thumbs — a dark groove with a polished lip reads cut-in at phone size, a pale line reads ink
+        t = mapimg(nt, 'etch.png'); lip = mapimg(nt, 'etch-lip.png'); dg = mapimg(nt, 'etch-dirt.png')
+        col = mix(nt, M(nt, 'MULTIPLY', t, .78), col, (.56, .54, .50, 1))                                            # the cut's bare chalky floor …
+        col = mix(nt, M(nt, 'MULTIPLY', dg, .62), col, (.040, .032, .024, 1))                                        # … mostly packed with old grime
+        col = mix(nt, M(nt, 'MULTIPLY', lip, .92), col, (.74, .72, .68, 1))                                         # the rubbed edge: bright bare steel
+        nrm = bump(nt, t, .95, .07, nrm, invert=True)
+        rough = mix(nt, M(nt, 'MULTIPLY', lip, .8), rough, (.16, .16, .16, 1))                                       # polished where it is rubbed
+        metal = M(nt, 'MULTIPLY', metal, M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', t, M(nt, 'MULTIPLY', dg, .8)), .85, clamp=True)))   # the chalky floor takes ANY light (the right-hand strip is in shadow)
+        metal = M(nt, 'MAXIMUM', metal, M(nt, 'MULTIPLY', lip, .95))
+        b.inputs['Emission Color'].default_value = (.62, .62, .58, 1); L(M(nt, 'ADD', M(nt, 'MULTIPLY', lip, .032), M(nt, 'MULTIPLY', t, .010)), b.inputs['Emission Strength'])   # and it never quite goes out
         p = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', mapimg(nt, 'paint.png'), .78 * paintk), M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', rm, .55))); col = mix(nt, p, col, (.56, .56, .51, 1)); rough = mix(nt, p, rough, (.7, .7, .7, 1))
         k = mapimg(nt, 'crack.png'); nrm = bump(nt, mapimg(nt, 'crack-lip.png'), .10, .10, nrm)                     # the steel is LIFTED along the split …
         col = mix(nt, ramp(nt, k, .08, .5), col, (.004, .004, .004, 1)); nrm = bump(nt, k, 1.0, .14, nrm, invert=True)   # … and the split itself is deep + black
@@ -305,23 +317,24 @@ def symbol(i, name, x, y):
     pm = D.meshes.new('pane' + name); pm.vertices.add(len(hco)); pm.vertices.foreach_set('co', hco.ravel())
     pm.loops.add(hq.size); pm.loops.foreach_set('vertex_index', hq.ravel()); pm.polygons.add(len(hq))
     pm.polygons.foreach_set('loop_start', np.arange(0, hq.size, 4, dtype=np.int32)); pm.polygons.foreach_set('loop_total', np.full(len(hq), 4, np.int32)); pm.polygons.foreach_set('use_smooth', np.ones(len(hq), bool))
-    pm.update(); pm.validate(); pm.materials.append(SMOKE); pane = link(D.objects.new('pane' + name, pm))
+    pm.update(); pm.validate(); pm.materials.append(SMOKE_W if name == 'skull' else SMOKE); pane = link(D.objects.new('pane' + name, pm))
     return o, pane
-def smoked():
+def smoked(n='smoke', t=.20):
     """the pane in a hole: it lets half the blaze through (a hole is never the brightest thing in its key) and it SHINES — a glint in the alien's eye"""
-    m, nt, b = mat('smoke'); L = nt.links.new; nt.nodes.remove(b); out = next(x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL')
-    tr = N(nt, 'ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.20, .20, .20, 1); gl = N(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .10
+    m, nt, b = mat(n); L = nt.links.new; nt.nodes.remove(b); out = next(x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL')
+    tr = N(nt, 'ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (t, t, t, 1); gl = N(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .10
     ms = N(nt, 'ShaderNodeMixShader'); ms.inputs[0].default_value = .16; L(tr.outputs[0], ms.inputs[1]); L(gl.outputs[0], ms.inputs[2]); L(ms.outputs[0], out.inputs['Surface']); return m
 SMOKE = smoked()
+SMOKE_W = smoked('smokew', .085)     # P2: the WHITE key's holes — a fifth of a white blaze still out-shone its skull: they glow dimly, as the others' do
 RIMK = [1, 1, 1, .30, 1, 1]          # the rim's strength a key: the skull's blaze is WHITE — a full rim there bleaches the skull grey
 DIMCOL = {2: (1.0, .46, .03)}        # dark, the Bitcoin's deep orange read as rust red on this rusty machine: its dim lamp + stone are amber
-def carved(n, col, lit, blaze=1.0):
+def carved(n, col, lit, blaze=1.0, spec=.10):
     """ONE STONE for all six. Dark: pale, a little of its key's colour in it, grainy (the lamps beside it colour it).
        LIT: it is the dark side of a thing with a blaze behind it — black, glossy enough that its cut edges catch the blaze as a thin rim."""
     m, nt, b = mat(n); L = nt.links.new
     g = tex(nt, PH('rust_coarse_01', 'disp', 'png'), .62)
     if lit:
-        b.inputs['Base Color'].default_value = (.0025, .0025, .0025, 1); b.inputs['Roughness'].default_value = .30; b.inputs['Specular IOR Level'].default_value = .10
+        b.inputs['Base Color'].default_value = (.0025, .0025, .0025, 1); b.inputs['Roughness'].default_value = .30; b.inputs['Specular IOR Level'].default_value = spec
         # THE RIM (the same for all six): the blaze wraps a carving's CUT EDGE (every face steeper than ~55 degrees) as a thin bright line,
         # and lies faintly on the faces that lean up-left — the bolt's ridge, a brow, a cheekbone, the teeth: carved, never a sticker
         gN = N(nt, 'ShaderNodeNewGeometry').outputs['Normal']; sp = N(nt, 'ShaderNodeSeparateXYZ'); L(gN, sp.inputs[0])
@@ -334,19 +347,25 @@ def carved(n, col, lit, blaze=1.0):
 def backing(i, col, x, y, lit):
     """what lies behind the symbol. Dark: black glass with a breath of its colour. LIT: A SOLID BLAZE — brightest in the middle, rich
        at the edges, never white (the colour is carried by the edge value; the middle is only a little paler)"""
-    m, nt, b = mat('bk%d' % i); b.inputs['Base Color'].default_value = tuple(.008 + .020 * v for v in col) + (1,); b.inputs['Roughness'].default_value = .32
+    m, nt, b = mat('bk%d' % i); b.inputs['Base Color'].default_value = tuple(DARK_UP * (.008 + .020 * v) for v in col) + (1,); b.inputs['Roughness'].default_value = .32
     if lit:
         L = nt.links.new; s = N(nt, 'ShaderNodeSeparateXYZ'); L(pos(nt), s.inputs[0])
         dx = M(nt, 'DIVIDE', M(nt, 'SUBTRACT', s.outputs['X'], x), hw); dy = M(nt, 'DIVIDE', M(nt, 'SUBTRACT', s.outputs['Y'], y), hh)
         d = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', dx, dx), M(nt, 'MULTIPLY', dy, dy)))
         pale = tuple(v + (1 - v) * BLAZE[i][1] for v in col)
-        L(mix(nt, ramp(nt, d, .05, .95), pale + (1,), col + (1,)), b.inputs['Emission Color'])
-        L(M(nt, 'MULTIPLY', ramp(nt, d, .0, 1.18, (1.12,) * 3 + (1,), (.15,) * 3 + (1,)), BLAZE[i][0]), b.inputs['Emission Strength'])
+        edge, low = EDGE.get(i, (col, .15))
+        L(mix(nt, ramp(nt, d, .05, .95), pale + (1,), edge + (1,)), b.inputs['Emission Color'])
+        L(M(nt, 'MULTIPLY', ramp(nt, d, .0, 1.18, (1.12,) * 3 + (1,), (low,) * 3 + (1,)), BLAZE[i][0]), b.inputs['Emission Strength'])
     return m
 # a key's light, tuned key by key (AgX pales a bright saturated colour: each is as strong as it can be and still be ITS colour)
 #           blaze: strength, how pale the middle · the dim lamps on the symbol when the key is dark · the spill onto the metal (W)
 BLAZE = [(3.6, .06), (2.2, .05), (3.1, .05), (4.8, .0), (1.5, .0), (2.6, .0)]
-DIM =   [1.6, 1.2, 2.6, 1.5, 2.7, 2.8]            # levelled by eye at phone size: the six are found equally (the alien's green is the loudest colour, Saturn's the quietest)
+DARK_UP = 1.22                                    # P2 (the owner: "not a lot brighter, just a little"): the DARK symbols + their glass 22 % up — ALL SIX by the same factor, so they stay level
+DIM =   [v * DARK_UP for v in (1.6, 1.2, 2.6, 1.5, 2.7, 2.8)]   # levelled by eye at phone size in P1: the six are found equally (the alien's green is the loudest colour, Saturn's the quietest)
+# P2 — THE LIT WHITE KEY WITH DEPTH (the owner's "weaker than I wanted": the flattest blaze): white can not glow whiter, so its depth is
+# in its FALL-OFF — a hot warm-white middle falling to a deeper old-bone ivory at the edge (darker there than the others' edges), like
+# the five coloured keys' rich edges. key -> (its edge colour, its edge strength)
+EDGE = {3: ((1.00, .60, .27), .085)}
 SPILL = [1500, 1400, 1700, 2300, 1500, 2500]
 def sun(name, col, energy, direction, only):
     l = D.lights.new(name, 'SUN'); l.color = col; l.energy = energy; l.angle = math.radians(14); o = link(D.objects.new(name, l))
@@ -375,7 +394,7 @@ for i, (name, col) in enumerate(C.KEYS):
     x, y = KX[i % 3], KY[i // 3]; on = (i == LIT) or LIT == -2
     shape(rr(x, y, hw, hh, .24).difference(rr(x, y, hw - .20, hh - .20, .13)), .05, .98, COL, .055, 4)
     shape(rr(x, y, hw - .15, hh - .15, .12), -.06, .02, backing(i, col, x, y, on), 0, metal=False)
-    dc = DIMCOL.get(i, col); s, pane = symbol(i, name, x, y); s.data.materials.append(carved('carved%d' % i, col if on else dc, on, RIMK[i]))
+    dc = DIMCOL.get(i, col); s, pane = symbol(i, name, x, y); s.data.materials.append(carved('carved%d' % i, col if on else dc, on, RIMK[i], .035 if name == 'skull' else .10))   # (P2: the lit skull's sheen mirrored its white blaze: grey, never black)
     if not on:
         sun('dimA%d' % i, dc, DIM[i], (-.62, .66, .30), (s, pane)); sun('dimB%d' % i, dc, DIM[i] * .07, (.6, -.5, .55), (s, pane))      # ONE low side lamp (the scene's own key side): real shadow in a socket, under a brow
     g = shape(rr(x, y, hw - C.GLASS_IN, hh - C.GLASS_IN, .12), Z_GL0, Z_GL1, glass('gl%d' % i, (.13 + .31 * i, .71 - .17 * i)), .13, 5, metal=False)
@@ -423,10 +442,14 @@ def tube(y_on_glass, e):
     k = (C.CAM_Z - Z_GL1) / ((C.CAM_Z - Z_GL1) + (30 - Z_GL1)); l = D.lights.new('tube', 'AREA'); l.shape = 'RECTANGLE'; l.size = 20; l.size_y = 1.1; l.energy = e; l.color = (.60, .72, 1)
     o = link(D.objects.new('tube', l)); o.location = (0, y_on_glass / k, 30); o.visible_diffuse = False; o.visible_camera = False
 tube(C.KY[0] + 1.08, 150); tube(C.KY[1] + 1.08, 150)
+# P2 — A WARM BREATH FROM THE LOW RIGHT, the METAL only: the magenta lamp gives almost no green, so the rust on the right-hand side
+# faces read DARK CRIMSON whatever its colour; a faint warm lamp there lets it read the mock-up's warm orange-brown (the magenta stays)
+wl = area((10, -4, 1.2), (4.6, -3, -.4), 5, 380, (1, .50, .20)); wl.visible_camera = False; wl.visible_glossy = False
+wl.light_linking.receiver_collection = SPILL_TO
 def pt(loc, e, col, r=.5):
     l = D.lights.new('p', 'POINT'); l.energy = e; l.color = col; l.shadow_soft_size = r; o = link(D.objects.new('p', l)); o.location = loc; o.visible_camera = False; o.visible_glossy = False
 pt((0, 8.3, -1.5), 2600, (.30, 1, .42)); pt((-5.3, -10.5, -1.6), 420, (.3, 1, .5)); pt((5.3, -10.5, -1.6), 380, (.8, .1, .9)); pt((-5.7, 3, -2.2), 150, (.3, 1, .5)); pt((5.7, 3, -2.2), 150, (.3, 1, .5))
-pt((CX, CY, 3.4), 70 if STATE == 'empty' else 260, (.2, 1, .5), 1.6)
+pt((CX, CY, 3.4), 260, (.2, 1, .5), 1.6)      # (P2: the EMPTY plate keeps the tube's glow on the bezel too — the game's screen is always on, and the lit layers below the monitor carry it)
 w = D.worlds.new('w'); sc.world = w; w.use_nodes = True
 for n in w.node_tree.nodes:
     if n.type == 'BACKGROUND': n.inputs[0].default_value = (.01, .013, .02, 1); n.inputs[1].default_value = .5

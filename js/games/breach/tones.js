@@ -5,44 +5,50 @@
 //   THE VOICE   an old, slightly buzzy synth: two detuned sawtooth voices + a square an octave down, through a low-pass that closes
 //               a little as the note sounds, a fast attack (instant on a tap), a short release.
 //   THE BUZZ    a wrong key: a harsh low buzz (two beating square waves, low, ~0.7 s) — a placeholder until P3's sounds.
-//   iPHONE      the context is created + resumed INSIDE the first touch (unlock()), with one silent buffer played (iOS's own rule).
+//   iPHONE      the context is created + resumed INSIDE the first touch (unlock()), with one silent buffer played (iOS's own rule);
+//               a hidden page puts it to sleep, the next touch wakes it (THE GATE, below).
 
 // key -> its note (Hz): bolt E4 · alien B3 · Bitcoin C4 / skull A3 (the lowest, bone) · Saturn A4 (the icy top) · pyramid F4
 export const NOTES = Object.freeze([329.63, 246.94, 261.63, 220.0, 440.0, 349.23]);
-let ac = null, master = null, muted = false, held = new Map();
-
+let ctx = null, master = null, awake = false, muted = false;
+const held = new Map();
+// THE GATE (the site's rule — docs/audio.md: an effect never reads the context's state): AWAKE = the context's resume() has RESOLVED
+// since the page was last hidden (a call, a lock, an app switch puts it to sleep; the next touch wakes it). The ONE wire to the speakers
+// is the master's: every voice → the compressor → the master → ctx.destination (tests/audio-hush.test.mjs).
+export const isUnlocked = () => awake && !!ctx;
 /** the first touch: make + wake the context (iOS answers only inside a gesture). Safe to call on every touch. */
 export function unlock() {
   try {
-    if (!ac) {
+    if (!ctx) {
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!AC) return false;
-      ac = new AC({ latencyHint: 'interactive' });
-      master = ac.createGain(); master.gain.value = muted ? 0 : 0.5;
-      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-      master.connect(comp); comp.connect(ac.destination);
-      const b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(0);
+      ctx = new AC({ latencyHint: 'interactive' });
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.5;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+      comp.connect(master); master.connect(ctx.destination); master.in = comp;
+      const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(master); src.start(0);   // (iOS: one silent buffer inside the gesture)
+      addEventListener('visibilitychange', () => { if (document.hidden) { awake = false; stopAll(); } });
     }
-    if (ac.state !== 'running') ac.resume().catch(() => {});
+    ctx.resume().then(() => { awake = !document.hidden; }, () => {});
     return true;
   } catch { return false; }
 }
-export const isOn = () => !!ac && ac.state === 'running' && !muted;
-export function setMuted(m) { muted = !!m; if (master && ac) master.gain.setTargetAtTime(muted ? 0 : 0.5, ac.currentTime, 0.01); }
+export const isOn = () => isUnlocked() && !muted;
+export function setMuted(m) { muted = !!m; if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.5, ctx.currentTime, 0.01); }
 export const isMuted = () => muted;
 
 /** key k's tone starts NOW (a tap) and holds until stop(k) — or for `ms` (the playback) */
 export function play(k, ms) {
-  if (!ac || ac.state !== 'running' || muted) return;
+  if (!isUnlocked() || muted) return;
   stop(k, true);
-  const t = ac.currentTime, f = NOTES[k], out = ac.createGain(), lp = ac.createBiquadFilter();
+  const t = ctx.currentTime, f = NOTES[k], out = ctx.createGain(), lp = ctx.createBiquadFilter();
   lp.type = 'lowpass'; lp.Q.value = 5; lp.frequency.setValueAtTime(f * 7, t); lp.frequency.exponentialRampToValueAtTime(f * 3.2, t + 0.35);
   out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.34, t + 0.006); out.gain.setTargetAtTime(0.24, t + 0.03, 0.12);
   const voices = [['sawtooth', f, -7, 0.5], ['sawtooth', f, 7, 0.5], ['square', f / 2, 0, 0.22]].map(([type, fr, cents, g]) => {
-    const o = ac.createOscillator(), og = ac.createGain(); o.type = type; o.frequency.value = fr; o.detune.value = cents; og.gain.value = g;
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.type = type; o.frequency.value = fr; o.detune.value = cents; og.gain.value = g;
     o.connect(og); og.connect(lp); o.start(t); return o;
   });
-  lp.connect(out); out.connect(master);
+  lp.connect(out); out.connect(master.in);
   const v = { out, voices };
   held.set(k, v);
   if (ms) release(v, t + ms / 1000);
@@ -55,21 +61,21 @@ function release(v, at) {
 }
 /** key k's tone ends (now, or `cut` = at once — a new key takes over) */
 export function stop(k, cut) {
-  const v = held.get(k); if (!v || !ac) return;
+  const v = held.get(k); if (!v || !ctx) return;
   held.delete(k);
-  release(v, ac.currentTime + (cut ? 0 : 0.01));
+  release(v, ctx.currentTime + (cut ? 0 : 0.01));
 }
 export function stopAll() { for (const k of [...held.keys()]) stop(k, true); }
 
 /** THE BUZZ: a wrong key (a placeholder for P3) */
 export function buzz() {
-  if (!ac || ac.state !== 'running' || muted) return;
+  if (!isUnlocked() || muted) return;
   stopAll();
-  const t = ac.currentTime, out = ac.createGain(), lp = ac.createBiquadFilter();
+  const t = ctx.currentTime, out = ctx.createGain(), lp = ctx.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 2;
   out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 0.01); out.gain.setValueAtTime(0.5, t + 0.5); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
   for (const [f, type] of [[55, 'square'], [58.3, 'square'], [110.6, 'sawtooth']]) {
-    const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(lp); o.start(t); o.stop(t + 0.8);
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(lp); o.start(t); o.stop(t + 0.8);
   }
-  lp.connect(out); out.connect(master);
+  lp.connect(out); out.connect(master.in);
 }

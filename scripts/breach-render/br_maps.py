@@ -75,7 +75,23 @@ def etch():
     for i in range(7): c.line([(-3.62 + i * 0.14, B - 0.24), (-3.58 + i * 0.14, B + 0.22)], w2)
     # two drilled dimples where the four middle collars meet
     for sx in (-1.46, 1.46): c.dot(sx, (C.KY[0] + C.KY[1]) / 2, 0.055)
-    save('etch.png', c.out(0.9))
+    # P2 — WORN INTO THE METAL, never printed (the owner's "weaker than I wanted"): the drawn line is the CUT; then years of hands.
+    #   etch.png      the cut's depth, WORN: a slow noise makes some lengths of a stroke shallower (rubbed half away), never gone
+    #   etch-lip.png  the RUBBED EDGE: a thin band just outside the cut, polished bright where thumbs ran along it (broken by the same wear)
+    #   etch-dirt.png DIRT PACKED IN THE GROOVE: most of the cut's floor dark with old grime, a few clean lengths left chalky
+    cut = c.out(0.9).astype(np.float32) / 255
+    rng = np.random.default_rng(11)
+    def slow(px, seed_k):
+        n = cv2.GaussianBlur(rng.random((C.MAP_H // 8, C.MAP_W // 8)).astype(np.float32), (0, 0), px / 8)
+        n = (n - n.min()) / (n.max() - n.min() + 1e-6); return cv2.resize(n, (C.MAP_W, C.MAP_H), interpolation=cv2.INTER_CUBIC)
+    wear = 0.55 + 0.45 * np.clip((slow(0.10 * C.MAP_S, 1) - 0.25) / 0.5, 0, 1)            # 0.55 … 1: a stroke rubbed shallow in places
+    save('etch.png', np.clip(cut * wear * 255, 0, 255).astype(np.uint8))
+    ink = (cut > 0.35).astype(np.uint8)
+    wide = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(0.050 * C.MAP_S) | 1,) * 2))
+    lip = cv2.GaussianBlur((wide - ink).astype(np.float32), (0, 0), 0.006 * C.MAP_S) * (0.45 + 0.55 * slow(0.07 * C.MAP_S, 2))
+    save('etch-lip.png', np.clip(lip * 255, 0, 255).astype(np.uint8))
+    dirt = np.clip((slow(0.05 * C.MAP_S, 3) - 0.18) / 0.5, 0, 1) * 0.85 + 0.15            # how much of the groove is packed with grime
+    save('etch-dirt.png', np.clip(cut * dirt * 255, 0, 255).astype(np.uint8))
     # KEPT CLEAN: where a sign or the stencil sits, the rust + the flaking paint hold back (a sign lost under rust is a sign not there)
     k = Canvas(C.MAP_W, C.MAP_H, C.MAP_S)
     for side in (-1, 1): k.fill([(side * X - .34, 2.75), (side * X + .34, 2.75), (side * X + .34, 6.75), (side * X - .34, 6.75)])
