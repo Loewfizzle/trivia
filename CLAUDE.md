@@ -34,6 +34,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
+| `docs/breach.md` | **BREACH** (NOT a game yet — P1: THE TERMINAL PICTURE: the look, THE RENDER RIG (`scripts/breach-render/`), /breach-lab; every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
@@ -184,7 +185,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 ## File layout (top level — the full map: docs/data-model.md (moved); the city's: docs/harbor.md "THE FILE MAP"; each game's: its doc)
 ```
 index.html sw.js manifest.webmanifest assets/   shell, service worker (ONE DEPLOY AT A TIME + THE CARRY), PWA, icons
-board.html admin.html lab.html daychart.html jaywalk-lab.html highrise-play.html lightsout-lab.html sideways-lab.html bouncer-lab.html 404.html   /board, /admin, /lab, /daychart, /jaywalk-lab, THE WRONG DOOR
+board.html admin.html lab.html daychart.html jaywalk-lab.html highrise-play.html lightsout-lab.html sideways-lab.html bouncer-lab.html breach-lab.html 404.html   /board, /admin, /lab, /daychart, /jaywalk-lab, THE WRONG DOOR
 api/ (8 functions) + api/_lib/ + api/_data/      profile report board admin log sky time daily — firebase-admin, server-only data
 css/  base components screens title kit board admin vault progress daily chat + <game>.css   tokens, THE SHELL, screens, games
 js/config.js firebase-config.js firebase.js      APP_NAME, GAMES + DAILIES / the web config / init + db helpers + serverNow() + want/release

@@ -2034,3 +2034,10 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   typical real run (~48) ~52 vs 66–70 on every other daily. Re-checked from real v13 runs at the mid-January rescore.
 - **THE POINTS FILE's OWNER:** `js/core/daily-points.js` (every daily's curve) changes only in a dailies-chat pass. A game's pass that thinks
   its daily's points need changing names it under OPEN FOR BEN instead.
+
+### BREACH — P1 THE TERMINAL PICTURE (Dec 17)
+- BREACH: a Simon-style memory DAILY on a bizarre terminal in a weird underground room. One life, one try a day. Pairs with HIGH RISE: BREACH Sun · Tue · Thu · Sat, HIGH RISE Mon · Wed · Fri, only once BREACH is live (HIGH RISE stays daily until then).
+- NIGHT ONLY, one look (ignores the day / night setting, like THE BOUNCER).
+- Six keys: lightning bolt yellow · alien head green · Bitcoin orange / skull + crossbones bone white · Saturn cyan · eye in the pyramid purple.
+- LIT = INVERTED: off = dark glass, the carved symbol dim in its colour; lit = the whole glass a solid blaze of its colour, the symbol BLACK in it.
+- Order: the picture (approved by the owner first) → playable → the room, the lockout, the win, the sound → the intro clip → the daily.
