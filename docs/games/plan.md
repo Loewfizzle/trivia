@@ -2041,3 +2041,13 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - Six keys: lightning bolt yellow · alien head green · Bitcoin orange / skull + crossbones bone white · Saturn cyan · eye in the pyramid purple.
 - LIT = INVERTED: off = dark glass, the carved symbol dim in its colour; lit = the whole glass a solid blaze of its colour, the symbol BLACK in it.
 - Order: the picture (approved by the owner first) → playable → the room, the lockout, the win, the sound → the intro clip → the daily.
+
+### BREACH — P2 PLAYABLE (Dec 18)
+- The owner approved P1's picture. KEPT as P1 made them: the holes in the symbols glow dimly when lit (the alien's eyes, the skull's sockets, the pyramid's eye …) and the symbols' size (clear inside their keys).
+- Rules: the code starts at 3 symbols and grows by one a round, up to 22 (LAYER 01 = 3 symbols … LAYER 20 = 22). Never the same symbol three times in a row. ONE LIFE: a wrong key ends the run. One try a day (the daily comes in P4).
+- THE TAP CLOCK: about 5 s for each tap; the screen flickers from about 3 s; stalling past it = locked out. It starts only when the code has finished playing; taps during the playback do nothing.
+- ONE FREE RETURN: leaving mid-run (a call, a lock, an app switch, a reload) once = that round replays from its start; leaving a second time in the same run = locked out.
+- SCORE = total correct taps (a full run = 250). POINTS (provisional): 10 + 89 × (taps / 250)^0.6, rounded; 100 only for the whole code.
+- SPEED: steps after the 5th, 9th, 13th and 17th signal (the real Simon steps + one more).
+- ONE KEY LIT AT A TIME. Each key has its own tone, made in code.
+- The code's length is NEVER shown anywhere.
