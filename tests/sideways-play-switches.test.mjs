@@ -1,0 +1,74 @@
+// SIDEWAYS — THE TEST PAGE's SWITCHES (THE WEATHER ZONES, Dec 17 — GROUP 0; docs/sideways.md "THE TEST PAGE's SWITCHES"):
+// /sideways-play copies ONLY play-keys.js#PAGE_KEYS into the stage's query — a key missing there never reaches the stage (until this pass
+// every /sideways-play?district=… link started a plain run: `district`, `rain`, `thunder`, `from`, `wreck` … were not in the page's list).
+// Held here: every switch the stage answers OFF A CLOCKED RUN is on the list · every DOCUMENTED test-page switch is · the lab's tuning
+// switches never are. The browser's half: tests/integration/sideways-weather.mjs --only=play (/sideways-play?district=tunnel starts in the tunnel).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PAGE_KEYS, PAGE_OWN, LAB_ONLY } from '../js/games/sideways/play-keys.js';
+
+const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const SW = 'js/games/sideways/';
+const uniq = a => [...new Set(a)].sort();
+
+test('THE LIST: one of each, never a lab tuning switch, the zone + the backup takes in it', () => {
+  assert.equal(new Set(PAGE_KEYS).size, PAGE_KEYS.length, 'no key twice');
+  for (const k of PAGE_KEYS) { assert.match(k, /^[a-z]+$/); assert.ok(!LAB_ONLY.includes(k), `${k}: a lab-only switch is never handed on`); assert.ok(!PAGE_OWN.includes(k), `${k}: the page's own`); }
+  // (the ones the page dropped until this pass — the brief's list + the others the docs name for the test page)
+  for (const k of ['district', 'rain', 'thunder', 'from', 'wreck', 'landing', 'whoop', 'sirenfade', 'music']) assert.ok(PAGE_KEYS.includes(k), `${k} reaches the stage`);
+  // (… and what it always handed on)
+  for (const k of ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge']) assert.ok(PAGE_KEYS.includes(k), k);
+  // (the lab's TUNING never: a test-page run is the table's road)
+  for (const k of ['turn', 'grip', 'assist', 'speed', 'lead', 'line', 'anchor', 'chaseon', 'soft', 'stage']) assert.ok(!PAGE_KEYS.includes(k), `${k} stays the lab's`);
+});
+
+test('THE PAGE copies exactly that list — its own copy is gone', () => {
+  const play = read(`${SW}play.js`);
+  assert.match(play, /import \{ PAGE_KEYS \} from '\.\/play-keys\.js';/);
+  assert.match(play, /for \(const k of PAGE_KEYS\) if \(Q\.has\(k\)\) q\.set\(k, Q\.get\(k\)\);/);
+  assert.ok(!/const PAGE_KEYS = \[/.test(play), 'no second list in play.js');
+  // (the stage gets `q` — never the page's own address)
+  assert.match(play, /createStage\(app, \{\s*q, hook: '__swPlay'/);
+});
+
+test('EVERY SWITCH THE STAGE READS is either on the page\'s list or the lab\'s own — a new switch has to pick', () => {
+  const files = ['stage.js', 'drive-music.js'].map(f => read(`${SW}${f}`)).join('\n');
+  const keys = uniq([...files.matchAll(/\bq\.(?:get|has)\('([a-z]+)'\)/g), ...files.matchAll(/\b(?:int|off)\('([a-z]+)'/g)].map(m => m[1]));
+  assert.ok(keys.length > 30, `the stage's switches: ${keys.length}`);
+  // (the lab's tuning rows are a table: [['turn', 'turn'], …] — read it too)
+  const tune = /if \(LAB\) for \(const \[k, key\] of \[(.*?)\]\) \{/.exec(files);
+  assert.ok(tune, 'the lab\'s tuning table');
+  const tuning = [...tune[1].matchAll(/\['([a-z]+)', '/g)].map(m => m[1]);
+  assert.deepEqual(tuning.filter(k => k !== 'from').filter(k => !LAB_ONLY.includes(k)), [], 'every tuning switch is the lab\'s');
+  const known = new Set([...PAGE_KEYS, ...LAB_ONLY]);
+  assert.deepEqual(keys.filter(k => !known.has(k)), [], 'a switch the stage reads that neither list names');
+  // (… and nothing on the page's list the stage never reads: a dead key)
+  const read1 = new Set([...keys, 'inputlog']);
+  assert.deepEqual(PAGE_KEYS.filter(k => !read1.has(k)), [], 'a key on the list the stage never reads');
+  // every switch the stage gates on "not a clocked run" is the test page's too
+  const open = uniq([...files.matchAll(/!CLOCKED && (?:!LAB && )?q\.get\('([a-z]+)'\)/g)].map(m => m[1]));
+  assert.ok(open.includes('rain') && open.includes('wreck') && open.includes('traffic'));
+  for (const k of open) assert.ok(PAGE_KEYS.includes(k), `?${k}= (the lab + the test page) reaches the stage`);
+  assert.match(files, /if \(!CLOCKED\) \{ const f = districtFrom\(q\.get\('district'\) \|\| ''\); if \(f > 0\) over\.from = f; \}/);
+  assert.match(files, /if \(!CLOCKED && !LAB\) \{ const f = int\('from', -1\);/);
+});
+
+test('THE DOCS: every documented test-page switch is on the list — the page\'s own header + docs/sideways.md\'s section', () => {
+  const play = read(`${SW}play.js`), head = play.slice(0, play.indexOf('import '));
+  const all = new Set([...PAGE_KEYS, ...PAGE_OWN]);
+  const inHead = uniq([...head.matchAll(/[?&]([a-z]+)=/g)].map(m => m[1]));
+  assert.ok(inHead.length >= 20, `the header names ${inHead.length} switches`);
+  assert.deepEqual(inHead.filter(k => !all.has(k)), [], 'a switch the page\'s header documents that the page drops');
+  const doc = read('docs/sideways.md'), at = doc.indexOf('### THE TEST PAGE\'s SWITCHES');
+  assert.ok(at > 0, 'docs/sideways.md "THE TEST PAGE\'s SWITCHES"');
+  const sec = doc.slice(at, doc.indexOf('\n### ', at + 10) > 0 ? doc.indexOf('\n### ', at + 10) : at + 6000);
+  const inDoc = uniq([...sec.matchAll(/`\?([a-z]+)=?/g)].map(m => m[1]));
+  assert.deepEqual(inDoc.filter(k => !all.has(k)), [], 'a switch the docs list for the test page that the page drops');
+  assert.deepEqual(PAGE_KEYS.filter(k => !inDoc.includes(k)), [], 'a key on the list the docs do not name');
+  // (every other line of the doc that says "the lab + the test page" names only switches that reach the stage)
+  for (const line of doc.split('\n')) {
+    if (!/the lab \+ the test page/.test(line)) continue;
+    for (const m of line.matchAll(/`\?([a-z]+)=/g)) assert.ok(all.has(m[1]) || LAB_ONLY.includes(m[1]), `"${line.slice(0, 80)}…": ?${m[1]}=`);
+  }
+});

@@ -26,7 +26,7 @@ export function loadLogo(ms = LOGO_WAIT_MS) {
 }
 const whole = n => Math.max(0, Math.floor(Number(n) || 0));
 /** PURE: the card's words from a run's PUBLIC numbers only (never a name, a uid, a key) */
-/** (THE DISTRICTS — BRAGGING: the furthest district rides IN the one stat line — "12 PERFECTS · THE DESERT · NEW BEST"; never a second line) */
+/** (THE DISTRICTS — BRAGGING: the furthest zone rides IN the one stat line — "12 PERFECTS · THE SNOW · NEW BEST"; never a second line) */
 export function swRunCard({ corners = 0, perfects = 0, isNew = false, look = 'night', mode = 'solo', stage = 0 } = {}) {
   return { big: String(whole(corners)), cap: whole(corners) === 1 ? 'CORNER' : 'CORNERS', line: statLine(perfectsLine(perfects), stage, isNew), mode: mode === 'match' ? 'MATCH' : 'SOLO', look: look === 'day' ? 'day' : 'night' };
 }

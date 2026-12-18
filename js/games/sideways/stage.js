@@ -90,7 +90,7 @@ export function createStage(root, o = {}) {
   if (!CLOCKED && q.get('traffic') === '0') over.traffic = 0;
   // 7A — `?from=` on the TEST PAGE too (never a clocked run — nothing counts there): straight to the jumps (`?from=3` = stage 4, its first stage a jump stage)
   if (!CLOCKED && !LAB) { const f = int('from', -1); if (f >= 0 && f <= 40) over.from = f; }
-  // THE DISTRICTS — `?district=docks|desert|storm|tunnel` (the lab + the test page — never a clocked run: nothing counts there): the run STARTS
+  // THE DISTRICTS — `?district=clear|fog|snow|storm|tunnel` (+ the old words docks · desert; the lab + the test page — never a clocked run): the run STARTS
   // inside that district (its first stage); `&look=day|night` picks the look · `?rain=b` · `?thunder=b` = the storm's backup takes
   if (!CLOCKED) { const f = districtFrom(q.get('district') || ''); if (f > 0) over.from = f; }
   const RAIN_B = !CLOCKED && q.get('rain') === 'b', THUNDER_B = !CLOCKED && q.get('thunder') === 'b';
@@ -162,7 +162,7 @@ export function createStage(root, o = {}) {
   const hint = h('div.sw-hint', { hidden: true }, h('b', 'HOLD TO DRIFT'), h('span', 'HOLD THE SIDE YOU TURN TO'), drive, bestEl, noteEl);
   // the guide: a faint centre line + the two arrows at the bottom — gone after the run's first few presses
   const splitEl = h('div.sw-split', { 'aria-hidden': 'true' }, h('i.sw-split-line'), h('span.sw-split-a.is-l', h('small', 'HOLD'), h('span', h('b', '◀'), 'LEFT')), h('span.sw-split-a.is-r', h('small', 'HOLD'), h('span', 'RIGHT', h('b', '▶'))));
-  const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', ''), outCap = h('span.sw-out-cap', '0 CORNERS · 0 PERFECTS');
+  const outNum = h('b.sw-out-num', '0'), outSub = h('span.sw-out-sub', ''), outCap = h('span.sw-out-cap', h('span', '0 CORNERS · 0 PERFECTS'), h('span'));   // (two lines: the counts · BEST STREAK n — ONE line ran off both edges of the card at 390)
   // (NO PILLS: the shell's end-screen BAR — css/components.css .final-bar: a rounded rectangle, the page's ONE main, in SIDEWAYS's ELECTRIC VIOLET)
   const again = h('button.final-bar.sw-again', { type: 'button' }, h('span.final-bar-t', 'DRIVE AGAIN'));
   const outCard = h('div.sw-out', { hidden: true }, h('h2.sw-out-h', 'OUT'), outNum, outCap, outSub, again);
@@ -453,7 +453,7 @@ export function createStage(root, o = {}) {
     if (r.distance > bestM) bestM = r.distance;
     if (o.best && o.best.write) { try { o.best.write(best, bestM); } catch { /* fine */ } }
     outNum.textContent = String(r.corners);
-    outCap.textContent = `${r.corners} CORNER${r.corners === 1 ? '' : 'S'} · ${r.perfects} PERFECT${r.perfects === 1 ? '' : 'S'}${r.streak >= STREAK.at[0] ? ` · BEST STREAK ${r.streak}` : ''}`;
+    outCap.firstChild.textContent = `${r.corners} CORNER${r.corners === 1 ? '' : 'S'} · ${r.perfects} PERFECT${r.perfects === 1 ? '' : 'S'}`; outCap.lastChild.textContent = r.streak >= STREAK.at[0] ? `BEST STREAK ${r.streak}` : '';
     outSub.textContent = `${(r.outTick / TICK_HZ).toFixed(1)} s · ${r.distance} m · best ${best}`;
     // (P4B — THE CAP: no crash — the car stands where 4:00 found it; THE BELL · TIME'S UP)
     if (capped) { D[DRAWN.out] = 0; D[DRAWN.run] = 0; D[DRAWN.held] = 0; if (snd && snd.bell) snd.bell(); }

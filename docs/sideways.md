@@ -1533,6 +1533,18 @@ closing glow, both looks, 390 + 430): `Downloads\NEON\sideways-districts\shots\l
 (Two measures were dropped on the way, named: a strip of the scene ahead of a car read the car's own edges + a jump's broken deck
 edge as "lines" — 246.6 before AND after; the median of five moments still did.)
 
+### THE TEST PAGE's SWITCHES (`js/games/sideways/play-keys.js#PAGE_KEYS` — THE WEATHER ZONES, GROUP 0)
+`/sideways-play` hands the stage ONLY the keys on ONE list (`play-keys.js` — the page's own copy is gone); a key missing there never
+reaches the stage. Until Dec 17 `district`, `rain`, `thunder`, `from`, `wreck`, `landing`, `whoop`, `sirenfade` + `music` were missing:
+every `/sideways-play?district=…` link started a plain run. The whole list (nothing counts on this page; never the lab's tuning switches):
+- the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?trails=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
+- the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
+- by ear: `?gear=` · `?gearvol=` · `?music=` · `?rain=` · `?thunder=` · `?landing=` · `?whoop=` · `?sirenfade=` · `?wreck=`
+- the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
+`tests/sideways-play-switches.test.mjs`: every switch `stage.js` reads is on this list or on the lab's own (`LAB_ONLY`) — a new switch
+has to pick; every switch this section + the page's header name is on the list. The browser's half: `sideways-weather.mjs --only=play`
+(`/sideways-play?district=tunnel` starts in THE TUNNEL CITY).
+
 ### THE LAB's SWITCHES (the lab + the test page — never a clocked run: nothing counts there)
 `?district=docks|desert|storm|tunnel` = the run STARTS inside that district (its first stage: `from` 5 · 10 · 15 · 20) · `&look=day|night`
 · `?rain=b` · `?thunder=b` (the storm's backups). The panel's eyes: `view.districtInfo()`.

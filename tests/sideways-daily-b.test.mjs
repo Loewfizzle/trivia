@@ -63,8 +63,10 @@ test('THE END CARD\'s words: ONE stat line (PERFECT · cops escaped) · YOUR BES
 test('THE SHARE: the corners big + ONE stat line from the server\'s kept try — "14 PERFECT · 2 COPS ESCAPED" · BUSTED in the cops\' place; never the course, never the seed', () => {
   const I = SWS.swInputs({ c: [63, 88, 41], p: [14, 21, 9], e: [2, 1, 0], w: ['cop', 'car', 'out'], b: 1, nb: 0, day: 'd20261214', seed: 'dSECRET', ev: [1, 2, 3] });
   assert.deepEqual(Object.keys(I).sort(), ['b', 'c', 'day', 'e', 'nb', 'p', 'w'], 'the only keys — a seed / a log dropped');
-  assert.deepEqual(SWS.fiveLine({ inputs: I }), { big: '88 CORNERS', stat: '21 PERFECT · 1 COP ESCAPED' });
-  assert.equal(SWS.shareLine(I), 'SIDEWAYS · 88 CORNERS · 21 PERFECT · 1 COP ESCAPED · neonspeakeasy.com');
+  // (THE WEATHER ZONES, Dec 17: the zone the kept try reached rides in the one line — 88 corners = NEON FOG, from 44)
+  assert.deepEqual(SWS.fiveLine({ inputs: I }), { big: '88 CORNERS', stat: '21 PERFECT · THE NEON FOG · 1 COP ESCAPED' });
+  assert.equal(SWS.shareLine(I), 'SIDEWAYS · 88 CORNERS · 21 PERFECT · THE NEON FOG · 1 COP ESCAPED · neonspeakeasy.com');
+  assert.deepEqual(SWS.fiveLine({ inputs: SWS.swInputs({ c: [30], p: [4], e: [0], w: ['out'], b: 0 }) }), { big: '30 CORNERS', stat: '4 PERFECT' }, 'nothing in CLEAR: the line as it always was');
   assert.equal(SWS.statLine({ p: 14, e: 2, w: 'cop' }), '14 PERFECT · BUSTED', 'the cop caught the kept try: BUSTED takes the cops\' place');
   assert.equal(SWS.statLine({ p: 14, e: 2, w: 'car' }), statOf({ p: 14, ce: 2 }), 'the share\'s stat = the end card\'s (a caught try aside)');
   // b missing / bad → the most corners (then PERFECT); nothing played → zeros

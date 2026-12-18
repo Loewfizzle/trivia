@@ -46,7 +46,7 @@ export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '
  */
 export function endCard({ header = '' } = {}) {
   const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would'), noteL = h('div.sw-ec-note'), hintL = h('div.sw-ec-hint');
-  // THE DISTRICTS — BRAGGING: ONE line under the stats, "REACHED THE DESERT" (the furthest district — the judge's own stage; none in DOWNTOWN)
+  // THE DISTRICTS — BRAGGING: ONE line under the stats, "REACHED THE SNOW" (the furthest weather zone — the judge's own stage; none in CLEAR)
   const reachL = h('div.sw-ec-reach');
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
   // (P5B: N PERFECTS + BEST STREAK in one box — two lines; one line side by side on the shortest screens: css .sw-ec-stats)

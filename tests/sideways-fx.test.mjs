@@ -182,7 +182,8 @@ test('THE MOMENTS (as source): THE CHASE LIGHTS, THE POP-UP HEADLIGHTS, YOUR BES
   assert.equal(dur.length, 2); assert.ok(dur.every(d => d < 1), `the flash lasts ${dur[0]} s — under a second`);
   for (const kf of [...css.matchAll(/@keyframes sw-pf-[ab] \{([^@]*?)\}\s*(?=@|\.|\/\*|\})/g)]) assert.doesNotMatch(kf[1].replace(/opacity|transform|scale\([\d.]+\)|[\d.%{};:\s]/g, ''), /\w/, 'opacity + transform only');
   assert.doesNotMatch(lab, /offsetWidth;\s*\w+\.classList\.add|void \w+\.offset/, 'no layout read to restart it');
-  assert.match(lab, /outCap\.textContent = `\$\{r\.corners\} CORNER\$\{r\.corners === 1 \? '' : 'S'\} · \$\{r\.perfects\} PERFECT\$\{r\.perfects === 1 \? '' : 'S'\}\$\{r\.streak >= STREAK\.at\[0\] \? ` · BEST STREAK \$\{r\.streak\}` : ''\}`;/, 'the OUT card: N CORNERS · M PERFECTS (P4D: · BEST STREAK n from HOT)');
+  // (THE WEATHER ZONES — GROUP 4: TWO lines — "3 CORNERS · 2 PERFECTS · BEST STREAK 3" on one ran off both edges of the card at 390)
+  assert.match(lab, /outCap\.firstChild\.textContent = `\$\{r\.corners\} CORNER\$\{r\.corners === 1 \? '' : 'S'\} · \$\{r\.perfects\} PERFECT\$\{r\.perfects === 1 \? '' : 'S'\}`; outCap\.lastChild\.textContent = r\.streak >= STREAK\.at\[0\] \? `BEST STREAK \$\{r\.streak\}` : '';/, 'the OUT card: N CORNERS · M PERFECTS, and under it (P4D) BEST STREAK n from HOT');
   // GEAR UP: THE BIG BANG at once, the shockwave rings through the clouds BELOW the deck, the wave + the sky's fade (the view's)
   assert.match(fx, /ring\(P\[0\], -26, P\[1\] - 8, 5, 64, 1\.7, neon\.a, 1\.0, 0\); ring\(P\[0\], -26, P\[1\] - 8, 5, 58, 1\.7, neon\.b, 0\.95, 0\.24\);/, 'in the NEW pair\'s colours, 26 m under the road, a little ahead of the car');
   // THE CRASH on the page: the engine has stopped, the picture carries on; the card after 1.5 s — or at a tap

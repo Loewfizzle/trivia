@@ -55,7 +55,7 @@ function decoder() {
 }
 /** is every sound of the table decoded (a run would wait for none)? */
 export const ready = () => { for (let i = 0; i < SOUNDS.length; i++) if (!bufs.has(SOUNDS[i].id)) return false; return true; };
-/** THE DISTRICTS' LATE SOUNDS (the storm's rain + thunder — sounds.js#LATE): asked ONCE, behind the run, from THE DESERT on — fetched, then
+/** THE DISTRICTS' LATE SOUNDS (the storm's rain + thunder — sounds.js#LATE): asked ONCE, behind the run, from THE SNOW on — fetched, then
  *  decoded the table's own way (off the main thread; nothing waits for them — a storm that comes before they do is silent) */
 let lateAsked = false;
 export function fetchLate(rainB = false, thunderB = false) {
@@ -344,14 +344,14 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
     frame(d, K, C, X = null) {
       const run = d[DRAWN.run], now = performance.now();
       S[16] = d[DRAWN.t];
-      // THE DISTRICTS (X = the view's record — districts.js#DST): the late sounds asked for from THE DESERT on · THE RAIN in with its level ·
+      // THE DISTRICTS (X = the view's record — districts.js#DST): the late sounds asked for from THE SNOW on · THE RAIN in with its level ·
       // THUNDER on the lightning's cue · THE TUNNEL ECHO's send up while inside
       if (X) {
         if (run === 1 && X[DST.d] >= 2) fetchLate(rainB, thunderB);
         const rl = run === 1 ? X[DST.rain] : 0;
         if (rl > 0.05 && !rain.on) rainOn(rainB ? 'rain-b' : 'rain');
         if (rain.on) {
-          if (rl <= 0.01) rainOff(STORM_SND.rainOut);
+          if (rl <= 0.01) rainOff(X[DST.inside] > 0 ? STORM_SND.rainDead : STORM_SND.rainOut);   // (THE WEATHER STOPS DEAD AT THE PORTAL: under it the rain is gone in a quarter second)
           else { const g = (rainB ? STORM_SND.rainB : STORM_SND.rain) * rl; if (g - rain.lvl > 0.004 || rain.lvl - g > 0.004) { rain.lvl = g; try { rain.g.gain.setTargetAtTime(g, rain.ctx.currentTime, STORM_SND.rainIn / 3); } catch { /* gone */ } } }
         }
         if (X[DST.thunders] !== I[7]) {

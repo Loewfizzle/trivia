@@ -8,11 +8,14 @@
 //   P4C — ?traffic=0: the same road with no cars (the owner's A/B) · P4D — ?streak=hot|fire|nuclear: HOT STREAK's look held at a level
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 //   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS) · ?landing=b: the touchdown's backup take
+//   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone · ?rain=b · ?thunder=b: the storm's backup takes
+//   7B / v12 — ?whoop=b · ?sirenfade=1 · ?wreck=b: the chase's takes · ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun } from './lines.js';
 import { endCard } from './endscreen.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { PAGE_KEYS } from './play-keys.js';
 
 const app = document.getElementById('app');
 const Q = new URLSearchParams(location.search);
@@ -24,7 +27,7 @@ window.fetch = (u, o) => (toApi(u) ? Promise.reject(new TypeError('this page nev
 if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u, d));
 
 // the page's switches = the stage's A/B ones + the look + a fixed road (the lab's tuning switches are never read here)
-const PAGE_KEYS = ['fps', 'road', 'skid', 'trails', 'fx', 'fire', 'chase', 'clouds', 'water', 'hud', 'gear', 'gearvol', 'tier', 'dpr', 'look', 'seed', 'traffic', 'streak', 'cardburst', 'bridge'];
+// (THE WEATHER ZONES — GROUP 0: the list is play-keys.js's — `district`, `rain`, `thunder`, `from`, `wreck` … were missing from the page's own copy)
 const q = new URLSearchParams();
 for (const k of PAGE_KEYS) if (Q.has(k)) q.set(k, Q.get(k));
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* a private window forgets */ } } };

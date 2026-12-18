@@ -8,6 +8,7 @@
 //   "SIDEWAYS · 63 CORNERS · 14 PERFECT · 2 COPS ESCAPED · neonspeakeasy.com"
 //   swInputs(o) — PURE (the only keys) · bestOf(I) · statLine(…) — PURE · paintSection(c, …) · renderShare(…) · prepDaily(…) (the end card's SHARE)
 import { RHYTHM, OWN, shareFrame, shareFoot, prepShare, base64Of, SHARE_LINK_KEY, paintName, paintBig, paintStat } from '../../daily/share.js';
+import { shortByCorners } from './districts.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { MARKS } from '../../core/marks.js';
@@ -36,9 +37,10 @@ export const bestOf = I => (I.b >= 0 ? { c: I.c[I.b] || 0, p: I.p[I.b] || 0, e: 
 export const cornersLine = n => `${n} ${n === 1 ? 'CORNER' : 'CORNERS'}`;
 /** THE ONE STAT LINE (the owner's words): "14 PERFECT · 2 COPS ESCAPED" — a try the cop caught: "14 PERFECT · BUSTED" (BUSTED takes the cops'
  *  place) — no chase escaped: "14 PERFECT" */
-export function statLine({ p = 0, e = 0, w = '' } = {}) {
+export function statLine({ p = 0, e = 0, w = '', c = 0 } = {}) {
   const P = `${Math.max(0, Math.floor(Number(p) || 0))} PERFECT`, E = Math.max(0, Math.floor(Number(e) || 0));
-  return w === 'cop' ? `${P} · BUSTED` : E > 0 ? `${P} · ${E} ${E === 1 ? 'COP' : 'COPS'} ESCAPED` : P;
+  // (THE WEATHER ZONES: the zone the kept try reached rides IN the one line — "14 PERFECT · THE SNOW · 2 COPS ESCAPED"; the painter fits it)
+  return [P, shortByCorners(c), w === 'cop' ? 'BUSTED' : E > 0 ? `${E} ${E === 1 ? 'COP' : 'COPS'} ESCAPED` : ''].filter(Boolean).join(' · ');
 }
 /** THE BIG FIVE (share-today.js): the big result + ONE stat line — text only */
 export const fiveLine = ({ inputs } = {}) => { const B = bestOf(swInputs(inputs)); return { big: cornersLine(B.c), stat: statLine(B) }; };

@@ -26,6 +26,7 @@ import { endWords } from './logic.js';
 import { createProofWriter } from '../kit/proof-writer.js';
 import { CLOCK, finalCount, packRange, RESUME_LEAD_MS } from './proof.js';
 import { TRIES, HOLDS, ALL_HOLDS, swCorners, HOWTO, statOf, bestLine } from './daily.js';
+import { reachedByCorners } from './districts.js';
 
 export const GAME_ID = 'sideways';
 // THE LID PASS — G2 (js/daily/today.js — the hubs): the run's end on its way is OWED (`today` names it OPEN meanwhile: this phone's own `today`
@@ -163,14 +164,14 @@ export function createView() {
   function cardShell(noteText) {
     if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
     const logo = endLogo('solo'), mode = logo.querySelector('.sw-ec-mode');
-    const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n', '…'), cap = h('div.sw-ec-cap', 'CORNERS'), stat = h('div.sw-ec-pf'), best = h('div.sw-ec-best'), done = h('div.dy-sw-done', { hidden: true });
+    const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n', '…'), cap = h('div.sw-ec-cap', 'CORNERS'), stat = h('div.sw-ec-pf'), reach = h('div.sw-ec-reach'), best = h('div.sw-ec-best'), done = h('div.dy-sw-done', { hidden: true });
     const note = h('div.sw-ec-note', noteText), foot = h('div.sw-ec-foot.dy-sw-foot');
-    const el = h('div.dy-sw-end', { role: 'dialog', 'aria-label': 'The try is over' }, h('div.sw-ec', logo, cause, n, cap, stat, best, note), done, foot);
+    const el = h('div.dy-sw-end', { role: 'dialog', 'aria-label': 'The try is over' }, h('div.sw-ec', logo, cause, n, cap, stat, reach, best, note), done, foot);
     host.append(el);
     // (DAILY B POLISH: the run's own HUD off under the card — the console's end screen's way (screen.js#showFinal): the number shows ONCE, the
     //  server's; PLAY AGAIN's toTitle + the next GO turn it back on)
     if (S) { S.hudOff(true); S.runLine(''); }
-    card = { el, mode, cause, n, cap, stat, best, note, foot, done };
+    card = { el, mode, cause, n, cap, stat, reach, best, note, foot, done };
     kickTo(leg ? leg.tri + 1 : 0);
     return card;
   }
@@ -198,6 +199,7 @@ export function createView() {
     C.n.textContent = String(c); C.n.dataset.dg = String(String(c).length); C.n.setAttribute('aria-label', cornersOf(c));
     C.cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
     C.stat.textContent = mine ? statOf({ p: mine.p, ce: mine.ce }) : '';
+    C.reach.textContent = mine ? reachedByCorners(c) : '';   // (THE WEATHER ZONES: "REACHED THE SNOW" — the try's own corners, the server's)
     C.el.dataset.corners = String(c); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
     const dayC = r && r.score != null ? swCorners(r.score) : null;
     const B = bestLine({ c, i: mine && mine.i != null ? Number(mine.i) : 0, tries, dayC, newDaily: !!(r && r.newBest && r.best && r.best.day === r.day) });

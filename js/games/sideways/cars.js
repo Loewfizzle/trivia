@@ -38,7 +38,7 @@ export { CH_N };
 /** the DRAWN car = its box + this much a side (m) / an end (m) — tuning.js#KINDS is the box, a touch inside the model */
 const PAD_W = 0.1, PAD_L = 0.15;
 /** the lamps a car (PER_KIND — how many of a kind at once — + WHICH cars, where, how solid: carsee.js, THE INVISIBLE CAR HOTFIX) */
-const LAMPS_PER = 7, LAMP_MAX = PER_KIND * 5 * LAMPS_PER;
+const LAMPS_PER = 8, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER ZONES: + a car's tire spray in THE STORM · + your own car's)
 /** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit. P6B — v8 (THE SEE LINE, `T.line`): NO fade
  *  past the bridge — a car is on this run's road only once it came on beyond THE SEE LINE (72 m from your nose), so it is never drawn near you
  *  on its first frame: it comes in with the FAR FADE alone, out at the far end of the road (the dithered see-through car near you is gone) */
@@ -55,6 +55,13 @@ const HEAD = new THREE.Color(1, 0.92, 0.72), TAIL = new THREE.Color(1, 0.1, 0.06
 /** THE SOFT LIGHTS — the quads' sizes (m): a head / a tail lamp's flare (its core is a seventh of it — the rest is halo) · a beam: where its
  *  middle lies past the nose, its width (car widths), its length (it begins 1.6 m BEHIND the lamps: it swells in) */
 export const FLARE = Object.freeze({ head: 3.1, tail: 2.75, beamAt: 4.9, beamW: 2.1, beamL: 13 });
+/** THE WEATHER ZONES (Dec 17 — docs/sideways.md "THE WEATHER ZONES"): THE STORM's TIRE SPRAY — a pale plume on the deck behind every car
+ *  (its length + width in car widths, m; its light [night, day]; never past THE PORTAL: the view's `outside`) · NEON FOG — every car's
+ *  lights BLOOM through it (`bloom`: a flare's quad + halo grow by this share in whole fog, its core stays the lamp's own size; by DAY the
+ *  cars drive with their lights ON in the fog: `day` of their night strength, no beams) */
+export const SPRAY = Object.freeze({ len: 13, w: 2.0, k: [0.85, 1.0], own: 1.1 });
+export const FOG_LAMP = Object.freeze({ bloom: 0.85, halo: 2.2, day: 0.8 });
+const SPRAYC = new THREE.Color(0.66, 0.76, 0.94);
 
 /** a geometry fitted to a kind's box: centred, on the ground, its nose +Z (JAYWALK's models' own), `w` × `l` metres */
 function fit(g, k) {
@@ -93,6 +100,8 @@ export const hudUniforms = T => ({ uHudR: { value: new T.Vector4(-1e5, -1e5, -1e
  *  car's own paint where it is (an instance colour), and THE FADE (an instance number) as a screen-door dither */
 function carMaterial(emit, hud) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // (THE WEATHER ZONES — THE FAIRNESS RULE: a car's own pixels are marked (the view's stencil, its second value): the fog's mist is never drawn over a car)
+  m.stencilWrite = true; m.stencilRef = 2; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp;
   m.onBeforeCompile = sh => {
     sh.uniforms.uEmit = emit; sh.uniforms.uHudR = hud.uHudR; sh.uniforms.uHudF = hud.uHudF;
     sh.vertexShader = sh.vertexShader
@@ -116,10 +125,11 @@ void main() { vUv = uv; vL = aL; gl_Position = projectionMatrix * viewMatrix * m
 // — cut where it met a car's body, the barrier, the deck. NOW a quad's KIND is its own number (LAMP.*: the sign + the tens of `a`), every
 // kind fades to NOTHING at all four edges of its quad, a flare carries a wide soft second HALO (uHalo: whole by night, a third by day),
 // and nothing is depth-tested (light is ADDED — it is never clipped by what it touches).
-/** a lamp quad's kind, carried in `a` beside its brightness: a FLARE (a bright core + its halo) · a BEAM on the deck (−) · a POOL of spill (+ 8) */
-export const LAMP = Object.freeze({ beam: -1, pool: 8, top: 1.5, flare: 1.4 });
+/** a lamp quad's kind, carried in `a` beside its brightness: a FLARE (a bright core + its halo) · a BEAM on the deck (−) · a POOL of spill (+ 8) ·
+ *  a plume of tire SPRAY on the deck (+ 16 — THE STORM) */
+export const LAMP = Object.freeze({ beam: -1, pool: 8, spray: 16, top: 1.5, flare: 1.4 });
 const LAMP_F = /* glsl */`
-uniform float uHalo;
+uniform float uHalo; uniform float uFs; uniform float uT;
 varying vec2 vUv; varying vec4 vL;
 ${HUD_GLSL}
 void main() {
@@ -130,8 +140,12 @@ void main() {
     // gone before the quad's far end + both its sides
     float y = 1.0 - vUv.y, w = 0.24 + 0.6 * y;
     k = exp(-pow(p.x / w, 2.0) * 2.6) * (1.0 - smoothstep(0.7, 1.0, abs(p.x))) * smoothstep(0.0, 0.26, y) * pow(1.0 - y, 1.5) * 1.1;
+  } else if (a >= 16.0) {
+    // TIRE SPRAY (THE STORM): from the car's tail (uv.y 0) back down the road — it widens + thins as it trails, churning slowly along itself
+    a -= 16.0; float s = vUv.y, wd = 0.34 + 0.66 * s;
+    k = exp(-pow(p.x / wd, 2.0) * 2.2) * (1.0 - smoothstep(0.75, 1.0, abs(p.x))) * smoothstep(0.0, 0.06, s) * pow(1.0 - s, 1.3) * (0.7 + 0.3 * sin(s * 19.0 - uT * 13.0 + p.x * 4.0)) * 0.76;
   } else if (a >= 8.0) { a -= 8.0; k = exp(-d * d * 3.4) * edge; }           // A POOL of spill on the deck: wide + soft, no core
-  else k = pow(max(0.0, 1.0 - d * 2.5), 1.8) + 0.13 * uHalo * exp(-d * d * 4.4) * edge;   // A FLARE: its core (the lamp itself: two fifths of the quad) + the soft HALO that blooms round it
+  else k = pow(max(0.0, 1.0 - d * 2.5 * uFs), 1.8) + 0.13 * uHalo * exp(-d * d * 4.4) * edge;   // A FLARE: its core (the lamp itself: two fifths of the quad) + the soft HALO that blooms round it
   k *= min(a, 1.4);
   if (k < 0.003) discard;
   gl_FragColor = vec4(vL.rgb * k * swHud(), 1.0);
@@ -154,10 +168,10 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   const lampG = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   const aL = new THREE.InstancedBufferAttribute(new Float32Array(LAMP_MAX * 4), 4);
   aL.setUsage(THREE.DynamicDrawUsage); lampG.setAttribute('aL', aL);
-  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uHudR: hud.uHudR, uHudF: hud.uHudF, uHalo: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  const lamps = new THREE.InstancedMesh(lampG, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uHudR: hud.uHudR, uHudF: hud.uHudF, uHalo: { value: 1 }, uFs: { value: 1 }, uT: { value: 0 } }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
     // (never over the road's own edge — the barrier's tubes / paint — nor the player's car: the view's stencil; view.js "THE SOFT LIGHTS")
     stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc, stencilRef: 1, stencilWriteMask: 0 }), LAMP_MAX);
-  const haloU = lamps.material.uniforms.uHalo;
+  const haloU = lamps.material.uniforms.uHalo, fsU = lamps.material.uniforms.uFs, lampT = lamps.material.uniforms.uT;
   lamps.instanceMatrix.setUsage(THREE.DynamicDrawUsage); lamps.frustumCulled = false; lamps.count = 0; lamps.visible = false; lamps.renderOrder = 5;
   scene.add(lamps);
   const rLM = ranged(lamps.instanceMatrix, 1), rLA = ranged(aL, 1);
@@ -181,9 +195,13 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
      * ONE FRAME: the course `C`, the drawn record `D` (its fractional tick `ft` — the world's clock for the cars —, your car's sample, the
      * car you hit + when), the look. Writes the instances; nothing allocated.
      */
-    frame(C, D, night, X, CH = null, soft = 2) {
+    frame(C, D, night, X, CH = null, soft = 2, WX = null, outside = null) {
       if (primeOn) return;                     // (the warm frames draw the primed cars)
-      emitU.value = night ? EMIT : 0; haloU.value = (night ? 1 : 0.34) * (soft <= 0 ? 0 : soft === 1 ? 0.6 : 1);   // (THE SOFT LIGHTS: night = a big soft bloom · day = subtle — the lowest soft level drops the halos first)
+      // THE WEATHER ZONES (WX — the view's: [0] the rain where the cars drive · [1] the fog · [2 … 5] your own car's place + forward · [6] its spray):
+      // NEON FOG — the lamps bloom (a wider quad + more halo; the core stays the lamp's size) and are ON by day too · THE STORM — tire spray
+      const wet = WX ? WX[0] : 0, fog = WX ? WX[1] : 0, fs = 1 + FOG_LAMP.bloom * fog, lk = night ? 1 : fog * FOG_LAMP.day, lit = lk > 0.04, sk = SPRAY.k[night ? 0 : 1] * wet;
+      fsU.value = fs; lampT.value = reduced ? 0 : D[X.t];
+      emitU.value = night ? EMIT : 0; haloU.value = (night ? 1 : 0.34 + 0.66 * fog) * (soft <= 0 ? 0 : soft === 1 ? 0.6 : 1) * (1 + FOG_LAMP.halo * fog);   // (THE SOFT LIGHTS: night = a big soft bloom · day = subtle — the lowest soft level drops the halos first)
       for (let k = 0; k < 5; k++) counts[k] = 0;
       let nl = 0, near = 0, kinds = 0;
       drwN = 0;
@@ -205,19 +223,24 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           COL.setHex(hex);
           if (night) COL.multiplyScalar(NIGHT_K);
           mesh.setColorAt(n, COL);
-          if (night && nl + LAMPS_PER <= LAMP_MAX && fd > 0.05) {
-            const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, k1 = fd;
+          // (THE STORM: its tires' spray — a plume on the deck behind it; never past THE PORTAL)
+          if (sk > 0.01 && nl < LAMP_MAX && fd > 0.05 && (!outside || outside(x, -y))) {
+            const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th);
+            lamp(nl++, x + fx * (lp.zr - SPRAY.len / 2 + 0.6), 0.07, -y + fz * (lp.zr - SPRAY.len / 2 + 0.6), th, lp.w * SPRAY.w, SPRAY.len, SPRAYC, LAMP.spray + sk * fd);
+          }
+          if (lit && nl + LAMPS_PER <= LAMP_MAX && fd > 0.05) {
+            const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, k1 = fd * lk;
             for (let sd = -1; sd <= 1; sd += 2) {
-              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head, FLARE.head, HEAD, 1.35 * k1);
-              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zr, lp.hy, -y + rz * sd * lp.hx + fz * lp.zr, th, FLARE.tail, FLARE.tail, TAIL, 1.3 * k1);
+              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zf, lp.hy, -y + rz * sd * lp.hx + fz * lp.zf, th, FLARE.head * fs, FLARE.head * fs, HEAD, 1.35 * k1);
+              lamp(nl++, x * 1 + rx * sd * lp.hx + fx * lp.zr, lp.hy, -y + rz * sd * lp.hx + fz * lp.zr, th, FLARE.tail * fs, FLARE.tail * fs, TAIL, 1.3 * k1);
             }
-            lamp(nl++, x + fx * (lp.zf + FLARE.beamAt), 0.06, -y + fz * (lp.zf + FLARE.beamAt), th, lp.w * FLARE.beamW, FLARE.beamL, BEAM, LAMP.beam * 0.78 * k1);
-            if (kind === 3) {
+            if (night) lamp(nl++, x + fx * (lp.zf + FLARE.beamAt), 0.06, -y + fz * (lp.zf + FLARE.beamAt), th, lp.w * FLARE.beamW, FLARE.beamL, BEAM, LAMP.beam * 0.78 * k1);
+            if (kind === 3 && night) {
               // the light bar: red on its left, blue on its right, on the roof
               const bx = rx * lp.w * 0.22, bz = rz * lp.w * 0.22;
               const bf = lp.zf * BAR.fwd;
-              lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, BAR.size, BAR.size, RED, Math.min(LAMP.flare, (BAR.base + BAR.k * kR) * k1));
-              lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, BAR.size, BAR.size, BLUE, Math.min(LAMP.flare, (BAR.base + BAR.k * kB) * k1));
+              lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, BAR.size * fs, BAR.size * fs, RED, Math.min(LAMP.flare, (BAR.base + BAR.k * kR) * k1));
+              lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, BAR.size * fs, BAR.size * fs, BLUE, Math.min(LAMP.flare, (BAR.base + BAR.k * kB) * k1));
             }
           }
         }
@@ -251,6 +274,11 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
           lamp(nl++, x - rx, 1.6, -y - rz, th, CHASER_BAR.size, CHASER_BAR.size, RED, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kR) * ga));
           lamp(nl++, x + rx, 1.6, -y + rz, th, CHASER_BAR.size, CHASER_BAR.size, BLUE, Math.min(LAMP.flare, (BAR.base + CHASER_BAR.k * kB) * ga));
         }
+      }
+      // (THE STORM: your own car's spray — the same plume, a touch longer: it is the fastest car on the road)
+      if (WX && sk > 0.01 && WX[6] > 0.05 && nl < LAMP_MAX && (!outside || outside(WX[2], WX[3]))) {
+        const fx = WX[4], fz = WX[5], L = SPRAY.len * SPRAY.own;
+        lamp(nl++, WX[2] - fx * (1.9 + L / 2), 0.07, WX[3] - fz * (1.9 + L / 2), Math.atan2(fx, fz), 1.9 * SPRAY.w, L, SPRAYC, LAMP.spray + sk * WX[6]);
       }
       let drawn = 0;
       for (let k = 0; k < 5; k++) {

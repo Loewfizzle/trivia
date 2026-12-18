@@ -34,14 +34,17 @@ const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = async (p, js, ms = 40000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* loading */ } await sleep(40); } return false; };
 const READY = "!!window.__sw && !!window.__sw.view && window.__sw.state() !== 'load' && window.__sw.view.meter.calls > 0";
-const DISTRICTS = ['downtown', 'docks', 'desert', 'storm', 'tunnel'], FROM = { downtown: 0, docks: 5, desert: 10, storm: 15, tunnel: 20 };
+const DISTRICTS = ['clear', 'fog', 'snow', 'storm', 'tunnel'], FROM = { clear: 0, fog: 5, snow: 10, storm: 15, tunnel: 20 };
+const ZONES = arg('zones', '').split(',').filter(Boolean), LOOKS = arg('looks', 'night,day').split(',').filter(Boolean);
+/** a TIGHT TURN is on screen: chevron signs stand along the road just ahead of the car (the course's own `pt`) */
+const TURN = '(() => { const s = window.__sw, C = s.R.course, k = s.R.car.idx; let n = 0; for (let i = -10; i < 70; i++) if (C.pt[(k + i) & 4095]) n++; return n >= 3; })()';
 
-async function open(q, { w = 390, h = 844, dpr = 2, throttle = 1 } = {}) {
+async function open(q, { w = 390, h = 844, dpr = 2, throttle = 1, page = 'sideways-lab' } = {}) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], logs = [];
   p.on('pageerror', e => errs.push(String(e.message || e)));
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(`${m.type()}: ${m.text()}`); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
-  await p.goto(guardUrl(`${BASE}/sideways-lab?${q}`, 'sideways-lab'), { waitUntil: 'load' });
+  await p.goto(guardUrl(`${BASE}/${page}?${q}`, page), { waitUntil: 'load' });
   const cdp = await p.createCDPSession();
   if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   return { p, ctx, cdp, errs, logs, close: () => ctx.close() };
@@ -50,11 +53,29 @@ const tap = async t => { await t.cdp.send('Input.dispatchTouchEvent', { type: 't
 const noErrors = (t, name) => ok(!t.errs.length && !t.logs.some(l => /^error/.test(l) && !/favicon/.test(l)), `${name}: no page error (${[...t.errs, ...t.logs.filter(l => /^error/.test(l))].slice(0, 2).join(' | ') || 'clean'})`);
 const snap = async (t, name) => { if (OUT) await t.p.screenshot({ path: join(OUT, `${name}.png`) }); };
 const info = p => p.evaluate(() => { const s = window.__sw, v = s.view; return { state: s.state(), stage: s.D[9], fade: s.D[10], idx: s.D[4], d: v.districtInfo(), i: v.info(), corners: s.R.car.corners, k: s.R.car.stage, t: s.R.car.t }; });
-const qOf = (dist, look, more = '') => `seed=7&look=${look}&bot=ace${dist === 'downtown' ? '' : `&district=${dist}`}${more ? `&${more}` : ''}`;
+const qOf = (dist, look, more = '') => `seed=7&look=${look}&bot=ace${dist === 'clear' ? '' : `&district=${dist}`}${more ? `&${more}` : ''}`;
 /** the picture's own pixels: the mean colour of a w × h box of CSS px round (x, y) → [r, g, b] (a screenshot's clip — what the player sees) */
 async function pixels(t, x, y, w, h) {
   const png = await t.p.screenshot({ clip: { x, y, width: w, height: h }, encoding: 'base64' });
   return t.p.evaluate(async b64 => { const im = new Image(); im.src = `data:image/png;base64,${b64}`; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let r = 0, gg = 0, bb = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; bb += d[i + 2]; } const n = d.length / 4; return [r / n, gg / n, bb / n]; }, png);
+}
+
+if (want('play')) {
+  // GROUP 0 — THE TEST PAGE's SWITCHES (play-keys.js): /sideways-play hands `district` (+ `from`, `rain`, `thunder` …) on to the stage —
+  // /sideways-play?district=tunnel STARTS IN THE TUNNEL CITY (until Dec 17 the page dropped the key: every such link was a plain run)
+  const PREADY = "!!window.__swPlay && !!window.__swPlay.view && window.__swPlay.state() !== 'load' && window.__swPlay.view.meter.calls > 0";
+  const pinfo = p => p.evaluate(() => { const s = window.__swPlay, v = s.view; return { state: s.state(), stage: s.D[9], from: s.R.course.T.from, d: v.districtInfo() }; });
+  for (const [q, from, zone, name] of [['district=tunnel&look=night&seed=7', 20, 4, 'THE TUNNEL CITY'], ['district=tunnel&look=day&seed=7', 20, 4, 'THE TUNNEL CITY (day)'], ['district=storm&seed=7&rain=b&thunder=b', 15, 3, 'THE STORM (the backup takes)'],
+    ['district=fog&seed=7', 5, 1, 'NEON FOG'], ['district=snow&seed=7', 10, 2, 'SNOW'], ['district=docks&seed=7', 5, 1, 'the old word docks = NEON FOG'], ['district=desert&seed=7', 10, 2, 'the old word desert = SNOW'],
+    ['from=3&seed=7', 3, 0, 'from=3 (the jumps)'], ['seed=7', 0, 0, 'a plain link']]) {
+    const t = await open(q, { page: 'sideways-play' });
+    ok(await waitFor(t.p, PREADY), `PLAY ?${q}: the test page is up`);
+    const s = await pinfo(t.p);
+    ok(s.from === from && s.stage === from && s.d.district === zone, `PLAY ?${q}: the run starts in ${name} (from ${s.from}, stage ${s.stage + 1}, zone ${s.d.district})`);
+    if (zone === 4) ok(s.d.inside > 0.99 && s.d.walls, `PLAY ?${q}: inside the tunnel — its walls drawn (inside ${s.d.inside.toFixed(2)})`);
+    noErrors(t, `PLAY ?${q}`);
+    await t.close();
+  }
 }
 
 if (want('look')) {
@@ -216,6 +237,24 @@ if (want('lights')) {
       if (OUT) await t.p.screenshot({ path: join(OUT, `lights-${TAG}-traffic-zoom-${look}-${w}.png`), clip: { x: Math.max(0, Math.min(w - 220, Math.round(c[0] - 110))), y: Math.max(0, Math.round(c[1] - 190)), width: 220, height: 260 } });
     }
     noErrors(t, `LIGHTS ${look} ${w}`);
+    await t.close();
+  }
+}
+
+if (ONLY.includes('quick')) {
+  // (the refine rounds' own quick look: a zone's first frame · mid-zone · a TIGHT TURN — `--zones=fog,snow --looks=night`)
+  for (const [w, h] of SIZES.slice(0, 1)) for (const look of LOOKS) for (const dist of (ZONES.length ? ZONES : DISTRICTS.slice(1))) {
+    const t = await open(qOf(dist, look), { w, h, dpr: 3 });
+    await waitFor(t.p, READY); await sleep(500);
+    await snap(t, `q-${dist}-${look}-1-first`);
+    await tap(t); await sleep(6000); await snap(t, `q-${dist}-${look}-3-mid`);
+    if (await waitFor(t.p, TURN, 30000)) { await sleep(350); await snap(t, `q-${dist}-${look}-4-turn`); }
+    // (THE STORM: a frame with traffic near — the tire spray — and a bolt's top — the flash on the whole screen)
+    if (dist === 'storm') {
+      if (await waitFor(t.p, 'window.__sw.view.trafficDrawn().filter(c => c[4] > 6 && c[4] < 40 && c[3] > 0.9).length >= 1', 30000)) { await sleep(120); await snap(t, `q-${dist}-${look}-5-spray`); }
+      if (await waitFor(t.p, 'window.__sw.view.districtInfo().flash > 0.75', 14000)) await snap(t, `q-${dist}-${look}-6-flash`);
+    }
+    console.log(`  ${dist} ${look}:`, JSON.stringify(await t.p.evaluate(() => { const v = window.__sw.view, d = v.districtInfo(); return { fog: d.fog, mist: d.mist, snow: d.snow, rain: d.rain, calls: v.meter.calls }; })), t.errs.slice(0, 2).join(' | '), t.logs.filter(l => /^error/.test(l)).slice(0, 2).join(' | '));
     await t.close();
   }
 }
