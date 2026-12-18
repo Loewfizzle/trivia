@@ -977,6 +977,18 @@ face to the RIGHT — the hero 0.78–0.79 across, clear of the tier gem; the le
 Unlocked ONLY by FREEFALL's achievements on the feat flags of the SERVER's replay (`freefall-harbor` · `freefall-terminal` ·
 `freefall-bottom`) — nothing is awarded while THE SWITCH is OFF.
 
+## SIDEWAYS's THREE CARDS (THE CARDS PASS, Dec 18 — LIVE from the deploy, straight out of the lab; docs/sideways.md "THE CARDS")
+GOLD RUSH (rare — 8 gems in one run) · SHAKEDOWN (epic — 2 cops wrecked in one run) · END OF THE LINE (legendary — THE TUNNEL CITY, stage 21). The
+owner approved the art Dec 18: SHIPPED (`js/vault/approved.js`) + their tiers (`js/vault/catalog.js#SHIPPED_TIERS`) — never a lab row. FREEFALL's
+pipeline exactly: `assets/vault/sw/*.webp` (1280 × 720) baked by `scripts/build-sideways-cards.mjs` from the masters OUTSIDE the repo (RAW ART OFF GIT —
+`<NS_ART_SRC>\sideways\cards\` or the owner's delivery `Downloads\NEON\sideways-cards\`; the picks card-gold-rush-b.png · card-shakedown-b.png ·
+card-end-of-line-v2.png); `js/fx/sw-specs.js` = the crops + the hero boxes, `css/vault.css .vl-s-sw-* / .vl-fcm-sw-*` the same numbers
+(`tests/sideways-cards.test.mjs` holds them equal). THE SLIM-CARD LONG-NAME STANDARD with the car WHOLE + CLEAR OF THE TIER GEM (`hero.js#GEM_BOX` —
+the brief's "clear of the tier gem"): GOLD RUSH's car rides the strip's top half · SHAKEDOWN flush right (the car + the cop end at 0.86) · END OF THE
+LINE set LEFT of flush (`strip: [69, 38, 0.7]`, its art's right edge faded into its ground — `fade`: a NEW shape, its rings stand over the car).
+Unlocked ONLY by SIDEWAYS's achievements on the feat flags of the SERVER's replay (`sideways-goldrush` · `sideways-shakedown` · `sideways-endofline`).
+The end card says it: "NEW CARD · <name>" (`js/games/sideways/endscreen.js#showCards`).
+
 ## THE STRIP MATCH IS GREEN (THE OLD REDS, Nov 29 — docs/harbor/passes/old-reds.md; both modes, 402 · 330 · 430, the limit untouched)
 - **THE FIRST FRAME** — rewritten by THE CARD + TAP FIX (Dec 1): the section below, "A CARD NEVER FADES THROUGH LAYERS" (the 2.4 s slow start + `hand`'s blend are GONE).
 - **A still = the list's own draw** (`STILL_OPTS`: seed 1, calm 1) and a list's live strip draws seed 1 too (`live-lane.js#laneOpts`; the row's seed = its pace). Kinds: `s` a full-bleed scene · `l` a

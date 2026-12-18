@@ -38,6 +38,7 @@ function serverAnswer(el, EC, game, code, state) {
       if (!o || !el.isConnected) return;
       if (o.would) { EC.would(wouldLine(o.would)); el.dataset.would = String(o.would.corners != null ? o.would.corners : o.would.floor); return; }
       if (o.hd) EC.checked();
+      if (o.items) EC.cards(o.items);   // (THE CARDS PASS: a card this run unlocked — the server's own answer)
       { const why = (Array.isArray(o.rjw) ? o.rjw : []).find(v => v && v !== 'held'); if (why) { EC.note(boardWords(why)); return; } }   // (FIX A — S7 (d))
       const pb = (o.pbs || []).find(x => x.b === BOARD), cur = (o.bests || {})[BOARD], av = o.av && BOARD in o.av ? o.av[BOARD] : undefined;
       if (pb) {

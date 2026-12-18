@@ -31,6 +31,8 @@ export const SOUNDS = Object.freeze([
   snd('wreck', 'sw', 'cop-wreck', 2), snd('wreck-b', 'sw', 'cop-wreck-b', 2),
   // v13 — GOLD GEMS: the grab's chime (`?gem=b` its backup) · SMART TRAFFIC: a semi's AIR BRAKE (both takes, in turn at random)
   snd('gem', 'sw', 'gem-pickup', 3), snd('gem-b', 'sw', 'gem-pickup-b', 3), snd('brake', 'sw', 'air-brake', 2), snd('brake-b', 'sw', 'air-brake-b', 2),
+  // THE CARDS PASS — THE BACKFIRES (the owner's ElevenLabs takes — fx.js#BF): a LONG drift's exit pop (#1 · #2 · #3) · BIG GEAR's double pop (#5, then #4)
+  snd('bf1', 'sw', 'bf-1', 3), snd('bf2', 'sw', 'bf-2', 3), snd('bf3', 'sw', 'bf-3', 3), snd('bf4', 'sw', 'bf-4', 3), snd('bf5', 'sw', 'bf-5', 3),
 ]);
 export const SOUND_IDS = Object.freeze(SOUNDS.map(s => s.id));
 /** the three loops (a source each for a whole run — never one a play) */
@@ -64,6 +66,9 @@ export const MIX = Object.freeze({
   gearBlow: 1.74,                        // gear-blowoff (−17.0 · phone −17.8) layered with the upshift: −12.2 dB · phone −13.0 (P4B 0.87)
   gearBlowAlone: 3.19,                   // … alone (`?gear=blowoff`): −6.9 dB · phone −7.7 (P4B 1.6)
   gearBang: 2.19,                        // THE BIG BANG on the shift (backfire-2, loud −7.5 · phone −14.0): −0.7 dB · phone −7.2 (P4B 1.1; the limiter rounds its peak)
+  // THE CARDS PASS — THE BACKFIRES (bf-1 … bf-5, each loud −10.5): BIG GEAR's double pop in place of the bang (× `?gearvol=` like all GEAR UP):
+  // #5 −2.5 dB, #4 −4.5 dB · a long drift's exit pop −12.4 dB (over a big pop's −14: it is the rarer one) · each a little higher or lower (±`bfRate`)
+  bfGear: Object.freeze([2.5, 2.0]), bfDrift: 0.8, bfRate: 0.12,
   popups: 1.0,                           // −16 dB
   best: 1.2,
   bell: 0.8,                             // P4B — THE BELL at a match's cap
@@ -156,6 +161,8 @@ export const chirps = (lastedS, peak, sinceS) => lastedS >= CHIRP.s && peak >= C
 // (± POP.pitch) + level (± POP.db). `rnd` = the look's dice (0 … 1). → writes [the sound's index in POP_IDS, rate, gain] into `out`.
 export const POP = Object.freeze({ pitch: 0.045, db: 1.5, trail: 0.5, big: 0.93, small: 1.07 });
 export const POP_IDS = Object.freeze(['pop1', 'bang', 'pop3', 'pop4']);
+/** THE CARDS PASS — THE BACKFIRES: the owner's take k (1 … 5 — fx.js#BF) → its sound */
+export const BF_IDS = Object.freeze(['', 'bf1', 'bf2', 'bf3', 'bf4', 'bf5']);
 export function popSound(size, i, n, rnd, out) {
   const r1 = rnd(), r2 = rnd(), r3 = rnd();
   const pitch = 1 + (r1 * 2 - 1) * POP.pitch, vol = Math.pow(10, (r2 * 2 - 1) * POP.db / 20);
@@ -208,7 +215,7 @@ export function admit(slots, pri, max = VOICES) {
 }
 
 /** THE EVENTS the sounds hang on (fx.js's bus) + the one the lab's own count gives (`corner`) — the panel's SOUND line names each */
-export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'corner']);
+export const HEARD = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake', 'bf', 'corner']);
 /** 7B — the siren's level by how close he is (0 far … 1 on you) */
 export const sirenGain = close => MIX.siren[0] + (MIX.siren[1] - MIX.siren[0]) * (close < 0 ? 0 : close > 1 ? 1 : close);
 /** P4C — THE NEAR MISS's horn: never twice within `gap` seconds (a pass in a cluster whooshes, it does not honk every time); the horn

@@ -11,6 +11,7 @@ import { SW_PLAYED, swPlayed, seedOf } from '../../js/games/sideways/logic.js';
 import { signatureOf, SIG, sigFlag } from '../../js/games/sideways/signature.js';
 import { RULE_SETS, MATCH_CAP_TICKS } from '../../js/games/sideways/tuning.js';
 import { runRecord } from './swrun-pure.js';
+import { featsOf } from '../../js/games/sideways/feats.js';
 
 /**
  * THE SWITCH (the owner — COUNTING STAYS OFF UNTIL GO-LIVE; FREEFALL F4A's switch is the pattern): ONE server-side flag. OFF → /api/report
@@ -24,13 +25,15 @@ export const SIDEWAYS_COUNTS = true;   // (THE GO-LIVE, Dec 6 — SIDEWAYS P5: O
 export const verifyRun = ({ code, matchId, node } = {}) => judgeSolo({ code, matchId, node });
 
 /** the result row a report reads: { c: corners, p: perfects, t: the out tick, w: the cause, d: metres, g: GEAR UPs, m: the input changes the
- *  judge kept (FIX A — M2: PLAYED = logic.js#swPlayed), h?, cut? } · a refused run = no corners */
+ *  judge kept (FIX A — M2: PLAYED = logic.js#swPlayed), h?, cut?, ft? (THE CARDS PASS — the feats: feats.js) } · a refused run = no corners */
 /** (P6 — A FRESH BOARD: a run judged on an OLDER rule set than this deploy's carries `old` — match-report.js#sidewaysExtra pays it, never ranks it.
  *   P6B: "older" = not RANKED — a v7 run (P6's deploy) ranked beside v8 · FIX A (S10): only v9 ranks — a v8 / v7 node is paid, never ranked) */
 export const serverRow = v => (v && v.ok
-  ? { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, d: v.distance, g: v.stage, m: v.moves, ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.rules && !RANKED.includes(v.rules) ? { old: String(v.rules).slice(0, 4) } : {}) }
+  ? { c: v.corners, p: v.perfects, t: v.outTick, w: v.cause, d: v.distance, g: v.stage, m: v.moves, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(v.holds ? { h: v.holds } : {}), ...(v.cut ? { cut: 1 } : {}), ...(v.rules && !RANKED.includes(v.rules) ? { old: String(v.rules).slice(0, 4) } : {}) }
   : { c: 0, p: 0, t: 0, w: '', bad: String((v && v.why) || 'refused').slice(0, 24) });
 
+/** THE CARDS PASS (Dec 18 — docs/sideways.md "THE CARDS"): a row + the feats of the judge's answer (`ft` — feats.js: goldrush · shakedown · endofline) */
+export const withFeats = (row, v) => { const ft = featsOf(v); return ft && row && !row.bad ? { ...row, ft } : row; };
 /**
  * THE SERVER'S OWN RESULT (PURE): a SOLO run as a match the report can read — built ONLY from the server's replay of the player's proof node
  * (never the room's game.results — the host wrote those; never a phone's claim). `sv` marks it. → { game, v }
@@ -75,7 +78,7 @@ export function sidewaysMatch({ code, matchId, uids, nodes }) {
     const node = nodes && nodes[u];
     if (!onTime(node, S.g0)) { results[u] = { c: 0, p: 0, t: 0, w: '', e: -1, bad: goOf(node) ? 'late go' : 'no go' }; continue; }
     const v = judgeMatch({ seed: S.seed, node, playAt: S.playAt, rules: S.rs });
-    results[u] = matchRow(v);
+    results[u] = withFeats(matchRow(v), v);   // (THE CARDS PASS: the feats of the server's own replay — never the host's row)
     runs[u] = runRecord({ code, matchId, go: Number(node.go), seed: S.seed, v, solo: 0 });   // (v12 — KEEP CRASHED RUNS: the match's seed = THE FIRST GO's)
     if (v.ok) { logs[u] = v.ev; const g = sigOf(S.seed, v, MATCH_CAP_TICKS); if (g) sig[u] = g; }
   }

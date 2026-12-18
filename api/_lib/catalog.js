@@ -89,6 +89,12 @@ export const ITEM_ROWS = [
   C('card-noquarter', 'NO QUARTER', 'legendary', '#000000', '#ffe9c0', '#7dff5a', 'Fifty wins. No mercy asked, none given.'),
   C('card-reaper', 'THE REAPER', 'legendary', '#000000', '#ffe9c0', '#bcd4ff', 'Five in a row. The room goes quiet when you sit down.'),
   C('card-rockbottom', 'ROCK BOTTOM', 'legendary', '#000001', '#ffe9c0', '#ffd27a', 'Two hundred floors. There is nowhere left to fall.'),
+  // SIDEWAYS — ITS THREE CARDS (THE CARDS PASS, Dec 18 — the art assets/vault/sw/; js/fx/sw-specs.js: the crops + the hero boxes; no layer of
+  // their own): unlocked by SIDEWAYS's achievements below — the feat flags of the SERVER's replay of a v13 run (js/games/sideways/feats.js).
+  // LIVE from the pass (the owner approved the art Dec 18); nothing retroactive
+  C('card-goldrush', 'GOLD RUSH', 'rare', '#010114', '#ffe9b0', '#ffc83a', 'Eight gems in one run. The road paid out.'),
+  C('card-shakedown', 'SHAKEDOWN', 'epic', '#04050f', '#ffe2c2', '#ff6a2a', 'Two cops in the wreckage. You never looked back.'),
+  C('card-endofline', 'END OF THE LINE', 'legendary', '#02020b', '#e8f4ff', '#ff4fd8', 'Twenty stages of road. The tunnel was waiting.'),
   // PW2 — THE PASSWORD's card (Grok's vault door — the art assets/vault/pw/, the motion js/fx/pw-cards.js): both doors in six guesses or fewer
   C('card-safecracker', 'SAFECRACKER', 'rare', '#070a1c', '#ffd27a', '#ff4fd8', 'Both doors in six. The vault was never locked to you.'),
   // CC2 — COAST CLEAR's card (Grok's speedboat — the art assets/vault/cc/, the motion js/fx/cc-cards.js): a clear with zero spots at or under GHOST_S
@@ -302,6 +308,13 @@ export const ACH_ROWS = [
   A('splashdown', 'SPLASHDOWN', 'freefall', 'card-splashdown', 'Reach floor 120 in one FREEFALL run.', (s, p) => !!(p.gf && p.gf['freefall-harbor']), { game: 'freefall' }),
   A('terminal-velocity', 'TERMINAL VELOCITY', 'freefall', 'card-terminalvelocity', 'Fall 15 floors in a row without a bounce in FREEFALL.', (s, p) => !!(p.gf && p.gf['freefall-terminal']), { game: 'freefall' }),
   A('rock-bottom', 'ROCK BOTTOM', 'freefall', 'card-rockbottom', 'Reach floor 200 in one FREEFALL run.', (s, p) => !!(p.gf && p.gf['freefall-bottom']), { game: 'freefall' }),
+  // SIDEWAYS — THE THREE CARDS (THE CARDS PASS, Dec 18): the feat flags come from the SERVER's own replay (api/_lib/sideways.js · the daily's
+  // judgeTry → the row's `ft` → core/match-report.js#sidewaysExtra / #dailyRun — never a number a phone sends; v13 runs only): `goldrush` = 8+
+  // GOLD GEMS in one run · `shakedown` = 2+ cops WRECKED in one run (THE SHAKE) · `endofline` = reached THE TUNNEL CITY (stage 21) — solo, a
+  // daily try or a match
+  A('gold-rush', 'GOLD RUSH', 'sideways', 'card-goldrush', 'Grab 8 gold gems in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-goldrush']), { game: 'sideways' }),
+  A('shakedown', 'SHAKEDOWN', 'sideways', 'card-shakedown', 'Wreck 2 cops in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-shakedown']), { game: 'sideways' }),
+  A('end-of-the-line', 'END OF THE LINE', 'sideways', 'card-endofline', 'Reach the Tunnel City (stage 21) in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-endofline']), { game: 'sideways' }),
   // OC5 — `horseshoe` = backed the winner of a DUMB LUCK race (2+ players — the server replays the race from the room's record)
   A('horseshoe', 'HORSESHOE', 'overclock', 'emb-horseshoe', 'Backed the winning horse.', (s, p) => !!(p.gf && p.gf['overclock-horseshoe']), { game: 'overclock' }),
   // PD-5B — PRISM DROP's cards: the flags come from the room's OWN record of the match (core/match-report.js#prismExtra — never a number a
@@ -433,7 +446,7 @@ export function withShow(r) {
   if (!r || typeof r !== 'object') return r;
   const ids = [], achs = [];
   const take = o => { if (!o) return; if (Array.isArray(o.items)) ids.push(...o.items); if (Array.isArray(o.ach)) achs.push(...o.ach); };
-  take(r); take(r.outcome);
+  take(r); take(r.outcome); take(r.credit);   // (THE CARDS PASS: a daily try's board credit — its cards, named for their owner)
   if (r.stats) { ids.push(...Object.keys(r.stats.it || {}), ...STARTER); achs.push(...Object.keys(r.stats.ac || {})); }   // (+ the starter set: its WHERE IT CAME FROM)
   if (!ids.length && !achs.length) return r;
   return { ...r, show: { items: displayOf([...new Set(ids)]), ach: achDisplayOf([...new Set(achs)]) } };

@@ -12,6 +12,7 @@
 // THE RANKING (the owner): the most CORNERS, then the most PERFECT — ONE number, `better: 'high'` (swScore); a tie after that = posted first.
 import { judgeNode, logFromChunks, chunkTimes, isHold, RULES, START_LEAD_MS, RESUME_LEAD_MS, HOLDS_MAX, HOLD_MAX_MS, HOLDS_ANY } from './proof.js';
 import { TICK_HZ, CEILING_TICKS } from './tuning.js';
+import { featsOf } from './feats.js';
 
 /** the tries a day · the player's pauses a try (the owner: 3) · THE ROOM WINS' free ones · all of them */
 export const TRIES = 3, HOLDS = HOLDS_MAX, ROOM_HOLDS = 3, ALL_HOLDS = Math.min(HOLDS_ANY, HOLDS + ROOM_HOLDS);
@@ -75,7 +76,7 @@ export const tryNode = (tr, node) => ({ go: Number(tr && tr.go) || 0, rs: (tr &&
 export function judgeTry({ seed, tr, node }) {
   const v = judgeNode({ seed: String(seed), node: tryNode(tr, node), holds: ALL_HOLDS });
   if (!v.ok) return { r: { c: 0, p: 0, s: 0, k: 0, w: '', d: 0, g: 0, m: 0, hn: 0, ce: 0, bad: String(v.why || 'refused').slice(0, 24) }, v };
-  return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, hn: v.holds, ce: v.escapes | 0, ...(v.cut ? { cut: 1 } : {}) }, v };
+  return { r: { c: v.corners, p: v.perfects, s: swScore(v.corners, v.perfects), k: v.outTick, w: v.cause || '', d: v.distance, g: v.stage, m: v.moves, hn: v.holds, ce: v.escapes | 0, ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(v.cut ? { cut: 1 } : {}) }, v };   // (THE CARDS PASS: `ft` — the try's feats, feats.js)
 }
 
 /**

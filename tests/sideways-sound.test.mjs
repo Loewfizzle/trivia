@@ -32,8 +32,8 @@ test('THE FILES: every sound of the table is a file — the build\'s (assets/sid
   assert.deepEqual(SOUNDS.filter(s => s.dir !== 'sw').map(s => `${s.dir}/${s.file}`), ['freefall/shatter', 'jaywalk/new-best', 'sfx/overclock/19-starting-bell'], 'reused, never copied (P4B: THE BELL at a match\'s cap — OVERCLOCK\'s, CC0 / Sonniss: no credit asked)');
   // the repo budget: the audio files' total size
   const bytes = own.reduce((a, s) => a + statSync(new URL(`../${fileOf(s)}`, import.meta.url)).size, 0);
-  assert.equal(own.length, 34, 'thirty-four built files (v13: + the gem’s chime + its backup + the air brake’s two takes · v12: + THE WRECK + its backup · 7B: + THE COP CHASE’s whoop, its backup, THE SIREN + its fade · 7A: + the jump whoosh + two touchdowns) — (P4A: GEAR UP\'s two synth takes out, its three car sounds in · P4C: TRAFFIC\'s car crash, the near miss\'s whoosh + two horns)');
-  assert.ok(bytes < 520 * 1024, `the thirty-four files (v13: + 37 KB): ${Math.round(bytes / 1024)} KB (v12: + 38 KB — THE WRECK + its backup · 7B: + 107 KB — THE SIREN is 62 of it)`);
+  assert.equal(own.length, 39, 'thirty-nine built files (THE CARDS PASS: + THE BACKFIRES — the owner\'s five ElevenLabs takes · v13: + the gem’s chime + its backup + the air brake’s two takes · v12: + THE WRECK + its backup · 7B: + THE COP CHASE’s whoop, its backup, THE SIREN + its fade · 7A: + the jump whoosh + two touchdowns) — (P4A: GEAR UP\'s two synth takes out, its three car sounds in · P4C: TRAFFIC\'s car crash, the near miss\'s whoosh + two horns)');
+  assert.ok(bytes < 560 * 1024, `the thirty-nine files (THE CARDS PASS: + 47 KB — the five backfires · v13: + 37 KB): ${Math.round(bytes / 1024)} KB (v12: + 38 KB — THE WRECK + its backup · 7B: + 107 KB — THE SIREN is 62 of it)`);
   assert.ok(Math.abs(bytes / 1024 - SOUND_KB) < 3, `sound-data.js names it (${SOUND_KB} KB)`);
   assert.ok(Number.isInteger(SOUND_REV) && SOUND_REV >= 1);
   for (const s of own) assert.equal(readFileSync(new URL(`../${fileOf(s)}`, import.meta.url)).subarray(0, 2).toString('hex').slice(0, 3), 'fff', `${s.file}.mp3 is an MP3 (the site's audio format)`);
@@ -168,7 +168,7 @@ test('THE BACKFIRES: the four files mixed with small pitch + level changes — n
   assert.ok(seen.size > 5990, 'no two pops alike');
   assert.ok(POP.pitch >= 0.02 && POP.pitch <= 0.06);
   // one sound a pop, in step with its flame: the player starts it in the event's own call, with no delay
-  assert.match(code(`${SW}sfx.js`), /fx\.on\('pop', p => \{ if \(p\.beat\) return; note\(H\.pop\); popSound\(p\.size, p\.i, p\.n, rnd, POPV\); start\(POP_IDS\[POPV\[0\]\], POPV\[1\], POPV\[2\], 0, 0, false\); \}\)/);
+  assert.match(code(`${SW}sfx.js`), /fx\.on\('pop', p => \{ if \(p\.beat \|\| p\.hush\) return;[^\n]*\n\s*note\(H\.pop\); popSound\(p\.size, p\.i, p\.n, rnd, POPV\); start\(POP_IDS\[POPV\[0\]\], POPV\[1\], POPV\[2\], 0, 0, false\); \}\)/);
 });
 
 test('A CORNER\'s NOTE rises a step through each stage (a pentatonic: hundreds stay pleasant) and starts over at a GEAR UP; PERFECT = the blip, layered + pitched up (no file of its own)', () => {
@@ -203,7 +203,7 @@ test('GEAR UP\'s TAKES (P4A — car sounds, picked by ear): `shift` (the default
   assert.doesNotMatch(code(`${SW}sfx.js`), /gear-rev|gearErr|gearRevStart|gearIn\(/, 'the player has no reversed take');
   // the player: the take's sounds started together in the `gear` event's own call; the music ducks only under a take that sounds
   assert.match(code(`${SW}sfx.js`), /const take = gearTake\(gear\), TAKE = GEAR_TAKES\[take\];/);
-  assert.match(code(`${SW}sfx.js`), /for \(let i = 0; i < TAKE\.length; i\+\+\) start\(TAKE\[i\]\[0\], 1, MIX\[TAKE\[i\]\[1\]\] \* gearGain, TAKE\[i\]\[2\], 0, false\);\s*if \(TAKE\.length\) \{ start\('bang', 0\.92, MIX\.gearBang \* gearGain, 0, 0, false\); duck\(MIX\.duckGear\[0\], MIX\.duckGear\[1\]\); S\[12\] = S\[16\]; S\[13\] = 1; \}/, 'P4B: the take + THE BIG BANG on the tick, ?gearvol= on all; the music ducks; the engine dips');
+  assert.match(code(`${SW}sfx.js`), /for \(let i = 0; i < TAKE\.length; i\+\+\) start\(TAKE\[i\]\[0\], 1, MIX\[TAKE\[i\]\[1\]\] \* gearGain, TAKE\[i\]\[2\], 0, false\);\s*if \(TAKE\.length\) \{ if \(!p\.big\) start\('bang', 0\.92, MIX\.gearBang \* gearGain, 0, 0, false\);[^\n]*\n\s*duck\(MIX\.duckGear\[0\], MIX\.duckGear\[1\]\); S\[12\] = S\[16\]; S\[13\] = 1; \}/, 'P4B: the take + THE BIG BANG on the tick, ?gearvol= on all; the music ducks; the engine dips');
 });
 
 test('WHO KEEPS A VOICE: a free one first; a full pool gives up its least important, oldest voice; a corner\'s note never takes a moment\'s', () => {
@@ -290,7 +290,7 @@ test('THE GAME RUNS WITH AUDIO UNAVAILABLE: before any tap (no context at all) e
   assert.doesNotThrow(() => {
     for (let f = 0; f < 30; f++) snd.frame(mkD(1, 26, 0.3, f / 60), { ...K0, corners: f >> 3 }, C0);
     bus.fire('popups'); bus.fire('slide', { on: true }); bus.fire('slide', { on: false }); bus.fire('pop', { i: 0, n: 1, big: true, size: 3 }); bus.fire('scrape', { on: true, side: 1 });
-    bus.fire('perfect', { n: 1, tick: 9 }); bus.fire('gear', { stage: 1, tick: 9, pair: 2 }); bus.fire('best', { m: 100 }); bus.fire('crash', { side: 1 }); bus.fire('fall'); bus.fire('splash');
+    bus.fire('perfect', { n: 1, tick: 9 }); bus.fire('gear', { stage: 1, tick: 9, pair: 2 }); bus.fire('bf', { k: 2 }); bus.fire('best', { m: 100 }); bus.fire('crash', { side: 1 }); bus.fire('fall'); bus.fire('splash');
     snd.frame(mkD(2), K0, C0); snd.frame(mkD(0), K0, C0);
   });
   assert.equal(SFX.played().length, before, 'nothing played'); assert.equal(SFX.loopsNow(), null, 'no loop'); assert.equal(SFX.sounding(), 0);
@@ -406,6 +406,17 @@ test('EVERY EVENT PLAYS ITS SOUND (after the first tap) — and NOTHING is fetch
     for (let i = 0; i < 12; i++) { const h = heard('brake', () => bus.fire('brake', {})); assert.equal(h.length, 1, 'the air brake: one take'); b.add(h[0]); }
     assert.deepEqual([...b].sort(), ['brake', 'brake-b'], 'BOTH takes, in turn at random');
     assert.ok(Math.abs(SOUND_DATA['air-brake'].loud - SOUND_DATA['air-brake-b'].loud) <= 0.6, 'the two at one level'); }
+  // THE CARDS PASS — THE BACKFIRES (the owner's ElevenLabs takes — fx.js#BF): BIG GEAR = the upshift + the blow-off + the double pop (#5 then #4)
+  // in place of THE BIG BANG; a long drift's exit pop = ONE take (#1 – #3) and its crackle's own pops hushed; a small random pitch each pop
+  { assert.deepEqual(heard('big gear', () => bus.fire('gear', { stage: 11, tick: 5, pair: 1, big: true })), ['gear', 'blow'], 'BIG GEAR: no BIG BANG — the double pop is its punch');
+    assert.deepEqual(heard('bf 5', () => bus.fire('bf', { k: 5 })), ['bf5'], 'the first pop: #5'); const g5 = SFX.played().at(-1).gain;
+    assert.deepEqual(heard('bf 4', () => bus.fire('bf', { k: 4 })), ['bf4'], 'the second: #4'); const g4 = SFX.played().at(-1).gain;
+    assert.ok(g5 === MIX.bfGear[0] && g4 === MIX.bfGear[1] && g4 < g5, `GEAR UP's level (the default ?gearvol=: × 1), #4 under #5 (${g5} · ${g4})`);
+    const r = [];
+    for (const k of [1, 2, 3, 1, 2, 3]) { assert.deepEqual(heard('bf drift', () => bus.fire('bf', { k })), [`bf${k}`], 'a drift pop: ONE take'); r.push(SFX.played().at(-1).rate); assert.equal(SFX.played().at(-1).gain, MIX.bfDrift); }
+    assert.ok(r.every(x => Math.abs(x - 1) <= MIX.bfRate / 2 + 1e-9) && new Set(r).size > 1, `a small random pitch each pop: ${r.map(x => x.toFixed(3)).join(' · ')}`);
+    assert.deepEqual(heard('a hushed pop', () => bus.fire('pop', { i: 0, n: 3, size: 1, big: false, beat: false, hush: true })), [], 'the crackle a drift pop voices: hushed');
+    const L = [1, 2, 3, 4, 5].map(i => SOUND_DATA[`bf-${i}`].loud); assert.ok(Math.max(...L) - Math.min(...L) <= 0.6 && Math.abs(L[0] - SOUND_DATA['backfire-1'].loud) <= 0.6, `the five at ONE level, the old pops' (${L})`); }
   // P4D — HOT STREAK — P5B (the owner): a level REACHED = ONE short sound — the whoosh, lower a level (never a backfire, never a rhythm) ·
   // LOST = the fall, soft + quick · SNUFFED = the same, softer (only when a flame was burning) — no new file
   assert.deepEqual(heard('streak hot', () => bus.fire('streak', { level: 1, was: 0, how: 1 })), ['near'], 'HOT: ONE sound — the whoosh');

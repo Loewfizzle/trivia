@@ -14,7 +14,7 @@
 // AUDIO IS POLISH: locked, muted, no audio at all, a missing file — nothing plays, nothing throws; the game never asks it anything.
 import { getContext, getSfxBus, isUnlocked, onUnlock, onRebuild, audioUnlocked, audioHushed } from '../../audio/engine.js';
 import { leadIn, lateGate, decodeOnce } from '../../audio/sfx-kit.js';
-import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenGain, LATE, STORM_SND, ECHO } from './sounds.js';
+import { SOUNDS, LOOPS, VOICES, MIX, LIMITER, TRIM, ENGINE, ENGINE_DIP_S, DIP_BACK_S, engineDipK, SCREECH, CRASH_SND, SHIMMER, POP_IDS, BF_IDS, HEARD, GEAR_TAKES, gearTake, engineRate, engineGain, slideOf, screechGain, chirps, popSound, cornerRate, admit, NEAR_HORN, nearHorn, STREAK_SND, streakMusic, sirenGain, LATE, STORM_SND, ECHO } from './sounds.js';
 import { DST } from './districts.js';
 import { SOUND_REV } from './sound-data.js';
 export { SOUNDS, MIX };
@@ -275,17 +275,21 @@ export function createSound({ fx, D: DRAWN, gear = '', crashB = false, landB = f
       else { I[4] = 0; if (chirps(S[16] - S[6], S[7], S[16] - S[8])) { S[8] = S[16]; start('chirp', 0.94 + 0.12 * rnd(), MIX.chirp * (0.7 + 0.3 * S[7]), 0, 0, false); } }
     }));
     // (P5B — a streak's RHYTHM pop (`beat`) is LOOK ONLY: never heard — the backfires sound at their usual moments alone)
-    offs.push(fx.on('pop', p => { if (p.beat) return; note(H.pop); popSound(p.size, p.i, p.n, rnd, POPV); start(POP_IDS[POPV[0]], POPV[1], POPV[2], 0, 0, false); }));
+    offs.push(fx.on('pop', p => { if (p.beat || p.hush) return;   // (THE BACKFIRES: a burst a long drift's pop voices — its crackle's sound hushed)
+      note(H.pop); popSound(p.size, p.i, p.n, rnd, POPV); start(POP_IDS[POPV[0]], POPV[1], POPV[2], 0, 0, false); }));
     offs.push(fx.on('scrape', p => { note(H.scrape); I[5] = p.on ? 1 : 0; }));
     offs.push(fx.on('perfect', () => { note(H.perfect); for (let i = 0; i < SHIMMER.length; i++) start('blip', SHIMMER[i][0], MIX.perfect * SHIMMER[i][1], SHIMMER[i][2], 0, false); }));
-    offs.push(fx.on('gear', () => {
+    offs.push(fx.on('gear', p => {
       note(H.gear); I[6]++; I[1] = 0; S[5] = 1;
       // P4A — CAR SOUNDS on the gear tick (the take's sounds together: the upshift + the blow-off softly at its start), UNDER the engine
       // P4B: OVER the engine — the take's sounds + THE BIG BANG (backfire-2, a touch low: bigger) all on the gear tick, `?gearvol=` on all;
       // the engine DIPS under them (S[12]: the dip's start, the picture's clock) and the music ducks (≈ 0.6 s)
       for (let i = 0; i < TAKE.length; i++) start(TAKE[i][0], 1, MIX[TAKE[i][1]] * gearGain, TAKE[i][2], 0, false);
-      if (TAKE.length) { start('bang', 0.92, MIX.gearBang * gearGain, 0, 0, false); duck(MIX.duckGear[0], MIX.duckGear[1]); S[12] = S[16]; S[13] = 1; }
+      if (TAKE.length) { if (!p.big) start('bang', 0.92, MIX.gearBang * gearGain, 0, 0, false);   // (BIG GEAR: the owner's double pop in its place — 'bf')
+        duck(MIX.duckGear[0], MIX.duckGear[1]); S[12] = S[16]; S[13] = 1; }
     }));
+    // THE CARDS PASS — THE BACKFIRES: one of the owner's pops (fx.js#BF) — BIG GEAR's (#5, #4: GEAR UP's level, `?gearvol=` on it) · a long drift's (#1 – #3)
+    offs.push(fx.on('bf', p => { note(H.bf); const g = p.k >= 4; start(BF_IDS[p.k], 1 - MIX.bfRate / 2 + MIX.bfRate * rnd(), g ? MIX.bfGear[p.k === 5 ? 0 : 1] * gearGain : MIX.bfDrift, 0, 0, false); }));
     offs.push(fx.on('best', () => { note(H.best); start('best', 1, MIX.best, 0, 0, false); }));
     // P4C — THE NEAR MISS: the whoosh at once; the passed car's horn a beat later, not within NEAR_HORN.gap of the last
     offs.push(fx.on('near', p => {

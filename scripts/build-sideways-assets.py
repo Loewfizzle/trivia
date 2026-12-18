@@ -471,6 +471,13 @@ SND = [
     ('gem-pickup-b', 'neon:sideways-v13/gem-pickup-b.wav', "GOLD GEMS — the chime, take B (`?gem=b`)", '"UI Reward Sparkle V02" by zenosounds (https://freesound.org/s/885421/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed and level-adjusted'),
     ('air-brake', 'neon:sideways-v13/semi-airbrake.wav', "SMART TRAFFIC — a semi's AIR BRAKE (v13 — one of the two takes, in turn at random)", f'"VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_001" by buzkill (https://freesound.org/s/825460/) — {CC0}; cut, high-pass filtered, levelled'),
     ('air-brake-b', 'neon:sideways-v13/semi-airbrake-b.wav', "SMART TRAFFIC — the AIR BRAKE's other take", '"Truck, air release." by SoundLover16 (https://freesound.org/s/511853/) — **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); trimmed, high-pass filtered and level-adjusted'),
+    # THE CARDS PASS (Dec 18) — THE BACKFIRES (the owner's delivery Downloads\\NEON\\sideways-backfire\\ — its credits.txt + one LICENSE.txt a file):
+    # five ElevenLabs takes, ONE level (THE MIX sets them): BIG GEAR's double pop (#5 + #4) · a LONG drift's exit pop (#1 / #2 / #3, at random)
+    ('bf-1', 'neon:sideways-backfire/backfire-1.wav', "THE BACKFIRES — a long drift's exit pop, take 1 (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
+    ('bf-2', 'neon:sideways-backfire/backfire-2.wav', "THE BACKFIRES — a long drift's exit pop, take 2 (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
+    ('bf-3', 'neon:sideways-backfire/backfire-3.wav', "THE BACKFIRES — a long drift's exit pop, take 3 (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
+    ('bf-4', 'neon:sideways-backfire/backfire-4.wav', "THE BACKFIRES — BIG GEAR's double pop — the second (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
+    ('bf-5', 'neon:sideways-backfire/backfire-5.wav', "THE BACKFIRES — BIG GEAR's double pop — the first (THE CARDS PASS)", "Backfires — made with ElevenLabs sound effects (commercial licence — the owner's own Starter plan, a paid subscription: no attribution required; credited all the same)"),
     ('horn-truck', 'repo:audio/jaywalk/truck-horn.mp3', "THE NEAR MISS's horn — the box truck's (P4C — JAYWALK's, its tail cut)", f'"Truck Horn" by Pierre SIBANARCO (BigSoundBank — https://bigsoundbank.com/truck-horn-s2721.html) — {CC0}'),
 ]
 SCRAPE_LOOP_S = 1.7
@@ -675,6 +682,24 @@ def audio():
         keep(nme, fade(to_loud(dec(rel), -14.0), 0.0, 0.05))
     assert abs(data['air-brake']['loud'] - data['air-brake-b']['loud']) <= 0.6, 'the two air brakes at one level'
 
+    # THE CARDS PASS — THE BACKFIRES (ElevenLabs, 48 kHz stereo, −1.6 dBTP as delivered): the silence trimmed both ends (6 ms kept before the
+    # bang — a pop's sound ON its flame; the tail cut where it falls 45 dB under the peak, faded), a small MID LIFT on #1 + #4 (+4 dB at
+    # 2.4 kHz — they cut through a phone's speaker), all five matched to the old pops' level (−10.5: #1 + #3 arrived ~10 dB under #4 — lifted
+    # by the match) under the soft limiter; mono 96 kbps (the game's own sound format)
+    for i in (1, 2, 3, 4, 5):
+        a = dec(f'neon:sideways-backfire/backfire-{i}.wav')
+        was, pk = loud(a), np.abs(a).max()
+        on = int(np.argmax(np.abs(a) > 0.25 * pk)); cut = max(0, on - int(0.006 * SR))
+        env = np.convolve(np.abs(a), np.ones(int(0.01 * SR)) / int(0.01 * SR), mode='same')
+        end = min(len(a), int(np.nonzero(env > pk * 10 ** (-45 / 20))[0][-1]) + int(0.02 * SR))
+        a = a[cut:end]
+        if i in (1, 4): a = filt(a, 'peak', 2400, 0.9, 4.0)
+        a = fade(to_loud(a, -10.5), 0.002, 0.04)
+        keep(f'bf-{i}', a)
+        print(f'      it arrived at {was:.1f} dB · {cut / SR * 1000:.0f} ms of lead-in + {(end and (len(dec(f"neon:sideways-backfire/backfire-{i}.wav")) - end) / SR) or 0:.2f} s of tail cut')
+    L = [data[f'bf-{i}']['loud'] for i in (1, 2, 3, 4, 5)]
+    assert max(L) - min(L) <= 0.6, f'the five ElevenLabs backfires are matched: {L}'
+    assert all(data[f'bf-{i}']['s'] <= 1.2 for i in (1, 2, 3, 4, 5)), 'a backfire is short'
     total = sum(os.path.getsize(p) for p in built.values())
     names = [s[0] for s in SND]
     assert sorted(names) == sorted(built), f'every sound of the list is built: {sorted(set(names) ^ set(built))}'

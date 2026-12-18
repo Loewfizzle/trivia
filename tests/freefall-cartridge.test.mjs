@@ -248,7 +248,7 @@ test('THE CARDS\' ART: three WebPs, 1280 × 720, small; the crops in ONE place (
     assert.ok(cx >= 0.75 && cx <= 0.85, `${id}: its hero ${cx.toFixed(3)} across the strip (the face to the RIGHT)`);
     for (const x of [id, `full-${id}`]) { assert.ok(!lab.includes(`{ id: '${x}',`), `${x}: OUT of THE LAB`); assert.ok(!text.includes(`"${x}"`), `${x}: no lab text left`); assert.ok(read('js/vault/approved.js').includes(`'${x}'`), `${x}: SHIPPED (approved.js)`); }
   }
-  assert.match(lab, /'card-splashdown': 'rare', 'card-terminalvelocity': 'epic', 'card-rockbottom': 'legendary' \}\);/, 'their tiers without a lab row (SHIPPED_TIERS)');
+  assert.match(lab, /'card-splashdown': 'rare', 'card-terminalvelocity': 'epic', 'card-rockbottom': 'legendary'(, |\s*\}\);)/, 'their tiers without a lab row (SHIPPED_TIERS)');
   // RAW ART OFF GIT: the builder reads the masters outside the repo; no PNG master in art/
   const b = read('scripts/build-freefall-cards.mjs');
   assert.match(b, /import \{ ART_SRC \} from '\.\/art-src\.mjs';/); assert.match(b, /'terminal-velocity': 'terminal-velocity-v1\.png'/, 'the ORANGE fire one — never terminal-velocity.png');

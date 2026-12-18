@@ -79,6 +79,9 @@ const DIP_IN_MS = 130, DIP_OUT_MS = 220;
 /** YOUR BEST's line is drawn for a best run of at least this many metres (never on the opening straight) */
 const BEST_MIN = 90;
 
+/** WHAT'S NEW's memory on this device (the kit's key — storage that fails = SEEN: never a card at every visit) */
+const WN_KEY = 'ns:wn:sideways', WN_ID = 'cards-dec18';
+const wnStore = () => ({ seen: () => { try { return localStorage.getItem(WN_KEY) === WN_ID; } catch { return true; } }, mark: () => { try { localStorage.setItem(WN_KEY, WN_ID); } catch { /* fine */ } } });
 export function createStage(root, o = {}) {
   const q = o.q || new URLSearchParams(''), LAB = !!o.lab, CLOCKED = typeof o.go === 'function', HOLDS = CLOCKED ? Math.max(0, o.holds | 0) : 0;
   const int = (k, d) => { const v = q.get(k); return v != null && /^\d{1,6}$/.test(v) ? Number(v) : d; };
@@ -102,6 +105,10 @@ export function createStage(root, o = {}) {
   const fixedSeed = !!PLAY || (!CLOCKED && q.get('seed') != null && /^\d{1,9}$/.test(q.get('seed')));
   let seed = PLAY ? PLAY.sd : fixedSeed ? Number(q.get('seed')) : 1 + Math.floor(Math.random() * 99999);   // (the page picks a road — never the engine; the cartridge's comes from its GO)
   const forcedLook = q.get('look') === 'day' || q.get('look') === 'night' ? q.get('look') : '';
+  // THE CARDS PASS — WHAT'S NEW (whatsnew.js): ONE card a device on a SOLO stage's title — the cartridge asks (`o.whatsNew`), a match + the daily
+  //  never do · `?whatsnew=1` (the test page) = a device that never saw it
+  const WN = q.get('whatsnew') === '1' ? { seen: () => false, mark() {} } : o.whatsNew ? wnStore() : null;
+  let wnDue = !!WN;
   // (a ghost drives: the lab's `?bot=` · the cartridge's checks on a LOCAL emulator page only — screen.js#testBot; never the live site)
   const BOT_DICE = 1 + Math.floor(Math.random() * 999983);
   const botName = LAB && BOT_NAME.test(q.get('bot') || '') ? q.get('bot') : o.testBot && BOT_NAME.test(o.testBot) ? o.testBot : '';   // (checked against bot.js#SKILLS once it is loaded — api.ready)
@@ -220,6 +227,12 @@ export function createStage(root, o = {}) {
   // P4B — THE MATCH: on/off · this page's clock at tick 0 (0 = not adopted) · a spectator (no run of my own) · the rule set's table ·
   // the rivals (ghosts.js — their cars on MY shared road) + their names / seats / paints · whom I watch (−1 none) · THE CAP reached
   let MATCH = false, matchT0 = 0, spectate = false, T_RUN = PLAY ? PLAY.T : null, capped = false, watchI = -1, watchCar = null;
+  /** WHAT'S NEW — once, on the title (a run started, a match, a stage gone: never) */
+  function wnNow() {
+    wnDue = false;
+    if (WN.seen() || MATCH || gone || state !== 'ready') return;
+    lazyImport(import('./whatsnew.js'), './whatsnew.js').then(W => { if (!gone && state === 'ready' && !MATCH) { WN.mark(); W.openWhatsNew(); } }).catch(() => {});
+  }
   const RIVALS = [], SC = new Float64Array(3), MS3 = new Float64Array(2);
   // THE HERO FRAME's moment (P4A — the share card): [0] the tick of the run's DEEPEST DRIFT so far · [1] how deep (the nose against the way it moves, A16)
   // (the hero frame's moment: [0] its tick · [1] its slide · [2] its sample — FIX B — S11: kept only while its road is still in the course's ring)
@@ -995,7 +1008,7 @@ export function createStage(root, o = {}) {
     if (MATCH && matchT0 > 0) matchFrame(now);
     D[DRAWN.t] = N[CLOCK]; D[DRAWN.dt] = dt / 1000;
     // THE TITLE's logo: whole on the start line, gone a quarter of a second into the run (and on the OUT card)
-    if (state === 'ready' && !MATCH) { if (N[TITLE_A] !== 1) { N[TITLE_A] = 1; view.title(1); } }
+    if (state === 'ready' && !MATCH) { if (N[TITLE_A] !== 1) { N[TITLE_A] = 1; view.title(1); } if (wnDue) wnNow(); }
     else if (N[TITLE_A] > 0) { N[TITLE_A] = Math.max(0, N[TITLE_A] - dt / 250); view.title(N[TITLE_A]); }
     // THE WAVE: at every GEAR UP the new neon pair runs up the bridge while the sky crossfades (the same two seconds) — view.bridgeFlash
     view.bridgeFlash(state === 'run' && K.gearTick >= 0 ? (K.t - K.gearTick) / FADE_TICKS : -1);

@@ -11,8 +11,8 @@ export const PAGE_KEYS = Object.freeze([
   'from', 'district',
   // the backup takes, by ear: the storm's rain + thunder · the touchdown · the cop's whoop + the siren's fade · THE WRECK
   'rain', 'thunder', 'landing', 'whoop', 'sirenfade', 'wreck',
-  // v13 — the gem's backup chime
-  'gem',
+  // v13 — the gem's backup chime · THE CARDS PASS — WHAT'S NEW as for a device that never saw it
+  'gem', 'whatsnew',
 ]);
 /** … the keys the PAGE itself reads (never the stage's): THE BOT ROOM + its local test hooks · `debug` (dropped from the address) */
 export const PAGE_OWN = Object.freeze(['mode', 'rivals', 'spectate', 'bot', 'mseed', 'debug']);

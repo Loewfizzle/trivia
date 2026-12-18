@@ -19,6 +19,7 @@ import * as ffMeta from '../games/freefall/meta.js';
 import * as swMeta from '../games/sideways/meta.js';
 import { gameStandings as sidewaysStandings, swPlayed } from '../games/sideways/logic.js';
 import { SIG } from '../games/sideways/sigline.js';
+import { featWords as swFeatWords } from '../games/sideways/feats.js';
 import { gameStandings as freefallStandings } from '../games/freefall/logic.js';
 import { gameStandings as highriseStandings, towerScore, dayTwist as hrDayTwist } from '../games/highrise/logic.js';
 import { boardDef } from './boards.js';
@@ -569,8 +570,11 @@ function sidewaysExtra(game, uid, out) {
   if (r.old) return;
   // (THE HOLD + THE CAP — B3: THE SIGNATURE HOLDS too — `held: 'sig'` = a run too much like the script: its match win MOVES (THE HELD WINNER,
   //  FREEFALL · JAYWALK · HIGH RISE's rule); the length line alone keeps HELD_KEEPS_WIN's)
-  if (swTooPerfect(r) || swSigHeld(r)) { out.held = swSigHeld(r) ? 'sig' : 1; out.rejected.push({ uid, board: SW_BOARD, v: 'held', g: 'sideways', f: Math.floor(num(r.c)), p: Math.floor(num(r.p)), ff: '', so: solo ? 1 : 0, ...swSigFields(r) }); return; }
+  // (THE CARDS PASS: a held row keeps the feats its replay earned — `ff` — a RELEASE awards them, FREEFALL's way)
+  if (swTooPerfect(r) || swSigHeld(r)) { out.held = swSigHeld(r) ? 'sig' : 1; out.rejected.push({ uid, board: SW_BOARD, v: 'held', g: 'sideways', f: Math.floor(num(r.c)), p: Math.floor(num(r.p)), ff: swFeatWords(r.ft).join(' '), so: solo ? 1 : 0, ...swSigFields(r) }); return; }
   if (num(r.c) > 0) out.rec[SW_BOARD] = Math.floor(num(r.c));
+  // THE CARDS PASS (Dec 18 — docs/sideways.md "THE CARDS"): the cards' flags from the SAME replay (`ft` — feats.js: goldrush · shakedown · endofline)
+  for (const k of swFeatWords(r.ft)) (out.f ||= {})[k] = 1;
   if (solo) out.av = { [SW_BOARD]: Math.max(0, Math.floor(num(r.c))) };
 }
 function freefallExtra(game, uid, out) {
@@ -621,7 +625,7 @@ const DAILY_RUN = Object.freeze({
   freefall: r => ({ v: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.values(FF_FEATS).includes(k)).join(' ') }),
   highrise: r => ({ v: towerScore(r.f, r.p, r.k), a: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(HI_FEATS, k)).map(k => HI_FEATS[k]).join(' ') }),
   jaywalk: r => ({ v: Math.floor(num(r.l)), ft: String(r.f || '').split(' ').filter(k => JW_FEATS.includes(k)).join(' ') }),
-  sideways: r => ({ v: Math.floor(num(r.c)), ft: '' }),   // (THE SIDEWAYS DAILY A — js/games/sideways/daily.js#judgeTry `{ c, p }`: its CORNERS on sideways-v13)
+  sideways: r => ({ v: Math.floor(num(r.c)), ft: swFeatWords(r.ft).join(' ') }),   // (THE SIDEWAYS DAILY A — js/games/sideways/daily.js#judgeTry `{ c, p, ft? }`: its CORNERS on sideways-v13 · THE CARDS PASS: the try's feats)
 });
 export const DAILY_RUN_GAMES = Object.freeze(Object.keys(DAILY_RUN));
 export function dailyRun(gid, r, day = null) {

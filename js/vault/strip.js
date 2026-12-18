@@ -121,6 +121,10 @@ export const LOOKS = Object.freeze({
   'card-splashdown': { mat: 'ff-splashdown' },
   'card-terminalvelocity': { mat: 'ff-terminalvelocity' },
   'card-rockbottom': { mat: 'ff-rockbottom' },
+  // SIDEWAYS — ITS THREE CARDS (THE CARDS PASS, Dec 18): the art = the material (css/vault.css .vl-s-sw-* — js/fx/sw-specs.js holds the same crops); no layer of their own
+  'card-goldrush': { mat: 'sw-goldrush' },
+  'card-shakedown': { mat: 'sw-shakedown' },
+  'card-endofline': { mat: 'sw-endofline' },
   // PW2 — THE PASSWORD's card: Grok's art = the material (css/vault.css .vl-s-pw-*), the game's layers = js/fx/pw-cards.js
   'card-safecracker': { mat: 'pw-safecracker', fx: 'pwSafe' },
   // CC2 — COAST CLEAR's card: Grok's art = the material (css/vault.css .vl-s-cc-*), the game's layers = js/fx/cc-cards.js

@@ -34,3 +34,56 @@ The owner's decisions in `docs/games/plan.md` (551c4372).
   test reads the how-to as that quiet moment, as a player does. The test's own first flake (a 0 for one sample at boot) was the boot's
   crossfade (the console's mood song out, the synced station in — both under the probe's threshold for a moment): it now measures from the
   SETTLED city (the station at full level).
+
+## GROUP 1 — THE CARDS
+- **The feats** (`js/games/sideways/feats.js` — PURE, no import): 8+ gems → `goldrush` · 2+ cops WRECKED → `shakedown` · road stage 20 (shown 21 —
+  THE TUNNEL CITY) → `endofline`; a run judged on a rule set under v13 earns none. The judge's answer (`proof.js#judgeNode`) now carries the engine's
+  own `gems` + `wrecks` (outside the hash — the replay unchanged). Every judged run: SOLO (`api/_lib/sideways.js#serverRow` → `ft`) · A MATCH
+  (`withFeats(matchRow(v), v)` — each player's OWN node) · A DAILY TRY (`daily.js#judgeTry` → `ft` → `match-report.js#dailyRun` → `creditRun`).
+  `match-report.js#sidewaysExtra` raises the flags; a HELD row keeps them in `ff` for the RELEASE; an `old` row earns none.
+- **The catalog:** three cards + three achievements (`api/_lib/catalog.js`), `api/report.js#SWITCHED.sideways.cards` (the would-line by FEAT), SHIPPED +
+  SHIPPED_TIERS (LIVE, never a lab row), the strip materials `sw-*`, `vault/hero.js` + `vault/layout.js` read `js/fx/sw-specs.js`.
+- **The art** (`scripts/build-sideways-cards.mjs` — FREEFALL's builder's shape; masters read from `<NS_ART_SRC>\sideways\cards\` then
+  `Downloads\NEON\sideways-cards\`, never copied): three WebPs 60–84 KB. THE CROPS, three rounds (`Downloads\NEON\sideways-cards-pass\previews-1 … 3`,
+  each strip drawn with a 12-letter name + the tier gem): r1 every car flush right at 0.86 — the rear wheels UNDER the tier gem's corner · r2 GOLD RUSH +
+  END OF THE LINE pushed into the strip's top half: GOLD RUSH good (the car whole, its gold burst behind), END OF THE LINE lost its tunnel (the rings stand
+  OVER the car) · r3 END OF THE LINE zoomed out (0.7) + set LEFT of flush (69 %) so the car ends at 0.87, its art's right edge faded into its ground
+  (`fade: [9, 16]` — the CSS's second layer), SHAKEDOWN at 0.82 (the car + the cop end at 0.86, the wreck's fire under the gem). The heroes: 0.778 ·
+  0.758 · 0.765 across; none over GEM_BOX.
+- **The moment:** "NEW CARD · <name>" — ONE gold line a card on SIDEWAYS's end card + the achievement chime once, from the server's answer (`items`,
+  named for their owner by `show`): the cartridge (`final.js` → `endscreen.js#showCards`) + the daily (its finish's `credit.items` — `withShow` now
+  names a daily try's credit too).
+- **The fixture** (`tests/fixtures/sideways-feats.json` — `scripts/sideways-feats-fixture.mjs`): the ACE bot drives the SAFE line (7 gems in 48 stages
+  — it can not carry GOLD RUSH), so TWO runs on real solo seeds: the SHAKER (`shaker5`: 7 / 8 gems at events 601 / 639) + the ACE (`ace2`: 1 / 2 wrecks
+  at 2399 / 2766, stage 19 / 20 at 1915 / 2018). Found by it: **the ace's run is HELD by THE SIGNATURE** (a script — `sg`) — its row keeps
+  `ff: 'endofline'` for the RELEASE, as it must; the counted path is proven on the shaker's GOLD RUSH.
+
+## GROUP 2 — THE BACKFIRES
+- **The files** (`scripts/build-sideways-assets.py --only=audio` — every older file re-built BYTE-IDENTICAL): the five WAVs (48 kHz stereo, as
+  delivered −19.0 · −18.9 · −18.5 · −9.2 · −18.8 dB loudest-100 ms) → the lead-in trimmed (6 ms kept before the bang), the tail cut 45 dB under the
+  peak, +4 dB at 2.4 kHz on #1 + #4, all five matched to −10.5 (the old pops' level) under the soft limiter, mono 96 kbps MP3: 4–13 KB each (47 KB).
+  Named: through the phone-speaker model #1 still reads −15.2 against −11 … −13.9 for the others (it is a low thump) — the "small" lift kept small.
+- **The triggers** (`fx.js#BF` — fx's OWN dice, never the engine's): BIG GEAR = the GEAR UP into stage 12 · 15 · 18 → `bf` #5, #4 0.2 s later — IN PLACE
+  OF that gear's BIG BANG (`gear.big`); a LONG drift's exit (`BURST.long`) → 1 in 3, never two within 4 s, #1 / #2 / #3 at random — it VOICES that
+  release (its crackle's flames drawn, their sound hushed — `pop.hush`). **Named calls:** "#5 and #4 taking turns" read as the double pop's two
+  pops (#5 then #4) · the long drift's pop replaces its crackle's SOUND (never two sounds for one release) · the GEAR UP's own flames + rings stay.
+- **The flash** (`fx.js#tailFlash`): two additive sprites a tailpipe, 0.12 s — night a blue-white core in an orange edge, day a white-gold core,
+  × 0.72 smaller.
+- **The sound** (`sounds.js` bf1 … bf5 + MIX.bfGear 2.5 / 2.0 × `?gearvol=` · bfDrift 0.8 · bfRate ±6 %; `sfx.js`'s `bf` handler — zero garbage:
+  `BF_IDS`). Credits: the site's Credits sheet (`js/ui/credits.js`) + the lab's panel — "Backfires — made with ElevenLabs sound effects (commercial
+  licence)" (the repo's `assets/sideways/audio/CREDITS.md` too — a .md never ships).
+
+## GROUP 3 — WHAT'S NEW
+- `js/games/sideways/whatsnew.js` on THE KIT's sheet (`kit/whats-new.js` — a line part may now be an element: SIDEWAYS's icons): "NEW ON THE ROAD",
+  the owner's four lines, each a tiny CSS icon (a gold gem · an amber blinker · a semi's amber flash · three cards — no pills), GOT IT / the scrim /
+  a swipe close it. Once a device (`ns:wn:sideways` = `cards-dec18`, storage that fails = seen) on a SOLO stage's title — the cartridge asks
+  (`screen.js` `whatsNew: !isMatch`); a match and the daily never do. `?whatsnew=1` on /sideways-play (`play-keys.js`). No hero, no animation.
+
+## THE CODE BUDGET — AFTER
+- SIDEWAYS's preload graph: **966.6 KB before the pass → 950.8 after the trim → 957.2 KB with the pass's code** (of 970 — no raise, nothing dropped:
+  the flame and WHAT'S NEW both built). `feats.js` + `whatsnew.js` are off the graph (the server's + a lazy chunk); `sw-specs.js` is the vault's.
+
+## THE REPLAY HASHES (v12 + v13 — before / after)
+`Downloads`-free probe (the scratchpad): 120 bot runs (novice · first · decent × 20 seeds × v12 + v13) recorded on this pass's code, replayed on
+this pass's engine AND on a worktree of the pass's base commit (6f839c84): **120 / 120 identical** (hash · corners · stage). The flash's dice and
+the drift pop's 1-in-3 are fx's own (`fx.js#rnd`); the judge's new `gems` / `wrecks` are read off the result, never hashed.

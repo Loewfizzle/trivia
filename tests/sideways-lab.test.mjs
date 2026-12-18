@@ -73,7 +73,8 @@ test('ZERO SERVER WRITES: the lab opens no database, calls no /api, sends nothin
   assert.deepEqual(fetches, ['`${url}?v=${CAR_REV}`', '`${url}?v=${PROP_REV}`', 'urlOf(s', 'urlOf(BY[id]'], 'FOUR fetches: the car\'s own file · the roadside\'s two models · (P3B) the sounds\' own files · (THE DISTRICTS) the storm\'s two late sounds — the site\'s own, every one');
   // what it keeps: this browser's best score + (P3A) its best DISTANCE (YOUR BEST's gold line) — nothing else (the steering choice is gone)
   const labSrc = (code(`${SW}lab.js`) + code(`${SW}stage.js`)), keys = [...labSrc.matchAll(/localStorage\.(?:get|set)Item\(([^,)]+)/g)].map(m => m[1].trim());
-  assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY']);
+  assert.deepEqual([...new Set(keys)].sort(), ["'sw:lab:best'", 'BEST_KEY', 'WN_KEY'], '(THE CARDS PASS: WN_KEY = WHAT\'S NEW\'s memory — the cartridge\'s only: the lab never asks for it, its ?whatsnew=1 marks nothing)');
+  assert.match(code(`${SW}stage.js`), /const WN = q\.get\('whatsnew'\) === '1' \? \{ seen: \(\) => false, mark\(\) \{\} \} : o\.whatsNew \? wnStore\(\) : null;/, 'the lab: only ?whatsnew=1 — a memory that never writes');
   assert.match(labSrc, /BEST_KEY = 'sw:lab:bestm'/); assert.doesNotMatch(labSrc, /sw:lab:steer/);
 });
 

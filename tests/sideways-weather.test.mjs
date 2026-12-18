@@ -253,7 +253,7 @@ test('THE DAILY\'s REACHED (look only): the zone a try reached by its own CORNER
   const run = read(`${SW}daily-run.js`);
   assert.match(run, /C\.reach\.textContent = mine \? \(Number\.isInteger\(mine\.g\) \? reachedLine\(mine\.g\) : reachedByCorners\(c\)\) : '';/, 'v13: by the try\'s stage (its corners hold the gems too) — by the corners for a try kept before');
   assert.equal(SWS.statLine({ p: 3, e: 0, w: 'out', c: 99, g: 5 }), '3 PERFECT · THE NEON FOG', 'v13: the zone by the STAGE when the try has one');
-  assert.match(run, /h\('div\.sw-ec', logo, cause, n, cap, stat, reach, best, note\)/, 'the line sits under the stat, as on the solo card');
+  assert.match(run, /h\('div\.sw-ec', logo, cause, n, cap, stat, reach, cards, best, note\)/, 'the line sits under the stat, as on the solo card (THE CARDS PASS: a NEW CARD line under it)');
   // (nothing new on the server: the judge's files + the tries' record never name a zone)
   for (const f of ['api/_lib/sideways-daily.js', 'api/_lib/sideways-tries.js']) assert.ok(!/district|reachedLine|ZONE_CORNERS|zoneOf/i.test(read(f)), f);
 });

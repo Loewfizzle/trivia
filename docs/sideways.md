@@ -768,6 +768,7 @@ keep.** Nothing here is a rule: the engine never hears it.
 | `wreck` | v12 — THE WRECK (THE SHAKE): the view's frame where the tumbling cop meets the car you threaded (`view.js#wreckFrame` → `fx.wreck`): the hit flash, the sparks, the fireball, the smoke + the crunch and the boom; the escape that came with it carries `wreck: true` (the siren cuts at the hit, never fades) | `{ side }` — the way he tumbles |
 | `gem` | v13 — GOLD GEMS: THE GRAB — the drawn record's `gm` stepped (the engine's grab); `gemview.js` calls `fx.gem(x, y, z)` at the gem's place: the gold burst, the ring, the sparks, the "+1" over your car | `{ n }` — grabs seen |
 | `brake` | v13 — SMART TRAFFIC: a SEMI STARTS TO BRAKE within ≈ 90 m (cars.js sees its signal turn to braking, once a brake — `onBrake` → `fx.brake()`): the air brake | `{}` |
+| `bf` | THE CARDS PASS — THE BACKFIRES (`fx.js#BF`): ONE of the owner's ElevenLabs pops — BIG GEAR's (the GEAR UP into stage 12 · 15 · 18: #5 at once, #4 0.2 s later) · a LONG drift's exit (1 time in 3, never two within 4 s — fx's own dice: #1 / #2 / #3); each with its tailpipe FLASH. (`gear` carries `big` on a BIG GEAR — no BIG BANG then; a `pop` of the burst a drift pop voices carries `hush` — its sound skipped, its flames drawn) | `{ k }` — the take, 1 … 5 |
 
 A pop that is still queued when the run ends is dropped (never heard after the crash). With `?fx=0` every event still fires
 (the bus is not the view's). The lab E2E's `fx` section hears a whole run on it.
@@ -819,6 +820,7 @@ the hash never hear any of it.
 | THE WRECK (v12 — THE SHAKE) | `wreck` (the view fires it at his hit) · `escape` (its `wreck` flag: the siren CUTS at his hit — `wreckCut`) | `cop-wreck.mp3` (`cop-wreck-b.mp3` behind `?wreck=b`) | the owner's delivery `Downloads\NEON\sideways-v12\cop-wreck-v2.wav` (+ `-b-v2`): "Car Crash" by squareal (freesound 237375, CC0) + "sfx_exp_medium5" (the backup: "sfx_exp_short_hard5") by Juhani Junkala, 512 Sound Effects (8-bit style), CC0 — the v2 mixes, matched to HIT A CAR's level by the build (both takes one level) |
 | GOLD GEMS (v13) | `gem` — ONE chime a grab, its rate 1 ± `gemRate`/2 (a tiny pitch change each time — never a second sound) | `gem-pickup.mp3` (`gem-pickup-b.mp3` behind `?gem=b`) | the owner's delivery `Downloads\NEON\sideways-v13\`: "Gem Sparkle" by Qvantor (freesound 878614, CC0) · the backup "UI Reward Sparkle V02" by zenosounds (freesound 885421, **CC BY 4.0** — it ships for the switch: credited on the lab + the site's credits) — the build levels both to the near miss's whoosh (the pick arrived at −9.1 LUFS), `gem` 0.42 sets it a hair under PERFECT's shimmer |
 | THE AIR BRAKE (v13 — SMART TRAFFIC) | `brake` — one of the two takes, in turn at random | `air-brake.mp3` · `air-brake-b.mp3` | the same delivery: "VEHCnst_Street Construction Cement Mixer Truck Air Brake_Usi Pro AB_RambleRecordings_001" by buzkill (freesound 825460, CC0) + "Truck, air release." by SoundLover16 (freesound 511853, **CC BY 4.0** — credited) — both at ONE level by the build (−14), `brake` 0.45 |
+| THE BACKFIRES (THE CARDS PASS) | `bf` — BIG GEAR: #5 then #4 at GEAR UP's level × `?gearvol=` (`bfGear` 2.5 · 2.0), in place of THE BIG BANG · a long drift's exit: #1 / #2 / #3 at `bfDrift` 0.8 (−12.4 dB), its crackle's own pops hushed; each 1 ± `bfRate`/2 | `bf-1.mp3` · `bf-2.mp3` · `bf-3.mp3` · `bf-4.mp3` · `bf-5.mp3` | the owner's ElevenLabs takes (`Downloads\NEON\sideways-backfire\` — "Backfires — made with ElevenLabs sound effects (commercial licence)"): the silence trimmed both ends, a small mid lift on #1 + #4, all five matched to the old pops' −10.5 (#1 + #3 arrived ~10 dB under #4) — `scripts/build-sideways-assets.py --only=audio` |
 
 **THE MIX — ONE TABLE** (`sounds.js#MIX`: a gain on the file; the level beside it = the file's own loudness + the gain, full scale
 0 dB). The ENGINE is the bed, under everything; the car's sounds over the music; THE MOMENTS on top:
@@ -1686,6 +1688,7 @@ every `/sideways-play?district=…` link started a plain run. The whole list (no
 - the speed hunt's A/B: `?fps=` · `?road=` · `?skid=` · `?trails=` · `?fx=` · `?fire=` · `?chase=` · `?clouds=` · `?water=` · `?hud=` · `?tier=` · `?dpr=` · `?cardburst=` · `?bridge=`
 - the look + the road: `?look=` · `?seed=` · `?traffic=` · `?streak=` · `?from=` (N stages up the road) · `?district=` (clear | fog | snow | storm | tunnel — the run starts inside that zone)
 - by ear: `?gear=` · `?gearvol=` · `?music=` · `?rain=` · `?thunder=` · `?landing=` · `?whoop=` · `?sirenfade=` · `?wreck=` · `?gem=` (v13 — `?gem=b`: the gem's backup chime)
+- THE CARDS PASS: `?whatsnew=1` — WHAT'S NEW as for a device that never saw it (the stage reads it; never a counted run's)
 - the page's own (never the stage's): `?mode=` · `?rivals=` · `?spectate=` (THE BOT ROOM).
 `tests/sideways-play-switches.test.mjs`: every switch `stage.js` reads is on this list or on the lab's own (`LAB_ONLY`) — a new switch
 has to pick; every switch this section + the page's header name is on the list. The browser's half: `sideways-weather.mjs --only=play`
@@ -3078,3 +3081,64 @@ The long legends of `js/games/sideways/tuning.js` (what every number of a rules 
  *   + per stage, its most · br0 brK brMax  a semi's brake chance (%) the same way
  */
 ```
+
+## THE DAILY'S MUSIC (THE CARDS PASS, Dec 18 2026 — the owner's brief: `docs/games/plan.md` "SIDEWAYS — THE DAILY'S MUSIC FIX + THE CARDS + THE BACKFIRES + WHAT'S NEW (Dec 18)"; the pass log: `docs/games/passes/sideways-cards.md`)
+**THE SIDEWAYS DAILY plays ONE song — the game's own driving track.** The owner heard TWO songs at once (the daily opened from the city with the
+music on): `js/config.js` DAILIES' `sideways` row had no `ownMusic`, so `app.js#musicFor` kept the console's mood deck playing through the
+daily's run while the stage (`music: 'console'` — DRIVE) started the game's own song. The row says `ownMusic: true` now (THE DROP's): the console
+rests for the whole try — the run AND its end card (both inside the run's view: the game's song plays on under the card at END_LEVEL) — and
+DAILIES (the end card's link) → the daily screen brings the city's station back ONCE. The game's song is decoded at a quiet moment only (the
+how-to, the title, the end — never while the car drives, P5B's rule): a try started the instant the stage loads drives silent to its end card.
+Proof: `tests/integration/e2e-sideways-daily-music.mjs` (the site's music ON — every count SAMPLED over seconds: the city one voice · the try
+ONE (the game's) · the end card ONE · after, the city's ONE; without the fix it fails with 2 voices) + `tests/sideways-music.test.mjs`.
+
+## THE CARDS (THE CARDS PASS, Dec 18 2026 — LIVE from the deploy; the owner approved the art Dec 18; beside FREEFALL's: `docs/vault.md`)
+| card | tier | the feat (the SERVER's replay of a v13 run) | its word → flag | the achievement |
+| --- | --- | --- | --- | --- |
+| GOLD RUSH | rare | 8+ GOLD GEMS in one run | `goldrush` → `sideways-goldrush` | `gold-rush` |
+| SHAKEDOWN | epic | 2+ cops WRECKED in one run (THE SHAKE) | `shakedown` → `sideways-shakedown` | `shakedown` |
+| END OF THE LINE | legendary | THE TUNNEL CITY reached (road stage 20 — shown stage 21) | `endofline` → `sideways-endofline` | `end-of-the-line` |
+
+- **THE FEATS** (`js/games/sideways/feats.js` — PURE, no import): the judge's answer (`proof.js#judgeNode` — it carries the engine's own `gems` +
+  `wrecks` now, outside the hash) → the words; a run judged on a rule set under v13 earns nothing (nothing retroactive; a stored try is never re-read).
+- **EVERY RUN THE SERVER JUDGES:** SOLO — `api/_lib/sideways.js#serverRow` carries `ft` · A MATCH — `sidewaysMatch`'s `withFeats(matchRow(v), v)`
+  (each player's OWN node — the host's rows never read) · A DAILY TRY — `daily.js#judgeTry`'s row carries `ft` → `core/match-report.js#dailyRun` →
+  `api/_lib/daily-board.js#creditRun` (once a try, never XP). The flags: `match-report.js#sidewaysExtra` (`out.f`) — a HELD run keeps its feats in its
+  held row (`ff`) for the owner's RELEASE (FREEFALL's way); a run with `old` (an older rule set) earns none. The client never writes a card.
+- **THE CATALOG:** `api/_lib/catalog.js` (the three cards + achievements) · `api/report.js#SWITCHED.sideways.cards` (WOULD COUNT names a card by its
+  FEAT, never its name) · `js/vault/approved.js#SHIPPED` + `js/vault/catalog.js#SHIPPED_TIERS` (LIVE — never a lab row) · `js/vault/strip.js` (the
+  materials `sw-*`).
+- **THE ART** (FREEFALL's pipeline — `scripts/build-sideways-cards.mjs`, RAW ART OFF GIT: `<NS_ART_SRC>\sideways\cards\` first, the owner's
+  `Downloads\NEON\sideways-cards\` second, missing in both = the build STOPS saying where it looked; the picks card-gold-rush-b.png ·
+  card-shakedown-b.png · card-end-of-line-v2.png): `assets/vault/sw/*.webp` (1280 × 720, ~60–85 KB) · `js/fx/sw-specs.js` = the crops + hero boxes =
+  `css/vault.css .vl-s-sw-* / .vl-fcm-sw-*` (held equal by `tests/sideways-cards.test.mjs`). THE SLIM-CARD LONG-NAME STANDARD: the car to the RIGHT
+  (0.75–0.78 across), WHOLE, CLEAR OF THE TIER GEM (`vault/hero.js#GEM_BOX`): GOLD RUSH's car rides the strip's TOP half (the tier gem under its tail
+  on the wet road) · SHAKEDOWN flush right (the car + the cop end at 0.86; the wreck's fire under the gem) · END OF THE LINE set LEFT of flush
+  (`strip: [69, 38, 0.7]` — its rings stand over the car, so the car can not ride the top half: it ends at 0.87, the art's right edge FADED into
+  the ground — `fade: [9, 16]`). The full cards' art set right at 80 % by its width.
+- **THE MOMENT:** a card the run unlocked = ONE gold line on SIDEWAYS's end card, "NEW CARD · GOLD RUSH" (a small gold diamond before it, no pill)
+  + the achievement chime once — from the SERVER's answer (`items`, named for their owner by its `show`): the cartridge's (`final.js` →
+  `endscreen.js#showCards`) and the daily's (its finish answer's `credit.items` — `withShow` now names a try's credit too).
+- **THE TESTS:** `tests/sideways-cards.test.mjs` — the feats' lines, the real runs (`tests/fixtures/sideways-feats.json` — `scripts/sideways-feats-fixture.mjs`:
+  the SHAKER bot's run cut at 7 / 8 gems, the ACE's at 1 / 2 wrecks + stage 19 / 20 — through `sidewaysSolo`; the ace's run is HELD by THE SIGNATURE
+  (a script) and keeps `endofline` for the RELEASE), solo / match / daily → the cards, the catalog, the art.
+
+## THE BACKFIRES (THE CARDS PASS, Dec 18 2026 — LOOK + SOUND ONLY: fx's own dice, never the engine's; the v12 + v13 replay hashes unchanged)
+The game's backfires (P3A — a burst of pops on every real drift release, THE BIG BANG on every GEAR UP) stay; the owner's ElevenLabs takes join
+them at two moments (`fx.js#BF`):
+- **BIG GEAR** — the GEAR UP into stage 12 · 15 · 18 (as shown; `bigGear(rs)`): a DOUBLE POP, #5 at once, #4 0.2 s later, at GEAR UP's level
+  (`?gearvol=` on them) — IN PLACE OF that gear's BIG BANG (the gear's own flames + rings stay).
+- **A LONG DRIFT's EXIT** (a release of a LONG burst — `BURST.long`, 54+ ticks held): ONE pop, #1 / #2 / #3 at random, 1 time in 3 (`driftPop`),
+  never two within 4 s — it VOICES that release: its crackle's flames are drawn, their sound hushed (the pop event's `hush`).
+- **THE FLASH** (`fx.js#tailFlash`): each of these pops = a tiny ADDITIVE burst at both tailpipes, 0.12 s — by night a blue-white core in an orange
+  edge, by day warmer (a white-gold core) and smaller (× 0.72).
+- **THE SOUND:** `bf-1 … bf-5.mp3` (THE SOUND's table above) — a small random pitch each pop (1 ± 6 %). The game works silent (the sound is the
+  event's; nothing waits on it). Credited on the site's Credits sheet + the lab's panel: "Backfires — made with ElevenLabs sound effects
+  (commercial licence)".
+
+## WHAT'S NEW (THE CARDS PASS, Dec 18 2026 — `js/games/sideways/whatsnew.js` on THE KIT's sheet, FREEFALL's way)
+ONE card, "NEW ON THE ROAD", once a device (`ns:wn:sideways` = `cards-dec18` — `stage.js#wnStore`; storage that fails = SEEN), on the TITLE of a
+SOLO stage — the cartridge asks (`screen.js`: `whatsNew: !isMatch`); a match, its countdown and the daily never do. Four lines, each a tiny CSS
+icon (`css/sideways.css .sw-wn-*` — no pills): GOLD GEMS — grab them for +1 corner · CARS BLINK before they change lanes · SEMIS FLASH AMBER
+before they brake · 3 NEW CARDS to earn. One tap closes it (GOT IT · the scrim · a swipe · Esc). Night = the sheet's dark glass, day = a lighter
+slate. No hero, no animation. `/sideways-play?whatsnew=1` = a device that never saw it (`play-keys.js`).

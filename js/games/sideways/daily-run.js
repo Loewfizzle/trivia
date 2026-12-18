@@ -21,7 +21,7 @@ import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday, markLesson } from '../../daily/today.js';
 import { placeLine, COUNTS_FROM_TOMORROW, BEING_CHECKED, NOT_COUNTED } from '../../daily/today-logic.js';
 import { toast } from '../../ui/toast.js';
-import { endLogo, warmLogo } from './endscreen.js';
+import { endLogo, warmLogo, showCards } from './endscreen.js';
 import { endWords } from './logic.js';
 import { createProofWriter } from '../kit/proof-writer.js';
 import { CLOCK, finalCount, packRange, RESUME_LEAD_MS } from './proof.js';
@@ -164,14 +164,14 @@ export function createView() {
   function cardShell(noteText) {
     if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
     const logo = endLogo('solo'), mode = logo.querySelector('.sw-ec-mode');
-    const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n', '…'), cap = h('div.sw-ec-cap', 'CORNERS'), stat = h('div.sw-ec-pf'), reach = h('div.sw-ec-reach'), best = h('div.sw-ec-best'), done = h('div.dy-sw-done', { hidden: true });
+    const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n', '…'), cap = h('div.sw-ec-cap', 'CORNERS'), stat = h('div.sw-ec-pf'), reach = h('div.sw-ec-reach'), cards = h('div.sw-ec-cards'), best = h('div.sw-ec-best'), done = h('div.dy-sw-done', { hidden: true });
     const note = h('div.sw-ec-note', noteText), foot = h('div.sw-ec-foot.dy-sw-foot');
-    const el = h('div.dy-sw-end', { role: 'dialog', 'aria-label': 'The try is over' }, h('div.sw-ec', logo, cause, n, cap, stat, reach, best, note), done, foot);
+    const el = h('div.dy-sw-end', { role: 'dialog', 'aria-label': 'The try is over' }, h('div.sw-ec', logo, cause, n, cap, stat, reach, cards, best, note), done, foot);
     host.append(el);
     // (DAILY B POLISH: the run's own HUD off under the card — the console's end screen's way (screen.js#showFinal): the number shows ONCE, the
     //  server's; PLAY AGAIN's toTitle + the next GO turn it back on)
     if (S) { S.hudOff(true); S.runLine(''); }
-    card = { el, mode, cause, n, cap, stat, reach, best, note, foot, done };
+    card = { el, mode, cause, n, cap, stat, reach, cards, best, note, foot, done };
     kickTo(leg ? leg.tri + 1 : 0);
     return card;
   }
@@ -200,6 +200,7 @@ export function createView() {
     C.cap.textContent = c === 1 ? 'CORNER' : 'CORNERS';
     C.stat.textContent = mine ? statOf({ p: mine.p, ce: mine.ce }) : '';
     C.reach.textContent = mine ? (Number.isInteger(mine.g) ? reachedLine(mine.g) : reachedByCorners(c)) : '';   // (v13: by the try's STAGE — its corners hold the gems too)   // (THE WEATHER ZONES: "REACHED THE SNOW" — the try's own corners, the server's)
+    showCards(C.cards, r && r.credit && r.credit.items);   // (THE CARDS PASS: a card this try unlocked — the server's credit of the try)
     C.el.dataset.corners = String(c); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;
     const dayC = r && r.score != null ? swCorners(r.score) : null;
     const B = bestLine({ c, i: mine && mine.i != null ? Number(mine.i) : 0, tries, dayC, newDaily: !!(r && r.newBest && r.best && r.best.day === r.day) });

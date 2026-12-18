@@ -1267,6 +1267,17 @@ body.reduced-fx .vl-gem-gl, .vl-still .vl-gem-gl { opacity: 0.9; transform: none
 .vl-s-ff-rockbottom .vl-mat { background: #000001 url('../assets/vault/ff/rock-bottom.webp') 100% 83% / 86% auto no-repeat; }
 .vl-fcm-ff-rockbottom .vl-mat { background: linear-gradient(90deg, #000001 0%, #000001 16%, transparent 34%), linear-gradient(180deg, #000001 0%, #000001 10%, transparent 26%, transparent 74%, #000001 90%, #000001 100%), #000001 url('../assets/vault/ff/rock-bottom.webp') 100% 50% / 80% auto no-repeat; }
 .vl-s-ff-splashdown .vl-plate, .vl-s-ff-terminalvelocity .vl-plate, .vl-s-ff-rockbottom .vl-plate { background: rgba(3, 3, 8, 0.84); }
+/* SIDEWAYS — ITS THREE CARDS (THE CARDS PASS, Dec 18 — the art assets/vault/sw/, 1280 × 720 — scripts/build-sideways-cards.mjs; js/fx/sw-specs.js
+   `strip` / `full` / `fade` = the SAME numbers): the strip set right, THE CAR WHOLE + CLEAR OF THE TIER GEM (GOLD RUSH + SHAKEDOWN flush right; END OF
+   THE LINE set left of flush — its rings stand over the car — its art's right edge faded into the ground), the left its dark ground for a 12-letter
+   name; the full card's art set right at 80 % by its width, its edges faded into the ground. GOLD RUSH rare · SHAKEDOWN epic · END OF THE LINE legendary */
+.vl-s-sw-goldrush .vl-mat { background: #010114 url('../assets/vault/sw/gold-rush.webp') 100% 72% / 86% auto no-repeat; }
+.vl-fcm-sw-goldrush .vl-mat { background: linear-gradient(90deg, #010114 0%, #010114 16%, transparent 34%), linear-gradient(180deg, #010114 0%, #010114 10%, transparent 26%, transparent 74%, #010114 90%, #010114 100%), #010114 url('../assets/vault/sw/gold-rush.webp') 100% 50% / 80% auto no-repeat; }
+.vl-s-sw-shakedown .vl-mat { background: #04050f url('../assets/vault/sw/shakedown.webp') 100% 50% / 82% auto no-repeat; }
+.vl-fcm-sw-shakedown .vl-mat { background: linear-gradient(90deg, #04050f 0%, #04050f 16%, transparent 34%), linear-gradient(180deg, #04050f 0%, #04050f 10%, transparent 26%, transparent 74%, #04050f 90%, #04050f 100%), #04050f url('../assets/vault/sw/shakedown.webp') 100% 50% / 80% auto no-repeat; }
+.vl-s-sw-endofline .vl-mat { background: linear-gradient(270deg, #02020b 0%, #02020b 9%, transparent 16%), #02020b url('../assets/vault/sw/end-of-line.webp') 69% 38% / 70% auto no-repeat; }
+.vl-fcm-sw-endofline .vl-mat { background: linear-gradient(90deg, #02020b 0%, #02020b 16%, transparent 34%), linear-gradient(180deg, #02020b 0%, #02020b 10%, transparent 26%, transparent 74%, #02020b 90%, #02020b 100%), #02020b url('../assets/vault/sw/end-of-line.webp') 100% 50% / 80% auto no-repeat; }
+.vl-s-sw-goldrush .vl-plate, .vl-s-sw-shakedown .vl-plate, .vl-s-sw-endofline .vl-plate { background: rgba(3, 3, 8, 0.84); }
 /* THE LEGENDS PASS (Dec 10) — NO QUARTER + THE REAPER: Grok's art (1280 × 720 — js/fx/ml-specs.js holds the SAME numbers) = the material; the smoke + the
    eyes = js/fx/ml-cards.js. The strip zoomed out + set right (THE SLIM-CARD LONG-NAME STANDARD — the eyes ≈ 0.78 across, the left its black ground for
    a 12-letter name), the full card's art set right at 92 % by its width, its top + foot faded into the black (the live smoke fills the foot). LEGENDARY:

@@ -16,8 +16,8 @@ export function wnMark(game, id, store = store0()) { try { if (!store) return fa
 /** a caller's memory of it ({ seen, mark } — the stage's `whatsNew` option) */
 export const wnMemory = (game, id, store) => ({ seen: () => wnSeen(game, id, store === undefined ? store0() : store), mark: () => { wnMark(game, id, store === undefined ? store0() : store); } });
 
-/** a line: a string, or parts — strings + { b: 'BOLD' } */
-const line = l => h('p.gk-wn-line', ...(Array.isArray(l) ? l : [l]).map(x => (x && typeof x === 'object' ? h('b', x.b) : String(x))));
+/** a line: a string, or parts — strings + { b: 'BOLD' } + an element of the game's own (SIDEWAYS's icons — THE CARDS PASS) */
+const line = l => h('p.gk-wn-line', ...(Array.isArray(l) ? l : [l]).map(x => (x && x.nodeType ? x : x && typeof x === 'object' ? h('b', x.b) : String(x))));
 
 /**
  * open it → the sheet (a swipe, the scrim, Esc or GOT IT close it). `hero(box)` draws into the box and returns its stop() — called once

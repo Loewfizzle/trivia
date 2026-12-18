@@ -3,6 +3,7 @@
 // BEST: its own line, the AVG under it) — then the shared END-SCREEN BOARD + the foot (the console's: ui/end-board.js + ui/final.js; the
 // test page: its own foot). The same body on the test page (its own header) and in the cartridge (the console's frame wears the logo).
 import { h } from '../../ui/dom.js';
+import { lazyImport } from '../../ui/lazy-import.js';
 import { perfectsLine } from './logic.js';
 import { STREAK } from './tuning.js';
 import { reachedLine } from './districts.js';
@@ -38,6 +39,17 @@ export const avgWords = avg => (avg == null || avg === '' || !Number.isFinite(Nu
 /** YOUR BEST's line: "YOUR BEST 88 · AVG 62" · a NEW BEST = its own line "NEW BEST · 88" (the AVG under it) · no best yet = '' */
 /** P4D — HOT STREAK's line with the run's stats: "BEST STREAK 12" · under HOT (3) = '' (hidden) */
 export const streakWords = n => { const v = whole(n); return v >= STREAK.at[0] ? `BEST STREAK ${say(v)}` : ''; };
+/** THE CARDS PASS (docs/sideways.md "THE CARDS"): a card the run unlocked — the SERVER's answer (its `items`, named for their owner by its
+ *  `show`) → "NEW CARD · GOLD RUSH", ONE gold line a card (a card's accent; no pill) + the achievement chime once */
+export const SW_CARDS = Object.freeze(['card-goldrush', 'card-shakedown', 'card-endofline']);
+export const cardLines = (items, nameOf = () => '') => (Array.isArray(items) ? items : []).filter(id => SW_CARDS.includes(id)).map(id => `NEW CARD · ${nameOf(id) || 'A SIDEWAYS CARD'}`);
+export function showCards(box, items) {
+  if (!box || !cardLines(items).length) return;
+  lazyImport(import('../../core/items.js'), '../../core/items.js').then(m => m.ITEM, () => ({})).then(I => {
+    box.replaceChildren(...cardLines(items, id => I[id] && I[id].name).map(t => h('div.sw-ec-card', t)));
+    if (!box.dataset.chimed) { box.dataset.chimed = '1'; lazyImport(import('../../audio/progress-sfx.js'), '../../audio/progress-sfx.js').then(m => m.pgSfx('achievement')).catch(() => {}); }
+  });
+}
 export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '' : isNew ? `NEW BEST · ${say(v)}` : `YOUR BEST ${say(v)}`; };
 
 /**
@@ -47,10 +59,10 @@ export const bestWords = (best, isNew) => { const v = whole(best); return !v ? '
 export function endCard({ header = '' } = {}) {
   const cause = h('div.sw-ec-cause'), n = h('div.sw-ec-n'), cap = h('div.sw-ec-cap', 'CORNERS'), pf = h('div.sw-ec-pf'), skL = h('div.sw-ec-sk'), bestL = h('div.sw-ec-best'), avgL = h('div.sw-ec-avg'), wouldL = h('div.sw-ec-would'), noteL = h('div.sw-ec-note'), hintL = h('div.sw-ec-hint');
   // THE DISTRICTS — BRAGGING: ONE line under the stats, "REACHED THE SNOW" (the furthest weather zone — the judge's own stage; none in CLEAR)
-  const reachL = h('div.sw-ec-reach');
+  const reachL = h('div.sw-ec-reach'), cardsL = h('div.sw-ec-cards');
   const hd = header ? h('div.sw-ec-hd', endLogo(header)) : null;
   // (P5B: N PERFECTS + BEST STREAK in one box — two lines; one line side by side on the shortest screens: css .sw-ec-stats)
-  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), reachL, hintL, bestL, avgL, noteL, wouldL);
+  const el = h('div.sw-ec', hd, cause, n, cap, h('div.sw-ec-stats', pf, skL), reachL, cardsL, hintL, bestL, avgL, noteL, wouldL);
   return {
     el,
     header(mode) { if (hd) hd.replaceChildren(endLogo(mode)); },
@@ -75,6 +87,8 @@ export function endCard({ header = '' } = {}) {
     would(text) { wouldL.textContent = text || ''; },
     /** FIX A — S7: a run NOT COUNTED / CUT / kept off THE BOARD says so — ONE plain line (endWords' cases: final.js#noteFor) */
     note(text) { noteL.textContent = text || ''; },
+    /** THE CARDS PASS: the server's answer's `items` → its NEW CARD lines (showCards) */
+    cards(items) { showCards(cardsL, items); },
     /** FIX B — S20: THE FIRST-PLAY HINT — one calm line (lines.js#hintFor) · '' = none */
     hint(text) { hintL.textContent = text || ''; },
   };

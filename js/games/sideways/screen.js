@@ -418,7 +418,7 @@ export function createView() {
       const had = isMatch ? null : unpark();
       if (had) { S = had; S.moveTo(host); S.hooks(hooks()); S.toTitle(); }
       // (THE LOOK LOCK — a match: the host's AUTO / DAY / NIGHT at the start, every phone's for the whole match; solo: THE GAME LOOK, live)
-      else S = createStage(host, { ...hooks(), music: 'console', look: () => { const L = isMatch && st && st.game ? st.game.look : ''; return L === 'day' || L === 'night' ? L : lookNow(); }, hook: TEST ? '__swStage' : '', match: isMatch, testBot: TEST ? (new URLSearchParams(location.search).get('swbot') || '') : '' });
+      else S = createStage(host, { ...hooks(), music: 'console', whatsNew: !isMatch, look: () => { const L = isMatch && st && st.game ? st.game.look : ''; return L === 'day' || L === 'night' ? L : lookNow(); }, hook: TEST ? '__swStage' : '', match: isMatch, testBot: TEST ? (new URLSearchParams(location.search).get('swbot') || '') : '' });
       if (TEST) globalThis.__swGame = { stage: S, writer: () => W.state(), state: () => ({ matchId, go, proven, spent, started, wroteE, whyNot, final: !!final, last: lastR, isMatch, haveGo, seed: mSeed, playAt: mPlayAt, adopted, lateGo, missed, stranded, blind: blind(), holds: holdsRun(), watching: S ? S.watching() : '', follow: followUid, call: !!callEl, callLine, out: !!outRes, hud: S ? S.matchState() : null }) };
       if (isMatch) { S.setMatch(true); pumpIv = setInterval(pumpMatch, 100); }
       sync();
