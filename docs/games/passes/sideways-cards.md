@@ -133,3 +133,10 @@ the drift pop's 1-in-3 are fx's own (`fx.js#rnd`); the judge's new `gems` / `wre
 4. **THE DAILY's first try may drive silent** until the game's song is decoded (P5B's rule: never decoded while the car drives) — it plays from
    the end card on; the city's music no longer covers it.
 5. **SIDEWAYS's daily curve on v14** left as it is (the dailies chat's file).
+
+## THE CLOUD
+- **Run 1 (50403804091, at 8d47d05e) — RED:** unit shard 1/5, `tests/sideways-cards.test.mjs` would not load — `ERR_MODULE_NOT_FOUND: firebase-admin`
+  from `api/_lib/fb.js`: the test imported `api/report.js` (for SWITCHED + wouldAward), which reaches fb.js — THE UNIT JOB INSTALLS NOTHING. Green
+  locally only because this machine has firebase-admin installed. **Fix at its cause:** the test reads `api/report.js`'s SWITCHED line off its
+  source (FREEFALL's tests' way) and never imports it; proven by running the test with firebase-admin hidden (9 / 9). The /api job of run 1 was
+  cancelled by the red; run 2 covers it. Two tagged pushes = two deployments this pass (named).

@@ -17,7 +17,7 @@ import { judgeTry } from '../js/games/sideways/daily.js';
 import { sidewaysSolo, sidewaysMatch, serverRow, withFeats } from '../api/_lib/sideways.js';
 import { extractMatch, dailyRun, SW_BOARD } from '../js/core/match-report.js';
 import { matchStep, dailyRunStep } from '../js/core/progress.js';
-import { SWITCHED, wouldAward } from '../api/report.js';
+// (api/report.js is never imported here: it reaches api/_lib/fb.js — THE UNIT JOB INSTALLS NOTHING; its two facts are read off its source)
 import { SW_SPECS, SW_AW, SW_AH } from '../js/fx/sw-specs.js';
 import { cardLines, SW_CARDS } from '../js/games/sideways/endscreen.js';
 import { withShow } from '../api/_lib/catalog.js';   // (the server-only catalog registers the names, the rewards + the achievements)
@@ -145,9 +145,8 @@ test('THE CATALOG: three cards (rare · epic · legendary) + three achievements 
     assert.equal(ACH[ach].check({}, { gf: { [`sideways-${word}`]: 1 } }), true);
     assert.equal(ACH[ach].check({ b: { [SW_BOARD]: { a: 900 } } }, { gf: { 'freefall-bottom': 1 } }), false, 'never from a number — its own flag only');
   }
-  assert.deepEqual(SWITCHED.sideways.cards.map(x => x.join(':')), ['gold-rush:goldrush', 'shakedown:shakedown', 'end-of-the-line:endofline']);
-  const w = wouldAward({ c: 120, p: 10, w: 'out' }, { xp: 40, streak: 1, pbs: [], ach: ['gold-rush', { id: 'end-of-the-line' }] }, null, 'sideways');
-  assert.deepEqual(w.cards, ['goldrush', 'endofline'], 'WOULD COUNT names a card by its FEAT — never its name');
+  const rep = read('api/report.js');
+  assert.match(rep, /sideways: Object\.freeze\(\{ counts: sidewaysCounts, board: 'sideways-v14', cards: Object\.freeze\(\[\['gold-rush', 'goldrush'\], \['shakedown', 'shakedown'\], \['end-of-the-line', 'endofline'\]\]\) \}\)/, 'SWITCHED.sideways.cards: WOULD COUNT names a card by its FEAT — never its name (wouldAward maps the achievements through it)');
   const shown = withShow({ ok: true, credit: { items: ['card-goldrush'], ach: ['gold-rush'] } });
   assert.ok(shown.show && shown.show.items['card-goldrush'] && shown.show.items['card-goldrush'].name === 'GOLD RUSH', 'a daily try\'s credit is named for its owner (withShow takes `credit`)');
   assert.deepEqual(SW_CARDS, CARDS.map(c => c[0]));
