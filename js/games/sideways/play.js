@@ -9,7 +9,7 @@
 //   P4B — THE BOT ROOM: ?mode=match&rivals=1..7 (+ &spectate=1) — a match against the sims' bots (botmatch.js), nothing counts
 //   7A — ?from=N: start N stages up the road (`?from=3` = straight to the JUMPS) · ?landing=b: the touchdown's backup take
 //   THE WEATHER ZONES — ?district=clear|fog|snow|storm|tunnel: start inside that zone · ?rain=b · ?thunder=b: the storm's backup takes
-//   7B / v12 — ?whoop=b · ?sirenfade=1 · ?wreck=b: the chase's takes · ?music=0: the old shared music (the whole list: play-keys.js)
+//   7B / v12 — ?whoop=b · ?sirenfade=1 · ?wreck=b: the chase's takes · v13 — ?gem=b: the gem's backup chime · ?music=0: the old shared music (the whole list: play-keys.js)
 import { h } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { BEST_KEY, BEST_M_KEY, cleanBest, hintFor, learnRun } from './lines.js';

@@ -462,17 +462,17 @@ async function holdRun({ key, label, skill, corners, held }) {
     ok(!!done && !!pid && v.ok, `${tag} the server counted the match (results/ done) · the judge: ${v.ok ? `${v.corners} corners` : v.why}`);
     const rows = Object.entries((await dbGet('ffheld')) || {}).filter(([, x]) => x && x.pid === pid && x.g === 'sideways');
     // (THE BOARD lists a player from their 3rd counted play (api/_lib/lb.js — `hidden`): a first run's proof is the player's OWN record — the
-    //  board row a listing shows — pstats/{pid}/b/sideways-v12, written for a counted run, never for a held one)
-    const rec = await dbGet(`pstats/${pid}/b/sideways-v12/a`), sig = Object.values((await dbGet('swsig')) || {}).find(x => x && x.pid === pid);
+    //  board row a listing shows — pstats/{pid}/b/sideways-v13, written for a counted run, never for a held one)
+    const rec = await dbGet(`pstats/${pid}/b/sideways-v13/a`), sig = Object.values((await dbGet('swsig')) || {}).find(x => x && x.pid === pid);
     const chk = await until(() => host.evaluate("(document.querySelector('.sw-ec-chk') || {}).textContent || ''").catch(() => ''), held ? 20000 : 4000, 300);
     if (held) {
       const r = rows[0] && rows[0][1];
-      ok(rows.length === 1 && r.sg === 1 && r.so === 1 && r.bd === 'sideways-v12' && /^THE SCRIPT'S SIGNATURE/.test(r.why || ''), `${tag} HELD: ONE /admin row — ${r ? `${r.f} corners · AGREE ${Math.round(r.sa / 10)} % · WANT ${Math.round(r.sw / 10)} % · "${r.why}"` : 'none'}`);
-      ok(rec == null, `${tag} NOT on THE BOARD (its record on sideways-v12: ${rec})`);
+      ok(rows.length === 1 && r.sg === 1 && r.so === 1 && r.bd === 'sideways-v13' && /^THE SCRIPT'S SIGNATURE/.test(r.why || ''), `${tag} HELD: ONE /admin row — ${r ? `${r.f} corners · AGREE ${Math.round(r.sa / 10)} % · WANT ${Math.round(r.sw / 10)} % · "${r.why}"` : 'none'}`);
+      ok(rec == null, `${tag} NOT on THE BOARD (its record on sideways-v13: ${rec})`);
       ok(/BEING CHECKED/.test(chk || ''), `${tag} the end card says it: "${chk}"`);
     } else {
       ok(!rows.length, `${tag} never held (${v.corners} corners${sig ? ` · AGREE ${Math.round(sig.a / 10)} % · WANT ${Math.round(sig.w / 10)} %` : ' — under 40: not measured'})`);
-      ok(v.corners <= 0 || rec === v.corners, `${tag} COUNTED: on THE BOARD (its record on sideways-v12: ${rec})`);
+      ok(v.corners <= 0 || rec === v.corners, `${tag} COUNTED: on THE BOARD (its record on sideways-v13: ${rec})`);
       ok(!/BEING CHECKED/.test(chk || ''), `${tag} no BEING CHECKED on the end card`);
     }
     if (sig) note(`${tag} THE SIGNATURE (swsig/ — still logged): ${sig.c} corners · n ${sig.n} · AGREE ${sig.a} ‰ · WANT ${sig.w} ‰${sig.fl ? ' · FLAGGED' : ''}`);

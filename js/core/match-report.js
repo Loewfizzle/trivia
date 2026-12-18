@@ -560,7 +560,7 @@ export const swSigFields = r => (swSigHeld(r) ? { sg: 1, sa: Math.floor(num(r.sa
 export const HELD_KEEPS_WIN = Object.freeze(['sideways']);
 /** SIDEWAYS P6 — A FRESH BOARD: only a run on THE CURRENT rule set ranks (v7 — `sideways-v7`; the old `sideways-solo` is RETIRED). A run the judge
  *  replayed on an OLDER set (the row's `old` — api/_lib/sideways.js#serverRow: a phone still on the old deploy) keeps its XP + streak day, no board */
-export const SW_BOARD = 'sideways-v12';   // (THE LATE GAME — ONE FRESH BOARD: rule set v12's; `sideways-v11` RETIRED · 7B — ONE FRESH BOARD: rule set v11's; `sideways-v7` RETIRED)
+export const SW_BOARD = 'sideways-v13';   // (v13 — ONE FRESH BOARD: rule set v13's; `sideways-v12` RETIRED · THE LATE GAME — ONE FRESH BOARD: rule set v12's; `sideways-v11` RETIRED · 7B — ONE FRESH BOARD: rule set v11's; `sideways-v7` RETIRED)
 function sidewaysExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   if (r.bad) { out.rejected.push({ uid, board: SW_BOARD, v: r.bad }); return; }
@@ -621,7 +621,7 @@ const DAILY_RUN = Object.freeze({
   freefall: r => ({ v: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.values(FF_FEATS).includes(k)).join(' ') }),
   highrise: r => ({ v: towerScore(r.f, r.p, r.k), a: Math.floor(num(r.f)), ft: String(r.ft || '').split(' ').filter(k => Object.prototype.hasOwnProperty.call(HI_FEATS, k)).map(k => HI_FEATS[k]).join(' ') }),
   jaywalk: r => ({ v: Math.floor(num(r.l)), ft: String(r.f || '').split(' ').filter(k => JW_FEATS.includes(k)).join(' ') }),
-  sideways: r => ({ v: Math.floor(num(r.c)), ft: '' }),   // (THE SIDEWAYS DAILY A — js/games/sideways/daily.js#judgeTry `{ c, p }`: its CORNERS on sideways-v12)
+  sideways: r => ({ v: Math.floor(num(r.c)), ft: '' }),   // (THE SIDEWAYS DAILY A — js/games/sideways/daily.js#judgeTry `{ c, p }`: its CORNERS on sideways-v13)
 });
 export const DAILY_RUN_GAMES = Object.freeze(Object.keys(DAILY_RUN));
 export function dailyRun(gid, r, day = null) {

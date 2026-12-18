@@ -15,44 +15,14 @@ export const AHEAD = 640;
 export const START_AT = 48;
 /** THE CEILING (the site's rule for every endless game): a hidden 30:00 safety stop — nobody is near it */
 export const CEILING_TICKS = 30 * 60 * TICK_HZ;
-/** a run's log = its INPUT EVENTS, one whole number each: tick * 4 + the input from that tick on (never more than MAX_LOG: an event past
- *  it is not taken, live and replay alike). THE INPUT: 0 = let go · 2 = held, the LEFT half of the screen · 3 = held, the RIGHT half
- *  (1 is no input: it was "held, no side" while ONE THUMB existed — a log that carries it is refused).
- *  LOG V4 (P3A): THE STEERING IS TWO THUMBS, for good (the owner, Dec 4 — ONE THUMB / ROAD-AHEAD and the setting are gone: the run's
- *  hash no longer starts from a steering mode) and a run now carries its PERFECTS (judged by the step, folded into the result's hash).
- *  The version is in the hash from tick 0, so a V3 run is never mistaken for a V4 one. (V3 — P2B: both steering modes · V2 — P2A: the
- *  input events · V1 — P1: the bare ticks of the flips. Nothing was ever stored in any of them.) */
+/** a run's log = its INPUT EVENTS, one whole number each: tick * 4 + the input from that tick on (never more than MAX_LOG: an event past it is
+ *  not taken, live and replay alike). THE INPUT: 0 = let go · 2 = held, the LEFT half of the screen · 3 = held, the RIGHT half (1 — a hold with
+ *  no side — is refused). THE RULE SET's version (LOG_V) is in the run's hash from tick 0, so no run is ever mistaken for another set's; an old
+ *  set's run is judged by ITS OWN table (RULE_SETS below), paid, and ranks only while proof.js#RANKED names it. The sets, newest first (the whole
+ *  story of each: docs/sideways.md): v13 GOLD GEMS + SMART TRAFFIC (a fresh board `sideways-v13`) · v12 THE LATE GAME · v11 THE COP CHASE ·
+ *  v10 JUMPS · v9 THE CURVE KEEPS CLIMBING · v8 THE SEE LINE · v7 FAIR TRAFFIC · v6 TRAFFIC · v5 THE STRAIGHTEN REMOVED · v4 TWO THUMBS + PERFECT */
 export const MAX_LOG = 16384;
-/** LOG V5 (P4B — THE STRAIGHTEN REMOVED, the owner: "it felt like auto-steer — I steer with two thumbs"): released = the car keeps its
- *  heading (TUNE.assist 0). A NEW RULE SET: the version is in the hash from tick 0 (a V4 run is never mistaken for a V5 one); a V4 run is
- *  judged by ITS OWN table (RULE_SETS.v4 — the straighten on), never refused for being old. */
-/** LOG V6 (P4C — TRAFFIC + THE MEANER CURVE, the owner: "too easy with two thumbs — it's missing something"): slower cars in the lanes
- *  (traffic.js — f(seed, stage), part of the course; hitting one = OUT, the cause 'car') + a retuned STAGES table. A NEW RULE SET: the
- *  version is in the hash from tick 0; a V5 run is judged by ITS OWN table (RULE_SETS.v5 — P4B's stages, no traffic), never refused. */
-/** LOG V7 (P6 — FAIR TRAFFIC + THE MEANER CURVE II, the players: "too easy" · "semis spawn directly on top of me"): THE CLEAR STRETCH after
- *  a bridge is a DISTANCE from the stage's speed + THE REACTION RULE (traffic.js — `fair`) + a retuned STAGES table (bigger GEAR UPs, cars
- *  from stage 1). A NEW RULE SET: the version is in the hash from tick 0; a V6 run is judged by ITS OWN table (RULE_SETS.v6 — P4C's stages,
- *  the old traffic), never refused — but only v7 runs rank on THE BOARD (`sideways-v7` — a fresh board, P6). */
-/** LOG V8 (P6B — THE SEE LINE, Bill: "the spawn issue is still there"): v7's road + v7's pattern, but a car exists only once THE RUN'S OWN
- *  CAR has seen it come onto the road beyond THE SEE LINE (traffic.js#trafficSee — `line`) — measured from the player, never the pace. A NEW
- *  RULE SET (where cars may exist changed): the version is in the hash from tick 0; a v7 run is judged by ITS OWN table (RULE_SETS.v7) and
- *  STILL RANKS — v7 + v8 share `sideways-v7` (the difficulty is unchanged: the board is NOT reset — proof.js#RANKED) */
-/** LOG V9 (FIX A — THE CURVE KEEPS CLIMBING, the review's S1): v8's rules on a new STAGES table (stage 2 softer, every stage after 9 harder,
- *  21 rows). A NEW RULE SET: the version is in the hash from tick 0; a v8 / v7 run is judged by ITS OWN table (RULE_SETS.v8 / v7 — STAGES_V8),
- *  paid, NEVER RANKED any more (the owner, Dec 9: only v9 ranks — proof.js#RANKED; the board is NOT reset: one fresh board comes later) */
-/** LOG V10 (7A — JUMPS, the owner Dec 9): v9's road + its rules, with a JUMP on one straight of some stages from stage 3 (a ramp in ONE lane
- *  before a BROKEN GAP — JUMP below; course.js lays it, engine.js#jumpStep flies it). The jump's straight is longer than v9's would be and a
- *  jump stage's traffic starts after its landing, so the road is NOT v9's: a NEW RULE SET (the version in the hash from tick 0). A v9 run is
- *  judged by ITS OWN table (RULE_SETS.v9 — `jump` 0), paid, NEVER RANKED (the owner: v10 alone ranks until 7B's ONE fresh board) */
-/** LOG V11 (7B — THE COP CHASE, the owner Dec 9): v10's road + its rules + THE COP CHASE (CHASE below — traffic.js#chaseCop lights the cop,
- *  engine.js#chaseStep runs the chase). A chase can end a run (BUSTED — engine.js#WHY_COP 3): a NEW RULE SET (the version in the hash from
- *  tick 0). A v10 run is judged by ITS OWN table (RULE_SETS.v10 — `chase` 0), paid, NEVER RANKED; v11 opens ONE FRESH BOARD (the owner:
- *  "the rules are final for now" — lines.js#BOARD `sideways-v11`) */
-/** LOG V12 (THE LATE GAME, the players Dec 10 — "the difficulty stops increasing after 80 or so"): v11's stages 1 – 9 + a NEW late road
- *  (STAGES below — THE RAMP + BIG GEAR + NO CEILING) + THE LATE CHASE + THE SHAKE (CHASE's `late*` · `shk*` — `TUNE.late`). A NEW RULE SET (the
- *  version in the hash from tick 0). A v11 run is judged by ITS OWN table (RULE_SETS.v11 — STAGES_V11, `late` 0), paid, NEVER RANKED; v12
- *  opens ONE FRESH BOARD (lines.js#BOARD `sideways-v12`) */
-export const LOG_V = 12;
+export const LOG_V = 13;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -91,7 +61,7 @@ export const STAGES_V5 = Object.freeze([
   [11, 323, 53, 99, 33, 39, 11, 21, 59, 107, 36, 16],
   [11, 326, 54, 100, 33, 39, 11, 21, 58, 108, 37, 16],
 ].map(r => Object.freeze(r)));
-/** P4C — THE MEANER CURVE (v6): a faster start, bigger GEAR UP jumps, hairpins + S-bends sooner — and TRAFFIC from stage 2 (v6 judges by it — never changed) */
+/** v6's (P4C) */
 export const STAGES_V6 = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
   [7, 252, 32, 64, 25, 32, 26, 40, 72, 80, 0, 0, 0, 0, 0, 0],
@@ -104,10 +74,7 @@ export const STAGES_V6 = Object.freeze([
   [11, 324, 51, 92, 33, 39, 12, 24, 63, 107, 31, 13, 67, 5, 50, 30],
   [11, 326, 51, 92, 33, 39, 12, 24, 62, 108, 32, 13, 66, 5, 50, 30],
 ].map(r => Object.freeze(r)));
-/** P6 — THE MEANER CURVE II (v7): BIGGER GEAR UPs (a jump you feel), a few cars from STAGE 1 (the outer lanes), the middle lane + the pairs a
- *  stage sooner, hairpins + S-bends sooner (docs/sideways.md "THE MEANER CURVE II" — tuned with THE SIM). The corners WIDEN with the speed
- *  (the car's own circle grows: ≥ 1.15 × it — the sim's ace went off a 33 m hairpin at 37 m / s) and the bridges lengthen (≥ 3 s each);
- *  the deck (`w`) is v6's. v7 + v8 judge by it — never changed (FIX A: v9's table below is THE STAGES now) */
+/** v7 + v8's (P6) */
 export const STAGES_V8 = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
   [7, 252, 32, 64, 25, 32, 26, 41, 72, 80, 12, 0, 100, 0, 50, 10],
@@ -120,16 +87,7 @@ export const STAGES_V8 = Object.freeze([
   [11, 367, 51, 92, 38, 44, 12, 24, 63, 112, 35, 15, 68, 5, 50, 30],
   [11, 369, 51, 92, 38, 44, 12, 24, 62, 113, 36, 16, 68, 5, 50, 30],
 ].map(r => Object.freeze(r)));
-/** FIX A — THE CURVE KEEPS CLIMBING (v9 — the review's S1; the owner, Dec 9): v8's road stopped changing at stage 9 (≈ 2:40 — "a 142 is six
- *  stages past the last change": from stage 7 the odds of ending a stage were FLAT for every driver) and a first run died in stage 2 (its
- *  +4.0 m/s was the wall: 72 % of the first-timer bots that reached it ended there). v9: stage 2's GEAR UP +3.0 (the speeds re-converge on
- *  v8's by stage 9); then EVERY stage +0.3 m/s to 40.5 m/s at stage 21 (the bridge buffers' length: world.js BRIDGE_MAX — a bridge stays ≥ 3 s),
- *  the corners widening by THE OWN-CIRCLE RULE at 1.25 × the car's circle from stage 10 (at 1.15 × THE ACE went off 4 % of its runs on the
- *  40 m/s road — 0 of 300 at 1.25 ×), the traffic gap `tg` 68 → 55, the pairs 5 → 11 %, the semis 30 → 36 %, the tight links 36 → 48 %,
- *  the hairpins 16 → 22 %, the straights shorter, the deck 6.2 → 5.9 m half width — so the odds of ending a stage keep rising ~3 points a
- *  stage (THE SIM, the inside-line thumb from stage 10: 23 · 25 · 27 · 31 · 22 · 37 · 41 · 35 · 45 % for stages 10 – 18 — v8: ≈ 30 % flat)
- *  (docs/sideways.md "THE CURVE KEEPS CLIMBING (v9)" — tuned + proven with THE SIM). The last row is every stage after it. THE SEE LINE,
- *  THE GAP RULE + THE CLEAR STRETCH are v8's. v9 · v10 · v11 judge by it — never changed (THE LATE GAME: v12's table below is THE STAGES now) */
+/** v9 · v10 · v11's (FIX A — THE CURVE KEEPS CLIMBING) */
 export const STAGES_V11 = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
   [7, 252, 32, 64, 25, 32, 26, 41, 72, 80, 12, 0, 100, 0, 50, 10],
@@ -154,15 +112,10 @@ export const STAGES_V11 = Object.freeze([
   [12, 402, 51, 92, 44, 50, 12, 22, 59, 122, 47, 21, 56, 10, 50, 35],
   [12, 405, 51, 92, 44, 50, 12, 21, 59, 123, 48, 22, 55, 11, 50, 36],
 ].map(r => Object.freeze(r)));
-/** THE LATE GAME (v12 — the players, Dec 10: "the difficulty stops increasing after 80 or so" — v11 added only +0.3 m/s a stage after 9 and
- *  nothing after stage 21; docs/sideways.md "THE LATE GAME (v12)" — tuned with THE SIM): stages 1 – 9 = v11's, row for row (the learning curve
- *  is right). From stage 10 — THE RAMP: the traffic gap `tg` 66 → 42 by stage 15, the pairs 7 → 17 %, the semis 32 → 40 %, more S-bends +
- *  hairpins, the deck 6.0 m half width from stage 13 (the narrowest that keeps a PAIR's middle corridor — traffic.js#corridor: 5.9 m shuts it).
- *  BIG GEAR: no +0.3 every stage — a +1.0 m/s GEAR UP every 3rd stage past 9 (stages 12 · 15 · 18: ≈ 115 · 150 · 185 corners), the top speed
- *  v11's 40.5 m/s (stage 21 — the bridges, readability, 60 fps). NO CEILING: past stage 21 the traffic keeps tightening a little a stage to a
- *  floor (stage 27 — the last row, every stage after it). The corners keep THE OWN-CIRCLE RULE (1.25 × at the speed), every bridge ≥ 3 s and
- *  v11's lengths (THE WORLD's bridge templates read this table). THE SEE LINE · THE GAP RULE · THE CLEAR STRETCH are v8's: always an open lane */
-export const STAGES = Object.freeze([
+/** v12 + v13's (THE LATE GAME — docs/sideways.md "THE LATE GAME (v12)"): stages 1 – 9 = v11's; from 10 THE RAMP (the traffic tightens, more pairs
+ *  + semis + S-bends + hairpins, the deck 6.0 m from 13 — a pair's corridor), BIG GEAR (+1.0 m/s every 3rd stage past 9 to 40.5 m/s), NO CEILING
+ *  (a floor at the last row, every stage after it) */
+export const STAGES_V12 = Object.freeze([
   // n  spd  a0   a1  r0  r1  s0  s1   w    b   t   h   tg  tp  tf  tt
   ...STAGES_V11.slice(0, 9),
   [11, 369, 51, 92, 40, 46, 12, 24, 62, 113, 42, 19, 56, 8, 50, 33],
@@ -183,6 +136,8 @@ export const STAGES = Object.freeze([
   [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 24, 26, 50, 49],
   [12, 405, 51, 92, 44, 50, 12, 21, 60, 123, 60, 36, 24, 26, 50, 50],
 ].map(r => Object.freeze(r)));
+/** v13 — GOLD GEMS + SMART TRAFFIC: v12's road, row for row (THE SIM: the gems' score + the smart traffic's teeth land a great run where v12's did) */
+export const STAGES = STAGES_V12;
 export const COL = Object.freeze({ n: 0, spd: 1, a0: 2, a1: 3, r0: 4, r1: 5, s0: 6, s1: 7, w: 8, b: 9, t: 10, h: 11, tg: 12, tp: 13, tf: 14, tt: 15 });
 /** A FAST START (P2B): the run's first EASY corners are GENTLE (EASY_A degrees) — with the opening straight ≈ 5 s of gentle road, then real corners */
 export const EASY = 2;
@@ -267,6 +222,10 @@ export const TUNE = Object.freeze({
   /** THE LATE GAME (1 — v12; 0 = v11 and older): THE LATE CHASE (from CHASE.lateFrom a chase on jump stages too, the cop closing a little faster
    *  a stage) + THE SHAKE (a near miss in a chase may WRECK him — CHASE's `shk*`; engine.js#shakeStep) */
   late: 1,
+  /** v13 — GOLD GEMS (1; 0 = v12 and older): the course lays a gem every few corners (GEM below), the step grabs it: +1 CORNER */
+  gem: 1,
+  /** v13 — SMART TRAFFIC (1; 0 = v12 and older): a car may SIGNAL + CHANGE LANE, a SEMI may light its CAUTION lights + BRAKE (SMART below) */
+  smart: 1,
   /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
   stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
@@ -276,14 +235,15 @@ export const TUNE = Object.freeze({
  *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
  *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
  *  numbers only, as engine.js#tuneOf would) */
-const V11 = Object.freeze({ ...TUNE, stages: STAGES_V11, late: 0, v: 11 });
+const V12 = Object.freeze({ ...TUNE, stages: STAGES_V12, gem: 0, smart: 0, v: 12 });
+const V11 = Object.freeze({ ...V12, stages: STAGES_V11, late: 0, v: 11 });
 const V10 = Object.freeze({ ...V11, chase: 0, v: 10 });
 const V9 = Object.freeze({ ...V10, jump: 0, v: 9 });
 const V8 = Object.freeze({ ...V9, stages: STAGES_V8, thumb: 0, v: 8 });
 const V7 = Object.freeze({ ...V8, line: 0, anchor: 0, v: 7 });
 const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v12: TUNE, v11: V11, v10: V10, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+export const RULE_SETS = Object.freeze({ v13: TUNE, v12: V12, v11: V11, v10: V10, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 /**
  * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.
@@ -411,3 +371,36 @@ export const CHASE = Object.freeze({ from: 2, pct: 100, c0: 2, c1: 7, hairCm: 60
   lateFrom: 9, lateQ: 2, lateK: 5, lateG: 20, shk0: 15, shk1: 75 });
 /** 7B — the kinds a CHASE COP may be laid as (a bit mask of tuning.js#KINDS: 1 SUV · 2 sports car · 8 THE COP CAR — never the van (its box is
  *  longer than the cop model) or the semi) */
+
+/**
+ * v13 — GOLD GEMS (`TUNE.gem`; docs/sideways.md "v13 — GOLD GEMS + SMART TRAFFIC"; the owner's brief: docs/games/plan.md). FIXED on the road,
+ * a corner apart now and then (never a pattern you can count): the course lays them as it draws a corner (course.js#gemCorner — their own dice,
+ * f(seed): never the road's or the traffic's). Driving THROUGH one = +1 CORNER (the score is ONE number — engine.js#gemStep); passing it by costs
+ * nothing. Always on a slightly risky line:
+ *   THE INSIDE  at the corner's middle sample, `inPct` % of the half width toward its INSIDE (the tight line)
+ *   THE SQUEEZE beside a traffic car's PASS POINT (where a car on the stage's pace passes it — traffic.js#gemBeside, a pattern number) in the
+ *               lane next to it, `nearCm` toward it: grab it = a near miss
+ *   every0 … every1  corners from one gem to the next (seeded) · start  the run's first gem waits this many corners (+ its dice) ·
+ *   tpct  a gem whose corner has a car's pass point in reach is THE SQUEEZE this percent of the time · winCm  … the reach: from this far before
+ *   the corner's first sample to its last · rCm  a grab: your centre within your box's half width + this of the gem's line as you cross it
+ */
+export const GEM = Object.freeze({ every0: 5, every1: 9, start: 3, inPct: 55, nearCm: 50, tpct: 55, winCm: 6000, rCm: 35 });
+/** the gems the course keeps (a ring — a few lie ahead at most: one every ~7 corners) */
+export const GEMS = 32;
+
+/**
+ * v13 — SMART TRAFFIC (`TUNE.smart`; docs/sideways.md "v13 — GOLD GEMS + SMART TRAFFIC"). Two behaviours, decided ON THE PATTERN when a stage is
+ * laid (traffic.js#trafficStage — their own dice, f(seed, stage): the pattern itself is v12's) and STARTED BY THE RUN'S OWN CAR (as THE SEE LINE —
+ * traffic.js#trafficSee): when your NOSE comes within the stage's trigger distance of the car's REAR (`warn` + the move's ticks of closing +
+ * `marginCm`, never past where the car is WHOLE on the picture — its centre ≤ CAR_FAR's 56 m from yours) it SIGNALS; `warn` ticks later it moves.
+ *   THE LANE CHANGE  a single car (never a semi, never in a pair) signals (its blinker) then slides ONE lane over in `move` ticks (eased)
+ *   THE BRAKE        a semi lights its CAUTION lights, then brakes: its speed falls `brakePct` % over `brakeT` ticks and holds there until it
+ *                    has dropped `brakeCm` behind the pattern (then it rolls on at the stage's speed — long behind you)
+ * THE FAIRNESS RULES (the generator never lays a move that breaks one): ≥ `warn` ticks (1 s) of readable warning before any move · a move is
+ * checked against THE GAP RULE as it would stand DURING the move (the car across both lanes) and AFTER it, with the gaps the pattern really
+ * has (its die) — never into / never closing the only open lane, never two moved cars running · a brake only where the gap behind the semi
+ * holds `brakeCm` more · never a car THE SEE LINE kept off · every car the engine can hit stays drawn (carsee.js reads the same numbers).
+ *   from  the ROAD's stage (0-based — 3 = stage 4) the behaviours start on · lc0 lcK lcMax  a single car's lane change chance (%) at `from`,
+ *   + per stage, its most · br0 brK brMax  a semi's brake chance (%) the same way
+ */
+export const SMART = Object.freeze({ from: 3, lc0: 8, lcK: 3, lcMax: 32, br0: 12, brK: 4, brMax: 44, warn: 60, move: 48, marginCm: 1000, brakePct: 36, brakeT: 60, brakeCm: 1400 });

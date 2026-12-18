@@ -1,16 +1,8 @@
-// SIDEWAYS — THE TRAFFIC ON SCREEN (P4C — docs/sideways.md "TRAFFIC"): the cars the course carries (traffic.js), drawn. P4C's ADD-ON (the
-// owner: "the truck with the trailer + the cop cars look the best in JAYWALK"): JAYWALK's KENNEY CAR KIT (assets/jaywalk/variety/ — CC0,
-// already credited): THE STARS = semi.glb (cab + trailer) + police.glb (THE COP CAR: a red / blue light bar flashing on its roof by night)
-// · the fill = suv.glb · sports.glb · delivery.glb — each kind ONE InstancedMesh (5 draw calls, + 1 for the lamps by night), its geometry fitted ONCE to the box the rules use (tuning.js#KINDS — the
-// drawn car a little bigger than its box: a squeeze that looks clean is clean). A frame writes the matrices of the cars in view + their
-// fade (no allocation, ranged uploads); the programs compile behind the opening (prime). SOLID + its own kinds + smaller than yours —
-// never confused with a ghost (see-through, your own car, your paints).
-//   NIGHT  each car LIT: two headlight flares + a beam on the deck ahead + two red tail lamps (additive quads — no real light)
-//   DAY    the fill in pastel paints (a few a kind, from the car's id: the same on every phone) — the cop car + the semi in their own
-//          colours (the bar painted, unlit); no shadow (the brief's "only if free": they were not)
-//   FADE   a car comes onto the road past its stage's bridge + leaves before the next (traffic.js): it fades in / out there — a screen-door
-//          dither (an opaque car never sorts)
-//   THE HIT  the car you hit jolts (a shove away from you + a twist, easing out)
+// SIDEWAYS — THE TRAFFIC ON SCREEN (docs/sideways.md "TRAFFIC"): the cars the course carries (traffic.js), drawn where carsee.js says —
+// JAYWALK's KENNEY CAR KIT (assets/jaywalk/variety/, CC0): THE SEMI + THE COP CAR the stars, SUV · sports · delivery the fill; each kind ONE
+// InstancedMesh fitted ONCE to its rules box (a squeeze that looks clean is clean) + ONE instanced additive quad mesh for every lamp: NIGHT's
+// head + tail flares + beams, the cop's light bar, THE STORM's spray, v13's SIGNALS (both looks). DAY: pastel paints. THE HIT: a jolt.
+// Zero garbage (ranged uploads); the programs compile behind the opening (prime). Never confused with a ghost (see-through, your paints).
 //   loadTraffic() · boxTraffic() · createTraffic(scene) → { frame(C, D, night), prime(on), info(), dispose() }
 import * as THREE from 'three';
 import { parseGlb } from '../jaywalk/models.js';
@@ -38,7 +30,7 @@ export { CH_N };
 /** the DRAWN car = its box + this much a side (m) / an end (m) — tuning.js#KINDS is the box, a touch inside the model */
 const PAD_W = 0.1, PAD_L = 0.15;
 /** the lamps a car (PER_KIND — how many of a kind at once — + WHICH cars, where, how solid: carsee.js, THE INVISIBLE CAR HOTFIX) */
-const LAMPS_PER = 8, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER ZONES: + a car's tire spray in THE STORM · + your own car's)
+const LAMPS_PER = 16, LAMP_MAX = PER_KIND * 5 * LAMPS_PER + 1;   // (THE WEATHER ZONES: + a car's tire spray in THE STORM · + your own car's)
 /** THE FADE: over the first metres past the bridge a car comes onto, the last before its exit. P6B — v8 (THE SEE LINE, `T.line`): NO fade
  *  past the bridge — a car is on this run's road only once it came on beyond THE SEE LINE (72 m from your nose), so it is never drawn near you
  *  on its first frame: it comes in with the FAR FADE alone, out at the far end of the road (the dithered see-through car near you is gone) */
@@ -61,6 +53,11 @@ export const FLARE = Object.freeze({ head: 3.1, tail: 2.75, beamAt: 4.9, beamW: 
 export const SPRAY = Object.freeze({ len: 13, w: 2.0, k: [0.85, 1.0], own: 1.1 });
 export const FOG_LAMP = Object.freeze({ bloom: 0.85, halo: 2.2, day: 0.8 });
 const SPRAYC = new THREE.Color(0.66, 0.76, 0.94);
+/** v13 — SMART TRAFFIC's SIGNALS (BOTH looks — carsee.js's row [8]): THE BLINKER (amber, the turning side's front + rear corners, `hz` soft blinks a
+ *  second) · THE SEMI's CAUTION (its four corners blinking together + two amber beacons on the cab's roof, in turn) · its BRAKE LIGHTS (big red
+ *  flares at the tail + a red pool behind it by night). Soft quads (THE SOFT LIGHTS); by day `day` × brighter; reduced motion: steady */
+export const SIG = Object.freeze({ hz: 1.6, size: 5.4, base: 0.12, k: 1.6, day: 2.6, beacon: 4.6, brake: 6, brakeK: 1.4 });
+const AMBER = new THREE.Color(1, 0.58, 0.06), BRAKE = new THREE.Color(1, 0.06, 0.04);
 
 /** a geometry fitted to a kind's box: centred, on the ground, its nose +Z (JAYWALK's models' own), `w` × `l` metres */
 function fit(g, k) {
@@ -182,6 +179,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
   let drwN = 0;
   const N = new Float64Array(5);   // [0] cars drawn · [1] lamps drawn · [2] frames · [3] cars NEAR your car (−12 … +40 m: on a phone's screen)
   let primeOn = false;
+  const BRK = new Int32Array(ROWS_MAX + 4 * 32);   // (v13 — the brakes heard: a car id's latest signal tick + 1)
 
   /** a lamp quad: centre (x, y, z three's), its heading θ (three's rotation.y), its size along (len) × across (wid), colour + kind */
   function lamp(i, x, y, z, th, wid, len, c, a) {
@@ -189,7 +187,9 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     const o = i * 4; aL.array[o] = c.r; aL.array[o + 1] = c.g; aL.array[o + 2] = c.b; aL.array[o + 3] = a;
   }
 
-  return {
+  const api = {
+    /** v13 — the view's hand for SMART TRAFFIC's AIR BRAKE (fx.brake) */
+    onBrake: null,
     /**
      * ONE FRAME: the course `C`, the drawn record `D` (its fractional tick `ft` — the world's clock for the cars —, your car's sample, the
      * car you hit + when), the look. Writes the instances; nothing allocated.
@@ -208,6 +208,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
         HIT[0] = D[X.hid]; HIT[1] = (ft - D[X.otick]) / 60; HIT[2] = D[X.side];
         // THE COP CAR's bar: red, then blue — a soft pulse each (u: 0 … 2 over a second)
         const u = (D[X.t] * BAR_HZ) % 2, kR = reduced ? 0.6 : u < 1 ? Math.sin(Math.PI * u) : 0, kB = reduced ? 0.6 : u >= 1 ? Math.sin(Math.PI * (u - 1)) : 0;
+        const ub = (D[X.t] * SIG.hz) % 1, kb = reduced ? 0.75 : ub < 0.55 ? Math.sin(Math.PI * ub / 0.55) : 0, sdk = night ? 1 : SIG.day;   // (v13 — the blinkers' beat)
         // THE INVISIBLE CAR HOTFIX: WHICH cars, where, how solid = carsee.js (every car the engine can hit: drawn, whole, where it is)
         const np = pickCars(C, ft, D[X.idx] * DS, CH, HIT, PK);
         for (let r = 0; r < np; r++) {
@@ -239,6 +240,31 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
               const bf = lp.zf * BAR.fwd;
               lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, BAR.size * fs, BAR.size * fs, RED, Math.min(LAMP.flare, (BAR.base + BAR.k * kR) * k1));
               lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, BAR.size * fs, BAR.size * fs, BLUE, Math.min(LAMP.flare, (BAR.base + BAR.k * kB) * k1));
+            }
+          }
+          const sg = PK[o + 8];
+          // (v13 — a semi STARTS to brake, near enough to hear: the event — once a brake: its signal tick, kept by the car's id)
+          if (sg === 3 && BRK[id] !== C.tbt[id] + 1) { BRK[id] = C.tbt[id] + 1; if (rel > -6 && rel < 90 && api.onBrake) api.onBrake(); }
+          if (sg !== 0 && fd > 0.05 && nl + 8 <= LAMP_MAX) {
+            // v13 — THE SIGNAL (both looks): sd +1 = the car's LEFT here (cars.js's own axes) — the blinker's side is the row's −sg
+            const lp = LP[kind], fx = Math.sin(th), fz = Math.cos(th), rx = fz, rz = -fx, ks = fd * sdk, z0 = lp.zf * 0.94, z1 = lp.zr * 0.96, sz = SIG.size * fs;
+            const kk = Math.min(LAMP.flare, (SIG.base + SIG.k * kb) * ks);
+            for (let sd = -1; sd <= 1; sd += 2) {
+              if (sg < 2 && sd !== -sg) continue;
+              const ax = rx * sd * lp.hx * 1.2, az = rz * sd * lp.hx * 1.2;
+              lamp(nl++, x + ax + fx * z0, lp.hy, -y + az + fz * z0, th, sz, sz, AMBER, kk);
+              lamp(nl++, x + ax + fx * z1, lp.hy, -y + az + fz * z1, th, sz, sz, AMBER, kk);
+              if (sg < 2) lamp(nl++, x + ax * 1.08, lp.hy, -y + az * 1.08, th, sz * 0.8, sz * 0.8, AMBER, kk);   // (+ the side repeater: three amber beats along the turning side)
+            }
+            if (sg >= 2) {
+              // the cab's two beacons (in turn — red / blue's beat) · braking: the big red flares at the tail + the pool behind it
+              const bx = rx * lp.w * 0.3, bz = rz * lp.w * 0.3, bf = lp.zf * 0.82, bs = SIG.beacon * fs;
+              lamp(nl++, x - bx + fx * bf, lp.top, -y - bz + fz * bf, th, bs, bs, AMBER, Math.min(LAMP.flare, (SIG.base + SIG.k * kR) * ks));
+              lamp(nl++, x + bx + fx * bf, lp.top, -y + bz + fz * bf, th, bs, bs, AMBER, Math.min(LAMP.flare, (SIG.base + SIG.k * kB) * ks));
+              if (sg === 3) {
+                for (let sd = -1; sd <= 1; sd += 2) lamp(nl++, x + rx * sd * lp.hx + fx * z1, lp.hy, -y + rz * sd * lp.hx + fz * z1, th, SIG.brake * fs, SIG.brake * fs, BRAKE, Math.min(LAMP.flare, SIG.brakeK * ks));
+                if (night) lamp(nl++, x + fx * (z1 - 3), 0.06, -y + fz * (z1 - 3), th, lp.w * 2.2, 7, BRAKE, LAMP.pool + Math.min(LAMP.top, 0.7 * ks));
+              }
             }
           }
         }
@@ -305,4 +331,5 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
     meshes, lamps,
     dispose() { for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); } lampG.dispose(); lamps.material.dispose(); },
   };
+  return api;
 }

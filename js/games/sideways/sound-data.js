@@ -3,7 +3,7 @@
 // loop PADDED either side: any window of that length is the seamless loop) · `hit` (unused since P4A) ·
 // `loud` the K-weighted level of its loudest 100 ms (dB) · `phone` the same through a phone's speaker (nothing under ≈ 350 Hz) · `peak` (dB).
 export const SOUND_REV = 1;
-export const SOUND_KB = 460;
+export const SOUND_KB = 504;
 export const SOUND_DATA = Object.freeze({
   'engine-loop': Object.freeze({"s": 3.768, "loud": -9.0, "phone": -18.1, "peak": -1.0, "loop": 3.367959, "at": 0.15}),
   'screech-loop': Object.freeze({"s": 2.8193, "loud": -8.4, "phone": -8.4, "peak": -1.9, "loop": 2.419252, "at": 0.15}),
@@ -34,5 +34,9 @@ export const SOUND_DATA = Object.freeze({
   'siren-fade': Object.freeze({"s": 2.0, "loud": -13.2, "phone": -13.2, "peak": -9.1}),
   'cop-wreck': Object.freeze({"s": 1.6, "loud": -10.5, "phone": -12.7, "peak": -4.1}),
   'cop-wreck-b': Object.freeze({"s": 1.5, "loud": -10.5, "phone": -11.3, "peak": -5.1}),
+  'gem-pickup': Object.freeze({"s": 0.78, "loud": -13.0, "phone": -13.5, "peak": -6.8}),
+  'gem-pickup-b': Object.freeze({"s": 0.78, "loud": -13.0, "phone": -14.8, "peak": -4.9}),
+  'air-brake': Object.freeze({"s": 0.72, "loud": -14.0, "phone": -14.8, "peak": -4.2}),
+  'air-brake-b': Object.freeze({"s": 1.25, "loud": -14.0, "phone": -14.7, "peak": -6.4}),
   'horn-truck': Object.freeze({"s": 0.62, "loud": -12.5, "phone": -12.7, "peak": -4.5}),
 });

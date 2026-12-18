@@ -6,7 +6,7 @@
 //   THE SKILLS  the same eyes, a human's hands: a bot decides for `lag` ticks from now (it anticipates, as a player does) and its thumb
 //               lands up to ± `noise` ticks off (seeded — two dice: mostly near, sometimes far).
 //   createBot(skill, seed) → { held(R) } · playBot(skill, seed, T, maxTicks) → the run's result + log · SKILLS
-import { step, copyCar, createCar, createRun, resetRun, tick, resultOf, logOf, ST_RUN, jumpNear } from './engine.js';
+import { step, copyCar, createCar, createRun, resetRun, tick, resultOf, logOf, ST_RUN, jumpNear, gemNear } from './engine.js';
 import { MASK } from './course.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { trafficNear } from './traffic.js';
@@ -59,6 +59,9 @@ const PLAN_ACE = 64, PLAN_LITE = 2, PLAN_LITE_EVERY = 12, PLAN_T = 150, PLAN_SEG
 /** v12 — THE ACE (the never-impossible proof's driver) in a chase: the best driver goes for a PERFECT (it pushes the cop back) — a chain's
  *  PERFECTs are worth this much of the edge's 1,000 (a safe line still wins over a risky one) */
 const ACE_PF = 250;
+/** v13 — GOLD GEMS: a human's hands go for a gem (THE ACE never — it is THE SIGNATURE's measure, and the never-impossible proof drives safe):
+ *  a chain that grabs one is worth this much of the edge's 1,000; the plan looks when a gem is within GEM_AHEAD up the road */
+const GEM_W = 400, GEM_AHEAD = 60 * FP;
 const PS = createCar(), AIR_WANT = 2 * FP, JUMP_AHEAD = 90 * FP, SHAKE_NEAR = Math.floor(TRAFFIC.nearCm * FP / 100);
 /** the plan from car K → the index of the LINE to drive now (`dice`: the bot's plan dice — mem.d) */
 function plan(K, C, since, gap, mem) {
@@ -83,7 +86,7 @@ function plan(K, C, since, gap, mem) {
         if (shake) { if (PS.nm > nm0 && !bonus) bonus = 300 + Math.floor((SHAKE_NEAR - (PS.nma < SHAKE_NEAR ? PS.nma : SHAKE_NEAR)) * 500 / SHAKE_NEAR); }   // (v12 — THE SHAKER: in a chase, a close pass is the point)
         else if (PS.air < AIR_WANT) { const q = 1000 - Math.floor(PS.air * 300 / AIR_WANT); if (q > peak) peak = q; }
       }
-      const sc = PS.st === ST_RUN ? 1000000 - peak + bonus + (mem.ace && K.ch === 1 ? (PS.pf - K.pf) * ACE_PF : 0) : PS.t - K.t;
+      const sc = PS.st === ST_RUN ? 1000000 - peak + bonus + (mem.ace && K.ch === 1 ? (PS.pf - K.pf) * ACE_PF : 0) + (mem.gem ? (PS.gm - K.gm) * GEM_W : 0) : PS.t - K.t;
       if (sc > best) { best = sc; pick = f; }
     }
   }
@@ -96,7 +99,7 @@ const S = createCar();
  *  `since` = ticks since the thumb last changed; the drivers it imagines keep the same `gap` */
 function best(K, C, since, gap, mem) {
   // (7A — a JUMP near: the same LINE PLAN — a line that misses the ramp ends OUT, so the plan finds the ramp's lane; K.jf: in the air nothing is steered)
-  if (mem && ((C.T.traffic && trafficNear(C, K.al, K.t, C.pg[K.idx & MASK], NEAR_BACK, NEAR_AHEAD)) || (C.T.jump && jumpNear(C, K.al, JUMP_AHEAD)))) {
+  if (mem && ((C.T.traffic && trafficNear(C, K.al, K.t, C.pg[K.idx & MASK], NEAR_BACK, NEAR_AHEAD)) || (C.T.jump && jumpNear(C, K.al, JUMP_AHEAD)) || (mem.gem && C.T.gem && gemNear(C, K, GEM_AHEAD)))) {
     if (K.t >= mem.at || mem.at - K.t > PLAN_SEG) { mem.line = plan(K, C, since, gap, mem); mem.at = K.t + mem.every; }
     return since < gap ? K.inp : simple(K, C, (mem.ls || LINES)[mem.line]);
   }
@@ -131,7 +134,7 @@ const P = createCar();
 export function createBot(skill = 'ace', seed = 1, { lite = false } = {}) {
   const sk = typeof skill === 'string' ? SKILLS[skill] : skill;
   let rng = seedRng((seed >>> 0) ^ 0x5bd1e995), due = -1, dueInp = IN_NONE, since = 1000;
-  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491), n: lite ? PLAN_LITE : sk.lag === 0 ? PLAN_ACE : PLAN_N, every: lite ? PLAN_LITE_EVERY : PLAN_EVERY, shake: sk.shake | 0, ace: sk.lag === 0 ? 1 : 0 };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
+  const mem = { line: 2, at: 0, d: seedRng((seed >>> 0) ^ 0x2545f491), n: lite ? PLAN_LITE : sk.lag === 0 ? PLAN_ACE : PLAN_N, every: lite ? PLAN_LITE_EVERY : PLAN_EVERY, shake: sk.shake | 0, ace: sk.lag === 0 ? 1 : 0, gem: sk.lag === 0 ? 0 : 1 };   // (P4C — THE LINE PLAN's: the line it drives, the tick it plans again, its dice)
   return {
     /** THE INPUT for the run's NEXT tick (0 · 2 left · 3 right) */
     held(R) {

@@ -50,7 +50,7 @@ function jrOf(K, C) {
 /** … the drawn record's jump fields from a car (the run's, a watched rival's, the share card's) */
 function jumpD(D, K, C, a) { D[DRAWN.ju] = juOf(K, a); D[DRAWN.jr] = jrOf(K, C); D[DRAWN.jn] = K.jn; D[DRAWN.jt] = K.jt; D[DRAWN.jl] = K.jl; D[DRAWN.why] = K.why; chaseD(D, K); }
 /** 7B — THE COP CHASE in the drawn record (the view's chaser, the fire's events, the sound's siren, the HUD's glow) */
-function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; D[DRAWN.cwn] = K.cwn; D[DRAWN.cwid] = K.cwid; D[DRAWN.cwt] = K.cwt; }
+function chaseD(D, K) { D[DRAWN.ch] = K.ch; D[DRAWN.cg] = K.cg; D[DRAWN.cid] = K.cid; D[DRAWN.ct0] = K.ct0; D[DRAWN.cte] = K.cte; D[DRAWN.ces] = K.ces; D[DRAWN.chn] = K.chn; D[DRAWN.cwn] = K.cwn; D[DRAWN.cwid] = K.cwid; D[DRAWN.cwt] = K.cwt; D[DRAWN.gm] = K.gm; D[DRAWN.gg] = K.gg; }
 import { CRASH, crashScale } from './fx.js';
 import { musicFor, HEARD, gearTake, gearVol } from './sounds.js';
 import { uploadMeter, uploadLine } from './ranges.js';
@@ -111,7 +111,7 @@ export function createStage(root, o = {}) {
   const pinSoft = LAB && /^[0-2]$/.test(q.get('soft') || '') ? Number(q.get('soft')) : -1, GPU_OLD = LAB && q.get('gpu') === 'p3a', ROAD = q.get('road') === 'whole' || q.get('road') === 'static' ? q.get('road') : '';
   const GEAR = gearTake(q.get('gear')), CRASH_B = LAB && q.get('crash') === 'b', LAND_B = !CLOCKED && q.get('landing') === 'b';
   // (7B — THE COP CHASE's takes, the lab + the test page: `?whoop=b` the whoop's backup · `?sirenfade=1` the siren's fade at the bridge — the owner by ear)
-  const WHOOP_B = !CLOCKED && q.get('whoop') === 'b', SIREN_FADE = !CLOCKED && q.get('sirenfade') === '1', WRECK_B = !CLOCKED && q.get('wreck') === 'b';   // (v12 — `?wreck=b`: THE WRECK's backup take)   // (7A — `?landing=b`: the touchdown's backup take — the lab + the test page)
+  const WHOOP_B = !CLOCKED && q.get('whoop') === 'b', SIREN_FADE = !CLOCKED && q.get('sirenfade') === '1', WRECK_B = !CLOCKED && q.get('wreck') === 'b', GEM_B = !CLOCKED && q.get('gem') === 'b';   // (v13 — `?gem=b`: THE GEM's backup chime)   // (v12 — `?wreck=b`: THE WRECK's backup take)   // (7A — `?landing=b`: the touchdown's backup take — the lab + the test page)
   // P4B — `?gearvol=` (the lab + the test page): GEAR UP's level by ear, a dB offset (−12 … +12) on the whole moment
   const GEAR_DB = q.get('gearvol') != null && Number.isFinite(Number(q.get('gearvol'))) ? Math.max(-12, Math.min(12, Number(q.get('gearvol')))) : 0, GEAR_GAIN = gearVol(GEAR_DB);
   const FPS = q.get('fps') === '2' ? 2 : q.get('fps') === '1' ? 1 : 0, BRK = FPS === 2, HUD0 = off('hud');
@@ -857,7 +857,7 @@ export function createStage(root, o = {}) {
   /** THE GL HUD's sources: the page's own (hidden) elements — a rebuilt HUD bakes from them again, never from a canvas it emptied */
   const hudSrc = () => ({ root: stage, num: numEl, cap: capEl, pf: pfEl, tally: tallyEl, gear: gearEl, split: splitEl, clock: clockEl, tag: tagEl, mark: markEl, streak: streakEl, calls: callEls, jump: jumpEl, esc: escEl, dist: distEls });
   /** the car's sounds on the view's EVENT BUS (a rebuilt view has a new bus: the sounds are hung on it again) */
-  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, sirenFade: SIREN_FADE, rainB: RAIN_B, thunderB: THUNDER_B, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
+  const makeSound = () => SF.createSound({ fx: view.fx, D: DRAWN, gear: GEAR, crashB: CRASH_B, landB: LAND_B, whoopB: WHOOP_B, wreckB: WRECK_B, gemB: GEM_B, sirenFade: SIREN_FADE, rainB: RAIN_B, thunderB: THUNDER_B, gearGain: GEAR_GAIN, music: DM ? DM.hands : { duck: MU.duckMusic, level: MU.musicDuckLevel, tone: MU.filterMusic } });   // (P5B: the game's own music has its own hands)
   const onLost = e => { e.preventDefault(); if (!lost) losses++; lost = true; if (!lostT && !rebuilding) lostT = setTimeout(rebuild, 1500); };
   const onBack = () => { clearTimeout(lostT); lostT = 0; rebuild(); };
   const watchGL = c => { c.addEventListener('webglcontextlost', onLost); c.addEventListener('webglcontextrestored', onBack); };

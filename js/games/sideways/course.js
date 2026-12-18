@@ -17,11 +17,13 @@
 //   pj      7A — THE JUMP: 1 = this sample is the RAMP's (its lane: the jump's) · 2 = THE BROKEN GAP (the whole deck) · 0 = road
 //   pt      THE CHEVRONS (P2B): a sign stands on the OUTSIDE of the corner at this sample — ±1 a sharp corner · ±2 a hairpin (the sign = the
 //           way the corner bends: + right, − left); 0 = none
+// v13 — GOLD GEMS (GEM in tuning.js): a ring of the gems laid so far (`gN`): gA where (FP along) · gL across (FP from the centre line) · gT its
+//   kind (1 THE INSIDE · 2 THE SQUEEZE) — laid as a corner begins (gemCorner — their own dice, never the road's: v13's road IS v12's)
 import { hashString } from '../../core/rng.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
-import { trafficState, trafficReset, trafficStage, trafficExit } from './traffic.js';
-import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, COL, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, BACK, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, TUNE, JUMP, TRAFFIC } from './tuning.js';
+import { trafficState, trafficReset, trafficStage, trafficExit, gemBeside } from './traffic.js';
+import { FP, DS, PER_M, RING, AHEAD, START_AT, DEG, RAD, TICK_HZ, COL, GEAR_AT, RETURN_MIN, EASY, EASY_A, TIGHT, BACK, HAIR, BIG, SHARP, SIGN_FROM, SIGN_EVERY, TUNE, JUMP, TRAFFIC, GEM, GEMS } from './tuning.js';
 
 export const MASK = RING - 1;
 const HALF = 1 << (SIN_SHIFT - 1);
@@ -59,6 +61,7 @@ export function createCourse() {
     jK: new Int32Array(4).fill(-1), jL: new Int32Array(4), jN: new Int8Array(4), jW: new Int32Array(4), jS: new Int32Array(4), jE: new Int32Array(4),
     jk: 0, jln: 0, cno: 0, ba: 0, jdone: 0, jumps: 0,
     jP: new Int32Array(4).fill(-1),   // (7B — per SLOT: the stage whose jump was PLANNED at its start (−1 none) — a planned jump stage never has a cop chase)
+    gA: new Int32Array(GEMS), gL: new Int32Array(GEMS), gT: new Int8Array(GEMS), gN: 0, gc: 0, grng: 1,   // (v13 — GOLD GEMS: the ring · laid so far · corners to the next · their dice)
     ...trafficState(),          // P4C — TRAFFIC (traffic.js): its slots + cars, THE PACE CLOCK (`pace` — 1 / 4096 ticks), a pattern to lay (`tpend`)
   };
 }
@@ -158,7 +161,7 @@ function jumpStage(C) {
 function emit(C) {
   const T = C.T;
   if (C.left === 0) {
-    if (C.step === 0 && C.cn > 0) { C.left = C.cn; C.step = C.cstep; C.cn = 0; C.cj = 0; }   // the straight is done: its corner
+    if (C.step === 0 && C.cn > 0) { if (T.gem) gemCorner(C, C.cn, C.side); C.left = C.cn; C.step = C.cstep; C.cn = 0; C.cj = 0; }   // the straight is done: its corner (v13: a gem may lie on it)
     else {
       // the corner is done: the next straight — or, after a stage's last corner, THE BRIDGE (then the next stage's first straight)
       C.done++; C.cleft--;
@@ -209,6 +212,21 @@ function emit(C) {
   C.n++; C.left--;
 }
 
+/** v13 — GOLD GEMS: the corner beginning at sample C.n (`cn` samples, bending to `side`) — the gem countdown's turn? THE SQUEEZE (GEM.tpct %,
+ *  when a car of the stage's pattern is passed in reach — traffic.js#gemBeside) or THE INSIDE (its middle sample, GEM.inPct % of the half width
+ *  to its inside). Its own dice (`grng` — the seed's): the road + the traffic are v12's exactly */
+const GO = new Int32Array(2), GEM_WIN = Math.floor(GEM.winCm * FP / 100);
+function gemCorner(C, cn, side) {
+  if (--C.gc > 0) return;
+  C.grng = nextRng(C.grng); C.gc = GEM.every0 + C.grng % (GEM.every1 - GEM.every0 + 1);
+  C.grng = nextRng(C.grng); const roll = C.grng % 100;
+  C.grng = nextRng(C.grng); const pick = C.grng & 1;
+  const T = C.T, hw = Math.floor(stageRow(C.stg + T.from, T)[COL.w] * FP / 10), i = C.gN & (GEMS - 1);
+  let a = (C.n + (cn >> 1)) * DS, l = side * Math.floor(hw * GEM.inPct / 100), k = 1;
+  if (T.traffic && roll < GEM.tpct && gemBeside(C, C.stg, C.n * DS - GEM_WIN, (C.n + cn) * DS, pick, GO)) { a = GO[0]; l = GO[1]; k = 2; }
+  C.gA[i] = a; C.gL[i] = l; C.gT[i] = k; C.gN++;
+}
+
 /** build the road up to sample `upTo` (never past what the ring keeps for the caller: upTo ≤ the car's sample + AHEAD) */
 export function ensure(C, upTo) { while (C.n <= upTo) emit(C); }
 
@@ -216,6 +234,7 @@ export function resetCourse(C, seed, T = TUNE) {
   C.T = T; C.rng = seedOf(seed); C.sd = C.rng; C.n = 0; C.gx = 0; C.gy = 0; C.gh = 0; C.done = 0; C.cd0 = 0; C.side = 1; C.cx = 0;
   C.stg = 0; C.cleft = stageRow(T.from, T)[COL.n]; C.blen = 0; C.bl = 0; C.easy = T.from > 0 ? 0 : EASY; C.csg = 0; C.cj = 0; C.hairs = 0; C.links = 0;
   C.jK.fill(-1); C.jP.fill(-1); C.jk = 0; C.jln = 0; C.cno = 0; C.ba = START_AT; C.jdone = 0; C.jumps = 0;
+  C.gN = 0; C.grng = seedRng((C.sd ^ 0x3c6ef372) >>> 0); C.grng = nextRng(C.grng); C.gc = GEM.start + C.grng % (GEM.every1 - GEM.every0 + 1);   // (v13 — the gems' own dice)
   trafficReset(C);
   jumpStage(C);               // (7A — the lab's `?from=3` starts on a stage that may carry a jump)
   plan(C, true, true);

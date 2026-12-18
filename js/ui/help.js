@@ -450,6 +450,7 @@ RULES.freefall.pics = [
 // 7B — rule set v11: THE COP CHASE — a cop you pass may light up: he gains all the time, PERFECTS + near misses push him back, a scrape lets
 // him close; he catches you = OUT (BUSTED); the next bridge = he gives up (ESCAPED). Glowing arrows call a jump's lane.
 // THE LATE GAME — rule set v12: THE SHAKE — in a chase, thread a car close and he may slam into it (the closer, the likelier) = ESCAPED.
+// v13 — GOLD GEMS (drive through one = +1 CORNER, one score) + SMART TRAFFIC (a car's BLINKER = it changes lane · a semi's flashing amber = it brakes).
 RULES.sideways = {
   goal: 'Drift the harbor highway — clear as many corners as you can.',
   sections: [
@@ -459,6 +460,8 @@ RULES.sideways = {
       'LET GO to stop turning. Hold only in a corner.',
       'STAY ON THE ROAD. Off the edge = OUT.',
       'DODGE THE TRAFFIC. Hit a car = OUT.',
+      'BLINKERS: that car is changing lanes!',
+      'A semi FLASHING AMBER is about to BRAKE.',
       'JUMPS: hit the RAMP to fly the gap. Miss = OUT.',
       'COPS: one may chase you. Reach the bridge = ESCAPED.',
       'PERFECTS + near misses push him back. Caught = OUT.',
@@ -467,6 +470,7 @@ RULES.sideways = {
     ]],
     ['HOW IT COUNTS', [
       'EVERY CORNER you clear COUNTS.',
+      'GOLD GEMS: drive through one = +1 CORNER.',
       'A clean, tight corner = PERFECT.',
       'PERFECTS + near misses = HOT STREAK (just for show).',
       'EACH BRIDGE: GEAR UP — faster.',
@@ -482,12 +486,15 @@ RULES.sideways.pics = [
     svg('<path d="M12 21V6M8 10l4-4 4 4"/>', '#8ff0ff'),                                                                             // let go: on the heading it has
     svg('<path d="M6 3v18M18 3v18"/><path d="M14 8l6 6M20 8l-6 6" stroke="#ff3b5c"/>', '#c3a1ff'),                                  // off the edge: out
     svg('<rect x="8" y="4" width="8" height="15" rx="2"/><path d="M8 9h8"/><path d="M3 4l18 17M21 4L3 21" stroke="#ff3b5c"/>', '#ffb347'),   // traffic: a hit = out
+    svg('<rect x="4" y="6" width="8" height="14" rx="2"/><path d="M15 12h6M18 9l3 3-3 3" stroke="#ffa31a"/><circle cx="12" cy="7.5" r="1.3" fill="#ffa31a" stroke="none"/>', '#c3a1ff'),   // v13 — the blinker: a car + its amber arrow
+    svg('<rect x="7" y="2" width="10" height="20" rx="1.5"/><path d="M7 7h10"/><circle cx="9" cy="4.5" r="1.4" fill="#ffa31a" stroke="none"/><circle cx="15" cy="4.5" r="1.4" fill="#ffa31a" stroke="none"/><path d="M8 22.5h3M13 22.5h3" stroke="#ff3b5c"/>', '#c3a1ff'),   // v13 — the semi: amber caution, red brakes
     svg('<path d="M2 19h5l4-4v4"/><path d="M17 19h5"/><path d="M11 14c2-7 7-8 9-3" stroke-dasharray="2 2"/><path d="M12 19l1.5 2.5M16 19l-1 2.5" opacity=".6"/>', '#ff6ad5'),   // 7A — a jump: the ramp, the gap, the arc
     svg('<rect x="6" y="8" width="12" height="12" rx="2"/><path d="M8 8l1.5-3h5L16 8"/><path d="M9 5V3" stroke="#ff3b5c"/><path d="M15 5V3" stroke="#3b7bff"/><path d="M3 2l3 3M21 2l-3 3" opacity=".7"/>', '#ff5a6e'),   // 7B — the cop: his light bar, red + blue
     svg('<path d="M3 15h18M5 15V9h14v6"/><path d="M8 9V6M16 9V6M9 6h6"/><path d="M5 20l3-2M19 20l-3-2" stroke="#3b7bff"/>', '#7dffa0'),   // 7B — the bridge: ESCAPED
     svg('<rect x="4" y="3" width="9" height="6" rx="1.5" transform="rotate(-25 8.5 6)"/><path d="M14 14l2-4 1 4 4-2-2 4 3 2-4 .5 1 3.5-3-2-2 3-.5-3.5-3.5.5 2.5-2.5z" stroke="#ffb347"/><path d="M3 21h7" opacity=".6"/>', '#ff5a6e'),   // v12 — THE WRECK: the cop flipped over a burst
     svg('<rect x="2.5" y="8" width="8" height="8" rx="1.5"/><rect x="13.5" y="8" width="8" height="8" rx="1.5"/><path d="M7.5 10l-2.5 2 2.5 2M16.5 10l2.5 2-2.5 2"/>', '#c3a1ff')],   // the keys
   [svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M15 19l2 2 4-5"/>', '#7dffa0'),                                              // a corner cleared
+    svg('<path d="M6 9l3-4h6l3 4-6 11z"/><path d="M6 9h12M9 5l1.5 4L12 20M15 5l-1.5 4L12 20"/>', '#ffc83c'),   // v13 — a gold gem
     svg('<path d="M6 21c0-6 3-9 6-11s6-5 6-8"/><path d="M12 3l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z"/>', '#ffc83c'),   // PERFECT: a star on the corner
     svg('<path d="M12 21c-3.9 0-6-2.7-6-5.8 0-3.7 3.6-5.6 3.9-10.2 2.7 1.8 4 4.6 4.1 6.6 1-.8 1.7-2 1.8-3.6 1.6 1.6 2.2 4.2 2.2 7.2 0 3.1-2.1 5.8-6 5.8z"/>', '#ff8a3c'),   // HOT STREAK: a flame
     svg('<path d="M3 15h18M5 15V9h14v6"/><path d="M8 9V6M16 9V6M9 6h6"/><path d="M12 21v-3" opacity=".6"/>', '#36e3ff'),            // a bridge: GEAR UP

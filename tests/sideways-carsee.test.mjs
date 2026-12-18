@@ -17,7 +17,9 @@ import { RULE_SETS, FP, DS, TICK_HZ } from '../js/games/sideways/tuning.js';
 import { pickCars, poseOf, ROW, ROWS_MAX, CH_STAGE, CH_N, HIT_BACK, PER_KIND, WRECK } from '../js/games/sideways/carsee.js';
 
 // (THE LATE GAME — v12: the guard runs on THE CURRENT rule set — the denser late road, THE LATE CHASE on jump stages too, THE SHAKE's wrecks)
-const V12 = RULE_SETS.v12, at = from => Object.freeze({ ...V12, from });
+// (v13 — GOLD GEMS + SMART TRAFFIC: the guard runs on v13 — a lane changer drawn where it is across the road mid-move, a braking semi where it
+//  has dropped to: the engine's slipOf / latOf vs carsee.js's slipAt / latAt, every tick)
+const V12 = RULE_SETS.v13, at = from => Object.freeze({ ...V12, from });
 /** the engine's pose vs the drawn place: the integer road vs the picture's eased floats (measured: < 0.35 m) */
 const POSE_M = 0.5;
 const OUT = new Float64Array(ROWS_MAX * ROW), EP = { x: 0, y: 0, h: 0, k: 0, lat: 0 }, LP = new Float64Array(4);
@@ -74,6 +76,7 @@ function check(C, K, CH, tally, tag) {
       if (u < -HIT_BACK * FP || u > reach) continue;
       const id = s * TRAFFIC_MAX + j;
       tally.cars++;
+      if (C.tbt[id] >= 0 && K.t - C.tbt[id] > 60 && (C.tbh[id] === 2 || K.t - C.tbt[id] < 108)) tally.smart = (tally.smart || 0) + 1;   // (v13: a car MID-MOVE — sliding across, or braking)
       assert.ok(carPose(C, id, K.t, EP), `${tag}: the engine has car ${id} on the road`);
       let row = -1;
       for (let r = 0; r < n; r++) if (OUT[r * ROW] === id) { row = r; break; }
@@ -135,8 +138,9 @@ test('EVERY CAR YOU CAN HIT IS DRAWN — the ace through every stage to 250+ cor
   assert.ok(tally.stage >= 20, `the deepest stage met: ${tally.stage}`);
   assert.ok(tally.chases >= 4, `chases met: ${tally.chases}`);
   assert.ok(tally.byChaser > 0, 'the lit cop was hittable beside you — the chaser was drawn on him');
+  assert.ok(tally.smart > 200, `v13: hittable cars checked MID-MOVE (a lane change or a brake): ${tally.smart}`);
   assert.ok(tally.maxKind <= PER_KIND / 4, `the real worst case a kind: ${tally.maxKind} (the cap ${PER_KIND} — never near it)`);
-  console.log(`  ace: ${tally.ticks} ticks · ${tally.cars} hittable-car checks · ${tally.byChaser} by the chaser · ${tally.chases} chases · ${tally.corners} corners · stage ${tally.stage} · ≤ ${tally.maxRows} cars drawn, ≤ ${tally.maxKind} a kind · pose ≤ ${tally.maxOff.toFixed(2)} m`);
+  console.log(`  ace: ${tally.smart} mid-move checks · ${tally.ticks} ticks · ${tally.cars} hittable-car checks · ${tally.byChaser} by the chaser · ${tally.chases} chases · ${tally.corners} corners · stage ${tally.stage} · ≤ ${tally.maxRows} cars drawn, ≤ ${tally.maxKind} a kind · pose ≤ ${tally.maxOff.toFixed(2)} m`);
 });
 
 test('EVERY CAR YOU CAN HIT IS DRAWN — driving THROUGH every car of every stage (to 200+ corners, the late road from stage 8 · 14 · 18)', () => {
@@ -154,16 +158,17 @@ test('EVERY CAR YOU CAN HIT IS DRAWN — driving THROUGH every car of every stag
     tally.ticks += K.t; tally.corners = Math.max(tally.corners, K.corners); tally.stage = Math.max(tally.stage, K.stage + from);
   }
   assert.ok(tally.corners >= 200, `a drive reached ${tally.corners} corners (200+)`);
+  assert.ok(tally.smart > 200, `v13: cars checked MID-MOVE: ${tally.smart}`);
   assert.ok(tally.stage >= 28, `the deepest stage met: ${tally.stage} (past the table's last row)`);
   assert.ok(tally.maxKind <= PER_KIND / 4, `the real worst case a kind: ${tally.maxKind}`);
-  console.log(`  through: ${tally.ticks} ticks · ${tally.cars} checks · ≤ ${tally.maxRows} cars drawn, ≤ ${tally.maxKind} a kind · pose ≤ ${tally.maxOff.toFixed(2)} m · stage ${tally.stage} · ${tally.corners} corners`);
+  console.log(`  through: ${tally.smart} mid-move checks · ${tally.ticks} ticks · ${tally.cars} checks · ≤ ${tally.maxRows} cars drawn, ≤ ${tally.maxKind} a kind · pose ≤ ${tally.maxOff.toFixed(2)} m · stage ${tally.stage} · ${tally.corners} corners`);
 });
 
 test('v12 — THE WRECK: every car you can hit stays drawn, whole, where it is — during + after THE SHAKE\'s wrecks (the shaker on the late road)', () => {
   // (seeds whose shaker run wrecks the cop — THE SIM's: from stage 10, 200 s each; the chase record = the view's wreck — he lunges at the threaded
   //  car's tail, then tumbles off: the threaded car + the lit cop stay the picker's, drawn whole wherever the engine can still hit them)
   const tally = { ticks: 0, cars: 0, byChaser: 0, chases: 0, maxRows: 0, maxKind: 0, maxOff: 0, corners: 0, stage: 0, wrecks: 0, wreckTicks: 0 };
-  for (const seed of [10, 36, 38, 58]) botRun('shaker', seed, 9, 200, tally);
+  for (const seed of [6, 8, 21, 44, 54]) botRun('shaker', seed, 9, 200, tally);   // (v13: the seeds whose shaker wrecks the cop on v13's road — the probe's)
   assert.ok(tally.wrecks >= 4, `wrecks met: ${tally.wrecks}`);
   assert.ok(tally.wreckTicks >= 4 * Math.floor((WRECK.hit + WRECK.life) * TICK_HZ), `ticks under a wreck checked: ${tally.wreckTicks} (4 whole wrecks at least — a run may end inside one)`);
   assert.ok(tally.chases >= 8 && tally.stage >= 15, `chases ${tally.chases} · the deepest stage ${tally.stage}`);

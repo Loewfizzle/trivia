@@ -1,22 +1,11 @@
-// SIDEWAYS — THE FIRE (P3A — docs/sideways.md "THE FIRE" · "THE MOMENTS" · "THE EVENTS"): every visual effect of a run, and the ONE EVENT
-// BUS 3B's sounds hang on. A VIEW's file: it reads the drawn car (the lab's typed record) + the road, and decides nothing — the engine,
-// the replay and the hash never read it.
-//   THE SPRITES   ONE fixed pool of GPU particles (FREEFALL's blaze method — Kenney's Particle Pack, CC0: assets/sideways/fx/fx.webp, 4 × 3
-//                 cells), flown in their shader: each has a start, a throw, a birth, a life, a size, a cell, a colour — nothing is moved
-//                 on the CPU after its birth. ONE instanced draw (+ its twin in the glow's pass by night). A sprite is light that may
-//                 COVER a little (smoke covers; fire adds — and covers by day, when added light would wash out on a bright road).
-//                 What flies in it: THE BACKFIRE's flame puffs · the TYRE SMOKE · the barrier SPARKS · the EMBERS · PERFECT's ring ·
-//                 the GEAR UP's shockwave rings through the clouds · THE CRASH (sparks, shards, the fire burst, the cloud puff, the splash).
-//   THE RIBBONS   ONE mesh of quads laid a frame at a time: the SKID MARKS (rubber that stays 7 s; by night each wheel's mark GLOWS in
-//                 its side's colour of the neon pair and fades behind) + the tail lamps' LIGHT TRAILS (longer with speed). + its twin.
-//   THE MOMENTS   BACKFIRE (a release after a real slide: the exhausts spit flame in PATTERNS — popPlan) · PERFECT · GEAR UP · POP-UP
-//                 HEADLIGHTS · YOUR BEST · THE CRASH (crashPose — the car through the barrier, a breath of slow motion, the drop
-//                 through the clouds, the splash).
-//   THE EVENTS    fx.on(name, fn) — popups · slide · pop · scrape · perfect · gear · best · crash · fall · splash (EVENTS). A payload is
-//                 ONE object a name, reused: copy what you keep.
-// ZERO GARBAGE IN PLAY: every buffer is made at the start; a frame writes typed arrays, an emitter's numbers ride ONE scratch array (E),
-// the dice are whole numbers in a typed array. NOTHING EVER COVERS THE ROAD AHEAD: everything is born at the car, behind it, beside
-// the deck or below it. NO three.js of its own (the pure halves are read by the unit tests in Node): createFx takes THREE.
+// SIDEWAYS — THE FIRE (docs/sideways.md "THE FIRE" · "THE MOMENTS" · "THE EVENTS"): every visual effect of a run + the ONE EVENT BUS the
+// sounds hang on. A VIEW's file: the engine, the replay and the hash never read it.
+//   THE SPRITES   ONE fixed pool of GPU particles (Kenney's Particle Pack, CC0: assets/sideways/fx/fx.webp), flown in their shader — nothing
+//                 moved on the CPU after its birth; ONE instanced draw (+ its glow twin)
+//   THE RIBBONS   ONE mesh of quads laid a frame at a time: the SKID MARKS + the tail lamps' LIGHT TRAILS (+ its twin)
+//   THE MOMENTS   BACKFIRE (popPlan) · PERFECT · GEAR UP · POP-UP HEADLIGHTS · YOUR BEST · THE CRASH (crashPose) · the chase · THE WRECK · the gem
+//   THE EVENTS    fx.on(name, fn) → its off() (EVENTS). A payload is ONE object a name, reused: copy what you keep.
+// ZERO GARBAGE IN PLAY. NOTHING EVER COVERS THE ROAD AHEAD. NO three.js of its own (the pure halves are read in Node): createFx takes THREE.
 import { ranged } from './ranges.js';
 import { MASK } from './course.js';
 import { FP, A16, START_AT, PER_M } from './tuning.js';
@@ -28,7 +17,7 @@ const C_TONGUE = 0, C_LONG = 1, C_WISP = 2, C_HOT = 3, C_SMOKE = 4, C_PUFF = 5, 
 /** the pool: sprites · skid pieces a wheel · trail pieces a lamp */
 export const POOL = 512, SKID = 320, TRAIL = 48;
 /** THE EVENTS (3B's sounds — docs/sideways.md "THE EVENTS") */
-export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck']);
+export const EVENTS = Object.freeze(['popups', 'slide', 'pop', 'scrape', 'perfect', 'gear', 'best', 'crash', 'fall', 'splash', 'near', 'hit', 'streak', 'jump', 'land', 'chase', 'escape', 'wreck', 'gem', 'brake']);
 /** 7A — JUMPS' two (THE EVENTS' payloads): `jump` {} — the car leaves the ramp's lip · `land` {} — its touchdown past the gap (a clean jump) */
 /** P4C — TRAFFIC's two (THE EVENTS' payloads): `near` { side (the side the car was on: −1 left), kind (0 sedan … 4 box truck) } · `hit` { kind } — the crash into a car (its own `crash` follows) */
 /** P4D — HOT STREAK's one: `streak` { level (0 none · 1 HOT · 2 ON FIRE · 3 NUCLEAR — now), was (the level before), how (1 REACHED · 2 LOST — a corner not perfect · 3 SNUFFED — a scrape) } */
@@ -301,7 +290,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
   const QT = new Float64Array(8), QS = new Int8Array(8), QI = new Int8Array(8), QN = new Int8Array(8), PLAN = new Int32Array(13), POSE = new Float64Array(8), CS = new Float64Array(5);
   let C = null, car = null;
   const handlers = EVENTS.map(() => []), counts = new Uint32Array(EVENTS.length), LOG = new Float64Array(64 * 2);
-  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 } };
+  const EV = { popups: {}, slide: { on: false }, pop: { i: 0, n: 0, big: false, size: 0, beat: false }, scrape: { on: false, side: 0 }, perfect: { n: 0, tick: 0 }, gear: { stage: 0, tick: 0, pair: 0 }, best: { m: 0 }, crash: { side: 0, gap: false, cop: false }, fall: {}, splash: {}, near: { side: 0, kind: 0 }, hit: { kind: 0 }, streak: { level: 0, was: 0, how: 0 }, jump: {}, land: {}, chase: { id: -1 }, escape: { wreck: false }, wreck: { side: 0 }, gem: { n: 0 }, brake: {} };
   const PAY = EVENTS.map(n => EV[n]);
   let logN = 0;
   function fire(code) {
@@ -310,7 +299,7 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
     for (let i = 0; i < hs.length; i++) hs[i](p);
   }
   const EVN = {}; EVENTS.forEach((n, i) => { EVN[n] = i; });
-  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape, E_WRECK = EVN.wreck;
+  const E_POPUPS = EVN.popups, E_SLIDE = EVN.slide, E_POP = EVN.pop, E_SCRAPE = EVN.scrape, E_PERFECT = EVN.perfect, E_GEAR = EVN.gear, E_BEST = EVN.best, E_CRASH = EVN.crash, E_FALL = EVN.fall, E_SPLASH = EVN.splash, E_NEAR = EVN.near, E_HIT = EVN.hit, E_STREAK = EVN.streak, E_JUMP = EVN.jump, E_LAND = EVN.land, E_CHASE = EVN.chase, E_ESCAPE = EVN.escape, E_WRECK = EVN.wreck, E_GEM = EVN.gem, E_BRAKE = EVN.brake;
 
   const FLAME = new Float32Array(3), HOTC = new Float32Array([1, 0.62, 0.2]);
   /** FIX B — S4 (+ N4): [0] 1 = the next frame ADOPTS the drawn record's counters (PERFECTs · GEAR UPs · near misses · the streak's level · the
@@ -446,6 +435,13 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       if (ON) wreckBurst(x, z, vx, vz, side);
       fire(E_WRECK);
     },
+    /** v13 — GOLD GEMS: THE GRAB at (x, y, z) (three's axes — the gem's place, the view's): a gold-white flash, a gold ring racing out on the deck,
+     *  gold sparks bursting up + out with a few glints — then the event (the chime). SMART TRAFFIC: a semi starts to BRAKE (the air brake) */
+    gem(x, y, z) {
+      if (ON) gemBurst(x, y, z);
+      EV.gem.n++; fire(E_GEM);
+    },
+    brake() { fire(E_BRAKE); },
     /** YOUR BEST: the sample the gold line lies on (−1 = none) */
     best(k) { F[22] = k; },
     /**
@@ -911,6 +907,17 @@ export function createFx(THREE, { scene, ride, timeU, nightU, up, neon, D: DR, c
       const g = night ? 0.16 : 0.5;
       blankE(); E[0] = x + (rnd() - 0.5) * 1.5; E[1] = 0.8 + rnd(); E[2] = z + (rnd() - 0.5) * 1.5; E[3] = (rnd() - 0.5) * 2; E[4] = 1.5 + rnd() * 2; E[5] = (rnd() - 0.5) * 2;
       E[6] = 0.8 + rnd() * 0.4; E[7] = 2 + rnd() * 1.2; E[8] = g; E[9] = g; E[10] = g + 0.03; E[12] = k % 2 ? C_SMOKE : C_PUFF; E[13] = 0.4; E[16] = 1.5; E[19] = rnd() - 0.5; E[20] = 0.03; emit();
+    }
+  }
+  function gemBurst(x, y, z) {
+    const night = nightU.value > 0.5;
+    blankE(); E[0] = x; E[1] = y; E[2] = z; E[3] = P[4] * 0.5; E[5] = P[5] * 0.5; E[6] = 0.3; E[7] = night ? 9 : 10; E[8] = 1; E[9] = 0.86; E[10] = 0.42; E[11] = night ? 1.6 : 1.2; E[12] = C_BURST; E[16] = 0.5; emit();
+    ring(x, 0.07, z, 1, 10, 0.5, GOLD, night ? 1 : 0.9, 0); ring(x, 0.07, z, 0.6, 6.5, 0.36, WHITE, 0.7, 0.05);
+    for (let k = 0; k < 28; k++) {
+      blankE(); const a = rnd() * Math.PI * 2, v = 3 + rnd() * 7, glint = k % 5 === 0;
+      E[0] = x; E[1] = y + (rnd() - 0.5) * 0.4; E[2] = z; E[3] = Math.cos(a) * v + P[4] * 0.6; E[4] = 3 + rnd() * 7; E[5] = Math.sin(a) * v + P[5] * 0.6;
+      E[6] = 0.4 + rnd() * 0.45; E[7] = glint ? 1.3 + rnd() * 0.7 : 0.8 + rnd() * 0.5; E[8] = 1; E[9] = 0.72 + rnd() * 0.22; E[10] = 0.2 + rnd() * 0.25; E[11] = 1.5;
+      E[12] = glint ? C_GLINT : C_STREAK; E[14] = 1; E[15] = glint ? 0 : 1; E[17] = 14; E[18] = 0.16; emit();
     }
   }
   /** v12 — THE WRECK's burst behind you: carBurst's flash, sparks + shards — moving with him — then a short fireball + a smoke puff */

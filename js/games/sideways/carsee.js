@@ -10,7 +10,9 @@
 //   (2) THE FADES: the exit fade only on a car out of reach BEHIND you; the far fade only past the hittable zone (it ends ≥ 56 m out)
 //   (3) THE CAP: a kind's slots are filled NEAREST FIRST (the hittable zone, then the rest) — the cap only ever drops the farthest
 //   pickCars(C, ft, youA, CH, hit, out) → n rows of ROW numbers · poseOf(C, id, ft, out) → the pattern car's drawn place
-import { FP, DS, RING, A16, CAR_FAR } from './tuning.js';
+//   (v13 — SMART TRAFFIC: a braking semi drawn where it has dropped to (slipAt) · a lane changer where it is across the road (latAt) — the engine's
+//   slipOf / latOf as floats at the picture's tick; a row's SIGNAL (its blinker's side · the semi's caution · + its brake lights) for cars.js)
+import { FP, DS, RING, A16, CAR_FAR, SMART } from './tuning.js';
 import { TRAFFIC_SLOTS, TRAFFIC_MAX, TRAFFIC_REACH } from './traffic.js';
 
 const RAD_A = Math.PI * 2 / A16, MASK = RING - 1;
@@ -31,7 +33,7 @@ export const HIT_AHEAD = FAR_IN - FAR_D;
 const COVER = 0.6;
 /** a picked car's row: id · kind (the DRAWN kind: a chase cop before he lights = the cop car) · x · y (m, the engine's axes) · th (three's
  *  rotation.y) · fd (0 … 1 — 1 = solid) · rel (m along, ahead of you +) · h (rad, the road's heading there) */
-export const ROW = 8;
+export const ROW = 9;   // (v13: + [8] the SIGNAL — 0 none · −1 / +1 the blinker, left / right · 2 the semi's caution · 3 … and braking)
 export const ROWS_MAX = PER_KIND * 5;
 /** the chase record's slots (cars.js#CH_N — the view writes it a frame): [5] the lit car's id · [CH_STAGE] its stage · [0] the chaser's
  *  alpha · [1] x · [2] y · [6 … 9] each slot's chase cop */
@@ -46,15 +48,31 @@ export const CH_LIFT = CH_STAGE + 1, CH_ROLL = CH_STAGE + 2, CH_PITCH = CH_STAGE
  *  roll, no lift — a slide + the fade). view.js#wreckFrame draws it — the numbers here, so the Node guard reads the same ones. he meets the car on its FLANK on your line's side, `back` m at most behind its centre (a car's rear corner — beside a semi, never inside its 15 m), `flank` m past its side */
 export const WRECK = Object.freeze({ hit: 0.24, life: 1.7, fade: 0.55, brake: 1.4, side: 3.4, lift: 2.2, roll: 5.4, pitch: 0.45, back: 4, flank: 0.7 });
 
-const Q = new Float64Array(4);
+const Q = new Float64Array(4), SW = SMART.warn, SM = SMART.move, SDROP = SMART.brakeCm * FP / 100;
+/** v13 — THE BRAKE as the picture sees it at the fractional tick ft (FP behind the pattern — engine: traffic.js#slipOf) */
+export function slipAt(C, s, id, ft) {
+  const t0 = C.tbt ? C.tbt[id] : -1;
+  if (t0 < 0 || C.tbh[id] !== 2) return 0;
+  const u = ft - t0 - SW, db = C.tsB[s], B = SMART.brakeT;
+  if (u <= 0) return 0;
+  const d = u <= B ? db * u * u / (2 * B) : db * B / 2 + db * (u - B);
+  return d > SDROP ? SDROP : d;
+}
+/** v13 — THE LANE CHANGE as the picture sees it (FP from the centre line — engine: traffic.js#latOf) */
+export function latAt(C, s, id, ft) {
+  const L = C.tsL[s], c = C.tcl[id] * L, t0 = C.tbt ? C.tbt[id] : -1;
+  if (t0 < 0 || C.tbh[id] !== 1) return c;
+  const u = (ft - t0 - SW) / SM;
+  return u <= 0 ? c : u >= 1 ? C.tbl[id] * L : c + (C.tbl[id] * L - c) * u * u * (3 - 2 * u);
+}
 /** a pattern car's DRAWN place at the fractional tick ft (floats — the picture's: the road's samples eased, the heading's own curve) →
  *  out [x, y, h, a] (m, rad, FP along) · false when it is not on the built road (the engine's carPose is the integer twin) */
 export function poseOf(C, id, ft, out = Q) {
   const s = Math.floor(id / TRAFFIC_MAX), j = id - s * TRAFFIC_MAX;
   if (s < 0 || s >= TRAFFIC_SLOTS || C.tsK[s] < 0) return false;
-  const a = C.tsA[s] * DS + C.tco[id] + C.tsV[s] * (ft - C.tsT[s]), i = Math.floor(a / DS);
+  const a = C.tsA[s] * DS + C.tco[id] + C.tsV[s] * (ft - C.tsT[s]) - slipAt(C, s, id, ft), i = Math.floor(a / DS);
   if (i + 1 >= C.n || i <= C.n - RING) return false;
-  const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS, h = (C.ph[m] + C.pc[m] * f) * RAD_A, lat = C.tcl[id] * C.tsL[s] / FP;
+  const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS, h = (C.ph[m] + C.pc[m] * f) * RAD_A, lat = latAt(C, s, id, ft) / FP;
   out[0] = (C.px[m] + (C.px[m1] - C.px[m]) * f) / FP + lat * Math.cos(h); out[1] = (C.py[m] + (C.py[m1] - C.py[m]) * f) / FP - lat * Math.sin(h); out[2] = h; out[3] = a;
   return true;
 }
@@ -83,8 +101,8 @@ export function pickCars(C, ft, youA, CH, hit, out) {
         let kind = C.tck[base + j];
         if (kind < 0) continue;
         if (line && C.tlv[base + j] !== 1) continue;   // (P6B — THE SEE LINE: only the cars your own car saw come on far up the road — the engine's own word)
-        const id = base + j, a = A + C.tco[id] + V * (ft - T0);
-        if (a < A || a > E0) continue;
+        const id = base + j, a0 = A + C.tco[id] + V * (ft - T0), sl = slipAt(C, s, id, ft), a = a0 - sl;
+        if (a0 < A || a > E0) continue;   // (v13: a braking semi came onto the road by the pattern's own place — the engine's carAlong)
         const rel = (a - youA) / FP;
         if (rel < -VIEW_BACK || rel > VIEW_AHEAD) continue;
         const zone = rel >= -HIT_BACK && rel <= HIT_AHEAD;
@@ -94,7 +112,14 @@ export function pickCars(C, ft, youA, CH, hit, out) {
         if (j === cj && kind !== 4) kind = 3;           // (7B — the stage's CHASE COP looks like the cop car before he lights up)
         const m = i & MASK, m1 = (i + 1) & MASK, f = (a - i * DS) / DS;
         const h = (C.ph[m] + C.pc[m] * f) * RAD_A, sn = Math.sin(h), cs = Math.cos(h);
-        let lat = C.tcl[id] * L / FP, yaw = 0;
+        let lat = latAt(C, s, id, ft) / FP, yaw = 0, sg = 0;
+        const t0 = C.tbt ? C.tbt[id] : -1;
+        if (t0 >= 0) {
+          const u = ft - t0;
+          // v13 — THE SIGNAL: the blinker from the start to a moment after the move (+ the nose turned a touch into it) · the semi's caution, braking
+          if (C.tbh[id] === 1) { if (u < SW + SM + 12) sg = C.tbl[id] > C.tcl[id] ? 1 : -1; const w = (u - SW) / SM; if (w > 0 && w < 1) yaw = -(C.tbl[id] - C.tcl[id]) * 0.55 * w * (1 - w); }
+          else sg = sl > 0 && sl < SDROP ? 3 : 2;
+        }
         if (id === hitId && hitAge >= 0) {
           // THE HIT: shoved away from you, a twist — easing out over a second
           const side = hit[2] < 0 ? -1 : 1, e = (1 - Math.exp(-hitAge * 9)) * Math.exp(-hitAge * 0.9);
@@ -113,7 +138,7 @@ export function pickCars(C, ft, youA, CH, hit, out) {
         const into = line ? FADE_IN : (a - A) / FP, left = rel < -HIT_BACK ? (E0 - a) / FP : FADE_OUT;
         const fd = zone ? 1 : Math.max(0, Math.min(1, into / FADE_IN, left / FADE_OUT, (FAR_IN - rel) / FAR_D));
         const o = n * ROW;
-        out[o] = id; out[o + 1] = kind; out[o + 2] = x; out[o + 3] = y; out[o + 4] = Math.PI - h + yaw; out[o + 5] = fd; out[o + 6] = rel; out[o + 7] = h;
+        out[o] = id; out[o + 1] = kind; out[o + 2] = x; out[o + 3] = y; out[o + 4] = Math.PI - h + yaw; out[o + 5] = fd; out[o + 6] = rel; out[o + 7] = h; out[o + 8] = sg;
         n++;
       }
     }

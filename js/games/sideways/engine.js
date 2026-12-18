@@ -23,7 +23,7 @@ import { sinA, cosA, SIN_SHIFT } from './tables.js';
 import { createCourse, resetCourse, ensure, MASK, JUMP_RAMP } from './course.js';
 import { trafficTick } from './traffic.js';
 import { createStreak, resetStreak, streakStep, scrapeGap, SCRAPE_GAP, SCRAPE_OFF } from './streak.js';
-import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ, JUMP, CAR_BOX, CHASE, TRAFFIC } from './tuning.js';
+import { FP, DS, PER_M, AHEAD, START_AT, CEILING_TICKS, MAX_LOG, LOG_V, TUNE, IN_NONE, IN_LEFT, IN_RIGHT, TICK_HZ, JUMP, CAR_BOX, CHASE, TRAFFIC, GEM, GEMS } from './tuning.js';
 import { seedRng, nextRng } from '../lightsout/rng.js';
 
 export const ST_RUN = 0, ST_OUT = 1, ST_CEILING = 2;
@@ -44,7 +44,8 @@ export function createCar() {
     al: 0, why: 0, hitId: -1, nm: 0, nmTick: -1, nmSide: 0, nmKind: 0, nmId: -1, air: 0, pj: 0,
     jf: 0, jr: 0, jn: 0, jt: -1, jl: -1,   // (7A — THE JUMP: ticks still in the air · on the ramp this approach · clean jumps · the launch's tick · the landing's tick)
     ch: 0, cg: 0, cst: -1, cid: -1, ct0: -1, cte: -1, cpf: 0, cnm: 0, csc: 0, chn: 0, ces: 0,
-    nma: 0, cq: 0, cwn: 0, cwt: -1, cwid: -1 };   // (7B — THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
+    nma: 0, cq: 0, cwn: 0, cwt: -1, cwid: -1,
+    rk: 0, gm: 0, gi: 0, gt: -1, gg: -1 };   // (v13 — the ROAD's corners cleared · GOLD GEMS grabbed · the next gem to cross · the latest grab's tick · its gem — `corners` = the SCORE: rk + gm) · (7B — THE COP CHASE: on (1) · THE GAP · the stage of the latest chase · its cop's car id · its start tick · its end tick (escaped / busted) · the perfects + near misses it has seen · scraping · chases · escapes)
 }
 export function copyCar(to, from) {
   to.t = from.t; to.st = from.st; to.x = from.x; to.y = from.y; to.h = from.h; to.v = from.v; to.held = from.held; to.inp = from.inp; to.side = from.side;
@@ -54,6 +55,7 @@ export function copyCar(to, from) {
   to.jf = from.jf; to.jr = from.jr; to.jn = from.jn; to.jt = from.jt; to.jl = from.jl;
   to.ch = from.ch; to.cg = from.cg; to.cst = from.cst; to.cid = from.cid; to.ct0 = from.ct0; to.cte = from.cte; to.cpf = from.cpf; to.cnm = from.cnm; to.csc = from.csc; to.chn = from.chn; to.ces = from.ces;
   to.nma = from.nma; to.cq = from.cq; to.cwn = from.cwn; to.cwt = from.cwt; to.cwid = from.cwid;
+  to.rk = from.rk; to.gm = from.gm; to.gi = from.gi; to.gt = from.gt; to.gg = from.gg;
   return to;
 }
 /** P4B — a car put on the start line of a course (THE GHOSTS: each rival's cars step on the match's ONE shared road) */
@@ -67,6 +69,7 @@ function resetCar(K, C) {
   K.jf = 0; K.jr = 0; K.jn = 0; K.jt = -1; K.jl = -1;
   K.ch = 0; K.cg = 0; K.cst = -1; K.cid = -1; K.ct0 = -1; K.cte = -1; K.cpf = 0; K.cnm = 0; K.csc = 0; K.chn = 0; K.ces = 0;
   K.nma = 0; K.cq = 0; K.cwn = 0; K.cwt = -1; K.cwid = -1;
+  K.rk = 0; K.gm = 0; K.gi = 0; K.gt = -1; K.gg = -1;
   K.hash = mix(0x811c9dc5, C.T.v > 0 ? C.T.v : LOG_V);     // (the RULE SET's version is part of the run: in its hash from tick 0 — P4B: v5; a V4 table hashes as V4)
   return K;
 }
@@ -126,9 +129,9 @@ export function step(K, C, inp, own = 0) {
   }
   K.idx = i; K.lat = lat;
   ensure(C, i + AHEAD);
-  const m = i & MASK, was = K.corners, pc = C.pc[m];
-  K.corners = C.pk[m];
-  if (K.corners > was) K.ct = K.t;   // (P4B — THE MATCH's tie-break: the tick the car reached its latest corner count — not in the hash)
+  const m = i & MASK, was = K.rk, pc = C.pc[m];
+  K.rk = C.pk[m];
+  if (K.rk > was) K.ct = K.t;   // (P4B — THE MATCH's tie-break: the tick the car reached its latest corner count — not in the hash)
   // ---- PERFECT (judged from the car's own numbers — the RESULT, never the taps): THE EXIT of the corner just left is judged `pfWait`
   // ticks after its last sample fell behind, or the moment the next corner begins: moving along the road, the slide over, centred
   if (K.pfw > 0 && (pc !== 0 || --K.pfw === 0)) {
@@ -139,7 +142,7 @@ export function step(K, C, inp, own = 0) {
   // … THE LINE: through a corner, how far to its OUTSIDE the car has been at the most (a right corner's outside is the left)
   if (pc !== 0) { const o = pc > 0 ? 0 - lat : lat; if (o > K.pfo) K.pfo = o; }
   // … a corner is cleared: was its line tight? Its exit is judged in a moment
-  if (K.corners > was) { K.pfq = K.pfo !== NO_LINE && K.pfo * 100 <= C.pw[m] * T.pfOut ? 1 : 0; K.pfw = T.pfWait > 0 ? T.pfWait : 1; K.pfo = NO_LINE; }
+  if (K.rk > was) { K.pfq = K.pfo !== NO_LINE && K.pfo * 100 <= C.pw[m] * T.pfOut ? 1 : 0; K.pfw = T.pfWait > 0 ? T.pfWait : 1; K.pfo = NO_LINE; }
   K.spd = C.pv[m];
   K.bridge = C.pb[m];
   if (C.pg[m] > K.stage) { K.stage = C.pg[m]; K.gearTick = K.t; }       // GEAR UP: the tick the car passed the bridge's shift line
@@ -151,8 +154,23 @@ export function step(K, C, inp, own = 0) {
   else if (!air && (lat > edge || lat < -edge)) { K.st = ST_OUT; K.outTick = K.t; K.outSide = lat > 0 ? 1 : -1; }
   else if (K.ch && chaseStep(K, C, m)) { K.st = ST_OUT; K.outTick = K.t; K.why = WHY_COP; K.outSide = 0; K.ch = 0; K.cte = K.t; }   // (7B — BUSTED)
   else if (K.t >= CEILING_TICKS) { K.st = ST_CEILING; K.outTick = K.t; }
+  if (T.gem && K.st === ST_RUN) gemStep(K, C, al, lat);
+  K.corners = K.rk + K.gm;   // (v13 — THE SCORE: the road's corners + the gems — one number)
   K.al = al;
   K.hash = mix(mix(mix(mix(mix(K.hash, K.x), K.y), K.h), K.v), K.inp);
+}
+
+/** v13 — GOLD GEMS, one tick of car K at `al` (FP up the road), `lat`: every gem its centre CROSSED this tick (K.al → al) — within its box's
+ *  half width + GEM.rCm of the gem's line = GRABBED (+1 to the score: K.gm · the tick K.gt · the gem K.gg). PURE + integers */
+const GEM_R = Math.floor((CAR_BOX[1] + GEM.rCm) * FP / 100);
+function gemStep(K, C, al, lat) {
+  while (K.gi < C.gN) {
+    const i = K.gi & (GEMS - 1), g = C.gA[i];
+    if (g > al) return;
+    const d = lat - C.gL[i];
+    if (g > K.al && d <= GEM_R && d >= 0 - GEM_R) { K.gm++; K.gt = K.t; K.gg = K.gi; K.ct = K.t; }
+    K.gi++;
+  }
 }
 
 /** 7A — THE JUMP, one tick of car K at `al` (FP up the road), `lat`, on sample m (`air` = it was in the air at the tick's start) → 1 = it went
@@ -219,6 +237,8 @@ export function jumpAhead(C, al, ahead) {
   return -1;
 }
 export const jumpNear = (C, al, ahead) => jumpAhead(C, al, ahead) >= 0;
+/** v13 — a gem car K has not crossed yet within `ahead` (FP) up the road (the bots' eyes: a human's hands go for it) */
+export function gemNear(C, K, ahead) { for (let g = K.gi; g < C.gN; g++) { const a = C.gA[g & (GEMS - 1)]; if (a > K.al + ahead) return false; if (a > K.al) return true; } return false; }
 
 // ---- A RUN: the car + its road + its log
 export function createRun() {
@@ -252,8 +272,8 @@ export const isOver = R => R.car.st !== ST_RUN;
 /** { corners, perfects, distance (metres up the road), stage (GEAR UPs), outTick, hash, st, why (P4C: 1 = a TRAFFIC car hit — 'car'),
  *  streak (P4D — BEST STREAK: look only, never in the hash) } */
 export function resultOf(R) {
-  const K = R.car, h = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf);
-  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn, chases: K.chn, escapes: K.ces, wrecks: K.cwn };
+  const K = R.car, h0 = mix(mix(mix(mix(K.hash, K.corners), K.stage), K.outTick), K.pf), h = R.T.v >= 13 ? mix(h0, K.gm) : h0;   // (v13: the gems in the hash)
+  return { corners: K.corners, cornerTick: K.ct, perfects: K.pf, distance: Math.floor((K.idx - START_AT) / PER_M), stage: K.stage, outTick: K.outTick, hash: (R.T.v >= 6 ? mix(h, K.why) : h) >>> 0, st: K.st, why: K.why, streak: R.sk.best, jumps: K.jn, chases: K.chn, escapes: K.ces, wrecks: K.cwn, gems: K.gm, road: K.rk };
 }
 
 /**

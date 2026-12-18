@@ -1,43 +1,14 @@
-// SIDEWAYS — THE VIEW (P1 + P2A — docs/sideways.md "THE VIEW" · "THE SKY"): three.js (0.160, the READABLE build — the page's import map), a
-// VIEW only: it reads the engine's road (the ring's integers) + the drawn car the lab hands it, and decides nothing.
-//   THE CAMERA   angled overhead (58° down), FIXED orientation — IT NEVER TURNS — it follows the car and LEADS toward where the road goes;
-//                only the camera is smoothed — the car is drawn where the latest tick put it.
-//   THE ROAD     an elevated deck: ONE ribbon rebuilt from the road's samples every 4 m of driving (into buffers made once) — the surface
-//                (P2B: real ASPHALT — colour + normal + roughness, tiled in the world — with THE PAINT drawn over it by the shader: the
-//                two white edge lines = the rule's edge, at any width, + the lane dashes), the CONCRETE barriers + flanks, the barrier
-//                tops (paint by day, NEON TUBES by night), piers that sink into the clouds. ALWAYS CRISP: the phone's own pixels.
-//   NIGHT GLOSS  (P2B) by night the asphalt reads slightly WET: the tubes' colours lie along the road's edges and the car's lamps streak
-//                on it — a term of the surface's own shader, shaped by its roughness + bumps. No second render. By day: dry, sunlit.
-//   THE ROADSIDE (P2B) STREET LAMPS along the barriers (ONE instanced mesh; by night their glass glows + a soft pool lies on the road —
-//                a glow quad + the bloom, never a real light) · THE CHEVRONS on the OUTSIDE of sharp corners + hairpins (the course's
-//                own `pt` samples: the same for every player) — the sign's frame instanced, its face a plane the game draws.
-//   THE WORLD    (P2C — world.js builds the shapes, scenery.js says where they stand: f(the course), the same for every player)
-//                THE BRIDGE where the road's samples say "bridge": the owner's approved paintings built in code — two stepped ART DECO
-//                towers (legs OUTSIDE the deck; the arch + the sunburst crown span the road — SOLID since P3A: the car drives under
-//                them), the main cables in sweeping curves, hangers at even spacing; by night neon outlines + strings of lights.
-//                THE TOWERS THROUGH THE CLOUDS: Art Deco skyscraper tops, six variants, ONE instanced draw IN THE SOFT PASS (under the
-//                road, softer than it), following the sky's stage. (P2C's billboards are gone.)
-//   THE TITLE    (P2C; P3A) THE LOGO over the scene on the start line: a picture on pure black, drawn so the black vanishes — over
-//                a soft DARK BAND right across the screen (both looks), drawn AFTER the bloom: the barriers + their glow fade under it.
-//   THE FIRE     (P3A — fx.js) the backfire flames, the tyre smoke, the sparks, the embers, the skid marks + the light trails, the crash:
-//                ONE pool of GPU sprites + ONE mesh of ribbons (+ their twins in the glow's pass). THE CHASE LIGHTS (the tube on the
-//                side of the next corner pulses toward it), THE POP-UP HEADLIGHTS, YOUR BEST's gold line are the view's own.
-//   THE SKY      ONE BACKDROP up the screen (the camera never turns: never a wrap) — a band across the top of the view, drawn at FULL
-//                sharpness, with mipmaps: the picture ACROSS THE SCREEN (a phone shows it at its real size, the whole sky; a wide window
-//                shows its lower rows — the sun + the skyline — the band never taller than BAND_MAX of the screen). 4 stages a look; a
-//                GEAR UP crossfades to the next (two pictures mixed — nothing is loaded then).
-//   THE WATER    far below: a plane with FREEFALL's ripple map, REFLECTING THE SKY's CURRENT STAGE (the sky's own picture, flipped about
-//                the horizon + rippled — no second render of the scene) with the sun's glitter path. It follows the crossfade.
-//   THE CLOUDS   below the deck: three drifting layers of camera-facing quads (ONE instanced draw), tinted by the look + the stage.
-//   FULL SHARPNESS  the road, the car, the sky band = the canvas at the phone's own pixel ratio; THE SOFT PASS (the water + the clouds) is
-//                drawn at HALF size into its own target, and the night's bloom at CSS size — FREEFALL's split.
-//   DAY          a real sun + its shadow map (the car, the barriers).   NIGHT   neon: the glowing barrier tubes, the car's lamps + their
-//                glows + an underglow on the deck, a bloom (a glow layer of TWINS → blurred → added).
-//   ZERO GARBAGE IN PLAY: every buffer, vector and matrix is made at the start; a frame allocates nothing.
+// SIDEWAYS — THE VIEW (docs/sideways.md "THE VIEW" · "THE SKY" · "THE WORLD" — every piece's whole story there): three.js (0.160, the
+// READABLE build — the page's import map). A VIEW only: it reads the engine's road (the ring's integers) + the drawn car, and decides nothing.
+// THE CAMERA (angled overhead, never turning, leading the road) · THE ROAD (one ribbon rebuilt every 4 m: asphalt + its paint, the barriers,
+// the neon tubes by night, the piers) · THE ROADSIDE (lamps, chevrons) · THE WORLD (the bridges, the towers through the clouds) · THE TITLE ·
+// THE FIRE (fx.js) · THE SKY band (a GEAR UP crossfades it) · THE WATER + THE CLOUDS (the half-size SOFT PASS) · DAY's sun + shadow · NIGHT's
+// bloom of TWINS · the cars (cars.js) · the gems (gemview.js) · the weather (district-view.js). ZERO GARBAGE IN PLAY: a frame allocates nothing.
 // createView({ canvas, car, props }) → { size, warm, setLook, setPaint, setCar, reset, frame, info, work, dispose }
 import * as THREE from 'three';
 import { MASK, ensure, JUMP_RAMP, JUMP_GAP, laneCallAt } from './course.js';
 import { createTraffic, HUD_GLSL, hudUniforms, CH_N } from './cars.js';
+import { createGems } from './gemview.js';
 import { poseOf, HIT_BACK, CH_STAGE, CH_LIFT, CH_ROLL, CH_PITCH, WRECK } from './carsee.js';
 import { chaseCop, TRAFFIC_MAX } from './traffic.js';
 import { FP, A16, DS, JUMP, RING, KINDS, CHASE as COP_CHASE, STAGES, COL } from './tuning.js';
@@ -108,7 +79,7 @@ const BAND_MAX = 0.26;
  *  `ft` (the world's tick a fraction in — the traffic's clock: the drawn car's, the crash's slow motion after an out) · `hid` (the car you
  *  hit — traffic.js's id, −1 none) · `otick` (the tick you were out) · `nm` `nms` `nmk` (THE NEAR MISS: how many so far · the side the car
  *  was on · its kind — after HIT A CAR, the kind of the car you hit) · `hx` `hy` (where you hit it — metres, the engine's axes) */
-export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, stage: 9, fade: 10, held: 11, lat: 12, hw: 13, tick: 14, pf: 15, gears: 16, run: 17, ot: 18, side: 19, ft: 20, hid: 21, otick: 22, nm: 23, nms: 24, nmk: 25, hx: 26, hy: 27, sk: 28, skl: 29, skw: 30, ju: 31, jr: 32, jn: 33, jt: 34, jl: 35, why: 36, ch: 37, cg: 38, cid: 39, ct0: 40, cte: 41, ces: 42, chn: 43, cwn: 44, cwid: 45, cwt: 46, n: 47 });   // (v12 — THE SHAKE: cwn wrecks · cwid the car he slammed into · cwt the wreck's tick)   // (7B — THE COP CHASE: ch on · cg THE GAP · cid the cop's car id · ct0 its start tick · cte its end tick · ces escapes · chn chases)   // (7A — THE JUMP: ju the flight 0 … 1 (−1 on the ground) · jr up the ramp 0 … 1 (−1 off it) · jn clean jumps · jt the launch's tick · jl the landing's · why the out's cause)   // (P4D — HOT STREAK: sk the count shown · skl its level · skw why it last changed: streak.js#W_*)
+export const DRAWN = Object.freeze({ x: 0, y: 1, h: 2, v: 3, idx: 4, spd: 5, out: 6, t: 7, dt: 8, stage: 9, fade: 10, held: 11, lat: 12, hw: 13, tick: 14, pf: 15, gears: 16, run: 17, ot: 18, side: 19, ft: 20, hid: 21, otick: 22, nm: 23, nms: 24, nmk: 25, hx: 26, hy: 27, sk: 28, skl: 29, skw: 30, ju: 31, jr: 32, jn: 33, jt: 34, jl: 35, why: 36, ch: 37, cg: 38, cid: 39, ct0: 40, cte: 41, ces: 42, chn: 43, cwn: 44, cwid: 45, cwt: 46, gm: 47, gg: 48, n: 49 });   // (v13 — GOLD GEMS: gm the grabs · gg the latest grabbed gem)   // (v12 — THE SHAKE: cwn wrecks · cwid the car he slammed into · cwt the wreck's tick)   // (7B — THE COP CHASE: ch on · cg THE GAP · cid the cop's car id · ct0 its start tick · cte its end tick · ces escapes · chn chases)   // (7A — THE JUMP: ju the flight 0 … 1 (−1 on the ground) · jr up the ramp 0 … 1 (−1 off it) · jn clean jumps · jt the launch's tick · jl the landing's · why the out's cause)   // (P4D — HOT STREAK: sk the count shown · skl its level · skw why it last changed: streak.js#W_*)
 /** P4C — THE VIEW BUILDS AHEAD: the course is built this many samples past the drawn car (the engine's own AHEAD is 640) — every stage's
  *  exit is known (traffic.js's PRUNE done) before any of its cars can be on screen: a car drawn is never taken off the pattern in view */
 const VIEW_BUILD = 1200;
@@ -834,18 +805,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   surf.receiveShadow = true; wall.castShadow = true; wall.receiveShadow = true;
   for (const m of [surf, wall, topDay, topNight]) { m.frustumCulled = false; road.add(m); }
   scene.add(road);
-  // THE GLOW's own scene (the bloom's first pass): the TWINS only — the tubes' twin + the lamps' twin, each riding its original's place
-  // (its world matrix is copied, never worked out). A pass that walks two objects, not the world.
-  // THE GHOSTING (P2B — the owner's screenshots: glowing tube lines across the road + the sky, worst in a run's first seconds). THE CAUSE:
-  // a twin's world matrix was COPIED from its original, but three.js (0.160) works a child's world matrix out again whenever its parent
-  // was just updated — and a Scene with matrixAutoUpdate on is "just updated" every render (Object3D.updateMatrix sets
-  // matrixWorldNeedsUpdate; updateMatrixWorld then FORCES every child, whatever its matrixWorldAutoUpdate says). So the glow was drawn with
-  // the twin's own matrix — the identity: the tubes' glow WITHOUT THE ROAD WINDOW's PLACE (shifted by the window's origin: 24 m at the
-  // start line, 0 at 24 m, then growing with every metre until it left the screen for good), the lamps' glow at the world's origin.
-  // THE FIX: (1) the glow scene never works a matrix out (its own matrixWorldAutoUpdate off — the renderer checks it) and a twin carries
-  // its original's world matrix in BOTH its matrices (a forced update gives the same answer); (2) the glow target has a DEPTH BUFFER and
-  // the OCCLUDERS (the deck, the walls, the car's body, the bridge's towers, the lamp posts + signs) are drawn into it first, colour off:
-  // no glow where the real tube is hidden. `?glow=p2a` = the old way.
+  // THE GLOW's own scene (the bloom's first pass): the TWINS only, each riding its original's place — its world matrix COPIED into BOTH its
+  // matrices and the scene never works one out (P2B's GHOSTING: three.js forced the twins' own identity matrices — docs/sideways.md "THE VIEW");
+  // the OCCLUDERS are drawn into its depth first, colour off. `?glow=p2a` = the old way.
   const glowScene = new THREE.Scene();
   if (!GLOW_OLD) { glowScene.matrixAutoUpdate = false; glowScene.matrixWorldAutoUpdate = false; }
   const occM = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false });
@@ -1066,6 +1028,9 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
     HUDU.uHudF.value.set(HUD_EDGE * k, HUD_FLOOR);
   }
   const TR = trafficKit ? createTraffic(scene, trafficKit, REDUCED, HUDU) : null;
+  // v13 — GOLD GEMS (gemview.js — LOOK ONLY: the engine grabs them) + SMART TRAFFIC's air brake (cars.js sees a semi start to brake → the event)
+  const GM = createGems(THREE, { scene, ride, nightU, reduced: REDUCED, onGrab: (x, y, z) => fx.gem(x, y, z) });
+  if (TR) TR.onBrake = () => fx.brake();
   let fxTex = null;
 
   // ---- THE CAR
@@ -1482,13 +1447,9 @@ void main() {
   }
   // (the ribbon's writers — made once: a rebuild allocates nothing)
   function put(P, N, q, x, y, z, nx, ny, nz) { P[q] = x; P[q + 1] = y; P[q + 2] = z; N[q] = nx; N[q + 1] = ny; N[q + 2] = nz; }
-  // ---- THE ROAD IN SLICES (P3B — THE STUTTERS; the owner's iPhone named long frames "road"): P3A rebuilt the WHOLE window — 544
-  // samples of ribbon, its lamps, its signs, its piers, every fifth time the towers through the clouds — in the one frame that needed
-  // it, into the very buffers the picture was being drawn from. Now the NEXT window (the one the car reaches 4 m on) is built AHEAD, a
-  // SLICE a frame (three frames of ribbon, then its towers in a frame of their own), into THE OTHER SET of buffers + a stage of the
-  // small lists; the frame that needs it only SWAPS the two sets and copies the small lists (`commit`). A buffer is never written
-  // while the GPU may still be drawing from it. A window that is needed before it is whole (a new run, a long stall) is finished
-  // there and then — counted (`WORK[5]`), and the lab's stutter meter names it. `?road=whole` = P3A's way.
+  // ---- THE ROAD IN SLICES (P3B — THE STUTTERS; docs/sideways.md): the NEXT window is built AHEAD, a SLICE a frame, into THE OTHER SET of
+  // buffers; the frame that needs it only SWAPS the sets (`commit`) — a buffer is never written while the GPU may draw from it. A window needed
+  // before it is whole is finished there and then — counted (`WORK[5]`). `?road=whole` = P3A's way.
   //   RS: [0] the window being built (its first sample; RS_NONE = none) · [1] its samples built · [2] its piers' parts · [3] its lamps ·
   //       [4] its signs · [5] its first bridge sample (−1 none) · [6] its towers: 0 due · 1 not due · 2 laid · [7] the towers' blocks ·
   //       [8] the towers · [9] the set it is built into · [10] the set on screen
@@ -1528,12 +1489,8 @@ void main() {
     RS[7] = n; RS[8] = nt;
   }
   function noBridge() { NUMI[0] = -1; bridge.count = 0; bridgeGlow.count = 0; bridge.visible = false; bridgeGlow.visible = false; }
-  // ---- P5 — THE BRIDGE AHEAD (the owner's iPhone: the last big frames were a new bridge's copy, 85 – 132 KB once a stage, handed to the
-  // GPU in the ONE frame the bridge entered the window). While no bridge stands in the window, the NEXT one is found ahead on the course
-  // (its samples' `pb`, PB_SCAN a frame — f(the course), the same bridge commit() lays) and its stage row's template is copied into the
-  // blocks + handed to the GPU PB_SLICE blocks a frame (≈ 5 KB) — the mesh drawn with NO instance meanwhile (three.js uploads what a drawn
-  // mesh carries; zero instances = no draw call). The frame the bridge enters the window then only shows it. `bridgeAhead: false`
-  // (`?bridge=old`) = P2C's one-frame copy, the A/B.
+  // ---- P5 — THE BRIDGE AHEAD: while no bridge stands in the window, the NEXT one's blocks are copied + handed to the GPU PB_SLICE a frame (the
+  // mesh drawn with no instance meanwhile); the frame it enters only shows it. `?bridge=old` = P2C's one-frame copy.
   //   PB: [0] the bridge staged (its first sample; −1 none) · [1] its row · [2] its blocks handed over · [3] its blocks · [4] the scan's next sample
   const PB = new Int32Array([-1, 0, 0, 0, -1, 0]), PB_SCAN = 96, PB_SLICE = 48;   // ([5] bridges that went up in their own frame — 0 in a run)
   function bridgeAheadReset() { PB[0] = -1; PB[2] = 0; PB[3] = 0; PB[4] = -1; }
@@ -1848,7 +1805,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; },
-    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; tun.visible = false; tunGlow.visible = false; PAL[0] = -1; },
+    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; tun.visible = false; tunGlow.visible = false; PAL[0] = -1; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1870,6 +1827,7 @@ void main() {
       const k0 = Math.floor(idx / CHUNK) * CHUNK - BACK;
       fx.prime(on); DV.prime(on);   // (THE WEATHER ZONES: the fog's, the snow's, the rain's + the flash's programs compile here — never on a zone's bridge)
       if (TR) { sample(idx + 30); TR.prime(on, SM[0], -SM[1]); }
+      sample(idx + 30); GM.prime(on, SM[0], SM[1]);
       if (!WORLD) return;
       if (on) {
         const T = BT[0];
@@ -2096,6 +2054,7 @@ void main() {
       }
       // P4C — TRAFFIC: the cars in view (the course built far enough ahead that every exit in view is known — VIEW_BUILD)
       if (TR) { if (C && C.n < didx + VIEW_BUILD && !SHOT[0]) ensure(C, didx + VIEW_BUILD); chaserFrame(TC || C, d, dt0, dt); WET[0] = SHOT[0] ? 0 : DV.wet(); WET[1] = DV.levels[0]; WET[2] = cx; WET[3] = cz; WET[4] = shh; WET[5] = -ch; WET[6] = dout < 0.5 && shown && ju < 0 ? Math.min(1, dspd / 26) : 0; TR.frame(TC || C, d, night, DRAWN, CHR, softL, WET, DV.outside); }
+      if (!SHOT[0]) GM.frame(TC || C, d, DRAWN, dt0);
       // P4B — THE GHOSTS: this frame's places + alphas (seven at the most; a hidden one draws nothing)
       if (ghostMesh) {
         let shown = 0;
@@ -2122,6 +2081,8 @@ void main() {
     gl: () => renderer.getContext(),
     /** 7A — THE JUMP's tests' eyes: the placed jump (its lip sample, −1 none), the ramp's + the near edge's place, the car's height, the camera's
      *  zoom kick now, the night shadow's strength · screenOf(x, y, z, out) → the CSS px of a world point [x, y, in front 1 | 0] */
+    /** v13 — the gems' tests' eyes: drawn · the grabs seen · the "+1"'s start */
+    gemState: () => GM.state(),
     jumpState: () => ({ lip: JP[0], ramp: [ramp.position.x, ramp.position.y, ramp.position.z], edge: [edgeNear.position.x, edgeNear.position.y, edgeNear.position.z], carY: car.group.position.y, zoom: CF[7], blob: blobU.uA.value,
       call: { first: JC[0], rampAt: JC[1], arrows: JC[6], mark: JC[4], markX: JC[5], lane: [JC[2], JC[3]], at: [arrows.position.x, arrows.position.y, arrows.position.z], pts: Array.from(AP.subarray(0, JC[6] * 12)) } }),
     /** 7B — THE LANE CALL's HUD marker, read by the stage a frame: [alpha, x CSS px] (the record itself — nothing allocated) */
