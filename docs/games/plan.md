@@ -2051,3 +2051,10 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - SPEED: steps after the 5th, 9th, 13th and 17th signal (the real Simon steps + one more).
 - ONE KEY LIT AT A TIME. Each key has its own tone, made in code.
 - The code's length is NEVER shown anywhere.
+
+## SIDEWAYS — THE DAILY'S MUSIC FIX + THE CARDS + THE BACKFIRES + WHAT'S NEW (Dec 18) (the owner; the pass log: docs/games/passes/sideways-cards.md)
+- **THE DAILY'S MUSIC:** the SIDEWAYS daily plays ONE song — the game's own driving track; the city's music is silent during the try and comes back after (as PRISM DROP's daily).
+- **SIDEWAYS CARDS** (the owner approved the art Dec 18 — they ship LIVE, straight out of the lab): GOLD RUSH (rare) = 8 gems in one run · SHAKEDOWN (epic) = wreck 2 cops in one run · END OF THE LINE (legendary) = reach the Tunnel City (stage 21). Earned ONLY from the feat flags of the SERVER's replay (v13), on any run the server judges (solo, daily try, match) — from this pass on, nothing retroactive.
+- **Art picks:** card-gold-rush-b.png · card-shakedown-b.png · card-end-of-line-v2.png (the car from BEHIND, tail lights, driving INTO the tunnel). The road's speed streaks stay as they are.
+- **BACKFIRES** (ElevenLabs, the owner's own Starter plan, commercial licence): BIG GEAR (stages 12 · 15 · 18) = a double pop, #5 and #4 taking turns · the exit of a LONG drift = one pop (#1 / #2 / #3 at random) about 1 in 3 times, never two within 4 s · a short tailpipe flame with each pop. Look + sound only.
+- **WHAT'S NEW:** one card, once per device, on the first SIDEWAYS open after this pass.
