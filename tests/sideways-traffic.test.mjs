@@ -62,8 +62,8 @@ function carsOf(seed, samples = 30000, T = TUNE) {
 }
 
 test('THE TABLE: v7 rows carry the traffic (16 numbers), stage 1 a few cars (P6), it climbs; v6\'s stage 1 has none; v5 rows are P4B\'s (12 numbers, no traffic)', () => {
-  assert.equal(LOG_V, 13); assert.equal(RULES, 'v13');
-  assert.equal(RULE_SETS.v13, TUNE); assert.notEqual(RULE_SETS.v12.stages, TUNE.stages, 'v13: THE LATE ROAD — a new table (the traffic gap from stage 10)'); assert.notEqual(RULE_SETS.v11.stages, TUNE.stages, 'v12: THE LATE GAME — a new table'); assert.equal(RULE_SETS.v10.stages, RULE_SETS.v11.stages, '7B: v11 = v10\'s table + THE COP CHASE'); assert.equal(RULE_SETS.v9.stages, RULE_SETS.v10.stages, '7A: v10 = v9\'s table + JUMPS'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v8.stages, STAGES_V8, 'FIX A: v8 keeps its own table'); assert.notEqual(STAGES, STAGES_V8); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
+  assert.equal(LOG_V, 14); assert.equal(RULES, 'v14');
+  assert.equal(RULE_SETS.v14, TUNE); assert.equal(RULE_SETS.v13.stages, TUNE.stages, 'v14: v13\'s road'); assert.notEqual(RULE_SETS.v12.stages, TUNE.stages, 'v13: THE LATE ROAD — a new table (the traffic gap from stage 10)'); assert.notEqual(RULE_SETS.v11.stages, TUNE.stages, 'v12: THE LATE GAME — a new table'); assert.equal(RULE_SETS.v10.stages, RULE_SETS.v11.stages, '7B: v11 = v10\'s table + THE COP CHASE'); assert.equal(RULE_SETS.v9.stages, RULE_SETS.v10.stages, '7A: v10 = v9\'s table + JUMPS'); assert.equal(RULE_SETS.v7.stages, RULE_SETS.v8.stages, 'P6B: v7 + v8 = one road, one pattern'); assert.equal(RULE_SETS.v8.stages, STAGES_V8, 'FIX A: v8 keeps its own table'); assert.notEqual(STAGES, STAGES_V8); assert.equal(RULE_SETS.v6.stages[0][COL.tg], 0, 'v6: STAGE 1 IS CLEAN'); assert.equal(RULE_SETS.v5.stages, STAGES_V5); assert.equal(RULE_SETS.v5.traffic, 0); assert.equal(RULE_SETS.v5.v, 5);
   assert.equal(RULE_SETS.v4.assist, 20); assert.equal(RULE_SETS.v4.stages, STAGES_V5);
   for (const r of STAGES_V5) assert.equal(r.length, 12);
   for (const r of STAGES) assert.equal(r.length, 16);
@@ -217,7 +217,7 @@ test('THE NEAR MISS: a close pass without a touch → the car\'s `nm` (feel only
 });
 
 test('v7 vs v5: a v5 node is judged by P4B\'s table (no traffic — never refused); a MATCH is v7 only (an easier set is never a match\'s)', () => {
-  assert.deepEqual([...MATCH_RULES], ['v13']); assert.ok(MATCH_RULES_OK('v13') && !MATCH_RULES_OK('v12') && !MATCH_RULES_OK('v11') && !MATCH_RULES_OK('v10') && !MATCH_RULES_OK('v9') && !MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
+  assert.deepEqual([...MATCH_RULES], ['v14']); assert.ok(MATCH_RULES_OK('v14') && !MATCH_RULES_OK('v13') && !MATCH_RULES_OK('v12') && !MATCH_RULES_OK('v11') && !MATCH_RULES_OK('v10') && !MATCH_RULES_OK('v9') && !MATCH_RULES_OK('v8') && !MATCH_RULES_OK('v7') && !MATCH_RULES_OK('v6') && !MATCH_RULES_OK('v5') && !MATCH_RULES_OK('v4'));
   const R = resetRun(createRun(), 9, RULE_SETS.v5);
   for (let i = 0; i < 1200 && R.car.st === ST_RUN; i++) tick(R, i % 100 < 40 ? IN_LEFT : IN_NONE);
   const log = logOf(R), text = packLog(log);
@@ -234,8 +234,8 @@ test('v7 vs v5: a v5 node is judged by P4B\'s table (no traffic — never refuse
   assert.ok(j10.ok && j10.rules === 'v10' && j10.hash === r10.hash && j10.hash !== j9.hash, '7A: v10 judged by its own table (the version in the hash)');
   const j11 = judgeNode({ seed: 9, node: { ...node5, rs: 'v11' }, mirror: true }), r11 = replay(9, log, RULE_SETS.v11); assert.ok(j11.ok && j11.rules === 'v11' && j11.hash === r11.hash && j11.hash !== j10.hash, '7B: v11 judged by its own table (the version in the hash)');
   const j12 = judgeNode({ seed: 9, node: { ...node5, rs: 'v12' }, mirror: true }), r12 = replay(9, log, RULE_SETS.v12); assert.ok(j12.ok && j12.rules === 'v12' && j12.hash === r12.hash && j12.hash !== j11.hash, 'THE LATE GAME: v12 judged by its own table (the version in the hash)');
-  { const j13 = judgeNode({ seed: 9, node: { ...node5, rs: 'v13' }, mirror: true }), r13 = replay(9, log, TUNE); assert.ok(j13.ok && j13.rules === 'v13' && j13.hash === r13.hash && j13.hash !== j12.hash, 'v13: judged by its own table (the version in the hash)'); }
-  assert.equal(judgeNode({ seed: 9, node: { ...node5, rs: 'v14' }, mirror: true }).why, 'rules');
+  { const j13 = judgeNode({ seed: 9, node: { ...node5, rs: 'v13' }, mirror: true }), r13 = replay(9, log, RULE_SETS.v13); assert.ok(j13.ok && j13.rules === 'v13' && j13.hash === r13.hash && j13.hash !== j12.hash, 'v13: judged by its own table (the version in the hash)'); }
+  assert.equal(judgeNode({ seed: 9, node: { ...node5, rs: 'v99' }, mirror: true }).why, 'rules');
 });
 
 test('THE BOTS SEE THE CARS: trafficNear finds a car ahead; with traffic off they never plan round one', () => {

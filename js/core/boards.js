@@ -30,7 +30,7 @@ export const GAME_BOARDS = {
   // RETIRED (its rows kept, never shown, never written); XP + streaks earned stay
   // SIDEWAYS v13 (Dec 18 — GOLD GEMS + SMART TRAFFIC): ONE FRESH BOARD `sideways-v13` — `sideways-v12` RETIRED (its rows kept, never shown,
   // never written); XP + streaks earned stay
-  sideways: { records: [rec('sideways-v13', 'MOST CORNERS', 'int', { short: 'CORNERS', avg: { days: 14, min: 5 }, both: true })], career: [] },   // (P4A; counted since THE GO-LIVE, Dec 6; the AVERAGE as JAYWALK's — docs/sideways.md "THE BOARD + AVG")   // (F4A — hidden; the AVERAGE as JAYWALK's: docs/freefall.md)
+  sideways: { records: [rec('sideways-v14', 'MOST CORNERS', 'int', { short: 'CORNERS', avg: { days: 14, min: 5 }, both: true })], career: [] },   // (P4A; counted since THE GO-LIVE, Dec 6; the AVERAGE as JAYWALK's — docs/sideways.md "THE BOARD + AVG")   // (F4A — hidden; the AVERAGE as JAYWALK's: docs/freefall.md)
   // CITY PART 1 — OVERCLOCK = ONE BOARD (the owner, Nov 19: "the whole overclock board menus and categories is complicated and weird — simplify"):
   //  BEST QUICK RUN — a QUICK run of all six (`both`: the solo lane keeps the id — but THE FIX PASS S4: api/report.js writes it for ROOM matches
   //  with 2+ verified players only), the plausibility bound, a 0 never a record, DUMB LUCK's points left out
@@ -58,7 +58,7 @@ export const GAME_BOARDS = {
 export const BOARD_GAMES = Object.keys(GAME_BOARDS);
 /** CITY PART 1: the RETIRED board ids — no definition any more (never written, never shown); their lb/ + pstats b/ rows stay as they are.
  *  overclock-quick-solo seeds overclock-quick once (core/board-fill.js#seedOcQuick — the owner's BACK-FILL) */
-export const RETIRED_BOARDS = Object.freeze(['overclock-std', 'overclock-std-solo', 'overclock-quick-solo', 'sideways-solo', 'sideways-v7', 'sideways-v11', 'sideways-v12']);   // (v13: + sideways-v12 — v12's; v13 ranks on sideways-v13 · THE LATE GAME: + sideways-v11 — v11's; v12 ranks on sideways-v12 · SIDEWAYS P6: + sideways-solo — the v6 board · 7B: + sideways-v7 — v7 … v10's; v11 ranks on sideways-v11)
+export const RETIRED_BOARDS = Object.freeze(['overclock-std', 'overclock-std-solo', 'overclock-quick-solo', 'sideways-solo', 'sideways-v7', 'sideways-v11', 'sideways-v12', 'sideways-v13']);   // (v13: + sideways-v12 — v12's; v13 ranks on sideways-v13 · THE LATE GAME: + sideways-v11 — v11's; v12 ranks on sideways-v12 · SIDEWAYS P6: + sideways-solo — the v6 board · 7B: + sideways-v7 — v7 … v10's; v11 ranks on sideways-v11)
 // BOARD 2.0 A — THE OVERALL BOARDS (not under any game): `xp` = THE OVERALL BOARD — THIS WEEK = the XP earned since Monday 00:00 ET (pstats.xw),
 // ALL TIME = the total XP (the level order). Server-written like every board (lb/xp/{period}/{pid} — api/_lib/lb.js#overallPaths).
 const ovr = (id, label, o = {}) => ({ id, kind: 'overall', label, fmt: o.fmt || 'int', dir: 1, short: o.short || label, week: o.week || label, all: o.all || label, game: null, ...o });

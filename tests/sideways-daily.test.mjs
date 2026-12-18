@@ -45,7 +45,7 @@ test('THE SCORE: corners first, then PERFECT — one number (better: high); the 
   assert.equal(swScore(0, 0), 0); assert.equal(swScore(5, 1e6), 5 * 1e4 + 9999, 'PERFECT clamped inside its span');
   assert.equal(MEASURE.sideways(swScore(77, 12)), 77);
   assert.equal(BEST_RULES.sideways.better, 'high'); assert.ok(isBetter('sideways', swScore(50, 2), swScore(49, 40)));
-  assert.deepEqual(dailyRun('sideways', { c: 88, p: 20 }), { b: 'sideways-v13', v: 88, a: 88, ft: '' }, 'a counted try = a proven run on sideways-v13');
+  assert.deepEqual(dailyRun('sideways', { c: 88, p: 20 }), { b: 'sideways-v14', v: 88, a: 88, ft: '' }, 'a counted try = a proven run on sideways-v14');
   assert.equal(dailyRun('sideways', { c: 700, p: 1, hh: 1 }), null, 'a HELD try: nothing on the board until its RELEASE');
   assert.equal(dailyRun('sideways', { c: 0, bad: 'chunks' }), null);
 });

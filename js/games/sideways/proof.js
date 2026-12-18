@@ -18,7 +18,7 @@ import { makeClock } from '../kit/proof-clock.js';
 export const RULES = `v${LOG_V}`;
 /** the rule sets whose runs RANK on `sideways-v7` (P6B: v8 + v7 · FIX A: v9 only — a phone can't name an older, easier road to rank); any
  *  other set is paid, never ranked (api/_lib/sideways.js#serverRow's `old`) */
-export const RANKED = Object.freeze(['v13']);   // (v13 — GOLD GEMS + SMART TRAFFIC: v13 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v13`) — a v12 / v11 … node is judged by its own table, paid, never ranked)
+export const RANKED = Object.freeze(['v14']);   // (v14 — BUSIER SMART TRAFFIC: v14 ALONE ranks, on ONE FRESH BOARD `sideways-v14` — a v13 node is judged by its own, paid, never ranked)   // (v13 — GOLD GEMS + SMART TRAFFIC: v13 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v13`) — a v12 / v11 … node is judged by its own table, paid, never ranked)
 // (THE LATE GAME's line:)   // (THE LATE GAME: v12 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v12`) — a v11 / v10 … node is judged by its own table, paid, never ranked)
 // (7B's line:)   // (7B — THE COP CHASE: v11 ALONE ranks, on ONE FRESH BOARD (lines.js#BOARD `sideways-v11`) — a v10 / v9 … node is judged by its own table, paid, never ranked)
 // (7A's line:)   // (7A — JUMPS: v10 ALONE ranks — a v9 node is judged by its own table, paid, never ranked; the board is NOT reset: 7B ends with ONE fresh board)
@@ -29,7 +29,7 @@ export const RULES_OK = rs => typeof rs === 'string' && Object.prototype.hasOwnP
  *  (an easier road: never a match's); a phone still on P4B's deploy in a v6 match is refused 'rules' (it drives, it is not ranked).
  *  P6: v7 ONLY (the fresh board's rule set — v6 is P4C's road: a phone still on the old deploy is refused 'rules' in a v7 match).
  *  P6B: v8 ONLY (every phone of a match on THE SEE LINE — a phone still on P6's deploy is refused 'rules' in a v8 match) */
-export const MATCH_RULES = Object.freeze(['v13']);   // (v13 ONLY — a phone still on THE LATE GAME's deploy is refused 'rules' in a v13 match)
+export const MATCH_RULES = Object.freeze(['v14']);   // (v14 ONLY — a phone still on v13's deploy is refused 'rules' in a v14 match)   // (v13 ONLY — a phone still on THE LATE GAME's deploy is refused 'rules' in a v13 match)
 // (THE LATE GAME's line:)   // (THE LATE GAME: v12 ONLY — a phone still on 7B's deploy is refused 'rules' in a v12 match)
 // (7B's line:)   // (7B: v11 ONLY — a phone still on 7A's deploy is refused 'rules' in a v11 match)
 // (7A's line:)   // (7A: v10 ONLY — a phone still on FIX B's deploy is refused 'rules' in a v10 match)

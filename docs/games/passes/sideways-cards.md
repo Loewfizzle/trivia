@@ -87,3 +87,15 @@ The owner's decisions in `docs/games/plan.md` (551c4372).
 `Downloads`-free probe (the scratchpad): 120 bot runs (novice · first · decent × 20 seeds × v12 + v13) recorded on this pass's code, replayed on
 this pass's engine AND on a worktree of the pass's base commit (6f839c84): **120 / 120 identical** (hash · corners · stage). The flash's dice and
 the drift pop's 1-in-3 are fx's own (`fx.js#rnd`); the judge's new `gems` / `wrecks` are read off the result, never hashed.
+
+## GROUP 4 — v14: BUSIER SMART TRAFFIC (the add-on, ADDONS Dec 18 4:05 pm — "build it IN THE RUNNING SIDEWAYS PASS, as its last group before the final tests")
+- **Rule set v14** = v13's road + the SAME smart moves, warnings + fairness rules; only the chances: `tuning.js#SMART14` (lane 70 % + 3 a stage up
+  to 100 · brake 100 %) — `TUNE.smart` 2 → `traffic.js#smartLay` takes SMART14 (1 → SMART: v13 replays exactly as before). ONE FRESH BOARD
+  `sideways-v14` (`sideways-v13` RETIRED — rows hidden, never deleted; a v13 run paid, never ranked), a match v14 only, the daily on v14 from the
+  deploy, the daily's points untouched. `sw:best14`.
+- **The numbers** (`scripts/sideways-smart-sim.mjs` — the great bot, the moves its OWN car started, per minute): stage 4 → one move every ~109 s
+  (v13) → **~26 s (v14)**; stage 15 → ~39 s → **~18.5 s**; the FAIRNESS CEILING (every chance 100 %) ~18.5 s / ~17 s. The owner's ~10 s late is not
+  reachable with every fairness rule kept (OPEN FOR BEN). Lane changes still outnumber brakes (semis with room are fewer than single cars).
+- **The proofs re-run:** THE FAIRNESS RULES + ON THE ROAD (`tests/sideways-v13.test.mjs`) for v13 AND v14; the cards' fixture re-recorded on v14
+  (`shaker5` 7 / 8 gems · `ace0` 1 / 2 wrecks + stage 19 / 20); every test that named v13 / `sideways-v13` as the current set updated to v14.
+- SIDEWAYS's graph with v14: **958.4 KB** of 970.

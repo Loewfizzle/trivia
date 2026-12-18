@@ -22,7 +22,7 @@ export const CEILING_TICKS = 30 * 60 * TICK_HZ;
  *  story of each: docs/sideways.md): v13 GOLD GEMS + SMART TRAFFIC (a fresh board `sideways-v13`) · v12 THE LATE GAME · v11 THE COP CHASE ·
  *  v10 JUMPS · v9 THE CURVE KEEPS CLIMBING · v8 THE SEE LINE · v7 FAIR TRAFFIC · v6 TRAFFIC · v5 THE STRAIGHTEN REMOVED · v4 TWO THUMBS + PERFECT */
 export const MAX_LOG = 16384;
-export const LOG_V = 13;
+export const LOG_V = 14;
 export const IN_NONE = 0, IN_LEFT = 2, IN_RIGHT = 3;
 /** THE MATCH's CAP (P4B — the owner: 4:00 of driving; THE BELL · TIME'S UP): a match's run is played to this tick at the most */
 export const MATCH_CAP_TICKS = 4 * 60 * TICK_HZ;
@@ -225,8 +225,9 @@ export const TUNE = Object.freeze({
   late: 1,
   /** v13 — GOLD GEMS (1; 0 = v12 and older): the course lays a gem every few corners (GEM below), the step grabs it: +1 CORNER */
   gem: 1,
-  /** v13 — SMART TRAFFIC (1; 0 = v12 and older): a car may SIGNAL + CHANGE LANE, a SEMI may light its CAUTION lights + BRAKE (SMART below) */
-  smart: 1,
+  /** v13 — SMART TRAFFIC (1; 0 = v12 and older): a car may SIGNAL + CHANGE LANE, a SEMI may light its CAUTION lights + BRAKE (SMART below) ·
+   *  v14 — BUSIER SMART TRAFFIC (2): the same moves + every fairness rule, their chances SMART14's */
+  smart: 2,
   /** P4C — THE STAGES this rule set's road is built from (a table, not a number: tuneOf keeps it) */
   stages: STAGES,
   /** the rule set's version (P4B): folded into the run's hash from tick 0 — RULE_SETS below */
@@ -236,6 +237,7 @@ export const TUNE = Object.freeze({
  *  MEANER CURVE II — no SEE LINE) · v6 = P4C's (its STAGES, the old traffic rules) · v5 = P4B's (its STAGES, no traffic, no straighten) · v4 =
  *  P4A's (v5 + THE STRAIGHTEN 20 · 55) — an old run is judged by its own table; any other name is refused ('rules'). Built here once (whole
  *  numbers only, as engine.js#tuneOf would) */
+const V13 = Object.freeze({ ...TUNE, smart: 1, v: 13 });   // (v14 = v13's road + SMART14's busier chances — docs/sideways.md "v14")
 const V12 = Object.freeze({ ...TUNE, stages: STAGES_V12, gem: 0, smart: 0, v: 12 });
 const V11 = Object.freeze({ ...V12, stages: STAGES_V11, late: 0, v: 11 });
 const V10 = Object.freeze({ ...V11, chase: 0, v: 10 });
@@ -244,7 +246,7 @@ const V8 = Object.freeze({ ...V9, stages: STAGES_V8, thumb: 0, v: 8 });
 const V7 = Object.freeze({ ...V8, line: 0, anchor: 0, v: 7 });
 const V6 = Object.freeze({ ...V7, stages: STAGES_V6, fair: 0, v: 6 });
 const V5 = Object.freeze({ ...V6, stages: STAGES_V5, traffic: 0, v: 5 });
-export const RULE_SETS = Object.freeze({ v13: TUNE, v12: V12, v11: V11, v10: V10, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
+export const RULE_SETS = Object.freeze({ v14: TUNE, v13: V13, v12: V12, v11: V11, v10: V10, v9: V9, v8: V8, v7: V7, v6: V6, v5: V5, v4: Object.freeze({ ...V5, assist: 20, assistMax: 55, v: 4 }) });
 
 // TRAFFIC — every field's legend: docs/sideways.md "THE NUMBERS' LEGENDS (moved from tuning.js)"
 export const TRAFFIC = Object.freeze({ midFrom: 3, first: 180, horizon: 2700, swBase: 24, swLane: 54, exitCm: 1200, lag0: 30, lagPer: 36, lagMax: 300, corrCm: 80, nearCm: 140, trailCm: 240, maxCars: 32, slots: 4,
@@ -283,3 +285,7 @@ export const GEMS = 32;
 
 // SMART TRAFFIC — every field's legend: docs/sideways.md "THE NUMBERS' LEGENDS (moved from tuning.js)"
 export const SMART = Object.freeze({ from: 3, lc0: 8, lcK: 3, lcMax: 32, br0: 12, brK: 4, brMax: 44, warn: 60, move: 48, marginCm: 1000, brakePct: 36, brakeT: 60, brakeCm: 1400 });
+/** v14 — BUSIER SMART TRAFFIC (the owner, Dec 18: "make smart traffic clearly noticeable" — v13 met ~0.5 lane changes + ~0.3 brakes a RUN): the
+ *  SAME moves, warnings + fairness rules (SMART's), only the chances (%) — about one move every ~20 s at stage 4, one every ~10 s from stage 15;
+ *  a semi's brake a little more common than a lane change (scripts/sideways-smart-sim.mjs measures it) */
+export const SMART14 = Object.freeze({ ...SMART, lc0: 70, lcK: 3, lcMax: 100, br0: 100, brK: 0, brMax: 100 });

@@ -12,7 +12,7 @@ import { createBot } from '../js/games/sideways/bot.js';
 import { RULE_SETS, TICK_HZ } from '../js/games/sideways/tuning.js';
 import { seedOf } from '../js/games/sideways/logic.js';
 
-const GO = 1_800_000_000_000, CAP = 15 * 60 * TICK_HZ, T = RULE_SETS.v13;
+const GO = 1_800_000_000_000, CAP = 15 * 60 * TICK_HZ, T = RULE_SETS.v14;
 const countOf = (k, x) => (k === 'gems' ? x.gems : k === 'wrecks' ? x.wrecks : x.stage);
 const liveOf = (k, K) => (k === 'gems' ? K.gm : k === 'wrecks' ? K.cwn : K.stage);
 /** a bot on solo seeds until one run reaches every line of `want` → { matchId, log, cuts } */
@@ -44,5 +44,5 @@ function find(skill, want, tries) {
 }
 const gems = find('shaker', { gems: [7, 8] }, 40);
 const ace = find('ace', { wrecks: [1, 2], stage: [19, 20] }, 8);
-writeFileSync(new URL('../tests/fixtures/sideways-feats.json', import.meta.url), JSON.stringify({ _: 'scripts/sideways-feats-fixture.mjs — real bot runs on real solo seeds, cut at the card lines (THE CARDS PASS)', code: 'CARD', go: GO, rules: 'v13', runs: { gems, ace } }) + '\n');
+writeFileSync(new URL('../tests/fixtures/sideways-feats.json', import.meta.url), JSON.stringify({ _: 'scripts/sideways-feats-fixture.mjs — real bot runs on real solo seeds, cut at the card lines (THE CARDS PASS)', code: 'CARD', go: GO, rules: 'v14', runs: { gems, ace } }) + '\n');
 console.log('gems cuts', gems.cuts, 'ace cuts', ace.cuts);

@@ -28,7 +28,7 @@
 //   carAlong / carPose — the hit, the near miss, THE AIR, the bots' look and the drawing all read them. gemBeside: THE SQUEEZE's place (GEM)
 import { seedRng, nextRng } from '../lightsout/rng.js';
 import { sinA, cosA, SIN_SHIFT } from './tables.js';
-import { FP, DS, RING, TICK_HZ, START_AT, AHEAD, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR_BOX, CHASE, SMART, GEM, CAR_FAR } from './tuning.js';
+import { FP, DS, RING, TICK_HZ, START_AT, AHEAD, COL, TRAFFIC, KINDS, K_SEMI, K_COP, COP_PCT, CAR_BOX, CHASE, SMART, SMART14, GEM, CAR_FAR } from './tuning.js';
 
 const MAXC = TRAFFIC.maxCars, SLOTS = TRAFFIC.slots, SMASK = SLOTS - 1, NOPE = 2147483647;
 const cm = v => Math.floor(v * FP / 100);
@@ -165,7 +165,7 @@ export function trafficStage(C, stage, S, A, tT, lead) {
   C.tlv.fill(0, base, base + n); C.tsU[s] = n;   // (P6B — THE SEE LINE: every car waits for the run's own car's word)
   C.cars += n;
   C.tbh.fill(0, base, base + MAXC); C.tbt.fill(-1, base, base + MAXC);
-  if (T.smart && stage + T.from >= SMART.from) smartLay(C, s, stage + T.from, rows, lane, dv, swLane, V);
+  if (T.smart && stage + T.from >= SMART.from) smartLay(C, s, stage + T.from, rows, lane, dv, swLane, V, T.smart >= 2 ? SMART14 : SMART);   // (v14: SMART14's chances)
 }
 
 /** v13 — SMART TRAFFIC laid on slot s's pattern (`rows` rows: RM their masks · RD the die each drew on top of THE GAP RULE's least (−1 the
@@ -174,9 +174,9 @@ export function trafficStage(C, stage, S, A, tT, lead) {
  *  running, never a pair; a lane change ONE lane over, THE GAP RULE held to the rows before + after it DURING the move (the car across both
  *  lanes — the free way as narrow as it gets) and AFTER it; a brake only where the gap behind the semi holds its whole drop more. Its trigger
  *  distance (FP): the warning + the move at the stage's closing + a margin — trafficSee keeps it on the picture */
-function smartLay(C, s, rs, rows, lane, dv, swLane, V) {
-  const k = rs - SMART.from, lc = SMART.lc0 + SMART.lcK * k, br = SMART.br0 + SMART.brK * k, base = s * MAXC;
-  const lcP = lc > SMART.lcMax ? SMART.lcMax : lc, brP = br > SMART.brMax ? SMART.brMax : br;
+function smartLay(C, s, rs, rows, lane, dv, swLane, V, P) {
+  const k = rs - P.from, lc = P.lc0 + P.lcK * k, br = P.br0 + P.brK * k, base = s * MAXC;
+  const lcP = lc > P.lcMax ? P.lcMax : lc, brP = br > P.brMax ? P.brMax : br;
   let r = seedRng((C.sd ^ Math.imul(rs + 1, 0x68e31da4) ^ 0x1b873593) >>> 0);
   C.tsW[s] = dv * SM_WM + SM_MARGIN; C.tsB[s] = Math.floor(V * SMART.brakePct / 100);
   let last = -2;

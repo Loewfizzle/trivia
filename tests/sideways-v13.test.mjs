@@ -9,13 +9,14 @@ import { createRun, resetRun, tick, replay, resultOf, logOf, ST_RUN } from '../j
 import { createCourse, resetCourse, ensure, MASK } from '../js/games/sideways/course.js';
 import { carAlong, TRAFFIC_MAX } from '../js/games/sideways/traffic.js';
 import { createBot } from '../js/games/sideways/bot.js';
-import { TUNE, RULE_SETS, GEM, GEMS, SMART, TRAFFIC, KINDS, CAR_BOX, CAR_FAR, FP, DS, COL, K_SEMI, TICK_HZ, LOG_V } from '../js/games/sideways/tuning.js';
+import { RULE_SETS, GEM, GEMS, SMART, TRAFFIC, KINDS, CAR_BOX, CAR_FAR, FP, DS, COL, K_SEMI, TICK_HZ, LOG_V } from '../js/games/sideways/tuning.js';
+const TUNE = RULE_SETS.v13;   // (v14 — BUSIER SMART TRAFFIC = v13's road + SMART14's chances: this file proves v13's own rules; tests/sideways-v14.test.mjs v14's)
 
 const cm = v => Math.floor(v * FP / 100), PL = cm(CAR_BOX[0]), KL = KINDS.map(k => cm(k[0]));
 const at = (from, rs = 'v13') => Object.freeze({ ...RULE_SETS[rs], from });
 
 test('v13 — THE TABLE: GOLD GEMS + SMART TRAFFIC on v12\'s road; v12 and every older set lay none', () => {
-  assert.equal(LOG_V, 13); assert.equal(RULE_SETS.v13, TUNE); assert.equal(TUNE.gem, 1); assert.equal(TUNE.smart, 1);
+  assert.equal(LOG_V, 14); assert.equal(TUNE.v, 13); assert.equal(TUNE.gem, 1); assert.equal(TUNE.smart, 1);
   for (const v of ['v12', 'v11', 'v10', 'v9', 'v8', 'v7', 'v6', 'v5', 'v4']) { assert.equal(RULE_SETS[v].gem, 0, `${v}: no gems`); assert.equal(RULE_SETS[v].smart, 0, `${v}: no smart traffic`); }
   // (v13 — THE LATE ROAD: v12's rows; from stage 10 the traffic gap × 90 % — the corners, the speeds, the deck all v12's)
   for (let i = 0; i < TUNE.stages.length; i++) for (let c = 0; c < 16; c++) assert.equal(TUNE.stages[i][c], c === 12 && i >= 9 ? Math.floor(RULE_SETS.v12.stages[i][c] * 90 / 100) : RULE_SETS.v12.stages[i][c], `v13's row ${i + 1}: v12's — from stage 10 its traffic gap × 90 %`);
@@ -90,11 +91,11 @@ test('GOLD GEMS — THE GRAB: +1 to the ONE score (corners = the road + the gems
 /** moveOf — THE GAP RULE's lanes to move between two free masks (traffic.js's own, written again: the test never trusts the generator) */
 function moveOf(a, b) { if (a & b) return 0; let best = 3; for (let i = 0; i < 3; i++) if (a & (1 << i)) for (let k = 0; k < 3; k++) if (b & (1 << k)) best = Math.min(best, Math.abs(i - k)); return best; }
 
-test('SMART TRAFFIC — THE FAIRNESS RULES, on every pattern laid (600 stages × 4 roads): never a pair, never two moved rows running, ONE lane over, THE GAP RULE held DURING + AFTER the move, a brake only with its whole drop behind it', () => {
+for (const RS of ['v13', 'v14']) test(`${RS} — SMART TRAFFIC — THE FAIRNESS RULES, on every pattern laid (600 stages × 4 roads): never a pair, never two moved rows running, ONE lane over, THE GAP RULE held DURING + AFTER the move, a brake only with its whole drop behind it`, () => {
   let lanes = 0, brakes = 0, rows = 0;
   const DROP = cm(SMART.brakeCm);
   for (let seed = 1; seed <= 150; seed++) for (const from of [3, 9, 15, 26]) {
-    const C = createCourse(); resetCourse(C, seed, at(from));
+    const C = createCourse(); resetCourse(C, seed, at(from, RS));
     const seen = new Set();
     for (let k = 0; k < 9000; k += 300) {
       ensure(C, Math.min(k, C.n + 600));
@@ -131,15 +132,15 @@ test('SMART TRAFFIC — THE FAIRNESS RULES, on every pattern laid (600 stages ×
       }
     }
   }
-  assert.ok(lanes > 300 && brakes > 150, `moves laid: ${lanes} lane changes · ${brakes} brakes (of ${rows} rows)`);
+  assert.ok(lanes > (RS === 'v14' ? 900 : 300) && brakes > (RS === 'v14' ? 450 : 150), `${RS} moves laid: ${lanes} lane changes · ${brakes} brakes (of ${rows} rows)`);
   console.log(`  laid: ${lanes} lane changes · ${brakes} brakes in ${rows} rows`);
 });
 
-test('SMART TRAFFIC — ON THE ROAD: a move starts only for a car ON the road, WHOLE on the picture, ≥ 1 s before it moves — and is over while the car is still ahead of your nose', () => {
+for (const RS of ['v13', 'v14']) test(`${RS} — SMART TRAFFIC — ON THE ROAD: a move starts only for a car ON the road, WHOLE on the picture, ≥ 1 s before it moves — and is over while the car is still ahead of your nose`, () => {
   let started = 0, done = 0;
   const WHOLE = (CAR_FAR[0] - CAR_FAR[1]) * FP;
   for (let seed = 1; seed <= 32; seed++) {
-    const from = [3, 8, 14, 20][seed % 4], R = resetRun(createRun(), seed, at(from)), bot = createBot('ace', seed, { lite: true }), K = R.car, C = R.course;
+    const from = [3, 8, 14, 20][seed % 4], R = resetRun(createRun(), seed, at(from, RS)), bot = createBot('ace', seed, { lite: true }), K = R.car, C = R.course;
     const watch = new Map();
     while (K.st === ST_RUN && K.t < 150 * TICK_HZ) {
       const before = new Int32Array(C.tbt);

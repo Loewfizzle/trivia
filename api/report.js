@@ -143,7 +143,7 @@ export const sidewaysCounts = async () => { if (emulated()) { const t = await va
 export const SWITCHED = Object.freeze(Object.assign(Object.create(null), {   // (no inherited key: 'constructor' is no game)
   highrise: Object.freeze({ counts: highriseCounts, board: 'highrise-solo', cards: Object.freeze([['above-the-clouds', 'clouds'], ['top-of-the-world', 'top']]) }),
   freefall: Object.freeze({ counts: freefallCounts, board: 'freefall-solo', cards: Object.freeze([['splashdown', 'harbor'], ['terminal-velocity', 'terminal'], ['rock-bottom', 'bottom']]) }),
-  sideways: Object.freeze({ counts: sidewaysCounts, board: 'sideways-v13', cards: Object.freeze([['gold-rush', 'goldrush'], ['shakedown', 'shakedown'], ['end-of-the-line', 'endofline']]) }),   // (P6: THE FRESH BOARD — v7 runs only · THE CARDS PASS: its three cards)
+  sideways: Object.freeze({ counts: sidewaysCounts, board: 'sideways-v14', cards: Object.freeze([['gold-rush', 'goldrush'], ['shakedown', 'shakedown'], ['end-of-the-line', 'endofline']]) }),   // (P6: THE FRESH BOARD — v7 runs only · THE CARDS PASS: its three cards)
 }));
 /** PURE — the WOULD-AWARD the phone is told while counting is OFF: the server's own judged row + what the counted path would have done.
  *  `row` = the server's result row { f, p, t, w, s, ft?, cut?, bad? } · `w` = stats.js#wouldApply's answer · `rec` = the board value */

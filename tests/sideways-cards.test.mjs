@@ -66,9 +66,9 @@ test('THE FEATS (PURE): 8 gems · 2 wrecks · road stage 20 (THE TUNNEL CITY, sh
 test('THE JUDGE carries the run\'s gems + cops wrecked (proof.js#judgeNode — the engine\'s own counts, outside the hash)', () => {
   const seed = seedOf(FX.code, FX.runs.gems.matchId, FX.go), log = cutLog('gems-8');
   const v = judgeNode({ seed, node: nodeOf(log, FX.go) });
-  const e = replay(seed, log, RULE_SETS.v13);
+  const e = replay(seed, log, RULE_SETS[FX.rules]);
   assert.ok(v.ok, v.why);
-  assert.equal(v.rules, 'v13');
+  assert.equal(v.rules, FX.rules);
   assert.equal(v.gems, e.gems); assert.equal(v.wrecks, e.wrecks); assert.equal(v.stage, e.stage);
   assert.equal(v.hash, e.hash, 'the judge = the engine');
   assert.ok(v.gems >= 8);
@@ -125,7 +125,7 @@ test('A MATCH: every player\'s feats from their OWN node (the host\'s rows never
 
 test('A DAILY TRY: judgeTry\'s row carries ft → dailyRun → dailyRunStep → the cards (once a try, never XP)', () => {
   const seed = seedOf(FX.code, FX.runs.ace.matchId, FX.go), log = cutLog('wrecks-2');
-  const n = nodeOf(log, FX.go), tr = { go: FX.go, rs: 'v13' };
+  const n = nodeOf(log, FX.go), tr = { go: FX.go, rs: FX.rules };
   const { r } = judgeTry({ seed, tr, node: { c: n.c } });
   assert.ok(!r.bad, r.bad);
   assert.ok(featWords(r.ft).includes('shakedown'), `the try's feats: "${r.ft}"`);

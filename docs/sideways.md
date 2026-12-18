@@ -3142,3 +3142,23 @@ SOLO stage — the cartridge asks (`screen.js`: `whatsNew: !isMatch`); a match, 
 icon (`css/sideways.css .sw-wn-*` — no pills): GOLD GEMS — grab them for +1 corner · CARS BLINK before they change lanes · SEMIS FLASH AMBER
 before they brake · 3 NEW CARDS to earn. One tap closes it (GOT IT · the scrim · a swipe · Esc). Night = the sheet's dark glass, day = a lighter
 slate. No hero, no animation. `/sideways-play?whatsnew=1` = a device that never saw it (`play-keys.js`).
+
+## v14 — BUSIER SMART TRAFFIC (Dec 18 2026 — rule set v14, ONE FRESH BOARD `sideways-v14`; the owner's add-on to THE CARDS PASS (ADDONS Dec 18 4:05 pm — "make smart traffic clearly noticeable"); the pass log: `docs/games/passes/sideways-cards.md` "GROUP 4 — v14")
+**v14 = v13's road + the SAME smart moves, warnings and fairness rules — only their chances are SMART14's** (`tuning.js#SMART14`; `TUNE.smart`
+2 → `traffic.js#smartLay` takes SMART14, 1 → SMART: a v13 run replays exactly as before). The owner played to 74 corners and never saw a move:
+v13 met ~0.5 lane changes + ~0.3 brakes a run. **What a player meets** (`scripts/sideways-smart-sim.mjs` — the great bot, moves its OWN car
+started, a minute of driving):
+
+| | stage 4 → | stage 15 → |
+| --- | --- | --- |
+| v13 | one move every ~109 s | one every ~39 s |
+| **v14** (lane 70 % + 3 a stage, up to 100 · brake 100 %) | **one every ~26 s** (1.6 lane changes + 0.7 brakes a minute) | **one every ~18.5 s** (2.0 + 1.3) |
+| every chance at 100 % (the FAIRNESS CEILING) | one every ~18.5 s | one every ~17 s |
+
+- **The owner's ~10 s late target is beyond the fairness rules** on the late road (dense traffic: THE GAP RULE during + after a move and
+  "never two moved rows running" refuse most moves) — the ceiling is ~17 s; v14 sits at it. Loosening a rule is his call (OPEN FOR BEN).
+- **Brakes vs lane changes:** a brake is 100 % wherever a semi has the room (every one the rules allow); lane changes still outnumber them —
+  there are fewer semis than single cars with room. Brakes "a bit more common" would mean FEWER lane changes (a quieter road) — not done.
+- Every fairness rule kept and re-proved on v14 (`tests/sideways-v13.test.mjs` — THE FAIRNESS RULES + ON THE ROAD run for v13 AND v14).
+- THE FRESH BOARD `sideways-v14` (`sideways-v13` RETIRED — its rows hidden, never deleted; a v13 run is paid, never ranked); a match is v14
+  only; THE SIDEWAYS DAILY on v14 from the deploy (`RULES` = v14); THE DAILY's points curve untouched (the dailies chat's).
