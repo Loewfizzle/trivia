@@ -4885,8 +4885,8 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   const { replay } = await import('../../js/games/sideways/engine.js');
   const runs = (await val(`swrun/${pid}`)) || {}, recB = runs[`${B.code}_${B.matchId}`];
   assert.equal(Object.keys(runs).length, 5, `every judged run kept (${Object.keys(runs).length})`);
-  assert.ok(recB && recB.rs === 'v12' && recB.go > 0 && recB.sd === seedOf(B.code, B.matchId, recB.go) && recB.c === B.res.corners && recB.t === B.res.outTick && typeof recB.l === 'string' && recB.l.length > 10, `the v12 run's record: GO ${recB && recB.go}, ${recB && recB.c} corners, cause ${recB && recB.w}`);
-  { const v = replay(recB.sd, decodeLog(recB.l), RULE_SETS.v12); assert.ok(v.ok && v.corners === recB.c && v.outTick === recB.t, 'the record replays to the judged run'); }
+  assert.ok(recB && recB.rs === 'v13' && recB.go > 0 && recB.sd === seedOf(B.code, B.matchId, recB.go) && recB.c === B.res.corners && recB.t === B.res.outTick && typeof recB.l === 'string' && recB.l.length > 10, `the v13 run's record: GO ${recB && recB.go}, ${recB && recB.c} corners, cause ${recB && recB.w}`);
+  { const v = replay(recB.sd, decodeLog(recB.l), RULE_SETS.v13); assert.ok(v.ok && v.corners === recB.c && v.outTick === recB.t, 'the record replays to the judged run'); }
   assert.ok(JSON.stringify(recB).length < 4096, `tiny: ${JSON.stringify(recB).length} bytes`);
   // a resend never writes it twice (one row a run) · the rules' root is closed: no phone reads it
   await report(uid, B); assert.equal(Object.keys((await val(`swrun/${pid}`)) || {}).length, 5, 'a resend keeps one row');

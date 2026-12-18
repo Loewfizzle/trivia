@@ -13,7 +13,7 @@
 //   sound    THE STORM's rain + thunder (the late sounds — never fetched in CLEAR; `?rain=b` · `?thunder=b`), THE TUNNEL ECHO's send
 //   lights   THE SOFT LIGHTS: every lamp quad fades to nothing at its edges (the picture's own pixels round a chasing cop + a traffic car)
 //   shots    every zone — its first frame, its bridge moment, mid-zone, a TIGHT TURN — night + day at 390 + 430 (LOOK at them)
-//   speed    the fps matrix: every zone × both looks × every tier × 1× + 4× CPU, NUCLEAR + a chase pinned on
+//   speed    (`--seed=` the road — v13: a seed whose smart traffic lands inside the measure) the fps matrix: every zone × both looks × every tier × 1× + 4× CPU, NUCLEAR + a chase pinned on
 // The page is the LAB (never the live site: kit/live-guard.mjs). Needs `node scripts/serve.mjs` (E2E_BASE, default :5173).
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -392,26 +392,28 @@ if (want('speed') || ONLY.includes('change')) {   // (`--only=change`: the zone 
   const LAST = { clear: 4, fog: 9, snow: 14, storm: 19, tunnel: 25 }, TIERS = arg('tiers', '2,1,0').split(',').map(Number), RATES = arg('cpu', '1,4').split(',').map(Number), rows = [];
   const measure = (t, secs) => t.p.evaluate(secs2 => new Promise(res => {
     const s = window.__sw, gaps = [], t0 = performance.now();
-    let last = 0, calls = 0, skip = 40, restarts = 0;
+    let last = 0, calls = 0, skip = 40, restarts = 0, gd = 0, sm = 0;
     const f = now => {
       if (s.state() === 'out') { s.start(); restarts++; last = 0; skip = 12; }
+      // (v13: the frames a GEM is drawn · a car SIGNALS / moves — they are on this road too)
+      { if (s.view.gemState && s.view.gemState().drawn > 0) gd++; const C = s.R.course; if (C.tbt) for (let id = 0; id < 128; id++) if (C.tbt[id] >= 0 && s.R.car.t - C.tbt[id] < 300) { sm++; break; } }
       if (skip > 0) skip--; else if (last) gaps.push(now - last);
       last = now; if (s.view.meter.calls > calls) calls = s.view.meter.calls;
       if (now - t0 < secs2 * 1000) requestAnimationFrame(f);
-      else { gaps.sort((p2, q2) => p2 - q2); const sum = gaps.reduce((p2, q2) => p2 + q2, 0), n = gaps.length; res({ frames: n, fps: 1000 * n / sum, p95: gaps[Math.floor(n * 0.95)], p99: gaps[Math.floor(n * 0.99)], worst: gaps[n - 1], late: gaps.filter(g => g > 20).length, calls, restarts, d: s.view.districtInfo(), soft: s.view.soft() }); }
+      else { gaps.sort((p2, q2) => p2 - q2); const sum = gaps.reduce((p2, q2) => p2 + q2, 0), n = gaps.length; res({ frames: n, fps: 1000 * n / sum, p95: gaps[Math.floor(n * 0.95)], p99: gaps[Math.floor(n * 0.99)], worst: gaps[n - 1], gd, sm, late: gaps.filter(g => g > 20).length, calls, restarts, d: s.view.districtInfo(), soft: s.view.soft() }); }
     };
     requestAnimationFrame(f);
   }), secs);
   let cell = 0;
   for (const rate of (ONLY.includes('change') && !ONLY.includes('speed') ? [] : RATES)) for (const tier of TIERS) for (const look of ['night', 'day']) for (const dist of (ZONES.length ? DISTRICTS.filter(z => z === 'clear' || ZONES.includes(z)) : DISTRICTS)) {
     if (cell++ % 4 === 0) await fresh();
-    const t = await open(`seed=3&bot=ace&from=${LAST[dist]}&tier=${tier}&soft=${tier}&look=${look}&streak=nuclear&chaseon=1`, { dpr: 3 });
+    const t = await open(`seed=${arg('seed', '3')}&bot=ace&from=${LAST[dist]}&tier=${tier}&soft=${tier}&look=${look}&streak=nuclear&chaseon=1`, { dpr: 3 });
     const up = await waitFor(t.p, READY) && await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 150", 60000);
     if (!up) { ok(false, `SPEED ${dist} ${look} tier ${tier} ${rate}×: the ghost drives`); await t.close(); continue; }
     if (rate > 1) await t.cdp.send('Emulation.setCPUThrottlingRate', { rate });
     const r = await measure(t, SECS);
     rows.push({ dist, look, tier, rate, ...r });
-    console.log(`     ${dist.padEnd(8)} ${look.padEnd(5)} tier ${tier} ${rate}× CPU: ${r.fps.toFixed(1)} fps · p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} · worst ${r.worst.toFixed(0)} ms · over 20 ms ${r.late} / ${r.frames} (${(100 * r.late / r.frames).toFixed(2)} %) · ${r.calls} draw calls · rain ${r.d.rain} · snow ${r.d.snow} · mist ${r.d.mist ? 1 : 0} · rings ${r.d.rings} · inside ${r.d.inside.toFixed(0)}`);
+    console.log(`     ${dist.padEnd(8)} ${look.padEnd(5)} tier ${tier} ${rate}× CPU: ${r.fps.toFixed(1)} fps · p95 ${r.p95.toFixed(1)} · p99 ${r.p99.toFixed(1)} · worst ${r.worst.toFixed(0)} ms · gems drawn ${r.gd} · smart ${r.sm} frames · over 20 ms ${r.late} / ${r.frames} (${(100 * r.late / r.frames).toFixed(2)} %) · ${r.calls} draw calls · rain ${r.d.rain} · snow ${r.d.snow} · mist ${r.d.mist ? 1 : 0} · rings ${r.d.rings} · inside ${r.d.inside.toFixed(0)}`);
     noErrors(t, `SPEED ${dist} ${look} tier ${tier} ${rate}×`);
     await t.close();
   }

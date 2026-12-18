@@ -1526,6 +1526,16 @@ LESS); **the script family 100 % flagged** (solo 151 / 151 — the ace 40 · lit
 52.0 %, WANT ≥ 94.3 %. THE LINE unchanged (40 % / 80 %). Only a human's hands go for gems in the bots (`bot.js` — `gem` = noise > 0): every ace,
 lagged or not, is the pure script THE SIGNATURE measures. The best honest v13 run in THE SIM is 184 — far under 600.
 
+**THE SPEED** (`sideways-weather.mjs --only=speed --zones=fog,storm --tiers=2 --cpu=1,4` — each zone's densest road, NUCLEAR + a chase pinned, the
+canvas a 3× phone's, the Beelink's Chromium with the GPU; the measure now counts the frames a GEM is drawn + a car SIGNALS / moves): **60.0 fps in every
+cell** — CLEAR · NEON FOG · THE STORM × night + day × 1× + 4× CPU, 0 frames over 20 ms of 9,612, the worst 18 ms, gems on ≈ 400 of 800 frames a
+cell, the storm's road 146 – 148 frames of smart traffic; NEON FOG again on a road whose lane change lands in the window (`--seed=68`): 60.0 fps, 0 over 20
+ms, 185 – 188 frames of it. Every zone change + the portal at 4× CPU 16.8 – 17.0 ms. **The budget:** SIDEWAYS 945 → 966.6 KB of 970 (55 modules — no raise:
+`gemview.js` + the rules' ~20 KB paid by old commentary trimmed).
+
+**THE CAP** (`Downloads\NEON\sideways-hold-cap\probes\cap-size.mjs` on v13): the lite ace's longest runs 314 – 376 corners in 11 – 13 min — 2.5 chunks
+a second, 5.2 – 5.5 a corner, ≤ 8 characters a chunk: a 30:00 v13 run ≈ 4,500 chunks of THE CAP's 7,500.
+
 **THE DAILY's POINTS** (`scripts/sim-sideways-daily.mjs` on v13 — 30 sealed days, the best of 3 tries): the day's median — first-timer 19 ·
 decent **46** · great **76** · the shaker 85 corners → THE CURVE (`daily-points.js#SW_R1`, from Mon Dec 21 — THE RESCORE's line, no day had scored on
 it): **80 corners = 100 · 76 = 97 · 46 = 50 · 0 = 10** (a first-timer's day 27). The days before the line keep the old rows.
