@@ -27,12 +27,15 @@ import { twistName, twistOf } from '../../js/games/highrise/logic.js';
 import { TWISTS } from '../../js/games/highrise/rules.js';
 import { LEAD_MS, QUIET_MS, PROOF_DAYS, HOLDS, ROOM_HOLDS, legsOf, legEnd, logOf, nextHoldTick, nextHoldKind, holdsOf, holdsLeft, judgeHeld, shareOf, hrFloors, floorsAfter, roomFree, roomKey, dayRules, MARK_AT, readLeg, markProblem, standAfter } from '../../js/games/highrise/held.js';
 import { isOver } from '../../js/games/highrise/engine.js';
-import { dayGoals, goalWords } from '../../js/games/highrise/stars.js';
+import { dayGoals, goalWords, STARS_DAY } from '../../js/games/highrise/stars.js';
 
 /** THE CUTOVER (held.js#MARK_AT) — the EMULATORS may move it (`HR_MARK_AT` — the E2E proves the rule on today's clock); the live server never */
 /** FUN PASS A — THE DAY's ROW (held.js#dayRules: from TWIST_DAY a twist a day) — the EMULATORS may force a twist (`HR_TWIST=gold|wide|night`: the E2E
  *  plays a twisted day on today's clock — HR_MARK_AT's way); the live server never */
 export const dayRs = day => { const t = emulated() ? process.env.HR_TWIST : ''; return t && Object.prototype.hasOwnProperty.call(TWISTS, t) ? TWISTS[t] : dayRules(day); };
+/** FUN PASS B — THREE STARS' DAY LINE (stars.js#STARS_DAY = the twists' Dec 21) — the EMULATORS may move it (`HR_STARS=1`: every day a star day — the E2E
+ *  lights a ticket on today's clock, HR_TWIST's way); the live server never */
+export const starsFrom = () => (emulated() && process.env.HR_STARS === '1' ? 'd00000000' : STARS_DAY);
 export const markAtNow = () => { const v = emulated() && process.env.HR_MARK_AT != null ? Number(process.env.HR_MARK_AT) : NaN; return Number.isFinite(v) ? v : MARK_AT; };
 
 export const GAME = 'highrise';
@@ -193,7 +196,7 @@ async function judged({ record, data, day, pid }) {
   if (record && record.f != null && record.s != null) return record;
   if (emulated()) setAntiCheat((await val('testHrAntiCheat')) !== false);   // (THE ANTI-CHEAT PASS: the emulators' flip — api/report.js says why)
   // (THE ANTI-CHEAT PASS — THE HOLD on the day's run: `hh` + the line it crossed, kept on the record with the judge's answer — every leg's drops)
-  const rules = dayRs(day), nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes, rules, markAt: markAtNow(), day, review: (v, events) => holdFields(v, () => dropsOf({ seed: data.seed, mode: 'daily', taps: events, rules })) });
+  const rules = dayRs(day), nodes = await nodesOf(day, record), J = judgeHeld({ seed: data.seed, record, nodes, rules, markAt: markAtNow(), day, starsFrom: starsFrom(), review: (v, events) => holdFields(v, () => dropsOf({ seed: data.seed, mode: 'daily', taps: events, rules })) });
   await ref(`${base(day)}/p/${pid}`).update(J).catch(e => console.warn('hr judged', e && e.message));
   return { ...record, ...J };
 }
@@ -210,14 +213,14 @@ export async function rejudge({ day, record }) {
   if (!legs.length || legs.some(L => !nodes[L.i])) return [{ i: 0, gone: 1, hh: !!record.hh }];
   if (emulated()) setAntiCheat((await val('testHrAntiCheat')) !== false);
   const { seed } = await hrDay(day), rules = dayRs(day);
-  const J = judgeHeld({ seed, record, nodes, rules, markAt: markAtNow(), day, review: (v, events) => holdFields(v, () => dropsOf({ seed, mode: 'daily', taps: events, rules })) });
+  const J = judgeHeld({ seed, record, nodes, rules, markAt: markAtNow(), day, starsFrom: starsFrom(), review: (v, events) => holdFields(v, () => dropsOf({ seed, mode: 'daily', taps: events, rules })) });
   return [{ i: 0, r: { ...J, e: record.e }, hh: !!record.hh, rl: !!record.rl }];
 }
 
 /** FUN PASS B — THREE STARS on a finished run's views (the end sheet, SHARE TODAY's inputs): `st` (the judge's `sr` — none while THE HOLD keeps the run or a
  *  refused log) + the day's `goals` → {} before STARS_DAY */
 function starsOut(J, day) {
-  const goals = dayGoals(day, twistOf(dayRs(day)));
+  const goals = dayGoals(day, twistOf(dayRs(day)), starsFrom());
   if (!goals) return {};
   return { goals, ...(J && !J.hh && !J.bad && Number.isSafeInteger(J.sr) && J.sr >= 0 && J.sr <= 7 ? { st: J.sr } : {}) };
 }
@@ -231,7 +234,7 @@ export const HIGHRISE_DAILY = {
   bucket: score => Math.min(HR_BUCKETS - 1, Math.floor(hrFloors(score) / 2)),
   /** FUN PASS B — THREE STARS: the day's three goals ([EASY, MEDIUM, HARD] as { id, w: its words } — stars.js#dayGoals on the DAY's own twist; null
    *  before STARS_DAY) — `today { goals }` + the finish's answer: the ticket + the end card name them (the dailies screen never loads the game). PURE */
-  goals: day => { const G = dayGoals(day, twistOf(dayRs(day))); return G ? G.map(id => ({ id, w: goalWords(id) })) : null; },
+  goals: day => { const G = dayGoals(day, twistOf(dayRs(day)), starsFrom()); return G ? G.map(id => ({ id, w: goalWords(id) })) : null; },
   /** … a finished run's STARS (`e/{pid}` — the day's spot beside its score: the ticket, YOUR TABLE, EVERYONE, the week's best draw them — js/games/
    *  highrise/meta.js#resultMarks) = the JUDGE's `sr` off the server's own record (its `st` is the run's START stamp) (never a phone's word). A run THE HOLD keeps (`hh`) shows none: its
    *  stars wait with it and come with its RELEASE (the record unheld → api/daily.js#raiseRun asks again). A day before STARS_DAY: none */

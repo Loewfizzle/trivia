@@ -58,12 +58,13 @@ export const goalWords = id => { const g = goalOf(id); return g ? g.w : ''; };
  * THE DAY's THREE (PURE — the phone + the server read the same day): [EASY id, MEDIUM id, HARD id] | null (a day before STARS_DAY / no day). The day's
  * own hash picks one a tier, three DIFFERENT checks (never "4 in a row" and "7 in a row" the same day); a twist day's own goal takes its tier.
  * NEVER THE SAME THREE TWO DAYS RUNNING: every star day is a twist day, its twist's goal is one of the three and the twist never repeats
- * (logic.js#dayTwist) — `tests/highrise-stars.test.mjs` walks three years. `tw` = the day's twist (the server's HR_TWIST may force one).
+ * (logic.js#dayTwist) — `tests/highrise-stars.test.mjs` walks three years. `tw` = the day's twist (the server's HR_TWIST may force one); `from` = the
+ * day line (the EMULATORS' HR_STARS may move it — api/_lib/highrise-daily.js#starsFrom; the live server never).
  */
 /** uint32 → uint32, scrambled (engine.js's mixer — Math.imul + shifts: exact on every engine) */
 const mix = a => { a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return (a ^ (a >>> 16)) >>> 0; };
-export function dayGoals(day, tw = undefined) {
-  if (typeof day !== 'string' || !/^d\d{8}$/.test(day) || day < STARS_DAY) return null;
+export function dayGoals(day, tw = undefined, from = STARS_DAY) {
+  if (typeof day !== 'string' || !/^d\d{8}$/.test(day) || day < from) return null;
   const twist = tw === undefined ? dayTwist(day) : String(tw || '');
   const h = hashString(`hrstars:${day}`), out = [null, null, null], used = new Set();
   const own = twist ? GOALS.filter(g => g.tw === twist) : [];
@@ -134,8 +135,8 @@ export const starLine = b => { const n = starCount(Number(b) || 0); return '★'
 
 /** THE JUDGE's half (the server — held.js#judgeHeld): the day's three + the log → { sr: bits, sg: the three ids } | {} (no star day). (`sr` on the
  *  record — its `st` is the run's START stamp: never written over) */
-export function judgeStars({ seed, events, rules, day, tw = undefined }) {
-  const goals = dayGoals(day, tw === undefined ? twistOf(rules) : tw);
+export function judgeStars({ seed, events, rules, day, tw = undefined, from = STARS_DAY }) {
+  const goals = dayGoals(day, tw === undefined ? twistOf(rules) : tw, from);
   if (!goals || !ruleSet(rules)) return {};
   return { sr: starBits(goals, runStats(seed, events, rules)), sg: goals.join(' ') };
 }
