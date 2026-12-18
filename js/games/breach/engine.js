@@ -1,0 +1,186 @@
+// BREACH — THE ENGINE (P2 PLAYABLE — docs/breach.md "THE ENGINE"; the owner's rules: docs/games/plan.md "BREACH — P2 PLAYABLE").
+// PURE + DETERMINISTIC: integers only, no DOM, no clock of its own — every time is PASSED IN (whole milliseconds on one clock, any
+// base). The same seed + the same list of events (taps, leaves, returns, with their times) ALWAYS gives the same run: P4's server will
+// judge a run by replaying it with this file, so nothing here reads Math.random, Date, performance or the screen.
+//
+//   THE CODE     seed -> one code of CONFIG.max symbols (0 … 5, the keys in order: bolt · alien · Bitcoin / skull · Saturn · pyramid).
+//                Round r (0-based; LAYER r+1) plays its first CONFIG.start + r symbols. The same symbol may come twice in a row, never 3.
+//   A ROUND      PLAY (the code plays; a tap does nothing) -> INPUT (the tap clock runs) -> CLEAR (a breath; the next round's play).
+//   THE CLOCK    in INPUT each tap has CONFIG.tapMs (from the end of the playback, then from the last good tap); later = LOCKED OUT.
+//                A tap AT the deadline still counts; a millisecond past it does not. The warning starts CONFIG.warnMs in.
+//   ONE LIFE     a wrong key = LOCKED OUT. The whole code = GRANTED.
+//   ONE RETURN   a leave mid-run (play, input or clear) once = AWAY; the return replays THAT round from its start (a leave in CLEAR
+//                replays the round that was next). A second leave in the same run = LOCKED OUT.
+//   THE SCORE    the correct taps: every cleared round whole + the best attempt at the round it ended in (a replayed round counts once).
+//   THE POINTS   10 + 89 × (taps / all taps)^0.6, rounded — computed EXACTLY in integers (no Math.pow: the server must agree to the
+//                point); 100 only for the whole code (one short of it = at most 99).
+
+/** THE ONE CONFIG (the owner's numbers, tuned from his play — the lab's TUNING PANEL overrides a copy, never this) */
+export const CONFIG = Object.freeze({
+  keys: 6,
+  start: 3,                 // LAYER 01 = 3 symbols
+  max: 22,                  // the last layer (LAYER 20) = 22 symbols: 3 + 4 + … + 22 = 250 taps
+  maxRepeat: 2,             // the same symbol twice in a row is fine, three times never
+  tapMs: 5000,              // THE TAP CLOCK: about 5 s a tap
+  warnMs: 3000,             // the screen flickers from about 3 s
+  returns: 1,               // ONE FREE RETURN a run
+  // SPEED: the playback steps up after the 5th, 9th, 13th and 17th signal (the real Simon's steps + one more): a round of n symbols
+  // plays at the step of n. lit = how long a key stays lit, gap = the dark between two keys (ms)
+  steps: [5, 9, 13, 17],
+  speeds: Object.freeze([
+    Object.freeze({ lit: 460, gap: 140 }),     //  3 –  5 symbols
+    Object.freeze({ lit: 380, gap: 110 }),     //  6 –  9
+    Object.freeze({ lit: 310, gap: 95 }),      // 10 – 13
+    Object.freeze({ lit: 255, gap: 80 }),      // 14 – 17
+    Object.freeze({ lit: 215, gap: 70 }),      // 18 – 22
+  ]),
+  leadMs: 700,              // the dark before a playback's first key (a round's start: "here it comes")
+  clearMs: 1100,            // CLEAR: the bar slams full, the next layer — then the next playback's lead
+  points: Object.freeze({ floor: 10, span: 89, num: 3, den: 5 }),   // 10 + 89 × x^(3/5)
+});
+
+/** a config with the tuning panel's changes over THE ONE CONFIG (only the known keys; every number a whole number) */
+export function configWith(over = {}) {
+  const c = { ...CONFIG, ...over };
+  for (const k of ['keys', 'start', 'max', 'maxRepeat', 'tapMs', 'warnMs', 'returns', 'leadMs', 'clearMs']) c[k] = Math.round(Number(c[k]));
+  c.steps = (over.steps || CONFIG.steps).map(v => Math.round(Number(v)));
+  c.speeds = (over.speeds || CONFIG.speeds).map(s => ({ lit: Math.round(Number(s.lit)), gap: Math.round(Number(s.gap)) }));
+  if (!(c.start >= 1 && c.max >= c.start && c.keys >= 2 && c.maxRepeat >= 1 && c.speeds.length === c.steps.length + 1)) throw new Error('breach: a bad config');
+  return Object.freeze(c);
+}
+
+// ---------------------------------------------------------------------------------------------- THE CODE
+/** the seeded dice (mulberry32 — 32-bit integer steps only) */
+function dice(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (t ^ (t >>> 14)) >>> 0; };
+}
+/** seed -> the whole code (cfg.max symbols). A symbol that would make a run of maxRepeat + 1 is drawn from the OTHER keys instead */
+export function codeOf(seed, cfg = CONFIG) {
+  const next = dice(seed), out = [];
+  for (let i = 0; i < cfg.max; i++) {
+    let run = 0;
+    for (let j = i - 1; j >= 0 && out[j] === out[i - 1]; j--) run++;
+    if (run >= cfg.maxRepeat) { const k = next() % (cfg.keys - 1); out.push(k >= out[i - 1] ? k + 1 : k); }
+    else out.push(next() % cfg.keys);
+  }
+  return out;
+}
+/** how many rounds a run has (LAYER 01 … LAYER rounds) */
+export const roundsOf = (cfg = CONFIG) => cfg.max - cfg.start + 1;
+/** round r's code length */
+export const lengthOf = (r, cfg = CONFIG) => cfg.start + r;
+/** every tap of a whole run (250 with the owner's numbers) */
+export const totalTaps = (cfg = CONFIG) => { let n = 0; for (let r = 0; r < roundsOf(cfg); r++) n += lengthOf(r, cfg); return n; };
+/** the speed step of a round of n symbols: how many of cfg.steps it is past */
+export const stepOf = (n, cfg = CONFIG) => cfg.steps.filter(s => n > s).length;
+export const speedOf = (n, cfg = CONFIG) => cfg.speeds[stepOf(n, cfg)];
+/** a playback of n symbols, from its start: the lead, then each key lit `lit` with `gap` between */
+export const playMs = (n, cfg = CONFIG) => { const s = speedOf(n, cfg); return cfg.leadMs + n * s.lit + (n - 1) * s.gap; };
+/** the key lit `ms` into round r's playback (-1 = none: the lead, a gap, or after) */
+export function litAt(state, ms) {
+  const n = lengthOf(state.round, state.cfg), s = speedOf(n, state.cfg), t = ms - state.cfg.leadMs;
+  if (t < 0) return -1;
+  const i = Math.floor(t / (s.lit + s.gap));
+  return i < n && t - i * (s.lit + s.gap) < s.lit ? state.code[i] : -1;
+}
+
+// ---------------------------------------------------------------------------------------------- THE POINTS (exact, integers)
+/** 10 + 89 × (taps / all)^(3/5), rounded half up; 100 only for the whole code. Exact: the rounded value is the biggest p with
+ *  p - 0.5 ≤ floor + span·x^(num/den)  ⇔  ((2p - 1 - 2·floor) / (2·span))^den ≤ x^num  — compared in BigInt, no floating point */
+export function pointsOf(taps, cfg = CONFIG) {
+  const all = totalTaps(cfg), { floor, span, num, den } = cfg.points;
+  const t = Math.max(0, Math.min(all, Math.floor(taps)));
+  if (t >= all) return 100;
+  const ok = p => { const a = 2n * BigInt(p) - 1n - 2n * BigInt(floor); return a <= 0n || a ** BigInt(den) * BigInt(all) ** BigInt(num) <= BigInt(t) ** BigInt(num) * (2n * BigInt(span)) ** BigInt(den); };
+  let p = floor;
+  while (p < floor + span && ok(p + 1)) p++;
+  return Math.min(p, 99);
+}
+
+// ---------------------------------------------------------------------------------------------- THE RUN (a state machine)
+// state = { seed, cfg, code, phase, round, at, idx, last, best[], returns, wasClear, end, endAt, t }
+//   phase: idle · play · input · clear · away · locked · granted       at = when this phase began (play / clear / away)
+//   idx = good taps in this attempt · last = the clock's start (the playback's end, then the last good tap) · best[r] = round r's best
+//   end: null · 'wrong' · 'clock' · 'left' · 'granted' · endAt = when · t = the latest time this run has been told
+export function newRun(seed, cfg = CONFIG) {
+  return Object.freeze({ seed: seed >>> 0, cfg, code: Object.freeze(codeOf(seed, cfg)), phase: 'idle', round: 0, at: 0, idx: 0, last: 0,
+    best: Object.freeze(new Array(roundsOf(cfg)).fill(0)), returns: 0, wasClear: false, end: null, endAt: 0, wrong: -1, t: 0 });
+}
+const put = (s, o) => Object.freeze({ ...s, ...o });
+const over = s => s.phase === 'locked' || s.phase === 'granted';
+const live = s => s.phase === 'play' || s.phase === 'input' || s.phase === 'clear';
+const ms = v => { const n = Math.floor(Number(v)); if (!Number.isFinite(n)) throw new Error('breach: a time must be a number'); return n; };
+
+/** the run told the time: a playback that has ended opens the tap clock, a clock run out locks it, a CLEAR breath starts the next round */
+export function advance(s, now) {
+  now = ms(now);
+  if (now < s.t) return s;                               // (the past is never re-told)
+  for (;;) {
+    const n = lengthOf(s.round, s.cfg);
+    if (s.phase === 'play' && now >= s.at + playMs(n, s.cfg)) { const e = s.at + playMs(n, s.cfg); s = put(s, { phase: 'input', at: e, last: e, idx: 0 }); continue; }
+    if (s.phase === 'input' && now > s.last + s.cfg.tapMs) { s = put(s, { phase: 'locked', end: 'clock', endAt: s.last + s.cfg.tapMs }); continue; }
+    if (s.phase === 'clear' && now >= s.at + s.cfg.clearMs) { s = put(s, { phase: 'play', round: s.round + 1, at: s.at + s.cfg.clearMs, idx: 0 }); continue; }
+    break;
+  }
+  return put(s, { t: now });
+}
+/** the run begins: round 0's playback from `at` */
+export function start(s, at) { at = ms(at); return s.phase === 'idle' ? put(s, { phase: 'play', at, t: at }) : s; }
+/** a tap on key k at `at`. Outside INPUT (the playback, the breath, away, over) it does nothing. */
+export function tap(s, k, at) {
+  s = advance(s, at);
+  if (s.phase !== 'input' || ms(at) < s.t) return s;
+  at = ms(at); k = ms(k);
+  const n = lengthOf(s.round, s.cfg);
+  if (k !== s.code[s.idx]) return put(s, { phase: 'locked', end: 'wrong', endAt: at, wrong: k });
+  const idx = s.idx + 1, best = s.best.slice(); best[s.round] = Math.max(best[s.round], idx);
+  if (idx < n) return put(s, { idx, last: at, best: Object.freeze(best) });
+  if (s.round === roundsOf(s.cfg) - 1) return put(s, { idx, last: at, best: Object.freeze(best), phase: 'granted', end: 'granted', endAt: at });
+  return put(s, { idx, last: at, best: Object.freeze(best), phase: 'clear', at });
+}
+/** the page was left (hidden, a call, a lock, a reload). Mid-run: the first = AWAY (the round will replay); past the free returns = LOCKED OUT */
+export function leave(s, at) {
+  s = advance(s, at);
+  if (!live(s)) return s;
+  at = ms(at);
+  const returns = s.returns + 1;
+  if (returns > s.cfg.returns) return put(s, { returns, phase: 'locked', end: 'left', endAt: at });
+  return put(s, { returns, phase: 'away', at, wasClear: s.phase === 'clear' });
+}
+/** back from AWAY: THAT round replays from its start (after a leave in CLEAR: the round that was next) */
+export function back(s, at) {
+  at = ms(at);
+  if (s.phase !== 'away' || at < s.t) return s;
+  return put(s, { phase: 'play', round: s.round + (s.wasClear ? 1 : 0), at, idx: 0, wasClear: false, t: at });
+}
+/** one event: { t: 'start' | 'tap' | 'leave' | 'back' | 'tick', at, k? } */
+export function step(s, ev) {
+  switch (ev.t) {
+    case 'start': return start(s, ev.at);
+    case 'tap': return tap(s, ev.k, ev.at);
+    case 'leave': return leave(s, ev.at);
+    case 'back': return back(s, ev.at);
+    case 'tick': return advance(s, ev.at);
+    default: throw new Error(`breach: an unknown event ${ev.t}`);
+  }
+}
+/** THE REPLAY: seed + events -> the same run, every time (P4's server judges a run with this) */
+export function replay(seed, events, cfg = CONFIG, until) {
+  let s = newRun(seed, cfg);
+  for (const ev of events) s = step(s, ev);
+  return until === undefined ? s : advance(s, until);
+}
+
+/** the score: every correct tap (a cleared round whole, the round it ended in at its best attempt) */
+export const scoreOf = s => s.best.reduce((a, b) => a + b, 0);
+/** the deepest LAYER reached (1-based) */
+export const layerOf = s => s.round + 1;
+/** what the screen needs at `now` (nothing here is stored: the run itself is advanced by the caller) */
+export function viewOf(s, now) {
+  s = advance(s, now); now = ms(now);
+  const n = lengthOf(s.round, s.cfg), v = { phase: s.phase, layer: s.round + 1, n, idx: s.idx, lit: -1, warn: false, left: 0, end: s.end };
+  if (s.phase === 'play') v.lit = litAt(s, now - s.at);
+  if (s.phase === 'input') { const used = now - s.last; v.left = Math.max(0, s.cfg.tapMs - used); v.warn = used >= s.cfg.warnMs; }
+  return v;
+}
