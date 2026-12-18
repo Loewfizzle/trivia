@@ -1,0 +1,42 @@
+// BREACH — THE STATUS LINES (P2 PLAYABLE — docs/breach.md "THE SCREEN"): PURE. One small line under the bar so the machine always
+// seems to be working. It changes BETWEEN rounds only (never while the code plays or while you tap): one line a layer, drawn from the
+// group of that layer, never the same line twice in a run, stranger the deeper you go. Seeded by the run's own seed (the same run
+// shows the same lines). A deep line comes in with a few letters glitching; from LAYER 13 one or two letters stay corrupted.
+export const GROUPS = Object.freeze([
+  Object.freeze({ from: 1, glitch: 0, lines: ['ESTABLISHING UPLINK', 'HANDSHAKE ACCEPTED', 'DECRYPTING SIGNAL', 'BYPASSING LOCK', 'ROUTING THROUGH PROXY', 'INJECTING PAYLOAD'] }),
+  Object.freeze({ from: 5, glitch: 0, lines: ['FIREWALL BREACHED', 'ESCALATING ACCESS', 'ROOT KEY FOUND', 'CLEARING THE LOGS', 'MASKING THE SIGNAL', 'SECTOR 7 OPEN'] }),
+  Object.freeze({ from: 9, glitch: 1, lines: ['TRACE DETECTED', 'COUNTERMEASURES ACTIVE', 'UNKNOWN PROTOCOL', 'SIGNAL ORIGIN: BELOW', 'FILE IS NOT EMPTY', 'THEY KNOW'] }),
+  Object.freeze({ from: 13, glitch: 2, lines: ['SIGNAL UNKNOWN', 'THE SIGNAL IS OLDER THAN THE MACHINE', 'DO NOT LOOK AT THE EYE', 'YOU WERE EXPECTED', 'STOP'] }),
+  Object.freeze({ from: 17, glitch: 3, lines: ['IT SEES YOU', 'WE SEE YOU', 'KEEP GOING', 'ALMOST'] }),
+]);
+/** the group of a layer (1-based) */
+export const groupOf = layer => { let g = 0; for (let i = 0; i < GROUPS.length; i++) if (layer >= GROUPS[i].from) g = i; return g; };
+
+function dice(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (t ^ (t >>> 14)) >>> 0; }; }
+
+/** every layer's line for a run of `layers` layers: [{ text, glitch, stuck: [indices of letters that stay corrupted] }] — no repeat
+ *  in a run while a group has a line left (a run longer than the groups allow — the tuning panel — starts the group over) */
+export function linesFor(seed, layers) {
+  const r = dice((seed ^ 0x51a7e5) >>> 0), used = new Set(), out = [];
+  for (let l = 1; l <= layers; l++) {
+    const g = GROUPS[groupOf(l)];
+    let free = g.lines.filter(t => !used.has(t));
+    if (!free.length) { for (const t of g.lines) used.delete(t); free = g.lines.slice(); }
+    const text = free[r() % free.length]; used.add(text);
+    const stuck = [];
+    if (g.glitch >= 2) {
+      const letters = [...text].map((c, i) => (/[A-Z]/.test(c) ? i : -1)).filter(i => i >= 0);
+      for (let k = 0; k < g.glitch - 1 && letters.length; k++) stuck.push(letters.splice(r() % letters.length, 1)[0]);
+    }
+    out.push(Object.freeze({ text, glitch: g.glitch, stuck: Object.freeze(stuck.sort((a, b) => a - b)) }));
+  }
+  return Object.freeze(out);
+}
+
+/** a long line broken into at most two lines of `width` letters (at a space) */
+export function wrap(text, width) {
+  if (text.length <= width) return [text];
+  let cut = text.lastIndexOf(' ', width);
+  if (cut <= 0) cut = width;
+  return [text.slice(0, cut), text.slice(cut).trim()];
+}

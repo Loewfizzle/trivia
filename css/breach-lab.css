@@ -1,41 +1,83 @@
-/* BREACH — THE LAB (P1 THE TERMINAL PICTURE — /breach-lab; docs/breach.md "THE LAB"). Prefix br-. The PICTURE only, full screen, edge to
-   edge on an upright phone: one rendered master (every key dark) + one light layer a key, cross-faded (opacity only). NIGHT ONLY (the
-   game ignores THE GAME LOOK — the owner's deliberate exception, like THE BOUNCER). The whole screen is one touch surface: nothing
-   scrolls, selects, zooms or calls out. Motion: opacity only. NO PILLS: the one button's corners are 3 px. This sheet stands alone
-   (no base.css: the page loads nothing it does not show). */
+/* BREACH — THE LAB (P2 PLAYABLE — /breach-lab; docs/breach.md "THE LAB"). Prefix br-. The GAME on P1's picture, full screen, edge to
+   edge on an upright phone: the rendered master (every key dark) + one light layer a key (ONE lit at a time, the newest on top) + the
+   empty monitor plate with the screen drawn live over it. NIGHT ONLY (the game ignores THE GAME LOOK — the owner's deliberate exception,
+   like THE BOUNCER). The whole screen is one touch surface: nothing scrolls, selects, zooms or calls out. Motion: opacity + transform
+   only. NO PILLS: every corner 0–3 px. This sheet stands alone (no base.css: the page loads nothing it does not show). */
 .br-lab-html, .br-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #000; }
 .br-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .br-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; background: #000; color: #b9f5cf;
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
 .br-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; font-size: 16px; letter-spacing: 0.08em; color: #7fe0a8; }
 .br-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: pointer; }
-/* the master: placed + sized by lab.js (left / top / width / height in px, set at a resize — never in a frame) */
+/* the master: placed + sized by lab.js (width / height in px + a translate, set at a resize — never in a frame) */
 .br-pic { position: absolute; left: 0; top: 0; transform-origin: 0 0; contain: layout paint size; opacity: 0; transition: opacity 0.35s ease-out; }
 .br-stage.is-ready .br-pic { opacity: 1; }
+/* THE WARM-UP (lab.js): before the stage answers, every layer is drawn once, unseen (0.4 % — below one step of a pixel), so the
+   compositor has decoded it before play; the wait line stays over it */
+.br-stage.is-warm .br-pic { opacity: 0.004; transition: none; }
+.br-stage.is-warm .br-lit, .br-stage.is-warm .br-sink { opacity: 1; transition: none; }
 .br-pic img { position: absolute; display: block; pointer-events: none; -webkit-user-drag: none; }
 .br-off { left: 0; top: 0; width: 100%; height: 100%; }
-/* a key's light: over the dark master, in on the press, out on the lift. Kept on its own layer so the first tap never has to paint it */
-.br-lit { opacity: 0; will-change: opacity; transition: opacity 0.13s ease-out; }
-.br-lit.is-on { opacity: 1; transition-duration: 0.07s; }
-/* the approved mock-up, for the flip: it covers the master's middle window; the master is hidden under it (the mock-up has no room beside it) */
-.br-mock { opacity: 0; transition: opacity 0.18s ease-out; }
-.br-stage.is-mock .br-mock { opacity: 1; }
-.br-stage.is-mock .br-off, .br-stage.is-mock .br-lit { visibility: hidden; }
+/* the EMPTY monitor plate over the master's baked text: the game draws its own (the picture-only ?keys mode shows P1's still) */
+.br-empty { z-index: 1; }
+.br-stage.is-keys .br-empty, .br-stage.is-keys .br-tube { display: none; }
+/* ONE KEY LIT AT A TIME: a key's light is ON AT ONCE (a tap never waits on a fade); it goes out with a short fade only when no other
+   key takes over — a new key CUTS it (.is-cut: no fade at all, so no dark copy of a neighbour ever lies over a lit key). lab.js puts
+   the newest lit layer on top (z-index). Each layer kept on its own compositor layer: the first tap paints nothing new */
+.br-lit { z-index: 2; opacity: 0; will-change: opacity; transition: opacity 0.13s ease-out; }
+.br-lit.is-on { opacity: 1; transition-duration: 0s; }
+.br-lit.is-cut { transition: none; }
+/* THE SINK: your press — the key's lit glass, clipped to the glass, pushed a little in (down + smaller) and a shade darker; no new render */
+.br-sink { position: absolute; z-index: 2; overflow: hidden; opacity: 0; pointer-events: none; will-change: opacity; }
+.br-sink.is-on { opacity: 1; }
+.br-sink .br-sink-img { transform: translate3d(0, 0.55%, 0) scale(0.972); }
+.br-sink-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.16) 13%, rgba(0, 0, 0, 0.12) 80%, rgba(0, 0, 0, 0.3)); }
+/* THE SCREEN: the tube's text (a canvas, redrawn only when it changes). A little flicker always (opacity); THE TAP CLOCK's warning = a hard flicker */
+.br-tube { position: absolute; z-index: 1; pointer-events: none; opacity: 0.97; animation: br-hum 3.7s steps(1, end) infinite; }
+.br-crt { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.br-tube.is-warn { animation: br-warn 0.42s steps(1, end) infinite; }
+@keyframes br-hum { 0% { opacity: 0.97; } 31% { opacity: 0.93; } 33% { opacity: 0.98; } 71% { opacity: 0.95; } 72% { opacity: 0.99; } 100% { opacity: 0.97; } }
+@keyframes br-warn { 0% { opacity: 1; } 18% { opacity: 0.35; } 26% { opacity: 0.9; } 47% { opacity: 0.55; } 55% { opacity: 1; } 79% { opacity: 0.22; } 86% { opacity: 0.85; } 100% { opacity: 1; } }
 /* where the master ends (a wide desktop, a very tall phone) it fades into the dark instead of stopping at a line */
-.br-pic::before, .br-pic::after { content: ''; position: absolute; top: 0; bottom: 0; width: 9%; z-index: 2; pointer-events: none; }
+.br-pic::before, .br-pic::after { content: ''; position: absolute; top: 0; bottom: 0; width: 9%; z-index: 9999; pointer-events: none; }
 .br-pic::before { left: -1px; background: linear-gradient(90deg, #000, rgba(0, 0, 0, 0)); }
 .br-pic::after { right: -1px; background: linear-gradient(270deg, #000, rgba(0, 0, 0, 0)); }
-.br-fade { position: absolute; left: 0; right: 0; height: 3.5%; z-index: 2; pointer-events: none; }
+.br-fade { position: absolute; left: 0; right: 0; height: 3.5%; z-index: 9999; pointer-events: none; }
 .br-fade.is-top { top: -1px; background: linear-gradient(180deg, #000, rgba(0, 0, 0, 0)); }
 .br-fade.is-bot { bottom: -1px; background: linear-gradient(0deg, #000, rgba(0, 0, 0, 0)); }
-/* THE ONE BUTTON: small, square-cornered, low in the bottom band (the picture's bottom 5 % holds nothing important — at 375 x 667 it
-   still clears the keys). It LOOKS 30 px tall; its tap area is 44 (the ::after reaches 7 px past it, above and below) */
-.br-flip { position: absolute; z-index: 3; right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-  min-width: 84px; height: 30px; padding: 0 10px; box-sizing: border-box; border: 1px solid rgba(127, 224, 168, 0.75); border-radius: 3px;
+.br-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* THE TUNE BUTTON: small, square-cornered, in the TOP-RIGHT corner — the top 10 % of the screen never holds the machine (THE FIT), so it
+   is never beside a key (no panel opened by a slip mid-run; P1's flip sat by the keys and touched a collar at 375 x 667). It LOOKS
+   30 px tall; its tap area is 44 (the ::after reaches 7 px past it, above and below) */
+.br-tune { position: absolute; z-index: 3; right: calc(8px + env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px));
+  min-width: 64px; height: 30px; padding: 0 10px; box-sizing: border-box; border: 1px solid rgba(127, 224, 168, 0.6); border-radius: 3px;
   background: rgba(2, 10, 6, 0.86); color: #b9f5cf; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 28px; text-align: center;
   cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
-.br-flip::after { content: ''; position: absolute; inset: -7px -4px; }
-.br-flip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.br-flip[hidden] { display: none; }
-@media (hover: hover) { .br-flip:hover { background: rgba(8, 30, 18, 0.92); } }
-@media (prefers-reduced-motion: reduce) { .br-pic, .br-lit, .br-lit.is-on, .br-mock { transition: none; } }
+.br-tune::after { content: ''; position: absolute; inset: -7px -4px; }
+.br-tune:focus-visible, .br-p-btn:focus-visible, .br-p-num:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.br-tune[hidden] { display: none; }
+/* THE TUNING PANEL (the lab only): a dark sheet over the stage; square corners, 44 px targets, 16 px inputs */
+.br-panel { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.62); touch-action: pan-y; }
+.br-p-card { width: min(100%, 480px); max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border: 1px solid rgba(127, 224, 168, 0.45); border-bottom: 0; border-radius: 3px 3px 0 0;
+  background: #030c07; color: #c8f7d8; font-size: 15px; -webkit-user-select: text; user-select: text; }
+.br-p-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.br-p-title { margin: 0; font-size: 18px; letter-spacing: 0.16em; color: #8dffb8; }
+.br-p-sub { margin: 14px 0 6px; font-size: 13px; letter-spacing: 0.12em; color: #8ad9a6; font-weight: 700; }
+.br-p-note { margin: 6px 0 4px; font-size: 13px; color: #9fd4b2; }
+.br-p-btn { min-height: 44px; padding: 0 14px; border: 1px solid rgba(127, 224, 168, 0.6); border-radius: 3px; background: #06180e; color: #c8f7d8;
+  font: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; margin: 6px 8px 0 0; }
+.br-p-btn.is-main { width: 100%; margin: 4px 0 0; border-color: #8dffb8; background: #0b2e19; color: #e2ffec; }
+.br-p-btn.is-close { margin: 0; }
+.br-p-btn:disabled { opacity: 0.45; cursor: default; }
+.br-p-row, .br-p-speed { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.br-p-label { flex: 1 1 auto; font-size: 14px; letter-spacing: 0.06em; color: #b8eccb; }
+.br-p-unit { flex: 0 0 64px; font-size: 13px; color: #9fd4b2; }
+.br-p-num { width: 84px; min-height: 44px; box-sizing: border-box; padding: 0 8px; border: 1px solid rgba(127, 224, 168, 0.5); border-radius: 2px;
+  background: #000; color: #e2ffec; font: inherit; font-size: 16px; }
+.br-p-log { margin: 0; padding: 0 0 0 4px; list-style: none; font-size: 12px; line-height: 1.5; color: #b8eccb; max-height: 34dvh; overflow-y: auto; }
+.br-p-log li { padding: 4px 0; border-bottom: 1px solid rgba(127, 224, 168, 0.14); }
+.br-p-empty { color: #9fd4b2; }
+.br-p-copy { width: 100%; height: 120px; margin-top: 8px; box-sizing: border-box; background: #000; color: #e2ffec; border: 1px solid rgba(127, 224, 168, 0.5); border-radius: 2px; font: inherit; font-size: 16px; }
+@media (hover: hover) { .br-tune:hover, .br-p-btn:hover { background: rgba(8, 30, 18, 0.95); } }
+@media (prefers-reduced-motion: reduce) { .br-pic, .br-lit, .br-lit.is-on, .br-tube, .br-tube.is-warn { transition: none; animation: none; } .br-tube.is-warn { opacity: 0.6; } }
