@@ -1957,3 +1957,19 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **THE DAY LINE:** the daily's twists start Mon Dec 21, 4 am New York (one rule set per day); matches + THE COMEBACK go live at the deploy. If
   the pass ships after that line, the next 4 am HIGH RISE daily day instead — named.
 - **A NEW RULES VERSION:** every run ever played still replays on the row it was played on.
+
+## HIGH RISE — FUN PASS B: THREE STARS (Dec 17 — the owner, Dec 16–17; the pass log: docs/games/passes/highrise-fun-b.md)
+- **THREE STARS (Ben, Dec 16–17):** every HIGH RISE daily has three small goals beside the floor number, so a bad run can still earn something
+  and friends compare stars, not only floors. One EASY, one MEDIUM, one HARD.
+- **THE GOALS:** a short pool (≈ 8–10); the day's seed picks one from each tier, the same for everyone that day. Examples: 5 perfects in a row ·
+  reach the clouds (floor 60) · a grow-back · a COMEBACK · 10 perfects in one run · reach floor N · no miss in the first 20 floors · on a GOLD
+  FLOORS day: land a gold perfect · on WIDE LOAD / NIGHT SHIFT: a goal that fits it. The words: short, plain, readable unzoomed at 375 (no
+  reading walls — kids in the back of a van).
+- **THE SIMS SET THE TIERS:** a median player gets EASY most days (~80 %), MEDIUM sometimes (~40 %), HARD rarely (~10 %) — measured per goal, per
+  twist; the numbers named.
+- **SERVER-CHECKED:** the stars are worked out by the server from the run's own replay (the judge already replays every daily run) — the phone
+  never says what it earned. A held run's stars wait with it (THE HOLD) and come with RELEASE.
+- **STARS ARE FOR BRAGGING:** no change to daily points, XP, the streak, THE RACE or any board.
+- **WHERE THEY SHOW:** today's ticket (the three goals before you play, lit as you earn them after) · the end card (each star lands with a small
+  spark + a soft chime — the existing sound set, no new files) · the daily's SCORES (each friend's stars beside their floors) · SHARE TODAY + THE
+  BIG FIVE (★★☆) · HOW TO PLAY (one line: "Three stars a day: small goals — chase them even on a bad run").
