@@ -58,3 +58,4 @@ in) · `?seed=1` (THE SQUEEZE, ~10 s) · `?seed=3&gem=b` (the backup chime) — 
 
 ## THE PUSH
 ONE tagged push (the ci tag) — the cloud's `tests` run watched once; its result is the line below.
+- THE CLOUD: tests run 50281600166 GREEN (unit 5 / 5 + rules + /api + smoke) on 3fa7c89f; deploy-watch GREEN — LIVE at 3fa7c89f. This line: docs only, no tag (no run, no deploy).
