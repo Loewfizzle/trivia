@@ -140,3 +140,5 @@ the drift pop's 1-in-3 are fx's own (`fx.js#rnd`); the judge's new `gems` / `wre
   locally only because this machine has firebase-admin installed. **Fix at its cause:** the test reads `api/report.js`'s SWITCHED line off its
   source (FREEFALL's tests' way) and never imports it; proven by running the test with firebase-admin hidden (9 / 9). The /api job of run 1 was
   cancelled by the red; run 2 covers it. Two tagged pushes = two deployments this pass (named).
+- **Run 2 (50407601862, at 959f1d99) — GREEN:** all five unit shards + rules + /api + smoke. LIVE at 959f1d99.
+- THE SERVERS: this pass's emulators + :5181 (DAILY_TEST) + :5173 stopped by PID; Ben's :5190 preview server left running.
