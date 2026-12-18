@@ -201,5 +201,5 @@ test('THE DAILY: a script\'s day is HELD (`hh` on the judge\'s answer, holds or 
 
 test('SERVER-SIDE: hold.js + copycat.js are in nobody\'s cartridge graph; the engine, the rules + the replay import nothing of them; the cartridge\'s proof.js did not grow', () => {
   for (const f of ['js/games/preload-graph.js', 'js/games/highrise/index.js', 'js/games/highrise/view.js', 'js/games/highrise/stage.js', 'js/games/highrise/engine.js', 'js/games/highrise/replay.js', 'js/games/highrise/rules.js', 'js/games/highrise/proof.js', 'js/games/highrise/director.js', 'js/games/highrise/held.js', 'js/games/highrise/daily-run.js']) assert.doesNotMatch(read(f), /highrise\/(hold|copycat)\.js|'\.\/(hold|copycat)\.js'/, f);
-  assert.ok(Buffer.byteLength(read('js/games/highrise/proof.js')) <= 10900, 'proof.js: ~9,553 bytes before this pass · FUN PASS A + THE NEW ROWS\' majority (matchRules — 10,825): never hold.js / copycat.js');
+  assert.ok(Buffer.byteLength(read('js/games/highrise/proof.js')) <= 11800, 'proof.js: ~9,553 bytes before this pass · FUN PASS A + THE NEW ROWS\' majority, its candidates + tie-break + COMEBACK_AT (matchRules — the review\'s fixes): never hold.js / copycat.js');
 });

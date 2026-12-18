@@ -123,17 +123,22 @@ export const CURRENT_ROWS = Object.freeze([RULES_DEFAULT, ...Object.values(TWIST
  * MOST nodes name (a griefer naming another row voids only himself while the honest phones are the more); a tie → the one THE EARLIEST GO names (its
  * lowest uid). Every honest phone of a match names the SAME row (the host's NORMAL / TWIST MODE + the match id — logic.js#matchRow).
  */
-export function matchRules(runs, want = RULES_DEFAULT) {
+// (THE FRESH-EYES REVIEW: `cands` = the match's own NEW rows (logic.js#matchCands — comeback + its twist): a node naming another counts for nothing ·
+//  a TIE goes to `want` (the match's own row — the host's MODE) whenever it is tied, never to GO order (a modified phone GOes first at will) · no
+//  node naming a row at all before COMEBACK_AT (the deploy's line) = endless: an old match replays on the row its phones played)
+export const COMEBACK_AT = Date.UTC(2026, 11, 18, 12);
+export function matchRules(runs, want = RULES_DEFAULT, cands = null) {
   const g0 = firstGo(runs);
   if (!(g0 > 0)) return want;
-  let first = null, any = false;
+  let first = null, any = false, named = false;
   const n = new Map(), at = new Map();
   for (const u of Object.keys(runs || {})) {
     const x = runs[u];
     if (!x) continue;
+    if (x.rs != null) named = true;
     if (x.rs === 'endless') any = true;
     if (Number(x.go) === g0 && (first === null || u < first)) first = u;
-    if (CURRENT_ROWS.includes(x.rs)) {
+    if (CURRENT_ROWS.includes(x.rs) && (!cands || cands.includes(x.rs))) {
       n.set(x.rs, (n.get(x.rs) || 0) + 1);
       const go = Number(x.go) > 0 ? Number(x.go) : Infinity, b = at.get(x.rs);
       if (!b || go < b.go || (go === b.go && u < b.u)) at.set(x.rs, { go, u });
@@ -144,13 +149,13 @@ export function matchRules(runs, want = RULES_DEFAULT) {
     for (const [rs, k] of n) {
       if (!best) { best = rs; continue; }
       const kb = n.get(best), a = at.get(rs), b = at.get(best);
-      if (k > kb || (k === kb && (a.go < b.go || (a.go === b.go && a.u < b.u)))) best = rs;
+      if (k > kb || (k === kb && (rs === want || (best !== want && (a.go < b.go || (a.go === b.go && a.u < b.u)))))) best = rs;
     }
     return best;
   }
   if (any) return 'endless';
   const rs = first === null ? null : runs[first].rs;
-  return rs != null && ruleSet(rs) ? rs : want;
+  return rs != null && ruleSet(rs) ? rs : !named && g0 < COMEBACK_AT ? 'endless' : want;
 }
 /** a SOLO run's node: the seed = logic.js#seedOf(code, matchId, its own GO) — picked AFTER GO */
 export const judgeSolo = ({ code, matchId, node, mirror = false } = {}) => (node && Number(node.go) > 0

@@ -13,7 +13,7 @@
 // timestamp — the seed is picked from it: logic.js#seedOf, never game.seed). THE END: the player's node says `e` (written once, right
 // behind the last chunk — a SIGNAL: the result is THE JUDGE's replay of the node, proof.js#judgeSolo — never a number the phone claims).
 import { cleanSettings } from './meta.js';
-import { modeOf, matchStart, seedOf, matchRow } from './logic.js';
+import { modeOf, matchStart, seedOf, matchRow, matchCands } from './logic.js';
 import { judgeSolo, judgeNode, matchRules } from './proof.js';
 import { onTime } from '../../core/proof.js';
 import { COUNT_MS, NO_GO_MS, END_GRACE_MS, UNPROVEN_MS, startOf, capAt, endedFor, scoreCalls, goBeforeGiveUp } from './match.js';
@@ -64,7 +64,7 @@ export function finalPatch(game0, runs, now, code) {
   //  otherwise the patch puts it right)
   const S = startOf(game0, runs, code), moved = !!S && (S.seed !== game0.seed || S.playAt !== game0.playAt);
   const game = moved ? { ...game0, seed: S.seed, playAt: S.playAt, g0: S.g0 } : game0;
-  const results = {}, rules = matchRules(runs, matchRow(game0.settings, code, game0.matchId));   // (everyone in a match climbs by ONE rule set: THE FIRST GO's · FUN PASS A: the NEW rows' majority; none named yet = the match's own row)
+  const results = {}, rules = matchRules(runs, matchRow(game0.settings, code, game0.matchId), matchCands(code, game0.matchId));   // (everyone in a match climbs by ONE rule set: THE FIRST GO's · FUN PASS A: the NEW rows' majority; none named yet = the match's own row)
   for (const uid of Object.keys(game.participants || {})) results[uid] = game.unproven ? { ...NONE } : scoreMatchNode(game, runs[uid], rules);
   const patch = { phase: 'final', phaseStartAt: now, endAt: now, results, ends: endsOf(Object.keys(game.participants || {}), runs), ...(moved ? { seed: S.seed, playAt: S.playAt, g0: S.g0 } : {}) };
   const calls = game.unproven ? {} : scoreCalls(game, runs, results);

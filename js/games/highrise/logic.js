@@ -117,6 +117,8 @@ const WORDS = [
 ];
 export const TWIST_WORDS = Object.freeze(Object.fromEntries(TWIST_IDS.map((id, i) => [id, Object.freeze({ name: WORDS[i][0], line: WORDS[i][1] })])));
 export const twistName = t => (Object.prototype.hasOwnProperty.call(TWIST_WORDS, t) ? TWIST_WORDS[t].name : '');
+/** the NEW rows a match may be played on: THE COMEBACK's + its OWN twist (a node naming any other voids only itself — the review's find) */
+export const matchCands = (code, matchId) => [RULES_DEFAULT, TWISTS[twistPick(String(code), String(matchId))]];
 export const matchRow = (settings, code, matchId) => (isTwistMode(settings) ? TWISTS[twistPick(String(code), String(matchId))] : RULES_DEFAULT);
 export const matchStart = (code, matchId, runs) => { const g0 = firstGo(runs); return g0 ? { g0, playAt: g0 + GO_LEAD_MS, seed: seedOf(code, matchId, g0) } : null; };
 /**

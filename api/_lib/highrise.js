@@ -3,7 +3,7 @@
 // (js/games/highrise/…): the judge's replay IS the phone's run. S4A: WIRED into /api/report (the solo run's proof node; the match's half
 // ready for S4B) — behind THE SWITCH (HIGHRISE_COUNTS, below: OFF until go-live — judged, never awarded).
 import { judgeRun as judge, unpackTaps } from '../../js/games/highrise/replay.js';
-import { featsOf, matchStart, seedOf, twistOf } from '../../js/games/highrise/logic.js';
+import { featsOf, matchStart, seedOf, twistOf, matchRow, matchCands } from '../../js/games/highrise/logic.js';
 import { judgeNode, judgeSolo, matchRules, tapsFromChunks, chunkTimes } from '../../js/games/highrise/proof.js';
 import { onTime, goOf } from '../../js/core/proof.js';
 import { dropsOf, holdStats, tooPerfect, HOLD_MIN_FLOORS } from '../../js/games/highrise/hold.js';
@@ -105,13 +105,16 @@ function firstChunkFloor(S, node, rules) {
   const v = judgeNode({ seed: S.seed, mode: 'match', node: { ...node, go: S.playAt, c: { 0: c0 } }, rules });
   return v.ok ? v.floor : 0;
 }
-export function highriseMatch({ code, matchId, uids, nodes }) {
+/** FUN PASS A (THE FRESH-EYES REVIEW): the match's OWN row as the room says it — its game's settings while the room is on it, else the room's stored
+ *  pick (meta/settings/highrise) — the TIE-BREAK + the row when no node's `rs` landed (logic.js#matchRow); none = THE COMEBACK's */
+export const matchWant = ({ code, matchId, game = null, meta = null } = {}) => matchRow(game && game.matchId === matchId ? game.settings : meta && meta.settings ? meta.settings.highrise : null, code, matchId);
+export function highriseMatch({ code, matchId, uids, nodes, game = null, meta = null }) {
   const S = matchStart(String(code), String(matchId), nodes), ids = (uids || []).filter(u => typeof u === 'string');
   if (!S || ids.length < 2) return { game: null, why: S ? 'players' : 'no go' };
   // (THE PROOF PASS — THE SERVER's TWO GUARDS, JAYWALK's too: a node counts only with a GO; a GO later than GO_WINDOW_MS after THE FIRST
   //  GO is no tower ('late go') — the host who GOes alone early and adds the rivals later wins nothing)
   if (!ids.some(u => onTime(nodes[u], S.g0) && nodes[u].c != null)) return { game: null, why: 'no drops' };
-  const results = {}, participants = {}, drops = {}, rules = matchRules(nodes);   // (S4B: ONE rule set a match — THE FIRST GO's; a node that names another is refused)
+  const results = {}, participants = {}, drops = {}, rules = matchRules(nodes, matchWant({ code, matchId, game, meta }), matchCands(code, matchId));   // (S4B: ONE rule set a match — THE FIRST GO's; a node that names another is refused)
   for (const u of ids) {
     participants[u] = true;
     const node = nodes && nodes[u];

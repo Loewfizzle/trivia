@@ -20,6 +20,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
+| FUN PASS A — THE COMEBACK + THE TWISTS | Dec 17 2026 | `docs/games/passes/highrise-fun-a.md` | THE COMEBACK (a thin slab grows back after 3 perfects — the row `comeback`, every new run's) · THE TWISTS as their own rows (GOLD FLOORS · WIDE LOAD · NIGHT SHIFT) · TWIST MODE matches + a twist every daily from d20261221 · a twisted run never on TALLEST TOWER (the server's `tw`) · the flare, gold metal, the dark tower / the storm, THE START MESSAGE, four lazy sounds |
 | ENDLESS — no finish, no clock in a match or the daily | Dec 1–2 2026 | `docs/games/passes/highrise-endless.md` | THE ENDLESS ROW (classic's numbers, every mode endless), THE CEILING 1,500 floors (1.8× the oracle's best), the match ends at the LAST out, the daily's DAY LINE (d20261203), the leg window + 10,000 chunks a leg (RE-PUBLISH), the anti-cheat sims past 200 (no line moved), a held run says YOUR SCORE IS BEING CHECKED |
 | THE ANTI-CHEAT PASS — THE HOLD · THE COPYCAT · THE END-BURST | Nov 29 2026 | `docs/games/passes/highrise-anticheat.md` | a run too perfect for a human waits on /admin's HELD LIST, a copied match node refused, a match's end-burst cut, the daily's YOUR SCORE IS BEING CHECKED — server-side, the game untouched |
 | THE TAP BISECT — lab switches (LAB ONLY) | Nov 29 2026 | `docs/games/passes/highrise-tap-bisect.md` | `/highrise-play`: `&buf=ring` · `&up=0` · `&fx=0` · `&bloom=0` · `&warm=1` — the live game unchanged |
@@ -54,6 +55,8 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
   width on a side → OUT, **SLIPPED OFF**.
 - **GROW-BACK:** after 6 perfects in a row, each further perfect (the 7th in a row and on) adds 4 % of the starting width back on that
   drop's slide axis — never past the start size.
+- **THE COMEBACK (FUN PASS A, Dec 17 — every NEW run):** a THIN top slab (its thinner side under 3,300 units) grows back after 3 perfects in a
+  row instead of 6 · **THE TWISTS** (TWIST MODE matches + every daily from d20261221): GOLD FLOORS · WIDE LOAD · NIGHT SHIFT — "FUN PASS A" below.
 - **THE FUSE:** an untapped slab drops by itself at the end of its 2nd sweep — the SAME drop; if it ends the run the cause is **TOO SLOW**.
 - **THE LANDING BEAT:** 12 ticks after each drop there is no slab — a tap then is not a drop (ignored, never logged; the judge refuses a
   log that holds one).
@@ -125,6 +128,71 @@ The owner: "the one time they got to 400, the game ended because of an arbitrary
   Then keep climbing." `cap` = OFF THE CHARTS. The cards unchanged: ABOVE THE CLOUDS (floor 60) + TOP OF THE WORLD (floor 200) were
   always "reach the floor", never "finish".
 - **THE TEST PAGE:** `/highrise-play?rules=classic` = the old row's A/B (`stage.js` `o.rules`); every run there names RULES_DEFAULT.
+
+## FUN PASS A — THE COMEBACK + THE TWISTS (Dec 17 2026 — the owner: `docs/games/plan.md` "HIGH RISE — FUN PASS A"; the pass log `docs/games/passes/highrise-fun-a.md`)
+Friends called HIGH RISE "stressful" and "repetitive": the runaway-train panic stays (the tower chipped away), a WAY BACK (THE COMEBACK) and
+VARIETY (THE TWISTS) join it. **Four NEW ROWS** of THE RULE-SET TABLE (`rules.js`) — every older row (`classic` · `endless`) replays to the tick
+(the S1 / S2 + endless digests unchanged); each twist is ITS OWN ROW, so the twist a run played IS its recorded rule set (the proof node's `rs`,
+the daily's day line) and the judge refuses a row it does not know (`tw-zz` → `rules`). `tests/highrise-fun-a.test.mjs`.
+- **THE COMEBACK — the row `comeback`** (RULES_DEFAULT since this pass: every new SOLO run + every NORMAL match): endless's numbers to the unit +
+  `cbLine` **3,300 units** (≈ a third of the 10,000 start — the owner's "≈ a third"; the sims: 2,500 … 5,000 move a good player's median by
+  ±3 floors — the line sets how OFTEN the comeback fires, not how far) + `cbStreak` **3**: when the TOP slab's THINNER side is under the line,
+  grow-back starts after 3 perfects in a row (the 4th grows) instead of 6 (the 7th); a wide slab keeps the 7th. Integers only (`engine.js#isThin`).
+  The grow is the same 400 units on the drop's own axis, never past the start. The `grow` event carries `cb: 1` (the view's flare + the sound).
+- **GOLD FLOORS — `tw-gold`** (`gold` 10): every 10th slab is gold (its `spawn` + `perfect` say `gold: 1`); landed PERFECT it grows back AT ONCE
+  (one grow-back, no streak needed); not perfect = an ordinary floor. **ONE grow a drop**: the streak's, the comeback's and the gold's are ONE test
+  (`streak > growStreak || cb || gold`) — a gold perfect while thin past 3 = one grow carrying both flags.
+- **WIDE LOAD — `tw-wide`** (THE SIMS' numbers): `start` **14,000** (1.4 × the slab — its perfect window, too thin + grow-back kept in UNITS: the slab
+  is bigger, the window is not; `cbLine` 4,620 = the same third) · the slide **120 → 76 ticks** a sweep (floor 1 → 120, ≈ 14 % / 10 % faster than
+  140 → 84) · the travel 15,000 (still fully off the tower at either end). On the sims: a SLOPPY player +4 floors (the big slab forgives), a GOOD
+  player even (123 vs 124), a near-perfect one −11, runs ≈ 12 % shorter — fair, and it plays faster.
+- **NIGHT SHIFT — `tw-night`**: comeback's numbers to the unit (a LOOK — its own row only so the run RECORDS it).
+- **THE SIMS** (`node scripts/highrise-sim.mjs --fun [seeds] [--daily]` — 2,000 seeds a player a row; the tables in the pass log): floors p50
+  (p10–p90), MATCH mode — endless / comeback / gold / wide / night: sloppy σ 60 = 31 / 31 / 31 / 35 / 30 · casual σ 40 = 55 / 56 / 58 / 60 / 56 · good
+  σ 25 = 124 / 129 / 134 / 123 / 128 · near-perfect σ 10 = 383 / 386 / 389 / 372 / 387 · σ 5 = 446 / 450 / 456 / 460 / 450. A good player's THIN
+  spells now come back 31 % of the time (endless: 10 %), ≈ 3.9 comeback flares a run. **THE LONGEST**: a human-like player (σ 5) 630 floors (wide);
+  the perfect-timing machine 1,279 (wide) — THE CEILING (1,500) stays out of reach for every row; a ceiling run's writes (1,500 taps + 7 marks)
+  stay under THE WRITE BOUND's 2,000.
+- **ANTI-CHEAT re-run on every new row** (`node scripts/highrise-hold-sim.mjs 4000 --rules=<row>` · `--copy 60 --rules=<row>`): THE HOLD — 0
+  honest bots held of 4,000 a player a mode (11 players × solo · match · daily, each row); every script held (perfect · late · coin · slip · window
+  100 %, jit1 99.0–99.3 %); the honest maxima under every line (exact ≤ 66.3 % — line 85 · even ≤ 77 % — 90 · streak ≤ 307 — 340 · window ≤ 5.6 %
+  — 8.5). THE COPYCAT: 0 of 6,720 honest pairs a row; every ± 0 / ± 1 copy of 60+ floors called. **No line moved.**
+- **WHERE THEY PLAY.** SOLO: plain (comeback). A MATCH: the host's MODE on the start screen (`metas.js` OPTIONS `tw`: NORMAL · TWIST MODE — a
+  room of 2+; `cleanSettings` keeps it; locked with the match) → `logic.js#matchRow(settings, code, matchId)`: NORMAL = comeback · TWIST MODE =
+  `twistPick(code, matchId)` (the same on every phone, known at the start — never the daily's). THE MATCH's ROW (`proof.js#matchRules`): any node
+  naming a NEW row (comeback + the three) makes it one of them — the row MOST nodes name, a tie → the earliest GO's (a griefer naming another row
+  voids only himself while the honest phones are the more; an old phone naming endless never voids the new ones). THE DAILY: from **TWIST_DAY
+  d20261221** (Mon Dec 21, 4 am New York) every day plays ONE twist — `logic.js#dayTwist(day)`: the day's own hash, re-drawn among the other two
+  when it would repeat yesterday's (never the same twist two days running); `held.js#dayRules` → its row; the days before it keep endless (THE
+  DAILY's comeback starts with its twists: one rule set a day).
+- **THE BOARDS (fairness — AT THE SERVER):** a twisted run's server row names its twist (`api/_lib/highrise.js#serverRow` `tw`;
+  `held.js#judgeHeld` `tw`) → `core/match-report.js`: no TALLEST TOWER record / week, no AVERAGE, no height card (match + solo + a lone room —
+  `loneExtras`); a held one's /admin row names no board (`HR_TWIST_BOARD`, `ff` '') and its RELEASE writes none (`api/_lib/held.js`: `tw` → no
+  board); a twisted DAY's run never credits highrise-solo (`dailyRun(gid, r, day)` — the DAY says it, whatever the row carries; `creditRun` hands
+  the day in). XP, the streak, the match's result + podium, the daily's own board / points / ticket: as ever.
+- **THE COMEBACK's LOOK + SOUND:** the slab FLARES (a brighter, whiter swell over 340 ms), a mint pulse runs UP the tower's edges to it
+  (7 floors in 0.9 s), a wide mint ring + a short SPARK BURST off its four corners (6 / 10 / 14 a corner by tier; none with reduced motion) —
+  the ring + the burst one frame later (THE LANDING FRAME). comeback-flare.mp3 in place of grow-back's; the announcer's **COMEBACK!** (mint, the
+  lane's `is-comeback`) at the FIRST comeback grow of a streak (a cut re-arms it — every grow says it with the flare, the word once a streak).
+- **GOLD's LOOK:** a gold box = its kind + 0.25 (`night.js#GOLD_K`) → POLISHED METAL in `night-fx.js` GLASS_F: an opaque warm body under the same
+  light, a slow GLINT sweeping across it (uTime), white-gold edges, the glint in the bloom; by day polished gold with gold chrome rims. The
+  sliding gold slab is gold; a gold slab landed PERFECT stays gold in the tower (`tower.js` slab `g`); a missed one is an ordinary floor. Sounds:
+  gold-slab.mp3 as it enters (soft) · gold-perfect.mp3 in place of the chime · the announcer's GOLD!.
+- **WIDE LOAD's LOOK:** nothing new — the bigger slab is drawn from its edges; the building under the tower is the ROW's start width.
+- **NIGHT SHIFT's LOOK:** `uNight` (eased over 1.2 s): every glass body near black, edges lit only on the top `NIGHT_FLOORS` 3.4 floors, the
+  slider as ever; the night plate ×0.16. **By day = A STORM** (the builder's call: never black at noon): the sky dimmed to a slate blue-grey,
+  the tower in the storm's shadow (×0.26 under the top floors), the rims of the last floors + your slab bright.
+- **THE START MESSAGE** (`twistcard.js` — TWIST_WORDS, the ONE place for the twists' names + lines): at the TOP before the first slab —
+  "DAILY TWIST" / "TWIST MODE" · the twist's name big · one line · its picture (an SVG drawn from the game's slab: a gold slab, a wide slab over a
+  plain one, a dark tower with only its top lit) · "* For fairness, twist runs don't count on the TALLEST TOWER board." + twist-stinger.mp3; the HUD's
+  number steps aside under it. The daily: at its first START of the day (`hr:tw:<day>` on this phone — never a resume, never a second time);
+  a match: every phone at the count. ~4.2 s.
+- **60 fps HELD** (`highrise-play.mjs --perf`, PERF_Q per row): every tier (2 + bloom · 1 · 0), 1× and 4× CPU, on tw-gold · tw-night · tw-wide ·
+  comeback — 60.0 fps, p95 ≤ 17.2 ms, worst ≤ 18.1 ms (72 / 72). The flare's sparks come from the shared pool (224), the shaders add no pass.
+- **THE SOUNDS ARE LAZY** (`sounds.js#FUN_SOUNDS` — never in SOUND_FILES: the preload + START's wait never carry them): a twisted run fetches its
+  own at its start (`funFiles`), a plain run the comeback flare after its first landing. Credits: `audio/highrise/CREDITS.md` + the CREDITS sheet.
+- **THE TEST PAGE:** `?twist=gold|wide|night` (+ `&card=daily|match|none` — the daily's card at START by default) · `&thin=1` (the START's climb
+  cuts its last 16 floors: the run goes on live THIN, the comeback one streak away). `tests/integration/highrise-play.mjs --fun` = the look check.
 
 ## THE NUMBERS (fixed point — `js/games/highrise/tuning.js`, every number of the rules in one place)
 **S4B: the numbers LIVE in `rules.js#RULE_SETS` — the `classic` row; `tuning.js` only names them ("THE RULE-SET TABLE", below).**

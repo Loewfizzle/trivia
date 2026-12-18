@@ -138,5 +138,6 @@ test("THE BOOT BYTES: no game's logic in the title's static graph (scripts/boot-
   // (PD-6 — a NAMED raise, 34 → 36 KB: the contract's SOLO_RUNS check + PRISM DROP's solo list, +0.9 KB — 67 bytes of headroom was left; still no game logic)
   // (FIXES R2 — B2 T5, a named LOWERING 36 → 30 KB: cartridge.js split — its tables + the checker left boot (35.0 → 26.2 KB); JAYWALK's meta fits)
   // (CITY PART 1 — THE ONE META MODULE: the five metas → one module: 29.5 → 25.0 KB, 308 → 304 boot modules — the room for the next go-lives)
-  assert.ok(g.games < 30 * 1024, `js/games at boot: ${(g.games / 1024).toFixed(1)} KB`);
+  // (HIGH RISE FUN PASS A — a NAMED raise, 30 → 31 KB: HIGH RISE's MODE option (NORMAL · TWIST MODE) in metas.js, +0.34 KB, its words trimmed to the bone — 30.3 KB; still no game logic)
+  assert.ok(g.games < 31 * 1024, `js/games at boot: ${(g.games / 1024).toFixed(1)} KB`);
 });

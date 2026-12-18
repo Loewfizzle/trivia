@@ -1299,7 +1299,7 @@ async function s3() {
     ok(s5.floor >= 205 && !s5.over && s5.st !== 'made' && clock === '', `ENDLESS: a match run passes floor 200 and climbs on (floor ${s5.floor} after ${n} real taps, ${s5.st}) — no FINISH, no clock ("${clock}")`);
     ok(await waitFor(d.p, 'window.__hiPlay.state().shown', 12000), '… and ends only at its own out (the fuse, here)');
     const fe = await d.p.evaluate(() => ({ words: document.querySelector('.hi-ec-cause').textContent, check: document.querySelector('.hi-check').textContent, made: document.querySelector('.hi-stage').classList.contains('is-made'), rules: window.__hiPlay.ends.slice(-1)[0].rules }));
-    ok(['TOO SLOW', 'MISSED THE STACK', 'SLIPPED OFF'].includes(fe.words) && !fe.made && fe.rules === 'endless' && fe.check === 'REPLAY = LIVE ✓', `the end: "${fe.words}" on the ${fe.rules} row — never MADE IT / TIME'S UP; ${fe.check}`);
+    ok(['TOO SLOW', 'MISSED THE STACK', 'SLIPPED OFF'].includes(fe.words) && !fe.made && fe.rules === 'comeback' && fe.check === 'REPLAY = LIVE ✓', `the end: "${fe.words}" on the ${fe.rules} row — never MADE IT / TIME'S UP; ${fe.check}`);
     ok(d.errs.length === 0, `no page error (${d.errs.join(' | ')})`);
     await d.close();
   }

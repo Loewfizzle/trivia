@@ -77,12 +77,8 @@ export const META = Object.freeze({
   }),
   highrise: Object.freeze({
     DEFAULT_SETTINGS: { tw: 'normal' }, SOLO: true, CONTROLLER: true, MUSIC: 'mood:evening', BANNER_NAME: 'HIGH RISE', LOOKS: ['day', 'night'], OWN_VICTORY_SOUND: true, ACCENT: '#ff4fd8', NEON: { name: [['HIGH', '#ff4fd8', '#ff2bd6'], ['RISE', '#36c9ff', '#0096ff']], mode: ['#c9b6ff', '#9e7eff'], line: ['#ff4fd8', '#ff2bd6'] },
-    // (FUN PASS A — the host's MODE: NORMAL or TWIST MODE (a random twist each match — logic.js#matchRow); a room of one = NORMAL: SOLO stays plain)
-    cleanSettings: (s = {}, players = 0) => ({ tw: s && s.tw === 'twist' && players !== 1 ? 'twist' : 'normal' }),
-    OPTIONS: [{ key: 'tw', label: 'MODE', type: 'list', choices: [
-      { value: 'normal', label: 'NORMAL', sub: 'The classic climb — the tallest tower wins' },
-      { value: 'twist', label: 'TWIST MODE', sub: 'A random twist each match: GOLD FLOORS, WIDE LOAD or NIGHT SHIFT', when: n => n >= 2 },
-    ] }],
+    cleanSettings: (s = {}, n = 0) => ({ tw: s && s.tw === 'twist' && n !== 1 ? 'twist' : 'normal' }),   // (FUN PASS A: docs/highrise.md)
+    OPTIONS: [{ key: 'tw', label: 'MODE', type: 'list', choices: [{ value: 'normal', label: 'NORMAL', sub: 'The classic climb' }, { value: 'twist', label: 'TWIST MODE', sub: 'A random twist each match', when: n => n >= 2 }] }],
     estimateMinutes: () => 3, chatLocked: runLocked,
     scoreLine: s => { const f = Math.floor(Math.max(0, Number(s) || 0) / 1e8); return `${f} ${f === 1 ? 'FLOOR' : 'FLOORS'}`; },   // (DAILY A — held.js#hrScore)
   }),

@@ -9,7 +9,7 @@ import { RULE_SETS, RULES_DEFAULT, TWISTS, TWIST_IDS, ruleSet, twistOf, runTicks
 import { createRun, stepTo, tap, isOver, resultOf, isGold, isThin } from '../js/games/highrise/engine.js';
 import { judgeRun, replay } from '../js/games/highrise/replay.js';
 import { gaussBot, playBot } from '../js/games/highrise/bot.js';
-import { matchRow, twistPick, isTwistMode, seedOf, matchStart, TWIST_DAY, dayTwist, dayNum } from '../js/games/highrise/logic.js';
+import { matchRow, matchCands, twistPick, isTwistMode, seedOf, matchStart, TWIST_DAY, dayTwist, dayNum } from '../js/games/highrise/logic.js';
 import { matchRules, packFrom, CURRENT_ROWS } from '../js/games/highrise/proof.js';
 import { dayRules, judgeHeld, CHUNKS_MAX, LEGS_MAX } from '../js/games/highrise/held.js';
 import { highriseMatch, highriseSolo, serverRow } from '../api/_lib/highrise.js';
@@ -128,14 +128,29 @@ test('WHERE TWISTS PLAY — a match: NORMAL = THE COMEBACK · TWIST MODE = the m
   assert.equal(matchRules({ b: { go: 4, rs: 'tw-gold' }, a: { go: 4, rs: 'comeback' } }), 'comeback', 'a tie at one millisecond: the lowest uid');
   assert.equal(matchRules({ a: { go: 3, rs: 'endless' }, b: { go: 5, rs: 'tw-wide' } }), 'tw-wide', 'an old phone (endless) GOing first never voids the new phones');
   assert.equal(matchRules({ a: { go: 3, rs: 'endless' }, b: { go: 5 } }), 'endless', 'an all-old room stays endless');
-  assert.equal(matchRules({ a: { go: 3 } }, 'tw-night'), 'tw-night', 'no row named yet: the row the phone expects (its own matchRow)');
+  assert.equal(matchRules({ a: { go: 2e12 } }, 'tw-night'), 'tw-night', 'no row named yet: the row the phone expects (its own matchRow)');
+  assert.equal(matchRules({ a: { go: 1e12 } }), 'endless', 'THE REVIEW #3: a match from before COMEBACK_AT whose nodes name no row = endless (its old phones\' row)');
+  // THE REVIEW #1 — a modified phone GOing first (2 s early) can not void the honest one: a TIE goes to the match's OWN row (the host's MODE), never GO order
+  assert.equal(matchRules({ honest: { go: 2e12 + 200, rs: 'tw-gold' }, grief: { go: 2e12, rs: 'comeback' } }, 'tw-gold', ['comeback', 'tw-gold']), 'tw-gold');
+  assert.equal(matchRules({ honest: { go: 2e12 + 200, rs: 'comeback' }, grief: { go: 2e12, rs: 'tw-gold' } }, 'comeback', ['comeback', 'tw-gold']), 'comeback');
+  assert.equal(matchRules({ honest: { go: 2e12 + 200, rs: 'tw-gold' }, grief: { go: 2e12, rs: 'tw-wide' } }, 'tw-gold', ['comeback', 'tw-gold']), 'tw-gold', '… and another twist than the match\'s own counts for nothing');
   assert.equal(matchRules({}, 'tw-night'), 'tw-night');
   // the server: a griefer naming another twist in a twist match is refused — the honest towers stand, every row says its twist
   const CODE = 'MOON', M = 'tw1', GO = 1_800_000_000_000, gos = { a: GO, b: GO + 100, c: GO + 200 }, S = matchStart(CODE, M, Object.fromEntries(Object.entries(gos).map(([u, g]) => [u, { go: g }])));
   const nodeOf = (rules, sigma, uid, rs = rules) => { const run = createRun({ seed: S.seed, mode: 'match', rules }), taps = playBot(run, gaussBot({ sigmaMs: sigma, seed: uid })), c = {}; taps.forEach((t, i) => { c[i] = { s: packFrom(taps, i, i + 1), at: S.playAt + Math.round(t * 1000 / TICK_HZ) + 250 }; }); return { go: gos[uid], c, rs }; };
-  const nodes = { a: nodeOf('tw-wide', 30, 'a'), b: nodeOf('tw-gold', 25, 'b'), c: nodeOf('tw-gold', 40, 'c') };
+  const own = TWISTS[twistPick(CODE, M)], other = Object.values(TWISTS).find(r => r !== own);
+  assert.deepEqual(matchCands(CODE, M), ['comeback', own]);
+  const nodes = { a: nodeOf(other, 30, 'a'), b: nodeOf(own, 25, 'b'), c: nodeOf(own, 40, 'c') };
   const J = highriseMatch({ code: CODE, matchId: M, uids: ['a', 'b', 'c'], nodes });
-  assert.equal(J.game.results.a.bad, 'rules', 'the one naming another row: no tower'); assert.equal(J.game.results.b.tw, 'gold'); assert.equal(J.game.results.c.tw, 'gold'); assert.ok(J.game.results.b.f > 0);
+  assert.equal(J.game.results.a.bad, 'rules', 'the one naming another twist: no tower'); assert.equal(J.game.results.b.tw, twistOf(own)); assert.equal(J.game.results.c.tw, twistOf(own)); assert.ok(J.game.results.b.f > 0);
+  // THE REVIEW #1 + #2 at the server: a 2-player TWIST MODE match, the griefer GOing first naming plain → the room's own row wins the tie (the game's settings);
+  // no `rs` landed at all → the room's row, never plain (a NIGHT SHIFT run never slips onto TALLEST TOWER)
+  const game = { matchId: M, settings: { tw: 'twist' } }, two = { b: nodes.b, a: nodeOf('comeback', 30, 'a') };   // (the griefer's GO is the FIRST — it picked the seed)
+  const T2 = highriseMatch({ code: CODE, matchId: M, uids: ['a', 'b'], nodes: two, game });
+  assert.equal(T2.game.results.a.bad, 'rules', JSON.stringify(T2.game.results)); assert.ok(!T2.game.results.b.bad && T2.game.results.b.tw === twistOf(own), 'the honest twist tower stands');
+  const bare = Object.fromEntries(Object.entries({ a: nodeOf(own, 30, 'a'), b: nodes.b, c: nodes.c }).map(([u, x]) => [u, { ...x, rs: undefined }]));
+  const T3 = highriseMatch({ code: CODE, matchId: M, uids: ['a', 'b', 'c'], nodes: bare, meta: { settings: { highrise: { tw: 'twist' } } } });
+  assert.ok(['a', 'b', 'c'].every(u => !T3.game.results[u].bad && T3.game.results[u].tw === twistOf(own)), `no rs landed: judged on the room's own twist row (the room's stored pick) ${JSON.stringify(T3.game.results)}`);
 });
 
 test('THE DAY LINE: before d20261221 every day keeps its row (classic · endless) · from it ONE twist a day — the day picks it, never the same twist two days running, each one often · the daily\'s judge reads the day\'s row + names the twist', () => {
@@ -205,11 +220,12 @@ test('THE SIMS (the fast version — the full table: node scripts/highrise-sim.m
 
 test('THE TICKET names the day\'s twist (the server\'s `today.tw` — HIGH RISE\'s cartridge `twist(day)`): "GOLD FLOORS · ONE SHOT" before the run (over DAILY BEST), "FLOOR 47 · GOLD FLOORS" held; a plain day as ever', async () => {
   const { ticketState, progLine, twistLine } = await import('../js/daily/today-logic.js');
-  await import('../api/_lib/dailies.js');   // (the cycle's own door: dailies.js lists the cartridge)
-  const { HIGHRISE_DAILY } = await import('../api/_lib/highrise-daily.js');
-  const d = { id: 'highrise', hook: 'One shot.', measure: 'floors' };
-  assert.equal(HIGHRISE_DAILY.twist('d20261220'), ''); assert.equal(HIGHRISE_DAILY.twist('d20261222'), 'GOLD FLOORS');
-  for (const day of ['d20261221', 'd20261223', 'd20270105']) assert.ok(['GOLD FLOORS', 'WIDE LOAD', 'NIGHT SHIFT'].includes(HIGHRISE_DAILY.twist(day)));
+  // (the cartridge's `twist(day)` = twistName(twistOf(dayRs(day))) — api/_lib/highrise-daily.js reaches fb.js: THE UNIT JOB INSTALLS NOTHING, so its PURE halves here + its source)
+  const { twistName } = await import('../js/games/highrise/logic.js');
+  const d = { id: 'highrise', hook: 'One shot.', measure: 'floors' }, tw = day => twistName(twistOf(dayRules(day)));
+  assert.equal(tw('d20261220'), ''); assert.equal(tw('d20261222'), 'GOLD FLOORS');
+  for (const day of ['d20261221', 'd20261223', 'd20270105']) assert.ok(['GOLD FLOORS', 'WIDE LOAD', 'NIGHT SHIFT'].includes(tw(day)));
+  assert.match(read('api/_lib/highrise-daily.js'), /twist: day => twistName\(twistOf\(dayRs\(day\)\)\),/);
   assert.equal(twistLine('GOLD FLOORS', 'One shot.'), 'GOLD FLOORS · ONE SHOT'); assert.equal(twistLine('WIDE LOAD', ''), 'WIDE LOAD');
   assert.deepEqual(ticketState({ day: 'd20261222', tw: { highrise: 'GOLD FLOORS' } }, d).line, { text: 'GOLD FLOORS · ONE SHOT' });
   const withBest = { day: 'd20261222', tw: { highrise: 'GOLD FLOORS' }, best: { highrise: { best: { day: 'd20261201', s: 5e9 } } } };

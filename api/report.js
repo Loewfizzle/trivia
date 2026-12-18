@@ -324,7 +324,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     const all = [...new Set([...uids, ...goers])];   // (… the named + everyone the tree proves started on time)
     if (all.length > MAX_REPORT_NAMES) throw new ApiError(409, 'unverifiable', 'Too many players for one match.');
     named = all;
-    const M = PG.match({ code, matchId, uids: all, nodes: proofTree });
+    const M = PG.match({ code, matchId, uids: all, nodes: proofTree, game, meta });   // (HIGH RISE FUN PASS A: + the room's game + meta — the match's own row, api/_lib/highrise.js#matchWant; the other games ignore them)
     if (!M.game) throw new ApiError(409, 'unverifiable', `This match has no proof (${M.why}).`);
     jwGo = M.game.playAt;
     judged = M.game.results[uid] || null; matchPlayed = new Set(M.played || []); matchGame = M.game; swSig = M.sig || null; swRuns = M.runs || null;

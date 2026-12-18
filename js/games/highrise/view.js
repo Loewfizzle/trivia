@@ -30,7 +30,7 @@ import { liveKeyFor } from '../registry.js';
 import { createFinal } from '../../ui/final.js';
 import { backToLobby } from '../../host.js';
 import { isHost } from '../../store.js';
-import { seedOf, gameStandings, END_WORDS, perfectsLine, matchRow, isTwistMode } from './logic.js';
+import { seedOf, gameStandings, END_WORDS, perfectsLine, matchRow, matchCands, isTwistMode } from './logic.js';
 import { TICK_HZ } from './tuning.js';
 import { RULES_DEFAULT, RULES_LEGACY, twistOf } from './rules.js';
 import { startOf, liveOf } from './match.js';
@@ -323,7 +323,7 @@ export function createView() {
   function adoptMatch(St, runs) {
     const g = st.game, node = runs && mine(g) ? runs[uid] : null, old = node && node.c ? tapsFromChunks(node.c) : null;
     rsMine = matchRow(g && g.settings, code, matchId);   // (FUN PASS A: the host's NORMAL / TWIST MODE — the same row on every phone)
-    mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt; mRules = matchRules(runs, rsMine);   // (ENDLESS: everyone in a match climbs THE FIRST GO's rule set · FUN PASS A: the NEW rows' majority, none yet = the match's own)
+    mSeed = St.seed; mPlayAt = St.playAt; go = St.playAt; mRules = matchRules(runs, rsMine, matchCands(code, matchId));   // (ENDLESS: everyone in a match climbs THE FIRST GO's rule set · FUN PASS A: the NEW rows' majority, none yet = the match's own)
     W.reset({ sent: old ? old.length : 0, next: node && node.c ? Object.keys(node.c).length : 0, verify: !!(node && node.c) });
     if (node && node.go > 0) haveGo = true;
     if (node && node.e) { wroteE = true; callDone = true; }   // (a rejoin after their own end: straight to watching)
