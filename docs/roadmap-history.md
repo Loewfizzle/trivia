@@ -3307,3 +3307,17 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
 - **THE OWED RUN** (docs/match-kit.md "A DAILY ACROSS A SLEEP"): a daily try is never closed by its own phone's `today` while its end is still
   on its way (`open` honoured by every daily); a chunk for a try truly over = the quiet `late-daily`.
 - A room swept under a HELD run lets the exit go at its first refused proof write.
+
+## BREACH — P1: THE TERMINAL PICTURE (Dec 18, 2026 — docs/games/passes/breach-p1.md; docs/breach.md; RE-PUBLISH: NO)
+- **A NEW DAILY'S LOOK ONLY** (no engine, no rules, no sound, no daily row): the owner's approved mock-up of the terminal FINISHED —
+  the same machine, layout, camera, colours and light directions — as eight rendered stills.
+- **THE RENDER RIG** (`scripts/breach-render/`, Blender 5.3.1 + Cycles on the beelink, raw art off git): scanned steel / rust /
+  stone / rubber (Poly Haven + ambientCG, CC0), the six symbols as REAL carved reliefs under thick refracting glass, the wall really
+  cut. ONLY THE LIGHT CHANGES between the frames (one camera, one geometry, one seed; a lit key rendered in its own window).
+- **LIT = INVERTED:** dark = smoky glass, the carving dim in its colour; lit = a solid blaze, the carving black with a rim of light,
+  the colour spilling on the collar, the plate and the neighbours' facing sides.
+- **THE OWNER'S FIX:** the six etched signs beside the monitor shrunk + centred on their strips — measured by the script that draws them.
+- **THE LAB** `/breach-lab` (open, unlisted, zero server calls): hold a key = it lights (≥ 0.4 s, a cross-fade), one button flips to
+  the mock-up; THE FIT — the machine fills the width at 390 / 402 / 430 and is never cropped at 375 × 667.
+- Three refine passes + a fresh-eyes review whose every MUST FIX was built before the push (the pass log's table).
+
