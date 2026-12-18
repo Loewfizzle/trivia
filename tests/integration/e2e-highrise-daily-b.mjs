@@ -6,11 +6,13 @@
 //      the ticket = "FLOOR n · ONE SHOT" from the SERVER's log + RESUME) → RESUME → the fuse ends it → THE END CARD (ADMITTED · ONE SHOT · the
 //      SERVER's floors · SHARE · BACK TO THE DAILIES, no TRY AGAIN) → the ticket ADMITTED with its floors
 //   4. SHARE TODAY: 1 finished = THE POSTER + the DAILY · ONE SHOT tag (the same pixels as daily-share.js) · 5 finished = THE BIG FIVE
-//   DAILY_TEST=1 node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-highrise-daily-b.mjs "<browser>" [--base …] [--shots <dir>]
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-highrise-daily-b.mjs "<browser>" [--base …] [--shots <dir>]
+//   (DAILY_TEST_PAIR=off — TESTS ARE NEVER DATE-BOUND: COAST CLEAR's slot is GLOW WORDS' on Tue / Thu / Sat; without it the five tickets are four on those days)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 process.env.DAILY_TEST = '1';
+process.env.DAILY_TEST_PAIR = 'off';   // (the in-process actions: the server's own switch — both halves of the pair every day)
 delete process.env.DAILY_TEST_OFF;
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

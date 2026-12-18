@@ -49,7 +49,7 @@ const OWN = [/^\/highrise-play(\.html)?$/, /^\/css\/(base|components|highrise-pl
   /^\/js\/games\/jaywalk\/models\.js$/, /^\/assets\/jaywalk\/models\/(blackbird|ufo)\.glb$/, /^\/assets\/highrise\/models\/f22\.glb$/, /^\/audio\/city\/(jet-scream|jets-formation|ufo-hum|ufo-beam-on)\.mp3$/];
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const allowed = url => { if (url === THREE_URL || /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url)) return true; const u = new URL(url); return u.origin === new URL(BASE).origin && OWN.some(re => re.test(u.pathname)); };
-const COUNTS = /\/api\/|firebaseio|firebasejs|\/js\/(profile|progress|board|daily|vault|chat|admin|screens)\/|\/js\/(firebase|store|room|host|identity|seat|app|config)\.js|share|report|cards?\b|sw\.js/i;
+const COUNTS = /\/api\/|firebaseio|firebasejs|\/js\/(profile|progress|board|daily|vault|chat|admin|screens)\/|\/js\/(firebase|store|room|host|identity|seat|app|config)\.js|share|report|(?<!twist)cards?\b|sw\.js/i;   // (FUN PASS A: twistcard.js — the start message — is the stage's own, never the vault's cards)
 
 async function open(w, h, dpr, q0 = '', before = null) {
   // (the S2 checks are the NIGHT look's: a page opens by night unless its address names a look — or asks for the phone's own choice: auto=1)
