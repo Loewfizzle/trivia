@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { FRAMES as F } from '../js/games/breach/frames.js';
 import { fitOf, keyAt } from '../js/games/breach/fit.js';
-import { GROUPS, linesFor, groupOf, wrap } from '../js/games/breach/status.js';
+import { GROUPS, linesFor, groupOf, wrap, fitWidth } from '../js/games/breach/status.js';
 import { known } from '../js/games/breach/font.js';
 import { NOTES } from '../js/games/breach/tones.js';
 
@@ -66,7 +66,10 @@ test('ONE KEY LIT AT A TIME (the owner\'s half-lit keys, fixed at the cause): a 
   for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) assert.match(lab, new RegExp(`stage\\.addEventListener\\('${ev}'`), ev);
   assert.doesNotMatch(lab, /stage\.addEventListener\('click'/, 'iOS sends no click to a plain area');
   assert.match(lab, /const at = timeOf\(e\)/, 'a tap is timed by the TOUCH\'s own time, never a frame\'s');
-  assert.match(lab, /if \(k < 0 \|\| s\.phase !== 'input'\) return;/, 'a tap during the playback (or the breath) does nothing');
+  assert.match(lab, /s = advance\(s, t\);[^\n]*\n\s*if \(k < 0 \|\| s\.phase !== 'input'\) return;/, 'the run told the TOUCH\'s time FIRST (a tap a frame after the playback ends counts); a tap during the playback (or the breath) does nothing');
+  assert.match(lab, /cursor: clear \? blink : s\.phase === 'input', play: s\.phase === 'play'/, 'YOUR TURN: the bar\'s frame + the cursor light up when the playback ends');
+  assert.match(code(`${BR}screen.js`), /if \(m\.play\) b\.fillStyle = DIM;/);
+  assert.match(lab, /wrongKey\(k\); ended\(\);/, 'a wrong key SHOWS which key was taken');
   assert.match(lab, /s = tap\(s, k, t\); push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/, 'the key lights + sinks + sounds in the touch\'s own handler');
   assert.match(lab, /Promise\.all\(\[off, empty, \.\.\.lit\]\.map\(loaded\)\)/, 'PRELOADED: the master, the empty plate + all six light layers decoded before the stage answers');
   assert.match(lab, /document\.addEventListener\('visibilitychange'/); assert.match(lab, /addEventListener\('pagehide', gone\)/, 'a hidden page + a reload = a leave');
@@ -91,12 +94,22 @@ test('THE STATUS LINES: the owner\'s five groups; one line a layer, changed BETW
   for (const g of GROUPS) for (const l of g.lines) for (const c of `> ${l}_`) assert.ok(known(c), `the dot font draws "${c}" (${l})`);
   for (const t of ['SYSTEM', 'LOCKED', 'READY', 'BREACHING', 'LAYER 0123456789', 'ACCESS DENIED GRANTED', 'LOCKED OUT', 'TAPS · POINTS', 'TOUCH FOR A NEW CODE']) for (const c of t) assert.ok(known(c), c);
   assert.deepEqual(wrap('THE SIGNAL IS OLDER THAN THE MACHINE', 20), ['THE SIGNAL IS OLDER', 'THAN THE MACHINE']);
+  // THE REVIEWER's LAYER 13: every line as drawn ("> " + it + the cursor, + the warning's stutter's 2 letters) fits TWO rows on the
+  // glass — the font narrows (20 → at most 26 letters a row) rather than run off it
+  for (const g of GROUPS) for (const l of g.lines) {
+    const drawn = `> ${l}_`, w = fitWidth(drawn, 20, 26);
+    assert.ok(wrap(drawn, w).length <= 2 && wrap(drawn, w).every(r => r.length <= w), `"${drawn}" fits two rows of ${w}`);
+  }
+  assert.equal(fitWidth('> THE SIGNAL IS OLDER THAN THE MACHINE_', 20, 26) > 20, true);
+  assert.match(code(`${BR}screen.js`), /const width = fitWidth\(line, STATUS_W, STATUS_W \+ 6\)/);
+  assert.match(code(`${BR}screen.js`), /wrap\(s, width\)\.slice\(0, 2\)/, 'and a stuttered line is cut to the same two rows');
 });
 
-test('THE TONES: six notes of ONE eerie scale (A B C E F A), made in code — no sound file; the iPhone unlocked inside the touch', () => {
+test('THE TONES: the six notes of the WHOLE-TONE scale (eerie, no semitone anywhere), two at least a major third apart; made in code — no sound file; the iPhone unlocked inside the touch', () => {
   assert.equal(NOTES.length, 6); assert.equal(new Set(NOTES).size, 6);
-  const names = NOTES.map(f => ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'][((Math.round(12 * Math.log2(f / 440)) % 12) + 12) % 12]);
-  assert.deepEqual([...new Set(names)].sort(), ['A', 'B', 'C', 'E', 'F']);
+  const semis = NOTES.map(f => Math.round(12 * Math.log2(f / 261.6256)));
+  assert.deepEqual([...new Set(semis.map(n => ((n % 12) + 12) % 12))].sort((a, b) => a - b), [0, 2, 4, 6, 8, 10], 'C D E F# G# A# — one of each');
+  for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) assert.ok(Math.abs(semis[a] - semis[b]) >= 4, `keys ${a} + ${b} sound well apart (the reviewer: semitone pairs were weak as a memory aid)`);
   const t = code(`${BR}tones.js`);
   assert.match(t, /createOscillator/); assert.doesNotMatch(t, /\.mp3|\.ogg|\.wav|fetch|decodeAudioData/, 'no file');
   assert.match(t, /export function unlock\(\)[\s\S]*?ctx\.resume\(\)\.then\(\(\) => \{ awake = !document\.hidden; \}/); assert.match(code(`${BR}lab.js`), /e\.preventDefault\(\); tones\.unlock\(\);/, 'unlocked on the first touch');

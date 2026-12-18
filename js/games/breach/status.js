@@ -33,10 +33,21 @@ export function linesFor(seed, layers) {
   return Object.freeze(out);
 }
 
-/** a long line broken into at most two lines of `width` letters (at a space) */
+/** a line broken into rows of at most `width` letters (at a space; a word longer than a row is cut) */
 export function wrap(text, width) {
-  if (text.length <= width) return [text];
-  let cut = text.lastIndexOf(' ', width);
-  if (cut <= 0) cut = width;
-  return [text.slice(0, cut), text.slice(cut).trim()];
+  const rows = [];
+  let rest = text;
+  while (rest.length > width) {
+    let cut = rest.lastIndexOf(' ', width);
+    if (cut <= 0) cut = width;
+    rows.push(rest.slice(0, cut)); rest = rest.slice(cut).trim();
+  }
+  rows.push(rest);
+  return rows;
+}
+/** the NARROWEST font that fits a line in `maxRows` rows: the row's width in letters, from `base` up to `most` (the reviewer's
+ *  LAYER 13: "> THE SIGNAL IS OLDER THAN THE MACHINE_" ran off the glass at 20 letters a row) */
+export function fitWidth(text, base = 20, most = 26, maxRows = 2) {
+  for (let w = base; w <= most; w++) if (wrap(text, w).length <= maxRows) return w;
+  return most;
 }

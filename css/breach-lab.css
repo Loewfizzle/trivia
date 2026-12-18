@@ -31,6 +31,7 @@
 .br-sink { position: absolute; z-index: 2; overflow: hidden; opacity: 0; pointer-events: none; will-change: opacity; }
 .br-sink.is-on { opacity: 1; }
 .br-sink .br-sink-img { transform: translate3d(0, 0.55%, 0) scale(0.972); }
+.br-sink.is-wrong .br-sink-shade { background: rgba(255, 18, 0, 0.42); }   /* a WRONG key: tinted red for a moment (the reviewer: show which key was taken) */
 .br-sink-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.16) 13%, rgba(0, 0, 0, 0.12) 80%, rgba(0, 0, 0, 0.3)); }
 /* THE SCREEN: the tube's text (a canvas, redrawn only when it changes). A little flicker always (opacity); THE TAP CLOCK's warning = a hard flicker */
 .br-tube { position: absolute; z-index: 1; pointer-events: none; opacity: 0.97; animation: br-hum 3.7s steps(1, end) infinite; }

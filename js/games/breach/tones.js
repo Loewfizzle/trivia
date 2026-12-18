@@ -1,15 +1,17 @@
 // BREACH — THE TONES (P2 PLAYABLE — docs/breach.md "THE TONES"): made in code with Web Audio — no sound file. Polish, never a
 // dependency: the game is fully playable muted, with audio locked, or with no Web Audio at all (every call here is then nothing).
-//   THE SCALE   six notes of ONE eerie scale (A · B · C · E · F · A: a minor pentatonic with the flat sixth — the "hirajoshi" colour):
-//               no two of them clash one after the other, so any order of keys makes a strange little tune.
+//   THE SCALE   the SIX notes of the WHOLE-TONE scale (C · D · E · F# · G# · A# — the classic eerie, dreamlike one): no semitone
+//               anywhere, so any order of keys is a strange little tune and never a clash; spread over two octaves so no two keys
+//               sound close (the fresh-eyes review: the first set had two semitone pairs — weak as a memory aid).
 //   THE VOICE   an old, slightly buzzy synth: two detuned sawtooth voices + a square an octave down, through a low-pass that closes
 //               a little as the note sounds, a fast attack (instant on a tap), a short release.
 //   THE BUZZ    a wrong key: a harsh low buzz (two beating square waves, low, ~0.7 s) — a placeholder until P3's sounds.
 //   iPHONE      the context is created + resumed INSIDE the first touch (unlock()), with one silent buffer played (iOS's own rule);
 //               a hidden page puts it to sleep, the next touch wakes it (THE GATE, below).
 
-// key -> its note (Hz): bolt E4 · alien B3 · Bitcoin C4 / skull A3 (the lowest, bone) · Saturn A4 (the icy top) · pyramid F4
-export const NOTES = Object.freeze([329.63, 246.94, 261.63, 220.0, 440.0, 349.23]);
+// key -> its note (Hz): bolt D4 · alien E3 · Bitcoin G#3 / skull C3 (the lowest, bone) · Saturn A#4 (the icy top) · pyramid F#4
+// (low to high: C3 · E3 · G#3 · D4 · F#4 · A#4 — every two at least a major third apart)
+export const NOTES = Object.freeze([293.66, 164.81, 207.65, 130.81, 466.16, 369.99]);
 let ctx = null, master = null, awake = false, muted = false;
 const held = new Map();
 // THE GATE (the site's rule — docs/audio.md: an effect never reads the context's state): AWAKE = the context's resume() has RESOLVED
@@ -53,9 +55,9 @@ export function play(k, ms) {
   held.set(k, v);
   if (ms) release(v, t + ms / 1000);
 }
-function release(v, at) {
+function release(v, at, fast) {
   try {
-    v.out.gain.cancelScheduledValues(at); v.out.gain.setTargetAtTime(0.0001, at, 0.03);
+    v.out.gain.cancelScheduledValues(at); v.out.gain.setTargetAtTime(0.0001, at, fast ? 0.006 : 0.03);   // (cut by the next key: no tail under it)
     for (const o of v.voices) o.stop(at + 0.2);
   } catch { /* already stopped */ }
 }
@@ -63,7 +65,7 @@ function release(v, at) {
 export function stop(k, cut) {
   const v = held.get(k); if (!v || !ctx) return;
   held.delete(k);
-  release(v, ctx.currentTime + (cut ? 0 : 0.01));
+  release(v, ctx.currentTime + (cut ? 0 : 0.01), cut);
 }
 export function stopAll() { for (const k of [...held.keys()]) stop(k, true); }
 
@@ -72,9 +74,9 @@ export function buzz() {
   if (!isUnlocked() || muted) return;
   stopAll();
   const t = ctx.currentTime, out = ctx.createGain(), lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 2;
+  lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 2;
   out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 0.01); out.gain.setValueAtTime(0.5, t + 0.5); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
-  for (const [f, type] of [[55, 'square'], [58.3, 'square'], [110.6, 'sawtooth']]) {
+  for (const [f, type] of [[110, 'square'], [116.5, 'square'], [221, 'sawtooth']]) {   // (low, beating — and high enough for a phone's speaker)
     const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(lp); o.start(t); o.stop(t + 0.8);
   }
   lp.connect(out); out.connect(master.in);

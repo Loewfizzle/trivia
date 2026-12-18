@@ -21,7 +21,8 @@ import { createPanel } from './panel.js';
 
 const PRESS_MS = 170;                                 // a tapped key stays lit at least this long (a quicker tap still shows)
 const KEYS_HOLD_MS = 400;                             // ?keys: P1's hold
-const AGAIN_MS = 1300;                                // after an ending, touches wait this long before a new code (no accidental restart)
+const AGAIN_MS = 1300;
+const WRONG_MS = 600;                                 // a wrong key stays shown this long (lit, sunk, red) before every key goes dark                                // after an ending, touches wait this long before a new code (no accidental restart)
 const RUN_KEY = 'breach-lab-run', CFG_KEY = 'breach-lab-cfg', LOG_KEY = 'breach-lab-log', MUTE_KEY = 'breach-lab-mute';
 const q = new URLSearchParams(location.search), KEYS_ONLY = q.has('keys'), FIXED = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
 
@@ -101,6 +102,7 @@ function safeCfg(o) { try { return configWith(o); } catch { over = {}; return CO
 let run = null, s = null, lines = [], endShownAt = 0, logged = false, ready = false;
 const freshSeed = () => FIXED ?? (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
 function fresh() {
+  clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
   cfg = safeCfg(over);
   run = { seed: freshSeed(), over, ev: [] }; s = newRun(run.seed, cfg); lines = linesFor(run.seed, roundsOf(cfg)); logged = false;
   dark(); drop(sessionStorage, RUN_KEY); paint(clock());
@@ -120,8 +122,15 @@ function restore() {
     return true;
   } catch { return false; }
 }
+/** the reviewer: a wrong key never showed WHICH key was taken — it shows, lit + sunk + tinted red, for a moment (P3 makes the real ending) */
+let wrongT = 0;
+function wrongKey(k) {
+  clearTimeout(wrongT); dark(); light(k, true); sink[k].classList.add('is-wrong');
+  wrongT = setTimeout(() => { sink[k].classList.remove('is-wrong'); cut(k); shown = -1; }, WRONG_MS);
+}
 function ended() {
-  dark(); endShownAt = clock();
+  if (!(s.end === 'wrong')) dark();
+  endShownAt = clock();
   if (s.end !== 'granted') tones.buzz();
   live.textContent = s.end === 'granted' ? 'ACCESS GRANTED' : 'ACCESS DENIED. LOCKED OUT.';
   if (!logged) { logged = true; logRun(); }
@@ -163,8 +172,8 @@ function paint(now) {
     const clear = s.phase === 'clear', line = lines[Math.min(lines.length - 1, s.round + (clear ? 1 : 0))] || lines[0];
     const warn = s.phase === 'input' && now - s.last >= cfg.warnMs;
     m = { kind: 'run', layer: s.round + 1, n: lengthOf(s.round, cfg), idx: s.phase === 'input' ? s.idx : 0, full: clear, line,
-      glitch: clear ? line.glitch : 0, tick: clear ? Math.floor((now - s.at) / 70) : 0,
-      stutter: warn ? Math.floor((now - s.last - cfg.warnMs) / 110) : -1, cursor: clear ? blink : true };
+      glitch: clear ? line.glitch : 0, tick: clear && line.glitch ? Math.floor((now - s.at) / 70) : 0,   // (a tick only where the line glitches: a redraw costs the glow)
+      stutter: warn ? Math.floor((now - s.last - cfg.warnMs) / 110) : -1, cursor: clear ? blink : s.phase === 'input', play: s.phase === 'play' };
     tube.classList.toggle('is-warn', warn);
   }
   if (m.kind !== 'run') tube.classList.remove('is-warn');
@@ -183,10 +192,11 @@ function down(e) {
   if (KEYS_ONLY) { if (k >= 0) { by.set(e.pointerId, { k, at: performance.now() }); light(k, true); } return; }
   if (s.phase === 'idle') { push({ t: 'start', at }); s = start(s, at); paint(clock()); return; }
   if (isOver(s)) { if (clock() - endShownAt >= AGAIN_MS) fresh(); return; }
-  if (k < 0 || s.phase !== 'input') return;                         // a tap during the playback / the breath does nothing
   const t = Math.max(s.t, at);
+  s = advance(s, t);                                                 // (the run told the TOUCH's time first: a tap a frame after the playback ends is a tap)
+  if (k < 0 || s.phase !== 'input') return;                         // a tap during the playback / the breath does nothing
   s = tap(s, k, t); push({ t: 'tap', k, at: t });
-  if (isOver(s) && s.end !== 'granted') { ended(); paint(clock()); return; }
+  if (isOver(s) && s.end !== 'granted') { wrongKey(k); ended(); paint(clock()); return; }
   light(k, true); tones.play(k); lastKey = k; by.set(e.pointerId, { k, at: performance.now() });
   if (isOver(s)) ended();
   paint(clock());

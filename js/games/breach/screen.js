@@ -4,19 +4,21 @@
 //   "BREACHING" / "LAYER 07" · the bar = THIS round's taps only (never a total — the code's length is never shown) · one status line.
 //   The endings (placeholders: P3 makes the real ones): big red ACCESS DENIED + LOCKED OUT, or ACCESS GRANTED; under it the taps + points.
 import { glyph, noise, ADVANCE, GLYPH_H } from './font.js';
-import { wrap } from './status.js';
+import { wrap, fitWidth } from './status.js';
 
 /** where the text may be drawn: inside the tube's glass, in the master's pixels (the glass runs ~x 632–1470, y 538–1166) */
 export const SCREEN = Object.freeze({ x: 656, y: 562, w: 790, h: 586 });
 const GREEN = { core: '#c4ffd9', glow: 'rgba(46, 255, 128, 0.95)', dim: '#7fe8a8' };
 const RED = { core: '#ff6f5a', glow: 'rgba(255, 24, 12, 0.95)', dim: '#ff8a78' };
+const AMBER = { core: '#ffd27a', glow: 'rgba(255, 150, 20, 0.95)', dim: '#e8b860' };   // THE TAP CLOCK's warning (the reviewer: green flicker alone did not read as a timer)
+const DIM = 'rgba(196, 255, 217, 0.30)';            // the bar's frame while the code PLAYS: it lights up the moment it is YOUR TURN
 export const STATUS_W = 20;                    // the status line's letters a row (a long line takes two rows)
 
 export function createScreen(canvas) {
   const ctx = canvas.getContext('2d'), buf = document.createElement('canvas'), b = buf.getContext('2d');
   let W = 0, H = 0, last = '';
   function size(cssW, cssH, dpr) {
-    const k = Math.min(dpr || 1, 2.5);
+    const k = Math.min(dpr || 1, 2);                   // (2x is sharp for chunky dot letters; the glow's cost grows with the area)
     W = Math.max(2, Math.round(cssW * k)); H = Math.max(2, Math.round(cssH * k));
     canvas.width = W; canvas.height = H; buf.width = W; buf.height = H; last = '';
   }
@@ -37,16 +39,18 @@ export function createScreen(canvas) {
     last = key;
     b.clearRect(0, 0, W, H);
     const x0 = W * 0.07, cw = W * 0.86, p1 = cw / widthOf(9, 1), p2 = cw / widthOf(STATUS_W, 1);
-    const tone = m.kind === 'end' && m.end !== 'granted' ? RED : GREEN;
+    const tone = m.kind === 'end' && m.end !== 'granted' ? RED : m.kind === 'run' && m.stutter >= 0 ? AMBER : GREEN;
     b.fillStyle = tone.core;
     const big = (s, row) => text(s, x0, H * 0.075 + row * (GLYPH_H + 2.4) * p1, p1);
     if (m.kind === 'idle') {
       big('SYSTEM', 0); big('LOCKED', 1);
       bar(0, 1, x0, cw, false);
-      status('> READY' + (m.cursor ? '_' : ' '), [], 0, -1);
+      status('> TOUCH TO BEGIN' + (m.cursor ? '_' : ' '), [], 0, -1);
     } else if (m.kind === 'run') {
       big('BREACHING', 0); big(`LAYER ${String(m.layer).padStart(2, '0')}`, 1);
+      if (m.play) b.fillStyle = DIM;
       bar(m.full ? m.n : m.idx, m.n, x0, cw, m.full);
+      b.fillStyle = tone.core;
       status('> ' + m.line.text + (m.cursor ? '_' : ' '), m.line.stuck.map(i => i + 2), m.glitch, m.stutter, m.tick);
     } else {
       if (m.end === 'granted') { big('ACCESS', 0); big('GRANTED', 1); }
@@ -76,15 +80,16 @@ export function createScreen(canvas) {
     }
     function status(line, stuck, glitch, stutter, tick = 0) {
       let s = line;
+      const width = fitWidth(line, STATUS_W, STATUS_W + 6), p = cw / widthOf(width, 1);
       if (stutter >= 0) {                                     // THE WARNING: the line stutters (a letter run repeats, it jumps)
         const at = 2 + (stutter * 7) % Math.max(1, s.length - 3);
         s = (s.slice(0, at) + s.slice(at - 2)).slice(0, line.length + 2);
       }
-      const rows = wrap(s, STATUS_W), y = H * 0.73, jx = stutter >= 0 ? ((stutter % 3) - 1) * p2 * 1.2 : 0;
+      const rows = wrap(s, width).slice(0, 2), y = H * 0.73, jx = stutter >= 0 ? ((stutter % 3) - 1) * p * 1.2 : 0;
       let off = 0;
       rows.forEach((r, ri) => {
         const base = off; off += r.length + 1;
-        text(r, x0 + jx, y + ri * (GLYPH_H + 2.2) * p2, p2, i => {
+        text(r.slice(0, width), x0 + jx, y + ri * (GLYPH_H + 2.2) * p, p, i => {
           const at = base + i;
           if (stuck.includes(at)) return noise(at * 31 + (tick % 2));
           if (glitch && r[i] !== ' ' && ((at * 7 + tick * 13) % 9) < glitch * 3) return noise(at + tick * 5);

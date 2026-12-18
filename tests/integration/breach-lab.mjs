@@ -47,10 +47,12 @@ async function open(w, h, query = '', dpr = 2) {
   return { p, ctx, cdp, errs, reqs, bad, w, h, fingers: new Map(), close: () => ctx.close() };
 }
 const mid = (t, i) => { const f = fitOf(t.w, t.h, F), k = F.keys[i]; return [f.left + (k.x + k.w / 2) * f.k, f.top + (k.y + k.h / 2) * f.k]; };
-/** finger `id` down / up (CDP wants every finger still down in each event) */
-async function finger(t, id, x, y) {
-  if (x === undefined) { t.fingers.delete(id); await t.cdp.send('Input.dispatchTouchEvent', { type: t.fingers.size ? 'touchMove' : 'touchEnd', touchPoints: [...t.fingers.values()] }); if (t.fingers.size) await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [...t.fingers.values()] }); return; }
-  t.fingers.set(id, { x, y, id }); await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [...t.fingers.values()] });
+/** finger `n` down at x, y — or up (no x). Each PRESS gets a FRESH touch id, and each event carries ONLY the finger that changed (as
+ *  puppeteer's own multi-touch does) — the reviewer found the first helper reused ids + lifted the wrong finger */
+let touchId = 1;
+async function finger(t, n, x, y) {
+  if (x === undefined) { const p = t.fingers.get(n); if (!p) return; t.fingers.delete(n); await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [p] }); return; }
+  const p = { x, y, id: touchId++ }; t.fingers.set(n, p); await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
 }
 const tapAt = async (t, x, y) => { await finger(t, 1, x, y); await finger(t, 1); };
 const tapKey = (t, k) => tapAt(t, ...mid(t, k));
@@ -74,17 +76,25 @@ const NEIGHBOURS = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5], [0, 
 async function fastTaps(query, label) {
   const t = await open(390, 844, query);
   await record(t);
+  // the page's own pointer log: every press must arrive ONCE, on the key it was aimed at, and lift (proves the touches are what they claim)
+  await t.p.evaluate(() => { window.__ptr = []; const st = document.querySelector('.br-stage'); for (const ty of ['pointerdown', 'pointerup', 'pointercancel']) st.addEventListener(ty, e => window.__ptr.push([ty, e.pointerId, Math.round(e.clientX), Math.round(e.clientY)])); });
+  const aimed = [];
+  const press = async (n, k) => { const [x, y] = mid(t, k); aimed.push([Math.round(x), Math.round(y)]); await finger(t, n, x, y); };
   for (const [a, c] of NEIGHBOURS) {
     for (const [x, y] of [[a, c], [c, a]]) {            // ONE finger: x, y, x, y … 60 ms apart
-      for (let i = 0; i < 4; i++) { await tapKey(t, i % 2 ? y : x); await sleep(60); }
+      for (let i = 0; i < 4; i++) { await press(1, i % 2 ? y : x); await finger(t, 1); await sleep(60); }
     }
     // TWO fingers: x down, y down 60 ms later (x still held), x up, y up — then the other way round
     for (const [x, y] of [[a, c], [c, a]]) {
-      await finger(t, 1, ...mid(t, x)); await sleep(60); await finger(t, 2, ...mid(t, y)); await sleep(60);
+      await press(1, x); await sleep(60); await press(2, y); await sleep(60);
       await finger(t, 1); await sleep(60); await finger(t, 2); await sleep(60);
     }
   }
   await sleep(500);
+  const ptr = await t.p.evaluate(() => window.__ptr), downs = ptr.filter(e => e[0] === 'pointerdown'), ups = ptr.filter(e => e[0] !== 'pointerdown');
+  const once = new Set(downs.map(e => e[1])).size === downs.length && downs.every(d => ups.filter(u => u[1] === d[1]).length === 1);
+  const onKey = downs.length === aimed.length && downs.every((d, i) => Math.abs(d[2] - aimed[i][0]) <= 1 && Math.abs(d[3] - aimed[i][1]) <= 1);
+  ok(once && onKey, `${label}: the touches are what they claim — ${downs.length} presses (${aimed.length} aimed), each its own pointer, each on its key, each lifted once`);
   const r = await rec(t);
   ok(r.max <= 1, `${label}: taps 60 ms apart on every pair of neighbours, one finger + two — never two light layers on at once (most at once: ${r.max} in ${r.frames} frames${r.bad.length ? '; e.g. ' + r.bad[0] : ''})`);
   ok(await t.p.evaluate(() => [...document.querySelectorAll('.br-lit')].every(l => Number(getComputedStyle(l).opacity) === 0)), `${label}: every key dark again after the last lift`);
@@ -110,6 +120,7 @@ try {
     await tapKey(t, code[0]); s = await st(t);
     ok(s.phase === 'play' && s.idx === 0 && s.score === 0, 'a tap DURING the playback does nothing (no score, no lock)');
     await until(t, "window.__breachLab.state().phase === 'input'", 8000);
+    await shot(t, 'game-02b-your-turn-390');
     let r = await rec(t);
     ok(JSON.stringify(r.seq.filter(k => k >= 0)) === JSON.stringify(code.slice(0, 3)), `the playback lit the code's first 3 keys in order (${r.seq.filter(k => k >= 0).join(' ')} — the code ${code.slice(0, 3).join(' ')})`);
     ok(r.max <= 1, `ONE KEY LIT AT A TIME through the playback (most at once: ${r.max})`);
@@ -155,10 +166,14 @@ try {
     await tapAt(t, 195, 780); s = await st(t); ok(s.phase === 'idle' && s.score === 0, 'a touch after the ending = a NEW CODE');
     // ---- a WRONG KEY
     await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
-    await tapKey(t, (code[0] + 1) % 6); s = await st(t);
-    ok(s.phase === 'locked' && s.end === 'wrong' && s.shown === -1, 'a WRONG key = LOCKED OUT at once, every key dark');
-    await sleep(400); await shot(t, 'game-09-denied-390');
-    await tapAt(t, 195, 780); s = await st(t); ok(s.phase === 'locked', 'a touch right after the ending does nothing (no accidental new code)');
+    const wrongK = (code[0] + 1) % 6;
+    await tapKey(t, wrongK); s = await st(t);
+    const red = await t.p.evaluate(k => document.querySelectorAll('.br-sink')[k].classList.contains('is-wrong'), wrongK);
+    ok(s.phase === 'locked' && s.end === 'wrong' && s.shown === wrongK && red, `a WRONG key = LOCKED OUT at once — and the key taken is SHOWN (lit, sunk, red: ${s.shown})`);
+    await tapAt(t, 195, 80); s = await st(t); ok(s.phase === 'locked', 'a touch right after the ending does nothing (no accidental new code)');
+    await sleep(100); await shot(t, 'game-09a-wrong-key-390');
+    await sleep(700); s = await st(t); ok(s.shown === -1, 'then every key goes dark');
+    await shot(t, 'game-09-denied-390');
     await sleep(1400); await tapAt(t, 195, 780);
     // ---- ONE RETURN: a reload replays the round; a second = LOCKED OUT
     await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
@@ -193,7 +208,7 @@ try {
     if (WIN) {   // the owner's whole code: 20 layers, 250 taps
       await tapAt(t, 195, 780); await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
       await tapAt(t, 195, 780); const t0 = Date.now();
-      for (let round = 0; round < 20; round++) { await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + CONFIG.clearMs + 5000); await play(round, 160); }
+      for (let round = 0; round < 20; round++) { await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + CONFIG.clearMs + 5000); if (round === 12 || round === 16) await shot(t, `game-12-layer${round + 1}-390`); await play(round, 160); }
       s = await st(t); ok(s.phase === 'granted' && s.score === 250, `THE WHOLE CODE (the owner's numbers): ACCESS GRANTED, 250 taps in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
       await sleep(1500); await shot(t, 'game-12-granted-250-390');
     }
@@ -230,10 +245,10 @@ try {
     // first rounds (the playback + real taps); every frame's time from requestAnimationFrame
     const t = await open(390, 844, `?seed=${SEED}`, 3), code = codeOf(SEED);
     await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    await t.p.evaluate(() => { window.__ft = []; let l = 0; (function f(ts) { if (l) window.__ft.push(ts - l); l = ts; requestAnimationFrame(f); })(); });
+    await t.p.evaluate(() => { window.__ft = []; window.__slow = []; let l = 0; (function f(ts) { if (l) { window.__ft.push(ts - l); if (ts - l > 25) { const s = window.__breachLab.state(); window.__slow.push(`${(ts - l).toFixed(0)}ms@${s.phase}${s.round}+${Math.round(performance.timeOrigin + ts - s.at)}`); } } l = ts; requestAnimationFrame(f); })(); });
     await sleep(600);
     await t.p.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline'] });
-    await t.p.evaluate(() => { window.__ft = []; });
+    await t.p.evaluate(() => { window.__ft = []; window.__slow = []; });
     await tapAt(t, 195, 780);
     for (let round = 0; round < 4; round++) {
       await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, 15000);
@@ -246,6 +261,7 @@ try {
     const layouts = count('Layout'), decodes = ev.filter(e => /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name) && !(e.name === 'Decode Image' && e.args && e.args.imageType === 'png')).length;
     if (process.env.BR_DEBUG) { const t0 = ev.find(e => e.name === 'TracingStartedInBrowser' || e.ts)?.ts || 0; for (const e of ev.filter(e => /Decode/.test(e.name))) console.log('     decode', e.name, ((e.ts - t0) / 1000).toFixed(0), 'ms', JSON.stringify(e.args).slice(0, 200), e.pid, e.tid, (ev.find(m => m.name === 'thread_name' && m.pid === e.pid && m.tid === e.tid) || {}).args?.name, (ev.find(m => m.name === 'process_name' && m.pid === e.pid) || {}).args?.name); }
     const sorted = ft.slice().sort((x, y) => x - y), p95 = sorted[Math.floor(sorted.length * 0.95)], slow = ft.filter(v => v > 25).length;
+    console.log(`     slow frames: ${(await t.p.evaluate(() => window.__slow)).join(' ') || '—'}`);
     console.log(`     perf: ${ft.length} frames · median ${sorted[Math.floor(sorted.length / 2)].toFixed(1)} ms · p95 ${p95.toFixed(1)} ms · over 25 ms: ${slow} · Layout ${layouts} · image decodes ${decodes} · Paint ${count('Paint')}`);
     ok(p95 <= 20 && slow <= Math.max(2, ft.length * 0.01), `60 fps through 4 layers of play at 390 × 844 @3x, CPU slowed 4 x (p95 ${p95.toFixed(1)} ms; ${slow} of ${ft.length} frames over 25 ms)`);
     ok(layouts === 0, `NO LAYOUT during play (${layouts} Layout events — a key is a class, the screen a canvas)`);
