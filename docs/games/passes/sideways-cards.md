@@ -99,3 +99,37 @@ the drift pop's 1-in-3 are fx's own (`fx.js#rnd`); the judge's new `gems` / `wre
 - **The proofs re-run:** THE FAIRNESS RULES + ON THE ROAD (`tests/sideways-v13.test.mjs`) for v13 AND v14; the cards' fixture re-recorded on v14
   (`shaker5` 7 / 8 gems · `ace0` 1 / 2 wrecks + stage 19 / 20); every test that named v13 / `sideways-v13` as the current set updated to v14.
 - SIDEWAYS's graph with v14: **958.4 KB** of 970.
+
+## THE LOOK — the refine rounds (shots: `Downloads\NEON\sideways-cards-pass\`)
+- **The cards** (previews-1 … 3, then `tests/integration/sideways-cards.mjs` cards at 390 with W × 12 · MAXIMILIANOS · AMBER — the plate ends before
+  every car): r1 the cars under the tier gem → r2 the top half (END OF THE LINE lost its tunnel) → r3 END OF THE LINE set left of flush + faded.
+- **WHAT'S NEW** (shots-1 → shots-3, 390 · 402 · 430 · 1440, night + day): r1 the kit's flex line split each line into columns ("GOLD / GEMS" stacked
+  apart from its words) → r2 the icon + ONE text block a line (`.sw-wn-t`): the words wrap as one beside the icon at 390, one line each at 430.
+- **THE FLASH** (shots-1/2 `bf-*`): at BIG GEAR the tailpipe flash is the brightest thing at the car's tail at phone size, night + day — layered on
+  the GEAR UP's own flames (the night core reads white-hot, its orange edge round it; by day smaller + warmer). Built (it is seen).
+- **Found by the look run + fixed:** `fx.js#burst` returned nothing on its normal path — a long drift's pop hushed its crackle and never fired
+  (0 drift pops in 4 runs); `return true` (+ a unit check) → 2 – 4 drift pops a run, never two within 4 s, only #1 – #3.
+
+## THE TESTS (local, the Beelink — each its own log + timeout, one at a time)
+- unit **3,913 / 3,913** · /api `server.test.mjs` **107 / 107** · smoke (GAMES=sideways) **34 / 34** · `e2e-sideways` (FAST) **34 / 34** ·
+  `e2e-sideways-daily` **32** ALL OK · `e2e-sideways-daily-music` **21** ALL OK · `e2e-steer-touch` (WebKit, iPhone 13) **41 / 41** ·
+  `sideways-cards.mjs` (bf + cards + the 60 fps gate) **76 / 76** and (wn + cards) **105 / 105** · harbor `ONLY=stripfit,cardfit` **19 / 19** ·
+  the v13 + v14 fairness proofs 7 / 7.
+- THE 60 FPS GATE (`sideways-cards.mjs` gate — the timing lock, a quiet machine): 1 s before BIG GEAR to 6 s after, the middle tier, DPR 3 —
+  night + day 60.0 fps, the longest frame 17.0 – 17.9 ms, 0 frames over 20 ms, at 1× AND 4× CPU.
+- Reds met + fixed at their cause (none carried): five older unit tests read the old source / counts (the achievements' 55 → 58, FREEFALL's
+  tiers line, the lab's storage keys, the title frame line, the daily card's layout) — updated to the new code; the music E2E's own boot-crossfade
+  sample (measured from the settled city); the look run's `burst()` bug (above); my test's own reading of the road stage + the gap (the run's clock).
+- RE-PUBLISH: **NO** — `database.rules.json` untouched (the cards are awarded through /api).
+
+## OPEN FOR BEN
+1. **v14 — the late road's ~10 s:** with every fairness rule kept the ceiling is ~17 s (v14 sits at ~18.5 s from stage 15, ~26 s from stage 4).
+   Closer = loosening a rule (e.g. two moved rows in a row, or a lane change that narrows the free way more) — your call.
+2. **v14 — brakes vs lane changes:** brakes are at 100 % wherever a semi has room; lane changes still outnumber them (fewer semis). More brakes
+   than lane changes = fewer lane changes (a quieter road).
+3. **BACKFIRES by ear:** #1 reads ~4 dB under the others through a phone speaker even with the small mid lift — lift it more? · "#5 and #4 taking
+   turns" built as the double pop's two pops (#5 then #4) · a long drift's pop REPLACES that release's old crackle SOUND (its flames stay) · BIG
+   GEAR's pop replaces that gear's BIG BANG.
+4. **THE DAILY's first try may drive silent** until the game's song is decoded (P5B's rule: never decoded while the car drives) — it plays from
+   the end card on; the city's music no longer covers it.
+5. **SIDEWAYS's daily curve on v14** left as it is (the dailies chat's file).
