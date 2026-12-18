@@ -17,7 +17,7 @@ green (tests + deploy-watch on 49d937ff); the lab export run (no open FIX marks 
 "before" replay hashes recorded BEFORE the first change (`proof\before.csv`).
 
 ## WHAT WAS BUILT
-**Group 0 — THE TEST PAGE's SWITCHES** (`docs/games/passes/sideways-play-switches.md` was not on main: built here).
+**Group 0 — THE TEST PAGE's SWITCHES** (the brief: skip if the switches' own pass log is on main — there was none: built here).
 `/sideways-play` copied only its own list of keys into the stage's query, and `district`, `rain`, `thunder`, `from`, `wreck`,
 `landing`, `whoop`, `sirenfade` + `music` were not on it: every `/sideways-play?district=…` link started a plain run (the page's
 header documented `from` + `landing` itself). The list is now ONE pure module (`js/games/sideways/play-keys.js#PAGE_KEYS`; the page's
@@ -140,7 +140,12 @@ The cloud was green at the start (tests + deploy-watch on 49d937ff); nothing was
    programs compiled on the bridge. → the weather's meshes are drawn, at nothing, on the warm frames (`prime`): 16.9 ms.
 7. **Three "as source" unit lines** pinned code this pass changed on purpose (the lab's OUT card line, the daily share's stat line at
    88 corners, the districts' own test) → each updated to the new code, none loosened.
-8. **My own slips, named:** a backtick inside a shader's comment ended its template string (caught by `node --check`); a test
+8. **THE CLOUD's RED on the first tagged push (48e01c08 — run 50243741392: unit shard 2 of 5, ONE check; the four other shards + the
+   rules / api / smoke job green): `tests/doc-links.test.mjs`** — this log named the switches' pass log by its path, a file that does
+   not exist. Green locally every time because the test reads TRACKED files only and this log was untracked until the final commit. →
+   the sentence no longer writes a path to a file that is not there; reproduced red locally (the log tracked), then green; pushed
+   tagged again (the pass's second cloud run). The lesson, kept: a new doc is `git add`ed BEFORE the final unit run.
+9. **My own slips, named:** a backtick inside a shader's comment ended its template string (caught by `node --check`); a test
    imported `cars.js` (a view's file: it imports three.js) → its numbers are read off its source; a regex over the server's files
    matched the word "zone" in "timezone" → narrowed to the zones' own names.
 
@@ -166,4 +171,8 @@ white cloud in the storm's day sky → the day bank's shading, the wisps, the sp
 flakes, more shape + pastel in the day bank. Every zone reads apart at a glance; no off-road area is a smeared or banded grey.
 
 ## THE PUSH + THE CLOUD
-Commits `c7571cf2` (Step 0) · `4daf14bc` (Groups 0 – 4, the first take) · the final commit (the refine rounds, the priming, the tests, the docs — the tagged push). The cloud's result + this pass's servers: the summary + the inbox entry (the tagged commit can not hold its own run).
+Commits `c7571cf2` (Step 0) · `4daf14bc` (Groups 0 – 4, the first take) · `48e01c08` (the refine rounds, the priming, the tests, the docs —
+the first tagged push) · the cloud's-red fix (this log's one sentence — the second tagged push). The cloud: run 50243741392 RED (the
+one doc-links check above — everything else green: unit shards 1 · 3 · 4 · 5, the rules + /api + smoke job; deploy-watch green) → the
+fix's run: the summary + the inbox entry name it (a commit can not hold its own run). This pass's servers (two static, two
+emulator-backed, the emulators) were stopped by PID after the final tests; the owner's :5190 preview was left running.
