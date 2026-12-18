@@ -144,7 +144,7 @@ def crack():
         for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
             for t in np.linspace(0, 1, 7)[:-1]: q.append((x0 + (x1 - x0) * t + rng.normal(0, 0.012), y0 + (y1 - y0) * t + rng.normal(0, 0.012)))
         q.append(pts[-1]); c.line(q, w)
-    jag(CRACK, 0.034); jag([CRACK[2], (0.33, 7.80), (0.24, 7.62)], 0.022); jag([CRACK[4], (0.83, 7.47), (0.93, 7.52)], 0.018)
+    jag(CRACK, 0.020); jag([CRACK[2], (0.36, 7.82)], 0.012); jag([CRACK[4], (0.80, 7.47)], 0.011)                 # (a hairline with two short spurs: a thick forked line read as a cartoon crack)
     a = c.out(0.6); save('crack.png', a); save('crack-lip.png', cv2.GaussianBlur(a, (0, 0), 7))       # (the lips: the steel lifted beside the split)
 
 # =========================================================================================== THE WALL's CARVING (a height: white = cut deep)

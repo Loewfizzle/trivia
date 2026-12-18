@@ -66,7 +66,7 @@ Bo = unary_union([box(-.62, -.95, -.28, .95), ell(.12, .47, .56, .48), ell(.2, -
 Bi = unary_union([ell(.10, .46, .26, .20), box(-.28, .26, .10, .66), ell(.16, -.45, .30, .22), box(-.28, -.67, .16, -.23)])
 btc = unary_union([Bo.difference(Bi), box(-.85, .73, -.3, .95), box(-.85, -.95, -.3, -.73)] + [box(x - .09, s * .9 - .22, x + .09, s * .9 + .22) for x in (-.18, .2) for s in (-1, 1)])
 btc = rotate(btc, -8)
-m, h = bevel(btc, .11, .22); OUTS['bitcoin'] = finish('bitcoin', m, h, fit=.90)       # (the widest letter: a little smaller, the same dark margin as the others)
+m, h = bevel(btc, .05, .20); OUTS['bitcoin'] = finish('bitcoin', m, h, fit=.90)       # (the widest letter: a little smaller, the same dark margin as the others)
 
 # ---- 1 THE ALIEN: the grey's long skull, heavy brow, THE EYES CUT THROUGH
 from scipy.interpolate import PchipInterpolator as P
@@ -108,6 +108,8 @@ for q in (-1, 1):
     holes = np.maximum(holes, G(E(q * .285, S(.050), .205, .160, q * -27) < 1, 1.2))                           # the sockets (tilted: a scowl)
     holes = np.maximum(holes, G(E(q * .052, S(-.225), .052, .112, q * -20) < 1, 1.0))                          # the nose: two leaves, joined
 holes = np.maximum(holes, G(E(0, S(-.165), .035, .05) < 1, 1.0))
+brow = Y < S(.135) + .55 * (np.abs(X) - .285)                                                                  # the brow: a straight slanted edge over each socket (a scowl, never two round holes)
+holes = holes * np.where(Y > S(-.08), G(brow, 1.0), 1)
 BA, BY = 31, -.74
 def bone3(t):
     t = math.radians(t); x = X * math.cos(t) + (Y - BY) * math.sin(t); y = -X * math.sin(t) + (Y - BY) * math.cos(t); rad = .085 + .05 * np.clip(np.abs(x) - .45, 0, 1) ** 1.5

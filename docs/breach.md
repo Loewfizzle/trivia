@@ -72,8 +72,10 @@ node scripts/build-file-hashes.mjs                          # (from the repo's r
   material's light. A lit key (and the empty monitor) is rendered as a BORDER render — only its own window of the frame, wide enough
   for its light to die out — and joined into the all-off frame before the lens, so the frames cross-fade with no shimmer.
 - **THE STATES' LIGHT:** dark = one low coloured sun lamp a key (+ a 7 % fill), linked to that key's carving + its panes ONLY
-  (light linking: it colours the stone and nothing else — the glass stays black): `DIM`, about a quarter of the blaze. Lit = those
-  off, the carving's stone turned black with THE RIM (an emission by the face's own slope — `br_scene.py#carved`), the backing an
+  (light linking: it colours the stone and nothing else — the glass stays black): `DIM`, about a quarter of the blaze, LEVELLED by
+  eye so the six are found equally (`DIMCOL`: the dark Bitcoin is amber — its deep orange read as rust red on this machine). Lit = those
+  off, the carving's stone turned black with THE RIM (an emission by the face's own slope — `br_scene.py#carved`; `RIMK`: the WHITE
+  key's at 30 %, or its skull bleaches grey), the panes in its holes passing a fifth of the blaze, the backing an
   emitter (a radial fall-off: `BLAZE`), and one LOW point light over the key that only the METAL and the cables receive AND only
   the metal shades (`SPILL` — never a neighbour's glass, carving or backing; low, so the far sides stay dark). AgX pales a bright
   saturated colour: each blaze is as strong as it can be and still be its own colour (cyan + purple carry no white at all).

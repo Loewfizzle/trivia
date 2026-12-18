@@ -134,7 +134,7 @@ def steel(name, tint, rust=0.5, marks=True, wear=.06, dirt=.75, T=6.5, rot=0.0, 
         metal = M(nt, 'MULTIPLY', metal, M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', t, .85)))                        # a cut line is bare + chalky: it takes ANY light (the right-hand strip is in shadow)
         b.inputs['Emission Color'].default_value = (.62, .62, .58, 1); L(M(nt, 'MULTIPLY', t, .022), b.inputs['Emission Strength'])   # and it never quite goes out
         p = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', mapimg(nt, 'paint.png'), .78 * paintk), M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', rm, .55))); col = mix(nt, p, col, (.56, .56, .51, 1)); rough = mix(nt, p, rough, (.7, .7, .7, 1))
-        k = mapimg(nt, 'crack.png'); nrm = bump(nt, mapimg(nt, 'crack-lip.png'), .32, .12, nrm)                     # the steel is LIFTED along the split …
+        k = mapimg(nt, 'crack.png'); nrm = bump(nt, mapimg(nt, 'crack-lip.png'), .10, .10, nrm)                     # the steel is LIFTED along the split …
         col = mix(nt, ramp(nt, k, .08, .5), col, (.004, .004, .004, 1)); nrm = bump(nt, k, 1.0, .14, nrm, invert=True)   # … and the split itself is deep + black
     ao = N(nt, 'ShaderNodeAmbientOcclusion', samples=8); ao.inputs['Distance'].default_value = .42                # dirt gathers where two faces meet
     d = M(nt, 'MULTIPLY', ramp(nt, ao.outputs['AO'], .30, .80, (1, 1, 1, 1), (0, 0, 0, 1)), dirt)
@@ -310,9 +310,11 @@ def symbol(i, name, x, y):
 def smoked():
     """the pane in a hole: it lets half the blaze through (a hole is never the brightest thing in its key) and it SHINES — a glint in the alien's eye"""
     m, nt, b = mat('smoke'); L = nt.links.new; nt.nodes.remove(b); out = next(x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL')
-    tr = N(nt, 'ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.46, .46, .46, 1); gl = N(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .10
+    tr = N(nt, 'ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.20, .20, .20, 1); gl = N(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .10
     ms = N(nt, 'ShaderNodeMixShader'); ms.inputs[0].default_value = .16; L(tr.outputs[0], ms.inputs[1]); L(gl.outputs[0], ms.inputs[2]); L(ms.outputs[0], out.inputs['Surface']); return m
 SMOKE = smoked()
+RIMK = [1, 1, 1, .30, 1, 1]          # the rim's strength a key: the skull's blaze is WHITE — a full rim there bleaches the skull grey
+DIMCOL = {2: (1.0, .46, .03)}        # dark, the Bitcoin's deep orange read as rust red on this rusty machine: its dim lamp + stone are amber
 def carved(n, col, lit, blaze=1.0):
     """ONE STONE for all six. Dark: pale, a little of its key's colour in it, grainy (the lamps beside it colour it).
        LIT: it is the dark side of a thing with a blaze behind it — black, glossy enough that its cut edges catch the blaze as a thin rim."""
@@ -324,8 +326,8 @@ def carved(n, col, lit, blaze=1.0):
         # and lies faintly on the faces that lean up-left — the bolt's ridge, a brow, a cheekbone, the teeth: carved, never a sticker
         gN = N(nt, 'ShaderNodeNewGeometry').outputs['Normal']; sp = N(nt, 'ShaderNodeSeparateXYZ'); L(gN, sp.inputs[0])
         edge = ramp(nt, M(nt, 'SUBTRACT', 1, sp.outputs['Z']), .52, .92); lean_ = ramp(nt, V(nt, 'DOT_PRODUCT', gN, (-.66, .75, 0)), .22, .80)
-        b.inputs['Emission Color'].default_value = tuple(v + (1 - v) * .18 for v in col) + (1,)
-        L(M(nt, 'MULTIPLY', M(nt, 'ADD', M(nt, 'MULTIPLY', edge, .46), M(nt, 'MULTIPLY', lean_, .09)), blaze), b.inputs['Emission Strength'])
+        b.inputs['Emission Color'].default_value = col + (1,)                # (its key's own rich colour: a pale rim on a wide bevel read as a white outline)
+        L(M(nt, 'ADD', M(nt, 'MULTIPLY', edge, .42 * blaze), M(nt, 'MULTIPLY', lean_, .19 * blaze)), b.inputs['Emission Strength'])      # (the SAME strength on every key — not its blaze's: the skull's white would bleach its face)
     else:
         b.inputs['Base Color'].default_value = tuple(.42 * .42 + .58 * v * .86 for v in col) + (1,); L(ramp(nt, g, .2, .8, (.56,) * 3 + (1,), (.80,) * 3 + (1,)), b.inputs['Roughness'])
     L(bump(nt, g, .11, .012), b.inputs['Normal']); return m
@@ -344,7 +346,7 @@ def backing(i, col, x, y, lit):
 # a key's light, tuned key by key (AgX pales a bright saturated colour: each is as strong as it can be and still be ITS colour)
 #           blaze: strength, how pale the middle · the dim lamps on the symbol when the key is dark · the spill onto the metal (W)
 BLAZE = [(3.6, .06), (2.2, .05), (3.1, .05), (4.8, .0), (1.5, .0), (2.6, .0)]
-DIM =   [1.9, 1.55, 2.1, 1.45, 1.9, 3.6]
+DIM =   [1.6, 1.2, 2.6, 1.5, 2.7, 2.8]            # levelled by eye at phone size: the six are found equally (the alien's green is the loudest colour, Saturn's the quietest)
 SPILL = [1500, 1400, 1700, 2300, 1500, 2500]
 def sun(name, col, energy, direction, only):
     l = D.lights.new(name, 'SUN'); l.color = col; l.energy = energy; l.angle = math.radians(14); o = link(D.objects.new(name, l))
@@ -373,9 +375,9 @@ for i, (name, col) in enumerate(C.KEYS):
     x, y = KX[i % 3], KY[i // 3]; on = (i == LIT) or LIT == -2
     shape(rr(x, y, hw, hh, .24).difference(rr(x, y, hw - .20, hh - .20, .13)), .05, .98, COL, .055, 4)
     shape(rr(x, y, hw - .15, hh - .15, .12), -.06, .02, backing(i, col, x, y, on), 0, metal=False)
-    s, pane = symbol(i, name, x, y); s.data.materials.append(carved('carved%d' % i, col, on, BLAZE[i][0]))
+    dc = DIMCOL.get(i, col); s, pane = symbol(i, name, x, y); s.data.materials.append(carved('carved%d' % i, col if on else dc, on, RIMK[i]))
     if not on:
-        sun('dimA%d' % i, col, DIM[i], (-.62, .66, .30), (s, pane)); sun('dimB%d' % i, col, DIM[i] * .07, (.6, -.5, .55), (s, pane))      # ONE low side lamp (the scene's own key side): real shadow in a socket, under a brow
+        sun('dimA%d' % i, dc, DIM[i], (-.62, .66, .30), (s, pane)); sun('dimB%d' % i, dc, DIM[i] * .07, (.6, -.5, .55), (s, pane))      # ONE low side lamp (the scene's own key side): real shadow in a socket, under a brow
     g = shape(rr(x, y, hw - C.GLASS_IN, hh - C.GLASS_IN, .12), Z_GL0, Z_GL1, glass('gl%d' % i, (.13 + .31 * i, .71 - .17 * i)), .13, 5, metal=False)
     chipped(g, [(x + cx * (hw - C.GLASS_IN), y + cy * (hh - C.GLASS_IN), Z_GL1 - dz, r) for cx, cy, dz, r in CHIPS.get(i, [])])
     if on:
