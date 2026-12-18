@@ -1,11 +1,9 @@
-// SIDEWAYS — THE WEATHER ZONES (Dec 17 — docs/sideways.md "THE WEATHER ZONES"; the owner's brief: docs/games/plan.md "SIDEWAYS — THE
-// WEATHER ZONES (Dec 17)" — THE DISTRICTS (Dec 16) redone as WEATHER: "you couldn't really tell them apart, and it felt cheap — but the
-// rain, the storm and the lightning really stuck out"). In code a zone is still a "district" (the switch is `?district=`).
-// LOOK ONLY + PURE: no DOM, no three.js, no clock — WHICH zone a stage is, its name, the end card's REACHED line, the share's words,
-// THE TUNNEL CITY's colours a stage, THE STORM's lightning. The engine, the judge, the replay + the hash never read this file (a unit
-// test holds the rule files apart); a stage here = the DRAWN record's (GEAR UPs behind the car + the lab's `from`), or the judge's row `g`.
-//   THE FAIRNESS RULE: the road, the cars, the barrier + the lane markings keep their colours + readability in EVERY zone — and FOG + SNOW
-//   NEVER HIDE TRAFFIC (the fog thins over the road band, cars + their lights cut through it, snow is never dense over the lane ahead).
+// SIDEWAYS — THE WEATHER ZONES (Dec 17 — docs/sideways.md "THE WEATHER ZONES": THE DISTRICTS, Dec 16, redone as WEATHER; in code a zone
+// is still a "district" — the switch is `?district=`). LOOK ONLY + PURE: no DOM, no three.js, no clock — WHICH zone a stage is, its
+// name, the REACHED line, the share's words, THE TUNNEL CITY's colours, THE STORM's lightning. The engine, the judge, the replay + the
+// hash never read this file (a unit test holds the rule files apart); a stage here = the DRAWN record's, or the judge's row `g`.
+//   THE FAIRNESS RULE: the road, the cars, the barrier + the lane markings keep their colours + readability in EVERY zone — and FOG +
+//   SNOW NEVER HIDE TRAFFIC.
 
 /** five stages a zone (~10 corners a stage): CLEAR 1–5 (DOWNTOWN as ever) · NEON FOG 6–10 · SNOW 11–15 · THE STORM 16–20 · THE TUNNEL
  *  CITY 21+ (THE FINAL ZONE: no loop back). `id` = the switch's word · `name` = THE MOMENT's (big, on the bridge) · `short` = the bragging

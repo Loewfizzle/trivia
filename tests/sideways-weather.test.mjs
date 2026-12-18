@@ -181,7 +181,7 @@ test('THE FAIRNESS RULE, in numbers: the mist never passes a third over the road
   // THE SNOW: over the lane ahead only a third of the flakes are kept (each flake's own number decides — eased, no pop); the strip reaches up the road
   assert.ok(SNOWFALL.lane > 0 && SNOWFALL.lane <= 0.35 && SNOWFALL.laneM >= 45 && SNOWFALL.laneR[0] < SNOWFALL.laneR[1] && SNOWFALL.laneR[1] <= 0.16, `the lane ahead keeps ${SNOWFALL.lane} of the flakes for ${SNOWFALL.laneM} m`);
   assert.match(dv, /float lane = smoothstep\(uThin\.x, uThin\.y, swSeg\(sp, uLane\.xy, uLane\.zw\)\), keep = mix\(uThin\.z, 1\.0, lane\);/);
-  assert.match(dv, /vA = clamp\(\(keep - h2\) \* 6\.0 \+ 1\.0, 0\.0, 1\.0\)/);
+  assert.match(dv, /vA = clamp\(\(keep - h2\) \* 10\.0 \+ 1\.0, 0\.0, 1\.0\)/);
   assert.match(view, /sample\(didx \+ Math\.round\(SNOWFALL\.laneM \/ STEP_M\)\);/, 'the strip follows THE ROAD ahead (the course\'s own sample), not the car\'s nose');
   assert.ok(SNOWFALL.r <= 0.3 && SNOWFALL.streak <= 0.03, 'a flake is a small thing: a dot, a short streak');
   // THE FLASH: a bolt adds a quarter of light to a pixel at the most (the road's colours stay) — and only while a bolt is alight

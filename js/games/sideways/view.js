@@ -1834,6 +1834,7 @@ void main() {
         fxIn = true;
       }
       // THE DISTRICTS' skies (the look's three — 9 … 28 KB each): on the GPU here, with everything else — never in a run
+      renderer.initTexture(DV.noise);   // (the fog's noise: made in code, on the GPU here)
       for (const j of DV.warm(l)) jobs.push(j);
       await Promise.all(jobs);
       PAL[0] = -1;
@@ -1867,7 +1868,7 @@ void main() {
      *  way — a sprite of the pool is in the air for the warm frames (the sprites' program + their twin's), every emitter has run. */
     prime(on, idx) {
       const k0 = Math.floor(idx / CHUNK) * CHUNK - BACK;
-      fx.prime(on);
+      fx.prime(on); DV.prime(on);   // (THE WEATHER ZONES: the fog's, the snow's, the rain's + the flash's programs compile here — never on a zone's bridge)
       if (TR) { sample(idx + 30); TR.prime(on, SM[0], -SM[1]); }
       if (!WORLD) return;
       if (on) {
@@ -2052,7 +2053,7 @@ void main() {
         } }
       DV.frame(d, DRAWN, night, C ? C.sd : 1, cx, cz, shh, -ch, headK, CHR, BEAT[0], softL, !SHOT[0], WXA);
       hemi.intensity = L.hemi * (1 + FLASH.hemi * DV.S[DST.flash]);
-      if (night) bloom.gain(1 + 0.5 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
+      if (night) bloom.gain(1 + 0.25 * DV.levels[0]);   // (NEON FOG: every light blooms wider through it)
       if (portal.visible) { const dk = (didx - DV.tunnelFrom()) * STEP_M; portalU.uNeonK.value = 1 + 1.5 * Math.exp(-dk * dk / 900); }
       // THE WAVE: while a GEAR UP's change runs (bridgeFlash's `t`), its front climbs the bridge + the road beyond; else the new pair everywhere
       waveU.value.z = NUM[2] < 0 ? 1e6 : NUM[2] * WAVE; waveU.value.w = NUM[2] < 0 ? 0 : flashK;
