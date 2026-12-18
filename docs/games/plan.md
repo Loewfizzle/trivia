@@ -2027,3 +2027,10 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **THE TUNE:** a great run still ends ~150–200 corners on v13 (gems add score, smart traffic adds difficulty: harder to master, not easier);
   the 600+ HOLD + THE SIGNATURE re-measured (0 honest runs flagged, the cheat bot 100 %); THE DAILY's points curve re-set from v13 bots (a
   decent day ≈ 50, a great ≈ 97, floor 10). PERFORMANCE: a measured 60 fps.
+
+## THE RESCORE — SIDEWAYS RESTORE (Dec 18) (the owner; the pass log: docs/games/passes/rescore.md "SIDEWAYS RESTORE")
+- **SIDEWAYS' daily points (Ben, Dec 18): RESTORE THE RESCORE's real-run marks from Dec 21** — 100 corners = 100 · 75 = 86 · 50 = 68 ·
+  25 = 40 (as THE RESCORE set them; straight lines, the floor 10). v13's bot curve (80 = 100 · 76 = 97 · 46 = 50) is withdrawn: it gave a
+  typical real run (~48) ~52 vs 66–70 on every other daily. Re-checked from real v13 runs at the mid-January rescore.
+- **THE POINTS FILE's OWNER:** `js/core/daily-points.js` (every daily's curve) changes only in a dailies-chat pass. A game's pass that thinks
+  its daily's points need changing names it under OPEN FOR BEN instead.
