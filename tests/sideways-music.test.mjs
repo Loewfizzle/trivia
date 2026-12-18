@@ -145,3 +145,12 @@ test('P5B — CAMERA FEEL as source: read off the drawn record, the HUD untouche
   assert.match(v, /cam\.position\.set\(tgt\.x \+ Math\.sin\(dt0 \* 71\) \* sh, Math\.sin\(PITCH\) \* dist, tgt\.z \+ Math\.cos\(PITCH\) \* dist \+ Math\.cos\(dt0 \* 53\) \* sh\);/);
   assert.match(st, /view\.feel\(!REDUCED && !CALM && !\(ST && ST\.settings && ST\.settings\.reducedFx\)\);/);
 });
+
+test('THE DAILY\'S MUSIC (THE CARDS PASS, Dec 18 — the owner heard two songs at once): the SIDEWAYS daily\'s row says ownMusic (THE DROP\'s), so the console rests for the whole try — the stage plays the game\'s own song alone (tests/integration/e2e-sideways-daily-music.mjs: ONE voice during the try + its end card, the city\'s back after)', async () => {
+  const { DAILIES } = await import('../js/config.js');
+  const row = DAILIES.find(d => d.id === 'sideways');
+  assert.equal(row.ownMusic, true, 'the SIDEWAYS daily row carries ownMusic');
+  assert.equal(DAILIES.find(d => d.id === 'drop').ownMusic, true, '… as THE DROP\'s');
+  assert.match(read('js/app.js'), /\.ownMusic \? \[null\]/, 'app.js#musicFor reads the row\'s ownMusic for a daily run');
+  assert.match(read('js/games/sideways/daily-run.js'), /music: 'console'/, 'the daily\'s stage plays its own driving song (DRIVE), never the mood decks');
+});

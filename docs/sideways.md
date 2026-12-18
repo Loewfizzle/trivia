@@ -2884,3 +2884,197 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).
+
+## THE NUMBERS' LEGENDS (moved from tuning.js — THE CARDS PASS, Dec 18: THE CODE BUDGET)
+
+The long legends of `js/games/sideways/tuning.js` (what every number of a rules object means), moved here VERBATIM so the phone no longer downloads them (comments only — no number, no rule changed; the v12 + v13 replay hashes are identical: tests/sideways-v13.test.mjs + the golden seeds). The code keeps one pointer line at each place.
+
+### THE STAGES (tuning.js — the legend, moved verbatim)
+
+```
+/**
+ * THE STAGES (P2A; RETUNED in P2B — docs/sideways.md "THE STAGES" · "THE RETUNE") — what the road is, STAGE BY STAGE: a stage = a run of
+ * corners at ONE speed (20 – 30 s of driving), ending on a BRIDGE (a straight, straight up the screen — the breather). Crossing the bridge
+ * = GEAR UP: the next row. The last row is every stage after it, for ever.
+ *   n      corners in the stage (one more when the road needs it to come back to straight-up for the bridge)
+ *   spd    the car's speed, tenths of a metre a second
+ *   a0 a1  a corner's angle, degrees (least … most)
+ *   r0 r1  a corner's radius, metres (tightest … widest)
+ *   s0 s1  the straight before a corner, metres (shortest … longest)
+ *   w      the road's HALF width, tenths of a metre (the painted edge line: the car's centre past it = OUT) — the deck narrows as it climbs
+ *   b      the bridge that ends the stage, metres (≈ 3.3 s at the stage's speed)
+ *   t      percent of corners whose straight is a TIGHT LINK (TIGHT metres: an S-BEND when the corner turns the other way than the last,
+ *          BACK-TO-BACK when the same way)
+ *   h      percent of corners that are HAIRPINS (as far round as the band lets the road turn — HAIR degrees — at the stage's tightest radius)
+ * P4C — TRAFFIC (v6 rows only; a 12-column row = no traffic — RULE_SETS.v5's table):
+ *   tg     the stage's TRAFFIC: the extra gap between two of its cars, tenths of a second of CLOSING on them (a die 0 … 2 × tg on top of
+ *          THE GAP RULE's least) — 0 = no traffic (stage 1: learn the drift)
+ *   tp     percent of its cars that come as a PAIR (two lanes side by side — never three: there is always a lane, never a wall)
+ *   tf     the traffic's speed, percent of the stage's (every car of a stage drives at it: the pattern is RIGID — THE GAP RULE is proven on it)
+ *   tt     percent of its cars that are SEMIS (the truck with the trailer — the long ones; P4C's add-on: JAYWALK's semi.glb)
+ */
+```
+
+### TRAFFIC (tuning.js — the legend, moved verbatim)
+
+```
+/**
+ * TRAFFIC (P4C — docs/sideways.md "TRAFFIC"; traffic.js builds + reads it). Every number in whole units: cm, ticks, percent.
+ *   midFrom  the course's stage from which a single car may take the MIDDLE lane (3 = stage 4): before it, the outer lanes only
+ *   first    a stage's first car is met (by a car at the stage's own pace) no sooner than this many ticks after its bridge ends (3 s)
+ *   horizon  a stage's pattern is laid out over this many ticks of closing (the stage ends long before: the rest is PRUNED at its exit)
+ *   swBase   THE GAP RULE: a car-to-car gap always has this many ticks of closing on top of the cars' + your own length (0.4 s) …
+ *   swLane   … and this many more for every lane the free way moves between them (0.9 s a lane: your drift's sideways speed)
+ *   exitCm   a car leaves the road this far before the next bridge (the bridge stays clear)
+ *   lag0 lagPer lagMax  THE LAG ALLOWANCE (ticks): a player BEHIND the stage's pace meets every car later; a car is kept only when a
+ *            player this far behind would still pass it before its exit (lag0 + lagPer a stage, at most lagMax — the sim's p90 lag)
+ *   corrCm   a PAIR is laid only where the free lane leaves your centre at least this much room (a drifting car's width included)
+ *   nearCm   THE NEAR MISS: passing a car with at most this much air between the two boxes (feel only — never scored): 1.4 m — a
+ *            pass a lane over, both centred, leaves ≈ 2 m: a NEAR miss is a pass a little off your lane toward it, or mid-slide
+ *   trailCm  your car's footprint when it slides, used by THE GAP RULE's corridor: its half width at a 25° slide
+ * P6 — FAIR TRAFFIC (v7 — `TUNE.fair`; the players: "semis spawn directly on top of me"):
+ *   clear    THE CLEAR STRETCH: a stage's first car's REAR is at least this many ticks of TRAVEL at the stage's own speed past its bridge when the
+ *            pace reaches the bridge's end (2.5 s — a distance from the speed, never a fixed time: v6's `first` was 1.5 s of travel)
+ *   react    THE REACTION RULE: every car is in view at least this many ticks before you reach it (1.5 s): the closing speed is held so a car
+ *            whose centre is SEE ahead is ≥ react ticks of closing from your nose (+ no car ever comes onto the road inside SEE of a player)
+ *   seeCm    SEE: how far up the road (your centre → a car's centre, along the road) the camera surely shows a car on an upright phone —
+ *            the view measures it (sideways-lab.mjs --only=fair: the closest first-seen a stage) and fades every car in beyond it
+ *   ahead    … a player this many ticks AHEAD of the pace still never sees a car come onto the road inside SEE (THE SIM: never more than
+ *            a tick or two ahead)
+ *   swBase7 · swLane7  v7's GAP RULE (the faster road: a lane move takes the same time, the corners come sooner — THE SIM's ace needed it)
+ *   midFrom7 v7's middle lane from this stage (2 = stage 3 — v6's `midFrom` 3 = stage 4); the PAIRS a stage sooner too: the table's `tp`
+ * P6B — THE SEE LINE (v8 — `TUNE.line`; Bill: a car faded in 1 – 2 car lengths ahead right off a GEAR UP — he drove the inside line, AHEAD of
+ * the pace, where v7's proofs never looked): measured from THE PLAYER'S OWN CAR, never the pace (traffic.js#trafficSee):
+ *   lineCm   a car comes onto this run's road only when its REAR is at least this far ahead of your NOSE (72 m — its centre then past the
+ *            view's far fade, cars.js FAR_IN 74 m: never inside the picture on its first frame — the semi's whole 15 m counted) …
+ *   lineT    … and at least this many ticks of TRAVEL at the stage's speed (1.5 s — ≤ 55 m at the top speed today: the 72 m binds)
+ * P6B's add-on — THE PLAYER'S ANCHOR + THE OWN PRUNE (v8 — `TUNE.anchor`; Bill: "for a while there were no cars at all" + a 142 off the board):
+ *   anchorCm a stage's pattern is timed when THE RUN'S OWN CAR passes this far before the bridge's far end (160 m: the road is built 320 m
+ *            ahead on every engine, so the pattern is always there; a car already past A then is ≥ 150 m away — ON for THE SEE LINE)
+ *   pruneCm  THE OWN PRUNE: when your car is this far before the stage's exit (280 m — the exit is known by 308 m on every engine), a car you
+ *            would not reach before the exit comes off …
+ *   pruneLag … with this many ticks of slack (0.5 s — the drift over the last 280 m: THE SIM's drivers lose far less)
+ */
+```
+
+### HOT STREAK (tuning.js — the legend, moved verbatim)
+
+```
+/**
+ * HOT STREAK (P4D — streak.js; docs/sideways.md "HOT STREAK"): LOOK + SOUND ONLY — never the rules' speed, the score, the hash or a board.
+ *   at      the levels: HOT · ON FIRE · NUCLEAR from these counts
+ *   box     the car's MODEL half box (cm — half length · half width: car.js's 5.5 × 2.8 m — the sparks' own reach, not the rules' CAR_BOX)
+ *   wallCm  the barrier's foot, past the painted edge line (view.js#SHOULDER — 1.6 m)
+ *   gapCm   a SCRAPE: the outermost corner within this of the barrier (fx.js's sparks: 10 cm) · offCm  … over once it is this clear (42 cm)
+ */
+```
+
+### JUMPS (tuning.js — the legend, moved verbatim)
+
+```
+/**
+ * 7A — JUMPS (v10 — `TUNE.jump`; docs/sideways.md "JUMPS (7A)"; the owner's picks: docs/games/plan.md "SIDEWAYS — 7A"). A glowing RAMP in ONE of
+ * the three lanes before a BROKEN GAP across the whole deck, on ONE straight of a stage — AT MOST ONE a stage, from stage 3. FORGIVING: any
+ * part of the car over the ramp launches it at the lip; it flies STRAIGHT along the road for `air` ticks (the same every time — no steering
+ * in the air, the input still logged), then lands and drives on. Over the lip WITHOUT the ramp = off the broken edge: OUT, cause 'jump'
+ * ("MISSED THE JUMP"). PURE + integers: f(seed, stage), never Math.random — the same jumps for every phone of a match + the judge.
+ *   from     the ROAD's stage (0-based: the course's stage + the lab's `from`) from which a stage may carry a jump (2 = stage 3)
+ *   pct      the run's FIRST such stage always has one; every later stage this percent of the time (its own seeded dice — 7B's cop chase
+ *            takes stages without a jump: never both)
+ *   k0 k1    the jump's straight is the one in front of the stage's k-th corner (seeded k0 … k1; the bridge's straight is the 1st's) — a
+ *            straight that starts inside THE CLEAR STRETCH after the bridge (TRAFFIC.clear ticks of travel), or one in front of a HAIRPIN,
+ *            passes the jump on to the next corner (none left = no jump this stage)
+ *   runT     the RUN-UP: ticks of travel at the stage's speed from the straight's start to the ramp's lip (1.6 s — out of the corner, into the
+ *            lane; the ramp + the gap are on the screen well before: THE SEE LINE's 1.5 s)
+ *   rampCm   the ramp's length (its far end = the lip) · gapCm THE BROKEN GAP after the lip (2 car lengths)
+ *   air      ticks in the air (1 s — 31 m at stage 3's speed: the gap is 11)
+ *   afterT   ticks of straight after the landing before the next corner (1.1 s — "lands → drifting again")
+ *   ease     in the air the nose eases onto the road: this share (/ 256) of its gap a tick (it lands pointing up the road)
+ * A jump stage's TRAFFIC is laid from the end of the jump's straight (its anchor moves there — NO traffic from the run-up to the landing).
+ * 7B — THE LANE CALL (the owner: "I don't really like that camera pullback" — the jump camera is gone; the jump stays fair in the NORMAL camera):
+ *   callT    glowing ARROWS painted in the ramp's lane start this many ticks of TRAVEL (at the jump's own speed) before the RAMP's start (2 s)
+ *   seeCm    the NORMAL camera's sure view up the road from the car's centre on an upright phone (the lab measures it — `--only=lanecall`): THE
+ *            SEE LINE for a jump = the first arrow on the screen ≥ `seeT` ticks before the ramp (proven: tests/sideways-lanecall.test.mjs)
+ *   seeT     … 1.5 s
+ * (look only — the arrows are never a rule: the course's samples, the car + the hash are 7A's)
+ */
+```
+
+### THE COP CHASE + THE LATE GAME + THE SHAKE (tuning.js — the legend, moved verbatim)
+
+```
+/**
+ * 7B — THE COP CHASE (v11 — `TUNE.chase`; docs/sideways.md "THE COP CHASE (7B)"; the owner's picks: docs/games/plan.md "SIDEWAYS — 7B"). From
+ * stage 3, on a stage WITHOUT a jump (7A's jump stages keep theirs: never both), AT MOST ONE chase a stage: the stage's CHASE COP is the FIRST
+ * car of its traffic pattern of a cop's size or smaller (`kinds` — SUV · sports car · cop car; it is DRAWN as the cop car whatever it was laid
+ * as: its rules box is never bigger than the cop's model — a look that can only forgive) whose PASS POINT (where a car on the stage's pace
+ * passes it) is past THE CLEAR STRETCH, with `c0` … `c1` of the stage's corners still to come, no HAIRPIN within `hairCm` of it, and its own
+ * seeded dice (the seed, the stage, the car) under `pct` — f(seed): THE SAME COP for every phone of a match + the judge (traffic.js#chaseCop).
+ * When YOUR car passes that cop he LIGHTS UP and the chase is on. THE GAP (whole points — engine.js#chaseStep): it starts at `gap0` + `gapK`
+ * for every corner still to come (a longer chase starts further back), closes `close` a tick; each PERFECT pushes him back `pf`,
+ * each NEAR MISS `nm`; a barrier SCRAPE (the streak's own test) lets him jump `scrape` closer; never more than `gapMax`. THE GAP ≤ 0 = he
+ * CATCHES you: OUT, cause 'cop' — "BUSTED". The next BRIDGE = he gives up: ESCAPED (an event — HOT STREAK + `streak`, look only); the score
+ * stays CORNERS. He drives THROUGH traffic (the view's — no rule ever reads where he is drawn). PURE + integers. Tuned with THE SIM: a decent
+ * driver escapes most chases, a first-timer struggles, the ace is never busted (docs/sideways.md "THE COP CHASE — THE NUMBERS").
+ *   from     the ROAD's stage (0-based: the course's + the lab's `from`) from which a stage may carry a chase (2 = stage 3)
+ *   pct      a cop that fits lights up this percent of the time (its own dice) — else the next one that fits
+ *   c0 c1    the stage's corners still to come at the pass point (the stage's last corner is THE RETURN, then the bridge)
+ *   hairCm   no chase starts from 12 m behind a hairpin's first sign to this far before it ("never right before a hairpin")
+ *   clearT   … nor inside THE CLEAR STRETCH: the pass point ≥ this many ticks of travel past the bridge (2.5 s — TRAFFIC.clear)
+ */
+/* THE LATE GAME (v12 — `TUNE.late`; docs/sideways.md "THE LATE GAME (v12)"):
+ *   lateFrom THE LATE CHASE: from this ROAD stage (9 = stage 10) a stage whose jump was planned may carry a chase too (its traffic — and so its
+ *            cop — comes on after the landing: never a chase over a jump) …
+ *   lateQ    … and the cop closes a little faster every stage from it: THE GAP closes (16 + lateQ × k) / 16 a tick (16ths — a fraction
+ *            carried tick to tick, integers), k = the road stage − lateFrom + 1, never more than lateK (stage 15 — from there the chase is
+ *            the same: THE SIM's ace, every corner its best, was BUSTED on the endless road when it kept climbing — never unescapable)
+ *   lateG    … and starts this much closer every stage from it (its start gap = gap0 + gapK a corner to come − lateG × k)
+ * THE SHAKE (Bill's idea — the owner: yes): during a chase a NEAR MISS (THE NEAR MISS's own test) puts the cop on your line — he can slam
+ * into the car you just threaded: THE WRECK = the chase ends ESCAPED (the same event, HOT STREAK + `streak`, look only — no bonus). A seeded
+ * die (the seed, the car, the tick — the same for the judge) under shk0 % for a pass at the near miss's widest air (TRAFFIC.nearCm) rising to
+ * shk1 % for a pass with no air at all: the closer the pass, the better the chance. ONLY a near miss in a chase can wreck him */
+```
+
+### CHASE.kinds (tuning.js — the legend, moved verbatim)
+
+```
+/** 7B — the kinds a CHASE COP may be laid as (a bit mask of tuning.js#KINDS: 1 SUV · 2 sports car · 8 THE COP CAR — never the van (its box is
+ *  longer than the cop model) or the semi) */
+```
+
+### GOLD GEMS (tuning.js — the legend, moved verbatim)
+
+```
+/**
+ * v13 — GOLD GEMS (`TUNE.gem`; docs/sideways.md "v13 — GOLD GEMS + SMART TRAFFIC"; the owner's brief: docs/games/plan.md). FIXED on the road,
+ * a corner apart now and then (never a pattern you can count): the course lays them as it draws a corner (course.js#gemCorner — their own dice,
+ * f(seed): never the road's or the traffic's). Driving THROUGH one = +1 CORNER (the score is ONE number — engine.js#gemStep); passing it by costs
+ * nothing. Always on a slightly risky line:
+ *   THE INSIDE  at the corner's middle sample, `inPct` % of the half width toward its INSIDE (the tight line)
+ *   THE SQUEEZE beside a traffic car's PASS POINT (where a car on the stage's pace passes it — traffic.js#gemBeside, a pattern number) in the
+ *               lane next to it, `nearCm` toward it: grab it = a near miss
+ *   every0 … every1  corners from one gem to the next (seeded) · start  the run's first gem waits this many corners (+ its dice) ·
+ *   tpct  a gem whose corner has a car's pass point in reach is THE SQUEEZE this percent of the time · winCm  … the reach: from this far before
+ *   the corner's first sample to its last · rCm  a grab: your centre within your box's half width + this of the gem's line as you cross it
+ */
+```
+
+### SMART TRAFFIC (tuning.js — the legend, moved verbatim)
+
+```
+/**
+ * v13 — SMART TRAFFIC (`TUNE.smart`; docs/sideways.md "v13 — GOLD GEMS + SMART TRAFFIC"). Two behaviours, decided ON THE PATTERN when a stage is
+ * laid (traffic.js#trafficStage — their own dice, f(seed, stage): the pattern itself is v12's) and STARTED BY THE RUN'S OWN CAR (as THE SEE LINE —
+ * traffic.js#trafficSee): when your NOSE comes within the stage's trigger distance of the car's REAR (`warn` + the move's ticks of closing +
+ * `marginCm`, never past where the car is WHOLE on the picture — its centre ≤ CAR_FAR's 56 m from yours) it SIGNALS; `warn` ticks later it moves.
+ *   THE LANE CHANGE  a single car (never a semi, never in a pair) signals (its blinker) then slides ONE lane over in `move` ticks (eased)
+ *   THE BRAKE        a semi lights its CAUTION lights, then brakes: its speed falls `brakePct` % over `brakeT` ticks and holds there until it
+ *                    has dropped `brakeCm` behind the pattern (then it rolls on at the stage's speed — long behind you)
+ * THE FAIRNESS RULES (the generator never lays a move that breaks one): ≥ `warn` ticks (1 s) of readable warning before any move · a move is
+ * checked against THE GAP RULE as it would stand DURING the move (the car across both lanes) and AFTER it, with the gaps the pattern really
+ * has (its die) — never into / never closing the only open lane, never two moved cars running · a brake only where the gap behind the semi
+ * holds `brakeCm` more · never a car THE SEE LINE kept off · every car the engine can hit stays drawn (carsee.js reads the same numbers).
+ *   from  the ROAD's stage (0-based — 3 = stage 4) the behaviours start on · lc0 lcK lcMax  a single car's lane change chance (%) at `from`,
+ *   + per stage, its most · br0 brK brMax  a semi's brake chance (%) the same way
+ */
+```
