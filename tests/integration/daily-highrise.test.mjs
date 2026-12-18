@@ -32,8 +32,7 @@ import { packFrom } from '../../js/games/highrise/proof.js';
 import { TICK_HZ } from '../../js/games/highrise/tuning.js';
 import { LEAD_MS, HOLDS, standAfter, hrScore, hrFloors, legEnd, dayRules, ENDLESS_DAY, MARK_AT, markToken, GRANT_MS, CHUNKS_MAX } from '../../js/games/highrise/held.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
-import { towerScore, dayTwist } from '../../js/games/highrise/logic.js';
-import { dayGoals, goalOf, goalWords, runStats, starBits, STARS_DAY } from '../../js/games/highrise/stars.js';
+import { towerScore } from '../../js/games/highrise/logic.js';
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0, 0);   // Sat Nov 21 2026, 1 pm Eastern
 const DAY = 86_400_000, WEEK_AGO = NOW - 30 * DAY;
@@ -559,94 +558,4 @@ test('FUN PASS A — A TWISTED DAY (HR_TWIST=gold — the emulators\' switch; th
     const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 7000);
     assert.equal(e.run.s.tw, 'gold', 'the share inputs carry the twist (SHARE TODAY + THE BIG FIVE name it)');
   } finally { delete process.env.HR_TWIST; }
-});
-
-// ---- FUN PASS B — THREE STARS (docs/highrise.md "THREE STARS"): the server works a day's stars out of the run's OWN replay — the phone's word never
-// read; a held run's stars wait for its RELEASE; a day before STARS_DAY has none. The clock: Tue Dec 22 2026 (a star day on the LIVE day line —
-// no switch needed; past THE CUTOVER: one-leg runs here, no hold mark needed)
-const STAR = Date.UTC(2026, 11, 22, 17, 0, 0);
-test('FUN PASS B — THREE STARS: `today` names the day\'s three goals (+ their words; the twist\'s own among them) · each finish\'s stars = the day\'s goals met on the SERVER\'s replay (0 · 1 · 2 · 3 all earned) · the finish, `today`, EVERYONE, `ended` + SHARE TODAY\'s inputs carry them · a forged star field is never read · no points / XP / board moved by them', async () => {
-  await ensure('hs-look', 'StarLook');
-  const t0 = await D('hs-look', { action: 'today' }, STAR);
-  const day = t0.day, G = dayGoals(day);
-  assert.ok(day >= STARS_DAY && G, `${day} is a star day`);
-  assert.deepEqual(t0.goals && t0.goals.highrise, G.map(id => ({ id, w: goalWords(id) })), 'the ticket\'s three: ids + words, EASY → HARD');
-  assert.ok(G.some(id => goalOf(id).tw === dayTwist(day)), `the day's twist (${dayTwist(day)}) has its own goal among them`);
-  const got = [0, 0, 0, 0];
-  const sigmas = [10, 14, 18, 22, 26, 30, 40, 60];
-  for (let i = 0; i < sigmas.length; i++) {
-    const uid = `hs-p${i}`; await ensure(uid, `Star${i}`); const pid = await pidOf(uid);
-    const at = STAR + 60e3 + i * 1000;
-    const s = await D(uid, { action: 'start', game: 'highrise' }, at);
-    assert.equal(s.run.rs, dayRules(day));
-    const p = await playLeg(s, { sigma: sigmas[i], botSeed: `st${i}` });
-    // (THE FORGED FIELD: stars written on the leg's node — never read; a finish's result claims 3 — never read)
-    await ref(`${s.run.path}/st`).set(7);
-    await writeEnd(s.run.path, p.endAll);
-    const f = await D(uid, { action: 'finish', game: 'highrise', result: { st: 7, e: { st: 7 } } }, p.endAll + 100);
-    const want = starBits(G, runStats(s.run.seed, p.taps, s.run.rs));
-    assert.equal(f.counted, true, `${uid} counted`);
-    assert.deepEqual(f.e, { st: want }, `${uid} (σ ${sigmas[i]}): the finish's stars = the replay's (${want})`);
-    assert.deepEqual(f.goals, G.map(id => ({ id, w: goalWords(id) })), 'the finish names the three (the end card lights them)');
-    const R0 = await val(`dly/highrise/${day}/p/${pid}`);
-    assert.equal(R0.sr, want, 'the judge\'s `sr` on the record'); assert.ok(R0.st > 1e12, '… its START stamp (`st`) never written over');
-    assert.equal((await val(`dly/highrise/${day}/p/${pid}`)).sg, G.join(' '));
-    assert.deepEqual(await val(`dly/highrise/${day}/e/${pid}`), { st: want }, 'beside the score (the ticket, YOUR TABLE, EVERYONE)');
-    got[(want & 1) + ((want >> 1) & 1) + ((want >> 2) & 1)]++;
-    const t = await D(uid, { action: 'today', share: true }, p.endAll + 2000);
-    assert.deepEqual(t.extra && t.extra.highrise, { st: want }, '`today`: the ticket lights them');
-    assert.equal(t.share.highrise.st, want, 'SHARE TODAY\'s inputs: ★★☆');
-    const e = await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 3000);
-    assert.equal(e.run.st, want, 'TAP A TICKET: the end screen\'s stars'); assert.deepEqual(e.run.goals, G);
-    // (bragging only: the points + DAILY BEST from the score alone)
-    assert.equal(await val(`pstats/${pid}/dp/d/${day}/g/highrise`), dailyPoints('highrise', f.score, day), 'DAILY POINTS: the score\'s, untouched');
-    const again = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 4000);
-    assert.deepEqual([again.again, again.e], [true, { st: want }], 'a finish sent again: the same stars');
-    const s2 = await D(uid, { action: 'start', game: 'highrise' }, p.endAll + 4500);
-    assert.deepEqual([s2.run, s2.e, s2.goals && s2.goals.length], [null, { st: want }, 3], 'a START on the done day (a reload\'s end card): its stars + the three');
-  }
-  assert.ok(got.every(n => n > 0), `0 · 1 · 2 · 3 stars all earned (${got.join(' · ')})`);
-  const ev = await D('hs-p3', { action: 'every' }, STAR + 3600e3);
-  const rows = (ev.every.highrise && ev.every.highrise.rows) || [];
-  assert.ok(rows.length >= 8 && rows.every(r => r.e && Number.isSafeInteger(r.e.st)), 'EVERYONE ON SCORES: every row\'s stars beside its floors');
-});
-
-test('FUN PASS B — THREE STARS on a HELD day (THE HOLD: too perfect for a human): the stars wait — none on the finish, `today`, EVERYONE, the end screen, SHARE TODAY — and come with its RELEASE', async () => {
-  const uid = 'hs-held'; await ensure(uid, 'StarHeld'); const pid = await pidOf(uid);
-  const script = r => Math.round(r.s0 + r.S / 2), at = STAR + 30 * 60e3;
-  const s = await D(uid, { action: 'start', game: 'highrise' }, at), day = s.day;
-  const p = await playLeg(s, { script, floors: 160 });
-  await writeEnd(s.run.path, p.endAll);
-  const f = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 100);
-  assert.deepEqual([f.counted, f.held, f.e], [false, true, undefined], 'held: no stars on the finish');
-  assert.ok(f.goals, '… the day\'s goals named (the end card shows none for a held run: they wait)');
-  const rec = await val(`dly/highrise/${day}/p/${pid}`);
-  assert.ok(rec.hh && Number.isSafeInteger(rec.sr), 'the judge worked them out (kept with the run)');
-  assert.equal(await val(`dly/highrise/${day}/e/${pid}`), null, 'nothing beside the score');
-  const t = await D(uid, { action: 'today', share: true }, p.endAll + 2000);
-  assert.equal(t.extra && t.extra.highrise, undefined, '`today`: none'); assert.equal(t.share.highrise.st, undefined, 'SHARE TODAY: none');
-  assert.equal((await D(uid, { action: 'ended', game: 'highrise' }, p.endAll + 2500)).run.st, undefined, 'the end screen: none');
-  const { heldRelease } = await import('../../api/_lib/held.js');
-  await heldRelease(`dly_highrise_${day}_0_${pid}`, p.endAll + 5000);
-  assert.deepEqual(await val(`dly/highrise/${day}/e/${pid}`), { st: rec.sr }, 'RELEASE: the stars come with it');
-  const t2 = await D(uid, { action: 'today', share: true }, p.endAll + 6000);
-  assert.deepEqual(t2.extra.highrise, { st: rec.sr }); assert.equal(t2.share.highrise.st, rec.sr);
-  const ev = await D(uid, { action: 'every' }, p.endAll + 7000), me = ev.every.highrise.rows.find(r => r.me) || ev.every.highrise.me;
-  assert.deepEqual(me && me.e, { st: rec.sr }, 'EVERYONE: the released row carries them');
-  assert.ok(JSON.stringify(await val(`pstats/${pid}/dp`)).includes(`"e":{"st":${rec.sr}}`), 'THIS WEEK\'s best row: the released run\'s stars (the review\'s find)');
-});
-
-test('FUN PASS B — A DAY BEFORE THE STARS (the day line STARS_DAY = the twists\' Dec 21): no goals on `today`, no stars on the finish / the record — as every day was', async () => {
-  const uid = 'hs-old'; await ensure(uid, 'StarOld');
-  const at = Date.UTC(2026, 11, 19, 17, 0, 0);
-  const t0 = await D(uid, { action: 'today' }, at);
-  assert.ok(t0.day < STARS_DAY); assert.equal(t0.goals, undefined);
-  const s = await D(uid, { action: 'start', game: 'highrise' }, at + 1000), p = await playLeg(s, { sigma: 20, botSeed: 'old' });
-  await writeEnd(s.run.path, p.endAll);
-  const f = await D(uid, { action: 'finish', game: 'highrise' }, p.endAll + 100);
-  assert.deepEqual([f.e, f.goals], [undefined, undefined]);
-  await D(uid, { action: 'today' }, p.endAll + 2000);
-  assert.deepEqual(await val(`dly/highrise/${s.day}/e/${await pidOf(uid)}`), { ns: 1 }, 'a day without stars: `{ ns: 1 }` STORED once — `today` never re-reads the record (the review\'s find)');
-  const rec = await val(`dly/highrise/${s.day}/p/${await pidOf(uid)}`);
-  assert.deepEqual([rec.sr, rec.sg], [undefined, undefined]); assert.ok(rec.st > 1e12, 'the START stamp as ever');
 });

@@ -22,10 +22,6 @@ import { TWISTS } from '../../js/games/highrise/rules.js';
 import { TWIST_WORDS } from '../../js/games/highrise/logic.js';
 // FUN PASS A — A TWISTED DAY: `HR_TWIST=gold|wide|night` on BOTH this script and its server (api/_lib/highrise-daily.js#dayRs — the emulators' switch)
 const TW = TWISTS[process.env.HR_TWIST] ? process.env.HR_TWIST : '';
-// FUN PASS B — THREE STARS: `HR_STARS=1` on BOTH this script and its server (highrise-daily.js#starsFrom — the emulators' switch: today a star day)
-const STARS = process.env.HR_STARS === '1';
-const { dayGoals, goalWords, runStats, starBits } = STARS ? await import('../../js/games/highrise/stars.js') : {};
-const popc = b => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1);
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -59,13 +55,6 @@ try {
   if (TW) {
     const tk0 = await p.evaluate(async () => { const m = await import('/js/profile/api.js'), L = await import('/js/daily/today-logic.js'); const t = await m.api('daily', { action: 'today' }); return { tw: t.tw, st: L.ticketState(t, { id: 'highrise', hook: 'One shot.', measure: 'floors' }) }; });
     ok(tk0.tw && tk0.tw.highrise === TWIST_WORDS[TW].name && tk0.st.line.text === `${TWIST_WORDS[TW].name} · ONE SHOT`, `FUN PASS A — THE TICKET names the day's twist: "${tk0.st.line.text}"`);
-  }
-
-  if (STARS) {
-    // (THE TICKET before the run: the day's three goals as `today` names them — the words, EASY → HARD, none lit)
-    const G = dayGoals(day, TW || '', 'd00000000');
-    const got = await p.evaluate(async () => { const m = await import('/js/profile/api.js'); const t = await m.api('daily', { action: 'today' }); return t.goals && t.goals.highrise; });
-    ok(JSON.stringify(got) === JSON.stringify(G.map(id => ({ id, w: goalWords(id) }))), `FUN PASS B — \`today\` names the day's three goals: ${G.map(goalWords).join(' · ')}`);
   }
 
   // ---- THE RUN: the dailies screen's run overlay → the real stage
@@ -151,18 +140,6 @@ try {
     await sleep(1500);
     ok(!(await val(`pstats/${pid}/b/highrise-solo`)) && !(await val(`lb/highrise-solo/all/${pid}`)), 'TALLEST TOWER never credited by the twisted day (no record, no board row)');
   }
-  if (STARS) {
-    // FUN PASS B — THE END CARD's STARS: the SERVER's (its replay of both legs → `sr` → `e/{pid}`), each earned one landing in turn; the same
-    // stars off the phone's own log (REPLAY = LIVE)
-    const G = dayGoals(day, TW || '', 'd00000000'), want = starBits(G, runStats(seedNow, end.log, await p.evaluate(() => window.__hiDaily.rules())));
-    ok(rec.sr === want && rec.sg === G.join(' '), `THE JUDGE's stars on the record (${rec.sr}) = the phone's log met against the day's three (${want})`);
-    ok(JSON.stringify(await val(`dly/highrise/${day}/e/${pid}`)) === JSON.stringify({ st: want }), 'beside the score: { st }');
-    await p.waitForFunction(n => document.querySelectorAll('.dy-run .dy-hr-stars .dy-hr-goal.is-lit').length === n, { timeout: 6000 }, popc(want)).catch(() => {});
-    const S = await p.evaluate(() => { const u = document.querySelector('.dy-run .dy-hr-stars'); return u ? { rows: [...u.querySelectorAll('.dy-hr-goal')].map(r => r.innerText.trim()), lit: u.querySelectorAll('.dy-hr-goal.is-lit').length, st: u.dataset.st, sc: (() => { const i = document.querySelector('.dy-run .dy-jw-in'); return i.scrollHeight - i.clientHeight; })() } : null; });
-    ok(!!S && S.rows.join(' | ') === G.map(goalWords).join(' | ') && S.lit === popc(want) && S.st === String(want), `THE END CARD: the three under the floors, ${S && S.lit} of 3 lit (the server's ${want}) — "${S && S.rows.join(' | ')}"`);
-    ok(!!S && S.sc <= 0, `… 0 px of scroll (${S && S.sc})`);
-    await p.screenshot({ path: join(SHOTS, 'hd-05b-end-stars.png') });
-  }
   // (the look: the end card at the other phone widths + THE DESKTOP — the pass's sizes)
   for (const [w, hh, mob] of [[402, 874, true], [430, 932, true], [1440, 900, false]]) { await p.setViewport({ width: w, height: hh, deviceScaleFactor: mob ? 2 : 1, isMobile: true, hasTouch: true });   // (isMobile kept: flipping it reloads the page)
     await sleep(700); await p.screenshot({ path: join(SHOTS, `hd-06-end-${w}.png`) }); }
@@ -173,14 +150,6 @@ try {
   const tk = await p.evaluate(async () => { const m = await import('/js/profile/api.js'), L = await import('/js/daily/today-logic.js'), C = await import('/js/config.js'); const t = await m.api('daily', { action: 'today' }); const row = t.dailies.find(d => d.id === 'highrise') || C.DAILIES.find(d => d.id === 'highrise'); return { gated: !!(t.gated && t.gated.highrise), st: L.ticketState(t, row), control: L.ticketState({ ...t, gated: { highrise: true } }, row).line.text }; });
   ok(!tk.gated && tk.st.st === 'done' && !/COUNTS FROM TOMORROW/.test(tk.st.line.text), `… and its TICKET neither ("${tk.st.result} · ${tk.st.line.text}")`);
   ok(tk.control === 'COUNTS FROM TOMORROW', '… (the control: a same-day profile’s ticket says it)');
-  if (STARS) {
-    // FUN PASS B — THE TICKET after: its three lines, the earned ones lit (the SERVER's `extra` — today { extra })
-    const want = (await val(`dly/highrise/${day}/e/${pid}`) || {}).st;
-    await p.evaluate(() => { const b = [...document.querySelectorAll('.dy-run .dy-hr-end button, .dy-run .dy-hr-end .btn')].find(x => /BACK TO THE DAILIES/.test(x.textContent)); if (b) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); } });
-    const lit = await p.waitForFunction(n => { const t = document.querySelector('.dy-ticket[data-id="highrise"]'); return t && t.querySelectorAll('.dy-goal').length === 3 && t.querySelectorAll('.dy-goal.is-lit').length === n; }, { timeout: 15000 }, popc(want)).then(() => true, () => false);
-    ok(lit, `THE TICKET after: three goal lines, ${popc(want)} lit (the server's ${want})`);
-    await p.screenshot({ path: join(SHOTS, 'hd-07-ticket-stars.png') });
-  }
   // ONE SHOT: a second START answers the day's score
   const again = await p.evaluate(() => import('/js/profile/api.js').then(m => m.api('daily', { action: 'start', game: 'highrise' })));
   ok(again.done === r && again.run == null, 'a second START: the day\'s score, no run');

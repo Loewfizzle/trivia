@@ -260,12 +260,12 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // HIGH RISE DAILY A — A `held` CARTRIDGE (THE HELD RUN — ONE SHOT a day in LEGS): a fresh run, a RESUME (a hold used — the open leg
       // closed first, the slab's entry picked from what the SERVER has) or, once it can't come back, the run ENDED + scored here
       if (cart.held) {
-        if (done != null) return { day, startedAt, done, run: null, now, ...(await starsOf(cart, day, pid, now)) };   // (FUN PASS B: the end card a reload shows — its stars too)
+        if (done != null) return { day, startedAt, done, run: null, now };
         const r = await cart.startHeld({ pid, uid, day, now, startedAt, today });
         if (r.refused) throw new ApiError(409, 'busy', 'Try that again.');
         if (r.ended) {
           const fin = await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('held settle', e && e.code); return null; });
-          return { day, startedAt, done: fin ? fin.score : null, run: null, ended: r.ended, now, ...(fin ? { fin: { score: fin.score, counted: fin.counted, ...(fin.held ? { held: true } : {}), ...bestBits(fin), stand: fin.stand, outcome: fin.outcome, ...(await starsOf(cart, day, pid, now)) } } : {}) };
+          return { day, startedAt, done: fin ? fin.score : null, run: null, ended: r.ended, now, ...(fin ? { fin: { score: fin.score, counted: fin.counted, ...(fin.held ? { held: true } : {}), ...bestBits(fin), stand: fin.stand, outcome: fin.outcome } } : {}) };
         }
         return { day, startedAt, done: null, run: r.run, now };
       }
@@ -419,10 +419,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         const out = await finishRun({ pid, cart, day, now, today, result: body.result, T });
         // (DAILY RUNS COUNT ON THE BOARDS: the run on its game's per-run board too — once; a finish sent again finds it credited)
         const credit = await creditOneRun({ pid, cart, day, now }).catch(e => { console.warn('run credit', e && e.message); return null; });
-        // (HIGH RISE FUN PASS B — THREE STARS: the run's stars, the SERVER's (the judge's `st` — none while THE HOLD keeps the run) + the day's three
-        //  goals: the end card lights them — a finish sent again gets the same answer)
-        const more = { ...(credit ? { credit } : {}), ...(await starsOf(cart, day, pid, now)) };
-        return Object.keys(more).length ? { ...out, ...more } : out;
+        return credit ? { ...out, credit } : out;
       }
       return finishRun({ pid, cart, day, now, today, result: body.result, T });
     }
@@ -454,11 +451,6 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // (HIGH RISE FUN PASS A — THE DAY's TWIST: a cartridge with a `twist(day)` names its day's twist ('GOLD FLOORS' …) — the ticket says it; PURE, no read)
       const twOf = {};
       for (const g of games) { const C = dailyOf(g); const n = C && typeof C.twist === 'function' ? C.twist(day) : ''; if (n) twOf[g] = String(n).slice(0, 24); }
-      // (HIGH RISE FUN PASS B — THREE STARS: a cartridge with `goals(day)` names its day's three goals (ids — the phone has their words) — the ticket shows
-      //  them before the run ([{ id, w }] — the words too: the dailies screen never loads the game); PURE, no read. Each player's stars ride on their
-      //  result's `extra` like COAST CLEAR's spots)
-      const goalsOf = {};
-      for (const g of games) { const C = dailyOf(g); const v = C && typeof C.goals === 'function' ? C.goals(day) : null; if (Array.isArray(v) && v.length === 3) goalsOf[g] = v.map(x => ({ id: String(x && x.id).slice(0, 12), w: String(x && x.w).slice(0, 48) })); }
       // (CITY D — SCORES SHOWS INSTANTLY: the profile's own reads + YOUR TABLE's friends list start NOW, beside the dailies' reads — never after)
       const lsP = Promise.all([val(`pstats/${pid}/ls`), createdAtOf(pid)]), pfrP = val(`pfr/${pid}`), dbP = val(`pstats/${pid}/db`);
       const triesOut = {};
@@ -560,7 +552,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       for (const g of games) { const b = bestView(db[g], day); if (b.best) best[g] = b; }
       await closing;
       const champ = await weekLib().then(m => m.championPub(now)).catch(() => null);   // (THE CHAMPION LOOK: the record rides on the dock's own call)
-      return { day, dailies, ...(champ ? { champ } : {}), ...(pairLiveOn(day, 'glow') ? { pair: 1 } : {})   /* (THE SIDEWAYS DAILY A: `pair` = THE GLOW WORDS PAIR — an older phone's PAIR_RULE) */, ...((P2 => (P2.length ? { pairs: P2 } : {}))(livePairs(day)))   /* (SIDEWAYS DAILY B: every live pair — week-text.js#pairRules names each one's line) */, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(twOf).length ? { tw: twOf } : {}), ...(Object.keys(goalsOf).length ? { goals: goalsOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), ...(Object.keys(tieMine).length ? { tie: tieMine } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
+      return { day, dailies, ...(champ ? { champ } : {}), ...(pairLiveOn(day, 'glow') ? { pair: 1 } : {})   /* (THE SIDEWAYS DAILY A: `pair` = THE GLOW WORDS PAIR — an older phone's PAIR_RULE) */, ...((P2 => (P2.length ? { pairs: P2 } : {}))(livePairs(day)))   /* (SIDEWAYS DAILY B: every live pair — week-text.js#pairRules names each one's line) */, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(twOf).length ? { tw: twOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), ...(Object.keys(tieMine).length ? { tie: tieMine } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
         ...(countsOn(createdAt, day) ? {} : { countsFrom: dayStartAt(dayOf(dayNum(day) + 1)) }) };
     }
     case 'every': {
@@ -712,15 +704,6 @@ export async function settleRun({ pid, cart, day, now, today = streakDay(now), f
   return finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('settle', cart.id, day, e && e.code); return null; });
 }
 
-/** HIGH RISE FUN PASS B — THREE STARS on an answer the end card draws (the finish, a START that finds the run ended / the day done): the run's SERVER
- *  stars (`e` — the cart's extra; none while THE HOLD keeps it) + the day's goals ([{ id, w }]) → {} for a daily without goals */
-async function starsOf(cart, day, pid, now) {
-  if (!cart || typeof cart.goals !== 'function') return {};
-  const goals = cart.goals(day);
-  if (!goals) return {};
-  const e = cart.extra ? await extraOf(cart, `dly/${cart.id}/${day}`, pid, { day, now }).catch(() => null) : null;
-  return { goals, ...(e && Number.isSafeInteger(e.st) ? { e } : {}) };
-}
 /** DAILY A — a finish's DAILY BEST bits (bestView's) */
 const bestBits = f => (f && f.best ? { best: f.best, newBest: !!f.newBest, first: !!f.first } : {});
 
@@ -803,11 +786,9 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
     if (first) await ref('/').update({ [`${base}/h/${b1}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1), [`${base}/x/${pid}`]: null });
     else if (b0 !== b1) await ref('/').update({ [`${base}/h/${b0}`]: ServerValue.increment(-1), [`${base}/h/${b1}`]: ServerValue.increment(1) });
     const tk = tieKey(cart, record, startedAt, data || await tieDataOf(cart, day));   // (THE PASSWORD TIE-BREAK: a tie daily's row keeps its verified time + its own finish stamp — COAST CLEAR's from its board)
-    await addTop(cart, base, { pid, score: kept, at: (tk && tk.at) || at, ...(tk ? { t: tk.t } : {}), e: release && cart.extra ? await extraOf(cart, base, pid, { day, now }).catch(() => null) : null, day, now }).catch(e => console.warn('every', cart.id, e && e.message));   // (THE FRESH-EYES REVIEW #5: EVERYONE ON SCORES too · HIGH RISE FUN PASS B: a RELEASED run's extra worked out NOW from its unheld record — a held run's stars came with nothing)
+    await addTop(cart, base, { pid, score: kept, at: (tk && tk.at) || at, ...(tk ? { t: tk.t } : {}), e: release && cart.extra ? await val(`${base}/e/${pid}`) : null, day, now }).catch(e => console.warn('every', cart.id, e && e.message));   // (THE FRESH-EYES REVIEW #5: EVERYONE ON SCORES too)
   }
   let next = null, got = null;
-  // (HIGH RISE FUN PASS B: a RELEASED run's extra — its stars, worked out now from the unheld record — for THIS WEEK's best row too)
-  const relEx = release && counts && cart.extra ? await extraOf(cart, base, pid, { day, now }).catch(() => null) : null;
   if (!preReset) {
     const pts = counts ? dailyPoints(cart.id, kept, day) : null, wk = weekOfDay(day);   // (THE RESCORE: the curve of the run's OWN day — a released old day keeps the old one)
     const [fOpen, seed] = await Promise.all([first || release ? import('./_lib/founder.js').then(m => m.founderOpen(now)).catch(() => false) : false, release ? weekSeed(pid, wk) : null]);
@@ -823,7 +804,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
         if (!c.skip) { nx = c.next; got = c; changed = true; } else { const dp = pointsRaise(cur0.dp, { game: cart.id, day, pts }); if (dp) { nx = { ...nx, dp }; changed = true; } }
       }
       // (THIS WEEK: the RACE total's time + the week's best, in this same transaction — points != null = a COUNTED result)
-      const wdp = pts != null ? weekStep(cur0.dp, changed ? nx.dp : cur0.dp, { game: cart.id, day, score: kept, now: at, extra: relEx, late: !!release }) : null;
+      const wdp = pts != null ? weekStep(cur0.dp, changed ? nx.dp : cur0.dp, { game: cart.id, day, score: kept, now: at, extra: null, late: !!release }) : null;
       if (wdp) { nx = { ...nx, dp: wdp }; changed = true; }
       const db = held ? null : (release ? bestLate : bestStep)(cur.db, { game: cart.id, score: kept, day, now: at });   // (a HELD day's score is never DAILY BEST)
       if (db) { nx = { ...nx, db }; changed = true; }

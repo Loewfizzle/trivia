@@ -1959,6 +1959,8 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **A NEW RULES VERSION:** every run ever played still replays on the row it was played on.
 
 ## HIGH RISE — FUN PASS B: THREE STARS (Dec 17 — the owner, Dec 16–17; the pass log: docs/games/passes/highrise-fun-b.md)
+- **THREE STARS cancelled by Ben (Dec 17) — the ticket looked cluttered; not to be rebuilt.** (Built and then removed whole in the same pass —
+  the code is back to FUN PASS A's 3933fd80; the decisions below are kept only as the record of what was cancelled.)
 - **THREE STARS (Ben, Dec 16–17):** every HIGH RISE daily has three small goals beside the floor number, so a bad run can still earn something
   and friends compare stars, not only floors. One EASY, one MEDIUM, one HARD.
 - **THE GOALS:** a short pool (≈ 8–10); the day's seed picks one from each tier, the same for everyone that day. Examples: 5 perfects in a row ·

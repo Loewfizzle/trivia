@@ -7,7 +7,7 @@
 //     HIGH RISE's ticket ink (a glow at night), the rest dim
 //   the OWN card (HIGH RISE the day's only finished daily) = THE POSTER (share.js — approved Nov 20) + a small "DAILY · ONE SHOT" tag
 //   THE BIG FIVE's line (share-today.js): { big: "84 FLOORS", stat: "ONE SHOT · 32 PERFECTS" }
-import { RHYTHM, OWN, shareFrame, shareFoot, paintName, paintBig, paintStat, prepShare, base64Of, spacedWidth, floorPx } from '../../daily/share.js';
+import { RHYTHM, OWN, shareFrame, shareFoot, paintName, paintBig, paintStat, prepShare, base64Of } from '../../daily/share.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { inkOf } from '../../daily/ticket-art.js';
 import { END_WORDS, dayTwist, twistName } from './logic.js';
@@ -33,52 +33,16 @@ export function hrInputs(o = {}) {
   const w = arr(o && o.w, 0, 1.5), x = arr(o && o.x, -3, 3), pf = Array.isArray(o && o.pf) ? o.pf.slice(0, F_MAX).map(v => (v ? 1 : 0)) : [];
   const n = Math.min(w.length, x.length);
   return { f, p, w: w.slice(0, n), x: x.slice(0, n), pf: pf.slice(0, n), nb: !!(o && o.nb), chk: !!(o && o.chk), day: /^d\d{8}$/.test(String((o && o.day) || '')) ? String(o.day) : null, tw: twistName(o && o.tw) ? String(o.tw) : '',
-    c: o && Object.prototype.hasOwnProperty.call(END_WORDS, o.c) ? o.c : null,
-    // (FUN PASS B — THREE STARS: the run's SERVER stars, bit t = tier t's goal met — null = a day without stars / a held run's: nothing shown)
-    st: Number.isSafeInteger(o && o.st) && o.st >= 0 && o.st <= 7 && !(o && o.chk) ? o.st : null };
+    c: o && Object.prototype.hasOwnProperty.call(END_WORDS, o.c) ? o.c : null };
 }
-/** FUN PASS B — THREE STARS as text: ★★☆ (the earned count first — stars.js#starLine's, kept here: the share chunk never loads the engine) */
-export const starsText = st => { const b = Number(st) || 0, n = (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1); return '★'.repeat(n) + '☆'.repeat(3 - n); };
 export const floorsLine = f => `${f} ${f === 1 ? 'FLOOR' : 'FLOORS'}`;
 /** FUN PASS A — a twisted day's name ('GOLD FLOORS') in place of ONE SHOT on the stat line, the plain line + the own card's tag ('' = a plain day) */
 export const twistOfDay = I => twistName(I && I.tw) || twistName(dayTwist(I && I.day));   // (the server's `tw` first — the day's own pick else)
 export const statOf = I => (I.chk ? BEING_CHECKED : `${twistOfDay(I) || 'ONE SHOT'} · ${I.p} ${I.p === 1 ? 'PERFECT' : 'PERFECTS'}`);
-/** … as TEXT with the day's stars first (★★☆ · GOLD FLOORS · 32 PERFECTS — what a reader without the picture gets: THE BIG FIVE's `stat`) */
-export const statText = I => `${I.st != null && !I.chk ? `${starsText(I.st)} · ` : ''}${statOf(I)}`;
-// FUN PASS B — THE STARS DRAWN on a card (never the glyphs: a font's ☆ is a hairline at a share's size): five points, gold + a glow when earned
-// (by day a deeper gold with a dark rim), the stat line's own grey outline when not
-const STAR_PTS = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.43 : 1, a = -Math.PI / 2 + i * Math.PI / 5; return [r * Math.cos(a), r * Math.sin(a)]; });
-const STAR_INK = { night: { fill: '#ffcf3f', rim: '#fff1b8', off: '#b6bcd4', glow: 'rgba(255, 196, 64, 0.8)' }, day: { fill: '#e0a114', rim: '#6e4600', off: '#3a5582', glow: '' } };
-export function paintStars(c, look, st, x0, y, R, gap) {
-  const K = STAR_INK[look === 'day' ? 'day' : 'night'];
-  for (let i = 0; i < 3; i++) {
-    const on = i < ((st & 1) + ((st >> 1) & 1) + ((st >> 2) & 1)), cx = x0 + R + i * (2 * R + gap);
-    c.save(); c.beginPath();
-    STAR_PTS.forEach(([px, py], k) => { const X = cx + px * R, Y = y + py * R + R * 0.1; if (k) c.lineTo(X, Y); else c.moveTo(X, Y); });
-    c.closePath(); c.lineJoin = 'round';
-    if (on) { if (K.glow) { c.shadowColor = K.glow; c.shadowBlur = R * 0.7; } c.fillStyle = K.fill; c.fill(); c.shadowBlur = 0; c.lineWidth = Math.max(1.5, R * 0.1); c.strokeStyle = K.rim; c.stroke(); }
-    else { c.lineWidth = Math.max(1.5, R * 0.13); c.strokeStyle = K.off; c.stroke(); }
-    c.restore();
-  }
-}
-/** the stat line with the day's THREE STARS drawn before it, the two centred together on cx (a day without stars / a held day: the stat alone) */
-export function paintStarStat(c, look, I, cx, y, px, fitW = 0) {
-  const text = statOf(I);
-  if (I.st == null || I.chk) { paintStat(c, look, text, cx, y, px, fitW); return; }
-  const p = floorPx(c, px), R = p * 0.56, gap = p * 0.24, block = 6 * R + 2 * gap, pad = p * 0.62;
-  const avail = fitW ? Math.max(1, fitW - block - pad) : 0, lo = floorPx(c, 16);
-  // (the stat's REAL width: paintStat's own fit — a size down while too wide, never under its floor — so the two stay apart even when it can't shrink)
-  const widthAt = q => { c.save(); c.font = `700 ${q}px "Chakra Petch", system-ui, sans-serif`; const v = spacedWidth(c, text, q * 0.125); c.restore(); return v; };
-  let q = p, w = widthAt(q);
-  while (avail && q > lo && w > avail) { q -= 1; w = widthAt(q); }
-  const x0 = cx - (block + pad + w) / 2;
-  paintStars(c, look, I.st, x0, y, R, gap);
-  paintStat(c, look, text, x0 + block + pad + w / 2, y, px, avail);
-}
 /** THE BIG FIVE (share-today.js): the big result + ONE stat line */
-export const fiveLine = ({ inputs } = {}) => { const I = hrInputs(inputs); return { big: floorsLine(I.f), stat: statText(I), ...(I.st != null ? { paint: (c, look, cx, y, px, fitW) => paintStarStat(c, look, I, cx, y, px, fitW) } : {}) }; };   // (FUN PASS B: `paint` — the stars drawn)
+export const fiveLine = ({ inputs } = {}) => { const I = hrInputs(inputs); return { big: floorsLine(I.f), stat: statOf(I) }; };
 /** the plain line */
-export const shareLine = (inputs, site = 'neonspeakeasy.com') => { const I = hrInputs(inputs); return `HIGH RISE · ${twistOfDay(I) || 'ONE SHOT'} · ${floorsLine(I.f)} · ${I.st != null ? `${starsText(I.st)} · ` : ''}${I.chk ? `${BEING_CHECKED} · ` : ''}${site}`; };
+export const shareLine = (inputs, site = 'neonspeakeasy.com') => { const I = hrInputs(inputs); return `HIGH RISE · ${twistOfDay(I) || 'ONE SHOT'} · ${floorsLine(I.f)} · ${I.chk ? `${BEING_CHECKED} · ` : ''}${site}`; };
 
 /** PURE: THE TOWER's slabs in a box (cx = its centre line, bottom = its foot, h = its height) → [{ x, y, w, h, lit }] bottom-up */
 export function towerOf(inputs, { cx = 540, bottom = 0, h = 100, full = TOWER_W, max = SLAB_MAX } = {}) {
@@ -105,7 +69,7 @@ export function paintSection(c, { inputs, look = 'night', W = 1080, ink = null }
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
   paintName(c, look, NAME, cx, R.nameY, R.namePx, W - 2 * R.COL, null, ink);   // (its ticket's ink in SHARE TODAY; WHITE alone — the daily has no win / lose)
   paintBig(c, look, floorsLine(I.f), cx, R.bigY, R.bigPx, W - 2 * R.COL, { gold: I.nb });   // (THE PERSONAL-BEST CARD: a NEW DAILY BEST in the house gold)
-  paintStarStat(c, look, I, cx, R.statY, R.statPx, W - 2 * R.COL);   // (FUN PASS B — THREE STARS drawn before the stat on a star day)
+  paintStat(c, look, statOf(I), cx, R.statY, R.statPx, W - 2 * R.COL);
   paintTower(c, look, I, cx, R.artY + 14, R.artH - 18);
   c.restore();
 }
@@ -117,7 +81,7 @@ export async function renderShare({ inputs } = {}) {
   const S = await lazyImport(import('./share.js'), './share.js');
   const run = { floor: I.f, perfects: I.p, cause: I.c || '', made: I.c === 'made', mode: 'solo', name: '', pb: I.nb };   // (THE PERSONAL-BEST CARD: a NEW DAILY BEST = the gold + PERSONAL BEST · ENDLESS: the MOTHERSHIP's gold = a classic day's finish only — an endless day's card is its band's, solo's way)
   const hero = await S.loadHero(S.hiRunCard(run).hero);
-  const card = { ...S.hiRunCard(run), mode: I.chk ? BEING_CHECKED : `${twistOfDay(I) ? `DAILY · ${twistOfDay(I)}` : DAILY_TAG}${I.st != null ? ` · ${starsText(I.st)}` : ''}` };   // (FUN PASS B: + ★★☆ on a star day)
+  const card = { ...S.hiRunCard(run), mode: I.chk ? BEING_CHECKED : twistOfDay(I) ? `DAILY · ${twistOfDay(I)}` : DAILY_TAG };
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
   const c = cv.getContext('2d');
   if (!c) return null;

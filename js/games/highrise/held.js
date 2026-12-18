@@ -20,7 +20,6 @@ import { clockProblem, CLOCK } from './proof.js';
 import { featsOf } from './logic.js';
 import { RULE_SETS, RULES_LEGACY, TICK_HZ, TWISTS, ruleSet, twistOf, runTicksMax } from './rules.js';
 import { TWIST_DAY, dayTwist } from './logic.js';
-import { judgeStars } from './stars.js';
 
 export const MODE = 'daily';
 const R = RULE_SETS[RULES_LEGACY], M = R.modes[MODE];   // (the holds: the same 3 + 3 on every row — tests/highrise-endless.test.mjs)
@@ -255,18 +254,14 @@ export const hrTick = score => HR_PERF - 1 - (Math.max(0, Math.floor(Number(scor
  * THE JUDGE OF A HELD RUN (the server's score — never the phone's word): the log (logOf) replayed by HIGH RISE's own judge (replay.js#judgeRun)
  * on the day's seed, mode 'daily'. A refused log = no tower (`bad`) — 0 floors. → { f, p, k, s, w, h, rh, ms, cut?, bad? } + what `review(v, events)` adds (the SERVER's anti-cheat)
  */
-// (FUN PASS B — THREE STARS: `day` = the run's day — from STARS_DAY the judge also works out the day's three goals off the SAME log it replayed:
-//  `sr` (bit t = tier t's goal met — never `st`: the record's start stamp) + `sg` (the three ids) — stars.js#judgeStars; the phone's word is never read, a refused log earns none)
-/** (THE FRESH-EYES REVIEW: the stars can never fail a run's SCORE — a throw in them = no stars, the floors stand) */
-const starsSafe = f => { try { return f(); } catch { return {}; } };
-export function judgeHeld({ seed, record, nodes, review = null, rules = RULES_LEGACY, markAt = MARK_AT, day = null, starsFrom = undefined }) {
+export function judgeHeld({ seed, record, nodes, review = null, rules = RULES_LEGACY, markAt = MARK_AT }) {
   const L = logOf(record, nodes, { seed, rs: rules, markAt });
   const bad = why => ({ f: 0, p: 0, k: 0, s: hrScore(0, 0, 0), w: '', h: 0, rh: 0, bad: String(why || 'refused').slice(0, 24) });
   if (L.why) return bad(L.why);
   const v = judgeRun({ seed: String(seed), mode: MODE, taps: L.events, rules });   // (ENDLESS: the DAY's rule set — dayRules)
   if (!v.ok) return bad(v.why);
   // (FUN PASS A: a twisted day's run names its twist — `tw`: never on TALLEST TOWER — core/match-report.js#dailyRun)
-  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(twistOf(rules) ? { tw: twistOf(rules) } : {}), ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(L.cut ? { cut: 1 } : {}), ...(day ? starsSafe(() => judgeStars({ seed: String(seed), events: L.events, rules, day, ...(starsFrom ? { from: starsFrom } : {}) })) : {}), ...(review ? review(v, L.events) : {}) };
+  return { f: v.floor, p: v.perfects, k: v.tick, s: hrScore(v.floor, v.perfects, v.tick), w: v.cause || '', h: v.holds || 0, rh: v.rh || 0, ms: v.maxStreak, ...(twistOf(rules) ? { tw: twistOf(rules) } : {}), ...(featsOf(v) ? { ft: featsOf(v) } : {}), ...(L.cut ? { cut: 1 } : {}), ...(review ? review(v, L.events) : {}) };
 }
 
 /**

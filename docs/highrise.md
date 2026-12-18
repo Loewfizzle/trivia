@@ -20,7 +20,6 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
-| FUN PASS B — THREE STARS | Dec 17 2026 | `docs/games/passes/highrise-fun-b.md` | every daily from d20261221: three small goals (EASY · MEDIUM · HARD — the day picks them, its twist's own among them), the SERVER's stars off the replay (`sr`; a held run's wait for RELEASE), the ticket's goal lines, the end card's stars landing, ★ on SCORES, ★★☆ on SHARE TODAY / THE BIG FIVE / the poster, HOW TO PLAY's line — bragging only |
 | FUN PASS A — THE COMEBACK + THE TWISTS | Dec 17 2026 | `docs/games/passes/highrise-fun-a.md` | THE COMEBACK (a thin slab grows back after 3 perfects — the row `comeback`, every new run's) · THE TWISTS as their own rows (GOLD FLOORS · WIDE LOAD · NIGHT SHIFT) · TWIST MODE matches + a twist every daily from d20261221 · a twisted run never on TALLEST TOWER (the server's `tw`) · the flare, gold metal, the dark tower / the storm, THE START MESSAGE, four lazy sounds |
 | ENDLESS — no finish, no clock in a match or the daily | Dec 1–2 2026 | `docs/games/passes/highrise-endless.md` | THE ENDLESS ROW (classic's numbers, every mode endless), THE CEILING 1,500 floors (1.8× the oracle's best), the match ends at the LAST out, the daily's DAY LINE (d20261203), the leg window + 10,000 chunks a leg (RE-PUBLISH), the anti-cheat sims past 200 (no line moved), a held run says YOUR SCORE IS BEING CHECKED |
 | THE ANTI-CHEAT PASS — THE HOLD · THE COPYCAT · THE END-BURST | Nov 29 2026 | `docs/games/passes/highrise-anticheat.md` | a run too perfect for a human waits on /admin's HELD LIST, a copied match node refused, a match's end-burst cut, the daily's YOUR SCORE IS BEING CHECKED — server-side, the game untouched |
@@ -194,54 +193,6 @@ the daily's day line) and the judge refuses a row it does not know (`tw-zz` → 
   own at its start (`funFiles`), a plain run the comeback flare after its first landing. Credits: `audio/highrise/CREDITS.md` + the CREDITS sheet.
 - **THE TEST PAGE:** `?twist=gold|wide|night` (+ `&card=daily|match|none` — the daily's card at START by default) · `&thin=1` (the START's climb
   cuts its last 16 floors: the run goes on live THIN, the comeback one streak away). `tests/integration/highrise-play.mjs --fun` = the look check.
-
-## THREE STARS (FUN PASS B, Dec 17 2026 — the owner: `docs/games/plan.md` "HIGH RISE — FUN PASS B"; the pass log `docs/games/passes/highrise-fun-b.md`)
-Every HIGH RISE daily from **STARS_DAY = d20261221** (the twists' own day line — every star day is a twist day) has THREE SMALL GOALS beside the
-floor number — one EASY, one MEDIUM, one HARD — so a bad run can still earn something and friends compare stars, not only floors. **BRAGGING ONLY:**
-no daily point, XP, streak, RACE or board reads them. `tests/highrise-stars.test.mjs` (the pure half) · `tests/integration/daily-highrise.test.mjs`
-"THREE STARS" (the /api half) · `e2e-highrise-daily.mjs` with `HR_STARS=1` (a real phone).
-- **THE POOL (`js/games/highrise/stars.js`, PURE — the judge + the phone):** EIGHT CHECKS over the ENGINE's OWN EVENTS (a run's log replayed once with its
-  events — `runStats` = `statsOf(ev)`): `floor` (reach floor n) · `streak` (n perfects in a row — the run's maxStreak) · `perf` (n perfects in one run) ·
-  `clean` (the first n floors all perfect — perfect events before the first cut) · `cb` (n COMEBACKS — `grow` events with `cb`) · `gold` (n gold
-  perfects — `perfect` events with `gold`) · `half` (the floors landed while every slab kept ≥ half the start on BOTH sides — WIDE LOAD's own) ·
-  NIGHT SHIFT's own are floor / streak "in the dark". 18 goals (`GOALS`: id · check · n · tier · words · `tw` a twist's own · `skip` a twist that never
-  draws it). **A goal is NEVER re-tuned in place:** a stored day's stars live on its record (the judge's answer) — a new number = a NEW id.
-- **THE DAY's THREE (`dayGoals(day, tw, from)`):** the day's own hash picks one a tier, three DIFFERENT checks; a twist day draws ONE of its twist's
-  own into its tier; a goal `skip`ped on the day's twist never comes up. **Never the same three two days running** — by construction: the twist's
-  own goal is one of the three and the twist never repeats (`logic.js#dayTwist`); the test walks three years.
-- **THE SIMS SET THE TIERS (`node scripts/highrise-stars-sim.mjs [runs]` · `--real <backup dly.json.gz>`):** THE DAILY'S PLAYERS = a model fitted to
-  the 85 REAL counted endless runs of the Dec 17 backup (floors p10 · p25 · p50 · p75 · p90 = 33 · 78 · 115 · 138 · 161; perfects 17 · 62 · 86 · 105 · 125;
-  the longest streak 5 · 9 · 12 · 17 · 20): a run is a good day 85 % of the time (σ = 26 ms × e^(0.12 z)) or a bad one 15 % (σ 50) — its own: 42 · 81 ·
-  110 · 135 · 159 floors, 24 · 58 · 83 · 105 · 126 perfects. The bands (`BANDS`): EASY 70–92 % · MEDIUM 30–55 % · HARD 5–18 %. On 3,000 runs a twist
-  (gold · wide · night): EASY — the clouds 85 · 85 · 85 · 7 in a row 87 · 82 · 87 · 50 perfects 82 · 81 · 82 · the first slab perfect 83 · 79 · 82 ·
-  5 gold perfects 81 · both sides half-wide to 40 80 · the clouds in the dark 85 — MEDIUM — floor 120 49 · 38 · 45 · 14 in a row 51 · — · 50 · 3 comebacks 43 ·
-  43 · 46 · the first 4 perfect 49 · 37 · 48 · 10 gold perfects 39 · … to 70 43 · 16 in a row in the dark 38 — HARD — deep space (170) 12 ·
-  8 · 9 · 25 in a row 11 · — · 10 · 130 perfects 13 · 8 · 10 · the first 10 perfect 17 · 8 · 18 (a long streak is out of its band on WIDE LOAD's
-  faster slide: `skip: 'wide'`). THE REAL RUNS agree on the checks a record answers: the clouds 80 % · 7 in a row 85 · 50 perfects 78 · floor 120 40 ·
-  14 in a row 45 · 170 6 · 25 in a row 5 · 130 perfects 8. A tier's star on an average day: the daily's players 81–84 % · 40–46 % · 8–13 %; good σ 25
-  96 · 55–62 · 5–12; casual σ 40 34–41 · 8–9 · 0. (3 COMEBACKS needs a thin slab: a near-perfect player rarely goes thin — the one goal a great run
-  can miss; kept: going thin on purpose is a choice.)
-- **SERVER-CHECKED (`held.js#judgeHeld({ day })` → `stars.js#judgeStars`):** the judge works the stars out of the SAME log it replays (the legs,
-  the holds, the cut — `logOf`) → **`sr`** (bit t = tier t's goal met) + **`sg`** (the three ids) on the record — never `st` (the record's START
-  stamp). A refused log earns none; the phone's word (a finish's body, a field on a leg node) is never read. The cart (`api/_lib/highrise-daily.js`):
-  `goals(day)` → `[{ id, w }]` (the words too — the dailies screen never loads the game) on `today { goals }` + the finish's answer · `extra({ record })`
-  → `{ st }` beside the score (`dly/highrise/{day}/e/{pid}` — COAST CLEAR's spot slot: the ticket, YOUR TABLE, EVERYONE, the week's best) — **none
-  while THE HOLD keeps the run (`hh`)**; its RELEASE works it out then (`api/daily.js#raiseRun` → `every.js#extraOf`, from the unheld record) · the
-  end sheet (`endView`) + SHARE TODAY's inputs + a START that finds the day done / the run ended (a reload's end card): `st` + `goals`. A day
-  before STARS_DAY / a refused run: `{ ns: 1 }` stored once (no record read again on every `today`), no `sr`, nothing shown. A HELD run: the ticket shows
-  the goals as before the run (never "not this time"), the end card none — they wait. The stars never fail a score (`held.js#starsSafe`). The emulators' switch
-  **`HR_STARS=1`** (`starsFrom` — every day a star day; HR_TWIST's way, the live server never).
-- **WHERE THEY SHOW:** THE TICKET (`js/screens/daily.js#goalsEl` — any daily with `today.goals`): the three under the name + the button on their own
-  full-width row (the stub spans both), an outline star + the words, a finished run's earned ones lit gold (12 px, one line each at 375; 6 TICKETS
-  still fit with no scroll at 390 × 844) · THE END CARD (`daily-run.js#starsOn`): under the floors + the place line, each EARNED star landing in turn
-  (0.52 s, then 0.46 s apart — a scale pop + a six-ray spark, transform + opacity only, + the shared `node` tone rising: no new file; reduced motion:
-  lit at once, no spark), 0 px of scroll at 375 × 667 · SCORES: one gold star a star after the floors (`metas.js` `resultMarks` + `RESULT_MARK` — the
-  dailies screen's shared marks) · SHARE TODAY + THE BIG FIVE: ★★☆ DRAWN in gold before the stat line (`daily-share.js#paintStarStat`; THE BIG FIVE
-  takes a daily's own `paint` — `share-today.js`), the poster's tag + the plain line (★★☆ as text) · HOW TO PLAY: "THREE STARS every DAILY: small goals.
-  Chase them!" (the owner's line cut to a kid's 52 — "every DAILY": the shared rules a match shows too).
-- **THE PREVIEW:** `tests/integration/daily-preview.html` `&hrst=<0…7>` (the run's stars) · `&hrg=<day>|none` (the day's goals; d20261221 = the
-  longest words) — the ticket (`&hr=before|done`), the end card (`?view=end&game=highrise&counted=yes|held`), SCORES (`&tab=scores`), the share
-  cards (`?view=share`).
 
 ## THE NUMBERS (fixed point — `js/games/highrise/tuning.js`, every number of the rules in one place)
 **S4B: the numbers LIVE in `rules.js#RULE_SETS` — the `classic` row; `tuning.js` only names them ("THE RULE-SET TABLE", below).**

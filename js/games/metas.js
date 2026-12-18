@@ -81,9 +81,6 @@ export const META = Object.freeze({
     OPTIONS: [{ key: 'tw', label: 'MODE', type: 'list', choices: [{ value: 'normal', label: 'NORMAL', sub: 'The classic climb' }, { value: 'twist', label: 'TWIST MODE', sub: 'A random twist each match', when: n => n >= 2 }] }],
     estimateMinutes: () => 3, chatLocked: runLocked,
     scoreLine: s => { const f = Math.floor(Math.max(0, Number(s) || 0) / 1e8); return `${f} ${f === 1 ? 'FLOOR' : 'FLOORS'}`; },   // (DAILY A — held.js#hrScore)
-    // (FUN PASS B — THREE STARS: a finished day's stars beside its floors on SCORES — the SERVER's `st` (the run's extra), one drawn star each: stars.js)
-    resultMarks: (s, e) => (e && Number.isSafeInteger(e.st) ? (e.st & 1) + ((e.st >> 1) & 1) + ((e.st >> 2) & 1) : 0),
-    RESULT_MARK: { box: '0 0 32 24', svg: '<path class="hr-star" d="M16 1L18.9 8.6L27 9L20.7 14.1L22.8 22L16 17.5L9.2 22L11.3 14.1L5 9L13.1 8.6Z"/>', label: n => (n === 1 ? '1 star' : `${n} stars`) },
   }),
   // FREEFALL (F4A; PLAYABLE since THE GO-LIVE, Nov 28: docs/freefall.md)
   freefall: Object.freeze({

@@ -126,8 +126,7 @@ export async function drawToday(today, lineOf, look = document.body.dataset.look
       c.save(); c.translate(0, L5.ys[i]); c.scale(L5.s, L5.s);
       paintName(c, look, sec.name, w / 2, plan.sections.length >= 6 ? F.nameY6 : F.nameY, F.namePx, w - 2 * F.COL, null, nameInkOf(row.ticket || sec.id, look, 'share'));   // (THE TICKET NAMES' LAST TWO, Dec 12: by day the darkened name ink, ≥ 4.5 : 1 on the sky's darkest stop — the sections' own; night the bright ink as ever)
       paintBig(c, look, ln.big, w / 2, F.bigY, F.bigPx, w - 2 * F.COL);
-      if (typeof ln.paint === 'function') ln.paint(c, look, w / 2, F.statY, F.statPx, w - 2 * F.COL);   // (HIGH RISE FUN PASS B: a daily's own stat painter — its stars drawn)
-      else if (ln.stat) paintStat(c, look, ln.stat, w / 2, F.statY, F.statPx, w - 2 * F.COL);
+      if (ln.stat) paintStat(c, look, ln.stat, w / 2, F.statY, F.statPx, w - 2 * F.COL);
       c.restore();
     });
     if (notLine) { c.save(); c.font = `700 ${SMALL_MIN}px ${FONT_U}`; c.fillStyle = L.dim; spacedText(c, notLine, W / 2 + 3, FOOT.lineY - 40, 5); c.restore(); }

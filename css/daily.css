@@ -228,15 +228,6 @@ body[data-look="day"] .dy-overlay .dy-ticket .btn.dy-play.btn-ghost { --tg2: tra
 .dy-rows.is-many { gap: 11px; }
 .dy-rows.is-many .dy-ticket { min-height: 86px; }
 .dy-rows.is-many .dy-info { padding-top: 10px; padding-bottom: 10px; gap: 5px; }
-/* HIGH RISE FUN PASS B — THREE STARS: the day's three goals under the name — an empty star + the words, earned ones lit gold (never a pill) */
-.dy-ticket.has-goals .dy-stub { grid-row: 1 / span 2; }
-.dy-ticket.has-goals .dy-info { padding-bottom: 4px; }
-.dy-goals { grid-column: 2 / 4; grid-row: 2; position: relative; z-index: 1; list-style: none; margin: 0; padding: 0 16px 11px 14px; display: flex; flex-direction: column; gap: 4px; }
-.dy-goal { display: flex; align-items: flex-start; gap: 6px; font: 600 12px/1.2 var(--font-ui); letter-spacing: 0.01em; color: var(--dy-dim); }
-.dy-gstar { flex: none; width: 12px; height: 12px; margin-top: 0.5px; }
-.dy-gstar svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.dy-goal.is-lit { color: var(--dy-ink); }
-.dy-goal.is-lit .dy-gstar svg { fill: #ffcf3f; stroke: #8a5600; stroke-width: 1.6; filter: drop-shadow(0 0 3px rgba(255, 207, 63, 0.55)); }
 .dy-today:has(.dy-rows.is-many) .dy-sweep { margin-bottom: 12px; }
 /* FREEFALL DAILY B — 6 TICKETS FIT: from 6 rows the shared ticket a step tighter again (the same parts, every tap still 44) — 390 × 844 + 430 × 932
    show all six + THE GAUNTLET meter + SHARE TODAY + the countdown with no scroll, the installed app's safe areas too (375 × 667 may scroll); up to
@@ -388,8 +379,6 @@ body[data-look="day"] .dy-overlay { --dy-box-line: #16305c; --dy-box-on: #2f86ff
 .dy-mark .cc-sl-head { fill: currentColor; }
 .dy-mark .cc-sl-lens { fill: var(--dy-bg-0); opacity: 0.55; }
 .dy-mark .cc-sl-stand { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
-/* HIGH RISE FUN PASS B — THREE STARS beside the floors: gold, a dark rim (reads on the day tickets' light ink too) */
-.dy-mark .hr-star { fill: #ffcf3f; stroke: #7a4b00; stroke-width: 1.4; stroke-linejoin: round; }
 /* CITY D — SCORES SHOWS INSTANTLY: the kept scores while the fresh ones are on their way — a quiet word after the heading, never a spinner */
 .dy-upd { font-weight: 600; letter-spacing: 0.12em; color: var(--text-faint); }
 /* FIXES R2 (the owner's add-on): a SCORES row's slim card opens that player's page — press + lift (data-press), a quiet press, no pill */
@@ -438,21 +427,6 @@ body[data-look="day"] .dy-end-words { color: #16305c; }
 .dy-hr-end .dy-hr-big { white-space: nowrap; font-size: clamp(42px, 13.4vw, 64px); }
 /* (refine 2: by day the stage's own padding showed the day sky round the dark card — a light frame; under the end card the run is the card's dark) */
 .dy-run:has(.dy-hr-end) { background: #07060b; }
-/* HIGH RISE FUN PASS B — THREE STARS under the floors: the day's three goals (one line each, left-aligned in a centred column), an outline star each;
-   an earned one LANDS in turn (a scale pop + a six-ray spark — transform + opacity only) and lights gold. The card's dark ground in both looks */
-.dy-hr-stars { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 7px; justify-items: start; max-width: 320px; }
-.dy-hr-goal { display: flex; align-items: center; gap: 9px; font: 700 13.5px/1.2 var(--font-ui); letter-spacing: 0.02em; color: rgba(236, 244, 255, 0.72); text-align: left; }
-.dy-hr-goal.is-lit { color: #fff; }
-.dy-hr-gstar { position: relative; flex: none; width: 19px; height: 19px; color: rgba(190, 228, 255, 0.7); }
-.dy-hr-gstar svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; overflow: visible; }
-.dy-hr-goal.is-lit .dy-hr-gstar svg { fill: #ffcf3f; stroke: #fff1b8; stroke-width: 1.2; filter: drop-shadow(0 0 4px rgba(255, 196, 64, 0.75)); }
-.dy-hr-goal.is-landing .dy-hr-gstar svg { animation: dy-hr-pop 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.dy-hr-spark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-.dy-hr-spark i { position: absolute; left: -1.5px; top: -6px; width: 3px; height: 7px; border-radius: 2px; background: #ffe7a0; opacity: 0;
-  transform: rotate(var(--a)) translateY(-8px); animation: dy-hr-ray 0.55s ease-out both; }
-@keyframes dy-hr-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
-@keyframes dy-hr-ray { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-6px) scaleY(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-19px) scaleY(0.4); } }
-@media (prefers-reduced-motion: reduce) { .dy-hr-goal.is-landing .dy-hr-gstar svg, .dy-hr-spark i { animation: none; } .dy-hr-spark { display: none; } }
 .dy-jw-in { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;
   padding: calc(var(--safe-t) + 72px) 22px calc(var(--safe-b) + 22px); }
 .dy-jw-kick { font: 800 13px/1.2 var(--font-ui); letter-spacing: 0.22em; text-indent: 0.22em; color: color-mix(in srgb, var(--tk) 62%, #fff); }

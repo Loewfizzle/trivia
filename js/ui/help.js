@@ -501,8 +501,6 @@ RULES.sideways.pics = [
 // row · MISSED THE STACK · SLIPPED OFF · THE FUSE (TOO SLOW) · hiding the app = no pause · a MATCH: the tallest tower wins (ties: the most
 // perfects) · ENDLESS (Dec 1): no finish, no clock in any mode — floor 200 = THE MOTHERSHIP, a moment; the run goes on · SPACE / ENTER on a keyboard (stage.js)
 // · FUN PASS A (Dec 17): THE COMEBACK (a thin slab grows back after 3 perfects in a row) · THE TWISTS (TWIST MODE matches + every daily).
-// · FUN PASS B (Dec 17): THREE STARS — the daily's three small goals (the owner's line: "Three stars a day: small goals — chase them even on a bad run",
-//   cut to a kid's 52).
 RULES.highrise = {
   goal: 'Stack as high as you can — you climb until you fall.',
   sections: [
@@ -513,7 +511,6 @@ RULES.highrise = {
       'After 6 PERFECTS in a row, each PERFECT GROWS BACK.',
       'COMEBACK: thin? After 3 PERFECTS it GROWS BACK.',
       'TWISTS: in TWIST MODE matches and every DAILY.',
-      'THREE STARS every DAILY: small goals. Chase them!',
       'KEYBOARD: SPACE or ENTER drops.',
     ]],
     ['HOW IT ENDS', [
@@ -533,7 +530,6 @@ RULES.highrise.pics = [
     svg('<rect x="7" y="14" width="10" height="4"/><path d="M3 10h18M3 10l2-2M3 10l2 2M21 10l-2-2M21 10l-2 2"/>', '#7dffa0'),                         // GROWS BACK: the slab widening
     svg('<rect x="9" y="15" width="6" height="4"/><path d="M12 12V4M8.5 7.5L12 4l3.5 3.5"/><path d="M5 12l2-1M19 12l-2-1" opacity=".7"/>', '#5dffc0'),   // FUN PASS A — THE COMEBACK: a thin slab flaring up
     svg('<rect x="5" y="15" width="14" height="4"/><rect x="7" y="9" width="10" height="4"/><path d="M12 2.5l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z"/>', '#ffc83c'),   // FUN PASS A — THE TWISTS: a gold slab + its star
-    svg('<path d="M5 6.5l1 2 2.2.3-1.6 1.5.4 2.2L5 11.4l-2 1.1.4-2.2L1.8 8.8 4 8.5z"/><path d="M12 4l1.4 2.9 3.1.4-2.3 2.1.6 3.1L12 11l-2.8 1.5.6-3.1-2.3-2.1 3.1-.4z"/><path d="M19 6.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" opacity=".45"/><path d="M4 18h16" opacity=".6"/>', '#ffcf3f'),   // FUN PASS B — THREE STARS: two lit, one to chase
     svg('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>', '#8ff0ff')],                  // a keyboard
   [svg('<rect x="6" y="14" width="10" height="6"/><rect x="15" y="4" width="7" height="3" transform="rotate(25 18 5)"/>', '#ff5a8a'),                  // MISSED: the slab tumbling past the tower
     svg('<rect x="6" y="14" width="10" height="6"/><rect x="16" y="9" width="2" height="4"/><path d="M19 13l1.5 5" opacity=".6"/>', '#ff5a8a'),         // SLIPPED OFF: a sliver falling
