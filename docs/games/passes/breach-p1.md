@@ -127,3 +127,12 @@ same white (position + symbol tell them apart: by design, never colour alone).
 - The pictures (never the repo): `Downloads\NEON\breach-shots\p1\` — the eight full-size frames (`breach-*.png`), the six-lit
   sheet at true phone size (`sheet-six-lit-430pt-1x.png` + `-3x.png`), the side by sides with the mock-up, the two reviewers'
   notes, `final\` = the page shot at every size (+ `3x\`), `refine2\` + `review\` = the earlier rounds.
+
+## AFTER THE PUSH
+- The cloud: GREEN (run 50345416018 — unit + sims 5 / 5, rules + /api + smoke). Live at 91ce58bb.
+- The live page checked after the deploy: https://www.neonspeakeasy.com/breach-lab answers 200, serves the shipped manifest
+  (`v 1c39e8e233`) and all eight pictures, is READY in a browser at 375 × 812 with the master placed exactly where THE FIT says, a
+  key takes its press, and the request list is its own files only (no `/api`).
+- Every server this pass started is stopped (its `serve.mjs` on :5196; no emulators were needed). The owner's :5190 preview
+  server was left running, untouched.
+
