@@ -78,3 +78,4 @@ SIDEWAYS's graph **964.1 → 965 KB** of 970 (no raise: the cut's few lines; the
   https://www.neonspeakeasy.com/sideways-play?from=11&seed=187 (the 45 % ghost) · https://www.neonspeakeasy.com/sideways-play (crash → the end
   screen: one score). One number each if wanted: `FADE.lo` (45 %), the outline's px in `css/sideways-lab.css` `.sw-corners`.
 - No inbox entry was addressed to this pass; none arrived during it (the BREACH P3 entries are BREACH's).
+- **THE CLOUD:** the tagged push (b080e61d) — tests run 50431944956 **GREEN** (12 m 49 s), deploy-watch green; LIVE. The servers this pass started (the emulators, `serve.mjs --emu` :5173, the daily's :5198) stopped by PID; Ben's preview :5190 left running.
