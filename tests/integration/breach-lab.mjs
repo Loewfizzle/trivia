@@ -397,7 +397,7 @@ try {
         return { keys: k, tube, motes: [...document.querySelectorAll('.br-rm-mote')].map(e => [...box(e), e.classList.contains('is-a') ? 52 : e.classList.contains('is-b') ? 42 : 20]), falls: [...document.querySelectorAll('.br-rm-fall')].map(box), spk: [...document.querySelectorAll('.br-rm-spk')].map(box) };
       });
       const hit = (a, b) => !(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]), solid = [...g.keys, g.tube];
-      // (a mote's whole drift: at most 10 px sideways, 8 px up, 52 / 42 / 20 px down — css's br-rm-drift-a / b / c; a fall: 40 px up, 85 px down; a spark: 71 px out + its 13 px halo)
+      // (a mote's whole drift: at most 10 px sideways, 8 px up, 52 / 42 / 20 px down — css's br-rm-drift-a / b / c; a fall: 40 px up, 85 px down; a spark: 66 px out + its 13 px halo)
       const motes = g.motes.map(m => [m[0] - 10, m[1] - 8, m[2] + 10, m[3] + m[4]]), falls = g.falls.map(f => [f[0], f[1] - 40, f[2], f[3] + 85]), sparks = g.spk.map(p => [p[0] - 84, p[1] - 62, p[0] + 84, p[1] + 57]);
       ok(!motes.some(m => solid.some(b => hit(m, b))) && !falls.some(m => solid.some(b => hit(m, b))) && !sparks.some(m => solid.some(b => hit(m, b))), `${w} × ${h}: no dust mote, no falling dust, no spark ever crosses a key's glass or the tube (their whole paths)`);
       const big = await q.p.evaluate(() => [...document.querySelectorAll('.br-rm-mote')].map(e => e.getBoundingClientRect().width));
@@ -468,8 +468,14 @@ try {
         await until(t, "window.__breachLab.state().phase === 'input'", 15000); await sleep(250); await shot(t, `${tag}-room-layer${L2}-your-turn`);
       }
       // the loss, from LAYER 14: the wrong key -> STAGE 1 (ACCESS DENIED) -> STAGE 2 (the locked screen)
-      await tapAt(t, ...keyMid((code[0] + 2) % 6)); await sleep(40); await shot(t, `${tag}-loss-0-wrong-key`);
-      await sleep(1500); await shot(t, `${tag}-loss-1-access-denied`);
+      // (the wrong key's red, FROZEN on every key at once beside a lit one — the owner's check: it must still read as RED against all six, and never as the lit Bitcoin's orange)
+      if (w === 390) {
+        const u = await open(w, h, '?keys', 3);
+        await u.p.evaluate(() => { document.querySelectorAll('.br-sink').forEach((e, i) => { if (i !== 2) { e.classList.add('is-on', 'is-wrong'); e.style.animation = 'none'; } }); const l = document.querySelectorAll('.br-lit')[2]; l.classList.add('is-on'); });
+        await sleep(300); await shot(u, 'probe-wrong-key-red-on-five-keys-beside-the-lit-bitcoin-390'); await u.close();
+      }
+      await tapAt(t, ...keyMid((code[0] + 2) % 6));
+      await until(t, "(m => m.kind === 'end' && m.stage === 1 && m.on && !m.tear)(window.__breachLab.model())", 3000); await shot(t, `${tag}-loss-1-access-denied`);
       await until(t, "window.__breachLab.mode() === 'locked'", 8000); await sleep(1000); await shot(t, `${tag}-loss-2-locked`);
       await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(1000); await shot(t, `${tag}-locked-loss`);
       await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(900); await shot(t, `${tag}-locked-win`);

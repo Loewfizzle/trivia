@@ -36,14 +36,13 @@ const DUCK_LEAD = 300;
 /** the dust: [x %, y % of the master, size % of its width, drift a | b | c, seconds, delay] — the wall over the machine, the band under the
  *  monitor, the floor under the keys: never over a key's glass or the tube */
 const MOTES = Object.freeze([
-  [27, 2.5, 2.6, 'a', 9.5, 0], [36, 6.0, 2.1, 'b', 11, -3.2], [44, 1.2, 2.9, 'a', 12.5, -7.1], [57, 4.6, 2.3, 'b', 10, -5.0], [66, 2.0, 2.7, 'a', 13, -1.4], [72, 6.8, 2.1, 'b', 9, -6.3],
-  [31, 8.6, 2.0, 'a', 12, -8.8], [61, 8.0, 2.2, 'a', 10.5, -4.1],
-  [30, 45.4, 2.1, 'c', 8.5, -2.0], [47, 46.0, 1.9, 'c', 10, -6.0], [63, 45.2, 2.2, 'c', 9, -4.4],
-  [34, 94.6, 2.2, 'c', 9.5, -1.0], [67, 94.2, 2.0, 'c', 11, -5.5],
+  [27, 2.5, 2.6, 'a', 9.5, 0], [37, 6.2, 2.2, 'b', 11, -3.2], [45, 1.2, 2.9, 'a', 12.5, -7.1], [58, 4.6, 2.4, 'b', 10, -5.0], [68, 2.0, 2.7, 'a', 13, -1.4],
+  [31, 45.4, 2.2, 'c', 8.5, -2.0], [62, 45.2, 2.3, 'c', 9, -4.4],
+  [50, 94.4, 2.2, 'c', 9.5, -1.0],
 ]);
 /** the dust shaken loose between rounds: [x % of the master] — beside the tube, never over it */
 const FALLS = Object.freeze([24.5, 50, 75.5]);
-const SPARKS = 7;
+const SPARKS = 5;      // (a burst = a flash + five sparks; the PERF check: every animated piece costs the frame between rounds on a slow phone — eight motes + five sparks hold it, thirteen + seven did not)
 
 export function createRoom(pic, F, { tube = null, sound = () => 0 } = {}) {
   const R = F.room, el = (tag, cls) => { const e = document.createElement(tag); e.className = cls; return e; };

@@ -34,7 +34,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
-| `docs/breach.md` | **BREACH** (THE DAILY ONLY, not live yet — on /breach-lab: P2 THE ENGINE (pure, replayable); P3 the endings, THE LOCKED SCREEN, THE FILE, the sound; every pass indexed there) |
+| `docs/breach.md` | **BREACH** (THE DAILY ONLY, not live yet — on /breach-lab: P2 THE ENGINE (pure, replayable); P3 the endings, THE LOCKED SCREEN, THE FILE, the sound; P3b THE ROOM WAKES UP (room.js — big moves only BETWEEN rounds); every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |

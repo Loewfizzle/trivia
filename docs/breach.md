@@ -1,4 +1,4 @@
-# BREACH — the game's doc (P3: THE ENDINGS + THE SOUND on /breach-lab — not a daily yet)
+# BREACH — the game's doc (P3b: THE ROOM WAKES UP + THE PICTURE POLISH on /breach-lab — not a daily yet)
 
 BREACH is a Simon-style memory DAILY on a bizarre terminal in a weird underground room — **THE DAILY ONLY** (Sun · Tue · Thu · Sat, paired
 with HIGH RISE; the owner, Dec 18 8:50 pm: no free play, no endless mode, no single-player entry in the game list). The owner's decisions:
@@ -7,9 +7,11 @@ PICTURE** — eight stills of the machine + the open lab page `/breach-lab`. **P
 replayable — P4's server will judge runs with it), the live screen, the tones, THE TUNING PANEL + THE RUN LOG. **P3 made THE ENDINGS + THE
 SOUND**: the owner's new length (LAYER 15, 150 taps), THE GRACE, the between-rounds order (the status line types with K1), the wrong key
 red + the shake, THE LOSS + THE LOCKED SCREEN + the countdown, THE WIN (the file, full screen), the key tones option B, K1, the ElevenLabs
-set in one mix. No server, no daily row, no cartridge yet (**P3b**: the room waking up by layer, the carved eye opening, the picture
-polish · **P4**: THE DAILY — the server judge, the ticket that opens THE LOCKED SCREEN, the files served from the server). NIGHT ONLY, one
-look (it ignores the day / night setting, like THE BOUNCER).
+set in one mix. **P3b made THE ROOM WAKE UP + polished the picture**: the keys at rest clearly six COLOURS and lit at full, vivid
+brightness (one re-render), THE ROOM's five stages by layer (the etched signs, the cables, sparks + dust, the lights failing, the carved
+eye opening), the loss in two stages, the new locked win, CLOSE FILE. No server, no daily row, no cartridge yet (**P4**: THE DAILY — the
+server judge, the ticket that opens THE LOCKED SCREEN, the files served from the server). NIGHT ONLY, one look (it ignores the day /
+night setting, like THE BOUNCER).
 
 **THE PUBLIC REPO RULE:** WHERE a win's file is — the places, their names, their real coordinates, the photos' scene ids — is never
 written in this repo: not in a doc, a test, a fixture, a comment, a file name or a picture's metadata (`tests/breach-lab.test.mjs` looks
@@ -18,7 +20,8 @@ looks for the places' words: the list lives OUTSIDE the repo with the owner's de
 `BREACH_PLACE_WORDS`) — even hashed, a list of words in a public repo names them (the P3 reviewer); the cloud has no list). The six photos ship with NEUTRAL names (`file-1.webp` …); P4 serves the
 coordinates from the server. The design document lives outside the repo, with the owner (`Downloads\grok\breach\BREACH-DESIGN.md`).
 
-Every pass: `docs/games/passes/breach-p1.md` (P1) · `docs/games/passes/breach-p2.md` (P2) · `docs/games/passes/breach-p3.md` (P3).
+Every pass: `docs/games/passes/breach-p1.md` (P1) · `docs/games/passes/breach-p2.md` (P2) · `docs/games/passes/breach-p3.md` (P3) ·
+`docs/games/passes/breach-p3b.md` (P3b).
 
 ## THE LOOK (the owner's approved mock-up, FINISHED — not redesigned)
 The reference is the owner's mock-up (`Downloads\grok\breach\BREACH-mockup-2.png`, shipped as `assets/breach/mock.webp` for the lab's
@@ -40,6 +43,11 @@ finished it:
   a thin line of its blaze on every cut edge and a breath of it on the faces that lean up-left (the bolt's ridge, a brow, the
   teeth) — the same rule for all six, so none reads as a sticker. The light spills onto its collar, the plate and the sides of the
   neighbours that FACE it; a neighbour never looks lit.
+- **P3b — THE KEYS (the owner, Dec 18 10:05 pm):** AT REST the six symbols are clearly six COLOURS at 390 pt — yellow · green · orange ·
+  bone · cyan · purple (seeing them helps memorise the code) — with a faint glow of its colour on each glass; the key bodies stay dark
+  metal. LIT = FULL brightness, the most vivid version of the colour (still the solid block + the black symbol, its fall-off kept: no
+  flat white, nothing clipped), its light on its collar, the metal round it, the neighbours' glass edges — and the tube catches a faint
+  tint of it. A lit key is always unmistakably brighter than a dark one. How: "P3b's RE-RENDER" below.
 - **THE OWNER'S FIX — THE ETCHED SIGNS:** the six signs beside the monitor (triangle · SUN · chevrons / ring · hourglass · eye) were
   shrunk and centred on their flat strip of metal (`br_common.STRIP_X ± STRIP_R`): ~0.19 units clear of the monitor block AND of the
   body's edge. `br_maps.py` measures every one as it draws it and refuses to finish if one leaves its strip.
@@ -63,16 +71,16 @@ committed.
 | `br_maps.py` | Python | draws the maps: the etched signs (CHECKED), the stencil paint, the grime + drips, the crack, the wall's carving (a height), the monitor's picture + the EMPTY monitor |
 | `br_sym.py` | Python | the six symbols as HEIGHT FIELDS (the mock-up's shapes, cut through, fitted into `SYM_FIT`) + a check sheet |
 | `br_scene.py` | Blender | THE SCENE: `-- <off \| lit0…lit5 \| empty \| all> <pct> <samples> <out.png> [border=…] [blend=…]` |
-| `br_post.py` | Python | THE LENS: joins a windowed render into the all-off frame, then the glow, the dark corners, the grain (one seed) |
-| `br_render.py` | Python | THE EIGHT FRAMES: the whole frame all off, then each lit key + the empty monitor rendered only in its own window |
-| `br_pack.py` | Python | THE PACK: `assets/breach/*.webp` + `js/games/breach/frames.js` (+ `shots=` the owner's full-size copies and sheets) |
+| `br_post.py` | Python | THE LENS: joins a windowed render into the all-off frame, THE GRADE (P3b: the keys' colour put back), then the glow, the dark corners, the grain (one seed) |
+| `br_render.py` | Python | THE FRAMES: the whole frame all off, then each lit key + the empty monitor + (P3b) THE ROOM's states — signs · cables · eye1…5 — each only in its own window |
+| `br_pack.py` | Python | THE PACK: `assets/breach/*.webp` + `js/games/breach/frames.js` (+ `shots=` the owner's full-size copies and sheets); P3b: the room's LIGHT layers + the shade |
 | `br_view.py` · `br_draft.sh` | Python · bash | a small draft beside the mock-up (the refine passes' eyes) |
 
 ```
 cd scripts/breach-render
 python br_maps.py && python br_sym.py                       # the maps + the six heights
 bash br_draft.sh d1 off 33 48                               # a draft in ~15 s (33 % size) -> out/d1
-python br_render.py final pct=100 spp=512 blend=1           # the eight frames at full size -> out/final
+python br_render.py final pct=100 spp=512 blend=1           # the fifteen frames at full size -> out/final (~55 min)
 python br_pack.py final shots=C:/Users/benja/Downloads/NEON/breach-shots/p1    # -> assets/breach + frames.js + the owner's copies
 node scripts/build-file-hashes.mjs                          # (from the repo's root — THE CARRY)
 ```
@@ -105,6 +113,36 @@ node scripts/build-file-hashes.mjs                          # (from the repo's r
   right-hand rust is yellower + a faint warm lamp from the low right lights the METAL only — orange-brown, never dark crimson) · the
   EMPTY plate keeps the tube's glow on the bezel (the game's screen is always on). The mock-up is no longer shipped (the flip is gone).
 
+- **P3b's RE-RENDER (the owner's keys + the two fixes + THE ROOM's layers — every frame again, same camera + seed, the fit unchanged):**
+  - **AT REST** (`br_scene.py`): `REST` 2.3 — every dark lamp again by ONE factor (over P2's `DARK_UP`: they stay level) · `REST_SAT` 0.8 —
+    the stone takes more of its key's colour · `GLOW` — the dark backing glows faintly in its colour (4–6 % of its own blaze, brightest
+    behind the symbol) · Saturn's rest lamp + stone are cyan (`DIMCOL`: it read sky blue).
+  - **LIT**: `LIT_UP` 1.25 (every blaze) · `SPILL_UP` 2.2 (its light on the metal) · `GLASS_SPILL` (the neighbours' glass blocks catch it on
+    their ground sides + edges — never their symbol or backing).
+  - **THE GRADE** (`br_post.py#grade`, before the lens): AgX pales a bright saturated light on its way to white — a stronger lamp alone
+    gave a PALER key (the first drafts). The colour is put back on the finished pixels, inside each key only: a pixel keeps its hue and
+    its brightest channel (its light + fall-off: the depth; nothing can clip), only its saturation rises — S' = 1 − (1 − S)^g. The SAME
+    rest grade (`REST_G` 1.45) on every dark key in EVERY frame (a light layer holds its neighbours dark: they match the master to the
+    pixel); the lit grade (`LIT_G`: 2.1 · 1.9 · 2.0 · 1.12 · 2.2 · 2.2 — the skull's bone white stays bone) on the lit key + its collar.
+  - **THE SKULL's SOCKET RIMS** (`PANE_UNDER` 4): a pane and its carving are two meshes — a quad that straddled the cut belonged to
+    neither, so a one-cell ring of the bare blaze ran round every hole (the white line that looked DRAWN ON). Every pane now reaches
+    four cells under its carving's rounded edge (all six keys: the alien's eyes + the B's counters had the same hairline).
+  - **NO RED SMEARS UNDER THE MONITOR** (`br_maps.py` → `grime-norust.png`): rust followed the drips under the monitor block and
+    patched the strip in its shadow — under the magenta lamp it read as dark red smears. That strip keeps its dirt; rust never forms there.
+  - **THE ROOM's STATES** (`br_common.ROOM`): `signs` (the etch map burns in the tube's green, a small pool of it on the metal round each
+    sign) · `cables` (a thin VEIN of the same green along the side of each black cable that faces us, in lengths that fade in and out —
+    a whole glowing cable read as a neon noodle) · `eye1…5` (THE CARVED EYE OPENS in the wall itself: the lower lid drops, the upper
+    lifts `EYE_UP` 55 % — hooded: the frame's top is just above — on a wet dark eye whose amber iris + black slit look DOWN at the
+    player (`EYE_LOOK`); the key lamp is a disc now, mirrored in it as a round catch-light).
+  - **THE LIGHT LAYERS** (`br_pack.py#light`): a sign / cable layer holds only what its light ADDS — each pixel's colour with the LEAST
+    alpha that gives the lit frame back over the dark one (over a lit key's spill it adds its light and paints nothing dark back). The
+    cables' two SIDES ship at half size (they stand in the dark at the picture's edge); the eye's five frames are whole pictures of ONE
+    box (they cross-fade) + `eye-glow.webp`, the light layer of the open eye; `dim.webp` (THE LIGHTS FAILING's shade) is only an alpha,
+    an eighth of the size — its holes reach 0.19 units onto each key's collar (its soft edge dies out on the collar, never on the glass).
+  - **THE WINDOWS** (`br_render.py#window`): a state is rendered only inside its window and joined into the all-off frame with a feather
+    ~0.9 units deep — so a window must stand that far clear of what changes in it (the review: the eye's + the signs' first windows
+    did not), and a window side that IS the frame's edge is not feathered (`br_post.py#join`).
+
 ### THE SCANS (all CC0 — no credit is required; listed so the next pass can fetch them again)
 | scan | from | used for |
 | --- | --- | --- |
@@ -130,15 +168,18 @@ js/games/breach/tones.js                                 THE TONES + K1 (Web Aud
 js/games/breach/sfx.js  sfx-set.js                       THE SOUND SET's player (the beds, the moments) · its manifest (GENERATED by scripts/build-breach-sounds.py)
 js/games/breach/win.js  files.js                         THE FILE (the win, full screen) · THE FILE's ONE function (P4 points it at the server)
 js/games/breach/days.js  credits.js                      THE NEXT BREACH (the countdown — js/core/week.js's day line) · the credits a licence asks to be shown
+js/games/breach/room.js                                  THE ROOM WAKES UP (P3b: the stages by layer — pure — + the room's layers, dust, sparks: classes only)
 js/games/breach/lab.js  panel.js                         the lab page (the frames, ONE KEY LIT AT A TIME, the loop, the touch, the endings, THE LOCKED SCREEN) · THE TUNING PANEL + THE RUN LOG
 js/games/breach/fit.js  frames.js                        THE FIT (pure) · the frames' manifest (GENERATED by br_pack.py)
 assets/breach/off.webp  lit-0…5.webp  empty.webp          the master (all dark) · a light layer a key · the empty monitor plate (the screen is drawn on it)
+assets/breach/sign-*.webp (7)  cable-*.webp (4)  eye-1…5.webp  eye-glow.webp  dim.webp   THE ROOM (P3b): the etched signs lit · the cables' glow · the carved eye opening + its own light · the lights failing's shade
 assets/breach/file-1…6.webp  sound/*.mp3                  THE FILES (the win's six photos — neutral, no metadata) · THE SOUND SET (ten mono MP3s)
 scripts/breach-render/                                   THE RENDER RIG (above)
 scripts/build-breach-files.py  build-breach-sounds.py    the photos (web-sized, file 3 cropped tight) · the sound set (levelled into ONE MIX, the phone check)
 scripts/breach-sim.mjs                                   THE BOT SIM: whole runs, each replayed to the same end
 tests/breach-engine.test.mjs  breach-lab.test.mjs  breach-sound.test.mjs   the engine · the lab as source (+ THE PUBLIC REPO RULE) · the sound set + THE MIX
-tests/integration/breach-lab.mjs  breach-sound.mjs       the lab in a real browser (FAST · GAME · ENDINGS · PERF · SIZES · SHOTS · VIDEO) · the tones + K1 rendered offline vs the owner's clips
+tests/breach-room.test.mjs                               P3b: the loss + the locked layouts at 390 / 402 / 430, the countdown, CLOSE FILE, THE ROOM's stages + its fairness, the rig's P3b numbers
+tests/integration/breach-lab.mjs  breach-sound.mjs       the lab in a real browser (FAST · GAME · ENDINGS · ROOM · PERF · SIZES · SHOTS · VIDEO · KEYS) · the tones + K1 rendered offline vs the owner's clips
 ```
 - `off.webp` is the WHOLE master (2080 × 2816). A `lit-N.webp` is only the part of the frame key N's light changes (its box in
   `frames.js`), with an alpha that fades out at its edge: the page lays it over the master. **A light layer also holds its neighbours'
@@ -177,7 +218,8 @@ never re-told (an event earlier than the run's latest time is ignored — but TH
 
 ## THE SCREEN (`screen.js` + `status.js` + `font.js`)
 The tube's text drawn LIVE on a canvas over the empty plate, inside the glass (`screen.js#SCREEN`, master px): P1's mint green in a
-5 × 7 DOT FONT made in code (no font file), a phosphor glow, scanlines. Redrawn ONLY when what it says changes (never every frame); a
+5 × 7 DOT FONT made in code (no font file), a phosphor glow (P3b: blurred at HALF size and laid back under the crisp dots — a blur
+costs its area, and the full-size one dropped frames between rounds on a slow phone), scanlines. Redrawn ONLY when what it says changes (never every frame); a
 little flicker always (the canvas's OPACITY, css `br-hum`); THE CLOCK's warning = a hard flicker (`br-warn`) + the status line stutters.
 - `SYSTEM LOCKED / > TOUCH TO BEGIN_` before a run · THE BOOT (a line opens across the glass into static, six steps over `bootMs`) ·
   `BREACHING / LAYER 07` · the bar (this round only; slams full in the breath) · one status line. **YOUR TURN**: while the line types and
@@ -188,8 +230,11 @@ little flicker always (the canvas's OPACITY, css `br-hum`); THE CLOCK's warning 
   K1's pace (a letter 40 ms, a space 60), RIGHT-ALIGNED in time so it ends 300 ms before the phase does (the "verified", then the beat):
   a short line waits behind a blinking cursor, a long one types faster to fit. From LAYER 7 a few letters glitch while it types; from
   LAYER 10 one or two letters STAY corrupted (static).
-- **THE LOSS** (a wrong key, the clock, a second leave): big red `ACCESS DENIED`, TORN for a moment (its letters broken + shifted) →
-  `LOCKED OUT` → `LAYER 07 · 48 POINTS` → `NEXT BREACH 05:29:58` (`lab.js#LOSS`: 2.6 · 3.3 · 4.0 s), then THE LOCKED SCREEN.
+- **THE LOSS IN TWO STAGES** (P3b — the owner, Dec 19: one idea a screen; a wrong key, the clock, a second leave): **(1)** red
+  `ACCESS DENIED` FILLS the glass (two rows, six letters across 90 % of it) and FLASHES three times — on 0.42 s · dark 0.18 · on 0.4 ·
+  dark 0.18 · on 1.1 s, torn for its first 0.13 s each time (`lab.js#LOSS.on`; access-denied at once, power-down 0.6 s in) — then the
+  glass goes dark for a breath; **(2)** at 2.65 s THE LOCKED SCREEN (below). The two are never on the glass together. Reduced motion:
+  ACCESS DENIED stays on, untorn.
 - **THE WIN**: green `ACCESS GRANTED` (the bar full) for 1.9 s, then THE FILE (below).
 
 ## THE WRONG KEY (the owner: clearly RED + the machine shakes — never colour alone)
@@ -203,9 +248,16 @@ flashing — the red stays. A clock lock-out / a second leave shakes too (no key
 ## THE LOCKED SCREEN (P3 builds it; P4's ticket opens it — the owner, Dec 18 9:20 pm)
 ONE state, rendered ONLY from a SAVED result — `{ end, layer, points, at, file? }` (the lab: localStorage `breach-lab-done`, READ BACK
 before it is drawn; P4: the server's) — never from the live run, so a refresh, a rejoin or another device shows the same screen.
-- **THE LOSS**: ACCESS DENIED · LOCKED OUT · LAYER NN · NN POINTS · NEXT BREACH + the live countdown, on the glass.
-- **THE WIN**: the file kept ON THE GLASS — the picture (left), the coordinates (a tap copies them: COPIED on the glass), FILE n / 6,
-  100 POINTS, NEXT BREACH + the countdown; a tap on the picture opens the file full screen again (the final picture, no typing).
+- **THE LOSS — three tiers only** (P3b): `LOCKED OUT` (medium) · `LAYER NN · NN POINTS` (one smaller line) · **THE COUNTDOWN, the
+  biggest thing on the glass** under a tiny `NEXT BREACH` (`screen.js#countLayout`: eight characters across 88 % of the glass — 31–35 css
+  px tall digits at 390 / 402 / 430). It is always `HH:MM:SS` with the days counted as hours (`days.js#countdownClock`: BREACH's days are
+  never more than 48 h apart — `47:12:33`, never a `2D` that would shrink the clock). Past the daily reset: the two lines alone.
+- **THE WIN** (P3b): the picture ACROSS the glass (its middle band, cut to the tube's own rounded shape — about half the glass; the whole
+  picture is one tap away), ONE line under it — the coordinates (a tap copies them: COPIED in the line's place) — `FILE n / 6` on a dark
+  plate in the picture's corner, then the same countdown. **THE COUNTDOWN WINS** (`screen.js#fileLayout` + `COORD_MIN` 1.6 css px a dot —
+  the status line's own size): where one line of coordinates could not be read (a short phone: 375 × 667) it is left out, the picture
+  takes its room and the coordinates stay one tap away, full screen. A tap on the picture opens the file again (the final picture, no
+  typing). The room of a locked win is lit (every sign, the cables, the eye open); of a loss, quiet — from the saved result alone.
 - **THE KEYS ARE DEAD**: dark; a tap flickers LOCKED on the glass (nothing lights, nothing sounds, nothing runs).
 - **THE SLOT**: the machine moves UP (`.br-zoom` — one transform) to leave a band at the bottom for the standard daily buttons (P4 adds
   them — the same set + look as the other dailies' result card; NO PILLS; gold never a button). The lab marks it faintly.
@@ -218,12 +270,52 @@ own symbols TYPE THEMSELVES (the six keys as dot letters — `font.js#SYM`; K1 b
 (K1) → ENTER (K1's "verified") → the picture LOADS LINE BY LINE from the top (green, grainy, scanlines — the game's own look, made ONCE when
 the file opens: `win.js#greenify`; a bright scan bar at the front; data-load) in corner brackets, the coordinates under it, the cursor still
 blinking, `FILE n / 6` small at the bottom right. NO NAME, NO EXPLANATION, EVER. A tap on the coordinates COPIES them as one line (the
-clipboard, or a hidden field's copy on an old phone; COPIED on the screen). A tap elsewhere once it has loaded → THE LOCKED WIN.
+clipboard, or a hidden field's copy on an old phone; COPIED on the screen). **CLOSE FILE** (P3b — the owner: a way out): once the picture
+has LOADED a small square-cornered `CLOSE FILE` (the terminal's green, 14 px letters, 34 px tall with a 44 px tap area — never a pill,
+never gold) shows under the file; it, or a tap anywhere off the coordinates, goes back to THE LOCKED WIN — the same from the file opened
+again off the locked screen.
 - `win.js#WIN` (ms): the cursor 800 · a symbol 75 · a pause 450 · the scramble 1000 · Enter 450 after · the load 3400 (≈ 7.8 s in all).
 - **THE FILE's ONE FUNCTION** (`files.js#fileFor` → `{ n, of, img, coords }`): P4 points it at the server (`setSource` — the server keeps
   each player's seen list and picks an unseen place at random). Until then the lab cycles FILE 1 … 6 on the phone with STAND-IN
   coordinates in the real format (`00°00'00"N 000°00'00"W`). The photos: `scripts/build-breach-files.py` (≤ 1170 px WebP, quality 76;
   file 3 cropped tight round its subject — a 700 px square of the original; no metadata).
+
+## THE ROOM WAKES UP (P3b — `room.js` + `css/breach-lab.css` `br-rm-`; the owner's stages on 15 layers)
+| LAYER | the stage | what is new (each stage KEEPS the earlier ones) |
+| --- | --- | --- |
+| 1–2 | quiet | — |
+| 3–6 | THE ETCHED SIGNS LIGHT + THE CABLES PULSE | the top pair beside the monitor at 3, the middle pair at 4, the bottom pair at 5, the band under the monitor at 6 (ALL lit long before the end: they never count down the code's length); a thin vein of green light breathes along the cables |
+| 7–9 | SPARKS + DRIFTING DUST | a burst of sparks off a cable plug between rounds (sparks.wav), pale motes drifting through the light, a little dust shaken loose |
+| 10–12 | THE LIGHTS FAIL + THE SCREEN GLITCHES | a brown-out that STAYS (the room 42 % darker); between rounds it flickers hard, the tube's picture jumps and a bright tear rolls down it; two spark bursts |
+| 13–15 | THE CARVED EYE OPENS | once, as LAYER 13 comes (eye-opens): the stone lids part on an amber eye that looks down at the player, and stays open |
+
+- **FAIR — the big moves only BETWEEN rounds:** `room.enter(layer)` is called when a round's LINE begins (the engine's own phase change
+  — never a frame's): a sign coming on, the cables' surge ("light shoots up the cables"), the sparks, the flicker, the glitch, the eye's
+  opening — each over inside the line (≤ 1.4 s). When the code plays (`room.settle()`) every burst class is taken away: only the gentle
+  loops stay — the cables' slow pulse (3.8 s, a glow), the drifting dust, a STEADY shade. Nothing flashes in the playback or the input.
+- **NEVER OVER A KEY OR THE TUBE'S TEXT:** the shade (`dim.webp`) has soft holes over the six keys' glass and the tube (they give their
+  own light: the lights failing never dims them); every mote's whole drift, every falling stream and every spark's whole arc stays off
+  them (checked at 390 / 402 / 430); the lit signs, the cables and the eye lie nowhere near a key.
+- **THE EYE'S SOUND:** eye-opens is 3.4 s long and a round's pause is 1.8 s — so the eye starts to open in the BREATH after LAYER 12's last
+  tap (2.5 s before the first key), and over the 300 ms before the code plays its sound is turned down to a quarter (`sfx.js#moment`'s
+  `duckAt`): quiet by the first key.
+- **RENDERED vs MADE IN CODE:** rendered from the same scene (same camera + seed — "P3b's RE-RENDER"): the signs lit (7 layers), the
+  cables' glow (4), the eye's five frames. Made in code: the sparks (a 152 px flash + five 26 px sparks thrown in arcs), the dust (8
+  soft motes, 14–18 css px at 390 pt), the flicker (the shade's opacity), the glitch (the tube's transform + a tear), THE LIGHTS FAILING
+  itself (a rendered "lamps down" frame at full sharpness would be +23 MB decoded; the shade is 2 KB).
+- **HOW IT STAYS 60 fps:** every motion is OPACITY or TRANSFORM on its own layer (a CSS animation: the compositor's — `room.js` has no
+  frame loop, no timer, no layout read); every picture is fetched, decoded AND drawn once, unseen, before the stage answers (THE
+  WARM-UP) — no image is decoded in play. **THE QUALITY STEP** (`lab.js#watch`): a phone that still can not hold the frame in play (45 of
+  180 frames over 24 ms) drops the particles + stops the pulse (`[data-q=low]`), once; the stages themselves stay.
+- **REDUCED MOTION:** no flicker, no glitch, no shake, no particle; the cables stand still; each stage comes as a calm fade.
+- **THE ENDINGS:** a loss — the power goes down: the room goes quiet · ACCESS GRANTED — every sign + every cable at full, the lights
+  back, the eye open. A reload mid-run puts the room back as it stood, silently (the eye never opens — or sounds — twice in a run).
+- **ONE KEY LIT AT A TIME stays true:** the room's layers sit OVER a lit key's own layer (a lit key's layer holds the band + the strips
+  dark: under it a lit sign would blink off) and are LIGHT layers (`br_pack.py#light`): over a lit key's spill they add their light.
+- **THE PAINT's ORDER** (`room.js`, bottom to top): the eye's five frames (whole pictures of their box) · the shade · the signs · the
+  cables · `eye-glow.webp` (what the open eye ADDS — its iris, its amber on the stone: the lights failing never dim the eye's own
+  light) · the dust · the sparks. The three spark plugs are the cable plugs on TOP of the machine (`br_common.SPARKS`): a spark's whole
+  arc (84 px on a phone) stays clear of the tube under them and whole on the screen.
 
 ## THE SOUND (polish, never a dependency — the game is the same muted, locked or with no Web Audio)
 - **THE KEY TONES** (`tones.js#keyVoice` — OPTION B, the owner's pick; his spec TONES-B + its reference clip): A HUNGARIAN MINOR — skull
@@ -253,19 +345,20 @@ clipboard, or a hidden field's copy on an old phone; COPIED on the screen). A ta
   the beds loop seamlessly: each padded with its own wrap, so any window one loop long inside it is seamless whatever a decoder adds.
 - **WHERE THEY PLAY**: crt-on at a run's start · layer-clear on every cleared layer · K1 with every status line · access-denied + (0.6 s
   later) power-down on a loss · access-granted, K1 (the symbols, the scramble), its "verified" at the Enter + data-load as the picture
-  loads on the win · sparks + eye-opens WIRED for P3b's room (`sfx.moment('sparks')`, `sfx.moment('eye-opens')`).
+  loads on the win · **sparks** with a burst of sparks (between rounds, from LAYER 07) · **eye-opens** once, as the carved eye opens
+  for LAYER 13 (turned down where the code plays) — THE ROOM WAKES UP above.
 - **THE GATE** (`tones.js`): `isUnlocked()` = the context's resume() has resolved since the page was last hidden — never the context's
   state; the ONE wire to the speakers is the master's (a safety limiter before it). Made + resumed INSIDE the first touch (iOS). A hidden
   page stops the beds; the next touch starts them where the run is. Every loop is a bed of the site's hub too (`globalThis.__nsAudioBeds` —
   inside the site P4's cartridge gets the city's leave cut). The lab keeps its own (no `/api/log`).
 
 ## THE LAB (`/breach-lab` — `breach-lab.html` + `js/games/breach/lab.js` + `panel.js`)
-OPEN, unlisted (noindex nofollow, linked from nowhere), ZERO SERVER CALLS (its own fifteen modules + `js/core/week.js`: no Firebase, no
+OPEN, unlisted (noindex nofollow, linked from nowhere), ZERO SERVER CALLS (its own sixteen modules + `js/core/week.js`: no Firebase, no
 `/api`; the only fetch = its own sound files); in THE PAGES LOAD list (`kit/page-loads.mjs`). Full screen on an upright phone, edge to
 edge. **The game:** a touch starts a run (and unlocks the sound + the room hum); the boot, the line, the code plays; you tap it back; the
 endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's own: the daily has none) = a new code.
-- **PRELOADED + WARMED:** the master, the empty plate, all six light layers + the six sinks are fetched AND decoded before the stage
-  answers, then THE WARM-UP draws every layer once, unseen (0.4 % under the wait line) — Chrome decodes an image AGAIN the first time
+- **PRELOADED + WARMED:** the master, the empty plate, all six light layers + the six sinks + (P3b) the room's eighteen pictures are
+  fetched AND decoded before the stage answers, then THE WARM-UP draws every layer once, unseen (0.4 % under the wait line) — Chrome decodes an image AGAIN the first time
   its layer is drawn; after the warm-up no image is decoded during play (the PERF check's trace). THE FILES load only at a win.
 - **ONE KEY LIT AT A TIME** (the owner's half-lit keys, fixed at the cause — `lab.js#light`): a light layer holds its neighbours DARK,
   so a new key CUTS every other layer at once — the one lit before it and one still fading out after its lift (`.is-cut`: no fade) —
@@ -274,6 +367,8 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
 - **A TAP** acts on its PRESS (pointer events, never click), timed by the TOUCH's own time (`e.timeStamp` — never a frame's), handled
   at once: the run is told the touch's time FIRST, then `judgedAt` (a tap in the line / the playback / the breath does nothing — THE
   GRACE aside), the engine's tap, the key lit + sunk + its tone, all in the touch's own task. A pressed key stays lit at least 0.17 s.
+- **THE SCREEN CATCHES A FAINT TINT** (P3b): one soft wash a key over the tube's glass, UNDER its text (`lab.js#tint` — its colour,
+  strongest on its own side of the glass's lower edge, cut to the glass's shape), on and off with its key's light.
 - **THE SINK** (no new render): a pressed key's lit layer again, clipped to its glass, pushed a little in (down 0.55 %, 97.2 %) with a
   shade at the top edge (`.br-sink`) — the glass sinks into its collar. The wrong key's red lives on it.
 - **THE PLAYBACK** is the frame loop's (`requestAnimationFrame` → `engine.advance` + `litAt`): the key on screen + its tone. What a step
@@ -285,7 +380,8 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   (the ONE length) · TAP CLOCK (the warning scales with it) · each speed's lit / dark ms · THE OWNER'S NUMBERS · SOUND ON / OFF · **THE
   ENDINGS: WIN NOW** (the whole win from ACCESS GRANTED — never logged) · **SHOW LOCKED (LOSS)** · **SHOW LOCKED (WIN)** · **NEXT FILE**
   (FILE 1 … 6) · THE RUN LOG (localStorage `breach-lab-log`, the last 200: date · layer · taps · points · how it ended · its settings; COPY
-  = one line each for the owner's chat) · THE CREDITS (`credits.js` — the photos' + the sounds' lines on the served page; a *.md never
+  = one line each for the owner's chat) · **THE ROOM · JUMP TO LAYER 01 … 15** (P3b: that layer's line begins at once — its room stage
+  with it; a practice run, never logged — the owner sees each stage without playing there) · THE CREDITS (`credits.js` — the photos' + the sounds' lines on the served page; a *.md never
   deploys; P4 adds them to ☰ CREDITS). Changes play from the NEXT code (kept in localStorage `breach-lab-cfg`).
 - `?seed=N` = a fixed code (the checks) · `?keys` = the picture only (P1's: a key lights while held — no game).
 - **THE FIT** (`fit.js#fitOf`, pure — held by the test at five sizes): the machine's box (9.93 × 19.2 units) is always shown whole —
@@ -293,8 +389,9 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   room fills the sides). On desktop the machine stands whole in the middle and the master fades into the dark beside it. THE LOCKED
   SCREEN = the same fit for the window less THE SLOT (76 px).
 - **THE PER-GAME BUDGET** (`tests/integration/game-budget.json` → `breach`; no cartridge yet, so the lines are the would-be cartridge's
-  graph — engine · status · screen · font · tones · sfx · sfx-set · win · files · days · fit · frames + core/week.js: 15 / 85 KB — the
-  machine's pictures `assetsKb`, THE FILES `filesKb` 1100, THE SOUND SET `soundKb` 870, `decodedMb`): held by `tests/breach-lab.test.mjs`.
+  graph — engine · status · screen · font · tones · sfx · sfx-set · win · files · days · fit · frames · room + core/week.js: 15 / 96 KB
+  (P3b: 14 modules — a named raise for room.js + the new screens) — the machine's + the room's pictures `assetsKb`, THE FILES `filesKb`
+  1100, THE SOUND SET `soundKb` 870, `decodedMb`): held by `tests/breach-lab.test.mjs`.
 
 ## THE PROOFS
 - `node --test tests/breach-engine.test.mjs` (in the unit suite): the config (THE LENGTH as one number), the engine PURE, the code (never
@@ -306,6 +403,11 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   THE TYPING, no TAPS on the screen, the tones' scale + patch, the frames against their manifest, THE FIT at five sizes, the sheet (opacity
   + transform only, ONE static filter, NO PILLS, 44 px, 16 px inputs, reduced motion), P2's picture fixes + THE OWNER'S FIX as the rig's
   numbers, THE PER-GAME BUDGET, THE PUBLIC REPO RULE (coordinates, the places' hashed words, the photos' chunks) + RAW ART OFF GIT.
+- `node --test tests/breach-room.test.mjs` (P3b): THE LOSS IN TWO STAGES as source, THE COUNTDOWN on a fixed clock (always eight
+  characters, the biggest tier at 390 / 402 / 430), THE LOCKED WIN's layout (the picture's share of the glass, the line's size, THE
+  COUNTDOWN WINS at 375 × 667), CLOSE FILE, THE ROOM's stages (each keeps the earlier; every sign lit by LAYER 06), FAIR (every burst
+  animation needs a between-rounds class and runs once; only four loops in play), the dust's + the sparks' size and their paths off the
+  keys + the tube, reduced motion, THE QUALITY STEP, the room's pictures against their manifest, the rig's P3b numbers, the tint.
 - `node --test tests/breach-sound.test.mjs`: the set = the owner's picks (typing dropped), web-sized mono MP3s, THE MIX + the phone
   check, the player's rules, the credits.
 - `node scripts/breach-sim.mjs 3000` — the bots (above).
@@ -316,7 +418,11 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   own task, LAYER after LAYER to 12, the clock's warning + LOCKED OUT → THE LOCKED SCREEN (no taps), a wrong key = red + the shake + the
   LOCKED flicker, ONE RETURN by reload + by a hidden page, THE TUNING PANEL → a 3-layer code GRANTED → THE FILE, THE RUN LOG; `--win` =
   the whole 150-tap code) · ENDINGS (THE GRACE in the page, SHOW LOCKED (LOSS) + its slot + dead keys, the FILE picker + SHOW LOCKED (WIN)
-  + its copy, the file again + back, WIN NOW step by step + the copy) · PERF (390 × 844 @3x, the CPU slowed 4 ×: 60 fps, a Chrome trace
-  with NO Layout and NO image decode during play) · SIZES (the five sizes: the machine whole, the screen on the glass, TUNE never
-  touching a key) + the request list (its own files) · SHOTS (the owner's pictures at 390 / 402 / 430, never a check) · VIDEO.
+  + its copy, the file again + CLOSE FILE + a tap anywhere, WIN NOW step by step + the copy) · ROOM (P3b: every stage by the LAYER jump
+  — what is lit, the burst on only between rounds and gone when the code plays, the brown-out steady — the eye opening ONCE, the shade's
+  holes read from its pixels, every mote / stream / spark path off the keys + the tube at 390 / 402 / 430, real play 02 → 03, a loss
+  + ACCESS GRANTED, TUNE's LAYER buttons, reduced motion) · PERF (390 × 844 @3x, the CPU slowed 4 ×: 60 fps, a Chrome trace
+  with NO Layout and NO image decode during play — through LAYERS 01–04 AND at THE DEEPEST STAGE, LAYER 14 → 15) · SIZES (the five sizes: the machine whole, the screen on the glass, TUNE never
+  touching a key) + the request list (its own files) · SHOTS (the owner's pictures at 390 / 402 / 430, never a check) · VIDEO (a run
+  through the stages by the LAYER jump) · KEYS (`--tag before|after`: every key dark + each lit).
 - THE PAGES LOAD: `MSYS_NO_PATHCONV=1 node tests/integration/kit/page-loads.mjs "<chromium>" --base … --only /breach-lab` (Chromium + WebKit).

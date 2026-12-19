@@ -155,7 +155,7 @@
 .br-rm-fall { top: 0; width: 1.5%; height: 7%; opacity: 0; transform: translate3d(0, 0, 0); will-change: transform, opacity; background: linear-gradient(180deg, rgba(236, 226, 200, 0), rgba(236, 226, 200, 0.75) 62%, rgba(236, 226, 200, 0)); }
 .br-rm.is-dust.is-between .br-rm-fall { animation: br-rm-fall 1.1s ease-in 1 backwards; }
 @keyframes br-rm-fall { 0% { transform: translate3d(0, -40px, 0); opacity: 0; } 16% { transform: translate3d(0, -20px, 0); opacity: 0.8; } 100% { transform: translate3d(0, 85px, 0); opacity: 0; } }
-/* SPARKS off a cable plug (between rounds): a hard flash of warm light + seven sparks thrown out in arcs. Big on purpose: read at 390 pt.
+/* SPARKS off a cable plug (between rounds): a hard flash of warm light + five sparks thrown out in arcs. Big on purpose: read at 390 pt.
    (Every piece that MOVES stands on its own layer with a transform from the start: an animation that brought an element its FIRST
    transform cost a Layout at each line from LAYER 07 — the PERF check's trace) */
 .br-rm-spk { width: 0; height: 0; }
@@ -167,8 +167,6 @@
 .br-rm-spk.is-go .is-p3 { animation: br-rm-sp3 0.58s cubic-bezier(0.2, 0.7, 0.5, 1) 0.02s 1 backwards; }
 .br-rm-spk.is-go .is-p4 { animation: br-rm-sp4 0.74s cubic-bezier(0.2, 0.7, 0.5, 1) 0.06s 1 backwards; }
 .br-rm-spk.is-go .is-p5 { animation: br-rm-sp5 0.6s cubic-bezier(0.2, 0.7, 0.5, 1) 0.19s 1 backwards; }
-.br-rm-spk.is-go .is-p6 { animation: br-rm-sp6 0.66s cubic-bezier(0.2, 0.7, 0.5, 1) 0.21s 1 backwards; }
-.br-rm-spk.is-go .is-p7 { animation: br-rm-sp7 0.62s cubic-bezier(0.2, 0.7, 0.5, 1) 0.24s 1 backwards; }
 .br-rm-spk.is-go.is-late .br-rm-flash { animation-delay: 0.62s; }
 .br-rm-spk.is-go.is-late .br-rm-sp { animation-delay: 0.66s; }
 @keyframes br-rm-flash { 0% { opacity: 1; } 14% { opacity: 0.12; } 25% { opacity: 0.92; } 41% { opacity: 0; } 55% { opacity: 0.6; } 70% { opacity: 0; } 100% { opacity: 0; } }
@@ -177,8 +175,6 @@
 @keyframes br-rm-sp3 { 0% { transform: translate3d(0, 0, 0); opacity: 1; } 34% { transform: translate3d(-9px, -37px, 0); opacity: 1; } 68% { transform: translate3d(-15px, -41px, 0); opacity: 0.9; } 100% { transform: translate3d(-19px, -12px, 0); opacity: 0; } }
 @keyframes br-rm-sp4 { 0% { transform: translate3d(0, 0, 0); opacity: 1; } 34% { transform: translate3d(37px, -9px, 0); opacity: 1; } 68% { transform: translate3d(60px, 6px, 0); opacity: 0.9; } 100% { transform: translate3d(71px, 41px, 0); opacity: 0; } }
 @keyframes br-rm-sp5 { 0% { transform: translate3d(0, 0, 0); opacity: 1; } 34% { transform: translate3d(-36px, -5px, 0); opacity: 1; } 68% { transform: translate3d(-58px, 12px, 0); opacity: 0.9; } 100% { transform: translate3d(-66px, 44px, 0); opacity: 0; } }
-@keyframes br-rm-sp6 { 0% { transform: translate3d(0, 0, 0); opacity: 1; } 34% { transform: translate3d(13px, -40px, 0); opacity: 1; } 68% { transform: translate3d(22px, -49px, 0); opacity: 0.9; } 100% { transform: translate3d(29px, -18px, 0); opacity: 0; } }
-@keyframes br-rm-sp7 { 0% { transform: translate3d(0, 0, 0); opacity: 1; } 34% { transform: translate3d(-19px, -17px, 0); opacity: 1; } 68% { transform: translate3d(-31px, -3px, 0); opacity: 0.9; } 100% { transform: translate3d(-36px, 36px, 0); opacity: 0; } }
 /* A WEAK PHONE (lab.js: too many slow frames in play): the particles go, the pulse stands still — the stages themselves stay */
 .br-stage[data-q="low"] .br-rm.is-dust .br-rm-mote.br-rm-mote, .br-stage[data-q="low"] .br-rm.is-dust.is-between .br-rm-fall, .br-stage[data-q="low"] .br-rm-spk.is-go i.br-rm-flash, .br-stage[data-q="low"] .br-rm-spk.is-go i.br-rm-sp { animation: none; opacity: 0; }
 .br-stage[data-q="low"] .br-rm.is-cables .br-rm-cable, .br-stage[data-q="low"] .br-rm.is-cables.is-between .br-rm-cable { animation: none; }

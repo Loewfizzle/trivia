@@ -36,10 +36,10 @@ export function countLayout(W, H, n = 8) {
  *  picture's box, the coordinates' line (null = left out: the countdown wins), the countdown. PURE: the screen draws with it, the page
  *  lays the copy area over the line with it */
 export function fileLayout(W, H, dot, coordsLen, hasCount) {
-  const C = hasCount ? countLayout(W, H) : null, foot = C ? C.yt - H * 0.034 : H * 0.90;
+  const C = hasCount ? countLayout(W, H) : null, foot = C ? C.yt - H * 0.052 : H * 0.90;
   const px = Math.min(W * 0.96 / widthOf(coordsLen, 1), W * 0.88 / widthOf(8, 1) * 0.42), show = px * dot >= COORD_MIN;
   const line = show ? { p: px, x: (W - widthOf(coordsLen, px)) / 2, y: foot - GLYPH_H * px, w: widthOf(coordsLen, px), h: GLYPH_H * px } : null;
-  const top = H * 0.022, bottom = (line ? line.y - H * 0.034 : foot);
+  const top = H * 0.022, bottom = (line ? line.y - H * 0.026 : foot);
   return { photo: { x: W * 0.025, y: top, w: W * 0.95, h: bottom - top }, line, count: C };
 }
 /** the tube's glass as a path (the picture is cut to it: the glass's corners are round) — a superellipse, the rig's own (br_scene.py#sup) */
@@ -52,11 +52,15 @@ function glassPath(c, W, H) {
 
 export function createScreen(canvas) {
   const ctx = canvas.getContext('2d'), buf = document.createElement('canvas'), b = buf.getContext('2d');
+  // THE GLOW AT HALF SIZE (P3b — the PERF check's A / B at the deepest stage: a blur costs its AREA, and the full-size one was the
+  // frames dropped between rounds on a slow phone — each typed or glitched letter redraws the glass): the dots are blurred on a canvas
+  // half as wide + half as tall, laid back under the crisp dots at full size
+  const half = document.createElement('canvas'), hx = half.getContext('2d');
   let W = 0, H = 0, K = 1, last = '';
   function size(cssW, cssH, dpr) {
     const k = Math.min(dpr || 1, 2);                   // (2x is sharp for chunky dot letters; the glow's cost grows with the area)
     W = Math.max(2, Math.round(cssW * k)); H = Math.max(2, Math.round(cssH * k)); K = k;
-    canvas.width = W; canvas.height = H; buf.width = W; buf.height = H; last = '';
+    canvas.width = W; canvas.height = H; buf.width = W; buf.height = H; half.width = Math.ceil(W / 2); half.height = Math.ceil(H / 2); last = '';
   }
   /** one line of dot letters; `alt(i)` may give a CORRUPTED letter's dots instead */
   function text(str, x, y, p, alt) {
@@ -143,8 +147,9 @@ export function createScreen(canvas) {
       glow = p1 * 1.1;
     }
     // the phosphor: the dots drawn once with a glow round them, once more on top crisp; then the scanlines across what is lit
+    hx.clearRect(0, 0, half.width, half.height); hx.save(); hx.shadowColor = tone.glow; hx.shadowBlur = glow / 2; hx.drawImage(buf, 0, 0, half.width, half.height); hx.restore();
     ctx.clearRect(0, 0, W, H);
-    ctx.save(); ctx.shadowColor = tone.glow; ctx.shadowBlur = glow; ctx.globalAlpha = 0.9; ctx.drawImage(buf, 0, 0); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(half, 0, 0, W, H); ctx.restore();
     ctx.drawImage(buf, 0, 0);
     ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(0, 12, 4, 0.30)';
     const step = Math.max(3, Math.round(H / 150));

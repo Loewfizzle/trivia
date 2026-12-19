@@ -138,7 +138,7 @@ test('FAIR: the room\'s BIG moves run only BETWEEN rounds (the LINE phase) — i
   // the sheet: every burst needs .is-between / .is-go / .is-glitch — classes settle() takes away
   for (const [sel, anim] of [['.br-rm.is-cables.is-between .br-rm-cable', 'br-rm-surge'], ['.br-rm.is-dim.is-between .br-rm-dim', 'br-rm-fail'], ['.br-rm.is-dust.is-between .br-rm-fall', 'br-rm-fall'], ['.br-rm-spk.is-go .br-rm-flash', 'br-rm-flash'], ['.br-tube.is-glitch', 'br-rm-glitch'], ['.br-tube.is-glitch .br-rm-tear', 'br-rm-tear']])
     assert.ok(sheet.includes(`${sel} { animation: ${anim} `), `${anim} only with ${sel}`);
-  for (const a of ['br-rm-surge', 'br-rm-fail', 'br-rm-fall', 'br-rm-flash', 'br-rm-glitch', 'br-rm-tear', 'br-rm-sp1', 'br-rm-sp7']) {
+  for (const a of ['br-rm-surge', 'br-rm-fail', 'br-rm-fall', 'br-rm-flash', 'br-rm-glitch', 'br-rm-tear', 'br-rm-sp1', 'br-rm-sp5']) {
     const uses = [...sheet.matchAll(new RegExp(`([^{}]+)\\{[^}]*animation: ${a} [^}]*\\}`, 'g'))].map(m => m[1].trim());
     assert.ok(uses.length >= 1 && uses.every(u => /\.is-between|\.is-go|\.is-glitch/.test(u)), `${a}: never without a between-rounds class (${uses.join(' | ')})`);
     assert.match(sheet, new RegExp(`animation: ${a} [^;]* 1( backwards)?;`), `${a} runs ONCE`);
@@ -157,7 +157,8 @@ test('READ AT PHONE SIZE + REDUCED MOTION + THE QUALITY STEP: big sparks, visibl
   assert.match(sheet, /\.br-rm-flash \{ left: -76px; top: -76px; width: 152px; height: 152px;/, 'the spark\'s flash: 152 px across on any phone');
   assert.match(sheet, /\.br-rm-sp \{ left: -13px; top: -13px; width: 26px; height: 26px;/, 'a spark: a 26 px point of light');
   const room = read(`${BR}room.js`), motes = [...room.matchAll(/\[(\d+), ([\d.]+), ([\d.]+), '([abc])', ([\d.]+), (-?[\d.]+)\]/g)].map(m => [...m.slice(1, 4).map(Number), { a: 52, b: 42, c: 20 }[m[4]]]);
-  assert.ok(motes.length >= 10, `${motes.length} motes`);
+  assert.ok(motes.length >= 8 && motes.length <= 9, `${motes.length} motes (enough to be seen drifting; few enough to hold the frame between rounds on a slow phone — the PERF check's A / B)`);
+  assert.match(room, /const SPARKS = 5;/);
   const k390 = fitOf(390, 844, F).k;
   for (const [x, y, w, down] of motes) {
     assert.ok(w / 100 * F.w * k390 >= 11, `a mote is ${(w / 100 * F.w * k390).toFixed(1)} css px across at 390 pt (no speck nobody sees)`);
