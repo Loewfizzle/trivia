@@ -76,7 +76,7 @@ test('THE WIRING: COAST CLEAR’s cartridge carries the hook (from its board —
   assert.match(cc, /tieData: true,\n {2}tie\(\{ record, startedAt, data \} = \{\}\) \{/);
   assert.match(cc, /return r \? \{ t: tieMsOf\(r\), at: Number\(record\.e\) \} : null;/);
   assert.match(every, /tiesOf\(cart, s \|\| \{\}, p \|\| \{\}, data\)/, 'the rebuild replays with the board');
-  assert.equal((daily.match(/tieKey\(cart, record, startedAt, data/g) || []).length, 2, 'both finish paths');
+  assert.equal((daily.match(/tieKey\(cart, record, startedAt, data/g) || []).length, 3, 'both finish paths + the finish\'s points (THE PASSWORD\'S TIME — a `timed` row reads the same verified time)');
   assert.equal((daily.match(/tieKeyOn\(dailyOf\(g\)/g) || []).length, 2, '`today`: yours + your friends’');
   assert.match(pw, /tieShow: true/);
   assert.doesNotMatch(cc, /tieShow/);

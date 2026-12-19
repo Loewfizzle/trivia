@@ -11,7 +11,7 @@
 //   week/{wk}/r/{pid}: { t, at, d?: { [day]: { t, at } } } · week/{wk}/b/{game}/{pid}: { s, at, e?, d?: { [day]: { s, at } } } · week/{wk}/full: 1 (the backfill built it whole)
 //   progress/champion: { pid, pub: { id, week, pts, at }, log: { [wk]: pid } }   (pub = the ONLY public part — a BOARD id, never a pid: database.rules.json;
 //     log = THE CROWN COUNT's ledger, server-only: every week's winner, so a player's crowns = the weeks with their name — never counted twice)
-import { weekOfDay } from './daily-points.js';
+import { weekOfDay, bonusOf } from './daily-points.js';
 import { DAILIES } from '../config.js';
 import { BEST_RULES } from './daily-best.js';
 import { turnDay } from './week.js';
@@ -80,13 +80,15 @@ export function daysOf(W, game, wk) {
 // ---- BEST 5 OF 7 (THE ONE RULE)
 /** (game = one daily alone: its own points a day — THE BOARD's daily boards; null = all of them, THE RACE)
  *  a player's days of one week: { [day]: { t, at } } — the points from the kept days (dp.d; a seeded week's own `d` for the days no longer kept), the time
- *  each day's points were reached (`dt`; a day from before it was kept = the week's `at`) */
+ *  each day's points were reached (`dt`; a day from before it was kept = the week's `at`).
+ *  THE PLACE BONUS (the owner, Dec 18–19 — daily-points.js#placesOf): THE RACE's day total = its dailies' points + that day's places (`pb`, settled by
+ *  the server once the day is over) — never one daily's own (`game`); a settle never moves a day's time (`dt` — when its RUNS reached it) */
 export function raceDays(dp, wk, game = null) {
   const W = (dp && dp.w && dp.w[wk]) || {}, out = {};
   for (const day of daysOfWeek(wk)) {
     const D = dp && dp.d && dp.d[day], g = D && D.g ? Object.values(D.g).reduce((a, p) => a + (Number(p) || 0), 0) : 0;
     if (game) { const p = D && D.g && num(D.g[game]); if (p > 0) out[day] = { t: p, at: num(W.dt && W.dt[day]) || num(W.at) || 0 }; continue; }
-    const t = g || (D && num(D.t)) || num(W.d && W.d[day]) || 0;
+    const t = D ? (g || num(D.t) || 0) + bonusOf(D) : num(W.d && W.d[day]) || 0;
     if (t > 0) out[day] = { t, at: num(W.dt && W.dt[day]) || num(W.at) || 0 };
   }
   return out;

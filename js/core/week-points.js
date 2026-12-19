@@ -9,7 +9,7 @@
 // (the sum of every day): nothing dropped (`sum`). A day's points no daily can be named for (a seeded old week's day the stats no longer keep) =
 // `other` (so the rows still add up) — never in the running week (the stats keep 16 days).
 import { raceDays, raceTotal, daysOfWeek, BEST_FROM, BEST_DAYS } from './weekly.js';
-import { RESCORE_WEEK, POINTS_MAX } from './daily-points.js';
+import { RESCORE_WEEK, POINTS_MAX, bonusOf } from './daily-points.js';
 
 const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
@@ -24,13 +24,20 @@ const num = v => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : 
 //   · THE OUT OF — only from RESCORE_WEEK on (never on a week scored with the old curves): `live` = { [day]: [the dailies on that day's own list] }
 //     for the days of this week up to today (the SERVER's — api/daily.js#weekLive) → `of: 1` + each daily's `mx` = 100 × the days it was live so
 //     far (none yet = no `mx`: "—") + each such day's `mx` = 100 × its own list, `on` = that list. The phone multiplies nothing.
+// THE PLACE BONUS (the owner, Dec 18–19 — daily-points.js#placesOf): a day's total = its dailies' points + its places (`pb`, the server's settle) —
+//   · each played day with a place carries `b` = [{ id, n: the place, p: its points }] (the tickets' order) — TAP A DAY's "1ST · THE PASSWORD +15" —
+//     and `bt` = their sum (the PLACE BONUS row on that day: the phone adds nothing);
+//   · `bonus` = the week's places summed (the dropped days in, as every daily row) — the sheet's PLACE BONUS row; the dropped line takes a dropped
+//     day's places with it (whole days). The rows add up: the dailies + `bonus` (+ `other`) − the dropped = the TOTAL.
 export function pointsOf(dp, wk, { games = [], live: lists = null } = {}) {
   const W = dp && dp.w && dp.w[wk], live = !!(W && W.t > 0);
   const all = daysOfWeek(wk), raced = live ? raceDays(dp, wk) : {};
   const per = {}, order = [...games];
-  let named = 0;
+  let named = 0, bonus = 0;
   for (const day of all) {
     if (!raced[day]) continue;
+    const b = bonusOf(dp.d && dp.d[day]);
+    bonus += b; named += b;
     const g = (dp.d && dp.d[day] && dp.d[day].g) || {};
     for (const [id, p] of Object.entries(g)) {
       const v = num(p);
@@ -44,10 +51,11 @@ export function pointsOf(dp, wk, { games = [], live: lists = null } = {}) {
   const played = all.filter(d => raced[d]).map((d, i) => ({ d, t: raced[d].t, i })).sort((a, b) => b.t - a.t || a.i - b.i);
   const counted = new Set((sum ? played : played.slice(0, BEST_DAYS)).map(x => x.d));
   const of = !!lists && wk >= RESCORE_WEEK;
+  const placesOn = d => { const pb = (dp.d && dp.d[d] && dp.d[d].pb) || {}; return Object.entries(pb).filter(([, v]) => v && num(v.p) > 0).map(([id, v]) => ({ id, n: num(v.n) || 0, p: Number(v.p) })).sort((a, b) => ((order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99)) || a.n - b.n); };
   const dayG = d => { const g = (dp.d && dp.d[d] && dp.d[d].g) || {}, o = {}; for (const [id, p] of Object.entries(g)) { const v = num(p); if (v > 0) o[id] = v; } return o; };
   const days = all.map(d => {
     const x = { d, t: raced[d] ? raced[d].t : 0, c: counted.has(d) ? 1 : 0 };
-    if (raced[d]) { const g = dayG(d); if (Object.keys(g).length) x.g = g; }
+    if (raced[d]) { const g = dayG(d); if (Object.keys(g).length) x.g = g; const b = placesOn(d); if (b.length) { x.b = b; x.bt = bonusOf(dp.d[d]); } }
     const on = of && Array.isArray(lists[d]) ? lists[d] : null;
     if (on && on.length) { x.on = on; x.mx = POINTS_MAX * on.length; }
     return x;
@@ -61,14 +69,16 @@ export function pointsOf(dp, wk, { games = [], live: lists = null } = {}) {
   return {
     games: order.map(id => { const mx = of ? mxOf(id) : 0; return { id, p: per[id] > 0 ? per[id] : null, ...(mx > 0 ? { mx } : {}) }; }),
     days, drop: { n: dropped.length, t: whole - kept }, total,
-    ...(sum ? { sum: 1 } : {}), ...(other > 0 ? { other } : {}), ...(of ? { of: 1, pm: POINTS_MAX } : {}),   // (pm: one daily's max on a day — TAP A DAY's "/ 100")
+    ...(bonus > 0 ? { bonus } : {}), ...(sum ? { sum: 1 } : {}), ...(other > 0 ? { other } : {}), ...(of ? { of: 1, pm: POINTS_MAX } : {}),   // (pm: one daily's max on a day — TAP A DAY's "/ 100")
   };
 }
 
-/** THE RULE CHECK (the tests + the server's own guard): the daily rows (+ `other`) − the dropped points = the TOTAL → true | false */
+/** THE RULE CHECK (the tests + the server's own guard): the daily rows (+ the PLACE BONUS + `other`) − the dropped points = the TOTAL; every day =
+ *  its dailies + its places → true | false */
 export function addsUp(b) {
   if (!b) return false;
-  const rows = (b.games || []).reduce((a, g) => a + (Number(g.p) || 0), 0) + (Number(b.other) || 0);
+  const rows = (b.games || []).reduce((a, g) => a + (Number(g.p) || 0), 0) + (Number(b.bonus) || 0) + (Number(b.other) || 0);
+  for (const x of b.days || []) if (x.g && x.t !== Object.values(x.g).reduce((a, v) => a + (Number(v) || 0), 0) + (x.b || []).reduce((a, v) => a + (Number(v.p) || 0), 0)) return false;
   const days = (b.days || []).reduce((a, x) => a + (Number(x.t) || 0), 0), kept = (b.days || []).filter(x => x.c).reduce((a, x) => a + (Number(x.t) || 0), 0);
   return rows === days && rows - (b.drop ? b.drop.t : 0) === b.total && kept === b.total;
 }

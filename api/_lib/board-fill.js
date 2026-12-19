@@ -80,7 +80,8 @@ export async function boardsBackfill({ confirm = false, now = Date.now() } = {})
       { const oc = seedOcQuick(cur.b, wk); if (oc) next.b = { ...(cur.b || {}), 'overclock-quick': oc }; }   // (CITY PART 1 — OVERCLOCK = ONE BOARD: THE SEED, once — idempotent)
       // DAILY POINTS: rebuilt from every counted result on record, then any day + game the live counter already has that the read missed (a
       // finish during the run) — the same pure step, so a second run lands on the same numbers
-      let dp = pointsFromRecords(daily, pid);
+      // (THE PLACE BONUS + THE PASSWORD'S TIME: a day the stats already scored keeps its stored points + its places — pointsFromRecords' `kept`)
+      let dp = pointsFromRecords(daily, pid, (cur.dp && cur.dp.d) || null);
       for (const [day, D] of Object.entries((cur.dp && cur.dp.d) || {})) for (const [game, pts] of Object.entries((D && D.g) || {})) { const nx = pointsStep(dp, { game, day, pts }); if (nx) dp = nx; }
       // (THIS WEEK — the weeks' own marks (the total's time, the bests) are not in the records' points: carried over as stored)
       if (dp) for (const [w, W] of Object.entries(dp.w || {})) { const o = cur.dp && cur.dp.w && cur.dp.w[w]; if (o) dp = { ...dp, w: { ...dp.w, [w]: { ...W, ...(o.at ? { at: o.at } : {}), ...(o.dt ? { dt: o.dt } : {}), ...(o.d ? { d: o.d } : {}), ...(o.b ? { b: o.b } : {}), ...(o.ds ? { ds: o.ds } : {}) } } }; }

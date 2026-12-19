@@ -69,6 +69,11 @@ import { weekStep, weekPaths, seedWeek, daysOfWeek } from '../js/core/weekly.js'
 import { releaseProblem, unhold, finishedAt, bestLate } from '../js/core/daily-release.js';   // (THE RELEASE)
 const weekLib = () => import('./_lib/week.js');   // (lazy — it pulls the boards: a dig never needs it)
 const crownWeek = o => weekLib().then(m => m.crownWeek(o));
+// THE PLACE BONUS (the owner, Dec 18–19 — _lib/daily-places.js): a day that is over settled ONCE (after its close + the sweep, BEFORE the crowning);
+// a counting finish / a raise / a release that lands on a day already over RE-SETTLES that day (lazy: a dig never needs it)
+const placesLib = () => import('./_lib/daily-places.js');
+const settleDays = o => placesLib().then(m => m.settleDays(o));
+const resettleDay = o => placesLib().then(m => m.resettleDay(o)).catch(() => null);
 const forgetWeek = () => { weekLib().then(m => m.forgetWeek()).catch(() => {}); };
 import { timing, noTiming } from './_lib/timing.js';
 import { ensureTop, addTop, extraOf, tieKey, tieKeyOn, tieDataOf } from './_lib/every.js';
@@ -228,7 +233,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // THE 4 AM PICKER: the day's set fixed for EVERY live daily on its first start (lazy, idempotent — a memo per warm function)
       const picked = pickDay(day, now).catch(() => null);
       // DFIX2 — THE DAY'S CLOSE (PENTHOUSE for yesterday's final finishers): lazy too, a memo per warm function (never on a move)
-      const closed = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun })).then(() => crownWeek({ now })).catch(() => null);
+      const closed = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun })).then(() => settleDays({ games: todaysDailies(), now }).catch(() => null)).then(() => crownWeek({ now })).catch(() => null);
       sweepShares({ now }).catch(() => null);   // (CITY E: the share cards past 7 days — once a day per warm function, never waited on)
       if (startedAt == null) {
         // (THE SERVER-REVIEW PASS — D5 a's twin (the review's E6): a parallel start ABORTED on another call's not-yet-confirmed stamp and answered a
@@ -440,7 +445,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       const dailies = games.map(id => { const r = dailyRow(id) || {}, c = dailyOf(id) || {}; return { id, name: r.name || c.name, order: r.order ?? 99, ticket: r.ticket || id, lesson: !!r.lesson, better: c.better || 'high', hook: r.hook || r.tag || '', ...(c.tries ? { tries: c.tries } : {}), ...(typeof c.tie === 'function' ? { tie: 1 } : {}) }; });   // (`tie` — THE PASSWORD TIE-BREAK: its places are never shared — today-logic.js#tableFor)
       const pid = await pidOf(uid);
       // DFIX2 — THE DAY'S CLOSE runs from `today` too (the title's first call of the day): a memo per warm function
-      const closing = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun }))   /* (every registered daily: yesterday's other half of THE PAIR closes too) */.then(() => crownWeek({ now })).catch(() => null);   // (THIS WEEK — Monday 4 am: last week's CHAMPION, after the runs that can't come back are scored)
+      const closing = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun }))   /* (every registered daily: yesterday's other half of THE PAIR closes too) */.then(() => settleDays({ games: todaysDailies(), now }).catch(() => null))   /* (THE PLACE BONUS — before the crowning: Sunday's places are in the week it crowns) */.then(() => crownWeek({ now })).catch(() => null);   // (THIS WEEK — Monday 4 am: last week's CHAMPION, after the runs that can't come back are scored)
       sweepShares({ now }).catch(() => null);   // (CITY E: the share cards past 7 days — THE DAY'S CLOSE's sweep, no idle poll)
       compactResults({ now }).catch(() => null);   // (CITY G: results/ past 14 days compacted — js/core/results-compact.js — once a day, never waited on)
       sweepSwRuns({ now }).catch(() => null);   // (SIDEWAYS v12 — KEEP CRASHED RUNS: every replay record past 7 days goes — once a day, never waited on)
@@ -596,6 +601,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
     case 'week': {
       // THIS WEEK (SCORES' middle tab — asked once a visit, as `every`): last week's CHAMPION · THE RACE · each daily's week · YOUR TABLE's week — ONE call
       const pid = await mine(uid);
+      await settleDays({ games: todaysDailies(), now }).catch(() => null);   // (THE PLACE BONUS: a day over is settled before THE RACE is read / the week crowned)
       await crownWeek({ now }).catch(() => null);
       return (await weekLib()).weekView({ pid, now, games: todaysDailies() });
     }
@@ -781,16 +787,18 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
   const { ServerValue } = await import('firebase-admin/database');
   const at = (release && release.at) || now;
   if (!counts) await ref(`${base}/x/${pid}`).set(review ? 2 : 1);   // (THIS WEEK — the reason follows the KEPT try: held → 2 only when the day would have counted (THE RESCORE PASS — a same-day profile's held run = 1: COUNTS FROM TOMORROW))
+  // (THE PASSWORD TIE-BREAK: a tie daily's row keeps its verified time + its own finish stamp — COAST CLEAR's from its board; THE PASSWORD'S TIME: the
+  //  same verified time moves its points — daily-points.js#PW_TIME)
+  const tk = counts ? tieKey(cart, record, startedAt, data || await tieDataOf(cart, day)) : null;
   if (counts) {
     const b0 = bucketOf(cart, was), b1 = bucketOf(cart, kept);
     if (first) await ref('/').update({ [`${base}/h/${b1}`]: ServerValue.increment(1), [`${base}/n`]: ServerValue.increment(1), [`${base}/x/${pid}`]: null });
     else if (b0 !== b1) await ref('/').update({ [`${base}/h/${b0}`]: ServerValue.increment(-1), [`${base}/h/${b1}`]: ServerValue.increment(1) });
-    const tk = tieKey(cart, record, startedAt, data || await tieDataOf(cart, day));   // (THE PASSWORD TIE-BREAK: a tie daily's row keeps its verified time + its own finish stamp — COAST CLEAR's from its board)
     await addTop(cart, base, { pid, score: kept, at: (tk && tk.at) || at, ...(tk ? { t: tk.t } : {}), e: release && cart.extra ? await val(`${base}/e/${pid}`) : null, day, now }).catch(e => console.warn('every', cart.id, e && e.message));   // (THE FRESH-EYES REVIEW #5: EVERYONE ON SCORES too)
   }
   let next = null, got = null;
   if (!preReset) {
-    const pts = counts ? dailyPoints(cart.id, kept, day) : null, wk = weekOfDay(day);   // (THE RESCORE: the curve of the run's OWN day — a released old day keeps the old one)
+    const pts = counts ? dailyPoints(cart.id, kept, day, tk) : null, wk = weekOfDay(day);   // (THE RESCORE: the curve of the run's OWN day — a released old day keeps the old one; THE PASSWORD'S TIME: the run's verified time)
     const [fOpen, seed] = await Promise.all([first || release ? import('./_lib/founder.js').then(m => m.founderOpen(now)).catch(() => false) : false, release ? weekSeed(pid, wk) : null]);
     const flags = counts && cart.judged && cart.flags && record ? cart.flags({ record, day, startedAt, data }) : null;
     await ref(`pstats/${pid}`).transaction(cur => {
@@ -827,6 +835,7 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
     }
   }
   if (counts && day !== today) await recloseDay({ game: cart.id, day, now }).catch(e => console.warn('reclose', e && e.message));
+  if (counts && day !== today) await resettleDay({ game: cart.id, day, now });   // (THE PLACE BONUS: a raise / a RELEASE on a day already over — its places decided again)
   const [hist, n] = await Promise.all([val(`${base}/h`), val(`${base}/n`)]);
   const h = { ...(hist || {}) };
   if (!counts) h[bucketOf(cart, kept)] = (h[bucketOf(cart, kept)] || 0) + 1;
@@ -985,7 +994,9 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   //  keeps its own day's set, and a day before a go-live is swept with the dailies it had)
   const live = liveFor(day);
   // BOARD 2.0 A — DAILY POINTS from the KEPT score (the server's own — never the phone's claim), a COUNTED result only
-  const points = counts ? dailyPoints(cart.id, kept, day) : null;   // (THE RESCORE: by the run's own DAY — daily-points.js#RESCORE_DAY)
+  // (THE RESCORE: by the run's own DAY — daily-points.js#RESCORE_DAY; THE PASSWORD'S TIME: a `timed` row reads the run's VERIFIED time — the tie key)
+  const ptk = counts && POINTS[cart.id] && POINTS[cart.id].timed ? tieKey(cart, record, startedAt, data) : null;
+  const points = counts ? dailyPoints(cart.id, kept, day, ptk) : null;
   let cur0 = null;
   let db = null;
   if (!preReset) await ref(`pstats/${pid}`).transaction(cur => {
@@ -1018,6 +1029,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   else if (points != null && cur0) { const wp = weekPaths(pid, cur0.dp, weekOfDay(day)); if (Object.keys(wp).length) { await ref('/').update(wp).catch(() => {}); forgetWeek(); } }
   // THE ONE DAY LINE (S2): a counting finish on a day already CLOSED (the run crossed 4 am) re-ranks it once more — it can only ADD a PENTHOUSE
   if (counts && claim.committed && day !== today) await recloseDay({ game: cart.id, day, now }).catch(e => console.warn('reclose', e && e.message));
+  if (counts && claim.committed && day !== today) await resettleDay({ game: cart.id, day, now });   // (THE PLACE BONUS: a counting finish that crossed 4 am — that day's places decided again)
   return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || review ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(review ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: stand.band ? stand.band.name : null },
     outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept ? res.week || 0 : 0, points: res.points } : null };

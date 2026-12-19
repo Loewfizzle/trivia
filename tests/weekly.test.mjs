@@ -58,7 +58,7 @@ test('AN HONEST TRY that swaps a HELD day’s claim: the held one never touched 
   const D = read('api/daily.js');
   assert.match(D, /const wdp = points != null \? weekStep\(cur && cur\.dp, res\.next\.dp, \{ game: cart\.id, day, score: kept, now, extra \}\) : null;/, 'finishRun: a COUNTED result only, inside the stats transaction');
   assert.match(D, /const wdp = pts != null \? weekStep\(cur0\.dp, changed \? nx\.dp : cur0\.dp, \{ game: cart\.id, day, score: kept, now: at, extra: null, late: !!release \}\) : null;/, 'raiseRun the same (THE RELEASE: at the time the run finished)');
-  assert.match(D, /const points = counts \? dailyPoints\(cart\.id, kept, day\) : null;/); assert.match(D, /const pts = counts \? dailyPoints\(cart\.id, kept, day\) : null, /);
+  assert.match(D, /const points = counts \? dailyPoints\(cart\.id, kept, day, ptk\) : null;/); assert.match(D, /const pts = counts \? dailyPoints\(cart\.id, kept, day, tk\) : null, /);   // (+ the run's verified time — THE PASSWORD'S TIME)
 });
 
 test('TIES = whoever reached the total FIRST; an unknown time loses a tie; DON’T COUNT out (the viewer’s own row stays)', () => {
@@ -110,7 +110,7 @@ test('THE CROWNING: one a week, idempotent; two phones = one; nobody played = no
   assert.match(W, /const rows = raceRows\(r, \{ out: nc \}\);/, 'DON’T COUNT never wins');
   assert.match(W, /if \(wk < WEEK_FROM && !\(await val\(`week\/\$\{wk\}\/full`\)\)\) return null;/, 'never a champion from half a week');
   assert.match(read('api/admin.js'), /await recrownFor\(pid, now\)/);
-  assert.match(read('api/daily.js'), /sweepRuns\(\{ games: todaysDailies\(\), now, settle: settleRun \}\)\)\.then\(\(\) => crownWeek\(\{ now \}\)\)/, 'after the day’s close + its sweep (GLOW WORDS DAILY A: every registered daily — THE PAIR\'s other half closes too)');
+  assert.match(read('api/daily.js'), /sweepRuns\(\{ games: todaysDailies\(\), now, settle: settleRun \}\)\)\.then\(\(\) => settleDays\(\{ games: todaysDailies\(\), now \}\)\.catch\(\(\) => null\)\)\.then\(\(\) => crownWeek\(\{ now \}\)\)/, 'after the day’s close + its sweep (GLOW WORDS DAILY A: every registered daily — THE PAIR\'s other half closes too) + THE PLACE BONUS\'s settle (Sunday\'s places in the week it crowns)');
 });
 
 test('THE BACKFILL: the total from the kept days, the latest known finish as its time, the bests by each rule; twice = once; a live week is never lowered', () => {
@@ -245,7 +245,8 @@ test('THE AVERAGE’S ROWS: ranked from 3 days; 1–2 days listed below with no 
   let dp = fin(null, 'freefall', MON, 40, 50e5, 10); dp = raise(dp, 'freefall', MON, 60, 90e5, 20);
   assert.deepEqual(daysOf(dp.w[WK], 'freefall', WK), { [MON]: { s: 90e5, at: 20 } });
   dp = raise(dp, 'freefall', MON, 60, 90e5 + 5, 30); assert.equal(daysOf(dp.w[WK], 'freefall', WK)[MON].s, 90e5 + 5, 'a better score worth no more points is still that day’s');
-  assert.ok(WEEK_RULES.length === 7 && WEEK_RULES.some(t => /average of your best 5 days/.test(t) && /3 days to be ranked/.test(t)));
+  assert.ok(WEEK_RULES.length === 8 && WEEK_RULES.some(t => /average of your best 5 days/.test(t) && /3 days to be ranked/.test(t)));
+  assert.ok(WEEK_RULES.some(t => /PLACE BONUS/.test(t) && /1st \+15 · 2nd \+10 · 3rd \+5/.test(t)) && !WEEK_RULES.some(t => /up to 100/.test(t)), 'THE PLACE BONUS + NO CAP in HOW THE WEEK WORKS');
 });
 
 test('THE AVERAGE: the backfill = the live result; a Monday recorded before the days were kept = its own day, then the new code adds to it; an old week read back keeps them; ONE rule', () => {

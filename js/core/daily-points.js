@@ -4,7 +4,7 @@
 // the sum; ALL TIME = the average per day played, shown from 10 days played; skipping a day never helps; a played-and-lost day always beats not
 // playing"). ONE table, a row per daily (PLUG-AND-PLAY: a new daily = its row here + its cartridge — the boards, the back-fill + the server's step
 // find it by itself). A row turns the SERVER's stored score (dly/{game}/{day}/r/{pid} — judged from the server's own record: never a phone's
-// claim) into 0–100 points (THE RESCORE, Dec 17: on the curve of the run's DAY — the old rows below before RESCORE_DAY, `r1` from it):
+// claim) into points (THE RESCORE, Dec 17: on the curve of the run's DAY — the old rows below before RESCORE_DAY (0–100), `r1` from it (NO CAP past 100)):
 //   · a better result NEVER scores fewer points (whole points: two close results can tie) · a played-and-lost day ≥ POINTS_FLOOR (> 0) ·
 //     not playing = 0 · only a COUNTED result (THE THROWAWAY GATE) earns points.
 // The boards (core/boards.js — `daily` = all the dailies summed per day, `daily-<game>` one each): THIS WEEK = the sum of the week's days;
@@ -125,6 +125,7 @@ function sidewaysPoints(score) {
 // docs/games/passes/rescore.md): every daily re-set from the REAL counted runs (the Dec 17 nightly backup) so a TYPICAL run (the median) earns
 // about 65–70 and only a rare great run reaches 100 — straight lines between NAMED marks (`curve` below: [measure, points] pairs, the measure
 // rising = a better run), 100 only AT the top mark (99 at most below it), 10 for any played day, a better run never fewer points.
+// NO CAP (the owner, Dec 18–19 — before any day scored on them): past the top mark a run keeps earning at HALF the last stretch's slope (`tailOf`).
 // ONE LINE: a run's DAY (its 4 am New York streak day) from RESCORE_DAY on scores on these (`r1`); a day before it keeps the OLD rows above
 // FOREVER — the finish, a raised try, a released held day, the back-fill: all by the day's own date (tests/daily-rescore.test.mjs's golden).
 // Re-check planned mid-January; a daily whose RULES change later gets its marks re-checked in that pass, switching at the next Monday.
@@ -134,10 +135,12 @@ export const RESCORE_DAY = 'd20261221';
 export const RESCORE_WEEK = 'w20261221';
 /** the curve a day scores on: 'old' (before RESCORE_DAY) | 'r1' — no day = the newest (a pure caller with no day: the sims; the server always hands one in) */
 export const curveOf = day => (typeof day === 'string' && day && day < RESCORE_DAY ? 'old' : 'r1');
-/** straight lines between the marks ([x, pts], x rising) → whole points: below the first mark = its points, at / past the last = 100, never 100 before it */
-function curve(marks, x) {
+/** straight lines between the marks ([x, pts], x rising) → whole points: below the first mark = its points, AT the last = 100, never 100 before it;
+ *  PAST the last = NO CAP (the owner, Dec 18–19 — docs/games/plan.md "THE DAILIES — PLACE BONUS + NO CAP"): 100 + HALF the slope of the last
+ *  stretch for every step past it (FREEFALL: 180 → 210 = +20 → +1 a 3 floors past 210: 248 floors ≈ 113), whole points — a better run never fewer */
+export function curve(marks, x) {
   const last = marks[marks.length - 1];
-  if (x >= last[0]) return POINTS_MAX;
+  if (x >= last[0]) return POINTS_MAX + tailOf(marks, x);
   if (x <= marks[0][0]) return marks[0][1];
   for (let i = 1; i < marks.length; i++) {
     const [x1, y1] = marks[i];
@@ -145,13 +148,32 @@ function curve(marks, x) {
   }
   return POINTS_MAX;
 }
+/** NO CAP — the points past a curve's 100 mark: half its last stretch's slope × how far past (whole points; 0 AT the mark) */
+export function tailOf(marks, x) {
+  const [x1, y1] = marks[marks.length - 1], [x0, y0] = marks[marks.length - 2];
+  return x > x1 ? Math.round(((y1 - y0) / (x1 - x0) / 2) * (x - x1)) : 0;
+}
 // THE PASSWORD (Ben's; the FOLLOW-UP, Dec 17: −8 a guess, not −10 — the real median, 9 guesses, 60 → 68): both doors in 4 or 5 = 100 (2–3 too),
 // then −8 a guess (6 = 92 · 7 = 84 · 8 = 76 · 9 = 68 · 10 = 60 · 11 = 52 · 12 = 44) · the first door in g (1–6), then LOCKED OUT =
 // 25 − 2 × (g − 1) (25 … 15) · locked out at the first door = 10. The worst two-door run (44) over the best one-door run (25).
-function passwordR1(score) {
+// NO CAP: none for THE PASSWORD (fewer than 4 guesses can't beat 100 — the owner). THE PASSWORD'S TIME (the owner, Dec 18–19): inside the same
+// guess result the run's time (the SERVER's — its start stamp → its finish stamp: api/_lib/pw.js#tie, never the phone's) moves the points by up to
+// −PW_TIME.max: at or under the p10 = 0, at or over the p90 = −7, a straight line between (whole points). −7 keeps every guess step (−8) in order
+// (a slow 5-guess run, 93, still over a fast 6-guess run, 92). The lockout rows have no time step. FIXED numbers, measured ONCE from the real runs
+// (the Dec 19 2026 nightly backup, 4:45 am — every COUNTED two-door run of THE PASSWORD, the server's own run times: n 217 · p10 2:01 · median 5:12 ·
+// p90 19:21) — never recomputed per day: a point once earned never moves. A re-measure = a NEW curve key from the next Monday.
+export const PW_TIME = Object.freeze({ fast: 121_000, slow: 1_161_000, max: 7, at: 'the Dec 19 2026 backup — 217 two-door runs' });
+/** the time step of a two-door run of `ms` (the run's own time; none = 0) → 0 … PW_TIME.max */
+export function pwTimeStep(ms) {
+  const t = Number(ms), { fast, slow, max } = PW_TIME;
+  if (!Number.isFinite(t) || t <= fast) return 0;
+  if (t >= slow) return max;
+  return Math.round((max * (t - fast)) / (slow - fast));
+}
+function passwordR1(score, run = null) {
   const s = Math.round(Number(score));
   if (!Number.isFinite(s) || s < 2) return null;
-  if (s <= 12) return s <= 5 ? POINTS_MAX : 100 - 8 * (s - 5);
+  if (s <= 12) return (s <= 5 ? POINTS_MAX : 100 - 8 * (s - 5)) - pwTimeStep(run && run.t);
   if (s >= 100 && s < 200) { const g = Math.min(6, Math.max(1, s - 100 - 6)); return 25 - 2 * (g - 1); }
   return POINTS_FLOOR;
 }
@@ -198,7 +220,7 @@ function glowR1(score) {
 /** THE TABLE — a row per daily: its score → points on the OLD curve (`of` — every day before RESCORE_DAY) and THE RESCORE's (`r1`) + the row's
  *  own best / worst / lost (the docs + the tests) + `marks` (the new curve's named points, as words) */
 export const POINTS = Object.freeze({
-  password: { of: passwordPoints, r1: passwordR1, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door', marks: 'both doors in 4–5 = 100 · −8 a guess (12 = 44) · one door then locked out 25 … 15 · locked out at the first = 10' },
+  password: { of: passwordPoints, r1: passwordR1, timed: true, best: 2, worstWin: 12, lost: 206, label: 'both doors in 2 · both in 12 · locked out at the first door', marks: 'both doors in 4–5 = 100 · −8 a guess (12 = 44) · the run’s time 0 … −7 (2:01 … 19:21) · one door then locked out 25 … 15 · locked out at the first = 10' },
   coastclear: { of: coastPoints, r1: coastR1, best: 30, worstWin: 3600, lost: 10090, label: 'cleared in 0:30 · cleared in 1:00:00 · caught with nothing opened', marks: '1:20 = 100 · 1:45 = 92 · 2:00 = 85 · 3:00 = 75 · 4:00 = 65 · 5:00 = 57 · 6:00 = 50 · 7:00 = 40 · 10:00+ = 30 · caught 10 … 25' },
   drop: { of: dropPoints, r1: dropR1, best: DROP_END_TENTHS * 1000 + 120, worstWin: 600 * 1000, lost: 0, label: 'THE END (8:00) · 1:00 survived · topped out at once', high: true, marks: '3:00 = 100 · 2:30 = 88 · 2:00 = 70 · 1:30 = 50 · 1:00 = 30 · 0 = 10' },
   jaywalk: { of: jaywalkPoints, r1: jaywalkR1, best: 30099999 - 17000, worstWin: 5099999 - 3000, lost: 99999, label: '300 lanes · 50 · none', high: true, marks: '300 lanes = 100 · 250 = 83 · 200 = 67 · 150 = 50 · 100 = 25 · 50 = 18 · 0 = 10' },
@@ -209,13 +231,49 @@ export const POINTS = Object.freeze({
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */
 export const POINT_DAILIES = DAILIES.map(d => d.id).filter(id => POINTS[id]);
-/** a stored score on its DAY → its points (0–100), or null (no row / a score no run makes). The day picks the curve (curveOf — THE RESCORE's line):
- *  every server caller hands the run's own day in (tests/daily-rescore.test.mjs) */
-export function dailyPoints(game, score, day) {
+/** a stored score on its DAY → its points, or null (no row / a score no run makes). The day picks the curve (curveOf — THE RESCORE's line):
+ *  every server caller hands the run's own day in (tests/daily-rescore.test.mjs). The OLD curves stop at 100; `r1` has NO CAP (a run past the
+ *  100 mark scores its real number — THE DAILIES — PLACE BONUS + NO CAP). `run` = { t } — the run's own time (ms, the server's stamps) for a
+ *  `timed` row (THE PASSWORD'S TIME); a row that isn't timed never reads it */
+export function dailyPoints(game, score, day, run = null) {
   const row = POINTS[game];
   if (!row || score == null) return null;
-  const v = (curveOf(day) === 'old' ? row.of : row.r1)(score);
-  return v == null ? null : Math.max(0, Math.min(POINTS_MAX, Math.round(v)));
+  const old = curveOf(day) === 'old', v = old ? row.of(score) : row.r1(score, row.timed ? run : null);
+  return v == null ? null : Math.max(0, old ? Math.min(POINTS_MAX, Math.round(v)) : Math.round(v));
+}
+
+// ==== THE PLACE BONUS (the owner, Dec 18–19 — docs/games/plan.md "THE DAILIES — PLACE BONUS + NO CAP"): each daily, each day, from PLACE_FROM:
+//   1st +15 · 2nd +10 · 3rd +5 by the daily's OWN board order + its tie-breaks (the day's kept top — core/every.js#cmpRows: THE PASSWORD the faster
+//   run), COUNTED results only (a HELD one has no place until released; DON'T COUNT out). A place needs that many players that day on that daily:
+//   1st 2+ · 2nd 3+ · 3rd 4+. It feeds THE RACE ONLY (the day's total — weekly.js#raceDays): never the daily's own boards, ALL TIME, DAILY BEST, XP.
+//   SETTLED by the server once the day is over (api/_lib/daily-places.js) — kept in the player's stats beside the day's points:
+//   pstats/{pid}/dp/d/{day}/pb/{game} = { n: place, p: points }
+export const PLACE_BONUS = Object.freeze([15, 10, 5]);
+/** the players a place needs that day on that daily (1st · 2nd · 3rd) */
+export const PLACE_MIN = Object.freeze([2, 3, 4]);
+/** the first day with places (THE RESCORE's line — every day before keeps exactly its points) */
+export const PLACE_FROM = RESCORE_DAY;
+/** the day's COUNTED rows in board order ([{ k }…] — the kept top, DON'T COUNT out) → { [pid]: { n, p } } (none before PLACE_FROM) */
+export function placesOf(rows, day) {
+  const out = {};
+  if (typeof day !== 'string' || day < PLACE_FROM) return out;
+  const list = (rows || []).filter(r => r && typeof r.k === 'string' && r.k), n = list.length;
+  for (let i = 0; i < PLACE_BONUS.length && i < n; i++) if (n >= PLACE_MIN[i]) out[list[i].k] = { n: i + 1, p: PLACE_BONUS[i] };
+  return out;
+}
+/** a day's bonus points (the sum of its places — THE RACE's day total adds it) */
+export const bonusOf = D => Object.values((D && D.pb) || {}).reduce((a, x) => a + (Number(x && x.p) || 0), 0);
+/** ONE player's place on one daily's day SET (PURE, idempotent — `pl` null = no place: taken off) → the next dp | null (unchanged / the day not kept) */
+export function placeStep(dp0, { game, day, pl = null }) {
+  const D0 = dp0 && dp0.d && dp0.d[day];
+  if (!D0 || !game) return null;
+  const had = D0.pb && D0.pb[game], want = pl && Number(pl.p) > 0 ? { n: Number(pl.n), p: Number(pl.p) } : null;
+  if ((!had && !want) || (had && want && Number(had.n) === want.n && Number(had.p) === want.p)) return null;
+  const pb = { ...(D0.pb || {}) };
+  if (want) pb[game] = want; else delete pb[game];
+  const D = { ...D0 };
+  if (Object.keys(pb).length) D.pb = pb; else delete D.pb;
+  return { ...dp0, d: { ...dp0.d, [day]: D } };
 }
 
 // ---- THE PLAYER'S POINTS (pstats/{pid}/dp — server-written inside THE DAILY's own transaction, core/progress.js#dailyStep):
@@ -279,8 +337,10 @@ export function pointsValues(dp, game = null) {
   return out;
 }
 
-/** THE BACK-FILL (PURE): a player's points rebuilt from the stored COUNTED results (daily = { [game]: { [day]: { r, x } } }) → dp | null */
-export function pointsFromRecords(daily, pid) {
+/** THE BACK-FILL (PURE): a player's points rebuilt from the stored COUNTED results (daily = { [game]: { [day]: { r, x } } }) → dp | null.
+ *  `kept` = the stats' own days (pstats dp.d): a day + game ALREADY scored keeps ITS stored points (a point once earned never moves — THE
+ *  PASSWORD'S TIME read the run's time at the finish, the records here hold none) and its PLACES (`pb` — the settle's, never re-made here) */
+export function pointsFromRecords(daily, pid, kept = null) {
   let dp = null;
   const runs = [];
   for (const [game, days] of Object.entries(daily || {})) for (const [day, D] of Object.entries(days || {})) {
@@ -289,6 +349,8 @@ export function pointsFromRecords(daily, pid) {
     runs.push({ game, day, score });
   }
   runs.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.game < b.game ? -1 : 1));
-  for (const r of runs) { const pts = dailyPoints(r.game, r.score, r.day); const nx = pointsStep(dp, { game: r.game, day: r.day, pts }); if (nx) dp = nx; }
+  const had = (day, game) => { const v = kept && kept[day] && kept[day].g && kept[day].g[game]; return v != null && Number.isFinite(Number(v)) ? Number(v) : null; };
+  for (const r of runs) { const k = had(r.day, r.game), pts = k != null ? k : dailyPoints(r.game, r.score, r.day); const nx = pointsStep(dp, { game: r.game, day: r.day, pts }); if (nx) dp = nx; }
+  if (dp && kept) for (const [day, D] of Object.entries(kept)) if (D && D.pb && dp.d[day]) dp = { ...dp, d: { ...dp.d, [day]: { ...dp.d[day], pb: D.pb } } };
   return dp;
 }

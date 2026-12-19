@@ -413,6 +413,9 @@ export async function adminAction(uid, body, now = Date.now()) {
       if (on && !(await val(`profiles/${pid}`))) throw new ApiError(404, 'no_profile');
       await ref(`nocount/${pid}`).set(on ? { at: now, by: me } : null);
       clearBoardCache();
+      // (THE PLACE BONUS: the running week's settled days decided again — the places move up past a flagged account / back for an UNDO — BEFORE the
+      //  champion is decided afresh from THE RACE's copy)
+      await Promise.all([import('./_lib/daily-places.js'), openDailies(now).catch(() => [])]).then(([m, games]) => m.resettleWeek({ games, now })).catch(e => console.warn('place resettle', e && e.message));
       await recrownFor(pid, now).catch(e => console.warn('recrown', e && e.message));   // (THIS WEEK: THE CHAMPION is never a DON'T COUNT account — decided afresh, UNDO the same)
       await audit(me, on ? 'noCount' : 'countAgain', pid);
       return secondAccounts(now);
