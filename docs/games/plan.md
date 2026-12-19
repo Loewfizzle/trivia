@@ -2052,6 +2052,23 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - ONE KEY LIT AT A TIME. Each key has its own tone, made in code.
 - The code's length is NEVER shown anywhere.
 
+### BREACH — P3 THE ENDINGS + THE SOUND (Dec 18) (the owner; the pass log: docs/games/passes/breach-p3.md)
+- **THE LENGTH (owner change, Dec 18 8:52 pm — REPLACES "3 → 22, LAYER 20, 250 taps" above):** LAYER 01 → LAYER 15, the code grows 3 → 17 symbols, 150 correct taps for the whole code (a perfect run ~2.5 min). ONE config number (the final layer) that everything derives from — the owner may lower it later. The length stays hidden from the player.
+- **THE POINTS:** 10 + 89 × (taps / 150)^0.6, 100 only for the whole code.
+- **THE SPEED STEPS:** after the 5th, 9th and 13th signal (the 17th-signal step is gone).
+- **THE GRACE:** a tap during the final ~150 ms of the last playback key is held and counted as the first answer (the engine + the replay judge both use it; one config number).
+- **THE END SCREEN** shows LAYER reached + POINTS only. TAPS are never shown to the player (they stay in the run log) — taps + points together give away the code's length.
+- **THE KEY TONES** = option B, the dark analog synth (the owner's TONES-B spec + its reference clip = what the game must match).
+- **THE SCREEN-TEXT SOUND** = "K1": a blip per letter as a status line types, a low hum swelling under the line, a rising two-note "verified" at its end. Made in code.
+- **BETWEEN ROUNDS (and before LAYER 01):** the last correct tap → layer-clear → the next status line types with K1 → K1's "verified" → a ~300 ms beat → the playback. The status line never types or sounds during the playback or the player's input.
+- **THE SOUND SET:** room-hum (ROUND 1 — the owner's choice by ear), deep-drone-v2, access-granted-v2, eye-opens-v2, and round 1 for crt-on, layer-clear, sparks, access-denied, power-down, data-load. typing.wav is DROPPED (no keyboard in the picture; the win uses K1). ElevenLabs Starter plan (commercial OK).
+- **A WRONG KEY:** the key flashes clearly RED + the machine shakes (never colour alone).
+- **THE WIN PHOTOS:** six public-domain / Copernicus open-data photos. The place names + the real coordinates NEVER go in the public repo or any shipped file; P4 serves them from the server. Until then the lab uses stand-in coordinates.
+- **NO FREE PLAY (owner change, Dec 18 8:50 pm — REVERSES the earlier free-play plan):** BREACH is the DAILY ONLY (Sun · Tue · Thu · Sat) — no endless mode, no single-player entry in the game list. Removed from ROADMAP / docs/breach.md / P4's scope.
+- **THE TICKET (for P4):** after playing, the daily ticket opens the FULL terminal, locked (the loss or the win screen + the result + the countdown + the standard daily buttons). P3 builds the locked screens; P4 wires the ticket.
+- **THE ROOM'S STORY (for the intro + P3b):** a WWII / Cold War military bunker built around THE ARTIFACT (the stone, the carved eye, the rust + the terminal are one ancient alien object) — the owner's design document's Dec 18 sections.
+- **P3 IS SPLIT:** P3 = the endings + the sound (this pass); P3b = the room waking up by layer, the carved eye opening, the picture polish (re-renders). P3b's stages on 15 layers: 1–2 quiet · 3–6 signs light + cables pulse · 7–9 sparks + dust · 10–12 lights fail + glitches · 13–15 the carved eye opens.
+
 ## SIDEWAYS — THE DAILY'S MUSIC FIX + THE CARDS + THE BACKFIRES + WHAT'S NEW (Dec 18) (the owner; the pass log: docs/games/passes/sideways-cards.md)
 - **THE DAILY'S MUSIC:** the SIDEWAYS daily plays ONE song — the game's own driving track; the city's music is silent during the try and comes back after (as PRISM DROP's daily).
 - **SIDEWAYS CARDS** (the owner approved the art Dec 18 — they ship LIVE, straight out of the lab): GOLD RUSH (rare) = 8 gems in one run · SHAKEDOWN (epic) = wreck 2 cops in one run · END OF THE LINE (legendary) = reach the Tunnel City (stage 21). Earned ONLY from the feat flags of the SERVER's replay (v13), on any run the server judges (solo, daily try, match) — from this pass on, nothing retroactive.
