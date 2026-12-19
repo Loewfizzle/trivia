@@ -3,6 +3,7 @@
 //   weekSample({ faces, me, friends, games, rank, champ, empty, solo }) → the `week` answer
 import { raceRows, dailyRows, reRank, topAndMe, daysOfWeek, raceTotal } from '../../js/core/weekly.js';
 import { pointsOf } from '../../js/core/week-points.js';
+import { placeStep, RESCORE_WEEK } from '../../js/core/daily-points.js';
 
 let WK = 'w20261207', WDAY = 'd20261213';   // (a week of the averages — w20261130 on)
 /** THE RESCORE (Dec 17): the sample's week — `wpnew` = THE RESCORE's first week (its sheet shows the OUT OF: every daily on every day's list, the
@@ -14,6 +15,10 @@ export function setSampleWeek(wk = 'w20261207', day = 'd20261213', { big = false
 function bigWeek(games) {
   const T = [312, 288, 201, 330, 276, 190, 298], d = {};
   daysOfWeek(WK).forEach((day, i) => { const g = {}, q = Math.floor(T[i] / games.length); games.forEach((id, k) => { g[id] = q + (k === 0 ? T[i] - q * games.length : 0); }); d[day] = { g, t: T[i] }; });
+  // (THE PLACE BONUS: a 1st on Monday (counted) and THREE places on the dropped Wednesday (201 + 30 — still dropped: the busiest day, its lines struck))
+  const DAYS = daysOfWeek(WK);
+  d[DAYS[0]].pb = { [games[0]]: { n: 1, p: 15 } };
+  d[DAYS[2]].pb = Object.fromEntries(games.slice(0, 3).map((id, k) => [id, { n: k + 1, p: [15, 10, 5][k] }]));
   return { d, w: { [WK]: { t: T.reduce((a, x) => a + x, 0), at: T0 } } };
 }
 const H = 3600e3, T0 = Date.UTC(2026, 10, 9, 15);
@@ -56,12 +61,24 @@ export function weekPointsSample(body = {}, dailies = []) {
   if (!LAST) return null;
   const k = body.id ? body.id : body.pid ? LAST.pidOf[body.pid] || null : LAST.me;
   if (!k || !LAST.r[k]) return null;
-  const i = Object.keys(LAST.r).indexOf(k), dp = BIG ? bigWeek(dailies.map(x => x.id)) : dpFor(LAST.r[k].t, i, LAST.games.length ? LAST.games : ['password']);
+  const i = Object.keys(LAST.r).indexOf(k), gs = LAST.games.length ? LAST.games : ['password'];
+  // (THE PLACE BONUS — a week from the line on: every other row's week has two places on its counted days (a 1st + a 2nd, 25 points), the row's
+  //  RACE total unchanged — made from T − 25, then the places added: a counted day only grows, so it stays counted)
+  const placed = !BIG && WK >= RESCORE_WEEK && i % 2 === 0 ? withPlaces(LAST.r[k].t, i, gs) : null;
+  const dp = BIG ? bigWeek(dailies.map(x => x.id)) : placed || dpFor(LAST.r[k].t, i, gs);
   const live = Object.fromEntries(daysOfWeek(WK).filter(d => d <= WDAY).map(d => [d, dailies.map(x => x.id)]));   // (THE RESCORE: each day's own list — here every daily, every day)
   const b = pointsOf(dp, WK, { games: dailies.map(x => x.id), live });
   const nm = Object.fromEntries(dailies.map(x => [x.id, x]));
   const { f, ...face } = LAST.byId[k] || {}; void f;
   return { week: WK, day: WDAY, face, ...(k === LAST.me ? { me: 1 } : {}), ...b, games: b.games.map(g => ({ ...g, name: (nm[g.id] || {}).name || g.id.toUpperCase(), ticket: (nm[g.id] || {}).ticket || g.id })) };
+}
+function withPlaces(T, j, games) {
+  if (T < 90) return null;
+  let dp = dpFor(T - 25, j, games);
+  const days = pointsOf(dp, WK, { games }).days.filter(x => x.c && x.g);
+  const at = [[days[0], 1, 15], [days[1] || days[0], 2, 10]];
+  for (const [x, n, p] of at) { const ids = Object.keys(x.g), id = ids[(n - 1) % ids.length]; const nx = placeStep(dp, { game: id, day: x.d, pl: { n, p } }); if (nx) dp = nx; }
+  return raceTotal(dp, WK).t === T ? dp : null;
 }
 export function weekSample({ faces, me, friends = [], games, rank = 4, champ = true, empty = false, played = null, oneDay = false }) {
   const everyone = [...faces], mine = { id: me.id, k: me.id };

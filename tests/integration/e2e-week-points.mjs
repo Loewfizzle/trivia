@@ -57,7 +57,7 @@ function rule(S, where) {
   ok(nDrop === 0 ? !S.drop : S.drop && S.drop.line === (nDrop === 1 ? '1 LOWEST DAY DROPPED' : `${nDrop} LOWEST DAYS DROPPED`), `${where} ${S.rowName}: the drop line "${S.drop ? S.drop.line + ' −' + S.drop.n : '(none)'}" for ${nDrop} dropped`);
   ok(S.d.filter(x => x.drop).every(x => x.strike === 'line-through') && S.d.filter(x => !x.drop).every(x => x.strike === 'none'), `${where}: a dropped day dimmed + struck, no word on it`);
   ok(S.d.map(x => x.wd).join() === 'MON,TUE,WED,THU,FRI,SAT,SUN', `${where}: MON–SUN`);
-  ok(S.g.every(x => /^(\d+|—)$/.test(x.p)) && S.totalTxt === `${S.total} PTS`, `${where}: a daily's points or "—" (${S.g.map(x => `${x.id} ${x.p}`).join(' · ')})`);
+  ok(S.g.every(x => (x.id === 'bonus' ? /^(\+\d+|—)$/ : /^(\d+|—)$/).test(x.p)) && S.totalTxt === `${S.total} PTS`, `${where}: a daily's points or "—" (${S.g.map(x => `${x.id} ${x.p}`).join(' · ')})`);
 }
 try {
   // ================================================================ 0. "· FRIEND" OFF EVERY DAILIES LIST (the sample marks BEN · KIM · MAXIMILIANOS as friends — `f: 1`)
@@ -189,7 +189,8 @@ try {
     const foot = s.querySelector('.dy-wp-foot');
     return { g: [...s.querySelectorAll('.dy-wp-g')].map(e => ({ id: e.dataset.id, p: e.querySelector('.dy-wp-p').innerText, mx: (e.querySelector('.dy-wp-mx') || {}).innerText || '', none: e.classList.contains('is-none') })),
       days: [...s.querySelectorAll('.dy-wp-day')].map(e => ({ d: e.dataset.d, btn: e.tagName === 'BUTTON', t: num(e.querySelector('b').innerText), drop: e.classList.contains('is-drop'), open: e.classList.contains('is-open'), pressed: e.getAttribute('aria-pressed') })),
-      foot: foot.innerText.replace(/\s+/g, ' ').trim(), back: !!foot.querySelector('.dy-wp-dy:not(.is-off) .dy-wp-back'), total: !!foot.querySelector('.dy-wp-wk:not(.is-off) .dy-wp-total'), day: s.dataset.day || null,
+      pl: [...foot.querySelectorAll('.dy-wp-dy:not(.is-off) .dy-wp-pli')].map(e => e.innerText.replace(/\s+/g, ' ').trim()),
+      foot: [...foot.querySelectorAll('.dy-wp-dy:not(.is-off) .dy-wp-pli')].reduce((t, e) => t.replace(e.innerText.replace(/\s+/g, ' ').trim(), ''), foot.innerText.replace(/\s+/g, ' ')).replace(/\s+/g, ' ').trim(), back: !!foot.querySelector('.dy-wp-dy:not(.is-off) .dy-wp-back'), total: !!foot.querySelector('.dy-wp-wk:not(.is-off) .dy-wp-total'), day: s.dataset.day || null,
       h: Math.round(s.querySelector('.sh-panel').getBoundingClientRect().height), boxY: Math.round(s.querySelector('.dy-wp-days').getBoundingClientRect().top) };
   });
   const tapDay = async (pg, i) => { const b = await pg.evaluate(i => { const e = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop().querySelectorAll('.dy-wp-day')[i]; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, i); await pg.touchscreen.tap(b.x, b.y); await new Promise(r => setTimeout(r, 250)); };
@@ -200,7 +201,7 @@ try {
     S = await tapRow(p, 4); rule(S, `THE RESCORE ${w}`);
     let N = await sheetNow(p);
     const played = N.days.filter(x => x.t > 0).length;
-    ok(N.g.every(x => x.mx === '/ 700') && /THE RACE · DEC 21 – 27/.test(S.kicker), `${w}: THE OUT OF on a week from the line on — every row "n / 700" (each daily on all 7 days' lists): ${N.g.map(x => `${x.p} ${x.mx}`).join(' · ')}`);
+    ok(N.g.every(x => x.id === 'bonus' ? x.mx === '' : x.mx === '/ 700') && /THE RACE · DEC 21 – 27/.test(S.kicker), `${w}: THE OUT OF on a week from the line on — every row "n / 700" (each daily on all 7 days' lists): ${N.g.map(x => `${x.p} ${x.mx}`).join(' · ')}`);
     ok(N.days.filter(x => x.btn).length === played && N.days.filter(x => !x.btn).every(x => x.t === 0), `${w}: the ${played} played days are buttons; a day with no points is not`);
     if (w === 390) await shot(p, 'rescore-week-390');
     // TAP A DAY: each played day → its own breakdown (the games sum to the box's total), "/ 100" on each, "<DAY> n / N" (+ · DROPPED)
@@ -210,7 +211,7 @@ try {
       const D = await sheetNow(p), x = D.days[i];
       const sum = D.g.reduce((a, g) => a + (Number(g.p) || 0), 0);
       ok(D.day === x.d && x.open && x.pressed === 'true' && D.days.filter(y => y.open).length === 1, `${w} ${DAYN[i]}: the box lit (aria-pressed), only it`);
-      ok(sum === x.t && D.g.every(g => g.mx === '/ 100' && (g.none ? g.p === '—' : /^\d+$/.test(g.p))), `${w} ${DAYN[i]}: the rows = that day (${D.g.map(g => `${g.p} ${g.mx}`).join(' · ')} → ${sum} = the box's ${x.t})`);
+      ok(sum === x.t && D.g.every(g => g.id === 'bonus' ? g.mx === '' && (g.none ? g.p === '—' : /^\+\d+$/.test(g.p)) : g.mx === '/ 100' && (g.none ? g.p === '—' : /^\d+$/.test(g.p))), `${w} ${DAYN[i]}: the rows = that day (${D.g.map(g => `${g.p} ${g.mx}`).join(' · ')} → ${sum} = the box's ${x.t})`);
       ok(D.foot === `BACK TO WEEK ${DAYN[i]}${x.drop ? ' DROPPED' : ''} ${x.t} / 600` && D.back && !D.total, `${w}: the bottom line "${D.foot}" — the drop line + TOTAL gone`);
       if (w === 390 && (x.drop || i === 0)) await shot(p, `rescore-day-${x.drop ? 'dropped' : 'mon'}-390`);
       ok(D.h === N.h && D.boxY === N.boxY, `${w} ${DAYN[i]}: the sheet keeps its height (${N.h} → ${D.h}) — the day boxes never move under the finger (${N.boxY} → ${D.boxY})`);
@@ -219,7 +220,7 @@ try {
     const first = N.days.findIndex(x => x.btn);
     await tapDay(p, first); await tapDay(p, first);
     N = await sheetNow(p);
-    ok(N.day == null && N.total && !N.back && N.g.every(x => x.mx === '/ 700') && N.days.every(x => !x.open), `${w}: the same day again → the week (the TOTAL back, nothing lit)`);
+    ok(N.day == null && N.total && !N.back && N.g.every(x => x.id === 'bonus' || x.mx === '/ 700') && N.days.every(x => !x.open), `${w}: the same day again → the week (the TOTAL back, nothing lit)`);
     await tapDay(p, first);
     const bb = await p.evaluate(() => { const e = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop().querySelector('.dy-wp-back'); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; });
     await p.touchscreen.tap(bb.x, bb.y); await new Promise(r => setTimeout(r, 250));
@@ -238,6 +239,46 @@ try {
     if (w === 1440) await shot(p, 'rescore-day-1440');
     await p.close();
   }
+  // ================================================================ 5. THE PLACE BONUS (the owner, Dec 18–19): the week's PLACE BONUS row + TAP A DAY's
+  //  lines "1ST · THE PASSWORD +15" — the rows still add up (the dailies + the bonus − the drop = the TOTAL), each day's lines = its bonus row, the
+  //  sheet's height + the day boxes never move, nothing cut at 375 / 390 / 430
+  for (const [w, h] of [[375, 667], [390, 844], [430, 932], [1440, 900]]) {
+    p = await open(`${WEEK}&look=night&rank=4&wpnew=1`, { w, h, dsf: w > 1000 ? 1 : 3 });
+    await raceRows(p, '');
+    let found = null;
+    for (let i = 0; i < 6 && !found; i++) { S = await tapRow(p, i); const N0 = await sheetNow(p); if (N0.g.some(x => x.id === 'bonus')) found = { i, S, N0 }; else await closeSheet(p); }
+    ok(!!found, `${w}: a RACE row whose week has places`);
+    if (!found) { await p.close(); continue; }
+    rule(found.S, `THE PLACE BONUS ${w}`);
+    const B = found.N0.g.find(x => x.id === 'bonus');
+    ok(B.p === '+25' && found.N0.g[found.N0.g.length - 1].id === 'bonus', `${w}: the PLACE BONUS row under the dailies, the week's places "+25" (${B.p})`);
+    if (w === 390) await shot(p, 'places-week-390');
+    let lines = 0;
+    for (let d = 0; d < 7; d++) {
+      if (!found.N0.days[d].btn) continue;
+      await tapDay(p, d);
+      const D = await sheetNow(p), bb = D.g.find(x => x.id === 'bonus'), sum = D.pl.reduce((a, t) => a + Number((t.match(/\+(\d+)$/) || [0, 0])[1]), 0);
+      ok(D.pl.every(t => /^(1ST|2ND|3RD) · \S.* \+(15|10|5)$/.test(t)) && (D.pl.length ? bb.p === `+${sum}` : bb.p === '—'), `${w} ${DAYN[d]}: the lines ${JSON.stringify(D.pl)} = the bonus row ${bb.p}`);
+      ok(D.h === found.N0.h && D.boxY === found.N0.boxY, `${w} ${DAYN[d]}: the height ${found.N0.h} → ${D.h}, the boxes ${found.N0.boxY} → ${D.boxY}`);
+      const cut = await p.evaluate(() => { const s = [...document.querySelectorAll('.sh.dy-wp-sheet')].pop(), panel = s.querySelector('.sh-panel').getBoundingClientRect();
+        return [...s.querySelectorAll('.dy-wp-dy:not(.is-off) .dy-wp-pli, .dy-wp-dy:not(.is-off) .dy-wp-pli span')].filter(e => { const r = e.getBoundingClientRect(); return r.left < panel.left - 0.5 || r.right > panel.right + 0.5 || e.scrollWidth > e.clientWidth + 1; }).length; });
+      ok(!cut, `${w} ${DAYN[d]}: every place line fits (${cut} cut)`);
+      if (D.pl.length && !lines && w !== 1440) await shot(p, `places-day-${w}`);
+      if (D.pl.length && w === 1440 && !lines) await shot(p, 'places-day-1440');
+      lines += D.pl.length;
+    }
+    ok(lines === 2, `${w}: the week's two places on their days (${lines})`);
+    await p.close();
+  }
+  // (the busiest day — THREE places on a DROPPED day (wpbig): the lines struck, the room kept for them on every day)
+  p = await open(`${WEEK}&look=night&rank=4&wpnew=1&wpbig=1`, { w: 390, h: 844, dsf: 3 });
+  await raceRows(p, '');
+  await tapRow(p, 0);
+  { const W0 = await sheetNow(p); await tapDay(p, 2); const D = await sheetNow(p);
+    const st = await p.evaluate(() => getComputedStyle([...document.querySelectorAll('.sh.dy-wp-sheet')].pop().querySelector('.dy-wp-dy .dy-wp-pli b')).textDecorationLine);
+    ok(D.pl.length === 3 && D.days[2].drop && st === 'line-through' && D.h === W0.h, `a dropped day's three places struck (${JSON.stringify(D.pl)} · ${st}), the height ${W0.h} → ${D.h}`);
+    await shot(p, 'places-dropped-390'); }
+  await p.close();
   // (THE FRESH-EYES REVIEW #1: a week with 3-digit days AND 3-digit DROPPED days — every day's line at 375 / 390 / 430: nothing out, nothing
   //  wrapped, the sheet's height unchanged)
   for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) {

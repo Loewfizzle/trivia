@@ -5,6 +5,9 @@
 //   ink (THE SHEET is dark in BOTH looks — THE SHELL — so the BRIGHT ink in both, as the ticket's own pop-up: daily/end-sheet.js) + its points over
 //   the WHOLE week, right, big ("—" = not played this week) → MON–SUN: each day's total, the dropped days dimmed (no word on them), a day with no
 //   points empty → "2 LOWEST DAYS DROPPED  −74" (none dropped = no line) → the TOTAL (= THE RACE's row).
+// THE PLACE BONUS (the owner, Dec 18–19 — docs/progression.md "THE PLACE BONUS"): a PLACE BONUS row under the dailies (the week's places summed —
+//   the server's `bonus`; a day: that day's) + TAP A DAY's own lines, one a place: "1ST · THE PASSWORD  +15" (each day's `b`, sent with the sheet) —
+//   in the foot's shared cell, its room kept for the day with the most places, so a day box never moves under the finger.
 // THE PHONE COMPUTES NOTHING: every number is the server's (tests/week-points.test.mjs keeps it so). The sheet opens AT ONCE with the card (the
 // row's own face) and fills in place when the answer lands (THE TAP WATCH: never under a finger — ui/tapwatch.js#afterTap).
 import { h } from '../ui/dom.js';
@@ -22,6 +25,10 @@ export const WD = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 /** TAP A DAY's bottom line ("MONDAY 312") */
 export const DAY_NAMES = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const ptsOf = n => `${n} ${n === 1 ? 'PT' : 'PTS'}`;
+/** a place's word ("1ST" · "2ND" · "3RD") */
+export const placeWord = n => `${n}${n === 1 ? 'ST' : n === 2 ? 'ND' : n === 3 ? 'RD' : 'TH'}`;
+/** THE PLACE BONUS row's mark: a three-step podium (drawn like the tickets' marks — a tube + its white core) */
+const PODIUM = '<svg viewBox="0 0 28 28" aria-hidden="true"><g class="t"><path d="M3 23h22M10.5 23V11h7v12M3.5 23v-7h7M17.5 23v-5h7"/><path d="M14 4.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6"/></g><g class="c"><path d="M3 23h22M10.5 23V11h7v12M3.5 23v-7h7M17.5 23v-5h7"/></g></svg>';
 /** the minus a drop line reads ("−74", a real minus sign) */
 export const minus = n => `−${n}`;
 
@@ -70,6 +77,15 @@ export function openWeekPoints({ target = {}, face = null, me = false, name = ''
       return { g, li, p, mx };
     });
     const games = h('ol.dy-wp-games', { 'aria-label': 'Points by daily, the whole week' }, ...rows.map(x => x.li));
+    // (THE PLACE BONUS: its row only when the week has a place — the week's sum, a day's own on TAP A DAY)
+    const nameOf = id => { const g = (r.games || []).find(x => x.id === id); return (g && g.name) || String(id).toUpperCase(); };
+    const inkOf = id => { const g = (r.games || []).find(x => x.id === id); return nameInkOf((g && g.ticket) || id, 'night'); };
+    const bonusP = h('span.dy-wp-p', { 'aria-hidden': 'true' });
+    const bonusRow = r.bonus > 0 ? h('li.dy-wp-g.is-bonus', { style: { '--tk': '#ffc2ee' }, dataset: { id: 'bonus' } },
+      h('span.dy-wp-mark', { 'aria-hidden': 'true', [HTML]: PODIUM }), h('b.dy-wp-name', { 'aria-hidden': 'true' }, 'PLACE BONUS'), h('span.dy-wp-v', { 'aria-hidden': 'true' }, bonusP)) : null;
+    if (bonusRow) games.append(bonusRow);
+    const placeMax = Math.max(0, ...(r.days || []).map(x => (x.b || []).length));
+    const places = h('ol.dy-wp-pl', { 'aria-label': 'Places that day', style: { '--pl': String(placeMax) } });
     const other = r.other > 0 ? h('li.dy-wp-g.is-other', { 'aria-label': `Earlier dailies: ${ptsOf(r.other)}` }, h('span.dy-wp-mark', { 'aria-hidden': 'true' }), h('b.dy-wp-name', { 'aria-hidden': 'true' }, 'EARLIER DAILIES'), h('span.dy-wp-v', { 'aria-hidden': 'true' }, h('span.dy-wp-p', String(r.other)))) : null;
     if (other) games.append(other);
     const today = String(r.day || '');
@@ -95,7 +111,7 @@ export function openWeekPoints({ target = {}, face = null, me = false, name = ''
     const back = tubeButton('BACK TO WEEK', { size: 'sm', cls: 'dy-wp-back', attrs: { 'data-press': true }, onClick: () => { const j = open; show(null); if (j != null && boxes[j] && boxes[j].focus) boxes[j].focus({ preventScroll: true }); } });
     // (the week's foot + the day's foot share ONE grid cell — the cell is as tall as the taller one, so the sheet never changes height between
     //  the two and a day box never moves under the finger; the one not on show is `.is-off` — visibility: hidden + aria-hidden: out of sight AND out of the words; never [hidden] — base.css makes that display: none)
-    const wkF = h('div.dy-wp-wk', ...weekFoot), dayF = h('div.dy-wp-dy.is-off', { 'aria-hidden': 'true' }, back, dayLine);   // (BACK where the drop line was, the day's line where the TOTAL was — the same height: the eight-dailies sheet still fits a 375 × 667)
+    const wkF = h('div.dy-wp-wk', ...weekFoot), dayF = h('div.dy-wp-dy.is-off', { 'aria-hidden': 'true' }, back, ...(placeMax ? [places] : []), dayLine);   // (THE PLACE BONUS: the day's places between BACK and the day's line — their room the busiest day's)   // (BACK where the drop line was, the day's line where the TOTAL was — the same height: the eight-dailies sheet still fits a 375 × 667)
     const onShow = (el, on) => { el.classList.toggle('is-off', !on); if (on) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); };
     const foot = h('div.dy-wp-foot', wkF, dayF);
     /** the rows + the foot for the week (i = null) or day i — set in place (never rebuilt under a finger) */
@@ -110,6 +126,18 @@ export function openWeekPoints({ target = {}, face = null, me = false, name = ''
         R.li.setAttribute('aria-label', `${R.g.name}: ${v == null ? (x ? 'not played that day' : 'not played this week') : ptsOf(v)}${max ? ` of ${max}` : ''}`);
       }
       if (other) other.hidden = !!x;
+      if (bonusRow) {
+        const v = x ? (x.bt > 0 ? x.bt : null) : r.bonus;   // (the server's sums — the phone adds nothing)
+        bonusP.textContent = v == null ? '—' : `+${v}`;
+        bonusRow.classList.toggle('is-none', v == null);
+        bonusRow.setAttribute('aria-label', `Place bonus: ${v == null ? (x ? 'no place that day' : 'none') : ptsOf(v)}`);
+      }
+      if (placeMax) {
+        const list = (x && x.b) || [];
+        places.classList.toggle('is-drop', !!(x && x.t > 0 && !x.c));
+        places.replaceChildren(...list.map(y => h('li.dy-wp-pli', { style: { '--tk': inkOf(y.id) }, 'aria-label': `${placeWord(y.n)} place, ${nameOf(y.id)}: plus ${ptsOf(y.p)}` },
+          h('span', { 'aria-hidden': 'true' }, h('em', placeWord(y.n)), ' · ', h('i', nameOf(y.id))), h('b', { 'aria-hidden': 'true' }, `+${y.p}`))));
+      }
       boxes.forEach((b, j) => { if (b.tagName === 'BUTTON') { b.classList.toggle('is-open', j === i); b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); } });
       games.setAttribute('aria-label', x ? `Points by daily, ${DAY_NAMES[i]}` : 'Points by daily, the whole week');
       if (x) {

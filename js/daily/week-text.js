@@ -10,7 +10,8 @@ export function weekLabel(wk) {
 export const RACE_LINE = 'BEST 5 OF 7 DAYS · RESETS MONDAY 4 AM';
 /** the "?" sheet (js/daily/week-help.js): *bold* words */
 export const WEEK_RULES = Object.freeze([
-  'Every daily earns *DAILY POINTS* — up to 100 each.',
+  'Every daily earns *DAILY POINTS* — 100 for a great run, and a run past it keeps earning.',   // (NO CAP — the owner, Dec 18–19)
+  '*PLACE BONUS:* on every daily, every day — *1st +15 · 2nd +10 · 3rd +5* (2nd needs 3 players, 3rd needs 4). It counts in the race only.',   // (THE PLACE BONUS — the owner, Dec 18–19)
   '*THE WEEKLY RACE* adds your *BEST 5 DAYS* of the week — miss two days, you’re still in it.',
   'The week runs *Monday 4 AM to Monday 4 AM* (Eastern).',
   'The top total is crowned *WEEKLY CHAMPION* at 4 AM Monday: the gold card for a week + the announcement over the city.',

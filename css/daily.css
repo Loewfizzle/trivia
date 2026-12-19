@@ -668,6 +668,18 @@ body[data-look="day"] .dy-overlay .dy-sw-how .btn-primary { --tc: var(--tube-pin
 .dy-wp-p { font: 700 23px/1 var(--font-num); color: #fff; font-variant-numeric: tabular-nums; text-align: right; min-width: 3ch; }
 .dy-wp-g.is-none .dy-wp-p { color: var(--text-faint); font-weight: 500; }
 .dy-wp-g.is-other .dy-wp-name { color: var(--text-dim); text-shadow: none; }
+/* THE PLACE BONUS (the owner, Dec 18–19): its row (the podium mark, the sheet's pink) + TAP A DAY's place lines "1ST · THE PASSWORD  +15" — their
+   room = the busiest day's (--pl lines), so the shared foot cell never changes height between days; a dropped day's lines dimmed + struck as its box */
+.dy-wp-g.is-bonus .dy-wp-p { color: #ffc2ee; }
+.dy-wp-g.is-bonus.is-none .dy-wp-p { color: var(--text-faint); }
+.dy-wp-pl { list-style: none; margin: 10px 0 0; padding: 0; min-height: calc(var(--pl, 0) * 24px); display: flex; flex-direction: column; }
+.dy-wp-pli { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 24px; padding: 0 2px; }
+.dy-wp-pli span { min-width: 0; font: 700 12px/1.2 var(--font-display); letter-spacing: 0.1em; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dy-wp-pli em { font-style: normal; color: #fff; }
+.dy-wp-pli i { font-style: normal; color: var(--tk, #fff); }
+.dy-wp-pli b { font: 700 17px/1 var(--font-num); color: #ffc2ee; font-variant-numeric: tabular-nums; }
+.dy-wp-pl.is-drop .dy-wp-pli b { color: var(--text-faint); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(115, 131, 171, 0.85); }
+.dy-wp-pl.is-drop .dy-wp-pli em, .dy-wp-pl.is-drop .dy-wp-pli i { color: var(--text-dim); }
 /* MON–SUN: each day's total; a dropped day dimmed (its number struck through — not by colour alone); a day with no points empty */
 .dy-wp-days { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .dy-wp-day { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; min-height: 54px; padding: 7px 0 8px; border-radius: 9px;
