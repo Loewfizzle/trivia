@@ -86,3 +86,66 @@ test('THE PLASMA — FAIR + 60 fps as source: a flow on its own clock (integrate
   assert.ok(B.y + B.h < F.keys[0].y + F.keys[0].h * 0.06, 'it ends above the keys\' glass');
   assert.deepEqual(SIGN_GROUPS.length, 4, 'a channel a group (RGBA)');
 });
+
+test('THE PLAYTEST LINK (/breach-test): its own page — noindex, linked from nowhere, in THE PAGES LOAD list; THE ONE FLAG turns it off (a plain CLOSED, nothing of the game loaded) — P4 flips it at go-live', () => {
+  const html = read('breach-test.html');
+  assert.match(html, /<html lang="en" class="br-lab-html" data-page="test">/);
+  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/);
+  assert.deepEqual([...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]), ['assets/favicon-64.png', 'css/breach-lab.css', 'js/games/breach/playtest.js'], 'its own files only: the gate module');
+  for (const f of ['index.html', 'board.html', 'admin.html', 'lab.html', 'breach-lab.html', '404.html', 'manifest.webmanifest', 'sw.js', 'vercel.json', 'js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/app.js'])
+    assert.ok(!/breach-test/.test(read(f)), `${f} does not name it (linked from nowhere)`);
+  assert.match(read('scripts/serve.mjs'), /path === '\/breach-test'/);
+  assert.match(read('tests/integration/kit/page-loads.mjs'), /\['\/breach-test', "!!document\.querySelector\('#app \.br-stage\.is-ready\.is-test img\.br-off'\)"\]/);
+  const gate = code(`${BR}playtest.js`);
+  assert.equal((read(`${BR}playtest.js`).match(/export const PLAYTEST_OPEN = (true|false);/g) || []).length, 1, 'THE ONE FLAG');
+  assert.match(gate, /if \(!PLAYTEST_OPEN\) \{[\s\S]*?p\.textContent = 'CLOSED';/, 'off = a plain CLOSED screen');
+  assert.match(gate, /s\.src = new URL\('\.\/lab\.js', import\.meta\.url\)\.href;/, 'on = the game itself (lab.js), loaded only while the flag is open');
+  assert.doesNotMatch(gate, /fetch\(|import\(|localStorage|sessionStorage|\/api\//);
+  assert.match(read('docs/breach.md'), /P4 flips (it|`?PLAYTEST_OPEN`?)[^.]*go-live/i, 'docs/breach.md: P4 turns it off at go-live');
+});
+
+test('THE PLAYTEST = THE GAME (the same code + rules), with nothing of the lab\'s: no TUNE / NEW CODE / WIN NOW / file picker; NOTHING SAVED (no localStorage at all — the run\'s own sessionStorage for THE RETURN); never a file', () => {
+  const lab = code(`${BR}lab.js`);
+  assert.match(lab, /const TEST = document\.documentElement\.dataset\.page === 'test';/);
+  assert.match(lab, /const LOCAL = TEST \? null : /, 'the playtest keeps NOTHING lasting');
+  assert.doesNotMatch(lab.replace(/const LOCAL = [^\n]*/, ''), /localStorage/, 'every lasting read + write goes through LOCAL');
+  assert.match(lab, /const store = \(s, k, v\) => \{ if \(!s\) return null;/); assert.match(lab, /const drop = \(s, k\) => \{ if \(!s\) return;/);
+  assert.match(lab, /const RUN_KEY = TEST \? 'breach-test-run' : 'breach-lab-run'/, 'THE RETURN\'s run, in this tab only');
+  assert.match(lab, /const panel = TEST \? \{ isOpen: \(\) => false, refresh\(\) \{\} \} : createPanel\(/, 'no TUNE panel (no WIN NOW, no NEW CODE, no file picker)');
+  assert.match(lab, /tune\.hidden = TEST;/); assert.match(lab, /again\.hidden = TEST;/);
+  assert.match(lab, /jump: TEST \? null : n => jumpTo\(n\)/, 'no shortcut to a layer');
+  assert.match(lab, /cfg = safeCfg\(over\);/); assert.match(lab, /let over = store\(LOCAL, CFG_KEY\) \|\| \{\};/, 'the playtest\'s numbers = the engine\'s CONFIG (no TUNE kept)');
+  // a full crack: ACCESS GRANTED, then the result — no file asked for, no file screen
+  const crack = lab.match(/if \(s\.end === 'granted' && TEST\) \{[\s\S]*?\} else if \(s\.end === 'granted'\) \{/)[0];
+  assert.doesNotMatch(crack, /fileFor|nextFile|openFile|file/, 'never a file');
+  assert.match(lab, /if \(s\.end === 'granted' && now >= winAt\) \{ if \(TEST\) enterLocked\(\);/);
+  assert.match(lab, /if \(mode === 'locked' && saved && TEST\) m = \{ kind: 'test', end: saved\.end, layer: saved\.layer, points: saved\.points \};/, 'the result on the glass: no countdown');
+  assert.match(lab, /if \(mode === 'locked' && TEST\) return;/, 'the keys are dead on the result');
+  assert.match(lab, /playBtn\.addEventListener\('click', \(\) => \{ if \(TEST\) fresh\(\); \}\);/, 'PLAY AGAIN = a new run (unlimited)');
+  assert.match(lab, /if \(practice \|\| TEST\) return;/, 'no run log');
+});
+
+test('THE PLAYTEST RESULT on the glass reads in a screenshot at every phone (375 × 548 Safari the smallest): LAYER NN · NN POINTS big, the PLAYTEST mark, PLAY AGAIN under them; a full crack: ACCESS GRANTED · 100 POINTS · A FILE WOULD UNLOCK HERE', async () => {
+  const { testLayout, TEST_BUTTON, SCREEN: S } = await import('../js/games/breach/screen.js');
+  const { fitOf } = await import('../js/games/breach/fit.js');
+  for (const [vw, vh] of [[375, 548], [390, 650], [390, 844], [430, 932]]) {
+    const k = fitOf(vw, vh, F).k;
+    for (const m of [{ end: 'wrong', layer: 7, points: 48 }, { end: 'clock', layer: 15, points: 99 }, { end: 'left', layer: 1, points: 10 }, { end: 'granted', layer: 15, points: 100 }]) {
+      const L = testLayout(S.w, S.h, m), px = p => p * k * 7;
+      assert.deepEqual(L.rows.map(r => r.text), m.end === 'granted' ? ['ACCESS GRANTED', '100 POINTS', 'A FILE WOULD', 'UNLOCK HERE'] : [`LAYER ${String(m.layer).padStart(2, '0')}`, `${m.points} POINTS`]);
+      assert.ok(px(L.mark.p) >= 8, `${vw} × ${vh}: the PLAYTEST mark's letters ${px(L.mark.p).toFixed(1)} px`);
+      const big = m.end === 'granted' ? L.rows[1] : L.rows[0];
+      assert.ok(px(big.p) >= (vw === 375 ? 14 : 16), `${vw} × ${vh} (${m.end}): the big row's letters ${px(big.p).toFixed(1)} px`);
+      assert.ok(L.rows.every(r => px(r.p) >= 8.5 && r.x >= S.w * 0.05 && r.x + (r.text.length * 6 - 1) * r.p <= S.w * 0.95), `${vw} × ${vh} (${m.end}): every row read + inside the glass`);
+      let y = L.mark.y + 7 * L.mark.p;
+      for (const r of L.rows) { assert.ok(r.y >= y, `${m.end}: "${r.text}" under the row above`); y = r.y + 7 * r.p; }
+      assert.ok(y <= S.h * TEST_BUTTON.y, 'the whole result above PLAY AGAIN\'s band');
+    }
+  }
+  assert.ok(TEST_BUTTON.y + TEST_BUTTON.h <= 0.95, 'PLAY AGAIN inside the glass');
+  const sheet = css();
+  assert.match(sheet, /\.br-replay::after \{ content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 48px; margin-top: -24px; \}/, 'its tap area 48 px tall');
+  assert.match(sheet, /\.br-replay \{[^}]*white-space: nowrap;/, 'one line at every phone');
+  assert.doesNotMatch(sheet.match(/\.br-replay \{[^}]*\}/)[0] + sheet.match(/\.br-mark \{[^}]*\}/)[0], /gold|#f[0-9a-f]c[0-9a-f]{3}|#ffd700/i, 'never gold');
+});

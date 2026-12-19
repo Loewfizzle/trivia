@@ -252,7 +252,7 @@ try {
     }
     ok(!t.errs.length && !t.bad.length, `no page error, no 404 (${[...t.errs, ...t.bad].slice(0, 2).join(' | ') || '—'})`);
     // ---- ZERO SERVER CALLS: the page's own files
-    const own = ['/breach-lab', '/assets/favicon-64.png', '/css/breach-lab.css', ...['lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'credits', 'room'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js',
+    const own = ['/breach-lab', '/assets/favicon-64.png', '/css/breach-lab.css', ...['lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'credits', 'room', 'plasma'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js',
       '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`), ...[...F.room.signs, ...F.room.cables, ...F.room.eye, F.room.eyeGlow].map(l => `/${l.src}`), `/${F.room.dim}`, ...Object.keys(SET).filter(k => k !== 'v').map(k => `/${SET[k].src}`), ...[1, 2, 3, 4, 5, 6].map(n => `/assets/breach/file-${n}.webp`)];
     const other = [...new Set(t.reqs)].filter(q => !own.includes(q));
     ok(other.length === 0 && !t.reqs.some(q => q.startsWith('/api/')), `ZERO SERVER CALLS: its own ${new Set(t.reqs).size} files only${other.length ? ' — also ' + other.join(', ') : ''}`);

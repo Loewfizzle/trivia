@@ -13,6 +13,10 @@
 //               picture across most of the glass (cut to the tube's own shape), ONE line under it (the coordinates; FILE n / 6 in the
 //               picture's corner), the countdown as big as the loss's — where the line can not be read (`COORD_MIN`), the countdown wins
 //               and the line is left out (the coordinates stay one tap away, full screen).
+//   THE PLAYTEST (P3c — /breach-test, the owner's friends): after ACCESS DENIED, the RESULT on the glass for a SCREENSHOT — LAYER NN +
+//               NN POINTS as big as they read, a small PLAYTEST mark (a screenshot is never mistaken for the real daily) — or, a full
+//               crack, ACCESS GRANTED · 100 POINTS · A FILE WOULD UNLOCK HERE (never a file). The page lays PLAY AGAIN in the band left
+//               free under it (`TEST_BUTTON`). No countdown, nothing saved.
 import { glyph, noise, ADVANCE, GLYPH_H } from './font.js';
 import { wrap, fitWidth } from './status.js';
 
@@ -41,6 +45,27 @@ export function fileLayout(W, H, dot, coordsLen, hasCount) {
   const line = show ? { p: px, x: (W - widthOf(coordsLen, px)) / 2, y: foot - GLYPH_H * px, w: widthOf(coordsLen, px), h: GLYPH_H * px } : null;
   const top = H * 0.022, bottom = (line ? line.y - H * 0.026 : foot);
   return { photo: { x: W * 0.025, y: top, w: W * 0.95, h: bottom - top }, line, count: C };
+}
+/** THE PLAYTEST's PLAY AGAIN: the band of the glass it lies in (fractions of the glass's height) — the result is laid out above it */
+export const TEST_BUTTON = Object.freeze({ y: 0.72, h: 0.2 });
+/** THE PLAYTEST RESULT's layout on a W × H glass (PURE — the checks read it): the PLAYTEST mark (top left, small) + the rows, each as big
+ *  as it may be — the whole block fitted between the mark and PLAY AGAIN's band */
+export function testLayout(W, H, m) {
+  const won = m.end === 'granted', pad2 = n => String(n).padStart(2, '0');
+  const rows = won
+    ? [{ text: 'ACCESS GRANTED', share: 0.84 }, { text: `${m.points} POINTS`, share: 0.86 }, { text: 'A FILE WOULD', share: 0.6, dim: true }, { text: 'UNLOCK HERE', share: 0.6 * 11 / 12, dim: true }]
+    : [{ text: `LAYER ${pad2(m.layer)}`, share: 0.86 }, { text: `${m.points} POINTS`, share: 0.86 }];
+  if (!won) { const n = Math.max(...rows.map(r => r.text.length)); for (const r of rows) r.share = 0.86 * r.text.length / n; }      // (the loss's two rows at ONE size)
+  const mark = { text: 'PLAYTEST', p: W * 0.34 / widthOf(8, 1), x: W * 0.075, y: H * 0.075 };      // (8 px letters even on a 375 x 548 Safari glass)
+  for (const r of rows) r.p = W * r.share / widthOf(r.text.length, 1);
+  const top = mark.y + GLYPH_H * mark.p + H * 0.05, bottom = H * TEST_BUTTON.y - H * 0.04;
+  const gapOf = (a, b) => (b.dim === a.dim ? 0.45 : 0.8) * GLYPH_H * Math.min(a.p, b.p);
+  let total = rows.reduce((n, r, i) => n + GLYPH_H * r.p + (i ? gapOf(rows[i - 1], r) : 0), 0);
+  const fit = Math.min(1, (bottom - top) / total);
+  if (fit < 1) { for (const r of rows) r.p *= fit; total *= fit; }
+  let y = top + (bottom - top - total) / 2;
+  rows.forEach((r, i) => { if (i) y += gapOf(rows[i - 1], r); r.y = y; r.x = (W - widthOf(r.text.length, r.p)) / 2; y += GLYPH_H * r.p; });
+  return { mark, rows, button: { y: H * TEST_BUTTON.y, h: H * TEST_BUTTON.h } };
 }
 /** the tube's glass as a path (the picture is cut to it: the glass's corners are round) — a superellipse, the rig's own (br_scene.py#sup) */
 function glassPath(c, W, H) {
@@ -79,7 +104,7 @@ export function createScreen(canvas) {
     last = key;
     b.clearRect(0, 0, W, H);
     const x0 = W * 0.07, cw = W * 0.86, p1 = cw / widthOf(9, 1), p2 = cw / widthOf(STATUS_W, 1);
-    const tone = m.kind === 'end' ? RED : m.kind === 'run' && m.stutter >= 0 ? AMBER : GREEN;
+    const tone = m.kind === 'end' || (m.kind === 'test' && m.end !== 'granted') ? RED : m.kind === 'run' && m.stutter >= 0 ? AMBER : GREEN;
     b.fillStyle = tone.core;
     const big = (s, row, p = p1) => text(s, x0, H * 0.075 + row * (GLYPH_H + 2.4) * p1, p);
     let glow = p1 * 1.6;
@@ -126,6 +151,12 @@ export function createScreen(canvas) {
         b.fillStyle = tone.dim; mid(res, y + GLYPH_H * pl + H * 0.06, pr);
         if (C) { mid('NEXT BREACH', C.yt, C.pt); b.fillStyle = tone.core; mid(m.count, C.y, C.p); }
       }
+    } else if (m.kind === 'test') {
+      // THE PLAYTEST RESULT (P3c): the mark + the rows (a loss red, a full crack green) — PLAY AGAIN is the page's, in the band under them
+      const L = testLayout(W, H, m);
+      b.fillStyle = tone.dim; text(L.mark.text, L.mark.x, L.mark.y, L.mark.p);
+      for (const r of L.rows) { b.fillStyle = r.dim ? tone.dim : tone.core; text(r.text, r.x, r.y, r.p); }
+      glow = p1 * 1.5;
     } else if (m.kind === 'file') {
       // THE LOCKED WIN: the file kept on the glass — the picture across most of it (cut to the glass's own shape), ONE line under it
       // (the coordinates — left out where they could not be read: the countdown wins), FILE n / 6 in the picture's corner, the countdown

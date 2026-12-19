@@ -1,7 +1,7 @@
 // FIXES R1 — THE PAGES LOAD (THE REVIEW A1): CITY E shipped js/admin/admin.js with `backups` declared twice — the module failed to parse and
 // /admin hung on "Signing in…" for everyone; nothing local ever opened /admin. Every page with its own script is loaded here, in a REAL browser,
 // and FAILS on any page error (an unparsed module is one) or a page that never leaves its placeholder:
-//   the app (/), /admin, /board, /lab, /daychart, /jaywalk-lab, /highrise-play, /freefall-play (/freefall-lab DELETED at FREEFALL's GO-LIVE), /lightsout-lab, /lightsout-models, /bouncer-lab, /breach-lab, /sideways-lab, /sideways-play — on the emulators (?emu). e2e-smoke.mjs runs it first (Chromium; + WebKit when Playwright's
+//   the app (/), /admin, /board, /lab, /daychart, /jaywalk-lab, /highrise-play, /freefall-play (/freefall-lab DELETED at FREEFALL's GO-LIVE), /lightsout-lab, /lightsout-models, /bouncer-lab, /breach-lab, /breach-test, /sideways-lab, /sideways-play — on the emulators (?emu). e2e-smoke.mjs runs it first (Chromium; + WebKit when Playwright's
 //   WebKit is installed at ~/wk — the cloud has none, it says so). Alone: node tests/integration/kit/page-loads.mjs "<chrome>" [--base URL]
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
@@ -33,6 +33,7 @@ export const PAGES = [
   ['/bouncer-lab', "!!document.querySelector('#app .bn-stage canvas.bn-line')"],
   // (BREACH P1 — THE LAB: open, no gate, ZERO server calls; its stage with every frame loaded + decoded)
   ['/breach-lab', "!!document.querySelector('#app .br-stage.is-ready img.br-off')"],
+  ['/breach-test', "!!document.querySelector('#app .br-stage.is-ready.is-test img.br-off')"],
 ];
 const READY_MS = 25000;
 // THE HARDENING PASS — the slim card's ResizeObserver LOOP: the browser reports it as a window error EVENT that neither puppeteer's nor

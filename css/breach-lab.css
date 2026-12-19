@@ -94,6 +94,20 @@
    reserved under the machine; P4 lays THE LOCKED SCREEN's daily buttons over the dark area below the keys (fit.js#underKeys) */
 .br-inset { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
   padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) 0; }
+/* THE PLAYTEST (P3c — /breach-test): PLAY AGAIN on the glass, in the band under the result (screen.js#TEST_BUTTON — lab.js sets its top +
+   height); the terminal's green, square corners (NO PILLS, never gold), its tap area 44 px and more · a small PLAYTEST mark in the top-left
+   corner always (a screenshot is never mistaken for the real daily) · the CLOSED screen (the flag off: nothing of the game loads) */
+.br-replay { position: absolute; left: 18%; width: 64%; margin: 0; padding: 0 4px; box-sizing: border-box; border: 1px solid rgba(127, 224, 168, 0.75); border-radius: 2px;
+  background: rgba(2, 12, 6, 0.92); color: #c4ffd9; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-align: center; white-space: nowrap; overflow: hidden;
+  pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+.br-replay::after { content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 48px; margin-top: -24px; }
+.br-replay[hidden] { display: none; }
+.br-replay:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.br-mark { position: absolute; z-index: 3; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); margin: 0;
+  padding: 3px 7px; border: 1px solid rgba(127, 224, 168, 0.55); border-radius: 2px; background: rgba(2, 10, 6, 0.8); color: #b9f5cf;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.16em; line-height: 14px; pointer-events: none; }
+.br-closed { font-size: 18px; letter-spacing: 0.3em; color: #b9f5cf; }
+@media (hover: hover) { .br-replay:hover { background: rgba(8, 30, 18, 0.95); } }
 /* THE FILE (the win — win.js): black over the machine (the view has moved in to the monitor), the picture + its text drawn by the game */
 .br-win { position: absolute; inset: 0; z-index: 5; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.45s ease-out; }
 .br-win.is-on { opacity: 1; pointer-events: auto; transition: opacity 0.55s ease-in 0.25s; }
