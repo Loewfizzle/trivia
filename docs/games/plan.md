@@ -2099,3 +2099,22 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 
 ## SIDEWAYS — THE SCORE'S DARK BLOB (Dec 18) (the owner; the pass log: docs/games/passes/sideways-score-hotfix.md)
 - **THE SCORE'S LOOK** (the owner's phone, Dec 18: "the black glow behind it is way too strong" — by day the wide soft black glow smears into a dark cloud and the small lines are hard to read; faded, the glow stays and leaves a dark stamp): the wide black glow is replaced by a THIN CRISP DARK OUTLINE + a small tight shadow, day + night. The faded score = 45 % (was 30 %), the outline fading WITH the letters. The corner score is hidden on the end screen (the big number is there).
+
+## THE DAILIES — PLACE BONUS + NO CAP (Ben, Dec 18–19) (a dailies-chat pass; the pass log: docs/games/passes/place-bonus.md)
+- **NO CAP:** every daily's r1 curve keeps rising past its 100 mark at HALF the slope of its last stretch (FREEFALL: 180→210 floors = +20 → past
+  210 floors +1 point per 3 floors, so 248 floors ≈ 113). THE PASSWORD has no "past 100" (fewer than 4 guesses can't beat 100). COAST CLEAR past
+  1:20 the same rule on its time. A better result still NEVER scores fewer points.
+- **THE PASSWORD'S TIME:** inside the same guess result, the run time moves the points by up to −7: at or under the p10 run time = 0, at or over
+  the p90 = −7, straight line between (whole points). p10 / p90 are FIXED numbers measured once from the real runs (the server's own run times)
+  and written in the file with the date — never recomputed per day (a point once earned never moves). −7 keeps every guess step (−8) in order: a
+  slow 5-guess run (93) still beats a fast 6-guess run (92). Lockout rows unchanged.
+- **THE PLACE BONUS:** each daily, each day: 1st +15 · 2nd +10 · 3rd +5. Places use the daily's OWN board order and its existing tie-breaks (THE
+  PASSWORD: the faster run). Only COUNTED results; a HELD result has no place until released. Minimum players that day on that daily: 1st needs 2
+  or more · 2nd needs 3 or more · 3rd needs 4 or more.
+- **The bonus feeds THE RACE ONLY** (that day's total). Not the daily's own boards, not ALL TIME's average, not DAILY BEST, not XP.
+- **SETTLED once the day closes (4 am New York):** the server's own path settles a closed day ONCE (idempotent — safe twice), e.g. on the first
+  read / report after 4 am, like the other server carries. A release after settling re-settles THAT day; a weekly crown already given never moves.
+- **THE POINTS BREAKDOWN** sheet shows the bonus as its own line per day ("1ST · THE PASSWORD +15"); THE RACE total includes it; the best-5-of-7
+  day rule drops whole days including their bonus.
+- **The points sheet's "/ 100":** keep 100 as the mark, a run past it shows its real number (e.g. 113).
+- **ALL of it from RESCORE_DAY (d20261221).** Every day before keeps exactly today's points (the golden test stays green).
