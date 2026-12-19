@@ -3,6 +3,7 @@
 // P3's previews: WIN NOW (the whole win, from ACCESS GRANTED) · FILE n (which of the six the next win opens) · SHOW LOCKED (LOSS) +
 // SHOW LOCKED (WIN) (THE LOCKED SCREEN from a saved result) · THE RUN LOG (this phone's localStorage: each run's date, layer, taps,
 // points, settings — the TAPS are the owner's eyes only: the player never sees them) with ONE COPY button for the owner's chat.
+// P3b: THE ROOM · JUMP TO LAYER 01 … 15 (each layer's room stage at once — never logged).
 // A change is kept on this phone and plays from the NEXT code (a run never changes under the player).
 import { BREACH_CREDITS } from './credits.js';
 const el = (tag, cls, attrs, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
@@ -15,7 +16,7 @@ export function logLine(r) {
   return `${when} · LAYER ${two(r.layer)} · ${r.taps} taps · ${r.points} pts · ${END[r.end] || r.end} · ${r.cfg.layers ? `last layer ${r.cfg.layers}` : `length ${r.cfg.max}`} · clock ${(r.cfg.tapMs / 1000).toFixed(1)} s · speeds ${r.cfg.speeds}`;
 }
 
-export function createPanel({ host, button, base, over, setOver, newCode, muted, setMuted, log, clearLog, winNow, showLocked, file, setFile, files = 6 }) {
+export function createPanel({ host, button, base, over, setOver, newCode, muted, setMuted, log, clearLog, winNow, showLocked, file, setFile, files = 6, jumpTo, layers }) {
   let sheet = null;
   const open = () => { if (sheet) return; build(); button.setAttribute('aria-expanded', 'true'); };
   function close() { if (!sheet) return; sheet.remove(); sheet = null; button.setAttribute('aria-expanded', 'false'); button.focus({ preventScroll: true }); }
@@ -83,6 +84,14 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
       }
       pv.append(fr);
     }
+    // P3b — THE ROOM: jump to any LAYER (its line begins at once, its room stage with it) — the owner sees each stage without playing there
+    const rm = el('div', 'br-p-group is-room');
+    if (jumpTo) {
+      rm.append(el('h3', 'br-p-sub', null, 'THE ROOM · JUMP TO LAYER'), el('p', 'br-p-note', null, '1–2 quiet · 3–6 signs + cables · 7–9 sparks + dust · 10–12 lights fail · 13–15 the eye'));
+      const row = el('div', 'br-p-files'), most = layers ? layers() : base.layers;
+      for (let n = 1; n <= most; n++) { const b2 = el('button', 'br-p-btn is-file is-layer', { type: 'button', 'aria-label': `Jump to layer ${n}` }, String(n).padStart(2, '0')); b2.addEventListener('click', () => { close(); jumpTo(n); }); row.append(b2); }
+      rm.append(row);
+    }
     const lg = el('div', 'br-p-group is-log'); lg.append(el('h3', 'br-p-sub', null, 'THE RUN LOG'));
     const list = el('ol', 'br-p-log', { reversed: '' }), runs = log();
     if (!runs.length) list.append(el('li', 'br-p-empty', null, 'No runs yet.'));
@@ -102,7 +111,7 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
     const cl = el('ul', 'br-p-credits');
     for (const c of BREACH_CREDITS) { const li = el('li', null, null, `${c.title} — ${c.by} · ${c.licence}`); cl.append(li); }
     cr.append(cl);
-    card.append(head, go, note, nums, sp, reset, mute, pv, lg, cr);
+    card.append(head, go, note, nums, sp, reset, mute, pv, rm, lg, cr);
     sheet.append(card);
     sheet.addEventListener('pointerdown', e => { if (e.target === sheet) close(); });
     host.append(sheet); go.focus({ preventScroll: true });

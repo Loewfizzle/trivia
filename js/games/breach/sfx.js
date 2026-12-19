@@ -8,7 +8,8 @@
 //               (DRONE below — under everything), out on an ending. Each loops seamlessly inside its own padded wrap (sfx-set.js `loop`).
 //               A hidden page stops them; the next touch (the context awake again) starts them where the run is.
 //   THE MOMENTS crt-on (a run starts) · layer-clear (every cleared layer) · access-denied + power-down (a loss) · access-granted + data-load
-//               (the win) · sparks + eye-opens (wired for P3b's room: `moment('sparks')`, `moment('eye-opens')`).
+//               (the win) · sparks (P3b: a burst off a cable plug, between rounds from LAYER 07) · eye-opens (P3b: once, as the carved eye
+//               opens for LAYER 13 — turned down where the code begins to play: `duckAt`).
 import { SET } from './sfx-set.js';
 import { audio, isOn, onSleep, onWake } from './tones.js';
 
@@ -31,13 +32,16 @@ export function preload() {
 }
 export const ready = name => bufs.has(name);
 
-/** a moment NOW (or `delay` ms from now); returns its length in ms (0 = it did not play) */
-export function moment(name, delay = 0, gain = 1) {
+/** a moment NOW (or `delay` ms from now); returns its length in ms (0 = it did not play). `duckAt` (ms from now): from there it is turned
+ *  down to DUCK over 0.3 s — a long moment (eye-opens: 3.4 s) never rings at full level under the code's first keys */
+export const DUCK = 0.25;
+export function moment(name, delay = 0, gain = 1, duckAt = 0) {
   const a = audio(), b = bufs.get(name), f = SET[name];
   if (!a || !b || !isOn()) return 0;
   const src = a.ctx.createBufferSource(), g = a.ctx.createGain();
   src.buffer = b; g.gain.value = f.gain * gain; src.connect(g); g.connect(a.raw);
   src.start(a.ctx.currentTime + delay / 1000);
+  if (duckAt > 0 && duckAt < delay + b.duration * 1000) { const t = a.ctx.currentTime + duckAt / 1000; g.gain.setValueAtTime(f.gain * gain, t); g.gain.linearRampToValueAtTime(f.gain * gain * DUCK, t + 0.3); }
   playing.add(src); src.onended = () => playing.delete(src);
   return Math.round(b.duration * 1000);
 }

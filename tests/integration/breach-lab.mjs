@@ -1,5 +1,8 @@
 // BREACH P2 + P3 — THE LAB PLAYS, in a real browser (docs/breach.md "THE LAB"; the page: /breach-lab — js/games/breach/lab.js).
-//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|game|endings|perf|sizes|shots|video] [--old] [--win] [--deep=12]
+//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|game|endings|room|perf|sizes|shots|video|keys] [--old] [--win] [--deep=12]
+//   P3b: ROOM = THE ROOM WAKES UP (each stage by TUNE's LAYER jump + by real play: what is lit, FAIR — the big moves only between rounds,
+//   nothing over a key's glass or the tube's text — the eye opens ONCE, reduced motion, the endings) · PERF also measures the DEEPEST stage ·
+//   KEYS = the owner's before / after pictures of the keys (--tag before|after).
 //   P3: GAME follows the owner's order (the boot, the LINE typing, the beat, the playback) + THE GRACE · ENDINGS = the loss on the glass →
 //   THE LOCKED SCREEN from the saved result (dead keys flicker LOCKED, the slot), TUNE's SHOW LOCKED (LOSS / WIN), WIN NOW step by step
 //   (the file full screen, the copy, back out to the locked win) · SHOTS (the owner's pictures, never a check) at 390 / 402 / 430.
@@ -25,6 +28,7 @@ import { CONFIG, codeOf, playMs, lengthOf } from '../../js/games/breach/engine.j
 import { SCREEN, fileLayout, COORD_MIN } from '../../js/games/breach/screen.js';
 import { SET } from '../../js/games/breach/sfx-set.js';
 import { graceOf } from '../../js/games/breach/engine.js';
+import { lookAt, SIGN_GROUPS, stageOf, EYE_STEP } from '../../js/games/breach/room.js';
 
 const argv = process.argv.slice(2), BROWSER = argv[0];
 const arg = n => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
@@ -248,8 +252,8 @@ try {
     }
     ok(!t.errs.length && !t.bad.length, `no page error, no 404 (${[...t.errs, ...t.bad].slice(0, 2).join(' | ') || '—'})`);
     // ---- ZERO SERVER CALLS: the page's own files
-    const own = ['/breach-lab', '/assets/favicon-64.png', '/css/breach-lab.css', ...['lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'credits'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js',
-      '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`), ...Object.keys(SET).filter(k => k !== 'v').map(k => `/${SET[k].src}`), ...[1, 2, 3, 4, 5, 6].map(n => `/assets/breach/file-${n}.webp`)];
+    const own = ['/breach-lab', '/assets/favicon-64.png', '/css/breach-lab.css', ...['lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'credits', 'room'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js',
+      '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`), ...[...F.room.signs, ...F.room.cables, ...F.room.eye, F.room.eyeGlow].map(l => `/${l.src}`), `/${F.room.dim}`, ...Object.keys(SET).filter(k => k !== 'v').map(k => `/${SET[k].src}`), ...[1, 2, 3, 4, 5, 6].map(n => `/assets/breach/file-${n}.webp`)];
     const other = [...new Set(t.reqs)].filter(q => !own.includes(q));
     ok(other.length === 0 && !t.reqs.some(q => q.startsWith('/api/')), `ZERO SERVER CALLS: its own ${new Set(t.reqs).size} files only${other.length ? ' — also ' + other.join(', ') : ''}`);
     await t.close();
@@ -321,35 +325,162 @@ try {
     await t.close();
   }
 
+  if (!ONLY || ONLY === 'room') {
+    // ---- THE ROOM WAKES UP (P3b): every stage through TUNE's LAYER jump, then by real play; what is lit; FAIR; the eye; reduced motion
+    const t = await open(390, 844, `?seed=${SEED}`), code = codeOf(SEED);
+    const room = () => t.p.evaluate(() => window.__breachLab.room());
+    const css = (sel, prop, all) => t.p.evaluate((q, pr, a) => { const e = [...document.querySelectorAll(q)].map(n => getComputedStyle(n)[pr]); return a ? e : e[0]; }, sel, prop, all);
+    let r = await room();
+    ok(r.stage === 0 && !r.signs.length && !r.cables && !r.dust && !r.dim && !r.eye, 'before a run the room is QUIET (nothing lit)');
+    ok((await css('.br-rm-sign', 'opacity', true)).every(v => v === '0') && (await css('.br-rm-cable', 'opacity', true)).every(v => v === '0') && (await css('.br-rm-eye', 'opacity', true)).every(v => v === '0') && (await css('.br-rm-dim', 'opacity')) === '0', 'every room layer is dark (opacity 0)');
+    // the stages by LAYER (the pure table = the owner's: 1–2 · 3–6 · 7–9 · 10–12 · 13–15)
+    ok([1, 2, 3, 6, 7, 9, 10, 12, 13, 15].map(stageOf).join('') === '0011223344' && [2, 3, 4, 5, 6, 15].map(l => lookAt(l).signs).join('') === '012344', 'the stages: 1–2 quiet · 3–6 signs + cables · 7–9 sparks + dust · 10–12 lights fail · 13–15 the eye; one more sign group a layer from 3, all four from 6');
+    for (const layer of [1, 4, 8, 11, 14]) {
+      await t.p.evaluate(n => window.__breachLab.jump(n), layer);
+      let s = await st(t); r = await room();
+      const want = lookAt(layer), signs = SIGN_GROUPS.slice(0, want.signs).flat().sort().join(' ');
+      ok(s.phase === 'line' && s.round === layer - 1 && s.model.layer === layer && r.stage === want.stage && r.between === true, `LAYER jump → ${String(layer).padStart(2, '0')}: its line begins at once, the room at stage ${want.stage} (${['quiet', 'signs', 'sparks', 'fail', 'eye'][want.stage]}), between rounds`);
+      ok(r.signs.slice().sort().join(' ') === signs && r.cables === want.cables && r.dust === want.dust && r.dim === want.dim && r.eye === want.eye, `LAYER ${layer}: signs [${signs || '—'}] · cables ${want.cables} · dust ${want.dust} · lights failing ${want.dim} · the eye ${want.eye}`);
+      // the burst is ON only now (the line phase) …
+      const burst = await t.p.evaluate(() => ({ go: document.querySelectorAll('.br-rm-spk.is-go').length, glitch: document.querySelector('.br-tube').classList.contains('is-glitch'), dimAnim: getComputedStyle(document.querySelector('.br-rm-dim')).animationName, cabAnim: getComputedStyle(document.querySelector('.br-rm-cable')).animationName }));
+      ok(burst.go === (want.sparks ? (want.dim ? 2 : 1) : 0) && burst.glitch === want.glitch && (want.dim ? burst.dimAnim === 'br-rm-fail' : burst.dimAnim === 'none') && (want.cables ? burst.cabAnim === 'br-rm-surge' : burst.cabAnim === 'none'), `LAYER ${layer}, between rounds: sparks ${burst.go} burst(s) · the flicker ${burst.dimAnim} · the glitch ${burst.glitch} · the cables ${burst.cabAnim}`);
+      if (layer === 8) { await sleep(260); await shot(t, 'room-sparks-390'); }
+      if (layer === 14) { await sleep(EYE_STEP * 2 + 100); await shot(t, 'room-eye-opening-390'); }
+      // … and GONE when the code plays: only the gentle loops stay
+      await until(t, "window.__breachLab.state().phase === 'play' && window.__breachLab.shown() >= 0", 6000);
+      const calm = await t.p.evaluate(() => ({ r: window.__breachLab.room(), go: document.querySelectorAll('.br-rm-spk.is-go').length, glitch: document.querySelector('.br-tube').classList.contains('is-glitch'), dimAnim: getComputedStyle(document.querySelector('.br-rm-dim')).animationName, dim: Number(getComputedStyle(document.querySelector('.br-rm-dim')).opacity), cabAnim: getComputedStyle(document.querySelector('.br-rm-cable')).animationName, fall: getComputedStyle(document.querySelector('.br-rm-fall')).animationName,
+        sparkOn: [...document.querySelectorAll('.br-rm-flash, .br-rm-sp')].some(e => Number(getComputedStyle(e).opacity) > 0.01), tear: Number(getComputedStyle(document.querySelector('.br-rm-tear')).opacity) }));
+      ok(!calm.r.between && calm.go === 0 && !calm.glitch && calm.dimAnim === 'none' && calm.fall === 'none' && !calm.sparkOn && calm.tear === 0 && (want.cables ? calm.cabAnim === 'br-rm-pulse' : calm.cabAnim === 'none'), `LAYER ${layer}, THE CODE PLAYS: no spark, no flicker, no glitch, no falling dust — the cables ${calm.cabAnim === 'none' ? 'dark' : 'only pulse'}${want.dim ? `, the shade steady at ${calm.dim.toFixed(2)}` : ''}`);
+      if (want.dim) ok(calm.dim > 0.25 && calm.dim < 0.5, `LAYER ${layer}: the brown-out STAYS in play (a steady ${calm.dim.toFixed(2)} — never a flash)`);
+      await sleep(900);
+      const lit = await t.p.evaluate(() => ({ signs: [...document.querySelectorAll('.br-rm-sign')].map(e => [e.dataset.id, Number(getComputedStyle(e).opacity)]), eye: [...document.querySelectorAll('.br-rm-eye')].map(e => Number(getComputedStyle(e).opacity)) }));
+      ok(lit.signs.every(([id, o]) => (signs.split(' ').includes(id) ? o > 0.98 : o < 0.02)), `LAYER ${layer}: the lit signs are ON (${lit.signs.filter(v => v[1] > 0.98).length} of 7), the rest dark`);
+      if (want.eye) { await sleep(EYE_STEP * 5); ok((await css('.br-rm-eye', 'opacity', true)).every(v => Number(v) > 0.98), 'THE CARVED EYE IS OPEN: all five frames on'); }
+      else ok(lit.eye.every(o => o < 0.02), `LAYER ${layer}: the eye is shut`);
+      await until(t, "window.__breachLab.state().phase === 'input'", 12000);
+      await shot(t, `room-layer${String(layer).padStart(2, '0')}-390`);
+    }
+    // ---- the eye opens ONCE: LAYER 14 → 15 by real play: no second opening, it stays open
+    {
+      for (let i = 0; i < lengthOf(13); i++) { await tapKey(t, code[i]); await sleep(170); }
+      await until(t, "window.__breachLab.state().round === 14 && window.__breachLab.state().phase === 'line'", 6000);
+      const log = await t.p.evaluate(() => window.__breachLab.roomLog());
+      ok(log.filter(e => e.eye).length === 1 && (await room()).eye, `the eye opens ONCE a run (eye-opens once: ${log.filter(e => e.eye).length}) and stays open on LAYER 15`);
+    }
+    // ---- … and by the REAL path: LAYER 12's last tap -> the eye starts in the BREATH (the clear), LAYER 13's line never opens it again
+    {
+      await t.p.evaluate(() => window.__breachLab.jump(12)); await until(t, "window.__breachLab.state().phase === 'input'", 15000);
+      ok(!(await room()).eye, 'LAYER 12: the eye is still shut');
+      for (let i = 0; i < lengthOf(11); i++) { await tapKey(t, code[i]); if (i < lengthOf(11) - 1) await sleep(170); }
+      const c = await t.p.evaluate(() => ({ phase: window.__breachLab.state().phase, r: window.__breachLab.room(), n: window.__breachLab.roomLog().filter(e => e.eye).length }));
+      ok(c.phase === 'clear' && c.r.eye && c.n === 1 && c.r.stage === 3 && !c.r.between, 'the last tap of LAYER 12: the eye begins to open in the BREATH (its sound is 3.4 s) — nothing else changes yet');
+      await until(t, "window.__breachLab.state().round === 12 && window.__breachLab.state().phase === 'line'", 4000);
+      const d2 = await t.p.evaluate(() => ({ r: window.__breachLab.room(), n: window.__breachLab.roomLog().filter(e => e.eye).length }));
+      ok(d2.n === 1 && d2.r.eye && d2.r.stage === 4, 'LAYER 13\'s line: stage 4, and NO second opening (eye-opens once)');
+      await until(t, "window.__breachLab.state().phase === 'play' && window.__breachLab.shown() >= 0", 6000);
+      ok((await css('.br-rm-eye', 'opacity', true)).every(v => Number(v) > 0.98), 'the eye is fully open by the first key (its five frames + its own light)');
+    }
+    // ---- FAIR: nothing of the room lies on a key's glass or the tube — the shade's holes, the dust's drift, the sparks' reach (390 / 402 / 430)
+    const holes = await t.p.evaluate(async F => {
+      const im = document.querySelector('.br-rm-dim'), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      const a = (x, y) => g.getImageData(Math.round(x / F.w * c.width), Math.round(y / F.h * c.height), 1, 1).data[3];
+      const GL = { x: 0.085, y: 0.06 };
+      return { keys: F.keys.map(k => Math.max(a(k.x + k.w / 2, k.y + k.h / 2), a(k.x + k.w * (GL.x + 0.02), k.y + k.h * (GL.y + 0.015)), a(k.x + k.w * (1 - GL.x - 0.02), k.y + k.h * (1 - GL.y - 0.015)), a(k.x + k.w * (GL.x + 0.02), k.y + k.h / 2), a(k.x + k.w / 2, k.y + k.h * (1 - GL.y - 0.015)))), tube: Math.max(a(F.s.x + F.s.w / 2, F.s.y + F.s.h / 2), a(F.s.x + F.s.w * 0.12, F.s.y + F.s.h * 0.5), a(F.s.x + F.s.w * 0.5, F.s.y + F.s.h * 0.9)), metal: Math.min(a(F.keys[0].x - 40, F.keys[0].y - 60), a(F.w / 2, 300), a(F.keys[4].x + F.keys[4].w / 2, F.keys[4].y - 20)) };
+    }, { w: F.w, h: F.h, keys: F.keys, s: SCREEN });
+    ok(holes.keys.every(v => v <= 10) && holes.tube <= 8 && holes.metal >= 235, `THE LIGHTS FAILING never dim a key's glass (read at its very edge too) or the tube: the shade's alpha there ${Math.max(...holes.keys)} / ${holes.tube} of 255 (on the metal ${holes.metal})`);
+    await t.close();
+    for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
+      const q = await open(w, h, `?seed=${SEED}`);
+      const g = await q.p.evaluate(() => {
+        const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+        const k = [...document.querySelectorAll('.br-sink')].map(box), tube = box(document.querySelector('.br-tube'));
+        return { keys: k, tube, motes: [...document.querySelectorAll('.br-rm-mote')].map(e => [...box(e), e.classList.contains('is-a') ? 52 : e.classList.contains('is-b') ? 42 : 20]), falls: [...document.querySelectorAll('.br-rm-fall')].map(box), spk: [...document.querySelectorAll('.br-rm-spk')].map(box) };
+      });
+      const hit = (a, b) => !(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]), solid = [...g.keys, g.tube];
+      // (a mote's whole drift: at most 10 px sideways, 8 px up, 52 / 42 / 20 px down — css's br-rm-drift-a / b / c; a fall: 40 px up, 85 px down; a spark: 71 px out + its 13 px halo)
+      const motes = g.motes.map(m => [m[0] - 10, m[1] - 8, m[2] + 10, m[3] + m[4]]), falls = g.falls.map(f => [f[0], f[1] - 40, f[2], f[3] + 85]), sparks = g.spk.map(p => [p[0] - 84, p[1] - 62, p[0] + 84, p[1] + 57]);
+      ok(!motes.some(m => solid.some(b => hit(m, b))) && !falls.some(m => solid.some(b => hit(m, b))) && !sparks.some(m => solid.some(b => hit(m, b))), `${w} × ${h}: no dust mote, no falling dust, no spark ever crosses a key's glass or the tube (their whole paths)`);
+      const big = await q.p.evaluate(() => [...document.querySelectorAll('.br-rm-mote')].map(e => e.getBoundingClientRect().width));
+      ok(Math.min(...big) >= 11 && g.spk.every(p => p[0] > 0 && p[0] < w && p[1] > 0), `${w} × ${h}: every mote is ${Math.min(...big).toFixed(1)} px or more across, every spark plug on the screen (read unzoomed)`);
+      await q.close();
+    }
+    // ---- by REAL PLAY: LAYER 02 → 03 lights the first signs + the cables, between rounds; an ending puts the room out / lights it whole
+    {
+      const u = await open(390, 844, `?seed=${SEED}`);
+      const play = async round => { for (let i = 0; i < lengthOf(round); i++) { await tapKey(u, code[i]); await sleep(200); } };
+      await tapAt(u, 195, 780);
+      for (let round = 0; round < 2; round++) { await until(u, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, 9000); ok((await u.p.evaluate(() => window.__breachLab.room())).stage === 0, `LAYER 0${round + 1}: quiet`); await play(round); }
+      const inClear = await u.p.evaluate(() => ({ phase: window.__breachLab.state().phase, r: window.__breachLab.room() }));
+      ok(inClear.phase === 'clear' && inClear.r.stage === 0 && !inClear.r.signs.length, 'the last tap of LAYER 02 changes nothing yet (the breath)');
+      await until(u, "window.__breachLab.state().round === 2 && window.__breachLab.state().phase === 'line'", 4000);
+      let r2 = await u.p.evaluate(() => window.__breachLab.room());
+      ok(r2.stage === 1 && r2.signs.sort().join(' ') === 'ring triangle' && r2.cables && r2.between, 'LAYER 03\'s LINE: the first two signs light + the cables wake — between rounds');
+      await until(u, "window.__breachLab.state().phase === 'input'", 9000);
+      await tapKey(u, (code[0] + 1) % 6); await sleep(1200);
+      r2 = await u.p.evaluate(() => window.__breachLab.room());
+      ok(r2.stage === 0 && !r2.signs.length && !r2.cables && !r2.eye, 'a LOSS: the power goes down — the room goes quiet');
+      await u.p.evaluate(() => window.__breachLab.jump(15)); await until(u, "window.__breachLab.state().phase === 'input'", 12000);
+      for (let i = 0; i < lengthOf(14); i++) { await tapKey(u, code[i]); await sleep(150); }
+      r2 = await u.p.evaluate(() => ({ s: window.__breachLab.state().phase, r: window.__breachLab.room() }));
+      ok(r2.s === 'granted' && r2.r.full && r2.r.signs.length === 7 && r2.r.cables && r2.r.eye && !r2.r.dim, 'ACCESS GRANTED: every sign + every cable lit, the lights back, the eye open');
+      // TUNE's own LAYER buttons (the owner's way in)
+      await until(u, "window.__breachLab.mode() === 'win' && window.__breachLab.win().at >= window.__breachLab.win().T.done", 25000); await tapAt(u, 195, 60); await sleep(900);
+      await tune(u); const n = await u.p.evaluate(() => { const b2 = [...document.querySelectorAll('.br-p-btn.is-layer')]; b2.find(e => e.textContent === '08').click(); return b2.length; });
+      await sleep(150); const s8 = await st(u);
+      ok(n === 15 && s8.phase === 'line' && s8.round === 7 && s8.mode === 'run' && !(await u.p.evaluate(() => document.querySelector('.br-panel'))), `TUNE → THE ROOM · JUMP TO LAYER: ${n} buttons (01 … 15); 08 opens LAYER 08's line at once`);
+      ok(!(await u.p.evaluate(() => (JSON.parse(localStorage.getItem('breach-lab-log') || '[]')).length > 1)), 'a jumped run is never logged');
+      ok(!u.errs.length && !u.bad.length, `no page error, no 404 (${[...u.errs, ...u.bad].slice(0, 2).join(' | ') || '—'})`);
+      await u.close();
+    }
+    // ---- REDUCED MOTION: no flicker, no glitch, no particle — the stages come as calm fades; ACCESS DENIED stays (no flashing)
+    {
+      const v = await open(390, 844, `?seed=${SEED}`);
+      await v.p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await v.p.evaluate(() => window.__breachLab.jump(14)); await sleep(200);
+      const m = await v.p.evaluate(() => ({ r: window.__breachLab.room(), dim: getComputedStyle(document.querySelector('.br-rm-dim')).animationName, cab: getComputedStyle(document.querySelector('.br-rm-cable')).animationName, tube: getComputedStyle(document.querySelector('.br-tube')).animationName,
+        parts: [...document.querySelectorAll('.br-rm-mote, .br-rm-fall, .br-rm-flash, .br-rm-sp, .br-rm-tear')].map(e => getComputedStyle(e)).every(c => c.animationName === 'none' && Number(c.opacity) === 0), signT: getComputedStyle(document.querySelector('.br-rm-sign')).transitionDuration }));
+      ok(m.r.stage === 4 && m.r.eye && m.dim === 'none' && m.cab === 'none' && m.tube === 'none' && m.parts && parseFloat(m.signT) > 0.3, `REDUCED MOTION at the deepest stage: no flicker (${m.dim}), no pulse (${m.cab}), no glitch (${m.tube}), no dust / sparks — the signs + the eye still fade in (${m.signT})`);
+      await until(v, "window.__breachLab.state().phase === 'input'", 12000);
+      await v.p.evaluate(() => { window.__on = []; (function f() { const mm = window.__breachLab.model(); if (mm && mm.kind === 'end' && mm.stage === 1) window.__on.push(`${mm.on ? 1 : 0}${mm.tear ? 't' : ''}`); if (window.__breachLab.mode() !== 'locked') requestAnimationFrame(f); })(); });
+      await tapKey(v, (code[0] + 1) % 6); await until(v, "window.__breachLab.mode() === 'locked'", 7000);
+      const on = await v.p.evaluate(() => window.__on);
+      ok(on.length > 10 && on.every(x => x === '1'), 'REDUCED MOTION: ACCESS DENIED stays on the glass, untorn (no flashing) — then the locked screen');
+      await v.close();
+    }
+  }
+
   if (ONLY === 'shots') {
-    // ---- THE OWNER's PICTURES (never a check): every P3 screen at 390 / 402 / 430 pt (3x) — a round change with the status line, the
-    // wrong key, the loss + the countdown, both locked screens, the win step by step; the six files at phone size (390)
+    // ---- THE OWNER's PICTURES (never a check), P3b: at 390 / 402 / 430 pt (3x) — one shot a room stage (LAYERS 1, 4, 8, 11, 14, the code
+    // playing: the calm look) + the bursts between rounds (the sparks, the flicker) + the eye opening (four frames) · the new loss (both
+    // stages) · the new locked win · the file with CLOSE FILE. (The keys' before / after: --only keys.)
     for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
       const t = await open(w, h, `?seed=${SEED}`, 3), code = codeOf(SEED), tag = `${w}`;
       const keyMid = i => { const f = fitOf(w, h, F), k = F.keys[i]; return [f.left + (k.x + k.w / 2) * f.k, f.top + (k.y + k.h / 2) * f.k]; };
-      await tapAt(t, w / 2, h - 60); await sleep(350); await shot(t, `${tag}-01-boot`);
-      await until(t, "window.__breachLab.state().phase === 'input'", 8000);
-      for (let i = 0; i < 3; i++) { await tapAt(t, ...keyMid(code[i])); await sleep(220); }
-      await sleep(250); await shot(t, `${tag}-02-layer-clear`);
-      await until(t, "window.__breachLab.state().phase === 'line' && window.__breachLab.model().text.length > 6", 4000); await shot(t, `${tag}-03-line-typing-layer02`);
-      await until(t, "window.__breachLab.state().phase === 'input'", 8000);
-      await tapAt(t, ...keyMid((code[0] + 2) % 6)); await sleep(30); await shot(t, `${tag}-04-wrong-key`);
-      await sleep(900); await shot(t, `${tag}-05-access-denied`);
-      await sleep(2000); await shot(t, `${tag}-06-locked-out`);
-      await until(t, "window.__breachLab.mode() === 'locked'", 8000); await sleep(700); await shot(t, `${tag}-07-locked-loss-countdown`);
-      await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(900); await shot(t, `${tag}-08-show-locked-loss`);
-      await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(800); await shot(t, `${tag}-09-show-locked-win`);
-      await tune(t, 'WIN NOW'); const t0 = Date.now();
-      const T = await (async () => { await until(t, "window.__breachLab.mode() === 'win'", 4000); return t.p.evaluate(() => window.__breachLab.win().T); })();
-      const atWin = async (ms, name) => { await until(t, `window.__breachLab.win().at >= ${ms}`, 20000); await shot(t, `${tag}-${name}`); };
-      await atWin(-300, '10-win-zoom'); await atWin(T.type - 200, '11-win-cursor'); await atWin(T.type + 700, '12-win-symbols-typing');
-      await atWin(T.scramble + 500, '13-win-scramble'); await atWin(T.enter + 200, '14-win-enter'); await atWin(T.reveal + 1600, '15-win-loading'); await atWin(T.done + 300, '16-win-file');
-      void t0;
+      const jump = n => t.p.evaluate(k => window.__breachLab.jump(k), n);
+      await sleep(400); await shot(t, `${tag}-00-idle`);
+      for (const layer of [1, 4, 8, 11, 14]) {
+        const L2 = String(layer).padStart(2, '0');
+        await jump(layer);
+        if (layer === 8) { await sleep(230); await shot(t, `${tag}-room-layer08-between-sparks`); }
+        if (layer === 11) { await sleep(330); await shot(t, `${tag}-room-layer11-between-flicker`); }
+        if (layer === 14) for (const [i, ms] of [[1, 200], [2, 330], [3, 330], [4, 600]]) { await sleep(ms); await shot(t, `${tag}-room-eye-opening-${i}`); }
+        await until(t, "window.__breachLab.state().phase === 'play' && window.__breachLab.shown() >= 0", 8000); await sleep(120); await shot(t, `${tag}-room-layer${L2}-code-playing`);
+        await until(t, "window.__breachLab.state().phase === 'input'", 15000); await sleep(250); await shot(t, `${tag}-room-layer${L2}-your-turn`);
+      }
+      // the loss, from LAYER 14: the wrong key -> STAGE 1 (ACCESS DENIED) -> STAGE 2 (the locked screen)
+      await tapAt(t, ...keyMid((code[0] + 2) % 6)); await sleep(40); await shot(t, `${tag}-loss-0-wrong-key`);
+      await sleep(1500); await shot(t, `${tag}-loss-1-access-denied`);
+      await until(t, "window.__breachLab.mode() === 'locked'", 8000); await sleep(1000); await shot(t, `${tag}-loss-2-locked`);
+      await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(1000); await shot(t, `${tag}-locked-loss`);
+      await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(900); await shot(t, `${tag}-locked-win`);
+      const L = fitOf(w, h - 76, F); await tapAt(t, L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.25) * L.k);
+      await sleep(1800); await shot(t, `${tag}-file-close-file`);
+      await tapEl(t, '.br-close'); await sleep(1000); await shot(t, `${tag}-locked-win-after-close`);
+      await tune(t, 'WIN NOW'); await until(t, "window.__breachLab.mode() === 'win' && window.__breachLab.win().at >= window.__breachLab.win().T.done + 300", 25000); await shot(t, `${tag}-win-file-loaded`);
       if (w === 390) for (let n = 1; n <= 6; n++) {
+        await tapAt(t, w / 2, 60); await sleep(900);
         await tune(t); await t.p.evaluate(k => { [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === `FILE ${k}`).click(); [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === 'CLOSE').click(); }, n);
-        await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(300);
-        const L = fitOf(w, h - 76, F); await tapAt(t, L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.5) * L.k);
-        await sleep(1700); await shot(t, `390-file-${n}`);
+        await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(500); await shot(t, `390-locked-win-file-${n}`);
       }
       ok(!t.errs.length && !t.bad.length, `${tag}: the shots taken, no page error`);
       await t.close();
@@ -370,24 +501,21 @@ try {
   }
 
   if (ONLY === 'video') {
-    // ---- THE RECORDINGS (for the owner — never a check), silent (a screencast carries no sound): at 390 / 402 / 430 pt — a real run,
-    // LAYER 01 → 03, then a WRONG key → ACCESS DENIED → THE LOCKED SCREEN; then WIN NOW → THE FILE. Needs an ffmpeg: FFMPEG=<path>
-    for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
-      const t = await open(w, h, `?seed=${SEED}`, 2), code = codeOf(SEED), file = join(OUT || '.', `breach-p3-${w}.webm`);
+    // ---- THE RECORDINGS (for the owner — never a check), silent (a screencast carries no sound), P3b: a run THROUGH THE ROOM's STAGES by
+    // TUNE's LAYER jump — LAYERS 1, 3, 5, 7, 10 (each: its line, its burst, its code playing), then 13 played to 14 (the eye opens), a
+    // WRONG key -> the two-stage loss -> THE LOCKED SCREEN. Needs an ffmpeg: FFMPEG=<path>
+    for (const [w, h] of (arg('--size') ? [[Number(arg('--size')), { 390: 844, 402: 874, 430: 932 }[arg('--size')]]] : [[390, 844], [402, 874], [430, 932]])) {
+      const t = await open(w, h, `?seed=${SEED}`, 2), code = codeOf(SEED), file = join(OUT || '.', `breach-p3b-${w}.webm`);
       const keyMid = i => { const f = fitOf(w, h, F), k = F.keys[i]; return [f.left + (k.x + k.w / 2) * f.k, f.top + (k.y + k.h / 2) * f.k]; };
       const rec = await t.p.screencast({ path: file, ffmpegPath: process.env.FFMPEG || 'ffmpeg', fps: 30 });
-      await sleep(800); await tapAt(t, w / 2, h - 60);
-      for (let round = 0; round < 3; round++) {
-        await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, 15000);
-        await sleep(350);
-        for (let i = 0; i < lengthOf(round); i++) { await finger(t, 1, ...keyMid(code[i])); await sleep(120); await finger(t, 1); await sleep(230); }
-      }
-      await until(t, "window.__breachLab.state().round === 3 && window.__breachLab.state().phase === 'input'", 15000);
-      await sleep(500); for (let i = 0; i < 2; i++) { await finger(t, 1, ...keyMid(code[i])); await sleep(120); await finger(t, 1); await sleep(230); }
-      await finger(t, 1, ...keyMid((code[2] + 2) % 6)); await finger(t, 1);
-      await until(t, "window.__breachLab.mode() === 'locked'", 9000); await sleep(1800);
-      await tune(t, 'WIN NOW'); await until(t, "window.__breachLab.mode() === 'win' && window.__breachLab.win().at >= window.__breachLab.win().T.done + 1500", 25000);
-      await tapAt(t, w / 2, 60); await sleep(1800);
+      await sleep(900);
+      for (const layer of [1, 3, 5, 7, 10]) { await t.p.evaluate(n => window.__breachLab.jump(n), layer); await until(t, "window.__breachLab.state().phase === 'input'", 20000); await sleep(500); }
+      await t.p.evaluate(() => window.__breachLab.jump(13)); await until(t, "window.__breachLab.state().phase === 'input'", 20000); await sleep(350);
+      for (let i = 0; i < lengthOf(12); i++) { await finger(t, 1, ...keyMid(code[i])); await sleep(110); await finger(t, 1); await sleep(190); }
+      await until(t, "window.__breachLab.state().round === 13 && window.__breachLab.state().phase === 'input'", 20000); await sleep(400);
+      for (let i = 0; i < 3; i++) { await finger(t, 1, ...keyMid(code[i])); await sleep(110); await finger(t, 1); await sleep(210); }
+      await finger(t, 1, ...keyMid((code[3] + 2) % 6)); await finger(t, 1);
+      await until(t, "window.__breachLab.mode() === 'locked'", 9000); await sleep(2600);
       await rec.stop(); await t.close();
       ok(true, `the recording: ${file}`);
     }
@@ -420,6 +548,30 @@ try {
     ok(layouts === 0, `NO LAYOUT during play (${layouts} Layout events — a key is a class, the screen a canvas)`);
     ok(decodes === 0, `NO IMAGE DECODE during play (${decodes} — every frame decoded AND drawn once, unseen, before the stage answered: THE WARM-UP)`);
     await t.close();
+    // ---- P3b: THE DEEPEST STAGE — LAYER 14 → 15 with EVERY room layer on (the signs, the cables' pulse, the dust, the brown-out, the eye
+    // opening, the sparks + the flicker + the glitch between the rounds): the same phone, the CPU slowed 4 x, the same trace
+    {
+      const d = await open(390, 844, `?seed=${SEED}`, 3);
+      await d.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      await d.p.evaluate(() => { window.__ft = []; window.__slow = []; let l = 0; (function f(ts) { if (l) { window.__ft.push(ts - l); if (ts - l > 25) { const s = window.__breachLab.state(); window.__slow.push(`${(ts - l).toFixed(0)}ms@${s.phase}${s.round}+${Math.round(performance.timeOrigin + ts - s.at)}`); } } l = ts; requestAnimationFrame(f); })(); });
+      await sleep(600);
+      await d.p.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', ...(process.env.BR_DEBUG ? ['disabled-by-default-devtools.timeline.stack'] : [])] });
+      await d.p.evaluate(() => { window.__ft = []; window.__slow = []; window.__breachLab.jump(14); });
+      await until(d, "window.__breachLab.state().round === 13 && window.__breachLab.state().phase === 'input'", 20000);
+      for (let i = 0; i < lengthOf(13); i++) { await finger(d, 1, ...mid(d, code[i])); await sleep(90); await finger(d, 1); await sleep(200); }
+      await until(d, "window.__breachLab.state().round === 14 && window.__breachLab.state().phase === 'play' && window.__breachLab.shown() >= 0", 15000); await sleep(1500);
+      const tr = JSON.parse(new TextDecoder().decode(await d.p.tracing.stop())), ft2 = await d.p.evaluate(() => window.__ft), ev2 = tr.traceEvents || tr;
+      if (process.env.BR_DEBUG) { const t00 = Math.min(...ev2.filter(e => e.ts).map(e => e.ts)); for (const e of ev2.filter(e => e.name === 'Layout' || e.name === 'ScheduleStyleRecalculation' && 0)) console.log('     layout at', ((e.ts - t00) / 1000).toFixed(0), 'ms', JSON.stringify(e.args).slice(0, 900)); }
+      const lay = ev2.filter(e => e.name === 'Layout').length, dec = ev2.filter(e => /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name) && !(e.name === 'Decode Image' && e.args && e.args.imageType === 'png')).length;
+      const so = ft2.slice().sort((x, y) => x - y), p95b = so[Math.floor(so.length * 0.95)], slowb = ft2.filter(v => v > 25).length, rs = await d.p.evaluate(() => ({ r: window.__breachLab.room(), q: window.__breachLab.quality() }));
+      console.log(`     slow frames (deepest): ${(await d.p.evaluate(() => window.__slow)).join(' ') || '—'}`);
+      console.log(`     perf (deepest stage): ${ft2.length} frames · median ${so[Math.floor(so.length / 2)].toFixed(1)} ms · p95 ${p95b.toFixed(1)} ms · over 25 ms: ${slowb} · Layout ${lay} · image decodes ${dec} · quality ${rs.q}`);
+      ok(rs.r.stage === 4 && rs.r.eye && rs.r.dim && rs.r.dust && rs.r.cables && rs.r.signs.length === 7, 'THE DEEPEST STAGE is on: every sign, the cables, the dust, the brown-out, the eye open');
+      ok(p95b <= 20 && slowb <= Math.max(2, ft2.length * 0.01), `60 fps at THE DEEPEST STAGE (LAYER 14 → 15, 390 × 844 @3x, CPU slowed 4 x): p95 ${p95b.toFixed(1)} ms; ${slowb} of ${ft2.length} frames over 25 ms`);
+      ok(lay === 0 && dec === 0, `NO LAYOUT (${lay}) and NO IMAGE DECODE (${dec}) there — the room is classes on layers warmed before the stage answered`);
+      ok(rs.q === 'full', 'at FULL quality: THE QUALITY STEP was not needed (the particles + the pulse stayed on)');
+      await d.close();
+    }
   }
 
   if (!ONLY || ONLY === 'sizes') {

@@ -42,8 +42,8 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
   assert.match(read('CLAUDE.md'), /breach-lab\.html/); assert.match(read('CLAUDE.md'), /docs\/breach\.md/);
 });
 
-const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js'].sort();
-test('ZERO SERVER CALLS: the lab is its own fifteen modules + the site\'s day line (core/week.js) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
+const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'room', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js'].sort();
+test('ZERO SERVER CALLS: the lab is its own sixteen modules (P3b: + room.js) + the site\'s day line (core/week.js) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
   const seen = new Set(), todo = [`${BR}lab.js`];
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f)) continue; seen.add(f);
@@ -77,7 +77,7 @@ test('ONE KEY LIT AT A TIME (the owner\'s half-lit keys, fixed at the cause): a 
   assert.match(code(`${BR}screen.js`), /if \(m\.play \|\| m\.typing\) b\.fillStyle = DIM;/);
   assert.match(lab, /if \(next\.end === 'wrong'\) \{ wrongKey\(k\);/, 'a wrong key SHOWS which key was taken');
   assert.match(lab, /const next = tap\(s, k, t\); push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/, 'the key lights + sinks + sounds in the touch\'s own handler');
-  assert.match(lab, /Promise\.all\(\[off, empty, \.\.\.lit\]\.map\(loaded\)\)/, 'PRELOADED: the master, the empty plate + all six light layers decoded before the stage answers');
+  assert.match(lab, /Promise\.all\(\[off, empty, \.\.\.lit, \.\.\.room\.images\]\.map\(loaded\)\)/, 'PRELOADED: the master, the empty plate, all six light layers + (P3b) every picture of the room decoded before the stage answers');
   assert.match(lab, /document\.addEventListener\('visibilitychange'/); assert.match(lab, /addEventListener\('pagehide', gone\)/, 'a hidden page + a reload = a leave');
   assert.match(lab, /store\(sessionStorage, RUN_KEY, run\)/, 'ONE RETURN: the run (seed + events) kept in sessionStorage');
 });
@@ -148,9 +148,10 @@ test('THE TONES: OPTION B (the owner\'s pick) — A HUNGARIAN MINOR, the spec\'s
 test('THE FRAMES: the manifest matches the files (WebP only, ~3 MB in all); six light layers, each over its own key; the keys are the rig\'s', () => {
   const dir = new URL('../assets/breach/', import.meta.url), every = readdirSync(dir).sort(), files = every.filter(f => f !== 'CREDITS.md' && f !== 'sound' && !/^file-\d\.webp$/.test(f));
   assert.ok(every.includes('CREDITS.md') && /CC0 1\.0/.test(read('assets/breach/CREDITS.md')) && /polyhaven\.com\/a\/rusty_metal_04/.test(read('assets/breach/CREDITS.md')), 'the scans + their licence are listed beside the pictures (the site\'s credits pattern)');
-  assert.deepEqual(files, ['empty.webp', 'lit-0.webp', 'lit-1.webp', 'lit-2.webp', 'lit-3.webp', 'lit-4.webp', 'lit-5.webp', 'off.webp'], 'only the final web-sized pictures (RAW ART OFF GIT: no .blend, no scan, no full-size PNG; P2: the mock-up no longer shipped)');
+  const ROOM = ['cable-bottom.webp', 'cable-left.webp', 'cable-right.webp', 'cable-top.webp', 'dim.webp', 'eye-1.webp', 'eye-2.webp', 'eye-3.webp', 'eye-4.webp', 'eye-5.webp', 'eye-glow.webp', 'sign-band.webp', 'sign-chevrons.webp', 'sign-eye.webp', 'sign-hourglass.webp', 'sign-ring.webp', 'sign-sun.webp', 'sign-triangle.webp'];
+  assert.deepEqual(files, [...ROOM, 'empty.webp', 'lit-0.webp', 'lit-1.webp', 'lit-2.webp', 'lit-3.webp', 'lit-4.webp', 'lit-5.webp', 'off.webp'].sort(), 'only the final web-sized pictures (RAW ART OFF GIT: no .blend, no scan, no full-size PNG; P2: the mock-up no longer shipped; P3b: + THE ROOM\'s light layers)');
   const bytes = files.reduce((n, f) => n + statSync(new URL(f, dir)).size, 0);
-  assert.ok(bytes <= 3.4 * 1048576, `assets/breach is ${(bytes / 1048576).toFixed(2)} MB (the line: about 3 MB)`);
+  assert.ok(bytes <= 3.4 * 1048576, `assets/breach is ${(bytes / 1048576).toFixed(2)} MB (the line: about 3 MB — the room's layers fit inside it)`);
   for (const f of files) { const b = readFileSync(new URL(f, dir)); assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP', `${f} is a WebP`); }
   const VIEW_W = num('VIEW_W'), VIEW_H = num('VIEW_H'), PX_U = num('PX_U'), CAM_Z = num('CAM_Z'), KX = list('KX'), KY = list('KY'), [KW, KH] = pair('KW, KH');
   assert.equal(F.w, VIEW_W * PX_U); assert.equal(F.pxu, PX_U); assert.ok(Math.abs(F.h - VIEW_H * PX_U) <= 2);
@@ -221,10 +222,10 @@ test('THE SHEET: NIGHT ONLY, opacity + transform only, NO PILLS, 44 px targets, 
   assert.match(bare, /\.br-lit \{[^}]*will-change: opacity;/, 'each light layer on its own layer: the first tap paints nothing new');
 });
 
-test('P2\'s PICTURE FIXES, as the rig\'s numbers: the dark keys 20–25 % up (all six by ONE factor), the white key\'s fall-off, the signs worn in, the rust warm under the magenta lamp', () => {
+test('P2\'s PICTURE FIXES, as the rig\'s numbers: the dark keys up by ONE factor (P3b: again, by REST), the white key\'s fall-off, the signs worn in, the rust warm under the magenta lamp', () => {
   const scene = read('scripts/breach-render/br_scene.py');
   const up = Number(scene.match(/^DARK_UP = ([\d.]+)/m)[1]); assert.ok(up >= 1.2 && up <= 1.25, `DARK_UP ${up}`);
-  assert.match(scene, /^DIM = +\[v \* DARK_UP for v in \(/m, 'every dark lamp by the same factor: they stay level');
+  assert.match(scene, /^DIM = +\[v \* DARK_UP \* REST for v in \(/m, 'every dark lamp by the same factors: they stay level');
   assert.match(scene, /DARK_UP \* \(\.008 \+ \.020 \* v\)/, 'and the dark glass behind them');
   assert.match(scene, /^EDGE = \{3: /m, 'the lit WHITE key: its own deeper edge (its depth is in its fall-off)');
   assert.match(scene, /mapimg\(nt, 'etch-lip\.png'\)/); assert.match(scene, /mapimg\(nt, 'etch-dirt\.png'\)/);
@@ -246,7 +247,7 @@ test('THE OWNER\'S FIX, as the rig\'s numbers: an etched sign beside the monitor
 test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\'s graph, the pictures on the wire, and DECODED (what bites on a phone)', () => {
   const budget = JSON.parse(read('tests/integration/game-budget.json')).games.breach;
   assert.ok(budget && budget.modules > 0 && budget.kb > 0 && budget.assetsKb > 0 && budget.decodedMb > 0, 'the breach lines: modules · kb · assetsKb · decodedMb');
-  const cart = [...['engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames'].map(m => `${BR}${m}.js`), 'js/core/week.js'];   // (lab.js + panel.js are the lab's, never the game's)
+  const cart = [...['engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames', 'room'].map(m => `${BR}${m}.js`), 'js/core/week.js'];   // (lab.js + panel.js are the lab's, never the game's)
   const kb = cart.reduce((n, f) => n + statSync(new URL(`../${f}`, import.meta.url)).size, 0) / 1024;
   assert.ok(cart.length <= budget.modules && kb <= budget.kb, `the would-be cartridge: ${cart.length} modules / ${kb.toFixed(1)} KB (the line: ${budget.modules} / ${budget.kb})`);
   const dir = new URL('../assets/breach/', import.meta.url), sz = f => statSync(new URL(f, dir)).size / 1024;
@@ -256,7 +257,9 @@ test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\
   assert.ok(budget.filesKb > 0 && photos <= budget.filesKb, `THE FILES (fetched only at a win): ${photos.toFixed(0)} KB (the line: ${budget.filesKb})`);
   const sound = readdirSync(new URL('sound/', dir)).reduce((n, f) => n + sz(`sound/${f}`), 0);
   assert.ok(budget.soundKb > 0 && sound <= budget.soundKb, `THE SOUND SET: ${sound.toFixed(0)} KB (the line: ${budget.soundKb})`);
-  const px = F.w * F.h + F.empty.w * F.empty.h + F.lit.reduce((n, l) => n + l.w * l.h, 0), mb = px * 4 / 1048576;
+  const dims = f => { const b = readFileSync(new URL(f.slice('assets/breach/'.length), dir)), i = b.indexOf('VP8X'); return i > 0 ? (1 + b.readUIntLE(i + 12, 3)) * (1 + b.readUIntLE(i + 15, 3)) : 0; };   // (a WebP's own size: the room's half-size layers count as what they ARE)
+  const roomPx = [...F.room.signs, ...F.room.cables, ...F.room.eye, F.room.eyeGlow].reduce((n, l) => n + (dims(l.src) || l.w * l.h), 0) + dims(F.room.dim);
+  const px = F.w * F.h + F.empty.w * F.empty.h + F.lit.reduce((n, l) => n + l.w * l.h, 0) + roomPx, mb = px * 4 / 1048576;
   assert.ok(mb <= budget.decodedMb, `decoded: ${mb.toFixed(1)} MB (the line: ${budget.decodedMb}) — every frame is held decoded for the whole run`);
 });
 
@@ -266,8 +269,8 @@ test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\
 // has no list and checks the coordinates + the photos' chunks alone.
 const WORDS_AT = process.env.BREACH_PLACE_WORDS || join(homedir(), 'Downloads', 'grok', 'breach', 'place-words.txt');
 test('THE PUBLIC REPO RULE + RAW ART OFF GIT: no coordinates (but the stand-in\'s, every digit 0), no place of the win anywhere in BREACH\'s files or the photos\' metadata; the rig reads its raw art outside the repo', () => {
-  const docs = ['docs/breach.md', 'docs/games/passes/breach-p1.md', 'docs/games/passes/breach-p2.md', 'docs/games/passes/breach-p3.md'].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
-  const files = [...docs, 'scripts/breach-sim.mjs', 'scripts/build-breach-files.py', 'scripts/build-breach-sounds.py', 'tests/breach-engine.test.mjs', 'tests/breach-sound.test.mjs', 'tests/integration/breach-lab.mjs', 'tests/integration/breach-sound.mjs', 'breach-lab.html', 'css/breach-lab.css', 'assets/breach/CREDITS.md', ...readdirSync(new URL(`../${BR}`, import.meta.url)).map(f => BR + f),
+  const docs = ['docs/breach.md', 'docs/games/passes/breach-p1.md', 'docs/games/passes/breach-p2.md', 'docs/games/passes/breach-p3.md', 'docs/games/passes/breach-p3b.md'].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
+  const files = [...docs, 'scripts/breach-sim.mjs', 'scripts/build-breach-files.py', 'scripts/build-breach-sounds.py', 'tests/breach-engine.test.mjs', 'tests/breach-sound.test.mjs', 'tests/breach-room.test.mjs', 'tests/integration/breach-lab.mjs', 'tests/integration/breach-sound.mjs', 'breach-lab.html', 'css/breach-lab.css', 'assets/breach/CREDITS.md', ...readdirSync(new URL(`../${BR}`, import.meta.url)).map(f => BR + f),
     ...readdirSync(new URL('../scripts/breach-render/', import.meta.url)).filter(f => /\.(py|sh|md)$/.test(f)).map(f => 'scripts/breach-render/' + f)].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
   const words = new Set(existsSync(WORDS_AT) ? readFileSync(WORDS_AT, 'utf8').toLowerCase().split(/\s+/).filter(Boolean) : []);
   for (const f of files) {

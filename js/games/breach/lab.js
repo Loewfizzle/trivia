@@ -21,6 +21,9 @@
 //               for the standard daily buttons (P4 adds them).
 //   ONE RETURN  the run lives in sessionStorage (its seed + its timed events): a reload or a hidden page is a LEAVE; back = the round
 //               replays from its line (a second leave = LOCKED OUT) — the engine's own rule, replayed.
+//   THE ROOM    (P3b — room.js) wakes up by LAYER: told when a round's LINE begins (the big moves: between rounds only), when the code
+//               plays (only the gentle loops stay), when a round is cleared (the eye's early start), at an ending. TUNE's LAYER jump
+//               opens any layer's stage without playing there.
 //   ?seed=N     a fixed code (the checks) · ?keys = the picture only (P1's: a key lights while held — no game)
 import { FRAMES as F } from './frames.js';
 import { fitOf, keyAt } from './fit.js';
@@ -33,6 +36,7 @@ import { createPanel } from './panel.js';
 import { createWin, greenify, copyCoords } from './win.js';
 import { fileFor, OF } from './files.js';
 import { countdownClock } from './days.js';
+import { createRoom } from './room.js';
 
 const PRESS_MS = 170;                                 // a tapped key stays lit at least this long (a quicker tap still shows)
 const KEYS_HOLD_MS = 400;                             // ?keys: P1's hold
@@ -73,7 +77,17 @@ const sink = F.keys.map((k, i) => {
 const tube = place(el('div', 'br-tube'), SCREEN), canvas = el('canvas', 'br-crt', { 'aria-hidden': 'true' }); tube.append(canvas);
 const gcopy = el('button', 'br-gcopy', { type: 'button', 'aria-label': 'Copy the coordinates', hidden: '' }); tube.append(gcopy);
 const live = el('p', 'br-live', { 'aria-live': 'polite' });
-pic.append(off, empty, ...lit, ...sink, tube, el('i', 'br-fade is-top'), el('i', 'br-fade is-bot'));
+// THE SCREEN CATCHES A FAINT TINT of the lit key (P3b): one wash a key over the tube's glass, under its text — its colour, strongest on
+// its own side of the glass's lower edge (the top row is nearer: stronger), cut to the glass's shape (the rig's superellipse)
+const TINT = ['255, 214, 40', '70, 255, 90', '255, 140, 30', '255, 236, 200', '60, 210, 255', '168, 90, 255'];
+const glassShape = (() => { const pts = []; for (let i = 0; i < 48; i++) { const t = i / 48 * Math.PI * 2, c = Math.cos(t), n = Math.sin(t); pts.push(`${(50 + 52.2 * Math.sign(c) * Math.abs(c) ** 0.4).toFixed(2)}% ${(50 + 52.8 * Math.sign(n) * Math.abs(n) ** 0.4).toFixed(2)}%`); } return `polygon(${pts.join(', ')})`; })();
+const tint = TINT.map((c, i) => {
+  const t = place(el('i', 'br-tint'), SCREEN), a = i < 3 ? 0.36 : 0.2;
+  t.style.background = `radial-gradient(ellipse 78% 72% at ${[10, 50, 90][i % 3]}% 106%, rgba(${c}, ${a}) 0%, rgba(${c}, 0) 100%)`; t.style.clipPath = glassShape; t.style.webkitClipPath = glassShape;
+  return t;
+});
+pic.append(off, empty, ...lit, ...sink, ...tint, tube, el('i', 'br-fade is-top'), el('i', 'br-fade is-bot'));
+const room = createRoom(pic, F, { tube, sound: (name, delay, gain, duckAt) => sfx.moment(name, delay, gain, duckAt) });
 zoom.append(pic); quake.append(zoom);
 const tune = el('button', 'br-tune', { type: 'button', 'aria-haspopup': 'dialog', hidden: '' }); tune.textContent = 'TUNE';
 const again = el('button', 'br-again', { type: 'button', hidden: '' }); again.textContent = 'NEW CODE';
@@ -99,11 +113,12 @@ function layout() {
 }
 /** the locked win's copy area on the glass: over the coordinates' ONE line (screen.js#fileLayout — the same numbers the screen draws
  *  with), 44 css px tall; no area where the line is left out (the countdown won: the coordinates are one tap away, full screen) */
-let copyLine = false;
+let copyLine = false, lockK = 0.3, mode = 'run';
 function placeCopy() {
   const k = fitOf(vw, Math.max(200, vh - SLOT_PX), F).k, c = saved && saved.file ? saved.file.coords.join(' ').length : 22;
   const L = fileLayout(SCREEN.w, SCREEN.h, k, c, true).line, W = SCREEN.w, H = SCREEN.h, tall = 44 / k;
-  copyLine = !!L;
+  copyLine = !!L; lockK = k;
+  if (mode === 'locked' && saved) gcopy.hidden = saved.end !== 'granted' || !saved.file || !copyLine;
   if (L) Object.assign(gcopy.style, { left: pct(L.x - 12, W), top: pct(L.y + L.h / 2 - tall / 2, H), width: pct(L.w + 24, W), height: pct(tall, H) });
 }
 /** where the machine is: 'none' (the game), 'locked' (moved up, THE SLOT under it), 'in' (the monitor fills the phone — the file) */
@@ -134,15 +149,15 @@ function light(k, press) {
   clearTimeout(outTimer[k]);
   if (shown >= 0 && shown !== k) tones.stop(shown, true);
   for (let j = 0; j < lit.length; j++) if (j !== k) cut(j);
-  const L = lit[k]; L.classList.remove('is-cut'); L.style.zIndex = String(++top); L.classList.add('is-on');
+  const L = lit[k]; L.classList.remove('is-cut'); L.style.zIndex = String(++top); L.classList.add('is-on'); tint[k].classList.add('is-on');
   if (press) { sink[k].style.zIndex = String(++top); sink[k].classList.add('is-on'); } else sink[k].classList.remove('is-on');
   shown = k;
 }
-function cut(k) { lit[k].classList.add('is-cut'); lit[k].classList.remove('is-on'); sink[k].classList.remove('is-on'); }
+function cut(k) { lit[k].classList.add('is-cut'); lit[k].classList.remove('is-on'); sink[k].classList.remove('is-on'); tint[k].classList.remove('is-on'); }
 /** k goes out with its short fade (only when no other key takes over) */
 function out(k) {
   if (shown !== k) return;
-  lit[k].classList.remove('is-cut', 'is-on'); sink[k].classList.remove('is-on'); shown = -1;
+  lit[k].classList.remove('is-cut', 'is-on'); sink[k].classList.remove('is-on'); tint[k].classList.remove('is-on'); shown = -1;
 }
 function dark() { outTimer.forEach(clearTimeout); for (let k = 0; k < lit.length; k++) cut(k); tones.stopAll(); shown = -1; }
 
@@ -154,13 +169,13 @@ const timeOf = e => { const t = e.timeStamp > 1e12 ? e.timeStamp : performance.t
 let over = store(localStorage, CFG_KEY) || {};
 let cfg = safeCfg(over);
 function safeCfg(o) { try { return configWith(o); } catch { over = {}; return CONFIG; } }
-let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, mode = 'run', practice = false;
+let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, practice = false;
 const freshSeed = () => FIXED ?? (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
 function fresh() {
   clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
   cfg = safeCfg(over); mode = 'run'; saved = null; practice = false; photo = null; photoFor = ''; token++; win.hide(); frameView('none'); again.hidden = true; gcopy.hidden = true;
   run = { seed: freshSeed(), over, ev: [] }; s = newRun(run.seed, cfg); lines = linesFor(run.seed, roundsOf(cfg)); logged = false; typed = null; endShownAt = 0; winAt = 0;
-  dark(); drop(sessionStorage, RUN_KEY); drop(localStorage, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
+  dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(sessionStorage, RUN_KEY); drop(localStorage, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
 }
 function push(ev, now = false) { if (practice) return; run.ev.push(ev); if (now) save(); else setTimeout(save, 0); }
 const save = () => { if (!practice) store(sessionStorage, RUN_KEY, run); };
@@ -178,11 +193,13 @@ function restore() {
     cfg = (() => { try { return configWith(r.over || {}); } catch { return CONFIG; } })(); run = r; s = replay(r.seed, r.ev, cfg); lines = linesFor(r.seed, roundsOf(cfg));
     if (isOver(s)) return false;                                     // (an ended run with no result kept: a new code)
     if (isLive(s)) { const at = Math.max(s.t, clock()); push({ t: 'leave', at }, true); s = leave(s, at); }
+    if (s.phase === 'away') room.set(s.round + 1 + (s.wasClear ? 1 : 0));      // (the room as it stood: a reload never opens the eye — or sounds it — a second time)
     if (isOver(s)) { endShownAt = clock() - LOSS.lock; ended(); }
     return true;
   } catch { return false; }
 }
 
+const roomLog = [];                                  // what the room began, a run (the lab's checks read it: the eye opens ONCE)
 /** the run moves on: `next` replaces it, and what each step BEGINS is started here (the line's K1, the playback's hum, the drone) */
 function set(next, now) {
   const was = s; s = next;
@@ -192,9 +209,11 @@ function set(next, now) {
     typed = { round: s.round, at: s.at, ty, text: ln.text };
     tones.k1(ln.text, ty.at.map(v => v + s.at - now), ty.verify + s.at - now);
     sfx.room(true, s.round + 1);                                      // the drone grows BETWEEN rounds (from LAYER 07, at 10 and 13)
+    if (quality === 'low') stage.dataset.q = 'low';
+    roomLog.push(room.enter(s.round + 1, s.at + cfg.lineMs + cfg.leadMs - now));   // THE ROOM's big moves: BETWEEN rounds only (the line phase)
   }
-  if (s.phase === 'play' && was.phase !== 'play') tones.hold(s.at + playMs(lengthOf(s.round, cfg), cfg) - now);
-  if (s.phase === 'clear' && was.phase !== 'clear') sfx.moment('layer-clear');
+  if (s.phase === 'play' && was.phase !== 'play') { tones.hold(s.at + playMs(lengthOf(s.round, cfg), cfg) - now); room.settle(); }   // (the code plays: only the room's gentle loops stay)
+  if (s.phase === 'clear' && was.phase !== 'clear') { sfx.moment('layer-clear'); if (room.clear(s.round + 2, s.at + cfg.clearMs + cfg.lineMs + cfg.leadMs - now)) roomLog.push({ stage: 4, sparks: -1, eye: true }); }
   if (isOver(s) && !isOver(was)) ended();
 }
 const lineOf = r => lines[Math.min(lines.length - 1, r)] || lines[0];
@@ -216,7 +235,7 @@ function ended() {
   const pts = pointsOf(scoreOf(s), cfg), layer = s.round + 1;
   if (s.end === 'granted') {
     live.textContent = 'ACCESS GRANTED';
-    sfx.moment('access-granted'); sfx.room(true, 0);
+    sfx.moment('access-granted'); sfx.room(true, 0); room.full();
     const n = nextFile();
     winAt = endShownAt + GRANTED_MS;
     const mine = token, syms = s.code.slice(), at = endShownAt;
@@ -224,7 +243,7 @@ function ended() {
     fileFor(n).then(f => { if (mine === token) saveResult({ end: 'granted', layer, points: 100, at, file: f, syms }); }, () => { if (mine === token) saveResult({ end: 'granted', layer, points: 100, at }); });
   } else {
     live.textContent = 'ACCESS DENIED. LOCKED OUT.';
-    sfx.moment('access-denied'); sfx.moment('power-down', LOSS.power); sfx.room(true, 0);
+    sfx.moment('access-denied'); sfx.moment('power-down', LOSS.power); sfx.room(true, 0); room.rest();      // (the power goes down: the room goes quiet)
     shake();
     saveResult({ end: s.end, layer, points: pts, at: endShownAt });
   }
@@ -246,9 +265,11 @@ function nextFile() { const n = Math.min(OF, Math.max(1, Number(store(localStora
 // ---------------------------------------------------------------------------------------------- THE LOCKED SCREEN (from a SAVED result only)
 let photo = null, photoFor = '', flickAt = -1e9, copiedAt = -1e9;
 function enterLocked() {
-  const r = store(localStorage, DONE_KEY);                           // READ BACK: the locked screen never draws from the live run
+  const r = store(localStorage, DONE_KEY) || saved;                  // READ BACK: the locked screen never draws from the live run (storage refused — private mode: the result in hand, or a loss would end on a dark glass)
   if (!r || !r.end) return;
   saved = r; mode = 'locked'; frameView('locked'); again.hidden = false; dark();
+  // (the room of THE LOCKED SCREEN is the saved result's too: a loss = quiet, the power down; a win = the whole room lit, the eye open)
+  if (r.end === 'granted') { room.set(r.layer); room.full(); } else room.rest();
   placeCopy(); gcopy.hidden = r.end !== 'granted' || !r.file || !copyLine;
   if (r.end === 'granted' && r.file && photoFor !== r.file.img) {
     photoFor = r.file.img; photo = win.fileImg() === r.file.img ? win.greenOf() : null;   // (never another file's picture)
@@ -267,10 +288,20 @@ function closeFile() { win.hide(); enterLocked(); }
 
 // ---------------------------------------------------------------------------------------------- THE FRAME LOOP (advance the run; light the playback; the screen)
 let playLit = -1, raf = 0, lastModel = null;
-function frame() {
+// THE QUALITY STEP (P3b): a phone that can not hold the frame in play (QSLOW of QWIN frames over 24 ms) drops the room's particles + stops
+// its pulse (css [data-q=low]) — once, for the page's life, and only BETWEEN rounds (`set`: the next line); the stages themselves stay
+const QWIN = 180, QSLOW = 45;
+let quality = 'full', qSeen = 0, qSlow = 0, qLast = 0;
+function watch(ts) {
+  const d = ts - qLast; qLast = ts;
+  if (quality !== 'full' || mode !== 'run' || !isLive(s) || !(d > 0 && d < 500)) return;
+  qSeen++; if (d > 24) qSlow++;
+  if (qSeen >= QWIN) { if (qSlow >= QSLOW) quality = 'low'; qSeen = qSlow = 0; }      // (latched: the room changes only at the next LINE — never while a code plays)
+}
+function frame(ts) {
   raf = requestAnimationFrame(frame);
   if (!ready || KEYS_ONLY) return;
-  const now = clock();
+  const now = clock(); watch(ts);
   if (mode === 'win') {
     win.frame(now);
     const T = win.timeline(), ms = win.at(now);
@@ -299,7 +330,7 @@ function paint(now) {
   if (mode === 'locked' && saved) {
     const count = countdownClock(now, saved.at);
     if (saved.end === 'granted' && !saved.file) m = { kind: 'granted' };
-    else if (saved.end === 'granted' && saved.file) m = { kind: 'file', coords: saved.file.coords, n: saved.file.n, of: saved.file.of, count, flick, pid: photo ? photoFor : '', copied: now - copiedAt < 1400 };
+    else if (saved.end === 'granted' && saved.file) m = { kind: 'file', k: lockK, coords: saved.file.coords, n: saved.file.n, of: saved.file.of, count, flick, pid: photo ? photoFor : '', copied: now - copiedAt < 1400 };
     else m = { kind: 'end', end: saved.end, stage: 2, layer: saved.layer, points: saved.points, count, flick };
   } else if (s.phase === 'idle') m = { kind: 'idle', cursor: blink };
   else if (isOver(s)) {
@@ -384,7 +415,7 @@ again.addEventListener('click', () => { fresh(); });
 function gone() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || !isLive(s)) return;
   const at = Math.max(s.t, clock());
-  push({ t: 'leave', at }, true); dark(); tones.silence(); sfx.hush(); playLit = -1; set(leave(s, at), at);
+  push({ t: 'leave', at }, true); dark(); tones.silence(); sfx.hush(); room.settle(); playLit = -1; set(leave(s, at), at);
 }
 function returned() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || s.phase !== 'away') return;
@@ -400,9 +431,25 @@ function winNow() {
   let x = start(s, clock() - 600000);
   while (!isOver(x)) {
     if (x.phase !== 'input') { x = advance(x, x.phase === 'line' ? x.at + cfg.lineMs : x.phase === 'clear' ? x.at + cfg.clearMs : x.at + playMs(lengthOf(x.round, cfg), cfg)); continue; }
-    for (let i = x.idx; i < lengthOf(x.round, cfg); i++) x = tap(x, x.code[i], x.last + 300);
+    for (let i = x.idx; i < lengthOf(x.round, cfg); i++) x = tap(x, x.code[i], x.last + Math.min(300, cfg.tapMs));
   }
+  room.set(roundsOf(cfg));                            // (the room as a real win leaves it: the eye open through ACCESS GRANTED)
   endShownAt = clock(); s = x; ended();
+}
+/** TUNE's LAYER jump (P3b): this code as if LAYERS 01 … n-1 had just been played perfectly — LAYER n's line begins NOW, its room stage with
+ *  it (a shortcut: never logged, never kept — the owner sees a stage without playing there) */
+function jumpTo(n) {
+  fresh(); practice = true;
+  const target = Math.max(1, Math.min(roundsOf(cfg), Math.round(n) || 1)) - 1;
+  const upTo = t0 => { let x = start(s, t0);
+    while (x.round < target || x.phase !== 'line') {
+      if (isOver(x)) break;
+      if (x.phase === 'input') { for (let i = x.idx; i < lengthOf(x.round, cfg); i++) x = tap(x, x.code[i], x.last + Math.min(300, cfg.tapMs)); continue; }
+      x = advance(x, x.phase === 'line' ? x.at + cfg.lineMs : x.phase === 'clear' ? x.at + cfg.clearMs : x.at + playMs(lengthOf(x.round, cfg), cfg));
+    }
+    return x; };
+  const now = clock(), took = upTo(0).at, x = upTo(now - took + (target ? 60 : 0));      // (measured once, then laid so the line begins now)
+  set(x, now); paint(now);
 }
 function showLocked(kind) {
   fresh(); practice = true;
@@ -422,7 +469,7 @@ const panel = createPanel({
   newCode: () => { fresh(); },
   muted: () => tones.isMuted(), setMuted: m => { tones.setMuted(m); sfx.muteBeds(m); store(localStorage, MUTE_KEY, !!m); },
   log: () => store(localStorage, LOG_KEY) || [], clearLog: () => drop(localStorage, LOG_KEY),
-  winNow, showLocked,
+  winNow, showLocked, jumpTo, layers: () => roundsOf(safeCfg(over)),
   file: () => Math.min(OF, Math.max(1, Number(store(localStorage, FILE_KEY)) || 1)), setFile: n => store(localStorage, FILE_KEY, n), files: OF,
 });
 tones.setMuted(!!store(localStorage, MUTE_KEY));
@@ -437,8 +484,8 @@ if (!KEYS_ONLY) sfx.preload();                        // the sound set: fetched 
  *  before the stage answers, every light layer + every sink is drawn ONCE at a whisper of opacity (unseen: the picture is still hidden
  *  under the wait line) for a few frames: no image decode during play */
 const frames = n => new Promise(ok => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); });
-Promise.all([off, empty, ...lit].map(loaded)).then(() => Promise.all(sink.map(b => loaded(b.firstChild)))).then(() => {
-  stage.classList.add('is-warm'); return frames(4).then(() => stage.classList.remove('is-warm'));
+Promise.all([off, empty, ...lit, ...room.images].map(loaded)).then(() => Promise.all(sink.map(b => loaded(b.firstChild)))).then(() => {
+  stage.classList.add('is-warm'); return frames(4).then(() => { stage.classList.remove('is-warm'); return frames(2); });      // (two frames dark again before the stage shows: nothing warmed is seen fading out)
 }).then(() => {
   app.querySelector('.br-wait')?.remove();
   ready = true; stage.classList.add('is-ready'); tune.hidden = false; document.body.dataset.ready = '1';
@@ -449,4 +496,4 @@ Promise.all([off, empty, ...lit].map(loaded)).then(() => Promise.all(sink.map(b 
   const p = app.querySelector('.br-wait'); if (p) p.textContent = 'Can’t load the picture — check the connection, then reload.';
 });
 // the checks (tests/integration/breach-lab.mjs) read the run through this — the lab only
-Object.defineProperty(window, '__breachLab', { value: Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }) }) });
+Object.defineProperty(window, '__breachLab', { value: Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), roomLog: () => roomLog.slice(), quality: () => quality, jump: n => jumpTo(n) }) });

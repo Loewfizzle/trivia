@@ -127,7 +127,7 @@ export function createScreen(canvas) {
       // (the coordinates — left out where they could not be read: the countdown wins), FILE n / 6 in the picture's corner, the countdown
       if (m.flick) { const p = cw / widthOf(6, 1); text('LOCKED', x0, H * 0.36, p); }
       else {
-        const line0 = m.coords.join(' '), L = fileLayout(W, H, 1 / K, line0.length, !!m.count), P = L.photo;
+        const line0 = m.coords.join(' '), L = fileLayout(W, H, m.k ? m.k * SCREEN.w / W : 1 / K, line0.length, !!m.count), P = L.photo;      // (`m.k`: css px a master px on THE LOCKED SCREEN — the machine is moved + scaled there: the page's copy area uses the same)
         if (photo) {
           // (the picture is a square: its middle band fills the box — the whole of it is one tap away)
           const sh = photo.height * Math.min(1, P.h / P.w), sy = (photo.height - sh) / 2;

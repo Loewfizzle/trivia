@@ -170,5 +170,5 @@ export function createWin(host, { k1, onCopied, onClose } = {}) {
   copy.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doCopy(); } });
   // CLOSE FILE: a touch on it is a tap ANYWHERE (the page's own: it closes the file on the press); the keyboard's Enter / Space is its click
   close.addEventListener('click', () => { if (file && onClose) onClose(); });
-  return { el, size, show, hide, isOn, fileImg: () => (file ? file.img : imgOf),  frame, timeline: () => T, at: now => (file ? (final ? T.done : now - t0) : -1), copy: doCopy, greenOf: () => green };
+  return { el, size, show, hide, isOn, fileImg: () => (file ? file.img : imgOf),  frame, timeline: () => T, at: now => (file ? (final ? T.done + (now - t0) : now - t0) : -1), copy: doCopy, greenOf: () => green };
 }
