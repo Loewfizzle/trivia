@@ -52,3 +52,4 @@ owner's rule is the p90, whatever it is. (Scripts: the pass's scratchpad, not co
 
 ## FINAL
 The servers this pass started (the emulators, serve.mjs :5173 --emu, :5197) stopped at its end; Ben's :5190 preview left running.
+- THE CLOUD: GREEN (tests run 50536417775, on ceaf62f7 — the tagged push; Vercel deploys it).
