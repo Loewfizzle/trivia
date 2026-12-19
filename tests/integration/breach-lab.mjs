@@ -4,7 +4,7 @@
 //   nothing over a key's glass or the tube's text — the eye opens ONCE, reduced motion, the endings) · PERF also measures the DEEPEST stage ·
 //   KEYS = the owner's before / after pictures of the keys (--tag before|after).
 //   P3: GAME follows the owner's order (the boot, the LINE typing, the beat, the playback) + THE GRACE · ENDINGS = the loss on the glass →
-//   THE LOCKED SCREEN from the saved result (dead keys flicker LOCKED, the slot), TUNE's SHOW LOCKED (LOSS / WIN), WIN NOW step by step
+//   THE LOCKED SCREEN from the saved result (dead keys flicker LOCKED, no button band), TUNE's SHOW LOCKED (LOSS / WIN), WIN NOW step by step
 //   (the file full screen, the copy, back out to the locked win) · SHOTS (the owner's pictures, never a check) at 390 / 402 / 430.
 // Real touches (CDP touch events, an upright phone). Needs a plain scripts/serve.mjs (no emulators: the lab calls no server).
 //   FAST     THE HALF-LIT KEYS (the owner's bug): taps 60 ms apart on every pair of neighbours (and the diagonals), with ONE finger and
@@ -270,15 +270,15 @@ try {
     await tapKey(t, code[0]); s = await st(t);
     const held = s.phase === 'input' && s.idx === 1 && s.last === end;
     ok(held, `THE GRACE: a tap in the last key's last ${end - from} ms (the touch at ~${end - 110 - end} ms) = the first answer, judged at the playback's end (${s.phase}, ${s.idx} good, the clock from ${s.last - end} ms)`);
-    // ---- THE LOCKED SCREEN (LOSS) from a saved result: the slot, the countdown, dead keys
+    // ---- THE LOCKED SCREEN (LOSS) from a saved result: NO BUTTON BAND (P3c), the countdown, dead keys
     await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(900); s = await st(t);
     ok(s.mode === 'locked' && s.view === 'locked' && s.model.kind === 'end' && s.model.stage === 2 && s.model.layer === 7 && /^\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (LOSS): LOCKED OUT · LAYER 07 · ${s.model.points} POINTS · the countdown ${s.model.count}, from the saved result`);
     const saved = await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-done')));
     ok(saved && saved.end === 'wrong' && !('taps' in saved), 'the locked screen\'s whole source = the saved result (no taps in it)');
-    const box = await t.p.evaluate(() => { const k = [...document.querySelectorAll('.br-sink')].map(e => e.getBoundingClientRect()), sl = document.querySelector('.br-slot').getBoundingClientRect(); return { keyBottom: Math.max(...k.map(r => r.bottom)), slotTop: sl.top, slotOn: document.querySelector('.br-slot').classList.contains('is-on') }; });
-    ok(box.slotOn && box.keyBottom <= box.slotTop + 1, `THE SLOT for P4's daily buttons: the machine moved up clear of it (the keys end at ${box.keyBottom.toFixed(0)}, the slot starts at ${box.slotTop.toFixed(0)})`);
+    const box = await t.p.evaluate(() => { const k = [...document.querySelectorAll('.br-sink')].map(e => e.getBoundingClientRect()), z = getComputedStyle(document.querySelector('.br-zoom')).transform; return { keyBottom: Math.max(...k.map(r => r.bottom)), slot: !!document.querySelector('.br-slot'), still: z === 'none' || z === 'matrix(1, 0, 0, 1, 0, 0)', dock: window.__breachLab.dock() }; });
+    ok(!box.slot && box.still && Math.abs(box.dock.top - 6 - box.keyBottom) < 2 && box.dock.h > 12, `NO BUTTON BAND (P3c): no slot, the machine stays where the game had it; P4's hook = the ${box.dock.h.toFixed(0)} px under the keys (from ${box.dock.top.toFixed(0)})`);
     await shot(t, 'end-01-locked-loss-390');
-    const L = fitOf(390, 844 - 76, F), lk = i => [L.left + (F.keys[i].x + F.keys[i].w / 2) * L.k, L.top + (F.keys[i].y + F.keys[i].h / 2) * L.k];
+    const L = fitOf(390, 844, F), lk = i => [L.left + (F.keys[i].x + F.keys[i].w / 2) * L.k, L.top + (F.keys[i].y + F.keys[i].h / 2) * L.k];
     await tapAt(t, ...lk(4)); s = await st(t); ok(s.model.flick === true && s.shown === -1, 'a DEAD key: a tap only flickers LOCKED on the glass (no light, no sound, no run)');
     await sleep(80); await shot(t, 'end-02-locked-flicker-390');
     ok(await t.p.evaluate(() => [...document.querySelectorAll('.br-lit')].every(l => !l.classList.contains('is-on'))), 'every key stays dark');
@@ -289,9 +289,9 @@ try {
     await until(t, "!!window.__breachLab.model().pid", 5000); s = await st(t);
     ok(s.model.n === 3 && s.model.of === 6 && s.model.coords.join(' ') === `00°00'00"N 000°00'00"W` && /^\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (WIN): FILE ${s.model.n} / ${s.model.of}, the stand-in coordinates + the countdown — the picture on the glass`);
     {      // (P3b) the layout the screen draws with: the picture across the glass, ONE readable line under it, the countdown the biggest thing
-      const kL = fitOf(390, 844 - 76, F).k, Lw = fileLayout(SCREEN.w, SCREEN.h, kL, 22, true);
+      const kL = fitOf(390, 844, F).k, Lw = fileLayout(SCREEN.w, SCREEN.h, kL, 22, true);
       ok(Lw.photo.w >= SCREEN.w * 0.9 && Lw.photo.w * Lw.photo.h >= SCREEN.w * SCREEN.h * 0.48 && Lw.line && Lw.line.p * kL >= COORD_MIN && Lw.count.p > Lw.line.p * 2 && Lw.photo.y + Lw.photo.h <= Lw.line.y && Lw.line.y + Lw.line.h <= Lw.count.yt, `THE LOCKED WIN at 390 pt: the picture ${(Lw.photo.w * kL).toFixed(0)} × ${(Lw.photo.h * kL).toFixed(0)} px (${(Lw.photo.w * Lw.photo.h / SCREEN.w / SCREEN.h * 100).toFixed(0)} % of the glass), the coordinates' dots ${(Lw.line.p * kL).toFixed(2)} px (the line: ${COORD_MIN}), the countdown's ${(Lw.count.p * kL).toFixed(2)} px`);
-      const small = fitOf(375, 667 - 76, F).k, Ls = fileLayout(SCREEN.w, SCREEN.h, small, 22, true);
+      const small = fitOf(375, 667, F).k, Ls = fileLayout(SCREEN.w, SCREEN.h, small, 22, true);
       ok(!Ls.line && Ls.count && Ls.photo.h > Lw.photo.h, `where the line could not be read (375 × 667: ${(Math.min(SCREEN.w * 0.96 / 131, 99) * small).toFixed(2)} px dots) THE COUNTDOWN WINS: no coordinates line, a taller picture`);
     }
     await shot(t, 'end-03-locked-win-390');
@@ -479,7 +479,7 @@ try {
       await until(t, "window.__breachLab.mode() === 'locked'", 8000); await sleep(1000); await shot(t, `${tag}-loss-2-locked`);
       await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(1000); await shot(t, `${tag}-locked-loss`);
       await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(900); await shot(t, `${tag}-locked-win`);
-      const L = fitOf(w, h - 76, F); await tapAt(t, L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.25) * L.k);
+      const L = fitOf(w, h, F); await tapAt(t, L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.25) * L.k);
       await sleep(1800); await shot(t, `${tag}-file-close-file`);
       await tapEl(t, '.br-close'); await sleep(1000); await shot(t, `${tag}-locked-win-after-close`);
       await tune(t, 'WIN NOW'); await until(t, "window.__breachLab.mode() === 'win' && window.__breachLab.win().at >= window.__breachLab.win().T.done + 300", 25000); await shot(t, `${tag}-win-file-loaded`);
@@ -581,13 +581,16 @@ try {
   }
 
   if (!ONLY || ONLY === 'sizes') {
-    for (const [w, h] of [[375, 667], [390, 844], [402, 874], [430, 932], [1440, 900]]) {
+    // (P3c THE FRAMING: + Safari WITH its bars — 375 × 548 · 390 × 650 · 402 × 690 · 430 × 746: the carved eye whole there too)
+    for (const [w, h] of [[375, 667], [390, 844], [402, 874], [430, 932], [375, 548], [390, 650], [402, 690], [430, 746], [1440, 900]]) {
       const s = await open(w, h, `?seed=${SEED}`, w > 700 ? 1 : 3);
       const r = await s.p.evaluate(() => { const q = document.querySelector('.br-pic').getBoundingClientRect(), c = document.querySelector('.br-tube').getBoundingClientRect(), u = document.querySelector('.br-tune').getBoundingClientRect(); return { l: q.left, t: q.top, w: q.width, h: q.height, sx: document.documentElement.scrollWidth, sy: document.documentElement.scrollHeight, c: [c.left, c.top, c.width, c.height], u: [u.left, u.top, u.bottom, u.left, u.right] }; });
       const f = fitOf(w, h, F), u = f.k * F.pxu, cx = r.l + r.w / 2, cy = r.t + r.h / 2;
       ok(Math.abs(r.l - f.left) < 1 && Math.abs(r.t - f.top) < 1 && Math.abs(r.w - f.w) < 1, `${w} × ${h}: the page places the master where THE FIT says`);
       const m = { l: cx - 4.72 * u, r: cx + 4.72 * u, t: cy - 8.62 * u, b: cy + 9.95 * u };
       ok(m.l >= 0 && m.r <= w && m.t >= 0 && m.b <= h, `${w} × ${h}: the machine is whole on the screen`);
+      const eye = await s.p.evaluate(() => { const e = document.querySelector('.br-rm-eye').getBoundingClientRect(); return { t: e.top, b: e.bottom, l: e.left, r: e.right }; });
+      ok(eye.t + 33 * f.k >= 6 && eye.t >= -0.5 && eye.b <= h && eye.l >= 0 && eye.r <= w, `${w} × ${h}: THE CARVED EYE's whole box on the screen (${(eye.t + 33 * f.k).toFixed(1)} px of wall over its open lids)`);
       if (w < 700) ok(r.l <= 0.5 && r.t <= 0.5 && r.l + r.w >= w - 0.5 && r.t + r.h >= h - 0.5, `${w} × ${h}: edge to edge — the picture covers the whole screen`);
       ok(Math.abs(r.c[0] - (f.left + SCREEN.x * f.k)) < 1 && Math.abs(r.c[2] - SCREEN.w * f.k) < 1, `${w} × ${h}: the screen sits on the tube's glass (${r.c[2].toFixed(0)} × ${r.c[3].toFixed(0)} px)`);
       const tb = { l: r.u[3] - 4, r: r.u[4] + 4, t: r.u[1] - 7, b: r.u[2] + 7 }, hit = q => !(tb.r <= q.l || q.r <= tb.l || tb.b <= q.t || q.b <= tb.t);

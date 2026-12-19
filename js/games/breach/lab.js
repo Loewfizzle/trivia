@@ -17,8 +17,8 @@
 //               the view moves in, black -> THE FILE (win.js) -> CLOSE FILE / a tap anywhere -> THE LOCKED WIN.
 //   THE LOCKED SCREEN one state, rendered ONLY from a SAVED result (this phone's `breach-lab-done` — P4's ticket opens it from the
 //               server's): the keys dark + dead (a tap flickers LOCKED on the glass), the result + the countdown on the glass (a win: the
-//               file kept on the glass — a tap opens it full screen again, the coordinates copy), the machine moved up to leave THE SLOT
-//               for the standard daily buttons (P4 adds them).
+//               file kept on the glass — a tap opens it full screen again, the coordinates copy). NO BUTTON BAND (P3c — the owner): the
+//               machine stays where it was; P4 lays the daily buttons over the dark area below the keys (fit.js#underKeys).
 //   ONE RETURN  the run lives in sessionStorage (its seed + its timed events): a reload or a hidden page is a LEAVE; back = the round
 //               replays from its line (a second leave = LOCKED OUT) — the engine's own rule, replayed.
 //   THE ROOM    (P3b — room.js) wakes up by LAYER: told when a round's LINE begins (the big moves: between rounds only), when the code
@@ -26,7 +26,7 @@
 //               opens any layer's stage without playing there.
 //   ?seed=N     a fixed code (the checks) · ?keys = the picture only (P1's: a key lights while held — no game)
 import { FRAMES as F } from './frames.js';
-import { fitOf, keyAt } from './fit.js';
+import { fitOf, keyAt, underKeys } from './fit.js';
 import { CONFIG, configWith, newRun, start, tap, judgedAt, leave, back, advance, replay, scoreOf, pointsOf, litAt, lengthOf, roundsOf, playMs } from './engine.js';
 import { linesFor, typing, typedAt } from './status.js';
 import { createScreen, SCREEN, fileLayout } from './screen.js';
@@ -48,7 +48,6 @@ const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: red
 const GRANTED_MS = 1900;                              // ACCESS GRANTED on the glass before the view moves in
 const ZOOM_MS = 800;                                  // the view moves in to the monitor (black over it)
 const FLICK_MS = 650;                                 // a dead key's LOCKED flicker
-const SLOT_PX = 76;                                   // THE SLOT (P4's standard daily buttons) under the locked machine
 const RUN_KEY = 'breach-lab-run', CFG_KEY = 'breach-lab-cfg', LOG_KEY = 'breach-lab-log', MUTE_KEY = 'breach-lab-mute', DONE_KEY = 'breach-lab-done', FILE_KEY = 'breach-lab-file';
 const q = new URLSearchParams(location.search), KEYS_ONLY = q.has('keys'), FIXED = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
 
@@ -91,19 +90,20 @@ const room = createRoom(pic, F, { tube, sound: (name, delay, gain, duckAt) => sf
 zoom.append(pic); quake.append(zoom);
 const tune = el('button', 'br-tune', { type: 'button', 'aria-haspopup': 'dialog', hidden: '' }); tune.textContent = 'TUNE';
 const again = el('button', 'br-again', { type: 'button', hidden: '' }); again.textContent = 'NEW CODE';
-const slot = el('div', 'br-slot', { 'aria-hidden': 'true' }); slot.append(el('span', 'br-slot-tag'));
-slot.firstChild.textContent = 'P4 · THE DAILY BUTTONS';
-stage.append(quake, slot, tune, again, live);
+const probe = el('i', 'br-inset', { 'aria-hidden': 'true' });      // THE SAFE AREA (P3c): read at a resize — the machine fits inside it
+stage.append(quake, tune, again, live, probe);
 if (KEYS_ONLY) stage.classList.add('is-keys');
 const screen = createScreen(canvas);
 const win = createWin(stage, { k1: (t, at, v) => tones.k1(t, at, v), onCopied: ok => { live.textContent = ok ? 'Coordinates copied.' : 'Copy them by hand.'; }, onClose: () => { if (mode === 'win') closeFile(); } });
 
 // ---------------------------------------------------------------------------------------------- THE FIT (at a resize: no layout read, no frame loop)
-let fit = { k: 1, left: 0, top: 0, w: F.w, h: F.h }, vw = 0, vh = 0, view = 'none', saved = null;   // (saved: THE LOCKED SCREEN's result — the copy area is laid out from it)
+let fit = { k: 1, left: 0, top: 0, w: F.w, h: F.h }, vw = 0, vh = 0, view = 'none', saved = null, inset = { top: 0, bottom: 0 };   // (saved: THE LOCKED SCREEN's result — the copy area is laid out from it)
 function layout() {
   vw = window.innerWidth; vh = window.innerHeight;
   if (!vw || !vh) return;
-  fit = fitOf(vw, vh, F);
+  const cs = getComputedStyle(probe);                 // (a computed style at a resize — never a layout read, never in a frame)
+  inset = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
+  fit = fitOf(vw, vh, F, inset);
   pic.style.width = `${fit.w.toFixed(2)}px`; pic.style.height = `${fit.h.toFixed(2)}px`;
   pic.style.transform = `translate3d(${fit.left.toFixed(2)}px, ${fit.top.toFixed(2)}px, 0)`;
   screen.size(SCREEN.w * fit.k, SCREEN.h * fit.k, window.devicePixelRatio || 1);
@@ -115,25 +115,22 @@ function layout() {
  *  with), 44 css px tall; no area where the line is left out (the countdown won: the coordinates are one tap away, full screen) */
 let copyLine = false, lockK = 0.3, mode = 'run';
 function placeCopy() {
-  const k = fitOf(vw, Math.max(200, vh - SLOT_PX), F).k, c = saved && saved.file ? saved.file.coords.join(' ').length : 22;
+  const k = fit.k, c = saved && saved.file ? saved.file.coords.join(' ').length : 22;
   const L = fileLayout(SCREEN.w, SCREEN.h, k, c, true).line, W = SCREEN.w, H = SCREEN.h, tall = 44 / k;
   copyLine = !!L; lockK = k;
   if (mode === 'locked' && saved) gcopy.hidden = saved.end !== 'granted' || !saved.file || !copyLine;
   if (L) Object.assign(gcopy.style, { left: pct(L.x - 12, W), top: pct(L.y + L.h / 2 - tall / 2, H), width: pct(L.w + 24, W), height: pct(tall, H) });
 }
-/** where the machine is: 'none' (the game), 'locked' (moved up, THE SLOT under it), 'in' (the monitor fills the phone — the file) */
+/** where the machine is: 'none' (the game) + 'locked' (THE LOCKED SCREEN — P3c: the machine stays put, NO BUTTON BAND), 'in' (the monitor
+ *  fills the phone — the file) */
 function frameView(v) {
   view = v;
   let t = 'translate3d(0, 0, 0)';
-  if (v === 'locked') {
-    const L = fitOf(vw, Math.max(200, vh - SLOT_PX), F), s = L.k / fit.k;
-    t = `translate3d(${(L.left - fit.left * s).toFixed(2)}px, ${(L.top - fit.top * s).toFixed(2)}px, 0) scale(${s.toFixed(5)})`;
-  } else if (v === 'in') {
+  if (v === 'in') {
     const cx = fit.left + (SCREEN.x + SCREEN.w / 2) * fit.k, cy = fit.top + (SCREEN.y + SCREEN.h / 2) * fit.k, z = Math.max(1.2, vw * 1.12 / (SCREEN.w * fit.k));
     t = `translate3d(${(vw / 2 - cx * z).toFixed(2)}px, ${(vh / 2 - cy * z).toFixed(2)}px, 0) scale(${z.toFixed(4)})`;
   }
   zoom.style.transform = t;
-  slot.classList.toggle('is-on', v === 'locked');
   stage.dataset.view = v;
 }
 addEventListener('resize', layout); addEventListener('orientationchange', layout);
@@ -365,7 +362,7 @@ function paint(now) {
 const by = new Map();                                 // pointer -> { k, at }
 /** the glass under a window point (the machine as it is framed now) */
 function onGlass(x, y) {
-  const L = view === 'locked' ? fitOf(vw, Math.max(200, vh - SLOT_PX), F) : fit, mx = (x - L.left) / L.k, my = (y - L.top) / L.k;
+  const L = fit, mx = (x - L.left) / L.k, my = (y - L.top) / L.k;
   return mx >= SCREEN.x && mx < SCREEN.x + SCREEN.w && my >= SCREEN.y && my < SCREEN.y + SCREEN.h;
 }
 function down(e) {
@@ -374,7 +371,7 @@ function down(e) {
   try { stage.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
   const at = timeOf(e), now = clock();
   if (mode === 'win') { const T = win.timeline(); if (T && win.at(now) >= T.done) closeFile(); return; }
-  const L = view === 'locked' ? fitOf(vw, Math.max(200, vh - SLOT_PX), F) : fit, k = keyAt(e.clientX, e.clientY, L, F);
+  const k = keyAt(e.clientX, e.clientY, fit, F);
   if (KEYS_ONLY) { if (k >= 0) { by.set(e.pointerId, { k, at: performance.now() }); light(k, true); } return; }
   if (mode === 'locked') {                            // THE LOCKED SCREEN: the keys are dead; the glass of a win opens the file again
     if (k >= 0) { flickAt = now; paint(now); } else if (saved && saved.end === 'granted' && onGlass(e.clientX, e.clientY)) openFile(true);
@@ -496,4 +493,4 @@ Promise.all([off, empty, ...lit, ...room.images].map(loaded)).then(() => Promise
   const p = app.querySelector('.br-wait'); if (p) p.textContent = 'Can’t load the picture — check the connection, then reload.';
 });
 // the checks (tests/integration/breach-lab.mjs) read the run through this — the lab only
-Object.defineProperty(window, '__breachLab', { value: Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), roomLog: () => roomLog.slice(), quality: () => quality, jump: n => jumpTo(n) }) });
+Object.defineProperty(window, '__breachLab', { value: Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, jump: n => jumpTo(n) }) });

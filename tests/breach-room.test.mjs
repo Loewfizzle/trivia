@@ -13,9 +13,9 @@ import { turnAt } from '../js/core/week.js';
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 const BR = 'js/games/breach/';
-const SLOT = 76, PHONES = [[390, 844], [402, 874], [430, 932]];
-/** css px a master px on THE LOCKED SCREEN (the machine moved up over THE SLOT) */
-const lockedK = (vw, vh) => fitOf(vw, vh - SLOT, F).k;
+const PHONES = [[390, 844], [402, 874], [430, 932]];
+/** css px a master px on THE LOCKED SCREEN (P3c — NO BUTTON BAND: the machine stays where the game had it) */
+const lockedK = (vw, vh) => fitOf(vw, vh, F).k;
 
 test('THE LOSS IN TWO STAGES (the owner, Dec 19): ACCESS DENIED alone on the glass, flashing 2–3 times — then THE LOCKED SCREEN, three tiers only', () => {
   const lab = code(`${BR}lab.js`), scr = code(`${BR}screen.js`);

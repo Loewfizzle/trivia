@@ -105,7 +105,7 @@ if __name__ == '__main__':
 export const FRAMES = {{
   v: '{v}',
   w: {W}, h: {H}, pxu: {PXU:g},                       // the master: {C.VIEW_W:g} x {C.VIEW_H:.4f} units at {C.PX_U} px a unit
-  box: {{ w: 9.93, h: 19.2, cy: -0.65 }},              // what a phone must show whole (units): the machine + a breath of room (9.93: a 430 pt phone at 3x shows the master 1 : 1, never stretched)
+  box: {{ w: 9.93, h: 20.93, cy: 0.365 }},           // what a phone must show whole (units): P3c — from the master's TOP (the carved eye whole + a little air) to the machine's foot + a breath (9.93: a 430 pt phone at 3x shows the master 1 : 1, never stretched)
   off: 'assets/breach/off.webp',
   lit: [
 {chr(10).join(f"    {{ key: '{C.KEYS[i][0]}', src: 'assets/breach/lit-{i}.webp', ...{B(lit[i])} }}," for i in range(6))}

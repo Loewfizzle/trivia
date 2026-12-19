@@ -3,8 +3,8 @@
    empty monitor plate with the screen drawn live over it. NIGHT ONLY (the game ignores THE GAME LOOK — the owner's deliberate exception,
    like THE BOUNCER). The whole screen is one touch surface: nothing scrolls, selects, zooms or calls out. Motion: opacity + transform
    only. NO PILLS: every corner 0–3 px. This sheet stands alone (no base.css: the page loads nothing it does not show).
-   P3: the machine sits in .br-quake (THE SHAKE) > .br-zoom (the view moving in to the monitor for THE FILE, or up to leave THE SLOT on
-   THE LOCKED SCREEN — one transform, set by lab.js) > .br-pic. */
+   P3: the machine sits in .br-quake (THE SHAKE) > .br-zoom (the view moving in to the monitor for THE FILE — one transform, set by
+   lab.js; P3c: THE LOCKED SCREEN no longer moves it — NO BUTTON BAND) > .br-pic. */
 .br-lab-html, .br-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #000; }
 .br-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .br-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; background: #000; color: #b9f5cf;
@@ -70,7 +70,7 @@
 .br-pic::before { left: -1px; background: linear-gradient(90deg, #000, rgba(0, 0, 0, 0)); }
 .br-pic::after { right: -1px; background: linear-gradient(270deg, #000, rgba(0, 0, 0, 0)); }
 .br-fade { position: absolute; left: 0; right: 0; height: 3.5%; z-index: 200000; pointer-events: none; }
-.br-fade.is-top { top: -1px; background: linear-gradient(180deg, #000, rgba(0, 0, 0, 0)); }
+.br-fade.is-top { top: -1px; height: 1.2%; background: linear-gradient(180deg, #000, rgba(0, 0, 0, 0)); }      /* (P3c: only the air over THE CARVED EYE — the open lids begin 33 px down the master) */
 .br-fade.is-bot { bottom: -1px; background: linear-gradient(0deg, #000, rgba(0, 0, 0, 0)); }
 .br-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
 /* THE TUNE BUTTON: small, square-cornered, in the TOP-RIGHT corner — the top 10 % of the screen never holds the machine (THE FIT), so it
@@ -89,11 +89,11 @@
   background: rgba(2, 10, 6, 0.86); color: #b9f5cf; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 28px; text-align: center;
   cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
 .br-again::after { content: ''; position: absolute; inset: -7px -4px; }
-/* THE SLOT (THE LOCKED SCREEN): the room under the machine P4 fills with the standard daily buttons — the lab marks it faintly */
-.br-slot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: calc(76px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); opacity: 0; pointer-events: none; transition: opacity 0.6s ease-out; }
-.br-slot.is-on { opacity: 1; }
-.br-slot-tag { display: grid; place-items: center; height: 100%; border: 1px dashed rgba(127, 224, 168, 0.32); border-radius: 2px; color: rgba(185, 245, 207, 0.62); font-size: 12px; letter-spacing: 0.14em; }
+/* THE SAFE AREA (P3c — THE FRAMING): a probe lab.js reads at a resize (never in a frame) — the home-screen app's status bar + home bar lie
+   over the page, so the machine's box is fitted inside them (the carved eye never under the status bar). NO BUTTON BAND: nothing is
+   reserved under the machine; P4 lays THE LOCKED SCREEN's daily buttons over the dark area below the keys (fit.js#underKeys) */
+.br-inset { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) 0; }
 /* THE FILE (the win — win.js): black over the machine (the view has moved in to the monitor), the picture + its text drawn by the game */
 .br-win { position: absolute; inset: 0; z-index: 5; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.45s ease-out; }
 .br-win.is-on { opacity: 1; pointer-events: auto; transition: opacity 0.55s ease-in 0.25s; }

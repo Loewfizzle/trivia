@@ -3,7 +3,7 @@
 export const FRAMES = {
   v: '14da576b7e',
   w: 2080, h: 2816, pxu: 130,                       // the master: 16 x 21.6667 units at 130 px a unit
-  box: { w: 9.93, h: 19.2, cy: -0.65 },              // what a phone must show whole (units): the machine + a breath of room (9.93: a 430 pt phone at 3x shows the master 1 : 1, never stretched)
+  box: { w: 9.93, h: 20.93, cy: 0.365 },           // what a phone must show whole (units): P3c — from the master's TOP (the carved eye whole + a little air) to the machine's foot + a breath (9.93: a 430 pt phone at 3x shows the master 1 : 1, never stretched)
   off: 'assets/breach/off.webp',
   lit: [
     { key: 'bolt', src: 'assets/breach/lit-0.webp', ...{ x: 378, y: 1152, w: 942, h: 1204 } },
