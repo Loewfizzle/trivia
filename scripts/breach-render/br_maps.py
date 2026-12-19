@@ -120,8 +120,8 @@ def paint():
 # =========================================================================================== GRIME + DRIPS (0 = clean)
 def grime():
     rng = np.random.default_rng(11); S = C.MAP_S
-    a = np.zeros((C.MAP_H, C.MAP_W), np.float32)
-    def drip(x, y, length, width, k):
+    a = np.zeros((C.MAP_H, C.MAP_W), np.float32); nr = np.zeros_like(a)      # (nr: the drips that stay DIRT — rust never follows them)
+    def drip(x, y, length, width, k, rust=True):
         """a streak that runs DOWN from (x, y): strong at its source, thinning out"""
         px, py = int(x * S + C.MAP_W / 2), int(C.MAP_H / 2 - y * S)
         L, w = int(length * S), max(2, int(width * S))
@@ -130,12 +130,13 @@ def grime():
             if not (0 <= px + ox < C.MAP_W) or py >= y1: continue
             col = np.linspace(1, 0, y1 - py, dtype=np.float32) ** 1.6 * k * rng.uniform(0.4, 1.0)
             a[py:y1, px + ox] = np.maximum(a[py:y1, px + ox], col)
+            if not rust: nr[py:y1, px + ox] = np.maximum(nr[py:y1, px + ox], col)
     screws = [(-4.1, 7.0), (4.1, 7.1), (-4.1, 0.28), (4.1, 0.0), (-4.28, -4.83), (4.28, -4.83)] + [(C.CX + sx * 3.33, C.CY + sy * 2.63) for sx in (-1, 1) for sy in (-1, 1)]
     for x, y in screws: drip(x, y - 0.12, rng.uniform(0.7, 1.9), 0.07, 0.9)
     for i in range(9): drip(-2.84 + i * 0.30, 7.30, rng.uniform(0.15, 0.45), 0.04, 0.7)          # under the vents
     drip(3.2, 7.28, 0.9, 0.10, 0.8)                                                               # under the lamp
     for x in np.arange(-3.3, 3.31, 0.22):                                                         # under the monitor block
-        if rng.random() < 0.75: drip(x + rng.normal(0, 0.05), C.CY - C.HH - 0.02, rng.uniform(0.25, 1.15), 0.05, rng.uniform(0.35, 0.9))
+        if rng.random() < 0.75: drip(x + rng.normal(0, 0.05), C.CY - C.HH - 0.02, rng.uniform(0.25, 1.15), 0.05, rng.uniform(0.35, 0.9), rust=False)      # P3b: DIRT only — the rust that followed these read as dark red smears under the monitor
     for x in np.arange(-4.3, 4.31, 0.3):                                                          # from the body's top edge + the band's lip
         if rng.random() < 0.5: drip(x, 7.95, rng.uniform(0.2, 0.7), 0.05, 0.5)
         if rng.random() < 0.6: drip(x, -0.34, rng.uniform(0.15, 0.5), 0.05, 0.55)
@@ -144,6 +145,9 @@ def grime():
             for x in np.arange(kx - C.KW + 0.1, kx + C.KW, 0.2):
                 if rng.random() < 0.55: drip(x, ky - C.KH - 0.01, rng.uniform(0.08, 0.30), 0.04, 0.6)
     a = cv2.GaussianBlur(a, (0, 0), 2.2, sigmaY=5)
+    # (and no patch of rust at all in the strip under the monitor block: in the block's shadow, under the magenta lamp, rust there read as dark red smears)
+    nr[int(C.MAP_H / 2 - 1.42 * S):int(C.MAP_H / 2 - 0.80 * S), int(C.MAP_W / 2 - 3.95 * S):int(C.MAP_W / 2 + 3.95 * S)] = 1
+    save('grime-norust.png', (np.clip(cv2.GaussianBlur(nr, (0, 0), 5, sigmaY=9) * 1.6, 0, 1) * 255).astype(np.uint8))
     # blotchy stains: big soft patches, torn by a finer noise
     big = cv2.resize(cv2.GaussianBlur(rng.random((C.MAP_H // 8, C.MAP_W // 8)).astype(np.float32), (0, 0), 9), (C.MAP_W, C.MAP_H), interpolation=cv2.INTER_CUBIC)
     fine = cv2.resize(cv2.GaussianBlur(rng.random((C.MAP_H // 2, C.MAP_W // 2)).astype(np.float32), (0, 0), 3), (C.MAP_W, C.MAP_H), interpolation=cv2.INTER_CUBIC)

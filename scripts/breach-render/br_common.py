@@ -48,6 +48,22 @@ KEYS = [
     ('pyramid', (0.42, 0.07, 1.00)),
 ]
 STATES = ['off'] + ['lit%d' % i for i in range(6)] + ['empty']
+# P3b — THE ROOM WAKES UP: the light layers the room's stages are made of (rendered from the SAME scene, same camera + seed):
+#   signs   the etched signs lit (cut into seven layers by br_pack: the six side signs + the band under the monitor)
+#   cables  the black cables' glow (cut into four: top · bottom · the two sides)
+#   eye1…5  THE CARVED EYE OPENS: the stone lids part (EYE_OPEN: how far) on a wet eye looking DOWN at the player, its iris catching light
+ROOM = ['signs', 'cables'] + ['eye%d' % i for i in range(1, 6)]
+EYE_OPEN = [0.10, 0.30, 0.55, 0.80, 1.00]
+EYE_F = 1.10                # the wall carving's scale (br_maps.wall)
+EYE_X, EYE_Y, EYE_W, EYE_H = 0.0, 9.35 * EYE_F, 1.75 * EYE_F, 0.95 * EYE_F     # the carved eye: its centre + half size (br_maps.wall draws it with these)
+EYE_UP = 0.55               # the upper lid lifts only this far (hooded: the frame's top edge is just above it)
+EYE_LOOK = -0.36            # the iris sits this far under the eye's middle: it looks DOWN, at the player
+EYE_IRIS = 0.62             # the iris's radius
+# the etched signs (br_maps.etch draws them here): name -> (side, y) on the strips beside the monitor; the band under it is one piece
+SIGNS = [('triangle', -1, 6.17), ('ring', 1, 6.22), ('sun', -1, 4.75), ('hourglass', 1, 4.78), ('chevrons', -1, 3.31), ('eye', 1, 3.32)]
+BAND_Y = 0.44
+# where the sparks fly from (the three cable plugs on TOP of the machine — a spark's whole arc, 84 px on a phone, stays clear of the tube under them): the page's bursts start here
+SPARKS = [(-2.0, 8.35), (2.6, 8.25), (0.6, 8.4)]      # the left plugs · the right plug · the crack in the top edge
 
 # the maps' canvas (etch / paint / grime / crack): world x +-5, y +-10.8333 at MAP_S px a unit
 MAP_S = 240

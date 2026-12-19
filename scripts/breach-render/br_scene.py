@@ -17,7 +17,10 @@ from shapely.ops import unary_union
 A = sys.argv[sys.argv.index('--') + 1:]
 STATE, PCT, SPP, OUTFILE = A[0], int(A[1]), int(A[2]), A[3]
 OPT = dict(a.split('=', 1) for a in A[4:] if '=' in a)
-assert STATE in C.STATES + ['all'], STATE          # (all = every key lit at once: a tuning frame, never shipped)
+assert STATE in C.STATES + C.ROOM + ['all'], STATE          # (all = every key lit at once: a tuning frame, never shipped)
+# P3b — THE ROOM's states (C.ROOM): the etched signs lit · the cables' glow · the carved eye opening (EYE_T: how far, 0 = the stone eye)
+SIGNS = STATE == 'signs'; CABLES = STATE == 'cables'; EYE_T = C.EYE_OPEN[int(STATE[3:]) - 1] if STATE.startswith('eye') else 0.0
+GLOW_COL = (.16, 1.0, .40)                         # the machine's own light (the tube's mint green): the signs + the cables wake in it
 LIT = int(STATE[3:]) if STATE.startswith('lit') else -1
 if STATE == 'all': LIT = -2
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -101,6 +104,7 @@ PH = lambda a, k, e='jpg': f'{C.TEX}/{a}/{a}_{k}_2k.{e}'
 ACG = lambda a, k: f'{C.TEX}/{a}/{a}_2K-JPG_{k}.jpg'
 
 # =============================================================================================== the materials
+SIGN_E = float(OPT.get('signe', 5.5))
 def steel(name, tint, rust=0.5, marks=True, wear=.06, dirt=.75, T=6.5, rot=0.0, off=(0, 0), paintk=1.0):
     """heavy scratched steel (Poly Haven blue_metal_plate, its colour dropped: only its scratches, stains + sheen are kept) breaking into
        rust (rusty_metal_04) in patches whose torn edges are the scan's own; worn bright on its edges, dirt in its corners, the drips"""
@@ -117,6 +121,7 @@ def steel(name, tint, rust=0.5, marks=True, wear=.06, dirt=.75, T=6.5, rot=0.0, 
     patch = ramp(nt, noise(nt, .62, 9), .60 - rust * .22, .74 - rust * .22)
     rm = ramp(nt, M(nt, 'ADD', M(nt, 'MULTIPLY', patch, .62), M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', 1, r_m), .50)), .60, .74)
     rm = M(nt, 'MAXIMUM', rm, M(nt, 'MULTIPLY', ramp(nt, grime, .62, 1.0), M(nt, 'SUBTRACT', .55, r_m)), clamp=True)   # rust follows the drips
+    rm = M(nt, 'MULTIPLY', rm, M(nt, 'SUBTRACT', 1, mapimg(nt, 'grime-norust.png'), clamp=True))                      # P3b: … but not the ones under the monitor (no patch of rust there either): dirt, never dark red smears
     if marks: rm = M(nt, 'MULTIPLY', rm, M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', mapimg(nt, 'clean.png'), .88)))     # the signs' ground is kept clean
     rm = M(nt, 'MULTIPLY', rm, ramp(nt, M(nt, 'SUBTRACT', 1, r_m), .30, .72))                                    # RUST, not flaking paint: the scan's pale paint chips stay steel (they read pink under the magenta lamp)
     rustc = mix(nt, .52, V(nt, 'SCALE', mix(nt, .35, r_c, V(nt, 'SCALE', (1, 1, 1), s=bw(nt, r_c))), s=2.3), V(nt, 'SCALE', (.17, .055, .018), s=M(nt, 'MULTIPLY_ADD', bw(nt, r_c), 14.0, .35)))   # the scan's rust, lifted toward the mock-up's orange
@@ -145,6 +150,9 @@ def steel(name, tint, rust=0.5, marks=True, wear=.06, dirt=.75, T=6.5, rot=0.0, 
         metal = M(nt, 'MULTIPLY', metal, M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', M(nt, 'SUBTRACT', t, M(nt, 'MULTIPLY', dg, .8)), .85, clamp=True)))   # the chalky floor takes ANY light (the right-hand strip is in shadow)
         metal = M(nt, 'MAXIMUM', metal, M(nt, 'MULTIPLY', lip, .95))
         b.inputs['Emission Color'].default_value = (.62, .62, .58, 1); L(M(nt, 'ADD', M(nt, 'MULTIPLY', lip, .032), M(nt, 'MULTIPLY', t, .010)), b.inputs['Emission Strength'])   # and it never quite goes out
+        if SIGNS:      # P3b — THE SIGNS LIT: the cut burns in the machine's green (its packed dirt dims it in places), the rubbed lip catches it
+            b.inputs['Emission Color'].default_value = GLOW_COL + (1,)
+            L(M(nt, 'ADD', M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', t, M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', dg, .45))), SIGN_E), M(nt, 'MULTIPLY', lip, SIGN_E * .22)), b.inputs['Emission Strength'])
         p = M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', mapimg(nt, 'paint.png'), .78 * paintk), M(nt, 'SUBTRACT', 1, M(nt, 'MULTIPLY', rm, .55))); col = mix(nt, p, col, (.56, .56, .51, 1)); rough = mix(nt, p, rough, (.7, .7, .7, 1))
         k = mapimg(nt, 'crack.png'); nrm = bump(nt, mapimg(nt, 'crack-lip.png'), .10, .10, nrm)                     # the steel is LIFTED along the split …
         col = mix(nt, ramp(nt, k, .08, .5), col, (.004, .004, .004, 1)); nrm = bump(nt, k, 1.0, .14, nrm, invert=True)   # … and the split itself is deep + black
@@ -157,7 +165,8 @@ def plain(n, col, rough=.5, met=0, em=None, es=0, coat=0):
     m, nt, b = mat(n); b.inputs['Base Color'].default_value = col + (1,); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = met; b.inputs['Coat Weight'].default_value = coat
     if em: b.inputs['Emission Color'].default_value = em + (1,); b.inputs['Emission Strength'].default_value = es
     return m
-def rubber(n, col, T=1.6):
+CABLE_E = float(OPT.get('cablee', 5.0))
+def rubber(n, col, T=1.6, glow=False):
     """old cable rubber (ambientCG Rubber004): its grain + its dull sheen, dust lying on the side that looks up"""
     m, nt, b = mat(n); L = nt.links.new
     r = tex(nt, ACG('Rubber004', 'Roughness'), T, box_=True); h = tex(nt, ACG('Rubber004', 'Displacement'), T, box_=True)
@@ -166,6 +175,11 @@ def rubber(n, col, T=1.6):
     L(mix(nt, M(nt, 'MULTIPLY', dust, .55), col + (1,), (.085, .078, .068, 1)), b.inputs['Base Color'])
     L(mix(nt, dust, ramp(nt, r, .2, .9, (.30,) * 3 + (1,), (.62,) * 3 + (1,)), (.85, .85, .85, 1)), b.inputs['Roughness'])
     L(bump(nt, M(nt, 'ADD', h, M(nt, 'MULTIPLY', noise(nt, 1.3, 4, (1, 1, 1)), .6)), .35, .03), b.inputs['Normal']); b.inputs['Coat Weight'].default_value = .12; b.inputs['Coat Roughness'].default_value = .35
+    if glow and CABLES:      # P3b — THE CABLES' GLOW: lengths of the machine's green light inside the black rubber (the page pulses the layer)
+        # a thin VEIN of light along the side of each cable that faces us (a whole glowing cable read as a neon noodle, blotches as camouflage), in lengths that fade in and out
+        gz = N(nt, 'ShaderNodeSeparateXYZ'); L(N(nt, 'ShaderNodeNewGeometry').outputs['Normal'], gz.inputs[0])
+        v = M(nt, 'MULTIPLY', ramp(nt, gz.outputs['Z'], .945, .992), ramp(nt, noise(nt, .42, 1, (1, 1, 1)), .40, .62)); b.inputs['Emission Color'].default_value = GLOW_COL + (1,)
+        L(M(nt, 'MULTIPLY', v, CABLE_E), b.inputs['Emission Strength'])
     return m
 def copper(n):
     m, nt, b = mat(n); L = nt.links.new; v = noise(nt, 3.5, 10)
@@ -176,9 +190,10 @@ BODY = steel('body', (.15, .16, .165), rust=.44)
 PLATE = steel('plate', (.092, .099, .108), rust=.28, T=5.3, rot=1.5708, off=(.31, .17), dirt=.55)
 BEZ = steel('bez', (.030, .033, .037), rust=.05, marks=False, T=4.0, rot=.6, off=(.5, .2))
 COL = steel('collar', (.15, .155, .165), rust=.14, marks=False, wear=.07, dirt=.5, T=3.1, rot=2.2, off=(.13, .57))
+SIGN_P = float(OPT.get('signp', 7.0))
 PATCH = steel('patch', (.20, .19, .17), rust=.95, marks=False, wear=.04, T=2.4, rot=.9, off=(.7, .1), dirt=.9)
 SCREW = plain('screw', (.30, .29, .27), .38, 1); BLACK = plain('black', (.004, .004, .005), .6)
-RUB = rubber('rubber', (.012, .012, .013)); RUBR = rubber('rubred', (.10, .012, .008)); RUBY = rubber('rubyel', (.16, .12, .03)); RUBW = rubber('rubwht', (.20, .19, .17))
+RUB = rubber('rubber', (.012, .012, .013), glow=True); RUBR = rubber('rubred', (.10, .012, .008)); RUBY = rubber('rubyel', (.16, .12, .03)); RUBW = rubber('rubwht', (.20, .19, .17))
 COPPER = copper('cop')
 
 def glass(n, off, ground=False):
@@ -236,6 +251,12 @@ def wall():
     T = 9.5
     cu = np.clip(X * C.WALL_S / C.WALL_W + .5, 0, .9999); cv = np.clip(Y * C.WALL_S / C.WALL_H + .5, 0, .9999)
     Z = -3.6 + (samp(disp, X / T + .37, Y / T + .21) - .5) * .30 - samp(carve, cu, cv) * .17
+    if EYE_T > 0:
+        # P3b — THE CARVED EYE OPENS: the stone inside the almond parts along its middle — the lower lid drops all the way, the upper lifts
+        # EYE_UP of its arc (hooded) — and the wall falls away there into the socket (a short bevel: the lids have a thickness)
+        f = C.EYE_H * np.sin(np.pi * np.clip((X - (C.EYE_X - C.EYE_W)) / (2 * C.EYE_W), 0, 1)) ** .85
+        dy = np.minimum(C.EYE_Y + f * EYE_T * C.EYE_UP - Y, Y - (C.EYE_Y - f * EYE_T)); dd = np.clip(dy / .10, 0, 1)
+        Z = np.where(dy > 0, Z - .32 * dd - 2.6 * (dd >= 1), Z)
     ny, nx = X.shape; me = D.meshes.new('wall')
     me.vertices.add(nx * ny); me.vertices.foreach_set('co', np.dstack([X, Y, Z]).astype(np.float32).ravel())
     i = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None, :]).ravel(); q = np.column_stack([i, i + 1, i + 1 + nx, i + nx]).astype(np.int32)
@@ -251,6 +272,32 @@ def wall():
     L(c, b.inputs['Base Color']); L(mix(nt, damp, ramp(nt, r, .2, .9, (.55,) * 3 + (1,), (.95,) * 3 + (1,)), (.22, .22, .22, 1)), b.inputs['Roughness'])
     L(lean(nt, None, tilt(nt, nn, 1.0)), b.inputs['Normal']); me.materials.append(m); link(D.objects.new('wall', me))
 wall()
+def eyeball():
+    """P3b — what the lids part on: a wet dark eye behind the wall, its IRIS an amber fire (bright fibres round a black slit, a darker rim)
+       looking DOWN at the player — glossy: it catches the room's light"""
+    R = 2.4; cx, cy = C.EYE_X, C.EYE_Y + C.EYE_LOOK; me = D.meshes.new('eye'); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=64, radius=R)
+    for f in bm.faces: f.smooth = True
+    bm.to_mesh(me); o = link(D.objects.new('eye', me)); o.location = (cx, cy, -3.6 - .30 - R)
+    m, nt, b = mat('eye'); L = nt.links.new; s = N(nt, 'ShaderNodeSeparateXYZ'); L(pos(nt), s.inputs[0])
+    dx = M(nt, 'SUBTRACT', s.outputs['X'], cx); dy = M(nt, 'SUBTRACT', s.outputs['Y'], cy)
+    r = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', dx, dx), M(nt, 'MULTIPLY', dy, dy)))
+    ang = M(nt, 'ARCTAN2', dy, dx); cv_ = N(nt, 'ShaderNodeCombineXYZ'); L(M(nt, 'MULTIPLY', ang, 2.2), cv_.inputs[0]); L(M(nt, 'MULTIPLY', r, .35), cv_.inputs[1])
+    nz = N(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 7.0; nz.inputs['Detail'].default_value = 3; L(cv_.outputs[0], nz.inputs['Vector'])
+    fib = ramp(nt, nz.outputs[0], .34, .72)
+    RI = C.EYE_IRIS; iris = ramp(nt, r, RI - .05, RI, (1, 1, 1, 1), (0, 0, 0, 1))
+    pe = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'POWER', M(nt, 'DIVIDE', dx, .125), 2), M(nt, 'POWER', M(nt, 'DIVIDE', dy, .46), 2)))
+    pup = ramp(nt, pe, .86, 1.0)                                                                  # 0 in the slit
+    rim = ramp(nt, r, RI * .72, RI, (1, 1, 1, 1), (.30, .30, .30, 1))                                # the iris's darker rim
+    col = mix(nt, ramp(nt, r, .12, RI * .95), (1.0, .50, .05, 1), (.95, .16, .012, 1))
+    L(col, b.inputs['Emission Color'])
+    L(M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', iris, pup), rim), M(nt, 'MULTIPLY_ADD', fib, EYE_E * .85, EYE_E * .30)), b.inputs['Emission Strength'])
+    b.inputs['Base Color'].default_value = (.012, .016, .012, 1); b.inputs['Roughness'].default_value = .06; b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = .11      # (a soft catch-light: the key lamp is a square)
+    me.materials.append(m)
+    # its light on the lids + the stone round it (the wall alone takes it)
+    l = D.lights.new('eyel', 'POINT'); l.color = (1.0, .42, .06); l.energy = 520 * EYE_T; l.shadow_soft_size = .5; lo = link(D.objects.new('eyel', l)); lo.location = (cx, cy - .1, -3.05); lo.visible_camera = False
+    cc = D.collections.new('eyel'); cc.objects.link(D.objects['wall']); cc.objects.link(o); lo.light_linking.receiver_collection = cc
+EYE_E = float(OPT.get('eyee', 3.0))
+if EYE_T > 0: eyeball()
 
 # =============================================================================================== THE BODY (the mock-up's outline, one chip out of its top edge)
 body = Polygon([(-4.72, -9.35), (-4.2, -9.95), (4.2, -9.95), (4.72, -9.35), (4.72, -.5), (4.45, -.1), (4.45, 7.15), (3.65, 8.0), (2.6, 8.0), (2.25, 8.38), (-1.0, 8.38), (-1.35, 8.0), (-3.4, 8.0), (-4.45, 6.9), (-4.45, -.1), (-4.72, -.5)])
@@ -293,6 +340,7 @@ for p in ((-4.28, -4.83), (4.28, -4.83), (-4.0, -9.38), (4.0, -9.38)): screw(*p,
 
 # =============================================================================================== THE SIX KEYS
 PARALLAX = 1.0275
+PANE_UNDER = 4
 Z_SYM, Z_GL0, Z_GL1 = .07, .64, 1.42          # the symbol stands on .07 · the glass block runs .64 → 1.42 (the collar's lip is at .98)
 def symbol(i, name, x, y):
     """a REAL carved relief from br_sym.py's height: every cell of the mask a quad, its cut edge rounded — it floats a hair over the backing"""
@@ -308,10 +356,11 @@ def symbol(i, name, x, y):
     me.polygons.foreach_set('loop_start', np.arange(0, q.size, 4, dtype=np.int32)); me.polygons.foreach_set('loop_total', np.full(len(q), 4, np.int32)); me.polygons.foreach_set('use_smooth', np.ones(len(q), bool))
     me.update(); me.validate(); o = link(D.objects.new('sym' + name, me))
     # THE PANES: smoked glass set in everything that is cut through (the alien's are domed: wet black eyes)
-    hd = d['holes']; hin = hd > 0; hid = -np.ones((n, n), np.int64); hid[hin] = np.arange(hin.sum())
+    hd = d['holes']; hin = hd > 0
+    for _ in range(PANE_UNDER): hin = hin | np.roll(hin, 1, 0) | np.roll(hin, -1, 0) | np.roll(hin, 1, 1) | np.roll(hin, -1, 1)   # P3b: a pane and its carving are two meshes — a quad that straddles the cut belonged to NEITHER, so a one-cell ring of the bare blaze ran round every hole (the lit skull's socket rims looked DRAWN ON in white): the pane now reaches PANE_UNDER cells under the carving's rounded edge
+    hid = -np.ones((n, n), np.int64); hid[hin] = np.arange(hin.sum())
     hz = Z_SYM + (.05 + .13 * np.sqrt(np.clip(hd / max(hd.max(), 1e-6), 0, 1)) if name == 'alien' else .03 + 0 * hd)
     hco = np.column_stack([np.broadcast_to(gx, (n, n))[hin], np.broadcast_to(gy, (n, n))[hin], hz[hin]]).astype(np.float32)
-    # (each pane reaches one cell under the carving's edge: no bright seam between the two)
     hok = hin[:-1, :-1] & hin[1:, :-1] & hin[1:, 1:] & hin[:-1, 1:]
     hq = np.column_stack([hid[:-1, :-1][hok], hid[1:, :-1][hok], hid[1:, 1:][hok], hid[:-1, 1:][hok]]).astype(np.int32)
     pm = D.meshes.new('pane' + name); pm.vertices.add(len(hco)); pm.vertices.foreach_set('co', hco.ravel())
@@ -327,7 +376,7 @@ def smoked(n='smoke', t=.20):
 SMOKE = smoked()
 SMOKE_W = smoked('smokew', .085)     # P2: the WHITE key's holes — a fifth of a white blaze still out-shone its skull: they glow dimly, as the others' do
 RIMK = [1, 1, 1, .30, 1, 1]          # the rim's strength a key: the skull's blaze is WHITE — a full rim there bleaches the skull grey
-DIMCOL = {2: (1.0, .46, .03)}        # dark, the Bitcoin's deep orange read as rust red on this rusty machine: its dim lamp + stone are amber
+DIMCOL = {2: (1.0, .46, .03), 4: (.02, .86, .92)}        # dark, the Bitcoin's deep orange read as rust red on this rusty machine: its dim lamp + stone are amber · P3b: Saturn at rest read sky blue — its dim lamp + stone are CYAN
 def carved(n, col, lit, blaze=1.0, spec=.10):
     """ONE STONE for all six. Dark: pale, a little of its key's colour in it, grainy (the lamps beside it colour it).
        LIT: it is the dark side of a thing with a blaze behind it — black, glossy enough that its cut edges catch the blaze as a thin rim."""
@@ -342,16 +391,20 @@ def carved(n, col, lit, blaze=1.0, spec=.10):
         b.inputs['Emission Color'].default_value = col + (1,)                # (its key's own rich colour: a pale rim on a wide bevel read as a white outline)
         L(M(nt, 'ADD', M(nt, 'MULTIPLY', edge, .42 * blaze), M(nt, 'MULTIPLY', lean_, .19 * blaze)), b.inputs['Emission Strength'])      # (the SAME strength on every key — not its blaze's: the skull's white would bleach its face)
     else:
-        b.inputs['Base Color'].default_value = tuple(.42 * .42 + .58 * v * .86 for v in col) + (1,); L(ramp(nt, g, .2, .8, (.56,) * 3 + (1,), (.80,) * 3 + (1,)), b.inputs['Roughness'])
+        w = .42 * (1 - REST_SAT); b.inputs['Base Color'].default_value = tuple(w * .42 + (1 - w) * v * .86 for v in col) + (1,); L(ramp(nt, g, .2, .8, (.56,) * 3 + (1,), (.80,) * 3 + (1,)), b.inputs['Roughness'])
     L(bump(nt, g, .11, .012), b.inputs['Normal']); return m
 def backing(i, col, x, y, lit):
     """what lies behind the symbol. Dark: black glass with a breath of its colour. LIT: A SOLID BLAZE — brightest in the middle, rich
        at the edges, never white (the colour is carried by the edge value; the middle is only a little paler)"""
     m, nt, b = mat('bk%d' % i); b.inputs['Base Color'].default_value = tuple(DARK_UP * (.008 + .020 * v) for v in col) + (1,); b.inputs['Roughness'].default_value = .32
+    L = nt.links.new; s = N(nt, 'ShaderNodeSeparateXYZ'); L(pos(nt), s.inputs[0])
+    dx = M(nt, 'DIVIDE', M(nt, 'SUBTRACT', s.outputs['X'], x), hw); dy = M(nt, 'DIVIDE', M(nt, 'SUBTRACT', s.outputs['Y'], y), hh)
+    d = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', dx, dx), M(nt, 'MULTIPLY', dy, dy)))
+    if not lit:
+        # P3b — AT REST: a faint glow of its colour on the glass (a few % of its blaze, brightest behind the symbol, gone at the edge)
+        b.inputs['Emission Color'].default_value = DIMCOL.get(i, col) + (1,)
+        L(M(nt, 'MULTIPLY', ramp(nt, d, .0, 1.05, (1,) * 3 + (1,), (.04,) * 3 + (1,)), GLOW[i] * BLAZE[i][0]), b.inputs['Emission Strength'])
     if lit:
-        L = nt.links.new; s = N(nt, 'ShaderNodeSeparateXYZ'); L(pos(nt), s.inputs[0])
-        dx = M(nt, 'DIVIDE', M(nt, 'SUBTRACT', s.outputs['X'], x), hw); dy = M(nt, 'DIVIDE', M(nt, 'SUBTRACT', s.outputs['Y'], y), hh)
-        d = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'MULTIPLY', dx, dx), M(nt, 'MULTIPLY', dy, dy)))
         pale = tuple(v + (1 - v) * BLAZE[i][1] for v in col)
         edge, low = EDGE.get(i, (col, .15))
         L(mix(nt, ramp(nt, d, .05, .95), pale + (1,), edge + (1,)), b.inputs['Emission Color'])
@@ -360,8 +413,17 @@ def backing(i, col, x, y, lit):
 # a key's light, tuned key by key (AgX pales a bright saturated colour: each is as strong as it can be and still be ITS colour)
 #           blaze: strength, how pale the middle · the dim lamps on the symbol when the key is dark · the spill onto the metal (W)
 BLAZE = [(3.6, .06), (2.2, .05), (3.1, .05), (4.8, .0), (1.5, .0), (2.6, .0)]
+# P3b (the owner: "show off those colours" — a lit key at FULL brightness, its light spilling onto the collar, the neighbouring metal and the glass):
+#   LIT_UP    every blaze by one factor · SPILL_UP the light it throws on the metal · GLASS_SPILL: the neighbours' glass blocks catch it too (their ground sides + edges — never their symbol or backing: a neighbour never looks lit)
+LIT_UP = float(OPT.get('blaze', 1.25)); SPILL_UP = float(OPT.get('spill', 2.2)); GLASS_SPILL = OPT.get('gspill', '1') == '1'
+BLAZE = [(a * LIT_UP, b) for a, b in BLAZE]
 DARK_UP = 1.22                                    # P2 (the owner: "not a lot brighter, just a little"): the DARK symbols + their glass 22 % up — ALL SIX by the same factor, so they stay level
-DIM =   [v * DARK_UP for v in (1.6, 1.2, 2.6, 1.5, 2.7, 2.8)]   # levelled by eye at phone size in P1: the six are found equally (the alien's green is the loudest colour, Saturn's the quietest)
+# P3b (the owner, Dec 18 10:05 pm: "at rest the keys are too dark; six clear COLOURS help memorise the code" — P2's +22 % was too timid):
+#   REST      every dark lamp again by ONE factor (they stay level) — the six symbols read yellow · green · orange · bone · cyan · purple at 390 pt
+#   REST_SAT  the stone takes MORE of its key's colour (less grey in it)
+#   GLOW      a faint breath of its colour on the dark glass behind the symbol (the backing glows, brightest in the middle) — a few % of its blaze
+REST = float(OPT.get('rest', 2.3)); REST_SAT = float(OPT.get('sat', .80)); GLOW = [float(OPT.get('glow', 1)) * v for v in (.050, .040, .050, .050, .045, .060)]
+DIM =   [v * DARK_UP * REST for v in (1.6, 1.2, 2.6, 1.5, 2.7, 2.8)]   # levelled by eye at phone size in P1: the six are found equally (the alien's green is the loudest colour, Saturn's the quietest)
 # P2 — THE LIT WHITE KEY WITH DEPTH (the owner's "weaker than I wanted": the flattest blaze): white can not glow whiter, so its depth is
 # in its FALL-OFF — a hot warm-white middle falling to a deeper old-bone ivory at the edge (darker there than the others' edges), like
 # the five coloured keys' rich edges. key -> (its edge colour, its edge strength)
@@ -373,7 +435,7 @@ def sun(name, col, energy, direction, only):
     cc = D.collections.new(name)
     for q in only: cc.objects.link(q)
     o.light_linking.receiver_collection = cc; o.light_linking.blocker_collection = cc
-SPILL_TO = D.collections.new('spill')
+SPILL_TO = D.collections.new('spill'); GLASSES = []
 # A FEW CHIPS out of the glass, on its edges only (never over a symbol): which key -> (along x, along y of its half size, how deep, how big)
 CHIPS = {0: [(-1.0, .58, .03, .095)], 2: [(-.55, 1.0, .0, .085)], 3: [(-1.0, .32, .03, .10), (-.96, .22, .0, .05)], 5: [(.98, .97, .03, .12)]}
 def chipped(o, chips):
@@ -398,9 +460,10 @@ for i, (name, col) in enumerate(C.KEYS):
     if not on:
         sun('dimA%d' % i, dc, DIM[i], (-.62, .66, .30), (s, pane)); sun('dimB%d' % i, dc, DIM[i] * .07, (.6, -.5, .55), (s, pane))      # ONE low side lamp (the scene's own key side): real shadow in a socket, under a brow
     g = shape(rr(x, y, hw - C.GLASS_IN, hh - C.GLASS_IN, .12), Z_GL0, Z_GL1, glass('gl%d' % i, (.13 + .31 * i, .71 - .17 * i)), .13, 5, metal=False)
-    chipped(g, [(x + cx * (hw - C.GLASS_IN), y + cy * (hh - C.GLASS_IN), Z_GL1 - dz, r) for cx, cy, dz, r in CHIPS.get(i, [])])
+    gb = chipped(g, [(x + cx * (hw - C.GLASS_IN), y + cy * (hh - C.GLASS_IN), Z_GL1 - dz, r) for cx, cy, dz, r in CHIPS.get(i, [])])
+    if GLASS_SPILL and not on: GLASSES.append(gb)
     if on:
-        l = D.lights.new('spill', 'POINT'); l.color = col; l.energy = SPILL[i]; l.shadow_soft_size = .9; o = link(D.objects.new('spill', l)); o.location = (x, y, 1.16)      # (LOW: the sides that FACE the lit key catch it, the far sides almost none)
+        l = D.lights.new('spill', 'POINT'); l.color = col; l.energy = SPILL[i] * SPILL_UP; l.shadow_soft_size = .9; o = link(D.objects.new('spill', l)); o.location = (x, y, 1.16)      # (LOW: the sides that FACE the lit key catch it, the far sides almost none)
         o.visible_camera = False; o.light_linking.receiver_collection = SPILL_TO; o.light_linking.blocker_collection = SPILL_TO      # (its own glass block would shade the collar: only the METAL shades the spill)
 
 # the hazard strip
@@ -427,11 +490,17 @@ cable([(-4.1, -9.75, -1.3), (-4.8, -10.6, -1.0), (-5.9, -10.6, -1.4), (-7.4, -11
 cable([(-7.4, 13, -3.1), (-7.15, 6, -3.0), (-7.45, -1, -3.05), (-7.1, -7, -3.0), (-7.4, -13, -3.1)], .30); cable([(-6.75, 13, -3.2), (-6.6, 4, -3.15), (-6.8, -4, -3.2), (-6.55, -13, -3.2)], .15, RUBR)
 cable([(7.3, 13, -3.1), (7.5, 5, -3.0), (7.2, -2, -3.05), (7.45, -8, -3.0), (7.25, -13, -3.1)], .27); cable([(6.7, 13, -3.2), (6.85, 3, -3.15), (6.6, -5, -3.2), (6.8, -13, -3.2)], .13)
 cable([(-8.9, 13, -3.2), (-8.7, 2, -3.1), (-8.95, -13, -3.2)], .2, COPPER); cable([(8.8, 13, -3.2), (8.95, 0, -3.1), (8.75, -13, -3.2)], .2, COPPER)
-for o in METAL: SPILL_TO.objects.link(o)
+for o in METAL + GLASSES: SPILL_TO.objects.link(o)
+if SIGNS:      # each lit sign throws a small pool of its green on the metal round it (what reads at phone size is the POOL, not the hairline)
+    def pool(x, y, e, r=.12):
+        l = D.lights.new('sign', 'POINT'); l.color = GLOW_COL; l.energy = e; l.shadow_soft_size = r; o = link(D.objects.new('sign', l)); o.location = (x, y, .30); o.visible_camera = False; o.visible_glossy = False
+        o.light_linking.receiver_collection = SPILL_TO
+    for _, side, y in C.SIGNS: pool(side * C.STRIP_X, y, SIGN_P)
+    for x in (-3.2, -2.1, -1.35, 0, 1.35, 2.1): pool(x, C.BAND_Y, SIGN_P * 1.3, .2)
 
 # =============================================================================================== THE LIGHT (the mock-up's directions + colours)
 def area(loc, tgt, size, e, col, glossy_only=False):
-    l = D.lights.new('a', 'AREA'); l.energy = e; l.size = size; l.color = col; o = link(D.objects.new('a', l)); o.location = loc
+    l = D.lights.new('a', 'AREA'); l.shape = 'DISK'; l.energy = e; l.size = size; l.color = col; o = link(D.objects.new('a', l)); o.location = loc      # (P3b: round — the open eye mirrors the key lamp as its catch-light)
     o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     if glossy_only: o.visible_diffuse = False; o.visible_camera = False
     return o

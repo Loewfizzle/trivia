@@ -15,10 +15,35 @@ def join(base, part, feather=0.035):
     """a border render (black outside its window) laid into the all-off frame: its window found from its own pixels, its edge feathered"""
     h, w = base.shape[:2]; on = part.max(axis=2) > 0
     ys, xs = np.where(on); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-    f = int(feather * w); a = np.zeros((h, w), np.float32); a[y0 + f:y1 - f, x0 + f:x1 - f] = 1
-    a = cv2.GaussianBlur(a, (0, 0), f / 2.2)
+    # (P3b: a side of the window that IS the frame's edge is not feathered — the carved eye stands at the top of the frame)
+    f = int(feather * w); a = np.zeros((h, w), np.float32); a[(y0 + f if y0 > 0 else 0):(y1 - f if y1 < h else h), (x0 + f if x0 > 0 else 0):(x1 - f if x1 < w else w)] = 1
+    a = cv2.GaussianBlur(a, (0, 0), f / 2.2, borderType=cv2.BORDER_REPLICATE)
     a[:y0] = 0; a[y1:] = 0; a[:, :x0] = 0; a[:, x1:] = 0
     return base * (1 - a[..., None]) + part * a[..., None]
+
+# P3b — THE GRADE (the owner: unlit = "six clear COLOURS", lit = "the most vivid, saturated version of its colour"): AgX pales a bright
+# saturated light on its way to white, so a stronger lamp alone gives a PALER key. The colour is put back here, on the finished pixels,
+# inside each key only: the pixel's own hue and its own brightest channel are kept (its light + its fall-off: the depth), only its
+# saturation rises — S' = 1 - (1 - S)^g. The SAME rest grade on every dark key in EVERY frame (a lit layer holds its neighbours dark:
+# they must match the master to the pixel), the lit grade on the lit key + the collar round it.
+REST_G = 1.45                                   # a dark key's glass (its symbol + the faint glow behind it)
+LIT_G = [2.1, 1.9, 2.0, 1.12, 2.2, 2.2]         # the lit key: bolt · alien · Bitcoin · skull (bone white stays bone) · Saturn · pyramid
+def keymask(shape, i, grow, feather):
+    h, w = shape[:2]; u = w / C.VIEW_W; k = C.CAM_Z / (C.CAM_Z - 1.0)
+    x, y = C.KX[i % 3] * k, C.KY[i // 3] * k; hw = (C.KW - C.GLASS_IN) * k + grow; hh = (C.KH - C.GLASS_IN) * k + grow
+    m = np.zeros((h, w), np.float32)
+    m[max(0, int((C.VIEW_H / 2 - y - hh) * u)):int((C.VIEW_H / 2 - y + hh) * u), max(0, int((x - hw + C.VIEW_W / 2) * u)):int((x + hw + C.VIEW_W / 2) * u)] = 1
+    return cv2.GaussianBlur(m, (0, 0), feather * u)
+def sat(a, m, g):
+    mx = a.max(axis=2); S = np.clip((mx - a.min(axis=2)) / np.maximum(mx, 1e-5), 0, 1)
+    f = np.where(S > 1e-4, (1 - (1 - S) ** g) / np.maximum(S, 1e-4), 1.0)
+    b = mx[..., None] - (mx[..., None] - a) * f[..., None]
+    return a + (b - a) * m[..., None]
+def grade(a, lit=-1):
+    for i in range(6):
+        if i == lit: a = sat(a, keymask(a.shape, i, .34, .16), LIT_G[i])
+        else: a = sat(a, keymask(a.shape, i, -.02, .04), REST_G)
+    return a
 
 def lens(a):
     h, w = a.shape[:2]; u = h / C.VIEW_H                                           # pixels a world unit
@@ -34,4 +59,5 @@ if __name__ == '__main__':
     src, out = sys.argv[1], sys.argv[2]; opt = dict(a.split('=', 1) for a in sys.argv[3:])
     a = read(src)
     if 'base' in opt: a = join(read(opt['base']), a)
+    if opt.get('grade', '1') == '1': a = grade(a, int(opt.get('lit', -1)))
     cv2.imwrite(out, (lens(a) * 255 + .5).astype(np.uint8)); print('  ', out)
