@@ -94,7 +94,9 @@ P4) · days.js across 4 am + DST · nothing shows the code's length or the taps 
 - `tests/integration/breach-lab.mjs` — GAME 37 / 37 · ENDINGS 16 / 16 · FAST 3 / 3 · PERF 3 / 3 (390 × 844 @3x, the CPU slowed 4 ×:
   p95 16.8 ms, 2 frames of 1,757 over 25 ms — one is the first touch making the audio context — NO Layout, NO image decode during play) ·
   SIZES 34 / 34.
-- THE PAGES LOAD (/breach-lab, Chromium + WebKit) · the cloud run on the tagged push — results in the summary below.
+- THE FINAL LOCAL RUN (after the review's fixes, nothing else busy): unit 3,935 / 3,935 · smoke 40 / 40 (fresh emulators) · the lab's
+  E2E 93 / 93 (FAST · GAME · ENDINGS · PERF · SIZES; PERF p95 16.8 ms, 3 of 1,757 frames over 25 ms, Layout 0, image decodes 0) · the
+  sound 29 / 29 · THE PAGES LOAD /breach-lab OK in Chromium + WebKit. The cloud run on the tagged push: the line below.
 
 ## THE PICTURES + THE RECORDINGS — `Downloads\NEON\breach-shots\p3\`
 `390-* / 402-* / 430-*`: 01 the boot · 02 a cleared layer · 03 LAYER 02's line typing · 04 the wrong key · 05 ACCESS DENIED · 06 LOCKED OUT
