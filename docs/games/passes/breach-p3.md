@@ -103,3 +103,5 @@ P4) · days.js across 4 am + DST · nothing shows the code's length or the taps 
 · 07 the locked loss + the countdown · 08 SHOW LOCKED (LOSS) · 09 SHOW LOCKED (WIN) · 10–16 the win step by step · `390-file-1 … 6` the six
 files at phone size · `probe\red-vs-orange-390.png` (every key red beside the lit Bitcoin key) · `breach-p3-390 / 402 / 430.webm` (a run →
 a wrong key → THE LOCKED SCREEN → WIN NOW → the file; silent) · `review-390-*.png` (contact sheets).
+
+**THE CLOUD:** the tagged push (762ae29f) — tests GREEN (run 50441994700), deployed; the live /breach-lab serves P3 (static GETs: the page, win.js, sfx-set.js, a photo, a sound — the live engine has `layers` + `graceMs`). The servers + emulators this pass started were stopped (the owner's :5190 preview left running).
