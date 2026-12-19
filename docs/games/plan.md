@@ -2076,6 +2076,15 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **THE KEYS** (the owner, Dec 18 10:05 pm): unlit = the six symbols much brighter + saturated (clear yellow · green · orange · bone · cyan · purple) with a faint glow of their colour on the glass, the key bodies dark metal; lit = FULL brightness, the most vivid version of the colour (solid block + black symbol), its light spilling onto the collar, the neighbouring metal and the glass, the screen catching a faint tint. A lit key is always unmistakably brighter than an unlit one. (P2's "+22 %" was too timid.)
 - **THE ROOM WAKES UP on 15 layers:** 1–2 quiet · 3–6 the etched signs light + the cables pulse · 7–9 sparks + drifting dust · 10–12 the lights fail (flicker / brown-outs) + screen glitches · 13–15 the carved eye above the terminal OPENS (eye-opens-v2, wired in P3). Each stage keeps the earlier ones. Big changes only BETWEEN rounds (during the line phase), never during the playback or the input.
 
+### BREACH — P3c POLISH + THE PLAYTEST LINK (Dec 19) (the owner; the pass log: docs/games/passes/breach-p3c.md)
+- **THE FRAMING:** the whole carved eye (closed + open) is always inside the visible area, Safari bars included, at 375 / 390 / 402 / 430 pt — the machine scales down slightly rather than crop the eye.
+- **NO BUTTON BAND:** the daily buttons (P4) appear only on the locked screen, laid over the dark area below the keys; during play the machine uses the full height. The dashed placeholder is removed.
+- **THE RED LAMP BREATHES** (a slow eased fade dark ↔ full glow, ~2.5 s), never blinks.
+- **THE ENGRAVINGS RUN ON PLASMA** (yellow · orange · hot pink · purple · electric blue flowing through the grooves), following the room's wake-up stages; never flashing with the code; dimmed during the playback.
+- **THE GLITCHED STATUS LINES** (layer 10+, e.g. "IT SEES YOU" with corrupted letters) stay as they are — the owner likes them.
+- **THE PLAYTEST LINK /breach-test:** the real game for the owner's friends to tune the difficulty — unlimited runs, no TUNE / NEW CODE / WIN NOW, results shared by SCREENSHOT (no server, no saved results), never reveals a secret file; linked nowhere; one config flag turns it off (P4 turns it off at BREACH's go-live).
+- **NO BUNKER PROPS** in the game picture (the owner: skip them — the bunker is told in the intro clip). The picture is FINAL.
+
 ## SIDEWAYS — THE DAILY'S MUSIC FIX + THE CARDS + THE BACKFIRES + WHAT'S NEW (Dec 18) (the owner; the pass log: docs/games/passes/sideways-cards.md)
 - **THE DAILY'S MUSIC:** the SIDEWAYS daily plays ONE song — the game's own driving track; the city's music is silent during the try and comes back after (as PRISM DROP's daily).
 - **SIDEWAYS CARDS** (the owner approved the art Dec 18 — they ship LIVE, straight out of the lab): GOLD RUSH (rare) = 8 gems in one run · SHAKEDOWN (epic) = wreck 2 cops in one run · END OF THE LINE (legendary) = reach the Tunnel City (stage 21). Earned ONLY from the feat flags of the SERVER's replay (v13), on any run the server judges (solo, daily try, match) — from this pass on, nothing retroactive.
