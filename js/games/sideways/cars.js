@@ -21,6 +21,8 @@ const RED = new THREE.Color(1, 0.08, 0.1), BLUE = new THREE.Color(0.15, 0.35, 1)
 /** 7B — THE CHASER's light bar (BOTH looks): red · blue in turn, HARD (on / off, a short ease) `hz` times a second, bigger quads + a spill of
  *  each colour on the deck round him; reduced motion = both steady. A ghost's chaser (THE MATCH): its bar only, faint */
 export const CHASER_BAR = Object.freeze({ hz: 2.6, size: 8, k: 5, day: 2.4, spill: 21, spillK: 0.8, ghost: 0.45, back: 9 });
+/** the bar's hard flash over half a beat (made ONCE: a closure made in the frame was 28 bytes of garbage a frame — the lab's `alloc` red) */
+const hard = w => (w < 0.08 ? w / 0.08 : w < 0.42 ? 1 : w < 0.5 ? (0.5 - w) / 0.08 : 0);
 /** 7B — the chase record the view writes a frame (CH — ONE Float64Array): [0] the chaser's alpha (0 none) · [1] x · [2] y (m, the engine's
  *  axes) · [3] his heading (rad, the engine's) · [4] the bar's strength · [5] the lit pattern car (he IS the chaser now — −1 none) ·
  *  [6 … 9] each slot's CHASE COP j (drawn as the cop car whatever it was laid as — −1 none) · [10] the ghosts' chasers · [11 …] x, y, h, a each
@@ -271,7 +273,7 @@ export function createTraffic(scene, kit, reduced = false, hud = hudUniforms(THR
       }
       // 7B — THE CHASER: the cop car on your line behind you, lit (both looks) · the ghosts' chasers: their bars only, faint
       if (CH && !primeOn) {
-        const u = (D[X.t] * CHASER_BAR.hz) % 2, hard = w => (w < 0.08 ? w / 0.08 : w < 0.42 ? 1 : w < 0.5 ? (0.5 - w) / 0.08 : 0);
+        const u = (D[X.t] * CHASER_BAR.hz) % 2;
         const kR = reduced ? 0.6 : hard(u < 1 ? u : u - 1) * (u < 1 ? 1 : 0), kB = reduced ? 0.6 : hard(u >= 1 ? u - 1 : u) * (u >= 1 ? 1 : 0), dayK = night ? 1 : CHASER_BAR.day;
         const a = CH[0];
         if (a > 0.01 && counts[3] < PER_KIND) {

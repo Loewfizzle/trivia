@@ -45,3 +45,14 @@ test('THE JUMP marker shares the strip: where it would meet the block it drops j
   assert.match(hud, /P\.blk = \[1e9, 1e9, -1e9, -1e9\];/);
   assert.match(hud, /showS\(P\.jump, true, a, 1, x - P\.jump\.cx, meet \? B\[3\] \+ 6 - P\.jump\.t : 0\)/);
 });
+
+// THE REDS FOUND ON THE WAY (both there before this pass — the lab's `p5` + `alloc`; docs/sideways.md "THE SCORE UP TOP")
+test('THE BRIDGE AHEAD: the tunnel walls are drawn by their MATERIALS — the meshes stay in the render walk (a hidden mesh piled its uploads into one frame)', () => {
+  assert.doesNotMatch(view, /\btun\.visible = |\btunGlow\.visible = /, 'never hidden by the mesh');
+  assert.match(view, /DV\.wallM\.visible = C\.pg\[kf & MASK\] \+ C\.T\.from >= 20; DV\.wallGlowM\.visible = DV\.wallM\.visible && look === 'night';/);
+});
+test('ZERO GARBAGE: the chaser bar\'s flash curve is made ONCE (a closure in the frame was 28 bytes a frame)', () => {
+  const cars = src('js/games/sideways/cars.js');
+  assert.match(cars, /\nconst hard = w => \(w < 0\.08/);
+  assert.doesNotMatch(cars, /% 2, hard = w =>/);
+});
