@@ -53,3 +53,9 @@ fixed or accepted, ONE left for the owner (below).
 - **On a desktop the keypad is wider than the door** (the reviewer): the plate keeps the kit keyboard's 520-pt column so no key is smaller
   than today's (50 pt wide there); capping it at the door's width (~352 pt) would make the desktop keys ~34 pt. Kept the key size (your
   rule) — say if the desktop should match the door instead (a desktop types on its own keyboard anyway).
+
+## THE FINAL LOCAL RUN (the Beelink, one at a time, this pass's own emulators + `DAILY_TEST=1 serve.mjs --emu` + a plain serve.mjs)
+unit 3,967 / 3,967 · `password-look.mjs` 38 / 38 (FIT at 390 / 402 / 430 full screen, 390 × 650 + 375 × 667 Safari, 1440 × 900 · LOOK · PERF:
+591 frames, p95 16.8 ms, Layout 0, image decodes 0) · `e2e-password.mjs` FAST 42 / 42 · the smoke 42 / 42. WebKit (Safari's engine) shot
+checked by eye. Rules + /api untouched (RE-PUBLISH: NO). Shots: `Downloads\NEON\password-look-1\` (review2 = the reviewer's, review3 = after
+its fixes, reveal\, webkit\, check-final\).
