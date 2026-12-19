@@ -22,6 +22,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE OLD BOARD BACK + THE SCORE OUT OF THE WAY | Dec 18 2026 | `docs/games/passes/sideways-board-hud.md` | **v13 + v14 on ONE board** `sideways-v13` again (v14's rows carried in by the server once — the best per player, safe twice) · RANKED stays v14 (new v13 nodes paid, never ranked) · **THE SCORE UP TOP** (beside the music button, ~80 %) + **THE FADE** (30 % while THE COVER sees the deck behind the box) · P5's car fade retired · the JUMP marker under the block · THE BRIDGE AHEAD's 361 KB frame (the tunnel ribbon's hidden mesh) + the lab's ALLOC (a closure a frame) fixed — "THE OLD BOARD BACK + THE SCORE UP TOP" |
 | THE WEATHER ZONES | Dec 17 2026 | `docs/games/passes/sideways-weather.md` | **LOOK ONLY** (v12's replay hashes identical before / after — 143 rows): **THE DISTRICTS redone as WEATHER** — CLEAR · **NEON FOG** (THE BANK under the deck in the soft pass + THE MIST over the road, cut out of every car by the stencil; every car's lights bloom, on by day too) · **SNOW** (THE SNOWFIELD + THE FLAKES streaking past the camera, thin over the lane ahead, glittering in the headlights) · **THE STORM** pushed further (heavier rain, the cars' TIRE SPRAY, THE FLASH on the whole screen) · **THE TUNNEL CITY** (THE WEATHER STOPS DEAD AT THE PORTAL; THE DAY TUBE — warm tile, bright strips, a ring every 24 m; the night as approved) · **the built roadside props GONE** · **NO GREY VOID** · the switch's words `clear|fog|snow|storm|tunnel` (the old ones as aliases) · **THE TEST PAGE's SWITCHES** (`play-keys.js`: `district` · `rain` · `thunder` · `from` · `wreck` … reach the stage) · the lab's OUT card on two lines · **the daily's REACHED line** (the end card + the share — by the try's own corners) · a measured 60 fps in every cell of the matrix |
 | THE DISTRICTS | Dec 16 2026 | `docs/games/passes/sideways-districts.md` | **LOOK ONLY** (v12's replay hashes identical before / after — 143 rows): **five districts by stage** (`districts.js` PURE · `district-view.js` · `district-data.js` GENERATED) — DOWNTOWN · THE DOCKS (cranes, container stacks, teal water) · THE DESERT HIGHWAY (mesas, the big moon / the hot sun, dunes) · THE STORM (rain streaks, slow lightning + thunder) · **THE TUNNEL CITY** (THE PORTAL, walls with light strips that breathe on the song's beat, THE RINGS, WINDOWS TO THE CITY, the headlights + the cop on the walls, THE ECHO) · **THE MOMENT** (the name in GEAR UP's place on the bridge, the crossfade) · **THE FAIRNESS RULE** · **BRAGGING** (REACHED on the end card, the share's one stat line) · **THE SOFT LIGHTS** (a lamp quad's KIND is never its brightness: the cop's bars were beams over 1.5 — the hard line; soft edges, a halo, no depth cut, never over the road's edge or its own car) · `?district=` · a measured 60 fps in all 60 cells of the matrix · six skies + four late sounds |
 | THE RED CLOUD | Dec 16 2026 | `docs/games/passes/sideways-red-cloud.md` | **a phone with NO WebGL always follows its host back to the room** (the cloud's smoke red, 53416810): the stage that can not draw (`stage.js#noGl`) asks no GO, ends a GO it had (`e` at 0), and never holds the room's move (THE RUN HOLD) — before, its run could never step and `runLive()` stayed true for good · `e2e-sideways-nogl.mjs` (the cloud runs it) · the smoke's `NOGL=1` + its SIDEWAYS watch always past the GO · NO rule change |
@@ -3143,6 +3144,75 @@ icon (`css/sideways.css .sw-wn-*` — no pills): GOLD GEMS — grab them for +1 
 before they brake · 3 NEW CARDS to earn. One tap closes it (GOT IT · the scrim · a swipe · Esc). Night = the sheet's dark glass, day = a lighter
 slate. No hero, no animation. `/sideways-play?whatsnew=1` = a device that never saw it (`play-keys.js`).
 
+## THE OLD BOARD BACK + THE SCORE UP TOP (Dec 18 2026 — the owner's brief: `docs/games/plan.md` "SIDEWAYS — THE OLD BOARD BACK + THE SCORE OUT OF THE WAY (Dec 18)"; the pass log: `docs/games/passes/sideways-board-hud.md`)
+
+### THE OLD BOARD BACK (`lines.js#BOARD` · `core/match-report.js#SW_BOARD` · `core/boards.js` · `api/_lib/sw-carry.js` · `core/board-fill.js#carryBoard`)
+**v14's fresh board is UNDONE: v13 + v14 rank on ONE board, `sideways-v13`** (the owner: keep the friends' scores; v14's busier traffic is a small
+difference). **ONE NAME:** `js/games/sideways/lines.js#BOARD` — `core/match-report.js#SW_BOARD` IS it (the solo run, a match, THE DAILY's credit
+— `dailyRun` → `creditRun` —, the held row's `bd`, YOUR TABLE + the AVERAGE all read it), `api/report.js#SWITCHED.sideways.board` reads
+SW_BOARD, `core/boards.js`'s record carries the same id (`tests/sideways-board.test.mjs` holds every copy to it). `RETIRED_BOARDS`:
+`sideways-v14` in, `sideways-v13` out (v12 + older still retired). The phone's server-best key `sw:best13` again (the account's table corrects it at the mount).
+- **WHAT RANKS — `proof.js#RANKED` stays `['v14']`:** the client plays v14 only, so every new run is v14 and ranks; the v13 rows already on
+  the board stay ranked as they were; a NEW node on v13's rules (a phone still on the old deploy) is judged by its own rules, paid, never
+  ranked — as v13 treated v12. `MATCH_RULES` stays `['v14']`.
+- **THE CARRY-IN (no live script, no owner step):** the rows a few hours of v14 wrote on `sideways-v14` are folded into `sideways-v13` ONCE by
+  the server itself — the first read of the SIDEWAYS board (`api/board.js`), YOUR TABLE / a rank on it (`api/profile.js`) or any report
+  (`api/report.js`) after the deploy runs `sw-carry.js#carryIfDue`; after that a memo (+ one tiny marker read a cold function). Every profile
+  holding a `sideways-v14` record (a shallow key list of `pstats`, then one small read each — a player under the listing floor has no lb/ row
+  but owns a best + an average) gets ONE transaction on `pstats/{pid}` through the PURE `carryBoard`: ALL TIME = the better of the two, THIS
+  WEEK the same (a newer week wins), THE AVERAGE's box = both boxes' runs added day by day (different runs — a run went into ONE box), the
+  newest 14 days; the carried row marked `cr`. Then the player's board rows from the stats (`lb.js#boardPaths` — the listing floor + the hide
+  as always), the profile's AVERAGE, and the carried week's row when that week is over. **Safe twice** (the mark rides the same transaction —
+  a second carry, or two functions at once, change nothing; the marker `rl/zz_swcarry14` only saves the reads). **No row lost** (the
+  `sideways-v14` rows stay, retired — never shown), **none doubled**. Proven on the emulators (`server.test.mjs` "THE OLD BOARD BACK").
+- The cards + feats unchanged (they key off the run, never the board).
+
+### THE SCORE UP TOP (`css/sideways-lab.css` `.sw-corners` · `view.js#coverOf` · `stage.js#hudFrame` · `hudgl.js#FADE`)
+(the players: "it sits over the road ahead in the top right")
+- **THE PLACE:** UP into the strip just under the status bar — `top: safe + 8`, level with the corner buttons —, right-aligned BESIDE the
+  music button's 44 pt tap area (`right: safe + var(--cb-room)` = 56 px: the console's own room for it; the test page + the lab, which have no
+  music button, keep the same place). **~80 % of P6's size:** the number 46 → 37 px, the caption 10 → 9, the tally + STREAK 11 → 10 (the block
+  92 → 77 px tall). Not lower, not bottom-left (the left thumb + the behind markers live there). `?hud=dom` the same block. The centred
+  flashes (PERFECT · GEAR UP · the callouts — M3) stay where they were (under the block with room to spare); the AHEAD markers' first row
+  still keys off the measured block + the flashes' column (`hudgl.js#markTop` — the flashes bind it: unchanged) and a rival's tag under it.
+  Nothing else hung off the block: the gem's "+1" rides over YOUR car (`gemview.js`), the count has no pop.
+- **THE FADE** (`hudgl.js#FADE` — `lo` 0.3 · `down` 0.15 s · `up` 0.3 s · `hold` 0.25 s): while THE COVER says the road is behind the box
+  (in a run), the block — the number, its caption, the tally, STREAK — eases to 30 % in 0.15 s; once clear for 0.25 s (a slice grazing the box
+  never flickers it) it eases back to whole in 0.3 s (`stage.js#hudFrame` — linear on the page's clock, a frame over 100 ms eases by 0.1 s;
+  the GL HUD record's `sa`). **The flashes never fade** (PERFECT, GEAR UP, the callouts, ESCAPED!, the gem's +1 keep their own alpha).
+  `?hud=dom` (the A/B) does not fade (it would write the page every frame).
+- **THE COVER** (`view.js#coverOf` — every frame, after the picture's render, on its camera; nothing allocated): the DECK a car can be on
+  (lanes + shoulder, never the wall) from the car to 230 m on, in slices of 4 samples (2 m) — each slice the QUAD between two samples' edges
+  on the picture, tested against the box (+ 4 px) by its separating axes (a diagonal road's own shape, never its bounding box), the box's
+  foot lowered by a car's height on that slice (3.4 m — a semi's roof; traffic, a cop, a gem all ride the deck: a car behind the score IS the
+  deck behind it, raised). `view.scoreCover` (1 | 0) · `view.coverOf(l, t, r, b)` (the tests' eyes — any box on the last frame's camera).
+- **CARS UNDER THE SCORE RETIRED** (P5): the score gives way now, never the cars — `HUD_FLOOR` 1 (nothing thins under the block; the
+  shader's `swHud()` reads 1; the box stays — it is THE COVER's).
+- **THE JUMP marker shares the strip** (THE LANE CALL — the top edge): where it would meet the block it drops just under the block's foot,
+  still over the ramp's lane (`hudgl.js` — the block measured at the bake, `P.blk`). Found by the first look round.
+- **THE NUMBERS** (`tests/integration/sideways-lab.mjs --only=cover` — a v14 run on the busy road `seed=187&from=11`, the ace, 30 s; EVERY
+  frame the NEW box and P6's OLD box (w − 106 · 58 · w − 13 · 150) tested on the SAME frames):
+
+| width · look | the road behind: OLD box → NEW box | an OPAQUE score over the road: before → now | a car behind the score: before → now |
+| --- | --- | --- | --- |
+| 390 night | 68.2 % → 73.4 % | 68.2 % → 2.3 % | 1.9 % → 0.0 % |
+| 390 day | 68.2 % → 73.5 % | 68.2 % → 2.2 % | 2.0 % → 0.0 % |
+| 430 night | 57.5 % → 69.9 % | 57.5 % → 2.2 % | 1.9 % → 0.0 % |
+| 430 day | 56.8 % → 70.4 % | 56.8 % → 1.9 % | 1.9 % → 0.0 % |
+| 1440 night / day | 0 % → 0 % | 0 → 0 | 0 → 0 |
+
+  **Read it honestly:** the far road runs through the top-right corner most of a phone run at this camera — the higher, further-left box has
+  it behind it a little MORE often (the place alone does not clear the road); THE FADE is what does: an opaque score over the road 57 – 68 %
+  of a run → ~2 % (the fade's own first frames), and no car is ever behind the new box (cars come on at THE SEE LINE, below the strip). So
+  the score sits at 30 % ~70 % of a phone run — one number (`FADE.lo`) if that reads too faint. The fade: down 98 – 136 ms, up ~0.52 s
+  (the 0.25 s hold + 0.3 s). Desktop: the road never reaches the corner. The shots (a right bend under the old box, the same frame before /
+  after): `Downloads\NEON\sideways-board-hud\` (`before-same-frames\` · `after\`).
+- **THE BRIDGE AHEAD's red** (found here, there since THE DISTRICTS, Dec 16): the tunnel's wall ribbon (`tunG` + its twin) was HIDDEN
+  (`tun.visible = false`) outside the tunnel, and three.js hands a geometry's update ranges to the GPU only for a mesh it walks — every slice
+  written outside the tunnel piled up and went in ONE frame at the run's first swap (361 KB; 50 KB before THE DISTRICTS). Now the walls are
+  drawn or not by their MATERIALS (`DV.wallM.visible` / `wallGlowM`) — the meshes stay in the render walk, the slices go up as built: the
+  swap is 50 KB again (the lab's `p5` THE BRIDGE AHEAD green; the tunnel's walls only in THE TUNNEL CITY — `sideways-weather.mjs` 167 / 167).
+
 ## v14 — BUSIER SMART TRAFFIC (Dec 18 2026 — rule set v14, ONE FRESH BOARD `sideways-v14`; the owner's add-on to THE CARDS PASS (ADDONS Dec 18 4:05 pm — "make smart traffic clearly noticeable"); the pass log: `docs/games/passes/sideways-cards.md` "GROUP 4 — v14")
 **v14 = v13's road + the SAME smart moves, warnings and fairness rules — only their chances are SMART14's** (`tuning.js#SMART14`; `TUNE.smart`
 2 → `traffic.js#smartLay` takes SMART14, 1 → SMART: a v13 run replays exactly as before). The owner played to 74 corners and never saw a move:
@@ -3160,5 +3230,5 @@ started, a minute of driving):
 - **Brakes vs lane changes:** a brake is 100 % wherever a semi has the room (every one the rules allow); lane changes still outnumber them —
   there are fewer semis than single cars with room. Brakes "a bit more common" would mean FEWER lane changes (a quieter road) — not done.
 - Every fairness rule kept and re-proved on v14 (`tests/sideways-v13.test.mjs` — THE FAIRNESS RULES + ON THE ROAD run for v13 AND v14).
-- THE FRESH BOARD `sideways-v14` (`sideways-v13` RETIRED — its rows hidden, never deleted; a v13 run is paid, never ranked); a match is v14
+- THE FRESH BOARD `sideways-v14` — **UNDONE the same day** ("THE OLD BOARD BACK" above: v13 + v14 on `sideways-v13`, v14's rows carried in); a match is v14
   only; THE SIDEWAYS DAILY on v14 from the deploy (`RULES` = v14); THE DAILY's points curve untouched (the dailies chat's).
