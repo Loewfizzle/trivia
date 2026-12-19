@@ -103,7 +103,7 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}, ev\);/, 'a page that lost the screen lets go');
   assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); PTOUCH\.fill\(0\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; iqH = 0; iqN = 0; iqLast = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');
-  assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; if \(s !== 'run' && inputOn\) letGo\(\); if \(ilog\) ilog\.show\(s === 'out' \|\| s === 'end'\); \};/, '7A: every state that is not a driven run lets every thumb go');
+  assert.match(lab, /const setState = s => \{ state = s; el\.dataset\.state = s; if \(s !== 'run' && inputOn\) letGo\(\); if \(ilog\) ilog\.show\(s === 'out' \|\| s === 'end'\); el\.classList\.toggle\('sw-noscore', scoreOff\(\)\); \};/, '7A: every state that is not a driven run lets every thumb go');
   assert.match(lab, /function begin\(\) \{\n    letGo\(\);/, '7A: a run starts with nothing held');
   for (const rule of ['touch-action: none', '-webkit-touch-callout: none', '-webkit-user-select: none', 'user-select: none']) {
     assert.ok(css.match(/\.sw-stage \{[^}]*\}/)[0].includes(rule), `.sw-stage: ${rule}`);

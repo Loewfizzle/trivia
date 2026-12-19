@@ -17,4 +17,4 @@ export const PAGE_KEYS = Object.freeze([
 /** … the keys the PAGE itself reads (never the stage's): THE BOT ROOM + its local test hooks · `debug` (dropped from the address) */
 export const PAGE_OWN = Object.freeze(['mode', 'rivals', 'spectate', 'bot', 'mseed', 'debug']);
 /** the LAB's own switches (its tuning + its test eyes) — never handed on by the test page */
-export const LAB_ONLY = Object.freeze(['turn', 'grip', 'assist', 'speed', 'lead', 'line', 'anchor', 'bot', 'paint', 'stage', 'live', 'soft', 'gpu', 'crash', 'chaseon', 'cam', 'neon', 'scoreglow', 'aa', 'glow', 'world', 'car']);
+export const LAB_ONLY = Object.freeze(['turn', 'grip', 'assist', 'speed', 'lead', 'line', 'anchor', 'bot', 'paint', 'stage', 'live', 'soft', 'gpu', 'crash', 'chaseon', 'cam', 'neon', 'aa', 'glow', 'world', 'car']);

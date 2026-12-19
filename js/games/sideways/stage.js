@@ -192,13 +192,14 @@ export function createStage(root, o = {}) {
   el.classList.add('sw-app');
   if (HUD0) el.classList.add('sw-nohud');
   if (HUD_GL) el.classList.add('sw-gl');
-  if (LAB && q.get('scoreglow') === '0') el.classList.add('sw-noscoreglow');   // (7A — THE SCORE's DAY GLOW's A/B: the lab's `?scoreglow=0` = FIX B's score)
   el.replaceChildren(stage, logoEl, hud, splitEl, hint, outCard, holdEl, runNote, dip, countEl, moutEl, watchEl, overEl, ...(fpsEl ? [fpsEl] : []));
   // (7A — THE GHOST THUMB: every state that is not a driven run lets every thumb go — the OUT card, the crash, the end, a pause, the count, a
   //  cover; `inputOn` = the input's arrays exist — setState runs once before they are made)
   let inputOn = false;
   let ilog = null;   // (`?inputlog=1` — THE QUICK-TAPS HOTFIX: recorded through the run, shown on the OUT card / the end screen only)
-  const setState = s => { state = s; el.dataset.state = s; if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); };
+  // (THE SCORE'S DARK BLOB: the corner score hides under an end card — the lab's OUT card, a host's END — never while a match is watched)
+  const scoreOff = () => state === 'out' || (state === 'end' && watchI < 0 && !spectate);
+  const setState = s => { state = s; el.dataset.state = s; if (s !== 'run' && inputOn) letGo(); if (ilog) ilog.show(s === 'out' || s === 'end'); el.classList.toggle('sw-noscore', scoreOff()); };
 
   // ---- the run
   const R = createRun(), K = R.car, S = createCar(), HP = { x: 0, y: 0, h: 0, k: 0, lat: 0 };
@@ -776,7 +777,7 @@ export function createStage(root, o = {}) {
       if (view.scoreCover > 0.5 && st === 'run') SA[2] = ck;
       const lo = SA[2] >= 0 && ck - SA[2] < FADE.hold, k = 1 - FADE.lo;
       SA[0] = lo ? Math.max(FADE.lo, SA[0] - dt * k / FADE.down) : Math.min(1, SA[0] + dt * k / FADE.up);
-      HR[HUD.sa] = SA[0]; }
+      HR[HUD.sa] = scoreOff() ? -1 : SA[0]; }
     if (o.hudFill) o.hudFill(HR, RV);
     ghud.frame(HR, RV, nRiv, stageW, stageH);
   }
@@ -1130,7 +1131,7 @@ export function createStage(root, o = {}) {
       const i = RIVALS.findIndex(r => r.uid === uid);
       if (i === watchI) return;
       if (watchI >= 0) stopWatch(RIVALS[watchI].G);
-      watchI = i; watchCar = i >= 0 ? RIVALS[i].G.watch : null;
+      watchI = i; watchCar = i >= 0 ? RIVALS[i].G.watch : null; el.classList.toggle('sw-noscore', scoreOff());
       // (FIX B — S4: the fire ADOPTS the watched car's totals on its next frame — no GEAR UP bang, PERFECT burst, pop-ups or near miss at a switch)
       if (i >= 0) { view.paint(RIVALS[i].hex); view.fx.reset(R.course, true); }
       view.trafficFrom(i >= 0 ? RIVALS[i].G.C : null);   // (P6B — THE SEE LINE: the watched rival's cars — the ones THEIR run met)

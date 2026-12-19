@@ -187,17 +187,19 @@ function pack(set) {
     c.beginPath(); c.rect(0, 0, q.w, q.h); c.clip();   // hudgl.js#32
     c.font = set.font; c.textBaseline = 'alphabetic';
     const px = q.bx, py = q.by, put = (dx, dy) => c.fillText(q.ch, px + dx, py + dy);
-    if (q.L.sh) for (const s of q.L.sh) shadowed(c, s, put); else { c.fillStyle = q.L.fill; put(0, 0); }
+    if (q.L.sh) { for (const s of q.L.sh) shadowed(c, s, put); if (q.L.cut) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; put(0, 0); } } else { c.fillStyle = q.L.fill; put(0, 0); }
     c.restore();
     q.u0 = q.px / cv.width; q.v0 = q.py / cv.height; q.u1 = (q.px + q.w * q.L.s) / cv.width; q.v1 = (q.py + q.h * q.L.s) / cv.height;
   }
   set.cv = cv; set.ver++;
 }
 // a text style (an element's computed text: … hudgl.js#33
-export function glyphSet(el, chars = CHARS) {
+// (`cut` — SIDEWAYS's score, THE CRISP EDGE: the sharp edges' layer has the letters themselves cut out of it, so a layer faded with the
+//  letters never lays its dark under them — the faded ghost stays as light as the picture behind it; FREEFALL's sets are as they were)
+export function glyphSet(el, chars = CHARS, cut = false) {
   const cs = getComputedStyle(el), font = fontOf(cs), D = parseShadows(cs.textShadow).reverse(), K = lastBig(D), S = devS(), layers = [];
   if (K >= 0) layers.push({ sh: D.slice(0, K + 1), s: 1 });
-  if (K + 1 < D.length) layers.push({ sh: D.slice(K + 1), s: S });
+  if (K + 1 < D.length) layers.push({ sh: D.slice(K + 1), s: S, cut });
   layers.push({ sh: null, fill: cs.color, s: S });
   const m = document.createElement('canvas').getContext('2d');
   m.font = font;

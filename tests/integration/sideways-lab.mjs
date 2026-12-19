@@ -17,7 +17,7 @@
 //   chase   (7B) THE COP CHASE — v11: a cop lights up as the ace passes him; the chaser behind the car on its line (on the screen, never over the
 //           car); THE CLOSING GLOW; ESCAPED at the bridge (the callout, he peels off); BUSTED (the gap forced to 0: the ram, "BUSTED");
 //           nothing compiled; the shots (375 / 390 / 430, both looks — `?chaseon=1` pins a chase: the speed's SPEED_Q='&chaseon=1')
-//   glow    (7A) THE SCORE's DAY GLOW: the number vs what is around it, from the pixels, every day sky stage, 375 / 390 / 430 (≥ 4.5 : 1)
+//   glow    (Dec 18 — THE SCORE'S DARK BLOB; was 7A's DAY GLOW) THE CRISP EDGE: one frame read three ways (bare · whole · faded) — the number vs its outline ≥ 4.5 : 1, no dark blob 5 – 14 px out, the faded ghost never darker than the picture; 390 / 430, day skies + the busy road, night; THE END SCREEN hides the corner score
 //   run     a scripted hold / release run by real touches (the ace's eyes, a thumb's hands) → corners cleared → OUT → THE REPLAY LINE green
 //   out     THE CRASH (≈ 1.5 s; a tap skips it), then the OUT card: the score, N CORNERS · M PERFECTS, ONE bar in the game's ELECTRIC
 //           VIOLET (never a pill), tap anywhere → a new run (a new road, or the same with ?seed=)
@@ -613,62 +613,96 @@ if (want('wreck')) {
 }
 
 if (want('glow')) {
-  // 7A — THE SCORE's DAY GLOW: the corner number (white) against what is AROUND it (the pixels past its dark outline, within 14 px) — the
-  // brightest tenth of them — on every day sky stage (`?stage=1..4`), 375 / 390 / 430, from the picture's own pixels: ≥ 4.5 : 1. The A/B:
-  // `?scoreglow=0` (FIX B's score). Night: unchanged (its CSS is not touched — one check that the night's text-shadow is FIX B's)
-  const measure = async (t, dpr) => {
-    // THE FILL's MASK from the HUD itself: the number baked MAGENTA for one shot (the GL HUD paints its fill from the page's colour), then
-    // white again for the shot that is measured — the glyphs never move (a corner's count is pinned by the test between the two)
-    const box = await t.p.evaluate(() => { const r = document.querySelector('.sw-num').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
-    await t.p.evaluate(() => { document.querySelector('.sw-num').style.color = '#ff00ff'; window.__sw.hud.bake(); });
-    await sleep(120);
-    const pm = await t.p.screenshot({ encoding: 'base64' });
-    await t.p.evaluate(() => { document.querySelector('.sw-num').style.color = ''; window.__sw.hud.bake(); });
-    await sleep(120);
-    const png = await t.p.screenshot({ encoding: 'base64' });
-    return t.p.evaluate(async (pm, png, box, dpr) => {
-      const pad = 16, x0 = Math.max(0, Math.floor((box[0] - pad) * dpr)), y0 = Math.max(0, Math.floor((box[1] - pad) * dpr));
-      const read = async b64 => { const im = new Image(); im.src = `data:image/png;base64,${b64}`; await im.decode(); const w = Math.min(im.width - x0, Math.ceil((box[2] + pad * 2) * dpr)), h = Math.min(im.height - y0, Math.ceil((box[3] + pad + 1) * dpr)); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, -x0, -y0); return { w, h, d: g.getImageData(0, 0, w, h).data }; };
-      const M = await read(pm), P = await read(png), w = P.w, h = P.h, d = P.d;
-      const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-      const L = new Float32Array(w * h), ink = new Uint8Array(w * h);
-      for (let i = 0; i < w * h; i++) { L[i] = 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2]); const r = M.d[i * 4], g2 = M.d[i * 4 + 1], b = M.d[i * 4 + 2]; ink[i] = r > 150 && b > 150 && g2 < 110 && d[i * 4 + 1] > 200 ? 1 : 0; }   // (magenta in the marker shot AND white in the measured one: never a purple kerb)
-      const dist = new Float32Array(w * h).fill(1e9), R = Math.round(14 * dpr);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) for (let dy = -R; dy <= R; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -R; dx <= R; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; const q = dx * dx + dy * dy, k = yy * w + xx; if (q < dist[k]) dist[k] = q; } }
-      // the fill = the ink, 2 px in from its edge · AROUND = 4 … 14 px from the ink (past the dark outline) — never below the number (the caption)
-      let fl = 0, fn = 0; const around = [], r4 = (4 * dpr) ** 2, r14 = (14 * dpr) ** 2, e = Math.round(2 * dpr);
-      for (let i = 0; i < w * h; i++) {
-        if (ink[i]) { const y = Math.floor(i / w), x = i - y * w; if (x > e && y > e && x < w - e && y < h - e && ink[i - e] && ink[i + e] && ink[i - e * w] && ink[i + e * w]) { fl += L[i]; fn++; } continue; }
-        if (dist[i] > r4 && dist[i] <= r14) around.push(L[i]);
-      }
-      around.sort((a, b) => a - b);
-      const p90 = around.length ? around[Math.floor(around.length * 0.9)] : 1, lf = fn ? fl / fn : 0;
-      return { fill: fn, fillL: lf, around: around.length, ratio: (lf + 0.05) / (p90 + 0.05) };
-    }, pm, png, box, dpr);
-  };
-  const rows = [];
-  for (const w of [375, 390, 430]) for (const st of [1, 2, 3, 4]) {
-    const got = {};
-    for (const q of ['', '&scoreglow=0']) {
-      const t = await open(`seed=7&look=day&stage=${st}&bot=ace${q}`, { w, h: w === 375 ? 812 : w === 390 ? 844 : 932, dpr: 2 });
-      await waitFor(t.p, READY);
-      await touch(t.cdp, 'touchStart', w / 2, 600); await touch(t.cdp, 'touchEnd');
-      await waitFor(t.p, 'window.__sw.R.car.corners >= 3', 30000); await sleep(200);
-      got[q ? 'before' : 'after'] = await measure(t, 2);
-      if (!q && st === 3) await snap(t, `glow-7a-${w}-day-stage${st}`);
-      if (q && st === 3 && w === 390) await snap(t, `glow-7a-${w}-day-stage${st}-before`);
-      await t.close();
+  // THE SCORE's CRISP EDGE (Dec 18 — THE SCORE'S DARK BLOB, the owner: "the black glow behind it is way too strong"; it replaced 7A's DAY GLOW):
+  // ONE frame drawn three times in one task (the picture alone · + the HUD whole · + the HUD faded to FADE.lo) and read back off the canvas —
+  // the corner number (white) against its OUTLINE (the ring 0.6 – 1.5 px past the ink): ≥ 4.5 : 1 on every day sky stage + the busy night road;
+  // NO BLOB: 5 – 14 px past the ink the picture is the picture (≥ 0.85 of its own light, whole; ≥ 0.93 faded); THE GHOST: faded, the letters
+  // never darker than what lies behind them (the outline is cut out from under the letters — hudpaint.js `cut`). 390 + 430, night + day.
+  // GLOW_TICK=<tick> shoots that tick (the same frames before / after); the shots: the whole canvas (full + faded) + the corner at 1 : 1.
+  const TICK = Number(process.env.GLOW_TICK || 0);
+  const measure = (t, name) => t.p.evaluate(async (name, shoot) => {
+    const s = window.__sw, v = s.view, gl = v.gl(), i = v.info(), dpr = i.dpr, c = s.el.querySelector('canvas').getBoundingClientRect(), HR = s.hudRec;
+    const { FADE } = await import('/js/games/sideways/hudgl.js'), { DRAWN } = await import('/js/games/sideways/view.js');
+    const num = s.el.querySelector('.sw-num'), r = num.getBoundingClientRect(), pad = 16;
+    const x0 = Math.max(0, Math.floor((r.left - c.left - pad) * dpr)), x1 = Math.min(i.pxW, Math.ceil((r.right - c.left + pad) * dpr)), w = x1 - x0;
+    const yt = Math.max(0, Math.floor((r.top - c.top - pad) * dpr)), yb = Math.min(i.pxH, Math.ceil((r.bottom - c.top + pad) * dpr)), h = yb - yt, y0 = i.pxH - yb;
+    const RV = new Float64Array(64), read = (x, y, ww, hh) => { const P = new Uint8Array(ww * hh * 4); gl.readPixels(x, y, ww, hh, gl.RGBA, gl.UNSIGNED_BYTE, P); return P; };
+    const draw = (hud, sa) => { v.frame(s.D); if (hud) { const was = HR[17]; HR[17] = sa; s.hud.frame(HR, RV, 0, c.width, c.height); HR[17] = was; } };
+    const png = P => { const W = i.pxW, H = i.pxH, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(P.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); g.putImageData(im, 0, 0); return cv.toDataURL('image/png').split(',')[1]; };
+    // (all in ONE task: the frame is the same picture for every read — nothing ticks between them; the frame's dt held at 0 so the weather's
+    //  flakes + streaks, integrated by it, stand still across the draws)
+    const dt0 = s.D[DRAWN.dt]; s.D[DRAWN.dt] = 0;
+    num.style.color = '#ff00ff'; s.hud.bake(); draw(true, 1); const M = read(x0, y0, w, h);
+    num.style.color = ''; s.hud.bake();
+    draw(false); const B = read(x0, y0, w, h), wholeB = shoot ? png(read(0, 0, i.pxW, i.pxH)) : null;
+    draw(true, 1); const A = read(x0, y0, w, h), wholeA = shoot ? png(read(0, 0, i.pxW, i.pxH)) : null;
+    draw(true, FADE.lo); const F = read(x0, y0, w, h), wholeF = shoot ? png(read(0, 0, i.pxW, i.pxH)) : null;
+    s.D[DRAWN.dt] = dt0;
+    const lin = q => { q /= 255; return q <= 0.04045 ? q / 12.92 : ((q + 0.055) / 1.055) ** 2.4; };
+    const lum = (P, k) => 0.2126 * lin(P[k]) + 0.7152 * lin(P[k + 1]) + 0.0722 * lin(P[k + 2]);
+    const ink = new Uint8Array(w * h);
+    for (let k = 0; k < w * h; k++) { const q = k * 4; ink[k] = M[q] > 150 && M[q + 2] > 150 && M[q + 1] < 110 && A[q + 1] > 200 ? 1 : 0; }
+    const dist = new Float32Array(w * h).fill(1e9), R = Math.round(14 * dpr);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) for (let dy = -R; dy <= R; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -R; dx <= R; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; const d = dx * dx + dy * dy, k = yy * w + xx; if (d < dist[k]) dist[k] = d; } }
+    // (the band is the number's own: never under its ink's foot — the caption + the lines below carry their own outlines; readPixels' rows run bottom-up)
+    let foot = h; for (let k = 0; k < w * h; k++) if (ink[k]) { foot = Math.floor(k / w); break; }
+    const e = Math.max(1, Math.round(1.5 * dpr)), ring = [], o = { fillN: 0, fillA: 0, fillB: 0, fillF: 0, bandN: 0, bandA: 0, bandB: 0, bandF: 0, ringA: 0, ringB: 0, ringF: 0, ringN: 0 };
+    const r06 = (0.6 * dpr) ** 2, r15 = (1.5 * dpr) ** 2, r5 = (5 * dpr) ** 2, r14 = (14 * dpr) ** 2;
+    for (let k = 0; k < w * h; k++) {
+      const q = k * 4;
+      if (ink[k]) { const y = Math.floor(k / w), x = k - y * w; if (x > e && y > e && x < w - e && y < h - e && ink[k - e] && ink[k + e] && ink[k - e * w] && ink[k + e * w]) { o.fillN++; o.fillA += lum(A, q); o.fillB += lum(B, q); o.fillF += lum(F, q); } continue; }
+      const d = dist[k];
+      if (d > r06 && d <= r15) { const la = lum(A, q); ring.push(la); o.ringN++; o.ringA += la; o.ringB += lum(B, q); o.ringF += lum(F, q); }
+      else if (d > r5 && d <= r14 && Math.floor(k / w) >= foot) { o.bandN++; o.bandA += lum(A, q); o.bandB += lum(B, q); o.bandF += lum(F, q); }
     }
-    rows.push({ w, st, ...got });
+    ring.sort((a, b) => a - b);
+    const n = x => Math.max(1, x), fill = o.fillA / n(o.fillN), ringMed = ring.length ? ring[ring.length >> 1] : 1;
+    return { name, lo: FADE.lo, tick: s.R.car.t, fillN: o.fillN, fill, ringMed, edge: (fill + 0.05) / (ringMed + 0.05),
+      blob: (o.bandA / n(o.bandN)) / Math.max(1e-4, o.bandB / n(o.bandN)), blobF: (o.bandF / n(o.bandN)) / Math.max(1e-4, o.bandB / n(o.bandN)),
+      ghost: (o.fillF / n(o.fillN)) / Math.max(1e-4, o.fillB / n(o.fillN)), ringF: (o.ringF / n(o.ringN)) / Math.max(1e-4, o.ringB / n(o.ringN)), behind: o.fillB / n(o.fillN), bandN: o.bandN,
+      shots: shoot ? { bare: wholeB, full: wholeA, faded: wholeF } : null };
+  }, name, !!OUT);
+  const { writeFileSync } = await import('node:fs');
+  const rows = [];
+  const scenes = [...[1, 2, 3, 4].map(st => ['day', `seed=7&look=day&stage=${st}&bot=ace&streak=hot`, `day-sky${st}`]), ['night', 'seed=187&from=11&look=night&bot=ace&streak=hot', 'night-road'], ['day', 'seed=187&from=11&look=day&bot=ace&streak=hot', 'day-road']];
+  for (const w of [390, 430]) for (const [l, q, tag] of scenes) {
+    const t = await open(q, { w, h: w === 390 ? 844 : 932, dpr: 3 });
+    await waitFor(t.p, READY);
+    await touch(t.cdp, 'touchStart', w / 2, 600); await touch(t.cdp, 'touchEnd');
+    await waitFor(t.p, `window.__sw.state() === 'run' && window.__sw.R.car.corners >= 3 && window.__sw.R.car.t >= ${TICK}`, 90000); await sleep(150);
+    const m = await measure(t, `${w}-${tag}`);
+    if (OUT && m.shots) for (const [k, b64] of Object.entries(m.shots)) if (k !== 'bare') writeFileSync(join(OUT, `score-${w}-${tag}-${k}.png`), Buffer.from(b64, 'base64'));
+    delete m.shots;
+    rows.push(m);
+    console.log(`  SCORE ${m.name} (tick ${m.tick}): the edge ${m.edge.toFixed(1)} : 1 (the fill ${m.fill.toFixed(2)} · the ring ${m.ringMed.toFixed(3)}) · 5–14 px out: ${(100 * m.blob).toFixed(0)} % of the picture's light (faded ${(100 * m.blobF).toFixed(0)} %) · faded at ${m.lo}: the letters ${(100 * m.ghost).toFixed(0)} % of what is behind them, the ring ${(100 * m.ringF).toFixed(0)} %`);
+    ok(m.fillN > 150 && m.edge >= 4.5, `THE CRISP EDGE ${m.name}: the number vs its outline ${m.edge.toFixed(1)} : 1 (≥ 4.5)`);
+    ok(m.bandN > 500 && m.blob >= 0.85 && m.blobF >= 0.93, `… NO BLOB: 5 – 14 px past the letters the picture keeps ${(100 * m.blob).toFixed(0)} % of its light whole (≥ 85), ${(100 * m.blobF).toFixed(0)} % faded (≥ 93)`);
+    // (the GPU blends the sRGB-coded values: an outline at 45 % leaves (1 − 0.45)^2.2 ≈ 27 % of the light behind it, in linear light)
+    ok(m.ghost >= 0.98 && m.ringF >= Math.pow(1 - m.lo, 2.2) * 0.85, `… THE GHOST at ${Math.round(m.lo * 100)} %: the letters ${(100 * m.ghost).toFixed(0)} % of the light behind them (never darker) · the outline keeps ${(100 * m.ringF).toFixed(0)} % (no dark stamp)`);
+    noErrors(t, `SCORE ${m.name}`);
+    await t.close();
   }
-  const worst = Math.min(...rows.map(r => r.after.ratio));
-  console.log('  THE SCORE vs AROUND IT (day): ' + rows.map(r => `${r.w}/${r.st}: ${r.before.ratio.toFixed(1)} → ${r.after.ratio.toFixed(1)}`).join(' · '));
-  ok(rows.every(r => r.after.fill > 100 && r.after.fillL > 0.7 && r.after.around > 500) && worst >= 4.5, `THE SCORE's DAY GLOW: the number ≥ 4.5 : 1 against what is around it on every day stage at 375 / 390 / 430 — the worst ${worst.toFixed(1)} : 1 (FIX B's: the worst ${Math.min(...rows.map(r => r.before.ratio)).toFixed(1)} : 1)`);
-  const t = await open('seed=7&look=night', { dpr: 2 });
-  await waitFor(t.p, READY);
-  const ts = await t.p.evaluate(() => getComputedStyle(document.querySelector('.sw-corners')).textShadow);
-  ok(!/24px/.test(ts) && /16px/.test(ts), 'THE SCORE\'s DAY GLOW: night unchanged (FIX B\'s outline + its 16 px shadow)');
-  await t.close();
+  console.log('  SCORE TABLE (JSON): ' + JSON.stringify(rows));
+  // THE END SCREEN (the test page — the console's own end screens turn the HUD off already: screen.js#showFinal · daily-run.js): the corner score
+  // hidden under the end card (the big number is the score), back at the next run's start
+  for (const [l, dom] of [['night', ''], ['day', ''], ['night', '&hud=dom']]) {
+    const t = await open(`seed=7&look=${l}${dom}`, { page: 'sideways-play', w: 390, h: 844, dpr: 3 });
+    const SHOWN = dom ? "getComputedStyle(document.querySelector('.sw-corners')).visibility === 'visible'" : 'window.__swPlay.hud.info().score';
+    await waitFor(t.p, "!!window.__swPlay && !!window.__swPlay.view && window.__swPlay.state() === 'ready'", 60000);
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    const inRun = await waitFor(t.p, `window.__swPlay.state() === 'run' && ${SHOWN}`, 30000);
+    const ended = await waitFor(t.p, "window.__swPlay.state() === 'end' && !document.querySelector('.sw-end').hidden", 60000);
+    await sleep(600);
+    const off = await t.p.evaluate(() => ({ gl: window.__swPlay.hud ? window.__swPlay.hud.info().score : null, page: getComputedStyle(document.querySelector('.sw-corners')).visibility }));
+    await snap(t, `score-end-390-${l}${dom ? '-dom' : ''}`);
+    ok(inRun && ended && (dom ? off.page === 'hidden' : off.gl === false), `THE END SCREEN (${l}${dom ? ', ?hud=dom' : ''}): the corner score hidden under the end card (${dom ? `the page's block ${off.page}` : `the GL HUD's ${off.gl}`}) — the big number is the score`);
+    await t.p.evaluate(() => { const b = document.querySelector('.sw-end .sw-ec-foot button'); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
+    await waitFor(t.p, "window.__swPlay.state() === 'ready'", 10000);
+    await touch(t.cdp, 'touchStart', 195, 600); await touch(t.cdp, 'touchEnd');
+    ok(await waitFor(t.p, `window.__swPlay.state() === 'run' && ${SHOWN}`, 30000), `… back on the next run's start (${l}${dom})`);
+    noErrors(t, `SCORE END ${l}${dom}`);
+    await t.close();
+  }
 }
 
 if (want('two') || want('steer')) {
@@ -1772,11 +1806,11 @@ if (want('cover')) {
       await t.close(); continue;
     }
     const r = await t.p.evaluate(async (secs, w) => {
-      const s = window.__sw, v = s.view, HR = s.hudRec, OLD = [w - 106, 58, w - 13, 150], c = s.el.querySelector('canvas').getBoundingClientRect();
+      const s = window.__sw, v = s.view, HR = s.hudRec, OLD = [w - 106, 58, w - 13, 150], c = s.el.querySelector('canvas').getBoundingClientRect(), LO = (await import('/js/games/sideways/hudgl.js')).FADE.lo + 0.01;   // (FADE.lo: 30 % → 45 % — THE SCORE'S DARK BLOB)
       let L = 1e9, T = 1e9, R = -1e9, B = -1e9;
       for (const q of ['.sw-num', '.sw-cap', '.sw-tally', '.sw-streak']) { const e = s.el.querySelector(q).getBoundingClientRect(); if (e.width < 1) continue; L = Math.min(L, e.left - c.left); T = Math.min(T, e.top - c.top); R = Math.max(R, e.right - c.left); B = Math.max(B, e.bottom - c.top); }
       const NEW = [L, T, R, B], inBox = (x, y, b, p) => x > b[0] - p && x < b[2] + p && y > b[1] - p && y < b[3] + p;
-      const o = { n: 0, roadNew: 0, roadOld: 0, carNew: 0, carOld: 0, solidNew: 0, solidCarNew: 0, box: NEW.map(Math.round), firstOld: -1, firstNew: -1, downMs: [], upMs: [], lowAlpha: 0, coveredFrames: 0, minA: 1, tStart: s.R.car.t, tEnd: 0 };
+      const o = { n: 0, roadNew: 0, roadOld: 0, carNew: 0, carOld: 0, solidNew: 0, solidCarNew: 0, box: NEW.map(Math.round), firstOld: -1, firstNew: -1, downMs: [], upMs: [], lowAlpha: 0, coveredFrames: 0, minA: 1, tStart: s.R.car.t, tEnd: 0, lo: LO };
       let coverAt = -1, clearAt = -1, was = 0, wasNew = 0;
       const end = performance.now() + secs * 1000;
       while (performance.now() < end) {
@@ -1797,11 +1831,11 @@ if (want('cover')) {
         if (sa < o.minA) o.minA = sa;
         if (cn) o.coveredFrames++;
         if (cn && !wasNew) coverAt = now;
-        if (coverAt >= 0 && sa <= 0.31) { o.downMs.push(Math.round(now - coverAt)); coverAt = -1; }
+        if (coverAt >= 0 && sa <= LO) { o.downMs.push(Math.round(now - coverAt)); coverAt = -1; }
         if (!cn && wasNew) clearAt = now;
         if (cn) clearAt = -1;
         if (clearAt >= 0 && sa >= 0.999) { o.upMs.push(Math.round(now - clearAt)); clearAt = -1; }
-        if (sa <= 0.31) o.lowAlpha++;
+        if (sa <= LO) o.lowAlpha++;
         wasNew = cn; was = co;
       }
       return o;
@@ -1813,7 +1847,7 @@ if (want('cover')) {
     ok(r.solidNew <= Math.max(2, r.roadOld * 0.1), `… an OPAQUE score over the road: ${pc(r.roadOld, r.n)} of the run before → ${pc(r.solidNew, r.n)} now (the fade's first frames only)`);
     ok(r.carNew <= r.carOld && r.solidCarNew <= Math.max(1, r.carOld * 0.1), `… a CAR behind the score: ${pc(r.carOld, r.n)} → ${pc(r.carNew, r.n)} (opaque ${pc(r.solidCarNew, r.n)})`);
     if (r.coveredFrames > 20) {
-      ok(r.minA <= 0.31 && r.downMs.length > 0 && Math.max(...r.downMs) <= 320, `… THE FADE: covered → the block at 30 % in ${r.downMs.length ? Math.min(...r.downMs) : '–'} – ${r.downMs.length ? Math.max(...r.downMs) : '–'} ms (~0.15 s + a frame)`);
+      ok(r.minA <= r.lo && r.downMs.length > 0 && Math.max(...r.downMs) <= 320, `… THE FADE: covered → the block at ${Math.round((r.lo - 0.01) * 100)} % in ${r.downMs.length ? Math.min(...r.downMs) : '–'} – ${r.downMs.length ? Math.max(...r.downMs) : '–'} ms (~0.15 s + a frame)`);
       if (r.upMs.length) { const U = [...r.upMs].sort((x, y) => x - y), med = U[U.length >> 1]; ok(med <= 620 && U.filter(x => x > 700).length <= Math.max(1, U.length * 0.05), `… clear → whole again in ${med} ms (median of ${U.length}; the 0.25 s hold + ~0.3 s — a frame over 100 ms eases by 0.1 s only)`); }
     }
     // the right bend's shot: the first frame the OLD box had the road behind it (driven again to that tick — the same seed + bot)

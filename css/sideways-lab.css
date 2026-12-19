@@ -23,14 +23,17 @@
    room for it; the test page + the lab keep the same place), ~80 % of P6's size; it FADES (the GL HUD — hudgl.js#FADE) while the road or a car is
    behind it */
 .sw-corners { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + var(--cb-room, 56px)); display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1;
-  text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 4px 0 rgba(6, 3, 18, 0.85), 0 0 16px rgba(6, 3, 18, 0.7); }
+  text-shadow: 1.25px 0 0 #0b0618, -1.25px 0 0 #0b0618, 0 1.25px 0 #0b0618, 0 -1.25px 0 #0b0618, 0.9px 0.9px 0 #0b0618, -0.9px 0.9px 0 #0b0618, 0.9px -0.9px 0 #0b0618, -0.9px -0.9px 0 #0b0618, 0 1.5px 2.5px rgba(6, 3, 18, 0.75); }
 /* FIX B — M3 (THE HUD COLLISION — the review: at 375 + 390 "GEAR UP⁵ PERFECT / STREAK 5", "NUCLEARSTREAK 10", "PERFECT100"): the centred
    column starts UNDER the score's whole block (the number 58 – 104, the caption, the tally, STREAK — its foot ≈ safe + 150), so a flash
    never touches the score at any width with a 3-digit number — PERFECT's 1.7× zoom included; the road ahead at that height is still the far road */
-/* 7A — THE SCORE's DAY GLOW (the owner: "whatever you think"): on the bright day roads a SOFT DARK GLOW lies behind the corner number + its
-   caption — never a box, a plate or a pill: soft shadows STACKED under the outline (a wide blur of a thin glyph is faint alone — they compound;
-   the GL HUD bakes them from here, its 1× glow layer). Night unchanged */
-.sw-app[data-look='day']:not(.sw-noscoreglow) .sw-corners { text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 4px 0 rgba(6, 3, 18, 0.85), 0 0 5px rgba(6, 3, 18, 1), 0 0 5px rgba(6, 3, 18, 1), 0 0 5px rgba(6, 3, 18, 1), 0 0 9px rgba(6, 3, 18, 1), 0 0 9px rgba(6, 3, 18, 1), 0 0 9px rgba(6, 3, 18, 1), 0 0 9px rgba(6, 3, 18, 1), 0 0 9px rgba(6, 3, 18, 1), 0 0 13px rgba(6, 3, 18, 1), 0 0 13px rgba(6, 3, 18, 1), 0 0 13px rgba(6, 3, 18, 1), 0 0 13px rgba(6, 3, 18, 1), 0 0 13px rgba(6, 3, 18, 1), 0 0 13px rgba(6, 3, 18, 1), 0 0 18px rgba(6, 3, 18, 1), 0 0 18px rgba(6, 3, 18, 1), 0 0 18px rgba(6, 3, 18, 1), 0 0 18px rgba(6, 3, 18, 1), 0 0 26px rgba(6, 3, 18, 0.9), 0 0 26px rgba(6, 3, 18, 0.9); }
+/* THE CRISP EDGE (Dec 18 — THE SCORE'S DARK BLOB, the owner: "the black glow behind it is way too strong" — 7A's stacked day glow smeared into a
+   dark cloud + left a dark stamp when faded): the block = a THIN CRISP DARK OUTLINE (8 hard copies: ~1.25 px on the small lines, ~1.75 px on the
+   number) + ONE small tight shadow (blur 2.5 px) — day + night the same, no soft halo past a few px. Every blur here stays under kit/hudpaint.js
+   BIG_BLUR, so the GL HUD bakes it all at the phone's own 3× (its sharp layer), the outline CUT out from under the letters (hudgl.js codes' `cut`:
+   a faded ghost is never darker than the road behind it). The block HIDES on the end card (.sw-noscore — the big number is the score) */
+.sw-corners .sw-num { text-shadow: 1.75px 0 0 #0b0618, -1.75px 0 0 #0b0618, 0 1.75px 0 #0b0618, 0 -1.75px 0 #0b0618, 1.25px 1.25px 0 #0b0618, -1.25px 1.25px 0 #0b0618, 1.25px -1.25px 0 #0b0618, -1.25px -1.25px 0 #0b0618, 0 2px 3px rgba(6, 3, 18, 0.75); }
+.sw-noscore .sw-corners { visibility: hidden; }
 .sw-mid { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 164px); display: flex; flex-direction: column; align-items: center; line-height: 1;
   text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 4px 0 rgba(6, 3, 18, 0.85), 0 0 16px rgba(6, 3, 18, 0.7); }
 /* (the ONE thing the page writes in a run — a corner cleared: its own layer, its box fixed, so the write repaints these few pixels only; the

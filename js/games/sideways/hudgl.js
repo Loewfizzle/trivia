@@ -43,7 +43,9 @@ void main() {
 }`;
 /** THE SCORE OUT OF THE WAY (Dec 18 — the owner): the score block's alpha while the road / a car is behind it (`lo`), the ease down + back up
  *  (s — the stage's own: stage.js#hudFrame), the hold after the last covered frame (a slice grazing the box never flickers it) */
-export const FADE = Object.freeze({ lo: 0.3, down: 0.15, up: 0.3, hold: 0.25 });
+//  (THE SCORE'S DARK BLOB, Dec 18 — the owner: 30 % → 45 %, the outline fading WITH the letters — one alpha for every layer; `sa` < 0 = the
+//  block hidden: the end card's — the big number is the score)
+export const FADE = Object.freeze({ lo: 0.45, down: 0.15, up: 0.3, hold: 0.25 });
 /** THE EDGE MARKERS stack this far apart (px), at most this many each way */
 export const MARK_GAP = 22, MARKS_EACH = 3;
 
@@ -133,8 +135,8 @@ export function createHud({ renderer, src, reduced = false }) {
   // (index loops: a for…of makes an iterator object a call in code the optimizer has not reached — ZERO GARBAGE in a frame)
   const showS = (S, on, a = 1, s = 1, tx = 0, ty = 0) => { if (!S) return; const L = S.q; for (let i = 0; i < L.length; i++) { L[i].show(on, a, s, tx, ty); L[i].U.uO.value.set(S.cx, S.cy); } };
   /** a text style → a CODE TABLE: its glyph atlas (one texture) + for every character of `chars` its cells (a layer each) + its advance */
-  function codes(el, chars, tabular = false) {
-    const set = glyphSet(el, chars), t = tex(set.cv), adv = new Float64Array(chars.length), off = new Float64Array(chars.length), cells = [];
+  function codes(el, chars, tabular = false, cut = false) {
+    const set = glyphSet(el, chars, cut), t = tex(set.cv), adv = new Float64Array(chars.length), off = new Float64Array(chars.length), cells = [];
     let most = 0;
     for (let i = 0; i < chars.length; i++) { adv[i] = set.m.measureText(chars[i]).width; if (adv[i] > most && chars[i] >= '0' && chars[i] <= '9') most = adv[i]; cells.push(set.map.get(chars[i]) || []); }
     // (TABULAR figures — the number's own CSS: every digit one width, each centred in it)
@@ -192,12 +194,12 @@ export function createHud({ renderer, src, reduced = false }) {
     const cr = src.root.getBoundingClientRect();
     ox = cr.left; oy = cr.top; dpr = Math.min(window.devicePixelRatio || 1, 3);
     const P = {};
-    P.numC = codes(src.num, '0123456789', true); P.numA = anchor(src.num, '0', P.numC);
+    P.numC = codes(src.num, '0123456789', true, true); P.numA = anchor(src.num, '0', P.numC);
     // (the number's box is FIXED (min-width 3ch, its own height): its middle is its anchor whatever the digits)
     P.numQ = quads(12);
     P.cap = sprite(src.cap);
     P.pf = sprite(src.pf);
-    P.tallyC = codes(src.tally, '0123456789 PERFECT'); P.tallyA = anchor(src.tally, '0 PERFECT', P.tallyC); P.tallyQ = quads(48);
+    P.tallyC = codes(src.tally, '0123456789 PERFECT', false, true); P.tallyA = anchor(src.tally, '0 PERFECT', P.tallyC); P.tallyQ = quads(48);
     P.gear = sprite(src.gear);
     P.split = src.split ? sprite(src.split) : null;
     P.clockC = codes(src.clock, '0123456789:'); P.clockA = anchor(src.clock, '0:00', P.clockC); P.clockQ = quads(16);
@@ -206,7 +208,7 @@ export function createHud({ renderer, src, reduced = false }) {
     // the suffix " PERFECT" as codes (its letters' own pens: measured whole once — the kerning kept)
     P.sfx = new Uint8Array(8); for (let i = 0; i < 8; i++) P.sfx[i] = P.tallyC.chars.indexOf(' PERFECT'[i]);
     // P4D — HOT STREAK: "STREAK n" under the tally (its prefix as codes) + the three callouts (a sprite each, PERFECT's flash)
-    if (src.streak) { P.skC = codes(src.streak, '0123456789 STREAK'); P.skA = anchor(src.streak, 'STREAK 0', P.skC); P.skQ = quads(48); P.skPre = new Uint8Array(7); for (let i = 0; i < 7; i++) P.skPre[i] = P.skC.chars.indexOf('STREAK '[i]); }
+    if (src.streak) { P.skC = codes(src.streak, '0123456789 STREAK', false, true); P.skA = anchor(src.streak, 'STREAK 0', P.skC); P.skQ = quads(48); P.skPre = new Uint8Array(7); for (let i = 0; i < 7; i++) P.skPre[i] = P.skC.chars.indexOf('STREAK '[i]); }
     P.calls = src.calls ? src.calls.map(el => sprite(el)) : [];
     // 7B — THE LANE CALL's JUMP marker (the screen's top edge — moved across to the ramp's lane) · ESCAPED! (in the callouts' place)
     P.jump = src.jump ? sprite(src.jump) : null;
@@ -254,15 +256,15 @@ export function createHud({ renderer, src, reduced = false }) {
     // (P6 — THE SCORE IN THE CORNER: RIGHT-ALIGNED, as the page's own text — the last digit's advance ends the trailing letter-spacing short of the box's right)
     if (num !== state.num) { state.num = num; const n = digits(num, A1, 0), W = spanOf(P.numC, A1, n); layCodes(P.numQ, P.numC, A1, n, P.numA.r - P.numC.ls - W, P.numA.base); }
     // (THE SCORE OUT OF THE WAY: the block — the number, its caption, the tally, STREAK — at the stage's eased alpha; the flashes never fade)
-    const sa = H[HUD.sa] > 0 ? H[HUD.sa] : 1;
-    P.numQ.show(on, sa);
-    showS(P.cap, on, sa);
+    const sa = H[HUD.sa] > 0 ? H[HUD.sa] : 1, blk = on && H[HUD.sa] >= 0;   // (sa < 0: the end card's — the block hidden)
+    P.numQ.show(blk, sa);
+    showS(P.cap, blk, sa);
     // PERFECT: the flash (its keyframes; reduce motion: a plain fade) + the tally that stays
     const pfT = H[HUD.pfT];
     if (on && pfT >= 0 && pfT < PF_S) { const f = keyframe(PF_FRAMES, pfT / PF_S); showS(P.pf, true, f.o, reduced ? 1 : f.s); } else showS(P.pf, false);
     const pf = H[HUD.pf] | 0;
     if (pf !== state.pf) { state.pf = pf; if (pf > 0) { let n = digits(pf, A2, 0); for (let i = 0; i < 8; i++) A2[n++] = P.sfx[i]; const W = spanOf(P.tallyC, A2, n); layCodes(P.tallyQ, P.tallyC, A2, n, P.tallyA.r - P.tallyC.ls - W, P.tallyA.base); } else P.tallyQ.done(0); }
-    P.tallyQ.show(on && pf > 0, sa);
+    P.tallyQ.show(blk && pf > 0, sa);
     // GEAR UP: its flash
     // (THE DISTRICTS — THE MOMENT: the district's name takes GEAR UP's place on that bridge — and every other flash waits for it)
     const dT = H[HUD.dT], dI = H[HUD.dI] | 0, distOn = on && dT >= 0 && dT < DIST_S, dists = P.dist || NONE;
@@ -273,7 +275,7 @@ export function createHud({ renderer, src, reduced = false }) {
     if (P.skQ) {
       const sk = H[HUD.sk] | 0;
       if (sk !== state.sk) { state.sk = sk; if (sk > 0) { let n = 0; for (let i = 0; i < 7; i++) A4[n++] = P.skPre[i]; n = digits(sk, A4, n); const W = spanOf(P.skC, A4, n); layCodes(P.skQ, P.skC, A4, n, P.skA.r - P.skC.ls - W, P.skA.base); } else P.skQ.done(0); }
-      P.skQ.show(on && sk > 0, sa);
+      P.skQ.show(blk && sk > 0, sa);
     }
     // 7B — ESCAPED! (the cop gave up at the bridge): the callouts' place; it wins over a level's callout (the same moment: +3), GEAR UP's word wins over it
     const eT = H[HUD.escT], escOn = on && !gearOn && eT >= 0 && eT < ESC_S;
@@ -332,7 +334,7 @@ export function createHud({ renderer, src, reduced = false }) {
     /** the AHEAD markers' first row (px — under the score's block + the flashes' column: FIX B M3); a rival's tag lives under it */
     get markTop() { return parts ? parts.markTop : MARK_TOP; },
     /** the tests' eyes: what each piece shows (no page) */
-    info: () => ({ baked, glow: glowM.visible ? glowU.uK.value : 0, glowH: glowU.uH.value, jump: !!(parts && parts.jump && parts.jump.q.some(Q => Q.m.visible)), esc: !!(parts && parts.esc && parts.esc.q.some(Q => Q.m.visible)), num: state.num, pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
+    info: () => ({ baked, glow: glowM.visible ? glowU.uK.value : 0, glowH: glowU.uH.value, jump: !!(parts && parts.jump && parts.jump.q.some(Q => Q.m.visible)), esc: !!(parts && parts.esc && parts.esc.q.some(Q => Q.m.visible)), num: state.num, score: !!(parts && parts.numQ.m.visible), pf: state.pf, sk: state.sk, calls: parts && parts.calls ? parts.calls.filter(S => S.q.some(Q => Q.m.visible)).length : 0, clock: state.clock, quads: all.length, visible: all.filter(Q => Q.m.visible).length, tags: parts && parts.tags ? parts.tags.length : 0 }),
     dispose() { for (const Q of all) { scene.remove(Q.m); Q.dispose(); } all.length = 0; dropCodes(); parts = null; QG.dispose(); glowM.geometry.dispose(); glowM.material.dispose(); },
   };
 }
