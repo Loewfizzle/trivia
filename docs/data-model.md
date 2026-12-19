@@ -253,7 +253,7 @@ pstats/{pid}:     { xp, g{game:{p,w,…counters}}, wk, gw{game:{…}} (this week
                        sw, sr{d, n} (DM2 — swept days IN A ROW: PERFECT WEEK), sp{d, n} (DFIX2 — the run held while yesterday may still sweep), sb (the best run)},
                     ls{game: 1} (DM2 — a daily's first-time lesson seen: THE PRACTICE HARBOR),
                     xw{wk, x, bf?} (BOARD 2.0 A — the XP earned THIS WEEK: THE OVERALL BOARD; core/progress.js#payXp),
-                    dp{d{<day>: {g{game: pts}, t}} (16 days), w{<wk>: {t, g{game: t}}} (2 weeks), a{t, n, f, l, g{game: {t, n, f, l}}}} (BOARD 2.0 A — DAILY POINTS) }       read: the profile's owner (written by /api only)
+                    dp{d{<day>: {g{game: pts}, t, pb?{game: {n, p}} (THE PLACE BONUS — THE RACE only)}} (16 days), w{<wk>: {t, g{game: t}}} (2 weeks), a{t, n, f, l, g{game: {t, n, f, l}}}} (BOARD 2.0 A — DAILY POINTS) }       read: the profile's owner (written by /api only)
 ppriv/{pid}:      { kh (key HMAC), keyAt, at, nameAt, opt? (opted out), ban? (admin), uids{uid: at} }  server only
 pkeys/{keyHmac}:  pid          tags/{nameKey}/{tag}: pid          rl/{bucket}: { n, t } (restore attempts)   server only
 lb/{board}/{period}/{pid}: sort value (higher is better; period 'all' | 'w20261012')                 server only (read via /api/board)
@@ -346,6 +346,8 @@ dly/{game}/{day}/s/{pid}: startedAt    ← ONE OFFICIAL TRY (a refresh = the sam
 dly/{game}/{day}/r/{pid}: score        ← the first finish (a transaction); h/{bucket}: count · n: finishers (THE STANDING)
 dly/{game}/{day}/p/{pid}: record       ← a JUDGED daily's record: THE PASSWORD { g: { 0: [words], 1: [words] }, e? } · COAST CLEAR { st, mv, p?, e?, o? }
 dly/coastclear/{day}/b: board          ← the day's board, built once from THE DAILY SECRET (never served)
+dly/{game}/{day}/pl: { at, st, tok, n, w: { pid: place }, rq? }   ← THE PLACE BONUS (Dec 19 — api/_lib/daily-places.js): an OVER day's places settled once (a
+                                          re-settle on a late finish / a release / DON'T COUNT); the places themselves: pstats/{pid}/dp/d/{day}/pb/{game} = { n, p }
 dly/{game}/{day}/c: { at, st, n, w }   ← DFIX2 — THE DAY'S CLOSE (api/_lib/daily-close.js): claimed by the first start / today after 4 am Eastern (st 'busy' → 'done'),
                                           n = the counting finishers, w = PENTHOUSE's winners (rank ≤ max(1, ⌊n / 100⌋), n ≥ 50)
 dly/{game}/{day}/t: { v: 1, rows: [{ k: pid, s: score, at?, e? }] }   ← DFIX5 — EVERYONE ON SCORES: the day's top ≤ 50 COUNTING finishers, best first

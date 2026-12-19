@@ -173,6 +173,13 @@ a place — `core/daily.js#penthouseWinners`, untouched).
   `tests/integration/password.test.mjs` "THE PASSWORD TIE-BREAK" (the same on the emulators through `/api/daily`: the node, the ticket,
   `every`, SHOW ALL, YOUR TABLE, the rebuild twice, an older deploy's write).
 
+## THE PASSWORD'S TIME (the owner, Dec 18–19 2026 — docs/games/plan.md "THE DAILIES — PLACE BONUS + NO CAP"; docs/progression.md "THE PLACE BONUS + NO CAP + THE PASSWORD'S TIME")
+From d20261221: inside the same guess result a two-door run's DAILY POINTS move by its run time — the tie-break's own verified number (the
+server's start stamp → its finish stamp, never the phone's) — 0 at or under 2:01, −7 at or over 19:21, a straight line between, whole points
+(`js/core/daily-points.js#PW_TIME` — measured ONCE from the Dec 19 nightly backup's 217 counted two-door runs, never recomputed). −7 keeps every
+guess step (−8) in order. The lockout rows unchanged. No "past 100" for THE PASSWORD. Its places (THE PLACE BONUS) follow its board: a tie on
+guesses → the faster run.
+
 ## THE HOLD + THE ANSWER GATE (THE SERVER-REVIEW PASS — the owner, Dec 15 2026; docs/games/plan.md; the pass: docs/games/passes/server-review-dailies.md)
 Why: THE SERVER REVIEW's D3 (Dec 12): a same-day throwaway that fails a door was handed its word while the day was open; the real account then
 typed both words in — a 2-guess run, counted, first on EVERYONE, SAFECRACKER, 100 DAILY POINTS — and nothing looked at it.

@@ -43,7 +43,12 @@ owner's rule is the p90, whatever it is. (Scripts: the pass's scratchpad, not co
 - HOW THE WEEK WORKS shows the new lines from the deploy (two days before the line) — the rule is announced, not dated.
 
 ## TESTS (local — my own emulators + servers)
-- Unit: `tests/daily-rescore.test.mjs` (19) · `tests/place-bonus.test.mjs` (7) · the whole unit suite (see the summary).
-- Emulators: `tests/integration/daily-places.test.mjs` 6 / 6 (+ the daily suites re-run).
+- Unit: `tests/daily-rescore.test.mjs` (19) · `tests/place-bonus.test.mjs` (7) · the whole unit suite **3,960 / 3,960**.
+- Emulators (fresh, my own): daily-places 6 / 6 · daily-week 9 · daily-release 13 · password 12 · daily-module 24 · server-review-dailies 7 ·
+  coastclear 18 · daily-drop 16 · daily-jaywalk 9 · daily-highrise 19 · daily-freefall 12 · daily-sideways 10 · daily-glow 10 · server 108 · progression 10 — all green.
+- Smoke (serve.mjs --emu, my own) 42 / 42.
 - Browser: `e2e-week-points.mjs` 427 / 427 (section 5: THE PLACE BONUS at 375 / 390 / 430 / 1440) · `e2e-this-week.mjs` 79 / 79.
 - Shots: Downloads\NEON\place-bonus\shots-1\ (places-week-390, places-day-375 / 390 / 430 / 1440, places-dropped-390).
+
+## FINAL
+The servers this pass started (the emulators, serve.mjs :5173 --emu, :5197) stopped at its end; Ben's :5190 preview left running.

@@ -118,6 +118,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
   week, the ceiling, NEW GAME TONIGHT, the boards; nothing before `progress/resetAt` is paid → docs/progression.md "THE ONE DAY LINE".
 - EVERY XP PAYMENT through `core/progress.js#payXp` + its board row in the SAME update; DAILY POINTS = ONE table (`core/daily-points.js`).
 - THE RESCORE (Dec 17): a daily's points = the curve of the run's OWN DAY (`daily-points.js#curveOf`, ONE line `RESCORE_DAY`); a stored day is never re-scored — a later re-tune = a NEW curve key from the next Monday → docs/progression.md "THE RESCORE".
+- THE PLACE BONUS (Dec 19): a daily's 1st / 2nd / 3rd = THE RACE only, SETTLED by the server once the day is over (`api/_lib/daily-places.js` — SET, never added) → docs/progression.md "THE PLACE BONUS".
 - DAILY RUNS ON THE PER-RUN BOARDS (Dec 7): ONE writer `api/_lib/daily-board.js#creditRun` (once a try, never XP) → docs/progression.md.
 - THE DAILY CEILING (20 counted room matches a streak day); THE RESET EPOCH (`progress/resetAt`); HOST-GRADED OVERCLOCK → docs/progression.md (moved).
 - THE BOARD shows REAL USERNAMES (never a pid / key / tag digits), listed from the 3rd COUNTED PLAY (dailies: the 1st) → docs/profiles.md (moved Dec 9).

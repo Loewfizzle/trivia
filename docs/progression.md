@@ -530,6 +530,47 @@ the top mark (99 at most below it), 10 any played day, a better run never fewer 
   the day in) · `daily-release.test.mjs` (the server: a run after the line on the new curve, an old day released after it on the old) · each
   daily's own suite hands its run's day in (TESTS ARE NEVER DATE-BOUND).
 
+## THE PLACE BONUS + NO CAP + THE PASSWORD'S TIME (Dec 19 2026 — the owner, Dec 18–19: docs/games/plan.md "THE DAILIES — PLACE BONUS + NO CAP"; the pass: docs/games/passes/place-bonus.md)
+**ALL of it from `RESCORE_DAY` (d20261221) — every day before keeps exactly its points (the golden, `tests/daily-rescore.test.mjs`).** RE-PUBLISH: NO (no rules change: every node it writes is server-only).
+- **NO CAP** (`daily-points.js#curve` + `tailOf`): past a curve's 100 mark a run keeps earning at HALF the slope of the last stretch, whole points
+  (FREEFALL 180 → 210 = +20 → +1 a 3 floors: 248 floors = 113 · JAYWALK +0.17 a lane past 300 · HIGH RISE +0.2 a floor past 200 · THE DROP +0.2 a
+  second past 3:00 (8:00 = 160) · SIDEWAYS +0.28 a corner past 100 · GLOW WORDS +7/300 a thousandth of the CAP past 70 % · COAST CLEAR +0.16 a second
+  faster than 1:20). THE PASSWORD none. 100 still only AT the mark (99 at most below it); the OLD curves still stop at 100 (`dailyPoints` clamps them only).
+- **THE PASSWORD'S TIME** (`daily-points.js#PW_TIME` / `pwTimeStep`; the row's `timed: true`): a two-door run's points − 0 … 7 by its run time — the
+  SERVER's (`api/_lib/pw.js#tie`: the start stamp → the finish stamp, the tie-break's own number, handed in by `api/daily.js#finishRun` (`ptk`) and
+  `raiseRun` (`tk`) as `dailyPoints(game, score, day, run)`) — 0 at or under 2:01, −7 at or over 19:21, a straight line between. MEASURED ONCE (the
+  Dec 19 2026 nightly backup: the 217 counted two-door runs — p10 2:01 · median 5:12 · p90 19:21), written in the file with its date, never
+  recomputed (a re-measure = a new curve key from a Monday). −7 < −8: every guess step stays in order (a slow 5 = 93 over a fast 6 = 92). The
+  lockout rows have no step. The 2–5 band is ONE result (100): a slow 4-guess run (93) scores under a fast 5-guess one (100) — named, the owner's band.
+- **THE PLACE BONUS** (`daily-points.js#placesOf` · `placeStep` · `bonusOf` · `PLACE_BONUS` [15, 10, 5] · `PLACE_MIN` [2, 3, 4] · `PLACE_FROM`): each
+  daily, each day — the day's kept top (`api/_lib/every.js#ensureTop`: THE ONE ORDER, every tie-break — THE PASSWORD the faster run) less DON'T
+  COUNT; the top holds only COUNTED results (a same-day profile, a pre-reset run, a HELD run are never in it). 1st needs 2 players · 2nd 3 · 3rd 4.
+  Kept in the player's own stats beside the day's points: `pstats/{pid}/dp/d/{day}/pb/{game} = { n: place, p: points }`.
+- **THE RACE ONLY:** `weekly.js#raceDays` (game = null) = the day's dailies + `bonusOf(D)` → the best 5 of 7, THE RACE's copy, the crown. NEVER: a
+  daily's own board (`raceDays(dp, wk, game)` reads `g` only), `dp.w[wk].t` / `g` (the sums), ALL TIME (`dp.a`), DAILY BEST, XP. A settle never moves
+  a day's reached-at (`dt` — when its RUNS reached it).
+- **THE SETTLE** (`api/_lib/daily-places.js`): no cron — the first `start` / `today` after 4 am (close → sweep → **settle** → crown) and the `week`
+  tab (settle → crown) settle every OVER day of the last 7 from `PLACE_FROM`, each ONCE (`dly/{game}/{day}/pl` = { at, st: busy | done, tok, n, w: { pid:
+  place }, rq? } — claimed by a transaction; a busy one older than 10 min retaken; a memo per warm function). Every player who has a place now or had
+  one: ONE `pstats/{pid}/dp` transaction SETS it (`placeStep` — never adds: twice = once), then their RACE copy (`weekPaths`) — a week the stats no
+  longer keep is off THE RACE: no copy. **RE-SETTLE** (`resettleDay` — `force`): a counting finish on a day already over (THE ONE DAY LINE — beside
+  `recloseDay`), a raise, THE RELEASE of a held day (`releaseDay` → `raiseRun`), the owner's DON'T COUNT / UNDO (`api/admin.js` noCount →
+  `resettleWeek`: the running week's settled days, BEFORE `recrownFor`). A settle asked for while one runs leaves `rq` → it runs once more.
+  **Sunday is settled BEFORE the crown** (the chain's order); the crown already given never moves (crownStep decides a week once).
+- **THE BACK-FILL** (`api/_lib/board-fill.js` → `pointsFromRecords(daily, pid, kept)`): a day + game the stats already scored keeps its stored points
+  (THE PASSWORD's time step is not in the records) + its places.
+- **THE POINTS BREAKDOWN:** `pointsOf` → `bonus` (the week's places, dropped days in) + each day's `b` = [{ id, n, p }] (the tickets' order); `addsUp`
+  = the dailies + `bonus` (+ `other`) − the dropped = the TOTAL, every day = its dailies + its places. The sheet (`js/daily/week-points.js`): a
+  **PLACE BONUS** row under the dailies (a podium mark, the sheet's pink, "+25"; a day: that day's, "—" none) · TAP A DAY: one line a place —
+  "1ST · THE PASSWORD  +15" (the daily's name in its ink) between BACK TO WEEK and the day's line; their room = the busiest day's (`--pl` lines) so the
+  shared foot cell never changes height and no day box moves under the finger; a dropped day's lines dimmed + struck as its box. The "/ 100" stays
+  the mark — a run past it reads its real number ("113 / 100"). HOW THE WEEK WORKS (`week-text.js#WEEK_RULES`, eight lines): "100 for a great run, and
+  a run past it keeps earning" + the PLACE BONUS line.
+- Proof: `tests/daily-rescore.test.mjs` (NO CAP + THE PASSWORD'S TIME — 248 = 113, 93 vs 92, the old days) · `tests/place-bonus.test.mjs` (the
+  places, the minimums, placeStep, THE RACE only, best 5 drops whole days, the sheet, the back-fill, the wiring) · `tests/integration/daily-places.test.mjs`
+  (the emulators: the run time, the tie → the faster run, once, the minimums, held → released, DON'T COUNT, Sunday before the crown) ·
+  `e2e-week-points.mjs` section 5 (the row, the lines, the height, 375 / 390 / 430 / 1440, a dropped day's three places).
+
 ## BOARD 2.0 B — SCORES' ALL TIME + SHARE TODAY AS ONE CARD (Nov 9 — docs/harbor/passes/board-2b.md)
 - **SCORES: TODAY'S SCORES · ALL TIME** (`js/screens/daily.js#paintAllTime`): per daily, YOUR TABLE · AVERAGE A DAY from `/api/daily points` (once a
   visit — `today-logic.js#allTimeRows` / `allTimeLine`, PURE: ranked from MIN_DAYS 10, ties share a place; YOU below: "3 MORE DAYS TO BE RANKED ·
