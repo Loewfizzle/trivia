@@ -22,6 +22,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE SCORE'S DARK BLOB (a hotfix) | Dec 18 2026 | `docs/games/passes/sideways-score-hotfix.md` | **THE CRISP EDGE:** 7A's wide soft black glow → a thin crisp dark outline + one small tight shadow, day + night (the outline CUT out from under the letters in the GL HUD's bake) · **THE FADE 30 → 45 %**, one alpha for every layer (the faded ghost never darker than the picture) · **the corner score hidden on the end card** — "THE CRISP EDGE" |
 | THE OLD BOARD BACK + THE SCORE OUT OF THE WAY | Dec 18 2026 | `docs/games/passes/sideways-board-hud.md` | **v13 + v14 on ONE board** `sideways-v13` again (v14's rows carried in by the server once — the best per player, safe twice) · RANKED stays v14 (new v13 nodes paid, never ranked) · **THE SCORE UP TOP** (beside the music button, ~80 %) + **THE FADE** (30 % while THE COVER sees the deck behind the box) · P5's car fade retired · the JUMP marker under the block · THE BRIDGE AHEAD's 361 KB frame (the tunnel ribbon's hidden mesh) + the lab's ALLOC (a closure a frame) fixed — "THE OLD BOARD BACK + THE SCORE UP TOP" |
 | THE WEATHER ZONES | Dec 17 2026 | `docs/games/passes/sideways-weather.md` | **LOOK ONLY** (v12's replay hashes identical before / after — 143 rows): **THE DISTRICTS redone as WEATHER** — CLEAR · **NEON FOG** (THE BANK under the deck in the soft pass + THE MIST over the road, cut out of every car by the stencil; every car's lights bloom, on by day too) · **SNOW** (THE SNOWFIELD + THE FLAKES streaking past the camera, thin over the lane ahead, glittering in the headlights) · **THE STORM** pushed further (heavier rain, the cars' TIRE SPRAY, THE FLASH on the whole screen) · **THE TUNNEL CITY** (THE WEATHER STOPS DEAD AT THE PORTAL; THE DAY TUBE — warm tile, bright strips, a ring every 24 m; the night as approved) · **the built roadside props GONE** · **NO GREY VOID** · the switch's words `clear|fog|snow|storm|tunnel` (the old ones as aliases) · **THE TEST PAGE's SWITCHES** (`play-keys.js`: `district` · `rain` · `thunder` · `from` · `wreck` … reach the stage) · the lab's OUT card on two lines · **the daily's REACHED line** (the end card + the share — by the try's own corners) · a measured 60 fps in every cell of the matrix |
 | THE DISTRICTS | Dec 16 2026 | `docs/games/passes/sideways-districts.md` | **LOOK ONLY** (v12's replay hashes identical before / after — 143 rows): **five districts by stage** (`districts.js` PURE · `district-view.js` · `district-data.js` GENERATED) — DOWNTOWN · THE DOCKS (cranes, container stacks, teal water) · THE DESERT HIGHWAY (mesas, the big moon / the hot sun, dunes) · THE STORM (rain streaks, slow lightning + thunder) · **THE TUNNEL CITY** (THE PORTAL, walls with light strips that breathe on the song's beat, THE RINGS, WINDOWS TO THE CITY, the headlights + the cop on the walls, THE ECHO) · **THE MOMENT** (the name in GEAR UP's place on the bridge, the crossfade) · **THE FAIRNESS RULE** · **BRAGGING** (REACHED on the end card, the share's one stat line) · **THE SOFT LIGHTS** (a lamp quad's KIND is never its brightness: the cop's bars were beams over 1.5 — the hard line; soft edges, a halo, no depth cut, never over the road's edge or its own car) · `?district=` · a measured 60 fps in all 60 cells of the matrix · six skies + four late sounds |
@@ -2140,7 +2141,7 @@ back to the ghost), nothing cleared it between runs, and a 5th thumb overwrote s
   the warm-up compiles them: 37 → 37 programs by night, 26 → 26 by day through a whole jump.
 - **THE TEST PAGE** takes `?from=` (nothing counts there): `/sideways-play?from=3` = straight to a jump stage.
 
-### THE SCORE's DAY GLOW (`css/sideways-lab.css` — the owner: "whatever you think")
+### THE SCORE's DAY GLOW (`css/sideways-lab.css` — the owner: "whatever you think") — **REPLACED Dec 18 by THE CRISP EDGE** (the owner: "the black glow behind it is way too strong"; below, "THE CRISP EDGE"; `?scoreglow=` gone)
 By DAY a soft DARK GLOW lies behind the corner number + its caption: soft shadows STACKED under FIX B's outline (a wide blur of a thin glyph is
 faint alone — they compound; the GL HUD bakes them into its glyph atlas from the CSS, re-baked when the look turns). Never a box, a plate or a
 pill. Night unchanged. MEASURED from the pixels (`sideways-lab.mjs --only=glow` — the number's own fill, marked by baking it magenta for one
@@ -3176,7 +3177,7 @@ SW_BOARD, `core/boards.js`'s record carries the same id (`tests/sideways-board.t
   flashes (PERFECT · GEAR UP · the callouts — M3) stay where they were (under the block with room to spare); the AHEAD markers' first row
   still keys off the measured block + the flashes' column (`hudgl.js#markTop` — the flashes bind it: unchanged) and a rival's tag under it.
   Nothing else hung off the block: the gem's "+1" rides over YOUR car (`gemview.js`), the count has no pop.
-- **THE FADE** (`hudgl.js#FADE` — `lo` 0.3 · `down` 0.15 s · `up` 0.3 s · `hold` 0.25 s): while THE COVER says the road is behind the box
+- **THE FADE** (`hudgl.js#FADE` — `lo` 0.3 (**0.45 since THE CRISP EDGE**, below) · `down` 0.15 s · `up` 0.3 s · `hold` 0.25 s): while THE COVER says the road is behind the box
   (in a run), the block — the number, its caption, the tally, STREAK — eases to 30 % in 0.15 s; once clear for 0.25 s (a slice grazing the box
   never flickers it) it eases back to whole in 0.3 s (`stage.js#hudFrame` — linear on the page's clock, a frame over 100 ms eases by 0.1 s;
   the GL HUD record's `sa`). **The flashes never fade** (PERFECT, GEAR UP, the callouts, ESCAPED!, the gem's +1 keep their own alpha).
@@ -3212,6 +3213,27 @@ SW_BOARD, `core/boards.js`'s record carries the same id (`tests/sideways-board.t
   written outside the tunnel piled up and went in ONE frame at the run's first swap (361 KB; 50 KB before THE DISTRICTS). Now the walls are
   drawn or not by their MATERIALS (`DV.wallM.visible` / `wallGlowM`) — the meshes stay in the render walk, the slices go up as built: the
   swap is 50 KB again (the lab's `p5` THE BRIDGE AHEAD green; the tunnel's walls only in THE TUNNEL CITY — `sideways-weather.mjs` 167 / 167).
+
+### THE CRISP EDGE (Dec 18 2026 — THE SCORE'S DARK BLOB, a hotfix; the owner's call: `docs/games/plan.md` "SIDEWAYS — THE SCORE'S DARK BLOB (Dec 18)"; the pass log: `docs/games/passes/sideways-score-hotfix.md`)
+(the owner's phone: "the black glow behind it is way too strong" — by day 7A's stacked soft glow smeared into a dark cloud round the block and
+the small lines read badly; faded, the glow stayed and left a dark stamp)
+- **THE EDGE** (`css/sideways-lab.css` `.sw-corners` + `.sw-corners .sw-num`): a THIN CRISP DARK OUTLINE — 8 hard copies of the letters
+  (#0b0618), **1.75 px** round the number, **1.25 px** round CORNERS, the tally + STREAK — + ONE small tight shadow (`0 2px 3px` / `0 1.5px
+  2.5px`, 75 %). Day + night the same; the lines keep their colours (STREAK's gold). Every blur is under `kit/hudpaint.js#BIG_BLUR` (12), so
+  the GL HUD bakes the whole edge in its SHARP layer at the phone's own 3× — no 1× glow layer any more.
+- **THE CUT** (`kit/hudpaint.js#glyphSet(el, chars, cut)` — `hudgl.js` codes' 4th argument, the number + the tally + STREAK; FREEFALL's
+  sets never cut): the edges' layer has the letters themselves cut out of it (`destination-out`), so where the letter is only the letter is —
+  ONE alpha fades the block and the outline never lays its dark under a faded letter (the caption is one sprite layer already).
+- **THE FADE 45 %** (`FADE.lo` 0.3 → 0.45 — the owner): the letters, the outline + the shadow take the same alpha.
+- **THE END CARD** (`stage.js#scoreOff` — the lab's OUT card, a host's END; never while a match is WATCHED): the corner block hides (the GL
+  HUD record's `sa` = −1; `.sw-noscore` for `?hud=dom`) — the end screen's big number is the score; the next run's start brings it back. The
+  console's end screens (`screen.js#showFinal`, the daily's card) turned the whole HUD off already — this is the test page's + the lab's.
+- **MEASURED** (`tests/integration/sideways-lab.mjs --only=glow` — ONE frame drawn three ways in one task, the frame's `dt` held at 0 so the
+  weather stands still: the picture alone · + the HUD whole · + the HUD at `FADE.lo`; 390 + 430 @3, the four day skies + the busy road
+  `seed=187&from=11` by night + day): the number vs its outline **19.9 : 1** (≥ 4.5) everywhere · 5 – 14 px past the number the picture keeps
+  **100 %** of its light (7A's glow: **21 – 24 %** by day — the cloud) · faded, the letters **116 – 168 %** of the light behind them by day
+  (7A at 30 %: **44 – 68 %** — the dark stamp), never darker; the outline at 45 % 29 – 42 % (the GPU blends sRGB values: (1 − 0.45)^2.2 ≈ 27 %).
+  THE END SCREEN: hidden on the test page's end card (night + day + `?hud=dom`), back at the next run.
 
 ## v14 — BUSIER SMART TRAFFIC (Dec 18 2026 — rule set v14, ONE FRESH BOARD `sideways-v14`; the owner's add-on to THE CARDS PASS (ADDONS Dec 18 4:05 pm — "make smart traffic clearly noticeable"); the pass log: `docs/games/passes/sideways-cards.md` "GROUP 4 — v14")
 **v14 = v13's road + the SAME smart moves, warnings and fairness rules — only their chances are SMART14's** (`tuning.js#SMART14`; `TUNE.smart`
