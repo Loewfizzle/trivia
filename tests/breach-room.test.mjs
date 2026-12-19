@@ -119,11 +119,11 @@ test('THE ROOM\'s STAGES on 15 layers (the owner\'s): 1–2 quiet · 3–6 the s
 test('FAIR: the room\'s BIG moves run only BETWEEN rounds (the LINE phase) — in play only the gentle loops stay; the eye opens ONCE; nothing of it is a frame loop or a layout read', () => {
   const room = code(`${BR}room.js`), lab = code(`${BR}lab.js`), sheet = css();
   assert.doesNotMatch(room, /requestAnimationFrame|setInterval|setTimeout|getBoundingClientRect|clientWidth|offsetWidth|localStorage|fetch\(/, 'classes only: every motion is the compositor\'s');
-  assert.match(room, /root\.append\(\.\.\.eye, dim, \.\.\.signs, \.\.\.cables, glow, \.\.\.motes, \.\.\.falls, \.\.\.spk\);/, 'the paint\'s order: the eye\'s frames UNDER the shade + the cables\' glow; the signs, the cables + the eye\'s own light over the shade');
+  assert.match(room, /root\.append\(\.\.\.eye, dim, \.\.\.signs, \.\.\.flow, \.\.\.cables, lampOff, lamp, glow, \.\.\.motes, \.\.\.falls, \.\.\.spk\);/, 'the paint\'s order: the eye\'s frames UNDER the shade + the cables\' glow; the signs (P3c: their plasma over them), the cables, THE RED LAMP + the eye\'s own light over the shade (the lights failing never make the lamp blink)');
   assert.match(room, /function still\(\) \{ between = false; tog\('is-between', false\); for \(const s of spk\) s\.classList\.remove\('is-go', 'is-late'\); if \(tube\) tube\.classList\.remove\('is-glitch'\); \}/);
   assert.match(room, /function settle\(\) \{ still\(\); \}/, 'the code plays: every burst class is OFF');
-  assert.match(room, /function open\(now = true\) \{\n\s*if \(eyeOpen\) return false;/, 'the eye opens once');
-  assert.match(room, /if \(look\.eye && open\(false\)\) \{ did\.eye = true; sound\('eye-opens', 0, 1, msToPlay - DUCK_LEAD\); \}/, 'eye-opens sounds with the opening only — turned down BY the moment the code plays');
+  assert.match(room, /function open\(now = true, msToPlay = Infinity\) \{\n\s*if \(eyeOpen\) return false;/, 'the eye opens once');
+  assert.match(room, /if \(look\.eye && open\(false, msToPlay\)\) \{ did\.eye = true; sound\('eye-opens', 0, 1, msToPlay - DUCK_LEAD\); \}/, 'eye-opens sounds with the opening only — turned down BY the moment the code plays');
   assert.match(room, /if \(look\.sparks\) \{[^\n]*\n\s*const a = n % spk\.length; spk\[a\]\.classList\.add\('is-go'\); did\.sparks = a; sound\('sparks', 120\);/, 'sparks.wav with the sparks');
   // the page tells the room at the engine's own phase changes — never from a frame
   assert.match(lab, /if \(s\.phase === 'line' && \(was\.phase !== 'line'[\s\S]*?roomLog\.push\(room\.enter\(s\.round \+ 1, s\.at \+ cfg\.lineMs \+ cfg\.leadMs - now\)\);/, 'the big moves begin with the LINE');
@@ -145,7 +145,7 @@ test('FAIR: the room\'s BIG moves run only BETWEEN rounds (the LINE phase) — i
   }
   // in play: the cables' slow pulse, the dust's drift, a STEADY shade — and that is all that loops
   const loops = [...sheet.matchAll(/animation: (br-rm-[\w-]+) [^;]*infinite;/g)].map(m => m[1]).sort();
-  assert.deepEqual(loops, ['br-rm-drift-a', 'br-rm-drift-b', 'br-rm-drift-c', 'br-rm-pulse']);
+  assert.deepEqual(loops, ['br-rm-drift-a', 'br-rm-drift-b', 'br-rm-drift-c', 'br-rm-lamp', 'br-rm-pulse'], '(P3c: + THE RED LAMP\'s breath — on its own 2.5 s clock, never the code\'s)');
   const pulse = sheet.match(/@keyframes br-rm-pulse \{([^@]*)\}\s*\}/)[1].match(/opacity: ([\d.]+)/g).map(v => Number(v.slice(9)));
   assert.ok(Math.max(...pulse) - Math.min(...pulse) <= 0.4 && Number(sheet.match(/animation: br-rm-pulse ([\d.]+)s/)[1]) >= 3, 'the pulse is slow + soft (a glow, never a flash)');
   assert.match(sheet, /\.br-rm\.is-dim \.br-rm-dim \{ opacity: 0\.42; \}/, 'the brown-out stands still in play');
@@ -169,7 +169,7 @@ test('READ AT PHONE SIZE + REDUCED MOTION + THE QUALITY STEP: big sparks, visibl
   assert.match(sheet, /@media \(prefers-reduced-motion: reduce\) \{ \.br-rm\.is-cables \.br-rm-cable,[^}]*\.br-rm\.is-dim\.is-between \.br-rm-dim, \.br-tube\.is-glitch, \.br-tube\.is-glitch \.br-rm-tear, \.br-rm\.is-dust \.br-rm-mote\.br-rm-mote, \.br-rm\.is-dust\.is-between \.br-rm-fall, \.br-rm \.br-rm-spk\.is-go i\.br-rm-flash, \.br-rm \.br-rm-spk\.is-go i\.br-rm-sp \{ animation: none; opacity: 0; \}/);
   assert.match(sheet, /\.br-rm-sign \{ opacity: 0; will-change: opacity; transition: opacity 0\.75s ease-out; \}/, '(the stages still come — as calm fades)');
   assert.match(sheet, /\.br-stage\[data-q="low"\] \.br-rm\.is-dust \.br-rm-mote\.br-rm-mote,[^{]*\{ animation: none; opacity: 0; \}/);
-  assert.match(lab, /const QWIN = 180, QSLOW = 45;/); assert.match(lab, /if \(qSeen >= QWIN\) \{ if \(qSlow >= QSLOW\) quality = 'low'; qSeen = qSlow = 0; \}/); assert.match(lab, /if \(quality === 'low'\) stage\.dataset\.q = 'low';\n\s*roomLog\.push\(room\.enter\(/, 'the step is LATCHED: the room changes only at the next line — never while a code plays');
+  assert.match(lab, /const QWIN = 180, QSLOW = 45;/); assert.match(lab, /if \(qSeen >= QWIN\) \{ if \(qSlow >= QSLOW\) quality = 'low'; qSeen = qSlow = 0; \}/); assert.match(lab, /if \(quality === 'low'\) \{ stage\.dataset\.q = 'low'; plasma\.quality\('low'\); \}\n\s*roomLog\.push\(room\.enter\(/, 'the step is LATCHED: the room changes only at the next line — never while a code plays');
   assert.match(lab, /function jumpTo\(n\) \{\n\s*fresh\(\); practice = true;/, 'TUNE\'s LAYER jump is a practice run: never logged, never kept');
   assert.match(code(`${BR}panel.js`), /for \(let n = 1; n <= most; n\+\+\) \{ const b2 = el\('button', 'br-p-btn is-file is-layer'/, 'TUNE: a button a layer (01 … 15)');
 });

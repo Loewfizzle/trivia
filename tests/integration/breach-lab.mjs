@@ -1,5 +1,5 @@
 // BREACH P2 + P3 — THE LAB PLAYS, in a real browser (docs/breach.md "THE LAB"; the page: /breach-lab — js/games/breach/lab.js).
-//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|game|endings|room|perf|sizes|shots|video|keys] [--old] [--win] [--deep=12]
+//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|game|endings|room|plasma|perf|sizes|shots|p3c|video|keys] [--old] [--win] [--deep=12]
 //   P3b: ROOM = THE ROOM WAKES UP (each stage by TUNE's LAYER jump + by real play: what is lit, FAIR — the big moves only between rounds,
 //   nothing over a key's glass or the tube's text — the eye opens ONCE, reduced motion, the endings) · PERF also measures the DEEPEST stage ·
 //   KEYS = the owner's before / after pictures of the keys (--tag before|after).
@@ -449,6 +449,65 @@ try {
     }
   }
 
+  if (!ONLY || ONLY === 'plasma') {
+    // ---- P3c — THE ENGRAVINGS RUN ON PLASMA + THE RED LAMP BREATHES: the plasma alive (WebGL) in place of the green signs; off at 01–02,
+    // waking at 03 (a pair a layer), brighter + faster deeper; DIMMED while the code plays (never off — the lit key the brightest), back up
+    // for your turn; THE SURGE as the eye opens (13), over before the code plays; its masks nothing over a key's glass or the tube; the
+    // lamp's breath = one 2.5 s eased loop over the shade, fully dark <-> full glow; reduced motion: no flow + a steady lamp
+    const t = await open(390, 844, `?seed=${SEED}`);
+    const P = () => t.p.evaluate(() => window.__breachLab.plasma());
+    let q = await P();
+    ok(q.alive && await t.p.evaluate(() => document.querySelector('.br-rm').classList.contains('is-plasma')), 'THE PLASMA is alive (WebGL) — the rendered green signs are its mask, hidden under it');
+    ok(q.want.on.every(v => v === 0) && q.on.every(v => v < 0.01), 'before a run: dark (LAYER 01–02\'s stage)');
+    // the masks: every sign's middle is lit in its own group's channel; every key's glass + the tube's glass is 0 in every channel
+    const probe = (x, y) => t.p.evaluate((a, b) => window.__breachLab.probe(a, b), x, y);
+    const groupOf = id => SIGN_GROUPS.findIndex(g => g.includes(id));
+    let signsOk = true;
+    for (const sg of F.room.signs) { let best = 0; for (let dy = -0.3; dy <= 0.3; dy += 0.05) for (let dx = -0.3; dx <= 0.3; dx += 0.05) { const v = await probe(sg.x + sg.w * (0.5 + dx), sg.y + sg.h * (0.5 + dy)); best = Math.max(best, v[groupOf(sg.id)]); } if (best < 128) signsOk = false; }
+    ok(signsOk, 'THE MASK: every sign\'s groove is lit in its own pair\'s channel (its brightness = the rendered lit sign\'s)');
+    const glass = [SCREEN, ...F.keys.map(k => ({ x: k.x + k.w * 0.085, y: k.y + k.h * 0.06, w: k.w * 0.83, h: k.h * 0.88 }))];
+    let clean = true;
+    for (const g of glass) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const v = await probe(g.x + g.w * i / 8 - (i === 8 ? 0.01 : 0), g.y + g.h * j / 8 - (j === 8 ? 0.01 : 0)); if (v.some(c => c > 0)) clean = false; }
+    ok(clean, 'NOTHING over a key\'s glass or the tube\'s glass (81 points each, every channel 0)');
+    // the stages
+    await t.p.evaluate(() => window.__breachLab.jump(2)); await sleep(900); q = await P();
+    ok(q.want.on.every(v => v === 0) && q.on.every(v => v < 0.01), 'LAYER 02: still dark');
+    await t.p.evaluate(() => window.__breachLab.jump(3)); await sleep(1200); q = await P();
+    ok(q.want.on.join('') === '1000' && q.on[0] > 0.7 && q.on[1] < 0.01, `LAYER 03: the first pair wakes (${q.on.map(v => v.toFixed(2)).join(' ')})`);
+    const g3 = q.gain, sp3 = q.speed;
+    await t.p.evaluate(() => window.__breachLab.jump(8)); await sleep(2600); q = await P();
+    ok(q.want.on.join('') === '1111' && q.gain > g3 + 0.05 && q.speed > sp3 + 0.05, `LAYER 08: every pair, brighter (${g3.toFixed(2)} → ${q.gain.toFixed(2)}) + faster (${sp3.toFixed(2)} → ${q.speed.toFixed(2)})`);
+    // FAIR: dimmed in the playback, back up for your turn — and its clock never stops (a flow, never a pulse with the code)
+    await until(t, "window.__breachLab.state().phase === 'play'", 6000); await sleep(700); q = await P();
+    const t0 = q.t;
+    ok(q.dim < 0.78 && q.dim > 0.6, `the code plays: the plasma DIMMED a little (× ${q.dim.toFixed(2)}), never off`);
+    await until(t, "window.__breachLab.state().phase === 'input'", 15000); await sleep(1200); q = await P();
+    ok(q.dim > 0.95 && q.t > t0, `your turn: back up (× ${q.dim.toFixed(2)}); the colours flowed on through it (t ${t0.toFixed(2)} → ${q.t.toFixed(2)})`);
+    // THE SURGE: the eye opens with LAYER 13's line — a swell, gone before the code plays
+    await t.p.evaluate(() => window.__breachLab.jump(13));
+    const surge = await t.p.evaluate(() => new Promise(done => { const seen = []; const f = () => { const q = window.__breachLab.plasma(), s = window.__breachLab.state(); seen.push({ ph: s.phase, g: q.gain * q.dim, t: q.t, sp: q.speed }); if (s.phase === 'play' && seen.filter(x => x.ph === 'play').length > 20) done(seen); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+    const line = surge.filter(x => x.ph === 'line'), play = surge.filter(x => x.ph === 'play');
+    const rate = a => (a[a.length - 1].t - a[0].t) / Math.max(1, a.length);
+    const midLine = line.slice(Math.floor(line.length * 0.2), Math.floor(line.length * 0.5));
+    ok(midLine.length > 3 && rate(midLine) > rate(play) * 1.3, `THE SURGE as the eye opens: the colours rush (${(rate(midLine) * 60).toFixed(2)} vs ${(rate(play) * 60).toFixed(2)} a second in the playback)`);
+    const lastLine = line.slice(-6);
+    ok(play.length && Math.abs(play[0].sp - lastLine[lastLine.length - 1].sp) < 0.05, 'the surge is OVER before the code plays (no step when the first key lights)');
+    // the lamp
+    const lamp = await t.p.evaluate(() => { const e = document.querySelector('.br-rm-lamp'), a = e.getAnimations()[0], cs = getComputedStyle(e); return { name: cs.animationName, dur: cs.animationDuration, ease: cs.animationTimingFunction, iter: cs.animationIterationCount, kf: a.effect.getKeyframes().map(k => [k.offset, k.opacity]), z: [...e.parentNode.children].indexOf(e) > [...e.parentNode.children].indexOf(document.querySelector('.br-rm-dim')) }; });
+    ok(lamp.name === 'br-rm-lamp' && lamp.dur === '2.5s' && lamp.ease === 'ease-in-out' && lamp.iter === 'infinite' && JSON.stringify(lamp.kf) === JSON.stringify([[0, '0'], [0.5, '1'], [1, '0']]) && lamp.z, `THE RED LAMP BREATHES: ${lamp.dur} ${lamp.ease} — dark → full glow → dark, over the shade`);
+    ok(!t.errs.length && !t.bad.length, `no page error (${t.errs.join(' | ')})`);
+    await t.close();
+    // reduced motion: the colours stand still (no flow, no surge); the lamp a steady soft glow
+    const v = await open(390, 844, `?seed=${SEED}`);
+    await v.p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await v.p.evaluate(() => window.__breachLab.jump(13)); await sleep(1500);
+    const a = await v.p.evaluate(() => window.__breachLab.plasma()); await sleep(1000); const b2 = await v.p.evaluate(() => window.__breachLab.plasma());
+    const lampR = await v.p.evaluate(() => { const cs = getComputedStyle(document.querySelector('.br-rm-lamp')); return { anim: cs.animationName, op: cs.opacity }; });
+    ok(a.speed < 0.01 && Math.abs(b2.t - a.t) < 0.01 && b2.on.every(x => x > 0.9), `REDUCED MOTION: a still colour gradient (speed ${a.speed.toFixed(3)}, no flow), still lit`);
+    ok(lampR.anim === 'none' && Number(lampR.op) === 0.6, 'REDUCED MOTION: the lamp a steady soft glow');
+    await v.close();
+  }
+
   if (ONLY === 'shots') {
     // ---- THE OWNER's PICTURES (never a check), P3b: at 390 / 402 / 430 pt (3x) — one shot a room stage (LAYERS 1, 4, 8, 11, 14, the code
     // playing: the calm look) + the bursts between rounds (the sparks, the flicker) + the eye opening (four frames) · the new loss (both
@@ -489,6 +548,33 @@ try {
         await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(500); await shot(t, `390-locked-win-file-${n}`);
       }
       ok(!t.errs.length && !t.bad.length, `${tag}: the shots taken, no page error`);
+      await t.close();
+    }
+  }
+
+  if (ONLY === 'p3c') {
+    // ---- THE OWNER's PICTURES of P3c (never a check): Safari WITH its bars + full screen at 390 / 402 / 430 pt (3x) — THE CARVED EYE whole
+    // (closed at the start, open at LAYER 14) · THE PLASMA at LAYERS 04 / 08 / 13 (13: the SURGE as the eye opens, then the code playing —
+    // dimmed — and your turn) · THE RED LAMP at its brightest + its darkest (its breath frozen there) · the locked loss with NO BUTTON BAND
+    const SZ = process.env.P3C_SIZES ? JSON.parse(process.env.P3C_SIZES) : [[390, 650, 'safari'], [390, 844, 'full'], [402, 690, 'safari'], [402, 874, 'full'], [430, 746, 'safari'], [430, 932, 'full']];
+    for (const [w, h, kind] of SZ) {
+      const t = await open(w, h, `?seed=${SEED}`, 3), tag = `${w}-${kind}`;
+      const jump = n => t.p.evaluate(k => window.__breachLab.jump(k), n);
+      const lampAt = ms => t.p.evaluate(v => { const a = document.querySelector('.br-rm-lamp').getAnimations()[0]; a.pause(); a.currentTime = v; }, ms);
+      const lampGo = () => t.p.evaluate(() => document.querySelector('.br-rm-lamp').getAnimations()[0].play());
+      await sleep(500); await shot(t, `${tag}-eye-closed-idle`);
+      await lampAt(1250); await sleep(120); await shot(t, `${tag}-lamp-bright`); await lampAt(0); await sleep(120); await shot(t, `${tag}-lamp-dark`); await lampGo();
+      for (const layer of [4, 8, 13]) {
+        const L2 = String(layer).padStart(2, '0');
+        await jump(layer);
+        if (layer === 13) { await sleep(700); await shot(t, `${tag}-plasma-13-surge-eye-opening`); }
+        await until(t, "window.__breachLab.state().phase === 'play' && window.__breachLab.shown() >= 0", 8000); await sleep(150); await shot(t, `${tag}-plasma-${L2}-code-playing`);
+        await until(t, "window.__breachLab.state().phase === 'input'", 15000); await sleep(600); await shot(t, `${tag}-plasma-${L2}-your-turn`);
+        if (layer === 13) { const c = await t.p.evaluate(() => window.__breachLab.state().code); await tapKey(t, c[0]); await sleep(60); await shot(t, `${tag}-plasma-13-key-pressed`); }
+      }
+      await jump(14); await sleep(2600); await shot(t, `${tag}-eye-open-layer14`);
+      await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(1200); await shot(t, `${tag}-locked-loss-no-slot`);
+      ok(!t.errs.length && !t.bad.length, `${tag}: the P3c shots taken, no page error (${t.errs.join(' | ')})`);
       await t.close();
     }
   }

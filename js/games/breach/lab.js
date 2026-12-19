@@ -24,6 +24,8 @@
 //   THE ROOM    (P3b — room.js) wakes up by LAYER: told when a round's LINE begins (the big moves: between rounds only), when the code
 //               plays (only the gentle loops stay), when a round is cleared (the eye's early start), at an ending. TUNE's LAYER jump
 //               opens any layer's stage without playing there.
+//   THE PLASMA  (P3c — plasma.js) the engravings' flowing colours: the room tells it each look; this loop steps it a frame (dimmed while
+//               the code plays); its masks are built + its program compiled at load, before the stage answers. THE RED LAMP breathes (css).
 //   ?seed=N     a fixed code (the checks) · ?keys = the picture only (P1's: a key lights while held — no game)
 import { FRAMES as F } from './frames.js';
 import { fitOf, keyAt, underKeys } from './fit.js';
@@ -36,7 +38,8 @@ import { createPanel } from './panel.js';
 import { createWin, greenify, copyCoords } from './win.js';
 import { fileFor, OF } from './files.js';
 import { countdownClock } from './days.js';
-import { createRoom } from './room.js';
+import { createRoom, SIGN_GROUPS } from './room.js';
+import { createPlasma } from './plasma.js';
 
 const PRESS_MS = 170;                                 // a tapped key stays lit at least this long (a quicker tap still shows)
 const KEYS_HOLD_MS = 400;                             // ?keys: P1's hold
@@ -86,7 +89,9 @@ const tint = TINT.map((c, i) => {
   return t;
 });
 pic.append(off, empty, ...lit, ...sink, ...tint, tube, el('i', 'br-fade is-top'), el('i', 'br-fade is-bot'));
-const room = createRoom(pic, F, { tube, sound: (name, delay, gain, duckAt) => sfx.moment(name, delay, gain, duckAt) });
+// THE PLASMA (P3c): no WebGL / a lost context = the rendered green signs as before (the room's `is-plasma` off)
+const plasma = createPlasma(F, { calm: () => calm.matches, onLost: lost => room.el.classList.toggle('is-plasma', !lost) });
+const room = createRoom(pic, F, { tube, sound: (name, delay, gain, duckAt) => sfx.moment(name, delay, gain, duckAt), plasma });
 zoom.append(pic); quake.append(zoom);
 const tune = el('button', 'br-tune', { type: 'button', 'aria-haspopup': 'dialog', hidden: '' }); tune.textContent = 'TUNE';
 const again = el('button', 'br-again', { type: 'button', hidden: '' }); again.textContent = 'NEW CODE';
@@ -107,6 +112,7 @@ function layout() {
   pic.style.width = `${fit.w.toFixed(2)}px`; pic.style.height = `${fit.h.toFixed(2)}px`;
   pic.style.transform = `translate3d(${fit.left.toFixed(2)}px, ${fit.top.toFixed(2)}px, 0)`;
   screen.size(SCREEN.w * fit.k, SCREEN.h * fit.k, window.devicePixelRatio || 1);
+  plasma.size(fit.k, window.devicePixelRatio || 1);
   win.size(vw, vh, window.devicePixelRatio || 1);
   frameView(view);
   placeCopy();
@@ -206,7 +212,7 @@ function set(next, now) {
     typed = { round: s.round, at: s.at, ty, text: ln.text };
     tones.k1(ln.text, ty.at.map(v => v + s.at - now), ty.verify + s.at - now);
     sfx.room(true, s.round + 1);                                      // the drone grows BETWEEN rounds (from LAYER 07, at 10 and 13)
-    if (quality === 'low') stage.dataset.q = 'low';
+    if (quality === 'low') { stage.dataset.q = 'low'; plasma.quality('low'); }
     roomLog.push(room.enter(s.round + 1, s.at + cfg.lineMs + cfg.leadMs - now));   // THE ROOM's big moves: BETWEEN rounds only (the line phase)
   }
   if (s.phase === 'play' && was.phase !== 'play') { tones.hold(s.at + playMs(lengthOf(s.round, cfg), cfg) - now); room.settle(); }   // (the code plays: only the room's gentle loops stay)
@@ -314,6 +320,7 @@ function frame(ts) {
     if (k >= 0) { light(k, false); tones.play(k); } else if (playLit >= 0) out(playLit);
     playLit = k;
   }
+  plasma.frame(now, mode === 'run' && s.phase === 'play');        // THE PLASMA: one step (dimmed a little while the code plays)
   if (mode === 'run' && isOver(s)) {
     if (s.end === 'granted' && now >= winAt) { if (store(localStorage, DONE_KEY) || saved) openFile(false); else if (now >= winAt + 6000) { saveResult({ end: 'granted', layer: s.round + 1, points: 100, at: endShownAt }); enterLocked(); } }
     else if (s.end !== 'granted' && now - endShownAt >= LOSS.lock) enterLocked();
@@ -481,8 +488,11 @@ if (!KEYS_ONLY) sfx.preload();                        // the sound set: fetched 
  *  before the stage answers, every light layer + every sink is drawn ONCE at a whisper of opacity (unseen: the picture is still hidden
  *  under the wait line) for a few frames: no image decode during play */
 const frames = n => new Promise(ok => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : ok()); requestAnimationFrame(f); });
+// THE PLASMA's masks: the lit signs' brightness — never over the tube's glass or a key's
+const KEEP_OUT = [SCREEN, ...F.keys.map(k => ({ x: k.x + k.w * GLASS.x, y: k.y + k.h * GLASS.y, w: k.w * (1 - 2 * GLASS.x), h: k.h * (1 - 2 * GLASS.y) }))];
 Promise.all([off, empty, ...lit, ...room.images].map(loaded)).then(() => Promise.all(sink.map(b => loaded(b.firstChild)))).then(() => {
-  stage.classList.add('is-warm'); return frames(4).then(() => { stage.classList.remove('is-warm'); return frames(2); });      // (two frames dark again before the stage shows: nothing warmed is seen fading out)
+  room.el.classList.toggle('is-plasma', plasma.build(room.signImages, SIGN_GROUPS, KEEP_OUT));
+  stage.classList.add('is-warm'); plasma.warm(); return frames(4).then(() => { stage.classList.remove('is-warm'); return frames(2); });      // (two frames dark again before the stage shows: nothing warmed is seen fading out)
 }).then(() => {
   app.querySelector('.br-wait')?.remove();
   ready = true; stage.classList.add('is-ready'); tune.hidden = false; document.body.dataset.ready = '1';
@@ -493,4 +503,4 @@ Promise.all([off, empty, ...lit, ...room.images].map(loaded)).then(() => Promise
   const p = app.querySelector('.br-wait'); if (p) p.textContent = 'Can’t load the picture — check the connection, then reload.';
 });
 // the checks (tests/integration/breach-lab.mjs) read the run through this — the lab only
-Object.defineProperty(window, '__breachLab', { value: Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, jump: n => jumpTo(n) }) });
+Object.defineProperty(window, '__breachLab', { value: Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, jump: n => jumpTo(n) }) });

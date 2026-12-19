@@ -121,6 +121,19 @@
 /* THE SIGNS: each lights with a slow fade (between rounds) and stays */
 .br-rm-sign { opacity: 0; will-change: opacity; transition: opacity 0.75s ease-out; }
 .br-rm-sign.is-on { opacity: 1; }
+/* THE ENGRAVINGS RUN ON PLASMA (P3c — js/games/breach/plasma.js): the rendered signs are its MASK — the flowing colours take their place
+   (no WebGL / a lost context: .is-plasma is off and the green signs show as before). The canvas is the plasma's (drawn a frame by the
+   page's loop, at reduced resolution); it fades with its stages itself — no css animation */
+.br-rm.is-plasma .br-rm-sign.is-on { opacity: 0; }
+.br-rm-plasma { position: absolute; display: block; pointer-events: none; }
+.br-rm:not(.is-plasma) .br-rm-plasma { display: none; }
+/* THE RED LAMP BREATHES (P3c — the owner): a slow eased fade, fully dark <-> full glow, 2.5 s a breath (never a blink); over the shade (the
+   lights failing never make it flicker). The rendered lamp is covered by its own glass unlit (a dark dome); the glow = the dome lit + its
+   red on the metal round it, swelling and fading with it. Reduced motion: a steady soft glow */
+.br-rm-lamp-off { background: radial-gradient(circle closest-side at 40% 36%, rgba(255, 196, 180, 0.3) 0%, rgba(255, 196, 180, 0) 22%), radial-gradient(circle closest-side, #3c0e0b 0%, #250705 52%, #150303 78%, rgba(21, 3, 3, 0.92) 84%, rgba(21, 3, 3, 0) 100%); }
+.br-rm-lamp { opacity: 0; will-change: opacity; animation: br-rm-lamp 2.5s ease-in-out infinite;
+  background: radial-gradient(circle closest-side, #ffe2d6 0%, #ff9c84 8%, #ff4a2e 17%, #e01c0c 24.5%, rgba(255, 44, 22, 0.7) 27.5%, rgba(255, 34, 18, 0.36) 41%, rgba(255, 24, 12, 0.14) 64%, rgba(255, 20, 10, 0) 100%); }
+@keyframes br-rm-lamp { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
 /* THE CABLES: a slow pulse always; between rounds the light shoots up them once */
 .br-rm-cable { opacity: 0; will-change: opacity; transition: opacity 0.9s ease-out; }
 .br-rm.is-cables .br-rm-cable { opacity: 0.5; animation: br-rm-pulse 3.8s ease-in-out infinite; }
@@ -210,4 +223,5 @@
 @media (hover: hover) { .br-tune:hover, .br-again:hover, .br-close:hover, .br-p-btn:hover { background: rgba(8, 30, 18, 0.95); } }
 @media (prefers-reduced-motion: reduce) { .br-pic, .br-lit, .br-lit.is-on, .br-tube, .br-tube.is-warn, .br-zoom, .br-quake.is-shake, .br-quake.is-shake-b, .br-sink.is-wrong { transition: none; animation: none; } .br-tube.is-warn { opacity: 0.6; } }
 /* THE ROOM, reduced motion: no flicker, no glitch, no particle — each stage comes as a calm fade (the signs, the cables, the shade + the eye keep their fades) */
+@media (prefers-reduced-motion: reduce) { .br-rm-lamp { animation: none; opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .br-rm.is-cables .br-rm-cable, .br-rm.is-cables.is-between .br-rm-cable, .br-rm.is-dim.is-between .br-rm-dim, .br-tube.is-glitch, .br-tube.is-glitch .br-rm-tear, .br-rm.is-dust .br-rm-mote.br-rm-mote, .br-rm.is-dust.is-between .br-rm-fall, .br-rm .br-rm-spk.is-go i.br-rm-flash, .br-rm .br-rm-spk.is-go i.br-rm-sp { animation: none; opacity: 0; } .br-rm.is-cables .br-rm-cable, .br-rm.is-cables.is-between .br-rm-cable { opacity: 0.5; } .br-rm.is-dim.is-between .br-rm-dim { opacity: 0.42; } .br-tube.is-glitch { opacity: 0.97; } .br-rm.is-full.is-cables .br-rm-cable { opacity: 1; } }

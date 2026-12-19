@@ -42,8 +42,8 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
   assert.match(read('CLAUDE.md'), /breach-lab\.html/); assert.match(read('CLAUDE.md'), /docs\/breach\.md/);
 });
 
-const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'room', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js'].sort();
-test('ZERO SERVER CALLS: the lab is its own sixteen modules (P3b: + room.js) + the site\'s day line (core/week.js) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
+const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'plasma', 'room', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js'].sort();
+test('ZERO SERVER CALLS: the lab is its own seventeen modules (P3b: + room.js · P3c: + plasma.js) + the site\'s day line (core/week.js) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
   const seen = new Set(), todo = [`${BR}lab.js`];
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f)) continue; seen.add(f);
@@ -273,7 +273,7 @@ test('THE OWNER\'S FIX, as the rig\'s numbers: an etched sign beside the monitor
 test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\'s graph, the pictures on the wire, and DECODED (what bites on a phone)', () => {
   const budget = JSON.parse(read('tests/integration/game-budget.json')).games.breach;
   assert.ok(budget && budget.modules > 0 && budget.kb > 0 && budget.assetsKb > 0 && budget.decodedMb > 0, 'the breach lines: modules · kb · assetsKb · decodedMb');
-  const cart = [...['engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames', 'room'].map(m => `${BR}${m}.js`), 'js/core/week.js'];   // (lab.js + panel.js are the lab's, never the game's)
+  const cart = [...['engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames', 'room', 'plasma'].map(m => `${BR}${m}.js`), 'js/core/week.js'];   // (lab.js + panel.js are the lab's, never the game's)
   const kb = cart.reduce((n, f) => n + statSync(new URL(`../${f}`, import.meta.url)).size, 0) / 1024;
   assert.ok(cart.length <= budget.modules && kb <= budget.kb, `the would-be cartridge: ${cart.length} modules / ${kb.toFixed(1)} KB (the line: ${budget.modules} / ${budget.kb})`);
   const dir = new URL('../assets/breach/', import.meta.url), sz = f => statSync(new URL(f, dir)).size / 1024;
