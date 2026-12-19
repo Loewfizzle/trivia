@@ -14,8 +14,11 @@ the FASTER RUN by the server's own stamps, then the earlier finish, then the pid
 | `js/games/password/daily.js` | THE DAILY PLUG-IN: `daily = { on: false, create, resumeKey, result, replay, problems }` — a day set carries NO words (`{ v: 1, day }`) |
 | `js/games/password/index.js` | THE CARTRIDGE (the contract's every REQUIRED piece; a room match never starts — `playable: false`); PW2: `musicFor` — the station follows the look (DAY = `mood:day`, NIGHT = `mood:evening`) |
 | `js/games/password/judge.js` | THE JUDGE on the phone: start / guess / finish through `/api/daily` (js/profile/api.js — no socket), `canType` = the pre-check against the public data/words/valid-5.json |
-| `js/games/password/view.js` + `css/password.css` | THE SCREEN (below): the sign, THE DRAWN DOORS, the grid, the kit keyboard, the flips / shake, THE DOOR REVEAL, THE END SCREEN; both looks as tokens; `window.__password` = the test hook |
-| `js/games/password/doors.js` | THE DRAWN DOORS (PW2): two 34 × 44 inline-SVG neon doors, the leaf its own HTML layer (it swings in 3D), four states |
+| `js/games/password/view.js` + `css/password.css` | THE SCREEN (below; LOOK PASS 1 — "THE NEW LOOK"): the scene, the name plate, the door row, THE PANEL of glass tiles, THE BRASS KEYPAD, the flips / shake, THE DOOR REVEAL, THE END SCREEN; `window.__password` = the test hook |
+| `js/games/password/doors.js` | THE DOOR ROW (PW2's drawn doors; LOOK PASS 1: two dark-glass INDICATORS in brass bezels — a round lamp + the name + one line — round the centre piece: the peephole / the vault wheel), four states |
+| `js/games/password/scene.js` · `art.js` (GENERATED) · `assets/password/` | LOOK PASS 1 — THE SCENE: the rendered backdrop (stage × look, + the WIDE pictures for a desktop), decoded before shown · the pictures' manifest (`scripts/password-render/pw_pack.py`) · the pictures |
+| `js/games/password/keypad.js` · `letters.js` | LOOK PASS 1 — THE BRASS KEYPAD (THE PASSWORD's own; the kit keyboard's API + hooks) · THE LETTERS ON THE GLASS (each tile's letter painted on its own 3x canvas — no layout in play) |
+| `scripts/password-render/` | LOOK PASS 1 — THE RENDER RIG (Blender, offline — "THE RENDER RIG" below) |
 | `js/games/password/sfx.js` + `audio/sfx/password/` + `scripts/build-pw-sfx.py` | THE SOUNDS (PW2): 11 files, mono 96 kbps (83 KB), on the console's SFX bus; the import from the dailies chat's Grok set |
 | `js/games/password/share.js` | THE SHARE CARD (PW2): a 1080 × 1350 canvas in the look on screen + the one line, through the share sheet; the fallbacks |
 | `js/fx/pw-cards.js` + `pw-specs.js` · `assets/vault/pw/` · `scripts/build-pw-cards.mjs` · `art/pw-cards/src/` | THE CARD's motion + its data · the art (1280 × 720 webp) · the build · Grok's master (a copy) |
@@ -27,6 +30,7 @@ the FASTER RUN by the server's own stamps, then the earlier finish, then the pid
 | `tests/password.test.mjs` · `tests/pw-day.test.mjs` · `tests/password-list.test.mjs` · `tests/kit-oc1.test.mjs` · `tests/achievements.test.mjs` | the rules · the schedule · the list · the kit hook · the rewards through the daily step |
 | `tests/integration/password.test.mjs` | `/api/daily` for THE PASSWORD on the emulators (+ PW2: the rewards on finish, the threshold, never twice) |
 | `tests/integration/password-preview.html` · `password-daily.html` · `e2e-password.mjs` | the look preview (a local fake judge, fixed test words) · the E2E's page (the real judge on the emulators) · the E2E |
+| `tests/integration/password-look.mjs` · `tests/password-look.test.mjs` | LOOK PASS 1 — THE LOOK CHECK on the preview (FIT at every size · LOOK · PERF: 60 fps, no layout, no decode) · the pictures' budget, the nine-slice numbers, the keypad, the inks' contrast |
 
 ## The game (what the phone does)
 The view holds ONE thing: **the run** — `{ door, doors: [{ guesses, marks, state: open | solved | failed, word }], done, startedAt, finishedAt }`

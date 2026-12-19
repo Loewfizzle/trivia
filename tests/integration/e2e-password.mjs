@@ -1,7 +1,7 @@
 // THE PASSWORD — the daily end to end (PW1 + PW2 — docs/password.md; the emulators + `DAILY_TEST=1 node scripts/serve.mjs <port> --emu`):
 //   node e2e-password.mjs "<browser>" ./shots-password        (env SHOTS=0, E2E_BASE=http://localhost:<port>; FAST=1 = the same path)
 // The REAL view (password-daily.html) with THE API JUDGE against the REAL /api/daily: start → a refused non-word (no cost) → a miss → a
-// refresh mid-door RESUMES the marks → a LOOK FLIP mid-guess (the typed letters stay, the tiles re-theme) → THE FRONT DOOR cracked → THE DOOR
+// refresh mid-door RESUMES the marks → a LOOK FLIP mid-guess (the typed letters stay, the glass the same, the brass + the scene in the other light) → THE FRONT DOOR cracked → THE DOOR
 // REVEAL (the drawn door swings open) → the screen torn down MID-REVEAL + rebuilt (THE BACK ROOM's board, the front door opened) → letters typed,
 // torn down + rebuilt again (the row cleared) → THE BACK ROOM cracked → THE END SCREEN (the board + keyboard gone; YOU'RE IN · 4 GUESSES · both
 // mini grids + words · SHARE · the countdown) + the server's score → ONE TRY (a reload lands on the end screen). A second phone: six misses →
@@ -40,12 +40,12 @@ const ready = page => page.waitForFunction(() => document.body.dataset.ready ===
 const S = page => page.evaluate(() => window.__password.state());
 const tap = async (page, k) => { await page.click(`.gk-kb-key[data-k="${k}"]`); await sleep(40); };
 const typeWord = async (page, w) => { for (const ch of w) await tap(page, ch); };
-const enter = page => page.click('.gk-kb-r3 .gk-go');
+const enter = page => page.click('.pw-kp .gk-go');   // (LOOK PASS 1: THE BRASS KEYPAD — ENTER is the wide key at the left end of the bottom row)
 /** DFIX1 — the sounds that actually STARTED on the audio context (js/games/password/sfx.js#pwSfxPlayed — after the console's unlock-on-tap) */
 const played = page => page.evaluate(() => import('/js/games/password/sfx.js').then(m => m.pwSfxPlayed().map(x => x.name)));
 const settle = page => page.waitForFunction(() => window.__password && !window.__password.busy() && !window.__password.state().reveal, { timeout: 20000 });
 const marksOf = (page, row) => page.$$eval(`.pw-row:nth-child(${row + 1}) .pw-tile`, ts => ts.map(t => (t.className.match(/is-(hit|near|miss)/) || [])[1] || '-'));
-const doorsOf = page => page.$$eval('.pw-dr', ds => ds.map(d => `${d.dataset.st}:${d.querySelector('.pw-dr-sub').textContent}`));
+const doorsOf = page => page.$$eval('.pw-dr', ds => ds.map(d => `${d.dataset.st}:${d.querySelector('.pw-dr-sub').dataset.line}`));   // (LOOK PASS 1: the line is PAINTED — its words in data-line)
 // THE LOOK FLIP (CC2 Group 0 — the flake: a fixed 450 ms sleep read the colours mid-crossfade on a busy machine): flip, then wait on the REAL state —
 // body[data-look] set, the painted layer for that look fully in (::after opacity 1 by day / 0 by night) and NO CSS transition still running inside
 // the screen (the crossfade's end) — then read the settled values. Never a fixed sleep, never a timing window.
@@ -74,12 +74,14 @@ await H.run(async () => {
   ok((await S(p)).guesses.join() === '0,0' && (await doorsOf(p)).join('|') === 'on:6 OF 6 LEFT|locked:' && !(await p.$('.pw-line')), 'START: an empty board, THE FRONT DOOR lit (6 OF 6 LEFT), THE BACK ROOM a dim outline with NO label — no status line, no pills');
   const names = await p.$$eval('.pw-dr-name', ns => ns.map(n => n.textContent));
   ok(names.join('|') === 'THE FRONT DOOR|THE BACK ROOM' && !/THE DOOR\b/.test(await p.$eval('.pw-screen', e => e.innerText)), 'THE RENAME: THE FRONT DOOR → THE BACK ROOM (never "THE DOOR")');
-  const kbx = await p.evaluate(() => ({ back: !!document.querySelector('.gk-kb-key.is-back svg'), go: document.querySelector('.gk-kb-r3 .gk-go').textContent.trim(), glyph: /[⌫✓✕]/.test(document.querySelector('.pw-screen').innerText), pill: [...document.querySelectorAll('.pw-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100) }));
-  ok(kbx.back && kbx.go === 'ENTER' && !kbx.glyph && !kbx.pill, 'the kit keyboard: ENTER + a DRAWN delete key (no glyph icons, no capsule anywhere on the screen)');
+  // (LOOK PASS 1 — THE BRASS KEYPAD, the owner's mock-up: ENTER + DEL the wide keys at the two ends of the bottom row; no ⌫ glyph anywhere)
+  const kbx = await p.evaluate(() => { const r2 = document.querySelector('.pw-kp-r2'); return { row: [...r2.querySelectorAll('.pw-key')].map(k => k.dataset.k).join(''), back: document.querySelector('.pw-kp .is-back').textContent.trim(), go: document.querySelector('.pw-kp .gk-go').textContent.trim(), glyph: /[⌫✓✕]/.test(document.querySelector('.pw-screen').innerText), pill: [...document.querySelectorAll('.pw-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100) }; });
+  ok(kbx.row === 'GOZXCVBNM⌫' && kbx.back === 'DEL' && kbx.go === 'ENTER' && !kbx.glyph && !kbx.pill, `THE BRASS KEYPAD: ENTER · Z…M · DEL on the bottom row (${kbx.row}), no glyph icons, no capsule anywhere on the screen`);
   // DFIX1 — the door row's sublines: at least 11 px, ONE line, at 390 / 402 / 430 (the house floor — they were 9.5)
   for (const [w, hgt] of [[390, 844], [402, 874], [430, 932]]) {
     await p.setViewport({ ...H.VIEW, width: w, height: hgt });
-    const sub = await p.$$eval('.pw-dr-sub, .pw-dr-name', es => es.filter(e => e.textContent).map(e => ({ px: parseFloat(getComputedStyle(e).fontSize), one: e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 1.6, fits: e.scrollWidth <= e.clientWidth + 1, sub: e.classList.contains('pw-dr-sub') })));
+    // (LOOK PASS 1: the door's line is PAINTED on its canvas — its size + whether it fitted are the painter's own (data-px · data-fit); the name is text)
+    const sub = await p.$$eval('.pw-dr-sub, .pw-dr-name', es => es.filter(e => e.textContent || e.dataset.line).map(e => e.classList.contains('pw-dr-sub') ? ({ px: Number(e.dataset.px), one: e.getBoundingClientRect().height <= 15, fits: e.dataset.fit === '1', sub: true }) : ({ px: parseFloat(getComputedStyle(e).fontSize), one: e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).fontSize) * 1.6, fits: e.scrollWidth <= e.clientWidth + 1, sub: false })));
     const row = await p.$eval('.pw-doors', e => e.scrollWidth <= e.clientWidth + 1);
     ok(sub.filter(x => x.sub).every(x => x.px >= 11) && sub.every(x => x.one && x.fits) && row, `${w} wide: the door sublines ${sub.filter(x => x.sub).map(x => x.px).join(' / ')} px, every door label on one line, the row fits`);
   }
@@ -111,12 +113,14 @@ await H.run(async () => {
   // ---- THE LOOK FLIP mid-guess (PW2 — the console sets body[data-look]; the game re-themes live): the typed letters stay, the tiles change colour
   await typeWord(p, 'AB');
   await settled(p);
-  const night = await p.$eval('.pw-tile', t => getComputedStyle(t).backgroundColor + '|' + getComputedStyle(t).color);
+  // (LOOK PASS 1 — the owner: the SAME marks by day + night, only the scene's light changes: the glass is the same, the brass + the scene's picture change)
+  const lookOf = () => p.evaluate(() => ({ glass: getComputedStyle(document.querySelector('.pw-tile .pw-face')).backgroundImage, brass: getComputedStyle(document.querySelector('.pw-tile'), '::before').borderImageSource, sign: document.querySelector('.pw-sign').textContent }));
+  const night = await lookOf();
   await flipLook(p, 'day');
-  const dayLook = await p.evaluate(() => ({ tile: getComputedStyle(document.querySelector('.pw-tile')).backgroundColor + '|' + getComputedStyle(document.querySelector('.pw-tile')).color, sign: document.querySelector('.pw-sign').textContent, after: getComputedStyle(document.querySelector('.pw-screen'), '::after').opacity }));
-  ok((await S(p)).typed === 'AB' && dayLook.tile !== night && dayLook.after === '1' && /the password\./i.test(dayLook.sign), `LOOK FLIP mid-guess → DAY: the letters stay (AB), the tiles re-theme, the sky layer in, the sign "the password." (${dayLook.tile})`);
+  const dayLook = await lookOf();
+  ok((await S(p)).typed === 'AB' && dayLook.glass === night.glass && dayLook.brass !== night.brass && /day\.webp/.test(dayLook.brass) && dayLook.sign === 'THE PASSWORD', `LOOK FLIP mid-guess → DAY: the letters stay (AB), the glass the SAME, the brass in the day's light, the name plate THE PASSWORD`);
   await shotAll(p, 'pw-02-day', [[390, 844]]);
-  const backNight = await flipLook(p, 'night').then(() => p.$eval('.pw-tile', t => getComputedStyle(t).backgroundColor + '|' + getComputedStyle(t).color)).then(v => v === night, () => false);
+  const backNight = await flipLook(p, 'night').then(() => lookOf()).then(v => v.glass === night.glass && v.brass === night.brass, () => false);
   ok(backNight && (await S(p)).typed === 'AB', 'and back to NIGHT (the ~0.3 s crossfade settled), the letters still there');
   for (let i = 0; i < 2; i++) await tap(p, '⌫');
 
@@ -153,7 +157,7 @@ await H.run(async () => {
   ok(end.share && /^NEXT PASSWORD IN \d+:\d\d:\d\d$/.test(end.next) && !end.glyph, `SHARE + BACK TO THE DAILIES (the one main); the countdown ticks (${end.next}); no glyph icons`);
   { const E = await endsOf(p, '.pw-endscr'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   ok((await val(`dly/password/${day}/r/${pid}`)) === 4, 'the server scored it from ITS record: 4 (2 + 2 guesses)');
-  ok((await doorsOf(p)).join('|') === 'open:2 GUESSES|open:2 GUESSES', 'both drawn doors open');
+  ok((await doorsOf(p)).join('|') === 'open:2 GUESSES|open:2 GUESSES', 'both door lamps lit green (open)');
   const snd2 = await played(p);
   ok(['hit', 'unlock', 'open', 'win'].every(n => snd2.includes(n)), `the crack's sounds: the tiles, the door unlocking + swinging, WELCOME IN (${['hit', 'near', 'unlock', 'open', 'win'].filter(n => snd2.includes(n)).join(' · ')})`);
   await shotAll(p, 'pw-05-crack');

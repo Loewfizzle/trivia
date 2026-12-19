@@ -264,6 +264,8 @@ if (PAGE) {
     const p = await browser.newPage();
     p.on('pageerror', e => console.log('PAGEERROR', e.message));
     await p.setViewport({ width: w, height: h, deviceScaleFactor: DSF || 1 });   // (11a-1: --dsf on a --page too)
+    // (THE PASSWORD LOOK PASS 1 — --safe on a --page: the iPhone's notch + home bar as the page's --safe-t / --safe-b — the home-screen app's view)
+    if (SAFE && h > w) await p.evaluateOnNewDocument(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = ':root{--safe-t:47px !important;--safe-b:34px !important}'; document.head.appendChild(s); }); });
     await p.goto(`${BASE}/${String(PAGE).replace(/^\/+/, '')}`);
     await p.waitForFunction(() => document.body && document.body.dataset.ready, { timeout: 60000 }).catch(() => {});
     await sleep(opt('wait', 0) ? WAIT : 300);

@@ -11,7 +11,9 @@
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { recordFinish, tickTurn, endActions, fitTitle, endShare, NOT_RECORDED, retryable } from '../../daily/end.js';
 import { runDayKey as dayKeyOf } from '../../daily/clock.js';
-import { createKeyboard } from '../kit/keyboard.js';
+import { createKeypad } from './keypad.js';
+import { createScene } from './scene.js';
+import { createLetters } from './letters.js';
 import { createApiJudge } from './judge.js';
 import { createDoors } from './doors.js';
 import { pwSfx, pwSfxBytes } from './sfx.js';
@@ -30,30 +32,49 @@ export function createView() {
   let root = null, st = null, judge = null, gone = false;
   let run = null, typed = '', busy = false, startedAt = 0, doneScore = null, finished = null, revealing = false, ending = false;
   let day = null, offset = 0;   // (DFIX1: the run's OWN day — from its start; the server clock's offset for the countdown)
-  let kb = null, doors = null, timers = [], clockT = 0, skipReveal = null;
+  let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null;
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
   const onKeyDown = e => { if (!kb || busy || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
   const onTap = () => { if (skipReveal) skipReveal(); };
 
+  // LOOK PASS 1 (the owner, Dec 19 — docs/password.md "THE NEW LOOK"): the screen is ONE OBJECT on a RENDERED door — the scene (scene.js) →
+  // the brass name plate → the door row (two indicator lamps + the peephole / the vault wheel) → THE PANEL (brass-framed backlit glass tiles,
+  // each in its brass bezel: the letters + the marks are the page's, live) → THE BRASS KEYPAD (keypad.js). The look is the console's.
   function build() {
-    els.sign = h('h1.pw-sign', h('span.pw-sign-t', 'THE PASSWORD'), h('span.pw-sign-dot', { 'aria-hidden': 'true' }, '.'));
-    doors = createDoors(DOOR_NAMES);
-    els.grid = h('div.pw-grid', { role: 'grid', 'aria-label': 'your guesses' }, Array.from({ length: GUESSES }, () => h('div.pw-row', { role: 'row' }, Array.from({ length: WORD_LEN }, () => h('div.pw-tile', { role: 'gridcell' })))));
-    els.board = h('div.pw-board', els.grid);
+    scene = createScene();
+    letters = createLetters();   // (each glass face's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout)
+    els.sign = h('h1.pw-sign', { 'aria-label': 'THE PASSWORD' }, h('span.pw-sign-t', 'THE PASSWORD'));
+    const centre = h('div.pw-centre', { 'aria-hidden': 'true' }, h('i.pw-peep'), h('i.pw-wheel'));
+    doors = createDoors(DOOR_NAMES, { centre });
+    // a tile = its brass bezel (the tile's own ::before — a rendered ring, nine-sliced) + the GLASS FACE that flips (the letter + the mark on it)
+    els.grid = h('div.pw-grid', { role: 'grid', 'aria-label': 'your guesses' }, Array.from({ length: GUESSES }, () => h('div.pw-row', { role: 'row' }, Array.from({ length: WORD_LEN }, () => h('div.pw-tile', { role: 'gridcell' }, h('span.pw-face', letters.canvas()))))));
+    els.board = h('div.pw-board', h('div.pw-panel', els.grid));
     els.note = h('div.pw-note', { role: 'status', 'aria-live': 'assertive' });
-    kb = createKeyboard({ go: 'ENTER', maxLen: WORD_LEN, onChange: v => { typed = v; paintTyped(); }, onGo: () => submit(), onKey: (k, changed) => { if (changed) pwSfx(k === '⌫' ? 'back' : 'tap'); } });
+    kb = createKeypad({ go: 'ENTER', maxLen: WORD_LEN, onChange: v => { typed = v; paintTyped(); }, onGo: () => submit(), onKey: (k, changed) => { if (changed) pwSfx(k === '⌫' ? 'back' : 'tap'); } });
     els.kb = h('div.pw-kb', kb.el);
     els.flood = h('div.pw-flood', { 'aria-hidden': 'true' });
     els.end = h('div.pw-endscr', { role: 'dialog', 'aria-label': 'the result', hidden: true });
     els.play = h('div.pw-play', els.board, els.note, els.kb);
     root.classList.add('pw-screen');
-    root.append(h('header.pw-head', els.sign), doors.el, els.play, els.end, els.flood);
+    root.append(scene.el, h('header.pw-head', els.sign), doors.el, els.play, els.end, els.flood);
     root.addEventListener('pointerdown', onTap);
+    letters.watch(els.grid.firstChild.firstChild);
+    // the console's look (body[data-look]) → the scene's picture (a crossfade once decoded); the other look + THE BACK ROOM fetched early
+    const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
+    scene.set({ look: lookNow() });
+    lookMo = new MutationObserver(() => { if (scene) scene.set({ look: lookNow() }); });
+    lookMo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
+    later(() => { if (!scene) return; scene.preload('back', lookNow()); scene.preload('front', lookNow() === 'day' ? 'night' : 'day'); }, 1500);
   }
+  /** the stage the scene shows: THE BACK ROOM once THE FRONT DOOR is open */
+  const stageOf = r => (r && r.doors[0] && r.doors[0].state === 'solved' ? 'back' : 'front');
+  const setStage = st => { root.dataset.stage = st; if (scene) scene.set({ stage: st }); };
   const rows = () => [...els.grid.children];
   const tiles = r => [...rows()[r].children];
+  const cv = t => t.firstChild.firstChild;   // (the tile's letter canvas, on its glass face)
+  const restart = (el, k) => { el.dataset[k] = el.dataset[k] === 'a' ? 'b' : 'a'; };   // (an animation started again by switching between its two names — never a layout read)
   const markName = m => (m === HIT ? 'right' : m === NEAR ? 'close' : 'miss');
 
   /** the whole board from the run (no motion — a mount, a resume, a re-render) */
@@ -62,13 +83,14 @@ export function createView() {
     const d = doorOf(run) || run.doors[DOORS - 1];
     const di = run.doors.indexOf(d);
     doors.set(run);
+    setStage(stageOf(run));
     els.grid.dataset.door = String(di);
     rows().forEach((row, r) => {
       row.className = 'pw-row';
       const g = d.guesses[r], m = d.marks[r];
       tiles(r).forEach((t, c) => {
         t.className = 'pw-tile';
-        t.textContent = g ? g[c] : '';
+        letters.paint(cv(t), g ? g[c] : '', m ? m[c] : '');
         if (m) t.classList.add(`is-${m[c]}`);
         t.setAttribute('aria-label', g ? `${g[c]} ${markName(m[c])}` : 'empty');
       });
@@ -87,10 +109,10 @@ export function createView() {
     if (r >= GUESSES) return;
     tiles(r).forEach((t, c) => {
       const ch = typed[c] || '';
-      const had = t.textContent;
-      t.textContent = ch;
+      const had = cv(t).__pw.ch;
+      letters.paint(cv(t), ch, ch ? 'typed' : '');
       t.classList.toggle('is-typed', !!ch);
-      if (ch && ch !== had) { t.classList.remove('is-typed'); void t.offsetWidth; t.classList.add('is-typed'); }
+      if (ch && ch !== had) restart(t, 'pop');
     });
   }
   function note(text, bad = false) {
@@ -102,16 +124,17 @@ export function createView() {
   function shake(text) {
     const d = doorOf(run);
     const row = d ? rows()[d.guesses.length] : null;
-    if (row) { row.classList.remove('is-shake'); void row.offsetWidth; row.classList.add('is-shake'); }
+    if (row) restart(row, 'shake');
     pwSfx('refuse');
     note(text, true);
   }
 
   /** the tiles of row r flip one by one; the marks land at each flip's midpoint; resolves after the last */
-  function flip(r, marks) {
+  function flip(r, marks, word) {
     const ts = tiles(r);
-    if (reducedMotion()) { ts.forEach((t, c) => { t.classList.remove('is-typed'); t.classList.add(`is-${marks[c]}`); }); return wait(120); }
-    ts.forEach((t, c) => { t.style.setProperty('--d', `${c * FLIP_STEP_MS}ms`); t.classList.add('is-flip'); later(() => { t.classList.remove('is-typed'); t.classList.add(`is-${marks[c]}`); pwSfx(marks[c]); }, c * FLIP_STEP_MS + FLIP_MS / 2); });
+    const land = (t, c) => { t.classList.remove('is-typed'); t.classList.add(`is-${marks[c]}`); letters.paint(cv(t), word[c], marks[c]); };
+    if (reducedMotion()) { ts.forEach(land); return wait(120); }
+    ts.forEach((t, c) => { t.style.setProperty('--d', `${c * FLIP_STEP_MS}ms`); t.classList.add('is-flip'); later(() => { land(t, c); pwSfx(marks[c]); }, c * FLIP_STEP_MS + FLIP_MS / 2); });
     return new Promise(res => later(() => { ts.forEach(t => t.classList.remove('is-flip')); res(); }, (WORD_LEN - 1) * FLIP_STEP_MS + FLIP_MS));
   }
 
@@ -131,7 +154,7 @@ export function createView() {
       const was = run;
       run = applyGuess(run, resp, word);
       typed = ''; kb.clear();
-      await flip(r, resp.marks);
+      await flip(r, resp.marks, word);
       if (gone) return;
       const row = rows()[r];
       if (row && resp.solved) row.classList.add('is-won');
@@ -176,7 +199,7 @@ export function createView() {
         res();
       };
       skipReveal = finish;
-      later(() => { if (done) return; doors.set(run); root.classList.add('is-flood'); pwSfx('open'); }, REVEAL.glow * k);   // the swing + the light
+      later(() => { if (done) return; doors.set(run); root.classList.add('is-flood'); pwSfx('open'); if (next) setStage('back'); }, REVEAL.glow * k);   // the lamp + the light (THE BACK ROOM's picture comes in under the flood)
       later(() => { if (done) return; root.classList.remove('is-flood'); }, (REVEAL.glow + REVEAL.floodHold) * k);
       later(() => { if (done) return; els.grid.classList.add('is-out'); }, (REVEAL.glow + REVEAL.swing) * k);           // the board clears
       later(finish, (REVEAL.glow + REVEAL.swing + REVEAL.clear) * k);
@@ -305,9 +328,12 @@ export function createView() {
       typed = '';   // (letters typed but not sent are gone with the screen)
       if (kb) kb.destroy();
       if (doors) doors.destroy();
-      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood'); }
+      if (lookMo) lookMo.disconnect();
+      if (scene) scene.destroy();
+      if (letters) letters.destroy();
+      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood'); delete root.dataset.stage; }
       delete window.__password;
-      root = null; kb = null; doors = null; revealing = false; ending = false; skipReveal = null;
+      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; revealing = false; ending = false; skipReveal = null;
     },
   };
   return api;
