@@ -2118,3 +2118,20 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   day rule drops whole days including their bonus.
 - **The points sheet's "/ 100":** keep 100 as the mark, a run past it shows its real number (e.g. 113).
 - **ALL of it from RESCORE_DAY (d20261221).** Every day before keeps exactly today's points (the golden test stays green).
+
+## THE PASSWORD — THE NEW LOOK (Ben, Dec 19) (LOOK PASS 1 — look only: no rules, no scoring, no server change; the pass log: docs/games/passes/password-look-1.md)
+- **A REAL RENDERED SPEAKEASY LOOK** (Blender → packed pictures, like BREACH): **THE FRONT DOOR** = a heavy riveted wooden door, a brass name
+  plate "THE PASSWORD", a brass peephole slot — a wet brick alley with neon at night / a weathered painted door on a sunny brick side street by
+  day. **THE BACK ROOM** = a brass vault door with a wheel, red velvet walls — neon edge light at night / warm window light by day. Speakeasy,
+  not medieval. The target = Grok's concept art (`Downloads\grok\password\pw-*.png` — the look to hit, never files to ship: their letters are
+  painted) + the keypad mock-ups (`keypad-mock-night.png` / `keypad-mock-day.png` — the direction, not the pixels; their brass is flat, the real
+  one gets the door's metal texture + light). The real parts: `Downloads\grok\password\assets\` (CC0 / CC BY) + `sources.md` (the credits —
+  every CC BY one goes in the site's credits).
+- **THE GRID** = a brass-framed panel of BACKLIT GLASS TILES set into the door (6 rows × 5). The letters + colours are drawn LIVE by the game over
+  the rendered picture (they change every guess). Right spot = GREEN glow, wrong spot = GOLD glow, ruled out = dark glass — the SAME marks by day
+  and night (only the scene's light changes).
+- **THE BRASS KEYPAD** (THE PASSWORD only — the shared kit keyboard stays as it is for every other game): a brass plate mounted on the door below
+  the panel (riveted corners, aged brass), each key a dark glass button in a brass bezel like the tiles, a serif letter; right = green glow, wrong
+  spot = gold glow, ruled out = darker glass with a dim letter (still readable); ENTER + DEL wide keys at the ends of the bottom row. Key size =
+  today's keyboard (no smaller tap areas). The whole screen reads as ONE object: the scene → the panel → the keypad.
+- **NO background ambience sound** (Ben's call). The sounds + the door / vault opening come in LOOK PASS 2.
