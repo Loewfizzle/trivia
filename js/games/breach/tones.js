@@ -131,10 +131,16 @@ export function unlock() {
       comp.connect(master); master.connect(ctx.destination);
       rawIn = comp; voiceIn = bus(ctx, comp);
       const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(master); src.start(0);   // (iOS: one silent buffer inside the gesture)
-      addEventListener('visibilitychange', () => { if (document.hidden) { awake = false; stopAll(); for (const f of sleepers) f(); } });
+      addEventListener('visibilitychange', () => {
+        if (document.hidden) { awake = false; silence(); for (const f of sleepers) f(); }
+        else ctx.resume().then(() => { if (!document.hidden && !awake) { awake = true; for (const f of wakers) f(); } }, () => {});   // (desktop + Android wake without a touch; iOS waits for one)
+      });
     }
     const was = awake;
-    ctx.resume().then(() => { awake = !document.hidden; if (awake && !was) for (const f of wakers) f(); }, () => {});
+    // inside the touch: the resume is asked NOW, so what this touch starts (the run's crt-on, LAYER 01's K1) is scheduled on a context
+    // that runs as soon as it resumes — the P3 reviewer: waiting for the promise left the first touch's sounds silent
+    if (!document.hidden) awake = true;
+    ctx.resume().then(() => { awake = !document.hidden; if (awake && !was) for (const f of wakers) f(); }, () => { awake = false; });
     return true;
   } catch { return false; }
 }
@@ -159,19 +165,31 @@ export function stop(k, cut) {
   held.delete(k);
   if (cut) cutVoice(v, ctx.currentTime);
 }
-export function stopAll() { for (const k of [...held.keys()]) stop(k, true); hum = null; }
+export function stopAll() { for (const k of [...held.keys()]) stop(k, true); }
+// what is SCHEDULED ahead (the playback hum, a line's K1) goes through its own gain, kept here, so a LEAVE silences it at once
+// (silence()) — the P3 reviewer: the old line's blips played on under the replayed one
+const ahead = new Set();
+function track(g, until) { const t = ctx.currentTime; for (const x of ahead) if (x.until < t) ahead.delete(x); ahead.add({ g, until }); return g; }
+/** a leave (a hidden page, a reload): every key, the playback hum and every line's K1 still to come — silent now */
+export function silence() {
+  stopAll();
+  if (!ctx) return;
+  for (const x of ahead) { try { x.g.gain.cancelScheduledValues(ctx.currentTime); x.g.gain.setValueAtTime(0, ctx.currentTime); x.g.disconnect(); } catch { /* gone */ } }
+  ahead.clear();
+}
 
-let hum = null;
 /** THE PLAYBACK HUM for a playback `ms` long from now (its last key ends then) */
 export function hold(ms) {
   if (!isUnlocked() || muted) return;
-  const t = ctx.currentTime; hum = playHum(ctx, voiceIn, t, t + ms / 1000);
+  const t = ctx.currentTime, h = playHum(ctx, voiceIn, t, t + ms / 1000); track(h.out, h.end + 0.1);
 }
 /** K1 for a status line: a blip at each typed letter (spaces silent), the hum under it, the "verified" at its end. `at` = the letters'
  *  times (ms from now), `verify` = the ending's (ms from now; < 0 = none: the win's symbols type with no "verified" until the Enter) */
 export function k1(text, at, verify) {
   if (!isUnlocked() || muted || !at.length) return;
-  k1Patch(ctx, voiceIn, ctx.currentTime, text, at, verify);
+  const g = ctx.createGain(); g.connect(voiceIn);
+  k1Patch(ctx, g, ctx.currentTime, text, at, verify);
+  track(g, ctx.currentTime + (Math.max(at[at.length - 1], verify) + 800) / 1000);
 }
 /** K1's PATCH (pure — the live k1() above and the offline render of tests/integration/breach-sound.mjs): from `t`, a blip at each
  *  letter's time (ms; spaces + times already past silent — 1200 or 2200 Hz by a fixed dice), the hum under the line, the "verified" */

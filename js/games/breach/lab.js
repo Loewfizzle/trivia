@@ -143,11 +143,11 @@ const timeOf = e => { const t = e.timeStamp > 1e12 ? e.timeStamp : performance.t
 let over = store(localStorage, CFG_KEY) || {};
 let cfg = safeCfg(over);
 function safeCfg(o) { try { return configWith(o); } catch { over = {}; return CONFIG; } }
-let run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, mode = 'run', saved = null, practice = false;
+let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, mode = 'run', saved = null, practice = false;
 const freshSeed = () => FIXED ?? (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
 function fresh() {
   clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
-  cfg = safeCfg(over); mode = 'run'; saved = null; practice = false; win.hide(); frameView('none'); again.hidden = true; gcopy.hidden = true;
+  cfg = safeCfg(over); mode = 'run'; saved = null; practice = false; photo = null; photoFor = ''; token++; win.hide(); frameView('none'); again.hidden = true; gcopy.hidden = true;
   run = { seed: freshSeed(), over, ev: [] }; s = newRun(run.seed, cfg); lines = linesFor(run.seed, roundsOf(cfg)); logged = false; typed = null; endShownAt = 0; winAt = 0;
   dark(); drop(sessionStorage, RUN_KEY); drop(localStorage, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
 }
@@ -163,7 +163,8 @@ function restore() {
   const r = store(sessionStorage, RUN_KEY);
   if (!r || !Number.isInteger(r.seed) || !Array.isArray(r.ev) || !r.ev.length) return false;
   try {
-    over = r.over || {}; cfg = safeCfg(over); run = r; s = replay(r.seed, r.ev, cfg); lines = linesFor(r.seed, roundsOf(cfg));
+    // (the run's own numbers — TUNE's kept ones stay for the NEXT code)
+    cfg = (() => { try { return configWith(r.over || {}); } catch { return CONFIG; } })(); run = r; s = replay(r.seed, r.ev, cfg); lines = linesFor(r.seed, roundsOf(cfg));
     if (isOver(s)) return false;                                     // (an ended run with no result kept: a new code)
     if (isLive(s)) { const at = Math.max(s.t, clock()); push({ t: 'leave', at }, true); s = leave(s, at); }
     if (isOver(s)) { endShownAt = clock() - LOSS.lock; ended(); }
@@ -207,7 +208,9 @@ function ended() {
     sfx.moment('access-granted'); sfx.room(true, 0);
     const n = nextFile();
     winAt = endShownAt + GRANTED_MS;
-    fileFor(n).then(f => { saveResult({ end: 'granted', layer, points: 100, at: endShownAt, file: f, syms: s.code.slice() }); });
+    const mine = token, syms = s.code.slice(), at = endShownAt;
+    // (P4's source is the server: a late answer for a run NEW CODE threw away is dropped; no answer = the win without its file)
+    fileFor(n).then(f => { if (mine === token) saveResult({ end: 'granted', layer, points: 100, at, file: f, syms }); }, () => { if (mine === token) saveResult({ end: 'granted', layer, points: 100, at }); });
   } else {
     live.textContent = 'ACCESS DENIED. LOCKED OUT.';
     sfx.moment('access-denied'); sfx.moment('power-down', LOSS.power); sfx.room(true, 0);
@@ -217,7 +220,7 @@ function ended() {
   if (!logged) { logged = true; logRun(); }
   save();
 }
-function saveResult(r) { if (!practice || r.end) store(localStorage, DONE_KEY, r); }
+function saveResult(r) { store(localStorage, DONE_KEY, r); saved = r; }
 function logRun() {
   if (practice) return;
   const log = store(localStorage, LOG_KEY) || [];
@@ -237,16 +240,17 @@ function enterLocked() {
   saved = r; mode = 'locked'; frameView('locked'); again.hidden = false; dark();
   gcopy.hidden = r.end !== 'granted';
   if (r.end === 'granted' && r.file && photoFor !== r.file.img) {
-    photoFor = r.file.img; photo = win.greenOf();
+    photoFor = r.file.img; photo = win.fileImg() === r.file.img ? win.greenOf() : null;   // (never another file's picture)
     if (!photo) { const im = new Image(); im.src = r.file.img; (im.decode ? im.decode() : Promise.reject()).then(() => { photo = greenify(im, 512); paint(clock()); }, () => {}); }
   }
 }
 function openFile(final) {
   const r = mode === 'locked' ? saved : store(localStorage, DONE_KEY);
-  if (!r || !r.file) return;
+  if (!r) return;
+  if (!r.file) { enterLocked(); return; }
   mode = 'win'; winDone = { enter: !!final, reveal: !!final }; again.hidden = !final; gcopy.hidden = true;
   frameView('in');
-  win.show(r.file, r.syms || [], clock() + ZOOM_MS, final);
+  win.show(r.file, r.syms || [], clock() + ZOOM_MS, final, ZOOM_MS);
 }
 function closeFile() { win.hide(); enterLocked(); }
 
@@ -272,7 +276,7 @@ function frame() {
     playLit = k;
   }
   if (mode === 'run' && isOver(s)) {
-    if (s.end === 'granted' && now >= winAt) openFile(false);
+    if (s.end === 'granted' && now >= winAt) { if (store(localStorage, DONE_KEY) || saved) openFile(false); else if (now >= winAt + 6000) { saveResult({ end: 'granted', layer: s.round + 1, points: 100, at: endShownAt }); enterLocked(); } }
     else if (s.end !== 'granted' && now - endShownAt >= LOSS.lock) enterLocked();
   }
   paint(now);
@@ -283,7 +287,8 @@ function paint(now) {
   const blink = Math.floor(now / 500) % 2 === 0, flick = now - flickAt < FLICK_MS && Math.floor((now - flickAt) / 110) % 2 === 0;
   if (mode === 'locked' && saved) {
     const count = countdown(now, saved.at);
-    if (saved.end === 'granted' && saved.file) m = { kind: 'file', coords: saved.file.coords, n: saved.file.n, of: saved.file.of, count, flick, pid: photo ? photoFor : '', copied: now - copiedAt < 1400 };
+    if (saved.end === 'granted' && !saved.file) m = { kind: 'granted' };
+    else if (saved.end === 'granted' && saved.file) m = { kind: 'file', coords: saved.file.coords, n: saved.file.n, of: saved.file.of, count, flick, pid: photo ? photoFor : '', copied: now - copiedAt < 1400 };
     else m = { kind: 'end', end: saved.end, stage: 4, layer: saved.layer, points: saved.points, count, flick, tear: 0 };
   } else if (s.phase === 'idle') m = { kind: 'idle', cursor: blink };
   else if (isOver(s)) {
@@ -366,7 +371,7 @@ again.addEventListener('click', () => { fresh(); });
 function gone() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || !isLive(s)) return;
   const at = Math.max(s.t, clock());
-  push({ t: 'leave', at }, true); dark(); playLit = -1; set(leave(s, at), at);
+  push({ t: 'leave', at }, true); dark(); tones.silence(); sfx.hush(); playLit = -1; set(leave(s, at), at);
 }
 function returned() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || s.phase !== 'away') return;

@@ -60,7 +60,7 @@ export function createWin(host, { k1, onCopied } = {}) {
   const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'br-copy'; copy.setAttribute('aria-label', 'Copy the coordinates');
   el.append(pic, scan, txt, copy); host.append(el);
   const tc = txt.getContext('2d'), tb = document.createElement('canvas'), b = tb.getContext('2d'), pc = pic.getContext('2d');
-  let vw = 0, vh = 0, k = 1, L = null, file = null, code = [], green = null, T = null, t0 = 0, shown = 0, last = '', copiedAt = -1e9, final = false, clock = 0;
+  let imgOf = '', vw = 0, vh = 0, k = 1, L = null, file = null, code = [], green = null, T = null, t0 = 0, shown = 0, last = '', copiedAt = -1e9, final = false, clock = 0;
 
   function size(w, h, dpr) {
     vw = w; vh = h; k = Math.min(dpr || 1, 2);
@@ -77,7 +77,7 @@ export function createWin(host, { k1, onCopied } = {}) {
   }
   /** open a file: `f` = { n, of, img, coords } (files.js), `syms` = the run's symbols (key numbers), `now` = the black's start. `done` =
    *  already seen (the locked win zoomed in again): the final picture at once, no typing */
-  function show(f, syms, now, done = false) {
+  function show(f, syms, now, done = false, lead = 0) {
     file = f; code = syms.slice(); t0 = now; T = timeline(code.length); green = null; shown = 0; last = ''; final = !!done;
     pc.clearRect(0, 0, pic.width, pic.height); el.classList.add('is-on'); scan.classList.remove('is-on');
     const im = new Image(); im.decoding = 'async'; im.src = f.img;
@@ -85,11 +85,11 @@ export function createWin(host, { k1, onCopied } = {}) {
     if (!done && k1) {                                  // K1: the symbols' blips, then the scramble's (no "verified" until the Enter)
       const at = code.map((_, i) => T.type + i * WIN.symMs), sc = [];
       for (let t = 0; t < WIN.scrambleMs; t += WIN.stepMs) sc.push(T.scramble + t);
-      k1('X'.repeat(at.length + sc.length), [...at, ...sc], -1);
+      k1('X'.repeat(at.length + sc.length), [...at, ...sc].map(v => v + lead), -1);   // (`lead` = ms until the black's start: the blips land WITH their glyphs)
     }
     return ready;
   }
-  function hide() { el.classList.remove('is-on'); file = null; }
+  function hide() { el.classList.remove('is-on'); if (file) imgOf = file.img; file = null; }
   const isOn = () => !!file;
   /** the coordinates' rows at `ms`: the symbols typing, the scramble resolving left to right, then the coordinates */
   function rows(ms) {
@@ -163,5 +163,5 @@ export function createWin(host, { k1, onCopied } = {}) {
   copy.addEventListener('pointerup', e => { e.stopPropagation(); doCopy(); });
   copy.addEventListener('pointerdown', e => e.stopPropagation());
   copy.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doCopy(); } });
-  return { el, size, show, hide, isOn, frame, timeline: () => T, at: now => (file ? (final ? T.done : now - t0) : -1), copy: doCopy, greenOf: () => green };
+  return { el, size, show, hide, isOn, fileImg: () => (file ? file.img : imgOf),  frame, timeline: () => T, at: now => (file ? (final ? T.done : now - t0) : -1), copy: doCopy, greenOf: () => green };
 }

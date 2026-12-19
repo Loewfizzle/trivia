@@ -15,7 +15,7 @@ import { audio, isOn, onSleep, onWake } from './tones.js';
 /** THE DRONE by layer (dB under its full level — sfx-set.js's gain is LAYER 13's): silent before LAYER 07 */
 export const DRONE = Object.freeze([{ from: 7, db: -8 }, { from: 10, db: -4 }, { from: 13, db: 0 }]);
 export const droneDbAt = layer => { let d = null; for (const s of DRONE) if (layer >= s.from) d = s.db; return d; };
-const bufs = new Map();
+const bufs = new Map(), playing = new Set();
 let want = { hum: false, layer: 0 }, beds = {};
 
 /** fetch + decode the whole set (once, at the page's load) */
@@ -38,6 +38,7 @@ export function moment(name, delay = 0, gain = 1) {
   const src = a.ctx.createBufferSource(), g = a.ctx.createGain();
   src.buffer = b; g.gain.value = f.gain * gain; src.connect(g); g.connect(a.raw);
   src.start(a.ctx.currentTime + delay / 1000);
+  playing.add(src); src.onended = () => playing.delete(src);
   return Math.round(b.duration * 1000);
 }
 
@@ -73,7 +74,9 @@ export function room(hum, layer = 0) {
   want = { hum: !!hum, layer };
   if (changed) sync();
 }
-function sleep() { for (const k of Object.keys(beds)) { try { beds[k].src.stop(); } catch { /* gone */ } } beds = {}; }
+function sleep() { for (const k of Object.keys(beds)) { try { beds[k].src.stop(); } catch { /* gone */ } } beds = {}; hush(); }
+/** every moment still playing or still to come (a power-down scheduled after a loss) — stopped: a leave */
+export function hush() { for (const s of playing) { try { s.stop(); } catch { /* gone */ } } playing.clear(); }
 onSleep(sleep);
 onWake(() => sync(1.5));
 /** muted: the master is silent already; the beds stop too (nothing runs) and come back when the sound comes back */

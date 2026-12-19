@@ -62,6 +62,14 @@ test('THE PLAYER (sfx.js): polish only — fetched as this page\'s own files, de
     assert.ok(lab.includes(m), `${m}: ${why}`);
   assert.doesNotMatch(lab, /sfx\.moment\('(sparks|eye-opens)'/, 'sparks + eye-opens are wired for P3b\'s room, not played yet');
   assert.match(lab, /tones\.enter\(\)/, 'the win\'s Enter = K1\'s "verified"');
+  // THE P3 REVIEWER's finds, held: the first touch's sounds play (the context counts as awake once the touch asked it to resume) · a
+  // LEAVE silences what was scheduled ahead (the playback hum, a line's K1, a pending power-down) · the win's blips land WITH their glyphs
+  const t = read('js/games/breach/tones.js');
+  assert.match(t, /if \(!document\.hidden\) awake = true;\n\s*ctx\.resume\(\)/, 'the first touch: crt-on + LAYER 01\'s K1 are not lost to the resume\'s promise');
+  assert.match(t, /export function silence\(\)/); assert.match(t, /if \(document\.hidden\) \{ awake = false; silence\(\);/);
+  assert.match(lab, /tones\.silence\(\); sfx\.hush\(\);/, 'a leave stops the K1 + the moments still to come');
+  assert.match(read('js/games/breach/win.js'), /\[\.\.\.at, \.\.\.sc\]\.map\(v => v \+ lead\)/, 'the win\'s K1 shifted by the zoom (it used to sound 800 ms early)');
+  assert.match(lab, /win\.show\(r\.file, r\.syms \|\| \[\], clock\(\) \+ ZOOM_MS, final, ZOOM_MS\);/);
 });
 
 test('THE CREDITS: generic, on the served page (TUNE) AND in CREDITS.md — Copernicus\' attribution word for word; no place, no scene id', () => {
