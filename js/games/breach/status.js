@@ -1,13 +1,16 @@
-// BREACH — THE STATUS LINES (P2 PLAYABLE — docs/breach.md "THE SCREEN"): PURE. One small line under the bar so the machine always
-// seems to be working. It changes BETWEEN rounds only (never while the code plays or while you tap): one line a layer, drawn from the
-// group of that layer, never the same line twice in a run, stranger the deeper you go. Seeded by the run's own seed (the same run
-// shows the same lines). A deep line comes in with a few letters glitching; from LAYER 13 one or two letters stay corrupted.
+// BREACH — THE STATUS LINES (P2 PLAYABLE, P3 — docs/breach.md "THE SCREEN"): PURE. One small line under the bar so the machine always
+// seems to be working. It TYPES BETWEEN rounds only (never while the code plays or while you tap — the owner's order: the last good tap
+// -> layer-clear -> the line types with its blips -> its "verified" -> the beat -> the playback): one line a layer, drawn from the group
+// of that layer, never the same line twice in a run, stranger the deeper you go. Seeded by the run's own seed (the same run shows the
+// same lines). THE GROUPS ON 15 LAYERS (P3 — the owner's new length): 1–3 · 4–6 · 7–9 · 10–12 · 13–15 (P3b's room: 7–9 sparks + dust ·
+// 10–12 lights fail + glitches · 13–15 the carved eye opens). From LAYER 7 a few letters glitch while it types; from LAYER 10 one or two
+// letters stay corrupted.
 export const GROUPS = Object.freeze([
   Object.freeze({ from: 1, glitch: 0, lines: ['ESTABLISHING UPLINK', 'HANDSHAKE ACCEPTED', 'DECRYPTING SIGNAL', 'BYPASSING LOCK', 'ROUTING THROUGH PROXY', 'INJECTING PAYLOAD'] }),
-  Object.freeze({ from: 5, glitch: 0, lines: ['FIREWALL BREACHED', 'ESCALATING ACCESS', 'ROOT KEY FOUND', 'CLEARING THE LOGS', 'MASKING THE SIGNAL', 'SECTOR 7 OPEN'] }),
-  Object.freeze({ from: 9, glitch: 1, lines: ['TRACE DETECTED', 'COUNTERMEASURES ACTIVE', 'UNKNOWN PROTOCOL', 'SIGNAL ORIGIN: BELOW', 'FILE IS NOT EMPTY', 'THEY KNOW'] }),
-  Object.freeze({ from: 13, glitch: 2, lines: ['SIGNAL UNKNOWN', 'THE SIGNAL IS OLDER THAN THE MACHINE', 'DO NOT LOOK AT THE EYE', 'YOU WERE EXPECTED', 'STOP'] }),
-  Object.freeze({ from: 17, glitch: 3, lines: ['IT SEES YOU', 'WE SEE YOU', 'KEEP GOING', 'ALMOST'] }),
+  Object.freeze({ from: 4, glitch: 0, lines: ['FIREWALL BREACHED', 'ESCALATING ACCESS', 'ROOT KEY FOUND', 'CLEARING THE LOGS', 'MASKING THE SIGNAL', 'SECTOR 7 OPEN'] }),
+  Object.freeze({ from: 7, glitch: 1, lines: ['TRACE DETECTED', 'COUNTERMEASURES ACTIVE', 'UNKNOWN PROTOCOL', 'SIGNAL ORIGIN: BELOW', 'FILE IS NOT EMPTY', 'THEY KNOW'] }),
+  Object.freeze({ from: 10, glitch: 2, lines: ['SIGNAL UNKNOWN', 'THE SIGNAL IS OLDER THAN THE MACHINE', 'DO NOT LOOK AT THE EYE', 'YOU WERE EXPECTED', 'STOP'] }),
+  Object.freeze({ from: 13, glitch: 3, lines: ['IT SEES YOU', 'WE SEE YOU', 'KEEP GOING', 'ALMOST'] }),
 ]);
 /** the group of a layer (1-based) */
 export const groupOf = layer => { let g = 0; for (let i = 0; i < GROUPS.length; i++) if (layer >= GROUPS[i].from) g = i; return g; };
@@ -51,3 +54,20 @@ export function fitWidth(text, base = 20, most = 26, maxRows = 2) {
   for (let w = base; w <= most; w++) if (wrap(text, w).length <= maxRows) return w;
   return most;
 }
+
+// ---------------------------------------------------------------------------------------------- THE TYPING (the LINE phase's own clock)
+/** K1's pace (the owner's screen-text sound): a letter every 40 ms, a space 60 ms; the "verified" ~50 ms after the last letter */
+export const TYPE = Object.freeze({ letterMs: 40, spaceMs: 60, verifyGap: 50, tailMs: 300 });
+/** when each character of `text` appears, in ms from the LINE phase's start (`lineMs` long): the line ENDS typing `tailMs` before the
+ *  phase ends (the "verified", then the beat), so it is RIGHT-ALIGNED in time — a short line waits behind a blinking cursor, a long one
+ *  types faster to fit. → { at: [ms of each char], end (the last letter), verify (the two notes) } */
+export function typing(text, lineMs, T = TYPE) {
+  const steps = [...text].map(c => (c === ' ' ? T.spaceMs : T.letterMs)), dur = steps.reduce((a, b) => a + b, 0);
+  const room = Math.max(1, lineMs - T.tailMs), k = dur > room ? room / dur : 1, from = Math.max(0, room - dur * k);
+  const at = []; let t = from;
+  for (const d of steps) { at.push(Math.round(t)); t += d * k; }
+  const end = at.length ? at[at.length - 1] : room;
+  return { at, end, verify: end + T.verifyGap };
+}
+/** how many characters have typed `ms` into the line */
+export const typedAt = (ty, ms) => { let n = 0; while (n < ty.at.length && ty.at[n] <= ms) n++; return n; };

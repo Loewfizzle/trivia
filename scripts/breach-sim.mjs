@@ -25,7 +25,7 @@ export function playBot(seed, botSeed, cfg = CONFIG, kind = {}) {
   let left = leaves, leaveRound = leaves ? 1 + Math.floor(r() * 6) : -1;
   while (s.phase !== 'locked' && s.phase !== 'granted') {
     const n = lengthOf(s.round, cfg);
-    now = s.phase === 'play' ? s.at + playMs(n, cfg) : s.phase === 'clear' ? s.at + cfg.clearMs : now;
+    now = s.phase === 'line' ? s.at + cfg.lineMs : s.phase === 'play' ? s.at + playMs(n, cfg) : s.phase === 'clear' ? s.at + cfg.clearMs : now;
     s = advance(s, now);
     if (s.phase !== 'input') continue;
     if (left > 0 && s.round >= leaveRound) {                          // a call mid-round: away for a while, then back
@@ -69,6 +69,6 @@ if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/').replace(/^
     console.log(`a perfect run (taps 0.26–0.68 s apart) takes ${(fullMs / 60000).toFixed(2)} min · the longest bot run ${(longest / 60000).toFixed(2)} min`);
     console.log('points at the end of each layer:', Array.from({ length: roundsOf() }, (_, r) => { let t = 0; for (let q = 0; q <= r; q++) t += lengthOf(q); return `${r + 1}:${pointsOf(t)}`; }).join(' '));
   }
-  console.log(fails.length ? `FAIL ${fails.length}\n  ${fails.slice(0, 10).join('\n  ')}` : 'ok — every run replays to the same end; no three in a row; a win = 250 taps = 100');
+  console.log(fails.length ? `FAIL ${fails.length}\n  ${fails.slice(0, 10).join('\n  ')}` : `ok — every run replays to the same end; no three in a row; a win = ${totalTaps()} taps = 100`);
   process.exit(fails.length ? 1 : 0);
 }
