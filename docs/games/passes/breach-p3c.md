@@ -102,3 +102,8 @@ site): no open FIX mark.
   eye-open-layer14, lamp-bright / lamp-dark, plasma-04 / 08 / 13 (code-playing · your-turn · 13's surge + key-pressed), locked-loss-no-slot ·
   `playtest\` — loss-result-<w>-<view> (375 × 548 too), crack-2-result-<w>-<view>, closed-390 · `breach-p3c-390.webm` (the stages by the
   LAYER jump: the plasma waking pair by pair, the lamp breathing, the eye opening, a loss) · `g1\` the nine SIZES.
+- **THE PUSH**: ONE tagged push (47559db1) — the cloud GREEN (tests run 50529405778; harbor skipped — not a city pass); LIVE checked with
+  static GETs only: `/breach-test` + `/breach-lab` 200 with this build (`playtest.js`, `plasma.js` served). Every server this pass started
+  (serve.mjs :5197 + :5198 --emu, the emulators) STOPPED; the owner's preview server (:5190) left running. RE-PUBLISH: NO.
+- **The inbox**: the three entries TO THE NEXT BREACH PASS done (83cf292d · e5337059); the four TO BREACH P4 left OPEN; the Dec 19 1:58 pm
+  entry is TO THE NEXT CITY PASS (not BREACH's) — left open.
