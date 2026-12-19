@@ -1,0 +1,47 @@
+// SIDEWAYS — THE SCORE OUT OF THE WAY (Dec 18 — the owner, from the players: "it sits over the road ahead in the top right"; docs/sideways.md
+// "THE SCORE UP TOP"; the pass log docs/games/passes/sideways-board-hud.md). The block UP into the strip under the status bar, beside the music
+// button, ~80 % of its size; THE COVER (the view: the deck behind the box this frame) → the GL HUD's block eases to 30 % and back; the JUMP
+// marker drops under the block where they would meet; the cars no longer thin under it. Read as source (hudgl.js + view.js import three.js);
+// the page itself: tests/integration/sideways-lab.mjs --only=corner,cover.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const src = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const css = src('css/sideways-lab.css'), hud = src('js/games/sideways/hudgl.js'), view = src('js/games/sideways/view.js'), stage = src('js/games/sideways/stage.js');
+
+test('THE PLACE: the strip under the status bar, beside the music button (var(--cb-room)), ~80 % of P6\'s size', () => {
+  assert.match(css, /\.sw-corners \{ position: absolute; top: calc\(env\(safe-area-inset-top, 0px\) \+ 8px\); right: calc\(env\(safe-area-inset-right, 0px\) \+ var\(--cb-room, 56px\)\);/);
+  assert.match(css, /\.sw-num \{[^}]*font-size: 37px;[^}]*height: 37px;/, 'the number 46 → 37 px');
+  assert.match(css, /\.sw-cap \{[^}]*font-size: 9px;/);
+  assert.match(css, /\.sw-tally \{[^}]*font-size: 10px; line-height: 12px;/);
+  assert.match(css, /\.sw-streak \{[^}]*font-size: 10px; line-height: 12px;/);
+  assert.match(src('css/components.css'), /:root \{ --cb-room: calc\(var\(--cb\) \+ 20px\); \}/, 'the console\'s room for the corner button');
+});
+
+test('THE FADE: 30 %, down in 0.15 s, up in 0.3 s after a 0.25 s hold — the score block only (the flashes never fade)', () => {
+  assert.match(hud, /export const FADE = Object\.freeze\(\{ lo: 0\.3, down: 0\.15, up: 0\.3, hold: 0\.25 \}\);/);
+  assert.match(hud, /sa: 17, n: 18 \}\);/, 'the HUD record\'s slot');
+  assert.match(hud, /const sa = H\[HUD\.sa\] > 0 \? H\[HUD\.sa\] : 1;\n    P\.numQ\.show\(on, sa\);\n    showS\(P\.cap, on, sa\);/);
+  assert.match(hud, /P\.tallyQ\.show\(on && pf > 0, sa\);/);
+  assert.match(hud, /P\.skQ\.show\(on && sk > 0, sa\);/);
+  for (const k of ['showS(P.pf, true, f.o', 'showS(P.gear, true, f.o', 'showS(calls[i], true, f.o']) assert.ok(hud.includes(k), `${k}: a flash keeps its own alpha`);
+  assert.match(stage, /if \(view\.scoreCover > 0\.5 && st === 'run'\) SA\[2\] = ck;/, 'covered only in a run');
+  assert.match(stage, /SA\[0\] = lo \? Math\.max\(FADE\.lo, SA\[0\] - dt \* k \/ FADE\.down\) : Math\.min\(1, SA\[0\] \+ dt \* k \/ FADE\.up\);/);
+  assert.match(stage, /const SA = new Float64Array\(\[1, 0, -1\]\);/, 'made once — nothing allocated a frame');
+});
+
+test('THE COVER: the deck (lanes + shoulder) ahead, a slice at a time as a quad against the box, a car\'s height on it — after the picture\'s render, nothing allocated', () => {
+  assert.match(view, /const LASTD = new Float64Array\(1\), COV = new Float64Array\(1\), COV_AHEAD = 230, COV_STEP = 4, COV_PAD = 4, COV_CAR_H = 3\.4;/);
+  assert.match(view, /e = SM\[3\] \+ SHOULDER;   \/\/ \(the deck a car can be on/);
+  assert.match(view, /renderer\.render\(scene, cam\);\n      LASTD\[0\] = didx; if \(SHOT\[0\]\) COV\[0\] = 0; else coverFrame\(didx\);/);
+  const body = view.slice(view.indexOf('function coverOf(didx'), view.indexOf('    return 0;\n  }', view.indexOf('function coverOf(didx')));
+  assert.ok(body.length > 200 && !/new |\[\]|\{ \}|=> /.test(body), 'coverOf allocates nothing (no new, no literal, no closure)');
+  assert.match(view, /get scoreCover\(\) \{ return COV\[0\]; \}/);
+  assert.match(view, /const HUD_EDGE = 28, HUD_PAD = 6, HUD_FLOOR = 1;/, 'the cars no longer thin under the score (P5\'s 0.2) — the score gives way instead');
+});
+
+test('THE JUMP marker shares the strip: where it would meet the block it drops just under the block\'s foot (still over its lane)', () => {
+  assert.match(hud, /P\.blk = \[1e9, 1e9, -1e9, -1e9\];/);
+  assert.match(hud, /showS\(P\.jump, true, a, 1, x - P\.jump\.cx, meet \? B\[3\] \+ 6 - P\.jump\.t : 0\)/);
+});

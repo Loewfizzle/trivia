@@ -836,7 +836,8 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   const WET = new Float64Array(7);
   waterU.uDry = DV.U.uDry; cloudU.uK = DV.U.uK;
   const tunG = mk(8, true, false), tun = new THREE.Mesh(tunG, DV.wallM), tunGlow = new THREE.Mesh(tunG, DV.wallGlowM);
-  tun.frustumCulled = false; tun.visible = false; road.add(tun); ride(tunGlow, road, false); tunGlow.visible = false;
+  // (the walls drawn or not by their MATERIALS — a hidden mesh piled its slices into one 361 KB frame: docs/sideways.md "THE SCORE UP TOP")
+  tun.frustumCulled = false; road.add(tun); ride(tunGlow, road, false); DV.wallM.visible = false; DV.wallGlowM.visible = false;
   /** the song's place in its beat (0 … 1; −1 = none: the strips keep a slow breath of their own) */
   const BEAT = new Float64Array([-1]);
   const occSurf = ride(new THREE.Mesh(surfG, occM), road, true), occWall = ride(new THREE.Mesh(wallG, occM), road, true);
@@ -1020,7 +1021,44 @@ void main() { float seq = (uWave.x - vZ) * uWave.y, old = smoothstep(uWave.z - 0
   // P4C — TRAFFIC (cars.js): the course's cars, instanced a kind (built once; no traffic kit = none drawn — the rules still have them)
   // P5 — CARS UNDER THE SCORE: the score's block on the picture (cars.js#HUD_GLSL) — the traffic, its lamps + the ghosts thin out under it
   const HUDU = hudUniforms(THREE), SBOX = new Float64Array([-1, 0, 0, 0]);
-  const HUD_EDGE = 28, HUD_PAD = 6, HUD_FLOOR = 0.2;   // (CSS px of soft edge · of air round the block · how much of a car is left deep under it)
+  const HUD_EDGE = 28, HUD_PAD = 6, HUD_FLOOR = 1;   // (THE SCORE UP TOP: the score fades, never the cars — P5's 0.2; the box is THE COVER's)
+  // THE COVER (docs/sideways.md "THE SCORE UP TOP"): the deck ahead behind the score's box this frame? Slices as quads vs the box (separating
+  // axes), the box's foot lowered by a car's height. Nothing allocated. COV[0] = 1 | 0
+  const LASTD = new Float64Array(1), COV = new Float64Array(1), COV_AHEAD = 230, COV_STEP = 4, COV_PAD = 4, COV_CAR_H = 3.4;
+  const QX = new Float64Array(4), QY = new Float64Array(4), RX = new Float64Array(4), RY = new Float64Array(4);
+  function coverFrame(didx) { COV[0] = SBOX[0] < 0 ? 0 : coverOf(didx, SBOX[0], SBOX[1], SBOX[2], SBOX[3]); }
+  function onPic(x, y, z, q) { V.set(x, y, z).project(cam); if (V.z >= 1) return false; QX[q] = (V.x + 1) / 2 * w; QY[q] = (1 - V.y) / 2 * h; return true; }
+  function sliceHits() {
+    for (let i = 0; i < 6; i++) {
+      let nx, ny;
+      if (i === 0) { nx = 1; ny = 0; } else if (i === 1) { nx = 0; ny = 1; } else { const p = i - 2, q = (p + 1) & 3; nx = QY[q] - QY[p]; ny = QX[p] - QX[q]; }
+      let q0 = 1e18, q1 = -1e18, r0 = 1e18, r1 = -1e18;
+      for (let k = 0; k < 4; k++) { const dq = QX[k] * nx + QY[k] * ny, dr = RX[k] * nx + RY[k] * ny; if (dq < q0) q0 = dq; if (dq > q1) q1 = dq; if (dr < r0) r0 = dr; if (dr > r1) r1 = dr; }
+      if (q1 < r0 || r1 < q0) return false;
+    }
+    return true;
+  }
+  function coverOf(didx, l, t, r, b) {
+    if (!C) return 0;
+    const end = didx + COV_AHEAD / STEP_M;
+    let lx = 0, ly = 0, rx0 = 0, ry0 = 0, lift = 0, have = false;
+    for (let k = didx; k <= end; k += COV_STEP) {
+      if (k >= C.n) break;
+      sample(k);
+      const ax = Math.cos(SM[2]), az = Math.sin(SM[2]), e = SM[3] + SHOULDER;   // (the deck a car can be on: the lanes + the shoulder, never the wall)
+      if (!onPic(SM[0] + ax * e, 0, SM[1] + az * e, 2) || !onPic(SM[0] - ax * e, 0, SM[1] - az * e, 3)) { have = false; continue; }
+      const my = (QY[2] + QY[3]) / 2, cx2 = QX[2], cy2 = QY[2], cx3 = QX[3], cy3 = QY[3];
+      V.set(SM[0], COV_CAR_H, SM[1]).project(cam);
+      const up = V.z < 1 ? Math.max(0, my - (1 - V.y) / 2 * h) : 0, raise = up > lift ? up : lift;
+      if (have) {
+        QX[0] = lx; QY[0] = ly; QX[1] = rx0; QY[1] = ry0;
+        RX[0] = l - COV_PAD; RY[0] = t - COV_PAD; RX[1] = r + COV_PAD; RY[1] = t - COV_PAD; RX[2] = r + COV_PAD; RY[2] = b + COV_PAD + raise; RX[3] = l - COV_PAD; RY[3] = b + COV_PAD + raise;
+        if (sliceHits()) return 1;
+      }
+      lx = cx3; ly = cy3; rx0 = cx2; ry0 = cy2; lift = up; have = true;
+    }
+    return 0;
+  }
   function placeHud() {
     if (SBOX[0] < 0) { HUDU.uHudR.value.set(-1e5, -1e5, -1e5, -1e5); return; }
     const k = pxW / Math.max(1, w);
@@ -1364,7 +1402,7 @@ void main() {
     nightU.value = night ? 1 : 0;
     if (car) { car.lampMat.color.setScalar(night ? 1 : 0.62); if (lampGlow) lampGlow.visible = night; if (glassGlow) glassGlow.visible = night; car.paint.emissive.copy(paintC).multiplyScalar(night ? 0.42 : 0); }
     setGlowCol(0, HEADC, 1); setGlowCol(1, HEADC, 1); setGlowCol(2, TAILC, 1); setGlowCol(3, TAILC, 1); setGlowCol(4, HEADC, 0.34); setGlowCol(5, HEADC, 0.34);
-    tunGlow.visible = tun.visible && night; portalGlow.visible = portal.visible && night; portalU.uNightBody.value.set(0x4a4c72);
+    DV.wallGlowM.visible = DV.wallM.visible && night; portalGlow.visible = portal.visible && night; portalU.uNightBody.value.set(0x4a4c72);
     PAL[0] = -1; layoutSky();
     // (a look change re-keys the lit materials once — never in a frame of play)
     scene.traverse(o => { if (o.material && o.material.isMaterial) o.material.needsUpdate = true; });
@@ -1650,7 +1688,7 @@ void main() {
     // THE TUNNEL: its rings · its walls drawn only while the window reaches it · THE PORTAL at its first sample
     DV.rings.instanceMatrix.array.set(sRing); DV.ringSide.set(sRingSide); DV.rings.count = RS[12]; DV.ringsGlow.count = RS[12]; DV.rings.instanceMatrix.needsUpdate = true; DV.ringSideA.needsUpdate = true;
     { const kf = k0 + NS - 1 < C.n ? k0 + NS - 1 : C.n - 1, kp = DV.tunnelFrom(), on = kp >= 0 && kp > k0 - 160 && kp < k0 + NS;
-      tun.visible = C.pg[kf & MASK] + C.T.from >= 20; tunGlow.visible = tun.visible && look === 'night';
+      DV.wallM.visible = C.pg[kf & MASK] + C.T.from >= 20; DV.wallGlowM.visible = DV.wallM.visible && look === 'night';
       portal.visible = on; portalGlow.visible = on && look === 'night'; if (on) { sample(kp); portal.position.set(SM[0], 0, SM[1]); DV.portalAt(SM[0], SM[1], Math.sin(SM[2]), -Math.cos(SM[2])); } }   // (… and THE WEATHER STOPS DEAD at its plane)
     // THE BRIDGE (P2C — the first bridge in the window; scenery.js#bridgeAt): it runs straight up the screen (the course's rule), and its
     // whole shape is its stage's row's — world.js laid a TEMPLATE for every row behind the opening. A new bridge in the window = ONE
@@ -1805,7 +1843,7 @@ void main() {
     feel(on) { CF[6] = on && !CALM && !REDUCED ? 1 : 0; if (!CF[6]) { CF[3] = -1e9; CF[4] = -1e9; } },
     /** P6B — WATCH THE LEADER: the cars drawn are the WATCHED rival's (their own road's copy — THE SEE LINE their own car decided); null = mine */
     trafficFrom(course) { TC = course || null; },
-    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; tun.visible = false; tunGlow.visible = false; PAL[0] = -1; },
+    reset(course) { CF[3] = -1e9; CF[4] = -1e9; CF[5] = -1e9; C = course; TC = null; base = -1e9; bridgeAheadReset(); RS[0] = RS_NONE; SETK[0] = RS_NONE; SETK[1] = RS_NONE; RFI[0] = 0; WORK[4] = 0; WORK[5] = 0; tgtSet = false; NUM[0] = 0; NUM[1] = 0; NUM[2] = -1; noBridge(); NUMI[1] = -1 << 30; fx.reset(course); GM.reset(); roadU.uBest.value.set(-1, 0); tubeU.uBreak.value.z = 0; hideJump(); JF[1] = 0; blobU.uA.value = 0; WXP[2] = 0; WXA[3] = 0; WXA[4] = 0; DV.reset(); portal.visible = false; portalGlow.visible = false; DV.wallM.visible = false; DV.wallGlowM.visible = false; PAL[0] = -1; },
     /** YOUR BEST (P3A): the gold line lies across the road at this sample of the run's road (0 or less = none) */
     best(k) { const on = k > 0; roadU.uBest.value.x = on ? k * STEP_M : -1; fx.best(on ? k : -1); },
     /** THE LAYOUTS RUN BEHIND THE OPENING (P2C — a new road is laid a few dozen times before the first drive: the engine has the
@@ -1841,7 +1879,7 @@ void main() {
      *  behind it, the old one still ahead; the front itself flashes (`flash`: the lab's `?gear=flash` makes it a bright one). */
     bridgeFlash(t) { NUM[2] = t < 0 || t >= 1 ? -1 : t; },
     /** THE DISTRICTS: the state the stage + the sounds read (district-view.js#DST — the record itself) · the tests' eyes · the song's place in its beat */
-    district: DV.S, weather: DV, districtInfo: () => ({ ...DV.info(), portal: portal.visible, walls: tun.visible, skyA: !!skyU.tA.value.image && skyU.tA.value !== blank, skyB: skyU.tB.value !== blank }),
+    district: DV.S, weather: DV, districtInfo: () => ({ ...DV.info(), portal: portal.visible, walls: DV.wallM.visible, skyA: !!skyU.tA.value.image && skyU.tA.value !== blank, skyB: skyU.tB.value !== blank }),
     beat(p) { BEAT[0] = p; },
     /** P3B — the OTHER set of the road's buffers goes on screen with the same window (behind the opening: both sets are drawn —
      *  handed to the GPU — before the first drive; a run's first swap then hands it nothing new) */
@@ -1896,6 +1934,10 @@ void main() {
     scoreBox(l, t, r, b) { SBOX[0] = l; SBOX[1] = t; SBOX[2] = r; SBOX[3] = b; placeHud(); },
     /** … the box now, in the picture's pixels (the tests' eyes) */
     hudFade: () => ({ box: Array.from(SBOX), rect: HUDU.uHudR.value.toArray(), edge: HUDU.uHudF.value.x, floor: HUDU.uHudF.value.y }),
+    /** THE SCORE OUT OF THE WAY: 1 = the road ahead (or a car on it) is behind the score's box this frame · 0 = clear (a number — no allocation) */
+    get scoreCover() { return COV[0]; },
+    /** … the tests' eyes: the same test for ANY box, on the last frame's camera (the BEFORE box measured against the same frames) */
+    coverOf: (l, t, r, b) => coverOf(LASTD[0], l, t, r, b),
     /** P4B — the car's paint for a moment (WATCH THE LEADER: the watched car wears its own colour) */
     paint(hex) { setPaint(hex); },
     /** THE TITLE: how much of the logo + its band shows (0 = none: the quad is not drawn) */
@@ -2068,6 +2110,7 @@ void main() {
         ghostMesh.material.uniforms.uK.value = night ? 1.25 : 1;
       }
       renderer.render(scene, cam);
+      LASTD[0] = didx; if (SHOT[0]) COV[0] = 0; else coverFrame(didx);   // (THE SCORE OUT OF THE WAY: this frame's camera — the HUD drawn after it reads it)
       if (look === 'night' && !plain) bloom.composite();
       // THE TITLE: the logo over its dark band — after the bloom, so the glow fades under it too
       if (titleQ.visible) { const auto = renderer.autoClear; renderer.autoClear = false; renderer.render(titleScene, cam); renderer.autoClear = auto; }

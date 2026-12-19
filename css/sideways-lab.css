@@ -18,7 +18,11 @@
 .sw-hud { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
 /* (it sits IN the sky band — peach, gold, mint by day, near-black by night — and over the road when it runs up there: white with a hard
    dark edge all round reads on every one of them) */
-.sw-corners { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 58px); right: calc(env(safe-area-inset-right, 0px) + 16px); display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1;
+/* THE SCORE OUT OF THE WAY (Dec 18 — the owner, from the players: "it sits over the road ahead in the top right"): UP into the strip just under the
+   status bar (safe + 8 — level with the corner buttons), right-aligned beside the music button's 44 pt tap area (var(--cb-room) — the console's
+   room for it; the test page + the lab keep the same place), ~80 % of P6's size; it FADES (the GL HUD — hudgl.js#FADE) while the road or a car is
+   behind it */
+.sw-corners { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + var(--cb-room, 56px)); display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1;
   text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 4px 0 rgba(6, 3, 18, 0.85), 0 0 16px rgba(6, 3, 18, 0.7); }
 /* FIX B — M3 (THE HUD COLLISION — the review: at 375 + 390 "GEAR UP⁵ PERFECT / STREAK 5", "NUCLEARSTREAK 10", "PERFECT100"): the centred
    column starts UNDER the score's whole block (the number 58 – 104, the caption, the tally, STREAK — its foot ≈ safe + 150), so a flash
@@ -31,8 +35,8 @@
   text-shadow: 2px 0 0 #0b0618, -2px 0 0 #0b0618, 0 2px 0 #0b0618, 0 -2px 0 #0b0618, 1.5px 1.5px 0 #0b0618, -1.5px 1.5px 0 #0b0618, 1.5px -1.5px 0 #0b0618, -1.5px -1.5px 0 #0b0618, 0 4px 0 rgba(6, 3, 18, 0.85), 0 0 16px rgba(6, 3, 18, 0.7); }
 /* (the ONE thing the page writes in a run — a corner cleared: its own layer, its box fixed, so the write repaints these few pixels only; the
    trailing letter-spacing hangs past the right edge — the last digit's ink sits flush with the corner's edge) */
-.sw-num { font-family: var(--font-num); font-weight: 900; font-size: 46px; letter-spacing: 0.02em; margin-right: -0.02em; font-variant-numeric: tabular-nums; min-width: 3ch; height: 46px; text-align: right; contain: layout paint style; will-change: transform; }
-.sw-cap { margin-top: 1px; font-family: var(--font-display); font-weight: 700; font-size: 10px; letter-spacing: 0.3em; margin-right: -0.3em; }
+.sw-num { font-family: var(--font-num); font-weight: 900; font-size: 37px; letter-spacing: 0.02em; margin-right: -0.02em; font-variant-numeric: tabular-nums; min-width: 3ch; height: 37px; text-align: right; contain: layout paint style; will-change: transform; }
+.sw-cap { margin-top: 1px; font-family: var(--font-display); font-weight: 700; font-size: 9px; letter-spacing: 0.3em; margin-right: -0.3em; }
 /* PERFECT (P3A): the word flashes under the score for under a second (its own layer: opacity + transform only; the two animation names
    take turns, so a new perfect always starts its flash — no layout is read to restart it); under it a small tally that stays */
 .sw-pf { height: 26px; font-family: var(--font-display); font-weight: 900; font-size: 22px; line-height: 26px; letter-spacing: 0.22em; padding-left: 0.22em; color: #fff; opacity: 0; contain: layout paint style; will-change: transform, opacity; }
@@ -40,10 +44,10 @@
 .sw-pf[data-k='b'] { animation: sw-pf-b 0.85s ease-out both; }
 @keyframes sw-pf-a { 0% { opacity: 0; transform: scale(1.7); } 14% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.96); } }
 @keyframes sw-pf-b { 0% { opacity: 0; transform: scale(1.7); } 14% { opacity: 1; transform: scale(1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.96); } }
-.sw-tally { min-height: 14px; margin-top: 5px; font-family: var(--font-display); font-weight: 700; font-size: 11px; line-height: 14px; letter-spacing: 0.2em; margin-right: -0.2em; contain: layout paint style; }
+.sw-tally { min-height: 12px; margin-top: 4px; font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 12px; letter-spacing: 0.2em; margin-right: -0.2em; contain: layout paint style; }
 .sw-tally:empty { visibility: hidden; }
 /* P4D — HOT STREAK: "STREAK n" under the tally while the streak is HOT or more (a warm orange, the HUD's hard dark edge) */
-.sw-streak { min-height: 14px; margin-top: 2px; font-family: var(--font-display); font-weight: 800; font-size: 11px; line-height: 14px; letter-spacing: 0.2em; margin-right: -0.2em; color: #ffb347; contain: layout paint style; }
+.sw-streak { min-height: 12px; margin-top: 2px; font-family: var(--font-display); font-weight: 800; font-size: 10px; line-height: 12px; letter-spacing: 0.2em; margin-right: -0.2em; color: #ffb347; contain: layout paint style; }
 .sw-streak:empty { visibility: hidden; }
 /* … its CALLOUT as a level is REACHED — PERFECT's flash (0.85 s), in GEAR UP's place (the GL HUD lets GEAR UP's word win): HOT + ON FIRE
    smaller, NUCLEAR as big as GEAR UP; white-hot letters, the hard dark edge, a fire glow that grows with the level */

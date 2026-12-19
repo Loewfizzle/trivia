@@ -59,7 +59,7 @@ import { playOf } from './runlink.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { currentLook, resolveLook, sunUpNow, LOOK_EVENT } from '../kit/look.js';
 import { createTiers } from '../kit/tiers.js';
-import { createHud, HUD, RIV, RIVALS_MAX } from './hudgl.js';
+import { createHud, HUD, RIV, RIVALS_MAX, FADE } from './hudgl.js';
 import { createDriveMusic, musicSet } from './drive-music.js';
 
 const TICK_MS = 1000 / TICK_HZ, RAD_A = Math.PI * 2 / A16;
@@ -220,6 +220,7 @@ export function createStage(root, o = {}) {
   const CK = new Int32Array(8), HT = new Int32Array(Math.max(1, HOLDS));
   // P4B — THE GL HUD's record (hudgl.js#HUD) + the rivals' (RIV a rival) + its moments (the picture's clock, s: PERFECT's flash · GEAR UP's ·
   // the guide's fade) — ONE typed array each, for ever
+  const SA = new Float64Array([1, 0, -1]);   // (THE SCORE OUT OF THE WAY: [0] the block's alpha · [1] the last frame's clock · [2] the last covered clock, −1 never)
   const HR = new Float64Array(HUD.n), RV = new Float64Array(RIV.n * RIVALS_MAX), HM = new Float64Array(5).fill(-1), PF_AT = 0, GEAR_AT = 1, SPLIT_AT = 2, SK_AT = 3, DIST_AT = 4;
   let ghud = null, hudOff = false, hudDirty = false, nRiv = 0, shownGear = 0, distI = 0;   // (distI: the district whose name shows — 1 … 4)
   // P4D — HOT STREAK as shown: the count (0 = none: under HOT) · its level (the pin's at least) · the callout's level · the DOM HUD's flash turn
@@ -769,6 +770,13 @@ export function createStage(root, o = {}) {
     else { const u = Math.min(1, (N[CLOCK] - HM[SPLIT_AT]) / 0.6); HR[HUD.split] = 1 - u * u * (3 - 2 * u); }
     HR[HUD.clock] = -1;
     if (MATCH && matchT0 > 0) matchHud();
+    // THE SCORE OUT OF THE WAY (Dec 18 — the owner: "it sits over the road ahead"): the road / a car behind the score's box (the view's COVER,
+    // this frame's camera) → the block eases to FADE.lo in FADE.down s, back to whole in FADE.up s once clear for FADE.hold s (linear, the clock's dt)
+    { const ck = N[CLOCK], dt = Math.max(0, Math.min(0.1, ck - SA[1])); SA[1] = ck;
+      if (view.scoreCover > 0.5 && st === 'run') SA[2] = ck;
+      const lo = SA[2] >= 0 && ck - SA[2] < FADE.hold, k = 1 - FADE.lo;
+      SA[0] = lo ? Math.max(FADE.lo, SA[0] - dt * k / FADE.down) : Math.min(1, SA[0] + dt * k / FADE.up);
+      HR[HUD.sa] = SA[0]; }
     if (o.hudFill) o.hudFill(HR, RV);
     ghud.frame(HR, RV, nRiv, stageW, stageH);
   }

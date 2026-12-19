@@ -5,7 +5,8 @@
 //          tailpipe FLASH's sprites live (+ the shots AT it — night + day, a phone + 1440) · a long drift's exit pops: only #1 – #3, never two
 //          within 4 s, the burst it voices hushed · no page error
 //   gate   60 fps: the frames from 1 s before BIG GEAR to 6 s after (the double pop, the drift exits after) + a whole stretch — night + day, the
-//          middle tier, 1× + 4× CPU (THE TIMING RUN: kit/run-lock.mjs — a quiet machine)
+//          middle tier, 1× + 4× CPU (THE TIMING RUN: kit/run-lock.mjs — a quiet machine); GATE_Q='seed=187&bot=great&from=17' = the densest road
+//          (BIG GEAR into stage 18) with THE SCORE's fade counted (the board + HUD pass)
 //   wn     WHAT'S NEW on /sideways-play?whatsnew=1 — over the title (no run starts under it), "NEW ON THE ROAD", four lines each with its icon,
 //          17 px + inside the sheet at every size, ONE tap (GOT IT) closes it, the run then starts as ever · without the switch: none
 //   cards  the three cards' slim strips at 390 with a 12-letter name (W × 12) + the full cards (fullcard-preview.html): the car WHOLE + clear of
@@ -87,27 +88,28 @@ if (want('gate')) {
   const unlock = await takeRunLock({ label: 'sideways-cards gate' });
   try {
     for (const rate of [1, 4]) for (const look of ['night', 'day']) {
-      const tag = `GATE ${look} ${rate}× CPU`, t = await open(`sideways-lab?seed=3&bot=great&from=10&tier=1&look=${look}`, { dpr: 3 });
+      const tag = `GATE ${look} ${rate}× CPU`, t = await open(`sideways-lab?${process.env.GATE_Q || 'seed=3&bot=great&from=10'}&tier=1&look=${look}`, { dpr: 3 });   // (GATE_Q — THE SCORE OUT OF THE WAY: the densest road, from=17's BIG GEAR into stage 18)
       if (!(await waitFor(t.p, READY))) { ok(false, `${tag}: the lab is up`); await t.close(); continue; }
       await listen(t); await t.p.evaluate(() => window.__sw.start());
       await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.t > 60", 30000);
       if (rate > 1) await t.cdp.send('Emulation.setCPUThrottlingRate', { rate });
       const r = await t.p.evaluate(() => new Promise(res => {
         const s = window.__sw, G = [], t0 = performance.now();
-        let last = 0, big = -1;
+        let last = 0, big = -1, cov = 0, faded = 0;
         const f = now => {
           if (big < 0 && window.__bf.pops.some(x => x[0] === 5)) big = now;
           if (last) G.push(now, now - last);
+          if (big > 0 && now - big <= 6000) { cov += s.view.scoreCover; if (s.hudRec[17] < 0.99) faded++; }   // (the score's fade at work in the window)
           last = now;
           if ((big > 0 && now - big > 6500) || now - t0 > 120000 || s.state() !== 'run') {
             let worst = 0, n = 0, late = 0, sum = 0;
             for (let i = 0; i < G.length; i += 2) if (big > 0 && G[i] > big - 1000 && G[i] <= big + 6000) { n++; sum += G[i + 1]; if (G[i + 1] > worst) worst = G[i + 1]; if (G[i + 1] > 20) late++; }
-            res({ big: big > 0, worst, n, late, fps: n ? 1000 * n / sum : 0, drift: window.__bf.pops.filter(x => x[0] <= 3).length, state: s.state() });
+            res({ big: big > 0, worst, n, late, cov, faded, fps: n ? 1000 * n / sum : 0, drift: window.__bf.pops.filter(x => x[0] <= 3).length, state: s.state() });
           } else requestAnimationFrame(f);
         };
         requestAnimationFrame(f);
       }));
-      console.log(`     ${tag}: ${r.fps.toFixed(1)} fps over ${r.n} frames round BIG GEAR · the longest ${r.worst.toFixed(1)} ms · over 20 ms ${r.late} · drift pops ${r.drift}`);
+      console.log(`     ${tag}: ${r.fps.toFixed(1)} fps over ${r.n} frames round BIG GEAR · the longest ${r.worst.toFixed(1)} ms · over 20 ms ${r.late} · drift pops ${r.drift} · the score covered ${r.cov} frames, fading / faded ${r.faded}`);
       ok(r.big, `${tag}: BIG GEAR came (${r.state})`);
       if (rate === 1) ok(r.fps >= 58 && r.late <= Math.max(2, r.n * 0.02), `${tag}: a steady 60 round BIG GEAR — ${r.fps.toFixed(1)} fps, ${r.late} long of ${r.n}`);
       else ok(r.worst < 50, `${tag}: no big frame round BIG GEAR — the longest ${r.worst.toFixed(1)} ms (3 frames = 50 ms the line)`);

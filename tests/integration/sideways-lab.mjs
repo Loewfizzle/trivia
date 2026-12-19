@@ -74,6 +74,8 @@
 //   speed   a 4× CPU throttle, the hardest road, day + night, the real car + the box, FULL SHARPNESS (@3): fps, late frames, draw calls; the heap
 //   stutters (P2A) a WHOLE run at 4× CPU from the start line through GEAR UPs: every frame over 20 ms, named by the page's own stutter meter
 //   alloc   ZERO GARBAGE IN PLAY: Chromium's allocation sampler — the objects the lab's own code makes a second (HIGH RISE's guard + line)
+//   cover   (Dec 18 — THE SCORE OUT OF THE WAY) the road / a car behind the score's box, OLD box vs NEW over the same frames of a v14 run (390 · 430 · 1440,
+//           night + day) + THE FADE's timing; COVER_Q · COVER_SECS · COVER_SHOTS=<ticks> (the before shots off a worktree via E2E_BASE)
 //   webkit  (Playwright's WebKit when it is installed — the iPhone's engine) the page loads, a held press turns the car, a run ends, shots
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -1719,12 +1721,14 @@ if (want('corner')) {
     const r = await t.p.evaluate(BOX);
     await snap(t, `corner-${w}x${h}-${l}`);
     const [L, T, R, B] = r.box;
-    ok(R <= r.w - 12 && R >= r.w - 26 && T >= 50 && L >= r.w * 0.6, `THE SCORE IN THE CORNER ${w} × ${h} ${l}: the block top-right (${[L, T, R, B].map(Math.round).join(' · ')} of ${r.w} × ${r.h}) — under the music button, right-aligned`);
+    // (THE SCORE OUT OF THE WAY, Dec 18: UP into the strip under the status bar — safe + 8 — beside the music button's 44 pt tap area (its left edge
+    //  48 + 4 from the right), ~80 % of P6's block (92 px tall then))
+    ok(R <= r.w - 52 && R >= r.w - 64 && T >= 4 && T <= 12 && L >= r.w * 0.6 && B - T <= 80, `THE SCORE UP TOP ${w} × ${h} ${l}: the block in the top strip (${[L, T, R, B].map(Math.round).join(' · ')} of ${r.w} × ${r.h}, ${Math.round(B - T)} px tall) — beside the music button, right-aligned`);
     ok(L > r.w * 0.6 || T > r.h * 0.35, `… the road ahead clear: nothing of the score over the top-centre (x 30 – 70 %, y < 35 %)`);
     ok(Math.abs(r.pf[0] - r.w / 2) < 2 && Math.abs(r.gear[0] - r.w / 2) < 2, `… PERFECT + GEAR UP flash CENTRED (${Math.round(r.pf[0])} · ${Math.round(r.gear[0])} of ${r.w / 2})`);
     // FIX B — M3 (THE HUD COLLISION): every flash starts UNDER the score's whole block — PERFECT's 1.7× zoom (13 px over its box) included; GEAR UP under PERFECT
     ok(r.pf[1] - 13 >= B && r.gear[1] > r.pf[1], `… M3: PERFECT (top ${Math.round(r.pf[1])}) + GEAR UP (${Math.round(r.gear[1])}) flash UNDER the block (its foot ${Math.round(B)}) — never over the tally / STREAK`);
-    if (r.fade) ok(r.fade.every((v, i) => Math.abs(v - r.box[i]) < 30), `… CARS UNDER THE SCORE's fade box moved with it (${r.fade.map(Math.round).join(' · ')})`);
+    if (r.fade) ok(r.fade.every((v, i) => Math.abs(v - r.box[i]) < 30), `… THE COVER's box (P5's fade box) moved with it (${r.fade.map(Math.round).join(' · ')})`);
     // the GL HUD's own pixels: the number is drawn inside the block (the picture read back: bright pixels in the block, none where the old score stood)
     const px = await t.p.evaluate(() => {
       const s = window.__sw, v = s.view, gl = v.gl(), i = v.info(), r = s.el.querySelector('.sw-num').getBoundingClientRect(), c = s.el.querySelector('canvas').getBoundingClientRect();
@@ -1745,10 +1749,79 @@ if (want('corner')) {
     await waitFor(t.p, READY); await waitFor(t.p, "window.__sw.state() === 'run' && window.__sw.R.car.corners >= 3", 60000);
     const r = await t.p.evaluate(BOX);
     await snap(t, 'corner-390-hud-dom');
-    ok(r.box[2] <= r.w - 12 && r.box[0] >= r.w * 0.6, `?hud=dom: the HTML HUD's block top-right too (${r.box.map(Math.round).join(' · ')})`);
+    ok(r.box[2] <= r.w - 52 && r.box[1] <= 12 && r.box[0] >= r.w * 0.6, `?hud=dom: the HTML HUD's block up top too (${r.box.map(Math.round).join(' · ')})`);
     noErrors(t, 'CORNER hud=dom');
     await t.close();
   }
+}
+
+if (want('cover')) {
+  // THE SCORE OUT OF THE WAY (Dec 18 — docs/sideways.md "THE SCORE UP TOP"; the pass log docs/games/passes/sideways-board-hud.md): over a v14 run on
+  // the busy road (COVER_Q — the stage-12 traffic of the owner's review link), EVERY FRAME the score's box is tested — the NEW box (the page's
+  // block, the view's own COVER) and P6's OLD box (w − 106 · 58 · w − 13 · 150, measured before this pass) against the SAME frames: how often the
+  // road (+ a car's height on it) is behind each, how often a traffic car's middle is — the before / after table. THE FADE: covered → the block's
+  // alpha (the GL HUD record's `sa`) at FADE.lo within ~0.15 s; clear → whole. COVER_SHOTS=<tick,…> shoots those ticks (a worktree's OLD code via
+  // E2E_BASE gives the before shots of the same frames); else the first right bend under the OLD box is shot (its tick printed)
+  const Q = process.env.COVER_Q || 'seed=187&from=11', SECS_C = Number(process.env.COVER_SECS || 30), TICKS = (process.env.COVER_SHOTS || '').split(',').filter(Boolean).map(Number);
+  const rows = [];
+  for (const [w, h, dpr] of [[390, 844, 3], [430, 932, 3], [1440, 900, 1]]) for (const l of ['night', 'day']) {
+    const t = await open(`${Q}&bot=ace&look=${l}`, { w, h, dpr });
+    await waitFor(t.p, READY); await waitFor(t.p, "window.__sw.state() === 'run'", 60000);
+    if (TICKS.length) {
+      for (const k of TICKS) { if (await waitFor(t.p, `window.__sw.R.car.t >= ${k} || window.__sw.state() !== 'run'`, 120000) && await t.p.evaluate("window.__sw.state() === 'run'")) await snap(t, `cover-${w}-${l}-t${k}`); }
+      await t.close(); continue;
+    }
+    const r = await t.p.evaluate(async (secs, w) => {
+      const s = window.__sw, v = s.view, HR = s.hudRec, OLD = [w - 106, 58, w - 13, 150], c = s.el.querySelector('canvas').getBoundingClientRect();
+      let L = 1e9, T = 1e9, R = -1e9, B = -1e9;
+      for (const q of ['.sw-num', '.sw-cap', '.sw-tally', '.sw-streak']) { const e = s.el.querySelector(q).getBoundingClientRect(); if (e.width < 1) continue; L = Math.min(L, e.left - c.left); T = Math.min(T, e.top - c.top); R = Math.max(R, e.right - c.left); B = Math.max(B, e.bottom - c.top); }
+      const NEW = [L, T, R, B], inBox = (x, y, b, p) => x > b[0] - p && x < b[2] + p && y > b[1] - p && y < b[3] + p;
+      const o = { n: 0, roadNew: 0, roadOld: 0, carNew: 0, carOld: 0, solidNew: 0, solidCarNew: 0, box: NEW.map(Math.round), firstOld: -1, firstNew: -1, downMs: [], upMs: [], lowAlpha: 0, coveredFrames: 0, minA: 1, tStart: s.R.car.t, tEnd: 0 };
+      let coverAt = -1, clearAt = -1, was = 0, wasNew = 0;
+      const end = performance.now() + secs * 1000;
+      while (performance.now() < end) {
+        await new Promise(res => requestAnimationFrame(res));
+        if (s.state() !== 'run') { if (s.state() === 'out' || s.state() === 'end' || s.state() === 'crash') break; continue; }
+        o.n++; o.tEnd = s.R.car.t;
+        const cn = v.scoreCover, co = v.coverOf(OLD[0], OLD[1], OLD[2], OLD[3]);
+        o.roadNew += cn; o.roadOld += co;
+        if (co && o.firstOld < 0) o.firstOld = s.R.car.t;
+        if (cn && o.firstNew < 0) o.firstNew = s.R.car.t;
+        let a = 0, b = 0;
+        for (const [, x, y] of v.trafficDrawn()) { const p = v.screen(x, 1.2, -y); if (!p[2]) continue; if (inBox(p[0], p[1], NEW, 8)) a = 1; if (inBox(p[0], p[1], OLD, 8)) b = 1; }
+        o.carNew += a; o.carOld += b;
+        // (an OPAQUE score over it: the old one always was; the new one only while its alpha is still over half — the fade's first frames)
+        if (cn && HR[17] > 0.5) o.solidNew++; if (a && HR[17] > 0.5) o.solidCarNew++;
+        // THE FADE's timing (the page's clock): the first covered frame → the alpha at FADE.lo (+ 0.01); clear → whole again
+        const sa = HR[17], now = performance.now();
+        if (sa < o.minA) o.minA = sa;
+        if (cn) o.coveredFrames++;
+        if (cn && !wasNew) coverAt = now;
+        if (coverAt >= 0 && sa <= 0.31) { o.downMs.push(Math.round(now - coverAt)); coverAt = -1; }
+        if (!cn && wasNew) clearAt = now;
+        if (cn) clearAt = -1;
+        if (clearAt >= 0 && sa >= 0.999) { o.upMs.push(Math.round(now - clearAt)); clearAt = -1; }
+        if (sa <= 0.31) o.lowAlpha++;
+        wasNew = cn; was = co;
+      }
+      return o;
+    }, SECS_C, w);
+    rows.push({ w, l, ...r });
+    const pc = (a, n) => `${(100 * a / Math.max(1, n)).toFixed(1)} %`;
+    console.log(`  COVER ${w} ${l}: ${r.n} frames (ticks ${r.tStart} → ${r.tEnd}) — the ROAD behind the score: OLD ${pc(r.roadOld, r.n)} → NEW ${pc(r.roadNew, r.n)} (an OPAQUE score over it: OLD ${pc(r.roadOld, r.n)} → NEW ${pc(r.solidNew, r.n)}) · a CAR: OLD ${pc(r.carOld, r.n)} → NEW ${pc(r.carNew, r.n)} (opaque ${pc(r.solidCarNew, r.n)}) · the new box ${r.box.join(' · ')} · first OLD cover at tick ${r.firstOld}, NEW ${r.firstNew} · fade down ${r.downMs.slice(0, 6).join('/')} ms · up ${r.upMs.slice(0, 6).join('/')} ms`);
+    ok(r.n > 300, `COVER ${w} ${l}: measured over ${r.n} frames of a real run`);
+    ok(r.solidNew <= Math.max(2, r.roadOld * 0.1), `… an OPAQUE score over the road: ${pc(r.roadOld, r.n)} of the run before → ${pc(r.solidNew, r.n)} now (the fade's first frames only)`);
+    ok(r.carNew <= r.carOld && r.solidCarNew <= Math.max(1, r.carOld * 0.1), `… a CAR behind the score: ${pc(r.carOld, r.n)} → ${pc(r.carNew, r.n)} (opaque ${pc(r.solidCarNew, r.n)})`);
+    if (r.coveredFrames > 20) {
+      ok(r.minA <= 0.31 && r.downMs.length > 0 && Math.max(...r.downMs) <= 320, `… THE FADE: covered → the block at 30 % in ${r.downMs.length ? Math.min(...r.downMs) : '–'} – ${r.downMs.length ? Math.max(...r.downMs) : '–'} ms (~0.15 s + a frame)`);
+      if (r.upMs.length) { const U = [...r.upMs].sort((x, y) => x - y), med = U[U.length >> 1]; ok(med <= 620 && U.filter(x => x > 700).length <= Math.max(1, U.length * 0.05), `… clear → whole again in ${med} ms (median of ${U.length}; the 0.25 s hold + ~0.3 s — a frame over 100 ms eases by 0.1 s only)`); }
+    }
+    // the right bend's shot: the first frame the OLD box had the road behind it (driven again to that tick — the same seed + bot)
+    if (OUT && r.firstOld > 0) { await t.close(); const u = await open(`${Q}&bot=ace&look=${l}`, { w, h, dpr }); await waitFor(u.p, READY); if (await waitFor(u.p, `window.__sw.R.car.t >= ${r.firstOld + 30}`, 120000)) await snap(u, `cover-${w}-${l}-t${r.firstOld + 30}`); noErrors(u, `COVER ${w} ${l} (the shot)`); await u.close(); continue; }
+    noErrors(t, `COVER ${w} ${l}`);
+    await t.close();
+  }
+  if (rows.length) console.log('  COVER TABLE (JSON): ' + JSON.stringify(rows.map(r => ({ w: r.w, l: r.l, n: r.n, roadOld: r.roadOld, roadNew: r.roadNew, solidNew: r.solidNew, carOld: r.carOld, carNew: r.carNew, solidCarNew: r.solidCarNew, firstOld: r.firstOld, box: r.box }))));
 }
 
 if (want('seen')) {
@@ -2166,8 +2239,8 @@ if (want('p5')) {
       return { f, want: [L - c.left, T - c.top, R - c.left, B - c.top], pxW: i.pxW, pxH: i.pxH, w: i.w };
     });
     const k = box.pxW / box.w, near = (a, b) => Math.abs(a - b) < 1.5;
-    ok(box.f.box.every((v, i) => near(v, box.want[i])) && near(box.f.rect[0], (box.want[0] - 6) * k) && near(box.f.rect[3], box.pxH - (box.want[1] - 6) * k) && box.f.floor === 0.2,
-      `UNDER THE SCORE ${w} × ${h} ${l}: the fade's box = the score's block (${box.f.box.map(Math.round).join(' · ')} CSS px → the picture's ${box.f.rect.map(Math.round).join(' · ')})`);
+    ok(box.f.box.every((v, i) => near(v, box.want[i])) && near(box.f.rect[0], (box.want[0] - 6) * k) && near(box.f.rect[3], box.pxH - (box.want[1] - 6) * k) && box.f.floor === 1,
+      `UNDER THE SCORE ${w} × ${h} ${l}: the box = the score's block — the cars never thin under it now (floor 1 — THE SCORE OUT OF THE WAY: the score fades instead) (${box.f.box.map(Math.round).join(' · ')} CSS px → the picture's ${box.f.rect.map(Math.round).join(' · ')})`);
     // a car under the block: the course's cars projected (the ghost slot 0's eyes — never drawn in the lab) until one sits inside the box
     const caught = await t.p.evaluate(async () => {
       const s = window.__sw, M = await import('/js/games/sideways/traffic.js'), C = s.R.course, f = s.view.hudFade().box, out = [0, 0, 0], P = {};
@@ -2189,7 +2262,7 @@ if (want('p5')) {
     // a size change measures again (the bake on a resize)
     if (w === 390 && l === 'night') {
       await t.p.setViewport({ width: 402, height: 874, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-      ok(await waitFor(t.p, `(() => { const f = window.__sw.view.hudFade(); return Math.abs(f.box[2] - (402 - 13)) < 3; })()`, 8000), 'UNDER THE SCORE: a resize (390 → 402) moves the box with the score (P6: its right edge in the corner)');
+      ok(await waitFor(t.p, `(() => { const f = window.__sw.view.hudFade(); return Math.abs(f.box[2] - (402 - 56)) < 3; })()`, 8000), 'UNDER THE SCORE: a resize (390 → 402) moves the box with the score (its right edge beside the music button)');
     }
     noErrors(t, `UNDER THE SCORE ${w} ${l}`);
     await t.close();
