@@ -73,8 +73,8 @@
 .br-fade.is-top { top: -1px; height: 1.2%; background: linear-gradient(180deg, #000, rgba(0, 0, 0, 0)); }      /* (P3c: only the air over THE CARVED EYE — the open lids begin 33 px down the master) */
 .br-fade.is-bot { bottom: -1px; background: linear-gradient(0deg, #000, rgba(0, 0, 0, 0)); }
 .br-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
-/* THE TUNE BUTTON: small, square-cornered, in the TOP-RIGHT corner — the top 10 % of the screen never holds the machine (THE FIT), so it
-   is never beside a key (no panel opened by a slip mid-run; P1's flip sat by the keys and touched a collar at 375 x 667). It LOOKS
+/* THE TUNE BUTTON: small, square-cornered, in the TOP-RIGHT corner — the top 10 % of the screen never holds the machine's BODY (THE FIT;
+   P3c: the wall + the carved eye's box are there, the eye itself clear of the corners), so it is never beside a key (no panel opened by a slip mid-run; P1's flip sat by the keys and touched a collar at 375 x 667). It LOOKS
    30 px tall; its tap area is 44 (the ::after reaches 7 px past it, above and below) */
 .br-tune { position: absolute; z-index: 3; right: calc(8px + env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px));
   min-width: 64px; height: 30px; padding: 0 10px; box-sizing: border-box; border: 1px solid rgba(127, 224, 168, 0.6); border-radius: 3px;
@@ -98,7 +98,7 @@
    height); the terminal's green, square corners (NO PILLS, never gold), its tap area 44 px and more · a small PLAYTEST mark in the top-left
    corner always (a screenshot is never mistaken for the real daily) · the CLOSED screen (the flag off: nothing of the game loads) */
 .br-replay { position: absolute; left: 18%; width: 64%; margin: 0; padding: 0 4px; box-sizing: border-box; border: 1px solid rgba(127, 224, 168, 0.75); border-radius: 2px;
-  background: rgba(2, 12, 6, 0.92); color: #c4ffd9; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-align: center; white-space: nowrap; overflow: hidden;
+  background: rgba(2, 12, 6, 0.92); color: #c4ffd9; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-align: center; white-space: nowrap;
   pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
 .br-replay::after { content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 48px; margin-top: -24px; }
 .br-replay[hidden] { display: none; }

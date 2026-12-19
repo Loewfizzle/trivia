@@ -276,7 +276,8 @@ try {
     const saved = await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-done')));
     ok(saved && saved.end === 'wrong' && !('taps' in saved), 'the locked screen\'s whole source = the saved result (no taps in it)');
     const box = await t.p.evaluate(() => { const k = [...document.querySelectorAll('.br-sink')].map(e => e.getBoundingClientRect()), z = getComputedStyle(document.querySelector('.br-zoom')).transform; return { keyBottom: Math.max(...k.map(r => r.bottom)), slot: !!document.querySelector('.br-slot'), still: z === 'none' || z === 'matrix(1, 0, 0, 1, 0, 0)', dock: window.__breachLab.dock() }; });
-    ok(!box.slot && box.still && Math.abs(box.dock.top - 6 - box.keyBottom) < 2 && box.dock.h > 12, `NO BUTTON BAND (P3c): no slot, the machine stays where the game had it; P4's hook = the ${box.dock.h.toFixed(0)} px under the keys (from ${box.dock.top.toFixed(0)})`);
+    const fl = fitOf(390, 844, F), collars = fl.top + Math.max(...F.keys.map(k => k.y + k.h)) * fl.k;      // (the hook starts 6 px under the keys' COLLARS — the sinks are their glass, a little higher)
+    ok(!box.slot && box.still && Math.abs(box.dock.top - 6 - collars) < 1 && box.dock.top > box.keyBottom && box.dock.h > 12, `NO BUTTON BAND (P3c): no slot, the machine stays where the game had it; P4's hook = the ${box.dock.h.toFixed(0)} px under the keys (from ${box.dock.top.toFixed(0)})`);
     await shot(t, 'end-01-locked-loss-390');
     const L = fitOf(390, 844, F), lk = i => [L.left + (F.keys[i].x + F.keys[i].w / 2) * L.k, L.top + (F.keys[i].y + F.keys[i].h / 2) * L.k];
     await tapAt(t, ...lk(4)); s = await st(t); ok(s.model.flick === true && s.shown === -1, 'a DEAD key: a tap only flickers LOCKED on the glass (no light, no sound, no run)');
@@ -353,8 +354,10 @@ try {
       ok(!calm.r.between && calm.go === 0 && !calm.glitch && calm.dimAnim === 'none' && calm.fall === 'none' && !calm.sparkOn && calm.tear === 0 && (want.cables ? calm.cabAnim === 'br-rm-pulse' : calm.cabAnim === 'none'), `LAYER ${layer}, THE CODE PLAYS: no spark, no flicker, no glitch, no falling dust — the cables ${calm.cabAnim === 'none' ? 'dark' : 'only pulse'}${want.dim ? `, the shade steady at ${calm.dim.toFixed(2)}` : ''}`);
       if (want.dim) ok(calm.dim > 0.25 && calm.dim < 0.5, `LAYER ${layer}: the brown-out STAYS in play (a steady ${calm.dim.toFixed(2)} — never a flash)`);
       await sleep(900);
-      const lit = await t.p.evaluate(() => ({ signs: [...document.querySelectorAll('.br-rm-sign')].map(e => [e.dataset.id, Number(getComputedStyle(e).opacity)]), eye: [...document.querySelectorAll('.br-rm-eye')].map(e => Number(getComputedStyle(e).opacity)) }));
-      ok(lit.signs.every(([id, o]) => (signs.split(' ').includes(id) ? o > 0.98 : o < 0.02)), `LAYER ${layer}: the lit signs are ON (${lit.signs.filter(v => v[1] > 0.98).length} of 7), the rest dark`);
+      // (P3c: the lit signs glow as THE PLASMA — the rendered green pictures are its mask, hidden under it while it runs; without WebGL they show)
+      const lit = await t.p.evaluate(() => ({ signs: [...document.querySelectorAll('.br-rm-sign')].map(e => [e.dataset.id, e.classList.contains('is-on'), Number(getComputedStyle(e).opacity)]), plasma: document.querySelector('.br-rm').classList.contains('is-plasma'), on: window.__breachLab.plasma().on, eye: [...document.querySelectorAll('.br-rm-eye')].map(e => Number(getComputedStyle(e).opacity)) }));
+      const groupsLit = want.signs;
+      ok(lit.signs.every(([id, on, o]) => on === signs.split(' ').includes(id) && (lit.plasma ? o < 0.02 : on ? o > 0.98 : o < 0.02)) && (!lit.plasma || lit.on.every((v, g) => (g < groupsLit ? v > 0.9 : v < 0.02))), `LAYER ${layer}: the lit signs are ON (${lit.signs.filter(v => v[1]).length} of 7${lit.plasma ? ` — as THE PLASMA, its pairs ${lit.on.map(v => v.toFixed(2)).join(' ')}` : ''}), the rest dark`);
       if (want.eye) { await sleep(EYE_STEP * 5); ok((await css('.br-rm-eye', 'opacity', true)).every(v => Number(v) > 0.98), 'THE CARVED EYE IS OPEN: all five frames on'); }
       else ok(lit.eye.every(o => o < 0.02), `LAYER ${layer}: the eye is shut`);
       await until(t, "window.__breachLab.state().phase === 'input'", 12000);
@@ -593,15 +596,16 @@ try {
   }
 
   if (ONLY === 'video') {
-    // ---- THE RECORDINGS (for the owner — never a check), silent (a screencast carries no sound), P3b: a run THROUGH THE ROOM's STAGES by
+    // ---- THE RECORDINGS (for the owner — never a check), silent (a screencast carries no sound), P3b (P3c: + THE PLASMA waking pair by pair
+    // + THE RED LAMP breathing — the file named breach-p3c-<w>.webm): a run THROUGH THE ROOM's STAGES by
     // TUNE's LAYER jump — LAYERS 1, 3, 5, 7, 10 (each: its line, its burst, its code playing), then 13 played to 14 (the eye opens), a
     // WRONG key -> the two-stage loss -> THE LOCKED SCREEN. Needs an ffmpeg: FFMPEG=<path>
     for (const [w, h] of (arg('--size') ? [[Number(arg('--size')), { 390: 844, 402: 874, 430: 932 }[arg('--size')]]] : [[390, 844], [402, 874], [430, 932]])) {
-      const t = await open(w, h, `?seed=${SEED}`, 2), code = codeOf(SEED), file = join(OUT || '.', `breach-p3b-${w}.webm`);
+      const t = await open(w, h, `?seed=${SEED}`, 2), code = codeOf(SEED), file = join(OUT || '.', `breach-p3c-${w}.webm`);
       const keyMid = i => { const f = fitOf(w, h, F), k = F.keys[i]; return [f.left + (k.x + k.w / 2) * f.k, f.top + (k.y + k.h / 2) * f.k]; };
       const rec = await t.p.screencast({ path: file, ffmpegPath: process.env.FFMPEG || 'ffmpeg', fps: 30 });
       await sleep(900);
-      for (const layer of [1, 3, 5, 7, 10]) { await t.p.evaluate(n => window.__breachLab.jump(n), layer); await until(t, "window.__breachLab.state().phase === 'input'", 20000); await sleep(500); }
+      for (const layer of [1, 3, 4, 6, 8, 10]) { await t.p.evaluate(n => window.__breachLab.jump(n), layer); await until(t, "window.__breachLab.state().phase === 'input'", 20000); await sleep(500); }
       await t.p.evaluate(() => window.__breachLab.jump(13)); await until(t, "window.__breachLab.state().phase === 'input'", 20000); await sleep(350);
       for (let i = 0; i < lengthOf(12); i++) { await finger(t, 1, ...keyMid(code[i])); await sleep(110); await finger(t, 1); await sleep(190); }
       await until(t, "window.__breachLab.state().round === 13 && window.__breachLab.state().phase === 'input'", 20000); await sleep(400);

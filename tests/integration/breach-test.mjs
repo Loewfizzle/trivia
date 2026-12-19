@@ -102,6 +102,8 @@ try {
       const btn = await t.p.evaluate(() => { const e = document.querySelector('.br-replay'), q = e.getBoundingClientRect(), g = document.querySelector('.br-tube').getBoundingClientRect(); return { shown: !e.hidden, l: q.left, t: q.top, w: q.width, h: q.height, gl: g.left, gt: g.top, gw: g.width, gh: g.height, text: e.textContent }; });
       ok(btn.shown && btn.text === 'PLAY AGAIN' && btn.t >= btn.gt + btn.gh * TEST_BUTTON.y - 1 && btn.t + btn.h <= btn.gt + btn.gh + 1 && btn.l >= btn.gl && btn.l + btn.w <= btn.gl + btn.gw, `PLAY AGAIN on the glass, under the result (${btn.w.toFixed(0)} × ${btn.h.toFixed(0)} px)`);
       await shot(t, 'loss-2-result-390');
+      const hit = await t.p.evaluate(() => { const e = document.querySelector('.br-replay'), q = e.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2; return [-21, -12, 0, 12, 21].map(d => document.elementFromPoint(cx, cy + d) === e); });
+      ok(hit.every(Boolean), `PLAY AGAIN's tap area reaches ±21 px round its middle (44 px and more — ${hit.join(' ')})`);
       // the keys are dead on the result: nothing lights, nothing runs
       await tapKey(t, 4); await sleep(200); s = await st(t);
       ok(s.mode === 'locked' && s.shown === -1 && s.model.kind === 'test', 'the keys are dead on the result (only PLAY AGAIN answers)');

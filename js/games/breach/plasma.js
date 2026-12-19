@@ -37,7 +37,11 @@ const BLUR = 10;              // the bloom's radius, in mask texels (≈ 18 mast
 const RES = 0.62;             // the canvas's px a DEVICE px (capped at 2x): the glow at reduced resolution — `quality('low')` halves it
 
 const VERT = 'attribute vec2 p; varying vec2 v; void main() { v = p * 0.5 + 0.5; v.y = 1.0 - v.y; gl_Position = vec4(p, 0.0, 1.0); }';
-const FRAG = `precision mediump float;
+const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 varying vec2 v;
 uniform sampler2D uCore, uBloom;
 uniform vec4 uOn;
@@ -60,7 +64,7 @@ void main() {
   float hot = smoothstep(0.5, 1.0, core);
   vec3 rgb = (mix(c, vec3(1.0, 0.96, 0.9), hot * 0.2) * core + cb * bloom * 0.5 * (1.0 - core)) * uGain;
   rgb = min(rgb, vec3(1.0));
-  gl_FragColor = vec4(rgb, min(1.0, max(rgb.r, max(rgb.g, rgb.b)) * 0.55));
+  gl_FragColor = vec4(rgb, max(rgb.r, max(rgb.g, rgb.b)));      // (valid PREMULTIPLIED output: alpha >= every channel)
 }`;
 
 /** the union of the signs' boxes (master px) + room for the bloom, inside the master */
@@ -206,8 +210,8 @@ export function createPlasma(F, { calm = () => false, onLost = () => {} } = {}) 
     now_.speed = ease(now_.speed, still ? 0 : targetSpeed(), dt, EASE.speed);
     now_.t += dt / 1000 * (now_.speed + sg * SURGE.speed);           // (integrated: a new speed never jumps the colours)
     const gain = Math.min(1.5, now_.gain * now_.dim + sg * SURGE.gain), lit = now_.on.some(v => v > 0.002) && gain > 0.002;
-    const key = lit ? '' : 'dark';
-    if (!lit && now_.drawn === key) return false;                  // (dark and already cleared: no draw at all)
+    const key = !lit ? 'dark' : still ? `still ${now_.on.map(v => v.toFixed(3)).join(' ')} ${gain.toFixed(3)}` : '';
+    if (key && now_.drawn === key) return false;                   // (dark and cleared, or still and unchanged — reduced motion: no draw at all)
     now_.drawn = key;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);

@@ -79,7 +79,7 @@ test('ONE KEY LIT AT A TIME (the owner\'s half-lit keys, fixed at the cause): a 
   assert.match(lab, /const next = tap\(s, k, t\); push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/, 'the key lights + sinks + sounds in the touch\'s own handler');
   assert.match(lab, /Promise\.all\(\[off, empty, \.\.\.lit, \.\.\.room\.images\]\.map\(loaded\)\)/, 'PRELOADED: the master, the empty plate, all six light layers + (P3b) every picture of the room decoded before the stage answers');
   assert.match(lab, /document\.addEventListener\('visibilitychange'/); assert.match(lab, /addEventListener\('pagehide', gone\)/, 'a hidden page + a reload = a leave');
-  assert.match(lab, /store\(sessionStorage, RUN_KEY, run\)/, 'ONE RETURN: the run (seed + events) kept in sessionStorage');
+  assert.match(lab, /store\(SESSION, RUN_KEY, run\)/, 'ONE RETURN: the run (seed + events) kept in sessionStorage');
 });
 
 test('THE STATUS LINES: the owner\'s five groups on 15 layers (1–3 · 4–6 · 7–9 · 10–12 · 13–15); one line a layer, TYPED between rounds only, never twice in a run; glitched letters only deep', () => {

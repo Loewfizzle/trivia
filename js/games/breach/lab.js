@@ -59,6 +59,8 @@ const FLICK_MS = 650;                                 // a dead key's LOCKED fli
 const TEST = document.documentElement.dataset.page === 'test';      // THE PLAYTEST page (P3c)
 /** this phone's lasting storage: the lab's — the playtest keeps NOTHING (null: every read is nothing, every write is dropped) */
 const LOCAL = TEST ? null : (() => { try { return window.localStorage; } catch { return null; } })();
+/** this tab's storage (THE ONE RETURN's run) — guarded the same way: site data blocked = the game still plays, with no return */
+const SESSION = (() => { try { return window.sessionStorage; } catch { return null; } })();
 const RUN_KEY = TEST ? 'breach-test-run' : 'breach-lab-run', CFG_KEY = 'breach-lab-cfg', LOG_KEY = 'breach-lab-log', MUTE_KEY = 'breach-lab-mute', DONE_KEY = 'breach-lab-done', FILE_KEY = 'breach-lab-file';
 const q = new URLSearchParams(location.search), KEYS_ONLY = q.has('keys'), FIXED = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
 
@@ -192,10 +194,10 @@ function fresh() {
   clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
   cfg = safeCfg(over); mode = 'run'; saved = null; practice = false; photo = null; photoFor = ''; token++; win.hide(); frameView('none'); again.hidden = true; gcopy.hidden = true; playBtn.hidden = true;
   run = { seed: freshSeed(), over, ev: [] }; s = newRun(run.seed, cfg); lines = linesFor(run.seed, roundsOf(cfg)); logged = false; typed = null; endShownAt = 0; winAt = 0;
-  dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(sessionStorage, RUN_KEY); drop(LOCAL, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
+  dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(SESSION, RUN_KEY); drop(LOCAL, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
 }
 function push(ev, now = false) { if (practice) return; run.ev.push(ev); if (now) save(); else setTimeout(save, 0); }
-const save = () => { if (!practice) store(sessionStorage, RUN_KEY, run); };
+const save = () => { if (!practice) store(SESSION, RUN_KEY, run); };
 const isLive = x => x.phase === 'line' || x.phase === 'play' || x.phase === 'input' || x.phase === 'clear';
 const isOver = x => x.phase === 'locked' || x.phase === 'granted';
 // a run kept from before a reload: replayed; a reload is a LEAVE (the pagehide wrote it — or, if the page died, it is written now). A
@@ -203,7 +205,7 @@ const isOver = x => x.phase === 'locked' || x.phase === 'granted';
 function restore() {
   const done = store(LOCAL, DONE_KEY);
   if (done && done.end) { fresh(); store(LOCAL, DONE_KEY, done); saved = done; mode = 'locked'; return true; }
-  const r = store(sessionStorage, RUN_KEY);
+  const r = store(SESSION, RUN_KEY);
   if (!r || !Number.isInteger(r.seed) || !Array.isArray(r.ev) || !r.ev.length) return false;
   try {
     // (the run's own numbers — TUNE's kept ones stay for the NEXT code)
@@ -292,7 +294,7 @@ function enterLocked() {
   if (!r || !r.end) return;
   saved = r; mode = 'locked'; frameView('locked'); again.hidden = TEST; playBtn.hidden = !TEST; dark();
   // (the room of THE LOCKED SCREEN is the saved result's too: a loss = quiet, the power down; a win = the whole room lit, the eye open)
-  if (r.end === 'granted') { room.set(r.layer); room.full(); } else room.rest();
+  if (r.end === 'granted') { if (!room.state().full) room.set(r.layer); room.full(); } else room.rest();      // (already full — the win just played: no re-set, so nothing of the room or the plasma steps)
   placeCopy(); gcopy.hidden = r.end !== 'granted' || !r.file || !copyLine;
   if (r.end === 'granted' && r.file && photoFor !== r.file.img) {
     photoFor = r.file.img; photo = win.fileImg() === r.file.img ? win.greenOf() : null;   // (never another file's picture)
@@ -506,6 +508,7 @@ tones.setMuted(!!store(LOCAL, MUTE_KEY));
 const loaded = img => (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; }))
   .catch(() => new Promise((ok, no) => { if (img.complete) (img.naturalWidth ? ok : no)(); else { img.onload = ok; img.onerror = no; } }));
 app.append(stage);
+layout();                                             // (again, in the document: the safe-area probe can only be read once it is attached)
 if (!restore()) fresh();
 if (!KEYS_ONLY) sfx.preload();                        // the sound set: fetched + decoded off the live context (polish: never waited for)
 /** THE WARM-UP: a decoded <img> is still decoded AGAIN by the compositor the first time its layer is drawn (Chrome's raster) — so,

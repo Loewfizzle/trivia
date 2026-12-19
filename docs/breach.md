@@ -256,7 +256,7 @@ ONE state, rendered ONLY from a SAVED result — `{ end, layer, points, at, file
 before it is drawn; P4: the server's) — never from the live run, so a refresh, a rejoin or another device shows the same screen.
 - **THE LOSS — three tiers only** (P3b): `LOCKED OUT` (medium) · `LAYER NN · NN POINTS` (one smaller line) · **THE COUNTDOWN, the
   biggest thing on the glass** under a tiny `NEXT BREACH` (`screen.js#countLayout`: eight characters across 88 % of the glass — 31–35 css
-  px tall digits at 390 / 402 / 430). It is always `HH:MM:SS` with the days counted as hours (`days.js#countdownClock`: BREACH's days are
+  px tall digits at 390 / 402 / 430 full screen, 25–28 in Safari with its bars — P3c's fit). It is always `HH:MM:SS` with the days counted as hours (`days.js#countdownClock`: BREACH's days are
   never more than 48 h apart — `47:12:33`, never a `2D` that would shrink the clock). Past the daily reset: the two lines alone.
 - **THE WIN** (P3b): the picture ACROSS the glass (its middle band, cut to the tube's own rounded shape — about half the glass; the whole
   picture is one tap away), ONE line under it — the coordinates (a tap copies them: COPIED in the line's place) — `FILE n / 6` on a dark
@@ -343,12 +343,12 @@ groove's core, a soft bloom on the metal round it.
   The green signs hide under it (`.br-rm.is-plasma`); no WebGL / a lost context = the green signs back (polish, never a dependency).
 - **THE FIELD**: one quad in WebGL, one draw a frame from the page's ONE loop (`frame(now, play)`), at REDUCED resolution (`RES` 0.62 px a
   device px, capped at 2x; THE QUALITY STEP halves it). Time runs at the eased speed (integrated: a new stage never jumps the colours).
-- **THE STAGES** (the room's): off at LAYER 01–02 · a pair waking a layer from 03 (a 0.75 s fade, as the signs) · brighter + faster at
+- **THE STAGES** (the room's): off at LAYER 01–02 · a pair waking a layer from 03 (an eased rise — most of the way in ~1.5 s, an exponential with a 0.75 s time constant) · brighter + faster at
   7 · 10 · 13 (`STAGE_GAIN` 0.5 → 0.7, `STAGE_SPEED`) · THE SURGE when the carved eye opens (+ brightness + speed, a swell over 0.45 s then
   gone — always 150 ms BEFORE the code plays: `surgeLen` from the time the room gives, 2.5 s in the breath, 1.8 s with the line) · a loss:
   off with the power · ACCESS GRANTED: `FULL_GAIN` 0.85.
-- **FAIR — THE KEYS STAY THE ONLY CUES**: a slow flow on its own clock (never a pulse with the code); DIMMED × 0.7 while the code plays (a
-  0.35 s fade). **A LIT KEY IS ALWAYS THE BRIGHTEST** — measured at 390 pt by VALUE (the brightest channel — luminance undersells a purple
+- **FAIR — THE KEYS STAY THE ONLY CUES**: a slow flow on its own clock (never a pulse with the code); DIMMED × 0.7 while the code plays (an
+  eased fade, most of the way in ~0.7 s). **A LIT KEY IS ALWAYS THE BRIGHTEST** — measured at 390 pt by VALUE (the brightest channel — luminance undersells a purple
   blaze): in the playback every sign's p95 ≤ 0.62 against the lit key's 0.86; with a key pressed at the deepest stage the cores stay at the
   pressed key's level — a groove's core peaks at the stage's gain (the bloom fills ROUND the core, never stacks on it).
 - **60 fps** (the PERF check, LAYER 14 → 15, 390 × 844 @3x, the CPU slowed 4 ×): p95 16.7 ms, Layout 0, image decodes 0, full quality —
@@ -366,7 +366,7 @@ CALLS, in THE PAGES LOAD list.
   second = LOCKED OUT), which also brings an ended run's result back after a refresh, until PLAY AGAIN.
 - **A LOSS**: the same ACCESS DENIED flash (three times), then THE RESULT on the glass (`screen.js#testLayout`): `PLAYTEST` small, `LAYER NN`
   + `NN POINTS` as big as they read (red) — and **PLAY AGAIN** under them (`TEST_BUTTON`: the terminal's green, square corners, a 48 px tap
-  area — never a pill, never gold). The keys are dead there. PLAY AGAIN = a new run at once.
+  area — never a pill, never gold). The keys are dead there. PLAY AGAIN = back to the terminal at once (a fresh code; a touch starts it).
 - **A FULL CRACK**: ACCESS GRANTED (1.9 s) → `ACCESS GRANTED` · `100 POINTS` · `A FILE WOULD UNLOCK HERE` (green) + PLAY AGAIN — it NEVER
   asks for, loads or shows a file (no picture, no coordinates: `fileFor` is never called; the checks watch the requests).
 - **THE ONE FLAG** (`playtest.js#PLAYTEST_OPEN`): `false` = a plain `CLOSED` screen, nothing of the game fetched. **P4 flips it to `false` at

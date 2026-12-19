@@ -71,7 +71,9 @@ test('THE PLASMA — FAIR + 60 fps as source: a flow on its own clock (integrate
   assert.match(p, /now_\.t \+= dt \/ 1000 \* \(now_\.speed \+ sg \* SURGE\.speed\);/, 'time runs at the eased speed (integrated: a faster stage never jumps the colours)');
   assert.match(p, /now_\.dim = ease\(now_\.dim, play \? PLAY_DIM : 1, dt, EASE\.dim\);/, 'the playback\'s dim is a fade, not a step');
   assert.match(p, /const RES = 0\.62;/); assert.match(p, /const r = Math\.min\(2, dpr\) \* RES \* \(lowQ \? 0\.5 : 1\)/, 'THE GLOW AT REDUCED RESOLUTION (capped at 2x; a weak phone halves it)');
-  assert.match(p, /if \(!lit && now_\.drawn === key\) return false;/, 'dark (LAYER 01–02, a loss): no draw at all');
+  assert.match(p, /if \(key && now_\.drawn === key\) return false;/, 'dark (LAYER 01–02, a loss) or still + unchanged (reduced motion): no draw at all');
+  assert.match(p, /gl_FragColor = vec4\(rgb, max\(rgb\.r, max\(rgb\.g, rgb\.b\)\)\);/, 'valid premultiplied output (alpha >= every channel)');
+  assert.match(p, /#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;/, 'the flow\'s clock in highp where the phone has it (mediump = 16 bits on an iPhone: a long session would judder)');
   assert.match(p, /gl\.uniform1f\(U\.uT, still \? 7\.3 : now_\.t\)/, 'reduced motion: one still colour gradient (no flow)');
   assert.match(p, /const sg = still \? 0 : surgeAt/, 'reduced motion: no surge');
   assert.match(lab, /room\.el\.classList\.toggle\('is-plasma', plasma\.build\(room\.signImages, SIGN_GROUPS, KEEP_OUT\)\);\n\s*stage\.classList\.add\('is-warm'\); plasma\.warm\(\);/, 'the masks + the GPU program before the warm-up — and one unseen draw in it');
@@ -147,5 +149,6 @@ test('THE PLAYTEST RESULT on the glass reads in a screenshot at every phone (375
   const sheet = css();
   assert.match(sheet, /\.br-replay::after \{ content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 48px; margin-top: -24px; \}/, 'its tap area 48 px tall');
   assert.match(sheet, /\.br-replay \{[^}]*white-space: nowrap;/, 'one line at every phone');
+  assert.doesNotMatch(sheet.match(/\.br-replay \{[^}]*\}/)[0], /overflow: hidden/, 'nothing clips its 48 px tap area (the review: overflow hidden cut it to the button)');
   assert.doesNotMatch(sheet.match(/\.br-replay \{[^}]*\}/)[0] + sheet.match(/\.br-mark \{[^}]*\}/)[0], /gold|#f[0-9a-f]c[0-9a-f]{3}|#ffd700/i, 'never gold');
 });
