@@ -1,16 +1,24 @@
-# BREACH — the game's doc (P2: PLAYABLE on /breach-lab — not a daily yet)
+# BREACH — the game's doc (P3: THE ENDINGS + THE SOUND on /breach-lab — not a daily yet)
 
-BREACH is a Simon-style memory DAILY on a bizarre terminal in a weird underground room (the owner's decisions: `docs/games/plan.md`
-"BREACH — P1 THE TERMINAL PICTURE" + "BREACH — P2 PLAYABLE"). **P1 built the PICTURE** — eight stills of the machine + the open lab page
-`/breach-lab`. **P2 made the lab PLAY**: THE ENGINE (pure, deterministic, replayable — P4's server will judge runs with it), the live
-screen, the tones, THE TUNING PANEL + THE RUN LOG. No server, no daily row, no cartridge yet (P3: the room waking, the real endings, the
-sound pack · P4: THE DAILY). NIGHT ONLY, one look (it ignores the day / night setting, like THE BOUNCER).
+BREACH is a Simon-style memory DAILY on a bizarre terminal in a weird underground room — **THE DAILY ONLY** (Sun · Tue · Thu · Sat, paired
+with HIGH RISE; the owner, Dec 18 8:50 pm: no free play, no endless mode, no single-player entry in the game list). The owner's decisions:
+`docs/games/plan.md` "BREACH — P1 THE TERMINAL PICTURE" + "BREACH — P2 PLAYABLE" + "BREACH — P3 THE ENDINGS + THE SOUND". **P1 built the
+PICTURE** — eight stills of the machine + the open lab page `/breach-lab`. **P2 made the lab PLAY**: THE ENGINE (pure, deterministic,
+replayable — P4's server will judge runs with it), the live screen, the tones, THE TUNING PANEL + THE RUN LOG. **P3 made THE ENDINGS + THE
+SOUND**: the owner's new length (LAYER 15, 150 taps), THE GRACE, the between-rounds order (the status line types with K1), the wrong key
+red + the shake, THE LOSS + THE LOCKED SCREEN + the countdown, THE WIN (the file, full screen), the key tones option B, K1, the ElevenLabs
+set in one mix. No server, no daily row, no cartridge yet (**P3b**: the room waking up by layer, the carved eye opening, the picture
+polish · **P4**: THE DAILY — the server judge, the ticket that opens THE LOCKED SCREEN, the files served from the server). NIGHT ONLY, one
+look (it ignores the day / night setting, like THE BOUNCER).
 
-**THE PUBLIC REPO RULE:** what a win shows (the design document's section 3B) is never written in this repo — not in a doc, a test, a
-fixture or a comment (`tests/breach-lab.test.mjs` looks for coordinates in every BREACH file). The design document itself lives outside
-the repo, with the owner (`Downloads\grok\breach\BREACH-DESIGN.md`).
+**THE PUBLIC REPO RULE:** WHERE a win's file is — the places, their names, their real coordinates, the photos' scene ids — is never
+written in this repo: not in a doc, a test, a fixture, a comment, a file name or a picture's metadata (`tests/breach-lab.test.mjs` looks
+for coordinates — only the all-zero stand-in passes — in every BREACH file, reads every photo's WebP chunks, and, where the list exists,
+looks for the places' words: the list lives OUTSIDE the repo with the owner's delivery (`Downloads\grok\breach\place-words.txt` or
+`BREACH_PLACE_WORDS`) — even hashed, a list of words in a public repo names them (the P3 reviewer); the cloud has no list). The six photos ship with NEUTRAL names (`file-1.webp` …); P4 serves the
+coordinates from the server. The design document lives outside the repo, with the owner (`Downloads\grok\breach\BREACH-DESIGN.md`).
 
-Every pass: `docs/games/passes/breach-p1.md` (P1) · `docs/games/passes/breach-p2.md` (P2).
+Every pass: `docs/games/passes/breach-p1.md` (P1) · `docs/games/passes/breach-p2.md` (P2) · `docs/games/passes/breach-p3.md` (P3).
 
 ## THE LOOK (the owner's approved mock-up, FINISHED — not redesigned)
 The reference is the owner's mock-up (`Downloads\grok\breach\BREACH-mockup-2.png`, shipped as `assets/breach/mock.webp` for the lab's
@@ -116,16 +124,21 @@ account, no trial, nothing paid.
 ## THE FILES
 ```
 breach-lab.html  css/breach-lab.css                      the lab page + its sheet (prefix br-; it loads nothing else)
-js/games/breach/engine.js                                THE ENGINE (PURE: the code, the run's state machine, the clock, the return, the score + points)
-js/games/breach/status.js  font.js  screen.js            THE STATUS LINES (pure) · the 5 × 7 dot font · THE SCREEN (the tube's canvas)
-js/games/breach/tones.js                                 THE TONES (Web Audio, made in code)
-js/games/breach/lab.js  panel.js                         the lab page (the frames, ONE KEY LIT AT A TIME, the loop, the touch, the return) · THE TUNING PANEL + THE RUN LOG
+js/games/breach/engine.js                                THE ENGINE (PURE: the code, the run's state machine, the clock, THE GRACE, the return, the score + points)
+js/games/breach/status.js  font.js  screen.js            THE STATUS LINES + THE TYPING (pure) · the 5 × 7 dot font (+ ° " + the six symbols) · THE SCREEN (the tube's canvas)
+js/games/breach/tones.js                                 THE TONES + K1 (Web Audio, made in code; pure PATCHES + the one live context)
+js/games/breach/sfx.js  sfx-set.js                       THE SOUND SET's player (the beds, the moments) · its manifest (GENERATED by scripts/build-breach-sounds.py)
+js/games/breach/win.js  files.js                         THE FILE (the win, full screen) · THE FILE's ONE function (P4 points it at the server)
+js/games/breach/days.js  credits.js                      THE NEXT BREACH (the countdown — js/core/week.js's day line) · the credits a licence asks to be shown
+js/games/breach/lab.js  panel.js                         the lab page (the frames, ONE KEY LIT AT A TIME, the loop, the touch, the endings, THE LOCKED SCREEN) · THE TUNING PANEL + THE RUN LOG
 js/games/breach/fit.js  frames.js                        THE FIT (pure) · the frames' manifest (GENERATED by br_pack.py)
 assets/breach/off.webp  lit-0…5.webp  empty.webp          the master (all dark) · a light layer a key · the empty monitor plate (the screen is drawn on it)
+assets/breach/file-1…6.webp  sound/*.mp3                  THE FILES (the win's six photos — neutral, no metadata) · THE SOUND SET (ten mono MP3s)
 scripts/breach-render/                                   THE RENDER RIG (above)
+scripts/build-breach-files.py  build-breach-sounds.py    the photos (web-sized, file 3 cropped tight) · the sound set (levelled into ONE MIX, the phone check)
 scripts/breach-sim.mjs                                   THE BOT SIM: whole runs, each replayed to the same end
-tests/breach-engine.test.mjs  tests/breach-lab.test.mjs  the engine · the lab as source (+ the frames, THE FIT, the sheet, the rig's numbers, THE PUBLIC REPO RULE)
-tests/integration/breach-lab.mjs                         the lab in a real browser (FAST · GAME · PERF · SIZES)
+tests/breach-engine.test.mjs  breach-lab.test.mjs  breach-sound.test.mjs   the engine · the lab as source (+ THE PUBLIC REPO RULE) · the sound set + THE MIX
+tests/integration/breach-lab.mjs  breach-sound.mjs       the lab in a real browser (FAST · GAME · ENDINGS · PERF · SIZES · SHOTS · VIDEO) · the tones + K1 rendered offline vs the owner's clips
 ```
 - `off.webp` is the WHOLE master (2080 × 2816). A `lit-N.webp` is only the part of the frame key N's light changes (its box in
   `frames.js`), with an alpha that fades out at its edge: the page lays it over the master. **A light layer also holds its neighbours'
@@ -133,106 +146,177 @@ tests/integration/breach-lab.mjs                         the lab in a real brows
   `empty.webp` is the same for the monitor with no text: the plate THE SCREEN is drawn over.
 - `frames.js#FRAMES.keys` = each key's tap rectangle (its collar's outer edge as the camera sees it), in the master's pixels.
 
-## THE RULES + THE ONE CONFIG (`engine.js#CONFIG` — the owner's numbers, docs/games/plan.md "BREACH — P2 PLAYABLE")
+## THE RULES + THE ONE CONFIG (`engine.js#CONFIG` — the owner's numbers, docs/games/plan.md "BREACH — P3 THE ENDINGS + THE SOUND")
 | | the number | |
 | --- | --- | --- |
-| the code | `start` 3 → `max` 22 symbols | LAYER 01 = 3 … LAYER 20 = 22; 3 + 4 + … + 22 = **250 taps** · the same symbol twice in a row, never 3 (`maxRepeat` 2) |
-| THE TAP CLOCK | `tapMs` 5000 · `warnMs` 3000 | from the playback's end, then from each good tap; a tap AT the deadline counts, 1 ms past = LOCKED OUT; the screen flickers + the line stutters from 3 s |
+| THE LENGTH | `layers` 15 — ONE number | LAYER 01 = 3 symbols … LAYER 15 = 17 (`start` 3; `max` = start + layers − 1, derived); 3 + 4 + … + 17 = **150 taps** · the same symbol twice in a row, never 3 (`maxRepeat` 2). The owner may lower it later: everything follows |
+| THE TAP CLOCK | `tapMs` 5000 · `warnMs` 3000 | from the playback's end, then from each good tap; a tap AT the deadline counts, 1 ms past = LOCKED OUT; the screen flickers amber + the line stutters from 3 s |
+| THE GRACE | `graceMs` 150 | a tap in the last 150 ms of the LAST key's light (never more than that key's own light) = the FIRST answer, judged at the playback's end (P2's lost tap: a fast first tap landed a frame early). -151 ms does nothing, -149 ms counts; a second tap in the same window, before the run is told past the end, is held too |
 | ONE LIFE | — | a wrong key = LOCKED OUT |
-| ONE RETURN | `returns` 1 | a leave (a hidden page, a reload, a call) mid-run once = that round replays from its start (a leave in the breath: the NEXT round); the second = LOCKED OUT |
-| SPEED | `steps` [5, 9, 13, 17] · `speeds` lit / gap ms 460/140 · 380/110 · 310/95 · 255/80 · 215/70 | a round of n symbols plays at the step of n (the real Simon's steps + one more) |
-| the rhythm | `leadMs` 700 · `clearMs` 1100 | the dark before a playback · the breath after a cleared round (the bar slams full) |
+| ONE RETURN | `returns` 1 | a leave (a hidden page, a reload, a call) mid-run once = that round replays from its LINE (a leave in the breath: the NEXT round); the second = LOCKED OUT |
+| SPEED | `steps` [5, 9, 13] · `speeds` lit / gap ms 460/140 · 380/110 · 310/95 · 255/80 | a round of n symbols plays at the step of n (the real Simon's steps; the 17th-signal step is gone — the longest code is 17) |
+| BETWEEN ROUNDS | `clearMs` 700 · `lineMs` 1500 · `leadMs` 300 · `bootMs` 900 | the owner's order: the last good tap → CLEAR (the bar slams full + layer-clear) → LINE (the next status line types with K1, then K1's "verified") → the beat (`leadMs`) → the playback. A run opens with THE BOOT (the tube comes on) before LAYER 01's line. FIXED times — never the line's length: a re-worded line never moves a judged run |
 | THE SCORE | — | the correct taps: every cleared round whole + the best attempt at the round it ended in (a replayed round counts ONCE) |
-| THE POINTS | `points` 10 + 89 × (taps / all)^(3/5) | rounded half up, EXACT (BigInt — no Math.pow: the server must agree to the point); 100 only for the whole code |
-- **THE CODE'S LENGTH IS NEVER SHOWN:** the bar = THIS round's taps only; nothing counts layers left (the lab's TUNING PANEL is the
-  owner's knob, never the player's). (The end's taps + points side by side can be worked back to 250 — OPEN FOR BEN in the P2 log.)
+| THE POINTS | `points` 10 + 89 × (taps / 150)^(3/5) | rounded half up, EXACT (BigInt — no Math.pow: the server must agree to the point); 100 only for the whole code |
+- **THE CODE'S LENGTH IS NEVER SHOWN:** the bar = THIS round's taps only; nothing counts layers left; **the END SCREEN shows LAYER + POINTS
+  only — never the taps** (taps + points together give the length away — the owner, P3). The taps stay in THE RUN LOG (the owner's eyes
+  only; TUNE is never the player's).
 
 ## THE ENGINE (`js/games/breach/engine.js`) — PURE + DETERMINISTIC
 Integers only, no DOM, no clock of its own: every time is PASSED IN (whole ms, one clock). `newRun(seed, cfg)` → `start` · `tap(k, at)` ·
-`leave(at)` · `back(at)` · `advance(now)` (the playback ending → INPUT, the clock running out → LOCKED, the breath → the next round's
-PLAY); phases `idle · play · input · clear · away · locked · granted`. `codeOf(seed)` = mulberry32 (32-bit integer steps) — a symbol that
-would make three in a row is drawn from the other five. `litAt(state, ms)` = the key lit that far into a playback (ONE at a time).
+`leave(at)` · `back(at)` · `advance(now)` (the line typed → PLAY, the playback ending → INPUT, the clock running out → LOCKED, the breath
+→ the next round's LINE); phases `idle · line · play · input · clear · away · locked · granted`. `judgedAt(s, at)` = when a tap is judged
+(-1 = nothing; THE GRACE gives the playback's end) · `graceOf(s)` = the grace span. `codeOf(seed)` = mulberry32 (32-bit integer steps) — a
+symbol that would make three in a row is drawn from the other five. `litAt(state, ms)` = the key lit that far into a playback (ONE at a time).
 **THE REPLAY:** `replay(seed, events)` gives the very same run every time — being told the time more often changes nothing, the past is
-never re-told (an event earlier than the run's latest time is ignored). P4's server judges a run with it.
+never re-told (an event earlier than the run's latest time is ignored — but THE GRACE's held window). P4's server judges a run with it.
 - THE BOT SIM `node scripts/breach-sim.mjs [runs] [--seed=N]`: bots with a memory span near the Human Benchmark sequence test's spread
-  (mean ~10) + a human rhythm, some leaving once / twice / stalling; every run replayed to the same end. With the owner's numbers
-  (3,000 runs): ~1.7 % crack the whole code (the design's "~2 %"), points mean ~50, a perfect run ≈ 4.0 min (under the 5-minute line).
+  (mean ~10) + a human rhythm, some leaving once / twice / stalling; every run replayed to the same end. **P3 (LAYER 15, 3,000 runs): 8.4 %
+  crack the whole code** (P2's 22 symbols: ~1.7 % — reported, not tuned: the owner's call), points mean ~63, a perfect run ≈ 2.8 min
+  (taps 0.26–0.68 s apart; the owner's "~2.5 min").
 
 ## THE SCREEN (`screen.js` + `status.js` + `font.js`)
 The tube's text drawn LIVE on a canvas over the empty plate, inside the glass (`screen.js#SCREEN`, master px): P1's mint green in a
 5 × 7 DOT FONT made in code (no font file), a phosphor glow, scanlines. Redrawn ONLY when what it says changes (never every frame); a
 little flicker always (the canvas's OPACITY, css `br-hum`); THE CLOCK's warning = a hard flicker (`br-warn`) + the status line stutters.
-- `SYSTEM LOCKED / > TOUCH TO BEGIN_` before a run · `BREACHING / LAYER 07` · the bar (this round only; slams full in the breath) · one
-  status line. **YOUR TURN** (P2's review: the screen looked the same in the playback and after it): while the code plays the bar's
-  frame is DIM and there is no cursor; the moment it ends both light up. THE CLOCK's warning draws the screen AMBER (+ the flicker + the
-  stutter). A long line takes the narrowest font that fits two rows (`status.js#fitWidth`, 20 → at most 26 letters a row). The canvas
-  is drawn at most at 2x (the glow's cost grows with its area).
-- **THE STATUS LINES** (`status.js#GROUPS` — the owner's five groups: 1–4 · 5–8 · 9–12 · 13–16 · 17+): ONE line a layer, from that
-  layer's group, never the same twice in a run, seeded by the run's seed. The line is the ROUND's — it changes as a round is cleared,
-  never while the code plays or you tap. From LAYER 9 a few letters glitch while it changes (the breath only); from LAYER 13 one or two
-  letters STAY corrupted (static).
-- **THE ENDINGS (placeholders — P3 makes the real ones):** a WRONG key shows first — the key taken lit, sunk and tinted RED for 0.6 s
-  (P2's review: you could not tell a slip from a misread) — then the keys go dark + big red `ACCESS DENIED / LOCKED OUT` (a wrong key, the
-  clock, the second leave) or green `ACCESS GRANTED`; under it the taps + the points; `TOUCH FOR A NEW CODE` after 1.3 s (the lab only).
+- `SYSTEM LOCKED / > TOUCH TO BEGIN_` before a run · THE BOOT (a line opens across the glass into static, six steps over `bootMs`) ·
+  `BREACHING / LAYER 07` · the bar (this round only; slams full in the breath) · one status line. **YOUR TURN**: while the line types and
+  the code plays the bar's frame is DIM and there is no cursor; the moment it is your turn both light up. A long line takes the
+  narrowest font that fits two rows (`status.js#fitWidth`, 20 → at most 26 letters a row) — the WHOLE line's, while it types too.
+- **THE STATUS LINES** (`status.js#GROUPS` — the owner's five groups on 15 layers: 1–3 · 4–6 · 7–9 · 10–12 · 13–15): ONE line a layer,
+  never the same twice in a run, seeded by the run's seed. **THE TYPING** (`status.js#typing`): the line TYPES in the LINE phase only —
+  K1's pace (a letter 40 ms, a space 60), RIGHT-ALIGNED in time so it ends 300 ms before the phase does (the "verified", then the beat):
+  a short line waits behind a blinking cursor, a long one types faster to fit. From LAYER 7 a few letters glitch while it types; from
+  LAYER 10 one or two letters STAY corrupted (static).
+- **THE LOSS** (a wrong key, the clock, a second leave): big red `ACCESS DENIED`, TORN for a moment (its letters broken + shifted) →
+  `LOCKED OUT` → `LAYER 07 · 48 POINTS` → `NEXT BREACH 05:29:58` (`lab.js#LOSS`: 2.6 · 3.3 · 4.0 s), then THE LOCKED SCREEN.
+- **THE WIN**: green `ACCESS GRANTED` (the bar full) for 1.9 s, then THE FILE (below).
 
-## THE TONES (`tones.js` — Web Audio, no file)
-The six notes of the WHOLE-TONE scale (C · D · E · F# · G# · A# — the classic eerie, dreamlike one: no semitone anywhere, so any order
-is a strange little tune and never a clash), spread over two octaves so every two keys are at least a major third apart: skull C3 ·
-alien E3 · Bitcoin G#3 · bolt D4 · pyramid F#4 · Saturn A#4 (P2's fresh-eyes review: the first set, A B C E F A, had two semitone pairs —
-weak as a memory aid). THE VOICE: two detuned sawtooths + a square an octave down through a closing low-pass, a 6 ms attack (instant on
-a tap); a key cut by the next one releases in ~20 ms (no tail under it). A wrong key / a lock-out = a harsh low buzz on 110 / 116.5 Hz
-(a phone's speaker plays it — a placeholder for P3's sounds). THE GATE: `isUnlocked()` = the context's resume() has resolved since the
-page was last hidden — never the context's state (the site's rule); the ONE wire to the speakers is the master's. Made + resumed INSIDE
-the first touch (iOS). The lab keeps its own (not the site's audio engine, which reports cuts to `/api/log`: the lab calls no server).
-Polish only: muted, asleep or missing audio = every call is nothing — the game is fully playable silent.
+## THE WRONG KEY (the owner: clearly RED + the machine shakes — never colour alone)
+The taken key's own blaze goes OFF; its sink layer (the lit glass, clipped + sunk) is turned to grey light (`filter: grayscale` — ONE
+static filter, one key, at the run's end, never animated) and MULTIPLIED by a hard red (`.br-sink-red`, `mix-blend-mode: multiply`):
+every key — the yellow bolt as much as the cyan Saturn — burns the same deep red with its carving black in it, never the Bitcoin orange
+(the side-by-side at 390 pt: `Downloads\NEON\breach-shots\p3\`). It FLASHES three times (opacity, red ↔ dark) over 0.64 s; the machine
+SHAKES once (`.br-quake`, transform, 0.36 s — two classes taking turns, no layout read to restart it). Reduced motion: no shake, no
+flashing — the red stays. A clock lock-out / a second leave shakes too (no key to show).
+
+## THE LOCKED SCREEN (P3 builds it; P4's ticket opens it — the owner, Dec 18 9:20 pm)
+ONE state, rendered ONLY from a SAVED result — `{ end, layer, points, at, file? }` (the lab: localStorage `breach-lab-done`, READ BACK
+before it is drawn; P4: the server's) — never from the live run, so a refresh, a rejoin or another device shows the same screen.
+- **THE LOSS**: ACCESS DENIED · LOCKED OUT · LAYER NN · NN POINTS · NEXT BREACH + the live countdown, on the glass.
+- **THE WIN**: the file kept ON THE GLASS — the picture (left), the coordinates (a tap copies them: COPIED on the glass), FILE n / 6,
+  100 POINTS, NEXT BREACH + the countdown; a tap on the picture opens the file full screen again (the final picture, no typing).
+- **THE KEYS ARE DEAD**: dark; a tap flickers LOCKED on the glass (nothing lights, nothing sounds, nothing runs).
+- **THE SLOT**: the machine moves UP (`.br-zoom` — one transform) to leave a band at the bottom for the standard daily buttons (P4 adds
+  them — the same set + look as the other dailies' result card; NO PILLS; gold never a button). The lab marks it faintly.
+- **THE COUNTDOWN** (`days.js`): to the next BREACH day's 4 am Eastern (the site's day line — `js/core/week.js`; BREACH's days Sun · Tue ·
+  Thu · Sat — P4's DAILIES row carries the same `days`), shown only until the NEXT daily reset after the result (then the day is over).
+
+## THE WIN — THE FILE (`win.js` — the owner's design document's section 3B + his prototype)
+ACCESS GRANTED → the view moves in to the monitor (`.br-zoom`, 0.8 s) under a black fade → on the black: a blinking cursor → the run's
+own symbols TYPE THEMSELVES (the six keys as dot letters — `font.js#SYM`; K1 blips, no "verified") → they SCRAMBLE into the coordinates
+(K1) → ENTER (K1's "verified") → the picture LOADS LINE BY LINE from the top (green, grainy, scanlines — the game's own look, made ONCE when
+the file opens: `win.js#greenify`; a bright scan bar at the front; data-load) in corner brackets, the coordinates under it, the cursor still
+blinking, `FILE n / 6` small at the bottom right. NO NAME, NO EXPLANATION, EVER. A tap on the coordinates COPIES them as one line (the
+clipboard, or a hidden field's copy on an old phone; COPIED on the screen). A tap elsewhere once it has loaded → THE LOCKED WIN.
+- `win.js#WIN` (ms): the cursor 800 · a symbol 75 · a pause 450 · the scramble 1000 · Enter 450 after · the load 3400 (≈ 7.8 s in all).
+- **THE FILE's ONE FUNCTION** (`files.js#fileFor` → `{ n, of, img, coords }`): P4 points it at the server (`setSource` — the server keeps
+  each player's seen list and picks an unseen place at random). Until then the lab cycles FILE 1 … 6 on the phone with STAND-IN
+  coordinates in the real format (`00°00'00"N 000°00'00"W`). The photos: `scripts/build-breach-files.py` (≤ 1170 px WebP, quality 76;
+  file 3 cropped tight round its subject — a 700 px square of the original; no metadata).
+
+## THE SOUND (polish, never a dependency — the game is the same muted, locked or with no Web Audio)
+- **THE KEY TONES** (`tones.js#keyVoice` — OPTION B, the owner's pick; his spec TONES-B + its reference clip): A HUNGARIAN MINOR — skull
+  220 · pyramid 261.63 · alien 311.13 · Saturn 349.23 · Bitcoin 415.30 · bolt 523.25 Hz; three sawtooths at -6 / 0 / +6 cents + a sine an
+  octave below → a 12 dB low-pass from 2600 Hz + 1.5 × the note closing to max(300, 1.5 × the note), 90 ms → a 6 ms attack, a 160 ms decay
+  → tanh saturation (drive 1.5) → THE ECHO (a 0.6 s dark room, 0.3 wet / 0.85 dry). No hold, no ring; a new key cuts the last one (15 ms).
+  **The sub** is 0.6 (the spec) — but 0.38 where it lands between 120 and 200 Hz (the pyramid, the alien, Saturn): there it held more than
+  11 % of the tone (the clip's own alien + Saturn measure 82 % above 200 Hz) — so EVERY tone keeps >= 89 % above 200 Hz (the owner's line).
+  UNDER THE PLAYBACK a faint hum (110 / 110.6 / 220 / 330 Hz) swells in over 1.5 s and fades ~1 s after the last key (as in the clip).
+- **K1 — THE SCREEN-TEXT SOUND** (`tones.js#k1Patch` — the owner's pick; his spec SCREEN-TEXT-K1 + its clip): a sine blip a letter
+  (1200 or 2200 Hz, 35 ms; spaces silent), a low hum (55 + 110 + 165 Hz) swelling under the line, "VERIFIED" = 660 then 990 Hz 90 ms apart,
+  the same echo; ~8 dB under a key tone — never mistaken for one. It sounds ONLY with a typing line (the LINE phase) and the win's typing.
+- **THE PROOF** (`tests/integration/breach-sound.mjs`, 29 checks): the six tones + K1 RENDERED OFFLINE from the game's own patches through
+  its own bus, beside the owner's clips — each tone's pitch (to 0.1 Hz of the clip's), its length to -30 dB (within 0.04 s), its
+  brightness (the centroid, within 6 %), its energy above 200 Hz (90.5–100 %); K1's two blip notes, the "verified" going up, a blip a
+  letter (17 of 17), its level against a key.
+- **THE SOUND SET** (`sfx.js` + `sfx-set.js`, built by `scripts/build-breach-sounds.py` — the WAVs stay outside the repo): the owner's
+  ElevenLabs picks — room-hum (ROUND 1, his ear), deep-drone-v2, access-granted-v2, eye-opens-v2 + round 1 for crt-on, layer-clear,
+  sparks, access-denied, power-down, data-load (typing.wav DROPPED). Mono MP3s, 44.1 kHz, 96 kbps the beds / 112 the moments, no ID3 —
+  789 KB. Fetched at the page's load (its own static files) and decoded off the live context (an OfflineAudioContext), so nothing decodes
+  while a code plays. **THE MIX** (one table in the builder): the ROOM HUM always on from the first touch at -20 dB RMS (the owner's level
+  on his iPhone) · THE DEEP DRONE under everything from LAYER 07, growing at 10 and 13 (`sfx.js#DRONE`: -8 / -4 / 0 dB, ramped between
+  rounds), out on an ending · the MOMENTS levelled by their loudest 400 ms through a PHONE SPEAKER (a 200 Hz high-pass) and BAKED in through
+  a look-ahead peak limiter (peaks at -1 dBFS): access-granted -13.6 · access-denied -13.9 · eye-opens -14 · power-down -16 · layer-clear
+  -16.4 · crt-on -19.2 · sparks -20.6 · data-load -21 dB — the beds -26.7 / -26.3 there. Every file is heard through the phone filter
+  (`tests/breach-sound.test.mjs`). The fixes: crt-on's 6–12 kHz whine -14 dB (its share 63 % → 6 %) · eye-opens-v2 a 0.32 s fade-out ·
+  the beds loop seamlessly: each padded with its own wrap, so any window one loop long inside it is seamless whatever a decoder adds.
+- **WHERE THEY PLAY**: crt-on at a run's start · layer-clear on every cleared layer · K1 with every status line · access-denied + (0.6 s
+  later) power-down on a loss · access-granted, K1 (the symbols, the scramble), its "verified" at the Enter + data-load as the picture
+  loads on the win · sparks + eye-opens WIRED for P3b's room (`sfx.moment('sparks')`, `sfx.moment('eye-opens')`).
+- **THE GATE** (`tones.js`): `isUnlocked()` = the context's resume() has resolved since the page was last hidden — never the context's
+  state; the ONE wire to the speakers is the master's (a safety limiter before it). Made + resumed INSIDE the first touch (iOS). A hidden
+  page stops the beds; the next touch starts them where the run is. Every loop is a bed of the site's hub too (`globalThis.__nsAudioBeds` —
+  inside the site P4's cartridge gets the city's leave cut). The lab keeps its own (no `/api/log`).
 
 ## THE LAB (`/breach-lab` — `breach-lab.html` + `js/games/breach/lab.js` + `panel.js`)
-OPEN, unlisted (noindex nofollow, linked from nowhere), ZERO SERVER CALLS (its own nine modules: no Firebase, no `/api`, no fetch); in
-THE PAGES LOAD list (`kit/page-loads.mjs`). Full screen on an upright phone, edge to edge. **The game:** a touch starts a run (and
-unlocks the sound); the code plays; you tap it back; the endings; a touch after an ending = a NEW CODE.
+OPEN, unlisted (noindex nofollow, linked from nowhere), ZERO SERVER CALLS (its own fifteen modules + `js/core/week.js`: no Firebase, no
+`/api`; the only fetch = its own sound files); in THE PAGES LOAD list (`kit/page-loads.mjs`). Full screen on an upright phone, edge to
+edge. **The game:** a touch starts a run (and unlocks the sound + the room hum); the boot, the line, the code plays; you tap it back; the
+endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's own: the daily has none) = a new code.
 - **PRELOADED + WARMED:** the master, the empty plate, all six light layers + the six sinks are fetched AND decoded before the stage
   answers, then THE WARM-UP draws every layer once, unseen (0.4 % under the wait line) — Chrome decodes an image AGAIN the first time
-  its layer is drawn; after the warm-up no image is decoded during play (the PERF check's trace).
+  its layer is drawn; after the warm-up no image is decoded during play (the PERF check's trace). THE FILES load only at a win.
 - **ONE KEY LIT AT A TIME** (the owner's half-lit keys, fixed at the cause — `lab.js#light`): a light layer holds its neighbours DARK,
   so a new key CUTS every other layer at once — the one lit before it and one still fading out after its lift (`.is-cut`: no fade) —
   and its own layer goes on top (`z-index`). A key lights AT ONCE (no fade in); it goes out with a short fade (0.13 s) only when no
   other key takes over. Each key its own lift timer (two fingers: one lift never cancels another's).
 - **A TAP** acts on its PRESS (pointer events, never click), timed by the TOUCH's own time (`e.timeStamp` — never a frame's), handled
-  at once: the run is told the touch's time FIRST (a tap landing after the playback ended but before the next frame counts), then the
-  engine's tap, the key lit + sunk + its tone, all in the touch's own task. A tap during the playback or the breath does NOTHING. A
-  pressed key stays lit at least 0.17 s.
+  at once: the run is told the touch's time FIRST, then `judgedAt` (a tap in the line / the playback / the breath does nothing — THE
+  GRACE aside), the engine's tap, the key lit + sunk + its tone, all in the touch's own task. A pressed key stays lit at least 0.17 s.
 - **THE SINK** (no new render): a pressed key's lit layer again, clipped to its glass, pushed a little in (down 0.55 %, 97.2 %) with a
-  shade at the top edge (`.br-sink`) — the glass sinks into its collar.
-- **THE PLAYBACK** is the frame loop's (`requestAnimationFrame` → `engine.advance` + `litAt`): the key on screen + its tone for its lit time.
+  shade at the top edge (`.br-sink`) — the glass sinks into its collar. The wrong key's red lives on it.
+- **THE PLAYBACK** is the frame loop's (`requestAnimationFrame` → `engine.advance` + `litAt`): the key on screen + its tone. What a step
+  BEGINS starts in `lab.js#set` (the line's K1, the playback's hum, layer-clear, the drone's level, the ending).
 - **ONE RETURN:** the run (its seed + its timed events) lives in sessionStorage — a hidden page (`visibilitychange`) or a reload
-  (`pagehide`) is a LEAVE; back = the engine's own `back` (the round replays from its start); a second = LOCKED OUT. An ended run stays
-  (a reload shows its ending) until a new code.
-- **THE TUNING PANEL** (the lab only — a small square-cornered TUNE button, TOP RIGHT: never beside a key): NEW CODE · CODE LENGTH · TAP
-  CLOCK (the warning scales with it) · each speed's lit / dark ms · THE OWNER'S NUMBERS · SOUND ON / OFF; changes play from the NEXT code
-  (kept in localStorage `breach-lab-cfg`). **THE RUN LOG** (localStorage `breach-lab-log`, the last 200): each run's date · layer · taps
-  · points · how it ended · its settings; COPY = every run as one line each, for the owner to paste into chat.
+  (`pagehide`) is a LEAVE; back = the engine's own `back` (the round replays from its line); a second = LOCKED OUT. An ended run's
+  RESULT is kept (`breach-lab-done`): a reload shows THE LOCKED SCREEN until NEW CODE.
+- **THE TUNING PANEL** (the lab only — a small square-cornered TUNE button, TOP RIGHT: never beside a key): NEW CODE · THE LAST LAYER
+  (the ONE length) · TAP CLOCK (the warning scales with it) · each speed's lit / dark ms · THE OWNER'S NUMBERS · SOUND ON / OFF · **THE
+  ENDINGS: WIN NOW** (the whole win from ACCESS GRANTED — never logged) · **SHOW LOCKED (LOSS)** · **SHOW LOCKED (WIN)** · **NEXT FILE**
+  (FILE 1 … 6) · THE RUN LOG (localStorage `breach-lab-log`, the last 200: date · layer · taps · points · how it ended · its settings; COPY
+  = one line each for the owner's chat) · THE CREDITS (`credits.js` — the photos' + the sounds' lines on the served page; a *.md never
+  deploys; P4 adds them to ☰ CREDITS). Changes play from the NEXT code (kept in localStorage `breach-lab-cfg`).
 - `?seed=N` = a fixed code (the checks) · `?keys` = the picture only (P1's: a key lights while held — no game).
 - **THE FIT** (`fit.js#fitOf`, pure — held by the test at five sizes): the machine's box (9.93 × 19.2 units) is always shown whole —
   it fills the WIDTH at 390 / 402 / 430 pt (95 %) and the HEIGHT on a short phone (375 × 667: never cropped, the master's extra
-  room fills the sides). On desktop the machine stands whole in the middle and the master fades into the dark beside it.
+  room fills the sides). On desktop the machine stands whole in the middle and the master fades into the dark beside it. THE LOCKED
+  SCREEN = the same fit for the window less THE SLOT (76 px).
 - **THE PER-GAME BUDGET** (`tests/integration/game-budget.json` → `breach`; no cartridge yet, so the lines are the would-be cartridge's
-  graph — engine · status · screen · font · tones · fit · frames — and the pictures): held by `tests/breach-lab.test.mjs`.
+  graph — engine · status · screen · font · tones · sfx · sfx-set · win · files · days · fit · frames + core/week.js: 15 / 85 KB — the
+  machine's pictures `assetsKb`, THE FILES `filesKb` 1100, THE SOUND SET `soundKb` 870, `decodedMb`): held by `tests/breach-lab.test.mjs`.
 
 ## THE PROOFS
-- `node --test tests/breach-engine.test.mjs` (in the unit suite): the config, the engine PURE, the code (never three in a row), the
-  speed steps + the playback's timeline, a tap in the playback = nothing, THE TAP CLOCK's edge (5000 counts, 5001 does not), ONE LIFE,
-  ONE RETURN (the replay counts once; the second = LOCKED OUT), the score + EXACT points at every tap count, a full 250-tap run, THE
-  REPLAY (400 bots, with + without extra ticks).
-- `node --test tests/breach-lab.test.mjs`: the page, ZERO SERVER CALLS (nine modules; storage = the lab's four keys; sound only in
-  tones.js; ONE frame loop; no layout read), ONE KEY LIT AT A TIME as source, the status lines, the tones' scale, the frames against
-  their manifest, THE FIT at five sizes, the sheet (opacity + transform only, NO PILLS, 44 px, 16 px inputs), P2's picture fixes + THE
-  OWNER'S FIX as the rig's numbers, THE PER-GAME BUDGET, THE PUBLIC REPO RULE + RAW ART OFF GIT.
+- `node --test tests/breach-engine.test.mjs` (in the unit suite): the config (THE LENGTH as one number), the engine PURE, the code (never
+  three in a row), the speed steps + the playback's timeline, the boot + the line + the between-rounds order, THE GRACE (-151 / -150 /
+  -149 ms, a second held tap, the replay with ticks), a tap in the playback = nothing, THE TAP CLOCK's edge, ONE LIFE, ONE RETURN, the
+  score + EXACT points at every tap count, a full 150-tap run (its time), THE REPLAY (400 bots, with + without extra ticks).
+- `node --test tests/breach-lab.test.mjs`: the page, ZERO SERVER CALLS (the modules; storage = the lab's six keys; sound only in tones.js
+  + sfx.js; the only fetch = the set's own files; ONE frame loop; no layout read), ONE KEY LIT AT A TIME as source, the status lines +
+  THE TYPING, no TAPS on the screen, the tones' scale + patch, the frames against their manifest, THE FIT at five sizes, the sheet (opacity
+  + transform only, ONE static filter, NO PILLS, 44 px, 16 px inputs, reduced motion), P2's picture fixes + THE OWNER'S FIX as the rig's
+  numbers, THE PER-GAME BUDGET, THE PUBLIC REPO RULE (coordinates, the places' hashed words, the photos' chunks) + RAW ART OFF GIT.
+- `node --test tests/breach-sound.test.mjs`: the set = the owner's picks (typing dropped), web-sized mono MP3s, THE MIX + the phone
+  check, the player's rules, the credits.
 - `node scripts/breach-sim.mjs 3000` — the bots (above).
-- `node tests/integration/breach-lab.mjs "<chromium>" [<shots>] --base http://localhost:<port> [--only fast|game|perf|sizes] [--win] [--old]`
+- `node tests/integration/breach-sound.mjs "<chromium>" --base http://localhost:<port>` — the tones + K1 rendered offline vs the clips.
+- `node tests/integration/breach-lab.mjs "<chromium>" [<shots>] --base http://localhost:<port> [--only fast|game|endings|perf|sizes|shots|video] [--win]`
   (a plain `scripts/serve.mjs`, no emulators): FAST (taps 60 ms apart on every pair of neighbours, one finger + two: never two light
-  layers on at once — `--old` runs it against P1's page: RED) · GAME (the playback, a tap in it = nothing, every tap lit + sunk in its
-  own task, LAYER after LAYER to 12, the clock's warning + LOCKED OUT, a wrong key, ONE RETURN by reload + by a hidden page, THE
-  TUNING PANEL → a 5-symbol code GRANTED, THE RUN LOG; `--win` = the whole 250-tap code) · PERF (390 × 844 @3x, the CPU slowed 4 ×:
-  60 fps, a Chrome trace with NO Layout and NO image decode during play) · SIZES (375 × 667 / 390 × 844 / 402 × 874 / 430 × 932 /
-  1440 × 900: the machine whole, no black band, the screen on the glass, TUNE never touching a key) + the request list (its own files).
+  layers on at once) · GAME (the boot, the line typing before the code, the playback, a tap in it = nothing, every tap lit + sunk in its
+  own task, LAYER after LAYER to 12, the clock's warning + LOCKED OUT → THE LOCKED SCREEN (no taps), a wrong key = red + the shake + the
+  LOCKED flicker, ONE RETURN by reload + by a hidden page, THE TUNING PANEL → a 3-layer code GRANTED → THE FILE, THE RUN LOG; `--win` =
+  the whole 150-tap code) · ENDINGS (THE GRACE in the page, SHOW LOCKED (LOSS) + its slot + dead keys, the FILE picker + SHOW LOCKED (WIN)
+  + its copy, the file again + back, WIN NOW step by step + the copy) · PERF (390 × 844 @3x, the CPU slowed 4 ×: 60 fps, a Chrome trace
+  with NO Layout and NO image decode during play) · SIZES (the five sizes: the machine whole, the screen on the glass, TUNE never
+  touching a key) + the request list (its own files) · SHOTS (the owner's pictures at 390 / 402 / 430, never a check) · VIDEO.
 - THE PAGES LOAD: `MSYS_NO_PATHCONV=1 node tests/integration/kit/page-loads.mjs "<chromium>" --base … --only /breach-lab` (Chromium + WebKit).
