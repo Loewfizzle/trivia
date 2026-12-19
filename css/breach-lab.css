@@ -74,7 +74,7 @@
   background: rgba(2, 10, 6, 0.86); color: #b9f5cf; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 28px; text-align: center;
   cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
 .br-tune::after { content: ''; position: absolute; inset: -7px -4px; }
-.br-tune:focus-visible, .br-again:focus-visible, .br-copy:focus-visible, .br-gcopy:focus-visible, .br-p-btn:focus-visible, .br-p-num:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.br-tune:focus-visible, .br-again:focus-visible, .br-close:focus-visible, .br-copy:focus-visible, .br-gcopy:focus-visible, .br-p-btn:focus-visible, .br-p-num:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .br-tune[hidden], .br-again[hidden] { display: none; }
 /* THE LAB's NEW CODE (an ended run, THE LOCKED SCREEN, the file): TUNE's twin in the TOP-LEFT corner — the lab's own (the daily has none) */
 .br-again { position: absolute; z-index: 6; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px));
@@ -96,6 +96,13 @@
 .br-win-scan.is-on { opacity: 0.9; }
 .br-copy { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0px; background: transparent; cursor: copy; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
 .br-copy-field { position: fixed; left: -9999px; top: 0; font-size: 16px; }
+/* CLOSE FILE (P3b — the owner: a way out of the full-screen file): small, the terminal's own green, square corners (NO PILLS, never gold),
+   under the file once it has loaded; it LOOKS 34 px tall, its tap area is 44. A tap anywhere else closes the file too */
+.br-close { position: absolute; left: 50%; min-width: 132px; height: 34px; margin: 0 0 0 -66px; padding: 0 12px; box-sizing: border-box; border: 1px solid rgba(127, 224, 168, 0.7); border-radius: 2px;
+  background: rgba(2, 10, 6, 0.9); color: #c4ffd9; font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.14em; line-height: 32px; text-align: center;
+  cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+.br-close::after { content: ''; position: absolute; inset: -5px -6px; }
+.br-close[hidden] { display: none; }
 /* THE TUNING PANEL (the lab only): a dark sheet over the stage; square corners, 44 px targets, 16 px inputs */
 .br-panel { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.62); touch-action: pan-y; }
 .br-p-card { width: min(100%, 480px); max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
@@ -125,5 +132,5 @@
 .br-p-credits { margin: 0; padding: 0 0 0 4px; list-style: none; font-size: 12px; line-height: 1.5; color: #b8eccb; }
 .br-p-credits li { padding: 3px 0; }
 .br-p-copy { width: 100%; height: 120px; margin-top: 8px; box-sizing: border-box; background: #000; color: #e2ffec; border: 1px solid rgba(127, 224, 168, 0.5); border-radius: 2px; font: inherit; font-size: 16px; }
-@media (hover: hover) { .br-tune:hover, .br-again:hover, .br-p-btn:hover { background: rgba(8, 30, 18, 0.95); } }
+@media (hover: hover) { .br-tune:hover, .br-again:hover, .br-close:hover, .br-p-btn:hover { background: rgba(8, 30, 18, 0.95); } }
 @media (prefers-reduced-motion: reduce) { .br-pic, .br-lit, .br-lit.is-on, .br-tube, .br-tube.is-warn, .br-zoom, .br-quake.is-shake, .br-quake.is-shake-b, .br-sink.is-wrong { transition: none; animation: none; } .br-tube.is-warn { opacity: 0.6; } }

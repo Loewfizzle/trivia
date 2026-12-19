@@ -11,9 +11,10 @@
 //               the last key; the key lights + sinks + sounds at once.
 //   BETWEEN ROUNDS (the owner's order) the last good tap -> layer-clear (the bar slams full) -> the next status line TYPES with K1 ->
 //               K1's "verified" -> the beat -> the playback. Nothing types or sounds of the line during the playback or the taps.
-//   THE ENDINGS a LOSS: the wrong key flashes RED + the machine shakes (a clock / a second leave: the shake alone) -> ACCESS DENIED (torn)
-//               + access-denied -> power-down -> LOCKED OUT -> LAYER NN · NN POINTS -> NEXT BREACH + the live countdown. A WIN: ACCESS
-//               GRANTED + access-granted -> the view moves in, black -> THE FILE (win.js). Each ends on THE LOCKED SCREEN.
+//   THE ENDINGS a LOSS in TWO STAGES (P3b — the owner: one idea a screen): the wrong key flashes RED + the machine shakes (a clock / a
+//               second leave: the shake alone) -> (1) ACCESS DENIED fills the glass and FLASHES three times (+ access-denied, power-down)
+//               -> (2) THE LOCKED SCREEN: LOCKED OUT · LAYER NN · NN POINTS · the countdown BIG. A WIN: ACCESS GRANTED + access-granted ->
+//               the view moves in, black -> THE FILE (win.js) -> CLOSE FILE / a tap anywhere -> THE LOCKED WIN.
 //   THE LOCKED SCREEN one state, rendered ONLY from a SAVED result (this phone's `breach-lab-done` — P4's ticket opens it from the
 //               server's): the keys dark + dead (a tap flickers LOCKED on the glass), the result + the countdown on the glass (a win: the
 //               file kept on the glass — a tap opens it full screen again, the coordinates copy), the machine moved up to leave THE SLOT
@@ -25,18 +26,21 @@ import { FRAMES as F } from './frames.js';
 import { fitOf, keyAt } from './fit.js';
 import { CONFIG, configWith, newRun, start, tap, judgedAt, leave, back, advance, replay, scoreOf, pointsOf, litAt, lengthOf, roundsOf, playMs } from './engine.js';
 import { linesFor, typing, typedAt } from './status.js';
-import { createScreen, SCREEN } from './screen.js';
+import { createScreen, SCREEN, fileLayout } from './screen.js';
 import * as tones from './tones.js';
 import * as sfx from './sfx.js';
 import { createPanel } from './panel.js';
 import { createWin, greenify, copyCoords } from './win.js';
 import { fileFor, OF } from './files.js';
-import { countdown } from './days.js';
+import { countdownClock } from './days.js';
 
 const PRESS_MS = 170;                                 // a tapped key stays lit at least this long (a quicker tap still shows)
 const KEYS_HOLD_MS = 400;                             // ?keys: P1's hold
 const WRONG_MS = 640;                                 // a wrong key FLASHES red this long (three flashes) before every key goes dark
-const LOSS = Object.freeze({ tear: 360, power: 600, out: 2600, result: 3300, count: 4000, lock: 4600 });   // THE LOSS's beats (ms from the end)
+// THE LOSS's beats (ms from the end): STAGE 1 — ACCESS DENIED on the glass in three FLASHES (`on`: each [from, to); torn for `tear` ms as
+// it comes on), dark between them and for a breath after the last (the power going down) -> STAGE 2 at `lock`: THE LOCKED SCREEN
+const LOSS = Object.freeze({ on: [[0, 420], [600, 1000], [1180, 2300]], tear: 130, power: 600, lock: 2650 });
+const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };   // reduced motion: no flashing — ACCESS DENIED stays
 const GRANTED_MS = 1900;                              // ACCESS GRANTED on the glass before the view moves in
 const ZOOM_MS = 800;                                  // the view moves in to the monitor (black over it)
 const FLICK_MS = 650;                                 // a dead key's LOCKED flicker
@@ -78,10 +82,10 @@ slot.firstChild.textContent = 'P4 · THE DAILY BUTTONS';
 stage.append(quake, slot, tune, again, live);
 if (KEYS_ONLY) stage.classList.add('is-keys');
 const screen = createScreen(canvas);
-const win = createWin(stage, { k1: (t, at, v) => tones.k1(t, at, v), onCopied: ok => { live.textContent = ok ? 'Coordinates copied.' : 'Copy them by hand.'; } });
+const win = createWin(stage, { k1: (t, at, v) => tones.k1(t, at, v), onCopied: ok => { live.textContent = ok ? 'Coordinates copied.' : 'Copy them by hand.'; }, onClose: () => { if (mode === 'win') closeFile(); } });
 
 // ---------------------------------------------------------------------------------------------- THE FIT (at a resize: no layout read, no frame loop)
-let fit = { k: 1, left: 0, top: 0, w: F.w, h: F.h }, vw = 0, vh = 0, view = 'none';
+let fit = { k: 1, left: 0, top: 0, w: F.w, h: F.h }, vw = 0, vh = 0, view = 'none', saved = null;   // (saved: THE LOCKED SCREEN's result — the copy area is laid out from it)
 function layout() {
   vw = window.innerWidth; vh = window.innerHeight;
   if (!vw || !vh) return;
@@ -91,9 +95,16 @@ function layout() {
   screen.size(SCREEN.w * fit.k, SCREEN.h * fit.k, window.devicePixelRatio || 1);
   win.size(vw, vh, window.devicePixelRatio || 1);
   frameView(view);
-  // the locked win's copy area on the glass: the right column (screen.js 'file' — the coordinates' two rows)
-  const W = SCREEN.w, H = SCREEN.h, side = H * 0.66, tx = W * 0.045 + side + W * 0.04, tw = W - tx - W * 0.025, pc = tw / (11 * 6 - 1);
-  Object.assign(gcopy.style, { left: pct(tx - 6, W), top: pct(H * 0.17 - pc * 4 - 6, H), width: pct(tw + 12, W), height: pct(pc * 16 + 12, H) });
+  placeCopy();
+}
+/** the locked win's copy area on the glass: over the coordinates' ONE line (screen.js#fileLayout — the same numbers the screen draws
+ *  with), 44 css px tall; no area where the line is left out (the countdown won: the coordinates are one tap away, full screen) */
+let copyLine = false;
+function placeCopy() {
+  const k = fitOf(vw, Math.max(200, vh - SLOT_PX), F).k, c = saved && saved.file ? saved.file.coords.join(' ').length : 22;
+  const L = fileLayout(SCREEN.w, SCREEN.h, k, c, true).line, W = SCREEN.w, H = SCREEN.h, tall = 44 / k;
+  copyLine = !!L;
+  if (L) Object.assign(gcopy.style, { left: pct(L.x - 12, W), top: pct(L.y + L.h / 2 - tall / 2, H), width: pct(L.w + 24, W), height: pct(tall, H) });
 }
 /** where the machine is: 'none' (the game), 'locked' (moved up, THE SLOT under it), 'in' (the monitor fills the phone — the file) */
 function frameView(v) {
@@ -143,7 +154,7 @@ const timeOf = e => { const t = e.timeStamp > 1e12 ? e.timeStamp : performance.t
 let over = store(localStorage, CFG_KEY) || {};
 let cfg = safeCfg(over);
 function safeCfg(o) { try { return configWith(o); } catch { over = {}; return CONFIG; } }
-let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, mode = 'run', saved = null, practice = false;
+let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, mode = 'run', practice = false;
 const freshSeed = () => FIXED ?? (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
 function fresh() {
   clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
@@ -238,7 +249,7 @@ function enterLocked() {
   const r = store(localStorage, DONE_KEY);                           // READ BACK: the locked screen never draws from the live run
   if (!r || !r.end) return;
   saved = r; mode = 'locked'; frameView('locked'); again.hidden = false; dark();
-  gcopy.hidden = r.end !== 'granted';
+  placeCopy(); gcopy.hidden = r.end !== 'granted' || !r.file || !copyLine;
   if (r.end === 'granted' && r.file && photoFor !== r.file.img) {
     photoFor = r.file.img; photo = win.fileImg() === r.file.img ? win.greenOf() : null;   // (never another file's picture)
     if (!photo) { const im = new Image(); im.src = r.file.img; (im.decode ? im.decode() : Promise.reject()).then(() => { photo = greenify(im, 512); paint(clock()); }, () => {}); }
@@ -286,16 +297,18 @@ function paint(now) {
   let m;
   const blink = Math.floor(now / 500) % 2 === 0, flick = now - flickAt < FLICK_MS && Math.floor((now - flickAt) / 110) % 2 === 0;
   if (mode === 'locked' && saved) {
-    const count = countdown(now, saved.at);
+    const count = countdownClock(now, saved.at);
     if (saved.end === 'granted' && !saved.file) m = { kind: 'granted' };
     else if (saved.end === 'granted' && saved.file) m = { kind: 'file', coords: saved.file.coords, n: saved.file.n, of: saved.file.of, count, flick, pid: photo ? photoFor : '', copied: now - copiedAt < 1400 };
-    else m = { kind: 'end', end: saved.end, stage: 4, layer: saved.layer, points: saved.points, count, flick, tear: 0 };
+    else m = { kind: 'end', end: saved.end, stage: 2, layer: saved.layer, points: saved.points, count, flick };
   } else if (s.phase === 'idle') m = { kind: 'idle', cursor: blink };
   else if (isOver(s)) {
     const e = now - endShownAt;
     if (s.end === 'granted') m = { kind: 'granted' };
-    else m = { kind: 'end', end: s.end, stage: e >= LOSS.count ? 4 : e >= LOSS.result ? 3 : e >= LOSS.out ? 2 : 1, layer: s.round + 1, points: pointsOf(scoreOf(s), cfg),
-      count: e >= LOSS.count ? countdown(now, endShownAt) : '', flick, tear: e < LOSS.tear ? 1 + Math.floor(e / 60) : 0 };
+    else {      // STAGE 1: ACCESS DENIED fills the glass, in three flashes (reduced motion: it stays, untorn) — stage 2 is THE LOCKED SCREEN's
+      const w = LOSS.on.find(v => e >= v[0] && e < v[1]), still = calm.matches;
+      m = { kind: 'end', end: s.end, stage: 1, on: still || !!w, tear: !still && w && e - w[0] < LOSS.tear ? 1 + Math.floor((e - w[0]) / 60) : 0, flick };
+    }
   } else if (s.phase === 'line' && s.round === 0 && now < s.at && s.returns === 0) {
     m = { kind: 'boot', step: Math.max(0, Math.min(5, Math.floor((now - (s.at - cfg.bootMs)) / (cfg.bootMs / 6)))) };
   } else {

@@ -16,6 +16,15 @@ export function nextBreach(now, days = DAYS) {
   for (let d = 1; d <= 7; d++) if (days.includes(dow(key(today + d)))) return { next: turnAt(key(today + d)), reset };
   return { next: reset, reset };
 }
+/** THE COUNTDOWN ON THE GLASS (P3b — the owner: the biggest thing on the locked screen): ALWAYS eight characters, HH:MM:SS with the days
+ *  counted as hours ('47:12:33' — BREACH's days are never more than 48 h apart), so it spans the glass at one size; '' once the daily
+ *  reset has passed `since` */
+export function countdownClock(now, since = now, days = DAYS) {
+  const { next, reset } = nextBreach(since, days);
+  if (now >= reset) return '';
+  const s = Math.max(0, Math.ceil((next - now) / 1000)), p = x => String(x).padStart(2, '0');
+  return `${p(Math.min(99, Math.floor(s / 3600)))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+}
 /** the countdown's text ('2D 04:12:33' · '04:12:33'), or '' once the daily reset has passed `since` (the locked screen's day is over) */
 export function countdown(now, since = now, days = DAYS) {
   const { next, reset } = nextBreach(since, days);

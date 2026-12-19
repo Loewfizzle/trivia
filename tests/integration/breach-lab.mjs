@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { FRAMES as F } from '../../js/games/breach/frames.js';
 import { fitOf } from '../../js/games/breach/fit.js';
 import { CONFIG, codeOf, playMs, lengthOf } from '../../js/games/breach/engine.js';
-import { SCREEN } from '../../js/games/breach/screen.js';
+import { SCREEN, fileLayout, COORD_MIN } from '../../js/games/breach/screen.js';
 import { SET } from '../../js/games/breach/sfx-set.js';
 import { graceOf } from '../../js/games/breach/engine.js';
 
@@ -179,12 +179,14 @@ try {
     await sleep(1500); await shot(t, 'game-08-locked-clock-390');
     ok(await t.p.evaluate(() => (JSON.parse(localStorage.getItem('breach-lab-log') || '[]').at(-1) || {}).end === 'clock'), 'THE RUN LOG kept it');
     await until(t, "window.__breachLab.mode() === 'locked'", 7000); s = await st(t);
-    ok(s.model.kind === 'end' && s.model.stage === 4 && s.model.layer === DEEP && /^(\d+D )?\d\d:\d\d:\d\d$/.test(s.model.count) && !('taps' in s.model), `the ending settles on THE LOCKED SCREEN: LAYER ${s.model.layer} · ${s.model.points} POINTS + NEXT BREACH ${s.model.count} (never the taps)`);
+    ok(s.model.kind === 'end' && s.model.stage === 2 && s.model.layer === DEEP && /^\d\d:\d\d:\d\d$/.test(s.model.count) && !('taps' in s.model), `the ending settles on THE LOCKED SCREEN: LOCKED OUT · LAYER ${s.model.layer} · ${s.model.points} POINTS · the countdown ${s.model.count} (eight characters, never the taps)`);
     // ---- a new code: the lab's NEW CODE
     await newCode(t); s = await st(t); ok(s.phase === 'idle' && s.score === 0 && s.mode === 'run' && s.view === 'none', 'NEW CODE (the lab\'s) = a fresh code, the machine back in place');
     // ---- a WRONG KEY
     await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
     const wrongK = (code[0] + 1) % 6;
+    // (P3b — THE LOSS IN TWO STAGES: every change of the glass's model recorded, frame by frame, from the wrong key to the locked screen)
+    await t.p.evaluate(() => { window.__loss = []; (function f() { const m = window.__breachLab.model(), k = m ? `${m.kind}:${m.stage || 0}:${m.on ? 1 : 0}:${m.tear ? 't' : '-'}:${window.__breachLab.mode()}` : ''; const L = window.__loss; if (L[L.length - 1] !== k) L.push(k); if (L.length < 200) requestAnimationFrame(f); })(); });
     await tapKey(t, wrongK); s = await st(t);
     const red = await t.p.evaluate(k => document.querySelectorAll('.br-sink')[k].classList.contains('is-wrong'), wrongK);
     ok(s.phase === 'locked' && s.end === 'wrong' && s.shown === wrongK && red, `a WRONG key = LOCKED OUT at once — and the key taken is SHOWN (lit, sunk, red: ${s.shown})`);
@@ -195,6 +197,14 @@ try {
     await sleep(700); s = await st(t); ok(s.shown === -1, 'then every key goes dark');
     await shot(t, 'game-09-denied-390');
     await tapKey(t, 2); s = await st(t); ok(s.model.flick === true, 'a tap on a key after the ending flickers LOCKED on the glass');
+    await until(t, "window.__breachLab.mode() === 'locked'", 7000);
+    {
+      const seq = (await t.p.evaluate(() => window.__loss)).filter(k => k.startsWith('end:')), one = seq.filter(k => k.startsWith('end:1:')), flashes = one.filter((k, i) => k.split(':')[2] === '1' && (i === 0 || one[i - 1].split(':')[2] === '0')).length;
+      ok(flashes >= 2 && flashes <= 3 && one.some(k => k.includes(':t:')) && one.every(k => k.endsWith(':run')), `THE LOSS, STAGE 1: ACCESS DENIED alone on the glass, FLASHING ${flashes} times (on / off, torn as it comes on)`);
+      const last = seq[seq.length - 1], cut = seq.findIndex(k => k.startsWith('end:2:'));
+      ok(cut > 0 && seq.slice(cut).every(k => k.startsWith('end:2:') && k.endsWith(':locked')) && seq.slice(0, cut).every(k => k.startsWith('end:1:')) && last.startsWith('end:2:'), 'STAGE 2 only after it: THE LOCKED SCREEN (never the two on the glass together)');
+      s = await st(t); ok(s.model.stage === 2 && s.model.layer === 1 && /^\d\d:\d\d:\d\d$/.test(s.model.count) && !('tear' in s.model), `three tiers: LOCKED OUT · LAYER 01 · ${s.model.points} POINTS · ${s.model.count}`);
+    }
     await newCode(t);
     // ---- ONE RETURN: a reload replays the round; a second = LOCKED OUT
     await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
@@ -258,7 +268,7 @@ try {
     ok(held, `THE GRACE: a tap in the last key's last ${end - from} ms (the touch at ~${end - 110 - end} ms) = the first answer, judged at the playback's end (${s.phase}, ${s.idx} good, the clock from ${s.last - end} ms)`);
     // ---- THE LOCKED SCREEN (LOSS) from a saved result: the slot, the countdown, dead keys
     await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(900); s = await st(t);
-    ok(s.mode === 'locked' && s.view === 'locked' && s.model.kind === 'end' && s.model.stage === 4 && s.model.layer === 7 && /^(\d+D )?\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (LOSS): LAYER 07 · ${s.model.points} POINTS + NEXT BREACH ${s.model.count}, from the saved result`);
+    ok(s.mode === 'locked' && s.view === 'locked' && s.model.kind === 'end' && s.model.stage === 2 && s.model.layer === 7 && /^\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (LOSS): LOCKED OUT · LAYER 07 · ${s.model.points} POINTS · the countdown ${s.model.count}, from the saved result`);
     const saved = await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-done')));
     ok(saved && saved.end === 'wrong' && !('taps' in saved), 'the locked screen\'s whole source = the saved result (no taps in it)');
     const box = await t.p.evaluate(() => { const k = [...document.querySelectorAll('.br-sink')].map(e => e.getBoundingClientRect()), sl = document.querySelector('.br-slot').getBoundingClientRect(); return { keyBottom: Math.max(...k.map(r => r.bottom)), slotTop: sl.top, slotOn: document.querySelector('.br-slot').classList.contains('is-on') }; });
@@ -273,20 +283,30 @@ try {
     await t.p.evaluate(() => { [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === 'FILE 3').click(); [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === 'CLOSE').click(); });
     await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.mode() === 'locked' && window.__breachLab.model() && window.__breachLab.model().kind === 'file'", 5000);
     await until(t, "!!window.__breachLab.model().pid", 5000); s = await st(t);
-    ok(s.model.n === 3 && s.model.of === 6 && s.model.coords.join(' ') === `00°00'00"N 000°00'00"W` && /\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (WIN): FILE ${s.model.n} / ${s.model.of}, the stand-in coordinates, 100 POINTS + the countdown — the picture on the glass`);
+    ok(s.model.n === 3 && s.model.of === 6 && s.model.coords.join(' ') === `00°00'00"N 000°00'00"W` && /^\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (WIN): FILE ${s.model.n} / ${s.model.of}, the stand-in coordinates + the countdown — the picture on the glass`);
+    {      // (P3b) the layout the screen draws with: the picture across the glass, ONE readable line under it, the countdown the biggest thing
+      const kL = fitOf(390, 844 - 76, F).k, Lw = fileLayout(SCREEN.w, SCREEN.h, kL, 22, true);
+      ok(Lw.photo.w >= SCREEN.w * 0.9 && Lw.photo.w * Lw.photo.h >= SCREEN.w * SCREEN.h * 0.48 && Lw.line && Lw.line.p * kL >= COORD_MIN && Lw.count.p > Lw.line.p * 2 && Lw.photo.y + Lw.photo.h <= Lw.line.y && Lw.line.y + Lw.line.h <= Lw.count.yt, `THE LOCKED WIN at 390 pt: the picture ${(Lw.photo.w * kL).toFixed(0)} × ${(Lw.photo.h * kL).toFixed(0)} px (${(Lw.photo.w * Lw.photo.h / SCREEN.w / SCREEN.h * 100).toFixed(0)} % of the glass), the coordinates' dots ${(Lw.line.p * kL).toFixed(2)} px (the line: ${COORD_MIN}), the countdown's ${(Lw.count.p * kL).toFixed(2)} px`);
+      const small = fitOf(375, 667 - 76, F).k, Ls = fileLayout(SCREEN.w, SCREEN.h, small, 22, true);
+      ok(!Ls.line && Ls.count && Ls.photo.h > Lw.photo.h, `where the line could not be read (375 × 667: ${(Math.min(SCREEN.w * 0.96 / 131, 99) * small).toFixed(2)} px dots) THE COUNTDOWN WINS: no coordinates line, a taller picture`);
+    }
     await shot(t, 'end-03-locked-win-390');
     await tapEl(t, '.br-gcopy'); await sleep(200);
     ok((await t.p.evaluate(() => navigator.clipboard.readText())) === `00°00'00"N 000°00'00"W` && (await st(t)).model.copied, 'the coordinates on the glass COPY (COPIED on the glass)');
-    const glass = [L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.5) * L.k];
+    const glass = [L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.25) * L.k];
     await tapAt(t, ...glass); await sleep(1300); s = await st(t);
     ok(s.mode === 'win' && s.view === 'in', 'a tap on the picture opens the file full screen again (no typing: the final picture)');
     await shot(t, 'end-04-file-again-390');
-    await tapAt(t, 195, 60); await sleep(900); s = await st(t); ok(s.mode === 'locked' && s.view === 'locked', 'a tap off the coordinates: back out to the locked win');
+    const cf = await t.p.evaluate(() => { const e = document.querySelector('.br-close'), r = e.getBoundingClientRect(), c = getComputedStyle(e); return { hidden: e.hidden, text: e.textContent, h: r.height, w: r.width, x: r.left + r.width / 2, y: r.top + r.height / 2, bottom: r.bottom, radius: c.borderRadius, font: parseFloat(c.fontSize), color: c.color }; });
+    ok(!cf.hidden && cf.text === 'CLOSE FILE' && cf.h <= 36 && cf.h + 10 >= 44 && parseFloat(cf.radius) <= 4 && cf.font >= 14 && cf.bottom < 844 && /196, 255, 217/.test(cf.color), `CLOSE FILE under the loaded file: small (${cf.w.toFixed(0)} × ${cf.h} px, a 44 px tap area), square-cornered, the terminal's green, ${cf.font} px letters`);
+    await tapAt(t, cf.x, cf.y); await sleep(900); s = await st(t); ok(s.mode === 'locked' && s.view === 'locked' && s.model.kind === 'file', 'CLOSE FILE: back to THE LOCKED WIN');
+    await tapAt(t, ...glass); await sleep(1300); await tapAt(t, 195, 60); await sleep(900); s = await st(t); ok(s.mode === 'locked' && s.view === 'locked', 'and a tap ANYWHERE (off the coordinates) closes it too');
     // ---- WIN NOW: the whole win, step by step
     await tune(t, 'WIN NOW'); s = await st(t);
     ok(s.phase === 'granted' && s.model.kind === 'granted' && !(await t.p.evaluate(() => (JSON.parse(localStorage.getItem('breach-lab-log') || '[]')).length)), 'WIN NOW: ACCESS GRANTED (a shortcut — never in THE RUN LOG)');
     await until(t, "window.__breachLab.mode() === 'win'", 4000);
     const T = await t.p.evaluate(() => window.__breachLab.win().T);
+    ok(await t.p.evaluate(() => document.querySelector('.br-close').hidden), 'no CLOSE FILE while the file is still loading');
     ok(T.type < T.scramble && T.scramble < T.enter && T.enter < T.reveal && T.reveal < T.done, `THE FILE's order: the cursor → the symbols type (${T.type} ms) → the scramble (${T.scramble}) → Enter (${T.enter}) → the picture loads (${T.reveal}–${T.done})`);
     await until(t, "window.__breachLab.win().at >= window.__breachLab.win().T.done + 200", 20000);
     const filed = await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-done')));
@@ -294,6 +314,7 @@ try {
     await t.p.evaluate(() => { document.querySelector('.br-live').textContent = ''; });
     await tapEl(t, '.br-copy'); await sleep(200);
     ok((await t.p.evaluate(() => document.querySelector('.br-live').textContent)) === 'Coordinates copied.' && (await t.p.evaluate(() => navigator.clipboard.readText())) === `00°00'00"N 000°00'00"W`, 'a tap on the coordinates copies them (one line, ready for a map)');
+    ok(await t.p.evaluate(() => !document.querySelector('.br-close').hidden), 'CLOSE FILE shows once the picture has loaded');
     await shot(t, 'end-05-file-done-390');
     await tapAt(t, 195, 60); await sleep(900); s = await st(t); ok(s.mode === 'locked' && s.model.kind === 'file', 'then out to THE LOCKED WIN');
     ok(!t.errs.length && !t.bad.length, `no page error, no 404 (${[...t.errs, ...t.bad].slice(0, 2).join(' | ') || '—'})`);
@@ -331,6 +352,19 @@ try {
         await sleep(1700); await shot(t, `390-file-${n}`);
       }
       ok(!t.errs.length && !t.bad.length, `${tag}: the shots taken, no page error`);
+      await t.close();
+    }
+  }
+
+  if (ONLY === 'keys') {
+    // ---- THE KEYS, for the owner (never a check): every key dark, then each key lit (held, ?keys), at 390 / 402 / 430 pt (3x) —
+    // `--tag before|after`: P3b's before / after of the re-render (the sheets are put together from these)
+    const tag = arg('--tag') || 'after';
+    for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
+      const t = await open(w, h, '?keys', 3);
+      await sleep(300); await shot(t, `keys-${tag}-${w}-unlit`);
+      for (let k = 0; k < 6; k++) { await finger(t, 1, ...mid(t, k)); await sleep(160); await shot(t, `keys-${tag}-${w}-lit-${k}`); await finger(t, 1); await sleep(650); }
+      ok(!t.errs.length && !t.bad.length, `${w}: the keys' pictures taken (${tag})`);
       await t.close();
     }
   }

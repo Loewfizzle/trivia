@@ -5,11 +5,14 @@
 //   "BREACHING" / "LAYER 07" · the bar = THIS round's taps only (never a total — the code's length is never shown) · one status line,
 //   TYPED between rounds (the LINE phase), still while the code plays and you tap.
 //   THE BOOT    a run's start: the tube comes on (a line opens into the glass, a flash of static) before LAYER 01's line types.
-//   THE LOSS    big red ACCESS DENIED (torn for a moment) -> LOCKED OUT -> the result (LAYER NN · NN POINTS — never the taps: taps + points
-//               together give the code's length away) -> NEXT BREACH + the live countdown. THE LOCKED SCREEN = its last stage, from a
-//               SAVED result; a tap on a dead key flickers LOCKED on the glass.
+//   THE LOSS    (P3b — the owner: one idea a screen) TWO STAGES: (1) red ACCESS DENIED FILLS the glass and FLASHES (on / off, torn as it
+//               comes on); (2) THE LOCKED SCREEN, three tiers only — LOCKED OUT · the result (LAYER NN · NN POINTS — never the taps: taps +
+//               points together give the code's length away) · THE COUNTDOWN, the biggest thing on the glass, under a tiny NEXT BREACH.
+//               The locked screen is drawn from a SAVED result; a tap on a dead key flickers LOCKED on the glass.
 //   THE WIN     ACCESS GRANTED (green) here; the file itself is win.js's (full screen). THE LOCKED WIN = the file kept ON THE GLASS: the
-//               picture, the coordinates, FILE n / 6, 100 POINTS + the countdown.
+//               picture across most of the glass (cut to the tube's own shape), ONE line under it (the coordinates; FILE n / 6 in the
+//               picture's corner), the countdown as big as the loss's — where the line can not be read (`COORD_MIN`), the countdown wins
+//               and the line is left out (the coordinates stay one tap away, full screen).
 import { glyph, noise, ADVANCE, GLYPH_H } from './font.js';
 import { wrap, fitWidth } from './status.js';
 
@@ -20,13 +23,39 @@ const RED = { core: '#ff4a38', glow: 'rgba(255, 16, 8, 0.95)', dim: '#ff8a78' };
 const AMBER = { core: '#ffd27a', glow: 'rgba(255, 150, 20, 0.95)', dim: '#e8b860' };   // THE TAP CLOCK's warning (the reviewer: green flicker alone did not read as a timer)
 const DIM = 'rgba(196, 255, 217, 0.30)';            // the bar's frame while the code PLAYS: it lights up the moment it is YOUR TURN
 export const STATUS_W = 20;                    // the status line's letters a row (a long line takes two rows)
+const widthOf = (n, p) => (n * ADVANCE - 1) * p;
+/** the smallest dot (css px) one line of coordinates may have on the glass and still be READ on a phone — the status line's own size at
+ *  390 pt; smaller, the countdown wins and the line is left out */
+export const COORD_MIN = 1.6;
+/** THE COUNTDOWN's place (the loss AND the locked win): eight characters across the glass — the biggest thing on it — a tiny label over it */
+export function countLayout(W, H, n = 8) {
+  const p = W * 0.88 / widthOf(Math.max(8, n), 1), pt = p * 0.32, y = H * 0.94 - GLYPH_H * p;
+  return { p, y, pt, yt: y - H * 0.028 - GLYPH_H * pt };
+}
+/** THE LOCKED WIN's layout on a W × H glass (`dot` = css px one unit of W is — it decides whether the coordinates can be read): the
+ *  picture's box, the coordinates' line (null = left out: the countdown wins), the countdown. PURE: the screen draws with it, the page
+ *  lays the copy area over the line with it */
+export function fileLayout(W, H, dot, coordsLen, hasCount) {
+  const C = hasCount ? countLayout(W, H) : null, foot = C ? C.yt - H * 0.034 : H * 0.90;
+  const px = Math.min(W * 0.96 / widthOf(coordsLen, 1), W * 0.88 / widthOf(8, 1) * 0.42), show = px * dot >= COORD_MIN;
+  const line = show ? { p: px, x: (W - widthOf(coordsLen, px)) / 2, y: foot - GLYPH_H * px, w: widthOf(coordsLen, px), h: GLYPH_H * px } : null;
+  const top = H * 0.022, bottom = (line ? line.y - H * 0.034 : foot);
+  return { photo: { x: W * 0.025, y: top, w: W * 0.95, h: bottom - top }, line, count: C };
+}
+/** the tube's glass as a path (the picture is cut to it: the glass's corners are round) — a superellipse, the rig's own (br_scene.py#sup) */
+function glassPath(c, W, H) {
+  const a = W * 0.522, b = H * 0.528, n = 5;
+  c.beginPath();
+  for (let i = 0; i <= 72; i++) { const t = i / 72 * Math.PI * 2, ct = Math.cos(t), st = Math.sin(t); c.lineTo(W / 2 + a * Math.sign(ct) * Math.abs(ct) ** (2 / n), H / 2 + b * Math.sign(st) * Math.abs(st) ** (2 / n)); }
+  c.closePath();
+}
 
 export function createScreen(canvas) {
   const ctx = canvas.getContext('2d'), buf = document.createElement('canvas'), b = buf.getContext('2d');
-  let W = 0, H = 0, last = '';
+  let W = 0, H = 0, K = 1, last = '';
   function size(cssW, cssH, dpr) {
     const k = Math.min(dpr || 1, 2);                   // (2x is sharp for chunky dot letters; the glow's cost grows with the area)
-    W = Math.max(2, Math.round(cssW * k)); H = Math.max(2, Math.round(cssH * k));
+    W = Math.max(2, Math.round(cssW * k)); H = Math.max(2, Math.round(cssH * k)); K = k;
     canvas.width = W; canvas.height = H; buf.width = W; buf.height = H; last = '';
   }
   /** one line of dot letters; `alt(i)` may give a CORRUPTED letter's dots instead */
@@ -37,7 +66,7 @@ export function createScreen(canvas) {
       for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r * 5 + c]) b.fillRect(cx + c * p, y + r * p, d, d);
     }
   }
-  const widthOf = (n, p) => (n * ADVANCE - 1) * p;
+  const mid = (str, y, p, alt) => text(str, (W - widthOf(str.length, p)) / 2, y, p, alt);
   /** draw the model (skipped when nothing changed). model: { kind: idle | boot | run | end | granted | file, … } (the photo of a
    *  'file' model is passed beside it — `photo` — and named by `m.pid`, so the change check stays a string) */
   function draw(m, photo) {
@@ -75,28 +104,41 @@ export function createScreen(canvas) {
     } else if (m.kind === 'end') {
       if (m.flick) {                                  // a tap on a DEAD key: LOCKED flickers over the glass
         const p = cw / widthOf(6, 1); text('LOCKED', x0, H * 0.36, p);
+      } else if (m.stage === 1) {
+        // STAGE 1 — ACCESS DENIED FILLS THE GLASS (two rows, as big as they fit) and FLASHES: `on` false = the glass dark between two flashes
+        if (m.on) {
+          const p = W * 0.90 / widthOf(6, 1), gap = 2.6 * p, y = (H - (2 * GLYPH_H * p + gap)) / 2;
+          const tear = m.tear ? i => (i % 2 ? noise(i * 13 + m.tear) : null) : null, dx = m.tear ? p * 0.9 : 0;
+          text('ACCESS', (W - widthOf(6, p)) / 2 + dx, y, p, tear); text('DENIED', (W - widthOf(6, p)) / 2 - dx * 0.7, y + GLYPH_H * p + gap, p, tear);
+        }
+        glow = p1 * 2.2;
       } else {
-        const tear = m.tear ? i => (i % 2 ? noise(i * 13 + m.tear) : null) : null;
-        text('ACCESS', x0 + (m.tear ? p1 * 1.3 : 0), H * 0.075, p1, tear); text('DENIED', x0 - (m.tear ? p1 * 0.9 : 0), H * 0.075 + (GLYPH_H + 2.4) * p1, p1, tear);
-        if (m.stage >= 2) { const p = cw / widthOf(10, 1) * 0.78; text('LOCKED OUT', x0, H * 0.505, p); }
-        b.fillStyle = tone.dim;
-        if (m.stage >= 3) { const s = `LAYER ${String(m.layer).padStart(2, '0')} · ${m.points} POINTS`; text(s, x0, H * 0.665, Math.min(p2 * 1.1, cw / widthOf(s.length, 1))); }
-        if (m.stage >= 4 && m.count) { b.fillStyle = tone.dim; text('NEXT BREACH', x0, H * 0.79, p2 * 0.86); b.fillStyle = tone.core; text(m.count, x0 + widthOf(12, p2 * 0.86), H * 0.79, p2 * 0.86); }
+        // STAGE 2 — THE LOCKED SCREEN, three tiers only: LOCKED OUT (medium) · LAYER NN · NN POINTS (smaller) · THE COUNTDOWN (the
+        // biggest thing on the glass) under a tiny NEXT BREACH. No countdown (the day is over) = the two lines alone, in the middle
+        const C = m.count ? countLayout(W, H, m.count.length) : null, pl = W * 0.80 / widthOf(10, 1);
+        const res = `LAYER ${String(m.layer).padStart(2, '0')} · ${m.points} POINTS`, pr = Math.min(W * 0.88 / widthOf(res.length, 1), pl * 0.62);
+        const block = GLYPH_H * pl + H * 0.06 + GLYPH_H * pr, room = (C ? C.yt - H * 0.06 : H * 0.94) - H * 0.07, y = H * 0.07 + Math.max(0, (room - block) / 2);
+        mid('LOCKED OUT', y, pl);
+        b.fillStyle = tone.dim; mid(res, y + GLYPH_H * pl + H * 0.06, pr);
+        if (C) { mid('NEXT BREACH', C.yt, C.pt); b.fillStyle = tone.core; mid(m.count, C.y, C.p); }
       }
     } else if (m.kind === 'file') {
-      // THE LOCKED WIN: the file kept on the glass — the picture left, the coordinates + FILE n / 6 + 100 POINTS + the countdown right
+      // THE LOCKED WIN: the file kept on the glass — the picture across most of it (cut to the glass's own shape), ONE line under it
+      // (the coordinates — left out where they could not be read: the countdown wins), FILE n / 6 in the picture's corner, the countdown
       if (m.flick) { const p = cw / widthOf(6, 1); text('LOCKED', x0, H * 0.36, p); }
       else {
-        const side = H * 0.66, px = W * 0.045, py = H * 0.17, tx = px + side + W * 0.04, tw = W - tx - W * 0.025;
-        if (photo) { b.drawImage(photo, px, py, side, side); b.fillStyle = 'rgba(0, 0, 0, 0)'; }
-        const pc = tw / widthOf(11, 1);
-        b.fillStyle = tone.core;
-        corners(px - 3, py - 3, side + 6, side + 6, Math.max(2, pc * 0.6));
-        text(m.coords[0], tx, py - pc * 4, pc); text(m.coords[1], tx, py + pc * 5, pc);
-        b.fillStyle = tone.dim; text(`FILE ${m.n} / ${m.of}`, tx, py + pc * 17, pc * 0.9);
-        b.fillStyle = tone.core; text('100 POINTS', tx, py + pc * 27, pc * 0.9);
-        if (m.count) { b.fillStyle = tone.dim; text('NEXT BREACH', tx, py + pc * 37, Math.min(pc * 0.9, tw / widthOf(11, 1))); b.fillStyle = tone.core; text(m.count, tx, py + pc * 46, Math.min(pc * 0.9, tw / widthOf(m.count.length, 1))); }
-        if (m.copied) { b.fillStyle = tone.core; text('COPIED', tx, py + pc * 56, pc * 0.9); }
+        const line0 = m.coords.join(' '), L = fileLayout(W, H, 1 / K, line0.length, !!m.count), P = L.photo;
+        if (photo) {
+          // (the picture is a square: its middle band fills the box — the whole of it is one tap away)
+          const sh = photo.height * Math.min(1, P.h / P.w), sy = (photo.height - sh) / 2;
+          b.save(); glassPath(b, W, H); b.clip(); b.drawImage(photo, 0, sy, photo.width, sh, P.x, P.y, P.w, P.h); b.restore();
+        }
+        const tag = `FILE ${m.n} / ${m.of}`, pf = (L.count ? L.count.pt : W * 0.006) * 1.08, tw = widthOf(tag.length, pf), th = GLYPH_H * pf;
+        const tx = P.x + P.w - tw - pf * 6, ty = P.y + P.h - th - pf * 5;
+        b.fillStyle = 'rgba(0, 10, 4, 0.82)'; b.fillRect(tx - pf * 3, ty - pf * 3, tw + pf * 6, th + pf * 6);
+        b.fillStyle = tone.core; text(tag, tx, ty, pf);
+        if (L.line) { b.fillStyle = tone.core; if (m.copied) mid('COPIED', L.line.y, L.line.p); else text(line0, L.line.x, L.line.y, L.line.p); }
+        if (L.count) { b.fillStyle = tone.dim; mid('NEXT BREACH', L.count.yt, L.count.pt); b.fillStyle = tone.core; mid(m.count, L.count.y, L.count.p); }
       }
       glow = p1 * 1.1;
     }
@@ -110,12 +152,6 @@ export function createScreen(canvas) {
     ctx.restore();
     return true;
 
-    function corners(x, y, w, h, t) {
-      const l = Math.min(w, h) * 0.14;
-      for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
-        b.fillRect(sx > 0 ? cx : cx - l, sy > 0 ? cy : cy - t, l, t); b.fillRect(sx > 0 ? cx : cx - t, sy > 0 ? cy : cy - l, t, l);
-      }
-    }
     function bar(fill, n, x, w, full) {
       const y = H * 0.515, h = H * 0.125, t = Math.max(2, p1 * 0.62), pad = t * 1.9;
       b.fillRect(x, y, w, t); b.fillRect(x, y + h - t, w, t); b.fillRect(x, y, t, h); b.fillRect(x + w - t, y, t, h);

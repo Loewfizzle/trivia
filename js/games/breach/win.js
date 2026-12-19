@@ -4,6 +4,8 @@
 //   the coordinates (K1) -> ENTER (K1's "verified") -> the picture LOADS LINE BY LINE from the top (green, grainy, an old satellite feed;
 //   data-load) in its corner brackets, the coordinates under it, the cursor still blinking, "FILE n / 6" small at the bottom right.
 //   NO NAME, NO EXPLANATION, EVER. A tap on the coordinates copies them (a small COPIED on the screen).
+//   CLOSE FILE (P3b — the owner: a way out): once the picture has LOADED a small square-cornered CLOSE FILE shows under it — it, or a
+//   tap anywhere, goes back to THE LOCKED WIN (the page's: `onClose`). The same from the file opened again off the locked screen.
 // The look is MADE HERE (the pictures ship plain): the picture's light -> the tube's green, a fixed grain, scanlines — computed ONCE when the
 // file opens (never while a code plays). Two canvases: the PICTURE (rows drawn as they load — nothing redrawn) + the TEXT (redrawn only
 // when it changes: a typed symbol, a scramble step, the cursor's blink).
@@ -52,13 +54,14 @@ export function greenify(img, side) {
   return c;
 }
 
-export function createWin(host, { k1, onCopied } = {}) {
+export function createWin(host, { k1, onCopied, onClose } = {}) {
   const el = document.createElement('div'); el.className = 'br-win'; el.setAttribute('aria-hidden', 'true');
   const pic = document.createElement('canvas'); pic.className = 'br-win-pic';
   const scan = document.createElement('i'); scan.className = 'br-win-scan';
   const txt = document.createElement('canvas'); txt.className = 'br-win-txt';
   const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'br-copy'; copy.setAttribute('aria-label', 'Copy the coordinates');
-  el.append(pic, scan, txt, copy); host.append(el);
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'br-close'; close.textContent = 'CLOSE FILE'; close.hidden = true;
+  el.append(pic, scan, txt, copy, close); host.append(el);
   const tc = txt.getContext('2d'), tb = document.createElement('canvas'), b = tb.getContext('2d'), pc = pic.getContext('2d');
   let imgOf = '', vw = 0, vh = 0, k = 1, L = null, file = null, code = [], green = null, T = null, t0 = 0, shown = 0, last = '', copiedAt = -1e9, final = false, clock = 0;
 
@@ -72,6 +75,7 @@ export function createWin(host, { k1, onCopied } = {}) {
     Object.assign(scan.style, { left: `${L.x}px`, top: `${L.y}px`, width: `${S}px` });
     const rowH = L.cell * (GLYPH_H + 3);
     Object.assign(copy.style, { left: `${L.tx - 8}px`, top: `${L.ty - 8}px`, width: `${L.cell * 11 * ADVANCE + 16}px`, height: `${rowH * 2 + 16}px` });
+    close.style.top = `${Math.round(L.ty + rowH * 2 + L.cell * 9 + 22)}px`;
     const px = Math.round(S * k); if (pic.width !== px) { pic.width = pic.height = px; shown = 0; }
     last = '';
   }
@@ -79,7 +83,7 @@ export function createWin(host, { k1, onCopied } = {}) {
    *  already seen (the locked win zoomed in again): the final picture at once, no typing */
   function show(f, syms, now, done = false, lead = 0) {
     file = f; code = syms.slice(); t0 = now; T = timeline(code.length); green = null; shown = 0; last = ''; final = !!done;
-    pc.clearRect(0, 0, pic.width, pic.height); el.classList.add('is-on'); scan.classList.remove('is-on');
+    pc.clearRect(0, 0, pic.width, pic.height); el.classList.add('is-on'); scan.classList.remove('is-on'); close.hidden = true;
     const im = new Image(); im.decoding = 'async'; im.src = f.img;
     const ready = (im.decode ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; })).then(() => { green = greenify(im, pic.width); }, () => { green = null; });
     if (!done && k1) {                                  // K1: the symbols' blips, then the scramble's (no "verified" until the Enter)
@@ -89,7 +93,7 @@ export function createWin(host, { k1, onCopied } = {}) {
     }
     return ready;
   }
-  function hide() { el.classList.remove('is-on'); if (file) imgOf = file.img; file = null; }
+  function hide() { el.classList.remove('is-on'); close.hidden = true; if (file) imgOf = file.img; file = null; }
   const isOn = () => !!file;
   /** the coordinates' rows at `ms`: the symbols typing, the scramble resolving left to right, then the coordinates */
   function rows(ms) {
@@ -120,6 +124,7 @@ export function createWin(host, { k1, onCopied } = {}) {
       scan.classList.toggle('is-on', on);
       if (on) scan.style.transform = `translate3d(0, ${(upto / H * L.S).toFixed(1)}px, 0)`;
     }
+    if (close.hidden && ms >= T.done) close.hidden = false;             // CLOSE FILE: only once the picture has loaded
     const blink = Math.floor(now / 500) % 2 === 0, r = rows(ms), brackets = ms >= T.enter, fileLine = ms >= T.done ? `FILE ${file.n} / ${file.of}` : '', copied = now - copiedAt < 1400;
     const key = `${r.join('|')}|${blink}|${brackets}|${fileLine}|${copied}|${vw}x${vh}`;
     if (key === last) return true;
@@ -163,5 +168,7 @@ export function createWin(host, { k1, onCopied } = {}) {
   copy.addEventListener('pointerup', e => { e.stopPropagation(); doCopy(); });
   copy.addEventListener('pointerdown', e => e.stopPropagation());
   copy.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doCopy(); } });
+  // CLOSE FILE: a touch on it is a tap ANYWHERE (the page's own: it closes the file on the press); the keyboard's Enter / Space is its click
+  close.addEventListener('click', () => { if (file && onClose) onClose(); });
   return { el, size, show, hide, isOn, fileImg: () => (file ? file.img : imgOf),  frame, timeline: () => T, at: now => (file ? (final ? T.done : now - t0) : -1), copy: doCopy, greenOf: () => green };
 }
