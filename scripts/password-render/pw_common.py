@@ -48,7 +48,7 @@ PARTS = {
     #  name       w (pt)  h (pt)  slice  margin  stage    what
     'plate':    (236,    50,     0,     10,     'front', 'the name plate, THE PASSWORD engraved'),
     'peep':     (116,    34,     0,     10,     'front', 'the peephole slot (shut)'),
-    'wheel':    (64,     64,     0,     10,     'back',  'the vault wheel (the model\'s own, in brass)'),
+    'wheel':    (64,     64,     0,     18,     'back',  'the vault wheel (the model\'s own, in brass)'),
     'panel':    (354,    418,    40,    16,     'front', 'the panel frame + its dark backing (nine-slice)'),
     'bezel':    (64,     64,     14,    6,      'front', 'a tile\'s brass bezel ring (nine-slice; the glass is the page\'s)'),
     'keypad':   (390,    200,    40,    14,     'front', 'the keypad plate (nine-slice)'),

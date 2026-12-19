@@ -246,9 +246,7 @@ def front():
     if NIGHT:
         # THE NEON on the alley's walls: a magenta tube up the left wall (just in a 430 phone's frame), a cyan one on the right
         m_mag = neon('mag', (1.0, .12, .62), 28); m_cy = neon('cyan', (.10, .85, 1.0), 26)
-        for (x, z0, z1, mm) in ((-2.04, .2, 3.6, m_mag), (2.07, -2.4, .9, m_cy)):
-            bpy.ops.mesh.primitive_cylinder_add(radius=.022, depth=z1 - z0, location=(x, -.05, (z0 + z1) / 2)); o = bpy.context.active_object
-            o.data.materials.append(mm); SCENE_OBJS.append(o)
+        # (THE REVIEW, Dec 19: the two bare vertical tubes by the door read as glitches at 430 + on a desktop — gone; the neon light stays)
         # the alley's two signs (only the WIDE frame sees them — no words): a pink ARROW pointing at the door, a cyan KEYHOLE (the game's mark)
         def tube_path(pts, r, mm):
             cu = D.curves.new('tube', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 4
@@ -327,9 +325,10 @@ EN = float(OPT.get('e', 1.0))
 w = D.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND')
 if NIGHT and STAGE == 'back' and not PART:
     # NIGHT in the back room: dark velvet, the neon only at its edges — cyan from the top left, magenta from the top right (Grok's back room)
-    area((-4.0, -2.4, 4.6), (-.4, .1, 1.0), .5, 4.5, 260 * EN, (.08, .78, 1.0))
-    area((4.0, -2.4, 4.0), (.4, .1, .6), .5, 4.5, 280 * EN, (1.0, .10, .55))
-    pt((0, -1.4, -4.6), 60 * EN, (1.0, .45, .2), .6)                                       # a low warm glow from the room (the vault's lower bolts catch it)
+    area((-4.0, -2.4, 4.6), (-.4, .1, 1.0), .5, 4.5, 420 * EN, (.08, .78, 1.0))
+    area((4.0, -2.4, 4.0), (.4, .1, .6), .5, 4.5, 460 * EN, (1.0, .10, .55))
+    pt((0, -1.4, -4.6), 160 * EN, (1.0, .45, .2), .6)                                     # (THE REVIEW: the velvet + the vault's rim read at night)
+    area((0, -3.0, 6.5), (0, .1, 2.5), 3.0, 1.0, 140 * EN, (1.0, .62, .32))                                       # a low warm glow from the room (the vault's lower bolts catch it)
     area((0, -9, 9), (0, 0, 2), 8, 3, 30 * EN, (.35, .45, .9))
     bg.inputs[0].default_value = (.004, .004, .008, 1); bg.inputs[1].default_value = 1.0
 elif NIGHT:
@@ -423,7 +422,7 @@ def part_objs(name):
         out.append(shape('plate', [rrect(W, Hh, .07)], .05, .012, mb, 0, face - .005, z))
         out.append(shape('bead', [rrect(W - .16, Hh - .16, .05), rrect(W - .21, Hh - .21, .04)], .012, .004, mb, 0, face - .055, z))
         for sx in (-1, 1):
-            for sz in (-1, 1): out.append(dome(sx * (W / 2 - .085), face - .055, z + sz * (Hh / 2 - .085), .032, brass('rivet', .5)))
+            for sz in (-1, 1): out.append(dome(sx * (W / 2 - .09), face - .055, z + sz * (Hh / 2 - .09), .045, brass('rivet', .5)))   # (THE REVIEW: rivets that read)
     return out
 
 # =============================================================================================== the camera + the render

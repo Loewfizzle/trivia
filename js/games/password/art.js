@@ -3,40 +3,40 @@
 // WIDE versions (a desktop / an iPad: the same scene through a wider window, 1.5 px a pt) and the brass parts (both looks; a nine-slice
 // part's corner `slice` + its shadow `margin`, in pt — css/password.css lays them out with the same numbers). FILES = every file's bytes (THE BUDGET).
 const u = f => new URL(`../../../assets/password/${f}`, import.meta.url).href;
-export const ART_V = '92c3dee1';
+export const ART_V = 'ee40d06a';
 export const BACK_W = 430, BACK_H = 960, WIDE_W = 1600, WIDE_H = 960;
 export const SCENE = Object.freeze({ front: { night: u('scene-front-night.webp'), day: u('scene-front-day.webp') }, back: { night: u('scene-back-night.webp'), day: u('scene-back-day.webp') } });
 export const WIDE = Object.freeze({ front: { night: u('wide-front-night.webp'), day: u('wide-front-day.webp') }, back: { night: u('wide-back-night.webp'), day: u('wide-back-day.webp') } });
 export const PARTS = Object.freeze({
   plate: { w: 236, h: 50, slice: 0, margin: 10, rim: 0, night: u('plate-night.webp'), day: u('plate-day.webp') },
   peep: { w: 116, h: 34, slice: 0, margin: 10, rim: 0, night: u('peep-night.webp'), day: u('peep-day.webp') },
-  wheel: { w: 64, h: 64, slice: 0, margin: 10, rim: 0, night: u('wheel-night.webp'), day: u('wheel-day.webp') },
+  wheel: { w: 64, h: 64, slice: 0, margin: 18, rim: 0, night: u('wheel-night.webp'), day: u('wheel-day.webp') },
   panel: { w: 354, h: 418, slice: 40, margin: 16, rim: 0, night: u('panel-night.webp'), day: u('panel-day.webp') },
   bezel: { w: 64, h: 64, slice: 14, margin: 6, rim: 3.0, night: u('bezel-night.webp'), day: u('bezel-day.webp') },
   keypad: { w: 390, h: 200, slice: 40, margin: 14, rim: 0, night: u('keypad-night.webp'), day: u('keypad-day.webp') },
   keybezel: { w: 34, h: 50, slice: 12, margin: 5, rim: 3.0, night: u('keybezel-night.webp'), day: u('keybezel-day.webp') },
 });
 export const FILES = Object.freeze({
-  'bezel-day.webp': 6294,
-  'bezel-night.webp': 7070,
-  'keybezel-day.webp': 7484,
-  'keybezel-night.webp': 3992,
-  'keypad-day.webp': 47568,
-  'keypad-night.webp': 41612,
-  'panel-day.webp': 51350,
-  'panel-night.webp': 60304,
-  'peep-day.webp': 7272,
-  'peep-night.webp': 10240,
-  'plate-day.webp': 18054,
-  'plate-night.webp': 24802,
+  'bezel-day.webp': 6190,
+  'bezel-night.webp': 7148,
+  'keybezel-day.webp': 6614,
+  'keybezel-night.webp': 3904,
+  'keypad-day.webp': 39300,
+  'keypad-night.webp': 40914,
+  'panel-day.webp': 46258,
+  'panel-night.webp': 58398,
+  'peep-day.webp': 6012,
+  'peep-night.webp': 7988,
+  'plate-day.webp': 16870,
+  'plate-night.webp': 21258,
   'scene-back-day.webp': 152702,
-  'scene-back-night.webp': 68810,
+  'scene-back-night.webp': 93716,
   'scene-front-day.webp': 178652,
-  'scene-front-night.webp': 173978,
-  'wheel-day.webp': 17842,
-  'wheel-night.webp': 18472,
+  'scene-front-night.webp': 167650,
+  'wheel-day.webp': 17930,
+  'wheel-night.webp': 19100,
   'wide-back-day.webp': 102912,
-  'wide-back-night.webp': 38946,
+  'wide-back-night.webp': 51520,
   'wide-front-day.webp': 393826,
-  'wide-front-night.webp': 174844,
+  'wide-front-night.webp': 172098,
 });

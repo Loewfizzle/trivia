@@ -12,7 +12,8 @@ from PIL import Image
 
 DST = os.path.join(C.REPO, 'assets', 'password')
 Q_BACK, Q_WIDE, Q_PART = 80, 74, 90
-SHADOW_K = {'night': 0.8, 'day': 0.55}      # how dark a part's cast shadow stays (the day's sun is hard; the night's light is soft)
+SHADOW_K = {'night': 0.8, 'day': 0.55}
+GAIN = {('keypad', 'night'): 1.35}            # (THE REVIEW: the keypad sits low in the night's light — lifted to the panel's brass)      # how dark a part's cast shadow stays (the day's sun is hard; the night's light is soft)
 
 def read(p):
     a = cv2.imread(p, -1)
@@ -49,7 +50,13 @@ if __name__ == '__main__':
             # THE CAST SHADOW, softened: the shadow catcher's pixels are pure black with alpha (the brass never is) — a hard sun made the
             # wheel's + the frames' shadows heavy black blobs; they keep their shape at SHADOW_K of their darkness
             shadow = a[:, :, :3].max(axis=2) < 0.006
-            a[:, :, 3] = np.where(shadow, a[:, :, 3] * (SHADOW_K[lk]), a[:, :, 3])
+            # (THE REVIEW, Dec 19: the catcher also takes a faint sky shadow over the WHOLE picture — it ended in a hard rectangle round the wheel:
+            #  a shadow pixel fades to nothing over the picture's outer margin)
+            m = mg * C.PX; hh, ww = a.shape[:2]; yy, xx = np.mgrid[0:hh, 0:ww]
+            edge = np.minimum(np.minimum(xx, ww - 1 - xx), np.minimum(yy, hh - 1 - yy)).astype(np.float32)
+            fade = np.clip(edge / max(1.0, m * 0.9), 0, 1) ** 1.5
+            a[:, :, 3] = np.where(shadow, a[:, :, 3] * SHADOW_K[lk] * fade, a[:, :, 3])
+            if (name, lk) in GAIN: a[:, :, :3] = np.clip(a[:, :, :3] * GAIN[(name, lk)], 0, 1)
             files[f'{name}-{lk}.webp'] = save(a, f'{name}-{lk}.webp', Q_PART, alpha=True)
         parts[name] = {'w': w, 'h': h, 'slice': sl, 'margin': mg, 'rim': C.RIM.get(name, 0)}
     v = hashlib.sha1(json.dumps(files, sort_keys=True).encode()).hexdigest()[:8]

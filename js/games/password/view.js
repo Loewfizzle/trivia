@@ -52,7 +52,7 @@ export function createView() {
     els.grid = h('div.pw-grid', { role: 'grid', 'aria-label': 'your guesses' }, Array.from({ length: GUESSES }, () => h('div.pw-row', { role: 'row' }, Array.from({ length: WORD_LEN }, () => h('div.pw-tile', { role: 'gridcell' }, h('span.pw-face', letters.canvas()))))));
     els.board = h('div.pw-board', h('div.pw-panel', els.grid));
     els.note = h('div.pw-note', { role: 'status', 'aria-live': 'assertive' });
-    kb = createKeypad({ go: 'ENTER', maxLen: WORD_LEN, onChange: v => { typed = v; paintTyped(); }, onGo: () => submit(), onKey: (k, changed) => { if (changed) pwSfx(k === '⌫' ? 'back' : 'tap'); } });
+    kb = createKeypad({ go: 'ENTER', maxLen: WORD_LEN, onChange: v => { typed = v; paintTyped(); kb.el.classList.toggle('is-ready', v.length === WORD_LEN); }, onGo: () => submit(), onKey: (k, changed) => { if (changed) pwSfx(k === '⌫' ? 'back' : 'tap'); } });
     els.kb = h('div.pw-kb', kb.el);
     els.flood = h('div.pw-flood', { 'aria-hidden': 'true' });
     els.end = h('div.pw-endscr', { role: 'dialog', 'aria-label': 'the result', hidden: true });
@@ -153,7 +153,7 @@ export function createView() {
       const r = doorOf(run).guesses.length;
       const was = run;
       run = applyGuess(run, resp, word);
-      typed = ''; kb.clear();
+      typed = ''; kb.clear(); kb.el.classList.remove('is-ready');
       await flip(r, resp.marks, word);
       if (gone) return;
       const row = rows()[r];
@@ -291,7 +291,7 @@ export function createView() {
     doneScore = r.done != null ? r.done : null;
     run = r.run ? { ...r.run, startedAt: r.run.startedAt || startedAt } : createRun({ day: r.day, uid: st && st.uid, startedAt });
     if (doneScore != null) finished = 'RECORDED';
-    typed = ''; kb.clear();
+    typed = ''; kb.clear(); kb.el.classList.remove('is-ready');
     render();
     if (run.done) end();
     return true;

@@ -5,13 +5,13 @@
 //   locked = dark glass, no label line · on = lit in the house pink, a gentle 2.6 s breath (opacity) + "4 OF 6 LEFT" · open = lit GREEN +
 //   "4 GUESSES" · held = lit RED + "LOCKED OUT". (LOOK PASS 2 opens the real door + the vault; the reveal here = the lamp + the light.)
 // THE LINE IS PAINTED (LOOK PASS 1 — "no layout in play"): a guess's landing changes it, so it is drawn on a small canvas at the phone's
-// density (the mono at 11 pt — the house floor) — never a text node that would lay the row out again; the words live in `data-line` +
+// density (the mono at 12 pt) — never a text node that would lay the row out again; the words live in `data-line` +
 // the door's aria-label (a screen reader + the tests read them); `data-px` + `data-fit` = the size it was drawn at + whether it fitted.
 //   createDoors(names, { centre }) → { el, set(run), state(i), destroy() } · doorState / doorLine (logic.js) say what each door shows
 import { h, clear } from '../../ui/dom.js';
 import { doorState, doorLine } from './logic.js';
 
-const LINE_PX = 11, LINE_TRACK = 0.04;
+const LINE_PX = 12, LINE_TRACK = 0.03;   // (THE REVIEW: 12 pt — was 11, the house floor)
 const MONO = "'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace";
 let fontReady = null;
 /** the door's line on its canvas (its css width from a ResizeObserver; its ink by the door's state) */
@@ -24,7 +24,7 @@ function paintLine(sub) {
   if (!line || !w) { sub.dataset.fit = '1'; return; }
   g.font = `700 ${LINE_PX}px ${MONO}`; g.textBaseline = 'alphabetic'; g.fillStyle = sub.__ink || '#b9b1a3';
   let x = 0; const track = LINE_PX * LINE_TRACK;
-  for (const ch of line) { g.fillText(ch, x, 11); x += g.measureText(ch).width + track; }
+  for (const ch of line) { g.fillText(ch, x, 11.5); x += g.measureText(ch).width + track; }
   sub.dataset.px = String(LINE_PX); sub.dataset.fit = x - track <= w + 0.5 ? '1' : '0';
 }
 
