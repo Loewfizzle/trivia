@@ -1,7 +1,10 @@
-// BREACH — THE TUNING PANEL (P2 PLAYABLE, THE LAB ONLY — docs/breach.md "THE LAB"): a small square-cornered TUNE button opens it
-// (NO PILLS). NEW CODE · the code's length · each speed (the start speed + each step) · the tap clock · mute · THE RUN LOG (this phone's
-// localStorage: each run's date, layer, taps, points, settings) with ONE COPY button for the owner to paste his runs into chat.
+// BREACH — THE TUNING PANEL (P2 PLAYABLE, P3 — THE LAB ONLY — docs/breach.md "THE LAB"): a small square-cornered TUNE button opens it
+// (NO PILLS). NEW CODE · THE LAST LAYER (the code's length: ONE number) · each speed (the start speed + each step) · the tap clock · mute ·
+// P3's previews: WIN NOW (the whole win, from ACCESS GRANTED) · FILE n (which of the six the next win opens) · SHOW LOCKED (LOSS) +
+// SHOW LOCKED (WIN) (THE LOCKED SCREEN from a saved result) · THE RUN LOG (this phone's localStorage: each run's date, layer, taps,
+// points, settings — the TAPS are the owner's eyes only: the player never sees them) with ONE COPY button for the owner's chat.
 // A change is kept on this phone and plays from the NEXT code (a run never changes under the player).
+import { BREACH_CREDITS } from './credits.js';
 const el = (tag, cls, attrs, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
 const END = { wrong: 'wrong key', clock: 'the clock', left: 'left twice', granted: 'ACCESS GRANTED' };
 
@@ -9,10 +12,10 @@ const END = { wrong: 'wrong key', clock: 'the clock', left: 'left twice', grante
 export function logLine(r) {
   const d = new Date(r.at), two = n => String(n).padStart(2, '0');
   const when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
-  return `${when} · LAYER ${two(r.layer)} · ${r.taps} taps · ${r.points} pts · ${END[r.end] || r.end} · length ${r.cfg.max} · clock ${(r.cfg.tapMs / 1000).toFixed(1)} s · speeds ${r.cfg.speeds}`;
+  return `${when} · LAYER ${two(r.layer)} · ${r.taps} taps · ${r.points} pts · ${END[r.end] || r.end} · ${r.cfg.layers ? `last layer ${r.cfg.layers}` : `length ${r.cfg.max}`} · clock ${(r.cfg.tapMs / 1000).toFixed(1)} s · speeds ${r.cfg.speeds}`;
 }
 
-export function createPanel({ host, button, base, over, setOver, newCode, muted, setMuted, log, clearLog }) {
+export function createPanel({ host, button, base, over, setOver, newCode, muted, setMuted, log, clearLog, winNow, showLocked, file, setFile, files = 6 }) {
   let sheet = null;
   const open = () => { if (sheet) return; build(); button.setAttribute('aria-expanded', 'true'); };
   function close() { if (!sheet) return; sheet.remove(); sheet = null; button.setAttribute('aria-expanded', 'false'); button.focus({ preventScroll: true }); }
@@ -21,12 +24,13 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
 
   function value() {
     const o = over(), c = { ...base, ...o };
-    return { max: c.max, tapMs: c.tapMs, speeds: (o.speeds || base.speeds).map(s => ({ ...s })) };
+    const layers = o.layers ?? (o.max != null ? o.max - base.start + 1 : base.layers);
+    return { layers, tapMs: c.tapMs, speeds: (o.speeds && o.speeds.length === base.speeds.length ? o.speeds : base.speeds).map(s => ({ ...s })) };
   }
   /** only what differs from the owner's numbers is kept */
   function keep(v) {
     const o = {};
-    if (v.max !== base.max) o.max = v.max;
+    if (v.layers !== base.layers) o.layers = v.layers;
     if (v.tapMs !== base.tapMs) { o.tapMs = v.tapMs; o.warnMs = Math.round(v.tapMs * base.warnMs / base.tapMs); }
     if (v.speeds.some((s, i) => s.lit !== base.speeds[i].lit || s.gap !== base.speeds[i].gap)) o.speeds = v.speeds;
     setOver(o);
@@ -47,7 +51,7 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
     const go = el('button', 'br-p-btn is-main', { type: 'button' }, 'NEW CODE'); go.addEventListener('click', () => { close(); newCode(); });
     const note = el('p', 'br-p-note', null, 'Changes play from the next code.');
     const nums = el('div', 'br-p-group');
-    nums.append(number('CODE LENGTH', v.max, base.start, 40, 1, n => { v.max = n; keep(v); }, 'symbols'));
+    nums.append(number('LAST LAYER', v.layers, 1, 30, 1, n => { v.layers = n; keep(v); }, `layers`));
     nums.append(number('TAP CLOCK', v.tapMs / 1000, 1.5, 15, 0.5, n => { v.tapMs = Math.round(n * 1000); keep(v); }, 's a tap'));
     const sp = el('div', 'br-p-group'); sp.append(el('h3', 'br-p-sub', null, 'SPEED · lit / dark between (ms)'));
     const edges = [base.start, ...base.steps.map(s => s + 1)];
@@ -65,6 +69,20 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
     const reset = el('button', 'br-p-btn', { type: 'button' }, 'THE OWNER’S NUMBERS'); reset.addEventListener('click', () => { setOver({}); close(); open(); });
     const mute = el('button', 'br-p-btn', { type: 'button', 'aria-pressed': String(muted()) }, muted() ? 'SOUND: OFF' : 'SOUND: ON');
     mute.addEventListener('click', () => { setMuted(!muted()); mute.textContent = muted() ? 'SOUND: OFF' : 'SOUND: ON'; mute.setAttribute('aria-pressed', String(muted())); });
+    // P3's previews (the lab only): the win, which file it opens, the two locked screens
+    const pv = el('div', 'br-p-group'); pv.append(el('h3', 'br-p-sub', null, 'THE ENDINGS'));
+    const act = (label, fn) => { const b2 = el('button', 'br-p-btn', { type: 'button' }, label); b2.addEventListener('click', () => { close(); fn(); }); return b2; };
+    if (winNow) pv.append(act('WIN NOW', winNow));
+    if (showLocked) pv.append(act('SHOW LOCKED (LOSS)', () => showLocked('loss')), act('SHOW LOCKED (WIN)', () => showLocked('win')));
+    if (file) {
+      const fr = el('div', 'br-p-files'); fr.append(el('span', 'br-p-label', null, 'NEXT FILE'));
+      for (let n = 1; n <= files; n++) {
+        const b2 = el('button', 'br-p-btn is-file', { type: 'button', 'aria-pressed': String(file() === n) }, `FILE ${n}`);
+        b2.addEventListener('click', () => { setFile(n); for (const x of fr.querySelectorAll('.is-file')) x.setAttribute('aria-pressed', String(x === b2)); });
+        fr.append(b2);
+      }
+      pv.append(fr);
+    }
     const lg = el('div', 'br-p-group is-log'); lg.append(el('h3', 'br-p-sub', null, 'THE RUN LOG'));
     const list = el('ol', 'br-p-log', { reversed: '' }), runs = log();
     if (!runs.length) list.append(el('li', 'br-p-empty', null, 'No runs yet.'));
@@ -79,7 +97,12 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
     let armed = false;
     wipe.addEventListener('click', () => { if (!armed) { armed = true; wipe.textContent = 'CLEAR? TAP AGAIN'; return; } clearLog(); close(); open(); });
     row.append(copy, wipe); lg.append(list, row);
-    card.append(head, go, note, nums, sp, reset, mute, lg);
+    // THE CREDITS (credits.js — what a licence asks to be shown where it is served: the lab serves the photos + the sounds)
+    const cr = el('div', 'br-p-group is-credits'); cr.append(el('h3', 'br-p-sub', null, 'CREDITS'));
+    const cl = el('ul', 'br-p-credits');
+    for (const c of BREACH_CREDITS) { const li = el('li', null, null, `${c.title} — ${c.by} · ${c.licence}`); cl.append(li); }
+    cr.append(cl);
+    card.append(head, go, note, nums, sp, reset, mute, pv, lg, cr);
     sheet.append(card);
     sheet.addEventListener('pointerdown', e => { if (e.target === sheet) close(); });
     host.append(sheet); go.focus({ preventScroll: true });

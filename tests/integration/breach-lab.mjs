@@ -1,5 +1,8 @@
-// BREACH P2 — THE LAB PLAYS, in a real browser (docs/breach.md "THE LAB"; the page: /breach-lab — js/games/breach/lab.js).
-//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|game|perf|sizes|video] [--old] [--win] [--deep=12]
+// BREACH P2 + P3 — THE LAB PLAYS, in a real browser (docs/breach.md "THE LAB"; the page: /breach-lab — js/games/breach/lab.js).
+//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|game|endings|perf|sizes|shots|video] [--old] [--win] [--deep=12]
+//   P3: GAME follows the owner's order (the boot, the LINE typing, the beat, the playback) + THE GRACE · ENDINGS = the loss on the glass →
+//   THE LOCKED SCREEN from the saved result (dead keys flicker LOCKED, the slot), TUNE's SHOW LOCKED (LOSS / WIN), WIN NOW step by step
+//   (the file full screen, the copy, back out to the locked win) · SHOTS (the owner's pictures, never a check) at 390 / 402 / 430.
 // Real touches (CDP touch events, an upright phone). Needs a plain scripts/serve.mjs (no emulators: the lab calls no server).
 //   FAST     THE HALF-LIT KEYS (the owner's bug): taps 60 ms apart on every pair of neighbours (and the diagonals), with ONE finger and
 //            with TWO — a recorder reads every light layer's opacity every frame: never two layers on at once (a light layer holds its
@@ -20,6 +23,8 @@ import { FRAMES as F } from '../../js/games/breach/frames.js';
 import { fitOf } from '../../js/games/breach/fit.js';
 import { CONFIG, codeOf, playMs, lengthOf } from '../../js/games/breach/engine.js';
 import { SCREEN } from '../../js/games/breach/screen.js';
+import { SET } from '../../js/games/breach/sfx-set.js';
+import { graceOf } from '../../js/games/breach/engine.js';
 
 const argv = process.argv.slice(2), BROWSER = argv[0];
 const arg = n => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
@@ -56,7 +61,13 @@ async function finger(t, n, x, y) {
 }
 const tapAt = async (t, x, y) => { await finger(t, 1, x, y); await finger(t, 1); };
 const tapKey = (t, k) => tapAt(t, ...mid(t, k));
-const st = t => t.p.evaluate(() => { const s = window.__breachLab.state(); return { phase: s.phase, round: s.round, idx: s.idx, end: s.end, returns: s.returns, score: s.best.reduce((a, b) => a + b, 0), code: s.code, t: s.t, last: s.last, at: s.at, shown: window.__breachLab.shown() }; });
+const st = t => t.p.evaluate(() => { const s = window.__breachLab.state(); return { phase: s.phase, round: s.round, idx: s.idx, end: s.end, returns: s.returns, score: s.best.reduce((a, b) => a + b, 0), code: s.code, t: s.t, last: s.last, at: s.at, shown: window.__breachLab.shown(), mode: window.__breachLab.mode(), view: window.__breachLab.view(), model: window.__breachLab.model() }; });
+/** a lab button (NEW CODE, TUNE) tapped where it is */
+const tapEl = async (t, sel) => { const r = await t.p.evaluate(q => { const e = document.querySelector(q); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel); if (r) await tapAt(t, ...r); return !!r; };
+const tune = async (t, label) => { await tapEl(t, '.br-tune'); await sleep(150); if (label) await t.p.evaluate(l => [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === l).click(), label); await sleep(100); };
+/** a new code from an ending: the lab's NEW CODE (it shows once the ending has settled on THE LOCKED SCREEN) */
+const newCode = async t => { await until(t, "!document.querySelector('.br-again').hidden", 9000); await tapEl(t, '.br-again'); await until(t, "window.__breachLab.state().phase === 'idle'", 3000); };
+const LINE_MS = CONFIG.lineMs + CONFIG.clearMs;
 /** the recorder: every frame, every light layer's opacity — the most ever on at once, and the playback's keys in order */
 const record = t => t.p.evaluate(() => {
   const L = [...document.querySelectorAll('.br-lit')];
@@ -115,7 +126,12 @@ try {
     await record(t);
     // ---- the playback
     await tapAt(t, 195, 780);                      // a touch anywhere starts the run
-    s = await st(t); ok(s.phase === 'play' && s.round === 0, 'a touch starts LAYER 01\'s playback');
+    s = await st(t); ok(s.phase === 'line' && s.round === 0 && s.model.kind === 'boot', 'a touch starts the run: THE BOOT (the tube comes on), then LAYER 01\'s line');
+    await until(t, "window.__breachLab.model().kind === 'run' && window.__breachLab.model().typing && window.__breachLab.model().text.length > 0", 4000);
+    s = await st(t); ok(s.phase === 'line' && s.model.text.length < s.model.whole.length && s.shown === -1, `THE LINE TYPES before the code (${JSON.stringify(s.model.text)} of ${JSON.stringify(s.model.whole)}) — no key lit`);
+    await shot(t, 'game-01b-line-typing-390');
+    await until(t, "window.__breachLab.state().phase === 'play'", 3000);
+    s = await st(t); ok(s.model.text === s.model.whole && !s.model.typing, 'the line is whole before the playback (it never types while the code plays)');
     await until(t, "window.__breachLab.shown() >= 0", 3000); await shot(t, 'game-02-playback-390');
     await tapKey(t, code[0]); s = await st(t);
     ok(s.phase === 'play' && s.idx === 0 && s.score === 0, 'a tap DURING the playback does nothing (no score, no lock)');
@@ -142,13 +158,13 @@ try {
     s = await st(t); ok(s.score === 3 && (s.phase === 'clear' || s.phase === 'play') && (s.round === 0 || s.round === 1), `LAYER 01 cleared: 3 taps (${s.phase}, score ${s.score})`);
     await shot(t, 'game-03-clear-390');
     for (let round = 1; round < DEEP - 1; round++) {
-      await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + CONFIG.clearMs + 4000);
+      await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + LINE_MS + 4000);
       if (round === 3) { await sleep(400); await shot(t, 'game-04-input-layer04-390'); }
       await play(round, round > 6 ? 200 : 260);
       if (round === 4) { await sleep(150); await shot(t, 'game-05-clear-layer05-390'); }
     }
     let want = 0; for (let r0 = 0; r0 < DEEP - 1; r0++) want += lengthOf(r0);
-    await until(t, `window.__breachLab.state().round === ${DEEP - 1}`, 8000);
+    await until(t, `window.__breachLab.state().round === ${DEEP - 1}`, 9000);
     s = await st(t); ok(s.round === DEEP - 1 && s.score === want, `LAYER ${String(DEEP).padStart(2, '0')} reached: ${s.score} taps (want ${want})`);
     ok(lag.every(v => v < 250), `every tap lit its key in the touch's own task (the slowest round trip ${Math.max(...lag)} ms, most of it the wire)`);
     r = await rec(t); ok(r.max <= 1, `ONE KEY LIT AT A TIME over ${r.frames} frames of play (most at once: ${r.max})`);
@@ -162,82 +178,185 @@ try {
     s = await st(t); ok(s.end === 'clock' && s.shown === -1, `past 5 s: LOCKED OUT by the clock, every key dark (score kept: ${s.score})`);
     await sleep(1500); await shot(t, 'game-08-locked-clock-390');
     ok(await t.p.evaluate(() => (JSON.parse(localStorage.getItem('breach-lab-log') || '[]').at(-1) || {}).end === 'clock'), 'THE RUN LOG kept it');
-    // ---- a new code: a touch after the ending
-    await tapAt(t, 195, 780); s = await st(t); ok(s.phase === 'idle' && s.score === 0, 'a touch after the ending = a NEW CODE');
+    await until(t, "window.__breachLab.mode() === 'locked'", 7000); s = await st(t);
+    ok(s.model.kind === 'end' && s.model.stage === 4 && s.model.layer === DEEP && /^(\d+D )?\d\d:\d\d:\d\d$/.test(s.model.count) && !('taps' in s.model), `the ending settles on THE LOCKED SCREEN: LAYER ${s.model.layer} · ${s.model.points} POINTS + NEXT BREACH ${s.model.count} (never the taps)`);
+    // ---- a new code: the lab's NEW CODE
+    await newCode(t); s = await st(t); ok(s.phase === 'idle' && s.score === 0 && s.mode === 'run' && s.view === 'none', 'NEW CODE (the lab\'s) = a fresh code, the machine back in place');
     // ---- a WRONG KEY
     await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
     const wrongK = (code[0] + 1) % 6;
     await tapKey(t, wrongK); s = await st(t);
     const red = await t.p.evaluate(k => document.querySelectorAll('.br-sink')[k].classList.contains('is-wrong'), wrongK);
     ok(s.phase === 'locked' && s.end === 'wrong' && s.shown === wrongK && red, `a WRONG key = LOCKED OUT at once — and the key taken is SHOWN (lit, sunk, red: ${s.shown})`);
-    await tapAt(t, 195, 80); s = await st(t); ok(s.phase === 'locked', 'a touch right after the ending does nothing (no accidental new code)');
+    ok(await t.p.evaluate(() => document.querySelector('.br-quake').className.includes('is-shake')), 'and THE MACHINE SHAKES (never colour alone)');
+    ok(await t.p.evaluate(k => !document.querySelectorAll('.br-lit')[k].classList.contains('is-on') && getComputedStyle(document.querySelectorAll('.br-sink-red')[k]).opacity === '1', wrongK), 'the taken key burns RED (its own colour off: never mistaken for the Bitcoin orange)');
+    await tapAt(t, 195, 80); s = await st(t); ok(s.phase === 'locked' && s.mode === 'run', 'a touch right after the ending does nothing (no accidental new code)');
     await sleep(100); await shot(t, 'game-09a-wrong-key-390');
     await sleep(700); s = await st(t); ok(s.shown === -1, 'then every key goes dark');
     await shot(t, 'game-09-denied-390');
-    await sleep(1400); await tapAt(t, 195, 780);
+    await tapKey(t, 2); s = await st(t); ok(s.model.flick === true, 'a tap on a key after the ending flickers LOCKED on the glass');
+    await newCode(t);
     // ---- ONE RETURN: a reload replays the round; a second = LOCKED OUT
     await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
     await tapKey(t, code[0]); await sleep(120);
     await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
-    s = await st(t); ok(s.phase === 'play' && s.round === 0 && s.returns === 1 && s.idx === 0, `a RELOAD mid-round = the one free return: the round replays from its start (${s.phase}, returns ${s.returns})`);
+    s = await st(t); ok(s.phase === 'line' && s.round === 0 && s.returns === 1 && s.idx === 0, `a RELOAD mid-round = the one free return: the round replays from its line (${s.phase}, returns ${s.returns})`);
     await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
-    s = await st(t); ok(s.phase === 'locked' && s.end === 'left', `a SECOND leave in the same run = LOCKED OUT (${s.phase} ${s.end})`);
+    s = await st(t); const left = await t.p.evaluate(() => window.__breachLab.saved());
+    ok(s.mode === 'locked' && left && left.end === 'left' && s.model.kind === 'end', `a SECOND leave in the same run = LOCKED OUT — the reload lands on THE LOCKED SCREEN, from the saved result (${s.mode} ${left && left.end})`);
     // a hidden page counts too
-    await sleep(1400); await tapAt(t, 195, 780); await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
+    await newCode(t); await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'input'", 8000);
     const hide = h => t.p.evaluate(v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, h);
     await hide(true); s = await st(t); ok(s.phase === 'away' && s.shown === -1, 'a HIDDEN page = a leave (away; every key dark)');
-    await sleep(300); await hide(false); s = await st(t); ok(s.phase === 'play' && s.round === 0, 'back = the round replays from its start');
+    await sleep(300); await hide(false); s = await st(t); ok(s.phase === 'line' && s.round === 0, 'back = the round replays from its line');
     await hide(true); s = await st(t); ok(s.phase === 'locked' && s.end === 'left', 'hidden a second time = LOCKED OUT');
-    // ---- THE TUNING PANEL: a 5-symbol code, won
-    await sleep(1400);
+    // ---- THE TUNING PANEL: a 3-layer code (3 + 4 + 5), won
+    await until(t, "!document.querySelector('.br-again').hidden", 9000);
     const tune = await t.p.evaluate(() => { const r = document.querySelector('.br-tune').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.height, getComputedStyle(document.querySelector('.br-tune')).borderRadius]; });
     ok(tune[2] <= 32 && parseFloat(tune[3]) <= 4, `the TUNE button: small + square-cornered (${tune[2]} px, ${tune[3]})`);
     await tapAt(t, tune[0], tune[1]); await sleep(200);
     ok(await t.p.evaluate(() => !!document.querySelector('.br-panel')), 'TUNE opens the panel'); await shot(t, 'game-10-panel-390');
-    await t.p.evaluate(() => { const i = document.querySelector('.br-p-num'); i.value = '5'; i.dispatchEvent(new Event('change')); });
-    ok(await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-cfg')).max === 5), 'CODE LENGTH 5 is kept on this phone');
+    await t.p.evaluate(() => { const i = document.querySelector('.br-p-num'); i.value = '3'; i.dispatchEvent(new Event('change')); });
+    ok(await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-cfg')).layers === 3), 'THE LAST LAYER (3) is kept on this phone — ONE number');
     ok(await t.p.evaluate(() => [...document.querySelectorAll('.br-p-log li')].length >= 3 && /LAYER \d\d · \d+ taps · \d+ pts/.test(document.querySelector('.br-p-log li').textContent)), 'THE RUN LOG lists the runs (date · layer · taps · points · settings)');
     await t.p.evaluate(() => [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === 'NEW CODE').click());
-    ok(await t.p.evaluate(() => !document.querySelector('.br-panel') && window.__breachLab.cfg().max === 5), 'NEW CODE: the panel closes, the new code is 5 symbols long');
+    ok(await t.p.evaluate(() => !document.querySelector('.br-panel') && window.__breachLab.cfg().max === 5 && window.__breachLab.cfg().layers === 3), 'NEW CODE: the panel closes, the new code ends at LAYER 03 (5 symbols)');
     await tapAt(t, 195, 780);
     for (let round = 0; round < 3; round++) { await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, 9000); await play(round); }
-    s = await st(t); ok(s.phase === 'granted' && s.score === 12 && s.shown === -1, `the whole (5-symbol) code = ACCESS GRANTED (${s.phase}, ${s.score} taps)`);
-    await sleep(1500); await shot(t, 'game-11-granted-390');
+    s = await st(t); ok(s.phase === 'granted' && s.score === 12 && s.shown === -1 && s.model.kind === 'granted', `the whole (3-layer) code = ACCESS GRANTED (${s.phase}, ${s.score} taps)`);
+    await sleep(800); await shot(t, 'game-11-granted-390');
     ok(await t.p.evaluate(() => (JSON.parse(localStorage.getItem('breach-lab-log')).at(-1) || {}).points === 100), 'the whole code = 100 points in THE RUN LOG');
+    await until(t, "window.__breachLab.mode() === 'win'", 4000); s = await st(t); ok(s.view === 'in', 'then THE FILE: the view moves in to the monitor');
     await t.p.evaluate(() => localStorage.removeItem('breach-lab-cfg'));
-    if (WIN) {   // the owner's whole code: 20 layers, 250 taps
-      await tapAt(t, 195, 780); await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
+    if (WIN) {   // the owner's whole code: 15 layers, 150 taps
+      await until(t, "window.__breachLab.win().at >= window.__breachLab.win().T.done", 20000); await tapAt(t, 195, 60);
+      await newCode(t); await t.p.reload({ waitUntil: 'load' }); await until(t, "!!document.querySelector('.br-stage.is-ready')", 20000);
       await tapAt(t, 195, 780); const t0 = Date.now();
-      for (let round = 0; round < 20; round++) { await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + CONFIG.clearMs + 5000); if (round === 12 || round === 16) await shot(t, `game-12-layer${round + 1}-390`); await play(round, 160); }
-      s = await st(t); ok(s.phase === 'granted' && s.score === 250, `THE WHOLE CODE (the owner's numbers): ACCESS GRANTED, 250 taps in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
-      await sleep(1500); await shot(t, 'game-12-granted-250-390');
+      for (let round = 0; round < 15; round++) { await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + LINE_MS + 5000); if (round === 9 || round === 13) await shot(t, `game-12-layer${round + 1}-390`); await play(round, 160); }
+      s = await st(t); ok(s.phase === 'granted' && s.score === 150, `THE WHOLE CODE (the owner's numbers): ACCESS GRANTED, 150 taps in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
+      await sleep(1500); await shot(t, 'game-12-granted-150-390');
     }
     ok(!t.errs.length && !t.bad.length, `no page error, no 404 (${[...t.errs, ...t.bad].slice(0, 2).join(' | ') || '—'})`);
     // ---- ZERO SERVER CALLS: the page's own files
-    const own = ['/breach-lab', '/assets/favicon-64.png', '/css/breach-lab.css', ...['lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel'].map(m => `/js/games/breach/${m}.js`),
-      '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`)];
+    const own = ['/breach-lab', '/assets/favicon-64.png', '/css/breach-lab.css', ...['lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'credits'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js',
+      '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`), ...Object.keys(SET).filter(k => k !== 'v').map(k => `/${SET[k].src}`), ...[1, 2, 3, 4, 5, 6].map(n => `/assets/breach/file-${n}.webp`)];
     const other = [...new Set(t.reqs)].filter(q => !own.includes(q));
     ok(other.length === 0 && !t.reqs.some(q => q.startsWith('/api/')), `ZERO SERVER CALLS: its own ${new Set(t.reqs).size} files only${other.length ? ' — also ' + other.join(', ') : ''}`);
     await t.close();
   }
 
-  if (ONLY === 'video') {
-    // ---- THE RECORDING (for the owner — never a check): a real run, LAYER 01 → 05, then a wrong key → ACCESS DENIED. Silent (a screencast
-    // carries no sound). Needs an ffmpeg: FFMPEG=<path> (on the beelink: the imageio-ffmpeg package's own)
-    const t = await open(390, 844, `?seed=${SEED}`, 2), code = codeOf(SEED), file = join(OUT || '.', 'breach-p2-run.webm');
-    const rec = await t.p.screencast({ path: file, ffmpegPath: process.env.FFMPEG || 'ffmpeg', fps: 30 });
-    await sleep(800); await tapAt(t, 195, 780);
-    for (let round = 0; round < 5; round++) {
-      await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, 15000);
-      await sleep(350);
-      for (let i = 0; i < lengthOf(round); i++) { await finger(t, 1, ...mid(t, code[i])); await sleep(120); await finger(t, 1); await sleep(230); }
+  if (!ONLY || ONLY === 'endings') {
+    const t = await open(390, 844, `?seed=${SEED}`), code = codeOf(SEED);
+    await t.ctx.overridePermissions(BASE, ['clipboard-read', 'clipboard-write']); await t.cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    // ---- THE GRACE in the page: a tap ~100 ms before the last key goes out = the first answer (judged at the playback's end)
+    await tapAt(t, 195, 780); await until(t, "window.__breachLab.state().phase === 'play'", 5000);
+    let s = await st(t);
+    const end = s.at + playMs(3), from = graceOf({ round: 0, at: s.at, cfg: CONFIG }).from;
+    await t.p.evaluate(target => new Promise(r => { const f = () => (performance.timeOrigin + performance.now() >= target ? r() : requestAnimationFrame(f)); f(); }), end - 110);
+    await tapKey(t, code[0]); s = await st(t);
+    const held = s.phase === 'input' && s.idx === 1 && s.last === end;
+    ok(held, `THE GRACE: a tap in the last key's last ${end - from} ms (the touch at ~${end - 110 - end} ms) = the first answer, judged at the playback's end (${s.phase}, ${s.idx} good, the clock from ${s.last - end} ms)`);
+    // ---- THE LOCKED SCREEN (LOSS) from a saved result: the slot, the countdown, dead keys
+    await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(900); s = await st(t);
+    ok(s.mode === 'locked' && s.view === 'locked' && s.model.kind === 'end' && s.model.stage === 4 && s.model.layer === 7 && /^(\d+D )?\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (LOSS): LAYER 07 · ${s.model.points} POINTS + NEXT BREACH ${s.model.count}, from the saved result`);
+    const saved = await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-done')));
+    ok(saved && saved.end === 'wrong' && !('taps' in saved), 'the locked screen\'s whole source = the saved result (no taps in it)');
+    const box = await t.p.evaluate(() => { const k = [...document.querySelectorAll('.br-sink')].map(e => e.getBoundingClientRect()), sl = document.querySelector('.br-slot').getBoundingClientRect(); return { keyBottom: Math.max(...k.map(r => r.bottom)), slotTop: sl.top, slotOn: document.querySelector('.br-slot').classList.contains('is-on') }; });
+    ok(box.slotOn && box.keyBottom <= box.slotTop + 1, `THE SLOT for P4's daily buttons: the machine moved up clear of it (the keys end at ${box.keyBottom.toFixed(0)}, the slot starts at ${box.slotTop.toFixed(0)})`);
+    await shot(t, 'end-01-locked-loss-390');
+    const L = fitOf(390, 844 - 76, F), lk = i => [L.left + (F.keys[i].x + F.keys[i].w / 2) * L.k, L.top + (F.keys[i].y + F.keys[i].h / 2) * L.k];
+    await tapAt(t, ...lk(4)); s = await st(t); ok(s.model.flick === true && s.shown === -1, 'a DEAD key: a tap only flickers LOCKED on the glass (no light, no sound, no run)');
+    await sleep(80); await shot(t, 'end-02-locked-flicker-390');
+    ok(await t.p.evaluate(() => [...document.querySelectorAll('.br-lit')].every(l => !l.classList.contains('is-on'))), 'every key stays dark');
+    // ---- THE FILE picker + SHOW LOCKED (WIN)
+    await tune(t);
+    await t.p.evaluate(() => { [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === 'FILE 3').click(); [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === 'CLOSE').click(); });
+    await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.mode() === 'locked' && window.__breachLab.model() && window.__breachLab.model().kind === 'file'", 5000);
+    await until(t, "!!window.__breachLab.model().pid", 5000); s = await st(t);
+    ok(s.model.n === 3 && s.model.of === 6 && s.model.coords.join(' ') === `00°00'00"N 000°00'00"W` && /\d\d:\d\d:\d\d$/.test(s.model.count), `SHOW LOCKED (WIN): FILE ${s.model.n} / ${s.model.of}, the stand-in coordinates, 100 POINTS + the countdown — the picture on the glass`);
+    await shot(t, 'end-03-locked-win-390');
+    await tapEl(t, '.br-gcopy'); await sleep(200);
+    ok((await t.p.evaluate(() => navigator.clipboard.readText())) === `00°00'00"N 000°00'00"W` && (await st(t)).model.copied, 'the coordinates on the glass COPY (COPIED on the glass)');
+    const glass = [L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.5) * L.k];
+    await tapAt(t, ...glass); await sleep(1300); s = await st(t);
+    ok(s.mode === 'win' && s.view === 'in', 'a tap on the picture opens the file full screen again (no typing: the final picture)');
+    await shot(t, 'end-04-file-again-390');
+    await tapAt(t, 195, 60); await sleep(900); s = await st(t); ok(s.mode === 'locked' && s.view === 'locked', 'a tap off the coordinates: back out to the locked win');
+    // ---- WIN NOW: the whole win, step by step
+    await tune(t, 'WIN NOW'); s = await st(t);
+    ok(s.phase === 'granted' && s.model.kind === 'granted' && !(await t.p.evaluate(() => (JSON.parse(localStorage.getItem('breach-lab-log') || '[]')).length)), 'WIN NOW: ACCESS GRANTED (a shortcut — never in THE RUN LOG)');
+    await until(t, "window.__breachLab.mode() === 'win'", 4000);
+    const T = await t.p.evaluate(() => window.__breachLab.win().T);
+    ok(T.type < T.scramble && T.scramble < T.enter && T.enter < T.reveal && T.reveal < T.done, `THE FILE's order: the cursor → the symbols type (${T.type} ms) → the scramble (${T.scramble}) → Enter (${T.enter}) → the picture loads (${T.reveal}–${T.done})`);
+    await until(t, "window.__breachLab.win().at >= window.__breachLab.win().T.done + 200", 20000);
+    const filed = await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-done')));
+    ok(filed.end === 'granted' && filed.points === 100 && filed.file && filed.file.n === 3 && /^assets\/breach\/file-3\.webp$/.test(filed.file.img), 'the win\'s file = files.js\'s answer (FILE 3 — the picker), saved for THE LOCKED SCREEN');
+    await t.p.evaluate(() => { document.querySelector('.br-live').textContent = ''; });
+    await tapEl(t, '.br-copy'); await sleep(200);
+    ok((await t.p.evaluate(() => document.querySelector('.br-live').textContent)) === 'Coordinates copied.' && (await t.p.evaluate(() => navigator.clipboard.readText())) === `00°00'00"N 000°00'00"W`, 'a tap on the coordinates copies them (one line, ready for a map)');
+    await shot(t, 'end-05-file-done-390');
+    await tapAt(t, 195, 60); await sleep(900); s = await st(t); ok(s.mode === 'locked' && s.model.kind === 'file', 'then out to THE LOCKED WIN');
+    ok(!t.errs.length && !t.bad.length, `no page error, no 404 (${[...t.errs, ...t.bad].slice(0, 2).join(' | ') || '—'})`);
+    await t.close();
+  }
+
+  if (ONLY === 'shots') {
+    // ---- THE OWNER's PICTURES (never a check): every P3 screen at 390 / 402 / 430 pt (3x) — a round change with the status line, the
+    // wrong key, the loss + the countdown, both locked screens, the win step by step; the six files at phone size (390)
+    for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
+      const t = await open(w, h, `?seed=${SEED}`, 3), code = codeOf(SEED), tag = `${w}`;
+      const keyMid = i => { const f = fitOf(w, h, F), k = F.keys[i]; return [f.left + (k.x + k.w / 2) * f.k, f.top + (k.y + k.h / 2) * f.k]; };
+      await tapAt(t, w / 2, h - 60); await sleep(350); await shot(t, `${tag}-01-boot`);
+      await until(t, "window.__breachLab.state().phase === 'input'", 8000);
+      for (let i = 0; i < 3; i++) { await tapAt(t, ...keyMid(code[i])); await sleep(220); }
+      await sleep(250); await shot(t, `${tag}-02-layer-clear`);
+      await until(t, "window.__breachLab.state().phase === 'line' && window.__breachLab.model().text.length > 6", 4000); await shot(t, `${tag}-03-line-typing-layer02`);
+      await until(t, "window.__breachLab.state().phase === 'input'", 8000);
+      await tapAt(t, ...keyMid((code[0] + 2) % 6)); await sleep(30); await shot(t, `${tag}-04-wrong-key`);
+      await sleep(900); await shot(t, `${tag}-05-access-denied`);
+      await sleep(2000); await shot(t, `${tag}-06-locked-out`);
+      await until(t, "window.__breachLab.mode() === 'locked'", 8000); await sleep(700); await shot(t, `${tag}-07-locked-loss-countdown`);
+      await tune(t, 'SHOW LOCKED (LOSS)'); await sleep(900); await shot(t, `${tag}-08-show-locked-loss`);
+      await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(800); await shot(t, `${tag}-09-show-locked-win`);
+      await tune(t, 'WIN NOW'); const t0 = Date.now();
+      const T = await (async () => { await until(t, "window.__breachLab.mode() === 'win'", 4000); return t.p.evaluate(() => window.__breachLab.win().T); })();
+      const atWin = async (ms, name) => { await until(t, `window.__breachLab.win().at >= ${ms}`, 20000); await shot(t, `${tag}-${name}`); };
+      await atWin(-300, '10-win-zoom'); await atWin(T.type - 200, '11-win-cursor'); await atWin(T.type + 700, '12-win-symbols-typing');
+      await atWin(T.scramble + 500, '13-win-scramble'); await atWin(T.enter + 200, '14-win-enter'); await atWin(T.reveal + 1600, '15-win-loading'); await atWin(T.done + 300, '16-win-file');
+      void t0;
+      if (w === 390) for (let n = 1; n <= 6; n++) {
+        await tune(t); await t.p.evaluate(k => { [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === `FILE ${k}`).click(); [...document.querySelectorAll('.br-p-btn')].find(e => e.textContent === 'CLOSE').click(); }, n);
+        await tune(t, 'SHOW LOCKED (WIN)'); await until(t, "window.__breachLab.model() && !!window.__breachLab.model().pid", 6000); await sleep(300);
+        const L = fitOf(w, h - 76, F); await tapAt(t, L.left + (SCREEN.x + SCREEN.w * 0.25) * L.k, L.top + (SCREEN.y + SCREEN.h * 0.5) * L.k);
+        await sleep(1700); await shot(t, `390-file-${n}`);
+      }
+      ok(!t.errs.length && !t.bad.length, `${tag}: the shots taken, no page error`);
+      await t.close();
     }
-    await until(t, "window.__breachLab.state().round === 5 && window.__breachLab.state().phase === 'input'", 15000);
-    await sleep(500); for (let i = 0; i < 3; i++) { await finger(t, 1, ...mid(t, code[i])); await sleep(120); await finger(t, 1); await sleep(230); }
-    await sleep(3400);                                   // the clock's warning shows …
-    await finger(t, 1, ...mid(t, (code[3] + 2) % 6)); await finger(t, 1); await sleep(2600);   // … then a WRONG key
-    await rec.stop(); await t.close();
-    ok(true, `the recording: ${file}`);
+  }
+
+  if (ONLY === 'video') {
+    // ---- THE RECORDINGS (for the owner — never a check), silent (a screencast carries no sound): at 390 / 402 / 430 pt — a real run,
+    // LAYER 01 → 03, then a WRONG key → ACCESS DENIED → THE LOCKED SCREEN; then WIN NOW → THE FILE. Needs an ffmpeg: FFMPEG=<path>
+    for (const [w, h] of [[390, 844], [402, 874], [430, 932]]) {
+      const t = await open(w, h, `?seed=${SEED}`, 2), code = codeOf(SEED), file = join(OUT || '.', `breach-p3-${w}.webm`);
+      const keyMid = i => { const f = fitOf(w, h, F), k = F.keys[i]; return [f.left + (k.x + k.w / 2) * f.k, f.top + (k.y + k.h / 2) * f.k]; };
+      const rec = await t.p.screencast({ path: file, ffmpegPath: process.env.FFMPEG || 'ffmpeg', fps: 30 });
+      await sleep(800); await tapAt(t, w / 2, h - 60);
+      for (let round = 0; round < 3; round++) {
+        await until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, 15000);
+        await sleep(350);
+        for (let i = 0; i < lengthOf(round); i++) { await finger(t, 1, ...keyMid(code[i])); await sleep(120); await finger(t, 1); await sleep(230); }
+      }
+      await until(t, "window.__breachLab.state().round === 3 && window.__breachLab.state().phase === 'input'", 15000);
+      await sleep(500); for (let i = 0; i < 2; i++) { await finger(t, 1, ...keyMid(code[i])); await sleep(120); await finger(t, 1); await sleep(230); }
+      await finger(t, 1, ...keyMid((code[2] + 2) % 6)); await finger(t, 1);
+      await until(t, "window.__breachLab.mode() === 'locked'", 9000); await sleep(1800);
+      await tune(t, 'WIN NOW'); await until(t, "window.__breachLab.mode() === 'win' && window.__breachLab.win().at >= window.__breachLab.win().T.done + 1500", 25000);
+      await tapAt(t, w / 2, 60); await sleep(1800);
+      await rec.stop(); await t.close();
+      ok(true, `the recording: ${file}`);
+    }
   }
 
   if (!ONLY || ONLY === 'perf') {

@@ -2,13 +2,22 @@
    edge on an upright phone: the rendered master (every key dark) + one light layer a key (ONE lit at a time, the newest on top) + the
    empty monitor plate with the screen drawn live over it. NIGHT ONLY (the game ignores THE GAME LOOK — the owner's deliberate exception,
    like THE BOUNCER). The whole screen is one touch surface: nothing scrolls, selects, zooms or calls out. Motion: opacity + transform
-   only. NO PILLS: every corner 0–3 px. This sheet stands alone (no base.css: the page loads nothing it does not show). */
+   only. NO PILLS: every corner 0–3 px. This sheet stands alone (no base.css: the page loads nothing it does not show).
+   P3: the machine sits in .br-quake (THE SHAKE) > .br-zoom (the view moving in to the monitor for THE FILE, or up to leave THE SLOT on
+   THE LOCKED SCREEN — one transform, set by lab.js) > .br-pic. */
 .br-lab-html, .br-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #000; }
 .br-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .br-app { position: fixed; inset: 0; height: 100dvh; overflow: hidden; background: #000; color: #b9f5cf;
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
 .br-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; font-size: 16px; letter-spacing: 0.08em; color: #7fe0a8; }
 .br-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: pointer; }
+.br-quake, .br-zoom { position: absolute; inset: 0; }
+.br-zoom { transform-origin: 0 0; will-change: transform; transition: transform 0.8s cubic-bezier(0.5, 0, 0.2, 1); }
+/* A WRONG KEY: the machine SHAKES once (a short jolt — never colour alone); reduced motion: no shake, the red flash only */
+.br-quake.is-shake { animation: br-shake 0.36s linear 1; }
+.br-quake.is-shake-b { animation: br-shake-b 0.36s linear 1; }
+@keyframes br-shake { 0% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(-7px, 2px, 0); } 30% { transform: translate3d(6px, -2px, 0); } 45% { transform: translate3d(-5px, 1px, 0); } 60% { transform: translate3d(4px, -1px, 0); } 78% { transform: translate3d(-2px, 0, 0); } 100% { transform: translate3d(0, 0, 0); } }
+@keyframes br-shake-b { 0% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(-7px, 2px, 0); } 30% { transform: translate3d(6px, -2px, 0); } 45% { transform: translate3d(-5px, 1px, 0); } 60% { transform: translate3d(4px, -1px, 0); } 78% { transform: translate3d(-2px, 0, 0); } 100% { transform: translate3d(0, 0, 0); } }
 /* the master: placed + sized by lab.js (width / height in px + a translate, set at a resize — never in a frame) */
 .br-pic { position: absolute; left: 0; top: 0; transform-origin: 0 0; contain: layout paint size; opacity: 0; transition: opacity 0.35s ease-out; }
 .br-stage.is-ready .br-pic { opacity: 1; }
@@ -31,11 +40,21 @@
 .br-sink { position: absolute; z-index: 2; overflow: hidden; opacity: 0; pointer-events: none; will-change: opacity; }
 .br-sink.is-on { opacity: 1; }
 .br-sink .br-sink-img { transform: translate3d(0, 0.55%, 0) scale(0.972); }
-.br-sink.is-wrong .br-sink-shade { background: rgba(255, 18, 0, 0.42); }   /* a WRONG key: tinted red for a moment (the reviewer: show which key was taken) */
+/* A WRONG KEY (P3 — the owner: clearly RED, never the Bitcoin orange): its blaze turned to grey light (a static filter, on ONE key, at
+   the run's end — never animated) and MULTIPLIED by a hard red, so every key — the yellow bolt as much as the cyan Saturn — burns the
+   same deep red with its carving black in it; it FLASHES three times (opacity) */
+.br-sink-red { position: absolute; inset: 0; opacity: 0; background: #ff1208; mix-blend-mode: multiply; }
+.br-sink.is-wrong .br-sink-img { filter: grayscale(1) brightness(1.35) contrast(1.15); }
+.br-sink.is-wrong .br-sink-red { opacity: 1; }
+.br-sink.is-wrong { animation: br-flash 0.64s steps(1, end) 1; }
+@keyframes br-flash { 0% { opacity: 1; } 18% { opacity: 0.12; } 32% { opacity: 1; } 50% { opacity: 0.12; } 64% { opacity: 1; } 100% { opacity: 1; } }
 .br-sink-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.16) 13%, rgba(0, 0, 0, 0.12) 80%, rgba(0, 0, 0, 0.3)); }
 /* THE SCREEN: the tube's text (a canvas, redrawn only when it changes). A little flicker always (opacity); THE TAP CLOCK's warning = a hard flicker */
 .br-tube { position: absolute; z-index: 1; pointer-events: none; opacity: 0.97; animation: br-hum 3.7s steps(1, end) infinite; }
 .br-crt { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* THE LOCKED WIN: the coordinates on the glass copy (a plain area over the drawn rows; 44 px and more at every phone) */
+.br-gcopy { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0px; background: transparent; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+.br-gcopy[hidden] { display: none; }
 .br-tube.is-warn { animation: br-warn 0.42s steps(1, end) infinite; }
 @keyframes br-hum { 0% { opacity: 0.97; } 31% { opacity: 0.93; } 33% { opacity: 0.98; } 71% { opacity: 0.95; } 72% { opacity: 0.99; } 100% { opacity: 0.97; } }
 @keyframes br-warn { 0% { opacity: 1; } 18% { opacity: 0.35; } 26% { opacity: 0.9; } 47% { opacity: 0.55; } 55% { opacity: 1; } 79% { opacity: 0.22; } 86% { opacity: 0.85; } 100% { opacity: 1; } }
@@ -55,8 +74,28 @@
   background: rgba(2, 10, 6, 0.86); color: #b9f5cf; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 28px; text-align: center;
   cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
 .br-tune::after { content: ''; position: absolute; inset: -7px -4px; }
-.br-tune:focus-visible, .br-p-btn:focus-visible, .br-p-num:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.br-tune[hidden] { display: none; }
+.br-tune:focus-visible, .br-again:focus-visible, .br-copy:focus-visible, .br-gcopy:focus-visible, .br-p-btn:focus-visible, .br-p-num:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.br-tune[hidden], .br-again[hidden] { display: none; }
+/* THE LAB's NEW CODE (an ended run, THE LOCKED SCREEN, the file): TUNE's twin in the TOP-LEFT corner — the lab's own (the daily has none) */
+.br-again { position: absolute; z-index: 6; left: calc(8px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px));
+  min-width: 64px; height: 30px; padding: 0 10px; box-sizing: border-box; border: 1px solid rgba(127, 224, 168, 0.6); border-radius: 3px;
+  background: rgba(2, 10, 6, 0.86); color: #b9f5cf; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 28px; text-align: center;
+  cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+.br-again::after { content: ''; position: absolute; inset: -7px -4px; }
+/* THE SLOT (THE LOCKED SCREEN): the room under the machine P4 fills with the standard daily buttons — the lab marks it faintly */
+.br-slot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: calc(76px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); opacity: 0; pointer-events: none; transition: opacity 0.6s ease-out; }
+.br-slot.is-on { opacity: 1; }
+.br-slot-tag { display: grid; place-items: center; height: 100%; border: 1px dashed rgba(127, 224, 168, 0.32); border-radius: 2px; color: rgba(185, 245, 207, 0.62); font-size: 12px; letter-spacing: 0.14em; }
+/* THE FILE (the win — win.js): black over the machine (the view has moved in to the monitor), the picture + its text drawn by the game */
+.br-win { position: absolute; inset: 0; z-index: 5; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.45s ease-out; }
+.br-win.is-on { opacity: 1; pointer-events: auto; transition: opacity 0.55s ease-in 0.25s; }
+.br-win-pic, .br-win-txt { position: absolute; display: block; }
+.br-win-txt { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.br-win-scan { position: absolute; height: 3px; opacity: 0; background: #d8ffe4; pointer-events: none; will-change: transform; }
+.br-win-scan.is-on { opacity: 0.9; }
+.br-copy { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0px; background: transparent; cursor: copy; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+.br-copy-field { position: fixed; left: -9999px; top: 0; font-size: 16px; }
 /* THE TUNING PANEL (the lab only): a dark sheet over the stage; square corners, 44 px targets, 16 px inputs */
 .br-panel { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.62); touch-action: pan-y; }
 .br-p-card { width: min(100%, 480px); max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
@@ -70,6 +109,10 @@
   font: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; margin: 6px 8px 0 0; }
 .br-p-btn.is-main { width: 100%; margin: 4px 0 0; border-color: #8dffb8; background: #0b2e19; color: #e2ffec; }
 .br-p-btn.is-close { margin: 0; }
+.br-p-files { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin-top: 6px; }
+.br-p-files .br-p-label { flex: 0 0 100%; margin-top: 6px; }
+.br-p-btn.is-file { padding: 0 10px; }
+.br-p-btn.is-file[aria-pressed="true"] { border-color: #8dffb8; background: #0b2e19; color: #e2ffec; }
 .br-p-btn:disabled { opacity: 0.45; cursor: default; }
 .br-p-row, .br-p-speed { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .br-p-label { flex: 1 1 auto; font-size: 14px; letter-spacing: 0.06em; color: #b8eccb; }
@@ -79,6 +122,8 @@
 .br-p-log { margin: 0; padding: 0 0 0 4px; list-style: none; font-size: 12px; line-height: 1.5; color: #b8eccb; max-height: 34dvh; overflow-y: auto; }
 .br-p-log li { padding: 4px 0; border-bottom: 1px solid rgba(127, 224, 168, 0.14); }
 .br-p-empty { color: #9fd4b2; }
+.br-p-credits { margin: 0; padding: 0 0 0 4px; list-style: none; font-size: 12px; line-height: 1.5; color: #b8eccb; }
+.br-p-credits li { padding: 3px 0; }
 .br-p-copy { width: 100%; height: 120px; margin-top: 8px; box-sizing: border-box; background: #000; color: #e2ffec; border: 1px solid rgba(127, 224, 168, 0.5); border-radius: 2px; font: inherit; font-size: 16px; }
-@media (hover: hover) { .br-tune:hover, .br-p-btn:hover { background: rgba(8, 30, 18, 0.95); } }
-@media (prefers-reduced-motion: reduce) { .br-pic, .br-lit, .br-lit.is-on, .br-tube, .br-tube.is-warn { transition: none; animation: none; } .br-tube.is-warn { opacity: 0.6; } }
+@media (hover: hover) { .br-tune:hover, .br-again:hover, .br-p-btn:hover { background: rgba(8, 30, 18, 0.95); } }
+@media (prefers-reduced-motion: reduce) { .br-pic, .br-lit, .br-lit.is-on, .br-tube, .br-tube.is-warn, .br-zoom, .br-quake.is-shake, .br-quake.is-shake-b, .br-sink.is-wrong { transition: none; animation: none; } .br-tube.is-warn { opacity: 0.6; } }

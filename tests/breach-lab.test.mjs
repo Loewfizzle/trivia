@@ -8,8 +8,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { FRAMES as F } from '../js/games/breach/frames.js';
 import { fitOf, keyAt } from '../js/games/breach/fit.js';
-import { GROUPS, linesFor, groupOf, wrap, fitWidth } from '../js/games/breach/status.js';
-import { known } from '../js/games/breach/font.js';
+import { GROUPS, linesFor, groupOf, wrap, fitWidth, typing, typedAt, TYPE } from '../js/games/breach/status.js';
+import { CONFIG } from '../js/games/breach/engine.js';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { known, SYM } from '../js/games/breach/font.js';
 import { NOTES } from '../js/games/breach/tones.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -39,8 +42,8 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
   assert.match(read('CLAUDE.md'), /breach-lab\.html/); assert.match(read('CLAUDE.md'), /docs\/breach\.md/);
 });
 
-const MODULES = ['engine', 'fit', 'font', 'frames', 'lab', 'panel', 'screen', 'status', 'tones'].map(m => `${BR}${m}.js`);
-test('ZERO SERVER CALLS: the lab is its own nine modules — no database, no /api, no fetch; this phone\'s storage only (the run + THE RUN LOG); sound only in tones.js', () => {
+const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js'].sort();
+test('ZERO SERVER CALLS: the lab is its own fifteen modules + the site\'s day line (core/week.js) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
   const seen = new Set(), todo = [`${BR}lab.js`];
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f)) continue; seen.add(f);
@@ -48,12 +51,15 @@ test('ZERO SERVER CALLS: the lab is its own nine modules — no database, no /ap
   }
   assert.deepEqual([...seen].sort(), MODULES);
   const all = [...seen].map(code).join('\n');
-  assert.doesNotMatch(all, /firebase|\/api\/|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|indexedDB|import\(/, 'no call out, no dynamic import');
+  assert.doesNotMatch(all, /firebase|\/api\/|XMLHttpRequest|sendBeacon|WebSocket|indexedDB|import\(/, 'no call out, no dynamic import');
+  for (const f of MODULES.filter(f => !f.endsWith('sfx.js'))) assert.doesNotMatch(code(f), /fetch\(/, `${f}: no fetch (the sound set's own files are sfx.js's)`);
+  assert.match(code(`${BR}sfx.js`), /fetch\(`\$\{f\.src\}\?v=\$\{SET\.v\}`\)/, 'sfx.js fetches ONLY the set\'s own addresses');
+  assert.ok(Object.entries((await import('../js/games/breach/sfx-set.js')).SET).filter(([k]) => k !== 'v').every(([, f]) => /^assets\/breach\/sound\/[a-z-]+\.mp3$/.test(f.src)), 'every address is a static file of its own');
   for (const f of MODULES.filter(f => !f.endsWith('lab.js'))) assert.doesNotMatch(code(f), /localStorage|sessionStorage/, `${f}: storage is the page's (lab.js) only`);
-  assert.deepEqual([...new Set(code(`${BR}lab.js`).match(/'breach-lab-[a-z]+'/g))].sort(), ["'breach-lab-cfg'", "'breach-lab-log'", "'breach-lab-mute'", "'breach-lab-run'"], 'four keys, all the lab\'s');
-  for (const f of MODULES.filter(f => !f.endsWith('tones.js'))) assert.doesNotMatch(code(f), /AudioContext|new Audio|\.play\(\)/, `${f}: no sound outside tones.js`);
+  assert.deepEqual([...new Set(code(`${BR}lab.js`).match(/'breach-lab-[a-z]+'/g))].sort(), ["'breach-lab-cfg'", "'breach-lab-done'", "'breach-lab-file'", "'breach-lab-log'", "'breach-lab-mute'", "'breach-lab-run'"], 'six keys, all the lab\'s (+ P3: the saved result, the next FILE)');
+  for (const f of MODULES.filter(f => !/(tones|sfx)\.js$/.test(f))) assert.doesNotMatch(code(f), /AudioContext|new Audio|\.play\(\)/, `${f}: no sound outside tones.js + sfx.js`);
   for (const f of MODULES.filter(f => !f.endsWith('lab.js'))) assert.doesNotMatch(code(f), /requestAnimationFrame|setInterval/, `${f}: ONE frame loop (lab.js)`);
-  for (const f of [`${BR}lab.js`, `${BR}screen.js`]) assert.doesNotMatch(code(f), /getBoundingClientRect|clientWidth|offsetWidth|clientHeight|offsetHeight/, `${f}: no layout read (the fit reads the WINDOW at a resize)`);
+  for (const f of [`${BR}lab.js`, `${BR}screen.js`, `${BR}win.js`]) assert.doesNotMatch(code(f), /getBoundingClientRect|clientWidth|offsetWidth|clientHeight|offsetHeight/, `${f}: no layout read (the fit reads the WINDOW at a resize)`);
   assert.doesNotMatch(code(`${BR}screen.js`), /engine|totalTaps|roundsOf|cfg\.max|\bm\.max\b/, 'THE CODE\'S LENGTH IS NEVER SHOWN: the screen knows only this round');
   assert.doesNotMatch(code(`${BR}lab.js`).match(/function paint[\s\S]*?\n}/)[0], /cfg\.max|totalTaps|roundsOf/, 'the screen\'s model carries no total');
 });
@@ -66,33 +72,48 @@ test('ONE KEY LIT AT A TIME (the owner\'s half-lit keys, fixed at the cause): a 
   for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) assert.match(lab, new RegExp(`stage\\.addEventListener\\('${ev}'`), ev);
   assert.doesNotMatch(lab, /stage\.addEventListener\('click'/, 'iOS sends no click to a plain area');
   assert.match(lab, /const at = timeOf\(e\)/, 'a tap is timed by the TOUCH\'s own time, never a frame\'s');
-  assert.match(lab, /s = advance\(s, t\);[^\n]*\n\s*if \(k < 0 \|\| s\.phase !== 'input'\) return;/, 'the run told the TOUCH\'s time FIRST (a tap a frame after the playback ends counts); a tap during the playback (or the breath) does nothing');
-  assert.match(lab, /cursor: clear \? blink : s\.phase === 'input', play: s\.phase === 'play'/, 'YOUR TURN: the bar\'s frame + the cursor light up when the playback ends');
-  assert.match(code(`${BR}screen.js`), /if \(m\.play\) b\.fillStyle = DIM;/);
-  assert.match(lab, /wrongKey\(k\); ended\(\);/, 'a wrong key SHOWS which key was taken');
-  assert.match(lab, /s = tap\(s, k, t\); push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/, 'the key lights + sinks + sounds in the touch\'s own handler');
+  assert.match(lab, /const t = Math\.max\(s\.t, at\);\n\s*if \(k < 0 \|\| judgedAt\(s, t\) < 0\) \{ set\(advance\(s, t\), now\); return; \}/, 'the run told the TOUCH\'s time FIRST (a tap a frame after the playback ends counts); a tap in the line / the playback / the breath does nothing — THE GRACE (the engine\'s judgedAt) aside');
+  assert.match(lab, /stutter: warn \? [^\n]*cursor, play: s\.phase === 'play' \}/, 'YOUR TURN: the bar\'s frame + the cursor light up when the playback ends');
+  assert.match(code(`${BR}screen.js`), /if \(m\.play \|\| m\.typing\) b\.fillStyle = DIM;/);
+  assert.match(lab, /if \(next\.end === 'wrong'\) \{ wrongKey\(k\);/, 'a wrong key SHOWS which key was taken');
+  assert.match(lab, /const next = tap\(s, k, t\); push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/, 'the key lights + sinks + sounds in the touch\'s own handler');
   assert.match(lab, /Promise\.all\(\[off, empty, \.\.\.lit\]\.map\(loaded\)\)/, 'PRELOADED: the master, the empty plate + all six light layers decoded before the stage answers');
   assert.match(lab, /document\.addEventListener\('visibilitychange'/); assert.match(lab, /addEventListener\('pagehide', gone\)/, 'a hidden page + a reload = a leave');
   assert.match(lab, /store\(sessionStorage, RUN_KEY, run\)/, 'ONE RETURN: the run (seed + events) kept in sessionStorage');
 });
 
-test('THE STATUS LINES: the owner\'s five groups; one line a layer, changed BETWEEN rounds only, never twice in a run; glitched letters only deep', () => {
-  assert.deepEqual(GROUPS.map(g => g.from), [1, 5, 9, 13, 17]);
+test('THE STATUS LINES: the owner\'s five groups on 15 layers (1–3 · 4–6 · 7–9 · 10–12 · 13–15); one line a layer, TYPED between rounds only, never twice in a run; glitched letters only deep', () => {
+  assert.deepEqual(GROUPS.map(g => g.from), [1, 4, 7, 10, 13]);
   assert.deepEqual(GROUPS[0].lines, ['ESTABLISHING UPLINK', 'HANDSHAKE ACCEPTED', 'DECRYPTING SIGNAL', 'BYPASSING LOCK', 'ROUTING THROUGH PROXY', 'INJECTING PAYLOAD']);
   assert.deepEqual(GROUPS[3].lines, ['SIGNAL UNKNOWN', 'THE SIGNAL IS OLDER THAN THE MACHINE', 'DO NOT LOOK AT THE EYE', 'YOU WERE EXPECTED', 'STOP']);
   assert.deepEqual(GROUPS[4].lines, ['IT SEES YOU', 'WE SEE YOU', 'KEEP GOING', 'ALMOST']);
   for (const seed of [1, 2, 99, 123456789]) {
-    const L = linesFor(seed, 20);
-    assert.equal(L.length, 20); assert.equal(new Set(L.map(l => l.text)).size, 20, 'no line twice in a run');
-    L.forEach((l, i) => { assert.ok(GROUPS[groupOf(i + 1)].lines.includes(l.text), `layer ${i + 1} from its own group`); assert.equal(l.stuck.length > 0, i + 1 >= 13, 'corrupted letters only from LAYER 13'); });
-    assert.deepEqual(linesFor(seed, 20), L, 'the same run shows the same lines');
+    const L = linesFor(seed, 15);
+    assert.equal(L.length, 15); assert.equal(new Set(L.map(l => l.text)).size, 15, 'no line twice in a run');
+    L.forEach((l, i) => { assert.ok(GROUPS[groupOf(i + 1)].lines.includes(l.text), `layer ${i + 1} from its own group`); assert.equal(l.stuck.length > 0, i + 1 >= 10, 'corrupted letters only from LAYER 10'); });
+    assert.deepEqual(linesFor(seed, 15), L, 'the same run shows the same lines');
   }
   assert.equal(linesFor(5, 40).length, 40, 'a longer code (the tuning panel) still gets a line a layer');
   const lab = code(`${BR}lab.js`);
-  assert.match(lab, /line = lines\[Math\.min\(lines\.length - 1, s\.round \+ \(clear \? 1 : 0\)\)\]/, 'the line is the ROUND\'s: it changes as a round is cleared, never during the playback or the taps');
-  assert.match(lab, /glitch: clear \? line\.glitch : 0/, 'letters glitch only in the breath between rounds');
+  // THE TYPING (the owner's order): the line types in the LINE phase only — right-aligned in time so it ends `tailMs` before the beat (the
+  // "verified", then the playback); a short line waits behind the cursor, a long one types faster to fit; nothing types in play or input
+  for (const g of GROUPS) for (const l of g.lines) {
+    const ty = typing(l, CONFIG.lineMs);
+    assert.equal(ty.at.length, l.length); assert.ok(ty.at[0] >= 0 && ty.end <= CONFIG.lineMs - TYPE.tailMs, `"${l}" types inside the line`);
+    assert.ok(ty.verify + 90 + 160 <= CONFIG.lineMs + CONFIG.leadMs, '"verified" sounds out before the first key');
+    assert.equal(typedAt(ty, ty.end), l.length); assert.equal(typedAt(ty, -1), 0);
+  }
+  assert.ok(typing('STOP', CONFIG.lineMs).at[0] > 900, 'a short line waits behind the cursor (right-aligned)');
+  assert.match(lab, /if \(typing0\) \{[\s\S]*?text = line\.text\.slice\(0, n\);/, 'the screen shows the letters typed so far — in the LINE phase only');
+  assert.match(lab, /if \(line\.glitch && n < line\.text\.length\) \{ glitch = line\.glitch;/, 'letters glitch only while a deep line types');
+  assert.match(lab, /if \(s\.phase === 'line' && \(was\.phase !== 'line'[\s\S]*?tones\.k1\(ln\.text, ty\.at\.map\(v => v \+ s\.at - now\), ty\.verify \+ s\.at - now\);/, 'K1 is scheduled with the line itself (its blips, its "verified") — never in the playback or the taps');
   for (const g of GROUPS) for (const l of g.lines) for (const c of `> ${l}_`) assert.ok(known(c), `the dot font draws "${c}" (${l})`);
-  for (const t of ['SYSTEM', 'LOCKED', 'READY', 'BREACHING', 'LAYER 0123456789', 'ACCESS DENIED GRANTED', 'LOCKED OUT', 'TAPS · POINTS', 'TOUCH FOR A NEW CODE']) for (const c of t) assert.ok(known(c), c);
+  for (const t of ['SYSTEM', 'LOCKED', 'READY', 'BREACHING', 'LAYER 0123456789', 'ACCESS DENIED GRANTED', 'LOCKED OUT', '· POINTS', 'NEXT BREACH 2D 04:12:33', 'FILE 1 / 6', 'COPIED', '00°00\'00"N 000°00\'00"W', ...SYM]) for (const c of t) assert.ok(known(c), c);
+  // THE END SCREEN: LAYER + POINTS only — TAPS never reach the player's screen (taps + points together give the code's length away)
+  const scr = code(`${BR}screen.js`);
+  assert.match(scr, /`LAYER \$\{String\(m\.layer\)\.padStart\(2, '0'\)\} · \$\{m\.points\} POINTS`/);
+  assert.doesNotMatch(scr, /TAPS|m\.taps/, 'no TAPS on the screen');
+  assert.doesNotMatch(code(`${BR}lab.js`).match(/function paint[\s\S]*?\n}/)[0], /\btaps\b/, 'the screen\'s model carries no taps');
   assert.deepEqual(wrap('THE SIGNAL IS OLDER THAN THE MACHINE', 20), ['THE SIGNAL IS OLDER', 'THAN THE MACHINE']);
   // THE REVIEWER's LAYER 13: every line as drawn ("> " + it + the cursor, + the warning's stutter's 2 letters) fits TWO rows on the
   // glass — the font narrows (20 → at most 26 letters a row) rather than run off it
@@ -101,24 +122,31 @@ test('THE STATUS LINES: the owner\'s five groups; one line a layer, changed BETW
     assert.ok(wrap(drawn, w).length <= 2 && wrap(drawn, w).every(r => r.length <= w), `"${drawn}" fits two rows of ${w}`);
   }
   assert.equal(fitWidth('> THE SIGNAL IS OLDER THAN THE MACHINE_', 20, 26) > 20, true);
-  assert.match(code(`${BR}screen.js`), /const width = fitWidth\(line, STATUS_W, STATUS_W \+ 6\)/);
+  assert.match(code(`${BR}screen.js`), /const width = fitWidth\(whole, STATUS_W, STATUS_W \+ 6\)/, 'the font of the WHOLE line, while it types too (the letters never change size)');
   assert.match(code(`${BR}screen.js`), /wrap\(s, width\)\.slice\(0, 2\)/, 'and a stuttered line is cut to the same two rows');
 });
 
-test('THE TONES: the six notes of the WHOLE-TONE scale (eerie, no semitone anywhere), two at least a major third apart; made in code — no sound file; the iPhone unlocked inside the touch', () => {
-  assert.equal(NOTES.length, 6); assert.equal(new Set(NOTES).size, 6);
-  const semis = NOTES.map(f => Math.round(12 * Math.log2(f / 261.6256)));
-  assert.deepEqual([...new Set(semis.map(n => ((n % 12) + 12) % 12))].sort((a, b) => a - b), [0, 2, 4, 6, 8, 10], 'C D E F# G# A# — one of each');
-  for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) assert.ok(Math.abs(semis[a] - semis[b]) >= 4, `keys ${a} + ${b} sound well apart (the reviewer: semitone pairs were weak as a memory aid)`);
+test('THE TONES: OPTION B (the owner\'s pick) — A HUNGARIAN MINOR, the spec\'s six notes on the keys, every two >= 2 semitones apart; the dark synth\'s patch; made in code — no sound file; the iPhone unlocked inside the touch', () => {
+  // keys in order: bolt · alien · Bitcoin / skull · Saturn · pyramid  -> the spec's: bolt 523.25 · alien 311.13 · bitcoin 415.30 · skull 220 · saturn 349.23 · eye 261.63
+  assert.deepEqual([...NOTES], [523.25, 311.13, 415.30, 220.00, 349.23, 261.63]);
+  const semis = NOTES.map(f => Math.round(12 * Math.log2(f / 220))).sort((a, b) => a - b);
+  assert.deepEqual(semis, [0, 3, 6, 8, 11, 15], 'A · C · D# · F · G# · C — A Hungarian minor');
+  for (let i = 1; i < 6; i++) assert.ok(semis[i] - semis[i - 1] >= 2, 'every two keys at least a whole tone apart');
   const t = code(`${BR}tones.js`);
+  assert.match(t, /const DETUNE = \[-6, 0, 6\];/); assert.match(t, /sub\.type = 'sine'; sub\.frequency\.value = f \/ 2; sg\.gain\.value = subGain\(f\);/, 'three saws -6 / 0 / +6 cents + a sine an octave down (0.6; 0.38 where it lands at 120–200 Hz: the phone line)');
+  assert.match(t, /lp\.frequency\.setValueAtTime\(2600 \+ 1\.5 \* f, t\); lp\.frequency\.setTargetAtTime\(Math\.max\(300, 1\.5 \* f\), t, 0\.09\);/, 'the low-pass closes from 2600 + 1.5 f to max(300, 1.5 f), 90 ms');
+  assert.match(t, /env\.gain\.linearRampToValueAtTime\(1, t \+ 0\.006\); env\.gain\.setTargetAtTime\(0, t \+ 0\.006, 0\.16\);/, 'a 6 ms attack, a 160 ms decay — no hold, no ring');
+  assert.match(t, /Math\.tanh\(1\.5 \* 4 \* x\)/, 'gentle tanh saturation (drive 1.5)');
+  assert.match(t, /Math\.round\(ctx\.sampleRate \* 0\.6\)[\s\S]*?Math\.exp\(-i \/ ctx\.sampleRate \/ 0\.13\)/, 'THE ECHO: 0.6 s, a 0.13 s decay');
+  assert.match(t, /\[660, 990\]\.forEach/, 'K1\'s "verified": two notes up'); assert.match(t, /o\.frequency\.value = high \? 2200 : 1200;/, 'K1\'s blips');
   assert.match(t, /createOscillator/); assert.doesNotMatch(t, /\.mp3|\.ogg|\.wav|fetch|decodeAudioData/, 'no file');
-  assert.match(t, /export function unlock\(\)[\s\S]*?ctx\.resume\(\)\.then\(\(\) => \{ awake = !document\.hidden; \}/); assert.match(code(`${BR}lab.js`), /e\.preventDefault\(\); tones\.unlock\(\);/, 'unlocked on the first touch');
+  assert.match(t, /export function unlock\(\)[\s\S]*?ctx\.resume\(\)\.then\(\(\) => \{ awake = !document\.hidden;/); assert.match(code(`${BR}lab.js`), /e\.preventDefault\(\); tones\.unlock\(\);/, 'unlocked on the first touch');
   assert.match(t, /if \(!isUnlocked\(\) \|\| muted\) return;/, 'FULLY PLAYABLE MUTED: no audio (or asleep, or muted) = every call is nothing');
   assert.match(t, /comp\.connect\(master\); master\.connect\(ctx\.destination\);/, 'the ONE wire to the speakers is the master\'s');
 });
 
 test('THE FRAMES: the manifest matches the files (WebP only, ~3 MB in all); six light layers, each over its own key; the keys are the rig\'s', () => {
-  const dir = new URL('../assets/breach/', import.meta.url), every = readdirSync(dir).sort(), files = every.filter(f => f !== 'CREDITS.md');
+  const dir = new URL('../assets/breach/', import.meta.url), every = readdirSync(dir).sort(), files = every.filter(f => f !== 'CREDITS.md' && f !== 'sound' && !/^file-\d\.webp$/.test(f));
   assert.ok(every.includes('CREDITS.md') && /CC0 1\.0/.test(read('assets/breach/CREDITS.md')) && /polyhaven\.com\/a\/rusty_metal_04/.test(read('assets/breach/CREDITS.md')), 'the scans + their licence are listed beside the pictures (the site\'s credits pattern)');
   assert.deepEqual(files, ['empty.webp', 'lit-0.webp', 'lit-1.webp', 'lit-2.webp', 'lit-3.webp', 'lit-4.webp', 'lit-5.webp', 'off.webp'], 'only the final web-sized pictures (RAW ART OFF GIT: no .blend, no scan, no full-size PNG; P2: the mock-up no longer shipped)');
   const bytes = files.reduce((n, f) => n + statSync(new URL(f, dir)).size, 0);
@@ -175,9 +203,15 @@ test('THE FIT: the machine fills the width at 390 / 402 / 430, is never cropped 
 test('THE SHEET: NIGHT ONLY, opacity + transform only, NO PILLS, 44 px targets, 16 px inputs, reduced motion; a cut key has NO fade', () => {
   const css = read('css/breach-lab.css'), bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of bare.matchAll(/border-radius:\s*([^;]+);/g)) assert.ok(/^[0-4]px( [0-4]px)*( 0)*$/.test(m[1].trim()), `a square corner, never a pill: ${m[1]}`);
-  for (const m of bare.matchAll(/transition:\s*([^;]+);/g)) assert.ok(/^(opacity\b|none)/.test(m[1].trim()), `opacity only: ${m[1]}`);
-  for (const m of bare.matchAll(/@keyframes [\w-]+ \{([^@]*?\})\s*\}/g)) for (const p of m[1].matchAll(/\{([^}]*)\}/g)) assert.match(p[1].trim(), /^(opacity: [\d.]+;\s*)+$/, `a keyframe moves opacity only: ${p[1]}`);
-  assert.doesNotMatch(bare, /filter:|box-shadow/, 'no filter, no shadow');
+  for (const m of bare.matchAll(/transition:\s*([^;]+);/g)) assert.ok(/^(opacity\b|transform\b|none)/.test(m[1].trim()), `opacity / transform only: ${m[1]}`);
+  for (const m of bare.matchAll(/@keyframes [\w-]+ \{([^@]*?\})\s*\}/g)) for (const p of m[1].matchAll(/\{([^}]*)\}/g)) assert.match(p[1].trim(), /^((opacity: [\d.]+|transform: translate3d\([-\d.px, ]+\));\s*)+$/, `a keyframe moves opacity / transform only: ${p[1]}`);
+  assert.doesNotMatch(bare, /box-shadow/, 'no shadow');
+  assert.deepEqual([...bare.matchAll(/([^{}]+)\{[^}]*filter:/g)].map(m => m[1].trim()), ['.br-sink.is-wrong .br-sink-img'], 'ONE static filter: the WRONG key (one key, at the run\'s end — never animated)');
+  // A WRONG KEY: clearly RED (its blaze turned grey + multiplied by a hard red — every key the same red, never the Bitcoin orange) + THE SHAKE
+  assert.match(bare, /\.br-sink-red \{[^}]*background: #ff1208; mix-blend-mode: multiply; \}/);
+  assert.match(bare, /\.br-quake\.is-shake \{ animation: br-shake/); assert.match(bare, /\.br-sink\.is-wrong \{ animation: br-flash/);
+  assert.match(bare, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.br-zoom, \.br-quake\.is-shake, \.br-quake\.is-shake-b, \.br-sink\.is-wrong \{ transition: none; animation: none; \}/, 'reduced motion: no shake, no zoom, no flashing — the red stays');
+  assert.match(bare, /\.br-again \{[^}]*height: 30px;/); assert.match(bare, /\.br-again::after \{ content: ''; position: absolute; inset: -7px -4px; \}/);
   assert.match(bare, /\.br-lit\.is-on \{ opacity: 1; transition-duration: 0s; \}/, 'a key lights AT ONCE (a tap never waits on a fade)');
   assert.match(bare, /\.br-lit\.is-cut \{ transition: none; \}/, 'a key another key takes over from goes out with NO fade (never a dark copy over a lit key)');
   assert.match(bare, /\.br-tune \{[^}]*height: 30px;/); assert.match(bare, /\.br-tune::after \{ content: ''; position: absolute; inset: -7px -4px; \}/, 'it looks 30 px tall, its tap area is 44');
@@ -212,22 +246,45 @@ test('THE OWNER\'S FIX, as the rig\'s numbers: an etched sign beside the monitor
 test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\'s graph, the pictures on the wire, and DECODED (what bites on a phone)', () => {
   const budget = JSON.parse(read('tests/integration/game-budget.json')).games.breach;
   assert.ok(budget && budget.modules > 0 && budget.kb > 0 && budget.assetsKb > 0 && budget.decodedMb > 0, 'the breach lines: modules · kb · assetsKb · decodedMb');
-  const cart = ['engine', 'status', 'screen', 'font', 'tones', 'fit', 'frames'].map(m => `${BR}${m}.js`);       // (lab.js + panel.js are the lab's, never the game's)
+  const cart = [...['engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames'].map(m => `${BR}${m}.js`), 'js/core/week.js'];   // (lab.js + panel.js are the lab's, never the game's)
   const kb = cart.reduce((n, f) => n + statSync(new URL(`../${f}`, import.meta.url)).size, 0) / 1024;
   assert.ok(cart.length <= budget.modules && kb <= budget.kb, `the would-be cartridge: ${cart.length} modules / ${kb.toFixed(1)} KB (the line: ${budget.modules} / ${budget.kb})`);
-  const dir = new URL('../assets/breach/', import.meta.url), wire = readdirSync(dir).filter(f => f.endsWith('.webp')).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0) / 1024;
-  assert.ok(wire <= budget.assetsKb, `assets/breach: ${wire.toFixed(0)} KB (the line: ${budget.assetsKb})`);
+  const dir = new URL('../assets/breach/', import.meta.url), sz = f => statSync(new URL(f, dir)).size / 1024;
+  const wire = readdirSync(dir).filter(f => f.endsWith('.webp') && !/^file-/.test(f)).reduce((n, f) => n + sz(f), 0);
+  assert.ok(wire <= budget.assetsKb, `assets/breach (the machine): ${wire.toFixed(0)} KB (the line: ${budget.assetsKb})`);
+  const photos = readdirSync(dir).filter(f => /^file-\d\.webp$/.test(f)).reduce((n, f) => n + sz(f), 0);
+  assert.ok(budget.filesKb > 0 && photos <= budget.filesKb, `THE FILES (fetched only at a win): ${photos.toFixed(0)} KB (the line: ${budget.filesKb})`);
+  const sound = readdirSync(new URL('sound/', dir)).reduce((n, f) => n + sz(`sound/${f}`), 0);
+  assert.ok(budget.soundKb > 0 && sound <= budget.soundKb, `THE SOUND SET: ${sound.toFixed(0)} KB (the line: ${budget.soundKb})`);
   const px = F.w * F.h + F.empty.w * F.empty.h + F.lit.reduce((n, l) => n + l.w * l.h, 0), mb = px * 4 / 1048576;
   assert.ok(mb <= budget.decodedMb, `decoded: ${mb.toFixed(1)} MB (the line: ${budget.decodedMb}) — every frame is held decoded for the whole run`);
 });
 
-test('THE PUBLIC REPO RULE + RAW ART OFF GIT: no coordinates, no place of the win anywhere in BREACH\'s files; the rig reads its raw art outside the repo', () => {
-  const files = ['docs/breach.md', 'docs/games/passes/breach-p1.md', ...(existsSync(new URL('../docs/games/passes/breach-p2.md', import.meta.url)) ? ['docs/games/passes/breach-p2.md'] : []), 'scripts/breach-sim.mjs', 'tests/breach-engine.test.mjs', 'breach-lab.html', 'css/breach-lab.css', ...readdirSync(new URL(`../${BR}`, import.meta.url)).map(f => BR + f),
-    ...readdirSync(new URL('../scripts/breach-render/', import.meta.url)).filter(f => /\.(py|sh|md)$/.test(f)).map(f => 'scripts/breach-render/' + f)];
+// THE PLACES' WORDS: each place's distinctive words + its region + its country / state — kept OUTSIDE the repo with the owner's
+// delivery (a list of words in this public repo, even hashed, would name them: a plain hash of a common word is undone in seconds — the
+// P3 reviewer). The check runs where the list is (the Beelink: BREACH_PLACE_WORDS or Downloads\grok\breach\place-words.txt); the cloud
+// has no list and checks the coordinates + the photos' chunks alone.
+const WORDS_AT = process.env.BREACH_PLACE_WORDS || join(homedir(), 'Downloads', 'grok', 'breach', 'place-words.txt');
+test('THE PUBLIC REPO RULE + RAW ART OFF GIT: no coordinates (but the stand-in\'s, every digit 0), no place of the win anywhere in BREACH\'s files or the photos\' metadata; the rig reads its raw art outside the repo', () => {
+  const docs = ['docs/breach.md', 'docs/games/passes/breach-p1.md', 'docs/games/passes/breach-p2.md', 'docs/games/passes/breach-p3.md'].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
+  const files = [...docs, 'scripts/breach-sim.mjs', 'scripts/build-breach-files.py', 'scripts/build-breach-sounds.py', 'tests/breach-engine.test.mjs', 'tests/breach-sound.test.mjs', 'tests/integration/breach-lab.mjs', 'tests/integration/breach-sound.mjs', 'breach-lab.html', 'css/breach-lab.css', 'assets/breach/CREDITS.md', ...readdirSync(new URL(`../${BR}`, import.meta.url)).map(f => BR + f),
+    ...readdirSync(new URL('../scripts/breach-render/', import.meta.url)).filter(f => /\.(py|sh|md)$/.test(f)).map(f => 'scripts/breach-render/' + f)].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
+  const words = new Set(existsSync(WORDS_AT) ? readFileSync(WORDS_AT, 'utf8').toLowerCase().split(/\s+/).filter(Boolean) : []);
   for (const f of files) {
     const s = read(f);
-    assert.doesNotMatch(s, /\d{1,3}\s?°\s?\d{1,2}\s?['′’]/, `${f}: no coordinates`);
+    for (const m of s.matchAll(/\d{1,3}\s?°\s?\d{1,2}\s?['′’]?(?:\s?\d{1,2}(?:\.\d+)?\s?["″”]?)?/g)) assert.match(m[0].replace(/\s/g, ''), /^0+°0+['′’]?(0+["″”]?)?$/, `${f}: no coordinates — only the stand-in (every digit 0): ${m[0]}`);
     assert.doesNotMatch(s, /\b\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}\b/, `${f}: no decimal coordinate pair`);
+    const hit = [...new Set(s.toLowerCase().match(/[a-z]{4,}/g) || [])].filter(w => words.has(w));
+    assert.deepEqual(hit, [], `${f}: no place of the win`);
+  }
+  // THE FILES: neutral names (file-1 … file-6), WebP with NO metadata chunk (no EXIF / XMP — nothing of where they were taken)
+  const dir = new URL('../assets/breach/', import.meta.url);
+  assert.deepEqual(readdirSync(dir).filter(f => /^file-/.test(f)).sort(), ['file-1.webp', 'file-2.webp', 'file-3.webp', 'file-4.webp', 'file-5.webp', 'file-6.webp']);
+  for (let n = 1; n <= 6; n++) {
+    const b = readFileSync(new URL(`file-${n}.webp`, dir)), chunks = [];
+    for (let i = 12; i + 8 <= b.length;) { const id = b.toString('latin1', i, i + 4), len = b.readUInt32LE(i + 4); chunks.push(id); i += 8 + len + (len & 1); }
+    assert.ok(chunks.every(c => /^(VP8 |VP8L|VP8X|ALPH)$/.test(c)), `file-${n}.webp: picture chunks only (${chunks.join(' ')})`);
+    if (chunks.includes('VP8X')) assert.equal(b[20] & 0x0c, 0, `file-${n}.webp: no EXIF / XMP flag`);
   }
   assert.match(rig, /_src = os\.environ\.get\('NS_ART_SRC'\) or r'C:\\Users\\benja\\Downloads\\NEON\\art-src'/, 'the scans, the maps, the .blend + the full-size frames live beside the other raw art');
   assert.ok(!readdirSync(new URL('../scripts/breach-render/', import.meta.url)).some(f => /\.(png|jpe?g|webp|blend|exr|npz|npy|ttf|zip)$/i.test(f)), 'scripts only in the rig\'s folder');

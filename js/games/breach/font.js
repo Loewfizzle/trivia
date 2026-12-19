@@ -1,4 +1,4 @@
-// BREACH — THE TUBE'S LETTERS (P2 PLAYABLE — docs/breach.md "THE SCREEN"): a 5 × 7 dot font made in code (no font file: the page loads
+// BREACH — THE TUBE'S LETTERS (P2 PLAYABLE, P3 — docs/breach.md "THE SCREEN"): a 5 × 7 dot font made in code (no font file: the page loads
 // nothing it does not need). Each glyph = 7 rows of 5 dots, '#' lit. A letter it does not know is drawn as a blank.
 const G = {
   A: '.###.#...##...#######...##...##...#', B: '####.#...##...#####.#...##...#####.', C: '.###.#...##....#....#....#...#.###.',
@@ -18,7 +18,15 @@ const G = {
   ':': '......##...##........##...##.......', '.': '..........................##...##..', '-': '...............#####...............',
   '/': '....#....#...#...#...#...#....#....', "'": '..#....#...#.......................', '?': '.###.#...#....#...#...#.........#..',
   '!': '..#....#....#....#....#.........#..', '·': '.................#.................',
+  // P3 — THE WIN's coordinates: the degree sign + the seconds' mark
+  '°': '.##..#..#..##......................', '"': '.#.#..#.#.#.#......................',
+  // P3 — THE WIN's strange symbols (the six keys, drawn in dots — `SYM[k]`): bolt · alien · Bitcoin · skull · Saturn · the pyramid's eye
+  '\uE000': '...##..##..##..#####..##..##..##...', '\uE001': '.###.######.#.###.##.###...#.......',
+  '\uE002': '.#.#.####..#..#.###..#..#####..#.#.', '\uE003': '.###.#.#.######.#.#.#...#.#.#.#...#',
+  '\uE004': '...##.###.##########.###.##........', '\uE005': '..#...#.#..###.#.#.##...######.....',
 };
+/** the six keys' symbols as dot-font letters (key index -> its letter) */
+export const SYM = Object.freeze(['\uE000', '\uE001', '\uE002', '\uE003', '\uE004', '\uE005']);
 export const GLYPH_W = 5, GLYPH_H = 7, ADVANCE = 6;
 /** the 35 dots of a glyph (row by row, true = lit) */
 const cache = new Map();

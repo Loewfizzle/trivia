@@ -1,4 +1,4 @@
-# BREACH — the pictures
+# BREACH — the pictures + the sounds
 
 - `off.webp` · `lit-0.webp` … `lit-5.webp` · `empty.webp` — THE TERMINAL: rendered for this game in Blender (Cycles) by
   `scripts/breach-render/` (docs/breach.md "THE RENDER RIG") from the owner's approved mock-up. The machine, the six symbols, the
@@ -15,6 +15,15 @@
   Licences checked Dec 18 2026: https://polyhaven.com/license · https://docs.ambientcg.com/license
 - The monitor's letters are **VT323** by Peter Hull — SIL Open Font License 1.1 — baked into the rendered picture (the font file is
   not shipped).
-- `mock.webp` — the owner's approved mock-up (`BREACH-mockup-2.png`, made for this game), shown by the lab's flip button.
+- `file-1.webp` … `file-6.webp` — THE SECRET FILES (P3, the win's pictures; built by `scripts/build-breach-files.py`, web-sized, no
+  metadata). Open data + public domain, credited GENERICALLY on purpose (where they show is never written here):
+  - **Contains modified Copernicus Sentinel data (2024, 2026)** — the Copernicus Sentinel Data Open Licence (attribution required)
+  - **NASA ISS imagery (public domain)**
+  - **USDA Farm Service Agency (NAIP) / USGS The National Map** (public domain)
+- `sound/*.mp3` — THE SOUND SET (P3; built + levelled by `scripts/build-breach-sounds.py`): sound effects generated with
+  **ElevenLabs** on the owner's paid Starter plan (Dec 18 2026), which includes a commercial licence for website and game use (no
+  attribution is required on a paid plan; credited as a courtesy). The key tones + the screen-text sound (K1) are made in code.
 
-The raw scans, the `.blend` and the full-size frames are not in the repo (RAW ART OFF GIT: `NS_ART_SRC\breach`).
+The lines a licence asks for are ALSO shown where they are served (a *.md never deploys): the lab's TUNE (`js/games/breach/credits.js`);
+P4 adds them to the site's ☰ CREDITS. The raw scans, the `.blend`, the full-size frames, the delivered photos + WAVs are not in the repo
+(RAW ART OFF GIT).
