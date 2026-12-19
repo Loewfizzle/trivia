@@ -162,3 +162,5 @@ dim.webp, eye-5.webp, sign-band.webp, the sheet: all 200, the live lab.js has th
   file opened again, CLOSE FILE under it) · `locked-win-after-close` · `win-file-loaded` (WIN NOW, loaded).
 - **THE RECORDING:** `breach-p3b-390 / 402 / 430.webm` (silent) — TUNE's LAYER jump through LAYERS 1 · 3 · 5 · 7 · 10, then 13 played into
   14 (the eye opens), a wrong key → ACCESS DENIED → the locked screen.
+
+**THE CLOUD:** the first tagged push (11d20f4d) — unit GREEN, `rules + /api + smoke` RED on the SIDEWAYS server test above (run 50514900961); the second tagged push (5e9a6a1a, its fix) — **tests GREEN (run 50517284770)**, deployed; the live /breach-lab serves P3b (static GETs: the page, room.js, frames.js at the pictures' version 14da576b7e). Two cloud runs, the pass's whole allowance. The servers + emulators this pass started were stopped (the owner's :5190 preview left running).
