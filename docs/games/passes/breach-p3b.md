@@ -137,6 +137,18 @@ THE FINAL LOCAL RUN (on the finished build, the render done, nothing else busy; 
 - The servers this pass started (the static server, the emulators + their server) were stopped at its end; the owner's :5190 preview
   was left running.
 
+## THE CLOUD's RED ON THE TAGGED PUSH — not this pass's, fixed at its cause (NO RED IS EVER CARRIED)
+The first tagged push (11d20f4d): unit 5 / 5 jobs green, **`rules + /api + smoke` RED** — `tests/integration/server.test.mjs` "SIDEWAYS P6 —
+THE FRESH BOARD … KEEP CRASHED RUNS": `the record replays to the judged run`. A SIDEWAYS server test nothing in this pass touches (green
+on yesterday's pushes). **The cause:** since v14 (Dec 18) the test seeds a rule-set **v14** run but replayed its kept record under
+**v13's** rules — the same end only where v14's busier traffic never touched that run, and the run's seed comes from the test's clock.
+Measured offline with the test's own bot: of 60 v14 runs, 43 replay to the same end under v13, **60 of 60 under their own rule set** —
+the test was green or red by the hour (about one run in four red). **The fix:** the record replays under the rule set it CARRIES
+(`RULE_SETS[recB.rs]`). The server's code is untouched (it was right: it judges + keeps each run under its own rule set). Local, on
+fresh emulators: that test 3 / 3 (three different clocks), then the whole server file 108 / 108. The second tagged push carries it —
+this log's last line. (Live at the first push: static GETs of /breach-lab, room.js, frames.js — the pictures' version 14da576b7e —,
+dim.webp, eye-5.webp, sign-band.webp, the sheet: all 200, the live lab.js has the LAYER jump.)
+
 ## THE PICTURES + THE RECORDING — `Downloads\NEON\breach-shots\p3b\`
 - **THE KEYS, before / after at real phone size:** `keys-unlit-before-after-390 / 402 / 430.png` (P3 left, P3b right) ·
   `keys-lit-before-after-390 / 402 / 430.png` (each of the six keys: lit before · lit after · all unlit after, side by side) · the raw

@@ -4885,8 +4885,11 @@ test('SIDEWAYS P6 — THE FRESH BOARD: a v6 node is paid, never ranked; sideways
   const { replay } = await import('../../js/games/sideways/engine.js');
   const runs = (await val(`swrun/${pid}`)) || {}, recB = runs[`${B.code}_${B.matchId}`];
   assert.equal(Object.keys(runs).length, 5, `every judged run kept (${Object.keys(runs).length})`);
-  assert.ok(recB && recB.rs === 'v14' && recB.go > 0 && recB.sd === seedOf(B.code, B.matchId, recB.go) && recB.c === B.res.corners && recB.t === B.res.outTick && typeof recB.l === 'string' && recB.l.length > 10, `the v13 run's record: GO ${recB && recB.go}, ${recB && recB.c} corners, cause ${recB && recB.w}`);
-  { const v = replay(recB.sd, decodeLog(recB.l), RULE_SETS.v13); assert.ok(v.ok && v.corners === recB.c && v.outTick === recB.t, 'the record replays to the judged run'); }
+  assert.ok(recB && recB.rs === 'v14' && recB.go > 0 && recB.sd === seedOf(B.code, B.matchId, recB.go) && recB.c === B.res.corners && recB.t === B.res.outTick && typeof recB.l === 'string' && recB.l.length > 10, `the v14 run's record: GO ${recB && recB.go}, ${recB && recB.c} corners, cause ${recB && recB.w}`);
+  // (BREACH P3b's GROUP 0 — the cloud's red, Dec 19: this replayed the v14 run under v13's RULES — the same end only where v14's busier
+  //  traffic never touched that run, and the run's seed comes from the test's clock: over 60 seeds 43 agreed, 17 did not — green or red by
+  //  the hour. A record replays under ITS OWN rule set — the one it carries (`rs`): 60 of 60)
+  { const v = replay(recB.sd, decodeLog(recB.l), RULE_SETS[recB.rs]); assert.ok(v.ok && v.corners === recB.c && v.outTick === recB.t, 'the record replays to the judged run (under the rule set it carries)'); }
   assert.ok(JSON.stringify(recB).length < 4096, `tiny: ${JSON.stringify(recB).length} bytes`);
   // a resend never writes it twice (one row a run) · the rules' root is closed: no phone reads it
   await report(uid, B); assert.equal(Object.keys((await val(`swrun/${pid}`)) || {}).length, 5, 'a resend keeps one row');
