@@ -59,3 +59,6 @@ unit 3,967 / 3,967 · `password-look.mjs` 38 / 38 (FIT at 390 / 402 / 430 full s
 591 frames, p95 16.8 ms, Layout 0, image decodes 0) · `e2e-password.mjs` FAST 42 / 42 · the smoke 42 / 42. WebKit (Safari's engine) shot
 checked by eye. Rules + /api untouched (RE-PUBLISH: NO). Shots: `Downloads\NEON\password-look-1\` (review2 = the reviewer's, review3 = after
 its fixes, reveal\, webkit\, check-final\).
+
+## THE CLOUD
+The ci-tagged push 835f7c42: `tests` 50548804946 GREEN (unit 5 / 5 shards + rules + /api + smoke) · deploy-watch 50548804811 SUCCESS (LIVE). No harbor run (a game pass). Servers: this pass's emulators, serve.mjs :5195 + :5196 stopped by PID at the end; the owner's :5190 left running.
