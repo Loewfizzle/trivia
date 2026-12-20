@@ -2157,3 +2157,27 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   screens stay, sitting in the panel. The door tag ≥ 13 pt, every letter crisp at 3×. No pills. 60 fps MEASURED (390 × 844 @3×, CPU slowed 4×).
 - **The approved stills are the pass / fail test:** a screen that doesn't match its still side by side is not done (a fresh-eyes reviewer
   answers per screen; "deliberate choice" is not an allowed answer — the still wins).
+
+## THE PASSWORD — LOOK PASS 2: THE MOMENTS + THE SOUNDS (Ben, Dec 19) (look + sound only — no rules, no scoring, no server change; the pass log: docs/games/passes/password-look-2.md)
+- **THE ONE RULE:** Ben's approved stills (`Downloads\grok\password\redo\approved\`) stay the look. NO new art, NO new painted or modelled
+  pieces. Every moving piece is CUT FROM the shipped paintings themselves, or LIGHT (glow / warm light) and SOUND on top of them. A move that
+  can't be done cleanly that way is dropped (its sound kept) and named under OPEN FOR BEN — never new art to fill it.
+- **THE SOUNDS:** Ben's picks (`Downloads\grok\password\sounds\PICKS.md` — ONLY the files it names; ElevenLabs, his paid plan, no credit
+  needed). No background ambience (maybe later: pw-amb-bar-1 very quietly in the back room only). The game works fully muted.
+- **THE FRONT DOOR:** the peephole cover slides open as the front door starts (pw-peephole) · LOCKED OUT = the cover slams shut + the deadbolt
+  (pw-lockout) · SOLVED = warm light opens down the door's edge (pw-door-open), then the existing reveal into the back room.
+- **THE BACK ROOM:** the vault wheel turns a few clicks on every submitted guess (pw-vault-wheel) · SOLVED = the wheel spins round, warm light
+  glows out round the panel (pw-vault-open), then the win sting (pw-win-night / pw-win-day by the look) and the end screen.
+- **TYPING:** a key tap = pw-key (rotate all 4 takes) · DEL = pw-delete-backup · ENTER = pw-enter · not a word = pw-invalid-backup + the row
+  shake · each tile flip = pw-flip (rotate all 4), landing green = pw-hit, gold = pw-near (PICKS.md: pw-near-v2-1) — quiet, so a 5-tile flip
+  never turns into noise.
+- **GREEN + GOLD one step deeper** so the white letters reach at least 3 : 1 (the large-text minimum) — same hue, same glow.
+- **The sounds' build:** the picked WAVs → the site's audio format (mono, trimmed, levelled into ONE mix — a look-ahead limiter like BREACH's),
+  decoded at the first-tap unlock, zero latency on a key tap, a named budget. **Each moment** short + satisfying (under ~1.5 s; the reveal as
+  before), input locked only while a moment plays, reduced motion = fades only; 60 fps MEASURED (390 × 844 @3×, CPU slowed 4×) through a solve, a
+  lockout and a vault solve — Layout 0, decodes 0.
+- **THE VAULT WHEEL's plate:** built from the painting (a rotational median of the wheel's disc, the plate behind the spokes); a ghost or a smear
+  at real phone size in either look = DON'T ship the turn — keep the sound + a brass glint, named under OPEN FOR BEN.
+- **THE HARD CHECK (the pass fails without it):** the four screens at rest beside the approved stills (`Downloads\neon\password-look-2\compare\`
+  — only the deeper green / gold may differ) · real-speed MP4 clips at 390 × 844 of every moment, night AND day (`…\password-look-2\clips\`) ·
+  a fresh-eyes reviewer per moment: new or fake art? ghosting, seams, smears at real size? premium? Any NO = fix it or drop the move.
