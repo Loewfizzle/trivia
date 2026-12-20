@@ -71,3 +71,5 @@ unlock · looks · intro at six sizes · 60 fps at 4× CPU: p95 16.8 ms, 0.2 % o
 pairs in their own test env: their fixed test days fall on BREACH days since the switch) · rules **136 / 136** · `/api` server **108 / 108** · the
 cloud's other emulator suites (progression 10 · sightings 7 · lab 2 · vault-2b 3 · vault-2c 3 · password 12 · coastclear 18 · friends 11 · holdem 22)
 · the lab's E2E **216 / 216** · /breach-test **33 / 33** · smoke **42 / 42** (THE PAGES LOAD — Chromium + WebKit, /breach-lab + /breach-test).
+
+THE CLOUD: GREEN — tests run 50638301806 (the unit shards + rules + /api + smoke) + deploy-watch 50638301913 on c02fc040. The live site checked by static GETs only: /, /breach-lab + /breach-test 200 (the playtest closes by itself at 4 am Mon Dec 21), assets/breach/intro.mp4 + assets/vault/br/it-sees-you.webp + js/games/breach/daily-run.js + js/ui/notice.js served, alt-pairs.js says BREACH_SWITCH d20261221, daily.js carries THE GO. Every server this pass started was stopped (the emulators, :5197, :5198 — the owner's :5190 left running).
