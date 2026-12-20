@@ -600,6 +600,9 @@ day (Tue · Thu · Sat …)" through Dec 27, "take turns — one of them every d
 phone's weekday line) once the GLOW WORDS pair takes turns. The three pairs run in step from Dec 28 (GLOW WORDS · SIDEWAYS · HIGH RISE on the even
 days, COAST CLEAR · THE DROP · BREACH on the odd) — the Dec 26 → Jan 4 table: `tests/alt-pairs.test.mjs`. Note: THE DROP's row ships OFF — the
 switch's no-back-to-back holds with the owner's /admin go-live of THE DROP (without it SIDEWAYS would have played every day before Dec 28).
+**A PAIR TAKES TURNS ONLY WHILE BOTH ITS GAMES ARE LIVE** (`core/daily.js#altPairsLive` — `liveFor` + `today`'s `pairs`), as the weekday pairs only
+ever counted while their pair was live: with one game off (unregistered, paused on /admin, before its go-live) the other plays EVERY day — never
+an empty slot every other day. (Found by the cloud's /api run: a test registers COAST CLEAR without GLOW WORDS.)
 
 **BREACH THE DAILY** (docs/breach.md "THE DAILY"): one try, one life, the server judges the run's log by REPLAY (`api/_lib/breach-daily.js` over the
 pure `js/games/breach/daily.js`). Its points = the judged score AS IS — BREACH's ONE row in `daily-points.js`, identity on 10 … 100 on both curves

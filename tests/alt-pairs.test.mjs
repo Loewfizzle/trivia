@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALT_PAIRS, BREACH_SWITCH, PAIRS_SWITCH, pairProblems, altPairOf, altGame, altPlays, altPairsOn, altWeek, nextAltDay, switchClash, dayBefore, dayAfter, switchedOn } from '../js/core/alt-pairs.js';
-import { dailyRows, dailyRow, onItsDay, pairLiveIn, rowOpenOn, playsOn, oldGamesOn, switchProblems, awaitsSwitch } from '../js/core/daily.js';
+import { dailyRows, dailyRow, onItsDay, pairLiveIn, rowOpenOn, playsOn, oldGamesOn, switchProblems, awaitsSwitch, altPairsLive } from '../js/core/daily.js';
 import { turnAt, turnDay } from '../js/core/week.js';
 import { weekRule, PAIR_DAYS, BEST_DAYS, RANK_DAYS } from '../js/core/weekly.js';
 
@@ -27,8 +27,8 @@ const withBreach = (from, rows = dailyRows()) => [...rows.filter(r => r.id !== '
 const gamesOn = (p, day, rows) => (switchedOn(p, day) ? [altGame(p, day)] : oldGamesOn(p, day, rows, SCHED));
 /** a whole day's set the way api/_lib/dailies.js#liveFor builds it (each row open by its own go-live; the old pairs by their members; the alternation) */
 const daySet = (day, rows, pairs) => {
-  const R = id => rows.find(r => r.id === id) || null, isLive = id => rowOpenOn(R(id), SCHED[id], day);
-  return rows.filter(r => isLive(r.id) && playsOn(r, day, pairLiveIn(r, isLive, rows), pairs)).map(r => r.id);
+  const R = id => rows.find(r => r.id === id) || null, isLive = id => !!R(id) && rowOpenOn(R(id), SCHED[id], day);
+  return rows.filter(r => isLive(r.id) && playsOn(r, day, pairLiveIn(r, isLive, rows), altPairsLive(isLive, pairs))).map(r => r.id);   // (THE PAIRS SWITCH: only the pairs whose two games are live — liveFor's)
 };
 /** the OLD day set (no alternation) — what every day was before P4a */
 const oldDaySet = (day, rows) => {
@@ -227,3 +227,17 @@ test('THE PAIRS SWITCH — WHO PLAYS, Sat Dec 26 → Mon Jan 4 (the real rows + 
   assert.deepEqual(altPairsOn('d20261227'), [['breach', 'highrise']]);
   assert.deepEqual(altPairsOn(MON_DEC_28), [['breach', 'highrise'], ['glow', 'coastclear'], ['sideways', 'drop']]);
 });
+
+test('THE PAIRS SWITCH — a pair alternates only while BOTH its games are live: one game off (unregistered, paused, before its go-live) → the other plays EVERY day (never an empty slot every other day)', () => {
+  const rows = dailyRows();
+  // (the cloud's /api test registers COAST CLEAR without GLOW WORDS: Wed Dec 30 is GLOW WORDS' day by the rule — COAST CLEAR must still play)
+  const noGlow = rows.filter(r => r.id !== 'glow'), noDrop = SCHED_NO_DROP;
+  for (let i = 0; i < 14; i++) {
+    const d = plus(MON_DEC_28, i);
+    assert.ok(daySet(d, noGlow, ALT_PAIRS).includes('coastclear'), `${d}: GLOW WORDS not live → COAST CLEAR every day`);
+    const R = id => rows.find(r => r.id === id) || null, isLive = id => !!R(id) && rowOpenOn(R(id), noDrop[id], d);
+    assert.ok(rows.filter(r => isLive(r.id) && playsOn(r, d, pairLiveIn(r, isLive, rows), altPairsLive(isLive))).some(r => r.id === 'sideways'), `${d}: THE DROP not opened → SIDEWAYS every day`);
+  }
+  assert.deepEqual(altPairsLive(id => id !== 'drop').map(p => p.games.join('/')), ['breach/highrise', 'glow/coastclear'], 'the pairs in force: both games live');
+});
+const SCHED_NO_DROP = Object.freeze({ jaywalk: { from: 'd20261101' } });

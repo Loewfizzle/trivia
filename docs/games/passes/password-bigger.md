@@ -122,6 +122,16 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
   now names what it saw (the guesses + the marks).
 - THE PREVIEW gained `&frame=WxH` (a Safari-height check on any phone).
 
+## THE CLOUD RED (run 50668966978 — the first tagged push, 92e4875f) + ITS FIX
+- `daily-module.test.mjs` (the cloud's rules + /api + smoke job; not in this pass's local run — only `server.test.mjs` was): "a RESEED in the
+  last minute before 4 am" builds COAST CLEAR's board on its fixed clock's day 51 = **Wed Dec 30 2026 — GLOW WORDS' day under the new rule**; GLOW
+  WORDS isn't registered in that test, so COAST CLEAR played on NO day there (no board stored → a null read). A real gap, not the test's: a pair
+  took turns even with one game off. **The fix:** a pair alternates only while BOTH its games are live (`core/daily.js#altPairsLive`, used by
+  `liveFor` + `livePairs`) — the weekday pairs' own rule (`pairLiveIn`); with one game off the other plays every day. New test: GLOW WORDS not
+  live → COAST CLEAR every day; THE DROP not opened → SIDEWAYS every day. The whole cloud job then run LOCALLY, its own list in its order
+  (`emulators:exec`: rules · server · progression · sightings · lab · vault-2b · vault-2c · daily-module · password · coastclear · friends ·
+  holdem-server · smoke · sideways-nogl · conn · presence) before the second push.
+
 ## OPEN FOR BEN
 - **THE GOLD + GREEN:** the redo2 stills carry the BRIGHTER lit colours (gold #de9c20 · green #2eb05c); the game keeps LOOK PASS 2's one-step
   deeper ones (#b78520 / #27a254 — your call then, for the white letter's 3 : 1). Every reviewer named the gold "duller" — keep, or go back to

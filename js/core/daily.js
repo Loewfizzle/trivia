@@ -93,6 +93,10 @@ export const pairLiveIn = (row, isLive, rows = dailyRows()) => { const P = pairO
  *  the day REPLACES the old weekdays (a pair the dailies chat moves keeps no `days` in force); before the switch, or unpaired, its old pair's
  *  weekdays (onItsDay) exactly as before */
 export const playsOn = (row, day, pairLive, pairs = ALT_PAIRS) => { const a = row ? altPlays(row.id, day, pairs) : null; return a !== null ? a : onItsDay(row, day, pairLive); };
+/** THE PAIRS SWITCH (Dec 20) — the alternating pairs IN FORCE on `day`: BOTH games live (`isLive(id)` — registered + in the set by its own
+ *  go-live), as the weekday pairs only ever counted while their pair was live (pairLiveIn). A pair with one game off (not registered, paused,
+ *  before its go-live) does NOT alternate — the live one plays every day (never an empty slot every other day). PURE (api/_lib/dailies.js#liveFor) */
+export const altPairsLive = (isLive, pairs = ALT_PAIRS) => (pairs || []).filter(p => p && Array.isArray(p.games) && p.games.every(id => !!isLive(id)));
 /** BREACH P4a — the games of an alternating pair that play on `day` under the OLD schedule (PURE — the switch's check, alt-pairs.js#switchClash):
  *  each row in the set by its own go-live (its switch / liveFrom / the owner's /admin schedule `sched`), on its old pair's weekdays */
 export function oldGamesOn(p, day, rows = dailyRows(), sched = null) {
