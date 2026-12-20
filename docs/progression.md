@@ -586,8 +586,10 @@ the top mark (99 at most below it), 10 any played day, a better run never fewer 
 - `today`'s `pairs` lists an alternating pair from its switch (`altPairsOn`); `DAILY_TEST_PAIR=off` (the tests' own) turns the alternation off
   too; `nextAltDay(id, now)` = the next day a game plays after today's (its 4 am, on the server's clock — BREACH's countdown, P4b).
 - **BREACH / HIGH RISE** = the one pair (`first: 'breach'`), its switch = ONE value, `BREACH_SWITCH` — UNSET in P4a (BREACH is no daily, HIGH RISE
-  daily, as before); /admin can never schedule BREACH (`pair_unset`): its go-live IS its switch. P4b sets `BREACH_SWITCH` + BREACH's row's
-  `liveFrom` to the same MONDAY (the test checks both).
+  daily, as before); /admin can never schedule BREACH (`pair_unset`): its go-live IS its switch. **P4b SET IT: `BREACH_SWITCH` = BREACH's row's
+  `liveFrom` = MON DEC 21 2026** (the owner, Dec 20 — the test checks both): HIGH RISE every day before it, BREACH on it, then strictly
+  alternating; the pair's 3 / 2 week rule from the week of Dec 21; the week help's line (`week-text.js#PAIR_RULE_BR`). For the HIGH RISE chat:
+  HIGH RISE is now an every-other-day daily (Tue Dec 22, Thu Dec 24, Sat Dec 26, Mon Dec 28 …).
 
 **BREACH THE DAILY** (docs/breach.md "THE DAILY"): one try, one life, the server judges the run's log by REPLAY (`api/_lib/breach-daily.js` over the
 pure `js/games/breach/daily.js`). Its points = the judged score AS IS — BREACH's ONE row in `daily-points.js`, identity on 10 … 100 on both curves
@@ -596,6 +598,11 @@ PLACE BONUS reads it through the day's kept top like THE PASSWORD's; DAILY BEST 
 170 ms a tap over 30+ taps (HELD — /admin's RELEASE). THE CARD **IT SEES YOU** (catalog `it-sees-you` → `card-itseesyou`, legendary) on
 `pa.gf['breach-crack']` — the cartridge's `flags`, from the server's replay of a FULL CRACK of a real daily (never the lab or /breach-test).
 THE SECRET FILES (`bseen/{pid}` — DURABLE): docs/breach.md "THE SECRET FILES".
+**P4b — LIVE ON THE PHONE** (docs/breach.md "THE DAILY ON THE PHONE"): a DAILY RUN module (`js/games/breach/daily-run.js` — DAILY_RUNS) on the game's
+own factory; THE TICKET opens THE LOCKED TERMINAL full screen through THE SHEET (end-sheet.js); `ended` reads the run's OWN day for BREACH (the
+cartridge's `endedDay` — a crack past 4 am · a released hold's file, once: `bseen/{pid}/r`, set by `releaseDay` through the cartridge's
+`onRelease`); a DAILIES row may carry `look` (its run's ONE look — BREACH `night`: app.js) and `ownMusic`. SHARE TODAY's BREACH section =
+`games/breach/daily-share.js` (the server's end view only).
 
 ## BOARD 2.0 B — SCORES' ALL TIME + SHARE TODAY AS ONE CARD (Nov 9 — docs/harbor/passes/board-2b.md)
 - **SCORES: TODAY'S SCORES · ALL TIME** (`js/screens/daily.js#paintAllTime`): per daily, YOUR TABLE · AVERAGE A DAY from `/api/daily points` (once a

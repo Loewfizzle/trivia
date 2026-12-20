@@ -58,7 +58,8 @@ export const BREACH_DAILY = {
   resume: async ({ record, data, pid, day }) => {
     const v = runViewOf(record, seedOf(data));
     const r = pid ? await val(`${SEEN}/${pid}/r`).catch(() => null) : null;
-    const days = r && typeof r === 'object' ? Object.keys(r).filter(d => /^d\d{8}$/.test(d) && d !== day).sort() : [];
+    const back = d => dayNum(day) - dayNum(d);   // (a mark past the days a release may reach is never asked for — the review: it blocked newer ones)
+    const days = r && typeof r === 'object' ? Object.keys(r).filter(d => /^d\d{8}$/.test(d) && d !== day && back(d) > 0 && back(d) < KEEP_DAYS).sort() : [];
     return days.length ? { ...v, unlocked: days.slice(-3) } : v;
   },
   /** P4b — the day `ended` reads (the phone's `day`): today · yesterday (a run that crossed 4 am finishes on ITS day — DFIX1) · an older day
@@ -89,7 +90,7 @@ export const BREACH_DAILY = {
   heldRow: (record, pid) => { const ms = Number(record && record.hm) || 0; return { uid: pid, board: 'breach-daily', v: 'held', g: GAME, f: ms, ff: '', so: 0, hm: ms, hl: BR_HOLD.avgMs }; },   // (`hm` = the run's average answer a tap, ms — the line beside it)
   /** TAP A TICKET → THE LOCKED SCREEN: the numbers (never the taps) + — for a judged full crack only — THE FILE (the same one every reopen that day,
    *  read on the run's OWN day); a HELD crack → `held` (no file until the RELEASE); a released file handed for the first time → `unlocked` (once) */
-  async endView({ record, data, pid, day, now }) {
+  async endView({ record, data, pid, day, now, ack = false }) {
     const seed = seedOf(data), v = endViewOf(record, seed);
     if (!v) return null;
     const cracked = v.granted && crackedRecord(record, seed);
@@ -97,7 +98,8 @@ export const BREACH_DAILY = {
     const file = cracked ? await fileForRun({ pid, day, now }).catch(e => { console.warn('breach file', e && e.message); return null; }) : null;
     if (!file) return v;
     const mark = `${SEEN}/${pid}/r/${day}`;
-    if ((await val(mark).catch(() => null)) != null) { await ref(mark).remove().catch(() => {}); return { ...v, file, unlocked: true }; }
+    // (the mark comes off only when the PHONE says it SHOWED it — `ended { day, seen: 1 }` — a leave during the intro never loses the file: the review)
+    if ((await val(mark).catch(() => null)) != null) { if (ack) { await ref(mark).remove().catch(() => {}); return { ...v, file }; } return { ...v, file, unlocked: true }; }
     return { ...v, file };
   },
   /** SHARE TODAY's inputs (spoiler-free — never the code, the taps, a place or coordinates) */

@@ -236,3 +236,18 @@ test('START\'s view + the settle: the seed (the day\'s code for everyone) + the 
   assert.equal(X.e, 123); assert.equal(scoreRecord(X, SEED), pointsOf(10), 'scored where it stood (the clock ran out)');
   assert.equal(runViewOf(X, SEED).done, true); assert.equal(runViewOf(X, SEED).end.points, pointsOf(10));
 });
+
+// ---- BREACH P4b — THE GO (the fresh-eyes review): the day's code is handed ONLY with a start the SERVER recorded on its own clock
+test('P4b — THE GO: START hands no code before the run has started; `go` writes the start (the server\'s clock) THEN hands the code; a second go changes nothing', async () => {
+  const { checkpoint: cp, runViewOf: view, newRecord: fresh } = await import('../js/games/breach/daily.js');
+  const seed = 987654, st = 1_000_000;
+  const rec0 = fresh(st);
+  assert.equal(view(rec0, seed).seed, undefined, 'no code before THE GO');
+  const g = cp(rec0, { go: 1 }, { seed, startedAt: st, now: st + 4321 });
+  assert.equal(g.record.ev, 's4321'); assert.equal(g.record.n, 1); assert.equal(g.resp.seed, seed); assert.equal(g.resp.ev, 's4321');
+  assert.equal(view(g.record, seed).seed, seed, 'started: the code with the log (a resume)');
+  const g2 = cp(g.record, { go: 1 }, { seed, startedAt: st, now: st + 9999 });
+  assert.equal(g2.record, g.record, 'nothing written'); assert.equal(g2.resp.ev, 's4321');
+  const done = { ...g.record, e: st + 50_000 };
+  assert.equal(cp(done, { go: 1 }, { seed, startedAt: st, now: st + 60_000 }).refused, 'done');
+});

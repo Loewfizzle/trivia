@@ -33,7 +33,7 @@ export const daily = {
 /** THE DAILY KIT's judge: start · checkpoint (the whole log; `fin` closes it; `ka` = keepalive — a leave) · ended (the run's OWN day — a crack
  *  finished just past 4 am still reads its file) · finish */
 export function createApiJudge() {
-  return createDailyJudge(GAME_ID, { moves: { checkpoint: (add, { fin = false, ka = false } = {}) => ({ add, ...(fin ? { fin: 1 } : {}), ...(ka ? { $ka: true } : {}) }), ended: () => ({}) } });   // (`ended` goes with the run's OWN day — run-day.js stamps it: a crack past 4 am reads its file)
+  return createDailyJudge(GAME_ID, { moves: { checkpoint: (add, { fin = false, ka = false, go = false } = {}) => ({ add, ...(fin ? { fin: 1 } : {}), ...(go ? { go: 1 } : {}), ...(ka ? { $ka: true } : {}) }), ended: () => ({}) } });   // (`ended` goes with the run's OWN day — run-day.js stamps it: a crack past 4 am reads its file · `go` — THE GO: the server records the start, then hands the code)
 }
 // (the E2E's + the look preview's hook — a local emulator page, or a preview; never the live site)
 const TEST = typeof location !== 'undefined' && ((/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '')) || !!globalThis.__breachPreview);
@@ -57,8 +57,8 @@ export function lockedTerminal(host, saved, { day, onBack, offset = () => 0 } = 
   return mountGame(host, { saved, day, onBack, offset });
 }
 
-function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBack = null, offset = () => 0, checkpoint = null, result = null, onReady = null, onFail = null } = {}) {
-  let dock = null, share = null, gone = false, shareFor = '';
+function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBack = null, offset = () => 0, checkpoint = null, go = null, ping = null, result = null, onReady = null, onFail = null } = {}) {
+  let dock = null, share = null, gone = false, shareFor = '', recEl = null;
   const bar = h('div.br-dock', { hidden: true });
   host.append(bar);
   const share0 = () => (share ? share.send() : null);
@@ -69,9 +69,10 @@ function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBa
     dock = d;
     if (!bar.firstChild) {
       const A = endActions('br', { onShare: share0, onBack: onBack ? () => onBack(true) : null });
-      A.next.remove();
+      A.next.remove(); recEl = A.rec;
       bar.append(A.el);
     }
+    if (r.rec && recEl && !recEl.textContent) recEl.textContent = r.rec;   // (a same-day profile / a held day: the dailies' quiet line)
     const key = JSON.stringify([r.end, r.layer, r.points, day, lookNow()]);
     if (key !== shareFor) {
       shareFor = key;
@@ -84,7 +85,7 @@ function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBa
     bar.style.bottom = `${Math.max(0, window.innerHeight - d.bottom)}px`;
     bar.hidden = false;
   }
-  const game = createBreach(host, { mode: 'daily', daily: { seed, events, saved, offset, checkpoint, result, muted }, onLocked, onReady, onFail });
+  const game = createBreach(host, { mode: 'daily', daily: { seed, events, saved, offset, checkpoint, go, ping, result, muted }, onLocked, onReady, onFail });
   const off = onSettings(() => { if (!gone) game.setMuted(muted()); });
   if (TEST) window.__breachDaily = { ...(window.__breachDaily || {}), game: () => game, hook: () => game.hook, bar: () => bar };
   return {
@@ -110,15 +111,26 @@ export function createView() {
     startedAt = Number(r.startedAt) || 0;
     R = r.run || null;
     // (the day already played — or ended by THIS start: a second leave recorded by the server = LOCKED OUT, not scored yet → FINISH first)
+    const unl = R && Array.isArray(R.unlocked) && R.unlocked.length ? R.unlocked[0] : null;
     if (r.done == null && R && R.done) await recordFinish(() => ctx.judge.finish(), { wait, alive: () => !gone });
-    if (r.done != null || (R && R.done)) { await lockedFromServer(); return; }
-    if (!R || !Number.isInteger(R.seed)) { fail(null); return; }
-    const evs = parseLog(R.ev || '') || [];
+    if (r.done != null || (R && R.done)) { await lockedFromServer(); if (unl) released(unl, null); return; }
+    const evs = R ? parseLog(R.ev || '') || [] : null;
+    // (a run not started yet comes WITHOUT the day's code — it is handed with THE GO, once the server has recorded the start: the review)
+    if (!R || !evs || (evs.length && !Number.isInteger(R.seed))) { fail(null); return; }
     const events = evs.map(e => ({ ...e, at: e.at + startedAt }));
     const fresh = !events.length;
     const intro = fresh && !introSeen(day) ? playIntro() : null;
-    mount({ seed: R.seed, events, intro });
-    if (Array.isArray(R.unlocked) && R.unlocked.length) released(R.unlocked[0], intro);
+    mount({ seed: fresh ? 0 : R.seed, events, intro });
+    if (unl) released(unl, intro);
+  }
+  /** THE GO (the first touch): the server records the start on ITS clock and hands the day's code → { seed, events (absolute) } | null */
+  async function goRun() {
+    const t0 = Date.now();
+    const r = await ctx.judge.checkpoint('', { go: true });
+    if (Number(r && r.now) > 0) offset = Number(r.now) - (t0 + Date.now()) / 2;
+    const ev = r && typeof r.ev === 'string' ? parseLog(r.ev) : null;
+    if (!r || !Number.isInteger(r.seed) || !ev || !ev.length) return null;
+    return { seed: r.seed, events: ev.map(e => ({ ...e, at: e.at + startedAt })) };
   }
   function mount({ seed, events, intro = null, saved = null }) {
     host.querySelector('.br-wait')?.remove();
@@ -126,6 +138,8 @@ export function createView() {
       saved, seed, events, day, offset: () => offset,
       onBack: ctx.onBack ? stamp => ctx.onBack(stamp) : null,
       checkpoint: (evs, { kind }) => send(evs, kind),
+      go: () => goRun(),
+      ping: evs => send(evs, 'ping'),
       result: () => result(),
       onReady: () => { if (intro) intro.ready(G.game.hook.fit()); },
       onFail: () => { if (intro) intro.skip(); },
@@ -144,28 +158,36 @@ export function createView() {
 
   // ---- THE CHECKPOINTS: the WHOLE log each time (the server keeps it only when it EXTENDS what it holds); one in flight, the newest after it
   let sentLog = '';
+  /** → Promise<boolean>: the server HAS this log (true) · it can't be told now (false — a lost signal: THE SIGNAL GATE waits on it) */
   function send(evs, kind) {
     const add = packLog(evs.map(e => ({ ...e, at: Math.max(0, Math.round(e.at - startedAt)) })));
-    const job = { add, fin: kind === 'end', ka: kind === 'leave' };
-    if (job.ka) { sentLog = add; ctx.judge.checkpoint(add, { ka: true }).catch(() => {}); return; }   // (the page may be going: keepalive, never waited on)
-    if (sending) { queued = job; return sending; }
+    if (kind === 'leave') { sentLog = add; return ctx.judge.checkpoint(add, { ka: true }).then(() => true, () => false); }   // (the page may be going: keepalive, never waited on)
+    return new Promise(res => {
+      const job = { add, fin: kind === 'end', ka: kind === 'end', tries: kind === 'ping' ? 1 : 4, waiters: [res] };   // (the end with keepalive too: a lost round never comes back free — the review)
+      if (queued) { job.waiters.push(...queued.waiters); }
+      if (sending) { queued = job; return; }
+      run(job);
+    });
+  }
+  function run(job0) {
     sending = (async () => {
-      let j = job;
+      let j = job0;
       while (j) {
-        for (let t = 0; t < 4; t++) {
-          try { await ctx.judge.checkpoint(j.add, { fin: j.fin }); sentLog = j.add; break; } catch (e) {
+        let ok = false;
+        for (let t = 0; t < j.tries && !gone; t++) {
+          try { await ctx.judge.checkpoint(j.add, { fin: j.fin, ka: j.ka }); sentLog = j.add; ok = true; break; } catch (e) {
             const c = e && e.code;
-            if (c === 'out_of_step' && !gone) { resync(); return; }   // (another device played on: START again — the server's log wins)
-            if (c === 'done' || c === 'bad_log' || c === 'not_started' || (e && e.status >= 400 && e.status < 500)) { console.warn('[breach daily] checkpoint refused', c); break; }
-            await wait(600 * (t + 1));
+            if (c === 'out_of_step' && !gone) { j.waiters.forEach(w => w(false)); queued = null; resync(); return; }   // (another device played on: START again — the server's log wins)
+            if (c === 'done' || c === 'bad_log' || c === 'not_started' || (e && e.status >= 400 && e.status < 500)) { console.warn('[breach daily] checkpoint refused', c); ok = true; break; }   // (refused, not lost: the gate opens — the server judges what it holds)
+            if (t + 1 < j.tries) await wait(600 * (t + 1));
           }
         }
+        j.waiters.forEach(w => w(ok));
         j = queued; queued = null;
       }
     })().finally(() => { sending = null; });
-    return sending;
   }
-  function resync() { if (G) { G.close(); G = null; } host.replaceChildren(h('p.br-wait', 'Powering up…')); go(); }
+  function resync() { queued = null; if (G) { G.close(); G = null; } host.replaceChildren(h('p.br-wait', 'Powering up…')); go(); }
 
   /** the run ended: the last checkpoint landed (fin), FINISH (heard by the dailies screen — the stamp, the sweep), then `ended` on the run's OWN day */
   async function result() {
@@ -185,7 +207,12 @@ export function createView() {
     const e = await api('daily', { action: 'ended', game: GAME_ID, day: d }).catch(() => null);   // (ITS day — the judge would stamp today's run's own)
     const s = savedOf(e && e.run, d);
     if (!s || !s.file || gone) return;
-    const show = () => { if (!gone && G && G.game.ready() && (!intro || intro.done())) G.game.unlocked(s.file); else if (!gone) setTimeout(show, 400); };   // (never under THE INTRO)
+    // (never under THE INTRO, never mid-run — the tap clock runs on: idle, or the locked screen; then the server takes its mark off — once SHOWN)
+    const show = () => {
+      if (gone) return;
+      if (G && G.game.canUnlock() && (!intro || intro.done()) && G.game.unlocked(s.file)) { api('daily', { action: 'ended', game: GAME_ID, day: d, seen: 1 }).catch(() => {}); return; }
+      setTimeout(show, 400);
+    };
     show();
   }
 
@@ -241,6 +268,6 @@ export function createView() {
     left: () => 0,
     /** THE ROOM WINS: a room's game takes the phone — the run's LEAVE (the engine's own rule: one free return) is told as the view closes */
     roomWon() {},
-    unmount() { gone = true; if (G) { G.close(); G = null; } if (host) host.remove(); },
+    unmount() { gone = true; queued = null; if (G) { G.close(); G = null; } if (host) host.remove(); },
   };
 }

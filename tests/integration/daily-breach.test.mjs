@@ -66,11 +66,16 @@ function botRun(seed, { gap = 300, wrongAt = -1, stallAt = -1, from = 4000 } = {
   }
   return { ev, log: packLog(ev), end: s.t };
 }
-/** a whole daily on `at`'s day: START, the log in two checkpoints (the start + the end), FINISH → { s, fin, run } */
+/** P4b — START + THE GO: the day's code comes only with a start the SERVER recorded (its `s` = `from` ms after the start stamp) → { s, seed, S, g } */
+async function begin(uid, at, from = 4000, extra = {}) {
+  const s = await D(uid, { action: 'start', game: 'breach', ...extra }, at), S = Number(s.startedAt);
+  const g = await D(uid, { action: 'checkpoint', game: 'breach', add: '', go: 1, ...extra }, S + from);
+  return { s, seed: g.seed, S, g };
+}
+/** a whole daily on `at`'s day: START + THE GO, the log in one checkpoint (the end), FINISH → { s, fin, run } */
 async function play(uid, at, opt = {}) {
-  const s = await D(uid, { action: 'start', game: 'breach' }, at);
-  const r = botRun(s.run.seed, opt), S = Number(s.startedAt);
-  await D(uid, { action: 'checkpoint', game: 'breach', add: r.ev.slice(0, 1).map(e => `s${e.at}`).join() }, S + r.ev[0].at + 80);
+  const { s, seed, S } = await begin(uid, at);
+  const r = botRun(seed, opt);
   const c = await D(uid, { action: 'checkpoint', game: 'breach', add: r.log, ...(opt.stallAt >= 0 ? { fin: 1 } : {}) }, S + r.end + 900);
   const fin = await D(uid, { action: 'finish', game: 'breach', result: { score: 100 } }, S + r.end + 1500);
   return { s, c, fin, r, S };
@@ -83,11 +88,17 @@ test('A FULL CRACK: START = the day\'s seed (the same for everyone) + an empty l
   const pid = await pidOf('br-ann'), day = streakDay(NOW);
   const s = await D('br-ann', { action: 'start', game: 'breach' }, NOW);
   assert.equal(s.done, null); assert.equal(s.run.v, 1); assert.equal(s.run.ev, ''); assert.equal(s.run.done, false);
-  assert.equal(s.run.seed, (await breachDay(day)).seed, 'the day\'s seed');
-  const b = await D('br-bob', { action: 'start', game: 'breach' }, NOW + 5000);
-  assert.equal(b.run.seed, s.run.seed, 'the same code for everyone that day');
+  assert.equal(s.run.seed, undefined, 'P4b: NO CODE before THE GO (the review: a phone offline could play it, reopen and play again)');
   assert.equal(s.seed, undefined, 'a judged daily: the seed only inside the run');
-  const r = botRun(s.run.seed, { gap: 280 }), S = Number(s.startedAt);
+  const S = Number(s.startedAt);
+  const g = await D('br-ann', { action: 'checkpoint', game: 'breach', add: '', go: 1 }, S + 4000);
+  assert.equal(g.seed, (await breachDay(day)).seed, 'THE GO: the day\'s seed'); assert.equal(g.ev, 's4000', 'the start = the SERVER\'s own clock');
+  assert.equal((await val(`dly/breach/${day}/p/${await pidOf('br-ann')}`)).ev, 's4000', 'recorded BEFORE the code was handed');
+  const g2 = await D('br-ann', { action: 'checkpoint', game: 'breach', add: '', go: 1 }, S + 9000);
+  assert.deepEqual([g2.seed, g2.ev], [g.seed, 's4000'], 'a second GO: the same run, nothing rewritten');
+  const b = await begin('br-bob', NOW + 5000);
+  assert.equal(b.seed, g.seed, 'the same code for everyone that day');
+  const r = botRun(g.seed, { gap: 280 });
   const c1 = await D('br-ann', { action: 'checkpoint', game: 'breach', add: `s${r.ev[0].at}` }, S + r.ev[0].at + 100);
   assert.deepEqual([c1.n, c1.done], [1, false]);
   const mid = packLog(r.ev.slice(0, 60));
@@ -135,13 +146,13 @@ test('A LOSS: scored where it stood, no file, no card — `ended` shows the numb
 
 test('FORGED + IMPOSSIBLE: a log ahead of the server\'s clock, out of step, superhuman — refused (422 / 409), nothing stored', async () => {
   await ensure('br-dan', 'DAN'); const pid = await pidOf('br-dan'), day = streakDay(NOW);
-  const s = await D('br-dan', { action: 'start', game: 'breach' }, NOW + 120_000), S = Number(s.startedAt);
-  const r = botRun(s.run.seed);
+  const { seed, S } = await begin('br-dan', NOW + 120_000);
+  const r = botRun(seed);
   await rejects(D('br-dan', { action: 'checkpoint', game: 'breach', add: r.log }, S + 20_000), 422, 'ahead_of_clock');
-  const fast = botRun(s.run.seed, { gap: 20 });
+  const fast = botRun(seed, { gap: 20 });
   await rejects(D('br-dan', { action: 'checkpoint', game: 'breach', add: fast.log }, S + fast.end + 900), 422, 'too_fast');
-  await rejects(D('br-dan', { action: 'checkpoint', game: 'breach', add: 'k1.5' }, S + 900), 422, 'bad_start');
-  assert.equal((await val(`dly/breach/${day}/p/${pid}`)).ev, '', 'nothing stored');
+  await rejects(D('br-dan', { action: 'checkpoint', game: 'breach', add: 'k1.5' }, S + 4900), 409, 'out_of_step');
+  assert.equal((await val(`dly/breach/${day}/p/${pid}`)).ev, 's4000', 'nothing stored past the server\'s own start');
   await D('br-dan', { action: 'checkpoint', game: 'breach', add: packLog(r.ev.slice(0, 10)) }, S + r.ev[9].at + 100);
   const other = r.ev.slice(0, 10); other[4] = { ...other[4], at: other[4].at + 1 };
   await rejects(D('br-dan', { action: 'checkpoint', game: 'breach', add: packLog(other) }, S + r.ev[9].at + 200), 409, 'out_of_step');
@@ -150,8 +161,8 @@ test('FORGED + IMPOSSIBLE: a log ahead of the server\'s clock, out of step, supe
 
 test('THE FREE RETURN through START: a dead page\'s leave is recorded at the last moment heard — the run goes on; the second = LOCKED OUT', async () => {
   await ensure('br-eve', 'EVE'); const pid = await pidOf('br-eve'), day = streakDay(NOW);
-  const s = await D('br-eve', { action: 'start', game: 'breach' }, NOW + 180_000), S = Number(s.startedAt);
-  const r = botRun(s.run.seed), part = r.ev.slice(0, 25);
+  const { s, seed, S } = await begin('br-eve', NOW + 180_000);
+  const r = botRun(seed), part = r.ev.slice(0, 25);
   await D('br-eve', { action: 'checkpoint', game: 'breach', add: packLog(part) }, S + part[24].at + 100);
   const s2 = await D('br-eve', { action: 'start', game: 'breach' }, S + part[24].at + 40_000);   // (the reload)
   const ev2 = parseLog(s2.run.ev);
@@ -214,8 +225,8 @@ test('THE SIX FILES: a cracking player gets a NEW file each BREACH day until all
 
 test('THE DAY\'s CLOSE: an unfinished run is settled where it stood (scored, never a file)', async () => {
   await ensure('br-ivy', 'IVY'); const pid = await pidOf('br-ivy');
-  const at = NOW + 20 * DAY, s = await D('br-ivy', { action: 'start', game: 'breach' }, at), S = Number(s.startedAt);
-  const r = botRun(s.run.seed), part = r.ev.slice(0, 15);
+  const at = NOW + 20 * DAY, { seed, S } = await begin('br-ivy', at);
+  const r = botRun(seed), part = r.ev.slice(0, 15);
   await D('br-ivy', { action: 'checkpoint', game: 'breach', add: packLog(part) }, S + part[14].at + 100);
   const day = streakDay(at), next = dayStartAt(dayOf(dayNum(day) + 1)) + 60_000;
   const fin = await settleRun({ pid, cart: BREACH_DAILY, day, now: next, force: true });
@@ -229,10 +240,9 @@ test('P4b — A CRACK FINISHED JUST PAST 4 AM: the run started on its day, its F
   const d0 = streakDay(NOW + 30 * DAY), turn = dayStartAt(dayOf(dayNum(d0) + 1)), d1 = dayOf(dayNum(d0) + 1);
   const r0 = botRun((await breachDay(d0)).seed, { gap: 300 });
   const at = turn - r0.end + 60_000;                                  // (it starts before the 4 am turn and ENDS a minute past it)
-  const s = await D('br-joy', { action: 'start', game: 'breach' }, at), S = Number(s.startedAt);
+  const { s, seed, S } = await begin('br-joy', at, 4000);
   assert.equal(s.day, d0); assert.ok(Number(s.startedAt) < turn, 'started on its own BREACH day');
-  const r = botRun(s.run.seed, { gap: 300 });
-  await D('br-joy', { action: 'checkpoint', game: 'breach', add: `s${r.ev[0].at}`, day: d0 }, S + r.ev[0].at + 80);
+  const r = botRun(seed, { gap: 300 });
   const c = await D('br-joy', { action: 'checkpoint', game: 'breach', add: r.log, day: d0 }, S + r.end + 900);
   assert.ok(c.done && c.points === 100 && S + r.end + 900 > turn, 'the crack lands AFTER the 4 am turn');
   const fin = await D('br-joy', { action: 'finish', game: 'breach', result: null, day: d0 }, S + r.end + 1500);
@@ -265,7 +275,10 @@ test('P4b — A RELEASED HOLD, days later: the RELEASE marks the day (bseen r) �
   const e1 = await D('br-kim', { action: 'ended', game: 'breach', day }, later + 2000);
   assert.equal(e1.day, day); assert.equal(e1.run.unlocked, true, 'the FIRST hand-out: `unlocked` (the one-time FILE UNLOCKED)');
   assert.ok(e1.run.file && /^data:image\/webp;base64,/.test(e1.run.file.img));
-  assert.equal(await val(`bseen/${pid}/r/${day}`), null, 'the mark taken off as the file is handed');
+  assert.ok((await val(`bseen/${pid}/r/${day}`)) > 0, 'the mark STAYS until the phone says it showed it (a leave in the intro never loses the file — the review)');
+  const e1b = await D('br-kim', { action: 'ended', game: 'breach', day, seen: 1 }, later + 2500);
+  assert.equal(e1b.run.unlocked, undefined); assert.deepEqual(e1b.run.file, e1.run.file, 'SEEN: the same file, the mark off');
+  assert.equal(await val(`bseen/${pid}/r/${day}`), null, 'the mark taken off once SHOWN');
   const e2 = await D('br-kim', { action: 'ended', game: 'breach', day }, later + 3000).catch(x => x);
   assert.equal(e2.status, 400, 'the released day is no longer open to `ended` (it lives in the player\'s files)');
   const s3 = await D('br-kim', { action: 'start', game: 'breach' }, later + 4000);

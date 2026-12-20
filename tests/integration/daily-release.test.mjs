@@ -10,6 +10,7 @@ process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
 process.env.DAILY_TEST_OFF = 'jaywalk,highrise,freefall';   // (open here whatever their rows' day)
+process.env.DAILY_TEST_PAIR = 'off';   // (BREACH P4b: HIGH RISE alternates with BREACH from Dec 21 — its fixed test days open whatever the pair's day; THE ALTERNATING PAIRS have their own tests)
 
 import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)
 import test, { before, after, beforeEach } from 'node:test';

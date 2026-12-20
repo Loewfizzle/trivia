@@ -326,7 +326,7 @@ Under `DAILIES` (a row's fields):
 ```js
 // FIXES R3 — `measure` = the daily's MAIN MEASURE: the SHARE CARD's ONE big score (js/daily/share.js#measureOf — 'guesses' | 'time'; a new daily declares its own).
 // DM1 — PLUG-AND-PLAY: every row's `order` (the picker's order), `ticket` (its ticket art key — DM2), `lesson` (a first-time lesson — DFIX3's
-// ONE-TIME HINT under the board, the cartridge's HINT line), `on` (in the set). DM2: `hook` = the TODAY row's one line (else `tag`). THE DROP B: `ownMusic` = the run plays its own songs (the console's decks stay silent). The server opens a row only while THE GO-LIVE SWITCH is on (api/_lib/dailies.js) — `on` alone opens nothing.
+// ONE-TIME HINT under the board, the cartridge's HINT line), `on` (in the set). DM2: `hook` = the TODAY row's one line (else `tag`). THE DROP B: `ownMusic` = the run plays its own songs (the console's decks stay silent). BREACH P4b: `look` = the run's ONE look whatever the setting (BREACH `night` — app.js#paintLook). The server opens a row only while THE GO-LIVE SWITCH is on (api/_lib/dailies.js) — `on` alone opens nothing.
 ```
 
 Above `FROZEN_IDS`:

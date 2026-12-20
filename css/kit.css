@@ -322,4 +322,7 @@
 .gk-wn-line { margin: 0; text-align: center; font: 500 17px/1.4 var(--font-ui); color: var(--text); }
 .gk-wn-line:first-of-type { font: 700 19px/1.3 var(--font-display); letter-spacing: 0.02em; }
 .gk-wn-line b { font-weight: 700; }
+/* BREACH P4b — THE CONSOLE NOTICE (ui/notice.js — the sheet `gk-wn-console`): three equal sections, each led by its bold name (no headline line) */
+.gk-wn-console .gk-wn-line, .gk-wn-console .gk-wn-line:first-of-type { font: 500 16px/1.42 var(--font-ui); letter-spacing: 0; text-align: left; }
+.gk-wn-console .gk-wn-line b { font-weight: 700; color: #ff8fd6; letter-spacing: 0.04em; }
 .gk-wn-ok { margin-top: 4px; }

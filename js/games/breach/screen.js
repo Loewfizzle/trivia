@@ -104,14 +104,14 @@ export function createScreen(canvas) {
     last = key;
     b.clearRect(0, 0, W, H);
     const x0 = W * 0.07, cw = W * 0.86, p1 = cw / widthOf(9, 1), p2 = cw / widthOf(STATUS_W, 1);
-    const tone = m.kind === 'end' || (m.kind === 'test' && m.end !== 'granted') ? RED : m.kind === 'run' && m.stutter >= 0 ? AMBER : GREEN;
+    const tone = m.kind === 'end' || (m.kind === 'test' && m.end !== 'granted') ? RED : (m.kind === 'run' && m.stutter >= 0) || m.kind === 'signal' ? AMBER : GREEN;
     b.fillStyle = tone.core;
     const big = (s, row, p = p1) => text(s, x0, H * 0.075 + row * (GLYPH_H + 2.4) * p1, p);
     let glow = p1 * 1.6;
     if (m.kind === 'idle') {
       big('SYSTEM', 0); big('LOCKED', 1);
       bar(0, 1, x0, cw, false);
-      status('> TOUCH TO BEGIN' + (m.cursor ? '_' : ' '), [], 0, -1);
+      status(`> ${m.note || 'TOUCH TO BEGIN'}` + (m.cursor ? '_' : ' '), [], 0, -1);   // (P4b — the daily's GO: CONNECTING · NO SIGNAL. TOUCH AGAIN)
     } else if (m.kind === 'boot') {
       // THE BOOT: a bright line across the middle opening into the glass, then a breath of static (six steps over bootMs)
       const s = m.step, h = [0.012, 0.04, 0.2, 0.55, 0.9, 1][Math.min(5, s)];
@@ -165,6 +165,12 @@ export function createScreen(canvas) {
         if (C) { mid('NEXT BREACH', C.yt, C.pt); b.fillStyle = tone.core; mid(m.count, C.y, C.p); }
       }
       glow = p1 * 1.6;
+    } else if (m.kind === 'signal') {
+      // P4b — THE SIGNAL GATE: the server didn't hear the cleared layer before the next code would play — the run is AWAY (the engine's
+      // leave: the round replays once the signal is back — THE FREE RETURN)
+      big('SIGNAL', 0); big('LOST', 1);
+      bar(0, 1, x0, cw, false);
+      status('> RECONNECTING' + (m.cursor ? '_' : ' '), [], 0, -1);
     } else if (m.kind === 'unlocked') {
       // P4b — A RELEASED FILE's one-time moment (the owner released a held crack): FILE UNLOCKED, then the file opens by itself
       big('FILE', 0); big('UNLOCKED', 1);

@@ -2,7 +2,7 @@
 
 Mobile-first multiplayer party games (2–8 players, one phone each). Seventeen games, **SEVEN PLAYABLE**: PRISM DROP, OVERCLOCK, HOLD'EM, JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS
 (`js/config.js` GAMES[].playable is the one switch — ten are FROZEN (`config.js#FROZEN_IDS`, never loaded — docs/cartridge.md "THE FROZEN
-CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since Nov 20, FREEFALL since Nov 28, SIDEWAYS since Dec 6 — each on the city's signs: its doc). Four DAILY-ONLY games (THE PASSWORD, COAST CLEAR, THE DROP — PRISM DROP's, its row OFF — + GLOW WORDS, live since Dec 10) live in `config.js#DAILIES`, never GAMES.
+CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since Nov 20, FREEFALL since Nov 28, SIDEWAYS since Dec 6 — each on the city's signs: its doc). Five DAILY-ONLY games (THE PASSWORD, COAST CLEAR, THE DROP — PRISM DROP's, its row OFF — + GLOW WORDS, live since Dec 10, + BREACH from Dec 21) live in `config.js#DAILIES`, never GAMES.
 **CITY 2.0 — THE HARBOR — IS THE ONLY CITY** (City 1.0 deleted Nov 5; its code at the tag `city-1.0-final`). Static site on Vercel
 (**neonspeakeasy.com**) + Firebase Realtime Database + Anonymous Auth + eight Vercel functions in `/api` (profiles, server-checked results +
 HOLD'EM's dealer, THE BOARD, admin, errors, the dailies, the weather, the clock). In code the city is still "the district" (`nd-` prefix,
@@ -34,7 +34,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
-| `docs/breach.md` | **BREACH** (THE DAILY ONLY, not live yet — on /breach-lab: P2 THE ENGINE (pure, replayable); P3 the endings, THE LOCKED SCREEN, THE FILE, the sound; P3b THE ROOM WAKES UP (room.js — big moves only BETWEEN rounds); P3c THE PLASMA + THE PLAYTEST `/breach-test` (ONE flag, P4 turns it off); P4a THE SERVER + THE RULES (the judge, THE SECRET FILES, THE ALTERNATING PAIRS); every pass indexed there) |
+| `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE: the engine, the room, THE SECRET FILES, the server's judge, THE DAILY ON THE PHONE — `lab.js`'s daily mode + `daily-run.js`; the lab; every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's screen = Ben's four APPROVED STILLS (THE LOOK REDO, Dec 19 — Grok's painted scene + only the live pieces, THE FIT; LOOK PASS 1's Blender look rejected): docs/password.md "THE LOOK REDO" |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |

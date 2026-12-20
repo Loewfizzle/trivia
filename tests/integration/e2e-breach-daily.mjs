@@ -207,6 +207,39 @@ try {
     await t.close();
   }
 
+  // ================================================================ offline — THE GO + THE SIGNAL GATE (the fresh-eyes review: one try must hold offline)
+  if (want('offline')) {
+    const t = await phone('o');
+    await openRun(t);
+    const s0 = await st(t);
+    ok(s0.phase === 'idle', 'before the first touch the phone holds NO code (START hands none — THE GO does, once the server recorded the start)');
+    await t.cdp.send('Network.enable');
+    await t.cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await finger(t, t.w / 2, t.h * 0.93);
+    await until(t, `(L => L && L.model().kind === 'idle' && /NO SIGNAL/.test(L.model().note || ''))(${H})`, 15000);
+    ok((await st(t)).phase === 'idle', 'offline at the first touch: NO SIGNAL. TOUCH AGAIN — no code, no run');
+    await t.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await finger(t, t.w / 2, t.h * 0.93);
+    await waitInput(t, 0);
+    await t.cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await playRound(t, 0);
+    await until(t, `(L => L && L.model().kind === 'signal')(${H})`, 12000);
+    const lost = await st(t);
+    ok(lost.phase === 'away' && lost.round === 1, `offline after LAYER 01: SIGNAL LOST before LAYER 02's code plays (the run AWAY — the engine's own leave)`);
+    await shot(t, 'signal-lost-390');
+    await sleep(2500);
+    ok((await st(t)).phase === 'away', 'still offline: the next code never plays');
+    await t.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await waitInput(t, 1);
+    const back = await st(t);
+    ok(back.returns === 1 && back.round === 1, `the signal back: LAYER 02 replays from its line — THE FREE RETURN spent (returns ${back.returns})`);
+    let rec = null;
+    for (let i = 0; i < 40; i++) { rec = await val(`dly/breach/${streakDay(Date.now())}/p/${t.pid}`); if (rec && /,b\d+/.test(rec.ev)) break; await sleep(250); }
+    const ev = parseLog(rec.ev) || [];
+    ok(ev[0].t === 'start' && ev.filter(x => x.t === 'tap').length >= 3 && ev.some(x => x.t === 'leave') && ev.some(x => x.t === 'back'), `the server holds LAYER 01's taps, the leave + the return (${ev.map(x => x.t[0]).join('')})`);
+    await t.close();
+  }
+
   // ================================================================ win — the whole code, THE FILE from the server
   if (want('win')) {
     const t = await phone('w');
@@ -288,10 +321,7 @@ try {
       };
     }, old);
     await openRun(t);
-    try { await until(t, `(L => L && L.model() && L.model().kind === 'unlocked')(${H})`, 15000); } catch (e) {
-      console.log('DEBUG', JSON.stringify(await t.p.evaluate(h => { const L = eval(h); return { mode: L.mode(), model: L.model(), hasFetch: !!window.__brF0, seen: window.__brSeen, intro: !!document.querySelector('.br-intro') }; }, H)));
-      throw e;
-    }
+    await until(t, `(L => L && L.model() && L.model().kind === 'unlocked')(${H})`, 15000);
     ok(true, 'A RELEASED FILE: FILE UNLOCKED on the glass, once');
     await shot(t, 'unlock-moment-390');
     await until(t, `(L => L && L.mode() === 'win')(${H})`, 8000);

@@ -301,7 +301,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       if (!cart.judged) throw new ApiError(404, 'no_screen', 'That daily has no end screen to show.');
       const [record, data, startedAt] = await Promise.all([val(`${base}/p/${pid}`), cart.load ? cart.load(day, now) : null, val(`${base}/s/${pid}`)]);
       if (!record) throw new ApiError(404, 'no_screen', 'That run has no record to show.');
-      const ctx = { record, day, startedAt, data, now, pid, base };
+      const ctx = { record, day, startedAt, data, now, pid, base, ack: body.seen === 1 };   // (BREACH P4b: `seen` — the phone SHOWED a released file: its mark comes off)
       const run = await gateAnswer(cart, cart.endView ? await cart.endView(ctx) : await cart.resume(ctx), { pid, day, now });
       if (!run) throw new ApiError(404, 'no_screen', 'That run has no record to show.');
       return { day, done, run, now, ...(cart.id === 'coastclear' ? { e: await val(`${base}/e/${pid}`) } : {}) };   // (BREACH P4b: + `now` — the locked terminal's countdown on the server's clock)
@@ -354,7 +354,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         list = list.map(m => ({ a: m.a, cell: m.cell, ...(m.a === 'chord' ? { buoys: m.buoys } : {}) }));
       } else {
         if (!(cart.moves || []).includes(body.action)) throw new ApiError(400, 'bad_action', 'This daily has no such move.');
-        list = [{ a: body.action, cell: body.cell, buoys: body.buoys, at: body.at, add: body.add, k: body.k, fin: body.fin, aw: body.aw }];   // (THE DROP A: a run's chunk; THE DROP B: `aw` — away past the bound, no pause left)
+        list = [{ a: body.action, cell: body.cell, buoys: body.buoys, at: body.at, add: body.add, k: body.k, fin: body.fin, aw: body.aw, ...(body.go === 1 ? { go: 1 } : {}) }];   // (THE DROP A: a run's chunk; THE DROP B: `aw` — away past the bound, no pause left; BREACH P4b: `go` — THE GO)
       }
       // the record HELD in the SDK's cache for this call (a listener): the transaction's first attempt then runs on the real value — ONE round
       // trip, not the "first null" two (the listener goes in `finally`, whatever happens)

@@ -83,5 +83,7 @@ function sleep() { for (const k of Object.keys(beds)) { try { beds[k].src.stop()
 export function hush() { for (const s of playing) { try { s.stop(); } catch { /* gone */ } } playing.clear(); }
 onSleep(sleep);
 onWake(() => sync(1.5));
+/** P4b — the daily's view unmounts: the beds STOP (the hum + the drone — tones.silence + hush stop only voices + moments) and the run wants none */
+export function stopBeds() { want = { hum: false, layer: 0 }; sleep(); if (hubOff) { try { hubOff(); } catch { /* gone */ } hubOff = null; } }
 /** muted: the master is silent already; the beds stop too (nothing runs) and come back when the sound comes back */
 export function muteBeds(m) { if (m) sleep(); else sync(1.5); }

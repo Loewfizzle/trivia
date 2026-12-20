@@ -12,6 +12,7 @@ process.env.ADMIN_PIDS = '';
 process.env.BOARD_MIN_MATCHES = '1';
 process.env.DAILY_TEST = '1';
 process.env.DAILY_TEST_OFF = 'highrise';     // (HIGH RISE's daily row ships OFF — opened here only, on the emulators)
+process.env.DAILY_TEST_PAIR = 'off';   // (BREACH P4b: HIGH RISE alternates with BREACH from Dec 21 — its fixed test days open whatever the pair's day; THE ALTERNATING PAIRS have their own tests)
 
 import { withParty, party } from './kit/party.mjs';
 import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK: this suite waits while a timing run holds the machine)

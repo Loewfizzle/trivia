@@ -840,6 +840,8 @@ export function createTitle() {
     cityDone();
     pgPreviewSoon(600);
     keyPopSoon(2600);
+    // (BREACH P4b — THE CONSOLE NOTICE: ONE pop-up for everyone, once, from BREACH's go-live — ui/notice.js, a LAZY chunk; it waits for SAVE YOUR KEY)
+    setTimeout(() => { if (!destroyed) lazyImport(import('../ui/notice.js'), '../ui/notice.js', import.meta.url).then(m => { if (!destroyed) m.maybeNotice({ busy: () => !!(scene && scene.legendBusy && scene.legendBusy()) }); }).catch(() => {}); }, 5200);
     warmHelpSoon(3000);   // (CITY I — HOW TO PLAY is a lazy chunk now: warmed 3 s of VISIBLE time after the reveal, in an idle moment — ui/help-open.js)
     tap.warmArtSoon(3200);   // (THE OLD REDS: the game card's posters left the boot — ready before a hand reaches a sign)
     friendsSoon(3400);   // (FRIENDS A — the requests badge on YOU + INVITES THAT WAIT: ONE /api call, never a socket)

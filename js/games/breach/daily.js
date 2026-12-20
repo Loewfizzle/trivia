@@ -135,6 +135,14 @@ export function beginRecord(record, { seed, startedAt, now }) {
 export function checkpoint(record, body, { seed, startedAt, now }) {
   if (!record) return { refused: 'not_started', status: 409 };
   if (record.e) return { refused: 'done', status: 409 };
+  // P4b — THE GO (the review: a phone that held the day's code before the server heard its start could play it OFFLINE, reopen and play again):
+  // the run's START is the SERVER's — `go` on a record with no log writes `s<now − startedAt>` (its own clock) and only THEN hands the day's code
+  // with the log; a run already started answers its code + log as they are (another device, a lost answer: the phone carries on from it)
+  if (body && body.go) {
+    if ((record.ev || '') !== '') return { record, resp: { n: record.n || 0, done: false, seed: seed >>> 0, ev: record.ev } };
+    const ev = `s${Math.max(0, Math.round(Number(now) - Number(startedAt)))}`;
+    return { record: { ...record, ev, n: 1, at: now }, resp: { n: 1, done: false, seed: seed >>> 0, ev } };
+  }
   const add = body && body.add, fin = !!(body && body.fin);
   if (typeof add !== 'string' || add.length > LOG.maxChars) return { refused: 'bad_log', status: 422 };
   const had = record.ev || '';
@@ -195,10 +203,11 @@ export function abandonRecord(record, { now }) {
   if (!record || record.e) return record;
   return { ...record, e: now, at: now };
 }
-/** the phone's view at START (a resume): the day's seed (the same code for everyone that day), the log so far, finished or not */
+/** the phone's view at START (a resume): the log so far, finished or not, + the day's seed (the same code for everyone that day) ONCE the run has
+ *  STARTED on the server (P4b — before it the code comes only with THE GO: `checkpoint { go }`) */
 export function runViewOf(record, seed) {
-  const done = !!(record && record.e);
-  return { v: DAILY_V, seed: seed >>> 0, ev: (record && record.ev) || '', n: (record && record.n) || 0, done, ...(done ? { end: endViewOf(record, seed) } : {}) };
+  const done = !!(record && record.e), ev = (record && record.ev) || '';
+  return { v: DAILY_V, ...(ev || done ? { seed: seed >>> 0 } : {}), ev, n: (record && record.n) || 0, done, ...(done ? { end: endViewOf(record, seed) } : {}) };
 }
 /** the day's code (the tests + the server's own checks) */
 export const dayCode = seed => codeOf(seed >>> 0);

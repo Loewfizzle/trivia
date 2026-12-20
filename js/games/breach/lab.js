@@ -201,10 +201,13 @@ function out(k) {
 function dark() { outTimer.forEach(clearTimeout); for (let k = 0; k < lit.length; k++) cut(k); tones.stopAll(); shown = -1; }
 
 // ---------------------------------------------------------------------------------------------- THE CLOCK (one epoch clock: a run survives a reload)
-// (THE DAILY: the SERVER's clock — the phone's + its offset, so the log's times + the countdown are the server's)
+// (THE DAILY: the SERVER's clock — Date.now() + its offset (the site's serverNow rule — the monotonic clock STOPS while a phone sleeps: a long-lived
+//  tab's timeOrigin drifts behind the wall clock — the review), a touch dated by its AGE (performance.now() − its timeStamp, one monotonic base))
 const skew = () => (DAILY && D.offset ? Math.round(D.offset()) || 0 : 0);
-const clock = () => Math.round(performance.timeOrigin + performance.now()) + skew();
-const timeOf = e => { const t = e.timeStamp > 1e12 ? e.timeStamp : performance.timeOrigin + e.timeStamp; return Math.min(clock(), Math.round(t || clock()) + skew()); };
+const clock = DAILY ? () => Date.now() + skew() : () => Math.round(performance.timeOrigin + performance.now());
+const timeOf = DAILY
+  ? e => { const now = clock(), ts = Number(e.timeStamp) || 0, age = ts > 1e12 ? Date.now() - ts : performance.now() - ts; return Math.round(now - Math.max(0, Math.min(1000, age || 0))); }
+  : e => { const t = e.timeStamp > 1e12 ? e.timeStamp : performance.timeOrigin + e.timeStamp; return Math.min(clock(), Math.round(t || clock())); };
 
 // ---------------------------------------------------------------------------------------------- THE RUN
 let over = store(LOCAL, CFG_KEY) || {};
@@ -223,7 +226,10 @@ function push(ev, now = false) { if (practice) return; run.ev.push(ev); if (now)
  *  a leave (keepalive — the page may be going), THE RETURN (P4b's fresh-eyes check: untold, a reload before the next cleared layer found the run
  *  still AWAY on the server — its leave already spent — and the round replayed for free again and again) + the end; never while the code plays
  *  or the taps run */
-function tell(kind) { if (DAILY && D.checkpoint && run) { try { D.checkpoint(run.ev.slice(), { kind }); } catch (e) { console.warn('[breach] checkpoint', e); } } }
+function tell(kind, done = null) {
+  if (!DAILY || !D.checkpoint || !run) return;
+  try { const p = D.checkpoint(run.ev.slice(), { kind }); if (done) Promise.resolve(p).then(ok => done(ok !== false), () => done(false)); } catch (e) { console.warn('[breach] checkpoint', e); }
+}
 const save = () => { if (!practice) store(SESSION, RUN_KEY, run); };
 const isLive = x => x.phase === 'line' || x.phase === 'play' || x.phase === 'input' || x.phase === 'clear';
 const isOver = x => x.phase === 'locked' || x.phase === 'granted';
@@ -256,12 +262,59 @@ function restoreDaily() {
   const ev = Array.isArray(D.events) ? D.events : [];
   if (!ev.length) return true;
   try {
-    run.ev = ev.slice(); s = replay(run.seed, run.ev, cfg);
+    run.ev = ev.slice(); s = replay(run.seed, run.ev, cfg); acked = s.round;
     if (isLive(s)) { const at = Math.max(s.t, clock()); push({ t: 'leave', at }, true); s = leave(s, at); }
     if (s.phase === 'away') room.set(s.round + 1 + (s.wasClear ? 1 : 0));
     if (isOver(s)) { endShownAt = clock() - LOSS.lock; logged = true; ended(); }
   } catch (e) { console.warn('[breach] the log did not replay', e); s = newRun(run.seed, cfg); run.ev = []; }
   return true;
+}
+
+/** THE DAILY's GO (P4b — the review: a phone that held the day's code before the server heard its start could play OFFLINE, reopen and play
+ *  again): the first touch asks the server to START THE RUN — it records the start on its own clock and only then hands the day's code; the
+ *  run begins at the server's start (the boot shortened by the trip). No answer = NO SIGNAL on the glass, the touch again retries */
+let going = false, goFail = false;
+function goDaily() {
+  if (going || !D.go) return;
+  going = true; goFail = false; paint(clock());
+  const mine = token;
+  Promise.resolve(D.go()).then(r => {
+    going = false;
+    if (mine !== token || dead) return;
+    if (!r || !Number.isInteger(r.seed) || !Array.isArray(r.events) || !r.events.length) { goFail = true; paint(clock()); return; }
+    run.seed = r.seed >>> 0; run.ev = r.events.slice(); lines = linesFor(run.seed, roundsOf(cfg));
+    const now = clock(), ev = run.ev;
+    sfx.moment('crt-on');
+    if (ev.length === 1) { s = newRun(run.seed, cfg); set(start(s, ev[0].at), now); }
+    else { s = replay(run.seed, ev, cfg); if (isLive(s)) { const at = Math.max(s.t, now); push({ t: 'leave', at }, true); s = leave(s, at); } if (s.phase === 'away') returned(); else if (isOver(s)) { endShownAt = now - LOSS.lock; ended(); } }
+    acked = s.round;                                  // (the start is the server's: LAYER 01's code may play)
+    paint(now);
+  }, () => { going = false; if (mine === token && !dead) { goFail = true; paint(clock()); } });
+}
+/** THE SIGNAL GATE (P4b — the review): between layers the next code plays only once the server HAS the cleared layer (its checkpoint landed);
+ *  no word by the time the playback would start = SIGNAL LOST — the engine's own LEAVE (the round replays when the signal is back: THE FREE
+ *  RETURN; a second = LOCKED OUT) — so a phone offline never shows a layer the server can't see it reach */
+let acked = -1, lostAt = 0, retryT = 0;
+const GATE_MS = 250;                                  // (the gate shuts this long before the playback's first key)
+function gateShut(now) {
+  if (!DAILY || mode !== 'run' || !isLive(s) || s.phase === 'input' || s.round <= acked) return false;
+  if (s.phase === 'play') return now < s.at + cfg.leadMs - 30;      // (a late frame: still in the beat — no key lit yet)
+  const playAt = s.phase === 'clear' ? s.at + cfg.clearMs + cfg.lineMs : s.phase === 'line' ? s.at + cfg.lineMs : Infinity;   // (the line hands over to the playback — the beat is its first part)
+  return now >= playAt - GATE_MS;
+}
+function signalLost(now) {
+  const at = Math.max(s.t, now);
+  push({ t: 'leave', at }, true); dark(); tones.silence(); sfx.hush(); room.settle(); playLit = -1; set(leave(s, at), at);
+  lostAt = now; live.textContent = 'Signal lost.';
+  retrySignal();
+}
+function retrySignal() {
+  clearTimeout(retryT);
+  if (dead || mode !== 'run' || s.phase !== 'away' || !lostAt) return;
+  Promise.resolve(D.ping ? D.ping(run.ev.slice()) : false).then(ok => {
+    if (dead || s.phase !== 'away' || !lostAt) return;
+    if (ok) { lostAt = 0; acked = s.round; returned(); } else retryT = setTimeout(retrySignal, 1500);
+  }, () => { retryT = setTimeout(retrySignal, 1500); });
 }
 
 const roomLog = [];                                  // what the room began, a run (the lab's checks read it: the eye opens ONCE)
@@ -278,7 +331,7 @@ function set(next, now) {
     roomLog.push(room.enter(s.round + 1, s.at + cfg.lineMs + cfg.leadMs - now));   // THE ROOM's big moves: BETWEEN rounds only (the line phase)
   }
   if (s.phase === 'play' && was.phase !== 'play') { tones.hold(s.at + playMs(lengthOf(s.round, cfg), cfg) - now); room.settle(); }   // (the code plays: only the room's gentle loops stay)
-  if (s.phase === 'clear' && was.phase !== 'clear') { tell('clear'); sfx.moment('layer-clear'); if (room.clear(s.round + 2, s.at + cfg.clearMs + cfg.lineMs + cfg.leadMs - now)) roomLog.push({ stage: 4, sparks: -1, eye: true }); }
+  if (s.phase === 'clear' && was.phase !== 'clear') { const r = s.round; tell('clear', ok => { if (ok && acked < r + 1) acked = r + 1; }); sfx.moment('layer-clear'); if (room.clear(s.round + 2, s.at + cfg.clearMs + cfg.lineMs + cfg.leadMs - now)) roomLog.push({ stage: 4, sparks: -1, eye: true }); }
   if (isOver(s) && !isOver(was)) ended();
 }
 const lineOf = r => lines[Math.min(lines.length - 1, r)] || lines[0];
@@ -383,6 +436,7 @@ let unlocked = null;
 const UNLOCK_MS = 1800;
 function unlockNow(file) {
   if (!file || !file.img || unlockFile || unlocked) return false;
+  if (!(mode === 'locked' || (mode === 'run' && s.phase === 'idle' && !going))) return false;      // (never mid-run: the tap clock runs on — the review)
   unlockFile = file; unlockAt = clock() + UNLOCK_MS; sfx.moment('access-granted'); live.textContent = 'FILE UNLOCKED';
   return true;
 }
@@ -418,6 +472,7 @@ function frame(ts) {
     return;
   }
   if (unlockFile && now >= unlockAt) { const f = unlockFile; unlockFile = null; showUnlocked(f); return; }
+  if (gateShut(now)) signalLost(now);
   if (mode === 'run' && isLive(s)) set(advance(s, now), now);
   // the playback: one key lit at a time, its tone for as long as it is lit
   const k = mode === 'run' && s.phase === 'play' ? litAt(s, now - s.at) : -1;
@@ -443,7 +498,8 @@ function paint(now) {
     else if (saved.end === 'granted' && saved.file) m = { kind: 'file', k: lockK, coords: saved.file.coords, n: saved.file.n, of: saved.file.of, count, flick, pid: photo ? photoFor : '', copied: now - copiedAt < 1400 };
     else m = { kind: 'end', end: saved.end, stage: 2, layer: saved.layer, points: saved.points, count, flick };
   } else if (unlockFile && now < unlockAt) m = { kind: 'unlocked', cursor: blink };     // (THE DAILY: a released file's one-time moment)
-  else if (s.phase === 'idle') m = { kind: 'idle', cursor: blink };
+  else if (s.phase === 'idle') m = { kind: 'idle', cursor: blink, ...(going ? { note: 'CONNECTING' } : goFail ? { note: 'NO SIGNAL. TOUCH AGAIN' } : {}) };
+  else if (DAILY && s.phase === 'away' && lostAt) m = { kind: 'signal', cursor: blink };
   else if (isOver(s)) {
     const e = now - endShownAt;
     if (s.end === 'granted') m = { kind: 'granted' };
@@ -493,6 +549,7 @@ function down(e) {
     if (k >= 0) { flickAt = now; paint(now); } else if (saved && saved.end === 'granted' && onGlass(e.clientX, e.clientY)) openFile(true);
     return;
   }
+  if (s.phase === 'idle' && DAILY) { goDaily(); return; }      // (THE DAILY: the code comes only with a START the SERVER recorded — the review)
   if (s.phase === 'idle') { push({ t: 'start', at }); sfx.moment('crt-on'); set(start(s, at), now); paint(now); return; }
   if (isOver(s)) { if (k >= 0) { flickAt = now; paint(now); } return; }
   const t = Math.max(s.t, at);
@@ -535,6 +592,7 @@ function gone() {
 }
 function returned() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || s.phase !== 'away') return;
+  if (DAILY && lostAt) return;                         // (SIGNAL LOST: back only once the server hears again — retrySignal)
   const at = Math.max(s.t, clock()); push({ t: 'back', at }, true); playLit = -1; set(back(s, at), at);
 }
 const onVis = () => (document.hidden ? gone() : returned());
@@ -623,18 +681,19 @@ Promise.all([off, empty, ...lit, ...room.images].map(loaded)).then(() => Promise
   if (O.onFail) O.onFail();
 });
 // the checks (tests/integration/breach-lab.mjs) read the run through this — the lab only
-const hook = Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, jump: TEST || DAILY ? null : n => jumpTo(n) });      // (THE PLAYTEST + THE DAILY: no shortcut to a layer — its own rules only)
+const hook = Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, gate: () => ({ acked, lostAt, going, goFail }), jump: TEST || DAILY ? null : n => jumpTo(n) });      // (THE PLAYTEST + THE DAILY: no shortcut to a layer — its own rules only)
 if (!DAILY) Object.defineProperty(window, '__breachLab', { value: hook });
 /** THE DAILY leaves (BACK TO THE DAILIES, the ticket's sheet closed): a live run's LEAVE told first (THE FREE RETURN), then everything stops */
 function unmount() {
   if (dead) return;
   gone();
-  dead = true; token++; ready = false; cancelAnimationFrame(raf); raf = 0; clearTimeout(wrongT);
+  dead = true; token++; ready = false; cancelAnimationFrame(raf); raf = 0; clearTimeout(wrongT); clearTimeout(retryT);
   for (const f of offs.splice(0)) { try { f(); } catch { /* gone */ } }
-  try { win.hide(); dark(); tones.silence(); sfx.hush(); plasma.destroy(); } catch (e) { console.warn('[breach] unmount', e); }
+  try { win.hide(); dark(); tones.silence(); sfx.hush(); sfx.stopBeds(); plasma.destroy(); } catch (e) { console.warn('[breach] unmount', e); }
   stage.remove();
 }
-return { unmount, hook, setMuted, unlocked: unlockNow, layout, dock: () => underKeys(fit, F, vh, inset), mode: () => mode, saved: () => saved, ready: () => ready };
+const canUnlock = () => ready && !unlockFile && !unlocked && (mode === 'locked' || (mode === 'run' && s.phase === 'idle' && !going));
+return { unmount, hook, setMuted, unlocked: unlockNow, canUnlock, layout, dock: () => underKeys(fit, F, vh, inset), mode: () => mode, saved: () => saved, ready: () => ready };
 }
 
 // THE PAGES (/breach-lab · /breach-test — <html class="br-lab-html">): the page IS the game (never unmounted); inside the site the daily mounts it
