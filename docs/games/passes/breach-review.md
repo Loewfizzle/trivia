@@ -103,4 +103,10 @@ night + day with the amber iris, the intro's landing vs the live picture at six 
 before / after are the E2E's lines above (before: LOCKED OUT unseen · a refused checkpoint · ≈ 40 s of SIGNAL LOST · a black screen).
 
 ## THE TESTS (the final local run)
-(filled in below)
+On the Beelink, its own fresh emulators + its own servers (5197 plain · 5198 `--emu` with `DAILY_TEST=1 DAILY_TEST_OFF=breach` + the stand-in files),
+nothing else running, the browser suites first: unit **4,015 / 4,015** · `e2e-breach-daily.mjs` **74 / 74** (sched · loss · return · offline · late · hang ·
+slow · sizes · win · nokey · held · unlock · looks · intro at six sizes · 60 fps at 4× CPU: p95 16.7 ms, 0.8 % over 20 ms) · the lab's E2E **221 / 221**
+(+ `seed`; PERF: LAYERS 01–04 p95 16.7 ms, THE DEEPEST STAGE — LAYER 14 → 15 — p95 16.7 ms, 2 of 1,107 frames over 25 ms, Layout 0, image decodes 0, full
+quality) · /breach-test **33 / 33** · the sound **29 / 29** · smoke **42 / 42** (THE PAGES LOAD — Chromium + WebKit, /breach-lab + /breach-test) ·
+`daily-breach` **11 / 11** + the ten other daily suites (drop 16 · freefall 12 · glow 10 · highrise 19 · jaywalk 9 · module 24 · places 6 · release 13 ·
+sideways 10 · week 9) · rules **136 / 136** · `/api` server **108 / 108**. No red, local or cloud, was carried (the start's `gh run list`: green).
