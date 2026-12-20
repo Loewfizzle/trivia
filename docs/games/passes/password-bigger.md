@@ -142,3 +142,5 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
   the window's light.
 - **375 × 548** (the smallest iPhone in Safari with its bars): a tile 33.4 pt / a key 39.2 pt — a hair under the 34 / 40 floors (was 27.9 /
   38.5); every other size holds them; the tap cells ≥ 44 pt everywhere.
+
+## THE CLOUD: GREEN — run 50671745473 (ede7ede1; deploy-watch 50671745497 success; harbor skipped — a ci push). LIVE.
