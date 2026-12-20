@@ -85,3 +85,5 @@ On the Beelink, its own fresh emulators + its own servers (5197 plain · 5198 `-
 places 6 · week 9 · release 13 · drop 16 · freefall 12 · jaywalk 9) · rules **136 / 136** · `/api` server **108 / 108** · the lab's E2E
 **216 / 216** (60 fps PERF included) · /breach-test **33 / 33** · smoke **42 / 42** (THE PAGES LOAD — Chromium + WebKit, /breach-lab +
 /breach-test). The eye's shots: the lab's `--only p3c` (6 / 6). The cloud: the tagged push's run (below).
+
+THE CLOUD: GREEN — tests run 50592511393 (9 m 47 s) + deploy-watch 50592511419 on 3dc86471. The live site checked by static GETs only: /breach-lab + /breach-test 200, the new eye frames live (frames v8693026b4c), the stand-in served, `assets/breach/file-1.webp` now 404. Every server this pass started was stopped (the emulators, :5197, :5198 — the owner's :5190 left running).
