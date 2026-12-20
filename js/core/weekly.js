@@ -15,6 +15,7 @@ import { weekOfDay, bonusOf } from './daily-points.js';
 import { DAILIES } from '../config.js';
 import { BEST_RULES } from './daily-best.js';
 import { turnDay } from './week.js';
+import { altWeek } from './alt-pairs.js';   // (BREACH P4a — THE ALTERNATING PAIRS: a pair's games take the pair's 3 / 2 from its switch week)
 
 export const RACE_SHOW = 10;
 /** weeks older than this many back are pruned (the running week + 3 before it stay) */
@@ -55,6 +56,8 @@ export const PAIR_FROM = pairFrom();
 export const SW_PAIR_FROM = pairFrom(DAILIES.find(d => d.id === 'sideways'));
 /** one daily's week rule → { best: the days averaged, rank: the days to be ranked } */
 export function weekRule(game, wk, from = PAIR_FROM, swFrom = SW_PAIR_FROM) {
+  const aw = altWeek(game);   // (BREACH P4a: an ALTERNATING pair's two games play every other day from its switch — the pair's 3 / 2 from that week; no switch = no change)
+  if (aw && String(wk) >= aw) return PAIR_DAYS;
   if (game === 'glow' || game === 'sideways' || (game === 'coastclear' && from && String(wk) >= from) || (game === 'drop' && swFrom && String(wk) >= swFrom)) return PAIR_DAYS;
   return { best: BEST_DAYS, rank: RANK_DAYS };
 }

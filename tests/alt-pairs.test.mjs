@@ -1,0 +1,164 @@
+// BREACH P4a — THE ALTERNATING PAIRS (the owner, Dec 19–20 — docs/games/plan.md "BREACH — P4a"; docs/progression.md "THE ALTERNATING PAIRS").
+// PURE: js/core/alt-pairs.js (+ core/daily.js#playsOn / oldGamesOn / switchProblems — api/_lib/dailies.js#liveFor reads the same).
+//   · every pair alternates by day number after its switch — one game a day, never the same game two days in a row ACROSS the switch too
+//   · the days before a switch are unchanged · today's pairs (COAST CLEAR / GLOW WORDS, THE DROP / SIDEWAYS) byte-for-byte unchanged (BREACH's
+//     switch is UNSET in P4a) · THE NEXT BREACH (the countdown helper) on the server's clock, the 4 am line both sides
+// Fixed test clocks only (TESTS ARE NEVER DATE-BOUND): every day here is a named day key or "now" + n.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ALT_PAIRS, BREACH_SWITCH, pairProblems, altPairOf, altGame, altPlays, altPairsOn, altWeek, nextAltDay, switchClash, dayBefore, dayAfter, switchedOn } from '../js/core/alt-pairs.js';
+import { dailyRows, dailyRow, onItsDay, pairLiveIn, rowOpenOn, playsOn, oldGamesOn, switchProblems, awaitsSwitch } from '../js/core/daily.js';
+import { turnAt, turnDay } from '../js/core/week.js';
+import { weekRule, PAIR_DAYS, BEST_DAYS, RANK_DAYS } from '../js/core/weekly.js';
+
+const num = dk => Math.round(Date.UTC(+dk.slice(1, 5), +dk.slice(5, 7) - 1, +dk.slice(7, 9)) / 864e5);
+const key = n => { const d = new Date(n * 864e5), p = x => String(x).padStart(2, '0'); return `d${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}`; };
+const plus = (dk, n) => key(num(dk) + n);
+const MON_DEC_28 = 'd20261228';
+/** the owner's /admin go-lives (progress/dlive — THE DROP's + JAYWALK's rows ship OFF, opened by a schedule): a fixed past day */
+const SCHED = Object.freeze({ drop: { from: 'd20261101' }, jaywalk: { from: 'd20261101' } });
+/** a rows list with BREACH's row as P4b will ship it (OFF, liveFrom = its switch day — order 5, HIGH RISE's slot) */
+const withBreach = (from, rows = dailyRows()) => [...rows.filter(r => r.id !== 'breach'), { id: 'breach', name: 'BREACH', order: 5, on: false, ...(from ? { liveFrom: from } : {}) }];
+/** the games of one pair on a day — the OLD schedule before its switch, the pair's ONE game from it (what liveFor answers for the pair) */
+const gamesOn = (p, day, rows) => (switchedOn(p, day) ? [altGame(p, day)] : oldGamesOn(p, day, rows, SCHED));
+/** a whole day's set the way api/_lib/dailies.js#liveFor builds it (each row open by its own go-live; the old pairs by their members; the alternation) */
+const daySet = (day, rows, pairs) => {
+  const R = id => rows.find(r => r.id === id) || null, isLive = id => rowOpenOn(R(id), SCHED[id], day);
+  return rows.filter(r => isLive(r.id) && playsOn(r, day, pairLiveIn(r, isLive, rows), pairs)).map(r => r.id);
+};
+/** the OLD day set (no alternation) — what every day was before P4a */
+const oldDaySet = (day, rows) => {
+  const R = id => rows.find(r => r.id === id) || null, isLive = id => rowOpenOn(R(id), SCHED[id], day);
+  return rows.filter(r => isLive(r.id) && onItsDay(r, day, pairLiveIn(r, isLive, rows))).map(r => r.id);
+};
+
+test('THE CONFIG: BREACH / HIGH RISE is the one pair, BREACH first, its switch ONE value — UNSET in P4a (P4b sets it)', () => {
+  assert.equal(ALT_PAIRS.length, 1);
+  for (const p of ALT_PAIRS) assert.deepEqual(pairProblems(p), [], JSON.stringify(p));
+  const p = altPairOf('breach');
+  assert.deepEqual([...p.games], ['breach', 'highrise']); assert.equal(p.first, 'breach');
+  assert.equal(p.from, BREACH_SWITCH, 'the pair reads THE ONE VALUE');
+  assert.equal(BREACH_SWITCH, null, 'P4a ships it UNSET: BREACH dormant, HIGH RISE daily');
+  assert.equal(altPairOf('highrise'), p); assert.equal(altPairOf('glow'), null, 'the old pairs are not alternating pairs (yet)');
+  assert.equal(awaitsSwitch('breach'), true, '/admin can never schedule BREACH before its switch'); assert.equal(awaitsSwitch('highrise'), false);
+  assert.deepEqual(switchProblems(), [], 'no switch set = nothing to clash');
+  // THE GUARDS for whoever sets a switch (P4b for BREACH, the dailies chat for theirs): every real switch clean on the real rows + the owner's
+  // go-lives; BREACH's a MONDAY (the owner: "BREACH starts on a Monday") with its row's liveFrom the same day
+  assert.deepEqual(switchProblems(ALT_PAIRS, dailyRows(), SCHED), [], 'every configured switch: no back-to-back');
+  if (BREACH_SWITCH) {
+    assert.equal(new Date(num(BREACH_SWITCH) * 864e5).getUTCDay(), 1, 'BREACH_SWITCH is a Monday');
+    assert.equal(dailyRow('breach').liveFrom, BREACH_SWITCH, 'BREACH goes live ON its switch day');
+  }
+  // a bad pair is named
+  assert.ok(pairProblems({ games: ['a1', 'a1'], first: 'a1', from: null }).length);
+  assert.ok(pairProblems({ games: ['aa', 'bb'], first: 'cc', from: null }).length);
+  assert.ok(pairProblems({ games: ['aa', 'bb'], first: 'aa', from: '2026-12-28' }).length);
+});
+
+test('THE RULE: from the switch day the pair alternates by day number — `first` on the switch day, never one game two days running; null before', () => {
+  const p = { games: ['breach', 'highrise'], from: MON_DEC_28, first: 'breach' };
+  assert.equal(altGame(p, dayBefore(MON_DEC_28)), null, 'the day before: the old schedule rules');
+  assert.equal(altPlays('breach', 'd20261227', [p]), null); assert.equal(altPlays('highrise', 'd20261227', [p]), null);
+  let prev = null;
+  for (let i = 0; i < 800; i++) {
+    const d = plus(MON_DEC_28, i), g = altGame(p, d);
+    assert.equal(g, i % 2 ? 'highrise' : 'breach', `${d}`);
+    assert.notEqual(g, prev, `${d}: never two days running`);
+    assert.equal(altPlays('breach', d, [p]), g === 'breach'); assert.equal(altPlays('highrise', d, [p]), g === 'highrise');
+    prev = g;
+  }
+  // the owner's note: after the first week the weekday shifts (Mon, Wed, Fri, Sun, Tue, Thu, Sat, Mon …)
+  const wd = Array.from({ length: 8 }, (_, i) => new Date(num(plus(MON_DEC_28, 2 * i)) * 864e5).getUTCDay());
+  assert.deepEqual(wd, [1, 3, 5, 0, 2, 4, 6, 1]);
+  // the other order
+  assert.equal(altGame({ ...p, first: 'highrise' }, MON_DEC_28), 'highrise');
+  // a game outside every pair: never touched
+  assert.equal(altPlays('password', MON_DEC_28, [p]), null);
+  assert.deepEqual(altPairsOn('d20261227', [p]), []); assert.deepEqual(altPairsOn(MON_DEC_28, [p]), [['breach', 'highrise']]);
+});
+
+test('NO BACK-TO-BACK ACROSS ANY SWITCH — BREACH / HIGH RISE (HIGH RISE daily, then Monday BREACH) + the dailies chat\'s two pairs on Mon Dec 28', () => {
+  // BREACH's go-live Monday as P4b will set it (its row's liveFrom = the same day): Sunday HIGH RISE → Monday BREACH → Tuesday HIGH RISE …
+  const B = { games: ['breach', 'highrise'], from: MON_DEC_28, first: 'breach' }, rows = withBreach(MON_DEC_28);
+  assert.deepEqual(oldGamesOn(B, 'd20261227', rows, SCHED), ['highrise'], 'Sunday: HIGH RISE (daily), BREACH not live yet');
+  assert.equal(switchClash(B, oldGamesOn(B, 'd20261227', rows, SCHED)), '');
+  // the dailies chat's pairs (their pass, from Mon Dec 28): the switch day's game must be the one the old weekdays did NOT play on Sunday
+  const CG = { games: ['coastclear', 'glow'], from: MON_DEC_28, first: 'glow' }, DS = { games: ['drop', 'sideways'], from: MON_DEC_28, first: 'sideways' };
+  assert.deepEqual(oldGamesOn(CG, 'd20261227', rows, SCHED), ['coastclear'], 'Sun Dec 27: COAST CLEAR\'s weekday');
+  assert.deepEqual(oldGamesOn(DS, 'd20261227', rows, SCHED), ['drop'], 'Sun Dec 27: THE DROP\'s weekday');
+  assert.deepEqual(switchProblems([B, CG, DS], rows, SCHED), [], 'every switch clean');
+  // THE CHECK BITES: the wrong `first` is a back-to-back, named
+  assert.equal(switchProblems([{ ...CG, first: 'coastclear' }], rows, SCHED).length, 1, 'COAST CLEAR on Sunday AND Monday');
+  assert.equal(switchProblems([{ ...DS, first: 'drop' }], rows, SCHED).length, 1, 'THE DROP on Sunday AND Monday');
+  assert.equal(switchProblems([{ ...B, first: 'highrise' }], rows, SCHED).length, 1, 'HIGH RISE on Sunday AND Monday');
+  // EVERY pair, the day before its switch through 120 days after: one game a day, never the same game two days running
+  for (const p of [B, CG, DS]) {
+    let prev = gamesOn(p, dayBefore(p.from), rows);
+    for (let i = 0; i <= 120; i++) {
+      const d = plus(p.from, i), g = gamesOn(p, d, rows);
+      assert.equal(g.length, 1, `${p.games}: one game on ${d}`);
+      assert.ok(!prev.includes(g[0]), `${p.games}: ${g[0]} two days running (${dayBefore(d)} → ${d})`);
+      prev = g;
+    }
+  }
+  // the WHOLE day's set with all three switched: the count never changes (six a day), each slot one game
+  for (let i = -3; i < 30; i++) {
+    const d = plus(MON_DEC_28, i), S = daySet(d, rows, [B, CG, DS]);
+    assert.equal(S.length, 6, `${d}: six dailies — ${S}`);
+    if (i >= 0) assert.equal(+S.includes('breach') + +S.includes('highrise'), 1, `${d}: BREACH or HIGH RISE`);
+    else assert.ok(S.includes('highrise') && !S.includes('breach'), `${d}: before the switch HIGH RISE every day, no BREACH`);
+  }
+});
+
+test('THE DAYS BEFORE A SWITCH ARE UNCHANGED + TODAY\'s PAIRS BYTE-FOR-BYTE (BREACH unset): every day\'s set = the old rule\'s, today through Mon Dec 28 and on', () => {
+  const rows = dailyRows();
+  const from = turnDay(Date.now()), days = new Set([MON_DEC_28, 'd20261220', 'd20261221', 'd20261227', 'd20261229']);
+  for (let i = -14; i < 120; i++) days.add(plus(from, i));
+  for (const d of days) {
+    assert.deepEqual(daySet(d, rows, ALT_PAIRS), oldDaySet(d, rows), `${d}: the same set`);
+    assert.ok(!daySet(d, rows, ALT_PAIRS).includes('breach'), `${d}: no BREACH while its switch is unset`);
+  }
+  // Mon Dec 28 exactly as today's pairs make it: SIDEWAYS (Mon) + COAST CLEAR (Mon) + HIGH RISE (daily)
+  const S = daySet(MON_DEC_28, rows, ALT_PAIRS);
+  for (const id of ['coastclear', 'sideways', 'highrise']) assert.ok(S.includes(id), `Mon Dec 28: ${id}`);
+  for (const id of ['glow', 'drop']) assert.ok(!S.includes(id), `Mon Dec 28: no ${id}`);
+  // BREACH's switch set later never moves a day BEFORE it
+  const B = [{ games: ['breach', 'highrise'], from: MON_DEC_28, first: 'breach' }], rowsB = withBreach(MON_DEC_28);
+  for (let i = -40; i < 0; i++) { const d = plus(MON_DEC_28, i); assert.deepEqual(daySet(d, rowsB, B), oldDaySet(d, rows), `${d}: before the switch, as it was`); }
+  // a row the pair doesn't name: playsOn = the old rule alone
+  for (const d of days) for (const r of rows) assert.equal(playsOn(r, d, false, B), onItsDay(r, d, false) && (r.id !== 'highrise' || !switchedOn(B[0], d) || altGame(B[0], d) === 'highrise'));
+});
+
+test('THE NEXT BREACH — the countdown helper: the next day the game plays, strictly after today, its 4 am turn (the server\'s clock); null while unset', () => {
+  assert.equal(nextAltDay('breach', Date.now()), null, 'no switch: no next BREACH');
+  const P = [{ games: ['breach', 'highrise'], from: MON_DEC_28, first: 'breach' }];
+  const at = dk => turnAt(dk), h = 3600e3;
+  // before the switch: the switch day itself
+  assert.deepEqual(nextAltDay('breach', at('d20261220') + 8 * h, P), { day: MON_DEC_28, at: at(MON_DEC_28), reset: at('d20261221') });
+  assert.equal(nextAltDay('highrise', at('d20261220') + 8 * h, P).day, 'd20261229', 'HIGH RISE: its first day UNDER the rule');
+  // ON a BREACH day (its locked screen): two days on — and the 4 am line both sides
+  assert.equal(nextAltDay('breach', at(MON_DEC_28) + 1, P).day, 'd20261230');
+  assert.equal(nextAltDay('breach', at('d20261229') - 1, P).day, 'd20261230', '3:59:59 am on Tue: still Monday\'s day → Wednesday');
+  assert.equal(nextAltDay('breach', at('d20261229'), P).day, 'd20261230', '4:00 am Tue: Tuesday\'s day → Wednesday');
+  assert.equal(nextAltDay('breach', at('d20261230'), P).day, 'd20270101', 'a BREACH day → the one after next');
+  const n = nextAltDay('breach', at(MON_DEC_28) + 5 * h, P);
+  assert.equal(n.at - (at(MON_DEC_28) + 5 * h) <= 48 * h, true, 'never more than 48 h away');
+  assert.equal(n.reset, at('d20261229'), 'the reset: the next 4 am');
+  assert.equal(nextAltDay('password', at(MON_DEC_28), P), null, 'unpaired: null');
+});
+
+test('THE WEEK: a pair\'s games take the pair\'s 3 / 2 from their switch week — no switch, no change (HIGH RISE keeps 5 / 3)', () => {
+  assert.equal(altWeek('breach'), null); assert.equal(altWeek('highrise'), null);
+  assert.deepEqual(weekRule('highrise', 'w20261228'), { best: BEST_DAYS, rank: RANK_DAYS }, 'P4a: unchanged');
+  assert.deepEqual(weekRule('highrise', 'w20270104'), { best: BEST_DAYS, rank: RANK_DAYS });
+  const P = [{ games: ['breach', 'highrise'], from: MON_DEC_28, first: 'breach' }];
+  assert.equal(altWeek('highrise', P), 'w20261228');
+  assert.equal(altWeek('breach', [{ ...P[0], from: 'd20261230' }]), 'w20261228', 'a Wednesday switch → its Monday');
+  assert.deepEqual(PAIR_DAYS, { best: 3, rank: 2 });
+});
+
+test('the day helpers', () => {
+  assert.equal(dayBefore('d20270101'), 'd20261231'); assert.equal(dayAfter('d20261231'), 'd20270101');
+  assert.equal(dayAfter('d20280228'), 'd20280229', 'a leap day');
+  assert.equal(switchClash({ games: ['aa', 'bb'], from: null, first: 'aa' }, ['aa']), '', 'no switch, no clash');
+});

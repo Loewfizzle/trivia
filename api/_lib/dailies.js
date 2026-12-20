@@ -19,7 +19,7 @@
 import { createHmac } from 'node:crypto';
 import { ref, val } from './fb.js';
 import { dailySecret, clearSecretCache } from './daily-secret.js';
-import { registerDaily, unregisterDaily, dailyOf, dailyIds, dailyRows, dailyRow, todaysDailies, addDailyRow, removeDailyRow, rowOpenOn, nextLiveDay, goLiveDay, schedOf, onItsDay, pairOf, pairLiveIn } from '../../js/core/daily.js';
+import { registerDaily, unregisterDaily, dailyOf, dailyIds, dailyRows, dailyRow, todaysDailies, addDailyRow, removeDailyRow, rowOpenOn, nextLiveDay, goLiveDay, schedOf, playsOn, pairOf, pairLiveIn, awaitsSwitch, altPairsOn } from '../../js/core/daily.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { PW_DAILY } from './pw.js';
 import { CC_DAILY } from './cc.js';
@@ -93,6 +93,8 @@ export async function scheduleDaily(id, { cancel = false, by = null, now = Date.
   const row = dailyRow(id);
   if (!row || (row.test && !testing())) { const e = new Error('no_daily'); e.code = 'no_daily'; throw e; }
   if (row.on !== false) { const e = new Error('always_on'); e.code = 'always_on'; throw e; }
+  // (BREACH P4a — THE ALTERNATING PAIRS: a pair's first game with NO switch day set (BREACH until P4b) goes live only BY its switch — never an /admin schedule)
+  if (awaitsSwitch(id)) { const e = new Error('pair_unset'); e.code = 'pair_unset'; throw e; }
   const today = streakDay(now), cur = schedOf(row, cleanSched(await val(SCHED_PATH))[id] || null);
   if (cur && cur.from <= today) { const e = new Error('already_live'); e.code = 'already_live'; throw e; }
   // (HIGH RISE DAILY B: a go-live set IN CODE (the row's liveFrom) is the pass's — /admin may move it with its own schedule, never cancel it)
@@ -171,9 +173,10 @@ export function loadDailies() { return syncDailies(lastSwitch, lastSched, lastDa
 /** THE DROP B — the set a GIVEN day had (THE SWEEP, the XP cap, PERFECT WEEK of that day — a run that crossed 4 am keeps ITS day's set): the
  *  live dailies minus a scheduled row whose day had not come yet (call after openDailies) */
 export function liveFor(day) {
-  // (GLOW WORDS DAILY A — THE PAIR SCHEDULE: a paired row only on its own weekdays, once ITS PAIR is live · THE SIDEWAYS DAILY A: per pair)
+  // (GLOW WORDS DAILY A — THE PAIR SCHEDULE: a paired row only on its own weekdays, once ITS PAIR is live · THE SIDEWAYS DAILY A: per pair ·
+  //  BREACH P4a — THE ALTERNATING PAIRS: from a pair's switch day, its ONE game of the day — core/daily.js#playsOn)
   const only = testSet();
-  return todaysDailies().filter(id => { const r = dailyRow(id); return (!only || only.has(id)) && (!r || testOff(id) || rowOpenOn(r, lastSched[id], day)) && onItsDay(r, day, pairLiveOn(day, id)); });
+  return todaysDailies().filter(id => { const r = dailyRow(id); return (!only || only.has(id)) && (!r || testOff(id) || rowOpenOn(r, lastSched[id], day)) && playsOn(r, day, pairLiveOn(day, id), pairTestOff() ? [] : undefined); });   // (DAILY_TEST_PAIR=off: the alternating pairs off too — both games every day)
 }
 /** A TEST's OWN DAY (THE PASSWORD TIE-BREAK pass, Dec 15 — DAILY_TEST=1 + DAILY_TEST_SET=a,b,c: testingEnv, never on Vercel): the day's set =
  *  the live dailies NAMED, nothing else — so a browser suite's day never changes with the calendar (TESTS ARE NEVER DATE-BOUND). Why:
@@ -202,6 +205,8 @@ export function livePairs(day) {
   if (pairTestOff()) return [];
   const out = [], seen = new Set();
   for (const r of dailyRows()) { const P = pairOf(r); if (P.length < 2 || seen.has(P[0].id)) continue; seen.add(P[0].id); if (pairLiveOn(day, r.id)) out.push(P.map(x => x.id)); }
+  // (BREACH P4a — + every ALTERNATING pair from its switch day; none while every switch is unset — `today` exactly as before)
+  for (const P of altPairsOn(day)) if (!out.some(q => q.includes(P[0]) || q.includes(P[1]))) out.push(P);
   return out;
 }
 

@@ -12,6 +12,8 @@
 //   api/_lib/dailies.js (+ a TEST-ONLY fake behind DAILY_TEST=1).
 import { DAILIES } from '../config.js';
 import { streakDay, dayNum, dayOf } from './streak.js';
+import { ALT_PAIRS, altPlays, altPairOf, dayBefore } from './alt-pairs.js';
+export * from './alt-pairs.js';   // (BREACH P4a — THE ALTERNATING PAIRS: one source for the phone + the server)
 
 export const BAND_MIN = 50;
 export const BANDS = [
@@ -87,6 +89,20 @@ export function pairOf(row, rows = dailyRows()) {
 }
 /** is the row's PAIR live? `isLive(id)` = that row answers on the day (registered + in the set by its own go-live) — PURE (api/_lib/dailies.js#pairLiveOn) */
 export const pairLiveIn = (row, isLive, rows = dailyRows()) => { const P = pairOf(row, rows); return P.length > 1 && P.every(r => !!isLive(r.id)); };
+/** BREACH P4a — A DAY's RULE for one row (PURE — api/_lib/dailies.js#liveFor): from its ALTERNATING PAIR's switch day, that pair's one game of
+ *  the day REPLACES the old weekdays (a pair the dailies chat moves keeps no `days` in force); before the switch, or unpaired, its old pair's
+ *  weekdays (onItsDay) exactly as before */
+export const playsOn = (row, day, pairLive, pairs = ALT_PAIRS) => { const a = row ? altPlays(row.id, day, pairs) : null; return a !== null ? a : onItsDay(row, day, pairLive); };
+/** BREACH P4a — the games of an alternating pair that play on `day` under the OLD schedule (PURE — the switch's check, alt-pairs.js#switchClash):
+ *  each row in the set by its own go-live (its switch / liveFrom / the owner's /admin schedule `sched`), on its old pair's weekdays */
+export function oldGamesOn(p, day, rows = dailyRows(), sched = null) {
+  const R = id => rows.find(r => r.id === id) || null, isLive = id => rowOpenOn(R(id), sched && sched[id], day);   // (sched = /admin's go-lives { id: { from } } — THE DROP's, JAYWALK's)
+  return (p && Array.isArray(p.games) ? p.games : []).filter(id => isLive(id) && onItsDay(R(id), day, pairLiveIn(R(id), isLive, rows)));
+}
+/** BREACH P4a — every pair's switch is clean: the switch day's game did not play the day before (→ [why…], [] = fine) */
+export const switchProblems = (pairs = ALT_PAIRS, rows = dailyRows(), sched = null) => (pairs || []).filter(p => p && p.from).map(p => (oldGamesOn(p, dayBefore(p.from), rows, sched).includes(p.first) ? `${p.first} would play on ${dayBefore(p.from)} AND on its switch day ${p.from}` : '')).filter(Boolean);
+/** an alternating pair's member with NO switch set yet (BREACH until P4b): it is never opened by /admin's schedule — its go-live IS the switch */
+export const awaitsSwitch = (id, pairs = ALT_PAIRS) => { const p = altPairOf(id, pairs); return !!(p && !p.from && p.first === String(id)); };
 /** the next 4 am turn's day key (the day a GO LIVE AT THE NEXT 4 AM opens on) — from any time of today (never today itself) */
 export const nextLiveDay = now => dayOf(dayNum(streakDay(now)) + 1);
 
