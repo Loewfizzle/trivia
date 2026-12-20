@@ -1955,7 +1955,15 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - **A STALL NAMES ITS FRAME** — harbor group `stallfix` (the `windows` job) part 3: one `drawImage` made to take 1.7 s inside the city's frame (the
   test's own wrapper on `CanvasRenderingContext2D.prototype` — the page's code untouched) → the stall's LOAD LOG row must say `the page was BUSY`
   + `the longest frame: <the part> NNNN ms of NNNN`. Its WebKit twin: `node tests/integration/wk-stallname.mjs` (local — Safari's engine, where
-  the long-task API is missing: the reason the iPhone's row named nothing).
+  the long-task API is missing: the reason the iPhone's row named nothing). **CITY FIX PASS 1 (Dec 20) — WHAT RAN BETWEEN FRAMES:** the same script
+  opens three more pages, each a 1.7 s stretch OUTSIDE the frame — a port's `onmessage`, a window `message` listener, a promise chain — and checks the
+  row (`between frames: on MessagePort.onmessage: portBusy` · `event message Window: windowBusy` · `nothing named`) + its DETAIL (the reported
+  error's stack field, read through `window.__errlog.recent()`: `gap NNNN ms … · unnamed N ms` + each stamp's REAL ms); unit `tests/stall-ran.test.mjs`.
+- **THE LOST CONTEXT** (CITY FIX PASS 1) — `node tests/integration/prism-glloss.mjs "<chromium>"` (serve.mjs on :5173, no emulators): PRISM DROP's
+  `worlds.js` + `light.js` on a bare page (`prism-glloss.html`), a real `WEBGL_lose_context` loss → a world switch WHILE LOST → `restoreContext` →
+  no error, the new world drawn (lit pixels), the light lit again — Chromium AND WebKit. 2 / 8 on the code before (both iPhone rows of Dec 19), 8 / 8 after.
+- **ONE REAL CLOSE** (CITY FIX PASS 1) — harbor group `sheetclose` (the `room2` job): a guest LEAVES with GAMES open; a guest's GAMES + GUESTS still
+  LOADING (their chunks held back 5 s through `open({ intercept })`) as the host STARTS → no throw, no sheet over the match in the 7 s after.
 - **THE SECOND ASK + NEVER UNCAUGHT** — `tests/lazy-import.test.mjs` (unit): a fetch failure asked once more at `?again=1` beside the caller (never
   a link error), the module named on the error (`nsModule` → the row's place `lazy ./x.js`), `errlog.js#lazyQuiet`, EVERY lazy import outside
   `js/games/` passing `import.meta.url` (the cartridges: `registry.js#loadGame`). The browser proof: `node tests/integration/wk-lazyfail.mjs`

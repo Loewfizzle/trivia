@@ -884,8 +884,8 @@ G('sheetclose', async () => {
     await ev(q, "(() => { const g = document.querySelector('.rdk-guests'); if (g) g.click(); })()");
     await startOC(p);
     await waitFor(q, "window.__arcade.state.meta && window.__arcade.state.meta.status === 'playing'", 'the match on the guest', 15000).catch(() => {});
-    let seen = 0; const t0 = Date.now();
-    while (Date.now() - t0 < 7000) { seen = Math.max(seen, await ev(q, "document.querySelectorAll('.rc-games-sheet, .rg-sheet').length").catch(() => 0)); await sleep(250); }
-    ok(pending && seen === 0 && mine('scd').length === 0, `ONE REAL CLOSE — GAMES + GUESTS STILL LOADING as the match starts: no throw (${JSON.stringify(mine('scd'))}), no sheet opened over the match in the 7 s after (${seen}; pending at the start: ${pending})`);
+    let seen = 0, which = ''; const t0 = Date.now();
+    while (Date.now() - t0 < 7000) { const s = await ev(q, "[...document.querySelectorAll('.rc-games-sheet, .rg-sheet')].map(e => e.className.split(' ').find(c => /rc-games-sheet|rg-sheet/.test(c)))").catch(() => []); if (s.length > seen) { seen = s.length; which = s.join(','); } await sleep(100); }
+    ok(pending && seen === 0 && mine('scd').length === 0, `ONE REAL CLOSE — GAMES + GUESTS STILL LOADING as the match starts: no throw (${JSON.stringify(mine('scd'))}), no sheet opened over the match in the 7 s after (${seen}${which ? ` — ${which}` : ''}; pending at the start: ${pending})`);
     await A.ctx.close(); await Q.ctx.close(); }
 });

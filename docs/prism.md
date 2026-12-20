@@ -896,3 +896,21 @@ REPORT LOCK (rules): `prism/{match}` never deleted while it is the room's game o
 The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
 
 - PRISM DROP: never "Tetris" / "tetromino" / "T-spin", THE ANTI-CHEAT RULES, ONE definition per SKIN; THE DROP (the daily) → docs/prism.md.
+
+## THE CLOSE + THE LOST CONTEXT (CITY FIX PASS 1, Dec 20 2026 — docs/harbor/passes/city-fix-1.md)
+- **THE CLOSE** (/admin Dec 18 3:59 pm — "RULES REFUSED update rooms/*/prism/*/* {p, sc, ln, lv}" at the END): a battle / SURVIVAL used to flip to
+  'end' the moment the last opponent went out, while the WINNER's board still ran — its next save (the rules allow none in a non-RUSH 'end') was
+  refused, so the results (read at 'final' from the boards) kept the winner's older score / lines / level, and showEnd()'s own "the winner's save,
+  written before the board shatters" never landed either. Now one LIVING board left (2+ players, not a same-tick double out) = THE CLOSE: the phase
+  stays 'play' for `logic.js#CLOSE_MS` (1.5 s) — `game.closeAt` / `cs` (its start) / `cw` (the winner); every phone starts its end show at once
+  (view.js — the moment 'end' used to start it); the winner's board freezes and saves its final numbers; then 'end' (winner = cw) with 'final' still
+  END_MS after the close BEGAN (the end show's length unchanged); a SURVIVAL survivor's time ends at cs. The director takes no new out inside the
+  close. No rules change. A write that still lands after 'end' (a slow phone) is the quiet 'late-round' — core/rules-lag.js#roundMoved: the SAME
+  match in an END phase ('end' | 'final'), PRISM DROP's nodes (prism · prismq · prismcall) beside OVERCLOCK's. Sims: tests/prism.test.mjs
+  "THE CLOSE", tests/late-round.test.mjs.
+- **THE LOST CONTEXT** (/admin Dec 19, an iPhone mid-match: "Attempted to assign to readonly property" at worlds.js:316 + "shaderSource … must be an
+  instance of WebGLShader" at worlds.js:322): the restore assigned a `const buf` (the triangle never rebuilt → the world stayed black), and a world
+  switch WHILE LOST compiled against the dead context. worlds.js: `let buf` (+ its attribute) rebuilt on the restore, every old program dropped,
+  nothing compiled while lost (compile() → null, every create null-checked), a world asked for meanwhile compiled at the first frame after the
+  restore, a shader that really fails remembered (never retried a frame). light.js: a build against a dead context / a failed shader makes no
+  programs (never a null into attachShader); it rebuilds on the restore. `node tests/integration/prism-glloss.mjs "<chromium>"` — Chromium + WebKit.

@@ -208,7 +208,7 @@ Totals are derived from `results` (lowest strokes wins).
 
 PRISM DROP `game`: `{ id:'prism', matchId, settings{mode: battle|rush|survival}, participants, seed, songs[ids], sd[ms], pl0 (playlist
 position), phase: count|play|end|final, songStartAt, playStartAt (= a downbeat of song 0), endAt (rush: the song's last beat),
-n0, out{uid:{at,place,rem,by,gone}}, ko{uid}, bd{uid badges}, duelAt, winner, results{uid:{sc,ln,lv,mc,se,best,ko,bd,pc,pn (pieces — PFIX-B),dz?,t?}}, calls{uid:{w,ok,bonus}} }`
+n0, out{uid:{at,place,rem,by,gone}}, ko{uid}, bd{uid badges}, duelAt, closeAt?, cs?, cw? (THE CLOSE — CITY FIX PASS 1: one living board left → 'play' until closeAt; cs = its start, cw = the winner), winner, results{uid:{sc,ln,lv,mc,se,best,ko,bd,pc,pn (pieces — PFIX-B),dz?,t?}}, calls{uid:{w,ok,bonus}} }`
 (PD-2: `pc` perfect clears, `dz: 1` BATTLE's danger zone — the stack reached the top 5 rows, `t` SURVIVAL's ms survived; a player's `sv` carries
 `pk` = the stack's peak height — inside `sv`, whose extra keys the rules already allow: no rules change).
 (SKINS 1: `sk` = the match's SKIN COUNTER — every phone draws `pool[sk % its pool size]` for its look (js/games/prism/skins.js#skinOf); a room's

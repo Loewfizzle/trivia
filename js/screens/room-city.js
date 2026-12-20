@@ -323,7 +323,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     // (CITY C 0d: the city HOLDS at the tap — its ~200 ms frames at 4× CPU stop before the list's modules load; the list takes the hold over)
     const hold = holdCity();
     let g0 = null;
-    lazyImport(import('./room-guests.js'), './room-guests.js', import.meta.url).then(m => m.openGuestList({ get st() { return st; }, hold, openCard: openPlayerCard, invite: () => { sfx('select'); invite(); }, leave: askLeave, onClose: () => { if (guestsUi === g0) guestsUi = null; } }), e => { hold(); throw e; }).then(g => { g0 = g; if (tok.cancelled || quiet() || guestsUi !== tok) { g.close(); return; } guestsUi = g; }).catch(e => { if (guestsUi === tok) guestsUi = null; console.warn('guests', e); });
+    lazyImport(import('./room-guests.js'), './room-guests.js', import.meta.url).then(m => (tok.cancelled || quiet() || guestsUi !== tok ? (hold(), null) : m.openGuestList({ get st() { return st; }, hold, openCard: openPlayerCard, invite: () => { sfx('select'); invite(); }, leave: askLeave, onClose: () => { if (guestsUi === g0) guestsUi = null; } })), e => { hold(); throw e; }).then(g => { if (!g) { if (guestsUi === tok) guestsUi = null; return; } g0 = g; if (tok.cancelled || quiet() || guestsUi !== tok) { g.close(); return; } guestsUi = g; }).catch(e => { if (guestsUi === tok) guestsUi = null; console.warn('guests', e); });
   }
 
   // ---------------------------------------------------------------- a player's card (a tap on their figure or their strip)
