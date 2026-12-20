@@ -14,6 +14,7 @@ export const PICS = Object.freeze({
 });
 export const PLATE = Object.freeze({"x": 65, "y": 2013, "w": 1160, "h": 643});
 export const KEYS = Object.freeze({"w": 104, "rows": [{"top": 2052, "h": 178, "left": 94, "pitch": 110, "n": 10}, {"top": 2248, "h": 174, "left": 149, "pitch": 110.9, "n": 9}, {"top": 2442, "h": 171, "left": 265, "pitch": 110, "n": 7, "go": [99, 158], "back": [1036, 150]}]});
+export const MOMENTS = {"front-night": {"peep": {"box": [481, 385, 343, 31], "r": 14, "cover": u('peep-front-night.webp'), "knob": {"c": [652, 400], "r": 24, "src": u('knob-front-night.webp')}}, "edge": 1086}, "front-day": {"peep": {"box": [548, 451, 244, 30], "r": 3, "cover": u('peep-front-day.webp')}, "edge": 1102}, "back-night": {"wheel": {"c": [647.0, 540.5], "box": [475, 368, 344], "src": u('wheel-back-night.webp'), "plate": u('wheel-back-night-plate.webp'), "plateBox": [520, 407, 255, 268]}, "panel": [212, 772, 1084, 1712]}, "back-day": {"wheel": {"c": [660.0, 568.5], "box": [387, 295, 546], "src": u('wheel-back-day.webp'), "plate": u('wheel-back-day-plate.webp'), "plateBox": [420, 316, 483, 526], "shadow": {"src": u('wheel-back-day-shadow.webp'), "off": [4, 11]}}, "panel": [214, 800, 1096, 1790]}};
 export const FILES = Object.freeze({
   'back-day-2x.webp': 95994,
   'back-day-blur.webp': 396,
@@ -27,4 +28,12 @@ export const FILES = Object.freeze({
   'front-night-2x.webp': 134560,
   'front-night-blur.webp': 326,
   'front-night.webp': 277234,
+  'knob-front-night.webp': 1076,
+  'peep-front-day.webp': 1334,
+  'peep-front-night.webp': 2548,
+  'wheel-back-day-plate.webp': 46130,
+  'wheel-back-day-shadow.webp': 10142,
+  'wheel-back-day.webp': 39350,
+  'wheel-back-night-plate.webp': 11336,
+  'wheel-back-night.webp': 22364,
 });

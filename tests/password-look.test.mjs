@@ -121,7 +121,10 @@ test('THE INKS: a typed / ruled-out tile letter, a key, the tag ≥ 4.5 : 1; a l
   }
   assert.equal(INK.hit, '#fffff5'); assert.equal(INK.near, '#fffff5');
   assert.match(css, /--pw-key-dim: #5f5850;/, 'a ruled-out key\'s letter = the still\'s dim grey (2.9 : 1 — the second of the two still-over-house-rule calls: OPEN FOR BEN)');
-  assert.match(css, /--pw-hit: #2ebe62; --pw-hit-rim: #259b50; --pw-near: #e8a828; --pw-near-rim: #be8920;/, 'the stills\' lit colours (sampled; the rim a flat 3-pt band)');
+  assert.match(css, /--pw-hit: #27a254; --pw-hit-rim: #208544; --pw-near: #b78520; --pw-near-rim: #966c19;/, 'the stills\' lit colours one step deeper (LOOK PASS 2; the rim a flat 3-pt band)');
+  // LOOK PASS 2 (the owner): the white letter ≥ 3 : 1 (the large-text minimum) on the lit glass — at its base AND its lightest top (94 % + white)
+  const mixW = (hex, k) => '#' + hex.match(/[0-9a-f]{2}/gi).map(x => Math.round(parseInt(x, 16) * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('');
+  for (const g of ['#27a254', '#b78520']) for (const [bg, where] of [[g, 'base'], [mixW(g, 0.94), 'top']]) assert.ok(ratio(INK.hit, bg) >= 3, `the white letter on ${g} (${where} ${bg}): ${ratio(INK.hit, bg).toFixed(2)} : 1`);
   assert.match(css, /body\[data-cb\] \.screen\.pw-screen, body\[data-cb\] \.pw-tok \{\s*--pw-hit: var\(--good\);[^}]*--pw-near: var\(--close\);/, 'the colour-blind setting swaps them for the shared tokens');
   assert.match(css, /body\[data-cb\] \.pw-tile\.is-hit \.pw-face::before, body\[data-cb\] \.pw-tile\.is-near \.pw-face::after \{ opacity: 1; \}/, '… and shows the marks (never colour alone there)');
 });

@@ -8,7 +8,8 @@
 //   LOOK    NEVER REVEAL UNBAKED · the look switch (the painting + the tiles' places change, the glass + its marks do not) · THE BACK ROOM
 //   ENDS    the end screens (the result in the panel, SHARE + BACK on the plate) at five sizes · THE DOOR REVEAL's frames
 //   STILLS  THE HARD CHECK: the four screens at 430 × 932 @3x in their stills' states, beside the stills (side-by-side PNGs)
-//   PERF    60 fps on a mid-range phone: 390 × 844 @3x, the CPU slowed 4 x, a Chrome trace over three guesses of real play (touches on the
+//   PERF    60 fps on a mid-range phone: 390 × 844 @3x, the CPU slowed 4 x, a Chrome trace over (LOOK PASS 2) a solve, a back-room guess, a
+//           vault solve + a lockout of real play — THE MOMENTS included (touches on the
 //           keys, the letters, the flips, the keys' marks): p95 frame time, NO LAYOUT, NO IMAGE DECODE while typing + flipping
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -54,7 +55,7 @@ const geo = t => t.p.evaluate(async () => {
   const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
   const safe = getComputedStyle(q('.pw-safe')), safeT = parseFloat(safe.paddingTop) || 0, safeB = parseFloat(safe.paddingBottom) || 0;
   const faces = qa('.pw-key[data-k] .pw-key-face').map(R), cells = qa('.pw-key[data-k]').map(R), letterFaces = qa('.pw-key[data-k]').filter(e => /^[A-Z]$/.test(e.dataset.k)).map(e => R(e.querySelector('.pw-key-face')));
-  const tiles = qa('.pw-tile').map(R);
+  const tiles = qa('.pw-grid.is-cur .pw-tile').map(R);   // (LOOK PASS 2: each door's own board — the current one)
   return {
     vw: innerWidth, vh: innerHeight, safeT, safeB, pic: st.pic, s: f.s, give: f.give,
     // the painted pieces on the screen (from the fit — the picture's own numbers)
@@ -106,8 +107,8 @@ if (!ONLY || ONLY === 'look') {
   ok(await t.p.evaluate(() => [...document.querySelectorAll('.pw-pic.is-on')].every(e => e.classList.contains('is-ready') && /url\(/.test(e.querySelector('.pw-pic-top').style.backgroundImage))), 'NEVER REVEAL UNBAKED: the picture that is on has decoded');
   const read = () => t.p.evaluate(() => ({
     pic: window.__password.state().pic,
-    tileL: getComputedStyle(document.querySelector('.pw-row:nth-child(2) .pw-tile:nth-child(5)')).left,
-    glass: ['.pw-tile.is-hit .pw-face', '.pw-tile.is-near .pw-face', '.pw-tile.is-miss .pw-face', '.pw-key[data-st="hit"] .pw-key-glass'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage + getComputedStyle(document.querySelector(s)).backgroundColor).join('|'),
+    tileL: getComputedStyle(document.querySelector('.pw-grid.is-cur .pw-row:nth-child(2) .pw-tile:nth-child(5)')).left,
+    glass: ['.pw-grid.is-cur .pw-tile.is-hit .pw-face', '.pw-grid.is-cur .pw-tile.is-near .pw-face', '.pw-grid.is-cur .pw-tile.is-miss .pw-face', '.pw-key[data-st="hit"] .pw-key-glass'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage + getComputedStyle(document.querySelector(s)).backgroundColor).join('|'),
   }));
   const night = await read();
   await t.p.evaluate(() => { document.body.dataset.look = 'day'; });
@@ -118,7 +119,7 @@ if (!ONLY || ONLY === 'look') {
   await shot(t, 'look-day');
   await t.p.evaluate(() => { document.body.dataset.look = 'night'; for (let i = 0; i < 5; i++) window.__password.back(); window.__password.type('CRANE'); window.__password.enter(); });
   await until(t, "window.__password.run().door === 1 && window.__password.state().pic === 'back-night' && document.querySelector('.pw-screen').dataset.stage === 'back' && !window.__password.state().reveal", 12000);
-  const back = await t.p.evaluate(() => ({ tag: window.__password.state().tag, rows: getComputedStyle(document.querySelector('.pw-row')).top }));
+  const back = await t.p.evaluate(() => ({ tag: window.__password.state().tag, rows: getComputedStyle(document.querySelector('.pw-grid.is-cur .pw-row')).top }));
   ok(/^THE BACK ROOM · 6 OF 6 LEFT$/.test(back.tag), `THE FRONT DOOR cracked → THE BACK ROOM: its painting comes in (decoded first), the tiles in ITS slots (row 1 at ${back.rows}), the tag "${back.tag}"`);
   await sleep(600); await shot(t, 'look-back');
   ok(!t.errs.length, `no page error (${t.errs.slice(0, 2).join(' · ') || 'none'})`);
@@ -153,7 +154,7 @@ if (!ONLY || ONLY === 'ends') {
   }
   await until(t, "window.__password.state().pic === 'back-night' && !window.__password.state().reveal", 8000);
   await sleep(700);   // (the empty board's slide-in)
-  ok(await t.p.evaluate(() => window.__password.state().tag === 'THE BACK ROOM · 6 OF 6 LEFT' && getComputedStyle(document.querySelector('.pw-grid')).opacity === '1'), 'THE REVEAL ends on THE BACK ROOM: its painting, the empty board in its slots, the tag');
+  ok(await t.p.evaluate(() => window.__password.state().tag === 'THE BACK ROOM · 6 OF 6 LEFT' && getComputedStyle(document.querySelector('.pw-grid.is-cur')).opacity === '1'), 'THE REVEAL ends on THE BACK ROOM: its painting, the empty board in its slots, the tag');
   await t.close();
 }
 
@@ -168,7 +169,7 @@ if (ONLY === 'stills' && OUT) {
   const dir = join(OUT, 'compare'); mkdirSync(dir, { recursive: true });
   for (const name of ['front-night', 'front-day', 'back-night', 'back-day']) {
     const t = await open(430, 932, `&still-state=${name}`, { dpr: 3, safe: true });
-    await until(t, `window.__password.state().pic === '${name}' && !document.querySelector('.pw-pic.is-on ~ .pw-pic.is-ready:not(.is-on)')`, 15000);
+    await until(t, `window.__password.state().pic === '${name}' && !window.__password.state().moment && !document.querySelector('.pw-pic.is-on ~ .pw-pic.is-ready:not(.is-on)')`, 15000);   // (LOOK PASS 2: at REST — the peephole has opened)
     await sleep(900);
     const mine = join(dir, `${name}-shot.png`);
     await t.p.screenshot({ path: mine });
@@ -192,39 +193,61 @@ if (ONLY === 'stills' && OUT) {
 
 // ============================================================================================================== PERF
 if (!ONLY || ONLY === 'perf') {
-  const t = await open(390, 844, '', { dpr: 3, safe: true });
-  if (process.env.PW_CSS) await t.p.addStyleTag({ content: process.env.PW_CSS });   // (a debug hook: hide a part to see what it costs)
-  await sleep(2200);                                        // (the pictures in + THE BACK ROOM's preloaded — the game's own 1.5 s)
-  const K = await keyMids(t);
-  await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await t.p.evaluate(() => { window.__ft = []; let l = 0; (function f(ts) { if (l) window.__ft.push(ts - l); l = ts; requestAnimationFrame(f); })(); });
-  await sleep(500);
-  await t.p.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', ...(process.env.PW_DEBUG ? ['disabled-by-default-devtools.timeline.invalidationTracking'] : [])] });
-  await t.p.evaluate(() => { window.__ft = []; });
-  for (const word of ['TRAIN', 'SLOTH', 'CRATE']) {         // three real guesses (all three marks on the tiles + the keys), none the answer
-    for (const ch of word) { await tapAt(t, ...K[ch]); await sleep(140); }
-    await tapAt(t, ...K.GO); await until(t, `window.__password.run().doors[0].guesses.length === ${['TRAIN', 'SLOTH', 'CRATE'].indexOf(word) + 1} && !window.__password.busy()`, 15000);
-    await sleep(600);
+  // LOOK PASS 2 (the owner): THE MOMENTS included — route A: two guesses, THE FRONT DOOR solved (its edge's light → the reveal into THE BACK
+  // ROOM), a guess there (the vault wheel's clicks), THE BACK ROOM solved (the spin + the light round the panel) up to the end screen's start;
+  // route B: THE FRONT DOOR's sixth miss (the cover slams) up to the end screen's start. Each measured to its `ending` (a console.timeStamp
+  // from the frame the game turns to its end screen — that screen's own entrance is LOOK PASS 1's, not a moment)
+  const routes = [
+    { name: 'A — a solve, a back-room guess, a vault solve', q: '', words: ['TRAIN', 'SLOTH', 'CRANE', 'STORM', 'LIGHT'] },
+    { name: 'B — a front-door lockout', q: '&d1=TRAIN,SLOTH,BLIMP,FUDGE,MOODY', words: ['PIZZA'] },
+  ];
+  const all = []; let layoutsAll = 0, decodesAll = 0;
+  for (const R of routes) {
+    const t = await open(390, 844, R.q, { dpr: 3, safe: true });
+    if (process.env.PW_CSS) await t.p.addStyleTag({ content: process.env.PW_CSS });   // (a debug hook: hide a part to see what it costs)
+    await until(t, '!window.__password.state().moment && !window.__password.busy()', 15000);
+    await sleep(2200);                                        // (the pictures in + THE BACK ROOM's pictures + pieces preloaded — the game's own 1.5 s)
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    // the frames + the end mark: a rAF loop records every frame until the game turns to its end screen, then stamps the trace once
+    await t.p.evaluate(() => { window.__ft = []; window.__fend = false; let l = 0; (function f(ts) { if (window.__fend) return; const s = window.__password && window.__password.state(); if (s && s.ending) { window.__fend = true; console.timeStamp('pw-ending'); return; } if (l) window.__ft.push(ts - l); l = ts; requestAnimationFrame(f); })(); });
+    await sleep(500);
+    await t.p.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', ...(process.env.PW_DEBUG ? ['disabled-by-default-devtools.timeline.invalidationTracking'] : [])] });
+    await t.p.evaluate(() => { window.__ft = []; });
+    for (const word of R.words) {
+      const K = await keyMids(t);
+      const n0 = await t.p.evaluate(() => window.__password.run().doors.reduce((n, d) => n + d.guesses.length, 0));
+      for (const ch of word) { await tapAt(t, ...K[ch]); await sleep(140); }
+      await tapAt(t, ...K.GO);
+      await until(t, `window.__password.run().doors.reduce((n, d) => n + d.guesses.length, 0) === ${n0 + 1} && (window.__password.state().ending || (!window.__password.busy() && !window.__password.state().moment))`, 20000);
+      if (await t.p.evaluate(() => window.__password.state().ending)) break;
+      await sleep(600);
+    }
+    await until(t, 'window.__fend', 15000);
+    const trace = JSON.parse(new TextDecoder().decode(await t.p.tracing.stop())), ft = await t.p.evaluate(() => window.__ft);
+    const ev = trace.traceEvents || trace;
+    const mark = ev.find(e => e.name === 'TimeStamp' && e.args && e.args.data && e.args.data.message === 'pw-ending');
+    const before = e => !mark || e.ts < mark.ts;
+    const count = n => ev.filter(e => e.name === n && before(e)).length;
+    const layouts = count('Layout'), decodes = ev.filter(e => before(e) && /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name) && !(e.name === 'Decode Image' && e.args && e.args.imageType === 'png')).length;
+    if (process.env.PW_DEBUG) {
+      for (const e of ev.filter(e => e.name === 'Layout' && before(e)).slice(0, 6)) console.log('     layout', JSON.stringify(e.args).slice(0, 500));
+      const inv = {}; for (const e of ev.filter(e => e.name === 'LayoutInvalidationTracking' && before(e))) { const k = JSON.stringify(e.args.data && [e.args.data.reason, e.args.data.nodeName]).slice(0, 120); inv[k] = (inv[k] || 0) + 1; }
+      console.log(Object.entries(inv).slice(0, 16).map(([k, n]) => `     inval ${n} × ${k}`).join('\n'));
+      for (const e of ev.filter(e => before(e) && /PaintImage|Decode Image|DrawLazyPixelRef/.test(e.name) && /url|webp/.test(JSON.stringify(e.args))).slice(0, 12)) console.log('     img', e.name, JSON.stringify(e.args).slice(0, 260));
+      const by = {}; for (const e of ev.filter(e => before(e) && /Decode/.test(e.name))) { const k = `${e.name} ${JSON.stringify(e.args).slice(0, 120)}`; by[k] = (by[k] || 0) + 1; } console.log(Object.entries(by).slice(0, 8).map(([k, n]) => `     ${n} × ${k}`).join('\n'));
+    }
+    const sorted = ft.slice().sort((x, y) => x - y), p95 = sorted[Math.floor(sorted.length * 0.95)], slow = ft.filter(v => v > 25).length;
+    console.log(`     perf ${R.name}: ${ft.length} frames · median ${sorted[Math.floor(sorted.length / 2)].toFixed(1)} ms · p95 ${p95.toFixed(1)} ms · over 25 ms: ${slow} · Layout ${layouts} · image decodes ${decodes} · Paint ${count('Paint')}${mark ? '' : ' (NO END MARK)'}`);
+    ok(!!mark, `${R.name}: ran to the end screen's start`);
+    all.push(...ft); layoutsAll += layouts; decodesAll += decodes;
+    await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await t.close();
   }
-  const trace = JSON.parse(new TextDecoder().decode(await t.p.tracing.stop())), ft = await t.p.evaluate(() => window.__ft);
-  const ev = trace.traceEvents || trace, count = n => ev.filter(e => e.name === n).length;
-  const layouts = count('Layout'), decodes = ev.filter(e => /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name) && !(e.name === 'Decode Image' && e.args && e.args.imageType === 'png')).length;
-  if (process.env.PW_DEBUG) {
-    for (const e of ev.filter(e => e.name === 'Layout').slice(0, 6)) console.log('     layout', JSON.stringify(e.args).slice(0, 500));
-    const nm = {}; for (const e of ev.filter(e => /Image|Decode|PixelRef/i.test(e.name))) nm[e.name] = (nm[e.name] || 0) + 1; console.log('     names', JSON.stringify(nm));
-    for (const e of ev.filter(e => /Image/i.test(e.name) && e.args && JSON.stringify(e.args).includes('url')).slice(0, 12)) console.log('     img', e.name, JSON.stringify(e.args).slice(0, 300));
-    const by = {}; for (const e of ev.filter(e => /Decode/.test(e.name))) { const k = `${e.name} ${(e.args && (e.args.imageType || (e.args.data && e.args.data.imageType))) || ''} ${JSON.stringify(e.args).slice(0, 80)}`; by[k] = (by[k] || 0) + 1; }
-    console.log(Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `     ${n} × ${k}`).join('\n'));
-    const inv = {}; for (const e of ev.filter(e => e.name === 'LayoutInvalidationTracking')) { const k = JSON.stringify(e.args.data && [e.args.data.reason, e.args.data.nodeName]).slice(0, 120); inv[k] = (inv[k] || 0) + 1; }
-    console.log(Object.entries(inv).slice(0, 16).map(([k, n]) => `     inval ${n} × ${k}`).join('\n'));
-  }
-  const sorted = ft.slice().sort((x, y) => x - y), p95 = sorted[Math.floor(sorted.length * 0.95)], slow = ft.filter(v => v > 25).length;
-  console.log(`     perf: ${ft.length} frames · median ${sorted[Math.floor(sorted.length / 2)].toFixed(1)} ms · p95 ${p95.toFixed(1)} ms · over 25 ms: ${slow} · Layout ${layouts} · image decodes ${decodes} · Paint ${count('Paint')}`);
-  ok(p95 <= 20 && slow <= Math.max(2, ft.length * 0.01), `60 fps through three guesses at 390 × 844 @3x, CPU slowed 4 x (p95 ${p95.toFixed(1)} ms; ${slow} of ${ft.length} frames over 25 ms)`);
-  ok(layouts === 0, `NO LAYOUT in play (${layouts} Layout events — the letters are painted on the glass, the marks are classes)`);
-  ok(decodes === 0, `NO IMAGE DECODE in play (${decodes})`);
-  await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  await t.close();
+  const sorted = all.slice().sort((x, y) => x - y), p95 = sorted[Math.floor(sorted.length * 0.95)], slow = all.filter(v => v > 25).length;
+  console.log(`     perf ALL: ${all.length} frames · p95 ${p95.toFixed(1)} ms · over 25 ms: ${slow} · Layout ${layoutsAll} · image decodes ${decodesAll}`);
+  ok(p95 <= 20 && slow <= Math.max(2, all.length * 0.01), `60 fps through a solve, a back-room guess, a vault solve + a lockout at 390 × 844 @3x, CPU slowed 4 x (p95 ${p95.toFixed(1)} ms; ${slow} of ${all.length} frames over 25 ms)`);
+  ok(layoutsAll === 0, `NO LAYOUT through the moments (${layoutsAll} Layout events — the pieces placed once, the reveal swaps the two boards, the tag scales)`);
+  ok(decodesAll === 0, `NO IMAGE DECODE through the moments (${decodesAll} — every piece decoded before it can show)`);
 }
 
 await b.close();

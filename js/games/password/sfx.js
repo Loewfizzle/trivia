@@ -1,32 +1,45 @@
-// THE PASSWORD's sounds (PW2 — the dailies chat's Grok set: scripts/build-pw-sfx.py → audio/sfx/password/*.mp3, mono 96 kbps; credits.txt
-// beside them + ☰ → CREDITS). Quiet-leaning — OK in bed. DFIX1: played by THE DAILIES' ONE SOUND ENGINE (js/daily/sfx.js — the console's SFX
-// bus, THE FIRST-TAP CATCH: a key tap's sound asked for just before iOS's audio is running still plays, ≤ 400 ms late; every buffer decoded the
-// moment the audio unlocks). Audio is POLISH: before the unlock, muted, a missing file or a dead graph — nothing plays, nothing throws.
-//   pwSfx(name, { gain }) → bool        pwSfxBytes() → Promise        pwSfxPlayed() → [{ name, at }] (the test hook)
-// THE MAP: tap · back · submit · hit / near / miss (one per flipping tile, as its mark lands) · refuse (the shake) · unlock + open (the door
-// reveal) · win (WELCOME IN) · fail (LOCKED OUT).
+// THE PASSWORD's sounds (LOOK PASS 2 — the owner's ElevenLabs picks, Downloads\grok\password\sounds\PICKS.md: scripts/build-pw-sounds.py →
+// audio/sfx/password/*.mp3 — mono 96 kbps, every take trimmed to its own attack (no silence before a key's tap) and levelled into ONE mix,
+// the gain baked in through a look-ahead limiter: every gain here is 1; sfx-set.js = each take's length, phone level + CLICKS). No ambience
+// (the owner). Played by THE DAILIES' ONE SOUND ENGINE (js/daily/sfx.js — the console's SFX bus, THE FIRST-TAP CATCH: a key tap's sound asked
+// for just before iOS's audio is running still plays, ≤ 400 ms late; every buffer decoded the moment the audio unlocks). Audio is POLISH:
+// before the unlock, muted, a missing file or a dead graph — nothing plays, nothing throws; the game works fully muted.
+//   pwSfx(name) → bool        pwSfxBytes() → Promise        pwSfxPlayed() → [{ name, at }] (the test hook)
+// THE MAP (the owner's): tap (a key — the four takes in turn) · back (DEL) · submit (ENTER) · refuse (not a word — the shake) · flip (each
+// tile as it turns — the four takes in turn) · hit / near (a tile landing green / gold — quiet: five in a row never turn into noise; a ruled-
+// out tile lands silent) · peephole (the cover slides open as THE FRONT DOOR starts) · fail (LOCKED OUT: the cover slams + the deadbolt) ·
+// open (THE FRONT DOOR solved: the light opens down its edge) · wheel (a guess in THE BACK ROOM: the vault wheel's clicks) · vault (THE BACK
+// ROOM solved: the wheel spins, the light round the panel) · win (the sting — night's or day's by the look).
 import { createDailySfx } from '../../daily/sfx.js';
+import { SET } from './sfx-set.js';
 export { CATCH_MS } from '../../daily/sfx.js';
+export { SET as PW_SET };
 
 const DIR = new URL('../../../audio/sfx/password/', import.meta.url);
-// name → [file, gain, min gap ms]
+// name → [file (or its takes, in turn), gain, min gap ms]
 export const PW_SOUNDS = Object.freeze({
-  tap: ['01-key-tap', 0.5, 40],
-  back: ['02-key-delete', 0.5, 40],
-  submit: ['03-guess-submit', 0.45, 150],
-  hit: ['04-tile-hit', 0.42, 0],
-  near: ['05-tile-near', 0.4, 0],
-  miss: ['06-tile-miss', 0.4, 0],
-  refuse: ['07-not-a-word', 0.5, 300],
-  unlock: ['08-door-unlock', 0.55, 800],
-  open: ['09-door-open', 0.5, 800],
-  win: ['10-win-sting', 0.5, 2000],
-  fail: ['11-fail', 0.5, 1500],
+  tap: [['key-1', 'key-2', 'key-3', 'key-4'], 1, 30],
+  back: ['delete', 1, 40],
+  submit: ['enter', 1, 150],
+  refuse: ['invalid', 1, 300],
+  flip: [['flip-1', 'flip-2', 'flip-3', 'flip-4'], 1, 0],
+  hit: ['hit', 1, 0],
+  near: ['near', 1, 0],
+  peephole: ['peephole', 1, 400],
+  fail: ['lockout', 1, 1500],
+  open: ['door-open', 1, 800],
+  wheel: ['vault-wheel', 1, 300],
+  vault: ['vault-open', 1, 1500],
+  'win-night': ['win-night', 1, 2000],
+  'win-day': ['win-day', 1, 2000],
 });
-export const PW_FILES = [...new Set(Object.values(PW_SOUNDS).map(s => s[0]))];
+export const PW_FILES = [...new Set(Object.values(PW_SOUNDS).flatMap(s => (Array.isArray(s[0]) ? s[0] : [s[0]])))];
 
 const S = createDailySfx({ dir: DIR, sounds: PW_SOUNDS });
-export const pwSfx = (name, opts) => S.play(name, opts);
+/** play one (never throws); `win` = the sting of the look on screen */
+export const pwSfx = (name, opts) => S.play(name === 'win' ? (globalThis.document && document.body.dataset.look === 'day' ? 'win-day' : 'win-night') : name, opts);
 /** fetch every file's bytes now (the mount — no AudioContext needed); they decode the moment the audio unlocks */
 export const pwSfxBytes = () => S.bytes();
 export const pwSfxPlayed = () => S.played();
+/** a take's clicks (s — the transients the picture moves on: sfx-set.js) */
+export const clicksOf = file => (SET[file] ? SET[file].clicks : []);

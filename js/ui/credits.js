@@ -114,8 +114,9 @@ export const CREDITS = [
   // SHELL 2.0 B2 — THE GIFT CARDS' ART (art/gifts/src/README.txt): the player art generated with Grok Imagine (xAI) from family photos; the four
   // later cards are the owner's own photos, edited (no outside credit needed)
   { group: 'ART', title: 'The gift cards — player art', by: 'Art generated with Grok Imagine (xAI), from a family photo', licence: 'AI-generated — xAI terms of service', link: 'https://grok.com/imagine' },
-  // THE PASSWORD's sounds (PW2 — audio/sfx/password/credits.txt: the dailies chat's Grok set; every source CC0 / Sonniss — no credit required, listed as a courtesy)
-  { group: 'SOUND EFFECTS', title: 'THE PASSWORD’s sounds', by: '344 Audio, SculpTunes, Soundopolis + others (the Sonniss GDC Game Audio Bundles); bwg2020 + other Freesound contributors (CC0)', licence: 'CC0 · Sonniss GDC Game Audio Bundle licence (no attribution required) — cut, levelled + re-encoded (audio/sfx/password/credits.txt)' },
+  // THE PASSWORD's sounds (LOOK PASS 2, Dec 19 — the owner's ElevenLabs picks, scripts/build-pw-sounds.py; his paid plan: a commercial licence,
+  // no credit needed — credited as a courtesy, as BREACH's + SIDEWAYS' are. The PW2 Grok / Sonniss set is gone with its files)
+  { group: 'SOUND EFFECTS', title: 'THE PASSWORD’s sounds', by: 'Sound effects generated with ElevenLabs', licence: 'Generated on a paid ElevenLabs plan (commercial licence) — trimmed, levelled + re-encoded; credited as a courtesy', link: 'https://elevenlabs.io/sound-effects' },
   // COAST CLEAR's sounds (CC2 — audio/sfx/coastclear/credits.txt: the same Grok set, 12–19; CC0 / Sonniss — no credit required, listed as a courtesy)
   { group: 'SOUND EFFECTS', title: 'COAST CLEAR’s sounds', by: 'L.A. Sounds, Articulated Sounds, Airborne Sound, SoundBits, UberDuo, 3maze, Coll Anderson, BluezoneCorp (the Sonniss GDC Game Audio Bundles); Kenney; Freesound contributors (CC0)', licence: 'CC0 · Sonniss GDC Game Audio Bundle licence (no attribution required) — cut, levelled + re-encoded (audio/sfx/coastclear/credits.txt)' },
   // OVERCLOCK — THE REAL-GLASS CRACK (OC4: assets/overclock/crack.webp + crack-glow.webp, scripts/build-oc-crack.py — a downscaled, recoloured

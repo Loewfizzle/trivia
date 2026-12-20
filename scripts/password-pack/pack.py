@@ -5,6 +5,7 @@
 #   <stage>-<look>-2x.webp    860 x 1864, q 80 (THE LOW TIER — the quality step: a 2x screen / a weak phone / Save-Data)
 #   <stage>-<look>-blur.webp  72 x 156, pre-blurred + darkened (the sides of a wider screen / a desktop: the same picture, scaled to cover)
 # + js/games/password/art.js (GENERATED: the files' bytes + THE MEASUREMENTS below — never edit art.js by hand).
+# + LOOK PASS 2's moments' pieces (moments.py — the peephole's cover, the vault wheel's sprite + plate, cut from the same paintings) + MOMENTS.
 #
 # THE MEASUREMENTS (in the picture's own px, 1290 x 2796; / 3 = pt at 430): measured on each picture (they differ a little) —
 #   the slots: a template match of one painted slot against all 30 (the columns + rows to the pixel, relative), their absolute place from the
@@ -15,6 +16,7 @@
 #   foot = the panel's brass frame, its lowest row (the door below it is what gives on a shorter screen) · plaque = the name plate's top ·
 #   tag = the stills' door tag (top, bottom) · PLATE = the painted keypad plate (the same on all four) · KEYS = the stills' keys on it.
 import sys, os, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageFilter, ImageEnhance, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +43,8 @@ KEYS = {'w': 104, 'rows': [
 def pack():
     os.makedirs(OUT, exist_ok=True)
     files = {}
+    import moments                                         # (LOOK PASS 2: the moments' pieces — cut from the same paintings)
+    MOM = moments.build(SRC, OUT)
     for name in PICS:
         im = Image.open(os.path.join(SRC, name + '.png')).convert('RGB')
         assert im.size == (1290, 2796), (name, im.size)
@@ -66,7 +70,18 @@ def pack():
         s = J(t)
         for k in ('src', 'src2', 'blur'): s = s.replace('"@' + t[k][1:] + '"', "u('" + t[k][1:] + "')")
         lines.append(f"  '{name}': Object.freeze({s}),")
-    lines += ["});", f"export const PLATE = Object.freeze({J(PLATE)});", f"export const KEYS = Object.freeze({J(KEYS)});", "export const FILES = Object.freeze({"]
+    lines += ["});", f"export const PLATE = Object.freeze({J(PLATE)});", f"export const KEYS = Object.freeze({J(KEYS)});"]
+    # THE MOMENTS (LOOK PASS 2 — moments.py): the peephole's cover + knob, the door's edge, the vault wheel's sprite + plate (+ the day's
+    # shadow), the panel's frame — picture px; every file name an address
+    def addr(o):
+        if isinstance(o, dict): return {k: addr(v) for k, v in o.items() if k != 'rest'}
+        if isinstance(o, list): return [addr(v) for v in o]
+        if isinstance(o, str) and o.endswith('.webp'): return '@' + o
+        return o
+    ms = J(addr(MOM))
+    import re
+    ms = re.sub(r'"@([^"]+)"', lambda m: "u('" + m.group(1) + "')", ms)
+    lines += [f"export const MOMENTS = {ms};", "export const FILES = Object.freeze({"]
     lines += [f"  '{f}': {n}," for f, n in files.items()] + ["});", ""]
     with open(ART, 'w', newline='\n', encoding='utf-8') as fh: fh.write('\n'.join(lines))
     for f, n in files.items(): print(f'{f:28s} {n // 1024:5d} KB')

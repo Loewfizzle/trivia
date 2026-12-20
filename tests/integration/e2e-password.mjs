@@ -36,7 +36,7 @@ const openPhone = async (slot, name) => {
   await ready(page);
   return page;
 };
-const ready = page => page.waitForFunction(() => document.body.dataset.ready === '1' && window.__password && window.__password.run() && !window.__password.busy(), { timeout: 30000 });
+const ready = page => page.waitForFunction(() => document.body.dataset.ready === '1' && window.__password && window.__password.run() && !window.__password.busy() && !window.__password.state().moment, { timeout: 30000 });   // (LOOK PASS 2: + THE FRONT DOOR's peephole has opened)
 const S = page => page.evaluate(() => window.__password.state());
 const tap = async (page, k) => { await page.click(`.gk-kb-key[data-k="${k}"]`); await sleep(40); };
 const typeWord = async (page, w) => { for (const ch of w) await tap(page, ch); };
@@ -44,7 +44,7 @@ const enter = page => page.click('.pw-kp .gk-go');   // (LOOK PASS 1: THE BRASS 
 /** DFIX1 — the sounds that actually STARTED on the audio context (js/games/password/sfx.js#pwSfxPlayed — after the console's unlock-on-tap) */
 const played = page => page.evaluate(() => import('/js/games/password/sfx.js').then(m => m.pwSfxPlayed().map(x => x.name)));
 const settle = page => page.waitForFunction(() => window.__password && !window.__password.busy() && !window.__password.state().reveal, { timeout: 20000 });
-const marksOf = (page, row) => page.$$eval(`.pw-row:nth-child(${row + 1}) .pw-tile`, ts => ts.map(t => (t.className.match(/is-(hit|near|miss)/) || [])[1] || '-'));
+const marksOf = (page, row) => page.$$eval(`.pw-grid.is-cur .pw-row:nth-child(${row + 1}) .pw-tile`, ts => ts.map(t => (t.className.match(/is-(hit|near|miss)/) || [])[1] || '-'));
 const doorsOf = page => page.$eval('.pw-tag', t => [t.dataset.d0, t.dataset.d1]);   // (THE LOOK REDO: THE DOOR TAG — each door's state + line in data-d0 / data-d1; its text is PAINTED)
 // THE LOOK FLIP (CC2 Group 0 — the flake: a fixed 450 ms sleep read the colours mid-crossfade on a busy machine): flip, then wait on the REAL state —
 // body[data-look] set, the painting for that look on (THE LOOK REDO — state().pic) and NO CSS transition still running inside
@@ -100,7 +100,7 @@ await H.run(async () => {
   await typeWord(p, MISS); await enter(p); await settle(p);
   ok((await S(p)).guesses.join() === '1,0' && (await marksOf(p, 0)).every(m => m === 'miss'), `a miss judged on the server: ${MISS} → five MISS tiles`);
   const snd1 = await played(p);
-  ok(['tap', 'back', 'refuse', 'submit', 'miss'].every(n => snd1.includes(n)), `THE SOUNDS start on the audio context after the first trusted tap's unlock: ${[...new Set(snd1)].join(' · ')}`);
+  ok(['tap', 'back', 'refuse', 'submit', 'flip'].every(n => snd1.includes(n)) && !snd1.includes('miss'), `THE SOUNDS (LOOK PASS 2 — the owner's picks) start on the audio context after the first trusted tap's unlock; a ruled-out tile lands silent: ${[...new Set(snd1)].join(' · ')}`);
   ok((await p.$$eval('.gk-kb-key[data-st="miss"]', ks => ks.length)) === 5 && (await doorsOf(p))[0] === 'on:5 OF 6 LEFT', 'the five keys dimmed; the door says 5 OF 6 LEFT');
   const pid = await p.evaluate(() => window.__daily.pid);
   const rec1 = await val(`dly/password/${day}/p/${pid}`);
@@ -115,7 +115,7 @@ await H.run(async () => {
   await settled(p);
   // (LOOK PASS 1 — the owner: the SAME marks by day + night, only the scene's light changes: the glass is the same, the brass + the scene's picture change)
   // (THE LOOK REDO: the painting changes with the look — the tiles move into ITS slots; the glass + its marks stay the same)
-  const lookOf = () => p.evaluate(() => ({ glass: ['.pw-tile.is-miss .pw-face', '.pw-tile .pw-face'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage).join('|'), brass: window.__password.state().pic, sign: document.querySelector('.pw-sign').textContent }));
+  const lookOf = () => p.evaluate(() => ({ glass: ['.pw-grid.is-cur .pw-tile.is-miss .pw-face', '.pw-grid.is-cur .pw-tile .pw-face'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage).join('|'), brass: window.__password.state().pic, sign: document.querySelector('.pw-sign').textContent }));
   const night = await lookOf();
   await flipLook(p, 'day');
   const dayLook = await lookOf();
@@ -144,7 +144,7 @@ await H.run(async () => {
   await p.evaluate(() => window.__suspend());
   await p.evaluate(() => window.__resume()); await ready(p);
   const after = await S(p);
-  ok(after.door === 1 && after.guesses.join() === '2,1' && after.typed === '' && (await marksOf(p, 0)).join() === m2.join() && (await p.$$eval('.pw-tile.is-typed', t => t.length)) === 0, 'torn down with letters typed → RESUMED: the same door + guess, the marks back, the unsent letters CLEARED');
+  ok(after.door === 1 && after.guesses.join() === '2,1' && after.typed === '' && (await marksOf(p, 0)).join() === m2.join() && (await p.$$eval('.pw-grid.is-cur .pw-tile.is-typed', t => t.length)) === 0, 'torn down with letters typed → RESUMED: the same door + guess, the marks back, the unsent letters CLEARED');
   await shotAll(p, 'pw-04-door2');
 
   // ---- THE BACK ROOM cracked → the short reveal → THE END SCREEN, the server's score
@@ -160,7 +160,7 @@ await H.run(async () => {
   ok((await val(`dly/password/${day}/r/${pid}`)) === 4, 'the server scored it from ITS record: 4 (2 + 2 guesses)');
   ok((await doorsOf(p)).join('|') === 'open:2 GUESSES|open:2 GUESSES', 'the tag: both doors open (THE BACK ROOM · 2 GUESSES)');
   const snd2 = await played(p);
-  ok(['hit', 'unlock', 'open', 'win'].every(n => snd2.includes(n)), `the crack's sounds: the tiles, the door unlocking + swinging, WELCOME IN (${['hit', 'near', 'unlock', 'open', 'win'].filter(n => snd2.includes(n)).join(' · ')})`);
+  ok(['flip', 'hit', 'open', 'wheel', 'vault'].every(n => snd2.includes(n)) && snd2.some(n => /^win-(night|day)$/.test(n)), `the crack's sounds (LOOK PASS 2): the flips + hits, the door's edge lighting, the vault wheel's clicks + its spin, the look's sting (${[...new Set(snd2)].filter(n => /flip|hit|near|open|wheel|vault|win/.test(n)).join(' · ')})`);
   await shotAll(p, 'pw-05-crack');
   await flipLook(p, 'day');
   ok(!!(await p.$('.pw-endscr.is-in')) && (await endOf(p)).n.trim() === '4GUESSES', 'a look flip ON the end screen: the screen stands');
@@ -216,6 +216,8 @@ await H.run(async () => {
     await pg.setViewport(H.VIEW);
     await pg.goto(guardUrl(`${BASE}/tests/integration/password-preview.html?toggle=0`, 'e2e-password'));
     await pg.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 30000 });
+    await pg.waitForFunction(() => window.__password && !window.__password.state().moment && !window.__password.busy(), { timeout: 8000, polling: 50 });   // (LOOK PASS 2: THE FRONT DOOR's peephole opens first — the keys wait for it)
+    await sleep(450);                                                           // (a timed thing: the peephole's own sound — asked with no gesture — has expired from the catch)
     await pg.evaluate(() => window.__password.type('A'));                      // (no gesture: the key's sound is held)
     await sleep(120);
     await pg.mouse.click(4, 400);                                               // a real tap on the screen → the console's unlock
@@ -229,6 +231,7 @@ await H.run(async () => {
     const pg2 = await browser.newPage();
     await pg2.goto(guardUrl(`${BASE}/tests/integration/password-preview.html?toggle=0`, 'e2e-password'));
     await pg2.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 30000 });
+    await pg2.waitForFunction(() => window.__password && !window.__password.state().moment && !window.__password.busy(), { timeout: 8000, polling: 50 });
     await pg2.evaluate(() => window.__password.type('A'));
     await sleep(700);   // (a timed thing: past the 400 ms catch window)
     ok((await played(pg2)).length === 0, 'with no tap at all, nothing plays (never a sound without a gesture)');

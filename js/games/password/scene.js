@@ -8,7 +8,7 @@
 // NEVER REVEAL UNBAKED: a picture's layer turns on only once it has DECODED (until then the screen's base shows); the layer on stays on until
 // its successor is ready. THE QUALITY STEP: the full 3x picture (`src`) where the composition needs it (430·s·dpr > 900 device px) on a phone
 // that isn't weak; else the 2x one (`src2` — a 2x screen, Save-Data, ≤ 2 GB of memory). The look is the console's (body[data-look]).
-//   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), name(), ready(), destroy() }
+//   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), warm(stage, look), name(), ready(), destroy() }
 import { h } from '../../ui/dom.js';
 import { PICS } from './art.js';
 import { COMP_W, COMP_H, seamOf } from './fit.js';
@@ -90,6 +90,8 @@ export function createScene({ onShown = null } = {}) {
     },
     /** fetch + decode a picture before it is needed (THE BACK ROOM while THE FRONT DOOR is played; the other look) — never shown by this */
     preload(st, lk) { if (!gone && fit) layer(nameOf(st, lk)); },
+    /** LOOK PASS 2: keep a preloaded picture PAINTED under the one on (0.4 % — never seen) so the reveal's crossfade decodes nothing */
+    warm(st, lk) { if (gone || !fit) return; const want = nameOf(st, lk); layer(want); for (const x of layers.values()) x.el.classList.toggle('is-warm', x.name === want); },
     /** the picture on screen now (its name — the view places the tiles + the tag on it) */
     name: () => shown || nameOf(stage, look),
     tier: () => tier,

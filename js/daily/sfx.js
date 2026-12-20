@@ -7,7 +7,8 @@
 //   never lost, never late beyond that; no gesture at all = it simply expires (a sound never plays without a gesture behind it).
 //   DECODE AT UNLOCK: once the audio unlocks every game's buffers decode at once (ONE module-level unlock hook), so a first sound never waits.
 // (THE GARDEN PARTY PASS — HEAR THE HARBOR: the music off is 'playback' too now, so the effects sound with the ring / silent switch on; ALL OFF = none.)
-//   const s = createDailySfx({ dir: URL, sounds: { name: [file, gain, gap ms, offset s?, dur s?] } })
+//   const s = createDailySfx({ dir: URL, sounds: { name: [file, gain, gap ms, offset s?, dur s?] } })   (THE PASSWORD LOOK PASS 2: `file` may be a
+//   LIST — the takes of one sound, played in turn (a key's four taps); the log keeps the sound's name)
 //   s.play(name, { gain, rate, shape }) → bool (GLOW WORDS DAILY B: `rate` = the playback rate — a note pitched up a scale; `shape(g, src, ctx, t0)`
 //   = an envelope on the sound's own gain — the short-out's flicker) · s.bytes() → Promise (fetch every file now — no AudioContext needed) · s.played() → [{ name, at }] (the test hook)
 import { getContext, getSfxBus, isUnlocked, audioUnlocked, onUnlock } from '../audio/engine.js';
@@ -24,7 +25,9 @@ function hookUnlock() {
 
 const RETRY_MS = 8000, retryLater = (map, k, was) => setTimeout(() => { if (map.get(k) === was) map.delete(k); }, RETRY_MS);
 export function createDailySfx({ dir, sounds }) {
-  const files = [...new Set(Object.values(sounds).map(s => s[0]))];
+  const files = [...new Set(Object.values(sounds).flatMap(s => (Array.isArray(s[0]) ? s[0] : [s[0]])))];
+  const turn = {};   // (a sound with several takes: the next one each time)
+  const takeOf = (name, f) => (Array.isArray(f) ? f[(turn[name] = ((turn[name] ?? -1) + 1) % f.length)] : f);
   const bytesOf = new Map();   // file → Promise<ArrayBuffer | null>
   const bufs = new Map();      // file → AudioBuffer | Promise | null (per context)
   let bufCtx = null, held = null, decodeOnUnlock = false;
@@ -48,7 +51,8 @@ export function createDailySfx({ dir, sounds }) {
     return p;
   }
   function start(name, gain, rate = 1, shape = null) {
-    const [file, g0, , offset = 0, dur = 0] = sounds[name];
+    const [f0, g0, , offset = 0, dur = 0] = sounds[name];
+    const file = takeOf(name, f0);
     const ctx = getContext(), bus = getSfxBus();
     const play = b => {
       if (!b || !ctx || !isUnlocked()) return;   // (CITY PART 1 — SILENT WITH MUSIC OFF, THE SWEEP: an effect asks isUnlocked() — THE ONE GATE (engine.js), never the context's state)
@@ -59,7 +63,7 @@ export function createDailySfx({ dir, sounds }) {
       if (shape) { try { shape(g, s, ctx, ctx.currentTime); } catch { /* the sound plays flat */ } }
       s.connect(g); g.connect(bus || ctx.destination);
       if (dur) s.start(0, offset, dur); else s.start(0, offset);
-      log.push({ name, at: Math.round(performance.now()) }); if (log.length > 60) log.shift();
+      log.push({ name, file, at: Math.round(performance.now()) }); if (log.length > 60) log.shift();   // (the take too — THE PASSWORD's clips are mixed from it)
     };
     const b = buffer(file);
     if (b && typeof b.then === 'function') b.then(play); else play(b);

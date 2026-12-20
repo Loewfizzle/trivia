@@ -19,7 +19,8 @@ the FASTER RUN by the server's own stamps, then the earlier finish, then the pid
 | `js/games/password/scene.js` · `art.js` (GENERATED) · `assets/password/` | THE LOOK REDO — THE SCENE: Grok's four paintings (stage × look; the top + bottom layers + the blur), decoded before shown, THE QUALITY STEP · the pictures' manifest + THE MEASUREMENTS (`scripts/password-pack/pack.py`) · 12 WebPs |
 | `js/games/password/keypad.js` · `letters.js` | THE BRASS KEYPAD on the painted plate (THE PASSWORD's own; the kit keyboard's API + hooks; `keyBoxes()` = every key's face + tap cell) · THE LETTERS ON THE GLASS (each tile's letter painted on its own 3x canvas — no layout in play) |
 | `scripts/password-pack/pack.py` | THE LOOK REDO — THE PACK (offline): Grok's PNGs → the WebPs + `art.js`; `overlay <dir>` = the measurement check |
-| `js/games/password/sfx.js` + `audio/sfx/password/` + `scripts/build-pw-sfx.py` | THE SOUNDS (PW2): 11 files, mono 96 kbps (83 KB), on the console's SFX bus; the import from the dailies chat's Grok set |
+| `js/games/password/sfx.js` + `sfx-set.js` (GENERATED) + `audio/sfx/password/` + `scripts/build-pw-sounds.py` | THE SOUNDS (LOOK PASS 2 — the owner's ElevenLabs picks, PICKS.md): 20 takes, mono 96 kbps (248 KB), trimmed to their attack, ONE mix (the gain baked through a look-ahead limiter), on the console's SFX bus (the PW2 Grok set + `build-pw-sfx.py` gone) |
+| `js/games/password/moments.js` · `scripts/password-pack/moments.py` | LOOK PASS 2 — THE MOMENTS: the peephole's cover, the door's edge light, the vault wheel's turn + spin, the light round the panel (the layers + their timing) · the pieces CUT FROM the paintings (run by pack.py → `art.js#MOMENTS`) |
 | `js/games/password/share.js` | THE SHARE CARD (PW2): a 1080 × 1350 canvas in the look on screen + the one line, through the share sheet; the fallbacks |
 | `js/fx/pw-cards.js` + `pw-specs.js` · `assets/vault/pw/` · `scripts/build-pw-cards.mjs` · `art/pw-cards/src/` | THE CARD's motion + its data · the art (1280 × 720 webp) · the build · Grok's master (a copy) |
 | `api/_lib/pw.js` | THE SERVER's cartridge (`core/daily.js#registerDaily`, `judged: true`): the list, the spelling check, `judge` (one guess inside a transaction), `resume`, `verify` from the record; PW2: `flags` (crack / safe from the record → the award engine), `SAFE_GUESSES` 6 |
@@ -89,7 +90,7 @@ No new music files.
 **THE SOUNDS (Group 5 — `sfx.js`, the dailies chat's picks, final):** key tap · delete · submit · tile hit / near / miss (one per flipping tile, as its
 mark lands) · not-a-word (the shake) · door unlock + door open (the reveal) · win sting (WELCOME IN) · fail (a held door). The MAIN file for each
 except 08 door-unlock = the -b (its clunk keeps its level on a phone speaker); 06 tile-miss trimmed −2 dB at import (never boosted). Imported by
-`scripts/build-pw-sfx.py` (mono, 96 kbps, 44.1 kHz, no metadata; the unpicked -b files not imported; the credits entries of the 11 kept beside
+`scripts/build-pw-sfx.py` (PW2 — replaced by LOOK PASS 2's set: "THE MOMENTS + THE SOUNDS" below) (mono, 96 kbps, 44.1 kHz, no metadata; the unpicked -b files not imported; the credits entries of the 11 kept beside
 them + ☰ → CREDITS). Quiet-leaning; the SFX slider + THE ONE MUTE apply (the console's bus); the game works silently.
 **DFIX1 — ONE SOUND ENGINE + THE FIRST-TAP CATCH:** both dailies play through `js/daily/sfx.js` (was COAST CLEAR's; `sfx.js` here is the table): the kit
 keys fire on pointerdown and iOS unlocks on the later touchend, so a sound asked for before the audio runs is held ≤ 400 ms and played the moment the
@@ -205,6 +206,46 @@ boxes, the inks, no layout in play, transform + opacity only, LOOK PASS 1 gone) 
 STILLS — the four screens at 430 × 932 @3x in their stills' states beside the stills: `&still-state=` on the preview, its `&m1=` / `&m2=`
 forcing a door's marks, since the stills' marks are no real answer's · PERF) · `e2e-password.mjs` (the tag's lines + size, the look flip, the end
 in the panel + on the plate).
+
+## THE MOMENTS + THE SOUNDS (LOOK PASS 2 — the owner, Dec 19 2026: docs/games/plan.md "THE PASSWORD — LOOK PASS 2"; the pass: docs/games/passes/password-look-2.md)
+**THE ONE RULE (the owner): the approved stills stay the look — NO new art.** Every moving piece is CUT FROM Grok's own paintings
+(`scripts/password-pack/moments.py`, run by `pack.py` → `assets/password/{peep,knob,wheel}-*.webp` + `art.js#MOMENTS`); everything else is LIGHT
+(additive layers, no file) and SOUND. At rest the screen IS the painting: the pieces are off or the painting's own pixels (a piece "off" is kept
+painted at 0.4 % — under one level of 8-bit colour — so turning it on decodes nothing and lays nothing out).
+- **THE PEEPHOLE** (THE FRONT DOOR's slot — night: rounded, the knob over its middle; day: square, the knob at its left): its COVER = the plate's
+  own brass band (night: the band over the slot; day: the band under it + its mirror image — no seam), shaded as the recess it slides in, shown
+  only through the slot's measured opening (it slides BEHIND the painted frame); the knob = the painting's own (a disc), drawn over it. **As THE
+  FRONT DOOR starts** (a mount on it — the cover is across the slot from the painting's first frame): it slides open sideways (`peepOpen`, 0.26 s on
+  the take's slide; pw-peephole). **LOCKED OUT at THE FRONT DOOR**: it slams shut (0.09 s) as the deadbolt lands (pw-lockout); the end screen
+  keeps it shut (state: `run.doors[0].state === 'failed'`). THE BACK ROOM's lockout = the deadbolt only.
+- **THE DOOR'S EDGE** (THE FRONT DOOR solved): after the won row burns (0.32 s), warm light opens DOWN the seam between the leaf + the jamb
+  (measured: x 1086 night / 1102 day), from the door's top to the plate — a thin bright core (scaleY) + a soft wide glow (pw-door-open: its latch
+  at 0.27 s), ~0.95 s; then LOOK PASS 1's reveal as before (the flood, the board clears, THE BACK ROOM's painting).
+- **THE VAULT WHEEL**: its turn shows the wheel's SPRITE over the PLATE BEHIND IT — both built from the painting (polar coordinates round the
+  wheel's fitted centre: each spoke's band filled ALONG THE CIRCLE from both sides — a straight blend of the edges' light + a mirror clone of
+  their grain; by day the eight handles' band round the ROUND DOOR's own centre, the straight band above + the frame below along their rows,
+  and the handles' painted SHADOWS lifted onto their own layer that turns about a point offset the way the light falls). Night turns the hub +
+  six spokes inside the still ring; day the whole wheel disc + the handles. The turn at 0° composited = the painting (mean |Δ| 0.25 / 0.46 of 255).
+  **Every guess sent in THE BACK ROOM** tries the wheel: four clicks of 6° on the ratchet's ticks (pw-vault-wheel), then it settles back — still
+  locked (so the rest screen is always the painting). **SOLVED**: it spins round once (0.62 s, clockwise) and stops where it began; on the take's
+  clunk the warm light glows out round the panel's frame (pw-vault-open), held until the end screen; the win sting (pw-win-night / pw-win-day —
+  the look's) as the board leaves.
+- **THE SOUNDS** (`sfx.js` — the owner's picks ONLY; `scripts/build-pw-sounds.py`): key (the four takes in turn) · DEL · ENTER · not a word (+ the
+  shake) · each tile's flip (four takes in turn) · green lands = hit, gold = near (quiet; a ruled-out tile lands silent) · the five moments' + the
+  two stings. **NO ambience** (maybe later: pw-amb-bar-1 very quietly in THE BACK ROOM — the owner). Every take trimmed to its own attack (up to
+  0.98 s of silence cut — zero latency on a key) and levelled into ONE mix by its loudest 100 ms through a phone speaker (the set sits where the
+  PW2 set sat: a key −29 dB, a flip −33, a moment −21 … −25), the gain baked through BREACH's look-ahead limiter (every runtime gain 1); decoded
+  at the first-tap unlock (THE DAILIES' engine); THE SOUND BUDGET 260 KB (248). Works fully muted. Credit: ☰ → CREDITS (ElevenLabs — a courtesy).
+- **GREEN + GOLD one step deeper** (the owner): #27a254 / #b78520 (rims #208544 / #966c19 — the same hue + saturation, the value × 0.855 / × 0.79)
+  so the white letter reaches 3 : 1 (the large-text minimum) on the face's lightest top; the GLOW keeps the stills' tone (#2ebe62 / #e8a828).
+- **60 fps, MEASURED** (`password-look.mjs` PERF — 390 × 844 @3x, the CPU slowed 4 ×; route A: two guesses, the solve + the reveal, a back-room
+  guess, the vault solve; route B: the lockout — each up to the end screen's start): p95 16.7 ms, **Layout 0, image decodes 0**. How: **TWO
+  BOARDS** (each door's grid placed in ITS painting's slots once — the reveal swaps them by opacity), the tag's back-room width by a scale (one
+  box), every piece placed once + on its own layer, THE BACK ROOM's painting kept painted at 0.4 % under THE FRONT DOOR's (`scene.js#warm`), every
+  motion a transform / opacity (the Web Animations API). **Input** is locked only while a moment plays (the peephole's ~0.5 s at the door's start;
+  the rest inside a guess). **Reduced motion** = fades only (no slide, no turn). **THE CHECKS:** `tests/password-moments.test.mjs` ·
+  `tests/integration/password-moments.mjs` (each moment night + day: it runs, its sounds start, the rest screen = the painting; `<out dir>` =
+  the real-speed MP4 clips with the sounds mixed in) · `password-look.mjs` STILLS + PERF · `e2e-password.mjs` (the new sound names).
 
 ## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)
 **The rule:** a tie on the score goes to the **FASTER RUN**, then the **earlier finish of the day**, then the pid. **One order everywhere the

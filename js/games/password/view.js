@@ -20,6 +20,7 @@ import { createTag } from './tag.js';
 import { fitOf, tagOf, PLATE_L, PLATE_TOP, TAG_W } from './fit.js';
 import { PICS, PLATE, PX_PT } from './art.js';
 import { pwSfx, pwSfxBytes } from './sfx.js';
+import { createMoments, MO } from './moments.js';
 import { createRun, applyGuess, canGuess, keyStates, scoreOf, doorOf, headline, failLine, fmtTime, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { pwEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
@@ -28,7 +29,7 @@ export const FLIP_STEP_MS = 250;      // the tiles flip one by one, this far apa
 export const FLIP_MS = 500;
 // PW2 — THE DOOR REVEAL's beats (from the last tile's landing): the row's glow → the swing + the flood → the board clears → the next board in
 export const REVEAL = Object.freeze({ glow: 320, swing: 950, clear: 380, slide: 420, floodHold: 520, out: 450, short: 0.7 });
-export const HELD_MS = 1100;          // a held door: the thud, the door dims, then the end screen
+export const HELD_MS = 1100;          // a held door: the deadbolt (+ THE FRONT DOOR's cover slams), then the end screen
 export const LEAVE_MS = 400;          // the board + keyboard animate out before the end screen comes in
 
 export function createView() {
@@ -36,6 +37,10 @@ export function createView() {
   let run = null, typed = '', busy = false, startedAt = 0, doneScore = null, finished = null, revealing = false, ending = false;
   let day = null, offset = 0;   // (DFIX1: the run's OWN day — from its start; the server clock's offset for the countdown)
   let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null, ro = null, fit = null, pic = 'front-night';
+  // LOOK PASS 2 — THE MOMENTS (moments.js) + TWO BOARDS: each door's own grid, placed in ITS painting's slots once (a resize / a look change) —
+  // THE DOOR REVEAL only swaps which one is current (opacity), so the solve never lays the page out again (Layout 0 through every moment)
+  let mo = null, gi = 0, moment = '', peepAsked = false;
+  const lettersOf = [];
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
@@ -47,15 +52,18 @@ export function createView() {
   // anchored up, the BOTTOM GROUP (THE BRASS KEYPAD on the painted plate; the end screen's buttons on it) anchored down; THE DOOR TAG between.
   // The tiles' places are the picture's own (art.js#PICS — each painting's slots differ a little): moved when the picture on screen changes.
   function build() {
-    scene = createScene({ onShown: name => { pic = name; place(); } });
-    letters = createLetters();   // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout)
+    scene = createScene({ onShown: name => { pic = name; if (mo) mo.show(name); place(); } });
+    mo = createMoments();
+    // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout; one painter a board: their tiles differ)
+    lettersOf[0] = createLetters(); lettersOf[1] = createLetters(); letters = lettersOf[0];
     els.sign = h('h1.pw-sign', 'THE PASSWORD');   // (the painted name plate says it; this one is for a screen reader)
     doors = createTag(DOOR_NAMES);
     els.note = h('div.pw-note', { role: 'status', 'aria-live': 'assertive' });
     els.tagbox = h('div.pw-tagbox', doors.el, els.note);
     // a tile = its GLASS FACE (flips; the letter painted on it, the mark is its class) — placed in its painted slot (place())
-    els.grid = h('div.pw-grid', { role: 'grid', 'aria-label': 'your guesses' }, Array.from({ length: GUESSES }, () => h('div.pw-row', { role: 'row' }, Array.from({ length: WORD_LEN }, () => h('div.pw-tile', { role: 'gridcell' }, h('span.pw-face', letters.canvas()))))));
-    els.board = h('div.pw-board', els.grid);
+    els.grids = [0, 1].map(i => h('div.pw-grid', { role: 'grid', 'aria-label': 'your guesses', dataset: { door: String(i) } }, Array.from({ length: GUESSES }, () => h('div.pw-row', { role: 'row' }, Array.from({ length: WORD_LEN }, () => h('div.pw-tile', { role: 'gridcell' }, h('span.pw-face', lettersOf[i].canvas())))))));
+    els.grid = els.grids[0]; els.grid.classList.add('is-cur');
+    els.board = h('div.pw-board', ...els.grids);
     kb = createKeypad({ go: 'ENTER', maxLen: WORD_LEN, onChange: v => { typed = v; paintTyped(); kb.el.classList.toggle('is-ready', v.length === WORD_LEN); }, onGo: () => submit(), onKey: (k, changed) => { if (changed) pwSfx(k === '⌫' ? 'back' : 'tap'); } });
     els.kb = h('div.pw-kb', kb.el);
     els.top = h('div.pw-grp.pw-grp-top', els.board);
@@ -68,18 +76,19 @@ export function createView() {
     els.play = h('div.pw-play', els.top, els.bot);
     els.safe = h('i.pw-safe', { 'aria-hidden': 'true' });
     root.classList.add('pw-screen');
-    root.append(scene.el, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood);
+    root.append(scene.el, mo.el, mo.edge, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood);
     root.addEventListener('pointerdown', onTap);
-    letters.watch(els.grid.firstChild.firstChild);
+    els.grids.forEach((g, i) => lettersOf[i].watch(g.firstChild.firstChild));
+    mo.peep('shut');   // (THE FRONT DOOR starts with its cover across the slot — it slides open once the run is in: peepStart)
     // THE FIT: the screen's size (a ResizeObserver — never a layout read in play) → the composition's place → every piece
     ro = new ResizeObserver(([e]) => layout(e.contentRect.width, e.contentRect.height));
     ro.observe(root);
     // the console's look (body[data-look]) → the scene's picture (a crossfade once decoded); the other look + THE BACK ROOM fetched early
     const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
     scene.set({ look: lookNow() });
-    lookMo = new MutationObserver(() => { if (scene) scene.set({ look: lookNow() }); });
+    lookMo = new MutationObserver(() => { if (scene) scene.set({ look: lookNow() }); if (mo && fit) mo.layout(fit, lookNow()); });
     lookMo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
-    later(() => { if (!scene) return; scene.preload('back', lookNow()); scene.preload('front', lookNow() === 'day' ? 'night' : 'day'); }, 1500);
+    later(() => { if (!scene) return; scene.preload('back', lookNow()); scene.preload('front', lookNow() === 'day' ? 'night' : 'day'); if (stageOf(run) === 'front') scene.warm('back', lookNow()); }, 1500);   // (THE BACK ROOM's painting kept painted under THE FRONT DOOR's: the reveal decodes nothing)
   }
   /** THE FIT (a resize only): the composition's scale + the two groups' places; the insets from a padded probe (the home-screen app's bars) */
   function layout(W, H) {
@@ -93,17 +102,22 @@ export function createView() {
     const plate = { left: `${PLATE_L * s}px`, top: `${PLATE_TOP * s}px`, width: `${PLATE.w * k}px`, height: `${PLATE.h * k}px` };
     Object.assign(els.kb.style, plate); Object.assign(els.endPlate.style, plate);
     scene.layout(fit);
+    if (mo) mo.layout(fit, document.body.dataset.look === 'day' ? 'day' : 'night');
     place();
   }
   /** the picture on screen → the tiles in ITS painted slots, the end screen's result in its panel, THE DOOR TAG in its door */
   function place() {
     if (!fit || !els.grid) return;
-    const p = PICS[pic] || PICS['front-night'], k = fit.s / PX_PT, x0 = p.cols[0];
-    const w = (p.cols[4] + p.w - x0) * k;
-    rows().forEach((row, r) => {
-      Object.assign(row.style, { left: `${x0 * k}px`, top: `${p.rows[r] * k}px`, width: `${w}px`, height: `${p.h * k}px` });
-      tiles(r).forEach((t, c) => Object.assign(t.style, { left: `${(p.cols[c] - x0) * k}px`, width: `${p.w * k}px`, height: `${p.h * k}px` }));
+    const look = (pic.split('-')[1]) || 'night', k = fit.s / PX_PT;
+    // (each board in ITS door's painting of the look on screen — the board not in play is placed too, so the reveal moves nothing)
+    els.grids.forEach((g, i) => {
+      const q = PICS[`${i ? 'back' : 'front'}-${look}`], x0 = q.cols[0], w = (q.cols[4] + q.w - x0) * k;
+      [...g.children].forEach((row, r) => {
+        Object.assign(row.style, { left: `${x0 * k}px`, top: `${q.rows[r] * k}px`, width: `${w}px`, height: `${q.h * k}px` });
+        [...row.children].forEach((t, c) => Object.assign(t.style, { left: `${(q.cols[c] - x0) * k}px`, width: `${q.w * k}px`, height: `${q.h * k}px` }));
+      });
     });
+    const p = PICS[pic] || PICS['front-night'], x0 = p.cols[0], w = (p.cols[4] + p.w - x0) * k;
     const pad = 4 * fit.s;
     Object.assign(els.endPanel.style, { left: `${x0 * k - pad}px`, top: `${p.rows[0] * k - pad}px`, width: `${w + 2 * pad}px`, height: `${(p.rows[5] + p.h - p.rows[0]) * k + 2 * pad}px` });
     placeTag();
@@ -111,11 +125,18 @@ export function createView() {
   /** THE DOOR TAG: its size (the still's, the text never under 13 pt) for the door it names + its place in the painted door */
   function placeTag() {
     if (!fit || !doors) return;
-    const tw = TAG_W[doors.door() ? 'back' : 'front'] * fit.tagK, T = tagOf(fit, pic);
-    Object.assign(els.tagbox.style, { transform: `translate3d(${fit.ox + ((430 * fit.s) - tw) / 2}px, ${T.y}px, 0)`, width: `${tw}px`, height: `${fit.tagH}px` });
-    doors.layout({ w: tw, h: fit.tagH, font: fit.tagFont });
+    // (ONE box — the front door's tag; THE BACK ROOM's, a hair narrower in its still, is that box scaled across: a transform, so the reveal
+    //  never lays the page out — the text 2.5 % narrower, unseen)
+    const tw = TAG_W.front * fit.tagK, sx = doors.door() ? TAG_W.back / TAG_W.front : 1, T = tagOf(fit, pic);
+    els.tagbox.style.transform = `translate3d(${fit.ox + ((430 * fit.s) - tw) / 2}px, ${T.y}px, 0) scale(${sx}, 1)`;
+    if (els.tagbox.style.width !== `${tw}px` || els.tagbox.style.height !== `${fit.tagH}px`) { Object.assign(els.tagbox.style, { width: `${tw}px`, height: `${fit.tagH}px` }); doors.layout({ w: tw, h: fit.tagH, font: fit.tagFont }); }
   }
   const setDoors = r => { const was = doors.door(); doors.set(r); if (doors.door() !== was) placeTag(); };
+  /** the board in play: its door's grid current (the other hidden — both always placed) */
+  function useGrid(i) {
+    gi = i; els.grid = els.grids[i]; letters = lettersOf[i];
+    els.grids.forEach((g, j) => { g.classList.toggle('is-cur', j === i); if (j !== i) g.classList.remove('is-out', 'is-in'); });
+  }
   /** the stage the scene shows: THE BACK ROOM once THE FRONT DOOR is open */
   const stageOf = r => (r && r.doors[0] && r.doors[0].state === 'solved' ? 'back' : 'front');
   const setStage = st => { root.dataset.stage = st; if (scene) scene.set({ stage: st }); };
@@ -132,7 +153,8 @@ export function createView() {
     const di = run.doors.indexOf(d);
     setDoors(run);
     setStage(stageOf(run));
-    els.grid.dataset.door = String(di);
+    useGrid(di);
+    if (mo && !moment) mo.peep(run.doors[0].state === 'failed' ? 'shut' : peepAsked || run.doors[0].state !== 'open' || run.done ? 'open' : 'shut');
     rows().forEach((row, r) => {
       row.className = 'pw-row';
       const g = d.guesses[r], m = d.marks[r];
@@ -182,7 +204,8 @@ export function createView() {
     const ts = tiles(r);
     const land = (t, c) => { t.classList.remove('is-typed'); t.classList.add(`is-${marks[c]}`); letters.paint(cv(t), word[c], marks[c]); };
     if (reducedMotion()) { ts.forEach(land); return wait(120); }
-    ts.forEach((t, c) => { t.style.setProperty('--d', `${c * FLIP_STEP_MS}ms`); t.classList.add('is-flip'); later(() => { land(t, c); pwSfx(marks[c]); }, c * FLIP_STEP_MS + FLIP_MS / 2); });
+    // (the sounds: each tile's flip as it turns — the four takes in turn; a green / gold one's landing as its mark lands; a ruled-out one lands silent)
+    ts.forEach((t, c) => { t.style.setProperty('--d', `${c * FLIP_STEP_MS}ms`); t.classList.add('is-flip'); later(() => pwSfx('flip'), c * FLIP_STEP_MS); later(() => { land(t, c); if (marks[c] === HIT) pwSfx('hit'); else if (marks[c] === NEAR) pwSfx('near'); }, c * FLIP_STEP_MS + FLIP_MS / 2); });
     return new Promise(res => later(() => { ts.forEach(t => t.classList.remove('is-flip')); res(); }, (WORD_LEN - 1) * FLIP_STEP_MS + FLIP_MS));
   }
 
@@ -194,6 +217,8 @@ export function createView() {
     busy = true; kb.lock(true);
     const word = typed;
     pwSfx('submit');
+    // THE BACK ROOM: every guess sent tries the vault wheel — a few clicks round on the ratchet's sound, then it settles back (moments.js)
+    if (doorOf(run) === run.doors[1] && mo) { pwSfx('wheel'); mo.wheelTry(); }
     try {
       // (DY2: the guess's place in the run goes with it — a retry of a lost answer gets the first answer back, never counted twice)
       const resp = await judge.guess(word, run.doors.reduce((n, d) => n + d.guesses.length, 0));
@@ -230,38 +255,71 @@ export function createView() {
    * state. The run is ALREADY advanced (applyGuess) — a suspend here resumes on the right board.
    */
   function reveal(di, next) {
-    const k = next ? 1 : REVEAL.short;
-    if (reducedMotion()) { pwSfx('unlock'); render(); return wait(300); }
-    revealing = true;
-    pwSfx('unlock');
+    if (!next) return vault();
+    if (reducedMotion()) { pwSfx('open'); moment = 'edge'; return (mo ? mo.edgeLight() : wait(300)).then(() => { if (mo) mo.edgeOff(200); moment = ''; render(); }); }
+    revealing = true; moment = 'edge';
     root.classList.add('is-reveal');
+    const D = MO.edge.done;   // (LOOK PASS 2: THE DOOR'S EDGE first — the light opens down the seam on the take's latch — then LOOK PASS 1's beats)
     return new Promise(res => {
       let done = false;
       const finish = () => {
         if (done) return;
-        done = true; revealing = false; skipReveal = null;
+        done = true; revealing = false; skipReveal = null; moment = '';
         root.classList.remove('is-reveal', 'is-flood');
-        els.grid.classList.remove('is-out');
         render();
         if (next) { els.grid.classList.add('is-in'); later(() => els.grid.classList.remove('is-in'), REVEAL.slide + 50); }
         res();
       };
-      skipReveal = finish;
-      // (THE LOOK REDO: the beats + the total of LOOK PASS 1 — the board now clears UNDER the flood, before THE BACK ROOM's painting comes in:
+      skipReveal = () => { if (mo) mo.stop(); finish(); };
+      later(() => { if (done) return; pwSfx('open'); if (mo) mo.edgeLight(); }, REVEAL.glow);                          // the door's edge lights
+      // (THE LOOK REDO: the beats + the total of LOOK PASS 1 — the board clears UNDER the flood, before THE BACK ROOM's painting comes in:
       //  the two paintings' slots differ, so the front door's tiles never stand over the back room's slots)
-      later(() => { if (done) return; setDoors(run); root.classList.add('is-flood'); pwSfx('open'); }, REVEAL.glow * k);   // the tag + the light
-      later(() => { if (done) return; els.grid.classList.add('is-out'); }, (REVEAL.glow + REVEAL.out) * k);             // the board clears under the flood
-      later(() => { if (done) return; root.classList.remove('is-flood'); if (next) setStage('back'); }, (REVEAL.glow + REVEAL.floodHold) * k);   // THE BACK ROOM's painting (a crossfade) as the light fades
-      later(finish, (REVEAL.glow + REVEAL.swing + REVEAL.clear) * k);
+      later(() => { if (done) return; setDoors(run); root.classList.add('is-flood'); if (mo) mo.edgeOff(); }, REVEAL.glow + D);   // the tag + the flood
+      later(() => { if (done) return; els.grid.classList.add('is-out'); }, REVEAL.glow + D + REVEAL.out);                     // the board clears under it
+      later(() => { if (done) return; root.classList.remove('is-flood'); setStage('back'); }, REVEAL.glow + D + REVEAL.floodHold);   // THE BACK ROOM's painting as the light fades
+      later(finish, REVEAL.glow + D + REVEAL.swing + REVEAL.clear);
     });
   }
-  /** a HELD door: no swing — the door dims red (a low thud — sfx), then the end screen */
-  function held() {
+  /** THE BACK ROOM solved (LOOK PASS 2): the vault wheel spins round once, warm light glows out round the panel (the take's clunk), then
+   *  the win sting + the end screen (end()); a tap skips to the end */
+  function vault() {
+    revealing = true; moment = 'vault';
+    return new Promise(res => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; revealing = false; skipReveal = null; moment = ''; setDoors(run); res(); };
+      skipReveal = () => { if (mo) mo.stop(); finish(); };   // (a tap: straight to the end — the light held up until the end screen otherwise)
+      later(() => { if (done) return; pwSfx('vault'); if (mo) mo.wheelSpin(); }, REVEAL.glow * REVEAL.short);
+      later(() => { if (done) return; setDoors(run); if (mo) mo.panelLight(); }, REVEAL.glow * REVEAL.short + MO.spin.light);
+      later(finish, REVEAL.glow * REVEAL.short + MO.spin.sting);
+    });
+  }
+  /** a HELD door: the deadbolt (LOOK PASS 2 — THE FRONT DOOR: its cover slams shut across the slot first), then the end screen */
+  async function held(di) {
+    if (di === 0 && mo) moment = 'slam';   // (before the re-render: the cover is the moment's — it slams from open, never jumps)
     setDoors(run);
     render();
+    if (di === 0 && mo) {
+      later(() => pwSfx('fail'), reducedMotion() ? 0 : MO.slam.sound);
+      await mo.peepSlam();
+      moment = '';
+      return wait(reducedMotion() ? 120 : Math.max(0, HELD_MS - MO.slam.done));
+    }
     pwSfx('fail');
     return wait(reducedMotion() ? 300 : HELD_MS);
   }
+  /** THE FRONT DOOR starts (LOOK PASS 2): once its painting + the cover are on screen, the cover slides open (the keys wait for it) */
+  async function peepStart() {
+    if (peepAsked || !run || run.done || run.doors[0].state !== 'open' || !mo) return;
+    peepAsked = true; moment = 'peep';   // (from now the cover is the moment's — a re-render meanwhile leaves it shut; the keys wait)
+    const was = busy; busy = true; kb.lock(true);
+    for (let i = 0; i < 60 && !gone && !(pic.startsWith('front') && mo.ready(pic)); i++) await wait(50);   // (NEVER REVEAL UNBAKED)
+    if (gone) return;
+    if (pic.startsWith('front') && mo.ready(pic)) { pwSfx('peephole'); await mo.peepOpen(); } else mo.peep('open');
+    if (gone) return;
+    moment = ''; busy = was;
+    if (!ending) { kb.lock(busy || !!canGuess(run)); paintTyped(); }
+  }
+
 
   // ---------------------------------------------------------------- THE END SCREEN (PW2)
   /** the board + keyboard leave (~0.4 s), one clean screen comes in; the server records the score */
@@ -281,13 +339,14 @@ export function createView() {
     // the board + the keys leave, the end screen comes in (the result in the panel, the buttons on the plate)
     els.play.classList.add('is-out');
     setDoors(run);
+    if (crack && !finished) pwSfx('win');   // (LOOK PASS 2: the sting as the board leaves — the vault's light still up)
     await wait(reducedMotion() ? 0 : LEAVE_MS);
     if (gone) return;
     els.play.hidden = true;
     els.end.hidden = false;
     void els.end.offsetWidth;
     els.end.classList.add('is-in');
-    if (crack && !finished) pwSfx('win');
+    if (mo) mo.panelOff();
     fitTitle(title);
     tickClock(next);
     if (finished) return;
@@ -344,6 +403,7 @@ export function createView() {
     typed = ''; kb.clear(); kb.el.classList.remove('is-ready');
     render();
     if (run.done) end();
+    else peepStart();
     return true;
   }
 
@@ -363,8 +423,9 @@ export function createView() {
         run: () => run, typed: () => typed, busy: () => busy, finished: () => finished,
         type: w => { for (const ch of String(w).toUpperCase()) kb.key({ key: ch, preventDefault() {} }); },
         enter: () => submit(), back: () => kb.key({ key: 'Backspace', preventDefault() {} }),
-        state: () => ({ door: run && run.door, done: !!(run && run.done), guesses: run ? run.doors.map(d => d.guesses.length) : [], typed, busy, reveal: revealing, handoff: revealing, end: !els.end.hidden && els.end.classList.contains('is-in'), ending, doors: doors ? [doors.state(0), doors.state(1)] : [], tag: doors ? doors.text() : '', pic, fit: fit && { s: fit.s, ox: fit.ox, topOff: fit.topOff, botOff: fit.botOff, give: fit.give } }),
+        state: () => ({ door: run && run.door, done: !!(run && run.done), guesses: run ? run.doors.map(d => d.guesses.length) : [], typed, busy, reveal: revealing, handoff: revealing, moment, end: !els.end.hidden && els.end.classList.contains('is-in'), ending, doors: doors ? [doors.state(0), doors.state(1)] : [], tag: doors ? doors.text() : '', pic, fit: fit && { s: fit.s, ox: fit.ox, topOff: fit.topOff, botOff: fit.botOff, give: fit.give } }),
         skip: () => { if (skipReveal) skipReveal(); },
+        replayPeep: () => { if (!run || run.done || moment || !mo) return; peepAsked = false; mo.peep('shut'); return peepStart(); },   // (the clips: THE FRONT DOOR's start again)
         resync, share,
       };
     },
@@ -381,10 +442,11 @@ export function createView() {
       if (doors) doors.destroy();
       if (lookMo) lookMo.disconnect();
       if (scene) scene.destroy();
-      if (letters) letters.destroy();
+      for (const L of lettersOf) if (L) L.destroy();
+      if (mo) mo.destroy();
       if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood'); delete root.dataset.stage; root.style.removeProperty('--u'); }
       delete window.__password;
-      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null;
+      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; moment = ''; peepAsked = false; gi = 0;
     },
   };
   return api;
