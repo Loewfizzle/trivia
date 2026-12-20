@@ -2135,3 +2135,25 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   spot = gold glow, ruled out = darker glass with a dim letter (still readable); ENTER + DEL wide keys at the ends of the bottom row. Key size =
   today's keyboard (no smaller tap areas). The whole screen reads as ONE object: the scene → the panel → the keypad.
 - **NO background ambience sound** (Ben's call). The sounds + the door / vault opening come in LOOK PASS 2.
+
+## THE PASSWORD — THE LOOK REDO (Ben, Dec 19) (LOOK PASS 1 REDO — look only: no rules, no scoring, no server change; the pass log: docs/games/passes/password-look-redo.md)
+- **LOOK PASS 1's Blender look is REJECTED and removed** (it buried the scene under full-width UI and looked nothing like the reference).
+  THE PASSWORD's screens = **Ben's four approved stills** (`Downloads\grok\password\redo\approved\still-{front,back}-{night,day}.png`, 1290 × 2796 =
+  a 430 × 932 pt phone at 3×): Grok's painted scene fills the whole screen (THE FRONT DOOR / THE BACK ROOM × NIGHT / DAY — the backgrounds to
+  ship: `Downloads\grok\password\redo\{front,back}-{night,day}.png`, the same pictures with nothing drawn on them; Grok's own art, no credit
+  needed); the game draws ONLY the live pieces into it.
+- **The live pieces, placed exactly as in the stills:** the letters + glass tiles in the painted 6 × 5 slots (green = right spot, gold = wrong
+  spot, dark = ruled out, cream letters while typing; glow + flip as today) · a small engraved-style tag under the panel ("THE FRONT DOOR · 4 OF
+  6 LEFT") replacing LOOK PASS 1's two-lamp door row · the brass keypad drawn ON the painted brass plate (dark glass keys in brass bezels, serif
+  letters, ENTER + DEL wide at the ends of the bottom row; ruled-out keys clearly darker with a dim letter; green / gold lit keys glow) · the
+  menu + music buttons in the top corners.
+- **THE FIT:** at 430 × 932 and 390 × 844 the screen = the still, scaled. A SHORTER visible area (Safari with its bars: 375 × 548 · 390 × 664 ·
+  430 × 746): the scene + panel anchored up, the plate + keypad anchored down, the painted door between them gives; if that is not enough,
+  the whole composition scales down evenly. Never crop the panel, the plate or a key; tiles never under 34 pt, keys never under 40 pt tall.
+  Wider screens / desktop: the composition centred at phone size, the sides = the same picture scaled to cover, blurred + darkened (one layer,
+  no new art); the keypad matches the plate (**Ben's answer to LOOK PASS 1's OPEN question: on a desktop the keys may be smaller than the
+  phone's**).
+- Day / night = the match kit's switch (unchanged). THE FRONT → BACK reveal keeps LOOK PASS 1's timing, now between the two paintings. The end
+  screens stay, sitting in the panel. The door tag ≥ 13 pt, every letter crisp at 3×. No pills. 60 fps MEASURED (390 × 844 @3×, CPU slowed 4×).
+- **The approved stills are the pass / fail test:** a screen that doesn't match its still side by side is not done (a fresh-eyes reviewer
+  answers per screen; "deliberate choice" is not an allowed answer — the still wins).
