@@ -1,4 +1,5 @@
 // THIS WEEK — the tab's words (PURE — js/daily/week-tab.js draws them; tests/weekly.test.mjs)
+import { altPairOf, switchedOn } from '../core/alt-pairs.js';   // (THE PAIRS SWITCH: a pair's line by the day's rule — the one source)
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 /** 'w20261117' → "NOV 17 – 23" · across a month "NOV 30 – DEC 6" (its own calendar days — never the phone's zone) */
 export function weekLabel(wk) {
@@ -25,8 +26,15 @@ export const PAIR_RULE = '*GLOW WORDS* and *COAST CLEAR* share a day (Tue · Thu
 export const PAIR_RULE_SW = '*SIDEWAYS* and *PRISM DROP* share a day (Mon · Wed · Fri and Tue · Thu · Sat · Sun): each one’s board = your *average of your best 3 days* (2 days to be ranked).';
 /** BREACH P4b — THE ALTERNATING PAIR's line (shown only from its go-live: `today`'s `pairs`) */
 export const PAIR_RULE_BR = '*BREACH* and *HIGH RISE* take turns — one of them every day: each one’s board = your *average of your best 3 days* (2 days to be ranked).';
-/** the live pairs' lines (PURE): `today`'s `pairs` ([[id, id], …]); an older server's `pair` alone = THE GLOW WORDS PAIR */
-export const pairRules = t => { const P = t && Array.isArray(t.pairs) ? t.pairs.flat() : t && t.pair ? ['glow'] : []; return [...(P.includes('glow') ? [PAIR_RULE] : []), ...(P.includes('sideways') ? [PAIR_RULE_SW] : []), ...(P.includes('breach') ? [PAIR_RULE_BR] : [])]; };
+/** THE PAIRS SWITCH (the owner, Dec 20): from MON DEC 28 2026 the two weekday pairs take turns too (js/core/alt-pairs.js — the one source): their lines say so */
+export const PAIR_RULE_ALT = '*GLOW WORDS* and *COAST CLEAR* take turns — one of them every day: each one’s board = your *average of your best 3 days* (2 days to be ranked).';
+export const PAIR_RULE_SW_ALT = '*SIDEWAYS* and *PRISM DROP* take turns — one of them every day: each one’s board = your *average of your best 3 days* (2 days to be ranked).';
+/** the live pairs' lines (PURE): `today`'s `pairs` ([[id, id], …]); an older server's `pair` alone = THE GLOW WORDS PAIR. A pair on the shared
+ *  every-other-day rule on `today`'s day (alt-pairs.js#switchedOn — what the server's day set follows) gets its TAKE-TURNS line, never weekdays */
+export const pairRules = t => {
+  const P = t && Array.isArray(t.pairs) ? t.pairs.flat() : t && t.pair ? ['glow'] : [], alt = id => switchedOn(altPairOf(id), t && t.day);
+  return [...(P.includes('glow') ? [alt('glow') ? PAIR_RULE_ALT : PAIR_RULE] : []), ...(P.includes('sideways') ? [alt('sideways') ? PAIR_RULE_SW_ALT : PAIR_RULE_SW] : []), ...(P.includes('breach') ? [PAIR_RULE_BR] : [])];
+};
 export const KEY_LINE = 'If you lose this account, your points, crowns, cards and streak are gone for good.';
 export const SAFE_LINE = 'YOUR ACCOUNT IS SAFE WITH A PASSKEY — KEEP YOUR KEY TOO.';
 export const ordOf = n => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`; };

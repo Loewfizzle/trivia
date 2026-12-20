@@ -57,7 +57,7 @@ import { callBudget } from './_lib/budget.js';
 import { dailySeed, openDailies, pickDay, liveFor, pairLiveOn, livePairs } from './_lib/dailies.js';
 import { roomStarted, midDaily, roomGameProof } from './_lib/daily-room.js';
 import { closeDays, recloseDay, sweepRuns } from './_lib/daily-close.js';
-import { dailyOf, bucketOf, standing, todayView, todaysDailies, dailyRow, BAND_MIN } from '../js/core/daily.js';
+import { dailyOf, bucketOf, standing, todayView, todaysDailies, dailyRow, BAND_MIN, altPairOf, switchedOn } from '../js/core/daily.js';
 import { streakDay, dayNum, dayOf, dayStartAt, countsOn } from '../js/core/streak.js';
 import { dailyStep, countHeldStep } from '../js/core/progress.js';
 import { levelOf, emblemRank } from '../js/core/levels.js';
@@ -558,7 +558,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       for (const g of games) { const b = bestView(db[g], day); if (b.best) best[g] = b; }
       await closing;
       const champ = await weekLib().then(m => m.championPub(now)).catch(() => null);   // (THE CHAMPION LOOK: the record rides on the dock's own call)
-      return { day, dailies, ...(champ ? { champ } : {}), ...(pairLiveOn(day, 'glow') ? { pair: 1 } : {})   /* (THE SIDEWAYS DAILY A: `pair` = THE GLOW WORDS PAIR — an older phone's PAIR_RULE) */, ...((P2 => (P2.length ? { pairs: P2 } : {}))(livePairs(day)))   /* (SIDEWAYS DAILY B: every live pair — week-text.js#pairRules names each one's line) */, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(twOf).length ? { tw: twOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), ...(Object.keys(tieMine).length ? { tie: tieMine } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
+      return { day, dailies, ...(champ ? { champ } : {}), ...(pairLiveOn(day, 'glow') && !switchedOn(altPairOf('glow'), day) ? { pair: 1 } : {})   /* (THE SIDEWAYS DAILY A: `pair` = THE GLOW WORDS PAIR — an older phone's PAIR_RULE, its WEEKDAYS: never sent once the pair takes turns — THE PAIRS SWITCH, Dec 28) */, ...((P2 => (P2.length ? { pairs: P2 } : {}))(livePairs(day)))   /* (SIDEWAYS DAILY B: every live pair — week-text.js#pairRules names each one's line) */, best, ...(Object.keys(triesOut).length ? { tries: triesOut } : {}), mine: mineScores, gated, started, startedDay, stand, place: placeOf, ...(Object.keys(extraMine).length ? { extra: extraMine } : {}), ...(Object.keys(rfOf).length ? { rf: rfOf } : {}), ...(Object.keys(progOf).length ? { prog: progOf } : {}), ...(Object.keys(twOf).length ? { tw: twOf } : {}), ...(Object.keys(checked).length ? { checked } : {}), ...(Object.keys(tieMine).length ? { tie: tieMine } : {}), lessons: ls || {}, friends, table: pids, ...(Object.keys(jt).length ? { jt } : {}), ...(body.share ? { share: shareOf } : {}),
         ...(countsOn(createdAt, day) ? {} : { countsFrom: dayStartAt(dayOf(dayNum(day) + 1)) }) };
     }
     case 'every': {

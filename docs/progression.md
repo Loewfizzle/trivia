@@ -591,6 +591,16 @@ the top mark (99 at most below it), 10 any played day, a better run never fewer 
   alternating; the pair's 3 / 2 week rule from the week of Dec 21; the week help's line (`week-text.js#PAIR_RULE_BR`). For the HIGH RISE chat:
   HIGH RISE is now an every-other-day daily (Tue Dec 22, Thu Dec 24, Sat Dec 26, Mon Dec 28 …).
 
+**THE PAIRS SWITCH** (the owner, Dec 20 — docs/games/plan.md "THE DAILIES — THE PAIRS SWITCH"; the pass: docs/games/passes/password-bigger.md):
+COAST CLEAR / GLOW WORDS and THE DROP / SIDEWAYS join `ALT_PAIRS` from **MON DEC 28 2026** (`PAIRS_SWITCH = 'd20261228'`), GLOW WORDS + SIDEWAYS
+first (Sun Dec 27 plays COAST CLEAR + THE DROP on the old weekdays — no back-to-back). Every day before Dec 28 unchanged (their rows' `days` answer
+there); from it the shared rule decides for the server's day set, `today`'s `pairs`, THE RACE's week days + the week rule (the pair's 3 / 2, which
+the four already had — no scoring change). The week help's lines follow the day's rule from the same module (`week-text.js#pairRules`: "share a
+day (Tue · Thu · Sat …)" through Dec 27, "take turns — one of them every day" from Dec 28); the server stops sending the old `pair` flag (an older
+phone's weekday line) once the GLOW WORDS pair takes turns. The three pairs run in step from Dec 28 (GLOW WORDS · SIDEWAYS · HIGH RISE on the even
+days, COAST CLEAR · THE DROP · BREACH on the odd) — the Dec 26 → Jan 4 table: `tests/alt-pairs.test.mjs`. Note: THE DROP's row ships OFF — the
+switch's no-back-to-back holds with the owner's /admin go-live of THE DROP (without it SIDEWAYS would have played every day before Dec 28).
+
 **BREACH THE DAILY** (docs/breach.md "THE DAILY"): one try, one life, the server judges the run's log by REPLAY (`api/_lib/breach-daily.js` over the
 pure `js/games/breach/daily.js`). Its points = the judged score AS IS — BREACH's ONE row in `daily-points.js`, identity on 10 … 100 on both curves
 (no old curve, no NO-CAP tail: 100 is the whole code); THE TIE-BREAK (`tie` — `tieData`): the run's total answer time, then the finish stamp — THE

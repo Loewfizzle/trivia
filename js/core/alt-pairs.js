@@ -14,9 +14,16 @@ import { turnAt, turnDay } from './week.js';
  *  (tests/alt-pairs.test.mjs). Before P4b it was null (BREACH dormant). */
 export const BREACH_SWITCH = 'd20261221';
 
-/** every alternating pair (the dailies chat adds COAST CLEAR / GLOW WORDS + THE DROP / SIDEWAYS here, from Mon Dec 28 — their `days` stay until then) */
+/** THE PAIRS SWITCH (the owner, Dec 20 — docs/games/plan.md "THE DAILIES — THE PAIRS SWITCH"): COAST CLEAR / GLOW WORDS + THE DROP / SIDEWAYS
+ *  leave their weekday `days` for the every-other-day rule from MON DEC 28 2026 — GLOW WORDS + SIDEWAYS first (COAST CLEAR + THE DROP both play
+ *  Sun Dec 27 on the old weekdays: no back-to-back — tests/alt-pairs.test.mjs). Every day before it unchanged (their rows' `days` answer there). */
+export const PAIRS_SWITCH = 'd20261228';
+
+/** every alternating pair — ONE source for the phone + the server (from its switch day its ONE game a day replaces the old weekdays) */
 export const ALT_PAIRS = Object.freeze([
   Object.freeze({ games: Object.freeze(['breach', 'highrise']), from: BREACH_SWITCH, first: 'breach' }),
+  Object.freeze({ games: Object.freeze(['glow', 'coastclear']), from: PAIRS_SWITCH, first: 'glow' }),
+  Object.freeze({ games: Object.freeze(['sideways', 'drop']), from: PAIRS_SWITCH, first: 'sideways' }),
 ]);
 
 const K = /^d\d{8}$/;
