@@ -91,7 +91,8 @@ PEEP = {
   'front-day':   {'box': (548, 451, 244, 30), 'r': 3, 'band': (486, 501), 'knob': None},
 }
 # the door's edge (the seam between the leaf + the jamb, picture x) — THE LIGHT runs down it from the door's top to the plate
-EDGE = {'front-night': 1086, 'front-day': 1102}
+# (BIGGER TILES — THE REVIEW, rounds 2 + 4: by night the seam's darkest column is x 1104–1106 (the mean of y 60–480); 1086 lay on the iron strap)
+EDGE = {'front-night': 1105, 'front-day': 1102}
 
 def peephole(name, a, out):
     c = PEEP[name]; x, y, w, h = c['box']; b0, b1 = c['band']

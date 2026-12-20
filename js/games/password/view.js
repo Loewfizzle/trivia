@@ -221,12 +221,12 @@ export function createView() {
       const touch = () => {
         if (landed) return; landed = true;
         land(t, c); if (marks[c] === HIT) pwSfx('hit'); else if (marks[c] === NEAR) pwSfx('near');
-        a2 = face.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: H, easing: 'ease-out', fill: 'forwards' });
+        a2 = face.animate([{ transform: 'perspective(260px) rotateX(90deg)' }, { transform: 'perspective(260px) rotateX(0deg)' }], { duration: H, easing: 'ease-out', fill: 'forwards' });
         a1.cancel();
         a2.finished.then(fin, fin);
         later(fin, H + SLACK);
       };
-      const a1 = face.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }], { duration: H, delay: d, easing: 'ease-in', fill: 'both' });
+      const a1 = face.animate([{ transform: 'perspective(260px) rotateX(0deg)' }, { transform: 'perspective(260px) rotateX(90deg)' }], { duration: H, delay: d, easing: 'ease-in', fill: 'both' });
       a1.finished.then(touch, () => {});
       later(touch, d + H + SLACK);
     })));
