@@ -2209,3 +2209,19 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   it only plays its own random / test seeds.
 - **THE FABLE REVIEW:** a review-and-fix pass; the rules, the difficulty (15 layers, the speed steps, the tap clock, the grace), the go-live
   (Mon Dec 21 2026, 4 am) and the approved look are unchanged.
+
+## THE PASSWORD — BIGGER TILES + CLEARER KEYS (Ben, Dec 20) (look only — no rules, no scoring, no server change; the pass log: docs/games/passes/password-bigger.md)
+Players: "the serif fonts are tougher to use and everything was just smaller" (measured at 390 pt: tiles 46 pt front / 44 × 39 pt back vs the
+old look's ~54; keys in an inner strip with 2 pt gaps).
+- **The backgrounds = Grok's redo2 paintings** (`Downloads\grok\password\redo2\` + its `slots.json`): square 162 px slots (≈ 49 pt at 390) on ALL
+  FOUR screens — the same tile size front and back (the reveal never changes the tile size).
+- **Tile + key + door-tag lettering = the site's bold SANS UI font** (no serif in THE PASSWORD's play screen). Tile letters ≈ 60 % of the slot;
+  lit tiles fill their slot (~3 px inset).
+- **The keypad spreads across the WHOLE brass plate:** ~10 px side margins, ~12 px gaps (≈ 4 pt), three rows filling the plate (~30 px top /
+  bottom, ~16 px between rows); ENTER + DEL 1.5 × wide; key letters ≈ 42 % of the key height.
+- **The approved stills** `Downloads\grok\password\redo2\approved\` replace the Dec 19 ones as THE PASSWORD's pass / fail spec.
+
+## THE DAILIES — THE PAIRS SWITCH (Ben, Dec 20)
+- COAST CLEAR / GLOW WORDS and THE DROP / SIDEWAYS move to the shared every-other-day rule (`js/core/alt-pairs.js`) from **MON DEC 28 2026**
+  (d20261228). GLOW WORDS and SIDEWAYS play FIRST on Dec 28 (COAST CLEAR and THE DROP both play Sun Dec 27 under the old weekday schedule — no
+  back-to-back). Every day before Dec 28 unchanged. BREACH / HIGH RISE untouched.
