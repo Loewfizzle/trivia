@@ -110,3 +110,5 @@ slow · sizes · win · nokey · held · unlock · looks · intro at six sizes �
 quality) · /breach-test **33 / 33** · the sound **29 / 29** · smoke **42 / 42** (THE PAGES LOAD — Chromium + WebKit, /breach-lab + /breach-test) ·
 `daily-breach` **11 / 11** + the ten other daily suites (drop 16 · freefall 12 · glow 10 · highrise 19 · jaywalk 9 · module 24 · places 6 · release 13 ·
 sideways 10 · week 9) · rules **136 / 136** · `/api` server **108 / 108**. No red, local or cloud, was carried (the start's `gh run list`: green).
+
+THE CLOUD: GREEN — tests run 50654413618 (the five unit shards + rules + /api + smoke) + deploy-watch 50654413626 on a91b6abb. The live site checked by static GETs only: /, /breach-lab + /breach-test 200; engine.js serves THE SEED SPACES, lab.js THE LATE GO, daily-run.js the superseding ping, css/daily.css the scoped amber iris; alt-pairs.js says BREACH_SWITCH d20261221 = BREACH's row's liveFrom (the go-live unchanged). Every server this pass started was stopped by its process id (the emulators, :5197, :5198 — the owner's :5190 left running).
