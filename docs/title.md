@@ -1110,4 +1110,8 @@ new id = shown once more). Shown from `from` (the server's clock — the first o
 sheet (it waits 2.5 s at a time — SAVE YOUR KEY's `KEYPOP_COVERED`, so the two never stack); seen per phone (`ns:notice` = the last id seen, written
 as it opens — storage that fails = SEEN). The sheet = the kit's WHAT'S NEW (`games/kit/whats-new.js` — THE SHEET + ONE pink GOT IT), its three
 sections equal (`css/kit.css .gk-wn-console`). The text lives in the row ONLY; its claims are checked against the code when it ships
-(`tests/notice.test.mjs` — the switch, RESCORE_DAY / PLACE_FROM, PLACE_BONUS).
+(`tests/notice.test.mjs` — the switch, RESCORE_DAY / PLACE_FROM, PLACE_BONUS). **CITY FIX PASS 1 (the inbox, Dec 20 5:32 pm):** five sections now, in the
+owner's order — BREACH · HIGH RISE GETS A DAILY TWIST (its three names from `highrise/logic.js#twistName`; it says ONE twist, never a fresh one each
+daily: `dayTwist` avoids only the previous CALENDAR day and HIGH RISE's dailies fall every other day — Dec 22 + 24 are both GOLD FLOORS) · HOW THE
+DAILIES SCORE (trimmed) · A NEW LOOK (THE PASSWORD only — no other daily's new look is on main) · COMING SOON; the id `breach-live-1` kept (pushed
+before Monday 4 am); no scroll at 390 × 844 or 390 × 650 (`Downloads\NEON\city-fix-1\notice\`).

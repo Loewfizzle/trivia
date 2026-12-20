@@ -128,3 +128,13 @@ redo (that loader is being replaced), as the brief said.
 
 ## THE CLOUD
 The tagged push ebc9103a: harbor **GREEN, 15 / 15 jobs** (run 50687222661 — `lobbyfix2` included: the Dec 17 red proven fixed in the cloud) · tests GREEN (50687222589) · deploy-watch GREEN (50687222654) — LIVE. One cloud run this pass.
+
+## THE LATE ADD-ON — MONDAY'S NOTICE: TWO MORE LINES (the inbox, Dec 20 5:32 pm — it arrived AFTER this pass's final tests + push)
+Built anyway, named: the inbox rule leaves a late entry for the next pass, but this one had to ship before Mon Dec 21 4 am NY (the notice shows once a
+phone, its id 'breach-live-1' kept) and no other pass pushes before then. `js/ui/notice.js`: five sections in the owner's order — BREACH · HIGH RISE
+GETS A DAILY TWIST ("Every HIGH RISE daily now plays one twist: GOLD FLOORS, WIDE LOAD or NIGHT SHIFT." — the names are the code's; **the text
+fixed:** NOT "a new one each time" — `highrise/logic.js#dayTwist` avoids only the previous CALENDAR day, and under the BREACH alternation HIGH RISE's
+dailies fall every other day: Dec 22 and Dec 24 are both GOLD FLOORS) · HOW THE DAILIES SCORE (trimmed to fit) · A NEW LOOK (THE PASSWORD — live
+since Dec 19–20; COAST CLEAR has no look change on main, NOT claimed) · COMING SOON. No scroll at 390 × 844 / 402 × 874 / 430 × 932 or 390 × 650
+(`Downloads\NEON\city-fix-1\notice\`). `tests/notice.test.mjs` 4 / 4 (+ the order, the twist names, the repeat, the id). Pushed tagged ci — the
+pass's second (and last) cloud run + its second deployment.

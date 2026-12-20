@@ -20,6 +20,20 @@ test('THE ROW: one id, from BREACH\'s go-live line for 7 days; the text\'s claim
   assert.equal(PLACE_FROM, RESCORE_DAY); assert.deepEqual([...PLACE_BONUS], [15, 10, 5]);
 });
 
+// CITY FIX PASS 1 (the inbox, Dec 20 5:32 pm): + HIGH RISE's twist + A NEW LOOK, in the owner's order; the twist line's names are the code's
+test('THE ROW (Dec 20 5:32 pm): five sections in order; HIGH RISE\'s twist names = the code\'s; never "a new one each time" (the daily days repeat)', async () => {
+  const L = await import('../js/games/highrise/logic.js');
+  const order = ['BREACH IS NOW A DAILY', 'HIGH RISE GETS A DAILY TWIST', 'HOW THE DAILIES SCORE', 'A NEW LOOK', 'COMING SOON'].map(t => src.indexOf(`b: '${t}'`));
+  assert.ok(order.every(i => i > 0) && order.every((i, k) => !k || i > order[k - 1]), String(order));
+  assert.match(src, /GOLD FLOORS, WIDE LOAD or NIGHT SHIFT/);
+  assert.deepEqual(['gold', 'wide', 'night'].map(L.twistName), ['GOLD FLOORS', 'WIDE LOAD', 'NIGHT SHIFT']);
+  assert.equal(L.TWIST_DAY, 'd20261221');
+  assert.ok(!/new one each time/i.test(src));
+  assert.equal(L.dayTwist('d20261222'), L.dayTwist('d20261224'), 'why: two HIGH RISE dailies in a row can share a twist');
+  assert.match(src, /id: 'breach-live-1'/, 'the id kept — nobody sees it before Monday 4 am');
+  assert.ok(!/COAST CLEAR/.test(src.split('lines:')[1]), 'no COAST CLEAR look claimed');
+});
+
 test('DUE: never before the go-live line, once after it (a seen id = done), gone after 7 days; a storage that fails = seen', () => {
   const from = turnAt(BREACH_SWITCH), row = { id: 'n1', from, until: from + 7 * 864e5 };
   assert.equal(noticeDue(row, from - 1, null), false, '3:59:59 am: not yet');

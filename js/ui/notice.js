@@ -21,7 +21,12 @@ export const NOTICE = Object.freeze({
   title: 'NEW THIS WEEK',
   lines: Object.freeze([
     [{ b: 'BREACH IS NOW A DAILY' }, ' — It takes turns with HIGH RISE: one of them each day. One life. Crack as much of the code as you can.'],
-    [{ b: 'HOW THE DAILIES SCORE' }, ' — Every daily turns your result into points: the better your run, the more points (a great run can now go past 100). From today the top three on each daily also earn a bonus: +15 for 1st, +10 for 2nd, +5 for 3rd. Your weekly board is the average of your best days.'],
+    // (CITY FIX PASS 1 — the inbox, Dec 20 5:32 pm: + HIGH RISE's twist + A NEW LOOK; the scoring line trimmed so five sections read without
+    //  scrolling. The twist line says ONE of three, never a fresh one every daily: dayTwist avoids only the previous CALENDAR day, and HIGH
+    //  RISE's dailies now fall every other day (Dec 22 + Dec 24 are both GOLD FLOORS). The other new look the owner named is not on main — not claimed)
+    [{ b: 'HIGH RISE GETS A DAILY TWIST' }, ' — Every HIGH RISE daily now plays one twist: GOLD FLOORS, WIDE LOAD or NIGHT SHIFT.'],
+    [{ b: 'HOW THE DAILIES SCORE' }, ' — Your result becomes points, and a great run can now go past 100. From today the top three on each daily earn a bonus: +15 for 1st, +10 for 2nd, +5 for 3rd. Your weekly board is the average of your best days.'],
+    [{ b: 'A NEW LOOK' }, ' — THE PASSWORD has a whole new look. Take a look.'],
     [{ b: 'COMING SOON' }, ' — New games are on the way. Stay tuned.'],
   ]),
 });
