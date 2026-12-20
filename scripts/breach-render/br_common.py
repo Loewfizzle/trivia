@@ -51,14 +51,16 @@ STATES = ['off'] + ['lit%d' % i for i in range(6)] + ['empty']
 # P3b — THE ROOM WAKES UP: the light layers the room's stages are made of (rendered from the SAME scene, same camera + seed):
 #   signs   the etched signs lit (cut into seven layers by br_pack: the six side signs + the band under the monitor)
 #   cables  the black cables' glow (cut into four: top · bottom · the two sides)
-#   eye1…5  THE CARVED EYE OPENS: the stone lids part (EYE_OPEN: how far) on a wet eye looking DOWN at the player, its iris catching light
+#   eye1…5  THE CARVED EYE OPENS: the stone lids part (EYE_OPEN: how far) on a wet eye looking STRAIGHT at the player (P4a), a dark slit pupil
 ROOM = ['signs', 'cables'] + ['eye%d' % i for i in range(1, 6)]
 EYE_OPEN = [0.10, 0.30, 0.55, 0.80, 1.00]
 EYE_F = 1.10                # the wall carving's scale (br_maps.wall)
 EYE_X, EYE_Y, EYE_W, EYE_H = 0.0, 9.35 * EYE_F, 1.75 * EYE_F, 0.95 * EYE_F     # the carved eye: its centre + half size (br_maps.wall draws it with these)
 EYE_UP = 0.55               # the upper lid lifts only this far (hooded: the frame's top edge is just above it)
-EYE_LOOK = -0.36            # the iris sits this far under the eye's middle: it looks DOWN, at the player
+EYE_LOOK = -0.16            # P4a (the owner: "looking STRAIGHT AT THE PLAYER"): the iris centred in the lid opening (its middle is 0.235 under EYE_Y; the eye stands 0.3 deeper than the lids: +0.075 for the camera) — P3b's -0.36 looked DOWN
 EYE_IRIS = 0.62             # the iris's radius
+EYE_PUPIL = (0.14, 0.52)    # P4a — THE PUPIL: the slit's half width + half height (a crisp black slit ~7 pt wide at 390 pt, full open)
+EYE_COLLAR = 0.22           # P4a — the iris's light right at the slit's edge (x its own), rising to full ~1.2 slit-widths out: the glow sits ROUND the iris, never on the pupil
 # the etched signs (br_maps.etch draws them here): name -> (side, y) on the strips beside the monitor; the band under it is one piece
 SIGNS = [('triangle', -1, 6.17), ('ring', 1, 6.22), ('sun', -1, 4.75), ('hourglass', 1, 4.78), ('chevrons', -1, 3.31), ('eye', 1, 3.32)]
 BAND_Y = 0.44

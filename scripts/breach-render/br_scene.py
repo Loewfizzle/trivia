@@ -274,7 +274,7 @@ def wall():
 wall()
 def eyeball():
     """P3b — what the lids part on: a wet dark eye behind the wall, its IRIS an amber fire (bright fibres round a black slit, a darker rim)
-       looking DOWN at the player — glossy: it catches the room's light"""
+       P4a: looking STRAIGHT at the player, the slit crisp + black, the iris dimmer round it — glossy: it catches the room's light"""
     R = 2.4; cx, cy = C.EYE_X, C.EYE_Y + C.EYE_LOOK; me = D.meshes.new('eye'); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=64, radius=R)
     for f in bm.faces: f.smooth = True
     bm.to_mesh(me); o = link(D.objects.new('eye', me)); o.location = (cx, cy, -3.6 - .30 - R)
@@ -285,17 +285,19 @@ def eyeball():
     nz = N(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 7.0; nz.inputs['Detail'].default_value = 3; L(cv_.outputs[0], nz.inputs['Vector'])
     fib = ramp(nt, nz.outputs[0], .34, .72)
     RI = C.EYE_IRIS; iris = ramp(nt, r, RI - .05, RI, (1, 1, 1, 1), (0, 0, 0, 1))
-    pe = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'POWER', M(nt, 'DIVIDE', dx, .125), 2), M(nt, 'POWER', M(nt, 'DIVIDE', dy, .46), 2)))
-    pup = ramp(nt, pe, .86, 1.0)                                                                  # 0 in the slit
+    pe = M(nt, 'SQRT', M(nt, 'ADD', M(nt, 'POWER', M(nt, 'DIVIDE', dx, C.EYE_PUPIL[0]), 2), M(nt, 'POWER', M(nt, 'DIVIDE', dy, C.EYE_PUPIL[1]), 2)))
+    pup = ramp(nt, pe, .95, 1.0)                                                                  # 0 in the slit (P4a: a CRISP edge — P3b's soft .86 ramp let the glow in)
+    collar = ramp(nt, pe, 1.0, 2.2, (C.EYE_COLLAR,) * 3 + (1,), (1, 1, 1, 1))                     # P4a — dimmer right round the slit: the pupil stays the darkest thing in the eye
     rim = ramp(nt, r, RI * .72, RI, (1, 1, 1, 1), (.30, .30, .30, 1))                                # the iris's darker rim
     col = mix(nt, ramp(nt, r, .12, RI * .95), (1.0, .50, .05, 1), (.95, .16, .012, 1))
     L(col, b.inputs['Emission Color'])
-    L(M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', iris, pup), rim), M(nt, 'MULTIPLY_ADD', fib, EYE_E * .85, EYE_E * .30)), b.inputs['Emission Strength'])
-    b.inputs['Base Color'].default_value = (.012, .016, .012, 1); b.inputs['Roughness'].default_value = .06; b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = .11      # (a soft catch-light: the key lamp is a square)
+    L(M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', M(nt, 'MULTIPLY', iris, pup), collar), rim), M(nt, 'MULTIPLY_ADD', fib, EYE_E * .85, EYE_E * .30)), b.inputs['Emission Strength'])
+    b.inputs['Base Color'].default_value = (.002, .002, .002, 1); b.inputs['Roughness'].default_value = .06; b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = .11      # (a soft catch-light: the key lamp is a square · P4a: the eye's own surface near-black — without the amber lamp on it the green tube lamp tinted it)
     me.materials.append(m)
     # its light on the lids + the stone round it (the wall alone takes it)
     l = D.lights.new('eyel', 'POINT'); l.color = (1.0, .42, .06); l.energy = 520 * EYE_T; l.shadow_soft_size = .5; lo = link(D.objects.new('eyel', l)); lo.location = (cx, cy - .1, -3.05); lo.visible_camera = False
-    cc = D.collections.new('eyel'); cc.objects.link(D.objects['wall']); cc.objects.link(o); lo.light_linking.receiver_collection = cc
+    # (P4a: the WALL alone — P3b let the eye take it too, and its glossy coat mirrored the lamp as a white orb over the pupil)
+    cc = D.collections.new('eyel'); cc.objects.link(D.objects['wall']); lo.light_linking.receiver_collection = cc
 EYE_E = float(OPT.get('eyee', 3.0))
 if EYE_T > 0: eyeball()
 

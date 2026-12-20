@@ -135,7 +135,13 @@ node scripts/build-file-hashes.mjs                          # (from the repo's r
     sign) · `cables` (a thin VEIN of the same green along the side of each black cable that faces us, in lengths that fade in and out —
     a whole glowing cable read as a neon noodle) · `eye1…5` (THE CARVED EYE OPENS in the wall itself: the lower lid drops, the upper
     lifts `EYE_UP` 55 % — hooded: the frame's top is just above — on a wet dark eye whose amber iris + black slit look DOWN at the
-    player (`EYE_LOOK`); the key lamp is a disc now, mirrored in it as a round catch-light).
+    player (`EYE_LOOK`); the key lamp is a disc now, mirrored in it as a round catch-light). **P4a — THE PUPIL** (the owner, Dec 19: the iris
+    read as a glowing orb): the five eye frames re-rendered (same camera + seed; nothing else moved — every other frame byte-identical):
+    the iris CENTRED in the lid opening (`EYE_LOOK` −0.16: looking STRAIGHT at the player) · a crisp black slit (`EYE_PUPIL` 0.14 × 0.52,
+    its edge a 5 % ramp) — 7.7 pt wide at 390 pt full screen, 6.3 pt in Safari with its bars · the iris dimmer right round it
+    (`EYE_COLLAR` 0.22, full ~1.2 slit-widths out: the glow sits ROUND the iris, never on the pupil) · the eye's amber lamp lights the
+    WALL only (it lit the eye too, and its glossy coat mirrored the lamp as the white orb over the pupil) · the eyeball's own surface
+    near-black (without that lamp the green tube lamp tinted it) — the small hard glint of the key lamp stays.
   - **THE LIGHT LAYERS** (`br_pack.py#light`): a sign / cable layer holds only what its light ADDS — each pixel's colour with the LEAST
     alpha that gives the lit frame back over the dark one (over a lit key's spill it adds its light and paints nothing dark back). The
     cables' two SIDES ship at half size (they stand in the dark at the picture's edge); the eye's five frames are whole pictures of ONE
@@ -296,7 +302,7 @@ again off the locked screen.
 | 3–6 | THE ETCHED SIGNS LIGHT + THE CABLES PULSE | the top pair beside the monitor at 3, the middle pair at 4, the bottom pair at 5, the band under the monitor at 6 (ALL lit long before the end: they never count down the code's length); a thin vein of green light breathes along the cables |
 | 7–9 | SPARKS + DRIFTING DUST | a burst of sparks off a cable plug between rounds (sparks.wav), pale motes drifting through the light, a little dust shaken loose |
 | 10–12 | THE LIGHTS FAIL + THE SCREEN GLITCHES | a brown-out that STAYS (the room 42 % darker); between rounds it flickers hard, the tube's picture jumps and a bright tear rolls down it; two spark bursts |
-| 13–15 | THE CARVED EYE OPENS | once, as LAYER 13 comes (eye-opens): the stone lids part on an amber eye that looks down at the player, and stays open |
+| 13–15 | THE CARVED EYE OPENS | once, as LAYER 13 comes (eye-opens): the stone lids part on an amber eye with a black slit that looks STRAIGHT at the player (P4a), and stays open |
 
 - **FAIR — the big moves only BETWEEN rounds:** `room.enter(layer)` is called when a round's LINE begins (the engine's own phase change
   — never a frame's): a sign coming on, the cables' surge ("light shoots up the cables"), the sparks, the flicker, the glitch, the eye's
