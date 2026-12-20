@@ -6,7 +6,7 @@
 // the song does / you top out. The results carry what PD-5's cards need: KOs (ko), perfect clears (pc), the danger-zone flag (dz — BATTLE:
 // your stack reached the top 5 rows) + SURVIVAL's time survived (t, ms).
 import {
-  cleanSettings, aliveOf, applyKo, callBonus, songsUsed, OFFLINE_OUT_MS, END_MS, DANGER_ZONE_ROWS, dayKey, creditedBy, isSoloGame,
+  cleanSettings, aliveOf, applyKo, callBonus, songsUsed, OFFLINE_OUT_MS, END_MS, CLOSE_MS, DANGER_ZONE_ROWS, dayKey, creditedBy, isSoloGame,
 } from './logic.js';
 
 /**
@@ -73,6 +73,15 @@ export function nextStep(game, ctx) {
         if (now < game.endAt) return null;
         return { phase: 'end', phaseStartAt: now, phaseEndsAt: now + END_MS };
       }
+      // CITY FIX PASS 1 — THE WINNER'S LAST SAVE (/admin Dec 18: "RULES REFUSED update rooms/*/prism/*/* {p, sc, ln, lv}" at the END): the end
+      // flipped to 'end' the moment the last opponent went out, while the winner's board still ran — its last save (the rules allow none in a
+      // battle's / SURVIVAL's 'end') was refused and its final numbers never reached the results. Now one living board left = THE CLOSE: the
+      // phase stays 'play' for CLOSE_MS (closeAt; cs = its start, cw = the winner), every phone starts its end show, the winner's board freezes
+      // + writes its final numbers (view.js#showEnd's own save — writable in 'play'), then 'end' — its 'final' still END_MS after the close began
+      if (game.closeAt) {
+        if (now < game.closeAt) return null;
+        return { phase: 'end', phaseStartAt: now, phaseEndsAt: Math.max(now + 500, (Number(game.cs) || now) + END_MS), winner: game.cw || null };
+      }
       // battle + SURVIVAL: who is out (topped out, or gone too long)
       const surv = game.settings.mode === 'survival';
       const out = { ...(game.out || {}) };
@@ -119,7 +128,8 @@ export function nextStep(game, ctx) {
       patch.ko = ko;
       if (alive.length === 2 && (game.n0 || 0) >= 3 && !game.duelAt) patch.duelAt = now;
       // the end: one left (a solo match: none — you play until you top out)
-      if (alive.length <= ((game.n0 || 0) >= 2 ? 1 : 0)) {
+      if (alive.length === 1 && (game.n0 || 0) >= 2 && !lastOut) { patch.closeAt = now + CLOSE_MS; patch.cs = now; patch.cw = alive[0]; }   // (THE CLOSE: the winner's board still runs)
+      else if (alive.length <= ((game.n0 || 0) >= 2 ? 1 : 0)) {
         patch.phase = 'end';
         patch.phaseStartAt = now;
         patch.phaseEndsAt = now + END_MS;
@@ -145,7 +155,7 @@ export function nextStep(game, ctx) {
         if (mode === 'battle' && (Number(sv.pk) || 0) >= DANGER_ZONE_ROWS) r.dz = 1;
         if (mode === 'survival') {
           const o = game.out && game.out[uid];
-          r.t = Math.max(0, (o ? o.at : game.phaseStartAt) - game.playStartAt);   // (THE DROP B add-on: playStartAt shifted by every solo pause — time PLAYED)
+          r.t = Math.max(0, (o ? o.at : (Number(game.cs) || game.phaseStartAt)) - game.playStartAt);   // (CITY FIX PASS 1: the survivor's time ends at THE CLOSE — its board froze there)   // (THE DROP B add-on: playStartAt shifted by every solo pause — time PLAYED)
           r.sd = Math.max(0, Math.min(100_000, Number(b.sv && b.sv.sd) || 0));      // (the rising rows the engine really took — match-report.js checks t against them)
         }
       }

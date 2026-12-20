@@ -210,6 +210,7 @@ function runBattle(g, n, { koEvery = 9_000, swapAt = null } = {}) {
     const p = nextStep(g, ctx);
     if (p) g = apply(g, p);
   }
+  if (g.phase === 'play' && g.closeAt) g = apply(g, nextStep(g, { now: g.closeAt, online: online(n), live: { boards } }));   // (CITY FIX PASS 1 — THE CLOSE)
   assert.equal(g.phase, 'end');
   const f = nextStep(g, { now: g.phaseEndsAt, online: online(n), live: { boards } });
   room = f.$room;

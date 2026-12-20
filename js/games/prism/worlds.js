@@ -299,10 +299,22 @@ const hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 export function createWorlds(canvas) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const programs = {};
+  // CITY FIX PASS 1 — THE LOST CONTEXT (/admin Dec 19, an iPhone mid-match: "Attempted to assign to readonly property" at the restore — `buf` was a
+  // const, so the triangle was never rebuilt — and "shaderSource … must be an instance of WebGLShader": a world asked for WHILE LOST compiled
+  // against a dead context). Now: nothing compiles while lost (compile() → null, every create null-checked); a world asked for meanwhile is
+  // compiled at the first frame after the restore; the restore rebuilds the triangle's buffer + its attribute, drops every old program and draws
+  // the current world again (cur / prev recompile on that frame). A shader that really fails to compile is remembered — never retried each frame
+  let buf = null;
+  const tri = () => {
+    buf = gl.createBuffer();
+    if (!buf) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  };
+  tri();
+  const programs = {}, broken = new Set();
   let tier = TOP_TIER;
   let cur = null;   // { id, variant, prog }
   let prev = null;  // fading out
@@ -312,27 +324,39 @@ export function createWorlds(canvas) {
   const u = { beat: 0, energy: 0.5, bloom: 0, hue: 0, danger: 0, glitch: 0, duel: 0, wave: [0, 0, 0], calm: 0, board: [0, 0, 0, 0] };
   let w = 0, hgt = 0;
   let lost = false;
+  const deadNow = () => lost || (typeof gl.isContextLost === 'function' && gl.isContextLost());
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; for (const k of Object.keys(programs)) delete programs[k]; gl.bindBuffer(gl.ARRAY_BUFFER, buf = gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    for (const k of Object.keys(programs)) delete programs[k];   // (the old context's objects are gone with it — never deleted, never reused)
+    broken.clear();
+    tri();
+    if (cur) cur.prog = null;
+    if (prev) prev.prog = null;
+    w = 0;   // (the next frame sizes the canvas again + compiles the current world)
+  });
 
   function compile(id) {
     if (programs[id]) return programs[id];
+    if (deadNow() || broken.has(id)) return null;   // (THE LOST CONTEXT: never against a dead context — compiled after the restore)
     const sh = (type, src) => {
       const s = gl.createShader(type);
+      if (!s) return null;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('world shader', id, gl.getShaderInfoLog(s)); return null; }
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { if (!deadNow()) { broken.add(id); console.warn('world shader', id, gl.getShaderInfoLog(s)); } return null; }
       return s;
     };
     const vs = sh(gl.VERTEX_SHADER, VERT);
     const fs = sh(gl.FRAGMENT_SHADER, HEAD + FWIDTH + BODY[id] + TAIL);
     if (!vs || !fs) return null;
     const p = gl.createProgram();
+    if (!p) return null;
     gl.attachShader(p, vs);
     gl.attachShader(p, fs);
     gl.bindAttribLocation(p, 0, 'a');
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('world link', gl.getProgramInfoLog(p)); return null; }
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { if (!deadNow()) { broken.add(id); console.warn('world link', gl.getProgramInfoLog(p)); } return null; }
     const loc = {};
     for (const n of ['uRes', 'uTime', 'uBeat', 'uEnergy', 'uBloom', 'uHue', 'uDanger', 'uGlitch', 'uDuel', 'uAlpha', 'uV', 'uQ', 'uWave', 'uC0', 'uC1', 'uC2', 'uC3', 'uC4', 'uCalm', 'uBoard']) loc[n] = gl.getUniformLocation(p, n);
     programs[id] = { p, loc };
@@ -354,6 +378,7 @@ export function createWorlds(canvas) {
   }
 
   function draw(world, alpha, time) {
+    if (!world.prog) world.prog = compile(world.id);   // (THE LOST CONTEXT: a world asked for while lost / after a restore compiles here)
     const pr = world.prog;
     if (!pr) return;
     gl.useProgram(pr.p);
@@ -375,6 +400,7 @@ export function createWorlds(canvas) {
     gl.uniform4f(L.uBoard, u.board[0], u.board[1], u.board[2], u.board[3]);
     gl.uniform3f(L.uWave, u.wave[0], u.wave[1], u.wave[2]);
     v.c.forEach((c, i) => gl.uniform3fv(L[`uC${i}`], hex3(c)));
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -394,7 +420,8 @@ export function createWorlds(canvas) {
     get tier() { return tier; },
     current: () => cur && { id: cur.id, variant: cur.variant, mixing: mixT < 1 },
     render(time) {
-      if (lost || !cur) return;
+      if (deadNow() || !cur) return;
+      if (!buf) tri();
       resize();
       gl.viewport(0, 0, w, hgt);
       if (prev && mixT < 1) {
@@ -412,9 +439,11 @@ export function createWorlds(canvas) {
         draw(cur, 1, time);
       }
     },
+    /** TESTS (CITY FIX PASS 1): lost now · the programs compiled · the current world has its program */
+    glState: () => ({ lost: deadNow(), programs: Object.keys(programs), drawable: !!(cur && cur.prog), buf: !!buf }),
     destroy() {
       ro.disconnect();
-      for (const k of Object.keys(programs)) gl.deleteProgram(programs[k].p);
+      if (!deadNow()) for (const k of Object.keys(programs)) gl.deleteProgram(programs[k].p);
       const ext = gl.getExtension('WEBGL_lose_context');
       if (ext) ext.loseContext();
     },

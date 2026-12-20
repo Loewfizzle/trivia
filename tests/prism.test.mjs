@@ -262,6 +262,10 @@ test('director: a self top-out gives no KO credit; a 2-player match has no duel 
   g = apply(g, p);
   assert.equal(g.out.u0.by, null);
   assert.equal(g.duelAt, undefined);
+  // (CITY FIX PASS 1 — THE CLOSE: u1's board still runs — 'play' for CLOSE_MS more, the winner named, then 'end')
+  assert.equal(g.phase, 'play'); assert.equal(g.cw, 'u1'); assert.equal(g.closeAt, 12_000 + L.CLOSE_MS);
+  g = apply(g, nextStep(g, { now: g.closeAt, online: online(2), live: { boards: { u0: { st: 'out', by: 'u0', at: 11_000 } } } }));
+  assert.equal(g.phase, 'end');
   assert.equal(g.winner, 'u1');
 });
 
@@ -287,6 +291,8 @@ test('PFIX-A (finding 2 + E): AWAY — an ONLINE player whose board is silent �
   assert.equal(p['out/u1'].away, true, 'the KO card says AWAY');
   assert.equal(p.ko.u0 || 0, 0);
   g = apply(g, p);
+  assert.equal(g.cw, 'u0', 'the hidden phone never wins (THE CLOSE names the winner)');
+  g = apply(g, nextStep(g, { now: g.closeAt, online: online(2), live: { boards } }));
   assert.equal(g.phase, 'end');
   assert.equal(g.winner, 'u0', 'the hidden phone never wins');
   // a board that was never written counts from GO; the first 30 s of play nobody is out
@@ -798,4 +804,34 @@ test('PFIX-3 — S12 (FABLE REVIEW 2): ONE CLEAR = ONE ATTACK whoever the target
   const send = v.slice(v.indexOf('function sendAttack(n, i) {'), v.indexOf('function watchAttacks()'));
   const iAsk = send.indexOf('if (liveReady() && attackSent(st.live && st.live.queues, me(), i)) return;'), iPick = send.indexOf('pickTarget(true);');
   assert.ok(iAsk > 0 && iAsk < iPick, 'asked BEFORE the target is picked (and before the callout)');
+});
+
+// CITY FIX PASS 1 — THE WINNER'S LAST SAVE (/admin Dec 18 3:59 pm: PRISM DROP's last stat write refused at the END): the match used to flip to
+// 'end' the moment the last opponent went out — the winner's board, still running, had its last save refused (no writes in a battle's 'end'),
+// so the results kept older numbers. THE CLOSE: 'play' for CLOSE_MS more; the winner's final save lands; 'final' still END_MS after the close began.
+test('THE CLOSE: the winner\'s save during the close reaches the results; the end show keeps its length; nothing new happens in the close', () => {
+  let g = apply(base(3), { phase: 'play', phaseStartAt: 9000 });
+  let boards = { u0: { st: 'play', at: 40_000, sc: 100 }, u1: { st: 'play', at: 40_000, sc: 200 }, u2: { st: 'out', by: 'u0', at: 40_000, sc: 50 } };
+  g = apply(g, nextStep(g, { now: 40_100, online: online(3), live: { boards } }));
+  boards = { ...boards, u1: { st: 'out', by: 'u0', at: 50_000, sc: 210 } };
+  g = apply(g, nextStep(g, { now: 50_100, online: online(3), live: { boards } }));
+  assert.equal(g.phase, 'play', 'one living board: THE CLOSE, still play');
+  assert.equal(g.closeAt, 50_100 + L.CLOSE_MS); assert.equal(g.cs, 50_100); assert.equal(g.cw, 'u0');
+  assert.equal(L.boardWritable(g, 'u0', 50_500), true, "the winner's board may still save");
+  // the winner's phone: its last placement (the one the old end refused) + its final save
+  boards = { ...boards, u0: { st: 'play', at: 50_400, sc: 4321, ln: 17, lv: 3 } };
+  assert.equal(nextStep(g, { now: 50_500, online: online(3), live: { boards } }), null, 'nothing new inside the close');
+  g = apply(g, nextStep(g, { now: g.closeAt, online: online(3), live: { boards } }));
+  assert.equal(g.phase, 'end'); assert.equal(g.winner, 'u0');
+  assert.equal(g.phaseEndsAt, 50_100 + L.END_MS, "'final' END_MS after the close began — the end show's length unchanged");
+  const fin = nextStep(g, { now: g.phaseEndsAt, online: online(3), live: { boards } });
+  assert.equal(fin.phase, 'final');
+  assert.deepEqual([fin.results.u0.sc, fin.results.u0.ln, fin.results.u0.lv], [4321, 17, 3], "the winner's FINAL numbers");
+  // SURVIVAL: the survivor's time ends at the close (its board froze there)
+  let s = apply(base(2, 'survival'), { phase: 'play', phaseStartAt: 9000 });
+  const sb = { u0: { st: 'play', at: 60_000 }, u1: { st: 'out', at: 60_000 } };
+  s = apply(s, nextStep(s, { now: 60_100, online: online(2), live: { boards: sb } }));
+  s = apply(s, nextStep(s, { now: s.closeAt, online: online(2), live: { boards: sb } }));
+  const sf = nextStep(s, { now: s.phaseEndsAt, online: online(2), live: { boards: sb } });
+  assert.equal(sf.results.u0.t, 60_100 - 9000);
 });

@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- CITY FIX PASS 1 — THE LOST CONTEXT (prism-glloss.mjs): PRISM DROP's two WebGL layers (worlds.js — the world background · light.js — the
+     light) on a bare page, a real WEBGL_lose_context loss → a world switch WHILE LOST → restoreContext → the world draws again (pixels, not black).
+     Every throw — a call's own or an event handler's — is recorded. -->
+<meta charset="utf-8">
+<title>prism — the lost context</title>
+<body style="margin:0;background:#000">
+<canvas id="w" style="width:240px;height:240px;display:block"></canvas>
+<canvas id="l" style="width:240px;height:240px;display:block"></canvas>
+<script type="module">
+import { createWorlds } from '/js/games/prism/worlds.js';
+import { createLight } from '/js/games/prism/light.js';
+const out = window.__gl = { errors: [], steps: {}, done: false };
+addEventListener('error', e => out.errors.push(`error: ${e.message}`));
+addEventListener('unhandledrejection', e => out.errors.push(`rejection: ${e.reason && e.reason.message || e.reason}`));
+const frame = () => new Promise(r => requestAnimationFrame(r));
+const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, { once: true }));
+const tryIt = (what, fn) => { try { return fn(); } catch (e) { out.errors.push(`${what}: ${e && e.message || e}`); return undefined; } };
+const lit = (cv, gl) => { const W = cv.width, H = cv.height, d = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); let n = 0, k = 0; for (let i = 0; i < d.length; i += 64) { k++; if (d[i] + d[i + 1] + d[i + 2] > 30) n++; } return k ? n / k : 0; };
+async function worlds() {
+  const cv = document.getElementById('w');
+  const W = createWorlds(cv); if (!W) { out.steps.worlds = 'no webgl'; return; }
+  const gl = cv.getContext('webgl'), ext = gl.getExtension('WEBGL_lose_context');
+  let t = 0;
+  const draw = async (n = 6) => { let a = 0; for (let i = 0; i < n; i++) { await frame(); t += 0.05; tryIt('render', () => W.render(t)); a = gl.isContextLost() ? 0 : lit(cv, gl); } return a; };
+  W.setWorld('aurora', 0, 0);
+  out.steps.before = await draw();
+  const lostEv = once(cv, 'webglcontextlost'); ext.loseContext(); await lostEv;
+  // a world switch WHILE LOST (the iPhone's: setWorld compiled against the dead context → "shaderSource … must be an instance of WebGLShader")
+  tryIt('setWorld while lost', () => W.setWorld('nebula', 0, t));
+  for (let i = 0; i < 3; i++) { await frame(); tryIt('render while lost', () => W.render(t += 0.05)); }
+  out.steps.whileLost = W.glState ? W.glState() : null;
+  const backEv = once(cv, 'webglcontextrestored'); ext.restoreContext(); await backEv;
+  out.steps.after = await draw(80);   // (the crossfade from the old world runs MIX_S — the new world's own pixels by its end)
+  out.steps.current = W.current();
+  out.steps.state = W.glState ? W.glState() : null;
+}
+async function light() {
+  const cv = document.getElementById('l');
+  const L = createLight(cv); if (!L) { out.steps.light = 'no webgl'; return; }
+  const gl = cv.getContext('webgl2') || cv.getContext('webgl'), ext = gl.getExtension('WEBGL_lose_context');
+  L.setBoard({ x: 20, y: 20, w: 200, h: 200, cell: 20 });
+  const show = async () => { L.flash('#ff4fd8', { a: 1, dur: 4000 }); let r = false; for (let i = 0; i < 6; i++) { await frame(); r = tryIt('light render', () => L.render()) || r; } return r; };
+  out.steps.lightBefore = await show();
+  const lostEv = once(cv, 'webglcontextlost'); ext.loseContext(); await lostEv;
+  for (let i = 0; i < 3; i++) { await frame(); tryIt('light render while lost', () => L.render()); }
+  out.steps.lightLost = L.ok;
+  const backEv = once(cv, 'webglcontextrestored'); ext.restoreContext(); await backEv;
+  out.steps.lightAfter = await show();
+  out.steps.lightOk = L.ok;
+}
+try { await worlds(); await light(); } catch (e) { out.errors.push(`run: ${e && e.message || e}`); }
+out.done = true;
+</script>
+</body>

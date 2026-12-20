@@ -59,3 +59,20 @@ test('THE OWNER\'S RECORD (Dec 1 1:49 pm: the city started at t1, no why): the o
   assert.equal(tierHeld({ t: 1, at }, then), null, 'its own top tier again');
   assert.deepEqual(tierHeld({ t: 1, at }, Date.parse('2026-11-30T23:00:00-05:00')), { t: 1, at }, '(the same day it held)');
 });
+// CITY FIX PASS 1 (/admin Dec 18 3:59 pm — "RULES REFUSED update rooms/*/prism/*/* {p, sc, ln, lv}" at PRISM DROP's END): a player's own stats
+// write that landed after the host had flipped THAT match to 'end' is late — counted ('late-round'), never a re-publish row; during play it stays the alarm
+test('PRISM DROP: a refused stats write in the SAME match\'s END = late; in play = the alarm; another match = late', () => {
+  const r = roundOfPath('rooms/ABCD/prism/iuvlug/uid1');
+  assert.deepEqual(r, { code: 'ABCD', node: 'prism', mid: 'iuvlug', c: 'uid1' });
+  for (const n of ['prismq', 'prismcall']) assert.equal(roundOfPath(`rooms/ABCD/${n}/iuvlug/uid1`).node, n);
+  assert.equal(pathShape('rooms/ABCD/prism/iuvlug/uid4444444444'), 'rooms/*/prism/iuvlug/*', "the owner's row is this shape");
+  const g = { id: 'prism', matchId: 'iuvlug', phase: 'play' };
+  assert.equal(roundMoved(r, g), false, 'in play: a real rules-lag');
+  assert.equal(roundMoved(r, { ...g, phase: 'count' }), false);
+  assert.equal(roundMoved(r, { ...g, phase: 'end' }), true, "the match's END: the phone answered after the host closed it");
+  assert.equal(roundMoved(r, { ...g, phase: 'final' }), true);
+  assert.equal(roundMoved(r, { ...g, matchId: 'zzzzzz' }), true);
+  // (firebase.js#refused runs every room refusal through roundOfPath + roundMoved — ONE place)
+  const fb = read('js/firebase.js');
+  assert.match(fb, /const rd = roundOfPath\(rp\); if \(rd && roundMoved\(rd, safeGame\(rd\.code\)\)\) \{ quietFor\(\{ kind: 'late-round' \}\)/);
+});

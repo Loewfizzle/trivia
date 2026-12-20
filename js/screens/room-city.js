@@ -146,7 +146,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     invited(true); closeHostCard(); paintDock();
     const here = new Set(Object.values(players()).map(p => p && p.pid).filter(Boolean));
     Promise.all([lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url), lazyImport(import('../profile/sheets.js'), '../profile/sheets.js', import.meta.url)]).then(([F, { openPfSheet }]) => {
-      if (destroyed) return;
+      if (quiet()) return;
       invSheet = openPfSheet({ kicker: `THE HUSH WORD IS ${code()}`, title: 'INVITE', cls: 'fr-invite-sheet', body: F.inviteFriendsBlock({ code: code(), here, share: () => shareLink() }), onClose: () => { invSheet = null; } });
     }).catch(() => shareLink());
   }
@@ -196,6 +196,17 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
 
   // ---------------------------------------------------------------- GAMES / PLAY: the playable games (the host picks → the options + INITIATE)
   let gamesOpen = null;
+  // CITY FIX PASS 1 — ONE REAL CLOSE (/admin Dec 18: "TypeError: gamesOpen.close is not a function", room-city.js:647 — the room torn down as a
+  // JAYWALK match counted in): GAMES is { pending } while its chunks load, then { sheet, rows, mw, mwT } — neither had a close(). closeGames()
+  // closes an open sheet and CANCELS a pending open (its chunks, once in, open nothing); GUESTS + the player card follow the same rule. A sheet
+  // the room opens lazily never opens once the room is gone or its start has begun (`quiet` — the start's closeAll() can't catch a late chunk)
+  const quiet = () => { try { return destroyed || !!goFx; } catch { return destroyed; } };   // (goFx is declared further down)
+  function closeGames() {
+    const g = gamesOpen; gamesOpen = null;
+    if (!g) return;
+    if (g.pending) { g.cancelled = true; return; }
+    try { if (g.sheet && g.sheet.close) g.sheet.close(); } catch (e) { console.warn('games', e); }
+  }
   // CITY PART 2 — GAME VOTES IN A ROOM (core/room-votes.js; rooms/{CODE}/gv/{uid} = { g, at }): a GUEST's tap on a game in GAMES = their vote
   // (another game moves it, the same takes it back — "YOUR VOTE" on it; HOW TO PLAY on its own ? button); the HOST's list shows each game's
   // voters as their colour DOTS + the count (most-voted first; a tap on the dots = who), MOST WANTED · <GAME> (n) on top = one tap starts it
@@ -250,16 +261,17 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     if (host) markGvSeen();
   }
   async function openGames(asHost) {
-    if (gamesOpen) return;
-    gamesOpen = { pending: true };
-    try { await openGamesNow(asHost); } catch (e) { console.warn('games', e); toast('COULDN’T OPEN THE GAMES — TAP AGAIN', 'warn'); } finally { if (gamesOpen && gamesOpen.pending) gamesOpen = null; }   // (THE REVIEW: a failed chunk never leaves GAMES dead)
+    if (gamesOpen || quiet()) return;
+    const tok = gamesOpen = { pending: true };
+    try { await openGamesNow(asHost, tok); } catch (e) { console.warn('games', e); if (!tok.cancelled && !quiet()) toast('COULDN’T OPEN THE GAMES — TAP AGAIN', 'warn'); } finally { if (gamesOpen === tok) gamesOpen = null; }   // (THE REVIEW: a failed chunk never leaves GAMES dead)
   }
-  async function openGamesNow(asHost) {
+  async function openGamesNow(asHost, tok = null) {
     const { openPfSheet } = await lazyImport(import('../profile/sheets.js'), '../profile/sheets.js', import.meta.url);
     const base = GAMES.filter(g => g.playable || (asHost && isOwnerTest(g.id)));   // (HE8 — THE OWNER'S LIVE TEST: a game being built, on the owner's host phone only)
     const [{ markSvg, GAME_ACC }, O] = await Promise.all([lazyImport(import('../ui/mark-svg.js'), '../ui/mark-svg.js', import.meta.url), lazyImport(import('../core/game-order.js'), '../core/game-order.js', import.meta.url).catch(() => null)]);
     // (CITY H2 — THE GAMES LIST ORDER: the PLAY sheet's own order — most played first, a game's first 14 days on top with NEW; CITY PART 2: the
     //  HOST's list puts the voted games on top at the open — most votes first, a tie = the earliest vote; never re-ordered under a finger)
+    if ((tok && tok.cancelled) || quiet()) return;   // (CITY FIX PASS 1: closed — or the room gone / its start begun — while the chunks loaded)
     const shelf = O ? O.shelfOrder(base, O.storedOrder()) : base;   // (FIXES R2 — the owner: the PLAY sheet's neon marks, never the poster tiles)
     const host = asHost && isHost(), guestVotes = !isHost() && lobbyNow() && !votesOff;
     const games = host ? voteOrder(shelf, tally()) : shelf;
@@ -291,7 +303,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     const note = host ? 'Pick one, set it up, then INITIATE — everyone in the line is dealt in.' : guestVotes ? `Tap a game to vote for it — ${hostName().toUpperCase()} still picks. ? = how to play.` : 'Tap one to read how it plays while you wait.';
     const s = openPfSheet({ kicker: host ? 'YOU’RE THE HOST' : `${hostName().toUpperCase()} PICKS THE GAME`, title: host ? 'PICK A GAME' : 'THE GAMES', cls: 'rc-games-sheet',
       body: [mw, list, h('p.sh-note.is-small', note)].filter(Boolean),
-      onClose: () => { gamesOpen = null; } });
+      onClose: () => { if (gamesOpen && gamesOpen.sheet === s) gamesOpen = null; } });
     gamesOpen = { sheet: s, rows, mw, mwT };
     paintGamesNow();
     if (host) { markGvSeen(); paintDock(); }
@@ -303,13 +315,15 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
   const loadSeen = () => { try { const v = JSON.parse(sessionStorage.getItem(seenKey()) || 'null'); return Array.isArray(v) ? new Set(v) : null; } catch { return null; } };
   const saveSeen = () => { try { sessionStorage.setItem(seenKey(), JSON.stringify([...seen])); } catch { /* fine */ } };
   let guestsUi = null;
+  function closeGuests() { const g = guestsUi; guestsUi = null; if (!g) return; if (g.pending) { g.cancelled = true; return; } try { if (g.close) g.close(); } catch (e) { console.warn('guests', e); } }
   function openGuests() {
     seen = new Set(Object.keys(players())); saveSeen(); paintDock();
-    if (guestsUi) return;
-    guestsUi = { pending: true };
+    if (guestsUi || quiet()) return;
+    const tok = guestsUi = { pending: true };
     // (CITY C 0d: the city HOLDS at the tap — its ~200 ms frames at 4× CPU stop before the list's modules load; the list takes the hold over)
     const hold = holdCity();
-    lazyImport(import('./room-guests.js'), './room-guests.js', import.meta.url).then(m => m.openGuestList({ get st() { return st; }, hold, openCard: openPlayerCard, invite: () => { sfx('select'); invite(); }, leave: askLeave, onClose: () => { guestsUi = null; } }), e => { hold(); throw e; }).then(g => { if (destroyed) { g.close(); return; } guestsUi = g; }).catch(e => { guestsUi = null; console.warn('guests', e); });
+    let g0 = null;
+    lazyImport(import('./room-guests.js'), './room-guests.js', import.meta.url).then(m => m.openGuestList({ get st() { return st; }, hold, openCard: openPlayerCard, invite: () => { sfx('select'); invite(); }, leave: askLeave, onClose: () => { if (guestsUi === g0) guestsUi = null; } }), e => { hold(); throw e; }).then(g => { g0 = g; if (tok.cancelled || quiet() || guestsUi !== tok) { g.close(); return; } guestsUi = g; }).catch(e => { if (guestsUi === tok) guestsUi = null; console.warn('guests', e); });
   }
 
   // ---------------------------------------------------------------- a player's card (a tap on their figure or their strip)
@@ -317,7 +331,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
   //  A player tap ALWAYS opens THAT player's card, on top (the sheet stack), from the line + GUESTS alike; the owner gets a small CREW row at
   //  its foot (crew-row.js — the server checks the role per action); the radio never opens from a player tap)
   async function openPlayerCard(uid) {
-    const p = players()[uid]; if (!p) return;
+    const p = players()[uid]; if (!p || quiet()) return;
     popName(uid, TAP_NAME_MS);
     const pub = st.pub && p.pid ? st.pub[p.pid] : null;
     const crew = uid !== st.uid ? await lazyImport(import('./crew-row.js'), './crew-row.js', import.meta.url).then(m => (m.isOwnerPhone() ? m.crewRow(uid) : null)).catch(() => null) : null;
@@ -325,6 +339,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     const mk = uid !== st.uid && isHost() && !(st.meta && st.meta.status === 'playing') ? makeHostRow(uid, p) : null;
     // (FRIENDS A — ADD FRIEND on any player's card: a request they accept; REQUESTED / FRIENDS once it's sent / taken)
     const fb = uid !== st.uid && p.pid ? await lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url).then(m => m.friendButton({ pid: p.pid }, { name: p.name })).catch(() => null) : null;
+    if (quiet()) return;   // (CITY FIX PASS 1: the room gone / its start begun while the card's chunks loaded)
     const foot = crew || mk || fb ? h('div.rc-foot', fb, mk, crew) : null;
     // (BOARD 2.0 B — THE PLAYER PAGE: another player with a profile → their page (the card, LV, the medals, the friend button, ⋯) with the room's
     //  own rows under it (MAKE HOST, the owner's CREW); you, or a player with no profile → the card as before)
@@ -332,11 +347,12 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     if (pub && pub.cd && pub.cd !== 'card-gilded') {
       try {
         const F = await lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url);
-        if (await F.canShowFull(pub.cd)) { const { levelOf } = await lazyImport(import('../core/levels.js'), '../core/levels.js', import.meta.url); const { memberLabel } = await lazyImport(import('../core/member.js'), '../core/member.js', import.meta.url);
+        if (await F.canShowFull(pub.cd) && !quiet()) { const { levelOf } = await lazyImport(import('../core/levels.js'), '../core/levels.js', import.meta.url); const { memberLabel } = await lazyImport(import('../core/member.js'), '../core/member.js', import.meta.url);
           F.openFullCard(pub.cd, { name: pub.n || p.name, lv: levelOf(pub.x || 0), avatar: pub.a || p.avatar, color: pub.c || p.color, at: pub.at, no: memberLabel(pub.mn), fd: !!pub.fd, pr: !!pub.pr, shape: pub.es, tube: pub.tb, glow: pub.g, foot, pub }); return; }
       } catch { /* the gilded card below */ }
     }
     const [{ openPfSheet }, { memberCard }] = await Promise.all([lazyImport(import('../profile/sheets.js'), '../profile/sheets.js', import.meta.url), lazyImport(import('./profile.js'), './profile.js', import.meta.url)]);
+    if (quiet()) return;
     openPfSheet({ kicker: uid === st.uid ? 'YOUR CARD' : 'THEIR CARD', title: String(p.name || '').toUpperCase(), cls: 'rc-card-sheet', body: [memberCard(pub, { name: p.name, color: p.color, avatar: p.avatar }, pub ? pub.x : 0), foot] });
   }
 
@@ -548,7 +564,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     document.body.classList.add('rc-going');
     // (the sign's own recorded neon — a dropout as NEON goes out, a catch as the game's sign ignites; only from the start itself, never a refresh)
     if (age < 300 && !reducedMotion()) lazyImport(import('../audio/ambience.js'), '../audio/ambience.js', import.meta.url).then(A => { A.neonDropout({ level: quick ? 0.45 : 0.7 }); goFx && (goFx.catchT = setTimeout(() => A.neonCatch({ level: 0.6, dur: 0.9 }), Math.max(0, (quick ? 120 : ss.sign + 150) - age))); }).catch(() => {});
-    for (const gs of [gamesOpen, guestsUi]) if (gs && gs.close) gs.close();
+    closeGames(); closeGuests();   // (CITY FIX PASS 1: an open sheet closed, a pending one cancelled — was `gs.close` on objects with none)
     closeHostCard();
     closeAll();   // (FR6 FIXES A — B1: EVERY sheet + overlay on every phone — the profile, CUSTOMIZE, the full card, ☰, HOW TO PLAY…; never one over the match)
     // (THE CARTRIDGE PLUG — its loading: the walk inside is the console's loading time on EVERY phone — the view module + its sheets warm,
@@ -643,8 +659,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
       clearTimeout(pickT);
       layer.remove(); noteEl.remove(); document.body.classList.remove('rc-on', 'rc-solo');
       if (dock) { dock.els.door.remove(); dock.destroy(); }
-      if (guestsUi && guestsUi.close) guestsUi.close();
-      if (gamesOpen) gamesOpen.close();
+      closeGuests(); closeGames();
     },
   };
 }

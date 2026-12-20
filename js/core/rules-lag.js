@@ -14,12 +14,16 @@ export function pathShape(path) {
 export const proofOfPath = path => { const m = /^\/?rooms\/([^/]+)\/(?:jw|hr|ff)\/([^/]+)\/[^/]+\/[ceh](?:\/|$)/.exec(String(path || '')); return m ? { code: m[1], mid: m[2] } : null; };
 /** THE BOOT CLEANUP — A LATE ROUND WRITE (/admin, Dec 1 10:59 am — a Chromebook that froze mid-OVERCLOCK; a RULES REFUSED row for an oc board, though the
  *  published rules were the code's): the phone answered after the round had closed and the phase gate refused it, rightly. OVERCLOCK's boards / marks / votes
- *  (rooms/CODE/oc|ocm|ocnext/MATCH/C/…) → { code, node, mid, c }, null for any other path */
-export const roundOfPath = path => { const m = /^\/?rooms\/([^/]+)\/(oc|ocm|ocnext)\/([^/]+)(?:\/([^/]+))?/.exec(String(path || '')); return m ? { code: m[1], node: m[2], mid: m[3], c: m[4] == null ? '' : m[4] } : null; };
-/** PURE: has that write's round moved on (the room's game as this phone knows it after the settle)? A write the rules would still take = false: the alarm */
+ *  (rooms/CODE/oc|ocm|ocnext/MATCH/C/…) → { code, node, mid, c }, null for any other path
+ *  CITY FIX PASS 1 (/admin Dec 18 — PRISM DROP's last stat write refused at the END): + PRISM DROP's per-match player nodes (prism · prismq ·
+ *  prismcall — rooms/CODE/<node>/MATCH/UID…; `c` = the uid there). The other live games' player writes are proof trees ('late-proof') */
+export const roundOfPath = path => { const m = /^\/?rooms\/([^/]+)\/(oc|ocm|ocnext|prism|prismq|prismcall)\/([^/]+)(?:\/([^/]+))?/.exec(String(path || '')); return m ? { code: m[1], node: m[2], mid: m[3], c: m[4] == null ? '' : m[4] } : null; };
+/** PURE: has that write's round moved on (the room's game as this phone knows it after the settle)? A write the rules would still take = false: the alarm
+ *  (CITY FIX PASS 1: the SAME match in its END phase — 'end' — counts too: the phone answered after the host had closed the match) */
+export const END_PHASES = new Set(['end', 'final']);
 export function roundMoved(r, game) {
   if (!r) return false;
-  if (!game || game.matchId !== r.mid || game.phase === 'final') return true;
+  if (!game || game.matchId !== r.mid || END_PHASES.has(game.phase)) return true;
   return r.node === 'oc' && (game.phase !== 'play' || String(game.ck) !== r.c || !!(game.unseal && game.unseal.oc === r.c));
 }
 /** the room code a room / chat path is under (rooms/ABCD/… · chats/ABCD/…) — null for any other path */

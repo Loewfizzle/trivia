@@ -12,6 +12,7 @@ export const SPEED_STEP_MS = 60_000;  // battle: gravity up every minute
 export const SUDDEN_MS = 300_000;     // battle: sudden death after 5 minutes …
 export const SUDDEN_EVERY_MS = 10_000; // … a junk row rises every 10 s
 export const OFFLINE_OUT_MS = 30_000; // battle: gone this long = eliminated
+export const CLOSE_MS = 1500;         // (CITY FIX PASS 1 — THE CLOSE: one living board left → 'play' this long more, the winner's last save lands; director.js)
 export const END_MS = 4200;           // the last KO / the finale before the results
 export const JUNK_DELAY_MS = 1000;
 export const JUNK_DELAY_DANGER_MS = 2500; // comeback breathing room

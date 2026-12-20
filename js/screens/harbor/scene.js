@@ -166,7 +166,7 @@ import { holidayAt, holidaySeason, lightRules } from '../../core/harbor-holiday.
 import { lazyImport } from '../../ui/lazy-import.js';
 import { turn, turnsDebug, turnsSerial } from './turns.js';
 import { handoffOn } from '../../core/handoff.js';   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: a game / daily opening is never a city stall)   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME after the reveal)
-import { blurredAt, causeLines, causeState, listen, longTask } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
+import { blurredAt, causeLines, causeState, listen, longTask, ranLines, ranTop } from '../../ui/long-tasks.js';   // (THE BOOT CLEANUP: the STALL report names its cause)
 listen();
 
 const TIERS = [0, 1, 2].map(t => ({ dpr: t === 2 ? BAKE_CAP : tierVal('sceneDpr', t) / 10, bakeMs: tierVal('bakeMs', t) }));
@@ -1957,7 +1957,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   function frameGap(ms, how, free = freeThrough(performance.now(), ms)) {
     if (blurGap(ms, performance.now())) return;
     if (handoffGap(ms, how)) return;
-    { const n = performance.now(), c = causeOf(n, ms), lf = longFrameIn(n, ms); how = `${how} — ${free ? 'the page was FREE (the phone held the frames)' : 'the page was BUSY'}${c && !/held the frames/.test(c) ? `, ${c}` : ''}${lf}`; }
+    { const n = performance.now(), c = causeOf(n, ms), lf = longFrameIn(n, ms); how = `${how} — ${free ? 'the page was FREE (the phone held the frames)' : 'the page was BUSY'}${c && !/held the frames/.test(c) ? `, ${c}` : ''}${lf}${free ? '' : (bf => (bf ? `, between frames: ${bf}` : lf ? '' : ', between frames: nothing named'))(ranTop(n - ms, n))}`; }
     LOADLOG.add('note', `the city stalled ${Math.round(ms)} ms (${how})`);
     if (stallSent) return;
     stallSent = true; gapFrom = performance.now() - ms;
@@ -1967,7 +1967,11 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       what = [`t${tier}`, PT && PT.on > 0.3 ? 'party' : '', SN && SN.stage && SN.stage !== 'none' ? `snow ${SN.stage}` : '', lg ? `${lg.kind}@${Math.round(lg.s)}s` : '',
         LK && LK.rain > 0.2 ? 'rain' : '', LK && LK.snow > 0.2 ? 'snowing' : '', [...(clock.force || [])].slice(0, 6).join(',')].filter(Boolean).join(' · ');
     } catch { /* the context is polish */ }
-    reportError(new Error(`the city stalled ≥ ${GAP_MS / 1000} s — ${how} (${what})`), 'harbor stall');
+    // (CITY FIX PASS 1 — WHAT RAN BETWEEN FRAMES: the row's detail (its stack field — /admin shows the LATEST report's) = the gap + every stamp in
+    //  the 3 s before it through its end, with its REAL ms (the message's long numbers are folded to N for the grouping); the frame after it)
+    { const err = new Error(`the city stalled ≥ ${GAP_MS / 1000} s — ${how} (${what})`), n = performance.now();
+      try { err.stack = `${ranLines(n - ms, n).join('\n')}\n${String(err.stack || '').split('\n').filter(l => /:\d+:\d+/.test(l)).slice(0, 2).join('\n')}`; } catch { /* the detail is polish */ }
+      reportError(err, 'harbor stall'); }
     if (reporter) reporter.stall();   // (9e: the whole snapshot to /admin → Reports from phones, once a session)
     gapFrom = null;
   }

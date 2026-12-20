@@ -850,3 +850,42 @@ G('roomnote', async () => {
   ok(k.a && !k.a.on && /kept open/i.test(k.msg), `THE ROOM NOTE — the host's tap keeps the room open (the note gone: ${k.a && !k.a.on}; "${k.msg.slice(0, 50)}")`);
   await A.ctx.close(); await B.ctx.close();
 });
+
+// ---- CITY FIX PASS 1 — ONE REAL CLOSE (/admin Dec 18: "TypeError: gamesOpen.close is not a function", room-city.js:647 — the room screen torn
+// down as a JAYWALK match counted in): GAMES was { pending } while its chunks loaded, then { sheet, rows… } — neither had a close(). Now one close
+// closes an open sheet and CANCELS a pending open. (1) a guest LEAVES with GAMES open → no throw, no sheet left; (2) a guest's GAMES still LOADING
+// (its three chunks held back 5 s) as the host STARTS → no throw, and no sheet ever appears over the match. (+ GUESTS still loading the same.)
+G('sheetclose', async () => {
+  const { errors: errs } = await import('./kit.mjs');
+  const mine = slot => errs.filter(e => e.startsWith(`${slot} pageerror`) || /close is not a function/.test(e));
+  // (1) GAMES OPEN → the guest leaves (the room screen's destroy())
+  { const { Q: A, p, code } = await hostRoom('sca');
+    const { Q: B, p: q } = await joinRoom('scb', code);
+    await settledRoom(q, 2, 40000).catch(() => {});
+    await ev(q, "document.querySelector('.rdk-games').click()");
+    const up = await waitFor(q, "document.querySelectorAll('.rc-games-sheet .rc-game').length >= 2", 'GAMES open', 10000).then(() => true, () => false);
+    await ev(q, "import('/js/room.js').then(m => m.leaveRoom())");
+    await waitFor(q, '!window.__arcade.state.code && !window.__district.room()', 'back on the city', 15000).catch(() => {});
+    await sleep(1500);
+    const left = await ev(q, "document.querySelectorAll('.rc-games-sheet:not(.is-out)').length");
+    ok(up && left === 0 && mine('scb').length === 0, `ONE REAL CLOSE — GAMES OPEN as the room goes (a leave): no throw (${JSON.stringify(mine('scb'))}), no GAMES sheet left (${left}; it was up: ${up})`);
+    await A.ctx.close(); await B.ctx.close(); }
+  // (2) GAMES (and GUESTS) STILL LOADING → the host starts the match
+  { const { Q: A, p, code } = await hostRoom('scc');
+    const slow = /\/js\/(profile\/sheets|ui\/mark-svg|core\/game-order|screens\/room-guests)\.js/;
+    const Q = await open({ slot: 'scd', qs: `${ROOMQ}&room=${code}`, view: [402, 874], intercept: u => (slow.test(u) ? { delay: 5000 } : null) }), q = Q.page;
+    await harborUp(q); await sleep(900);
+    await ev(q, "(() => { const b = document.querySelector('.nd-go'); if (b) b.click(); })()");
+    await waitFor(q, `window.__arcade.state.code === '${code}' && window.__district.room()`, 'scd in the room', 20000);
+    await settledRoom(p, 2, 40000).catch(() => {});
+    await ev(q, "document.querySelector('.rdk-games').click()");
+    await sleep(600);
+    const pending = await ev(q, "!document.querySelector('.rc-games-sheet')");   // (its chunks held back: still loading)
+    await ev(q, "(() => { const g = document.querySelector('.rdk-guests'); if (g) g.click(); })()");
+    await startOC(p);
+    await waitFor(q, "window.__arcade.state.meta && window.__arcade.state.meta.status === 'playing'", 'the match on the guest', 15000).catch(() => {});
+    let seen = 0; const t0 = Date.now();
+    while (Date.now() - t0 < 7000) { seen = Math.max(seen, await ev(q, "document.querySelectorAll('.rc-games-sheet, .rg-sheet').length").catch(() => 0)); await sleep(250); }
+    ok(pending && seen === 0 && mine('scd').length === 0, `ONE REAL CLOSE — GAMES + GUESTS STILL LOADING as the match starts: no throw (${JSON.stringify(mine('scd'))}), no sheet opened over the match in the 7 s after (${seen}; pending at the start: ${pending})`);
+    await A.ctx.close(); await Q.ctx.close(); }
+});

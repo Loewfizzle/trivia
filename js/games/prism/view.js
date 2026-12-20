@@ -419,6 +419,7 @@ export function createView() {
     }
   }
   const rushOver = () => rush() && game.endAt && serverNow() >= game.endAt;
+  const closing = () => !rush() && !!(game && game.phase === 'play' && game.closeAt);   // (CITY FIX PASS 1 — THE CLOSE: one living board left; director.js)
 
   // ================================================================ actions
   function act(a) {
@@ -752,7 +753,7 @@ export function createView() {
     } else if (eng && (game.phase === 'play' || game.phase === 'count')) {
       startIfDue();
       if (eng.cur && !eng.over) {
-        if (rushOver()) { eng.cur = null; publish(true); }
+        if (rushOver() || closing()) { eng.cur = null; publish(true); }   // (CITY FIX PASS 1 — THE CLOSE: the winner's board freezes + saves its final numbers)
         else {
           if (!rush()) E.setLevel(eng, battleLevel(now - game.playStartAt));
           if (battle()) {
@@ -932,7 +933,7 @@ export function createView() {
       showCall();
     }
     // the end
-    if (game.phase === 'end' && !endShown) { endShown = true; showEnd(); }
+    if ((game.phase === 'end' || closing()) && !endShown) { endShown = true; showEnd(); }   // (CITY FIX PASS 1: THE CLOSE starts the end show — the moment 'end' used to)
     // the count overlay
     renderCount(now);
     renderResume(now);
@@ -1511,7 +1512,7 @@ export function createView() {
     if (rush()) return; // the finale already played on the last beat
     // (PD-2) the facts PD-5's cards read (the perfect clears, the danger zone) — the winner's save, written before the board shatters
     if (participant() && eng && !eng.over) publish(true);
-    const w = game.winner;
+    const w = game.winner || game.cw;   // (THE CLOSE: the winner named before the phase moves)
     if (solo()) {
       const o = game.out && game.out[me()];
       titleCard('SURVIVED', mmss(((o && o.at) || serverNow()) - game.playStartAt), 3600);

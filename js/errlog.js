@@ -200,7 +200,7 @@ const onEvent = input => record(input);
 export const lazyQuiet = r => !!r && typeof r === 'object' && !!r.nsModule && /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Load failed/i.test(String(r.message || ''));
 
 if (typeof window !== 'undefined' && typeof location !== 'undefined' && !window.__errlog) {
-  window.__errlog = { reportError, pending: () => queue.slice(), seen: () => [...seen], quiet: quietCounts };
+  window.__errlog = { reportError, pending: () => queue.slice(), seen: () => [...seen], quiet: quietCounts, recent: recentErrors };   // (CITY FIX PASS 1: + recent — wk-stallname reads a stall row's detail)
   window.addEventListener('error', ev => {
     // resource load errors (an <img>, <link>) have no message and target an element: not code errors
     if (ev.target && ev.target !== window && !ev.message) return;

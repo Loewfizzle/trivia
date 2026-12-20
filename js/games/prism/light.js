@@ -57,6 +57,9 @@ export function createLight(canvas) {
   let lost = false;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
   canvas.addEventListener('webglcontextrestored', () => { lost = false; build(); });
+  // (CITY FIX PASS 1 — THE LOST CONTEXT: a build against a dead context — or a shader that fails — makes no programs (P = null) instead of handing
+  //  attachShader a null (worlds.js's twin TypeError); render() draws nothing until a build has them all; the restore builds again)
+  const deadNow = () => lost || (typeof gl.isContextLost === 'function' && gl.isContextLost());
 
   let P = null, tri = null, vbuf = null;
   const verts = new Float32Array(MAXQ * 6 * STRIDE);
@@ -73,9 +76,10 @@ export function createLight(canvas) {
   let shown = true, wasLit = true;
 
   function prog(vs, fs, attrs) {
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('prism light', gl.getShaderInfoLog(s)); return null; } return s; };
-    const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    const sh = (type, src) => { const s = gl.createShader(type); if (!s) return null; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('prism light', gl.getShaderInfoLog(s)); return null; } return s; };
+    const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, vs), b = sh(gl.FRAGMENT_SHADER, fs);
+    if (!p || !a || !b) return null;
+    gl.attachShader(p, a); gl.attachShader(p, b);
     attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a));
     gl.linkProgram(p);
     const u = {};
@@ -84,7 +88,10 @@ export function createLight(canvas) {
     return { p, u };
   }
   function build() {
+    fbos = []; w = 0;
+    if (deadNow()) { P = null; return; }
     P = { q: prog(VQ, FQ, ['aPos', 'aLoc', 'aCol', 'aK']), d: prog(VF, FD, ['a']), up: prog(VF, FU, ['a']), c: prog(VF, FC, ['a']) };
+    if (!P.q || !P.d || !P.up || !P.c) { P = null; return; }
     tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     vbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbuf); gl.bufferData(gl.ARRAY_BUFFER, verts.byteLength, gl.DYNAMIC_DRAW);
     fbos = []; w = 0;
@@ -265,7 +272,7 @@ export function createLight(canvas) {
 
   // ---------------------------------------------------------------- the frame
   function render(now = performance.now()) {
-    if (lost) return false;
+    if (deadNow() || !P) return false;
     // the frame's light settles
     if (frameLv > 0) { const k = (now - frameT) / 1000; frameLv = k > 1.2 ? 0 : frameLv * (1 - Math.min(1, k / 1.2) * 0.12); if (k > 1.2) frameLv = 0; }
     if (frameLv > 0.01) ring(board.x + board.w / 2, board.y + board.h / 2, board.w / 2 + 2, board.h / 2 + 2, board.cell * 0.2, frameCol, (0.3 + 0.7 * frameLv) * (reduced ? 0.4 : 1));
@@ -347,7 +354,7 @@ export function createLight(canvas) {
   }
 
   return {
-    get ok() { return !lost; },
+    get ok() { return !deadNow() && !!P; },
     setBoard(b) { board = { ...board, ...b }; },
     setTier(t) { tier = { ...tier, ...t }; w = 0; if (sparks.length > tier.particles) sparks = sparks.slice(-tier.particles); },
     setReduced(v) { reduced = !!v; },
