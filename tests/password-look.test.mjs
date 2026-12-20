@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { FILES, PICS, PLATE, KEYS, PIC_W, PIC_H, PX_PT } from '../js/games/password/art.js';
 import { fitOf, tagOf, seamOf, sizesOf, COMP_W, COMP_H, PLATE_TOP, PLATE_BOT, TAG_MIN_FONT } from '../js/games/password/fit.js';
 import { tierOf } from '../js/games/password/scene.js';
-import { INK } from '../js/games/password/letters.js';
+import { INK, SHADOW } from '../js/games/password/letters.js';
 
 const read = f => readFileSync(f, 'utf8');
 const css = read('css/password.css');
@@ -143,10 +143,28 @@ test('THE INKS: a typed / ruled-out tile letter, a key, the tag ≥ 4.5 : 1; a l
   }
   assert.equal(INK.hit, '#ffffff'); assert.equal(INK.near, '#ffffff');   // (BIGGER TILES' review: the redo2 stills' white)
   assert.match(css, /--pw-key-dim: #5f5850;/, 'a ruled-out key\'s letter = the still\'s dim grey (2.9 : 1 — the second of the two still-over-house-rule calls: OPEN FOR BEN)');
-  assert.match(css, /--pw-hit: #27a254; --pw-hit-rim: #208544; --pw-near: #b78520; --pw-near-rim: #966c19;/, 'the stills\' lit colours one step deeper (LOOK PASS 2; BIGGER TILES: the rim a 1-pt edge — the redo2 stills\' glass is flat)');
-  // LOOK PASS 2 (the owner): the white letter ≥ 3 : 1 (the large-text minimum) on the lit glass — at its base AND its lightest top (94 % + white)
+  // BRIGHTER GOLD + GREEN (the owner, Dec 20): the approved stills' own brighter lit colours (LOOK PASS 2's one-step-deeper #27a254 / #b78520
+  // gone); the rim one step darker (× 0.82 — BIGGER TILES: a 1-pt edge, the redo2 stills' glass is flat); the glow in the same colour
+  assert.match(css, /--pw-hit: #2eb05c; --pw-hit-rim: #26904b; --pw-near: #de9c20; --pw-near-rim: #b6801a;/, 'the stills\' brighter lit colours (BRIGHTER GOLD + GREEN)');
+  assert.match(css, /--pw-hit-glow: #2eb05c; --pw-near-glow: #de9c20;/, 'the glow follows the new colours');
+  assert.doesNotMatch(css, /#27a254|#b78520|#2ebe62|#e8a828/i, 'LOOK PASS 2\'s deeper colours + the old glow tone gone');
+  // THE 3 : 1 RULE WAIVED for THE PASSWORD's big bold lit letters (the owner) — the floor is now the stills' own: never darker glass than theirs
+  // under a white letter (base AND the lightest top, 94 % + white) — and the letter carries its shadow instead
   const mixW = (hex, k) => '#' + hex.match(/[0-9a-f]{2}/gi).map(x => Math.round(parseInt(x, 16) * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('');
-  for (const g of ['#27a254', '#b78520']) for (const [bg, where] of [[g, 'base'], [mixW(g, 0.94), 'top']]) assert.ok(ratio(INK.hit, bg) >= 3, `the white letter on ${g} (${where} ${bg}): ${ratio(INK.hit, bg).toFixed(2)} : 1`);
+  for (const [g, floor] of [['#2eb05c', 2.6], ['#de9c20', 2.2]]) for (const [bg, where] of [[g, 'base'], [mixW(g, 0.94), 'top']]) assert.ok(ratio(INK.hit, bg) >= floor, `the white letter on ${g} (${where} ${bg}): ${ratio(INK.hit, bg).toFixed(2)} : 1 (the stills' own, ≥ ${floor})`);
+  // THE SHADOW: 0 1px 2px rgba(0,0,0,0.45) under every white letter on a lit tile (its canvas) + a lit key (its label) — set with the mark, never animated
+  assert.deepEqual({ ...SHADOW }, { y: 1, blur: 2, color: 'rgba(0, 0, 0, 0.45)' }, 'the tiles\' letter shadow');
+  const lt = read('js/games/password/letters.js');
+  assert.match(lt, /const LIT = \{ hit: 1, near: 1 \};/, 'only a LIT glass\'s letter carries it');
+  assert.match(lt, /if \(LIT\[s\.st\]\) \{ g\.shadowColor = SHADOW\.color; g\.shadowOffsetX = 0; g\.shadowOffsetY = SHADOW\.y \* dpr; g\.shadowBlur = SHADOW\.blur \* dpr; \}\s*g\.fillText/, 'painted under the fill, in CSS px × the density');
+  assert.match(css, /--pw-lit-shadow: 0 1px 2px rgba\(0, 0, 0, 0\.45\);/, 'the keys\' shadow token');
+  // a lit key's letter: its shadow on its OWN layer (the label's text again, transparent), always laid out, shown by OPACITY — a text-shadow
+  // switched with the mark (even its colour) re-laid the page out (5 Layout events in password-look's perf route)
+  assert.match(css, /\.pw-kp \.pw-key-label::before \{ content: attr\(data-t\); position: absolute; inset: 0; z-index: -1; color: transparent; -webkit-text-stroke-color: transparent; text-shadow: var\(--pw-lit-shadow\); opacity: 0;/, 'a key\'s shadow layer');
+  assert.match(css, /\.pw-kp \.pw-key\[data-st="hit"\] \.pw-key-label::before, \.pw-kp \.pw-key\[data-st="near"\] \.pw-key-label::before \{ opacity: 1; \}/, '… shown on a lit key (opacity only)');
+  assert.match(read('js/games/password/keypad.js'), /h\('span\.gk-key-label\.pw-key-label', \{ dataset: \{ t: label \} \}, label\)/, 'the layer\'s text = the label\'s');
+  assert.doesNotMatch(css.replace(/\.pw-kp \.pw-key-label::before \{[^}]*\}/, ''), /\.pw-key[^{]*\{[^}]*text-shadow/, 'no other text-shadow on a key (a mark never changes one)');
+  assert.doesNotMatch(css, /transition:[^;}]*text-shadow/, 'the shadow is never animated');
   assert.match(css, /body\[data-cb\] \.screen\.pw-screen, body\[data-cb\] \.pw-tok \{\s*--pw-hit: var\(--good\);[^}]*--pw-near: var\(--close\);/, 'the colour-blind setting swaps them for the shared tokens');
   assert.match(css, /body\[data-cb\] \.pw-tile\.is-hit \.pw-face::before, body\[data-cb\] \.pw-tile\.is-near \.pw-face::after \{ opacity: 1; \}/, '… and shows the marks (never colour alone there)');
 });

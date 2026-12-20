@@ -54,7 +54,7 @@ export function createKeypad({ go = 'ENTER', maxLen = 5, onChange = null, onGo =
     const el = h(`button.gk-key.gk-kb-key.pw-key${k === KB_GO ? '.gk-go.is-wide' : k === KB_BACK ? '.is-back.is-wide' : ''}`, {
       type: 'button', dataset: { k, sfx: 'none' }, 'aria-label': k === KB_BACK ? 'Delete' : k === KB_GO ? label : k,
       style: { left: px(cx), top: px(cy), width: px(cw), height: px(ch) },
-    }, h('span.gk-key-face.pw-key-face', { style: { left: px(fx - cx), top: px(fy - cy), width: px(fw), height: px(fh) } }, h('span.pw-key-glow'), h('span.pw-key-glass'), h('span.gk-key-label.pw-key-label', label)));
+    }, h('span.gk-key-face.pw-key-face', { style: { left: px(fx - cx), top: px(fy - cy), width: px(fw), height: px(fh) } }, h('span.pw-key-glow'), h('span.pw-key-glass'), h('span.gk-key-label.pw-key-label', { dataset: { t: label } }, label)));
     el.addEventListener('pointerdown', e => { e.preventDefault(); flash(el); if (k === KB_GO) fire(); else press(k); });
     el.addEventListener('click', e => { if (e.detail === 0) { if (k === KB_GO) fire(); else press(k); } });
     return el;

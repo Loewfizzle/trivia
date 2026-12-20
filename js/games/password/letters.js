@@ -18,6 +18,10 @@ export const CAP = 0.449, DROP = 0.026;
 // (THE REVIEW: the stills' letters carry less ink than Chakra Petch 700 (the I's stem 14 px against 17 at 3x) — 600 + a hairline of its own
 //  colour, as the keys + the tag: measured against the stills)
 export const LTR_WEIGHT = 600, LTR_STROKE = 0.034;
+// BRIGHTER GOLD + GREEN (the owner, Dec 20): a white letter on a LIT glass (hit / near) carries a soft dark shadow so it stays crisp on the
+// stills' brighter colours — CSS's 0 1px 2px rgba(0,0,0,0.45), in CSS px (× the canvas's pixel density); painted with the letter, never animated
+export const SHADOW = Object.freeze({ y: 1, blur: 2, color: 'rgba(0, 0, 0, 0.45)' });
+const LIT = { hit: 1, near: 1 };
 
 export function createLetters() {
   const all = new Set();
@@ -36,7 +40,11 @@ export function createLetters() {
     g.font = `${LTR_WEIGHT} ${px.toFixed(1)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     const y = H / 2 + (px * capOf(g)) / 2 + DROP * H;
     g.fillStyle = g.strokeStyle = INK[s.st] || INK['']; g.lineWidth = px * LTR_STROKE; g.lineJoin = 'round';
-    g.fillText(s.ch, W / 2, y); g.strokeText(s.ch, W / 2, y);
+    // (the shadow under the FILL only — the hairline drawn after it without one, so the two never stack into a darker shadow)
+    if (LIT[s.st]) { g.shadowColor = SHADOW.color; g.shadowOffsetX = 0; g.shadowOffsetY = SHADOW.y * dpr; g.shadowBlur = SHADOW.blur * dpr; }
+    g.fillText(s.ch, W / 2, y);
+    g.shadowColor = 'transparent'; g.shadowOffsetY = 0; g.shadowBlur = 0;
+    g.strokeText(s.ch, W / 2, y);
   };
   // (the webfont landing after the first paint: measured again + every letter painted again in it)
   sansReady().then(() => { if (!all.size) return; capK = 0; for (const cv of all) draw(cv); });

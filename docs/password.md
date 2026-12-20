@@ -162,8 +162,8 @@ into it**, where the still has them:
   the music (top-right) — `js/screens/daily.js#openRun` + css/daily.css.
 - **COLOUR-BLIND (the stills show no marks):** by default the still. The SETTINGS → Colour-blind colours switch (`body[data-cb]`) swaps the lit
   colours for `--good` / `--close` (blue / orange) AND shows the marks — the bar along a right tile's / key's foot, the dot in a wrong-spot
-  one's corner (never colour alone there). **White letters on the lit glass are the stills' (2.4 : 1 on the green, 2.1 : 1 on the gold — under
-  the house's 4.5 : 1): OPEN FOR BEN.**
+  one's corner (never colour alone there). **White letters on the lit glass are the stills' — the 3 : 1 rule WAIVED for these big bold letters
+  (the owner, Dec 20: "THE BRIGHTER GOLD + GREEN" below), each with a soft dark shadow.**
 
 **THE FIT** (`fit.js` — PURE, unit-tested at every size): the composition = the still, 430 × 932 pt (a picture px / 3). At 430 × 932 + 390 × 844
 the screen IS the still, scaled. A SHORTER visible area (Safari with its bars: 375 × 548 · 390 × 664 · 430 × 746): the TOP GROUP (the scene +
@@ -244,7 +244,7 @@ painted at 0.4 % — under one level of 8-bit colour — so turning it on decode
   0.98 s of silence cut — zero latency on a key) and levelled into ONE mix by its loudest 100 ms through a phone speaker (the set sits where the
   PW2 set sat: a key −29 dB, a flip −33, a moment −21 … −25), the gain baked through BREACH's look-ahead limiter (every runtime gain 1); decoded
   at the first-tap unlock (THE DAILIES' engine); THE SOUND BUDGET 260 KB (248). Works fully muted. Credit: ☰ → CREDITS (ElevenLabs — a courtesy).
-- **GREEN + GOLD one step deeper** (the owner): #27a254 / #b78520 (rims #208544 / #966c19 — the same hue + saturation, the value × 0.855 / × 0.79)
+- **GREEN + GOLD one step deeper** (the owner — SUPERSEDED Dec 20 by "THE BRIGHTER GOLD + GREEN": the stills' own again): #27a254 / #b78520 (rims #208544 / #966c19 — the same hue + saturation, the value × 0.855 / × 0.79)
   so the white letter reaches 3 : 1 (the large-text minimum) on the face's lightest top; the GLOW keeps the stills' tone (#2ebe62 / #e8a828).
 - **THE BUDGET with the moments** (named — `tests/password-moments.test.mjs`): the pieces 128 KB in all (a night run's 35, a day run's 121); one
   run in one look ≤ 680 KB on the high tier (a day run 666 — was 620 without the moments), ≤ 420 on the low; every picture ≤ 1,700 KB.
@@ -292,6 +292,22 @@ approved\` — they replace the Dec 19 ones; the same states). What changed from
   BACK ROOM's; A FRESH MOUNT fades up as ONE picture — the first painting + its pieces go on at once under a cover in the base's colour
   (`pw-bare` · `.pw-cover`), which lifts on the next frame (0.45 s): nothing fades in over anything, nothing comes up ahead of the painting.
 - **60 fps** (390 × 844 @3x, the CPU slowed 4 ×): p95 16.7 ms, Layout 0, image decodes 0.
+
+## THE BRIGHTER GOLD + GREEN (the owner, Dec 20 2026 — docs/games/plan.md "THE PASSWORD — BRIGHTER GOLD + GREEN"; the pass: docs/games/passes/password-brighter.md)
+Every reviewer named LOOK PASS 2's one-step-deeper gold "duller" than the stills (BIGGER TILES' OPEN FOR BEN) — the owner's answer: the stills'.
+- **THE LIT COLOURS = the approved stills' own:** RIGHT green **#2eb05c** (rim #26904b) · WRONG SPOT gold **#de9c20** (rim #b6801a) — the rim one
+  step darker (× 0.82, as before); **the glow follows them** (`--pw-hit-glow` / `--pw-near-glow` = the same colours). The tiles + the keys read
+  the same tokens (css/password.css); the ticket's + the end panel's minis keep the house's `--good` / `--close` (untouched). Sampled on the 430 × 932 @3x shots: a lit key exactly the still's; a lit
+  tile's face within a few levels at its top (the glass's own 94 %-white top, unchanged).
+- **THE 3 : 1 RULE IS WAIVED** for THE PASSWORD's big bold tile + key letters (the owner): white sits at 2.8 : 1 on the green, 2.4 : 1 on the gold
+  (2.6 / 2.2 on the glass's lightest top). The unit check's floor is now the stills' own — never a paler glass under a white letter than theirs.
+  Every other text keeps the house's rules.
+- **THE LETTER SHADOW:** each white letter on a lit tile / key carries a soft dark shadow, CSS's `0 1px 2px rgba(0,0,0,0.45)` — a tile's PAINTED
+  on its canvas under the fill only (`letters.js#SHADOW`, × the pixel density; the hairline drawn after it, so the two never stack); a key's
+  on its OWN layer behind the letter (`.pw-key-label::before` — the label's text again via `data-t`, transparent, casting `--pw-lit-shadow`),
+  always laid out and shown by OPACITY with the mark. **Never a text-shadow switched with a mark:** even its colour alone made Blink re-lay the
+  page out (5 Layout events in the perf route — measured, then fixed: Layout 0).
+- **COLOUR-BLIND unchanged** (`body[data-cb]`: --good / --close + the marks).
 
 ## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)
 **The rule:** a tie on the score goes to the **FASTER RUN**, then the **earlier finish of the day**, then the pid. **One order everywhere the

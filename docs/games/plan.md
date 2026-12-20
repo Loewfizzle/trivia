@@ -2221,6 +2221,14 @@ old look's ~54; keys in an inner strip with 2 pt gaps).
   bottom, ~16 px between rows); ENTER + DEL 1.5 × wide; key letters ≈ 42 % of the key height.
 - **The approved stills** `Downloads\grok\password\redo2\approved\` replace the Dec 19 ones as THE PASSWORD's pass / fail spec.
 
+## THE PASSWORD — BRIGHTER GOLD + GREEN (Ben, Dec 20) (look only — no rules, no scoring, no server change; the pass log: docs/games/passes/password-brighter.md)
+Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK PASS 2's deeper gold "duller"):
+- **The tiles' + keys' lit colours go back to the approved stills' brighter gold `#de9c20` + green `#2eb05c`** (were LOOK PASS 2's one-step deeper
+  `#b78520` / `#27a254`). **The 3 : 1 rule is WAIVED for THE PASSWORD's big bold tile + key letters** (white on them ≈ 2.1 / 2.4 : 1) — the owner's
+  call, this game's lit tiles + keys only; every other text keeps the house's contrast rules.
+- **Each white letter on a lit tile / key gets a soft dark shadow** (about `0 1px 2px rgba(0,0,0,0.45)`) so it stays crisp on the brighter colour.
+- **The glow follows the new colours.** The colour-blind marks are unchanged.
+
 ## THE DAILIES — THE PAIRS SWITCH (Ben, Dec 20)
 - COAST CLEAR / GLOW WORDS and THE DROP / SIDEWAYS move to the shared every-other-day rule (`js/core/alt-pairs.js`) from **MON DEC 28 2026**
   (d20261228). GLOW WORDS and SIDEWAYS play FIRST on Dec 28 (COAST CLEAR and THE DROP both play Sun Dec 27 under the old weekday schedule — no
