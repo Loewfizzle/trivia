@@ -322,6 +322,36 @@ try {
     }
   }
 
+  // ================================================================ looks — the ticket by DAY (real size) + ☰ CREDITS's BREACH lines (from the go-live)
+  if (want('looks')) {
+    const t = await phone('k');
+    await t.p.evaluate(() => { localStorage.setItem('ns:look', 'day'); });
+    await t.p.reload(); await t.p.waitForFunction(() => !document.getElementById('boot') && !!window.__arcade, { timeout: 40000 });
+    await screen(t); await until(t, "!!document.querySelector('.dy-ticket[data-id=\"breach\"]') && document.body.dataset.look === 'day'", 20000);
+    await sleep(600);
+    const tk = await ticket(t);
+    ok(tk && tk.art, 'by DAY: BREACH\'s ticket wears the eye in the pyramid (HIGH RISE\'s teal)');
+    if (SHOTS) { const r = await t.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="breach"]'); e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return { x: q.left, y: q.top, width: q.width, height: q.height }; }); await sleep(300); await t.p.screenshot({ path: join(SHOTS, 'ticket-day-390.png'), clip: r }); }
+    await t.p.evaluate(() => import('/js/games/kit/look.js').then(m => m.saveLook('night')));
+    await until(t, "document.body.dataset.look === 'night'", 8000); await sleep(500);
+    if (SHOTS) { const r = await t.p.evaluate(() => { const q = document.querySelector('.dy-ticket[data-id="breach"]').getBoundingClientRect(); return { x: q.left, y: q.top, width: q.width, height: q.height }; }); await t.p.screenshot({ path: join(SHOTS, 'ticket-night-real-390.png'), clip: r }); }
+    const cr = await t.p.evaluate(async () => {
+      const m = await import('/js/ui/credits.js'), lines = m.CREDITS.filter(c => c.game === 'breach').map(c => `${c.title} ${c.by}`);
+      const before = m.shownFor('breach', 'd20261220'), after = m.shownFor('breach', 'd20261221');
+      const n0 = Date.now; Date.now = () => Date.parse('2026-12-21T12:00:00-05:00');
+      try { m.openCredits(); } finally { Date.now = n0; }
+      await new Promise(r => setTimeout(r, 600));
+      const g = [...document.querySelectorAll('.cr-group')].find(x => x.querySelector('.cr-head').textContent === 'BREACH');
+      if (g) g.scrollIntoView({ block: 'start' });
+      return { lines, before, after, shown: g ? g.innerText : '' };
+    });
+    ok(!cr.before && cr.after && /Copernicus Sentinel data \(2024, 2026\)/.test(cr.shown) && /Grok Imagine/.test(cr.shown) && /ElevenLabs/.test(cr.shown) && /VT323/.test(cr.shown), `☰ CREDITS: the BREACH group from the go-live (${cr.lines.length} lines — ElevenLabs, Grok Imagine, the photos' generic credits, VT323), never before`);
+    ok(!/\d+°\d+/.test(cr.shown), 'nothing naming a place or a coordinate');
+    await sleep(300);
+    await shot(t, 'credits-390');
+    await t.close();
+  }
+
   // ================================================================ perf — THE 60 FPS CHECK (4× CPU: a mid-range phone) while a code plays + is tapped back
   if (want('perf')) {
     const t = await phone('p');

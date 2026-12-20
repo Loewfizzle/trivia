@@ -231,8 +231,6 @@
 .br-p-log { margin: 0; padding: 0 0 0 4px; list-style: none; font-size: 12px; line-height: 1.5; color: #b8eccb; max-height: 34dvh; overflow-y: auto; }
 .br-p-log li { padding: 4px 0; border-bottom: 1px solid rgba(127, 224, 168, 0.14); }
 .br-p-empty { color: #9fd4b2; }
-.br-p-credits { margin: 0; padding: 0 0 0 4px; list-style: none; font-size: 12px; line-height: 1.5; color: #b8eccb; }
-.br-p-credits li { padding: 3px 0; }
 .br-p-copy { width: 100%; height: 120px; margin-top: 8px; box-sizing: border-box; background: #000; color: #e2ffec; border: 1px solid rgba(127, 224, 168, 0.5); border-radius: 2px; font: inherit; font-size: 16px; }
 @media (hover: hover) { .br-tune:hover, .br-again:hover, .br-close:hover, .br-p-btn:hover { background: rgba(8, 30, 18, 0.95); } }
 @media (prefers-reduced-motion: reduce) { .br-pic, .br-lit, .br-lit.is-on, .br-tube, .br-tube.is-warn, .br-zoom, .br-quake.is-shake, .br-quake.is-shake-b, .br-sink.is-wrong { transition: none; animation: none; } .br-tube.is-warn { opacity: 0.6; } }

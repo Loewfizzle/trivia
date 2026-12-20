@@ -5,7 +5,6 @@
 // points, settings — the TAPS are the owner's eyes only: the player never sees them) with ONE COPY button for the owner's chat.
 // P3b: THE ROOM · JUMP TO LAYER 01 … 15 (each layer's room stage at once — never logged).
 // A change is kept on this phone and plays from the NEXT code (a run never changes under the player).
-import { BREACH_CREDITS } from './credits.js';
 const el = (tag, cls, attrs, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
 const END = { wrong: 'wrong key', clock: 'the clock', left: 'left twice', granted: 'ACCESS GRANTED' };
 
@@ -106,12 +105,8 @@ export function createPanel({ host, button, base, over, setOver, newCode, muted,
     let armed = false;
     wipe.addEventListener('click', () => { if (!armed) { armed = true; wipe.textContent = 'CLEAR? TAP AGAIN'; return; } clearLog(); close(); open(); });
     row.append(copy, wipe); lg.append(list, row);
-    // THE CREDITS (credits.js — what a licence asks to be shown where it is served: the lab serves the photos + the sounds)
-    const cr = el('div', 'br-p-group is-credits'); cr.append(el('h3', 'br-p-sub', null, 'CREDITS'));
-    const cl = el('ul', 'br-p-credits');
-    for (const c of BREACH_CREDITS) { const li = el('li', null, null, `${c.title} — ${c.by} · ${c.licence}`); cl.append(li); }
-    cr.append(cl);
-    card.append(head, go, note, nums, sp, reset, mute, pv, rm, lg, cr);
+    // (THE CREDITS left TUNE at P4b — the site's ☰ CREDITS shows BREACH's lines, js/games/breach/credits.js → ui/credits.js)
+    card.append(head, go, note, nums, sp, reset, mute, pv, rm, lg);
     sheet.append(card);
     sheet.addEventListener('pointerdown', e => { if (e.target === sheet) close(); });
     host.append(sheet); go.focus({ preventScroll: true });

@@ -125,6 +125,8 @@ export const LOOKS = Object.freeze({
   'card-goldrush': { mat: 'sw-goldrush' },
   'card-shakedown': { mat: 'sw-shakedown' },
   'card-endofline': { mat: 'sw-endofline' },
+  // BREACH — ITS CARD "IT SEES YOU" (P4b): Grok's art = the material (css/vault.css .vl-s-br-* — js/fx/br-specs.js holds the same crops); no layer of its own
+  'card-itseesyou': { mat: 'br-itseesyou' },
   // PW2 — THE PASSWORD's card: Grok's art = the material (css/vault.css .vl-s-pw-*), the game's layers = js/fx/pw-cards.js
   'card-safecracker': { mat: 'pw-safecracker', fx: 'pwSafe' },
   // CC2 — COAST CLEAR's card: Grok's art = the material (css/vault.css .vl-s-cc-*), the game's layers = js/fx/cc-cards.js

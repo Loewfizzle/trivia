@@ -327,7 +327,7 @@ LAB.push(
 // HIGH RISE's TWO CARDS (ABOVE THE CLOUDS · TOP OF THE WORLD — n 225–228) LEFT THE LAB at its GO-LIVE (the owner, Nov 20: "the two cards' lab
 // marks removed"): they ship as they are, approved by that call — js/vault/approved.js#SHIPPED; their tiers + looks are their own
 // (core/items.js · vault/strip.js LOOKS · fx/hi-specs.js), never a lab row.
-export const SHIPPED_TIERS = Object.freeze({ 'card-abovetheclouds': 'rare', 'card-topoftheworld': 'legendary', 'card-splashdown': 'rare', 'card-terminalvelocity': 'epic', 'card-rockbottom': 'legendary', 'card-goldrush': 'rare', 'card-shakedown': 'epic', 'card-endofline': 'legendary' });   // (SIDEWAYS's three — THE CARDS PASS, Dec 18: shipped LIVE, never a lab row)
+export const SHIPPED_TIERS = Object.freeze({ 'card-abovetheclouds': 'rare', 'card-topoftheworld': 'legendary', 'card-splashdown': 'rare', 'card-terminalvelocity': 'epic', 'card-rockbottom': 'legendary', 'card-goldrush': 'rare', 'card-shakedown': 'epic', 'card-endofline': 'legendary', 'card-itseesyou': 'legendary' });   // (SIDEWAYS's three — THE CARDS PASS, Dec 18: shipped LIVE, never a lab row)
 // THE CARD PASS — B7: OVERCLOCK's lucky emblem (OC5 shipped it with a placeholder glyph) — its real neon art
 LAB.push({ id: 'emb-horseshoe', kind: 'emblem', tier: 'uncommon', n: 208, fin: 'neon' });
 export const LAB_IDS = Object.freeze(LAB.map(x => x.id));

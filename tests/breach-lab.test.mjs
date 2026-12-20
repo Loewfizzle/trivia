@@ -42,7 +42,7 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
   assert.match(read('CLAUDE.md'), /breach-lab\.html/); assert.match(read('CLAUDE.md'), /docs\/breach\.md/);
 });
 
-const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'plasma', 'room', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js', 'js/core/alt-pairs.js'].sort();
+const MODULES = [...['days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'plasma', 'room', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js', 'js/core/alt-pairs.js'].sort();
 test('ZERO SERVER CALLS: the lab is its own seventeen modules (P3b: + room.js · P3c: + plasma.js) + the site\'s day line (core/week.js · P4b: + core/alt-pairs.js — THE NEXT BREACH) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
   const seen = new Set(), todo = [`${BR}lab.js`];
   while (todo.length) {
@@ -275,7 +275,7 @@ test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\
   assert.ok(budget && budget.modules > 0 && budget.kb > 0 && budget.assetsKb > 0 && budget.decodedMb > 0, 'the breach lines: modules · kb · assetsKb · decodedMb');
   // (P4b: the REAL daily — daily-run.js's own BREACH graph: the game module (lab.js in its daily mode — its TUNE panel rides along, never shown), the
   //  daily's pure rules, the share card; + the site's day line + THE ALTERNATING PAIRS)
-  const cart = [...['daily-run', 'daily', 'daily-share', 'lab', 'panel', 'credits', 'engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames', 'room', 'plasma'].map(m => `${BR}${m}.js`), 'js/core/week.js', 'js/core/alt-pairs.js'];
+  const cart = [...['daily-run', 'daily', 'daily-share', 'lab', 'panel', 'engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames', 'room', 'plasma'].map(m => `${BR}${m}.js`), 'js/core/week.js', 'js/core/alt-pairs.js'];
   const seen = new Set(), todo = [`${BR}daily-run.js`];
   while (todo.length) { const f = todo.pop(); if (seen.has(f) || !(f.startsWith(BR) || f === 'js/core/alt-pairs.js')) { seen.add(f); continue; } seen.add(f); for (const m of code(f).matchAll(/^\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/gm)) todo.push(new URL(m[1], new URL(`../${f}`, import.meta.url)).href.slice(new URL('../', import.meta.url).href.length)); }
   seen.add(`${BR}daily-share.js`);   // (the share card: its lazy chunk — loaded at the locked terminal, counted with the game)

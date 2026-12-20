@@ -72,10 +72,13 @@ test('THE PLAYER (sfx.js): polish only — fetched as this page\'s own files, de
   assert.match(lab, /win\.show\(r\.file, r\.syms \|\| \[\], clock\(\) \+ ZOOM_MS, final, ZOOM_MS\);/);
 });
 
-test('THE CREDITS: generic, on the served page (TUNE) AND in CREDITS.md — Copernicus\' attribution word for word; no place, no scene id', () => {
+test('THE CREDITS: generic, on the served page (P4b: the site\'s ☰ CREDITS, once the daily is live) AND in CREDITS.md — Copernicus\' attribution word for word; no place, no scene id', () => {
   const all = BREACH_CREDITS.map(c => `${c.title} ${c.by} ${c.licence}`).join('\n');
   for (const line of ['Contains modified Copernicus Sentinel data (2024, 2026)', 'NASA ISS imagery (public domain)', 'USDA Farm Service Agency (NAIP) / USGS The National Map', 'ElevenLabs'])
     { assert.ok(all.includes(line), line); assert.ok(read('assets/breach/CREDITS.md').includes(line), `CREDITS.md: ${line}`); }
   assert.doesNotMatch(all, /S2[ABC]_|m_\d{7}|ISS\d{3}/, 'no scene id');
-  assert.match(read('js/games/breach/panel.js'), /for \(const c of BREACH_CREDITS\)/, 'shown in TUNE (a *.md never deploys)');
+  assert.doesNotMatch(read('js/games/breach/panel.js'), /BREACH_CREDITS/, 'P4b: out of TUNE');
+  assert.match(read('js/ui/credits.js'), /\.\.\.BREACH_CREDITS,/, 'P4b: in ☰ CREDITS (a *.md never deploys)');
+  assert.ok(BREACH_CREDITS.every(c => c.game === 'breach'), 'each line waits for the daily\'s go-live (ui/credits.js#shownFor)');
+  for (const line of ['Grok Imagine', 'VT323']) assert.ok(all.includes(line), line);
 });

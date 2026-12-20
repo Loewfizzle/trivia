@@ -73,7 +73,7 @@ async function playAgain(t) {
 }
 async function playRound(t, code, round, gap = 220) { for (let i = 0; i < lengthOf(round); i++) { await tapKey(t, code[i]); await sleep(gap); } }
 const waitInput = (t, round) => until(t, `window.__breachLab.state().round === ${round} && window.__breachLab.state().phase === 'input'`, playMs(lengthOf(round)) + CONFIG.lineMs + CONFIG.clearMs + CONFIG.bootMs + 6000);
-const OWN = ['/breach-test', '/assets/favicon-64.png', '/css/breach-lab.css', ...['playtest', 'lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'credits', 'room', 'plasma'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js',
+const OWN = ['/breach-test', '/assets/favicon-64.png', '/css/breach-lab.css', ...['playtest', 'lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'room', 'plasma'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js', '/js/core/alt-pairs.js',
   '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`), ...[...F.room.signs, ...F.room.cables, ...F.room.eye, F.room.eyeGlow].map(l => `/${l.src}`), `/${F.room.dim}`, ...Object.keys(SET).filter(k => k !== 'v').map(k => `/${SET[k].src}`)];
 async function clean(t, name) {
   const s = await storage(t), other = [...new Set(t.reqs)].filter(q => !OWN.includes(q));
