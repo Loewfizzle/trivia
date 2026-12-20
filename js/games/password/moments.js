@@ -23,7 +23,7 @@ export const MO = Object.freeze({
   slam: { slide: 90, sound: 60, done: 420 },          // the cover reaches the stop as the take's slam lands (0.03 s into it)
   edge: { at: 220, open: 430, glow: 560, done: 950 }, // the latch (0.27 s) → the light opens down the edge → the reveal's flood
   wheel: { clicks: [130, 210, 290, 370], step: 6, hold: 600, back: 440 },   // the ratchet (0.13–0.45 s): 4 clicks of 6°, then it settles back
-  spin: { turn: 620, light: 400, lightUp: 380, sting: 1060 },               // a whole turn; the clunk at 0.43 s → the light round the panel
+  spin: { turn: 520, light: 400, lightUp: 380, sting: 1060 },               // a whole turn (brisk: THE REVIEW — the painted light turns with it, seen only mid-spin); the clunk at 0.43 s → the light round the panel
 });
 
 const later = (ms, fn) => new Promise(res => setTimeout(() => { fn && fn(); res(); }, ms));
@@ -44,17 +44,19 @@ export function createMoments() {
     if (!M) return null;
     let rec;
     if (M.peep) {
-      const P = M.peep, cov = img('pw-mo-cov', P.cover);
-      const clip = h('div.pw-mo-peep', cov, h('i.pw-mo-kshade'));
+      // (THE REVIEW: by night the knob stands in the slot's middle — the cover is TWO LEAVES parting from behind it; by day one leaf, toward the knob)
+      const P = M.peep, two = !!P.knob, covs = (two ? [-1, 1] : [-1]).map(() => img('pw-mo-cov', P.cover));
+      const mvs = covs.map((c, i) => h('div.pw-mo-mv', { dataset: { dir: String(two && i ? 1 : -1) } }, c));
+      const clip = h(`div.pw-mo-peep${two ? '.is-two' : ''}`, ...mvs, h('i.pw-mo-kshade'));
       const knob = P.knob ? img('pw-mo-knob', P.knob.src) : null;
       const el = h('div.pw-mo-pic', { dataset: { pic, peep: 'open' } }, clip, knob);
-      rec = { el, kind: 'peep', P, clip, cov, knob, ready: Promise.all([decoded(cov), knob ? decoded(knob) : true]).then(v => v.every(Boolean)) };
+      rec = { el, kind: 'peep', P, clip, mvs, knob, ready: Promise.all([...covs.map(decoded), knob ? decoded(knob) : true]).then(v => v.every(Boolean)) };
     } else {
-      const W = M.wheel, plate = img('pw-mo-wplate', W.plate), spr = img('pw-mo-wspr', W.src), shd = W.shadow ? img('pw-mo-wshd', W.shadow.src) : null;
-      const wheel = h('div.pw-mo-wheel', plate, shd, spr);
+      const W = M.wheel, plate = img('pw-mo-wplate', W.plate), spr = img('pw-mo-wspr', W.src), shd = W.shadow ? img('pw-mo-wshd', W.shadow.src) : null, even = W.even ? img('pw-mo-wspr.pw-mo-weven', W.even) : null;
+      const wheel = h('div.pw-mo-wheel', plate, shd, spr, even);
       const panel = h('div.pw-mo-panel', h('i.pw-mo-panel-glow'));
       const el = h('div.pw-mo-pic', { dataset: { pic } }, wheel, panel);
-      rec = { el, kind: 'wheel', W, M, wheel, plate, spr, shd, panel, ready: Promise.all([decoded(plate), decoded(spr), shd ? decoded(shd) : true]).then(v => v.every(Boolean)) };
+      rec = { el, kind: 'wheel', W, M, wheel, plate, spr, shd, even, panel, ready: Promise.all([decoded(plate), decoded(spr), shd ? decoded(shd) : true, even ? decoded(even) : true]).then(v => v.every(Boolean)) };
     }
     rec.ok = false; rec.ready.then(v => { rec.ok = v; });
     grp.append(rec.el);
@@ -77,8 +79,9 @@ export function createMoments() {
       const W = rec.W, [x0, y0, S] = W.box, [cx, cy] = W.c, [px0, py0, pw, ph] = W.plateBox;
       box(rec.plate, px0, py0, pw, ph);
       box(rec.spr, x0, y0, S, S); rec.spr.style.transformOrigin = `${px((cx - x0) * K)} ${px((cy - y0) * K)}`;
+      if (rec.even) { box(rec.even, x0, y0, S, S); rec.even.style.transformOrigin = rec.spr.style.transformOrigin; }
       if (rec.shd) { const [dx, dy] = W.shadow.off; box(rec.shd, x0, y0, S, S); rec.shd.style.transformOrigin = `${px((cx - x0 + dx) * K)} ${px((cy - y0 + dy) * K)}`; }
-      const [a, b, c, d] = rec.M.panel; box(rec.panel, a, b, c - a, d - b);
+      const [a, b, c, d] = rec.M.panel, E = 150; box(rec.panel, a - E, b - E, c - a + 2 * E, d - b + 2 * E);   // (the glow's room round the frame: 50 pt — its inset; it fades to nothing inside it)
     }
   }
   function placeEdge() {
@@ -118,10 +121,11 @@ export function createMoments() {
       r.el.dataset.peep = 'shut'; r.el.classList.add('is-moving');
       await later(MO.peep.at);
       if (gone) return;
-      if (reducedMotion()) await play(r.cov, [{ opacity: 1 }, { opacity: 0 }], { duration: MO.peep.slide, easing: 'ease-out' });
-      else await play(r.cov, [{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(-102%,0,0)' }], { duration: MO.peep.slide, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
+      const out = m => `translate3d(${102 * m.dataset.dir}%,0,0)`;
+      if (reducedMotion()) await Promise.all(r.mvs.map(m => play(m, [{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: 'translate3d(0,0,0)' }], { duration: MO.peep.slide, easing: 'ease-out' })));
+      else await Promise.all(r.mvs.map(m => play(m, [{ transform: 'translate3d(0,0,0)' }, { transform: out(m) }], { duration: MO.peep.slide, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' })));
       if (gone) return;
-      r.el.dataset.peep = 'open'; r.el.classList.remove('is-moving'); r.cov.getAnimations().forEach(a => a.cancel());
+      r.el.dataset.peep = 'open'; r.el.classList.remove('is-moving'); r.mvs.forEach(m => m.getAnimations().forEach(a => a.cancel()));
       return later(Math.max(0, MO.peep.done - MO.peep.at - MO.peep.slide));
     },
     /** LOCKED OUT at THE FRONT DOOR: the cover slams shut (the deadbolt is the take) */
@@ -129,10 +133,11 @@ export function createMoments() {
       const r = recOf('peep');
       if (!r || !r.ok) return later(MO.slam.done);
       r.el.classList.add('is-moving');
-      if (reducedMotion()) await play(r.cov, [{ opacity: 0, transform: 'translate3d(0,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 160 });
-      else await play(r.cov, [{ transform: 'translate3d(-102%,0,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: MO.slam.slide, easing: 'cubic-bezier(0.55, 0, 1, 0.45)' });
+      const out = m => `translate3d(${102 * m.dataset.dir}%,0,0)`;
+      if (reducedMotion()) await Promise.all(r.mvs.map(m => play(m, [{ opacity: 0, transform: 'translate3d(0,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 160 })));
+      else await Promise.all(r.mvs.map(m => play(m, [{ transform: out(m) }, { transform: 'translate3d(0,0,0)' }], { duration: MO.slam.slide, easing: 'cubic-bezier(0.55, 0, 1, 0.45)' })));
       if (gone) return;
-      r.el.dataset.peep = 'shut'; r.el.classList.remove('is-moving'); r.cov.getAnimations().forEach(a => a.cancel());
+      r.el.dataset.peep = 'shut'; r.el.classList.remove('is-moving'); r.mvs.forEach(m => m.getAnimations().forEach(a => a.cancel()));
       return later(MO.slam.done - MO.slam.slide);
     },
     /** THE FRONT DOOR solved: warm light opens DOWN the door's edge (the seam), then glows — the reveal's flood follows */
@@ -164,12 +169,15 @@ export function createMoments() {
     async wheelSpin() {
       const r = recOf('wheel'), S = MO.spin;
       if (!r || !r.ok || reducedMotion()) return later(S.turn);
-      const f = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], o = { duration: S.turn, easing: 'cubic-bezier(0.55, 0, 0.25, 1)' };
-      for (const el of [r.spr, r.shd]) if (el) el.getAnimations().forEach(a => a.cancel());   // (a guess's try still settling: the spin takes over)
+      const f = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], o = { duration: S.turn, easing: 'cubic-bezier(0.6, 0, 0.2, 1)' };
+      for (const el of [r.spr, r.shd, r.even]) if (el) el.getAnimations().forEach(a => a.cancel());   // (a guess's try still settling: the spin takes over)
       r.wheel.classList.add('is-on');
-      await Promise.all([play(r.spr, f, o), r.shd ? play(r.shd, f, o) : null]);
+      // (by day the EVEN-LIT copy takes over mid-spin — the window's light is painted into the wheel; turned, it would be lit from the wrong side)
+      // (THE REVIEW, round 3: LOCKED to the painted copy's angle — the same timing + easing, each keyframe's angle 360° × its offset — only the light changes)
+      const ev = r.even ? play(r.even, [{ transform: 'rotate(0deg)', opacity: 0.004 }, { transform: 'rotate(108deg)', opacity: 1, offset: 0.3 }, { transform: 'rotate(252deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(360deg)', opacity: 0.004 }], o) : null;
+      await Promise.all([play(r.spr, f, o), r.shd ? play(r.shd, f, o) : null, ev]);
       if (gone) return;
-      r.wheel.classList.remove('is-on'); r.spr.getAnimations().forEach(a => a.cancel()); if (r.shd) r.shd.getAnimations().forEach(a => a.cancel());
+      r.wheel.classList.remove('is-on'); for (const el of [r.spr, r.shd, r.even]) if (el) el.getAnimations().forEach(a => a.cancel());
     },
     /** the warm light glowing out round the panel (it holds until panelOff — the end screen) */
     panelLight() { const r = recOf('wheel'); return r ? play(r.panel.firstChild, [{ opacity: 0 }, { opacity: 1 }], { duration: MO.spin.lightUp, easing: 'ease-out' }) : Promise.resolve(); },

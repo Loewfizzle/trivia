@@ -178,6 +178,18 @@ def wheel_day(a, out):
     x0, y0, S = rec['box'][0], rec['box'][1], rec['box'][2]
     save_rgba(np.zeros((S, S, 3)), shad[y0:y0 + S, x0:x0 + S], os.path.join(out, 'wheel-back-day-shadow.webp'), 90)
     rec['shadow'] = {'src': 'wheel-back-day-shadow.webp', 'off': [sx, sy]}
+    # THE EVEN-LIT COPY (THE REVIEW: the window's light is painted INTO the wheel — turned, it is lit from the lower right): the same sprite with
+    # its broad light evened round each circle (its own luminance, blurred wide, over that blur's average round the circle), shown only
+    # mid-spin — the painted copy hands over to it as the wheel gathers speed + takes back before it stops
+    sub = a[y0:y0 + S, x0:x0 + S]; al = alpha[y0:y0 + S, x0:x0 + S]
+    Ls = lum(sub) * al; wgt = blur(al, 14) + 1e-3
+    broad = blur(np.clip(Ls / 255, 0, 1), 14) * 255 / wgt
+    yy2, xx2 = np.mgrid[0:S, 0:S].astype(float); r2 = np.hypot(xx2 - (cx - x0), yy2 - (cy - y0)).astype(int)
+    tot = np.bincount(r2.ravel(), (broad * al).ravel(), minlength=S); n = np.bincount(r2.ravel(), al.ravel(), minlength=S)
+    ring = (tot / np.maximum(n, 1e-3))[np.clip(r2, 0, S - 1)]
+    flat = sub * np.clip(ring / np.maximum(broad, 1), 0.55, 1.7)[..., None]
+    save_rgba(flat, al, os.path.join(out, 'wheel-back-day-even.webp'), 74)   # (seen mid-spin only: q 74)
+    rec['even'] = 'wheel-back-day-even.webp'
     # (the check: the turn at 0° composited = the painting)
     comp = plate * (1 - shad[..., None])
     comp = comp * (1 - alpha[..., None]) + a * alpha[..., None]

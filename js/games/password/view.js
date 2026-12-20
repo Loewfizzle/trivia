@@ -29,6 +29,9 @@ export const FLIP_STEP_MS = 250;      // the tiles flip one by one, this far apa
 export const FLIP_MS = 500;
 // PW2 — THE DOOR REVEAL's beats (from the last tile's landing): the row's glow → the swing + the flood → the board clears → the next board in
 export const REVEAL = Object.freeze({ glow: 320, swing: 950, clear: 380, slide: 420, floodHold: 520, out: 450, short: 0.7 });
+// LOOK PASS 2 — the flood's beats from its start (it is up in 0.4 s): the board out under it, the swap at full light, then it fades (0.6 s)
+export const FLOOD = Object.freeze({ swap: 380, off: 470 });   // (THE REVIEW, rounds 2 + 3: up in 0.28 s, HELD at its peak ~0.19 s — the CUT in its middle, neither scene readable — then it fades 0.55 s)
+const SHOWN_MS = 480;   // (a painting's crossfade in — scene.js's 0.45 s — before THE FRONT DOOR's cover moves)
 export const HELD_MS = 1100;          // a held door: the deadbolt (+ THE FRONT DOOR's cover slams), then the end screen
 export const LEAVE_MS = 400;          // the board + keyboard animate out before the end screen comes in
 
@@ -39,7 +42,7 @@ export function createView() {
   let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null, ro = null, fit = null, pic = 'front-night';
   // LOOK PASS 2 — THE MOMENTS (moments.js) + TWO BOARDS: each door's own grid, placed in ITS painting's slots once (a resize / a look change) —
   // THE DOOR REVEAL only swaps which one is current (opacity), so the solve never lays the page out again (Layout 0 through every moment)
-  let mo = null, gi = 0, moment = '', peepAsked = false;
+  let mo = null, gi = 0, moment = '', peepAsked = false, shownAt = 0;
   const lettersOf = [];
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
@@ -52,7 +55,7 @@ export function createView() {
   // anchored up, the BOTTOM GROUP (THE BRASS KEYPAD on the painted plate; the end screen's buttons on it) anchored down; THE DOOR TAG between.
   // The tiles' places are the picture's own (art.js#PICS — each painting's slots differ a little): moved when the picture on screen changes.
   function build() {
-    scene = createScene({ onShown: name => { pic = name; if (mo) mo.show(name); place(); } });
+    scene = createScene({ onShown: name => { pic = name; shownAt = performance.now(); if (mo) mo.show(name); place(); } });
     mo = createMoments();
     // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout; one painter a board: their tiles differ)
     lettersOf[0] = createLetters(); lettersOf[1] = createLetters(); letters = lettersOf[0];
@@ -265,7 +268,7 @@ export function createView() {
       const finish = () => {
         if (done) return;
         done = true; revealing = false; skipReveal = null; moment = '';
-        root.classList.remove('is-reveal', 'is-flood');
+        root.classList.remove('is-reveal', 'is-flood', 'is-cut');
         render();
         if (next) { els.grid.classList.add('is-in'); later(() => els.grid.classList.remove('is-in'), REVEAL.slide + 50); }
         res();
@@ -274,9 +277,11 @@ export function createView() {
       later(() => { if (done) return; pwSfx('open'); if (mo) mo.edgeLight(); }, REVEAL.glow);                          // the door's edge lights
       // (THE LOOK REDO: the beats + the total of LOOK PASS 1 — the board clears UNDER the flood, before THE BACK ROOM's painting comes in:
       //  the two paintings' slots differ, so the front door's tiles never stand over the back room's slots)
-      later(() => { if (done) return; setDoors(run); root.classList.add('is-flood'); if (mo) mo.edgeOff(); }, REVEAL.glow + D);   // the tag + the flood
-      later(() => { if (done) return; els.grid.classList.add('is-out'); }, REVEAL.glow + D + REVEAL.out);                     // the board clears under it
-      later(() => { if (done) return; root.classList.remove('is-flood'); setStage('back'); }, REVEAL.glow + D + REVEAL.floodHold);   // THE BACK ROOM's painting as the light fades
+      // (LOOK PASS 2 — THE REVIEW: the flood is a WHOLE warm wash from the door's edge; the board clears, the painting swaps + the tag changes
+      //  WHILE it is fully up — never a double exposure, never a tag that jumps or names the back room early — then it fades on THE BACK ROOM)
+      later(() => { if (done) return; root.classList.add('is-flood'); if (mo) mo.edgeOff(); }, REVEAL.glow + D);              // the flood
+      later(() => { if (done) return; root.classList.add('is-cut'); els.grid.classList.add('is-out'); setDoors(run); setStage('back'); }, REVEAL.glow + D + FLOOD.swap);   // THE CUT at the peak: the board, the tag, THE BACK ROOM's painting
+      later(() => { if (done) return; root.classList.remove('is-flood'); }, REVEAL.glow + D + FLOOD.off);                     // the light fades on THE BACK ROOM
       later(finish, REVEAL.glow + D + REVEAL.swing + REVEAL.clear);
     });
   }
@@ -313,6 +318,8 @@ export function createView() {
     peepAsked = true; moment = 'peep';   // (from now the cover is the moment's — a re-render meanwhile leaves it shut; the keys wait)
     const was = busy; busy = true; kb.lock(true);
     for (let i = 0; i < 60 && !gone && !(pic.startsWith('front') && mo.ready(pic)); i++) await wait(50);   // (NEVER REVEAL UNBAKED)
+    if (gone) return;
+    { const left = SHOWN_MS - (performance.now() - shownAt); if (left > 0) await wait(left); }   // (the painting fully in first — its 0.45 s crossfade)
     if (gone) return;
     if (pic.startsWith('front') && mo.ready(pic)) { pwSfx('peephole'); await mo.peepOpen(); } else mo.peep('open');
     if (gone) return;
@@ -425,7 +432,6 @@ export function createView() {
         enter: () => submit(), back: () => kb.key({ key: 'Backspace', preventDefault() {} }),
         state: () => ({ door: run && run.door, done: !!(run && run.done), guesses: run ? run.doors.map(d => d.guesses.length) : [], typed, busy, reveal: revealing, handoff: revealing, moment, end: !els.end.hidden && els.end.classList.contains('is-in'), ending, doors: doors ? [doors.state(0), doors.state(1)] : [], tag: doors ? doors.text() : '', pic, fit: fit && { s: fit.s, ox: fit.ox, topOff: fit.topOff, botOff: fit.botOff, give: fit.give } }),
         skip: () => { if (skipReveal) skipReveal(); },
-        replayPeep: () => { if (!run || run.done || moment || !mo) return; peepAsked = false; mo.peep('shut'); return peepStart(); },   // (the clips: THE FRONT DOOR's start again)
         resync, share,
       };
     },
@@ -444,7 +450,7 @@ export function createView() {
       if (scene) scene.destroy();
       for (const L of lettersOf) if (L) L.destroy();
       if (mo) mo.destroy();
-      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood'); delete root.dataset.stage; root.style.removeProperty('--u'); }
+      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood', 'is-cut'); delete root.dataset.stage; root.style.removeProperty('--u'); }
       delete window.__password;
       root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; moment = ''; peepAsked = false; gi = 0;
     },

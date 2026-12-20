@@ -214,13 +214,18 @@ in the panel + on the plate).
 painted at 0.4 % — under one level of 8-bit colour — so turning it on decodes nothing and lays nothing out).
 - **THE PEEPHOLE** (THE FRONT DOOR's slot — night: rounded, the knob over its middle; day: square, the knob at its left): its COVER = the plate's
   own brass band (night: the band over the slot; day: the band under it + its mirror image — no seam), shaded as the recess it slides in, shown
-  only through the slot's measured opening (it slides BEHIND the painted frame); the knob = the painting's own (a disc), drawn over it. **As THE
+  only through the slot's measured opening (it slides BEHIND the painted frame); the knob = the painting's own (a disc), drawn over it — by night
+  the knob stands in the slot's middle, so the cover is TWO LEAVES parting from behind it (the knob their post); by day one leaf slides toward
+  the knob at the slot's left. A piece comes + goes WITH its painting's crossfade, and the cover only moves once the painting is fully in. **As THE
   FRONT DOOR starts** (a mount on it — the cover is across the slot from the painting's first frame): it slides open sideways (`peepOpen`, 0.26 s on
   the take's slide; pw-peephole). **LOCKED OUT at THE FRONT DOOR**: it slams shut (0.09 s) as the deadbolt lands (pw-lockout); the end screen
   keeps it shut (state: `run.doors[0].state === 'failed'`). THE BACK ROOM's lockout = the deadbolt only.
 - **THE DOOR'S EDGE** (THE FRONT DOOR solved): after the won row burns (0.32 s), warm light opens DOWN the seam between the leaf + the jamb
   (measured: x 1086 night / 1102 day), from the door's top to the plate — a thin bright core (scaleY) + a soft wide glow (pw-door-open: its latch
-  at 0.27 s), ~0.95 s; then LOOK PASS 1's reveal as before (the flood, the board clears, THE BACK ROOM's painting).
+  at 0.27 s), ~0.95 s; then THE FLOOD (THE REVIEW, rounds 1–4): a WHOLE warm wash from the door's edge — up in 0.28 s with the painting
+  reading through it, HELD at its peak (~98 %) ~0.2 s, and in the middle of that hold ONE CUT (the board, THE BACK ROOM's painting + the tag
+  change in one frame — never a dissolve, never a tag that names the back room early or jumps), then it fades in 0.55 s on THE BACK ROOM;
+  the music button dims on the same curve (‹ BACK is under the wash). The front reveal is 2.6 s in all (the edge's 0.95 s + LOOK PASS 1's 1.65 s).
 - **THE VAULT WHEEL**: its turn shows the wheel's SPRITE over the PLATE BEHIND IT — both built from the painting (polar coordinates round the
   wheel's fitted centre: each spoke's band filled ALONG THE CIRCLE from both sides — a straight blend of the edges' light + a mirror clone of
   their grain; by day the eight handles' band round the ROUND DOOR's own centre, the straight band above + the frame below along their rows,
@@ -228,8 +233,10 @@ painted at 0.4 % — under one level of 8-bit colour — so turning it on decode
   six spokes inside the still ring; day the whole wheel disc + the handles. The turn at 0° composited = the painting (mean |Δ| 0.25 / 0.46 of 255).
   **Every guess sent in THE BACK ROOM** tries the wheel: four clicks of 6° on the ratchet's ticks (pw-vault-wheel), then it settles back — still
   locked (so the rest screen is always the painting). **SOLVED**: it spins round once (0.62 s, clockwise) and stops where it began; on the take's
-  clunk the warm light glows out round the panel's frame (pw-vault-open), held until the end screen; the win sting (pw-win-night / pw-win-day —
-  the look's) as the board leaves.
+  clunk the warm light glows out round the panel's frame (pw-vault-open — a soft light only, fading to nothing 50 pt out, faded away across the
+  top where the bracket / handle stand in front), held until the end screen; the win sting (pw-win-night / pw-win-day — the look's) as the board
+  leaves. By day the window's light is painted INTO the wheel (turned, it would be lit from the wrong side): an EVEN-LIT copy of the same sprite
+  (its broad light evened round each circle — moments.py) takes over mid-spin, LOCKED to the same angle, and hands back before it stops.
 - **THE SOUNDS** (`sfx.js` — the owner's picks ONLY; `scripts/build-pw-sounds.py`): key (the four takes in turn) · DEL · ENTER · not a word (+ the
   shake) · each tile's flip (four takes in turn) · green lands = hit, gold = near (quiet; a ruled-out tile lands silent) · the five moments' + the
   two stings. **NO ambience** (maybe later: pw-amb-bar-1 very quietly in THE BACK ROOM — the owner). Every take trimmed to its own attack (up to
@@ -238,6 +245,8 @@ painted at 0.4 % — under one level of 8-bit colour — so turning it on decode
   at the first-tap unlock (THE DAILIES' engine); THE SOUND BUDGET 260 KB (248). Works fully muted. Credit: ☰ → CREDITS (ElevenLabs — a courtesy).
 - **GREEN + GOLD one step deeper** (the owner): #27a254 / #b78520 (rims #208544 / #966c19 — the same hue + saturation, the value × 0.855 / × 0.79)
   so the white letter reaches 3 : 1 (the large-text minimum) on the face's lightest top; the GLOW keeps the stills' tone (#2ebe62 / #e8a828).
+- **THE BUDGET with the moments** (named — `tests/password-moments.test.mjs`): the pieces 128 KB in all (a night run's 35, a day run's 121); one
+  run in one look ≤ 680 KB on the high tier (a day run 666 — was 620 without the moments), ≤ 420 on the low; every picture ≤ 1,700 KB.
 - **60 fps, MEASURED** (`password-look.mjs` PERF — 390 × 844 @3x, the CPU slowed 4 ×; route A: two guesses, the solve + the reveal, a back-room
   guess, the vault solve; route B: the lockout — each up to the end screen's start): p95 16.7 ms, **Layout 0, image decodes 0**. How: **TWO
   BOARDS** (each door's grid placed in ITS painting's slots once — the reveal swaps them by opacity), the tag's back-room width by a scale (one

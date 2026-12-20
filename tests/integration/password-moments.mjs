@@ -5,14 +5,14 @@
 // audio context after a real tap's unlock), THE REST (the screen before + after the moment = the painting: the moving pieces off, the cover
 // open — only the board / the tag may change), and with <out dir> a REAL-SPEED MP4 (a CDP screencast of every painted frame, each held for
 // its real time, the sounds mixed in at the times they started — ffmpeg from the imageio-ffmpeg package) + its frames as PNGs:
-//   peep     THE FRONT DOOR starts: the peephole's cover slides open
+//   peep     THE FRONT DOOR starts: the peephole's cover slides open (the view mounted afresh — a real start, the audio already unlocked)
 //   solve    THE FRONT DOOR solved: the light opens down the door's edge → the reveal into THE BACK ROOM
 //   lockout  THE FRONT DOOR's sixth miss: the cover slams shut + the deadbolt → LOCKED OUT
 //   guess    a guess in THE BACK ROOM: the vault wheel's clicks (+ the flips' sounds)
 //   vault    THE BACK ROOM solved: the wheel spins round, the light round the panel → the win sting + the end screen
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +33,7 @@ const FFMPEG = (() => { try { return execFileSync('python', ['-P', '-E', '-c', '
 // the moments: the start state (the preview's query), what sets it off (once the screen is at rest), how long to record, the sounds it
 // plays, the moment's own name in the hook, the end state
 const MOMENTS = {
-  peep: { q: '', go: 'window.__password.replayPeep()', rec: 1600, sounds: ['peephole'], moment: 'peep', after: s => s.door === 0 && !s.moment },
+  peep: { q: '', go: "window.__preview.view.unmount(); window.__preview.view.mount(document.getElementById('screen'), window.__preview.state)", rec: 1600, sounds: ['peephole'], moment: 'peep', after: s => s.door === 0 && !s.moment },
   solve: { q: '&d1=TRAIN,SLOTH', go: "window.__password.type('CRANE'); window.__password.enter()", rec: 5200, sounds: ['submit', 'flip', 'hit', 'open'], moment: 'edge', after: s => s.door === 1 && s.pic.startsWith('back') && !s.moment && !s.reveal },
   lockout: { q: '&d1=TRAIN,SLOTH,BLIMP,FUDGE,MOODY', go: "window.__password.type('PIZZA'); window.__password.enter()", rec: 4200, sounds: ['submit', 'flip', 'fail'], moment: 'slam', after: s => s.end && !s.moment },
   guess: { q: '&d1=TRAIN,CRANE', go: "window.__password.type('STORM'); window.__password.enter()", rec: 3000, sounds: ['submit', 'wheel', 'flip'], moment: null, after: s => s.guesses[1] === 1 && !s.busy },
@@ -93,15 +93,17 @@ async function run(name, look) {
   else if (name === 'peep' || name === 'solve') ok(rest0.peep === 'open' || name === 'peep', `${tag}: the slot open at rest (${rest0.peep})`);
   ok(!errs.length, `${tag}: no page error${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
   if (OUT) {
-    const dir = join(OUT, 'frames', tag); mkdirSync(dir, { recursive: true });
+    const dir = join(OUT, 'frames', tag); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });   // (never a frame left from an earlier recording)
     writeFileSync(join(OUT, 'frames', `${tag}-before.png`), Buffer.from(before, 'base64'));
     // THE CLIP: every painted frame held for its real time (the screencast's own clock) → 30 fps MP4 + the sounds where they started
     const fr = frames.filter(f => f.t >= frames[0].t);
     fr.forEach((f, i) => writeFileSync(join(dir, `${String(i).padStart(4, '0')}.jpg`), Buffer.from(f.data, 'base64')));
     if (FFMPEG && fr.length > 1) {
-      const list = fr.map((f, i) => `file '${String(i).padStart(4, '0')}.jpg'\nduration ${(((fr[i + 1] ? fr[i + 1].t : f.t + 300) - f.t) / 1000).toFixed(4)}`).join('\n') + `\nfile '${String(fr.length - 1).padStart(4, '0')}.jpg'\n`;
+      // (the first frame held LEAD ms before the motion + the last one TAIL ms after — still frames; the motion itself at its real times)
+      const LEAD = 600, TAIL = 1000;
+      const list = fr.map((f, i) => `file '${String(i).padStart(4, '0')}.jpg'\nduration ${(((fr[i + 1] ? fr[i + 1].t : f.t + TAIL) - f.t + (i ? 0 : LEAD)) / 1000).toFixed(4)}`).join('\n') + `\nfile '${String(fr.length - 1).padStart(4, '0')}.jpg'\n`;
       writeFileSync(join(dir, 'list.txt'), list);
-      const start = fr[0].t, snd = played.filter(x => t0 + x.at >= start - 50).map(x => ({ file: join(ROOT, 'audio', 'sfx', 'password', `${x.file}.mp3`), ms: Math.max(0, Math.round(t0 + x.at - start)) })).filter(x => existsSync(x.file));
+      const start = fr[0].t, snd = played.filter(x => t0 + x.at >= start - 50).map(x => ({ file: join(ROOT, 'audio', 'sfx', 'password', `${x.file}.mp3`), ms: Math.max(0, Math.round(t0 + x.at - start)) + LEAD })).filter(x => existsSync(x.file));
       const inputs = ['-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'), ...snd.flatMap(x => ['-i', x.file])];
       const mix = snd.length ? ['-filter_complex', `${snd.map((x, i) => `[${i + 1}:a]adelay=${x.ms}|${x.ms}[a${i}]`).join(';')};${snd.map((_, i) => `[a${i}]`).join('')}amix=inputs=${snd.length}:normalize=0[aout]`, '-map', '0:v', '-map', '[aout]', '-c:a', 'aac', '-b:a', '128k'] : [];
       const mp4 = join(OUT, `${tag}.mp4`);

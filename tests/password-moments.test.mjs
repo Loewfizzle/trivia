@@ -89,7 +89,7 @@ test('THE MOMENTS\' PIECES: cut from the paintings (moments.py), every file in t
   assert.doesNotMatch(m, /ImageDraw|\.ellipse\(|\.rectangle\(|\.polygon\(/, 'nothing DRAWN into a piece — only the paintings\' own pixels (and their light)');
 });
 
-test('THE BUDGET with the moments: every picture ≤ 1,700 KB; one run in one look (its two paintings + their blurs + its pieces) ≤ 660 KB high / 420 KB low', () => {
+test('THE BUDGET with the moments: every picture ≤ 1,700 KB; one run in one look (its two paintings + their blurs + its pieces) ≤ 680 KB high / 420 KB low', () => {
   const kb = f => FILES[f] / 1024;
   const total = Object.keys(FILES).reduce((s, f) => s + kb(f), 0);
   assert.ok(total <= 1700, `all: ${total.toFixed(0)} KB`);
@@ -97,7 +97,7 @@ test('THE BUDGET with the moments: every picture ≤ 1,700 KB; one run in one lo
     const pieces = Object.keys(FILES).filter(f => new RegExp(`^(peep|knob)-front-${lk}|^wheel-back-${lk}`).test(f)).reduce((s, f) => s + kb(f), 0);
     const hi = ['front', 'back'].reduce((s, st) => s + kb(`${st}-${lk}.webp`) + kb(`${st}-${lk}-blur.webp`), 0) + pieces;
     const lo = ['front', 'back'].reduce((s, st) => s + kb(`${st}-${lk}-2x.webp`) + kb(`${st}-${lk}-blur.webp`), 0) + pieces;
-    assert.ok(hi <= 660 && lo <= 420, `one ${lk} run with its moments: ${hi.toFixed(0)} KB (high) / ${lo.toFixed(0)} KB (low) — the pieces ${pieces.toFixed(0)} KB`);
+    assert.ok(hi <= 680 && lo <= 420, `one ${lk} run with its moments: ${hi.toFixed(0)} KB (high) / ${lo.toFixed(0)} KB (low) — the pieces ${pieces.toFixed(0)} KB`);
   }
 });
 
@@ -108,7 +108,7 @@ test('60 fps: the moments move transform + opacity only (the Web Animations API)
   for (const call of m.matchAll(/play\([^,]+, (\[[^\]]*\]|f)/g)) if (call[1] !== 'f') for (const k of call[1].matchAll(/([a-zA-Z]+): /g)) assert.ok(['transform', 'opacity', 'offset', 'easing'].includes(k[1]), `a moment animates ${k[1]}`);
   for (const k of m.matchAll(/f\.push\(([^;]*)\)/g)) for (const p of k[1].matchAll(/([a-zA-Z]+): /g)) assert.ok(['transform', 'offset', 'easing'].includes(p[1]), `the wheel animates ${p[1]}`);
   assert.doesNotMatch(m, /getBoundingClientRect|offsetWidth|offsetHeight|clientWidth|getComputedStyle/, 'no layout read');
-  assert.match(m, /if \(reducedMotion\(\)\) await play\(r\.cov, \[\{ opacity: 1 \}, \{ opacity: 0 \}\]/, 'reduced motion: the cover fades');
+  assert.match(m, /if \(reducedMotion\(\)\) await Promise\.all\(r\.mvs\.map\(m => play\(m, \[\{ opacity: 1, transform: 'translate3d\(0,0,0\)' \}, \{ opacity: 0,/, 'reduced motion: the cover fades');
   assert.match(m, /if \(!r \|\| !r\.ok \|\| reducedMotion\(\)\) return later\(W\.hold \+ W\.back\);/, 'reduced motion: the wheel never turns');
   assert.match(m, /decoded\(/, 'NEVER REVEAL UNBAKED: a piece shows only once decoded');
   const css = read('css/password.css');
@@ -120,7 +120,8 @@ test('THE VIEW\'s wiring: each moment in its place + its sound, in the owner\'s 
   const v = read('js/games/password/view.js');
   assert.match(v, /if \(pic\.startsWith\('front'\) && mo\.ready\(pic\)\) \{ pwSfx\('peephole'\); await mo\.peepOpen\(\); \}/, 'THE FRONT DOOR starts: the peephole opens');
   assert.match(v, /later\(\(\) => \{ if \(done\) return; pwSfx\('open'\); if \(mo\) mo\.edgeLight\(\); \}, REVEAL\.glow\);/, 'solved: the door\'s edge first …');
-  assert.match(v, /root\.classList\.add\('is-flood'\); if \(mo\) mo\.edgeOff\(\); \}, REVEAL\.glow \+ D\);/, '… then LOOK PASS 1\'s reveal');
+  assert.match(v, /root\.classList\.add\('is-flood'\); if \(mo\) mo\.edgeOff\(\); \}, REVEAL\.glow \+ D\);/, '… then the reveal');
+  assert.match(v, /root\.classList\.add\('is-cut'\); els\.grid\.classList\.add\('is-out'\); setDoors\(run\); setStage\('back'\); \}, REVEAL\.glow \+ D \+ FLOOD\.swap\);/, 'THE REVIEW: the board, the tag + the painting CUT at the flood\'s peak');
   assert.match(v, /if \(doorOf\(run\) === run\.doors\[1\] && mo\) \{ pwSfx\('wheel'\); mo\.wheelTry\(\); \}/, 'THE BACK ROOM: every guess sent tries the wheel');
   assert.match(v, /pwSfx\('vault'\); if \(mo\) mo\.wheelSpin\(\);[\s\S]*?mo\.panelLight\(\)/, 'THE BACK ROOM solved: the spin, then the light round the panel');
   assert.match(v, /if \(crack && !finished\) pwSfx\('win'\);/, 'then the sting');
