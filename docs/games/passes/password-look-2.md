@@ -59,3 +59,10 @@ slot's opening square-cornered while the leaves travel; a small notch in the pla
   spins mid-turn (the window's light is painted into it) · the keys wait ~0.5 s while the peephole opens at the door's start · the day run's
   picture budget raised by name 620 → 680 KB (the moments' 121 KB) · PICKS.md's own names followed where the brief said "pw-near" (`pw-near-v2-1`).
 - **LISTEN on your iPhone** (the mix is measured, not heard): the preview links in the summary — one tap starts each moment with its sound.
+
+## THE FINAL LOCAL RUN (the Beelink, one at a time, this pass's own emulators + `DAILY_TEST=1 serve.mjs :5196 --emu` + `serve.mjs :5197 --emu` + a plain `serve.mjs :5195`)
+unit 3,978 / 3,978 · `password-look.mjs` FIT 74 / 74 · LOOK 4 / 4 · ENDS 11 / 11 · STILLS 4 / 4 · PERF 5 / 5 (390 × 844 @3x, CPU slowed 4 ×, a
+solve + a back-room guess + a vault solve + a lockout: 1,358 frames, **p95 16.7 ms, Layout 0, image decodes 0**) · `password-moments.mjs` 58 / 58
+(the ten clips) · `e2e-password.mjs` FAST 42 / 42 · the smoke 42 / 42. Rules + /api untouched (RE-PUBLISH: NO).
+**The files:** `Downloads\NEON\password-look-2\compare\` (the four rest screens beside the stills) · `clips\` (the ten real-speed MP4s with their
+sounds, night + day) · `review\` (the reviewer's sheets + crops) · `logs\`.
