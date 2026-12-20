@@ -2188,3 +2188,15 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
 - **THE HARD CHECK (the pass fails without it):** the four screens at rest beside the approved stills (`Downloads\neon\password-look-2\compare\`
   — only the deeper green / gold may differ) · real-speed MP4 clips at 390 × 844 of every moment, night AND day (`…\password-look-2\clips\`) ·
   a fresh-eyes reviewer per moment: new or fake art? ghosting, seams, smears at real size? premium? Any NO = fix it or drop the move.
+
+## BREACH — P4b THE DAILY GOES LIVE (the owner's decisions, Dec 20 2026)
+- **BREACH GOES LIVE on MONDAY DEC 21 2026** — its switch day: BREACH first, then strictly alternating with HIGH RISE (`js/core/alt-pairs.js#BREACH_SWITCH`
+  = BREACH's row's `liveFrom`). If the pass can't be pushed + green before Sun Dec 20 ends (America/Detroit), MONDAY DEC 28 instead (the summary says so).
+- **THE TICKET ART:** the eye in the pyramid, neon tubes, HIGH RISE's slot ink.
+- **AFTER A RUN, and on a tap of today's played ticket:** the full-screen LOCKED TERMINAL (P3b / P3c's locked loss / locked win) with the standard
+  daily buttons (SHARE · BACK TO THE DAILIES) laid over the dark base under the keys; opened through the one sheet stack.
+- **THE INTRO:** once per BREACH day per player, skippable, then straight into the game.
+- **THE SHARE CARD** never shows the code's length, the taps, the place, the photo or the coordinates — only BREACH, LAYER NN · NN POINTS (or
+  ACCESS GRANTED · 100) and the day.
+- **THE CARD "IT SEES YOU"** (legendary, "Fifteen layers deep. It looked back.") with Grok's art.
+- **THE PLAYTEST PAGE closes at go-live** (PLAYTEST_OPEN = false from the switch day).
