@@ -286,10 +286,11 @@ approved\` — they replace the Dec 19 ones; the same states). What changed from
   itself — no preserve-3d: the glow plane cut through the glass) and the mark lands when the first half ENDS (edge-on — a CSS animation beside a
   timer let a late first frame show the colour before the turn);
   the won row's bounce lifts 3.5 pt (inside the redo2 rows' gaps) and is over before THE DOOR's light; the lit halo 10 % (was 12 % — it spilled
-  onto the row above in the bounce); THE END: the board + keys leave in 0.25 s (`LEAVE_MS` 260), the end's dark backing lands in 0.18 s, its
-  contents fade in — nothing slides, no key or slot ghosts through it; a solved FRONT DOOR's keys show ITS final marks (the solving word's too)
-  until THE CUT under the wash, then THE BACK ROOM's; a fresh mount keeps the board, the keys + the tag off (`pw-bare`) until the painting's
-  first frame — never floating on the bare base.
+  onto the row above in the bounce); THE END: the end's dark backing (`is-on`) CROSS-FADES with the leaving board + keys (0.25 s — dark into
+  dark: never the bare plate, never a screw through a key), shown a frame after play's last (Layout 0 through play), then its contents
+  (`is-in`) — nothing slides; a solved FRONT DOOR's keys show ITS final marks (the solving word's too) until THE CUT under the wash, then THE
+  BACK ROOM's; A FRESH MOUNT fades up as ONE picture — the first painting + its pieces go on at once under a cover in the base's colour
+  (`pw-bare` · `.pw-cover`), which lifts on the next frame (0.45 s): nothing fades in over anything, nothing comes up ahead of the painting.
 - **60 fps** (390 × 844 @3x, the CPU slowed 4 ×): p95 16.7 ms, Layout 0, image decodes 0.
 
 ## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)

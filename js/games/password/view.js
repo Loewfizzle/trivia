@@ -55,7 +55,10 @@ export function createView() {
   // anchored up, the BOTTOM GROUP (THE BRASS KEYPAD on the painted plate; the end screen's buttons on it) anchored down; THE DOOR TAG between.
   // The tiles' places are the picture's own (art.js#PICS — each painting's slots differ a little): moved when the picture on screen changes.
   function build() {
-    scene = createScene({ onShown: name => { pic = name; shownAt = performance.now(); if (mo) mo.show(name); place(); if (root) root.classList.remove('pw-bare'); } });
+    // (THE REVIEW, round 6: the first painting is on — instantly, under the cover — and the cover lifts on the NEXT frame: one picture fades up;
+    //  a timer backs the frame up for a page whose frames don't run)
+    const unbare = () => { if (!root || !root.classList.contains('pw-bare')) return; let t = 0; const go = () => { clearTimeout(t); if (root) root.classList.remove('pw-bare'); }; t = setTimeout(go, 80); requestAnimationFrame(() => requestAnimationFrame(go)); };
+    scene = createScene({ onShown: name => { pic = name; shownAt = performance.now(); if (mo) mo.show(name); place(); unbare(); } });
     mo = createMoments();
     // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout; one painter a board: their tiles differ)
     lettersOf[0] = createLetters(); lettersOf[1] = createLetters(); letters = lettersOf[0];

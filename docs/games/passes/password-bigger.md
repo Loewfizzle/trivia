@@ -67,7 +67,13 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
     edge light ran on the iron strap** (LOOK PASS 2's x 1086 — the seam's darkest column is 1104–1106, measured on the painting; two reviewers
     saw it) → 1105 · a pale band over each letter just after its flip (the tile's preserve-3d — the flat glow plane cut through the turning glass)
     → the perspective in the turn itself · the keys faded in behind the painting on a fresh mount → on its own 0.45-s curve.
-  - **Round 5** — see the end of this log.
+  - **Round 5** — Q2 + Q4 YES; solve + guess clean (the flips, the edge light ON the seam, the keys' marks in step). Fixed from it: on a fresh
+    mount the keys faded in see-through over the fading-in plate → a cover in the base's colour fades OUT over the whole composed screen · the
+    end showed the bare painted plate between the keys + the end's backing → the backing cross-fades with the leaving keys (dark into dark),
+    shown a frame later (its first layout outside play: Layout 0 held).
+  - **Round 6** — Q2 + Q4 YES; solve, lockout, guess, vault (night + day) NO DEFECT. Fixed from it: on the mount the painting still ran its own
+    0.45-s crossfade under the lifting cover (the keys + the tag came up ahead of it) → the first painting goes on at once under the cover, the
+    cover lifts a frame later (measured: the name plate + the keys now rise in step, 0.13 → 0.75 of final on the same frames).
   - **Standing NOs — not this pass's to change** (OPEN FOR BEN where new): the ‹ BACK + music discs (the house's corner buttons — THE LOOK
     REDO's named call) · LOOK PASS 2's deeper green / gold (the owner's, for the white letter's 3 : 1 — the redo2 stills carry the older, brighter
     gold) · Chakra Petch's own shapes (narrower S / C / E than the stills' face — the owner named the site's UI font) · LOOK PASS 2's approved
@@ -105,3 +111,24 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
   (The old weekdays repeat across a weekend — THE DROP Sat + Sun; from the switch day on, never a game two days running.)
 - **THE GOLDEN CHECK:** every day before Dec 21 = the old rule's set; Dec 21–27 = the old set but BREACH / HIGH RISE; from Dec 28 the two weekday
   pairs alternate too, every daily outside the pairs as it was, one game a slot.
+
+## THE FINAL LOCAL RUN (the Beelink, nothing else busy; fresh emulators + a fresh `--emu` server)
+- unit 4,017 / 4,017 · `password-look.mjs` 94 / 94 (FIT · LOOK · ENDS · PERF — **60 fps: p95 16.8 ms, Layout 0, image decodes 0**) ·
+  `password-moments.mjs` 58 / 58 + the ten clips (`Downloads\NEON\password-bigger\clips\`) · STILLS 4 / 4 (`…\password-bigger\compare\`) ·
+  `e2e-password.mjs` 42 / 42 · smoke 42 / 42 (THE PAGES LOAD — Chromium + WebKit) · `/api` 108 / 108 (api/daily.js changed) · rules not
+  touched (RE-PUBLISH: NO).
+- A red on the way, its cause found (not the code): after an emulator restart the `--emu` server kept the old database's day in memory → the
+  test's miss word landed a HIT on a different PASSWORD pair; the emulators + the server restarted together = 42 / 42. The E2E's miss check
+  now names what it saw (the guesses + the marks).
+- THE PREVIEW gained `&frame=WxH` (a Safari-height check on any phone).
+
+## OPEN FOR BEN
+- **THE GOLD + GREEN:** the redo2 stills carry the BRIGHTER lit colours (gold #de9c20 · green #2eb05c); the game keeps LOOK PASS 2's one-step
+  deeper ones (#b78520 / #27a254 — your call then, for the white letter's 3 : 1). Every reviewer named the gold "duller" — keep, or go back to
+  the stills' (the white letter would sit at 2.1 / 2.4 : 1)?
+- **THE FACE:** "the site's bold sans UI font" = Chakra Petch (base.css `--font-ui`); the stills' lettering is a wider neutral grotesque (its S,
+  C, E, J + the Q's tail differ — the size, weight, colour + places match). Say if you want the phone's own system sans instead.
+- **THE CORNER BUTTONS** (‹ BACK + music) are not in the stills — the house's corner rule (THE LOOK REDO's named call); by day the ‹ disc sits on
+  the window's light.
+- **375 × 548** (the smallest iPhone in Safari with its bars): a tile 33.4 pt / a key 39.2 pt — a hair under the 34 / 40 floors (was 27.9 /
+  38.5); every other size holds them; the tap cells ≥ 44 pt everywhere.
