@@ -253,7 +253,7 @@ try {
     ok(!t.errs.length && !t.bad.length, `no page error, no 404 (${[...t.errs, ...t.bad].slice(0, 2).join(' | ') || '—'})`);
     // ---- ZERO SERVER CALLS: the page's own files
     const own = ['/breach-lab', '/assets/favicon-64.png', '/css/breach-lab.css', ...['lab', 'frames', 'fit', 'engine', 'status', 'screen', 'font', 'tones', 'panel', 'sfx', 'sfx-set', 'win', 'files', 'days', 'credits', 'room', 'plasma'].map(m => `/js/games/breach/${m}.js`), '/js/core/week.js',
-      '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`), ...[...F.room.signs, ...F.room.cables, ...F.room.eye, F.room.eyeGlow].map(l => `/${l.src}`), `/${F.room.dim}`, ...Object.keys(SET).filter(k => k !== 'v').map(k => `/${SET[k].src}`), ...[1, 2, 3, 4, 5, 6].map(n => `/assets/breach/file-${n}.webp`)];
+      '/assets/breach/off.webp', '/assets/breach/empty.webp', ...F.lit.map((l, i) => `/assets/breach/lit-${i}.webp`), ...[...F.room.signs, ...F.room.cables, ...F.room.eye, F.room.eyeGlow].map(l => `/${l.src}`), `/${F.room.dim}`, ...Object.keys(SET).filter(k => k !== 'v').map(k => `/${SET[k].src}`), '/assets/breach/standin.webp'];   // (P4a — THE SECRET FILES: the lab's ONE stand-in picture; the six photos are the server's alone)
     const other = [...new Set(t.reqs)].filter(q => !own.includes(q));
     ok(other.length === 0 && !t.reqs.some(q => q.startsWith('/api/')), `ZERO SERVER CALLS: its own ${new Set(t.reqs).size} files only${other.length ? ' — also ' + other.join(', ') : ''}`);
     await t.close();
@@ -315,7 +315,7 @@ try {
     ok(T.type < T.scramble && T.scramble < T.enter && T.enter < T.reveal && T.reveal < T.done, `THE FILE's order: the cursor → the symbols type (${T.type} ms) → the scramble (${T.scramble}) → Enter (${T.enter}) → the picture loads (${T.reveal}–${T.done})`);
     await until(t, "window.__breachLab.win().at >= window.__breachLab.win().T.done + 200", 20000);
     const filed = await t.p.evaluate(() => JSON.parse(localStorage.getItem('breach-lab-done')));
-    ok(filed.end === 'granted' && filed.points === 100 && filed.file && filed.file.n === 3 && /^assets\/breach\/file-3\.webp$/.test(filed.file.img), 'the win\'s file = files.js\'s answer (FILE 3 — the picker), saved for THE LOCKED SCREEN');
+    ok(filed.end === 'granted' && filed.points === 100 && filed.file && filed.file.n === 3 && /^assets\/breach\/standin\.webp$/.test(filed.file.img), 'the win\'s file = files.js\'s answer (FILE 3 — the picker; P4a: the lab\'s stand-in picture), saved for THE LOCKED SCREEN');
     await t.p.evaluate(() => { document.querySelector('.br-live').textContent = ''; });
     await tapEl(t, '.br-copy'); await sleep(200);
     ok((await t.p.evaluate(() => document.querySelector('.br-live').textContent)) === 'Coordinates copied.' && (await t.p.evaluate(() => navigator.clipboard.readText())) === `00°00'00"N 000°00'00"W`, 'a tap on the coordinates copies them (one line, ready for a map)');

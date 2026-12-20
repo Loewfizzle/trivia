@@ -146,7 +146,7 @@ test('THE TONES: OPTION B (the owner\'s pick) — A HUNGARIAN MINOR, the spec\'s
 });
 
 test('THE FRAMES: the manifest matches the files (WebP only, ~3 MB in all); six light layers, each over its own key; the keys are the rig\'s', () => {
-  const dir = new URL('../assets/breach/', import.meta.url), every = readdirSync(dir).sort(), files = every.filter(f => f !== 'CREDITS.md' && f !== 'sound' && !/^file-\d\.webp$/.test(f));
+  const dir = new URL('../assets/breach/', import.meta.url), every = readdirSync(dir).sort(), files = every.filter(f => f !== 'CREDITS.md' && f !== 'sound' && f !== 'standin.webp');   // (P4a: the photos are gone — the lab's stand-in file has its own line below)
   assert.ok(every.includes('CREDITS.md') && /CC0 1\.0/.test(read('assets/breach/CREDITS.md')) && /polyhaven\.com\/a\/rusty_metal_04/.test(read('assets/breach/CREDITS.md')), 'the scans + their licence are listed beside the pictures (the site\'s credits pattern)');
   const ROOM = ['cable-bottom.webp', 'cable-left.webp', 'cable-right.webp', 'cable-top.webp', 'dim.webp', 'eye-1.webp', 'eye-2.webp', 'eye-3.webp', 'eye-4.webp', 'eye-5.webp', 'eye-glow.webp', 'sign-band.webp', 'sign-chevrons.webp', 'sign-eye.webp', 'sign-hourglass.webp', 'sign-ring.webp', 'sign-sun.webp', 'sign-triangle.webp'];
   assert.deepEqual(files, [...ROOM, 'empty.webp', 'lit-0.webp', 'lit-1.webp', 'lit-2.webp', 'lit-3.webp', 'lit-4.webp', 'lit-5.webp', 'off.webp'].sort(), 'only the final web-sized pictures (RAW ART OFF GIT: no .blend, no scan, no full-size PNG; P2: the mock-up no longer shipped; P3b: + THE ROOM\'s light layers)');
@@ -277,10 +277,11 @@ test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\
   const kb = cart.reduce((n, f) => n + statSync(new URL(`../${f}`, import.meta.url)).size, 0) / 1024;
   assert.ok(cart.length <= budget.modules && kb <= budget.kb, `the would-be cartridge: ${cart.length} modules / ${kb.toFixed(1)} KB (the line: ${budget.modules} / ${budget.kb})`);
   const dir = new URL('../assets/breach/', import.meta.url), sz = f => statSync(new URL(f, dir)).size / 1024;
-  const wire = readdirSync(dir).filter(f => f.endsWith('.webp') && !/^file-/.test(f)).reduce((n, f) => n + sz(f), 0);
+  const wire = readdirSync(dir).filter(f => f.endsWith('.webp') && f !== 'standin.webp').reduce((n, f) => n + sz(f), 0);
   assert.ok(wire <= budget.assetsKb, `assets/breach (the machine): ${wire.toFixed(0)} KB (the line: ${budget.assetsKb})`);
-  const photos = readdirSync(dir).filter(f => /^file-\d\.webp$/.test(f)).reduce((n, f) => n + sz(f), 0);
-  assert.ok(budget.filesKb > 0 && photos <= budget.filesKb, `THE FILES (fetched only at a win): ${photos.toFixed(0)} KB (the line: ${budget.filesKb})`);
+  // (P4a — THE SECRET FILES: the six photos are served by the SERVER only, to a judged full crack — the site holds the lab's stand-in alone)
+  const photos = readdirSync(dir).filter(f => /^file-|^standin\.webp$/.test(f)).reduce((n, f) => n + sz(f), 0);
+  assert.ok(budget.filesKb > 0 && photos <= budget.filesKb, `THE FILES the site serves (the lab's stand-in only): ${photos.toFixed(0)} KB (the line: ${budget.filesKb})`);
   const sound = readdirSync(new URL('sound/', dir)).reduce((n, f) => n + sz(`sound/${f}`), 0);
   assert.ok(budget.soundKb > 0 && sound <= budget.soundKb, `THE SOUND SET: ${sound.toFixed(0)} KB (the line: ${budget.soundKb})`);
   const dims = f => { const b = readFileSync(new URL(f.slice('assets/breach/'.length), dir)), i = b.indexOf('VP8X'); return i > 0 ? (1 + b.readUIntLE(i + 12, 3)) * (1 + b.readUIntLE(i + 15, 3)) : 0; };   // (a WebP's own size: the room's half-size layers count as what they ARE)
@@ -295,8 +296,8 @@ test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\
 // has no list and checks the coordinates + the photos' chunks alone.
 const WORDS_AT = process.env.BREACH_PLACE_WORDS || join(homedir(), 'Downloads', 'grok', 'breach', 'place-words.txt');
 test('THE PUBLIC REPO RULE + RAW ART OFF GIT: no coordinates (but the stand-in\'s, every digit 0), no place of the win anywhere in BREACH\'s files or the photos\' metadata; the rig reads its raw art outside the repo', () => {
-  const docs = ['docs/breach.md', 'docs/games/passes/breach-p1.md', 'docs/games/passes/breach-p2.md', 'docs/games/passes/breach-p3.md', 'docs/games/passes/breach-p3b.md'].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
-  const files = [...docs, 'scripts/breach-sim.mjs', 'scripts/build-breach-files.py', 'scripts/build-breach-sounds.py', 'tests/breach-engine.test.mjs', 'tests/breach-sound.test.mjs', 'tests/breach-room.test.mjs', 'tests/integration/breach-lab.mjs', 'tests/integration/breach-sound.mjs', 'breach-lab.html', 'css/breach-lab.css', 'assets/breach/CREDITS.md', ...readdirSync(new URL(`../${BR}`, import.meta.url)).map(f => BR + f),
+  const docs = ['docs/breach.md', 'docs/games/passes/breach-p1.md', 'docs/games/passes/breach-p2.md', 'docs/games/passes/breach-p3.md', 'docs/games/passes/breach-p3b.md', 'docs/games/passes/breach-p3c.md', 'docs/games/passes/breach-p4a.md'].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
+  const files = [...docs, 'scripts/breach-sim.mjs', 'scripts/build-breach-files.py', 'scripts/build-breach-sounds.py', 'tests/breach-engine.test.mjs', 'tests/breach-sound.test.mjs', 'tests/breach-room.test.mjs', 'tests/integration/breach-lab.mjs', 'tests/integration/breach-sound.mjs', 'scripts/build-breach-files.mjs', 'api/_lib/breach-daily.js', 'api/_lib/breach-files.js', 'api/_lib/breach-files-pure.js', 'tests/breach-daily.test.mjs', 'tests/breach-files.test.mjs', 'breach-lab.html', 'css/breach-lab.css', 'assets/breach/CREDITS.md', ...readdirSync(new URL(`../${BR}`, import.meta.url)).map(f => BR + f),
     ...readdirSync(new URL('../scripts/breach-render/', import.meta.url)).filter(f => /\.(py|sh|md)$/.test(f)).map(f => 'scripts/breach-render/' + f)].filter(f => existsSync(new URL(`../${f}`, import.meta.url)));
   const words = new Set(existsSync(WORDS_AT) ? readFileSync(WORDS_AT, 'utf8').toLowerCase().split(/\s+/).filter(Boolean) : []);
   for (const f of files) {
@@ -306,14 +307,15 @@ test('THE PUBLIC REPO RULE + RAW ART OFF GIT: no coordinates (but the stand-in\'
     const hit = [...new Set(s.toLowerCase().match(/[a-z]{4,}/g) || [])].filter(w => words.has(w));
     assert.deepEqual(hit, [], `${f}: no place of the win`);
   }
-  // THE FILES: neutral names (file-1 … file-6), WebP with NO metadata chunk (no EXIF / XMP — nothing of where they were taken)
+  // THE FILES (P4a — THE SECRET FILES): NO photo of a place in the site any more (sealed behind the server: tests/breach-files.test.mjs) — the
+  // lab's one stand-in (a plain green grain), WebP with NO metadata chunk
   const dir = new URL('../assets/breach/', import.meta.url);
-  assert.deepEqual(readdirSync(dir).filter(f => /^file-/.test(f)).sort(), ['file-1.webp', 'file-2.webp', 'file-3.webp', 'file-4.webp', 'file-5.webp', 'file-6.webp']);
-  for (let n = 1; n <= 6; n++) {
-    const b = readFileSync(new URL(`file-${n}.webp`, dir)), chunks = [];
+  assert.deepEqual(readdirSync(dir).filter(f => /^file-/.test(f)), [], 'the six photos are not files the site serves');
+  for (const f of ['standin.webp']) {
+    const b = readFileSync(new URL(f, dir)), chunks = [];
     for (let i = 12; i + 8 <= b.length;) { const id = b.toString('latin1', i, i + 4), len = b.readUInt32LE(i + 4); chunks.push(id); i += 8 + len + (len & 1); }
-    assert.ok(chunks.every(c => /^(VP8 |VP8L|VP8X|ALPH)$/.test(c)), `file-${n}.webp: picture chunks only (${chunks.join(' ')})`);
-    if (chunks.includes('VP8X')) assert.equal(b[20] & 0x0c, 0, `file-${n}.webp: no EXIF / XMP flag`);
+    assert.ok(chunks.every(c => /^(VP8 |VP8L|VP8X|ALPH)$/.test(c)), `${f}: picture chunks only (${chunks.join(' ')})`);
+    if (chunks.includes('VP8X')) assert.equal(b[20] & 0x0c, 0, `${f}: no EXIF / XMP flag`);
   }
   assert.match(rig, /_src = os\.environ\.get\('NS_ART_SRC'\) or r'C:\\Users\\benja\\Downloads\\NEON\\art-src'/, 'the scans, the maps, the .blend + the full-size frames live beside the other raw art');
   assert.ok(!readdirSync(new URL('../scripts/breach-render/', import.meta.url)).some(f => /\.(png|jpe?g|webp|blend|exr|npz|npy|ttf|zip)$/i.test(f)), 'scripts only in the rig\'s folder');

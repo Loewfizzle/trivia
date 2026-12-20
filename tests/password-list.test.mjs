@@ -95,7 +95,10 @@ test('NO PAGE IMPORTS IT: no file the site ships names api/_data/pw or the serve
   // the game's own files name the list only in words (never an import or a fetch of it)
   for (const f of readdirSync(join(ROOT, 'js/games/password'))) assert.doesNotMatch(readFileSync(join(ROOT, 'js/games/password', f), 'utf8'), /(import|fetch)[^\n]*_data/, f);
   const vercel = J('vercel.json');
-  assert.match(String(vercel.functions['api/daily.js'].includeFiles || ''), /api\/_data\/pw\//, 'includeFiles ships the list with the function');
+  // (BREACH P4a: one glob ships THE PASSWORD's lists AND BREACH's sealed files — checked by what it COVERS, not its spelling: a glob that missed
+  //  api/_data/pw would take THE PASSWORD's answers out of production)
+  const inc = String(vercel.functions['api/daily.js'].includeFiles || ''), globRe = g => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*')}$`);
+  for (const f of ['api/_data/pw/answers.json', 'api/_data/pw/valid-5.json', 'api/_data/breach/f1.bin']) assert.match(f, globRe(inc), `includeFiles (${inc}) ships ${f} with the function`);
   assert.ok(!vercel.rewrites && !vercel.routes, 'no rewrite that could expose api/');
   assert.ok(existsSync(join(ROOT, 'api/_data/pw/answers.json')));
 });

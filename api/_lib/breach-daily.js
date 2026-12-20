@@ -1,0 +1,74 @@
+// BREACH's DAILY on the server (P4a — docs/breach.md "THE DAILY"): THE DAILY CARTRIDGE that JUDGES THE RUN BY REPLAY. Every rule is the pure
+// js/games/breach/daily.js (the engine's own replay — the same 15 layers, speed steps, tap clock, GRACE and one free return as the game); this
+// file only wires it to /api/daily (api/daily.js stays game-agnostic) + THE SECRET FILES' hand-out (./breach-files.js).
+//
+//   THE DAY      dly/breach/{day}/b = { v, seed } — the day's code for EVERYONE that BREACH day: dailySeed('breach', day) (THE DAILY SECRET), stored
+//                ONCE (a transaction: two first STARTs keep one; a later reseed never moves a day already played)
+//   start        → { run: { seed, ev (the log so far — a resume), done, end? } } — `begin` records a dead page's LEAVE first (THE FREE RETURN)
+//   checkpoint { add: the whole log, fin? } → { n, done, layer?, points?, end? } — kept only when it EXTENDS the stored log and replays cleanly
+//   finish       → the score from the SERVER's record (never the phone's claim): the points, 10 … 100
+//   ended        → THE LOCKED SCREEN's numbers + (a judged full crack only) THE FILE — the same file on every reopen that day
+// ONE TRY a player a BREACH day (api/daily.js: the start stamp s/{pid}, the score r/{pid}); registered by dailies.js — its row ships OFF with no
+// go-live: production answers no_daily until P4b sets BREACH's switch (js/core/alt-pairs.js#BREACH_SWITCH) + the row's liveFrom.
+import { ref, val } from './fb.js';
+import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
+import { beginRecord, runViewOf, checkpoint, scoreRecord, tieOf, flagsOf, endViewOf, abandonedRecord, abandonRecord, crackedRecord, BR_HOLD, DAILY_V } from '../../js/games/breach/daily.js';
+import { fileForRun } from './breach-files.js';
+
+export const GAME = 'breach';
+const DAYS = new Map();
+/** THE DAY's record — read, or made + stored once (memoised per warm function) */
+export async function breachDay(day) {
+  if (!DAYS.has(day)) {
+    const p = (async () => {
+      const path = `dly/${GAME}/${day}/b`;
+      const had = await val(path);
+      if (had && Number.isInteger(had.seed)) return had;
+      const made = { v: DAILY_V, seed: (await dailySeed(GAME, day)) >>> 0 };
+      const tx = await ref(path).transaction(cur => (cur && Number.isInteger(cur.seed) ? undefined : made));
+      const kept = tx.snapshot && tx.snapshot.val();
+      return kept && Number.isInteger(kept.seed) ? kept : made;
+    })().catch(e => { DAYS.delete(day); throw e; });
+    DAYS.set(day, p);
+    for (const k of [...DAYS.keys()].slice(0, -4)) DAYS.delete(k);
+  }
+  return DAYS.get(day);
+}
+export const forgetBreachDays = () => DAYS.clear();
+const seedOf = data => { if (!data || !Number.isInteger(data.seed)) throw new Error('breach: the day (its seed) is required'); return data.seed; };
+
+/** the score buckets: the points 10 … 100, one a point */
+export const BREACH_BUCKETS = 91;
+export const BREACH_DAILY = {
+  id: GAME, name: 'BREACH', better: 'high', buckets: BREACH_BUCKETS,
+  bucket: s => Math.max(0, Math.min(BREACH_BUCKETS - 1, Math.round(Number(s)) - 10)),
+  judged: true,                                                   // the server holds the record: start returns the run, its move exists, finish ignores the claim
+  moves: ['checkpoint'],                                          // (api/daily.js's moves case — ONE transaction on the record each)
+  load: day => breachDay(day),
+  /** START, inside a transaction on the record: a new record · a dead page's LEAVE recorded (THE FREE RETURN) · else as it is */
+  begin: ({ record, startedAt, now, data }) => beginRecord(record, { seed: seedOf(data), startedAt, now }),
+  /** what the phone gets at START: the day's seed (the same code for everyone), the log so far, finished or not */
+  resume: ({ record, data }) => runViewOf(record, seedOf(data)),
+  act: ({ action, body, record, startedAt, now, data }) => (action === 'checkpoint' ? checkpoint(record, body, { seed: seedOf(data), startedAt, now }) : { refused: 'bad_action', status: 400 }),
+  /** THE SCORE from the server's record — the points, 10 … 100 (null = not finished / a log no run makes) */
+  verify: (seed, result, { record, data } = {}) => scoreRecord(record, data && Number.isInteger(data.seed) ? data.seed : seed >>> 0),
+  /** THE TIE-BREAK (the dailies chat, Dec 19): { t: the run's total answer time from the replay — faster recall wins, at: the finish stamp } */
+  tieData: true,
+  tie: ({ record, data } = {}) => (data && Number.isInteger(data.seed) ? tieOf(record, data.seed) : null),
+  /** THE CARD "IT SEES YOU" (catalog.js): `breach-crack` in pa.gf — a judged FULL CRACK of a real daily run, the server's own replay */
+  flags: ({ record, data } = {}) => (data && Number.isInteger(data.seed) ? flagsOf(record, data.seed) : null),
+  /** THE HOLD (daily.js#BR_HOLD): a run answered faster than the best humans — its XP + streak paid, its row, points, place + card wait for the RELEASE */
+  heldDay: ({ record }) => !!(record && record.hh),
+  heldRow: (record, pid) => { const ms = Number(record && record.hm) || 0; return { uid: pid, board: 'breach-daily', v: 'held', g: GAME, f: ms, ff: '', so: 0, hm: ms, hl: BR_HOLD.avgMs }; },   // (`hm` = the run's average answer a tap, ms — the line beside it)
+  /** TAP A TICKET → THE LOCKED SCREEN: the numbers (never the taps) + — for a judged full crack only — THE FILE (the same one every reopen that day) */
+  async endView({ record, data, pid, day, now }) {
+    const seed = seedOf(data), v = endViewOf(record, seed);
+    if (!v) return null;
+    const file = v.granted && !record.hh && crackedRecord(record, seed) ? await fileForRun({ pid, day, now }).catch(e => { console.warn('breach file', e && e.message); return null; }) : null;
+    return file ? { ...v, file } : v;
+  },
+  /** SHARE TODAY's inputs (spoiler-free — never the code, the taps, a place or coordinates) */
+  share: ({ record, data }) => { const v = endViewOf(record, seedOf(data)); return v ? { layer: v.layer, points: v.points, granted: v.granted } : null; },
+  abandoned: ({ record, now }) => abandonedRecord(record, now),
+  abandon: ({ record, now }) => abandonRecord(record, { now }),
+};

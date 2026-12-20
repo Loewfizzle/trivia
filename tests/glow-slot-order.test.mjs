@@ -14,7 +14,8 @@ import { shareTodayLine } from '../js/daily/today-logic.js';
 
 const SIX = ['password', 'coastclear', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
 // (THE SIDEWAYS DAILY A: + SIDEWAYS' row right under THE DROP's — the second pair's slot; it ships OFF, so the day's live set above stays SIX)
-const ROWS = ['password', 'coastclear', 'glow', 'drop', 'sideways', 'jaywalk', 'highrise', 'freefall'];
+// (BREACH P4a: + BREACH's row right under HIGH RISE's — the BREACH / HIGH RISE pair's slot (order 5); it ships OFF with no go-live, so the day's set stays SIX)
+const ROWS = ['password', 'coastclear', 'glow', 'drop', 'sideways', 'jaywalk', 'highrise', 'breach', 'freefall'];
 const GLOW_DAY = ['password', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
 const CC_DAY = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise', 'freefall'];
 const cart = id => ({ id, name: id, buckets: 10, bucket: s => s, verify: () => 1 });
@@ -29,7 +30,7 @@ test('THE SLOT ORDER: GLOW WORDS = COAST CLEAR\'s order 2, its row right under C
   assert.deepEqual(DAILIES.map(d => d.id), ROWS, 'config.js#DAILIES: the pair side by side, right under THE PASSWORD');
   assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), ROWS, 'dailyRows(): a stable sort — the tie keeps the array\'s order');
   for (let i = 0; i < 5; i++) assert.deepEqual(dailyRows().filter(r => !r.test).map(r => r.id), ROWS, 'the same answer every call');
-  for (const id of ['drop', 'jaywalk', 'highrise', 'freefall']) assert.equal(dailyRow(id).order, { drop: 3, jaywalk: 4, highrise: 5, freefall: 6 }[id], `${id} keeps its order`);
+  for (const id of ['drop', 'jaywalk', 'highrise', 'breach', 'freefall']) assert.equal(dailyRow(id).order, { drop: 3, jaywalk: 4, highrise: 5, breach: 5, freefall: 6 }[id], `${id} keeps its order`);
   assert.equal(dailyRow('password').order, 1);
   // SCORES' boards (core/boards.js — one `daily-<id>` board a points daily) + /admin's rows read the same order
   assert.deepEqual(POINT_DAILIES, ROWS.filter(id => POINT_DAILIES.includes(id)), 'POINT_DAILIES: DAILIES\' order');

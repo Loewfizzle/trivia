@@ -95,6 +95,8 @@ export const ITEM_ROWS = [
   C('card-goldrush', 'GOLD RUSH', 'rare', '#010114', '#ffe9b0', '#ffc83a', 'Eight gems in one run. The road paid out.'),
   C('card-shakedown', 'SHAKEDOWN', 'epic', '#04050f', '#ffe2c2', '#ff6a2a', 'Two cops in the wreckage. You never looked back.'),
   C('card-endofline', 'END OF THE LINE', 'legendary', '#02020b', '#e8f4ff', '#ff4fd8', 'Twenty stages of road. The tunnel was waiting.'),
+  // BREACH P4a — THE CARD "IT SEES YOU" (the owner, Dec 19 — the rarest card on the site): its art (Downloads\grok\breach\cards\card-artifact.png) + its listing are P4b's
+  C('card-itseesyou', 'IT SEES YOU', 'legendary', '#050605', '#ffb347', '#45ff9a', 'Fifteen layers deep. It looked back.'),
   // PW2 — THE PASSWORD's card (Grok's vault door — the art assets/vault/pw/, the motion js/fx/pw-cards.js): both doors in six guesses or fewer
   C('card-safecracker', 'SAFECRACKER', 'rare', '#070a1c', '#ffd27a', '#ff4fd8', 'Both doors in six. The vault was never locked to you.'),
   // CC2 — COAST CLEAR's card (Grok's speedboat — the art assets/vault/cc/, the motion js/fx/cc-cards.js): a clear with zero spots at or under GHOST_S
@@ -315,6 +317,9 @@ export const ACH_ROWS = [
   A('gold-rush', 'GOLD RUSH', 'sideways', 'card-goldrush', 'Grab 8 gold gems in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-goldrush']), { game: 'sideways' }),
   A('shakedown', 'SHAKEDOWN', 'sideways', 'card-shakedown', 'Wreck 2 cops in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-shakedown']), { game: 'sideways' }),
   A('end-of-the-line', 'END OF THE LINE', 'sideways', 'card-endofline', 'Reach the Tunnel City (stage 21) in one SIDEWAYS run.', (s, p) => !!(p.gf && p.gf['sideways-endofline']), { game: 'sideways' }),
+  // BREACH P4a — `crack` = the WHOLE code (15 layers) of a REAL BREACH daily run, judged by the SERVER's own replay (api/_lib/breach-daily.js#flags →
+  // core/progress.js#dailyStep's pa.gf['breach-crack'] — never a phone's claim, never the lab or /breach-test: they make no server call); a HELD run waits for the RELEASE
+  A('it-sees-you', 'IT SEES YOU', 'breach', 'card-itseesyou', 'Crack the whole BREACH code.', (s, p) => !!(p.gf && p.gf['breach-crack']), { game: 'breach', dormant: 'dailies' }),
   // OC5 — `horseshoe` = backed the winner of a DUMB LUCK race (2+ players — the server replays the race from the room's record)
   A('horseshoe', 'HORSESHOE', 'overclock', 'emb-horseshoe', 'Backed the winning horse.', (s, p) => !!(p.gf && p.gf['overclock-horseshoe']), { game: 'overclock' }),
   // PD-5B — PRISM DROP's cards: the flags come from the room's OWN record of the match (core/match-report.js#prismExtra — never a number a

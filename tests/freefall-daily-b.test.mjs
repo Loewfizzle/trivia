@@ -57,7 +57,7 @@ test('THE TICKET — JAYWALK\'s 3-try words exactly: hook · DAILY BEST · LAST 
 });
 
 test('SIX TICKETS — the list says is-six from 6 rows (the compact step); the FIT checks run six at 375 / 390 / 430', () => {
-  assert.equal(DAILIES.length, 8);   // (GLOW WORDS DAILY A: seven rows · THE SIDEWAYS DAILY A: eight — but each PAIR shares ONE slot, so a day never lists more than six)
+  assert.equal(DAILIES.length, 9);   // (GLOW WORDS DAILY A: seven rows · THE SIDEWAYS DAILY A: eight · BREACH P4a: nine — but each PAIR shares ONE slot, so a day never lists more than six)
   assert.deepEqual(DAILIES.filter(d => Array.isArray(d.days)).map(d => [d.id, d.days.length]), [['coastclear', 4], ['glow', 3], ['drop', 4], ['sideways', 3]]);
   assert.match(read('js/screens/daily.js'), /rows\.length >= 6 \? '\.is-six' : ''/);
   assert.match(read('css/daily.css'), /\.dy-rows\.is-six \.dy-ticket \{ min-height: \d+px; \}/);

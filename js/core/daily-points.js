@@ -228,6 +228,9 @@ export const POINTS = Object.freeze({
   freefall: { of: freefallPoints, r1: freefallR1, best: 200e5 + 99999 - 4000, worstWin: 50e5 + 99999 - 3000, lost: 99999, label: '200 floors (old: 180+ = the top) · 50 floors · none', high: true, marks: '210 floors = 100 · 180 = 80 · 150 = 62 · 100 = 30 · 0 = 10' },
   sideways: { of: sidewaysPoints, r1: sidewaysR1, best: 160e4 + 50, worstWin: 20e4 + 3, lost: 0, label: '160 corners (old: 82+ = the top) · 20 corners · a crash at once', high: true, marks: '100 corners = 100 · 75 = 86 · 50 = 68 · 25 = 40 · 0 = 10' },
   glow: { of: glowPoints, r1: glowR1, best: 40e7 + 30e4 + 32, worstWin: 8e7 + 6e4 + 32, lost: 32, label: '40 of a 32-point cap · 8 of it · no word', high: true, marks: '70 % of the day’s CAP = 100 · 40 % = 86 · 20 % = 66 · 10 % = 40 · none = 10' },
+  // BREACH (P4a — the dailies chat's answer, Dec 19): the server-judged score AS IS — 10 + 89 × (taps / 150)^0.6, 100 only for the whole code
+  // (js/games/breach/engine.js#pointsOf): identity on 10 … 100 on BOTH curves (no old curve, no NO-CAP tail — 100 is a true max)
+  breach: (p => ({ of: p, r1: p, best: 100, worstWin: 100, lost: 10, high: true, label: 'the whole code (15 layers) · — · locked out at the first key', marks: 'the judged points as they are: 10 + 89 × (taps / 150)^0.6 · 100 = the whole code' }))(score => { const s = Number(score); return Number.isInteger(s) && s >= POINTS_FLOOR && s <= POINTS_MAX ? s : null; }),
 });
 /** the dailies with a points row (the boards' list — DAILIES' order) */
 export const POINT_DAILIES = DAILIES.map(d => d.id).filter(id => POINTS[id]);

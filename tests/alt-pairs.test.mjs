@@ -126,7 +126,10 @@ test('THE DAYS BEFORE A SWITCH ARE UNCHANGED + TODAY\'s PAIRS BYTE-FOR-BYTE (BRE
   const B = [{ games: ['breach', 'highrise'], from: MON_DEC_28, first: 'breach' }], rowsB = withBreach(MON_DEC_28);
   for (let i = -40; i < 0; i++) { const d = plus(MON_DEC_28, i); assert.deepEqual(daySet(d, rowsB, B), oldDaySet(d, rows), `${d}: before the switch, as it was`); }
   // a row the pair doesn't name: playsOn = the old rule alone
-  for (const d of days) for (const r of rows) assert.equal(playsOn(r, d, false, B), onItsDay(r, d, false) && (r.id !== 'highrise' || !switchedOn(B[0], d) || altGame(B[0], d) === 'highrise'));
+  for (const d of days) for (const r of rows) {
+    const g = switchedOn(B[0], d) && B[0].games.includes(r.id) ? altGame(B[0], d) : null;
+    assert.equal(playsOn(r, d, false, B), g == null ? onItsDay(r, d, false) : g === r.id, `${r.id} on ${d}`);
+  }
 });
 
 test('THE NEXT BREACH — the countdown helper: the next day the game plays, strictly after today, its 4 am turn (the server\'s clock); null while unset', () => {

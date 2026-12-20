@@ -76,7 +76,7 @@ const OWN = ['/breach-test', '/assets/favicon-64.png', '/css/breach-lab.css', ..
 async function clean(t, name) {
   const s = await storage(t), other = [...new Set(t.reqs)].filter(q => !OWN.includes(q));
   ok(s.local.length === 0 && s.session.every(k => k === 'breach-test-run'), `${name}: NOTHING SAVED (localStorage [${s.local.join(', ')}] · sessionStorage [${s.session.join(', ')}])`);
-  ok(other.length === 0 && !t.reqs.some(q => q.startsWith('/api/') || /\/file-\d\.webp$/.test(q)), `${name}: ZERO SERVER CALLS, never a secret file — its own ${new Set(t.reqs).size} files only${other.length ? ' — also ' + other.join(', ') : ''}`);
+  ok(other.length === 0 && !t.reqs.some(q => q.startsWith('/api/') || /\/(file-\d|standin)\.webp$/.test(q)), `${name}: ZERO SERVER CALLS, never a secret file — its own ${new Set(t.reqs).size} files only${other.length ? ' — also ' + other.join(', ') : ''}`);
   ok(!t.errs.length && !t.bad.length, `${name}: no page error, no 404 (${[...t.errs, ...t.bad].slice(0, 2).join(' | ') || '—'})`);
 }
 
