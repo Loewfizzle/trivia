@@ -76,3 +76,8 @@ unit 3,971 / 3,971 · `password-look.mjs` STILLS 4 / 4 · FIT 74 / 74 · ENDS 11
 screens shot at 430 × 932 @3x (`shots.mjs --wk`) and checked by eye — the same as Chromium. Rules + /api untouched (RE-PUBLISH: NO).
 **The shots:** `Downloads\NEON\password-redo\compare\` (the four side-by-side pairs, still left · game right) + `compare\sizes\` (every size, the
 end screens, the reveal's frames, the look switch); the overlay shots: `Downloads\NEON\password-redo\overlay\`; WebKit: `…\webkit\`.
+
+## THE CLOUD
+The ci-tagged push 6db6af66: `tests` 50563993698 GREEN (unit 5 / 5 shards + rules + /api + smoke) · deploy-watch 50563993917 SUCCESS (LIVE).
+No harbor run (a game pass). Servers: this pass's emulators + serve.mjs :5195 / :5196 / :5197 stopped by PID at the end; the owner's :5190 left
+running (the preview links).
