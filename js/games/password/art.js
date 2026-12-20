@@ -2,39 +2,40 @@
 // Grok's four painted scenes (the owner's approved stills with nothing drawn on them): THE FRONT DOOR / THE BACK ROOM x NIGHT / DAY, each
 // 1290 x 2796 px = a 430 x 932 pt phone at 3x (`src`), its LOW TIER (860 x 1864 — the quality step: `src2`) + a tiny pre-blurred copy (`blur`: a
 // wider screen's sides). THE MEASUREMENTS are in the picture's own px (/ 3 = pt): each tile's left (`cols`) + top (`rows`), a lit tile's
-// size (`w` x `h`), the panel frame's foot, the name plate's top, the door tag (top, bottom); PLATE + KEYS = the painted keypad plate + the
+// size (`w` x `h`), the panel's frame box + its foot, the name plate's top, the door tag (top, bottom, left, right); PLATE + KEYS = the painted keypad plate + the
 // stills' keys on it (the same on all four). FILES = every file's bytes (THE BUDGET — tests/password-look.test.mjs).
 const u = f => new URL(`../../../assets/password/${f}`, import.meta.url).href;
 export const PIC_W = 1290, PIC_H = 2796, PX_PT = 3;
 export const PICS = Object.freeze({
-  'front-night': Object.freeze({"cols": [289.5, 441.5, 594.5, 748, 894.5], "rows": [586, 739.5, 893, 1043, 1193, 1347], "w": 126, "h": 127, "foot": 1531, "plaque": 155, "tag": [1749, 1829], "src": u('front-night.webp'), "src2": u('front-night-2x.webp'), "blur": u('front-night-blur.webp')}),
-  'front-day': Object.freeze({"cols": [300.5, 446, 591.5, 736.5, 882.5], "rows": [658.5, 805.5, 954.5, 1101.5, 1249.5, 1398.5], "w": 124, "h": 122, "foot": 1578, "plaque": 156, "tag": [1767, 1847], "src": u('front-day.webp'), "src2": u('front-day-2x.webp'), "blur": u('front-day-blur.webp')}),
-  'back-night': Object.freeze({"cols": [300.5, 442.5, 584.5, 726.5, 868.5], "rows": [882, 1011.5, 1141, 1275.5, 1403.5, 1531.5], "w": 125, "h": 108, "foot": 1680, "plaque": 157, "tag": [1821, 1901], "src": u('back-night.webp'), "src2": u('back-night-2x.webp'), "blur": u('back-night-blur.webp')}),
-  'back-day': Object.freeze({"cols": [263, 426, 589, 752, 915], "rows": [836, 990, 1144, 1298, 1452, 1606], "w": 137, "h": 127, "foot": 1788, "plaque": 148, "tag": [1869, 1949], "src": u('back-day.webp'), "src2": u('back-day-2x.webp'), "blur": u('back-day-blur.webp')}),
+  'front-night': Object.freeze({"cols": [188, 377, 566, 755, 944], "rows": [573, 754, 935, 1116, 1297, 1478], "w": 156, "h": 156, "frame": [128, 513, 1162, 1688], "foot": 1688, "plaque": 155, "tag": [1814, 1887, 312, 978], "src": u('front-night.webp'), "src2": u('front-night-2x.webp'), "blur": u('front-night-blur.webp')}),
+  'front-day': Object.freeze({"cols": [215, 390, 565, 740, 915], "rows": [655, 829, 1003, 1177, 1351, 1525], "w": 156, "h": 156, "frame": [163, 599, 1127, 1739], "foot": 1739, "plaque": 156, "tag": [1840, 1913, 312, 978], "src": u('front-day.webp'), "src2": u('front-day-2x.webp'), "blur": u('front-day-blur.webp')}),
+  'back-night': Object.freeze({"cols": [208, 382, 556, 730, 904], "rows": [832, 1007, 1182, 1357, 1532, 1707], "w": 156, "h": 156, "frame": [148, 772, 1143, 1923], "foot": 1923, "plaque": 157, "tag": [1932, 2005, 320, 971], "src": u('back-night.webp'), "src2": u('back-night-2x.webp'), "blur": u('back-night-blur.webp')}),
+  'back-day': Object.freeze({"cols": [213, 388, 563, 738, 913], "rows": [809, 984, 1159, 1334, 1509, 1684], "w": 156, "h": 156, "frame": [174, 772, 1115, 1883], "foot": 1883, "plaque": 148, "tag": [1912, 1985, 320, 971], "src": u('back-day.webp'), "src2": u('back-day-2x.webp'), "blur": u('back-day-blur.webp')}),
 });
 export const PLATE = Object.freeze({"x": 65, "y": 2013, "w": 1160, "h": 643});
-export const KEYS = Object.freeze({"w": 104, "rows": [{"top": 2052, "h": 178, "left": 94, "pitch": 110, "n": 10}, {"top": 2248, "h": 174, "left": 149, "pitch": 110.9, "n": 9}, {"top": 2442, "h": 171, "left": 265, "pitch": 110, "n": 7, "go": [99, 158], "back": [1036, 150]}]});
-export const MOMENTS = {"front-night": {"peep": {"box": [481, 385, 343, 31], "r": 14, "cover": u('peep-front-night.webp'), "knob": {"c": [652, 400], "r": 24, "src": u('knob-front-night.webp')}}, "edge": 1086}, "front-day": {"peep": {"box": [548, 451, 244, 30], "r": 3, "cover": u('peep-front-day.webp')}, "edge": 1102}, "back-night": {"wheel": {"c": [647.0, 540.5], "box": [475, 368, 344], "src": u('wheel-back-night.webp'), "plate": u('wheel-back-night-plate.webp'), "plateBox": [520, 407, 255, 268]}, "panel": [212, 772, 1084, 1712]}, "back-day": {"wheel": {"c": [660.0, 568.5], "box": [387, 295, 546], "src": u('wheel-back-day.webp'), "plate": u('wheel-back-day-plate.webp'), "plateBox": [420, 316, 483, 526], "shadow": {"src": u('wheel-back-day-shadow.webp'), "off": [4, 11]}, "even": u('wheel-back-day-even.webp')}, "panel": [214, 800, 1096, 1790]}};
+export const KEYS = Object.freeze({"w": 103.5, "rows": [{"top": 2043, "h": 184, "left": 75, "pitch": 115.22, "n": 10}, {"top": 2243, "h": 184, "left": 133, "pitch": 115.13, "n": 9}, {"top": 2443, "h": 183, "left": 248, "pitch": 115.17, "n": 7, "go": [81, 155], "back": [1054, 155]}]});
+export const MOMENTS = {"front-night": {"peep": {"box": [481, 385, 343, 31], "r": 14, "cover": u('peep-front-night.webp'), "knob": {"c": [652, 400], "r": 24, "src": u('knob-front-night.webp')}}, "edge": 1086}, "front-day": {"peep": {"box": [548, 451, 244, 30], "r": 3, "cover": u('peep-front-day.webp')}, "edge": 1102}, "back-night": {"wheel": {"c": [647.0, 540.5], "box": [475, 368, 344], "src": u('wheel-back-night.webp'), "plate": u('wheel-back-night-plate.webp'), "plateBox": [520, 407, 255, 268], "clip": 772}, "panel": [148, 772, 1143, 1923]}, "back-day": {"wheel": {"c": [660.0, 568.5], "box": [387, 295, 546], "src": u('wheel-back-day.webp'), "plate": u('wheel-back-day-plate.webp'), "plateBox": [420, 316, 483, 458], "rail": {"box": [586, 773, 98, 22], "src": u('wheel-back-day-rail.webp')}, "shadow": {"src": u('wheel-back-day-shadow.webp'), "off": [4, 11]}, "even": u('wheel-back-day-even.webp'), "clip": 772}, "panel": [174, 772, 1115, 1883]}};
 export const FILES = Object.freeze({
-  'back-day-2x.webp': 95994,
-  'back-day-blur.webp': 396,
-  'back-day.webp': 200652,
-  'back-night-2x.webp': 75414,
-  'back-night-blur.webp': 384,
-  'back-night.webp': 169174,
-  'front-day-2x.webp': 179066,
-  'front-day-blur.webp': 470,
-  'front-day.webp': 356846,
-  'front-night-2x.webp': 134560,
+  'back-day-2x.webp': 95774,
+  'back-day-blur.webp': 380,
+  'back-day.webp': 201150,
+  'back-night-2x.webp': 74932,
+  'back-night-blur.webp': 376,
+  'back-night.webp': 164862,
+  'front-day-2x.webp': 167056,
+  'front-day-blur.webp': 478,
+  'front-day.webp': 336978,
+  'front-night-2x.webp': 128146,
   'front-night-blur.webp': 326,
-  'front-night.webp': 277234,
+  'front-night.webp': 263776,
   'knob-front-night.webp': 1076,
   'peep-front-day.webp': 1334,
   'peep-front-night.webp': 2548,
-  'wheel-back-day-even.webp': 27146,
-  'wheel-back-day-plate.webp': 46130,
+  'wheel-back-day-even.webp': 27080,
+  'wheel-back-day-plate.webp': 41474,
+  'wheel-back-day-rail.webp': 486,
   'wheel-back-day-shadow.webp': 10142,
-  'wheel-back-day.webp': 39350,
+  'wheel-back-day.webp': 39356,
   'wheel-back-night-plate.webp': 11336,
   'wheel-back-night.webp': 22364,
 });

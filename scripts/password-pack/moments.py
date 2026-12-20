@@ -1,6 +1,11 @@
 # THE PASSWORD — THE MOMENTS' PIECES (LOOK PASS 2 — docs/password.md "THE MOMENTS + THE SOUNDS"). Offline, never on the site; run by
 # pack.py (`python -P -E scripts/password-pack/pack.py`). THE ONE RULE (the owner): NO new art — every moving piece is CUT FROM Grok's own
-# paintings (Downloads\grok\password\redo\*.png — RAW ART OFF GIT); light + shadow are the only things added, and those only as light.
+# paintings (Downloads\grok\password\redo2\*.png since Dec 20 — RAW ART OFF GIT); light + shadow are the only things added, and those only as light.
+# BIGGER TILES (Dec 20): the redo2 paintings changed ONLY the tile panel (bigger; on the back screens its top rail moved up to y 772, over the
+#   wheel's lower bracket) — the peephole, the door's edge + both wheels are the Dec 19 pixels. The panel's frame is IN FRONT of the wheel: the
+#   turning layers are clipped at the frame's top (`clip`). By day the wheel's lowest handle now runs behind that rail — its hidden tip is cut
+#   from the Dec 19 painting (Downloads\grok\password\redo\back-day.png: the same wheel, the tip in full), so a turn never brings a cut-off
+#   handle round; the handles' geometry + shadows are measured there too, the plate + every pixel above the rail are the new painting's.
 #
 # THE PEEPHOLE (the front door's slot — night: a rounded slot, the knob over its middle; day: a square slot, the knob at its left):
 #   peep-<pic>.webp = the slot's sliding COVER, cut from the plate's own brass band next to the slot (a thin band + its mirror image, so it
@@ -115,7 +120,7 @@ WHEEL = {
   'back-day':   {'c': (660.0, 568.5), 'axes': [0.75, 45.75, 93.25, 137.0, 179.25, 222.25, 267.5, 315.5], 'disc': 167.5, 'zone': (167.5, 247),
                  'tips': [234, 230, 242, 234, 237, 237, 234, 234], 'door': (661.0, 583.0), 'shadow': (4, 11)},
 }
-PANEL = {'back-night': [212, 772, 1084, 1712], 'back-day': [214, 800, 1096, 1790]}
+OLD_DAY = os.path.join('..', 'redo', 'back-day.png')   # (relative to the source folder: the Dec 19 back room by day — the lowest handle's tip)
 
 def wheel_night(a, out):
     C = WHEEL['back-night']; cx, cy = C['c']; z0, z1 = C['zone']
@@ -146,9 +151,13 @@ def wheel_night(a, out):
     M = np.clip(hwr - d + 0.5, 0, 1) * (hwr > 0)
     plate = polar_fill(a, M, (cx, cy), C['rmax'])
     alpha = np.maximum(np.clip(np.abs(a - plate).max(2) / 22, 0, 1), np.clip(C['hub'] + 0.75 - rr, 0, 1)) * (rr < C['rmax'] - 2)
-    return finish_wheel('back-night', a, plate, alpha, M, C['rmax'], out)
+    return finish_wheel('back-night', a, plate, alpha, M, C['rmax'], out, a)
 
-def wheel_day(a, out):
+def wheel_day(a, out, clip=None, old=None):
+    """a = the painting (the plate + every pixel above the frame's top `clip`); old = the Dec 19 painting (the handles' geometry + shadows,
+    the lowest handle's tip under the rail)"""
+    new = a
+    if old is not None: a = old
     C = WHEEL['back-day']; cx, cy = C['c']; R0, R1 = C['zone']; AX = np.radians(C['axes']); TIP = np.array(C['tips'], float)
     H, W = a.shape[:2]; yy, xx = np.mgrid[0:H, 0:W].astype(float)
     rr = np.hypot(xx - cx, yy - cy); tt = np.mod(np.arctan2(-(yy - cy), xx - cx), 2 * np.pi)
@@ -161,19 +170,30 @@ def wheel_day(a, out):
     for k in np.linspace(0, 1.25, 12):                                               # (the handle's own shadow: down + right of it)
         shadow_reg = np.maximum(shadow_reg, np.roll(np.roll(sil, int(round(sy * k)), 0), int(round(sx * k)), 1))
     M = np.maximum(grow(sil, 5), grow(shadow_reg, 5)); M[rr < R0] = 0; M[rr > R1 + 20] = 0
-    BAND = ((yy >= 318) & (yy <= 360)) | (yy >= 792)
-    plate = polar_fill(a, M * (~BAND), C['door'], R1 + 40)                          # (round the ROUND DOOR's centre)
-    for ya, yb, xa, xb in [(318, 361, 628, 694), (792, 840, 612, 694)]:            # (the straight band + the frame: along their rows)
-        M[ya:yb, xa:xb] = np.maximum(M[ya:yb, xa:xb], 1.0)
-        sub = plate[ya:yb].copy(); filled = fill_rows(sub, M[ya:yb] > 0, wrap=False)
-        mk = np.clip(M[ya:yb], 0, 1)[..., None]; plate[ya:yb] = sub * (1 - mk) + filled * mk
+    def plate_of(img, low):
+        # (the frame below: Dec 19's rows 792–840 filled along their rows; since the redo2 rail (y ≥ clip) stands IN FRONT, it is the painting)
+        BAND = ((yy >= 318) & (yy <= 360)) | (yy >= low)
+        pl = polar_fill(img, M * (~BAND), C['door'], R1 + 40)                         # (round the ROUND DOOR's centre)
+        for ya, yb, xa, xb in [(318, 361, 628, 694)] + ([(792, 840, 612, 694)] if low == 792 else []):   # (the straight band (+ the old frame): along their rows)
+            MM = M.copy(); MM[ya:yb, xa:xb] = np.maximum(MM[ya:yb, xa:xb], 1.0)
+            sub = pl[ya:yb].copy(); filled = fill_rows(sub, MM[ya:yb] > 0, wrap=False)
+            mk = np.clip(MM[ya:yb], 0, 1)[..., None]; pl[ya:yb] = sub * (1 - mk) + filled * mk
+        return pl
+    plate = plate_of(a, 792)
+    for ya, yb, xa, xb in [(318, 361, 628, 694), (792, 840, 612, 694)]: M[ya:yb, xa:xb] = np.maximum(M[ya:yb, xa:xb], 1.0)
     core = np.clip(hw(rr) - 5 - d, 0, 1) * np.clip(tip - 5 - rr, 0, 1)
     diff = np.clip((np.abs(a - plate).max(2) - 9) / 16, 0, 1)
     hand = blur(np.maximum(core, silsoft * diff) * (rr >= R0 - 1), 0.5)
     alpha = np.maximum(np.clip(C['disc'] + 0.6 - rr, 0, 1), hand)
     ratio = np.clip(lum(a) / np.maximum(lum(plate), 1), 0, 1.2)
     shad = blur(np.clip(1 - ratio, 0, 0.85) * (1 - silsoft) * (M > 0), 1.2)
-    rec = finish_wheel('back-day', a, plate, alpha, M, R1 + 24, out)
+    if old is not None:
+        # (the redo2 painting: the plate cut from it (above the rail); the sprite's pixels = it above the rail, Dec 19's below — the tip)
+        plate = plate_of(new, clip)
+        spr = np.where((yy < clip)[..., None], new, a)
+    else: spr, new = a, a
+    rec = finish_wheel('back-day', spr, plate, alpha, M, R1 + 24, out, new)
+    if old is not None: rec['rail'] = rail_day(new, clip, out)
     # the shadow layer (black, its alpha = the painted shadow), over the sprite's own box
     x0, y0, S = rec['box'][0], rec['box'][1], rec['box'][2]
     save_rgba(np.zeros((S, S, 3)), shad[y0:y0 + S, x0:x0 + S], os.path.join(out, 'wheel-back-day-shadow.webp'), 90)
@@ -181,7 +201,7 @@ def wheel_day(a, out):
     # THE EVEN-LIT COPY (THE REVIEW: the window's light is painted INTO the wheel — turned, it is lit from the lower right): the same sprite with
     # its broad light evened round each circle (its own luminance, blurred wide, over that blur's average round the circle), shown only
     # mid-spin — the painted copy hands over to it as the wheel gathers speed + takes back before it stops
-    sub = a[y0:y0 + S, x0:x0 + S]; al = alpha[y0:y0 + S, x0:x0 + S]
+    sub = spr[y0:y0 + S, x0:x0 + S]; al = alpha[y0:y0 + S, x0:x0 + S]
     Ls = lum(sub) * al; wgt = blur(al, 14) + 1e-3
     broad = blur(np.clip(Ls / 255, 0, 1), 14) * 255 / wgt
     yy2, xx2 = np.mgrid[0:S, 0:S].astype(float); r2 = np.hypot(xx2 - (cx - x0), yy2 - (cy - y0)).astype(int)
@@ -192,31 +212,52 @@ def wheel_day(a, out):
     rec['even'] = 'wheel-back-day-even.webp'
     # (the check: the turn at 0° composited = the painting)
     comp = plate * (1 - shad[..., None])
-    comp = comp * (1 - alpha[..., None]) + a * alpha[..., None]
-    rec['rest'] = round(float(np.abs(comp - a)[y0:y0 + S, x0:x0 + S].mean()), 3)
+    comp = comp * (1 - alpha[..., None]) + spr * alpha[..., None]
+    lim = min(y0 + S, clip) if clip else y0 + S                                     # (above the rail: below it the painting's own frame shows)
+    rec['rest'] = round(float(np.abs(comp - new)[y0:lim, x0:x0 + S].mean()), 3)
     return rec
 
-def finish_wheel(name, a, plate, alpha, M, rmax, out):
+# THE RAIL'S CONTACT SHADOW (BIGGER TILES — THE REVIEW): by day the lowest peg stands on the panel's new top rail and the painting puts its
+# shadow there (y 774–793). The rail is IN FRONT (never turns), so that shadow would stay when the peg turns away: the rail under it is filled
+# along its rows (the light runs on from both sides) — wheel-back-day-rail.webp — and the game CROSSFADES it in over the painting as the wheel
+# moves, out as it settles (its opacity only: at rest it is off — the painting, exactly).
+RAIL_DAY = (594, 773, 676, 795)   # (x0, y0, x1, y1 — the rail under the lowest peg)
+
+def rail_day(a, clip, out):
+    x0, y0, x1, y1 = RAIL_DAY
+    sub = a[y0:y1].copy(); L = lum(sub)
+    m = np.zeros(L.shape, bool); m[:, x0:x1] = L[:, x0:x1] < 46
+    m = grow(m.astype(float), 5) > 0.5; m[:, :x0 - 6] = False; m[:, x1 + 6:] = False
+    mb = blur(m.astype(float), 1.0)[..., None]
+    clean = sub * (1 - mb) + fill_rows(sub, m, wrap=False) * mb                     # (the painting itself outside the shadow)
+    X0, X1 = x0 - 8, x1 + 8
+    save_rgb(clean[:, X0:X1], os.path.join(out, 'wheel-back-day-rail.webp'), 90)
+    return {'box': [X0, y0, X1 - X0, y1 - y0], 'src': 'wheel-back-day-rail.webp'}
+
+def finish_wheel(name, a, plate, alpha, M, rmax, out, base):
     cx, cy = WHEEL[name]['c']; S = int(np.ceil(rmax)) + 2
     x0, y0 = int(round(cx)) - S, int(round(cy)) - S
     save_rgba(a[y0:y0 + 2 * S, x0:x0 + 2 * S], alpha[y0:y0 + 2 * S, x0:x0 + 2 * S], os.path.join(out, f'wheel-{name}.webp'), 90)
     # the plate: only the patch it changes (its bounding box, + 2 px)
-    ys, xs = np.where(np.abs(plate - a).max(2) > 0.5)
+    ys, xs = np.where(np.abs(plate - base).max(2) > 0.5)
     px0, py0, px1, py1 = int(xs.min()) - 2, int(ys.min()) - 2, int(xs.max()) + 3, int(ys.max()) + 3
     save_rgb(plate[py0:py1, px0:px1], os.path.join(out, f'wheel-{name}-plate.webp'), 90)
     comp = plate * (1 - alpha[..., None]) + a * alpha[..., None]
     return {'c': [cx, cy], 'box': [x0, y0, 2 * S], 'src': f'wheel-{name}.webp', 'plate': f'wheel-{name}-plate.webp',
-            'plateBox': [px0, py0, px1 - px0, py1 - py0], 'rest': round(float(np.abs(comp - a)[y0:y0 + 2 * S, x0:x0 + 2 * S].mean()), 3)}
+            'plateBox': [px0, py0, px1 - px0, py1 - py0], 'rest': round(float(np.abs(comp - base)[y0:y0 + 2 * S, x0:x0 + 2 * S].mean()), 3)}
 
-def build(src, out):
-    """every moment's pieces → `out`; returns THE MOMENTS' table (art.js#MOMENTS — file names are made into addresses by pack.py)"""
+def build(src, out, frames):
+    """every moment's pieces → `out`; returns THE MOMENTS' table (art.js#MOMENTS — file names are made into addresses by pack.py).
+    frames = each picture's panel frame box (x0, y0, x1, y1 — slots.json): the back room's light round it + the wheel's clip at its top"""
     T = {}
     for name in ('front-night', 'front-day'):
         a = np.asarray(Image.open(os.path.join(src, name + '.png')).convert('RGB')).astype(float)
         T[name] = {'peep': peephole(name, a, out), 'edge': EDGE[name]}
     a = np.asarray(Image.open(os.path.join(src, 'back-night.png')).convert('RGB')).astype(float)
-    T['back-night'] = {'wheel': wheel_night(a, out), 'panel': PANEL['back-night']}
+    T['back-night'] = {'wheel': dict(wheel_night(a, out), clip=frames['back-night'][1]), 'panel': frames['back-night']}
     a = np.asarray(Image.open(os.path.join(src, 'back-day.png')).convert('RGB')).astype(float)
-    T['back-day'] = {'wheel': wheel_day(a, out), 'panel': PANEL['back-day']}
+    od = os.path.normpath(os.path.join(src, OLD_DAY)); old = np.asarray(Image.open(od).convert('RGB')).astype(float) if os.path.exists(od) else None
+    assert old is not None, 'the Dec 19 back room by day (the lowest handle\'s tip) is missing: ' + od
+    T['back-day'] = {'wheel': dict(wheel_day(a, out, frames['back-day'][1], old), clip=frames['back-day'][1]), 'panel': frames['back-day']}
     for n in ('back-night', 'back-day'): print(f'{n}: the turn at 0 degrees vs the painting, mean |d| {T[n]["wheel"]["rest"]} / 255')
     return T

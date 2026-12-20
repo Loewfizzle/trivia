@@ -163,7 +163,7 @@ if (!ONLY || ONLY === 'ends') {
 // (the preview's &still-state=), beside the still — side-by-side PNGs for the owner + the fresh-eyes reviewer (--stills <dir>: the stills;
 // the shots + the pairs go to <shots dir>/compare). Also: the share of pixels that differ from the still OUTSIDE the live pieces' places is
 // printed (the painting itself must match the still — a wrong picture, a wrong fit or a stray layer shows there).
-const STILLS_DIR = arg('--stills') || 'C:/Users/benja/Downloads/grok/password/redo/approved';
+const STILLS_DIR = arg('--stills') || 'C:/Users/benja/Downloads/grok/password/redo2/approved';   // (BIGGER TILES, Dec 20: the redo2 stills are the spec)
 if (ONLY === 'stills' && OUT) {
   const { readFileSync, existsSync } = await import('node:fs');
   const dir = join(OUT, 'compare'); mkdirSync(dir, { recursive: true });

@@ -15,7 +15,7 @@ const css = read('css/password.css');
 const NAMES = ['front-night', 'front-day', 'back-night', 'back-day'];
 // THE BUDGET (THE LOOK REDO — named in the pass's summary): every picture on disk; ONE run in ONE look on the HIGH tier fetches both stages'
 // pictures (+ their tiny blurs); the low tier the same at 2x; each picture's cap
-const BUDGET = { totalKb: 1700, runHighKb: 620, runLowKb: 320, highKb: 360, lowKb: 200, blurKb: 4 };   // (the redo: 1,551 KB · a night run 436 / 205 · a day run 544 / 268)
+const BUDGET = { totalKb: 1700, runHighKb: 620, runLowKb: 320, highKb: 360, lowKb: 200, blurKb: 4 };   // (the redo: 1,551 KB · a night run 436 / 205 · a day run 544 / 268; BIGGER TILES' redo2: 1,483 KB · 418 / 199 · 527 / 257)
 
 test('THE PICTURES: the manifest = the files on disk at their bytes (nothing else in assets/password), the four paintings at 1290 × 2796', () => {
   const disk = readdirSync('assets/password').sort();
@@ -36,21 +36,35 @@ test('THE BUDGET: in all, one run in one look (high + low tier), each picture', 
   for (const f of Object.keys(FILES)) { const cap = f.endsWith('-blur.webp') ? BUDGET.blurKb : f.endsWith('-2x.webp') ? BUDGET.lowKb : BUDGET.highKb; assert.ok(kb(f) <= cap, `${f}: ${kb(f).toFixed(0)} KB > ${cap}`); }
 });
 
-test('THE MEASUREMENTS: each painting\'s 30 slots in order inside its panel, above its foot; the tag between the foot + the plate; the keys on the plate', () => {
+test('THE MEASUREMENTS (BIGGER TILES — the redo2 paintings + slots.json): each painting\'s 30 tiles the SAME size on all four, in order inside its panel\'s frame; the tag centred between the frame + the plate; the keys spread across the plate', () => {
   for (const n of NAMES) {
     const p = PICS[n];
     assert.equal(p.cols.length, 5); assert.equal(p.rows.length, 6);
     for (let i = 1; i < 5; i++) assert.ok(p.cols[i] - p.cols[i - 1] > p.w, `${n}: column ${i} after the one before (no overlap)`);
     for (let i = 1; i < 6; i++) assert.ok(p.rows[i] - p.rows[i - 1] > p.h, `${n}: row ${i} after the one before`);
-    assert.ok(p.cols[0] > 200 && p.cols[4] + p.w < 1090 && p.rows[0] > p.plaque && p.rows[5] + p.h < p.foot, `${n}: the slots inside the panel, under the name plate, above the foot`);
+    assert.equal(p.w, 156); assert.equal(p.h, 156);   // (a 162-px painted slot, the glass 3 px in — the reveal never changes the tile size)
+    const [fx0, fy0, fx1, fy1] = p.frame;
+    assert.ok(fx0 < p.cols[0] && p.cols[4] + p.w < fx1 && fy0 < p.rows[0] && p.rows[5] + p.h < fy1 && fy1 === p.foot && fy0 > p.plaque, `${n}: the tiles inside the panel's frame, under the name plate`);
+    assert.ok(fx0 >= 0 && fx1 <= PIC_W, `${n}: the frame inside the picture`);
     assert.ok(p.foot < p.tag[0] && p.tag[1] < PLATE.y, `${n}: the still's tag in the door between`);
+    assert.ok(Math.abs((p.tag[0] + p.tag[1]) / 2 - (p.foot + PLATE.y) / 2) <= 1, `${n}: the still's tag CENTRED between the frame + the plate`);
+    assert.ok(Math.abs((p.tag[2] + p.tag[3]) / 2 - PIC_W / 2) <= 1, `${n}: … and across the picture`);
   }
+  // the panel's top rail of the back room (both looks) over the wheel's lower bracket: one frame top
+  assert.equal(PICS['back-night'].frame[1], 772); assert.equal(PICS['back-day'].frame[1], 772);
   for (const r of KEYS.rows) {
     assert.ok(r.top >= PLATE.y && r.top + r.h <= PLATE.y + PLATE.h, 'a key row on the plate');
     const L = r.go ? r.go[0] : r.left, R = r.back ? r.back[0] + r.back[1] : r.left + (r.n - 1) * r.pitch + KEYS.w;
     assert.ok(L >= PLATE.x && R <= PLATE.x + PLATE.w, 'a key row inside the plate\'s sides');
   }
   assert.deepEqual(KEYS.rows.map(r => r.n + (r.go ? 1 : 0) + (r.back ? 1 : 0)), [10, 9, 9], 'QWERTYUIOP · ASDFGHJKL · ENTER ZXCVBNM DEL');
+  // (BIGGER TILES — the keys across the WHOLE plate: ~10 px side margins, ~12 px gaps, 30 px top + bottom, 16 between rows; ENTER + DEL 1.5 x)
+  const r0 = KEYS.rows[0], r2 = KEYS.rows[2];
+  assert.ok(Math.abs(r0.left - PLATE.x - 10) <= 1 && Math.abs(PLATE.x + PLATE.w - (r0.left + 9 * r0.pitch + KEYS.w) - 10) <= 1, 'the top row 10 px in from the plate\'s sides');
+  assert.ok(Math.abs(r0.pitch - KEYS.w - 12) <= 0.5, 'a 12-px gap');
+  assert.ok(Math.abs(r0.top - PLATE.y - 30) <= 1 && Math.abs(PLATE.y + PLATE.h - (r2.top + r2.h) - 30) <= 1, '30 px top + bottom');
+  for (let i = 1; i < 3; i++) assert.equal(KEYS.rows[i].top - (KEYS.rows[i - 1].top + KEYS.rows[i - 1].h), 16, 'rows 16 px apart');
+  assert.ok(Math.abs(r2.go[1] / KEYS.w - 1.5) < 0.01 && Math.abs(r2.back[1] / KEYS.w - 1.5) < 0.01, 'ENTER + DEL 1.5 x wide');
 });
 
 // the sizes the owner named + the ones a phone really has
@@ -75,11 +89,12 @@ test('THE FIT: never a crop of the panel, the plate or a key; the name plate und
   }
 });
 
-test('THE FIT: the still\'s shape IS the still (no give); the floors — a tile ≥ 34 pt wide, a key ≥ 40 pt tall — at every size but 375 × 548 (OPEN FOR BEN)', () => {
+test('THE FIT: the still\'s shape IS the still (no give); the floors — a tile ≥ 34 pt wide, a key ≥ 40 pt tall — at every size but 375 × 548 (OPEN FOR BEN); a key\'s tap cell ≥ 44 pt everywhere', () => {
   for (const [W, H] of [[430, 932], [390, 844]]) { const f = fitOf({ W, H, safeT: 47, safeB: 34 }); assert.ok(Math.abs(f.s - W / 430) < 1e-9 && Math.abs(f.give) < 4 && f.topOff < 2.5 && f.ox === 0, `${W}×${H}: the still, scaled (the door gives ${f.give.toFixed(2)} pt — the back room by day's name plate clear of the status bar)`); }
   for (const [W, H, safeT, safeB] of SIZES) {
     const z = sizesOf(fitOf({ W, H, safeT, safeB }));
-    if (W === 375 && H === 548) { assert.ok(z.tile >= 27 && z.keyH >= 38 && z.cellH >= 44, `375×548: the tightest — tile ${z.tile.toFixed(1)}, key ${z.keyH.toFixed(1)} (its tap cell ${z.cellH.toFixed(1)})`); continue; }
+    assert.ok(z.cellH >= 44, `${W}×${H}: a key's tap cell ${z.cellH.toFixed(1)} pt tall`);
+    if (W === 375 && H === 548) { assert.ok(z.tile >= 33 && z.keyH >= 39, `375×548: the tightest — tile ${z.tile.toFixed(1)}, key ${z.keyH.toFixed(1)} (its tap cell ${z.cellH.toFixed(1)}; LOOK REDO: 27.9 / 38.5)`); continue; }
     assert.ok(z.tile >= 34 && z.keyH >= 40, `${W}×${H}: tile ${z.tile.toFixed(1)} pt wide, key ${z.keyH.toFixed(1)} pt tall`);
   }
   // a desktop: phone size, the keys as the plate has them (the owner: they may be smaller than a phone's)
@@ -109,6 +124,13 @@ test('THE BRASS KEYPAD: the stills\' keys (ENTER + DEL wide at the ends of the b
     assert.ok(cx <= fx && cy <= fy && cx + cw >= fx + fw && cy + ch >= fy + fh, `${b.k}: the cell holds the face`);
   }
   for (let r = 0; r < 3; r++) { const row = B.filter(b => b.row === r); for (let i = 1; i < row.length; i++) assert.ok(Math.abs(row[i].cell[0] - (row[i - 1].cell[0] + row[i - 1].cell[2])) < 0.01, `row ${r}: no dead strip between ${row[i - 1].k} + ${row[i].k}`); }
+  // (BIGGER TILES: the cells tile the WHOLE plate — its thirds top to bottom, the end keys out to its sides)
+  const PW = PLATE.w / PX_PT, PH = PLATE.h / PX_PT;
+  for (let r = 0; r < 3; r++) {
+    const row = B.filter(b => b.row === r), first = row[0].cell, last = row[row.length - 1].cell;
+    assert.ok(Math.abs(first[0]) < 0.01 && Math.abs(last[0] + last[2] - PW) < 0.01, `row ${r}: from the plate's left to its right`);
+    for (const b of row) assert.ok(Math.abs(b.cell[1] - r * PH / 3) < 0.01 && Math.abs(b.cell[3] - PH / 3) < 0.01, `${b.k}: its row's third of the plate`);
+  }
 });
 
 // WCAG contrast
@@ -121,7 +143,7 @@ test('THE INKS: a typed / ruled-out tile letter, a key, the tag ≥ 4.5 : 1; a l
   }
   assert.equal(INK.hit, '#fffff5'); assert.equal(INK.near, '#fffff5');
   assert.match(css, /--pw-key-dim: #5f5850;/, 'a ruled-out key\'s letter = the still\'s dim grey (2.9 : 1 — the second of the two still-over-house-rule calls: OPEN FOR BEN)');
-  assert.match(css, /--pw-hit: #27a254; --pw-hit-rim: #208544; --pw-near: #b78520; --pw-near-rim: #966c19;/, 'the stills\' lit colours one step deeper (LOOK PASS 2; the rim a flat 3-pt band)');
+  assert.match(css, /--pw-hit: #27a254; --pw-hit-rim: #208544; --pw-near: #b78520; --pw-near-rim: #966c19;/, 'the stills\' lit colours one step deeper (LOOK PASS 2; BIGGER TILES: the rim a 1-pt edge — the redo2 stills\' glass is flat)');
   // LOOK PASS 2 (the owner): the white letter ≥ 3 : 1 (the large-text minimum) on the lit glass — at its base AND its lightest top (94 % + white)
   const mixW = (hex, k) => '#' + hex.match(/[0-9a-f]{2}/gi).map(x => Math.round(parseInt(x, 16) * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('');
   for (const g of ['#27a254', '#b78520']) for (const [bg, where] of [[g, 'base'], [mixW(g, 0.94), 'top']]) assert.ok(ratio(INK.hit, bg) >= 3, `the white letter on ${g} (${where} ${bg}): ${ratio(INK.hit, bg).toFixed(2)} : 1`);

@@ -17,6 +17,7 @@ import { guardUrl } from './kit/live-guard.mjs';
 import { ref, val } from '../../api/_lib/fb.js';
 import { pwDay, pwLists } from '../../api/_lib/pw.js';
 import { streakDay } from '../../js/core/streak.js';
+import { TAG_W, TAG_FONT } from '../../js/games/password/fit.js';
 
 const H = await createHarness({ name: 'password', slot: 'pw', sizes: [[390, 844], [402, 874], [430, 932]] });
 const { log, sleep, ok, shotAll, BASE, browser } = H;
@@ -81,7 +82,8 @@ await H.run(async () => {
   //  are the painter's own (data-px · data-fit), at 390 / 402 / 430
   for (const [w, hgt] of [[390, 844], [402, 874], [430, 932]]) {
     await p.setViewport({ ...H.VIEW, width: w, height: hgt });
-    await p.waitForFunction(x => { const t = document.querySelector('.pw-tagbox'); return t && Math.abs(t.getBoundingClientRect().width - 280 * Math.min(1, x / 430) * Math.max(1, 13 / (13.6 * Math.min(1, x / 430)))) < 3; }, { timeout: 5000, polling: 'raf' }, w);
+    // (BIGGER TILES: the tag's width + its text = fit.js's — the redo2 still's 222 pt at 430, 13.33-pt text, never under 13)
+    await p.waitForFunction((x, TW, TF) => { const t = document.querySelector('.pw-tagbox'); return t && Math.abs(t.getBoundingClientRect().width - TW * Math.min(1, x / 430) * Math.max(1, 13 / (TF * Math.min(1, x / 430)))) < 3; }, { timeout: 5000, polling: 'raf' }, w, TAG_W.front, TAG_FONT);
     const tg = await p.$eval('.pw-tag', e => ({ px: Number(e.dataset.px), fit: e.dataset.fit === '1' }));
     ok(tg.px >= 13 && tg.fit, `${w} wide: THE DOOR TAG's text ${tg.px} pt (≥ 13), on its one line`);
   }

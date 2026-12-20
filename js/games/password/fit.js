@@ -6,8 +6,8 @@
 // down EVENLY. Never a crop of the panel, the plate or a key. A TALLER screen: the picture scales up to cover (its sides may go past the
 // screen's, never into the plate), then the door gives the other way (a little), then the composition is centred. A WIDER screen / a desktop:
 // the composition at PHONE size (scale ≤ 1), centred; the sides = the same picture, scaled to cover, blurred (scene.js).
-// ONE FIT FOR ALL FOUR PICTURES (the binding one: THE BACK ROOM by day — its panel's foot is the lowest): the keypad never changes size or
-// place at THE DOOR REVEAL or a look switch — only the painting, the tiles + the tag move with the picture.
+// ONE FIT FOR ALL FOUR PICTURES (the binding one: THE BACK ROOM by night since BIGGER TILES, Dec 20 — its panel's foot is the lowest, 90 px
+// over the plate): the keypad never changes size or place at THE DOOR REVEAL or a look switch — only the painting, the tiles + the tag move.
 //   fitOf({ W, H, safeT, safeB }) → { s, ox, topOff, botOff, W, H, tagH, tagFont, tagW, give, grow, band }
 //     s       px a pt (the composition is 430·s wide)        ox      its left edge on the screen
 //     topOff  the screen y of the picture's top, TOP GROUP    botOff  the same for the BOTTOM GROUP (= topOff − the give)
@@ -19,9 +19,11 @@ export const PLATE_TOP = PLATE.y / PX_PT, PLATE_BOT = (PLATE.y + PLATE.h) / PX_P
 export const PLATE_L = PLATE.x / PX_PT, PLATE_R = (PLATE.x + PLATE.w) / PX_PT;
 const FOOT = Math.max(...Object.values(PICS).map(p => p.foot)) / PX_PT;          // the lowest panel foot (THE BACK ROOM by day)
 const PLAQUE = Math.min(...Object.values(PICS).map(p => p.plaque)) / PX_PT;     // the highest name plate
-// THE DOOR TAG (the stills: 80 px tall, its line 257 pt wide at 430 — Georgia bold fills that at 13.6 pt, spaced as the still; the stills' own serif is narrower): its text never under 13 pt (the owner) — so it stops shrinking there
-export const TAG_H = 80 / PX_PT, TAG_FONT = 13.6, TAG_MIN_FONT = 13, TAG_W = { front: 841 / PX_PT, back: 820 / PX_PT };
-export const TAG_GAP = 3;          // the tag's least margin to the panel above + the plate below (screen px)
+// THE DOOR TAG (the redo2 stills — BIGGER TILES, Dec 20: 73 px tall, 666 px wide (the back room's 651), the text's cap height 28 px = 9.33 pt
+// at 430 → Chakra Petch 700 (cap 0.70 em) at 13.33 pt, which spans the still's line): its text never under 13 pt (the owner) — so it stops
+// shrinking there
+export const TAG_H = 73 / PX_PT, TAG_FONT = 28 / PX_PT / 0.7, TAG_MIN_FONT = 13, TAG_W = { front: 666 / PX_PT, back: 651 / PX_PT };
+export const TAG_GAP = 2;          // the tag's least margin to the panel above + the plate below (screen px — the back room by night's still: 8–9 px = 3 pt)
 export const EDGE = 2;             // the least room over the name plate (under the status bar) + under the plate (over the home bar)
 export const SIDE = 6;             // a taller screen's cover may push the picture past the screen's sides — never closer than this to the plate
 
@@ -99,11 +101,11 @@ export function seamOf(fit, name) {
 /** the sizes a player sees (pt): the smallest lit tile over the four pictures, a key's face + its tap cell, the tag's text */
 export function sizesOf(fit) {
   const s = fit.s, tiles = Object.values(PICS).map(p => Math.min(p.w, p.h) / PX_PT * s);
-  const rowPitch = (KEYS.rows[1].top - KEYS.rows[0].top) / PX_PT;
+  // (a key's tap cell: half the gaps along its row; top to bottom a third of the plate — keypad.js#keyBoxes)
   return {
     tile: Math.min(...Object.values(PICS).map(p => p.w / PX_PT * s)), tileH: Math.min(...tiles),
     keyW: KEYS.w / PX_PT * s, keyH: Math.min(...KEYS.rows.map(r => r.h)) / PX_PT * s,
-    cellW: KEYS.rows[0].pitch / PX_PT * s, cellH: rowPitch * s,
+    cellW: KEYS.rows[0].pitch / PX_PT * s, cellH: PLATE.h / KEYS.rows.length / PX_PT * s,
     tagFont: fit.tagFont,
   };
 }

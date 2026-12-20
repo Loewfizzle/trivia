@@ -1,9 +1,12 @@
 // THE PASSWORD — THE BRASS KEYPAD (LOOK PASS 1; THE LOOK REDO — the owner, Dec 19; docs/password.md "THE LOOK REDO"). THE PASSWORD's own keys,
 // drawn ON the painted brass plate exactly where the approved stills have them (art.js#KEYS — the stills' keys, measured): dark glass keys in
-// a thin brass edge, a serif letter; ENTER + DEL the wide keys at the two ends of the bottom row. The marks = the tiles': right = lit GREEN,
+// a thin brass edge, a bold SANS letter (BIGGER TILES, Dec 20 — the redo2 stills: the keys spread across the WHOLE plate, 10 px side margins,
+// ~12 px gaps, three rows filling it); ENTER + DEL the wide keys (1.5 x) at the two ends of the bottom row. The marks = the tiles': right = lit GREEN,
 // wrong spot = lit GOLD (each with a soft glow), ruled out = clearly darker glass with a dim letter (still 4.5 : 1); the colour-blind setting
 // adds the bar + the dot (body[data-cb] — the stills show none). The shared kit keyboard (kit/keyboard.js) stays as it is for every other game.
-// A key's TAP AREA = its whole cell (the face + half the gap round it — no dead strip between keys); the face is drawn inset. The keypad is
+// A key's TAP AREA = its whole cell — the PLATE CUT INTO THIRDS top to bottom (each row's face inside its third: the cells ≥ 44 pt even at
+// 375 × 548) and, along a row, half the gap each side, the end keys out to the plate's sides (no dead strip anywhere on the plate); the face
+// is drawn inset. The keypad is
 // laid out in the plate's own pt (× the fit's scale — `--u` on the keypad, set by the view; nothing moves in play).
 // The SAME API + the same hooks as the kit's (createKeyboard): the view, the preview and the E2E drive both alike (`.gk-kb-key[data-k]`,
 // `.gk-go`, `.is-back`). The delete key READS "DEL" (the owner's mock-up — no ⌫ glyph anywhere; KB_BACK stays the key's code).
@@ -21,10 +24,10 @@ export function keyBoxes() {
     if (r.go) faces.push([KB_GO, r.go[0], r.go[1]]);
     [...KB_ROWS[i]].forEach((ch, j) => faces.push([ch, r.left + j * r.pitch, KEYS.w]));
     if (r.back) faces.push([KB_BACK, r.back[0], r.back[1]]);
-    const top = r.top - PLATE.y, prev = KEYS.rows[i - 1], next = KEYS.rows[i + 1];
-    const up = prev ? (r.top - (prev.top + prev.h)) / 2 : 12, down = next ? (next.top - (r.top + r.h)) / 2 : 12;
+    const top = r.top - PLATE.y, third = PLATE.h / KEYS.rows.length, c0 = i * third;   // (the row's third of the plate — its face inside it)
+    const up = top - c0, down = c0 + third - (top + r.h);
     faces.forEach(([k, x, w], j) => {
-      const L = j ? (x - (faces[j - 1][1] + faces[j - 1][2])) / 2 : 6, R = j < faces.length - 1 ? (faces[j + 1][1] - (x + w)) / 2 : 6;
+      const L = j ? (x - (faces[j - 1][1] + faces[j - 1][2])) / 2 : x - PLATE.x, R = j < faces.length - 1 ? (faces[j + 1][1] - (x + w)) / 2 : PLATE.x + PLATE.w - (x + w);
       const fx = x - PLATE.x;
       out.push({ k, row: i, face: [fx, top, w, r.h].map(pt), cell: [fx - L, top - up, w + L + R, r.h + up + down].map(pt) });
     });

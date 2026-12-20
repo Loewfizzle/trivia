@@ -208,8 +208,28 @@ export function createView() {
     const land = (t, c) => { t.classList.remove('is-typed'); t.classList.add(`is-${marks[c]}`); letters.paint(cv(t), word[c], marks[c]); };
     if (reducedMotion()) { ts.forEach(land); return wait(120); }
     // (the sounds: each tile's flip as it turns — the four takes in turn; a green / gold one's landing as its mark lands; a ruled-out one lands silent)
-    ts.forEach((t, c) => { t.style.setProperty('--d', `${c * FLIP_STEP_MS}ms`); t.classList.add('is-flip'); later(() => pwSfx('flip'), c * FLIP_STEP_MS); later(() => { land(t, c); if (marks[c] === HIT) pwSfx('hit'); else if (marks[c] === NEAR) pwSfx('near'); }, c * FLIP_STEP_MS + FLIP_MS / 2); });
-    return new Promise(res => later(() => { ts.forEach(t => t.classList.remove('is-flip')); res(); }, (WORD_LEN - 1) * FLIP_STEP_MS + FLIP_MS));
+    // BIGGER TILES — THE REVIEW: each glass turns on the Web Animations API in TWO HALVES and its mark lands when the FIRST half ends (edge-on) —
+    // never on a timer beside a CSS animation (a late first frame showed the colour before the turn). A timer backs each landing up only for a
+    // page whose animations never run (hidden: THE WAKE WITHOUT FRAMES — the run still steps on the clock). Transform only (the compositor).
+    const SLACK = 400;
+    return Promise.all(ts.map((t, c) => new Promise(done => {
+      const face = t.firstChild, d = c * FLIP_STEP_MS, H = FLIP_MS / 2;
+      let landed = false, a2 = null;
+      t.style.setProperty('--d', `${d}ms`); t.classList.add('is-flip');
+      later(() => pwSfx('flip'), d);
+      const fin = () => { if (a2) a2.cancel(); t.classList.remove('is-flip'); done(); };
+      const touch = () => {
+        if (landed) return; landed = true;
+        land(t, c); if (marks[c] === HIT) pwSfx('hit'); else if (marks[c] === NEAR) pwSfx('near');
+        a2 = face.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: H, easing: 'ease-out', fill: 'forwards' });
+        a1.cancel();
+        a2.finished.then(fin, fin);
+        later(fin, H + SLACK);
+      };
+      const a1 = face.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }], { duration: H, delay: d, easing: 'ease-in', fill: 'both' });
+      a1.finished.then(touch, () => {});
+      later(touch, d + H + SLACK);
+    })));
   }
 
   async function submit() {
@@ -234,7 +254,8 @@ export function createView() {
       if (gone) return;
       const row = rows()[r];
       if (row && resp.solved) row.classList.add('is-won');
-      kb.setKeyStates(keyStates(run));
+      // (THE REVIEW: THE FRONT DOOR solved — its keys keep their marks until THE CUT under the wash, never blank while the front door is up)
+      if (!(resp.solved && resp.next != null)) kb.setKeyStates(keyStates(run));
       if (resp.solved) await reveal(resp.door, resp.next != null);          // THE DOOR REVEAL (the next board slides in, or the end follows)
       else if (resp.failed) await held(resp.door);
       else render();
@@ -280,7 +301,7 @@ export function createView() {
       // (LOOK PASS 2 — THE REVIEW: the flood is a WHOLE warm wash from the door's edge; the board clears, the painting swaps + the tag changes
       //  WHILE it is fully up — never a double exposure, never a tag that jumps or names the back room early — then it fades on THE BACK ROOM)
       later(() => { if (done) return; root.classList.add('is-flood'); if (mo) mo.edgeOff(); }, REVEAL.glow + D);              // the flood
-      later(() => { if (done) return; root.classList.add('is-cut'); els.grid.classList.add('is-out'); setDoors(run); setStage('back'); }, REVEAL.glow + D + FLOOD.swap);   // THE CUT at the peak: the board, the tag, THE BACK ROOM's painting
+      later(() => { if (done) return; root.classList.add('is-cut'); els.grid.classList.add('is-out'); setDoors(run); setStage('back'); if (kb) kb.setKeyStates(keyStates(run)); }, REVEAL.glow + D + FLOOD.swap);   // THE CUT at the peak: the board, the tag, THE BACK ROOM's painting
       later(() => { if (done) return; root.classList.remove('is-flood'); }, REVEAL.glow + D + FLOOD.off);                     // the light fades on THE BACK ROOM
       later(finish, REVEAL.glow + D + REVEAL.swing + REVEAL.clear);
     });

@@ -4,17 +4,20 @@
 //     OUT = it slams shut, the deadbolt — `peepSlam()`. It slides BEHIND the painted frame (shown only through the slot's opening); the slot
 //     behind it = the painting's own. Open at rest = the painting itself.
 //   THE DOOR'S EDGE (THE FRONT DOOR solved): warm light opens down the seam between the leaf + the jamb — `edgeLight()` — then the reveal.
+//     BIGGER TILES (Dec 20): the redo2 panel is wider — the seam runs BEHIND its frame, so the light is masked off over the frame's rows (it
+//     shows above the panel + below it, never across the tiles).
 //   THE VAULT WHEEL (THE BACK ROOM): a guess = the wheel is tried: a few clicks round on the ratchet's sound, then it settles back (still
 //     locked) — `wheelTry()`; SOLVED = it spins round once, the light glows out round the panel — `wheelSpin()` + `panelLight()`. The turn
 //     shows the wheel's SPRITE over the PLATE built from the painting (+ by day the handles' own shadows on their own layer, turning about a
-//     point offset the way the light falls); at rest those layers are OFF — the screen is the painting itself.
+//     point offset the way the light falls); at rest those layers are OFF — the screen is the painting itself. BIGGER TILES (Dec 20): the
+//     panel's frame stands IN FRONT of the wheel (its top rail over the lower bracket) — the turning layers are clipped at its top (`clip`).
 // 60 fps: everything placed once (a resize / a picture change — never in play), every motion a transform or an opacity (the Web Animations
 // API — the compositor's), the pictures decoded before they can show (NEVER REVEAL UNBAKED: a moment whose pieces aren't decoded plays its
 // sound + its light only). Reduced motion = fades only (no slide, no turn). Input is the view's: it locks the keys while a moment plays.
 //   createMoments() → { el, edge, layout(fit, look), show(pic), peep(state), peepOpen(), peepSlam(), edgeLight(), edgeOff(), wheelTry(),
 //                       wheelSpin(), panelLight(), panelOff(), ready(pic), stop(), destroy() }   (each moment → a Promise, resolved at its end)
 import { h, reducedMotion } from '../../ui/dom.js';
-import { MOMENTS, PX_PT } from './art.js';
+import { MOMENTS, PICS, PIC_W, PX_PT } from './art.js';
 import { PLATE_TOP } from './fit.js';
 
 // THE TIMINGS (ms — on the takes' own clicks: sfx-set.js; each moment under ~1.5 s)
@@ -54,9 +57,12 @@ export function createMoments() {
     } else {
       const W = M.wheel, plate = img('pw-mo-wplate', W.plate), spr = img('pw-mo-wspr', W.src), shd = W.shadow ? img('pw-mo-wshd', W.shadow.src) : null, even = W.even ? img('pw-mo-wspr.pw-mo-weven', W.even) : null;
       const wheel = h('div.pw-mo-wheel', plate, shd, spr, even);
+      const clip = h('div.pw-mo-wclip', wheel);   // (the panel's frame in front: nothing that turns shows below its top rail)
+      // (BIGGER TILES — THE REVIEW: by day the lowest peg's painted shadow lies on the rail — the clean rail crossfades in while the wheel moves)
+      const rail = W.rail ? img('pw-mo-rail', W.rail.src) : null;
       const panel = h('div.pw-mo-panel', h('i.pw-mo-panel-glow'));
-      const el = h('div.pw-mo-pic', { dataset: { pic } }, wheel, panel);
-      rec = { el, kind: 'wheel', W, M, wheel, plate, spr, shd, even, panel, ready: Promise.all([decoded(plate), decoded(spr), shd ? decoded(shd) : true, even ? decoded(even) : true]).then(v => v.every(Boolean)) };
+      const el = h('div.pw-mo-pic', { dataset: { pic } }, clip, rail, panel);
+      rec = { el, kind: 'wheel', W, M, wheel, clip, rail, plate, spr, shd, even, panel, ready: Promise.all([decoded(plate), decoded(spr), shd ? decoded(shd) : true, even ? decoded(even) : true, rail ? decoded(rail) : true]).then(v => v.every(Boolean)) };
     }
     rec.ok = false; rec.ready.then(v => { rec.ok = v; });
     grp.append(rec.el);
@@ -77,6 +83,8 @@ export function createMoments() {
       } else rec.clip.lastChild.style.display = 'none';
     } else {
       const W = rec.W, [x0, y0, S] = W.box, [cx, cy] = W.c, [px0, py0, pw, ph] = W.plateBox;
+      box(rec.clip, 0, 0, PIC_W, W.clip || 1e4);
+      if (rec.rail) box(rec.rail, ...W.rail.box);
       box(rec.plate, px0, py0, pw, ph);
       box(rec.spr, x0, y0, S, S); rec.spr.style.transformOrigin = `${px((cx - x0) * K)} ${px((cy - y0) * K)}`;
       if (rec.even) { box(rec.even, x0, y0, S, S); rec.even.style.transformOrigin = rec.spr.style.transformOrigin; }
@@ -89,6 +97,10 @@ export function createMoments() {
     if (!fit || !M || M.edge == null) return;
     const K = k(), G = 120 * K, top = Math.max(0, fit.topOff), bot = fit.botOff + PLATE_TOP * fit.s;
     Object.assign(edge.style, { left: px(fit.ox + M.edge * K - G / 2), top: px(top), width: px(G), height: px(Math.max(0, bot - top)) });
+    // (BIGGER TILES: the seam runs behind the panel's frame — the light off over the frame's rows, a 4-px feather either side)
+    // (THE REVIEW: the feather across the frame's own edge — the light meets the rail, never a dark gap under it)
+    const F = PICS[cur] && PICS[cur].frame, m = F ? `linear-gradient(180deg, #000 ${px(fit.topOff + F[1] * K - top - 2)}, transparent ${px(fit.topOff + F[1] * K - top + 1)}, transparent ${px(fit.topOff + F[3] * K - top - 1)}, #000 ${px(fit.topOff + F[3] * K - top + 2)})` : '';
+    Object.assign(edge.style, { webkitMaskImage: m, maskImage: m });
   }
   const play = (el, frames, opts) => { const a = el.animate(frames, { fill: 'forwards', ...opts }); anims.push(a); return a.finished.catch(() => {}).then(() => { anims = anims.filter(x => x !== a); }); };
   const recOf = kind => { const r = pieces.get(cur); return r && r.kind === kind ? r : null; };
@@ -161,7 +173,9 @@ export function createMoments() {
       W.clicks.forEach((t, i) => { f.push({ transform: `rotate(${i * W.step}deg)`, offset: t / end, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }); f.push({ transform: `rotate(${(i + 1) * W.step}deg)`, offset: (t + 55) / end, easing: 'linear' }); });
       f.push({ transform: `rotate(${W.clicks.length * W.step}deg)`, offset: W.hold / end, easing: 'cubic-bezier(0.45, 0, 0.3, 1)' }, { transform: 'rotate(0deg)', offset: 1 });
       r.wheel.classList.add('is-on');
-      await Promise.all([play(r.spr, f, { duration: end }), r.shd ? play(r.shd, f, { duration: end }) : null]);
+      // (the clean rail in as the lowest peg leaves it — over the first two clicks — out as the wheel settles back)
+      const rail = r.rail ? play(r.rail, [{ opacity: 0.004, offset: 0 }, { opacity: 0.004, offset: W.clicks[0] / end }, { opacity: 1, offset: (W.clicks[1] + 55) / end }, { opacity: 1, offset: W.hold / end }, { opacity: 0.004, offset: 1 }], { duration: end }) : null;
+      await Promise.all([play(r.spr, f, { duration: end }), r.shd ? play(r.shd, f, { duration: end }) : null, rail]);
       if (gone) return;
       r.wheel.classList.remove('is-on'); r.spr.getAnimations().forEach(a => a.cancel()); if (r.shd) r.shd.getAnimations().forEach(a => a.cancel());
     },
@@ -175,7 +189,8 @@ export function createMoments() {
       // (by day the EVEN-LIT copy takes over mid-spin — the window's light is painted into the wheel; turned, it would be lit from the wrong side)
       // (THE REVIEW, round 3: LOCKED to the painted copy's angle — the same timing + easing, each keyframe's angle 360° × its offset — only the light changes)
       const ev = r.even ? play(r.even, [{ transform: 'rotate(0deg)', opacity: 0.004 }, { transform: 'rotate(108deg)', opacity: 1, offset: 0.3 }, { transform: 'rotate(252deg)', opacity: 1, offset: 0.7 }, { transform: 'rotate(360deg)', opacity: 0.004 }], o) : null;
-      await Promise.all([play(r.spr, f, o), r.shd ? play(r.shd, f, o) : null, ev]);
+      const rail = r.rail ? play(r.rail, [{ opacity: 0.004 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 }, { opacity: 0.004 }], o) : null;
+      await Promise.all([play(r.spr, f, o), r.shd ? play(r.shd, f, o) : null, ev, rail]);
       if (gone) return;
       r.wheel.classList.remove('is-on'); for (const el of [r.spr, r.shd, r.even]) if (el) el.getAnimations().forEach(a => a.cancel());
     },

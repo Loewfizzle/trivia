@@ -1,25 +1,28 @@
 // THE PASSWORD — THE DOOR TAG (THE LOOK REDO — the owner, Dec 19; replaces LOOK PASS 1's two-lamp door row): ONE small engraved-style tag in
-// the painted door between the panel and the plate — "THE FRONT DOOR · 4 OF 6 LEFT" (the stills': a near-black plate, a thin brass edge, a
-// cream serif in capitals). It names the door in play + its line (logic.js#doorLine): "n OF 6 LEFT" while it is played, "n GUESSES" once it
+// the painted door between the panel and the plate — "THE FRONT DOOR · 3 OF 6 LEFT" (the stills': a near-black plate, a thin brass edge, a
+// cream bold SANS in capitals — BIGGER TILES, Dec 20: the site's UI font, Chakra Petch 700, numbers included; no serif). It names the door in play + its line (logic.js#doorLine): "n OF 6 LEFT" while it is played, "n GUESSES" once it
 // opened, "LOCKED OUT" for the door that stopped you. NO PILLS (a small radius). THE TEXT IS PAINTED on a canvas at the phone's density (a
 // guess's landing changes it — a text node would lay the page out again: "no layout in play"); the words live in `data-line` + the tag's
 // aria-label, each door's state + line in `data-d0` / `data-d1` ("on:4 OF 6 LEFT" — the tests read them). Its size is the fit's (view.js:
-// the still's 280 × 26.7 pt at 430, the text 14.1 pt (the still's line width) — never under 13 pt).
+// the redo2 still's 222 × 24.3 pt at 430 (the back room's 217 — a scale across), the text 13.3 pt (the still's cap height, 9.3 pt) — never
+// under 13 pt). It sits CENTRED between the panel's frame + the plate (the stills: fit.js#tagOf).
 //   createTag(names) → { el, set(run), layout({ w, h, font }), state(i), line(), destroy() }
 import { h } from '../../ui/dom.js';
 import { doorState, doorLine, DOORS } from './logic.js';
-import { SERIF } from './letters.js';
+import { SANS, sansReady } from './letters.js';
 
 export const TAG_INK = '#fbf2d9';   // (the still's bright cream)
-// (the numbers in a serif with LINING figures — Georgia's old-style "3" drops under the line; the stills' figures stand on it)
-const DIGITS = "'Times New Roman', Times, 'Noto Serif', 'DejaVu Serif', serif";
-const fontOf = (ch, px) => (/[0-9]/.test(ch) ? `700 ${(px * 1.06).toFixed(2)}px ${DIGITS}` : `700 ${px}px ${SERIF}`);
+export const TAG_WEIGHT = 600, TAG_STROKE = 0.0145;   // (THE REVIEW: the redo2 stills' tag ink, measured — 700 ran 15 % heavy, 600 15 % light: 600 + a 0.0145-em hairline)
+const fontOf = (ch, px) => `${TAG_WEIGHT} ${px}px ${SANS}`;
+// (the redo2 stills' line: no tracking, the dot 1¼ em between the two halves (measured: 50 px at 3x) — Chakra Petch at the still's cap height
+//  then spans THE FRONT DOOR · 3 OF 6 LEFT 204 pt at 430 (the still: 200.7 — its face a hair narrower) · THE BACK ROOM · … 197 (195.3))
+export const TAG_TRACK = 0.01, TAG_GAP_EM = 0.625;   // (THE REVIEW: + 0.01-em tracking at 600 — the two lines within ~2 % of the stills' widths)
 const SEP = '·';
 
 export function createTag(names) {
   const cv = h('canvas', { 'aria-hidden': 'true' });
   const el = h('div.pw-tag', { role: 'status', dataset: { line: '' } }, cv);
-  let box = { w: 0, h: 0, font: 14.1 }, text = ['', ''], door = 0, st = [];
+  let box = { w: 0, h: 0, font: 13.3 }, text = ['', ''], door = 0, st = [];
   function paint() {
     const dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
     const W = Math.max(1, Math.round(box.w * dpr)), H = Math.max(1, Math.round(box.h * dpr));
@@ -28,23 +31,26 @@ export function createTag(names) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.w, box.h);
     if (!text[0] || !box.w) return;
     let f = box.font;
-    const track = 0.05, gapEm = 0.8;
+    const track = TAG_TRACK, gapEm = TAG_GAP_EM;
     const cw = (ch, px) => { g.font = fontOf(ch, px); return g.measureText(ch).width; };
     const widthAt = px => { const t = s => [...s].reduce((n, ch) => n + cw(ch, px) + px * track, 0) - px * track; return { a: t(text[0]), b: text[1] ? t(text[1]) : 0, gap: text[1] ? px * gapEm * 2 : 0 }; };
     let m = widthAt(f);
-    while (m.a + m.b + m.gap > box.w - box.h * 0.7 && f > 8) { f -= 0.5; m = widthAt(f); }   // (a longer line than the still's fits its tag)
-    el.dataset.px = f.toFixed(1); el.dataset.fit = m.a + m.b + m.gap <= box.w - box.h * 0.7 + 0.5 ? '1' : '0';   // (the drawn size + whether it fitted — the E2E reads them)
-    g.font = `700 ${f}px ${SERIF}`; g.fillStyle = TAG_INK; g.textBaseline = 'alphabetic';
+    while (m.a + m.b + m.gap > box.w - box.h * 0.5 && f > 8) { f -= 0.5; m = widthAt(f); }   // (a longer line than the still's fits its tag — ≥ ¼ of its height clear each side)
+    el.dataset.px = f.toFixed(1); el.dataset.fit = m.a + m.b + m.gap <= box.w - box.h * 0.5 + 0.5 ? '1' : '0';   // (the drawn size + whether it fitted — the E2E reads them)
+    g.font = `${TAG_WEIGHT} ${f}px ${SANS}`; g.fillStyle = TAG_INK; g.textBaseline = 'alphabetic';
     const asc = g.measureText('H').actualBoundingBoxAscent || f * 0.7;
     const y = (box.h + asc) / 2;
     let x = (box.w - (m.a + m.b + m.gap)) / 2;
-    const run = s => { for (const ch of s) { g.font = fontOf(ch, f); g.fillText(ch, x, y); x += g.measureText(ch).width + f * track; } x -= f * track; };
+    // (the stills' ink between Chakra Petch's 600 + 700 (measured): 600 + a hairline of its own colour)
+    g.strokeStyle = TAG_INK; g.lineWidth = f * TAG_STROKE; g.lineJoin = 'round';
+    const run = s => { for (const ch of s) { g.font = fontOf(ch, f); g.fillText(ch, x, y); g.strokeText(ch, x, y); x += g.measureText(ch).width + f * track; } x -= f * track; };
     run(text[0]);
     if (text[1]) {
       const cx = x + m.gap / 2; g.beginPath(); g.arc(cx, y - asc * 0.42, Math.max(1.2, f * 0.09), 0, Math.PI * 2); g.fill();
       x += m.gap; run(text[1]);
     }
   }
+  sansReady().then(() => { if (cv.isConnected || text[0]) paint(); });   // (the webfont landing after the first paint: painted again in it)
   return {
     el,
     /** the door in play (or the last one played) + its line, from the run */

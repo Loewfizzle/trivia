@@ -138,7 +138,8 @@ shared (or copied) and the image is saved. No emoji anywhere.
   and there is no per-player call budget yet — both THE DAILY MODULE's (FABLE REVIEW #1, 14).
 
 ## THE LOOK REDO (the owner, Dec 19 2026 — docs/games/plan.md "THE PASSWORD — THE LOOK REDO"; the pass: docs/games/passes/password-look-redo.md)
-**THE SCREEN = THE OWNER'S APPROVED STILL.** LOOK PASS 1's rendered (Blender) look was REJECTED — it buried the scene under full-width UI —
+**(BIGGER TILES, Dec 20: the redo2 paintings + stills, the sans lettering, the keypad across the plate — the numbers below that changed are in
+"THE BIGGER TILES".)** **THE SCREEN = THE OWNER'S APPROVED STILL.** LOOK PASS 1's rendered (Blender) look was REJECTED — it buried the scene under full-width UI —
 and is gone from the site (its renders, its rig, its vault credit; the code at 835f7c42). The target + the pass / fail test are Ben's four
 approved stills (`Downloads\grok\password\redo\approved\still-{front,back}-{night,day}.png`, 1290 × 2796 = a 430 × 932 pt phone at 3x):
 **Grok's PAINTED scene fills the whole screen** (THE FRONT DOOR in its alley / THE BACK ROOM's vault × NIGHT / DAY — the same pictures with
@@ -255,6 +256,34 @@ painted at 0.4 % — under one level of 8-bit colour — so turning it on decode
   the rest inside a guess). **Reduced motion** = fades only (no slide, no turn). **THE CHECKS:** `tests/password-moments.test.mjs` ·
   `tests/integration/password-moments.mjs` (each moment night + day: it runs, its sounds start, the rest screen = the painting; `<out dir>` =
   the real-speed MP4 clips with the sounds mixed in) · `password-look.mjs` STILLS + PERF · `e2e-password.mjs` (the new sound names).
+
+## THE BIGGER TILES (the owner, Dec 20 2026 — docs/games/plan.md "THE PASSWORD — BIGGER TILES + CLEARER KEYS"; the pass: docs/games/passes/password-bigger.md)
+Players: "the serif fonts are tougher to use and everything was just smaller". **THE SPEC = the redo2 stills** (`Downloads\grok\password\redo2\
+approved\` — they replace the Dec 19 ones; the same states). What changed from THE LOOK REDO + LOOK PASS 2 (everything else above stands):
+- **THE PAINTINGS** = Grok's redo2 (`redo2\{front,back}-{night,day}.png` — the same scenes, a BIGGER tile panel): **square 162-px slots on all
+  four** (≈ 49 pt at 390). THE SLOTS + the panel's FRAME = Grok's `slots.json` (pack.py reads it — never measured by eye); a tile = its slot 3 px in
+  (156 × 156 px on all four: the reveal never changes the tile size). The tag + the keys measured on the redo2 stills.
+- **NO SERIF ON THE PLAY SCREEN:** the tiles, the keys, the tag + the note = the site's bold SANS (Chakra Petch — base.css `--font-ui`): a tile's
+  letter 700 at the stills' cap (70 px of 156 = 0.449, 4 px low — `letters.js`); a key's 600 + a hairline of its own colour (the stills' ink
+  between Chakra Petch's 600 + 700, measured), the cap 56 px of a 184-px key (26.7 pt), ENTER / DEL 15.2 pt; the tag 600 + a 0.0145-em hairline,
+  the still's 28-px cap (13.33 pt at 430, never under 13), the dot 1¼ em between the halves (`tag.js`). The canvases are painted again once the
+  webfont is in (`sansReady`). Key ink #fcf3da (the redo2 stills'); a lit tile's glass flat, a 1-pt rim.
+- **THE KEYPAD ACROSS THE WHOLE PLATE:** 10-px side margins, a 103.5-px face on a 115.2-px pitch (12-px gaps), rows 184 px tall 16 apart, 30 px
+  top + bottom, ENTER + DEL 155 px (1.5 ×); the brass edge OUTSIDE the glass (the stills'). **A key's tap cell = the plate cut into thirds** (top to
+  bottom) and, along a row, half the gaps (the end keys out to the plate's sides) — ≥ 44 pt at every size (45.9 at 375 × 548).
+- **THE DOOR TAG** centred between the panel's frame + the plate (the stills — all four); 666 × 73 px (the back room's 651).
+- **THE FIT:** the binding painting = THE BACK ROOM by NIGHT (its frame's foot 90 px over the plate); the tag's least margin 2 px. At 390: a tile
+  47.2 pt (was 46 front / 44 × 39 back), a key 55.3 pt tall. 375 × 548: tile 33.4 / key 39.2 pt (THE LOOK REDO's 27.9 / 38.5 — still under the
+  34 / 40 floors there: OPEN FOR BEN, as before).
+- **THE MOMENTS re-fitted:** the door's edge light is masked off over the panel's frame (the seam runs behind the wider panel); the vault wheel's
+  turn is clipped at the panel's top rail (y 772 — the frame stands in front of the lower bracket); by day the lowest handle's hidden tip is the Dec
+  19 painting's (`moments.py#OLD_DAY` — the same wheel) and the peg's painted shadow on the rail gives way to a clean rail patch while the wheel
+  moves (`wheel-back-day-rail.webp`, opacity only); the light round the panel = the frame. **THE FLIP** runs on the Web Animations API in two halves
+  and the mark lands when the first half ENDS (edge-on — a CSS animation beside a timer let a late first frame show the colour before the turn);
+  the won row's bounce lifts 3.5 pt (inside the redo2 rows' gaps) and is over before THE DOOR's light; the lit halo 7 % (was 12 % — it spilled
+  onto the row above); the end screen comes in IN PLACE (a fade — nothing slides across the painted slots); the keys keep THE FRONT DOOR's marks
+  until THE CUT under the wash.
+- **60 fps** (390 × 844 @3x, the CPU slowed 4 ×): p95 16.7 ms, Layout 0, image decodes 0.
 
 ## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)
 **The rule:** a tie on the score goes to the **FASTER RUN**, then the **earlier finish of the day**, then the pid. **One order everywhere the

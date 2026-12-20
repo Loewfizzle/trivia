@@ -73,7 +73,8 @@ test('THE MOMENTS\' PIECES: cut from the paintings (moments.py), every file in t
     inPic(x, y, w, h, `${n}: the slot`);
     assert.ok(y + h < PICS[n].rows[0] && y > PICS[n].plaque, `${n}: the slot between the name plate + the panel`);
     files.push(P.cover); if (P.knob) files.push(P.knob.src);
-    const e = MOMENTS[n].edge; assert.ok(e > PICS[n].cols[4] + PICS[n].w && e < PIC_W, `${n}: the door's edge right of the panel (${e})`);
+    // (BIGGER TILES: the redo2 panel is wider — the door's edge runs BEHIND its frame; the light is masked off over the frame's rows)
+    const e = MOMENTS[n].edge; assert.ok(e > PICS[n].cols[3] + PICS[n].w && e > PICS[n].frame[0] && e < PICS[n].frame[2] && e < PIC_W, `${n}: the door's edge on the right, behind the panel's frame (${e})`);
   }
   for (const n of ['back-night', 'back-day']) {
     const W = MOMENTS[n].wheel, [x0, y0, S] = W.box, [cx, cy] = W.c;
@@ -81,6 +82,8 @@ test('THE MOMENTS\' PIECES: cut from the paintings (moments.py), every file in t
     assert.ok(Math.abs(cx - (x0 + S / 2)) <= 1 && Math.abs(cy - (y0 + S / 2)) <= 1, `${n}: the sprite turns about its own centre`);
     assert.ok(cy + S / 2 < PICS[n].rows[0] + 300 && cy < PICS[n].rows[0], `${n}: the wheel over the panel`);
     const [a, b, c, d] = MOMENTS[n].panel; assert.ok(a < PICS[n].cols[0] && c > PICS[n].cols[4] + PICS[n].w && b < PICS[n].rows[0] && d > PICS[n].rows[5] + PICS[n].h && d <= PLATE.y, `${n}: the panel's frame round its slots`);
+    assert.deepEqual(MOMENTS[n].panel, PICS[n].frame, `${n}: the light round the panel = its frame (slots.json)`);
+    assert.equal(W.clip, PICS[n].frame[1], `${n}: the turn clipped at the frame's top rail (it stands in front of the wheel)`);
     files.push(W.src, W.plate); if (W.shadow) files.push(W.shadow.src);
   }
   for (const f of files) { const name = f.split('/').pop(); assert.ok(name in FILES, `${name} in the manifest`); }
@@ -121,10 +124,27 @@ test('THE VIEW\'s wiring: each moment in its place + its sound, in the owner\'s 
   assert.match(v, /if \(pic\.startsWith\('front'\) && mo\.ready\(pic\)\) \{ pwSfx\('peephole'\); await mo\.peepOpen\(\); \}/, 'THE FRONT DOOR starts: the peephole opens');
   assert.match(v, /later\(\(\) => \{ if \(done\) return; pwSfx\('open'\); if \(mo\) mo\.edgeLight\(\); \}, REVEAL\.glow\);/, 'solved: the door\'s edge first …');
   assert.match(v, /root\.classList\.add\('is-flood'\); if \(mo\) mo\.edgeOff\(\); \}, REVEAL\.glow \+ D\);/, '… then the reveal');
-  assert.match(v, /root\.classList\.add\('is-cut'\); els\.grid\.classList\.add\('is-out'\); setDoors\(run\); setStage\('back'\); \}, REVEAL\.glow \+ D \+ FLOOD\.swap\);/, 'THE REVIEW: the board, the tag + the painting CUT at the flood\'s peak');
+  assert.match(v, /root\.classList\.add\('is-cut'\); els\.grid\.classList\.add\('is-out'\); setDoors\(run\); setStage\('back'\); if \(kb\) kb\.setKeyStates\(keyStates\(run\)\); \}, REVEAL\.glow \+ D \+ FLOOD\.swap\);/, 'THE REVIEW: the board, the tag, the painting + (BIGGER TILES\' review) the keys\' marks CUT at the flood\'s peak');
   assert.match(v, /if \(doorOf\(run\) === run\.doors\[1\] && mo\) \{ pwSfx\('wheel'\); mo\.wheelTry\(\); \}/, 'THE BACK ROOM: every guess sent tries the wheel');
   assert.match(v, /pwSfx\('vault'\); if \(mo\) mo\.wheelSpin\(\);[\s\S]*?mo\.panelLight\(\)/, 'THE BACK ROOM solved: the spin, then the light round the panel');
   assert.match(v, /if \(crack && !finished\) pwSfx\('win'\);/, 'then the sting');
   assert.match(v, /later\(\(\) => pwSfx\('fail'\), reducedMotion\(\) \? 0 : MO\.slam\.sound\);\n\s+await mo\.peepSlam\(\);/, 'LOCKED OUT at THE FRONT DOOR: the cover slams + the deadbolt');
-  assert.match(v, /later\(\(\) => pwSfx\('flip'\), c \* FLIP_STEP_MS\); later\(\(\) => \{ land\(t, c\); if \(marks\[c\] === HIT\) pwSfx\('hit'\); else if \(marks\[c\] === NEAR\) pwSfx\('near'\); \}/, 'each tile: its flip, then green / gold land');
+  assert.match(v, /later\(\(\) => pwSfx\('flip'\), d\);/, 'each tile: its flip …');
+  assert.match(v, /land\(t, c\); if \(marks\[c\] === HIT\) pwSfx\('hit'\); else if \(marks\[c\] === NEAR\) pwSfx\('near'\);/, '… then green / gold land (with its mark, edge-on)');
+});
+
+test('BIGGER TILES (Dec 20): the door\'s edge light is off over the panel\'s frame (the seam runs behind it); the wheel\'s turn is clipped at the frame\'s top', () => {
+  const mo = read('js/games/password/moments.js'), css = read('css/password.css');
+  assert.match(mo, /const F = PICS\[cur\] && PICS\[cur\]\.frame, m = F \? `linear-gradient\(180deg, #000 \$\{px\(fit\.topOff \+ F\[1\] \* K - top - 2\)\}, transparent \$\{px\(fit\.topOff \+ F\[1\] \* K - top \+ 1\)\}, transparent \$\{px\(fit\.topOff \+ F\[3\] \* K - top - 1\)\}, #000 \$\{px\(fit\.topOff \+ F\[3\] \* K - top \+ 2\)\}/, 'the edge masked off over the frame\'s rows (the feather across the frame\'s own edge — no dark gap under the rail)');
+  assert.match(mo, /const rail = W\.rail \? img\('pw-mo-rail', W\.rail\.src\) : null;/, 'by day the rail under the lowest peg: its own clean patch');
+  assert.match(css, /\.pw-mo-rail \{ opacity: 0\.004; will-change: opacity; \}/, '… off at rest (the painting), crossfaded in only while the wheel moves');
+  const v = read('js/games/password/view.js');
+  assert.match(v, /a1\.finished\.then\(touch, \(\) => \{\}\);/, 'THE FLIP: the mark lands when the first half of the turn ENDS (never a timer beside a CSS animation)');
+  assert.doesNotMatch(css, /animation: pw-flip/, '… no CSS flip left to drift from it');
+  assert.match(css, /@keyframes pw-bounce \{ 35% \{ transform: translateY\(calc\(var\(--u, 1\) \* -3\.5px\)\); \}/, 'the won row\'s lift inside the redo2 rows\' gap');
+  assert.match(css, /\.pw-play\.is-out \{ opacity: 0; \}/, 'the end: a pure fade — nothing slides off its slot');
+  assert.match(mo, /const clip = h\('div\.pw-mo-wclip', wheel\);/, 'the turning layers inside a clip');
+  assert.match(mo, /box\(rec\.clip, 0, 0, PIC_W, W\.clip \|\| 1e4\);/, '… down to the frame\'s top');
+  assert.match(css, /\.pw-mo-wclip \{ position: absolute; overflow: hidden; \}/, 'the clip holds');
+  assert.match(read('scripts/password-pack/moments.py'), /OLD_DAY = os\.path\.join\('\.\.', 'redo', 'back-day\.png'\)/, 'by day the lowest handle\'s hidden tip is the Dec 19 painting\'s (the same wheel)');
 });
