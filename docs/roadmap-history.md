@@ -3321,3 +3321,14 @@ The owner's five calls (docs/games/plan.md "THE SERVER-REVIEW PASS"), the review
   the mock-up; THE FIT — the machine fills the width at 390 / 402 / 430 and is never cropped at 375 × 667.
 - Three refine passes + a fresh-eyes review whose every MUST FIX was built before the push (the pass log's table).
 
+
+## THE PASSWORD — THE LOOK REDO: BUILD EXACTLY THE APPROVED STILLS (Dec 19, 2026 — docs/games/passes/password-look-redo.md; docs/password.md "THE LOOK REDO"; RE-PUBLISH: NO)
+- The owner rejected LOOK PASS 1 (the Blender look buried the scene under full-width UI). The screen is now his four approved stills: Grok's
+  painted scene fills the screen and the game draws ONLY the live pieces into it — the glass tiles in the painted 6 × 5 slots (measured on each
+  painting to the pixel: `art.js#PICS`), ONE door tag ("THE FRONT DOOR · 4 OF 6 LEFT") in the painted door, the brass keypad's keys on the
+  painted plate where the stills have them; the run's ‹ BACK + the music in the corners.
+- THE FIT (`fit.js`, pure): the still's shape = the still, scaled; a shorter screen gives the painted door first, then the door under the
+  plate, then the calm top, then scales evenly — ONE fit for all four paintings (the keypad never moves at the reveal); a desktop / an iPad at
+  phone size, the sides the same picture blurred. THE QUALITY STEP (3x / 2x). 12 WebPs, 1,551 KB.
+- The proof: the four screens beside their stills (`password-look.mjs --only stills`) + a fresh-eyes reviewer's per-screen answers; 60 fps
+  measured (p95 16.7 ms, Layout 0, image decodes 0).

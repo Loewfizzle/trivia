@@ -114,13 +114,14 @@ test('THE BRASS KEYPAD: the stills\' keys (ENTER + DEL wide at the ends of the b
 // WCAG contrast
 const lum = hex => { const c = hex.match(/[0-9a-f]{2}/gi).map(x => parseInt(x, 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-test('THE INKS: a typed / ruled-out letter + a key ≥ 4.5 : 1; a lit glass\'s letter = the stills\' white (the owner\'s approved still — OPEN FOR BEN)', () => {
+test('THE INKS: a typed / ruled-out tile letter, a key, the tag ≥ 4.5 : 1; a lit glass\'s letter + a ruled-out key\'s = the stills\' (the owner: the still wins — OPEN FOR BEN)', () => {
   assert.ok(css.includes(`--pw-glass-ink: ${INK.typed};`) && css.includes(`--pw-dim-ink: ${INK.miss};`), 'the keys\' cream + the ruled-out tile\'s ink = the letters\' table');
-  for (const [ink, bg, name] of [[INK.typed, '#0c0d0f', 'a typed letter on the painted slot (front by night — the darkest)'], [INK.typed, '#2c3338', 'a typed letter on the painted slot (front by day — the lightest)'], [INK.miss, '#141416', 'a ruled-out tile'], ['#f4e8cd', '#2a2622', 'a key'], ['#807a72', '#0e0d0c', 'a ruled-out key (dim)'], ['#f4e8cd', '#0e0c0a', 'the door tag']]) {
+  for (const [ink, bg, name] of [[INK.typed, '#0c0d0f', 'a typed letter on the painted slot (front by night — the darkest)'], [INK.typed, '#2c3338', 'a typed letter on the painted slot (front by day — the lightest)'], [INK.miss, '#141416', 'a ruled-out tile'], ['#f4e8cd', '#2a2622', 'a key'], ['#f4e8cd', '#2a2622', 'a key (the still\'s cream)'], ['#fbf2d9', '#0e0c0a', 'the door tag']]) {
     assert.ok(ratio(ink, bg) >= 4.5, `${name}: ${ink} on ${bg} = ${ratio(ink, bg).toFixed(2)} : 1`);
   }
   assert.equal(INK.hit, '#fffff5'); assert.equal(INK.near, '#fffff5');
-  assert.match(css, /--pw-hit: #2ebe62; --pw-hit-rim: #259b50; --pw-near: #e8a828; --pw-near-rim: #be8920;/, 'the stills\' lit colours');
+  assert.match(css, /--pw-key-dim: #5f5850;/, 'a ruled-out key\'s letter = the still\'s dim grey (2.9 : 1 — the second of the two still-over-house-rule calls: OPEN FOR BEN)');
+  assert.match(css, /--pw-hit: #2ebe62; --pw-hit-rim: #259b50; --pw-near: #e8a828; --pw-near-rim: #be8920;/, 'the stills\' lit colours (sampled; the rim a flat 3-pt band)');
   assert.match(css, /body\[data-cb\] \.screen\.pw-screen, body\[data-cb\] \.pw-tok \{\s*--pw-hit: var\(--good\);[^}]*--pw-near: var\(--close\);/, 'the colour-blind setting swaps them for the shared tokens');
   assert.match(css, /body\[data-cb\] \.pw-tile\.is-hit \.pw-face::before, body\[data-cb\] \.pw-tile\.is-near \.pw-face::after \{ opacity: 1; \}/, '… and shows the marks (never colour alone there)');
 });

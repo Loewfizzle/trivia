@@ -10,7 +10,7 @@ import { h } from '../../ui/dom.js';
 import { doorState, doorLine, DOORS } from './logic.js';
 import { SERIF } from './letters.js';
 
-export const TAG_INK = '#f4e8cd';
+export const TAG_INK = '#fbf2d9';   // (the still's bright cream)
 // (the numbers in a serif with LINING figures — Georgia's old-style "3" drops under the line; the stills' figures stand on it)
 const DIGITS = "'Times New Roman', Times, 'Noto Serif', 'DejaVu Serif', serif";
 const fontOf = (ch, px) => (/[0-9]/.test(ch) ? `700 ${(px * 1.06).toFixed(2)}px ${DIGITS}` : `700 ${px}px ${SERIF}`);
@@ -23,12 +23,12 @@ export function createTag(names) {
   function paint() {
     const dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
     const W = Math.max(1, Math.round(box.w * dpr)), H = Math.max(1, Math.round(box.h * dpr));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = `${W / dpr}px`; cv.style.height = `${H / dpr}px`; }   // (whole device px — a canvas stretched to a fractional box is resampled soft)
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.w, box.h);
     if (!text[0] || !box.w) return;
     let f = box.font;
-    const track = 0.018, gapEm = 0.8;
+    const track = 0.05, gapEm = 0.8;
     const cw = (ch, px) => { g.font = fontOf(ch, px); return g.measureText(ch).width; };
     const widthAt = px => { const t = s => [...s].reduce((n, ch) => n + cw(ch, px) + px * track, 0) - px * track; return { a: t(text[0]), b: text[1] ? t(text[1]) : 0, gap: text[1] ? px * gapEm * 2 : 0 }; };
     let m = widthAt(f);

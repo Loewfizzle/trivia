@@ -1,14 +1,15 @@
-// THE PASSWORD — LOOK PASS 1: THE LOOK CHECK (the owner, Dec 19 — docs/password.md "THE NEW LOOK"), on the preview (no Firebase: the
-// fake judge, the test words CRANE · LIGHT). Run from tests/integration against a plain serve.mjs:
-//   E2E_BASE=http://localhost:<port> node password-look.mjs "<browser>" [<shots dir>] [--only fit|perf|look]
-//   FIT   the whole object — the scene → the name plate → the door row → THE PANEL → THE BRASS KEYPAD — on screen at every size: the phones
-//         full screen (the home-screen app: --safe-t 47 / --safe-b 34) at 390 / 402 / 430, Safari WITH its bars (390 × 650 · 375 × 667), a
-//         desktop (1440 × 900): nothing past the screen's foot or sides, THE KEY SIZE ≥ TODAY'S (a cell ≥ 35.8 × 54 pt — the kit keyboard's in
-//         the 16-pt gutters), a tile ≥ 40 pt, the name plate clear of the corner buttons, the wide picture on a desktop, every picture 200
-//   LOOK  NEVER REVEAL UNBAKED (a scene layer is on only once decoded) · the look switch (day ↔ night: the scene + the brass pictures change,
-//         THE GLASS + ITS MARKS DO NOT — the owner's "the SAME marks in day and night") · THE BACK ROOM's picture at the second door
-//   PERF  60 fps on a mid-range phone: 390 × 844 @3x, the CPU slowed 4 x, a Chrome trace over three guesses of real play (touches on the
-//         keys, the letters, the flips, the keys' marks): p95 frame time, NO LAYOUT, NO IMAGE DECODE while typing + flipping
+// THE PASSWORD — THE LOOK CHECK (LOOK PASS 1; THE LOOK REDO — the owner, Dec 19: docs/password.md "THE LOOK REDO"), on the preview (no
+// Firebase: the fake judge, the test words CRANE · LIGHT; &still-state= = an approved still's state). Run from tests/integration against a
+// plain serve.mjs:   E2E_BASE=http://localhost:<port> node password-look.mjs "<browser>" [<shots dir>] [--only fit|look|ends|stills|perf]
+//   FIT     THE FIT at the still's shape (430 / 390 / 402, the home-screen app's insets), Safari WITH its bars (375 × 548 · 390 × 664 ·
+//           430 × 746 · 375 × 667), a desktop + an iPad: never a crop of the panel, the plate or a key; the tiles in the painted panel, the keys
+//           on the painted plate, the tag in the door; the floors (a tile ≥ 34 pt wide, a key ≥ 40 pt tall — 375 × 548 the named exception);
+//           the corners clear of the name plate; a desktop at phone size with the sides blurred
+//   LOOK    NEVER REVEAL UNBAKED · the look switch (the painting + the tiles' places change, the glass + its marks do not) · THE BACK ROOM
+//   ENDS    the end screens (the result in the panel, SHARE + BACK on the plate) at five sizes · THE DOOR REVEAL's frames
+//   STILLS  THE HARD CHECK: the four screens at 430 × 932 @3x in their stills' states, beside the stills (side-by-side PNGs)
+//   PERF    60 fps on a mid-range phone: 390 × 844 @3x, the CPU slowed 4 x, a Chrome trace over three guesses of real play (touches on the
+//           keys, the letters, the flips, the keys' marks): p95 frame time, NO LAYOUT, NO IMAGE DECODE while typing + flipping
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync } from 'node:fs';

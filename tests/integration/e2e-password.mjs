@@ -81,7 +81,7 @@ await H.run(async () => {
   //  are the painter's own (data-px · data-fit), at 390 / 402 / 430
   for (const [w, hgt] of [[390, 844], [402, 874], [430, 932]]) {
     await p.setViewport({ ...H.VIEW, width: w, height: hgt });
-    await p.waitForFunction(x => { const t = document.querySelector('.pw-tagbox'); return t && Math.abs(t.getBoundingClientRect().width - 280 * Math.min(1, x / 430) * Math.max(1, 13 / (14.1 * Math.min(1, x / 430)))) < 3; }, { timeout: 5000, polling: 'raf' }, w);
+    await p.waitForFunction(x => { const t = document.querySelector('.pw-tagbox'); return t && Math.abs(t.getBoundingClientRect().width - 280 * Math.min(1, x / 430) * Math.max(1, 13 / (13.6 * Math.min(1, x / 430)))) < 3; }, { timeout: 5000, polling: 'raf' }, w);
     const tg = await p.$eval('.pw-tag', e => ({ px: Number(e.dataset.px), fit: e.dataset.fit === '1' }));
     ok(tg.px >= 13 && tg.fit, `${w} wide: THE DOOR TAG's text ${tg.px} pt (≥ 13), on its one line`);
   }

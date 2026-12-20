@@ -149,12 +149,12 @@ into it**, where the still has them:
   (`#f4e8cd`) on the painted slot itself. The letters are a bold serif sized by their CAP HEIGHT to the stills' (0.485 of the tile; `letters.js`),
   PAINTED on each tile's own 3x canvas (no layout in play). The flip, the pop, the shake, the won row's bounce = as before.
 - **THE DOOR TAG** (`tag.js` — replaces LOOK PASS 1's two-lamp door row): ONE small engraved-style tag in the painted door under the panel —
-  "THE FRONT DOOR · 4 OF 6 LEFT" (a near-black plate `#0e0c0a`, a 1-pt brass edge `#b58c48`, a cream serif in capitals, 14.1 pt at 430 (the still's line width — Georgia is wider than its serif), never
+  "THE FRONT DOOR · 4 OF 6 LEFT" (a near-black plate `#0e0c0a`, a 1-pt brass edge `#b58c48`, a cream serif in capitals, 13.6 pt at 430 (the still's line width — Georgia is wider than its serif), never
   under 13 pt; its numbers in a lining serif). It names the door in play + its line ("n OF 6 LEFT" · "n GUESSES" once opened · "LOCKED OUT");
   painted on a canvas; `data-d0` / `data-d1` = each door's state + line (the tests). A refused word's note (NOT IN THE LIST …) shows ON the tag.
 - **THE BRASS KEYPAD drawn ON the painted plate** (`keypad.js` — the kit keyboard's API + hooks, unchanged): every key where the stills have it
   (`art.js#KEYS`, the plate's own px): dark glass `#2a2622` in a thin brass edge `#a77f40`, a cream serif; ENTER + DEL wide at the ends of the
-  bottom row; ruled out = clearly darker `#0e0d0c` with a dim letter (`#807a72` — 4.6 : 1); green / gold lit keys with a faint glow. A key's TAP
+  bottom row; ruled out = clearly darker `#0e0d0c` with a dim letter (`#5f5850` — the still's, 2.9 : 1: OPEN FOR BEN); green / gold lit keys with a faint glow. A key's TAP
   AREA = its whole cell (the face + half the gap round it).
 - **The corners:** a daily run's own ‹ BACK (top-left — on the music button's disc over the painting: smoked by night, light glass by day) +
   the music (top-right) — `js/screens/daily.js#openRun` + css/daily.css.

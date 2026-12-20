@@ -36,7 +36,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
 | `docs/breach.md` | **BREACH** (THE DAILY ONLY, not live yet — on /breach-lab: P2 THE ENGINE (pure, replayable); P3 the endings, THE LOCKED SCREEN, THE FILE, the sound; P3b THE ROOM WAKES UP (room.js — big moves only BETWEEN rounds); P3c THE PLASMA + THE PLAYTEST `/breach-test` (ONE flag, P4 turns it off); every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
-| `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's RENDERED SPEAKEASY (LOOK PASS 1, Dec 19 — the Blender rig, the brass keypad, the glass): docs/password.md "THE NEW LOOK" |
+| `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's screen = Ben's four APPROVED STILLS (THE LOOK REDO, Dec 19 — Grok's painted scene + only the live pieces, THE FIT; LOOK PASS 1's Blender look rejected): docs/password.md "THE LOOK REDO" |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
 ## Ground rules

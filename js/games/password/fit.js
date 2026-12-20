@@ -19,13 +19,14 @@ export const PLATE_TOP = PLATE.y / PX_PT, PLATE_BOT = (PLATE.y + PLATE.h) / PX_P
 export const PLATE_L = PLATE.x / PX_PT, PLATE_R = (PLATE.x + PLATE.w) / PX_PT;
 const FOOT = Math.max(...Object.values(PICS).map(p => p.foot)) / PX_PT;          // the lowest panel foot (THE BACK ROOM by day)
 const PLAQUE = Math.min(...Object.values(PICS).map(p => p.plaque)) / PX_PT;     // the highest name plate
-// THE DOOR TAG (the stills: 80 px tall, its line 257 pt wide at 430 — Georgia bold fills that at 14.1 pt; the stills' own serif is narrower): its text never under 13 pt (the owner) — so it stops shrinking there
-export const TAG_H = 80 / PX_PT, TAG_FONT = 14.1, TAG_MIN_FONT = 13, TAG_W = { front: 841 / PX_PT, back: 820 / PX_PT };
+// THE DOOR TAG (the stills: 80 px tall, its line 257 pt wide at 430 — Georgia bold fills that at 13.6 pt, spaced as the still; the stills' own serif is narrower): its text never under 13 pt (the owner) — so it stops shrinking there
+export const TAG_H = 80 / PX_PT, TAG_FONT = 13.6, TAG_MIN_FONT = 13, TAG_W = { front: 841 / PX_PT, back: 820 / PX_PT };
 export const TAG_GAP = 3;          // the tag's least margin to the panel above + the plate below (screen px)
 export const EDGE = 2;             // the least room over the name plate (under the status bar) + under the plate (over the home bar)
 export const SIDE = 6;             // a taller screen's cover may push the picture past the screen's sides — never closer than this to the plate
 
-const tagSize = s => { const f = Math.max(TAG_FONT * s, TAG_MIN_FONT), k = f / TAG_FONT; return { tagFont: f, tagH: TAG_H * k, k }; };
+// (at the 13-pt floor the tag stays as wide as its line needs but no taller than 1.7 × its text — the still's own is 2×)
+const tagSize = s => { const f = Math.max(TAG_FONT * s, TAG_MIN_FONT), k = f / TAG_FONT; return { tagFont: f, tagH: Math.max(TAG_H * s, f * 1.7), k }; };
 
 export function fitOf({ W, H, safeT = 0, safeB = 0 }) {
   W = Math.max(1, W); H = Math.max(1, H);
