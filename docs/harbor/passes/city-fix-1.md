@@ -138,3 +138,5 @@ dailies fall every other day: Dec 22 and Dec 24 are both GOLD FLOORS) · HOW THE
 since Dec 19–20; COAST CLEAR has no look change on main, NOT claimed) · COMING SOON. No scroll at 390 × 844 / 402 × 874 / 430 × 932 or 390 × 650
 (`Downloads\NEON\city-fix-1\notice\`). `tests/notice.test.mjs` 4 / 4 (+ the order, the twist names, the repeat, the id). Pushed tagged ci — the
 pass's second (and last) cloud run + its second deployment.
+
+THE LATE ADD-ON in the cloud: tests GREEN (run 50689839505) + deploy-watch GREEN (50689839575) on 58d4daa8 — LIVE before Monday 4 am. Servers: this pass's emulators + serve.mjs --emu (:5173) + the code before (:5174, its worktree removed) stopped; the owner's :5190 untouched.
