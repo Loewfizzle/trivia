@@ -673,9 +673,11 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
     signal back while away, a reload in a background tab leave the run AWAY until the page comes back).
   - **THE JUDGE's FLOOR ON THE PHONE** (`lab.js#down`, `daily.js#LOG.minGapMs`): the phone never writes two GOOD taps closer than the judge's floor —
     the second is dated the floor after the first (≤ 40 ms; a wrong key is never moved): the server refused such a log, and every checkpoint after it.
-  - **THE PING** (`daily-run.js#send`): SIGNAL LOST's ping goes out at once, by itself, capped at 4 s — never queued behind a checkpoint that hangs.
+  - **THE PING** (`daily-run.js#send` + `#run`): SIGNAL LOST's ping goes out at once, by itself, capped at 4 s — never queued behind a checkpoint
+    that hangs — and a ping that lands SUPERSEDES the try in flight (`pinged`: its log holds that one's; never the END's `fin`), so the next
+    layer's checkpoint is never stuck behind it. **A RESYNC IS A NEW GENERATION** (`gen`): an older run's late answer (`out_of_step` included) is ignored.
   - **THE WAIT LINE** (`daily-run.js#mountGame`): "Powering up…" stays on the glass until the machine's pictures are ready (it carries the
     "can't load" message) — on the run AND in the ticket's sheet.
-- **THE PROOFS**: `tests/integration/e2e-breach-daily.mjs` (sched · loss · return · late · slow · sizes · win · nokey · held · unlock · looks · intro at six sizes ·
+- **THE PROOFS**: `tests/integration/e2e-breach-daily.mjs` (sched · loss · return · late · hang · slow · sizes · win · nokey · held · unlock · looks · intro at six sizes ·
   60 fps at 4× CPU — its server: `kit/breach-standin-files.mjs` + `DAILY_TEST=1 DAILY_TEST_OFF=breach … serve.mjs --emu`) ·
   `tests/integration/daily-breach.test.mjs` (+ the crack past 4 am + the released hold) · `tests/breach-card.test.mjs` · `tests/alt-pairs.test.mjs`.

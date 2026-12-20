@@ -14,7 +14,8 @@
 //   unlock  a released hold's file (START names its day): FILE UNLOCKED on the glass once, then the file, CLOSE FILE → today's terminal
 //   perf    THE 60 FPS CHECK: frames while a code plays + is tapped back under 4× CPU
 //   THE FABLE REVIEW (Dec 20): late (a GO whose answer was LOST, asked again ~10 s on: LAYER 01 from its line at the cost of the return — never
-//           LOCKED OUT unseen; two touches in the same instant: the log keeps the judge's floor) · slow (a slow line: the wait line on the glass,
+//           LOCKED OUT unseen; two touches in the same instant: the log keeps the judge's floor) · hang (a checkpoint that hangs: the ping lands by
+//           itself + supersedes it — the next layer's checkpoint is never stuck behind it) · slow (a slow line: the wait line on the glass,
 //           the intro steps aside) · sizes (THE LOCKED TERMINAL + its two buttons at 375 / 390 / 402 / 430 pt, Safari's bars + full screen) ·
 //           looks: + the ticket's AMBER iris by night + by day (the computed paint; --shots: beside the day's other tickets at 390 / 402 / 430)
 // The server:  node tests/integration/kit/breach-standin-files.mjs  (two env lines) then
@@ -281,6 +282,38 @@ try {
     const ev = parseLog(rec.ev) || [], taps = ev.filter(e => e.t === 'tap');
     ok(ev.map(e => e.t[0]).join('').startsWith('slbttt') && taps.length >= 3, `the server holds the start, the leave, the return + LAYER 01's three taps (${ev.map(e => e.t[0]).join('')})`);
     ok(taps[1].at - taps[0].at >= 40, `two touches in the same instant: the phone's log dates them the judge's floor apart (${taps[1].at - taps[0].at} ms) — the checkpoint was TAKEN, not refused`);
+    await t.close();
+  }
+
+  // ================================================================ hang — THE FABLE REVIEW: A CHECKPOINT THAT HANGS (never fails, never answers)
+  // LAYER 01's cleared-layer checkpoint hangs on the line: SIGNAL LOST at the gate — the PING goes out by itself (never behind the hanging one),
+  // lands, LAYER 02 replays (the free return). Its OWN cleared-layer checkpoint must then land at once — the ping SUPERSEDED the hanging try —
+  // so LAYER 03 plays: a healthy line never costs the second leave
+  if (want('hang')) {
+    const t = await phone('h');
+    await openRun(t);
+    await t.p.evaluate(() => {
+      const f0 = window.fetch; window.__hang = 0; window.__hung = 0;
+      window.fetch = (u, o) => {
+        const cp = /\/api\/daily/.test(String(u)) && o && typeof o.body === 'string' && /"action":"checkpoint"/.test(o.body) && !/"go":1/.test(o.body);
+        if (cp && window.__hang > 0) { window.__hang--; window.__hung++; return new Promise((res, rej) => { if (o.signal) o.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))); }); }
+        return f0(u, o);
+      };
+    });
+    await finger(t, t.w / 2, t.h * 0.93);
+    await waitInput(t, 0);
+    await t.p.evaluate(() => { window.__hang = 1; });
+    await playRound(t, 0);
+    await until(t, `(L => L && L.model() && L.model().kind === 'signal')(${H})`, 8000);
+    const t0 = Date.now();
+    ok(true, 'LAYER 01\'s checkpoint hangs: SIGNAL LOST at the gate (the code for LAYER 02 never plays unseen by the server)');
+    await until(t, `(L => L && L.state().phase !== 'away')(${H})`, 8000);
+    const back = Date.now() - t0, s1 = await st(t);
+    ok(back < 3500 && s1.returns === 1 && s1.round === 1, `the PING lands by itself: back in ${back} ms (never behind the hanging checkpoint — that was ≈ 10 s and more), LAYER 02 from its line`);
+    await waitInput(t, 1); await playRound(t, 1);
+    await until(t, `(L => L && (L.state().round === 2 && (L.state().phase === 'play' || L.state().phase === 'input') || L.state().phase === 'away' || L.state().phase === 'locked'))(${H})`, 15000);
+    const s2 = await st(t), hung = await t.p.evaluate(() => window.__hung);
+    ok(hung === 1 && s2.round === 2 && s2.returns === 1 && s2.end == null && s2.model.kind === 'run', `LAYER 02 cleared while the first checkpoint STILL hangs: its own checkpoint landed at once — LAYER 03 plays (${s2.phase}, returns ${s2.returns}) — never a second SIGNAL LOST on a healthy line`);
     await t.close();
   }
 

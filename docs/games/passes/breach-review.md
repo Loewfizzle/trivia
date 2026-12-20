@@ -45,7 +45,7 @@ THE TICKET'S EYE GOES AMBER · THE LAB NEVER PLAYS A REAL DAY'S CODE · a review
 | --- | --- | --- | --- |
 | 1 | **THE LATE GO — LOCKED OUT BEFORE LAYER 01 WAS SEEN.** The run's start is the SERVER's stamp; LAYER 01's first key lights 2.7 s after it. An answer slower than that dropped the player INTO a playback already running; a GO whose first answer was lost (NO SIGNAL. TOUCH AGAIN) and asked again ~10 s later came back with the OLD start — past the playback AND its tap clock: ACCESS DENIED on the first frame, the day's one try gone. Now: the phone was not showing the run — the engine's own LEAVE (from the start) + RETURN (now): LAYER 01 plays whole from its line at the cost of the free return, exactly as a START after a dead page. The judge takes the log (`s`, `l`, `b`) | `lab.js#goDaily` | FIXED |
 | 2 | **THE JUDGE's FLOOR WAS NOT THE PHONE's.** The server refuses a log with two GOOD taps under 40 ms apart (`too_fast`) — and then every later checkpoint, which carries the same log: two thumbs landing together silently stranded the run on the server (the phone played on and showed numbers the board never got). The phone now never writes such a pair: the second good tap is dated the floor after the first (≤ 40 ms; a wrong key is never moved). The floor = the judge's own number (`daily.js#LOG.minGapMs`) | `lab.js#down` · `daily-run.js` | FIXED |
-| 3 | **SIGNAL LOST's PING WAITED BEHIND THE HANGING CHECKPOINT.** The ping that ends SIGNAL LOST was queued behind the cleared-layer checkpoint still in flight — which, on a line that hangs rather than fails, holds for its whole limit, four tries long: ≈ 40 s of SIGNAL LOST after a 2 s hiccup. The ping now goes out at once, by itself, capped at 4 s (the server takes the two in any order: each is the whole log) | `daily-run.js#send` | FIXED |
+| 3 | **SIGNAL LOST's PING WAITED BEHIND THE HANGING CHECKPOINT.** The ping that ends SIGNAL LOST was queued behind the cleared-layer checkpoint still in flight — which, on a line that hangs rather than fails, holds for its whole limit, four tries long: ≈ 40 s of SIGNAL LOST after a 2 s hiccup. The ping now goes out at once, by itself, capped at 4 s (the server takes the two in any order: each is the whole log) — and it SUPERSEDES the try in flight (the reviewer's find, below) | `daily-run.js#send` · `#run` | FIXED |
 | 4 | **A RUN CAME BACK WHILE THE PAGE WAS HIDDEN.** The return (`back`) could be written with nobody looking — the signal back while the app was away, a GO answered after the app was switched, a reload in a background tab: the round replayed unseen and its tap clock ran out. `returned()` now waits for the page to be SEEN; a GO answered on a hidden page leaves the run AWAY | `lab.js#returned` · `#goDaily` | FIXED |
 | 5 | **A BLACK, WORDLESS SCREEN ON A SLOW LINE.** The daily took its "Powering up…" line away before the machine's pictures (2.7 MB) had loaded, and a picture that failed had nowhere to say so. The line stays until the game is ready (the ticket's sheet gets one too) and carries the "can't load" message | `daily-run.js#mountGame` | FIXED |
 | 6 | The lab's `?seed=` could rehearse the day's code (P4b's OPEN 2) | Group 1 | FIXED |
@@ -56,6 +56,19 @@ THE TICKET'S EYE GOES AMBER · THE LAB NEVER PLAYS A REAL DAY'S CODE · a review
 | 11 | Two tabs / two devices on one run: the second open is the run's leave (the server's START records it); the first tab's next checkpoint is `out_of_step` → it starts again = the second leave: LOCKED OUT | `daily-run.js#resync` | HELD UP: the rule (one free return, never an undo); never two runs, never a second try |
 | 12 | A loss whose end never reached the server (offline at the wrong key) comes back as that round at the cost of the return | P4b's named call | HELD UP |
 | 13 | A forged log can lie about WHEN a tap landed (the server bounds a time only from above: its own clock + 15 s) — a modified client could stall the tap clock | `daily.js#judgeLog` | NOTED: no more than OPEN 4 already allows (the code is on the phone after THE GO); THE HOLD still catches a superhuman rhythm |
+
+## THE REVIEW's OWN REVIEWER (a second reader that did not write the fixes — read-only, the Groups 1 + 2 commit)
+No definite bug; two real risks in finding 3's first fix + one nit — all three fixed (`daily-run.js`, `css/daily.css`):
+- **THE PING MUST SUPERSEDE THE HANGING TRY** — with the ping un-queued the player came back while the hanging checkpoint still held the queue: the
+  NEXT cleared layer's checkpoint queued behind it, the gate shut again and a healthy line cost the SECOND leave — LOCKED OUT. Proven: the E2E's new
+  `hang` group on the first fix = `locked, returns 2`; on the fix = LAYER 03 plays, returns 1. A ping whose log holds the try's log ends that try
+  (`pinged`); the END's own checkpoint is never superseded (its `fin` must land itself).
+- **A RESYNC IS A NEW GENERATION** (`gen`) — the ping and the try in flight could both answer `out_of_step` (another device played on): two
+  restarts on one screen, or a stale answer closing the game that replaced it (its unmount = a leave). An older generation's answer is ignored.
+- **THE DAY AMBER ONLY ON THE PAPER TICKETS** — the unscoped day rule also re-inked the iris on the week-points sheet, which is dark in both looks:
+  scoped to `.dy-art` / `.dy-sec-art`; that sheet's mark keeps the night amber.
+Its answers on the rest: the late GO's log + state hold (monotonic, one leave, the gate open) · the re-dated tap can not cross the tap clock or THE
+GRACE · no flow leaves a visible page AWAY for ever · `labSeed` never returns an unrefused marked seed for any text.
 
 **Reviewed, held up as built** (read end to end + run): the replay judge (the phone's score never read; out of order, ahead of the clock, after the end,
 too fast, extra leaves all refused; an old day's log is useless on today's seed) · the checkpoints (prefix-extending only, an older copy changes nothing)
@@ -74,7 +87,8 @@ an ear), the first touch waking the sound, the intro's first frame on iOS, Low P
 - `tests/breach-review.test.mjs` (8): the seed spaces · the lab's refusals · the source's one gate · a marked seed judged · the amber iris (the art, the
   sheet, the card, its contrast both looks) · THE LATE GO through the engine + the judge · THE JUDGE's FLOOR · THE PING.
 - `tests/integration/e2e-breach-daily.mjs`: + `late` (a real GO answer LOST, asked again ~10 s on → LAYER 01 from its line, returns 1, the server's log
-  `slbttt`; two touches in the SAME instant → the log 40 ms apart, the checkpoint taken) · `slow` (≈ 480 kbit/s: "Powering up…" on the glass, the intro
+  `slbttt`; two touches in the SAME instant → the log 40 ms apart, the checkpoint taken) · `hang` (a checkpoint that HANGS: SIGNAL LOST, the ping
+  back by itself, LAYER 02 replayed + cleared while the first call still hangs, LAYER 03 plays — RED on the first fix) · `slow` (≈ 480 kbit/s: "Powering up…" on the glass, the intro
   stepped aside in 2.5 s, the terminal ready) · `sizes` (THE LOCKED TERMINAL + its two buttons whole + off the glass at 375 × 548 · 390 × 650 · 402 × 690 ·
   430 × 746 · 375 × 667 · 390 × 844 · 402 × 874 · 430 × 932) · `looks` (+ the ticket's computed paint by day + by night).
 - `tests/integration/breach-lab.mjs`: + `--only seed` (5).

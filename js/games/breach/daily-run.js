@@ -159,21 +159,26 @@ export function createView() {
   }
 
   // ---- THE CHECKPOINTS: the WHOLE log each time (the server keeps it only when it EXTENDS what it holds); one in flight, the newest after it
-  let sentLog = '';
+  // (THE FABLE REVIEW's own reviewer: `gen` — a resync starts a NEW run of checkpoints: an older one's late answer is ignored, so the phone never
+  //  starts again twice, and a stale `out_of_step` never closes the game that replaced it · `pinged` — tells the try in flight that a ping landed)
+  let sentLog = '', gen = 0, pinged = null;
   const PING_MS = 4000;
   /** the server ANSWERED and refused (heard — it judges what it holds: the gate opens, as before) · false = lost: no answer, or its own trouble */
   const heard = e => !!e && e.status >= 400 && e.status < 500;
   const capped = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej({ status: 0, code: 'offline' }), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
   /** → Promise<boolean>: the server HAS this log (true) · it can't be told now (false — a lost signal: THE SIGNAL GATE waits on it) */
   function send(evs, kind) {
-    const add = packLog(evs.map(e => ({ ...e, at: Math.max(0, Math.round(e.at - startedAt)) })));
+    const add = packLog(evs.map(e => ({ ...e, at: Math.max(0, Math.round(e.at - startedAt)) }))), g0 = gen;
     if (kind === 'leave') { sentLog = add; return ctx.judge.checkpoint(add, { ka: true }).then(() => true, () => false); }   // (the page may be going: keepalive, never waited on)
     // THE PING (SIGNAL LOST — THE FABLE REVIEW): asked at once, NEVER behind the checkpoint in flight — that one may be hanging on the dead line for
     // its whole limit, four tries long (≈ 40 s of SIGNAL LOST after a 2 s hiccup) — and capped, so a ping that hangs never holds the next one up.
-    // The server takes the two in any order (each is the whole log: the longer one is kept)
-    if (kind === 'ping') return capped(ctx.judge.checkpoint(add), PING_MS).then(() => { sentLog = add; return true; }, e => { if (e && e.code === 'out_of_step' && !gone) { queued = null; resync(); return false; } return heard(e); });
+    // The server takes the two in any order (each is the whole log: the longer one is kept). A ping that lands SUPERSEDES the try in flight
+    // (`pinged` — its log holds that one's): else the NEXT cleared layer's checkpoint would queue behind the hanging one, the gate shut again, and
+    // a healthy line cost the second leave — LOCKED OUT (the reviewer)
+    if (kind === 'ping') return capped(ctx.judge.checkpoint(add), PING_MS).then(() => { if (g0 !== gen) return false; sentLog = add; if (pinged) pinged(add); return true; },
+      e => { if (g0 !== gen) return false; if (e && e.code === 'out_of_step' && !gone) { resync(); return false; } const ok = heard(e); if (ok && pinged) pinged(add); return ok; });
     return new Promise(res => {
-      const job = { add, fin: kind === 'end', ka: kind === 'end', tries: kind === 'ping' ? 1 : 4, waiters: [res] };   // (the end with keepalive too: a lost round never comes back free — the review)
+      const job = { add, fin: kind === 'end', ka: kind === 'end', tries: 4, gen: g0, waiters: [res] };   // (the end with keepalive too: a lost round never comes back free — the review)
       if (queued) { job.waiters.push(...queued.waiters); }
       if (sending) { queued = job; return; }
       run(job);
@@ -184,20 +189,30 @@ export function createView() {
       let j = job0;
       while (j) {
         let ok = false;
-        for (let t = 0; t < j.tries && !gone; t++) {
-          try { await ctx.judge.checkpoint(j.add, { fin: j.fin, ka: j.ka }); sentLog = j.add; ok = true; break; } catch (e) {
+        for (let t = 0; t < j.tries && !gone && j.gen === gen; t++) {
+          const job = j, done = ctx.judge.checkpoint(job.add, { fin: job.fin, ka: job.ka }).then(() => 'ok');
+          // (a ping whose log holds this one's has landed: this try is over, whatever the hanging call answers later — never the END: its `fin` must land itself)
+          const over = job.fin ? null : new Promise(res => { pinged = log => { if (log === job.add || log.startsWith(`${job.add},`)) res('ping'); }; });
+          try {
+            const how = await (over ? Promise.race([done, over]) : done);
+            pinged = null;
+            if (how === 'ping') done.catch(() => {}); else if (job.gen === gen) sentLog = job.add;
+            ok = true; break;
+          } catch (e) {
+            pinged = null;
+            if (job.gen !== gen) break;                 // (an older run's late answer: nothing of it counts)
             const c = e && e.code;
-            if (c === 'out_of_step' && !gone) { j.waiters.forEach(w => w(false)); queued = null; resync(); return; }   // (another device played on: START again — the server's log wins)
+            if (c === 'out_of_step' && !gone) { resync(); break; }   // (another device played on: START again — the server's log wins)
             if (heard(e)) { console.warn('[breach daily] checkpoint refused', c); ok = true; break; }   // (refused, not lost: the gate opens — the server judges what it holds)
-            if (t + 1 < j.tries) await wait(600 * (t + 1));
+            if (t + 1 < job.tries) await wait(600 * (t + 1));
           }
         }
-        j.waiters.forEach(w => w(ok));
+        j.waiters.forEach(w => w(ok && j.gen === gen));
         j = queued; queued = null;
       }
-    })().finally(() => { sending = null; });
+    })().finally(() => { sending = null; pinged = null; });
   }
-  function resync() { queued = null; if (G) { G.close(); G = null; } host.replaceChildren(h('p.br-wait', 'Powering up…')); go(); }
+  function resync() { gen++; queued = null; pinged = null; if (G) { G.close(); G = null; } host.replaceChildren(h('p.br-wait', 'Powering up…')); go(); }
 
   /** the run ended: the last checkpoint landed (fin), FINISH (heard by the dailies screen — the stamp, the sweep), then `ended` on the run's OWN day */
   async function result() {

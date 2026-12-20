@@ -168,7 +168,7 @@ body[data-look="day"] .dy-ticket[style*="--tksd"] .dy-stamp-svg rect:first-of-ty
 /* BREACH — THE TICKET'S EYE IS AMBER (THE FABLE REVIEW — the owner, Dec 20): the iris = the room's eye colour (js/daily/ticket-art.js#BREACH_IRIS —
    the same two values), a deeper amber by day that reads on the cream paper; the triangle + the lids keep the pair's blue ink */
 .br-iris { --br-iris: #ffb83d; }
-body[data-look="day"] .br-iris { --br-iris: #b06a00; }
+body[data-look="day"] .dy-art .br-iris, body[data-look="day"] .dy-sec-art .br-iris { --br-iris: #b06a00; }   /* (never the week sheet's mark — .dy-wp-mark: that sheet is dark in both looks, its iris stays the night amber) */
 /* HIGH RISE DAILY B — A GAME's MARK (JAYWALK's sneaker · HIGH RISE's tower — ticket-art.js#markArt): every tube in ITS OWN colour (--mc), the
    mark's own tube width (--msw), a lighter core at night; by day the day colour (--md — a near-white tube = navy), no core, no glow */
 .dy-art .mk path, .dy-sec-art .mk path { stroke: var(--mc); stroke-width: var(--msw, 1.7); }

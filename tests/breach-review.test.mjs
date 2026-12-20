@@ -93,7 +93,8 @@ test('THE TICKET\'S EYE: the iris is AMBER (night · a deeper amber by day), the
   assert.deepEqual(TICKET_INK.breach, TICKET_INK.highrise, 'the pair rule: HIGH RISE\'s blue');
   // the sheet carries the same two ambers (night the default, the day one under body[data-look="day"])
   assert.ok(css.includes(`.br-iris { --br-iris: ${BREACH_IRIS.night}; }`), 'css: the night amber');
-  assert.ok(css.includes(`body[data-look="day"] .br-iris { --br-iris: ${BREACH_IRIS.day}; }`), 'css: the day amber');
+  assert.ok(css.includes(`body[data-look="day"] .dy-art .br-iris, body[data-look="day"] .dy-sec-art .br-iris { --br-iris: ${BREACH_IRIS.day}; }`), 'css: the day amber — on the paper tickets only (the week sheet is dark in both looks: its mark keeps the night amber)');
+  assert.ok(!/body\[data-look="day"\] \.br-iris \{/.test(css), 'never an unscoped day re-ink');
   // it reads: an amber hue (red > green > blue), clearly not the blue ink; by day ≥ 3 : 1 on the cream paper with the slit still darker on it
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   for (const c of [BREACH_IRIS.night, BREACH_IRIS.day]) { const [r, g, b] = rgb(c); assert.ok(r > g && g > b && r - b > 100, `${c} is amber`); }
@@ -157,6 +158,15 @@ test('THE PING (SIGNAL LOST): asked at once and capped — never queued behind a
   const run = read('js/games/breach/daily-run.js');
   const send = run.slice(run.indexOf('function send(evs, kind)'), run.indexOf('function run(job0)'));
   assert.ok(send.indexOf("if (kind === 'ping') return capped(ctx.judge.checkpoint(add), PING_MS)") > 0, 'the ping goes out by itself');
+  // … and SUPERSEDES the try in flight (the reviewer: else the next cleared layer's checkpoint queued behind the hanging one — the gate shut again on a healthy line)
+  assert.match(send, /sentLog = add; if \(pinged\) pinged\(add\); return true;/);
+  const loop = run.slice(run.indexOf('function run(job0)'), run.indexOf('/** the run ended'));
+  assert.match(loop, /const over = job\.fin \? null : new Promise\(res => \{ pinged = log => \{ if \(log === job\.add \|\| log\.startsWith\(`\$\{job\.add\},`\)\) res\('ping'\); \}; \}\);/, 'a ping whose log holds the try\'s ends it — never the END (its fin must land itself)');
+  assert.match(loop, /const how = await \(over \? Promise\.race\(\[done, over\]\) : done\);/);
+  // A RESYNC IS A NEW GENERATION: an older run's late answer is ignored — never two restarts, never a stale out_of_step closing the new game
+  assert.match(loop, /function resync\(\) \{ gen\+\+; queued = null; pinged = null;/);
+  assert.match(loop, /if \(job\.gen !== gen\) break;/);
+  assert.match(send, /if \(g0 !== gen\) return false;/);
   assert.ok(send.indexOf("if (kind === 'ping')") < send.indexOf('if (sending) { queued = job; return; }'), '… before the queue');
   assert.match(run, /const PING_MS = 4000;/);
   assert.match(run, /const heard = e => !!e && e\.status >= 400 && e\.status < 500;/);
