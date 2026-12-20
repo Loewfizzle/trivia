@@ -79,7 +79,8 @@ export function createView() {
     els.play = h('div.pw-play', els.top, els.bot);
     els.safe = h('i.pw-safe', { 'aria-hidden': 'true' });
     root.classList.add('pw-screen', 'pw-bare');   // (THE REVIEW, round 3: the pieces wait for the painting's first frame — scene.js onShown)
-    root.append(scene.el, mo.el, mo.edge, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood);
+    els.cover = h('i.pw-cover', { 'aria-hidden': 'true' });   // (THE REVIEW, rounds 3 + 5: a fresh mount fades up as one picture — `pw-bare`)
+    root.append(scene.el, mo.el, mo.edge, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood, els.cover);
     root.addEventListener('pointerdown', onTap);
     els.grids.forEach((g, i) => lettersOf[i].watch(g.firstChild.firstChild));
     mo.peep('shut');   // (THE FRONT DOOR starts with its cover across the slot — it slides open once the run is in: peepStart)
@@ -369,11 +370,17 @@ export function createView() {
     els.play.classList.add('is-out');
     setDoors(run);
     if (crack && !finished) pwSfx('win');   // (LOOK PASS 2: the sting as the board leaves — the vault's light still up)
+    // (THE REVIEW, round 5: the end's dark backing cross-fades WITH the leaving board + keys — dark into dark — then its contents come in. Shown
+    //  on the NEXT frame: its first layout is the end screen's own entrance, after play's last frame (PERF: Layout 0 through play) — a timer
+    //  backs the frame up for a page whose frames don't run)
+    await new Promise(res => { let t = 0; const go = () => { clearTimeout(t); res(); }; t = setTimeout(go, 60); requestAnimationFrame(go); });
+    if (gone) return;
+    els.end.hidden = false;
+    void els.end.offsetWidth;
+    els.end.classList.add('is-on');
     await wait(reducedMotion() ? 0 : LEAVE_MS);
     if (gone) return;
     els.play.hidden = true;
-    els.end.hidden = false;
-    void els.end.offsetWidth;
     els.end.classList.add('is-in');
     if (mo) mo.panelOff();
     fitTitle(title);
