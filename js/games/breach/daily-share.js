@@ -6,7 +6,7 @@
 //     ticket's own tubes, a dark slit pupil) over a few terminal scanlines
 //   THE BIG FIVE's line: { big, stat } · the plain line: "BREACH · LAYER 07 · 64 POINTS · neonspeakeasy.com"
 import { RHYTHM, OWN, shareFrame, shareFoot, paintName, paintBig, paintStat } from '../../daily/share.js';
-import { inkOf, nameInkOf } from '../../daily/ticket-art.js';
+import { inkOf, nameInkOf, BREACH_IRIS } from '../../daily/ticket-art.js';
 
 export const NAME = 'BREACH';
 const int = (v, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo; };
@@ -25,7 +25,7 @@ export const shareLine = (inputs, site = 'neonspeakeasy.com') => { const I = brI
 
 // THE EYE IN THE PYRAMID — the ticket's own shape (js/daily/ticket-art.js TICKET_ART.breach) in its 24 box
 const TRI = 'M12 2.9l9.5 16.9H2.5z', LIDS = 'M6.4 14.9c3.5-4.3 7.7-4.3 11.2 0-3.5 4.3-7.7 4.3-11.2 0z';
-/** the art centred at (cx, cy), `size` px a side: neon tubes by night (a glow + a light core), the plain ink by day; the iris a disc, the slit dark */
+/** the art centred at (cx, cy), `size` px a side: neon tubes by night (a glow + a light core), the plain ink by day; the iris an AMBER disc, the slit dark */
 export function paintEye(c, look, cx, cy, size) {
   if (typeof Path2D !== 'function') return;
   const day = look === 'day', ink = inkOf('breach', day ? 'day' : 'night'), k = size / 24;
@@ -36,9 +36,13 @@ export function paintEye(c, look, cx, cy, size) {
   if (!day) { c.shadowColor = ink; c.shadowBlur = 14 * size / 240; }
   c.strokeStyle = ink; c.lineWidth = 1.7;
   for (const p of tubes) c.stroke(p);
-  c.fillStyle = ink; c.beginPath(); c.arc(12, 14.9, 2.15, 0, Math.PI * 2); c.fill();
   c.shadowBlur = 0;
   if (!day) { c.strokeStyle = 'rgba(255,255,255,0.72)'; c.lineWidth = 0.6; for (const p of tubes) c.stroke(p); }
+  // THE IRIS IS AMBER (THE FABLE REVIEW — the owner, Dec 20: the room's eye colour; the tubes stay the pair's blue) — its own amber glow by night
+  const iris = day ? BREACH_IRIS.day : BREACH_IRIS.night;
+  if (!day) { c.shadowColor = iris; c.shadowBlur = 10 * size / 240; }
+  c.fillStyle = iris; c.beginPath(); c.arc(12, 14.9, 2.15, 0, Math.PI * 2); c.fill();
+  c.shadowBlur = 0;
   c.strokeStyle = '#04121a'; c.lineWidth = 0.95; c.beginPath(); c.moveTo(12, 13.45); c.lineTo(12, 16.35); c.stroke();
   c.restore();
 }

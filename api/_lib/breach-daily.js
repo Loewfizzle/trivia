@@ -2,7 +2,7 @@
 // js/games/breach/daily.js (the engine's own replay — the same 15 layers, speed steps, tap clock, GRACE and one free return as the game); this
 // file only wires it to /api/daily (api/daily.js stays game-agnostic) + THE SECRET FILES' hand-out (./breach-files.js).
 //
-//   THE DAY      dly/breach/{day}/b = { v, seed } — the day's code for EVERYONE that BREACH day: dailySeed('breach', day) (THE DAILY SECRET), stored
+//   THE DAY      dly/breach/{day}/b = { v, seed } — the day's code for EVERYONE that BREACH day: dailySeed('breach', day) (THE DAILY SECRET) MARKED as a daily's (engine.js#dailySeedOf — the lab refuses it), stored
 //                ONCE (a transaction: two first STARTs keep one; a later reseed never moves a day already played)
 //   start        → { run: { seed, ev (the log so far — a resume), done, end? } } — `begin` records a dead page's LEAVE first (THE FREE RETURN)
 //   checkpoint { add: the whole log, fin? } → { n, done, layer?, points?, end? } — kept only when it EXTENDS the stored log and replays cleanly
@@ -19,6 +19,7 @@ import { dayNum, dayOf } from '../../js/core/streak.js';
 import { KEEP_DAYS } from '../../js/core/daily-points.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { beginRecord, runViewOf, checkpoint, scoreRecord, tieOf, flagsOf, endViewOf, abandonedRecord, abandonRecord, crackedRecord, BR_HOLD, DAILY_V } from '../../js/games/breach/daily.js';
+import { dailySeedOf } from '../../js/games/breach/engine.js';
 import { fileForRun, SEEN } from './breach-files.js';
 
 export const GAME = 'breach';
@@ -30,7 +31,9 @@ export async function breachDay(day) {
       const path = `dly/${GAME}/${day}/b`;
       const had = await val(path);
       if (had && Number.isInteger(had.seed)) return had;
-      const made = { v: DAILY_V, seed: (await dailySeed(GAME, day)) >>> 0 };
+      // THE FABLE REVIEW (the owner, Dec 20 — THE LAB NEVER PLAYS A REAL DAY'S CODE): a day's seed is MARKED (engine.js "THE SEED SPACES" — its top
+      // bit set); /breach-lab + /breach-test refuse every marked seed, so a day's code can never be rehearsed there
+      const made = { v: DAILY_V, seed: dailySeedOf(await dailySeed(GAME, day)) };
       const tx = await ref(path).transaction(cur => (cur && Number.isInteger(cur.seed) ? undefined : made));
       const kept = tx.snapshot && tx.snapshot.val();
       return kept && Number.isInteger(kept.seed) ? kept : made;

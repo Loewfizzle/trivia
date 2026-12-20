@@ -83,6 +83,25 @@ export function codeOf(seed, cfg = CONFIG) {
   }
   return out;
 }
+// THE SEED SPACES (THE FABLE REVIEW — the owner, Dec 20: THE LAB NEVER PLAYS A REAL DAY'S CODE): a DAILY's seed always has its TOP BIT SET (the
+// server marks it when it makes the day — api/_lib/breach-daily.js#breachDay); the lab's + the playtest's own seeds (random, or `?seed=N`: the
+// checks') never have it — the two spaces can not meet, so the public pages can never be asked to play a live, recent or future day's code.
+// codeOf itself takes any seed (the judge replays whatever the day's record holds).
+export const DAILY_SEED_BIT = 0x80000000;
+/** a day's raw seed → the DAILY's (the mark set) */
+export const dailySeedOf = raw => ((raw >>> 0) | DAILY_SEED_BIT) >>> 0;
+/** is — or could — this seed be a daily's? */
+export const isDailySeed = seed => (((Number(seed) || 0) >>> 0) & DAILY_SEED_BIT) !== 0;
+/** a random draw → a seed of the LAB's own space (the mark cleared) */
+export const labSeedOf = raw => ((raw >>> 0) & ~DAILY_SEED_BIT) >>> 0;
+/** the seed the lab / the playtest PLAYS: `asked` (`?seed=` as text — null = none) unless it is, or wraps to, a daily's seed — REFUSED: the page's
+ *  own random code plays instead → { seed, refused } */
+export function labSeed(asked, random) {
+  const own = labSeedOf(random);
+  if (asked == null) return { seed: own, refused: false };
+  const n = Number(asked) >>> 0;
+  return isDailySeed(n) ? { seed: own, refused: true } : { seed: n, refused: false };
+}
 /** how many rounds a run has (LAYER 01 … LAYER rounds) */
 export const roundsOf = (cfg = CONFIG) => cfg.layers;
 /** round r's code length */

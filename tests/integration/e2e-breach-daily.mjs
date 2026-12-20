@@ -13,6 +13,10 @@
 //   nokey   a full crack whose answer carries no file (no key on the server yet): ACCESS GRANTED · 100 POINTS · FILE UNAVAILABLE — never an error
 //   unlock  a released hold's file (START names its day): FILE UNLOCKED on the glass once, then the file, CLOSE FILE → today's terminal
 //   perf    THE 60 FPS CHECK: frames while a code plays + is tapped back under 4× CPU
+//   THE FABLE REVIEW (Dec 20): late (a GO whose answer was LOST, asked again ~10 s on: LAYER 01 from its line at the cost of the return — never
+//           LOCKED OUT unseen; two touches in the same instant: the log keeps the judge's floor) · slow (a slow line: the wait line on the glass,
+//           the intro steps aside) · sizes (THE LOCKED TERMINAL + its two buttons at 375 / 390 / 402 / 430 pt, Safari's bars + full screen) ·
+//           looks: + the ticket's AMBER iris by night + by day (the computed paint; --shots: beside the day's other tickets at 390 / 402 / 430)
 // The server:  node tests/integration/kit/breach-standin-files.mjs  (two env lines) then
 //   DAILY_TEST=1 DAILY_TEST_OFF=breach BREACH_FILES_DIR=… BREACH_FILES_KEY=… node scripts/serve.mjs <port> --emu
 //   node tests/integration/e2e-breach-daily.mjs "<chromium>" --base http://localhost:<port> [--shots <dir>] [--only loss,win,…]
@@ -38,6 +42,8 @@ import { FRAMES as F } from '../../js/games/breach/frames.js';
 import { fitOf } from '../../js/games/breach/fit.js';
 import { CONFIG, lengthOf, playMs } from '../../js/games/breach/engine.js';
 import { parseLog } from '../../js/games/breach/daily.js';
+import { readFileSync } from 'node:fs';
+const INTRO_WAIT = Number((/waitMs: (\d+)/.exec(readFileSync(new URL('../../js/games/breach/daily-run.js', import.meta.url), 'utf8')) || [])[1]) || 2500;   // (daily-run.js#INTRO.waitMs — the module itself needs a DOM)
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -240,6 +246,91 @@ try {
     await t.close();
   }
 
+  // ================================================================ late — THE FABLE REVIEW: THE LATE GO + THE JUDGE's FLOOR ON THE PHONE
+  // a GO whose answer is LOST (the server recorded the start — the phone never heard), asked again ~10 s later: the start is 10 s old — past
+  // LAYER 01's playback AND its tap clock. It used to end the run by the clock, unseen. Now: the engine's own leave (from the start) + return —
+  // LAYER 01 plays whole from its line, the free return used. Then two touches at the SAME instant on LAYER 01's first two keys: the phone's
+  // log never holds two good taps closer than the judge's floor (the server refused such a log — and every checkpoint after it)
+  if (want('late')) {
+    const t = await phone('g');
+    await openRun(t);
+    await t.p.evaluate(() => {
+      const f0 = window.fetch; window.__goes = 0;
+      window.fetch = async (u, o) => { const go = /\/api\/daily/.test(String(u)) && o && typeof o.body === 'string' && /"go":1/.test(o.body); const r = await f0(u, o); if (go && ++window.__goes === 1) throw new TypeError('the answer was lost'); return r; };
+    });
+    await finger(t, t.w / 2, t.h * 0.93);
+    await until(t, `(L => L && L.model().kind === 'idle' && /NO SIGNAL/.test(L.model().note || ''))(${H})`, 15000);
+    const day = streakDay(Date.now());
+    const rec0 = await val(`dly/breach/${day}/p/${t.pid}`);
+    ok(rec0 && /^s\d+$/.test(rec0.ev) && (await st(t)).phase === 'idle', `the first GO's answer was lost: the SERVER holds the start (${rec0 && rec0.ev}), the phone says NO SIGNAL. TOUCH AGAIN`);
+    await sleep(CONFIG.bootMs + CONFIG.lineMs + playMs(lengthOf(0)) + CONFIG.tapMs + 400);      // (past LAYER 01's playback + its whole tap clock)
+    await finger(t, t.w / 2, t.h * 0.93);
+    await until(t, `(L => L && L.state().phase !== 'idle')(${H})`, 15000);
+    const s1 = await st(t);
+    ok(s1.phase === 'line' && s1.round === 0 && s1.returns === 1 && s1.end == null && s1.model.kind === 'run', `asked again ~10 s late: LAYER 01 from its LINE (${s1.phase}, returns ${s1.returns}) — never LOCKED OUT unseen, never a code half played`);
+    await waitInput(t, 0);
+    const c = (await st(t)).code;
+    const [x0, y0] = mid(t, c[0]), [x1, y1] = mid(t, c[1]);
+    const two = [{ x: x0, y: y0, id: touchId++ }, { x: x1 + (c[0] === c[1] ? 6 : 0), y: y1, id: touchId++ }];
+    await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: two });      // (two thumbs in the SAME instant)
+    await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(320); await tapKey(t, c[2]);
+    await until(t, `(L => L && L.state().round >= 1)(${H})`, 8000);
+    let rec = null;
+    for (let i = 0; i < 40; i++) { rec = await val(`dly/breach/${day}/p/${t.pid}`); if (rec && (rec.ev.match(/k\d/g) || []).length >= 3) break; await sleep(250); }
+    const ev = parseLog(rec.ev) || [], taps = ev.filter(e => e.t === 'tap');
+    ok(ev.map(e => e.t[0]).join('').startsWith('slbttt') && taps.length >= 3, `the server holds the start, the leave, the return + LAYER 01's three taps (${ev.map(e => e.t[0]).join('')})`);
+    ok(taps[1].at - taps[0].at >= 40, `two touches in the same instant: the phone's log dates them the judge's floor apart (${taps[1].at - taps[0].at} ms) — the checkpoint was TAKEN, not refused`);
+    await t.close();
+  }
+
+  // ================================================================ slow — THE FABLE REVIEW: A SLOW LINE (the intro never blocks; the glass never sits black + wordless)
+  if (want('slow')) {
+    const t = await phone('s');
+    await screen(t);
+    await until(t, "!!document.querySelector('.dy-ticket[data-id=\"breach\"]')", 20000);
+    await t.cdp.send('Network.enable');
+    await t.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 60_000, uploadThroughput: 30_000 });      // (≈ 480 kbit/s: the pictures take a while)
+    await t.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="breach"] .dy-play') || document.querySelector('.dy-ticket[data-id="breach"]'); e.click(); });
+    await until(t, "!!document.querySelector('.br-daily .br-stage')", 60000);
+    const w0 = await t.p.evaluate(() => { const p = document.querySelector('.br-daily .br-wait'), r = p && p.getBoundingClientRect(); return { ready: !!document.querySelector('.br-daily .br-stage.is-ready'), wait: p ? p.textContent : null, seen: !!p && r.width > 0 && r.height > 0 }; });
+    ok(w0.ready || (w0.seen && /Powering up/.test(w0.wait)), `a slow line, the pictures still loading: the glass says "${w0.wait}" (never a black, wordless screen)`);
+    await sleep(INTRO_WAIT + 900);
+    const i1 = await t.p.evaluate(() => { const v = document.querySelector('.br-intro'); return { there: !!v, out: !v || v.classList.contains('is-out'), playing: !!v && !v.paused && v.readyState >= 3 }; });
+    ok(i1.out || i1.playing, `THE INTRO never blocks: ${i1.there ? (i1.playing ? 'it plays' : 'stepping aside') : 'it stepped aside'} within ${INTRO_WAIT} ms`);
+    await t.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await until(t, "!!document.querySelector('.br-daily .br-stage.is-ready') && !document.querySelector('.br-intro')", 90000);
+    const w1 = await t.p.evaluate(() => !!document.querySelector('.br-daily .br-wait'));
+    ok(!w1 && (await st(t)).phase === 'idle', 'the machine ready: the wait line gone, SYSTEM LOCKED · TOUCH TO BEGIN');
+    await t.close();
+  }
+
+  // ================================================================ sizes — THE FABLE REVIEW: THE LOCKED TERMINAL + its two buttons at EVERY phone size
+  // (375 / 390 / 402 / 430 pt — Safari WITH its bars + full screen): the buttons whole on screen, 44 px tall or more, never on the glass (the
+  // result + the countdown), the corner buttons never on the glass; with --shots: a picture a size (locked-<w>x<h>.png)
+  if (want('sizes')) {
+    for (const [w, h] of [[375, 548], [390, 650], [402, 690], [430, 746], [375, 667], [390, 844], [402, 874], [430, 932]]) {
+      const t = await phone(`z${w}${h}`.slice(0, 6), { w, h });
+      await openRun(t);
+      await finger(t, t.w / 2, t.h * 0.93);
+      await waitInput(t, 0); await playRound(t, 0);
+      await waitInput(t, 1);
+      await tapKey(t, ((await st(t)).code[0] + 1) % 6);
+      await until(t, `(L => L && L.mode() === 'locked' && L.model() && L.model().stage === 2)(${H})`, 20000);
+      await sleep(700);
+      const d = await dock(t), fit = fitOf(w, h, F, { top: 0, bottom: 0 });
+      const glass = { top: fit.top + 538 * fit.k, bottom: fit.top + 1166 * fit.k, left: fit.left + 632 * fit.k, right: fit.left + 1470 * fit.k };      // (the tube's glass in the master: x 632–1470, y 538–1166)
+      const keysBottom = fit.top + Math.max(...F.keys.map(k => k.y + k.h)) * fit.k;
+      const corner = await t.p.evaluate(() => [...document.querySelectorAll('.dy-run > .dy-back, .corner-btn, .cb, [data-corner]')].map(e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom }; }).filter(r => r.r > r.x));
+      const whole = d && d.btns.length === 2 && d.btns.every(b => b.x >= 0 && b.x + b.w <= w + 0.5 && b.y + b.h <= h + 0.5 && b.h >= 44);
+      const offGlass = d && d.btns.every(b => b.y >= glass.bottom) && corner.every(c => c.b <= glass.top || c.y >= glass.bottom || c.r <= glass.left || c.x >= glass.right);
+      const cover = d ? Math.max(0, keysBottom - Math.min(...d.btns.map(b => b.y))) : -1;
+      ok(whole && offGlass, `${w} × ${h}: SHARE + BACK TO THE DAILIES whole on screen (${d && d.btns.map(b => `${Math.round(b.w)}×${Math.round(b.h)}`).join(' · ')}), nothing on the glass — over the dead keys' foot by ${Math.round(cover)} px`);
+      await shot(t, `locked-${w}x${h}`);
+      await t.close();
+    }
+  }
+
   // ================================================================ win — the whole code, THE FILE from the server
   if (want('win')) {
     const t = await phone('w');
@@ -257,6 +348,7 @@ try {
     await until(t, `(L => L && L.mode() === 'locked' && L.model() && L.model().kind === 'file')(${H})`, 8000);
     const L2 = await st(t), d = await dock(t);
     ok(L2.model.kind === 'file' && L2.model.n === w.saved.file.n && d && d.btns.length === 2, `CLOSE FILE → THE LOCKED WIN (the file on the glass, FILE ${L2.model.n}) + the two buttons`);
+    await sleep(1300);      // (the file's cross-fade back to the glass has settled — the owner's picture)
     await shot(t, 'win-locked-390');
     const e = await api(t, { action: 'ended', game: 'breach' });
     ok(e.run.granted && e.run.points === 100 && e.run.file && e.run.file.n === w.saved.file.n, 'the server: a judged full crack — 100 POINTS, the same file on every reopen');
@@ -365,6 +457,33 @@ try {
     await t.p.evaluate(() => import('/js/games/kit/look.js').then(m => m.saveLook('night')));
     await until(t, "document.body.dataset.look === 'night'", 8000); await sleep(500);
     if (SHOTS) { const r = await t.p.evaluate(() => { const q = document.querySelector('.dy-ticket[data-id="breach"]').getBoundingClientRect(); return { x: q.left, y: q.top, width: q.width, height: q.height }; }); await t.p.screenshot({ path: join(SHOTS, 'ticket-night-real-390.png'), clip: r }); }
+    // THE FABLE REVIEW — THE TICKET'S EYE IS AMBER (the owner, Dec 20): the iris = ticket-art.js#BREACH_IRIS by night + by day, the triangle + the
+    // lids still the pair's blue ink — read from the REAL ticket's computed paint; with --shots: the ticket beside the day's other tickets at
+    // 390 / 402 / 430 pt (3×) + its art alone, enlarged
+    {
+      const hex = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c || ''); return m ? '#' + [1, 2, 3].map(i => (+m[i]).toString(16).padStart(2, '0')).join('') : String(c); };
+      const paint = () => t.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="breach"] .dy-art'); const cs = x => getComputedStyle(x); return { iris: cs(e.querySelector('.br-iris circle')).fill, slit: cs(e.querySelector('.br-iris path')).stroke, tube: cs(e.querySelector('.t path')).stroke, hr: cs(document.querySelector('.dy-ticket[data-id="highrise"]') || e).getPropertyValue('--tk').trim(), tk: cs(e).getPropertyValue('--tk').trim() }; });
+      const IRIS = await t.p.evaluate(() => import('/js/daily/ticket-art.js').then(m => ({ iris: m.BREACH_IRIS, ink: m.TICKET_INK.breach })));
+      for (const look of ['day', 'night']) {
+        await t.p.evaluate(l => import('/js/games/kit/look.js').then(m => m.saveLook(l)), look);
+        await until(t, `document.body.dataset.look === '${look}'`, 8000); await sleep(400);
+        const P = await paint();
+        ok(hex(P.iris) === IRIS.iris[look] && hex(P.tube) === IRIS.ink[look] && hex(P.slit) === '#04121a', `by ${look.toUpperCase()}: the iris AMBER (${hex(P.iris)}), the triangle + the lids the pair's blue (${hex(P.tube)}), the slit dark (${hex(P.slit)})`);
+        if (SHOTS) for (const w of [390, 402, 430]) {
+          await t.p.setViewport({ width: w, height: w === 390 ? 844 : w === 402 ? 874 : 932, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+          await sleep(500);
+          const r = await t.p.evaluate(() => { const all = [...document.querySelectorAll('.dy-ticket')]; all[0].scrollIntoView({ block: 'start' }); window.scrollBy(0, -8); const a = all[0].getBoundingClientRect(), b = all[all.length - 1].getBoundingClientRect(); return { x: 0, y: Math.max(0, a.top - 8), width: innerWidth, height: b.bottom - a.top + 16 }; });
+          await sleep(250);
+          await t.p.screenshot({ path: join(SHOTS, `tickets-${look}-${w}.png`), clip: r, captureBeyondViewport: true });
+          const q = await t.p.evaluate(() => { const e = document.querySelector('.dy-ticket[data-id="breach"]'); e.scrollIntoView({ block: 'center' }); const k = e.getBoundingClientRect(); return { x: k.left, y: k.top, width: k.width, height: k.height }; });
+          await sleep(200);
+          await t.p.screenshot({ path: join(SHOTS, `ticket-${look}-${w}.png`), clip: q });
+          const g = await t.p.evaluate(() => { const k = document.querySelector('.dy-ticket[data-id="breach"] .dy-art svg').getBoundingClientRect(); return { x: k.left - 8, y: k.top - 8, width: k.width + 16, height: k.height + 16 }; });
+          await t.p.screenshot({ path: join(SHOTS, `ticket-art-${look}-${w}.png`), clip: g });
+        }
+        await t.p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      }
+    }
     const cr = await t.p.evaluate(async () => {
       const m = await import('/js/ui/credits.js'), lines = m.CREDITS.filter(c => c.game === 'breach').map(c => `${c.title} ${c.by}`);
       const before = m.shownFor('breach', 'd20261220'), after = m.shownFor('breach', 'd20261221');

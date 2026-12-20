@@ -72,11 +72,12 @@ test('ONE KEY LIT AT A TIME (the owner\'s half-lit keys, fixed at the cause): a 
   for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) assert.match(lab, new RegExp(`stage\\.addEventListener\\('${ev}'`), ev);
   assert.doesNotMatch(lab, /stage\.addEventListener\('click'/, 'iOS sends no click to a plain area');
   assert.match(lab, /const at = timeOf\(e\)/, 'a tap is timed by the TOUCH\'s own time, never a frame\'s');
-  assert.match(lab, /const t = Math\.max\(s\.t, at\);\n\s*if \(k < 0 \|\| judgedAt\(s, t\) < 0\) \{ set\(advance\(s, t\), now\); return; \}/, 'the run told the TOUCH\'s time FIRST (a tap a frame after the playback ends counts); a tap in the line / the playback / the breath does nothing — THE GRACE (the engine\'s judgedAt) aside');
+  assert.match(lab, /let t = Math\.max\(s\.t, at\);\n\s*if \(k < 0 \|\| judgedAt\(s, t\) < 0\) \{ set\(advance\(s, t\), now\); return; \}/,'the run told the TOUCH\'s time FIRST (a tap a frame after the playback ends counts); a tap in the line / the playback / the breath does nothing — THE GRACE (the engine\'s judgedAt) aside');
   assert.match(lab, /stutter: warn \? [^\n]*cursor, play: s\.phase === 'play' \}/, 'YOUR TURN: the bar\'s frame + the cursor light up when the playback ends');
   assert.match(code(`${BR}screen.js`), /if \(m\.play \|\| m\.typing\) b\.fillStyle = DIM;/);
   assert.match(lab, /if \(next\.end === 'wrong'\) \{ wrongKey\(k\);/, 'a wrong key SHOWS which key was taken');
-  assert.match(lab, /const next = tap\(s, k, t\); push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/, 'the key lights + sinks + sounds in the touch\'s own handler');
+  // (THE FABLE REVIEW: THE JUDGE's FLOOR on the phone sits between the tap and its log line — tests/breach-review.test.mjs proves it)
+  assert.match(lab, /let next = tap\(s, k, t\);\n[\s\S]{0,900}?\n\s*push\(\{ t: 'tap', k, at: t \}\);[\s\S]*?light\(k, true\); tones\.play\(k\);/,'the key lights + sinks + sounds in the touch\'s own handler');
   assert.match(lab, /Promise\.all\(\[off, empty, \.\.\.lit, \.\.\.room\.images\]\.map\(loaded\)\)/, 'PRELOADED: the master, the empty plate, all six light layers + (P3b) every picture of the room decoded before the stage answers');
   assert.match(lab, /document\.addEventListener\('visibilitychange'/); assert.match(lab, /addEventListener\('pagehide', gone\)/, 'a hidden page + a reload = a leave');
   assert.match(lab, /store\(SESSION, RUN_KEY, run\)/, 'ONE RETURN: the run (seed + events) kept in sessionStorage');

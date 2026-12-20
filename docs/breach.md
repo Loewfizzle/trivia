@@ -1,4 +1,4 @@
-# BREACH — the game's doc (P4b: THE DAILY GOES LIVE — Mon Dec 21 2026, alternating with HIGH RISE; P4a: the server + the rules)
+# BREACH — the game's doc (LIVE from Mon Dec 21 2026, alternating with HIGH RISE — P4b; P4a: the server + the rules; THE FABLE REVIEW: the final go-over)
 
 BREACH is a Simon-style memory DAILY on a bizarre terminal in a weird underground room — **THE DAILY ONLY** (every other day, alternating
 with HIGH RISE from BREACH's go-live MONDAY — THE ALTERNATING PAIRS, P4a; the owner, Dec 18 8:50 pm: no free play, no endless mode, no
@@ -30,7 +30,7 @@ files). The design document lives outside the repo, with the owner (`Downloads\g
 
 Every pass: `docs/games/passes/breach-p1.md` (P1) · `docs/games/passes/breach-p2.md` (P2) · `docs/games/passes/breach-p3.md` (P3) ·
 `docs/games/passes/breach-p3b.md` (P3b) · `docs/games/passes/breach-p3c.md` (P3c) · `docs/games/passes/breach-p4a.md` (P4a) ·
-`docs/games/passes/breach-p4b.md` (P4b).
+`docs/games/passes/breach-p4b.md` (P4b) · `docs/games/passes/breach-review.md` (THE FABLE REVIEW — the final go-over, Dec 20: the findings list).
 
 ## THE LOOK (the owner's approved mock-up, FINISHED — not redesigned)
 The reference is the owner's mock-up (`Downloads\grok\breach\BREACH-mockup-2.png`, shipped as `assets/breach/mock.webp` for the lab's
@@ -432,6 +432,17 @@ run by REPLAY · the score 10 … 100 (100 only for the whole code) · a tie-bre
   = the switch day): production answers no_daily, and /admin can't schedule it (`pair_unset`) — its go-live IS its switch. The emulators open it
   with `DAILY_TEST_OFF=breach`. The ticket ink = HIGH RISE's blue (the pair rule — its art is P4b's).
 
+## THE SEED SPACES — THE LAB NEVER PLAYS A REAL DAY'S CODE (THE FABLE REVIEW — the owner, Dec 20; `engine.js`)
+The public lab can not know a day's seed (THE DAILY SECRET) — so the two kinds of seed are made unable to meet:
+- **A DAY's SEED IS MARKED**: the server makes it `dailySeedOf(dailySeed('breach', day))` — its TOP BIT SET (`DAILY_SEED_BIT`) — once, when it makes the
+  day (`api/_lib/breach-daily.js#breachDay`). No BREACH day existed before this build, so every live, recent and future day carries the mark.
+- **THE LAB + THE PLAYTEST TAKE A SEED ONLY THROUGH THE GATE** (`engine.js#labSeed`): `?seed=N` that is — or wraps to (negative, past 2^32, hex, a
+  float) — a marked seed is REFUSED: the page's own random code plays (`data-seed="refused"` on the stage); the pages' own random draws have the mark
+  cleared (`labSeedOf`); a kept run planted on a marked seed (sessionStorage) is dropped at the load. The checks' fixed seed (unmarked) plays as before.
+- The judge is untouched: `codeOf` takes any seed, the server replays whatever its day holds. A NEW seed source for the lab goes through `labSeed`;
+  a new way for the SERVER to make a day's seed goes through `dailySeedOf` (`tests/breach-review.test.mjs` holds both as source + 5,000 seeds).
+- Honest limit: the repo is public — a technical player can run the lab on their own machine with any seed. The live site no longer helps them.
+
 ## THE SECRET FILES (P4a — `api/_lib/breach-files.js` + `breach-files-pure.js`; the owner: "the six photos must not be public files")
 - **NOTHING READABLE IN THE REPO OR THE SITE**: the six photos (web-sized as before, neutral names, no metadata) + their real coordinates are SEALED —
   AES-256-GCM, one file each (`api/_data/breach/f1.bin … f6.bin`: `BRF1` · iv · tag · the ciphertext of the coordinates + the WebP; the file's
@@ -533,7 +544,7 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   = one line each for the owner's chat) · **THE ROOM · JUMP TO LAYER 01 … 15** (P3b: that layer's line begins at once — its room stage
   with it; a practice run, never logged — the owner sees each stage without playing there) · (THE CREDITS left TUNE at P4b: `credits.js`'s lines are the
   site's ☰ CREDITS now, shown from the daily's go-live). Changes play from the NEXT code (kept in localStorage `breach-lab-cfg`).
-- `?seed=N` = a fixed code (the checks) · `?keys` = the picture only (P1's: a key lights while held — no game).
+- `?seed=N` = a fixed code (the checks) — ONLY inside the lab's own seed space (THE SEED SPACES below: a day's seed is REFUSED) · `?keys` = the picture only (P1's: a key lights while held — no game).
 - **THE FIT** (`fit.js#fitOf`, pure — held by the test at full screen, Safari WITH its bars and the home-screen app): **P3c — THE
   FRAMING** (the owner): the box (9.93 × 20.93 units) runs from the master's TOP — THE CARVED EYE (its open lids from the master's row 33)
   is always whole with a little wall above it — to the machine's foot + a breath. It is fitted inside the VISIBLE band: the window less
@@ -583,6 +594,8 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   off every glass, the stages, the dim in the playback, the surge over before the code, the lamp's breath, reduced motion) + `--only p3c`
   (the owner's pictures) · `node tests/integration/breach-test.mjs "<chromium>" [<shots>] --base …` (THE PLAYTEST: 32 checks, ~4 min with
   the whole 150-tap code).
+- **THE FABLE REVIEW**: `node --test tests/breach-review.test.mjs` (the seed spaces, the amber iris, THE LATE GO, THE JUDGE's FLOOR, THE PING) · the
+  lab's E2E `--only seed` (a day's seed refused in a real browser).
 - THE PAGES LOAD: `MSYS_NO_PATHCONV=1 node tests/integration/kit/page-loads.mjs "<chromium>" --base … --only /breach-lab` (+ `/breach-test`) (Chromium + WebKit).
 - **P4a**: `node --test tests/breach-daily.test.mjs` (THE JUDGE: a perfect run = 100, a loss at each stage, forged + impossible logs refused, ONE
   TRY, the checkpoints, THE FREE RETURN, THE TIE-BREAK, THE HOLD, 400 bot runs = the engine's own result) · `tests/breach-files.test.mjs` (the
@@ -647,9 +660,22 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   in its ticket's blue · LAYER NN / ACCESS GRANTED · NN POINTS · the eye in the pyramid (over faint terminal scanlines by night) · the day — its
   inputs the server's end view only (`brInputs` drops anything else: never the code's length, the taps, a place, a photo or coordinates).
 - **THE TICKET ART** (`js/daily/ticket-art.js` TICKET_ART.breach): THE EYE IN THE PYRAMID — the triangle + the almond lids as the house tubes, the
-  iris a solid disc in the ink with a DARK slit (a tube ring + slit closed into a pale blob at 34 px); HIGH RISE's ink (the pair rule).
+  iris a solid disc with a DARK slit (a tube ring + slit closed into a pale blob at 34 px); HIGH RISE's ink (the pair rule). **THE IRIS IS AMBER**
+  (THE FABLE REVIEW — the owner, Dec 20: the room's eye colour): `BREACH_IRIS` `#ffb83d` by night · `#b06a00` by day (3.6 : 1 on the cream paper)
+  = `css/daily.css .br-iris` = the share cards' `paintEye`; the tubes stay the pair's blue.
 - **☰ CREDITS**: `credits.js`'s lines (the photos' generic credits, ElevenLabs, Grok Imagine — the intro + the card, VT323) in the site's CREDITS
   from the go-live (`ui/credits.js#shownFor`), out of the lab's TUNE.
-- **THE PROOFS**: `tests/integration/e2e-breach-daily.mjs` (sched · loss · return · win · nokey · held · unlock · looks · intro at six sizes ·
+- **THE FABLE REVIEW's FIXES** (Dec 20 — the findings list: docs/games/passes/breach-review.md; each a rule of this screen now):
+  - **THE LATE GO**: the start is the server's stamp and LAYER 01's first key lights 2.7 s after it — an answer that lands once the playback has begun
+    (a slow line; a GO whose first answer was lost and is asked again) is the engine's own LEAVE from the start + its RETURN now (`lab.js#goDaily`):
+    LAYER 01 plays whole from its line at the cost of the free return — never a code half played, never LOCKED OUT by a clock nobody saw.
+  - **NEVER BACK WHILE HIDDEN** (`lab.js#returned`): a return is written only while the page is SEEN (a GO answered after the app was switched, the
+    signal back while away, a reload in a background tab leave the run AWAY until the page comes back).
+  - **THE JUDGE's FLOOR ON THE PHONE** (`lab.js#down`, `daily.js#LOG.minGapMs`): the phone never writes two GOOD taps closer than the judge's floor —
+    the second is dated the floor after the first (≤ 40 ms; a wrong key is never moved): the server refused such a log, and every checkpoint after it.
+  - **THE PING** (`daily-run.js#send`): SIGNAL LOST's ping goes out at once, by itself, capped at 4 s — never queued behind a checkpoint that hangs.
+  - **THE WAIT LINE** (`daily-run.js#mountGame`): "Powering up…" stays on the glass until the machine's pictures are ready (it carries the
+    "can't load" message) — on the run AND in the ticket's sheet.
+- **THE PROOFS**: `tests/integration/e2e-breach-daily.mjs` (sched · loss · return · late · slow · sizes · win · nokey · held · unlock · looks · intro at six sizes ·
   60 fps at 4× CPU — its server: `kit/breach-standin-files.mjs` + `DAILY_TEST=1 DAILY_TEST_OFF=breach … serve.mjs --emu`) ·
   `tests/integration/daily-breach.test.mjs` (+ the crack past 4 am + the released hold) · `tests/breach-card.test.mjs` · `tests/alt-pairs.test.mjs`.

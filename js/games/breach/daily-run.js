@@ -17,7 +17,7 @@ import { createDailyJudge } from '../../daily/judge.js';
 import { endActions, endShare, recordFinish } from '../../daily/end.js';
 import { settings, onSettings } from '../../audio/settings.js';
 import { soundRow } from '../../audio/sound-state.js';
-import { packLog, parseLog } from './daily.js';
+import { packLog, parseLog, LOG } from './daily.js';
 import { createBreach } from './lab.js';
 
 export const GAME_ID = 'breach';
@@ -60,6 +60,9 @@ export function lockedTerminal(host, saved, { day, onBack, offset = () => 0 } = 
 function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBack = null, offset = () => 0, checkpoint = null, go = null, ping = null, result = null, onReady = null, onFail = null } = {}) {
   let dock = null, share = null, gone = false, shareFor = '', recEl = null;
   const bar = h('div.br-dock', { hidden: true });
+  // THE WAIT LINE STAYS (THE FABLE REVIEW): while the machine's pictures load (seconds on a slow line) the glass said nothing — a black screen —
+  // and a picture that failed had nowhere to say so. The game takes the line away the moment it is ready, and writes its "can't load" there
+  if (!host.querySelector('.br-wait')) host.prepend(h('p.br-wait', 'Powering up…'));
   host.append(bar);
   const share0 = () => (share ? share.send() : null);
   /** the buttons over the dark band (the dailies' endActions: SHARE secondary, BACK TO THE DAILIES main — no pills, gold never a button) */
@@ -85,7 +88,7 @@ function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBa
     bar.style.bottom = `${Math.max(0, window.innerHeight - d.bottom)}px`;
     bar.hidden = false;
   }
-  const game = createBreach(host, { mode: 'daily', daily: { seed, events, saved, offset, checkpoint, go, ping, result, muted }, onLocked, onReady, onFail });
+  const game = createBreach(host, { mode: 'daily', daily: { seed, events, saved, offset, checkpoint, go, ping, result, muted, minGap: LOG.minGapMs }, onLocked, onReady, onFail });
   const off = onSettings(() => { if (!gone) game.setMuted(muted()); });
   if (TEST) window.__breachDaily = { ...(window.__breachDaily || {}), game: () => game, hook: () => game.hook, bar: () => bar };
   return {
@@ -133,7 +136,6 @@ export function createView() {
     return { seed: r.seed, events: ev.map(e => ({ ...e, at: e.at + startedAt })) };
   }
   function mount({ seed, events, intro = null, saved = null }) {
-    host.querySelector('.br-wait')?.remove();
     G = mountGame(host, {
       saved, seed, events, day, offset: () => offset,
       onBack: ctx.onBack ? stamp => ctx.onBack(stamp) : null,
@@ -158,10 +160,18 @@ export function createView() {
 
   // ---- THE CHECKPOINTS: the WHOLE log each time (the server keeps it only when it EXTENDS what it holds); one in flight, the newest after it
   let sentLog = '';
+  const PING_MS = 4000;
+  /** the server ANSWERED and refused (heard — it judges what it holds: the gate opens, as before) · false = lost: no answer, or its own trouble */
+  const heard = e => !!e && e.status >= 400 && e.status < 500;
+  const capped = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej({ status: 0, code: 'offline' }), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
   /** → Promise<boolean>: the server HAS this log (true) · it can't be told now (false — a lost signal: THE SIGNAL GATE waits on it) */
   function send(evs, kind) {
     const add = packLog(evs.map(e => ({ ...e, at: Math.max(0, Math.round(e.at - startedAt)) })));
     if (kind === 'leave') { sentLog = add; return ctx.judge.checkpoint(add, { ka: true }).then(() => true, () => false); }   // (the page may be going: keepalive, never waited on)
+    // THE PING (SIGNAL LOST — THE FABLE REVIEW): asked at once, NEVER behind the checkpoint in flight — that one may be hanging on the dead line for
+    // its whole limit, four tries long (≈ 40 s of SIGNAL LOST after a 2 s hiccup) — and capped, so a ping that hangs never holds the next one up.
+    // The server takes the two in any order (each is the whole log: the longer one is kept)
+    if (kind === 'ping') return capped(ctx.judge.checkpoint(add), PING_MS).then(() => { sentLog = add; return true; }, e => { if (e && e.code === 'out_of_step' && !gone) { queued = null; resync(); return false; } return heard(e); });
     return new Promise(res => {
       const job = { add, fin: kind === 'end', ka: kind === 'end', tries: kind === 'ping' ? 1 : 4, waiters: [res] };   // (the end with keepalive too: a lost round never comes back free — the review)
       if (queued) { job.waiters.push(...queued.waiters); }
@@ -178,7 +188,7 @@ export function createView() {
           try { await ctx.judge.checkpoint(j.add, { fin: j.fin, ka: j.ka }); sentLog = j.add; ok = true; break; } catch (e) {
             const c = e && e.code;
             if (c === 'out_of_step' && !gone) { j.waiters.forEach(w => w(false)); queued = null; resync(); return; }   // (another device played on: START again — the server's log wins)
-            if (c === 'done' || c === 'bad_log' || c === 'not_started' || (e && e.status >= 400 && e.status < 500)) { console.warn('[breach daily] checkpoint refused', c); ok = true; break; }   // (refused, not lost: the gate opens — the server judges what it holds)
+            if (heard(e)) { console.warn('[breach daily] checkpoint refused', c); ok = true; break; }   // (refused, not lost: the gate opens — the server judges what it holds)
             if (t + 1 < j.tries) await wait(600 * (t + 1));
           }
         }

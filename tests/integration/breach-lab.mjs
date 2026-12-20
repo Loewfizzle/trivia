@@ -1,5 +1,5 @@
 // BREACH P2 + P3 — THE LAB PLAYS, in a real browser (docs/breach.md "THE LAB"; the page: /breach-lab — js/games/breach/lab.js).
-//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|game|endings|room|plasma|perf|sizes|shots|p3c|video|keys] [--old] [--win] [--deep=12]
+//   node tests/integration/breach-lab.mjs "<chromium>" [<shots folder>] [--base http://localhost:5173] [--only fast|seed|game|endings|room|plasma|perf|sizes|shots|p3c|video|keys] [--old] [--win] [--deep=12]
 //   P3b: ROOM = THE ROOM WAKES UP (each stage by TUNE's LAYER jump + by real play: what is lit, FAIR — the big moves only between rounds,
 //   nothing over a key's glass or the tube's text — the eye opens ONCE, reduced motion, the endings) · PERF also measures the DEEPEST stage ·
 //   KEYS = the owner's before / after pictures of the keys (--tag before|after).
@@ -24,7 +24,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { FRAMES as F } from '../../js/games/breach/frames.js';
 import { fitOf } from '../../js/games/breach/fit.js';
-import { CONFIG, codeOf, playMs, lengthOf } from '../../js/games/breach/engine.js';
+import { CONFIG, codeOf, playMs, lengthOf, dailySeedOf, isDailySeed } from '../../js/games/breach/engine.js';
 import { SCREEN, fileLayout, COORD_MIN } from '../../js/games/breach/screen.js';
 import { SET } from '../../js/games/breach/sfx-set.js';
 import { graceOf } from '../../js/games/breach/engine.js';
@@ -121,6 +121,31 @@ async function fastTaps(query, label) {
 try {
   if (OLD) { await fastTaps('', 'P1\'s lab (the RED half)'); throw 'done'; }
   if (!ONLY || ONLY === 'fast') await fastTaps('?keys', 'THE HALF-LIT KEYS (?keys)');
+
+  // THE FABLE REVIEW — THE LAB NEVER PLAYS A REAL DAY'S CODE (the owner, Dec 20 — engine.js "THE SEED SPACES"): a day's (marked) seed asked by
+  // ?seed= — as it is, negative, as hex — is REFUSED: the lab's own random code plays; a kept run planted on one is dropped; the checks' own
+  // seed still plays its code
+  if (!ONLY || ONLY === 'seed') {
+    const day = dailySeedOf(20261221), dayCode = codeOf(day).join('');
+    for (const q of [String(day), String(day - 2 ** 32), `0x${day.toString(16)}`]) {
+      const t = await open(390, 844, `?seed=${q}`);
+      const r = await t.p.evaluate(() => ({ seed: window.__breachLab.run().seed, code: window.__breachLab.state().code.join(''), mark: document.querySelector('.br-stage').dataset.seed || '' }));
+      ok(r.mark === 'refused' && r.seed !== day && !isDailySeed(r.seed) && r.code !== dayCode, `?seed=${q} (a day's code): REFUSED — the lab plays its own code (seed ${r.seed})`);
+      await t.close();
+    }
+    const t = await open(390, 844, '');
+    const own = await t.p.evaluate(() => window.__breachLab.run().seed);
+    await t.p.evaluate(d => sessionStorage.setItem('breach-lab-run', JSON.stringify({ seed: d, over: {}, ev: [{ t: 'start', at: Math.round(performance.timeOrigin + performance.now()) }] })), day);
+    await t.p.reload({ waitUntil: 'load' });
+    await t.p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready')", { timeout: 30000 });
+    const k = await t.p.evaluate(() => ({ seed: window.__breachLab.run().seed, phase: window.__breachLab.state().phase }));
+    ok(!isDailySeed(own) && !isDailySeed(k.seed) && k.seed !== day && k.phase === 'idle', `a kept run PLANTED on a day's seed is dropped: a fresh code of the lab's own (seed ${k.seed}, ${k.phase})`);
+    await t.close();
+    const u = await open(390, 844, `?seed=${SEED}`);
+    const g = await u.p.evaluate(() => ({ code: window.__breachLab.state().code.join(''), mark: document.querySelector('.br-stage').dataset.seed || '' }));
+    ok(g.code === codeOf(SEED).join('') && g.mark === '', 'the checks\' own seed still plays its code');
+    await u.close();
+  }
 
   if (!ONLY || ONLY === 'game') {
     const t = await open(390, 844, `?seed=${SEED}`), code = codeOf(SEED);

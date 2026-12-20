@@ -32,6 +32,7 @@ import { profileAction } from '../../api/profile.js';
 import { dailyAction, settleRun, releaseDay } from '../../api/daily.js';
 import { clearSwitchCache, forgetPicks, loadDailies, openDailies, liveFor } from '../../api/_lib/dailies.js';
 import { forgetBreachDays, breachDay, BREACH_DAILY } from '../../api/_lib/breach-daily.js';
+import { isDailySeed, labSeed } from '../../js/games/breach/engine.js';
 import { forgetFiles } from '../../api/_lib/breach-files.js';
 import { forgetSwept, forgetClosed } from '../../api/_lib/daily-close.js';
 import { CONFIG, newRun, step, advance, playMs, lengthOf, pointsOf } from '../../js/games/breach/engine.js';
@@ -93,6 +94,9 @@ test('A FULL CRACK: START = the day\'s seed (the same for everyone) + an empty l
   const S = Number(s.startedAt);
   const g = await D('br-ann', { action: 'checkpoint', game: 'breach', add: '', go: 1 }, S + 4000);
   assert.equal(g.seed, (await breachDay(day)).seed, 'THE GO: the day\'s seed'); assert.equal(g.ev, 's4000', 'the start = the SERVER\'s own clock');
+  // THE FABLE REVIEW — THE LAB NEVER PLAYS A REAL DAY'S CODE: the day's seed as the server MAKES + STORES it carries the daily mark, and the lab refuses it
+  assert.ok(isDailySeed(g.seed) && isDailySeed((await val(`dly/breach/${day}/b`)).seed), 'the day\'s seed is MARKED (engine.js "THE SEED SPACES")');
+  assert.deepEqual([labSeed(String(g.seed), 7).refused, labSeed(String(g.seed), 7).seed], [true, 7], '/breach-lab?seed=<the day\'s seed> is refused: its own code plays');
   assert.equal((await val(`dly/breach/${day}/p/${await pidOf('br-ann')}`)).ev, 's4000', 'recorded BEFORE the code was handed');
   const g2 = await D('br-ann', { action: 'checkpoint', game: 'breach', add: '', go: 1 }, S + 9000);
   assert.deepEqual([g2.seed, g2.ev], [g.seed, 's4000'], 'a second GO: the same run, nothing rewritten');

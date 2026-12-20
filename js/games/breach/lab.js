@@ -42,7 +42,7 @@
 //               left at the file's own indent (the checks read its lines as they always were).
 import { FRAMES as F } from './frames.js';
 import { fitOf, keyAt, underKeys } from './fit.js';
-import { CONFIG, configWith, newRun, start, tap, judgedAt, leave, back, advance, replay, scoreOf, pointsOf, litAt, lengthOf, roundsOf, playMs } from './engine.js';
+import { CONFIG, configWith, newRun, start, tap, judgedAt, leave, back, advance, replay, scoreOf, pointsOf, litAt, lengthOf, roundsOf, playMs, labSeed, isDailySeed } from './engine.js';
 import { linesFor, typing, typedAt } from './status.js';
 import { createScreen, SCREEN, fileLayout, TEST_BUTTON } from './screen.js';
 import * as tones from './tones.js';
@@ -86,7 +86,10 @@ const LOCAL = TEST ? null : DAILY ? null : (() => { try { return window.localSto
 /** this tab's storage (THE ONE RETURN's run) — guarded the same way: site data blocked = the game still plays, with no return; the daily: none (the server holds the run) */
 const SESSION = DAILY ? null : (() => { try { return window.sessionStorage; } catch { return null; } })();
 const RUN_KEY = TEST ? 'breach-test-run' : 'breach-lab-run', CFG_KEY = 'breach-lab-cfg', LOG_KEY = 'breach-lab-log', MUTE_KEY = 'breach-lab-mute', DONE_KEY = 'breach-lab-done', FILE_KEY = 'breach-lab-file';
-const q = new URLSearchParams(DAILY ? '' : location.search), KEYS_ONLY = q.has('keys'), FIXED = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
+const q = new URLSearchParams(DAILY ? '' : location.search), KEYS_ONLY = q.has('keys');
+// THE LAB NEVER PLAYS A REAL DAY'S CODE (THE FABLE REVIEW — the owner, Dec 20; engine.js "THE SEED SPACES"): `?seed=N` only inside the lab's own
+// space — a seed that is, or wraps to, a daily's is REFUSED (the page's own random code plays; `data-seed="refused"` for the checks)
+const ASKED = q.has('seed') ? labSeed(q.get('seed'), 0) : null, FIXED = ASKED && !ASKED.refused ? ASKED.seed : null;
 const offs = [];                                      // (the daily's unmount: every window / document listener taken off)
 const on = (t, ev, f, o) => { t.addEventListener(ev, f, o); offs.push(() => t.removeEventListener(ev, f, o)); };
 const DS = DAILY ? app.dataset : document.body.dataset;   // (the run's phase / layer / mode: the page's body — inside the site, the daily's own host)
@@ -133,6 +136,7 @@ const probe = el('i', 'br-inset', { 'aria-hidden': 'true' });      // THE SAFE A
 stage.append(quake, tune, again, live, probe);
 if (TEST) { const mark = el('p', 'br-mark', { 'aria-hidden': 'true' }); mark.textContent = 'PLAYTEST'; stage.append(mark); stage.classList.add('is-test'); }
 if (KEYS_ONLY) stage.classList.add('is-keys');
+if (ASKED && ASKED.refused) stage.dataset.seed = 'refused';
 if (DAILY) { tune.remove(); again.remove(); stage.classList.add('is-daily'); }      // (THE DAILY: nothing of the lab's — no TUNE, no NEW CODE)
 const screen = createScreen(canvas);
 const win = createWin(stage, { k1: (t, at, v) => tones.k1(t, at, v), onCopied: ok => { live.textContent = ok ? 'Coordinates copied.' : 'Copy them by hand.'; }, onClose: () => { if (mode === 'win') closeFile(); } });
@@ -213,13 +217,13 @@ const timeOf = DAILY
 let over = store(LOCAL, CFG_KEY) || {};
 let cfg = safeCfg(over);
 function safeCfg(o) { try { return configWith(o); } catch { over = {}; return CONFIG; } }
-let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, practice = false;
-const freshSeed = () => (DAILY ? D.seed >>> 0 : FIXED ?? (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0));
+let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, practice = false, lastGood = -1e15;
+const freshSeed = () => (DAILY ? D.seed >>> 0 : FIXED ?? labSeed(null, crypto.getRandomValues(new Uint32Array(1))[0]).seed);      // (the lab's own codes: never a daily's seed)
 function fresh() {
   clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
   cfg = safeCfg(over); mode = 'run'; saved = null; practice = false; photo = null; photoFor = ''; token++; win.hide(); frameView('none'); again.hidden = true; gcopy.hidden = true; playBtn.hidden = true;
   run = { seed: freshSeed(), over, ev: [] }; s = newRun(run.seed, cfg); lines = linesFor(run.seed, roundsOf(cfg)); logged = false; typed = null; endShownAt = 0; winAt = 0;
-  dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(SESSION, RUN_KEY); drop(LOCAL, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
+  lastGood = -1e15; dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(SESSION, RUN_KEY); drop(LOCAL, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
 }
 function push(ev, now = false) { if (practice) return; run.ev.push(ev); if (now) save(); else setTimeout(save, 0); if (DAILY && (ev.t === 'start' || ev.t === 'leave' || ev.t === 'back')) tell(ev.t); }
 /** THE DAILY's CHECKPOINTS (docs/breach.md "THE DAILY"): the whole log so far to the server at the start, each cleared layer (in the breath),
@@ -240,7 +244,7 @@ function restore() {
   const done = store(LOCAL, DONE_KEY);
   if (done && done.end) { fresh(); store(LOCAL, DONE_KEY, done); saved = done; mode = 'locked'; return true; }
   const r = store(SESSION, RUN_KEY);
-  if (!r || !Number.isInteger(r.seed) || !Array.isArray(r.ev) || !r.ev.length) return false;
+  if (!r || !Number.isInteger(r.seed) || isDailySeed(r.seed) || !Array.isArray(r.ev) || !r.ev.length) return false;      // (a kept run on a daily's seed — planted: never replayed)
   try {
     // (the run's own numbers — TUNE's kept ones stay for the NEXT code)
     cfg = (() => { try { return configWith(r.over || {}); } catch { return CONFIG; } })(); run = r; s = replay(r.seed, r.ev, cfg); lines = linesFor(r.seed, roundsOf(cfg));
@@ -285,7 +289,17 @@ function goDaily() {
     run.seed = r.seed >>> 0; run.ev = r.events.slice(); lines = linesFor(run.seed, roundsOf(cfg));
     const now = clock(), ev = run.ev;
     sfx.moment('crt-on');
-    if (ev.length === 1) { s = newRun(run.seed, cfg); set(start(s, ev[0].at), now); }
+    if (ev.length === 1) {
+      // THE LATE GO (THE FABLE REVIEW): the start is the SERVER's stamp — an answer that took longer than the boot + the line (a slow line, a GO
+      // whose first answer was lost and is asked again) used to drop the player INTO a playback already running, or straight into a tap clock
+      // that had run out: LOCKED OUT before LAYER 01 was ever seen. The phone was not showing the run: that is the engine's own LEAVE, from the
+      // start — and its RETURN now (THE FREE RETURN, as a START after a dead page): LAYER 01 plays whole from its line. Never a blind code.
+      // The same when the answer finds the page HIDDEN (a touch, then the app switched away): the run waits AWAY for the page to be seen again
+      s = newRun(run.seed, cfg);
+      const s0 = start(s, ev[0].at);
+      if (!document.hidden && advance(s0, now).phase === 'line') set(s0, now);
+      else { push({ t: 'leave', at: s0.t }, true); set(leave(s0, s0.t), now); returned(); }
+    }
     else { s = replay(run.seed, ev, cfg); if (isLive(s)) { const at = Math.max(s.t, now); push({ t: 'leave', at }, true); s = leave(s, at); } if (s.phase === 'away') returned(); else if (isOver(s)) { endShownAt = now - LOSS.lock; ended(); } }
     acked = s.round;                                  // (the start is the server's: LAYER 01's code may play)
     paint(now);
@@ -552,9 +566,15 @@ function down(e) {
   if (s.phase === 'idle' && DAILY) { goDaily(); return; }      // (THE DAILY: the code comes only with a START the SERVER recorded — the review)
   if (s.phase === 'idle') { push({ t: 'start', at }); sfx.moment('crt-on'); set(start(s, at), now); paint(now); return; }
   if (isOver(s)) { if (k >= 0) { flickAt = now; paint(now); } return; }
-  const t = Math.max(s.t, at);
+  let t = Math.max(s.t, at);
   if (k < 0 || judgedAt(s, t) < 0) { set(advance(s, t), now); return; }   // a tap in the line / the playback / the breath does nothing (THE GRACE aside)
-  const next = tap(s, k, t); push({ t: 'tap', k, at: t });
+  let next = tap(s, k, t);
+  // THE JUDGE's FLOOR ON THE PHONE (THE FABLE REVIEW — daily.js#LOG.minGapMs): the server refuses a log with two GOOD taps closer than its floor
+  // (`too_fast`) — and every checkpoint after it, so two thumbs landing 30 ms apart silently stranded the run on the server. The phone never
+  // writes such a pair: the second good tap is dated the floor after the first (≤ 40 ms — under any thumb's own jitter; a wrong key is never moved)
+  if (DAILY && D.minGap > 0 && next.end !== 'wrong' && t - lastGood < D.minGap) { t = lastGood + D.minGap; next = tap(s, k, t); }
+  if (next.end !== 'wrong') lastGood = t;
+  push({ t: 'tap', k, at: t });
   playLit = -1;                                       // (a held tap takes the light over from the playback's last key)
   if (next.end === 'wrong') { wrongKey(k); set(next, now); paint(now); return; }
   light(k, true); tones.play(k); by.set(e.pointerId, { k, at: performance.now() });
@@ -592,6 +612,7 @@ function gone() {
 }
 function returned() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || s.phase !== 'away') return;
+  if (document.hidden) return;                         // (THE FABLE REVIEW: never back while the page is HIDDEN — a background tab, the signal back or a GO answered while the app is away: the round would replay UNSEEN and its tap clock run out; the page coming back calls this again)
   if (DAILY && lostAt) return;                         // (SIGNAL LOST: back only once the server hears again — retrySignal)
   const at = Math.max(s.t, clock()); push({ t: 'back', at }, true); playLit = -1; set(back(s, at), at);
 }
