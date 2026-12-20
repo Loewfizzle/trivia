@@ -1,6 +1,7 @@
 // THE PASSWORD — THE SCREEN (PW1 + PW2 — docs/password.md). Renders purely from the RUN the server hands back (judge.start → the record so
-// far; every guess's answer folded in with logic.js#applyGuess): the sign, THE DRAWN DOORS (doors.js), the 6 × 5 grid, the kit's letter
-// keyboard (ENTER, the drawn delete key, the keys' marks). Letters typed but not sent live only here — a tear-down (an app switch, the room
+// far; every guess's answer folded in with logic.js#applyGuess): THE LOOK REDO (the owner, Dec 19 — docs/password.md): Grok's painted scene
+// fills the screen (scene.js) and the game draws only the live pieces into it — the glass tiles in the painted 6 × 5 slots, THE DOOR TAG
+// (tag.js), THE BRASS KEYPAD on the painted plate (keypad.js); where each sits = THE FIT (fit.js — from a ResizeObserver). Letters typed but not sent live only here — a tear-down (an app switch, the room
 // starting a game) clears them and a re-mount resumes from the server's record on the same door / next guess (nothing lost, nothing counted).
 // PW2: THE DOOR REVEAL between the doors (the row glows, the drawn door swings open, warm light floods the screen, the board clears, THE BACK
 // ROOM's empty board slides in — skippable by a tap; the state is already advanced, so a suspend mid-reveal resumes on the right board),
@@ -15,7 +16,9 @@ import { createKeypad } from './keypad.js';
 import { createScene } from './scene.js';
 import { createLetters } from './letters.js';
 import { createApiJudge } from './judge.js';
-import { createDoors } from './doors.js';
+import { createTag } from './tag.js';
+import { fitOf, tagOf, PLATE_L, PLATE_TOP, TAG_W } from './fit.js';
+import { PICS, PLATE, PX_PT } from './art.js';
 import { pwSfx, pwSfxBytes } from './sfx.js';
 import { createRun, applyGuess, canGuess, keyStates, scoreOf, doorOf, headline, failLine, fmtTime, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
@@ -24,7 +27,7 @@ import { pwEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's re
 export const FLIP_STEP_MS = 250;      // the tiles flip one by one, this far apart (the owner: ~0.25 s)
 export const FLIP_MS = 500;
 // PW2 — THE DOOR REVEAL's beats (from the last tile's landing): the row's glow → the swing + the flood → the board clears → the next board in
-export const REVEAL = Object.freeze({ glow: 320, swing: 950, clear: 380, slide: 420, floodHold: 520, short: 0.7 });
+export const REVEAL = Object.freeze({ glow: 320, swing: 950, clear: 380, slide: 420, floodHold: 520, out: 450, short: 0.7 });
 export const HELD_MS = 1100;          // a held door: the thud, the door dims, then the end screen
 export const LEAVE_MS = 400;          // the board + keyboard animate out before the end screen comes in
 
@@ -32,35 +35,45 @@ export function createView() {
   let root = null, st = null, judge = null, gone = false;
   let run = null, typed = '', busy = false, startedAt = 0, doneScore = null, finished = null, revealing = false, ending = false;
   let day = null, offset = 0;   // (DFIX1: the run's OWN day — from its start; the server clock's offset for the countdown)
-  let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null;
+  let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null, ro = null, fit = null, pic = 'front-night';
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
   const onKeyDown = e => { if (!kb || busy || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
   const onTap = () => { if (skipReveal) skipReveal(); };
 
-  // LOOK PASS 1 (the owner, Dec 19 — docs/password.md "THE NEW LOOK"): the screen is ONE OBJECT on a RENDERED door — the scene (scene.js) →
-  // the brass name plate → the door row (two indicator lamps + the peephole / the vault wheel) → THE PANEL (brass-framed backlit glass tiles,
-  // each in its brass bezel: the letters + the marks are the page's, live) → THE BRASS KEYPAD (keypad.js). The look is the console's.
+  // THE LOOK REDO (the owner, Dec 19 — docs/password.md "THE LOOK REDO"): the screen = the owner's approved still. The painted scene (scene.js)
+  // under TWO GROUPS placed by THE FIT (fit.js): the TOP GROUP (the tiles in the painted panel's slots; the end screen's result in the panel)
+  // anchored up, the BOTTOM GROUP (THE BRASS KEYPAD on the painted plate; the end screen's buttons on it) anchored down; THE DOOR TAG between.
+  // The tiles' places are the picture's own (art.js#PICS — each painting's slots differ a little): moved when the picture on screen changes.
   function build() {
-    scene = createScene();
-    letters = createLetters();   // (each glass face's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout)
-    els.sign = h('h1.pw-sign', { 'aria-label': 'THE PASSWORD' }, h('span.pw-sign-t', 'THE PASSWORD'));
-    const centre = h('div.pw-centre', { 'aria-hidden': 'true' }, h('i.pw-peep'), h('i.pw-wheel'));
-    doors = createDoors(DOOR_NAMES, { centre });
-    // a tile = its brass bezel (the tile's own ::before — a rendered ring, nine-sliced) + the GLASS FACE that flips (the letter + the mark on it)
-    els.grid = h('div.pw-grid', { role: 'grid', 'aria-label': 'your guesses' }, Array.from({ length: GUESSES }, () => h('div.pw-row', { role: 'row' }, Array.from({ length: WORD_LEN }, () => h('div.pw-tile', { role: 'gridcell' }, h('span.pw-face', letters.canvas()))))));
-    els.board = h('div.pw-board', h('div.pw-panel', els.grid));
+    scene = createScene({ onShown: name => { pic = name; place(); } });
+    letters = createLetters();   // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout)
+    els.sign = h('h1.pw-sign', 'THE PASSWORD');   // (the painted name plate says it; this one is for a screen reader)
+    doors = createTag(DOOR_NAMES);
     els.note = h('div.pw-note', { role: 'status', 'aria-live': 'assertive' });
+    els.tagbox = h('div.pw-tagbox', doors.el, els.note);
+    // a tile = its GLASS FACE (flips; the letter painted on it, the mark is its class) — placed in its painted slot (place())
+    els.grid = h('div.pw-grid', { role: 'grid', 'aria-label': 'your guesses' }, Array.from({ length: GUESSES }, () => h('div.pw-row', { role: 'row' }, Array.from({ length: WORD_LEN }, () => h('div.pw-tile', { role: 'gridcell' }, h('span.pw-face', letters.canvas()))))));
+    els.board = h('div.pw-board', els.grid);
     kb = createKeypad({ go: 'ENTER', maxLen: WORD_LEN, onChange: v => { typed = v; paintTyped(); kb.el.classList.toggle('is-ready', v.length === WORD_LEN); }, onGo: () => submit(), onKey: (k, changed) => { if (changed) pwSfx(k === '⌫' ? 'back' : 'tap'); } });
     els.kb = h('div.pw-kb', kb.el);
+    els.top = h('div.pw-grp.pw-grp-top', els.board);
+    els.bot = h('div.pw-grp.pw-grp-bot', els.kb);
     els.flood = h('div.pw-flood', { 'aria-hidden': 'true' });
-    els.end = h('div.pw-endscr', { role: 'dialog', 'aria-label': 'the result', hidden: true });
-    els.play = h('div.pw-play', els.board, els.note, els.kb);
+    // THE END SCREEN: the result in the panel (its dark backing), SHARE + the countdown + BACK on the plate
+    els.endPanel = h('div.pw-end-panel');
+    els.endPlate = h('div.pw-end-plate');
+    els.end = h('div.pw-endscr', { role: 'dialog', 'aria-label': 'the result', hidden: true }, h('div.pw-grp.pw-grp-top', els.endPanel), h('div.pw-grp.pw-grp-bot', els.endPlate));
+    els.play = h('div.pw-play', els.top, els.bot);
+    els.safe = h('i.pw-safe', { 'aria-hidden': 'true' });
     root.classList.add('pw-screen');
-    root.append(scene.el, h('header.pw-head', els.sign), doors.el, els.play, els.end, els.flood);
+    root.append(scene.el, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood);
     root.addEventListener('pointerdown', onTap);
     letters.watch(els.grid.firstChild.firstChild);
+    // THE FIT: the screen's size (a ResizeObserver — never a layout read in play) → the composition's place → every piece
+    ro = new ResizeObserver(([e]) => layout(e.contentRect.width, e.contentRect.height));
+    ro.observe(root);
     // the console's look (body[data-look]) → the scene's picture (a crossfade once decoded); the other look + THE BACK ROOM fetched early
     const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
     scene.set({ look: lookNow() });
@@ -68,6 +81,41 @@ export function createView() {
     lookMo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
     later(() => { if (!scene) return; scene.preload('back', lookNow()); scene.preload('front', lookNow() === 'day' ? 'night' : 'day'); }, 1500);
   }
+  /** THE FIT (a resize only): the composition's scale + the two groups' places; the insets from a padded probe (the home-screen app's bars) */
+  function layout(W, H) {
+    if (!root || !W || !H) return;
+    const cs = getComputedStyle(els.safe);
+    fit = fitOf({ W, H, safeT: parseFloat(cs.paddingTop) || 0, safeB: parseFloat(cs.paddingBottom) || 0 });
+    const s = fit.s, k = s / PX_PT;
+    root.style.setProperty('--u', String(s));
+    for (const g of root.querySelectorAll('.pw-grp-top')) g.style.transform = `translate3d(${fit.ox}px, ${fit.topOff}px, 0)`;
+    for (const g of root.querySelectorAll('.pw-grp-bot')) g.style.transform = `translate3d(${fit.ox}px, ${fit.botOff}px, 0)`;
+    const plate = { left: `${PLATE_L * s}px`, top: `${PLATE_TOP * s}px`, width: `${PLATE.w * k}px`, height: `${PLATE.h * k}px` };
+    Object.assign(els.kb.style, plate); Object.assign(els.endPlate.style, plate);
+    scene.layout(fit);
+    place();
+  }
+  /** the picture on screen → the tiles in ITS painted slots, the end screen's result in its panel, THE DOOR TAG in its door */
+  function place() {
+    if (!fit || !els.grid) return;
+    const p = PICS[pic] || PICS['front-night'], k = fit.s / PX_PT, x0 = p.cols[0];
+    const w = (p.cols[4] + p.w - x0) * k;
+    rows().forEach((row, r) => {
+      Object.assign(row.style, { left: `${x0 * k}px`, top: `${p.rows[r] * k}px`, width: `${w}px`, height: `${p.h * k}px` });
+      tiles(r).forEach((t, c) => Object.assign(t.style, { left: `${(p.cols[c] - x0) * k}px`, width: `${p.w * k}px`, height: `${p.h * k}px` }));
+    });
+    const pad = 4 * fit.s;
+    Object.assign(els.endPanel.style, { left: `${x0 * k - pad}px`, top: `${p.rows[0] * k - pad}px`, width: `${w + 2 * pad}px`, height: `${(p.rows[5] + p.h - p.rows[0]) * k + 2 * pad}px` });
+    placeTag();
+  }
+  /** THE DOOR TAG: its size (the still's, the text never under 13 pt) for the door it names + its place in the painted door */
+  function placeTag() {
+    if (!fit || !doors) return;
+    const tw = TAG_W[doors.door() ? 'back' : 'front'] * fit.tagK, T = tagOf(fit, pic);
+    Object.assign(els.tagbox.style, { transform: `translate3d(${fit.ox + ((430 * fit.s) - tw) / 2}px, ${T.y}px, 0)`, width: `${tw}px`, height: `${fit.tagH}px` });
+    doors.layout({ w: tw, h: fit.tagH, font: fit.tagFont });
+  }
+  const setDoors = r => { const was = doors.door(); doors.set(r); if (doors.door() !== was) placeTag(); };
   /** the stage the scene shows: THE BACK ROOM once THE FRONT DOOR is open */
   const stageOf = r => (r && r.doors[0] && r.doors[0].state === 'solved' ? 'back' : 'front');
   const setStage = st => { root.dataset.stage = st; if (scene) scene.set({ stage: st }); };
@@ -82,7 +130,7 @@ export function createView() {
     if (!run) return;
     const d = doorOf(run) || run.doors[DOORS - 1];
     const di = run.doors.indexOf(d);
-    doors.set(run);
+    setDoors(run);
     setStage(stageOf(run));
     els.grid.dataset.door = String(di);
     rows().forEach((row, r) => {
@@ -199,15 +247,17 @@ export function createView() {
         res();
       };
       skipReveal = finish;
-      later(() => { if (done) return; doors.set(run); root.classList.add('is-flood'); pwSfx('open'); if (next) setStage('back'); }, REVEAL.glow * k);   // the lamp + the light (THE BACK ROOM's picture comes in under the flood)
-      later(() => { if (done) return; root.classList.remove('is-flood'); }, (REVEAL.glow + REVEAL.floodHold) * k);
-      later(() => { if (done) return; els.grid.classList.add('is-out'); }, (REVEAL.glow + REVEAL.swing) * k);           // the board clears
+      // (THE LOOK REDO: the beats + the total of LOOK PASS 1 — the board now clears UNDER the flood, before THE BACK ROOM's painting comes in:
+      //  the two paintings' slots differ, so the front door's tiles never stand over the back room's slots)
+      later(() => { if (done) return; setDoors(run); root.classList.add('is-flood'); pwSfx('open'); }, REVEAL.glow * k);   // the tag + the light
+      later(() => { if (done) return; els.grid.classList.add('is-out'); }, (REVEAL.glow + REVEAL.out) * k);             // the board clears under the flood
+      later(() => { if (done) return; root.classList.remove('is-flood'); if (next) setStage('back'); }, (REVEAL.glow + REVEAL.floodHold) * k);   // THE BACK ROOM's painting (a crossfade) as the light fades
       later(finish, (REVEAL.glow + REVEAL.swing + REVEAL.clear) * k);
     });
   }
   /** a HELD door: no swing — the door dims red (a low thud — sfx), then the end screen */
   function held() {
-    doors.set(run);
+    setDoors(run);
     render();
     pwSfx('fail');
     return wait(reducedMotion() ? 300 : HELD_MS);
@@ -220,17 +270,17 @@ export function createView() {
     ending = true;
     kb.lock(true);
     const { el: result, title, crack } = pwEndResult(run);
-    clear(els.end);
+    clear(els.endPanel); clear(els.endPlate);
     els.end.classList.toggle('is-crack', crack);
     els.end.classList.toggle('is-fail', !crack);
     // (the owner's ADD-ON: no status text on the end screen — the record's state lives in the hook + a quiet NO SIGNAL line only when it failed)
     const acts = endActions('pw', { onShare: () => share(), onBack: st && st.onBack });   // (DM1 — THE DAILY KIT: SHARE + the countdown + the record line)
     sharer().warm();   // (PFIX-3 — S11: the card is built NOW, as the end screen shows — the tap only sends it)
     const rec = acts.rec, next = acts.next;
-    els.end.append(result, acts.el);
-    // the board + the keys leave, the end screen comes in
+    els.endPanel.append(result); els.endPlate.append(acts.el);
+    // the board + the keys leave, the end screen comes in (the result in the panel, the buttons on the plate)
     els.play.classList.add('is-out');
-    doors.set(run);
+    setDoors(run);
     await wait(reducedMotion() ? 0 : LEAVE_MS);
     if (gone) return;
     els.play.hidden = true;
@@ -313,7 +363,7 @@ export function createView() {
         run: () => run, typed: () => typed, busy: () => busy, finished: () => finished,
         type: w => { for (const ch of String(w).toUpperCase()) kb.key({ key: ch, preventDefault() {} }); },
         enter: () => submit(), back: () => kb.key({ key: 'Backspace', preventDefault() {} }),
-        state: () => ({ door: run && run.door, done: !!(run && run.done), guesses: run ? run.doors.map(d => d.guesses.length) : [], typed, busy, reveal: revealing, handoff: revealing, end: !els.end.hidden && els.end.classList.contains('is-in'), ending, doors: doors ? [doors.state(0), doors.state(1)] : [] }),
+        state: () => ({ door: run && run.door, done: !!(run && run.done), guesses: run ? run.doors.map(d => d.guesses.length) : [], typed, busy, reveal: revealing, handoff: revealing, end: !els.end.hidden && els.end.classList.contains('is-in'), ending, doors: doors ? [doors.state(0), doors.state(1)] : [], tag: doors ? doors.text() : '', pic, fit: fit && { s: fit.s, ox: fit.ox, topOff: fit.topOff, botOff: fit.botOff, give: fit.give } }),
         skip: () => { if (skipReveal) skipReveal(); },
         resync, share,
       };
@@ -326,14 +376,15 @@ export function createView() {
       clearInterval(clockT);
       window.removeEventListener('keydown', onKeyDown);
       typed = '';   // (letters typed but not sent are gone with the screen)
+      if (ro) ro.disconnect();
       if (kb) kb.destroy();
       if (doors) doors.destroy();
       if (lookMo) lookMo.disconnect();
       if (scene) scene.destroy();
       if (letters) letters.destroy();
-      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood'); delete root.dataset.stage; }
+      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood'); delete root.dataset.stage; root.style.removeProperty('--u'); }
       delete window.__password;
-      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; revealing = false; ending = false; skipReveal = null;
+      root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null;
     },
   };
   return api;

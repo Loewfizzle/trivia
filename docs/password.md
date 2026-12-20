@@ -14,11 +14,11 @@ the FASTER RUN by the server's own stamps, then the earlier finish, then the pid
 | `js/games/password/daily.js` | THE DAILY PLUG-IN: `daily = { on: false, create, resumeKey, result, replay, problems }` — a day set carries NO words (`{ v: 1, day }`) |
 | `js/games/password/index.js` | THE CARTRIDGE (the contract's every REQUIRED piece; a room match never starts — `playable: false`); PW2: `musicFor` — the station follows the look (DAY = `mood:day`, NIGHT = `mood:evening`) |
 | `js/games/password/judge.js` | THE JUDGE on the phone: start / guess / finish through `/api/daily` (js/profile/api.js — no socket), `canType` = the pre-check against the public data/words/valid-5.json |
-| `js/games/password/view.js` + `css/password.css` | THE SCREEN (below; LOOK PASS 1 — "THE NEW LOOK"): the scene, the name plate, the door row, THE PANEL of glass tiles, THE BRASS KEYPAD, the flips / shake, THE DOOR REVEAL, THE END SCREEN; `window.__password` = the test hook |
-| `js/games/password/doors.js` | THE DOOR ROW (PW2's drawn doors; LOOK PASS 1: two dark-glass INDICATORS in brass bezels — a round lamp + the name + one line — round the centre piece: the peephole / the vault wheel), four states |
-| `js/games/password/scene.js` · `art.js` (GENERATED) · `assets/password/` | LOOK PASS 1 — THE SCENE: the rendered backdrop (stage × look, + the WIDE pictures for a desktop), decoded before shown · the pictures' manifest (`scripts/password-render/pw_pack.py`) · the pictures |
-| `js/games/password/keypad.js` · `letters.js` | LOOK PASS 1 — THE BRASS KEYPAD (THE PASSWORD's own; the kit keyboard's API + hooks) · THE LETTERS ON THE GLASS (each tile's letter painted on its own 3x canvas — no layout in play) |
-| `scripts/password-render/` | LOOK PASS 1 — THE RENDER RIG (Blender, offline — "THE RENDER RIG" below) |
+| `js/games/password/view.js` + `css/password.css` | THE SCREEN (below; THE LOOK REDO — "THE LOOK REDO"): the painted scene, the tiles in its slots, THE DOOR TAG, THE BRASS KEYPAD on the painted plate, the flips / shake, THE DOOR REVEAL, THE END SCREEN (in the panel + on the plate); THE FIT applied from a ResizeObserver; `window.__password` (the test hook: + `tag`, `pic`, `fit`) |
+| `js/games/password/tag.js` · `fit.js` | THE LOOK REDO — THE DOOR TAG (one engraved-style tag: the door in play + its line, painted on a canvas) · THE FIT (PURE: the screen's size → the composition's place; the tag, the seam, the sizes) |
+| `js/games/password/scene.js` · `art.js` (GENERATED) · `assets/password/` | THE LOOK REDO — THE SCENE: Grok's four paintings (stage × look; the top + bottom layers + the blur), decoded before shown, THE QUALITY STEP · the pictures' manifest + THE MEASUREMENTS (`scripts/password-pack/pack.py`) · 12 WebPs |
+| `js/games/password/keypad.js` · `letters.js` | THE BRASS KEYPAD on the painted plate (THE PASSWORD's own; the kit keyboard's API + hooks; `keyBoxes()` = every key's face + tap cell) · THE LETTERS ON THE GLASS (each tile's letter painted on its own 3x canvas — no layout in play) |
+| `scripts/password-pack/pack.py` | THE LOOK REDO — THE PACK (offline): Grok's PNGs → the WebPs + `art.js`; `overlay <dir>` = the measurement check |
 | `js/games/password/sfx.js` + `audio/sfx/password/` + `scripts/build-pw-sfx.py` | THE SOUNDS (PW2): 11 files, mono 96 kbps (83 KB), on the console's SFX bus; the import from the dailies chat's Grok set |
 | `js/games/password/share.js` | THE SHARE CARD (PW2): a 1080 × 1350 canvas in the look on screen + the one line, through the share sheet; the fallbacks |
 | `js/fx/pw-cards.js` + `pw-specs.js` · `assets/vault/pw/` · `scripts/build-pw-cards.mjs` · `art/pw-cards/src/` | THE CARD's motion + its data · the art (1280 × 720 webp) · the build · Grok's master (a copy) |
@@ -46,7 +46,7 @@ memory + per device while the run is in flight) and sends it on EVERY guess / fi
 across the turn asks `start` for that day and gets the old run back; once it is scored the next start opens today's (one try still holds: a start
 never opens yesterday afresh, a scored run never reopens). A run that crossed the turn ends with "TODAY'S PASSWORD IS OPEN" where the countdown sits.
 
-**The screen (PW2 — LOOK PASS 1 replaced its look: "THE NEW LOOK" below; the doors, the marks + the motion read the same):** the sign THE PASSWORD (a static text glow) · **THE DRAWN DOORS** (`doors.js` — NO PILLS, the owner's standing rule for the dailies:
+**The screen (PW2 — THE LOOK REDO replaced its look: "THE LOOK REDO" below; the doors, the marks + the motion read the same):** the sign THE PASSWORD (a static text glow) · **THE DRAWN DOORS** (`doors.js` — NO PILLS, the owner's standing rule for the dailies:
 two 34 × 44 inline-SVG neon doors joined by a short line, the name in small neon type beside each + one line under it — opened "4 GUESSES",
 current "4 OF 6 LEFT", the door that stopped you "LOCKED OUT", a door never reached has no label (the line 11 px — DFIX1, was 9.5; one line at 390 / 402 / 430, both looks); `locked` = a dim outline · `on` = lit pink, a
 gentle 2.6 s pulse on opacity · `open` = the leaf swung ajar toward you (its own HTML layer: Safari ignores 3D on SVG children), warm light in the
@@ -75,7 +75,7 @@ the block is centred). No status text: the finish's state lives in the hook (`fi
 SIGNAL. DFIX1: `end()` → `record()`, like COAST CLEAR's — a lost signal (status 0 / 5xx) is retried 4× backed off (0.8 · 1.6 · 2.4 s), a retry is free (the
 server keeps the first finish); nothing on screen while it waits, the quiet NOT RECORDED line only once every try failed.
 
-**THE TWO LOOKS (PW2 — Group 4; the PICTURE replaced by LOOK PASS 1 — "THE NEW LOOK": the live switch, the crossfade + the music below still hold, the sky + the frosted tiles are gone):** every colour is a `--pw-*` token on `.pw-screen` (NIGHT = neon); **`body[data-look="day"]` RETOKENS it** — "C1 clear
+**THE TWO LOOKS (PW2 — Group 4; the PICTURE replaced by THE LOOK REDO — "THE LOOK REDO": the live switch, the crossfade + the music below still hold, the sky + the frosted tiles are gone):** every colour is a `--pw-*` token on `.pw-screen` (NIGHT = neon); **`body[data-look="day"]` RETOKENS it** — "C1 clear
 morning sky": a pale blue sky (light blue at the top → near white at the foot), a soft sun top-left, a few soft white clouds (static radial blurs),
 frosted-glass tiles + keys (white, translucent, soft blue shadows), dark navy letters, a blue accent (#2f86ff) for the sign's dot, the current door
 and ENTER; hits mint / close gold from the shared `--good` / `--close` (the colour-blind swap rides them), misses soft grey; the sign "the password."
@@ -136,93 +136,75 @@ shared (or copied) and the image is saved. No emoji anywhere.
   players × both dailies × 30 days ≈ 200 k invocations a month (Vercel Hobby: 1 M) and ≈ 200 MB of database traffic (Spark: 10 GB); `dly/` is never pruned
   and there is no per-player call budget yet — both THE DAILY MODULE's (FABLE REVIEW #1, 14).
 
-## THE NEW LOOK — LOOK PASS 1 (the owner, Dec 19 2026 — docs/games/plan.md "THE PASSWORD — THE NEW LOOK"; the pass: docs/games/passes/password-look-1.md)
-**A REAL RENDERED SPEAKEASY.** The screen is ONE OBJECT on a rendered door: **the scene** (`scene.js`) → **the brass name plate** (THE PASSWORD
-engraved) → **the door row** (two dark-glass indicators in brass bezels — a round LAMP + the door's name + its line — round the centre piece:
-THE FRONT DOOR's brass PEEPHOLE / THE BACK ROOM's VAULT WHEEL) → **THE PANEL** (a brass frame of backlit glass tiles, 6 × 5, each in its own
-brass bezel) → **THE BRASS KEYPAD** (`keypad.js`). The target = Grok's concept art (`Downloads\grok\password\pw-*.png`) + the owner's keypad
-mock-ups (`keypad-mock-night.png` / `-day.png`) — the direction, never the pixels (their letters + brass are painted; ours are real).
-- **THE SCENE** (rendered — "THE RENDER RIG" below): THE FRONT DOOR = a plank door with riveted steel stiles in a brick alley — by NIGHT dark
-  stained wood under magenta + cyan neon off to the sides (its light streaking the wet brick; a bare warm bulb above), by DAY the same door painted an old teal on a sunny
-  side street (the sun through a fire escape striping the BRICK only — a stripe across the door would have to cross the brass, which are pictures
-  of their own). THE BACK ROOM = the round vault door (CommonSpence's model, CC BY) in a red velvet wall — by NIGHT neon at its edges (cyan from the
-  top left, magenta from the top right), by DAY warm light from a high window. **Speakeasy, not medieval:** both downloaded plank doors are castle
-  doors (arched, strap hinges) — NOT used; the front door is built in the rig from the CC0 scans.
-  **THE FIT:** each stage × look is ONE picture, 430 × 960 pt at 3x (1290 × 2880) — its top on the screen's top, its middle on the screen's
-  middle: a narrower phone loses its sides, a taller screen scales it up (`--k` from a ResizeObserver). **A desktop / an iPad: THE WIDE PICTURE**
-  (the same camera through a 1600 × 960 pt window at 1.5 px a pt — the alley with its two signs: a pink neon ARROW pointing at the door and a
-  cyan neon KEYHOLE, no words; the back room's velvet + dark wood pilasters) at the SAME scale behind the phone's picture, whose sides fade into
-  it — they line up exactly. **NEVER REVEAL UNBAKED:** a layer turns on only once its picture has DECODED; until then the screen's base shows, and
-  the layer on stays on until its successor is ready (a look switch, THE DOOR REVEAL's stage change = a crossfade). THE BACK ROOM + the other look
-  are fetched 1.5 s after the mount.
-- **THE BRASS** (rendered, both looks): the name plate (Georgia Bold engraved into Metal048B's brushed brass — the font only draws the mask;
-  the letters reach the site as a picture), the peephole, the vault wheel (the MODEL'S OWN wheel, re-made in brass — its top bolt block + rod
-  are taken off the backdrop so the wheel sits on plain steel), the panel frame, a tile's bezel ring, the keypad plate, a key's bezel ring.
-  Each is rendered IN THE SCENE at its place on a 390 × 844 phone, through the backdrop's own camera, its cast shadow caught by a flat catcher
-  at the door's face (the alpha) — so its light IS the scene's. The four that stretch are NINE-SLICED (`border-image`: a 40-pt corner holds
-  the rivets, the moulding stretches; the numbers = `art.js#PARTS`, held by the unit test); the other three are fixed pictures.
-- **THE GLASS + THE LETTERS** (the page's — they change every guess): a tile = its brass bezel (the tile's `::before`, in the 6-pt gap) + the
-  GLASS FACE that flips. Unlit = smoked dark glass with a sheen; typed = a faint warm backlight; **RIGHT = backlit GREEN glass** (brightest in its
-  middle) + the bright bar along its foot; **WRONG SPOT = backlit GOLD glass** + the dot in its top-right corner; **RULED OUT = darker glass**, the
-  letter dim (5 : 1 — still readable). **THE SAME MARKS BY DAY AND NIGHT** (the owner): only the scene + the brass pictures change with the look.
-  The colours are `--good` / `--close` (the colour-blind swap — blue / orange — rides them); a lit glass throws a soft glow on its brass + its
-  neighbours (a static gradient, opacity only — "the glow at a lower resolution": resolution-free). **THE LETTERS ARE PAINTED** on a canvas per
-  glass face at the phone's full density (`letters.js` — Georgia / Noto Serif, the phone's own: no font file), so typing + flipping never touch the
-  layout; a letter's pop + a row's shake restart by switching between two names of one animation (never a layout read).
-- **THE BRASS KEYPAD** (THE PASSWORD only — `kit/keyboard.js` stays as it is for every other game): the plate (riveted corners), each key a dark
-  glass button in its brass bezel with a serif letter; the keys carry the tiles' marks (green + the bar · gold + the dot · darker glass + a dim
-  letter); **ENTER + DEL** the wide keys (15 %) at the two ends of the bottom row (DEL reads "DEL" — the owner's mock-up; no ⌫ glyph). **KEY SIZE
-  = TODAY'S**: a key's tap area is its whole cell, 10 % of the row × 54 pt — 37.2 pt wide at 390 (today's kit keys sit in the screen's 16-pt
-  gutters: 35.8), and the keypad's column is the kit's 520 pt on a wide screen. ENTER's glass lights warm amber once the five letters are in (`.is-ready` — never a gold button); ENTER + DEL read in 10.5-pt serif.
-- **THE DOOR ROW's lamps:** locked = dark glass, the name alone (centred) · on = lit pink, breathing (opacity) + "n OF 6 LEFT" (the line painted in 12-pt mono, the name 11 pt) · open = lit GREEN + "n GUESSES" · held =
-  lit RED + "LOCKED OUT". THE DOOR REVEAL: the won row burns, the warm flood, the lamp goes green and THE BACK ROOM's picture crossfades in
-  under the flood; the peephole gives way to the vault wheel. **LOOK PASS 2** opens the real door + the vault (and its sounds).
-- **THE END SCREEN** sits inside the panel's brass frame (its dark backing) under the door row — the same block as before, readable in both looks; a gold mini cell is now FILLED (like the game's lit gold glass, its dot dark — the share card keeps its own drawing).
-- **60 fps, MEASURED** (`tests/integration/password-look.mjs` PERF: 390 × 844 @3x, the CPU slowed 4 ×, a Chrome trace over three guesses of
-  real touches): p95 16.8 ms, **Layout 0, image decodes 0**. What it took (the rules a later pass keeps): the tile letters + THE DOOR ROW's line
-  are PAINTED on canvases (a text node changing = a layout); everything that moves wears a permanent transform (none → a transform lays the box
-  out again); a glass's box-shadow / text-shadow is the SAME in every state (a shadow changing with the mark changes the visual overflow = a
-  layout); the marks' bar + dot are always laid out with a z-index, shown by opacity; the brass that stretches sits on its OWN static layer
-  (`::before` + `will-change` — drawn once: before, every typed letter re-rastered the panel + the keypad and decoded their pictures again,
-  ~900 decodes in three guesses); the scene is its own layer.
-- **THE SIZES:** the tile 58 pt on a 390 × 844 phone; a shorter screen shrinks it to 40 (Safari with its bars: 390 × 650 · 375 × 667 — the
-  keys never shrink), a taller one grows it to 64 (402 × 874 · 430 × 932); never wider than the column holds. NO background ambience sound
-  (the owner's call).
+## THE LOOK REDO (the owner, Dec 19 2026 — docs/games/plan.md "THE PASSWORD — THE LOOK REDO"; the pass: docs/games/passes/password-look-redo.md)
+**THE SCREEN = THE OWNER'S APPROVED STILL.** LOOK PASS 1's rendered (Blender) look was REJECTED — it buried the scene under full-width UI —
+and is gone from the site (its renders, its rig, its vault credit; the code at 835f7c42). The target + the pass / fail test are Ben's four
+approved stills (`Downloads\grok\password\redo\approved\still-{front,back}-{night,day}.png`, 1290 × 2796 = a 430 × 932 pt phone at 3x):
+**Grok's PAINTED scene fills the whole screen** (THE FRONT DOOR in its alley / THE BACK ROOM's vault × NIGHT / DAY — the same pictures with
+nothing drawn on them: `Downloads\grok\password\redo\{front,back}-{night,day}.png`, Grok's own art) and **the game draws ONLY the live pieces
+into it**, where the still has them:
+- **THE TILES in the painted 6 × 5 slots** — measured on EACH painting (they differ a little: `art.js#PICS` — each tile's left / top + a lit
+  tile's size, in the picture's own px). RIGHT = lit green `#2ebe62` (a `#259b50` rim) · WRONG SPOT = lit gold `#e8a828` (a `#be8920` rim) —
+  each with a soft glow round it and a WHITE letter · RULED OUT = flat dark glass `#141416`, the letter dim `#96918a` · typing = a CREAM letter
+  (`#f4e8cd`) on the painted slot itself. The letters are a bold serif sized by their CAP HEIGHT to the stills' (0.485 of the tile; `letters.js`),
+  PAINTED on each tile's own 3x canvas (no layout in play). The flip, the pop, the shake, the won row's bounce = as before.
+- **THE DOOR TAG** (`tag.js` — replaces LOOK PASS 1's two-lamp door row): ONE small engraved-style tag in the painted door under the panel —
+  "THE FRONT DOOR · 4 OF 6 LEFT" (a near-black plate `#0e0c0a`, a 1-pt brass edge `#b58c48`, a cream serif in capitals, 14.1 pt at 430 (the still's line width — Georgia is wider than its serif), never
+  under 13 pt; its numbers in a lining serif). It names the door in play + its line ("n OF 6 LEFT" · "n GUESSES" once opened · "LOCKED OUT");
+  painted on a canvas; `data-d0` / `data-d1` = each door's state + line (the tests). A refused word's note (NOT IN THE LIST …) shows ON the tag.
+- **THE BRASS KEYPAD drawn ON the painted plate** (`keypad.js` — the kit keyboard's API + hooks, unchanged): every key where the stills have it
+  (`art.js#KEYS`, the plate's own px): dark glass `#2a2622` in a thin brass edge `#a77f40`, a cream serif; ENTER + DEL wide at the ends of the
+  bottom row; ruled out = clearly darker `#0e0d0c` with a dim letter (`#807a72` — 4.6 : 1); green / gold lit keys with a faint glow. A key's TAP
+  AREA = its whole cell (the face + half the gap round it).
+- **The corners:** a daily run's own ‹ BACK (top-left — on the music button's disc over the painting: smoked by night, light glass by day) +
+  the music (top-right) — `js/screens/daily.js#openRun` + css/daily.css.
+- **COLOUR-BLIND (the stills show no marks):** by default the still. The SETTINGS → Colour-blind colours switch (`body[data-cb]`) swaps the lit
+  colours for `--good` / `--close` (blue / orange) AND shows the marks — the bar along a right tile's / key's foot, the dot in a wrong-spot
+  one's corner (never colour alone there). **White letters on the lit glass are the stills' (2.4 : 1 on the green, 2.1 : 1 on the gold — under
+  the house's 4.5 : 1): OPEN FOR BEN.**
 
-## THE RENDER RIG (`scripts/password-render/` — Python run by BLENDER, headless, OFFLINE; never on the site)
-BREACH's rig (docs/breach.md "THE RENDER RIG"): **Blender 5.3.1** (`C:\Users\benja\tools\`), Cycles on the Radeon 780M (HIP), AgX Medium High
-Contrast, OpenImageDenoise, ONE seed. RAW ART OFF GIT: `NS_ART_SRC\password` (`Downloads\NEON\art-src\password`) holds the scans (`tex/` —
-copied + unzipped from `Downloads\grok\password\assets\textures`), the models (`models/`), the engraving mask (`maps/`) and the renders (`out/`);
-OpenCV for the pack comes from BREACH's `pydeps-sys`. Only `assets/password/*.webp` + the generated `js/games/password/art.js` are committed.
+**THE FIT** (`fit.js` — PURE, unit-tested at every size): the composition = the still, 430 × 932 pt (a picture px / 3). At 430 × 932 + 390 × 844
+the screen IS the still, scaled. A SHORTER visible area (Safari with its bars: 375 × 548 · 390 × 664 · 430 × 746): the TOP GROUP (the scene +
+the panel) anchored up, the BOTTOM GROUP (the plate + the keypad) anchored down; what gives, in order: (1) the painted door between them (down
+to the tag + 3 px each side), (2) the door under the plate (down to the home bar + 2), (3) the calm top over the name plate (down to the status
+bar + 2); then (4) the whole composition scales down EVENLY. **ONE FIT FOR ALL FOUR PAINTINGS** (the binding one: THE BACK ROOM by day — its
+panel's foot is the lowest): the keypad never changes size or place at THE DOOR REVEAL or a look switch; only the painting, the tiles + the tag
+move. The name plate never under the status bar (the home-screen app's inset — at 390 × 844 the back room by day comes down 2.3 pt). Never a
+crop of the panel, the plate or a key. **The floors** (a tile ≥ 34 pt WIDE — THE BACK ROOM by night's painted slots are wider than tall: 36 pt
+tall even in the still — and a key ≥ 40 pt tall) hold at every size **but 375 × 548**: there the composition fills the height exactly (tile
+27.9 pt, key 38.5 pt — its tap cell 44.1 pt); holding the floors would cut THE BACK ROOM's name plate + half its wheel off: **OPEN FOR BEN.**
+Taller screens: the picture scales up to COVER (its sides may go past the screen's, never into the plate), then the door gives the other way
+a little, then the composition is centred. A desktop / an iPad: PHONE SIZE (scale ≤ 1 — the owner: the keys may be smaller than a phone's),
+centred; the sides (+ an iPad's bands) = the same picture, tiny + pre-blurred + darkened, scaled to cover (ONE layer; the painting's edges fade
+into it); base.css's desktop column lines go (OVERCLOCK's OC2 rule).
 
-| script | run by | what it does |
-| --- | --- | --- |
-| `pw_common.py` | both | the paths + THE NUMBERS (1 unit = 100 pt): the backdrop (430 × 960 pt) + the wide window, the door, the vault, where each part sits on a 390 × 844 phone, THE PARTS (size · nine-slice corner · shadow margin) |
-| `pw_maps.py` | Python | the name plate's engraving (Georgia Bold — a mask only) |
-| `pw_scene.py` | Blender | THE SCENE: `-- <back \| wide \| part> <front \| back> <night \| day> <pct> <samples> <out.png>` — the front door built, the vault imported, the light rigs, the reflection cards, a part on a shadow catcher |
-| `pw_render.py` | Python | THE FULL SET: 8 backdrops + 14 parts (`python pw_render.py final spp=256` — ≈ 17 min on the Radeon 780M) |
-| `pw_pack.py` | Python | THE PACK: → `assets/password/*.webp` (the backdrops q 80 + a breath of grain, the wide q 74, the parts q 90 with alpha) + `art.js` |
-| `pw_draft.sh` | bash | one job small (`bash pw_draft.sh <dir> <job> <stage> <look> [pct] [spp]`) |
+**THE SCENE** (`scene.js`): one layer a picture, crossfaded on opacity (0.45 s); each = the BLUR + the TOP layer + the BOTTOM layer (the same
+picture at the bottom group's place, shown below a soft seam in the painted door — `fit.js#seamOf`; at the still's own shape it is hidden: the
+two coincide). NEVER REVEAL UNBAKED (a picture on only once decoded; the one on stays until its successor is). THE BACK ROOM + the other look
+fetched 1.5 s after the mount. **THE QUALITY STEP** (`scene.js#tierOf`, once a mount): the full 3x picture where the composition needs it
+(430 · s · dpr > 900 device px) on a phone that isn't weak; else the 2x one (a 2x screen, Save-Data, ≤ 2 GB of memory).
+**THE PACK** (`scripts/password-pack/pack.py` — offline; RAW ART OFF GIT: it reads Grok's PNGs from Downloads): → `assets/password/` (each painting
+WebP q 84 · its `-2x` q 80 · its `-blur` 72 × 156) + the GENERATED `art.js` (the files' bytes + THE MEASUREMENTS, which live in the script —
+how each was measured is written there). `python pack.py overlay <dir>` = the overlay shots (lines on every slot, the plate, the keys, the tag).
+**THE BUDGET** (named — `tests/password-look.test.mjs`): 12 files, 1,551 KB in all (≤ 1,700); one run in one look fetches its two paintings +
+their blurs — high tier 436 KB by night / 544 by day (≤ 620), low tier 205 / 268 (≤ 320); a painting ≤ 360 KB, its 2x ≤ 200, a blur ≤ 4.
 
-```
-cd scripts/password-render
-python -E pw_maps.py                                   # the engraving mask
-python -E pw_render.py final spp=256                   # every picture -> art-src/password/out/final
-python -E pw_pack.py final                             # -> assets/password + js/games/password/art.js
-node scripts/build-file-hashes.mjs                     # (from the repo's root — THE CARRY)
-```
-- **ONLY THE LIGHT CHANGES** between the looks: the same camera, geometry + seed. NIGHT = two neon area lights (magenta left, cyan right) + a
-  bare bulb + a cold sky in the gloss (THE BACK ROOM: the neon at the top corners + a low warm glow); DAY = a warm sun from the upper left + a
-  blue sky (THE BACK ROOM: a high window's light). **THE REFLECTION CARDS:** a flat brass face mirrors what stands BEHIND the camera — an empty
-  sky made it black (night) or olive (day): a warm card there (the bar's glow across the alley / the sunlit wall across the street), seen only
-  in reflections.
-- **A PART IN THE SCENE:** the backdrop's objects are taken away (their rivets poked through the frames), the neon tubes kept (the brass's edges
-  mirror them), ONE flat shadow catcher at the door's face; the part through the backdrop's camera shifted onto it (a flat part square to the
-  lens is not distorted), 3 px a pt at the door's face. The tile bezel's catcher = the panel's backing; the key bezel's = the keypad plate.
-- **THE SCANS + THE MODEL** (`Downloads\grok\password\sources.md`): Poly Haven dark_wooden_planks · distressed_painted_planks · castle_brick_02_red
-  · velour_velvet; ambientCG Metal048B (the brass) — all CC0 (credited on ☰ → CREDITS as a courtesy) · **"Bank Vault Door" by CommonSpence
-  (CC BY 4.0) — credited on ☰ → CREDITS** (`js/ui/credits.js`). NOT used: the Poly Haven castle door + Rud_H's "Door" (both medieval), the
-  low-poly armored vault (tasha.kosaykina — the other vault reads better), the backup scans (Wood060, Metal034, Bricks037, Fabric016, PaintedWood005).
+**THE DOOR REVEAL** (LOOK PASS 1's beats + total, between the two paintings): the won row burns (0.32 s) → the tag opens + the warm flood →
+the board clears UNDER the flood (+0.45 s — the two paintings' slots differ, so the front door's tiles never stand over the back room's) → THE
+BACK ROOM's painting crossfades in as the light fades (+0.52 s) → its empty board slides into ITS slots (1.65 s in all; × 0.7 into the end).
+**THE END SCREEN** (kept — the shell's neon headline + tube buttons): the result (the headline, the number, the mini grids + the words) IN THE
+PAINTED PANEL on a dark backing the size of that painting's slot area (`.pw-end-panel`, scaled with the composition); the countdown + SHARE +
+BACK TO THE DAILIES ON THE PLATE (`.pw-end-plate`, a dark inset in a brass line; the buttons ≥ 44 pt).
+**THE LOOK:** day / night = the console's switch (body[data-look]) — the painting changes (a crossfade) and the tiles move into ITS slots; the
+glass + its marks are the SAME by day and night. **60 fps, MEASURED** (`password-look.mjs` PERF — 390 × 844 @3x, the CPU slowed 4 ×, three
+guesses of real touches): p95 16.7 ms, **Layout 0, image decodes 0** (LOOK PASS 1's rules kept: everything that moves wears a permanent
+transform; a glass's shadow never changes with its mark — the lit rim is a border that is always there, transparent until lit; the letters +
+the tag painted on canvases; the places set only on a resize / a picture change).
+**THE CHECKS:** `tests/password-look.test.mjs` (the manifest + budget, the measurements, THE FIT at 11 sizes, the quality step, the keypad's
+boxes, the inks, no layout in play, transform + opacity only, LOOK PASS 1 gone) · `tests/integration/password-look.mjs` (FIT · LOOK · ENDS ·
+STILLS — the four screens at 430 × 932 @3x in their stills' states beside the stills: `&still-state=` on the preview, its `&m1=` / `&m2=`
+forcing a door's marks, since the stills' marks are no real answer's · PERF) · `e2e-password.mjs` (the tag's lines + size, the look flip, the end
+in the panel + on the plate).
 
 ## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)
 **The rule:** a tie on the score goes to the **FASTER RUN**, then the **earlier finish of the day**, then the pid. **One order everywhere the

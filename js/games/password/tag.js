@@ -1,0 +1,70 @@
+// THE PASSWORD — THE DOOR TAG (THE LOOK REDO — the owner, Dec 19; replaces LOOK PASS 1's two-lamp door row): ONE small engraved-style tag in
+// the painted door between the panel and the plate — "THE FRONT DOOR · 4 OF 6 LEFT" (the stills': a near-black plate, a thin brass edge, a
+// cream serif in capitals). It names the door in play + its line (logic.js#doorLine): "n OF 6 LEFT" while it is played, "n GUESSES" once it
+// opened, "LOCKED OUT" for the door that stopped you. NO PILLS (a small radius). THE TEXT IS PAINTED on a canvas at the phone's density (a
+// guess's landing changes it — a text node would lay the page out again: "no layout in play"); the words live in `data-line` + the tag's
+// aria-label, each door's state + line in `data-d0` / `data-d1` ("on:4 OF 6 LEFT" — the tests read them). Its size is the fit's (view.js:
+// the still's 280 × 26.7 pt at 430, the text 14.1 pt (the still's line width) — never under 13 pt).
+//   createTag(names) → { el, set(run), layout({ w, h, font }), state(i), line(), destroy() }
+import { h } from '../../ui/dom.js';
+import { doorState, doorLine, DOORS } from './logic.js';
+import { SERIF } from './letters.js';
+
+export const TAG_INK = '#f4e8cd';
+// (the numbers in a serif with LINING figures — Georgia's old-style "3" drops under the line; the stills' figures stand on it)
+const DIGITS = "'Times New Roman', Times, 'Noto Serif', 'DejaVu Serif', serif";
+const fontOf = (ch, px) => (/[0-9]/.test(ch) ? `700 ${(px * 1.06).toFixed(2)}px ${DIGITS}` : `700 ${px}px ${SERIF}`);
+const SEP = '·';
+
+export function createTag(names) {
+  const cv = h('canvas', { 'aria-hidden': 'true' });
+  const el = h('div.pw-tag', { role: 'status', dataset: { line: '' } }, cv);
+  let box = { w: 0, h: 0, font: 14.1 }, text = ['', ''], door = 0, st = [];
+  function paint() {
+    const dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
+    const W = Math.max(1, Math.round(box.w * dpr)), H = Math.max(1, Math.round(box.h * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, box.w, box.h);
+    if (!text[0] || !box.w) return;
+    let f = box.font;
+    const track = 0.018, gapEm = 0.8;
+    const cw = (ch, px) => { g.font = fontOf(ch, px); return g.measureText(ch).width; };
+    const widthAt = px => { const t = s => [...s].reduce((n, ch) => n + cw(ch, px) + px * track, 0) - px * track; return { a: t(text[0]), b: text[1] ? t(text[1]) : 0, gap: text[1] ? px * gapEm * 2 : 0 }; };
+    let m = widthAt(f);
+    while (m.a + m.b + m.gap > box.w - box.h * 0.7 && f > 8) { f -= 0.5; m = widthAt(f); }   // (a longer line than the still's fits its tag)
+    el.dataset.px = f.toFixed(1); el.dataset.fit = m.a + m.b + m.gap <= box.w - box.h * 0.7 + 0.5 ? '1' : '0';   // (the drawn size + whether it fitted — the E2E reads them)
+    g.font = `700 ${f}px ${SERIF}`; g.fillStyle = TAG_INK; g.textBaseline = 'alphabetic';
+    const asc = g.measureText('H').actualBoundingBoxAscent || f * 0.7;
+    const y = (box.h + asc) / 2;
+    let x = (box.w - (m.a + m.b + m.gap)) / 2;
+    const run = s => { for (const ch of s) { g.font = fontOf(ch, f); g.fillText(ch, x, y); x += g.measureText(ch).width + f * track; } x -= f * track; };
+    run(text[0]);
+    if (text[1]) {
+      const cx = x + m.gap / 2; g.beginPath(); g.arc(cx, y - asc * 0.42, Math.max(1.2, f * 0.09), 0, Math.PI * 2); g.fill();
+      x += m.gap; run(text[1]);
+    }
+  }
+  return {
+    el,
+    /** the door in play (or the last one played) + its line, from the run */
+    set(run) {
+      st = Array.from({ length: DOORS }, (_, i) => doorState(run, i));
+      door = run.done ? Math.max(0, st.reduce((k, s, i) => (s !== 'locked' ? i : k), 0)) : Math.min(DOORS - 1, run.door || 0);
+      const line = doorLine(run, door), next = [names[door], line];
+      for (let i = 0; i < DOORS; i++) { const v = `${st[i]}:${doorLine(run, i)}`; if (el.dataset[`d${i}`] !== v) el.dataset[`d${i}`] = v; }
+      if (el.dataset.door !== String(door)) el.dataset.door = String(door);
+      if (next[0] === text[0] && next[1] === text[1]) return;
+      text = next; el.dataset.line = line;
+      el.setAttribute('aria-label', line ? `${names[door]}: ${line.toLowerCase()}` : names[door]);
+      paint();
+    },
+    /** its size (css px) + the text's (the fit's — a resize, the door changing) */
+    layout(b) { box = { ...box, ...b }; paint(); },
+    state: i => st[i] || 'locked',
+    door: () => door,
+    line: () => el.dataset.line,
+    text: () => text.filter(Boolean).join(` ${SEP} `),
+    destroy() { el.remove(); },
+  };
+}

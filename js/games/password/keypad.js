@@ -1,15 +1,36 @@
-// THE PASSWORD — THE BRASS KEYPAD (LOOK PASS 1 — the owner, Dec 19; docs/password.md "THE NEW LOOK"). THE PASSWORD's own keys: the shared kit
-// keyboard (kit/keyboard.js) stays as it is for every other game. A brass plate mounted on the door under the panel (a rendered picture,
-// nine-sliced — css/password.css `.pw-kp`), each key a dark glass button in a brass bezel (a rendered ring + the page's glass), a serif letter;
-// right = a green glow + the bar, wrong spot = a gold glow + the dot, ruled out = darker glass, a dim letter (still readable) — the marks never by
-// colour alone (THE KEYS' MARKS, the colour-blind swap rides --good / --close). ENTER + DEL are the wide keys at the ends of the bottom row.
-// KEY SIZE = TODAY'S KEYBOARD: a key's tap area is its whole cell (10 % of the row — 39 pt at 390) × 54 pt; the face is drawn inset.
+// THE PASSWORD — THE BRASS KEYPAD (LOOK PASS 1; THE LOOK REDO — the owner, Dec 19; docs/password.md "THE LOOK REDO"). THE PASSWORD's own keys,
+// drawn ON the painted brass plate exactly where the approved stills have them (art.js#KEYS — the stills' keys, measured): dark glass keys in
+// a thin brass edge, a serif letter; ENTER + DEL the wide keys at the two ends of the bottom row. The marks = the tiles': right = lit GREEN,
+// wrong spot = lit GOLD (each with a soft glow), ruled out = clearly darker glass with a dim letter (still 4.5 : 1); the colour-blind setting
+// adds the bar + the dot (body[data-cb] — the stills show none). The shared kit keyboard (kit/keyboard.js) stays as it is for every other game.
+// A key's TAP AREA = its whole cell (the face + half the gap round it — no dead strip between keys); the face is drawn inset. The keypad is
+// laid out in the plate's own pt (× the fit's scale — `--u` on the keypad, set by the view; nothing moves in play).
 // The SAME API + the same hooks as the kit's (createKeyboard): the view, the preview and the E2E drive both alike (`.gk-kb-key[data-k]`,
 // `.gk-go`, `.is-back`). The delete key READS "DEL" (the owner's mock-up — no ⌫ glyph anywhere; KB_BACK stays the key's code).
 //   createKeypad({ go, maxLen, onChange(v), onGo(v), onKey(k, changed) }) → { el, value, set, clear, lock, key(e), setKeyStates(map), destroy }
 import { h } from '../../ui/dom.js';
 import { KB_ROWS, KB_BACK, KB_GO, KEY_STATES, keyboardReduce } from '../kit/keyboard.js';
 import { flash } from '../kit/numpad.js';
+import { KEYS, PLATE, PX_PT } from './art.js';
+
+/** every key's face + its cell, in pt from the plate's top-left: { k, row, face: [x, y, w, h], cell: [x, y, w, h] } — PURE (the unit test) */
+export function keyBoxes() {
+  const out = [], pt = v => v / PX_PT;
+  KEYS.rows.forEach((r, i) => {
+    const faces = [];
+    if (r.go) faces.push([KB_GO, r.go[0], r.go[1]]);
+    [...KB_ROWS[i]].forEach((ch, j) => faces.push([ch, r.left + j * r.pitch, KEYS.w]));
+    if (r.back) faces.push([KB_BACK, r.back[0], r.back[1]]);
+    const top = r.top - PLATE.y, prev = KEYS.rows[i - 1], next = KEYS.rows[i + 1];
+    const up = prev ? (r.top - (prev.top + prev.h)) / 2 : 12, down = next ? (next.top - (r.top + r.h)) / 2 : 12;
+    faces.forEach(([k, x, w], j) => {
+      const L = j ? (x - (faces[j - 1][1] + faces[j - 1][2])) / 2 : 6, R = j < faces.length - 1 ? (faces[j + 1][1] - (x + w)) / 2 : 6;
+      const fx = x - PLATE.x;
+      out.push({ k, row: i, face: [fx, top, w, r.h].map(pt), cell: [fx - L, top - up, w + L + R, r.h + up + down].map(pt) });
+    });
+  });
+  return out;
+}
 
 export function createKeypad({ go = 'ENTER', maxLen = 5, onChange = null, onGo = null, onKey = null } = {}) {
   let value = '', locked = false;
@@ -22,17 +43,20 @@ export function createKeypad({ go = 'ENTER', maxLen = 5, onChange = null, onGo =
     if (onChange) onChange(value);
   };
   const fire = () => { if (!locked && onGo) onGo(value); };
-  const key = (k, label = k, cls = '') => {
-    const b = h(`button.gk-key.gk-kb-key.pw-key${cls}`, { type: 'button', dataset: { k, sfx: 'none' }, 'aria-label': k === KB_BACK ? 'Delete' : k === KB_GO ? label : k },
-      h('span.gk-key-face.pw-key-face', h('span.pw-key-glass'), h('span.pw-key-glow')), h('span.gk-key-label.pw-key-label', label));
-    b.addEventListener('pointerdown', e => { e.preventDefault(); flash(b); if (k === KB_GO) fire(); else press(k); });
-    b.addEventListener('click', e => { if (e.detail === 0) { if (k === KB_GO) fire(); else press(k); } });
-    return b;
+  const px = v => `calc(var(--u, 1) * ${v.toFixed(2)}px)`;
+  const boxes = keyBoxes();
+  const key = b => {
+    const { k } = b, label = k === KB_GO ? go : k === KB_BACK ? 'DEL' : k;
+    const [cx, cy, cw, ch] = b.cell, [fx, fy, fw, fh] = b.face;
+    const el = h(`button.gk-key.gk-kb-key.pw-key${k === KB_GO ? '.gk-go.is-wide' : k === KB_BACK ? '.is-back.is-wide' : ''}`, {
+      type: 'button', dataset: { k, sfx: 'none' }, 'aria-label': k === KB_BACK ? 'Delete' : k === KB_GO ? label : k,
+      style: { left: px(cx), top: px(cy), width: px(cw), height: px(ch) },
+    }, h('span.gk-key-face.pw-key-face', { style: { left: px(fx - cx), top: px(fy - cy), width: px(fw), height: px(fh) } }, h('span.pw-key-glow'), h('span.pw-key-glass'), h('span.gk-key-label.pw-key-label', label)));
+    el.addEventListener('pointerdown', e => { e.preventDefault(); flash(el); if (k === KB_GO) fire(); else press(k); });
+    el.addEventListener('click', e => { if (e.detail === 0) { if (k === KB_GO) fire(); else press(k); } });
+    return el;
   };
-  const rows = KB_ROWS.map((r, i) => h(`div.gk-kb-row.pw-kp-row.pw-kp-r${i}`,
-    i === 2 ? key(KB_GO, go, '.gk-go.is-wide') : null,
-    [...r].map(ch => key(ch)),
-    i === 2 ? key(KB_BACK, 'DEL', '.is-back.is-wide') : null));
+  const rows = KEYS.rows.map((r, i) => h(`div.gk-kb-row.pw-kp-row.pw-kp-r${i}`, boxes.filter(b => b.row === i).map(key)));
   const el = h('div.gk-keyboard.pw-kp', rows);
   return {
     el,

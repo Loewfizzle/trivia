@@ -53,10 +53,9 @@ export const CREDITS = [
   { group: 'ART', title: 'The bench bows', by: 'Bow art created with Grok', licence: 'Generated art — no CC licence claimed' },
   { group: 'ART', title: 'Thanksgiving maple leaves', by: 'Created with Grok (Grok Imagine, xAI)', licence: 'Generated art — no CC licence claimed' },
   { group: 'ART', title: 'HOLD’EM’s casino card back (AI-generated)', by: 'AI-generated with Grok', licence: 'Generated art — no CC licence claimed' },
-  // THE PASSWORD — LOOK PASS 1 (Dec 19): THE BACK ROOM's vault door (CC BY 4.0 — Downloads/grok/password/sources.md's credit line, word for word;
-  //  rendered offline into pictures by scripts/password-render/, the model never ships) + the CC0 scans the scene is built from (a courtesy)
-  { group: '3D MODELS', title: '"Bank Vault Door" (https://sketchfab.com/3d-models/none-66ed0c4af0284ed09363a4c35ee7ba3d) by CommonSpence — THE PASSWORD’s back room', by: 'CommonSpence (Sketchfab)', licence: 'Licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/)', link: 'https://sketchfab.com/3d-models/none-66ed0c4af0284ed09363a4c35ee7ba3d' },
-  { group: 'ART', title: 'THE PASSWORD’s door, alley + back room — Dark Wooden Planks · Distressed Painted Planks · Castle Brick 02 Red · Velour Velvet (Poly Haven) · Metal048B brass (ambientCG)', by: 'Poly Haven (https://polyhaven.com) · ambientCG (https://ambientcg.com)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://polyhaven.com/a/dark_wooden_planks' },
+  // THE PASSWORD — THE LOOK REDO (Dec 19): the four painted scenes (THE FRONT DOOR / THE BACK ROOM × NIGHT / DAY — Downloads/grok/password/redo/
+  //  notes.md: Grok's own art, no credit needed — named here as the site's other Grok art is). LOOK PASS 1's rendered vault + scans are gone.
+  { group: 'ART', title: 'THE PASSWORD’s front door + back room (the painted scenes)', by: 'Art created with Grok', licence: 'Generated art — no CC licence claimed' },
   // HE5 — NEON CASINO's rail + backdrop + the clay chips (Downloads/grok/holdem/credits.txt + chips/credits.txt); compressed copies only ship
   { group: 'ART', title: 'Leather026 — HOLD’EM’s black leather rail (recoloured)', by: 'ambientCG (https://ambientcg.com/a/Leather026)', licence: 'CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)', link: 'https://ambientcg.com/a/Leather026' },
   { group: 'ART', title: 'HOLD’EM’s NEON CASINO backdrop + the clay chips (AI-generated)', by: 'AI-generated with Grok', licence: 'Generated art — no CC licence claimed' },

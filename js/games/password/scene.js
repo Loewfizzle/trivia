@@ -1,72 +1,99 @@
-// THE PASSWORD — THE SCENE (LOOK PASS 1 — docs/password.md "THE NEW LOOK"): the RENDERED backdrop behind everything — THE FRONT DOOR (a riveted
-// plank door in a brick alley) or THE BACK ROOM (the vault door in its velvet wall), by NIGHT or by DAY (scripts/password-render/ → assets/password/).
-// FOUR LAYERS, one per stage × look, each a picture 430 × 960 pt at 3x (THE FIT: its top is the screen's top, its middle the screen's middle;
-// a narrower phone loses its sides, a taller screen scales it up to cover — `--k` from a ResizeObserver, never a layout read). NEVER REVEAL
-// UNBAKED: a layer is made visible only once its picture has DECODED (until then the screen's own base colour shows); the layer that is on
-// stays on until its successor is ready, so a look switch or THE DOOR REVEAL's stage change is a crossfade (opacity only), never a blank.
-// The look is the console's (body[data-look] — kit/look.js); the game draws no switch. Desktop / iPad: THE WIDE PICTURE (the same scene through
-// a wider window) behind the phone's — the doorway carries on into the alley / the room on both sides.
-//   createScene() → { el, set({ stage, look }), preload(stage, look), stage(), destroy() }
+// THE PASSWORD — THE SCENE (THE LOOK REDO — the owner, Dec 19; docs/password.md "THE LOOK REDO"): Grok's PAINTED scene fills the screen —
+// THE FRONT DOOR / THE BACK ROOM × NIGHT / DAY (art.js#PICS: the owner's approved stills with nothing drawn on them). The game draws only the
+// live pieces into it (view.js). ONE LAYER A PICTURE (`.pw-pic`), crossfaded on opacity (a look switch, THE DOOR REVEAL), each made of:
+//   the BLUR — the same picture, tiny + pre-blurred + darkened, scaled to COVER the screen (only seen past the composition: a wider screen /
+//     a desktop's sides, a tall iPad's bands) · the TOP layer — the picture at the fit's scale, the TOP GROUP's place (the scene + the panel) ·
+//     the BOTTOM layer — the same picture at the BOTTOM GROUP's place (the plate), shown only below a soft seam in the painted door (fit.js
+//     #seamOf): on a shorter screen the door between gives, the two layers meet in it. At the still's own shape the two coincide exactly.
+// NEVER REVEAL UNBAKED: a picture's layer turns on only once it has DECODED (until then the screen's base shows); the layer on stays on until
+// its successor is ready. THE QUALITY STEP: the full 3x picture (`src`) where the composition needs it (430·s·dpr > 900 device px) on a phone
+// that isn't weak; else the 2x one (`src2` — a 2x screen, Save-Data, ≤ 2 GB of memory). The look is the console's (body[data-look]).
+//   createScene({ onShown }) → { el, set({ stage, look }), layout(fit), preload(stage, look), name(), ready(), destroy() }
 import { h } from '../../ui/dom.js';
-import { SCENE, WIDE, BACK_W, BACK_H, WIDE_W } from './art.js';
+import { PICS } from './art.js';
+import { COMP_W, COMP_H, seamOf } from './fit.js';
 
-export function createScene() {
+/** the tier: 'src' (3x) or 'src2' (2x) — from the composition's device px + the phone's own hints (read once a mount) */
+export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.devicePixelRatio || 1) {
+  const c = nav.connection || {};
+  if (c.saveData || (nav.deviceMemory && nav.deviceMemory <= 2)) return 'src2';
+  return COMP_W * (fit ? fit.s : 1) * dpr > 900 ? 'src' : 'src2';
+}
+
+export function createScene({ onShown = null } = {}) {
   const el = h('div.pw-scene', { 'aria-hidden': 'true' });
-  const wide = h('div.pw-scene-wide'); const phone = h('div.pw-scene-phone');
-  el.append(wide, phone); el.dataset.stage = 'front';
   const layers = new Map();
-  let stage = 'front', look = 'night', gone = false, ro = null;
-  const layer = (kind, st, lk) => {
-    const k = `${kind}:${st}-${lk}`;
-    if (layers.has(k)) return layers.get(k);
-    const url = (kind === 'wide' ? WIDE : SCENE)[st][lk];
-    const L = h('div.pw-scene-l', { dataset: { k: `${st}-${lk}` } });
-    (kind === 'wide' ? wide : phone).append(L);
+  let stage = 'front', look = 'night', gone = false, fit = null, tier = null, shown = '';
+  const nameOf = (st, lk) => `${st}-${lk}`;
+  function layer(name) {
+    if (layers.has(name)) return layers.get(name);
+    const p = PICS[name], url = p[tier || 'src'];
+    const blur = h('i.pw-pic-blur'), top = h('i.pw-pic-top'), bot = h('i.pw-pic-bot');
+    const L = h('div.pw-pic', { dataset: { k: name } }, blur, h('div.pw-pic-comp', top, bot));
+    el.append(L);
     const img = new Image(); img.decoding = 'async'; img.src = url;
-    const done = () => { if (gone) return; L.style.backgroundImage = `url("${url}")`; L.classList.add('is-ready'); };
-    const ready = (img.decode ? img.decode() : new Promise((res, rej) => { img.onload = res; img.onerror = rej; })).then(done, () => { done(); });
-    const rec = { el: L, ready, img };
-    layers.set(k, rec);
+    const small = new Image(); small.src = p.blur;
+    const dec = i => (i.decode ? i.decode() : new Promise((res, rej) => { i.onload = res; i.onerror = rej; })).catch(() => {});
+    const done = () => {
+      if (gone) return;
+      blur.style.backgroundImage = `url("${p.blur}")`;
+      top.style.backgroundImage = bot.style.backgroundImage = `url("${url}")`;
+      L.classList.add('is-ready');
+    };
+    const rec = { el: L, top, bot, name, ready: Promise.all([dec(img), dec(small)]).then(done) };
+    layers.set(name, rec);
+    if (fit) place(rec);
     return rec;
-  };
-  const isWide = () => el.classList.contains('is-wide');
-  function show() {
-    const want = `${stage}-${look}`;
-    const kinds = isWide() ? ['phone', 'wide'] : ['phone'];
-    for (const kind of kinds) {
-      const L = layer(kind, stage, look);
-      L.ready.then(() => {
-        if (gone || `${stage}-${look}` !== want) return;
-        for (const [k, x] of layers) if (k.startsWith(kind + ':')) x.el.classList.toggle('is-on', x === L);
-      });
-    }
   }
-  // THE FIT (sizes from a ResizeObserver — never a layout read in a frame): the picture covers a screen taller than 960 pt; past 470 pt wide the
-  // wide picture carries the scene out to both sides
-  ro = new ResizeObserver(([e]) => {
-    const { width: w, height: hh } = e.contentRect;
-    const wasWide = isWide(), wideNow = w > BACK_W * Math.max(1, hh / BACK_H) + 40;
-    // ONE scale for both pictures (the wide one is the same camera's wider window: at the same scale they line up exactly)
-    const k = Math.max(1, hh / BACK_H, wideNow ? w / WIDE_W : 0);
-    el.style.setProperty('--k', String(k));
-    el.classList.toggle('is-wide', wideNow);
-    if (!wasWide && isWide()) show();
-  });
-  ro.observe(el);
-  show();
+  /** a picture's two layers at the fit (static styles: set on a resize, never in play) */
+  function place(rec) {
+    const f = fit, s = f.s, w = COMP_W * s, hh = COMP_H * s;
+    const comp = rec.top.parentNode;
+    Object.assign(comp.style, { left: `${f.ox}px`, width: `${w}px` });
+    // a tall screen (an iPad): the painting is centred with the blurred picture above + below — its top + foot fade into it too
+    if (f.band > 0.5) {
+      const t = f.topOff, b = f.botOff + hh, m = `linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent), linear-gradient(180deg, transparent ${t.toFixed(1)}px, #000 ${(t + 16).toFixed(1)}px, #000 ${(b - 16).toFixed(1)}px, transparent ${b.toFixed(1)}px)`;
+      Object.assign(comp.style, { webkitMaskImage: m, maskImage: m, webkitMaskComposite: 'source-in', maskComposite: 'intersect' });
+    } else Object.assign(comp.style, { webkitMaskImage: '', maskImage: '', webkitMaskComposite: '', maskComposite: '' });
+    Object.assign(rec.top.style, { transform: `translate3d(0,${f.topOff}px,0)`, width: `${w}px`, height: `${hh}px` });
+    const [a, b] = seamOf(f, rec.name), ra = a - f.botOff, rb = b - f.botOff;
+    const m = `linear-gradient(180deg, transparent ${ra.toFixed(1)}px, #000 ${rb.toFixed(1)}px)`;
+    Object.assign(rec.bot.style, { transform: `translate3d(0,${f.botOff}px,0)`, width: `${w}px`, height: `${hh}px`, webkitMaskImage: m, maskImage: m });
+    rec.bot.hidden = Math.abs(f.give) < 0.5;   // (at the still's own shape the two layers are the same pixels — one is enough)
+  }
+  function show() {
+    const want = nameOf(stage, look);
+    const L = layer(want);
+    L.ready.then(() => {
+      if (gone || nameOf(stage, look) !== want) return;
+      for (const x of layers.values()) x.el.classList.toggle('is-on', x === L);
+      if (shown !== want) { shown = want; if (onShown) onShown(want); }
+    });
+  }
   return {
     el,
-    /** the stage (front | back) + the look (night | day) on screen — a crossfade once the new picture is decoded */
+    /** the stage (front | back) + the look (night | day) — a crossfade once the new picture has decoded */
     set(o = {}) {
       const st = o.stage === 'back' ? 'back' : o.stage === 'front' ? 'front' : stage;
       const lk = o.look === 'day' ? 'day' : o.look === 'night' ? 'night' : look;
-      if (st === stage && lk === look) return;
-      stage = st; look = lk; el.dataset.stage = stage; show();
+      if (st === stage && lk === look && layers.size) return;
+      stage = st; look = lk; el.dataset.stage = stage;
+      if (fit) show();
+    },
+    /** the fit (view.js, from its ResizeObserver): every layer placed; the first one picks THE QUALITY STEP's tier */
+    layout(f) {
+      fit = f;
+      if (!tier) tier = tierOf(f);
+      el.classList.toggle('is-framed', f.ox > 0.5 || f.band > 0.5);
+      for (const rec of layers.values()) place(rec);
+      show();
     },
     /** fetch + decode a picture before it is needed (THE BACK ROOM while THE FRONT DOOR is played; the other look) — never shown by this */
-    preload(st, lk) { if (!gone) layer('phone', st, lk); },
-    stage: () => stage,
+    preload(st, lk) { if (!gone && fit) layer(nameOf(st, lk)); },
+    /** the picture on screen now (its name — the view places the tiles + the tag on it) */
+    name: () => shown || nameOf(stage, look),
+    tier: () => tier,
     ready: () => Promise.all([...layers.values()].filter(x => x.el.classList.contains('is-on')).map(x => x.ready)),
-    destroy() { gone = true; if (ro) ro.disconnect(); ro = null; el.remove(); layers.clear(); },
+    destroy() { gone = true; el.remove(); layers.clear(); },
   };
 }
