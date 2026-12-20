@@ -33,7 +33,7 @@ export const REVEAL = Object.freeze({ glow: 320, swing: 950, clear: 380, slide: 
 export const FLOOD = Object.freeze({ swap: 380, off: 470 });   // (THE REVIEW, rounds 2 + 3: up in 0.28 s, HELD at its peak ~0.19 s — the CUT in its middle, neither scene readable — then it fades 0.55 s)
 const SHOWN_MS = 480;   // (a painting's crossfade in — scene.js's 0.45 s — before THE FRONT DOOR's cover moves)
 export const HELD_MS = 1100;          // a held door: the deadbolt (+ THE FRONT DOOR's cover slams), then the end screen
-export const LEAVE_MS = 400;          // the board + keyboard animate out before the end screen comes in
+export const LEAVE_MS = 260;          // the board + keyboard animate out before the end screen comes in (THE REVIEW, round 3: 0.25 s — never a lingering ghost)
 
 export function createView() {
   let root = null, st = null, judge = null, gone = false;
@@ -55,7 +55,7 @@ export function createView() {
   // anchored up, the BOTTOM GROUP (THE BRASS KEYPAD on the painted plate; the end screen's buttons on it) anchored down; THE DOOR TAG between.
   // The tiles' places are the picture's own (art.js#PICS — each painting's slots differ a little): moved when the picture on screen changes.
   function build() {
-    scene = createScene({ onShown: name => { pic = name; shownAt = performance.now(); if (mo) mo.show(name); place(); } });
+    scene = createScene({ onShown: name => { pic = name; shownAt = performance.now(); if (mo) mo.show(name); place(); if (root) root.classList.remove('pw-bare'); } });
     mo = createMoments();
     // (each tile's letter is PAINTED on its own 3x canvas — typing + flipping never touch the layout; one painter a board: their tiles differ)
     lettersOf[0] = createLetters(); lettersOf[1] = createLetters(); letters = lettersOf[0];
@@ -78,7 +78,7 @@ export function createView() {
     els.end = h('div.pw-endscr', { role: 'dialog', 'aria-label': 'the result', hidden: true }, h('div.pw-grp.pw-grp-top', els.endPanel), h('div.pw-grp.pw-grp-bot', els.endPlate));
     els.play = h('div.pw-play', els.top, els.bot);
     els.safe = h('i.pw-safe', { 'aria-hidden': 'true' });
-    root.classList.add('pw-screen');
+    root.classList.add('pw-screen', 'pw-bare');   // (THE REVIEW, round 3: the pieces wait for the painting's first frame — scene.js onShown)
     root.append(scene.el, mo.el, mo.edge, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood);
     root.addEventListener('pointerdown', onTap);
     els.grids.forEach((g, i) => lettersOf[i].watch(g.firstChild.firstChild));
@@ -472,7 +472,7 @@ export function createView() {
       if (scene) scene.destroy();
       for (const L of lettersOf) if (L) L.destroy();
       if (mo) mo.destroy();
-      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'is-reveal', 'is-flood', 'is-cut'); delete root.dataset.stage; root.style.removeProperty('--u'); }
+      if (root) { root.removeEventListener('pointerdown', onTap); clear(root); root.classList.remove('pw-screen', 'pw-bare', 'is-reveal', 'is-flood', 'is-cut'); delete root.dataset.stage; root.style.removeProperty('--u'); }
       delete window.__password;
       root = null; kb = null; doors = null; scene = null; lookMo = null; letters = null; lettersOf.length = 0; mo = null; ro = null; fit = null; revealing = false; ending = false; skipReveal = null; moment = ''; peepAsked = false; gi = 0;
     },

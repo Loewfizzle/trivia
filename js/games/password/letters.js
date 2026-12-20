@@ -17,7 +17,7 @@ export const INK = Object.freeze({ '': '#fefcf0', typed: '#fefcf0', hit: '#fffff
 export const CAP = 0.449, DROP = 0.026;
 // (THE REVIEW: the stills' letters carry less ink than Chakra Petch 700 (the I's stem 14 px against 17 at 3x) — 600 + a hairline of its own
 //  colour, as the keys + the tag: measured against the stills)
-export const LTR_WEIGHT = 600, LTR_STROKE = 0.022;
+export const LTR_WEIGHT = 600, LTR_STROKE = 0.034;
 
 export function createLetters() {
   const all = new Set();
@@ -31,9 +31,10 @@ export function createLetters() {
     const g = cv.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
     if (!s.ch || !w) return;
-    const cap = CAP * H, px = cap / capOf(g);
+    // (the hairline adds its width to the cap — the letter sized so letter + hairline = the stills' cap, centred on the same middle)
+    const cap = CAP * H, px = cap / (capOf(g) + LTR_STROKE);
     g.font = `${LTR_WEIGHT} ${px.toFixed(1)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    const y = H / 2 + cap / 2 + DROP * H;
+    const y = H / 2 + (px * capOf(g)) / 2 + DROP * H;
     g.fillStyle = g.strokeStyle = INK[s.st] || INK['']; g.lineWidth = px * LTR_STROKE; g.lineJoin = 'round';
     g.fillText(s.ch, W / 2, y); g.strokeText(s.ch, W / 2, y);
   };

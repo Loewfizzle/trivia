@@ -12,7 +12,7 @@ import { doorState, doorLine, DOORS } from './logic.js';
 import { SANS, sansReady } from './letters.js';
 
 export const TAG_INK = '#fbf2d9';   // (the still's bright cream)
-export const TAG_WEIGHT = 600, TAG_STROKE = 0.0145;   // (THE REVIEW: the redo2 stills' tag ink, measured — 700 ran 15 % heavy, 600 15 % light: 600 + a 0.0145-em hairline)
+export const TAG_WEIGHT = 600, TAG_STROKE = 0.009;   // (THE REVIEW, rounds 1–3: the redo2 stills' tag ink, measured — 700 ran 15 % heavy, 600 15 % light: 600 + a 0.009-em hairline)
 const fontOf = (ch, px) => `${TAG_WEIGHT} ${px}px ${SANS}`;
 // (the redo2 stills' line: no tracking, the dot 1¼ em between the two halves (measured: 50 px at 3x) — Chakra Petch at the still's cap height
 //  then spans THE FRONT DOOR · 3 OF 6 LEFT 204 pt at 430 (the still: 200.7 — its face a hair narrower) · THE BACK ROOM · … 197 (195.3))
