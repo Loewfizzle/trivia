@@ -2200,3 +2200,12 @@ Why: a player (Dec 14) — on EVERYONE · TODAY 9 guesses @ 4:14 played first ra
   ACCESS GRANTED · 100) and the day.
 - **THE CARD "IT SEES YOU"** (legendary, "Fifteen layers deep. It looked back.") with Grok's art.
 - **THE PLAYTEST PAGE closes at go-live** (PLAYTEST_OPEN = false from the switch day).
+
+## BREACH — THE FABLE REVIEW: THE FINAL GO-OVER (the owner's decisions, Dec 20 2026; the pass log: docs/games/passes/breach-review.md)
+- **THE TICKET'S EYE GOES AMBER:** in the eye-in-the-pyramid ticket art the IRIS is amber (the room's eye colour) with the dark slit pupil; the
+  triangle + the almond outline stay the pair's blue ink. Day: a deeper amber that reads on the cream paper. SHARE TODAY + the share card use the
+  same art.
+- **THE LAB NEVER PLAYS A REAL DAY'S CODE:** the public lab (`/breach-lab`) refuses any seed that is (or could be) a live or recent daily code —
+  it only plays its own random / test seeds.
+- **THE FABLE REVIEW:** a review-and-fix pass; the rules, the difficulty (15 layers, the speed steps, the tap clock, the grace), the go-live
+  (Mon Dec 21 2026, 4 am) and the approved look are unchanged.
