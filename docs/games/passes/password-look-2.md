@@ -66,3 +66,8 @@ solve + a back-room guess + a vault solve + a lockout: 1,358 frames, **p95 16.7 
 (the ten clips) · `e2e-password.mjs` FAST 42 / 42 · the smoke 42 / 42. Rules + /api untouched (RE-PUBLISH: NO).
 **The files:** `Downloads\NEON\password-look-2\compare\` (the four rest screens beside the stills) · `clips\` (the ten real-speed MP4s with their
 sounds, night + day) · `review\` (the reviewer's sheets + crops) · `logs\`.
+
+## THE CLOUD
+The ci-tagged push 79adb973: `tests` 50580908302 GREEN (unit shards + rules + /api + smoke) · deploy-watch 50580908268 SUCCESS (LIVE). No harbor
+run (a game pass). Servers: this pass's emulators + serve.mjs :5195 / :5196 / :5197 stopped by PID at the end; the owner's :5190 left running (the
+preview links).
