@@ -571,6 +571,32 @@ the top mark (99 at most below it), 10 any played day, a better run never fewer 
   (the emulators: the run time, the tie → the faster run, once, the minimums, held → released, DON'T COUNT, Sunday before the crown) ·
   `e2e-week-points.mjs` section 5 (the row, the lines, the height, 375 / 390 / 430 / 1440, a dropped day's three places).
 
+## THE ALTERNATING PAIRS + BREACH THE DAILY (Dec 20 2026 — BREACH P4a; the owner: docs/games/plan.md "BREACH — P4a"; the pass: docs/games/passes/breach-p4a.md)
+**THE ALTERNATING PAIRS** (`js/core/alt-pairs.js` — PURE, ONE source for the phone + the server; `js/core/daily.js` re-exports it): a pair =
+`{ games: [a, b], from: its SWITCH DAY (a day key on THE ONE DAY LINE), first: the game ON the switch day }` (`ALT_PAIRS`).
+- **From the switch day** the pair plays ONE game a day by the day's number (days since the switch: even → `first`, odd → the other) — it
+  REPLACES the old weekdays there (`core/daily.js#playsOn`: the alternation when in force, else `onItsDay`); `api/_lib/dailies.js#liveFor` builds
+  every day's set through it (THE SWEEP, the XP cap, PERFECT WEEK, `today`, the 4 am picker follow). **Before the switch** (or with none set) the
+  old schedule, unchanged (`tests/alt-pairs.test.mjs` proves every day byte-for-byte).
+- **NO BACK-TO-BACK ACROSS A SWITCH**: `switchProblems(pairs, rows, sched)` = the switch day's game must not have played the day before under the
+  old schedule (`oldGamesOn` — each row in the set by its own go-live / liveFrom / the owner's /admin schedule, on its old weekdays); the test fails
+  for any configured switch that would. For the dailies chat's Mon Dec 28 move: Sun Dec 27 plays COAST CLEAR + THE DROP, so their pairs must
+  start with GLOW WORDS and SIDEWAYS.
+- **THE WEEK**: a pair's two games take the pair's best 3 / ranked from 2 (`weekly.js#PAIR_DAYS`) from their switch's week (`altWeek` → `weekRule`).
+- `today`'s `pairs` lists an alternating pair from its switch (`altPairsOn`); `DAILY_TEST_PAIR=off` (the tests' own) turns the alternation off
+  too; `nextAltDay(id, now)` = the next day a game plays after today's (its 4 am, on the server's clock — BREACH's countdown, P4b).
+- **BREACH / HIGH RISE** = the one pair (`first: 'breach'`), its switch = ONE value, `BREACH_SWITCH` — UNSET in P4a (BREACH is no daily, HIGH RISE
+  daily, as before); /admin can never schedule BREACH (`pair_unset`): its go-live IS its switch. P4b sets `BREACH_SWITCH` + BREACH's row's
+  `liveFrom` to the same MONDAY (the test checks both).
+
+**BREACH THE DAILY** (docs/breach.md "THE DAILY"): one try, one life, the server judges the run's log by REPLAY (`api/_lib/breach-daily.js` over the
+pure `js/games/breach/daily.js`). Its points = the judged score AS IS — BREACH's ONE row in `daily-points.js`, identity on 10 … 100 on both curves
+(no old curve, no NO-CAP tail: 100 is the whole code); THE TIE-BREAK (`tie` — `tieData`): the run's total answer time, then the finish stamp — THE
+PLACE BONUS reads it through the day's kept top like THE PASSWORD's; DAILY BEST high; THIS WEEK's measure the points. THE HOLD: an average under
+170 ms a tap over 30+ taps (HELD — /admin's RELEASE). THE CARD **IT SEES YOU** (catalog `it-sees-you` → `card-itseesyou`, legendary) on
+`pa.gf['breach-crack']` — the cartridge's `flags`, from the server's replay of a FULL CRACK of a real daily (never the lab or /breach-test).
+THE SECRET FILES (`bseen/{pid}` — DURABLE): docs/breach.md "THE SECRET FILES".
+
 ## BOARD 2.0 B — SCORES' ALL TIME + SHARE TODAY AS ONE CARD (Nov 9 — docs/harbor/passes/board-2b.md)
 - **SCORES: TODAY'S SCORES · ALL TIME** (`js/screens/daily.js#paintAllTime`): per daily, YOUR TABLE · AVERAGE A DAY from `/api/daily points` (once a
   visit — `today-logic.js#allTimeRows` / `allTimeLine`, PURE: ranked from MIN_DAYS 10, ties share a place; YOU below: "3 MORE DAYS TO BE RANKED ·

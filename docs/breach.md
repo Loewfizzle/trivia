@@ -1,7 +1,8 @@
-# BREACH — the game's doc (P3c: POLISH + THE PLAYTEST LINK — /breach-lab + /breach-test — not a daily yet)
+# BREACH — the game's doc (P4a: THE SERVER + THE RULES — the daily judged by the server, the secret files sealed; P4b = the client + the go-live)
 
-BREACH is a Simon-style memory DAILY on a bizarre terminal in a weird underground room — **THE DAILY ONLY** (Sun · Tue · Thu · Sat, paired
-with HIGH RISE; the owner, Dec 18 8:50 pm: no free play, no endless mode, no single-player entry in the game list). The owner's decisions:
+BREACH is a Simon-style memory DAILY on a bizarre terminal in a weird underground room — **THE DAILY ONLY** (every other day, alternating
+with HIGH RISE from BREACH's go-live MONDAY — THE ALTERNATING PAIRS, P4a; the owner, Dec 18 8:50 pm: no free play, no endless mode, no
+single-player entry in the game list). The owner's decisions:
 `docs/games/plan.md` "BREACH — P1 THE TERMINAL PICTURE" + "BREACH — P2 PLAYABLE" + "BREACH — P3 THE ENDINGS + THE SOUND". **P1 built the
 PICTURE** — eight stills of the machine + the open lab page `/breach-lab`. **P2 made the lab PLAY**: THE ENGINE (pure, deterministic,
 replayable — P4's server will judge runs with it), the live screen, the tones, THE TUNING PANEL + THE RUN LOG. **P3 made THE ENDINGS + THE
@@ -11,19 +12,22 @@ set in one mix. **P3b made THE ROOM WAKE UP + polished the picture**: the keys a
 brightness (one re-render), THE ROOM's five stages by layer (the etched signs, the cables, sparks + dust, the lights failing, the carved
 eye opening), the loss in two stages, the new locked win, CLOSE FILE. **P3c polished + opened a PLAYTEST**: THE FRAMING (the whole carved
 eye always on screen, Safari's bars included), NO BUTTON BAND, THE RED LAMP BREATHES, THE ENGRAVINGS RUN ON PLASMA, and `/breach-test` —
-the real game for the owner's friends to tune the difficulty (THE PLAYTEST below). No server, no daily row, no cartridge yet (**P4**: THE DAILY — the
-server judge, the ticket that opens THE LOCKED SCREEN, the files served from the server). NIGHT ONLY, one look (it ignores the day /
-night setting, like THE BOUNCER).
+the real game for the owner's friends to tune the difficulty (THE PLAYTEST below). **P4a built THE SERVER + THE RULES** (THE DAILY + THE SECRET
+FILES + THE ALTERNATING PAIRS below; THE EYE's pupil): the daily is judged by the server's replay, its row ships OFF with no go-live, the
+photos are sealed behind the server. **P4b** = the client (the cartridge, the ticket that opens THE LOCKED SCREEN + its buttons, the intro
+clip, the card's art) + the go-live (BREACH's switch day). NIGHT ONLY, one look (it ignores the day / night setting, like THE BOUNCER).
 
 **THE PUBLIC REPO RULE:** WHERE a win's file is — the places, their names, their real coordinates, the photos' scene ids — is never
 written in this repo: not in a doc, a test, a fixture, a comment, a file name or a picture's metadata (`tests/breach-lab.test.mjs` looks
 for coordinates — only the all-zero stand-in passes — in every BREACH file, reads every photo's WebP chunks, and, where the list exists,
 looks for the places' words: the list lives OUTSIDE the repo with the owner's delivery (`Downloads\grok\breach\place-words.txt` or
-`BREACH_PLACE_WORDS`) — even hashed, a list of words in a public repo names them (the P3 reviewer); the cloud has no list). The six photos ship with NEUTRAL names (`file-1.webp` …); P4 serves the
-coordinates from the server. The design document lives outside the repo, with the owner (`Downloads\grok\breach\BREACH-DESIGN.md`).
+`BREACH_PLACE_WORDS`) — even hashed, a list of words in a public repo names them (the P3 reviewer); the cloud has no list). **P4a: the six
+photos are no longer in the repo or the site** — sealed with their coordinates behind the server (THE SECRET FILES below); `tests/breach-files.test.mjs`
+scans EVERY tracked file (a coordinate · the real coordinates + the photos themselves where the owner's delivery is · the place words in BREACH's
+files). The design document lives outside the repo, with the owner (`Downloads\grok\breach\BREACH-DESIGN.md`).
 
 Every pass: `docs/games/passes/breach-p1.md` (P1) · `docs/games/passes/breach-p2.md` (P2) · `docs/games/passes/breach-p3.md` (P3) ·
-`docs/games/passes/breach-p3b.md` (P3b) · `docs/games/passes/breach-p3c.md` (P3c).
+`docs/games/passes/breach-p3b.md` (P3b) · `docs/games/passes/breach-p3c.md` (P3c) · `docs/games/passes/breach-p4a.md` (P4a).
 
 ## THE LOOK (the owner's approved mock-up, FINISHED — not redesigned)
 The reference is the owner's mock-up (`Downloads\grok\breach\BREACH-mockup-2.png`, shipped as `assets/breach/mock.webp` for the lab's
@@ -174,7 +178,12 @@ js/games/breach/engine.js                                THE ENGINE (PURE: the c
 js/games/breach/status.js  font.js  screen.js            THE STATUS LINES + THE TYPING (pure) · the 5 × 7 dot font (+ ° " + the six symbols) · THE SCREEN (the tube's canvas)
 js/games/breach/tones.js                                 THE TONES + K1 (Web Audio, made in code; pure PATCHES + the one live context)
 js/games/breach/sfx.js  sfx-set.js                       THE SOUND SET's player (the beds, the moments) · its manifest (GENERATED by scripts/build-breach-sounds.py)
-js/games/breach/win.js  files.js                         THE FILE (the win, full screen) · THE FILE's ONE function (P4 points it at the server)
+js/games/breach/win.js  files.js                         THE FILE (the win, full screen) · THE FILE's ONE function (the lab's stand-in; P4b points it at the server)
+js/games/breach/daily.js                                 P4a — THE DAILY's RECORD + THE JUDGE (PURE: the log, the engine's replay, the checkpoints, THE FREE RETURN, THE TIE-BREAK, THE HOLD)
+api/_lib/breach-daily.js                                 P4a — the server's cartridge (the day's seed, one try, the score from the record, the flags, the end view + THE FILE)
+api/_lib/breach-files.js  breach-files-pure.js           P4a — THE SECRET FILES: THE HAND-OUT (bseen/) · the seal + the pick (pure)
+api/_data/breach/f1.bin … f6.bin                         P4a — the six photos + their coordinates, SEALED (AES-256-GCM; the key only in the server's environment)
+scripts/build-breach-files.mjs                           P4a — the sealer (reads the photos, the places + THE KEY from OUTSIDE the repo; prints sizes only)
 js/games/breach/days.js  credits.js                      THE NEXT BREACH (the countdown — js/core/week.js's day line) · the credits a licence asks to be shown
 js/games/breach/room.js                                  THE ROOM WAKES UP (P3b: the stages by layer — pure — + the room's layers, dust, sparks: classes only)
 js/games/breach/plasma.js                                THE ENGRAVINGS RUN ON PLASMA (P3c: the lit signs' brightness = the mask of a flowing colour field — WebGL, stepped by the page's loop)
@@ -183,9 +192,9 @@ breach-test.html  js/games/breach/playtest.js            THE PLAYTEST LINK (P3c 
 js/games/breach/fit.js  frames.js                        THE FIT (pure) · the frames' manifest (GENERATED by br_pack.py)
 assets/breach/off.webp  lit-0…5.webp  empty.webp          the master (all dark) · a light layer a key · the empty monitor plate (the screen is drawn on it)
 assets/breach/sign-*.webp (7)  cable-*.webp (4)  eye-1…5.webp  eye-glow.webp  dim.webp   THE ROOM (P3b): the etched signs lit · the cables' glow · the carved eye opening + its own light · the lights failing's shade
-assets/breach/file-1…6.webp  sound/*.mp3                  THE FILES (the win's six photos — neutral, no metadata) · THE SOUND SET (ten mono MP3s)
+assets/breach/standin.webp  sound/*.mp3                   the lab's stand-in file (a plain green grain — P4a: the six photos left the site) · THE SOUND SET (ten mono MP3s)
 scripts/breach-render/                                   THE RENDER RIG (above)
-scripts/build-breach-files.py  build-breach-sounds.py    the photos (web-sized, file 3 cropped tight) · the sound set (levelled into ONE MIX, the phone check)
+scripts/build-breach-files.py  build-breach-sounds.py    the photos (web-sized, file 3 cropped tight — P4a: written OUTSIDE the repo, then sealed) · the sound set (levelled into ONE MIX, the phone check)
 scripts/breach-sim.mjs                                   THE BOT SIM: whole runs, each replayed to the same end
 tests/breach-engine.test.mjs  breach-lab.test.mjs  breach-sound.test.mjs   the engine · the lab as source (+ THE PUBLIC REPO RULE) · the sound set + THE MIX
 tests/breach-room.test.mjs                               P3b: the loss + the locked layouts at 390 / 402 / 430, the countdown, CLOSE FILE, THE ROOM's stages + its fairness, the rig's P3b numbers
@@ -276,8 +285,9 @@ before it is drawn; P4: the server's) — never from the live run, so a refresh,
   keys' collars to the visible bottom (19–23 px in Safari with its bars, 48–55 full screen, 23–26 in the home-screen app); P4 lays the
   standard daily buttons OVER that dark area (the same set + look as the other dailies' result card; NO PILLS; gold never a button) — and,
   where it is shorter than a button, over the machine's dark foot too (the keys are dead there).
-- **THE COUNTDOWN** (`days.js`): to the next BREACH day's 4 am Eastern (the site's day line — `js/core/week.js`; BREACH's days Sun · Tue ·
-  Thu · Sat — P4's DAILIES row carries the same `days`), shown only until the NEXT daily reset after the result (then the day is over).
+- **THE COUNTDOWN** (`days.js`): to the next BREACH day's 4 am Eastern (the site's day line — `js/core/week.js`), shown only until the NEXT
+  daily reset after the result (then the day is over). The lab still counts P3's weekdays; **P4b points it at `js/core/alt-pairs.js#nextAltDay`**
+  (the next BREACH day on the SERVER's clock — every other day from the switch; it imports only `week.js`, so the lab's graph stays small).
 
 ## THE WIN — THE FILE (`win.js` — the owner's design document's section 3B + his prototype)
 ACCESS GRANTED → the view moves in to the monitor (`.br-zoom`, 0.8 s) under a black fade → on the black: a blinking cursor → the run's
@@ -290,10 +300,11 @@ has LOADED a small square-cornered `CLOSE FILE` (the terminal's green, 14 px let
 never gold) shows under the file; it, or a tap anywhere off the coordinates, goes back to THE LOCKED WIN — the same from the file opened
 again off the locked screen.
 - `win.js#WIN` (ms): the cursor 800 · a symbol 75 · a pause 450 · the scramble 1000 · Enter 450 after · the load 3400 (≈ 7.8 s in all).
-- **THE FILE's ONE FUNCTION** (`files.js#fileFor` → `{ n, of, img, coords }`): P4 points it at the server (`setSource` — the server keeps
-  each player's seen list and picks an unseen place at random). Until then the lab cycles FILE 1 … 6 on the phone with STAND-IN
-  coordinates in the real format (`00°00'00"N 000°00'00"W`). The photos: `scripts/build-breach-files.py` (≤ 1170 px WebP, quality 76;
-  file 3 cropped tight round its subject — a 700 px square of the original; no metadata).
+- **THE FILE's ONE FUNCTION** (`files.js#fileFor` → `{ n, of, img, coords }`): P4b points it at the server (`setSource` — the daily's `ended`
+  answer: THE SECRET FILES below). The lab cycles FILE 1 … 6 on the phone with a STAND-IN picture (`assets/breach/standin.webp` — a plain
+  generated green grain, no place; P4a) and STAND-IN coordinates in the real format (`00°00'00"N 000°00'00"W`). The photos:
+  `scripts/build-breach-files.py` (≤ 1170 px WebP, quality 76; file 3 cropped tight round its subject — a 700 px square of the original; no
+  metadata) → OUTSIDE the repo, then sealed (`scripts/build-breach-files.mjs`).
 
 ## THE ROOM WAKES UP (P3b — `room.js` + `css/breach-lab.css` `br-rm-`; the owner's stages on 15 layers)
 | LAYER | the stage | what is new (each stage KEEPS the earlier ones) |
@@ -378,6 +389,74 @@ CALLS, in THE PAGES LOAD list.
 - **THE ONE FLAG** (`playtest.js#PLAYTEST_OPEN`): `false` = a plain `CLOSED` screen, nothing of the game fetched. **P4 flips it to `false` at
   BREACH's go-live** (the daily replaces the playtest).
 - Results by screenshot: the owner's friends send them to him; nothing reaches the server.
+
+## THE DAILY (P4a — the server judges every run: `js/games/breach/daily.js` + `api/_lib/breach-daily.js`)
+The owner's rules (docs/games/plan.md "BREACH — P4a"): ONE TRY a player a BREACH day · the SAME code for everyone that day · the server judges the
+run by REPLAY · the score 10 … 100 (100 only for the whole code) · a tie-break of the run's total answer time, then the finish stamp.
+- **THE DAY's CODE**: `dly/breach/{day}/b = { v, seed }` — `dailySeed('breach', day)` (THE DAILY SECRET), stored ONCE (a transaction); START hands
+  it to the phone inside the run's view (`{ v, seed, ev, n, done, end? }`) — the same code for everyone that day (the owner's decision; a Simon
+  shows its code on screen anyway: no Simon game is cheat-proof — the design document says so).
+- **THE LOG** (one string): `s<at>` the touch that starts the run · `k<key>.<at>` a tap · `l<at>` a leave · `b<at>` the return — every `at` = whole ms
+  since the SERVER's start stamp (`dly/breach/{day}/s/{pid}`): the phone maps its touch times onto it with its server offset, so a reload or
+  another device carries on the same clock. Bounds (`daily.js#LOG`): 900 events · 12,000 characters · 26 hours (the free return may come back hours
+  later — the server's own clock bounds every time anyway; the review: a 30-minute bound stranded a late return).
+- **THE RECORD** (`dly/breach/{day}/p/{pid}` — server-only): `{ st, ev, n, at, e?, hh?, hm? }`. Written only by the server: START (`begin`) and
+  the CHECKPOINT move (`act`) — each ONE transaction on the record (api/daily.js's generic paths).
+- **THE CHECKPOINTS** (P4b's phone): the WHOLE log so far at the run's start, at each cleared layer (in the breath — never while the code plays or
+  the taps run), at a leave (keepalive) and at the end (`fin: 1` closes a run the phone ended). Kept only when it EXTENDS what the server holds
+  (its stored log a prefix: nothing told is ever taken back — another log = 409 out_of_step) AND the engine replays it cleanly; an older copy
+  arriving late changes nothing. A run that ends in the log (GRANTED / LOCKED OUT) is finished there (`e`); FINISH then scores it.
+- **THE JUDGE** = the engine's own replay (`engine.js` — the same 15 layers, speed steps, tap clock, GRACE and one return as the game: the
+  server and the game can never disagree). REFUSED (422, nothing stored): a log that doesn't read · a time out of order · an event later than
+  the server's own clock allows (its start stamp → now, + 15 s) · anything after the run has ended · two good taps closer than 40 ms · a start
+  that isn't the first event · more leaves than the rules allow. The phone's claimed score is never read. Taps before the playback has ended
+  (outside THE GRACE) do nothing, as in the game: knowing the code early earns nothing.
+- **THE FREE RETURN**: a leave is the engine's own (the first = AWAY, that round replays from its line; the second = LOCKED OUT). A START that finds
+  the run still LIVE in the stored log (the page died before its leave reached the server) records the leave there, at the last moment the
+  server heard — every reopen costs the one return; a second ends the run. Never an undo: what the server holds is never taken back.
+- **THE SCORE** = the points (`engine.js#pointsOf`): the day's board, THE RACE, the place, DAILY BEST (`daily-best.js` — high), THIS WEEK's measure.
+  `js/core/daily-points.js` holds BREACH's ONE row — identity on 10 … 100 on both curves (the dailies chat's answer, Dec 19).
+- **THE TIE-BREAK** (`tie({ record, data })` — `tieData`: the replay needs the day's seed): `t` = the run's TOTAL ANSWER TIME (each good tap's time
+  from its clock's start — the playback's end, then the last good tap: faster recall wins; a GRACE tap = 0), `at` = the finish stamp.
+- **THE HOLD** (`daily.js#BR_HOLD`): an average answer under 170 ms a tap over 30+ good taps (the bots' human rhythm: 0.26–0.68 s) = HELD — scored,
+  its XP + streak paid, its points, place, card AND FILE wait for /admin's RELEASE (the record's `hm` = its average, the HELD LIST's line). The
+  mark rides EVERY stored log (set or taken off as the run's average stands), so a run that simply stops sending is held all the same when START
+  or the settle closes it (the review's bypass).
+- **THE DAY's CLOSE / an abandoned run** (2 h with no word): settled where it stood (a live run's clock runs out there; an AWAY run never back =
+  its second leave).
+- **THE ROW** (`config.js#DAILIES`): `breach` — HIGH RISE's slot (order 5, its row right under HIGH RISE's), `on: false`, NO `liveFrom` (P4b sets it
+  = the switch day): production answers no_daily, and /admin can't schedule it (`pair_unset`) — its go-live IS its switch. The emulators open it
+  with `DAILY_TEST_OFF=breach`. The ticket ink = HIGH RISE's blue (the pair rule — its art is P4b's).
+
+## THE SECRET FILES (P4a — `api/_lib/breach-files.js` + `breach-files-pure.js`; the owner: "the six photos must not be public files")
+- **NOTHING READABLE IN THE REPO OR THE SITE**: the six photos (web-sized as before, neutral names, no metadata) + their real coordinates are SEALED —
+  AES-256-GCM, one file each (`api/_data/breach/f1.bin … f6.bin`: `BRF1` · iv · tag · the ciphertext of the coordinates + the WebP; the file's
+  number is bound to it, so two files swapped on disk never open). THE KEY lives ONLY in the server's environment: **`BREACH_FILES_KEY`** (Vercel —
+  base64, 32 bytes; its value is in `Downloads\NEON\breach-files-key.txt`, never the repo, a log or a test). Vercel never serves a file under `/api`;
+  `vercel.json` ships `api/_data/**` with `api/daily.js`. No key — or a key that does not open all six (`allOpen`, once a warm function) — → no file (the numbers still show; NO pick is recorded).
+- **THE HAND-OUT**: ONLY to a player whose TODAY's run the server judged a full crack, not held (the cartridge's `endView` → `/api/daily ended`).
+  The player's SEEN node (`bseen/{pid} = { m, u, l, d }` — server-only; THE NIGHTLY BACKUP: DURABLE) picks a file they haven't seen
+  (`pickStep` — seeded by the player + the day), in ONE transaction, then the file is opened with the key: `{ n (how many DIFFERENT files they
+  have unlocked — "FILE n / 6"), of: 6, coords, img (a data URL) }`. The same file on every reopen that day; after all six a NEW cycle, never
+  opening on the file just given. Never another day, never the lab or /breach-test (they make no server call).
+- **MAKING THEM** (the owner's machine only): `python -I scripts/build-breach-files.py` (the delivery → `Downloads\NEON\breach-files-web`) then
+  `node scripts/build-breach-files.mjs` (the photos + `coords-PRIVATE.txt` + THE KEY — made once if missing → the sealed six; `--check` opens
+  each again). Re-sealing changes every file's bytes (a fresh iv) — run it only when a photo or a place changes.
+- **THE TESTS' FILES**: a STAND-IN set sealed with a throwaway key in a temp folder (`BREACH_FILES_DIR` + `BREACH_FILES_KEY` — honoured ONLY under
+  testingEnv: never on Vercel) — `tests/integration/daily-breach.test.mjs`.
+- **THE PHOTOS' PAST**: since P3 (Dec 18) the six photos were files of the repo + the site — they stay in the public repo's HISTORY and in older
+  deployments until those are rewritten / removed (an owner call — docs/games/passes/breach-p4a.md "OPEN FOR BEN"). No coordinate was ever written.
+
+## THE CARD "IT SEES YOU" (P4a — the server's unlock; its art + listing are P4b's)
+`api/_lib/catalog.js`: the item `card-itseesyou` (legendary) + the achievement `it-sees-you` ("Crack the whole BREACH code.") on `pa.gf['breach-crack']`
+— set ONLY by the cartridge's `flags` (the SERVER's replay of a real daily's full crack) through `core/progress.js#dailyStep`, the path every game's
+cards use; a HELD run waits for the RELEASE; a non-counting profile never earns it.
+
+## THE ALTERNATING PAIRS (P4a — `js/core/alt-pairs.js`; the whole rule: docs/progression.md "THE ALTERNATING PAIRS")
+BREACH / HIGH RISE = `{ games: ['breach', 'highrise'], from: BREACH_SWITCH, first: 'breach' }` — from the switch day ONE of them a day by the day's
+number (BREACH on it, never the same game twice running), the pair's 3 / 2 week rule from that week; before it (and while it is UNSET — P4a)
+HIGH RISE is daily and BREACH is not. **P4b sets `BREACH_SWITCH` AND BREACH's row's `liveFrom` to the same MONDAY** (`tests/alt-pairs.test.mjs`
+fails otherwise) — after the first week the weekday shifts (Mon, Wed, Fri, Sun, Tue, Thu, Sat, Mon …).
 
 ## THE SOUND (polish, never a dependency — the game is the same muted, locked or with no Web Audio)
 - **THE KEY TONES** (`tones.js#keyVoice` — OPTION B, the owner's pick; his spec TONES-B + its reference clip): A HUNGARIAN MINOR — skull
@@ -496,3 +575,8 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   (the owner's pictures) · `node tests/integration/breach-test.mjs "<chromium>" [<shots>] --base …` (THE PLAYTEST: 32 checks, ~4 min with
   the whole 150-tap code).
 - THE PAGES LOAD: `MSYS_NO_PATHCONV=1 node tests/integration/kit/page-loads.mjs "<chromium>" --base … --only /breach-lab` (+ `/breach-test`) (Chromium + WebKit).
+- **P4a**: `node --test tests/breach-daily.test.mjs` (THE JUDGE: a perfect run = 100, a loss at each stage, forged + impossible logs refused, ONE
+  TRY, the checkpoints, THE FREE RETURN, THE TIE-BREAK, THE HOLD, 400 bot runs = the engine's own result) · `tests/breach-files.test.mjs` (the
+  seal, THE HAND-OUT's cycle, the sealed set in the repo, THE SCAN of every tracked file) · `tests/alt-pairs.test.mjs` · on the emulators
+  `cd tests/integration && node --test daily-breach.test.mjs` (9: the whole path through /api/daily — the file, the card, one try, the hold,
+  no key, the six-file cycle, the day's close).

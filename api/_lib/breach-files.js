@@ -18,6 +18,7 @@ const HERE = fileURLToPath(new URL('../_data/breach/', import.meta.url));
 export const SEEN = 'bseen';
 const dirOf = () => (testingEnv() && process.env.BREACH_FILES_DIR ? process.env.BREACH_FILES_DIR : HERE);
 const CACHE = new Map();   // file → { coords, img } (a warm function opens each at most once)
+const OPENS = new Map();   // a key → do all six open with it (allOpen)
 /** file `n`, opened (throws without the key) */
 export function readFileN(n, key = keyOf(process.env.BREACH_FILES_KEY)) {
   if (!key) { const e = new Error('no_key'); e.code = 'no_key'; throw e; }
@@ -29,14 +30,23 @@ export function readFileN(n, key = keyOf(process.env.BREACH_FILES_KEY)) {
   }
   return CACHE.get(k);
 }
-export const forgetFiles = () => CACHE.clear();
+export const forgetFiles = () => { CACHE.clear(); OPENS.clear(); };
 /** the key is set (the hand-out records a pick only when it can also open the file) */
 export const hasKey = () => !!keyOf(process.env.BREACH_FILES_KEY);
 
-/** THE HAND-OUT for a judged full crack of `day` (the caller checks the crack + the day) → { n, of, coords, img } | null (no key) */
+/** every sealed file opens with the key in force (checked once a warm function a key) — a pick is recorded only when it can be handed (the
+ *  review: a wrong / rotated key or a missing file used up a pick the player never saw) */
+export function allOpen() {
+  const key = keyOf(process.env.BREACH_FILES_KEY);
+  if (!key) return false;
+  const k = `${dirOf()}|${key.toString('base64').slice(0, 6)}`;
+  if (!OPENS.has(k)) { let ok = true; try { for (let n = 1; n <= FILES; n++) readFileN(n, key); } catch (e) { ok = false; console.warn('breach files: a sealed file does not open', e && e.code || ''); } OPENS.set(k, ok); }
+  return OPENS.get(k);
+}
+/** THE HAND-OUT for a judged full crack of `day` (the caller checks the crack + the day) → { n, of, coords, img } | null (no key / a file that won't open) */
 export async function fileForRun({ pid, day }) {
   if (!pid || !/^d\d{8}$/.test(String(day || ''))) return null;
-  if (!hasKey()) return null;
+  if (!hasKey() || !allOpen()) return null;
   let pick = null;
   await ref(`${SEEN}/${pid}`).transaction(cur => { const r = pickStep(cur, { pid, day }); pick = r; return r.next === cur ? undefined : r.next; });
   if (!pick) return null;

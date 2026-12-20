@@ -39,7 +39,7 @@ test('THE LOG: the events ⇄ one string, exactly; anything else does not read',
   assert.equal(packLog(ev), 's4000,k3.7210,l9000,b15000,k0.20123');
   assert.deepEqual(parseLog(packLog(ev)), ev);
   assert.deepEqual(parseLog(''), []);
-  for (const bad of ['s4000,', 'x1', 'k9', 'k3.-5', 's1.5', 'k10.5', 'k3,7210', ' s1', 's12345678']) assert.equal(parseLog(bad), null, JSON.stringify(bad));
+  for (const bad of ['s4000,', 'x1', 'k9', 'k3.-5', 's1.5', 'k10.5', 'k3,7210', ' s1', 's123456789']) assert.equal(parseLog(bad), null, JSON.stringify(bad));
   assert.equal(parseLog('s1,' + 'k1.2,'.repeat(3000) + 'k1.2'), null, 'longer than LOG.maxChars');
 });
 
@@ -174,6 +174,10 @@ test('THE FREE RETURN: a leave = that round replays from its line (scored once);
   const D = beginRecord(C.record, { ...S, now: more[2].at + 50_000 });
   assert.ok(D.e, 'the second leave: the run is finished'); assert.equal(resultOf(judgeLog(SEED, parseLog(D.ev)).state).end, 'left');
   assert.ok(scoreRecord(D, SEED) < 100);
+  // a return HOURS later (the free return has no clock of its own — the day's close ends a run): its times still read + judge
+  const late = { t: 'back', at: ev[29].at + 3 * 3600_000 };
+  const L = checkpoint(B, { add: packLog([...evB, late]) }, { ...S, now: late.at + 100 });
+  assert.ok(L.record && !L.refused, `a back 3 h later is kept (${L.refused || ''})`);
   // a run never started (no touch yet): START changes nothing
   const N = newRecord(5); assert.equal(beginRecord(N, { ...S, now: 99 }), N);
 });
@@ -197,6 +201,15 @@ test('THE HOLD: an average answer under 170 ms over 30+ taps is HELD (never refu
   assert.ok(c.record.e && c.record.hh === 1 && c.record.hm === 120, 'held, with its average'); assert.equal(scoreRecord(c.record, SEED), 100, 'scored all the same');
   const human = botRun(SEED, { gap: 260 }), h = checkpoint(newRecord(0), { add: human.log }, { seed: SEED, startedAt: 0, now: elapsedOf(human) });
   assert.ok(h.record.e && !h.record.hh);
+  // THE REVIEW's bypass: a superhuman run that simply STOPS sending (never finished) is held all the same — the mark rides every stored log,
+  // START's leave + the 2-hour settle keep it; an honest run's mark is never set
+  const part = packLog(parseLog(bot.log).slice(0, 120));
+  const P = checkpoint(newRecord(0), { add: part }, { seed: SEED, startedAt: 0, now: parseLog(part).at(-1).at + 500 }).record;
+  assert.ok(!P.e && P.hh === 1, 'held while still running');
+  const B = beginRecord(P, { seed: SEED, startedAt: 0, now: P.at + 60_000 }); assert.equal(B.hh, 1, 'START\'s leave keeps it');
+  const X = abandonRecord(B, { now: B.at + ABANDON_MS + 1 }); assert.ok(X.e && X.hh === 1, 'the settle keeps it: HELD, never counted as it stood');
+  const H = checkpoint(newRecord(0), { add: packLog(parseLog(human.log).slice(0, 120)) }, { seed: SEED, startedAt: 0, now: 10 ** 7 }).record;
+  assert.equal(H.hh, undefined);
   assert.equal(tooFast({ ans: 29 * 100, good: 29 }), false, 'under 30 taps: never held');
   assert.equal(tooFast({ ans: 30 * (BR_HOLD.avgMs - 1), good: 30 }), true); assert.equal(tooFast({ ans: 30 * BR_HOLD.avgMs, good: 30 }), false);
 });

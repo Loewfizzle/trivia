@@ -34,7 +34,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
-| `docs/breach.md` | **BREACH** (THE DAILY ONLY, not live yet — on /breach-lab: P2 THE ENGINE (pure, replayable); P3 the endings, THE LOCKED SCREEN, THE FILE, the sound; P3b THE ROOM WAKES UP (room.js — big moves only BETWEEN rounds); P3c THE PLASMA + THE PLAYTEST `/breach-test` (ONE flag, P4 turns it off); every pass indexed there) |
+| `docs/breach.md` | **BREACH** (THE DAILY ONLY, not live yet — on /breach-lab: P2 THE ENGINE (pure, replayable); P3 the endings, THE LOCKED SCREEN, THE FILE, the sound; P3b THE ROOM WAKES UP (room.js — big moves only BETWEEN rounds); P3c THE PLASMA + THE PLAYTEST `/breach-test` (ONE flag, P4 turns it off); P4a THE SERVER + THE RULES (the judge, THE SECRET FILES, THE ALTERNATING PAIRS); every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's screen = Ben's four APPROVED STILLS (THE LOOK REDO, Dec 19 — Grok's painted scene + only the live pieces, THE FIT; LOOK PASS 1's Blender look rejected): docs/password.md "THE LOOK REDO" |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
@@ -119,6 +119,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - EVERY XP PAYMENT through `core/progress.js#payXp` + its board row in the SAME update; DAILY POINTS = ONE table (`core/daily-points.js`).
 - THE RESCORE (Dec 17): a daily's points = the curve of the run's OWN DAY (`daily-points.js#curveOf`, ONE line `RESCORE_DAY`); a stored day is never re-scored — a later re-tune = a NEW curve key from the next Monday → docs/progression.md "THE RESCORE".
 - THE PLACE BONUS (Dec 19): a daily's 1st / 2nd / 3rd = THE RACE only, SETTLED by the server once the day is over (`api/_lib/daily-places.js` — SET, never added) → docs/progression.md "THE PLACE BONUS".
+- THE ALTERNATING PAIRS (BREACH P4a): a pair = { games, switch day, first } in ONE place (`core/alt-pairs.js`); from its switch its ONE game a day REPLACES the old weekdays; a switch never makes a back-to-back (`tests/alt-pairs.test.mjs`) → docs/progression.md.
 - DAILY RUNS ON THE PER-RUN BOARDS (Dec 7): ONE writer `api/_lib/daily-board.js#creditRun` (once a try, never XP) → docs/progression.md.
 - THE DAILY CEILING (20 counted room matches a streak day); THE RESET EPOCH (`progress/resetAt`); HOST-GRADED OVERCLOCK → docs/progression.md (moved).
 - THE BOARD shows REAL USERNAMES (never a pid / key / tag digits), listed from the 3rd COUNTED PLAY (dailies: the 1st) → docs/profiles.md (moved Dec 9).
@@ -155,6 +156,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE CAP (D6): a proof node's write bound (chunks × characters) = its 30:00 ceiling at WORST-CASE input + a margin, in the rules AND its judge; a run stored before a cap's line replays as before (FREEFALL: `proof.js#CAP_AT` · HIGH RISE: `held.js#MARK_AT`) → docs/freefall.md "THE CAP".
 - A HOLD IS NEVER AN UNDO (HIGH RISE, Dec 17 — D1): a daily hold counts only by its LOGGED mark, landed ≤ 2 s after the hide with the run still standing there on the server's moves (`held.js#markProblem`); else START ENDS the run → docs/highrise.md "THE HOLD MARK".
 - THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess; `core/daily-points.js` (every curve) = a dailies-chat pass ONLY (a game's pass → OPEN FOR BEN; its top line) → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
+- BREACH — THE SECRET FILES (P4a): the six photos + their coordinates NEVER in the repo or the site — SEALED (`api/_data/breach`, the key only in Vercel's `BREACH_FILES_KEY`), handed by the server to a judged full crack only; the daily = the engine's replay of the run's log → docs/breach.md.
 - THE BOUNCER — PAUSED (the owner, Dec 15), not a game; its rules: docs/bouncer.md.
 - LIGHTS OUT — PAUSED (the owner, Dec 15), not a game; its rules: docs/lightsout.md.
 

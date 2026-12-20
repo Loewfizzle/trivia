@@ -28,14 +28,14 @@ import { CONFIG, newRun, step, advance, judgedAt, scoreOf, layerOf, pointsOf, co
 export const DAILY_V = 1;
 /** the log's bounds: the events (150 good taps + a few that did nothing + the returns), its characters, the longest a run can last, the server
  *  clock's slack (the phone's offset, the trip), the closest two good taps can be */
-export const LOG = Object.freeze({ maxEvents: 900, maxChars: 12000, maxMs: 30 * 60_000, slackMs: 15_000, minGapMs: 40 });
+export const LOG = Object.freeze({ maxEvents: 900, maxChars: 12000, maxMs: 26 * 3600_000, slackMs: 15_000, minGapMs: 40 });   // (maxMs: the day + its slack — the free return may come back hours later; the SERVER's clock bounds every time anyway — the review)
 /** THE HOLD: an average answer under `avgMs` a tap over at least `taps` good taps — faster than any honest run (the bots' human rhythm:
  *  0.26–0.68 s a tap; scripts/breach-sim.mjs) */
 export const BR_HOLD = Object.freeze({ taps: 30, avgMs: 170 });
 /** a run left unfinished this long after the server last heard from it is settled as it stands (the day's close settles the rest) */
 export const ABANDON_MS = 2 * 3600_000;
 
-const TOK = /^(?:s(\d{1,7})|k([0-9])\.(\d{1,7})|l(\d{1,7})|b(\d{1,7}))$/;
+const TOK = /^(?:s(\d{1,8})|k([0-9])\.(\d{1,8})|l(\d{1,8})|b(\d{1,8}))$/;
 /** events → the log string */
 export function packLog(events) {
   return (events || []).map(e => (e.t === 'start' ? `s${e.at}` : e.t === 'tap' ? `k${e.k}.${e.at}` : e.t === 'leave' ? `l${e.at}` : e.t === 'back' ? `b${e.at}` : '?')).join(',');
@@ -149,9 +149,11 @@ export function checkpoint(record, body, { seed, startedAt, now }) {
   const done = over(j.state) || fin;
   if (log === had && !done) return { record, resp: { n: ev.length, done: false } };
   const next = { ...record, ev: log, n: ev.length, at: now };
+  // THE HOLD on EVERY stored log, never only at its end (the review: a superhuman run that simply stopped sending was settled 2 h later as it
+  // stood, unheld) — the mark follows the run's average as it stands; START's leave + the settle keep it (`hm` — /admin's HELD LIST line)
+  if (tooFast(j)) { next.hh = 1; next.hm = Math.round(j.ans / Math.max(1, j.good)); } else { delete next.hh; delete next.hm; }
   if (done) {
     next.e = now;
-    if (tooFast(j)) { next.hh = 1; next.hm = Math.round(j.ans / Math.max(1, j.good)); }   // (`hm` — /admin's HELD LIST line: the average answer a tap)
     const r = resultOf(j.state);
     return { record: next, resp: { n: ev.length, done: true, layer: r.layer, points: r.points, end: r.end } };
   }

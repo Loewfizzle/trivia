@@ -183,7 +183,11 @@ test('NO KEY = NO FILE: the numbers still show, nothing recorded; with the key b
   try {
     const e = await D('br-gus', { action: 'ended', game: 'breach' }, S + r.end + 5000);
     assert.equal(e.run.points, 100); assert.equal(e.run.file, undefined); assert.equal(await val(`bseen/${pid}`), null);
-  } finally { process.env.BREACH_FILES_KEY = KEY; }
+    // a WRONG key (rotated in Vercel, say): the files don't open — no file, and NO pick used up (the review)
+    process.env.BREACH_FILES_KEY = newKey(); forgetFiles();
+    const w = await D('br-gus', { action: 'ended', game: 'breach' }, S + r.end + 5500);
+    assert.equal(w.run.file, undefined); assert.equal(await val(`bseen/${pid}`), null, 'nothing recorded');
+  } finally { process.env.BREACH_FILES_KEY = KEY; forgetFiles(); }
   const e2 = await D('br-gus', { action: 'ended', game: 'breach' }, S + r.end + 6000);
   assert.equal(e2.run.file.n, 1);
 });
