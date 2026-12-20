@@ -2229,6 +2229,13 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **Each white letter on a lit tile / key gets a soft dark shadow** (about `0 1px 2px rgba(0,0,0,0.45)`) so it stays crisp on the brighter colour.
 - **The glow follows the new colours.** The colour-blind marks are unchanged.
 
+## THE DAILIES — ONE RULE FOR EVERY PAIR (Ben, Dec 20 5:33 pm — supersedes the Dec 28 date below)
+- "One rule for everything": EVERY alternating pair goes every other day from **MON DEC 21 2026** (d20261221 — `PAIRS_SWITCH = BREACH_SWITCH`), not
+  only BREACH / HIGH RISE. Firsts unchanged: Mon Dec 21 = BREACH · GLOW WORDS · SIDEWAYS; Tue Dec 22 = HIGH RISE · COAST CLEAR · THE DROP. Sun Dec 20
+  played COAST CLEAR + THE DROP on their old weekdays — no back-to-back. No weekday lists anywhere (the week help says "take turns — every other
+  day"); each pair's board = the average of its best 3 days (2 to be ranked). Monday's notice says it in the BREACH line. Built + deployed by CITY
+  PASS 2's Group 0 (docs/harbor/passes/city-2.md) — the dailies chat's area, the owner's call.
+
 ## THE DAILIES — THE PAIRS SWITCH (Ben, Dec 20)
 - COAST CLEAR / GLOW WORDS and THE DROP / SIDEWAYS move to the shared every-other-day rule (`js/core/alt-pairs.js`) from **MON DEC 28 2026**
   (d20261228). GLOW WORDS and SIDEWAYS play FIRST on Dec 28 (COAST CLEAR and THE DROP both play Sun Dec 27 under the old weekday schedule — no

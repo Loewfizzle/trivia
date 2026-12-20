@@ -600,6 +600,13 @@ day (Tue · Thu · Sat …)" through Dec 27, "take turns — one of them every d
 phone's weekday line) once the GLOW WORDS pair takes turns. The three pairs run in step from Dec 28 (GLOW WORDS · SIDEWAYS · HIGH RISE on the even
 days, COAST CLEAR · THE DROP · BREACH on the odd) — the Dec 26 → Jan 4 table: `tests/alt-pairs.test.mjs`. Note: THE DROP's row ships OFF — the
 switch's no-back-to-back holds with the owner's /admin go-live of THE DROP (without it SIDEWAYS would have played every day before Dec 28).
+**ONE RULE FOR EVERY PAIR** (THE OWNER'S CALL, Dec 20 5:33 pm — "one rule for everything"; docs/games/plan.md "THE DAILIES — ONE RULE FOR EVERY
+PAIR"; built in CITY PASS 2's Group 0, docs/harbor/passes/city-2.md): THE PAIRS SWITCH moved a week EARLIER — every pair takes turns from **MON DEC
+21 2026**, the same day as BREACH / HIGH RISE (`PAIRS_SWITCH = BREACH_SWITCH` — ONE value). Firsts unchanged: Mon Dec 21 = BREACH · GLOW WORDS ·
+SIDEWAYS, Tue Dec 22 = HIGH RISE · COAST CLEAR · THE DROP. No back-to-back: Sun Dec 20 played COAST CLEAR + THE DROP (+ HIGH RISE) on the old schedule
+— proven from the rows (`tests/alt-pairs.test.mjs`, the Dec 19 → Dec 29 table). The week help never lists weekdays any more (`week-text.js`: every
+pair's line = "X and Y take turns — one of them each day, every other day", the pair's best 3 / 2 to be ranked; a player had read the weekday lists as
+SIDEWAYS having 4 days); all six paired games take the pair's 3 / 2 from the week of Dec 21. The paragraph above (Dec 28) is the history.
 **A PAIR TAKES TURNS ONLY WHILE BOTH ITS GAMES ARE LIVE** (`core/daily.js#altPairsLive` — `liveFor` + `today`'s `pairs`), as the weekday pairs only
 ever counted while their pair was live: with one game off (unregistered, paused on /admin, before its go-live) the other plays EVERY day — never
 an empty slot every other day. (Found by the cloud's /api run: a test registers COAST CLEAR without GLOW WORDS.)

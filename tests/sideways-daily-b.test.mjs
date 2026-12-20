@@ -97,7 +97,13 @@ test('THE WIRING: SHARE TODAY\'s section · TAP A FINISHED TICKET · the end car
   assert.deepEqual(pairRules({}), []);
   assert.deepEqual(pairRules({ pairs: [['drop', 'sideways'], ['breach', 'highrise']] }), [PAIR_RULE_SW, PAIR_RULE_BR], 'BREACH P4b: the alternating pair\'s line');
   assert.equal(avgValue('breach', 64), '64 POINTS');
-  assert.match(PAIR_RULE_SW, /\*SIDEWAYS\* and \*PRISM DROP\* share a day \(Mon · Wed · Fri and Tue · Thu · Sat · Sun\)/);
+  // ONE RULE FOR EVERY PAIR (the owner, Dec 20 5:33 pm): every pair's line = TAKE TURNS, every other day — never a weekday list; the pair's 3 / 2
+  for (const L of [PAIR_RULE, PAIR_RULE_SW, PAIR_RULE_BR]) {
+    assert.match(L, /take turns — one of them each day, every other day/, L);
+    assert.doesNotMatch(L, /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/i, `no weekday: ${L}`);
+    assert.match(L, /best 3 days\* \(2 days to be ranked\)/);
+  }
+  assert.match(PAIR_RULE_SW, /^\*SIDEWAYS\* and \*PRISM DROP\* take turns/);
   // DAILY B POLISH: the run's own HUD off under the end card (the console end screen's way — screen.js#showFinal) · the stage's title words
   // hidden under the how-to (they showed faintly through)
   assert.match(run, /function cardShell[\s\S]{0,1400}if \(S\) \{ S\.hudOff\(true\); S\.runLine\(''\); \}/, 'the HUD off when the end card goes up');

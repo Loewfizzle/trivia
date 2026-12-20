@@ -20,7 +20,8 @@ export const NOTICE = Object.freeze({
   date: 'MON DEC 21',
   title: 'NEW THIS WEEK',
   lines: Object.freeze([
-    [{ b: 'BREACH IS NOW A DAILY' }, ' — It takes turns with HIGH RISE: one of them each day. One life. Crack as much of the code as you can.'],
+    // (CITY PASS 2 — ONE RULE FOR EVERY PAIR, the owner Dec 20 5:33 pm: every paired daily takes turns from the same Monday — alt-pairs.js#PAIRS_SWITCH)
+    [{ b: 'BREACH IS NOW A DAILY' }, ' — It takes turns with HIGH RISE, and from today every paired daily takes turns, every other day. One life: crack as much of the code as you can.'],
     // (CITY FIX PASS 1 — the inbox, Dec 20 5:32 pm: + HIGH RISE's twist + A NEW LOOK; the scoring line trimmed so five sections read without
     //  scrolling. The twist line says ONE of three, never a fresh one every daily: dayTwist avoids only the previous CALENDAR day, and HIGH
     //  RISE's dailies now fall every other day (Dec 22 + Dec 24 are both GOLD FLOORS). The other new look the owner named is not on main — not claimed)

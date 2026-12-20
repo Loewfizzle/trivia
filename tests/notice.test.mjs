@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { turnAt } from '../js/core/week.js';
-import { BREACH_SWITCH } from '../js/core/alt-pairs.js';
+import { BREACH_SWITCH, ALT_PAIRS } from '../js/core/alt-pairs.js';
 import { RESCORE_DAY, PLACE_FROM, PLACE_BONUS } from '../js/core/daily-points.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -31,7 +31,10 @@ test('THE ROW (Dec 20 5:32 pm): five sections in order; HIGH RISE\'s twist names
   assert.ok(!/new one each time/i.test(src));
   assert.equal(L.dayTwist('d20261222'), L.dayTwist('d20261224'), 'why: two HIGH RISE dailies in a row can share a twist');
   assert.match(src, /id: 'breach-live-1'/, 'the id kept — nobody sees it before Monday 4 am');
+  // CITY PASS 2 — ONE RULE FOR EVERY PAIR: the BREACH line says every paired daily takes turns from today — true: every pair's switch IS the go-live
+  assert.match(src, /from today every paired daily takes turns, every other day/);
   assert.ok(!/COAST CLEAR/.test(src.split('lines:')[1]), 'no COAST CLEAR look claimed');
+  for (const p of ALT_PAIRS) assert.equal(p.from, BREACH_SWITCH, `"from today every paired daily": ${p.games} switches on the go-live Monday`);
 });
 
 test('DUE: never before the go-live line, once after it (a seen id = done), gone after 7 days; a storage that fails = seen', () => {

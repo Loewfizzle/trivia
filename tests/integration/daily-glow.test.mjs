@@ -245,7 +245,9 @@ test('THE PAIR SCHEDULE (DAILY B — LIVE): GLOW WORDS from Thu Dec 10 by its ow
   const td = await D('gl-jo', { action: 'today' }, wed);
   assert.deepEqual(td.dailies.map(d => d.id).filter(id => id === 'glow' || id === 'coastclear'), ['coastclear']); assert.equal(td.pair, 1);
   await rejects(D('gl-jo', { action: 'start', game: 'glow' }, wed), 404, 'no_daily');
-  const tdT = await D('gl-jo', { action: 'today' }, tue + 7 * DAY);
+  // (Thu Dec 17 — a GLOW WORDS weekday. It was "a week on", Tue Dec 22: since ONE RULE FOR EVERY PAIR (CITY PASS 2) the pairs take turns from Mon
+  //  Dec 21, and Dec 22 is COAST CLEAR's day — the weekday schedule tested here ends on Sun Dec 20; tests/alt-pairs.test.mjs owns the days after)
+  const tdT = await D('gl-jo', { action: 'today' }, tue + 2 * DAY);
   assert.deepEqual(tdT.dailies.map(d => d.id).filter(id => id === 'glow' || id === 'coastclear'), ['glow']);
   assert.ok(inOrder(td.dailies.map(d => d.id), 'coastclear') && inOrder(tdT.dailies.map(d => d.id), 'glow'), `the \`today\` answer in the slot order: ${real(td.dailies.map(d => d.id))} / ${real(tdT.dailies.map(d => d.id))}`);
   assert.equal(td.dailies.find(d => d.id === 'coastclear').order, tdT.dailies.find(d => d.id === 'glow').order, 'the pair: one order');
