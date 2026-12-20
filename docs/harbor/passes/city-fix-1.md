@@ -124,4 +124,7 @@ what ran. (4) The Dec 17 5:55 pm entry's part (2) — the tri-vision poster's fi
 redo (that loader is being replaced), as the brief said.
 
 ## COMMITS
-COMMITS
+1393a360 (groups 1–3) · ebc9103a (the final tests + the docs — tagged harbor) · the pass log's last line.
+
+## THE CLOUD
+The tagged push ebc9103a: harbor **GREEN, 15 / 15 jobs** (run 50687222661 — `lobbyfix2` included: the Dec 17 red proven fixed in the cloud) · tests GREEN (50687222589) · deploy-watch GREEN (50687222654) — LIVE. One cloud run this pass.
