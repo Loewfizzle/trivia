@@ -43,6 +43,25 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
   tip is cut from the Dec 19 painting (`Downloads\grok\password\redo\back-day.png` — the same wheel, whole): a turn never brings a cut-off handle
   round; the plate + every pixel above the rail are the new painting's. The turn at 0° = the painting (mean |Δ| 0.25 / 0.43 of 255). **The light
   round the panel** = the new frame box (`slots.json`).
+- **THE FRESH-EYES REVIEW** (three rounds — a new reviewer each, given ONLY the approved stills, the shots + the clips' frames):
+  - **Round 1** — NO on composition (the corner buttons), the letters' weight + the keys' width, and 8 of 10 clips. Fixed from it: **THE FLIP** —
+    a tile's colour showed ~20 frames before its turn (the mark landed on a timer beside a CSS animation; a late first frame let the colour lead)
+    → the turn runs on the Web Animations API in two halves, the mark lands when the first half ENDS · the won row's bounce (a fixed 9 px — more
+    than the redo2 rows' 4-pt gap: E rode over H) → 3.5 pt, scaled, over before THE DOOR's light · the end screen's fade slid the tiles 14 px
+    across the painted rails → a pure fade, the end panel in place · the keys went blank while the front door was still up → kept to THE CUT ·
+    the brass key edge was drawn INSIDE the key (2–5 px narrower than the stills') → outside · the keys' + the tag's ink 10–15 % heavy → 600 + a
+    hairline · the key cream → the redo2 stills' · by day the lowest peg's painted shadow stayed on the rail as the peg turned → a clean rail
+    patch crossfades in while the wheel moves · the door's edge light left a dark gap under the rail → its feather across the frame's edge.
+  - **Round 2** — Q2 tiles in the slots YES. Fixed from it: the tiles' letters 8–20 % heavy → 600 + a hairline (all lettering now within ±3.5 %
+    of the stills' ink, measured) · the inks a shade cream → the stills' samples · a solved front door's keys a guess behind → its final marks
+    at once · the lit glow too tight (7 %) → 10 %. Checked + not a defect: ENTER / DEL + the key heights (the luminance profiles put every key
+    edge in the stills' columns + rows within 1 px — the reviewer's box counted the brass ring) · a dark notch on the rail by day at rest (the
+    painting's own pixels — in the still too).
+  - **Standing NOs — not this pass's to change** (OPEN FOR BEN where new): the ‹ BACK + music discs (the house's corner buttons — THE LOOK
+    REDO's named call) · LOOK PASS 2's deeper green / gold (the owner's, for the white letter's 3 : 1 — the redo2 stills carry the older, brighter
+    gold) · Chakra Petch's own shapes (narrower S / C / E than the stills' face — the owner named the site's UI font) · LOOK PASS 2's approved
+    moments: the glow round three sides of the panel (none across the top, where the wheel's bracket stands in front), the wash's ~98 % peak with
+    its one CUT, the peephole's two leaves, the even-lit wheel mid-spin by day, the edge light on the measured seam.
 - **THE CHECKS:** `tests/password-look.test.mjs` (the tiles 156 × 156 on all four in their frames, the tag centred, the keys' spread, every tap
   cell ≥ 44 pt, the plate in thirds) · `tests/password-moments.test.mjs` (the edge masked over the frame, the clip, the panel's light = the
   frame) · `password-look.mjs` 94 / 94 (FIT · LOOK · ENDS · PERF) · `password-moments.mjs` 58 / 58 + the ten clips.

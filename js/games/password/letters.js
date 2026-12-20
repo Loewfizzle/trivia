@@ -10,16 +10,20 @@ export const SANS_FACE = 'Chakra Petch';
 export const SANS = `'${SANS_FACE}', system-ui, -apple-system, 'Segoe UI', sans-serif`;
 /** the webfont, once (a Promise — resolves when it is in, or failed: then the fallback stays) */
 let fontIn = null;
-export const sansReady = () => fontIn || (fontIn = (globalThis.document && document.fonts && document.fonts.load ? Promise.all([700, 600].map(w => document.fonts.load(`${w} 100px '${SANS_FACE}'`))).catch(() => []) : Promise.resolve([])));   // (700: the tiles · 600: the tag)
-// the stills' inks (sampled): a typed letter #f4e8cd · a lit glass's letter #fffff5 · a ruled-out letter #96918a (on its #141416 glass: 6.0 : 1)
-export const INK = Object.freeze({ '': '#f4e8cd', typed: '#f4e8cd', hit: '#fffff5', near: '#fffff5', miss: '#96918a' });
+export const sansReady = () => fontIn || (fontIn = (globalThis.document && document.fonts && document.fonts.load ? Promise.all([600].map(w => document.fonts.load(`${w} 100px '${SANS_FACE}'`))).catch(() => []) : Promise.resolve([])));   // (600: the tiles, the keys + the tag)
+// the redo2 stills' inks (sampled — BIGGER TILES' review): a typed letter #fefcf0 · a lit glass's letter #ffffff · a ruled-out letter #a4a09a
+// (on its #141416 glass: 7.4 : 1)
+export const INK = Object.freeze({ '': '#fefcf0', typed: '#fefcf0', hit: '#ffffff', near: '#ffffff', miss: '#a4a09a' });
 export const CAP = 0.449, DROP = 0.026;
+// (THE REVIEW: the stills' letters carry less ink than Chakra Petch 700 (the I's stem 14 px against 17 at 3x) — 600 + a hairline of its own
+//  colour, as the keys + the tag: measured against the stills)
+export const LTR_WEIGHT = 600, LTR_STROKE = 0.022;
 
 export function createLetters() {
   const all = new Set();
   let w = 0, hh = 0, dpr = 1, ro = null, capK = 0;
   /** the face's cap height a px of font (measured once a face: Chakra Petch 0.70) */
-  const capOf = g => { if (capK) return capK; g.font = `700 100px ${SANS}`; const a = g.measureText('H').actualBoundingBoxAscent; capK = a > 30 && a < 95 ? a / 100 : 0.7; return capK; };
+  const capOf = g => { if (capK) return capK; g.font = `${LTR_WEIGHT} 100px ${SANS}`; const a = g.measureText('H').actualBoundingBoxAscent; capK = a > 30 && a < 95 ? a / 100 : 0.7; return capK; };
   const draw = cv => {
     const s = cv.__pw || { ch: '', st: '' };
     const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(hh * dpr));
@@ -28,9 +32,10 @@ export function createLetters() {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
     if (!s.ch || !w) return;
     const cap = CAP * H, px = cap / capOf(g);
-    g.font = `700 ${px.toFixed(1)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.font = `${LTR_WEIGHT} ${px.toFixed(1)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     const y = H / 2 + cap / 2 + DROP * H;
-    g.fillStyle = INK[s.st] || INK['']; g.fillText(s.ch, W / 2, y);
+    g.fillStyle = g.strokeStyle = INK[s.st] || INK['']; g.lineWidth = px * LTR_STROKE; g.lineJoin = 'round';
+    g.fillText(s.ch, W / 2, y); g.strokeText(s.ch, W / 2, y);
   };
   // (the webfont landing after the first paint: measured again + every letter painted again in it)
   sansReady().then(() => { if (!all.size) return; capK = 0; for (const cv of all) draw(cv); });

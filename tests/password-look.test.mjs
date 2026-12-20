@@ -141,7 +141,7 @@ test('THE INKS: a typed / ruled-out tile letter, a key, the tag ≥ 4.5 : 1; a l
   for (const [ink, bg, name] of [[INK.typed, '#0c0d0f', 'a typed letter on the painted slot (front by night — the darkest)'], [INK.typed, '#2c3338', 'a typed letter on the painted slot (front by day — the lightest)'], [INK.miss, '#141416', 'a ruled-out tile'], ['#f4e8cd', '#2a2622', 'a key'], ['#f4e8cd', '#2a2622', 'a key (the still\'s cream)'], ['#fbf2d9', '#0e0c0a', 'the door tag']]) {
     assert.ok(ratio(ink, bg) >= 4.5, `${name}: ${ink} on ${bg} = ${ratio(ink, bg).toFixed(2)} : 1`);
   }
-  assert.equal(INK.hit, '#fffff5'); assert.equal(INK.near, '#fffff5');
+  assert.equal(INK.hit, '#ffffff'); assert.equal(INK.near, '#ffffff');   // (BIGGER TILES' review: the redo2 stills' white)
   assert.match(css, /--pw-key-dim: #5f5850;/, 'a ruled-out key\'s letter = the still\'s dim grey (2.9 : 1 — the second of the two still-over-house-rule calls: OPEN FOR BEN)');
   assert.match(css, /--pw-hit: #27a254; --pw-hit-rim: #208544; --pw-near: #b78520; --pw-near-rim: #966c19;/, 'the stills\' lit colours one step deeper (LOOK PASS 2; BIGGER TILES: the rim a 1-pt edge — the redo2 stills\' glass is flat)');
   // LOOK PASS 2 (the owner): the white letter ≥ 3 : 1 (the large-text minimum) on the lit glass — at its base AND its lightest top (94 % + white)

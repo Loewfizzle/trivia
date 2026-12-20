@@ -263,11 +263,13 @@ approved\` — they replace the Dec 19 ones; the same states). What changed from
 - **THE PAINTINGS** = Grok's redo2 (`redo2\{front,back}-{night,day}.png` — the same scenes, a BIGGER tile panel): **square 162-px slots on all
   four** (≈ 49 pt at 390). THE SLOTS + the panel's FRAME = Grok's `slots.json` (pack.py reads it — never measured by eye); a tile = its slot 3 px in
   (156 × 156 px on all four: the reveal never changes the tile size). The tag + the keys measured on the redo2 stills.
-- **NO SERIF ON THE PLAY SCREEN:** the tiles, the keys, the tag + the note = the site's bold SANS (Chakra Petch — base.css `--font-ui`): a tile's
-  letter 700 at the stills' cap (70 px of 156 = 0.449, 4 px low — `letters.js`); a key's 600 + a hairline of its own colour (the stills' ink
-  between Chakra Petch's 600 + 700, measured), the cap 56 px of a 184-px key (26.7 pt), ENTER / DEL 15.2 pt; the tag 600 + a 0.0145-em hairline,
-  the still's 28-px cap (13.33 pt at 430, never under 13), the dot 1¼ em between the halves (`tag.js`). The canvases are painted again once the
-  webfont is in (`sansReady`). Key ink #fcf3da (the redo2 stills'); a lit tile's glass flat, a 1-pt rim.
+- **NO SERIF ON THE PLAY SCREEN:** the tiles, the keys, the tag + the note = the site's bold SANS (Chakra Petch — base.css `--font-ui`). The
+  stills' letters carry ink between Chakra Petch's 600 + 700 (measured: 700 runs 10–20 % heavy, 600 ~15 % light) — so EVERY letter is 600 + a
+  hairline of its own colour (the tiles 0.022 em · the keys 0.3 pt · the tag 0.0145 em): each within ±3.5 % of the stills' ink. A tile's letter at
+  the stills' cap (70 px of 156 = 0.449, 4 px low — `letters.js`); a key's cap 56 px of a 184-px key (26.7 pt), ENTER / DEL 15.2 pt; the tag the
+  still's 28-px cap (13.33 pt at 430, never under 13), the dot 1¼ em between the halves, 0.01-em tracking (`tag.js`). The canvases are painted
+  again once the webfont is in (`sansReady`). THE INKS = the redo2 stills' (sampled): typed #fefcf0 · on lit glass #ffffff · ruled out #a4a09a
+  (7.4 : 1) · a key #fcf3da. A lit tile's glass flat, a 1-pt rim, its glow 10 % round it.
 - **THE KEYPAD ACROSS THE WHOLE PLATE:** 10-px side margins, a 103.5-px face on a 115.2-px pitch (12-px gaps), rows 184 px tall 16 apart, 30 px
   top + bottom, ENTER + DEL 155 px (1.5 ×); the brass edge OUTSIDE the glass (the stills'). **A key's tap cell = the plate cut into thirds** (top to
   bottom) and, along a row, half the gaps (the end keys out to the plate's sides) — ≥ 44 pt at every size (45.9 at 375 × 548).
@@ -280,9 +282,9 @@ approved\` — they replace the Dec 19 ones; the same states). What changed from
   19 painting's (`moments.py#OLD_DAY` — the same wheel) and the peg's painted shadow on the rail gives way to a clean rail patch while the wheel
   moves (`wheel-back-day-rail.webp`, opacity only); the light round the panel = the frame. **THE FLIP** runs on the Web Animations API in two halves
   and the mark lands when the first half ENDS (edge-on — a CSS animation beside a timer let a late first frame show the colour before the turn);
-  the won row's bounce lifts 3.5 pt (inside the redo2 rows' gaps) and is over before THE DOOR's light; the lit halo 7 % (was 12 % — it spilled
-  onto the row above); the end screen comes in IN PLACE (a fade — nothing slides across the painted slots); the keys keep THE FRONT DOOR's marks
-  until THE CUT under the wash.
+  the won row's bounce lifts 3.5 pt (inside the redo2 rows' gaps) and is over before THE DOOR's light; the lit halo 10 % (was 12 % — it spilled
+  onto the row above in the bounce); the end screen comes in IN PLACE (a fade — nothing slides across the painted slots); a solved FRONT DOOR's
+  keys show ITS final marks (the solving word's too) until THE CUT under the wash, then THE BACK ROOM's.
 - **60 fps** (390 × 844 @3x, the CPU slowed 4 ×): p95 16.7 ms, Layout 0, image decodes 0.
 
 ## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)

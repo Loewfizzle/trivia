@@ -254,8 +254,9 @@ export function createView() {
       if (gone) return;
       const row = rows()[r];
       if (row && resp.solved) row.classList.add('is-won');
-      // (THE REVIEW: THE FRONT DOOR solved — its keys keep their marks until THE CUT under the wash, never blank while the front door is up)
-      if (!(resp.solved && resp.next != null)) kb.setKeyStates(keyStates(run));
+      // (THE REVIEW: THE FRONT DOOR solved — its keys show ITS final marks (the solving word's too) until THE CUT under the wash, never blank /
+      //  never a guess behind while the front door is up)
+      kb.setKeyStates(resp.solved && resp.next != null ? keyStates(run, resp.door) : keyStates(run));
       if (resp.solved) await reveal(resp.door, resp.next != null);          // THE DOOR REVEAL (the next board slides in, or the end follows)
       else if (resp.failed) await held(resp.door);
       else render();
