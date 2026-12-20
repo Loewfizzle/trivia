@@ -100,7 +100,7 @@ await H.run(async () => {
 
   // ---- a miss, judged by the server: five sunken tiles, the keys dimmed
   await typeWord(p, MISS); await enter(p); await settle(p);
-  ok((await S(p)).guesses.join() === '1,0' && (await marksOf(p, 0)).every(m => m === 'miss'), `a miss judged on the server: ${MISS} → five MISS tiles`);
+  { const st = await S(p), mk = await marksOf(p, 0); ok(st.guesses.join() === '1,0' && mk.every(m => m === 'miss'), `a miss judged on the server: ${MISS} → five MISS tiles (guesses ${st.guesses.join()}, marks ${mk.join(' ')})`); }
   const snd1 = await played(p);
   ok(['tap', 'back', 'refuse', 'submit', 'flip'].every(n => snd1.includes(n)) && !snd1.includes('miss'), `THE SOUNDS (LOOK PASS 2 — the owner's picks) start on the audio context after the first trusted tap's unlock; a ruled-out tile lands silent: ${[...new Set(snd1)].join(' · ')}`);
   ok((await p.$$eval('.gk-kb-key[data-st="miss"]', ks => ks.length)) === 5 && (await doorsOf(p))[0] === 'on:5 OF 6 LEFT', 'the five keys dimmed; the door says 5 OF 6 LEFT');
