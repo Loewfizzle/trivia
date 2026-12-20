@@ -9,10 +9,11 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
   LAB's export: 242 marks, no open FIX (the timestamp-only change not committed). STEP 0: the owner's decisions → `docs/games/plan.md` (bc56da98).
 
 ## GROUP 1 — THE PASSWORD: BIGGER TILES + CLEARER KEYS
-- **Measured at 390 pt, before → after:** a tile 46 pt (front) / 44 × 39 pt (back by night) → **47.2 × 47.2 pt on all four** (the lit glass;
-  its painted slot 49 pt) · a key face 34.5 × 50.9 pt (letters 23 pt, an inner strip, 2-pt gaps) → **34.5 × 55.3 pt** across the whole plate
-  (4-pt gaps; ENTER / DEL 51.7 pt wide), its tap cell 34.8 × 60.5 → **34.8 × 64.8 pt** (the plate in thirds) · at 430 (the still): a tile 52 pt,
-  a key 61 pt tall.
+- **Measured at 390 pt (the fit's scale 0.907), before → after:** a tile 46 pt front / 44 × 39 pt back by night (the owner's measure) → **47.2
+  × 47.2 pt on all four** (the lit glass; its painted slot 49 pt) — its letter's cap 18.6 → **21.2 pt**, serif → **sans** · a key face 31.4 ×
+  51.7 pt in an inner strip (1.8-pt gaps, 8.8-pt margins) → **31.3 × 55.3 pt across the whole plate** (3.6-pt gaps, 3-pt margins; ENTER / DEL 46.9 pt
+  wide) — its letter's cap 15.6 → **16.9 pt**, serif → sans · a key's tap cell 30.2 × 59.3 → **34.8 × 64.8 pt** (the plate in thirds) · at 430
+  (the still): a tile 52 pt, a key 61 pt tall.
 - **THE PICTURES** (`scripts/password-pack/pack.py`, now reading `Downloads\grok\password\redo2\`): the four redo2 paintings (the same scenes; the
   panel bigger, square 162-px slots on all four). **THE SLOTS = Grok's `slots.json`** (no measuring by eye): each tile = its slot 3 px in (the
   stills' lit glass — measured 3 px each side on all four) → 156 × 156 px everywhere, so THE REVEAL never changes the tile size; the panel's
@@ -57,6 +58,16 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
     at once · the lit glow too tight (7 %) → 10 %. Checked + not a defect: ENTER / DEL + the key heights (the luminance profiles put every key
     edge in the stills' columns + rows within 1 px — the reviewer's box counted the brass ring) · a dark notch on the rail by day at rest (the
     painting's own pixels — in the still too).
+  - **Round 3** — Q4 THE KEYPAD: YES; Q2 positions YES; solve + guess clips YES (the flips edge-on, the bounce in the gaps, the edge light behind
+    the frame, the wash clean). Fixed from it: the tiles' hairline added 2–4 px to the cap → folded into the cap (exact now) · ENTER / DEL + the
+    tag still 6–17 % heavy → lighter hairlines · the end's slow cross-fade (the keys lingering over the plate, the slots through the panel's
+    backing) → a 0.25-s leave, the backing in 0.18 s · on a fresh mount the keys + the tag showed on the bare base before the painting faded in (in
+    the real game too) → they come in with it.
+  - **Round 4** — Q2 + Q4 YES; the flips' colour edge-on, the bounce, the keys' marks in step: checked fine. Fixed from it: **the night door's
+    edge light ran on the iron strap** (LOOK PASS 2's x 1086 — the seam's darkest column is 1104–1106, measured on the painting; two reviewers
+    saw it) → 1105 · a pale band over each letter just after its flip (the tile's preserve-3d — the flat glow plane cut through the turning glass)
+    → the perspective in the turn itself · the keys faded in behind the painting on a fresh mount → on its own 0.45-s curve.
+  - **Round 5** — see the end of this log.
   - **Standing NOs — not this pass's to change** (OPEN FOR BEN where new): the ‹ BACK + music discs (the house's corner buttons — THE LOOK
     REDO's named call) · LOOK PASS 2's deeper green / gold (the owner's, for the white letter's 3 : 1 — the redo2 stills carry the older, brighter
     gold) · Chakra Petch's own shapes (narrower S / C / E than the stills' face — the owner named the site's UI font) · LOOK PASS 2's approved
@@ -66,7 +77,7 @@ Dec 20)". The docs: `docs/password.md` "THE BIGGER TILES" · `docs/progression.m
   cell ≥ 44 pt, the plate in thirds) · `tests/password-moments.test.mjs` (the edge masked over the frame, the clip, the panel's light = the
   frame) · `password-look.mjs` 94 / 94 (FIT · LOOK · ENDS · PERF) · `password-moments.mjs` 58 / 58 + the ten clips.
 - **60 fps** (390 × 844 @3x, the CPU slowed 4 ×, route A + B through every moment): p95 16.8 ms, 3 of 1,373 frames over 25 ms, **Layout 0,
-  image decodes 0**.
+  image decodes 0** (the first run; after every review fix: p95 16.7 ms, 5 of 1,384 over 25 ms, Layout 0, decodes 0).
 
 ## GROUP 2 — THE DAILIES: THE PAIRS SWITCH
 - `js/core/alt-pairs.js`: `PAIRS_SWITCH = 'd20261228'` + two rows in `ALT_PAIRS` — { glow, coastclear, first glow } · { sideways, drop, first

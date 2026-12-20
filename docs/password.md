@@ -265,8 +265,9 @@ approved\` — they replace the Dec 19 ones; the same states). What changed from
   (156 × 156 px on all four: the reveal never changes the tile size). The tag + the keys measured on the redo2 stills.
 - **NO SERIF ON THE PLAY SCREEN:** the tiles, the keys, the tag + the note = the site's bold SANS (Chakra Petch — base.css `--font-ui`). The
   stills' letters carry ink between Chakra Petch's 600 + 700 (measured: 700 runs 10–20 % heavy, 600 ~15 % light) — so EVERY letter is 600 + a
-  hairline of its own colour (the tiles 0.022 em · the keys 0.3 pt · the tag 0.0145 em): each within ±3.5 % of the stills' ink. A tile's letter at
-  the stills' cap (70 px of 156 = 0.449, 4 px low — `letters.js`); a key's cap 56 px of a 184-px key (26.7 pt), ENTER / DEL 15.2 pt; the tag the
+  hairline of its own colour (the tiles 0.034 em, FOLDED INTO the cap — letter + hairline = the stills' cap · a key 0.3 pt, ENTER / DEL 0.08 ·
+  the tag 0.009 em): each within 3–4 % of the stills' ink, at their cap height within ~1 px. A tile's letter at the stills' cap (70 px of 156 =
+  0.449, 4 px low — `letters.js`); a key's cap 56 px of a 184-px key (26.7 pt), ENTER / DEL 15.2 pt; the tag the
   still's 28-px cap (13.33 pt at 430, never under 13), the dot 1¼ em between the halves, 0.01-em tracking (`tag.js`). The canvases are painted
   again once the webfont is in (`sansReady`). THE INKS = the redo2 stills' (sampled): typed #fefcf0 · on lit glass #ffffff · ruled out #a4a09a
   (7.4 : 1) · a key #fcf3da. A lit tile's glass flat, a 1-pt rim, its glow 10 % round it.
@@ -280,11 +281,15 @@ approved\` — they replace the Dec 19 ones; the same states). What changed from
 - **THE MOMENTS re-fitted:** the door's edge light is masked off over the panel's frame (the seam runs behind the wider panel); the vault wheel's
   turn is clipped at the panel's top rail (y 772 — the frame stands in front of the lower bracket); by day the lowest handle's hidden tip is the Dec
   19 painting's (`moments.py#OLD_DAY` — the same wheel) and the peg's painted shadow on the rail gives way to a clean rail patch while the wheel
-  moves (`wheel-back-day-rail.webp`, opacity only); the light round the panel = the frame. **THE FLIP** runs on the Web Animations API in two halves
-  and the mark lands when the first half ENDS (edge-on — a CSS animation beside a timer let a late first frame show the colour before the turn);
+  moves (`wheel-back-day-rail.webp`, opacity only); the light round the panel = the frame; by night THE DOOR's edge light runs ON the painted seam
+  (x 1105 — LOOK PASS 2's 1086 lay on the iron strap). **THE FLIP** runs on the Web Animations API in two halves (`perspective(260px)` in the turn
+  itself — no preserve-3d: the glow plane cut through the glass) and the mark lands when the first half ENDS (edge-on — a CSS animation beside a
+  timer let a late first frame show the colour before the turn);
   the won row's bounce lifts 3.5 pt (inside the redo2 rows' gaps) and is over before THE DOOR's light; the lit halo 10 % (was 12 % — it spilled
-  onto the row above in the bounce); the end screen comes in IN PLACE (a fade — nothing slides across the painted slots); a solved FRONT DOOR's
-  keys show ITS final marks (the solving word's too) until THE CUT under the wash, then THE BACK ROOM's.
+  onto the row above in the bounce); THE END: the board + keys leave in 0.25 s (`LEAVE_MS` 260), the end's dark backing lands in 0.18 s, its
+  contents fade in — nothing slides, no key or slot ghosts through it; a solved FRONT DOOR's keys show ITS final marks (the solving word's too)
+  until THE CUT under the wash, then THE BACK ROOM's; a fresh mount keeps the board, the keys + the tag off (`pw-bare`) until the painting's
+  first frame — never floating on the bare base.
 - **60 fps** (390 × 844 @3x, the CPU slowed 4 ×): p95 16.7 ms, Layout 0, image decodes 0.
 
 ## THE TIE-BREAK (the owner, Dec 15 2026 — docs/games/plan.md "THE PASSWORD TIE-BREAK"; the pass: docs/games/passes/password-tiebreak.md)
