@@ -68,7 +68,7 @@ export function pickStep(seen0, { pid, day }) {
   const days = Object.keys(d).filter(k => /^d\d{8}$/.test(k)).sort().slice(-7);
   const nd = Object.fromEntries(days.map(k => [k, d[k]]));
   nd[day] = n;
-  return { next: { m: m | (1 << (n - 1)), u, l: n, d: nd }, n, k: bits(u) };
+  return { next: { ...(seen.r && typeof seen.r === 'object' ? { r: seen.r } : {}), m: m | (1 << (n - 1)), u, l: n, d: nd }, n, k: bits(u) };   // (P4b: `r` — the released days still to show — kept)
 }
 /** the photo as the phone gets it (a data URL — the server's answer, never a file a link can fetch) */
 export const dataUrl = webp => `data:image/webp;base64,${Buffer.from(webp).toString('base64')}`;

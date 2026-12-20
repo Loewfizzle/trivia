@@ -42,8 +42,8 @@ test('THE PAGE: noindex, linked from nowhere, mapped like Vercel\'s cleanUrls, i
   assert.match(read('CLAUDE.md'), /breach-lab\.html/); assert.match(read('CLAUDE.md'), /docs\/breach\.md/);
 });
 
-const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'plasma', 'room', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js'].sort();
-test('ZERO SERVER CALLS: the lab is its own seventeen modules (P3b: + room.js · P3c: + plasma.js) + the site\'s day line (core/week.js) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
+const MODULES = [...['credits', 'days', 'engine', 'files', 'fit', 'font', 'frames', 'lab', 'panel', 'plasma', 'room', 'screen', 'sfx', 'sfx-set', 'status', 'tones', 'win'].map(m => `${BR}${m}.js`), 'js/core/week.js', 'js/core/alt-pairs.js'].sort();
+test('ZERO SERVER CALLS: the lab is its own seventeen modules (P3b: + room.js · P3c: + plasma.js) + the site\'s day line (core/week.js · P4b: + core/alt-pairs.js — THE NEXT BREACH) — no database, no /api; the only fetch = its OWN sound files (sfx.js); this phone\'s storage only; sound only in tones.js + sfx.js', async () => {
   const seen = new Set(), todo = [`${BR}lab.js`];
   while (todo.length) {
     const f = todo.pop(); if (seen.has(f)) continue; seen.add(f);
@@ -146,7 +146,7 @@ test('THE TONES: OPTION B (the owner\'s pick) — A HUNGARIAN MINOR, the spec\'s
 });
 
 test('THE FRAMES: the manifest matches the files (WebP only, ~3 MB in all); six light layers, each over its own key; the keys are the rig\'s', () => {
-  const dir = new URL('../assets/breach/', import.meta.url), every = readdirSync(dir).sort(), files = every.filter(f => f !== 'CREDITS.md' && f !== 'sound' && f !== 'standin.webp');   // (P4a: the photos are gone — the lab's stand-in file has its own line below)
+  const dir = new URL('../assets/breach/', import.meta.url), every = readdirSync(dir).sort(), files = every.filter(f => f !== 'CREDITS.md' && f !== 'sound' && f !== 'standin.webp' && f !== 'intro.mp4');   // (P4a: the photos are gone — the lab's stand-in file has its own line below · P4b: THE INTRO's clip — its own line in THE PER-GAME BUDGET)
   assert.ok(every.includes('CREDITS.md') && /CC0 1\.0/.test(read('assets/breach/CREDITS.md')) && /polyhaven\.com\/a\/rusty_metal_04/.test(read('assets/breach/CREDITS.md')), 'the scans + their licence are listed beside the pictures (the site\'s credits pattern)');
   const ROOM = ['cable-bottom.webp', 'cable-left.webp', 'cable-right.webp', 'cable-top.webp', 'dim.webp', 'eye-1.webp', 'eye-2.webp', 'eye-3.webp', 'eye-4.webp', 'eye-5.webp', 'eye-glow.webp', 'sign-band.webp', 'sign-chevrons.webp', 'sign-eye.webp', 'sign-hourglass.webp', 'sign-ring.webp', 'sign-sun.webp', 'sign-triangle.webp'];
   assert.deepEqual(files, [...ROOM, 'empty.webp', 'lit-0.webp', 'lit-1.webp', 'lit-2.webp', 'lit-3.webp', 'lit-4.webp', 'lit-5.webp', 'off.webp'].sort(), 'only the final web-sized pictures (RAW ART OFF GIT: no .blend, no scan, no full-size PNG; P2: the mock-up no longer shipped; P3b: + THE ROOM\'s light layers)');
@@ -273,7 +273,13 @@ test('THE OWNER\'S FIX, as the rig\'s numbers: an etched sign beside the monitor
 test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\'s graph, the pictures on the wire, and DECODED (what bites on a phone)', () => {
   const budget = JSON.parse(read('tests/integration/game-budget.json')).games.breach;
   assert.ok(budget && budget.modules > 0 && budget.kb > 0 && budget.assetsKb > 0 && budget.decodedMb > 0, 'the breach lines: modules · kb · assetsKb · decodedMb');
-  const cart = [...['engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames', 'room', 'plasma'].map(m => `${BR}${m}.js`), 'js/core/week.js'];   // (lab.js + panel.js are the lab's, never the game's)
+  // (P4b: the REAL daily — daily-run.js's own BREACH graph: the game module (lab.js in its daily mode — its TUNE panel rides along, never shown), the
+  //  daily's pure rules, the share card; + the site's day line + THE ALTERNATING PAIRS)
+  const cart = [...['daily-run', 'daily', 'daily-share', 'lab', 'panel', 'credits', 'engine', 'status', 'screen', 'font', 'tones', 'sfx', 'sfx-set', 'win', 'files', 'days', 'fit', 'frames', 'room', 'plasma'].map(m => `${BR}${m}.js`), 'js/core/week.js', 'js/core/alt-pairs.js'];
+  const seen = new Set(), todo = [`${BR}daily-run.js`];
+  while (todo.length) { const f = todo.pop(); if (seen.has(f) || !(f.startsWith(BR) || f === 'js/core/alt-pairs.js')) { seen.add(f); continue; } seen.add(f); for (const m of code(f).matchAll(/^\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/gm)) todo.push(new URL(m[1], new URL(`../${f}`, import.meta.url)).href.slice(new URL('../', import.meta.url).href.length)); }
+  seen.add(`${BR}daily-share.js`);   // (the share card: its lazy chunk — loaded at the locked terminal, counted with the game)
+  assert.deepEqual([...seen].filter(f => f.startsWith(BR) || /core\/(week|alt-pairs)\.js$/.test(f)).sort(), [...cart].sort(), 'the daily\'s BREACH graph = the list counted');
   const kb = cart.reduce((n, f) => n + statSync(new URL(`../${f}`, import.meta.url)).size, 0) / 1024;
   assert.ok(cart.length <= budget.modules && kb <= budget.kb, `the would-be cartridge: ${cart.length} modules / ${kb.toFixed(1)} KB (the line: ${budget.modules} / ${budget.kb})`);
   const dir = new URL('../assets/breach/', import.meta.url), sz = f => statSync(new URL(f, dir)).size / 1024;
@@ -282,6 +288,10 @@ test('THE PER-GAME BUDGET (game-budget.json → breach): the would-be cartridge\
   // (P4a — THE SECRET FILES: the six photos are served by the SERVER only, to a judged full crack — the site holds the lab's stand-in alone)
   const photos = readdirSync(dir).filter(f => /^file-|^standin\.webp$/.test(f)).reduce((n, f) => n + sz(f), 0);
   assert.ok(budget.filesKb > 0 && photos <= budget.filesKb, `THE FILES the site serves (the lab's stand-in only): ${photos.toFixed(0)} KB (the line: ${budget.filesKb})`);
+  // (P4b — THE INTRO: one H.264 clip, faststart (its index before its data: it plays while it loads), loaded ONLY when it will play)
+  const clip = readFileSync(new URL('intro.mp4', dir));
+  assert.ok(budget.introKb > 0 && clip.length / 1024 <= budget.introKb, `THE INTRO: ${(clip.length / 1024).toFixed(0)} KB (the line: ${budget.introKb})`);
+  assert.ok(clip.indexOf('moov') > 0 && clip.indexOf('moov') < clip.indexOf('mdat'), 'faststart: the moov atom before the media data');
   const sound = readdirSync(new URL('sound/', dir)).reduce((n, f) => n + sz(`sound/${f}`), 0);
   assert.ok(budget.soundKb > 0 && sound <= budget.soundKb, `THE SOUND SET: ${sound.toFixed(0)} KB (the line: ${budget.soundKb})`);
   const dims = f => { const b = readFileSync(new URL(f.slice('assets/breach/'.length), dir)), i = b.indexOf('VP8X'); return i > 0 ? (1 + b.readUIntLE(i + 12, 3)) * (1 + b.readUIntLE(i + 15, 3)) : 0; };   // (a WebP's own size: the room's half-size layers count as what they ARE)

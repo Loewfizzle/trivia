@@ -32,6 +32,8 @@ const ok = (c, name) => { checks++; if (!c) { fails++; console.log('FAIL', name)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'], protocolTimeout: 600000 });
 const FLAG_SRC = readFileSync(new URL('../../js/games/breach/playtest.js', import.meta.url), 'utf8');
+const FLAG_LINE = /export const PLAYTEST_OPEN = [^\n]*;/;
+if (!FLAG_LINE.test(FLAG_SRC)) throw new Error('playtest.js: THE ONE FLAG line not found');
 
 async function open(w, h, query = '', { closed = false, dpr = 2 } = {}) {
   const ctx = await b.createBrowserContext(), p = await ctx.newPage(), errs = [], reqs = [], bad = [];
@@ -39,10 +41,10 @@ async function open(w, h, query = '', { closed = false, dpr = 2 } = {}) {
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('request', r => reqs.push(new URL(r.url()).pathname));
   p.on('response', r => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
-  if (closed) {      // THE ONE FLAG off: the module served as P4 will ship it
-    await p.setRequestInterception(true);
-    p.on('request', r => { if (new URL(r.url()).pathname === '/js/games/breach/playtest.js') r.respond({ status: 200, contentType: 'text/javascript', body: FLAG_SRC.replace('export const PLAYTEST_OPEN = true;', 'export const PLAYTEST_OPEN = false;') }); else r.continue(); });
-  }
+  // THE ONE FLAG — P4b: it closes BY ITSELF at BREACH's go-live (a date): the checks pin it either way (TESTS ARE NEVER DATE-BOUND) — the module
+  // served with PLAYTEST_OPEN = true (the playtest's own checks) or = false (CLOSED)
+  await p.setRequestInterception(true);
+  p.on('request', r => { if (new URL(r.url()).pathname === '/js/games/breach/playtest.js') r.respond({ status: 200, contentType: 'text/javascript', body: FLAG_SRC.replace(FLAG_LINE, `export const PLAYTEST_OPEN = ${closed ? 'false' : 'true'};`) }); else r.continue(); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
   await p.goto(guardUrl(`${BASE}/breach-test${query}`, 'breach-test'), { waitUntil: 'load' });
   if (!closed) await p.waitForFunction("!!document.querySelector('#app .br-stage.is-ready')", { timeout: 30000 });

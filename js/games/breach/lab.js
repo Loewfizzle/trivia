@@ -32,6 +32,14 @@
 //               own run in sessionStorage (a refresh mid-run resumes once, as the game's). A loss: ACCESS DENIED, then the RESULT on the
 //               glass for a screenshot + PLAY AGAIN; a full crack: ACCESS GRANTED · 100 POINTS · A FILE WOULD UNLOCK HERE — never a file.
 //   ?seed=N     a fixed code (the checks) · ?keys = the picture only (P1's: a key lights while held — no game)
+//   THE DAILY   (P4b — `createBreach(host, { mode: 'daily', daily })`, mounted by js/games/breach/daily-run.js inside the site): the SAME game +
+//               rules on the day's code from the SERVER (its seed, the log so far — a resume replays it), the clock = the SERVER's (`offset`),
+//               nothing kept on the phone (no localStorage, no sessionStorage — the server holds the run: `daily.checkpoint` gets the events at
+//               the start, each cleared layer, a leave + the end), no TUNE / NEW CODE / WIN NOW / file picker; the ending's numbers + THE FILE
+//               come from the server (`daily.result()` — FINISH + `ended`); THE LOCKED SCREEN from that saved answer only; the dark band under
+//               the keys is the daily's (its buttons: `onLocked(dock)`). This module makes NO server call itself (the daily-run's hooks do).
+//               The page boots itself only on its own pages (/breach-lab, /breach-test — <html class="br-lab-html">); the factory's body is
+//               left at the file's own indent (the checks read its lines as they always were).
 import { FRAMES as F } from './frames.js';
 import { fitOf, keyAt, underKeys } from './fit.js';
 import { CONFIG, configWith, newRun, start, tap, judgedAt, leave, back, advance, replay, scoreOf, pointsOf, litAt, lengthOf, roundsOf, playMs } from './engine.js';
@@ -56,21 +64,32 @@ const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: red
 const GRANTED_MS = 1900;                              // ACCESS GRANTED on the glass before the view moves in
 const ZOOM_MS = 800;                                  // the view moves in to the monitor (black over it)
 const FLICK_MS = 650;                                 // a dead key's LOCKED flicker
-const TEST = document.documentElement.dataset.page === 'test';      // THE PLAYTEST page (P3c)
-/** this phone's lasting storage: the lab's — the playtest keeps NOTHING (null: every read is nothing, every write is dropped) */
-const LOCAL = TEST ? null : (() => { try { return window.localStorage; } catch { return null; } })();
-/** this tab's storage (THE ONE RETURN's run) — guarded the same way: site data blocked = the game still plays, with no return */
-const SESSION = (() => { try { return window.sessionStorage; } catch { return null; } })();
-const RUN_KEY = TEST ? 'breach-test-run' : 'breach-lab-run', CFG_KEY = 'breach-lab-cfg', LOG_KEY = 'breach-lab-log', MUTE_KEY = 'breach-lab-mute', DONE_KEY = 'breach-lab-done', FILE_KEY = 'breach-lab-file';
-const q = new URLSearchParams(location.search), KEYS_ONLY = q.has('keys'), FIXED = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
-
-const app = document.getElementById('app');
+const PAGE_TEST = document.documentElement.dataset.page === 'test';
 const el = (tag, cls, attrs) => { const e = document.createElement(tag); if (cls) e.className = cls; if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 const pct = (v, of) => `${(v / of * 100).toFixed(4)}%`;
 const place = (n, b) => { n.style.left = pct(b.x, F.w); n.style.top = pct(b.y, F.h); n.style.width = pct(b.w, F.w); n.style.height = pct(b.h, F.h); return n; };
 const picture = (cls, src) => { const i = el('img', cls, { alt: '', draggable: 'false', decoding: 'sync' }); i.src = `${src}?v=${F.v}`; return i; };
 const store = (s, k, v) => { if (!s) return null; try { if (v === undefined) return JSON.parse(s.getItem(k) || 'null'); s.setItem(k, JSON.stringify(v)); } catch { /* private mode: the lab still plays */ } return null; };
 const drop = (s, k) => { if (!s) return; try { s.removeItem(k); } catch { /* nothing kept */ } };
+
+/**
+ * THE GAME on `app` (an element the stage fills): the lab · the playtest · P4b's DAILY (`O.mode === 'daily'`). → { unmount, … } (the daily's
+ * handle; the lab + the playtest never unmount — the page is the game). `O.daily` (the daily only): { seed, events (absolute ms on the server's
+ * clock), offset() (the server's clock − the phone's), checkpoint(events, { kind: 'start' | 'clear' | 'leave' | 'end' }), result() → Promise of
+ * the SAVED result { end, layer, points, at, file?, held? } (the server's), saved? (THE LOCKED SCREEN at once — the ticket), muted? }
+ */
+export function createBreach(app, O = {}) {
+const DAILY = O.mode === 'daily', D = O.daily || {};
+const TEST = !DAILY && PAGE_TEST;      // THE PLAYTEST page (P3c)
+/** this phone's lasting storage: the lab's — the playtest keeps NOTHING (null: every read is nothing, every write is dropped); the daily neither (the server's) */
+const LOCAL = TEST ? null : DAILY ? null : (() => { try { return window.localStorage; } catch { return null; } })();
+/** this tab's storage (THE ONE RETURN's run) — guarded the same way: site data blocked = the game still plays, with no return; the daily: none (the server holds the run) */
+const SESSION = DAILY ? null : (() => { try { return window.sessionStorage; } catch { return null; } })();
+const RUN_KEY = TEST ? 'breach-test-run' : 'breach-lab-run', CFG_KEY = 'breach-lab-cfg', LOG_KEY = 'breach-lab-log', MUTE_KEY = 'breach-lab-mute', DONE_KEY = 'breach-lab-done', FILE_KEY = 'breach-lab-file';
+const q = new URLSearchParams(DAILY ? '' : location.search), KEYS_ONLY = q.has('keys'), FIXED = q.has('seed') ? Number(q.get('seed')) >>> 0 : null;
+const offs = [];                                      // (the daily's unmount: every window / document listener taken off)
+const on = (t, ev, f, o) => { t.addEventListener(ev, f, o); offs.push(() => t.removeEventListener(ev, f, o)); };
+const DS = DAILY ? app.dataset : document.body.dataset;   // (the run's phase / layer / mode: the page's body — inside the site, the daily's own host)
 
 // ---------------------------------------------------------------------------------------------- THE STAGE
 const stage = el('div', 'br-stage'), quake = el('div', 'br-quake'), zoom = el('div', 'br-zoom'), pic = el('div', 'br-pic');
@@ -114,6 +133,7 @@ const probe = el('i', 'br-inset', { 'aria-hidden': 'true' });      // THE SAFE A
 stage.append(quake, tune, again, live, probe);
 if (TEST) { const mark = el('p', 'br-mark', { 'aria-hidden': 'true' }); mark.textContent = 'PLAYTEST'; stage.append(mark); stage.classList.add('is-test'); }
 if (KEYS_ONLY) stage.classList.add('is-keys');
+if (DAILY) { tune.remove(); again.remove(); stage.classList.add('is-daily'); }      // (THE DAILY: nothing of the lab's — no TUNE, no NEW CODE)
 const screen = createScreen(canvas);
 const win = createWin(stage, { k1: (t, at, v) => tones.k1(t, at, v), onCopied: ok => { live.textContent = ok ? 'Coordinates copied.' : 'Copy them by hand.'; }, onClose: () => { if (mode === 'win') closeFile(); } });
 
@@ -155,8 +175,8 @@ function frameView(v) {
   zoom.style.transform = t;
   stage.dataset.view = v;
 }
-addEventListener('resize', layout); addEventListener('orientationchange', layout);
-if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
+on(window, 'resize', layout); on(window, 'orientationchange', layout);
+if (window.visualViewport) on(window.visualViewport, 'resize', layout);
 layout();
 
 // ---------------------------------------------------------------------------------------------- ONE KEY LIT AT A TIME
@@ -181,28 +201,36 @@ function out(k) {
 function dark() { outTimer.forEach(clearTimeout); for (let k = 0; k < lit.length; k++) cut(k); tones.stopAll(); shown = -1; }
 
 // ---------------------------------------------------------------------------------------------- THE CLOCK (one epoch clock: a run survives a reload)
-const clock = () => Math.round(performance.timeOrigin + performance.now());
-const timeOf = e => { const t = e.timeStamp > 1e12 ? e.timeStamp : performance.timeOrigin + e.timeStamp; return Math.min(clock(), Math.round(t || clock())); };
+// (THE DAILY: the SERVER's clock — the phone's + its offset, so the log's times + the countdown are the server's)
+const skew = () => (DAILY && D.offset ? Math.round(D.offset()) || 0 : 0);
+const clock = () => Math.round(performance.timeOrigin + performance.now()) + skew();
+const timeOf = e => { const t = e.timeStamp > 1e12 ? e.timeStamp : performance.timeOrigin + e.timeStamp; return Math.min(clock(), Math.round(t || clock()) + skew()); };
 
 // ---------------------------------------------------------------------------------------------- THE RUN
 let over = store(LOCAL, CFG_KEY) || {};
 let cfg = safeCfg(over);
 function safeCfg(o) { try { return configWith(o); } catch { over = {}; return CONFIG; } }
 let token = 0, run = null, s = null, lines = [], typed = null, endShownAt = 0, logged = false, ready = false, practice = false;
-const freshSeed = () => FIXED ?? (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
+const freshSeed = () => (DAILY ? D.seed >>> 0 : FIXED ?? (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0));
 function fresh() {
   clearTimeout(wrongT); for (const b of sink) b.classList.remove('is-wrong');
   cfg = safeCfg(over); mode = 'run'; saved = null; practice = false; photo = null; photoFor = ''; token++; win.hide(); frameView('none'); again.hidden = true; gcopy.hidden = true; playBtn.hidden = true;
   run = { seed: freshSeed(), over, ev: [] }; s = newRun(run.seed, cfg); lines = linesFor(run.seed, roundsOf(cfg)); logged = false; typed = null; endShownAt = 0; winAt = 0;
   dark(); top = 20; sfx.hush(); room.rest(); roomLog.length = 0; drop(SESSION, RUN_KEY); drop(LOCAL, DONE_KEY); sfx.room(tones.isUnlocked(), 0); paint(clock());
 }
-function push(ev, now = false) { if (practice) return; run.ev.push(ev); if (now) save(); else setTimeout(save, 0); }
+function push(ev, now = false) { if (practice) return; run.ev.push(ev); if (now) save(); else setTimeout(save, 0); if (DAILY && (ev.t === 'start' || ev.t === 'leave' || ev.t === 'back')) tell(ev.t); }
+/** THE DAILY's CHECKPOINTS (docs/breach.md "THE DAILY"): the whole log so far to the server at the start, each cleared layer (in the breath),
+ *  a leave (keepalive — the page may be going), THE RETURN (P4b's fresh-eyes check: untold, a reload before the next cleared layer found the run
+ *  still AWAY on the server — its leave already spent — and the round replayed for free again and again) + the end; never while the code plays
+ *  or the taps run */
+function tell(kind) { if (DAILY && D.checkpoint && run) { try { D.checkpoint(run.ev.slice(), { kind }); } catch (e) { console.warn('[breach] checkpoint', e); } } }
 const save = () => { if (!practice) store(SESSION, RUN_KEY, run); };
 const isLive = x => x.phase === 'line' || x.phase === 'play' || x.phase === 'input' || x.phase === 'clear';
 const isOver = x => x.phase === 'locked' || x.phase === 'granted';
 // a run kept from before a reload: replayed; a reload is a LEAVE (the pagehide wrote it — or, if the page died, it is written now). A
 // SAVED RESULT (the run ended) = THE LOCKED SCREEN, from it alone
 function restore() {
+  if (DAILY) return restoreDaily();
   const done = store(LOCAL, DONE_KEY);
   if (done && done.end) { fresh(); store(LOCAL, DONE_KEY, done); saved = done; mode = 'locked'; return true; }
   const r = store(SESSION, RUN_KEY);
@@ -220,6 +248,22 @@ function restore() {
   } catch { return false; }
 }
 
+/** THE DAILY's resume: THE LOCKED SCREEN from the server's saved answer, else the server's log replayed (a START after a dead page already
+ *  holds its LEAVE — THE FREE RETURN: back = the round replays from its line; a run over in the log = its ending again, the answer fetched) */
+function restoreDaily() {
+  fresh();
+  if (D.saved && D.saved.end) { saved = D.saved; mode = 'locked'; return true; }
+  const ev = Array.isArray(D.events) ? D.events : [];
+  if (!ev.length) return true;
+  try {
+    run.ev = ev.slice(); s = replay(run.seed, run.ev, cfg);
+    if (isLive(s)) { const at = Math.max(s.t, clock()); push({ t: 'leave', at }, true); s = leave(s, at); }
+    if (s.phase === 'away') room.set(s.round + 1 + (s.wasClear ? 1 : 0));
+    if (isOver(s)) { endShownAt = clock() - LOSS.lock; logged = true; ended(); }
+  } catch (e) { console.warn('[breach] the log did not replay', e); s = newRun(run.seed, cfg); run.ev = []; }
+  return true;
+}
+
 const roomLog = [];                                  // what the room began, a run (the lab's checks read it: the eye opens ONCE)
 /** the run moves on: `next` replaces it, and what each step BEGINS is started here (the line's K1, the playback's hum, the drone) */
 function set(next, now) {
@@ -234,7 +278,7 @@ function set(next, now) {
     roomLog.push(room.enter(s.round + 1, s.at + cfg.lineMs + cfg.leadMs - now));   // THE ROOM's big moves: BETWEEN rounds only (the line phase)
   }
   if (s.phase === 'play' && was.phase !== 'play') { tones.hold(s.at + playMs(lengthOf(s.round, cfg), cfg) - now); room.settle(); }   // (the code plays: only the room's gentle loops stay)
-  if (s.phase === 'clear' && was.phase !== 'clear') { sfx.moment('layer-clear'); if (room.clear(s.round + 2, s.at + cfg.clearMs + cfg.lineMs + cfg.leadMs - now)) roomLog.push({ stage: 4, sparks: -1, eye: true }); }
+  if (s.phase === 'clear' && was.phase !== 'clear') { tell('clear'); sfx.moment('layer-clear'); if (room.clear(s.round + 2, s.at + cfg.clearMs + cfg.lineMs + cfg.leadMs - now)) roomLog.push({ stage: 4, sparks: -1, eye: true }); }
   if (isOver(s) && !isOver(was)) ended();
 }
 const lineOf = r => lines[Math.min(lines.length - 1, r)] || lines[0];
@@ -254,7 +298,8 @@ function ended() {
   if (s.end !== 'wrong') dark();
   endShownAt = endShownAt || clock();
   const pts = pointsOf(scoreOf(s), cfg), layer = s.round + 1;
-  if (s.end === 'granted' && TEST) {                 // THE PLAYTEST's full crack: ACCESS GRANTED, then the result — NEVER a file (none is asked for)
+  if (DAILY) endedDaily(pts, layer);
+  else if (s.end === 'granted' && TEST) {                 // THE PLAYTEST's full crack: ACCESS GRANTED, then the result — NEVER a file (none is asked for)
     live.textContent = 'ACCESS GRANTED';
     sfx.moment('access-granted'); sfx.room(true, 0); room.full();
     winAt = endShownAt + GRANTED_MS; saveResult({ end: 'granted', layer, points: 100, at: endShownAt });
@@ -275,9 +320,29 @@ function ended() {
   if (!logged) { logged = true; logRun(); }
   save();
 }
+/** THE DAILY's ending: the same moments; the numbers + THE FILE are the SERVER's (`D.result()` — FINISH, then its read-back), kept as THE SAVED
+ *  RESULT when they land (THE LOCKED SCREEN draws only from it); no answer in `PATIENCE` ms = the run's own numbers, no file (the answer
+ *  replaces them when it comes) */
+const PATIENCE = 12000;
+let asked = false;
+function endedDaily(pts, layer) {
+  if (s.end === 'granted') { live.textContent = 'ACCESS GRANTED'; sfx.moment('access-granted'); sfx.room(true, 0); room.full(); winAt = endShownAt + GRANTED_MS; }
+  else { live.textContent = 'ACCESS DENIED. LOCKED OUT.'; sfx.moment('access-denied'); sfx.moment('power-down', LOSS.power); sfx.room(true, 0); room.rest(); shake(); }
+  if (asked) return;
+  asked = true;
+  tell('end');
+  const mine = token, own = { end: s.end, layer, points: s.end === 'granted' ? 100 : pts, at: endShownAt, own: true }, syms = s.code.slice();
+  const late = setTimeout(() => { if (mine === token && !saved) { saveResult(own); if (mode === 'locked') enterLocked(); } }, PATIENCE);
+  Promise.resolve(D.result ? D.result() : null).then(r => {
+    clearTimeout(late);
+    if (mine !== token || !r || !r.end) { if (mine === token && !saved) saveResult(own); return; }
+    saveResult({ ...r, ...(r.file ? { syms } : {}) });
+    if (mode === 'locked') enterLocked();
+  }, () => { clearTimeout(late); if (mine === token && !saved) saveResult(own); });
+}
 function saveResult(r) { store(LOCAL, DONE_KEY, r); saved = r; }
 function logRun() {
-  if (practice || TEST) return;
+  if (practice || TEST || DAILY) return;
   const log = store(LOCAL, LOG_KEY) || [];
   log.push({ at: new Date().toISOString(), layer: s.round + 1, taps: scoreOf(s), points: pointsOf(scoreOf(s), cfg), end: s.end, seed: run.seed,
     cfg: { layers: cfg.layers, tapMs: cfg.tapMs, speeds: cfg.speeds.map(v => `${v.lit}/${v.gap}`).join(' ') } });
@@ -296,23 +361,39 @@ function enterLocked() {
   // (the room of THE LOCKED SCREEN is the saved result's too: a loss = quiet, the power down; a win = the whole room lit, the eye open)
   if (r.end === 'granted') { if (!room.state().full) room.set(r.layer); room.full(); } else room.rest();      // (already full — the win just played: no re-set, so nothing of the room or the plasma steps)
   placeCopy(); gcopy.hidden = r.end !== 'granted' || !r.file || !copyLine;
+  if (O.onLocked) O.onLocked(underKeys(fit, F, vh, inset), r);      // (THE DAILY: its buttons over the dark band under the keys)
   if (r.end === 'granted' && r.file && photoFor !== r.file.img) {
     photoFor = r.file.img; photo = win.fileImg() === r.file.img ? win.greenOf() : null;   // (never another file's picture)
     if (!photo) { const im = new Image(); im.src = r.file.img; (im.decode ? im.decode() : Promise.reject()).then(() => { photo = greenify(im, 512); paint(clock()); }, () => {}); }
   }
 }
 function openFile(final) {
-  const r = mode === 'locked' ? saved : store(LOCAL, DONE_KEY);
+  const r = mode === 'locked' ? saved : store(LOCAL, DONE_KEY) || saved;      // (THE DAILY keeps nothing on the phone: the server's answer in hand)
   if (!r) return;
   if (!r.file) { enterLocked(); return; }
   mode = 'win'; winDone = { enter: !!final, reveal: !!final }; again.hidden = !final; gcopy.hidden = true;
+  if (O.onLocked) O.onLocked(null, r);                                // (the file full screen: the daily's buttons step aside)
   frameView('in');
   win.show(r.file, r.syms || [], clock() + ZOOM_MS, final, ZOOM_MS);
 }
-function closeFile() { win.hide(); enterLocked(); }
+function closeFile() { win.hide(); if (unlocked) { unlocked = null; mode = 'run'; frameView('none'); if (O.onLocked) O.onLocked(null, null); paint(clock()); if (saved) enterLocked(); return; } enterLocked(); }
+/** THE DAILY — A RELEASED FILE (P4a's reviewer note: a held crack the owner releases later): its one-time FILE UNLOCKED moment on the glass,
+ *  then the file (the whole sequence, its own symbols unknown: none typed), CLOSE FILE → back where the player was (today's run, or its locked screen) */
+let unlocked = null;
+const UNLOCK_MS = 1800;
+function unlockNow(file) {
+  if (!file || !file.img || unlockFile || unlocked) return false;
+  unlockFile = file; unlockAt = clock() + UNLOCK_MS; sfx.moment('access-granted'); live.textContent = 'FILE UNLOCKED';
+  return true;
+}
+function showUnlocked(f) {
+  unlocked = f; mode = 'win'; winDone = { enter: false, reveal: false }; gcopy.hidden = true;
+  if (O.onLocked) O.onLocked(null, null);
+  frameView('in'); win.show(f, [], clock() + ZOOM_MS, false, ZOOM_MS);
+}
 
 // ---------------------------------------------------------------------------------------------- THE FRAME LOOP (advance the run; light the playback; the screen)
-let playLit = -1, raf = 0, lastModel = null;
+let playLit = -1, raf = 0, lastModel = null, dead = false, unlockAt = 0, unlockFile = null;
 // THE QUALITY STEP (P3b): a phone that can not hold the frame in play (QSLOW of QWIN frames over 24 ms) drops the room's particles + stops
 // its pulse (css [data-q=low]) — once, for the page's life, and only BETWEEN rounds (`set`: the next line); the stages themselves stay
 const QWIN = 180, QSLOW = 45;
@@ -324,6 +405,7 @@ function watch(ts) {
   if (qSeen >= QWIN) { if (qSlow >= QSLOW) quality = 'low'; qSeen = qSlow = 0; }      // (latched: the room changes only at the next LINE — never while a code plays)
 }
 function frame(ts) {
+  if (dead) return;
   raf = requestAnimationFrame(frame);
   if (!ready || KEYS_ONLY) return;
   const now = clock(); watch(ts);
@@ -335,6 +417,7 @@ function frame(ts) {
     if (T && ms >= T.done && again.hidden) again.hidden = false;
     return;
   }
+  if (unlockFile && now >= unlockAt) { const f = unlockFile; unlockFile = null; showUnlocked(f); return; }
   if (mode === 'run' && isLive(s)) set(advance(s, now), now);
   // the playback: one key lit at a time, its tone for as long as it is lit
   const k = mode === 'run' && s.phase === 'play' ? litAt(s, now - s.at) : -1;
@@ -344,7 +427,7 @@ function frame(ts) {
   }
   plasma.frame(now, mode === 'run' && s.phase === 'play');        // THE PLASMA: one step (dimmed a little while the code plays)
   if (mode === 'run' && isOver(s)) {
-    if (s.end === 'granted' && now >= winAt) { if (TEST) enterLocked(); else if (store(LOCAL, DONE_KEY) || saved) openFile(false); else if (now >= winAt + 6000) { saveResult({ end: 'granted', layer: s.round + 1, points: 100, at: endShownAt }); enterLocked(); } }
+    if (s.end === 'granted' && now >= winAt) { if (TEST) enterLocked(); else if (store(LOCAL, DONE_KEY) || saved) openFile(false); else if (!DAILY && now >= winAt + 6000) { saveResult({ end: 'granted', layer: s.round + 1, points: 100, at: endShownAt }); enterLocked(); } }
     else if (s.end !== 'granted' && now - endShownAt >= LOSS.lock) enterLocked();
   }
   paint(now);
@@ -356,10 +439,11 @@ function paint(now) {
   if (mode === 'locked' && saved && TEST) m = { kind: 'test', end: saved.end, layer: saved.layer, points: saved.points };
   else if (mode === 'locked' && saved) {
     const count = countdownClock(now, saved.at);
-    if (saved.end === 'granted' && !saved.file) m = { kind: 'granted' };
+    if (saved.end === 'granted' && !saved.file) m = DAILY ? { kind: 'won', points: saved.points, count, flick, note: saved.held ? 'FILE UNDER REVIEW' : 'FILE UNAVAILABLE' } : { kind: 'granted' };
     else if (saved.end === 'granted' && saved.file) m = { kind: 'file', k: lockK, coords: saved.file.coords, n: saved.file.n, of: saved.file.of, count, flick, pid: photo ? photoFor : '', copied: now - copiedAt < 1400 };
     else m = { kind: 'end', end: saved.end, stage: 2, layer: saved.layer, points: saved.points, count, flick };
-  } else if (s.phase === 'idle') m = { kind: 'idle', cursor: blink };
+  } else if (unlockFile && now < unlockAt) m = { kind: 'unlocked', cursor: blink };     // (THE DAILY: a released file's one-time moment)
+  else if (s.phase === 'idle') m = { kind: 'idle', cursor: blink };
   else if (isOver(s)) {
     const e = now - endShownAt;
     if (s.end === 'granted') m = { kind: 'granted' };
@@ -385,7 +469,7 @@ function paint(now) {
   }
   if (m.kind !== 'run') tube.classList.remove('is-warn');
   screen.draw(m, photo); lastModel = m;
-  document.body.dataset.phase = s.phase; document.body.dataset.layer = String(s.round + 1); document.body.dataset.mode = mode;
+  DS.phase = s.phase; DS.layer = String(s.round + 1); DS.mode = mode;
 }
 
 // ---------------------------------------------------------------------------------------------- THE TOUCH (pointer events, never click; acts on the press)
@@ -400,6 +484,7 @@ function down(e) {
   e.preventDefault(); tones.unlock(); sfx.room(true, mode === 'run' && isLive(s) ? s.round + 1 : 0);
   try { stage.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
   const at = timeOf(e), now = clock();
+  if (unlockFile) return;                             // (THE DAILY: FILE UNLOCKED on the glass — the file opens by itself)
   if (mode === 'win') { const T = win.timeline(); if (T && win.at(now) >= T.done) closeFile(); return; }
   const k = keyAt(e.clientX, e.clientY, fit, F);
   if (KEYS_ONLY) { if (k >= 0) { by.set(e.pointerId, { k, at: performance.now() }); light(k, true); } return; }
@@ -430,7 +515,8 @@ function up(e) {
 stage.addEventListener('pointerdown', down);
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('lostpointercapture', up);
 stage.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('gesturestart', e => e.preventDefault());
+const noGesture = e => e.preventDefault();
+document.addEventListener('gesturestart', noGesture); offs.push(() => document.removeEventListener('gesturestart', noGesture));
 // the locked win's coordinates on the glass copy on the LIFT (iOS lets the clipboard write in a touch's end)
 gcopy.addEventListener('pointerdown', e => e.stopPropagation());
 gcopy.addEventListener('pointerup', e => { e.stopPropagation(); if (saved && saved.file) copyNow(); });
@@ -451,8 +537,9 @@ function returned() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || s.phase !== 'away') return;
   const at = Math.max(s.t, clock()); push({ t: 'back', at }, true); playLit = -1; set(back(s, at), at);
 }
-document.addEventListener('visibilitychange', () => (document.hidden ? gone() : returned()));
-addEventListener('pagehide', gone);
+const onVis = () => (document.hidden ? gone() : returned());
+document.addEventListener('visibilitychange', onVis); offs.push(() => document.removeEventListener('visibilitychange', onVis));
+addEventListener('pagehide', gone); offs.push(() => removeEventListener('pagehide', gone));
 
 // ---------------------------------------------------------------------------------------------- THE LAB'S SHORTCUTS (TUNE)
 /** a whole code played perfectly, at once (WIN NOW — never logged, never a real run) */
@@ -492,7 +579,7 @@ function showLocked(kind) {
 }
 
 // ---------------------------------------------------------------------------------------------- THE TUNING PANEL (the lab only)
-const panel = TEST ? { isOpen: () => false, refresh() {} } : createPanel({      // (THE PLAYTEST has no TUNE: no panel at all)
+const panel = TEST || DAILY ? { isOpen: () => false, refresh() {} } : createPanel({      // (THE PLAYTEST + THE DAILY have no TUNE: no panel at all)
   host: app, button: tune, base: CONFIG,
   over: () => over,
   setOver: o => { over = o; store(LOCAL, CFG_KEY, o); },
@@ -503,6 +590,8 @@ const panel = TEST ? { isOpen: () => false, refresh() {} } : createPanel({      
   file: () => Math.min(OF, Math.max(1, Number(store(LOCAL, FILE_KEY)) || 1)), setFile: n => store(LOCAL, FILE_KEY, n), files: OF,
 });
 tones.setMuted(!!store(LOCAL, MUTE_KEY));
+if (DAILY) setMuted(!!(D.muted && D.muted()));      // (THE DAILY: the site's sound button — ALL OFF = nothing of BREACH sounds)
+function setMuted(m) { tones.setMuted(m); sfx.muteBeds(m); }
 
 // ---------------------------------------------------------------------------------------------- THE LOAD: every frame fetched + decoded BEFORE the stage answers
 const loaded = img => (img.decode ? img.decode() : new Promise((ok, no) => { img.onload = ok; img.onerror = no; }))
@@ -521,13 +610,32 @@ Promise.all([off, empty, ...lit, ...room.images].map(loaded)).then(() => Promise
   room.el.classList.toggle('is-plasma', plasma.build(room.signImages, SIGN_GROUPS, KEEP_OUT));
   stage.classList.add('is-warm'); plasma.warm(); return frames(4).then(() => { stage.classList.remove('is-warm'); return frames(2); });      // (two frames dark again before the stage shows: nothing warmed is seen fading out)
 }).then(() => {
+  if (dead) return;
   app.querySelector('.br-wait')?.remove();
-  ready = true; stage.classList.add('is-ready'); tune.hidden = TEST; document.body.dataset.ready = '1';
+  if (dead) return;
+  ready = true; stage.classList.add('is-ready'); tune.hidden = TEST; DS.ready = '1';
+  if (O.onReady) O.onReady();
   if (mode === 'locked') enterLocked();
   if (mode === 'run' && s.phase === 'away') returned();
   paint(clock()); raf = requestAnimationFrame(frame);
 }, () => {
   const p = app.querySelector('.br-wait'); if (p) p.textContent = 'Can’t load the picture — check the connection, then reload.';
+  if (O.onFail) O.onFail();
 });
 // the checks (tests/integration/breach-lab.mjs) read the run through this — the lab only
-Object.defineProperty(window, '__breachLab', { value: Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, jump: TEST ? null : n => jumpTo(n) }) });      // (THE PLAYTEST: no shortcut to a layer — its own rules only)
+const hook = Object.freeze({ state: () => s, run: () => run, cfg: () => cfg, shown: () => shown, mode: () => mode, view: () => view, saved: () => saved, model: () => lastModel, win: () => ({ on: win.isOn(), at: win.at(clock()), T: win.timeline() }), room: () => room.state(), plasma: () => plasma.state(), probe: (x, y) => plasma.probe(x, y), dock: () => underKeys(fit, F, vh, inset), fit: () => ({ ...fit, inset }), roomLog: () => roomLog.slice(), quality: () => quality, jump: TEST || DAILY ? null : n => jumpTo(n) });      // (THE PLAYTEST + THE DAILY: no shortcut to a layer — its own rules only)
+if (!DAILY) Object.defineProperty(window, '__breachLab', { value: hook });
+/** THE DAILY leaves (BACK TO THE DAILIES, the ticket's sheet closed): a live run's LEAVE told first (THE FREE RETURN), then everything stops */
+function unmount() {
+  if (dead) return;
+  gone();
+  dead = true; token++; ready = false; cancelAnimationFrame(raf); raf = 0; clearTimeout(wrongT);
+  for (const f of offs.splice(0)) { try { f(); } catch { /* gone */ } }
+  try { win.hide(); dark(); tones.silence(); sfx.hush(); plasma.destroy(); } catch (e) { console.warn('[breach] unmount', e); }
+  stage.remove();
+}
+return { unmount, hook, setMuted, unlocked: unlockNow, layout, dock: () => underKeys(fit, F, vh, inset), mode: () => mode, saved: () => saved, ready: () => ready };
+}
+
+// THE PAGES (/breach-lab · /breach-test — <html class="br-lab-html">): the page IS the game (never unmounted); inside the site the daily mounts it
+if (document.documentElement.classList.contains('br-lab-html')) createBreach(document.getElementById('app'));

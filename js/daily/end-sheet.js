@@ -8,6 +8,9 @@
 //   HIGH RISE     — the day's tower, its floors, how it ended (games/highrise/daily-share.js#renderEnd — the same way; Nov 29's add-on)
 //   GLOW WORDS    — the day's card (its word-length bars) + YOUR words as the server judged them (games/glow/daily-share.js — DAILY B)
 //   SIDEWAYS      — the day's card (the best try's corners + its stat line, THE CHEVRONS) (games/sideways/daily-share.js — DAILY B)
+//   BREACH        — THE LOCKED TERMINAL, FULL SCREEN (the owner, Dec 18 9:20 pm): the game itself on the server's read-back (a loss: LOCKED OUT ·
+//                   LAYER · POINTS · the countdown; a win: the file kept on the glass) + SHARE · BACK TO THE DAILIES over the dark band under
+//                   the keys; the keys dead (games/breach/daily-run.js#lockedTerminal — P4b). Still THIS sheet: ‹ / × / Esc close it.
 // THE SERVER hands it out (api/daily.js `ended` — the dailies' existing function): ONLY your own run, ONLY once it's finished (409 before —
 // the ticket isn't tappable then anyway). THE SHEET (ui/sheet.js — ONE SHEET STACK). Loaded on demand from screens/daily.js.
 import { h } from '../ui/dom.js';
@@ -25,7 +28,8 @@ const look = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
 export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (answer: the tests' / the shots' server answer, already fetched)
   if (open) return open;
   const body = h('div.dy-end-body', { dataset: { game: d.id } }, h('p.dy-quiet.dy-end-wait', '…'));
-  const s = openSheet({ kicker: 'TODAY · YOUR RUN', title: d.name, cls: 'dy-end-sheet', label: `${d.name} — how your run ended`, body: [body], onClose: () => { open = null; } });
+  let closer = null;
+  const s = openSheet({ kicker: 'TODAY · YOUR RUN', title: d.name, cls: d.id === 'breach' ? 'dy-end-sheet br-end-sheet' : 'dy-end-sheet', label: `${d.name} — how your run ended`, body: [body], onClose: () => { open = null; if (closer) closer(); } });
   // (THE TICKET NAME IN ITS OWN COLOUR — the owner, Dec 12: the sheet's title = the daily's name in its ticket's ink; THE SHEET is dark in
   //  both looks, so the bright night ink — css/daily.css .dy-end-sheet)
   s.el.style.setProperty('--tk', nameInkOf((dailyRow(d.id) || {}).ticket || d.ticket || d.id, 'night'));
@@ -35,6 +39,7 @@ export async function openEndSheet(d, { uid = '', answer = null } = {}) {   // (
   if (open !== s) return s;
   try {
     if (!r || !r.run) throw new Error(why || 'empty');
+    if (d.id === 'breach') { closer = await terminal(body, r, () => s.close()); if (open !== s) { closer(); return s; } body.dataset.state = 'end'; return s; }
     const el = await paint(d.id, r, uid);
     body.replaceChildren(el);
     const t = el.querySelector('.pw-end-t, .cc-end-t');
@@ -101,6 +106,19 @@ async function paint(id, r, uid) {
     return picture(renderShare({ inputs: { c, p, e, w, b: r.run.best ? r.run.best.i : -1, nb: newBestOf(id, r.day), day: r.day }, look: look() }), 'your best try today: its corners, your perfect corners and the cops you escaped');
   }
   throw new Error('no end screen');
+}
+/** BREACH P4b — THE LOCKED TERMINAL in the sheet (full screen — css/breach-lab.css .br-end-sheet): the game on the server's read-back, read-only
+ *  (the keys dead, the countdown ticking); BACK TO THE DAILIES closes the sheet → its unmount */
+async function terminal(body, r, close) {
+  const skew = Number(r.now) > 0 ? Number(r.now) - Date.now() : 0;   // (the server's clock: the countdown to the next BREACH)
+  const [M, { loadSheet }] = await Promise.all([lazyImport(import('../games/breach/daily-run.js'), '../games/breach/daily-run.js', import.meta.url), lazyImport(import('../games/lazy-view.js'), '../games/lazy-view.js', import.meta.url)]);
+  await loadSheet('breach-lab');
+  const saved = M.savedOf(r.run, r.day);
+  if (!saved) throw new Error('no result');
+  const host = h('div.br-app.br-daily.br-sheet-host');
+  body.replaceChildren(host);
+  const t = M.lockedTerminal(host, saved, { day: r.day, onBack: () => close(), offset: () => skew });
+  return () => t.close();
 }
 /** a share card's picture as a STILL in the sheet (an image — its canvas freed at once: THE LONG NIGHT's rule) */
 async function picture(cv, alt) {

@@ -36,7 +36,7 @@ test('THE LOSS IN TWO STAGES (the owner, Dec 19): ACCESS DENIED alone on the gla
 
 test('THE COUNTDOWN is the BIGGEST thing on the locked glass: always eight characters across it (days counted as hours), a tiny NEXT BREACH over it', () => {
   // a FIXED clock (never today's date): from every hour of a fortnight the text is HH:MM:SS, eight characters, counting down to a BREACH day's 4 am
-  const t0 = turnAt('d20270103');                          // a BREACH day's open (a Sunday)
+  const t0 = turnAt('d20270102');                          // a BREACH day's open (P4b: the alternation from Mon Dec 21 — a Saturday)
   let most = 0;
   for (let h = 0; h < 14 * 24; h++) {
     const now = t0 + h * 3600000 + 1234, c = countdownClock(now, now), n = nextBreach(now).next;
@@ -85,7 +85,7 @@ test('CLOSE FILE (the owner, Dec 19): a small square-cornered control under the 
   assert.match(win, /close\.addEventListener\('click', \(\) => \{ if \(file && onClose\) onClose\(\); \}\);/);
   assert.match(lab, /onClose: \(\) => \{ if \(mode === 'win'\) closeFile\(\); \}/);
   assert.match(lab, /if \(mode === 'win'\) \{ const T = win\.timeline\(\); if \(T && win\.at\(now\) >= T\.done\) closeFile\(\); return; \}/, 'a tap anywhere (once it has loaded) closes it too');
-  assert.match(lab, /function closeFile\(\) \{ win\.hide\(\); enterLocked\(\); \}/);
+  assert.match(lab, /function closeFile\(\) \{ win\.hide\(\); if \(unlocked\) \{[^\n]*\} enterLocked\(\); \}/, 'CLOSE FILE → THE LOCKED WIN (P4b: a released file\'s → back where the player was)');
   const rule = css.match(/\.br-close \{[^}]*\}/)[0];
   assert.match(rule, /height: 34px;/); assert.match(rule, /border-radius: 2px;/); assert.match(rule, /font-size: 14px;/); assert.match(rule, /color: #c4ffd9;/, 'the terminal\'s green — never gold');
   assert.match(css, /\.br-close::after \{ content: ''; position: absolute; inset: -5px -6px; \}/, 'it looks 34 px tall, its tap area is 44');

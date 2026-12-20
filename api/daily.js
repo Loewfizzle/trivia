@@ -294,7 +294,8 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
     // begin, no clock). Refused while the run is unfinished (its answers + board stay server-side until then) and for a daily with no judged
     // record. THE DROP answers its final board (cart.endView — the share's replay, junk SOLID), never its log.
     case 'ended': {
-      const pid = await mine(uid), cart = cartOf(body.game), day = today, base = `dly/${cart.id}/${day}`;
+      // (BREACH P4b — a cartridge with `endedDay` may read the run's OWN day: a crack that finished just past 4 am, a released hold's file; every other daily = today)
+      const pid = await mine(uid), cart = cartOf(body.game), day = cart.endedDay ? await cart.endedDay({ pid, asked: body.day == null ? null : body.day, today, now }) : today, base = `dly/${cart.id}/${day}`;
       const done = await val(`${base}/r/${pid}`);
       if (done == null) throw new ApiError(409, 'not_finished', 'That run isn’t finished yet.');
       if (!cart.judged) throw new ApiError(404, 'no_screen', 'That daily has no end screen to show.');
@@ -303,7 +304,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       const ctx = { record, day, startedAt, data, now, pid, base };
       const run = await gateAnswer(cart, cart.endView ? await cart.endView(ctx) : await cart.resume(ctx), { pid, day, now });
       if (!run) throw new ApiError(404, 'no_screen', 'That run has no record to show.');
-      return { day, done, run, ...(cart.id === 'coastclear' ? { e: await val(`${base}/e/${pid}`) } : {}) };
+      return { day, done, run, now, ...(cart.id === 'coastclear' ? { e: await val(`${base}/e/${pid}`) } : {}) };   // (BREACH P4b: + `now` — the locked terminal's countdown on the server's clock)
     }
     case 'guess': {
       const day = dayOfCall(body, now);
@@ -889,6 +890,7 @@ export async function releaseDay({ pid, game, day, i = 0, now = Date.now() }) {
   const closed = rec0.t ? rec0.t[i] : null;
   const fin = await finishRun({ pid, cart, day, now, today, release: {} });
   if (!fin.counted) throw new ApiError(409, 'still_held', 'That day is still held — nothing was put back.');
+  if (cart.onRelease) await cart.onRelease({ pid, day, now }).catch(e => console.warn('release hook', cart.id, e && e.message));   // (BREACH P4b: a released crack's file waits for the player's next open)
   let credit = null;
   // (a JAYWALK try's own credit — its splits too: held.js's releaseStep pays YOUR BEST + the cards; on the run's own day)
   // (DAILY RUNS COUNT ON THE BOARDS: the released try on its game's per-run board — the record, THE AVERAGE, the cards — once; HIGH RISE's one run the same)

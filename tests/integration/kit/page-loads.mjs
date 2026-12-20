@@ -33,7 +33,7 @@ export const PAGES = [
   ['/bouncer-lab', "!!document.querySelector('#app .bn-stage canvas.bn-line')"],
   // (BREACH P1 — THE LAB: open, no gate, ZERO server calls; its stage with every frame loaded + decoded)
   ['/breach-lab', "!!document.querySelector('#app .br-stage.is-ready img.br-off')"],
-  ['/breach-test', "!!document.querySelector('#app .br-stage.is-ready.is-test img.br-off')"],
+  ['/breach-test', "!!document.querySelector('#app .br-stage.is-ready.is-test img.br-off') || (document.body.dataset.closed === '1' && document.querySelector('#app .br-closed').textContent === 'CLOSED')"],   // (BREACH P4b: CLOSED by itself from the go-live — either is a page that loads)
 ];
 const READY_MS = 25000;
 // THE HARDENING PASS — the slim card's ResizeObserver LOOP: the browser reports it as a window error EVENT that neither puppeteer's nor

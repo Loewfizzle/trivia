@@ -60,8 +60,9 @@
       "wireKb": 12000
     },
     "breach": {
-      "modules": 15,
-      "kb": 120,
+      "modules": 22,
+      "kb": 230,
+      "introKb": 1400,
       "assetsKb": 2950,
       "filesKb": 10,
       "soundKb": 870,

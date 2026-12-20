@@ -8,12 +8,18 @@
 //   checkpoint { add: the whole log, fin? } → { n, done, layer?, points?, end? } — kept only when it EXTENDS the stored log and replays cleanly
 //   finish       → the score from the SERVER's record (never the phone's claim): the points, 10 … 100
 //   ended        → THE LOCKED SCREEN's numbers + (a judged full crack only) THE FILE — the same file on every reopen that day
+//   P4b (P4a's reviewer note) — THE RUN's OWN DAY: `ended` may name the run's day (`endedDay`): yesterday's (a crack that finished just past 4 am)
+//                or an older day the owner RELEASED (THE HOLD) whose file the player hasn't seen — `bseen/{pid}/r/{day}` (set by `onRelease`, taken off
+//                when that file is handed: the phone's one-time FILE UNLOCKED); START's view lists those days (`unlocked`)
 // ONE TRY a player a BREACH day (api/daily.js: the start stamp s/{pid}, the score r/{pid}); registered by dailies.js — its row ships OFF with no
 // go-live: production answers no_daily until P4b sets BREACH's switch (js/core/alt-pairs.js#BREACH_SWITCH) + the row's liveFrom.
 import { ref, val } from './fb.js';
+import { ApiError } from './http.js';
+import { dayNum, dayOf } from '../../js/core/streak.js';
+import { KEEP_DAYS } from '../../js/core/daily-points.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { beginRecord, runViewOf, checkpoint, scoreRecord, tieOf, flagsOf, endViewOf, abandonedRecord, abandonRecord, crackedRecord, BR_HOLD, DAILY_V } from '../../js/games/breach/daily.js';
-import { fileForRun } from './breach-files.js';
+import { fileForRun, SEEN } from './breach-files.js';
 
 export const GAME = 'breach';
 const DAYS = new Map();
@@ -47,8 +53,29 @@ export const BREACH_DAILY = {
   load: day => breachDay(day),
   /** START, inside a transaction on the record: a new record · a dead page's LEAVE recorded (THE FREE RETURN) · else as it is */
   begin: ({ record, startedAt, now, data }) => beginRecord(record, { seed: seedOf(data), startedAt, now }),
-  /** what the phone gets at START: the day's seed (the same code for everyone), the log so far, finished or not */
-  resume: ({ record, data }) => runViewOf(record, seedOf(data)),
+  /** what the phone gets at START: the day's seed (the same code for everyone), the log so far, finished or not (+ P4b: `unlocked` — the older
+   *  days whose RELEASED crack's file this player hasn't seen yet: the phone reads the first back on its own day, once) */
+  resume: async ({ record, data, pid, day }) => {
+    const v = runViewOf(record, seedOf(data));
+    const r = pid ? await val(`${SEEN}/${pid}/r`).catch(() => null) : null;
+    const days = r && typeof r === 'object' ? Object.keys(r).filter(d => /^d\d{8}$/.test(d) && d !== day).sort() : [];
+    return days.length ? { ...v, unlocked: days.slice(-3) } : v;
+  },
+  /** P4b — the day `ended` reads (the phone's `day`): today · yesterday (a run that crossed 4 am finishes on ITS day — DFIX1) · an older day
+   *  whose released file is still to show (bseen r) — else 400 bad_day */
+  async endedDay({ pid, asked, today }) {
+    if (asked == null || asked === today) return today;
+    if (typeof asked !== 'string' || !/^d\d{8}$/.test(asked)) throw new ApiError(400, 'bad_day', 'That day isn’t open.');
+    const back = dayNum(today) - dayNum(asked);
+    if (back === 1 && asked === dayOf(dayNum(today) - 1)) return asked;
+    if (back > 1 && back < KEEP_DAYS && (await val(`${SEEN}/${pid}/r/${asked}`)) != null) return asked;
+    throw new ApiError(400, 'bad_day', 'That day isn’t open.');
+  },
+  /** P4b — THE RELEASE of a HELD crack (api/daily.js#releaseDay, the owner's /admin): its file waits for the player's next open (bseen r) */
+  async onRelease({ pid, day, now }) {
+    const [record, data] = await Promise.all([val(`dly/${GAME}/${day}/p/${pid}`), breachDay(day)]);
+    if (record && !record.hh && crackedRecord(record, seedOf(data))) await ref(`${SEEN}/${pid}/r/${day}`).set(Number(now) || Date.now());
+  },
   act: ({ action, body, record, startedAt, now, data }) => (action === 'checkpoint' ? checkpoint(record, body, { seed: seedOf(data), startedAt, now }) : { refused: 'bad_action', status: 400 }),
   /** THE SCORE from the server's record — the points, 10 … 100 (null = not finished / a log no run makes) */
   verify: (seed, result, { record, data } = {}) => scoreRecord(record, data && Number.isInteger(data.seed) ? data.seed : seed >>> 0),
@@ -60,12 +87,18 @@ export const BREACH_DAILY = {
   /** THE HOLD (daily.js#BR_HOLD): a run answered faster than the best humans — its XP + streak paid, its row, points, place + card wait for the RELEASE */
   heldDay: ({ record }) => !!(record && record.hh),
   heldRow: (record, pid) => { const ms = Number(record && record.hm) || 0; return { uid: pid, board: 'breach-daily', v: 'held', g: GAME, f: ms, ff: '', so: 0, hm: ms, hl: BR_HOLD.avgMs }; },   // (`hm` = the run's average answer a tap, ms — the line beside it)
-  /** TAP A TICKET → THE LOCKED SCREEN: the numbers (never the taps) + — for a judged full crack only — THE FILE (the same one every reopen that day) */
+  /** TAP A TICKET → THE LOCKED SCREEN: the numbers (never the taps) + — for a judged full crack only — THE FILE (the same one every reopen that day,
+   *  read on the run's OWN day); a HELD crack → `held` (no file until the RELEASE); a released file handed for the first time → `unlocked` (once) */
   async endView({ record, data, pid, day, now }) {
     const seed = seedOf(data), v = endViewOf(record, seed);
     if (!v) return null;
-    const file = v.granted && !record.hh && crackedRecord(record, seed) ? await fileForRun({ pid, day, now }).catch(e => { console.warn('breach file', e && e.message); return null; }) : null;
-    return file ? { ...v, file } : v;
+    const cracked = v.granted && crackedRecord(record, seed);
+    if (cracked && record.hh) return { ...v, held: true };
+    const file = cracked ? await fileForRun({ pid, day, now }).catch(e => { console.warn('breach file', e && e.message); return null; }) : null;
+    if (!file) return v;
+    const mark = `${SEEN}/${pid}/r/${day}`;
+    if ((await val(mark).catch(() => null)) != null) { await ref(mark).remove().catch(() => {}); return { ...v, file, unlocked: true }; }
+    return { ...v, file };
   },
   /** SHARE TODAY's inputs (spoiler-free — never the code, the taps, a place or coordinates) */
   share: ({ record, data }) => { const v = endViewOf(record, seedOf(data)); return v ? { layer: v.layer, points: v.points, granted: v.granted } : null; },

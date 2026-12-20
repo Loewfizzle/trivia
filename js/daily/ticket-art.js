@@ -40,6 +40,13 @@ export const TICKET_ART = {
   freefall: markArt('freefall'),   // (FREEFALL DAILY B — the ball ablaze through the ring floor: FREEFALL's neon mark D)
   glow: markArt('glow'),           // (GLOW WORDS DAILY B — the 2 × 2 tiles + the swipe: GLOW WORDS' mark, the pair's green)
   sideways: markArt('sideways'),   // (THE SIDEWAYS DAILY A — SIDEWAYS' own mark, THE CHEVRONS; the ink = THE DROP's purple: the pair's slot)
+  // BREACH P4b (the owner, Dec 20 1:05 am — the sketch's option 1, the SHAPE only): THE EYE IN THE PYRAMID — the triangle, an almond eye in its
+  // lower half, a round iris with a vertical SLIT pupil; the house tubes (1.7, a lighter core by night) for the triangle + the lids — the iris a
+  // solid disc in the ink with the slit cut DARK through it (at 34 px a tube ring + a tube slit closed into a pale blob: the pupil must be the
+  // darkest thing in the eye, as on the terminal's carved eye). The ink = HIGH RISE's blue (the pair rule — TICKET_INK below).
+  breach: (() => { const d = '<path d="M12 2.9l9.5 16.9H2.5z"/><path d="M6.4 14.9c3.5-4.3 7.7-4.3 11.2 0-3.5 4.3-7.7 4.3-11.2 0z"/>';
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><g class="t">${d}</g><g class="c">${d}</g>`
+      + '<g class="br-iris"><circle cx="12" cy="14.9" r="2.15" style="fill:var(--tk);stroke:none"/><path d="M12 13.45v2.9" style="stroke:#04121a;stroke-width:0.95"/></g></svg>'; })(),
 };
 /** THE DROP B — each ticket's INK by its key (the edge, the punched holes, the stub's art, the ADMITTED stamp, its SWEEP segment, its BIG FIVE
  *  name) — night · day; a key not here = the house pink. `stamp` = the stamp's own ink when it differs from the ticket's (night); `stampDay` =

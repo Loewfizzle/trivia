@@ -239,3 +239,35 @@
 /* THE ROOM, reduced motion: no flicker, no glitch, no particle — each stage comes as a calm fade (the signs, the cables, the shade + the eye keep their fades) */
 @media (prefers-reduced-motion: reduce) { .br-rm-lamp { animation: none; opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .br-rm.is-cables .br-rm-cable, .br-rm.is-cables.is-between .br-rm-cable, .br-rm.is-dim.is-between .br-rm-dim, .br-tube.is-glitch, .br-tube.is-glitch .br-rm-tear, .br-rm.is-dust .br-rm-mote.br-rm-mote, .br-rm.is-dust.is-between .br-rm-fall, .br-rm .br-rm-spk.is-go i.br-rm-flash, .br-rm .br-rm-spk.is-go i.br-rm-sp { animation: none; opacity: 0; } .br-rm.is-cables .br-rm-cable, .br-rm.is-cables.is-between .br-rm-cable { opacity: 0.5; } .br-rm.is-dim.is-between .br-rm-dim { opacity: 0.42; } .br-tube.is-glitch { opacity: 0.97; } .br-rm.is-full.is-cables .br-rm-cable { opacity: 1; } }
+/* ---- P4b — THE DAILY inside the site (js/games/breach/daily-run.js): the same stage on its own host (no page rules — the host carries them),
+   THE INTRO laid exactly where the master sits (its last frame IS the game's picture; its last 0.3 s fade into it), THE DOCK (the dailies'
+   SHARE · BACK TO THE DAILIES — the site's tube buttons — over the dark band under the keys, from the visible bottom up: NO PILLS, gold never a
+   button), the ticket's full-screen sheet (still THE SHEET: its ‹ / × close it). */
+.br-app.br-daily { z-index: 1; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.br-daily .br-wait { color: #7fe0a8; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.br-intro { position: absolute; left: 0; top: 0; z-index: 6; display: block; object-fit: fill; background: #000; pointer-events: none; opacity: 1; transition: opacity 0.3s linear; }
+.br-intro.is-out { opacity: 0; }
+.br-intro-veil { position: absolute; inset: 0; z-index: 7; touch-action: none; cursor: pointer; transition: opacity 0.3s linear; }
+.br-intro-veil.is-out { opacity: 0; pointer-events: none; }
+.br-intro-skip { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); margin: 0; text-align: center; font: 700 13px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.22em; color: rgba(185, 245, 207, 0.78); text-shadow: 0 0 6px rgba(0, 0, 0, 0.9); }
+.br-dock { position: absolute; left: 0; right: 0; z-index: 5; display: flex; justify-content: center; padding: 0 14px 10px; pointer-events: none; }
+.br-dock[hidden] { display: none; }
+.br-dock .br-end-actions { width: 100%; max-width: 420px; display: grid; gap: 6px; pointer-events: auto; }
+.br-dock .br-end-rec { min-height: 0; margin: 0; text-align: center; font: 700 12px/1.2 var(--font-ui, system-ui); letter-spacing: 0.12em; color: #b9f5cf; text-shadow: 0 0 4px #000, 0 0 10px #000; }
+.br-dock .br-end-rec:empty { display: none; }
+.br-dock .dy-endfoot { max-width: none; display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); gap: 10px; }
+.br-dock .dy-endfoot .btn { min-height: 48px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.br-dock .dy-endfoot .btn span { white-space: nowrap; }
+.br-fail { position: absolute; inset: 0; display: grid; place-content: center; gap: 22px; padding: 24px; text-align: center; }
+.br-fail-t { margin: 0; font: 700 16px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.12em; color: #ff8a78; }
+.br-fail-foot .dy-endfoot { max-width: 340px; margin: 0 auto; }
+/* the ticket's sheet: FULL SCREEN, the terminal edge to edge; its head (‹ ×) floats over the top, transparent */
+.sh.br-end-sheet { align-items: stretch; }
+.sh.br-end-sheet .sh-panel { max-width: none; width: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0px; background: #000; padding: 0; }
+.sh.br-end-sheet .sh-head { position: absolute; left: 0; right: 0; top: 0; z-index: 9; background: none; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
+.sh.br-end-sheet .sh-grip, .sh.br-end-sheet .sh-t { visibility: hidden; }
+.sh.br-end-sheet .sh-body { padding: 0; overflow: hidden; position: relative; }
+.sh.br-end-sheet .br-sheet-host { position: absolute; inset: 0; }
+/* the run's ‹ (the dailies' back, mid-run — a leave: THE FREE RETURN) stays over the terminal; the overlay itself black */
+.dy-run:has(.br-daily) { background: #000; }
+.dy-run:has(.br-daily) > .dy-back { z-index: 8; color: #fff; }

@@ -667,7 +667,8 @@ const DAILY_RUNS = { jaywalk: () => lazyImport(import('../games/jaywalk/daily-ru
   highrise: () => lazyImport(import('../games/highrise/daily-run.js'), '../games/highrise/daily-run.js', import.meta.url),   // (HIGH RISE DAILY A — ONE SHOT, THE HELD RUN)
   freefall: () => lazyImport(import('../games/freefall/daily-run.js'), '../games/freefall/daily-run.js', import.meta.url),   // (FREEFALL DAILY A — three tries, each a HELD RUN)
   glow: () => lazyImport(import('../games/glow/daily-run.js'), '../games/glow/daily-run.js', import.meta.url),   // (GLOW WORDS DAILY B — ONE RUN, 80 s, the server judges every word)
-  sideways: () => lazyImport(import('../games/sideways/daily-run.js'), '../games/sideways/daily-run.js', import.meta.url) };   // (THE SIDEWAYS DAILY A — three tries, each a HELD TRY on one proof node)
+  sideways: () => lazyImport(import('../games/sideways/daily-run.js'), '../games/sideways/daily-run.js', import.meta.url),   // (THE SIDEWAYS DAILY A — three tries, each a HELD TRY on one proof node)
+  breach: () => lazyImport(import('../games/breach/daily-run.js'), '../games/breach/daily-run.js', import.meta.url) };   // (BREACH P4b — one try, one life: the server judges the run by replay; the run ends in THE LOCKED TERMINAL)
 function openRun(id) {
   globalThis.__nsHandoff = { at: performance.now(), why: `daily ${id}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: the run's modules load over the city — core/handoff.js)
   try { const f = globalThis.__nsKeyPopAside; if (typeof f === 'function') f(); } catch { /* fine */ }   // (THE LID PASS: SAVE YOUR KEY never over a run's play — it waits)

@@ -229,6 +229,8 @@ export function createPlasma(F, { calm = () => false, onLost = () => {} } = {}) 
     if (mx < 0 || my < 0 || mx >= masks.w || my >= masks.h) return [0, 0, 0, 0, 0, 0, 0, 0];
     const i = (my * masks.w + mx) * 4; return [...masks.core.slice(i, i + 4), ...masks.bloom.slice(i, i + 4)];
   }
-  return { el: canvas, build, size, look, surge, settleNow, quality, warm, frame, probe, box: B,
+  /** P4b — the daily's view unmounts: its GPU context goes back at once (a phone keeps only a few alive) */
+  function destroy() { try { const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch { /* gone already */ } alive = false; gl = null; }
+  return { el: canvas, build, size, look, surge, settleNow, quality, warm, frame, probe, box: B, destroy,
     state: () => ({ alive, on: now_.on.slice(), gain: now_.gain, dim: now_.dim, speed: now_.speed, t: now_.t, want: { ...want, on: want.on.slice() } }) };
 }

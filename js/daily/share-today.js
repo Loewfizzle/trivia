@@ -43,6 +43,9 @@ const SECTIONS = {
   glow: { load: () => lazyImport(import('../games/glow/daily-share.js'), '../games/glow/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.p)) })) },
   // SIDEWAYS DAILY B — the day's best try: its corners, ONE stat line, THE CHEVRONS (js/games/sideways/daily-share.js — the server's judged tries: never the course)
   sideways: { load: () => lazyImport(import('../games/sideways/daily-share.js'), '../games/sideways/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Array.isArray(s.c) })) },
+  // BREACH P4b — the eye in the pyramid + LAYER NN · NN POINTS (or ACCESS GRANTED · 100): the server's spoiler-free inputs (api/_lib/breach-daily.js#share —
+  // never the code, its length, the taps, a place, a photo or coordinates)
+  breach: { load: () => lazyImport(import('../games/breach/daily-share.js'), '../games/breach/daily-share.js', import.meta.url).then(S => ({ S, input: s => ({ inputs: s }), ok: s => !!s && Number.isFinite(Number(s.points)) })) },
 };
 
 // ---- HIGH RISE DAILY B — THE BIG FIVE (the owner, Nov 21): 5 OR MORE dailies FINISHED → TEXT ONLY. Each section = the NAME in its TICKET's ink

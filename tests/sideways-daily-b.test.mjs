@@ -9,7 +9,7 @@ import { META } from '../js/games/metas.js';
 import { statOf, bestLine, HOWTO, swScore } from '../js/games/sideways/daily.js';
 import * as SWS from '../js/games/sideways/daily-share.js';
 import { ticketState, NEW_BEST, BEING_CHECKED, NOT_COUNTED } from '../js/daily/today-logic.js';
-import { avgValue, pairRules, PAIR_RULE, PAIR_RULE_SW } from '../js/daily/week-text.js';
+import { avgValue, pairRules, PAIR_RULE, PAIR_RULE_SW, PAIR_RULE_BR } from '../js/daily/week-text.js';
 import { shareOf, closeTry } from '../api/_lib/sideways-tries.js';
 
 const row = DAILIES.find(d => d.id === 'sideways');
@@ -95,6 +95,8 @@ test('THE WIRING: SHARE TODAY\'s section · TAP A FINISHED TICKET · the end car
   assert.deepEqual(pairRules({ pairs: [['coastclear', 'glow'], ['drop', 'sideways']] }), [PAIR_RULE, PAIR_RULE_SW]);
   assert.deepEqual(pairRules({ pair: 1 }), [PAIR_RULE]);
   assert.deepEqual(pairRules({}), []);
+  assert.deepEqual(pairRules({ pairs: [['drop', 'sideways'], ['breach', 'highrise']] }), [PAIR_RULE_SW, PAIR_RULE_BR], 'BREACH P4b: the alternating pair\'s line');
+  assert.equal(avgValue('breach', 64), '64 POINTS');
   assert.match(PAIR_RULE_SW, /\*SIDEWAYS\* and \*PRISM DROP\* share a day \(Mon · Wed · Fri and Tue · Thu · Sat · Sun\)/);
   // DAILY B POLISH: the run's own HUD off under the end card (the console end screen's way — screen.js#showFinal) · the stage's title words
   // hidden under the how-to (they showed faintly through)

@@ -1,0 +1,246 @@
+// BREACH's DAILY — THE PHONE HALF (P4b — docs/breach.md "THE DAILY ON THE PHONE"; the server half: api/_lib/breach-daily.js, P4a). A DAILY RUN
+// module for js/screens/daily.js#openRun (DAILY_RUNS — lazy, with the dailies screen: nothing of it in THE BOOT or any game's preload graph):
+//   daily.create(…) → the run's shell · createApiJudge() → THE DAILY KIT's judge (start · checkpoint · ended · finish) · createView() → the game
+// The view: START (the day's code from the SERVER — the same for everyone; the log so far: a resume REPLAYS it; THE FREE RETURN is the server's —
+// a dead page's leave is recorded by START) → THE INTRO the first time a player opens BREACH on a BREACH day (skippable, never in the way) →
+// THE GAME (js/games/breach/lab.js in its daily mode: the same code + rules as the lab + the playtest, on the SERVER's clock) → the CHECKPOINTS
+// (the whole log at the start, each cleared layer, a leave — keepalive — and the end) → FINISH → `ended` (the SERVER's numbers + THE FILE for a
+// judged full crack) → THE LOCKED TERMINAL + the dailies' two buttons (SHARE · BACK TO THE DAILIES) over the dark band under the keys.
+// THE TICKET (js/daily/end-sheet.js) opens the same LOCKED TERMINAL from the server's read-back: `lockedTerminal(saved, …)` below.
+// A RELEASED FILE (P4a's reviewer note): START names the days whose held crack the owner released since (`unlocked`); the first is read back
+// (`ended` on ITS day) and shown once — FILE UNLOCKED on the glass, then the file — before today's run.
+import { h } from '../../ui/dom.js';
+import { lazyImport } from '../../ui/lazy-import.js';
+import { loadSheet } from '../lazy-view.js';
+import { api } from '../../profile/api.js';
+import { createDailyJudge } from '../../daily/judge.js';
+import { endActions, endShare, recordFinish } from '../../daily/end.js';
+import { settings, onSettings } from '../../audio/settings.js';
+import { soundRow } from '../../audio/sound-state.js';
+import { packLog, parseLog } from './daily.js';
+import { createBreach } from './lab.js';
+
+export const GAME_ID = 'breach';
+/** THE INTRO (the owner's approved clip — Downloads\grok\breach\intro\BREACH-intro-final.mp4, re-encoded: 1170 × 1592, 60 fps, 5.1 s, no
+ *  sound, H.264 faststart, 1.32 MB): its LAST FRAME is the game's own picture (the master, the screen blank), so it is laid EXACTLY where the
+ *  master sits (the game's fit) and its last FADE_MS fade into the live picture */
+export const INTRO = Object.freeze({ src: 'assets/breach/intro.mp4?v=p4b1', fadeMs: 300, waitMs: 2500, key: 'br:intro' });
+/** the run's shell (one player, ONE TRY — its code comes from START) */
+export const daily = {
+  on: false,
+  create: ({ date, uid, now, daySet } = {}) => ({ id: GAME_ID, mode: 'daily', matchId: `brd${String((daySet && daySet.day) || date || '').replace(/\D/g, '')}`, day: (daySet && daySet.day) || date, phase: 'play', playAt: 0, startedAt: now, participants: { [uid]: true } }),
+};
+/** THE DAILY KIT's judge: start · checkpoint (the whole log; `fin` closes it; `ka` = keepalive — a leave) · ended (the run's OWN day — a crack
+ *  finished just past 4 am still reads its file) · finish */
+export function createApiJudge() {
+  return createDailyJudge(GAME_ID, { moves: { checkpoint: (add, { fin = false, ka = false } = {}) => ({ add, ...(fin ? { fin: 1 } : {}), ...(ka ? { $ka: true } : {}) }), ended: () => ({}) } });   // (`ended` goes with the run's OWN day — run-day.js stamps it: a crack past 4 am reads its file)
+}
+// (the E2E's + the look preview's hook — a local emulator page, or a preview; never the live site)
+const TEST = typeof location !== 'undefined' && ((/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '')) || !!globalThis.__breachPreview);
+const muted = () => !soundRow(settings).effects;
+const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
+/** the SAVED RESULT the locked terminal draws from — the server's `ended` answer (`run`), its numbers only (+ THE FILE) */
+export function savedOf(run, day = null) {
+  if (!run || !run.end) return null;
+  const f = run.file && typeof run.file.img === 'string' && Array.isArray(run.file.coords) ? { n: Number(run.file.n) || 1, of: Number(run.file.of) || 6, coords: run.file.coords.map(String), img: run.file.img } : null;
+  return { end: run.granted ? 'granted' : String(run.end), layer: Number(run.layer) || 1, points: Number(run.points) || 0, at: Number(run.at) || 0, ...(f ? { file: f } : {}), ...(run.held ? { held: true } : {}), ...(day ? { day } : {}) };
+}
+/** the share card's inputs (docs/games/plan.md "BREACH — P4b": BREACH, LAYER NN · NN POINTS or ACCESS GRANTED · 100, the day — nothing else) */
+export const shareInputsOf = (saved, day) => (saved ? { layer: saved.layer, points: saved.points, granted: saved.end === 'granted', day } : null);
+
+/**
+ * THE LOCKED TERMINAL with the dailies' two buttons (the run's end AND the ticket's sheet): the game mounted on `host` in its daily mode on a
+ * SAVED result; SHARE (the card built before the tap) + BACK TO THE DAILIES laid over the dark band under the keys (fit.js#underKeys).
+ * → { game, el, close() }
+ */
+export function lockedTerminal(host, saved, { day, onBack, offset = () => 0 } = {}) {
+  return mountGame(host, { saved, day, onBack, offset });
+}
+
+function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBack = null, offset = () => 0, checkpoint = null, result = null, onReady = null, onFail = null } = {}) {
+  let dock = null, share = null, gone = false, shareFor = '';
+  const bar = h('div.br-dock', { hidden: true });
+  host.append(bar);
+  const share0 = () => (share ? share.send() : null);
+  /** the buttons over the dark band (the dailies' endActions: SHARE secondary, BACK TO THE DAILIES main — no pills, gold never a button) */
+  function onLocked(d, r) {
+    if (gone) return;
+    if (!d || !r) { bar.hidden = true; return; }
+    dock = d;
+    if (!bar.firstChild) {
+      const A = endActions('br', { onShare: share0, onBack: onBack ? () => onBack(true) : null });
+      A.next.remove();
+      bar.append(A.el);
+    }
+    const key = JSON.stringify([r.end, r.layer, r.points, day, lookNow()]);
+    if (key !== shareFor) {
+      shareFor = key;
+      const inputs = shareInputsOf(r, day);
+      share = endShare(async () => { const S = await lazyImport(import('./daily-share.js'), './daily-share.js'); return { cv: S.renderShare({ inputs, look: lookNow() }), name: 'breach-daily.png', line: S.shareLine(inputs) }; },
+        () => `BREACH · ${r.end === 'granted' ? 'ACCESS GRANTED · 100 POINTS' : `LAYER ${String(r.layer).padStart(2, '0')} · ${r.points} POINTS`} · neonspeakeasy.com`, lookNow);
+      share.warm();
+    }
+    // (laid from the visible bottom up: the band under the keys, and over the machine's dark foot where the band is shorter than the row)
+    bar.style.bottom = `${Math.max(0, window.innerHeight - d.bottom)}px`;
+    bar.hidden = false;
+  }
+  const game = createBreach(host, { mode: 'daily', daily: { seed, events, saved, offset, checkpoint, result, muted }, onLocked, onReady, onFail });
+  const off = onSettings(() => { if (!gone) game.setMuted(muted()); });
+  if (TEST) window.__breachDaily = { ...(window.__breachDaily || {}), game: () => game, hook: () => game.hook, bar: () => bar };
+  return {
+    game, bar,
+    close() { if (gone) return; gone = true; try { if (typeof off === 'function') off(); } catch { /* fine */ } game.unmount(); bar.remove(); },
+  };
+}
+
+export function createView() {
+  let host = null, ctx = null, gone = false, G = null, startedAt = 0, offset = 0, day = null, R = null;
+  let sending = null, queued = null;
+  const wait = ms => new Promise(res => setTimeout(res, ms));
+
+  /** START → the run (a new one, a resume, or the day already played: THE LOCKED TERMINAL from the read-back) */
+  async function go() {
+    let r;
+    const t0 = Date.now();
+    try { r = await ctx.judge.start(); } catch (e) { if (!gone) fail(e); return; }
+    if (gone) return;
+    const t1 = Date.now();
+    offset = Number.isFinite(Number(r.now)) ? Number(r.now) - (t0 + t1) / 2 : 0;
+    day = r.day || (ctx.game && ctx.game.day) || null;
+    startedAt = Number(r.startedAt) || 0;
+    R = r.run || null;
+    // (the day already played — or ended by THIS start: a second leave recorded by the server = LOCKED OUT, not scored yet → FINISH first)
+    if (r.done == null && R && R.done) await recordFinish(() => ctx.judge.finish(), { wait, alive: () => !gone });
+    if (r.done != null || (R && R.done)) { await lockedFromServer(); return; }
+    if (!R || !Number.isInteger(R.seed)) { fail(null); return; }
+    const evs = parseLog(R.ev || '') || [];
+    const events = evs.map(e => ({ ...e, at: e.at + startedAt }));
+    const fresh = !events.length;
+    const intro = fresh && !introSeen(day) ? playIntro() : null;
+    mount({ seed: R.seed, events, intro });
+    if (Array.isArray(R.unlocked) && R.unlocked.length) released(R.unlocked[0], intro);
+  }
+  function mount({ seed, events, intro = null, saved = null }) {
+    host.querySelector('.br-wait')?.remove();
+    G = mountGame(host, {
+      saved, seed, events, day, offset: () => offset,
+      onBack: ctx.onBack ? stamp => ctx.onBack(stamp) : null,
+      checkpoint: (evs, { kind }) => send(evs, kind),
+      result: () => result(),
+      onReady: () => { if (intro) intro.ready(G.game.hook.fit()); },
+      onFail: () => { if (intro) intro.skip(); },
+    });
+    if (intro) intro.place(G.game.hook.fit());
+    if (TEST) window.__breachDaily = { game: () => G && G.game, hook: () => G && G.game.hook, offset: () => offset, startedAt: () => startedAt, day: () => day, sent: () => sentLog, intro: () => !!host.querySelector('.br-intro'), bar: () => G && G.bar };
+  }
+  async function lockedFromServer() {
+    let e = null;
+    for (let i = 0; i < 3 && !e && !gone; i++) { e = await ctx.judge.ended().catch(() => null); if (!e) await wait(700 * (i + 1)); }
+    if (gone) return;
+    const saved = savedOf(e && e.run, day);
+    if (!saved) { fail(null); return; }
+    mount({ seed: 0, events: [], saved });
+  }
+
+  // ---- THE CHECKPOINTS: the WHOLE log each time (the server keeps it only when it EXTENDS what it holds); one in flight, the newest after it
+  let sentLog = '';
+  function send(evs, kind) {
+    const add = packLog(evs.map(e => ({ ...e, at: Math.max(0, Math.round(e.at - startedAt)) })));
+    const job = { add, fin: kind === 'end', ka: kind === 'leave' };
+    if (job.ka) { sentLog = add; ctx.judge.checkpoint(add, { ka: true }).catch(() => {}); return; }   // (the page may be going: keepalive, never waited on)
+    if (sending) { queued = job; return sending; }
+    sending = (async () => {
+      let j = job;
+      while (j) {
+        for (let t = 0; t < 4; t++) {
+          try { await ctx.judge.checkpoint(j.add, { fin: j.fin }); sentLog = j.add; break; } catch (e) {
+            const c = e && e.code;
+            if (c === 'out_of_step' && !gone) { resync(); return; }   // (another device played on: START again — the server's log wins)
+            if (c === 'done' || c === 'bad_log' || c === 'not_started' || (e && e.status >= 400 && e.status < 500)) { console.warn('[breach daily] checkpoint refused', c); break; }
+            await wait(600 * (t + 1));
+          }
+        }
+        j = queued; queued = null;
+      }
+    })().finally(() => { sending = null; });
+    return sending;
+  }
+  function resync() { if (G) { G.close(); G = null; } host.replaceChildren(h('p.br-wait', 'Powering up…')); go(); }
+
+  /** the run ended: the last checkpoint landed (fin), FINISH (heard by the dailies screen — the stamp, the sweep), then `ended` on the run's OWN day */
+  async function result() {
+    if (sending) await sending.catch(() => {});
+    const fin = await recordFinish(() => ctx.judge.finish(), { wait, alive: () => !gone });
+    if (gone) return null;
+    let e = null;
+    for (let i = 0; i < 3 && !e && !gone; i++) { e = await ctx.judge.ended().catch(() => null); if (!e) await wait(700 * (i + 1)); }
+    if (e && Number(e.now) > 0) offset = Number(e.now) - Date.now();
+    const saved = savedOf(e && e.run, day);
+    if (saved && fin.resp && fin.resp.counted === false) saved.rec = fin.resp.held ? 'YOUR SCORE IS BEING CHECKED' : 'COUNTS FROM TOMORROW';
+    return saved;
+  }
+
+  /** A RELEASED FILE (once): its own day read back → FILE UNLOCKED on the glass, then the file */
+  async function released(d, intro = null) {
+    const e = await api('daily', { action: 'ended', game: GAME_ID, day: d }).catch(() => null);   // (ITS day — the judge would stamp today's run's own)
+    const s = savedOf(e && e.run, d);
+    if (!s || !s.file || gone) return;
+    const show = () => { if (!gone && G && G.game.ready() && (!intro || intro.done())) G.game.unlocked(s.file); else if (!gone) setTimeout(show, 400); };   // (never under THE INTRO)
+    show();
+  }
+
+  // ---- THE INTRO (the first open on a BREACH day, per player — never a refresh, the free return or the locked terminal)
+  function introSeen(d) {
+    const k = `${(ctx && ctx.uid) || ''}|${d || ''}`;
+    try { if (localStorage.getItem(INTRO.key) === k) return true; localStorage.setItem(INTRO.key, k); } catch { /* private mode: it plays each open */ }
+    return false;
+  }
+  function playIntro() {
+    const v = h('video.br-intro', { muted: '', playsinline: '', 'webkit-playsinline': '', preload: 'auto', 'aria-hidden': 'true', disablepictureinpicture: '' });
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    const veil = h('div.br-intro-veil', h('p.br-intro-skip', 'TAP TO SKIP'));
+    let done = false, ended = false, ready = false, placed = false;
+    const finish = () => {
+      if (done) return; done = true;
+      veil.classList.add('is-out'); v.classList.add('is-out');
+      setTimeout(() => { v.remove(); veil.remove(); try { v.removeAttribute('src'); v.load(); } catch { /* fine */ } }, INTRO.fadeMs + 60);
+    };
+    const maybeEnd = () => { if (ended && ready) finish(); };
+    veil.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); finish(); });
+    v.addEventListener('timeupdate', () => { if (!ended && v.duration && v.currentTime >= v.duration - INTRO.fadeMs / 1000) { ended = true; maybeEnd(); } });
+    v.addEventListener('ended', () => { ended = true; maybeEnd(); });
+    v.addEventListener('error', finish);
+    const slow = setTimeout(() => { if (!done && (v.readyState < 3 || v.paused)) finish(); }, INTRO.waitMs);   // (slow or refused: never in the way — the picture instead)
+    v.addEventListener('playing', () => clearTimeout(slow), { once: true });
+    host.append(v, veil);
+    v.src = INTRO.src;
+    const p = v.play(); if (p && p.catch) p.catch(finish);
+    const fitTo = f => { if (!f || !f.w) return; placed = true; Object.assign(v.style, { left: `${f.left.toFixed(2)}px`, top: `${f.top.toFixed(2)}px`, width: `${f.w.toFixed(2)}px`, height: `${f.h.toFixed(2)}px` }); };
+    return { place: fitTo, ready(f) { fitTo(f); ready = true; maybeEnd(); }, skip: finish, placed: () => placed, done: () => done };
+  }
+
+  function fail(e) {
+    if (gone) return;
+    if (G) { G.close(); G = null; }
+    const why = e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : e && e.code === 'no_daily' ? 'BREACH ISN’T ON TODAY' : 'THE TERMINAL COULDN’T START — CHECK YOUR SIGNAL';
+    host.replaceChildren(h('div.br-fail', h('p.br-fail-t', why), h('div.br-fail-foot', endActions('br', { onShare: () => {}, onBack: ctx.onBack ? () => ctx.onBack(false) : null }).el)));
+    host.querySelector('.br-share')?.remove();
+    host.querySelector('.br-end-next')?.remove();
+  }
+
+  return {
+    mount(el, st) {
+      host = h('div.br-app.br-daily');
+      host.append(h('p.br-wait', 'Powering up…'));
+      el.append(host); ctx = st;
+      loadSheet('breach-lab').then(() => { if (!gone) go(); });
+    },
+    update() {},
+    /** a run in play on this phone (THE ROOM WINS reads it) */
+    playing: () => { const s = G && G.game.hook.state(); return !!(s && G.game.mode() === 'run' && /^(line|play|input|clear)$/.test(s.phase)); },
+    left: () => 0,
+    /** THE ROOM WINS: a room's game takes the phone — the run's LEAVE (the engine's own rule: one free return) is told as the view closes */
+    roomWon() {},
+    unmount() { gone = true; if (G) { G.close(); G = null; } if (host) host.remove(); },
+  };
+}

@@ -151,6 +151,26 @@ export function createScreen(canvas) {
         b.fillStyle = tone.dim; mid(res, y + GLYPH_H * pl + H * 0.06, pr);
         if (C) { mid('NEXT BREACH', C.yt, C.pt); b.fillStyle = tone.core; mid(m.count, C.y, C.p); }
       }
+    } else if (m.kind === 'won') {
+      // P4b — THE DAILY's LOCKED WIN WITHOUT ITS FILE (no key on the server yet, or the run is HELD for review): the loss's three tiers in
+      // green — ACCESS GRANTED · 100 POINTS · a calm note (FILE UNAVAILABLE / FILE UNDER REVIEW) · the countdown. Never an error screen.
+      if (m.flick) { const p = cw / widthOf(6, 1); text('LOCKED', x0, H * 0.36, p); }
+      else {
+        const C = m.count ? countLayout(W, H, m.count.length) : null, pl = W * 0.84 / widthOf(14, 1);
+        const res = `${m.points} POINTS`, pr = Math.min(W * 0.88 / widthOf(res.length, 1), pl * 0.9), pn = Math.min(W * 0.86 / widthOf(m.note.length, 1), pr * 0.62);
+        const block = GLYPH_H * pl + H * 0.05 + GLYPH_H * pr + H * 0.05 + GLYPH_H * pn, room = (C ? C.yt - H * 0.06 : H * 0.94) - H * 0.07, y = H * 0.07 + Math.max(0, (room - block) / 2);
+        mid('ACCESS GRANTED', y, pl);
+        mid(res, y + GLYPH_H * pl + H * 0.05, pr);
+        b.fillStyle = tone.dim; mid(m.note, y + GLYPH_H * pl + H * 0.10 + GLYPH_H * pr, pn);
+        if (C) { mid('NEXT BREACH', C.yt, C.pt); b.fillStyle = tone.core; mid(m.count, C.y, C.p); }
+      }
+      glow = p1 * 1.6;
+    } else if (m.kind === 'unlocked') {
+      // P4b — A RELEASED FILE's one-time moment (the owner released a held crack): FILE UNLOCKED, then the file opens by itself
+      big('FILE', 0); big('UNLOCKED', 1);
+      bar(1, 1, x0, cw, true);
+      status('> OPENING' + (m.cursor ? '_' : ' '), [], 0, -1);
+      glow = p1 * 2;
     } else if (m.kind === 'test') {
       // THE PLAYTEST RESULT (P3c): the mark + the rows (a loss red, a full crack green) — PLAY AGAIN is the page's, in the band under them
       const L = testLayout(W, H, m);

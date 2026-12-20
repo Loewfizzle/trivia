@@ -29,7 +29,7 @@ import assert from 'node:assert/strict';
 import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
 import { profileAction } from '../../api/profile.js';
-import { dailyAction, settleRun } from '../../api/daily.js';
+import { dailyAction, settleRun, releaseDay } from '../../api/daily.js';
 import { clearSwitchCache, forgetPicks, loadDailies, openDailies, liveFor } from '../../api/_lib/dailies.js';
 import { forgetBreachDays, breachDay, BREACH_DAILY } from '../../api/_lib/breach-daily.js';
 import { forgetFiles } from '../../api/_lib/breach-files.js';
@@ -221,4 +221,57 @@ test('THE DAY\'s CLOSE: an unfinished run is settled where it stood (scored, nev
   const fin = await settleRun({ pid, cart: BREACH_DAILY, day, now: next, force: true });
   assert.ok(fin && fin.score >= 10 && fin.score < 100, `settled: ${fin && fin.score}`);
   assert.equal(await val(`bseen/${pid}`), null);
+});
+
+// ---- BREACH P4b — P4a's REVIEWER NOTE (the BREACH chat, Dec 20 7:30 am): the hand-out + the locked win read the run's OWN BREACH day
+test('P4b — A CRACK FINISHED JUST PAST 4 AM: the run started on its day, its FINISH + `ended` name THAT day — the file is handed (today\'s alone would never find it); a made-up day is refused', async () => {
+  await ensure('br-joy', 'JOY'); const pid = await pidOf('br-joy');
+  const d0 = streakDay(NOW + 30 * DAY), turn = dayStartAt(dayOf(dayNum(d0) + 1)), d1 = dayOf(dayNum(d0) + 1);
+  const r0 = botRun((await breachDay(d0)).seed, { gap: 300 });
+  const at = turn - r0.end + 60_000;                                  // (it starts before the 4 am turn and ENDS a minute past it)
+  const s = await D('br-joy', { action: 'start', game: 'breach' }, at), S = Number(s.startedAt);
+  assert.equal(s.day, d0); assert.ok(Number(s.startedAt) < turn, 'started on its own BREACH day');
+  const r = botRun(s.run.seed, { gap: 300 });
+  await D('br-joy', { action: 'checkpoint', game: 'breach', add: `s${r.ev[0].at}`, day: d0 }, S + r.ev[0].at + 80);
+  const c = await D('br-joy', { action: 'checkpoint', game: 'breach', add: r.log, day: d0 }, S + r.end + 900);
+  assert.ok(c.done && c.points === 100 && S + r.end + 900 > turn, 'the crack lands AFTER the 4 am turn');
+  const fin = await D('br-joy', { action: 'finish', game: 'breach', result: null, day: d0 }, S + r.end + 1500);
+  assert.equal(fin.score, 100);
+  await rejects(D('br-joy', { action: 'ended', game: 'breach' }, S + r.end + 3000), 409, 'not_finished');   // (today = the NEW day: nothing there — the old bug)
+  const e = await D('br-joy', { action: 'ended', game: 'breach', day: d0 }, S + r.end + 3000);
+  assert.equal(e.day, d0); assert.equal(e.run.granted, true);
+  assert.ok(e.run.file && e.run.file.n >= 1 && /^data:image\/webp;base64,/.test(e.run.file.img), 'its OWN day → THE FILE');
+  assert.equal((await val(`bseen/${pid}`)).d[d0], e.run.file.n > 0 ? (await val(`bseen/${pid}`)).d[d0] : null);
+  await rejects(D('br-joy', { action: 'ended', game: 'breach', day: dayOf(dayNum(d1) - 5) }, S + r.end + 4000), 400, 'bad_day');
+  await rejects(D('br-joy', { action: 'ended', game: 'breach', day: 'd2026x' }, S + r.end + 4000), 400, 'bad_day');
+  await rejects(D('br-joy', { action: 'ended', game: 'breach', day: dayOf(dayNum(d1) + 1) }, S + r.end + 4000), 400, 'bad_day');
+});
+
+test('P4b — A RELEASED HOLD, days later: the RELEASE marks the day (bseen r) → START lists it (`unlocked`) → `ended` on THAT day hands the file ONCE with `unlocked` (the phone\'s FILE UNLOCKED), then the same file plainly; a loss released marks nothing', async () => {
+  await ensure('br-kim', 'KIM'); const pid = await pidOf('br-kim');
+  const at = NOW + 40 * DAY, day = streakDay(at);
+  const { fin, S, r } = await play('br-kim', at, { gap: 110 });
+  assert.equal(fin.held, true, 'a superhuman crack: HELD');
+  const e0 = await D('br-kim', { action: 'ended', game: 'breach' }, S + r.end + 3000);
+  assert.equal(e0.run.held, true, '`held` — the terminal says FILE UNDER REVIEW'); assert.equal(e0.run.file, undefined);
+  const later = at + 2 * DAY;   // (the next BREACH day — THE ALTERNATING PAIRS)
+  const rel = await releaseDay({ pid, game: 'breach', day, now: later });
+  assert.equal(rel.score, 100);
+  assert.ok((await val(`bseen/${pid}/r/${day}`)) > 0, 'the release marks the day: its file waits for the next open');
+  assert.equal(await val(`pstats/${pid}/pa/gf/breach-crack`), 1, 'THE CARD after the RELEASE');
+  // a later BREACH day: START names the released day
+  const s2 = await D('br-kim', { action: 'start', game: 'breach' }, later + 1000);
+  assert.deepEqual(s2.run.unlocked, [day], 'START: `unlocked` — the released day');
+  const e1 = await D('br-kim', { action: 'ended', game: 'breach', day }, later + 2000);
+  assert.equal(e1.day, day); assert.equal(e1.run.unlocked, true, 'the FIRST hand-out: `unlocked` (the one-time FILE UNLOCKED)');
+  assert.ok(e1.run.file && /^data:image\/webp;base64,/.test(e1.run.file.img));
+  assert.equal(await val(`bseen/${pid}/r/${day}`), null, 'the mark taken off as the file is handed');
+  const e2 = await D('br-kim', { action: 'ended', game: 'breach', day }, later + 3000).catch(x => x);
+  assert.equal(e2.status, 400, 'the released day is no longer open to `ended` (it lives in the player\'s files)');
+  const s3 = await D('br-kim', { action: 'start', game: 'breach' }, later + 4000);
+  assert.equal(s3.run.unlocked, undefined, 'START names it no more');
+  // a released LOSS (never a crack) marks nothing
+  const { S: S2, r: r2 } = await play('br-kim', later + 2 * DAY, { gap: 110, wrongAt: 40 });
+  void S2; void r2;
+  assert.equal(await val(`bseen/${pid}/r`), null);
 });

@@ -98,9 +98,9 @@ test('THE PLAYTEST LINK (/breach-test): its own page — noindex, linked from no
   for (const f of ['index.html', 'board.html', 'admin.html', 'lab.html', 'breach-lab.html', '404.html', 'manifest.webmanifest', 'sw.js', 'vercel.json', 'js/config.js', 'js/games/metas.js', 'js/games/registry.js', 'js/app.js'])
     assert.ok(!/breach-test/.test(read(f)), `${f} does not name it (linked from nowhere)`);
   assert.match(read('scripts/serve.mjs'), /path === '\/breach-test'/);
-  assert.match(read('tests/integration/kit/page-loads.mjs'), /\['\/breach-test', "!!document\.querySelector\('#app \.br-stage\.is-ready\.is-test img\.br-off'\)"\]/);
+  assert.match(read('tests/integration/kit/page-loads.mjs'), /\['\/breach-test', "!!document\.querySelector\('#app \.br-stage\.is-ready\.is-test img\.br-off'\) \|\| \(document\.body\.dataset\.closed === '1'/);
   const gate = code(`${BR}playtest.js`);
-  assert.equal((read(`${BR}playtest.js`).match(/export const PLAYTEST_OPEN = (true|false);/g) || []).length, 1, 'THE ONE FLAG');
+  assert.equal((read(`${BR}playtest.js`).match(/export const PLAYTEST_OPEN = !BREACH_SWITCH \|\| Date\.now\(\) < turnAt\(BREACH_SWITCH\);/g) || []).length, 1, 'THE ONE FLAG (P4b: closed from BREACH\'s go-live, by itself)');
   assert.match(gate, /if \(!PLAYTEST_OPEN\) \{[\s\S]*?p\.textContent = 'CLOSED';/, 'off = a plain CLOSED screen');
   assert.match(gate, /s\.src = new URL\('\.\/lab\.js', import\.meta\.url\)\.href;/, 'on = the game itself (lab.js), loaded only while the flag is open');
   assert.doesNotMatch(gate, /fetch\(|import\(|localStorage|sessionStorage|\/api\//);
@@ -109,23 +109,23 @@ test('THE PLAYTEST LINK (/breach-test): its own page — noindex, linked from no
 
 test('THE PLAYTEST = THE GAME (the same code + rules), with nothing of the lab\'s: no TUNE / NEW CODE / WIN NOW / file picker; NOTHING SAVED (no localStorage at all — the run\'s own sessionStorage for THE RETURN); never a file', () => {
   const lab = code(`${BR}lab.js`);
-  assert.match(lab, /const TEST = document\.documentElement\.dataset\.page === 'test';/);
+  assert.match(lab, /const PAGE_TEST = document\.documentElement\.dataset\.page === 'test';/); assert.match(lab, /const TEST = !DAILY && PAGE_TEST;/, 'P4b: the daily inside the site is never the playtest');
   assert.match(lab, /const LOCAL = TEST \? null : /, 'the playtest keeps NOTHING lasting');
   assert.doesNotMatch(lab.replace(/const LOCAL = [^\n]*/, ''), /localStorage/, 'every lasting read + write goes through LOCAL');
   assert.match(lab, /const store = \(s, k, v\) => \{ if \(!s\) return null;/); assert.match(lab, /const drop = \(s, k\) => \{ if \(!s\) return;/);
   assert.match(lab, /const RUN_KEY = TEST \? 'breach-test-run' : 'breach-lab-run'/, 'THE RETURN\'s run, in this tab only');
-  assert.match(lab, /const panel = TEST \? \{ isOpen: \(\) => false, refresh\(\) \{\} \} : createPanel\(/, 'no TUNE panel (no WIN NOW, no NEW CODE, no file picker)');
+  assert.match(lab, /const panel = TEST \|\| DAILY \? \{ isOpen: \(\) => false, refresh\(\) \{\} \} : createPanel\(/, 'no TUNE panel (no WIN NOW, no NEW CODE, no file picker)');
   assert.match(lab, /tune\.hidden = TEST;/); assert.match(lab, /again\.hidden = TEST;/);
-  assert.match(lab, /jump: TEST \? null : n => jumpTo\(n\)/, 'no shortcut to a layer');
+  assert.match(lab, /jump: TEST \|\| DAILY \? null : n => jumpTo\(n\)/, 'no shortcut to a layer (P4b: the daily neither)');
   assert.match(lab, /cfg = safeCfg\(over\);/); assert.match(lab, /let over = store\(LOCAL, CFG_KEY\) \|\| \{\};/, 'the playtest\'s numbers = the engine\'s CONFIG (no TUNE kept)');
   // a full crack: ACCESS GRANTED, then the result — no file asked for, no file screen
-  const crack = lab.match(/if \(s\.end === 'granted' && TEST\) \{[\s\S]*?\} else if \(s\.end === 'granted'\) \{/)[0];
+  const crack = lab.match(/else if \(s\.end === 'granted' && TEST\) \{[\s\S]*?\} else if \(s\.end === 'granted'\) \{/)[0];
   assert.doesNotMatch(crack, /fileFor|nextFile|openFile|file/, 'never a file');
   assert.match(lab, /if \(s\.end === 'granted' && now >= winAt\) \{ if \(TEST\) enterLocked\(\);/);
   assert.match(lab, /if \(mode === 'locked' && saved && TEST\) m = \{ kind: 'test', end: saved\.end, layer: saved\.layer, points: saved\.points \};/, 'the result on the glass: no countdown');
   assert.match(lab, /if \(mode === 'locked' && TEST\) return;/, 'the keys are dead on the result');
   assert.match(lab, /playBtn\.addEventListener\('click', \(\) => \{ if \(TEST\) fresh\(\); \}\);/, 'PLAY AGAIN = a new run (unlimited)');
-  assert.match(lab, /if \(practice \|\| TEST\) return;/, 'no run log');
+  assert.match(lab, /if \(practice \|\| TEST \|\| DAILY\) return;/, 'no run log (P4b: the daily neither)');
 });
 
 test('THE PLAYTEST RESULT on the glass reads in a screenshot at every phone (375 × 548 Safari the smallest): LAYER NN · NN POINTS big, the PLAYTEST mark, PLAY AGAIN under them; a full crack: ACCESS GRANTED · 100 POINTS · A FILE WOULD UNLOCK HERE', async () => {

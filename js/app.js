@@ -95,7 +95,8 @@ function paintLook(st) {
   const g = st.game;
   lookOnNow = !!(g && st.meta && st.meta.status === 'playing' && st.quit !== g.matchId);
   // (DM2 — THE DAILY SCREEN + a daily run wear THE GAME LOOK too (night = neon, day = the dailies' clear morning sky), live from Settings)
-  if (!lookOnNow && dailyOn(st)) { lookOnNow = true; lookLock = null; applyLook(); return; }
+  // (BREACH P4b — a daily row with ONE look (`look: 'night'` — BREACH's terminal) wears it while its RUN is on screen, whatever the setting says)
+  if (!lookOnNow && dailyOn(st)) { lookOnNow = true; const dr = st.daily.v === 'run' ? DAILIES.find(d => d.id === st.daily.id) : null; lookLock = (dr && dr.look) || null; if (lookLock) { if (document.body.dataset.look !== lookLock) document.body.dataset.look = lookLock; return; } applyLook(); return; }
   if (!lookOnNow) { lookLock = null; if (document.body.dataset.look) delete document.body.dataset.look; return; }
   lookLock = lookLockOf(metaOf(g.id));
   if (lookLock) { if (document.body.dataset.look !== lookLock) document.body.dataset.look = lookLock; return; }

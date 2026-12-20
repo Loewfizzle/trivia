@@ -9,9 +9,10 @@
 // It imports only js/core/week.js (the day line), so the BREACH lab's countdown can read it without growing its graph (P4b).
 import { turnAt, turnDay } from './week.js';
 
-/** BREACH's SWITCH DAY — ONE config value: BREACH's go-live MONDAY ('dYYYYMMDD'). UNSET (null) until P4b sets it: until then BREACH is no daily
- *  (its row is OFF with no liveFrom) and HIGH RISE stays daily, exactly as before. P4b sets this AND BREACH's row's `liveFrom` to the same day. */
-export const BREACH_SWITCH = null;
+/** BREACH's SWITCH DAY — ONE config value: BREACH's go-live MONDAY ('dYYYYMMDD'). P4b (the owner, Dec 20): MONDAY DEC 21 2026 — BREACH plays on
+ *  it, then BREACH / HIGH RISE strictly alternate (HIGH RISE daily until then). BREACH's row's `liveFrom` (js/config.js) is the same day
+ *  (tests/alt-pairs.test.mjs). Before P4b it was null (BREACH dormant). */
+export const BREACH_SWITCH = 'd20261221';
 
 /** every alternating pair (the dailies chat adds COAST CLEAR / GLOW WORDS + THE DROP / SIDEWAYS here, from Mon Dec 28 — their `days` stay until then) */
 export const ALT_PAIRS = Object.freeze([
