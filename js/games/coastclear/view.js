@@ -25,7 +25,7 @@ import { ccEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's re
 import { createScene } from './scene.js';      // (THE RADAR — the painted console)
 import { fitOf, wellOf, topRect, LOOKS } from './fit.js';
 import { PICS } from './art.js';
-import { sheet, drawRow } from './glyphs.js';
+import { sheet, segSheet, drawSeg, ledTime, ledCount, LED_INK, LED_GHOST, LED_DH } from './glyphs.js';
 import { createBoardCanvas } from './board.js';   // (THE RADAR — the squares DRAWN on one canvas: zero layout, zero decode, few layers)   // (ZERO LAYOUT + ZERO DECODE IN PLAY: the digits + the LED glyphs drawn once, copied canvas → canvas)
 
 export const LONG_MS = 380;           // a long-press = a buoy (in DIG mode — CC_DIG_ON 'up' only)
@@ -45,8 +45,8 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 // / a data attribute (a paint) or runs a Web Animation on transform + opacity — never an element added, never a text changed, never a read.
 const DIGITS = '12345678';
 const DIGIT_INK = ['#4fd8ff', '#5ef08a', '#ff5ac0', '#ffe14d', '#ff9a4d', '#c49bff', '#ff6464', '#ffffff'];   // (1 cyan · 2 green · 3 pink · 4 yellow · 5+ — today's order, phosphor-bright)
-const LED_CH = '0123456789:';
-const SANS = H => `700 ${Math.round(H * 0.6)}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif`;
+// THE LED WINDOWS (RADAR POLISH — the owner, Dec 20 late): real 7-segment digits, DRAWN (glyphs.js#segSheet) — the time red, the beacons left
+// amber; every digit POSITION always there (its unlit segments a faint ghost — "88:88", "88"); the digit's height a share of its window's
 const MONO = H => `700 ${Math.round(H * 0.66)}px "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`;
 const anim = (el, kf, o) => { try { return el && el.animate ? el.animate(kf, o) : null; } catch { return null; } };
 
@@ -232,8 +232,8 @@ export function createView() {
     bc.setDigits(digS);
     for (const k of LOOKS) {
       const p = PICS[k];
-      for (const [box, rect, ink, glow, S] of [[els.leds[k], topRect(fit, p.led), '#ff3b2f', 0, ledS], [els.ctrs[k], topRect(fit, p.ctr), '#ffab2e', 0, ctrS]]) {
-        S[k] = sheet({ chars: LED_CH, colors: ink, font: SANS, glow, w: rect.h * 0.4, h: rect.h, dpr });
+      for (const [box, rect, ink, S] of [[els.leds[k], topRect(fit, p.led), LED_INK.time, ledS], [els.ctrs[k], topRect(fit, p.ctr), LED_INK.count, ctrS]]) {
+        S[k] = segSheet({ ink, ghost: LED_GHOST[k], h: rect.h * LED_DH, dpr });
         const cv = box.firstChild, W2 = Math.round(rect.w * dpr), H2 = Math.round(rect.h * dpr);
         if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; }
       }
@@ -296,7 +296,7 @@ export function createView() {
     els.spots.forEach((s, k) => s.classList.toggle('is-on', k < shown));
     if (scene) scene.lit(shown);   // (the warning lamps: the next one lights as a spot lands)
     const left = String(Math.max(0, buoysLeft(view, [...buoys].filter(i => !om.has(i) && !ls.has(i)).length)));
-    if (left !== leftText) { leftText = left; for (const k of LOOKS) drawRow(els.ctrs[k].firstChild, ctrS[k], left); }
+    if (left !== leftText) { leftText = left; for (const k of LOOKS) drawSeg(els.ctrs[k].firstChild, ctrS[k], ledCount(+left)); }
     paintTime();
   }
   let clockText = '', leftText = '';
@@ -304,7 +304,7 @@ export function createView() {
     const t = fmtClock(ready ? clockMs({ ...view, spots: shownSpots() }, serverNow()) : 0);
     if (t === clockText) return;
     clockText = t;
-    for (const k of LOOKS) { drawRow(els.leds[k].firstChild, ledS[k], t, { narrow: { ':': 0.5 } }); els.leds[k].setAttribute('aria-label', `the time ${t}`); }
+    for (const k of LOOKS) { drawSeg(els.leds[k].firstChild, ledS[k], ledTime(t)); els.leds[k].setAttribute('aria-label', `the time ${t}`); }
   }
 
   function setMode(m) {

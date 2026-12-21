@@ -115,3 +115,29 @@ test('BUOY → BEACON on screen (the ids + saved data stay `buoy`); the radar\'s
     assert.ok(props.length && props.every(p => p === 'transform' || p === 'opacity'), `${k}: ${props}`);
   }
 });
+
+test('RADAR POLISH — THE LED DIGITS: true 7-segment shapes (drawn, never a font), every position always there (the ghost), the row centred', async () => {
+  const { SEGS, segPolys, segRow, ledTime, ledCount, SEG, SEG_SLANT, LED_INK, LED_GHOST } = await import('../js/games/coastclear/glyphs.js');
+  // the classic segment map: 8 lights all seven, 1 only b + c, every digit 0–9 named
+  assert.deepEqual(Object.keys(SEGS), ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  assert.equal(SEGS[8], 'abcdefg'); assert.equal(SEGS[1], 'bc'); assert.ok(!SEGS[0].includes('g'), '0 has no middle bar');
+  // bevelled segments: every one a hexagon inside the digit's box, the slant ~6°
+  const P = segPolys(100);
+  for (const [k, pts] of Object.entries(P)) {
+    assert.equal(pts.length, 6, `${k}: a bevelled (pointed-end) segment`);
+    for (const [x, y] of pts) assert.ok(x >= -0.01 && x <= SEG.w * 100 + 0.01 && y >= -0.01 && y <= 100.01, `${k} inside the box`);
+  }
+  assert.ok(Math.abs(Math.atan(SEG_SLANT) * 180 / Math.PI - 6) < 0.01, 'slanted 6°');
+  // fixed positions: the time always four digits + the colon (the leading one a ghost under 10 min), the count always two
+  assert.equal(ledTime('1:35'), ' 1:35'); assert.equal(ledTime('12:05'), '12:05'); assert.equal(ledTime('0:00'), ' 0:00'); assert.equal(ledTime('123:45'), '99:59');
+  assert.equal(ledCount(13), '13'); assert.equal(ledCount(7), ' 7'); assert.equal(ledCount(0), ' 0');
+  // the row: the colon narrower than a digit, the whole row's width the same for every time (the ghost keeps the frame — nothing shifts)
+  const a = segRow(40, ' 1:35'), b = segRow(40, '12:05');
+  assert.equal(a.total, b.total);
+  assert.ok(a.x0s[3] - a.x0s[1] < 2 * (a.x0s[1] - a.x0s[0]), 'the colon narrower than a digit');
+  // the view: the LED windows draw segments (no font), the time red + the count amber, the ghost 8–12 % by night, a touch lower by day
+  const view = read('js/games/coastclear/view.js');
+  assert.match(view, /segSheet\(/); assert.ok(!/SANS\s*=/.test(view), 'no LED font left');
+  assert.ok(LED_GHOST.night >= 0.08 && LED_GHOST.night <= 0.12 && LED_GHOST.day <= LED_GHOST.night, 'the ghost');
+  assert.equal(LED_INK.time, '#ff3b2f'); assert.equal(LED_INK.count, '#ffab2e');
+});
