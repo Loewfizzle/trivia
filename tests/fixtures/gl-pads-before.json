@@ -1,0 +1,207 @@
+{
+  "made": "tests/integration/gl-pads.mjs against the commit before THE PAD MACHINE (16973427) — the preview, &view=run, no safe areas",
+  "rows": {
+    "night": {
+      "375x667": {
+        "cellW": 74.5,
+        "cellH": 74.5,
+        "gapX": 8.25,
+        "gapY": 8.25,
+        "top": 166.52,
+        "bottom": 489.27,
+        "left": 26.13,
+        "right": 348.88,
+        "scroll": false
+      },
+      "375x548": {
+        "cellW": 55.81,
+        "cellH": 55.81,
+        "gapX": 6.19,
+        "gapY": 6.19,
+        "top": 165.48,
+        "bottom": 407.3,
+        "left": 66.59,
+        "right": 308.41,
+        "scroll": false
+      },
+      "390x844": {
+        "cellW": 77.88,
+        "cellH": 77.88,
+        "gapX": 8.63,
+        "gapY": 8.63,
+        "top": 247.52,
+        "bottom": 584.89,
+        "left": 26.31,
+        "right": 363.69,
+        "scroll": false
+      },
+      "390x664": {
+        "cellW": 77.88,
+        "cellH": 77.88,
+        "gapX": 8.63,
+        "gapY": 8.63,
+        "top": 166.7,
+        "bottom": 504.08,
+        "left": 26.31,
+        "right": 363.69,
+        "scroll": false
+      },
+      "393x852": {
+        "cellW": 78.53,
+        "cellH": 78.53,
+        "gapX": 8.72,
+        "gapY": 8.72,
+        "top": 250.06,
+        "bottom": 590.34,
+        "left": 26.36,
+        "right": 366.64,
+        "scroll": false
+      },
+      "402x874": {
+        "cellW": 80.56,
+        "cellH": 80.56,
+        "gapX": 8.94,
+        "gapY": 8.94,
+        "top": 256.67,
+        "bottom": 605.73,
+        "left": 26.47,
+        "right": 375.53,
+        "scroll": false
+      },
+      "430x932": {
+        "cellW": 86.88,
+        "cellH": 86.88,
+        "gapX": 9.63,
+        "gapY": 9.63,
+        "top": 272.02,
+        "bottom": 648.39,
+        "left": 26.81,
+        "right": 403.19,
+        "scroll": false
+      },
+      "430x746": {
+        "cellW": 86.88,
+        "cellH": 86.88,
+        "gapX": 9.63,
+        "gapY": 9.63,
+        "top": 179.02,
+        "bottom": 555.39,
+        "left": 26.81,
+        "right": 403.19,
+        "scroll": false
+      },
+      "1440x900": {
+        "cellW": 89.13,
+        "cellH": 89.13,
+        "gapX": 9.88,
+        "gapY": 9.88,
+        "top": 251.14,
+        "bottom": 637.27,
+        "left": 526.94,
+        "right": 913.06,
+        "scroll": false
+      }
+    },
+    "day": {
+      "375x667": {
+        "cellW": 74.5,
+        "cellH": 74.5,
+        "gapX": 8.25,
+        "gapY": 8.25,
+        "top": 166.52,
+        "bottom": 489.27,
+        "left": 26.13,
+        "right": 348.88,
+        "scroll": false
+      },
+      "375x548": {
+        "cellW": 55.81,
+        "cellH": 55.81,
+        "gapX": 6.19,
+        "gapY": 6.19,
+        "top": 165.48,
+        "bottom": 407.3,
+        "left": 66.59,
+        "right": 308.41,
+        "scroll": false
+      },
+      "390x844": {
+        "cellW": 77.88,
+        "cellH": 77.88,
+        "gapX": 8.63,
+        "gapY": 8.63,
+        "top": 247.52,
+        "bottom": 584.89,
+        "left": 26.31,
+        "right": 363.69,
+        "scroll": false
+      },
+      "390x664": {
+        "cellW": 77.88,
+        "cellH": 77.88,
+        "gapX": 8.63,
+        "gapY": 8.63,
+        "top": 166.7,
+        "bottom": 504.08,
+        "left": 26.31,
+        "right": 363.69,
+        "scroll": false
+      },
+      "393x852": {
+        "cellW": 78.53,
+        "cellH": 78.53,
+        "gapX": 8.72,
+        "gapY": 8.72,
+        "top": 250.06,
+        "bottom": 590.34,
+        "left": 26.36,
+        "right": 366.64,
+        "scroll": false
+      },
+      "402x874": {
+        "cellW": 80.56,
+        "cellH": 80.56,
+        "gapX": 8.94,
+        "gapY": 8.94,
+        "top": 256.67,
+        "bottom": 605.73,
+        "left": 26.47,
+        "right": 375.53,
+        "scroll": false
+      },
+      "430x932": {
+        "cellW": 86.88,
+        "cellH": 86.88,
+        "gapX": 9.63,
+        "gapY": 9.63,
+        "top": 272.02,
+        "bottom": 648.39,
+        "left": 26.81,
+        "right": 403.19,
+        "scroll": false
+      },
+      "430x746": {
+        "cellW": 86.88,
+        "cellH": 86.88,
+        "gapX": 9.63,
+        "gapY": 9.63,
+        "top": 179.02,
+        "bottom": 555.39,
+        "left": 26.81,
+        "right": 403.19,
+        "scroll": false
+      },
+      "1440x900": {
+        "cellW": 89.13,
+        "cellH": 89.13,
+        "gapX": 9.88,
+        "gapY": 9.88,
+        "top": 251.14,
+        "bottom": 637.27,
+        "left": 526.94,
+        "right": 913.06,
+        "scroll": false
+      }
+    }
+  }
+}
