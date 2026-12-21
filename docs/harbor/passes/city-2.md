@@ -49,3 +49,34 @@ posters). Left OPEN for the next city pass: THE STATS SHEET (Dec 20 11:12 am + 1
   retired with what they tested; `city-part1-signs`, `freefall-city`, `highrise-s5`, `school-book`, `city-c-drop-live` re-pointed. Harbor
   `trivision` (THE NAME FILLS THE FACE on the live board at 390 / 402 / 430), `trionce` (the newest game from the reveal for 10 s), `trivision-rebuild`
   (the fonts in flight at a teardown) rewritten.
+
+## GROUP 2 — THE LOOKS (the 11:47 am entry) + THE REFINE ROUNDS (on the LIVE board — `shots.mjs --scenes board-<face>-<night|day|snow> --crop bill`; `Downloads\NEON\city-pass-2\r0 … r4`, `desk\`)
+- The styles exactly as listed (docs/harbor.md "THE TRI-VISION" names each face's font + colours). HIGH RISE: the neon-tube face (Monoton) was the
+  owner's "only if it reads at real size" — at ~70 pt its hairline tubes don't → Righteous, the same two-tone.
+- r0 (402 night): every game face read at once; the champion's styles 0 / 2 / 3 / 4 came out DARK — a board built before the champion's fonts
+  landed was never rebuilt → the board rebuilds once when the faces' painter OR the champion's record arrives (`boardFxDone`).
+- r1 (390 night): all five champion styles lit; CONGRATS bigger than a 12-letter name (a wide face, the name width-bound) → the NAME first,
+  CONGRATS ≤ half its height, its letters spread across the face.
+- r2 (390 night · 402 day · 430 snow): the one-line names (SIDEWAYS · JAYWALK · HOLD'EM) width-bound with empty height → stretched TALLER, never
+  wider (≤ 1.35 ×); the champion's CONGRATS up to 62 % of the name; the day = the night (LED); snow falls in front, the faces unchanged.
+- r3: the 12-letter champion name taller (≤ 1.65 ×); style 2's thin Michroma name thickened (its own colour stroked — the style kept); a full 390
+  frame checked at real size (CONGRATS / CHAMPIONNAME read on the roof).
+- r4 (the harbor `trivision` group's NAME FILLS THE FACE check caught it: FREEFALL 72 %, HIGH RISE 69 % of the width — the height bounds two stacked
+  words) → stacked words stretched WIDER (≤ 1.3 ×) to ~90 %: 390 / 402 / 430 now SIDEWAYS 91 · FREEFALL 92–93 · HIGH RISE 89–90 · JAYWALK 90 ·
+  HOLD'EM 90 %, nothing lit on any face's edge.
+- 1440 × 900 once (THE DESKTOP CAMERA): the board reads at its desktop size.
+
+## FINISH
+- Local, nothing else busy: unit 4,006 / 4,006 · smoke 42 / 42 · harbor `trivision,trionce,trivision-rebuild,billboard` 14 / 15 → the fill fix →
+  `trivision` 7 / 7 · `/api` server.test 106 / 106 · the daily /api tests 186 / 186 (Group 0) · notice 4 / 4 + no scroll at 390 × 844 (GOT IT's
+  foot at 801 of 844; no scrolling element in the sheet).
+- THE SPEED GATE (`title-perf.mjs --ab`, the commit before on :5174): night + day the SAME at every tier; the party scene (Oct 17, 11 pm — no game
+  row live, the board on its day-game poster, no faces module) flagged SLOWER (work +15.9 / +22.0 / +3.2 ms at t2 / t1 / t0 against a noise of
+  ±3.6 / ±7.7 / ±2.7 in that run). NOT re-run. Checked instead: the board neither rebuilds nor changes there (rev 1, OVERCLOCK's poster, both
+  codes); the only new per-frame call (`triFaces`) costs 0.007 ms; and an A/A CONTROL (the old code against itself, the party scene) measured that
+  scene's own spread at ±14.3 / ±20.8 / ±6.3 ms — the flag sits inside it. (A first run was spoiled by a browser tab left running the city — its
+  B side INVALID, 0 windows; that tab closed + that run stopped by PID.) Named in the summary, not hidden.
+- Reds on the way (every one fixed): the 14 unit reds the retirement caused (imports of the removed modules, THE BOOT PRELOAD + the bundle, the
+  hashes, the panel registry's two new inputs, the golden table, school-book / highrise-s5 / city-c-drop-live pointing at the old loaders) ·
+  `daily-glow.test.mjs`'s Dec 22 weekday case (Group 0) · the champion's dark faces (r0) · the stacked faces' fill (r4).
+- RE-PUBLISH: NO (no rules change).

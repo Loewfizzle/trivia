@@ -77,7 +77,8 @@ function neon(x, fam, px, text, cx, base, col, glow, o = {}) {
   const font = F(fam, px), m = ink(x, font, text), left = cx - m.w / 2 + m.l, blur = o.blur != null ? o.blur : px * 0.16;
   x.save();
   if (o.slant) { x.translate(left, base); x.transform(1, 0, -o.slant, 1, 0, 0); x.translate(-left, -base); }
-  if (o.sy && o.sy !== 1) { x.translate(0, base); x.scale(1, o.sy); x.translate(0, -base); }   // (THE SIZE RULE: a one-line name stretched up to SY_MAX to fill the height)
+  if (o.sy && o.sy !== 1) { x.translate(0, base); x.scale(1, o.sy); x.translate(0, -base); }
+  if (o.sx && o.sx !== 1) { x.translate(cx, 0); x.scale(o.sx, 1); x.translate(-cx, 0); }   // (a stacked name the height limits: stretched WIDER into ~90 % of the width)   // (THE SIZE RULE: a one-line name stretched up to SY_MAX to fill the height)
   x.font = font; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
   x.shadowColor = glow; x.shadowBlur = blur; x.shadowOffsetY = o.down ? blur * 0.9 : 0; x.fillStyle = glow;
   x.fillText(text, left, base);
@@ -105,18 +106,20 @@ function stacked(x, w, h, fam, A, B, ca, ga, cb, gb, o = {}) {
   let px = Math.min(fitPx(x, fam, A, w - padX * 2, lineH), fitPx(x, fam, B, w - padX * 2, lineH));
   // (the glow's reach stays inside: the ink box + blur within the face)
   const blur = px * 0.14, mA = ink(x, F(fam, px), A), mB = ink(x, F(fam, px), B);
+  // THE SIZE RULE: the height bounds two stacked words — they stretch WIDER (≤ SX_MAX) until the wider one spans 90 % of the face
+  const sx = Math.max(1, Math.min(SX_MAX, (w - padX * 2) / Math.max(1, mA.w, mB.w)));
   const total = mA.h + gap + mB.h + step * px * (B.length - 1) * (mB.h / px), top = (h - total) / 2;
   const baseA = top + mA.a, baseB = baseA + mA.d + gap + mB.a;
-  neon(x, fam, px, A, w / 2, baseA, ca, ga, { blur, core: o.core });
-  if (!step) { neon(x, fam, px, B, w / 2, baseB, cb, gb, { blur, core: o.core }); return; }
+  neon(x, fam, px, A, w / 2, baseA, ca, ga, { blur, core: o.core, sx });
+  if (!step) { neon(x, fam, px, B, w / 2, baseB, cb, gb, { blur, core: o.core, sx }); return; }
   // FALL's letters step DOWN one after another (falling): each letter its own run, each a step lower than the last
   x.font = F(fam, px);
-  const letters = [...B], widths = letters.map(c => x.measureText(c).width), tw = widths.reduce((s, v) => s + v, 0), dy = step * mB.h;
+  const letters = [...B], widths = letters.map(c => x.measureText(c).width * sx), tw = widths.reduce((s, v) => s + v, 0), dy = step * mB.h;
   let lx = w / 2 - tw / 2;
-  letters.forEach((c, i) => { neon(x, fam, px, c, lx + widths[i] / 2, baseB + i * dy, cb, gb, { blur, core: o.core }); lx += widths[i]; });
+  letters.forEach((c, i) => { neon(x, fam, px, c, lx + widths[i] / 2, baseB + i * dy, cb, gb, { blur, core: o.core, sx }); lx += widths[i]; });
 }
 /** THE SIZE RULE's stretch: a name that 90 % of the width already limits is drawn up to this much TALLER (never wider) to fill the face's height */
-const SY_MAX = 1.35, SY_CHAMP = 1.65;   // (round 3: a 12-letter champion's name — width-bound — stands taller, the NAME huge)
+const SY_MAX = 1.35, SY_CHAMP = 1.65, SX_MAX = 1.3;   // (round 3: a 12-letter champion's name — width-bound — stands taller, the NAME huge)
 /** one line, as big as 90 % of the width + the height (minus `below` — a share of the face kept for an accent under it) allow; then stretched
  *  taller (≤ SY_MAX) into the height the width left */
 function oneLine(x, w, h, fam, text, col, glow, o = {}) {
