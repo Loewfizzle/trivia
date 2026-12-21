@@ -29,7 +29,9 @@ test('THE ROW (Dec 20 5:32 pm): five sections in order; HIGH RISE\'s twist names
   assert.deepEqual(['gold', 'wide', 'night'].map(L.twistName), ['GOLD FLOORS', 'WIDE LOAD', 'NIGHT SHIFT']);
   assert.equal(L.TWIST_DAY, 'd20261221');
   assert.ok(!/new one each time/i.test(src));
-  assert.equal(L.dayTwist('d20261222'), L.dayTwist('d20261224'), 'why: two HIGH RISE dailies in a row can share a twist');
+  // (why it was cut: two HIGH RISE dailies in a row could share a twist — Dec 22 + Dec 24 both GOLD FLOORS; HIGH RISE — THE TWIST REPEAT FIX (Dec 21)
+  //  made the day avoid the PREVIOUS HIGH RISE DAY's twist, so the shorter line stays true — tests/highrise-twist-repeat.test.mjs)
+  assert.notEqual(L.dayTwist('d20261222'), L.dayTwist('d20261224'), 'THE TWIST REPEAT FIX: two HIGH RISE dailies in a row never share a twist');
   assert.match(src, /id: 'breach-live-1'/, 'the id kept — nobody sees it before Monday 4 am');
   // CITY PASS 2 — ONE RULE FOR EVERY PAIR: the BREACH line says every paired daily takes turns from today — true: every pair's switch IS the go-live
   assert.match(src, /from today every paired daily takes turns, every other day/);

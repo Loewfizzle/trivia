@@ -20,6 +20,7 @@ THE DAILY CEILING 20). **THE SIGN HOLD** (`core/harbor-neon.js#SIGN_HOLD`) keeps
 ## THE PASSES — INDEX
 | pass | date | log | what it built |
 | --- | --- | --- | --- |
+| THE TWIST REPEAT FIX | Dec 21 2026 | `docs/games/passes/highrise-twist-repeat.md` | the daily's twist avoids the PREVIOUS HIGH RISE DAY's (the BREACH alternation), from `TWIST_REPEAT_DAY` d20261223 — every day before it unchanged to the byte; the first day that changes is Thu Dec 24 |
 | FUN PASS A — THE COMEBACK + THE TWISTS | Dec 17 2026 | `docs/games/passes/highrise-fun-a.md` | THE COMEBACK (a thin slab grows back after 3 perfects — the row `comeback`, every new run's) · THE TWISTS as their own rows (GOLD FLOORS · WIDE LOAD · NIGHT SHIFT) · TWIST MODE matches + a twist every daily from d20261221 · a twisted run never on TALLEST TOWER (the server's `tw`) · the flare, gold metal, the dark tower / the storm, THE START MESSAGE, four lazy sounds |
 | ENDLESS — no finish, no clock in a match or the daily | Dec 1–2 2026 | `docs/games/passes/highrise-endless.md` | THE ENDLESS ROW (classic's numbers, every mode endless), THE CEILING 1,500 floors (1.8× the oracle's best), the match ends at the LAST out, the daily's DAY LINE (d20261203), the leg window + 10,000 chunks a leg (RE-PUBLISH), the anti-cheat sims past 200 (no line moved), a held run says YOUR SCORE IS BEING CHECKED |
 | THE ANTI-CHEAT PASS — THE HOLD · THE COPYCAT · THE END-BURST | Nov 29 2026 | `docs/games/passes/highrise-anticheat.md` | a run too perfect for a human waits on /admin's HELD LIST, a copied match node refused, a match's end-burst cut, the daily's YOUR SCORE IS BEING CHECKED — server-side, the game untouched |
@@ -164,7 +165,14 @@ the daily's day line) and the judge refuses a row it does not know (`tw-zz` → 
   voids only himself while the honest phones are the more; an old phone naming endless never voids the new ones). THE DAILY: from **TWIST_DAY
   d20261221** (Mon Dec 21, 4 am New York) every day plays ONE twist — `logic.js#dayTwist(day)`: the day's own hash, re-drawn among the other two
   when it would repeat yesterday's (never the same twist two days running); `held.js#dayRules` → its row; the days before it keep endless (THE
-  DAILY's comeback starts with its twists: one rule set a day).
+  DAILY's comeback starts with its twists: one rule set a day). **THE TWIST REPEAT FIX (Dec 21 — the owner, Dec 20; the pass log
+  `docs/games/passes/highrise-twist-repeat.md`):** HIGH RISE takes turns with BREACH from Mon Dec 21 (`core/alt-pairs.js`), so "not yesterday's"
+  let two HIGH RISE dailies in a row share a twist (Dec 22 + Dec 24 both GOLD FLOORS). From **TWIST_REPEAT_DAY d20261223** the walk counts ONLY
+  the days HIGH RISE plays by its pair (`alt-pairs.js#altPlays` — not paired / before the switch = every day): a day's draw avoids the PREVIOUS
+  HIGH RISE DAY's twist. Every day before it answers FUN PASS A's twist to the byte (Dec 21 WIDE LOAD, Dec 22 GOLD FLOORS); the first day that
+  changes is Thu Dec 24 (Dec 23 is a BREACH day). A BREACH day still answers a twist — the draw it WOULD get, never counted (UNUSED: `dayRules`
+  is a rule row on every day from TWIST_DAY; the ticket names a twist only for the day's live games). ONE function — the phone, the server + held.js
+  read it (`tests/highrise-twist-repeat.test.mjs`).
 - **THE BOARDS (fairness — AT THE SERVER):** a twisted run's server row names its twist (`api/_lib/highrise.js#serverRow` `tw`;
   `held.js#judgeHeld` `tw`) → `core/match-report.js`: no TALLEST TOWER record / week, no AVERAGE, no height card (match + solo + a lone room —
   `loneExtras`); a held one's /admin row names no board (`HR_TWIST_BOARD`, `ff` '') and its RELEASE writes none (`api/_lib/held.js`: `tw` → no

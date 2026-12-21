@@ -153,7 +153,8 @@ test('WHERE TWISTS PLAY — a match: NORMAL = THE COMEBACK · TWIST MODE = the m
   assert.ok(['a', 'b', 'c'].every(u => !T3.game.results[u].bad && T3.game.results[u].tw === twistOf(own)), `no rs landed: judged on the room's own twist row (the room's stored pick) ${JSON.stringify(T3.game.results)}`);
 });
 
-test('THE DAY LINE: before d20261221 every day keeps its row (classic · endless) · from it ONE twist a day — the day picks it, never the same twist two days running, each one often · the daily\'s judge reads the day\'s row + names the twist', () => {
+test('THE DAY LINE: before d20261221 every day keeps its row (classic · endless) · from it ONE twist a day — the day picks it, never the same twist on two HIGH RISE days running (THE TWIST REPEAT FIX — tests/highrise-twist-repeat.test.mjs), each one often · the daily\'s judge reads the day\'s row + names the twist', async () => {
+  const { altPlays } = await import('../js/core/alt-pairs.js');
   assert.equal(TWIST_DAY, 'd20261221');
   assert.equal(dayRules('d20261202'), 'classic'); assert.equal(dayRules('d20261203'), 'endless'); assert.equal(dayRules('d20261217'), 'endless'); assert.equal(dayRules('d20261220'), 'endless');
   assert.equal(dayTwist('d20261220'), ''); for (const bad of [null, '', 'x', 5, '20261221']) { assert.equal(dayTwist(bad), ''); assert.equal(dayRules(bad), 'classic'); }
@@ -161,10 +162,12 @@ test('THE DAY LINE: before d20261221 every day keeps its row (classic · endless
   let prev = '', n = {}, d = new Date(Date.UTC(2026, 11, 21));
   for (let i = 0; i < 730; i++, d = new Date(d.getTime() + 864e5)) {
     const day = `d${d.toISOString().slice(0, 10).replace(/-/g, '')}`, t = dayTwist(day);
-    assert.ok(TWIST_IDS.includes(t), day); assert.notEqual(t, prev, `${day} repeats yesterday's ${t}`); assert.equal(dayRules(day), TWISTS[t]);
+    assert.ok(TWIST_IDS.includes(t), day); assert.equal(dayRules(day), TWISTS[t]);
+    if (altPlays('highrise', day) === false) continue;   // (a BREACH day: its twist is unused — HIGH RISE does not play it)
+    assert.notEqual(t, prev, `${day} repeats the previous HIGH RISE day's ${t}`);
     prev = t; n[t] = (n[t] || 0) + 1;
   }
-  for (const t of TWIST_IDS) assert.ok(n[t] > 180, `${t}: ${n[t]} of 730 days`);
+  for (const t of TWIST_IDS) assert.ok(n[t] > 90, `${t}: ${n[t]} of 365 HIGH RISE days`);
   // the judge of a held run names the day's twist
   const day = 'd20261222', rules = dayRules(day), seed = 'hd', run = createRun({ seed, mode: 'daily', rules }), taps = playBot(run, gaussBot({ sigmaMs: 25, seed }));
   const c = {}; taps.forEach((t, i) => { c[i] = { s: packFrom(taps, i, i + 1), at: 1e12 + Math.round(t * 1000 / TICK_HZ) + 250 }; });

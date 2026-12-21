@@ -27,7 +27,7 @@ const R = RULE_SETS[RULES_LEGACY], M = R.modes[MODE];   // (the holds: the same 
  *  first 4 am New York after the ENDLESS deploy) the endless row, every day before it classic. PURE: the phone + the server read the same day. */
 export const ENDLESS_DAY = 'd20261203';
 /** FUN PASS A — THE DAY LINE (the owner: "the daily's twists start Mon Dec 21, 4 am New York"): from TWIST_DAY every day plays ONE TWIST — THE DAY
- *  picks it (dayTwist: never the same twist two days running) — on its twist's row (THE COMEBACK included: the daily's comeback starts with its
+ *  picks it (dayTwist: never the same twist on two HIGH RISE days running — THE TWIST REPEAT FIX, Dec 21: the previous HIGH RISE day, not the calendar day) — on its twist's row (THE COMEBACK included: the daily's comeback starts with its
  *  twists — one rule set a day); the days before it keep the endless row to the tick (A RUN KEEPS ITS OWN DAY). */
 export { TWIST_DAY, dayTwist };   // (logic.js — light: core/match-report.js reads the day's twist too)
 const dayOk = day => typeof day === 'string' && /^d\d{8}$/.test(day);

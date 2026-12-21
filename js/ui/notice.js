@@ -23,8 +23,8 @@ export const NOTICE = Object.freeze({
     // (CITY PASS 2 — ONE RULE FOR EVERY PAIR, the owner Dec 20 5:33 pm: every paired daily takes turns from the same Monday — alt-pairs.js#PAIRS_SWITCH)
     [{ b: 'BREACH IS NOW A DAILY' }, ' — It takes turns with HIGH RISE, and from today every paired daily takes turns, every other day. One life: crack as much of the code as you can.'],
     // (CITY FIX PASS 1 — the inbox, Dec 20 5:32 pm: + HIGH RISE's twist + A NEW LOOK; the scoring line trimmed so five sections read without
-    //  scrolling. The twist line says ONE of three, never a fresh one every daily: dayTwist avoids only the previous CALENDAR day, and HIGH
-    //  RISE's dailies now fall every other day (Dec 22 + Dec 24 are both GOLD FLOORS). COAST CLEAR — THE RADAR (Dec 20–21): the second new look IS on main
+    //  scrolling. The twist line says ONE of three — written when dayTwist avoided only the previous CALENDAR day (Dec 22 + Dec 24 were both GOLD
+    //  FLOORS); HIGH RISE — THE TWIST REPEAT FIX (Dec 21) made it the previous HIGH RISE day's, so the line stays true either way. COAST CLEAR — THE RADAR (Dec 20–21): the second new look IS on main
     //  now (docs/coastclear.md "THE RADAR" — it ships in the same push as this line), so A NEW LOOK names both)
     [{ b: 'HIGH RISE GETS A DAILY TWIST' }, ' — Every HIGH RISE daily now plays one twist: GOLD FLOORS, WIDE LOAD or NIGHT SHIFT.'],
     [{ b: 'HOW THE DAILIES SCORE' }, ' — Your result becomes points, and a great run can now go past 100. From today the top three on each daily earn a bonus: +15 for 1st, +10 for 2nd, +5 for 3rd. Your weekly board is the average of your best days.'],

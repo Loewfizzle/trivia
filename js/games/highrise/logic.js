@@ -2,6 +2,7 @@
 // arrive in S2–S5; what every one of them will share lives here: the end's words, the seed a run is played on, THE RANKING, the feats.
 import { hashString } from '../../core/rng.js';
 import { firstGo } from '../../core/proof.js';
+import { altPlays, dayBefore, dayAfter } from '../../core/alt-pairs.js';   // (THE TWIST REPEAT FIX: the pair's schedule — PURE, one source)
 import { TICK_HZ } from './tuning.js';
 import { RULES_DEFAULT, TWISTS, TWIST_IDS, twistOf } from './rules.js';
 export { twistOf };   // (the server half reads it here — api/_lib/highrise.js imports the phone's own modules only)
@@ -15,20 +16,38 @@ export function dayNum(day) {
   const era = Math.floor(y / 400), yoe = y - era * 400, doy = Math.floor((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1;
   return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
 }
-/** the day's twist ('gold' | 'wide' | 'night') — '' = a day before TWIST_DAY (or no day). PURE: the phone + the server read the same day; THE DAY picks
- *  it — its own hash, re-drawn among the OTHER two when it would repeat yesterday's (never the same twist two days running: a walk from TWIST_DAY, a
- *  few hundred integer steps a year) */
+/** THE TWIST REPEAT FIX (Dec 21 — the owner, Dec 20: docs/games/plan.md "HIGH RISE — THE TWIST REPEAT FIX"; the pass log
+ *  docs/games/passes/highrise-twist-repeat.md): HIGH RISE plays every OTHER day from Mon Dec 21 (it takes turns with BREACH — js/core/alt-pairs.js),
+ *  so FUN PASS A's "not yesterday's twist" let two HIGH RISE dailies in a row share one (Tue Dec 22 + Thu Dec 24 were both GOLD FLOORS). From
+ *  TWIST_REPEAT_DAY the walk counts ONLY the days HIGH RISE plays by its pair: a day's draw avoids the PREVIOUS HIGH RISE DAY's twist. Every day
+ *  BEFORE it returns exactly what it returned before (a stored run replays to the tick): Mon Dec 21 + Tue Dec 22 keep theirs (the owner: "Tue Dec 22
+ *  may keep its twist"); Wed Dec 23 is a BREACH day, so the first HIGH RISE day that changes is Thu Dec 24. */
+export const TWIST_REPEAT_DAY = 'd20261223';
+const HR = 'highrise';
+/** THE DAY's DRAW (FUN PASS A's, unchanged): the day number's own hash — re-drawn among the OTHER two when it would repeat `prev` (-1 = nothing before) */
+const draw = (d, prev) => { const N = TWIST_IDS.length, h = hashString(`hrtwist:day:${d}`); let k = h % N; if (k === prev) k = (k + 1 + ((h >>> 8) % (N - 1))) % N; return k; };
+/** FUN PASS A's CALENDAR WALK (every day counted, TWIST_DAY → `day`) — the days before TWIST_REPEAT_DAY, byte for byte: the twist's index */
+function calendarTwist(day) { let prev = -1; for (let d = dayNum(TWIST_DAY), last = dayNum(day); d <= last; d++) prev = draw(d, prev); return prev; }
+/** does HIGH RISE play `day` by its pair? (alt-pairs' altPlays — null = not paired / before its switch: every day plays, as before) */
+const hrPlays = day => altPlays(HR, day) !== false;
+let memo = ['', ''];   // (the last day asked → its twist: the server reads one day's row several times a request — PURE, the same answer either way)
+/** the day's twist ('gold' | 'wide' | 'night') — '' = a day before TWIST_DAY (or no day). PURE: the phone (the ticket, the start card, the run), the
+ *  server (today's `tw`, the judge's replay, the share inputs) + held.js#dayRules all read THIS one function. THE DAY picks it — its own hash,
+ *  re-drawn among the OTHER two when it would repeat the PREVIOUS HIGH RISE DAY's (from TWIST_REPEAT_DAY; before it: the previous calendar day's).
+ *  A BREACH day (HIGH RISE does not play it) still answers a twist — the draw it WOULD get, never counted by the next HIGH RISE day: UNUSED (the
+ *  callers expect a twist on every day from TWIST_DAY — dayRules → TWISTS[…] is a rule row, never undefined). A walk from TWIST_REPEAT_DAY: a few
+ *  hundred day steps a year, integers + one day key each. */
 export function dayTwist(day) {
   if (typeof day !== 'string' || !/^d\d{8}$/.test(day) || day < TWIST_DAY) return '';
-  const N = TWIST_IDS.length, last = dayNum(day);
-  let prev = -1;
-  for (let d = dayNum(TWIST_DAY); d <= last; d++) {
-    const h = hashString(`hrtwist:day:${d}`);
-    let k = h % N;
-    if (k === prev) k = (k + 1 + ((h >>> 8) % (N - 1))) % N;
-    prev = k;
-  }
-  return TWIST_IDS[prev];
+  if (day < TWIST_REPEAT_DAY) return TWIST_IDS[calendarTwist(day)];
+  if (memo[0] === day) return memo[1];
+  let p = dayBefore(TWIST_REPEAT_DAY);
+  while (p >= TWIST_DAY && !hrPlays(p)) p = dayBefore(p);
+  let prev = p >= TWIST_DAY ? calendarTwist(p) : -1;   // (the last HIGH RISE day before the fix — Tue Dec 22's GOLD FLOORS)
+  for (let k = TWIST_REPEAT_DAY; k < day; k = dayAfter(k)) if (hrPlays(k)) prev = draw(dayNum(k), prev);
+  const out = TWIST_IDS[draw(dayNum(day), prev)];
+  memo = [day, out];
+  return out;
 }
 // (THE THIN META — S4A: the console's values live in meta.js, PURE + no imports — one source)
 import { DEFAULT_SETTINGS, cleanSettings, chatLocked } from './meta.js';
