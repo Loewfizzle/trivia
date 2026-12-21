@@ -2280,3 +2280,6 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - THE TWIST REPEAT (Ben, Dec 20): never the same twist on two HIGH RISE dailies in a row. HIGH RISE now plays every other day (alternating with
   BREACH from Mon Dec 21 — js/core/alt-pairs.js), so "not yesterday's twist" is wrong: the day's twist avoids the twist of the PREVIOUS HIGH RISE
   DAY. Only days not yet played change; Tue Dec 22 may keep its twist.
+
+## OVERCLOCK PASS 10 (OC10, Dec 21 — the owner, Dec 18 with the city chat; the decisions: docs/overclock.md "OC10 — THE OWNER's DECISIONS"; the pass log: docs/games/passes/oc10.md)
+- THE SERVER GRADES OVERCLOCK SOLO (all 18 skill challenges, per challenge — never per tap): a verified solo run is a COUNTED PLAY (`sv`); the server's clock bounds every time; no timing changes; room matches unchanged; old solo runs never re-scored or retro-counted.

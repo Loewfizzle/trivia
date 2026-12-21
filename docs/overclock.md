@@ -1164,3 +1164,25 @@ names item ids). THE REPORT LOCK: `oc/{match}` + `ocm/{match}` as PRISM's; the O
 The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md keeps ONE short line + a pointer here — back under its 36 KB target).
 
 - OVERCLOCK: its timings are the owner's (THE FIRST-TIME RULES CARD the one exception), NO SIDEWAYS SCROLL, right / wrong never ✓ / ✕, the pools are BUILT; ONE BOARD: BEST QUICK RUN (ROOM matches, 2+ verified players) → docs/overclock.md (moved Dec 3).
+
+## OC10 — THE OWNER's DECISIONS (Dec 18, 2026 — decided with the city chat; OC10's STEP 0; the pass: docs/games/passes/oc10.md)
+WHY: people play OVERCLOCK (Ben sees them in /admin) but nobody shows on THE BOARD — a player is listed from the 3rd COUNTED PLAY, and an OVERCLOCK
+solo run, graded on the player's own phone, was never one (core/proof.js#VERIFIED_SOLO). The fix is THE SERVER GRADES OVERCLOCK SOLO — never the
+shortcut of counting phone-graded runs (the repo is public: a phone-graded score is fakeable).
+- **THE SERVER GRADES OVERCLOCK SOLO** (QUICK + STANDARD). The result = what THE SERVER graded, never the phone's claim. A verified solo run is a
+  COUNTED PLAY; its rows carry the verified mark (`sv`) like the proof games; OVERCLOCK joins VERIFIED_SOLO (+ every list tests/proof-lists.test.mjs
+  checks). THE QUICK SOLO BOARD's existing bounds (`match-report.js#ocRunPlausible`) stay as a SECOND check.
+- **GRADED PER CHALLENGE, NOT PER TAP:** the phone plays every challenge instantly, exactly as today; when a challenge ENDS it sends that challenge's
+  picks (+ its own per-answer times); the server rebuilds the same challenge from the run's seed (`challenges.js#generate` — the code every phone
+  runs) and grades them. ~6–12 sends a run. (Per-tap judging was rejected: 50–100 trips a run, lag on every answer, and SIGNAL LOCK's reaction
+  time can't be judged by when a tap reaches the server.)
+- **ALL 18 SKILL CHALLENGES ARE GRADED in solo** — incl. the 7 grade.js used to trust: SIGNAL LOCK, MEMORY, UNSCRAMBLE, MISSING LINK, HIGHER OR
+  LOWER, COMPASS, REWIRE (DUMB LUCK never deals in solo).
+- **THE SERVER'S CLOCK BOUNDS EVERY TIME:** no answer faster than a human can make it (a reaction-time floor for SIGNAL LOCK, ~120 ms), no
+  challenge claiming more speed than the server's own stamps between its start and its picks allow. The speed bonus is scored from the bounded times.
+- **THE HONEST LIMIT** (said once): the challenges are still built on the phone, so a scripted bot could play perfectly — the server stops FAKED
+  SCORES, not perfect play. The same level as JAYWALK / HIGH RISE / FREEFALL / SIDEWAYS.
+- **NO TIMING CHANGES** (Ben's OVERCLOCK timings are his). Room matches UNCHANGED (their seal + host re-grade). Old solo runs stored before the
+  switch stay EXACTLY as they were — never re-scored, never retro-counted.
+- **SERVER UNREACHABLE / A LEAF MISSING:** the run plays on, pays NOTHING, the existing "couldn't reach the server" behaviour — never a fake count,
+  never a phone-graded fallback for the board.
