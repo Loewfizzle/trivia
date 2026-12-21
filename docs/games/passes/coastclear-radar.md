@@ -85,3 +85,11 @@ untouched (RE-PUBLISH: NO). No inbox entry was addressed to this pass; none arri
 - At 430 × 746 (Safari on the largest iPhone) the day glass is 43 pt tall so the squares keep 42.5 pt (its tap area = the whole well, ≥ 44).
 - The painted name plate says COAST CLEAR and so does a clear's result on the screen (the plate is painted — "the name once" can't hold).
 - The reviewer's small differences (round 3, above) — say if any should move toward the stills (e.g. thinner rims that let the night lip show).
+
+## THE CLOUD
+The ci-tagged push c205cd3e: `tests` 50728105557 GREEN (unit 5 / 5 shards + rules + /api + smoke) · deploy-watch 50728105747 SUCCESS · Vercel
+SUCCESS — LIVE at 04:27 UTC (11:27 pm NY Sun Dec 20, before Monday's 4 am line): `/js/games/coastclear/fit.js` 200, `/assets/coastclear/
+night.webp` 200 (137,366 bytes), `/js/ui/notice.js` carries "THE PASSWORD and COAST CLEAR both have a whole new look" (the pop-up shows from
+Mon Dec 21 4 am NY, id breach-live-1). No harbor run (a game pass). Servers: this pass's emulators + serve.mjs :5174 / :5195 / :5196 / :5197
+/ :5198 stopped by PID, the before-code worktree removed; the owner's :5190 left running (the preview links; `title-preview.html?notice=1`
+added for the pop-up's link).

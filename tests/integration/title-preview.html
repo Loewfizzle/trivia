@@ -66,6 +66,8 @@ if (act) {
   }
   if (act === 'sun') { const r = document.querySelector('.music-btn').getBoundingClientRect(); window.__district.dock.sunAt(r.left + r.width * 0.4, r.top + r.height * 0.55); }
 }
+// (COAST CLEAR — THE RADAR, Dec 21: &notice=1 opens THE CONSOLE NOTICE over the city — the owner's tappable look at Monday's pop-up)
+if (q.get('notice') === '1') setTimeout(() => import('/js/ui/notice.js').then(m => m.openNotice()), 2500);
 </script>
 </body>
 </html>
