@@ -2275,3 +2275,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   up, ~2.5 s a cycle — all lit lamps in sync. CAUGHT: all three breathe through the end screen. Ben: "a little built-in distraction — you
   deserve it if you get caught once."
 - The DAY/NIGHT tag never sits on a button or text.
+
+## HIGH RISE — THE TWIST REPEAT FIX (Dec 21 — the owner, Dec 20; must be live before Thu Dec 24, 4 am New York; the pass log: docs/games/passes/highrise-twist-repeat.md)
+- THE TWIST REPEAT (Ben, Dec 20): never the same twist on two HIGH RISE dailies in a row. HIGH RISE now plays every other day (alternating with
+  BREACH from Mon Dec 21 — js/core/alt-pairs.js), so "not yesterday's twist" is wrong: the day's twist avoids the twist of the PREVIOUS HIGH RISE
+  DAY. Only days not yet played change; Tue Dec 22 may keep its twist.
