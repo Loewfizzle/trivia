@@ -135,3 +135,12 @@ test('GLOW WORDS: a swipe the phone takes away (a call, the control centre) clea
   at.fire('pointercancel', e); assert.deepEqual(said, [1, 0]);
   B2.destroy();
 });
+
+// ---------------------------------------------------------------- a REFUSED start (the cold review)
+test('COAST CLEAR + THE PASSWORD: a START the server refuses (the day turned under the ticket · the card gone) says so and keeps saying it', async () => {
+  const no = () => Promise.reject(Object.assign(new Error('x'), { status: 404, code: 'no_daily' })), J = { start: no, dig: no, chord: no, moves: no, resume: no, guess: no, finish: no, canType: () => true };
+  for (const [V, cls, g] of [[CV, 'cc-note', { run: C.emptyView() }], [PV, 'pw-note', null]]) {
+    const el = new El('div'), v = V.createView(); v.mount(el, { judge: J, uid: 'u', game: g }); await pass(6000);
+    const n = el.querySelector(`.${cls}`); assert.ok(n.classList.contains('is-on'), cls); assert.match(n.textContent, /^COULDN’T OPEN · GO BACK$/); v.unmount();
+  }
+});

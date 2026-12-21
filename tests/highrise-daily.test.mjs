@@ -182,7 +182,6 @@ test('THE NEXT HOLD: the slab enters where its own entry was (no run time lost);
   assert.equal(nextHoldTick('n', []), BEAT, 'no tap yet: the first slab\'s entry');
   const r = createRun({ seed: 'n', mode: 'daily' }); stepTo(r, r.s0); const t = r.s0 + Math.floor(r.S / 2); tap(r, t);
   assert.equal(nextHoldTick('n', [t]), t + BEAT);
-  assert.equal(nextHoldTick('n', [r.s0 + 2 * r.S + 5]) == null || true, true);
   const miss = createRun({ seed: 'n', mode: 'daily' }); stepTo(miss, miss.s0); const tm = miss.s0; tap(miss, tm);   // (tick 0 of a sweep: fully off — a miss)
   assert.ok(isOver(miss)); assert.equal(nextHoldTick('n', [tm]), null);
   const rec = { l: { 0: { go: 1, z: 2, t: 0 } } };

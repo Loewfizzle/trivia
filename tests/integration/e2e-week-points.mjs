@@ -10,16 +10,19 @@
 import { mkdirSync } from 'node:fs';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', OUT = String(process.argv[3] || './shots-week-points').replace(/\/?$/, '/'), SHOTS = process.env.SHOTS !== '0';
 if (SHOTS) mkdirSync(OUT, { recursive: true });
 const fails = [];
 let checks = 0;
 const ok = (c, what) => { checks++; console.log(c ? 'OK  ' : 'FAIL', what); if (!c) fails.push(what); };
+planned('e2e-week-points', 427, () => checks);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const WEEK = 'state=swept&drop=1&dropst=done&jw=done&hr=done&ff=done&tab=scores&scope=week';
 const browser = await puppeteer.launch({ executablePath: process.argv[2], headless: true });
 const open = async (q, { w = 390, h = 844, dsf = 2, file = 'daily-preview.html', ready = `document.body.dataset.ready === '1'` } = {}) => {
-  const p = await browser.newPage();
+  const p = await noticeSeen(await browser.newPage());
   p.on('pageerror', e => fails.push(`page error: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_|net::/.test(m.text())) fails.push(`console: ${m.text().slice(0, 160)}`); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dsf, isMobile: true, hasTouch: true });

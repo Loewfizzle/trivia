@@ -22,6 +22,8 @@ import { judgeRun } from '../../js/games/highrise/replay.js';
 import { hrFloors, hrPerfects, hrScore } from '../../js/games/highrise/held.js';
 import { TWISTS } from '../../js/games/highrise/rules.js';
 import { TWIST_WORDS } from '../../js/games/highrise/logic.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 // FUN PASS A — A TWISTED DAY: `HR_TWIST=gold|wide|night` on BOTH this script and its server (api/_lib/highrise-daily.js#dayRs — the emulators' switch)
 const TW = TWISTS[process.env.HR_TWIST] ? process.env.HR_TWIST : '';
 
@@ -32,7 +34,9 @@ const SHOTS = (i => (i < 0 ? join(process.cwd(), 'shots-highrise-daily') : argv[
 mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0;
-const ok = (c, what) => { if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+let made = 0;
+const ok = (c, what) => { made++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-highrise-daily', 40, () => made);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const day = streakDay(Date.now());
 const WEEK_AGO = Date.now() - 30 * 86_400_000;
 
@@ -40,7 +44,7 @@ const browser = await puppeteer.launch({ executablePath: exe, headless: true, ar
 const errors = [];
 try {
   const ctx = await browser.createBrowserContext();
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -161,7 +165,7 @@ try {
   // TAP TO START · A drops at the press's own tick · START / B / the D-pad do NOTHING — a hold is never spent by a button · ‹ BACK = a hold ·
   // A on the held run's welcome = RESUME (leg 1, 2 holds left) · the end card: B = BACK TO THE DAILIES (ONE SHOT: A has nothing to press)
   {
-    const ctx2 = await browser.createBrowserContext(), q = await ctx2.newPage();
+    const ctx2 = await browser.createBrowserContext(), q = await noticeSeen(await ctx2.newPage());
     q.on('pageerror', e => errors.push(`pageerror (pad): ${e.message}`));
     await q.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const slot2 = `hq${Date.now() % 100000}`;

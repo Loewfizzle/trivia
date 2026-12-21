@@ -213,7 +213,7 @@ on Vercel): both halves of the pair every day, so COAST CLEAR's + GLOW WORDS' br
 ## THE OWNER'S TEST PAGE
 `tests/integration/glow-daily.html` (the plain owner-facing page — DAILY B builds the real screen): 16 big tiles, swipe to spell, instant green /
 red from the fingerprints, the 80 s clock after an OK, FINISH → the server's verdict per word + the score + the points. `?emu` = the real path
-(`DAILY_TEST=1 DAILY_TEST_OFF=glow node scripts/serve.mjs <port> --emu`); without it = THE LOCAL JUDGE (the same pure server code in the page, a
+(`DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=glow node scripts/serve.mjs <port> --emu`); without it = THE LOCAL JUDGE (the same pure server code in the page, a
 fixed test grid) — the owner's phone link on the plain 5190 server: http://192.168.1.187:5190/tests/integration/glow-daily.html
 
 ## THE PAD MACHINE (the owner, Dec 21 2026 — docs/games/plan.md "GLOW WORDS — THE PAD MACHINE"; the pass: docs/games/passes/glow-pad-machine.md)

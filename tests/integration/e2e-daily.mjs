@@ -29,8 +29,11 @@ import { streakDay } from '../../js/core/streak.js';
 import { SWEEP_XP, DAILY_XP } from '../../js/core/daily.js';
 import { ccTouchChecks } from './kit/cc-touch.mjs';
 import { fitChecks } from './kit/daily-fit.mjs';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const H = await createHarness({ name: 'daily', slot: 'dy', sizes: [[390, 844], [402, 874], [430, 932]] });
+planned('e2e-daily', 176, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, BASE, browser } = H;
 const day = streakDay(Date.now());
 const WEEK_AGO = Date.now() - 7 * 864e5;
@@ -51,7 +54,7 @@ const ev = (p, js) => p.evaluate(js);
 const waitFor = (p, js, what, timeout = 20000) => p.waitForFunction(js, { timeout, polling: 100 }).catch(e => { throw new Error(`${what}: ${e.message}`); });
 async function openApp(slot, name) {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource/i.test(m.text())) H.errors.push(`${name}: ${m.text()}`); });
   await page.setViewport(H.VIEW);
@@ -81,7 +84,7 @@ await H.run(async () => {
   // (nothing of the day's own data is wiped — the stored pair + board stay the server's; every phone here is a fresh profile; BOBBY's old try goes)
 
   // ================================================================ 1. THE DOCK BUTTON's states (the title preview — the switch off / on)
-  { const ctx = await browser.createBrowserContext(), p = await ctx.newPage(); await p.setViewport(H.VIEW);
+  { const ctx = await browser.createBrowserContext(), p = await noticeSeen(await ctx.newPage()); await p.setViewport(H.VIEW);
     // (CITY A: waits for the state the URL asks for — a fixed 400 ms read the dock before its DAILY tab settled, a different check each run)
     const at = async q => {
       await p.goto(`${BASE}/tests/integration/title-preview.html?${q}`); await waitFor(p, '!!document.querySelector(".nd-flank .nd-tab-daily") && !!window.__district', 'the title preview', 40000);
@@ -649,7 +652,7 @@ await H.run(async () => {
     await W.ctx.close();
     // THE TITLE PREVIEW held sideways (the owner's check link — the preview page has no TURN card): the door at the far left → JOIN
     {
-      const ctx = await browser.createBrowserContext(), pv = await ctx.newPage();
+      const ctx = await browser.createBrowserContext(), pv = await noticeSeen(await ctx.newPage());
       await pv.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       await pv.goto(guardUrl(`${BASE}/tests/integration/title-preview.html`, 'e2e-daily'));
       await waitFor(pv, `!!window.__district && !!document.querySelector('.title-screen.nd') && (() => { for (let y = 30; y < innerHeight; y += 8) for (let x = 6; x < 140; x += 8) { const h = window.__district.hit(x, y); if (h && h.kind === 'door') return true; } return false; })()`, 'the title preview sideways', 40000);

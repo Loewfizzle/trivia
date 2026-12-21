@@ -21,7 +21,7 @@ import { fitOf, tagOf, PLATE_L, PLATE_TOP, TAG_W } from './fit.js';
 import { PICS, PLATE, PX_PT } from './art.js';
 import { pwSfx, pwSfxBytes, pwSfxStop } from './sfx.js';
 import { createMoments, MO } from './moments.js';
-import { createRun, applyGuess, canGuess, keyStates, scoreOf, doorOf, headline, failLine, fmtTime, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
+import { createRun, applyGuess, canGuess, keyStates, doorOf, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { pwEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
 
@@ -47,7 +47,7 @@ export function createView() {
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
-  const onKeyDown = e => { if (!kb || busy || ending || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
+  const onKeyDown = e => { if (!kb || busy || ending || !synced || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
   const onTap = () => { if (skipReveal) skipReveal(); };
 
   // THE LOOK REDO (the owner, Dec 19 — docs/password.md "THE LOOK REDO"): the screen = the owner's approved still. The painted scene (scene.js)
@@ -430,7 +430,9 @@ export function createView() {
       busy = false;
       if (gone) return false;
       if (retryable(e)) { note('RECONNECTING', true); if (kb) kb.lock(true); busy = true; await wait(1500); busy = false; return gone ? false : resync(); }
-      note('NO SIGNAL · TRY AGAIN', true); kb.lock(!synced || !!canGuess(run)); return false;
+      // (THE BUG HUNT, Dec 21: a REFUSED first start — the keys stay locked, so the line stays too)
+      note(synced ? 'NO SIGNAL · TRY AGAIN' : 'COULDN’T OPEN · GO BACK', true); if (!synced) clearTimeout(noteT);
+      kb.lock(!synced || !!canGuess(run)); return false;
     }
     busy = false;
     if (gone) return false;

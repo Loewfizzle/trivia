@@ -15,7 +15,7 @@
 //   (the preview's fake; default THE API JUDGE — judge.js) · window.__coastclear = the test hook (the preview + the E2E)
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { PING_MS, SURF_MS, DIAG_N, diagLine, digOnOf, downAct } from './logic.js';
-import { foldAnswer, emptyView, clockMs, fmtClock, buoysLeft, chordTargets, nbOf, headline, endLineNb, finalMs, endMap, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
+import { foldAnswer, emptyView, clockMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
 import { retryable, recordFinish, tickTurn, endActions, endShare, NOT_RECORDED } from '../../daily/end.js';
 import { runDayKey } from '../../daily/clock.js';
 import { createApiJudge } from './judge.js';
@@ -632,6 +632,7 @@ export function createView() {
     try { r = await judge.start(); } catch (e) {
       if (gone) return false;
       if (retryable(e)) { els.note.textContent = 'RECONNECTING'; els.note.classList.add('is-on'); await wait(1500); return resync(); }
+      if (!ready) { els.note.textContent = 'COULDN’T OPEN · GO BACK'; els.note.classList.add('is-on'); }   // (THE BUG HUNT, Dec 21: a REFUSED start — the day turned under the ticket, the card gone — was a dead board with no word)
       return false;
     }
     if (gone) return false;

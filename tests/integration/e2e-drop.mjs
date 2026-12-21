@@ -21,8 +21,11 @@ import { dailyAction } from '../../api/daily.js';
 import { streakDay } from '../../js/core/streak.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
 import { createDropRun, input, stepTo } from '../../js/games/prism/drop.js';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 
 const H = await createHarness({ name: 'drop', slot: 'dr', sizes: [[390, 650], [402, 690], [430, 746]] });
+planned('e2e-drop', 59, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, BASE, browser } = H;
 const day = streakDay(Date.now());
 const WEEK_AGO = Date.now() - 7 * 864e5;
@@ -33,7 +36,7 @@ const setHidden = (p, on) => p.evaluate(hid => { for (const [k, v] of [['visibil
 
 async function openApp(slot, name) {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource/i.test(m.text())) H.errors.push(`${name}: ${m.text()}`); });
   await page.setViewport({ width: 390, height: 650, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

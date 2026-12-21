@@ -88,7 +88,6 @@ export function renderShare({ inputs, look = 'night' } = {}) {
   shareFoot(c, { note: dateOf(I.day), dim: L.dim, color: day ? '#2f86ff' : inkOf('glow', 'night'), W, look });
   return cv;
 }
-export const prepGw = ({ inputs, look = 'night' } = {}) => prepShare(async () => ({ cv: renderShare({ inputs, look }), name: 'glow-words-daily.png', line: shareLine(inputs) }));
 /** THE END CARD's SHARE (daily-run.js): the SERVER's share inputs for today's GLOW WORDS (`today { share }` — never the phone's own numbers), the
  *  card drawn when the end card shows; the LINK made at the first tap (/api daily shareCard — the server takes it only with its own judged finish) */
 export function prepDaily({ day, look = 'night' } = {}) {

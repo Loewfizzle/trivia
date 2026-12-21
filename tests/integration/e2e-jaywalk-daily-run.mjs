@@ -7,7 +7,7 @@
 // while tries remained → YOUR BEST raised from the daily (pstats b['jaywalk-solo']) → SHARE TODAY's `today { share }` inputs for JAYWALK
 // (spoiler-free + J3's best-time line) → J3 THE TIME BOARDS: `every` + `today` carry the day's split board = the record's server splits
 // (best per split, a tab per 50 reached) → the SCORES tab row on the real screen → the share card on the preview page with 4 sections.
-//   DAILY_TEST=1 node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-jaywalk-daily-run.mjs "<browser>" [./shots-dir]   (LOOK=night | day: THE GAME LOOK)
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-jaywalk-daily-run.mjs "<browser>" [./shots-dir]   (LOOK=night | day: THE GAME LOOK)
 //   J3_SHOTS=1 (+ a shots dir): J3's review shots — a second player plays all 3 tries to their END CARDS (try 1: TRY AGAIN · 2 TRIES LEFT ·
 //   COME BACK LATER; try 3: ADMITTED) + the ticket between tries, at 390 × 844 + 375 × 667 → daily-endcard-try1 / -try3 / daily-ticket-between
 // The two schedules are removed at the end (the server's 30 s cache: run e2e-daily BEFORE this, never right after).
@@ -22,9 +22,12 @@ import { dailyTestMode, DAILY_MODE_FIX } from './kit/daily-mode.mjs';
 import { ref, val } from '../../api/_lib/fb.js';
 import { streakDay } from '../../js/core/streak.js';
 import { jwLanes } from '../../js/core/daily-best.js';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 await ref('testJwAntiCheat').set(false);   // (THE JAYWALK ANTI-CHEAT PASS: this suite's bots are COURSE-READING SCRIPTS — THE HOLD + THE COPYCAT off on the emulators for it (the two-way flip; never production); the checks themselves: server.test.mjs + tests/jaywalk-anticheat.test.mjs)
 
 const H = await createHarness({ name: 'jaywalk-daily-run', slot: 'jr', sizes: [[375, 667], [390, 844], [430, 932]] });
+planned('e2e-jaywalk-daily-run', 90, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { ok, log, sleep, browser, BASE } = H;
 const day = streakDay(Date.now());
 const WEEK_AGO = Date.now() - 8 * 864e5;
@@ -34,7 +37,7 @@ const api = (p, body) => p.evaluate(b => import('/js/profile/api.js').then(m => 
 
 async function openApp(slot, name) {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|WebGL|GPU stall/i.test(m.text())) H.errors.push(`${name}: ${m.text()}`); });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -275,7 +278,7 @@ async function day1() {
     await screen(A.page); } }
   ok(J && J.t[J.b] === best && jwLanes(sh.mine.jaywalk) === best, 'its best bar = the day\'s result');
   for (const lk of ['night', 'day']) {
-    const pv = await H.browser.newPage();
+    const pv = await noticeSeen(await H.browser.newPage());
     await pv.setViewport({ width: 1080, height: 1350, deviceScaleFactor: 1 });
     await pv.goto(guardUrl(`${BASE}/tests/integration/daily-preview.html?view=share&state=swept&drop=1&dropst=done&jw=done&look=${lk}`, 'e2e-jaywalk-daily-run'));
     await waitFor(pv, `document.body.dataset.ready === '1' && !!window.__share`, `the share card (${lk})`, 30000);

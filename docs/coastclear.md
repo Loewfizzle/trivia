@@ -365,7 +365,7 @@ tx 1–2 · total 3–7 ms — tx attempts 1. **From Michigan on a warm function
   refuses it. DFIX1: THE 4 AM TURN (start 3:58, a pause at 3:59 → resume at 4:00:20, digs after 4:00 on the OLD board, the finish on the start's day + its
   streak day + LIGHTHOUSE; a refresh across the turn resumes the paused run), THE PAUSE CAPS (the 4th pause refused with the clock running; an open pause
   past 20 minutes closed at the cap; a dig 45 minutes into a pause counts 25 of them), the clean 400s (a stray guess, a bad day).
-- The E2E (the emulators + `DAILY_TEST=1 node scripts/serve.mjs <port> --emu` — restart the server after changing logic.js: it keeps the modules it
+- The E2E (the emulators + `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu` — restart the server after changing logic.js: it keeps the modules it
   loaded): `E2E_BASE=http://localhost:<port> node e2e-coastclear.mjs "<browser>" ./shots-coastclear` (≈ 35 s, 36 checks — CC2: the sweep, look flips
   mid-dig / mid-flood / mid-sweep / on the end, the win screen + the harbor + the share inputs / image, resume onto the end, CAUGHT, the sounds start
   + the first-tap catch, 60 fps on the preview).

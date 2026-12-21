@@ -61,8 +61,10 @@ export async function settleDay({ game, day, now = Date.now(), force = false }) 
     const mine = tx.committed && tx.snapshot.val() && tx.snapshot.val().tok === tok && tx.snapshot.val().st === 'busy';
     if (!mine) { out.done = !!(tx.snapshot.val() && (tx.snapshot.val().st === 'done' || tx.snapshot.val().rq)); return out; }
     const had = (was && was.w && typeof was.w === 'object') ? was.w : {};
-    const [rows, nc] = await Promise.all([ensureTop(cart, base, { day, now }), noCountSet(now)]);
-    const counted = dropFlagged(rows, nc);
+    const [rows, nc, out0] = await Promise.all([ensureTop(cart, base, { day, now }), noCountSet(now), val(`${base}/x`)]);
+    // (THE BUG HUNT, Dec 21: a non-counting run never takes a place — the top can hold one: built from the day's scores in the instant between that
+    //  run's score and its x mark)
+    const counted = dropFlagged(rows, nc).filter(r => !(out0 && out0[r.k] != null));
     const places = placesOf(counted, day);
     const w = Object.fromEntries(Object.entries(places).map(([pid, x]) => [pid, x.n]));
     // (every player who has a place now or had one: SET — a place that moved, a place taken away; one stats transaction each)

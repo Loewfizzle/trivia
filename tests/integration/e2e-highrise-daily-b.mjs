@@ -30,6 +30,8 @@ import { dailyAction } from '../../api/daily.js';
 import { stepTo, tap } from '../../js/games/highrise/engine.js';
 import { packFrom } from '../../js/games/highrise/proof.js';
 import { dayTwist, twistName } from '../../js/games/highrise/logic.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -39,6 +41,7 @@ mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-highrise-daily-b', 25, () => n);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const day = streakDay(Date.now()), yday = dayOf(dayNum(day) - 1);
 // TESTS ARE NEVER DATE-BOUND (THE TWIST REPEAT FIX, Dec 21): from TWIST_DAY (Mon Dec 21) EVERY HIGH RISE daily day plays a twist — the ticket says
 // "<TWIST> · ONE SHOT" before the run (today-logic.js#twistLine), "FLOOR n · <TWIST>" held, the end card "HIGH RISE · <TWIST>"; a day before it: ONE SHOT
@@ -64,7 +67,7 @@ const browser = await puppeteer.launch({ executablePath: exe, headless: true, ar
 const errors = [];
 try {
   const ctx = await browser.createBrowserContext();
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|WebGL|GPU stall/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -215,7 +218,7 @@ try {
   // played in-process two minutes ago, RESUMED on a real phone (a held run) and ended by the fuse → the end card, the ticket + SHARE say YOUR SCORE IS BEING CHECKED
   {
     await ref('testHrAntiCheat').set(null);   // (the code's own ON)
-    const c2 = await browser.createBrowserContext(), q = await c2.newPage(), slot2 = `hx${Date.now() % 100000}`;
+    const c2 = await browser.createBrowserContext(), q = await noticeSeen(await c2.newPage()), slot2 = `hx${Date.now() % 100000}`;
     q.on('pageerror', e => errors.push(`pageerror (3c): ${e.message}`));
     await q.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await q.goto(guardUrl(`${BASE}/?emu&slot=${slot2}`, 'e2e-highrise-daily-b'));

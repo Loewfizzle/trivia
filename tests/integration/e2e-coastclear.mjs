@@ -1,4 +1,5 @@
-// COAST CLEAR — the daily end to end (CC1 — docs/coastclear.md; the emulators + `DAILY_TEST=1 node scripts/serve.mjs <port> --emu`):
+// COAST CLEAR — the daily end to end (CC1 — docs/coastclear.md; the emulators + `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs
+// <port> --emu` — the pair OFF: on a GLOW WORDS day COAST CLEAR is shut without it; tests/e2e-days.test.mjs):
 //   E2E_BASE=http://localhost:<port> node e2e-coastclear.mjs "<browser>" ./shots-coastclear      (env SHOTS=0; FAST=1 = the same path)
 // The REAL view (coastclear-daily.html) with THE API JUDGE against the REAL /api/daily: start (the opening, no pills, no glyphs) → a dig (the
 // number from the server) → a flood (the whole calm area in one answer) → buoys (the BUOY switch — DAILY A) + a CHORD → a SPOT (+30 s, the lamp lit, play goes
@@ -23,8 +24,11 @@ import { buildBoard, unpackBoard } from '../../api/_lib/cc-board.js';
 import { dailySecret } from '../../api/_lib/daily-secret.js';
 import { countsOf, nbOf, runView, replay, safeCount } from '../../js/games/coastclear/logic.js';
 import { streakDay } from '../../js/core/streak.js';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 
 const H = await createHarness({ name: 'coastclear', slot: 'cc', sizes: [[390, 844], [402, 874], [430, 932]] });
+planned('e2e-coastclear', 44, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
 const board = buildBoard(day, await dailySecret(day)).board;   // (DM1 ADD-ON: THE DAILY SECRET — never the pepper)
@@ -36,7 +40,7 @@ const rttA = [];      // ALICE's round trips, gathered before each reload / tear
 const grab = async page => { rttA.push(...(await page.evaluate(() => window.__coastclear ? window.__coastclear.rtts() : []))); };
 const openPhone = async (slot, name, { latency = 0 } = {}) => {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource/i.test(m.text())) H.errors.push(`${name}: ${m.text()}`); });
   page.on('response', async r => { if (r.url().endsWith('/api/daily') && r.request().method() === 'POST') { try { answers.push({ name, body: await r.json(), req: JSON.parse(r.request().postData() || '{}') }); } catch { /* fine */ } } });
@@ -379,7 +383,7 @@ await H.run(async () => {
   //      the line breaks only at a " · " (never "+15" | "s"), and the letter-spacing tightens a touch before any wrap
   { const bad = [], seen = new Set();
     for (const [w, hh] of [[390, 844], [402, 874], [430, 932]]) for (const look of ['night', 'day']) {
-      const pg = await browser.newPage();
+      const pg = await noticeSeen(await browser.newPage());
       await pg.setViewport({ width: w, height: hh, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       await pg.goto(guardUrl(`${BASE}/tests/integration/coastclear-preview.html?end=clear&still=1&look=${look}&toggle=0`, 'e2e-coastclear'));
       await pg.waitForFunction(() => !!document.querySelector('.cc-end-line') && !!(window.__coastclear && window.__coastclear.endLineFor), { timeout: 30000 });
@@ -402,7 +406,7 @@ await H.run(async () => {
   const perf = [];
   for (const [label, qs, ms] of [['the sweep', 'sweep=1', 1400], ['the catch', 'end=caught', 1700], ['the lighthouse', 'end=clear', 3200]]) {
     for (const cpu of [1, 4]) {
-      const pg = await browser.newPage();
+      const pg = await noticeSeen(await browser.newPage());
       await pg.setViewport(H.VIEW);
       if (cpu > 1) { const cdp = await pg.createCDPSession(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu }); }
       await pg.goto(guardUrl(`${BASE}/tests/integration/coastclear-preview.html?${qs}&fdelay=50&toggle=0`, 'e2e-coastclear'));
@@ -418,7 +422,7 @@ await H.run(async () => {
   // ---- CC2 — THE FIRST-TAP CATCH (iOS: a tap's pointerup comes BEFORE the touchend that unlocks the audio): a buoy's sound asked for with NO
   // gesture yet, then a real tap 120 ms later unlocks it → the held sound still plays; asked for with no tap at all → it never plays
   {
-    const pg = await browser.newPage();
+    const pg = await noticeSeen(await browser.newPage());
     await pg.setViewport(H.VIEW);
     await pg.goto(guardUrl(`${BASE}/tests/integration/coastclear-preview.html?state=opening&toggle=0`, 'e2e-coastclear'));
     await pg.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 30000 });
@@ -433,7 +437,7 @@ await H.run(async () => {
     const got2 = await played(pg);
     ok(got.includes('buoy') && got2.filter(n => n === 'unbuoy' || n === 'buoy').length >= 2, `THE FIRST-TAP CATCH: a sound asked for before the unlock plays once the tap unlocks the audio (${got2.join(' · ')})`);
     await pg.close();
-    const pg2 = await browser.newPage();
+    const pg2 = await noticeSeen(await browser.newPage());
     await pg2.goto(guardUrl(`${BASE}/tests/integration/coastclear-preview.html?state=opening&toggle=0`, 'e2e-coastclear'));
     await pg2.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 30000 });
     await pg2.evaluate(() => { const v = window.__coastclear.view(), open = new Set(v.open.map(c => c[0])); window.__coastclear.long([...Array(108).keys()].find(i => !open.has(i))); });

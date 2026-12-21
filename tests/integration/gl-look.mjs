@@ -10,6 +10,7 @@ import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { planned } from './kit/planned.mjs';
 
 const argv = process.argv.slice(2), BROWSER = argv[0];
 const arg = n => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
@@ -20,6 +21,7 @@ const STILLS_DIR = arg('--stills') || 'C:/Users/benja/Downloads/grok/glowwords/s
 if (OUT) mkdirSync(OUT, { recursive: true });
 let fails = 0, checks = 0;
 const ok = (c, name) => { checks++; if (!c) { fails++; console.log('FAIL', name); } else console.log('ok  ', name); };
+planned('gl-look', 92, () => checks, { part: !!ONLY || !OUT });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'], protocolTimeout: 600000 });
 

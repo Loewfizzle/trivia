@@ -43,5 +43,3 @@ export const pwSfxBytes = () => S.bytes();
 /** the screen is left: silence */
 export const pwSfxStop = () => S.stop();
 export const pwSfxPlayed = () => S.played();
-/** a take's clicks (s — the transients the picture moves on: sfx-set.js) */
-export const clicksOf = file => (SET[file] ? SET[file].clicks : []);

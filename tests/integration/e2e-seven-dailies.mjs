@@ -16,6 +16,8 @@ import { streakDay } from '../../js/core/streak.js';
 import { hrScore } from '../../js/games/highrise/held.js';
 import { ffScore } from '../../js/games/freefall/legs.js';
 import { glowScore } from '../../js/games/glow/rules.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const argv = process.argv.slice(2), exe = argv[0];
 const BASE = (i => (i < 0 ? 'http://localhost:5173' : argv[i + 1]))(argv.indexOf('--base'));
@@ -23,6 +25,7 @@ const SHOTS = (i => (i < 0 ? join(process.cwd(), 'shots-seven-dailies') : argv[i
 mkdirSync(SHOTS, { recursive: true });
 let bad = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-seven-dailies', 10, () => n);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const SET = ['password', 'coastclear', 'glow', 'drop', 'jaywalk', 'highrise', 'freefall'];
 const SCORE = { password: 9, coastclear: 138, glow: glowScore(31, 24, 53), drop: 1589017, jaywalk: 143 * 1e5 + 95000, highrise: hrScore(42, 12, 6000), freefall: ffScore(36, 4000) };
 const day = streakDay(Date.now());
@@ -31,7 +34,7 @@ const done = async (pid, g) => { await ref(`dly/${g}/${day}/s/${pid}`).set(Date.
 const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 try {
-  const p = await (await browser.createBrowserContext()).newPage();
+  const p = await noticeSeen(await (await browser.createBrowserContext()).newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|WebGL|GPU stall/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

@@ -1429,3 +1429,13 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 **The dailies** (→ docs/progression.md, docs/password.md, docs/coastclear.md; the full rule lines: docs/progression.md "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)")
 - A daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess (answers + THE DAILY SECRET only in the database); THIS WEEK + THE CHAMPION · THE GAUNTLET (= `sweep` in code) · THE BIG FIVE → docs/progression.md (moved Dec 9).
+
+## THE DAILIES — BUG HUNT (Dec 21 2026 — docs/games/passes/dailies-bug-hunt.md) — the rules it left
+- **A RUN THAT ENDED IS ALWAYS SCORED, ONCE** (`api/daily.js#settleRun`): a run the server holds as ended (THE PASSWORD, COAST CLEAR) or closed (a
+  three-tries daily, GLOW WORDS) whose FINISH never arrived or died half-way is scored at the player's next `today` or at the day's close — days
+  from `RESCORE_DAY` only; an older day is never touched, a run not ended is never ended for the player.
+- **THE ORDER AT 4 AM** is one chain for `start`, `today` AND `week`: closeDays → sweepRuns → settleDays → crownWeek; the crown waits for a settle or a
+  sweep still running, on this instance or another. A FINISH that crosses 4 am while it is being written settles its day again.
+- **YESTERDAY'S RUN FINISHED SECOND** (`js/core/streak.js#streakPlay`): the same nights in either order = the same streak (the freeze given back, the
+  break undone); a break whose WIN IT BACK was already used that month stays.
+- START + FINISH read who the phone is afresh (BRING YOUR CARD a moment before); a result that does not count never takes a place.

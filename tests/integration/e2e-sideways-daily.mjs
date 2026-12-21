@@ -21,6 +21,8 @@ import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
 import { streakDay } from '../../js/core/streak.js';
 import { swScore } from '../../js/games/sideways/daily.js';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -30,14 +32,16 @@ const LOOK = (i => (i < 0 ? 'night' : argv[i + 1] === 'day' ? 'day' : 'night'))(
 mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0;
-const ok = (c, what) => { if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+let made = 0;
+const ok = (c, what) => { made++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-sideways-daily', 32, () => made);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const day = streakDay(Date.now());
 const RUN = 'window.__swDailyRun', ST = 'window.__swDailyStage';
 
 const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 try {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|REFUSED/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

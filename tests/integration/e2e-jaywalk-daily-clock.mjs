@@ -23,9 +23,12 @@ import { refusalWatch, clockOf, nodeReport, RULES } from './kit/chunk-clock.mjs'
 import { ref, val } from '../../api/_lib/fb.js';
 import { streakDay } from '../../js/core/streak.js';
 import { logFromChunks } from '../../js/games/jaywalk/replay.js';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 await ref('testJwAntiCheat').set(false);   // (the bot is a course-reading script — THE HOLD + THE COPYCAT off on the emulators, as e2e-jaywalk-daily-run)
 
 const H = await createHarness({ name: 'jaywalk-daily-clock', slot: 'jc', sizes: [[390, 844]] });
+planned('e2e-jaywalk-daily-clock', 28, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { ok, log, sleep, browser, BASE } = H;
 const day = streakDay(Date.now());
 const ALLOW = clockOf(RULES.dly.jaywalk.$day.w.$uid.$try.c.$i['.write']);
@@ -38,7 +41,7 @@ const tapSel = async (p, sel) => { const b = await p.$(sel); if (!b) throw new E
 
 async function openApp(slot, name) {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await page.goto(guardUrl(`${BASE}/?emu&slot=${slot}`, 'e2e-jaywalk-daily-clock'));

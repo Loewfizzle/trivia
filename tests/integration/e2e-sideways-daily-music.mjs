@@ -14,19 +14,23 @@ import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { ref, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
 const BASE = (i => (i < 0 ? 'http://localhost:5173' : argv[i + 1]))(argv.indexOf('--base'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0;
-const ok = (c, what) => { if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+let made = 0;
+const ok = (c, what) => { made++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-sideways-daily-music', 21, () => made);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const RUN = 'window.__swDailyRun', ST = 'window.__swDailyStage';
 
 const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 try {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|REFUSED/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

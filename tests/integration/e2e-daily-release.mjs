@@ -4,11 +4,12 @@
 //   2. FREEFALL (3 tries): all three held → BEING CHECKED → one released → its place (that try's floors) → a better one released → raised
 //   3. JAYWALK's finished ticket: ADMITTED · its lanes · the place (or NEW DAILY BEST in gold) and its tap = the day's end screen (never "Your run is resting")
 //   4. ONE WORDING — COUNTS FROM TOMORROW (never YOUR SCORE COUNTS …): the ticket + the three end cards, both looks, 375 / 390 / 430: one line, inside the card
-//   DAILY_TEST=1 node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-daily-release.mjs "<browser>" [--base …] [--shots <dir>]
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-daily-release.mjs "<browser>" [--base …] [--shots <dir>]
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 process.env.DAILY_TEST = '1';
+process.env.DAILY_TEST_PAIR = 'off';   // (HIGH RISE every day — on a BREACH day it is shut: red Mon / Wed / Fri / Sun; its server the same)
 process.env.DAILY_TEST_OFF = 'jaywalk';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +29,8 @@ import { hrScore } from '../../js/games/highrise/held.js';
 import { ffScore } from '../../js/games/freefall/legs.js';
 import { jwScore } from '../../js/core/daily-best.js';
 import { CV_LATEST, CV_REV } from '../../js/games/jaywalk/versions.js';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 
 const argv = process.argv.slice(2), exe = argv[0];
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
@@ -36,16 +39,18 @@ mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-daily-release', 35, () => n);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const now0 = Date.now(), day = streakDay(now0), yday = dayOf(dayNum(day) - 1), WEEK_AGO = now0 - 30 * 864e5;
 const START = now0 - 200_000;   // (the runs: played in-process a few minutes ago)
 await ref('progress/dlive/jaywalk').set({ from: yday, at: now0, by: 'e2e-daily-release' });
+for (const g of ['highrise', 'freefall', 'jaywalk']) await ref(`dly/${g}/${day}`).remove();   // (THE BUG HUNT, Dec 21: it counts the day's PLAYERS — whoever an earlier suite left on these emulators made it 2ND OF 6)
 clearSwitchCache(); await openDailies(now0);
 const D = (uid, body, t) => dailyAction(uid, body, t);
 
 const errors = [];
 const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const phone = async name => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), slot = `rl${Date.now() % 100000}`;
+  const ctx = await browser.createBrowserContext(), p = await noticeSeen(await ctx.newPage()), slot = `rl${Date.now() % 100000}`;
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|WebGL|GPU stall/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -159,7 +164,7 @@ try {
   await R.close();
 
   // ================================================================ 4. ONE WORDING — the tickets + the three end cards (the preview: the REAL screens, scripted)
-  const q = await browser.newPage();
+  const q = await noticeSeen(await browser.newPage());
   q.on('pageerror', e => errors.push(`pageerror (preview): ${e.message}`));
   const pv = async (query, w = 390, h = 844) => { await q.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await q.goto(guardUrl(`${BASE}/tests/integration/daily-preview.html?${query}`, 'e2e-daily-release')); await q.waitForFunction(`document.body.dataset.ready === '1'`, { timeout: 90000, polling: 100 }); await sleep(500); };
   for (const look of ['night', 'day']) {

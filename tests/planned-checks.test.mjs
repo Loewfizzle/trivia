@@ -1,0 +1,25 @@
+// THE PLANNED COUNT (THE DAILIES — BUG HUNT, Dec 21): tests/integration/kit/planned.mjs turns every early end into a red, and every dailies E2E uses it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+const kit = new URL('./integration/kit/planned.mjs', import.meta.url).href;
+const run = body => { const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import { planned } from ${JSON.stringify(kit)}; let n = 0; ${body}`], { encoding: 'utf8', timeout: 20000 }); return { code: r.status, out: r.stdout }; };
+
+test('a suite that ends early is red, whichever way it ends: exit(0), nothing left to do, an await that never comes; a whole run is green', () => {
+  for (const body of ['planned("x", 3, () => n); n = 2; process.exit(0);', 'planned("x", 3, () => n); n = 2;', 'planned("x", 3, () => n); n = 2; await new Promise(() => {});']) {
+    const r = run(body); assert.notEqual(r.code, 0, body); assert.match(r.out, /ended after 2 of its 3 planned checks/, body);
+  }
+  assert.equal(run('planned("x", 3, () => n); n = 3; process.exit(0);').code, 0);
+  assert.equal(run('planned("x", 3, () => n); n = 4;').code, 0);
+  assert.equal(run('planned("x", 3, () => n); n = 3; process.exit(2);').code, 2, 'a red stays the red it was');
+  assert.equal(run('planned("x", 3, () => n, { part: true }); n = 1;').code, 0);
+  assert.notEqual(run('planned("x", 3, () => n, { part: true });').code, 0, 'a part that checked nothing');
+});
+
+test('every dailies E2E says its planned number of checks', () => {
+  const dir = new URL('./integration/', import.meta.url);
+  const all = readdirSync(dir).filter(f => /^e2e-(.*dail.*|password|coastclear|drop|week-points)\.mjs$/.test(f));
+  assert.ok(all.length >= 18, String(all.length));
+  for (const f of [...all, 'gl-look.mjs', 'cc-look.mjs', 'password-look.mjs']) assert.match(readFileSync(new URL(f, dir), 'utf8'), /^planned\('[\w-]+', \d+, /m, f);
+});

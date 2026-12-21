@@ -97,8 +97,7 @@ test('THE BUDGET: Real-ESRGAN, never a plain stretch; the pictures ≤ 340 KB; t
 });
 
 test('THE METER: 22 cells drain with the clock — green, then yellow, red for the last 10 s; the leading cell a step ahead', async () => {
-  const { meterOf, CELLS } = await import('../js/games/glow/machine.js').catch(() => ({}));
-  if (!meterOf) return;   // (machine.js reaches the DOM helpers — run in the browser checks when it can't load here)
+  const { meterOf, CELLS } = await import('../js/games/glow/machine.js');
   assert.equal(CELLS, 22);
   assert.equal(meterOf(1).n, 22); assert.equal(meterOf(0).n, 0);
   assert.equal(meterOf(12.6 / 22).n, 13, 'the still: 13 cells');
@@ -108,8 +107,7 @@ test('THE METER: 22 cells drain with the clock — green, then yellow, red for t
 });
 
 test('THE SOUNDS: a valid word\'s drums by length (3–5 a clap · 6–7 kick + clap · 8+ the fill); the riff ≤ 60 ms a step', async () => {
-  const S = await import('../js/games/glow/sfx.js').catch(() => null);
-  if (!S) return;
+  const S = await import('../js/games/glow/sfx.js');
   assert.deepEqual(S.drumsFor(3).map(d => d[0]), ['clap']); assert.deepEqual(S.drumsFor(5).map(d => d[0]), ['clap']);
   assert.deepEqual(S.drumsFor(6).map(d => d[0]), ['kick', 'clap']); assert.deepEqual(S.drumsFor(7).map(d => d[0]), ['kick', 'clap']);
   assert.deepEqual(S.drumsFor(8).map(d => d[0]), ['kick', 'snare', 'kick', 'clap']);

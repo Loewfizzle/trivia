@@ -23,8 +23,9 @@ test('the clock: the next 4 am Eastern, h:mm:ss, the run\'s own day — both gam
 });
 
 test('the finish is recorded with retries (a lost signal), never past a refusal; nothing after the view is gone', async () => {
-  const { recordFinish, retryable } = await import('../js/daily/end.js').catch(() => ({}));
-  if (!recordFinish) return;   // (the DOM kit imports ui/dom.js — fine in node; guarded in case)
+  // (THE DAILIES — BUG HUNT, Dec 21: this used to return here — the module wants a page's `location` — and had never checked anything)
+  globalThis.location ??= new URL('http://localhost/');
+  const { recordFinish, retryable } = await import('../js/daily/end.js');
   let n = 0;
   const waits = [];
   const ok = await recordFinish(async () => { if (++n < 3) { const e = new Error('x'); e.status = 0; throw e; } return { score: 7 }; }, { wait: async ms => { waits.push(ms); } });

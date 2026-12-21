@@ -113,9 +113,9 @@ export const forgetBudgets = () => budget.forget();
 // DFIX3 — uid → pid memoised a minute per warm instance (uids/{uid} is written once at the profile's creation; a restore re-links a device from the
 // profile screen, never mid-dig — the memo is short and only ever a HIT, a miss asks the database)
 const PIDS = new Map(), PID_TTL = 60_000;
-async function mine(uid) {
+async function mine(uid, fresh = false) {   // (`fresh` — START + FINISH: a phone that just took its own card back (BRING YOUR CARD) never plays under the old one)
   const m = PIDS.get(uid);
-  if (m && Date.now() - m.at < PID_TTL) return m.pid;
+  if (!fresh && m && Date.now() - m.at < PID_TTL) return m.pid;
   const pid = await pidOf(uid);
   if (!pid) throw new ApiError(404, 'no_profile');
   PIDS.set(uid, { pid, at: Date.now() });
@@ -222,7 +222,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
   const goNow = () => now + Math.max(0, Math.round((T.ms ? T.ms() : 0) - ms0));
   switch (body.action) {
     case 'start': {
-      const pid = await mine(uid), cart = cartOf(body.game);
+      const pid = await mine(uid, true), cart = cartOf(body.game);
       // a run in flight on YESTERDAY's day (the phone remembers its day) resumes there until it is finished — never a start on yesterday's day,
       // never a second try: with no start there, or its score already in, the start is today's
       let day = today, startedAt = null;
@@ -421,7 +421,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
     }
     case 'finish': {
       const day = dayOfCall(body, now);
-      const pid = await mine(uid), cart = cartOf(body.game);
+      const pid = await mine(uid, true), cart = cartOf(body.game);
       if (cart.tries) return finishTry({ pid, cart, day, now, today, why: 'fin', T });
       // (HIGH RISE DAILY A — a `held` cartridge: FINISH ends the run first — its open leg closed: the judge reads every leg as it stands)
       if (cart.held) {
@@ -706,7 +706,13 @@ export async function settleRun({ pid, cart, day, now, today = streakDay(now), f
   if (cart.tries) {
     if (open && !force) return null;   // (THE LID PASS — G2: THE OPEN RUN, as THE DROP's — its phone ends it)
     const closed = await cart.settle({ pid, day, now, force }).catch(e => { console.warn('settle try', e && e.message); return null; });
-    if (!closed) return null;
+    // (THE BUG HUNT, Dec 21: a run CLOSED by a call that died before its score was written — a database hiccup, a killed function, another profile's START on
+    //  this phone — was skipped here for ever: LAST TRY · 0. Closed with no score yet → scored now, like any other)
+    if (!closed) {
+      if (day < RESCORE_DAY) return null;
+      const [rec, r] = await Promise.all([val(`dly/${cart.id}/${day}/p/${pid}`), val(`dly/${cart.id}/${day}/r/${pid}`)]);
+      return rec && rec.e && r == null ? finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('settle', cart.id, day, e && e.code); return null; }) : null;
+    }
     const fin = await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('settle', cart.id, day, e && e.code); return null; });
     await creditQuiet({ pid, cart, day, now, closed });
     return fin;
@@ -799,7 +805,7 @@ async function finishTry({ pid, cart, day, now, today, why, T = noTiming }) {
  *     older day's week is read back whole (weekly.js#seedWeek). The weekly CROWN is never touched.
  * A day already closed re-ranks (PENTHOUSE can only be ADDED). The streak, the daily XP: never again.
  */
-async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, startedAt, preReset, held = false, review = held && !preReset /* (THE RESCORE PASS: every caller passes finishRun's `review` — held AND the day would have counted; this default is the old meaning) */, first = false, record = null, data = null, release = null }) {
+async function raiseRun({ pid, cart, day, now, today, ended = () => now, base, kept, was, counts, startedAt, preReset, held = false, review = held && !preReset /* (THE RESCORE PASS: every caller passes finishRun's `review` — held AND the day would have counted; this default is the old meaning) */, first = false, record = null, data = null, release = null }) {
   const { ServerValue } = await import('firebase-admin/database');
   const at = (release && release.at) || now;
   if (!counts) await ref(`${base}/x/${pid}`).set(review ? 2 : 1);   // (THIS WEEK — the reason follows the KEPT try: held → 2 only when the day would have counted (THE RESCORE PASS — a same-day profile's held run = 1: COUNTS FROM TOMORROW))
@@ -850,8 +856,9 @@ async function raiseRun({ pid, cart, day, now, today, base, kept, was, counts, s
       }
     }
   }
-  if (counts && day !== today) await recloseDay({ game: cart.id, day, now }).catch(e => console.warn('reclose', e && e.message));
-  if (counts && day !== today) await resettleDay({ game: cart.id, day, now });   // (THE PLACE BONUS: a raise / a RELEASE on a day already over — its places decided again)
+  const end = ended();   // (as finishRun's: the day may have turned while this call ran)
+  if (counts && day !== streakDay(end)) await recloseDay({ game: cart.id, day, now: end }).catch(e => console.warn('reclose', e && e.message));
+  if (counts && day !== streakDay(end)) await resettleDay({ game: cart.id, day, now: end });   // (THE PLACE BONUS: a raise / a RELEASE on a day already over — its places decided again)
   const [hist, n] = await Promise.all([val(`${base}/h`), val(`${base}/n`)]);
   const h = { ...(hist || {}) };
   if (!counts) h[bucketOf(cart, kept)] = (h[bucketOf(cart, kept)] || 0) + 1;
@@ -919,7 +926,7 @@ export async function releaseDay({ pid, game, day, i = 0, now = Date.now() }) {
  * DAY'S CLOSE): the score from the cartridge (a judged daily from ITS record), ONE official try kept, the histogram, the player's stats.
  */
 async function finishRun({ pid, cart, day, now, today = streakDay(now), result = null, T = noTiming, release = null }) {
-  const base = `dly/${cart.id}/${day}`;
+  const base = `dly/${cart.id}/${day}`, t0 = performance.now() - T.ms(), ended = () => Math.round(now + performance.now() - t0);   // (the clock as the call ends)
   const [startedAt, createdAt, resetAt] = await Promise.all([val(`${base}/s/${pid}`), createdAtOf(pid), val('progress/resetAt')]);
   if (!startedAt) throw new ApiError(409, 'not_started', 'Start today’s daily first.');
   // THE ONE DAY LINE (FR7 FIXES C — S4): a run STARTED BEFORE THE PROGRESS RESET is never paid in the new epoch (like a match that finished
@@ -971,7 +978,7 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   }
   const claim = await ref(`${base}/r/${pid}`).transaction(cur => { was = cur; return cur != null ? (swap || (cart.tries && isBetter(cart.id, score, cur) && score > Number(cur)) ? score : undefined) : score; });
   const kept = claim.snapshot.val();
-  if ((claim.committed || release) && was != null) return raiseRun({ pid, cart, day, now, today, base, kept, was, counts, startedAt, preReset, held, review, first: swap, record, data, release: release && { at: finishedAt(record, kept) || now } });
+  if ((claim.committed || release) && was != null) return raiseRun({ pid, cart, day, now, today, ended, base, kept, was, counts, startedAt, preReset, held, review, first: swap, record, data, release: release && { at: finishedAt(record, kept) || now } });
   if (rescued && claim.committed) {
     await ref(`${base}/p/${pid}`).update(rescued.mark || { rf: 'refused' }).catch(() => {});
     // (no id, no name — the reason + the run's shape; one entry per reason, counted: api/log.js#logServer)
@@ -1045,8 +1052,11 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   // (THIS WEEK: a finish sent again — its first answer lost after the stats landed — writes the week's copy once more: the same numbers)
   else if (points != null && cur0) { const wp = weekPaths(pid, cur0.dp, weekOfDay(day)); if (Object.keys(wp).length) { await ref('/').update(wp).catch(() => {}); forgetWeek(); } }
   // THE ONE DAY LINE (S2): a counting finish on a day already CLOSED (the run crossed 4 am) re-ranks it once more — it can only ADD a PENTHOUSE
-  if (counts && claim.committed && day !== today) await recloseDay({ game: cart.id, day, now }).catch(e => console.warn('reclose', e && e.message));
-  if (counts && claim.committed && day !== today) await resettleDay({ game: cart.id, day, now });   // (THE PLACE BONUS: a counting finish that crossed 4 am — that day's places decided again)
+  // (THE BUG HUNT, Dec 21: asked at the END of the call — a finish in at 3:59:59 whose day was settled by another call between its writes left its place
+  //  out for good)
+  const end = ended();
+  if (counts && claim.committed && day !== streakDay(end)) await recloseDay({ game: cart.id, day, now: end }).catch(e => console.warn('reclose', e && e.message));
+  if (counts && claim.committed && day !== streakDay(end)) await resettleDay({ game: cart.id, day, now: end });   // (THE PLACE BONUS: a counting finish that crossed 4 am — that day's places decided again)
   return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || review ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(review ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: stand.band ? stand.band.name : null },
     outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept ? res.week || 0 : 0, points: res.points } : null };

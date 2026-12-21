@@ -224,3 +224,54 @@ test('YESTERDAY\'s COAST CLEAR ended with no FINISH, on a GLOW WORDS day: `today
   const td = await D('nf-eve', { action: 'today' }, at(2, 0, 10));
   assert.ok(await val(`dly/coastclear/${dk(1)}/r/${eve}`)); assert.ok(!td.started.coastclear);
 });
+
+// ---------------------------------------------------------------- THE COLD REVIEW's finds (Dec 21)
+/** GLOW WORDS at `t`: n real words on the run's own node, as the phone writes them */
+async function glowRun(uid, t, n = 12) {
+  const s = await D(uid, { action: 'start', game: 'glow' }, t), grid = (await glowDay(s.day)).g; let k = 0;
+  for (const [w, path] of [...solve(grid).entries()].slice(0, n)) { const f = 1500 + k * 2500; await ref(`${s.run.path}/c/${k++}`).set({ s: packWord(w, path, f), at: s.run.go + f + 400 }); }
+}
+test('GLOW WORDS closed by a call that died before the score: the next `today` scores it — and on a Monday, before the crown', async () => {
+  const G = dailyOf('glow'), load = G.load, warn = console.warn; console.warn = () => {};
+  try {
+    await ensure('tz-ann', 'ANN'); await ensure('tz-bob', 'BOB'); const [ann, bob] = [await pidOf('tz-ann'), await pidOf('tz-bob')];
+    for (const [d, next] of [[0, at(0, 7)], [6, at(7, 1)]]) {   // (Monday · Sunday → the week's end; `d` 6 is GLOW WORDS' own day)
+      assert.ok(liveFor(dk(d)).includes('glow'), dk(d));
+      if (d === 6) await password('tz-bob', at(6, 5), { extra: 4 });
+      await glowRun('tz-ann', at(d, 6)); let n = 0;
+      G.load = async (...x) => { if (n++ < 1) throw new Error('a database hiccup'); return load(...x); };
+      await D('tz-ann', { action: 'finish', game: 'glow', day: dk(d) }, at(d, 6) + 84e3).catch(() => {}); G.load = load;
+      assert.ok(await val(`dly/glow/${dk(d)}/p/${ann}/e`), 'closed'); assert.equal(await val(`dly/glow/${dk(d)}/r/${ann}`), null, 'not scored');
+      instance(); await D(d ? 'tz-bob' : 'tz-ann', { action: 'today' }, next);
+      const r = await val(`dly/glow/${dk(d)}/r/${ann}`); assert.ok(r > 0, `day ${d}: scored`);
+      assert.ok((await val(`pstats/${ann}/dp/d/${dk(d)}/g/glow`)) > 0); assert.equal(await val(`dly/glow/${dk(d)}/n`), 1);
+      instance(); await D('tz-ann', { action: 'today' }, next + MIN); assert.equal(await val(`dly/glow/${dk(d)}/n`), 1, 'once');
+    }
+    assert.ok((await race(ann)).t > (await race(bob)).t); assert.equal((await val('progress/champion')).pid, ann);
+  } finally { G.load = load; console.warn = warn; }
+});
+test('BRING YOUR CARD, then a daily at once: START + FINISH go to the card just brought, never the old one', async () => {
+  await ensure('tm-home', 'ANN'); const ann = await pidOf('tm-home'), { key } = await profileAction('tm-home', { action: 'regen' }, '', at(0, 5));
+  await ensure('tm-phone', 'STRANGER', at(0, 5)); const blank = await pidOf('tm-phone'), t = at(0, 6);
+  await D('tm-phone', { action: 'every', game: 'password' }, t);   // (SCORES painted once: this instance now remembers who the phone was)
+  await profileAction('tm-phone', { action: 'restore', key }, '', t + 10e3); assert.equal(await pidOf('tm-phone'), ann);
+  const f = await password('tm-phone', t + 20e3); assert.equal(f.counted, true);
+  assert.equal(await val(`dly/password/${dk(0)}/r/${ann}`), 4); assert.equal(await val(`dly/password/${dk(0)}/r/${blank}`), null);
+});
+test('A FINISH in at 3:59:59.999 whose day another call settles meanwhile: its place is decided again', async () => {
+  for (const [u, n] of [['tl-ann', 'ANN'], ['tl-bob', 'BOB'], ['tl-cat', 'CAT']]) await ensure(u, n);
+  const [ann, bob] = [await pidOf('tl-ann'), await pidOf('tl-bob')];
+  await password('tl-ann', at(0, 6), { extra: 2 }); await password('tl-cat', at(0, 6), { extra: 4 }); await password('tl-bob', at(0, 23, 50), { finish: false });
+  const line = dayStartAt(dk(1)); await settleDays({ games: ['password'], now: line + 5 });   // (the other call: 4 am has come there)
+  assert.equal(await val(`pstats/${ann}/dp/d/${dk(0)}/pb/password/n`), 1);
+  await D('tl-bob', { action: 'finish', game: 'password' }, line - 1);
+  assert.equal(await val(`pstats/${bob}/dp/d/${dk(0)}/pb/password/n`), 1); assert.equal(await val(`pstats/${ann}/dp/d/${dk(0)}/pb/password/n`), 2);
+});
+test('A run that does not count never takes a place, even when the day\'s top holds it', async () => {
+  for (const [u, n] of [['tx-ann', 'ANN'], ['tx-bob', 'BOB']]) await ensure(u, n);
+  await ensure('tx-new', 'NEW', at(0, 5)); const [ann, neu] = [await pidOf('tx-ann'), await pidOf('tx-new')];
+  await password('tx-new', at(0, 6)); await password('tx-ann', at(0, 7), { extra: 2 }); await password('tx-bob', at(0, 8), { extra: 4 });
+  const T = `dly/password/${dk(0)}/t`, top = await val(T); await ref(T).set({ ...top, rows: [{ k: neu, s: 4, t: 1000, at: at(0, 6) }, ...Object.values(top.rows)] });
+  await settleDays({ games: ['password'], now: at(1, 1) });
+  assert.equal(await val(`pstats/${ann}/dp/d/${dk(0)}/pb/password/n`), 1); assert.equal(await val(`pstats/${neu}/dp/d/${dk(0)}/pb`), null);
+});

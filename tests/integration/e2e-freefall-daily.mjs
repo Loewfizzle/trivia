@@ -27,6 +27,8 @@ import { openDailies, clearSwitchCache } from '../../api/_lib/dailies.js';
 import { DAILIES } from '../../js/config.js';
 import { judgeRun } from '../../js/games/freefall/replay.js';
 import { ffScore, ffFloors, TRIES } from '../../js/games/freefall/legs.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -35,7 +37,9 @@ const SHOTS = (i => (i < 0 ? join(process.cwd(), 'shots-freefall-daily') : argv[
 mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0;
-const ok = (c, what) => { if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+let made = 0;
+const ok = (c, what) => { made++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-freefall-daily', 72, () => made);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const day = streakDay(Date.now());
 const WEEK_AGO = Date.now() - 30 * 86_400_000;
 const RUN = 'window.__ffDailyRun', ST = 'window.__ffDaily';
@@ -57,7 +61,7 @@ const browser = await puppeteer.launch({ executablePath: exe, headless: true, ar
 const errors = [];
 /** a phone on the app, its look fixed (night / day), a member of a month (its result COUNTS) */
 async function phone(look, tag) {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror (${tag}): ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|REFUSED/i.test(m.text())) errors.push(`${tag}: ${m.text()}`); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

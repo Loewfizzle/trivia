@@ -79,6 +79,19 @@ export function streakPlay(st0, day, outage = null) {
     return { st, ev };
   }
   const L = dayNum(s.d);
+  // THE BUG HUNT (Dec 21): YESTERDAY's run, finished AFTER today's first play (the dailies offer an unfinished run back past 4 am): its night was
+  // taken for a missed one a moment ago — a freeze spent on it, or the streak broken. It was played: that one gap is undone, nothing more. (A break is
+  // undone from its WIN IT BACK offer, which holds the lost run; a month already won back has none — that break stays.)
+  if (D === L - 1 && s.h[day] !== 1) {
+    const w = s.w && s.w.B === day && s.w.s === L ? s.w : null, had = s.h[day];
+    if (had !== 2 && had !== 3 && !w) return { st: s, ev };
+    if (had === 2) s.f = Math.min(FREEZE.hold, s.f + 1);
+    const lost = w ? w.n : s.n;
+    s.n = w ? w.n + 1 + s.n : s.n + 1;
+    if (w) { s.w = null; s.fn = FREEZE.first; while (s.fn <= w.n) s.fn += FREEZE.every; }
+    s.h[day] = 1; s.tg = 1;   // (THE TRUE RUN: the next profile read proves it from the records again — true-streak.js)
+    return finish(s, lost, dayOf(L), ev);
+  }
   if (D < L) return { st: s, ev };                                   // a clock from the past: nothing changes
   const prevN = s.n;
   if (D === L) {

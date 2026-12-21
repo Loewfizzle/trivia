@@ -112,7 +112,7 @@ test('THE SERVER: the settle before the crowning on every carry; a late finish /
   const chains = D.match(/closeDays\(\{ games: todaysDailies\(\), now \}\)[^\n]*/g) || [];
   assert.equal(chains.length, 3, 'start + today + the week tab (THE BUG HUNT, Dec 21: it crowned before the sweep)');
   for (const c of chains) assert.match(c, /sweepRuns[\s\S]*settleDays[\s\S]*crownWeek/, 'close → sweep → settle → crown');
-  assert.equal((D.match(/await resettleDay\(\{ game: cart\.id, day, now \}\)/g) || []).length, 2, 'finishRun (a run that crossed 4 am) + raiseRun (a raise / THE RELEASE)');
+  assert.equal((D.match(/await resettleDay\(\{ game: cart\.id, day, now: end \}\)/g) || []).length, 2, 'finishRun (a run that crossed 4 am) + raiseRun (a raise / THE RELEASE) — by the clock as the call ENDS (THE BUG HUNT, Dec 21)');
   const A = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.match(A, /resettleWeek\(\{ games, now \}\)[\s\S]{0,200}recrownFor\(pid, now\)/, 'DON\'T COUNT: the week re-settled before the champion is decided afresh');
   const P = readFileSync(new URL('../api/_lib/daily-places.js', import.meta.url), 'utf8');

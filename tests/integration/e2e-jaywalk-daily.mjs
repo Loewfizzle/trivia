@@ -17,6 +17,8 @@ import { ref, val, fb } from '../../api/_lib/fb.js';
 import { deleteApp } from 'firebase-admin/app';
 import { streakDay } from '../../js/core/streak.js';
 import { jwLanes } from '../../js/core/daily-best.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -25,7 +27,9 @@ const SHOTS = (i => (i < 0 ? join(process.cwd(), 'shots-jaywalk-daily') : argv[i
 mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0;
-const ok = (c, what) => { if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+let made = 0;
+const ok = (c, what) => { made++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-jaywalk-daily', 17, () => made);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const day = streakDay(Date.now());
 
 const browser = await puppeteer.launch({ executablePath: exe, headless: true });
@@ -34,7 +38,7 @@ try {
   // ---- the row opened the real way: THE SCHEDULED GO-LIVE from today (DAILY_TEST opens the switch)
   await ref('progress/dlive/jaywalk').set({ from: day, at: Date.now(), by: 'e2e-jaywalk-daily' });
   const ctx = await browser.createBrowserContext();
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -92,7 +96,7 @@ try {
 
   // ---- THE LOCAL JUDGE (the owner's phone link: no emulators needed)
   const ctx2 = await browser.createBrowserContext();
-  const q = await ctx2.newPage();
+  const q = await noticeSeen(await ctx2.newPage());
   q.on('pageerror', e => errors.push(`local pageerror: ${e.message}`));
   await q.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await q.goto(guardUrl(`${BASE}/tests/integration/jaywalk-daily.html?auto=1`, 'e2e-jaywalk-daily'));

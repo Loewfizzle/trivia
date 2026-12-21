@@ -3,7 +3,7 @@
 //      (touch) spells a word, green; a non-word red; a repeat ALREADY → more words → FINISH → the server's verdict per word = the phone's words
 //   2. THE REAL PATH (?emu): START → words up to the proof node (the database's own timestamps) → a REFRESH mid-run RESUMES (the words back, the
 //      clock still running) → FINISH → /api's score + `today` · a second START refused
-//   DAILY_TEST=1 DAILY_TEST_OFF=glow node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-glow-daily.mjs "<browser>" [--base …] [--shots <dir>]
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=glow node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-glow-daily.mjs "<browser>" [--base …] [--shots <dir>]
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { mkdirSync } from 'node:fs';
@@ -13,6 +13,8 @@ import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { solve } from '../../api/_lib/glow.js';
 import { ptsFor } from '../../js/games/glow/rules.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const argv = process.argv.slice(2), exe = argv[0];
 const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
@@ -21,10 +23,11 @@ mkdirSync(SHOTS, { recursive: true });
 let bad = 0, n = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-glow-daily', 20, () => n);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const errors = [];
 const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--use-gl=angle', '--enable-unsafe-swiftshader'] });
 const page = async (query, w = 390, h = 844) => {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

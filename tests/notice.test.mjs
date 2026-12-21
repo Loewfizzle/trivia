@@ -55,7 +55,7 @@ test('WHERE: a LAZY chunk from the city a moment after its reveal; it waits for 
   const title = read('js/screens/title.js');
   assert.match(title, /lazyImport\(import\('\.\.\/ui\/notice\.js'\)/); assert.doesNotMatch(title, /^import [^\n]*notice\.js/m, 'never a boot import');
   // (THE TWIST REPEAT FIX, Dec 21: + a pending INVITE — the notice opened over an invite link and the guest's JOIN tap landed on it: the cloud's e2e-presence)
-  assert.match(src, /const blocked = !!state\.code \|\| !!state\.invite \|\| !!state\.daily \|\| !!document\.querySelector\(KEYPOP_COVERED\) \|\| !!\(busy && busy\(\)\);/);
+  assert.match(src, /const blocked = \(\) => !!state\.code \|\| !!state\.invite \|\| !!state\.daily \|\| !!document\.querySelector\(KEYPOP_COVERED\) \|\| !!\(busy && busy\(\)\);/);
   assert.match(src, /openWhatsNew\(\{ game: 'console'/);
   assert.match(src, /mark\(row\.id\);/, 'seen as it opens');
 });

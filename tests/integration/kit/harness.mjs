@@ -10,6 +10,7 @@
 // PERF=0/1, FAST=1 (the suite's own short path), E2E_BASE (default the local server).
 import puppeteer from './puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { noticeSeen } from './notice-seen.mjs';
 
 export const NAMES = ['ALICE', 'BOB', 'CHARLIE', 'DANA', 'EVE', 'FINN', 'GRACE', 'HAL'];
 export const VIEW = { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
@@ -53,7 +54,7 @@ export async function createHarness({ name, slot = 'e', hook = null, sizes = REV
 
   async function openPlayer(i, qs = '') {
     const ctx = ctxs[i] || (ctxs[i] = await browser.createBrowserContext());
-    const page = await ctx.newPage();
+    const page = await noticeSeen(await ctx.newPage());
     page.on('pageerror', e => { const m = `${NAMES[i]} pageerror: ${e.message}`; if (errors.includes(m)) return; errors.push(m); log(`${NAMES[i]} PAGEERROR`, e.message); });
     page.on('console', m => {
       const t = m.text();

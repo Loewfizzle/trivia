@@ -18,8 +18,11 @@ import { ref, val } from '../../api/_lib/fb.js';
 import { pwDay, pwLists } from '../../api/_lib/pw.js';
 import { streakDay } from '../../js/core/streak.js';
 import { TAG_W, TAG_FONT } from '../../js/games/password/fit.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const H = await createHarness({ name: 'password', slot: 'pw', sizes: [[390, 844], [402, 874], [430, 932]] });
+planned('e2e-password', 42, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
 const [W1, W2] = (await pwDay(day)).words;   // (DM1: the day the server judges from — its stored pair / THE FROZEN SCHEDULE, never a formula)
@@ -29,7 +32,7 @@ log(`today ${day}: the miss word ${MISS} (the answers stay in this log's head on
 
 const openPhone = async (slot, name) => {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource/i.test(m.text())) H.errors.push(`${name}: ${m.text()}`); });
   await page.setViewport(H.VIEW);
@@ -214,7 +217,7 @@ await H.run(async () => {
   // ---- DFIX1 — THE FIRST-TAP CATCH (iOS: the keys fire on pointerdown, the audio unlocks on the later touchend): a key's sound asked for with NO
   // gesture yet, then a real tap 120 ms later unlocks it → the held sound still plays; asked for with no tap at all → it never plays
   {
-    const pg = await browser.newPage();
+    const pg = await noticeSeen(await browser.newPage());
     await pg.setViewport(H.VIEW);
     await pg.goto(guardUrl(`${BASE}/tests/integration/password-preview.html?toggle=0`, 'e2e-password'));
     await pg.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 30000 });
@@ -230,7 +233,7 @@ await H.run(async () => {
     const got2 = await played(pg);
     ok(got.includes('tap') && got2.includes('back'), `THE FIRST-TAP CATCH: a key's sound asked for before the unlock plays once the tap unlocks the audio (${got2.join(' · ')})`);
     await pg.close();
-    const pg2 = await browser.newPage();
+    const pg2 = await noticeSeen(await browser.newPage());
     await pg2.goto(guardUrl(`${BASE}/tests/integration/password-preview.html?toggle=0`, 'e2e-password'));
     await pg2.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 30000 });
     await pg2.waitForFunction(() => window.__password && !window.__password.state().moment && !window.__password.busy(), { timeout: 8000, polling: 50 });

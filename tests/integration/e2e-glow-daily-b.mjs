@@ -29,6 +29,8 @@ import { streakDay } from '../../js/core/streak.js';
 import { DAILIES } from '../../js/config.js';
 import { solve } from '../../api/_lib/glow.js';
 import { glowParts, ptsFor, touches, spell } from '../../js/games/glow/rules.js';
+import { planned } from './kit/planned.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -38,6 +40,7 @@ mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-glow-daily-b', 28, () => n);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const day = streakDay(Date.now());
 const ROW = DAILIES.find(d => d.id === 'glow');
 const WEEK_AGO = Date.now() - 30 * 86_400_000;
@@ -60,7 +63,7 @@ const browser = await puppeteer.launch({ executablePath: exe, headless: true, ar
 const errors = [];
 try {
   const ctx = await browser.createBrowserContext();
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|WebGL|GPU stall/i.test(m.text())) errors.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -219,7 +222,7 @@ try {
   // ================================================================ 4. THE 60 FPS CHECK — a run's frames under 4× CPU while swiping (the preview's run, nothing counts)
   {
     await p.goto('about:blank');   // (Chrome's trace is browser-wide: the dailies screen's own ticking clock would count as this run's Layout)
-    const q = await ctx.newPage();
+    const q = await noticeSeen(await ctx.newPage());
     await q.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     await q.goto(`${BASE}/tests/integration/glow-preview.html?view=run&found=6`);
     await q.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 30000 });

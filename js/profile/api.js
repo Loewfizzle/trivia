@@ -47,15 +47,15 @@ export function withLimit(p, ms) {
 export async function api(name, body, opts = {}) {
   await firebaseReady;
   return withLimit((async () => {
-    // (THE BUG HUNT, Dec 21: an ID token that must be renewed with no signal rejects with Firebase's own error — no status: every caller took it for a
-    //  REFUSAL and gave up — THE PASSWORD's keys locked for good, COAST CLEAR's run never retried. It is a lost signal like any other)
-    const token = await idToken().catch(e => { throw e && e.code === 'auth/network-request-failed' ? new ApiFail(0, 'offline', 'Couldn’t reach the server.') : e; });
+    const token = await idToken();
     return fetchJson(`/api/${name}`, {
       method: 'POST', timeout: opts.timeout, ...(opts.keepalive ? { keepalive: true } : {}),   // (THE DROP A: a checkpoint as the page goes — it outlives the page)
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify(body || {}),
     });
-  })(), (opts.timeout || TIMEOUT) + 1000);
+  // (THE BUG HUNT, Dec 21: an ID token that must be renewed with no signal rejects with Firebase's own error — no status: every caller took it for a
+  //  REFUSAL and gave up — THE PASSWORD's keys locked for good, COAST CLEAR's run never retried. It is a lost signal like any other)
+  })().catch(e => { throw e && e.code === 'auth/network-request-failed' ? new ApiFail(0, 'offline', 'Couldn’t reach the server.') : e; }), (opts.timeout || TIMEOUT) + 1000);
 }
 
 const cache = new Map();

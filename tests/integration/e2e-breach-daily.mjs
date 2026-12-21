@@ -19,9 +19,9 @@
 //           the intro steps aside) · sizes (THE LOCKED TERMINAL + its two buttons at 375 / 390 / 402 / 430 pt, Safari's bars + full screen) ·
 //           looks: + the ticket's AMBER iris by night + by day (the computed paint; --shots: beside the day's other tickets at 390 / 402 / 430)
 // The server:  node tests/integration/kit/breach-standin-files.mjs  (two env lines) then
-//   DAILY_TEST=1 DAILY_TEST_OFF=breach BREACH_FILES_DIR=… BREACH_FILES_KEY=… node scripts/serve.mjs <port> --emu
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=breach BREACH_FILES_DIR=… BREACH_FILES_KEY=… node scripts/serve.mjs <port> --emu
 //   node tests/integration/e2e-breach-daily.mjs "<chromium>" --base http://localhost:<port> [--shots <dir>] [--only loss,win,…]
-// (DAILY_TEST_OFF=breach — BREACH open before its go-live day too: this runs on ANY date — TESTS ARE NEVER DATE-BOUND)
+// (DAILY_TEST_PAIR=off — open on HIGH RISE's days too · DAILY_TEST_OFF=breach — BREACH open before its go-live day: this runs on ANY date — TESTS ARE NEVER DATE-BOUND)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
@@ -44,6 +44,8 @@ import { fitOf } from '../../js/games/breach/fit.js';
 import { CONFIG, lengthOf, playMs } from '../../js/games/breach/engine.js';
 import { parseLog } from '../../js/games/breach/daily.js';
 import { readFileSync } from 'node:fs';
+import { noticeSeen } from './kit/notice-seen.mjs';
+import { planned } from './kit/planned.mjs';
 const INTRO_WAIT = Number((/waitMs: (\d+)/.exec(readFileSync(new URL('../../js/games/breach/daily-run.js', import.meta.url), 'utf8')) || [])[1]) || 2500;   // (daily-run.js#INTRO.waitMs — the module itself needs a DOM)
 
 const argv = process.argv.slice(2);
@@ -57,6 +59,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
+planned('e2e-breach-daily', 74, () => n, { part: ONLY.length > 0 });   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const WEEK_AGO = Date.now() - 30 * 86_400_000;
 
 // ================================================================ sched — THE GO-LIVE (the server's own set, by the clock — in-process)
@@ -80,7 +83,7 @@ const errors = [];
 /** a fresh phone with a profile older than today (its dailies count) → { p, cdp, pid, slot, … } */
 async function phone(name, { w = 390, h = 844 } = {}) {
   const ctx = await browser.createBrowserContext();
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => errors.push(`${name} pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_|net::|permission|Failed to load resource|WebGL|GPU stall|409|status of 4/i.test(m.text())) errors.push(`${name}: ${m.text()}`); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

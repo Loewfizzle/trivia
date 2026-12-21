@@ -22,20 +22,14 @@
   /* THE NIGHT TOKENS */
   --cc-bg-0: #02050f; --cc-bg-1: #061226;
   --cc-sign: #7fe8ff; --cc-sign-glow: rgba(95, 214, 255, 0.55); --cc-sign-core: #effcff;
-  --cc-ink: #eaf6ff; --cc-ink-dim: var(--text-dim);
+  --cc-ink: #eaf6ff;
   --cc-water: rgba(70, 140, 235, 0.13); --cc-water-line: rgba(150, 212, 255, 0.28); --cc-water-hi: rgba(160, 220, 255, 0.24);
-  --cc-shimmer: rgba(150, 220, 255, 0.11);
   --cc-open: #02060e; --cc-open-line: rgba(140, 205, 255, 0.06);
-  --cc-press: rgba(160, 225, 255, 0.22);
   --cc-n1: #5fd4ff; --cc-n2: #6dff9e; --cc-n3: #ff6fb5; --cc-n4: #ffd84d; --cc-n5: #ff9a4d; --cc-n6: #c49bff; --cc-n7: #ff6464; --cc-n8: #ffffff;
-  --cc-buoy: #ff8a2a; --cc-buoy-band: #fff4e8; --cc-buoy-lamp: #ffe0a3; --cc-buoy-halo: rgba(255, 168, 80, 0.32);
+  --cc-buoy: #ff8a2a; --cc-buoy-band: #fff4e8;
   --cc-light: #ffd36b; --cc-light-core: #fff6dc; --cc-light-face: rgba(255, 196, 80, 0.30); --cc-light-glow: rgba(255, 200, 90, 0.5);
   --cc-lamp-off: rgba(255, 255, 255, 0.46);   /* (DFIX1: a touch brighter — the count reads at a glance; lit = gold stays obvious) */
-  --cc-mode-line: rgba(255, 255, 255, 0.16); --cc-mode-bg: rgba(255, 255, 255, 0.04); --cc-mode-ink: rgba(234, 246, 255, 0.62);
-  --cc-mode-on: var(--cc-sign); --cc-mode-on-bg: rgba(95, 214, 255, 0.13); --cc-mode-on-glow: rgba(95, 214, 255, 0.5);
-  --cc-mode-buoy: var(--cc-buoy); --cc-mode-buoy-bg: rgba(255, 138, 42, 0.13); --cc-mode-buoy-glow: rgba(255, 138, 42, 0.5); --cc-mode-buoy-ink: #ffe6cf;
-  --cc-accent: var(--cc-sign); --cc-buoy-band2: transparent; --cc-left-ink: #ffe6cf; --cc-sea: transparent; --cc-cell-shadow: 0 0 0 transparent;
-  --cc-n-glow: 6px; --cc-n-edge: transparent;
+  --cc-buoy-band2: transparent; --cc-sea: transparent;
   /* CC2 — the searchlights' beams (white at night, pale gold by day), the pool on the cell, the catch's red pulse, the lighthouse */
   --cc-beam-0: rgba(255, 255, 255, 0.04); --cc-beam-1: rgba(225, 240, 255, 0.20); --cc-beam-2: rgba(240, 248, 255, 0.42); --cc-beam-core: rgba(255, 255, 255, 0.55);
   --cc-pool: rgba(255, 246, 220, 0.75); --cc-red: rgba(255, 40, 70, 0.55);
@@ -83,21 +77,15 @@
    outdoors, red-and-white buoys, a warm gold spot, pale-gold beams, the blue accent (#2f86ff) for the active half of the switch */
 body[data-look="day"] .screen.cc-screen, body[data-look="day"] .cc-tok {
   --cc-bg-0: #cfe6ff; --cc-bg-1: #e9f4ff;
-  --cc-sign: #16305c; --cc-sign-glow: transparent; --cc-sign-core: #16305c; --cc-accent: #2f86ff;
-  --cc-ink: #14284a; --cc-ink-dim: #3a5582;
+  --cc-sign: #16305c; --cc-sign-glow: transparent; --cc-sign-core: #16305c;
+  --cc-ink: #14284a;
   --cc-water: rgba(112, 178, 232, 0.62); --cc-water-line: rgba(255, 255, 255, 0.78); --cc-water-hi: rgba(255, 255, 255, 0.62);
-  --cc-shimmer: rgba(255, 255, 255, 0.22); --cc-sea: rgba(64, 140, 214, 0.22); --cc-cell-shadow: 0 2px 5px rgba(40, 96, 160, 0.16);
+  --cc-sea: rgba(64, 140, 214, 0.22);
   --cc-open: rgba(255, 255, 255, 0.86); --cc-open-line: rgba(90, 140, 200, 0.22);
-  --cc-press: rgba(255, 255, 255, 0.5);
   --cc-n1: #1f5fe0; --cc-n2: #0f8a3c; --cc-n3: #d3203c; --cc-n4: #5a24c8; --cc-n5: #c2410c; --cc-n6: #08808e; --cc-n7: #1b2236; --cc-n8: #66708a;
-  --cc-n-glow: 0px; --cc-n-edge: rgba(255, 255, 255, 0.8);
-  --cc-buoy: #e3343f; --cc-buoy-band: #ffffff; --cc-buoy-band2: #ffffff; --cc-buoy-lamp: #ffd56b; --cc-buoy-halo: rgba(255, 196, 90, 0.35);
+  --cc-buoy: #e3343f; --cc-buoy-band: #ffffff; --cc-buoy-band2: #ffffff;
   --cc-light: #f0a51c; --cc-light-core: #fff6dc; --cc-light-face: rgba(255, 196, 70, 0.42); --cc-light-glow: rgba(255, 176, 40, 0.55);
   --cc-lamp-off: rgba(22, 48, 92, 0.48);
-  --cc-mode-line: rgba(80, 120, 180, 0.28); --cc-mode-bg: rgba(255, 255, 255, 0.6); --cc-mode-ink: rgba(20, 40, 74, 0.62);
-  --cc-mode-on: #2f86ff; --cc-mode-on-bg: rgba(47, 134, 255, 0.14); --cc-mode-on-glow: transparent;
-  --cc-mode-buoy: #2f86ff; --cc-mode-buoy-bg: rgba(47, 134, 255, 0.14); --cc-mode-buoy-glow: transparent; --cc-mode-buoy-ink: #2f86ff;
-  --cc-left-ink: #14284a;
   --cc-beam-0: rgba(255, 236, 170, 0.06); --cc-beam-1: rgba(255, 226, 140, 0.26); --cc-beam-2: rgba(255, 214, 110, 0.48); --cc-beam-core: rgba(255, 238, 180, 0.6);
   --cc-pool: rgba(255, 210, 100, 0.7); --cc-red: rgba(220, 30, 60, 0.42);
   --cc-lh-beam: rgba(255, 222, 130, 0.62); --cc-lh-beam-mid: rgba(255, 226, 150, 0.2); --cc-lh-glow: rgba(255, 220, 130, 0.42);
@@ -118,11 +106,9 @@ body[data-look="day"] .cc-screen::after { opacity: 1; }
    changes a box-shadow in play.
    ========================================================================== */
 .screen.cc-screen {
-  --rd-hid: rgba(31, 78, 52, 0.74); --rd-hid-line: #4fc07c; --rd-water: #0d2117; --rd-open: #060c09; --rd-open-line: rgba(52, 140, 88, 0.3);
-  --rd-gapc: #040806;
+  --rd-water: #0d2117; --rd-open: #060c09; --rd-open-line: rgba(52, 140, 88, 0.3);
   --rd-n1: #4fd8ff; --rd-n2: #5ef08a; --rd-n3: #ff5ac0; --rd-n4: #ffe14d; --rd-n5: #ff9a4d; --rd-n6: #c49bff; --rd-n7: #ff6464; --rd-n8: #ffffff;
   --rd-beacon: #ffa53a; --rd-beacon-core: #ffbf66; --rd-spot: #ff4a4a; --rd-spot-core: #ffe2e2;
-  --rd-led: #ff3b2f; --rd-led-glow: rgba(255, 50, 40, 0.65); --rd-amber: #ffab2e; --rd-amber-glow: rgba(255, 160, 40, 0.55);
   --rd-ink: #bfffd6; --rd-dim: #79c99a;
   --rd-sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
   --rd-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -376,7 +362,6 @@ body[data-look="day"] .screen.cc-screen { --cc-ping: #1f5fe0; --cc-ping-glow: rg
    then its digging state (.is-wait's shimmer) until the answer surfaces the number. transform + opacity only; reduced motion = a still flash. */
 .cc-screen { --cc-touch: #9cff7a; }
 body[data-look="day"] .screen.cc-screen { --cc-touch: #2e9a2a; }
-
 
 /* ---------------- THE RADAR — THE END SCREENS (the dailies' end standard, styled for the console): the board + the glass leave; the result
    comes up ON THE SCREEN FACE as a phosphor read-out (COAST CLEAR green · CAUGHT red · the big time · the line · the finished harbor, shrunk ·

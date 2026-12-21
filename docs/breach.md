@@ -679,7 +679,7 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
   - **THE WAIT LINE** (`daily-run.js#mountGame`): "Powering up…" stays on the glass until the machine's pictures are ready (it carries the
     "can't load" message) — on the run AND in the ticket's sheet.
 - **THE PROOFS**: `tests/integration/e2e-breach-daily.mjs` (sched · loss · return · late · hang · slow · sizes · win · nokey · held · unlock · looks · intro at six sizes ·
-  60 fps at 4× CPU — its server: `kit/breach-standin-files.mjs` + `DAILY_TEST=1 DAILY_TEST_OFF=breach … serve.mjs --emu`) ·
+  60 fps at 4× CPU — its server: `kit/breach-standin-files.mjs` + `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=breach … serve.mjs --emu`) ·
   `tests/integration/daily-breach.test.mjs` (+ the crack past 4 am + the released hold) · `tests/breach-card.test.mjs` · `tests/alt-pairs.test.mjs`.
 
 ## THE RULES FROM CLAUDE.md (moved Dec 20 — CITY PASS 3: the text CLAUDE.md held, verbatim)

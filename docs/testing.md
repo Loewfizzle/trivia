@@ -633,7 +633,7 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   throttled from its join — part C's slow-phone load). A locked phone in a test = the page hidden + its JavaScript stopped (`Debugger.pause`) —
   a CDP lifecycle FREEZE sends the page to Chromium's back-forward cache (its socket closed, never back).
 - **SIDEWAYS DAILY B (Dec 11):** SIDEWAYS is live from Mon Dec 14 (Mon · Wed · Fri, THE DROP the other days): its browser tests run on `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=drop,sideways node scripts/serve.mjs <port> --emu` (any date). `e2e-sideways-daily.mjs` [--look day|night] [--fps] (THE 60 FPS GATE: the page's own rAF frames over a whole try — p50 ≤ 17.5 · p95 ≤ 20 ms · ≤ 1 % over 20 ms) · `e2e-steer-touch.mjs <plain base> --daily <that base>` (the daily try on REAL WebKit touch — the phone's UA set to a current iOS: Playwright's "iPhone 13" says iOS 15.0, under the app's SUPPORTED FLOOR). **THE DAILY SECRET IN THE /api SUITES:** a suite that wipes `dsecret` must pin `DAILY_SECRET` (daily-drop was red 3 / 16 once on a random secret: random pieces, a bot topping out early) — daily-glow · daily-jaywalk · daily-drop · daily-sideways · daily-freefall (THE TWO REDS + THE CAP, Dec 16) do.
-- **THE PAIR + THE BROWSER TESTS (GLOW WORDS DAILY B, Dec 10):** GLOW WORDS is live (Tue · Thu · Sat) and COAST CLEAR takes the other days, so a
+- **THE PAIR + THE BROWSER TESTS (GLOW WORDS DAILY B, Dec 10; every pair since Mon Dec 21 — a daily is open every OTHER day):** so a
   browser test of either half needs **`DAILY_TEST_PAIR=off`** on its server (`DAILY_TEST=1` only — never on Vercel: both halves every day) — e.g.
   `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs 5173 --emu` for e2e-coastclear / e2e-daily on a GLOW WORDS day; GLOW WORDS' own
   `e2e-glow-daily-b.mjs` adds `DAILY_TEST_OFF=glow` (open before its go-live day too). The /api suites test the REAL schedule (they never set it).
@@ -1979,3 +1979,15 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   PLAY SOLO plays locally; HOST / JOIN / `?join=` say the line. The lab's own online suite now loads `?emu&online=1` (emulators only).
 - The repro scripts of Group 1 (the snow switches at 4×, the live snowy path, WebKit's fast-forwarded snowy morning) were one-offs — their
   numbers are in the pass log; their logs: Downloads\NEON\iphone-fix\logs\.
+
+## THE DAILIES — BUG HUNT (Dec 21 2026 — docs/games/passes/dailies-bug-hunt.md)
+- **THE PLANNED COUNT** (`tests/integration/kit/planned.mjs`): `planned('e2e-daily', 176, () => H.checks.length)` — a suite says how many checks its
+  whole run makes; ANY end before it (an exit(0), an early return, an await that never comes) is a FAILURE. Every dailies E2E + gl-look / cc-look /
+  password-look has its line (`tests/planned-checks.test.mjs`); a chosen part (`--only`) needs one check at least. **A pass that adds checks raises the number.**
+- **ANY DAY** (`tests/integration/e2e-days.test.mjs`): the server command in each suite's header is read and its games asked for on the next 400 days — a header
+  without `DAILY_TEST_PAIR=off` was red every other day.
+- **A TEST PHONE HAS SEEN THIS WEEK's NOTICE** (`kit/notice-seen.mjs` — `await noticeSeen(await ctx.newPage())`; the harness does it): from a notice's first
+  4 am its sheet opens over the city on every fresh phone and takes the script's next tap. A new suite that opens the city uses it.
+- `tests/integration/daily-turn.test.mjs` (the emulators): the 4 am line, runs ended or closed but never scored, the places at the edge. Unit:
+  `streak-late` · `daily-stray-run` · `daily-finish-day` · `daily-lines` · `daily-sfx` · `daily-views` (the two real views on `fixtures/mini-dom.mjs`) ·
+  `glow-daily-run` · `notice-late`.

@@ -79,6 +79,8 @@ jobs:
       # (FR7 FIXES B — FR7-A F: + the four /api suites of what is LIVE — both dailies, FRIENDS, HOLD'EM's dealer + its LEAK SCAN; each its own
       #  node --test, one after another, before any page opens: friends.test's intercom case goes red beside an open page, holdem-server wants
       #  the emulators to itself)
+      # (THE DAILIES — BUG HUNT, Dec 21: + every live daily's own /api suite, the places, the week, THE 4 AM LINE — they had only ever run on the build
+      #  machine; e2e-days: every dailies E2E's server opens its games on any day)
       - name: Rules, /api, the smoke test, the no-WebGL SIDEWAYS guest, the database connections (CONN) and presence (a refresh mid-round) on the emulators
         working-directory: tests/integration
         env:
@@ -97,6 +99,19 @@ jobs:
             node --test daily-module.test.mjs
             node --test password.test.mjs
             node --test coastclear.test.mjs
+            node --test daily-turn.test.mjs
+            node --test daily-places.test.mjs
+            node --test daily-week.test.mjs
+            node --test daily-glow.test.mjs
+            node --test daily-breach.test.mjs
+            node --test daily-highrise.test.mjs
+            node --test daily-freefall.test.mjs
+            node --test daily-sideways.test.mjs
+            node --test daily-jaywalk.test.mjs
+            node --test daily-drop.test.mjs
+            node --test daily-release.test.mjs
+            node --test server-review-dailies.test.mjs
+            node --test e2e-days.test.mjs
             node --test friends.test.mjs
             node --test holdem-server.test.mjs
             (cd ../.. && node scripts/serve.mjs --emu > /tmp/serve.log 2>&1 &)
