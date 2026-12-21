@@ -196,6 +196,8 @@ export { finalScene } from './victory.js';
 /** THE END-SCREEN BOARD (THE END-BOARD SWITCH-ON, Nov 27 — ui/end-board.js): a QUICK run's SOLO end screen = BEST QUICK RUN's TOP 3 (☐ FRIENDS ONLY)
  *  · POINTS · no AVG. OC9 — a MATCH (every length) = the block's THIS MATCH: the match's own top 3 + YOU from 4th down (our 2-1-3 podium retired);
  *  a STANDARD / MARATHON solo run has no board: nothing */
-export const END_BOARD = Object.freeze({ b: 'overclock-quick', word: 'POINTS', soloCounts: false, on: g => !!g && (Object.keys(g.participants || {}).length > 1 || !!(g.settings && g.settings.mode === 'quick')) });
+// (OC10 — THE SERVER GRADES OVERCLOCK SOLO: a verified SOLO QUICK run counts on BEST QUICK RUN — the room-matches flag (THIS BOARD COUNTS ROOM MATCHES)
+//  goes, the YOU line takes its place: PRISM WRAP's way for a solo SCORE RUSH)
+export const END_BOARD = Object.freeze({ b: 'overclock-quick', word: 'POINTS', on: g => !!g && (Object.keys(g.participants || {}).length > 1 || !!(g.settings && g.settings.mode === 'quick')) });
 
 // (THE CARTRIDGE PLUG's chat lock + BANNER_NAME + LOOKS: meta.js)

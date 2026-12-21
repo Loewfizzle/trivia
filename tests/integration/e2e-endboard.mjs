@@ -81,7 +81,7 @@ if (on('global')) for (const g of GAMES) {
   for (const [w, h, st, sb, looks] of [[375, 667, 20, 0, ['night']], [390, 844, 47, 34, ['night', 'day']], [402, 874, 62, 34, ['night']], [430, 932, 59, 34, ['night', 'day']]]) for (const look of looks) {
     const p = await open(`game=${g}&mode=solo&look=${look}&case=out&many=1&long=1`, { w, h, st, sb, alone: w === 402 });
     await until(p, "document.querySelectorAll('.eb-list li').length === 10"); await new Promise(r => setTimeout(r, 900));
-    const A = await p.evaluate(LIST), roomOnly = g === 'overclock', noAvg = ['prism', 'overclock'].includes(g);   // (PRISM WRAP: a solo SCORE RUSH counts on its board — the YOU line)
+    const A = await p.evaluate(LIST), roomOnly = false, noAvg = ['prism', 'overclock'].includes(g);   // (PRISM WRAP: a solo SCORE RUSH counts on its board — the YOU line · OC10: a verified solo OVERCLOCK QUICK run too — no game says ROOM MATCHES now)
     if (OUT) await p.screenshot({ path: `${OUT}/global-${g}-${look}-${w}x${h}-top.png` });
     await finger(p, '.eb-list', -90); await new Promise(r => setTimeout(r, 300)); const B = await p.evaluate(LIST);
     await p.evaluate(() => { const l = document.querySelector('.eb-list'); l.scrollTop = l.scrollHeight; }); await new Promise(r => setTimeout(r, 900)); const C = await p.evaluate(LIST);

@@ -126,6 +126,9 @@ export function createView() {
         spec: () => chal && chal.spec,
         state: () => chal && { type: chal.spec.type, ok: chal.ok, p: chal.p, done: chal.done, extra: chal.extra, local: chal.local },
         combo: () => combo && { n: combo.value, cueing: combo.cueing },
+        // (OC10 — e2e-oc-solo: answer the challenge on screen through ITS OWN api — the screen's timers stopped first; how each screen
+        //  calls it is the unit sims' (tests/fixtures/oc-solo.mjs) — this proves the run's writes, the GO + the leaves + the report)
+        drive: fn => { if (!chal || chal.done) return null; if (chal.ui && chal.ui.destroy) chal.ui.destroy(); chal.ui = null; return fn(apiFor(chal), chal.spec, chal); },
       };
     }
     update(state);
@@ -361,8 +364,11 @@ export function createView() {
     if (a) { w[`seal/${st.code}/${path}/a`] = a; w[`seal/${st.code}/${path}/at`] = serverTimestamp(); }
     // OC10 — THE SERVER GRADES OVERCLOCK SOLO: a solo run's LEAF rides the DONE write (one atomic write: its server stamp IS the finish — the
     // board's doneAt). Only a run whose GO is in (game.pv — the rules are new); a run without one writes exactly what it always did
-    if (done && soloProof(game)) { const L = leafFor(game, true); if (L) { keepLeaf(game.matchId, game.ci, L); w[leafOf(st.code, game.matchId, me(), game.ci)] = { ...L, at: serverTimestamp() }; chal.leafSent = true; } }
-    dbUpdate(dbRef(), w).catch(() => toast('TOO LATE — CHALLENGE CLOSED', 'err'));
+    // (a leaf the mirror already holds is never written again — write-once; and a done write refused WITH its leaf goes again WITHOUT it: the
+    //  board's done never waits on the proof — the lost leaf is the resend loop's, settleLeaves)
+    let lp = null;
+    if (done && soloProof(game)) { const L = leafFor(game, true); if (L) { keepLeaf(game.matchId, game.ci, L); chal.leafSent = true; if (!leafHeld(game.ci)) { lp = leafOf(st.code, game.matchId, me(), game.ci); w[lp] = { ...L, at: serverTimestamp() }; } } }
+    dbUpdate(dbRef(), w).catch(() => { if (!lp) { toast('TOO LATE — CHALLENGE CLOSED', 'err'); return; } delete w[lp]; dbUpdate(dbRef(), w).catch(() => toast('TOO LATE — CHALLENGE CLOSED', 'err')); });
     // THE COMBO's marks (logic.js#comboFold) — its OWN write: on rules older than OC1 it's refused alone, the board above still lands
     const s = marksString();
     if (s) dbUpdate(dbRef(`rooms/${st.code}/ocm/${game.matchId}/${game.ci}/${me()}`), { s, at: serverTimestamp() }).catch(() => {});
@@ -444,8 +450,10 @@ export function createView() {
   /** the challenge's PROOF VALUE (grade.js#gradeProof — one a type): the picks · TIMELINE's order · CLOSEST CALL's guess · MEMORY's taps + REWIRE's turns (api.proof) */
   const pvFor = (type, c, m, ci) => (type === 'memory' || type === 'rewire' ? (c && c.local.pv) || loadPv(m, ci)
     : type === 'timeline' ? (c && c.extra.o) || '' : type === 'closest' ? (c && c.extra.g != null ? c.extra.g : null) : (c && c.local.picks) || loadPicks(m, ci));
+  /** the proof tree's mirror already holds this run's leaf ci */
+  const leafHeld = ci => { const g = st.game, mine = g && st.liveKey && st.liveKey.includes(`"ocs/${g.matchId}"`) && st.live.proof && st.live.proof[me()]; return !!(mine && mine.c && mine.c[ci]); };
   function leafFor(game, done) {
-    if (!chal) return null;
+    if (!chal || noLeaf(game.ci)) return null;
     return makeLeaf({ pv: pvFor(chal.spec.type, chal, game.matchId, game.ci), deal: (game.deal && game.deal[game.ci]) || null, start: game.playStartAt, ok: chal.ok, done });
   }
   // THE LOST LEAF (a reload mid-run, a refused write): every closed challenge of this run whose leaf the mirror lacks goes up again — this tab's
@@ -458,9 +466,10 @@ export function createView() {
     if (!(st.liveKey && st.liveKey.includes(P))) return;   // (the mirror of the proof tree not in yet: nothing to compare)
     const mine = (st.live.proof && st.live.proof[me()]) || null;
     if (!mine || !(mine.go > 0)) return;
-    const have = mine.c || {}, last = game.phase === 'play' ? game.ci - 1 : game.ci, now = Date.now();
+    // (only challenges that have ENDED: the current one once its play is over — never one still in its rules card or its play)
+    const have = mine.c || {}, last = game.phase === 'standings' || game.phase === 'final' ? game.ci : game.ci - 1, now = Date.now();
     for (let ci = 0; ci <= last && ci < game.total; ci++) {
-      if (have[ci]) continue;
+      if (have[ci] || noLeaf(ci)) continue;
       const t = leafTries.get(`${m}:${ci}`) || { n: 0, at: 0 };
       if (t.n >= 6 || now - t.at < 4000) continue;
       leafTries.set(`${m}:${ci}`, { n: t.n + 1, at: now });
@@ -474,6 +483,8 @@ export function createView() {
       sendLeaf(st.code, m, me(), ci, L);
     }
   }
+  /** (e2e-oc-solo only — `?emu` + the page global __ocNoLeaf naming a challenge: a phone that died before that leaf left — never on the live site) */
+  const noLeaf = ci => { try { return /[?&]emu\b/.test(location.search) && window.__ocNoLeaf === ci; } catch { return false; } };
   const PVK = (m, ci) => `oc:pv:${m}:${ci}`;
   function savePv(m, ci, v) { try { sessionStorage.setItem(PVK(m, ci), JSON.stringify(v)); } catch { /* private mode: this screen only */ } }
   function loadPv(m, ci) { try { const v = JSON.parse(sessionStorage.getItem(PVK(m, ci)) || 'null'); return Array.isArray(v) ? v : []; } catch { return []; } }

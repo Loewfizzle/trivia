@@ -20,7 +20,7 @@ test('THE OPT-INS (the owner, Nov 27): JAYWALK + HIGH RISE with AVG · PRISM DRO
   assert.equal(row('jaywalk'), "{ b: 'jaywalk-solo', word: 'LANES', avg: true }");
   assert.equal(row('highrise'), "{ b: 'highrise-solo', word: 'FLOORS', avg: true }");
   assert.equal(row('prism'), "{ b: 'prism-rush', word: 'POINTS', on: g => !!(g && g.settings && g.settings.mode === 'rush') }");   // (PRISM WRAP — Ben, Nov 30: a SOLO SCORE RUSH run counts on this board: no more THIS BOARD COUNTS ROOM MATCHES)
-  assert.equal(row('overclock'), "{ b: 'overclock-quick', word: 'POINTS', soloCounts: false, on: g => !!g && (Object.keys(g.participants || {}).length > 1 || !!(g.settings && g.settings.mode === 'quick')) }");   // (OC9: every match + a QUICK solo run)
+  assert.equal(row('overclock'), "{ b: 'overclock-quick', word: 'POINTS', on: g => !!g && (Object.keys(g.participants || {}).length > 1 || !!(g.settings && g.settings.mode === 'quick')) }");   // (OC9: every match + a QUICK solo run · OC10: a verified solo QUICK run counts on it — no more THIS BOARD COUNTS ROOM MATCHES)
   assert.equal(row('freefall'), "{ b: BOARD, word: 'FLOORS', avg: true }", 'FREEFALL\'s line exactly as F5C left it (BOARD = lines.js — freefall-solo)');
   for (const id of ['golf', 'slip', 'holdem']) assert.doesNotMatch(read(`js/games/${id}/index.js`), /END_BOARD/, `${id}: untouched — not even a line`);
   // every board named is a real RECORD board; AVG only where the board keeps one
@@ -42,7 +42,7 @@ test('THE PER-MATCH SWITCH: PRISM DROP shows the block for SCORE RUSH only, OVER
   assert.deepEqual(['quick', 'standard', 'marathon'].map(mode => O.END_BOARD.on({ settings: { mode } })), [true, false, false]);
   for (const mode of ['quick', 'standard', 'marathon']) assert.equal(O.END_BOARD.on({ settings: { mode }, participants: { a: true, b: true } }), true, `an OVERCLOCK ${mode} match: the block`);
   assert.equal(O.END_BOARD.on({ settings: { mode: 'standard' }, participants: { a: true } }), false, 'a STANDARD solo run: none');
-  assert.equal(O.END_BOARD.match, undefined); assert.equal(O.END_BOARD.soloCounts, false, 'the solo line stays'); assert.equal(O.END_BOARD.on(null), false);
+  assert.equal(O.END_BOARD.match, undefined); assert.equal(O.END_BOARD.soloCounts, undefined, 'OC10: a verified solo QUICK run counts — the YOU line, never THIS BOARD COUNTS ROOM MATCHES'); assert.equal(O.END_BOARD.on(null), false);
   // its own podium is gone — no dead code, no dead css; everyone tied (NOBODY SCORED too) = no medals on the block
   assert.doesNotMatch(read('js/games/overclock/victory.js'), /oc-vic-step|oc-vic-podium|leaderboard/); assert.doesNotMatch(read('css/overclock.css'), /oc-vic-step|oc-vic-pod/);
   assert.match(read('js/ui/end-board.js'), /rank: tied \? '=' : r\.rank/);
