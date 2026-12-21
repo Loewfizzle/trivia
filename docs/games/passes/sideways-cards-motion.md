@@ -31,3 +31,10 @@ docs/vault.md "SIDEWAYS's THREE CARDS" → THE CARDS MOVE. Built on the Beelink.
   same time, a loop later too; the still frame lit) · a sheet its own texture.
 - THE STILLS' LINE (`tests/repo-growth.test.mjs`: ≤ 1,530 files) went red with the three cards' 45 (1,571) → never raised: WILDFIRE, INFERNO + NOIR moved to the rich layers'
   14 widths (the phones' own widths all kept, card-swap the same numbers before / after) → 1,526 files, 20.2 MB.
+
+## THE FINAL TESTS (local, all green)
+- Unit 4,061 / 4,061 · smoke 42 / 42 · `sideways-cards.mjs --only=cards` 24 / 24 · the harbor groups vault, platefit, cardfit, stripfit · card-swap + strip-match on the three
+  (+ WILDFIRE, INFERNO, NOIR): 0 over · the speed gate: 60 fps, 0 slow in every mix.
+- The reds on the way + their causes: THE STILLS' LINE (above); the first smoke run (the pass's own :5173 server had been started without `--emu`, so opening a room never
+  reached the emulator — restarted right: 42 / 42).
+- THE INBOX at the end: nothing new for this pass. OPEN FOR BEN: nothing to decide.
