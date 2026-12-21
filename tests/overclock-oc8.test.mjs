@@ -54,7 +54,8 @@ test('A6: the match ORDER comes from the match id (every phone predicts the firs
   }
   // the host's start() deals the predicted order + waits for its banks up to the walk's length (never the flat 3 s); preload() starts the first
   const idx = readFileSync('js/games/overclock/index.js', 'utf8');
-  assert.match(idx, /const order = orderFor\(\{ matchId,/);
+  assert.match(idx, /if \(!order\) order = orderFor\(\{ matchId,/, 'a ROOM match: the order from the match id (OC10: a SOLO run\'s is made of its server GO — proof.js#soloOrder; firstPool predicts none for it)');
+  assert.match(idx, /if \(n <= 1\) return null;/);
   assert.match(idx, /const wait = walkLeft\(now\)/);
   assert.match(idx, /first \? loadBank\(first\)/);
   assert.ok(!/settle\([^)]*,\s*3000\)/.test(idx), 'no flat 3-s bank wait left');

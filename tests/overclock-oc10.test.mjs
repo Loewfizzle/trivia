@@ -275,3 +275,32 @@ test('OC10: the rules file — OVERCLOCK\'s solo tree `ocs` (own node, write-onc
   assert.match(C.a['.validate'], /<= 400/); assert.match(C.d['.validate'], /<= 600/);
   assert.equal(U.$other['.validate'], false); assert.equal(C.$other['.validate'], false);
 });
+
+test('OC10 GROUP 2 — THE PHONE SIDE: a SOLO run asks the GO inside the walk (no new wait), its leaves ride the done write / the clock\'s close / a resend; a ROOM match + THE DAILY plug-in untouched', async () => {
+  const idx = readFileSync('js/games/overclock/index.js', 'utf8'), view = readFileSync('js/games/overclock/view.js', 'utf8');
+  const go = readFileSync('js/games/overclock/solo-go.js', 'utf8'), daily = readFileSync('js/games/overclock/daily.js', 'utf8');
+  // the start: ONLY a room of one asks the GO — inside the walk (≤ GO_BUDGET_MS of it), its seed + order made of the GO, `pv` marks it
+  assert.match(idx, /if \(n === 1 && code && state\.uid && participants\[state\.uid\]\) \{/, 'a ROOM match never asks a GO');
+  assert.match(idx, /budgetMs: Math\.min\(GO_BUDGET_MS, walkLeft\(now\) - 1000\)/, 'inside the walk inside');
+  assert.match(idx, /if \(go > 0\) \{ seed = ocSeedOf\(code, matchId, go\); order = soloOrder\(seed, s\.mode, head\.pl\); pv = 1; \}/);
+  assert.match(idx, /if \(!order\) order = orderFor\(\{ matchId, mode: s\.mode, used: night, n \}\);/, 'no GO (or a room): the order as ever');
+  assert.match(idx, /if \(pv\) game\.pv = 1;/);
+  assert.match(idx, /\.\.\.\(g\.pv === 1 \? \{ proof: `ocs\/\$\{g\.matchId\}` \} : \{\}\)/, 'the proof tree mirrored for a proven solo run only');
+  assert.match(go, /Promise\.race\(\[work, new Promise\(r => setTimeout\(\(\) => r\(0\), Math\.max\(500, budgetMs\)\)\)\]\)/, 'the GO never waits past its budget');
+  assert.match(go, /\.catch\(\(\) => 0\)/, '… never throws: a refused GO (the old rules) = an unproven run');
+  // the leaves: the done write carries it (one atomic write), the clock's close sends it alone, a lost one is sent again — never in a room
+  assert.match(view, /if \(done && soloProof\(game\)\) \{ const L = leafFor\(game, true\);/);
+  assert.match(view, /const soloProof = game => !!game && game\.pv === 1 && participant\(game\) && Object\.keys\(game\.participants \|\| \{\}\)\.length === 1;/);
+  assert.match(view, /if \(game\.phase !== 'play' && chal && !chal\.done && !chal\.leafSent && chal\.key === ckey\(game\) && soloProof\(game\)\) \{/);
+  assert.match(view, /if \(t\.n >= 6 \|\| now - t\.at < 4000\) continue;/, 'a lost leaf: quietly, a few tries');
+  assert.ok(!/await|spinner|SYNCING PROOF/i.test(view.slice(view.indexOf('function settleLeaves'), view.indexOf('const PVK'))), 'never a wait on screen');
+  // MEMORY's taps + REWIRE's turns kept as the proof value (THE SCOPED API guards it like every write)
+  assert.match(readFileSync('js/games/overclock/ui/memory.js', 'utf8'), /if \(api\.proof\) api\.proof\(pos, i\);/);
+  assert.equal((readFileSync('js/games/overclock/ui/rewire.js', 'utf8').match(/if \(api\.proof\) api\.proof\(idx, turns\.join\(''\)\);/g) || []).length, 2);
+  const { GUARDED } = await import('../js/games/overclock/ui/scoped.js');
+  assert.ok(GUARDED.includes('proof'));
+  // THE DAILY plug-in (OFF) never reaches the solo proof
+  assert.doesNotMatch(daily, /solo-go|proof\.js|soloGo|\bpv\b/, 'the daily plug-in untouched');
+  // the solo end screen: THE SERVER's score once its answer is in; nothing else read from the phone for the board
+  assert.match(readFileSync('js/games/overclock/victory.js', 'utf8'), /if \(typeof o\.sc === 'number' && o\.sc !== mine\.score\)/);
+});

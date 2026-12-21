@@ -7,6 +7,8 @@
 // panels in reveals.js. Progress (parts done / correct) is written to oc/{match}/{ci}/{uid} after every step so a
 // refresh resumes mid-challenge.
 import { HOST_GRADED, packPicks } from './grade.js';
+import { makeLeaf } from './proof.js';
+import { leafOf, keepLeaf, keptLeaf, sendLeaf } from './solo-go.js';
 import { scopedApi } from './ui/scoped.js';
 import { h, clear, pulseClass, reducedMotion } from '../../ui/dom.js';
 import { avatar, countUp, leaderboard, fmtNum } from '../../ui/components.js';
@@ -194,6 +196,7 @@ export function createView() {
     tellFresh(game);
     renderStrip(game);
     renderStage(game);
+    settleLeaves(game);
 
     const pk = `${ckey(game)}|${game.phase}`;
     if (pk !== phaseKey) { phaseKey = pk; els.rows = null; buildOverlay(game); }
@@ -234,6 +237,12 @@ export function createView() {
 
   // ---------- challenge stage ----------
   function renderStage(game) {
+    // OC10: a solo challenge the CLOCK closed (never finished on this phone): its leaf on its own — what was answered, no finish
+    if (game.phase !== 'play' && chal && !chal.done && !chal.leafSent && chal.key === ckey(game) && soloProof(game)) {
+      chal.leafSent = true;
+      const L = leafFor(game, false);
+      if (L) { keepLeaf(game.matchId, game.ci, L); sendLeaf(st.code, game.matchId, me(), game.ci, L); }
+    }
     if (game.phase !== 'play') {
       if (chal && chal.ui) { chal.ui.destroy && chal.ui.destroy(); }
       if (chal) chal.ui = null;
@@ -258,7 +267,7 @@ export function createView() {
         return;
       }
       const mine = boardsNow(game)[me()] || {}, env = ownSealed(game);
-      chal = { key, spec, parts: spec.parts, p: mine.p || 0, ok: mine.ok || 0, done: !!mine.done, ui: null, marks: [], times: [], extra: {}, local: {} };
+      chal = { key, spec, parts: spec.parts, p: mine.p || 0, ok: mine.ok || 0, done: !!mine.done, ui: null, marks: [], times: [], extra: {}, local: { pv: loadPv(game.matchId, game.ci) } };
       for (const f of ['w', 'o', 'g', 'rw']) if (env[f] != null) chal.extra[f] = env[f]; else if (mine[f] != null) chal.extra[f] = mine[f];
       // (FR7 FIXES B — PRESENT = PROVEN: a phone in the challenge writes its OWN board the moment it opens — { p 0 · not done } — so a player who
       //  is there but never taps still counts (a last place, never "nobody"), and the other player's win is never turned into a solo run —
@@ -350,6 +359,9 @@ export function createView() {
     // missed, and THE SERVER's RE-GRADE (regrade.js) sees every pick — one atomic write, one view for both
     const a = HOST_GRADED.includes(chal.spec.type) ? packPicks(chal.local.picks) : null;
     if (a) { w[`seal/${st.code}/${path}/a`] = a; w[`seal/${st.code}/${path}/at`] = serverTimestamp(); }
+    // OC10 — THE SERVER GRADES OVERCLOCK SOLO: a solo run's LEAF rides the DONE write (one atomic write: its server stamp IS the finish — the
+    // board's doneAt). Only a run whose GO is in (game.pv — the rules are new); a run without one writes exactly what it always did
+    if (done && soloProof(game)) { const L = leafFor(game, true); if (L) { keepLeaf(game.matchId, game.ci, L); w[leafOf(st.code, game.matchId, me(), game.ci)] = { ...L, at: serverTimestamp() }; chal.leafSent = true; } }
     dbUpdate(dbRef(), w).catch(() => toast('TOO LATE — CHALLENGE CLOSED', 'err'));
     // THE COMBO's marks (logic.js#comboFold) — its OWN write: on rules older than OC1 it's refused alone, the board above still lands
     const s = marksString();
@@ -426,6 +438,46 @@ export function createView() {
     });
   }
 
+  // ---------- OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's leaves (proof.js — the shape; solo-go.js — the writes) ----------
+  /** this phone plays a SOLO run whose GO is in (the host's start() asked it — game.pv) */
+  const soloProof = game => !!game && game.pv === 1 && participant(game) && Object.keys(game.participants || {}).length === 1;
+  /** the challenge's PROOF VALUE (grade.js#gradeProof — one a type): the picks · TIMELINE's order · CLOSEST CALL's guess · MEMORY's taps + REWIRE's turns (api.proof) */
+  const pvFor = (type, c, m, ci) => (type === 'memory' || type === 'rewire' ? (c && c.local.pv) || loadPv(m, ci)
+    : type === 'timeline' ? (c && c.extra.o) || '' : type === 'closest' ? (c && c.extra.g != null ? c.extra.g : null) : (c && c.local.picks) || loadPicks(m, ci));
+  function leafFor(game, done) {
+    if (!chal) return null;
+    return makeLeaf({ pv: pvFor(chal.spec.type, chal, game.matchId, game.ci), deal: (game.deal && game.deal[game.ci]) || null, start: game.playStartAt, ok: chal.ok, done });
+  }
+  // THE LOST LEAF (a reload mid-run, a refused write): every closed challenge of this run whose leaf the mirror lacks goes up again — this tab's
+  // own copy, else (the page missed its end) rebuilt from the kept picks + the SERVER's own start stamp (no finish: no speed). Quietly: a try
+  // every 4 s a leaf, six at most; the run never waits on it (the report asks again while a leaf may still be in the air)
+  const leafTries = new Map();
+  function settleLeaves(game) {
+    if (!soloProof(game) || !st.code) return;
+    const m = game.matchId, P = `"ocs/${m}"`;
+    if (!(st.liveKey && st.liveKey.includes(P))) return;   // (the mirror of the proof tree not in yet: nothing to compare)
+    const mine = (st.live.proof && st.live.proof[me()]) || null;
+    if (!mine || !(mine.go > 0)) return;
+    const have = mine.c || {}, last = game.phase === 'play' ? game.ci - 1 : game.ci, now = Date.now();
+    for (let ci = 0; ci <= last && ci < game.total; ci++) {
+      if (have[ci]) continue;
+      const t = leafTries.get(`${m}:${ci}`) || { n: 0, at: 0 };
+      if (t.n >= 6 || now - t.at < 4000) continue;
+      leafTries.set(`${m}:${ci}`, { n: t.n + 1, at: now });
+      let L = keptLeaf(m, ci);
+      if (!L) {
+        const type = game.order[ci], r = game.results && game.results[ci] && game.results[ci][me()];
+        L = makeLeaf({ pv: pvFor(type, null, m, ci), deal: (game.deal && game.deal[ci]) || null, start: (game.ps && game.ps[ci]) || game.playStartAt, ok: r ? r.ok : 0, done: false });
+        if (!L) continue;
+        keepLeaf(m, ci, L);
+      }
+      sendLeaf(st.code, m, me(), ci, L);
+    }
+  }
+  const PVK = (m, ci) => `oc:pv:${m}:${ci}`;
+  function savePv(m, ci, v) { try { sessionStorage.setItem(PVK(m, ci), JSON.stringify(v)); } catch { /* private mode: this screen only */ } }
+  function loadPv(m, ci) { try { const v = JSON.parse(sessionStorage.getItem(PVK(m, ci)) || 'null'); return Array.isArray(v) ? v : []; } catch { return []; } }
+
   // ---------- keyboard routing (a challenge screen sets api.key while it's up) ----------
   let keyHandler = null;
   function onKey(e) { if (keyHandler && !e.metaKey && !e.ctrlKey) keyHandler(e); }
@@ -444,6 +496,8 @@ export function createView() {
     fx(tile, right, opts = {}) { if (!chal) return; chal.fxDone = !right; if (right) fx.right(tile, els.score); else fx.wrong(tile, { seed: `${chal.key}:${chal.p}:${opts.k ?? ''}`, ...opts }); },
     /** your pick for part i (THE ANSWER shows it after the round — this device only) */
     pick(i, v) { const game = g(); if (!chal || !game) return; (chal.local.picks ||= loadPicks(game.matchId, game.ci))[i] = v; savePicks(game.matchId, game.ci, chal.local.picks); },
+    /** OC10 — the solo run's PROOF VALUE beside the picks (MEMORY's taps · REWIRE's turns when its ok is set — grade.js#gradeProof reads them) */
+    proof(i, v) { const game = g(); if (!chal || !game) return; (chal.local.pv ||= [])[i] = v; savePv(game.matchId, game.ci, chal.local.pv); },
     sfx: name => ocSfx(name),
     // (OC5 — DUMB LUCK: the room as it is — who's playing, their picks, the server clock — + the pick's own write)
     me: () => me(),

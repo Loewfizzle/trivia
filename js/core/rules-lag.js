@@ -11,7 +11,7 @@ export function pathShape(path) {
 }
 /** THE FREEFALL CITY PASS — THE LATE PROOF CHUNK (the owner's /admin, Nov 25 4:22 pm): a PROOF TREE's write (rooms/CODE/jw|hr|ff/MATCH/UID/c|e|h)
  *  → { code, mid } — null for any other path. Refused while this phone has left that room or that match is not live on it = the quiet 'late-proof' */
-export const proofOfPath = path => { const m = /^\/?rooms\/([^/]+)\/(?:jw|hr|ff)\/([^/]+)\/[^/]+\/[ceh](?:\/|$)/.exec(String(path || '')); return m ? { code: m[1], mid: m[2] } : null; };
+export const proofOfPath = path => { const m = /^\/?rooms\/([^/]+)\/(?:jw|hr|ff|ocs)\/([^/]+)\/[^/]+\/[ceh](?:\/|$)/.exec(String(path || '')); return m ? { code: m[1], mid: m[2] } : null; };   // (OC10: + OVERCLOCK's solo leaves — a leaf after its match moved on = 'late-proof')
 /** THE BOOT CLEANUP — A LATE ROUND WRITE (/admin, Dec 1 10:59 am — a Chromebook that froze mid-OVERCLOCK; a RULES REFUSED row for an oc board, though the
  *  published rules were the code's): the phone answered after the round had closed and the phase gate refused it, rightly. OVERCLOCK's boards / marks / votes
  *  (rooms/CODE/oc|ocm|ocnext/MATCH/C/…) → { code, node, mid, c }, null for any other path

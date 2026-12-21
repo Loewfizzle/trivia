@@ -58,6 +58,7 @@ export default function uiRewire(s, api) {
     clearTimeout(pending);
     pending = setTimeout(() => {
       const pw = rewirePower(pz, turns);
+      if (api.proof) api.proof(idx, turns.join(''));   // (OC10 — the turns this ok is made of: the server replays them — grade.js#gradeProof)
       api.progress(rewireOk(solvedCount, pw.reach), rewireOk(solvedCount, pw.reach), { rw: turns.join('') });
     }, 400);
   };
@@ -117,6 +118,7 @@ export default function uiRewire(s, api) {
       api.sfx('correct');   // (A9: one sound a circuit — the Overclock set)
       surge(pw);
       paintBar();
+      if (api.proof) api.proof(idx, turns.join(''));   // (OC10 — the solving turns)
       if (solvedCount >= 2) { api.progress(2, 2, { rw: '' }, true, 1300); return; }
       api.progress(rewireOk(1, 0), 1, { rw: '' });
       timer = setTimeout(() => { busy = false; idx = 1; chal.extra.rw = ''; build(); }, 1100);

@@ -102,6 +102,9 @@ export function finalScene(el, game, state) {
       // (CITY PART 1 — OVERCLOCK = ONE BOARD: a QUICK run's board is overclock-quick, solo or in a room; a STANDARD run has none — no line)
       const show = o => {
         if (!o || !best.isConnected) return;
+        // OC10 — THE SERVER GRADES OVERCLOCK SOLO: the score on screen = THE SERVER's grade once its answer is in (`sc` — the same number on honest
+        // play; a run it graded lower shows its own). No answer (the server unreachable): the phone's own sum, as ever — it pays nothing
+        if (typeof o.sc === 'number' && o.sc !== mine.score) { const n = el.querySelector('.oc-vic-solo-n'); if (n && n.isConnected) { n.textContent = fmtNum(o.sc); mine.score = o.sc; } }
         const pb = (o.pbs || []).find(x => /^overclock-/.test(String(x.b)));
         if (pb) {
           stamp.querySelector('b').textContent = 'NEW PERSONAL BEST';

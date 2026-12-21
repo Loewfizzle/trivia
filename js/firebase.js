@@ -73,8 +73,8 @@ export function setRoomCheck(fn) { roomCheck = typeof fn === 'function' ? fn : n
 export function setProofRefused(fn) { proofRefused = typeof fn === 'function' ? fn : () => {}; }
 export function setDailyLate(fn) { dailyLate = typeof fn === 'function' ? fn : null; }
 const DAILY_DEAD = globalThis.__nsDailyDead = globalThis.__nsDailyDead || new Set();
-const PROOF_ROOM = /^\/?rooms\/([^/]+)\/(?:jw|hr|ff|sw)\//;
-const PROOF_W = /^\/?(rooms\/[^/]+\/(jw|hr|ff|sw)\/[^/]+\/[^/]+|dly\/[a-z]+\/[^/]+\/w\/.+)\/(c\/\d+|e)$/;
+const PROOF_ROOM = /^\/?rooms\/([^/]+)\/(?:jw|hr|ff|sw|ocs)\//;   // (OC10: + OVERCLOCK's solo tree)
+const PROOF_W = /^\/?(rooms\/[^/]+\/(jw|hr|ff|sw|ocs)\/[^/]+\/[^/]+|dly\/[a-z]+\/[^/]+\/w\/.+)\/(c\/\d+|e)$/;
 function refused(op, r, patch, e, d0 = drops) {
   if (!isRefusal(e)) return;
   const keys = patch && typeof patch === 'object' && !Array.isArray(patch) && op === 'update' ? Object.keys(patch).slice(0, 4).map(pathShape) : [];

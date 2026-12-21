@@ -11,7 +11,9 @@ import { state } from '../../store.js';
 import { serverNow, serverTimestamp, update as dbUpdate, dbRef } from '../../firebase.js';
 import { isOnline } from '../../core/room-logic.js';
 import { usedOf } from '../kit/night.js';
-import { dealMatch, DEALT, orderFor } from './deal.js';
+import { dealMatch, DEALT, orderFor, playedTypes } from './deal.js';
+import { ocSeedOf, soloOrder, makeHead } from './proof.js';
+import { soloGo } from './solo-go.js';
 import { loadBank, bankFor, BANK_TYPES } from './banks.js';
 import { loadLengths, answersFor } from '../cipher/words.js';
 import { lazyView, gameSheets } from '../lazy-view.js';
@@ -22,7 +24,8 @@ export const createView = lazyView(() => lazyImport(import('./view.js'), './view
 
 // boards = the progress (THE SEAL keeps the answers), marks = the per-answer combo marks (OC1), next = the after-challenge taps (OC1),
 // fresh = each phone's never-met challenges + got = the first-time card's GOT IT taps (OC9 — both under ocnext, so the host's one wipe takes them)
-export const livePaths = g => ({ boards: `oc/${g.matchId}/${g.ci || 0}`, marks: `ocm/${g.matchId}/${g.ci || 0}`, next: `ocnext/${g.matchId}/${g.ci || 0}`, fresh: `ocnext/${g.matchId}/new`, got: `ocnext/${g.matchId}/got/${g.ci || 0}` });
+export const livePaths = g => ({ boards: `oc/${g.matchId}/${g.ci || 0}`, marks: `ocm/${g.matchId}/${g.ci || 0}`, next: `ocnext/${g.matchId}/${g.ci || 0}`, fresh: `ocnext/${g.matchId}/new`, got: `ocnext/${g.matchId}/got/${g.ci || 0}`,
+  ...(g.pv === 1 ? { proof: `ocs/${g.matchId}` } : {}) });   // (OC10: a proven SOLO run's own proof tree — the view sends a leaf the mirror lacks)
 
 const settle = (p, ms) => Promise.race([p.catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
 
@@ -38,10 +41,21 @@ const walkLeft = now => Math.max(3000, Math.min(6000, (Number(now) || 0) - serve
 export async function start({ code, matchId, settings, participants, now, used }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const night = used && typeof used === 'object' ? used : ((state.meta && state.meta.used) || {});
-  const seed = `${matchId}:${Math.random().toString(36).slice(2, 10)}`;
+  let seed = `${matchId}:${Math.random().toString(36).slice(2, 10)}`;
   const mine = usedOf({ used: night }, 'overclock');
   const total = MODES[s.mode] || MODES.quick;
-  const order = orderFor({ matchId, mode: s.mode, used: night, n: Object.keys(participants || {}).length });
+  const n = Object.keys(participants || {}).length;
+  // OC10 — THE SERVER GRADES OVERCLOCK SOLO: a SOLO run asks THE GO first (solo-go.js — inside the walk inside, never a wait on screen): its
+  // seed is made of the server's time (proof.js#ocSeedOf) and its order of that seed + THE HEAD (the night's played types — orderFor's same
+  // memory): the phone can't pick or re-roll either. No GO in time (the server unreachable, the rules not re-published) = the run plays as
+  // ever, UNPROVEN — it pays nothing (game.pv absent: no leaves are written). A room match: exactly as before.
+  let order = null, pv = 0;
+  if (n === 1 && code && state.uid && participants[state.uid]) {
+    const head = makeHead(s.mode, playedTypes(mine));
+    const go = await soloGo({ code, matchId, uid: state.uid, head, budgetMs: Math.min(GO_BUDGET_MS, walkLeft(now) - 1000) });
+    if (go > 0) { seed = ocSeedOf(code, matchId, go); order = soloOrder(seed, s.mode, head.pl); pv = 1; }
+  }
+  if (!order) order = orderFor({ matchId, mode: s.mode, used: night, n });
   // the deal needs the banks this order uses (+ Unscramble's word lists) — fetched in parallel, never past THE WALK INSIDE (OC8 — A6: was a
   // flat 3 s; a bank that didn't make it = that challenge's seeded per-match deck, as ever)
   // EACH bank settles on its own (OC8 — A6: they waited all together, so ONE slow pool on 3G threw away every challenge's deal)
@@ -53,8 +67,12 @@ export async function start({ code, matchId, settings, participants, now, used }
   ]);
   const banks = Object.fromEntries(pairs.filter(([, b]) => b));
   const { deal, dk } = dealMatch({ seed, order, total, banks: banks || {}, words: words ? answersFor : () => null, used: mine });
-  return createGame({ matchId, settings: s, participants, now, seed, order, deal, dk });
+  const game = createGame({ matchId, settings: s, participants, now, seed, order, deal, dk });
+  if (pv) game.pv = 1;   // (OC10: the run's GO is in — every challenge's leaf goes up as it ends: view.js)
+  return game;
 }
+/** OC10 — the most THE SOLO GO may take of the walk inside (the pools still load after it, inside the rest of the walk) */
+export const GO_BUDGET_MS = 3500;
 
 // THE PRELOAD (docs/cartridge.md — every phone, during the walk inside; ≤ PRELOAD_BUDGET 1.5 MB, never blocks the start) — OC8 (A6): + the
 // FIRST challenge's pool when it is a pool challenge (predicted from meta/go — orderFor above; the biggest, TRIVIA, keeps it inside the budget): OC1's sounds
@@ -72,6 +90,7 @@ export function firstPool({ settings } = {}) {
   const go = state.meta && state.meta.go;
   if (!go || !go.m || (go.g && go.g !== 'overclock')) return null;
   const n = Object.keys(state.players || {}).filter(u => isOnline(state.presence, u)).length;
+  if (n <= 1) return null;   // (OC10: a SOLO run's order is made of its GO — not known before the host's start(); its pools load there)
   const order = orderFor({ matchId: go.m, mode: { ...DEFAULT_SETTINGS, ...(settings || {}) }.mode, used: (state.meta && state.meta.used) || {}, n });
   return BANK_TYPES.includes(order[0]) ? order[0] : null;
 }

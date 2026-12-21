@@ -53,6 +53,7 @@ export default function uiMemory(s, api) {
   const glow = (i, ms) => { pulseClass(nodes[i], 'is-lit', ms); };
   const tap = i => {
     if (mode !== 'input' || chal.done) return;
+    if (api.proof) api.proof(pos, i);   // (OC10 — every tap kept, in order: the server replays them against the sequence — grade.js#gradeProof)
     glow(i, 260);
     nodeTone(api, i);
     const right = s.seq[pos] === i;

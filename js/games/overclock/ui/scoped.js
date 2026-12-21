@@ -2,7 +2,7 @@
 // step, finish, fx, pick, sfx, the key handler — do nothing once that challenge is no longer the current one (`isLive()` false). SORT IT's
 // removed screen kept dealing and locked the NEXT challenge with a zero: the view's step() guarded on the CURRENT challenge, not the one the
 // screen was built for. Everything else (the room's reads: me, uids, boards, now, …) passes through unchanged.
-export const GUARDED = Object.freeze(['part', 'progress', 'step', 'finish', 'fx', 'pick', 'sfx']);
+export const GUARDED = Object.freeze(['part', 'progress', 'step', 'finish', 'fx', 'pick', 'proof', 'sfx']);   // (OC10: + proof — the solo run's proof value)
 export function scopedApi(api, own, isLive) {
   const out = Object.defineProperties({}, Object.getOwnPropertyDescriptors(api));
   for (const k of GUARDED) {
