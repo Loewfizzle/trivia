@@ -133,7 +133,7 @@ export function createView() {
     }
     els.mode = h('div.cc-mode', { role: 'radiogroup', 'aria-label': 'what a tap does' }, els.dig, els.buoy);
     els.end = h('div.cc-end', { role: 'dialog', 'aria-label': 'the result', hidden: true });
-    els.play = h('div.cc-play', els.status, els.face);
+    els.play = h('div.cc-play', els.face);   // (THE RADAR: the LED + the counter stay lit on the end screens — the status sits outside the play)
     // the light show's own layer over everything (the drone's spotlight, the pools, the "+30 s") — never takes a tap
     els.fx = h('div.cc-fx', { 'aria-hidden': 'true' });
     // THE DRONE's SPOTLIGHT rigs (three — CAUGHT converges three), the pool on the cell, "+30 s": built once, moved by transform
@@ -141,7 +141,7 @@ export function createView() {
     els.pool = h('i.cc-pool'); els.float = h('i.cc-float', `+${SPOT_S} s`);
     els.fx.append(...els.beams, els.pool, els.float);
     root.classList.add('cc-screen', 'cc-bare');   // (the pieces wait for the painting's first frame — NEVER REVEAL UNBAKED)
-    root.append(scene.el, els.safe, els.head, els.play, els.note, els.mode, els.end, els.fx);
+    root.append(scene.el, els.safe, els.head, els.status, els.play, els.note, els.mode, els.end, els.fx);
     watchFit();
     els.board.addEventListener('pointerdown', onDown);
     els.board.addEventListener('pointermove', onMove);

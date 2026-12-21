@@ -2,7 +2,7 @@
 // BREACH's go-live (the server's clock) for 7 days, on the city only, never over a game / a room / a daily / another sheet; storage that fails = seen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { turnAt } from '../js/core/week.js';
 import { BREACH_SWITCH, ALT_PAIRS } from '../js/core/alt-pairs.js';
 import { RESCORE_DAY, PLACE_FROM, PLACE_BONUS } from '../js/core/daily-points.js';
@@ -33,7 +33,9 @@ test('THE ROW (Dec 20 5:32 pm): five sections in order; HIGH RISE\'s twist names
   assert.match(src, /id: 'breach-live-1'/, 'the id kept — nobody sees it before Monday 4 am');
   // CITY PASS 2 — ONE RULE FOR EVERY PAIR: the BREACH line says every paired daily takes turns from today — true: every pair's switch IS the go-live
   assert.match(src, /from today every paired daily takes turns, every other day/);
-  assert.ok(!/COAST CLEAR/.test(src.split('lines:')[1]), 'no COAST CLEAR look claimed');
+  // COAST CLEAR — THE RADAR (Dec 20–21): its new look is on main (it ships with this line) — A NEW LOOK names THE PASSWORD + COAST CLEAR, exactly
+  assert.ok(src.includes(`[{ b: 'A NEW LOOK' }, ' — THE PASSWORD and COAST CLEAR both have a whole new look. Take a look.'],`), 'A NEW LOOK: both, the owner\'s words');
+  assert.ok(existsSync(new URL('../js/games/coastclear/fit.js', import.meta.url)) && /^export const UPSCALE = "Real-ESRGAN /m.test(read('js/games/coastclear/art.js')), 'COAST CLEAR\'s new look (THE RADAR) is in the code that ships');
   for (const p of ALT_PAIRS) assert.equal(p.from, BREACH_SWITCH, `"from today every paired daily": ${p.games} switches on the go-live Monday`);
 });
 

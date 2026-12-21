@@ -161,7 +161,8 @@ body[data-look="day"] .screen.cc-screen { --cc-beam-0: rgba(220, 235, 255, 0.05)
 
 /* ---------------- THE STATUS: the time (red LED) + the beacons left (amber) in the painted windows — one per look, the look on screen shows */
 .screen.cc-screen .cc-play { inset: 0; pointer-events: none; display: block; }
-.cc-screen .cc-status { position: absolute; inset: 0; display: block; width: auto; min-height: 0; pointer-events: none; }
+.screen.cc-screen > .cc-status { position: absolute; inset: 0; display: block; width: auto; min-height: 0; pointer-events: none; z-index: 2; }
+.cc-screen.cc-bare > .cc-status { opacity: 0; }
 .cc-led, .cc-ctr { position: absolute; display: grid; place-items: center; opacity: 0; transition: opacity 0.45s ease-out; font: 700 22px / 1 var(--rd-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.03em; white-space: nowrap; }
 body:not([data-look="day"]) .cc-led[data-k="night"], body:not([data-look="day"]) .cc-ctr[data-k="night"], body[data-look="day"] .cc-led[data-k="day"], body[data-look="day"] .cc-ctr[data-k="day"] { opacity: 1; }
 /* (the glyphs: a canvas in the window, redrawn from its look's sheet when the string changes — view.js#paintTime) */
