@@ -819,6 +819,26 @@ ONE scale; a legend under the title; a tap = "NOV 19 · 34 MATCHES · 6 PLAYERS"
 STATS builder (`summarize` → `games.daily[i].p`); the daily finishers read on their own 5-min cache (`api/admin.js#dailyFinishers`);
 `progress/statsSnap` v 3. The past 30 days come from the records the server keeps (a day whose `dly/…/r` is gone adds only its matches).
 
+## CITY PASS 3 — THE STATS SHEET REDONE (Dec 20 2026 — the owner's Dec 20 11:12 + 11:15 am; docs/harbor/passes/city-3.md)
+The ☰ STATS sheet (owner-only — `js/admin/stats-view.js#openStatsSheet`, the snapshot `api/admin.js#statsSheet`, **`progress/statsSnap` v 4**):
+- **THE DAILIES OUT:** the "the dailies · plays a day · finish rate · who" block is gone whole (the daily scoreboard already shows it) — its
+  builders, its WHO tabs, its styles, and its server work: the snapshot no longer reads `dailyStats`, and `dailyWho` (only the sheet read it)
+  is removed. **/admin's own THE DAILIES stays** (`dailyStats` + the shared `dailyChart` — the finish rate lives there).
+- **PLAYERS AS PLAIN ROWS:** MOST ACTIVE PLAYERS + NEW THIS WEEK = text rows (`nameRow`: name#tag left, the count / JOINED … right, 44 pt) — THE
+  OWNER-ONLY EXCEPTION to SLIM CARDS EVERYWHERE (docs/vault.md). No fold (ten rows at most — the server's topN). The snapshot's player faces lost
+  the slim-card fields (`cd es tb g mn`). /admin's own MOST ACTIVE PLAYERS (avatar · emblem · the player's page) is a different builder — unchanged.
+- **TAP A PLAYER:** a tap on a MOST ACTIVE PLAYERS row opens it in place (one open at a time; a second tap closes) — "MATCHES BY GAME · <the tab>",
+  each game's name + its count, the biggest first (XP: all time). From the copy the sheet already loaded — `summarize` hands each listed player
+  `pg` = { game: n } in that list's OWN window (today / this week / all time); no read a tap. THE TAP WATCH: a `data-press` button; the open /
+  close flips `hidden` + `aria-expanded` in place; a tab pick redraws only that list (the tabs set in place).
+- **MATCHES PER DAY — THREE RANGES** (THE NEON TABS): **30 DAYS** (a bar a day, the players line — the default) · **6 MONTHS** (a bar a week:
+  `games.weekly`, 26 calendar Mondays — a week bar = the sum of its seven day bars) · **1 YEAR** (a bar a month: `games.monthly`, 12). The heading
+  follows (MATCHES PER DAY / WEEK / MONTH); a pick redraws only that chart (`view.range` — kept across a REFRESH; /admin's module view too). The tap
+  box: "NOV 17 · 84 MATCHES · 12 PLAYERS" · "WEEK OF NOV 16 · 412 MATCHES" · "NOV · 1,730 MATCHES" (`barWords`), anchored to the nearer edge.
+  **NEVER A FAKE ZERO:** `games.first` = the first counted match's day; nothing before it is drawn (`rangeBars`), the note says where the kept
+  history starts. **How far back:** results/ is NEVER pruned — THE RESULTS COMPACTION (CITY G) slims a record after its keep window but keeps
+  `st at g o` — so the ranges reach the FIRST counted match: **Oct 18 2026** (the Dec 20 backup: 7,970 matches — Oct 13 · Nov 4,141 · Dec 3,816).
+
 ## S8 — A STRANGER NEVER LEARNS A PID (THE CITY POLISH PASS, Nov 24 — a RULES CHANGE: database.rules.nov24-polish.json)
 - `profiles/{pid}` is readable by its OWNER and by a player SEATED IN THE SAME ROOM (`seats/{pid}/code` equal — the room's slim cards + name tags
   stay live through `profile/public.js`, which asks again while the seats land); a signed-in stranger, another room, a guest, signed out: refused.

@@ -22,6 +22,15 @@ export function lastDays(now, n) {
   return out;
 }
 
+/** CITY PASS 3 — MATCHES PER DAY's RANGES: a day key → its week's Monday (a day key — the same calendar days the day bars use, so a week bar
+ *  is the sum of its seven day bars) · → its month ('m202612') */
+export const mondayOf = dk => { const k = String(dk); const d = new Date(Date.UTC(+k.slice(1, 5), +k.slice(5, 7) - 1, +k.slice(7, 9))); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return `d${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`; };
+export const monthOf = dk => `m${String(dk).slice(1, 7)}`;
+/** the last n weeks (their Mondays' day keys) / months, oldest first, ending with the one holding now */
+export function lastMondays(now, n) { const out = []; const m = mondayOf(dayKey(now)); for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.UTC(+m.slice(1, 5), +m.slice(5, 7) - 1, +m.slice(7, 9) - 7 * i)); out.push(`d${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`); } return out; }
+export function lastMonths(now, n) { const p = easternParts(now), out = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.UTC(p.y, p.m - 1 - i, 1)); out.push(`m${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}`); } return out; }
+export const RANGE_WEEKS = 26, RANGE_MONTHS = 12;
+
 /** The last n week keys, oldest first, ending this week. */
 export function lastWeeks(now, n) {
   const out = [];
@@ -67,6 +76,10 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
 
   // ---- games
   const daily = Object.fromEntries(days30.map(k => [k, 0]));
+  // (CITY PASS 3 — the 6 MONTHS (a bar a week) + 1 YEAR (a bar a month) ranges + the FIRST counted match's day: the phone shows nothing before it)
+  const weeks = lastMondays(now, RANGE_WEEKS), months = lastMonths(now, RANGE_MONTHS);
+  const weekly = Object.fromEntries(weeks.map(k => [k, 0])), monthly = Object.fromEntries(months.map(k => [k, 0]));
+  let first = null;
   const today = dayKey(now), todayGames = {};
   const last30 = {};
   // (THE SMALL FIXES PASS — the owner, Dec 12: "avg players" FOLLOWS THE TAB — one average per tab, from the matches in that tab's own window;
@@ -75,11 +88,15 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
   for (const t of AVG_TABS) { playersSum[t] = {}; playersN[t] = {}; }
   // ---- players: matches per pid (this week / all time) and the days they played
   const weekCount = {}, allCount = {}, dayCount = {}, daysOf = {};
+  // (CITY PASS 3 — TAP A PLAYER: each player's matches per game, per tab — today / this week / all time)
+  const byGame = { today: {}, week: {}, all: {} };
+  const addGame = (tab, pid, g) => { const m = (byGame[tab][pid] ||= {}); m[g] = (m[g] || 0) + 1; };
   // ---- busiest times: weekday × hour, last 90 days
   const grid = Array.from({ length: 7 }, () => new Array(24).fill(0));
   for (const r of done) {
     const dk = dayKey(r.at);
     if (day30Set.has(dk)) { daily[dk]++; last30[r.g] = (last30[r.g] || 0) + 1; }
+    { const w = mondayOf(dk), mo = monthOf(dk); if (w in weekly) weekly[w]++; if (mo in monthly) monthly[mo]++; if (!first || dk < first) first = dk; }
     const isToday = dk === today;
     if (isToday) todayGames[r.g] = (todayGames[r.g] || 0) + 1;
     const n = Number(r.n) || Object.keys(r.o || {}).length;
@@ -90,9 +107,9 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
     if (r.at >= since90) { const p = easternParts(r.at); grid[p.dow][p.h]++; }
     const thisWeek = weekKey(r.at) === wk;
     for (const pid of Object.keys(r.o || {})) {
-      allCount[pid] = (allCount[pid] || 0) + 1;
-      if (thisWeek) weekCount[pid] = (weekCount[pid] || 0) + 1;
-      if (isToday) dayCount[pid] = (dayCount[pid] || 0) + 1;
+      allCount[pid] = (allCount[pid] || 0) + 1; addGame('all', pid, r.g);
+      if (thisWeek) { weekCount[pid] = (weekCount[pid] || 0) + 1; addGame('week', pid, r.g); }
+      if (isToday) { dayCount[pid] = (dayCount[pid] || 0) + 1; addGame('today', pid, r.g); }
       (daysOf[pid] ||= new Set()).add(dk);
     }
   }
@@ -102,17 +119,19 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
   // ---- players
   const who = pid => {
     const p = profiles[pid] || {};
-    return { pid, n: p.n || 'Player', t: p.t || null, a: p.a || null, c: p.c || null, r: p.r || 0, x: p.x || 0, h: !!p.h, cd: p.cd || null, es: p.es || null, tb: p.tb || null, g: p.g || null, mn: p.mn || null };   // (CITY C: + the card's face — STATS' slim cards)
+    return { pid, n: p.n || 'Player', t: p.t || null, a: p.a || null, c: p.c || null, r: p.r || 0, x: p.x || 0, h: !!p.h };   // (CITY PASS 3: the slim cards' face fields out — the sheet's lists are plain rows)
   };
-  const topWeek = Object.entries(weekCount).sort((a, b) => b[1] - a[1] || (allCount[b[0]] || 0) - (allCount[a[0]] || 0)).slice(0, topN).map(([pid, n]) => ({ ...who(pid), n_matches: n }));
-  const topToday = Object.entries(dayCount).sort((a, b) => b[1] - a[1] || (allCount[b[0]] || 0) - (allCount[a[0]] || 0)).slice(0, topN).map(([pid, n]) => ({ ...who(pid), n_matches: n }));
-  const topAll = Object.entries(allCount).sort((a, b) => b[1] - a[1]).slice(0, topN).map(([pid, n]) => ({ ...who(pid), n_matches: n }));
-  const topXp = Object.entries(profiles || {}).filter(([, p]) => p && p.x).sort((a, b) => (b[1].x || 0) - (a[1].x || 0)).slice(0, topN).map(([pid]) => ({ ...who(pid), n_matches: allCount[pid] || 0 }));
+  // (CITY PASS 3 — pg: the player's matches per game in the list's OWN window (XP: all time) — the sheet's tap-a-player, no second read)
+  const pg = (tab, pid) => ({ ...(byGame[tab][pid] || {}) });
+  const topWeek = Object.entries(weekCount).sort((a, b) => b[1] - a[1] || (allCount[b[0]] || 0) - (allCount[a[0]] || 0)).slice(0, topN).map(([pid, n]) => ({ ...who(pid), n_matches: n, pg: pg('week', pid) }));
+  const topToday = Object.entries(dayCount).sort((a, b) => b[1] - a[1] || (allCount[b[0]] || 0) - (allCount[a[0]] || 0)).slice(0, topN).map(([pid, n]) => ({ ...who(pid), n_matches: n, pg: pg('today', pid) }));
+  const topAll = Object.entries(allCount).sort((a, b) => b[1] - a[1]).slice(0, topN).map(([pid, n]) => ({ ...who(pid), n_matches: n, pg: pg('all', pid) }));
+  const topXp = Object.entries(profiles || {}).filter(([, p]) => p && p.x).sort((a, b) => (b[1].x || 0) - (a[1].x || 0)).slice(0, topN).map(([pid]) => ({ ...who(pid), n_matches: allCount[pid] || 0, pg: pg('all', pid) }));
   const weeks8 = lastWeeks(now, 8);
   const newByWeek = weeks8.map(k => ({ wk: k, n: 0 }));
   const wIdx = Object.fromEntries(weeks8.map((k, i) => [k, i]));
   for (const p of Object.values(profiles || {})) if (p && p.at && wIdx[weekKey(p.at)] != null) newByWeek[wIdx[weekKey(p.at)]].n++;
-  // (CITY H2 — STATS' NEW THIS WEEK: the week's new members, newest first — the face a slim card wears + when each joined; no pid)
+  // (CITY H2 — STATS' NEW THIS WEEK: the week's new members, newest first — name#tag + when each joined; no pid)
   const newWeek = Object.entries(profiles || {}).filter(([, p]) => p && p.at && weekKey(p.at) === wk).sort((a, b) => b[1].at - a[1].at).slice(0, NEW_KEEP)
     .map(([pid, p]) => { const { pid: _drop, ...f } = who(pid); return { ...f, at: p.at }; });
   const activeWeek = Object.keys(weekCount).length, activeToday = Object.keys(dayCount).length;
@@ -130,7 +149,8 @@ export function summarize({ results = {}, profiles = {}, rooms = {}, gplay = {},
     live,
     today: { matches: matchesToday, players: activeToday, newPlayers: newToday },
     totals: { matches: done.length, players: Object.keys(profiles || {}).length, played: Object.keys(allCount).length, multiNight },
-    games: { today: todayGames, week: (gplay && gplay.week) || {}, all: (gplay && gplay.all) || {}, last30, avgPlayers, daily: (pp => days30.map(k => ({ k, n: daily[k], p: pp[k] })))(playersPerDay(done, dailyFin, profiles, skip, days30)) },   // (CITY PART 2: + p — the players line)
+    games: { today: todayGames, week: (gplay && gplay.week) || {}, all: (gplay && gplay.all) || {}, last30, avgPlayers, daily: (pp => days30.map(k => ({ k, n: daily[k], p: pp[k] })))(playersPerDay(done, dailyFin, profiles, skip, days30)),   // (CITY PART 2: + p — the players line)
+      weekly: weeks.map(k => ({ k, n: weekly[k] })), monthly: months.map(k => ({ k, n: monthly[k] })), first },   // (CITY PASS 3 — the ranges + the first counted day)
     players: { activeToday, activeWeek, returningWeek, newByWeek, newWeek, topToday, topWeek, topAll, topXp },
     times: { grid, max: Math.max(0, ...grid.flat()), days: 90 },
   };

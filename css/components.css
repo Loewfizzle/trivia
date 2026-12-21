@@ -1387,14 +1387,9 @@ body.nd-on .sh-msgs { top: auto; bottom: var(--msg-b, calc(var(--safe-b) + 128px
 .nt-tabs.is-scroll.is-fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px); mask-image: linear-gradient(90deg, transparent, #000 34px); }
 .nt-tabs.is-scroll.is-fade-l.is-fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
 @media (hover: hover) { .nt-tab:not(.is-on):not(:disabled):hover { color: #fff; } }
-.st-sheet .st-players { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; }
-/* (the card FULL WIDTH, the count / result on its own line UNDER it at the right end — THE BOARD's score; a side column capped the plate at ~84 px) */
-.st-sheet .st-players .wo-row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-.st-sheet .st-players .wo-meta { flex-direction: row; justify-content: flex-end; align-items: baseline; gap: 10px; padding-right: 4px; }
-.st-nc { font: 700 10px/1 var(--font-ui); letter-spacing: 0.12em; color: var(--text-faint, rgba(246, 230, 205, 0.6)); }
 .st-sheet .ad-bar, .st-sheet .ad-bar i { border-radius: 3px; }
 /* ---- CITY H2 — STATS: NO GOLD (every heading + bar cyan), THE TILES (three in one row at 390 — NEW THIS WEEK a tap), the tap box on MATCHES PER
-   DAY, the folds (3 cards + SHOW ALL (N)) ---- */
+   DAY ---- */
 .st-sheet .ad-block h3, .st-sheet .ad-row h3, .st-sheet .ad-subh { color: #5fe3ff; }
 .st-sheet .ad-bigs.st-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
 .st-sheet .st-tiles .ad-big { padding: 10px 9px; gap: 5px; min-width: 0; }
@@ -1420,12 +1415,40 @@ body.nd-on .sh-msgs { top: auto; bottom: var(--msg-b, calc(var(--safe-b) + 128px
 .st-hit { position: absolute; left: 0; right: 0; top: 0; bottom: 0; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
 .st-tip { position: absolute; z-index: 2; left: var(--x); bottom: calc(18px + (100% - 18px) * var(--yf, 0) + 8px); transform: translateX(-50%); padding: 7px 9px; border-radius: 4px; pointer-events: none;
   background: #0d0a1c; border: 1px solid #5fe3ff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); font: 700 10.5px/1 var(--font-num); letter-spacing: 0.1em; color: #fff; white-space: nowrap; }
-.st-tip[data-edge='l'] { transform: translateX(-12%); }
-.st-tip[data-edge='r'] { transform: translateX(-88%); }
+.st-tip[data-edge='l'] { transform: translateX(-14px); }   /* (CITY PASS 3: anchored to the nearer edge — a range's long box "WEEK OF DEC 7 · 1,121 MATCHES" stays inside the block) */
+.st-tip[data-edge='r'] { transform: translateX(calc(-100% + 14px)); }
 .st-tip[hidden] { display: none; }
-.st-fold { margin-top: 10px; }
-.st-fold.btn { border-radius: 9px; }   /* (NO PILLS — the shell's squared button, 9 px: the player page's bar + the chat's chips) */
 .st-new { margin-top: 4px; }
+/* CITY PASS 3 — THE PLAIN PLAYER ROWS (stats-view.js#nameRow — THE OWNER-ONLY EXCEPTION to SLIM CARDS EVERYWHERE): name#tag left, the count right,
+   44 pt, one line (a long name ends in an ellipsis, the tag always whole); NO PILLS (a squared 4 px row, an inset cyan edge when open — THE
+   WEEK's rows' look). TAP A PLAYER: the row's games open under it (.st-prow-x — hidden / shown in place; the caret turns, no animation) */
+.st-prows { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }   /* (a long name never widens the list past its block — it ends in an ellipsis) */
+.st-prow-li { min-width: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.st-prow-li:first-child { box-shadow: none; }
+.st-prow { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
+button.st-prow { cursor: pointer; }
+button.st-prow:focus-visible { outline: 2px solid #5fe3ff; outline-offset: -2px; }
+button.st-prow[aria-expanded='true'] { background: rgba(95, 227, 255, 0.07); box-shadow: inset 2px 0 0 #5fe3ff; }
+@media (hover: hover) { button.st-prow:hover { background: rgba(95, 227, 255, 0.05); } }
+.st-prow-n { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+.st-prow-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.25 var(--font-ui); color: #f2eefc; }
+.st-prow-t { flex: none; font: 700 13px/1 var(--font-num); color: rgba(246, 230, 205, 0.74); }
+.st-prow-h { flex: none; font: 700 10px/1 var(--font-ui); letter-spacing: 0.12em; color: var(--text-faint, rgba(246, 230, 205, 0.6)); }
+.st-prow-c { flex: none; font: 700 14px/1 var(--font-num); color: #fff3dc; white-space: nowrap; }
+.st-prow-v { flex: none; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #5fe3ff; }
+button.st-prow[aria-expanded='true'] .st-prow-v { transform: rotate(180deg); }
+button.st-prow[aria-expanded='true'] .st-prow-nm { white-space: normal; overflow-wrap: anywhere; }   /* (opened: a long name shown whole) */
+.st-prow-x { padding: 4px 8px 10px 16px; box-shadow: inset 2px 0 0 rgba(95, 227, 255, 0.35); }
+.st-prow-x[hidden] { display: none; }
+.st-pg-k { display: block; margin: 2px 0 4px; font: 700 10px/1.2 var(--font-ui); letter-spacing: 0.14em; color: #8ff6ff; }
+.st-pg { list-style: none; margin: 0; padding: 0; display: grid; }
+.st-pg li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; font: 700 13px/1.2 var(--font-ui); letter-spacing: 0.04em; color: #e8e3f6; }
+.st-pg li + li { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.st-pg li b { font: 700 14px/1 var(--font-num); color: #fff3dc; }
+.st-pg-none { margin: 4px 0 0; }
+/* CITY PASS 3 — MATCHES PER DAY's THREE RANGES: a range with few bars keeps them slim (36 px at most, centred in their slot — the tap's slot
+   maths unchanged) */
+.st-mpd .ad-col i { width: 100%; max-width: 36px; margin: 0 auto; }
 .st-sheet .ad-block { padding: 12px; }
 .st-sheet .ad-stats-grid { grid-template-columns: 1fr; }
 .st-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }

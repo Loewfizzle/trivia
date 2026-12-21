@@ -12,7 +12,7 @@ export function sheetShape(X) {
     const G = S.games = S.games && typeof S.games === 'object' ? S.games : {};
     for (const k of ['today', 'week', 'last30', 'all', 'avgPlayers']) if (!G[k] || typeof G[k] !== 'object') G[k] = {};
     for (const k of ['today', 'week', 'last30', 'all']) if (!G.avgPlayers[k] || typeof G.avgPlayers[k] !== 'object') G.avgPlayers[k] = {};   // (THE SMALL FIXES PASS: one average per tab — an older flat copy shows none)
-    G.daily = listOf(G.daily);
+    G.daily = listOf(G.daily); G.weekly = listOf(G.weekly); G.monthly = listOf(G.monthly);   // (CITY PASS 3: + the two longer ranges)
     const P = S.players = S.players && typeof S.players === 'object' ? S.players : {};
     for (const k of ['topToday', 'topWeek', 'topAll', 'topXp', 'newByWeek', 'newList']) if (k in P || k !== 'newList') P[k] = listOf(P[k]);
     const T = S.times = S.times && typeof S.times === 'object' ? S.times : {};

@@ -78,3 +78,71 @@ test('ONE BAD BLOCK NEVER KILLS THE SHEET: a block that throws renders its own l
   assert.match(src, /return \[part\('games', \(\) => gamesBlock\(S, O\)\), part\('players'/, '/admin\'s STATS blocks too');
   assert.match(readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8'), /return \{ \.\.\.sheetShape\(cur\.data\), at: cur\.at, cached: true \};/, 'the server puts the lists back before its stored copy leaves');
 });
+
+// ---- CITY PASS 3 (the owner, Dec 20 — the inbox's 11:12 + 11:15 am): THE DAILIES OUT · PLAYERS AS PLAIN ROWS · TAP A PLAYER · THREE RANGES
+test('CITY PASS 3 — the server\'s ranges: a week bar = its seven day bars (calendar Mondays), a month bar, the FIRST counted day; each listed player\'s games for its OWN tab', async () => {
+  const { summarize, mondayOf, RANGE_WEEKS, RANGE_MONTHS } = await import('../js/core/insights.js');
+  const NOW = Date.UTC(2026, 11, 20, 18);   // (Sun Dec 20, 1 pm NY)
+  const m = (at, g, pids) => ({ st: 'done', at, g, o: Object.fromEntries(pids.map(p => [p, {}])) });
+  const results = { a: m(Date.UTC(2026, 9, 18, 18), 'prism', ['p1']), b: m(Date.UTC(2026, 11, 14, 18), 'holdem', ['p1', 'p2']), c: m(Date.UTC(2026, 11, 20, 15), 'holdem', ['p1']), d: m(Date.UTC(2026, 11, 20, 16), 'sideways', ['p1']), e: m(Date.UTC(2026, 11, 20, 17), 'holdem', ['p2']) };
+  const S = summarize({ results, profiles: { p1: { n: 'ALICE', t: 12, x: 50 }, p2: { n: 'BO', t: 7, x: 90 } }, now: NOW });
+  const G = S.games;
+  assert.equal(G.first, 'd20261018', 'the first counted match\'s day');
+  assert.equal(G.weekly.length, RANGE_WEEKS); assert.equal(G.monthly.length, RANGE_MONTHS);
+  assert.equal(G.weekly.at(-1).k, 'd20261214', 'this week = its Monday (Dec 14)');
+  assert.equal(G.weekly.at(-1).n, G.daily.filter(d => mondayOf(d.k) === 'd20261214').reduce((a, d) => a + d.n, 0), 'a week bar = the sum of its day bars');
+  assert.equal(G.weekly.at(-1).n, 4);
+  assert.deepEqual(G.monthly.slice(-3).map(x => [x.k, x.n]), [['m202610', 1], ['m202611', 0], ['m202612', 4]]);
+  const P = S.players;
+  assert.deepEqual(P.topToday.map(p => [p.n, p.n_matches, p.pg]), [['ALICE', 2, { holdem: 1, sideways: 1 }], ['BO', 1, { holdem: 1 }]], 'today\'s games');
+  assert.deepEqual(P.topAll.find(p => p.n === 'ALICE').pg, { prism: 1, holdem: 2, sideways: 1 }, 'all time');
+  assert.deepEqual(P.topXp.map(p => [p.n, p.pg]), [['BO', { holdem: 2 }], ['ALICE', { prism: 1, holdem: 2, sideways: 1 }]], 'XP: all-time games');
+  for (const L of [P.topToday, P.topWeek, P.topAll, P.topXp]) for (const p of L) assert.equal(Object.values(p.pg).reduce((a, n) => a + n, 0), p.n_matches, 'the games add up to the count');
+});
+
+test('CITY PASS 3 — the phone\'s range bars: nothing before the first counted match (never a fake zero); the tap box words; a player\'s games biggest first', async () => {
+  const V = await import('../js/admin/stats-view.js');
+  const G = { first: 'd20261018', daily: [{ k: 'd20261121', n: 3 }, { k: 'd20261122', n: 0 }], weekly: [{ k: 'd20261005', n: 0 }, { k: 'd20261012', n: 1 }, { k: 'd20261019', n: 40 }], monthly: [{ k: 'm202609', n: 0 }, { k: 'm202610', n: 13 }, { k: 'm202611', n: 1730 }] };
+  assert.deepEqual(V.rangeBars(G, '30').map(d => d.k), ['d20261121', 'd20261122'], 'inside the history: every day, zeros too');
+  assert.deepEqual(V.rangeBars(G, '6m').map(d => d.k), ['d20261012', 'd20261019'], 'the week before the first match\'s week is not drawn');
+  assert.deepEqual(V.rangeBars(G, '1y').map(d => d.k), ['m202610', 'm202611']);
+  assert.deepEqual(V.rangeBars({ ...G, first: null }, '1y'), [], 'no counted match at all = no bars');
+  assert.equal(V.rangeBars({ daily: G.daily }, '30').length, 2, 'an older copy without `first`: the bars as they are');
+  assert.equal(V.barWords('30', { k: 'd20261117', n: 84 }).tip, 'NOV 17 · 84 MATCHES');
+  assert.equal(V.barWords('30', { k: 'd20261117', n: 1, p: 1 }).tip, 'NOV 17 · 1 MATCH · 1 PLAYER');
+  assert.equal(V.barWords('6m', { k: 'd20261116', n: 412 }).tip, 'WEEK OF NOV 16 · 412 MATCHES');
+  assert.deepEqual(V.barWords('1y', { k: 'm202611', n: 1730 }), { label: 'NOV', tip: 'NOV · 1,730 MATCHES' });
+  assert.deepEqual(V.RANGES.map(r => r.l), ['30 days', '6 months', '1 year'], 'the default first');
+  assert.deepEqual(V.gamesOf({ pg: { holdem: 2, sideways: 5, prism: 2, jaywalk: 0 } }).map(g => [g.name, g.n]), [['SIDEWAYS', 5], ['HOLD\'EM', 2], ['PRISM DROP', 2]], 'biggest first, ties by name, none at 0');
+  assert.deepEqual(V.gamesOf({}), []);
+});
+
+test('CITY PASS 3 — the sheet\'s player lists are PLAIN ROWS (name#tag · the count — no slim card / still); a row opens IN PLACE; the dailies out', async () => {
+  const V = await import('../js/admin/stats-view.js');
+  let sheet = null;
+  const X = stored();
+  X.S.players.topToday = [{ pid: 'p1', n: 'MAXIMILIANOS-THE-GREAT', t: 4821, n_matches: 7, pg: { sideways: 5, holdem: 2 } }];
+  V.openStatsSheet({ api: async () => ({ ...X, at: Date.now(), cached: true }), openSheet: o => (sheet = o, { close() {} }) });
+  await new Promise(r => setTimeout(r, 30));
+  const text = sheet.body[1].textContent;
+  assert.match(text, /MAXIMILIANOS-THE-GREAT #4821 7 matches/, 'the name + the player number, the count');
+  assert.match(text, /MATCHES BY GAME · TODAY SIDEWAYS 5 HOLD'EM 2/, 'its games (hidden until tapped), the tab in view, biggest first');
+  const src = readFileSync(new URL('../js/admin/stats-view.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /strip-board|stripFor|wo-card|fillWhenSized|SHOW ALL/, 'no slim cards, no stills, no fold on the sheet');
+  assert.match(src, /'data-press': true, 'aria-expanded': 'false'/, 'THE TAP WATCH: a data-press row');
+  const toggle = /row\.addEventListener\('click', \(\) => \{([\s\S]*?)\n {6}\}\);/.exec(src)[1];
+  assert.doesNotMatch(toggle, /replaceChildren|draw\(|paint\(/, 'the open / close flips in place — nothing re-rendered under a finger');
+  assert.match(src, /onPick: v => \{ view\.range = v; T\.set\(v\); draw\(\); \}/, 'a range pick redraws only its chart, the tabs set in place');
+});
+
+test('CITY PASS 3 — /admin\'s STATS blocks (the same builder): MATCHES PER DAY carries the three ranges, 30 DAYS first; /admin\'s own player list untouched', async () => {
+  const V = await import('../js/admin/stats-view.js');
+  const X = sheetShape(stored());
+  X.S.games.first = 'd20261018';
+  const blocks = V.statsBlocks(X.S, { view: { games: '30', players: 'all' } });
+  const text = blocks.map(b => b.textContent).join(' ');
+  assert.match(text, /Matches per day 30 days 6 months 1 year/);
+  // (/admin's player rows draw avatars — not in this small DOM; its builder is pinned by source below)
+  const src = readFileSync(new URL('../js/admin/stats-view.js', import.meta.url), 'utf8');
+  assert.match(src, /part\('players', \(\) => playersBlock\(S, O\)\)/, '/admin keeps its own rows (avatar · emblem · the player\'s page)');
+});

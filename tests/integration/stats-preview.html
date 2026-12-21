@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stats sheet — preview</title>
-<!-- CITY C — the ☰ STATS sheet (js/admin/stats-view.js#openStatsSheet) with SAMPLE numbers — no Firebase, no server. The local server only. -->
+<!-- CITY C — the ☰ STATS sheet (js/admin/stats-view.js#openStatsSheet) with SAMPLE numbers — no Firebase, no server. The local server only.
+     CITY PASS 3: the history from Oct 18 (the real first counted match) to "today" Dec 20; ?first=d20261210 = a history shorter than 30 days;
+     ?first=none = no counted match yet; ?long=1 = the longest names first. Shots: shots.mjs --page "tests/integration/stats-preview.html?…" --js "…" -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/components.css">
@@ -17,33 +19,35 @@ import { openStatsSheet } from '/js/admin/stats-view.js';
 import { openSheet } from '/js/ui/sheet.js';
 import { installEmblems } from '/js/ui/emblems.js';
 installEmblems();
-const day = k => { const d = new Date(Date.UTC(2026, 10, 15) - k * 864e5); return `d${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
-const ek = k => { const d = new Date(Date.UTC(2026, 10, 15) - k * 864e5); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; };
-const people = ['AMBER', 'DIME TIME', 'MAXIMILIANOS', 'BEN', 'KATIE', 'LIAM', 'ROSA', 'OZ'].map((n, i) => ({ pid: `p${i}`, n, t: '1234', a: ['bolt', 'crown', 'hex', 'star', 'moon', 'ghost', 'alien', 'diamond'][i], c: ['magenta', 'cyan', 'yellow', 'green', 'violet', 'orange', 'magenta', 'cyan'][i], r: 2, x: 9000 - i * 900, n_matches: 40 - i * 4, cd: ['card-emerald', 'card-sg-ufo', 'card-inferno', 'card-dev-switchboard', 'card-gilded', 'card-prism', 'card-brushed', 'card-midnight'][i] }));
+const T0 = Date.UTC(2026, 11, 20);
+const Q = new URLSearchParams(location.search);
+const day = k => { const d = new Date(T0 - k * 864e5); return `d${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
+const ek = k => { const d = new Date(T0 - k * 864e5); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; };
+const NAMES = Q.get('long') ? ['MAXIMILIANOS_THE_GREAT', 'WWWWWWWWWWWWWWWW', 'DIME TIME', 'BEN', 'KATIE', 'LIAM', 'ROSA', 'OZ', 'NIA', 'OTTO'] : ['AMBER', 'DIME TIME', 'MAXIMILIANOS', 'BEN', 'KATIE', 'LIAM', 'ROSA', 'OZ', 'NIA', 'OTTO'];
+const GIDS = ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'overclock', 'prism'];
+// (each player's games: a few of the seven, adding up to the row's count — the server's pg)
+const split = (n, i) => { const out = {}; let left = n; const k = Math.min(n, 4 - (i % 4)); for (let j = 0; j < k && left > 0; j++) { const g = GIDS[(i * 2 + j) % GIDS.length], v = j === k - 1 ? left : Math.max(1, Math.round(left * 0.55)); out[g] = v; left -= v; } return out; };
+const people = NAMES.map((n, i) => ({ pid: `p${i}`, n, t: String(1234 + i * 977), a: ['bolt', 'crown', 'hex', 'star', 'moon', 'ghost', 'alien', 'diamond'][i % 8], c: ['magenta', 'cyan', 'yellow', 'green', 'violet', 'orange', 'magenta', 'cyan'][i % 8], r: 2, x: 9000 - i * 900, n_matches: 40 - i * 4, ...(i === 6 ? { h: true } : {}) }));
+const tab = (list, f) => list.map((p, i) => { const n = Math.max(1, Math.round(p.n_matches * f)); return { ...p, n_matches: n, pg: split(n, i) }; });
+const FIRST = Q.get('first') === 'none' ? null : Q.get('first') || 'd20261018';
+// (the ranges: the day bars' shape, summed by calendar Monday + by month, nothing before FIRST — what core/insights.js hands out)
+const ALLD = Array.from({ length: 400 }, (_, i) => { const k = day(399 - i); return { k, n: !FIRST || k < FIRST ? 0 : Math.round(30 + 60 * Math.abs(Math.sin(i * 0.37)) + (i - 330) * 1.4 + (new Date(Date.UTC(+k.slice(1, 5), +k.slice(5, 7) - 1, +k.slice(7, 9))).getUTCDay() >= 5 ? 40 : 0)) }; }).map(d => ({ ...d, n: Math.max(0, d.n) }));
+const monday = k => { const d = new Date(Date.UTC(+k.slice(1, 5), +k.slice(5, 7) - 1, +k.slice(7, 9))); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return `d${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
+const sumBy = (keyOf, keys) => keys.map(k => ({ k, n: ALLD.filter(d => keyOf(d.k) === k).reduce((a, d) => a + d.n, 0) }));
+const mondays = Array.from({ length: 26 }, (_, i) => { const m = monday(day(0)); const d = new Date(Date.UTC(+m.slice(1, 5), +m.slice(5, 7) - 1, +m.slice(7, 9) - 7 * (25 - i))); return `d${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; });
+const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(Date.UTC(2026, 11 - 11 + i, 1)); return `m${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`; });
 const S = {
   games: { today: { prism: 4, overclock: 6, holdem: 2 }, week: { prism: 31, overclock: 40, holdem: 12 }, last30: { prism: 120, overclock: 150, holdem: 44 }, all: { prism: 300, overclock: 410, holdem: 90 }, avgPlayers: { today: { prism: 1, overclock: 4.5, holdem: 3 }, week: { prism: 2.6, overclock: 4.1, holdem: 4.4 }, last30: { prism: 3, overclock: 4.2, holdem: 4.7 }, all: { prism: 3.1, overclock: 4.2, holdem: 4.8 } },
-    daily: Array.from({ length: 30 }, (_, i) => ({ k: day(29 - i), n: Math.round(6 + 8 * Math.abs(Math.sin(i * 0.7)) + i / 3), p: Math.max(1, Math.round(3 + 3 * Math.abs(Math.cos(i * 0.5)) + i / 8)) })) },   // (CITY PART 2: + p — the players line)
-  players: { newWeek: people.slice(0, 6).map((p, i) => ({ ...p, at: Date.UTC(2026, 10, 15 - i, 18) })), topToday: people.slice(0, 4), topWeek: people, topAll: people, topXp: people, activeWeek: 23, returningWeek: 11, newByWeek: Array.from({ length: 8 }, (_, i) => ({ wk: day(7 * (7 - i)), n: 3 + (i * 5) % 9 })) },
+    daily: ALLD.slice(-30).map((d, i) => ({ ...d, p: d.n ? Math.max(1, Math.round(d.n / 6 + 3 * Math.abs(Math.cos(i * 0.5)))) : 0 })),   // (CITY PART 2: + p — the players line)
+    weekly: sumBy(monday, mondays), monthly: sumBy(k => `m${k.slice(1, 7)}`, months), first: FIRST },   // (CITY PASS 3: the ranges + the first counted day)
+  players: { newWeek: people.slice(0, 6).map((p, i) => ({ ...p, at: Date.UTC(2026, 11, 20 - i, 18) })), topToday: tab(people.slice(0, 4), 0.2), topWeek: tab(people, 0.6), topAll: tab(people, 3), topXp: tab(people, 3), activeWeek: 23, returningWeek: 11, newByWeek: Array.from({ length: 8 }, (_, i) => ({ wk: day(7 * (7 - i)), n: 3 + (i * 5) % 9 })) },
   totals: { players: 148, played: 97, multiNight: 52, matches: 800 },
   times: { days: 30, max: 9, grid: Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (h >= 18 && h <= 23 ? (h + d) % 9 : h >= 12 ? (h * d) % 4 : 0))) },
   today: { players: 12, matches: 12 },
 };
-const X = { at: Date.UTC(2026, 10, 15, 22), S, founders: 61, founder: { open: true, at: Date.UTC(2026, 10, 14, 15) },
-  daily: { dailies: [{ id: 'password', name: 'THE PASSWORD', days: Array.from({ length: 7 }, (_, i) => ({ day: day(6 - i), started: 20 + i * 3, finished: 15 + i * 2 })) }, { id: 'coastclear', name: 'COAST CLEAR', days: Array.from({ length: 7 }, (_, i) => ({ day: day(6 - i), started: 12 + i, finished: 7 + i })) }] },
+const X = { at: Date.UTC(2026, 11, 20, 22), S, founders: 61, founder: { open: true, at: Date.UTC(2026, 10, 14, 15) },
   // (CITY I: ?spike=1 = the owner's Nov 18 shape — today's visits 367 against ~103; ?nospot=1 = a week with no legendary spotted)
   week: Array.from({ length: 7 }, (_, i) => ({ d: ek(6 - i), visits: /[?&]spike=1/.test(location.search) ? [96, 103, 88, 110, 97, 121, 367][i] : 40 + i * 9, games: /[?&]spike=1/.test(location.search) ? [9, 14, 6, 22, 11, 31, 42][i] : 8 + i * 2 })), spotted: Array.from({ length: 7 }, (_, i) => ({ d: ek(6 - i), n: /[?&]nospot=1/.test(location.search) ? 0 : (i * 3) % 7 })) };
-// CITY D — the add-on: WHO played each daily (today + this week) — 14 players a daily (the fold past 10), a NOT COUNTED one, a DIDN'T FINISH
-{
-  const cards = ['card-inferno', 'card-sg-aurora', 'card-chrome', 'card-noir', 'card-velvet', 'card-prism', 'card-gold', 'card-legend', null, 'card-marble', 'card-circuit', 'card-house', 'card-confetti', 'card-sapphire'];
-  const names = ['AMBER', 'DIMETIME', 'MAXIMILIANOS', 'BEN', 'KATIE', 'LIAM', 'ROSA', 'OZ', 'NIA', 'OTTO', 'PRIYA', 'QUINN', 'THEO', 'WREN'];
-  const faces = names.map((n, i) => ({ n, x: 900 + i * 700, cd: cards[i], a: ['bolt', 'crown', 'hex', 'star', 'moon', 'ghost', 'alien'][i % 7], c: ['magenta', 'cyan', 'yellow', 'green', 'orange', 'violet', 'red'][i % 7], ...(n === 'BEN' ? { mn: 1 } : {}) }));
-  const t0 = Date.UTC(2026, 10, 15, 16);
-  const rowsFor = (scores, week) => scores.map((s, i) => ({ i, at: t0 - i * 41 * 60e3, d: week ? day(i % 7) : day(0), ...(s != null ? { s } : {}), ...(i === 4 ? { x: 1 } : {}) }));
-  const pw = [3, 4, 5, 102, 4, null, 6, 5, 3, 4, 5, 6, 2, 4], cc = [98, 132, 10004, 171, 189, 201, null, 230, 244, 260, 275, 290, 302, 140];
-  X.who = { day: day(0), days: 7, faces, dailies: [
-    { id: 'password', name: 'THE PASSWORD', today: { n: 14, rows: rowsFor(pw) }, week: { n: 14, rows: rowsFor(pw, true) } },
-    { id: 'coastclear', name: 'COAST CLEAR', today: { n: 14, rows: rowsFor(cc) }, week: { n: 14, rows: rowsFor(cc, true) } }] };
-}
 openStatsSheet({ api: async () => X, openSheet });
 setTimeout(() => { document.body.dataset.ready = '1'; }, 2500);
 </script>

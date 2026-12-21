@@ -116,7 +116,7 @@ test('CITY H2 — STATS\' NEW THIS WEEK: the week\'s new members, newest first, 
   const L = S.players.newWeek;
   assert.deepEqual(L.map(p => p.n), ['BO', 'AVA'], 'this week only, newest first');
   assert.equal(L[1].at, profiles.pa.at);
-  assert.equal(L[1].cd, 'card-inferno', 'the card a slim card wears');
+  assert.ok(L.every(p => !('cd' in p)), 'CITY PASS 3: plain rows — no slim-card face fields in the copy');
   assert.ok(L.every(p => !('pid' in p)), 'no pid in the sheet\'s copy');
   assert.equal(S.players.newByWeek.at(-1).n, 2, 'the tile\'s count agrees');
 });

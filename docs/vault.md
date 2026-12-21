@@ -719,6 +719,10 @@ COAST CLEAR's two collectibles, awarded by the SERVER from its own record of the
   12 W's, GILDED + VELVET, glow on / off — the bottom step's edge vs the LV line ≤ the padding); the stills unchanged (`build-card-stills --check`
   current — they bake the material, not the plate). Shots `Downloads/NEON/fixes-r3/plate-rylen-390x844.png` (HALL OF FAME 1 OF 1 · GILDED ·
   VELVET ROOM, full + slim).
+- **THE OWNER-ONLY EXCEPTION (CITY PASS 3, Dec 20 — the owner):** the ☰ STATS sheet's player lists (MOST ACTIVE PLAYERS + NEW THIS WEEK) are PLAIN
+  TEXT ROWS — the username + the player number (name#tag) left, the count (or JOINED …) right, 44 pt, one line (a long name ends in an ellipsis,
+  whole once its row is opened) — no slim card, no still (`js/admin/stats-view.js#nameRow`). Owner-only screens only; every PUBLIC player list
+  keeps its slim cards (the rule below is unchanged). docs/profiles.md "CITY PASS 3 — THE STATS SHEET REDONE".
 - **SLIM CARDS EVERYWHERE A PLAYER LIST SHOWS** (the owner's standing decision from DFIX2 on): the dailies' SCORES → YOUR TABLE draws each FINISHER's row as
   their equipped slim card through the results lists' OWN code — `js/ui/strip-board.js` now exports the pieces (`stripKit()` loads the vault, the effects,
   the plain palettes + the APPROVED set once a page; `stripFor(K, pub, p)` = one card from any public face — a room player's profile, a friend's card

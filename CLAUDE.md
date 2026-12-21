@@ -137,7 +137,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - ITEM NAMES ONLY TO OWNERS · THE ADD-ME LINK (a server-made `flink/` code) + STATS · THE OWNER'S NAME TAG (`ui/owner-tag.js` — OWNER-ONLY lists, never a public screen) → docs/profiles.md (moved Nov 25).
 - SECOND ACCOUNTS + DON'T COUNT (owner-only; `nocount/{pid}` applied AT READ) · S8 (`profiles/{pid}` readable by its owner + a ROOM-MATE only; a stranger named by the BOARD ID, never a pid) → docs/profiles.md (moved Nov 25).
 - FRIENDS: `pfr/{pid}` server-written + server-read (`core/friends.js#friendStep`); PASSKEYS (`api/_lib/passkeys.js`, the RESTORE KEY stays the fallback) → docs/profiles.md (moved).
-- SLIM CARDS EVERYWHERE (`ui/strip-board.js` only) · THE YOU ROW · THE LIVE LANE + THE STRIP MATCH → THE VAULT below.
+- SLIM CARDS EVERYWHERE (`ui/strip-board.js` only — the owner-only ☰ STATS sheet's lists are plain name#tag rows, CITY PASS 3) · THE YOU ROW · THE LIVE LANE + THE STRIP MATCH → THE VAULT below.
 
 **THE VAULT** (→ docs/vault.md (moved))
 - EMBLEMS ON THE COMPOSITOR · A FULL CARD HOLDS EVERYTHING (`vault/full.js#openFullCard`) · THE CARD LAYOUT RULE · NO BLACK TILES · THE INVISIBLE SWAP · THE SLIM-CARD LAYER · THE GIFT CARDS (OFFERED, never equipped — the owner's EQUIP FOR THEM his one override; THE GIFT CHECK's record) · a lab item's art edit bumps `LAB_V` + its `LAB_CHANGES` line → docs/vault.md "THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM)".

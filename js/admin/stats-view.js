@@ -9,15 +9,13 @@
 // CITY H2 (the owner, Nov 18): THE TILES (PLAYERS = who has PLAYED + "N signed up, never played" · NEW THIS WEEK → its members' sheet · MATCHES
 // TODAY — three in one row; FOUNDING MEMBERS gone) → MATCHES PER DAY (a tap on a bar = a small box above it, "NOV 17 · 84 MATCHES") → GAMES
 // PLAYED → the rest; NO GOLD IN STATS (every bar cyan; a two-tone bar = a dim cyan outer + a hot-pink inner — THE WEEK's visits + games
-// too); every slim-card list folds to 3 + SHOW ALL (N) / SHOW LESS. /admin's matching charts follow (the same builders).
+// too); /admin's matching charts follow (the same builders — MATCHES PER DAY's three ranges too). (CITY H2's slim-card folds: gone with the cards.)
 import { h } from '../ui/dom.js';
-import { avatar, tubeButton } from '../ui/components.js';
+import { avatar } from '../ui/components.js';
 import { emblem } from '../ui/emblems.js';
 import { fmtTag } from '../core/names.js';
 import { GAMES, DAILIES } from '../config.js';
-import { lazyImport } from '../ui/lazy-import.js';
 import { neonTabs } from '../ui/neon-tabs.js';   // (CITY E: THE NEON TABS — ONE builder with THE BOARD's)
-import { ownerTag } from '../ui/owner-tag.js';
 import { sheetShape, avgLine } from '../core/stats-shape.js';   // (THE TWO GIFTS PASS: every stored list made a real array)
 
 const gameName = id => String(([...GAMES, ...DAILIES].find(g => g.id === id) || { name: id }).name);   // (THE LOCKDOWN PASS — A1: always TEXT)
@@ -53,54 +51,97 @@ function gamesBlock(S, o) {
 }
 
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const fmtN = n => (Number(n) || 0).toLocaleString('en-US');
+const listOf = x => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).sort((a, b) => (+a) - (+b)).map(k => x[k]) : []);
+/** CITY PASS 3 — MATCHES PER DAY's THREE RANGES (the owner, Dec 20): 30 DAYS (a bar a day — the default) · 6 MONTHS (a bar a week) · 1 YEAR (a bar
+ *  a month), the server's numbers (core/insights.js — games.daily / weekly / monthly + first) */
+export const RANGES = [
+  { v: '30', l: '30 days', head: 'Matches per day', key: 'daily', unit: 'day' },
+  { v: '6m', l: '6 months', head: 'Matches per week', key: 'weekly', unit: 'week' },
+  { v: '1y', l: '1 year', head: 'Matches per month', key: 'monthly', unit: 'month' },
+];
+const kDate = k => new Date(Date.UTC(+k.slice(1, 5), +k.slice(5, 7) - 1, k.length > 7 ? +k.slice(7, 9) : 1));
+const mondayKey = dk => { const d = kDate(dk); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return `d${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
+/** PURE: a range's bars from the FIRST counted match on — never a fake zero before it (a range with less history = what exists); no counted
+ *  match at all = none; an older copy without `first` = the bars as they are */
+export function rangeBars(G, v) {
+  const R = RANGES.find(r => r.v === v) || RANGES[0];
+  const all = listOf(G && G[R.key]).filter(d => d && typeof d.k === 'string');
+  if (!G || !('first' in G)) return all;
+  if (!G.first) return [];
+  const from = R.key === 'weekly' ? mondayKey(G.first) : R.key === 'monthly' ? `m${G.first.slice(1, 7)}` : G.first;
+  return all.filter(d => d.k >= from);
+}
+/** PURE: a bar's words — its label under the bar + its tap box ("NOV 17 · 84 MATCHES" · "WEEK OF NOV 16 · 412 MATCHES" · "NOV · 1,730 MATCHES") */
+export function barWords(v, d) {
+  const t = kDate(d.k), m = MON[t.getUTCMonth()], n = `${fmtN(d.n)} ${d.n === 1 ? 'MATCH' : 'MATCHES'}`;
+  if (v === '1y') return { label: m, tip: `${m} · ${n}` };
+  const md = `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
+  return v === '6m' ? { label: md, tip: `WEEK OF ${m} ${t.getUTCDate()} · ${n}` } : { label: md, tip: `${m} ${t.getUTCDate()} · ${n}${typeof d.p === 'number' ? ` · ${fmtN(d.p)} ${d.p === 1 ? 'PLAYER' : 'PLAYERS'}` : ''}` };
+}
 /** MATCHES PER DAY (CITY H2: a TAP on a bar → a small box above it, "NOV 17 · 84 MATCHES"; another bar moves it, a tap outside closes it). ONE hit
  *  zone over the whole chart (data-press; the full chart height ≥ 44 pt, so every bar's target is 44 pt tall) — the bar from the tap's x (a tap is
- *  no frame loop: its rect read then) */
-function dailyBlock(S) {
-  const D = S.games.daily;
-  // (CITY PART 2 — THE PLAYERS LINE (the owner, Nov 20): the DIFFERENT players who played anything that day, a PINK line + a dot a day over the
-  //  cyan bars — ONE scale (both are counts); an older snapshot without it = the bars alone)
-  const hasP = D.some(d => typeof d.p === 'number');
-  const max = Math.max(1, ...D.map(d => d.n), ...(hasP ? D.map(d => d.p || 0) : []));
-  const date = k => new Date(Date.UTC(+k.slice(1, 5), +k.slice(5, 7) - 1, +k.slice(7, 9)));
-  const label = k => { const d = date(k); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
-  const cols = D.map((d, i) => h('div.ad-col', { style: { '--h': `${(d.n / max) * 100}%` } }, h('i'), h('small', i % 5 === 4 || i === D.length - 1 ? label(d.k) : '')));
-  const tip = h('div.st-tip', { hidden: true, role: 'status' });
-  const hit = h('div.st-hit', { 'data-press': true, 'aria-label': 'Tap a day for its matches' });
-  let line = null;
-  if (hasP) {
-    const pts = D.map((d, i) => `${((i + 0.5) / D.length) * 100},${100 - ((d.p || 0) / max) * 100}`).join(' ');
-    line = h('div.st-pl', { 'aria-hidden': 'true' });
-    line.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}"/></svg>`;
-    line.append(...D.map((d, i) => h('i', { style: { '--x': `${((i + 0.5) / D.length) * 100}%`, '--y': `${((d.p || 0) / max) * 100}%` } })));
-  }
-  const chart = h('div.st-chart', h('div.ad-cols.st-mpd', ...cols), line, hit, tip);
-  let on = -1, down = null;
-  const outside = e => { if (!chart.contains(e.target)) close(); };
-  function close() { if (on >= 0 && cols[on]) cols[on].classList.remove('is-on'); on = -1; tip.hidden = true; document.removeEventListener('pointerdown', outside, true); }
-  function show(i) {
-    if (on >= 0 && cols[on]) cols[on].classList.remove('is-on');
-    on = i; cols[i].classList.add('is-on');
-    const d = date(D[i].k);
-    tip.textContent = `${MON[d.getUTCMonth()]} ${d.getUTCDate()} · ${D[i].n} ${D[i].n === 1 ? 'MATCH' : 'MATCHES'}${hasP ? ` · ${D[i].p || 0} ${D[i].p === 1 ? 'PLAYER' : 'PLAYERS'}` : ''}`;
-    tip.style.setProperty('--x', `${((i + 0.5) / D.length) * 100}%`);
-    tip.style.setProperty('--yf', String(Math.max(D[i].n, hasP ? D[i].p || 0 : 0) / max));
-    tip.dataset.edge = i < 4 ? 'l' : i > D.length - 5 ? 'r' : '';
-    tip.hidden = false;
-    document.addEventListener('pointerdown', outside, true);
-  }
-  hit.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
-  hit.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down = null; return; }   // (a scroll, not a tap)
-    down = null;
-    const r = hit.getBoundingClientRect(), i = Math.max(0, Math.min(D.length - 1, Math.floor(((e.clientX - r.left) / Math.max(1, r.width)) * D.length)));
-    if (i === on) close(); else show(i);
-  });
-  return h('div.ad-block',
-    h('h3', 'Matches per day · last 30 days'),
-    hasP ? h('p.st-legend', h('i.st-lg-bar', { 'aria-hidden': 'true' }), 'matches', h('span', { 'aria-hidden': 'true' }, ' · '), h('i.st-lg-dot', { 'aria-hidden': 'true' }), 'players') : null,
-    chart,
-    h('p.ad-note', hasP ? 'Tap a day for both numbers. Players = different accounts that played anything that day.' : 'Tap a bar for its day.'));
+ *  no frame loop: its rect read then). CITY PASS 3: the three ranges on THE NEON TABS — a pick redraws THIS block's chart in place (the tabs set in
+ *  place, never a new row under a finger); the range survives a REFRESH (view.range) */
+function dailyBlock(S, view = {}) {
+  const G = S.games || {};
+  const head = h('h3'), body = h('div.st-mpd-body');
+  let closeTip = () => {};
+  const draw = () => {
+    closeTip();
+    const v = RANGES.some(r => r.v === view.range) ? view.range : '30', R = RANGES.find(r => r.v === v);
+    head.textContent = R.head;
+    const D = rangeBars(G, v);
+    if (!D.length) { body.replaceChildren(h('p.ad-dim', 'No matches yet.')); closeTip = () => {}; return; }
+    // (CITY PART 2 — THE PLAYERS LINE (the owner, Nov 20): the DIFFERENT players who played anything that day, a PINK line + a dot a day over the
+    //  cyan bars — ONE scale (both are counts); 30 DAYS only — an older snapshot without it = the bars alone)
+    const hasP = v === '30' && D.some(d => typeof d.p === 'number');
+    const max = Math.max(1, ...D.map(d => d.n || 0), ...(hasP ? D.map(d => d.p || 0) : []));
+    const step = D.length <= 7 ? 1 : Math.ceil(D.length / 6);   // (~6 labels whatever the range; the newest always labelled)
+    const words = D.map(d => barWords(v, d));
+    const cols = D.map((d, i) => h('div.ad-col', { style: { '--h': `${((d.n || 0) / max) * 100}%` } }, h('i'), h('small', (D.length - 1 - i) % step === 0 ? words[i].label : '')));
+    const tip = h('div.st-tip', { hidden: true, role: 'status' });
+    const hit = h('div.st-hit', { 'data-press': true, 'aria-label': `Tap a ${R.unit} for its matches` });
+    let line = null;
+    if (hasP) {
+      const pts = D.map((d, i) => `${((i + 0.5) / D.length) * 100},${100 - ((d.p || 0) / max) * 100}`).join(' ');
+      line = h('div.st-pl', { 'aria-hidden': 'true' });
+      line.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}"/></svg>`;
+      line.append(...D.map((d, i) => h('i', { style: { '--x': `${((i + 0.5) / D.length) * 100}%`, '--y': `${((d.p || 0) / max) * 100}%` } })));
+    }
+    const chart = h(`div.st-chart.is-${v}`, h('div.ad-cols.st-mpd', ...cols), line, hit, tip);
+    let on = -1, down = null;
+    const outside = e => { if (!chart.contains(e.target)) close(); };
+    function close() { if (on >= 0 && cols[on]) cols[on].classList.remove('is-on'); on = -1; tip.hidden = true; document.removeEventListener('pointerdown', outside, true); }
+    function show(i) {
+      if (on >= 0 && cols[on]) cols[on].classList.remove('is-on');
+      on = i; cols[i].classList.add('is-on');
+      const x = (i + 0.5) / D.length;
+      tip.textContent = words[i].tip;
+      tip.style.setProperty('--x', `${x * 100}%`);
+      tip.style.setProperty('--yf', String(Math.max(D[i].n || 0, hasP ? D[i].p || 0 : 0) / max));
+      tip.dataset.edge = x < 0.3 ? 'l' : x > 0.7 ? 'r' : '';   // (the box anchored to the nearer edge — a long box never runs off the block)
+      tip.hidden = false;
+      document.addEventListener('pointerdown', outside, true);
+    }
+    closeTip = close;
+    hit.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+    hit.addEventListener('pointerup', e => {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down = null; return; }   // (a scroll, not a tap)
+      down = null;
+      const r = hit.getBoundingClientRect(), i = Math.max(0, Math.min(D.length - 1, Math.floor(((e.clientX - r.left) / Math.max(1, r.width)) * D.length)));
+      if (i === on) close(); else show(i);
+    });
+    // (a range with LESS history than it spans says where the kept history starts — never zeros before the first counted match)
+    const full = listOf(G[R.key]).length, since = D.length < full && G.first ? (t => `${MON[t.getUTCMonth()]} ${t.getUTCDate()}, ${t.getUTCFullYear()}`)(kDate(G.first)) : null;
+    body.replaceChildren(
+      hasP ? h('p.st-legend', h('i.st-lg-bar', { 'aria-hidden': 'true' }), 'matches', h('span', { 'aria-hidden': 'true' }, ' · '), h('i.st-lg-dot', { 'aria-hidden': 'true' }), 'players') : h('p.st-legend', h('i.st-lg-bar', { 'aria-hidden': 'true' }), `matches a ${R.unit}`),
+      chart,
+      h('p.ad-note', [hasP ? 'Tap a day for both numbers. Players = different accounts that played anything that day.' : `Tap a bar for its ${R.unit}.`, since ? ` The history starts ${since} — the first counted match.` : ''].join('')));
+  };
+  const T = neonTabs(RANGES.map(r => ({ v: r.v, l: r.l })), { value: RANGES.some(r => r.v === view.range) ? view.range : '30', cls: 'ad-tabs st-range-tabs', label: 'Range', onPick: v => { view.range = v; T.set(v); draw(); } });
+  draw();
+  return h('div.ad-block.st-mpd-block', h('div.ad-row.ad-between', head, T.el), body);
 }
 
 function playersBlock(S, o) {
@@ -118,39 +159,51 @@ function playersBlock(S, o) {
       h('b', view.players === 'xp' ? `${p.x.toLocaleString()} XP` : `${p.n_matches} ${p.n_matches === 1 ? 'match' : 'matches'}`)))) : h('p.ad-dim', empty));
 }
 
-/** CITY C — the sheet's MOST ACTIVE PLAYERS as SLIM CARDS (ui/strip-board.js — SLIM CARDS EVERYWHERE A PLAYER LIST SHOWS; still, no motion) */
-function playersSlim(S, o) {
-  const view = o.view, P = S.players;
-  const all = view.players === 'today' ? (P.topToday || []) : view.players === 'week' ? P.topWeek : view.players === 'all' ? P.topAll : P.topXp;
-  // (CITY D — the add-on: the list's class was .st-top — the sheet's own header row's: its justify-content shrank the grid to its content →
-  //  every card collapsed to its plate. Now .st-players; the strips built once the list HAS its width — fillWhenSized)
-  // (CITY H2: 3 cards, then SHOW ALL (N) — SHOW LESS folds it back)
-  const list = view['players:all'] ? all : all.slice(0, FOLD);
-  const ol = h('ol.wo-list.is-strips.is-still.st-players');
-  ol.append(...list.map(p => h('li.wo-row', h('div.wo-card', h('span.fr-knock-ph', String(p.n || '').toUpperCase())), h('div.wo-meta', ownerTag(p.t), h('b.wo-where', view.players === 'xp' ? `${(p.x || 0).toLocaleString()} XP` : `${p.n_matches} ${p.n_matches === 1 ? 'match' : 'matches'}`)))));
-  fillWhenSized(ol, list);
-  return h('div.ad-block',
-    h('div.ad-row.ad-between', h('h3', 'Most active players'), tabs(view, 'players', [['today', 'Today'], ['week', 'This week'], ['all', 'All time'], ['xp', 'XP']], v => { view['players:all'] = false; o.rerender(v); })),
-    all.length ? ol : h('p.ad-dim', 'No matches yet.'),
-    all.length > FOLD ? foldBtn(view, 'players:all', all.length, o.rerender) : null);
+/** CITY PASS 3 — THE PLAIN PLAYER ROW (the owner, Dec 20 — THE OWNER-ONLY EXCEPTION to SLIM CARDS EVERYWHERE: the sheet's player lists are TEXT):
+ *  the username + the player number (name#tag) on the left, the count on the right — 44 pt, one line (a long name ends in an ellipsis, the tag
+ *  always whole). `tag: 'button'` = a tappable row (MOST ACTIVE PLAYERS) */
+function nameRow(p, right, { tag = 'div', attrs = {} } = {}) {
+  return h(`${tag}.st-prow`, attrs,
+    h('span.st-prow-n', h('span.st-prow-nm', String(p.n || 'Player')), p.t != null && p.t !== '' ? h('span.st-prow-t', fmtTag(p.t)) : null, p.h ? h('span.st-prow-h', 'HIDDEN') : null),
+    h('b.st-prow-c', right),
+    tag === 'button' ? h('i.st-prow-v', { 'aria-hidden': 'true' }) : null);
 }
-/** CITY H2 — THE FOLD: every slim-card list in STATS shows FOLD cards + SHOW ALL (N); SHOW LESS folds it back (THE NEON TUBE, small, squared) */
-const FOLD = 3;
-function foldBtn(view, key, n, rerender) {
-  const open = !!view[key];
-  return tubeButton(open ? 'SHOW LESS' : `SHOW ALL (${n})`, { kind: 'secondary', size: 'sm', block: true, cls: 'st-fold', attrs: { 'data-press': true, 'aria-expanded': String(open) }, onClick: () => { view[key] = !open; rerender(); } });
+/** PURE (CITY PASS 3 — TAP A PLAYER): a listed player's matches per game in the tab's window (the server's `pg`) → [{ id, name, n }], the biggest first */
+export function gamesOf(p) {
+  return Object.entries((p && p.pg && typeof p.pg === 'object') ? p.pg : {}).map(([id, n]) => ({ id, name: gameName(id), n: Number(n) || 0 })).filter(x => x.n > 0)
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 }
-/** CITY D: the slim cards into a list's rows once it HAS a width (a sheet still opening measures 0 — the long-name fit then wrapped a name
- *  one letter a line) — the STILLS (stripFor: no effect, ui/live-lane.js's rule), ONE per frame */
-function fillWhenSized(ol, faces) {
-  const go = () => lazyImport(import('../ui/strip-board.js'), '../ui/strip-board.js', import.meta.url).then(m => m.stripKit().then(K => {
-    const rows = [...ol.children];
-    const step = i => { if (i >= rows.length || !ol.isConnected) return; const c = rows[i].querySelector('.wo-card'); if (c && faces[i]) c.replaceChildren(m.stripFor(K, faces[i]).el); requestAnimationFrame(() => step(i + 1)); };
-    step(0);
-  })).catch(() => {});
-  if (typeof ResizeObserver === 'undefined') { go(); return; }
-  const ro = new ResizeObserver(es => { for (const e of es) if (e.contentRect.width > 0) { ro.disconnect(); go(); return; } });
-  ro.observe(ol);
+const P_TABS = [['today', 'Today'], ['week', 'This week'], ['all', 'All time'], ['xp', 'XP']];
+const P_WHEN = { today: 'TODAY', week: 'THIS WEEK', all: 'ALL TIME', xp: 'ALL TIME' };
+/** CITY PASS 3 — the sheet's MOST ACTIVE PLAYERS: plain rows (nameRow); a TAP on a row opens its games IN PLACE under it (one open at a time; a
+ *  second tap closes) — for the tab in view (XP: all time), from the copy the sheet already loaded (no read a tap). THE TAP WATCH: each row a
+ *  data-press button (acts on its press + lift), the open / close flips `hidden` + aria IN PLACE — nothing re-rendered under a finger; a tab
+ *  pick redraws only this list (the tabs set in place). Ten rows at most (the server's topN) — no fold. */
+function playersRows(S, view) {
+  const P = S.players || {};
+  const listEl = h('div.st-plist');
+  const draw = () => {
+    const tab = P_TABS.some(t => t[0] === view.players) ? view.players : 'today';
+    const L = listOf(tab === 'today' ? P.topToday : tab === 'week' ? P.topWeek : tab === 'all' ? P.topAll : P.topXp);
+    if (!L.length) { listEl.replaceChildren(h('p.ad-dim', { today: 'No matches yet today.', week: 'No matches yet this week.', all: 'No matches yet.', xp: 'No XP yet.' }[tab])); return; }
+    let open = null;
+    listEl.replaceChildren(h('ol.st-prows', ...L.map(p => {
+      const G = gamesOf(p);
+      const more = h('div.st-prow-x', { hidden: true },
+        h('small.st-pg-k', `MATCHES BY GAME · ${P_WHEN[tab]}`),
+        G.length ? h('ol.st-pg', ...G.map(g => h('li', h('span', g.name), h('b', fmtN(g.n))))) : h('p.ad-dim.st-pg-none', 'No matches in this window.'));
+      const row = nameRow(p, tab === 'xp' ? `${fmtN(p.x)} XP` : `${fmtN(p.n_matches)} ${p.n_matches === 1 ? 'match' : 'matches'}`, { tag: 'button', attrs: { type: 'button', 'data-press': true, 'aria-expanded': 'false' } });
+      row.addEventListener('click', () => {
+        const opening = more.hidden;
+        if (open && open.row !== row) { open.more.hidden = true; open.row.setAttribute('aria-expanded', 'false'); }
+        more.hidden = !opening; row.setAttribute('aria-expanded', String(opening)); open = opening ? { row, more } : null;
+      });
+      return h('li.st-prow-li', row, more);
+    })));
+  };
+  const T = neonTabs(P_TABS.map(([v, l]) => ({ v, l })), { value: P_TABS.some(t => t[0] === view.players) ? view.players : 'today', cls: 'ad-tabs', onPick: v => { view.players = v; T.set(v); draw(); } });
+  draw();
+  return h('div.ad-block', h('div.ad-row.ad-between', h('h3', 'Most active players'), T.el), listEl);
 }
 function growthBlock(S) {
   const P = S.players, T = S.totals;
@@ -182,7 +235,7 @@ function timesBlock(S) {
 /** the blocks both places show */
 export function statsBlocks(S, o = {}) {
   const O = { view: o.view || { games: 'today', players: 'today' }, rerender: o.rerender || (() => {}), onPlayer: o.onPlayer || null };
-  return [part('games', () => gamesBlock(S, O)), part('players', () => playersBlock(S, O)), part('matches per day', () => dailyBlock(S)), part('growth', () => growthBlock(S)), part('times', () => timesBlock(S))];
+  return [part('games', () => gamesBlock(S, O)), part('players', () => playersBlock(S, O)), part('matches per day', () => dailyBlock(S, O.view)), part('growth', () => growthBlock(S)), part('times', () => timesBlock(S))];
 }
 /** THE TWO GIFTS PASS — ONE BAD BLOCK NEVER KILLS THE SHEET (THE ERROR BOUNDARY's idea, a block at a time): a block that throws renders its own
  *  small line, the rest still shows */
@@ -240,7 +293,7 @@ function weekBlock(W, spotted) {
     h('div.ad-subh', 'Legendaries spotted'),
     anySpotted ? weekRows(sp, [{ k: 'n' }], x => `${dayLong(x.d)} · ${x.n} ${x.n === 1 ? 'SIGHTING' : 'SIGHTINGS'} COUNTED`) : h('p.ad-note.st-none', 'None spotted this week.'));
 }
-/** THE TILES (CITY H2): PLAYERS = who has PLAYED (big) + "N signed up, never played" · NEW THIS WEEK (a tap → its members as slim cards, the day
+/** THE TILES (CITY H2): PLAYERS = who has PLAYED (big) + "N signed up, never played" · NEW THIS WEEK (a tap → its members as plain rows, the day
  *  each joined) · MATCHES TODAY — three in one row at 390 (FOUNDING MEMBERS gone) */
 function tilesRow(S, openSheet) {
   const T = S.totals || {}, P = S.players || {};
@@ -250,13 +303,13 @@ function tilesRow(S, openSheet) {
   return h('div.ad-bigs.st-tiles', big(T.played || 0, 'players', `${never} signed up, never played`), nw, big((S.today && S.today.matches) || 0, 'matches today'));
 }
 const DOW_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-/** NEW THIS WEEK's sheet (on top — ONE SHEET STACK): the week's new members as slim cards (stills), newest first, the day each joined */
+/** NEW THIS WEEK's sheet (on top — ONE SHEET STACK): the week's new members, newest first, the day each joined — CITY PASS 3: plain rows
+ *  (name#tag · JOINED WED DEC 16), THE OWNER-ONLY EXCEPTION to SLIM CARDS EVERYWHERE */
 function openNewMembers(list, n, openSheet) {
-  const ol = h('ol.wo-list.is-strips.is-still.st-players.st-new', ...list.map(p => {
+  const ol = h('ol.st-prows.st-new', ...listOf(list).map(p => {
     const d = new Date(p.at || 0);
-    return h('li.wo-row', h('div.wo-card', h('span.fr-knock-ph', String(p.n || '').toUpperCase())), h('div.wo-meta', h('b.wo-where', `JOINED ${DOW_SHORT[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}`), p.h ? h('small.st-nc', 'HIDDEN') : null));
+    return h('li.st-prow-li', nameRow(p, `JOINED ${DOW_SHORT[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}`));
   }));
-  if (list.length) fillWhenSized(ol, list);
   return openSheet({ title: 'NEW THIS WEEK', kicker: `${n} NEW ${n === 1 ? 'MEMBER' : 'MEMBERS'}`, cls: 'st-sheet st-new-sheet', label: 'New this week',
     body: [list.length ? ol : h('p.ad-dim', 'Nobody new yet this week.'), n > list.length ? h('p.ad-note', `+${n - list.length} more not kept in this copy`) : null].filter(Boolean) });
 }
@@ -267,6 +320,7 @@ export function openStatsSheet({ api, openSheet }) {
   const css = document.querySelector('link[data-ad]') ? null : Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/css/admin.css' });
   if (css) { css.dataset.ad = '1'; document.head.append(css); }
   const view = { games: 'today', players: 'today' };   // (FIXES R2 — the owner: every tab group in the STATS sheet opens on TODAY)
+  view.range = '30';   // (CITY PASS 3 — MATCHES PER DAY opens on 30 DAYS; the pick survives a REFRESH)
   const body = h('div.st-body', h('p.ad-dim', 'Reading the numbers…'));
   const stamp = h('small.st-stamp');
   let X = null, busy = false;
@@ -274,7 +328,7 @@ export function openStatsSheet({ api, openSheet }) {
     if (!X) return;
     sheetShape(X); const S = X.S || {};
     // (CITY H2 — THE ORDER: the tiles → matches per day → games played → the rest; CITY PASS 3: THE DAILIES OUT) · (THE TWO GIFTS PASS: each block its own boundary)
-    body.replaceChildren(part('tiles', () => tilesRow(S, openSheet)), h('div.ad-stats-grid', part('matches per day', () => dailyBlock(S)), part('games', () => gamesBlock(S, { view, rerender: paint })), part('times', () => timesBlock(S)), part('players', () => playersSlim(S, { view, rerender: paint })), part('the week', () => weekBlock(X.week, X.spotted))));
+    body.replaceChildren(part('tiles', () => tilesRow(S, openSheet)), h('div.ad-stats-grid', part('matches per day', () => dailyBlock(S, view)), part('games', () => gamesBlock(S, { view, rerender: paint })), part('times', () => timesBlock(S)), part('players', () => playersRows(S, view)), part('the week', () => weekBlock(X.week, X.spotted))));
     stamp.textContent = `built ${new Date(X.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · the same copy for everyone`;
   };
   const load = async fresh => {

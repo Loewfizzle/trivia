@@ -57,10 +57,9 @@ test('☰’s rows act on their own press + lift (e2e-taps’ red: the browser s
   assert.match(read('js/ui/settings-panel.js'), /for \(const r of rows\) if \(r && r\.matches && r\.matches\('\.sh-row'\)\) r\.dataset\.press = '';\n  menuPanel = openSheet/);
 });
 
-test('THE FRIENDS FIX: every "your own face" a list draws from this phone keeps the board id + the mark (THE BOARD’s own row dropped both); STATS → WHO carries the mark', () => {
+test('THE FRIENDS FIX: every "your own face" a list draws from this phone keeps the board id + the mark (THE BOARD’s own row dropped both) — (CITY PASS 3: the STATS sheet’s WHO list is gone — THE DAILIES OUT — so its face pin went with it)', () => {
   const V = read('js/board/view.js'), pub = V.slice(V.indexOf('const myPub = '), V.indexOf('function skeleton'));
   assert.ok(pub.includes('id: p.bid') && pub.includes('ch: p.ch'), pub);
-  assert.ok(read('api/admin.js').includes('const face = p => (p ? { ...(p.ch ? { ch: p.ch } : {})'));
 });
 
 // ---- THE CROWN COUNT (THE CHAMPION'S WEEK, Nov 29)
