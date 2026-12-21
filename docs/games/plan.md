@@ -2283,3 +2283,18 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 
 ## OVERCLOCK PASS 10 (OC10, Dec 21 — the owner, Dec 18 with the city chat; the decisions: docs/overclock.md "OC10 — THE OWNER's DECISIONS"; the pass log: docs/games/passes/oc10.md)
 - THE SERVER GRADES OVERCLOCK SOLO (all 18 skill challenges, per challenge — never per tap): a verified solo run is a COUNTED PLAY (`sv`); the server's clock bounds every time; no timing changes; room matches unchanged; old solo runs never re-scored or retro-counted.
+
+## GLOW WORDS — THE PAD MACHINE (Ben, Dec 21) (look + sound only — no change to the rules, the scoring, the hit zones, the server's judging or the share card's data; the pass log: docs/games/passes/glow-pad-machine.md)
+- THE ERA: 1980s → future CYBERPUNK. Never 1920s. No pills.
+- GLOW WORDS keeps its name, rules, scoring and hit zones. New look: a 1980s SAMPLER / drum machine (a 4 × 4 pad grid) — Grok's painting fills the
+  screen (night: charcoal casing, neon-bokeh studio; day: cream casing, sunlit studio). The game draws: GLOW WORDS in the title plate (night Tilt
+  Neon — GLOW green, WORDS pink, glowing; day Rubik 800 green / pink), the LCD (WORD · the word being built big · +N · FOUND NN — night glowing
+  green on dark glass, day dark on the pale LCD), the SCORE as red 7-segment digits with the unlit ghost (COAST CLEAR's code), the TIME as the 22
+  painted LED cells draining green → yellow → red (no clock number), the letters on the pads (Rubik 800, both looks), the found-words strip
+  (newest first, the newest pink).
+- Lit pads: night = pink backlight from inside, day = orange; a lit pad sits ~2 pt pressed. The path runs BENEATH the letters: night pink, day
+  orange (was sky blue).
+- PADS (Ben, hard rule like COAST CLEAR's squares): no pad smaller — and no gap narrower — than today's tiles at ANY phone size (~79 pt at 390
+  today).
+- The sounds are built in code (Web Audio), replacing the sound files — an 80s drum machine. The pentatonic climb per letter stays.
+- The approved stills are the pass/fail spec (`Downloads\grok\glowwords\stills\still-night.png` · `still-day.png`).
