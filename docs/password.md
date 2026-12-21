@@ -484,3 +484,8 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   (`password/doors.js`), THE DOOR REVEAL, THE END SCREEN (WELCOME IN · LOCKED OUT — the owner's ADD-ON; the block under the doors, the space at the foot), BOTH LOOKS as
   tokens (`body[data-look="day"]` retokens; the music follows the look — `index.js#musicFor`, app.js re-renders on a look change), the sounds (`sfx.js`), THE SHARE CARD
   (`share.js`, marks only), THE REWARDS awarded by the SERVER from its record (`pw.js#flags` → `dailyStep({ flags })` → KEYHOLE · the ≤ 6 card; `scripts/sim-password.mjs`).
+
+## THE RULES FROM CLAUDE.md (moved Dec 20 — CITY PASS 3: the text CLAUDE.md held, verbatim)
+
+| `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's screen = Ben's four APPROVED STILLS (redo2, Dec 20 — Grok's painted scene + only the live pieces, THE FIT, NO SERIF on the play screen): docs/password.md "THE LOOK REDO" + "THE BIGGER TILES" |
+| `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |

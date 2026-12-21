@@ -3254,3 +3254,10 @@ started, a minute of driving):
 - Every fairness rule kept and re-proved on v14 (`tests/sideways-v13.test.mjs` — THE FAIRNESS RULES + ON THE ROAD run for v13 AND v14).
 - THE FRESH BOARD `sideways-v14` — **UNDONE the same day** ("THE OLD BOARD BACK" above: v13 + v14 on `sideways-v13`, v14's rows carried in); a match is v14
   only; THE SIDEWAYS DAILY on v14 from the deploy (`RULES` = v14); THE DAILY's points curve untouched (the dailies chat's).
+
+## THE RULES FROM CLAUDE.md (moved Dec 20 — CITY PASS 3: the text CLAUDE.md held, verbatim)
+
+- SIDEWAYS v13 — GOLD GEMS + SMART TRAFFIC (Dec 18): a gem / a lane change / a brake = the RULES' (course + pattern, judged); a smart move is laid only where THE GAP RULE holds DURING + AFTER it and STARTED by the run's own car (whole on the picture, ≥ 1 s of warning) → docs/sideways.md "v13".
+- SIDEWAYS — THE CARDS (Dec 18): a card = a feat word of the SERVER's replay (`sideways/feats.js`, v13+ — never retroactive, never the client's); THE BACKFIRES are look + sound only (fx's own dice) → docs/sideways.md "THE CARDS".
+- SIDEWAYS — ONE BOARD + THE SCORE UP TOP (Dec 18): v13 + v14 rank on `sideways-v13` (ONE name: `lines.js#BOARD`) · the score block fades (45 %) while the deck is behind it (`hudgl.js#FADE`), never the cars; its edge a THIN CRISP OUTLINE, never a wide glow (Dec 18); hidden on the end card → docs/sideways.md "THE OLD BOARD BACK + THE SCORE UP TOP" + "THE CRISP EDGE".
+- SIDEWAYS — THE WEATHER ZONES (Dec 17 — THE DISTRICTS redone): LOOK ONLY — a zone = f(the drawn stage) (`districts.js`), its ATMOSPHERE, never a roadside prop; THE FAIRNESS RULE (the road, cars, barrier + lane markings never change; FOG + SNOW NEVER HIDE TRAFFIC; no light recolours the road's edge) · NO GREY VOID · every pulse slow + smooth · a lamp's KIND is never its brightness → docs/sideways.md "THE WEATHER ZONES".

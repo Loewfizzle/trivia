@@ -1481,3 +1481,8 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).
+
+## THE RULES FROM CLAUDE.md (moved Dec 20 — CITY PASS 3: the text CLAUDE.md held, verbatim)
+
+- HIGH RISE — THE TWISTS (FUN PASS A, Dec 17): a twist = its OWN rule row (the run's `rs` IS its twist — a new twist = a new row); a twisted run NEVER credits TALLEST TOWER — the server's rows carry `tw` → docs/highrise.md "FUN PASS A".
+- A HOLD IS NEVER AN UNDO (HIGH RISE, Dec 17 — D1): a daily hold counts only by its LOGGED mark, landed ≤ 2 s after the hide with the run still standing there on the server's moves (`held.js#markProblem`); else START ENDS the run → docs/highrise.md "THE HOLD MARK".

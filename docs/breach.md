@@ -681,3 +681,8 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
 - **THE PROOFS**: `tests/integration/e2e-breach-daily.mjs` (sched · loss · return · late · hang · slow · sizes · win · nokey · held · unlock · looks · intro at six sizes ·
   60 fps at 4× CPU — its server: `kit/breach-standin-files.mjs` + `DAILY_TEST=1 DAILY_TEST_OFF=breach … serve.mjs --emu`) ·
   `tests/integration/daily-breach.test.mjs` (+ the crack past 4 am + the released hold) · `tests/breach-card.test.mjs` · `tests/alt-pairs.test.mjs`.
+
+## THE RULES FROM CLAUDE.md (moved Dec 20 — CITY PASS 3: the text CLAUDE.md held, verbatim)
+
+- BREACH — THE SECRET FILES (P4a): the six photos + their coordinates NEVER in the repo or the site — SEALED (`api/_data/breach`, the key only in Vercel's `BREACH_FILES_KEY`), handed by the server to a judged full crack only; the daily = the engine's replay of the run's log; THE SEED SPACES (Dec 20): a day's seed is MARKED (`engine.js#dailySeedOf`), the lab takes a seed only through `labSeed` → docs/breach.md.
+| `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE: the engine, the room, THE SECRET FILES, the server's judge, THE DAILY ON THE PHONE — `lab.js`'s daily mode + `daily-run.js`; the lab; every pass indexed there) |

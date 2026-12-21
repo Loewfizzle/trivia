@@ -8,7 +8,7 @@ CONTRACT"), code + data + rules kept; JAYWALK live since Nov 17, HIGH RISE since
 HOLD'EM's dealer, THE BOARD, admin, errors, the dailies, the weather, the clock). In code the city is still "the district" (`nd-` prefix,
 `window.__district`). The full intro: docs/roadmap-history.md (moved). `ROADMAP.md` = what shipped + what is next.
 
-**THIS FILE IS THE SHORT GUIDE (THE CLAUDE.md DIET, Nov 13):** ≤ 40 KB (`tests/claude-md-size.test.mjs`); THE HOUSEKEEPING PASS (Nov 25) took it under 36 KB, THE TRIM (Dec 16) back under it (40,925 → 35,571 bytes) — keep it there (a game's / an area's long lines live in its doc). A pass adds AT MOST ONE line here per
+**THIS FILE IS THE SHORT GUIDE (THE CLAUDE.md DIET, Nov 13):** ≤ 40 KB (`tests/claude-md-size.test.mjs`); THE HOUSEKEEPING PASS (Nov 25) took it under 36 KB, THE TRIM (Dec 16) back under it (40,925 → 35,571 bytes), CITY PASS 3 (Dec 20) again (40,852 → 38.2 KB) — keep it there (a game's / an area's long lines live in its doc). A pass adds AT MOST ONE line here per
 new standing rule; its detail goes in the doc that owns the area. "(moved)" after a doc = its section **THE RULES FROM CLAUDE.md (moved Nov 13)** —
 the full text this file used to hold, verbatim (`scripts/claude-md-coverage.mjs` proves nothing was lost). **Keep this file, ROADMAP.md (one line
 per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `docs/*.md` updated as you work.**
@@ -34,9 +34,9 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
 | `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
-| `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE: the engine, the room, THE SECRET FILES, the server's judge, THE DAILY ON THE PHONE — `lab.js`'s daily mode + `daily-run.js`; the lab; every pass indexed there) |
+| `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE; every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
-| `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's screen = Ben's four APPROVED STILLS (redo2, Dec 20 — Grok's painted scene + only the live pieces, THE FIT, NO SERIF on the play screen): docs/password.md "THE LOOK REDO" + "THE BIGGER TILES" |
+| `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's look: docs/password.md "(moved Dec 20 — CITY PASS 3)" |
 | `docs/pulse.md` `docs/golf.md` `docs/slip.md` `docs/gridlock.md` `docs/agent.md` `docs/stakes.md` `docs/rum.md` | that frozen game |
 
 ## Ground rules
@@ -147,18 +147,12 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)" + "(moved Dec 9 …)")
 - OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY; their ceilings, holds, music, SIDEWAYS' car rules → each doc's "(moved Dec 16 — THE TRIM)".
-- SIDEWAYS v13 — GOLD GEMS + SMART TRAFFIC (Dec 18): a gem / a lane change / a brake = the RULES' (course + pattern, judged); a smart move is laid only where THE GAP RULE holds DURING + AFTER it and STARTED by the run's own car (whole on the picture, ≥ 1 s of warning) → docs/sideways.md "v13".
-- SIDEWAYS — THE CARDS (Dec 18): a card = a feat word of the SERVER's replay (`sideways/feats.js`, v13+ — never retroactive, never the client's); THE BACKFIRES are look + sound only (fx's own dice) → docs/sideways.md "THE CARDS".
-- SIDEWAYS — ONE BOARD + THE SCORE UP TOP (Dec 18): v13 + v14 rank on `sideways-v13` (ONE name: `lines.js#BOARD`) · the score block fades (45 %) while the deck is behind it (`hudgl.js#FADE`), never the cars; its edge a THIN CRISP OUTLINE, never a wide glow (Dec 18); hidden on the end card → docs/sideways.md "THE OLD BOARD BACK + THE SCORE UP TOP" + "THE CRISP EDGE".
-- SIDEWAYS — THE WEATHER ZONES (Dec 17 — THE DISTRICTS redone): LOOK ONLY — a zone = f(the drawn stage) (`districts.js`), its ATMOSPHERE, never a roadside prop; THE FAIRNESS RULE (the road, cars, barrier + lane markings never change; FOG + SNOW NEVER HIDE TRAFFIC; no light recolours the road's edge) · NO GREY VOID · every pulse slow + smooth · a lamp's KIND is never its brightness → docs/sideways.md "THE WEATHER ZONES".
+- SIDEWAYS (Dec 17–18): v13 GOLD GEMS + SMART TRAFFIC (THE GAP RULE) · THE CARDS (the SERVER's feats) · ONE BOARD (`lines.js#BOARD`) + THE SCORE UP TOP · THE WEATHER ZONES (LOOK ONLY — THE FAIRNESS RULE) → docs/sideways.md "(moved Dec 20 — CITY PASS 3)".
 - A MATCH ID IS STAMPED ONCE (`rooms/{CODE}/pm`, all four proof trees) · a proof tree's lock is its own (`room-logic.js#proofLockMs` — JAYWALK 35 min) → docs/jaywalk.md "THE LOCKDOWN".
-- FREEFALL MAGMA A + B (Dec 17): `magma2` the default (3-bounce crumble; `magma` + deep + classic replay golden — `tests/fixtures/freefall-golden.json`, a rule change = a NEW row); the daily's cutover = ONE constant `legs.js#MAGMA_DAILY_AT`; THE MAGMA CORE = a VIEW area (`logic.js#VIEW_AREAS`); WHAT'S NEW = the kit's sheet (`kit/whats-new.js`, seen per game + update id) → docs/freefall.md "MAGMA B".
-- HIGH RISE — THE TWISTS (FUN PASS A, Dec 17): a twist = its OWN rule row (the run's `rs` IS its twist — a new twist = a new row); a twisted run NEVER credits TALLEST TOWER — the server's rows carry `tw` → docs/highrise.md "FUN PASS A".
-- THE WAKE WITHOUT FRAMES (FREEFALL Dec 16 · HIGH RISE Dec 17): a run steps on the CLOCK, never on the picture — on screen with no frame a timer runs its step, back on screen at once (`stage.js#advance`) → docs/freefall.md.
-- THE CAP (D6): a proof node's write bound (chunks × characters) = its 30:00 ceiling at WORST-CASE input + a margin, in the rules AND its judge; a run stored before a cap's line replays as before (FREEFALL: `proof.js#CAP_AT` · HIGH RISE: `held.js#MARK_AT`) → docs/freefall.md "THE CAP".
-- A HOLD IS NEVER AN UNDO (HIGH RISE, Dec 17 — D1): a daily hold counts only by its LOGGED mark, landed ≤ 2 s after the hide with the run still standing there on the server's moves (`held.js#markProblem`); else START ENDS the run → docs/highrise.md "THE HOLD MARK".
+- FREEFALL MAGMA A + B (the golden rows) · THE WAKE WITHOUT FRAMES (a run steps on the CLOCK — FREEFALL + HIGH RISE) · THE CAP (a proof node's write bound) → docs/freefall.md "(moved Dec 20 — CITY PASS 3)".
+- HIGH RISE — THE TWISTS (a twist = its OWN rule row, never TALLEST TOWER) · A HOLD IS NEVER AN UNDO (`held.js#markProblem`) → docs/highrise.md "(moved Dec 20 — CITY PASS 3)".
 - THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess; `core/daily-points.js` (every curve) = a dailies-chat pass ONLY (a game's pass → OPEN FOR BEN; its top line) → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
-- BREACH — THE SECRET FILES (P4a): the six photos + their coordinates NEVER in the repo or the site — SEALED (`api/_data/breach`, the key only in Vercel's `BREACH_FILES_KEY`), handed by the server to a judged full crack only; the daily = the engine's replay of the run's log; THE SEED SPACES (Dec 20): a day's seed is MARKED (`engine.js#dailySeedOf`), the lab takes a seed only through `labSeed` → docs/breach.md.
+- BREACH — THE SECRET FILES (SEALED — never in the repo or the site) + THE SEED SPACES (`engine.js#dailySeedOf`) → docs/breach.md "(moved Dec 20 — CITY PASS 3)".
 - THE BOUNCER — PAUSED (the owner, Dec 15), not a game; its rules: docs/bouncer.md.
 - LIGHTS OUT — PAUSED (the owner, Dec 15), not a game; its rules: docs/lightsout.md.
 

@@ -3530,3 +3530,9 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).
+
+## THE RULES FROM CLAUDE.md (moved Dec 20 — CITY PASS 3: the text CLAUDE.md held, verbatim)
+
+- FREEFALL MAGMA A + B (Dec 17): `magma2` the default (3-bounce crumble; `magma` + deep + classic replay golden — `tests/fixtures/freefall-golden.json`, a rule change = a NEW row); the daily's cutover = ONE constant `legs.js#MAGMA_DAILY_AT`; THE MAGMA CORE = a VIEW area (`logic.js#VIEW_AREAS`); WHAT'S NEW = the kit's sheet (`kit/whats-new.js`, seen per game + update id) → docs/freefall.md "MAGMA B".
+- THE WAKE WITHOUT FRAMES (FREEFALL Dec 16 · HIGH RISE Dec 17): a run steps on the CLOCK, never on the picture — on screen with no frame a timer runs its step, back on screen at once (`stage.js#advance`) → docs/freefall.md.
+- THE CAP (D6): a proof node's write bound (chunks × characters) = its 30:00 ceiling at WORST-CASE input + a margin, in the rules AND its judge; a run stored before a cap's line replays as before (FREEFALL: `proof.js#CAP_AT` · HIGH RISE: `held.js#MARK_AT`) → docs/freefall.md "THE CAP".
