@@ -175,11 +175,12 @@ export function createMachine() {
     const sc = boxes.score;
     sparks.style.transform = `translate3d(${(sc.x + sc.w / 2).toFixed(1)}px,${(sc.y + sc.h / 2).toFixed(1)}px,0)`;
     // the strips at this fit's sizes (built once — a resize or a look switch only)
-    const I = INK[L], lh = boxes.lcd.h, sh = boxes.strip.h;
+    // (a squashed LCD on a short screen: the labels keep their floor, the big word gives — never the three lines touching)
+    const I = INK[L], lh = boxes.lcd.h, sh = boxes.strip.h, labelPx = Math.max(8.5, lh * 0.135), bigPx = Math.min(lh * 0.46, (lh - labelPx * 2.6 - lh * 0.1) * 0.95);
     S = {
-      big: strip({ size: lh * 0.46, ink: I.lcd, glow: I.lcdGlow, dpr, weight: I.weight }),
+      big: strip({ size: bigPx, ink: I.lcd, glow: I.lcdGlow, dpr, weight: I.weight }),
       huge: strip({ size: lh * 0.62, ink: I.lcd, glow: I.lcdGlow, dpr, weight: I.weight, chars: ' 0123456789' }),
-      label: strip({ size: Math.max(8.5, lh * 0.135), ink: I.label, glow: I.lcdGlow ? 'rgba(61, 255, 134, 0.45)' : '', dpr }),
+      label: strip({ size: labelPx, ink: I.label, glow: I.lcdGlow ? 'rgba(61, 255, 134, 0.45)' : '', dpr }),
       plus: strip({ size: lh * 0.2, ink: I.pink, glow: I.pinkGlow, dpr }),
       sw: strip({ size: sh * 0.44, ink: I.lcd, glow: I.lcdGlow, dpr, weight: I.weight }),
       sp: strip({ size: sh * 0.44, ink: I.pink, glow: I.pinkGlow, dpr, weight: I.weight }),
@@ -207,7 +208,7 @@ export function createMachine() {
     const b = boxes.lcd; if (!b) return;
     const g = sizeCanvas(lcdI, b.w, b.h, dpr);
     g.clearRect(0, 0, lcdI.width, lcdI.height);
-    const padX = b.h * 0.13, top = b.h * 0.16, bot = b.h * 0.83;
+    const lp = Math.max(8.5, b.h * 0.135), padX = b.h * 0.13, top = Math.max(b.h * 0.16, lp * 0.6 + 3), bot = Math.min(b.h * 0.83, b.h - lp * 0.6 - 3);
     if (st.label) text(g, S.label, st.label, padX, top, { track: 0.32 });
     if (st.plus) text(g, S.plus, st.plus, b.w - padX, top + b.h * 0.02, { align: 'r' });
     if (st.mode === 'run') text(g, S.label, `FOUND ${String(st.found).padStart(2, '0')}`, padX, bot, { track: 0.32 });

@@ -350,6 +350,7 @@ export function createView() {
       Object.assign(inn.style, { top: `${t2.toFixed(1)}px`, height: `${h2.toFixed(1)}px` });
       requestAnimationFrame(() => { if (!gone && C.list.isConnected) C.list.classList.toggle('is-scroll', C.list.scrollHeight > C.list.clientHeight + 1); });
       C.el.classList.add('is-placed');
+      setTimeout(() => { if (!gone) C.el.classList.add('is-shown'); }, 300);   // (after the card's 0.25 s fade-in)
     });
   }
   /** SHARE on the end card: daily-share.js#prepDaily — the card drawn as the card shows, the link at the first tap (the console's SHARE pattern) */

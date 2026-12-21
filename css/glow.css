@@ -115,7 +115,7 @@ body[data-look="day"] .gl-host .gl-rules-n { border-color: #ff9a4d; color: #ffe3
   padding: calc(var(--safe-t) + 58px) 14px calc(var(--safe-b) + 14px); background: rgba(3, 4, 8, 0.58); animation: gl-in 0.25s ease-out both; }
 body[data-look="day"] .gl-host .dy-jw-end.gl-end { background: rgba(40, 28, 16, 0.42); }
 @media (prefers-reduced-motion: reduce) { .gl-host .dy-jw-end.gl-end, .gl-host .gl-card { animation: none; } }
-.gl-host:has(.gl-end) .gl-boardwrap, .gl-host:has(.gl-end) .gl-zone, .gl-host:has(.gl-end) .gl-live canvas { visibility: hidden; }   /* (never the run's LCD / score ghosting through the card — the review) */
+.gl-host:has(.gl-end) .gl-boardwrap, .gl-host:has(.gl-end) .gl-zone, .gl-host:has(.gl-end.is-shown) .gl-live canvas { visibility: hidden; }   /* (the run's LCD / score never ghost through the card — hidden once it has faded in, never a blank frame under it — the review)   /* (never the run's LCD / score ghosting through the card — the review) */
 .dy-run:has(.gl-end) > .dy-back { z-index: 8; }
 .gl-host .gl-end .dy-stamp.gl-stamp { position: relative; z-index: 3; flex: 0 0 auto; margin: -6px auto 3px; }   /* (in the card's own top — never over the title plate) */
 .gl-host .gl-end .dy-jw-in.gl-end-in { position: relative; flex: 0 1 auto; width: 100%; max-width: 372px; min-height: 0; max-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; container-type: inline-size;

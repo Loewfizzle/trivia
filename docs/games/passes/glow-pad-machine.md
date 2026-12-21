@@ -25,3 +25,37 @@ LOOK + SOUND ONLY: no rule, no score, no hit-zone, no server-judging, no share-c
 - **THE TRACE** (native px, `pack.py profiles` prints the profiles): each window's inner glass (LCD · score · found strip), the title plate's
   face, the 22 LED cells (Grok's 23 boundaries checked: each sits on a separator, the faces 3–4 px after it) — per look. Overlay shots:
   `Downloads\NEON\glow-pad\overlay\`. Packed: 1290 × 2796 + 860 × 1864 + a blur, WebP — 323 KB the set.
+
+## GROUPS 2 + 3 — THE PLAY SCREEN · THE WELCOME · THE RULES CARD · THE END CARD (06077ba0 · 058186e4)
+- `machine.js` (the painting's slices per look + every live part), `fit.js` (pure — THE PAD RULE), `board.js` (over the painted pads: 4 equal
+  pitches, so the hit zones are unchanged), `daily-run.js` (the screens re-wired; START / chunks / FINISH / RESUME untouched), `css/glow.css`
+  rewritten, `sign.js` = the plate's title. The textures + DAILY B's sign gone.
+- **ZERO LAYOUT, measured:** the first build laid out 194 times in 7 s of swiping — the path's SVG polyline (its new points) + the pressed
+  pads' transform going none ↔ translateY. Fixed: the path's core + the flash on canvases, a resting transform on the pads + letters, the
+  LCD / meter / sparks composited. A real run in e2e-glow-daily-b then showed Layout 2 / decodes 6: the other look's preload fired 2.5 s into
+  the run (a decode + a new layer) → preloaded at the welcome / after a run only; and its other tab (the dailies screen ticking its clock)
+  was in the browser-wide trace → blanked first. Then Layout 0, decodes 0 everywhere.
+- **THE PAD TEST** (`gl-pads.mjs --check` — the table in docs/glow.md "THE PAD MACHINE"): every size, both looks, pad + gap ≥ today's.
+
+## GROUP 4 — THE SOUNDS (61f2624a)
+Synthesized (`sfx.js`), levelled offline (the listen page's LEVELS: notes ≈ −30 dB RMS, words −23…−29, wrong −26, tick + blip −34, time's up
+−24 — the first table had the bwomp at −18.6 and the kick-led words at −21: re-balanced). The clips (`gl-moments.mjs`) record the page's own
+mix off the console's master bus (MediaRecorder) — the limiter included — and mux it under the screencast.
+
+## THE FRESH-EYES REVIEW (a separate agent — only the stills, the shots, the clip frames; three rounds)
+- **Round 1 — NO on 2, 3, 4, 5, 6, 7:** the end cards (rows cut at the list's foot, the run's LCD + score showing through, flat buttons, dead
+  space) → sized to content + centred on the face, the live parts hidden under it, glass buttons with a gloss + a lit rim (also PLAY / ? / OK)
+  · the short rules card over the LCD + orphan wraps → the card's zone from the meter down, no-wrap lines · the 8+ pulse weak → the word stays
+  lit, a quick wave across the other pads, a stronger green flash · TIME never seen → held 1.4 s · the path's wide 1× glow band → thin, 2× ·
+  a spark on a digit → from outside the window · a 1-px cyan line at a desktop's column edge → the dailies' stage's own ::before / ::after
+  edge lines (off over the machine) · an iPad's hard corners → the picture's top + foot feathered, the blur a canvas · washed-white title
+  tubes → saturated · flat lit pads → a hot centre + bloom · the LCD face narrow → drawn 12 % wider · bevelled meter cells → flat lit.
+  Pads 2 pt under the stills' = THE PAD RULE (named to the reviewer as a fact in round 2).
+- **Round 2 — YES on 1, 2, 3, 5, 7; NO on 4 + 6:** a stepped glow in the gaps between lit pads (two wide translucent strokes = two hard
+  bands) → a six-step falloff · painted frames peeking round the end card at a desktop → the card covers the whole face, its content spread
+  evenly + scaled with its width · the 8+ path line faint → held bright longer · TIME not in a clip frame → proven by gl-moments (a canvas-only
+  change can slip between screencast frames; the re-recorded clips show it).
+- **Round 3 — YES on all seven.** Left, named: a blank LCD frame as the end card fades in (fixed after: the live parts hide only once the card
+  has faded in) · the short screens' LCD labels crowded (fixed after: the big word gives, the labels keep a floor) · a sliver of the next row
+  under the short end list's fade (it scrolls) · the desktop end card's type small for its room · the LCD face narrower than the stills' · the
+  day strip drops "AW" (it ends on a whole word).
