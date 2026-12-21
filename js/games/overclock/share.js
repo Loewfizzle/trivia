@@ -6,6 +6,31 @@ import { totals } from './logic.js';
 import { ACCENT } from './meta.js';
 import { fmtNum } from '../../ui/components.js';
 
+// OC10 GROUP 0 (the games chat, Nov 30 — found by PRISM WRAP): the card asked for the family Barlow Condensed, a face the page never loads — OVERCLOCK's
+// number face is declared as 'OD Barlow' (css/overclock.css @font-face — the OVERDRIVE fonts) — so the big number printed in a fallback face.
+// ONE place now: the face's NAME + its file; the card makes sure the face is in (document.fonts) before it draws — never a fallback kept.
+export const OC_NUM_FACE = 'OD Barlow';
+export const OC_NUM_FONT = `italic 900 230px "${OC_NUM_FACE}", "Chakra Petch", system-ui, sans-serif`;
+const OC_NUM_FILE = new URL('../../../assets/fonts/overclock/barlow-condensed-900i.woff2', import.meta.url);
+let faceIn = null, faceReady = false;
+/** → resolves once OVERCLOCK's number face can draw (its @font-face from css/overclock.css, or the file added here when the sheet isn't in);
+ *  never rejects, never waits past ~1.5 s (a face that can't load = the fallback, as before — the card still goes out) */
+export function ocNumFace() {
+  if (faceIn) return faceIn;
+  const D = globalThis.document;
+  if (!D || !D.fonts || !D.fonts.load) return (faceIn = Promise.resolve(false));
+  const want = `italic 900 100px "${OC_NUM_FACE}"`;
+  const add = () => {
+    if (D.fonts.check && D.fonts.check(want) && [...D.fonts].some(f => f.family.replace(/["']/g, '') === OC_NUM_FACE && f.status === 'loaded')) return true;
+    if (typeof FontFace !== 'function' || [...D.fonts].some(f => f.family.replace(/["']/g, '') === OC_NUM_FACE && f.style === 'italic' && String(f.weight) === '900')) return D.fonts.load(want).then(l => l.length > 0);
+    const f = new FontFace(OC_NUM_FACE, `url(${OC_NUM_FILE.href})`, { style: 'italic', weight: '900' });
+    D.fonts.add(f);
+    return f.load().then(() => true);
+  };
+  faceIn = Promise.race([Promise.resolve().then(add).catch(() => false), new Promise(r => setTimeout(() => r(false), 1500))]).then(v => { faceReady = true; return v; });
+  return faceIn;
+}
+
 /** PURE: the card's inputs from the match's PUBLIC fields — the mode, this player's total, the challenges they got right, their display name */
 export function ocRunCard(game, { uid, name, look }) {
   const res = (game && game.results) || {}, n = Array.isArray(game && game.order) ? game.order.length : Object.keys(res).length;
@@ -18,7 +43,7 @@ export function ocRunCard(game, { uid, name, look }) {
 export function drawScoreMiddle(c, box, card) {
   const day = card.look === 'day', cx = box.x + box.w / 2;
   c.save(); c.textAlign = 'center';
-  c.font = 'italic 900 230px "Barlow Condensed", "Chakra Petch", system-ui, sans-serif';
+  c.font = OC_NUM_FONT;   // (OC10 GROUP 0: the loaded face's own name — OC_NUM_FACE)
   c.fillStyle = card.accent; if (!day) { c.shadowColor = card.accent; c.shadowBlur = 40; }
   c.fillText(card.big || '0', cx, box.y + box.h * 0.58);
   c.shadowBlur = 0; c.font = '800 54px "Orbitron", "Chakra Petch", system-ui, sans-serif';
@@ -30,6 +55,8 @@ function cardOf(game, state) {
   const look = typeof document !== 'undefined' && document.body.dataset.look === 'day' ? 'day' : 'night';
   return ocRunCard(game, { uid, name: me.name, look });
 }
-export const shareRun = (game, state) => shareRunCard(cardOf(game, state), drawScoreMiddle);
-/** PRISM WRAP — the card built before the tap (ui/final.js warms it once the podium has settled) */
-export const warmShare = (game, state) => warmRunCard(cardOf(game, state), drawScoreMiddle);
+// (the tap's share goes out IN the tap once the face is settled — the podium's warmShare settled it seconds before: iOS opens the share sheet
+//  only from a user gesture; a tap before that waits for the face, as the warm card would)
+export const shareRun = (game, state) => { const go = () => shareRunCard(cardOf(game, state), drawScoreMiddle); return faceReady ? go() : ocNumFace().then(go); };
+/** PRISM WRAP — the card built before the tap (ui/final.js warms it once the podium has settled) — OC10: behind the number's face */
+export const warmShare = (game, state) => ocNumFace().then(() => warmRunCard(cardOf(game, state), drawScoreMiddle));

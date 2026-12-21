@@ -51,3 +51,20 @@ test('the solo foot: PLAY AGAIN in PLAY NOW\'s room AND a room of one; SHARE whe
   for (const g of ['prism', 'overclock']) assert.match(readFileSync(`js/games/${g}/index.js`, 'utf8'), /export const shareRun = \(game, state\) => lazyImport\(import\('\.\/share\.js'\)/);
   assert.ok(!/shareRun/.test(readFileSync('js/games/holdem/index.js', 'utf8')), 'HOLD\'EM has no solo run to share');
 });
+
+// OC10 GROUP 0 (the games chat, Nov 30 — found by PRISM WRAP): OVERCLOCK's card asked for "Barlow Condensed", which the page never loads — its
+// number face is 'OD Barlow' (css/overclock.css): the big number printed in a fallback face. ONE name now (share.js#OC_NUM_FACE), the face made sure
+// of before the card is drawn (ocNumFace — the @font-face, or the same file added there), and the tap's share kept in the tap once it is in.
+test('OC10 GROUP 0: OVERCLOCK\'s share number uses the face the page DECLARES (OD Barlow, italic 900) — one name, its file, loaded before the draw', () => {
+  const css = readFileSync('css/overclock.css', 'utf8'), o = readFileSync('js/games/overclock/share.js', 'utf8');
+  // (share.js reaches the browser at import — its ONE name read from its source)
+  const FACE = (/export const OC_NUM_FACE = '([^']+)';/.exec(o) || [])[1];
+  assert.equal(FACE, 'OD Barlow', 'the ONE name: share.js#OC_NUM_FACE');
+  assert.match(css, new RegExp(String.raw`@font-face \{ font-family: '${FACE}'; font-style: italic; font-weight: 900;[^}]*barlow-condensed-900i\.woff2`), `css/overclock.css declares '${FACE}' italic 900 from barlow-condensed-900i.woff2`);
+  assert.match(o, /export const OC_NUM_FONT = `italic 900 230px "\$\{OC_NUM_FACE\}", /, 'the number\'s font names the declared face first');
+  assert.doesNotMatch(o, /"Barlow Condensed"/, 'never the undeclared family name again');
+  assert.match(o, /barlow-condensed-900i\.woff2/, 'the face\'s own file (ocNumFace adds it when the sheet is not in)');
+  assert.match(o, /c\.font = OC_NUM_FONT/, 'the draw reads the ONE name');
+  assert.match(o, /export const warmShare = \(game, state\) => ocNumFace\(\)\.then\(/, 'the warm card waits for the face');
+  assert.match(o, /return faceReady \? go\(\) : ocNumFace\(\)\.then\(go\)/, 'the tap shares in the tap once the face is settled');
+});

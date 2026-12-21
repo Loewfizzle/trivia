@@ -494,12 +494,16 @@ for (const [w, h] of SIZES) for (const [name, when, o] of scenes) {
       const S = window.__arcade.state, look = game === 'prism' ? (document.body.dataset.look === 'day' ? 'day' : 'night') : forced, K = await import('/js/games/kit/share-run.js');
       let cv;
       if (game === 'prism') { const m = await import('/js/games/prism/share.js'); const node = S.live && S.live.boards && S.live.boards[S.uid]; cv = K.drawRunCard(m.prismRunCard(S.game, { uid: S.uid, name: (S.players[S.uid] || {}).name, board: node && node.b, look }), m.drawBoardMiddle); }
-      else { const m = await import('/js/games/overclock/share.js'); const res = {}; [1, 1, 0, 1, 1, 1].forEach((ok, i) => { res[i] = { me: { pts: ok ? 240 + i * 37 : 0, ok: !!ok } }; }); cv = K.drawRunCard(m.ocRunCard({ order: [1, 2, 3, 4, 5, 6], results: res, participants: { me: true }, settings: { mode: 'quick' } }, { uid: 'me', name: 'AVA', look }), m.drawScoreMiddle); }
+      else { const m = await import('/js/games/overclock/share.js'); await m.ocNumFace(); const res = {};
+        // (OC10 GROUP 0 — THE FACE PROOF: the number's face is in, and drawing with it is NOT the fallback's pixels — logged as the shot's line)
+        const px = f => { const c = document.createElement('canvas'); c.width = 600; c.height = 260; const x = c.getContext('2d'); x.font = f; x.fillText('1,234', 10, 220); return c.toDataURL(); };
+        window.__ocFace = { name: m.OC_NUM_FACE, check: document.fonts.check(`italic 900 100px "${m.OC_NUM_FACE}"`), notFallback: px(m.OC_NUM_FONT) !== px('italic 900 230px "Chakra Petch", system-ui, sans-serif') }; [1, 1, 0, 1, 1, 1].forEach((ok, i) => { res[i] = { me: { pts: ok ? 240 + i * 37 : 0, ok: !!ok } }; }); cv = K.drawRunCard(m.ocRunCard({ order: [1, 2, 3, 4, 5, 6], results: res, participants: { me: true }, settings: { mode: 'quick' } }, { uid: 'me', name: 'AVA', look }), m.drawScoreMiddle); }
       const url = cv.toDataURL('image/png');
       const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:flex;gap:18px;align-items:flex-start;justify-content:center;padding:70px 12px;font:15px system-ui;color:#000';
       o.innerHTML = `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div style="background:#e9e9eb;border-radius:18px;padding:8px 14px">my run 👇</div><img src="${url}" style="width:236px;border-radius:18px"><div style="background:#0b84ff;color:#fff;border-radius:18px;padding:8px 14px;max-width:236px">${'neonspeakeasy.com'}</div></div><img src="${url}" class="full" style="width:min(46vw, 560px);border-radius:8px;box-shadow:0 0 0 1px #ccc">`;
       document.body.append(o);
     }, [o.game, o.look || 'night']);
+    if (o.game === 'overclock') console.log('OC10 THE FACE PROOF', JSON.stringify(await p.evaluate(() => window.__ocFace)));
     await sleep(800);
   }
   if (o.act === 'solo-podium') {
