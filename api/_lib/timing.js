@@ -7,6 +7,8 @@ export function timing() {
   const r = v => Math.round(v * 10) / 10;
   return {
     mark(name, desc) { const t = performance.now(); marks.push([name, r(t - last), desc]); last = t; },
+    /** ms since the call came in (THE BUG HUNT, Dec 21: a slow START's GO — api/daily.js) */
+    ms: () => performance.now() - t0,
     header() {
       const parts = marks.map(([n, d, x]) => `${n};dur=${d}${x != null ? `;desc="${String(x).replace(/[^\w .:-]/g, '')}"` : ''}`);
       parts.push(`total;dur=${r(performance.now() - t0)}`);
@@ -15,4 +17,4 @@ export function timing() {
     },
   };
 }
-export const noTiming = { mark() {}, header: () => '' };
+export const noTiming = { mark() {}, header: () => '', ms: () => 0 };

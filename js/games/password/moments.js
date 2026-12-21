@@ -38,7 +38,7 @@ export function createMoments() {
   const grp = h('div.pw-grp.pw-grp-top.pw-mo', { 'aria-hidden': 'true' });   // (the top group: view.js#layout places every .pw-grp-top)
   const edge = h('div.pw-mo-edge', { 'aria-hidden': 'true' }, h('i.pw-mo-edge-glow'), h('i.pw-mo-edge-core'));
   const pieces = new Map();   // pic → { el, ready: Promise<bool>, kind, ... }
-  let fit = null, cur = '', anims = [], gone = false;
+  let fit = null, cur = '', anims = [], gone = false, stops = 0;
   const k = () => (fit ? fit.s / PX_PT : 1);
 
   function build(pic) {
@@ -154,9 +154,9 @@ export function createMoments() {
     },
     /** THE FRONT DOOR solved: warm light opens DOWN the door's edge (the seam), then glows — the reveal's flood follows */
     async edgeLight() {
-      const [glow, core] = edge.children;
+      const [glow, core] = edge.children, n = stops;
       await later(MO.edge.at);
-      if (gone) return;
+      if (gone || n !== stops) return;   // (THE BUG HUNT, Dec 21: a tap skipped the reveal meanwhile — the light came on after it and stayed on)
       const rm = reducedMotion();
       play(glow, [{ opacity: 0 }, { opacity: 1 }], { duration: MO.edge.glow, easing: 'ease-out' });
       play(core, rm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0.9, transform: 'scale3d(1, 0, 1)' }, { opacity: 1, transform: 'scale3d(1, 1, 1)', offset: 0.7 }, { opacity: 1, transform: 'scale3d(2.2, 1, 1)' }], { duration: MO.edge.open + 220, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)' });
@@ -195,10 +195,15 @@ export function createMoments() {
       r.wheel.classList.remove('is-on'); for (const el of [r.spr, r.shd, r.even]) if (el) el.getAnimations().forEach(a => a.cancel());
     },
     /** the warm light glowing out round the panel (it holds until panelOff — the end screen) */
-    panelLight() { const r = recOf('wheel'); return r ? play(r.panel.firstChild, [{ opacity: 0 }, { opacity: 1 }], { duration: MO.spin.lightUp, easing: 'ease-out' }) : Promise.resolve(); },
-    panelOff(ms = 500) { const r = recOf('wheel'); if (r) play(r.panel.firstChild, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in' }); },
+    panelLight() { const r = recOf('wheel'); if (r) r.lit = true; return r ? play(r.panel.firstChild, [{ opacity: 0 }, { opacity: 1 }], { duration: MO.spin.lightUp, easing: 'ease-out' }) : Promise.resolve(); },
+    panelOff(ms = 500) { const r = recOf('wheel'); if (r && r.lit) { r.lit = false; play(r.panel.firstChild, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in' }); } },   // (only a light that is on goes out — LOCKED OUT flashed the win's)
     /** every moment stopped where it stands → the rest state (a skip, a re-render) */
-    stop() { for (const a of anims.slice()) a.cancel(); anims = []; for (const rec of pieces.values()) { rec.el.classList.remove('is-moving'); if (rec.wheel) rec.wheel.classList.remove('is-on'); } },
+    stop() {
+      stops++;
+      for (const a of anims.slice()) a.cancel(); anims = [];
+      for (const el of edge.children) el.getAnimations().forEach(a => a.cancel());   // (a light already up is a FINISHED animation held by its fill — not in `anims`)
+      for (const rec of pieces.values()) { rec.el.classList.remove('is-moving'); if (rec.wheel) { rec.wheel.classList.remove('is-on'); if (rec.lit) { rec.lit = false; rec.panel.firstChild.getAnimations().forEach(a => a.cancel()); } } }
+    },
     destroy() { gone = true; this.stop(); grp.remove(); edge.remove(); pieces.clear(); },
   };
 }

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   neighbours, countsOf, flood, openingOf, freshState, applyMove, serverAct, runView, replay, scoreOf, bucketOf, foldAnswer, clockMs, fmtClock,
-  chordTargets, emptyView, stateOf, parseMove, moveText, safeCount, MAX_PAUSES, PAUSE_CAP_MS, CAUGHT, BUCKETS, W, H, LIGHTS, SPOT_S, PAUSE_S, MAX_SPOTS, DEFAULT_SETTINGS, chatLocked,
+  chordTargets, newRecord, finalMs, emptyView, stateOf, parseMove, moveText, safeCount, MAX_PAUSES, PAUSE_CAP_MS, CAUGHT, BUCKETS, W, H, LIGHTS, SPOT_S, PAUSE_S, MAX_SPOTS, DEFAULT_SETTINGS, chatLocked,
 } from '../js/games/coastclear/logic.js';
 import * as M from '../js/games/coastclear/meta.js';
 
@@ -272,4 +272,33 @@ test('CC_DIG_ON: DOWN by default — a dig / a buoy / a chord on the touch-down;
   const src = (await import('node:fs')).readFileSync(new URL('../js/games/coastclear/view.js', import.meta.url), 'utf8');
   assert.match(src, /if \(digOn\(\) === 'down'\) \{[\s\S]*?return;\s*\}\s*press = \{ i, x: e\.clientX, y: e\.clientY, id: e\.pointerId, done: false, dig: digs, t: setTimeout/, 'the LONG_MS timer is armed only on the UP path');
   assert.match(src, /e\.isPrimary === false\) \|\| \(press && press\.id !== e\.pointerId\)/, 'THE TOUCH GUARD: one finger at a time');
+});
+
+// THE BUG HUNT (Dec 21 — docs/coastclear.md): what the phone shows when an answer is lost on the way back
+test('A LOST ANSWER: a chord sent again answers every cell the first one opened (never "nothing"); the board ends whole', () => {
+  let rec = newRecord(1000), v = runView(rec, B);
+  const a1 = serverAct(B, rec, 'chord', { cell: 7, buoys: [8] }, 2000); rec = a1.record;
+  assert.ok(a1.resp.cells.length > 0);                                       // (… and this answer never reached the phone)
+  const a2 = serverAct(B, rec, 'chord', { cell: 7, buoys: [8] }, 4000);
+  assert.equal(a2.record, null, 'nothing written twice'); assert.ok(a2.resp.already);
+  v = foldAnswer(v, a2.resp);
+  assert.deepEqual(new Map(v.open), new Map(runView(rec, B).open), 'the phone = the server');
+});
+test('A PAUSED RUN whose RESUME call failed (or whose answer was lost): the next dig\'s answer puts the clock right — at once and on the end screen', () => {
+  for (const landed of [false, true]) {
+    let rec = newRecord(0 + 1_000_000); const T = 1_000_000, back = T + 25 * 60_000;
+    rec = serverAct(B, rec, 'pause', { room: true }, T + 40_000).record;
+    let v = runView(rec, B);
+    if (landed) rec = serverAct(B, rec, 'resume', {}, back).record;          // (its answer lost)
+    const safe = [...Array(B.w * B.h).keys()].filter(i => !B.lights.includes(i) && !new Map(v.open).has(i));
+    let t = back + 5000;
+    for (const c of safe) {
+      const r = serverAct(B, rec, 'dig', { cell: c }, t); if (r.refused) break;
+      if (r.record) rec = r.record;
+      v = foldAnswer(v, r.resp);
+      assert.equal(clockMs(v, t + 1000), clockMs(runView(rec, B), t + 1000), `the clock (resume landed: ${landed})`);
+      t += 3000; if (v.done) break;
+    }
+    assert.ok(v.done); assert.equal(Math.round(finalMs(v) / 1000), replay(rec, B).score, 'the end screen = the server\'s score');
+  }
 });

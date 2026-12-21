@@ -40,6 +40,8 @@ const S = createDailySfx({ dir: DIR, sounds: PW_SOUNDS });
 export const pwSfx = (name, opts) => S.play(name === 'win' ? (globalThis.document && document.body.dataset.look === 'day' ? 'win-day' : 'win-night') : name, opts);
 /** fetch every file's bytes now (the mount — no AudioContext needed); they decode the moment the audio unlocks */
 export const pwSfxBytes = () => S.bytes();
+/** the screen is left: silence */
+export const pwSfxStop = () => S.stop();
 export const pwSfxPlayed = () => S.played();
 /** a take's clicks (s — the transients the picture moves on: sfx-set.js) */
 export const clicksOf = file => (SET[file] ? SET[file].clicks : []);

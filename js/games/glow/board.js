@@ -110,7 +110,7 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
   const end = (e, cancel) => {
     if (!swipe || (e && e.pointerId !== swipe.id)) return;
     swipe = null;
-    if (cancel) { clearPath(); return; }
+    if (cancel) { clearPath(); onStep([], -1); return; }   // (the half-built word off the LCD too)
     finish(path);
   };
   board.addEventListener('pointerup', e => end(e, false));

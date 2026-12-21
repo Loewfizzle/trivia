@@ -78,4 +78,6 @@ export const ccSfx = (name, opts) => {
 };
 /** fetch every file's bytes now (the mount — no AudioContext needed) + decode them all the moment the audio unlocks */
 export const ccSfxBytes = () => S.bytes();
+/** the screen is left: silence */
+export const ccSfxStop = () => S.stop();
 export const ccSfxPlayed = () => S.played();

@@ -33,8 +33,10 @@ const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup
 const BEING_CHECKED = 'YOUR SCORE IS BEING CHECKED';
 export const GAME_ID = 'glow';
 const WANT = 'glow-daily';
-/** the last words a moment to land before FINISH (the server judges what its node holds) */
-export const LAND_WAIT_MS = 2500;
+/** no answer to the last words + the end this long after time's up → the card (TRY AGAIN) — the server is never asked for the score ahead of them */
+export const LAND_WAIT_MS = 6000;
+/** a run's proof node takes keys 0 … 399 (api/_lib/glow-run.js#CHUNKS_MAX — the rules refuse any other) */
+const KEYS = 400;
 /** the rules card's visits (per phone — THE RULES CARD: the first 3) */
 export const VISITS_KEY = 'gl:visits';
 // (the E2E's + the look preview's hook — a local emulator page, or tests/integration/glow-preview.html (it sets __glowPreview); never the live site)
@@ -44,7 +46,7 @@ const wordsLine = n => `${n} ${n === 1 ? 'WORD' : 'WORDS'}`;
 const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** a judged word's reason, as the end card's list says it (never a code) */
-const WHY = { ok: '', late: 'TOO LATE', again: 'REPEAT', early: 'NOT COUNTED', path: 'NOT COUNTED', spell: 'NOT COUNTED', word: 'NOT A WORD', many: 'NOT COUNTED' };
+const WHY = { ok: '', late: 'TOO LATE', early: 'NOT COUNTED', path: 'NOT COUNTED', spell: 'NOT COUNTED', word: 'NOT A WORD', many: 'NOT COUNTED' };
 /** THE RULES CARD's words (the owner's, Dec 9 — word for word) */
 export const RULES = Object.freeze({
   head: 'HOW TO PLAY',
@@ -62,9 +64,11 @@ export const daily = {
   create: ({ date, uid, now, daySet } = {}) => ({ id: GAME_ID, mode: 'daily', matchId: `gld${String((daySet && daySet.day) || date || '').replace(/\D/g, '')}`, day: (daySet && daySet.day) || date, phase: 'play', playAt: 0, startedAt: now, participants: { [uid]: true } }),
 };
 
-/** THE DAILY KIT's judge: start · finish · pause (THE ROOM WINS — the server ends the run as it stands; the room checked there) */
+/** THE DAILY KIT's judge: start · finish · pause (THE ROOM WINS — the server ends the run as it stands; the room checked there) — a `tries` cartridge's move, as JAYWALK's */
 export function createApiJudge() {
-  return createDailyJudge(GAME_ID, { moves: { pause: room => ({ room }) } });
+  const j = createDailyJudge(GAME_ID, { moves: { roomWins: room => ({ room }) } });
+  j.pause = room => j.roomWins(room);
+  return j;
 }
 
 export function createView() {
@@ -169,6 +173,7 @@ export function createView() {
   // ---- THE SWIPE's two hooks (board.js)
   function onStep(path, added) {
     if (state !== 'live') return;
+    if (!path.length) { setWord(''); return; }   // (a swipe the phone took away)
     setWord(path.map(i => (R.grid[i] === 'Q' ? 'QU' : R.grid[i])).join(''));
     if (added >= 0) glowSfx.note(path.length - 1, lookNow());
     else if (lookNow() === 'day') glowSfx.tap();
@@ -192,17 +197,27 @@ export function createView() {
     return r;
   }
   // ---- THE WORDS UP (each found word at once — one write in flight; a failed one goes with the next, ≤ 12 a chunk)
+  // THE BUG HUNT (Dec 21 — docs/glow.md "THE WORDS UP"): a key is USED UP by its write, whatever the answer. A word whose answer was lost with the
+  // line is sent again by the SDK and refused (its key is there — it HAD landed); the same key asked again refused every word after it. A word
+  // that lands twice is judged once ('again' — never a line on the end card).
+  function put(run, part) {
+    if (run.k >= KEYS) return Promise.resolve();
+    expectRefusal(`${run.path}/c`, 'glow daily: a word after the run closed (its window / `e`)', 30_000, 'late-proof');
+    return dbSet(dbRef(`${run.path}/c/${run.k++}`), { s: part.join(','), at: serverTimestamp() }).then(() => { run.pending = run.pending.filter(w => !part.includes(w)); }, () => { /* kept: the next flush sends it */ });
+  }
   function flush() {
-    if (!R || flushing || !R.pending.length || gone && state !== 'ending') return Promise.resolve();
+    if (!R || gone || flushing || state !== 'live' || !R.pending.length) return;
     flushing = true;
-    const part = R.pending.slice(0, CHUNK_MAX), k = R.k, path = R.path;
-    expectRefusal(`${path}/c`, 'glow daily: a word after the run closed (its window / `e`)', 30_000, 'late-proof');
-    return dbSet(dbRef(`${path}/c/${k}`), { s: part.join(','), at: serverTimestamp() }).then(() => {
-      R.k = k + 1; R.pending.splice(0, part.length);
-    }, () => { /* kept: the next flush sends it */ }).then(() => {
+    put(R, R.pending.slice(0, CHUNK_MAX)).then(() => {
       flushing = false;
-      if (R && R.pending.length) { clearTimeout(flushT); flushT = setTimeout(flush, 700); }
+      if (!gone && R.pending.length) { clearTimeout(flushT); flushT = setTimeout(flush, 700); }
     });
+  }
+  /** the run is over / the player is leaving: everything not answered yet goes up NOW, in order, without waiting for an answer (one socket) */
+  function sendAll(run) {
+    const all = [], left = run.pending.slice();
+    while (left.length) all.push(put(run, left.splice(0, CHUNK_MAX)));
+    return Promise.all(all);
   }
 
   // ---- START (only from the card's OK / PLAY / RESUME): a NEW run, the SAME run (resumed, its clock still running) or the run already over
@@ -220,7 +235,7 @@ export function createView() {
     if (gone) return;
     if (!r.run) { state = 'ending'; return ended(r.fin || { score: r.done, day: r.day }); }
     const u = r.run;
-    R = { grid: String(u.grid), salt: u.salt, fps: new Set(u.fp || []), go: Number(u.go), path: u.path, k: Number(u.k) || 0, day: r.day, found: new Map((u.words || []).map(x => [x.w, x.path])), pending: [] };
+    R = { grid: String(u.grid), salt: u.salt, fps: new Set(u.fp || []), go: Number(u.go), path: u.path, k: Number(u.k) || 0, day: r.day, z: Number(u.z), found: new Map((u.words || []).map(x => [x.w, x.path])), pending: [], up: null };
     runScreen();
     state = 'count';
     lastS = -1; lastN = -1;
@@ -252,18 +267,26 @@ export function createView() {
     if (B) { B.setLive(false); B.setCount(''); }
     if (M) { M.meter(0, false); if (why !== 'room') M.lcd.show('TIME', { label: 'WORD', foot: `FOUND ${String(R.found.size).padStart(2, '0')}` }); }
     if (why === 'clock') glowSfx.timesUp(lookNow());
-    const path = R.path;
-    const landed = Promise.race([(async () => { for (let i = 0; i < 4 && R.pending.length; i++) { await flush(); if (R.pending.length) await new Promise(res => setTimeout(res, 300)); } })(), new Promise(res => setTimeout(res, LAND_WAIT_MS))]);
-    landed.then(() => {
-      expectRefusal(`${path}/e`, 'glow daily: the run already closed (the server\'s window)', 30_000, 'late-proof');
-      return dbSet(dbRef(`${path}/e`), serverTimestamp()).catch(() => {});
-    }).then(() => new Promise(res => setTimeout(res, why === 'clock' ? 1400 : 0)))   // (TIME held on the LCD — a moment of its own before the card)
-      .then(() => ctx.judge.finish())
-      .then(r => ended(r), e => {
-        if (gone) return;
-        const C = cardShell(e && e.code === 'not_done' ? 'RUN ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL');
-        C.foot.replaceChildren(tubeButton('TRY AGAIN', { kind: 'main', block: true, attrs: { 'data-press': true }, onClick: () => { state = 'ending'; ctx.judge.finish().then(r => ended(r), () => {}); } }), back());
-      });
+    // (the words, then `e` right behind them on the one socket: never `e` ahead of a word — it refused them; never waiting on a dead line)
+    const words = sendAll(R);
+    expectRefusal(`${R.path}/e`, 'glow daily: the run already closed (the server\'s window)', 30_000, 'late-proof');
+    R.up = Promise.all([words, dbSet(dbRef(`${R.path}/e`), serverTimestamp()).catch(() => {})]).then(() => true);
+    score(why === 'clock' ? 1400 : 0);   // (TIME held on the LCD — a moment of its own before the card)
+    return R.up;
+  }
+  /** FINISH → the card: asked only once the last words + `e` are answered, or once the server's own window is over (nothing can land any more) */
+  function score(hold = 0) {
+    const run = R;
+    const over = () => !(serverNow() <= run.z);
+    Promise.race([run.up, new Promise(res => setTimeout(res, over() ? 0 : LAND_WAIT_MS, false))]).then(async up => {
+      if (!up && !over()) throw null;   // (→ the card below)
+      if (hold) await new Promise(res => setTimeout(res, hold));
+      return ctx.judge.finish();
+    }).then(r => ended(r), e => {
+      if (gone) return;
+      const C = cardShell(e && e.code === 'not_done' ? 'RUN ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL');
+      C.foot.replaceChildren(tubeButton('TRY AGAIN', { kind: 'main', block: true, attrs: { 'data-press': true }, onClick: ev => { const b = ev && ev.currentTarget; if (b) b.disabled = true; score(); } }), back());
+    });
   }
 
   // ---- THE END CARD (the dailies' end card — JAYWALK's / HIGH RISE's .dy-jw-end, GLOW WORDS' green): the SERVER's numbers + your words as it judged them
@@ -323,8 +346,9 @@ export function createView() {
     if (offToday) offToday();
     offToday = onToday(() => { if (!gone && C.note.isConnected) setNote(); });
     // your words, as the SERVER judged them (scrollable inside the card only): the counted ones by points, the rest after them, dim
+    v = v && v.filter(x => x.why !== 'again');   // (the phone never sends a word twice on purpose — only over a dropped line)
     const rows = [...ok].sort((a, b) => b.p - a.p || b.w.length - a.w.length || (a.w < b.w ? -1 : 1)).concat((v || []).filter(x => x.why !== 'ok'));
-    C.list.replaceChildren(...(rows.length ? rows.map(x => h(`div.gl-end-w${x.why === 'ok' ? '' : '.is-no'}${x.w.length >= 6 && x.why === 'ok' ? '.is-long' : ''}`, h('span', x.w), h('span.gl-end-p', x.why === 'ok' ? `+${x.p}` : WHY[x.why] || 'NOT COUNTED'))) : [h('div.gl-end-none', 'NO WORDS THIS TIME')]));
+    C.list.replaceChildren(...(rows.length ? rows.map(x => h(`div.gl-end-w${x.why === 'ok' ? '' : '.is-no'}${x.w.length >= 6 && x.why === 'ok' ? '.is-long' : ''}`, h('span', x.w), h('span.gl-end-p', x.why === 'ok' ? `+${x.p}` : WHY[x.why] || 'NOT COUNTED'))) : v ? [h('div.gl-end-none', 'NO WORDS THIS TIME')] : []));   // (not fetched ≠ none)
     if (score != null && !C.el.querySelector('.dy-stamp')) C.el.querySelector('.gl-end-in').prepend(h('span.dy-stamp.dy-jw-stamp.gl-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
     C.foot.replaceChildren(...[score != null ? shareTube(r && r.day) : null, back()].filter(Boolean));
     fitEnd(C);
@@ -368,8 +392,8 @@ export function createView() {
     C.foot.replaceChildren(back());
   }
 
-  const onVis = () => { if (document.visibilityState === 'visible' && R && R.pending.length) flush(); };
-  const onOnline = () => { if (R && R.pending.length) flush(); };
+  const onVis = () => { if (document.visibilityState === 'visible') flush(); };
+  const onOnline = () => flush();
   return {
     mount(el, st) {
       host = h('div.gl-host', { style: { visibility: 'hidden' } }); el.append(host); ctx = st;   // (shown once its sheet + fonts are in — never unstyled)
@@ -396,14 +420,14 @@ export function createView() {
     /** a run in play on this phone (THE ROOM WINS reads it) */
     playing,
     left: () => 0,
-    /** THE ROOM WINS (js/screens/daily.js — its pause call ends the run on the server): the run ends here at once */
-    roomWon() { if (state === 'live' || state === 'count') endRun('room'); },
+    /** THE ROOM WINS (js/screens/daily.js — its roomWins call ends the run on the server): the run ends here at once → a Promise once its last words + `e` are answered */
+    roomWon() { return state === 'live' || state === 'count' ? endRun('room') : null; },
     unmount() {
       document.removeEventListener('visibilitychange', onVis);
       removeEventListener('online', onOnline);
       // (leaving mid-run: the clock keeps running on the server — the words found so far go up now; the ticket says RESUME)
-      if (R && R.pending.length && (state === 'live' || state === 'count')) flush();
-      gone = true;
+      if (R && (state === 'live' || state === 'count')) sendAll(R);
+      gone = true; glowSfx.stop();
       cancelAnimationFrame(raf); clearTimeout(wordT); clearTimeout(flushT);
       if (offToday) offToday();
       if (B) B.destroy();

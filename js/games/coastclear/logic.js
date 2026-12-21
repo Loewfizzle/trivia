@@ -119,6 +119,12 @@ export function applyMove(board, counts, state, mv) {
     const known = buoys.size + nb.filter(j => st.lit.includes(j)).length;
     if (known !== n) return { refused: 'chord_count' };
     const targets = nb.filter(j => !st.open.has(j) && !st.lit.includes(j) && !buoys.has(j));
+    // (THE BUG HUNT, Dec 21 — as DY6's repeat dig: a REPEAT chord — its first answer lost — answers what the first one opened, never "nothing")
+    if (!targets.length) {
+      const seen = new Map();
+      for (const j of nb) if (st.open.has(j)) for (const [c] of counts[j] === 0 ? flood(board, counts, j) : [[j]]) if (st.open.has(c)) seen.set(c, st.open.get(c));
+      return { st: state, cells: [...seen], lit: nb.filter(j => st.lit.includes(j)), changed: false };
+    }
     for (const j of targets) dig(j);
   } else return { refused: 'bad_cell' };
   const changed = cells.length > 0 || lit.length > 0;
@@ -217,12 +223,15 @@ export function serverAct(board, record, action, args = {}, now = 0) {
   const r = applyMove(board, counts, st, mv);
   if (r.refused) return { refused: r.refused, status: r.refused === 'done' ? 409 : 422 };
   const base = { cells: r.cells, lit: r.lit, spots: Math.min(MAX_SPOTS, r.st.lit.length), done: r.st.done };
-  if (!r.changed) return { record: null, resp: { ...base, already: true } };
+  // (THE BUG HUNT, Dec 21: a run with a pause says its clock with EVERY move — a RESUME that failed, or whose answer was lost, left the phone's clock
+  //  and its end screen wrong by the whole pause)
+  const clock = () => { const p = pausesOf(rec); return p.n ? { paused: p.at != null, pausedAt: p.at, pausedMs: p.ms, pauses: p.n } : {}; };
+  if (!r.changed) return { record: null, resp: { ...base, already: true, ...clock() } };
   const resumed = unpause(rec, now);
   if (mv.kind === 'chord') mv.buoys = mv.buoys.filter(b => nbOf(board.w, board.h)[cell].includes(b));
   rec.mv.push(moveText(mv));
   if (r.st.done) { rec.e = now; rec.o = r.st.out; }
-  return { record: rec, resp: { ...base, ...(r.st.done ? { out: r.st.out, finishedAt: now, reveal: board.lights.slice() } : {}), ...(resumed ? { resumed: true } : {}) } };
+  return { record: rec, resp: { ...base, ...(r.st.done ? { out: r.st.out, finishedAt: now, reveal: board.lights.slice() } : {}), ...(resumed ? { resumed: true } : {}), ...clock() } };
 }
 
 // ---- the score ------------------------------------------------------------------------------------------------------------------------
@@ -277,6 +286,7 @@ export function foldAnswer(view, resp) {
     ...view, open: [...open.entries()], lit, spots: Math.max(view.spots, resp.spots ?? 0, Math.min(MAX_SPOTS, lit.length)), done,
     out: view.out || resp.out || null, finishedAt: view.finishedAt || resp.finishedAt || null,
     ...(resp.resumed ? { paused: false } : {}),
+    ...(resp.pausedMs != null ? { paused: !!resp.paused, pausedAt: resp.pausedAt ?? null, pausedMs: resp.pausedMs, pauses: resp.pauses } : {}),
     ...(view.reveal || resp.reveal ? { reveal: (view.reveal || resp.reveal).slice() } : {}),
     ...(view.hid || resp.hid ? { hid: 1 } : {}),
   };

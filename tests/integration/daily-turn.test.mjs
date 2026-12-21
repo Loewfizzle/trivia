@@ -49,12 +49,12 @@ const ensure = (uid, name, t = MON - 9 * DAY) => profileAction(uid, { action: 'e
 const D = (uid, body, t) => dailyAction(uid, body, t);
 const pidOf = uid => val(`uids/${uid}`);
 /** THE PASSWORD at `t`: `extra` misses at door one, then 2 at THE BACK ROOM (4 + extra guesses) */
-async function password(uid, t, { extra = 0 } = {}) {
+async function password(uid, t, { extra = 0, finish = true } = {}) {
   const r0 = await D(uid, { action: 'start', game: 'password' }, t), [W1, W2] = await wordsFor(r0.day), bad = new Set(W1 + W2);
   const miss = pwLists().answers.find(w => new Set(w).size === 5 && ![...w].some(c => bad.has(c))) || pwLists().answers.find(w => w !== W1 && w !== W2);
   let k = t;
   for (const w of [...Array(extra).fill(miss), W1, miss, miss, W2]) await D(uid, { action: 'guess', game: 'password', word: w }, (k += 1500));
-  return D(uid, { action: 'finish', game: 'password' }, (k += 500));
+  return finish ? D(uid, { action: 'finish', game: 'password' }, (k += 500)) : null;
 }
 const race = async pid => (await val(`week/${WK}/r/${pid}`)) || { t: 0 };
 
@@ -179,4 +179,48 @@ test('THE PAIRS, 400 DAYS on the SERVER\'s own set: exactly one game of each pai
     for (const g of got) { const w = perWeek[weekKey(t)] ||= {}; w[g] = (w[g] || 0) + 1; }
   }
   for (const [w, n] of Object.entries(perWeek).slice(0, -1)) for (const P of PAIRS) assert.deepEqual(P.map(g => n[g]).sort(), [3, 4], `${w}: 3 + 4 days a pair`);
+});
+
+test('A SLOW FIRST START (the day\'s close runs in front of it): GO is 3 s after the ANSWER is made — the run\'s clock never starts before the phone has its grid', async () => {
+  await ensure('sl-ann', 'ANN');
+  const slow = () => { let n = 0; return { mark() {}, header: () => '', ms: () => (n++ ? 4000 : 0) }; };   // (a call that took 4 s)
+  const g = await dailyAction('sl-ann', { action: 'start', game: 'glow' }, at(0), slow());
+  assert.equal(g.run.go, at(0) + 4000 + 3000);
+  const h = await dailyAction('sl-ann', { action: 'start', game: 'highrise' }, at(1), slow());
+  assert.equal(h.run.go, at(1) + 4000 + 3000);
+});
+
+// GROUP 2: a run ENDED on the server (its last guess / dig) whose FINISH never came — the player left on the door's animation, or the signal went
+const solve2 = (uid, t) => password(uid, t, { extra: 1, finish: false });   // (solved in 5 guesses, FINISH never sent)
+test('THE PASSWORD ended, FINISH never sent: the next `today` scores it (its points, the streak) — once', async () => {
+  await ensure('nf-ann', 'ANN'); const ann = await pidOf('nf-ann');
+  await solve2('nf-ann', at(1));
+  const t = await D('nf-ann', { action: 'today' }, at(1) + 5 * MIN);
+  assert.equal(t.mine.password, 5); assert.ok(!t.started.password, 'never RESUME');
+  const pts = (await race(ann)).t; assert.ok(pts > 0);
+  await D('nf-ann', { action: 'today' }, at(1) + 6 * MIN); await D('nf-ann', { action: 'finish', game: 'password' }, at(1) + 7 * MIN);
+  assert.equal((await race(ann)).t, pts); assert.equal(await val(`dly/password/${dk(1)}/n`), 1);
+});
+test('… never opened again that day: THE DAY\'S CLOSE scores it, before the places + the crown; a run NOT ended is never ended for the player', async () => {
+  await ensure('nf-bob', 'BOB'); await ensure('nf-cat', 'CAT'); const bob = await pidOf('nf-bob'), cat = await pidOf('nf-cat');
+  await solve2('nf-bob', at(6));
+  await D('nf-cat', { action: 'start', game: 'password' }, at(6, 1));
+  instance();
+  await D('nf-cat', { action: 'week' }, at(7, 0, 5));
+  assert.equal(await val(`dly/password/${dk(6)}/r/${bob}`), 5);
+  const champ = await val('progress/champion'); assert.equal(champ && champ.pid, bob);
+  assert.equal(await val(`dly/password/${dk(6)}/r/${cat}`), null); assert.equal((await D('nf-cat', { action: 'today' }, at(7, 0, 6))).startedDay.password, dk(6), 'still theirs to resume');
+});
+test('… a day BEFORE Dec 21 is left as it is (days already played are never re-opened by a fix)', async () => {
+  await ensure('nf-dan', 'DAN', MON - 30 * DAY); const dan = await pidOf('nf-dan');
+  await solve2('nf-dan', at(-1)); instance();
+  await D('nf-dan', { action: 'week' }, at(0, 0, 5));
+  assert.equal(await val(`dly/password/${dk(-1)}/r/${dan}`), null);
+});
+test('YESTERDAY\'s COAST CLEAR ended with no FINISH, on a GLOW WORDS day: `today` scores it on ITS day', async () => {
+  await ensure('nf-eve', 'EVE'); const eve = await pidOf('nf-eve'), t0 = at(1, 23, 30);
+  const s = await D('nf-eve', { action: 'start', game: 'coastclear' }, t0), B = await ccBoard(s.day);
+  let t = t0 + 60_000; for (const c of B.lights.slice(0, 3)) await D('nf-eve', { action: 'dig', game: 'coastclear', cell: c }, (t += 20_000));
+  const td = await D('nf-eve', { action: 'today' }, at(2, 0, 10));
+  assert.ok(await val(`dly/coastclear/${dk(1)}/r/${eve}`)); assert.ok(!td.started.coastclear);
 });

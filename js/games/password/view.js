@@ -19,7 +19,7 @@ import { createApiJudge } from './judge.js';
 import { createTag } from './tag.js';
 import { fitOf, tagOf, PLATE_L, PLATE_TOP, TAG_W } from './fit.js';
 import { PICS, PLATE, PX_PT } from './art.js';
-import { pwSfx, pwSfxBytes } from './sfx.js';
+import { pwSfx, pwSfxBytes, pwSfxStop } from './sfx.js';
 import { createMoments, MO } from './moments.js';
 import { createRun, applyGuess, canGuess, keyStates, scoreOf, doorOf, headline, failLine, fmtTime, shareLine, DOOR_NAMES, DOORS, GUESSES, WORD_LEN, HIT, NEAR } from './logic.js';
 import { lazyImport } from '../../ui/lazy-import.js';
@@ -47,7 +47,7 @@ export function createView() {
   const els = {};
   const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); if (!gone) fn(); }, ms); timers.push(t); return t; };
   const wait = ms => new Promise(res => later(res, ms));
-  const onKeyDown = e => { if (!kb || busy || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
+  const onKeyDown = e => { if (!kb || busy || ending || e.metaKey || e.ctrlKey || e.altKey) return; kb.key(e); };
   const onTap = () => { if (skipReveal) skipReveal(); };
 
   // THE LOOK REDO (the owner, Dec 19 — docs/password.md "THE LOOK REDO"): the screen = the owner's approved still. The painted scene (scene.js)
@@ -192,11 +192,13 @@ export function createView() {
       if (ch && ch !== had) restart(t, 'pop');
     });
   }
+  let noteT = 0;
   function note(text, bad = false) {
     els.note.textContent = text;
     els.note.classList.toggle('is-bad', bad);
     els.note.classList.add('is-on');
-    later(() => els.note.classList.remove('is-on'), 2400);
+    clearTimeout(noteT);   // (a second message stays its whole time)
+    noteT = later(() => els.note.classList.remove('is-on'), 2400);
   }
   function shake(text) {
     const d = doorOf(run);
@@ -223,7 +225,7 @@ export function createView() {
       later(() => pwSfx('flip'), d);
       const fin = () => { if (a2) a2.cancel(); t.classList.remove('is-flip'); done(); };
       const touch = () => {
-        if (landed) return; landed = true;
+        if (landed || gone) return; landed = true;
         land(t, c); if (marks[c] === HIT) pwSfx('hit'); else if (marks[c] === NEAR) pwSfx('near');
         a2 = face.animate([{ transform: 'perspective(260px) rotateX(90deg)' }, { transform: 'perspective(260px) rotateX(0deg)' }], { duration: H, easing: 'ease-out', fill: 'forwards' });
         a1.cancel();
@@ -270,7 +272,7 @@ export function createView() {
       if (gone) return;
       const code = e && e.code;
       if (code === 'not_a_word') shake('NOT IN THE LIST');
-      else if (code === 'out_of_step' || code === 'finished' || code === 'closed' || code === 'not_started') await resync();
+      else if (code === 'out_of_step' || code === 'finished' || code === 'closed' || code === 'not_started' || code === 'bad_day') await resync();   // (bad_day: a page left open over two 4 am turns — the start opens today's)
       else note('NO SIGNAL · TRY AGAIN', true);
     } finally {
       busy = false;
@@ -469,7 +471,7 @@ export function createView() {
     },
     update(state) { st = state; },
     unmount() {
-      gone = true;
+      gone = true; pwSfxStop();
       for (const t of timers) clearTimeout(t);
       timers = [];
       clearInterval(clockT);

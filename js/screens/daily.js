@@ -744,7 +744,7 @@ function openRun(id) {
     id,
     day: () => day,
     // (DAILY B — a `tries` daily: "done" = no try in play on this phone; its banner names the tries left)
-    tries: !!row.tries,
+    tries: !!(row.tries || row.roomEnds),   // (`roomEnds` — GLOW WORDS: ONE run, its clock never stops: THE ROOM WINS ends it as it stands — never SAVED; THE BUG HUNT, Dec 21)
     holds: !!row.holds,   // (FREEFALL DAILY A: its tries hold — THE ROOM WINS holds the try, never ends it)
     left: () => (view && view.left ? view.left() : 0),
     isDone: () => (view && view.playing ? !view.playing() : done),

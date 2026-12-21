@@ -19,7 +19,7 @@ import { foldAnswer, emptyView, clockMs, fmtClock, buoysLeft, chordTargets, nbOf
 import { retryable, recordFinish, tickTurn, endActions, endShare, NOT_RECORDED } from '../../daily/end.js';
 import { runDayKey } from '../../daily/clock.js';
 import { createApiJudge } from './judge.js';
-import { ccSfx, ccSfxBytes } from './sfx.js';
+import { ccSfx, ccSfxBytes, ccSfxStop } from './sfx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { ccEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
 import { createScene } from './scene.js';      // (THE RADAR — the painted console)
@@ -428,7 +428,7 @@ export function createView() {
         if (retryable(e)) { await wait(Math.min(1500, 250 * 2 ** Math.min(tries, 3))); continue; }
         inflight.delete(id); watchNet();
         for (const m of batch) for (const c of m.cellsOf) { pending.delete(c); paintCell(c); }
-        resync();   // out of step (finished, a refused chord, a cell the server says is shut): the server's record is the truth
+        if (!view.done) resync();   // out of step (finished, a refused chord, a cell the server says is shut): the server's record is the truth
         break;
       }
     }
@@ -471,6 +471,7 @@ export function createView() {
   /** an answer lands: the opened cells pop in (a ripple outward from the tapped cell), a light → THE SWEEP (CC2) */
   function land(resp, origin, cellsOf) {
     const before = om, litBefore = ls;
+    landed++;
     const wasDone = view.done;
     setView(foldAnswer(view, resp));
     for (const c of cellsOf) pending.delete(c);
@@ -624,9 +625,10 @@ export function createView() {
   function loadBuoys() { try { const s = localStorage.getItem(buoyKey()); buoys = new Set(s ? s.split(',').map(Number).filter(Number.isInteger) : []); } catch { buoys = new Set(); } }
 
   // ---- the run from the server (a mount, a resume, an out-of-step answer) --------------------------------------------------------
+  let landed = 0;   // (the moves landed — an older START's answer is asked again, never painted over them)
   async function resync() {
     let r;
-    const d0 = Date.now();
+    const d0 = Date.now(), n = landed;
     try { r = await judge.start(); } catch (e) {
       if (gone) return false;
       if (retryable(e)) { els.note.textContent = 'RECONNECTING'; els.note.classList.add('is-on'); await wait(1500); return resync(); }
@@ -634,6 +636,7 @@ export function createView() {
     }
     if (gone) return false;
     sample(r, d0, Date.now());
+    if (n !== landed) return resync();   // (THE BUG HUNT, Dec 21: a move landed since this was asked — the answer is older than the screen)
     els.note.textContent = ''; els.note.classList.remove('is-on'); net = false;
     const first = !ready;
     day = r.day || day;
@@ -777,7 +780,7 @@ export function createView() {
     },
     update(state) { st = state; },
     unmount() {
-      gone = true;
+      gone = true; ccSfxStop();
       for (const t of timers) clearTimeout(t);
       timers = [];
       clearInterval(tickT); clearInterval(netT); clearInterval(clockT);

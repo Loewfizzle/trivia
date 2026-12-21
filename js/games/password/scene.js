@@ -33,7 +33,7 @@ export function createScene({ onShown = null } = {}) {
     el.append(L);
     const img = new Image(); img.decoding = 'async'; img.src = url;
     const small = new Image(); small.src = p.blur;
-    const dec = i => (i.decode ? i.decode() : new Promise((res, rej) => { i.onload = res; i.onerror = rej; })).catch(() => {});
+    const dec = i => Promise.race([(i.decode ? i.decode() : new Promise((res, rej) => { i.onload = res; i.onerror = rej; })).catch(() => {}), new Promise(res => setTimeout(res, 6000))]);   // (a download that HANGS: shown as it is after 6 s — never a board hidden while its clock runs)
     const done = () => {
       if (gone) return;
       blur.style.backgroundImage = `url("${p.blur}")`;

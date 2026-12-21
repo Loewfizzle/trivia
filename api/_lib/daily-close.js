@@ -53,7 +53,7 @@ export async function sweepRuns({ games, now = Date.now(), settle }) {
   // (CITY D: each daily's sweep + its two days + its prune days side by side — independent nodes; a day's own runs still settle one by one)
   await Promise.all((games || []).map(async game => {
     const cart = dailyOf(game);
-    if (!cart || !cart.abandon || typeof settle !== 'function') return;
+    if (!cart || !(cart.abandon || cart.judged) || typeof settle !== 'function') return;
     await Promise.all([1, 2].map(async back => {
       const day = dayOf(dayNum(today) - back), key = `${game}|${day}|${back}`;
       if (SWEPT.has(key)) { await SWEPT.get(key); return; }

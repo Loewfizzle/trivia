@@ -141,10 +141,8 @@ export function timesUp(ctx, out, t0, look, gain = 1) {
   crash(ctx, out, t0 + 0.3, look, GAIN.crash * gain);
 }
 
-// ---- the engine's table: every entry a SYNTH (the args a word / a note needs ride in `next` — set just before the play)
-let next = {};
-// (a note's pitch rides in the engine's own `rate` — so a sound held by THE FIRST-TAP CATCH keeps it)
-const syn = fn => Object.freeze({ synth: (ctx, out, { gain = 1, rate = 1 } = {}) => fn(ctx, out, ctx.currentTime + 0.005, gain, { ...next, rate }) });
+// ---- the engine's table: every entry a SYNTH (a word's / a note's own args + its `rate` ride with the play — a sound held by THE FIRST-TAP CATCH keeps them)
+const syn = fn => Object.freeze({ synth: (ctx, out, { gain = 1, rate = 1, ...args } = {}) => fn(ctx, out, ctx.currentTime + 0.005, gain, { ...args, rate }) });
 export const GLOW_SOUNDS = Object.freeze({
   noteNight: [syn((c, o, t, g, a) => pluck(c, o, t, BASE_HZ.night * a.rate, GAIN.pluck * g)), 1, 0],
   noteDay: [syn((c, o, t, g, a) => bell(c, o, t, BASE_HZ.day * a.rate, GAIN.bell * g)), 1, 0],
@@ -159,7 +157,7 @@ export const GLOW_SOUNDS = Object.freeze({
 export const GLOW_FILES = [];   // (no files — every sound is built in code)
 
 const S = createDailySfx({ dir: new URL('./', import.meta.url), sounds: GLOW_SOUNDS });
-const play = (name, args = {}, rate = 1) => { next = args; try { return S.play(name, { rate }); } finally { next = {}; } };
+const play = (name, args = {}, rate = 1) => S.play(name, { rate, args });
 export const glowSfx = {
   note(k, look) { return play(look === 'day' ? 'noteDay' : 'noteNight', {}, noteRate(k)); },
   /** a valid word — its riff + drums (w = the word, its length the climb's) */
@@ -172,5 +170,7 @@ export const glowSfx = {
   tap() { return play('tap'); },
   /** (nothing to fetch — kept: the run's mount asks it) */
   bytes: () => S.bytes(),
+  /** the screen is left: silence */
+  stop: () => S.stop(),
   played: () => S.played(),
 };

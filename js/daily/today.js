@@ -11,7 +11,7 @@ import { msToTurn } from './clock.js';
 import { dayTurned, strayRun, DONE_KEY } from './today-logic.js';
 
 const TTL = 20_000;
-let cache = null, at = 0, inflight = null;
+let cache = null, at = 0, inflight = null, marks = 0;
 const subs = new Set();
 const tell = () => { for (const fn of subs) { try { fn(cache); } catch (e) { console.warn('[daily today]', e); } } };
 
@@ -53,14 +53,16 @@ export function loadToday({ fresh = false } = {}) {
   // (PRISM WRAP — A RUN OPEN ON THIS PHONE is never closed by this phone's own `today`: the dock re-reads it the moment the page comes back, and
   //  it used to race THE DROP's away tail — the run ended `abandoned` at its checkpoint, without the 15 s of play the rule keeps; docs/prism.md)
   const run = (state && state.daily && state.daily.v === 'run' ? state.daily.id : null) || owedRun();   // (THE LID PASS: + a run whose writes are owed)
+  const m = marks;   // (THE BUG HUNT, Dec 21: a finish that landed while this was on its way — its answer is OLDER than the score shown: asked again)
   inflight = api('daily', { action: 'today', ...(run ? { open: run } : {}) })
-    .then(r => { cache = r && Array.isArray(r.dailies) ? r : { dailies: [] }; at = Date.now(); armTurn(); tell(); return cache; })
+    .then(r => { if (cache && m !== marks) return cache; cache = r && Array.isArray(r.dailies) ? r : { dailies: [] }; at = Date.now(); armTurn(); tell(); return cache; })
     .catch(() => { if (!cache) { cache = { dailies: [], down: true }; tell(); } return cache; })
-    .finally(() => { inflight = null; });
+    .finally(() => { inflight = null; if (m !== marks) loadToday({ fresh: true }); });
   return inflight;
 }
 /** a finish landed: the score in at once (the screen + the dock answer without waiting), then the server's own copy */
 export function markFinished(id, score, extra = {}) {
+  marks++;
   // (THE BUG HUNT, Dec 21: a run that crossed 4 am finished on YESTERDAY — its score is never today's: only its RESUME goes)
   if (cache && extra.day && cache.day && extra.day !== cache.day) {
     const { [id]: gone, ...startedDay } = cache.startedDay || {}; void gone;
