@@ -2261,3 +2261,17 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Monday's pop-up (NEW THIS WEEK, id 'breach-live-1'): its A NEW LOOK line names THE PASSWORD and COAST CLEAR — only because COAST CLEAR's new
   look ships in this same push.
 - The approved stills (`Downloads\grok\coastclear\radar\approved\still-night.png` · `still-day.png`) are the pass/fail spec.
+
+## COAST CLEAR — RADAR POLISH (Ben, Dec 20 late) (look + sound only — no rules, no scoring, no server judging, no share-card data change; the pass log: docs/games/passes/coastclear-radar-polish.md)
+- THE ERA: 1980s → future CYBERPUNK. Never 1920s. No pills.
+- LED windows: real 7-segment digits (DRAWN, not a font) — lit segments + the faint unlit "8" segments behind (the ghost every real LED shows).
+  Time = red, beacon count = amber.
+- Dig sound = THE GLASS TICK (Ben picked it from a listen page), synthesized in code — replaces cc-dig-1..4. Other sounds unchanged.
+  The recipe: a triangle at f gliding exponentially to 0.9 f over 20 ms (1 ms attack to 0.32, exponential decay 28 ms) + a white-noise burst
+  12 ms → bandpass 5200 Hz, Q 2.5 (1 ms attack to 0.22, decay 12 ms); the four takes f = 2400 · 2650 · 2900 · 3150 Hz in turn; a quick chain
+  (digs < 600 ms apart) steps the pitch up ~3 % a dig, max +15 %, reset after a pause.
+- The end screen's board fills the screen face (the in-game board's side margins).
+- THE LAMPS BREATHE: every lit warning lamp breathes from the moment it lights (spotted) — bright, easing down to a low glow (never off), back
+  up, ~2.5 s a cycle — all lit lamps in sync. CAUGHT: all three breathe through the end screen. Ben: "a little built-in distraction — you
+  deserve it if you get caught once."
+- The DAY/NIGHT tag never sits on a button or text.
