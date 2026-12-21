@@ -80,3 +80,5 @@ posters). Left OPEN for the next city pass: THE STATS SHEET (Dec 20 11:12 am + 1
   hashes, the panel registry's two new inputs, the golden table, school-book / highrise-s5 / city-c-drop-live pointing at the old loaders) ·
   `daily-glow.test.mjs`'s Dec 22 weekday case (Group 0) · the champion's dark faces (r0) · the stacked faces' fill (r4).
 - RE-PUBLISH: NO (no rules change).
+
+THE CLOUD on 2adf57eb (the pass's second + last run; Group 0's deploy tag ran no checks): tests GREEN (50699846392) · harbor GREEN (50699846344) · deploy-watch GREEN (50699846339) — LIVE. Servers: this pass's emulators + serve.mjs --emu (:5173) + the commit before (:5174, its scratch worktree removed) stopped by PID; the owner's :5190 untouched.
