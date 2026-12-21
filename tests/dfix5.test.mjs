@@ -94,5 +94,7 @@ test('THE SPOT ICONS: one searchlight per spot on a CLEAR (0–2), none on CAUGH
   assert.equal(RESULT_MARK.label(1), '1 spot'); assert.equal(RESULT_MARK.label(2), '2 spots');
   assert.ok(/<path/.test(LAMP_SVG) && !/\p{Extended_Pictographic}/u.test(LAMP_SVG));
   const view = readFileSync(new URL('../js/games/coastclear/view.js', import.meta.url), 'utf8');
-  assert.ok(/const LAMP = LAMP_SVG/.test(view), 'ONE lamp: the game\'s status row draws the same path');
+  // (THE RADAR, Dec 20: the game's own status lamps are the PAINTED warning lamps now — the -lit painting's domes light per spot (scene.js);
+  //  LAMP_SVG stays the ONE drawn searchlight beside a result on SCORES + TODAY's ticket)
+  assert.ok(/scene\.lit\(shown\)/.test(view) && !/LAMP_SVG/.test(view), 'the status lamps: the painted warning lamps light per spot');
 });

@@ -80,10 +80,11 @@ await H.run(async () => {
     pill: [...document.querySelectorAll('.cc-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100),
     glyph: /[⌫✓✕]|\p{Extended_Pictographic}/u.test(document.querySelector('.cc-screen').innerText),
     text: document.querySelector('.cc-screen').innerText.replace(/\s+/g, ' ').trim(),
-    lamps: document.querySelectorAll('.cc-spot svg, svg.cc-spot').length, buoy: !!document.querySelector('.cc-st-buoy'), mode: document.querySelector('.cc-mode-b.is-on').dataset.m,
+    lamps: document.querySelectorAll('.cc-spot').length, buoy: !!document.querySelector('.cc-ctr .cc-left') && !!document.querySelector('.cc-led .cc-time'), mode: document.querySelector('.cc-mode-b.is-on').dataset.m,
+    words: [...document.querySelectorAll('.cc-mode-b .cc-gl-t')].map(e => e.textContent),
     cell: document.querySelector('.cc-cell').getBoundingClientRect().width,
   }));
-  ok(!look.pill && !look.glyph && look.lamps === 3 && look.buoy && look.mode === 'dig' && !/undefined|null|NaN|error/i.test(look.text), `the screen: three drawn searchlights, a drawn buoy, DIG on — no capsule, no glyph icon, no dev text ("${look.text.slice(0, 60)}…")`);
+  ok(!look.pill && !look.glyph && look.lamps === 3 && look.buoy && look.mode === 'dig' && look.words.includes('BEACON') && !look.words.includes('BUOY') && !/undefined|null|NaN|error|buoy/i.test(look.text), `THE RADAR: the three warning lamps, the time + the beacons in their windows, DIG on, BEACON (never BUOY) — no capsule, no glyph icon, no dev text ("${look.text.slice(0, 60)}…")`);
   ok(look.cell >= 36 && look.cell <= 40, `the cells ~38 pt at 390 wide (${look.cell.toFixed(1)})`);
   await shotAll(p, 'cc-01-opening');
 
@@ -107,7 +108,9 @@ await H.run(async () => {
     await idle(p);
     const day = await cellLook(p, nxt);
     const vv = await V(p);
-    ok(fired === 1 && new Map(vv.open).get(nxt) === counts[nxt] && day !== night && (await S(p)).mode === 'dig', 'LOOK FLIP mid-dig → DAY: the dig in flight still landed (its number), the cells re-themed, the switch kept on DIG');
+    const pic = await p.waitForFunction(() => window.__coastclear.pic() === 'day', { timeout: 6000 }).then(() => 'day', () => 'night');
+    // (THE RADAR: the CRT is the SAME by day — the stills; only the painted console changes with the look)
+    ok(fired === 1 && new Map(vv.open).get(nxt) === counts[nxt] && day === night && pic === 'day' && (await S(p)).mode === 'dig', `LOOK FLIP mid-dig → DAY: the dig in flight still landed (its number), the painted console turned to DAY (the radar screen the same), the switch kept on DIG [${pic}]`);
     await flipLook(p, 'night');
     v = vv;
   }
@@ -115,7 +118,7 @@ await H.run(async () => {
   // ---- DFIX3 ADD-ON — THE FADE ON LEAVING (audio/engine.js): the page leaves → the master ramps on the audio clock, THEN the context suspends;
   // back → it resumes and ramps up from 0 (the log's order; the master back at 1; the sounds still play after)
   {
-    await p.click('.cc-head');   // (a real tap: the engine unlocks + makes its context — the page had only scripted taps so far)
+    { const vp = p.viewport(); await p.mouse.click(Math.round(vp.width / 2), 30); }   // (a real tap — on the painted name plate: the engine unlocks + makes its context — the page had only scripted taps so far)
     await p.waitForFunction(() => import('/js/audio/engine.js').then(E => E.audioHealth().state === 'running'), { timeout: 5000 }).catch(() => {});
     const aud = await p.evaluate(async () => {
       const E = await import('/js/audio/engine.js');
@@ -256,26 +259,26 @@ await H.run(async () => {
     t: document.querySelector('.cc-end-t').textContent, n: (document.querySelector('.cc-end-n') || {}).textContent, line: document.querySelector('.cc-end-line').textContent.replace(/\u00a0/g, ' '),   // (CITY A: the screen keeps each number with its unit — no-break spaces)
     buoys: window.__coastclear.buoys().length, text: document.querySelector('.cc-screen').innerText,
     gone: !document.querySelector('.cc-play:not([hidden])') && !document.querySelector('.cc-mode:not([hidden])'),
-    sign: getComputedStyle(document.querySelector('.cc-sign')).opacity, lh: !!document.querySelector('.cc-lh-beam'),
+    sign: getComputedStyle(document.querySelector('.cc-sign')).opacity, lh: document.querySelector('.cc-screen').classList.contains('is-wash') && !!document.querySelector('.cc-wash-t'),
+    inFace: (() => { const t = document.querySelector('.cc-end-t').getBoundingClientRect(), f = document.querySelector('.cc-end-face').getBoundingClientRect(); return t.top >= f.top - 1 && t.bottom <= f.bottom + 1; })(),
     map: [...document.querySelectorAll('.cc-mc')].map(c => c.className.replace('cc-mc ', '')),
     share: !!document.querySelector('.btn.cc-share.btn-ghost') && !!document.querySelector('.btn.dy-endback.btn-primary'), next: document.querySelector('.cc-end-next').textContent,
     still: document.querySelector('.cc-end').classList.contains('is-still'),
     pill: [...document.querySelectorAll('.cc-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100 && e.getBoundingClientRect().width > e.getBoundingClientRect().height * 1.6),
     top: document.querySelector('.cc-end-t').getBoundingClientRect().top, foot: innerHeight - document.querySelector('.cc-end-actions').getBoundingClientRect().bottom,
   }));
-  await p.waitForFunction(() => getComputedStyle(document.querySelector('.cc-sign')).opacity === '0', { timeout: 5000 }).catch(() => {});   // (the sign's 0.35 s step aside)
   const end = await endOf(p);
   ok(fin.o === 'clear' && rep && score === rep.score && end.t === 'COAST CLEAR' && end.line === '1 SPOTTED · +30 s · 1 PAUSE · +15 s' && end.n === `${Math.floor(score / 60)}:${String(score % 60).padStart(2, '0')}`, `COAST CLEAR: the server's score ${score} = its replay = the big time (${end.n}) — "${end.line}"`);
-  ok(end.gone && end.sign === '0' && end.lh && end.share && /^NEXT HARBOR IN \d+:\d\d:\d\d$/.test(end.next) && !end.pill, `THE WIN SCREEN: the board + the switch gone, the top sign stepped aside (the name once), the lighthouse beam, SHARE, ${end.next} — no capsule${end.gone && end.sign === '0' && end.lh && end.share && !end.pill ? '' : ` [${JSON.stringify({ gone: end.gone, sign: end.sign, lh: end.lh, share: end.share, pill: end.pill })}]`}`);
+  ok(end.gone && end.inFace && end.lh && end.share && /^NEXT HARBOR IN \d+:\d\d:\d\d$/.test(end.next) && !end.pill, `THE WIN SCREEN (THE RADAR): the green COAST CLEAR wash swept the board, then the board + the glass gone, the result ON THE SCREEN FACE, SHARE, ${end.next} — no capsule${end.gone && end.inFace && end.lh && end.share && !end.pill ? '' : ` [${JSON.stringify({ gone: end.gone, inFace: end.inFace, lh: end.lh, share: end.share, pill: end.pill })}]`}`);
   { const E = await endsOf(p, '.cc-end'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   const kinds = k => end.map.filter(c => c.includes(`is-${k}`)).length;
   ok(end.map.length === 108 && kinds('spot') === 1 && kinds('buoy') === 17 && kinds('open') === 108 - 18 && end.buoys === 17 && !/null|undefined/.test(end.text), `THE FINISHED HARBOR shrunk: 90 open (numbers), 1 gold light, 17 buoys — every light shown (deduced on a clear)`);
-  ok(end.top < 160 && end.foot > 20, `never top-heavy: the headline ${Math.round(end.top)} pt from the top, the leftover space at the foot (${Math.round(end.foot)} pt)`);
+  ok(end.foot >= 0, `the end's buttons on screen, over the button panel (${Math.round(end.foot)} pt to spare)`);
   const inputs = await p.evaluate(() => window.__coastclear.shareInputs());
   const img = await p.evaluate(async () => { const S = await import('/js/games/coastclear/share.js'); const cv = S.renderShare({ inputs: window.__coastclear.shareInputs(), look: 'night' }); return [cv.width, cv.height]; });
   ok(JSON.stringify(Object.keys(inputs).sort()) === JSON.stringify(['caught', 'dayNo', 'head', 'line', 'site', 'spots', 'time']) && inputs.spots === 1 && img.join() === '1080,1350' && /^COAST CLEAR #\d+ · \d+:\d\d · 1 spotted · neonspeakeasy\.com$/.test(await p.evaluate(() => window.__coastclear.shareLine())), `THE SHARE: the card's inputs (no board — head / time / line / lamps / day / site), a 1080 × 1350 image, the one line`);
   await shotAll(p, 'cc-03-clear');
-  ok((await played(p)).includes('win'), 'the WIN sound with the lighthouse sweep');
+  ok((await played(p)).some(n => /^win-(night|day)$/.test(n)), 'the WIN sting (the look\'s) with the green COAST CLEAR wash');
   await flipLook(p, 'day');
   ok((await endOf(p)).t === 'COAST CLEAR' && !!(await p.$('.cc-end.is-in')), 'a LOOK FLIP on the end screen: it stands');
   await shotAll(p, 'cc-03-clear-day', [[390, 844]]);
@@ -325,10 +328,10 @@ await H.run(async () => {
     const v2 = await V(q), c2 = [...Array(108).keys()].find(i => !L.has(i) && !openSet(v2).has(i));
     await tap(q, c2); await idle(q);
     await q.waitForFunction(() => window.__coastclear.diag() !== '', { timeout: 3000 });
-    const d = await q.evaluate(() => ({ text: window.__coastclear.diag(), owner: window.__coastclear.owner(), box: (() => { const e = document.querySelector('.cc-diag'), b = document.querySelector('.cc-board'); const r = e.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { below: r.top >= rb.bottom - 1, fits: e.scrollWidth <= e.clientWidth + 1 }; })() }));
+    const d = await q.evaluate(() => ({ text: window.__coastclear.diag(), owner: window.__coastclear.owner(), box: (() => { const e = document.querySelector('.cc-diag'), b = document.querySelector('.cc-board'); const r = e.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { below: r.top >= document.querySelector('.cc-face').getBoundingClientRect().top - 1 && r.bottom <= rb.top + rb.height * 0.2, fits: e.scrollWidth <= e.clientWidth + 1 }; })() }));
     const aliceSees = await p.evaluate(() => (window.__coastclear ? window.__coastclear.diag() : ''));
     await ref(`testAdmins/${bobPid}`).remove();
-    ok(d.owner && /^DIG \d+ MS · SERVER \d+ MS · NET \d+ MS · MEDIAN \d+ MS$/.test(d.text) && d.box.below && d.box.fits && !aliceSees, `THE OWNER'S READOUT under the board, one line ("${d.text}"); a player sees none`);
+    ok(d.owner && /^DIG \d+ MS · SERVER \d+ MS · NET \d+ MS · MEDIAN \d+ MS$/.test(d.text) && d.box.below && d.box.fits && !aliceSees, `THE OWNER'S READOUT at the screen's top (THE RADAR), one line ("${d.text}"); a player sees none`);
     await shotAll(q, 'cc-02b-owner-readout');
   }
   for (const c of board.lights.slice(0, 2)) { await tap(q, c); await calm(q); }
@@ -338,7 +341,7 @@ await H.run(async () => {
   const qs = await S(q);
   const qEnd = await q.$eval('.cc-end-t', e => e.textContent);
   const qLook = await q.evaluate(() => ({ n: !!document.querySelector('.cc-end-n'), line: document.querySelector('.cc-end-line').textContent.replace(/\u00a0/g, ' '), sign: getComputedStyle(document.querySelector('.cc-sign')).opacity, lh: !!document.querySelector('.cc-lh-beam'), dim: getComputedStyle(document.querySelector('.cc-end-map')).opacity, light: document.querySelectorAll('.cc-mc.is-light, .cc-mc.is-buoy').length + document.querySelectorAll('.cc-mc.is-spot').length }));
-  ok((await played(q)).includes('caught') && !(await played(q)).includes('win'), 'the CAUGHT sound with the converging beams (no win sound)');
+  ok((await played(q)).includes('caught') && !(await played(q)).some(n => /^win/.test(n)), 'the CAUGHT sound with the converging spotlights (no win sound)');
   ok(conv && !qLook.n && /^3 SPOTTED · \d+:\d\d$/.test(qLook.line) && qLook.sign === '1' && !qLook.lh && Number(qLook.dim) < 1 && qLook.light === 18, `CAUGHT: three beams converged, then CAUGHT — no big time, one line (${qLook.line}), the sign stays, no lighthouse, the harbor dimmed with EVERY light revealed (18)${conv && !qLook.n && qLook.sign === '1' && !qLook.lh && Number(qLook.dim) < 1 && qLook.light === 18 ? '' : ` [${JSON.stringify({ conv, ...qLook })}]`}`);
   await q.waitForFunction(() => window.__coastclear.finished() === 'RECORDED', { timeout: 15000 });
   const qRec = await recOf(q);

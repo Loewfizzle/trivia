@@ -120,8 +120,8 @@ export const CREDITS = [
   // THE PASSWORD's sounds (LOOK PASS 2, Dec 19 — the owner's ElevenLabs picks, scripts/build-pw-sounds.py; his paid plan: a commercial licence,
   // no credit needed — credited as a courtesy, as BREACH's + SIDEWAYS' are. The PW2 Grok / Sonniss set is gone with its files)
   { group: 'SOUND EFFECTS', title: 'THE PASSWORD’s sounds', by: 'Sound effects generated with ElevenLabs', licence: 'Generated on a paid ElevenLabs plan (commercial licence) — trimmed, levelled + re-encoded; credited as a courtesy', link: 'https://elevenlabs.io/sound-effects' },
-  // COAST CLEAR's sounds (CC2 — audio/sfx/coastclear/credits.txt: the same Grok set, 12–19; CC0 / Sonniss — no credit required, listed as a courtesy)
-  { group: 'SOUND EFFECTS', title: 'COAST CLEAR’s sounds', by: 'L.A. Sounds, Articulated Sounds, Airborne Sound, SoundBits, UberDuo, 3maze, Coll Anderson, BluezoneCorp (the Sonniss GDC Game Audio Bundles); Kenney; Freesound contributors (CC0)', licence: 'CC0 · Sonniss GDC Game Audio Bundle licence (no attribution required) — cut, levelled + re-encoded (audio/sfx/coastclear/credits.txt)' },
+  // COAST CLEAR's sounds (THE RADAR, Dec 20 — the owner's ElevenLabs picks, scripts/build-cc-sounds.py; his paid plan: a commercial licence, no credit needed — credited as a courtesy)
+  { group: 'SOUND EFFECTS', title: 'COAST CLEAR’s sounds', by: 'Sound effects generated with ElevenLabs', licence: 'Generated on a paid ElevenLabs plan (commercial licence) — trimmed, levelled + re-encoded; credited as a courtesy', link: 'https://elevenlabs.io/sound-effects' },
   // OVERCLOCK — THE REAL-GLASS CRACK (OC4: assets/overclock/crack.webp + crack-glow.webp, scripts/build-oc-crack.py — a downscaled, recoloured
   // copy of the photo; Downloads/grok/overclock-crack/credits.txt): CC-BY 3.0 — its credit line EXACTLY as the author asks
   // DFIX3 — THE PREMIUM TICKET's paper grain (assets/daily/paper-grain.webp — a 256 px crop of the colour map, mirrored into a seamless tile, its contrast lifted; CC0 asks for nothing, credited as the site suggests)

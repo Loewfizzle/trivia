@@ -15,7 +15,6 @@
 //   (the preview's fake; default THE API JUDGE — judge.js) · window.__coastclear = the test hook (the preview + the E2E)
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { PING_MS, SURF_MS, DIAG_N, diagLine, digOnOf, downAct } from './logic.js';
-import { LAMP_SVG } from './meta.js';   // (DFIX5 — the ping's timings + the owner's readout line: pure)
 import { foldAnswer, emptyView, clockMs, fmtClock, buoysLeft, chordTargets, nbOf, headline, endLineNb, finalMs, endMap, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
 import { retryable, recordFinish, tickTurn, endActions, endShare, NOT_RECORDED } from '../../daily/end.js';
 import { runDayKey } from '../../daily/clock.js';
@@ -23,6 +22,9 @@ import { createApiJudge } from './judge.js';
 import { ccSfx, ccSfxBytes } from './sfx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { ccEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
+import { createScene } from './scene.js';      // (THE RADAR — the painted console)
+import { fitOf, wellOf, topRect, LOOKS } from './fit.js';
+import { PICS } from './art.js';
 
 export const LONG_MS = 380;           // a long-press = a buoy (in DIG mode — CC_DIG_ON 'up' only)
 export const TOUCH_MS = 260;          // DAILY A — the touched tile's pulse (the ticket's colour)
@@ -31,20 +33,16 @@ export const SLOW_MS = 2000;          // an answer this late → the quiet RECON
 // CC2 — GETTING SPOTTED's beats: the beam's sweep in (it lands on the cell), its hold on the cell, its fade; CAUGHT's converge + pulse
 export const SWEEP = Object.freeze({ travel: 700, hold: 280, fade: 420, stagger: 90, pulse: 620, caughtEnd: 1500 });
 export const LEAVE_MS = 320;          // the board + the switch animate out before the end screen comes in
+export const WASH_MS = 1100;          // THE RADAR — WIN: the green COAST CLEAR wash across the board before the end screen
 export const MAX_BATCH = 12;          // DFIX3 — the most queued taps one coalesced call carries (api/daily.js#MAX_BATCH)
 const MOVE_PX = 12;                   // a finger that slides this far is not a tap
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svg = (vb, cls, inner) => { const s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox', vb); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', cls); s.innerHTML = inner; return s; };
-/** THE BUOY (drawn): a round float with a white band (+ a second band by day: red-and-white stripes), a little lamp on top + its halo */
-const BUOY = '<circle class="cc-bu-halo" cx="12" cy="7" r="5.5"/><path class="cc-bu-mast" d="M12 3.5V9"/><circle class="cc-bu-lamp" cx="12" cy="4.6" r="1.7"/>'
-  + '<path class="cc-bu-body" d="M4.5 17.2 C5 11.4 8.4 9 12 9 C15.6 9 19 11.4 19.5 17.2 Z"/><path class="cc-bu-band" d="M6.1 13.4 H17.9"/><path class="cc-bu-band2" d="M8.4 10.6 H15.6 M4.9 16.1 H19.1"/><path class="cc-bu-wl" d="M3 19.6 Q7.5 18 12 19.6 T21 19.6"/>';
-/** THE SEARCHLIGHT (drawn): a lamp on a short stand, its beam a cone to the upper right */
-const LAMP = LAMP_SVG;   // (DFIX5 — one path: meta.js#LAMP_SVG — the same lamp beside a result on SCORES)
-/** the spotted cell's light: a gold lamp face + its rays */
-const BURST = '<g class="cc-lt-rays"><path d="M12 1.5V5 M12 19V22.5 M1.5 12H5 M19 12H22.5 M4.6 4.6L7 7 M17 17L19.4 19.4 M19.4 4.6L17 7 M7 17L4.6 19.4"/></g><circle class="cc-lt-glow" cx="12" cy="12" r="7.5"/><circle class="cc-lt-core" cx="12" cy="12" r="4.4"/>';
-/** DIG = a sounding probe: a ring with its centre dot + four ticks (where the tap lands) */
-const RIPPLE = '<circle cx="12" cy="12" r="2.2"/><path d="M12 4.5 A7.5 7.5 0 1 1 11.99 4.5 Z M12 1.5 V4.2 M12 19.8 V22.5 M1.5 12 H4.2 M19.8 12 H22.5"/>';
+/** THE BEACON (THE RADAR — was the buoy; the id stays 'buoy' inside): an orange ring + its core (the core pulses gently — css) */
+const BUOY = '<circle class="cc-bu-ring" cx="12" cy="12" r="8.6"/><circle class="cc-bu-core" cx="12" cy="12" r="3.9"/>';
+/** THE SPOTTED CELL (THE RADAR): the patrol's red contact — a cross-hair (its shape says it without the colour) + a hot core */
+const BURST = '<g class="cc-lt-rays"><path d="M12 1.8V7 M12 17V22.2 M1.8 12H7 M17 12H22.2"/></g><circle class="cc-lt-glow" cx="12" cy="12" r="6.6"/><circle class="cc-lt-core" cx="12" cy="12" r="3.2"/>';
 
 export { PING_MS, SURF_MS, DIAG_N, diagLine };
 
@@ -70,42 +68,61 @@ export function createView() {
   const shownSpots = () => Math.max(0, view.spots - [...landing].filter(c => ls.has(c)).length);
 
   function build() {
-    els.sign = h('h1.cc-sign', h('span.cc-sign-t', 'COAST CLEAR'), h('span.cc-sign-dot', { 'aria-hidden': 'true' }, '.'));
+    // THE RADAR (the owner, Dec 20): Grok's painted console fills the screen (scene.js); the game draws only the live pieces into its painted
+    // shapes, where THE FIT (fit.js — a ResizeObserver, never a read in play) puts them: the board on the screen face, the time in the LED window,
+    // the beacons left in the counter window, the three warning lamps (the -lit painting's domes), DIG / BEACON as backlit glass in the wells
+    scene = createScene({ onShown: () => { if (root) root.classList.remove('cc-bare'); } });
+    els.safe = h('i.cc-safe', { 'aria-hidden': 'true' });
+    els.sign = h('h1.cc-sign.cc-sr', 'COAST CLEAR');   // (painted on the name plate — said to a screen reader only)
     els.head = h('header.cc-head', els.sign);
-    els.time = h('span.cc-time', '0:00');
-    els.spots = Array.from({ length: MAX_SPOTS }, () => svg('0 0 32 24', 'cc-spot', LAMP));
-    els.left = h('span.cc-left', String(LIGHTS));
-    els.status = h('div.cc-status', { role: 'status' },
-      h('div.cc-st-time', els.time),
-      h('div.cc-st-spots', { 'aria-label': 'spotted' }, ...els.spots),
-      h('div.cc-st-buoys', svg('0 0 24 24', 'cc-st-buoy', BUOY), els.left));
+    // the time (red LED digits) + the beacons left (amber) — one per look: each painting's windows sit in their own places
+    els.leds = Object.fromEntries(LOOKS.map(k => [k, h('div.cc-led', { dataset: { k } }, h('span.cc-time', '0:00'))]));
+    els.ctrs = Object.fromEntries(LOOKS.map(k => [k, h('div.cc-ctr', { dataset: { k } }, h('span.cc-left', String(LIGHTS)))]));
+    els.time = els.leds.night.firstChild; els.left = els.ctrs.night.firstChild;
+    els.spots = Array.from({ length: MAX_SPOTS }, () => h('i.cc-spot'));
+    els.status = h('div.cc-status', { role: 'status' }, ...LOOKS.map(k => els.leds[k]), ...LOOKS.map(k => els.ctrs[k]),
+      h('div.cc-st-spots.cc-sr', { 'aria-label': 'spotted' }, ...els.spots));
     els.board = h('div.cc-board', { role: 'grid', 'aria-label': 'the harbor' });
     els.board.style.setProperty('--cc-cols', String(view.w || W));
     els.water = h('div.cc-water', { 'aria-hidden': 'true' });
-    els.board.append(els.water);
     for (let i = 0; i < (view.w || W) * (view.h || H); i++) {
       const c = h('div.cc-cell', { role: 'gridcell', 'data-i': String(i) }, h('span.cc-n'));
       cells.push(c); els.board.append(c);
     }
     els.note = h('div.cc-note', { role: 'status', 'aria-live': 'polite' });
-    // DFIX3 — THE ONE-TIME HINT (state.hint — the DAILY screen hands it in on a player's first COAST CLEAR): one calm line under the board, gone
-    // once the first dig reveals a number (the run host then marks it seen on the server — never again, any device)
+    // DFIX3 — THE ONE-TIME HINT (state.hint — the DAILY screen hands it in on a player's first COAST CLEAR): one calm line across the screen's
+    // foot (never a tap taken), gone once the first dig reveals a number (the run host then marks it seen on the server — never again)
     els.hint = h('p.cc-hint', { hidden: !(st && st.hint) }, st && st.hint ? String(st.hint) : '');
-    els.dig = h('button.cc-mode-b', { type: 'button', 'data-m': 'dig', onclick: () => pickMode('dig') }, svg('0 0 24 24', 'cc-mode-i cc-mode-dig', RIPPLE), h('span', 'DIG'));
-    els.buoy = h('button.cc-mode-b', { type: 'button', 'data-m': 'buoy', onclick: () => pickMode('buoy') }, svg('0 0 24 24', 'cc-mode-i cc-mode-buoy', BUOY), h('span', 'BUOY'));
+    // DFIX5 — THE OWNER'S DIG READOUT (owner only — `start` says so): "DIG 148 MS · SERVER 9 MS · NET 139 MS · MEDIAN 152 MS" at the screen's top
+    els.diag = h('p.cc-diag', { hidden: true, 'aria-hidden': 'true' });
+    // the radar's own light: the slow sweep turning across the screen + the faint scanlines (static) + the screen's red pulse (CAUGHT) + the
+    // green COAST CLEAR wash (WIN) — every one on the GPU (transform / opacity)
+    els.sweep = h('i.cc-sweep', { 'aria-hidden': 'true' });
+    els.scan = h('i.cc-scanl', { 'aria-hidden': 'true' });
+    els.red = h('i.cc-red', { 'aria-hidden': 'true' });
+    els.wash = h('i.cc-wash', { 'aria-hidden': 'true' }, h('i.cc-wash-band'), h('b.cc-wash-t', 'COAST CLEAR'));
+    els.face = h('div.cc-face', els.water, els.board, els.sweep, els.scan, els.red, els.wash, els.hint, els.diag);
+    // DIG / BEACON: backlit glass set INTO the two painted wells (the traced openings — one glass per look, the look on screen shows); the tap
+    // area = the whole well
+    els.dig = h('button.cc-mode-b', { type: 'button', 'data-m': 'dig', 'aria-label': 'DIG', onclick: () => pickMode('dig') });
+    els.buoy = h('button.cc-mode-b', { type: 'button', 'data-m': 'buoy', 'aria-label': 'BEACON', onclick: () => pickMode('buoy') });
+    for (const [b, side, word] of [[els.dig, 'left', 'DIG'], [els.buoy, 'right', 'BEACON']]) {
+      b.dataset.side = side;
+      for (const k of LOOKS) {
+        const path = document.createElementNS(SVGNS, 'path'), rim = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('class', 'cc-gl-face'); rim.setAttribute('class', 'cc-gl-rim');
+        const sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('class', 'cc-gl-svg'); sv.setAttribute('aria-hidden', 'true');
+        sv.append(path, rim);
+        b.append(h('span.cc-glass', { dataset: { k } }, sv, h('span.cc-gl-t', word)));
+      }
+    }
     els.mode = h('div.cc-mode', { role: 'radiogroup', 'aria-label': 'what a tap does' }, els.dig, els.buoy);
     els.end = h('div.cc-end', { role: 'dialog', 'aria-label': 'the result', hidden: true });
-    els.play = h('div.cc-play', els.status, els.board);
-    // the light show's own layer over everything (the beams, the pools, the "+30 s", the red pulse) — never takes a tap
+    els.play = h('div.cc-play', els.status, els.face);
+    // the light show's own layer over everything (the drone's spotlight, the pools, the "+30 s") — never takes a tap
     els.fx = h('div.cc-fx', { 'aria-hidden': 'true' });
-    els.red = h('i.cc-red');
-    els.fx.append(els.red);
-    root.classList.add('cc-screen');
-    els.play.append(els.hint);   // (right under the board — it moves with it)
-    // DFIX5 — THE OWNER'S DIG READOUT (owner only — `start` says so): "DIG 148 MS · SERVER 9 MS · NET 139 MS · MEDIAN 152 MS" under the board
-    els.diag = h('p.cc-diag', { hidden: true, 'aria-hidden': 'true' });
-    els.play.append(els.diag);
-    root.append(els.head, els.play, els.note, els.mode, els.end, els.fx);
+    root.classList.add('cc-screen', 'cc-bare');   // (the pieces wait for the painting's first frame — NEVER REVEAL UNBAKED)
+    root.append(scene.el, els.safe, els.head, els.play, els.note, els.mode, els.end, els.fx);
     watchFit();
     els.board.addEventListener('pointerdown', onDown);
     els.board.addEventListener('pointermove', onMove);
@@ -113,37 +130,65 @@ export function createView() {
     els.board.addEventListener('pointercancel', onCancel);
     els.board.addEventListener('contextmenu', e => e.preventDefault());
     setMode(mode);
+    // the console's look (body[data-look]) → the painting (a crossfade once decoded); the other look fetched early (never shown by that)
+    scene.set(lookNow());
+    lookMo = new MutationObserver(() => { if (scene) scene.set(lookNow()); });
+    lookMo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
+    later(() => { if (scene) scene.preload(lookNow() === 'day' ? 'night' : 'day'); }, 1500);
   }
 
-  // ---- DAILY A — THE FITTED BOARD (the owner, Nov 18: "no row ever cut off"): the cell's size from the height ACTUALLY left — the play
-  // area's own box (what the header, the quiet line + DIG / BUOY leave it: a flex child, so its height IS the leftover) minus the status row,
-  // the one-time hint + the owner's readout when shown — MEASURED by ONE ResizeObserver (a resize, a turn, the safe areas, the hint going),
-  // never read in a frame loop. → --cc-fit on the screen; css/coastclear.css's --cc-cell takes the smaller of it and the width's cell.
-  let fitRO = null, fitK = null;
-  const fitBox = new Map();
+  // ---- THE FIT (THE RADAR — fit.js): the screen's size → the painted console's place → every live piece, in px. ONE ResizeObserver (a
+  // resize, a turn, the safe areas) — never a read in a frame loop. The squares come from the fit (THE SQUARE RULE: never under today's).
+  let fitRO = null, fit = null, scene = null, lookMo = null;
   function watchFit() {
-    if (typeof ResizeObserver !== 'function' || !els.play) return;
-    const cs = getComputedStyle(els.play), gap = parseFloat(cs.rowGap) || 10, cg = parseFloat(getComputedStyle(root).getPropertyValue('--cc-gap')) || 2;
-    const mOf = el => { const c = getComputedStyle(el); return (parseFloat(c.marginTop) || 0) + (parseFloat(c.marginBottom) || 0); };
-    fitK = { gap, cg, m: new Map([els.hint, els.diag].map(el => [el, mOf(el)])) };
-    fitRO = new ResizeObserver(entries => {
-      for (const en of entries) { const b = en.borderBoxSize && en.borderBoxSize[0]; fitBox.set(en.target, b ? b.blockSize : en.contentRect.height); }
-      fitBoard();
-    });
-    for (const el of [els.play, els.status, els.hint, els.diag]) fitRO.observe(el);
+    if (typeof ResizeObserver !== 'function') return;
+    fitRO = new ResizeObserver(([e]) => layout(e.contentRect.width, e.contentRect.height));
+    fitRO.observe(root);
   }
-  function fitBoard() {
-    if (!root || !fitK) return;
-    const playH = fitBox.get(els.play) || 0;
-    if (!(playH > 0)) return;
-    let avail = playH - (fitBox.get(els.status) || 0) - fitK.gap;
-    for (const el of [els.hint, els.diag]) { const hh = el && !el.hidden ? fitBox.get(el) || 0 : 0; if (hh > 0) avail -= hh + fitK.gap + (fitK.m.get(el) || 0); }
-    const rows = view.h || H, cell = Math.floor((avail - 1 - (rows - 1) * fitK.cg) / rows);
-    const v = `${Math.max(16, cell)}px`;
-    if (root.style.getPropertyValue('--cc-fit') !== v) root.style.setProperty('--cc-fit', v);
-    fitted = { playH: Math.round(playH), avail: Math.round(avail), cell: Math.max(16, cell) };
+  const px = v => `${v.toFixed(2)}px`;
+  function layout(Wd, Hd) {
+    if (!root || !(Wd > 0) || !(Hd > 0)) return;
+    const cs = getComputedStyle(els.safe);
+    fit = fitOf({ W: Wd, H: Hd, safeT: parseFloat(cs.paddingTop) || 0, safeB: parseFloat(cs.paddingBottom) || 0 });
+    const { face: f, board: b, s } = fit;
+    root.style.setProperty('--u', String(s));
+    root.style.setProperty('--cc-cell', px(b.c));
+    root.style.setProperty('--cc-gap', px(b.g));
+    scene.layout(fit);
+    Object.assign(els.face.style, { left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) });
+    Object.assign(els.board.style, { left: px(b.x - f.x), top: px(b.y - f.y), width: px(b.w), height: px(b.h) });
+    Object.assign(els.water.style, { left: px(b.x - f.x), top: px(b.y - f.y), width: px(b.w), height: px(b.h) });
+    for (const k of LOOKS) {
+      const p = PICS[k];
+      for (const [el, box] of [[els.leds[k], p.led], [els.ctrs[k], p.ctr]]) {
+        const r = topRect(fit, box);
+        Object.assign(el.style, { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h), fontSize: px(r.h * 0.66) });
+      }
+    }
+    // the glass in each well (the look's own outline), the button = the union of both looks' wells (+ the lip) — the whole well taps
+    for (const b2 of [els.dig, els.buoy]) {
+      const side = b2.dataset.side, g = Object.fromEntries(LOOKS.map(k => [k, wellOf(fit, k, side)]));
+      const pad = 6 * s, x0 = Math.min(...LOOKS.map(k => g[k].x)) - pad, y0 = Math.min(...LOOKS.map(k => g[k].y)) - pad;
+      const x1 = Math.max(...LOOKS.map(k => g[k].x + g[k].w)) + pad, y1 = Math.max(...LOOKS.map(k => g[k].y + g[k].h)) + pad;
+      Object.assign(b2.style, { left: px(x0), top: px(y0), width: px(x1 - x0), height: px(y1 - y0) });
+      for (const gl of b2.querySelectorAll('.cc-glass')) {
+        const q = g[gl.dataset.k], sv = gl.firstChild;
+        Object.assign(gl.style, { left: px(q.x - x0), top: px(q.y - y0), width: px(q.w), height: px(q.h), fontSize: px(Math.max(15, Math.min(q.h * 0.3, 23 * s))) });
+        sv.setAttribute('viewBox', `0 0 ${q.w.toFixed(2)} ${q.h.toFixed(2)}`);
+        sv.setAttribute('width', q.w.toFixed(2)); sv.setAttribute('height', q.h.toFixed(2));
+        for (const p of sv.children) p.setAttribute('d', q.d);
+      }
+    }
+    // the end screen's two places: the result on the face; SHARE then BACK TO THE DAILIES (THIS WEEK's foot — stacked, one width) over the
+    // button panel down to the wells' foot — on a short screen the foot rises over the face's own foot (the result then centres above it)
+    const wellsFoot = Math.max(...LOOKS.flatMap(k => ['left', 'right'].map(sd => { const q = wellOf(fit, k, sd); return q.y + q.h; }))) + 4 * s;
+    const footBot = Math.min(fit.H - fit.mB, wellsFoot), FOOT_H = 2 * 48 + 10 + 16;
+    const footTop = Math.min(f.y + f.h + 8 * s, footBot - FOOT_H);
+    for (const [k, v] of [['--cc-face-x', f.x], ['--cc-face-y', f.y], ['--cc-face-w', f.w], ['--cc-face-h', f.h], ['--cc-foot-y', footTop], ['--cc-foot-h', footBot - footTop], ['--cc-end-pb', Math.max(0, f.y + f.h - footTop + 6)]]) root.style.setProperty(k, px(v));
+    fitted = { cell: b.c, gap: b.g, s, give: fit.give, board: { x: b.x, y: b.y, w: b.w, h: b.h } };
   }
   let fitted = null;
+  const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
 
   // ---- painting ----------------------------------------------------------------------------------------------------------------------
   /** one cell from the view (opts.delay: the ripple's wait before it pops; opts.pop: animate it in) */
@@ -176,16 +221,21 @@ export function createView() {
       c.classList.remove('is-pop'); void c.offsetWidth; c.classList.add('is-pop');
       later(() => c.classList.remove('is-pop'), delay + 420);
     }
-    c.setAttribute('aria-label', lit ? 'a searchlight' : n != null ? (n ? `${n}` : 'calm water') : b ? 'a buoy' : 'water');
+    c.setAttribute('aria-label', lit ? 'a searchlight' : n != null ? (n ? `${n}` : 'calm water') : b ? 'a beacon' : 'water');
   }
   function paintAll() { for (let i = 0; i < cells.length; i++) paintCell(i); paintStatus(); }
   function paintStatus() {
     const shown = shownSpots();
     els.spots.forEach((s, k) => s.classList.toggle('is-on', k < shown));
-    els.left.textContent = String(Math.max(0, buoysLeft(view, [...buoys].filter(i => !om.has(i) && !ls.has(i)).length)));
+    if (scene) scene.lit(shown);   // (the warning lamps: the next one lights as a spot lands)
+    const left = String(Math.max(0, buoysLeft(view, [...buoys].filter(i => !om.has(i) && !ls.has(i)).length)));
+    for (const k of LOOKS) { const t = els.ctrs[k].firstChild; if (t.textContent !== left) t.textContent = left; }
     paintTime();
   }
-  function paintTime() { els.time.textContent = fmtClock(ready ? clockMs({ ...view, spots: shownSpots() }, serverNow()) : 0); }
+  function paintTime() {
+    const t = fmtClock(ready ? clockMs({ ...view, spots: shownSpots() }, serverNow()) : 0);
+    for (const k of LOOKS) { const e = els.leds[k].firstChild; if (e.textContent !== t) e.textContent = t; }
+  }
   function setMode(m) {
     mode = m === 'buoy' ? 'buoy' : 'dig';
     for (const b of [els.dig, els.buoy]) { const on = b.dataset.m === mode; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); b.setAttribute('role', 'radio'); }
@@ -557,10 +607,14 @@ export function createView() {
       els.end.hidden = false;
       if (still || reducedMotion()) els.end.classList.add('is-in', 'is-still');
       else { void els.end.offsetWidth; els.end.classList.add('is-in'); }
-      if (!still && view.out === 'clear') ccSfx('win');
     };
+    if (!still && view.out === 'clear') ccSfx('win');   // (the win sting by the look — with THE WASH)
     if (still || reducedMotion()) show();
-    else { root.classList.add('is-leaving'); later(show, LEAVE_MS); }
+    else if (view.out === 'clear') {
+      // THE RADAR — WIN: a green COAST CLEAR wash sweeps across the board (css .cc-wash — transform + opacity), then the board + the glass leave
+      root.classList.add('is-wash');
+      later(() => { root.classList.add('is-leaving'); later(show, LEAVE_MS); }, WASH_MS);
+    } else { root.classList.add('is-leaving'); later(show, LEAVE_MS); }
     if (doneScore == null) record();
   }
   function paintEnd() {
@@ -571,7 +625,8 @@ export function createView() {
     sharer().warm();   // (PFIX-3 — S11: the card is built NOW, as the end screen shows — the tap only sends it)
     const next = acts.next;
     els.rec = acts.rec;
-    els.end.append(result, acts.el);
+    // THE RADAR: the result + the countdown on the screen face (a phosphor read-out); SHARE + BACK TO THE DAILIES over the button panel
+    els.end.append(h('div.cc-end-face', result, next, acts.rec), h('div.cc-end-foot', acts.el));
     fitEndLine(els.end.querySelector('.cc-end-line'));
     tickClock(next);
   }
@@ -599,7 +654,6 @@ export function createView() {
   /** SHARE (CC2 — share.js, lazy): an image with NO BOARD + the one line, through the share sheet. PFIX-3 — S11: the card + its file are made
    *  when the end screen shows (the kit's endShare), so the tap reaches the share sheet at once */
   let shareH = null;
-  const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
   const sharer = () => (shareH ||= endShare(async () => {
     const S = await lazyImport(import('./share.js'), './share.js');
     return { cv: S.renderShare({ inputs: shareInputs(view, dayKey()), look: lookNow() }), name: 'coast-clear.png', line: shareLine(view, dayKey()) };
@@ -621,7 +675,7 @@ export function createView() {
         view: () => view, buoys: () => [...buoys], pending: () => [...pending], mode: () => mode, ready: () => ready, finished: () => finished, score: () => doneScore,
         setMode, tap, long: i => toggleBuoy(i), resync, share, rtts: () => rtts.slice(), offset: () => offset, inflight: () => inflight.size, beams: () => beams,
         queued: () => queue.length, calls: () => calls, taps: () => taps.slice(),   // (DFIX3 — the coalescing + the timing)
-        fit: () => fitted,
+        fit: () => fitted, fitAll: () => fit, pic: () => (scene ? scene.name() : ''), sceneReady: () => (scene ? scene.ready().then(() => true) : Promise.resolve(false)),
         digOn: () => digOn(), downs: () => downs, guarded: () => touches, touched: () => touched,   // (DAILY A)
         pings: () => pings, diag: () => (els.diag && !els.diag.hidden ? els.diag.textContent : ''), owner: () => owner,   // (DFIX5)
         // (CITY A — item 32: the end line for a made-up result (spots / pauses), painted + fitted as the end screen does — the e2e's wrap check)
@@ -636,9 +690,11 @@ export function createView() {
       for (const t of timers) clearTimeout(t);
       timers = [];
       clearInterval(tickT); clearInterval(netT); clearInterval(clockT);
-      if (fitRO) { fitRO.disconnect(); fitRO = null; } fitBox.clear(); fitK = null; fitted = null;
+      if (fitRO) { fitRO.disconnect(); fitRO = null; } fitted = null; fit = null;
+      if (lookMo) { lookMo.disconnect(); lookMo = null; }
+      if (scene) { scene.destroy(); scene = null; }
       if (press) clearTimeout(press.t);
-      if (root) { clear(root); root.classList.remove('cc-screen', 'is-end', 'is-leaving'); delete root.dataset.ready; delete root.dataset.mode; delete root.dataset.out; }
+      if (root) { clear(root); root.classList.remove('cc-screen', 'is-end', 'is-leaving', 'is-wash', 'cc-bare'); delete root.dataset.ready; delete root.dataset.mode; delete root.dataset.out; for (const v of ['--u', '--cc-cell', '--cc-gap', '--cc-face-x', '--cc-face-y', '--cc-face-w', '--cc-face-h', '--cc-foot-y', '--cc-foot-h', '--cc-end-pb']) root.style.removeProperty(v); }
       delete window.__coastclear;
       root = null; cells.length = 0; press = null; pending = new Set(); inflight = new Map(); landing.clear(); beams = 0; queue = []; flying = false; taps.length = 0;
       digMs.length = 0; owner = false; pings = 0; downs = 0; touches = 0; touched = 0;

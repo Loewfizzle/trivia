@@ -93,10 +93,10 @@ export async function ccTouchChecks({ browser, base, ok, log = console.log }) {
     await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const f = await p.evaluate(() => {
       const last = document.querySelector('.cc-cell[data-i="107"]').getBoundingClientRect(), first = document.querySelector('.cc-cell[data-i="0"]').getBoundingClientRect();
-      const mode = document.querySelector('.cc-mode').getBoundingClientRect(), hintEl = document.querySelector('.cc-hint'), hr = hintEl && !hintEl.hidden ? hintEl.getBoundingClientRect() : null;
-      return { bottom: Math.round(last.bottom * 10) / 10, top: Math.round(first.top), mode: Math.round(mode.top * 10) / 10, vh: innerHeight, cell: Math.round(last.width * 10) / 10, hint: hr ? Math.round(hr.bottom) : null, fit: window.__coastclear.fit() };
+      const mode = { top: Math.min(...[...document.querySelectorAll('.cc-mode-b .cc-glass')].filter(g => getComputedStyle(g).opacity !== '0').map(g => g.getBoundingClientRect().top)) }, hintEl = document.querySelector('.cc-hint'), hr = hintEl && !hintEl.hidden ? hintEl.getBoundingClientRect() : null;
+      return { bottom: Math.round(last.bottom * 10) / 10, top: Math.round(first.top), mode: Math.round(mode.top * 10) / 10, vh: innerHeight, cell: Math.round(last.width * 10) / 10, hint: hr ? Math.round(hr.bottom) : null, face: Math.round(document.querySelector('.cc-face').getBoundingClientRect().bottom), fit: window.__coastclear.fit() };
     });
-    ok(f.bottom <= f.vh && f.bottom <= f.mode && (f.hint == null || f.hint <= f.mode) && f.top >= 0, `THE FITTED BOARD ${size.join('×')} ${look}${hint ? ' + the hint' : ''}: the last row ends at ${f.bottom} px, above DIG / BUOY (${f.mode}) inside ${f.vh} — a ${f.cell} px cell`);
+    ok(f.bottom <= f.vh && f.bottom <= f.mode && (f.hint == null || f.hint <= f.face + 1) && f.top >= 0, `THE FITTED BOARD ${size.join('×')} ${look}${hint ? ' + the hint' : ''}: the last row ends at ${f.bottom} px, above the DIG / BEACON glass (${f.mode}) — the hint on the screen's foot inside ${f.vh} — a ${f.cell} px cell`);
   }
   ok(!errs.length, `COAST CLEAR touch + fit: no page errors${errs.length ? ` (${errs.join(' · ')})` : ''}`);
   await ctx.close();

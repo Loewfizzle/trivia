@@ -1,0 +1,104 @@
+{
+  "made": "tests/integration/cc-squares.mjs against the commit before THE RADAR (7b91b928) — the preview, &state=mid, no safe areas",
+  "rows": {
+    "375x667": {
+      "cell": 36.33,
+      "cellW": 36.33,
+      "cellH": 36.33,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 103.53,
+      "bottom": 561.47,
+      "left": 16.02,
+      "right": 358.97
+    },
+    "375x548": {
+      "cell": 27,
+      "cellW": 27,
+      "cellH": 27,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 100,
+      "bottom": 446,
+      "left": 58,
+      "right": 317
+    },
+    "390x844": {
+      "cell": 38,
+      "cellW": 38,
+      "cellH": 38,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 182,
+      "bottom": 660,
+      "left": 16,
+      "right": 374
+    },
+    "390x664": {
+      "cell": 37,
+      "cellW": 37,
+      "cellH": 37,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 98,
+      "bottom": 564,
+      "left": 20.5,
+      "right": 369.5
+    },
+    "393x852": {
+      "cell": 38.33,
+      "cellW": 38.33,
+      "cellH": 38.33,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 184.03,
+      "bottom": 665.97,
+      "left": 16.02,
+      "right": 376.97
+    },
+    "402x874": {
+      "cell": 39.33,
+      "cellW": 39.33,
+      "cellH": 39.33,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 189.03,
+      "bottom": 682.97,
+      "left": 16.02,
+      "right": 385.97
+    },
+    "430x932": {
+      "cell": 42.44,
+      "cellW": 42.44,
+      "cellH": 42.44,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 199.38,
+      "bottom": 730.63,
+      "left": 16.03,
+      "right": 413.97
+    },
+    "430x746": {
+      "cell": 42.44,
+      "cellW": 42.44,
+      "cellH": 42.44,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 106.38,
+      "bottom": 637.63,
+      "left": 16.03,
+      "right": 413.97
+    },
+    "1440x900": {
+      "cell": 46,
+      "cellW": 46,
+      "cellH": 46,
+      "gapX": 2,
+      "gapY": 2,
+      "top": 162,
+      "bottom": 736,
+      "left": 505,
+      "right": 935
+    }
+  }
+}
