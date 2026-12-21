@@ -227,7 +227,7 @@ if (!ONLY || ONLY === 'perf') {
     const ev2 = tr.traceEvents || tr, lay2 = ev2.filter(e => e.name === 'Layout').length, dec2 = ev2.filter(e => /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name)).length;
     const so = ft2.slice().sort((x, y) => x - y), q95 = so[Math.floor(so.length * 0.95)] || 0, sl = ft2.filter(v => v > 25).length;
     console.log(`     perf ${label}: ${ft2.length} frames · median ${(so[Math.floor(so.length / 2)] || 0).toFixed(1)} ms · p95 ${q95.toFixed(1)} ms · over 25 ms: ${sl} · Layout ${lay2} · image decodes ${dec2}`);
-    ok(br && br.on && br.lit === lit, `${label}: ${lit} lamps lit + breathing (${JSON.stringify(br)})`);
+    ok(br && br.on && br.lit === lit && br.starts.every(x => x != null && Math.abs(x - br.starts[0]) < 0.01), `${label}: ${lit} lamps lit + breathing (${JSON.stringify(br)})`);
     ok(q95 <= 20 && sl <= Math.max(2, ft2.length * 0.01) && ft2.length >= 300, `${label}: 60 fps at 390 × 844 @3x, CPU slowed 4 × (p95 ${q95.toFixed(1)} ms; ${sl} of ${ft2.length} frames over 25 ms)`);
     ok(lay2 === 0 && dec2 === 0, `${label}: NO LAYOUT + NO IMAGE DECODE (${lay2} / ${dec2})`);
     await w.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });

@@ -391,7 +391,7 @@ body[data-look="day"] .screen.cc-screen { --cc-touch: #2e9a2a; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: var(--cc-end-pt, 6px) 0 var(--cc-end-pb, 6px); overflow: hidden; text-align: center;
   background: repeating-linear-gradient(180deg, transparent 0 calc(2px * var(--u, 1)), rgba(0, 0, 0, 0.18) calc(2px * var(--u, 1)) calc(3px * var(--u, 1))), radial-gradient(120% 90% at 50% 40%, #0a1a11, #040806); }
 .cc-end-foot { position: absolute; left: var(--cc-face-x); width: var(--cc-face-w); top: var(--cc-foot-y); height: var(--cc-foot-h); pointer-events: auto;
-  display: flex; align-items: flex-end; padding: 8px 10px; border-radius: 10px; background: rgba(6, 9, 12, 0.86); box-shadow: inset 0 0 0 1px rgba(110, 130, 150, 0.35); }
+  display: flex; align-items: flex-end; padding: 8px 10px; border-radius: 10px; background: rgba(6, 9, 12, 0.95); box-shadow: inset 0 0 0 1px rgba(110, 130, 150, 0.35); }
 .cc-end-foot .cc-end-actions { margin: 0; width: 100%; }
 .cc-end-foot .dy-endfoot { max-width: none; display: grid; grid-template-columns: 1fr; gap: 10px; }
 .cc-end-foot .dy-endfoot .btn { min-height: 48px; height: 48px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
@@ -403,7 +403,7 @@ body[data-look="day"] .screen.cc-screen { --cc-touch: #2e9a2a; }
 .cc-screen .cc-end-t { margin: 0; font: 900 calc(25px * var(--u, 1)) / 1.05 var(--font-display); color: #8dffb8; text-shadow: 0 0 3px #e8fff0, 0 0 14px rgba(80, 255, 150, 0.6), 0 0 30px rgba(60, 255, 140, 0.35); }
 .cc-screen .cc-end[data-out="caught"] .cc-end-t, body[data-look="day"] .cc-screen .cc-end[data-out="caught"] .cc-end-t { color: #ff6a6a; text-shadow: 0 0 3px #ffe4e4, 0 0 14px rgba(255, 60, 60, 0.6), 0 0 30px rgba(255, 40, 40, 0.35); }
 body[data-look="day"] .cc-screen .cc-end .cc-end-t { color: #8dffb8; text-shadow: 0 0 3px #e8fff0, 0 0 14px rgba(80, 255, 150, 0.6), 0 0 30px rgba(60, 255, 140, 0.35); }
-.cc-screen .cc-end-n { margin: 0; font: 700 calc(25px * var(--u, 1)) / 1.05 var(--rd-mono); color: #eafff2; text-shadow: 0 0 12px rgba(120, 255, 180, 0.4); }
+.cc-screen .cc-end-n { margin: 0; font: 800 calc(25px * var(--u, 1)) / 1.05 var(--font-display); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: #eafff2; text-shadow: 0 0 3px #e8fff0, 0 0 14px rgba(80, 255, 150, 0.5), 0 0 28px rgba(60, 255, 140, 0.3); }   /* (the headline's face + glow, white-cored — the fresh-eyes review: plain mono looked bolted on) */
 .cc-screen .cc-end-line { margin-top: calc(6px * var(--u, 1)); font: 700 calc(12px * var(--u, 1)) / 1 var(--rd-mono); letter-spacing: 0.16em; color: var(--rd-dim); }
 .cc-screen .cc-end-next { flex: none; margin: calc(9px * var(--u, 1)) 0 0; height: calc(11px * var(--u, 1)); font: 700 calc(11px * var(--u, 1)) / 1 var(--rd-mono); letter-spacing: 0.14em; color: var(--rd-dim); }
 .cc-end-nc { display: block; }   /* (RADAR POLISH: the countdown DRAWN — view.js#nextSheet; its size set at THE FIT) */
@@ -412,6 +412,7 @@ body[data-look="day"] .cc-screen .cc-end .cc-end-t { color: #8dffb8; text-shadow
 .cc-screen .cc-end.is-in .cc-end-next { animation: cc-end-up 0.45s ease-out 0.9s both; }
 /* the finished harbor on the radar: the same squares, smaller */
 .cc-screen .cc-end-map { margin: calc(9px * var(--u, 1)) auto 0; padding: 0; gap: var(--cc-end-gap, 2px); background: none; width: max-content; }
+.screen.cc-screen > .cc-end[data-out="caught"] .cc-end-map { opacity: 0.82; }   /* (RADAR POLISH: the bigger caught harbor dimmed less — its blue 1s readable at 375) */
 .cc-screen .cc-mc { border-radius: 2px; font: 700 calc(var(--cc-mini) * 0.62) / 1 var(--rd-mono); background: rgba(31, 78, 52, 0.95); box-shadow: inset 0 0 0 1px rgba(79, 192, 124, 0.85); }
 .cc-screen .cc-mc.is-open, .cc-screen .cc-mc.is-light, .cc-screen .cc-mc.is-spot, .cc-screen .cc-mc.is-buoy, .cc-screen .cc-mc.is-miss { background: var(--rd-open); box-shadow: inset 0 0 0 1px var(--rd-open-line); }
 .cc-screen .cc-mc[data-n="1"] { color: var(--rd-n1); } .cc-screen .cc-mc[data-n="2"] { color: var(--rd-n2); } .cc-screen .cc-mc[data-n="3"] { color: var(--rd-n3); } .cc-screen .cc-mc[data-n="4"] { color: var(--rd-n4); }

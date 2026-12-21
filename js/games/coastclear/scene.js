@@ -7,7 +7,7 @@
 //     three are the same pixels (MID + BOT hidden); on a shorter screen they meet in seams the board + the glass cover · the LIT LAMPS — the -lit
 //     painting's three domes (one sprite), each faded in on opacity as a spot lands (`lit(n)`).
 // THE LAMPS BREATHE (RADAR POLISH — the owner, Dec 20 late: "a little built-in distraction — you deserve it if you get caught once"): while a
-//   lamp is lit, its look's lamp GROUP breathes — opacity 100 % → 25 % → 100 %, a sine, 2.5 s a cycle, forever (the lit domes + their glow on
+//   lamp is lit, its look's lamp GROUP breathes — opacity 100 % → 25 % (15 % by day) → 100 %, a sine, 2.5 s a cycle, forever (the lit domes + their glow on
 //   the metal; the unlit ones sit at 0.4 % so only the lit show it). ONE CLOCK: every look's breath is a Web Animation pinned to the SAME start
 //   time (the first lamp's lighting — it starts bright), so a lamp that lights later joins the others' phase and a look switch never jumps.
 //   Opacity only, on the compositor; through the end screen (CAUGHT: all three); reduced motion = steady lit.
@@ -26,7 +26,7 @@ export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.d
   return COMP_W * (fit ? fit.s : 1) * dpr > 900 ? 'src' : 'src2';
 }
 const BLEND = 4;   // a seam's soft edge (px each side) — inside the face (under the board) or a well (under its glass)
-export const BREATH = Object.freeze({ ms: 2500, low: 0.25 });
+export const BREATH = Object.freeze({ ms: 2500, low: Object.freeze({ night: 0.25, day: 0.15 }) });   // (by day a touch deeper: the cream console + the brighter unlit dome wash a 25 % low out — the fresh-eyes review)
 const SINE = 'cubic-bezier(0.37, 0, 0.63, 1)';   // (easeInOutSine: each half of the cycle a half sine)
 const stillMotion = () => { try { return !!(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; } };
 
@@ -121,7 +121,7 @@ export function createScene({ onShown = null } = {}) {
     for (const rec of layers.values()) {
       if (on && !rec.breath && rec.grp.animate) {
         try {
-          rec.breath = rec.grp.animate([{ opacity: 1, easing: SINE }, { opacity: BREATH.low, easing: SINE }, { opacity: 1 }], { duration: BREATH.ms, iterations: Infinity });
+          rec.breath = rec.grp.animate([{ opacity: 1, easing: SINE }, { opacity: BREATH.low[rec.name] ?? 0.25, easing: SINE }, { opacity: 1 }], { duration: BREATH.ms, iterations: Infinity });
           rec.breath.startTime = breathT0;
         } catch { rec.breath = null; }
       } else if (!on && rec.breath) { try { rec.breath.cancel(); } catch { /* gone */ } rec.breath = null; }

@@ -47,6 +47,9 @@ export function segPolys(h) {
 export const LED_INK = Object.freeze({ time: '#ff3b2f', count: '#ffab2e' });
 export const LED_GHOST = Object.freeze({ night: 0.085, day: 0.075 });   // (the unlit segments — hardware, never clutter; a touch lower by day)
 export const LED_DH = 0.48;                                             // the digit's height ÷ its window's
+// each window's digits centred on its PAINTED GLASS (picture px — the dark glass measured across the window's middle rows): the night time
+// window's trace stops at its inner bevel's shadow (x 397) while the glass runs on to 429 — centred on the trace, its digits sat 5 pt left
+export const LED_CX = Object.freeze({ night: Object.freeze({ led: 257.5, ctr: 1073 }), day: Object.freeze({ led: 288.5, ctr: 1073 }) });
 /** the time's four digit positions + the colon (minutes ≥ 100 show 99:59 — never a fifth digit) — " 1:35", "12:05" */
 export const ledTime = t => { const m = /^(\d+):(\d\d)$/.exec(t); if (!m) return ' 0:00'; const mm = Math.min(99, +m[1]), ss = +m[1] > 99 ? '59' : m[2]; return `${String(mm).padStart(2, ' ')}:${ss}`; };
 /** the beacons left in two positions — " 7", "13" */

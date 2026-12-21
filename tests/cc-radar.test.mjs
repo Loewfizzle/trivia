@@ -139,6 +139,10 @@ test('RADAR POLISH — THE LED DIGITS: true 7-segment shapes (drawn, never a fon
   assert.match(view, /segSheet\(/); assert.ok(!/SANS\s*=/.test(view), 'no LED font left');
   assert.ok(LED_GHOST.night >= 0.08 && LED_GHOST.night <= 0.12 && LED_GHOST.day <= LED_GHOST.night, 'the ghost');
   assert.equal(LED_INK.time, '#ff3b2f'); assert.equal(LED_INK.count, '#ffab2e');
+  // each window's digits centred on its painted glass (inside the traced window's span, the night time's glass past the trace's right edge)
+  const { LED_CX } = await import('../js/games/coastclear/glyphs.js');
+  for (const k of ['night', 'day']) for (const w of ['led', 'ctr']) { const b = PICS[k][w]; assert.ok(LED_CX[k][w] > b[0] && LED_CX[k][w] < b[2] + 40, `${k} ${w}`); }
+  assert.match(view, /LED_CX\[k\]\[w\]/);
 });
 
 test('RADAR POLISH — THE GLASS TICK: the dig is synthesized (Ben\'s recipe), four pitches in turn, a quick chain climbs 3 % a dig to +15 %, the cc-dig files gone', async () => {
@@ -189,10 +193,10 @@ test('RADAR POLISH — THE END STACK: the harbor fills the face above the button
   assert.match(css, /\.screen\.cc-screen > \.cc-end \{[^}]*--cc-mini: var\(--cc-end-cell/);
 });
 
-test('RADAR POLISH — THE LAMPS BREATHE: the lit lamps\' group breathes 100 % → 25 % → 100 % (a sine, 2.5 s) on ONE clock, opacity only; reduced motion = steady', async () => {
+test('RADAR POLISH — THE LAMPS BREATHE: the lit lamps\' group breathes 100 % → 25 % (15 % by day) → 100 % (a sine, 2.5 s) on ONE clock, opacity only; reduced motion = steady', async () => {
   const scene = read('js/games/coastclear/scene.js');
-  assert.match(scene, /export const BREATH = Object\.freeze\(\{ ms: 2500, low: 0\.25 \}\)/);
-  assert.match(scene, /rec\.grp\.animate\(\[\{ opacity: 1, easing: SINE \}, \{ opacity: BREATH\.low, easing: SINE \}, \{ opacity: 1 \}\]/, 'opacity only, a sine each half');
+  assert.match(scene, /export const BREATH = Object\.freeze\(\{ ms: 2500, low: Object\.freeze\(\{ night: 0\.25, day: 0\.15 \}\) \}\)/);
+  assert.match(scene, /rec\.grp\.animate\(\[\{ opacity: 1, easing: SINE \}, \{ opacity: BREATH\.low\[rec\.name\] \?\? 0\.25, easing: SINE \}, \{ opacity: 1 \}\]/, 'opacity only, a sine each half');
   assert.match(scene, /rec\.breath\.startTime = breathT0/, 'ONE clock: every look\'s breath pinned to the same start');
   assert.match(scene, /prefers-reduced-motion: reduce/, 'reduced motion = steady lit');
   // the countdown under the breathing lamps is DRAWN (no text change on screen — Layout 0)

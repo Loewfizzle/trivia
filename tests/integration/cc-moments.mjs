@@ -75,9 +75,9 @@ async function run(name, look) {
   ok(M.after(st), `${tag}: the moment ran to its end (${JSON.stringify({ open: st.open, spots: st.spots, out: st.out, end: st.end, mode: st.mode })})`);
   ok(M.sounds.every(n => names.some(x => x === n || (n === 'win' && /^win-(night|day)$/.test(x)))), `${tag}: its sounds started on the audio context — ${names.join(' · ')}`);
   if (name === 'win') ok(names.includes(`win-${look}`), `${tag}: the sting = the look's (win-${look})`);
-  if (M.breath) {   // (RADAR POLISH — THE LAMPS BREATHE: on once lit, every look's breath on ONE clock, the lit group's opacity swinging 1 → 0.25)
+  if (M.breath) {   // (RADAR POLISH — THE LAMPS BREATHE: on once lit, every look's breath on ONE clock, the lit group's opacity swinging 1 → 0.25 (0.15 by day))
     const br = await t0Breath(p);
-    ok(br.on && br.lit === M.breath && br.starts.every(x => x === br.starts[0]) && br.max > 0.9 && br.min < 0.35 && br.min > 0.2, `${tag}: ${M.breath} lit lamp${M.breath > 1 ? 's' : ''} breathing on one clock (${br.min.toFixed(2)} → ${br.max.toFixed(2)} over a cycle; starts ${br.starts.join(' / ')})`);
+    ok(br.on && br.lit === M.breath && br.starts.every(x => x != null && Math.abs(x - br.starts[0]) < 0.01) && br.max > 0.9 && br.min < (look === 'day' ? 0.22 : 0.35) && br.min > (look === 'day' ? 0.1 : 0.2), `${tag}: ${M.breath} lit lamp${M.breath > 1 ? 's' : ''} breathing on one clock (${br.min.toFixed(2)} → ${br.max.toFixed(2)} over a cycle; starts ${br.starts.join(' / ')})`);
   }
   if (M.ticks) { const r = played.filter(x => x.name === 'dig').map(x => x.rate); ok(r.length >= M.ticks && r[r.length - 1] > r[0] * 1.1, `${tag}: THE GLASS TICK climbed through the chain (${r.length} ticks, ${r.map(x => (2400 * x).toFixed(0)).join(' · ')} Hz)`); }
   ok(!errs.length, `${tag}: no page error${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);

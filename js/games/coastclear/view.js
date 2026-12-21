@@ -24,8 +24,8 @@ import { lazyImport } from '../../ui/lazy-import.js';
 import { ccEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
 import { createScene } from './scene.js';      // (THE RADAR — the painted console)
 import { fitOf, wellOf, topRect, endFitOf, LOOKS } from './fit.js';
-import { PICS } from './art.js';
-import { sheet, drawRow, segSheet, drawSeg, ledTime, ledCount, LED_INK, LED_GHOST, LED_DH } from './glyphs.js';
+import { PICS, PX_PT } from './art.js';
+import { sheet, drawRow, segSheet, drawSeg, ledTime, ledCount, LED_INK, LED_GHOST, LED_DH, LED_CX } from './glyphs.js';
 import { createBoardCanvas } from './board.js';   // (THE RADAR — the squares DRAWN on one canvas: zero layout, zero decode, few layers)   // (ZERO LAYOUT + ZERO DECODE IN PLAY: the digits + the LED glyphs drawn once, copied canvas → canvas)
 
 export const LONG_MS = 380;           // a long-press = a buoy (in DIG mode — CC_DIG_ON 'up' only)
@@ -184,8 +184,9 @@ export function createView() {
     bc.layout({ c: b.c, g: b.g, w: b.w, h: b.h, dpr: Math.min(3, globalThis.devicePixelRatio || 1), digits: null });
     for (const k of LOOKS) {
       const p = PICS[k];
-      for (const [el, box] of [[els.leds[k], p.led], [els.ctrs[k], p.ctr]]) {
+      for (const [el, box, w] of [[els.leds[k], p.led, 'led'], [els.ctrs[k], p.ctr, 'ctr']]) {
         const r = topRect(fit, box);
+        r.x = fit.ox + LED_CX[k][w] * (s / PX_PT) - r.w / 2;   // (RADAR POLISH: centred on the painted glass, not the trace's box)
         Object.assign(el.style, { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h), fontSize: px(r.h * 0.66) });
       }
     }
