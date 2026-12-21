@@ -76,3 +76,9 @@ suites (nothing there changed). RE-PUBLISH: NO. No inbox entry was addressed to 
   4x-UltraSharp / 4x-Remacri models) was used.
 - Small leftovers the reviewer named in round 3: a sliver of the next row under the shortest end list's fade (it scrolls), the desktop end
   card's type small for its room, the LCD face a touch narrower than the stills' (JetBrains Mono drawn 12 % wider).
+
+## THE CLOUD
+The ci-tagged push 746a5410: `tests` 50882510654 GREEN · deploy-watch 50882510527 SUCCESS · Vercel Production 746a5410 — LIVE at 19:38 UTC
+(2:38 pm NY Mon Dec 21): `/js/games/glow/machine.js` 200, `/assets/glow/pad-night.webp` 200 (98,530 bytes), `/js/games/glow/sfx.js` the
+synthesized set, `/audio/sfx/glow/tick.mp3` 404. No harbor run (a game pass). Servers: this pass's emulators + serve.mjs :5174 / :5195 /
+:5196 / :5197 / :5198 stopped by PID, the before-code worktree removed; the owner's :5190 left running (the preview links).
