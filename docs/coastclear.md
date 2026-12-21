@@ -160,7 +160,7 @@ pauses, the resume, THE ONE-TIME HINT, the owner's readout + the end's content a
 - **BUOY → BEACON** on screen (the switch, a screen reader's "a beacon", the daily's blurb); the ids, `cc:buoys:` saved data and the server
   stay `buoy`.
 - **THE SOUNDS** (`sfx.js` + `sfx-set.js`, `scripts/build-cc-sounds.py`): ONLY the files Ben's PICKS.md names (ElevenLabs) — dig (four takes
-  in turn), the area opening, a beacon placed / removed, the DIG / BEACON switch, spotted, caught, the win (night / day); each trimmed to its
+  in turn — since RADAR POLISH: THE GLASS TICK, synthesized, below), the area opening, a beacon placed / removed, the DIG / BEACON switch, spotted, caught, the win (night / day); each trimmed to its
   attack (zero latency on a dig) and levelled into ONE mix through a look-ahead limiter (every runtime gain 1; caught never louder than the
   win); decoded at the first tap (the daily engine's unlock). No ambience; fully playable muted. The CC2 Grok set + `build-cc-sfx.py` gone.
 - **THE ART** (`scripts/coastclear-pack/pack.py`): Grok's 720 × 1561 paintings upscaled by Real-ESRGAN 4× — **4x-UltraSharp** (picked over
@@ -171,7 +171,40 @@ pauses, the resume, THE ONE-TIME HINT, the owner's readout + the end's content a
   trace measured on the native pixels (`trace.json`), checked by overlay shots. Never a plain stretch (`tests/cc-radar.test.mjs` holds the
   upscale's name + THE BUDGET).
 - **THE PREVIEW:** `coastclear-preview.html?still-state=1` = the approved stills' board (1:35, five beacons) · `&frame=390x664` = a Safari-height
-  check on any screen. Checks: `cc-look.mjs` (stills · sizes · perf), `cc-squares.mjs --check`, `e2e-coastclear.mjs`, `kit/cc-touch.mjs`.
+  check on any screen. Checks: `cc-look.mjs` (stills · sizes · ends · perf), `cc-squares.mjs --check`, `e2e-coastclear.mjs`, `kit/cc-touch.mjs`.
+
+### RADAR POLISH (the owner, Dec 20 late — docs/games/plan.md "COAST CLEAR — RADAR POLISH"; the pass: docs/games/passes/coastclear-radar-polish.md)
+LOOK + SOUND ONLY (RE-PUBLISH: NO). It changes four things on THE RADAR above:
+- **THE LED DIGITS** (`glyphs.js#segSheet` / `drawSeg` / `segRow`): real 7-segment digits DRAWN (never a font) — seven bevelled (pointed-end)
+  segments a digit, slanted 6°, the colon two dots; every digit POSITION is always there, its unlit segments a faint ghost of the same ink
+  (`LED_GHOST` — 8.5 % by night, 7.5 % by day: the "88:88" every real LED shows); the time red (`LED_INK.time`) in four positions + the
+  colon (" 1:35" — the leading one a ghost under 10 min, 99:59 the most), the beacons left amber in two (" 7"); the digit 0.48 of its window's
+  height, the row centred on its traced window. The glow is drawn at a THIRD of the resolution (shadowBlur on a small canvas, stretched under
+  the frames), the segments at the full device resolution — no CSS filter. A tick still copies frames canvas → canvas (Layout 0).
+- **THE GLASS TICK** (`sfx.js#glassTick` — Ben's listen-page recipe exactly; `TICK` holds it): the dig is built in code on the context (no file,
+  nothing to fetch or decode): a triangle at f gliding to 0.9 f over 20 ms (1 ms to 0.32, a 28 ms exponential decay) + a 12 ms white-noise
+  burst through a 5200 Hz Q 2.5 bandpass (1 ms to 0.22, 12 ms decay); the four takes f = 2400 · 2650 · 2900 · 3150 Hz in turn; A QUICK CHAIN
+  (`tickStep` — digs < 600 ms apart) climbs 3 % a dig, at most +15 %, back to 1 after a pause. The mix: the recipe × 0.9 = −32.4 dB through
+  the phone (build-cc-sounds.py's measure) — just under the beacon + the switch: a tick, not a beep; through the SFX bus → the console's limiter.
+  The dailies' sound engine plays a SYNTH entry (`js/daily/sfx.js` — `{ synth(ctx, out, { gain, rate }) }`: the same gate, gap, first-tap catch
+  + log). It still sounds when the server's answer lands (a dig can't know a spot before). cc-dig-1..4 gone (the set 135 KB).
+- **THE END STACK** (`fit.js#endFitOf` — pure; the CSS reads the same numbers × `--u`): the headline (a clear's time ON ITS ROW, the headline's
+  size — the big time used to take a row of its own) · the line · the finished harbor · NEXT HARBOR IN (· NOT RECORDED) centred on the face
+  above the buttons; the harbor's squares as big as the room gives, at most the in-game square (the in-game side margins), the in-game gap,
+  square. The table (the old end board → now, pt): 375 × 548 10.00 → 18.11 · 375 × 667 17.03 → 28.02 · 390 × 664 16.44 → 27.16 · 390 × 844
+  21.12 → 31.83 (1.51 ×) · 430 × 746 22.38 → 32.34 · 430 × 932 25.71 → 35.84 · 1440 × 900 26.00 → 39.61. THE COUNTDOWN is DRAWN too (a glyph
+  strip in the radar's mono → its canvas; `tickTurn` writes into a textContent sink; the words in the timer's aria-label) — Layout 0 on the
+  end screen under the breathing lamps. TAP A TICKET's sheet unchanged (`.cc-end-head` = display: contents there).
+- **THE LAMPS BREATHE** (`scene.js#breathe`): while a lamp is lit its look's lamp GROUP breathes — opacity 100 % → 25 % → 100 %, a sine
+  (easeInOutSine each half), 2.5 s, forever, through the end screen (CAUGHT: all three); the unlit domes sit at 0.4 %, so only the lit ones
+  show it. ONE CLOCK: each look's breath a Web Animation pinned to the same `startTime` (the first lamp's lighting — it starts bright), so a
+  lamp lit later joins the phase and a look switch never jumps; cancelled when none is lit. Reduced motion = steady lit.
+- **THE PREVIEW's DAY / NIGHT TAG** sits beside ☰ (between its 44 pt tap area + the name plate) — at the foot it sat on BACK TO THE DAILIES at
+  a Safari height and on the wells' tap areas in play; `cc-look.mjs --only ends` checks it is on nothing at every size.
+- Checks: `cc-look.mjs --only ends` (every size the owner named, caught + clear, both looks: the stack in order on the face above the buttons,
+  nothing overlapping or scrolling, square cells, ≥ 1.5 × at 390 × 844, the tag on nothing) · `--only perf` (+ the steady windows: mid-game with
+  two lamps breathing, the caught end screen with three — night + day) · `cc-moments.mjs` (+ CHAIN: eight quick digs, the tick climbing; the
+  spotted + caught clips long enough to show a breath; the synth rendered for the clips by the game's own glassTick on an OfflineAudioContext).
 
 ## THE NAME ONCE (THE DROP B add-on, Ben Nov 13 10:19 pm)
 A CLEAR's result word IS the daily's name ("COAST CLEAR") — `share.js#doubledName`: it shows ONCE, as the coloured result word in the title's slot

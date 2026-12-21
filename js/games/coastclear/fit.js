@@ -151,3 +151,21 @@ export function sizesOf(fit) {
   const glass = Object.fromEntries(LOOKS.map(k => [k, Math.min(wellOf(fit, k, 'left').h, wellOf(fit, k, 'right').h)]));
   return { square: fit.board.c, gap: fit.board.g, glass };
 }
+
+// ---- THE END STACK (RADAR POLISH — the owner, Dec 20 late: "the end screen's board fills the screen face"): the result's stack — the headline
+// (a clear's time on its row, the headline's size), the line, the finished harbor, NEXT HARBOR IN (+ NOT RECORDED, rarely) — centred on the
+// screen face above the buttons; the harbor's squares as big as the room gives: at most the in-game square (so the in-game side margins at
+// most), square, the in-game gap. Every size × the console's scale (css/coastclear.css reads the same numbers: --cc-end-*). The buttons' foot =
+// SHARE then BACK TO THE DAILIES over the button panel down to the wells' foot (on a short screen it rises over the face's own foot).
+export const END = Object.freeze({ pad: 6, title: 25, lh: 1.05, slack: 3, lineGap: 6, line: 12, mapGap: 9, nextGap: 9, next: 11, rec: 20, footGap: 8, FOOT_H: 2 * 48 + 10 + 16 });
+/** fit → { cell, gap, top, bot, text, h (the stack), footTop, footBot } (pt) — rec: NOT RECORDED shows */
+export function endFitOf(fit, { rec = false } = {}) {
+  const { face: f, board: b, s } = fit, E = END;
+  const wellsFoot = Math.max(...LOOKS.flatMap(k => ['left', 'right'].map(sd => { const q = wellOf(fit, k, sd); return q.y + q.h; }))) + 4 * s;
+  const footBot = Math.min(fit.H - fit.mB, wellsFoot);
+  const footTop = Math.min(f.y + f.h + 8 * s, footBot - E.FOOT_H);
+  const top = f.y + E.pad * s, bot = Math.min(f.y + f.h, footTop - E.footGap * s) - E.pad * s;
+  const text = (E.title * E.lh + E.slack + E.lineGap + E.line + E.mapGap + E.nextGap + E.next + (rec ? E.rec : 0)) * s;
+  const cell = Math.max(8, Math.min(b.c, Math.floor(((bot - top - text - (ROWS - 1) * b.g) / ROWS) * 100) / 100));
+  return { cell, gap: b.g, top, bot, text, h: text + ROWS * cell + (ROWS - 1) * b.g, w: COLS * cell + (COLS - 1) * b.g, footTop, footBot };
+}

@@ -38,8 +38,8 @@ const MOMENTS = {
   chain: { q: '&state=opening', go: `(async () => { for (const c of ${CHAIN}) { window.__coastclear.tap(c); await new Promise(r => setTimeout(r, 200)); } })()`, rec: 3000, sounds: ['dig'], after: s => !s.pending, ticks: 6 },
   dig: { q: '&state=opening', go: `(async () => { for (const c of ${NEXT}) { window.__coastclear.tap(c); await new Promise(r => setTimeout(r, 420)); } window.__coastclear.tap(window.__preview.play.bigZero().cell); })()`, rec: 3600, sounds: ['dig', 'flood'], after: s => s.open > 12 && !s.pending },
   beacon: { q: '&state=mid', go: `(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('.cc-mode-b[data-m="buoy"]').click(); await w(500); const c = ${UNFOUND}; window.__coastclear.tap(c); await w(900); window.__coastclear.tap(c); await w(700); document.querySelector('.cc-mode-b[data-m="dig"]').click(); })()`, rec: 3200, sounds: ['mode', 'buoy', 'unbuoy'], after: s => s.mode === 'dig' },
-  spotted: { q: '&state=mid', go: `window.__coastclear.tap(${UNFOUND})`, rec: 2800, sounds: ['spotted'], after: s => s.spots === 1 && !s.landing },
-  caught: { q: '&state=spotted2', go: `window.__coastclear.tap(${UNFOUND})`, rec: 4400, sounds: ['caught'], after: s => s.done && s.out === 'caught' && s.end },
+  spotted: { q: '&state=mid', go: `window.__coastclear.tap(${UNFOUND})`, rec: 5400, sounds: ['spotted'], after: s => s.spots === 1 && !s.landing, breath: 1 },
+  caught: { q: '&state=spotted2', go: `window.__coastclear.tap(${UNFOUND})`, rec: 8400, sounds: ['caught'], after: s => s.done && s.out === 'caught' && s.end, breath: 3 },
   win: { q: '&end=clear&fdelay=99999999', go: 'window.__coastclear.tap(window.__last)', rec: 4600, sounds: ['win'], after: s => s.done && s.out === 'clear' && s.end },
 };
 
@@ -75,6 +75,10 @@ async function run(name, look) {
   ok(M.after(st), `${tag}: the moment ran to its end (${JSON.stringify({ open: st.open, spots: st.spots, out: st.out, end: st.end, mode: st.mode })})`);
   ok(M.sounds.every(n => names.some(x => x === n || (n === 'win' && /^win-(night|day)$/.test(x)))), `${tag}: its sounds started on the audio context — ${names.join(' · ')}`);
   if (name === 'win') ok(names.includes(`win-${look}`), `${tag}: the sting = the look's (win-${look})`);
+  if (M.breath) {   // (RADAR POLISH — THE LAMPS BREATHE: on once lit, every look's breath on ONE clock, the lit group's opacity swinging 1 → 0.25)
+    const br = await t0Breath(p);
+    ok(br.on && br.lit === M.breath && br.starts.every(x => x === br.starts[0]) && br.max > 0.9 && br.min < 0.35 && br.min > 0.2, `${tag}: ${M.breath} lit lamp${M.breath > 1 ? 's' : ''} breathing on one clock (${br.min.toFixed(2)} → ${br.max.toFixed(2)} over a cycle; starts ${br.starts.join(' / ')})`);
+  }
   if (M.ticks) { const r = played.filter(x => x.name === 'dig').map(x => x.rate); ok(r.length >= M.ticks && r[r.length - 1] > r[0] * 1.1, `${tag}: THE GLASS TICK climbed through the chain (${r.length} ticks, ${r.map(x => (2400 * x).toFixed(0)).join(' · ')} Hz)`); }
   ok(!errs.length, `${tag}: no page error${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
   void tGo;
@@ -107,6 +111,15 @@ async function run(name, look) {
   await ctx.close();
 }
 
+/** the breath over one cycle: the visible look's lamp group's opacity sampled every 100 ms for 2.6 s + the hook's clock */
+async function t0Breath(p) {
+  return p.evaluate(async () => {
+    const g = document.querySelector('.cc-pic.is-on .cc-pic-lamps'), v = [];
+    for (let i = 0; i < 27; i++) { v.push(+getComputedStyle(g).opacity); await new Promise(r => setTimeout(r, 100)); }
+    const b = window.__coastclear.breath();
+    return { ...b, min: Math.min(...v), max: Math.max(...v) };
+  });
+}
 for (const name of ONLY) for (const look of LOOKS) await run(name, look);
 await b.close();
 console.log(`\n${checks - fails} / ${checks} checks passed`);

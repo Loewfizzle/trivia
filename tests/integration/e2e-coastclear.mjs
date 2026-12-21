@@ -262,7 +262,7 @@ await H.run(async () => {
     sign: getComputedStyle(document.querySelector('.cc-sign')).opacity, lh: document.querySelector('.cc-screen').classList.contains('is-wash') && !!document.querySelector('.cc-wash-t'),
     inFace: (() => { const t = document.querySelector('.cc-end-t').getBoundingClientRect(), f = document.querySelector('.cc-end-face').getBoundingClientRect(); return t.top >= f.top - 1 && t.bottom <= f.bottom + 1; })(),
     map: [...document.querySelectorAll('.cc-mc')].map(c => c.className.replace('cc-mc ', '')),
-    share: !!document.querySelector('.btn.cc-share.btn-ghost') && !!document.querySelector('.btn.dy-endback.btn-primary'), next: document.querySelector('.cc-end-next').textContent,
+    share: !!document.querySelector('.btn.cc-share.btn-ghost') && !!document.querySelector('.btn.dy-endback.btn-primary'), next: document.querySelector('.cc-end-next').getAttribute('aria-label') || '',
     still: document.querySelector('.cc-end').classList.contains('is-still'),
     pill: [...document.querySelectorAll('.cc-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100 && e.getBoundingClientRect().width > e.getBoundingClientRect().height * 1.6),
     top: document.querySelector('.cc-end-t').getBoundingClientRect().top, foot: innerHeight - document.querySelector('.cc-end-actions').getBoundingClientRect().bottom,

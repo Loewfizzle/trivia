@@ -952,6 +952,7 @@ is up — louder in the hover, panned with it. Felt more than heard (the slot 0.
 
 ## THE PASSWORD's SOUNDS (PW2, Nov 7 2026) — `js/games/password/sfx.js`, `audio/sfx/password/`, `scripts/build-pw-sfx.py`
 **REPLACED (LOOK PASS 2, Dec 19 2026 — docs/password.md "THE MOMENTS + THE SOUNDS"):** the owner's ElevenLabs picks, 20 takes trimmed + levelled into ONE mix by `scripts/build-pw-sounds.py` (`sfx-set.js`); THE DAILIES' engine now plays a sound's TAKES in turn (`js/daily/sfx.js#takeOf`). The PW2 set below is history.
+**A SYNTH ENTRY (COAST CLEAR — RADAR POLISH, Dec 21 2026 — docs/coastclear.md "RADAR POLISH"):** THE DAILIES' engine also plays a sound BUILT IN CODE — a table entry `[{ synth(ctx, out, { gain, rate }) }, gain, gap]` (no file, nothing fetched or decoded; the same isUnlocked() gate, gap, first-tap catch + log — the log's `file` null, its `rate` kept). COAST CLEAR's dig = THE GLASS TICK (`coastclear/sfx.js#glassTick`).
 The dailies chat's Grok set (Downloads\grok\dailies-sfx, files 01–11; its review's picks are final — the owner): key tap · delete · submit · tile hit /
 near / miss (one per flipping tile, as its mark lands) · not-a-word (the shake) · door unlock + door open (THE DOOR REVEAL) · win sting (WELCOME IN) ·
 fail (a held door). The MAIN file for each but 08 door-unlock = the -b (its clunk keeps its level on a phone speaker); 06 tile-miss trimmed −2 dB at

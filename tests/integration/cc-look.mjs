@@ -6,6 +6,11 @@
 //           plate's glass on screen, the board inside the face, the glass in the wells, nothing past the sides, every file 200, no page error
 //   PERF    60 fps on a mid-range phone: 390 × 844 @3x, the CPU slowed 4 ×, a Chrome trace over A WHOLE GAME (digs, floods, beacons placed +
 //           taken back, a chord, a spot — the drone's spotlight —, the last dig) up to the end screen's start: p95, NO LAYOUT, NO IMAGE DECODE
+//           + (RADAR POLISH) two steady windows: mid-game with TWO lamps breathing, the CAUGHT end screen with all three breathing
+//   ENDS    (RADAR POLISH) THE END STACK at every size the owner named, caught + clear, both looks (PNGs in <dir>/ends): the title, the line, the
+//           harbor, NEXT HARBOR IN stacked on the face above the buttons — nothing overlapping, nothing scrolling, square cells; the harbor's
+//           square TODAY (the old CSS clamp, computed from the same fit) → NOW, ≥ 1.5 × at 390 × 844; the preview's DAY / NIGHT tag never on a
+//           button or text
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
@@ -28,7 +33,7 @@ async function open(w, h, query = '', { dpr = 2 } = {}) {
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   p.on('response', r => { if (r.status() >= 400 && !/favicon\.ico$/.test(r.url())) bad.push(`${r.status()} ${r.url()}`); });
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: w < 700, hasTouch: w < 700 });
-  await p.goto(guardUrl(`${BASE}/tests/integration/coastclear-preview.html?toggle=0${query}`, 'cc-look'), { waitUntil: 'load' });
+  await p.goto(guardUrl(`${BASE}/tests/integration/coastclear-preview.html?${/toggle=1/.test(query) ? '' : 'toggle=0'}${query}`, 'cc-look'), { waitUntil: 'load' });
   await p.waitForFunction('window.__coastclear && window.__coastclear.ready() && !document.querySelector(".cc-screen.cc-bare") && !!document.querySelector(".cc-pic.is-on")', { timeout: 30000 });
   await p.waitForFunction('!!getComputedStyle(document.querySelector(".cc-screen")).getPropertyValue("--cc-dg")', { timeout: 10000 }).catch(() => {});
   const cdp = await p.createCDPSession();
@@ -94,6 +99,58 @@ if (!ONLY || ONLY === 'sizes') {
   }
 }
 
+// ============================================================================================================== ENDS
+if ((!ONLY || ONLY === 'ends')) {
+  const dir = OUT && join(OUT, 'ends'); if (dir) mkdirSync(dir, { recursive: true });
+  const { fitOf } = await import('../../js/games/coastclear/fit.js');
+  const { wellOf, LOOKS: LK } = await import('../../js/games/coastclear/fit.js');
+  // TODAY (the code before RADAR POLISH): css/coastclear.css's clamp — clamp(10, min((face h − end pb − 232) / 12, (face w − 64) / 9), 26)
+  const todayOf = (W, H) => {
+    const fit = fitOf({ W, H }), f = fit.face, s = fit.s;
+    const wellsFoot = Math.max(...LK.flatMap(k => ['left', 'right'].map(sd => { const q = wellOf(fit, k, sd); return q.y + q.h; }))) + 4 * s;
+    const footTop = Math.min(f.y + f.h + 8 * s, Math.min(fit.H - fit.mB, wellsFoot) - 122);
+    return Math.max(10, Math.min(26, (f.h - Math.max(0, f.y + f.h - footTop + 6) - 232) / 12, (f.w - 64) / 9));
+  };
+  const rows = [];
+  const SIZES = [[375, 548], [375, 667], [390, 664], [390, 844], [430, 746], [430, 932], [1440, 900]];
+  for (const [w, h] of SIZES) for (const out of ['caught', 'clear']) for (const look of ['night', 'day']) {
+    const t = await open(w, h, `&end=${out}&still=1&look=${look}&toggle=1`);
+    await t.p.waitForFunction('!!document.querySelector(".cc-end.is-in .cc-end-map")', { timeout: 10000 }).catch(() => {});
+    await sleep(400);
+    const e = await t.p.evaluate(async (look) => {
+      const R = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+      const q = s => document.querySelector(s), face = q('.cc-end-face');
+      const rec = q('.cc-end-rec'), recOn = rec && rec.textContent.trim();
+      const stack = [['head', q('.cc-end-head')], ['line', q('.cc-end-line')], ['map', q('.cc-end-map')], ['next', q('.cc-end-next')], ...(recOn ? [['rec', rec]] : [])].map(([k, el]) => ({ k, ...R(el) }));
+      const mc = R(q('.cc-mc'));
+      const { topRect } = await import('/js/games/coastclear/fit.js'), { PICS } = await import('/js/games/coastclear/art.js');
+      const fit = window.__coastclear.fitAll(), root = R(q('.cc-screen'));
+      const box = b => { const r = topRect(fit, b); return { l: root.l + r.x, t: root.t + r.y, r: root.l + r.x + r.w, b: root.t + r.y + r.h }; };
+      const pad = (r, d) => r && { l: r.l - d, t: r.t - d, r: r.r + d, b: r.b + d };
+      const keep = [['the name plate', box(PICS[look].name)], ['the LED', box(PICS[look].led)], ['the counter', box(PICS[look].ctr)], ['☰', pad(R(q('#pv-menu')), 4)], ['♫', pad(R(q('#pv-music')), 4)],
+        ...[...document.querySelectorAll('.cc-end-foot .btn')].map((b, i) => [`button ${i + 1}`, R(b)]), ...stack.map(x => [x.k, x])];
+      return { face: R(face), faceScroll: face.scrollHeight - face.clientHeight, docScroll: document.documentElement.scrollHeight - innerHeight, stack, mc,
+        foot: R(q('.cc-end-foot')), btns: [...document.querySelectorAll('.cc-end-foot .btn')].map(R), tag: R(q('#pv-look')), keep, fit: window.__coastclear.endFit(), vw: innerWidth, vh: innerHeight };
+    }, look);
+    const over = (a, b) => a && b && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+    const st = e.stack, inOrder = st.every((x, i) => !i || x.t >= st[i - 1].b - 0.5);
+    const inFace = st.every(x => x.t >= e.face.t - 0.5 && x.b <= e.face.b + 0.5 && x.l >= e.face.l - 0.5 && x.r <= e.face.r + 0.5);
+    const aboveFoot = st[st.length - 1].b <= e.foot.t + 0.5 && st[st.length - 1].b <= Math.min(...e.btns.map(b => b.t)) - 0.5;
+    const square = e.mc && Math.abs(e.mc.w - e.mc.h) < 0.6;
+    const tagHits = e.keep.filter(([, r]) => over(e.tag, r)).map(([k]) => k);
+    const today = todayOf(w, h), cell = e.mc ? e.mc.w : 0;
+    ok(inOrder && inFace && aboveFoot && square && e.faceScroll <= 1 && e.docScroll <= 0 && e.btns.length === 2 && e.btns.every(b => b.h >= 44 && b.b <= e.vh + 0.5),
+      `${w} × ${h} ${out} ${look}: the stack in order on the face above the buttons, nothing overlapping or scrolling, square cells — ${cell.toFixed(2)} pt (today ${today.toFixed(2)}, ${(cell / today).toFixed(2)} ×)`);
+    ok(e.tag && !tagHits.length && e.tag.t >= 0 && e.tag.l >= 0 && e.tag.r <= e.vw, `${w} × ${h} ${out} ${look}: the DAY / NIGHT tag on nothing${tagHits.length ? ` — on ${tagHits.join(', ')}` : ''}`);
+    if (w === 390 && h === 844) ok(cell >= today * 1.5 - 0.01, `390 × 844 ${out} ${look}: the harbor's square ≥ 1.5 × today's (${cell.toFixed(2)} ≥ ${(today * 1.5).toFixed(2)})`);
+    rows.push({ size: `${w} × ${h}`, out, look, today, cell });
+    if (dir) await t.p.screenshot({ path: join(dir, `${out}-${look}-${w}x${h}.png`) });
+    await t.close();
+  }
+  console.log('\nTHE END BOARD — the harbor\'s square (pt), today → now');
+  for (const r of rows.filter(x => x.look === 'night')) console.log(`  ${r.size.padEnd(12)} ${r.out.padEnd(7)} ${r.today.toFixed(2).padStart(6)} → ${r.cell.toFixed(2).padStart(6)}  (${(r.cell / r.today).toFixed(2)} ×)`);
+}
+
 // ============================================================================================================== PERF
 if (!ONLY || ONLY === 'perf') {
   const t = await open(390, 844, '&state=opening&lat=60', { dpr: 3 });
@@ -154,6 +211,28 @@ if (!ONLY || ONLY === 'perf') {
   ok(decodes === 0, `NO IMAGE DECODE through the game (${decodes})`);
   await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await t.close();
+  // RADAR POLISH — THE LAMPS BREATHE, measured: two steady windows (6 s each — 2.4 breaths; the LED ticking, the sweep turning) at 390 × 844
+  // @3x, the CPU slowed 4 ×: mid-game with TWO lamps breathing · the CAUGHT end screen with all THREE breathing (+ its countdown ticking)
+  for (const [label, q, lit, look] of [['mid-game, 2 lamps breathing', '&state=spotted2', 2, 'night'], ['the CAUGHT end screen, 3 lamps breathing', '&end=caught&still=1', 3, 'night'], ['the CAUGHT end screen by day, 3 lamps breathing', '&end=caught&still=1&look=day', 3, 'day']]) {
+    const w = await open(390, 844, q, { dpr: 3 });
+    await sleep(2500);
+    await w.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await w.p.evaluate(() => { window.__ft = []; window.__fend = false; let l = 0; (function f(ts) { if (window.__fend) return; if (l) window.__ft.push(ts - l); l = ts; requestAnimationFrame(f); })(); });
+    await sleep(500);
+    await w.p.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline'] });
+    await w.p.evaluate(() => { window.__ft = []; });
+    await sleep(6000);
+    const tr = JSON.parse(new TextDecoder().decode(await w.p.tracing.stop()));
+    const ft2 = await w.p.evaluate(() => { window.__fend = true; return window.__ft; }), br = await w.p.evaluate(() => window.__coastclear.breath());
+    const ev2 = tr.traceEvents || tr, lay2 = ev2.filter(e => e.name === 'Layout').length, dec2 = ev2.filter(e => /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name)).length;
+    const so = ft2.slice().sort((x, y) => x - y), q95 = so[Math.floor(so.length * 0.95)] || 0, sl = ft2.filter(v => v > 25).length;
+    console.log(`     perf ${label}: ${ft2.length} frames · median ${(so[Math.floor(so.length / 2)] || 0).toFixed(1)} ms · p95 ${q95.toFixed(1)} ms · over 25 ms: ${sl} · Layout ${lay2} · image decodes ${dec2}`);
+    ok(br && br.on && br.lit === lit, `${label}: ${lit} lamps lit + breathing (${JSON.stringify(br)})`);
+    ok(q95 <= 20 && sl <= Math.max(2, ft2.length * 0.01) && ft2.length >= 300, `${label}: 60 fps at 390 × 844 @3x, CPU slowed 4 × (p95 ${q95.toFixed(1)} ms; ${sl} of ${ft2.length} frames over 25 ms)`);
+    ok(lay2 === 0 && dec2 === 0, `${label}: NO LAYOUT + NO IMAGE DECODE (${lay2} / ${dec2})`);
+    await w.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await w.close();
+  }
 }
 
 await b.close();

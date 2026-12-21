@@ -18,7 +18,9 @@
        &still-state=1         THE RADAR — the approved stills' board exactly (Grok's drawn cells, five beacons, 1:35 stopped) — the side-by-side
        &frame=390x664         a SAFARI-HEIGHT CHECK on any phone: the screen drawn at that size (top-anchored, centred across)
      CC2:
-       &look=day|night        the start look + a tiny DAY / NIGHT toggle at the foot (the preview's own — the console sets body[data-look]; &toggle=0 hides it)
+       &look=day|night        the start look + a tiny DAY / NIGHT toggle (the preview's own — the console sets body[data-look]; &toggle=0 hides it) —
+                              RADAR POLISH: beside ☰, between it + the name plate (the one place that is never a button or text at any size: at the
+                              foot it sat on BACK TO THE DAILIES at a Safari height, and on the wells' tap areas in play)
        &end=clear|caught      played to ONE move before the end, then that move is made once ready → the REAL end (the lighthouse sweep / the
                               three beams converging) · + &still=1 = the end already reached (a resume: lands on the end screen, no motion)
        &sweep=1               mid-run, once ready a light is dug → THE SWEEP (the beam lands, the gold burst, "+30 s") · &sweep=3 = the CAUGHT converge
@@ -55,12 +57,12 @@ const q = new URLSearchParams(location.search);
 installAudio();   // (CC2 — the first tap unlocks the audio, exactly as the console does: the sounds play in the preview too)
 document.body.dataset.look = q.get('look') === 'day' ? 'day' : 'night';
 // CC2 — THE LIVE TOGGLE (the preview's own, never the game's: the console sets body[data-look]); &look=day|night = the start
-{ const b = document.createElement('button'); b.id = 'pv-look'; b.type = 'button'; b.textContent = document.body.dataset.look.toUpperCase(); b.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;font:700 10px/1 monospace;letter-spacing:.14em;padding:5px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);color:#fff;opacity:.55';
+{ const b = document.createElement('button'); b.id = 'pv-look'; b.type = 'button'; b.textContent = document.body.dataset.look.toUpperCase(); b.style.cssText = 'position:fixed;left:54px;top:19px;z-index:99;font:700 8px/1 monospace;letter-spacing:.08em;padding:4px 5px;border-radius:5px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.55);color:#fff;opacity:.6';
   b.onclick = () => { document.body.dataset.look = document.body.dataset.look === 'day' ? 'night' : 'day'; b.textContent = document.body.dataset.look.toUpperCase(); };
   if (q.get('toggle') !== '0') document.body.append(b); }
 if (q.get('corner') === '0') for (const id of ['pv-menu', 'pv-music']) document.getElementById(id).remove();
 // (THE RADAR — &frame=WxH: the stage at that size, top-anchored — the corners follow it; THE PASSWORD's preview's own)
-{ const m = /^(\d{3,4})x(\d{3,4})$/.exec(q.get('frame') || ''); if (m) { const [w, hh] = [+m[1], +m[2]], st = document.getElementById('stage'); Object.assign(st.style, { inset: 'auto', left: `calc(50% - ${w / 2}px)`, top: '0px', width: `${w}px`, height: `${hh}px`, overflow: 'hidden', boxShadow: '0 1px 0 #ff4fd8' }); st.append(document.getElementById('pv-menu') || '', document.getElementById('pv-music') || ''); for (const id of ['pv-menu', 'pv-music']) { const e = document.getElementById(id); if (e) e.style.position = 'absolute'; } } }
+{ const m = /^(\d{3,4})x(\d{3,4})$/.exec(q.get('frame') || ''); if (m) { const [w, hh] = [+m[1], +m[2]], st = document.getElementById('stage'); Object.assign(st.style, { inset: 'auto', left: `calc(50% - ${w / 2}px)`, top: '0px', width: `${w}px`, height: `${hh}px`, overflow: 'hidden', boxShadow: '0 1px 0 #ff4fd8' }); st.append(document.getElementById('pv-menu') || '', document.getElementById('pv-music') || '', document.getElementById('pv-look') || ''); for (const id of ['pv-menu', 'pv-music', 'pv-look']) { const e = document.getElementById(id); if (e) e.style.position = 'absolute'; } } }
 const DAY = '2026-11-07', UID = 'me';
 
 // THE TEST BOARD: the real maker on a fixed seed (no-guess, proven by the solver) — the first seed whose biggest calm area outside the opening is a

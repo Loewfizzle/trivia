@@ -6,10 +6,15 @@
 //     lower half → the wells' seam) · BOT (the wells' lower half → the foot; narrowed by the night panel's lean) — at the still's own shape the
 //     three are the same pixels (MID + BOT hidden); on a shorter screen they meet in seams the board + the glass cover · the LIT LAMPS — the -lit
 //     painting's three domes (one sprite), each faded in on opacity as a spot lands (`lit(n)`).
+// THE LAMPS BREATHE (RADAR POLISH — the owner, Dec 20 late: "a little built-in distraction — you deserve it if you get caught once"): while a
+//   lamp is lit, its look's lamp GROUP breathes — opacity 100 % → 25 % → 100 %, a sine, 2.5 s a cycle, forever (the lit domes + their glow on
+//   the metal; the unlit ones sit at 0.4 % so only the lit show it). ONE CLOCK: every look's breath is a Web Animation pinned to the SAME start
+//   time (the first lamp's lighting — it starts bright), so a lamp that lights later joins the others' phase and a look switch never jumps.
+//   Opacity only, on the compositor; through the end screen (CAUGHT: all three); reduced motion = steady lit.
 // NEVER REVEAL UNBAKED: a look's layer turns on only once its pictures have DECODED (the screen's base shows until then); the layer on stays on
 // until its successor is ready. THE QUALITY STEP: the full 3x picture (`src`) where the composition needs it (430·s·dpr > 900 device px) on a
 // phone that isn't weak; else the 2x one (`src2`).
-//   createScene({ onShown }) → { el, set(look), layout(fit), lit(n, { instant }), preload(look), name(), ready(), destroy() }
+//   createScene({ onShown }) → { el, set(look), layout(fit), lit(n, { instant }), preload(look), name(), ready(), breath(), destroy() }
 import { h } from '../../ui/dom.js';
 import { PICS, PX_PT } from './art.js';
 import { COMP_W, COMP_H } from './fit.js';
@@ -21,11 +26,14 @@ export function tierOf(fit, nav = globalThis.navigator || {}, dpr = globalThis.d
   return COMP_W * (fit ? fit.s : 1) * dpr > 900 ? 'src' : 'src2';
 }
 const BLEND = 4;   // a seam's soft edge (px each side) — inside the face (under the board) or a well (under its glass)
+export const BREATH = Object.freeze({ ms: 2500, low: 0.25 });
+const SINE = 'cubic-bezier(0.37, 0, 0.63, 1)';   // (easeInOutSine: each half of the cycle a half sine)
+const stillMotion = () => { try { return !!(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; } };
 
 export function createScene({ onShown = null } = {}) {
   const el = h('div.cc-scene', { 'aria-hidden': 'true' });
   const layers = new Map();
-  let look = 'night', gone = false, fit = null, tier = null, shown = '', litN = 0;
+  let look = 'night', gone = false, fit = null, tier = null, shown = '', litN = 0, breathT0 = null;
   function layer(name) {
     if (layers.has(name)) return layers.get(name);
     const p = PICS[name], url = p[tier || 'src'];
@@ -48,6 +56,7 @@ export function createScene({ onShown = null } = {}) {
     const rec = { el: L, top, mid, bot, grp, lamps, name, ready: Promise.all([dec(img), dec(small), dec(lit)]).then(done) };
     layers.set(name, rec);
     if (fit) place(rec);
+    breathe();
     return rec;
   }
   /** a look's slices at the fit (static styles: set on a resize, never in play) */
@@ -103,6 +112,21 @@ export function createScene({ onShown = null } = {}) {
   }
   function paintLit(instant) {
     for (const rec of layers.values()) rec.lamps.forEach((l, i) => { l.classList.toggle('is-lit', i < litN); l.classList.toggle('is-instant', !!instant); });
+    breathe();
+  }
+  /** THE BREATH: on while a lamp is lit (every look's group, one start time), off (cancelled, the clock forgotten) when none is */
+  function breathe() {
+    const on = litN > 0 && !gone && !stillMotion();
+    if (on && breathT0 == null) { let ct = null; try { ct = document.timeline.currentTime; } catch { /* no timeline */ } breathT0 = ct == null ? 0 : ct; }
+    for (const rec of layers.values()) {
+      if (on && !rec.breath && rec.grp.animate) {
+        try {
+          rec.breath = rec.grp.animate([{ opacity: 1, easing: SINE }, { opacity: BREATH.low, easing: SINE }, { opacity: 1 }], { duration: BREATH.ms, iterations: Infinity });
+          rec.breath.startTime = breathT0;
+        } catch { rec.breath = null; }
+      } else if (!on && rec.breath) { try { rec.breath.cancel(); } catch { /* gone */ } rec.breath = null; }
+    }
+    if (!on) breathT0 = null;
   }
   return {
     el,
@@ -128,6 +152,8 @@ export function createScene({ onShown = null } = {}) {
     name: () => shown || look,
     tier: () => tier,
     ready: () => Promise.all([...layers.values()].filter(x => x.el.classList.contains('is-on')).map(x => x.ready)),
-    destroy() { gone = true; el.remove(); layers.clear(); },
+    /** the test hook: is the breath on, its start, each look's animation's start (one clock) + the lit count */
+    breath: () => ({ on: breathT0 != null, t0: breathT0, starts: [...layers.values()].map(x => (x.breath ? x.breath.startTime : null)), lit: litN }),
+    destroy() { gone = true; for (const rec of layers.values()) if (rec.breath) { try { rec.breath.cancel(); } catch { /* gone */ } } el.remove(); layers.clear(); },
   };
 }

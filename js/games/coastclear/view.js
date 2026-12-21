@@ -23,9 +23,9 @@ import { ccSfx, ccSfxBytes } from './sfx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 import { ccEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's result — ONE builder, shared with TAP A TICKET's sheet)
 import { createScene } from './scene.js';      // (THE RADAR — the painted console)
-import { fitOf, wellOf, topRect, LOOKS } from './fit.js';
+import { fitOf, wellOf, topRect, endFitOf, LOOKS } from './fit.js';
 import { PICS } from './art.js';
-import { sheet, segSheet, drawSeg, ledTime, ledCount, LED_INK, LED_GHOST, LED_DH } from './glyphs.js';
+import { sheet, drawRow, segSheet, drawSeg, ledTime, ledCount, LED_INK, LED_GHOST, LED_DH } from './glyphs.js';
 import { createBoardCanvas } from './board.js';   // (THE RADAR — the squares DRAWN on one canvas: zero layout, zero decode, few layers)   // (ZERO LAYOUT + ZERO DECODE IN PLAY: the digits + the LED glyphs drawn once, copied canvas → canvas)
 
 export const LONG_MS = 380;           // a long-press = a buoy (in DIG mode — CC_DIG_ON 'up' only)
@@ -207,10 +207,11 @@ export function createView() {
     }
     // the end screen's two places: the result on the face; SHARE then BACK TO THE DAILIES (THIS WEEK's foot — stacked, one width) over the
     // button panel down to the wells' foot — on a short screen the foot rises over the face's own foot (the result then centres above it)
-    const wellsFoot = Math.max(...LOOKS.flatMap(k => ['left', 'right'].map(sd => { const q = wellOf(fit, k, sd); return q.y + q.h; }))) + 4 * s;
-    const footBot = Math.min(fit.H - fit.mB, wellsFoot), FOOT_H = 2 * 48 + 10 + 16;
-    const footTop = Math.min(f.y + f.h + 8 * s, footBot - FOOT_H);
-    for (const [k, v] of [['--cc-face-x', f.x], ['--cc-face-y', f.y], ['--cc-face-w', f.w], ['--cc-face-h', f.h], ['--cc-foot-y', footTop], ['--cc-foot-h', footBot - footTop], ['--cc-end-pb', Math.max(0, f.y + f.h - footTop + 6)]]) root.style.setProperty(k, px(v));
+    // (RADAR POLISH — THE END STACK, fit.js#endFitOf: the stack centred on the face above the buttons, the harbor's squares as big as it gives)
+    const ef = endFitOf(fit), efr = endFitOf(fit, { rec: true }), { footTop, footBot } = ef;
+    for (const [k, v] of [['--cc-face-x', f.x], ['--cc-face-y', f.y], ['--cc-face-w', f.w], ['--cc-face-h', f.h], ['--cc-foot-y', footTop], ['--cc-foot-h', footBot - footTop],
+      ['--cc-end-pt', ef.top - f.y], ['--cc-end-pb', f.y + f.h - ef.bot], ['--cc-end-cell', ef.cell], ['--cc-end-cell-rec', efr.cell], ['--cc-end-gap', ef.gap]]) root.style.setProperty(k, px(v));
+    endFit = { cell: ef.cell, cellRec: efr.cell, stack: ef.h, room: ef.bot - ef.top };
     fitted = { cell: b.c, gap: b.g, s, give: fit.give, board: { x: b.x, y: b.y, w: b.w, h: b.h } };
     // THE SPOTLIGHT rigs (one size: the screen's diagonal long, three squares wide), the pool (two and a half squares)
     const BW = Math.hypot(fit.W, fit.H) * 1.5, BH = b.c * 3.2, PS = b.c * 2.6;
@@ -239,8 +240,9 @@ export function createView() {
       }
     }
     clockText = ''; leftText = ''; paintAll();
+    nextSheet();
   }
-  let fitted = null;
+  let fitted = null, endFit = null;
   const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
 
   // ---- painting ----------------------------------------------------------------------------------------------------------------------
@@ -695,11 +697,29 @@ export function createView() {
     sharer().warm();   // (PFIX-3 — S11: the card is built NOW, as the end screen shows — the tap only sends it)
     const next = acts.next;
     els.rec = acts.rec;
+    // RADAR POLISH — THE COUNTDOWN DRAWN (Layout 0 on the end screen, the lamps breathing): its text never changes on screen — each second's
+    // "NEXT HARBOR IN 3:49:24" copied from a glyph strip onto its canvas (the LED's way); the words for a screen reader in its aria-label
+    nextCv = h('canvas.cc-end-nc', { 'aria-hidden': 'true' });
+    next.setAttribute('role', 'timer'); next.append(nextCv); nextText = '';
     // THE RADAR: the result + the countdown on the screen face (a phosphor read-out); SHARE + BACK TO THE DAILIES over the button panel
     els.end.append(h('div.cc-end-face', result, next, acts.rec), h('div.cc-end-foot', acts.el));
     fitEndLine(els.end.querySelector('.cc-end-line'));
-    tickClock(next);
+    nextSheet();
+    tickClock({ set textContent(t) { if (t === nextText) return; nextText = t; next.setAttribute('aria-label', t); drawNext(); } });
   }
+  const NEXT_CH = ' ABDEHINOPRSTXY’0123456789:';
+  let nextCv = null, nextS = null, nextText = '';
+  /** the countdown's strip + its canvas at THE FIT's size (the end's paint + a resize — never a tick) */
+  function nextSheet() {
+    if (!nextCv || !fit) return;
+    const dpr = Math.min(3, globalThis.devicePixelRatio || 1), fs = 11 * fit.s, adv = fs * 0.74;   // (the radar's mono at 11 × u, letter-spacing 0.14 em)
+    nextS = sheet({ chars: NEXT_CH, colors: '#79c99a', font: H => `700 ${H}px "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`, w: adv, h: fs, dpr });
+    const W2 = Math.round(adv * 26 * dpr), H2 = Math.round(fs * dpr);
+    if (nextCv.width !== W2 || nextCv.height !== H2) { nextCv.width = W2; nextCv.height = H2; }
+    Object.assign(nextCv.style, { width: px(W2 / dpr), height: px(H2 / dpr) });
+    drawNext();
+  }
+  const drawNext = () => { if (nextCv && nextS) drawRow(nextCv, nextS, nextText); };
   /** CITY A — item 32: the letter-spacing tightens a touch BEFORE the line wraps (0.2 → 0.16 → 0.12 em) — read once, as the end screen paints */
   function fitEndLine(el) {
     if (!el) return;
@@ -745,7 +765,7 @@ export function createView() {
         view: () => view, buoys: () => [...buoys], pending: () => [...pending], mode: () => mode, ready: () => ready, finished: () => finished, score: () => doneScore,
         setMode, tap, long: i => toggleBuoy(i), resync, share, rtts: () => rtts.slice(), offset: () => offset, inflight: () => inflight.size, beams: () => beams,
         queued: () => queue.length, calls: () => calls, taps: () => taps.slice(),   // (DFIX3 — the coalescing + the timing)
-        fit: () => fitted, fitAll: () => fit, pic: () => (scene ? scene.name() : ''), sceneReady: () => (scene ? scene.ready().then(() => true) : Promise.resolve(false)),
+        fit: () => fitted, fitAll: () => fit, endFit: () => endFit, breath: () => (scene ? scene.breath() : null), pic: () => (scene ? scene.name() : ''), sceneReady: () => (scene ? scene.ready().then(() => true) : Promise.resolve(false)),
         digOn: () => digOn(), downs: () => downs, guarded: () => touches, touched: () => touched,   // (DAILY A)
         pings: () => pings, diag: () => (els.diag && !els.diag.hidden ? els.diag.textContent : ''), owner: () => owner,   // (DFIX5)
         // (CITY A — item 32: the end line for a made-up result (spots / pauses), painted + fitted as the end screen does — the e2e's wrap check)
@@ -765,7 +785,7 @@ export function createView() {
       if (scene) { scene.destroy(); scene = null; }
       if (bc) { bc.destroy(); bc = null; } coreOf.clear();
       if (press) clearTimeout(press.t);
-      if (root) { clear(root); root.classList.remove('cc-screen', 'is-end', 'is-leaving', 'is-wash', 'cc-bare'); delete root.dataset.ready; delete root.dataset.mode; delete root.dataset.out; for (const v of ['--u', '--cc-cell', '--cc-gap', '--cc-face-x', '--cc-face-y', '--cc-face-w', '--cc-face-h', '--cc-foot-y', '--cc-foot-h', '--cc-end-pb']) root.style.removeProperty(v); }
+      if (root) { clear(root); root.classList.remove('cc-screen', 'is-end', 'is-leaving', 'is-wash', 'cc-bare'); delete root.dataset.ready; delete root.dataset.mode; delete root.dataset.out; for (const v of ['--u', '--cc-cell', '--cc-gap', '--cc-face-x', '--cc-face-y', '--cc-face-w', '--cc-face-h', '--cc-foot-y', '--cc-foot-h', '--cc-end-pt', '--cc-end-pb', '--cc-end-cell', '--cc-end-cell-rec', '--cc-end-gap']) root.style.removeProperty(v); }
       delete window.__coastclear;
       root = null; cells.length = 0; press = null; pending = new Set(); inflight = new Map(); landing.clear(); beams = 0; queue = []; flying = false; taps.length = 0;
       digMs.length = 0; owner = false; pings = 0; downs = 0; touches = 0; touched = 0;

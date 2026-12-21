@@ -20,6 +20,7 @@ export function ccEndResult(view, buoys = []) {
   const clean = view.out === 'clear';
   const title = h('h2.cc-end-t', headline(view));
   const stage = h('div.cc-end-stage', clean ? h('div.cc-lh', { 'aria-hidden': 'true' }, h('i.cc-lh-glow'), h('i.cc-lh-beam', h('i.cc-lh-core'))) : null, title);
-  const el = h('div.cc-end-result', stage, clean ? h('div.cc-end-n', fmtClock(finalMs(view))) : null, h('div.cc-end-line', endLineNb(view)), endHarbor(view, buoys));
+  // (RADAR POLISH: the headline + a clear's time in ONE head — the radar's end screen sets them on one row, the ticket's sheet stacks them as before)
+  const el = h('div.cc-end-result', h('div.cc-end-head', stage, clean ? h('div.cc-end-n', fmtClock(finalMs(view))) : null), h('div.cc-end-line', endLineNb(view)), endHarbor(view, buoys));
   return { el, title, clean };
 }

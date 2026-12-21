@@ -161,3 +161,41 @@ test('RADAR POLISH — THE GLASS TICK: the dig is synthesized (Ben\'s recipe), f
   const after = tickStep(st, t + 600);
   assert.equal(after.f, TICK.f[after.st.n], 'a pause (≥ 600 ms) resets the climb');
 });
+
+test('RADAR POLISH — THE END STACK: the harbor fills the face above the buttons — ≥ 1.5 × the old end board at 390 × 844, never past the in-game square, the stack inside its room at every size', async () => {
+  const { endFitOf, END, ROWS, COLS } = await import('../js/games/coastclear/fit.js');
+  // TODAY (the code before the pass): css/coastclear.css's clamp — clamp(10, min((face h − end pb − 232) / 12, (face w − 64) / 9), 26)
+  const todayOf = fit => { const f = fit.face, e = endFitOf(fit); return Math.max(10, Math.min(26, (f.h - Math.max(0, f.y + f.h - e.footTop + 6) - 232) / 12, (f.w - 64) / 9)); };
+  for (const [W, H] of [[375, 548], [375, 667], [390, 664], [390, 844], [393, 852], [402, 874], [430, 746], [430, 932], [1440, 900], [820, 1180]]) {
+    const fit = fitOf({ W, H });
+    for (const rec of [false, true]) {
+      const e = endFitOf(fit, { rec });
+      assert.ok(e.cell <= fit.board.c + 1e-9, `${W} × ${H}: never past the in-game square`);
+      assert.equal(e.gap, fit.board.g, 'the in-game gap');
+      assert.ok(e.h <= e.bot - e.top + 0.01, `${W} × ${H}${rec ? ' (not recorded)' : ''}: the stack ${e.h.toFixed(1)} fits its room ${(e.bot - e.top).toFixed(1)}`);
+      assert.ok(e.bot <= e.footTop, 'above the buttons');
+      assert.ok(e.w <= fit.face.w, 'inside the face');
+      if (!rec) assert.ok(e.cell >= todayOf(fit) * 1.3 - 0.01, `${W} × ${H}: bigger than today's (${e.cell} vs ${todayOf(fit).toFixed(2)})`);
+    }
+  }
+  const f390 = fitOf({ W: 390, H: 844 });
+  assert.ok(endFitOf(f390).cell >= todayOf(f390) * 1.5, `390 × 844: ≥ 1.5 × (${endFitOf(f390).cell} vs ${todayOf(f390).toFixed(2)})`);
+  assert.equal(ROWS * COLS, 108);
+  // the CSS reads the same numbers (× --u)
+  const css = read('css/coastclear.css');
+  assert.match(css, new RegExp(`\\.cc-screen \\.cc-end-t \\{ margin: 0; font: 900 calc\\(${END.title}px`));
+  assert.match(css, new RegExp(`\\.cc-screen \\.cc-end-head \\{[^}]*height: calc\\(${END.title * END.lh + END.slack}px`));
+  assert.match(css, new RegExp(`\\.cc-screen \\.cc-end-next \\{[^}]*margin: calc\\(${END.nextGap}px[^}]*height: calc\\(${END.next}px`));
+  assert.match(css, /\.screen\.cc-screen > \.cc-end \{[^}]*--cc-mini: var\(--cc-end-cell/);
+});
+
+test('RADAR POLISH — THE LAMPS BREATHE: the lit lamps\' group breathes 100 % → 25 % → 100 % (a sine, 2.5 s) on ONE clock, opacity only; reduced motion = steady', async () => {
+  const scene = read('js/games/coastclear/scene.js');
+  assert.match(scene, /export const BREATH = Object\.freeze\(\{ ms: 2500, low: 0\.25 \}\)/);
+  assert.match(scene, /rec\.grp\.animate\(\[\{ opacity: 1, easing: SINE \}, \{ opacity: BREATH\.low, easing: SINE \}, \{ opacity: 1 \}\]/, 'opacity only, a sine each half');
+  assert.match(scene, /rec\.breath\.startTime = breathT0/, 'ONE clock: every look\'s breath pinned to the same start');
+  assert.match(scene, /prefers-reduced-motion: reduce/, 'reduced motion = steady lit');
+  // the countdown under the breathing lamps is DRAWN (no text change on screen — Layout 0)
+  const view = read('js/games/coastclear/view.js');
+  assert.match(view, /tickClock\(\{ set textContent\(t\)/);
+});
