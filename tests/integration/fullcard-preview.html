@@ -27,7 +27,7 @@ registerLabText(LAB_TEXT); registerLabChanges(LAB_CHANGES);
 import { fullCardEl, mountFull } from '/js/vault/full.js';
 import { stripEl, fxOpts, LOOKS, vaultSheet } from '/js/vault/strip.js';
 import { gildedCard } from '/js/progress/card.js';
-import { createSurface, setFxReduced, fxRunOf, fxCover } from '/js/fx/renderer.js';
+import { createSurface, setFxReduced, setFxTier, fxRunOf, fxCover, fxClock } from '/js/fx/renderer.js';
 window.__fxRunOf = fxRunOf; window.__fxCover = fxCover;   // (THE NO-RED PASS: strip-match.mjs shoots at a fixed effect time, held)
 import { FX } from '/js/fx/index.js';
 import { installEmblems } from '/js/ui/emblems.js';
@@ -38,12 +38,14 @@ if (q.get('still') === '1') setFxReduced(true);
 const app = document.getElementById('app');
 const cards = q.get('strips') && !q.get('cards') ? [] : (q.get('cards') || 'card-founder,card-dev-switchboard,card-emerald').split(',').filter(Boolean);
 const who = { name: q.get('name') || 'AMBER', lv: Number(q.get('lv') || 12), avatar: 'hex', color: 'yellow', at: Date.UTC(2026, 10, 3), no: q.get('no') || '0012', fd: q.get('fd') === '1', glow: q.get('glow') || null, shape: q.get('emb') || null, tube: q.get('tube') || null, pr: q.get('pr') === '1' };   // (CITY E: &emb=emb-horseshoe — the plate + the strip wear that emblem; THE LEGENDS PASS: &tube=tube-smoke — a tube style on both)
-const surface = createSurface(app, { label: 'preview' });
+const surface = createSurface(app, { label: 'preview' }), slots = [];
+// (SIDEWAYS — THE CARDS MOVE: card-loop.mjs draws every card at an exact effect time — window.__at(s) — the page's frames held, the tier pinned)
+window.__at = s => { for (const sl of slots) if (sl) sl.opts.phase = s - fxClock(); surface.redraw(); }; window.__tier = setFxTier;
 for (const id of cards) {
   app.append(h('div.lbl', id));
   const el = fullCardEl({ card: id, who: { ...who, ...(id.startsWith('card-dev-') ? { name: 'BEN', lv: 41, no: '0001', avatar: 'star', color: 'cyan' } : {}) }, spotted: Date.UTC(2026, 10, 3, 3, 14) });
-  app.append(el); mountFull(surface, el, id, { seed: 3 });
-  if (q.get('strip') === '1') { const s = stripEl({ card: id, name: who.name, lv: who.lv, no: who.no, emblem: who.shape || undefined, avatar: who.shape || who.tube ? 'hex' : undefined, color: who.shape || who.tube ? 'yellow' : undefined, tube: who.tube || undefined, glow: who.glow || undefined }); app.append(s); const look = LOOKS[id]; if (look && look.fx && FX[look.fx]) surface.add(s, FX[look.fx], fxOpts(id, { seed: 1, calm: 1, radius: 12 })); }
+  app.append(el); slots.push(mountFull(surface, el, id, { seed: 3 }));
+  if (q.get('strip') === '1') { const s = stripEl({ card: id, name: who.name, lv: who.lv, no: who.no, emblem: who.shape || undefined, avatar: who.shape || who.tube ? 'hex' : undefined, color: who.shape || who.tube ? 'yellow' : undefined, tube: who.tube || undefined, glow: who.glow || undefined }); app.append(s); const look = LOOKS[id]; if (look && look.fx && FX[look.fx]) slots.push(surface.add(s, FX[look.fx], fxOpts(id, { seed: 1, calm: 1, radius: 12 }))); }
 }
 // (CITY C group 3 — THE STRIP MATCH: ?strips=all|id,id → each slim strip TWICE — its material alone (#m-<id>, no effect) + live (#l-<id>);
 //  tests/integration/strip-match.mjs compares the two)

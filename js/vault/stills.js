@@ -38,6 +38,7 @@ export const STILLS = Object.freeze({
   //  frame (a list used to show the bare picture, then the layer popping in). Left out: the sheens + the scan (their motion starts with nothing lit)
   'card-heartbreaker': 'wf', 'card-velvet': 'wf', 'card-gold': 'wf', 'card-flame30': 'wf', 'card-marble': 'wf', 'card-confetti': 'wf', 'card-circuit': 'wf', 'card-sapphire': 'wf',
   'card-redline': 'wf', 'card-photofinish': 'wf', 'card-sonicboom': 'wf', 'card-closeencounter': 'wf', 'card-rightofway': 'wf',
+  'card-goldrush': 'wf', 'card-shakedown': 'wf', 'card-endofline': 'wf',   // (SIDEWAYS — THE CARDS MOVE, Dec 21)
   'card-gift-playerone': 'wf', 'card-gift-halloffame': 'wf', 'card-gift-enforcer': 'wf', 'card-gift-linebacker': 'wf', 'card-gift-underlights': 'wf', 'card-gift-sunsetstrip': 'wf',
   'card-gift-goldenboot': 'wf', 'card-gift-youngbuck': 'wf', 'card-gift-icecold': 'wf', 'card-gift-anarchist': 'wf', 'card-gift-buzzed': 'wf', 'card-gift-dispatcher': 'wf',
   'card-gift-outoforder': 'wf', 'card-gift-notguilty': 'wf', 'card-gift-wastelander': 'wf', 'card-gift-survivor': 'wf', 'card-gift-zadomovinu': 'wf', 'card-gift-starimost': 'wf', 'card-gift-paidpooper': 'wf', 'card-gift-zark': 'wf',
@@ -53,7 +54,7 @@ const W_STEPS = Object.freeze([280, 290, 298, 310, 320, 330, 343, 350, 358, 370,
 const W_FEW = Object.freeze([290, 310, 330, 343, 358, 370, 384, 398, 420]);
 const FEW = Object.freeze(['card-century', 'card-prism', 'card-redline', 'card-dev-switchboard', 'card-frostbite', 'card-garden', 'card-gold', 'card-gift-wastelander', 'card-gift-youngbuck', 'card-neoncamo', 'card-noquarter', 'card-reaper',
   // (THE TWO GIFTS PASS: the cards that left `l` — the phones' widths + their neighbours only)
-  'card-gift-goldenhour', 'card-photofinish', 'card-sonicboom', 'card-closeencounter', 'card-rightofway', 'card-gift-playerone', 'card-gift-halloffame', 'card-gift-enforcer', 'card-gift-linebacker', 'card-gift-underlights', 'card-gift-sunsetstrip', 'card-gift-goldenboot', 'card-gift-icecold', 'card-gift-anarchist', 'card-gift-dispatcher', 'card-gift-outoforder', 'card-gift-notguilty', 'card-gift-survivor', 'card-gift-zadomovinu', 'card-gift-starimost', 'card-gift-paidpooper', 'card-gift-clevergirl', 'card-gift-missingtime', 'card-gift-cheese',
+  'card-gift-goldenhour', 'card-photofinish', 'card-sonicboom', 'card-closeencounter', 'card-rightofway', 'card-goldrush', 'card-shakedown', 'card-endofline', 'card-gift-playerone', 'card-gift-halloffame', 'card-gift-enforcer', 'card-gift-linebacker', 'card-gift-underlights', 'card-gift-sunsetstrip', 'card-gift-goldenboot', 'card-gift-icecold', 'card-gift-anarchist', 'card-gift-dispatcher', 'card-gift-outoforder', 'card-gift-notguilty', 'card-gift-survivor', 'card-gift-zadomovinu', 'card-gift-starimost', 'card-gift-paidpooper', 'card-gift-clevergirl', 'card-gift-missingtime', 'card-gift-cheese',
   'card-aurora', 'card-neonglass', 'card-smoke', 'card-heartbreaker', 'card-velvet', 'card-marble', 'card-confetti', 'card-sapphire', 'card-legend']);
 /** THE TWO GIFTS PASS — the NARROW logical widths a strip needs at another height (the end board's ~240-pt strips 46 → 72 pt tall = a logical width
  *  of ~210 → 330 — a still is picked by the strip's ASPECT: renderer.js draws every strip as its 64-pt layout, scaled) */

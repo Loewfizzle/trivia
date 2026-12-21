@@ -18,7 +18,7 @@ import { sidewaysSolo, sidewaysMatch, serverRow, withFeats } from '../api/_lib/s
 import { extractMatch, dailyRun, SW_BOARD } from '../js/core/match-report.js';
 import { matchStep, dailyRunStep } from '../js/core/progress.js';
 // (api/report.js is never imported here: it reaches api/_lib/fb.js — THE UNIT JOB INSTALLS NOTHING; its two facts are read off its source)
-import { SW_SPECS, SW_AW, SW_AH } from '../js/fx/sw-specs.js';
+import { SW_SPECS, SW_AW, SW_AH, SW_LIGHTS, END_LOOP, WAVE, REACH, ROAD_STEP, ringTime, ringAt, roadAt, endAt, BRAKES, brakeAt, tailAt, SHAKE_LOOP, copAt, fireAt, GOLD_LOOP, BURST, flashAt } from '../js/fx/sw-specs.js';
 import { cardLines, SW_CARDS } from '../js/games/sideways/endscreen.js';
 import { withShow } from '../api/_lib/catalog.js';   // (the server-only catalog registers the names, the rewards + the achievements)
 import { ACH, GAME_ACHIEVEMENTS } from '../js/core/achievements.js';
@@ -178,7 +178,7 @@ test('THE ART: three WebPs, 1280 × 720, small; the crops in ONE place (sw-specs
     const fade = S.fade ? `linear-gradient(270deg, ${S.ground} 0%, ${S.ground} ${S.fade[0]}%, transparent ${S.fade[1]}%), ` : '';
     assert.ok(css.includes(`.vl-s-sw-${k} .vl-mat { background: ${fade}${S.ground} ${u} ${S.strip[0]}% ${S.strip[1]}% / ${Math.round(S.strip[2] * 100)}% auto no-repeat; }`), `${id}: the strip's CSS crop = the spec's`);
     assert.ok(css.includes(`.vl-fcm-sw-${k} .vl-mat`) && css.includes(`${S.ground} ${u} ${S.full[0]}% ${S.full[1]}% / ${Math.round(S.full[2] * 100)}% auto no-repeat; }`), `${id}: the full card's`);
-    assert.ok(strip.includes(`'${id}': { mat: 'sw-${k}' },`), `${id}: its material`);
+    assert.ok(strip.includes(`'${id}': { mat: 'sw-${k}', fx: '`), `${id}: its material`);
     const b = HERO[id][0], cx = b[0] + b[2] / 2;
     assert.ok(cx >= 0.75 && cx <= 0.85, `${id}: its car ${cx.toFixed(3)} across the strip (THE SLIM-CARD LONG-NAME STANDARD)`);
     assert.ok(!overlaps(b, GEM_BOX) && b[1] >= 0 && b[1] + b[3] <= 1.001, `${id}: the car whole + clear of the tier gem (${b.map(x => x.toFixed(3))})`);
@@ -194,6 +194,104 @@ test('THE ART: three WebPs, 1280 × 720, small; the crops in ONE place (sw-specs
   // the vault reads the hero boxes (the slim strip + the full card) from the specs
   for (const f of ['js/vault/hero.js', 'js/vault/layout.js']) assert.match(read(f), /import \{ SW_SPECS \} from '\.\.\/fx\/sw-specs\.js';/, f);
   assert.doesNotMatch(read('js/fx/sw-specs.js'), /^import /m, 'pure data');
+});
+
+// ---- THE CARDS MOVE (Dec 21 — docs/vault.md "SIDEWAYS's THREE CARDS"): js/fx/sw-cards.js on the shared surface, its curves + anchors in sw-specs.js
+const MOVES = { 'card-goldrush': ['swGold', 'rare', 'goldrush'], 'card-shakedown': ['swShake', 'epic', 'shakedown'], 'card-endofline': ['swEnd', 'legendary', 'endofline'] };
+
+test('THE CARDS MOVE — wired: the three effects on the shared surface (index.js + strip.js), each at its card\'s tier; the light plates small, their parts inside the sheet + the picture', async () => {
+  const cards = await import('../js/fx/sw-cards.js');
+  const ix = read('js/fx/index.js'), strip = read('js/vault/strip.js'), src = read('js/fx/sw-cards.js');
+  assert.match(ix, /import \{ swGold, swShake, swEnd \} from '\.\/sw-cards\.js';/);
+  for (const [id, [fx, tier, k]] of Object.entries(MOVES)) {
+    assert.ok(strip.includes(`'${id}': { mat: 'sw-${k}', fx: '${fx}' },`), `${id}: its material + its effect`);
+    assert.match(ix.slice(ix.indexOf('sw-cards.js')), new RegExp(`\\b${fx}\\b[,\\s}]`), `${fx}: registered`);
+    const F = cards[fx]; assert.equal(F.id, fx); assert.equal(F.tier, tier, `${fx}: the card's tier`); assert.equal(ITEM[id].tier, tier); assert.equal(typeof F.draw, 'function');
+    const L = SW_LIGHTS[id], f = `assets/vault/sw/${L.file}.webp`, buf = readFileSync(new URL(`../${f}`, import.meta.url)), [w, h] = webpSize(buf);
+    assert.ok(buf.length < 160_000, `${f}: ${buf.length} bytes`);
+    assert.ok(w <= 1024 && h <= 1024, `${f}: ${w} × ${h} — one sheet inside the painter's atlas`);
+    for (const [n, P] of Object.entries(L.parts)) {
+      assert.ok(P[0] >= 0 && P[1] >= 0 && P[0] + P[2] <= w && P[1] + P[3] <= h, `${id}.${n}: inside its sheet`);
+      assert.ok(P[4] >= -8 && P[5] >= -8 && P[4] + P[2] * P[6] <= SW_AW + 12 && P[5] + P[3] * P[6] <= SW_AH + 12, `${id}.${n}: on the picture (${P})`);
+    }
+  }
+  assert.doesNotMatch(src, /Math\.random|Date\.now|performance\.now|createElement/, 'the same frame on every phone; never a canvas of its own');
+});
+
+test('THE CARDS MOVE — the anchors stand on the picture: the gem, the lamps, the fire, the tunnel\'s end + its thirteen rings (each inside the last, closing on the light); every glint inside the art', () => {
+  const G = SW_SPECS['card-goldrush'], K = SW_SPECS['card-shakedown'], E = SW_SPECS['card-endofline'];
+  const inside = (p, w) => assert.ok(p[0] >= 0 && p[0] <= SW_AW && p[1] >= 0 && p[1] <= SW_AH, `${w}: ${p}`);
+  for (const [w, l] of Object.entries({ gem: [G.gem], star: [G.star, G.starStrip], shard: G.shards, glint: G.glints, roof: G.roof, lamp: K.lamps, fire: [K.fire], end: [E.end], tail: E.tail, ring: E.rings })) for (const p of l) inside(p, w);
+  assert.equal(E.rings.length, 13);
+  for (let i = 1; i < 13; i++) { const a = E.rings[i - 1], b = E.rings[i]; assert.ok(b[2] < a[2] && b[3] < a[3] && Math.hypot(b[0] - a[0], b[1] - a[1]) < a[2] - b[2] + 8, `ring ${i} inside ring ${i - 1}`); }
+  const last = E.rings[12]; assert.ok(Math.hypot(last[0] - E.end[0], last[1] - E.end[1]) < 12, 'the rings close on the light at the end');
+  for (const t of E.tail) assert.ok(t[0] > E.hero[0] && t[0] < E.hero[0] + E.hero[2] && t[1] > E.hero[1] && t[1] < E.hero[1] + E.hero[3], 'the tail lights are on the car');
+});
+
+test('THE CARDS MOVE — END OF THE LINE: the light comes OUT (each ring later than the one behind it, faster + brighter as it comes), then runs down the road toward the viewer — never the other way', () => {
+  for (let i = 0; i < 12; i++) assert.ok(ringTime(i) > ringTime(i + 1), `ring ${i} after ring ${i + 1}`);
+  assert.equal(ringTime(12), 0); assert.ok(Math.abs(ringTime(0) - REACH) < 1e-9);
+  const E = SW_SPECS['card-endofline'].rings, speed = i => (E[i][2] - E[i + 1][2]) / (ringTime(i) - ringTime(i + 1));
+  assert.ok(speed(1) > 2 * speed(10), `faster as it comes (${speed(1).toFixed(0)} against ${speed(10).toFixed(0)} px / s)`);
+  const peak = (f, n = 2000) => { let m = 0, at = 0; for (let k = 0; k < n; k++) { const v = f(k / n * WAVE); if (v > m) { m = v; at = k / n * WAVE; } } return [m, at]; };
+  assert.ok(peak(t => ringAt(t, 0))[0] > 1.5 * peak(t => ringAt(t, 12))[0], 'brighter at the mouth');
+  // the road: band 0 as the wave leaves the mouth, each nearer band a step later
+  const p0 = peak(t => roadAt(t, 0))[1];
+  for (let j = 1; j < 10; j++) { const d = ((peak(t => roadAt(t, j))[1] - p0) % WAVE + WAVE) % WAVE; assert.ok(Math.abs(d - j * ROAD_STEP) < 0.01, `band ${j}: ${d.toFixed(3)} s after the first`); }
+  // the brakes: twice a loop, clearly over the pulse
+  assert.ok(brakeAt(BRAKES[0] + 0.2) === 1 && brakeAt(0) === 0 && tailAt(BRAKES[1] + 0.2) === 1); for (let t = 0; t < 2.8; t += 0.05) assert.ok(tailAt(t) < 0.5);
+});
+
+/** how often a light swings by at least `by` (of 1) and back, at most, in any one second of its loop (WCAG 2.3.1: over 3 is a hazard) */
+function flashes(f, loop, by) {
+  const at = []; let lo = f(0), hi = lo, up = true;
+  for (let t = 0; t <= loop * 2; t += 1 / 120) { const v = f(t); if (up) { hi = Math.max(hi, v); if (v < hi - by) { at.push(t); up = false; lo = v; } } else { lo = Math.min(lo, v); if (v > lo + by) { up = true; hi = v; } } }
+  return Math.max(0, ...at.map(a => at.filter(b => b >= a && b < a + 1).length));
+}
+test('THE CARDS MOVE — FLASH SAFETY (nothing flashes over 3 times a second) + the loops meet with no jump', () => {
+  const L = { 'red + blue': [t => Math.max(copAt(t, 0), copAt(t, 1)), SHAKE_LOOP], red: [t => copAt(t, 0), SHAKE_LOOP], blue: [t => copAt(t, 1), SHAKE_LOOP], fire: [fireAt, SHAKE_LOOP], burst: [flashAt, GOLD_LOOP], end: [endAt, END_LOOP], tails: [tailAt, END_LOOP], mouth: [t => ringAt(t, 0), END_LOOP], road: [t => roadAt(t, 5), END_LOOP] };
+  for (const [n, [f, loop]] of Object.entries(L)) {
+    const m = flashes(f, loop, 0.25); assert.ok(m <= 3, `${n}: ${m} a second`);
+    for (const t of [0, 0.31, 1.7, 3.33, 5.9]) assert.ok(Math.abs(f(t) - f(t + loop)) < 1e-6, `${n}: the loop meets at ${t}`);
+    let step = 0; for (let t = 0; t < loop; t += 1 / 120) step = Math.max(step, Math.abs(f(t + 1 / 120) - f(t))); assert.ok(step < 0.35, `${n}: no jump (${step.toFixed(2)} in 1/120 s)`);
+  }
+  assert.ok(flashes(t => (Math.sin(t * Math.PI * 10) > 0 ? 1 : 0), 4, 0.25) >= 5, '(the counter counts: a 5 Hz strobe is caught)');
+  assert.ok(BURST >= 4 && BURST <= 5 && Math.abs(GOLD_LOOP / BURST - Math.round(GOLD_LOOP / BURST)) < 1e-9, 'the burst every 4 – 5 s');
+  assert.ok(Math.abs(END_LOOP / WAVE - Math.round(END_LOOP / WAVE)) < 1e-9, 'whole waves in a loop');
+  for (let t = 1.2; t < 1.8; t += 0.05) assert.ok(flashAt(t) < 0.05, 'calm between bursts');
+});
+
+test('THE CARDS MOVE — the DRAW: the same frame at the same time, a loop later too; the still frame has its lights on; nothing drawn off its slot\'s plates; the strip calmer than the full card', async () => {
+  // a recording painter: every call the effect makes, with its numbers
+  const canvas = () => { const g = { createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) }; return { width: 0, height: 0, getContext: () => new Proxy(g, { get: (o, k) => (k in o ? o[k] : () => {}), set: () => true }) }; };
+  const had = { document: globalThis.document, Image: globalThis.Image };
+  globalThis.document = { createElement: canvas, addEventListener() {}, documentElement: {}, hidden: false };
+  globalThis.Image = class { set src(u) { this.url = u; queueMicrotask(() => this.onload && this.onload()); } decode() { return Promise.resolve(); } };
+  try {
+    const cards = await import('../js/fx/sw-cards.js');
+    const rec = (F, full, t, still = false) => {
+      const log = []; let a = 1;
+      const c = new Proxy({ set() {} }, { get: (_, k) => (k === 'fxLine' ? (...p) => log.push(['line', a, ...p]) : k === 'drawImage' ? (im, ...p) => log.push([im && im.url ? 'plate' : 'glow', a, ...p]) : () => {}), set: (_, k, v) => { if (k === 'globalAlpha') a = v; return true; } });
+      F.draw(c, { w: 358, h: full ? 226 : 64, opts: { full, radius: full ? 18 : 12 } }, t, { q: 1, still });
+      return log;
+    };
+    const near = (A, B) => A.length === B.length && A.every((r, i) => r.every((v, j) => (typeof v === 'number' ? Math.abs(v - B[i][j]) < 1e-3 : v === B[i][j])));
+    for (const [id, [fx]] of Object.entries(MOVES)) {
+      const F = cards[fx], loop = { 'card-goldrush': GOLD_LOOP, 'card-shakedown': SHAKE_LOOP, 'card-endofline': END_LOOP }[id];
+      rec(F, false, 0); await new Promise(r => setTimeout(r, 5));
+      for (const full of [false, true]) {
+        for (const t of [0.2, 1.37, 4.7]) {
+          const A = rec(F, full, t); assert.ok(A.some(r => r[0] === 'plate'), `${id}: the picture's light is drawn`);
+          assert.ok(near(A, rec(F, full, t)), `${id}: the same frame at ${t}`); assert.ok(near(A, rec(F, full, t + loop)), `${id}: a loop later the same frame (${t})`);
+          assert.ok(A.every(r => r.every(v => typeof v !== 'number' || Number.isFinite(v)) && r[1] >= 0 && r[1] <= 1), `${id}: numbers only, every alpha in 0 – 1`);
+          assert.ok(A.length < 300, `${id}: ${A.length} draws a frame`);   // (most of END OF THE LINE's = its comet's small stamps, one batch on the GPU)
+        }
+        const S = rec(F, full, F.stillT, true), lit = S.filter(r => r[0] === 'plate').reduce((s, r) => s + r[1], 0);
+        assert.ok(lit > 2, `${id}: the still frame (reduced motion) has its lights on (${lit.toFixed(1)})`);
+        assert.ok(near(S, rec(F, full, F.stillT, true)));
+      }
+    }
+  } finally { for (const [k, v] of Object.entries(had)) { if (v === undefined) delete globalThis[k]; else globalThis[k] = v; } }
 });
 
 test('THE BACKFIRES (fx.js#BF — LOOK + SOUND only, fx\'s own dice): BIG GEAR = the GEAR UP into stage 12 · 15 · 18 (#5 then #4) · a long drift\'s exit pop 1 in 3, never two within 4 s · a release\'s burst reports it was taken (the pop then voices it)', async () => {

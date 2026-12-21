@@ -121,10 +121,10 @@ export const LOOKS = Object.freeze({
   'card-splashdown': { mat: 'ff-splashdown' },
   'card-terminalvelocity': { mat: 'ff-terminalvelocity' },
   'card-rockbottom': { mat: 'ff-rockbottom' },
-  // SIDEWAYS — ITS THREE CARDS (THE CARDS PASS, Dec 18): the art = the material (css/vault.css .vl-s-sw-* — js/fx/sw-specs.js holds the same crops); no layer of their own
-  'card-goldrush': { mat: 'sw-goldrush' },
-  'card-shakedown': { mat: 'sw-shakedown' },
-  'card-endofline': { mat: 'sw-endofline' },
+  // SIDEWAYS — ITS THREE CARDS (THE CARDS PASS, Dec 18): the art = the material (css/vault.css .vl-s-sw-* — js/fx/sw-specs.js holds the same crops), the motion = js/fx/sw-cards.js (THE CARDS MOVE, Dec 21)
+  'card-goldrush': { mat: 'sw-goldrush', fx: 'swGold' },
+  'card-shakedown': { mat: 'sw-shakedown', fx: 'swShake' },
+  'card-endofline': { mat: 'sw-endofline', fx: 'swEnd' },
   // BREACH — ITS CARD "IT SEES YOU" (P4b): Grok's art = the material (css/vault.css .vl-s-br-* — js/fx/br-specs.js holds the same crops); no layer of its own
   'card-itseesyou': { mat: 'br-itseesyou' },
   // PW2 — THE PASSWORD's card: Grok's art = the material (css/vault.css .vl-s-pw-*), the game's layers = js/fx/pw-cards.js

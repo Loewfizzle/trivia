@@ -39,6 +39,24 @@ function tailStyles(rgb, rgb2, N) {
 }
 export const perimeter = (w, h, r) => 2 * (w - 2 * r) + 2 * (h - 2 * r) + 2 * Math.PI * r;
 
+/** THE SOFT COMET (END OF THE LINE — SIDEWAYS, THE CARDS MOVE): the same lap, its tail ONE line of light — small glows laid closer than they are wide, so it
+ *  bends with the corner + fades to nothing (the segments above overlap at their round ends: a faint bead at each joint, a chord across a corner).
+ *  o.ramp = the tail's colours, head → end. */
+export function drawComet(c, w, h, t, o) {
+  if (!fxDiag.laser) return;
+  const i = 1.2, r = (o.radius || 12) - 0.6, W = w - 2 * i, H = h - 2 * i, P = perimeter(W, H, r), R = o.ramp, len = P * o.tail, n = Math.round(len / (fxTier() <= 1 ? 3.2 : 2.2));
+  const head = W - r + (o.still ? 0 : ((t - slotStill) / o.lap) * P);
+  LS[0] = LS[4] = W - 2 * r; LS[2] = LS[6] = H - 2 * r; LS[1] = LS[3] = LS[5] = LS[7] = (Math.PI / 2) * r;
+  c.save(); c.translate(i, i); c.globalCompositeOperation = 'lighter';
+  for (let k = n; k >= 0; k--) {
+    const u = k / n, f = 1 - u, p = alongL(LS, P, W, H, r, head - u * len), d = 5.5 + 4.5 * f;
+    stamp(c, glow(R[Math.min(R.length - 1, Math.floor(u * R.length))], 0.2), p[0], p[1], d, 0.8 * Math.min(1, 1.9 * f));
+    if (k === 0) { stamp(c, glow(R[1], 0.12), p[0], p[1], 34, 0.85); stamp(c, glow('255,255,255', 0.3), p[0], p[1], 9, 1); }
+  }
+  c.restore();
+}
+const LS = new Float64Array(8);
+
 /** draw the comet on a slot of w × h (inset i) — rgb its colour, lap its seconds a lap */
 export function drawLaser(c, w, h, t, o = {}) {
   if (!fxDiag.laser) return;

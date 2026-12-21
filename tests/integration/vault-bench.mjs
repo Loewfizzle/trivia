@@ -3,7 +3,7 @@
 // CoreGraphics on the CPU (in Safari's GPU process) — the page's timer reads "0 ms" while every call + every blended pixel still costs
 // the frame. Chromium with a SOFTWARE canvas (--disable-accelerated-2d-canvas, the default here: SW=0 for the GPU canvas) rasterises
 // on the CPU too, inside the page's own tasks, so the main thread's busy time per frame is the stand-in for the iPhone's raster cost.
-//   node tests/integration/vault-bench.mjs "<chrome>"            (env: CPU=4 MIX=legend|samples|<card id> SW=0 SCROLL=1 RUNS=base,nofx… WEAR=emb,glow — 2A: the samples' emblems + glows on the strips)
+//   node tests/integration/vault-bench.mjs "<chrome>"            (env: CPU=4 MIX=legend|samples|<card id>|<id,id,…> (a mixed lobby) SW=0 SCROLL=1 RUNS=base,nofx… WEAR=emb,glow — 2A: the samples' emblems + glows on the strips)
 // Prints per configuration: fps, the mean + p95 frame, slow frames (> 20 ms), the main thread's busy ms per frame.
 import puppeteer from './kit/puppeteer.mjs';
 
