@@ -17,7 +17,7 @@ import { noteRate } from './play.js';
 
 export const BASE_HZ = Object.freeze({ night: 440, day: 440 });   // (the climb's 0 — its first note 5 semitones under: E4)
 export const RIFF_MS = 52;                                          // (the riff's step — the owner: ≤ 60 ms apart)
-export const GAIN = Object.freeze({ pluck: 0.2, bell: 0.22, riff: 0.7, kick: 0.62, snare: 0.36, clap: 0.42, hat: 0.13, bwomp: 0.24, blip: 0.09, rim: 0.16, crash: 0.2, fill: 0.85 });
+export const GAIN = Object.freeze({ pluck: 0.2, bell: 0.22, riff: 0.7, kick: 0.4, snare: 0.32, clap: 0.55, hat: 0.13, bwomp: 0.1, blip: 0.1, rim: 0.16, crash: 0.24, fill: 1.15 });
 
 // ---- the builders (ctx, out, t0 …) — each schedules its own nodes and lets them go
 const env = (g, t0, a, peak, d, floor = 0.0001) => { g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(floor, t0 + a + d); };

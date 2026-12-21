@@ -13,7 +13,7 @@
        &view=run                   START at once → the 3 · 2 · 1 → the run (&found=N: N real words found at once · &left=S: S seconds left ·
                                    &mid=1: a swipe held mid-word · &moment=good | long | bad | again: one more swipe's moment, then held still)
        &view=end                   the run, &found=N words, then FINISH → the END CARD = the local judge's verdict (&held=1: THE HOLD's line)
-       &grid=<seed>                the test grid's seed (default 1215)
+       &grid=<seed>                the test grid's seed (default 1215; 1202 holds an 8-letter word — LISTENED — for the clips)
        &still-state=1              (THE PAD MACHINE) the approved stills' screen: their grid, GLOWS held on the pads, +4, FOUND 07, the score 023,
                                    13 LED cells, the same found words — the clock frozen (with &view=run)
        &frame=390x664              a Safari-height check on any screen: the page drawn in a box that size (centred)
@@ -38,6 +38,9 @@ document.body.dataset.look = q.get('look') === 'day' ? 'day' : 'night';
 globalThis.__glowPreview = true;
 const view = q.get('view') || 'welcome';
 try { localStorage.setItem('gl:visits', String(Number(q.get('visits') || (view === 'welcome' ? 0 : 3)))); } catch { /* fine */ }
+// (THE PAD MACHINE: the console's unlock-on-tap installed here — tap once and the synthesized sounds play, an iPhone too)
+const { installAudio } = await import('/js/audio/engine.js');
+installAudio();
 const G = await import('/__dev/api-lib/glow.js'), P = await import('/__dev/api-lib/glow-run.js');
 const { fingerprint, unpackChunk } = await import('/js/games/glow/rules.js');
 const M = await import('/js/games/glow/daily-run.js');
@@ -98,6 +101,13 @@ const ready = () => { document.body.dataset.ready = '1'; };
     return;
   }
   // (shots.mjs --cast --js "__gwMoment('long')": one more swipe's moment, filmed — good · long (6+) · huge (8+) · bad · again)
+  // (gl-moments.mjs: a swipe at a thumb's pace — each pad lit + its note in turn, then lifted → the verdict + the moment)
+  window.__gwSwipe = async (kind, ms = 110) => {
+    const pick = kind === 'bad' ? [null, [0, 1, 2]] : kind === 'huge' ? list.find(([w]) => w.length >= 8) : kind === 'long' ? list.find(([w]) => w.length >= 6 && w.length < 8 && !picks.some(p => p[0] === w)) : list.find(([w]) => w.length === 4 && !picks.some(p => p[0] === w));
+    const B = window.__glowRun.board(), path = pick[1];
+    for (let k = 1; k <= path.length; k++) { B.test.hold(path.slice(0, k)); await new Promise(r => setTimeout(r, ms)); }
+    return window.__glowRun.trace(path);
+  };
   window.__gwMoment = kind => {
     const pick = kind === 'huge' ? list.find(([w]) => w.length >= 8) || list.find(([w]) => w.length >= 7) : kind === 'long' ? list.find(([w]) => w.length >= 6 && !picks.some(p => p[0] === w)) : kind === 'again' ? picks[0] : list.find(([w]) => w.length === 4 && !picks.some(p => p[0] === w));
     return window.__glowRun.trace(kind === 'bad' ? [0, 1, 2] : pick[1]);
