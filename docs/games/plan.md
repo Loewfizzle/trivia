@@ -2240,3 +2240,24 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - COAST CLEAR / GLOW WORDS and THE DROP / SIDEWAYS move to the shared every-other-day rule (`js/core/alt-pairs.js`) from **MON DEC 28 2026**
   (d20261228). GLOW WORDS and SIDEWAYS play FIRST on Dec 28 (COAST CLEAR and THE DROP both play Sun Dec 27 under the old weekday schedule — no
   back-to-back). Every day before Dec 28 unchanged. BREACH / HIGH RISE untouched.
+
+## COAST CLEAR — THE RADAR (Ben, Dec 20) (look + sound only — no rules, no scoring, no server judging, no share-card data change; the pass log: docs/games/passes/coastclear-radar.md)
+- THE ERA (standing): NEON SPEAKEASY is 1980s → future CYBERPUNK. Never 1920s / brass-and-parchment.
+- COAST CLEAR keeps its name, rules and scoring. New look: a smuggler's speedboat RADAR console (80s → cyberpunk) — Grok's painting fills the
+  screen; the game draws the radar board on its screen face, the time in red LED digits in the left window, the beacon count in amber in the
+  right window, three warning lamps (lit from the -lit paintings), and DIG / BEACON as backlit glass set INTO the two painted button wells.
+- The board: hidden squares = green scan squares with a slow, subtle static shimmer; cleared water = dark; numbers = glowing phosphor digits
+  (1 cyan · 2 green · 3 pink · 4 yellow · 5+ as today's order, all phosphor-bright); beacons = orange ring + core that pulses gently; a slow radar
+  sweep turning across the screen + faint scanlines. Colour-blind marks as today.
+- "BUOY" becomes "BEACON" everywhere on screen (help text included). Internal ids / saved data / the server unchanged.
+- SQUARES (Ben, hard rule): no square may be smaller — or its gap narrower — than today's at ANY phone size (today: ~38 pt at 390 wide, ~42.4 pt
+  at 430). An automated test compares today's (the code before the pass) with the new at every named size.
+- Moments: SPOTTED = a police-drone spotlight sweeps across the screen + the next warning lamp lights red (cc-spotted) · CAUGHT = all lamps lit,
+  a red pulse on the SCREEN only (no full-screen flash) + cc-caught · WIN = a green "COAST CLEAR" sweep across the board + the win sting by the
+  look. End screens: the site's end-screen standard (JAYWALK's layout), styled for the radar.
+- No background ambience. Works fully muted. The sounds: only the files `Downloads\grok\coastclear\sounds\PICKS.md` names (dig rotates all 4).
+- The paintings: upscaled with Real-ESRGAN (4x-UltraSharp vs 4x-Remacri — the cleaner one), never plain-stretched; the painted shapes traced
+  per picture (night + day differ).
+- Monday's pop-up (NEW THIS WEEK, id 'breach-live-1'): its A NEW LOOK line names THE PASSWORD and COAST CLEAR — only because COAST CLEAR's new
+  look ships in this same push.
+- The approved stills (`Downloads\grok\coastclear\radar\approved\still-night.png` · `still-day.png`) are the pass/fail spec.
