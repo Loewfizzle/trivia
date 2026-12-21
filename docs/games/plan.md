@@ -2306,3 +2306,7 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   reversing), tail lights pulse, streaks on the wet road, the border laser. SHAKEDOWN (epic): police lights + the burning wreck. GOLD RUSH (rare):
   the gem's glints + a spark burst.
 - FREEFALL's, HIGH RISE's and BREACH's still cards are NOT part of this pass.
+
+## THE DAILIES — BUG HUNT (Ben, Dec 21) (a code review + fixes — no new features, no look changes, no change to the scoring rules or curves; the pass log: docs/games/passes/dailies-bug-hunt.md)
+- A code review of the shared dailies code + THE PASSWORD, COAST CLEAR, GLOW WORDS. Every bug proven by a failing test before its fix. Points
+  already earned are never changed without Ben's yes.
