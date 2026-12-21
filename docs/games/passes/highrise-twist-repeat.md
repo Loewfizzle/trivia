@@ -97,3 +97,5 @@ held "FLOOR 16 · WIDE LOAD", the end card, THE HOLD) · `e2e-breach-daily` **74
 HIGH RISE engine digests (720 bot runs, digest for digest) are in the unit suite. Logs: `Downloads\NEON\highrise-twist-repeat\`.
 After the notice fix (on fresh emulators): smoke **42 / 42** · e2e-conn **21 / 21** · e2e-presence **13 / 13** · unit **4,027 / 4,027**.
 Servers: emulators (twice), `serve.mjs` 5173 · 5176 · 5177 · 5178 · 5179 · 5180 · 5181 · 5182 (`--emu`), all stopped at the end.
+
+**THE CLOUD:** the second push (8eb19f6c) GREEN — tests 50813158126. LIVE 13:40 UTC Mon Dec 21 (8:40 am New York): both the twist fix and the notice fix are on the live site, before Thu Dec 24, 4 am New York. Every server this pass started was stopped (Ben's :5190 left running).
