@@ -1,23 +1,25 @@
-// GLOW WORDS — THE BOARD (DAILY B — docs/glow.md "THE PLAY SCREEN"): the 4 × 4 tiles, the swipe, the path, the timer and every moment, in both
-// looks (css/glow.css). THE 60 FPS RULE: everything that moves is opacity / transform on the compositor (the tiles lighting, the flashes, the
-// shake, the surge, the timer's drain); the path's GLOW is ONE canvas at the board's CSS size (1× — the glow is soft, it needs no 3×), its core an
-// SVG polyline (vector — sharp at 3×), the letters DOM text (sharp at any size). Nothing is redrawn in a frame unless the path changed; the board
-// box is read once a swipe (its pointerdown), never in a frame. Taps = pointer events (THE TAP WATCH), never `click`.
-//   createBoard(parent, { look, onStep(path, added), onTrace(path) → { v, w, p } | null }) → { setGrid, setLive, setTimer, setCount, moment, lit, el, test }
+// GLOW WORDS — THE BOARD (DAILY B — docs/glow.md "THE PLAY SCREEN"; THE PAD MACHINE, Dec 21: the 16 pads are PAINTED — machine.js — and this
+// board lies exactly over them: 4 equal pitches each way, each pad's box = its pitch less half a gap round it — fit.js#board): the letters on
+// the pads, the swipe, the path BENEATH the letters, every moment, in both looks (css/glow.css). A lit pad = its backlight from inside (night
+// pink · day orange — `.gl-tint`), sitting ~2 pt pressed. THE 60 FPS RULE: everything that moves is opacity / transform on the compositor (the
+// pads lighting, the flashes, the sputter, the pulse); the path's GLOW is ONE canvas at the board's CSS size (1× — soft), its core + the
+// moment's flash their own canvases at the device's pixels (sharp at 3× — THE PAD MACHINE: an SVG polyline's new points laid it out), the letters DOM text set once a grid (their lit ink a second layer, opacity only). Nothing is redrawn in a frame unless
+// the path changed; the board box is read once a swipe (its pointerdown), never in a frame. Taps = pointer events (THE TAP WATCH), never `click`.
+// THE HIT ZONES (play.js) are unchanged: grid units over the board's own box.
+//   createBoard(parent, { look, onStep(path, added), onTrace(path) → { v, w, p } | null }) → { setGrid, setLive, setCount, layout, moment, lit, el, test }
 import { h } from '../../ui/dom.js';
 import { TILES, SIZE, tileText } from './rules.js';
 import { hitTile, tilesAlong, stepPath, momentOf } from './play.js';
 
-const SVGNS = 'http://www.w3.org/2000/svg';
-const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** the path's colours by look (the canvas glow + the SVG core) — night: a pink neon tube · day: a sky-blue line of light */
+/** the path's colours by look (the canvas glow + the SVG core) — night: a pink neon tube · day: an orange line of light (THE PAD MACHINE —
+ *  was sky blue) */
 export const PATH_INK = Object.freeze({
   night: { glow: '255, 79, 216', tube: '#ff4fd8', core: '#ffe0f5' },
-  day: { glow: '91, 184, 255', tube: '#5bb8ff', core: '#ffffff' },
+  day: { glow: '255, 122, 26', tube: '#ff7a1a', core: '#fff4e6' },
 });
 /** the flash's ink: a valid word bright · 6+ letters THE TICKET GREEN (both looks: its night + day ink) · a wrong word dies in its own ink */
-const FLASH = { night: { good: '#fff3fb', green: '#9cff7a', die: '#ff4fd8' }, day: { good: '#ffffff', green: '#2e9a2a', die: '#9aa7b8' } };
+const FLASH = { night: { good: '#fff3fb', green: '#9cff7a', die: '#ff4fd8' }, day: { good: '#fffaf2', green: '#2e9a2a', die: '#ff7a1a' } };
 /** the first press takes a tile anywhere on its face (a start near an edge isn't lost); the swipe's later tiles need THE INNER ZONE */
 const START_INNER = 0.92;
 
@@ -30,34 +32,37 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     faces.push(f); cells.push(c); facesEl.append(f); lettersEl.append(c);
   }
   const glow = h('canvas.gl-glow', { 'aria-hidden': 'true' });
-  const pathSvg = svgEl('svg', { class: 'gl-path', viewBox: '0 0 400 400', 'aria-hidden': 'true' });
-  const p1 = svgEl('polyline', { class: 'gl-p1' }), p2 = svgEl('polyline', { class: 'gl-p2' });
-  pathSvg.append(p1, p2);
-  const flashSvg = svgEl('svg', { class: 'gl-flash', viewBox: '0 0 400 400', 'aria-hidden': 'true' });
-  const f1 = svgEl('polyline', { class: 'gl-f1' }), f2 = svgEl('polyline', { class: 'gl-f2' });
-  flashSvg.append(f1, f2);
-  const segs = ['t', 'r', 'b', 'l'].map(k => h(`span.gl-seg.gl-seg-${k}`));
-  const frame = h('div.gl-frame', { 'aria-hidden': 'true' }, ...segs);
-  const surge = h('div.gl-surge', { 'aria-hidden': 'true' });
+  const core = h('canvas.gl-path', { 'aria-hidden': 'true' });
+  const flashC = h('canvas.gl-flash', { 'aria-hidden': 'true' });
   const count = h('div.gl-count', { 'aria-live': 'polite' });
-  const board = h('div.gl-board', { role: 'grid', 'aria-label': 'the letter grid — swipe through touching letters' }, facesEl, glow, pathSvg, flashSvg, lettersEl, surge, frame, count);
-  const barFill = h('span.gl-bar-fill');
-  const bar = h('div.gl-bar', { 'aria-hidden': 'true' }, barFill);
-  const el = h('div.gl-boardwrap', bar, board);
+  const board = h('div.gl-board', { role: 'grid', 'aria-label': 'the letter grid — swipe through touching letters' }, facesEl, glow, core, flashC, lettersEl, count);
+  const el = h('div.gl-boardwrap', board);
   parent.append(el);
 
-  let grid = '', live = false, path = [], swipe = null, size = 0;
+  let grid = '', live = false, path = [], swipe = null, size = 0, dpr = 1;
   // ---- the glow canvas at the board's CSS size (1×): sized by a ResizeObserver — never read in a frame
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => { for (const e of es) { const w = Math.round(e.contentRect.width); if (w && w !== size) { size = w; glow.width = glow.height = w; drawPath(); } } }) : null;
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => { for (const e of es) { const w = Math.round(e.contentRect.width); if (w && w !== size) { size = w; dpr = Math.min(3, globalThis.devicePixelRatio || 1); glow.width = glow.height = w; core.width = core.height = flashC.width = flashC.height = Math.round(w * dpr); drawPath(); } } }) : null;
   if (ro) ro.observe(board);
   // (a sunrise / sunset mid-run: the glow's ink follows the look — the canvas is redrawn once, on the change)
   const mo = typeof MutationObserver === 'function' ? new MutationObserver(() => drawPath()) : null;
   if (mo && document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
   const ctr = i => [((i % SIZE) + 0.5) * 100, (Math.floor(i / SIZE) + 0.5) * 100];
-  const pts = p => p.map(i => ctr(i).join(',')).join(' ');
+  /** a path's line on a canvas (px per board unit k): each [width (/400 of the board), ink] stroked in turn */
+  function stroke(c, p, k, layers) {
+    c.lineCap = c.lineJoin = 'round';
+    c.beginPath();
+    p.forEach((i, n) => { const [x, y] = ctr(i); if (n) c.lineTo(x * k, y * k); else c.moveTo(x * k, y * k); });
+    if (p.length === 1) { const [x, y] = ctr(p[0]); c.lineTo(x * k + 0.01, y * k); }
+    for (const [w, ink, a = 1] of layers) { c.globalAlpha = a; c.lineWidth = w * k; c.strokeStyle = ink; c.stroke(); }
+    c.globalAlpha = 1;
+  }
   function drawPath() {
-    const s = pts(path);
-    p1.setAttribute('points', s); p2.setAttribute('points', s);
+    const cc = core.getContext && core.getContext('2d');
+    if (cc && size) {
+      cc.clearRect(0, 0, core.width, core.height);
+      const ink = PATH_INK[look() === 'day' ? 'day' : 'night'];
+      if (path.length) stroke(cc, path, core.width / 400, [[9, ink.tube, look() === 'day' ? 0.6 : 0.55], [3.2, ink.core]]);
+    }
     const c = glow.getContext && glow.getContext('2d');
     if (!c || !size) return;
     c.clearRect(0, 0, size, size);
@@ -69,13 +74,13 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     if (path.length === 1) { const [x, y] = ctr(path[0]); c.lineTo(x * k + 0.01, y * k); }
     for (const [w, a] of [[size * 0.13, 0.1], [size * 0.085, 0.16], [size * 0.05, 0.26]]) { c.lineWidth = w; c.strokeStyle = `rgba(${ink.glow}, ${a})`; c.stroke(); }
   }
-  /** the lit tiles = the path (night: a tube buzzes on with a tiny flicker · day: the tile presses in + tints blue — css) */
+  /** the lit pads = the path (the backlight comes on from inside with a tiny flicker + the pad presses ~2 pt — css) */
   function lit(p, added = -1) {
     const on = new Set(p);
     for (let i = 0; i < TILES; i++) { const v = on.has(i); faces[i].classList.toggle('is-on', v); cells[i].classList.toggle('is-on', v); }
-    if (added >= 0 && look() !== 'day' && !REDUCED()) {
-      const o = cells[added].lastChild;
-      if (o.animate) o.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.3, offset: 0.55 }, { opacity: 1 }], { duration: 170, easing: 'linear' });
+    if (added >= 0 && !REDUCED()) {
+      const o = faces[added].firstChild;
+      if (o.animate) o.animate([{ opacity: 0.2 }, { opacity: 1, offset: 0.3 }, { opacity: 0.55, offset: 0.55 }, { opacity: 1 }], { duration: 170, easing: 'linear' });
     }
   }
   function setPath(p, added = -1) { path = p; lit(p, added); drawPath(); }
@@ -124,11 +129,12 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
 
   // ---- THE MOMENTS (opacity / transform only — WAAPI; reduced motion: the path simply clears)
   function flashOf(p, ink, keys, ms) {
-    const s = pts(p);
-    f1.setAttribute('points', s); f2.setAttribute('points', s);
-    flashSvg.style.setProperty('--fl', ink);
-    if (REDUCED() || !flashSvg.animate) return;
-    flashSvg.animate(keys, { duration: ms, easing: 'ease-out' });
+    const c = flashC.getContext && flashC.getContext('2d');
+    if (!c || !size) return;
+    c.clearRect(0, 0, flashC.width, flashC.height);
+    if (REDUCED() || !flashC.animate) return;
+    stroke(c, p, flashC.width / 400, [[14, ink, 0.45], [5, ink]]);
+    flashC.animate(keys, { duration: ms, easing: 'ease-out' });
   }
   /** the swiped letters stay lit while the flash fades (never a bright flash under unlit glass) */
   let litT = 0;
@@ -140,50 +146,42 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
       flashOf(p, m === 'plain' ? F.good : F.green, [{ opacity: 1 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], m === 'plain' ? 420 : 640);
       clearPath();
       if (!REDUCED()) holdLit(p, m === 'plain' ? 380 : 560);
-      if (m === 'grid' && !REDUCED()) {
-        if (board.animate) board.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
-        if (surge.animate) surge.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: 720, easing: 'ease-out' });
-      }
+      // 8+ letters: EVERY pad pulses once — a wave from the top-left corner (each pad's backlight, opacity only)
+      if (m === 'grid' && !REDUCED()) faces.forEach((f, i) => { const t = f.firstChild; if (t.animate) t.animate([{ opacity: 0 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0 }], { duration: 620, delay: ((i % SIZE) + Math.floor(i / SIZE)) * 45, easing: 'ease-out' }); });
       return;
     }
-    if (r.v === 'again') { flashOf(p, F.good, [{ opacity: 0.55 }, { opacity: 0.15, offset: 0.3 }, { opacity: 0.45, offset: 0.55 }, { opacity: 0 }], 460); clearPath(); return; }
-    // a WRONG word — night: the tube sputters and dies (the path + its lit letters flicker out) · day: a soft shake
-    if (L === 'night') {
-      flashOf(p, F.die, [{ opacity: 1 }, { opacity: 0.12, offset: 0.14 }, { opacity: 0.85, offset: 0.26 }, { opacity: 0.05, offset: 0.42 }, { opacity: 0.55, offset: 0.55 }, { opacity: 0 }], 440);
-      if (!REDUCED()) for (const i of p) { const o = cells[i].lastChild; if (o.animate) o.animate([{ opacity: 1 }, { opacity: 0.15, offset: 0.2 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0 }], { duration: 400, easing: 'linear' }); }
-    } else if (!REDUCED() && board.animate) {
-      flashOf(p, F.die, [{ opacity: 0.6 }, { opacity: 0 }], 300);
-      board.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(0)' }], { duration: 320, easing: 'ease-out' });
+    if (r.v === 'again') {
+      flashOf(p, F.good, [{ opacity: 0.55 }, { opacity: 0.15, offset: 0.3 }, { opacity: 0.45, offset: 0.55 }, { opacity: 0 }], 460);
+      if (!REDUCED()) for (const i of p) { const t = faces[i].firstChild; if (t.animate) t.animate([{ opacity: 0.7 }, { opacity: 0.25, offset: 0.3 }, { opacity: 0.6, offset: 0.55 }, { opacity: 0 }], { duration: 460, easing: 'linear' }); }
+      clearPath(); return;
+    }
+    // a WRONG word (both looks): the lit pads SPUTTER OUT — a flicker, then dark — and the path dies in its own ink
+    flashOf(p, F.die, [{ opacity: 1 }, { opacity: 0.12, offset: 0.14 }, { opacity: 0.85, offset: 0.26 }, { opacity: 0.05, offset: 0.42 }, { opacity: 0.55, offset: 0.55 }, { opacity: 0 }], 440);
+    if (!REDUCED()) for (const i of p) {
+      const t = faces[i].firstChild, o = cells[i].lastChild;
+      const K = [{ opacity: 1 }, { opacity: 0.12, offset: 0.16 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.05, offset: 0.46 }, { opacity: 0.6, offset: 0.6 }, { opacity: 0 }];
+      if (t.animate) t.animate(K, { duration: 440, easing: 'linear' });
+      if (o.animate) o.animate(K, { duration: 440, easing: 'linear' });
     }
     clearPath();
   }
 
-  // ---- THE TIMER — night: the green tube round the grid DRAINING (four sides, each a scale on its own origin: the left side goes first) ·
-  //      day: the sky-blue bar. The last 10 s flicker faster (css .is-last). Written only when a value changes.
-  let lastFrac = -1, lastLast = null;
-  function setTimer(frac, last10) {
-    const f = Math.max(0, Math.min(1, frac));
-    if (Math.abs(f - lastFrac) >= 0.0005 || f === 0) {
-      lastFrac = f;
-      const L = f * 4;
-      segs[0].style.transform = `scaleX(${Math.max(0, Math.min(1, L))})`;
-      segs[1].style.transform = `scaleY(${Math.max(0, Math.min(1, L - 1))})`;
-      segs[2].style.transform = `scaleX(${Math.max(0, Math.min(1, L - 2))})`;
-      segs[3].style.transform = `scaleY(${Math.max(0, Math.min(1, L - 3))})`;
-      barFill.style.transform = `scaleX(${f})`;
-    }
-    if (last10 !== lastLast) { lastLast = last10; el.classList.toggle('is-last', !!last10); }
-  }
   return {
     el, board,
     setGrid(g) {
       grid = String(g || '');
-      for (let i = 0; i < TILES; i++) { const t = tileText(grid[i] || ' '), [a, b] = cells[i].children; a.textContent = t; b.textContent = t; cells[i].classList.toggle('is-qu', t.length > 1); }
+      for (let i = 0; i < TILES; i++) { const t = tileText(grid[i] || ' '), [a, b] = cells[i].children, shown = t.length > 1 ? 'Qu' : t; a.textContent = shown; b.textContent = shown; cells[i].classList.toggle('is-qu', t.length > 1); }   // (the pad shows Qu — the stills; the word spells QU)
     },
     setLive(v) { live = !!v; if (!live) { swipe = null; clearPath(); } el.classList.toggle('is-live', live); },
-    setTimer,
-    /** the 3 · 2 · 1 over the grid ('' = none) */
-    setCount(t) { if (count.textContent !== t) { count.textContent = t; count.classList.toggle('is-word', t.length > 1); } el.classList.toggle('is-count', !!t); },
+    /** the 3 · 2 · 1 (shown on the LCD — machine.js; here the pads stay dark, no letters, until GO) — '' = none; kept for a screen reader */
+    setCount(t) { if (count.textContent !== t) count.textContent = t; el.classList.toggle('is-count', !!t); },
+    /** THE FIT: the board's box over the painted pads (px) — static styles, a resize only */
+    layout({ x, y, w, h: hh, pad, gap }) {
+      Object.assign(el.style, { left: `${x.toFixed(2)}px`, top: `${y.toFixed(2)}px`, width: `${w.toFixed(2)}px`, height: `${hh.toFixed(2)}px` });
+      el.style.setProperty('--gs', `${w.toFixed(2)}px`);
+      el.style.setProperty('--gm', `${(gap / 2).toFixed(3)}px`);
+      el.style.setProperty('--pz', `${pad.toFixed(2)}px`);
+    },
     moment, lit,
     /** the E2E's swipe without a finger: the same path through the same verdict + moment */
     test: { trace: p => { if (!live) return null; setPath(p, p[p.length - 1]); return finish(p); }, hold: p => { setPath(p, p[p.length - 1]); onStep(path, p[p.length - 1]); }, path: () => path.slice(), grid: () => grid, live: () => live },

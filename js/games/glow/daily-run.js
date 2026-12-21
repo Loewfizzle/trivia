@@ -1,7 +1,9 @@
 // GLOW WORDS' DAILY — THE PHONE HALF (DAILY B — docs/glow.md "THE PLAY SCREEN"; the server half: api/_lib/glow-daily.js + glow-run.js). A DAILY RUN
 // module for js/screens/daily.js#openRun (DAILY_RUNS — lazy, with the dailies screen: nothing of it in any game's preload graph or THE BOOT):
 //   daily.create(…) → the run's shell · createApiJudge() → THE DAILY KIT's judge (+ pause = THE ROOM WINS) · createView() → the screens
-// THE WELCOME (the title sign big, today's date) → THE RULES CARD on a player's first 3 visits (its OK calls START — the 80 s clock begins only
+// THE PAD MACHINE (Dec 21 — docs/glow.md "THE PAD MACHINE"): every screen is Grok's painted sampler (machine.js — fit.js places it); the live
+// parts are drawn into its painted shapes; the cards (welcome · rules) are dark glass over the pads; the end card dark glass over the machine.
+// THE WELCOME (the title buzzing on in the plate, today's date on the LCD) → THE RULES CARD on a player's first 3 visits (its OK calls START — the 80 s clock begins only
 // then, never under the card) or PLAY + a "?" → the 3 · 2 · 1 (GO = START + 3 s, the SERVER's) → THE RUN (80 s: swipe, instant green / red from the
 // day's salted fingerprints, each found word up AT ONCE as its own chunk on the proof node) → time's up: `e`, FINISH → THE END CARD = the SERVER's
 // verdict (its points, words, the longest word, the place / NEW DAILY BEST, your word list as it judged it, SHARE, BACK TO THE DAILIES).
@@ -18,10 +20,13 @@ import { todayNow, onToday } from '../../daily/today.js';
 import { placeLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg, dateLineOf } from '../../daily/ticket-art.js';
 import { RUN_MS, CHUNK_MAX, packWord, ptsFor, glowParts } from './rules.js';
-import { verdictOf, clockOf, clockText, cardFirst, pointsOf } from './play.js';
+import { verdictOf, clockOf, cardFirst, pointsOf } from './play.js';
 import { createBoard } from './board.js';
-import { glowSign } from './sign.js';
+import { plateTitle } from './sign.js';
 import { glowSfx } from './sfx.js';
+import { fitOf } from './fit.js';
+import { createMachine } from './machine.js';
+import { segSheet, drawSeg } from '../coastclear/glyphs.js';
 const HTML = Symbol.for('ns.html');   // (THE LOCKDOWN PASS — A1 / B17: markup only through this code-only key — js/ui/dom.js#HTML)
 
 /** the held day's words (THE STALE-MODULE RULE: a lazy chunk never asks the boot's today-logic.js for a NEW export) */
@@ -66,11 +71,41 @@ export function createView() {
   let host = null, ctx = null, gone = false, wanted = false, offToday = null;
   let state = 'idle';     // 'idle' · 'welcome' · 'starting' · 'count' · 'live' · 'ending' · 'done'
   let R = null;           // the run: { grid, salt, fps, go, path, k, found: Map(word → path), pending: [], day }
-  let B = null, raf = 0, lastS = -1, wordT = 0, card = null, flushing = false, flushT = 0;
+  let B = null, M = null, raf = 0, lastS = -1, lastN = -1, wordT = 0, card = null, flushing = false, flushT = 0;
+  let fit = null, ro = null, mo = null, safe = null, zone = null, posed = null;
   const els = {};
   const playing = () => state === 'starting' || state === 'count' || state === 'live';
 
-  // ---- THE WELCOME + THE RULES CARD
+  // ---- THE MACHINE + THE FIT (one ResizeObserver — a resize, a turn, the safe areas; never a read in a frame loop)
+  function build() {
+    M = createMachine();
+    safe = h('div.gl-safe', { 'aria-hidden': 'true' });
+    zone = h('div.gl-zone');
+    host.append(safe, M.el, zone);
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(([e]) => layout(e.contentRect.width, e.contentRect.height)); ro.observe(host); }
+    else layout(host.clientWidth, host.clientHeight);
+    if (typeof MutationObserver === 'function' && document.body) { mo = new MutationObserver(() => { if (M) M.relook(); placeZone(); }); mo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] }); }
+    setTimeout(() => { if (!gone && M) M.preload(); }, 2500);
+  }
+  function layout(W, H) {
+    if (gone || !(W > 0) || !(H > 0)) return;
+    const cs = getComputedStyle(safe);
+    fit = fitOf({ W, H, safeT: parseFloat(cs.paddingTop) || 0, safeB: parseFloat(cs.paddingBottom) || 0 });
+    host.style.setProperty('--gl-s', String(fit.s));
+    M.layout(fit);
+    if (B) B.layout({ ...fit.board, pad: fit.pad, gap: fit.gap });
+    placeZone();
+  }
+  /** the cards' zone: the pads' box (the welcome's card) widened to the LCD's top → the strip's foot (the rules card's room) */
+  function placeZone() {
+    if (!fit || !zone || !M) return;
+    const b = fit.board, X = M.boxes(), top = X.lcd ? X.lcd.y : b.y, bot = X.strip ? X.strip.y + X.strip.h : b.y + b.h;
+    Object.assign(zone.style, { left: `${b.x.toFixed(1)}px`, width: `${b.w.toFixed(1)}px`, top: `${top.toFixed(1)}px`, height: `${(bot - top).toFixed(1)}px` });
+    zone.style.setProperty('--pads-top', `${(b.y - top).toFixed(1)}px`);
+    zone.style.setProperty('--pads-h', `${b.h.toFixed(1)}px`);
+  }
+
+  // ---- THE WELCOME + THE RULES CARD (the machine idle: the title buzzing on in the plate, today's date on the LCD, the meter full)
   function welcome() {
     state = 'welcome';
     const t = todayNow(), T = t && t.tries && t.tries[GAME_ID];
@@ -78,63 +113,55 @@ export function createView() {
     const day = (ctx.game && ctx.game.day) || (t && t.day);
     const first = !open && cardFirst(visits());
     if (!open) addVisit();
-    const body = h('div.gl-wel-body');
-    const W = h('div.gl-welcome', h('div.gl-wel-in', glowSign({ size: 'big', buzz: !REDUCED() }), h('div.gl-date', dateLineOf(day)), body));
-    host.replaceChildren(W);
-    els.welcome = W;
+    M.title(plateTitle({ buzz: !REDUCED() }));
+    M.lcd.show(dateLineOf(day), { label: 'TODAY', foot: '80 SECONDS · ONE RUN' });
+    M.score(0); M.meter(1); M.strip([]);
     const play = () => { glowSfx.tap(); go(); };
-    const showPlay = () => body.replaceChildren(
-      h('p.gl-hook', open ? 'YOUR RUN IS STILL GOING' : '80 SECONDS · ONE RUN'),
-      tubeButton(open ? 'RESUME' : 'PLAY', { kind: 'main', block: true, cls: 'gl-play', attrs: { 'data-press': true }, onClick: play }),
-      open ? null : tubeButton('?', { kind: 'ghost', cls: 'gl-help', attrs: { 'aria-label': 'how to play', 'data-press': true }, onClick: () => rulesCard(true) }));
+    const showPlay = () => zone.replaceChildren(h('div.gl-padbox', h('div.gl-card.gl-card-play', { role: 'group', 'aria-label': 'GLOW WORDS' },
+      h('p.gl-hook', open ? 'YOUR RUN IS STILL GOING' : 'SWIPE WORDS · 80 SECONDS'),
+      h('div.gl-card-btns',
+        tubeButton(open ? 'RESUME' : 'PLAY', { kind: 'main', block: true, cls: 'gl-play', attrs: { 'data-press': true }, onClick: play }),
+        open ? null : tubeButton('?', { kind: 'ghost', cls: 'gl-help', attrs: { 'aria-label': 'how to play', 'data-press': true }, onClick: () => rulesCard(true) })))));
     if (first) rulesCard(false); else showPlay();
     function rulesCard(again) {
-      const c = h('div.gl-rules', { role: 'dialog', 'aria-label': 'how to play' },
+      const c = h('div.gl-card.gl-rules', { role: 'dialog', 'aria-label': 'how to play' },
         h('h2.gl-rules-h', RULES.head),
-        h('ol.gl-rules-l', ...RULES.steps.map(([b, s], i) => h('li', h('span.gl-rules-n', String(i + 1)), h('span.gl-rules-t', h('b', b), ` ${s}`)))),
+        h('ol.gl-rules-l', ...RULES.steps.map(([b, s2], i) => h('li', h('span.gl-rules-n', String(i + 1)), h('span.gl-rules-t', h('b', b), ` ${s2}`)))),
         h('p.gl-rules-pts', RULES.points),
         tubeButton(RULES.ok, { kind: 'main', block: true, size: 'xl', cls: 'gl-ok', attrs: { 'data-press': true }, onClick: play }),
         h('p.gl-rules-clock', RULES.clock),
         again ? tubeButton('BACK', { kind: 'ghost', block: true, cls: 'gl-rules-back', attrs: { 'data-press': true }, onClick: showPlay }) : null);
-      body.replaceChildren(c);
+      zone.replaceChildren(c);
     }
   }
 
-  // ---- THE RUN's SCREEN (built at START — the sign slim beside the clock, SCORE + WORDS, the word, the grid, FOUND)
+  // ---- THE RUN's SCREEN (built at START — the board over the painted pads; the machine's live parts: the LCD, the score, the meter, FOUND)
   function runScreen() {
-    els.clock = h('div.gl-clock', '1:20');
-    els.score = h('b.gl-num', '0'); els.words = h('b.gl-num', '0');
-    els.word = h('div.gl-word', { 'aria-live': 'polite' }); els.plus = h('span.gl-plus');
-    els.found = h('div.gl-found-l'); els.foundN = h('span.gl-found-n', '0');
-    const head = h('div.gl-head', glowSign({ size: 'slim', buzz: false }), els.clock);
-    const stats = h('div.gl-stats', h('div.gl-stat.gl-stat-s', h('span', 'SCORE'), els.score), h('div.gl-stat', h('span', 'WORDS'), els.words));
-    const wordRow = h('div.gl-wordrow', els.word, els.plus);
-    const mid = h('div.gl-mid');
-    const found = h('div.gl-found', h('div.gl-found-h', 'FOUND · ', els.foundN), els.found);
-    const run = h('div.gl-run', head, stats, wordRow, mid, found);
-    host.replaceChildren(run);
-    els.run = run;
-    B = createBoard(mid, { look: lookNow, onStep, onTrace });
+    zone.replaceChildren();
+    M.title(plateTitle({ buzz: false }));
+    if (!B) {
+      B = createBoard(M.el, { look: lookNow, onStep, onTrace });
+      if (fit) B.layout({ ...fit.board, pad: fit.pad, gap: fit.gap });
+    }
     B.setGrid(R.grid);
-    paintFound();
+    M.lcd.word(''); M.lcd.plus('');
+    paintFound(true);
   }
-  function paintStats(score = true) {
-    const words = [...R.found.keys()];
-    if (score) els.score.textContent = String(pointsOf(words));
-    els.words.textContent = String(words.length);
-  }
-  /** the found list (+ WORDS at once; SCORE only when `score` — a flying word changes it as it lands) */
+  /** the found words: the strip (newest first), FOUND NN on the LCD, the score (at once — or rolled up by a word's moment) */
   function paintFound(score = true) {
-    const words = [...R.found.keys()].reverse();   // (newest first: the list's foot hides the oldest)
-    els.found.replaceChildren(...words.map(w => h(`span.gl-fw${w.length >= 6 ? '.is-long' : ''}`, w)));
-    els.foundN.textContent = String(words.length);
-    paintStats(score);
+    const words = [...R.found.keys()];
+    M.strip(words.slice().reverse());
+    M.lcd.found(words.length);
+    if (score) M.score(pointsOf(words));
   }
+  /** the word on the LCD (kind: '' while building · good · long · bad · again) + its +N / FOUND; a verdict clears after a moment */
   function setWord(text, kind = '', plus = '') {
     clearTimeout(wordT);
-    els.word.textContent = text; els.word.className = `gl-word${kind ? ` is-${kind}` : ''}`;
-    els.plus.textContent = plus; els.plus.className = `gl-plus${plus ? ' is-on' : ''}`;
-    if (kind) wordT = setTimeout(() => { if (!gone && els.word) { els.word.textContent = ''; els.word.className = 'gl-word'; els.plus.textContent = ''; els.plus.className = 'gl-plus'; } }, 1100);
+    M.lcd.word(text, kind); M.lcd.plus(plus);
+    const c = M.el.querySelector('.gl-lcd-w'), i = M.el.querySelector('.gl-lcd-i');
+    if (c) { c.dataset.word = text; c.dataset.kind = kind; c.setAttribute('aria-label', text); }
+    if (i) i.dataset.plus = plus;
+    if (kind) wordT = setTimeout(() => { if (!gone && M && state === 'live') setWord(''); }, kind === 'bad' ? 640 : 1100);
   }
 
   // ---- THE SWIPE's two hooks (board.js)
@@ -148,38 +175,20 @@ export function createView() {
     if (state !== 'live' || tMs < 0 || tMs > RUN_MS) return null;
     const r = verdictOf({ grid: R.grid, path, salt: R.salt, fps: R.fps, found: R.found });
     if (r.v === 'short') { setWord(''); return r; }
-    if (r.v === 'again') { setWord(r.w, 'again', 'FOUND'); glowSfx.again(); return r; }
-    if (r.v === 'bad') { setWord(r.w, 'bad'); glowSfx.wrong(lookNow()); return r; }
+    if (r.v === 'again') { setWord(r.w, 'again', 'FOUND'); M.lcd.flash('again'); glowSfx.again(); return r; }
+    if (r.v === 'bad') { setWord(r.w, 'bad'); M.lcd.flash('bad'); glowSfx.wrong(lookNow()); return r; }
     R.found.set(r.w, path);
     R.pending.push(packWord(r.w, path, tMs));
     setWord(r.w, r.w.length >= 6 ? 'long' : 'good', `+${r.p}`);
-    glowSfx.word(r.w.length);
-    paintFound(!fly(r.w));
+    glowSfx.word(r.w, lookNow());
+    // THE MOMENT on the machine: the LCD word flashes, the 7-seg score counts up to its new total, a spark burst from the score window
+    M.lcd.flash('good');
+    paintFound(false);
+    M.score(pointsOf([...R.found.keys()]), { count: true });
+    M.sparks();
     flush();
     return r;
   }
-  /** THE MOMENT: the word lifts and flies into SCORE with a small spark burst (transform + opacity only; two boxes read once a word) */
-  function fly(w) {
-    if (REDUCED() || !els.word.animate) return false;
-    const a = els.word.getBoundingClientRect(), b = els.score.getBoundingClientRect(), H = host.getBoundingClientRect();
-    const f = h('div.gl-fly', { style: { left: `${a.left - H.left}px`, top: `${a.top - H.top}px`, width: `${a.width}px` } }, w);
-    host.append(f);
-    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    f.animate([{ transform: 'translate(0, 0) scale(1)', opacity: 1 }, { transform: 'translate(0, -14px) scale(1.06)', opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0.2 }], { duration: 520, easing: 'cubic-bezier(.5,0,.6,1)' }).onfinish = () => {
-      f.remove();
-      if (gone) return;
-      if (R) paintStats(true);
-      els.score.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
-      const cx = b.left + b.width / 2 - H.left, cy = b.top + b.height / 2 - H.top;
-      for (let i = 0; i < 7; i++) {
-        const s = h('span.gl-spark', { style: { left: `${cx}px`, top: `${cy}px` } }), an = (i / 7) * Math.PI * 2 + 0.4, d = 22 + (i % 3) * 7;
-        host.append(s);
-        s.animate([{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(an) * d}px), calc(-50% + ${Math.sin(an) * d}px)) scale(0.3)`, opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => s.remove();
-      }
-    };
-    return true;
-  }
-
   // ---- THE WORDS UP (each found word at once — one write in flight; a failed one goes with the next, ≤ 12 a chunk)
   function flush() {
     if (!R || flushing || !R.pending.length || gone && state !== 'ending') return Promise.resolve();
@@ -212,7 +221,7 @@ export function createView() {
     R = { grid: String(u.grid), salt: u.salt, fps: new Set(u.fp || []), go: Number(u.go), path: u.path, k: Number(u.k) || 0, day: r.day, found: new Map((u.words || []).map(x => [x.w, x.path])), pending: [] };
     runScreen();
     state = 'count';
-    lastS = -1;
+    lastS = -1; lastN = -1;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(frame);
     if (TEST) window.__glowRun.R = () => (R ? { grid: R.grid, found: [...R.found.keys()], k: R.k, pending: R.pending.length, go: R.go, now: serverNow(), path: R.path } : null);
@@ -220,16 +229,15 @@ export function createView() {
   function frame() {
     raf = 0;
     if (gone || !R || (state !== 'count' && state !== 'live')) return;
+    if (posed) { raf = requestAnimationFrame(frame); return; }
     const c = clockOf(serverNow() - R.go, RUN_MS);
-    if (c.phase === 'count') { B.setCount(String(c.n)); B.setLive(false); }
-    else if (state === 'count') { state = 'live'; B.setCount(''); B.setLive(true); }
-    B.setTimer(c.frac, c.last10);
+    if (c.phase === 'count') { if (c.n !== lastN) { lastN = c.n; B.setCount(String(c.n)); M.lcd.show(String(c.n), { count: true }); glowSfx.count(c.n); } B.setLive(false); }
+    else if (state === 'count') { state = 'live'; B.setCount(''); B.setLive(true); M.lcd.found(R.found.size); setWord(''); }
     if (c.s !== lastS) {
       lastS = c.s;
-      els.clock.textContent = clockText(c.s);
-      els.clock.classList.toggle('is-last', c.last10);
       if (c.last10 && c.phase === 'live' && c.s < 10) glowSfx.tick();
     }
+    M.meter(c.frac, c.last10 && c.phase === 'live', c.s);   // (redrawn only when a cell goes out — machine.js)
     if (c.phase === 'over') { endRun(); return; }
     raf = requestAnimationFrame(frame);
   }
@@ -239,8 +247,8 @@ export function createView() {
     if (state === 'ending' || state === 'done' || !R) return;
     state = 'ending';
     cancelAnimationFrame(raf);
-    if (B) { B.setLive(false); B.setTimer(0, false); B.setCount(why === 'room' ? '' : 'TIME'); }
-    if (els.clock) { els.clock.textContent = clockText(0); els.clock.classList.remove('is-last'); }
+    if (B) { B.setLive(false); B.setCount(''); }
+    if (M) { M.meter(0, false); if (why !== 'room') M.lcd.show('TIME', { label: 'WORD', foot: `FOUND ${String(R.found.size).padStart(2, '0')}` }); }
     if (why === 'clock') glowSfx.timesUp(lookNow());
     const path = R.path;
     const landed = Promise.race([(async () => { for (let i = 0; i < 4 && R.pending.length; i++) { await flush(); if (R.pending.length) await new Promise(res => setTimeout(res, 300)); } })(), new Promise(res => setTimeout(res, LAND_WAIT_MS))]);
@@ -257,13 +265,30 @@ export function createView() {
   }
 
   // ---- THE END CARD (the dailies' end card — JAYWALK's / HIGH RISE's .dy-jw-end, GLOW WORDS' green): the SERVER's numbers + your words as it judged them
+  // THE PAD MACHINE: a dark glass card over the machine (its title plate still showing above it): the SERVER's points big in red 7-segment
+  // digits (the score window's own ink + ghost), N WORDS · LONGEST, the place / NEW DAILY BEST, your judged words (scrolling inside the card
+  // only), SHARE + BACK TO THE DAILIES as dark glass buttons with a lit rim
   function cardShell(noteText) {
     if (card && card.el.isConnected) { card.note.textContent = noteText; return card; }
-    const big = h('div.dy-jw-big.gl-end-big', '…'), note = h('div.dy-jw-note.dy-jw-end-rec', noteText), foot = h('div.dy-jw-foot');
+    const seg = h('canvas.gl-end-seg', { 'aria-hidden': 'true' });
+    const big = h('div.dy-jw-big.gl-end-big', { role: 'img', 'aria-label': '' }, seg, h('span.gl-end-pl', 'POINTS')), note = h('div.dy-jw-note.dy-jw-end-rec', noteText), foot = h('div.dy-jw-foot.gl-end-foot');
     const kick = h('div.dy-jw-kick', 'GLOW WORDS · ONE RUN'), stat = h('div.gl-end-stat'), list = h('div.gl-end-list', { tabindex: '0', 'aria-label': 'your words' });
     const el = h('div.dy-jw-end.gl-end', h('div.dy-jw-in.gl-end-in', kick, big, stat, note, list, foot));
+    zone.replaceChildren();
     host.append(el);
-    return (card = { el, big, note, foot, kick, stat, list });
+    return (card = { el, big, seg, note, foot, kick, stat, list });
+  }
+  /** the points in 7-segment digits (drawn once the card is laid out — one read of the canvas's box, never in a frame loop) */
+  function drawPoints(C, p) {
+    C.big.setAttribute('aria-label', pointsLine(p));
+    C.big.dataset.p = String(p);
+    requestAnimationFrame(() => requestAnimationFrame(() => {   // (two frames: after fitEnd has placed the card — the digits drawn at their final size)
+      if (gone || !C.seg.isConnected) return;
+      const r = C.seg.getBoundingClientRect(), dpr = Math.min(3, globalThis.devicePixelRatio || 1);
+      C.seg.width = Math.max(1, Math.round(r.width * dpr)); C.seg.height = Math.max(1, Math.round(r.height * dpr));
+      const sh = segSheet({ ink: '#ff3b2f', ghost: lookNow() === 'day' ? 0.075 : 0.085, glow: 0.55, h: r.height * 0.78, dpr });
+      drawSeg(C.seg, sh, String(Math.max(0, Math.min(999, p))).padStart(3, ' '));
+    }));
   }
   const back = () => tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'b' }, onClick: () => ctx.onBack && ctx.onBack(true) });
   async function ended(r) {
@@ -280,7 +305,7 @@ export function createView() {
     }
     state = 'done';
     const score = r && r.score != null ? r.score : null, P = score != null ? glowParts(score) : { p: best ? best.p : 0, n: best ? best.n : 0 };
-    C.big.textContent = pointsLine(P.p);
+    drawPoints(C, P.p);
     const ok = (v || []).filter(x => x.why === 'ok'), longest = ok.reduce((a, x) => (!a || x.w.length > a.w.length ? x : a), null);
     C.stat.textContent = `${wordsLine(P.n)}${longest ? ` · LONGEST ${longest.w}` : ''}`;
     C.el.dataset.points = String(P.p); C.el.dataset.words = String(P.n);
@@ -298,8 +323,31 @@ export function createView() {
     // your words, as the SERVER judged them (scrollable inside the card only): the counted ones by points, the rest after them, dim
     const rows = [...ok].sort((a, b) => b.p - a.p || b.w.length - a.w.length || (a.w < b.w ? -1 : 1)).concat((v || []).filter(x => x.why !== 'ok'));
     C.list.replaceChildren(...(rows.length ? rows.map(x => h(`div.gl-end-w${x.why === 'ok' ? '' : '.is-no'}${x.w.length >= 6 && x.why === 'ok' ? '.is-long' : ''}`, h('span', x.w), h('span.gl-end-p', x.why === 'ok' ? `+${x.p}` : WHY[x.why] || 'NOT COUNTED'))) : [h('div.gl-end-none', 'NO WORDS THIS TIME')]));
-    if (score != null && !C.el.querySelector('.dy-stamp')) C.el.prepend(h('span.dy-stamp.dy-jw-stamp.gl-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
+    if (score != null && !C.el.querySelector('.dy-stamp')) C.el.querySelector('.gl-end-in').prepend(h('span.dy-stamp.dy-jw-stamp.gl-stamp', { [HTML]: stampSvg(), role: 'img', 'aria-label': 'admitted — done for today' }));
     C.foot.replaceChildren(...[score != null ? shareTube(r && r.day) : null, back()].filter(Boolean));
+    fitEnd(C);
+  }
+  /** THE END CARD's place (THE PAD MACHINE): the machine's face — the LCD's top → the found strip's foot, the faceplate's width — so the title
+   *  plate still shows above it; on a short screen it grows to its content (up to the corners' room + the foot), never scrolling the page.
+   *  Read once at the end (never in play). */
+  function fitEnd(C) {
+    if (!C || !fit || !M) return;
+    const X = M.boxes(), lcd = X.lcd, st2 = X.strip, b = fit.board;
+    if (!lcd || !st2) return;
+    const left = Math.min(lcd.x, b.x), right = Math.max(X.score.x + X.score.w, b.x + b.w);
+    const inn = C.el.querySelector('.gl-end-in');
+    const top0 = lcd.y - 6, bot0 = st2.y + st2.h + 4, minTop = Math.max(fit.safeT + 54, X.plate ? X.plate.y + X.plate.h + 20 : 0), maxBot = fit.H - fit.safeB - 8;
+    Object.assign(inn.style, { position: 'absolute', left: `${left.toFixed(1)}px`, width: `${(right - left).toFixed(1)}px`, top: `${top0.toFixed(1)}px`, height: `${(bot0 - top0).toFixed(1)}px`, maxWidth: 'none', maxHeight: 'none' });
+    requestAnimationFrame(() => {
+      if (gone || !inn.isConnected) return;
+      const list = C.list, need = inn.scrollHeight - inn.clientHeight + Math.max(0, 60 - list.clientHeight);
+      if (need > 0) {
+        const h2 = Math.min(maxBot - minTop, bot0 - top0 + need);
+        const t2 = Math.max(minTop, Math.min(top0 - need / 2, maxBot - h2));
+        Object.assign(inn.style, { top: `${t2.toFixed(1)}px`, height: `${h2.toFixed(1)}px` });
+      }
+      C.el.classList.add('is-placed');
+    });
   }
   /** SHARE on the end card: daily-share.js#prepDaily — the card drawn as the card shows, the link at the first tap (the console's SHARE pattern) */
   function shareTube(day) {
@@ -312,7 +360,7 @@ export function createView() {
   }
   function fail(e) {
     const C = cardShell(e && e.code === 'busy' ? 'ONE MOMENT — TRY AGAIN' : 'THE DAILY COULDN’T START — CHECK YOUR SIGNAL');
-    C.big.textContent = '';
+    C.big.hidden = true;
     C.foot.replaceChildren(back());
   }
 
@@ -320,19 +368,24 @@ export function createView() {
   const onOnline = () => { if (R && R.pending.length) flush(); };
   return {
     mount(el, st) {
-      host = h('div.gl-host'); el.append(host); ctx = st;
+      host = h('div.gl-host', { style: { visibility: 'hidden' } }); el.append(host); ctx = st;   // (shown once its sheet + fonts are in — never unstyled)
+      build();
       want(WANT); wanted = true;   // (THE PARKED DATABASE: the words need the socket while the run is open)
       document.addEventListener('visibilitychange', onVis);
       addEventListener('online', onOnline);
       glowSfx.bytes().catch(() => {});
       // (the fonts first — the sign + the tiles never flash a fallback face; a slow font never holds the screen past 1.5 s)
-      const fonts = document.fonts && document.fonts.load ? Promise.all(["40px 'GW Tilt'", "800 40px 'GW Rubik'"].map(f => document.fonts.load(f).catch(() => null))) : Promise.resolve();
+      const fonts = document.fonts && document.fonts.load ? Promise.all(["40px 'GW Tilt'", "800 40px 'GW Rubik'", "700 40px 'JetBrains Mono'", "400 40px 'JetBrains Mono'"].map(f => document.fonts.load(f).catch(() => null))) : Promise.resolve();
       Promise.all([loadSheet('glow'), Promise.race([fonts, new Promise(res => setTimeout(res, 1500))])]).then(() => {
         if (gone) return;
-        if (TEST) window.__glowRun = { state: () => state, trace: p => (B ? B.test.trace(p) : null), board: () => B, finish: () => endRun('test'), go, R: () => null };
+        if (fit) M.layout(fit);   // (the LCD's glyph strips rebuilt in the loaded face — never a fallback face drawn)
+        host.style.visibility = '';
+        if (TEST) window.__glowRun = { state: () => state, trace: p => (B ? B.test.trace(p) : null), board: () => B, machine: () => M, fit: () => fit, finish: () => endRun('test'), go, R: () => null,
+          // (the look preview's STILL STATE — the approved stills' screen: a grid, a word held on the pads, the score, the found words, the meter; the clock frozen)
+          pose(o) { if (!R || !B) return; posed = o; R.grid = o.grid; B.setGrid(o.grid); B.test.hold(o.path); setWord(o.word, '', o.plus); clearTimeout(wordT); M.lcd.found(o.found); M.score(o.score); M.strip(o.words); M.meter(o.frac); } };
         // (a run in flight — the ticket's RESUME: back in at once, its clock still running; never the card)
         const t = todayNow(), T = t && t.tries && t.tries[GAME_ID];
-        if (T && (T.tries || []).some(x => x.open)) { host.replaceChildren(h('div.gl-welcome')); go(); } else welcome();
+        if (T && (T.tries || []).some(x => x.open)) { M.title(plateTitle({ buzz: false })); go(); } else welcome();
       });
     },
     update() {},
@@ -350,6 +403,9 @@ export function createView() {
       cancelAnimationFrame(raf); clearTimeout(wordT); clearTimeout(flushT);
       if (offToday) offToday();
       if (B) B.destroy();
+      if (M) M.destroy();
+      if (ro) ro.disconnect();
+      if (mo) mo.disconnect();
       if (host) host.remove();
       if (wanted) { release(WANT); wanted = false; }
     },

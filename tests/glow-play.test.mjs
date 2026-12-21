@@ -113,12 +113,13 @@ test('THE TICKET: a ONE-run daily — PLAY · IN PROGRESS → RESUME (its clock 
   assert.notEqual(ticketState({ day: 'd20261210', tries: { jaywalk: { left: 2, tries: [{ i: 0, open: 1 }] } } }, { id: 'jaywalk', tries: 3, measure: 'lanes' }).st, 'progress');
 });
 
-test('THE CREDITS: a DAILY-ONLY game\'s rows show once its daily is LIVE (GLOW WORDS from Thu Dec 10); every kit file credited', async () => {
+test('THE CREDITS: a DAILY-ONLY game\'s rows show once its daily is LIVE (GLOW WORDS from Thu Dec 10); every shipped kit file credited (THE PAD MACHINE: the textures + the sounds gone — their lines too)', async () => {
   const C = await import('../js/ui/credits.js');
   assert.equal(C.shownFor('glow', 'd20261209'), false); assert.equal(C.shownFor('glow', 'd20261210'), true);
   assert.equal(C.shownFor('lightsout', 'd20261210'), false, 'a game not playable stays hidden');
   const src = readFileSync('js/ui/credits.js', 'utf8');
-  for (const s of ['Tilt Neon', 'Rubik', 'Wood 021', 'Marble 015', 'Concrete 043 A', 'Kalimba C3', 'Pluck 1-C', 'UI Toast Notification', 'Cartoon Wink Sparkle', 'TLbuzz2.wav', 'Mug_Tap.wav', 'thunk!.wav', 'Clock Tick', 'SingleDing', 'TV Shutdown', 'SCOWL']) assert.ok(src.includes(s), s);
+  for (const s of ['Tilt Neon', 'Rubik', 'SCOWL']) assert.ok(src.includes(s), s);
+  for (const s of ['Wood 021', 'Marble 015', 'Concrete 043 A', 'Kalimba C3', 'Pluck 1-C', 'TLbuzz2.wav', 'Mug_Tap.wav', 'TV Shutdown']) assert.ok(!src.includes(s), `${s} — its file left the repo with THE PAD MACHINE`);
 });
 
 test('THE CARDS (the owner): THE LONG WORD + FORTY earned + remembered on the server, SHOWN to a phone only once their art lands', async () => {

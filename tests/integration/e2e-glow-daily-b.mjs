@@ -135,7 +135,7 @@ try {
   for (let a = 0; a < 16 && !wrong; a++) for (const b of [a + 1, a + 4, a + 5]) for (const c of [b + 1, b + 4, b + 3]) { const q = [a, b, c]; if (c < 16 && b < 16 && touches(a, b) && touches(b, c) && a !== c && !valid.has(spell(r0.grid, q))) { wrong = q; break; } }
   await swipe(wrong);
   await sleep(120);
-  const wrongSeen = await p.evaluate(() => { const w = document.querySelector('.gl-word'); return { text: w.textContent, bad: w.classList.contains('is-bad') }; });
+  const wrongSeen = await p.evaluate(() => { const w = document.querySelector('.gl-lcd-w'); return { text: w.dataset.word, bad: w.dataset.kind === 'bad' }; });   // (THE PAD MACHINE: the LCD is a canvas — its word + kind ride on it)
   r1 = await R();
   ok(wrongSeen.bad && !r1.found.includes(spell(r0.grid, wrong)), `a WRONG word (${spell(r0.grid, wrong)}): red, never found — "${wrongSeen.text}"`);
   await sleep(500);
@@ -143,7 +143,7 @@ try {
   // a REPEAT
   await swipe(diag[1]);
   await sleep(120);
-  const again = await p.evaluate(() => ({ again: document.querySelector('.gl-word').classList.contains('is-again'), plus: document.querySelector('.gl-plus').textContent }));
+  const again = await p.evaluate(() => ({ again: document.querySelector('.gl-lcd-w').dataset.kind === 'again', plus: document.querySelector('.gl-lcd-i').dataset.plus }));
   r1 = await R();
   ok(again.again && again.plus === 'FOUND' && r1.found.filter(w => w === diag[0]).length === 1, `a REPEAT: "${diag[0]} · FOUND", no point twice`);
   // more words (the hook: the same verdict + moment + chunk path)
@@ -186,7 +186,7 @@ try {
   if ((await runState()) === 'live') await p.evaluate(() => window.__glowRun.finish());
   await p.waitForFunction(() => { const c = document.querySelector('.dy-run .gl-end'); return c && c.dataset.points != null && !!c.querySelector('.dy-stamp'); }, { timeout: 30000 });
   await sleep(800);
-  const end = await p.evaluate(() => { const c = document.querySelector('.dy-run .gl-end'); return { p: Number(c.dataset.points), n: Number(c.dataset.words), text: c.innerText.replace(/\s+/g, ' '), list: [...c.querySelectorAll('.gl-end-w')].map(x => x.innerText.replace(/\s+/g, ' ')), share: !!c.querySelector('.gl-share') }; });
+  const end = await p.evaluate(() => { const c = document.querySelector('.dy-run .gl-end'); return { p: Number(c.dataset.points), n: Number(c.dataset.words), text: `${c.querySelector('.gl-end-big').getAttribute('aria-label')} ${c.innerText.replace(/\s+/g, ' ')}`, list: [...c.querySelectorAll('.gl-end-w')].map(x => x.innerText.replace(/\s+/g, ' ')), share: !!c.querySelector('.gl-share') }; });
   const rs = await val(`dly/glow/${day}/r/${pid}`), P = glowParts(rs);
   const phone = (await R()).found;
   ok(end.p === P.p && end.n === P.n && end.n === phone.length && new RegExp(`${P.p} POINTS?`).test(end.text) && /GLOW WORDS · ONE RUN/.test(end.text), `THE END CARD = the SERVER's verdict: ${P.p} points · ${P.n} words (the phone had ${phone.length}) — "${end.text.slice(0, 90)}"`);
@@ -227,6 +227,7 @@ try {
     const fb2 = await q.evaluate(() => { const r = document.querySelector('.gl-board').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; });
     const c2 = i => [fb2.x + ((i % 4) + 0.5) * fb2.w / 4, fb2.y + (Math.floor(i / 4) + 0.5) * fb2.w / 4];
     await q.evaluate(() => { window.__ft = []; let last = performance.now(); const f = t => { window.__ft.push(t - last); last = t; if (window.__ft.length < 2000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await q.tracing.start({ categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline'] });   // (THE PAD MACHINE: + Layout 0, image decodes 0)
     const t00 = Date.now();
     const paths = [[0, 1, 2, 3], [4, 5, 6, 7, 11], [12, 9, 6, 3], [15, 10, 5, 0], [8, 9, 13, 14, 10], [1, 5, 9, 13], [2, 6, 10, 14, 15, 11, 7]];
     while (Date.now() - t00 < 7000) for (const path of paths) {
@@ -234,11 +235,13 @@ try {
       for (let k = 1; k < path.length; k++) { const [a, b] = c2(path[k - 1]), [c, d] = c2(path[k]); for (let s = 1; s <= 5; s++) await q.mouse.move(a + (c - a) * s / 5, b + (d - b) * s / 5); }
       await q.mouse.up();
     }
+    const tr = JSON.parse(new TextDecoder().decode(await q.tracing.stop())), ev = tr.traceEvents || tr;
+    const layouts = ev.filter(e => e.name === 'Layout').length, decodes = ev.filter(e => /^(Decode Image|ImageDecodeTask|Decode LazyPixelRef)$/.test(e.name)).length;
     const ft = (await q.evaluate(() => window.__ft)).slice(10).sort((a, b) => a - b);
     const long = ft.filter(x => x > 20).length, p95 = ft[Math.floor(ft.length * 0.95)], p50 = ft[Math.floor(ft.length / 2)];
-    const line = `THE 60 FPS CHECK (390 × 844 @3, 4× CPU, swiping 7 s): ${ft.length} frames · p50 ${p50.toFixed(1)} ms · p95 ${p95.toFixed(1)} ms · ${long} over 20 ms (${(100 * long / ft.length).toFixed(1)} %)`;
+    const line = `THE 60 FPS CHECK (390 × 844 @3, 4× CPU, swiping 7 s): ${ft.length} frames · p50 ${p50.toFixed(1)} ms · p95 ${p95.toFixed(1)} ms · ${long} over 20 ms (${(100 * long / ft.length).toFixed(1)} %) · Layout ${layouts} · image decodes ${decodes}`;
     writeFileSync(join(SHOTS, 'fps.txt'), line + '\n');
-    ok(p95 <= 20 && long / ft.length <= 0.05, line);
+    ok(p95 <= 20 && long / ft.length <= 0.05 && layouts === 0 && decodes === 0, line);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await q.close();
   }

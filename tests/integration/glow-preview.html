@@ -14,6 +14,9 @@
                                    &mid=1: a swipe held mid-word · &moment=good | long | bad | again: one more swipe's moment, then held still)
        &view=end                   the run, &found=N words, then FINISH → the END CARD = the local judge's verdict (&held=1: THE HOLD's line)
        &grid=<seed>                the test grid's seed (default 1215)
+       &still-state=1              (THE PAD MACHINE) the approved stills' screen: their grid, GLOWS held on the pads, +4, FOUND 07, the score 023,
+                                   13 LED cells, the same found words — the clock frozen (with &view=run)
+       &frame=390x664              a Safari-height check on any screen: the page drawn in a box that size (centred)
      Ben's phone (the Beelink's plain server): http://192.168.1.187:5190/tests/integration/glow-preview.html?view=run&found=9&mid=1 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
 <link rel="stylesheet" href="/css/base.css">
@@ -31,6 +34,7 @@
 <script type="module">
 const q = new URLSearchParams(location.search);
 document.body.dataset.look = q.get('look') === 'day' ? 'day' : 'night';
+{ const fr = /^(\d+)x(\d+)$/.exec(q.get('frame') || ''); if (fr) { const r = document.getElementById('run'); Object.assign(r.style, { inset: 'auto', left: `calc(50% - ${fr[1] / 2}px)`, top: `calc(50% - ${fr[2] / 2}px)`, width: `${fr[1]}px`, height: `${fr[2]}px`, overflow: 'hidden', outline: '1px solid #333' }); } }
 globalThis.__glowPreview = true;
 const view = q.get('view') || 'welcome';
 try { localStorage.setItem('gl:visits', String(Number(q.get('visits') || (view === 'welcome' ? 0 : 3)))); } catch { /* fine */ }
@@ -98,6 +102,11 @@ const ready = () => { document.body.dataset.ready = '1'; };
     const pick = kind === 'huge' ? list.find(([w]) => w.length >= 8) || list.find(([w]) => w.length >= 7) : kind === 'long' ? list.find(([w]) => w.length >= 6 && !picks.some(p => p[0] === w)) : kind === 'again' ? picks[0] : list.find(([w]) => w.length === 4 && !picks.some(p => p[0] === w));
     return window.__glowRun.trace(kind === 'bad' ? [0, 1, 2] : pick[1]);
   };
+  if (q.get('still-state') === '1') {
+    window.__glowRun.pose({ grid: 'GLOTEAWRNISEDQPK', path: [0, 1, 2, 6, 10], word: 'GLOWS', plus: '+4', found: 7, score: 23, frac: 12.6 / 22,
+      words: ['GLOWS', 'SWAN', 'LAWS', 'TOW', 'SEW', 'AWE', 'LOW'] });
+    setTimeout(ready, 600); return;
+  }
   if (q.get('mid') === '1') { const w = list.find(([x]) => x.length >= 5 && !picks.some(p => p[0] === x)); window.__glowRun.board().test.hold(w[1].slice(0, 4)); }
   setTimeout(ready, 500);
 })().catch(e => { console.error(e); document.body.dataset.ready = 'error'; });
