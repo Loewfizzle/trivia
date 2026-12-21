@@ -1,5 +1,5 @@
 # COAST CLEAR — THE RADAR's SOUND SET (the owner, Dec 20 — docs/coastclear.md "THE RADAR"): Ben's picks (Downloads\grok\coastclear\sounds\
-# PICKS.md — ONLY the files it names: radar\cc-dig-1..4 · cc-open-1 · cc-beacon-place-1 · cc-beacon-remove-1 · cc-toggle-1 · cc-spotted-2 ·
+# PICKS.md — ONLY the files it names (the dig = THE GLASS TICK in code since RADAR POLISH): cc-open-1 · cc-beacon-place-1 · cc-beacon-remove-1 · cc-toggle-1 · cc-spotted-2 ·
 # cc-caught-1 + cc-win-night-1 · cc-win-day-1; ElevenLabs Sound Effects on his paid plan — no credit needed) made web-sized + levelled into ONE
 # MIX. Replaces the CC2 Grok set (scripts/build-cc-sfx.py, gone with its files). THE PASSWORD's method exactly (scripts/build-pw-sounds.py):
 #   python -P -E scripts/build-cc-sounds.py [<source folder>]     (numpy from the user site; ffmpeg from the imageio-ffmpeg package)
@@ -24,11 +24,8 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 SR, OUT_SR, KBPS = 48000, 44100, 96
 
 #        name             source (PICKS.md)                 target dB (loudest 100 ms through the phone)
-MIX = [('dig-1',          'radar/cc-dig-1.wav',             -30.0),
-       ('dig-2',          'radar/cc-dig-2.wav',             -30.0),
-       ('dig-3',          'radar/cc-dig-3.wav',             -30.0),
-       ('dig-4',          'radar/cc-dig-4.wav',             -30.0),
-       ('open',           'radar/cc-open-1.wav',            -27.5),
+# (RADAR POLISH — Ben, Dec 20 late: the DIG is THE GLASS TICK, synthesized in code — js/games/coastclear/sfx.js#glassTick — cc-dig-1..4 gone)
+MIX = [('open',           'radar/cc-open-1.wav',            -27.5),
        ('beacon-place',   'radar/cc-beacon-place-1.wav',    -31.0),
        ('beacon-remove',  'radar/cc-beacon-remove-1.wav',   -32.0),
        ('toggle',         'radar/cc-toggle-1.wav',          -31.0),

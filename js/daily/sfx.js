@@ -9,6 +9,8 @@
 // (THE GARDEN PARTY PASS — HEAR THE HARBOR: the music off is 'playback' too now, so the effects sound with the ring / silent switch on; ALL OFF = none.)
 //   const s = createDailySfx({ dir: URL, sounds: { name: [file, gain, gap ms, offset s?, dur s?] } })   (THE PASSWORD LOOK PASS 2: `file` may be a
 //   LIST — the takes of one sound, played in turn (a key's four taps); the log keeps the sound's name)
+//   (RADAR POLISH — `file` may be a SYNTH: { synth(ctx, out, { gain, rate }) } — a sound built in code on the context (COAST CLEAR's glass
+//   tick); no file, no decode; the same gate, gap, first-tap catch + log)
 //   s.play(name, { gain, rate, shape }) → bool (GLOW WORDS DAILY B: `rate` = the playback rate — a note pitched up a scale; `shape(g, src, ctx, t0)`
 //   = an envelope on the sound's own gain — the short-out's flicker) · s.bytes() → Promise (fetch every file now — no AudioContext needed) · s.played() → [{ name, at }] (the test hook)
 import { getContext, getSfxBus, isUnlocked, audioUnlocked, onUnlock } from '../audio/engine.js';
@@ -25,7 +27,8 @@ function hookUnlock() {
 
 const RETRY_MS = 8000, retryLater = (map, k, was) => setTimeout(() => { if (map.get(k) === was) map.delete(k); }, RETRY_MS);
 export function createDailySfx({ dir, sounds }) {
-  const files = [...new Set(Object.values(sounds).flatMap(s => (Array.isArray(s[0]) ? s[0] : [s[0]])))];
+  const isSynth = f => !!f && typeof f === 'object' && !Array.isArray(f) && typeof f.synth === 'function';
+  const files = [...new Set(Object.values(sounds).filter(s => !isSynth(s[0])).flatMap(s => (Array.isArray(s[0]) ? s[0] : [s[0]])))];
   const turn = {};   // (a sound with several takes: the next one each time)
   const takeOf = (name, f) => (Array.isArray(f) ? f[(turn[name] = ((turn[name] ?? -1) + 1) % f.length)] : f);
   const bytesOf = new Map();   // file → Promise<ArrayBuffer | null>
@@ -52,8 +55,14 @@ export function createDailySfx({ dir, sounds }) {
   }
   function start(name, gain, rate = 1, shape = null) {
     const [f0, g0, , offset = 0, dur = 0] = sounds[name];
-    const file = takeOf(name, f0);
     const ctx = getContext(), bus = getSfxBus();
+    if (isSynth(f0)) {   // (built on the context now: nothing to fetch or decode)
+      if (!ctx || !isUnlocked()) return;
+      try { f0.synth(ctx, bus || ctx.destination, { gain: g0 * gain, rate }); } catch { return; }
+      log.push({ name, file: null, rate, at: Math.round(performance.now()) }); if (log.length > 60) log.shift();
+      return;
+    }
+    const file = takeOf(name, f0);
     const play = b => {
       if (!b || !ctx || !isUnlocked()) return;   // (CITY PART 1 — SILENT WITH MUSIC OFF, THE SWEEP: an effect asks isUnlocked() — THE ONE GATE (engine.js), never the context's state)
       const s = ctx.createBufferSource(), g = ctx.createGain();

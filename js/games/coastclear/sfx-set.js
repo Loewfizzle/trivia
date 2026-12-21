@@ -3,10 +3,6 @@
 // gain baked in through a look-ahead limiter — every runtime gain is 1). dur = the take (s) · phone = its loudest 100 ms through a phone
 // speaker (a 200 Hz high-pass), dB · bytes.
 export const SET = Object.freeze({
-  'dig-1': Object.freeze({ dur: 0.164, phone: -30.0, clicks: Object.freeze([]), bytes: 2821 }),
-  'dig-2': Object.freeze({ dur: 0.118, phone: -30.0, clicks: Object.freeze([]), bytes: 2194 }),
-  'dig-3': Object.freeze({ dur: 0.194, phone: -30.0, clicks: Object.freeze([]), bytes: 3134 }),
-  'dig-4': Object.freeze({ dur: 0.118, phone: -30.0, clicks: Object.freeze([]), bytes: 2194 }),
   'open': Object.freeze({ dur: 0.936, phone: -27.5, clicks: Object.freeze([]), bytes: 11911 }),
   'beacon-place': Object.freeze({ dur: 0.486, phone: -31.0, clicks: Object.freeze([]), bytes: 6582 }),
   'beacon-remove': Object.freeze({ dur: 0.486, phone: -32.0, clicks: Object.freeze([]), bytes: 6582 }),
@@ -16,4 +12,4 @@ export const SET = Object.freeze({
   'win-night': Object.freeze({ dur: 2.996, phone: -21.0, clicks: Object.freeze([]), bytes: 36675 }),
   'win-day': Object.freeze({ dur: 2.921, phone: -21.0, clicks: Object.freeze([]), bytes: 35735 }),
 });
-export const SET_BYTES = 148578;
+export const SET_BYTES = 138235;

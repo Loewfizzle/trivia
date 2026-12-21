@@ -86,7 +86,7 @@ test('THE ART: the upscale that ships is Real-ESRGAN (never a plain stretch) + T
   }
 });
 
-test('THE SOUND SET: every take the game plays is in sfx-set.js and on disk at its bytes; dig turns through four takes; the win by the look', async () => {
+test('THE SOUND SET: every take the game plays is in sfx-set.js and on disk at its bytes; the win by the look', async () => {
   const { CC_SOUNDS, CC_FILES } = await import('../js/games/coastclear/sfx.js');
   let total = 0;
   for (const f of CC_FILES) {
@@ -95,7 +95,6 @@ test('THE SOUND SET: every take the game plays is in sfx-set.js and on disk at i
     assert.equal(statSync(p).size, SET[f].bytes, f); total += SET[f].bytes;
   }
   assert.equal(total, SET_BYTES);
-  assert.deepEqual(CC_SOUNDS.dig[0], ['dig-1', 'dig-2', 'dig-3', 'dig-4']);
   for (const v of Object.values(CC_SOUNDS)) assert.equal(v[1], 1, 'every runtime gain 1 (the mix is baked)');
   assert.ok(SET.caught.phone <= SET['win-night'].phone && SET.caught.phone <= SET['win-day'].phone, 'losing is never louder than winning');
   assert.ok(!existsSync(new URL('audio/sfx/coastclear/credits.txt', root)), 'the CC2 set gone');
@@ -140,4 +139,25 @@ test('RADAR POLISH — THE LED DIGITS: true 7-segment shapes (drawn, never a fon
   assert.match(view, /segSheet\(/); assert.ok(!/SANS\s*=/.test(view), 'no LED font left');
   assert.ok(LED_GHOST.night >= 0.08 && LED_GHOST.night <= 0.12 && LED_GHOST.day <= LED_GHOST.night, 'the ghost');
   assert.equal(LED_INK.time, '#ff3b2f'); assert.equal(LED_INK.count, '#ffab2e');
+});
+
+test('RADAR POLISH — THE GLASS TICK: the dig is synthesized (Ben\'s recipe), four pitches in turn, a quick chain climbs 3 % a dig to +15 %, the cc-dig files gone', async () => {
+  const { CC_SOUNDS, CC_FILES, TICK, tickStep } = await import('../js/games/coastclear/sfx.js');
+  assert.equal(typeof CC_SOUNDS.dig[0].synth, 'function', 'the dig is built in code');
+  assert.ok(!CC_FILES.some(f => /^dig/.test(f)), 'no dig file is fetched');
+  for (const k of [1, 2, 3, 4]) assert.ok(!existsSync(new URL(`audio/sfx/coastclear/dig-${k}.mp3`, root)), `dig-${k}.mp3 gone`);
+  assert.ok(!Object.keys(SET).some(k => /^dig/.test(k)), 'sfx-set.js has no dig take');
+  // the recipe, exactly
+  assert.deepEqual([...TICK.f], [2400, 2650, 2900, 3150]);
+  assert.deepEqual([TICK.glide, TICK.glideS, TICK.attack, TICK.tone, TICK.toneDecay], [0.9, 0.02, 0.001, 0.32, 0.028]);
+  assert.deepEqual([TICK.noise, TICK.noiseS, TICK.noiseDecay, TICK.bp, TICK.q], [0.22, 0.012, 0.012, 5200, 2.5]);
+  // the mix: just under the other radar sounds (a tick, not a beep)
+  for (const k of ['open', 'beacon-place', 'beacon-remove', 'toggle', 'spotted']) assert.ok(TICK.phone <= SET[k].phone, `under ${k}`);
+  // the takes in turn + THE CHAIN: < 600 ms apart climbs 3 % a dig, capped at +15 %; a pause resets it
+  let st = null, t = 1000; const fs = [];
+  for (let i = 0; i < 9; i++) { const r = tickStep(st, t); st = r.st; fs.push(r.f); t += 150; }
+  assert.equal(fs[0], 2400); assert.ok(Math.abs(fs[1] - 2650 * 1.03) < 1e-6); assert.ok(Math.abs(fs[4] - 2400 * 1.03 ** 4) < 1e-6);
+  assert.ok(Math.abs(fs[8] - 2400 * 1.15) < 1e-6, 'capped at +15 %');
+  const after = tickStep(st, t + 600);
+  assert.equal(after.f, TICK.f[after.st.n], 'a pause (≥ 600 ms) resets the climb');
 });
