@@ -101,7 +101,7 @@ export function createView() {
   /** the cards' zone: the pads' box (the welcome's card) widened to the LCD's top → the strip's foot (the rules card's room) */
   function placeZone() {
     if (!fit || !zone || !M) return;
-    const b = fit.board, X = M.boxes(), top = X.lcd ? X.lcd.y : b.y, bot = X.strip ? X.strip.y + X.strip.h : b.y + b.h;
+    const b = fit.board, X = M.boxes(), top = X.meter ? X.meter.y : b.y, bot = X.strip ? X.strip.y + X.strip.h : b.y + b.h;   // (the LCD stays readable over a card)
     Object.assign(zone.style, { left: `${b.x.toFixed(1)}px`, width: `${b.w.toFixed(1)}px`, top: `${top.toFixed(1)}px`, height: `${(bot - top).toFixed(1)}px` });
     zone.style.setProperty('--pads-top', `${(b.y - top).toFixed(1)}px`);
     zone.style.setProperty('--pads-h', `${b.h.toFixed(1)}px`);
@@ -257,7 +257,7 @@ export function createView() {
     landed.then(() => {
       expectRefusal(`${path}/e`, 'glow daily: the run already closed (the server\'s window)', 30_000, 'late-proof');
       return dbSet(dbRef(`${path}/e`), serverTimestamp()).catch(() => {});
-    }).then(() => new Promise(res => setTimeout(res, why === 'clock' ? 700 : 0)))
+    }).then(() => new Promise(res => setTimeout(res, why === 'clock' ? 1400 : 0)))   // (TIME held on the LCD — a moment of its own before the card)
       .then(() => ctx.judge.finish())
       .then(r => ended(r), e => {
         if (gone) return;
@@ -338,16 +338,16 @@ export function createView() {
     if (!lcd || !st2) return;
     const left = Math.min(lcd.x, b.x), right = Math.max(X.score.x + X.score.w, b.x + b.w);
     const inn = C.el.querySelector('.gl-end-in');
-    const top0 = lcd.y - 6, bot0 = st2.y + st2.h + 4, minTop = Math.max(fit.safeT + 54, X.plate ? X.plate.y + X.plate.h + 20 : 0), maxBot = fit.H - fit.safeB - 8;
-    Object.assign(inn.style, { position: 'absolute', left: `${left.toFixed(1)}px`, width: `${(right - left).toFixed(1)}px`, top: `${top0.toFixed(1)}px`, height: `${(bot0 - top0).toFixed(1)}px`, maxWidth: 'none', maxHeight: 'none' });
+    const top0 = lcd.y - 6, bot0 = st2.y + st2.h + 4, minTop = Math.max(fit.safeT + 54, X.plate ? X.plate.y + X.plate.h + 12 : 0), maxBot = fit.H - fit.safeB - 8;
+    // the card as tall as its content (no dead space): centred on the machine's face; past the face only where a short screen needs it
+    Object.assign(inn.style, { position: 'absolute', left: `${left.toFixed(1)}px`, width: `${(right - left).toFixed(1)}px`, top: `${top0.toFixed(1)}px`, height: 'auto', maxWidth: 'none', maxHeight: 'none' });
     requestAnimationFrame(() => {
       if (gone || !inn.isConnected) return;
-      const list = C.list, need = inn.scrollHeight - inn.clientHeight + Math.max(0, 60 - list.clientHeight);
-      if (need > 0) {
-        const h2 = Math.min(maxBot - minTop, bot0 - top0 + need);
-        const t2 = Math.max(minTop, Math.min(top0 - need / 2, maxBot - h2));
-        Object.assign(inn.style, { top: `${t2.toFixed(1)}px`, height: `${h2.toFixed(1)}px` });
-      }
+      const want = inn.offsetHeight, room = bot0 - top0;   // (offsetHeight: the border counted — a 2-px short card scrolled its list for nothing)
+      const h2 = Math.min(maxBot - minTop, want);
+      const t2 = Math.max(minTop, Math.min(top0 + (room - h2) / 2, maxBot - h2));
+      Object.assign(inn.style, { top: `${t2.toFixed(1)}px`, height: `${h2.toFixed(1)}px` });
+      requestAnimationFrame(() => { if (!gone && C.list.isConnected) C.list.classList.toggle('is-scroll', C.list.scrollHeight > C.list.clientHeight + 1); });
       C.el.classList.add('is-placed');
     });
   }

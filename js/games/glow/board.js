@@ -19,7 +19,7 @@ export const PATH_INK = Object.freeze({
   day: { glow: '255, 122, 26', tube: '#ff7a1a', core: '#fff4e6' },
 });
 /** the flash's ink: a valid word bright · 6+ letters THE TICKET GREEN (both looks: its night + day ink) · a wrong word dies in its own ink */
-const FLASH = { night: { good: '#fff3fb', green: '#9cff7a', die: '#ff4fd8' }, day: { good: '#fffaf2', green: '#2e9a2a', die: '#ff7a1a' } };
+const FLASH = { night: { good: '#fff3fb', green: '#9cff7a', die: '#ff4fd8' }, day: { good: '#fffaf2', green: '#22b02a', die: '#ff7a1a' } };
 /** the first press takes a tile anywhere on its face (a start near an edge isn't lost); the swipe's later tiles need THE INNER ZONE */
 const START_INNER = 0.92;
 
@@ -41,7 +41,7 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
 
   let grid = '', live = false, path = [], swipe = null, size = 0, dpr = 1;
   // ---- the glow canvas at the board's CSS size (1×): sized by a ResizeObserver — never read in a frame
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => { for (const e of es) { const w = Math.round(e.contentRect.width); if (w && w !== size) { size = w; dpr = Math.min(3, globalThis.devicePixelRatio || 1); glow.width = glow.height = w; core.width = core.height = flashC.width = flashC.height = Math.round(w * dpr); drawPath(); } } }) : null;
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => { for (const e of es) { const w = Math.round(e.contentRect.width); if (w && w !== size) { size = w; dpr = Math.min(3, globalThis.devicePixelRatio || 1); glow.width = glow.height = Math.round(w * Math.min(2, dpr)); core.width = core.height = flashC.width = flashC.height = Math.round(w * dpr); drawPath(); } } }) : null;
   if (ro) ro.observe(board);
   // (a sunrise / sunset mid-run: the glow's ink follows the look — the canvas is redrawn once, on the change)
   const mo = typeof MutationObserver === 'function' ? new MutationObserver(() => drawPath()) : null;
@@ -61,18 +61,15 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     if (cc && size) {
       cc.clearRect(0, 0, core.width, core.height);
       const ink = PATH_INK[look() === 'day' ? 'day' : 'night'];
-      if (path.length) stroke(cc, path, core.width / 400, [[9, ink.tube, look() === 'day' ? 0.6 : 0.55], [3.2, ink.core]]);
+      if (path.length) stroke(cc, path, core.width / 400, [[10, ink.tube, look() === 'day' ? 0.65 : 0.6], [4.4, ink.core]]);
     }
     const c = glow.getContext && glow.getContext('2d');
     if (!c || !size) return;
-    c.clearRect(0, 0, size, size);
+    c.clearRect(0, 0, glow.width, glow.height);
     if (path.length < 1) return;
-    const k = size / 400, ink = PATH_INK[look() === 'day' ? 'day' : 'night'];
-    c.lineCap = c.lineJoin = 'round';
-    c.beginPath();
-    path.forEach((i, n) => { const [x, y] = ctr(i); if (n) c.lineTo(x * k, y * k); else c.moveTo(x * k, y * k); });
-    if (path.length === 1) { const [x, y] = ctr(path[0]); c.lineTo(x * k + 0.01, y * k); }
-    for (const [w, a] of [[size * 0.13, 0.1], [size * 0.085, 0.16], [size * 0.05, 0.26]]) { c.lineWidth = w; c.strokeStyle = `rgba(${ink.glow}, ${a})`; c.stroke(); }
+    // the soft glow hugging the tube (the review: a wide 1× band showed as a blocky stripe in the gutters beside the line)
+    const ink = PATH_INK[look() === 'day' ? 'day' : 'night'];
+    stroke(c, path, glow.width / 400, [[30, `rgba(${ink.glow}, 0.12)`], [20, `rgba(${ink.glow}, 0.18)`]]);
   }
   /** the lit pads = the path (the backlight comes on from inside with a tiny flicker + the pad presses ~2 pt — css) */
   function lit(p, added = -1) {
@@ -133,7 +130,7 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     if (!c || !size) return;
     c.clearRect(0, 0, flashC.width, flashC.height);
     if (REDUCED() || !flashC.animate) return;
-    stroke(c, p, flashC.width / 400, [[14, ink, 0.45], [5, ink]]);
+    stroke(c, p, flashC.width / 400, [[22, ink, 0.35], [12, ink, 0.6], [5.5, ink]]);
     flashC.animate(keys, { duration: ms, easing: 'ease-out' });
   }
   /** the swiped letters stay lit while the flash fades (never a bright flash under unlit glass) */
@@ -146,8 +143,9 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
       flashOf(p, m === 'plain' ? F.good : F.green, [{ opacity: 1 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], m === 'plain' ? 420 : 640);
       clearPath();
       if (!REDUCED()) holdLit(p, m === 'plain' ? 380 : 560);
-      // 8+ letters: EVERY pad pulses once — a wave from the top-left corner (each pad's backlight, opacity only)
-      if (m === 'grid' && !REDUCED()) faces.forEach((f, i) => { const t = f.firstChild; if (t.animate) t.animate([{ opacity: 0 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0 }], { duration: 620, delay: ((i % SIZE) + Math.floor(i / SIZE)) * 45, easing: 'ease-out' }); });
+      // 8+ letters: EVERY pad pulses once — a quick bright wave from the top-left corner across the OTHER pads (the word's own stay lit,
+      // standing out — the review); opacity only
+      if (m === 'grid' && !REDUCED()) { const own = new Set(p); faces.forEach((f, i) => { const t = f.firstChild; if (!own.has(i) && t.animate) t.animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.25 }, { opacity: 0 }], { duration: 420, delay: 80 + ((i % SIZE) + Math.floor(i / SIZE)) * 38, easing: 'ease-out' }); }); }
       return;
     }
     if (r.v === 'again') {

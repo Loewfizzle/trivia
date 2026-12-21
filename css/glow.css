@@ -16,7 +16,8 @@ body[data-look="day"] .gl-host { background: #d9c7a8; color: #2a2118; }
 .gl-host .gl-scene { position: absolute; inset: 0; overflow: hidden; }
 .gl-host .gl-pic { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; }
 .gl-host .gl-pic.is-on { opacity: 1; }
-.gl-host .gl-pic-blur { position: absolute; inset: -6%; background: center / cover no-repeat; filter: none; }
+.gl-host .gl-pic-blur { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gl-host .gl-mach:not(.is-framed) .gl-pic-blur { display: none; }
 .gl-host .gl-pic-comp { position: absolute; overflow: hidden; }
 .gl-host .gl-sl { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; background-repeat: no-repeat; will-change: transform; }
 .gl-host .gl-sl[hidden] { display: none; }
@@ -29,8 +30,8 @@ body[data-look="day"] .gl-host { background: #d9c7a8; color: #2a2118; }
 .gl-host .gl-plate { position: absolute; display: flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; user-select: none; }
 .gl-host .gl-tt { display: flex; gap: 0.36em; transform: translateY(0.02em); }
 .gl-host .gl-w { display: inline-flex; font-family: 'GW Tilt', var(--font-display); letter-spacing: 0.03em; }
-.gl-host .gl-g { color: #eaffef; text-shadow: 0 0 2px #fff, 0 0 6px var(--gl-g), 0 0 14px var(--gl-g), 0 0 28px rgba(109, 255, 154, 0.5); }
-.gl-host .gl-p { color: #fff0fa; text-shadow: 0 0 2px #fff, 0 0 6px var(--gl-p), 0 0 14px var(--gl-p), 0 0 28px rgba(255, 95, 210, 0.5); }
+.gl-host .gl-g { color: #8affb0; text-shadow: 0 0 1px #d8ffe4, 0 0 6px var(--gl-g), 0 0 14px rgba(109, 255, 154, 0.85), 0 0 28px rgba(109, 255, 154, 0.45); }   /* (saturated tubes — the stills; a white core only a hairline) */
+.gl-host .gl-p { color: #ff7fdc; text-shadow: 0 0 1px #ffe0f6, 0 0 6px var(--gl-p), 0 0 14px rgba(255, 95, 210, 0.85), 0 0 28px rgba(255, 95, 210, 0.45); }
 body[data-look="day"] .gl-host .gl-w { font-family: 'GW Rubik', var(--font-display); font-weight: 800; letter-spacing: 0.02em; }
 body[data-look="day"] .gl-host .gl-g { color: #1d9a4b; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45), 0 -1px 0 rgba(0, 0, 0, 0.12); }
 body[data-look="day"] .gl-host .gl-p { color: #e03a9b; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45), 0 -1px 0 rgba(0, 0, 0, 0.12); }
@@ -51,10 +52,10 @@ body[data-look="day"] .gl-host .gl-tt.is-buzz .gl-l { animation-name: gl-print; 
 .gl-host .gl-face { position: relative; transform: translateY(0); will-change: transform; transition: transform 0.08s ease-out; }   /* (a resting transform: pressing never changes the pad's containing block — no layout) */
 /* the BACKLIGHT from inside the pad (night pink · day orange) — opacity only; a lit pad sits ~2 pt pressed */
 .gl-host .gl-tint { position: absolute; inset: 0; border-radius: inherit; opacity: 0; will-change: opacity;
-  background: radial-gradient(circle at 50% 46%, #ffd2f4 0%, #ff86e0 22%, #f040bd 64%, #c4259a 100%);
-  box-shadow: 0 0 calc(var(--pz) * 0.14) rgba(255, 79, 216, 0.6), inset 0 0 calc(var(--pz) * 0.1) rgba(255, 255, 255, 0.35), inset 0 calc(var(--pz) * -0.04) calc(var(--pz) * 0.08) rgba(120, 10, 80, 0.45); }
-body[data-look="day"] .gl-host .gl-tint { background: radial-gradient(circle at 50% 46%, #ffe7cf 0%, #ffb97e 26%, #ff8f3e 66%, #e66f1f 100%);
-  box-shadow: 0 0 calc(var(--pz) * 0.12) rgba(255, 140, 50, 0.55), inset 0 0 calc(var(--pz) * 0.1) rgba(255, 255, 255, 0.4), inset 0 calc(var(--pz) * -0.04) calc(var(--pz) * 0.08) rgba(150, 60, 10, 0.35); }
+  background: radial-gradient(circle at 50% 46%, #ffe8fa 0%, #ff9be6 16%, #ff52cf 46%, #e832b4 78%, #c41f98 100%);
+  box-shadow: 0 0 calc(var(--pz) * 0.22) rgba(255, 79, 216, 0.55), inset 0 0 calc(var(--pz) * 0.1) rgba(255, 255, 255, 0.35), inset 0 calc(var(--pz) * -0.04) calc(var(--pz) * 0.08) rgba(120, 10, 80, 0.45); }
+body[data-look="day"] .gl-host .gl-tint { background: radial-gradient(circle at 50% 46%, #fff2e2 0%, #ffc996 18%, #ffa25a 48%, #ff8a36 78%, #e8701f 100%);
+  box-shadow: 0 0 calc(var(--pz) * 0.18) rgba(255, 140, 50, 0.5), inset 0 0 calc(var(--pz) * 0.1) rgba(255, 255, 255, 0.4), inset 0 calc(var(--pz) * -0.04) calc(var(--pz) * 0.08) rgba(150, 60, 10, 0.35); }
 .gl-host .gl-face.is-on .gl-tint { opacity: 1; }
 .gl-host .gl-face.is-on, .gl-host .gl-cell.is-on { transform: translateY(2px); }
 /* the letters (Rubik 800, both looks): the unlit ink + the lit ink — two layers, opacity only */
@@ -100,9 +101,10 @@ body[data-look="day"] .gl-host .gl-rules-h { color: #ffd9b8; text-shadow: 0 0 10
 body[data-look="day"] .gl-host .gl-rules-n { border-color: #ff9a4d; color: #ffe3cc; box-shadow: 0 0 8px rgba(255, 150, 70, 0.3); }
 .gl-host .gl-rules-t { font: 500 15.5px/1.35 var(--font-ui); color: #e9eefc; text-wrap: pretty; }
 .gl-host .gl-rules-t b { font-weight: 800; letter-spacing: 0.06em; color: #fff; }
-.gl-host .gl-rules-pts { margin: 12px 0 12px; text-align: center; font: 700 12px/1.3 var(--font-ui); letter-spacing: 0.08em; color: #d8e2f6; }
-.gl-host .gl-rules .gl-ok { font-size: 19px; }
-.gl-host .gl-rules-clock { margin: 9px 0 0; text-align: center; font: 700 11px/1.3 var(--font-ui); letter-spacing: 0.15em; color: rgba(214, 226, 248, 0.84); }
+.gl-host .gl-rules-pts { margin: 12px 0 12px; text-align: center; font: 700 clamp(10.5px, 3.1vw, 12px)/1.3 var(--font-ui); letter-spacing: 0.04em; white-space: nowrap; color: #d8e2f6; }
+.gl-host .gl-rules .gl-ok { font-size: clamp(15px, 4.6vw, 19px); }
+.gl-host .gl-card .btn > span { white-space: nowrap; }
+.gl-host .gl-rules-clock { margin: 9px 0 0; text-align: center; font: 700 clamp(9.5px, 2.8vw, 11px)/1.3 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; color: rgba(214, 226, 248, 0.84); }
 .gl-host .gl-rules-back { margin-top: 10px; }
 @media (max-height: 700px) { .gl-host .gl-rules { padding: 12px 14px 10px; } .gl-host .gl-rules-l { gap: 6px; } .gl-host .gl-rules-t { font-size: 14px; } .gl-host .gl-rules-h { margin-bottom: 8px; } .gl-host .gl-rules-pts { margin: 8px 0; } }
 
@@ -113,24 +115,23 @@ body[data-look="day"] .gl-host .gl-rules-n { border-color: #ff9a4d; color: #ffe3
   padding: calc(var(--safe-t) + 58px) 14px calc(var(--safe-b) + 14px); background: rgba(3, 4, 8, 0.58); animation: gl-in 0.25s ease-out both; }
 body[data-look="day"] .gl-host .dy-jw-end.gl-end { background: rgba(40, 28, 16, 0.42); }
 @media (prefers-reduced-motion: reduce) { .gl-host .dy-jw-end.gl-end, .gl-host .gl-card { animation: none; } }
-.gl-host:has(.gl-end) .gl-boardwrap, .gl-host:has(.gl-end) .gl-zone { visibility: hidden; }
+.gl-host:has(.gl-end) .gl-boardwrap, .gl-host:has(.gl-end) .gl-zone, .gl-host:has(.gl-end) .gl-live canvas { visibility: hidden; }   /* (never the run's LCD / score ghosting through the card — the review) */
 .dy-run:has(.gl-end) > .dy-back { z-index: 8; }
 .gl-host .gl-end .dy-stamp.gl-stamp { position: relative; z-index: 3; flex: 0 0 auto; margin: -6px auto 3px; }   /* (in the card's own top — never over the title plate) */
 .gl-host .gl-end .dy-jw-in.gl-end-in { position: relative; flex: 0 1 auto; width: 100%; max-width: 372px; min-height: 0; max-height: 100%; display: flex; flex-direction: column; align-items: center;
   gap: 8px; padding: 18px 16px 14px; border-radius: 14px; text-align: center;
-  background: linear-gradient(rgba(12, 14, 20, 0.92), rgba(5, 6, 10, 0.95)); border: 1px solid rgba(109, 255, 154, 0.42);
+  background: linear-gradient(rgba(12, 14, 20, 0.97), rgba(5, 6, 10, 0.98)); border: 1px solid rgba(109, 255, 154, 0.42);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 26px rgba(109, 255, 154, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px rgba(0, 0, 0, 0.6); }
 body[data-look="day"] .gl-host .gl-end .dy-jw-in.gl-end-in { border-color: rgba(255, 150, 70, 0.5); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 140, 50, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 34px rgba(50, 30, 10, 0.5); }
 .gl-host .gl-end .dy-jw-kick { font: 700 12px/1.2 var(--font-ui); letter-spacing: 0.26em; text-indent: 0.26em; color: #b9f5cb; }
 /* the points: a smoked red LED window, the digits drawn (daily-run.js#drawPoints) + POINTS under them */
 .gl-host .gl-end-big { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 18px 8px; border-radius: 10px;
   background: linear-gradient(#1c0606, #0e0303); box-shadow: inset 0 0 0 1px rgba(255, 90, 70, 0.22), inset 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 0 2px #2a2c33, 0 0 0 3px #0b0c10; }
-.gl-host .gl-end .dy-jw-in.gl-end-in { container-type: size; }
-.gl-host .gl-end-seg { display: block; height: clamp(54px, 15cqh, 116px); aspect-ratio: 2.3; width: auto; }
+.gl-host .gl-end-seg { display: block; height: clamp(54px, 10.5vh, 98px); aspect-ratio: 2.3; width: auto; }
 .gl-host .gl-end-pl { font: 700 11px/1 var(--font-ui); letter-spacing: 0.4em; text-indent: 0.4em; color: rgba(255, 140, 120, 0.85); }
 .gl-host .gl-end-stat { font: 700 14px/1.3 var(--font-ui); letter-spacing: 0.14em; color: #e6f2ff; max-width: 340px; overflow-wrap: anywhere; }
 .gl-host .gl-end .dy-jw-note { margin: 0; }
-.gl-host .gl-end-list { width: 100%; flex: 1 1 auto; min-height: 56px; overflow-y: auto; overscroll-behavior: contain;
+.gl-host .gl-end-list { width: 100%; flex: 0 1 auto; min-height: 56px; overflow-y: auto; overscroll-behavior: contain;
   display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 4px 18px; padding: 9px 13px; text-align: left;
   border-radius: 10px; background: rgba(6, 22, 12, 0.75); box-shadow: inset 0 0 0 1px rgba(109, 255, 154, 0.25), inset 0 2px 8px rgba(0, 0, 0, 0.6); }
 .gl-host .gl-end-w { display: flex; justify-content: space-between; gap: 6px; font: 700 14px/1.35 var(--font-mono); letter-spacing: 0.04em; color: #b8ffcb; min-width: 0; }
@@ -141,14 +142,21 @@ body[data-look="day"] .gl-host .gl-end .dy-jw-in.gl-end-in { border-color: rgba(
 .gl-host .gl-end-w.is-no > span:first-child { text-decoration: line-through; }
 .gl-host .gl-end-w.is-no .gl-end-p { font: 700 10px/1.8 var(--font-ui); letter-spacing: 0.1em; color: #8c9a92; }
 .gl-host .gl-end-none { grid-column: 1 / -1; text-align: center; font: 700 12px/1.4 var(--font-ui); letter-spacing: 0.18em; color: #a8b8ae; }
-/* SHARE + BACK: dark glass, a lit rim (the game's green — day orange), never a flat slab */
+/* the word list scrolls inside: a soft fade at its foot says there is more */
+.gl-host .gl-end-list.is-scroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+/* THE GLASS BUTTONS (the end's SHARE + BACK, the cards' PLAY / ? / OK / BACK): smoked glass with a gloss across the top half and a LIT RIM in the
+   look's accent (night green · day orange · SHARE pink) — never a flat slab; THE SHELL's tube underneath, re-skinned for the machine */
 .gl-host .gl-end .dy-jw-foot.gl-end-foot { width: 100%; display: flex; flex-direction: column; gap: 9px; margin-top: 4px; flex: 0 0 auto; }
-.gl-host .gl-end .btn > span { white-space: nowrap; }
-.gl-host .gl-end .btn { border-radius: 10px; min-height: 50px; font-size: clamp(13px, 3.8vw, 16px); letter-spacing: 0.1em; color: #eafff0 !important; background: linear-gradient(rgba(28, 34, 40, 0.95), rgba(10, 12, 16, 0.98)) !important;
-  border: 1px solid rgba(109, 255, 154, 0.7) !important; box-shadow: 0 0 12px rgba(109, 255, 154, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 14px rgba(109, 255, 154, 0.1) !important; text-shadow: 0 0 8px rgba(109, 255, 154, 0.55); }
-.gl-host .gl-end .btn::before, .gl-host .gl-end .btn::after { display: none; }
-.gl-host .gl-end .btn.gl-share { color: #ffe6f6 !important; border-color: rgba(255, 95, 210, 0.75) !important; box-shadow: 0 0 12px rgba(255, 95, 210, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 14px rgba(255, 95, 210, 0.12) !important; text-shadow: 0 0 8px rgba(255, 95, 210, 0.6); }
-body[data-look="day"] .gl-host .gl-end .btn:not(.gl-share) { border-color: rgba(255, 150, 70, 0.75) !important; box-shadow: 0 0 12px rgba(255, 140, 50, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 14px rgba(255, 140, 50, 0.12) !important; color: #fff0e2 !important; text-shadow: 0 0 8px rgba(255, 140, 50, 0.55); }
+.gl-host .gl-end .btn > span, .gl-host .gl-card .btn > span { white-space: nowrap; position: relative; z-index: 1; }
+.gl-host .gl-end .btn, .gl-host .gl-card .btn { --rim: 109, 255, 154; position: relative; overflow: hidden; border-radius: 11px; min-height: 50px; letter-spacing: 0.1em;
+  color: #effff4 !important; text-shadow: 0 0 8px rgba(var(--rim), 0.7);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 46%, rgba(0, 0, 0, 0) 50%), linear-gradient(rgba(var(--rim), 0.1), rgba(var(--rim), 0.03)), linear-gradient(#1a2026, #07090c) !important;
+  border: 1.5px solid rgba(var(--rim), 0.9) !important;
+  box-shadow: 0 0 14px rgba(var(--rim), 0.35), 0 0 2px rgba(var(--rim), 0.9), inset 0 0 12px rgba(var(--rim), 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 14px rgba(0, 0, 0, 0.5) !important; }
+.gl-host .gl-end .btn { font-size: clamp(13px, 3.8vw, 16px); }
+.gl-host .gl-end .btn::before, .gl-host .gl-end .btn::after, .gl-host .gl-card .btn::before, .gl-host .gl-card .btn::after { display: none; }
+.gl-host .gl-end .btn.gl-share, .gl-host .gl-card .btn.gl-play, .gl-host .gl-card .btn.gl-ok { --rim: 255, 95, 210; color: #fff0fa !important; }
+body[data-look="day"] .gl-host .gl-end .btn:not(.gl-share), body[data-look="day"] .gl-host .gl-card .btn:not(.gl-play):not(.gl-ok) { --rim: 255, 150, 60; color: #fff3e6 !important; }
 @media (max-height: 700px) { .gl-host .gl-end .dy-jw-in.gl-end-in { gap: 5px; padding: 12px 14px 12px; } .gl-host .gl-end .btn { min-height: 44px; } .gl-host .gl-end .dy-stamp.gl-stamp { width: 112px; height: 40px; margin: -4px auto 2px; } }
 
 /* ---- THE CORNERS (the run's ‹ BACK — js/screens/daily.js#openRun — + the music): a dark disc with a thin gunmetal ring in the studio above the
@@ -161,3 +169,6 @@ body[data-daily]:has(.gl-mach) .music-btn { right: calc(var(--safe-r) + 12px) !i
 body[data-daily][data-look="day"]:has(.gl-mach) .music-btn { color: #3a2c20; --ic: #3a2c20; background: rgba(250, 244, 232, 0.92); box-shadow: inset 0 0 0 1px #b8a78c, 0 3px 8px rgba(60, 40, 20, 0.3); }
 body[data-daily]:has(.gl-mach) .music-btn::before { opacity: 0 !important; }
 body[data-daily]:has(.gl-mach) .music-btn svg, body[data-daily]:has(.gl-mach) .music-btn .nd-cic .t { stroke: currentColor; }
+/* (the dailies' stage draws its desktop column's two 1-px cyan edge lines (::before / ::after) — over the machine's blurred sides they read as a
+   hairline (the fresh-eyes review): off while the machine fills the screen) */
+.dy-stage:has(> .gl-host)::before, .dy-stage:has(> .gl-host)::after { display: none; }

@@ -29,8 +29,8 @@ export const SEG_INK = '#ff3b2f';
 /** the LED cells' inks by look: green → yellow → red as the time drains (the leading cell — the one draining — a step ahead); by day a
  *  deeper green + a tighter glow (the still: LEDs in daylight) */
 export const CELL_INK = Object.freeze({
-  night: Object.freeze({ g: ['#4dff7c', '#25d957'], y: ['#ffd84a', '#f2b313'], r: ['#ff5a4a', '#e0261c'], glow: 5 }),
-  day: Object.freeze({ g: ['#35c257', '#1f9a3c'], y: ['#f5c21c', '#e0a000'], r: ['#f0453a', '#c81e16'], glow: 2 }),
+  night: Object.freeze({ g: ['#46f774', '#2fe25e'], y: ['#ffcc1f', '#ffbf00'], r: ['#ff4a3a', '#ec2a1c'], glow: 5 }),
+  day: Object.freeze({ g: ['#2fbb50', '#24a944'], y: ['#f7bb00', '#eeae00'], r: ['#ef3b2f', '#d82418'], glow: 2 }),
 });
 export const CELLS = 22;
 /** the meter's state for the time left (frac 1 → 0): how many cells are lit + each one's ink — pure (tests/glow-pad.test.mjs) */
@@ -60,18 +60,20 @@ function strip({ size, ink, glow = '', dpr, weight = 700, chars = ' ABCDEFGHIJKL
   return { cv, cw, ch, adv, pad, chars, dpr };
 }
 /** draw `str` from a strip at (x, y = the text's middle) in CSS px; `track` = extra advance (em); align 'l' | 'c' | 'r'; `k` = a scale */
-function text(g, S, str, x, y, { track = 0, align = 'l', k = 1 } = {}) {
+function text(g, S, str, x, y, { track = 0, align = 'l', k = 1, sx = 1 } = {}) {
   if (!S || !str) return 0;
-  const a = (S.adv * (1 + track)) * k, n = str.length, w = a * n - S.adv * track * k;
+  const a = (S.adv * (1 + track)) * k * sx, n = str.length, w = a * n - S.adv * track * k * sx;
   let x0 = (align === 'c' ? x * S.dpr - w / 2 : align === 'r' ? x * S.dpr - w : x * S.dpr);
   for (const c of str) {
     const i = S.chars.indexOf(c);
-    if (i > 0) g.drawImage(S.cv, i * S.cw, 0, S.cw, S.ch, x0 - S.pad * k, y * S.dpr - (S.ch * k) / 2, S.cw * k, S.ch * k);
+    if (i > 0) g.drawImage(S.cv, i * S.cw, 0, S.cw, S.ch, x0 - S.pad * k * sx, y * S.dpr - (S.ch * k) / 2, S.cw * k * sx, S.ch * k);
     x0 += a;
   }
   return w / S.dpr;
 }
-const textW = (S, str, track = 0, k = 1) => (S ? ((S.adv * (1 + track)) * k * str.length - S.adv * track * k) / S.dpr : 0);
+const textW = (S, str, track = 0, k = 1, sx = 1) => (S ? ((S.adv * (1 + track)) * k * sx * str.length - S.adv * track * k * sx) / S.dpr : 0);
+/** the LCD's big characters drawn a touch WIDER than the mono face (the stills' LCD lettering) */
+const WIDE = 1.12;
 const canvasEl = cls => h(`canvas.${cls}`, { 'aria-hidden': 'true' });
 function sizeCanvas(cv, w, hh, dpr) {
   const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(hh * dpr));
@@ -98,26 +100,37 @@ export function createMachine() {
   function layer(name) {
     if (layers.has(name)) return layers.get(name);
     const p = PICS[name], url = p[tier || 'src'];
-    const blur = h('i.gl-pic-blur'), comp = h('div.gl-pic-comp');
+    // (the blur = a canvas drawn once a fit: a 72-px picture magnified 20× by the compositor showed a tile seam as a 1-px hairline — the review)
+    const blur = h('canvas.gl-pic-blur'), comp = h('div.gl-pic-comp');
     const Lr = h('div.gl-pic', { dataset: { k: name } }, blur, comp);
     scene.append(Lr);
     const img = new Image(); img.decoding = 'async'; img.src = url;
     const small = new Image(); small.src = p.blur;
     const dec = i => (i.decode ? i.decode() : new Promise((res, rej) => { i.onload = res; i.onerror = rej; })).catch(() => {});
-    const rec = { el: Lr, comp, blur, url, name, slices: [] };
+    const rec = { el: Lr, comp, blur, small, url, name, slices: [] };
     rec.ready = Promise.all([dec(img), dec(small)]).then(() => {
       if (gone) return;
-      blur.style.backgroundImage = `url("${p.blur}")`;
       for (const s of rec.slices) s.style.backgroundImage = `url("${url}")`;
       rec.baked = true;
+      if (fit) drawBlur(rec);
       Lr.classList.add('is-ready');
     });
     layers.set(name, rec);
     if (fit) place(rec);
     return rec;
   }
+  /** the blurred cover (a desktop's / an iPad's sides): the tiny pre-blurred picture drawn ONCE onto a half-resolution canvas, scaled to cover */
+  function drawBlur(rec) {
+    const f = fit, c = rec.blur, W = Math.max(1, Math.round(f.W / 2)), H = Math.max(1, Math.round(f.H / 2));
+    c.width = W; c.height = H;
+    if (!f.framed || !rec.small.naturalWidth) return;
+    const g = c.getContext('2d'), iw = rec.small.naturalWidth, ih = rec.small.naturalHeight, k = Math.max(W / iw, H / ih);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(rec.small, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
+  }
   function place(rec) {
     const f = fit, s = f.s, w = COMP_W * s, hh = COMP_H * s;
+    if (rec.baked) drawBlur(rec);
     Object.assign(rec.comp.style, { left: px(f.ox), width: px(w), top: '0px', height: px(f.H) });
     const sl = f.slices;
     while (rec.slices.length < sl.length) { const i = h('i.gl-sl'); if (rec.baked) i.style.backgroundImage = `url("${rec.url}")`; rec.comp.append(i); rec.slices.push(i); }
@@ -130,9 +143,13 @@ export function createMachine() {
         transform: `translate3d(0,${q.y.toFixed(2)}px,0) scaleY(${(q.k / s).toFixed(5)})` });
     });
     if (f.framed) {
-      const fade = 16, m = `linear-gradient(90deg, transparent, #000 ${fade}px, #000 calc(100% - ${fade}px), transparent)`;
-      Object.assign(rec.comp.style, { webkitMaskImage: m, maskImage: m });
-    } else Object.assign(rec.comp.style, { webkitMaskImage: '', maskImage: '' });
+      // the picture's own edges feather into the blur — its sides, and its top + foot where it stops short of the screen (an iPad)
+      const fade = 18, T = sl[0].y, B = sl[sl.length - 1].y + (sl[sl.length - 1].b - sl[sl.length - 1].a) * s;
+      const t0 = T > 0.5 ? `transparent ${T.toFixed(1)}px, #000 ${(T + fade).toFixed(1)}px` : '#000 0px';
+      const b0 = B < f.H - 0.5 ? `#000 ${(B - fade).toFixed(1)}px, transparent ${B.toFixed(1)}px` : '#000 100%';
+      const m = `linear-gradient(90deg, transparent, #000 ${fade}px, #000 calc(100% - ${fade}px), transparent), linear-gradient(180deg, ${t0}, ${b0})`;
+      Object.assign(rec.comp.style, { webkitMaskImage: m, maskImage: m, webkitMaskComposite: 'source-in', maskComposite: 'intersect' });
+    } else Object.assign(rec.comp.style, { webkitMaskImage: '', maskImage: '', webkitMaskComposite: '', maskComposite: '' });
   }
   function show() {
     const want = L, rec = layer(want);
@@ -181,10 +198,10 @@ export function createMachine() {
     g.clearRect(0, 0, lcdW.width, lcdW.height);
     const padX = b.h * 0.13, room = b.w - padX * 2;
     if (st.mode === 'count') { text(g, S.huge, st.big, b.w / 2, b.h * 0.52, { align: 'c' }); return; }
-    if (st.mode === 'center') { const k = Math.min(1, room / Math.max(1, textW(S.big, st.big, 0.04))); text(g, S.big, st.big, b.w / 2, b.h * 0.52, { align: 'c', track: 0.04, k }); return; }
+    if (st.mode === 'center') { const k = Math.min(1, room / Math.max(1, textW(S.big, st.big, 0.04, 1, WIDE))); text(g, S.big, st.big, b.w / 2, b.h * 0.52, { align: 'c', track: 0.04, k, sx: WIDE }); return; }
     if (!st.word) return;
-    const k = Math.min(1, room / Math.max(1, textW(S.big, st.word, 0.04)));
-    text(g, S.big, st.word, padX, b.h * 0.53, { track: 0.04, k });
+    const k = Math.min(1, room / Math.max(1, textW(S.big, st.word, 0.04, 1, WIDE)));
+    text(g, S.big, st.word, padX, b.h * 0.53, { track: 0.04, k, sx: WIDE });
   }
   function drawInfo() {
     const b = boxes.lcd; if (!b) return;
@@ -217,8 +234,6 @@ export function createMachine() {
       const rr = (x, y, ww, h2) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + h2, r); g.arcTo(x + ww, y + h2, x, y + h2, r); g.arcTo(x, y + h2, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); };
       g.save(); g.shadowColor = hi; g.shadowBlur = C.glow * dpr; rr(pad, pad, W - pad * 2, H - pad * 2);
       const gr = g.createLinearGradient(0, pad, 0, H - pad); gr.addColorStop(0, hi); gr.addColorStop(1, lo); g.fillStyle = gr; g.fill(); g.restore();
-      // a soft highlight across the cell's top third (a backlit plastic lens)
-      rr(pad + 1.5 * dpr, pad + 1.5 * dpr, W - pad * 2 - 3 * dpr, (H - pad * 2) * 0.32); g.fillStyle = 'rgba(255, 255, 255, 0.28)'; g.fill();
       out[key] = { cv, pad, w, h: hh };
     }
     return out;
@@ -318,11 +333,13 @@ export function createMachine() {
     /** THE SPARK BURST at the score window (eight prebuilt sparks, moved by transform) */
     sparks() {
       if (REDUCED() || !boxes.score) return;
-      const d0 = boxes.score.h * 0.42;
+      // (from a ring just outside the digits — never a spark sitting on a digit — outward)
+      const rx = boxes.score.w * 0.5, ry = boxes.score.h * 0.5;
       sparkEls.forEach((s, i) => {
         if (!s.animate) return;
-        const an = (i / sparkEls.length) * Math.PI * 2 + 0.3, d = d0 + (i % 3) * boxes.score.h * 0.12;
-        s.animate([{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${(Math.cos(an) * d).toFixed(1)}px), calc(-50% + ${(Math.sin(an) * d * 0.7).toFixed(1)}px)) scale(0.3)`, opacity: 0 }], { duration: 460, easing: 'ease-out' });
+        const an = (i / sparkEls.length) * Math.PI * 2 + 0.3, c = Math.cos(an), sn = Math.sin(an), out = 1.18 + (i % 3) * 0.14;
+        const at = k2 => `translate(calc(-50% + ${(c * rx * k2).toFixed(1)}px), calc(-50% + ${(sn * ry * k2).toFixed(1)}px))`;
+        s.animate([{ transform: `${at(1.02)} scale(1)`, opacity: 1 }, { transform: `${at(out)} scale(0.3)`, opacity: 0 }], { duration: 460, easing: 'ease-out' });
       });
     },
     boxes: () => boxes,
