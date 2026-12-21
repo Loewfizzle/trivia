@@ -59,3 +59,14 @@ test('WHERE: a LAZY chunk from the city a moment after its reveal; it waits for 
   assert.match(src, /openWhatsNew\(\{ game: 'console'/);
   assert.match(src, /mark\(row\.id\);/, 'seen as it opens');
 });
+
+// OC10 — THE CLOUD's RED (Dec 21): from MONDAY'S NOTICE's 4 am the sheet opened over the city on every fresh harbor page (six jobs red on the
+// week's dates alone). A harbor test phone is a REGULAR who has seen this week's notice — its id read from notice.js, never a date; the notice's
+// own checks open it directly (openNotice)
+test('OC10: the harbor kit\'s test phones have seen THIS week\'s notice (its id from notice.js — TESTS ARE NEVER DATE-BOUND)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const kit = readFileSync('tests/integration/harbor-e2e/kit.mjs', 'utf8'), src = readFileSync('js/ui/notice.js', 'utf8');
+  assert.match(kit, /export const NOTICE_ID = \(\/\\bid: '\(\[\^'\]\+\)'\/\.exec\(readFileSync\(new URL\('\.\.\/\.\.\/\.\.\/js\/ui\/notice\.js'/);
+  assert.match(kit, /if \(noticeId && !localStorage\.getItem\('ns:notice'\)\) localStorage\.setItem\('ns:notice', noticeId\);/);
+  assert.ok(/\bid: '[^']+'/.test(src), 'notice.js names its id the way the kit reads it');
+});

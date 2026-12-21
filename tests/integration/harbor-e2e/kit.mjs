@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';   // (OC10: this week's notice id)
 // CITY 2.0 — THE HARBOR end to end: THE KIT (NIGHT-B Group 0 split the one 4,400-line e2e-harbor.mjs into this kit + one file per
 // cloud job). The old file's harness block as it was: the shared state (checks / errors / warnings + ok / okT / okF / skipCI), the
 // browser + open(), waitFor / tap / harborUp / settled / dbPut / flags, the constants (GR, NIGHT, GUARD_SCENES, BUDGET_MS…), then
@@ -86,6 +87,8 @@ export const launch = async () => {
 const NET_NOISE = /auth\/network-request-failed|WebSocket connection to .* failed|FIREBASE WARNING: .*(?:websocket|transport|connection)/i;
 let curGroup = '';
 // (cpu: N× slower from the page's first byte — CDP throttling set before the navigation; DESKTOP: partysync's PS_CPU diagnostic)
+/** this week's notice (js/ui/notice.js#NOTICE.id — read from its source: notice.js reaches the browser at import) — a test phone has seen it */
+export const NOTICE_ID = (/\bid: '([^']+)'/.exec(readFileSync(new URL('../../../js/ui/notice.js', import.meta.url), 'utf8')) || [])[1] || null;
 export async function open({ slot = 'h', qs = '', city = true, view = [390, 844], profile = true, dpr = 0, cores = 0, init = null, wait = true, cpu = 0, real = false, intercept = null } = {}) {
   const ctx = await (await (real ? launchReal() : launch())).createBrowserContext();
   const p = await ctx.newPage();
@@ -100,9 +103,12 @@ export async function open({ slot = 'h', qs = '', city = true, view = [390, 844]
   // (an iPhone: DPR 3, and iOS reports a capped core count — Part 6a's tier check)
   if (cores) await p.evaluateOnNewDocument(n => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => n }); }, cores);
   if (init) await p.evaluateOnNewDocument(init.fn, init.arg);
-  await p.evaluateOnNewDocument((slotName, prof) => {
-    try { localStorage.setItem('nd:entered', '1'); localStorage.setItem('nd:byc', 'test'); if (prof) localStorage.setItem(`na:${slotName}:profile`, JSON.stringify({ name: 'AVA', color: 'magenta', avatar: 'bolt' })); } catch { /* fine */ }
-  }, slot, profile);
+  // (OC10 — THE CLOUD's RED, Dec 21: a test phone is a REGULAR who has seen this week's notice (js/ui/notice.js#NOTICE — its id read from the
+  //  file, never a date): from MONDAY'S NOTICE's 4 am the sheet opened over the city on every fresh harbor page — the panel, the cab stand, the
+  //  music button, the night show, the window rows — six jobs red on a week's dates alone. The notice's own checks open it directly (openNotice))
+  await p.evaluateOnNewDocument((slotName, prof, noticeId) => {
+    try { localStorage.setItem('nd:entered', '1'); localStorage.setItem('nd:byc', 'test'); if (noticeId && !localStorage.getItem('ns:notice')) localStorage.setItem('ns:notice', noticeId); if (prof) localStorage.setItem(`na:${slotName}:profile`, JSON.stringify({ name: 'AVA', color: 'magenta', avatar: 'bolt' })); } catch { /* fine */ }
+  }, slot, profile, NOTICE_ID);
   if (cpu > 1) { const cd = await p.target().createCDPSession(); await cd.send('Emulation.setCPUThrottlingRate', { rate: cpu }); }
   // (FR7 FIXES C2: `intercept(url)` → a response ({ status, contentType, body }) to answer a request with instead of the server — a stale
   //  module from an older deploy, a failed fetch — or null: the server, as always)
