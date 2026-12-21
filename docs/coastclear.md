@@ -15,6 +15,9 @@ worked out.** Digging a light = SPOTTED (+30 s, play goes on); the 3rd spot ends
 | `js/games/coastclear/index.js` | THE CARTRIDGE (every REQUIRED piece; a DAILIES row — a room never starts it); CC2: `musicFor` — the station follows the look (DAY `mood:day`, NIGHT `mood:evening`) |
 | `js/games/coastclear/judge.js` | THE JUDGE on the phone: start / dig / chord / pause / resume / finish through `/api/daily` (js/profile/api.js — no socket) |
 | `js/games/coastclear/view.js` + `css/coastclear.css` | THE SCREEN (below); every colour a `--cc-*` token (BOTH LOOKS — `body[data-look="day"]` retokens); CC2: GETTING SPOTTED (the beams), THE END SCREENS; `window.__coastclear` = the test hook |
+| `js/games/coastclear/fit.js` · `scene.js` · `board.js` · `glyphs.js` · `art.js` (GENERATED) · `sfx-set.js` (GENERATED) · `assets/coastclear/` | THE RADAR (Dec 20 — below): THE FIT (the painting gives, never the squares) · the painted console's slices + lit lamps · THE BOARD CANVAS · the glyph sheets · the paintings' trace + bytes · the sound set |
+| `scripts/coastclear-pack/pack.py` (+ `trace.json`) · `scripts/build-cc-sounds.py` | the trace + the pack (the Real-ESRGAN upscale → WebP) · the sound build (Ben's ElevenLabs picks, one mix) |
+| `tests/cc-radar.test.mjs` · `tests/integration/cc-squares.mjs` + `tests/fixtures/cc-squares-before.json` · `tests/integration/cc-look.mjs` | THE SQUARE TEST (pure + live) · the look check (the stills side by side, every size, the 60 fps / Layout 0 / decodes 0 trace through a whole game) |
 | `js/games/coastclear/sfx.js` + `audio/sfx/coastclear/` + `scripts/build-cc-sfx.py` | THE SOUNDS (CC2): 8 files, mono 96 kbps (78 KB), on the console's SFX bus + THE FIRST-TAP CATCH; the import from the dailies chat's Grok set (12–19) |
 | `js/games/coastclear/share.js` | THE SHARE CARD (CC2): a 1080 × 1350 canvas with NO BOARD + the one line, through the share sheet; the fallbacks |
 | `js/fx/cc-cards.js` + `cc-specs.js` · `assets/vault/cc/` · `scripts/build-cc-cards.mjs` · `art/cc-cards/src/` | GHOST RUN's motion + its data · the art (1280 × 720 webp) · the build · Grok's master (a copy) |
@@ -119,6 +122,53 @@ real no-guess boards: median 1:20, p10 0:52 → GHOST_S = 50 s = 8.6 % of clean 
 **Resume / suspend:** an unmount (the room starting a game, an app switch) drops nothing the server doesn't have (only the in-flight answers — the
 re-mount's `start` brings them back); the re-mount resumes from the server's record. A run PAUSED by THE DAILY MODULE resumes itself when the screen
 comes back (`judge.resume()` on mount); any move resumes it too.
+
+## THE RADAR (the owner, Dec 20 2026 — docs/games/plan.md "COAST CLEAR — THE RADAR"; the pass: docs/games/passes/coastclear-radar.md)
+LOOK + SOUND ONLY: the rules, the scoring, the server's judging and the share card's data are unchanged (RE-PUBLISH: NO). It REPLACES the CC2
+screen described above (the sign + status row + the glass harbor + the DIG / BUOY switch + the lighthouse) — the moves, the network, the
+pauses, the resume, THE ONE-TIME HINT, the owner's readout + the end's content are the same code.
+- **THE CONSOLE:** Grok's painted smuggler's-speedboat RADAR console (80s → cyberpunk — THE ERA rule) fills the screen (`scene.js`; night /
+  day = the console's look, a crossfade once decoded — NEVER REVEAL UNBAKED). The game draws only the live pieces into the painted shapes:
+  the board on the screen face, the time in RED LED digits in the left window, the beacons left in AMBER in the right window, the three
+  warning lamps (the -lit painting's domes, one sprite — the next one lights as a spot lands), DIG / BEACON as backlit glass flush in the two
+  painted wells (each well's traced INNER OPENING — `pack.py#outline` + `fit_quad`: a rounded quadrilateral, the night panel's wells lean —
+  an SVG path; the active one lit — DIG cyan · BEACON orange; the tap area = the whole well). **The CRT is the same by day and night** (the
+  stills): only the painting changes with the look.
+- **THE BOARD** (`board.js` — ONE canvas): green scan squares (translucent — ONE slow static shimmer layer shows through, `.cc-water`), dark
+  cleared water, phosphor digits (JetBrains Mono, 1 cyan · 2 green · 3 pink · 4 yellow · 5 orange · 6 violet · 7 red · 8 white — the digit
+  carries the meaning), BEACONS (an orange ring + a core pulsing gently on its own layer — `.cc-core`), the SPOTTED square = the patrol's red
+  contact (a cross-hair — its shape, never the colour alone); a slow radar sweep turning across the screen + faint scanlines (`.cc-sweep`,
+  `.cc-scanl`). The DOM squares stay as the tap targets + the state a test / a screen reader reads (`is-open` · `is-lit` · `is-buoy` ·
+  `is-wait` · `is-press` · `data-n`, `aria-label`). **ZERO LAYOUT + ZERO DECODE IN PLAY:** the squares, the digits (`glyphs.js` — drawn once
+  per fit, copied canvas → canvas), the LED + the counter (their own canvases) never change a text or show an image; the pings, the touch
+  pulses + the cores are built once and moved by transform.
+- **THE FIT** (`fit.js`, pure — THE SQUARE RULE, the owner's hard rule: no square smaller, no gap narrower than the code before at ANY size):
+  a phone = the composition its width; the visible stack = the name plate's glass → the wells' foot (the rim above + the vents below cut
+  first); on a shorter screen (Safari's bars) it gives, in order: the face's spare → the WELLS (a seam across each well's opening, hidden
+  under its glass; the night panel's lower slice narrowed about its centre so the leaning outer walls meet without a step — `leanOf`) → only
+  then the squares. A desktop / an iPad: at most `S_CAP` 1.1 (its squares 47 pt — today's 46), centred, the sides the painting blurred. ONE fit
+  for both looks (the board never moves at a switch). The table (today → THE RADAR, pt): 375 × 667 36.33 → 37.00 · 375 × 548 27.00 → 28.25 ·
+  390 × 844 38.00 → 38.58 · 390 × 664 37.00 → 37.31 · 393 × 852 38.33 → 38.88 · 402 × 874 39.33 → 39.83 · 430 × 932 42.44 → 42.75 · 430 × 746
+  42.44 → 42.53 · 1440 × 900 46.00 → 47.22 — gaps 2 → 2 everywhere.
+- **THE MOMENTS:** SPOTTED = the police drone's spotlight (a cool-white cone) sweeps in across the screen and lands on the square, the next
+  warning lamp lights red, "+30 s" floats up (cc-spotted) · CAUGHT = the three spotlights converge, all lamps lit, a red pulse on the SCREEN
+  only (never the whole phone) + cc-caught · WIN = a green COAST CLEAR wash sweeps across the board + the win sting by the look, then the end.
+- **THE END SCREENS** (the dailies' end standard — the same builders, `end-card.js#ccEndResult` + `daily/end.js#endActions`): the result on the
+  screen face as a phosphor read-out (COAST CLEAR green / CAUGHT red · the big time · the line · the finished harbor in radar squares · NEXT
+  HARBOR IN); SHARE then BACK TO THE DAILIES (THIS WEEK's foot: stacked, one width) over the button panel on a smoked backing — on a short
+  screen it rises over the face's foot. TAP A TICKET's sheet (`.cc-tok`) is unchanged.
+- **BUOY → BEACON** on screen (the switch, a screen reader's "a beacon", the daily's blurb); the ids, `cc:buoys:` saved data and the server
+  stay `buoy`.
+- **THE SOUNDS** (`sfx.js` + `sfx-set.js`, `scripts/build-cc-sounds.py`): ONLY the files Ben's PICKS.md names (ElevenLabs) — dig (four takes
+  in turn), the area opening, a beacon placed / removed, the DIG / BEACON switch, spotted, caught, the win (night / day); each trimmed to its
+  attack (zero latency on a dig) and levelled into ONE mix through a look-ahead limiter (every runtime gain 1; caught never louder than the
+  win); decoded at the first tap (the daily engine's unlock). No ambience; fully playable muted. The CC2 Grok set + `build-cc-sfx.py` gone.
+- **THE ART** (`scripts/coastclear-pack/pack.py`): Grok's 720 × 1561 paintings upscaled by Real-ESRGAN 4× (ncnn-vulkan; 4x-UltraSharp vs
+  4x-Remacri — the pass log names the pick, with crops), LANCZOS to 1290 × 2796 (+ the 860 × 1864 low tier + a pre-blurred copy), WebP; the
+  trace measured on the native pixels (`trace.json`), checked by overlay shots. Never a plain stretch (`tests/cc-radar.test.mjs` holds the
+  upscale's name + THE BUDGET).
+- **THE PREVIEW:** `coastclear-preview.html?still-state=1` = the approved stills' board (1:35, five beacons) · `&frame=390x664` = a Safari-height
+  check on any screen. Checks: `cc-look.mjs` (stills · sizes · perf), `cc-squares.mjs --check`, `e2e-coastclear.mjs`, `kit/cc-touch.mjs`.
 
 ## THE NAME ONCE (THE DROP B add-on, Ben Nov 13 10:19 pm)
 A CLEAR's result word IS the daily's name ("COAST CLEAR") — `share.js#doubledName`: it shows ONCE, as the coloured result word in the title's slot

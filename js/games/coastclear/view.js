@@ -25,6 +25,8 @@ import { ccEndResult } from './end-card.js';   // (FIXES R2: THE END SCREEN's re
 import { createScene } from './scene.js';      // (THE RADAR — the painted console)
 import { fitOf, wellOf, topRect, LOOKS } from './fit.js';
 import { PICS } from './art.js';
+import { sheet, drawRow } from './glyphs.js';
+import { createBoardCanvas } from './board.js';   // (THE RADAR — the squares DRAWN on one canvas: zero layout, zero decode, few layers)   // (ZERO LAYOUT + ZERO DECODE IN PLAY: the digits + the LED glyphs drawn once, copied canvas → canvas)
 
 export const LONG_MS = 380;           // a long-press = a buoy (in DIG mode — CC_DIG_ON 'up' only)
 export const TOUCH_MS = 260;          // DAILY A — the touched tile's pulse (the ticket's colour)
@@ -38,11 +40,15 @@ export const MAX_BATCH = 12;          // DFIX3 — the most queued taps one coal
 const MOVE_PX = 12;                   // a finger that slides this far is not a tap
 
 const SVGNS = 'http://www.w3.org/2000/svg';
-const svg = (vb, cls, inner) => { const s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox', vb); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', cls); s.innerHTML = inner; return s; };
-/** THE BEACON (THE RADAR — was the buoy; the id stays 'buoy' inside): an orange ring + its core (the core pulses gently — css) */
-const BUOY = '<circle class="cc-bu-ring" cx="12" cy="12" r="8.6"/><circle class="cc-bu-core" cx="12" cy="12" r="3.9"/>';
-/** THE SPOTTED CELL (THE RADAR): the patrol's red contact — a cross-hair (its shape says it without the colour) + a hot core */
-const BURST = '<g class="cc-lt-rays"><path d="M12 1.8V7 M12 17V22.2 M1.8 12H7 M17 12H22.2"/></g><circle class="cc-lt-glow" cx="12" cy="12" r="6.6"/><circle class="cc-lt-core" cx="12" cy="12" r="3.2"/>';
+// THE RADAR — ZERO LAYOUT IN PLAY (THE PASSWORD's bar): every square is built ONCE with all its pieces (the cleared face, the digit, the BEACON —
+// an orange ring + its core, the SPOTTED contact — a red cross-hair, the sonar ping's two rings, the touch pulse) and a move only flips classes
+// / a data attribute (a paint) or runs a Web Animation on transform + opacity — never an element added, never a text changed, never a read.
+const DIGITS = '12345678';
+const DIGIT_INK = ['#4fd8ff', '#5ef08a', '#ff5ac0', '#ffe14d', '#ff9a4d', '#c49bff', '#ff6464', '#ffffff'];   // (1 cyan · 2 green · 3 pink · 4 yellow · 5+ — today's order, phosphor-bright)
+const LED_CH = '0123456789:';
+const SANS = H => `700 ${Math.round(H * 0.6)}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif`;
+const MONO = H => `700 ${Math.round(H * 0.66)}px "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`;
+const anim = (el, kf, o) => { try { return el && el.animate ? el.animate(kf, o) : null; } catch { return null; } };
 
 export { PING_MS, SURF_MS, DIAG_N, diagLine };
 
@@ -76,9 +82,9 @@ export function createView() {
     els.sign = h('h1.cc-sign.cc-sr', 'COAST CLEAR');   // (painted on the name plate — said to a screen reader only)
     els.head = h('header.cc-head', els.sign);
     // the time (red LED digits) + the beacons left (amber) — one per look: each painting's windows sit in their own places
-    els.leds = Object.fromEntries(LOOKS.map(k => [k, h('div.cc-led', { dataset: { k } }, h('span.cc-time', '0:00'))]));
-    els.ctrs = Object.fromEntries(LOOKS.map(k => [k, h('div.cc-ctr', { dataset: { k } }, h('span.cc-left', String(LIGHTS)))]));
-    els.time = els.leds.night.firstChild; els.left = els.ctrs.night.firstChild;
+    // (each a row of glyph slots — ZERO LAYOUT: a tick sets the slots' frames, never a text)
+    els.leds = Object.fromEntries(LOOKS.map(k => [k, h('div.cc-led', { dataset: { k }, role: 'timer', 'aria-label': 'the time' }, h('canvas.cc-lc'))]));
+    els.ctrs = Object.fromEntries(LOOKS.map(k => [k, h('div.cc-ctr', { dataset: { k }, 'aria-label': 'beacons left' }, h('canvas.cc-lc'))]));
     els.spots = Array.from({ length: MAX_SPOTS }, () => h('i.cc-spot'));
     els.status = h('div.cc-status', { role: 'status' }, ...LOOKS.map(k => els.leds[k]), ...LOOKS.map(k => els.ctrs[k]),
       h('div.cc-st-spots.cc-sr', { 'aria-label': 'spotted' }, ...els.spots));
@@ -86,7 +92,7 @@ export function createView() {
     els.board.style.setProperty('--cc-cols', String(view.w || W));
     els.water = h('div.cc-water', { 'aria-hidden': 'true' });
     for (let i = 0; i < (view.w || W) * (view.h || H); i++) {
-      const c = h('div.cc-cell', { role: 'gridcell', 'data-i': String(i) }, h('span.cc-n'));
+      const c = h('div.cc-cell', { role: 'gridcell', 'data-i': String(i) });   // (a tap target + the state a test / a screen reader reads — the canvas draws it)
       cells.push(c); els.board.append(c);
     }
     els.note = h('div.cc-note', { role: 'status', 'aria-live': 'polite' });
@@ -101,7 +107,14 @@ export function createView() {
     els.scan = h('i.cc-scanl', { 'aria-hidden': 'true' });
     els.red = h('i.cc-red', { 'aria-hidden': 'true' });
     els.wash = h('i.cc-wash', { 'aria-hidden': 'true' }, h('i.cc-wash-band'), h('b.cc-wash-t', 'COAST CLEAR'));
-    els.face = h('div.cc-face', els.water, els.board, els.sweep, els.scan, els.red, els.wash, els.hint, els.diag);
+    // THE BOARD CANVAS (board.js) under the tap targets; over it the beacons' pulsing cores, the sonar pings + the touch pulses — a few pieces
+    // built once, moved by transform (each its own small layer)
+    bc = createBoardCanvas({ cols: view.w || W, rows: view.h || H, stateOf });
+    els.cores = Array.from({ length: LIGHTS }, () => h('i.cc-core', h('i.cc-core-d')));
+    els.pings = Array.from({ length: 3 }, () => h('i.cc-pg', h('i.cc-pa'), h('i.cc-pb')));
+    els.touches = Array.from({ length: 3 }, () => h('i.cc-tc'));
+    els.over = h('div.cc-over', { 'aria-hidden': 'true' }, ...els.cores, ...els.pings, ...els.touches);
+    els.face = h('div.cc-face', els.water, bc.el, els.over, els.board, els.sweep, els.scan, els.red, els.wash, els.hint, els.diag);
     // DIG / BEACON: backlit glass set INTO the two painted wells (the traced openings — one glass per look, the look on screen shows); the tap
     // area = the whole well
     els.dig = h('button.cc-mode-b', { type: 'button', 'data-m': 'dig', 'aria-label': 'DIG', onclick: () => pickMode('dig') });
@@ -109,11 +122,13 @@ export function createView() {
     for (const [b, side, word] of [[els.dig, 'left', 'DIG'], [els.buoy, 'right', 'BEACON']]) {
       b.dataset.side = side;
       for (const k of LOOKS) {
-        const path = document.createElementNS(SVGNS, 'path'), rim = document.createElementNS(SVGNS, 'path');
-        path.setAttribute('class', 'cc-gl-face'); rim.setAttribute('class', 'cc-gl-rim');
-        const sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('class', 'cc-gl-svg'); sv.setAttribute('aria-hidden', 'true');
-        sv.append(path, rim);
-        b.append(h('span.cc-glass', { dataset: { k } }, sv, h('span.cc-gl-t', word)));
+        const layer = lit => {
+          const path = document.createElementNS(SVGNS, 'path'), rim = document.createElementNS(SVGNS, 'path');
+          path.setAttribute('class', 'cc-gl-face'); rim.setAttribute('class', 'cc-gl-rim');
+          const sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('class', 'cc-gl-svg'); sv.setAttribute('aria-hidden', 'true'); sv.append(path, rim);
+          return h(`span.cc-gl${lit ? '.cc-gl-lit' : '.cc-gl-dark'}`, sv, h('span.cc-gl-t', word));
+        };
+        b.append(h('span.cc-glass', { dataset: { k } }, layer(false), layer(true)));
       }
     }
     els.mode = h('div.cc-mode', { role: 'radiogroup', 'aria-label': 'what a tap does' }, els.dig, els.buoy);
@@ -121,6 +136,10 @@ export function createView() {
     els.play = h('div.cc-play', els.status, els.face);
     // the light show's own layer over everything (the drone's spotlight, the pools, the "+30 s") — never takes a tap
     els.fx = h('div.cc-fx', { 'aria-hidden': 'true' });
+    // THE DRONE's SPOTLIGHT rigs (three — CAUGHT converges three), the pool on the cell, "+30 s": built once, moved by transform
+    els.beams = Array.from({ length: 3 }, () => h('i.cc-beam', h('i.cc-beam-l', h('i.cc-beam-h'))));
+    els.pool = h('i.cc-pool'); els.float = h('i.cc-float', `+${SPOT_S} s`);
+    els.fx.append(...els.beams, els.pool, els.float);
     root.classList.add('cc-screen', 'cc-bare');   // (the pieces wait for the painting's first frame — NEVER REVEAL UNBAKED)
     root.append(scene.el, els.safe, els.head, els.play, els.note, els.mode, els.end, els.fx);
     watchFit();
@@ -139,7 +158,7 @@ export function createView() {
 
   // ---- THE FIT (THE RADAR — fit.js): the screen's size → the painted console's place → every live piece, in px. ONE ResizeObserver (a
   // resize, a turn, the safe areas) — never a read in a frame loop. The squares come from the fit (THE SQUARE RULE: never under today's).
-  let fitRO = null, fit = null, scene = null, lookMo = null;
+  let fitRO = null, fit = null, scene = null, lookMo = null, bc = null;
   function watchFit() {
     if (typeof ResizeObserver !== 'function') return;
     fitRO = new ResizeObserver(([e]) => layout(e.contentRect.width, e.contentRect.height));
@@ -158,6 +177,11 @@ export function createView() {
     Object.assign(els.face.style, { left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) });
     Object.assign(els.board.style, { left: px(b.x - f.x), top: px(b.y - f.y), width: px(b.w), height: px(b.h) });
     Object.assign(els.water.style, { left: px(b.x - f.x), top: px(b.y - f.y), width: px(b.w), height: px(b.h) });
+    Object.assign(bc.el.style, { left: px(b.x - f.x), top: px(b.y - f.y) });
+    Object.assign(els.over.style, { left: px(b.x - f.x), top: px(b.y - f.y), width: px(b.w), height: px(b.h) });
+    for (const e of [...els.cores, ...els.pings, ...els.touches]) Object.assign(e.style, { width: px(b.c), height: px(b.c) });
+    for (const [i, k] of coreOf) placeAt(els.cores[k], i);
+    bc.layout({ c: b.c, g: b.g, w: b.w, h: b.h, dpr: Math.min(3, globalThis.devicePixelRatio || 1), digits: null });
     for (const k of LOOKS) {
       const p = PICS[k];
       for (const [el, box] of [[els.leds[k], p.led], [els.ctrs[k], p.ctr]]) {
@@ -172,11 +196,13 @@ export function createView() {
       const x1 = Math.max(...LOOKS.map(k => g[k].x + g[k].w)) + pad, y1 = Math.max(...LOOKS.map(k => g[k].y + g[k].h)) + pad;
       Object.assign(b2.style, { left: px(x0), top: px(y0), width: px(x1 - x0), height: px(y1 - y0) });
       for (const gl of b2.querySelectorAll('.cc-glass')) {
-        const q = g[gl.dataset.k], sv = gl.firstChild;
-        Object.assign(gl.style, { left: px(q.x - x0), top: px(q.y - y0), width: px(q.w), height: px(q.h), fontSize: px(Math.max(15, Math.min(q.h * 0.3, 23 * s))) });
-        sv.setAttribute('viewBox', `0 0 ${q.w.toFixed(2)} ${q.h.toFixed(2)}`);
-        sv.setAttribute('width', q.w.toFixed(2)); sv.setAttribute('height', q.h.toFixed(2));
-        for (const p of sv.children) p.setAttribute('d', q.d);
+        const q = g[gl.dataset.k];
+        Object.assign(gl.style, { left: px(q.x - x0), top: px(q.y - y0), width: px(q.w), height: px(q.h), fontSize: px(Math.max(15, Math.min(q.h * 0.3, 18.5 * s))) });
+        for (const sv of gl.querySelectorAll('svg')) {
+          sv.setAttribute('viewBox', `0 0 ${q.w.toFixed(2)} ${q.h.toFixed(2)}`);
+          sv.setAttribute('width', q.w.toFixed(2)); sv.setAttribute('height', q.h.toFixed(2));
+          for (const p of sv.children) p.setAttribute('d', q.d);
+        }
       }
     }
     // the end screen's two places: the result on the face; SHARE then BACK TO THE DAILIES (THIS WEEK's foot — stacked, one width) over the
@@ -186,6 +212,33 @@ export function createView() {
     const footTop = Math.min(f.y + f.h + 8 * s, footBot - FOOT_H);
     for (const [k, v] of [['--cc-face-x', f.x], ['--cc-face-y', f.y], ['--cc-face-w', f.w], ['--cc-face-h', f.h], ['--cc-foot-y', footTop], ['--cc-foot-h', footBot - footTop], ['--cc-end-pb', Math.max(0, f.y + f.h - footTop + 6)]]) root.style.setProperty(k, px(v));
     fitted = { cell: b.c, gap: b.g, s, give: fit.give, board: { x: b.x, y: b.y, w: b.w, h: b.h } };
+    // THE SPOTLIGHT rigs (one size: the screen's diagonal long, three squares wide), the pool (two and a half squares)
+    const BW = Math.hypot(fit.W, fit.H) * 1.5, BH = b.c * 3.2, PS = b.c * 2.6;
+    els.fx.dataset.bw = String(BW); els.fx.dataset.bh = String(BH); els.fx.dataset.pool = String(PS);
+    for (const r of els.beams) Object.assign(r.style, { width: px(BW), height: px(BH) });
+    Object.assign(els.pool.style, { width: px(PS), height: px(PS) });
+    glyphSheets();
+  }
+  /** THE GLYPH SHEETS (a resize only): the board's digits at the square's size, each look's LED + counter at its window's height — decoded
+   *  before they're shown (every box shows frame 0, the blank, from the start: nothing decodes in play) */
+  let sheetN = 0;
+  let digS = null;
+  const ledS = {}, ctrS = {};
+  async function glyphSheets() {
+    const my = ++sheetN, dpr = Math.min(3, globalThis.devicePixelRatio || 1), b = fit.board;
+    try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load(MONO(64)), new Promise(r => setTimeout(r, 1200))]); } catch { /* the fallback mono */ }
+    if (my !== sheetN || gone) return;
+    digS = sheet({ chars: DIGITS, colors: DIGIT_INK, font: MONO, glow: 0.1, w: b.c, h: b.c, dpr, dy: 0.04 });
+    bc.setDigits(digS);
+    for (const k of LOOKS) {
+      const p = PICS[k];
+      for (const [box, rect, ink, glow, S] of [[els.leds[k], topRect(fit, p.led), '#ff3b2f', 0.16, ledS], [els.ctrs[k], topRect(fit, p.ctr), '#ffab2e', 0.14, ctrS]]) {
+        S[k] = sheet({ chars: LED_CH, colors: ink, font: SANS, glow, w: rect.h * 0.4, h: rect.h, dpr });
+        const cv = box.firstChild, W2 = Math.round(rect.w * dpr), H2 = Math.round(rect.h * dpr);
+        if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; }
+      }
+    }
+    clockText = ''; leftText = ''; paintAll();
   }
   let fitted = null;
   const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
@@ -203,39 +256,57 @@ export function createView() {
     c.classList.toggle('is-buoy', b);
     c.classList.toggle('is-wait', waiting);
     if (!waiting && press?.i !== i) c.classList.remove('is-press');
-    c.dataset.n = n != null ? String(n) : '';
-    const num = c.firstChild;
-    num.textContent = n > 0 ? String(n) : '';
-    // the buoy + the light are drawn objects inside the cell (made on demand, kept)
-    let bu = c.querySelector('.cc-buoy');
-    if (b && !bu) { bu = svg('0 0 24 24', 'cc-buoy', BUOY); c.append(bu); }
-    if (!b && bu) bu.remove();
-    let lt = c.querySelector('.cc-light');
-    if (lit && !lt) { lt = svg('0 0 24 24', 'cc-light', BURST); c.append(lt); if (burst && !reducedMotion()) { const ring = h('i.cc-ring'); c.append(ring); later(() => ring.remove(), 900); } }
-    if (surf && !reducedMotion()) {
-      // DFIX5 — THE NUMBER SURFACES: the tapped cell's own number rises into place the moment its answer lands (never waits for the rings)
-      c.classList.remove('is-pop', 'is-surf'); void c.offsetWidth; c.classList.add('is-surf');
-      later(() => c.classList.remove('is-surf'), SURF_MS + 80);
-    } else if (pop && !reducedMotion()) {
-      c.style.setProperty('--d', `${delay}ms`);
-      c.classList.remove('is-pop'); void c.offsetWidth; c.classList.add('is-pop');
-      later(() => c.classList.remove('is-pop'), delay + 420);
+    const nv = n != null ? String(n) : '';
+    if (c.dataset.n !== nv) c.dataset.n = nv;
+    if (bc) {
+      bc.mark(i);
+      if (lit && burst) bc.burst(i);
+      if (surf && n != null) bc.surf(i);   // (DFIX5 — THE NUMBER SURFACES: the tapped cell's own number rises the moment its answer lands)
+      else if (pop && n != null) bc.pop(i, delay);
     }
+    core(i, b);
     c.setAttribute('aria-label', lit ? 'a searchlight' : n != null ? (n ? `${n}` : 'calm water') : b ? 'a beacon' : 'water');
   }
   function paintAll() { for (let i = 0; i < cells.length; i++) paintCell(i); paintStatus(); }
+  /** what the canvas draws for a square (board.js reads it each time it redraws one) */
+  function stateOf(i) {
+    const n = om.get(i), lit = ls.has(i) && !landing.has(i), c = cells[i];
+    const wait = (pending.has(i) && n == null && !ls.has(i)) || landing.has(i) || (press?.i === i && press.dig && n == null && !ls.has(i));
+    return { open: n != null, n, lit, buoy: buoys.has(i) && n == null && !ls.has(i), wait, press: !!c && c.classList.contains('is-press') };
+  }
+  /** a beacon's core (pulsing on its own layer over the canvas): one of LIGHTS, given to a beaconed square, moved there by transform */
+  const coreOf = new Map();
+  function core(i, on) {
+    const k = coreOf.get(i);
+    if (on && k == null) {
+      const used = new Set(coreOf.values()), free = els.cores.findIndex((_, j) => !used.has(j));
+      if (free < 0) return;
+      coreOf.set(i, free); placeAt(els.cores[free], i); els.cores[free].classList.add('is-on');
+    } else if (!on && k != null) { coreOf.delete(i); els.cores[k].classList.remove('is-on'); }
+  }
+  /** a piece over a square: translate to its top-left (THE FIT — never a read) */
+  function placeAt(el, i) {
+    if (!fit) return;
+    const b = fit.board, w = view.w || W, x = (i % w) * (b.c + b.g), y = Math.floor(i / w) * (b.c + b.g);
+    el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    el.dataset.i = String(i);
+  }
   function paintStatus() {
     const shown = shownSpots();
     els.spots.forEach((s, k) => s.classList.toggle('is-on', k < shown));
     if (scene) scene.lit(shown);   // (the warning lamps: the next one lights as a spot lands)
     const left = String(Math.max(0, buoysLeft(view, [...buoys].filter(i => !om.has(i) && !ls.has(i)).length)));
-    for (const k of LOOKS) { const t = els.ctrs[k].firstChild; if (t.textContent !== left) t.textContent = left; }
+    if (left !== leftText) { leftText = left; for (const k of LOOKS) drawRow(els.ctrs[k].firstChild, ctrS[k], left); }
     paintTime();
   }
+  let clockText = '', leftText = '';
   function paintTime() {
     const t = fmtClock(ready ? clockMs({ ...view, spots: shownSpots() }, serverNow()) : 0);
-    for (const k of LOOKS) { const e = els.leds[k].firstChild; if (e.textContent !== t) e.textContent = t; }
+    if (t === clockText) return;
+    clockText = t;
+    for (const k of LOOKS) { drawRow(els.leds[k].firstChild, ledS[k], t, { narrow: { ':': 0.5 } }); els.leds[k].setAttribute('aria-label', `the time ${t}`); }
   }
+
   function setMode(m) {
     mode = m === 'buoy' ? 'buoy' : 'dig';
     for (const b of [els.dig, els.buoy]) { const on = b.dataset.m === mode; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); b.setAttribute('role', 'radio'); }
@@ -246,43 +317,40 @@ export function createView() {
   const ring = (a, b) => Math.max(Math.abs((a % view.w) - (b % view.w)), Math.abs(Math.floor(a / view.w) - Math.floor(b / view.w)));
 
   // ---- CC2: GETTING SPOTTED — the beam sweeps in from off-screen and lands on the cell ---------------------------------------------
-  /** where a cell's centre is, in the screen's own px (read ONCE per beam — never in a frame loop) */
+  /** where a cell's centre is, in the screen's own px — from THE FIT (never a read) */
   function spotGeo(i) {
-    const r = root.getBoundingClientRect(), c = cells[i].getBoundingClientRect();
-    return { W: r.width, H: r.height, x: c.left - r.left + c.width / 2, y: c.top - r.top + c.height / 2, s: c.width };
+    const b = fit.board, w = view.w || W, col = i % w, row = Math.floor(i / w);
+    return { W: fit.W, H: fit.H, x: b.x + col * (b.c + b.g) + b.c / 2, y: b.y + row * (b.c + b.g) + b.c / 2, s: b.c };
   }
   /**
-   * ONE BEAM: a long soft cone pivoting on an off-screen lamp at `from` ({ x, y } in screen px) that sweeps in (`swing` degrees short of the
-   * cell) and lands on the cell's centre, holds, fades. transform + opacity only (WAAPI on the compositor); resolves when it LANDS.
+   * ONE BEAM — THE DRONE's SPOTLIGHT (a rig built once, sized at THE FIT): a long soft cone pivoting on an off-screen lamp at `from` ({ x, y } in
+   * screen px) that sweeps in (`swing` degrees short of the cell) and lands on the cell's centre, holds, fades. transform + opacity only (WAAPI on
+   * the compositor); resolves when it LANDS.
    */
+  let rig = 0;
   function beam(g, from, { delay = 0, swing = 38, travel = SWEEP.travel } = {}) {
     const dx = g.x - from.x, dy = g.y - from.y;
     const len = Math.hypot(dx, dy) + g.s * 0.9, ang = Math.atan2(dy, dx) * 180 / Math.PI;
-    const spread = g.s * 3.2;
+    const BW = Number(els.fx.dataset.bw) || 1, BH = Number(els.fx.dataset.bh) || 1;
     const start = ang + (from.x > g.W / 2 ? swing : -swing) * (from.y > g.H ? -1 : 1);
-    const el = h('i.cc-beam', { style: { left: `${from.x}px`, top: `${from.y - spread / 2}px`, width: `${len}px`, height: `${spread}px` } }, h('i.cc-beam-l', h('i.cc-beam-h')));
-    els.fx.append(el);
+    const el = els.beams[rig++ % els.beams.length], light = el.firstChild;
+    const at = a => `translate3d(${from.x.toFixed(1)}px, ${(from.y - BH / 2).toFixed(1)}px, 0) rotate(${a.toFixed(2)}deg) scaleX(${(len / BW).toFixed(4)})`;
     beams++;
-    const light = el.firstChild;
-    el.animate([{ transform: `rotate(${start}deg)` }, { transform: `rotate(${ang}deg)` }], { duration: travel, delay, easing: 'cubic-bezier(0.33, 0.05, 0.22, 1)', fill: 'both' });
-    light.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], { duration: travel, delay, easing: 'linear', fill: 'both' });
+    anim(el, [{ transform: at(start) }, { transform: at(ang) }], { duration: travel, delay, easing: 'cubic-bezier(0.33, 0.05, 0.22, 1)', fill: 'both' });
+    anim(light, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], { duration: travel, delay, easing: 'linear', fill: 'both' });
     return new Promise(res => later(() => {
-      light.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWEEP.fade, delay: SWEEP.hold, easing: 'ease-out', fill: 'both' });
-      later(() => { el.remove(); beams--; }, SWEEP.hold + SWEEP.fade + 40);
+      anim(light, [{ opacity: 1 }, { opacity: 0 }], { duration: SWEEP.fade, delay: SWEEP.hold, easing: 'ease-out', fill: 'both' });
+      later(() => { beams--; }, SWEEP.hold + SWEEP.fade + 40);
       res();
     }, delay + travel));
   }
-  /** the pool of light on the cell + "+30 s" floating up from it (when the beam lands) */
+  /** the pool of light on the cell + "+30 s" floating up from it (when the beam lands) — both built once, moved by transform */
   function landFx(g, caught) {
-    const pool = h('i.cc-pool', { style: { left: `${g.x}px`, top: `${g.y}px`, width: `${g.s * 2.6}px`, height: `${g.s * 2.6}px` } });
-    els.fx.append(pool);
-    pool.animate([{ opacity: 0, transform: 'translate(-50%, -50%) scale(0.4)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.35 }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.15)' }], { duration: SWEEP.hold + SWEEP.fade + 200, easing: 'ease-out', fill: 'both' });
-    later(() => pool.remove(), SWEEP.hold + SWEEP.fade + 260);
+    const k = g.s * 2.6 / (Number(els.fx.dataset.pool) || 1), T = `translate3d(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    anim(els.pool, [{ opacity: 0, transform: `${T} scale(${0.4 * k})` }, { opacity: 1, transform: `${T} scale(${k})`, offset: 0.35 }, { opacity: 0, transform: `${T} scale(${1.15 * k})` }], { duration: SWEEP.hold + SWEEP.fade + 200, easing: 'ease-out', fill: 'both' });
     if (caught) return;
-    const f = h('i.cc-float', { style: { left: `${g.x}px`, top: `${g.y - g.s * 0.55}px` } }, `+${SPOT_S} s`);
-    els.fx.append(f);
-    f.animate([{ opacity: 0, transform: 'translate(-50%, 6px)' }, { opacity: 1, transform: 'translate(-50%, -6px)', offset: 0.18 }, { opacity: 1, transform: 'translate(-50%, -22px)', offset: 0.7 }, { opacity: 0, transform: 'translate(-50%, -34px)' }], { duration: 1250, easing: 'ease-out', fill: 'both' });
-    later(() => f.remove(), 1300);
+    const F = (y) => `translate3d(${g.x.toFixed(1)}px, ${(g.y - g.s * 0.55 + y).toFixed(1)}px, 0) translate(-50%, 0)`;
+    anim(els.float, [{ opacity: 0, transform: F(6) }, { opacity: 1, transform: F(-6), offset: 0.18 }, { opacity: 1, transform: F(-22), offset: 0.7 }, { opacity: 0, transform: F(-34) }], { duration: 1250, easing: 'ease-out', fill: 'both' });
   }
   /** a light found you: the sweep (one beam — three on the CAUGHT spot), then the cell lights; play never stops meanwhile */
   async function spotted(i, caught) {
@@ -427,8 +495,7 @@ export function createView() {
   function hintDone() {
     if (hintGone || !els.hint || els.hint.hidden) return;
     hintGone = true;
-    els.hint.classList.add('is-gone');
-    later(() => { if (els.hint) els.hint.hidden = true; }, reducedMotion() ? 0 : 700);
+    els.hint.classList.add('is-gone');   // (an opacity fade — it stays laid out: ZERO LAYOUT in play)
     if (st && typeof st.onHint === 'function') { try { st.onHint(); } catch (e) { console.warn('[cc] hint', e); } }
   }
 
@@ -457,15 +524,12 @@ export function createView() {
     if (on) buoys.add(i); else buoys.delete(i);
     ccSfx(on ? 'buoy' : 'unbuoy');
     paintCell(i);
-    const bu = cells[i].querySelector('.cc-buoy');
-    if (bu && !reducedMotion()) { bu.classList.remove('is-new'); void bu.offsetWidth; bu.classList.add('is-new'); }
+    if (on && !reducedMotion()) { if (bc) bc.bob(i); const k = coreOf.get(i); if (k != null) anim(els.cores[k].firstChild, [{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 0.999 }], { duration: 300, easing: 'cubic-bezier(0.2, 1.6, 0.4, 1)' }); }
     paintStatus(); saveBuoys();
   }
   function nudge(i) {
-    const c = cells[i];
-    if (!c || reducedMotion()) return;
-    c.classList.remove('is-nudge'); void c.offsetWidth; c.classList.add('is-nudge');
-    later(() => c.classList.remove('is-nudge'), 400);
+    if (!cells[i] || reducedMotion() || !bc) return;
+    bc.nudge(i);
   }
 
   // ---- the finger (DAILY A — CC_DIG_ON, logic.js): the tile reacts AT ONCE on the down (presses in + a pulse in the ticket's colour + its
@@ -508,21 +572,27 @@ export function createView() {
   function touch(i) {
     const c = cells[i];
     if (!c) return;
-    const el = h(`i.cc-touch${reducedMotion() ? '.is-still' : ''}`, { 'aria-hidden': 'true' });
-    c.append(el);
+    const el = els.touches[touched % els.touches.length];   // (one of three pulses — built once, moved there; WAAPI)
+    placeAt(el, i);
     touched++;
-    later(() => el.remove(), TOUCH_MS + 40);
+    if (reducedMotion()) anim(el, [{ opacity: 0 }, { opacity: 0.32, offset: 0.35 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
+    else anim(el, [{ opacity: 0.95, transform: 'scale(0.9)' }, { opacity: 0, transform: 'scale(1.14)' }], { duration: TOUCH_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' });
   }
   /** DFIX5 — two quick sonar rings out of the cell (one element, its two rings in CSS — transform + opacity on the compositor); reduced
    *  motion = one soft flash. Gone after PING_MS. Never waits for anything, never holds the number back. */
   function ping(i) {
     const c = cells[i];
     if (!c) return null;
-    const el = h(`i.cc-ping${reducedMotion() ? '.is-flash' : ''}`, { 'aria-hidden': 'true' });
-    c.append(el); c.classList.add('is-ping');   // (the cell over its neighbours while it rings — css z-index, no layout)
+    const el = els.pings[pings % els.pings.length], [a, b] = el.children;   // (one of three ring pairs — built once, moved there; WAAPI on the compositor)
+    placeAt(el, i);
+    c.classList.add('is-ping');   // (the state a test reads — the rings are drawn over the canvas)
     pings++;
-    later(() => { el.remove(); if (!c.querySelector('.cc-ping')) c.classList.remove('is-ping'); }, PING_MS + 40);
-    return el;
+    const run = reducedMotion()
+      ? [anim(a, [{ opacity: 0 }, { opacity: 0.32, offset: 0.35 }, { opacity: 0 }], { duration: 190, easing: 'ease-out' })]
+      : [anim(a, [{ opacity: 1, transform: 'scale(0.3)' }, { opacity: 0.85, offset: 0.55 }, { opacity: 0, transform: 'scale(1.15)' }], { duration: 140, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }),
+        anim(b, [{ opacity: 1, transform: 'scale(0.3)' }, { opacity: 0.85, offset: 0.55 }, { opacity: 0, transform: 'scale(1.15)' }], { duration: 140, delay: 45, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' })];
+    const t = later(() => c.classList.remove('is-ping'), PING_MS + 40);
+    return { remove() { for (const x of run) if (x) x.cancel(); clearTimeout(t); c.classList.remove('is-ping'); } };
   }
   function onMove(e) {
     if (!press || e.pointerId !== press.id || press.done) return;
@@ -681,7 +751,7 @@ export function createView() {
         // (CITY A — item 32: the end line for a made-up result (spots / pauses), painted + fitted as the end screen does — the e2e's wrap check)
         endLineFor: (v) => new Promise(res => { const el = els.end && els.end.querySelector('.cc-end-line'); if (!el) { res(null); return; } el.style.letterSpacing = ''; el.textContent = endLineNb({ ...view, ...v }); fitEndLine(el); requestAnimationFrame(() => requestAnimationFrame(() => res({ text: el.textContent, ls: el.dataset.ls }))); }),
         shareInputs: () => shareInputs(view, dayKey()), shareLine: () => shareLine(view, dayKey()),
-        state: () => ({ ready, done: view.done, out: view.out, spots: view.spots, shown: shownSpots(), open: view.open.length, lit: view.lit.length, buoys: buoys.size, pending: pending.size, inflight: inflight.size, queued: queue.length, calls, beams, landing: landing.size, mode, note: els.note.textContent, end: ended && els.end.classList.contains('is-in'), clock: els.time.textContent, paused: !!view.paused, pauses: view.pauses, hint: !!(els.hint && !els.hint.hidden && !hintGone) }),
+        state: () => ({ ready, done: view.done, out: view.out, spots: view.spots, shown: shownSpots(), open: view.open.length, lit: view.lit.length, buoys: buoys.size, pending: pending.size, inflight: inflight.size, queued: queue.length, calls, beams, landing: landing.size, mode, note: els.note.textContent, end: ended && els.end.classList.contains('is-in'), clock: clockText, paused: !!view.paused, pauses: view.pauses, hint: !!(els.hint && !els.hint.hidden && !hintGone) }),
       };
     },
     update(state) { st = state; },
@@ -693,6 +763,7 @@ export function createView() {
       if (fitRO) { fitRO.disconnect(); fitRO = null; } fitted = null; fit = null;
       if (lookMo) { lookMo.disconnect(); lookMo = null; }
       if (scene) { scene.destroy(); scene = null; }
+      if (bc) { bc.destroy(); bc = null; } coreOf.clear();
       if (press) clearTimeout(press.t);
       if (root) { clear(root); root.classList.remove('cc-screen', 'is-end', 'is-leaving', 'is-wash', 'cc-bare'); delete root.dataset.ready; delete root.dataset.mode; delete root.dataset.out; for (const v of ['--u', '--cc-cell', '--cc-gap', '--cc-face-x', '--cc-face-y', '--cc-face-w', '--cc-face-h', '--cc-foot-y', '--cc-foot-h', '--cc-end-pb']) root.style.removeProperty(v); }
       delete window.__coastclear;

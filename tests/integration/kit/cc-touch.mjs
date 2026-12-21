@@ -26,7 +26,7 @@ export async function ccTouchChecks({ browser, base, ok, log = console.log }) {
   const freeCell = (skip = []) => p.evaluate(sk => { const P = window.__preview, v = window.__coastclear.view(), open = new Set(v.open.map(c => c[0])), L = new Set(P.board.lights), bu = new Set(window.__coastclear.buoys());
     for (let i = 0; i < 108; i++) if (!open.has(i) && !L.has(i) && !bu.has(i) && !sk.includes(i) && P.counts[i] > 0) return i; return null; }, skip);
   const centre = i => p.evaluate(k => { const r = document.querySelector(`.cc-cell[data-i="${k}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, i);
-  const cellState = i => p.evaluate(k => { const c = document.querySelector(`.cc-cell[data-i="${k}"]`); return { press: c.classList.contains('is-press'), wait: c.classList.contains('is-wait'), open: c.classList.contains('is-open'), buoy: c.classList.contains('is-buoy'), touch: !!c.querySelector('.cc-touch'), calls: window.__judge.calls, inflight: window.__coastclear.inflight() }; }, i);
+  const cellState = i => p.evaluate(k => { const c = document.querySelector(`.cc-cell[data-i="${k}"]`); return { press: c.classList.contains('is-press'), wait: c.classList.contains('is-wait'), open: c.classList.contains('is-open'), buoy: c.classList.contains('is-buoy'), touch: !!c.querySelector('.cc-touch') || [...document.querySelectorAll('.cc-tc')].some(t => t.dataset.i === String(k) && t.getAnimations().length > 0), calls: window.__judge.calls, inflight: window.__coastclear.inflight() }; }, i);
   const settle = () => p.waitForFunction(() => window.__coastclear.state().pending === 0 && window.__coastclear.state().inflight === 0, { timeout: 10000 });
 
   // ---- 'down' (the default)

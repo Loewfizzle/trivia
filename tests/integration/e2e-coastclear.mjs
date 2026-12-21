@@ -80,7 +80,7 @@ await H.run(async () => {
     pill: [...document.querySelectorAll('.cc-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100),
     glyph: /[⌫✓✕]|\p{Extended_Pictographic}/u.test(document.querySelector('.cc-screen').innerText),
     text: document.querySelector('.cc-screen').innerText.replace(/\s+/g, ' ').trim(),
-    lamps: document.querySelectorAll('.cc-spot').length, buoy: !!document.querySelector('.cc-ctr .cc-left') && !!document.querySelector('.cc-led .cc-time'), mode: document.querySelector('.cc-mode-b.is-on').dataset.m,
+    lamps: document.querySelectorAll('.cc-spot').length, buoy: !!document.querySelector('.cc-ctr canvas.cc-lc') && !!document.querySelector('.cc-led canvas.cc-lc') && /^the time \d+:\d\d$/.test(document.querySelector('.cc-led').getAttribute('aria-label')), mode: document.querySelector('.cc-mode-b.is-on').dataset.m,
     words: [...document.querySelectorAll('.cc-mode-b .cc-gl-t')].map(e => e.textContent),
     cell: document.querySelector('.cc-cell').getBoundingClientRect().width,
   }));
@@ -92,12 +92,12 @@ await H.run(async () => {
   const opening = new Set(board.open);
   const num = [...Array(108).keys()].find(i => !opening.has(i) && counts[i] > 0 && NB[i].some(j => opening.has(j)));
   // (DFIX5 — THE SONAR PING: the rings are on the cell IN THE SAME pointerdown event, before any answer; the tapped number SURFACES — no delay)
-  const pressNow = await p.evaluate(sel => { const el = document.querySelector(sel); const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerId: 3, button: 0 })); const now = el.classList.contains('is-press'); const ping = !!el.querySelector('.cc-ping') && el.classList.contains('is-ping'); el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerId: 3, button: 0 })); return now && ping; }, cellSel(num));
+  const pressNow = await p.evaluate(sel => { const el = document.querySelector(sel); const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerId: 3, button: 0 })); const now = el.classList.contains('is-press'); const ping = el.classList.contains('is-ping') && [...document.querySelectorAll('.cc-pg')].some(g => g.dataset.i === el.dataset.i && g.firstChild.getAnimations().length > 0); el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: r.x + 4, clientY: r.y + 4, pointerId: 3, button: 0 })); return now && ping; }, cellSel(num));
   await idle(p);
   v = await V(p);
   ok(pressNow && openSet(v).has(num) && new Map(v.open).get(num) === counts[num], `a DIG: the tile pressed + THE SONAR PING on it in the same event (DFIX5), the number (${counts[num]}) from the server`);
-  { const surf = await p.$eval(cellSel(num), e => ({ n: e.querySelector('.cc-n').textContent, rings: e.querySelectorAll('.cc-ping').length }));
-    await p.waitForFunction(sel => !document.querySelector(sel).querySelector('.cc-ping'), { timeout: 2000 }, cellSel(num));
+  { const surf = await p.$eval(cellSel(num), e => ({ n: e.dataset.n, rings: e.classList.contains('is-ping') ? 2 : 0 }));   // (THE RADAR: the digit = a glyph-sheet frame — data-n; the rings are the square's own)
+    await p.waitForFunction(sel => !document.querySelector(sel).classList.contains('is-ping'), { timeout: 2000 }, cellSel(num));
     ok(surf.n === String(counts[num]), `the number SURFACED the moment it landed ("${surf.n}"); the rings go by themselves (${surf.rings} still out then)`); }
   // CC2 — THE LOOK FLIP mid-dig: the tap fires, the look flips while it's in flight → the answer still lands, the tile re-themes, the switch kept
   {

@@ -18,16 +18,16 @@ test('THE SONAR PING: quick (~180 ms), well inside the long-press (a buoy is sti
   assert.ok(PING_MS >= 150 && PING_MS <= 220, `the rings ${PING_MS} ms`);
   assert.ok(PING_MS < LONG_MS, 'the rings are gone before a press becomes a buoy');
   assert.ok(SURF_MS <= 140);
-  const css = readFileSync(new URL('../css/coastclear.css', import.meta.url), 'utf8');
-  for (const k of ['cc-ping', 'cc-surf', 'cc-flash']) {
-    const at = css.indexOf(`@keyframes ${k} {`);
-    assert.ok(at >= 0, `@keyframes ${k}`);
-    const open = css.indexOf('{', at);
-    let d = 0, end = open;
-    for (let i = open; i < css.length; i++) { if (css[i] === '{') d++; else if (css[i] === '}' && --d === 0) { end = i; break; } }
-    const props = [...css.slice(open + 1, end).matchAll(/([a-z-]+)\s*:/g)].map(x => x[1]);
-    assert.ok(props.every(p => p === 'opacity' || p === 'transform'), `${k} animates only transform + opacity (${props.join(', ')})`);
+  // (THE RADAR, Dec 20 — ZERO LAYOUT IN PLAY: the rings, the surfacing number, the touch pulse + the flood's pop are Web Animations on pieces
+  //  built once (view.js#anim) — every keyframe of every one: transform + opacity only)
+  const view = readFileSync(new URL('../js/games/coastclear/view.js', import.meta.url), 'utf8');
+  const lists = [...view.matchAll(/anim\([^,]+, (\[\{[^\]]*\}\])/g)].map(m => m[1]);
+  assert.ok(lists.length >= 8, `the Web Animations (${lists.length})`);
+  for (const l of lists) {
+    const props = [...l.matchAll(/([a-zA-Z]+):/g)].map(x => x[1]);
+    assert.ok(props.every(p => p === 'opacity' || p === 'transform' || p === 'offset'), `transform + opacity only: ${l.slice(0, 120)}`);
   }
+  assert.ok(!/\.append\(|\.remove\(\)|textContent =/.test(view.slice(view.indexOf('function paintCell'), view.indexOf('function sample('))), 'nothing added / removed / re-texted while playing (painting + the moments)');
 });
 
 // ---------------------------------------------------------------- EVERYONE ON SCORES — the pure ranking (js/core/every.js)
