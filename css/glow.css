@@ -52,8 +52,8 @@ body[data-look="day"] .gl-host .gl-tt.is-buzz .gl-l { animation-name: gl-print; 
 .gl-host .gl-face { position: relative; transform: translateY(0); will-change: transform; transition: transform 0.08s ease-out; }   /* (a resting transform: pressing never changes the pad's containing block — no layout) */
 /* the BACKLIGHT from inside the pad (night pink · day orange) — opacity only; a lit pad sits ~2 pt pressed */
 .gl-host .gl-tint { position: absolute; inset: 0; border-radius: inherit; opacity: 0; will-change: opacity;
-  background: radial-gradient(circle at 50% 46%, #ffe8fa 0%, #ff9be6 16%, #ff52cf 46%, #e832b4 78%, #c41f98 100%);
-  box-shadow: 0 0 calc(var(--pz) * 0.22) rgba(255, 79, 216, 0.55), inset 0 0 calc(var(--pz) * 0.1) rgba(255, 255, 255, 0.35), inset 0 calc(var(--pz) * -0.04) calc(var(--pz) * 0.08) rgba(120, 10, 80, 0.45); }
+  background: radial-gradient(circle at 50% 46%, #fff4fc 0%, #ffc2ef 12%, #ff7ddc 30%, #ff4ccc 56%, #e22fb1 82%, #c41f98 100%);
+  box-shadow: 0 0 calc(var(--pz) * 0.3) rgba(255, 79, 216, 0.5), inset 0 0 calc(var(--pz) * 0.1) rgba(255, 255, 255, 0.35), inset 0 calc(var(--pz) * -0.04) calc(var(--pz) * 0.08) rgba(120, 10, 80, 0.45); }
 body[data-look="day"] .gl-host .gl-tint { background: radial-gradient(circle at 50% 46%, #fff2e2 0%, #ffc996 18%, #ffa25a 48%, #ff8a36 78%, #e8701f 100%);
   box-shadow: 0 0 calc(var(--pz) * 0.18) rgba(255, 140, 50, 0.5), inset 0 0 calc(var(--pz) * 0.1) rgba(255, 255, 255, 0.4), inset 0 calc(var(--pz) * -0.04) calc(var(--pz) * 0.08) rgba(150, 60, 10, 0.35); }
 .gl-host .gl-face.is-on .gl-tint { opacity: 1; }
@@ -118,23 +118,23 @@ body[data-look="day"] .gl-host .dy-jw-end.gl-end { background: rgba(40, 28, 16, 
 .gl-host:has(.gl-end) .gl-boardwrap, .gl-host:has(.gl-end) .gl-zone, .gl-host:has(.gl-end) .gl-live canvas { visibility: hidden; }   /* (never the run's LCD / score ghosting through the card — the review) */
 .dy-run:has(.gl-end) > .dy-back { z-index: 8; }
 .gl-host .gl-end .dy-stamp.gl-stamp { position: relative; z-index: 3; flex: 0 0 auto; margin: -6px auto 3px; }   /* (in the card's own top — never over the title plate) */
-.gl-host .gl-end .dy-jw-in.gl-end-in { position: relative; flex: 0 1 auto; width: 100%; max-width: 372px; min-height: 0; max-height: 100%; display: flex; flex-direction: column; align-items: center;
+.gl-host .gl-end .dy-jw-in.gl-end-in { position: relative; flex: 0 1 auto; width: 100%; max-width: 372px; min-height: 0; max-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; container-type: inline-size;
   gap: 8px; padding: 18px 16px 14px; border-radius: 14px; text-align: center;
   background: linear-gradient(rgba(12, 14, 20, 0.97), rgba(5, 6, 10, 0.98)); border: 1px solid rgba(109, 255, 154, 0.42);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 26px rgba(109, 255, 154, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px rgba(0, 0, 0, 0.6); }
 body[data-look="day"] .gl-host .gl-end .dy-jw-in.gl-end-in { border-color: rgba(255, 150, 70, 0.5); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 140, 50, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 34px rgba(50, 30, 10, 0.5); }
-.gl-host .gl-end .dy-jw-kick { font: 700 12px/1.2 var(--font-ui); letter-spacing: 0.26em; text-indent: 0.26em; color: #b9f5cb; }
+.gl-host .gl-end .dy-jw-kick { font: 700 clamp(11px, 3.4cqw, 14px)/1.2 var(--font-ui); letter-spacing: 0.26em; text-indent: 0.26em; color: #b9f5cb; }
 /* the points: a smoked red LED window, the digits drawn (daily-run.js#drawPoints) + POINTS under them */
 .gl-host .gl-end-big { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 18px 8px; border-radius: 10px;
   background: linear-gradient(#1c0606, #0e0303); box-shadow: inset 0 0 0 1px rgba(255, 90, 70, 0.22), inset 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 0 2px #2a2c33, 0 0 0 3px #0b0c10; }
-.gl-host .gl-end-seg { display: block; height: clamp(54px, 10.5vh, 98px); aspect-ratio: 2.3; width: auto; }
+.gl-host .gl-end-seg { display: block; height: clamp(54px, min(10.5vh, 24cqw), 104px); aspect-ratio: 2.3; width: auto; }
 .gl-host .gl-end-pl { font: 700 11px/1 var(--font-ui); letter-spacing: 0.4em; text-indent: 0.4em; color: rgba(255, 140, 120, 0.85); }
-.gl-host .gl-end-stat { font: 700 14px/1.3 var(--font-ui); letter-spacing: 0.14em; color: #e6f2ff; max-width: 340px; overflow-wrap: anywhere; }
+.gl-host .gl-end-stat { font: 700 clamp(13px, 4.2cqw, 17px)/1.3 var(--font-ui); letter-spacing: 0.14em; color: #e6f2ff; max-width: 340px; overflow-wrap: anywhere; }
 .gl-host .gl-end .dy-jw-note { margin: 0; }
 .gl-host .gl-end-list { width: 100%; flex: 0 1 auto; min-height: 56px; overflow-y: auto; overscroll-behavior: contain;
   display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 4px 18px; padding: 9px 13px; text-align: left;
   border-radius: 10px; background: rgba(6, 22, 12, 0.75); box-shadow: inset 0 0 0 1px rgba(109, 255, 154, 0.25), inset 0 2px 8px rgba(0, 0, 0, 0.6); }
-.gl-host .gl-end-w { display: flex; justify-content: space-between; gap: 6px; font: 700 14px/1.35 var(--font-mono); letter-spacing: 0.04em; color: #b8ffcb; min-width: 0; }
+.gl-host .gl-end-w { display: flex; justify-content: space-between; gap: 6px; font: 700 clamp(13px, 4.2cqw, 16px)/1.35 var(--font-mono); letter-spacing: 0.04em; color: #b8ffcb; min-width: 0; }
 .gl-host .gl-end-w > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .gl-host .gl-end-w.is-long > span:first-child { color: #ff86dc; }
 .gl-host .gl-end-p { color: #8dffb2; flex: 0 0 auto; }

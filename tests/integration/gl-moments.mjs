@@ -75,6 +75,13 @@ async function run(name, look) {
   await cast(true);
   await sleep(600);
   await p.evaluate(js => { setTimeout(() => (0, eval)(js), 0); }, C.go);
+  if (name === 'end') {   // (TIME on the LCD between time's up and the card — polled + a still; a canvas-only change can slip between screencast frames)
+    const seen = await p.waitForFunction(() => { const s = window.__glowRun.machine().lcd.state(); return window.__glowRun.state() === 'ending' && s.big === 'TIME' && s.meter === 0; }, { timeout: C.rec, polling: 50 }).then(() => true, () => false);
+    if (seen && OUT) await p.screenshot({ path: join(OUT, `time-${look}.png`) });
+    ok(seen, `${look} end: TIME on the LCD, the meter out, before the end card`);
+    const held = await p.waitForFunction(() => !!document.querySelector('.gl-end'), { timeout: 8000, polling: 50 }).then(() => true, () => false);
+    ok(held, `${look} end: then the end card`);
+  }
   await sleep(C.rec);
   await cast(false);
   const audio = await p.evaluate(async () => {

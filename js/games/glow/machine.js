@@ -179,11 +179,11 @@ export function createMachine() {
     S = {
       big: strip({ size: lh * 0.46, ink: I.lcd, glow: I.lcdGlow, dpr, weight: I.weight }),
       huge: strip({ size: lh * 0.62, ink: I.lcd, glow: I.lcdGlow, dpr, weight: I.weight, chars: ' 0123456789' }),
-      label: strip({ size: lh * 0.135, ink: I.label, glow: I.lcdGlow ? 'rgba(61, 255, 134, 0.45)' : '', dpr }),
+      label: strip({ size: Math.max(8.5, lh * 0.135), ink: I.label, glow: I.lcdGlow ? 'rgba(61, 255, 134, 0.45)' : '', dpr }),
       plus: strip({ size: lh * 0.2, ink: I.pink, glow: I.pinkGlow, dpr }),
       sw: strip({ size: sh * 0.44, ink: I.lcd, glow: I.lcdGlow, dpr, weight: I.weight }),
       sp: strip({ size: sh * 0.44, ink: I.pink, glow: I.pinkGlow, dpr, weight: I.weight }),
-      sl: strip({ size: sh * 0.26, ink: I.label, glow: '', dpr }),
+      sl: strip({ size: Math.max(8.5, sh * 0.26), ink: I.label, glow: '', dpr }),
       seg: segSheet({ ink: SEG_INK, ghost: I.ghost, glow: 0.55, h: sc.h * 0.6, dpr }),
       cells: cellSprites(),
     };

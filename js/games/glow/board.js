@@ -61,7 +61,7 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     if (cc && size) {
       cc.clearRect(0, 0, core.width, core.height);
       const ink = PATH_INK[look() === 'day' ? 'day' : 'night'];
-      if (path.length) stroke(cc, path, core.width / 400, [[10, ink.tube, look() === 'day' ? 0.65 : 0.6], [4.4, ink.core]]);
+      if (path.length) stroke(cc, path, core.width / 400, [[11, ink.tube, look() === 'day' ? 0.7 : 0.65], [5.4, ink.core]]);
     }
     const c = glow.getContext && glow.getContext('2d');
     if (!c || !size) return;
@@ -69,7 +69,8 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     if (path.length < 1) return;
     // the soft glow hugging the tube (the review: a wide 1× band showed as a blocky stripe in the gutters beside the line)
     const ink = PATH_INK[look() === 'day' ? 'day' : 'night'];
-    stroke(c, path, glow.width / 400, [[30, `rgba(${ink.glow}, 0.12)`], [20, `rgba(${ink.glow}, 0.18)`]]);
+    // (six thin steps, each a little narrower + adding a little light: a smooth falloff — two wide translucent strokes read as hard bands)
+    stroke(c, path, glow.width / 400, [36, 30, 25, 20, 16, 12].map(w => [w, `rgba(${ink.glow}, 0.07)`]));
   }
   /** the lit pads = the path (the backlight comes on from inside with a tiny flicker + the pad presses ~2 pt — css) */
   function lit(p, added = -1) {
@@ -140,9 +141,9 @@ export function createBoard(parent, { look = () => 'night', onStep = () => {}, o
     const L = look() === 'day' ? 'day' : 'night', F = FLASH[L];
     if (r.v === 'good') {
       const m = momentOf(r.w.length);
-      flashOf(p, m === 'plain' ? F.good : F.green, [{ opacity: 1 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], m === 'plain' ? 420 : 640);
+      flashOf(p, m === 'plain' ? F.good : F.green, m === 'plain' ? [{ opacity: 1 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], m === 'plain' ? 420 : m === 'grid' ? 1000 : 700);   // (6+ / 8+: the green line held bright, then fading)
       clearPath();
-      if (!REDUCED()) holdLit(p, m === 'plain' ? 380 : 560);
+      if (!REDUCED()) holdLit(p, m === 'plain' ? 380 : m === 'grid' ? 900 : 600);
       // 8+ letters: EVERY pad pulses once — a quick bright wave from the top-left corner across the OTHER pads (the word's own stay lit,
       // standing out — the review); opacity only
       if (m === 'grid' && !REDUCED()) { const own = new Set(p); faces.forEach((f, i) => { const t = f.firstChild; if (!own.has(i) && t.animate) t.animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.25 }, { opacity: 0 }], { duration: 420, delay: 80 + ((i % SIZE) + Math.floor(i / SIZE)) * 38, easing: 'ease-out' }); }); }

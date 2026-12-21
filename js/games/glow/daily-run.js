@@ -343,7 +343,8 @@ export function createView() {
     Object.assign(inn.style, { position: 'absolute', left: `${left.toFixed(1)}px`, width: `${(right - left).toFixed(1)}px`, top: `${top0.toFixed(1)}px`, height: 'auto', maxWidth: 'none', maxHeight: 'none' });
     requestAnimationFrame(() => {
       if (gone || !inn.isConnected) return;
-      const want = inn.offsetHeight, room = bot0 - top0;   // (offsetHeight: the border counted — a 2-px short card scrolled its list for nothing)
+      // (the card covers the machine's whole face — no painted frame peeking round it — its content spread evenly when there is room)
+      const want = Math.max(inn.offsetHeight, bot0 - top0), room = bot0 - top0;   // (offsetHeight: the border counted)
       const h2 = Math.min(maxBot - minTop, want);
       const t2 = Math.max(minTop, Math.min(top0 + (room - h2) / 2, maxBot - h2));
       Object.assign(inn.style, { top: `${t2.toFixed(1)}px`, height: `${h2.toFixed(1)}px` });
