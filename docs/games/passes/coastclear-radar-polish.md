@@ -62,3 +62,9 @@ Everything for the owner: `Downloads\NEON\coastclear-radar\polish\` — compare\
   inside the face (the 12-row harbor is height-bound); the LED window above shows the time big in red too. Say if you want it back on its own row
   (the board then ~1.25 ×).
 - The day breath's low is 15 % (the brief's ~25 % by night) — the reviewer found 25 % too shallow on the cream console.
+
+## THE CLOUD
+The ci-tagged push efc1336d: `tests` 50742865218 GREEN · deploy-watch 50742865183 SUCCESS · Vercel Production SUCCESS — LIVE at 06:26 UTC
+(1:26 am NY Mon Dec 21): `/js/games/coastclear/glyphs.js` carries segSheet, `/js/games/coastclear/sfx.js` glassTick, `/audio/sfx/coastclear/
+dig-1.mp3` 404. No harbor run (a game pass). Servers: this pass's emulators + serve.mjs :5195 / :5197 / :5198 / :5199 stopped by PID; the
+owner's :5190 left running (the preview links).
