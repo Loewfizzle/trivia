@@ -13,6 +13,7 @@ process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { createHarness, REVIEW_SIZES } from './kit/harness.mjs';
 import { val, ref } from '../../api/_lib/fb.js';
 import { finalGame } from '../fixtures/finals.mjs';
+import { playSoloRun } from '../fixtures/oc-solo.mjs';   // (OC10 — a SOLO OVERCLOCK run is counted only from its proof tree: an honest one, as the phone writes it)
 
 const H = await createHarness({ name: 'profiles', slot: 'f', sizes: REVIEW_SIZES });
 const { pages, log, sleep, ok, evalIn, waitFor, uids, shotAll, openPlayer, BASE, browser } = H;
@@ -613,7 +614,16 @@ await H.run(async () => {
         if (g.id === 'prism') await ref(`rooms/${H.code}/prism/${g.matchId}/${u}`).set({ st: 'out', at: Date.now() });
       }
     };
-    const playOc = async (g, names, label) => {
+    // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: a scripted SOLO final carries its run's proof tree — the GO, the head, a leaf a challenge — or it
+    //  pays nothing; its game is the one the GO's seed made. `p` = how well it played)
+    const ocSolo = (p, tag, uid = uids[0]) => {
+      const go = Date.now() - 1000, m = `e2eso${tag}${Date.now().toString(36).slice(-5)}`;
+      const R = playSoloRun({ code: H.code, uid, matchId: m, go, mode: 'quick', p, speed: 0.05, seedTag: m });
+      return { ...R.game, phaseStartAt: Date.now(), phaseEndsAt: Date.now() + 60_000, ci: 5, proof: { t0: go - 40, [uid]: R.node }, sc: Object.values(R.phone).reduce((t, r) => t + r.pts, 0) };
+    };
+    const playOc = async (g0, names, label) => {
+      const { proof, sc, ps, ...g } = g0;   // (the challenges' start stamps `ps` are the SERVER's (=== now) — written below as the server stamped them)
+      if (proof) await ref(`rooms/${H.code}/ocs/${g.matchId}`).set(proof);
       await sleep(2500);   // (BOB's own report of the last match lands first — a reset under a running transaction aborts it)
       for (const pid of [me0.pid, me1.pid]) await ref(`pstats/${pid}/last`).set(null);   // (the server's 45-s gap between counted matches)
       await H.backToLobby(p0).catch(() => {}); await sleep(800);
@@ -621,6 +631,7 @@ await H.run(async () => {
       const solo = Object.keys(g.participants).length === 1;   // (a SOLO run's night points are 0 — the host writes them so; the server checks)
       const pl = Object.fromEntries(Object.keys(g.participants).map((u, i) => [u, solo ? 0 : 3 - i]));
       await p0.evaluate(async (c, gm, nm, p) => { const fb = await import('/js/firebase.js'); await fb.update(fb.dbRef(`rooms/${c}`), { game: gm, 'meta/status': 'playing', [`night/${gm.matchId}`]: { g: gm.id, at: fb.serverTimestamp(), p, n: nm } }); }, H.code, g, names, pl);
+      if (ps) await ref(`rooms/${H.code}/game/ps`).set(ps);
       await p0.waitForSelector('.final', { timeout: 20000 });
       await p0.waitForSelector('.pg-moment', { timeout: 20000 });
       await p0.evaluate(() => document.querySelector('.pg-moment').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
@@ -655,7 +666,8 @@ await H.run(async () => {
     // THE ADD-ON: a SOLO run → SOLO RUN · Just you; hosting untouched; HOUSE WARMING (from her first hosted room) kept
     const ho0 = await val(`pstats/${me0.pid}/pa/ho`);
     // (CITY PART 1 — ONE BOARD: the earlier QUICK room matches put ALICE's BEST QUICK RUN at 900 — this solo run (155 a challenge = 930) beats it)
-    const s = await playOc(ocFinal(Array.from({ length: 6 }, () => ({ [uids[0]]: 155 })), [uids[0]]), { [uids[0]]: 'ALICE' }, 'solo');
+    const S1 = ocSolo(1, 'a');
+    const s = await playOc(S1, { [uids[0]]: 'ALICE' }, 'solo');
     // (THE XP SCREEN + THE RACE, Dec 1: the mode line reads SOLO RUN alone — never a match number, never "Just you"; the line under it = the score or nothing)
     ok(s.place === 'SOLO RUN' && !/Just you|players|MATCH/.test(s.sub), `a SOLO run reads "${s.place}${s.sub ? ` · ${s.sub}` : ''}"`);
     ok((await val(`pstats/${me0.pid}/pa/ho`)) === ho0, `a SOLO run never counts as hosting (ho ${ho0} → ${await val(`pstats/${me0.pid}/pa/ho`)})`);
@@ -663,16 +675,17 @@ await H.run(async () => {
     ok(!!(await val(`pstats/${me0.pid}/it/card-redline`)), 'REDLINE is still hers');
     // OC5 — THE QUICK SOLO PERSONAL BEST (CITY PART 1: the ONE board, overclock-quick — solo or room): that SOLO QUICK run is on it (its total); the victory body
     // says NEW PERSONAL BEST; a lower run afterwards says YOUR SCORE + YOUR BEST (the outcome's bests)
-    // (THE FIX PASS — S4, the owner's call: a SOLO QUICK run plays + pays XP, but the ONE board takes ROOM matches with 2+ verified players only)
+    // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: a VERIFIED solo QUICK run counts on THE ONE BOARD — was THE FIX PASS S4's "room matches only")
+    const best1 = Math.max(900, S1.sc);
     const qs = await val(`pstats/${me0.pid}/b/overclock-quick`);
-    ok(qs && qs.a === 900, `THE QUICK SOLO RUN is NOT on THE ONE BOARD — it keeps the room matches' 900 (${JSON.stringify(qs)})`);
+    ok(qs && qs.a === best1, `THE VERIFIED SOLO QUICK RUN on THE ONE BOARD — the server's ${S1.sc} against the room matches' 900 (${JSON.stringify(qs)})`);
     const v1 = await p0.evaluate(() => ({ stamp: (document.querySelector('.oc-vic-stamp b') || {}).textContent, best: (document.querySelector('.oc-vic-best') || {}).textContent }));
-    ok(v1.stamp !== 'NEW PERSONAL BEST', `THE SOLO VICTORY never claims a board best: "${v1.stamp}" (${v1.best})`);
-    await playOc(ocFinal(Array.from({ length: 6 }, () => ({ [uids[0]]: 40 })), [uids[0]]), { [uids[0]]: 'ALICE' }, 'solo-lower');
+    ok((v1.stamp === 'NEW PERSONAL BEST') === (S1.sc > 900), `THE SOLO VICTORY claims a best only from the server's answer: "${v1.stamp}" (${v1.best})`);
+    await playOc(ocSolo(0.5, 'b'), { [uids[0]]: 'ALICE' }, 'solo-lower');
     await sleep(800);
     const v2 = await p0.evaluate(() => ({ stamp: (document.querySelector('.oc-vic-stamp b') || {}).textContent, best: (document.querySelector('.oc-vic-best') || {}).textContent }));
     ok(v2.stamp !== 'NEW PERSONAL BEST', `THE SOLO VICTORY, not a best: "${v2.stamp}" + "${v2.best}"`);
-    ok((await val(`pstats/${me0.pid}/b/overclock-quick`)).a === 900, 'the board keeps the room best (a solo run never writes it — THE FIX PASS S4)');
+    ok((await val(`pstats/${me0.pid}/b/overclock-quick`)).a === best1, `the board keeps the best (${best1})`);
     // OC5 — THE HORSESHOE: ALICE backed the winning horse of a DUMB LUCK race (the server replays the draw from the room's record), BOB didn't
     const L = await import('../../js/games/overclock/luck.js');
     const hs = ocFinal(Array.from({ length: 6 }, (_, ci) => ({ [uids[0]]: 90 + ci, [uids[1]]: 100 })));
@@ -723,12 +736,15 @@ await H.run(async () => {
 
     // THE CARD PASS — B1: AN EMPTY SOLO RUN NEVER COUNTS — ALICE alone, nothing answered, 0 points: the podium as ever, but no solo XP,
     // no streak day, no solo-lane count, no match counted (the server's skip 'empty')
-    const putGame = async (g, pl) => {
+    const putGame = async (g0, pl) => {
+      const { proof, sc, ps, ...g } = g0;   // (OC10: a proven solo run's tree + the server's start stamps, as in playOc)
       await sleep(2500);
       for (const pid of [me0.pid, me1.pid]) await ref(`pstats/${pid}/last`).set(null);
       await H.backToLobby(p0).catch(() => {}); await sleep(800);
       await proveAll(g);
+      if (proof) await ref(`rooms/${H.code}/ocs/${g.matchId}`).set(proof);
       await p0.evaluate(async (c, gm, nm, pp) => { const fb = await import('/js/firebase.js'); await fb.update(fb.dbRef(`rooms/${c}`), { game: gm, 'meta/status': 'playing', [`night/${gm.matchId}`]: { g: gm.id, at: fb.serverTimestamp(), p: pp, n: nm } }); }, H.code, g, Object.fromEntries(Object.keys(g.participants).map(u => [u, names[u]])), pl);
+      if (ps) await ref(`rooms/${H.code}/game/ps`).set(ps);
     };
     const b1 = { xp: await val(`pstats/${me0.pid}/xp`), p: await val(`pstats/${me0.pid}/g/overclock/p`), so: await val(`pstats/${me0.pid}/day/so`) };
     await putGame(ocFinal(Array.from({ length: 6 }, () => ({ [uids[0]]: 0 })), [uids[0]]), { [uids[0]]: 0 });
@@ -745,7 +761,7 @@ await H.run(async () => {
     const errs0 = H.errors.length;
     blockApi = true;
     await p1.evaluate(s => localStorage.removeItem(`na:${s}:rq`), slotOf(1));
-    await putGame(ocFinal(Array.from({ length: 6 }, () => ({ [uids[1]]: 80 })), [uids[1]]), { [uids[1]]: 0 });
+    await putGame(ocSolo(0.8, 'c', uids[1]), { [uids[1]]: 0 });   // (OC10: BOB's run carries its proof tree — an unproven one pays nothing at all)
     await p1.waitForSelector('.final', { timeout: 20000 });
     await sleep(2500);
     const q8 = await p1.evaluate(s => (JSON.parse(localStorage.getItem(`na:${s}:rq`) || '[]')).length, slotOf(1));
@@ -779,7 +795,9 @@ await H.run(async () => {
     await p0.reload();
     let s1 = await shown(1);
     const equipTxt = () => p0.evaluate(() => { const b = document.querySelector('.vl-gift-equip'); return b ? b.textContent : null; });
-    ok(s1.head === 'GIFT 1 OF 5' && s1.btn === 'KEEP MY CARD' && (await equipTxt()) === 'EQUIP IT', `THE GIFT QUEUE: the first of five OFFERED — EQUIP IT / KEEP MY CARD ("${s1.head}" · "${s1.btn}")`);
+    // (THE TRIM + GIFT PASS, Dec 16 — the owner's KID-SIMPLE reveal: EQUIP IT reads WEAR IT, KEEP MY CARD reads LATER; this check still named the old
+    //  words — red since that pass on every run that reached it, fixed in OC10: the words, never the flow)
+    ok(s1.head === 'GIFT 1 OF 5' && s1.btn === 'LATER' && (await equipTxt()) === 'WEAR IT', `THE GIFT QUEUE: the first of five OFFERED — WEAR IT / LATER ("${s1.head}" · "${s1.btn}")`);
     ok(((await val(`profiles/${me0.pid}/cd`)) || null) === worn0, 'A GIFT IS OFFERED, NOT EQUIPPED: the card worn before is still worn');
     await H.shot(p0, 'pf-gq-1of5-390x844');
     await p0.click('.vl-gift-equip');
@@ -801,7 +819,7 @@ await H.run(async () => {
     ok(s3.head === 'GIFT 3 OF 5', `a refresh mid-line resumes at the next unseen — never a replay ("${s3.head}")`);
     await tapNext(); await shown(4); await tapNext();
     const s5 = await shown(5);
-    ok(s5.head === 'GIFT 5 OF 5' && s5.btn === 'KEEP MY CARD', `the last one: "${s5.head}" · "${s5.btn}"`);
+    ok(s5.head === 'GIFT 5 OF 5' && s5.btn === 'LATER', `the last one: "${s5.head}" · "${s5.btn}"`);
     await H.shot(p0, 'pf-gq-5of5-390x844');
     await tapNext();
     await sleep(1500);
