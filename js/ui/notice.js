@@ -45,7 +45,9 @@ export async function maybeNotice({ busy = null, now = serverNow() } = {}) {
   clearTimeout(waitT);
   if (open || !noticeDue(NOTICE, now, seenNow())) return false;
   const { KEYPOP_COVERED } = await lazyImport(import('../profile/keypop.js'), '../profile/keypop.js', import.meta.url);
-  const blocked = !!state.code || !!state.daily || !!document.querySelector(KEYPOP_COVERED) || !!(busy && busy());
+  // (HIGH RISE — THE TWIST REPEAT FIX, Dec 21 — the cloud's e2e-presence red: an INVITE LINK (?room= — state.invite, cleared at the join or the
+  //  leave) is a room on its way: the notice opened over it 5.2 s after the reveal and a guest's JOIN tap landed on the sheet — it waits for it too)
+  const blocked = !!state.code || !!state.invite || !!state.daily || !!document.querySelector(KEYPOP_COVERED) || !!(busy && busy());
   if (blocked) { waitT = setTimeout(() => maybeNotice({ busy }), 2500); return false; }
   return openNotice();
 }

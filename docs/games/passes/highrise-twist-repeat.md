@@ -77,6 +77,17 @@ block (never an edit of theirs). Nothing arrived during the pass. **THE LAB:** `
    (+ the unit suite's one red mid-pass: `tests/highrise-play.test.mjs`'s exact module list of /highrise-play now names `core/alt-pairs.js` +
    `core/week.js`. Both are PURE, with no imports beyond.)
 
+## THE CLOUD's RED — MONDAY'S NOTICE OVER AN INVITE LINK (a live bug from Mon 4 am, fixed in this pass)
+The first push (5d9d0cc4, LIVE 13:15 UTC) ran the cloud's tests (50808643092): unit green, but **e2e-presence** stopped at its first JOIN (`.input-code`
+never came). The cause was not this fix. The cloud's last green run was 06:26 UTC, before 4 am New York. From 09:00 UTC MONDAY'S NOTICE ("NEW THIS WEEK")
+is due, and `ui/notice.js#maybeNotice` opened it 5.2 s after the city's reveal on an **INVITE LINK** too (`?room=`: a guest on the way into a room,
+`state.invite`), so the guest's JOIN tap landed on the sheet. The slower cloud runner taps after the 5.2 s; the Beelink tapped before it. Reproduced
+on the Beelink (a guest who waits 9 s on the invite: the sheet up, JOIN dead); after the fix the notice waits on a pending invite as it waits on a
+room (`!!state.invite` in its `blocked`; the invite clears at the join or the leave, so it is never stuck; a guest who ignores the invite sees the
+notice on a later visit). Real phones had the same trap from 4 am to the second deploy. `tests/notice.test.mjs` names the gate, docs/title.md "THE
+CONSOLE NOTICE" names it. **A SECOND DEPLOY (named):** the pass's one-deployment rule gave way to a live bug. The second push, tagged ci, is the pass's
+second and last cloud run.
+
 ## THE FINAL LOCAL RUN (the Beelink, its own fresh emulators + its own servers; Ben's :5190 left alone)
 unit **4,027 / 4,027** · rules **136 / 136** · /api server **106 / 106** (CITY PASS 3 removed two server cases with the dailies' WHO block) ·
 `daily-highrise` **19 / 19** (incl. FUN PASS A's twisted day, HR_TWIST) · `daily-breach` **11 / 11** · `daily-freefall` **12 / 12** · the other
@@ -84,4 +95,5 @@ daily suites (module 24 · release 13 · week 9 · places 6 · jaywalk 9 · side
 REAL twist, WIDE LOAD, from `dayTwist`) + **47 / 47** (`HR_TWIST=night`) · `e2e-highrise-daily-b` **25 / 25** (the ticket "WIDE LOAD · ONE SHOT",
 held "FLOOR 16 · WIDE LOAD", the end card, THE HOLD) · `e2e-breach-daily` **74 / 74** · `e2e-freefall-daily` ALL GREEN · smoke **42 / 42**. The
 HIGH RISE engine digests (720 bot runs, digest for digest) are in the unit suite. Logs: `Downloads\NEON\highrise-twist-repeat\`.
-Servers: emulators, `serve.mjs` 5173 · 5176 · 5177 · 5178 · 5179 · 5180 · 5181 · 5182 (`--emu`), all stopped at the end.
+After the notice fix (on fresh emulators): smoke **42 / 42** · e2e-conn **21 / 21** · e2e-presence **13 / 13** · unit **4,027 / 4,027**.
+Servers: emulators (twice), `serve.mjs` 5173 · 5176 · 5177 · 5178 · 5179 · 5180 · 5181 · 5182 (`--emu`), all stopped at the end.

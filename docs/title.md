@@ -1106,8 +1106,8 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 ## THE CONSOLE NOTICE (BREACH P4b — the owner via the city chat, Dec 20 8:55 am; `js/ui/notice.js`)
 ONE pop-up every player sees ONCE on the city: a single row `NOTICE` = { id, from, until, date, title, lines } — a later notice REPLACES the row (a
 new id = shown once more). Shown from `from` (the server's clock — the first one: BREACH's go-live line, `turnAt(BREACH_SWITCH)`) until `until`
-(+ 7 days); 5.2 s after the city's reveal (`screens/title.js` — a LAZY chunk, never a boot import), never over a game, a room, a daily or another
-sheet (it waits 2.5 s at a time — SAVE YOUR KEY's `KEYPOP_COVERED`, so the two never stack); seen per phone (`ns:notice` = the last id seen, written
+(+ 7 days); 5.2 s after the city's reveal (`screens/title.js` — a LAZY chunk, never a boot import), never over a game, a room, an INVITE LINK
+(`state.invite` — HIGH RISE THE TWIST REPEAT FIX, Dec 21: it had opened over a guest's JOIN), a daily or another sheet (it waits 2.5 s at a time — SAVE YOUR KEY's `KEYPOP_COVERED`, so the two never stack); seen per phone (`ns:notice` = the last id seen, written
 as it opens — storage that fails = SEEN). The sheet = the kit's WHAT'S NEW (`games/kit/whats-new.js` — THE SHEET + ONE pink GOT IT), its three
 sections equal (`css/kit.css .gk-wn-console`). The text lives in the row ONLY; its claims are checked against the code when it ships
 (`tests/notice.test.mjs` — the switch, RESCORE_DAY / PLACE_FROM, PLACE_BONUS). **CITY FIX PASS 1 (the inbox, Dec 20 5:32 pm):** five sections now, in the
