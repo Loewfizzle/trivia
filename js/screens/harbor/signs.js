@@ -5,7 +5,8 @@
 //   Types: vbox (vertical: the name stacked, the mark on top) · box (horizontal) · icon (the game's tube mark on a raceway) ·
 //   script (open tube letters on a raceway; JAZZ used it until NEON PASS 4) · billboard (a painted 1920s board, gooseneck lamps lighting it at night).
 // The games' marks + the tube alphabet are core/marks.js (the same marks as City 1.0's signs and the tube logos).
-import { paintHoldem } from './holdem-art.js';
+import { isChampId, rowLive } from '../../core/harbor-trivision.js';
+import { GAMES } from '../../config.js';
 import { MARKS, LETTERS, markFor, bladeWord, hexRgb, glyphAdvance, tubeText } from '../../core/marks.js';
 import { flattenPath, signSpots } from '../../core/harbor-neon.js';
 import { tube, drawLit, drawGlass, sprite, bbox, mix, rgba } from './tubes.js';
@@ -458,15 +459,9 @@ function litSprites(sg, dpr, swap = false) {
 export function billboardContent(show, games) {
   // (SCHED Group 4: a hint — two short lines, or the Sunday postcard's silhouette + its name: a cream handbill, black + red ink)
   if (show && show.lines) return { title: show.lines.join(' '), lines: show.lines, art: show.art || null, sub: '', game: null, bg: [236, 222, 190], ink: [30, 22, 26], acc: show.acc || [214, 40, 60] };
-  // (CITY FIXES + HOLD'EM: the roof board's BASE POSTER — core/harbor-holdem.js; painted by holdem-art.js, COMING SOON or NOW OPEN)
-  if (show && (show.game === 'holdem' || show.game === 'holdem-open')) return { title: 'HOLD’EM', sub: show.game === 'holdem-open' ? 'NOW OPEN' : 'COMING SOON', poster: show.game, bar: show.game === 'holdem-open' ? 'open' : 'soon', game: null, lines: null, bg: [31, 50, 99], ink: [239, 228, 198], acc: [198, 50, 59] };
-  // (THE TRI-VISION: the roof board's second face — JAYWALK's poster, painted by jaywalk-art.js, COMING SOON or NOW OPEN)
-  if (show && (show.game === 'jaywalk' || show.game === 'jaywalk-open')) return { title: 'JAYWALK', sub: show.game === 'jaywalk-open' ? 'NOW OPEN' : 'COMING SOON', poster: show.game, bar: show.game === 'jaywalk-open' ? 'open' : 'soon', game: null, lines: null, bg: [3, 2, 8], ink: [255, 61, 180], acc: [255, 61, 180] };
-  // (THE ROW FACES — HIGH RISE (CITY PART 1) + FREEFALL: an OPEN NOW poster drawn WHOLE by its <id>-art.js; only OPEN NOW, never COMING SOON)
-  const rp = show && ROW_POSTER[show.game];
-  if (rp) return { title: rp[0], sub: 'OPEN NOW', poster: show.game, bar: 'open', game: null, lines: null, bg: [5, 3, 10], ink: rp[1], acc: rp[1] };
-  // (CITY B: the third face — THE DROP · NEW DAILY, drawn in code by drop-art.js; SELF-LIT neon at night, never under the lamps' pools)
-  if (show && show.game === 'drop') return { title: 'PRISM DROP', sub: 'NEW DAILY', poster: 'drop', selfLit: true, game: null, lines: null, bg: [8, 6, 26], ink: [238, 241, 255], acc: [106, 63, 208] };
+  // (CITY PASS 2 — THE ROOF BOARD REDONE: a tri-vision face — a game's NAME in its own style, or THE WEEKLY CHAMPION's — drawn in code by
+  //  board-faces.js (lazy); SELF-LIT + LED: the same by day + night — no sun wash, no weathering, never under the lamps' pools)
+  if (show && show.game && isBoardFace(show.game)) return { title: show.game, sub: FACE_PAINT ? '' : 'WAIT', poster: show.game, selfLit: true, led: true, game: null, lines: null, bg: [5, 3, 10], ink: [255, 255, 255], acc: [255, 79, 216] };
   const g = games.find(x => x.id === (show && show.game)) || null;
   if (g) { const acc = accOf(g); return { title: g.name, sub: g.tag || '', game: g, bg: mix(acc, [30, 18, 40], 0.78), ink: mix(acc, [255, 246, 226], 0.35), acc }; }
   return { title: (show && show.title) || 'NEON SPEAKEASY', sub: (show && show.sub) || 'YOUR FRIENDS ARE ALREADY INSIDE', game: null, bg: (show && show.bg) || [40, 22, 48], ink: (show && show.ink) || [255, 214, 120], acc: (show && show.acc) || [255, 46, 151] };
@@ -605,19 +600,14 @@ function hintPoster(x, R, content, pt, sd, FONT, SQ) {
   const f1 = fit(a, R.h * 0.4), f2 = Math.min(f1 * 0.8, fit(b, R.h * 0.3));
   line(a, f1, R.y + R.h * 0.5); line(b, f2, R.y + R.h * 0.86);
 }
-// THE TRI-VISION: JAYWALK's painter arrives with its art, AFTER the reveal (screens/harbor/jaywalk-art.js — lazy: never in the boot graph); until
-// then the board never shows JAYWALK (core/harbor-trivision.js waits for it), and a stray call paints the poster's black ground
-let JW_PAINT = null;
-export function setJaywalkPainter(f) { JW_PAINT = typeof f === 'function' ? f : null; }
-const paintJaywalk = (x, R, bar, sd) => { if (JW_PAINT) JW_PAINT(x, R, bar, sd); else { x.fillStyle = '#030208'; x.fillRect(R.x, R.y, R.w, R.h); } };
-// CITY B: THE DROP's painter (screens/harbor/drop-art.js — lazy, after the reveal, like JAYWALK's); night = its neon, day = the violet print
-let DR_PAINT = null;
-export function setDropPainter(f) { DR_PAINT = typeof f === 'function' ? f : null; }
-const paintDrop = (x, R, night) => { if (DR_PAINT) DR_PAINT(x, R, night); else { x.fillStyle = night ? '#08061a' : '#6a3fd0'; x.fillRect(R.x, R.y, R.w, R.h); } };
-// THE ROW FACES' painters (screens/harbor/<id>-art.js — lazy: never in the boot graph; the face waits for its picture)
-const ROW_POSTER = { highrise: ['HIGH RISE', [255, 79, 216]], freefall: ['FREEFALL', [255, 79, 168]] }, ROW_PAINT = {};
-export function setRowPainter(id, f) { ROW_PAINT[id] = typeof f === 'function' ? f : null; }
-const paintRow = (id, x, R) => { if (ROW_PAINT[id]) ROW_PAINT[id](x, R); else { x.fillStyle = '#05030a'; x.fillRect(R.x, R.y, R.w, R.h); } };
+// CITY PASS 2 — THE ROOF BOARD's FACES: ONE painter (screens/harbor/board-faces.js#paintFace — lazy: never in the boot graph; it arrives with
+// its fonts, the face waits for it); a stray call before it paints the LED's dark ground
+let FACE_PAINT = null;
+export function setFacePainter(f) { FACE_PAINT = typeof f === 'function' ? f : null; }
+/** the ids the faces painter draws: the newest games' ids (core/harbor-trivision.js#boardGames) + the champion's 'champ-<style>' */
+const isBoardFace = id => isChampId(id) || BOARD_GAME_IDS.has(id);
+const BOARD_GAME_IDS = new Set(GAMES.filter(g => rowLive(g)).map(g => g.id));
+const paintBoardFace = (id, x, R) => { if (FACE_PAINT) FACE_PAINT(id, x, R); else { x.fillStyle = '#05030a'; x.fillRect(R.x, R.y, R.w, R.h); } };
 export function buildBillboard(spot, content, ctx) {
   const R = spot.rect, dpr = ctx.dpr, dun = spot.mount === 'speak', lamps = gooseneckLamps(R, dun ? 5 : 4);
   // (8b1: a burnt-out gooseneck — ctx.dead, its index — throws no light until the billposter fixes it; its shade still hangs there)
@@ -628,9 +618,7 @@ export function buildBillboard(spot, content, ctx) {
   const SQ = 0.8;                                               // (the name's condensed hand: 80 % width)
   // THE POSTER (the same art by day + night; sd: the sun's side for the paint's shadows, 0 at night)
   const poster = (x, sd, night = false) => {
-    if (content.poster === 'drop') { paintDrop(x, R, night); return; }
-    if (ROW_POSTER[content.poster]) { paintRow(content.poster, x, R); return; }   // (a row face: its poster, whole)
-    if (content.poster) { (String(content.poster).startsWith('jaywalk') ? paintJaywalk : paintHoldem)(x, R, content.bar, sd); return; }   // (CITY FIXES + HOLD'EM: its own painted poster · THE TRI-VISION: JAYWALK's)
+    if (content.poster) { paintBoardFace(content.poster, x, R); return; }   // (CITY PASS 2: a tri-vision face — its name, drawn in code)
     const pt = posterPaint(content.game, content.acc);
     x.fillStyle = rgba(pt.face); x.fillRect(R.x, R.y, R.w, R.h);
     if (content.lines) { hintPoster(x, R, content, pt, sd, FONT, SQ); return; }
@@ -741,11 +729,13 @@ export function buildBillboard(spot, content, ctx) {
     const day = Math.min(1, T.day + 0.8 * T.gold), sd = T.sunDir || 0;
     if (day > 0.05 && !dun) { x.fillStyle = `rgba(20,14,30,${0.22 * day})`; x.fillRect(R.x + (sd > 0 ? -1.4 : 1.4), R.y + 1.8, R.w, R.h); }
     poster(x, sd);
+    if (!content.led) {   // (CITY PASS 2 — THE LED BILLBOARD EXCEPTION: a face lights itself — no sun wash, no weathering, never dark at night)
     x.fillStyle = `rgba(238,226,204,${0.1 * day})`; x.fillRect(R.x, R.y, R.w, R.h);
     x.fillStyle = `rgba(90,56,40,${0.14 * day})`; for (let i = 0; i < 5; i++) x.fillRect(R.x + R.w * (0.08 + i * 0.2), R.y, Math.max(0.3, R.w * 0.01), R.h * (0.16 + 0.08 * (i % 3)));
     // (unlit, dusk-dark at night; the lamps light it: nightS)
     const dk = Math.max(T.night, 1 - day) * 0.88;
     if (dk > 0.02) { x.fillStyle = `rgba(6,5,14,${dk})`; x.fillRect(R.x, R.y, R.w, R.h); }
+    }
     structure(x, day, sd);
   };
   // the board in its lamps' light: the poster × the warm pools (brightest at the top, falling off down the board), the catwalk +
@@ -767,6 +757,7 @@ export function buildBillboard(spot, content, ctx) {
   // (8b1 — THE BILLPOSTER's sheets: the poster alone + the board's light on it now — by day the sun's wash, at night × the lamps' map)
   const light = (x, T) => {
     const day = Math.min(1, T.day + 0.8 * T.gold), dk = Math.max(T.night || 0, 1 - day);
+    if (content.led) return;   // (CITY PASS 2: an LED face — its own light, by day + night)
     x.fillStyle = `rgba(238,226,204,${0.1 * day})`; x.fillRect(R.x, R.y, R.w, R.h);
     if (dk > 0.02 && !content.selfLit) {
       const lc = document.createElement('canvas'); lc.width = Math.max(1, Math.ceil(R.w * 2)); lc.height = Math.max(1, Math.ceil(R.h * 2));
@@ -780,7 +771,7 @@ export function buildBillboard(spot, content, ctx) {
   // (k: the lamps' level as the city draws it — the city lays the lit poster at k over the UNLIT one, so the copy does the same, opaque)
   const nightPoster = (x, hiDpr = 3, k = 1) => {
     x.save(); x.beginPath(); x.rect(R.x, R.y, R.w, R.h); x.clip();
-    if (k < 0.999) { poster(x, 0); x.fillStyle = 'rgba(6,5,14,0.88)'; x.fillRect(R.x, R.y, R.w, R.h); x.globalAlpha = Math.max(0, k); }
+    if (k < 0.999 && !content.led) { poster(x, 0); x.fillStyle = 'rgba(6,5,14,0.88)'; x.fillRect(R.x, R.y, R.w, R.h); x.globalAlpha = Math.max(0, k); }
     poster(x, 0, true);
     const lc = document.createElement('canvas'); lc.width = Math.max(1, Math.ceil(R.w * hiDpr)); lc.height = Math.max(1, Math.ceil(R.h * hiDpr));
     const lx = !content.selfLit && safeCtx(lc); if (lx) { lx.scale(hiDpr, hiDpr); lampLightMap(lx, R, litLamps, dun ? 0.17 : 0); x.globalCompositeOperation = 'multiply'; x.drawImage(lc, R.x, R.y, R.w, R.h); }

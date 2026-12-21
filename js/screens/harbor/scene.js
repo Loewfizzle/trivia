@@ -35,8 +35,7 @@ import { createSceneFireworks } from './scene-fireworks.js';
 import { createSceneRadio } from './scene-radio.js';
 import { setShowcase } from '../../core/harbor-showcase.js';
 import { hintAt, ownerMessages, intercomHead } from '../../core/harbor-billboard.js';
-import { holdemShow, setHoldemForce, holdemRev } from '../../core/harbor-holdem.js';
-import { triFaces, triClock, triKnobs, triProgress, slatU, slatLook, setJaywalkForce, jaywalkRev, setDropForce, isJaywalkId, ROW_FACES, newestFace, faceDates } from '../../core/harbor-trivision.js';
+import { triFaces, triClock, triKnobs, triProgress, slatU, slatLook, newestFace, faceDates, sameFace, champRev, lastWeekKey } from '../../core/harbor-trivision.js';
 import { roomRects } from '../../core/harbor-room.js';
 import { createScenePanel } from './scene-panel.js';
 import { createScenePerf } from './scene-perf.js';
@@ -65,7 +64,7 @@ import { facadeSteps } from './skyline.js';
 import { litSteps, createLights, newMeta } from './lights.js';
 import { rayStrength, drawRays } from './rays.js';
 import { searchlightStep, drawBeams } from './searchlights.js';
-import { cabinetCut, setJaywalkPainter, setDropPainter, setRowPainter } from './signs.js';
+import { cabinetCut, setFacePainter } from './signs.js';
 import { vehiclesReset, vehicleInFront } from './occluders.js';
 
 import { quaySteps, drawQuayLamps, quayLampSprite } from './quay.js';
@@ -725,7 +724,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   function workTraceNow(l = L, sig = camSig) {
     if (!l || !LK.local || clock.force.has('no-work')) return null;
     // (CITY FIXES: the HOLD'EM switch re-plans the billposter; CITY G: ONE plan per geometry for every scene — a return from a match lays out the same city: not re-planned)
-    const wk = `${sig.split('|').slice(0, 4).join('|')}|${l.towerKey}|${holdemRev()}|${LK.local.off}|${workForced()}|${workForceAt()}`; if (WORK.key !== wk) { WORK.key = wk; WORK.c = new Map(); }
+    const wk = `${sig.split('|').slice(0, 4).join('|')}|${l.towerKey}|${LK.local.off}|${workForced()}|${workForceAt()}`; if (WORK.key !== wk) { WORK.key = wk; WORK.c = new Map(); }
     try { return tracesAt(clock.now() / 1000, { L: l, M: folkMap(l), ctx: { off: LK.local.off, seed: l.seed || 1924, force: workForced(), forceAt: workForceAt(), dusk: duskFor, hot: hotDay, flush: () => flushOk() } }, WORK.c); } catch { return null; }
   }
   let LH = harborWeights(LK), P = paletteFor(LH), skyKey = '', lookAt = 0, TW = toneWeights(LH);
@@ -1101,7 +1100,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     // (+ the owner, Nov 8: "the game posters + the hints too" — EVERY roof poster at night at the phone's full dpr, never the 2× bake)
     const rbN = !busy ? (neon.boards() || []).find(b => b.spot && b.spot.mount === 'speak' && b.content && b.nightPoster) : null;
     if (rbN && rbN.rect) { const R0 = rbN.rect, aN = Math.min(1, neon.boardNightA ? neon.boardNightA(rbN.id) : 0);
-      if (aN > 0.01) crisp.show(c, { id: 'roofboard-msg', z: 1, box: { x: R0.x, y: R0.y, w: R0.w, h: R0.h }, key: `${rbN.content.lines ? rbN.content.lines.join('|') : rbN.content.poster ? `poster:${rbN.content.poster}` : `game:${rbN.content.title}`}|${rbN.content.art || ''}|${rbN.dead}|${crisp.dpr}`, xfade: 0, alpha: fadeIn * aN, draw: x => rbN.nightPoster(x, crisp.dpr, 1) }); }
+      if (aN > 0.01) crisp.show(c, { id: 'roofboard-msg', z: 1, box: { x: R0.x, y: R0.y, w: R0.w, h: R0.h }, key: `${rbN.content.lines ? rbN.content.lines.join('|') : rbN.content.poster ? `poster:${rbN.content.poster}|${rbN.content.sub}|${tri.fxRev}|${champRev()}` : `game:${rbN.content.title}`}|${rbN.content.art || ''}|${rbN.dead}|${crisp.dpr}`, xfade: 0, alpha: fadeIn * aN, draw: x => rbN.nightPoster(x, crisp.dpr, 1) }); }
     { const u = tri.turn ? triU() : null; if (u != null && tri.turn) { const R0 = tri.turn.R; crisp.show(c, { id: 'roofboard-tri', z: 4, box: { x: R0.x, y: R0.y, w: R0.w, h: R0.h }, key: `tri${tri.turn.id}|${Math.round(u * 600)}`, xfade: 0, alpha: fadeIn, draw: x => drawTri(x, u, crisp.dpr) }); } }   // (THE TRI-VISION's slats — over every poster copy)
     vehiclesReset();   // (THE BENCH OVER THE TAXI: this frame's vehicles read — the next frame reports afresh)
     { const a = boardXfA(); if (a > 0.004 && bxf.box) crisp.show(c, { id: 'roofboard-xf', z: 3, box: bxf.box, key: `xf${bxf.n}`, xfade: 0, alpha: a * fadeIn, draw: x => x.drawImage(bxf.cv, bxf.box.x, bxf.box.y, bxf.box.w, bxf.box.h) }); }
@@ -1185,24 +1184,22 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const litTonight = key => { try { return neon && neon.litSigns ? neon.litSigns(key) : []; } catch { return []; } };
   const bladeGameOn = key => { const [y, m, d] = key.split('-').map(Number); return ghostAdGame(Date.UTC(y, m - 1, d, 23), signGames.map(g => g.id), litTonight(key)); };
   const boardGameOf = (key, l) => { try { let g = neon.boardPick(key, 0, l); const nx = new Date(Date.UTC(...key.split('-').map((v, i) => +v - (i === 1 ? 1 : 0))) + 864e5).toISOString().slice(0, 10), bl = [bladeGameOn(key), bladeGameOn(nx)]; for (let n = 1; n < 4 && g && bl.includes(g); n++) g = neon.boardPick(key, n, l) || g; return g === 'holdem' ? 'holdem-open' : g; } catch { return null; } };   // (CITY G: the day's pick of HOLD'EM = the playable game — NOW OPEN, never COMING SOON)
-  // CITY FIXES + HOLD'EM — THE BASE POSTER (core/harbor-holdem.js): a day key the ad covers shows HOLD'EM instead of its game (the owner's
-  // switch via the cached GET; &force=billboard-holdem (+ &holdem=open) = from TODAY on this phone — the billposter pastes it at his slot)
-  let holdemForced = false;
   // (THE TRI-VISION's state — its functions below workBoard; declared up here: boardSync reads it)
-  let jaywalkForced = false, dropForced = false;
   const benchK = new Map(), BENCH_XF_S = 0.25;   // (THE BENCH OVER THE TAXI: each bench overlay's own fade, 1 = shown)
-  const tri = { pick: null, shown: 0, lastN: null, turn: null, swap: false, warmed: false, art: new Map(), jw: null, jwOpen: false, openWarmed: false, fails: 0, retryAt: 0, dr: null, drWarm: false, drRetry: 0, row: {}, rowWarm: {} };   // (the row faces: row[id] — its poster decoded)
+  const tri = { pick: null, shown: 0, lastN: null, turn: null, swap: false, warmed: false, art: new Map(), fx: null, fxRev: 0, fails: 0, retryAt: 0, champOff: null };   // (CITY PASS 2: fx = the faces module, its fonts in)
   const triWarmFailed = what => {
     tri.warmed = false; tri.fails++;
     tri.retryAt = performance.now() + [3e3, 15e3, 60e3, 300e3][Math.min(tri.fails - 1, 3)];
-    if (tri.fails === 1 || tri.fails === 4) reportError(new Error(`THE TRI-VISION: ${/HIGH RISE/.test(what) ? '' : 'JAYWALK’s '}${what} failed to load (try ${tri.fails}) — the board stays on HOLD'EM until it does`), 'trivision art');
+    // (a first failure the next try recovers is no error: counted quietly — only a load still failing at its 4th try is reported)
+    if (tri.fails === 4) reportError(new Error(`THE TRI-VISION: ${what} (try ${tri.fails}) — the roof board waits on its dark face until it loads`), 'trivision art');
+    else countQuiet('trivision-retry');
   };
   const triTurns = [];
-  const boardWant = (key, l) => {
-    if (!holdemForced && clock.force.has('billboard-holdem') && LK.local) { holdemForced = true; const dk = workDayOf(clock.now() / 1000, LK.local.off || 0); setHoldemForce({ since: clock.force.has('work-billposter') ? dk.key : workDayOf(clock.now() / 1000 - 86400, LK.local.off || 0).key, bar: qp.get('holdem') === 'open' ? 'open' : 'soon' }); }   // (up all day; with &force=work-billposter from TODAY — the paste to watch)
-    return holdemShow(key) || boardGameOf(key, l);
-  };
-  let boardHintKey = '', boardInSig = '';
+  // CITY PASS 2 — THE ROOF BOARD REDONE: the board's face when the tri-vision isn't turning — &force=board-face's pin, else today's newest game
+  //  (core/harbor-trivision.js#triFaces — the newest 5), else the day's game (a city with no live game rows)
+  const boardPin = () => (clock.force.has('board-face') ? qp.get('face') || null : null);
+  const boardWant = (key, l) => { const pin = boardPin(); if (pin) return pin; const F = key ? triFaces(key, clock.now(), triForce()) : null; return F ? F[newestFace(F, faceDates())] : boardGameOf(key, l); };
+  let boardHintKey = '', boardInSig = '', boardFxDone = '';
   // LOBBY 2.0 A — THE ANNOUNCEMENT BILLBOARD CROSS-FADES (the owner, Nov 3 8:46 pm: his message "snaps on"): the board's swap lands on three
   // layers at once (the baked poster, the crisp lettering, the night lamps) — so at the swap the board is copied ONCE as it looks on screen
   // (the city canvas + its crisp canvases over it) and that copy FADES OUT over the new board (opacity only: a crisp item's CSS opacity, or
@@ -1256,7 +1253,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     const now = performance.now();
     // (only the SCHEDULE waits: a change of the board's INPUTS — a panel / link force, the owner's messages, the intercom's headline, the HOLD'EM
     //  switch — is a deliberate act: it lands at once, even in the load's window)
-    const inSig = `${[...clock.force].sort().join(',')}|${ownerMessages().map(m => m.id).join(',')}|${(intercomHead() || []).join('|')}|${holdemRev()}|${jaywalkRev()}`;
+    const inSig = `${[...clock.force].sort().join(',')}|${ownerMessages().map(m => m.id).join(',')}|${(intercomHead() || []).join('|')}|${champRev()}|${tri.fxRev}`;
     if (shownAt < 0) boardInSig = inSig; else if (inSig !== boardInSig) boardInSig = null;
     const loadQuiet = shownAt >= 0 && now - shownAt < LOAD_LOG_MS && boardInSig != null;   // (synced every frame BEFORE the reveal — tryReveal syncs it too)
     const TF = triFrame(tr);   // (THE TRI-VISION: the turn clock, every frame — its face is the board's want)
@@ -1268,7 +1265,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       const hint = tr.board.pasting || clock.force.has('no-hints') ? null : boardHintNow();
       const hk = hint ? `${hint.lines.join('|')}|${hint.art || ''}` : '';
       // (a re-layout of the neon rebuilds the board with its game: a hint spell re-applies itself whenever the board shows a game)
-      if (hint ? hk !== boardHintKey || neon.boardGame(BOARD_ID) != null : hk !== boardHintKey || (want && (neon.boardGame(BOARD_ID) !== want || neon.boardDead(BOARD_ID) !== dead))) {
+      if (hint ? hk !== boardHintKey || neon.boardGame(BOARD_ID) != null : hk !== boardHintKey || (want && (neon.boardGame(BOARD_ID) !== want || neon.boardDead(BOARD_ID) !== dead || boardFxDone !== `${tri.fxRev}|${champRev()}`))) {
+        boardFxDone = `${tri.fxRev}|${champRev()}`;   // (CITY PASS 2: the faces' painter arrived / the champion's record + fonts — the board rebuilt once on the same face, now drawn)
         boardHintKey = hk;
         // (a fade only when what the board SHOWS changes — a neon re-layout that rebuilds the same message is no swap)
         const showKey = hint ? `h:${hk}` : `g:${want}|${dead}`;
@@ -1292,7 +1290,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const triRect = () => { const rb = (neon.boards() || []).find(b => b.spot && b.spot.mount === 'speak'); return rb && rb.rect ? rb.rect : null; };
   /** a face's pre-render at a dpr (cached per look — the city's tones step slowly; a new camera / dead lamp / dpr = a new one) */
   function triArt(game, dead, d) {
-    const k = `${game}|${toneKey(TW)}|${camSig}|${dead}|${d}`;
+    const k = `${game}|${toneKey(TW)}|${camSig}|${dead}|${d}|${champRev()}`;
     let a = tri.art.get(k);
     if (!a) { const b = neon.boardArt(BOARD_ID, { game, dead }); a = b ? sheetArt(b, bakeTones, d) : null; if (tri.art.size > 6) { for (const v of tri.art.values()) if (v && v.canvas) v.canvas.width = v.canvas.height = 0; tri.art.clear(); } tri.art.set(k, a); }
     return a;
@@ -1311,33 +1309,30 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   const triNote = (ev, x = '') => { triLog.push(`${(clock.now() / 1000).toFixed(2)} ${ev}${x ? ` ${x}` : ''}`); if (triLog.length > 40) triLog.shift(); };   // (CITY A: turns whose hold ran out before the new bake landed — 0 expected; the debug hook shows it)
   // (THE SCHOOL-BOOK FIX — ONE THING AT A TIME: every sign art in an idle slot of its own (turns.js); the board's PICKED face — it holds the reveal — first in line)
   const artTurn = (id, f) => turn(`${id}-art`, f, { first: shownAt < 0 && tri.pick === id });
-  const ROW_ART = { highrise: () => artTurn('highrise', () => lazyImport(import('./highrise-art.js'), './highrise-art.js', import.meta.url)), freefall: () => artTurn('freefall', () => lazyImport(import('./freefall-art.js'), './freefall-art.js', import.meta.url)) };   // (the row faces' painters — lazy)
-  /** the faces the board turns between today, once JAYWALK's art has decoded (warmed after the reveal) — else null (HOLD'EM alone) */
+  // CITY PASS 2 — THE ROOF BOARD's FACES: ONE lazy module draws every face (board-faces.js — the names in their own fonts, self-hosted); it warms at
+  // once for the face the board opens on (it holds the reveal), and with it the champion's record from the dock's own `today` call
+  function champWatch(m) {
+    if (clock.force.has('board-champ')) { m.champFor({ n: qp.get('champ') || 'NEONCHAMPION', week: lastWeekKey(clock.now()) }); return; }
+    lazyImport(import('../../daily/today.js'), '../../daily/today.js', import.meta.url).then(T => { if (destroyed) return; const f = t => m.champFor(t && t.champ); f(T.todayNow()); tri.champOff = T.onToday(f); }).catch(() => { /* no today: no champion's face */ });
+  }
+  /** the faces the board turns between today, once the faces' painter + fonts are in — else null (the board holds its one face: boardWant) */
   function triFacesNow(key) {
-    if (!jaywalkForced && (clock.force.has('billboard-jaywalk') || clock.force.has('trivision')) && LK.local) { jaywalkForced = true; setJaywalkForce({ since: workDayOf(clock.now() / 1000 - 86400, LK.local.off || 0).key, bar: qp.get('jaywalk') === 'open' ? 'open' : 'soon' }); }
-    if (!dropForced && clock.force.has('billboard-drop') && LK.local) { dropForced = true; setDropForce({ since: workDayOf(clock.now() / 1000 - 86400, LK.local.off || 0).key }); }
-    const F = key ? triFaces(key, clock.now()) : null, needJw = !!F && F.some(isJaywalkId), needDr = !!F && F.includes('drop');
-    // (CITY F — THE OPEN NOW BILLBOARD: the face the board turns to decides WHICH picture warms — COMING SOON's art, or from the OPEN DAY the
-    //  owner's poster (jaywalk-art.js#warmJaywalk(…, open)); a face shows only once ITS picture has decoded)
-    const needOpen = !!F && F.includes('jaywalk-open'), needSoon = !!F && F.includes('jaywalk');
-    // (CITY H2 — ONE FACE FROM THE FIRST FRAME (the 4:03 pm entry): the face the board OPENS on is picked from ALL of today's faces by their
-    //  switch dates (newestFace) — and that ONE face's picture warms at once, before the reveal; the others after it, as ever)
-    if (F && tri.lastN == null) tri.pick = F[newestFace(F, faceDates())];   // (until it opens the pick follows the feed — COMING SOON → NOW OPEN)
-    const early = f => shownAt >= 0 || tri.pick === f;
-    if (needSoon && !tri.warmed && early('jaywalk') && performance.now() >= tri.retryAt) { tri.warmed = true; artTurn('jaywalk', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js', import.meta.url)).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jw = m; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (!destroyed) triWarmFailed(`poster art (${why})`); }); }).catch(e => { if (!destroyed) triWarmFailed(`painter (${(e && e.message) || e})`); }); }   // (the poster's module + its art: AFTER the reveal — never the boot graph)
-    if (needOpen && !tri.openWarmed && early('jaywalk-open') && performance.now() >= tri.retryAt) { tri.openWarmed = true; artTurn('jaywalk-open', () => lazyImport(import('./jaywalk-art.js'), './jaywalk-art.js', import.meta.url)).then(m => { if (!destroyed) m.warmJaywalk(() => { if (destroyed) return; tri.jwOpen = true; tri.fails = 0; setJaywalkPainter(m.paintJaywalk); boardCheck = 0; }, why => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`the open-now poster (${why})`); }, true); }).catch(e => { if (destroyed) return; tri.openWarmed = false; triWarmFailed(`painter (${(e && e.message) || e})`); }); }
-    if (needDr && !tri.drWarm && early('drop') && performance.now() >= tri.drRetry) { tri.drWarm = true; artTurn('drop', () => lazyImport(import('./drop-art.js'), './drop-art.js', import.meta.url)).then(m => { if (!destroyed) m.warmDrop(() => { if (destroyed) return; tri.dr = m; setDropPainter(m.paintDrop); boardCheck = 0; }); }).catch(e => { if (destroyed) return; tri.drWarm = false; tri.drRetry = performance.now() + 15e3; reportError(new Error(`THE TRI-VISION: THE DROP's painter failed to load (${(e && e.message) || e})`), 'trivision art'); }); }
-    for (const id of ROW_FACES) if (F && F.includes(id) && !tri.rowWarm[id] && early(id) && performance.now() >= tri.retryAt) { tri.rowWarm[id] = true; ROW_ART[id]().then(m => { if (!destroyed) m.warm(() => { if (destroyed) return; tri.row[id] = true; tri.fails = 0; setRowPainter(id, m.paint); boardCheck = 0; }, why => { if (!destroyed) { tri.rowWarm[id] = false; triWarmFailed(`${id} poster (${why})`); } }); }).catch(e => { if (!destroyed) { tri.rowWarm[id] = false; triWarmFailed(`${id} painter (${(e && e.message) || e})`); } }); }   // (lazy — never the boot graph; a failure retries on the backoff)
-    if (!F) return null;
-    const G = F.filter(f => (f !== 'jaywalk' || tri.jw) && (f !== 'jaywalk-open' || tri.jwOpen) && (f !== 'drop' || tri.dr) && (!ROW_FACES.includes(f) || tri.row[f]));
-    return G.length >= 2 ? G : null;
+    const F = key ? triFaces(key, clock.now(), triForce()) : null, pin = boardPin();
+    // (CITY H2 — ONE FACE FROM THE FIRST FRAME: the face the board OPENS on = the newest game (newestFace); the faces' module warms at once — before
+    //  the reveal, which waits for it)
+    if (tri.lastN == null) tri.pick = pin || (F ? F[newestFace(F, faceDates())] : null);
+    if ((F || pin) && !tri.fx && !tri.warmed && performance.now() >= tri.retryAt) {
+      tri.warmed = true;
+      artTurn('faces', () => lazyImport(import('./board-faces.js'), './board-faces.js', import.meta.url)).then(m => { if (destroyed) return; m.warmFaces(() => { if (destroyed) return; tri.fx = m; tri.fails = 0; tri.fxRev++; setFacePainter(m.paintFace); boardCheck = 0; champWatch(m); }, why => { if (!destroyed) triWarmFailed(why); }); }).catch(e => { if (!destroyed) triWarmFailed(`the faces module failed to load (${(e && e.message) || e})`); });
+    }
+    return F && tri.fx && !pin ? F : null;
   }
   /** every frame (boardSync): the clock's turn → a turn from the face on show to the clock's (never a pop-in) → the faces [A, B], or null */
   function triFrame(tr) {
     tri.key = tr.board.key;
     const F = triFacesNow(tr.board.key);
     if (!F) { tri.lastN = null; tri.shown = 0; tri.turn = null; tri.faces = null; return null; }
-    if (tri.faces && tri.faces.join() !== F.join()) { const was = tri.faces[tri.shown]; tri.shown = Math.max(0, F.findIndex(f => f === was || (isJaywalkId(f) && isJaywalkId(was)))); }   // (CITY H2: COMING SOON → NOW OPEN stays JAYWALK — never a fall back to face A)
+    if (tri.faces && tri.faces.join() !== F.join()) { const was = tri.faces[tri.shown]; tri.shown = Math.max(0, F.findIndex(f => sameFace(f, was))); }   // (a list change keeps the face on show — the champion's style id moves on with the clock: the same face)
     tri.faces = F;
     const K = triKnobs(), C = triClock(clock.now() / 1000, K, triForce(), F.length);
     // (the first frame it's up — CITY H1, THE BOARD OPENS ON THE NEWEST GAME: it turns at once to the face switched on most recently
@@ -3160,7 +3155,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     let late = on > REVEAL_MAX && !(((baker.bakes >= 1 && bakeCamShown !== camSig) || firstBakeDue() || !box || !!resizeT || !!wantBuild || (!fonts && fontsAsked) || (people.ready && !people.ready())) && on < REVEAL_MAX + 2000);   // (CITY C 0c: + the title's faces already on their way + the people's staged first plan — the Chromebook's swap 0.8 s after a late reveal re-laid the dock + an 870 ms frame)
     const folk = (clock.force && clock.force.has && clock.force.has('no-people')) || !people.ready || people.ready() || on > REVEAL_MAX - 500;
     // (CITY H2 — ONE FACE FROM THE FIRST FRAME: the reveal waits for the roof board's PICKED poster (≤ REVEAL_MAX − 0.5 s; a failed load lets go))
-    const bp = tri.pick, board = !bp || /^holdem/.test(bp) || (bp === 'jaywalk' ? !!tri.jw : bp === 'jaywalk-open' ? tri.jwOpen : bp === 'drop' ? !!tri.dr : ROW_FACES.includes(bp) ? !!tri.row[bp] : true) || tri.fails > 0 || on > REVEAL_MAX - 500;
+    const bp = tri.pick, board = !bp || !!tri.fx || tri.fails > 0 || on > REVEAL_MAX - 500;   // (CITY PASS 2: the faces' painter + fonts in)
     // CITY PART 1 — THE PAGE'S CLOCK: the network's gates let go by the PAGE's time on screen; a baked city reveals from PAGE_LATE_MS (docs/harbor.md)
     const pageOn = pageOnScreen(on), netGo = pageOn > NET_LET_GO_MS;
     const g = { bake: ready, fonts: fonts || netGo, wx: wx || netGo, sky: sky || netGo, panel: panel || netGo, songs: songs || netGo, folk: folk || netGo, board: board || netGo };
@@ -3196,7 +3191,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     if ((!late || on < REVEAL_MAX + 2000) && (resizeT || wantBuild)) { heldAt('a re-fit on its way'); return; }
     if ((!late || on < REVEAL_MAX + 2000) && boxLook('at the reveal')) { heldAt('the box'); return; }
     // (CITY H2: the roof board's pick CUT in under the boot screen — a late reveal skips the traces' sync above; one more frame for its repaint)
-    if (tri.lastN == null && tri.pick && !/^holdem/.test(tri.pick)) { const tr0 = (people.crew && people.crew() || {}).traces || workTraceNow(); if (tr0) { boardSync(tr0); if (tri.lastN != null && on < REVEAL_MAX + 2000) { heldAt('the roof board'); return; } } }
+    if (tri.lastN == null && tri.pick && tri.fx) { const tr0 = (people.crew && people.crew() || {}).traces || workTraceNow(); if (tr0) { boardSync(tr0); if (tri.lastN != null && on < REVEAL_MAX + 2000) { heldAt('the roof board'); return; } } }
     shownAt = now; shownClock = clock.now() / 1000; revealWhy = ready && fonts && wx && sky && panel ? 'ready' : 'late';
     { let inst = false; try { inst = heldStart || !!(S.revealInstant && S.revealInstant()); } catch { /* the title's */ } fadeT0 = inst ? now - 900 : now; if (inst) LOADLOG.add('note', 'revealed under the boot screen: at once (its fade is the one fade)'); }
     clouds.settle();                              // (the clouds baked in the dark show at once with the city — no fade of their own)
@@ -3455,7 +3450,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     /** NEON PASS 5: the tiering's state (capped: the phone's frame-rate cap it found, Hz; probe: a step down being tried) */
     speakCtx: () => { const v = speakCtx(); return { key: v.key, hushLit: !!v.hushLit }; },   // (WIN2: the facade's bake context — the washer swap)
     // (THE TRI-VISION's state for the tests: the face on show, the clock's, the turn now, what the board holds)
-    tri: () => { const C = triClock(clock.now() / 1000, triKnobs(), triForce(), tri.faces ? tri.faces.length : 2); return { key: tri.key || null, opened: tri.opened || null, faces: tri.faces ? tri.faces.slice() : null, drop: !!tri.dr, rect: triRect(), now: clock.now() / 1000, dur: triKnobs().turn, heldOut: triHeldOut, log: triLog.slice(), shown: tri.shown, clock: C.face, n: C.n, at: C.at, lastN: tri.lastN, ready: !!tri.jw, warmed: tri.warmed, open: tri.jwOpen, openWarmed: tri.openWarmed, fails: tri.fails, turn: tri.turn ? { id: tri.turn.id, game: tri.turn.game, u: triU() } : null, board: neon.boardGame(BOARD_ID), turns: triTurns }; },
+    tri: () => { const C = triClock(clock.now() / 1000, triKnobs(), triForce(), tri.faces ? tri.faces.length : 2); return { key: tri.key || null, opened: tri.opened || null, faces: tri.faces ? tri.faces.slice() : null, rect: triRect(), now: clock.now() / 1000, dur: triKnobs().turn, heldOut: triHeldOut, log: triLog.slice(), shown: tri.shown, clock: C.face, n: C.n, at: C.at, lastN: tri.lastN, ready: !!tri.fx, warmed: tri.warmed, pick: tri.pick, fails: tri.fails, turn: tri.turn ? { id: tri.turn.id, game: tri.turn.game, u: triU() } : null, board: neon.boardGame(BOARD_ID), turns: triTurns }; },
     boardCrisp: () => { const fr = neon.fresh(), rb = (neon.boards() || []).find(b => b.spot && b.spot.mount === 'speak'); return { rev: fr ? fr.rev : 0, freshDone, started: String(baker.key || '').slice(-24), shown: String(shownKey || '').slice(-24), revStarted: revOfBake.get(baker.key) ?? null, revShown: revOfBake.get(shownKey) ?? null, pending: baker.pending, fading: fadeFrom >= 0, content: rb && rb.content ? `${rb.content.title || ''}|${rb.content.sub || ''}|${rb.content.lines ? rb.content.lines.join('/') : ''}` : null, game: neon.boardGame(BOARD_ID), crisp: crisp.debug().items.filter(i => /^roofboard/.test(i.id)).map(i => `${i.id}:${i.op}`) }; },
     boardXf: () => ({ n: bxf.n, a: +boardXfA().toFixed(3), ms: bxf.ms, layer: crisp.on ? 'crisp' : 'city', rev: (neon.fresh() || {}).rev || 0, show: bxf.shown }),   // (CITY FIXES: + the board's rebuild count — one swap per real change)   // (LOBBY 2.0 A: the billboard's cross-fade — swaps faded, the old copy's alpha now)
     tiering: () => ({ tier, dprTier, weak, dpr, capped, probe: probe ? { ...probe } : null, hist: tierHist.slice(), why: stepWhy.slice(), wantStep, manual: manualTier, returns, holdMs: Math.max(0, Math.round(tierHold - performance.now())), grace: TIER_GRACE, heavy: heavyNow(performance.now()), judge: lastJudge, slowN, sinceReveal: shownAt < 0 ? null : +((performance.now() - shownAt) / 1000).toFixed(1) }),
@@ -3569,6 +3564,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
       if (hsky && hsky.destroy) { try { hsky.destroy(); } catch { /* fine */ } }
       if (hprops && hprops.destroy) { try { hprops.destroy(); } catch { /* fine */ } }
       destroyed = true;
+      if (tri.champOff) { try { tri.champOff(); } catch { /* fine */ } tri.champOff = null; }   // (CITY PASS 2: the champion's `today` watch leaves with the scene)
       try { if (window.__boot && window.__boot.gates) window.__boot.gates(null); } catch { /* fine */ }   // (CITY PART 1: this scene's gates leave the report)
       stop(); LIVE.delete(liveMe);
       clearTimeout(resizeT); clearTimeout(relayT); clearTimeout(extrasT);

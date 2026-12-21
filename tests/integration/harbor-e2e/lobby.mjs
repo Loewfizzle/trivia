@@ -43,7 +43,7 @@ G('billboard', async () => {
 // the live clock show the SAME face at the same server moment; the first JAYWALK face arrives BY A TURN (the board held HOLD'EM until JAYWALK's art
 // had decoded — never a pop-in); the slats run on the crisp layer; reduced motion = a cut. &force=trivision = a turn every 8 s.
 G('trivision', async () => {
-  const qs = 'wx=clear&force=trivision,no-hints';
+  const qs = 'wx=clear&when=2026-12-20T21:30&force=trivision,no-hints';   // (CITY PASS 2: the five-game era — the newest 5 on the board)
   const A = await open({ slot: 'tva', qs, view: [402, 874], dpr: 3 }), B = await open({ slot: 'tvb', qs, view: [390, 844] });
   await Promise.all([harborUp(A.page), harborUp(B.page)]);
   const tri = p => ev(p, 'window.__district.tri()');
@@ -79,15 +79,20 @@ G('trivision', async () => {
     else await sleep(900);
   }
   ok(same && same.a.shown === same.b.shown && same.a.board === same.b.board && same.a.clock === same.a.shown, `TWO PAGES, ONE FACE: turn ${same && same.a.n} — A shows ${same && same.a.board}, B ${same && same.b.board} (the clock's face ${same && same.a.clock}; A's faces ${fk(last && last.a)}, B's ${fk(last && last.b)})`);
-  // FR7 FIXES C — THE JAYWALK POSTER READS (the owner, Nov 13): on the LIVE board at 390 / 402 / 430, JAYWALK's lettering ≥ HOLD'EM's (the word's cap
-  // + the band's words vs NOW OPEN — the faces' own layout functions on the board's real rect, in pt)
-  { const C = await open({ slot: 'tvc', qs, view: [430, 932] }); await harborUp(C.page);
-    const capsOn = p => ev(p, "(async () => { const b = window.__district.harbor().neon.boards[0]; if (!b || !b.rect) return null; const R = b.rect; const J = await import('/js/screens/harbor/jaywalk-art.js'), H = await import('/js/screens/harbor/holdem-art.js'); return { w: +R.w.toFixed(1), h: +R.h.toFixed(1), jw: J.capsOf(R, 'soon'), he: H.holdemCaps(R, 'open') }; })()");
+  // CITY PASS 2 — THE SIZE RULE on the LIVE board at 390 / 402 / 430 (the owner: "take advantage of the whole space"): each face's NAME, baked at
+  // the board's own pixels (its rect × the crisp layer's dpr), spans ≥ 80 % of the face's width, and NOTHING lit touches the face's edge (every
+  // glyph + its glow inside the frame — the outer 1.5 % ring stays the dark field)
+  { const C = await open({ slot: 'tvc', qs, view: [430, 932], dpr: 3 }); await harborUp(C.page);
+    const fill = p => ev(p, `(async () => { const b = window.__district.harbor().neon.boards.find(x => x.spot && x.spot.mount === 'speak') || window.__district.harbor().neon.boards[0]; if (!b || !b.rect) return null; const R = b.rect, d = window.devicePixelRatio || 1;
+      const M = await import('/js/screens/harbor/board-faces.js'), T = await import('/js/core/harbor-trivision.js'); await new Promise(r => M.warmFaces(r, r));
+      return T.boardGames('2026-12-20').map(id => { const cv = M.faceCanvas(id, R.w * d, R.h * d); if (!cv) return { id, none: true }; const W = cv.width, H = cv.height, px = cv.getContext('2d').getImageData(0, 0, W, H).data, lum = i => (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11);
+        let x0 = W, x1 = -1, edge = 0; const ring = Math.max(1, Math.round(Math.min(W, H) * 0.015));
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = lum((y * W + x) * 4); if (v > 90) { if (x < x0) x0 = x; if (x > x1) x1 = x; } if ((x < ring || y < ring || x >= W - ring || y >= H - ring) && v > 60) edge++; }
+        return { id, w: W, h: H, span: (x1 - x0 + 1) / W, edge }; }); })()`);
     const rows = [];
-    for (const [phone, p] of [[390, B.page], [402, A.page], [430, C.page]]) { const c = await capsOn(p); if (c) rows.push({ phone, ...c }); }
-    const f = v => v.toFixed(1);
-    ok(rows.length === 3 && rows.every(r => r.jw.word >= r.he.word - 0.01 && r.jw.bar >= r.he.bar - 0.01),
-      `THE JAYWALK POSTER READS — the lettering's cap height in pt, JAYWALK ≥ HOLD'EM: ${rows.map(r => `${r.phone}: JAYWALK ${f(r.jw.word)} ≥ HOLD'EM ${f(r.he.word)} · COMING SOON ${f(r.jw.bar)} ≥ NOW OPEN ${f(r.he.bar)} (the board ${r.w}×${r.h})`).join(' | ')}`);
+    for (const [phone, p] of [[390, B.page], [402, A.page], [430, C.page]]) { const c = await fill(p); if (c) rows.push({ phone, c }); }
+    ok(rows.length === 3 && rows.every(r => r.c.length === 5 && r.c.every(f => !f.none && f.span >= 0.8 && f.edge === 0)),
+      `THE NAME FILLS THE FACE — the lit span of each face's width, nothing lit on its edge: ${rows.map(r => `${r.phone}: ${r.c.map(f => `${f.id} ${f.none ? 'NONE' : `${Math.round(f.span * 100)} %${f.edge ? ` EDGE ${f.edge}` : ''}`}`).join(' · ')} (${r.c[0] && r.c[0].w}×${r.c[0] && r.c[0].h} px)`).join(' | ')}`);
     await C.ctx.close(); }
   await A.ctx.close(); await B.ctx.close();
   // reduced motion: a cut at the turn — no slats
@@ -108,56 +113,41 @@ G('trivision', async () => {
 // painted frame until the next real turn. The live feed as the owner's site has it (JAYWALK NOW OPEN with no OPEN DAY stored — switched Nov 17 —
 // THE DROP live since 11-15); every frame from the reveal for 10 s records what the board shows: exactly ONE face, JAYWALK's, no opening turn
 G('trionce', async () => {
-  const live = await (await fetch(`${BASE}/api/admin?live=1`)).json().catch(() => ({}));
-  const rd = live.radio || {}, feed = JSON.stringify({ ...live, at: Date.now(), radio: { ...rd, base: { ...(rd.base || {}), jaywalk: { on: true, bar: 'open', open: null, since: '2026-11-12' } }, drop: { live: '2026-11-15', mode: 'on' } } });
-  // (390: a FIRST visit — the timetable's default until the feed; 402 at 4× CPU: a RETURNING phone — the last feed kept in its localStorage)
-  for (const [w, h, cpu, back] of [[390, 844, 1, false], [402, 874, 4, true]]) {
-    const Q = await open({ slot: `tro${w}`, qs: 'wx=clear&when=2026-11-18T20:30&force=no-hints', view: [w, h], cpu, wait: false,
-      init: { fn: ([back, feed]) => { const f0 = window.fetch; window.fetch = function (u, o) { return /\/api\/admin\?live=1/.test(String(u)) ? Promise.resolve(new Response(feed, { status: 200, headers: { 'Content-Type': 'application/json' } })) : f0.call(this, u, o); };   // (the page's own fetch: the service worker would pass an intercept by)
-        if (back) { try { localStorage.setItem('nd:jaywalk', JSON.stringify({ on: true, bar: 'open', open: null, since: '2026-11-12' })); localStorage.setItem('nd:drop', JSON.stringify({ live: '2026-11-15', mode: 'on' })); } catch { /* fine */ } } const rec = window.__triRec = []; let last = ''; const tick = () => { try { const d = window.__district, sh = !!(d && d.harbor() && d.harbor().shown), t = d && d.tri ? d.tri() : null;
-        if (t) { const k = `${sh ? '' : '(pre) '}${t.board || '—'}${t.turn ? ` turning ${t.turn.id}` : ''}${t.warmed ? ' w' : ''}${t.ready ? ' r' : ''}`; if (k !== last) { last = k; rec.push({ k, at: Math.round(performance.now()), board: t.board, turn: t.turn && t.turn.id, sh }); } } } catch { /* the city not up yet */ } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, arg: [back, feed] } }), p = Q.page;
+  // CITY PASS 2: the board opens on the NEWEST game (SIDEWAYS) — its faces' module + fonts warm under the boot screen and the reveal waits for them
+  // (390: a FIRST visit · 402 at 4× CPU: a RETURNING phone — the fonts in its cache) — ONE face from the reveal for 10 s, never another face first
+  for (const [w, h, cpu] of [[390, 844, 1], [402, 874, 4]]) {
+    const Q = await open({ slot: `tro${w}`, qs: 'wx=clear&when=2026-12-20T20:30&force=no-hints', view: [w, h], cpu, wait: false,
+      init: { fn: () => { const rec = window.__triRec = []; let last = ''; const tick = () => { try { const d = window.__district, t = d && d.tri && d.tri(), sh = !!(d && d.harbor && d.harbor() && document.querySelector('.nd-scene.is-shown, .nd-scene'));
+        if (t) { const k = `${t.board || '—'}${t.turn ? ` turning ${t.turn.id}` : ''}${t.ready ? ' r' : ''}`; if (k !== last) { last = k; rec.push({ k, at: Math.round(performance.now()), board: t.board, turn: t.turn && t.turn.id, sh }); } } } catch { /* the city not up yet */ } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, args: [] } }), p = Q.page;
     await harborUp(p);
     await sleep(10000);
-    const r = await ev(p, '({ rec: window.__triRec.slice(), t: window.__district.tri() })'), js = await ev(p, "import('/js/core/harbor-trivision.js').then(m => JSON.stringify({ s: m.jaywalkState(), d: m.dropState(), ls: localStorage.getItem('nd:jaywalk') }))");
-    const shown = r.rec.filter(x => x.sh), until = shown.findIndex(x => x.turn && !/^o/.test(x.turn)), seen = (until < 0 ? shown : shown.slice(0, until));
-    // (THE FREEFALL CITY PASS — the housekeeping pass's carried cloud red "holdem-open → jaywalk-open" at 402 × 4× CPU: by design a phone whose
-    //  pick's picture has not decoded by the reveal waits on the BASE face (HOLD'EM) ≤ 4 s and then CUTS to the pick (scene.js triFrame) — that
-    //  prefix is allowed; what this guards (the owner's H2 flicker) is any OTHER face once the pick is up: pick → base → pick, or an opening turn)
-    const want = f => (back ? f === 'jaywalk-open' : /^jaywalk/.test(f || '')), first = seen.findIndex(x => want(x.board));
-    const pre = first < 0 ? seen : seen.slice(0, first), post = first < 0 ? [] : seen.slice(first);
+    const r = await ev(p, '({ rec: window.__triRec.slice(), t: window.__district.tri() })');
+    const until = r.rec.findIndex(x => x.turn && !/^o/.test(x.turn)), seen = (until < 0 ? r.rec : r.rec.slice(0, until)).filter(x => x.board);
     const faces = [...new Set(seen.map(x => x.board))], opening = seen.some(x => x.turn && /^o/.test(x.turn));
-    const baseOnly = pre.every(x => /^holdem/.test(x.board || '') || !x.board), afterOne = new Set(post.map(x => x.board)).size === 1;
-    ok(first >= 0 && baseOnly && afterOne && !opening, `THE ROOF BOARD at ${w}${cpu > 1 ? ` (${cpu}× CPU)` : ''}${back ? ', a returning phone' : ', a first visit'}: ONE face from the reveal for 10 s — ${faces.join(' → ') || 'nothing'}${opening ? ' (an OPENING TURN after the reveal)' : ''} (the pick ${r.t.opened}; ${js}; ${r.rec.map(x => `${x.at} ${x.k}`).join(' · ')})`);
+    ok(faces.length === 1 && faces[0] === 'sideways' && r.t.opened === 'sideways' && !opening, `THE ROOF BOARD at ${w}${cpu > 1 ? ` (${cpu}× CPU, a returning phone)` : ' (a first visit)'}: ONE face from the reveal for 10 s — ${faces.join(' → ') || 'nothing'}${opening ? ' (an OPENING TURN)' : ''} (the pick ${r.t.opened}; the faces ${(r.t.faces || []).join(' · ')})`);
     await Q.ctx.close();
   }
   log('trionce', 'done');
 });
 G('trivision-rebuild', async () => {
-  for (const open_ of [false, true]) {
-    const qs = `wx=clear&force=trivision,billboard-jaywalk,billboard-drop,no-hints${open_ ? '&jaywalk=open' : ''}`;
-    const Q = await open({ slot: open_ ? 'trbo' : 'trb', qs, view: [390, 844], intercept: u => (/assets\/city\/jaywalk\/(billboard|open-now)\.webp/.test(u) ? { delay: 5000 } : null) }), p = Q.page;
-    await harborUp(p);
-    const warmKey = open_ ? 'openWarmed' : 'warmed';
-    await waitFor(p, `(() => { const t = window.__district.tri(); return t && t.${warmKey}; })()`, 'the poster warming', 20000).catch(() => {});
-    // (the picture's request must be IN FLIGHT when the city goes — the old loader's silent return needs a load already started)
-    const pic = open_ ? /open-now\.webp/ : /jaywalk\/billboard\.webp/;
-    for (let i = 0; i < 100 && !Q.files.some(u => pic.test(u)); i++) await sleep(100);
-    const w0 = await ev(p, 'window.__district.tri()'), inFlight = Q.files.some(u => pic.test(u));
-    await ev(p, "import('/js/store.js').then(m => m.setState({ view: 'profile' }))");
-    await waitFor(p, "!document.querySelector('.nd-scene')", 'the city destroyed', 15000);
-    await sleep(600);
-    await ev(p, "import('/js/store.js').then(m => m.setState({ view: 'title' }))");
-    await waitFor(p, "!!(window.__district && window.__district.harbor && window.__district.harbor() && document.querySelector('.nd-scene'))", 'the city rebuilt', 25000);
-    await harborUp(p);
-    const want = open_ ? 'jaywalk-open' : 'jaywalk';
-    // the forced clock turns every 8 s: four faces (+ FREEFALL) = one 32 s cycle once the picture lands (5 s after the first ask)
-    await waitFor(p, `(() => { const t = window.__district.tri(); const seen = new Set([t.board, ...t.turns.map(x => x.to)]); return seen.has('${want}') && seen.has('highrise') && seen.has('freefall') && [...seen].some(f => /^holdem/.test(f)); })()`, 'all four faces', 60000).catch(() => {});
-    const t = await ev(p, 'window.__district.tri()');
-    const seen = [...new Set([t.board, ...t.turns.map(x => x.to)])];
-    ok(w0[warmKey] && inFlight && (t.faces || []).length === 4 && seen.includes(want) && seen.includes('highrise') && seen.includes('freefall') && seen.some(f => /^holdem/.test(f)),   // (CITY PART 1: HIGH RISE replaced THE DROP's face · THE FREEFALL CITY PASS: + FREEFALL — four faces, a 32 s cycle)
-      `THE ROOF BOARD after a rebuild mid-load${open_ ? ' (OPEN DAY — the OPEN NOW poster)' : ''}: the faces ${(t.faces || []).join(' · ') || 'none'} — turned to ${t.turns.map(x => x.to).join(' → ') || 'nothing'} (the first scene's picture request in flight at the teardown: ${inFlight})`);
-    await Q.ctx.close();
-  }
+  // CITY G's lesson on the new loader (CITY PASS 2): the faces' FONTS held 5 s in flight when the city is destroyed (a game start / return) — the
+  // rebuilt city's board still gets its faces (every waiting caller answered) and turns all five
+  const Q = await open({ slot: 'trb', qs: 'wx=clear&when=2026-12-20T21:30&force=trivision,no-hints', view: [390, 844], wait: false, intercept: u => (/assets\/fonts\/board\/[a-z]+\.woff2/.test(u) ? { delay: 5000 } : null) }), p = Q.page;
+  await waitFor(p, "!!(window.__district && window.__district.tri && window.__district.tri() && window.__district.tri().warmed)", 'the faces warming', 30000).catch(() => {});
+  for (let i = 0; i < 100 && !Q.files.some(u => /fonts\/board\//.test(u)); i++) await sleep(100);
+  const inFlight = Q.files.some(u => /fonts\/board\//.test(u));
+  await harborUp(p).catch(() => {});
+  await ev(p, "import('/js/store.js').then(m => m.setState({ view: 'profile' }))");
+  await waitFor(p, "!document.querySelector('.nd-scene')", 'the city destroyed', 15000);
+  await sleep(600);
+  await ev(p, "import('/js/store.js').then(m => m.setState({ view: 'title' }))");
+  await waitFor(p, "!!(window.__district && window.__district.harbor && window.__district.harbor() && document.querySelector('.nd-scene'))", 'the city rebuilt', 25000);
+  await harborUp(p);
+  const ALL = ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem'];
+  await waitFor(p, `(() => { const t = window.__district.tri(); const seen = new Set([t.board, ...t.turns.map(x => x.to)]); return ${JSON.stringify(ALL)}.every(f => seen.has(f)); })()`, 'all five faces', 70000).catch(() => {});
+  const t = await ev(p, 'window.__district.tri()'), seen = [...new Set([t.board, ...t.turns.map(x => x.to)])];
+  ok(inFlight && (t.faces || []).join() === ALL.join() && ALL.every(f => seen.includes(f)), `THE ROOF BOARD after a rebuild with its fonts in flight: the faces ${(t.faces || []).join(' · ') || 'none'} — turned to ${t.turns.map(x => x.to).join(' → ') || 'nothing'} (the fonts in flight at the teardown: ${inFlight})`);
+  await Q.ctx.close();
   log('trivision-rebuild', 'done');
 });
 

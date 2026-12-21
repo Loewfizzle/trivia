@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DAY_PAINT, dayPaint, SIGN_ACC, SIGN_ACC2 } from '../js/screens/harbor/signs.js';
 import { SIGN_HOLD, SIGN_SPLIT, signRoster, signText, fitsSpot } from '../js/core/harbor-neon.js';
-import { triFaces, highriseShow, highriseLive, faceDates, newestFace } from '../js/core/harbor-trivision.js';
+import { triFaces, boardGames, faceDates, newestFace } from '../js/core/harbor-trivision.js';
 import { GAMES } from '../js/config.js';
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -68,29 +68,15 @@ test('HIGH RISE\'s ROOF TUBE SIGN: stacked HIGH / RISE (never one line), HIGH #f
   assert.match(s, /p\.word2 && pt\.ink2 \? \{ \.\.\.pt, ink: pt\.ink2 \} : pt/, 'by day the second word in its own paint');
 });
 
-test('THE TRI-VISION: HIGH RISE\'s OPEN NOW face (B1) lit by its GO-LIVE alone; the rotation HIGH RISE → JAYWALK → HOLD\'EM; THE DROP removed; it opens on HIGH RISE (the newest)', () => {
-  const row = GAMES.find(g => g.id === 'highrise');
-  assert.equal(highriseLive(row), '2026-11-20');
-  assert.equal(highriseShow('2026-11-19', row), null, 'the day before its go-live: nothing (no COMING SOON)');
-  assert.equal(highriseShow('2026-11-20', row), 'highrise');
-  assert.equal(highriseShow('2026-11-20', { ...row, playable: false }), null, 'its row off: nothing');
+test('THE TRI-VISION: HIGH RISE\'s face lit by its GO-LIVE alone (CITY PASS 2: its NAME drawn in code — no picture, no OPEN NOW); it opens on the newest', () => {
+  assert.ok(!boardGames('2026-11-19').includes('highrise'), 'the day before its go-live: nothing (no COMING SOON)');
+  assert.ok(boardGames('2026-11-20').includes('highrise'));
+  assert.ok(!boardGames('2026-11-20', GAMES.map(g => (g.id === 'highrise' ? { ...g, playable: false } : g))).includes('highrise'), 'its row off: nothing');
   const F = triFaces('2026-11-25');
   assert.equal(F[0], 'highrise', 'before FREEFALL\'s go-live: HIGH RISE first'); assert.ok(!F.includes('drop'));
   const F2 = triFaces('2026-11-28');
-  assert.deepEqual(F2.slice(0, 3), ['freefall', 'highrise', 'jaywalk'], 'THE FREEFALL CITY PASS: FREEFALL → HIGH RISE → JAYWALK → HOLD\'EM');
-  assert.equal(F2[newestFace(F2, faceDates())], 'freefall', 'the board opens on the NEWEST game — FREEFALL (its go-live the newest switch date)');
-  // the face is a picture: drawn WHOLE once it has decoded (lazy — never the boot graph); the reveal waits for the pick's picture ≤ 4 s
-  const sc = read('js/screens/harbor/scene.js');
-  for (const id of ['highrise', 'freefall']) assert.ok(sc.includes(`${id}: () => artTurn('${id}', () => lazyImport(import('./${id}-art.js'), './${id}-art.js', import.meta.url))`), `${id}: its painter lazy (THE SCHOOL-BOOK FIX: in its own idle slot)`);
-  assert.match(sc, /ROW_ART\[id\]\(\)\.then\(m => \{ if \(!destroyed\) m\.warm\(/);
-  assert.match(sc, /\(!ROW_FACES\.includes\(f\) \|\| tri\.row\[f\]\)/, 'a face only once its picture has decoded (no flash)');
-  assert.match(sc, /ROW_FACES\.includes\(bp\) \? !!tri\.row\[bp\]/, 'the reveal waits for the pick\'s picture (≤ REVEAL_MAX − 0.5 s)');
-  for (const id of ['highrise', 'freefall']) {
-    const art = read(`js/screens/harbor/${id}-art.js`);
-    assert.ok(art.includes(`assets/city/${id}/billboard.webp`)); assert.match(art, /drawImage\(img, C\.dx, C\.dy, C\.dw, C\.dh\)/);
-    assert.match(art, /export (function warm\(|\{ warmHighrise as warm)/, `${id}: the row faces' one shape`);
-    assert.ok(!/fillText|word\(/.test(art), 'nothing lettered over the picture');
-  }
+  assert.deepEqual(F2.slice(0, 3), ['freefall', 'highrise', 'jaywalk']);
+  assert.equal(F2[newestFace(F2, faceDates())], 'freefall', 'the board opens on the NEWEST game');
   const boot = JSON.parse(read('tests/integration/boot-budget.json'));
-  assert.ok(!JSON.stringify(boot).includes('-art.js'), 'never in the boot');
+  assert.ok(!JSON.stringify(boot).includes('board-faces.js'), 'the faces never in the boot');
 });

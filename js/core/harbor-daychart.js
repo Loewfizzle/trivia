@@ -13,8 +13,8 @@ import { fireworksNight, fireworksWeather } from './harbor-fireworks.js';
 import { partyNight, danceBreaks } from './harbor-streetparty.js';
 import { raidEvening, RAID } from './harbor-raid.js';
 import { hintsAt } from './harbor-billboard.js';
-import { holdemShow, holdemKeeps } from './harbor-holdem.js';
 import { triFaces, turnsBetween, triKnobs } from './harbor-trivision.js';
+import { GAMES } from '../config.js';
 import { holidayAt, ghostShipTimes, GHOST_LEN, thanksLeaves, xmasSign, xmasProm } from './harbor-holiday.js';
 import { paradeWindow } from './harbor-parade.js';
 import { mixNow } from './harbor-people.js';
@@ -93,14 +93,11 @@ export function dayChart(dateKey, o = {}) {
   // THE BILLBOARD's hints (each one's window — it shows its spell every few minutes inside it)
   { const seen = new Map(); for (let q = DAY_FROM * 4; q < DAY_TO * 4; q++) { const hh = q / 4, lc = hh < 24 ? { y, m, d, h: Math.floor(hh), mi: (hh % 1) * 60, s: 0 } : (() => { const p = new Date(Date.UTC(y, m - 1, d) + 864e5); return { y: p.getUTCFullYear(), m: p.getUTCMonth() + 1, d: p.getUTCDate(), h: Math.floor(hh - 24), mi: ((hh - 24) % 1) * 60, s: 0 }; })();
       for (const x of hintsAt(lc, { level: lv })) { const k = `${x.id}|${x.lines.join(' ')}`, e = seen.get(k); if (e && e.h1 >= hh - 0.25) e.h1 = hh + 0.25; else { const it = { cat: 'billboard', h0: hh, h1: hh + 0.25, label: `THE BILLBOARD: ${x.lines.join(' / ')}`, big: false }; seen.set(k, it); items.push(it); } } } }
-  // CITY FIXES + HOLD'EM — THE BASE POSTER: the roof board shows HOLD'EM instead of the day's game (the board turns over at the billposter's
-  // ~5 pm paste — none while it keeps HOLD'EM); the hints above still take their spells over it
-  { const hs = holdemShow(key); if (hs) items.push({ cat: 'billboard', h0: DAY_FROM, h1: DAY_TO, label: `THE BILLBOARD's BASE POSTER: TEXAS HOLD’EM · ${hs === 'holdem-open' ? 'NOW OPEN' : 'COMING SOON'}${holdemKeeps(key) ? ' (no billposter today)' : ' (pasted at ~5 pm)'}`, big: false }); }
-  // (CITY PART 1: the faces by name, in the board's own order — HIGH RISE → JAYWALK → HOLD'EM)
-  const TRI_NAME = { highrise: 'HIGH RISE OPEN NOW', jaywalk: 'JAYWALK COMING SOON', 'jaywalk-open': 'JAYWALK NOW OPEN', holdem: 'HOLD’EM COMING SOON', 'holdem-open': 'HOLD’EM NOW OPEN', drop: 'PRISM DROP DAILY' };
-  // THE TRI-VISION — the roof board turns HOLD'EM ↔ JAYWALK all day (every 45–60 s by the timetable's clock); the hints still take their spells
+  // (CITY PASS 2 — THE ROOF BOARD REDONE: the faces by name, in the board's own order — the newest 5 games, newest first; the champion's face in his week)
+  const TRI_NAME = Object.fromEntries(GAMES.map(g => [g.id, g.name]));
+  // THE TRI-VISION — the roof board turns between the newest 5 games all day (every 45–60 s by the timetable's clock); the hints still take their spells
   { const F = triFaces(key); if (F) { const K = triKnobs(), d0 = day0, n = turnsBetween(d0 + DAY_FROM * 3600, d0 + DAY_TO * 3600, K).length;
-    items.push({ cat: 'billboard', h0: DAY_FROM, h1: DAY_TO, label: `THE TRI-VISION: the roof board turns ${F.map(f => TRI_NAME[f] || f.toUpperCase()).join(' → ')} — ${n} turns (every ${K.every[0]}–${K.every[1]} s; no billposter)`, big: false }); } }
+    items.push({ cat: 'billboard', h0: DAY_FROM, h1: DAY_TO, label: `THE TRI-VISION: the roof board turns ${F.map(f => TRI_NAME[f] || (f.startsWith('champ-') ? 'THE CHAMPION' : f.toUpperCase())).join(' → ')} — ${n} turns (every ${K.every[0]}–${K.every[1]} s; no billposter)`, big: false }); } }
   items.sort((a, b) => a.h0 - b.h0 || (b.big - a.big));
   const summary = [
     `${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][dow]} ${key}${party ? ' · A PARTY NIGHT' : ''}${hol && hol.id ? ` · ${hol.label}` : ''} · THE SHOWCASE ${lv.toUpperCase()}`,

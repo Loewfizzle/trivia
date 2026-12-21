@@ -16,7 +16,7 @@ const dowOf = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 const isParty = (y, m, d) => { const pd = partyDow(y, m, d, dowOf(y, m, d)); return pd === 5 || pd === 6; };
 
 /** the queue's rows (the automatic hints now; CITY CONTROLS' typed messages join as rows with kind 'text' next pass) */
-// (CITY FIXES + HOLD'EM: the BASE poster's row — kind 'base' — is no hint: core/harbor-holdem.js reads it)
+// (a row of kind 'base' — THE TRI-VISION's clock — is no hint)
 export const billboardRows = () => SCHEDULE.filter(r => r.id.startsWith('billboard.') && r.status === 'live' && r.knobs.kind !== 'base').map(r => ({ id: r.id, ...r.knobs }));
 
 /**

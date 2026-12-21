@@ -6868,3 +6868,11 @@ The inbox entries Dec 10 10:55 am (FIRST: MAKE SURE THE SMOKE FIX IS LIVE — Ve
 - **NO AUTO-LOCK** of a room when its first game starts: joining through the server + member-only reads close A2; a late friend still
   joins a running room by its word.
 - **PRISM SCORE RUSH solo KEEPS ITS BOARD** (B1): the fix is "the server times the run" — the NEXT city pass, not THE LOCKDOWN PASS.
+
+## Dec 20 2026 — CITY PASS 2: THE ROOF BOARD REDONE + THE CHAMPION ON IT (the owner, via the city chat — the inbox's Dec 17 4:34 / 4:47 pm, Dec 19 9:30 am, Dec 20 11:47 am entries)
+- The roof board (THE TRI-VISION): NO COMING SOON / OPEN NOW, no posters, no neon logos — each game's NAME, big, in its own colours, drawn in code;
+  THE NEWEST 5 GAMES only (SIDEWAYS · FREEFALL · HIGH RISE · JAYWALK · HOLD'EM today; a new game pushes the oldest off); THE WEEKLY CHAMPION's
+  CONGRATS + name joins the rotation in his week (five styles, one per appearance); the approved looks (each game its own style, the name filling
+  the face, every glyph + glow inside the frame, the champion's glow soft + downward); self-hosted fonts, never a fallback. [passes/city-2.md]
+- ONE RULE FOR EVERY PAIR (Dec 20 5:33 pm): every alternating daily pair takes turns, every other day, from Mon Dec 21 (the dailies' area —
+  docs/games/plan.md). [passes/city-2.md]

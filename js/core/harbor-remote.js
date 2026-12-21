@@ -22,7 +22,7 @@ import { SHOWCASE_LEVELS } from './harbor-showcase.js';
 import { knob } from './harbor-schedule.js';
 
 /** the URL flags the remote owns (while a remote state is on, the page's own values of these are replaced) */
-export const REMOTE_KEYS = ['force', 'text', 'show', 'colours', 'colour', 'by', 'cycle', 'style', 'tower', 'scheme', 'game', 'scene', 'when', 'speed', 'wx', 'wxk', 'snow', 'snowman', 'mood', 'debug', 'grid', 'pulse', 'showcase', 'hint', 'horn', 'hum', 'depart', 'round', 'min', 'holdem', 'jaywalk', 'bk', 'bf', 'bp', 'bb'];
+export const REMOTE_KEYS = ['force', 'text', 'show', 'colours', 'colour', 'by', 'cycle', 'style', 'tower', 'scheme', 'game', 'scene', 'when', 'speed', 'wx', 'wxk', 'snow', 'snowman', 'mood', 'debug', 'grid', 'pulse', 'showcase', 'hint', 'horn', 'hum', 'depart', 'round', 'min', 'face', 'champ', 'bk', 'bf', 'bp', 'bb'];
 /** SP5 — CLEAR ALL = THE REAL CITY NOW (the owner): every PREVIEW flag a link may carry — the panel's keys (not the tools &debug / &grid)
  *  + the previews' own extras (&moment, &hush, &letter, &ad, &season, &n, &wind, &rained, &tagms) + &at (a place for the sun WITH A FORCED
  *  CLEAR SKY — core/sky.js#skyClock — so it is a preview too: the real city is the zone's city with its LIVE weather). &tz, &city (an
@@ -57,8 +57,9 @@ export const INPUTS = {
   game: { kind: 'select', label: 'GAME', options: GAME_IDS, default: 'pulse' },
   // (SCHED Group 4: which billboard hint the preview loops — core/harbor-billboard.js)
   hint: { kind: 'select', label: 'HINT', options: ['fireworks', 'party', 'lookup', 'postcard'], default: 'fireworks' },
-  holdem: { kind: 'select', label: 'THE BAR', options: ['soon', 'open'], default: 'soon' },
-  jaywalk: { kind: 'select', label: 'THE BAR', options: ['soon', 'open'], default: 'soon' },
+  // (CITY PASS 2 — THE ROOF BOARD: the face held (&force=board-face) + the champion's name (&force=board-champ) — the HOLD'EM / JAYWALK bars retired)
+  face: { kind: 'select', label: 'THE FACE', options: ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'], default: 'sideways' },
+  champ: { kind: 'text', label: 'THE NAME', default: 'CHAMPIONNAME' },
   // (CITY B — THE BLADE'S WEEKLY LOOK: any part of the speakeasy blade's look; '' = the week's own — core/harbor-speakeasy.js#bladeStyle)
   bk: { kind: 'select', label: 'KIND', options: ['', 'enamel', 'neon', 'bulb'], labels: { '': 'THE WEEK’S' } },
   bf: { kind: 'select', label: 'FONT', options: ['', 'block', 'condensed', 'slab'], labels: { '': 'THE WEEK’S' } },
@@ -273,10 +274,9 @@ export const EVENTS = [
   // (SP3 + SP6 — THE ROOF SIGNS' HOURLY MODES, every named sign in one mode, its turn coming round fast: neon.js#planRoof)
   { id: 'roof-spell', label: 'ROOF SIGNS · SPELL', cat: 'signs', group: 'THE CITY’S NEON', night: true, hint: 'the letters light one by one, a hold, two flashes' },
   { id: 'roof-race', label: 'ROOF SIGNS · RACE', cat: 'signs', group: 'THE CITY’S NEON', night: true, hint: 'a bright pulse once round each sign’s frame' },
-  { id: 'billboard-holdem', label: 'THE HOLD’EM BILLBOARD', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['holdem'], kw: 'texas holdem poker coming soon now open roof billboard ad poster chip', hint: 'CITY FIXES + HOLD’EM: the roof board’s base poster (COMING SOON / NOW OPEN) from today on this phone — the billposter pastes it at his ~5 pm slot (+ &force=work-billposter); the owner’s real switch is /admin → THE BILLBOARD' },
-  { id: 'billboard-jaywalk', label: 'THE JAYWALK POSTER', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['jaywalk'], kw: 'jaywalk coming soon now open roof billboard poster tri-vision kid hop', hint: 'THE TRI-VISION: the roof board’s second face (JAYWALK — COMING SOON / NOW OPEN) from today on this phone — the board turns HOLD’EM ↔ JAYWALK every 45–60 s (+ &force=trivision for a turn every 8 s); the owner’s real switch is /admin → THE BILLBOARD' },
-  { id: 'billboard-drop', label: 'PRISM DROP DAILY ON THE BILLBOARD', cat: 'signs', group: 'THE CITY’S NEON', kw: 'the drop new daily prism drop tri-vision third face beam neon billboard', hint: 'CITY B: THE DROP as if it went live today (this phone only) — the roof board turns HOLD’EM → JAYWALK → THE DROP (+ &force=trivision for a turn every 8 s); on the live site it comes by itself on THE DROP’s go-live day for 14 days — /admin → THE BILLBOARD: ON · OFF · KEEP ON' },
-  { id: 'trivision', label: 'THE TRI-VISION · A TURN EVERY 8 s', cat: 'signs', group: 'THE CITY’S NEON', kw: 'tri-vision trivision billboard slats turn ripple jaywalk holdem', hint: 'THE TRI-VISION: the roof board’s slats turn HOLD’EM ↔ JAYWALK every 8 s (the look review) instead of every 45–60 s' },
+  { id: 'board-face', label: 'THE ROOF BOARD · ONE FACE', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['face'], kw: 'roof board tri-vision face sideways freefall high rise jaywalk holdem champion name look review', hint: 'CITY PASS 2: the roof board held on ONE face (&face= a game id of the newest 5, or champ-0 … champ-4 with &force=board-champ) — no turns (the look review)' },
+  { id: 'board-champ', label: 'THE CHAMPION ON THE ROOF BOARD', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['champ'], kw: 'weekly champion congrats name roof board tri-vision five styles', hint: 'CITY PASS 2: a weekly champion on this phone (&champ= the name, 12 letters max) — the champion’s face joins the roof board’s turns (+ &force=trivision for a turn every 8 s)' },
+  { id: 'trivision', label: 'THE TRI-VISION · A TURN EVERY 8 s', cat: 'signs', group: 'THE CITY’S NEON', kw: 'tri-vision trivision billboard slats turn ripple newest games champion', hint: 'THE TRI-VISION: the roof board’s slats turn between the newest 5 games (+ the champion in his week) every 8 s (the look review) instead of every 45–60 s' },
   { id: 'blade-look', label: 'THE BLADE’S WEEKLY LOOK', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['bk', 'bf', 'bp', 'bb'], kw: 'speakeasy blade enamel neon bulb panel font colour week look', hint: 'CITY B: the speakeasy blade in any combo — KIND (enamel · neon tubes · bulb letters), FONT, PANEL, BULBS (the link: &blade=<kind>-<font>-<panel>-<bulb>, any part)' },
   { id: 'billboard-hints', label: 'THE BILLBOARD’S HINTS', cat: 'signs', group: 'THE CITY’S NEON', inputs: ['hint'], hint: 'the speakeasy’s billboard as a message board: 20 s of a hint, 10 s of the game, looping (SCHED)' },
   { id: 'roof-breath', label: 'ROOF SIGNS · BREATH', cat: 'signs', group: 'THE CITY’S NEON', night: true, hint: 'a slow brighten / dim, never off' },

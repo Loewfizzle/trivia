@@ -28,7 +28,8 @@ test('CITY C 0a: both off → none; the dailies switch off → none', () => {
 test('CITY C 0a: the feed + /admin read ONE reader (dailies.js#goLive); the switch records its OFF → ON flip', () => {
   const radio = readFileSync(new URL('../api/_lib/radio.js', import.meta.url), 'utf8'), admin = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
   const dl = readFileSync(new URL('../api/_lib/dailies.js', import.meta.url), 'utf8');
-  assert.match(radio, /goLive\('drop', now\)/); assert.match(admin, /goLive\('drop', now\)/);
+  // (CITY PASS 2: the feed's + /admin's THE DROP billboard face retired with the posters — no reader of the go-live left there)
+  assert.doesNotMatch(radio + admin, /billboardDrop|drop: \{ live: dropDay/);
   assert.doesNotMatch(radio + admin, /val\('progress\/dlive\/drop'\)/, 'never the schedule alone');
   assert.match(dl, /set\(\{ on: true, at: now, by, onAt \}\)/);
 });

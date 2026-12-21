@@ -88,6 +88,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE CITY's per-feature rules — THE WINDOW RULE + STANDARD · THE PEOPLE RULE · THE SOLIDS · NO LAMPPOSTS · NOTHING STARTS COLD · NEVER REVEAL UNBAKED · THE TIMER FRAMES · THE CAMERA RE-BAKES ONCE · NO TRAFFIC DURING THE LEGENDARIES · THE TOWER MOVE · THE WEEK REMEMBERS · THE CHAMPION'S ANNOUNCEMENT · THE WIND IS ONE STATE · THE CHRISTMAS LIGHT RULE · THE BEAT · 3D only as BAKED sprites · the module rules · THE DAY PAINT → docs/harbor.md "THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM)" (read it before any Harbor pass).
 
 **The console + the room** (→ docs/harbor.md (moved), docs/cartridge.md, docs/title.md)
+- THE ROOF BOARD (CITY PASS 2): the newest 5 GAMES rows' names drawn in code + the champion; no posters / switches / fallback font → docs/harbor.md "THE TRI-VISION".
 - THE ROOM IN THE CITY: the old lobby screen is RETIRED — the room lives in the city from the join to the podium (`screens/room-city.js`,
   `core/harbor-room.js`, `core/room-show.js`); ONE SHEET STACK (`ui/layers.js` — every pop-up opens on top).
 - LEAVE ON THE DOCK (CITY H1): the room dock's left ring + ☰'s top row; EVERY way out = ONE sheet (`ui/leave-sheet.js`, never TAP AGAIN); INVITE tops GUESTS → docs/title.md.

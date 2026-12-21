@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../js/config.js';
 import { SIGN_HOLD, SIGN_SPLIT, signRoster, signText } from '../js/core/harbor-neon.js';
-import { ROW_FACES, rowLive, rowShow, triFaces, newestFace, faceDates } from '../js/core/harbor-trivision.js';
+import { rowLive, boardGames, triFaces, newestFace, faceDates } from '../js/core/harbor-trivision.js';
 import { SIGN_ACC, SIGN_ACC2, DAY_PAINT, dayPaint, buildSign } from '../js/screens/harbor/signs.js';
 import { bladeLetters } from '../js/screens/harbor/speakeasy-blade.js';
 import { GAME_ACC, MARKS } from '../js/core/marks.js';
@@ -54,15 +54,13 @@ test('GROUP 0 — EVERY CITY MARK PAINTER READS A TUBE\'S OWN WIDTH (t.w): FREEF
   assert.match(s, /\(b\.y1 - b\.y0\) \* 0\.6 \* \(p\.k \|\| 1\)/, 'the day paint');
 });
 
-test('GROUP 0 — THE ROW FACES: FREEFALL\'s OPEN NOW billboard lit by its own go-live; FREEFALL → HIGH RISE → JAYWALK → HOLD\'EM; the board opens on the NEWEST (FREEFALL)', () => {
-  assert.deepEqual([...ROW_FACES], ['freefall', 'highrise']);
-  assert.equal(rowLive('freefall'), '2026-11-28');
-  assert.equal(rowShow('freefall', '2026-11-27'), null); assert.equal(rowShow('freefall', '2026-11-28'), 'freefall');
+test('GROUP 0 — THE ROW FACES: FREEFALL\'s face lit by its own go-live; FREEFALL → HIGH RISE → JAYWALK → HOLD\'EM; the board opens on the NEWEST (FREEFALL) — CITY PASS 2: its NAME in code', () => {
+  assert.equal(rowLive(GAMES.find(g => g.id === 'freefall')), '2026-11-28');
+  assert.ok(!boardGames('2026-11-27').includes('freefall')); assert.ok(boardGames('2026-11-28').includes('freefall'));
   const F = triFaces('2026-11-30');
   assert.deepEqual(F.slice(0, 3), ['freefall', 'highrise', 'jaywalk']);
   assert.equal(F[newestFace(F, faceDates())], 'freefall');
-  assert.match(read('js/screens/harbor/freefall-art.js'), /assets\/city\/freefall\/billboard\.webp/);
-  assert.match(read('js/screens/harbor/signs.js'), /freefall: \['FREEFALL', \[255, 79, 168\]\]/, 'its billboard content row');
+  assert.match(read('js/screens/harbor/board-faces.js'), /\n  freefall\(x, w, h\) \{/, 'its face: FREE over FALL, drawn in code');
 });
 
 test('GROUP 0 — SIX NAMES ON FOUR SIGNS: the week\'s rotation steps past a wrap (0 · 3 · 0 · 3 sat a game out a whole week)', () => {

@@ -64,17 +64,10 @@
 //                                    result untouched; a second run says "already reseeded"); audited (dailyReseed). Owner only (the admin gate)
 import { QUIET_KINDS } from '../js/core/quiet-kinds.js';
 import { sheetShape } from '../js/core/stats-shape.js';   // (THE TWO GIFTS PASS: the stored STATS copy's empty lists put back)
-import { cleanHoldem } from '../js/core/harbor-holdem.js';
-import { cleanJaywalk, cleanDropMode } from '../js/core/harbor-trivision.js';
 import { founderState } from './_lib/founder.js';
 import { dayKey as weekDayKey } from '../js/core/week.js';
-import { knob as schedKnob } from '../js/core/harbor-schedule.js';
-/** CITY FIXES + HOLD'EM: the switch as /admin shows it (the timetable's default when never set) */
-const holdemPublic = v => { const D = schedKnob('billboard.holdem'), c = cleanHoldem(v && v.holdem); return c ? { on: c.on, bar: c.bar, since: c.since || D.since, set: true } : { on: D.on !== false, bar: D.bar || 'soon', since: D.since, set: false }; };
-/** THE TRI-VISION: JAYWALK's switch as /admin shows it (the timetable's default when never set: ON, COMING SOON, no open day) */
-const jaywalkPublic = v => { const D = schedKnob('billboard.jaywalk'), c = cleanJaywalk(v && v.jaywalk); return c ? { on: c.on, bar: c.bar, open: c.open, since: c.since || D.since, set: true } : { on: D.on !== false, bar: 'soon', open: D.open || null, since: D.since, set: false }; };
 import { displayOf } from './_lib/catalog.js';   // (THE VAULT 1B: the server-only catalog registered before anything grants)
-import { dailiesState, setDailiesSwitch, forgetPicks, openDailies, scheduleDaily, goLive } from './_lib/dailies.js';
+import { dailiesState, setDailiesSwitch, forgetPicks, openDailies, scheduleDaily } from './_lib/dailies.js';
 import { countsOn } from './daily.js';
 import { relOf as friendRel } from '../js/core/friends.js';
 import { dailyRow } from '../js/core/daily.js';
@@ -508,41 +501,12 @@ export async function adminAction(uid, body, now = Date.now()) {
     }
     case 'outages': return { outage: (await val('streak/outage')) || {}, today: streakDay(now) };
     // DM1 — THE GO-LIVE SWITCH (owner only — the admin gate above): OFF until THE SWITCH-OVER; every flip audited
-    // CITY FIXES + HOLD'EM — THE BILLBOARD: the roof board's BASE POSTER (HOLD'EM on / off, COMING SOON / NOW OPEN) → city2/billboard (every
-    // phone through the cached GET ?live=1 → radioPublic.base); turning it ON starts it from TODAY (Eastern) — the billposter pastes it at ~5 pm
+    // (CITY PASS 2 — THE ROOF BOARD REDONE: the billboard's switches — HOLD'EM / JAYWALK / THE DROP — were retired with their posters; the board's
+    //  faces follow the GAMES rows: core/harbor-trivision.js)
     // CITY C — THE FOUNDER WINDOW at the foot of /admin: its CURRENT state (OPEN / CLOSED + since when + the founders); the switch = radioFounder
     case 'founderState': return { founder: await founderState() };
     // CITY E — THE NIGHTLY BACKUP: the last pickup of each copy (GitHub · the PC) — progress/backup/{gh|pc} = { at, bytes, parts }
     case 'backupState': return { backup: (await val('progress/backup')) || {}, now };
-    case 'billboardState': { const [v, live] = await Promise.all([val('city2/billboard'), goLive('drop', now)]); return { billboard: holdemPublic(v), jaywalk: jaywalkPublic(v), drop: { mode: cleanDropMode(v && v.drop && v.drop.mode), live, days: schedKnob('billboard.drop').days } }; }
-    // CITY B — THE DROP's face (the roof board's third): ON = 14 days from THE DROP's go-live day, then it retires by itself · OFF · KEEP ON
-    // (never retires) → city2/billboard.drop (every phone through the cached feed)
-    case 'billboardDrop': {
-      const mode = cleanDropMode(body.mode);
-      await ref('city2/billboard').update({ drop: { mode }, at: now });
-      await audit(me, 'billboardDrop', null, { b: mode });
-      return { drop: { mode } };
-    }
-    case 'billboardSet': {
-      const cur = holdemPublic(await val('city2/billboard')), on = body.on !== false, bar = body.bar === 'open' ? 'open' : body.bar === 'soon' ? 'soon' : cur.bar;
-      const since = on && cur.on && cur.since ? cur.since : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(now));
-      await ref('city2/billboard').update({ holdem: { on, bar, since }, at: now });   // (THE TRI-VISION: update — JAYWALK's switch beside it stays)
-      await audit(me, 'billboardSet', null, { b: `${on ? 'on' : 'off'} · ${bar}` });
-      return { billboard: holdemPublic({ holdem: { on, bar, since } }) };
-    }
-    // THE TRI-VISION — JAYWALK's switch (the roof board's second face): ON / OFF · COMING SOON / NOW OPEN · an OPEN DAY (YYYY-MM-DD — from that day
-    // NOW OPEN, the days before stay COMING SOON; '' clears it) → city2/billboard.jaywalk (every phone through the cached feed); off = HOLD'EM alone
-    case 'billboardJaywalk': {
-      const cur = jaywalkPublic(await val('city2/billboard')), on = body.on !== false, bar = body.bar === 'open' ? 'open' : body.bar === 'soon' ? 'soon' : cur.bar;
-      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(now));
-      // (CITY H2: a switch to NOW OPEN with no OPEN DAY typed STAMPS today — the roof board opens on the game switched on most recently)
-      let open = body.open === '' || body.open === null ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(body.open || '')) ? String(body.open) : cur.open;
-      if (bar === 'open' && cur.bar !== 'open' && !open && body.open !== '' && body.open !== null) open = today;
-      const since = on && cur.on && cur.since ? cur.since : today;
-      await ref('city2/billboard').update({ jaywalk: { on, bar, open, since }, at: now });
-      await audit(me, 'billboardJaywalk', null, { b: `${on ? 'on' : 'off'} · ${bar}${open ? ` · open ${open}` : ''}` });
-      return { jaywalk: jaywalkPublic({ jaywalk: { on, bar, open, since } }) };
-    }
     case 'dailyState': return { dailies: await dailiesState(now) };
     // CITY E — THE TAPPABLE SHARE CARD: the live share cards (their words only) + the owner deletes ONE (audited) — api/_lib/share-card.js
     // THE HELD LIST (the go-live, Nov 28 — api/_lib/held.js): RELEASE = the board + the average + the cards, exactly once; REJECT = off the list

@@ -1114,4 +1114,6 @@ sections equal (`css/kit.css .gk-wn-console`). The text lives in the row ONLY; i
 owner's order — BREACH · HIGH RISE GETS A DAILY TWIST (its three names from `highrise/logic.js#twistName`; it says ONE twist, never a fresh one each
 daily: `dayTwist` avoids only the previous CALENDAR day and HIGH RISE's dailies fall every other day — Dec 22 + 24 are both GOLD FLOORS) · HOW THE
 DAILIES SCORE (trimmed) · A NEW LOOK (THE PASSWORD only — no other daily's new look is on main) · COMING SOON; the id `breach-live-1` kept (pushed
-before Monday 4 am); no scroll at 390 × 844 or 390 × 650 (`Downloads\NEON\city-fix-1\notice\`).
+before Monday 4 am); no scroll at 390 × 844 or 390 × 650 (`Downloads\NEON\city-fix-1\notice\`). **CITY PASS 2 (ONE RULE FOR EVERY PAIR, Dec 20 5:36 pm):** the BREACH
+line adds that every paired daily takes turns, every other day, from today (true: every pair's switch = BREACH's — `alt-pairs.js#PAIRS_SWITCH`,
+checked by `tests/notice.test.mjs`); the id kept; no scroll at 390 × 844.

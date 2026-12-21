@@ -3454,27 +3454,15 @@ test('PASSKEYS: add → sign in on a new device → the same card; the bad cases
 });
 
 // CITY FIXES + HOLD'EM — THE BILLBOARD's switch (/admin): admins only, audited, reaching every phone through the public live feed (radio.base)
-test('THE HOLD\'EM BILLBOARD switch: the default until set; OFF / NOW OPEN reach the public feed; a non-admin refused', async () => {
+test('CITY PASS 2 — THE ROOF BOARD REDONE: the billboard switches are RETIRED — /admin answers none of them, the public feed carries no `base` / `drop`', async () => {
   const { cityLiveNow } = await import('../../api/admin.js');
-  await ref('city2/billboard').remove();
-  const owner = await ensure('u-hold-own', 'HoldOwner'), other = await ensure('u-hold-x', 'Stranger');
-  void other;
+  const owner = await ensure('u-bb-own', 'BoardOwner');
   process.env.ADMIN_PIDS = `${owner.pid}`;
   try {
-    let st = (await adminAction('u-hold-own', { action: 'billboardState' })).billboard;
-    assert.deepEqual([st.on, st.bar, st.set], [true, 'open', false], 'never set: the timetable default (ON · NOW OPEN — HOLD\'EM IN THE CITY)');
-    assert.equal((await cityLiveNow()).radio.base, null, 'the feed carries no switch → every phone uses the default');
-    st = (await adminAction('u-hold-own', { action: 'billboardSet', on: false })).billboard;
-    assert.equal(st.on, false);
-    assert.deepEqual((await cityLiveNow()).radio.base, { holdem: { on: false, bar: 'open', since: st.since } });
-    st = (await adminAction('u-hold-own', { action: 'billboardSet', on: true, bar: 'open' })).billboard;
-    assert.deepEqual([st.on, st.bar], [true, 'open']);
-    assert.match(st.since, /^\d{4}-\d{2}-\d{2}$/, 'switched on: from today (Eastern)');
-    assert.equal((await cityLiveNow()).radio.base.holdem.bar, 'open');
-    const au = Object.values((await val('audit')) || {}).filter(a => a.act === 'billboardSet');
-    assert.ok(au.length >= 2, 'every switch audited');
-    await assert.rejects(adminAction('u-hold-x', { action: 'billboardSet', on: false }), 'a non-admin is refused');
-  } finally { process.env.ADMIN_PIDS = ''; await ref('city2/billboard').remove(); }
+    for (const action of ['billboardState', 'billboardSet', 'billboardJaywalk', 'billboardDrop']) await assert.rejects(adminAction('u-bb-own', { action, on: false, mode: 'off' }), `${action}: no such action any more`);
+    const radio = (await cityLiveNow()).radio;
+    assert.ok(!('base' in radio) && !('drop' in radio), 'the feed: no switch (an older page reads that as no switch)');
+  } finally { process.env.ADMIN_PIDS = ''; }
 });
 
 // JAYWALK H6A — THE FOUR CARDS + YOUR BEST ANYWHERE, through /api/report: a MATCH whose owner is still in at THE MOTHERSHIP's tick (a real
@@ -3647,77 +3635,6 @@ test('JAYWALK v3 (ENDLESS) — a MATCH through the report on both sides of THE v
   assert.ok(J3.game.results[U3[0]].f && /mothership/.test(J3.game.results[U3[0]].f) && !/mothership/.test(J3.game.results[U3[1]].f || ''), 'v3: the server\'s feats — the one still in at her tick');
   assert.equal((await report(U3[0], M3)).status, 'done', 'once');
   t.diagnostic(`v2: the planner taken at tick ${M2.A.end} (${M2.A.best} lanes) · v3: still in at ${SHIP}, out at tick ${M3.A.end} (${M3.A.cause}, ${M3.A.best} lanes); the walker out at ${M3.B.end}`);
-});
-
-// THE TRI-VISION — JAYWALK's switch (/admin → THE BILLBOARD): the default until set; ON / OFF · NOW OPEN · an OPEN DAY reach the public feed beside
-// HOLD'EM's (one never wipes the other); audited; a non-admin refused
-test('THE TRI-VISION: JAYWALK\'s switch — the default, an open day, OFF; HOLD\'EM\'s switch beside it kept; a non-admin refused', async () => {
-  const { cityLiveNow } = await import('../../api/admin.js');
-  await ref('city2/billboard').remove();
-  const owner = await ensure('u-jw-own', 'JwOwner'); await ensure('u-jw-x', 'Stranger2');
-  process.env.ADMIN_PIDS = `${owner.pid}`;
-  try {
-    const r0 = await adminAction('u-jw-own', { action: 'billboardState' });
-    assert.deepEqual([r0.jaywalk.on, r0.jaywalk.bar, r0.jaywalk.open, r0.jaywalk.set], [true, 'soon', null, false], 'never set: the timetable default (ON · COMING SOON, no open day)');
-    let st = (await adminAction('u-jw-own', { action: 'billboardJaywalk', on: true, bar: 'soon', open: '2026-12-01' })).jaywalk;
-    assert.deepEqual([st.on, st.bar, st.open], [true, 'soon', '2026-12-01']);
-    assert.deepEqual((await cityLiveNow()).radio.base.jaywalk, { on: true, bar: 'soon', open: '2026-12-01', since: st.since }, 'the feed carries it');
-    await adminAction('u-jw-own', { action: 'billboardSet', on: false });
-    const base = (await cityLiveNow()).radio.base;
-    assert.equal(base.holdem.on, false); assert.equal(base.jaywalk.open, '2026-12-01', 'HOLD\'EM\'s switch never wipes JAYWALK\'s');
-    st = (await adminAction('u-jw-own', { action: 'billboardJaywalk', on: false, open: '' })).jaywalk;
-    assert.deepEqual([st.on, st.open], [false, null], 'OFF + the open day cleared');
-    assert.equal((await cityLiveNow()).radio.base.holdem.on, false, 'and JAYWALK\'s never wipes HOLD\'EM\'s');
-    st = (await adminAction('u-jw-own', { action: 'billboardJaywalk', on: true, bar: 'open', open: 'not-a-day' })).jaywalk;
-    // (CITY H2 — the 4:03 pm entry: NOW OPEN switched with no (good) day typed STAMPS today — the roof board opens on the game switched on most recently)
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-    assert.deepEqual([st.on, st.bar, st.open], [true, 'open', today], 'NOW OPEN; a bad day ignored — today stamped');
-    st = (await adminAction('u-jw-own', { action: 'billboardJaywalk', bar: 'open', open: '' })).jaywalk;
-    assert.equal(st.open, null, 'a day cleared on purpose (an empty open) stays cleared');
-    assert.ok(Object.values((await val('audit')) || {}).filter(a => a.act === 'billboardJaywalk').length >= 3, 'every switch audited');
-    await assert.rejects(adminAction('u-jw-x', { action: 'billboardJaywalk', on: false }), 'a non-admin is refused');
-  } finally { process.env.ADMIN_PIDS = ''; await ref('city2/billboard').remove(); }
-});
-
-// CITY B — THE DROP's face: its go-live day rides the cached feed (radioPublic.drop — the dailies' switch + THE SCHEDULED GO-LIVE), the owner's
-// ON · OFF · KEEP ON beside HOLD'EM's + JAYWALK's (one never wipes another); audited; a non-admin refused
-test('CITY B: THE DROP on the billboard — the go-live day in the feed only while the dailies are on, ON / OFF / KEEP ON, the others kept', async () => {
-  const { cityLiveNow } = await import('../../api/admin.js');
-  await ref('city2/billboard').remove();
-  const owner = await ensure('u-dr-own', 'DrOwner'); await ensure('u-dr-x', 'Stranger3');
-  process.env.ADMIN_PIDS = `${owner.pid}`;
-  const sw0 = await val('progress/dailies'), sc0 = await val('progress/dlive/drop');
-  try {
-    const { clearSwitchCache } = await import('../../api/_lib/dailies.js');   // (CITY C 0a: the feed reads the switch through dailies.js#goLive's 30 s cache)
-    await ref('progress/dlive/drop').set({ from: 'd20261201', at: 1, by: owner.pid });
-    await ref('progress/dailies').set({ on: false }); clearSwitchCache();
-    assert.deepEqual((await cityLiveNow()).radio.drop, { live: null, mode: 'on' }, 'the dailies off: THE DROP is not live');
-    await ref('progress/dailies').set({ on: true }); clearSwitchCache();
-    assert.deepEqual((await cityLiveNow()).radio.drop, { live: '2026-12-01', mode: 'on' }, 'its go-live day');
-    await adminAction('u-dr-own', { action: 'billboardJaywalk', on: true, bar: 'open', open: '' });
-    let st = (await adminAction('u-dr-own', { action: 'billboardDrop', mode: 'keep' })).drop;
-    assert.equal(st.mode, 'keep');
-    const F = await cityLiveNow();
-    assert.equal(F.radio.drop.mode, 'keep'); assert.equal(F.radio.base.jaywalk.bar, 'open', 'THE DROP switch never wipes JAYWALK');
-    st = (await adminAction('u-dr-own', { action: 'billboardDrop', mode: 'nonsense' })).drop;
-    assert.equal(st.mode, 'on', 'a bad mode = ON');
-    await adminAction('u-dr-own', { action: 'billboardDrop', mode: 'off' });
-    const S = await adminAction('u-dr-own', { action: 'billboardState' });
-    assert.deepEqual([S.drop.mode, S.drop.live, S.drop.days, S.jaywalk.bar], ['off', '2026-12-01', 14, 'open']);
-    assert.ok(Object.values((await val('audit')) || {}).filter(a => a.act === 'billboardDrop').length >= 3, 'every switch audited');
-    // CITY C 0a — THE SWITCH ON + NO SCHEDULE: a row in the set by its own on-switch shows from the day the switch flipped on
-    await ref('progress/dlive/drop').remove();
-    await ref('progress/dailies').set({ on: true, at: Date.UTC(2026, 10, 14, 18), onAt: Date.UTC(2026, 10, 14, 18) }); clearSwitchCache();
-    assert.equal((await cityLiveNow()).radio.drop.live, null, 'THE DROP OFF in the list + no schedule: no face');
-    const dropRow = (await import('../../js/config.js')).DAILIES.find(r => r.id === 'drop'), was = dropRow.on;
-    try { dropRow.on = true; clearSwitchCache(); assert.equal((await cityLiveNow()).radio.drop.live, '2026-11-14', 'switched on + no schedule → the face from its flip day'); }
-    finally { dropRow.on = was; clearSwitchCache(); }
-    await assert.rejects(adminAction('u-dr-x', { action: 'billboardDrop', mode: 'off' }), 'a non-admin is refused');
-  } finally {
-    process.env.ADMIN_PIDS = ''; await ref('city2/billboard').remove();
-    await ref('progress/dailies').set(sw0 || null); await ref('progress/dlive/drop').set(sc0 || null);
-    (await import('../../api/_lib/dailies.js')).clearSwitchCache();
-  }
 });
 
 test('CITY FIXES — THE TAP WATCH on the server: LOST TAP is its own kind with its own buckets; the log keeps the newest per kind', async () => {

@@ -127,10 +127,9 @@ const SCENE = {
   // (7a §0: the title's ☰ menu open — the split corners: it drops from the top-left)
   'menu-open': ['2026-10-22T22:00', { act: 'menu' }],
   // PLAY NOW (Nov 13): the dock's PLAY → THE GAMES SHELF; each game's CARD; a solo run's podium foot (PLAY AGAIN + BACK TO THE CITY)
-  // (CITY G — THE ROOF BOARD turns all three faces: HOLD'EM · JAYWALK · THE DROP on the forced 8 s clock — --crop bill --every 8000 --count 4
-  //  --until "__district.tri().faces && __district.tri().faces.length === 3"; -open = JAYWALK's OPEN DAY forced: the OPEN NOW poster)
-  'tri-night': ['2026-11-18T21:30', { qs: 'wx=clear&force=trivision,billboard-jaywalk,billboard-drop,no-hints' }], 'tri-day': ['2026-11-18T13:30', { qs: 'wx=clear&force=trivision,billboard-jaywalk,billboard-drop,no-hints' }],
-  'tri-open-night': ['2026-11-18T21:30', { qs: 'wx=clear&force=trivision,billboard-jaywalk,billboard-drop,no-hints&jaywalk=open' }], 'tri-open-day': ['2026-11-18T13:30', { qs: 'wx=clear&force=trivision,billboard-jaywalk,billboard-drop,no-hints&jaywalk=open' }],
+  // (CITY PASS 2 — THE ROOF BOARD turns the newest 5 games (+ the champion): --crop bill --every 8000 --count 6; the board-<face>-<look> scenes below
+  //  hold it on ONE face for the look review — e.g. --scenes board-sideways-night,board-champ-3-day --crop bill)
+  'tri-night': ['2026-12-20T21:30', { qs: 'wx=clear&force=trivision,board-champ,no-hints' }], 'tri-day': ['2026-12-20T13:30', { qs: 'wx=clear&force=trivision,board-champ,no-hints' }],
   // (THE CITY POLISH PASS: THE BOARD's sideways tab row — opened on XP (the left end) + on HIGH RISE (the right end: scrolled into view))
   'bd-tabs-xp': ['2026-11-10T20:30', { act: 'board', game: 'xp' }], 'bd-tabs-hr': ['2026-11-10T20:30', { act: 'board', game: 'highrise' }], 'bd-tabs-jw': ['2026-11-10T20:30', { act: 'board', game: 'jaywalk' }],
   'pn-shelf': ['2026-11-10T20:30', { act: 'shelf' }], 'pn-prism': ['2026-11-10T20:30', { act: 'card', game: 'prism' }],
@@ -213,6 +212,11 @@ const SCENE = {
   'board-sky': ['2026-06-09T23:20', { qs: 'wx=clear&wind=1&force=no-people,no-legend', act: 'bare' }],
   drones: ['2026-10-21T22:00', { qs: 'force=drones&text=HELLO&show=heart', wait: 26000 }], 'drones-launch': ['2026-10-21T22:00', { qs: 'force=drones&text=HELLO&show=heart', wait: 9000 }], 'drones-text': ['2026-10-21T22:00', { qs: 'force=drones&text=HELLO&show=heart', wait: 40000 }],
 };
+// CITY PASS 2 — THE ROOF BOARD's LOOK REVIEW: every face held still (&force=board-face&face=…) by night, by day and in falling snow; the champion's five
+// styles with a 12-letter name (&force=board-champ&champ=…; --qs "champ=SHORT" for another) — e.g. --scenes board-holdem-snow --crop bill
+for (const f of ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem', 'champ-0', 'champ-1', 'champ-2', 'champ-3', 'champ-4'])
+  for (const [look, when, wx] of [['night', '2026-12-20T21:30', 'clear'], ['day', '2026-12-20T13:30', 'clear'], ['snow', '2026-12-18T21:00', 'snow']])
+    SCENE[`board-${f}-${look}`] = [when, { qs: `wx=${wx}&force=board-face,board-champ,no-hints&face=${f}&champ=CHAMPIONNAME` }];
 const scenes = String(opt('scenes', 'night,day')).split(',').filter(Boolean).map(s => {
   const [name, when] = s.split('=');
   if (when) return [name, when, {}];

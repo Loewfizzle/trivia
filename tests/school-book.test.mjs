@@ -30,8 +30,8 @@ test('ONE THING AT A TIME: the Christmas modules, the holiday props, every sign 
   const hol = src('js/screens/harbor/scene-holiday.js'), sc = src('js/screens/harbor/scene.js'), sky = src('js/screens/harbor/skyfx.js'), dock = src('js/screens/title-dock.js');
   for (const n of ['xmas-wire', 'xmas-sign', 'xmas-prom', 'xmas-build', 'holidayprops']) assert.ok(hol.includes(`'${n}'`), `${n} in its own turn`);
   assert.doesNotMatch(hol, /Promise\.all\(\[lazyImport\(import\('\.\/xmas-wire\.js'\)/, 'the three Christmas modules no longer together');
-  for (const id of ['highrise', 'freefall']) assert.ok(sc.includes(`${id}: () => artTurn('${id}'`), `${id}'s sign art`);
-  for (const id of ['jaywalk', 'jaywalk-open', 'drop']) assert.ok(sc.includes(`artTurn('${id}', () => lazyImport(`), `${id}'s sign art`);
+  // (CITY PASS 2 — THE ROOF BOARD REDONE: ONE faces module for every face — in its own turn)
+  assert.ok(sc.includes("artTurn('faces', () => lazyImport(import('./board-faces.js')"), 'the board\'s faces in their own turn');
   assert.match(sc, /const artTurn = \(id, f\) => turn\(`\$\{id\}-art`, f, \{ first: shownAt < 0 && tri\.pick === id \}\)/, 'the board\'s picked face (it holds the reveal) first in line');
   assert.match(sky, /turn\('meteors', \(\) => lazyImport\(import\('\.\/meteors\.js'\)/);
   assert.match(dock, /\(globalThis\.__nsTurn \|\| \(\(n, f\) => f\(\)\)\)\('settings-panel', /, 'the boot\'s title dock reaches the line through its hub (no new import in the boot)');

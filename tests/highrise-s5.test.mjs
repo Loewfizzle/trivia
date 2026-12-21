@@ -104,13 +104,9 @@ test('THE B1 BILLBOARD — Bowlby One as GENERATED path data (no font load) · H
   assert.ok(L.high.w <= 848 * 0.9 + 0.5 && L.rise.w <= 848 * 0.9 + 0.5 && L.open.w <= 848 * 0.86 + 0.5, 'never wider than the board');
   assert.ok(L.high.cap / 448 >= 0.17 && L.open.cap / 448 >= 0.094, 'at least JAYWALK\'s live poster\'s shares (word 0.17 · NOW OPEN 0.094 of the board) — the in-city proof: highrise-billboard.mjs');
   assert.match(read(`${HI}billboard.js`), /BAND = '#0d0614'/); assert.match(read(`${HI}billboard.js`), /c\.fillStyle = '#ffffff'; c\.fill\(p\);/, 'OPEN NOW white on the DARK band');
-  const webp = readFileSync(new URL('../assets/city/highrise/billboard.webp', import.meta.url));
-  assert.equal(webp.toString('ascii', 0, 4), 'RIFF'); assert.equal(webp.toString('ascii', 8, 12), 'WEBP'); assert.ok(webp.length < 200 * 1024, 'a sign a phone can load');
-  const vp8 = webp.indexOf('VP8'), kind = webp.toString('ascii', vp8, vp8 + 4);
-  if (kind === 'VP8 ') assert.deepEqual([webp.readUInt16LE(vp8 + 14) & 0x3fff, webp.readUInt16LE(vp8 + 16) & 0x3fff], [848, 448], 'the board\'s 848 × 448');
-  // (CITY PART 1 — WIRED into the city at last: the tri-vision's OPEN NOW face, drawn WHOLE by highrise-art.js — tests/city-part1-signs.test.mjs)
-  assert.match(read('js/screens/harbor/highrise-art.js'), /assets\/city\/highrise\/billboard\.webp/, 'the city draws this very picture');
-  assert.match(read('js/core/harbor-trivision.js'), /export const ROW_FACES = Object\.freeze\(\[[^\]]*'highrise'/, 'its face on the board (THE FREEFALL CITY PASS: a ROW FACE — lit by its GAMES row)');
+  // (CITY PASS 2 — THE ROOF BOARD REDONE: the city's board draws each game's NAME in code — this poster's picture left the repo; the builder writes it
+  //  to its own folder now, and the lab's poster page keeps the painter)
+  assert.match(read('js/screens/harbor/board-faces.js'), /\n  highrise\(x, w, h\) \{/, 'HIGH RISE on the city\'s roof board: its NAME, drawn in code (CITY PASS 2)');
 });
 
 test('THE CLOSE\'s REVIEW — the baked HUD is WARMED behind the welcome (no bake in a NEW BEST / first-call frame), at most SETS_KEPT digit sets kept (evicted ones zeroed), a new dpr resizes the backing, the share card\'s numbers are THE JUDGE\'s', async () => {

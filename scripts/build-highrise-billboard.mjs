@@ -4,7 +4,7 @@
 //      SIL Open Font License 1.1; fetched from GitHub at BUILD time only) → js/games/highrise/billboard-glyphs.js (GENERATED).
 //   2. THE POSTER: /highrise-play?poster=1 (poster.js — the real night scene staged the same every time) in a tall viewport (the canvas
 //      ≥ 1696 px wide: the 2× crop is never upscaled) → the board at 2× (1696 × 896) + 1× (848 × 448).
-//   3. → assets/city/highrise/billboard.webp (the 1× board, its words baked in — JAYWALK's OPEN NOW face is drawn whole the same way) +
+//   3. → OUT/highrise-billboard.webp (the 1× board — the city's roof board drew it until CITY PASS 2) +
 //      the PNGs into Downloads\NEON\highrise-s5\billboard\ (or argv[3]). NOT wired into the city: the CITY chat installs it at go-live.
 //   node scripts/build-highrise-billboard.mjs "<chromium>" [outDir] [--art-only]     (needs scripts/serve.mjs on :5173)
 import fs from 'node:fs';
@@ -74,6 +74,6 @@ fs.writeFileSync(join(OUT, 'highrise-billboard-art-2x.png'), png(res.art2x));
 const webp = await p.evaluate(async u => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', 0.86); }, res.board1x);
 fs.mkdirSync(new URL('../assets/city/highrise/', import.meta.url), { recursive: true });
 const wb = png(webp);
-fs.writeFileSync(new URL('../assets/city/highrise/billboard.webp', import.meta.url), wb);
+fs.writeFileSync(join(OUT, 'highrise-billboard.webp'), wb);   // (CITY PASS 2: the city's roof board no longer shows a poster — the webp stays OUT of the repo)
 await browser.close();
 console.log(`the frame ${res.frame.w} × ${res.frame.h} (the top at ${res.frame.topY.toFixed(2)}) → ${OUT}: highrise-billboard-2x.png · -1x.png · -art-2x.png · assets/city/highrise/billboard.webp ${(wb.length / 1024).toFixed(1)} KB${errs.length ? ` — page errors: ${errs.join(' | ')}` : ''}`);

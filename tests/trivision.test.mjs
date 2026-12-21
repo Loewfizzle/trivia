@@ -1,238 +1,172 @@
-// THE TRI-VISION (Nov 12 night — core/harbor-trivision.js): the roof board turns HOLD'EM ↔ JAYWALK. The clock (every gap 45–60 s, the same on every
-// phone, alternating faces, &force=trivision's 8 s), JAYWALK's switch (the default ON · COMING SOON, the owner's OPEN DAY — the past stays true, OFF
-// = HOLD'EM alone), the billposter stays home while it turns, the slats' ripple + prism look, the timetable rows, the poster's words (COMING SOON
-// ~60 % of JAYWALK, on the art's black left), the remote panel rows.
+// THE TRI-VISION (Nov 12 night — core/harbor-trivision.js; CITY PASS 2 — THE ROOF BOARD REDONE, the owner Dec 19 9:30 am + Dec 20 11:47 am): the
+// roof board turns between THE NEWEST 5 LIVE GAMES (+ THE WEEKLY CHAMPION in his week), each face the game's NAME drawn in code
+// (screens/harbor/board-faces.js). The clock (every gap 45–60 s, the same on every phone, &force=trivision's 8 s), the newest 5 + the 6th off, no
+// COMING SOON / OPEN NOW anywhere, the champion's week + five styles, the billposter home while it turns, the slats' ripple, the scene's pieces.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
-import { setHoldem, setHoldemForce } from '../js/core/harbor-holdem.js';
-import { setJaywalk, setJaywalkForce, jaywalkShow, jaywalkState, triFaces, triKeeps, triClock, turnsBetween, chapterTurns, chapterHash, triKnobs, slatU, slatLook, cleanJaywalk, jaywalkRev } from '../js/core/harbor-trivision.js';
-import { workDay } from '../js/core/harbor-workers.js';
-import { knob } from '../js/core/harbor-schedule.js';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { triFaces, triKeeps, triClock, turnsBetween, chapterTurns, chapterHash, triKnobs, triProgress, slatU, slatLook, boardGames, BOARD_N, faceKey, newestFace,
+  faceDates, setBoardChamp, champOn, champStyle, lastWeekKey, isChampId, sameFace, CHAMP_STYLES, rowLive } from '../js/core/harbor-trivision.js';
+import { GAMES } from '../js/config.js';
+import { SCHEDULE, knob } from '../js/core/harbor-schedule.js';
+import { weekKey } from '../js/core/week.js';
 
-const reset = () => { setHoldem(null); setHoldemForce(null); setJaywalk(null); setJaywalkForce(null); };
-const day0Of = key => { const [y, m, d] = key.split('-').map(Number); return Date.UTC(y, m - 1, d) / 1000 + 300 * 60; };
+const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+const TODAY = '2026-12-20';
+/** a fixed server moment inside a week (Wed Dec 23 2026, noon ET) — TESTS ARE NEVER DATE-BOUND */
+const WED = Date.UTC(2026, 11, 23, 17, 0, 0);
 
-test('the timetable rows: billboard.jaywalk (ON from this deploy\'s day, COMING SOON, no open day) + billboard.trivision (every 45–60 s, a 1.2 s turn, readable slats)', () => {
-  const J = knob('billboard.jaywalk'), T = knob('billboard.trivision');
-  assert.deepEqual([J.on, J.open, J.poster], [true, null, 'jaywalk']); assert.match(J.since, /^2026-11-1[23]$/);
+test('the timetable: billboard.trivision (every 45–60 s, a 1.2 s turn, readable slats); the HOLD\'EM / JAYWALK / THE DROP switch rows are gone', () => {
+  const T = knob('billboard.trivision');
   assert.deepEqual(T.every, [45, 60]); assert.equal(T.turn, 1.2); assert.ok(T.slats >= 10 && T.slats <= 14, `${T.slats} slats`); assert.equal(T.force, 8);
+  for (const id of ['billboard.holdem', 'billboard.jaywalk', 'billboard.drop']) assert.ok(!SCHEDULE.some(r => r.id === id), `${id}: retired with its poster`);
 });
 
-test('THE CLOCK: every gap between turns 45–60 s, two a chapter, the faces alternating — the same answer for the same moment (every phone)', () => {
+test('THE NEWEST 5 (the owner, Dec 20): today SIDEWAYS · FREEFALL · HIGH RISE · JAYWALK · HOLD\'EM, newest first; OVERCLOCK + PRISM DROP never; the 6th-newest off', () => {
+  assert.equal(BOARD_N, 5);
+  assert.deepEqual(boardGames(TODAY), ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem']);
+  for (const id of ['overclock', 'prism']) assert.ok(!boardGames(TODAY).includes(id), `${id}: no live day — never on the board`);
+  // every live row today is on it (there are five) — and EVERY one of them has a face of its own in the painter
+  const live = GAMES.filter(g => rowLive(g)).map(g => g.id);
+  assert.deepEqual([...boardGames(TODAY)].sort(), [...live].sort().slice(0, 5));
+  const faces = read('js/screens/harbor/board-faces.js');
+  for (const id of boardGames(TODAY)) assert.match(faces, new RegExp(`\\n  ${id}\\(x, w, h\\) \\{`), `${id}: its own face (board-faces.js GAMES)`);
+  // A NEW GAME PUSHES THE OLDEST OFF: a 6th dated row → the newest 5 of six; the oldest (HOLD'EM) off the board
+  const rows = [...GAMES, { id: 'newgame', name: 'NEW GAME', playable: true, live: '2026-12-28' }];
+  assert.deepEqual(boardGames('2026-12-27', rows), ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem'], 'the day before its go-live: as today');
+  assert.deepEqual(boardGames('2026-12-28', rows), ['newgame', 'sideways', 'freefall', 'highrise', 'jaywalk'], 'from it: the 6th-newest (HOLD\'EM) is not on the board');
+  assert.ok(!boardGames('2026-12-28', rows).includes('holdem'));
+  // the past stays true: a day before a game's go-live never shows it
+  assert.deepEqual(boardGames('2026-11-19'), ['jaywalk', 'holdem']);
+  assert.deepEqual(boardGames('2026-11-07'), []);
+  assert.equal(triFaces('2026-11-07'), null, 'fewer than two: no turning');
+  // THE ONE DAY LINE: a go-live at 4 am ET counts from then, though the board's work day is still yesterday until the evening
+  assert.equal(faceKey('2026-12-05', Date.UTC(2026, 11, 6, 10, 0)), '2026-12-06', '5 am ET Dec 6: SIDEWAYS\' day');
+  assert.equal(faceKey('2026-12-05', null), '2026-12-05');
+  assert.equal(triFaces('2026-12-05', Date.UTC(2026, 11, 6, 10, 0))[0], 'sideways');
+});
+
+test('NO COMING SOON / OPEN NOW / NOW OPEN: not on a face, not in the board\'s content, not in /admin or the radio feed — the switches are gone', () => {
+  const faces = read('js/screens/harbor/board-faces.js').replace(/\/\/.*$/gm, '').replace(/\/\*\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(faces, /COMING SOON|OPEN NOW|NOW OPEN/i);
+  const signs = read('js/screens/harbor/signs.js'), bc = signs.slice(signs.indexOf('export function billboardContent'), signs.indexOf('/** THE GOOSENECK LAMPS'));
+  assert.doesNotMatch(bc, /COMING SOON|OPEN NOW|NOW OPEN/, 'billboardContent: no bar on any face');
+  for (const f of ['js/screens/harbor/holdem-art.js', 'js/screens/harbor/jaywalk-art.js', 'js/screens/harbor/highrise-art.js', 'js/screens/harbor/freefall-art.js', 'js/screens/harbor/drop-art.js', 'js/core/harbor-holdem.js',
+    'assets/city/jaywalk/billboard.webp', 'assets/city/jaywalk/open-now.webp', 'assets/city/highrise/billboard.webp', 'assets/city/freefall/billboard.webp']) assert.ok(!existsSync(new URL(`../${f}`, import.meta.url)), `${f}: retired`);
+  assert.doesNotMatch(read('api/admin.js'), /billboardSet|billboardJaywalk|billboardDrop|billboardState/, '/admin: no billboard switch');
+  assert.doesNotMatch(read('js/admin/admin.js'), /ad-billboard|billboardState/);
+  assert.doesNotMatch(read('api/_lib/radio.js'), /cleanHoldem|cleanJaywalk|cleanDropMode/, 'the feed: no switch');
+  assert.doesNotMatch(read('js/screens/harbor/remote.js'), /setHoldem|setJaywalk|setDrop/);
+  // the faces' content: self-lit + LED (no sun wash, no lamp pools, the same by day + night)
+  assert.match(signs, /if \(show && show\.game && isBoardFace\(show\.game\)\) return \{ title: show\.game, sub: FACE_PAINT \? '' : 'WAIT', poster: show\.game, selfLit: true, led: true,/);
+  assert.match(signs, /if \(!content\.led\) \{   \/\/ \(CITY PASS 2 — THE LED BILLBOARD EXCEPTION/);
+});
+
+test('THE WEEKLY CHAMPION\'s face: only in the champion\'s week (the week after the one won); no champion = no face; the lowest place in the rotation; never the opening face', () => {
+  const thisWk = weekKey(WED), won = lastWeekKey(WED);
+  assert.equal(won, 'w20261214'); assert.equal(thisWk, 'w20261221');
+  const rec = { n: 'BLACKBIRDKID', week: won };
+  assert.equal(champOn(rec, WED), 'BLACKBIRDKID', 'the champion\'s week');
+  assert.equal(champOn(rec, WED + 7 * 864e5), null, 'the week after: gone');
+  assert.equal(champOn({ n: 'X', week: thisWk }, WED), null, 'this week\'s race is not over: no champion yet');
+  assert.equal(champOn(null, WED), null, 'nobody qualified: nothing');
+  const F = triFaces(TODAY, WED, 0, rec);
+  assert.equal(F.length, 6); assert.deepEqual(F.slice(0, 5), ['sideways', 'freefall', 'highrise', 'jaywalk', 'holdem']); assert.ok(isChampId(F[5]), F[5]);
+  assert.equal(triFaces(TODAY, WED, 0, null).length, 5, 'no champion = not shown');
+  assert.equal(triFaces(TODAY, WED + 7 * 864e5, 0, rec).length, 5, 'the week after = not shown');
+  assert.equal(newestFace(F, faceDates()), 0, 'the board still opens on the newest game');
+  // the module state: setBoardChamp(rec) → triFaces' default
+  setBoardChamp(rec); assert.equal(triFaces(TODAY, WED).length, 6); setBoardChamp(null); assert.equal(triFaces(TODAY, WED).length, 5);
+  setBoardChamp({ n: '', week: won }); assert.equal(triFaces(TODAY, WED).length, 5, 'an empty name: no face'); setBoardChamp(null);
+  assert.ok(sameFace('champ-1', 'champ-3') && !sameFace('champ-1', 'holdem') && sameFace('holdem', 'holdem'));
+});
+
+test('THE CHAMPION\'s FIVE STYLES: one per appearance, in turn (1 → 5, round again), from the city clock — every phone the same style at the same moment', () => {
+  const N = 6, c = 5;
+  // the style of appearance a = a % 5, held from the turn TO it until the next one
+  for (let n = 0; n < 200; n++) { const s = champStyle(n, c, N), last = n - (((n - c) % N + N) % N); assert.equal(s, ((Math.floor(last / N) % 5) + 5) % 5, `n ${n}`); }
+  const seq = []; for (let n = c; n < c + N * 10; n += N) seq.push(champStyle(n, c, N));
+  assert.deepEqual(seq, [0, 1, 2, 3, 4, 0, 1, 2, 3, 4], 'each appearance the next style');
+  for (let n = c; n < c + N; n++) assert.equal(champStyle(n, c, N), champStyle(c, c, N), 'the style holds between appearances');
+  assert.equal(CHAMP_STYLES, 5);
+  // the face id on the real clock: the same moment = the same id; a turn TO the champion = its style
+  const rec = { n: 'NEON', week: lastWeekKey(WED) }, K = triKnobs();
+  const T = turnsBetween(WED / 1000, WED / 1000 + 3600, K), ids = new Set();
+  for (const t of T) { const C = triClock(t + 0.1, K, 0, 6); if (C.face === 5) { const F = triFaces(TODAY, (t + 0.1) * 1000, 0, rec); ids.add(F[5]); assert.equal(F[5], `champ-${champStyle(C.n, 5, 6)}`); } }
+  assert.ok(ids.size >= 3, `an hour shows several styles in turn (${[...ids]})`);
+  assert.deepEqual(triFaces(TODAY, WED, 0, rec), triFaces(TODAY, WED, 0, rec));
+});
+
+test('THE CHAMPION\'s NAME on the board: folded to the fonts\' letters (accents dropped, upper case); 12 letters fit; nothing left = CHAMPION', async () => {
+  const src = read('js/screens/harbor/board-faces.js'), m = /export function champName\(n\) \{\n([\s\S]*?)\n\}/.exec(src);
+  const champName = new Function('n', m[1]);
+  assert.equal(champName('Zoë'), 'ZOE'); assert.equal(champName('neon_kid99'), 'NEON_KID99'); assert.equal(champName('🔥'), 'CHAMPION'); assert.equal(champName('a  b'), 'A B');
+  assert.equal(champName('ABCDEFGHIJKL'), 'ABCDEFGHIJKL');
+  // every character it keeps is one the champion's subset fonts carry (scripts/build-board-fonts.py FULL)
+  const py = read('scripts/build-board-fonts.py'), full = /FULL = '(.*)'\n/.exec(py)[1].replace(/\\'/g, '\'');
+  for (const ch of champName('A1 !"#$%&\'()*+,-./:;=?@[]^_{|}~Z')) assert.ok(full.includes(ch), `${ch} in the fonts`);
+});
+
+test('THE FONTS: self-hosted, subset, small; every face draws only with them (never a fallback); preloaded before a face shows (a face waits — no canvas until they are in)', () => {
+  const src = read('js/screens/harbor/board-faces.js');
+  const fams = [...src.matchAll(/'(NSB [A-Za-z]+)': '([a-z]+)'/g)].map(m => [m[1], m[2]]);
+  assert.equal(fams.length, 10);
+  let total = 0;
+  for (const [, f] of fams) { const u = new URL(`../assets/fonts/board/${f}.woff2`, import.meta.url); assert.ok(existsSync(u), `${f}.woff2`); total += statSync(u).size; assert.ok(existsSync(new URL(`../assets/fonts/board/LICENSE-${f}.txt`, import.meta.url)), `${f}: its licence beside it`); }
+  assert.ok(total < 80_000, `the board's fonts ${total} B — small`);
+  const used = new Set([...src.matchAll(/'(NSB [A-Za-z]+)'/g)].map(m => m[1]));
+  for (const f of used) assert.ok(fams.some(([n]) => n === f), `${f}: a self-hosted family`);
+  assert.doesNotMatch(src.replace(/\/\/.*$/gm, ''), /sans-serif|serif"|Orbitron|Chakra|fonts\.googleapis/, 'no fallback family in a face\'s font string');
+  assert.match(src, /if \(champId \? !CHAMP_FAM\.every\(f => loaded\.has\(f\)\) : !facesReady\(\)\) return null;/, 'no canvas before the fonts');
+  assert.match(src, /x\.save\(\); x\.beginPath\(\); x\.rect\(0, 0, W, H\); x\.clip\(\);   \/\/ \(every glyph \+ its glow INSIDE the face\)/);
+  // baked once per size: the painter copies a cached canvas
+  assert.match(src, /const FACE_CACHE = new Map\(\);/); assert.match(src, /x\.drawImage\(cv, R\.x, R\.y, R\.w, R\.h\);/);
+});
+
+test('THE CLOCK: every gap between turns 45–60 s, two a chapter — the same answer for the same moment (every phone)', () => {
   const K = triKnobs(), T = turnsBetween(1_763_000_000, 1_763_000_000 + 86400 * 2, K);
   assert.ok(T.length > 3000, `${T.length} turns in two days`);
   for (let i = 1; i < T.length; i++) { const g = T[i] - T[i - 1]; assert.ok(g >= 45 - 1e-9 && g <= 60 + 1e-9, `gap ${g}`); }
-  // the clock at a turn: the face flips; between two turns it holds
   for (const t of T.slice(0, 40)) {
-    const before = triClock(t - 0.01, K), at = triClock(t + 0.01, K), later = triClock(t + K.turn + 0.5, K);
-    assert.equal(at.n, before.n + 1, 'one more turn'); assert.notEqual(at.face, before.face, 'the face flips'); assert.ok(at.u > 0 && at.u < 0.05, 'the turn starts');
+    const before = triClock(t - 0.01, K, 0, 5), at = triClock(t + 0.01, K, 0, 5), later = triClock(t + K.turn + 0.5, K, 0, 5);
+    assert.equal(at.n, before.n + 1, 'one more turn'); assert.notEqual(at.face, before.face, 'the face moves on'); assert.ok(at.u > 0 && at.u < 0.05, 'the turn starts');
     assert.equal(later.u, null, 'over after `turn` s'); assert.equal(later.face, at.face);
   }
-  // pure: the same moment = the same answer; the chapter's hash is integer maths (no Math.sin)
   assert.deepEqual(triClock(1_763_123_456.7, K), triClock(1_763_123_456.7, K));
   assert.equal(chapterHash(12345, 1924), chapterHash(12345, 1924)); assert.notEqual(chapterHash(12345, 1924), chapterHash(12346, 1924));
   const [a, b] = chapterTurns(100, K); assert.equal(a, 100 * 105); assert.ok(b - a >= 45 && b - a <= 60);
-  assert.doesNotMatch(readFileSync(new URL('../js/core/harbor-trivision.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''), /Math\.(sin|random)|Date\.now/, 'the clock never reads a clock or Math.sin / Math.random');
+  assert.doesNotMatch(read('js/core/harbor-trivision.js').replace(/\/\/.*$/gm, ''), /Math\.(sin|random)|Date\.now/, 'the clock never reads a clock or Math.sin / Math.random');
+  assert.deepEqual(turnsBetween(80, 120, K, 8), [80, 88, 96, 104, 112], '&force=trivision: a turn every 8 s');
+  for (const t of [1794364216, 1794364224.5, 1800000000]) { const a5 = triClock(t, K, 8, 5), b6 = triClock(t, K, 8, 6); assert.equal(a5.at, b6.at); assert.equal(a5.face, a5.n % 5); assert.equal(b6.face, b6.n % 6); }
 });
 
-test('&force=trivision: a turn every 8 s', () => {
-  const K = triKnobs();
-  assert.deepEqual(turnsBetween(80, 120, K, 8), [80, 88, 96, 104, 112]);
-  assert.notEqual(triClock(83, K, 8).face, triClock(91, K, 8).face);
-  assert.ok(triClock(88.6, K, 8).u > 0.4 && triClock(88.6, K, 8).u < 0.6);
-});
-
-test('JAYWALK\'s switch: the default ON · COMING SOON from its day; the owner\'s OPEN DAY → NOW OPEN from that day (the past stays true); OFF = HOLD\'EM alone, no turning', () => {
-  reset();
-  assert.equal(jaywalkState().src, 'default');
-  assert.equal(jaywalkShow('2026-11-11'), null, 'before its day: none');
-  assert.equal(jaywalkShow('2026-11-14'), 'jaywalk');
-  assert.deepEqual(triFaces('2026-11-14'), ['jaywalk', 'holdem-open'], 'both up → the board turns (CITY PART 1: the newest first — HIGH RISE → JAYWALK → HOLD\'EM; HIGH RISE not live yet on the 14th)');
-  const r0 = jaywalkRev();
-  setJaywalk({ on: true, bar: 'soon', open: '2026-12-01', since: '2026-11-12' });
-  assert.ok(jaywalkRev() > r0, 'a change bumps the revision');
-  assert.equal(jaywalkShow('2026-11-30'), 'jaywalk', 'the day before it opens: COMING SOON');
-  assert.equal(jaywalkShow('2026-12-01'), 'jaywalk-open', 'NOW OPEN from its open day');
-  assert.equal(jaywalkShow('2026-12-1'), 'jaywalk-open', 'the city\'s unpadded day keys too');
-  setJaywalk({ on: true, bar: 'open' }); assert.equal(jaywalkShow('2026-11-14'), 'jaywalk-open', 'NOW OPEN at once');
-  setJaywalk({ on: false }); assert.equal(triFaces('2026-11-14'), null, 'OFF: HOLD\'EM alone'); assert.equal(triKeeps('2026-11-14'), false);
-  setJaywalk(null); setHoldem({ on: false }); assert.equal(triFaces('2026-11-14'), null, 'HOLD\'EM off: no turning either');
-  assert.deepEqual(cleanJaywalk({ on: 'x', bar: 'nope', open: 'tomorrow' }), { on: true, bar: 'soon', open: null, since: null }, 'a bad value is cleaned');
-  assert.equal(cleanJaywalk(null), null);
-  setJaywalkForce({ since: '2026-11-20', bar: 'open' }); assert.equal(jaywalkShow('2026-11-20'), 'jaywalk-open', '&force=billboard-jaywalk&jaywalk=open');
-  reset();
-});
-
-test('THE BILLPOSTER stays home while the board turns (the turning board is the motion); off → the HOLD\'EM rule as before', () => {
-  reset();
-  const kinds = key => workDay(key, { seed: 1924, day0: day0Of(key), off: -300 }).map(w => w.kind);
-  for (const k of ['2026-11-13', '2026-11-20', '2026-12-04']) { assert.equal(triKeeps(k), true); assert.ok(!kinds(k).includes('billposter'), `${k}: no billposter`); }
-  // (the tri-vision's own rule: HOLD'EM switched on from a day — HOLD'EM's rule alone would send him to paste it — the turning board keeps him home)
-  setHoldem({ on: true, bar: 'open', since: '2026-11-18' });
-  assert.equal(triKeeps('2026-11-18'), true); assert.ok(!kinds('2026-11-18').includes('billposter'), 'the first day of the turning board: no paste');
-  setJaywalk({ on: false }); assert.ok(kinds('2026-11-18').includes('billposter'), "JAYWALK off (before HIGH RISE's go-live): HOLD'EM's rule — he pastes it once");
-  // (CITY PART 1: from HIGH RISE's go-live its face turns with HOLD'EM's — JAYWALK off, the board still turns: he stays home)
-  setHoldem({ on: true, bar: 'open', since: '2026-11-25' });
-  assert.equal(triKeeps('2026-11-25'), true); assert.ok(!kinds('2026-11-25').includes('billposter'), 'HIGH RISE + HOLD’EM turn: no paste');
-  reset();
-});
-
-test('THE RIPPLE: the slats turn left → right inside the turn; each a prism going round 120° (the old face to the left, the new from the right)', () => {
+test('THE BILLPOSTER stays home while the board turns; THE RIPPLE; the turn holds the new face until its bake has landed', () => {
+  assert.equal(triKeeps(TODAY), true); assert.equal(triKeeps('2026-11-07'), false);
   const n = 12;
-  assert.equal(slatU(0, n, 0), 0); assert.equal(slatU(n - 1, n, 1), 1);
-  assert.ok(slatU(0, n, 0.3) > slatU(n - 1, n, 0.3), 'the left slats first');
-  for (let i = 0; i < n; i++) assert.equal(slatU(i, n, 1), 1, `slat ${i} done at the end`);
-  const s0 = slatLook(0), s1 = slatLook(1), sm = slatLook(0.5);
-  assert.deepEqual([s0.a, s0.b], [1, 0]); assert.ok(Math.abs(s1.b - 1) < 1e-9 && s1.a < 1e-9);
-  assert.ok(Math.abs(sm.a - 0.5) < 1e-9 && Math.abs(sm.a + sm.b - 1) < 1e-9 && sm.la < 1 && sm.lb < 1, 'mid-turn: both faces, both shaded');
+  assert.equal(slatU(0, n, 0), 0); assert.equal(slatU(n - 1, n, 1), 1); assert.ok(slatU(0, n, 0.3) > slatU(n - 1, n, 0.3), 'the left slats first');
+  const sm = slatLook(0.5); assert.ok(Math.abs(sm.a - 0.5) < 1e-9 && sm.la < 1 && sm.lb < 1);
+  assert.equal(triProgress(0.6, 1.2, true), 0.5); assert.equal(triProgress(1.3, 1.2, true), 1); assert.equal(triProgress(1.3, 1.2, false), null); assert.equal(triProgress(21.2, 1.2, true, 20), null);
 });
 
-test('the scene: the tri-vision\'s pieces (the warm after the reveal, the swap under the slats, the crisp z 4, reduced motion = a cut, the click quiet)', () => {
-  const sc = readFileSync(new URL('../js/screens/harbor/scene.js', import.meta.url), 'utf8');
-  // (CITY B: only when a JAYWALK face is up — needJw; THE DROP's painter the same way — needDr)
-  // (CITY H2: after the reveal — except the ONE face the board opens on (early(f): the pick), never the boot graph either way)
-  assert.match(sc, /const early = f => shownAt >= 0 \|\| tri\.pick === f;/);
-  assert.match(sc, /if \(needSoon && !tri\.warmed && early\('jaywalk'\) && performance\.now\(\) >= tri\.retryAt\) \{ tri\.warmed = true; artTurn\('jaywalk', \(\) => lazyImport\(import\('\.\/jaywalk-art\.js'\)/, 'the poster module + its art: lazy, after the reveal unless it is the pick (THE SCHOOL-BOOK FIX: in its own idle slot)');
-  // (CITY F — THE OPEN NOW BILLBOARD: from the OPEN DAY the owner's poster warms instead — after the reveal, a face only once ITS picture decoded)
-  assert.match(sc, /if \(needOpen && !tri\.openWarmed && early\('jaywalk-open'\) && performance\.now\(\) >= tri\.retryAt\) \{ tri\.openWarmed = true; artTurn\('jaywalk-open', \(\) => lazyImport\(import\('\.\/jaywalk-art\.js'\)/);
-  assert.match(sc, /const G = F\.filter\(f => \(f !== 'jaywalk' \|\| tri\.jw\) && \(f !== 'jaywalk-open' \|\| tri\.jwOpen\)/);
-  assert.match(sc, /if \(needDr && !tri\.drWarm && early\('drop'\) && performance\.now\(\) >= tri\.drRetry\) \{ tri\.drWarm = true; artTurn\('drop', \(\) => lazyImport\(import\('\.\/drop-art\.js'\)/);
-  // (PLAY NOW 0c — THE ROOF BOARD STOPPED TURNING: a failed art / painter is asked again on a backoff + reported, never left for good)
-  assert.match(sc, /tri\.retryAt = performance\.now\(\) \+ \[3e3, 15e3, 60e3, 300e3\]\[Math\.min\(tri\.fails - 1, 3\)\]/);
-  assert.match(sc, /m\.warmJaywalk\(\(\) => \{[^}]*\}, why => \{ if \(!destroyed\) triWarmFailed\(/);
-  assert.match(sc, /reportError\(new Error\(`THE TRI-VISION: \$\{\/HIGH RISE\/\.test\(what\) \? '' : 'JAYWALK’s '\}\$\{what\} failed to load/);   // (CITY PART 1: HIGH RISE's face reports by its own name)
-  assert.match(readFileSync('js/screens/harbor/jaywalk-art.js', 'utf8'), /me\.onerror = \(\) => \{ if \(L\.img === me\) L\.img = null; flush\(false, `\$\{what\} failed`\); \};/);
-  const signs = readFileSync(new URL('../js/screens/harbor/signs.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(signs + sc, /^import [^\n]*jaywalk-art\.js/m, 'no static import of the poster');
-  // (CITY H2 — ONE FACE FROM THE FIRST FRAME: the PICK from all of today's faces (never the face that warmed first); before the reveal a CUT (no
-  //  painted frame shows another face), after it (the pick's picture late) a TURN — its own motion (THE WINDOW RULE)
-  assert.match(sc, /if \(F && tri\.lastN == null\) tri\.pick = F\[newestFace\(F, faceDates\(\)\)\];/);
-  assert.match(sc, /let o = F\.indexOf\(tri\.pick\);/);
-  assert.match(sc, /if \(o !== tri\.shown && shownAt >= 0 && [^\n]*triTurnTo\(F, o,/, 'after the reveal the opening TURNS (THE WINDOW RULE)');
-  assert.match(sc, /boardGame: bt \? \(tri\.faces && tri\.faces\[tri\.shown\]\) \|\| boardWant\(/, 'a neon re-layout keeps the tri-vision face (the 4:03 pm flash)');
-  assert.match(sc, /id: 'roofboard-tri', z: 4/, 'the slats over every poster copy');
-  assert.match(sc, /if \(!S\.motion \|\| document\.visibilityState !== 'visible'\) \{ tri\.turn = null; return; \}/, 'reduced motion: a cut');
-  assert.match(sc, /snd\.play\('radio-tick', \{ gain,/, 'the click on the city\'s SFX bus');
-  const art = readFileSync(new URL('../js/screens/harbor/jaywalk-art.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(art, /FontFace|@font-face|fonts\.googleapis/, 'no font load — the lettering is path data');
+test('the scene: ONE lazy faces module (warmed for the opening face, it holds the reveal), the champion from `today`, a retry quiet until its 4th try, the slats on the crisp z 4', () => {
+  const sc = read('js/screens/harbor/scene.js');
+  assert.match(sc, /artTurn\('faces', \(\) => lazyImport\(import\('\.\/board-faces\.js'\), '\.\/board-faces\.js', import\.meta\.url\)\)/);
+  assert.doesNotMatch(sc, /^import [^\n]*board-faces\.js/m, 'never the boot graph');
+  assert.doesNotMatch(read('js/screens/harbor/signs.js'), /^import [^\n]*board-faces\.js/m);
+  assert.match(sc, /if \(tri\.lastN == null\) tri\.pick = pin \|\| \(F \? F\[newestFace\(F, faceDates\(\)\)\] : null\);/, 'THE BOARD OPENS ON THE NEWEST GAME');
+  assert.match(sc, /const bp = tri\.pick, board = !bp \|\| !!tri\.fx \|\| tri\.fails > 0 \|\| on > REVEAL_MAX - 500;/, 'the reveal waits for the faces (≤ REVEAL_MAX − 0.5 s)');
+  assert.match(sc, /if \(tri\.fails === 4\) reportError\([^\n]*\n    else countQuiet\('trivision-retry'\);/, 'try 1 quiet — only a 4th failure is a row (the Dec 17 5:55 pm entry)');
+  assert.ok(read('js/core/quiet-kinds.js').includes("'trivision-retry'"));
+  assert.match(read('js/screens/harbor/board-faces.js'), /\$\{tries \? `\?retry=\$\{tries\}` : ''\}/, 'a retry asks a NEW address (Safari keeps a failed fetch)');
+  assert.match(sc, /T\.onToday\(f\)/, 'the champion follows the dock\'s own `today`');
+  assert.match(sc, /if \(tri\.champOff\) \{ try \{ tri\.champOff\(\); \}/, 'the watch leaves with the scene');
+  assert.match(sc, /id: 'roofboard-tri', z: 4/); assert.match(sc, /if \(!S\.motion \|\| document\.visibilityState !== 'visible'\) \{ tri\.turn = null; return; \}/, 'reduced motion: a cut');
+  assert.match(sc, /triClock\(clock\.now\(\) \/ 1000, K, triForce\(\), F\.length\)/);
+  assert.match(sc, /tri\.shown = Math\.max\(0, F\.findIndex\(f => sameFace\(f, was\)\)\);/, 'the champion\'s style moving on keeps the face on show');
 });
 
-test('THE JAYWALK POSTER READS (FR7 FIXES C — the owner, Nov 13): in HOLD\'EM\'s own poster box, JAYWALK\'s cap ≥ HOLD\'EM\'s, its band\'s words ≥ NOW OPEN\'s, the word ~92 % of the width, the art never stretched', async () => {
-  const { wordsOf, coverOf, capsOf, JW_ASPECT } = await import('../js/screens/harbor/jaywalk-art.js').catch(() => ({}));
-  const { holdemCaps, POSTER_ASPECT } = await import('../js/screens/harbor/holdem-art.js').catch(() => ({}));
-  if (!wordsOf || !holdemCaps) return;   // (a runtime without the DOM's Path2D at import: the browser suite covers it)
-  const { JW_GLYPHS: G } = await import('../js/screens/harbor/jaywalk-glyphs.js');
-  assert.equal(JW_ASPECT, POSTER_ASPECT, 'the same poster box as HOLD\'EM');
-  for (const R of [{ x: 0, y: 0, w: 70, h: 38 }, { x: 10, y: 5, w: 85, h: 46 }, { x: 0, y: 0, w: 150, h: 81 }, { x: 0, y: 0, w: 300, h: 166 }]) {
-    for (const bar of ['soon', 'open']) {
-      const J = capsOf(R, bar), Hc = holdemCaps(R, 'open');
-      assert.ok(J.word >= Hc.word - 1e-9, `JAYWALK ${J.word.toFixed(2)} ≥ HOLD'EM ${Hc.word.toFixed(2)} pt (${R.w} wide)`);
-      assert.ok(J.bar >= Hc.bar - 1e-9, `the band ${J.bar.toFixed(2)} ≥ NOW OPEN ${Hc.bar.toFixed(2)} pt`);
-      const W = wordsOf(R, bar), ww = G.jaywalk.w * W.jc / G.jaywalk.cap;
-      assert.ok(ww >= W.B.W * 0.78 && ww <= W.B.W * 0.95, `JAYWALK across ~80–92 % of the poster (${(ww / W.B.W * 100).toFixed(0)} %)`);
-      assert.ok(W.jb < W.bandY && W.bb <= R.y + R.h + 1e-9, 'the word above the band, the band\'s words inside the board');
-    }
-    const C = coverOf(R);
-    assert.ok(Math.abs(C.dw / C.dh - 848 / 448) < 1e-9 && C.dw >= R.w - 1e-9 && C.dh >= R.h - 1e-9, 'COVER — the art\'s own 848 : 448');
-  }
-});
-
-test('the remote panel: &force=billboard-jaywalk (+ &jaywalk=) + &force=trivision each have a row', () => {
-  const r = readFileSync(new URL('../js/core/harbor-remote.js', import.meta.url), 'utf8');
-  assert.match(r, /\{ id: 'billboard-jaywalk', [^\n]*inputs: \['jaywalk'\]/);
-  assert.match(r, /\{ id: 'trivision', /);
-  assert.match(r, /'holdem', 'jaywalk'[,\]]/);   // (CITY B: the blade look's inputs follow)
-});
-
-// CITY A — item 7, THE BILLBOARD FLASH: the slats HOLD the new face until its bake has landed (no fixed 3 s); N faces (CITY B's THE DROP)
-import { triProgress, triClock as triClock2, triKnobs as triKnobs2 } from '../js/core/harbor-trivision.js';
-test('CITY A — the turn holds the NEW face until the city\'s re-bake has landed (the old face never shows again); the cap is a timetable knob', () => {
-  assert.equal(triProgress(0.6, 1.2, true), 0.5);
-  assert.equal(triProgress(1.3, 1.2, true), 1, 'turned, the bake still out: the new face held');
-  assert.equal(triProgress(1.2 + 6, 1.2, true), 1, 'a slow phone\'s bake 6 s late: STILL held (it let go at 3 s — the flash)');
-  assert.equal(triProgress(1.3, 1.2, false), null, 'landed: the slats go, the city shows the new face');
-  assert.equal(triProgress(1.2 + 20, 1.2, true, 20), null, 'the safety cap (holdMax) only');
-  assert.equal(triKnobs2().holdMax, 20, 'THE CITY TIMETABLE row billboard.trivision carries holdMax');
-  const src = readFileSync(new URL('../js/screens/harbor/scene.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /e < T\.dur \+ 3\)/, 'no fixed 3-s hold');
-  assert.match(src, /triProgress\(e, T\.dur, baking, triKnobs\(\)\.holdMax \|\| 20\)/);
-});
-test('CITY A — the turn works for N faces: the turns\' TIMES never change, only which face each lands on', () => {
-  const K = triKnobs2();
-  for (const t of [1794364216, 1794364224.5, 1800000000]) {
-    const a = triClock2(t, K, 8, 2), b = triClock2(t, K, 8, 3);
-    assert.equal(a.at, b.at); assert.equal(a.n, b.n); assert.equal(a.face, a.n % 2); assert.equal(b.face, b.n % 3);
-  }
-  assert.equal(triClock2(1794364216, K, 8).face, triClock2(1794364216, K, 8, 2).face, 'two faces = as before');
-  assert.match(readFileSync(new URL('../js/screens/harbor/scene.js', import.meta.url), 'utf8'), /triClock\(clock\.now\(\) \/ 1000, K, triForce\(\), F\.length\)/);
-});
-
-test('CITY F — THE OPEN NOW BILLBOARD: the owner\'s poster on the NOW OPEN face only — whole, its words baked in (no lettering drawn), a small lazy WebP', () => {
-  const art = readFileSync('js/screens/harbor/jaywalk-art.js', 'utf8');
-  assert.match(art, /const OPEN_SRC = new URL\('\.\.\/\.\.\/\.\.\/assets\/city\/jaywalk\/open-now\.webp', import\.meta\.url\)\.href;/);
-  const i = art.indexOf("if (bar === 'open' && OPEN.ready && OPEN.img) {"), seg = art.slice(i, art.indexOf('x.restore(); return;', i));
-  assert.ok(i > 0 && /drawImage\(openImg/.test(seg) && !/word\(|fillText/.test(seg), 'the open face: the picture alone, no lettering over it');
-  const size = statSync('assets/city/jaywalk/open-now.webp').size;
-  assert.ok(size > 5000 && size <= 200 * 1024, `the poster ${size} B (≤ 200 KB)`);
-  // (never in the boot graph: only the lazy jaywalk-art.js names it)
-  assert.doesNotMatch(readFileSync('js/screens/harbor/scene.js', 'utf8') + readFileSync('js/screens/harbor/signs.js', 'utf8'), /open-now\.webp/);
-});
-
-// CITY G — THE ROOF BOARD's LOADER (the owner's /admin, Nov 17: JAYWALK ON, yet the board turned only HOLD'EM → THE DROP): the city is rebuilt on every
-// game start / return while the picture lives at module level — EVERY caller must be answered, the scene that asked first may be gone
-test('CITY G — the poster loader answers EVERY waiting caller (a scene destroyed mid-load never takes the answer with it); a failure answers all + the next call starts afresh', async () => {
-  const made = [];
-  globalThis.Image = class { constructor() { made.push(this); } set src(v) { this._src = v; } };
-  const { artLoader } = await import('../js/screens/harbor/jaywalk-art.js');
-  const L = artLoader('x.webp');
-  const got = [];
-  L.warm(() => got.push('old scene'));            // the first scene asks …
-  L.warm(() => got.push('new scene'));            // … is destroyed; the rebuilt scene asks while the picture still loads
-  assert.equal(made.length, 1, 'one picture, one request');
-  made[0].onload(); await new Promise(r => setTimeout(r, 0));
-  assert.deepEqual(got, ['old scene', 'new scene'], 'both answered — the rebuilt scene shows the face');
-  L.warm(() => got.push('later'));
-  assert.equal(got.at(-1), 'later', 'once ready: answered at once');
-  const F = artLoader('y.webp'), fails = [];
-  F.warm(null, w => fails.push(`a ${w}`)); F.warm(null, w => fails.push(`b ${w}`));
-  made.at(-1).onerror();
-  assert.deepEqual(fails, ['a the image failed', 'b the image failed'], 'a failure answers every waiter (the live scene retries on its backoff)');
-  F.warm(() => fails.push('retry ok'));
-  assert.equal(made.length, 3, 'the next call starts a fresh load');
-  made.at(-1).onload(); await new Promise(r => setTimeout(r, 0));
-  assert.equal(fails.at(-1), 'retry ok');
-  delete globalThis.Image;
-});
-
-test('CITY G — THE DROP\'s font wait answers EVERY waiting caller too', async () => {
-  let res; const gate = new Promise(r => { res = r; }); globalThis.document = { fonts: { load: () => gate } };
-  const { warmDrop } = await import('../js/screens/harbor/drop-art.js');
-  const got = [];
-  warmDrop(() => got.push('old')); warmDrop(() => got.push('new'));
-  res(); await new Promise(r => setTimeout(r, 0));
-  assert.deepEqual(got, ['old', 'new']);
-  delete globalThis.document;
-});
-
-// CITY H1 — THE BOARD OPENS ON THE NEWEST GAME (the owner): on load the board turns to the face switched on most recently (the latest of its
-// since / OPEN DAY — /admin stamps them), then the shared rotation
-import { newestFace, faceDates, setDrop } from '../js/core/harbor-trivision.js';
-test('CITY H1 — newestFace: the face whose switch went on most recently (today JAYWALK, OPEN DAY 11-17), ties to the later face, no dates = face 0', () => {
-  const F = ['holdem-open', 'jaywalk-open', 'drop'];
-  assert.equal(newestFace(F, { 'holdem-open': ['2026-11-08', null], 'jaywalk-open': ['2026-11-12', '2026-11-17'], drop: [null] }), 1, 'JAYWALK — its OPEN DAY 11-17 is the latest');
-  assert.equal(newestFace(F, { 'holdem-open': ['2026-11-08'], 'jaywalk-open': ['2026-11-12', '2026-11-17'], drop: ['2026-11-20'] }), 2, 'THE DROP live 11-20: the newest');
-  assert.equal(newestFace(F, { 'holdem-open': ['2026-11-17'], 'jaywalk-open': ['2026-11-17'] }), 1, 'a tie → the later face');
-  assert.equal(newestFace(F, {}), 0, 'no dates → the first face');
-  assert.equal(newestFace(['holdem', 'jaywalk'], { holdem: ['bad'], jaywalk: ['2026-11-12'] }), 1);
-  // the live state: the owner's switches as /admin writes them
-  setHoldemForce(null); setJaywalkForce(null); setDrop(null);
-  setHoldem({ on: true, bar: 'open', since: '2026-11-08' });
-  setJaywalk({ on: true, bar: 'soon', open: '2026-11-17', since: '2026-11-12' });
-  const d = faceDates();
-  assert.equal(newestFace(['holdem-open', 'jaywalk-open'], d), 1, `today's switches open on JAYWALK (${JSON.stringify(d)})`);
-  // (CITY H2 — the 4:03 pm entry: the LIVE state — JAYWALK NOW OPEN with no OPEN DAY stored (switched Nov 17), THE DROP live 11-15 → JAYWALK)
-  setJaywalk({ on: true, bar: 'open', open: null, since: '2026-11-12' }); setDrop({ live: '2026-11-15', mode: 'on' });
-  assert.equal(newestFace(['holdem-open', 'jaywalk-open', 'drop'], faceDates()), 1, `NOW OPEN without a day = from 11-17: newer than THE DROP's 11-15 (${JSON.stringify(faceDates())})`);
-  setDrop(null); setHoldem(null); setJaywalk(null);
+test('the remote panel: &force=board-face (+ &face=), &force=board-champ (+ &champ=) + &force=trivision each have a row; the old switches\' rows are gone', () => {
+  const r = read('js/core/harbor-remote.js');
+  assert.match(r, /\{ id: 'board-face', [^\n]*inputs: \['face'\]/); assert.match(r, /\{ id: 'board-champ', [^\n]*inputs: \['champ'\]/); assert.match(r, /\{ id: 'trivision', /);
+  assert.doesNotMatch(r, /id: 'billboard-(holdem|jaywalk|drop)'/);
 });

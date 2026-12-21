@@ -13,8 +13,10 @@ export const CHAMP_PLAYED = Object.freeze(['champ-played:day', 'champ-played:nig
 // 'seat-lost' = this phone's room closed under it — its seat gone, it left for the city (room.js#seatLost)
 // 'late-daily' = a daily chunk that reached the server after its try / leg was over — a phone asleep (THE LID PASS — firebase.js#setDailyLate)
 // 'lazy-fail' = a lazy import that never arrived, asked once more, still not there — and nobody caught it (THE iPHONE FIX PASS — errlog.js#lazyQuiet)
+// 'trivision-retry' = the roof board's faces (their module / fonts) failed a try the next try may recover (CITY PASS 2 — the Dec 17 5:55 pm entry's
+//   rule: only a load still failing at its 4th try is a row — screens/harbor/scene.js#triWarmFailed)
 // 'lo-closed' = a write to LIGHTS OUT's closed lo/ (PAUSED — THE iPHONE FIX PASS: the lab writes none; one that still happens is counted)
-export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', 'late-round', 'blur-gap', 'stall-handoff', 'taken', 'resent', 'seat-lost', 'late-daily', 'lazy-fail', 'lo-closed', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
+export const QUIET_KINDS = Object.freeze(['old', 'gone', 'ext', 'snd', 'slow', 'dead', 'late-proof', 'slow-boot', 'late-vote', 'not-host', 'late-round', 'blur-gap', 'stall-handoff', 'taken', 'resent', 'seat-lost', 'late-daily', 'lazy-fail', 'lo-closed', 'trivision-retry', ...CHAMP_KINDS, ...CHAMP_PLAYED]);
 // (the invisible marks by their code points — no such character is ever typed into this file)
 const invisible = c => (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202f) || c === 0x2060 || c === 0xfeff;
 /** a report's text with something to read (never empty, never only spaces / invisible marks) */

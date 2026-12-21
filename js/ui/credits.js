@@ -37,8 +37,9 @@ export const CREDITS = [
   { group: '3D MODELS', title: '"F22 Raptor FREE" by NLM', by: 'NLM (@NLM-Group)', licence: 'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)', link: 'https://sketchfab.com/3d-models/f22-raptor-free-2a64abf0866a405c865466c7642ca689' },
   // NIGHT-A2: City 2.0's EVENING deck (c2-80s-retro-synthwave) — the Pixabay Content License asks no attribution; credited anyway
   { group: 'THE MUSIC', title: '80s Retro Synthwave', by: 'Playsound, Pixabay', licence: 'Pixabay Content License', link: 'https://pixabay.com/music/synthwave-80s-retro-synthwave-186631/' },
-  // CITY FIXES + HOLD'EM — the roof billboard's HOLD'EM ad: its lettering drawn from two Google Fonts (scripts/build-holdem-art.mjs)
-  { group: 'TYPE', title: 'Alfa Slab One + Poppins — the HOLD’EM billboard’s lettering', by: 'JM Solé (Alfa Slab One) · Indian Type Foundry (Poppins)', licence: 'SIL Open Font License 1.1 (https://openfontlicense.org)', link: 'https://fonts.google.com' },
+  // CITY PASS 2 — THE ROOF BOARD's FACES: the games' names + THE WEEKLY CHAMPION in ten Google Fonts (self-hosted, subset: assets/fonts/board/ + each
+  //  licence beside it — scripts/build-board-fonts.py). (The old HOLD'EM poster's Alfa Slab One + Poppins left with it.)
+  { group: 'TYPE', title: 'Racing Sans One · Bungee · Bungee Inline · Righteous · Bowlby One · Rye · Michroma · Fredoka · Audiowide · Black Ops One — the roof board’s faces', by: 'Pablo Impallari + Rodrigo Fuenzalida (Racing Sans One) · The Bungee Project Authors (Bungee, Bungee Inline) · Astigmatic (Righteous, Audiowide) · Vernon Adams (Bowlby One) · Sorkin Type Co (Rye) · The Michroma Project Authors · The Fredoka Project Authors · The Black-Ops Project Authors — via Google Fonts', licence: 'SIL Open Font License 1.1 (https://openfontlicense.org)', link: 'https://fonts.google.com/' },
   // PD-4 — PRISM DROP's DAY LOOK: the callouts' marker lettering (self-hosted: assets/fonts/prism/ + its licence beside it)
   { group: 'TYPE', title: 'Permanent Marker — PRISM DROP’s day look', by: 'Font Diner, Inc. (Google Fonts)', licence: 'Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)', link: 'https://fonts.google.com/specimen/Permanent+Marker' },
   // SKINS 2B — PRISM DROP's ARCADE PIXEL skin: its lettering (self-hosted: assets/fonts/prism/ + its licence beside it)

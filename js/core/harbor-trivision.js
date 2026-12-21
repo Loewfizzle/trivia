@@ -1,138 +1,102 @@
-// THE TRI-VISION (Nov 12 night — the owner's notes; docs/harbor.md "THE TRI-VISION") — the speakeasy's roof board TURNS between TWO posters: face A
-// HOLD'EM (core/harbor-holdem.js — its approved poster, NOW OPEN) ↔ face B JAYWALK (screens/harbor/jaywalk-art.js — Grok's poster, COMING SOON;
-// NOW OPEN from its open day, the owner's to set). Only those two faces; vertical slats turn in a quick ripple left → right like a real tri-vision.
-// PURE + one module state (like harbor-holdem.js): JAYWALK's switch + the turn clock.
+// THE TRI-VISION (Nov 12 night — the owner's notes; docs/harbor.md "THE TRI-VISION") — the speakeasy's roof board TURNS between its faces: vertical
+// slats turn in a quick ripple left → right like a real tri-vision. PURE + one small module state (the weekly champion's record).
+// CITY PASS 2 — THE ROOF BOARD REDONE (the owner, Dec 19 9:30 am + Dec 20 11:47 am — the inbox): the faces = THE NEWEST 5 LIVE GAMES (each GAMES row's
+//   `playable` + its `live` day, newest first — today SIDEWAYS · FREEFALL · HIGH RISE · JAYWALK · HOLD'EM; a new game pushes the oldest off; a row
+//   with no `live` day is never on it) + THE WEEKLY CHAMPION's face in the same rotation (only in the champion's week — no champion, no face). Each
+//   face = the game's NAME drawn in code in its own style (screens/harbor/board-faces.js — lazy), self-lit, the same by day + night. No posters, no
+//   COMING SOON / NOW OPEN, no /admin switches (they were retired with the posters).
 //   THE CLOCK (every phone the same face at the same server-clock moment): the turns come in CHAPTERS of every[0] + every[1] s (105 s) — two turns
 //   a chapter, at 0 and at p = every[0] + (every[1] − every[0]) × h(chapter) (an integer hash — never Math.sin: its last bits differ by engine),
-//   so EVERY gap is between every[0] and every[1] (45–60 s) and a phone finds the face at any moment without walking from the epoch. The faces
-//   alternate turn by turn (A → B at a chapter's start, B → A at p). &force=trivision: a turn every `force` s (8 — the look review).
-//   THE STATE: the timetable's `billboard.jaywalk` row is the DEFAULT (ON from its `since`, COMING SOON — `open` null until the owner sets a day);
-//   the owner's switch (/admin → THE BILLBOARD: api/admin.js billboardJaywalk → city2/billboard.jaywalk → the cached GET ?live=1 → setJaywalk)
-//   overrides it on every phone. &force=billboard-jaywalk (+ &jaywalk=open) = the JAYWALK face from TODAY on this phone.
+//   so EVERY gap is between every[0] and every[1] (45–60 s) and a phone finds the face at any moment without walking from the epoch. Turn n lands
+//   on face n % N. &force=trivision: a turn every `force` s (8 — the look review).
+//   THE CHAMPION's FIVE STYLES (the owner, Dec 17 4:47 pm): one per appearance — appearance a (= the champion turn's n ÷ N) wears style a % 5, from
+//   the turn TO it, so every phone shows the same style at the same time (its id 'champ-<style>').
 import { knob } from './harbor-schedule.js';
-import { holdemShow, holdemState } from './harbor-holdem.js';
 import { streakDay } from './streak.js';
+import { weekKey } from './week.js';
 import { GAMES } from '../config.js';
 
 const KEY_RE = /^\d{4}-\d{1,2}-\d{1,2}$/;
 const dayNum = key => { const [y, m, d] = String(key).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 
-let SERVER = null, FORCE = null, REV = 0;
-/** the state's revision (a planner / the board re-checks when the switch changes) */
-export const jaywalkRev = () => REV;
-/** PURE: a stored switch → a clean state (null = the default), from the server's city2/billboard.jaywalk */
-export function cleanJaywalk(v) {
-  if (!v || typeof v !== 'object') return null;
-  return { on: v.on !== false, bar: v.bar === 'open' ? 'open' : 'soon', open: KEY_RE.test(String(v.open || '')) ? String(v.open) : null, since: KEY_RE.test(String(v.since || '')) ? String(v.since) : null };
+/** THE NEWEST 5 (the owner, Dec 20: "not all 7"): how many game faces the board turns between */
+export const BOARD_N = 5;
+/** PURE on a GAMES row: the day the game went live ('YYYY-MM-DD') | null (never playable / no `live` day = never on the board) */
+export const rowLive = row => (row && row.playable && KEY_RE.test(String(row.live || '')) ? String(row.live) : null);
+/** PURE: the game faces a day key shows — the newest BOARD_N rows live on that day, newest first (a tie: the later row first) */
+export function boardGames(dayKey, games = GAMES, n = BOARD_N) {
+  if (!KEY_RE.test(String(dayKey || ''))) return [];
+  const d = dayNum(dayKey);
+  return (games || []).map((g, i) => ({ id: g && g.id, l: rowLive(g), i })).filter(x => x.l && dayNum(x.l) <= d)
+    .sort((a, b) => dayNum(b.l) - dayNum(a.l) || b.i - a.i).slice(0, n).map(x => x.id);
 }
-const LS = 'nd:jaywalk';
-/** the owner's switch, from the cached GET (radio.base.jaywalk) — undefined / null = the default */
-export function setJaywalk(v) {
-  const n = cleanJaywalk(v);
-  if (JSON.stringify(n) !== JSON.stringify(SERVER)) { SERVER = n; REV++; }
-  if (typeof window !== 'undefined') { try { localStorage.setItem(LS, JSON.stringify(n)); } catch { /* private mode: the default until the feed */ } }
-}
-if (typeof window !== 'undefined') { try { SERVER = cleanJaywalk(JSON.parse(localStorage.getItem(LS) || 'null')); } catch { SERVER = null; } }
-/** &force=billboard-jaywalk: the JAYWALK face from `since` (today) on this phone, COMING SOON or NOW OPEN (&jaywalk=open); null clears it */
-export function setJaywalkForce(f) { FORCE = f && KEY_RE.test(String(f.since || '')) ? { since: f.since, bar: f.bar === 'open' ? 'open' : 'soon' } : null; REV++; }
-/** the state now → { on, bar, open, since, src } */
-export function jaywalkState() {
-  if (FORCE) return { on: true, bar: FORCE.bar, open: null, since: FORCE.since, src: 'force' };
-  const D = knob('billboard.jaywalk');
-  if (SERVER) return { on: SERVER.on, bar: SERVER.bar, open: SERVER.open, since: SERVER.since || D.since, src: 'owner' };
-  return { on: D.on !== false, bar: 'soon', open: KEY_RE.test(String(D.open || '')) ? D.open : null, since: D.since, src: 'default' };
-}
-/** PURE: the bar a day key shows — NOW OPEN when the switch says so, or from the OPEN DAY on (the days before stay COMING SOON: the past stays true) */
-export const jaywalkBar = (S, dayKey) => (S.bar === 'open' || (S.open && dayNum(dayKey) >= dayNum(S.open)) ? 'open' : 'soon');
-/** the JAYWALK face a board day key shows: 'jaywalk' | 'jaywalk-open' | null */
-export function jaywalkShow(dayKey) {
-  const S = jaywalkState();
-  if (!S.on || !dayKey || !KEY_RE.test(dayKey) || !S.since || dayNum(dayKey) < dayNum(S.since)) return null;
-  return jaywalkBar(S, dayKey) === 'open' ? 'jaywalk-open' : 'jaywalk';
-}
-// ---- CITY B — THE DROP, the third face (the owner, Nov 14): up ONLY once THE DROP is live — its go-live day from the cached feed (api/_lib/radio.js
-// radioPublic.drop ← progress/dlive.drop, while the dailies' switch is on: no new poll) — for `days` (14, THE CITY TIMETABLE's billboard.drop)
-// from that day, then it retires by itself; the owner's switch (/admin → THE BILLBOARD → city2/billboard.drop) ON = that window · OFF · KEEP ON
-// (never retires). &force=billboard-drop = live from TODAY on this phone.
-const DROP_MODES = ['on', 'off', 'keep'];
-let DROP = null, DROP_FORCE = null;
-/** PURE: the feed's { live, mode } → a clean state (live: the go-live day 'YYYY-MM-DD' | null) */
-export function cleanDrop(v) {
-  if (!v || typeof v !== 'object') return null;
-  return { live: KEY_RE.test(String(v.live || '')) ? String(v.live) : null, mode: DROP_MODES.includes(v.mode) ? v.mode : 'on' };
-}
-const LSD = 'nd:drop';
-/** the feed's drop (radio.drop) — undefined / null = not live */
-export function setDrop(v) {
-  const n = cleanDrop(v);
-  if (JSON.stringify(n) !== JSON.stringify(DROP)) { DROP = n; REV++; }
-  if (typeof window !== 'undefined') { try { localStorage.setItem(LSD, JSON.stringify(n)); } catch { /* private mode */ } }
-}
-if (typeof window !== 'undefined') { try { DROP = cleanDrop(JSON.parse(localStorage.getItem(LSD) || 'null')); } catch { DROP = null; } }
-/** &force=billboard-drop: THE DROP live from `since` (today) on this phone; null clears it */
-export function setDropForce(f) { DROP_FORCE = f && KEY_RE.test(String(f.since || '')) ? { since: f.since } : null; REV++; }
-export function dropState() {
-  if (DROP_FORCE) return { live: DROP_FORCE.since, mode: 'on', src: 'force' };
-  return { ...(DROP || { live: null, mode: 'on' }), src: DROP ? 'feed' : 'default' };
-}
-/** PURE: the face a day key shows for a state → 'drop' | null */
-export function dropFace(S, dayKey, days = 14) {
-  if (!S || !S.live || S.mode === 'off' || !KEY_RE.test(String(dayKey || ''))) return null;
-  const d = dayNum(dayKey), l = dayNum(S.live);
-  return d >= l && (S.mode === 'keep' || d < l + days) ? 'drop' : null;
-}
-export const dropShow = dayKey => dropFace(dropState(), dayKey, (knob('billboard.drop') || {}).days || 14);
-export const isDropId = id => id === 'drop';
-/** PURE (the server's half — api/_lib/radio.js radioPublic): THE DROP's go-live day for the feed — the dailies' switch on + its scheduled day
- *  (progress/dlive.drop.from 'dYYYYMMDD') → 'YYYY-MM-DD' | null; the owner's mode cleaned */
-export function dropLiveDay(switchOn, sched) { const f = String((sched && sched.from) || ''); return switchOn && /^d\d{8}$/.test(f) ? `${f.slice(1, 5)}-${f.slice(5, 7)}-${f.slice(7, 9)}` : null; }
-export const cleanDropMode = v => (DROP_MODES.includes(v) ? v : 'on');
-/** CITY D (THE DROP never joined the rotation — the owner's iPhone after CITY C): THE DROP goes live at the 4 am ET turn (the dailies' streak day),
- *  but the board's own day key is its WORK DAY — still YESTERDAY until the billposter's evening turn — so on its go-live day (and the first hours
- *  of each day) the face was counted a day late and dropped. PURE: the day THE DROP's window is judged on = the later of the board's key and the
- *  streak day of `nowMs` (null = the board's key alone — the day chart, the tests' fixed days) */
-export function dropKey(dayKey, nowMs = null) {
+/** THE ONE DAY LINE: a game goes live at the 4 am ET turn (the streak day), but the board's own day key is its WORK DAY — still YESTERDAY until
+ *  the evening (CITY D, THE DROP's lesson) — PURE: the day the faces are judged on = the later of the board's key and the streak day of `nowMs`
+ *  (null = the board's key alone — the day chart, the tests' fixed days) */
+export function faceKey(dayKey, nowMs = null) {
   if (!Number.isFinite(nowMs)) return dayKey;
   const s = String(streakDay(nowMs) || ''), k = /^d\d{8}$/.test(s) ? `${s.slice(1, 5)}-${s.slice(5, 7)}-${s.slice(7, 9)}` : null;
   return k && (!KEY_RE.test(String(dayKey || '')) || dayNum(k) > dayNum(dayKey)) ? k : dayKey;
 }
-// ---- THE ROW FACES (CITY PART 1 — HIGH RISE; THE FREEFALL CITY PASS — FREEFALL): an OPEN NOW poster lit by the game's OWN GAMES row (playable +
-// its `live` day), never COMING SOON; judged on the streak day like THE DROP. Newest first (docs/harbor.md "THE TRI-VISION")
-export const ROW_FACES = Object.freeze(['freefall', 'highrise']);
-const rowOf = id => GAMES.find(g => g && g.id === id) || null;
-/** PURE on a GAMES row: the day the game went live ('YYYY-MM-DD') | null */
-export const rowLive = (id, row = rowOf(id)) => (row && row.playable && KEY_RE.test(String(row.live || '')) ? String(row.live) : null);
-/** the row face a day key shows: id | null */
-export function rowShow(id, dayKey, row = rowOf(id)) {
-  const live = rowLive(id, row);
-  return live && KEY_RE.test(String(dayKey || '')) && dayNum(dayKey) >= dayNum(live) ? id : null;
+
+// ---- THE WEEKLY CHAMPION's face (the owner, Dec 17 4:34 + 4:47 pm): the record the dock's own `today` call carries (api/daily.js — championPub:
+// { n: the champion's public name, week: the week WON }), handed in by the lazy faces module once its fonts are in (board-faces.js)
+let CHAMP = null, CREV = 0;
+export const CHAMP_PRE = 'champ-';
+export const CHAMP_STYLES = 5;
+export const isChampId = id => typeof id === 'string' && id.startsWith(CHAMP_PRE);
+/** the champion's record (from `today`'s champ — null clears it) */
+export function setBoardChamp(rec) {
+  const n = rec && typeof rec.n === 'string' && rec.n.trim() && /^w\d{8}$/.test(String(rec.week || '')) ? { n: rec.n, week: String(rec.week) } : null;
+  if (JSON.stringify(n) !== JSON.stringify(CHAMP)) { CHAMP = n; CREV++; }
 }
-export const highriseLive = (row = rowOf('highrise')) => rowLive('highrise', row);
-export const highriseShow = (dayKey, row = rowOf('highrise')) => rowShow('highrise', dayKey, row);
-export const isRowFace = id => ROW_FACES.includes(id);
-/** the faces a day key turns between, in order: the row faces (newest first) → JAYWALK → HOLD'EM; THE DROP's face removed (CITY PART 1); null
- *  when fewer than two are up; nowMs: the row faces judged on the streak day (dropKey) */
-export function triFaces(dayKey, nowMs = null) { const k = dropKey(dayKey, nowMs), F = [...ROW_FACES.map(id => rowShow(id, k)), jaywalkShow(dayKey), holdemShow(dayKey)].filter(Boolean); return F.length >= 2 ? F : null; }
-/** CITY H1 — THE BOARD OPENS ON THE NEWEST GAME (the owner): PURE — the index in F of the face whose switch went on MOST RECENTLY (the latest of
- *  each face's `since` / OPEN DAY — /admin stamps them when a switch is flipped, never typed); a tie → the later face; no dates → 0 */
+export const champRev = () => CREV;
+/** PURE: the champion's name on the board at `nowMs` — only in the champion's week (the week AFTER the one won: THE CHAMPION'S ANNOUNCEMENT's
+ *  week — core/harbor-champshow.js#champNow), else null (no champion that week = no face) */
+export function champOn(rec, nowMs) {
+  if (!rec || !rec.n || !Number.isFinite(nowMs)) return null;
+  return rec.week === lastWeekKey(nowMs) ? rec.n : null;
+}
+/** PURE: LAST week's key at `nowMs` (core/champ.js#weekBefore of this week's — inlined: champ.js is not in the boot graph) */
+export function lastWeekKey(nowMs) {
+  const m = /^w(\d{4})(\d{2})(\d{2})$/.exec(weekKey(nowMs)); if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] - 7)), p = x => String(x).padStart(2, '0');
+  return `w${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}`;
+}
+export const boardChamp = (nowMs, rec = CHAMP) => champOn(rec, nowMs);
+/** PURE: the champion's style for the appearance on show / next — the last turn ≤ n that landed on the champion's index c of N faces */
+export function champStyle(n, c, N) {
+  const k = Math.max(1, N | 0), nc = n - ((((n - c) % k) + k) % k);
+  return ((Math.floor(nc / k) % CHAMP_STYLES) + CHAMP_STYLES) % CHAMP_STYLES;
+}
+/** the faces a day key turns between, in order: the newest 5 games (newest first), then the champion's face ('champ-<style>') in its week; null
+ *  when fewer than two are up. nowMs: the games judged on the streak day (faceKey) + the champion's week + style on the city clock (force: the
+ *  &force=trivision pace — the style follows the turns the phone shows) */
+export function triFaces(dayKey, nowMs = null, force = 0, rec = CHAMP) {
+  const F = boardGames(faceKey(dayKey, nowMs));
+  if (F.length && champOn(rec, nowMs)) {
+    const N = F.length + 1, C = triClock(nowMs / 1000, triKnobs(), force, N);
+    F.push(`${CHAMP_PRE}${champStyle(C.n, N - 1, N)}`);
+  }
+  return F.length >= 2 ? F : null;
+}
+/** CITY H1 — THE BOARD OPENS ON THE NEWEST GAME (the owner): PURE — the index in F of the face whose date is the latest (a game's `live` day);
+ *  a tie → the later face; no dates → 0 (the champion's face has none: never the opening face) */
 export function newestFace(F, dates = {}) {
   let best = 0, bd = -Infinity;
   (F || []).forEach((f, i) => { const ds = [].concat(dates[f] || []).filter(d => KEY_RE.test(String(d))); const n = ds.length ? Math.max(...ds.map(dayNum)) : -Infinity; if (n > -Infinity && n >= bd) { bd = n; best = i; } });
   return best;
 }
-/** each face's switch dates now (holdem / jaywalk: since + OPEN DAY; drop: its go-live day) — for newestFace */
-// (CITY H2 — the 4:03 pm entry: JAYWALK's NOW OPEN was switched on Nov 17 but /admin then kept no OPEN DAY — a switch to NOW OPEN without one
-//  counts from that day; /admin stamps the day from now on — api/admin.js billboardJaywalk)
-export const JAYWALK_OPENED = '2026-11-17';
-export function faceDates() {
-  const H = holdemState(), J = jaywalkState(), D = dropState(), h = [H.since, H.open], j = [J.since, J.open || (J.bar === 'open' ? JAYWALK_OPENED : null)];
-  const o = { holdem: h, 'holdem-open': h, jaywalk: j, 'jaywalk-open': j, drop: [D.live] };
-  for (const id of ROW_FACES) o[id] = [rowLive(id)];   // (a row face's open day = its go-live)
+/** each game face's date — its `live` day (for newestFace) */
+export function faceDates(games = GAMES) {
+  const o = {};
+  for (const g of games || []) { const l = rowLive(g); if (l) o[g.id] = [l]; }
   return o;
 }
+/** the same face across a list change (a champion's style id moves on with the clock: the same face) */
+export const sameFace = (a, b) => a === b || (isChampId(a) && isChampId(b));
 /** THE BILLPOSTER stays home while the tri-vision is up (the turning board is the motion — no paste) */
 export const triKeeps = dayKey => !!triFaces(dayKey);
-export const isJaywalkId = id => id === 'jaywalk' || id === 'jaywalk-open';
 
 // ---- THE CLOCK (PURE)
 /** an integer hash of a chapter → [0, 1) (Math.imul — the same bits on every engine) */
@@ -144,8 +108,8 @@ export function chapterHash(j, seed = 1924) {
 /** the knobs (the timetable's billboard.trivision) */
 export const triKnobs = () => knob('billboard.trivision');
 /** PURE (CITY A — item 7, THE BILLBOARD FLASH): the turn's progress e s after its start → 0..1 while it turns, 1 while the NEW face's bake is
- *  still on its way (the slats HOLD it — on a slow phone the city's re-bake lands seconds late, and the crisp poster copy follows the LANDED
- *  bake: letting go at a fixed 3 s showed the OLD face for a moment), null = over. `holdMax` (s, THE CITY TIMETABLE) = the safety cap only */
+ *  still on its way (the slats HOLD it — on a slow phone the city's re-bake lands seconds late, and the crisp copy follows the LANDED bake:
+ *  letting go at a fixed 3 s showed the OLD face for a moment), null = over. `holdMax` (s, THE CITY TIMETABLE) = the safety cap only */
 export function triProgress(e, dur, baking, holdMax = 20) {
   if (e < dur) return Math.max(0, e / dur);
   if (baking && e < dur + holdMax) return 1;
@@ -153,9 +117,9 @@ export function triProgress(e, dur, baking, holdMax = 20) {
 }
 /** the turns' times (s) in chapter j: [j × C, j × C + p] */
 export function chapterTurns(j, K = triKnobs()) { const [e0, e1] = K.every, C = e0 + e1; return [j * C, j * C + e0 + (e1 - e0) * chapterHash(j, K.seed)]; }
-/** the clock at t (server s) → { n (turns started so far — the face shown = n % faces: 0 A, 1 B, 2 C …), at (the last turn's start), u (0 → 1
- *  while it turns, else null), id } — `force` (s) = a turn every force s (&force=trivision) · `faces` (CITY A: N faces — CITY B's THE DROP is the
- *  third; the turns' TIMES never depend on it, only which face each turn lands on) */
+/** the clock at t (server s) → { n (turns started so far — the face shown = n % faces), at (the last turn's start), u (0 → 1 while it turns,
+ *  else null), id } — `force` (s) = a turn every force s (&force=trivision) · `faces` = N (the turns' TIMES never depend on it, only which face
+ *  each turn lands on) */
 export function triClock(t, K = triKnobs(), force = 0, faces = 2) {
   const dur = K.turn;
   let n, at;

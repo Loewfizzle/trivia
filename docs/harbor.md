@@ -393,62 +393,46 @@ at 8, squeeze 0.66, people ~33 pt.)
   parade-length events of 8 in the promenade) never pops an event in or drops one, and matches a fresh replay; anchors a day
   apart agree; lanes, budget, heavy, rarity, `when()`, forced.
 
-## THE TRI-VISION (Nov 12 night — passes/jaywalk-cards.md Group 2)
-**ONE FACE FROM THE FIRST FRAME (CITY H2, Nov 18 — the inbox's 4:03 pm entry, the owner's iPhone: "THE DROP → a flash of HOLD'EM → THE
-DROP"):** the flash = a neon RE-LAYOUT in the city's first seconds (a re-fit / a tier step) rebuilt the roof board on its BASE face (HOLD'EM),
-and the load's quiet window kept the tri-vision from putting its face back for a moment. Now: `neon.layout`'s board = the tri-vision's face on
-show (scene.js — `boardGame: (tri.faces && tri.faces[tri.shown]) || boardWant(…)`), and a board left on another face is corrected even in the
-quiet window. THE PICK: the face the board opens on is picked from ALL of today's faces by their switch dates (`newestFace(triFaces(key),
-faceDates())` — following the feed until it opens: COMING SOON → NOW OPEN stays JAYWALK), never "the face whose picture decoded first"; ONLY
-that face's picture warms before the reveal (`early(f)`), the reveal holds for it (gate `board`, ≤ REVEAL_MAX − 0.5 s; a failed load lets go) and
-it is CUT in under the boot screen (tryReveal's last sync — the scene's own work trace on a late reveal) — no opening turn after the reveal (a
-picture still late 4 s after it: the old opening turn, its own motion). JAYWALK's NOW OPEN was switched Nov 17 with no OPEN DAY stored → a NOW
-OPEN with no day counts from `JAYWALK_OPENED` (2026-11-17 — `faceDates`), newer than THE DROP's 11-15; /admin's billboardJaywalk now STAMPS
-today when NOW OPEN is switched without a typed day. Harbor `trionce`: the owner's live feed (faked at the page's own fetch — a service-worker
-fetch passes a request intercept by), every frame from the reveal for 10 s — ONE face (JAYWALK NOW OPEN), at 390 (a first visit) and 402 × 4 CPU
-(a returning phone); `trivision` now finds the board already on JAYWALK at the reveal.
-**THE BOARD OPENS ON THE NEWEST GAME (CITY H1, Nov 18 — the owner):** the first frame the tri-vision is up (its art decoded, after the reveal) it
-TURNS at once — a real turn, its own motion (THE WINDOW RULE) — to the face whose switch went on MOST RECENTLY (`core/harbor-trivision.js#newestFace`
-over `faceDates()`: each face's `since` + OPEN DAY / THE DROP's go-live — /admin stamps them when a switch flips; never typed): today JAYWALK
-(OPEN DAY 11-17); then the shared clock's turns as ever. Was: HOLD'EM until the next turn. `tri().opened`; harbor `trivision` checks the opening
-turn (`id` 'o…'); `trivision.test.mjs` the pure pick.
-**THE ROOF BOARD's LOADER (CITY G, Nov 18 — the owner's /admin, Nov 17 7:26 pm: JAYWALK ON, yet the board turned only HOLD'EM → THE DROP):** the
-posters live at MODULE level while the city is destroyed + rebuilt on every game start / return; the old loader kept ONE callback and returned
-silently to a later caller while its picture still loaded — a scene destroyed mid-load took the answer with it and the rebuilt scene never showed
-the face until a reload. Now `jaywalk-art.js#artLoader` (ONE loader per picture — COMING SOON + OPEN NOW) answers EVERY waiting caller (a destroyed
-scene's callback just returns); a failure answers all + the next call starts afresh (the live scene's backoff); THE DROP's font wait the same
-(`drop-art.js#warmDrop`); HOLD'EM's face is drawn in code. Harbor `trivision-rebuild` (red on the old loader, the owner's exact symptom). THE WIDE
-CITY: the timetable default `billboard.holdem` reads as the owner's switch — NOW OPEN from its `since` (11-08; its `open` was 11-11, so a Nov 10
-shot read COMING SOON).
-
-**THE OPEN NOW BILLBOARD (CITY F, Nov 17 — the owner's pick):** from JAYWALK's OPEN DAY (`/admin` → the radio's `jaywalk` → the `jaywalk-open` face)
-the JAYWALK face IS the owner's poster (`assets/city/jaywalk/open-now.webp`, 848 × 448, 24 KB — `scripts/build-jaywalk-opennow.py` from
-`Downloads\NEON\jaywalk-billboard-open-now.png`), drawn WHOLE — its words are baked in, the board letters nothing over it (`jaywalk-art.js#
-paintJaywalk`); fetched lazily after the reveal, only once that face is wanted (`scene.js#triFacesNow` — `needOpen`, `tri.jwOpen`); until the
-OPEN DAY the COMING SOON face as before.
-The speakeasy's roof board TURNS between TWO posters — face A HOLD'EM (`core/harbor-holdem.js`, NOW OPEN) ↔ face B JAYWALK (`screens/harbor/jaywalk-art.js`,
-COMING SOON; NOW OPEN from its open day). **THE CLOCK** (`core/harbor-trivision.js`, PURE): two turns a chapter of every[0] + every[1] s (105 s) — at 0
-and at 45 + 15 × h(chapter) (an integer hash) — so every gap is 45–60 s and every phone shows the same face at the same server moment; the timetable's
-`billboard.trivision` { every, turn 1.2, slats 12, force 8 } + `billboard.jaywalk` { on, since, open: null }; THE GOLDEN TABLE's `billboard.trivision`;
-THE DAY CHART's row. **THE TURN** (scene.js `triFrame` / `drawTri`): the board's content swaps at once under the slats (no cross-fade); the slats —
-three-faced prisms turning 120°, rippling left → right over 1.2 s — on THE CRISP LAYER (`roofboard-tri`, z 4; the city's canvas without a crisp
-layer) from the billposter's own pre-render (`neon.boardArt` → `workers.js#sheetArt`), ONCE per look at a turn's start; a quiet click (`radio-tick`);
-reduced motion = a cut; a message holds the board as before. **THE WINDOW RULE**: JAYWALK's module + art load only after the reveal; until then
-HOLD'EM; the first JAYWALK face arrives by a turn. **THE BILLPOSTER** stays home while it turns (`triKeeps`). **THE OWNER's SWITCH**: /admin → THE
-BILLBOARD's JAYWALK row (ON / OFF · NOW OPEN · an OPEN DAY) → `city2/billboard.jaywalk` → the cached feed. `&force=billboard-jaywalk` (+ `&jaywalk=open`),
-`&force=trivision` (a turn every 8 s). Proof: `tests/trivision.test.mjs` + the harbor `trivision` group (two pages, one face).
-**THE JAYWALK POSTER READS (FR7 FIXES C, Nov 13 — the owner's iPhone: "can't even see what this billboard says"):** the face is laid out in HOLD'EM's own
-poster box (848 : 448 fitted inside the board — `jaywalk-art.js#boxOf`): JAYWALK ~92 % of its width (Bungee is wide — that is what HOLD'EM's cap
-takes) with a HEAVY dark outline + a drop, white-hot pink; COMING SOON / NOW OPEN on a SOLID hot-pink band across the foot; the art RE-CROPPED on the
-kid + the headlights at the poster's own shape + LIFTED (`scripts/build-jaywalk-billboard.mjs --art-only`). THE RULE: `jaywalk-art.js#capsOf(R)` ≥
-`holdem-art.js#holdemCaps(R)` — the unit test on four board sizes + the harbor `trivision` group on the LIVE board at 390 / 402 / 430 (Nov 13: JAYWALK
-10.5 / 10.8 / 11.6 pt ≥ HOLD'EM 10.3 / 10.6 / 11.3; the band 6.3 / 6.5 / 7.0 ≥ NOW OPEN 5.9 / 6.1 / 6.5 — it was 5.5 + 3.3 pt at 390).
-**A FACE THAT READS (FR7 FIXES C2, Nov 13 7 am — "JAYWALK needs a different font or something"):** Bungee's thin pink + white blocks blurred at
-~10 pt over the busy art. Now JAYWALK + the band in **BOWLBY ONE** (a heavy, wide grotesque — the tallest caps for their width of eight heavy faces
-tried, `fr7-fixes-c2/jw-fonts.png`; path data from `scripts/build-jaywalk-billboard.mjs`, the art byte-identical), JAYWALK ~94 % of the box,
-WHITE-HOT with a hot-pink edge + a THICK dark outline + a drop (no glow blur); on **A CALM PANEL** — a solid dark band across the poster's top to just
-under the word (`wordsOf().panelY`), a fine pink rule under it — with the art drawn below it (`ART_DROP`: the kid's cap + the headlights under the
-panel, never behind the word). Live at 390: JAYWALK 10.4 ≥ HOLD'EM 10.3 pt, COMING SOON 6.2 ≥ NOW OPEN 5.9.
+## THE TRI-VISION (Nov 12 night — passes/jaywalk-cards.md Group 2; REDONE by CITY PASS 2, Dec 20 — passes/city-2.md)
+**THE ROOF BOARD REDONE (CITY PASS 2 — the owner, Dec 19 9:30 am + the APPROVED LOOKS, Dec 20 11:47 am):** the speakeasy's roof board turns between
+**THE NEWEST 5 LIVE GAMES** (`core/harbor-trivision.js#boardGames` — every GAMES row with `playable` + a `live` day, newest first; today SIDEWAYS ·
+FREEFALL · HIGH RISE · JAYWALK · HOLD'EM; a new game's row pushes the oldest off; OVERCLOCK + PRISM DROP have no `live` day — never on it) + **THE
+WEEKLY CHAMPION's face** in the same rotation, only in the champion's week (the week after the one won — `champOn`; no champion = no face). Each face
+= the game's **NAME** in its own style, drawn in CODE (`screens/harbor/board-faces.js` — lazy, never the boot graph): SIDEWAYS a racing italic
+(Racing Sans One, slanted, #a874ff lit, one slanted speed line) · FREEFALL FREE pink over FALL cyan in Bungee, FALL's letters stepping down ·
+HIGH RISE HIGH pink over RISE blue in Righteous (Monoton's tube face did not read at real size) · JAYWALK #ff4252 in Bowlby One + a white
+crosswalk row · HOLD'EM #ff5a64 in Rye + four gold suits ♠♥♣♦ (drawn as shapes). **THE SIZE RULE**: the name fills the face — ~90 % of its width,
+and a width-bound one-line name STRETCHED taller (≤ 1.35 ×, never wider) into the height; every glyph + its glow inside the face (the glow's reach
+reserved, then a clip) — the harbor `trivision` group measures it on the LIVE board at 390 / 402 / 430 (the lit span ≥ 80 % of the width, nothing
+lit on the face's outer 1.5 % ring). **THE CHAMPION**: CONGRATS one small line, its letters spread across the face, over the NAME huge (≤ 1.65 ×
+stretch for a 12-letter name), the name's glow SOFT + falling DOWNWARD (a shadow offset by its own reach — it never lights CONGRATS); FIVE STYLES, one
+per appearance (`champStyle` — appearance a = the champion turn's n ÷ N wears style a % 5, from the turn TO it: every phone the same) — 1 pink
+CONGRATS + pale-cyan name in Bungee · 2 Michroma cyan + cyan-white, a pink frame (its thin name thickened) · 3 lavender Fredoka + a GOLD Bungee
+Inline name on deep purple · 4 Audiowide green + a white-hot name · 5 an amber racing italic CONGRATS + a rose Black Ops One name on dark orange.
+The name: `today`'s `champ` (the dock's own call — the champion's public BOARD name, api/_lib/week.js#championPub), folded to the fonts' letters
+(`champName` — accents dropped, A–Z 0–9 + ASCII punctuation; nothing left → CHAMPION). **THE FONTS**: ten Google Fonts (OFL), SELF-HOSTED +
+SUBSET (`scripts/build-board-fonts.py` → `assets/fonts/board/` 47 KB, each licence beside it; the raw TTFs in `Downloads\NEON\art-src\board-fonts`),
+loaded by `warmFaces` before a face first shows — NEVER a fallback font: no canvas until they are in (the board waits on its dark LED ground); the
+champion's seven families load with its record (`feedChamp`) — the face joins only once it can be drawn. **BAKED ONCE**: a face is drawn once per
+pixel size (`faceCanvas` — `FACE_CACHE`, 24 kept); the board's sprite, the crisp copies and the slats only copy it. **SELF-LIT, THE SAME BY DAY +
+NIGHT** (THE LED BILLBOARD EXCEPTION): the content's `led` — signs.js paints no sun wash, no weathering, no dusk dark, never the lamps' pools.
+**RETIRED with the posters**: holdem-art / jaywalk-art (+ its glyphs) / highrise-art / freefall-art / drop-art, their four WebPs (`assets/city/…/
+billboard.webp`, `open-now.webp`) + builders, `core/harbor-holdem.js`, the timetable rows `billboard.holdem` / `.jaywalk` / `.drop`, /admin's
+THE BILLBOARD card + its four actions, the feed's `base` + `drop`, remote.js's switches, `&force=billboard-holdem / -jaywalk / -drop` (now
+`&force=board-face&face=<id>` — the look review, one face held — + `&force=board-champ&champ=<name>`). THE BILLPOSTER stays home whenever the board
+turns (from the day two rows were live — THE GOLDEN TABLE re-written for that one change, November only). A faces' module / font failure retries on
+the backoff, counted QUIETLY (`trivision-retry`) — only a 4th failed try is an /admin row (the Dec 17 5:55 pm entry's rule; a retry asks a NEW
+address). Proof: `tests/trivision.test.mjs` + the harbor `trivision`, `trionce`, `trivision-rebuild` groups.
+**STILL AS BEFORE:** **THE CLOCK** (PURE): two turns a chapter of every[0] + every[1] s (105 s) — at 0 and at 45 + 15 × h(chapter) (an integer
+hash) — every gap 45–60 s, every phone the same face at the same server moment; turn n lands on face n % N (N = the faces today); the timetable's
+`billboard.trivision` { every, turn 1.2, slats 12, force 8, holdMax 20 }. **THE TURN** (scene.js `triFrame` / `drawTri`): the content swaps at once
+under the slats — three-faced prisms turning 120°, rippling left → right over 1.2 s on THE CRISP LAYER (`roofboard-tri`, z 4) from the pre-render
+(`neon.boardArt` → `sheetArt`), held until the new bake has landed (`triProgress`); a quiet click; reduced motion = a cut; a message holds the
+board. **THE BOARD OPENS ON THE NEWEST GAME** (CITY H1 + H2): the face it opens on = the newest row (`newestFace` over the rows' `live` days —
+the champion never); the faces' module warms at once and THE REVEAL WAITS for it (gate `board`, ≤ REVEAL_MAX − 0.5 s) — a CUT under the boot
+screen, never an opening turn after it; a list change keeps the face on show (`sameFace` — the champion's style id moves on with the clock).
+(The posters' history — THE JAYWALK POSTER READS, A FACE THAT READS, THE OPEN NOW BILLBOARD, THE ROOF BOARD's LOADER — lives in the pass logs:
+passes/jaywalk-cards.md, fr7-fixes-c.md, fr7-fixes-c2.md, city-f.md, city-g.md, city-h1.md, city-h2.md.)
 
 ## Performance
 
@@ -1064,6 +1048,13 @@ The speakeasy's STRINGS (the Black Friday crew's) + the lights on the TWO PROMEN
 
 ## KNOWN ISSUES — OPEN (C4d, Oct 29 2026: one list; each pass's own section in its log keeps the history)
 
+**THE ROOF BOARD's FACES (CITY PASS 2, Dec 20 — passes/city-2.md):** (1) the gooseneck lamps' soft glow cones still fall over the LED face at
+night (the board's structure, as THE DROP's self-lit face had) — the face itself is never multiplied by their pools; (2) a champion's name with no
+Latin letters (all emoji / another script) shows as CHAMPION — the subset fonts carry A–Z 0–9 + ASCII punctuation only (`board-faces.js#champName`);
+(3) the fonts never fall back: a phone that cannot fetch them keeps the board's dark LED ground (retried on the backoff, quiet until the 4th try)
+— not seen on any run; (4) Monoton (the owner's "neon-tube line face" for HIGH RISE) did not read at the board's real size — HIGH RISE is in
+Righteous, the same two-tone, as the approved list allowed.
+
 **Fixed by THE BEFORE-LAUNCH PASS (Nov 22) — the cloud's perf MEMORY red (+26 → +39 MB over 20 title↔setup cycles since CITY I; "never
 reproduced here"):** it was the BROWSER — the cloud runs stable Chrome, this machine Playwright's Chromium. Stable Chrome 157 here: +63 MB.
 Two causes, both fixed: (1) `people.js#warm` — the next block's idle-time planner re-queued itself step by step; on a page that is never idle
@@ -1537,6 +1528,7 @@ handoff live in its own file below (newest last). A link to a pass: `docs/harbor
 | THE iPHONE FIX PASS | Dec 16 2026 | [passes/iphone-fix.md](harbor/passes/iphone-fix.md) | THE SNOW STALL measured, not reproduced — A STALL NAMES ITS FRAME (Safari's long frames); "Importing a module script failed." — a failed lazy import names its module, is asked once more under a new address, never uncaught; THE PAUSED LIGHTS OUT LAB writes nothing to lo/; RE-PUBLISH: NO |
 | THE LID PASS | Dec 16 2026 | [passes/lid.md](harbor/passes/lid.md) | THE LID TEST (a page asleep like a closed Chromebook lid + THE SLOW RADIO); the woken host's refused beat + chat system line → THE FRESH CHECK (not-host / seat-lost, never a row); the chat's host lines through THE ONE GATE + ONE MESSAGE IN THE AIR; a daily try never closed under its own queued chunks (THE OWED RUN — `today`'s `open` for every daily) + a stale chunk = the quiet late-daily |
 | CITY FIX PASS 1 | Dec 20 2026 | [passes/city-fix-1.md](harbor/passes/city-fix-1.md) | the cloud's last harbor red proven (lobbyfix2 — the room seed + the leaver hang); WHAT RAN BETWEEN FRAMES (the iPhone's Dec 17 stall rows — not reproduced, the next row names it); ONE REAL CLOSE ("gamesOpen.close is not a function"); PRISM DROP's END write (THE CLOSE + the quiet late-round) + THE LOST CONTEXT |
+| CITY PASS 2 | Dec 20 2026 | [passes/city-2.md](harbor/passes/city-2.md) | ONE RULE FOR EVERY DAILY PAIR (every pair takes turns from Mon Dec 21 — deployed before 4 am); THE ROOF BOARD REDONE — the newest 5 games' NAMES drawn in code, each its own style + self-hosted subset fonts, the posters + their loaders + /admin's switches retired; THE WEEKLY CHAMPION's face in the rotation (five styles, one per appearance); no rules change |
 | THE TRIM + GIFT PASS | Dec 16 2026 | [passes/trim-gifts.md](harbor/passes/trim-gifts.md) | THE CLAUDE.md TRIM (40,925 → 35.6 KB, nothing lost — `claude-md-coverage.mjs` checks every moved line verbatim); THE GIFT CHECK (the record, /admin's states, EQUIP FOR THEM once, SHOW AGAIN, the kid-simple reveal that a match can't mark SEEN, the ":]" name — docs/vault.md); THE GOAL SAYS ROOMS (docs/progression.md) |
 | THE BOOT HANG PASS | Dec 14 2026 | [passes/boot-hang.md](harbor/passes/boot-hang.md) | the live JAYWALK daily RULES REFUSED (a FINISH ahead of its own last chunk — every daily tells the server only behind `proof-writer#settled`; the SDK's re-send = quiet `resent`) · THE BOOT HANGS (THE TIMER FRAMES; the worker never refuses a silent page; /js + /css revalidate; THE STALE COPY) · the Chromebook's right-click LOST TAP · THE FIREWALL = a $30 spend budget + Attack Mode; RE-PUBLISH: NO |
 | THE SMALL FIXES PASS | Dec 12 2026 | [passes/small-fixes.md](harbor/passes/small-fixes.md) | THE GAME LOOK's AUTO at the real sunrise + sunset; ☰ STATS' avg players per tab; THE ONE-RUN LOCK covers every timing check (readers-writer) |
