@@ -2298,3 +2298,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   today).
 - The sounds are built in code (Web Audio), replacing the sound files — an 80s drum machine. The pentatonic climb per letter stays.
 - The approved stills are the pass/fail spec (`Downloads\grok\glowwords\stills\still-night.png` · `still-day.png`).
+
+## SIDEWAYS — THE CARDS MOVE (Ben, Dec 19) (look only — no rules, no server change; the pass log: docs/games/passes/sideways-cards-motion.md)
+- SIDEWAYS's three cards get MOTION ("should be a lot of flair"), on the slim AND the full card. More motion the rarer the card. The art, crops,
+  names, tiers and how they are earned stay exactly as they are. Straight to live, no lab hold.
+- END OF THE LINE (legendary): light rushes OUT of the tunnel toward the viewer (the car is driving IN; never the other way, it would read as
+  reversing), tail lights pulse, streaks on the wet road, the border laser. SHAKEDOWN (epic): police lights + the burning wreck. GOLD RUSH (rare):
+  the gem's glints + a spark burst.
+- FREEFALL's, HIGH RISE's and BREACH's still cards are NOT part of this pass.
