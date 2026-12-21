@@ -45,5 +45,14 @@ checked verbatim) — that row now stands verbatim in docs/password.md too → 0
 - r2 (390 / 402 / 430): `.st-prows` = `minmax(0, 1fr)` + `min-width: 0` (the ellipsis works); the tap box anchored to the nearer edge from 30 % / 70 %.
 - r3 (390 / 402 / 430): an opened row shows its long name whole. 1440 × 900 once (desk/) — the sheet's own width, nothing new to fix.
 
-## FINAL TESTS
-(filled in below)
+## FINAL TESTS (local, the Beelink, nothing else busy — fresh emulators for the browser runs)
+- Unit **4,010 / 4,010** (`node tests/unit.mjs`). Its first run had 4 reds, all fixed: the file hashes (rebuilt — THE CARRY); champion.test's pin
+  on the removed WHO faces (`dailyWho`'s `face` — the pin went with the list); my own new /admin case leaned on the small DOM's missing avatar
+  (now a source pin); **three board-font LICENSE files (CITY PASS 2's) were CRLF in this working copy only** — LF in git, the cloud green —
+  deleted + checked out again (the test's own fix).
+- `scripts/claude-md-coverage.mjs`: 0 missing (was 1 at the start — GROUP 0).
+- Smoke **42 / 42** (`e2e-smoke.mjs`, fresh emulators). /api **106 / 106** (`server.test.mjs`, after the smoke — THE CITY D WHO case replaced
+  by "THE DAILIES OUT": an old v 3 copy rebuilt, no daily / who in the copy, /admin's dailyStats still answers).
+- Harbor groups: none touched (no harbor group opens the STATS sheet) — the whole suite runs in the cloud on the tagged push.
+- Rules: not touched — **RE-PUBLISH: NO**.
+- Every server this pass started (the emulators, `serve.mjs --emu`) stopped at the end, by PID; Ben's :5190 preview server left running.
