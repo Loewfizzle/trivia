@@ -30,3 +30,35 @@ under its start).
   second — the steady window's Layout 0 needed it.
 - THE TAG: the DAY / NIGHT tag is the PREVIEW's own button (`coastclear-preview.html`, never the game's): moved beside ☰.
 - THE LAMPS BREATHE (`scene.js#breathe`): the lamp group's opacity on one clock (each look's Web Animation pinned to one startTime).
+
+## THE FRESH-EYES REVIEW (a separate agent — only the stills, the crops, every size, the end screens, the clip frames; two rounds)
+- **Round 1 — YES on Q2 (the end board) · Q3 (the breath) · Q4 (the tag) · Q5 (premium, mostly); Q1 YES with one NO detail:** the night time's
+  digits sat ~7 pt left of the window → measured: the trace stops at the bevel's shadow (x 397), the painted glass runs to 429 → each window's
+  digits now centred on its PAINTED glass (`glyphs.js#LED_CX`, measured per look; the other three were within 1.5 pt). Also taken: the clear's
+  headline time in the headline's face + glow (plain mono "looked bolted on"), the button tray 86 → 95 % (the empty wells showed through at a
+  desktop), the caught harbor dimmed 0.62 → 0.82 (its blue 1s borderline at 375), the day breath's low 25 → 15 % (the cream console washed a
+  25 % low out — it read "lit" more than "breathing"), the preview's tag beside ☰ at a desktop too. Not taken (THE RADAR's approved layout):
+  the tray rising over the face's foot on short screens + the 48-pt buttons; the white band in the caught clip = the drones' converging
+  spotlights (the moment).
+- **Round 2 — YES on all five.** Left, named: at 1440 × 900 a very faint outline of the empty wells' lips just above SHARE.
+
+## FOUND + FIXED ON THE WAY
+- e2e-daily stopped (FATAL) after 97 checks on `.gk-kb-r3 .gk-go` — THE PASSWORD's brass keypad (BIGGER TILES) has no kit row r3; the ENTER
+  press now uses e2e-password's own `.pw-kp .gk-go` → the whole suite runs: 176 / 176 (it was reported 97 / 97 before — the run had stopped).
+- My own clip + perf breath checks compared the looks' start times with `===` (121.8 vs 121.80000000000001 — the same clock) → within 0.01 ms.
+- e2e-coastclear reads the drawn countdown from its timer's aria-label.
+
+## THE FINAL LOCAL RUN (the Beelink, one at a time; the final build)
+unit 4,021 / 4,021 · e2e-coastclear 44 / 44 (DAILY_TEST=1 DAILY_TEST_PAIR=off — today is not a COAST CLEAR day) · kit/cc-touch ALL GREEN ·
+cc-squares 9 / 9 (every size ≥ THE RADAR's BEFORE) · e2e-daily 176 / 176 · smoke 42 / 42 · cc-look STILLS 2 / 2 · ENDS 60 / 60 · PERF 13 / 13 —
+390 × 844 @3x, CPU 4 ×: a whole game p95 16.7 ms (1 of 1,463 frames over 25 ms) · mid-game with 2 lamps breathing p95 16.7 · the caught end
+screen with 3 breathing p95 16.7 (night) / 16.8 (day) — Layout 0 + image decodes 0 in every window · cc-moments 44 / 44 (+ the re-run of the
+breath moments 16 / 16). Rules + /api untouched (RE-PUBLISH: NO). No inbox entry was addressed to this pass; none arrived during it.
+Everything for the owner: `Downloads\NEON\coastclear-radar\polish\` — compare\ (the stills side by side + the LED crops at 3×), sizes\, ends\
+(every end size), clips\*.mp4 (dig · chain · beacon · spotted · caught · win, night + day), review\ (the lamp strips + contact sheets).
+
+## OPEN FOR BEN
+- A clear's big time now sits ON THE HEADLINE's ROW ("COAST CLEAR 2:03", the headline's size) — the only way to reach 1.5 × at 390 × 844
+  inside the face (the 12-row harbor is height-bound); the LED window above shows the time big in red too. Say if you want it back on its own row
+  (the board then ~1.25 ×).
+- The day breath's low is 15 % (the brief's ~25 % by night) — the reviewer found 25 % too shallow on the cream console.

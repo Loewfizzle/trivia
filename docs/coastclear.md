@@ -179,7 +179,7 @@ LOOK + SOUND ONLY (RE-PUBLISH: NO). It changes four things on THE RADAR above:
   segments a digit, slanted 6°, the colon two dots; every digit POSITION is always there, its unlit segments a faint ghost of the same ink
   (`LED_GHOST` — 8.5 % by night, 7.5 % by day: the "88:88" every real LED shows); the time red (`LED_INK.time`) in four positions + the
   colon (" 1:35" — the leading one a ghost under 10 min, 99:59 the most), the beacons left amber in two (" 7"); the digit 0.48 of its window's
-  height, the row centred on its traced window. The glow is drawn at a THIRD of the resolution (shadowBlur on a small canvas, stretched under
+  height, the row centred on its PAINTED glass (`LED_CX` — measured per look: the night time's trace stops at its bevel's shadow, x 397, the glass runs to 429). The glow is drawn at a THIRD of the resolution (shadowBlur on a small canvas, stretched under
   the frames), the segments at the full device resolution — no CSS filter. A tick still copies frames canvas → canvas (Layout 0).
 - **THE GLASS TICK** (`sfx.js#glassTick` — Ben's listen-page recipe exactly; `TICK` holds it): the dig is built in code on the context (no file,
   nothing to fetch or decode): a triangle at f gliding to 0.9 f over 20 ms (1 ms to 0.32, a 28 ms exponential decay) + a 12 ms white-noise
@@ -189,13 +189,13 @@ LOOK + SOUND ONLY (RE-PUBLISH: NO). It changes four things on THE RADAR above:
   The dailies' sound engine plays a SYNTH entry (`js/daily/sfx.js` — `{ synth(ctx, out, { gain, rate }) }`: the same gate, gap, first-tap catch
   + log). It still sounds when the server's answer lands (a dig can't know a spot before). cc-dig-1..4 gone (the set 135 KB).
 - **THE END STACK** (`fit.js#endFitOf` — pure; the CSS reads the same numbers × `--u`): the headline (a clear's time ON ITS ROW, the headline's
-  size — the big time used to take a row of its own) · the line · the finished harbor · NEXT HARBOR IN (· NOT RECORDED) centred on the face
+  face + size — the big time used to take a row of its own) · the line · the finished harbor · NEXT HARBOR IN (· NOT RECORDED) centred on the face
   above the buttons; the harbor's squares as big as the room gives, at most the in-game square (the in-game side margins), the in-game gap,
   square. The table (the old end board → now, pt): 375 × 548 10.00 → 18.11 · 375 × 667 17.03 → 28.02 · 390 × 664 16.44 → 27.16 · 390 × 844
   21.12 → 31.83 (1.51 ×) · 430 × 746 22.38 → 32.34 · 430 × 932 25.71 → 35.84 · 1440 × 900 26.00 → 39.61. THE COUNTDOWN is DRAWN too (a glyph
   strip in the radar's mono → its canvas; `tickTurn` writes into a textContent sink; the words in the timer's aria-label) — Layout 0 on the
   end screen under the breathing lamps. TAP A TICKET's sheet unchanged (`.cc-end-head` = display: contents there).
-- **THE LAMPS BREATHE** (`scene.js#breathe`): while a lamp is lit its look's lamp GROUP breathes — opacity 100 % → 25 % → 100 %, a sine
+- **THE LAMPS BREATHE** (`scene.js#breathe`): while a lamp is lit its look's lamp GROUP breathes — opacity 100 % → 25 % (15 % by day — the cream console washed a 25 % low out) → 100 %, a sine
   (easeInOutSine each half), 2.5 s, forever, through the end screen (CAUGHT: all three); the unlit domes sit at 0.4 %, so only the lit ones
   show it. ONE CLOCK: each look's breath a Web Animation pinned to the same `startTime` (the first lamp's lighting — it starts bright), so a
   lamp lit later joins the phase and a look switch never jumps; cancelled when none is lit. Reduced motion = steady lit.

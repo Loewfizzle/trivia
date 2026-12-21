@@ -201,7 +201,7 @@ await H.run(async () => {
   // ================================================================ 5. THE PASSWORD in the overlay → DONE + YOUR TABLE's place
   await click(A.page, '.dy-ticket[data-id="password"] .dy-play');
   await waitFor(A.page, `!!document.querySelector('.dy-run .pw-screen .gk-kb-key') && !!window.__password && !window.__password.busy()`, 'THE PASSWORD', 20000);
-  const typeWord = async w => { for (const ch of w) { await A.page.click(`.gk-kb-key[data-k="${ch}"]`); await sleep(30); } await A.page.click('.gk-kb-r3 .gk-go'); };
+  const typeWord = async w => { for (const ch of w) { await A.page.click(`.gk-kb-key[data-k="${ch}"]`); await sleep(30); } await A.page.click('.pw-kp .gk-go'); };   // (THE PASSWORD's brass keypad — ENTER, e2e-password's own selector; the kit keyboard's row r3 is gone since BIGGER TILES)
   await typeWord(W1);
   await waitFor(A.page, `window.__password && window.__password.run().doors[0].state === 'solved' && !window.__password.busy() && !window.__password.state().reveal`, 'THE FRONT DOOR', 20000);
   // (THE SERVER-REVIEW PASS: two misses at THE BACK ROOM — 4 in all; 3 or fewer is THE HOLD's line)
