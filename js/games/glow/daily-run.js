@@ -85,7 +85,9 @@ export function createView() {
     if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(([e]) => layout(e.contentRect.width, e.contentRect.height)); ro.observe(host); }
     else layout(host.clientWidth, host.clientHeight);
     if (typeof MutationObserver === 'function' && document.body) { mo = new MutationObserver(() => { if (M) M.relook(); placeZone(); }); mo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] }); }
-    setTimeout(() => { if (!gone && M) M.preload(); }, 2500);
+    // (the other look fetched + decoded ahead — but never during a run: a decode + a new layer there would cost the swipe's frames)
+    const pre = () => { if (gone || !M) return; if (playing() || state === 'ending') { setTimeout(pre, 4000); return; } M.preload(); };
+    setTimeout(pre, 2500);
   }
   function layout(W, H) {
     if (gone || !(W > 0) || !(H > 0)) return;

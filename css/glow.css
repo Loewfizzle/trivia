@@ -40,7 +40,7 @@ body[data-look="day"] .gl-host .gl-p { color: #e03a9b; text-shadow: 0 1px 0 rgba
 body[data-look="day"] .gl-host .gl-tt.is-buzz .gl-l { animation-name: gl-print; animation-duration: 0.36s; }
 @keyframes gl-print { from { opacity: 0; } to { opacity: 1; } }
 .gl-host .gl-sparks { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.gl-host .gl-spark { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; opacity: 0; background: #ffd9d4; box-shadow: 0 0 6px #ff3b2f, 0 0 12px rgba(255, 59, 47, 0.7); }
+.gl-host .gl-spark { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%); will-change: transform, opacity; background: #ffd9d4; box-shadow: 0 0 6px #ff3b2f, 0 0 12px rgba(255, 59, 47, 0.7); }
 
 /* ---- THE BOARD over the painted pads (board.js — its box = 4 pitches each way; each pad = its pitch less half a gap round it) */
 .gl-host .gl-boardwrap { position: absolute; }
