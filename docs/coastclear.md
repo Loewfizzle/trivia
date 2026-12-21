@@ -163,8 +163,11 @@ pauses, the resume, THE ONE-TIME HINT, the owner's readout + the end's content a
   in turn), the area opening, a beacon placed / removed, the DIG / BEACON switch, spotted, caught, the win (night / day); each trimmed to its
   attack (zero latency on a dig) and levelled into ONE mix through a look-ahead limiter (every runtime gain 1; caught never louder than the
   win); decoded at the first tap (the daily engine's unlock). No ambience; fully playable muted. The CC2 Grok set + `build-cc-sfx.py` gone.
-- **THE ART** (`scripts/coastclear-pack/pack.py`): Grok's 720 × 1561 paintings upscaled by Real-ESRGAN 4× (ncnn-vulkan; 4x-UltraSharp vs
-  4x-Remacri — the pass log names the pick, with crops), LANCZOS to 1290 × 2796 (+ the 860 × 1864 low tier + a pre-blurred copy), WebP; the
+- **THE ART** (`scripts/coastclear-pack/pack.py`): Grok's 720 × 1561 paintings upscaled by Real-ESRGAN 4× — **4x-UltraSharp** (picked over
+  4x-Remacri: crisper lettering + bezels, no crosshatch on the brushed metal), upscayl's ncnn model files run on the CPU through ncnn's
+  Python package (the Beelink's Radeon 780M refuses the Vulkan builds' memory) — LANCZOS to 1290 × 2796 (+ the 860 × 1864 low tier + a
+  pre-blurred copy), WebP, 398 KB the set (a night run 154 KB); each well's corners one radius a look (the smallest measured), a near-
+  vertical side set vertical (the day's wells are rectangles; the night's outer walls keep their lean); the
   trace measured on the native pixels (`trace.json`), checked by overlay shots. Never a plain stretch (`tests/cc-radar.test.mjs` holds the
   upscale's name + THE BUDGET).
 - **THE PREVIEW:** `coastclear-preview.html?still-state=1` = the approved stills' board (1:35, five beacons) · `&frame=390x664` = a Safari-height

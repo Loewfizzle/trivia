@@ -54,30 +54,38 @@ export function createScene({ onShown = null } = {}) {
   function place(rec) {
     const f = fit, s = f.s, w = COMP_W * s, hh = COMP_H * s, k = s / PX_PT, p = PICS[rec.name], b = f.bot[rec.name];
     const comp = rec.top.parentNode;
-    Object.assign(comp.style, { left: '0px', width: `${f.W}px` });
+    Object.assign(comp.style, { left: `${f.ox}px`, width: `${w}px` });
+    const framed = f.ox > 0.5 || f.top > 0.5;
+    if (framed) {
+      const T = Math.max(0, f.top), B = Math.min(f.H, b.y + hh), fade = 14;
+      const m = `linear-gradient(90deg, transparent, #000 ${fade}px, #000 calc(100% - ${fade}px), transparent), linear-gradient(180deg, transparent ${T.toFixed(1)}px, #000 ${(T + (f.top > 0.5 ? fade : 0)).toFixed(1)}px, #000 ${(B - (B < f.H - 0.5 ? fade : 0)).toFixed(1)}px, transparent ${B.toFixed(1)}px)`;
+      Object.assign(comp.style, { webkitMaskImage: m, maskImage: m, webkitMaskComposite: 'source-in', maskComposite: 'intersect' });
+    } else Object.assign(comp.style, { webkitMaskImage: '', maskImage: '', webkitMaskComposite: '', maskComposite: '' });
     const size = { width: `${w}px`, height: `${hh}px` };
     const cutF = f.mid !== f.top, cutW = b.give > 0.25;
     // TOP: down to the face's seam (or everything, when nothing gave)
-    Object.assign(rec.top.style, size, { transform: `translate3d(${f.ox}px,${f.top}px,0)` });
-    const mTop = cutF ? `linear-gradient(180deg, #000 ${(f.seamF - f.top - BLEND).toFixed(1)}px, transparent ${(f.seamF - f.top + BLEND).toFixed(1)}px)` : '';
+    Object.assign(rec.top.style, size, { transform: `translate3d(0,${f.top}px,0)` });
+    // (a seam: the upper slice stays SOLID to the seam's far side, the lower one fades in OVER it — two half-faded layers would let the dark
+    //  behind them show through as a band)
+    const mTop = cutF ? `linear-gradient(180deg, #000 ${(f.seamF - f.top + BLEND).toFixed(1)}px, transparent ${(f.seamF - f.top + BLEND).toFixed(1)}px)` : '';
     Object.assign(rec.top.style, { webkitMaskImage: mTop, maskImage: mTop });
     // MID: from the face's seam down to the wells' seam
     rec.mid.hidden = !cutF && !cutW;
     if (!rec.mid.hidden) {
       const a = cutF ? f.seamF - f.mid : -1e4, z = cutW ? f.seamW[rec.name] - f.mid : 1e5;
-      const m = `linear-gradient(180deg, transparent ${(a - BLEND).toFixed(1)}px, #000 ${(a + BLEND).toFixed(1)}px, #000 ${(z - BLEND).toFixed(1)}px, transparent ${(z + BLEND).toFixed(1)}px)`;
-      Object.assign(rec.mid.style, size, { transform: `translate3d(${f.ox}px,${f.mid}px,0)`, webkitMaskImage: m, maskImage: m });
+      const m = `linear-gradient(180deg, transparent ${(a - BLEND).toFixed(1)}px, #000 ${(a + BLEND).toFixed(1)}px, #000 ${(z + BLEND).toFixed(1)}px, transparent ${(z + BLEND).toFixed(1)}px)`;
+      Object.assign(rec.mid.style, size, { transform: `translate3d(0,${f.mid}px,0)`, webkitMaskImage: m, maskImage: m });
     }
     // BOT: the wells' lower half + the foot — moved up by this look's give, narrowed about the panel's centre by its lean
     rec.bot.hidden = !cutW;
     if (cutW) {
       const z = f.seamW[rec.name] - b.y;
       const m = `linear-gradient(180deg, transparent ${(z - BLEND).toFixed(1)}px, #000 ${(z + BLEND).toFixed(1)}px)`;
-      Object.assign(rec.bot.style, size, { transformOrigin: `${(b.cx - f.ox).toFixed(2)}px 0`, transform: `translate3d(${f.ox}px,${b.y}px,0) scaleX(${b.f.toFixed(5)})`, webkitMaskImage: m, maskImage: m });
+      Object.assign(rec.bot.style, size, { transformOrigin: `${(b.cx - f.ox).toFixed(2)}px 0`, transform: `translate3d(0,${b.y}px,0) scaleX(${b.f.toFixed(5)})`, webkitMaskImage: m, maskImage: m });
     }
     // THE LIT LAMPS (the TOP slice's places): each its swap box, the sprite cropped to it
     const sw = p.lamps.length ? p.lamps.reduce((n, q) => n + q.lit[3], 0) : 0;
-    Object.assign(rec.grp.style, { transform: `translate3d(${f.ox}px,${f.top}px,0)` });
+    Object.assign(rec.grp.style, { transform: `translate3d(0,${f.top}px,0)` });
     p.lamps.forEach((q, i) => {
       const [sx, x, y, lw, lh] = q.lit;
       Object.assign(rec.lamps[i].style, { left: `${x * k}px`, top: `${y * k}px`, width: `${lw * k}px`, height: `${lh * k}px`,

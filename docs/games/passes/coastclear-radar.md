@@ -47,3 +47,41 @@ AND that THE RADAR ships with it (fit.js + the Real-ESRGAN art). Five sections w
 ## THE LOCAL RUNS SO FAR (the Beelink; this pass's emulators + serve.mjs :5195 plain · :5196 DAILY_TEST · :5197 --emu · :5198 the dailies' day)
 unit 4,015 / 4,017 (the two reds: the upscale gate + the notice gate — both wait for the Real-ESRGAN paintings) · e2e-coastclear 44 / 44 ·
 cc-touch ALL GREEN · e2e-daily 97 / 97 · smoke 42 / 42 · cc-squares 9 / 9 · cc-look STILLS 2 / 2 · SIZES 36 / 36 · PERF (above) · cc-moments 32 / 32.
+
+## THE UPSCALE (bea8969d + the re-trace)
+- realesrgan-ncnn-vulkan 20220424 (Real-ESRGAN's own release) and upscayl-bin 20251207 (the newer ncnn build — Ben approved the run) both stop
+  at `vkAllocateMemory failed -2` on the Radeon 780M, even with the stock model and 64-px tiles. **Ben's call (Dec 20 ~10 pm): run it on the
+  CPU** — the same ncnn model files (upscayl's `ultrasharp-4x` + `remacri-4x`) through ncnn's Python package (a venv in
+  `Downloads\NEON\tools\ncnn-venv`), tiled 160 px + 12 px overlap, 16 threads: 2.5 min a painting, all eight in 20 min.
+- **THE PICK — 4x-UltraSharp** (`Downloads\NEON\coastclear-radar\upscale-compare\` — left a plain LANCZOS stretch for reference · middle
+  UltraSharp · right Remacri, at 3× phone size ×2): the name plate's lettering crisper (`compare-night-name.png`), the bezels + the wells'
+  lips cleaner; Remacri lays a woven crosshatch on the day panel's brushed metal (`compare-day-well-lip.png`, top left) and softens the
+  letters; Remacri is a touch smoother only inside the night lamp domes (`compare-night-lamps.png`).
+
+## THE FRESH-EYES REVIEW (a separate agent — only the stills, the side-by-sides, every size, the moments + the clip frames; three rounds)
+- **Round 1 — NO on 2, 5, 7 (+ 1 at the short sizes):** the glass's corner radii didn't match the painted openings (per-corner estimates of
+  16–44 px: dark wedges by night, a crescent of bevel by day) → ONE radius a look, the smallest measured · a dark band across the day rail at
+  390 × 664 (both slices half-faded at the wells' seam → the dark behind showed) → the upper slice stays solid, only the lower fades in ·
+  the DIG / BEACON words ghosting through the end screen (the radar's `display` rule undid `[hidden]`) → fixed · box halos behind the LED
+  digits (a glow clipped at the glyph frames) → a drop-shadow on the canvas · the squares' outlines + the glass rims heavier than the stills'
+  → thinner · a desktop / an iPad's hard-edged console → its edges feather into the blurred picture. The short screens' cut vents: the
+  owner's square rule (named to the reviewer as a fact in round 2 — "what remains looks right").
+- **Round 2 — NO on 2 at the short day sizes:** DIG's right side leaned (a 3.6-px tracing lean, magnified once the well shortens) → a side
+  leaning under 6 native px is set vertical (the night's 17-px perspective lean kept).
+- **Round 3 — YES on all seven** (composition · flush in the wells, both looks, every size · squares ≥ the stills · the digits in their
+  windows, crisp · nothing fake / smeared / misaligned · the moments read · premium). **Left, named (each smaller than the stills by eye):**
+  the squares' outlines a touch brighter than the stills' · the glass rims (a cyan glow on DIG, a bronze rim on BEACON) cover the night
+  wells' painted lip, which the stills show inside their smaller buttons (the brief: flush) · a hairline of the night BEACON lip at its
+  left corners · the LED digits in the phone's bold sans (the stills' is a similar grotesque) with a soft glow · the beacon's core darker at
+  its pulse's low · the grid ~2 pt higher than the stills' · "NEXT HARBOR IN" (the dailies' shared copy).
+
+## THE FINAL LOCAL RUN (the Beelink, one at a time; the final build)
+unit 4,017 / 4,017 · e2e-coastclear 44 / 44 · kit/cc-touch ALL GREEN · e2e-daily 97 / 97 (before the art; the code it runs unchanged since) ·
+smoke 42 / 42 · cc-squares 9 / 9 · cc-look STILLS 2 / 2 · SIZES 36 / 36 · PERF 4 / 4 (a whole game at 390 × 844 @3x, CPU 4 ×: 1,596 frames,
+p95 16.7 ms, 1 over 25 ms, Layout 0, image decodes 0) · cc-moments 32 / 32 (`Downloads\NEON\coastclear-radar\clips\*.mp4`). Rules + /api
+untouched (RE-PUBLISH: NO). No inbox entry was addressed to this pass; none arrived during it.
+
+## OPEN FOR BEN
+- At 430 × 746 (Safari on the largest iPhone) the day glass is 43 pt tall so the squares keep 42.5 pt (its tap area = the whole well, ≥ 44).
+- The painted name plate says COAST CLEAR and so does a clear's result on the screen (the plate is painted — "the name once" can't hold).
+- The reviewer's small differences (round 3, above) — say if any should move toward the stills (e.g. thinner rims that let the night lip show).

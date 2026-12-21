@@ -152,6 +152,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - FREEFALL MAGMA A + B (the golden rows) · THE WAKE WITHOUT FRAMES (a run steps on the CLOCK — FREEFALL + HIGH RISE) · THE CAP (a proof node's write bound) → docs/freefall.md "(moved Dec 20 — CITY PASS 3)".
 - HIGH RISE — THE TWISTS (a twist = its OWN rule row, never TALLEST TOWER) · A HOLD IS NEVER AN UNDO (`held.js#markProblem`) → docs/highrise.md "(moved Dec 20 — CITY PASS 3)".
 - THE DAILIES: a daily = its cartridge + ONE row in `config.js#DAILIES`; THE SERVER JUDGES every guess; `core/daily-points.js` (every curve) = a dailies-chat pass ONLY (a game's pass → OPEN FOR BEN; its top line) → docs/progression.md + docs/glow.md "(moved Dec 16 — THE TRIM)".
+- COAST CLEAR — THE RADAR (Dec 21): THE SQUARE RULE (no square / gap under the code before — the painting gives, `fit.js`) · the board DRAWN on one canvas (zero layout + zero decode in play) → docs/coastclear.md "THE RADAR".
 - BREACH — THE SECRET FILES (SEALED — never in the repo or the site) + THE SEED SPACES (`engine.js#dailySeedOf`) → docs/breach.md "(moved Dec 20 — CITY PASS 3)".
 - THE BOUNCER — PAUSED (the owner, Dec 15), not a game; its rules: docs/bouncer.md.
 - LIGHTS OUT — PAUSED (the owner, Dec 15), not a game; its rules: docs/lightsout.md.

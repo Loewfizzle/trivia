@@ -15,7 +15,7 @@ const clamp01 = t => Math.max(0, Math.min(1, t));
 /** the sprites at one square's size (device px) */
 function sprites(S, u) {
   const mk = draw => { const cv = document.createElement('canvas'); cv.width = S; cv.height = S; draw(cv.getContext('2d')); return cv; };
-  const r = Math.max(1, S * 0.075), line = Math.max(1, Math.round(u));
+  const r = Math.max(1, S * 0.055), line = Math.max(1, Math.round(0.67 * u));
   const rr = (g, x, y, w, hh, rad) => { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + hh, rad); g.arcTo(x + w, y + hh, x, y + hh, rad); g.arcTo(x, y + hh, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
   const scan = (g, ink) => { const p = 2 * u, d = Math.max(1, 0.65 * u); g.fillStyle = ink; for (let y = 1.35 * u; y < S; y += p) g.fillRect(0, Math.round(y), S, Math.round(d)); };
   return {

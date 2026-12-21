@@ -131,6 +131,12 @@ def fit_quad(poly):
         a, b = hz; c, d = vt
         y = (a * d + b) / (1 - a * c); return (c * y + d, y)
     C = [meet(T_, L_), meet(T_, R_), meet(B_, R_), meet(B_, L_)]   # top-left, top-right, bottom-right, bottom-left
+    # a side that leans under 6 native px is a straight-up wall the trace read a touch off (the day's wells are true rectangles): set it
+    # vertical — shortened at a Safari height, a stray lean would show as a wedge (the fresh-eyes review, Dec 21); the night panel's outer
+    # walls (~17 px — its perspective) keep their lean
+    for top, bot in ((0, 3), (1, 2)):
+        if abs(C[top][0] - C[bot][0]) < 6:
+            x = (C[top][0] + C[bot][0]) / 2; C[top] = (x, C[top][1]); C[bot] = (x, C[bot][1])
     cx, cy = xs.mean(), ys.mean()
     radii = []
     for (qx, qy) in C:
@@ -186,6 +192,11 @@ def trace():
             'top': g['nameLabel']['y0'],
             'name': B(g['nameLabel']),
         }
+    # ONE corner radius a look (the fresh-eyes review, Dec 21: per-corner estimates ran 16–44 px and the larger ones left dark wedges of the
+    # painted corner / a crescent of the bevel showing): the SMALLEST measured on that painting — the glass then always reaches the corner
+    for look in LOOKS:
+        r = min(min(T[look]['wells'][s]['r']) for s in ('left', 'right'))
+        for s in ('left', 'right'): T[look]['wells'][s]['r'] = [r] * 4
     json.dump(T, open(TRACE, 'w', encoding='utf-8', newline='\n'), indent=1)
     for look in LOOKS:
         t = T[look]

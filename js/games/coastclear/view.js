@@ -232,7 +232,7 @@ export function createView() {
     bc.setDigits(digS);
     for (const k of LOOKS) {
       const p = PICS[k];
-      for (const [box, rect, ink, glow, S] of [[els.leds[k], topRect(fit, p.led), '#ff3b2f', 0.16, ledS], [els.ctrs[k], topRect(fit, p.ctr), '#ffab2e', 0.14, ctrS]]) {
+      for (const [box, rect, ink, glow, S] of [[els.leds[k], topRect(fit, p.led), '#ff3b2f', 0, ledS], [els.ctrs[k], topRect(fit, p.ctr), '#ffab2e', 0, ctrS]]) {
         S[k] = sheet({ chars: LED_CH, colors: ink, font: SANS, glow, w: rect.h * 0.4, h: rect.h, dpr });
         const cv = box.firstChild, W2 = Math.round(rect.w * dpr), H2 = Math.round(rect.h * dpr);
         if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; }

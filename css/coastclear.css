@@ -167,6 +167,8 @@ body[data-look="day"] .screen.cc-screen { --cc-beam-0: rgba(220, 235, 255, 0.05)
 body:not([data-look="day"]) .cc-led[data-k="night"], body:not([data-look="day"]) .cc-ctr[data-k="night"], body[data-look="day"] .cc-led[data-k="day"], body[data-look="day"] .cc-ctr[data-k="day"] { opacity: 1; }
 /* (the glyphs: a canvas in the window, redrawn from its look's sheet when the string changes — view.js#paintTime) */
 .cc-lc { display: block; width: 100%; height: 100%; }
+.cc-led .cc-lc { filter: drop-shadow(0 0 3px rgba(255, 50, 40, 0.75)); }
+.cc-ctr .cc-lc { filter: drop-shadow(0 0 3px rgba(255, 160, 40, 0.65)); }
 
 /* ---------------- THE SCREEN FACE: the board, the shimmer under it, the sweep, the scanlines, the screen's red pulse, the win's wash */
 .cc-face { position: absolute; overflow: hidden; isolation: isolate; pointer-events: none; }
@@ -192,7 +194,7 @@ body:not([data-look="day"]) .cc-led[data-k="night"], body:not([data-look="day"])
 .cc-core-d { position: absolute; inset: 38%; display: block; border-radius: 50%; background: #ffb84f; box-shadow: 0 0 5px rgba(255, 170, 70, 0.7); opacity: 0.999; animation: cc-beacon 2.4s ease-in-out infinite alternate; will-change: opacity; }
 .cc-pa, .cc-pb { position: absolute; inset: -30%; border-radius: 50%; border: 3px solid var(--cc-ping); box-shadow: 0 0 6px var(--cc-ping-glow, transparent), inset 0 0 4px var(--cc-ping-glow, transparent); opacity: 0; will-change: transform, opacity; }
 .cc-pb { border-width: 2px; }
-@keyframes cc-beacon { from { opacity: 0.999; } to { opacity: 0.68; } }
+@keyframes cc-beacon { from { opacity: 0.999; } to { opacity: 0.8; } }
 .cc-tc { border-radius: 7px; box-shadow: 0 0 0 2px var(--cc-touch), 0 0 10px var(--cc-touch); opacity: 0; }
 /* THE SWEEP: a slow radar arm turning across the screen (one layer, rotate on the compositor) + THE SCANLINES (static) */
 .cc-sweep { position: absolute; z-index: 2; left: 50%; top: 50%; width: calc(var(--cc-face-h, 540px) * 1.3); height: calc(var(--cc-face-h, 540px) * 1.3);
@@ -229,6 +231,7 @@ body:not([data-look="day"]) .cc-led[data-k="night"], body:not([data-look="day"])
 
 /* ---------------- DIG / BEACON: backlit glass set INTO the painted wells (the traced outline — an SVG path each, flush to the opening); the tap
    area = the whole well; the active one lit (DIG cyan · BEACON orange), the other dark glass with readable lettering */
+.screen.cc-screen > .cc-mode[hidden], .screen.cc-screen > .cc-play[hidden] { display: none; }
 .screen.cc-screen > .cc-mode { inset: 0; display: block; width: auto; height: auto; border-radius: 0; box-shadow: none; background: none; overflow: visible; pointer-events: none; }
 .cc-screen .cc-mode-b { position: absolute; display: block; min-height: 44px; contain: layout; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: auto;
   -webkit-tap-highlight-color: transparent; cursor: pointer; color: inherit; font: inherit; letter-spacing: 0; text-shadow: none; }
@@ -244,13 +247,13 @@ body:not([data-look="day"]) .cc-glass[data-k="night"], body[data-look="day"] .cc
 .cc-gl-rim { fill: none; stroke-linejoin: round; }
 .cc-gl-t { position: relative; font: 700 1em / 1 var(--rd-sans); letter-spacing: 0.02em; white-space: nowrap; }
 /* dark: DIG a smoked teal glass · BEACON a smoked brown one (the stills') */
-.cc-mode-b[data-m="dig"] .cc-gl-dark .cc-gl-face { fill: #0f2329; } .cc-mode-b[data-m="dig"] .cc-gl-dark .cc-gl-rim { stroke: #24606e; stroke-width: 1.6; } .cc-mode-b[data-m="dig"] .cc-gl-dark .cc-gl-t { color: #8fcbd8; }
-.cc-mode-b[data-m="buoy"] .cc-gl-dark .cc-gl-face { fill: #221c18; } .cc-mode-b[data-m="buoy"] .cc-gl-dark .cc-gl-rim { stroke: #6b4a2a; stroke-width: 1.6; } .cc-mode-b[data-m="buoy"] .cc-gl-dark .cc-gl-t { color: #c7a98c; }
+.cc-mode-b[data-m="dig"] .cc-gl-dark .cc-gl-face { fill: #0f2329; } .cc-mode-b[data-m="dig"] .cc-gl-dark .cc-gl-rim { stroke: #24606e; stroke-width: 1.2; } .cc-mode-b[data-m="dig"] .cc-gl-dark .cc-gl-t { color: #8fcbd8; }
+.cc-mode-b[data-m="buoy"] .cc-gl-dark .cc-gl-face { fill: #221c18; } .cc-mode-b[data-m="buoy"] .cc-gl-dark .cc-gl-rim { stroke: #6b4a2a; stroke-width: 1.2; } .cc-mode-b[data-m="buoy"] .cc-gl-dark .cc-gl-t { color: #c7a98c; }
 /* lit: DIG cyan · BEACON orange (a backlit face, a bright rim, a soft static glow) */
-.cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-face { fill: #123f4d; } .cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-rim { stroke: #43e0ff; stroke-width: 2.2; }
-.cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-t { color: #effcff; text-shadow: 0 0 10px rgba(80, 220, 255, 0.55); } .cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-svg { filter: drop-shadow(0 0 6px rgba(67, 224, 255, 0.45)); }
-.cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-face { fill: #4a2a0c; } .cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-rim { stroke: #ffa53a; stroke-width: 2.2; }
-.cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-t { color: #fff2df; text-shadow: 0 0 10px rgba(255, 165, 58, 0.6); } .cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-svg { filter: drop-shadow(0 0 6px rgba(255, 165, 58, 0.45)); }
+.cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-face { fill: #123f4d; } .cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-rim { stroke: #43e0ff; stroke-width: 1.5; }
+.cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-t { color: #effcff; text-shadow: 0 0 10px rgba(80, 220, 255, 0.55); } .cc-mode-b[data-m="dig"] .cc-gl-lit .cc-gl-svg { filter: drop-shadow(0 0 4px rgba(67, 224, 255, 0.3)); }
+.cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-face { fill: #4a2a0c; } .cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-rim { stroke: #ffa53a; stroke-width: 1.5; }
+.cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-t { color: #fff2df; text-shadow: 0 0 10px rgba(255, 165, 58, 0.6); } .cc-mode-b[data-m="buoy"] .cc-gl-lit .cc-gl-svg { filter: drop-shadow(0 0 4px rgba(255, 165, 58, 0.3)); }
 .cc-screen .cc-mode-b:focus-visible { outline: 2px solid #43e0ff; outline-offset: 2px; }
 .cc-screen .cc-play, .cc-screen .cc-mode { transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
 
