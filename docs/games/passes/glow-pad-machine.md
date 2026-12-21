@@ -59,3 +59,20 @@ mix off the console's master bus (MediaRecorder) — the limiter included — an
   has faded in) · the short screens' LCD labels crowded (fixed after: the big word gives, the labels keep a floor) · a sliver of the next row
   under the short end list's fade (it scrolls) · the desktop end card's type small for its room · the LCD face narrower than the stills' · the
   day strip drops "AW" (it ends on a whole word).
+
+## THE FINAL LOCAL RUN (the Beelink; this pass's emulators + serve.mjs :5195 plain · :5196 DAILY_TEST · :5197 --emu · :5198 the dailies' day)
+unit 4,055 / 4,055 · e2e-glow-daily-b 28 / 28 (THE 60 FPS CHECK: 473 frames, p95 16.7 ms, 0 over 20 ms, Layout 0, image decodes 0) ·
+e2e-glow-daily 20 / 20 · e2e-daily 176 / 176 · smoke 42 / 42 · gl-pads --check 18 / 18 (every size, both looks, ≥ today's) · gl-look 92 / 92
+(STILLS · SIZES · PERF night + day p95 16.8 ms, Layout 0, decodes 0) · gl-moments 22 / 22 (the clips with sound: `Downloads\neon\glow-pad\
+clips\*.mp4`; the side-by-sides: `…\glow-pad\compare\`). **Named:** one e2e-glow-daily-b 60 FPS red (p95 33 ms) came from MY breaking the
+quiet-machine rule — it ran while the unit suite was still running; the same build on a quiet machine: p95 16.7 ms. No rules / server
+suites (nothing there changed). RE-PUBLISH: NO. No inbox entry was addressed to this pass; none arrived during it.
+
+## OPEN FOR BEN
+- THE PAD RULE vs the stills: the stills' gaps (~5 pt) are under today's tiles' 8.63, so the painted grid was re-spaced — at 390 × 844 the
+  pads are 78.8 pt (the stills' 80.7, today's 77.88) with 8.9-pt gaps. The reviewer judged it even and deliberate; say if you'd rather have
+  the stills' bigger pads with narrower gaps (that breaks the gap half of the rule).
+- The brief named PyTorch + spandrel for the upscale — they are not installed on the Beelink; the radar's own CPU route (ncnn, the same
+  4x-UltraSharp / 4x-Remacri models) was used.
+- Small leftovers the reviewer named in round 3: a sliver of the next row under the shortest end list's fade (it scrolls), the desktop end
+  card's type small for its room, the LCD face a touch narrower than the stills' (JetBrains Mono drawn 12 % wider).
