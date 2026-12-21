@@ -480,7 +480,10 @@ export function createView() {
         if (!L) continue;
         keepLeaf(m, ci, L);
       }
-      sendLeaf(st.code, m, me(), ci, L);
+      // (THE FRESH-EYES REVIEW, L6: a resent leaf is never a finish — its stamp is the resend's; and its board's done never landed either (the
+      //  same atomic write), so the phone's own result has no speed bonus for it: the server's the same)
+      const { k: _k, ...late } = L;
+      sendLeaf(st.code, m, me(), ci, late);
     }
   }
   /** (e2e-oc-solo only — `?emu` + the page global __ocNoLeaf naming a challenge: a phone that died before that leaf left — never on the live site) */

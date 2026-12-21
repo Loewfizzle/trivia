@@ -416,6 +416,12 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     player, deal, reveal styles, refresh mid-clues, keyboard layout, blocked clue, timeout + offline skips, pins, debate
     chat, host killed mid-debate, tie = escape, agent leaves → void + re-deal, last-chance steal, final, game night) and a
     SAME ROOM match with 2 agents (agent vs innocent card measured identical: size, colour, luma, animation, sound, haptic).
+  - **OVERCLOCK SOLO, SERVER-GRADED (OC10):** `node e2e-oc-solo.mjs [--browser chromium|webkit] [--only alice,ben,cara]` (THE PLAYWRIGHT harness —
+    e2e-playnow's; serve.mjs --emu + the emulators; ≈ 7 min, three phones at once): ALICE three honest solo runs (QUICK from the card's PLAY NOW ·
+    STANDARD · QUICK) — each a COUNTED PLAY (`sv`), every leaf riding its done write, the end screen = the server's score, LISTED on THE BOARD after
+    the 3rd · BEN a modified phone (game.results forged to 9,999 + SIGNAL LOCK taps forged to 60 ms) — the server's grade = his honest answers ·
+    CARA a missing leaf (`?emu` + the page global `__ocNoLeaf`) — "still settling", then nothing paid. Each challenge is answered through ITS OWN
+    screen api (view.js `window.__oc.drive`); how each screen calls it = the unit sims (tests/fixtures/oc-solo.mjs — tests/overclock-oc10.test.mjs).
   - Overclock new challenges: `node e2e-oc-new.mjs "<browser path>" ./shots` (N=8, ≈ 3 min) — True or False/Timeline/Closest Call/Rewire played
     through the UI, identical puzzles on every phone, scoring vs the host's results, host killed mid-Timeline, refresh
     mid-Rewire, every new screen + reveal at 390×844 and 412×915. OC2: a tap lands DURING the ×4 + ×10 combo cues (nothing over the play

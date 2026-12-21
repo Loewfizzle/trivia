@@ -659,3 +659,16 @@ ending is not a cause (a seat reads its room by its `players` node). No rules ch
 - **A ROOM SWEPT UNDER A HELD RUN** (THE RUN HOLD keeps a kicked / lost phone on its live run): a deleted room can take none of it — the first
   refused proof write of that room (`firebase.js#setProofRefused`) lets the held exit go (`exitRoom({ force })`); a kick's run still writes on
   its own GO (never refused — still held).
+
+## rooms/{CODE}/ocs — OVERCLOCK's SOLO PROOF TREE (OC10, Dec 21 2026 — docs/overclock.md "OC10"; `js/games/overclock/proof.js`)
+`ocs/{match}` = `{ t0, {uid}: { h: { m, pl }, go, c/{ci}: { a, d?, s, o, k?, at } } }` — written ONLY for a SOLO run (a room of one), by its own player:
+- `t0` THE STAMP (kit/proof-io.js#stampT0 — with the room's tree counter `pt` (g = 'ocs') + the match id's mark `pm/{m}`) — at the host's start
+  (meta/go names the match: the game is written after the GO, its seed is made of it).
+- `h` THE HEAD (the mode quick / standard / marathon + the night's played types, lower-case words ≤ 200) and `go` (=== now) in ONE write: once
+  a match id, within 5 s of the stamp, the head never after the GO (THE RUN'S SEED = `proof.js#ocSeedOf(code, match, go)` — no re-roll).
+- `c/{ci}` ONE LEAF A CHALLENGE (0 … 23), write-once, `at` === now, THE CHUNK CLOCK (leaf ci ≥ GO + ci × 5 s), ≤ the GO + 3 h: `a` the proof value
+  (JSON ≤ 400 — grade.js#gradeProof), `d` the deal it used (JSON ≤ 600), `s` its start (the host's playStartAt — the judge holds it to game/ps
+  + 1.5 s), `o` the phone's own ok (0 … 24 — it can only LOWER the grade), `k` true = it rode the DONE write (its `at` is the finish).
+- The host prunes a tree only 10 min after its stamp and never the live match's (THE LIVE LOCK — `LOCKED_PROOF_NODES`); a room match never has one.
+- /api/report judges a SOLO OVERCLOCK run ONLY from it (api/_lib/overclock.js — `PROOF_GAMES.overclock`, `match: null`); results/{key}.sv = 1
+  marks the verified record (core/board-fill.js#SV_MARKED — OVERCLOCK's solo records from before OC10 never count).

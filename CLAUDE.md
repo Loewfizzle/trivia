@@ -146,6 +146,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 
 **The games** (read the game's doc before a pass on it; each game's full rule lines: its doc, "THE RULES FROM CLAUDE.md (moved Nov 18 — CITY I …)" + "(moved Dec 9 …)")
 - OVERCLOCK: its timings are the owner's; right / wrong never ✓ / ✕ · PRISM DROP: never "Tetris" / "tetromino" / "T-spin" · HOLD'EM: THE SERVER IS THE DEALER, PLAY CHIPS ONLY.
+- OVERCLOCK SOLO = SERVER-GRADED (OC10, Dec 21): a solo run counts ONLY from its proof tree `ocs` (`overclock/proof.js#judgeOcSolo` — all 18 graded, the server's clock, a counted play `sv`); its room matches stay host-graded (`trust-lists.js#SOLO_PROOF`) → docs/overclock.md "OC10".
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY; their ceilings, holds, music, SIDEWAYS' car rules → each doc's "(moved Dec 16 — THE TRIM)".
 - SIDEWAYS (Dec 17–18): v13 GOLD GEMS + SMART TRAFFIC (THE GAP RULE) · THE CARDS (the SERVER's feats) · ONE BOARD (`lines.js#BOARD`) + THE SCORE UP TOP · THE WEATHER ZONES (LOOK ONLY — THE FAIRNESS RULE) → docs/sideways.md "(moved Dec 20 — CITY PASS 3)".
 - A MATCH ID IS STAMPED ONCE (`rooms/{CODE}/pm`, all four proof trees) · a proof tree's lock is its own (`room-logic.js#proofLockMs` — JAYWALK 35 min) → docs/jaywalk.md "THE LOCKDOWN".

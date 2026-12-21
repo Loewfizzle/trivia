@@ -1186,3 +1186,17 @@ shortcut of counting phone-graded runs (the repo is public: a phone-graded score
   switch stay EXACTLY as they were — never re-scored, never retro-counted.
 - **SERVER UNREACHABLE / A LEAF MISSING:** the run plays on, pays NOTHING, the existing "couldn't reach the server" behaviour — never a fake count,
   never a phone-graded fallback for the board.
+
+## OC10 — WHAT SHIPPED (Dec 21, 2026 — the whole pass + the fresh-eyes review: docs/games/passes/oc10.md)
+- **THE SERVER GRADES OVERCLOCK SOLO** through THE PROOF TREE (`rooms/{CODE}/ocs/{match}/{uid}` — THE HEAD + THE GO (the run's seed =
+  `proof.js#ocSeedOf`) + one write-once, server-stamped LEAF a challenge that rides its done write) — `js/games/overclock/proof.js` (the shape,
+  `judgeOcSolo`), `solo-go.js` (the phone's writes), `api/_lib/overclock.js` (the server's, its own pools + word lists). ALL 18 skill challenges
+  through ONE grader (`grade.js#gradeProof`); THE REACTION FLOOR 120 ms; THE SOLO FLOOR (the human floor or each screen's script); the start no
+  later than the server's own `game/ps` + 1.5 s; a missing leaf = 425 for 2 min, then nothing; a seed / order of the phone's own, an item the
+  server's pool lacks = refused. A verified run = a COUNTED PLAY (`sv`), a QUICK one on BEST QUICK RUN (the solo podium's THIS BOARD COUNTS
+  ROOM MATCHES is gone — the YOU line); the end screen shows THE SERVER's score (`sc`). Room matches + the daily plug-in untouched.
+- **SUPERSEDED:** THE FIX PASS S4 ("a SOLO QUICK run writes no row") for a VERIFIED run; THE END-BOARD SWITCH-ON's room-matches line; HOST-GRADED's
+  "still the phone's" list for SOLO (the room path keeps it). **SIGNAL LOCK** keeps its time in whole ms (the credit from that number — every
+  mode); in SOLO a tap under 120 ms is TOO EARLY.
+- **THE HONEST LIMIT** (decisions above) — and, named by the review, its two faces: the start of a challenge and SIGNAL LOCK's times are moments
+  the phone reports (bounded by the floors, never above a perfect run); the closer is a server-opened challenge — OPEN FOR BEN.

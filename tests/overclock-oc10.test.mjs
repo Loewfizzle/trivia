@@ -304,3 +304,28 @@ test('OC10 GROUP 2 — THE PHONE SIDE: a SOLO run asks the GO inside the walk (n
   // the solo end screen: THE SERVER's score once its answer is in; nothing else read from the phone for the board
   assert.match(readFileSync('js/games/overclock/victory.js', 'utf8'), /if \(typeof o\.sc === 'number' && o\.sc !== mine\.score\)/);
 });
+
+test('OC10 GROUP 5 — THE FRESH-EYES REVIEW\'s fixes: `sv` never from a room blob (H1); an item this server\'s pool lacks = refused, never misgraded (M4); a stranger\'s GO ignored (L6); a resent leaf is no finish (L6)', () => {
+  const rep = readFileSync('api/report.js', 'utf8'), view = readFileSync('js/games/overclock/view.js', 'utf8');
+  // H1 — the room path extracts the host's game WITHOUT its `sv` (a host wrote sv: 1 + a ghost participant: a self-graded run "verified")
+  assert.match(rep, /: hostGame\(game\), \{ pulseCounts: loadPulseCounts\(\) \}\)/);
+  const run = playRun({ matchId: 'sghost1' });
+  const forged = { ...run.game, sv: 1, participants: { [UID]: true, ghostuid: true } };
+  assert.equal(extractMatch(forged, {}).rows[UID].sv, 1, 'the attack: the blob alone would carry the mark');
+  const strip = g => (({ sv, ...rest }) => (void sv, rest))(g);   // (report.js#hostGame — fb.js keeps report.js out of the unit job)
+  assert.ok(!extractMatch(strip(forged), {}).rows[UID].sv, '… stripped: never a verified row');
+  // M4 — a dealt id the server's pool no longer has (a phone on an older build): refused, never graded against another item
+  const bankType = run.order.findIndex(t => BANK_TYPES.includes(t));
+  if (bankType >= 0) {
+    const stale = JSON.parse(JSON.stringify(run.node));
+    const d = JSON.parse(stale.c[bankType].d || 'null');
+    if (Array.isArray(d) && d.some(x => typeof x === 'string')) {
+      stale.c[bankType].d = JSON.stringify(d.map(x => (typeof x === 'string' ? `${x}-gone` : x)));
+      assert.match(judge({ ...run, node: stale }).why || '', /an item this server's pool doesn't have/);
+    }
+  }
+  // L6 — the solo tree counts only the named players' GOs; a resent leaf drops its finish
+  assert.match(rep, /onTime\(proofTree\[u\], g0\) && \(!SOLO_PROOF\[night\.g\] \|\| named\.includes\(u\)\)/);
+  assert.match(rep, /SOLO_PROOF\[ex\.gid\] \? goTrees\.map\(t => onlyNamed\(t, named\)\) : goTrees/);
+  assert.match(view, /const \{ k: _k, \.\.\.late \} = L;\n\s+sendLeaf\(st\.code, m, me\(\), ci, late\);/);
+});

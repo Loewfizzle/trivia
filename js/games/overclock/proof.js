@@ -19,7 +19,7 @@
 // play. The same level as JAYWALK / HIGH RISE / FREEFALL / SIDEWAYS.
 import { hashString } from '../../core/rng.js';
 import { buildOrder, computeResults, levelOf, MODES } from './logic.js';
-import { generate, partsFor, SKILL_TYPES, REFLEX_TIMEOUT_MS } from './challenges.js';
+import { generate, partsFor, SKILL_TYPES, REFLEX_TIMEOUT_MS, hlFromId } from './challenges.js';
 import { gradeProof, soloFloorMs, rxMs, RX_FLOOR_MS, RX_LATE_MS, OC_SCRIPT, PICKS_MAX } from './grade.js';
 import { BANK_TYPES } from './banks.js';
 
@@ -45,6 +45,12 @@ export const PS_SLACK_MS = 1500;
 export const RX_WALL_SLACK_MS = 4000;
 
 const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+/** a dealt id is in the pool (TIMELINE: the theme id + its items' ids · HIGHER OR LOWER: "stat|item|item" — challenges.js#hlFromId) */
+function dealtIn(type, bank, id) {
+  if (type === 'higherlower') return hlFromId(bank, id) != null;
+  if (type === 'timeline') return bank.some(t => t && (t.id === id || (Array.isArray(t.items) && t.items.some(it => it && it[3] === id))));
+  return bank.some(r => r && r.id === id);
+}
 const parse = (s, max) => { if (typeof s !== 'string' || s.length > max) return undefined; try { return JSON.parse(s); } catch { return undefined; } };
 
 /** the phone's leaf for challenge ci (the caller adds `at: serverTimestamp()`): → { a, d?, s, o, k? } | null (a proof value too long) */
@@ -101,7 +107,15 @@ export function judgeOcSolo({ code, matchId, uid, node, ps = null, bank = () => 
     const deal = L.d != null ? parse(L.d, LEAF_D_MAX) : null;
     if (deal === undefined) return { ok: false, why: `challenge ${ci + 1}: its deal` };
     const deps = {};
-    if (BANK_TYPES.includes(type)) { const b = bank(type); if (!Array.isArray(b)) return { ok: false, why: `challenge ${ci + 1}: the pool` }; deps[type] = b; }
+    if (BANK_TYPES.includes(type)) {
+      const b = bank(type);
+      if (!Array.isArray(b)) return { ok: false, why: `challenge ${ci + 1}: the pool` };
+      // (THE FRESH-EYES REVIEW, M4: a phone on an older build may have dealt an item this deployment's pool no longer has — the generator would
+      //  fall back to another item and grade honest picks against it: refused (never a misgrade); regrade.js's "blind" case, the solo way)
+      const ids = Array.isArray(deal) ? deal.filter(x => typeof x === 'string') : [];
+      if (ids.some(id => !dealtIn(type, b, id))) return { ok: false, why: `challenge ${ci + 1}: an item this server's pool doesn't have` };
+      deps[type] = b;
+    }
     if (type === 'unscramble') deps.answersFor = answersFor;
     let spec = null;
     try { spec = generate(type, { seed, ci, level, occ, deal: Array.isArray(deal) ? deal : null }, deps); } catch { spec = null; }

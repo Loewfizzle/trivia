@@ -190,6 +190,11 @@ export function provenUids(gid, trees, goTrees = []) {
   }
   return out;
 }
+/** OC10 — THE FRESH-EYES REVIEW, H1: `sv` (THE VERIFIED MARK — a counted play) comes ONLY from a match THE SERVER built (jwGame / jwMatchGame) —
+ *  never from a room's own game blob: a host wrote `game.sv = 1` + a ghost participant and a self-graded OVERCLOCK run counted. Stripped here */
+export const hostGame = g => (g && typeof g === 'object' && 'sv' in g ? (({ sv, ...rest }) => (void sv, rest))(g) : g);
+/** a SOLO_PROOF tree with only the named players' nodes (the stamp kept) */
+const onlyNamed = (t, names) => (t && typeof t === 'object' ? Object.fromEntries(Object.entries(t).filter(([k]) => k === 't0' || names.includes(k))) : t);
 export const asSoloRow = row => ({ rank: (row && row.rank) || 1, win: false, solo: true, c: { p: 1 }, rec: {}, ...(row && row.sv === 1 ? { sv: 1 } : {}) });   // (THE PROOF PASS: + `sv` — a proof game's match with ONE real player: its run was the server's own replay → a verified solo run)
 
 export async function processReport(uid, body, now = Date.now(), ip = '') {
@@ -311,7 +316,9 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   // nothing written later takes it back) is a player of this match, named at the end or not. And a SOLO run is one only when the tree
   // holds no other player's GO (naming himself alone, the host turned a match into "his solo run" and sealed everyone else out).
   const proofTree = PG ? (await rd(`${R0}/${PG.node}/${matchId}`)) || {} : null;
-  const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0)))(firstGo(proofTree)) : [];
+  // (OC10 — THE FRESH-EYES REVIEW, L6: a SOLO_PROOF game's tree (OVERCLOCK's `ocs`) counts only the GOs of the players the match names — a
+  //  seated stranger's own GO written into it could otherwise turn an honest solo run into "a match" and have it refused)
+  const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0) && (!SOLO_PROOF[night.g] || named.includes(u))))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
   let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null, ocScore = null;   // (ocScore — OC10: the total THE SERVER graded, an OVERCLOCK solo run)   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
@@ -359,7 +366,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     if (!(jwMatch && goers.includes(uid)) && (!game.participants || !game.participants[uid])) throw new ApiError(403, 'not_in_match');   // (a proof match: a player the tree proves may report, named or not)
     if (game.id !== night.g) { if (DROP_GUARD.includes(night.g)) await wreck(key, uid, now, 'the game'); throw new ApiError(409, 'mismatch', 'The match doesn’t match its record.'); }
     if (jwMatch && game.unproven) throw new ApiError(409, 'unverifiable', 'This match was played without its proof.');
-    try { ex = extractMatch(jwSolo ? await jwGame() : jwMatch ? await jwMatchGame(Object.keys(game.participants)) : game, { pulseCounts: loadPulseCounts() }); } catch (e) { if (e instanceof ApiError) throw e; throw new ApiError(409, 'unverifiable', e.message); }
+    try { ex = extractMatch(jwSolo ? await jwGame() : jwMatch ? await jwMatchGame(Object.keys(game.participants)) : hostGame(game), { pulseCounts: loadPulseCounts() }); } catch (e) { if (e instanceof ApiError) throw e; throw new ApiError(409, 'unverifiable', e.message); }
     // the placings the host computed must be the night record's
     // (SHELL 2.0 B1 — THE SOLO LANE: a room of one earns no night points — the host writes 0)
     // (HOLD'EM IN THE CITY — B4: a FULL TIE is a draw — 2 each (core/night.js#nightPoints); a phone still on the code before B4 wrote 3 each —
@@ -416,7 +423,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     const T = PROOF_TREES[ex.gid](matchId);
     const trees = await Promise.all([...T.room.map(p => rd(`${R0}/${p}`)), ...T.seal.map(p => rd(`seal/${code}/${p}`))]);
     const goTrees = await Promise.all((T.go || []).map(p => rd(`${R0}/${p}`)));   // (OC10 — the SOLO_PROOF tree)
-    proven = provenUids(ex.gid, trees, goTrees);
+    proven = provenUids(ex.gid, trees, SOLO_PROOF[ex.gid] ? goTrees.map(t => onlyNamed(t, named)) : goTrees);   // (OC10 — L6: the named players' solo nodes only)
     // (REVIEW FIX A — MUST 3 + THE PROOF PASS: a MATCH of a proof game counts a player only with a MOVE in the server's own replay — a
     //  landed slab (HIGH RISE), a hop (JAYWALK): a GO alone is not a play)
     if (matchPlayed) proven = new Set([...proven].filter(u => matchPlayed.has(u)));

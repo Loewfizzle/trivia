@@ -5559,3 +5559,28 @@ test('OC10 — OVERCLOCK SOLO, SERVER-GRADED: a counted play (sv) → listed fro
   assert.equal(await listed(), true, 'a SOLO-ONLY OVERCLOCK player is on THE BOARD (BEST QUICK RUN) from the 3rd counted play');
   assert.equal(await val(`lb/overclock-quick/all/${pid}`) != null, true, 'their QUICK runs\' best on the board');
 });
+
+// OC10 — THE FRESH-EYES REVIEW (docs/games/passes/oc10.md): H1 — a host's own `game.sv = 1` + a GHOST participant (no seat, no board) turned a
+// self-graded OVERCLOCK run into "a verified solo run" (a counted play, results.sv); L6 — a seated stranger's GO written into an honest solo
+// run's tree made it "a match" and DROP_GUARD refused it
+test('OC10 — THE FRESH-EYES REVIEW: a host\'s sv + a ghost participant is never a counted play (H1); a stranger\'s GO in a solo tree changes nothing (L6)', async () => {
+  const g1 = await ensure('u-gh1', 'GHOSTHOST');
+  tick(10 * 60_000);
+  const R = await seedRoom('overclock', ['u-gh1', 'u-ghost'], { mode: 'quick', noProof: ['u-ghost'] });
+  await ref(`rooms/${R.code}/game/sv`).set(1);
+  await ref(`rooms/${R.code}/players/u-ghost`).set(null);
+  const r = await report('u-gh1', R);
+  assert.equal(r.status, 'counted');
+  assert.ok(!(await val(`pstats/${g1.pid}/cp`)), `a host's own sv + a ghost: never a counted play (cp ${await val(`pstats/${g1.pid}/cp`)})`);
+  assert.ok(!(await val(`results/${R.code}_${R.matchId}`)).sv, '… never a verified record');
+  // L6 — an honest solo run + a seated stranger's GO in its tree: still the solo run, counted (sv)
+  const g2 = await ensure('u-gr1', 'GRIEFED');
+  await ensure('u-gr2', 'STRANGER');
+  tick(10 * 60_000);
+  const S = await seedRoom('overclock', ['u-gr1'], { mode: 'quick' });
+  await ref(`rooms/${S.code}/players/u-gr2`).set({ name: 'STRANGER', color: 'cyan', avatar: 'bolt', joinedAt: 5 });
+  await ref(`rooms/${S.code}/ocs/${S.matchId}/u-gr2`).set({ h: { m: 'quick', pl: '' }, go: S.run.node.go + 100 });
+  const rs = await report('u-gr1', S);
+  assert.equal(rs.status, 'counted'); assert.ok(rs.outcome && !rs.outcome.skip && rs.outcome.sc > 0, `the honest run counted (${JSON.stringify(rs).slice(0, 100)})`);
+  assert.equal(await val(`pstats/${g2.pid}/cp`), 1);
+});

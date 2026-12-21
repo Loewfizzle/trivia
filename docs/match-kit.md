@@ -199,6 +199,10 @@ A modified host wrote `final` / moved the room on / kicked the leader mid-match 
   pings the router (`__nsRunHold.check()`) and follows — reporting its own match; never against the phone's own LEAVE / QUIT / move
   (`host.js#movedByMe`). A kick / a lost seat waits the same way (`room.js#runHoldDone`).
 - **A NEW GAME ON THE PROOF TREE** gets it by exporting `holdsRun` from its view + a `liveOf` for its server entry (`api/report.js#PROOF_GAMES.live`).
+- **THE HYBRID (OC10 — OVERCLOCK, Dec 21):** a game may prove its SOLO runs only — `api/_lib/trust-lists.js#SOLO_PROOF` (OVERCLOCK's `ocs`: THE
+  STAMP + a head + THE GO + one write-once leaf a challenge — js/games/overclock/proof.js), its room matches staying HOST-GRADED (DROP_GUARD).
+  `PROOF_GAMES.overclock.match` is null (report.js never takes the proof-match path for it); the solo tree rides PROOF_TREES' `go` list (a node
+  counts only WITH its GO); no `holdsRun` / live wait (a solo room's host is the runner). tests/proof-lists.test.mjs pins the hybrid exactly.
 - **THE TREE CAP**: `rooms/{CODE}/pt` counts a room's stamped trees (1,000 — `kit/proof-io.js#TREE_CAP`); the stamp goes up only with it.
 - Tests: `tests/console-fix.test.mjs` · `server.test.mjs` "THE CONSOLE FIX" · `rules.test.mjs` "THE TREE CAP" · `e2e-console-fix.mjs`.
 
