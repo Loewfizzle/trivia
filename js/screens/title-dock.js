@@ -242,13 +242,13 @@ export function createDockWork(T) {
     lazyImport(import('../daily/today.js'), '../daily/today.js', import.meta.url).then(async T2 => {
       const L = await lazyImport(import('../daily/today-logic.js'), '../daily/today-logic.js', import.meta.url);
       if (!dock || dailyDead) return;
-      dailyHeld = T2.heldRun;
+      dailyHeld = T2.resumableRun;
       const paint = t => {
         if (!dock) return;
         dock.setDaily(L.dockState(t));
         // THE RESUME CHIP: a held run still RESUMABLE (DFIX2, finding 5 — today-logic.js#chipState: its day today's, or yesterday's with a run
         // still in flight there; finished elsewhere / its day gone → the hold is dropped and the chip clears itself)
-        const hr = T2.heldRun(), cs = L.chipState(t, hr);
+        const hr = T2.resumableRun(), cs = L.chipState(t, hr);
         if (cs === 'drop') { T2.dropHeld(); return; }           // (dropHeld tells every listener — this paint runs again without the hold)
         if (T.els.dyChip) T.els.dyChip.hidden = cs !== 'show';
         // ☰'s row (THE DAILY SCREEN — the room's way in): CITY H1 — the owner: gone outside a room (the dock's DAILIES + its dot is the way in);

@@ -46,7 +46,7 @@ export async function closeDays({ games, now = Date.now() }) {
  * their last checkpoint through `settle` (api/daily.js#settleRun — the finish's own path). A memo per warm function; the starters' keys read
  * once a day (cheap at this size — dly/ cleanup before ~500 a day: the BEFORE-PUBLIC list).
  */
-const SWEPT = new Set();
+const SWEPT = new Map();   // key → its sweep (THE BUG HUNT, Dec 21: a second call WAITS for a sweep still running — it settled the places + crowned the week without those runs)
 export const forgetSwept = () => SWEPT.clear();
 export async function sweepRuns({ games, now = Date.now(), settle }) {
   const today = streakDay(now), out = [];
@@ -56,8 +56,9 @@ export async function sweepRuns({ games, now = Date.now(), settle }) {
     if (!cart || !cart.abandon || typeof settle !== 'function') return;
     await Promise.all([1, 2].map(async back => {
       const day = dayOf(dayNum(today) - back), key = `${game}|${day}|${back}`;
-      if (SWEPT.has(key)) return;
-      SWEPT.add(key);
+      if (SWEPT.has(key)) { await SWEPT.get(key); return; }
+      let over = null;
+      SWEPT.set(key, new Promise(r => { over = r; }));
       try {
         const [starts, scores] = await Promise.all([val(`dly/${game}/${day}/s`), val(`dly/${game}/${day}/r`)]);
         for (const pid of Object.keys(starts || {})) {
@@ -66,7 +67,7 @@ export async function sweepRuns({ games, now = Date.now(), settle }) {
           const r = await settle({ pid, cart, day, now, today, force: back === 2 }).catch(() => null);
           if (r) out.push({ game, day, pid, score: r.score });
         }
-      } catch { SWEPT.delete(key); }
+      } catch { SWEPT.delete(key); } finally { over(); }
     }));
     // THE PRUNE (THE DROP A's add-on — the cost check): once a day's board is final (2 days on: its run window over, every run swept above) the
     // cartridge keeps only what the boards + the anti-cheat need — its own `pr` marker makes each step once; a memo per warm function
@@ -76,7 +77,7 @@ export async function sweepRuns({ games, now = Date.now(), settle }) {
       await Promise.all(days.map(async back => {
         const day = dayOf(dayNum(today) - back), key = `${game}|${day}|prune`;
         if (SWEPT.has(key)) return;
-        SWEPT.add(key);
+        SWEPT.set(key, null);
         await cart.prune({ day, back, now }).catch(() => { SWEPT.delete(key); });
       }));
     }

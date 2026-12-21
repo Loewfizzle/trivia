@@ -110,9 +110,8 @@ test('THE BACK-FILL keeps a scored day\'s stored points + its places (a point on
 test('THE SERVER: the settle before the crowning on every carry; a late finish / a raise / a release re-settles; DON\'T COUNT re-settles the week', () => {
   const D = readFileSync(new URL('../api/daily.js', import.meta.url), 'utf8');
   const chains = D.match(/closeDays\(\{ games: todaysDailies\(\), now \}\)[^\n]*/g) || [];
-  assert.equal(chains.length, 2, 'start + today');
+  assert.equal(chains.length, 3, 'start + today + the week tab (THE BUG HUNT, Dec 21: it crowned before the sweep)');
   for (const c of chains) assert.match(c, /sweepRuns[\s\S]*settleDays[\s\S]*crownWeek/, 'close → sweep → settle → crown');
-  assert.match(D, /await settleDays\(\{ games: todaysDailies\(\), now \}\)[^\n]*\n\s*await crownWeek\(\{ now \}\)/, 'the week tab: settle, then crown');
   assert.equal((D.match(/await resettleDay\(\{ game: cart\.id, day, now \}\)/g) || []).length, 2, 'finishRun (a run that crossed 4 am) + raiseRun (a raise / THE RELEASE)');
   const A = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
   assert.match(A, /resettleWeek\(\{ games, now \}\)[\s\S]{0,200}recrownFor\(pid, now\)/, 'DON\'T COUNT: the week re-settled before the champion is decided afresh');

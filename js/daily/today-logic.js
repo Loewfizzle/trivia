@@ -130,12 +130,22 @@ export function chipState(today, held) {
   if (!held || !held.id) return 'none';
   const ds = list(today);
   if (!ds.length) return 'none';
-  if (!ds.some(d => d.id === held.id)) return 'drop';
+  // (THE BUG HUNT, Dec 21: a pair takes turns — YESTERDAY's game is off today's list while its run may still be in flight: the server names it)
+  if (!ds.some(d => d.id === held.id)) return held.day && today.startedDay && today.startedDay[held.id] === held.day ? 'show' : 'drop';
   if (has(today.mine, held.id)) return 'drop';
   if (!held.day || !today.day || held.day === today.day) return 'show';
   const sd = today.startedDay && today.startedDay[held.id];
   const inFlight = !!(today.started && today.started[held.id]) && (sd ? sd === held.day : held.day === dayOf(dayNum(today.day) - 1));
   return inFlight ? 'show' : 'drop';
+}
+
+/** YESTERDAY's run of a daily that is not on today's list (a pair's other game), left on THIS phone without a hold (`dayOf(id)` = the day its run
+ *  remembers — run-day.js): no ticket names it, so the chip offers it → { id, day } | null */
+export function strayRun(today, dayOf) {
+  const ds = list(today);
+  if (!ds.length) return null;
+  for (const [id, day] of Object.entries((today && today.startedDay) || {})) if (day && !ds.some(d => d.id === id) && !has(today.mine, id) && dayOf(id) === day) return { id, day };
+  return null;
 }
 
 /** SLIM CARDS ON SCORES — a long table shows the top TABLE_TOP finishers + you (with your real place) and a SHOW ALL n row for the rest */

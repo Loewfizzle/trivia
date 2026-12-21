@@ -8,7 +8,7 @@ import { serverNow, setDailyLate } from '../firebase.js';
 import { state } from '../store.js';
 import { streakDay } from '../core/streak.js';
 import { msToTurn } from './clock.js';
-import { dayTurned, DONE_KEY } from './today-logic.js';
+import { dayTurned, strayRun, DONE_KEY } from './today-logic.js';
 
 const TTL = 20_000;
 let cache = null, at = 0, inflight = null;
@@ -61,7 +61,12 @@ export function loadToday({ fresh = false } = {}) {
 }
 /** a finish landed: the score in at once (the screen + the dock answer without waiting), then the server's own copy */
 export function markFinished(id, score, extra = {}) {
-  if (cache) {
+  // (THE BUG HUNT, Dec 21: a run that crossed 4 am finished on YESTERDAY — its score is never today's: only its RESUME goes)
+  if (cache && extra.day && cache.day && extra.day !== cache.day) {
+    const { [id]: gone, ...startedDay } = cache.startedDay || {}; void gone;
+    cache = { ...cache, started: { ...(cache.started || {}), [id]: false }, startedDay };
+    tell();
+  } else if (cache) {
     cache = { ...cache, mine: { ...(cache.mine || {}), [id]: score }, started: { ...(cache.started || {}), [id]: false },
       ...(extra.rf ? { rf: { ...(cache.rf || {}), [id]: true } } : {}),   // (PFIX-3: a finish the server could not check — the ticket says so)
       ...(extra.counted === false ? { gated: { ...(cache.gated || {}), [id]: extra.held ? 'held' : 'new' }, countsFrom: extra.countsFrom || cache.countsFrom } : {}) };
@@ -99,6 +104,10 @@ export function staleToday(day = 'd00000000') { if (cache) cache = { ...cache, d
 const HKEY = 'daily:held';
 export function heldRun() {
   try { const v = JSON.parse(localStorage.getItem(HKEY) || 'null'); return v && v.id ? v : null; } catch { return null; }
+}
+/** the run the RESUME chip opens: the held one, else yesterday's run left on this phone that no ticket names (today-logic.js#strayRun) */
+export function resumableRun() {
+  return heldRun() || strayRun(cache, id => { try { return localStorage.getItem(`daily:run-day:${id}`); } catch { return null; } });
 }
 export function holdRun(id, day) { try { localStorage.setItem(HKEY, JSON.stringify({ id, day: day || null, at: Date.now() })); } catch { /* fine */ } tell(); }
 export function dropHeld() { try { localStorage.removeItem(HKEY); } catch { /* fine */ } tell(); }

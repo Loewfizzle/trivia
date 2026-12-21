@@ -9,8 +9,9 @@ import { ref, val, emulated } from './fb.js';
 import { noCountSet } from './nocount.js';
 import { publicFaces, boardId } from './lb.js';
 import { tablePids } from '../../js/core/friends.js';
-import { weekKey, weekEndsAt } from '../../js/core/week.js';
+import { weekKey, weekEndsAt, turnAt } from '../../js/core/week.js';
 import { streakDay } from '../../js/core/streak.js';
+import { todaysDailies } from '../../js/core/daily.js';
 import { raceRows, dailyRows, reRank, topAndMe, weekBack, crownStep, crownLogStep, crownCount, weekPaths, RACE_SHOW, KEEP_WEEKS, WEEK_FROM } from '../../js/core/weekly.js';
 import { pointsOf } from '../../js/core/week-points.js';
 import { isPid } from './profiles.js';
@@ -28,6 +29,8 @@ async function weekNode(wk, now) {
 
 // ---------------------------------------------------------------- THE CROWNING
 const CROWNED = new Set();
+/** how long into Monday the crown waits for a running settle (daily-places.js#settling) */
+export const SETTLE_WAIT_MS = 3600e3;
 export const forgetCrowned = () => CROWNED.clear();
 /** a week's RACE winner: the first place with a public face, never a DON'T COUNT account → { pid, id, t, at } | null */
 async function winnerOf(wk, now) {
@@ -48,6 +51,9 @@ export async function crownWeek({ now = Date.now(), force = false, retro = false
   if (!force && cur && cur.pub && cur.pub.week >= wk) { CROWNED.add(wk); const rec = await healLog(cur, now).catch(() => cur); await markChampion(null, rec).catch(() => {}); return null; }   // (THE CHAMPION LOOK + THE CROWN COUNT: a crown given before the mark / the ledger existed, or a mark lost — healed once an instance)
   // (a week that began before this was built counts only once the BACKFILL made it whole — never a champion from half a week)
   if (wk < WEEK_FROM && !(await val(`week/${wk}/full`))) return null;
+  // (THE BUG HUNT, Dec 21 — THE CROWN WAITS for a settle still running on another instance: the week's places are in it, or the next call crowns. Never
+  //  past the week's first hour — a settle that keeps failing can't hold the crown)
+  if (!force && !retro && now - turnAt(`d${weekKey(now).slice(1)}`) < SETTLE_WAIT_MS && await import('./daily-places.js').then(m => m.settling({ games: todaysDailies(), wk, now })).catch(() => false)) return null;
   const win = await winnerOf(wk, now);
   const tx = await ref('progress/champion').transaction(c => crownStep(c, { wk, win, now, force }));
   CROWNED.add(wk);

@@ -96,6 +96,19 @@ export async function settleDay({ game, day, now = Date.now(), force = false }) 
   return out;
 }
 
+/** THE BUG HUNT (Dec 21) — is another call still writing week `wk`'s places? (two phones opening at once on Monday: two function instances — the second
+ *  one's settleDays leaves a running settle alone, so its week would be crowned without Sunday's places). week.js#crownWeek waits for it. A settle that
+ *  died is stale after STALE_MS: the next call takes it over. */
+export async function settling({ games, wk, now = Date.now() }) {
+  const today = streakDay(now), jobs = [];
+  for (let back = 1; back <= 2 * LOOK_BACK; back++) {
+    const day = dayOf(dayNum(today) - back);
+    if (day < PLACE_FROM || weekOfDay(day) !== wk) continue;
+    for (const game of games || []) jobs.push(val(`dly/${game}/${day}/pl`).then(m => !!(m && m.st === 'busy' && now - Number(m.at || 0) < STALE_MS)));
+  }
+  return (await Promise.all(jobs)).some(Boolean);
+}
+
 /** THE RE-SETTLE of a day already over (a release, a late counting finish, DON'T COUNT) — never throws into its caller */
 export const resettleDay = ({ game, day, now = Date.now() }) => settleDay({ game, day, now, force: true }).catch(e => { console.warn('place resettle', game, day, e && e.message); return null; });
 

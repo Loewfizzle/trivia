@@ -522,6 +522,13 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
           const past = () => { const b = standing(dailyOf(g), hist || {}, n, v).better; return typeof dailyOf(g).tie === 'function' ? placePast(b, topC ? topC.length : 0, above) : b + 1 - above; };
           const at = topC ? placeIn(topC, pid) : null; const p = at || ((n || 0) > TOP_KEEP ? past() : null); if (p) placeOf[g] = { p, n: countWithout(n, fin, p) }; }
       }));
+      // (THE BUG HUNT, Dec 21 — YESTERDAY's run of a daily that is NOT on today's list — a pair's other game: named too, so the phone can offer it back.
+      //  Only a daily whose run never ends by itself (COAST CLEAR: no `abandon`) — every other one is scored by THE DAY'S CLOSE)
+      const offDay = liveFor(yday).filter(g => !games.includes(g) && dailyOf(g) && dailyOf(g).judged && !dailyOf(g).tries && !dailyOf(g).abandon);
+      await Promise.all(offDay.map(async g => {
+        const [s1, r1] = await Promise.all([val(`dly/${g}/${yday}/s/${pid}`), val(`dly/${g}/${yday}/r/${pid}`)]);
+        if (s1 && r1 == null) { started[g] = true; startedDay[g] = yday; }
+      }));
       const friends = {};
       // (FRIENDS A — YOUR TABLE reads YOUR FRIENDS LIST on the server: a stranger's daily is never readable by naming their id; ≤ 12 —
       //  the phone's own pick kept to friends, else the friends you PLAYED WITH most recently, then the newest friendships)
@@ -602,8 +609,8 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
     case 'week': {
       // THIS WEEK (SCORES' middle tab — asked once a visit, as `every`): last week's CHAMPION · THE RACE · each daily's week · YOUR TABLE's week — ONE call
       const pid = await mine(uid);
-      await settleDays({ games: todaysDailies(), now }).catch(() => null);   // (THE PLACE BONUS: a day over is settled before THE RACE is read / the week crowned)
-      await crownWeek({ now }).catch(() => null);
+      // (THE BUG HUNT, Dec 21: the SAME order as `today` + `start` — asked first on a Monday, THIS WEEK crowned the week before Sunday's runs that can't come back were scored)
+      await closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun })).catch(() => null).then(() => settleDays({ games: todaysDailies(), now }).catch(() => null)).then(() => crownWeek({ now })).catch(() => null);   // (THE PLACE BONUS: a day over is settled before THE RACE is read / the week crowned)
       return (await weekLib()).weekView({ pid, now, games: todaysDailies() });
     }
     case 'weekPoints': {
