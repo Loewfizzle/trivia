@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sheetShape, whoList, listOf } from '../js/core/stats-shape.js';
+import { sheetShape, listOf } from '../js/core/stats-shape.js';
 
 // ---- a small DOM: enough for the sheet's builders (h(), the neon tabs, text, classes, styles, listeners)
 class Node0 {
@@ -35,7 +35,7 @@ globalThis.requestAnimationFrame = globalThis.requestAnimationFrame || (f => set
 try { globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {}, removeItem() {} }; } catch { /* fine */ }
 
 const day = 'd20261210';
-// the owner's case: GLOW WORDS (live today) nobody played today or this week — stored, its empty lists dropped; the faces dropped too
+// the owner's case: a quiet morning — stored, its empty lists dropped (CITY PASS 3: THE DAILIES OUT — an OLDER copy's daily + who are ignored)
 const stored = () => ({
   // (S as stored on a quiet morning: today's games map + every empty list dropped; the heat map's rows of zeros survive)
   S: { games: { all: { sideways: 4 } }, players: { topAll: [{ pid: 'p1', n: 'BEN', x: 100 }], newByWeek: [{ wk: '2026-12-07', n: 3 }] }, totals: { players: 10, played: 8 }, times: { days: 30, max: 0, grid: Array.from({ length: 7 }, () => Array(24).fill(0)) }, today: {} },
@@ -44,23 +44,16 @@ const stored = () => ({
   week: [{ d: '2026-12-10', visits: 3, games: 2 }],
 });
 
-test('THE STORED COPY: every list the sheet reads is put back — a daily nobody played ({ n: 0 }, no rows) → rows [], an array with holes (an object) → in order', () => {
+test('THE STORED COPY: every list the sheet reads is put back — a dropped empty list → [], an array with holes (an object) → in order', () => {
   const X = sheetShape(stored());
-  assert.deepEqual(X.who.dailies[0].today, { n: 0, rows: [] });
-  assert.deepEqual(X.who.dailies[0].week, { n: 0, rows: [] });
-  assert.equal(X.who.dailies[1].today.rows.length, 1, 'an array stored as an object comes back an array');
-  assert.deepEqual(X.who.faces, [], 'the faces too');
-  assert.deepEqual(X.daily.dailies[0].days, [], 'a daily with no days yet');
   assert.deepEqual(X.spotted, undefined, 'a field it never had stays absent');
   assert.deepEqual(X.S.games.today, {}, 'a dropped empty map comes back {}');
   assert.deepEqual(X.S.players.topWeek, [], 'a dropped player list comes back []');
-  assert.deepEqual(whoList(undefined), { n: 0, rows: [] });
-  assert.deepEqual(whoList({ n: 0, rows: [{ i: 1 }] }), { n: 1, rows: [{ i: 1 }] }, 'n never under the rows kept');
   assert.deepEqual(listOf({ 2: 'c', 0: 'a', 1: 'b' }), ['a', 'b', 'c']);
   assert.equal(sheetShape(null), null);
 });
 
-test('☰ STATS renders from that stored copy — TODAY + THIS WEEK of a daily nobody played; never "Couldn\'t read the numbers"', async () => {
+test('☰ STATS renders from that stored copy — never "Couldn\'t read the numbers"; THE DAILIES OUT (CITY PASS 3): an older copy\'s dailies never show', async () => {
   const V = await import('../js/admin/stats-view.js');
   let sheet = null;
   const openSheet = o => (sheet = o, { close() {} });
@@ -69,8 +62,8 @@ test('☰ STATS renders from that stored copy — TODAY + THIS WEEK of a daily n
   await new Promise(r => setTimeout(r, 30));
   const body = sheet.body[1], text = body.textContent;
   assert.doesNotMatch(text, /Couldn.t read the numbers/, 'the sheet is alive');
-  assert.match(text, /GLOW WORDS/);
-  assert.match(text, /Nobody has played it today yet\./, 'TODAY: the empty daily says so');
+  assert.doesNotMatch(text, /GLOW WORDS|THE PASSWORD|The dailies|finish rate|Nobody has played it/, 'no dailies block, no empty heading');
+  assert.match(text, /Matches per day/); assert.match(text, /Most active players/); assert.match(text, /Games played/);
   assert.doesNotMatch(text, /Couldn.t read this part/, 'no block broke');
 });
 
@@ -79,7 +72,9 @@ test('ONE BAD BLOCK NEVER KILLS THE SHEET: a block that throws renders its own l
   const bad = V.part('the dailies', () => { throw new TypeError("undefined is not an object (evaluating 'L.rows.slice')"); });
   assert.match(bad.textContent, /Couldn.t read this part \(the dailies\) — the rest is fine\./);
   const src = readFileSync(new URL('../js/admin/stats-view.js', import.meta.url), 'utf8');
-  for (const b of ['tiles', 'matches per day', 'the dailies', 'games', 'times', 'players', 'the week']) assert.ok(src.includes(`part('${b}', () =>`), `the sheet's ${b} block has its boundary`);
+  for (const b of ['tiles', 'matches per day', 'games', 'times', 'players', 'the week']) assert.ok(src.includes(`part('${b}', () =>`), `the sheet's ${b} block has its boundary`);
+  assert.ok(!src.includes("part('the dailies'") && !/function (whoBlock|dailiesBlock)\b/.test(src), 'THE DAILIES OUT (CITY PASS 3): no block, no builder');
+  assert.match(src, /export function dailyChart\(/, '/admin\'s own THE DAILIES chart stays');
   assert.match(src, /return \[part\('games', \(\) => gamesBlock\(S, O\)\), part\('players'/, '/admin\'s STATS blocks too');
   assert.match(readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8'), /return \{ \.\.\.sheetShape\(cur\.data\), at: cur\.at, cached: true \};/, 'the server puts the lists back before its stored copy leaves');
 });

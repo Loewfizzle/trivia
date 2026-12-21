@@ -26,5 +26,5 @@ test('summarize hands the line out with the bars (games.daily[i].p) — one scal
   assert.equal(S.games.daily.length, 30);
   const v = read('js/admin/stats-view.js');
   assert.ok(v.includes("h('div.st-pl'") && v.includes("D[i].p === 1 ? 'PLAYER' : 'PLAYERS'"), 'the pink line + the tap\'s two numbers');
-  assert.ok(read('api/admin.js').includes("set({ v: 3, at: now, data: clean })") && read('api/admin.js').includes('dailyFin: fin, skip: nc || {}'));
+  assert.ok(read('api/admin.js').includes("set({ v: 4, at: now, data: clean })") && read('api/admin.js').includes('dailyFin: fin, skip: nc || {}'));
 });

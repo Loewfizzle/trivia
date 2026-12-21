@@ -4,17 +4,9 @@
 // `{ n: 0 }`, no `rows`) and keeps an array with holes as an object — so every list the sheet reads is made a real array here, never assumed.
 /** any stored list → an array ([] for missing, an object's values in key order) */
 export const listOf = x => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).sort((a, b) => (+a) - (+b)).map(k => x[k]) : []);
-/** a WHO list (a daily's TODAY / THIS WEEK) → { n, rows } — n never under the rows kept */
-export const whoList = L => { const rows = listOf(L && L.rows); return { n: Math.max(Number(L && L.n) || 0, rows.length), rows }; };
 /** the STATS sheet's snapshot with every list it reads put back (in place + returned); anything else untouched */
 export function sheetShape(X) {
   if (!X || typeof X !== 'object') return X;
-  const W = X.who;
-  if (W && typeof W === 'object') {
-    W.dailies = listOf(W.dailies).filter(g => g && typeof g === 'object').map(g => ({ ...g, today: whoList(g.today), week: whoList(g.week) }));
-    W.faces = listOf(W.faces);
-  }
-  if (X.daily && typeof X.daily === 'object') X.daily.dailies = listOf(X.daily.dailies).filter(g => g && typeof g === 'object').map(g => ({ ...g, days: listOf(g.days) }));
   const S = X.S;
   if (S && typeof S === 'object') {   // (the stats blocks: an empty map / list is dropped the same way — a quiet week, a new day at 4 am)
     const G = S.games = S.games && typeof S.games === 'object' ? S.games : {};

@@ -3928,31 +3928,21 @@ test('CITY C: STATS (the ☰ sheet) — owner only, ONE snapshot handed to every
   } finally { process.env.ADMIN_PIDS = ''; await ref('progress/statsSnap').remove(); }
 });
 
-// CITY D — the add-on (Nov 15 10:47 am): STATS → THE DAILIES — WHO played each daily, today + this week, from dly/{g}/{day}/s · r · x (no scan of
-// every profile): newest first, the result or none, NOT COUNTED; the faces by index (no pid in the copy)
-test('CITY D: STATS → THE DAILIES — who played each daily (today + this week), newest first, the result, NOT COUNTED, faces by index', async () => {
-  const owner = await ensure('u-sw-own', 'SwOwner'); const a = await ensure('u-sw-a', 'SwAlpha'); const b = await ensure('u-sw-b', 'SwBravo');
+// CITY PASS 3 — THE DAILIES OUT (the owner, Dec 20): the ☰ STATS copy carries no dailies block + no WHO list (CITY D's — the daily scoreboard
+// shows them); /admin's own THE DAILIES (dailyStats) stays; the copy is v 4 — an older stored v 3 is rebuilt, never handed out
+test('CITY PASS 3: STATS → THE DAILIES OUT — the sheet\'s copy has no daily / who; an older v 3 copy is rebuilt; /admin\'s dailyStats still answers', async () => {
+  const owner = await ensure('u-sw-own', 'SwOwner');
   process.env.ADMIN_PIDS = `${owner.pid}`;
-  const { streakDay, dayNum, dayOf } = await import('../../js/core/streak.js'), { openDailies, clearSwitchCache } = await import('../../api/_lib/dailies.js');
-  const was = await val('progress/dailies'); await ref('progress/dailies').set({ on: true, at: Date.UTC(2026, 9, 1) }); clearSwitchCache();
-  const t0 = Date.UTC(2026, 10, 15, 18), today = streakDay(t0), y2 = dayOf(dayNum(today) - 2);
-  const g = (await openDailies(t0))[0];
+  const t0 = Date.UTC(2026, 10, 15, 18);
   try {
-    await ref('progress/statsSnap').remove();
-    // (THE PASSWORD TIE-BREAK pass, Dec 15 — THIS CASE OWNS ITS WEEK: the list reads the daily's last STATS_DAYS days, and another suite's runs
-    //  there counted in it — password.test.mjs plays on Nov 9–10, inside this week: "10 !== 3" whenever it had run first on the same emulators
-    //  (the cloud's order runs this suite first — green there, red by ORDER here). The week is cleared before it is seeded.)
-    { const { STATS_DAYS } = await import('../../api/admin.js'); await Promise.all(Array.from({ length: STATS_DAYS }, (_, i) => ref(`dly/${g}/${dayOf(dayNum(today) - i)}`).remove())); }
-    await ref(`dly/${g}/${today}`).update({ [`s/${a.pid}`]: t0 - 60e3, [`r/${a.pid}`]: 4, [`s/${b.pid}`]: t0 - 30e3, [`x/${b.pid}`]: 1 });
-    await ref(`dly/${g}/${y2}`).update({ [`s/${owner.pid}`]: t0 - 2 * 864e5, [`r/${owner.pid}`]: 7 });
+    await ref('progress/statsSnap').set({ v: 3, at: t0 - 60e3, data: { S: {}, who: { dailies: [] }, daily: { dailies: [] } } });
     const A = await adminAction('u-sw-own', { action: 'statsSheet' }, t0);
-    const W = A.who, D = W && W.dailies.find(x => x.id === g);
-    assert.ok(D, 'the daily is in the copy');
-    assert.equal(D.today.n, 2); assert.deepEqual(D.today.rows.map(r => W.faces[r.i].n), ['SwBravo', 'SwAlpha'], 'today: newest start first');
-    assert.equal(D.today.rows[1].s, 4); assert.equal(D.today.rows[0].s, undefined, 'started, no result = none'); assert.equal(D.today.rows[0].x, 1, 'NOT COUNTED');
-    assert.equal(D.week.n, 3); assert.equal(D.week.rows[2].d, y2); assert.equal(D.week.rows[2].s, 7, 'this week: the owner two days ago');
-    assert.ok(!JSON.stringify(W).includes(a.pid), 'no pid in the copy — a face by index');
-  } finally { process.env.ADMIN_PIDS = ''; await ref('progress/statsSnap').remove(); await ref(`dly/${g}/${today}`).remove(); await ref(`dly/${g}/${y2}`).remove(); await ref('progress/dailies').set(was); clearSwitchCache(); }
+    assert.equal(A.cached, false, 'the old v 3 copy is not handed out');
+    assert.ok(!('who' in A) && !('daily' in A), 'no dailies in the copy');
+    assert.equal((await val('progress/statsSnap/v')), 4);
+    const D = await adminAction('u-sw-own', { action: 'dailyStats' }, t0);
+    assert.ok(D.stats && Array.isArray(D.stats.dailies), '/admin\'s THE DAILIES still answers');
+  } finally { process.env.ADMIN_PIDS = ''; await ref('progress/statsSnap').remove(); }
 });
 
 // THE PROOF PASS (Nov 20) — A VERIFIED SOLO RUN IS A COUNTED PLAY (the inbox's Nov 20 2:17 pm entry — the owner: a friend's new account played

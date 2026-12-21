@@ -1,11 +1,14 @@
 // CITY C — ONE STATS BUILDER (the owner: STATS in an owner-only ☰ sheet, the SAME code as /admin — never a second copy): the blocks /admin's STATS
-// card shows (moved here from js/admin/admin.js) + the sheet's own sections (the dailies, legendaries spotted, players, the week) — each a pure
+// card shows (moved here from js/admin/admin.js) + the sheet's own sections (legendaries spotted, players, the week) — each a pure
 // function of the server's numbers (api/admin.js#stats → core/insights.js#summarize; the sheet's snapshot: api/admin.js#statsSheet).
+// CITY PASS 3 (the owner, Dec 20): THE DAILIES OUT of the sheet (the daily scoreboard already shows them — /admin keeps its own THE DAILIES,
+// dailyChart below) · every player list a PLAIN TEXT ROW (name#tag · the count — THE OWNER-ONLY EXCEPTION to SLIM CARDS EVERYWHERE) · a tap
+// on a MOST ACTIVE PLAYERS row opens its games for the tab in view · MATCHES PER DAY in three ranges (30 DAYS · 6 MONTHS · 1 YEAR).
 //   statsBlocks(S, { view, rerender, onPlayer })   → [games, players, matches per day, players' growth, the heat map]
 //   openStatsSheet({ api })                        → THE SHEET over the city (loads once + REFRESH; no timer)
 // CITY H2 (the owner, Nov 18): THE TILES (PLAYERS = who has PLAYED + "N signed up, never played" · NEW THIS WEEK → its members' sheet · MATCHES
-// TODAY — three in one row; FOUNDING MEMBERS gone) → MATCHES PER DAY (a tap on a bar = a small box above it, "NOV 17 · 84 MATCHES") → THE DAILIES
-// → GAMES PLAYED → the rest; NO GOLD IN STATS (every bar cyan; a two-tone bar = a dim cyan outer + a hot-pink inner — THE WEEK's visits + games
+// TODAY — three in one row; FOUNDING MEMBERS gone) → MATCHES PER DAY (a tap on a bar = a small box above it, "NOV 17 · 84 MATCHES") → GAMES
+// PLAYED → the rest; NO GOLD IN STATS (every bar cyan; a two-tone bar = a dim cyan outer + a hot-pink inner — THE WEEK's visits + games
 // too); every slim-card list folds to 3 + SHOW ALL (N) / SHOW LESS. /admin's matching charts follow (the same builders).
 import { h } from '../ui/dom.js';
 import { avatar, tubeButton } from '../ui/components.js';
@@ -15,7 +18,7 @@ import { GAMES, DAILIES } from '../config.js';
 import { lazyImport } from '../ui/lazy-import.js';
 import { neonTabs } from '../ui/neon-tabs.js';   // (CITY E: THE NEON TABS — ONE builder with THE BOARD's)
 import { ownerTag } from '../ui/owner-tag.js';
-import { sheetShape, whoList, listOf, avgLine } from '../core/stats-shape.js';   // (THE TWO GIFTS PASS: every stored list made a real array)
+import { sheetShape, avgLine } from '../core/stats-shape.js';   // (THE TWO GIFTS PASS: every stored list made a real array)
 
 const gameName = id => String(([...GAMES, ...DAILIES].find(g => g.id === id) || { name: id }).name);   // (THE LOCKDOWN PASS — A1: always TEXT)
 const CYAN = '#5fe3ff';   // (CITY H2 — NO GOLD IN STATS: every bar the one cyan)
@@ -190,33 +193,7 @@ export function part(name, fn) {
 
 // ---- THE SHEET's own sections (the snapshot's extras)
 const dayLabel = k => { const m = /^d?(\d{4})-?(\d{2})-?(\d{2})$/.exec(String(k || '')); return m ? `${+m[2]}/${+m[3]}` : String(k || ''); };
-const metas = new Map();
-/** a daily's thin meta (its scoreLine) — the daily screen's own way (lazy, tiny) */
-const metaFor = id => { if (!metas.has(id)) metas.set(id, lazyImport(import(`../games/${id}/meta.js`), '../games/*/meta.js').catch(() => ({}))); return metas.get(id); };
 const DOW3 = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const dow = k => { const m = /^d(\d{4})(\d{2})(\d{2})$/.exec(String(k || '')); return m ? DOW3[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()] : ''; };
-/** CITY D — the add-on (Nov 15 10:47 am): WHO played a daily — TODAY · THIS WEEK (neon-underline tabs), newest first, as slim cards (stills)
- *  with the result (its scoreLine — guesses / time / lines; LOCKED OUT / CAUGHT say they failed) or DIDN'T FINISH, a quiet NOT COUNTED (THE
- *  THROWAWAY GATE); ~10 shown, "+N MORE" opens the rest the snapshot kept */
-function whoBlock(g, W, view, rerender) {
-  const k = `who:${g.id}`, scope = view[k] || 'today', open = view[`${k}:all`];
-  const L = whoList(g[scope]), rows = open ? L.rows : L.rows.slice(0, FOLD);   // (CITY H2: 3, then SHOW ALL (N)) · (THE TWO GIFTS PASS: a stored empty list comes back without `rows`)
-  const F = listOf(W && W.faces), faces = rows.map(r => F[r.i] || { n: '?' });
-  const t = neonTabs([{ v: 'today', l: 'TODAY' }, { v: 'week', l: 'THIS WEEK' }], { value: scope, cls: 'ad-tabs st-who-tabs', onPick: v => { view[k] = v; view[`${k}:all`] = false; rerender(); } }).el;
-  const res = h('div.st-who-res');
-  const list = h('ol.wo-list.is-strips.is-still.st-who', ...rows.map(r => {
-    const out = h('b.wo-where.st-res', r.s != null ? '…' : (scope === 'today' && r.d === W.day ? 'NOT DONE YET' : 'DIDN’T FINISH'));
-    if (r.s != null) metaFor(g.id).then(m => { out.textContent = m && typeof m.scoreLine === 'function' ? m.scoreLine(r.s) : String(r.s); });
-    return h('li.wo-row', h('div.wo-card', h('span.fr-knock-ph', String((F[r.i] || {}).n || '').toUpperCase())),
-      h('div.wo-meta', out, h('small.wo-ago', scope === 'week' ? dow(r.d) : new Date(r.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })), r.x ? h('small.st-nc', 'NOT COUNTED') : null));
-  }));
-  if (rows.length) fillWhenSized(list, faces);
-  // (CITY G — STATS "null": DOM append(null) PRINTS the word "null" — only real nodes go in)
-  res.append(rows.length ? list : h('p.ad-dim', scope === 'today' ? 'Nobody has played it today yet.' : 'Nobody played it this week.'));
-  if (open && L.n > L.rows.length) res.append(h('p.ad-note', `+${L.n - L.rows.length} more not kept in this copy`));
-  if (L.rows.length > FOLD) res.append(foldBtn(view, `${k}:all`, L.n, rerender));
-  return h('div.st-who', h('div.ad-row.ad-between', h('small.ad-dim', `${L.n} ${L.n === 1 ? 'player' : 'players'}`), t), res);
-}
 /** CITY G — THE DAILIES CHART (the 5:42 pm entry — ONE builder: /admin's THE DAILIES + the ☰ STATS sheet): each column a day — the TALL bar =
  *  started with the BRIGHT bar INSIDE it = finished, "finished/started" on top, the day under (TODAY for today); "STARTED n · FINISHED n" (today)
  *  in the header; the note under it. days: [{ day, started, finished }] · today: the day key that reads TODAY → [the head row, the columns, the note] */
@@ -228,19 +205,6 @@ export function dailyChart(name, days, today, { head = 'h3' } = {}) {
       h('i'), h('i.ad-col-f'), h('em', `${x.finished || 0}/${x.started || 0}`), h('small', x.day === today ? 'TODAY' : dayLabel(x.day))))),
     h('p.ad-note', 'Each column is a day: the tall bar = started, the bright one = finished (finished/started).'),
   ];
-}
-function dailiesBlock(D, W, view = {}, rerender = () => {}) {
-  const rows = (D && D.dailies) || [];
-  const whoOf = id => (W && Array.isArray(W.dailies) ? W.dailies.find(x => x.id === id) : null);
-  const today = (D && D.day) || (W && W.day) || null;
-  return h('div.ad-block', h('h3', 'The dailies · plays a day · finish rate · who'),
-    rows.length ? h('div.st-dly', ...rows.map(g => {
-      const days = g.days || [], st = days.reduce((a, x) => a + (x.started || 0), 0), fi = days.reduce((a, x) => a + (x.finished || 0), 0);
-      // (the chart = /admin's, the sheet's own extras kept: the finish rate + the WHO list)
-      return h('div.st-dly-g', ...dailyChart(g.name || g.id, days, today, { head: 'b' }),
-        h('small.ad-dim.st-dly-rate', st ? `${Math.round(100 * fi / st)}% finish · ${st} plays / ${days.length} days` : 'no plays yet'),
-        whoOf(g.id) ? part(`who · ${g.name || g.id}`, () => whoBlock(whoOf(g.id), W, view, rerender)) : null);
-    })) : h('p.ad-dim', 'No daily is live.'));
 }
 /** THE WEEK — CITY I (the owner, Nov 18 6:50 pm: H2's bar-inside-a-bar was "too chaotic" — labels on the bars, one day's visits dwarfing the games,
  *  two rows of dates): SEVEN HORIZONTAL ROWS, newest on top — the day (WED 11/18) · a VISITS bar (cyan) + its number AFTER the bar's end · a GAMES
@@ -309,8 +273,8 @@ export function openStatsSheet({ api, openSheet }) {
   const paint = () => {
     if (!X) return;
     sheetShape(X); const S = X.S || {};
-    // (CITY H2 — THE ORDER: the tiles → matches per day → THE DAILIES → games played → the rest) · (THE TWO GIFTS PASS: each block its own boundary)
-    body.replaceChildren(part('tiles', () => tilesRow(S, openSheet)), h('div.ad-stats-grid', part('matches per day', () => dailyBlock(S)), part('the dailies', () => dailiesBlock(X.daily, X.who, view, paint)), part('games', () => gamesBlock(S, { view, rerender: paint })), part('times', () => timesBlock(S)), part('players', () => playersSlim(S, { view, rerender: paint })), part('the week', () => weekBlock(X.week, X.spotted))));
+    // (CITY H2 — THE ORDER: the tiles → matches per day → games played → the rest; CITY PASS 3: THE DAILIES OUT) · (THE TWO GIFTS PASS: each block its own boundary)
+    body.replaceChildren(part('tiles', () => tilesRow(S, openSheet)), h('div.ad-stats-grid', part('matches per day', () => dailyBlock(S)), part('games', () => gamesBlock(S, { view, rerender: paint })), part('times', () => timesBlock(S)), part('players', () => playersSlim(S, { view, rerender: paint })), part('the week', () => weekBlock(X.week, X.spotted))));
     stamp.textContent = `built ${new Date(X.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · the same copy for everyone`;
   };
   const load = async fresh => {
