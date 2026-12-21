@@ -56,3 +56,6 @@ checked verbatim) — that row now stands verbatim in docs/password.md too → 0
 - Harbor groups: none touched (no harbor group opens the STATS sheet) — the whole suite runs in the cloud on the tagged push.
 - Rules: not touched — **RE-PUBLISH: NO**.
 - Every server this pass started (the emulators, `serve.mjs --emu`) stopped at the end, by PID; Ben's :5190 preview server left running.
+
+## THE CLOUD
+The tagged push (0228f9ee): **GREEN** — tests 50706046847 (10 m 12 s) · harbor 50706046623 (12 m 58 s) · deploy-watch 50706046540. One cloud run (of the two allowed). LIVE.
