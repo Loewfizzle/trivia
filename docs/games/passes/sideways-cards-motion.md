@@ -38,3 +38,4 @@ docs/vault.md "SIDEWAYS's THREE CARDS" → THE CARDS MOVE. Built on the Beelink.
 - The reds on the way + their causes: THE STILLS' LINE (above); the first smoke run (the pass's own :5173 server had been started without `--emu`, so opening a room never
   reached the emulator — restarted right: 42 / 42).
 - THE INBOX at the end: nothing new for this pass. OPEN FOR BEN: nothing to decide.
+- THE CLOUD: GREEN on the first run (tests 50897711468, all 6 jobs) — LIVE Dec 21, ~21:11 UTC checked on the site (the light sheets + sw-cards.js served).
