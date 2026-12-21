@@ -993,6 +993,29 @@ LINE set LEFT of flush (`strip: [69, 38, 0.7]`, its art's right edge faded into 
 Unlocked ONLY by SIDEWAYS's achievements on the feat flags of the SERVER's replay (`sideways-goldrush` · `sideways-shakedown` · `sideways-endofline`).
 The end card says it: "NEW CARD · <name>" (`js/games/sideways/endscreen.js#showCards`).
 
+### THE CARDS MOVE (Dec 21 — the pass: docs/games/passes/sideways-cards-motion.md; the owner: "should be a lot of flair")
+The motion = `js/fx/sw-cards.js` on the SHARED surface, built like JAYWALK's `jw-cards.js`: in ART px at the CSS crop's own mapping. **The light is the
+picture's own:** `scripts/build-sideways-lights.py` (numpy + Pillow) cuts each light out of the card's art — the rings, the road's reflections, the lamps, the
+flames, the facets — into ONE small sheet a card (`assets/vault/sw/sw-*-light.webp`, 51 – 143 KB) and writes the parts' table (`sw-specs.js#SW_LIGHTS`,
+GENERATED); neighbours overlap to exactly 1, so no box, no seam; what passes behind the car has the car's outline cut out. Anchors + timing = PURE in `sw-specs.js`.
+- **END OF THE LINE** (8 s): every 1.33 s a wave of light is born at the tunnel's end + comes OUT ring by ring (`ringTime`: even steps of depth = faster + brighter
+  as it comes; the thirteen rings fitted on the art within 1.6 px), over the roof's edge as it passes him, then down the wet road (`roadAt`). A ring RESTS under a
+  shade between waves — the one thing here that is not added light (the painted neon is already bright: without the dip no wave reads at 390). The tail lights
+  pulse; the brakes tapped at 2.9 + 6.5 s. THE BORDER LASER = `laser.js#drawComet`: cyan → magenta, one soft line round the true corners; its frame line in cyan.
+- **SHAKEDOWN** (8 s): the bar swells red, then blue, each once a second, over the smoke + his car + the road; the fire climbs, flickers + breathes; embers; the
+  reflection shimmers (less of it under the blue — together they go pastel).
+- **GOLD RUSH** (9 s): a glint over the facets three times + THE BURST every 4.5 s (flash, sparks behind the car's roof line, the road's gold a beat after); pops in the calm.
+- **The strip's cut:** GOLD RUSH's flying shards + five of its road glints are the FULL card's only (above the crop · under the tier gem); its shower leaves lower + wider
+  there, over the roof into the dark; fewer embers, bigger; every light at 0.94.
+- **A SHEET IS ITS OWN TEXTURE** (`gl.js` `fxOwn`): in the atlas the three sheets overfilled it in a mixed lobby — a refill EVERY frame, 60 → 9 fps. A card's big plate sets it.
+- **FLASH SAFETY:** measured on the clips' frames (WCAG: a swing ≥ 0.1 of relative luminance): nothing over 3 a second but single flame tips, 0.18 % of the picture.
+- **THE SPEED** (vault-bench, 4× CPU, 402 @3, tier 2; busy ms a frame): the mixed lobby (the three + ufo · right of way · tr-3b · reaper · no quarter) 1.48 – 1.50 → 1.68 – 1.73,
+  60 fps, 0 slow; eight of one card: GOLD RUSH 0.12 → 0.66 · SHAKEDOWN 0.44 → 0.81 · END OF THE LINE 0.38 → 1.10, all 60 fps, 0 slow.
+- The stills (kind `wf`): `build-card-stills.mjs --missing`; `card-swap.mjs` slim · full · 46 pt + `strip-match.mjs`: 0 over. The look: `tests/integration/card-loop.mjs` (any frame, or an mp4 loop).
+  A change to a plate or a curve = bake the three cards' stills again (delete them, `--missing`).
+  Their 45 files went over THE STILLS' LINE (1,530 files): it was NOT raised — WILDFIRE, INFERNO + NOIR joined the rich layers' width list (`stills.js#FEW`: 29 → 14
+  widths each, the phones' own all kept; their swap measured the same) → 1,526 files, 20.2 MB.
+
 ## THE STRIP MATCH IS GREEN (THE OLD REDS, Nov 29 — docs/harbor/passes/old-reds.md; both modes, 402 · 330 · 430, the limit untouched)
 - **THE FIRST FRAME** — rewritten by THE CARD + TAP FIX (Dec 1): the section below, "A CARD NEVER FADES THROUGH LAYERS" (the 2.4 s slow start + `hand`'s blend are GONE).
 - **A still = the list's own draw** (`STILL_OPTS`: seed 1, calm 1) and a list's live strip draws seed 1 too (`live-lane.js#laneOpts`; the row's seed = its pace). Kinds: `s` a full-bleed scene · `l` a

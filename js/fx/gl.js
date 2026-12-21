@@ -124,7 +124,7 @@ export function glPainter(cv) {
     let p = places.get(img); if (p) return p;
     const w = img.width | 0, h = img.height | 0;
     if (w <= 0 || h <= 0) return null;
-    if (w > 1024 || h > 1024 || atlasFull) return null;          // → an external texture
+    if (w > 1024 || h > 1024 || img.fxOwn || atlasFull) return null;          // → an external texture (fxOwn: a card's big light sheet asks for its own — SIDEWAYS's three filled the atlas in a mixed lobby: a refill every frame, 60 → 9 fps)
     if (shelfX + w + PAD > ATLAS) { shelfY += shelfH + PAD; shelfX = 0; shelfH = 0; }
     if (shelfY + h + PAD > ATLAS) { atlasFull = true; wantReset = true; warn('atlas full (refilled next frame)'); return null; }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlas);

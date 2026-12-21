@@ -39,7 +39,7 @@ for (const id of IDS) {
   }
   if (MP4) {
     const out = MP4.replace('%s', id.replace('card-', ''));
-    execFileSync(opt('ffmpeg', 'ffmpeg'), ['-y', '-loglevel', 'error', '-framerate', String(Math.round(1 / STEP)), '-i', join(OUT, `${id}-f%04d.png`), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '15', '-preset', 'slow', '-movflags', '+faststart', '-an', out]);
+    execFileSync(opt('ffmpeg', 'ffmpeg'), ['-y', '-loglevel', 'error', '-framerate', String(Math.round(1 / STEP)), '-i', join(OUT, `${id}-f%04d.png`), '-vf', 'crop=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '15', '-preset', 'slow', '-movflags', '+faststart', '-an', out]);
     for (const f of files) rmSync(f);
     console.log(out);
   }

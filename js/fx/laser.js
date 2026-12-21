@@ -10,19 +10,22 @@ export function along(w, h, r, s) {
   return alongL(L, L.reduce((a, b) => a + b, 0), w, h, r, s);
 }
 // (SPEED PASS B — A3: the edge's 8 lengths computed once a draw, not per point — 62 points a pass, two passes, every strip, every frame)
-function alongL(L, P, w, h, r, s) {
+function alongL(L, P, w, h, r, s) { walk(L, P, w, h, r, s); return [PT[0], PT[1]]; }
+const PT = new Float64Array(2), LS = new Float64Array(8);
+/** … written into PT (the soft comet's ~160 points a frame: nothing allocated) */
+function walk(L, P, w, h, r, s) {
   s = ((s % P) + P) % P;
   let i = 0; while (s > L[i]) { s -= L[i]; i = (i + 1) % 8; }
   const u = L[i] ? s / L[i] : 0;
   switch (i) {
-    case 0: return [r + s, 0];
-    case 1: { const a = -Math.PI / 2 + u * Math.PI / 2; return [w - r + Math.cos(a) * r, r + Math.sin(a) * r]; }
-    case 2: return [w, r + s];
-    case 3: { const a = u * Math.PI / 2; return [w - r + Math.cos(a) * r, h - r + Math.sin(a) * r]; }
-    case 4: return [w - r - s, h];
-    case 5: { const a = Math.PI / 2 + u * Math.PI / 2; return [r + Math.cos(a) * r, h - r + Math.sin(a) * r]; }
-    case 6: return [0, h - r - s];
-    default: { const a = Math.PI + u * Math.PI / 2; return [r + Math.cos(a) * r, r + Math.sin(a) * r]; }
+    case 0: PT[0] = r + s; PT[1] = 0; return;
+    case 1: { const a = -Math.PI / 2 + u * Math.PI / 2; PT[0] = w - r + Math.cos(a) * r; PT[1] = r + Math.sin(a) * r; return; }
+    case 2: PT[0] = w; PT[1] = r + s; return;
+    case 3: { const a = u * Math.PI / 2; PT[0] = w - r + Math.cos(a) * r; PT[1] = h - r + Math.sin(a) * r; return; }
+    case 4: PT[0] = w - r - s; PT[1] = h; return;
+    case 5: { const a = Math.PI / 2 + u * Math.PI / 2; PT[0] = r + Math.cos(a) * r; PT[1] = h - r + Math.sin(a) * r; return; }
+    case 6: PT[0] = 0; PT[1] = h - r - s; return;
+    default: { const a = Math.PI + u * Math.PI / 2; PT[0] = r + Math.cos(a) * r; PT[1] = r + Math.sin(a) * r; return; }
   }
 }
 /** THE VAULT 2B — a two-colour laser (the DEV cards: gold into red, green into magenta): the head's colour into rgb2 down the tail */
@@ -47,15 +50,16 @@ export function drawComet(c, w, h, t, o) {
   const i = 1.2, r = (o.radius || 12) - 0.6, W = w - 2 * i, H = h - 2 * i, P = perimeter(W, H, r), R = o.ramp, len = P * o.tail, n = Math.round(len / (fxTier() <= 1 ? 3.2 : 2.2));
   const head = W - r + (o.still ? 0 : ((t - slotStill) / o.lap) * P);
   LS[0] = LS[4] = W - 2 * r; LS[2] = LS[6] = H - 2 * r; LS[1] = LS[3] = LS[5] = LS[7] = (Math.PI / 2) * r;
-  c.save(); c.translate(i, i); c.globalCompositeOperation = 'lighter';
+  c.save(); c.translate(i, i); c.globalCompositeOperation = 'lighter'; let at = -1, g = null;
   for (let k = n; k >= 0; k--) {
-    const u = k / n, f = 1 - u, p = alongL(LS, P, W, H, r, head - u * len), d = 5.5 + 4.5 * f;
-    stamp(c, glow(R[Math.min(R.length - 1, Math.floor(u * R.length))], 0.2), p[0], p[1], d, 0.8 * Math.min(1, 1.9 * f));
-    if (k === 0) { stamp(c, glow(R[1], 0.12), p[0], p[1], 34, 0.85); stamp(c, glow('255,255,255', 0.3), p[0], p[1], 9, 1); }
+    const u = k / n, f = 1 - u, q = Math.min(R.length - 1, Math.floor(u * R.length)), d = 5.5 + 4.5 * f; walk(LS, P, W, H, r, head - u * len);
+    if (q !== at) { at = q; g = glow(R[q], 0.2); }
+    stamp(c, g, PT[0], PT[1], d, 0.8 * Math.min(1, 1.9 * f));
+    if (k === 0) { stamp(c, glow(R[1], 0.12), PT[0], PT[1], 34, 0.85); stamp(c, glow('255,255,255', 0.3), PT[0], PT[1], 9, 1); }
   }
   c.restore();
 }
-const LS = new Float64Array(8);
+
 
 /** draw the comet on a slot of w × h (inset i) — rgb its colour, lap its seconds a lap */
 export function drawLaser(c, w, h, t, o = {}) {

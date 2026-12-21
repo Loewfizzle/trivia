@@ -27,6 +27,8 @@ function map(s, crop) {
   k = crop[3] === 'w' ? (s.w / SW_AW) * crop[2] : Math.max(s.w / SW_AW, s.h / SW_AH) * crop[2];
   ox = (s.w - SW_AW * k) * (crop[0] / 100); oy = (s.h - SW_AH * k) * (crop[1] / 100);
 }
+/** a card's sheet: its own texture (gl.js fxOwn), never a third of the atlas every card's sprites share */
+const sheet = url => { const im = image(url); if (im && !im.fxOwn) im.fxOwn = true; return im; };
 /** one light of a sheet at strength a (over 1 = laid twice) */
 function lit(c, im, P, a) {
   if (!im) return;
@@ -41,7 +43,7 @@ const hn = n => { const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return 
 const RING = names(13, 'r'), RING_S = names(6, 's'), SHADE = names(10, 'd'), WET = names(10, 'w'), WET_R = names(3, 'x');
 const LASER = { ramp: ['214,248,255', '130,234,255', '96,214,255', '160,130,255', '232,72,226', '255,44,196', '255,30,180', '255,30,180', '255,30,180', '255,30,180'], tail: 0.42, lap: 4, still: false, radius: 12 };
 function endOfLine(c, s, t, Q) {
-  const S = SW_SPECS[E], full = !!s.opts.full, P = SW_LIGHTS[E].parts, im = image(URLS[E]), calm = full ? 1 : 0.94;
+  const S = SW_SPECS[E], full = !!s.opts.full, P = SW_LIGHTS[E].parts, im = sheet(URLS[E]), calm = full ? 1 : 0.94;
   map(s, full ? S.full : S.strip); begin(c, s);
   // 0 · between two waves a ring rests: a shade over the picture's own neon that lifts as the light reaches it (SONIC BOOM's city does the same)
   c.globalCompositeOperation = 'source-over';
@@ -76,7 +78,7 @@ function climb(c, im, P, S, u, a) {
   c.drawImage(im, P[0], P[1], P[2], P[3], ox + (fx + (P[4] - fx) * sx + 6 * u) * k, oy + (fy + (P[5] - fy) * sy - up) * k, P[2] * P[6] * sx * k, P[3] * P[6] * sy * k);
 }
 function shakedown(c, s, t, Q) {
-  const S = SW_SPECS[K], full = !!s.opts.full, P = SW_LIGHTS[K].parts, im = image(URLS[K]), calm = full ? 1 : 0.94, F = fireAt(t);
+  const S = SW_SPECS[K], full = !!s.opts.full, P = SW_LIGHTS[K].parts, im = sheet(URLS[K]), calm = full ? 1 : 0.94, F = fireAt(t);
   map(s, full ? S.full : S.strip); begin(c, s);
   // 1 · the fire's heat on the smoke, then the flames: three of them climbing in turn, four hearts flickering on their own
   lit(c, im, P.heat, (0.25 + 0.75 * F) * calm);
@@ -104,7 +106,7 @@ const GRAV = 430;
 /** the car's top edge at art x (Infinity past the car) — what flies behind it is not drawn over it */
 function roofAt(R, x) { for (let i = 1; i < R.length; i++) if (x < R[i][0]) return x < R[0][0] ? Infinity : R[i - 1][1] + (R[i][1] - R[i - 1][1]) * (x - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return Infinity; }
 function goldRush(c, s, t, Q) {
-  const S = SW_SPECS[G], full = !!s.opts.full, P = SW_LIGHTS[G].parts, im = image(URLS[G]), calm = full ? 1 : 0.94, p = burstT(t), F = flashAt(t), gl = glintAt(t);
+  const S = SW_SPECS[G], full = !!s.opts.full, P = SW_LIGHTS[G].parts, im = sheet(URLS[G]), calm = full ? 1 : 0.94, p = burstT(t), F = flashAt(t), gl = glintAt(t);
   map(s, full ? S.full : S.strip); begin(c, s);
   // 1 · the picture's flying gold + the road's gold, in sets that twinkle on their own; the gem's heart glowing
   for (let i = 0; i < 4; i++) { const w = wander(t, GOLD_LOOP, 5 + i * 2, i * 1.3); lit(c, im, P[DUST[i]], (0.08 + 1.1 * w * w + 0.3 * F) * calm); }

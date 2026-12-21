@@ -19,6 +19,7 @@ import { extractMatch, dailyRun, SW_BOARD } from '../js/core/match-report.js';
 import { matchStep, dailyRunStep } from '../js/core/progress.js';
 // (api/report.js is never imported here: it reaches api/_lib/fb.js — THE UNIT JOB INSTALLS NOTHING; its two facts are read off its source)
 import { SW_SPECS, SW_AW, SW_AH, SW_LIGHTS, END_LOOP, WAVE, REACH, ROAD_STEP, ringTime, ringAt, roadAt, endAt, BRAKES, brakeAt, tailAt, SHAKE_LOOP, copAt, fireAt, GOLD_LOOP, BURST, flashAt } from '../js/fx/sw-specs.js';
+import { STILLS } from '../js/vault/stills.js';
 import { cardLines, SW_CARDS } from '../js/games/sideways/endscreen.js';
 import { withShow } from '../api/_lib/catalog.js';   // (the server-only catalog registers the names, the rewards + the achievements)
 import { ACH, GAME_ACHIEVEMENTS } from '../js/core/achievements.js';
@@ -216,6 +217,14 @@ test('THE CARDS MOVE — wired: the three effects on the shared surface (index.j
     }
   }
   assert.doesNotMatch(src, /Math\.random|Date\.now|performance\.now|createElement/, 'the same frame on every phone; never a canvas of its own');
+});
+
+test('THE CARDS MOVE — a light sheet is its OWN texture (in the shared atlas the three overfilled a mixed lobby: refilled every frame, 60 → 9 fps); their stills are baked', () => {
+  assert.match(read('js/fx/gl.js'), /if \(w > 1024 \|\| h > 1024 \|\| img\.fxOwn \|\| atlasFull\) return null;/);
+  const src = read('js/fx/sw-cards.js');
+  assert.match(src, /const sheet = url => \{ const im = image\(url\); if \(im && !im\.fxOwn\) im\.fxOwn = true; return im; \};/);
+  assert.equal((src.match(/im = sheet\(URLS\[/g) || []).length, 3); assert.equal((src.match(/image\(/g) || []).length, 1, 'every sheet through it');
+  for (const id of Object.keys(MOVES)) { assert.equal(STILLS[id], 'wf', id); for (const s of ['w358', 'f']) assert.ok(existsSync(new URL(`../assets/vault/still/${id}-${s}.webp`, import.meta.url)), `${id}-${s}`); }
 });
 
 test('THE CARDS MOVE — the anchors stand on the picture: the gem, the lamps, the fire, the tunnel\'s end + its thirteen rings (each inside the last, closing on the light); every glint inside the art', () => {
