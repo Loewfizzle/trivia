@@ -3,7 +3,13 @@
 // core/proof.js#VERIFIED_SOLO, PROOF_NODES) · a HOST-GRADED game (DROP_GUARD — checked against the players' own boards) · a DEALER game
 // (core/match-report.js#DEALER_GAMES — the server dealt it). tests/proof-lists.test.mjs: every playable reported game is in ONE of the three.
 /** a proof game → its node under rooms/{CODE} (report.js#PROOF_GAMES builds on it; registry.js#PROOF_NODE_LIST lists the same nodes) */
-export const PROOF_NODES = Object.freeze({ jaywalk: 'jw', highrise: 'hr', freefall: 'ff', sideways: 'sw' });
+export const PROOF_NODES = Object.freeze({ jaywalk: 'jw', highrise: 'hr', freefall: 'ff', sideways: 'sw', overclock: 'ocs' });   // (OC10: OVERCLOCK's SOLO proof node — SOLO_PROOF)
+/**
+ * OC10 — THE SERVER GRADES OVERCLOCK SOLO: the HYBRID games — their SOLO runs are proof-tree runs the server judges itself (a GO tree of its own:
+ * a node counts only WITH its GO), while their ROOM matches stay HOST-GRADED (DROP_GUARD — the server's re-grade). → the solo tree's path under
+ * rooms/{CODE} (it rides PROOF_TREES' `go` list). tests/proof-lists.test.mjs: a game is in DROP_GUARD and PROOF_NODES at once ONLY through here.
+ */
+export const SOLO_PROOF = Object.freeze({ overclock: m => `ocs/${m}` });
 /** THE CONSOLE FIX — Group 2: the host-graded games whose result must name every player their own boards prove (THE DROPPED LEADER) */
 export const DROP_GUARD = Object.freeze(['prism', 'overclock']);
 /**
@@ -26,7 +32,7 @@ export const proofPaths = (gid, matchId, uid) => (PROOF_PATHS[gid] ? PROOF_PATHS
  */
 export const PROOF_TREES = Object.freeze({
   prism: m => ({ room: [`prism/${m}`], seal: [] }),
-  overclock: m => ({ room: [`oc/${m}`, `ocm/${m}`], seal: [`oc/${m}`] }),
+  overclock: m => ({ room: [`oc/${m}`, `ocm/${m}`], seal: [`oc/${m}`], go: [`ocs/${m}`] }),   // (OC10: + the SOLO proof tree — a GO tree: report.js#provenUids)
   jaywalk: m => ({ room: [`jw/${m}`], seal: [] }),   // (JAYWALK H1: written AT GO. THE PROOF PASS: a node counts only WITH its GO (provenUids), and in a MATCH only with a hop the server replayed — `played`)
   highrise: m => ({ room: [`hr/${m}`], seal: [] }),   // (HIGH RISE S4A: the same — its own node)
   freefall: m => ({ room: [`ff/${m}`], seal: [] }),

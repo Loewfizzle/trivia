@@ -97,3 +97,96 @@ export function gradeRoom(game, live, { bank = () => ({}) } = {}) {
   for (const uid of Object.keys(game.participants || {})) { const g = gradeAnswers(type, spec, env[uid] || {}); if (g != null) out[uid] = g; }
   return out;
 }
+
+// ================================================================================================ OC10 — THE SERVER GRADES OVERCLOCK SOLO
+// (docs/overclock.md "OC10"; the owner, Dec 18): a SOLO run is graded by THE SERVER from what the phone SEALED when each challenge ended — its
+// PROOF VALUE (the leaf's `a`, games/overclock/proof.js) — through THIS one grader, for ALL 18 skill challenges (the 11 above + the 7 the room
+// path still trusts). The phone's own screen keeps its instant feedback (its own `ok`); the server's grade of the same proof value is the result
+// (api/report.js — min'd with the phone's own `o`, as the host's grade always was). One proof value a type:
+//   the 11 host-graded list types: the picks (as the seal's `a`) · TIMELINE: the order string ('0213') · CLOSEST CALL: the guess (a number)
+//   SIGNAL LOCK: each round's reaction time in whole ms (null = a miss) · MEMORY: the taps, in order (node 0–8) · UNSCRAMBLE: [the last word tried]
+//   MISSING LINK: [the last word tried on puzzle 1, on puzzle 2] · HIGHER OR LOWER: the calls ('up' | 'down') · COMPASS: the headings (0–3)
+//   REWIRE: [the circuit's turns when its ok was last set, puzzle 1 · puzzle 2] (a digit 0–3 a tile — the turns its OWN ok was computed from)
+import { SKILL_TYPES, reflexCredit, REFLEX_TIMEOUT_MS, unscrambleAccepts, linkAccepts, compassFace, rewirePower, rewireOk, COMPASS_SCRIPT_MS } from './challenges.js';
+
+/** every skill challenge is graded in SOLO (DUMB LUCK never deals there) */
+export const SOLO_GRADED = Object.freeze([...SKILL_TYPES]);
+/** THE REACTION FLOOR (the owner: "~120 ms — name the number"): a SIGNAL LOCK tap faster than this after its flash is no reaction — a person
+ *  can't see the flash and lift a finger in less (a sprint's false start is 100 ms; a phone's touch path adds ~50 ms more). In SOLO the screen
+ *  calls it TOO EARLY (a miss) and the server refuses it the same way */
+export const RX_FLOOR_MS = 120;
+/** a hit is a tap inside its round's own window: the flash … REFLEX_TIMEOUT_MS after it (+ this for a tap the timer met in the same frame) */
+export const RX_LATE_MS = 250;
+/** a reaction time as the screen keeps it: whole ms (the credit is read from THIS number — the phone's and the server's the same) */
+export const rxMs = ms => (ms == null || !Number.isFinite(Number(ms)) ? null : Math.round(Number(ms)));
+/** SIGNAL LOCK's grade of one round's kept time: null / under the floor / past its window = a miss (0) */
+export const rxCredit = (ms, solo = true) => { const v = rxMs(ms); return v == null || v < 0 || (solo && v < RX_FLOOR_MS) || v > REFLEX_TIMEOUT_MS + RX_LATE_MS ? 0 : reflexCredit(v); };
+/** the screen's own fold of a challenge's credits (view.js#part: ok = round((ok + credit) × 100) / 100 after every part) */
+export const foldCredits = credits => credits.reduce((ok, c) => Math.round((ok + c) * 100) / 100, 0);
+/** HIGHER OR LOWER: the right call for a pair (the screen's ui/higherlower.js#hlRightDir — the same rule) */
+export const hlDir = P => (P && P.b && P.a && P.b.v > P.a.v ? 'up' : 'down');
+const DIRS4 = [0, 1, 2, 3];
+const strOf = (v, max = 24) => (typeof v === 'string' && v.length <= max ? v : null);
+
+/**
+ * THE ONE GRADER (all 18 skill challenges): (type, the challenge as generate() built it, its proof value) → ok — the SAME number the phone's
+ * screen arrived at on honest play (tests/overclock-oc10.test.mjs plays thousands of seeded challenges of every type through both). `opts`:
+ * isValid(word) — UNSCRAMBLE's word lists (cipher/words.js#isValidGuess on the phone, the server's own copy there). null = not gradable.
+ */
+export function gradeProof(type, spec, a, { isValid = null } = {}) {
+  if (!spec || !SOLO_GRADED.includes(type)) return null;
+  const list = Array.isArray(a) ? a : [];
+  switch (type) {
+    case 'timeline': return gradeAnswers('timeline', spec, { o: strOf(a, 4) });
+    case 'closest': return gradeAnswers('closest', spec, { g: typeof a === 'number' ? a : null });
+    case 'reflex': return foldCredits(Array.from({ length: spec.parts }, (_, i) => rxCredit(list[i])));
+    case 'memory': {
+      // the taps against the sequence: every right tap a part, the first slip ends the turn (the screen's own rule) — points up to the slip
+      let n = 0;
+      for (let i = 0; i < Math.min(list.length, spec.seq.length); i++) { if (list[i] !== spec.seq[i]) break; n++; }
+      return n;
+    }
+    case 'unscramble': { const w = strOf(list[0], 12); return w && unscrambleAccepts(w.toLowerCase(), spec.word, isValid || (() => false)) ? 1 : 0; }
+    case 'missinglink': return spec.puzzles.reduce((n, pz, i) => n + (strOf(list[i], 40) && linkAccepts(list[i], pz) ? 1 : 0), 0);
+    case 'higherlower': {
+      // the strict streak: the calls in order until the first wrong (or the first pair never called)
+      let n = 0;
+      for (let k = 0; k < spec.pairs.length; k++) { const P = spec.pairs[k]; if (!P || list[k] !== hlDir(P)) break; n++; }
+      return n;
+    }
+    case 'compass': return spec.rounds.reduce((n, R, r) => n + (DIRS4.includes(list[r]) && list[r] === compassFace(R.start, R.turns) ? 1 : 0), 0);
+    case 'rewire': {
+      // replay each circuit's turns: the first must be SOLVED before the second counts (the screen's order); partial credit = how far the power
+      // reaches in the circuit being worked on (rewireOk) — a circuit with no turns kept = its ok before any turn (0, or 1 once the first is done)
+      const turnsOf = (k, pz) => { const s = strOf(list[k], 16); return s && pz && s.length === pz.n * pz.n && /^[0-3]+$/.test(s) ? [...s].map(Number) : null; };
+      const [p0, p1] = spec.puzzles;
+      const t0 = turnsOf(0, p0);
+      if (!t0) return 0;
+      const w0 = rewirePower(p0, t0);
+      if (!w0.solved) return rewireOk(0, w0.reach);
+      const t1 = turnsOf(1, p1);
+      if (!t1) return rewireOk(1, 0);
+      const w1 = rewirePower(p1, t1);
+      return w1.solved ? 2 : rewireOk(1, w1.reach);
+    }
+    default: return HOST_GRADED.includes(type) ? gradeAnswers(type, spec, { a: JSON.stringify(list.map(p => (p === undefined ? null : p))) }) : null;
+  }
+}
+
+// THE SCRIPT FLOORS (OC10 — "no challenge claiming more speed than the server's own stamps allow"): a challenge whose screen plays a fixed script
+// before (or between) its answers can't be finished faster than that script — the server's solo floor = the larger of THE HUMAN FLOOR and the
+// script. The screens' own numbers (pinned equal to these by tests/overclock-oc10.test.mjs — the UI modules reach the DOM, the grader can't):
+export const OC_SCRIPT = Object.freeze({ memStart: 700, memTurn: 150, rxFirst: 900, rxNext: 950, sortFirst: 300, sortDeal: 230, compassLead: 350 });
+/** the least time (ms, from the challenge's start) this dealt challenge's own script takes before it can be finished */
+export function scriptMs(type, spec) {
+  if (!spec) return 0;
+  switch (type) {
+    case 'memory': return OC_SCRIPT.memStart + spec.seq.length * spec.stepMs + OC_SCRIPT.memTurn;
+    case 'compass': return OC_SCRIPT.compassLead + COMPASS_SCRIPT_MS;
+    case 'count': return spec.items.reduce((t, it) => t + it.flashMs, 0);
+    case 'sortit': return OC_SCRIPT.sortFirst + (spec.cards.length - 1) * OC_SCRIPT.sortDeal;
+    default: return 0;
+  }
+}
+/** THE SOLO FLOOR: a finish under it earns no speed bonus + marks `fl` (THE HUMAN FLOOR's rule — never REDLINE) */
+export const soloFloorMs = (type, spec, parts) => Math.max(humanFloorMs(type, parts), scriptMs(type, spec));

@@ -47,6 +47,9 @@ export function rebuildWeekXp({ results = {}, daily = {}, live = [], wk }) {
  * replays itself (JAYWALK, HIGH RISE — a solo run of any other game never counts) + a counted DAILY finish (dly/…: a
  * score that isn't in `x`, the non-counting results — THE THROWAWAY GATE). → { [pid]: n }
  */
+/** OC10 — the VERIFIED_SOLO games that joined AFTER their solo runs already had records: their solo record counts only when the server marked it
+ *  verified (`results/{key}.sv` — api/report.js#credit). OVERCLOCK's solo runs before OC10 were its phone's own grade: NEVER retro-counted */
+export const SV_MARKED = Object.freeze(['overclock']);
 export function countedPlaysFromRecords({ results = {}, daily = {} }) {
   const out = {};
   const add = pid => { out[pid] = (out[pid] || 0) + 1; };
@@ -57,7 +60,7 @@ export function countedPlaysFromRecords({ results = {}, daily = {} }) {
       const n = Number(r.n ?? o.n ?? 2);
       // (THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a counted solo record of a game the SERVER replays itself — the record's
       //  `g`, core/match-report.js#VERIFIED_SOLO — counts too; a refused / empty run's outcome is a `skip`: never)
-      if (n >= 2 || (n === 1 && VERIFIED_SOLO.includes(r.g))) add(pid);
+      if (n >= 2 || (n === 1 && VERIFIED_SOLO.includes(r.g) && (!SV_MARKED.includes(r.g) || r.sv === 1))) add(pid);
     }
   }
   for (const days of Object.values(daily || {})) for (const D of Object.values(days || {})) {

@@ -3241,3 +3241,67 @@ test('THE LOCKDOWN PASS — A2 (b): a host who LEFT the room for good is replace
   await seed(r);
   await assertSucceeds(set(ref(db('p2'), `${R}/meta/hostId`), 'p2'), 'the host is gone (no seat): a 5-second seat takes over');
 });
+
+// OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's PROOF TREE rooms/{CODE}/ocs/{match} (js/games/overclock/proof.js — the proof games'
+// pattern): THE STAMP at the host's start (meta/go names the match), THE HEAD + THE GO once (the seed is made of the GO — no re-roll), one
+// write-once, server-stamped leaf a challenge (own node, the sizes, THE CHUNK CLOCK, its own GO + 3 h), the host only prunes an old, finished tree
+test('OC10 — OVERCLOCK\'s solo tree `ocs`: the stamp at the start, THE HEAD + THE GO once (no re-roll), write-once server-stamped leaves (own node, bounded, the chunk clock); the host prunes only an old finished tree', async () => {
+  const room = lobbyRoom();
+  room.rooms[CODE].meta.status = 'playing';
+  room.rooms[CODE].meta.go = { at: now(), m: 'socm1', g: 'overclock' };
+  room.rooms[CODE].players.p3 = { name: 'THREE', color: 'green', avatar: 'hex', joinedAt: 3 };
+  room.rooms[CODE].kicked = { p3: true };
+  await seed(room);
+  const T = `${R}/ocs/socm1`, N = `${T}/host`, head = { m: 'quick', pl: 'math trivia' };
+  await assertFails(update(ref(db('host'), N), { h: head, go: serverTimestamp() }), 'no GO before THE STAMP');
+  await assertFails(set(ref(db('host'), `${T}/t0`), serverTimestamp()), 'the stamp only WITH the room\'s tree counter (THE TREE CAP)');
+  await assertFails(stampAt(db('host'), `${R}/ocs/other1/t0`), 'only the match the host\'s start stamped (meta/go)');
+  await assertFails(stampAt(db('p3'), `${T}/t0`), 'a kicked seat never stamps');
+  await assertSucceeds(stampAt(db('host'), `${T}/t0`), 'THE STAMP (t0 + pt — g = ocs — + the match id\'s mark pm)');
+  await assertFails(stampAt(db('host'), `${T}/t0`), 'once (the tree begun; pm/{m} stamped for good)');
+  await assertFails(set(ref(db('host'), `${N}/go`), serverTimestamp()), 'no GO without its HEAD (the mode + the played types — named before the seed exists)');
+  await assertFails(update(ref(db('host'), N), { h: { m: 'giant', pl: '' }, go: serverTimestamp() }), 'a mode the game has');
+  await assertFails(update(ref(db('host'), N), { h: { m: 'quick', pl: 'TRIVIA; drop' }, go: serverTimestamp() }), 'the played types: lower-case words only');
+  await assertFails(update(ref(db('host'), N), { h: { m: 'quick', pl: 'a'.repeat(201) }, go: serverTimestamp() }), '≤ 200 characters');
+  await assertFails(update(ref(db('host'), N), { h: { ...head, x: 1 }, go: serverTimestamp() }), 'nothing else in the head');
+  await assertFails(update(ref(db('host'), N), { h: head, go: now() - 60000 }), 'GO is the SERVER\'s time — never one the phone chose');
+  await assertFails(update(ref(db('p2'), `${T}/host`), { h: head, go: serverTimestamp() }), 'never another player\'s node');
+  await assertSucceeds(update(ref(db('host'), N), { h: head, go: serverTimestamp() }), 'THE HEAD + THE GO, one write');
+  await assertFails(set(ref(db('host'), `${N}/go`), serverTimestamp()), 'ONE GO a match id — a RE-ROLL is refused');
+  await assertFails(set(ref(db('host'), `${N}/h`), { m: 'standard', pl: '' }), 'the head never after the GO');
+  await assertFails(set(ref(db('host'), `${N}/go`), null), '… the GO never taken back');
+  await assertFails(set(ref(db('host'), `${N}/x`), 1), 'no other field');
+  // THE LEAVES — one a challenge, sealed when it ends
+  const leaf = (o = {}) => ({ a: '[1,0,2]', s: now() - 1000, o: 2, k: true, at: serverTimestamp(), ...o });
+  await assertSucceeds(set(ref(db('host'), `${N}/c/0`), leaf({ d: '["tv-1","tv-2","tv-3"]' })), 'a leaf: the picks + the deal + its start + its own ok + done, stamped by the server');
+  await assertFails(set(ref(db('host'), `${N}/c/0`), leaf({ a: '[1,1,1]' })), 'a leaf is WRITE-ONCE — picks never changed after the challenge');
+  await assertFails(set(ref(db('host'), `${N}/c/0/o`), 3), '… its ok never rewritten');
+  await assertFails(set(ref(db('host'), `${N}/c/0`), null), '… never deleted by its player');
+  await assertFails(set(ref(db('host'), `${N}/c/1`), leaf()), 'THE CHUNK CLOCK: leaf 1 not before 5 s after the GO');
+  await assertFails(set(ref(db('p2'), `${N}/c/2`), leaf()), 'never another player\'s node');
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${N}/go`), now() - 200_000));
+  await assertSucceeds(set(ref(db('host'), `${N}/c/1`), leaf({ s: now() - 5000 })), 'leaf 1, 200 s in');
+  await assertFails(set(ref(db('host'), `${N}/c/3`), leaf({ s: 0 })), 'a start long before the GO');
+  await assertFails(set(ref(db('host'), `${N}/c/24`), leaf()), '24 challenges at most (MARATHON)');
+  await assertFails(set(ref(db('host'), `${N}/c/01`), leaf()), 'a numbered leaf, no leading zero');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ at: now() - 5000 })), 'its stamp = the server\'s now');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ a: 'x'.repeat(401) })), 'the picks ≤ 400 characters (PICKS_MAX)');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ a: '' })), '… never empty');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ d: 'x'.repeat(601) })), 'the deal ≤ 600');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ o: 25 })), 'its ok ≤ 24');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ k: false })), 'done is `true` or absent');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ s: now() + 120_000 })), 'a start from the future');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), leaf({ z: 1 })), 'no other field in a leaf');
+  await assertFails(set(ref(db('host'), `${N}/c/2`), { a: '[]', at: serverTimestamp() }), 'a leaf names its start + its ok');
+  await assertSucceeds(set(ref(db('host'), `${N}/c/2`), { a: '[0]', s: now() - 1000, o: 0, at: serverTimestamp() }), 'an unfinished challenge\'s leaf (the clock closed it)');
+  await env.withSecurityRulesDisabled(ctx => set(ref(ctx.database(), `${N}/go`), now() - 3 * 3600_000 - 1000));
+  await assertFails(set(ref(db('host'), `${N}/c/3`), leaf()), 'nothing past its own GO + 3 h');
+  // the host's prune: never the live match's tree, never a young one, a guest never
+  await assertFails(remove(ref(db('host'), T)), 'a tree 10 min young is never deleted');
+  await env.withSecurityRulesDisabled(ctx => update(ref(ctx.database(), R), { 'ocs/socm1/t0': now() - 11 * MIN, game: { id: 'overclock', matchId: 'socm1', phase: 'play', participants: { host: true } } }));
+  await assertFails(remove(ref(db('host'), T)), 'the host never deletes the LIVE match\'s tree');
+  await assertFails(remove(ref(db('p2'), T)), 'a guest never prunes');
+  await env.withSecurityRulesDisabled(ctx => update(ref(ctx.database(), `${R}/game`), { matchId: 'socm2' }));
+  await assertFails(set(ref(db('host'), T), { x: 1 }), 'the host only ever deletes');
+  await assertSucceeds(remove(ref(db('host'), T)), 'an old, finished tree: pruned');
+});

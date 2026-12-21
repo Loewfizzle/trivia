@@ -14,6 +14,7 @@ import { createProofWriter } from '../js/games/kit/proof-writer.js';
 import { createLiveWait, createRouterPing, END_OWED_MS } from '../js/games/kit/run-hold.js';
 import { VERIFIED_SOLO } from '../js/core/proof.js';   // (THE FIX PASS — M6)
 import { PROOF } from '../js/games/contract.js';
+import { SOLO_PROOF } from '../api/_lib/trust-lists.js';   // (OC10 — the hybrid: its solo runs proven, its matches host-graded)
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const T = 1_790_000_000_000;
@@ -120,7 +121,10 @@ test('THE WIRING (pinned): the router holds a game screen that holds a run — n
   const VIEW_OF = id => (id === 'sideways' ? 'screen.js' : PROOF.VIEW_FILE);
   for (const id of Object.keys(MATCH_WAITS)) assert.doesNotMatch(read(`js/games/${id}/${VIEW_OF(id)}`), /writeMatchGo\(/, `${id}: its match is built — take it off MATCH_WAITS (${MATCH_WAITS[id]})`);
   // (a game waiting on its match still answers holdsRun — its SOLO run is held like any proven run)
-  for (const v of VERIFIED_SOLO.filter(id => !MATCH_WAITS[id]).map(id => `js/games/${id}/${VIEW_OF(id)}`)) {
+  // (OC10 — THE HYBRID: a SOLO_PROOF game (OVERCLOCK) proves its SOLO runs only — its room matches stay HOST-GRADED, no proof match, no live
+  //  rival to wait for, no host but the runner himself in a solo room: never a match GO, nothing for THE RUN HOLD to hold)
+  for (const id of Object.keys(SOLO_PROOF)) assert.doesNotMatch(read(`js/games/${id}/${VIEW_OF(id)}`) + read(`js/games/${id}/index.js`), /writeMatchGo\(/, `${id}: a SOLO_PROOF game never writes a match GO`);
+  for (const v of VERIFIED_SOLO.filter(id => !MATCH_WAITS[id] && !SOLO_PROOF[id]).map(id => `js/games/${id}/${VIEW_OF(id)}`)) {
     const s = read(v);
     assert.match(s, /\n    holdsRun,\n    update\(state\)/, `${v}: the screen answers holdsRun`);
     assert.match(s, /createLiveWait\(liveOf\)/, `${v}: the podium waits for the live rivals`);

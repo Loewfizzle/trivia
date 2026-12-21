@@ -32,6 +32,7 @@ import { flagRow, FLAG_LIMITS } from '../../api/board.js';
 import { houseNick, NICK_ADJ, NICK_NOUN } from '../../js/core/nicknames.js';
 import { isOffensive } from '../../js/core/names.js';
 import { finalGame, cipherSigned, ocBoardsFor } from '../fixtures/finals.mjs';
+import { playSoloRun } from '../fixtures/oc-solo.mjs';   // (OC10 — an honest OVERCLOCK solo run's proof tree, as the phone writes it)
 import { weekKey } from '../../js/core/week.js';
 import { GAMES } from '../../js/config.js';   // (THE JAYWALK GO-LIVE PASS: the owner's-test branch pinned by flipping a row back in-process — holdem-server's pattern)
 import { RANKS } from '../../js/core/ranks.js';
@@ -82,6 +83,9 @@ function proofNodes(id, m, uids, game) {
 }
 /** Seeds a room whose match just finished; returns { code, matchId, game }. */
 async function seedRoom(id, uids, opts = {}, names = {}) {
+  // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: a room of ONE playing OVERCLOCK is seeded as a real solo run leaves it — its proof tree `ocs`
+  //  (the GO, the head, a leaf a challenge) + the game its phone played from that GO; opts.noOcProof = an UNPROVEN run, the old shape)
+  if (id === 'overclock' && uids.length === 1 && !opts.noOcProof) return seedOcSolo(uids[0], opts, names);
   const code = opts.code || nextCode();
   const game = finalGame(id, uids, opts);
   game.phaseStartAt = clock;
@@ -102,6 +106,25 @@ async function seedRoom(id, uids, opts = {}, names = {}) {
     ...proofNodes(id, game.matchId, uids.filter(u => !(opts.noProof || []).includes(u)), game),
   });
   return { code, matchId: game.matchId, game };
+}
+/** OC10 — an honest OVERCLOCK SOLO run as the room holds it at the podium: the game (its seed + order from the GO), the night record (0 points —
+ *  a solo match), the proof tree rooms/{CODE}/ocs/{match} (t0 + the player's node). opts: mode · p (how well it played) · nightPts · noGame
+ *  (the room moved on — PLAY AGAIN) · drop (a challenge whose leaf never landed) · node(n) (a forged node) · game(g) (a forged game) */
+let ocN = 0;
+async function seedOcSolo(uid, opts = {}, names = {}) {
+  const code = opts.code || nextCode(), matchId = opts.matchId || `soc${(++ocN).toString(36)}${codeN}`;
+  const run = playSoloRun({ code, uid, matchId, mode: opts.mode || 'quick', go: clock - 8 * 60_000, p: opts.p ?? 0.85, speed: 0.2, seedTag: matchId });
+  const node = opts.node ? opts.node(structuredClone(run.node)) : run.node;
+  if (opts.drop != null) delete node.c[opts.drop];
+  const game = opts.game ? opts.game({ ...run.game, phaseStartAt: clock }) : { ...run.game, phaseStartAt: clock };
+  await ref(`rooms/${code}`).set({
+    meta: { hostId: uid, status: 'playing', createdAt: clock - 10 * 60_000, activeAt: clock, locked: true },
+    players: { [uid]: { name: names[uid] || uid.toUpperCase(), color: 'cyan', avatar: 'bolt', joinedAt: 0 } },
+    ...(opts.noGame ? { game: { id: 'overclock', matchId: 'zzzz', phase: 'ready', go: clock } } : { game }),
+    night: { [matchId]: { g: 'overclock', at: clock, p: { [uid]: opts.nightPts ?? 0 }, n: { [uid]: names[uid] || uid.toUpperCase() } } },
+    ocs: { [matchId]: { t0: run.node.go - 40, [uid]: node } },
+  });
+  return { code, matchId, game, run };
 }
 // (cipherSigned: tests/fixtures/finals.mjs — a CIPHER final as the real clients leave it)
 const report = (uid, room, now = clock, snap) => processReport(uid, { code: room.code, matchId: room.matchId, ...(snap ? { snap } : {}) }, now);
@@ -2978,7 +3001,7 @@ test('THE SOLO LANE: a solo OVERCLOCK counts once, small XP, no win; 3 night poi
   assert.equal((await stats('u-solo')).g.overclock.p, 1);
   assert.equal((await report('u-solo', room, clock + 5000)).status, 'done', 'credited once');
   tick();
-  const hacked = await seedRoom('overclock', ['u-solo']);   // (seedRoom's night = the placing's 3 points)
+  const hacked = await seedRoom('overclock', ['u-solo'], { nightPts: 3 });   // (a host who writes the placing's 3 points for a solo match)
   await rejects(report('u-solo', hacked, clock + 10 * 60e3), 409, 'mismatch');
   await ensure('u-solo2', 'SOLOTWO');
   // (PD-2: PRISM DROP joined THE SOLO LANE — a solo SCORE RUSH counts like a solo OVERCLOCK: small XP, never a win, no board)
@@ -3198,11 +3221,12 @@ test('FR7-A C1 — THE REAL PLAYER COUNT: the 5,001-name forgery is refused; gho
   assert.equal(oq.find(x => x.win).xp.gain, XP.played + XP.win + XP.newGame, 'an account with no proof of THIS match: a 2-player win (95), never 3');
   // 5. a SOLO run reported by snapshot (BACK TO THE ROOM before the report landed) is a solo run, never a win
   await ensure('u-fg3', 'SOLOSNAP');
-  const SS = await forge('u-fg3', 'FRGD', 'm05', { 'u-fg3': 0 }, 'overclock');
+  // (OC10: PRISM DROP — a solo run the host grades; an OVERCLOCK solo snapshot is counted from its PROOF TREE now — the OC10 case)
+  const SS = await forge('u-fg3', 'FRGD', 'm05', { 'u-fg3': 0 }, 'prism');
   const rs = await report('u-fg3', SS, clock, snapOf(SS));
   assert.equal(rs.outcome.win, false, 'a solo snapshot is never a win');
   assert.equal(rs.outcome.xp.gain, SOLO_XP);
-  assert.deepEqual((await stats('u-fg3')).g.overclock, { p: 1 });
+  assert.deepEqual((await stats('u-fg3')).g.prism, { p: 1 });
   tick();
 });
 const i8 = u => 'ABCDEFGH'[Number(u.slice(-1))];
@@ -4017,9 +4041,9 @@ test('THE PROOF PASS — A VERIFIED SOLO RUN IS A COUNTED PLAY: a solo-only play
     const N = await soloRun('u-vs1', 'SOLOIST', pid, { noProof: true });
     { let out = null; try { out = await report('u-vs1', N); } catch (e) { out = { err: e.code }; } assert.ok(out.err || (out.outcome && out.outcome.skip) || !out.outcome, `an unproven run is not counted (${JSON.stringify(out).slice(0, 80)})`); }
     assert.equal(await cp(pid), 2, 'an unproven run never counts');
-    // a solo run of a game THE HOST grades (OVERCLOCK — the room's own results): counted for XP as ever, never a counted play
+    // a solo run of a game THE HOST grades (PRISM DROP — the room's own results; OVERCLOCK left that list in OC10): XP as ever, never a counted play
     tick(60_000);
-    const O = await seedRoom('overclock', ['u-vs1']);
+    const O = await seedRoom('prism', ['u-vs1'], { mode: 'rush' });
     await ref(`rooms/${O.code}/night/${O.matchId}/p/u-vs1`).set(0);
     assert.equal((await report('u-vs1', O)).status, 'counted');
     assert.equal(await cp(pid), 2, 'a host-graded solo run: never a counted play');
@@ -4125,7 +4149,7 @@ test('JAYWALK — THE OLD-PHONE GRACE IS OVER: an unversioned solo node on v2 is
 
 // CITY PART 1 — OVERCLOCK = ONE BOARD (the owner, Nov 19): BEST QUICK RUN (lb/overclock-quick) — a 2-player QUICK match writes it for BOTH, a
 // SOLO QUICK run writes it, STANDARD writes nothing, a forged total is refused; THE SEED (the BACK-FILL) runs once, idempotent
-test('CITY PART 1 — OVERCLOCK = ONE BOARD: a room QUICK match writes both players; a solo QUICK run counts but writes NO row (THE FIX PASS S4); STANDARD nothing; a forge refused; THE SEED once', async () => {
+test('CITY PART 1 — OVERCLOCK = ONE BOARD: a room QUICK match writes both players; a solo QUICK run writes its row ONLY when THE SERVER graded it (OC10 — was THE FIX PASS S4: never); STANDARD nothing; a forge refused; THE SEED once', async () => {
   const P = {};
   for (const u of ['u-oq1', 'u-oq2', 'u-oq3', 'u-oq4', 'u-oq5', 'u-oq6']) { P[u] = (await ensure(u, u.toUpperCase().replace('-', ''))).pid; await ref(`pstats/${P[u]}/cp`).set(3); await ref(`profiles/${P[u]}/m`).set(3); }   // (listed: 3 counted plays)
   tick(5 * 60_000);
@@ -4134,12 +4158,20 @@ test('CITY PART 1 — OVERCLOCK = ONE BOARD: a room QUICK match writes both play
   for (const u of ['u-oq1', 'u-oq2']) assert.ok((await val(`lb/overclock-quick/all/${P[u]}`)) > 0, `${u}: on BEST QUICK RUN (a room match)`);
   for (const u of ['u-oq1', 'u-oq2']) for (const old of ['overclock-std', 'overclock-std-solo', 'overclock-quick-solo']) assert.equal(await val(`lb/${old}/all/${P[u]}`), null, `${u}: never a retired board (${old})`);
   tick(5 * 60_000);
+  // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: an UNPROVEN solo QUICK run — no proof tree (the old phone, the server unreachable) — pays NOTHING)
+  const unp = await seedRoom('overclock', ['u-oq3'], { mode: 'quick', noOcProof: true });
+  await ref(`rooms/${unp.code}/night/${unp.matchId}/p/u-oq3`).set(0);
+  { const r = await report('u-oq3', unp); assert.equal(r.outcome && r.outcome.skip, 'empty', `an unproven solo run: nothing paid (${JSON.stringify(r).slice(0, 120)})`); }
+  assert.equal(await val(`lb/overclock-quick/all/${P['u-oq3']}`), null, 'an unproven solo QUICK run: NO board row (THE FIX PASS — S4 holds for it)');
+  assert.equal(((await val(`pstats/${P['u-oq3']}/g/overclock/p`)) || 0), 0, '… and no play');
+  // … a VERIFIED one (its proof tree, THE SERVER's grade): the row — the server's own total
+  tick(5 * 60_000);
   const solo = await seedRoom('overclock', ['u-oq3'], { mode: 'quick' });
-  await ref(`rooms/${solo.code}/night/${solo.matchId}/p/u-oq3`).set(0);
-  assert.equal((await report('u-oq3', solo)).status, 'counted');
-  // (THE FIX PASS — S4, the owner's call: a SOLO QUICK run still plays + pays XP — the board takes ROOM matches with 2+ verified players only)
-  assert.equal(await val(`lb/overclock-quick/all/${P['u-oq3']}`), null, 'a SOLO QUICK run: NO board row (THE FIX PASS — S4)');
-  assert.equal(((await val(`pstats/${P['u-oq3']}/g/overclock/p`)) || 0), 1, '…but it counted (XP as ever)');
+  const rs = await report('u-oq3', solo);
+  assert.equal(rs.status, 'counted');
+  assert.ok(rs.outcome.sc > 0, `the outcome carries THE SERVER's score (${rs.outcome.sc})`);
+  assert.equal(await val(`lb/overclock-quick/all/${P['u-oq3']}`), rs.outcome.sc, 'a VERIFIED solo QUICK run: ON BEST QUICK RUN, the server\'s total');
+  assert.equal(((await val(`pstats/${P['u-oq3']}/g/overclock/p`)) || 0), 1, '…and it counted');
   tick(5 * 60_000);
   const std = await seedRoom('overclock', ['u-oq4', 'u-oq5']);
   assert.equal((await report('u-oq4', std)).status, 'counted');
@@ -5474,4 +5506,56 @@ test('THE RED CLOUD — a results claim aborted by another processor\'s write of
   assert.equal(q.committed, true);
   assert.equal(q.snapshot.val().st, 'busy');
   for (const p of paths) await ref(p).remove();
+});
+
+// OC10 — THE SERVER GRADES OVERCLOCK SOLO (the owner, Dec 18 — docs/overclock.md "OC10"): a solo run is counted ONLY from THE SERVER's own grade of
+// its proof tree (rooms/{CODE}/ocs/{match}/{uid} — api/_lib/overclock.js): a COUNTED PLAY (`sv`) → a solo-only player is LISTED from the 3rd; the
+// outcome carries the server's score; a forged total / ok is never read; a missing leaf waits (425) then pays nothing; a seed of the phone's own
+// is refused; the room moved on (PLAY AGAIN) = the proof tree alone; the result record marks `sv` (the BACK-FILL's retro-count guard)
+test('OC10 — OVERCLOCK SOLO, SERVER-GRADED: a counted play (sv) → listed from the 3rd; the server\'s score; forgeries ignored or refused; a missing leaf; the room moved on', async t => {
+  process.env.BOARD_MIN_MATCHES = '3';   // (the real listing floor for this case — restored below)
+  t.after(() => { process.env.BOARD_MIN_MATCHES = '1'; clearBoardCache(); });
+  const me = await ensure('u-ocs1', 'OCSOLO'), pid = me.pid;
+  const cp = async () => (await val(`pstats/${pid}/cp`)) || 0;
+  const listed = async () => { clearBoardCache(); const q = await boardQuery({ b: 'overclock-quick', p: 'all' }, clock); return q.rows.some(r => r.id === me.profile.bid); };
+  tick(10 * 60_000);
+  // run 1 — honest, QUICK: counted, `sv`, the server's score on the outcome + the board's value; the result record marked
+  const A = await seedRoom('overclock', ['u-ocs1'], { mode: 'quick' });
+  const ra = await report('u-ocs1', A);
+  assert.equal(ra.status, 'counted'); assert.ok(!ra.outcome.skip);
+  const graded = Object.values(A.run.phone).reduce((s, r) => s + r.pts, 0);
+  assert.equal(ra.outcome.sc, graded, `the outcome = THE SERVER's grade (${ra.outcome.sc}) = the phone's own on honest play`);
+  assert.equal(await cp(), 1, 'a VERIFIED solo OVERCLOCK run IS a counted play');
+  assert.equal((await val(`results/${A.code}_${A.matchId}`)).sv, 1, 'the record marks it verified (core/board-fill.js — never a retro-count)');
+  // run 2 — the host's game.results FORGED (9,999 a challenge) + the phone's own ok forged up: the server's grade only
+  tick(10 * 60_000);
+  const B = await seedRoom('overclock', ['u-ocs1'], { mode: 'quick', p: 0.4,
+    game: g => ({ ...g, results: Object.fromEntries(Object.keys(g.results).map(ci => [ci, { 'u-ocs1': { pts: 9999, ok: 99, parts: 1 } }])) }),
+    node: n => { for (const L of Object.values(n.c)) L.o = 24; return n; } });
+  const rb = await report('u-ocs1', B);
+  const honestB = Object.values(B.run.phone).reduce((s, r) => s + r.pts, 0);
+  assert.equal(rb.status, 'counted'); assert.equal(rb.outcome.sc, honestB, `a forged total + a forged ok: the server's ${honestB}, never 9,999`);
+  assert.equal(await cp(), 2); assert.equal(await listed(), false, '2 counted plays: not listed yet');
+  // a MISSING LEAF: while it may still be in the air — 425 (the queue asks again); past LEAF_GRACE_MS — nothing paid
+  tick(10 * 60_000);
+  const M = await seedRoom('overclock', ['u-ocs1'], { mode: 'quick', drop: 2 });
+  await rejects(report('u-ocs1', M), 425, 'not_final');
+  const late = await report('u-ocs1', M, clock + 3 * 60_000);
+  assert.equal(late.outcome && late.outcome.skip, 'empty', `a missing challenge = no count (${JSON.stringify(late).slice(0, 100)})`);
+  assert.equal(await cp(), 2, '… never counted');
+  // A SEED OF THE PHONE'S OWN (a re-roll) — the game it played is not the GO's: refused, nothing paid
+  tick(10 * 60_000);
+  const S = await seedRoom('overclock', ['u-ocs1'], { mode: 'quick', game: g => ({ ...g, seed: 'oPICKEDBYME' }) });
+  { const r = await report('u-ocs1', S); assert.equal(r.outcome && r.outcome.skip, 'empty', 'a re-rolled seed: refused'); }
+  assert.equal(await cp(), 2);
+  // run 3 — STANDARD, reported after PLAY AGAIN moved the room on (the game gone): the proof tree alone — counted; listed now (a solo-only player)
+  tick(10 * 60_000);
+  const C = await seedRoom('overclock', ['u-ocs1'], { mode: 'standard', noGame: true });
+  const rc = await report('u-ocs1', C, clock, { matchId: C.matchId });
+  assert.equal(rc.status, 'counted', `the room moved on: counted from the proof tree (${JSON.stringify(rc).slice(0, 120)})`);
+  assert.ok(rc.outcome.sc > 0);
+  assert.equal(await cp(), 3, 'the 3rd counted play');
+  assert.equal(await val(`profiles/${pid}/m`), 3);
+  assert.equal(await listed(), true, 'a SOLO-ONLY OVERCLOCK player is on THE BOARD (BEST QUICK RUN) from the 3rd counted play');
+  assert.equal(await val(`lb/overclock-quick/all/${pid}`) != null, true, 'their QUICK runs\' best on the board');
 });

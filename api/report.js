@@ -29,6 +29,7 @@ import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_li
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
 import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
+import { overclockSolo } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
 import { liveOf as jaywalkLive } from '../js/games/jaywalk/director.js';   // (THE CONSOLE FIX: the live runs — PURE, the host's own rule)
@@ -115,7 +116,7 @@ export { jaywalkSolo, jaywalkMatch };
 export { highriseSolo, highriseMatch };
 // (THE FIX PASS — M1: the pure lists live in ./_lib/trust-lists.js — re-exported here, every old import keeps working)
 export { DROP_GUARD, PROOF_NODES, PROOF_PATHS, proofPaths, PROOF_TREES } from './_lib/trust-lists.js';
-import { DROP_GUARD, PROOF_NODES, proofPaths, PROOF_TREES, FLAT_PROOF, GO_TREES } from './_lib/trust-lists.js';
+import { DROP_GUARD, PROOF_NODES, proofPaths, PROOF_TREES, FLAT_PROOF, GO_TREES, SOLO_PROOF } from './_lib/trust-lists.js';
 /** THE BEFORE-LAUNCH PASS — HOST TRUST (docs/match-kit.md "HOST TRUST"): a host-graded match (DROP_GUARD) the server refuses is a 409
  *  'mismatch' + the quiet count logstats/wreck — and (the fresh-eyes review, H1) such a match of 2+ is NEVER paid from the snapshot path: its
  *  checks need its final game, and the night record's placings are the host's own */
@@ -124,10 +125,13 @@ export const PROOF_GAMES = Object.freeze({
   highrise: Object.freeze({ node: PROOF_NODES.highrise, solo: highriseSolo, match: highriseMatch, live: highriseLive, calls: highriseCalls }),
   freefall: Object.freeze({ node: PROOF_NODES.freefall, solo: freefallSolo, match: freefallMatch, live: freefallLive, calls: freefallCalls }),
   sideways: Object.freeze({ node: PROOF_NODES.sideways, solo: sidewaysSolo, match: sidewaysMatch, live: sidewaysLive, calls: sidewaysCalls }),   // (SIDEWAYS P4A: the solo run · THE MATCH = 4B)   // (FREEFALL F4A: the solo run · F4B: THE MATCH + its live runs)
+  // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the SOLO run only — `match: null`: a room match of 2+ stays HOST-GRADED, checked by the server's
+  //  re-grade (DROP_GUARD — trust-lists.js#SOLO_PROOF names the hybrid))
+  overclock: Object.freeze({ node: PROOF_NODES.overclock, solo: overclockSolo, match: null, live: null, calls: null }),
 });
 // (THE FIX PASS — M1: a proof game missing here would be paid from the host's own game.results — for a solo run, the player's own claim. ONE
 //  guard at load (the /api tests import this file) + tests/proof-lists.test.mjs over the pure lists: every VERIFIED_SOLO id in every list)
-for (const id of VERIFIED_SOLO) if (!PROOF_GAMES[id] || !PROOF_TREES[id] || !GO_TREES.has(id)) throw new Error(`THE FIX PASS — M1: the proof game ${id} is missing from report.js's proof lists`);
+for (const id of VERIFIED_SOLO) if (!PROOF_GAMES[id] || !PROOF_TREES[id] || !(GO_TREES.has(id) || (SOLO_PROOF[id] && (PROOF_TREES[id]('m').go || []).includes(SOLO_PROOF[id]('m'))))) throw new Error(`THE FIX PASS — M1: the proof game ${id} is missing from report.js's proof lists`);   // (OC10: a SOLO_PROOF game's solo tree is a GO tree of its own)
 /**
  * HIGH RISE S4A — THE SWITCH (api/_lib/highrise.js#HIGHRISE_COUNTS — ON since THE GO-LIVE, Nov 20; false = the one-line KILL SWITCH). OFF: a
  * run is JUDGED and NOTHING is awarded (processReport returns WOULD COUNT before any claim / credit). On the LOCAL EMULATORS a test sets
@@ -172,8 +176,10 @@ export { realPlayers, countReal } from './_lib/report-pure.js';   // (THE LOCKDO
 import { countReal } from './_lib/report-pure.js';
 import { carryIfDue } from './_lib/sw-carry.js';
 /** PURE: the uids a match's trees prove */
-export function provenUids(gid, trees) {
+export function provenUids(gid, trees, goTrees = []) {
   const out = new Set();
+  // (OC10 — a SOLO_PROOF game's solo proof tree (OVERCLOCK's `ocs`): a node counts only WITH its GO — the proof games' guard 1)
+  for (const t of goTrees || []) if (t && typeof t === 'object') for (const u of goUids(t)) out.add(u);
   for (const t of trees || []) {
     if (!t || typeof t !== 'object') continue;
     // (THE PROOF PASS — THE SERVER's GUARD 1: in a GO tree (jw · hr) a node counts only WITH its GO — never a node of chunks alone (its
@@ -307,12 +313,15 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   const proofTree = PG ? (await rd(`${R0}/${PG.node}/${matchId}`)) || {} : null;
   const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0)))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
-  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null;   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
+  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null, ocScore = null;   // (ocScore — OC10: the total THE SERVER graded, an OVERCLOCK solo run)   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
     const node = proofTree && proofTree[uid] !== undefined ? proofTree[uid] : await rd(`${R0}/${PG.node}/${matchId}/${uid}`);   // (A4: the tree is read once)
-    const J = PG.solo({ code, matchId, uid, node });
+    const J = PG.solo({ code, matchId, uid, node, game, now, nightAt: night.at });   // (OC10: + the room's game (OVERCLOCK reads only the SERVER's own start stamps, game/ps) + the clock — the other games ignore them)
+    // (OC10: a leaf still in the air when the report came — "still settling": the queue asks again; past LEAF_GRACE_MS the run is refused)
+    if (J.v && J.v.wait) throw new ApiError(425, 'not_final', 'The run is still being sealed.');
     jwGo = (node && Number(node.go)) || 0;
     judged = J.game.results[uid];
+    if (night.g === 'overclock') ocScore = J.v && J.v.ok ? J.v.score : null;
     swSig = J.sig || null; swRuns = J.runs || null;
     if (!J.v.ok) console.warn(`${night.g} run refused`, `${code}_${matchId}`, J.v.why);
     else if (J.v.cut) console.warn(`${night.g} run cut`, `${code}_${matchId}`, J.v.cut.why, J.v.cut.tick);
@@ -320,7 +329,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   };
   // JAYWALK H4: a MATCH is counted the same way — every named player's run replayed from their own proof node (the course + tick 0 from
   // THE FIRST GO): nothing the host wrote is read, so the placings need no second opinion — on both paths
-  const jwMatch = !!PG && !jwSolo;
+  const jwMatch = !!PG && !!PG.match && !jwSolo;   // (OC10: OVERCLOCK proves its SOLO runs only — a room match stays host-graded)
   const jwMatchGame = async uids => {
     const all = [...new Set([...uids, ...goers])];   // (… the named + everyone the tree proves started on time)
     if (all.length > MAX_REPORT_NAMES) throw new ApiError(409, 'unverifiable', 'Too many players for one match.');
@@ -373,7 +382,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
       if (P.capped.length || P.voided.length) console.warn('prism rush corrected', key, 'capped', P.capped.join(','), 'past the bound', P.voided.join(','));
       if (P.game !== game) { try { ex = extractMatch(P.game, { pulseCounts: loadPulseCounts() }); } catch (e) { throw new ApiError(409, 'unverifiable', e.message); } }
     }
-    if (game.id === 'overclock' && !trustOff) {
+    if (game.id === 'overclock' && !trustOff && !jwSolo) {   // (OC10: a SOLO run is the server's own grade — jwGame above; a room match is re-graded)
       // (THE SERVER's RE-GRADE — js/games/overclock/regrade.js: every challenge rebuilt from the seed + the deal + the sealed picks + the boards)
       const [ocTree, sealTree] = await Promise.all([rd(`${R0}/oc/${matchId}`), rd(`seal/${code}/oc/${matchId}`)]);
       const R = ocRegrade(game, { oc: ocTree || {}, seal: sealTree || {}, bank: ocBank });
@@ -406,7 +415,8 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   if (PROOF_TREES[ex.gid]) {
     const T = PROOF_TREES[ex.gid](matchId);
     const trees = await Promise.all([...T.room.map(p => rd(`${R0}/${p}`)), ...T.seal.map(p => rd(`seal/${code}/${p}`))]);
-    proven = provenUids(ex.gid, trees);
+    const goTrees = await Promise.all((T.go || []).map(p => rd(`${R0}/${p}`)));   // (OC10 — the SOLO_PROOF tree)
+    proven = provenUids(ex.gid, trees, goTrees);
     // (REVIEW FIX A — MUST 3 + THE PROOF PASS: a MATCH of a proof game counts a player only with a MOVE in the server's own replay — a
     //  landed slab (HIGH RISE), a hop (JAYWALK): a GO alone is not a play)
     if (matchPlayed) proven = new Set([...proven].filter(u => matchPlayed.has(u)));
@@ -456,7 +466,11 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   }
   // THE FIX PASS — S4 (the owner's call): OVERCLOCK's ONE public board (overclock-quick) takes ROOM matches with 2+ VERIFIED players only —
   // a SOLO QUICK run is the player its own host (the self-graded types, the order he picks): it still plays + pays XP as ever, never a row
-  if (ex.gid === 'overclock' && ex.n < 2) for (const u of Object.keys(ex.rows)) if (ex.rows[u] && ex.rows[u].rec) delete ex.rows[u].rec['overclock-quick'];
+  // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: … unless THE SERVER graded it — a VERIFIED solo run (`sv`) is a counted play and keeps its row;
+  //  ocRunPlausible's bound stays the SECOND check — match-report.js#overclockExtra)
+  if (ex.gid === 'overclock' && ex.n < 2) for (const u of Object.keys(ex.rows)) if (ex.rows[u] && ex.rows[u].rec && ex.rows[u].sv !== 1) delete ex.rows[u].rec['overclock-quick'];
+  // (OC10: the score THE SERVER graded rides the outcome — the solo end screen shows it, never the phone's own sum)
+  if (ocScore != null && ex.gid === 'overclock' && ex.rows[uid] && ex.rows[uid].sv === 1) ex.rows[uid].sc = ocScore;
 
   // (a uid with no profile is never given one here — it isn't counted: each phone makes its own profile when it joins)
   const pids = {};
@@ -530,7 +544,10 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   if (ex.rejected.some(r => r && r.v === 'held')) await import('./_lib/held.js').then(H => H.recordHeld({ key, ex, pids, at, now }));
   if (ex.sig) await import('./_lib/swsig.js').then(G => G.recordSig({ key, ex, pids, at, now })).catch(e => console.warn('swsig', key, (e && e.message) || e));   // (SIDEWAYS FIX A: a log, never the count)
   if (ex.hw) await import('./_lib/held.js').then(H => H.passNight(key, ex.hw)).catch(e => console.warn('held winner night', key, (e && e.message) || e));   // (polish: the game-night table — never the count)
-  await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, o: outcomes });
+  // (OC10 — `sv`: a SOLO record THE SERVER verified (core/board-fill.js#countedPlaysFromRecords counts a SV_MARKED game's solo record only with it —
+  //  OVERCLOCK's solo runs from before OC10 were the phone's own grade: never retro-counted)
+  const sv = ex.solo && Object.values(ex.rows).some(r => r && r.sv === 1) ? 1 : null;
+  await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, sv, o: outcomes });
   if (ex.rejected.length) console.warn('rejected records', key, JSON.stringify(ex.rejected));
   return { ok: true, status: 'counted', outcome: outcomes[pids[uid]] || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board), why: ex.rejected.filter(r => r.uid === uid).map(r => String(r.v || '').slice(0, 24)) };   // (`why` — SIDEWAYS FIX A — S7: the end screen's NOT ON THE BOARD line)
 }

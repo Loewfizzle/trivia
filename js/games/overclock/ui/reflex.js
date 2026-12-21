@@ -7,6 +7,7 @@
 // A challenge screen: (spec, api) → { el, destroy? }. api: chal, part(), progress(), step(), finish(), key, game(), fx(), pick(), sfx() — view.js.
 import { h } from '../../../ui/dom.js';
 import { REFLEX_TIMEOUT_MS, reflexCredit } from '../challenges.js';
+import { rxMs, RX_FLOOR_MS } from '../grade.js';
 import { fastButton } from '../shared.js';
 
 export const RX_FIRST_MS = 900, RX_NEXT_MS = 950;   // (unchanged)
@@ -48,9 +49,18 @@ export default function uiReflex(s, api) {
     requestAnimationFrame(() => { if (mode === 'go') goAt = performance.now(); });
     later(() => { if (mode === 'go') record(null, 'TOO SLOW'); }, REFLEX_TIMEOUT_MS);
   };
+  // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the time is KEPT in whole ms and the credit read from that same number (the server grades the kept
+  //  one — grade.js#rxCredit); in SOLO a tap faster than THE REACTION FLOOR (120 ms) after the flash is no reaction — TOO EARLY, a miss, as the
+  //  server rules it. A ROOM match keeps its rule)
+  const solo = () => { const g = api.game && api.game(); return !!g && Object.keys(g.participants || {}).length === 1; };
   const tap = e => {
     if (mode === 'wait') record(null, 'TOO EARLY');
-    else if (mode === 'go') record(Math.max(0, (e && e.timeStamp ? e.timeStamp : performance.now()) - goAt));
+    else if (mode === 'go') {
+      const raw = Math.max(0, (e && e.timeStamp ? e.timeStamp : performance.now()) - goAt);
+      const ms = rxMs(raw);
+      if (solo() && ms < RX_FLOOR_MS) record(null, 'TOO EARLY');
+      else record(ms);
+    }
   };
   const record = (ms, why) => {
     setMode(ms == null ? (why === 'TOO EARLY' ? 'early' : 'slow') : 'hit');
@@ -58,7 +68,7 @@ export default function uiReflex(s, api) {
     timers = [];
     const i = chal.p;
     chal.times[i] = ms;
-    if (api.pick) api.pick(i, ms == null ? null : Math.round(ms));   // (OC2 — THE ANSWER: your times survive a refresh)
+    if (api.pick) api.pick(i, ms == null ? null : rxMs(ms));   // (OC2 — THE ANSWER: your times survive a refresh · OC10: THE PROOF VALUE too)
     label.textContent = ms == null ? (why === 'TOO EARLY' ? '' : why) : `${Math.round(ms)}`;   // (EARLY: the stamp says it)
     sub.textContent = ms == null ? (why === 'TOO EARLY' ? 'A MISS · WAIT FOR THE FLASH' : 'A MISS') : 'MS';
     const chip = chips[i];

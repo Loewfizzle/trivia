@@ -153,7 +153,7 @@ export function challengeScore({ parts, ok, doneAt, startAt, final, type, closes
 /** FR7 FIXES A — HOST-GRADED (grade.js): `graded` = { uid: ok } from the host's re-grade of the sealed picks — the phone's own ok can only
  *  LOWER it (min); THE HUMAN FLOOR — a finish faster than a person could (grade.js#humanFloorMs) earns no speed bonus and marks the result
  *  `fl` (no REDLINE — match-report.js) */
-export function computeResults(game, boards, graded = null) {
+export function computeResults(game, boards, graded = null, { floorMs = null } = {}) {   // (OC10: `floorMs` — THE SOLO FLOOR, the server's solo judge — overclock/proof.js)
   const type = game.order[game.ci];
   // DUMB LUCK: the winning tickets get their horse's payout (the stored draw — game/dl/{ci}), everyone else 0
   if (type === LUCK) return dlResults(game, game.ci, dlOf(game, game.ci));
@@ -170,7 +170,7 @@ export function computeResults(game, boards, graded = null) {
   // (OC8 — A12, THE FABLE REVIEW: alone, you were always "the closest in the room" → +60 on every solo run) SOLO: the bonus only for a DEAD ON
   // guess — full credit, within 5 % (challenges.js#closestCredit — the same rule the achievement reads)
   const solo = Object.keys(game.participants || {}).length === 1;
-  const floor = humanFloorMs(type, parts);
+  const floor = floorMs != null ? floorMs : humanFloorMs(type, parts);
   for (const uid of Object.keys(game.participants || {})) {
     const b = (boards && boards[uid]) || {};
     const ok = okOf(uid);
