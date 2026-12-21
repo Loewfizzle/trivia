@@ -7,7 +7,16 @@ dailies in a row. Must be live before Thu Dec 24, 4 am New York. The owner's rul
 **RE-PUBLISH: NO** — no rules change.
 
 ## OPEN FOR BEN
-(filled at the end of the pass)
+1. **RE-PUBLISH: NO** (no rules change).
+2. **Nothing to decide.** Your rule is built as written: Tue Dec 22 keeps GOLD FLOORS, Thu Dec 24 is now NIGHT SHIFT (it was GOLD FLOORS again). The next
+   10 HIGH RISE days are listed below.
+3. **MONDAY'S NOTICE (yours to say):** your Dec 20 line ended "A new one each time." CITY FIX PASS 1 cut those words because they were not true.
+   Now they are. I left the notice alone: it has been showing since 4 am today, and the shorter line is still true. Say the word and the next pass
+   puts your four words back (its id stays, so phones that already saw it won't see it again).
+4. **A named residual (low):** the twist walk reads the PAIR's schedule (`alt-pairs.js`), not whether BREACH is switched on. If BREACH were ever turned
+   OFF, the server would give HIGH RISE every day while the walk still counts only HIGH RISE's own days. A former BREACH day would then play its
+   unused draw: different from the HIGH RISE day before it, but the HIGH RISE day after it could repeat it. Reading the switch would put a database
+   value inside a PURE function the judge replays, so I left it.
 
 ## THE CAUSE
 FUN PASS A's `logic.js#dayTwist` walked every CALENDAR day from TWIST_DAY (Mon Dec 21) and re-drew a day's twist only when it matched
@@ -53,4 +62,26 @@ counted, the server's `playsOn` agrees) · two years · the next 10 days pinned 
 one function. `tests/highrise-fun-a.test.mjs` (its 730-day check now on HIGH RISE days) + `tests/notice.test.mjs` (its "why" line: the repeat is
 gone, the notice's shorter line stays true) updated.
 
-(the final runs: below)
+**THE INBOX:** read at the start, after each commit, before the final tests. Nothing open was addressed to HIGH RISE except this pass's own
+request (the city chat's Dec 20 5:32 pm entry, whose done mark by CITY FIX PASS 1 asked "for HIGH RISE's next pass"), now marked done in a new
+block (never an edit of theirs). Nothing arrived during the pass. **THE LAB:** `scripts/lab-export.mjs` against the live site found 242 marks, no FIX.
+**THE CLOUD at the start:** green (tests 50742865218 · harbor 50706046623).
+
+## TWO REDS FOUND ON THE WAY (both date-bound, both from the calendar, not from this fix: fixed at their cause)
+1. **`e2e-highrise-daily.mjs` on a BREACH day:** HIGH RISE was not in today's list with `DAILY_TEST_OFF=highrise` alone, because since Mon Dec 21 the
+   pair decides. Its run line now names `DAILY_TEST_PAIR=off`, as `e2e-highrise-daily-b.mjs` already did. TESTS ARE NEVER DATE-BOUND.
+2. **`e2e-highrise-daily-b.mjs` from TWIST_DAY:** it expected a plain "ONE SHOT" ticket, held line and end card. From Mon Dec 21 every HIGH RISE day
+   plays a twist, so the script now reads the day's own twist (`dayTwist` + `twistName`; a day before TWIST_DAY still expects ONE SHOT). Its THE HOLD
+   section scripted 45 floors on the LEGACY row (`standAfter(seed, [])`), while the server replays the day's row (WIDE LOAD's slab + slide differ).
+   It now plays `st.run.rs`.
+   (+ the unit suite's one red mid-pass: `tests/highrise-play.test.mjs`'s exact module list of /highrise-play now names `core/alt-pairs.js` +
+   `core/week.js`. Both are PURE, with no imports beyond.)
+
+## THE FINAL LOCAL RUN (the Beelink, its own fresh emulators + its own servers; Ben's :5190 left alone)
+unit **4,027 / 4,027** · rules **136 / 136** · /api server **106 / 106** (CITY PASS 3 removed two server cases with the dailies' WHO block) ·
+`daily-highrise` **19 / 19** (incl. FUN PASS A's twisted day, HR_TWIST) · `daily-breach` **11 / 11** · `daily-freefall` **12 / 12** · the other
+daily suites (module 24 · release 13 · week 9 · places 6 · jaywalk 9 · sideways 10 · glow 10 · drop 16) · `e2e-highrise-daily` **40 / 40** (today's
+REAL twist, WIDE LOAD, from `dayTwist`) + **47 / 47** (`HR_TWIST=night`) · `e2e-highrise-daily-b` **25 / 25** (the ticket "WIDE LOAD · ONE SHOT",
+held "FLOOR 16 · WIDE LOAD", the end card, THE HOLD) · `e2e-breach-daily` **74 / 74** · `e2e-freefall-daily` ALL GREEN · smoke **42 / 42**. The
+HIGH RISE engine digests (720 bot runs, digest for digest) are in the unit suite. Logs: `Downloads\NEON\highrise-twist-repeat\`.
+Servers: emulators, `serve.mjs` 5173 · 5176 · 5177 · 5178 · 5179 · 5180 · 5181 · 5182 (`--emu`), all stopped at the end.

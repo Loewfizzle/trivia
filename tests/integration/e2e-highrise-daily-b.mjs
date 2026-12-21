@@ -29,6 +29,7 @@ import { hrFloors, standAfter, LEAD_MS, markToken } from '../../js/games/highris
 import { dailyAction } from '../../api/daily.js';
 import { stepTo, tap } from '../../js/games/highrise/engine.js';
 import { packFrom } from '../../js/games/highrise/proof.js';
+import { dayTwist, twistName } from '../../js/games/highrise/logic.js';
 
 const argv = process.argv.slice(2);
 const exe = argv[0];
@@ -39,6 +40,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) bad++; console.log(c ? 'OK  ' : 'FAIL', what); };
 const day = streakDay(Date.now()), yday = dayOf(dayNum(day) - 1);
+// TESTS ARE NEVER DATE-BOUND (THE TWIST REPEAT FIX, Dec 21): from TWIST_DAY (Mon Dec 21) EVERY HIGH RISE daily day plays a twist — the ticket says
+// "<TWIST> · ONE SHOT" before the run (today-logic.js#twistLine), "FLOOR n · <TWIST>" held, the end card "HIGH RISE · <TWIST>"; a day before it: ONE SHOT
+const TN = twistName(dayTwist(day)), TAG = TN || 'ONE SHOT', FRESH = TN ? `${TN} · ONE SHOT` : 'One shot.';
 const WEEK_AGO = Date.now() - 30 * 86_400_000;
 const ROW = DAILIES.find(d => d.id === 'highrise');
 const REAL = ['password', 'coastclear', 'drop', 'jaywalk', 'highrise'];
@@ -98,7 +102,7 @@ try {
   const L5 = await look();
   ok(L5.tickets.join() === REAL.join() && L5.segs.join() === REAL.join(), `AFTER 4 AM: 5 tickets + 5 sweep segments, in order (${L5.tickets.join(' · ')})`);
   const t0 = await hrTicket();
-  ok(t0 && t0.st === 'waiting' && /One shot\./.test(t0.text) && /PLAY/.test(t0.act), `HIGH RISE's ticket: One shot. + PLAY (${t0 && t0.text})`);
+  ok(t0 && t0.st === 'waiting' && t0.text.includes(FRESH) && /PLAY/.test(t0.act), `HIGH RISE's ticket: ${FRESH} + PLAY (${t0 && t0.text})`);
   await p.screenshot({ path: join(SHOTS, 'hb-01-today5-night.png') });
 
   // ================================================================ 3. THE RUN from its ticket
@@ -137,10 +141,10 @@ try {
   await p.evaluate(() => document.querySelector('.dy-run > .dy-back').click());
   await p.waitForFunction(() => !document.querySelector('.dy-run') && !!document.querySelector('.dy-ticket[data-id="highrise"]'), { timeout: 20000 });
   await fresh();
-  await p.waitForFunction(() => /FLOOR \d+ · ONE SHOT/.test((document.querySelector('.dy-ticket[data-id="highrise"]') || {}).innerText || ''), { timeout: 20000 }).catch(() => {});
+  await p.waitForFunction(tag => new RegExp('FLOOR \\d+ · ' + tag).test((document.querySelector('.dy-ticket[data-id="highrise"]') || {}).innerText || ''), { timeout: 20000 }, TAG).catch(() => {});
   const t1 = await hrTicket();
-  const fl = t1 && /FLOOR (\d+) · ONE SHOT/.exec(t1.text);
-  ok(t1 && t1.st === 'progress' && fl && Number(fl[1]) === phoneFloor && /RESUME/.test(t1.act), `the held run's ticket: "FLOOR ${fl && fl[1]} · ONE SHOT" (the server's log = the phone's ${phoneFloor}) + RESUME`);
+  const fl = t1 && new RegExp(`FLOOR (\\d+) · ${TAG}`).exec(t1.text);
+  ok(t1 && t1.st === 'progress' && fl && Number(fl[1]) === phoneFloor && /RESUME/.test(t1.act), `the held run's ticket: "FLOOR ${fl && fl[1]} · ${TAG}" (the server's log = the phone's ${phoneFloor}) + RESUME`);
   await p.screenshot({ path: join(SHOTS, 'hb-02-ticket-held-night.png') });
   await p.evaluate(() => { document.body.dataset.look = 'day'; });
   await sleep(400);
@@ -157,8 +161,8 @@ try {
   await sleep(700);
   const end = await p.evaluate(() => { const c = document.querySelector('.dy-run .dy-hr-end'); return { floors: Number(c.dataset.floors), text: c.innerText.replace(/\s+/g, ' '), share: !!c.querySelector('.dy-hr-share'), big: c.querySelector('.dy-hr-big').getBoundingClientRect().height, bigPx: parseFloat(getComputedStyle(c.querySelector('.dy-hr-big')).fontSize), phone: window.__hiDaily.result().floor }; });
   const r = await val(`dly/highrise/${day}/r/${pid}`);
-  ok(end.floors === hrFloors(r) && end.floors === end.phone && /HIGH RISE · ONE SHOT/.test(end.text) && /ADMITTED|admitted/i.test(await p.evaluate(() => document.querySelector('.dy-hr-end .dy-stamp').getAttribute('aria-label'))) && end.share && /BACK TO THE DAILIES/.test(end.text) && !/TRY AGAIN|PLAY AGAIN/.test(end.text),
-    `THE END CARD: ADMITTED · HIGH RISE · ONE SHOT · the SERVER's ${end.floors} floors · SHARE · BACK TO THE DAILIES (no TRY AGAIN) — "${end.text.slice(0, 90)}"`);
+  ok(end.floors === hrFloors(r) && end.floors === end.phone && end.text.includes(`HIGH RISE · ${TAG}`) && /ADMITTED|admitted/i.test(await p.evaluate(() => document.querySelector('.dy-hr-end .dy-stamp').getAttribute('aria-label'))) && end.share && /BACK TO THE DAILIES/.test(end.text) && !/TRY AGAIN|PLAY AGAIN/.test(end.text),
+    `THE END CARD: ADMITTED · HIGH RISE · ${TAG} · the SERVER's ${end.floors} floors · SHARE · BACK TO THE DAILIES (no TRY AGAIN) — "${end.text.slice(0, 90)}"`);
   { const E = await endsOf(p, '.dy-run .dy-hr-end'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
   ok(end.big < end.bigPx * 1.6, `the floors on ONE line (${Math.round(end.big)} px tall at ${end.bigPx} px)`);
   await p.screenshot({ path: join(SHOTS, 'hb-03-end-night.png') });
@@ -220,14 +224,14 @@ try {
     await q.waitForFunction(s => !document.getElementById('boot') && !!window.__arcade && !!(JSON.parse(localStorage.getItem(`na:${s}:me`) || 'null') || {}).pid, { timeout: 40000 }, slot2);
     const pid2 = await q.evaluate(s => JSON.parse(localStorage.getItem(`na:${s}:me`)).pid, slot2), uid2 = await q.evaluate('window.__arcade.state.uid');
     await ref(`ppriv/${pid2}/at`).set(WEEK_AGO);
-    const at0 = Date.now() - 150_000, st = await dailyAction(uid2, { action: 'start', game: 'highrise' }, at0), run = standAfter(st.run.seed, []), taps = [];
+    const at0 = Date.now() - 150_000, st = await dailyAction(uid2, { action: 'start', game: 'highrise' }, at0), run = standAfter(st.run.seed, [], st.run.rs), taps = [];   // (the DAY's row — the server's replay reads it: a twisted day's slab + slide differ)
     while (run.floor < 45) { stepTo(run, run.s0); const t = Math.round(run.s0 + run.S / 2); if (!tap(run, t)) break; taps.push(t); }
     // (THE SECURITY PASS: the script's page was then HIDDEN — its HOLD MARK, 0.5 s after its last tap, stamped 150 ms later: a hold the server counts)
     const mt = taps[taps.length - 1] + 30;
     await ref(`${st.run.path}/c`).set(Object.fromEntries([...taps.map((t, i) => [i, { s: packFrom(taps, i, i + 1), at: at0 + LEAD_MS + Math.round(t * 1000 / 60) + 150 }]), [taps.length, { s: markToken(mt), at: at0 + LEAD_MS + Math.round(mt * 1000 / 60) + 150 }]]));
     await q.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen', tab: 'today' } })));
     await q.evaluate(() => import('/js/daily/today.js').then(m => m.loadToday({ fresh: true })));
-    await q.waitForFunction(() => /FLOOR 45 · ONE SHOT/.test((document.querySelector('.dy-ticket[data-id="highrise"]') || {}).innerText || ''), { timeout: 30000 });
+    await q.waitForFunction(tag => ((document.querySelector('.dy-ticket[data-id="highrise"]') || {}).innerText || '').includes(`FLOOR 45 · ${tag}`), { timeout: 30000 }, TAG);
     await q.evaluate(() => document.querySelector('.dy-ticket[data-id="highrise"] .dy-play').click());
     await q.waitForFunction(() => !!window.__hiDailyRun && !!window.__hiDaily && !!document.querySelector('.dy-run .hi-play'), { timeout: 30000 });
     await sleep(600);

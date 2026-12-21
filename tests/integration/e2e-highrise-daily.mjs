@@ -3,7 +3,9 @@
 // (every third a touch late — cuts), the page is HIDDEN mid-run (THE HELD RUN: the clock stops, nothing ends), comes BACK (a hold — the
 // 3 · 2 · 1, the slab from its entry, leg 1), plays on, lets the fuse end it → the end card's floors = the phone's run = the SERVER's
 // replay (the record + the day's score), every tap's chunk server-stamped on its leg's node; a second START answers the day's score (ONE SHOT).
-//   DAILY_TEST=1 DAILY_TEST_OFF=highrise node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-highrise-daily.mjs "<browser>" [--base http://localhost:<port>] [--shots <dir>]
+//   DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=highrise node scripts/serve.mjs <port> --emu   then   node tests/integration/e2e-highrise-daily.mjs "<browser>" [--base http://localhost:<port>] [--shots <dir>]
+//   (DAILY_TEST_PAIR=off — TESTS ARE NEVER DATE-BOUND: since Mon Dec 21 HIGH RISE takes turns with BREACH (js/core/alt-pairs.js), so on a BREACH
+//    day its row is not in the day's list even with DAILY_TEST_OFF — the pair off = both halves every day; THE TWIST REPEAT FIX, Dec 21)
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
