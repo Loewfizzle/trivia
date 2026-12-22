@@ -2317,3 +2317,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   corrected without waiting for the player's next run.
 - Runs from before Dec 21 that ended but were never scored: left as they are. Streaks: fine as built.
 - A slow server start never costs clock time in COAST CLEAR + THE PASSWORD (as the other five dailies) — the server's clock only, never the phone's.
+
+## ROOMS & MATCHES — BUG HUNT (Ben, Dec 22) (a code review + fixes — no new features, no look changes, no change to any game's rules, scores or replay; the pass log: docs/games/passes/rooms-bug-hunt.md)
+- The rooms (getting in, staying in, the host, the seat, the chat), the match half of the seven playable games and their tests are hunted. Every bug
+  proven by a failing test before its fix, on the old code in a separate worktree. Results already earned are never changed without Ben's yes.
+- SIDEWAYS gets THE WAKE WITHOUT FRAMES (the other three replay games have it): the run steps on the clock when a page on screen gets no frame.
+- OUT: the dailies (hunted Dec 21), each game's own rules + looks, cheating (reviewed Dec 12–16), XP / boards / accounts past "the match was reported
+  once with the right result", the frozen + paused games — a real bug seen there goes to the inbox for its chat.
