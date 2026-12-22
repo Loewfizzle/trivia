@@ -50,6 +50,13 @@ test('A LEAVER: paid once for the time, never costs him the match he went on to,
   assert.equal(a.next.last, 10 * M);
   assert.equal(step(a.next, 'D', { ...third, lv: next.e }, next.e, next).skip, 'gap', 'not paid, and not a wait (RETRY_SKIPS)');
   assert.equal(step(a.next, 'D', { ...win, lv: next.e }, next.e, next).skip, 'too_soon', 'a win waits, as ever');
+  // boards of many matches written at once in ONE room, all left, all finished a minute later: one is paid (a rematch after it is no overlap)
+  const q1 = step(null, 'Q1', { ...win, lv: 1000 }, 60_000, { c: 'MINT', s: 900, e: 60_000 });
+  assert.equal(step(q1.next, 'Q2', { ...win, lv: 1100 }, 60_100, { c: 'MINT', s: 1050, e: 60_100 }).skip, 'overlap');
+  assert.ok(!step(q1.next, 'Q3', { ...win, lv: 70_000 }, 200_000, { c: 'MINT', s: 60_500, e: 200_000 }).skip);
+  // he quit MINT, sat down at SODA, won there to the end and left at the podium; MINT was counted in between → his win is his
+  const m = step(null, 'A', { ...third, lv: 2 * M }, 6 * M, { ...A, e: 6 * M });
+  assert.ok(!step(m.next, 'B', { ...win, lv: 10 * M }, 10 * M + 4000, B).skip, 'the winner who left at the podium');
   // past THE DAILY CEILING: the same rules, 0 XP
   const full = matchStep(null, { key: 'A', gid: 'prism', row: { ...third, lv: 2 * M }, n: 3, now: 10 * M, gap: 45_000, ceiling: 0, ctx: { win: A } });
   assert.deepEqual([full.capped, full.xp.total, full.next.ov, full.next.last], [true, 0, [{ ...A, u: 2 * M }], 0]);

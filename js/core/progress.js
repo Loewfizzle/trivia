@@ -88,16 +88,17 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   // (a Friday-night match reported at 4:30 am used to land on Saturday). `now` stays the report's clock: the 45 s gap, the keys' order.
   at = Math.min(Number(at) || now, now);
   if (s.m && s.m[key]) return { skip: 'counted' };
-  // (PAY THE WINNER WHO LEAVES, Dec 22 — `row.lv` = when he last wrote his own board: his seat was gone when the match was counted. He is paid only
-  //  when nothing else of his ran between his start and the match's END (asked FIRST: a match he can't have is no reason to wait), and it never
-  //  costs him the match he went on to: that one meets only the time he really played here (keepWin's `u`), and a leaver who QUIT (gone longer
-  //  than the gap before the end) does not move the gap's clock. Inside the gap a leaver who won waits like anyone; one who did not is simply
-  //  not paid — a wait holds up every phone of the table he left. His window opens at his last write at the latest: `go` is the host's number)
-  const left = row && row.lv > 0 ? row.lv : 0, won = !!(row && row.win);
+  // (PAY THE WINNER WHO LEAVES, Dec 22 — `row.lv` = when he last wrote his own board: his seat was gone when the match was counted.
+  //  He left AT THE END (his last write within the gap of it) = a match like any other: the gap, its clock, the windows. He QUIT before = he is paid
+  //  only when no counted match of his, in this room or another, ran until this one's END (so touching many tables is paid once, and never faster than
+  //  the gap), and it moves nothing of his: the match he went on to meets only the time he really played here (keepWin's `u`).
+  //  Both: the windows are asked FIRST (a match he can't have is no reason to wait), and inside the gap one who did not win is simply not paid — a
+  //  wait holds up every phone of the table he left. His window opens at his last write at the latest: `go` is the host's number)
+  const left = row && row.lv > 0 ? row.lv : 0, quit = !!left && at - left >= gap;
   if (left && ctx.win) ctx = { ...ctx, win: { ...ctx.win, s: Math.min(Number(ctx.win.s) || left, left) } };
-  if (left && overlaps(s.ov, ctx.win, true)) return { skip: 'overlap' };
-  if (s.last && now - s.last < gap && now >= s.last) return { skip: left && !won ? 'gap' : 'too_soon' };
-  const last = left && at - left >= gap ? Number(s.last) || 0 : Math.max(Number(s.last) || 0, now);
+  if (left && overlaps(s.ov, ctx.win, quit)) return { skip: 'overlap' };
+  if (s.last && now - s.last < gap && now >= s.last) return { skip: left && !row.win ? 'gap' : 'too_soon' };
+  const last = quit ? Number(s.last) || 0 : Math.max(Number(s.last) || 0, now);
   // (THE CARD PASS — B1: AN EMPTY SOLO RUN NEVER COUNTS — nothing answered, nothing scored: no solo XP, no streak, no solo-lane count;
   //  core/match-report.js#soloEmpty marks the row)
   if (n === 1 && row && row.empty) return { skip: 'empty' };
@@ -237,14 +238,14 @@ const cleanWin = w => ({ c: String(w.c || ''), s: Number(w.s) || 0, e: Number(w.
 /** the windows with this match's added (`u` — a leaver: when he last played in it; `e` stays the match's own end) */
 const keepWin = (list, win, left) => { const w = cleanWin(win); return [...(Array.isArray(list) ? list : []), left && left < w.e ? { ...w, u: Math.max(w.s, left) } : w].slice(-OV_KEEP); };
 /** true when `win` (a match in room win.c, from win.s to win.e) overlaps a counted match from ANOTHER room (PURE — the tests). Against a leaver's
- *  window (`u`) a match counts only the time he played there; a match he LEFT (`whole`) meets it whole — touching many tables is paid once */
+ *  window (`u`) a match counts only the time he played there; a match he QUIT (`whole`) meets it whole, in its own room too — touching many tables is paid once */
 export function overlaps(list, win, whole = false) {
   if (!win || !Array.isArray(list)) return false;
   const w = cleanWin(win);
   if (!w.e) return false;
   if (w.s > w.e) w.s = w.e;
   // (a match known only by its end — a snapshot report, s = e — overlaps when that moment is inside the other one's window)
-  return list.some(o => o && o.c && o.c !== w.c && Number(o.s) < w.e && w.s < Number(!whole && o.u > 0 ? o.u : o.e));
+  return list.some(o => o && o.c && (whole || o.c !== w.c) && Number(o.s) < w.e && w.s < Number(!whole && o.u > 0 ? o.u : o.e));
 }
 
 /** ONE PROFILE, ONE SEAT: a profile holding two seats in one match keeps only its WORSE row — the same rank: the one that did not win (THE HELD WINNER) (PURE — api/report.js + the tests) */

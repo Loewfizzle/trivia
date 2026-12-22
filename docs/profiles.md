@@ -597,9 +597,10 @@ A second way to bring your card to a device, beside the restore key (which stays
   named player whose SEAT is gone (he left, or was kicked) keeps his row when the server knows his account (`uids/{uid}`) AND he has his own node of THIS match
   in THIS room (`PROOF_TREES`): the final result's own row, never more. The proof games had it already (their replay says who played). Unpaid as before: no node ·
   no account · his other device still seated and played (that seat's row counts; both gone = once, the worse) · a lone player's win · the snapshot path.
-  - His row carries `lv` = when he last wrote his board (`progress.js#matchStep` · `overlaps` · `pstats.ov`'s `u`). He is paid only when nothing else of his ran
-    until that match's END, asked before the 45 s gap; the match he went on to always counts (it meets only the time he really played at the table he left).
-    A leaver inside the gap who did not win is simply not paid — never a wait for the whole table; one who left at the end moves the gap's clock like anyone.
+  - His row carries `lv` = when he last wrote his board (`progress.js#matchStep` · `overlaps` · `pstats.ov`'s `u`). He left AT THE END (within the 45 s gap of it): a
+    match like any other. He QUIT before: paid only when no counted match of his — in that room or another — ran until this one's END, and it moves nothing of his: the match he
+    went on to always counts (it meets only the time he really played at the table he left). Both: the windows are asked before the gap, and inside the gap
+    a leaver who did not win is simply not paid — never a wait for the whole table.
   - BATTLE / SURVIVAL: a leaver named the last one standing whose board had been silent for over 60 s had QUIT → not paid (`match-report.js#prismQuitWin`). SCORE RUSH +
     OVERCLOCK: his points stand from the moment he left, so a leader who quits can still win — the final result says so.
 - `/admin` STATS + the radio's open rooms: the LIVE rooms through the index (`api/_lib/rooms-live.js`), never the whole rooms tree.

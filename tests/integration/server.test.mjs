@@ -3237,7 +3237,7 @@ test('FR7-A C1 — THE REAL PLAYER COUNT: the 5,001-name forgery is refused; gho
   await ref(`rooms/${L.code}/prism/${L.matchId}/u-rl3`).set({ st: 'out', at: clock });
   const ol = await paid(L, ['u-rl1', 'u-rl2'], 3);
   assert.equal(ol.find(x => x.win).xp.gain, XP.played + XP.win + XP.winPerExtra + XP.newGame, 'the leaver still counts: a 3-player win');
-  assert.equal(ol.length, 2, 'the leaver is not credited (no seat) — as before');
+  assert.deepEqual([ol.length, ol.find(x => x.rank === 3).win], [3, false], 'the leaver is paid his own place (PAY THE WINNER WHO LEAVES, Dec 22 — was: not credited, no seat)');
   // FR7 FIXES A — decision 6: a record naming a REAL but ABSENT account (it exists — it never sat in this match) pays nothing for it
   const three2 = ['u-rq1', 'u-rq2', 'u-rq3'];
   for (const u of three2) await ensure(u, u.slice(2).toUpperCase());
@@ -5807,6 +5807,19 @@ test('PAY THE WINNER WHO LEAVES — THE COLD READ: a leader who quits and still 
     if (o && !o.skip) paid++;
   }
   assert.equal(paid, 1, 'one paid inside the gap, as with the seats kept');
+  // (3b) … nor boards of six matches written at once in one room, everyone gone, all finished a minute later
+  tick(700_000);
+  const V = await crew(2), t0 = clock, rooms = [];
+  for (let i = 0; i < 6; i++) rooms.push(finalGame('prism', V, {}));
+  const code = nextCode();
+  await ref(`rooms/${code}`).set({ meta: { hostId: V[1], status: 'playing', createdAt: t0, activeAt: t0 }, prism: Object.fromEntries(rooms.map(g => [g.matchId, Object.fromEntries(V.map(u => [u, { st: 'out', at: t0, sc: 10, ln: 2 }]))])) });
+  tick(60_000);
+  for (const g of rooms) {
+    await ref(`rooms/${code}`).update({ game: { ...g, go: t0, phaseStartAt: clock, out: { [V[1]]: { at: t0, place: 2, by: V[0] } }, settings: { mode: 'rush' } }, [`night/${g.matchId}`]: { g: 'prism', at: clock, p: { [V[0]]: 3, [V[1]]: 2 } } });
+    await report(V[1], { code, matchId: g.matchId }).catch(e => e);
+    tick(100);
+  }
+  assert.ok((((await stats(V[1])) || {}).g?.prism?.p || 0) <= 1 && (((await stats(V[0])) || {}).g?.prism?.p || 0) <= 1, 'boards written ahead: one match paid');
   // (4) BATTLE: he wrote one board and left; minutes later the host names him the last one standing
   tick(700_000);
   const Q = await crew(3), W = await seedRoom('prism', Q);
