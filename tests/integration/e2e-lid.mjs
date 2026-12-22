@@ -18,6 +18,9 @@
 //      g3-host       the HOST's lid → woken (the slow radio): its chat's system lines never written as a host it no longer is — no row
 //      g3-send       the GUEST's lid; two messages typed + sent while the radio is still down → both land (the outbox sends them one by one), no row
 //      g3-new        the room closed under the guest (seat-lost) → a NEW room: the chat follows it, a message lands, no row
+//   G4 THE RUN THAT WAITS FOR FRAMES (JAYWALK's LEFTOVERS, Dec 21) — a JAYWALK match of two:
+//      g4-match      the GUEST's lid, woken ON SCREEN with NO animation frame (kit/frames.mjs): his run catches up + ends by the clock, its end is
+//                    written, the room reaches the podium, counted once, no row
 //   node tests/integration/e2e-lid.mjs "<chromium>" [outDir] [--only=g1-1,g2-10,…] [--real]
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
@@ -27,10 +30,12 @@ const { createHarness, NAMES } = await import('./kit/harness.mjs');
 const { guardUrl } = await import('./kit/live-guard.mjs');
 const { roomSweepPatch } = await import('../../js/core/room-logic.js');
 const { streakDay } = await import('../../js/core/streak.js');
+const { holdFrames, framesQueued } = await import('./kit/frames.mjs');
+const { hopsThenStand } = await import('./kit/jaywalk-stand.mjs');
 
 const argv = process.argv.slice(2);
 const OUTDIR = argv.slice(1).find(a => !a.startsWith('--')) || './shots-lid';
-const ALL = ['g1-1', 'g1-10', 'g1-65', 'g1-live', 'g2-short', 'g2-1', 'g2-10', 'g2-65', 'g3-host', 'g3-send', 'g3-new'];
+const ALL = ['g1-1', 'g1-10', 'g1-65', 'g1-live', 'g2-short', 'g2-1', 'g2-10', 'g2-65', 'g3-host', 'g3-send', 'g3-new', 'g4-match'];
 const ONLY = ((argv.find(a => a.startsWith('--only=')) || '').slice(7) || ALL.join(',')).split(',').filter(Boolean);
 const REAL = argv.includes('--real');
 const LID_S = Number(process.env.LID_S || 20), RADIO_S = Number(process.env.RADIO_S || 35), SHORT_S = 20;
@@ -300,10 +305,39 @@ async function g3New() {
   await close();
 }
 
+// ---------------------------------------------------------------- G4 — THE RUN THAT WAITS FOR FRAMES (JAYWALK's LEFTOVERS)
+async function g4Match() {
+  section = 'G4 the guest\'s lid, woken with no frame';
+  await dbPut('testJwAntiCheat', false);
+  await room('lid4m', 'jaywalk', '__jwGame');
+  const g = p => p.evaluate("(() => { const s = window.__jwGame.state(); return { m: s.matchId, t: s.t, best: s.best, over: s.over, proven: s.proven, cause: s.cause }; })()");
+  const plays = async i => { const x = await dbGet(`pstats/${await dbGet(`uids/${H.uids[i]}`)}/g/jaywalk`); return (x && x.p) || 0; };
+  await all(p => hopsThenStand(p));
+  await holdFrames(pages[1], true);   // (from here his browser draws nothing: what the woken Chromebook did)
+  const b0 = await g(pages[1]), n0 = await Promise.all([0, 1].map(plays)), node = `rooms/${H.code}/jw/${b0.m}/${H.uids[1]}`;
+  await lidShut(pages[1]);
+  await sleep(3000);
+  const eShut = await dbGet(`${node}/e`);
+  await lidOpen(pages[1], { radio: 3 });
+  const b1 = await until(async () => { const s = await g(pages[1]); return s.over ? s : null; }, 60000);
+  const e = await until(async () => (await dbGet(`${node}/e`)) || null, 20000);
+  ok(!b0.over && b0.proven && !eShut && !!b1 && await framesQueued(pages[1]) >= 1, `BOB woke ON SCREEN with no frame: his run went on by the clock and ENDED (tick ${b0.t} → ${b1 ? b1.t : `${(await g(pages[1])).t}, still in`})`);
+  ok(!!e && !!b1 && e.l === b1.best, `… its end is written (${JSON.stringify(e)} — the phone's ${b1 && b1.best})`);
+  const fin = await until(async () => { const x = await dbGet(`rooms/${H.code}/game`); return x && x.matchId === b0.m && x.phase === 'final' ? x : null; }, 45000, 300);
+  ok(!!fin && !!b1 && fin.results[H.uids[1]].l === b1.best, `… the room reaches the podium with his real result (${fin ? fin.results[H.uids[1]].l : 'never'})`);
+  const r = await until(async () => { const x = await dbGet(`results/${H.code}_${b0.m}`); return x && x.st === 'done' ? x : null; }, 40000, 300);
+  await holdFrames(pages[1], false);
+  const L = await settled(1, 4000), n1 = await Promise.all([0, 1].map(plays));
+  ok(!!r && n1.every((n, i) => n === n0[i] + 1), `… counted, once each (plays ${n0.join(' / ')} → ${n1.join(' / ')})`);
+  ok(!L.alarm.length, `… NO RULES REFUSED row (BOB: ${L.alarm.join(' | ') || 'none'}; quiet ${qs(L)})`);
+  await close();
+}
+
 const RUN = {
   'g1-1': () => g1Handover(1), 'g1-10': () => g1Handover(10), 'g1-65': g1Swept, 'g1-live': g1Live,
   'g2-short': () => g2(0), 'g2-1': () => g2(1), 'g2-10': () => g2(10), 'g2-65': () => g2(65),
   'g3-host': g3Host, 'g3-send': g3Send, 'g3-new': g3New,
+  'g4-match': g4Match,
 };
 for (const k of ONLY) {
   if (!RUN[k]) { console.log(`unknown scene ${k}`); continue; }

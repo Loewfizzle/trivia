@@ -699,6 +699,38 @@ try {
     await H.backToLobby(host);
     await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room (after match 3)', 30000); }
 
+  // ---- 8f. THE EMPTY PODIUM (Dec 21 — docs/jaywalk.md; docs/games/passes/jaywalk-leftovers.md GROUP 1): the host ends a match while all three runs
+  //  are live (each phone's own end comes after the podium was written → it re-scores its own), and CHARLIE's MIRROR IS HELD EMPTY from then on:
+  //  his podium = the host's (before: "every player 0" — nobody first), his real result still lands once the host has re-scored
+  if (!OLD_RULES) {
+    await start(host, N);
+    const m5 = await evalIn(host, s => s.game.matchId);
+    await all(N, (p, i) => waitFor(p, s => s.game.phase === 'play' && window.__jwGame.state().mode === 'run', `${NAMES[i]}: match 8f is on`, 25000));
+    await all(N, p => G(p, 'window.__jwGame.bot(true, { lazy: true })'));
+    // (one leader, never a real tie: BOB + CHARLIE stand still from lane 3, ALICE hops on until she is 2 lanes ahead of both)
+    await Promise.all([1, 2].map(i => until(async () => { if ((await state(pages[i])).best < 3) return null; await G(pages[i], 'window.__jwGame.bot(false)'); return true; }, 25000, 60)));
+    const lead = await until(async () => { const S = await all(N, p => state(p)); return S[0].best >= Math.max(S[1].best, S[2].best) + 2 ? S.map(s => s.best) : null; }, 20000, 60);
+    const boss = String((await dbGet(`rooms/${code}/players/${uids[0]}/name`)) || 'ALICE').toUpperCase();
+    await host.evaluate(async () => { const s = window.__arcade.state, [D, F] = await Promise.all([import('/js/games/jaywalk/director.js'), import('/js/firebase.js')]); const p = D.endNow(s.game, { now: F.serverNow(), live: s.live, code: s.code }); if (p) await F.update(F.dbRef(`rooms/${s.code}/game`), p); });
+    await all(N, (p, i) => waitFor(p, s => s.game && s.game.phase === 'final', `${NAMES[i]}: the host ended match 8f`, 30000));
+    const live0 = await state(pages[2]);
+    await pages[2].evaluate(() => { const S = window.__arcade.state; let v = S.live; window.__mirror = { empty: true }; Object.defineProperty(S, 'live', { configurable: true, enumerable: true, get: () => (window.__mirror.empty ? { ...v, runs: {} } : v), set: x => { v = x; } }); });
+    await sleep(700);   // (a last hop or two, then nobody hops: the wall has them)
+    await all(N, p => G(p, 'window.__jwGame.bot(false)'));
+    const word = p => p.evaluate(() => { const e = document.querySelector('.jw-final .winner-name'); return e ? e.textContent.trim() : ''; });
+    const first = await until(async () => { const w = await word(pages[2]), g5 = await dbGet(`rooms/${code}/game`); return w ? { w, res: g5.results } : null; }, 40000, 60);
+    const seen = await pages[2].evaluate(() => ({ runs: Object.keys(window.__arcade.state.live.runs || {}).length, late: window.__jwGame.state().outSrv > window.__arcade.state.game.endAt }));
+    ok(!live0.over && !!lead && seen.runs === 0 && seen.late, `THE EMPTY PODIUM — the scene (lanes ${lead ? lead.join(' / ') : '?'}): CHARLIE was still in when the host ended it, his own end came later, his mirror holds ${seen.runs} nodes`);
+    ok(!!first && first.w.toUpperCase() === `${boss} WENT THE FARTHEST` && Object.values(first.res).some(r => r.l > 0), `… his podium is the HOST's, never everyone at nothing ("${first ? first.w : 'none'}" — the host's lanes ${first ? Object.values(first.res).map(r => r.l).join(' / ') : '—'})`);
+    await H.shot(pages[2], 'leftovers-empty-mirror-podium');
+    // … every end in, the host has re-scored: the same winner on all three phones — CHARLIE's from the host's rows, his real lanes in them
+    const settled5 = await until(async () => { const g5 = await dbGet(`rooms/${code}/game`), n5 = await dbGet(`rooms/${code}/jw/${m5}`); if (!uids.slice(0, N).every(u => n5[u] && n5[u].e && g5.results[u].l === n5[u].e.l)) return null; const ws = await all(N, word); return ws.every(w => w.toUpperCase() === `${boss} WENT THE FARTHEST`) ? { ws, l: uids.slice(0, N).map(u => g5.results[u].l) } : null; }, 40000, 200);
+    ok(!!settled5, `… A LATE FINISHER's real result lands: every row = its player's own end (${settled5 ? settled5.l.join(' / ') : '—'}), the same winner on all three phones ("${settled5 ? settled5.ws[2] : (await all(N, word)).join('" / "')}")`);
+    await pages[2].evaluate(() => { const S = window.__arcade.state; window.__mirror.empty = false; const v = S.live; delete S.live; Object.defineProperty(S, 'live', { configurable: true, enumerable: true, writable: true, value: v }); });
+    await H.backToLobby(host);
+    await waitFor(host, s => s.meta && s.meta.status === 'lobby', 'back in the room (after match 8f)', 30000);
+  }
+
   // ---- 9. PERFORMANCE: a 4-player match (3 ghosts), 390 × 844 @3, 4× CPU — the host's phone
   if (PERF) {
     await H.backToLobby(host);
@@ -743,7 +775,8 @@ try {
     await start(host, N);
     const m4 = await evalIn(host, s => s.game.matchId);
     await all(N, (p, i) => waitFor(p, s => s.game.phase === 'play' && window.__jwGame.state().mode === 'run', `${NAMES[i]}: match 4 is on`, 25000));
-    await all(N, p => G(p, 'window.__jwGame.bot(true, { lazy: true })'));
+    // (JAYWALK's LEFTOVERS: THE STEADY BOT here too — BOB must be in ~35 s on, at his LEAVE; the lazy one died by LUCK of the course (JT2 — THE MATCH FLAKE's own root))
+    await all(N, p => G(p, 'window.__jwGame.bot(true, { steady: true })'));
     await until(async () => (await all(N, p => state(p))).every(s => s.hops >= 3), 20000);
     // ---- the duplicate tab: BOB opens the game AGAIN in a second tab (the same slot) — the new tab yields: it WATCHES, writes nothing
     const url = pages[1].url(), tab2 = await H.ctxs[1].newPage();
@@ -764,7 +797,7 @@ try {
     const took = await until(async () => { const s = await tab2.evaluate(() => window.__jwGame.state()); return !s.dup && s.proven && s.mode === 'run' && !s.watching ? s : null; }, 20000);
     const old = await until(async () => { const s = await pages[1].evaluate(() => window.__jwGame.state()); return s.dup && !s.proven ? s : null; }, 15000);
     ok(!!took && !!old, `… brought on screen, the second tab TAKES OVER (proven, a player again — ${took ? took.hops : '?'} hops taken back up from the node) — the first one yields (dup ${old ? old.dup : '?'})`);
-    await G(tab2, 'window.__jwGame.bot(true, { lazy: true })');
+    await G(tab2, 'window.__jwGame.bot(true, { steady: true })');
     const c0 = Object.keys((await dbGet(`rooms/${code}/jw/${m4}/${uids[1]}`)).c || {}).length;
     const grew = await until(async () => { const n = await dbGet(`rooms/${code}/jw/${m4}/${uids[1]}`); return n && !n.e && Object.keys(n.c || {}).length > c0 + 1 ? n : null; }, 20000);
     const oldW = await pages[1].evaluate(() => window.__jwGame.state());

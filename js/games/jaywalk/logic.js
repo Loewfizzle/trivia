@@ -28,9 +28,7 @@ export const CALL_WINDOW_MS = CALL_MS + 6000;
 export const modeOf = participants => (Object.keys(participants || {}).length === 1 ? 'solo' : 'match');
 /** a tick ↔ the server clock: tick 0 is GO (game.playAt) */
 export const tickAt = (game, now) => Math.floor((now - game.playAt) * TICK_HZ / 1000);
-/** the last moment a match's runs can be played to (ms) — null in solo endless: v1 / v2 = THE MOTHERSHIP's (it ends every run) · v3 (JAYWALK
- *  ENDLESS) = THE CEILING's — the director's LAST RESORT only (a v3 match settles at its last out), the rescore window, the server's liveOf.
- *  The match's version = the one in force at THE FIRST GO (matchVersion — below; hoisted) */
+/** the last moment a match's runs can be played to (ms) — null in solo endless: v1 / v2 THE MOTHERSHIP's · v3 THE CEILING's … */
 export const capAt = game => { const c = game ? endTick(game.mode, game.mode === 'solo' ? 1 : matchVersion(game)) : 0; return c ? game.playAt + Math.ceil(c * 1000 / TICK_HZ) : null; };
 
 /** … */

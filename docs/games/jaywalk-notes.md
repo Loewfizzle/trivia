@@ -3503,3 +3503,117 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 // record's count to −1 after each upload, so an empty kind used to send its WHOLE array every frame). Zero garbage: no record, list or
 // closure is made here. PURE (no three import): tests/jaywalk-final.test.mjs drives it with a stand-in attribute.
 ```
+
+## js/games/jaywalk/view.js + director.js — JAYWALK's LEFTOVERS (Dec 21 2026)
+
+### before `NOFRAME_MS`
+
+```js
+/** THE WAKE WITHOUT FRAMES (FREEFALL's + HIGH RISE's — docs/jaywalk.md): no frame for NOFRAME_MS on a page ON SCREEN → a timer (every
+ *  WAKE_EVERY_MS) runs the run's step itself; WAKE_UP ticks at once (30 s — a kid nobody moves is out in ≤ 18) */
+```
+
+### before `advance`
+
+```js
+  // ---- THE RUN's STEP — the frame's, and with no frame the timer's (THE WAKE WITHOUT FRAMES): a match's pump, the ticks owed to the clock
+  // (`run.t` = the ONE last stepped tick: neither driver steps one twice), the proof's chunks, the end + `e`. → the clock's tick (null: no run yet)
+```
+
+### before `afterStep`
+
+```js
+  /** … what follows the end, frames or not: the end screen (THE DAILY: its `e` + FINISH), the router asked to follow the room */
+```
+
+### before `wake`
+
+```js
+  /** the run NOW, before any frame — never on a hidden page (its rules stand) */
+```
+
+### before `wakeTick`
+
+```js
+  /** (`blank` = the timer's turns since the last frame: TWO of them = no frames are coming; ONE = a busy moment whose frame comes next — never stepped ahead of it) */
+```
+
+### before `rescoredNow` (director.js)
+
+```js
+/** THE EMPTY PODIUM (HIGH RISE's `rescoredNow`, ported): a phone's OWN re-score of the podium (view.js#scoredNow) from its mirror's nodes — the
+ *  podium's moment stays the host's. A mirror with NONE, or a PART, of them (THE FIRST GO's node missing = another course; a run the host scored
+ *  coming out shorter) keeps the HOST's podium → the game to show (docs/jaywalk.md "THE EMPTY PODIUM") */
+```
+
+### before `endsOf` (director.js, moved as it was)
+
+```js
+/** JAYWALK FIXES + MATCH (FREEFALL FIX B's S1, ported): the nodes whose END had landed when the podium was written (`game.ends` — a
+ *  re-score is owed when another one lands). `_`: never an empty object — the database would drop it, and with it the re-score */
+```
+
+### before `NO_GO_END_MS` (director.js, moved as it was)
+
+```js
+/** JAYWALK FIXES + MATCH — S6 (b) (FREEFALL FIX B's): a phone with NO ON-TIME GO (a tab closed in the 3 · 2 · 1, a GO that came late) can
+ *  never have a run (core/proof.js#liveGoers says so): the room stops waiting for it NO_GO_END_MS after THE FIRST GO's window — never the
+ *  18 s (+ a dropped signal's wait) of a silent run */
+```
+
+### `GL_TRIES` + `VEIL_WARM` (view.js, moved as it was)
+
+```js
+   // (SMOOTH 4: a scene whose WebGL context did not start is asked again — never a dead match screen for one refusal)   // (SMOOTH 4: the daily's veiled start draws every frame this long — warm frames of the real scene — then twice a second)
+```
+
+### the veil's throttle in `frame` (view.js, moved as it was)
+
+```js
+   // (SMOOTH 4: every frame while it warms + loads, then twice a second · JAYWALK FINAL — Grok's P0-4: a warm-up OWED counts too — never parked behind the throttle)
+```
+
+### `build`'s catch (view.js, moved as it was)
+
+```js
+   // (SMOOTH 4 — A CONTEXT THAT DID NOT START: a busy GPU can refuse one for a moment; mount() asks again, GL_TRIES in all, before this line stays)
+```
+
+### `D.stop` (view.js, moved as it was)
+
+```js
+   // (→ the last chunk answered: the daily's `e` goes BEHIND it — THE BOOT HANG PASS)
+```
+
+### before `capAt` (logic.js, moved as it was)
+
+```js
+/** the last moment a match's runs can be played to (ms) — null in solo endless: v1 / v2 = THE MOTHERSHIP's (it ends every run) · v3 (JAYWALK
+ *  ENDLESS) = THE CEILING's — the director's LAST RESORT only (a v3 match settles at its last out), the rescore window, the server's liveOf.
+ *  The match's version = the one in force at THE FIRST GO (matchVersion — below; hoisted) */
+```
+
+### before `lateMine` (view.js, moved as it was)
+
+```js
+  /** S1 — the podium a phone shows: scored from the nodes as they stand NOW when the room waited on a live run, or when MY OWN run ended
+   *  after the host's podium was written (a silent phone: the host's early row of mine is stale) — never the host's stale row */
+```
+
+### before `NOT_HERE_DUP` (view.js, moved as it was)
+
+```js
+/** JAYWALK FIXES + MATCH (FREEFALL FIX B, ported): a yielded duplicate tab's solo run · S9: the podium's plain list comes this long after it, if the block has no rows */
+```
+
+### before `shipWarn` (view.js, moved as it was)
+
+```js
+  /** THE ARRIVAL BANNER may show now: a run on, nothing bigger on the top of the screen (the Mothership's warning in a match, the OUT card, the end, the console's moment) */
+```
+
+### before `onVis` (view.js, moved as it was)
+
+```js
+  /** back on screen: the clock re-read (a suspended tab's own timer may have stood still) — GO stays the run's tick 0 */
+```

@@ -66,7 +66,8 @@ test('S1 — the phones: the late phone\'s own podium is scored from the nodes a
   const v = read('js/games/jaywalk/view.js');
   assert.match(v, /const lateMine = g => !!outSrv && mine\(g\) && g\.endAt > 0 && outSrv > g\.endAt;/);
   assert.match(v, /const podiumGame = g => \(liveWait\.waited\(\) \|\| lateMine\(g\) \? scoredNow\(g\) : g\);/);
-  assert.match(v, /const \{ phaseStartAt, endAt, \.\.\.p \} = finalPatch\(/, 'scoredNow keeps the host\'s podium moment');
+  assert.ok(v.includes('const scoredNow = g => rescoredNow(g, runsNow(), srvNow(), code);'));
+  assert.match(read('js/games/jaywalk/director.js'), /export function rescoredNow[\s\S]{0,240}const \{ phaseStartAt, endAt, \.\.\.p \} = finalPatch\(g, runs, now, code\);/, 'scoredNow keeps the host\'s podium moment');
   assert.match(v, /resKey\(g\) !== finalRes\) \{ final\.destroy\(\); final = null;/, 'a re-score rebuilds the podium');
   assert.match(v, /if \(isMatch && !outSrv\) outSrv = srvNow\(\);/, 'the moment MY end was written');
 });
@@ -140,7 +141,7 @@ test('S9 THE PODIUM\'s FALLBACK + S15 THE CLOCK AFTER A LOCK + A YIELDED DUPLICA
   assert.match(v, /h\('div\.jw-fin-plain', h\('ol',/, 'the rows alone (the frame already names the winner)');
   assert.match(css, /\.jw-final \.jw-fin-plain \{/);
   // S15 (JAYWALK already had it — H4B): back on screen the run's clock is re-read from the server's time
-  assert.match(v, /const onVis = \(\) => \{ last = 0; if \(document\.visibilityState !== 'hidden'\) anchor\(\);/);
+  assert.match(v, /const onVis = \(\) => \{ last = 0; if \(document\.visibilityState !== 'hidden'\) \{ anchor\(\);/);
   assert.match(v, /const anchor = \(\) => \{ t0srv = serverNow\(\); t0perf = performance\.now\(\); \};/);
   // the duplicate tab
   assert.match(v, /const dup = \(\) => !!\(st && st\.dupTab\);/);

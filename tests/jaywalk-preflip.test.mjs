@@ -41,7 +41,7 @@ test('THE CAMERA IS PINNED: ZOOM 8 · STRAIGHT for everyone — the game never r
 
 test('THE LOST CONTEXT: a deliberate teardown is never reported or rebuilt (the listeners off BEFORE any destroy)', () => {
   const v = src('view.js');
-  assert.match(v, /unmount\(\) \{\n      gone = true; cancelAnimationFrame\(raf\); clearTimeout\(goTimer\);\n      if \(offGL\) offGL\(\);/, 'unmount: the listeners off first');
+  assert.match(v, /unmount\(\) \{\n      gone = true; cancelAnimationFrame\(raf\); wakeOn\(false\); clearTimeout\(goTimer\);\n      if \(offGL\) offGL\(\);/, 'unmount: the listeners off first');
   assert.ok(v.indexOf('if (offGL) offGL();   // (the dead scene') < v.indexOf('try { night.destroy(); } catch { /* its context is gone */ }'), 'remake: off before the dead scene\'s destroy');
   assert.match(v, /if \(gone \|\| night !== mine\) return;   \/\/ \(our own teardown — never a report, never a rebuild\)/);
   assert.match(v, /offGL = \(\) => \{ offGL = null; clearTimeout\(t\); cv\.removeEventListener\('webglcontextlost', lost\); cv\.removeEventListener\('webglcontextrestored', remake\); \};/);

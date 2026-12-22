@@ -23,7 +23,7 @@ import { createRun, step, isOver, kidAt } from './engine.js';
 import { packLog, unpackLog, logFromChunks, replay } from './replay.js';
 import { seedOf, startOf, matchVersion, nodeVersion } from './logic.js';
 import { versionAt, runVersion } from './versions.js';
-import { liveOf, finalPatch } from './director.js';
+import { liveOf, rescoredNow } from './director.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
 import { createGhost, resetGhost, feedGhost, stepGhost, tagGroups, lostFor } from './ghosts.js';
 import { wireControls, createTapQueue } from './controls.js';
@@ -49,7 +49,7 @@ import { fillStage } from './tall.js';
 
 /** how long the hit is seen before the end screen / the spectator's view covers it (ms) */
 export const END_HOLD_MS = 850;
-/** JAYWALK FIXES + MATCH (FREEFALL FIX B, ported): a yielded duplicate tab's solo run · S9: the podium's plain list comes this long after it, if the block has no rows */
+/** a yielded duplicate tab's solo run · S9: the podium's plain list … */
 export const NOT_HERE_DUP = 'NOT COUNTED — OPEN IN ANOTHER TAB', PLAIN_AFTER_MS = 3000;
 /** GO's answer is waited this long before a SOLO run goes on UNPROVEN (never a stuck start) */
 export const GO_WAIT_MS = 4000;
@@ -57,8 +57,10 @@ export const GO_WAIT_MS = 4000;
 export const GO_EARLY_MS = 1800;
 /** the most ticks one frame catches up (a long stall is spread over a few frames; the rules never skip one) */
 const CATCH_UP = 900;
+/** THE WAKE WITHOUT FRAMES (docs/jaywalk.md): no frame for NOFRAME_MS on screen → a timer steps the run (WAKE_UP ticks at once) … */
+export const NOFRAME_MS = 250, WAKE_EVERY_MS = 125, WAKE_UP = 1800;
 const VEIL_WARM = 3000;
-const GL_TRIES = 4, GL_AGAIN_MS = 600;   // (SMOOTH 4: a scene whose WebGL context did not start is asked again — never a dead match screen for one refusal)   // (SMOOTH 4: the daily's veiled start draws every frame this long — warm frames of the real scene — then twice a second)
+const GL_TRIES = 4, GL_AGAIN_MS = 600;   // (SMOOTH 4 …)
 const ZERO = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0]);
 /** THE START (before the course is known): plain calm ground — what lanes 0–3 are on EVERY course */
 const START = Object.freeze({ seed: 'start', lane: i => ({ i, type: 'grass', heat: 0, mark: null, ufo: null, obs: ZERO }) });
@@ -153,9 +155,8 @@ export function createView() {
     return since < hold() || (since < END_OWED_MS && !!W && W.owes());
   }
   /** the podium after a wait: scored from the nodes as they stand now (the host's own step — director.js#finalPatch), never an early … */
-  const scoredNow = g => { try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runsNow() || {}, srvNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };   // (FIX B, ported: the podium's own moment stays the host's)
-  /** S1 — the podium a phone shows: scored from the nodes as they stand NOW when the room waited on a live run, or when MY OWN run ended
-   *  after the host's podium was written (a silent phone: the host's early row of mine is stale) — never the host's stale row */
+  const scoredNow = g => rescoredNow(g, runsNow(), srvNow(), code);
+  /** S1 — the podium a phone shows: from the nodes as they stand NOW when the room waited on a live run / MY end came after the host's podium … */
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
   const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
   const resKey = g => String((g && g.rescored) || 0);   // (a podium is built again only when the HOST re-scored)
@@ -195,7 +196,7 @@ export function createView() {
       night = had ? had.night : createNight(play, { kidColor: colorHex(me.color), zoom: ZOOM, angle: ANGLE, tier: tierMem(), look: lookNow() });
       if (had) { night.setKidColor(colorHex(me.color)); night.resize(); }
       look = lookNow(); night.setLook(look); root.dataset.look = look;
-    } catch {   // (SMOOTH 4 — A CONTEXT THAT DID NOT START: a busy GPU can refuse one for a moment; mount() asks again, GL_TRIES in all, before this line stays)
+    } catch {   // (A CONTEXT THAT DID NOT START: mount() asks again, GL_TRIES in all …)
       night = null; console.warn(`game view: jaywalk — the WebGL context did not start (try ${glTries + 1} of ${GL_TRIES})`);
       if (glTries + 1 >= GL_TRIES) root.append(h('p.jw-nogl', 'This browser can’t draw the game here (it has no WebGL).'));
       return;
@@ -397,6 +398,7 @@ export function createView() {
 
   function hop(d) {
     if (waitTap) { begin(d); return; }
+    if (blank >= 2) wakeNow();   // (the tap lands on its own tick)
     if (mode !== 'run' || (run && isOver(run))) return;
     const c = tickNow();
     calm = 0;
@@ -452,7 +454,7 @@ export function createView() {
     padEl.textContent = t; padEl.classList.add('is-on'); clearTimeout(padT);
     padT = setTimeout(() => { if (padEl) padEl.classList.remove('is-on'); }, ms);
   }
-  /** THE ARRIVAL BANNER may show now: a run on, nothing bigger on the top of the screen (the Mothership's warning in a match, the OUT card, the end, the console's moment) */
+  /** THE ARRIVAL BANNER may show now: a run on, nothing bigger on the top of the screen … */
   const shipWarn = () => { const s = run ? shipTick(run.mode, run.cv) : 0; return !!s && run.t >= s - SHIP_WARN && (run.cv < 3 || run.t < s + SHIP_FLY); };
   const arriveNow = () => !!arriveEl && mode === 'run' && !watching && !outCard && !final && !localEnd && !shipWarn() && !isOver(run);
   function tick() {
@@ -732,10 +734,40 @@ export function createView() {
     return [p[0] * stageW, p[1] * stageH, Math.abs(q - p[0]) * stageW];
   }
 
+  // ---- THE RUN's STEP — the frame's, and with no frame the timer's … → the clock's tick
+  let frameAt = 0, blank = 0, wakeT = 0, wakes = 0;
+  function advance(now, framed) {
+    if (isMatch && now - lastPump > 100) { lastPump = now; syncMatch(st.game); }
+    if (mode === 'wait') return null;
+    const c = tickNow();
+    if (mode === 'run') {
+      let n = 0;
+      const most = framed ? CATCH_UP : WAKE_UP;
+      while (run.t < c.t && !isOver(run) && n++ < most) tick();
+      if (!framed || calm >= (isMatch ? 2 : CALM) || ++held > (isMatch ? 2 : 6)) { held = 0; flush(false); }
+      if (isOver(run)) onOver();
+      else if (sndOn && now - awakeAt > 1000) { awakeAt = now; awake(true); }
+    }
+    return c;
+  }
+  function afterStep() {
+    if (mode === 'over' || (isMatch && st.game && st.game.phase === 'final')) endScreen();
+    { const RH = globalThis.__nsRunHold; if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter(); }
+  }
+  /** the run NOW — never on a hidden page */
+  function wake() {
+    if (gone || !night || document.visibilityState === 'hidden') return;
+    wakes++; advance(performance.now(), false); afterStep();
+  }
+  const wakeNow = () => { if (performance.now() - frameAt >= NOFRAME_MS) wake(); };
+  /** `blank` = the timer's turns since the last frame: TWO = no frames; ONE = a busy moment, its frame comes next */
+  const wakeTick = () => { if (++blank >= 2) wakeNow(); };
+  const wakeOn = on => { clearInterval(wakeT); blank = 0; wakeT = on && !gone ? setInterval(wakeTick, WAKE_EVERY_MS) : 0; };
+
   // ---- the frame
   function frame(now) {
     if (gone) return;
-    raf = requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame); frameAt = performance.now(); blank = 0;
     // (H5B — the GAME LOOK is read LIVE: it re-themes this screen at once)
     if (night && root && (todDirty || now - todAt > 1000)) {
       todDirty = false; todAt = now;
@@ -745,19 +777,10 @@ export function createView() {
     const dt = last ? Math.min(250, now - last) : 16.7;
     last = now;
     if (!night || document.visibilityState === 'hidden') return;
-    if (waitTap && D) { if (now - veilAt < 500 && performance.now() - veilFrom > VEIL_WARM && !(night.startBusy && night.startBusy())) return; veilAt = now; }   // (SMOOTH 4: every frame while it warms + loads, then twice a second · JAYWALK FINAL — Grok's P0-4: a warm-up OWED counts too — never parked behind the throttle)
+    if (waitTap && D) { if (now - veilAt < 500 && performance.now() - veilFrom > VEIL_WARM && !(night.startBusy && night.startBusy())) return; veilAt = now; }   // (SMOOTH 4 · Grok's P0-4 …)
     const t0 = performance.now(), g = st.game;
-    let a = 0, c = null;
-    if (isMatch && now - lastPump > 100) { lastPump = now; syncMatch(g); }
-    if (mode !== 'wait') c = tickNow();
-    if (mode === 'run') {
-      let n = 0;
-      while (run.t < c.t && !isOver(run) && n++ < CATCH_UP) tick();
-      a = isOver(run) || run.t < c.t || c.t < 0 ? 0 : c.a;
-      if (calm >= (isMatch ? 2 : CALM) || ++held > (isMatch ? 2 : 6)) { held = 0; flush(false); }
-      if (isOver(run)) onOver();
-      else if (sndOn && now - awakeAt > 1000) { awakeAt = now; awake(true); }
-    }
+    const c = advance(now, true);
+    let a = mode !== 'run' || run.t < c.t || c.t < 0 ? 0 : c.a;
     let drawRun = run, extra = null;
     if (isMatch && c) {
       const runs = runsNow();
@@ -809,8 +832,7 @@ export function createView() {
     if (++calm > CALM) { if (calm === CALM + 1) count.bake(); else if (sndOn) SFX.armNext(); }
     if (markUntil && now > markUntil) { markEl.textContent = ''; markUntil = 0; }
     if (arriveEl && arriveEl.on() && !arriveNow()) arriveEl.hide();
-    if (mode === 'over' || (isMatch && g && g.phase === 'final')) endScreen();
-    { const RH = globalThis.__nsRunHold; if (RH && (RH.on || RH.wait) && !holdsRun()) pingRouter(); }
+    afterStep();
   }
 
   // ---- the end
@@ -917,15 +939,15 @@ export function createView() {
     }
     if (final) final.refresh();
   }
-  /** back on screen: the clock re-read (a suspended tab's own timer may have stood still) — GO stays the run's tick 0 */
-  const onVis = () => { last = 0; if (document.visibilityState !== 'hidden') anchor(); else { awakeAt = 0; awake(false); } };
+  /** back on screen: the clock re-read, the run at once … */
+  const onVis = () => { last = 0; if (document.visibilityState !== 'hidden') { anchor(); wakeOn(true); wake(); } else { wakeOn(false); awakeAt = 0; awake(false); } };
 
   return {
     mount(el, state) {
       st = state; code = state.code; uid = state.uid; matchId = state.game ? state.game.matchId : '';
       const g = state.game;
       D = state.jwDaily || null; isMatch = !D && !!g && !soloGame(g);
-      if (D) D.stop = () => { if (mode === 'run' && !isOver(run)) onOver(); return W ? W.settled() : null; };   // (→ the last chunk answered: the daily's `e` goes BEHIND it — THE BOOT HANG PASS)
+      if (D) D.stop = () => { if (mode === 'run' && !isOver(run)) onOver(); return W ? W.settled() : null; };   // (→ the last chunk answered …)
       build(el);
       if (!night) {
         if (++glTries < GL_TRIES) setTimeout(() => { if (gone || night) return; if (arriveEl) { arriveEl.destroy(); arriveEl = null; } if (mom) { mom.destroy(); mom = null; } if (offSize) { offSize(); offSize = null; } this.mount(el, st); }, GL_AGAIN_MS);
@@ -938,7 +960,7 @@ export function createView() {
       addEventListener('gamepadconnected', onPad);
       try { if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) padOn(); } catch { /* no pads */ }
       if (TEST) globalThis.__jwGame = {
-        state: () => ({ mode, waiting: waitTap, heldMs, veiled: !!root && root.classList.contains('is-veiled'), pad: !!offPad, proven, haveGo, matchId, holds: holdsRun(), liveWaited: liveWait.waited(), go, seed: course.seed, cv: course.cv || 0, t: run.t, st: run.st, x: run.x, y: run.y, wall: run.wall / FP, best: run.best, cause: run.cause, over: isOver(run), hops: log.length, sent: W ? W.state().sent : 0, chunks: W ? W.state().chunks : 0, acked: W ? W.state().acked : 0, lateGo, final: !!final, localEnd: !!localEnd, scenes: scenesMade,
+        state: () => ({ mode, waiting: waitTap, heldMs, wakes, veiled: !!root && root.classList.contains('is-veiled'), pad: !!offPad, proven, haveGo, matchId, holds: holdsRun(), liveWaited: liveWait.waited(), go, seed: course.seed, cv: course.cv || 0, t: run.t, st: run.st, x: run.x, y: run.y, wall: run.wall / FP, best: run.best, cause: run.cause, over: isOver(run), hops: log.length, sent: W ? W.state().sent : 0, chunks: W ? W.state().chunks : 0, acked: W ? W.state().acked : 0, lateGo, final: !!final, localEnd: !!localEnd, scenes: scenesMade,
           lines: { best: lines.best, friends: lines.friends.map(f => `${f.n} ${f.v}`), record, shown: lineKey, flash: lanesEl.classList.contains('is-flash'), gold: lanesEl.classList.contains('is-record') },
           isMatch, merged: mergedSeen, watching, follow: followUid, dup: dup(), whyNot, outSrv, finalRes, leftSent, plain: !!(root && root.querySelector('.jw-fin-plain')), moments: mom ? mom.info() : null, call: !!callEl, callLine, count: countKey, watch: watchKey, order: [...orderEl.children].map(li => li.textContent), outs: [...orderEl.querySelectorAll('.is-out')].length, lefts: [...orderEl.querySelectorAll('.is-left')].length,
           ghosts: [...ghosts.values()].map(G => ({ uid: G.uid, t: G.run.t, y: G.run.y, best: G.run.best, st: G.run.st, hops: G.log.length, tag: !!G.tag, held: G.held, done: G.done, behind: G.behind, fade: +(G.fade || 0).toFixed(2), x: G.run.x / FP, name: G.name, shown: !!G.tagKey, text: G.tagEl.textContent })),
@@ -955,17 +977,18 @@ export function createView() {
         bot(on, o) { if (!on) { bot = null; return; } lazyImport(import('./bot.js'), './bot.js').then(B => { const q = { seed: `${course.seed}${uid}`, ...(o || {}) }; bot = q.steady ? B.steadyBot(q) : B.greedyBot(q); }); },
         follow: nextFollow,
       };
-      document.addEventListener('visibilitychange', onVis);
+      document.addEventListener('visibilitychange', onVis); addEventListener('pageshow', wakeNow); addEventListener('focus', wakeNow);
       sync();
       raf = requestAnimationFrame(frame);
+      frameAt = performance.now(); wakeOn(document.visibilityState !== 'hidden');
     },
     holdsRun,
     update(state) { st = state; if (matchLeft()) lateProof('seen');
       if (night) sync(); },
     unmount() {
-      gone = true; cancelAnimationFrame(raf); clearTimeout(goTimer);
+      gone = true; cancelAnimationFrame(raf); wakeOn(false); clearTimeout(goTimer);
       if (offGL) offGL();
-      document.removeEventListener('visibilitychange', onVis); document.body.classList.remove('jw-on');
+      document.removeEventListener('visibilitychange', onVis); removeEventListener('pageshow', wakeNow); removeEventListener('focus', wakeNow); document.body.classList.remove('jw-on');
       awake(false);
       if (mode === 'run' && run && !isOver(run)) flush(true);
       leaveEnd();   // (S6 (a) — a LEAVE whose frames never saw it: the end goes up now, straight)

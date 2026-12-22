@@ -233,7 +233,7 @@ test('THE PHONE\'s SIDE OF THE PROOF (view.js): GO = the server\'s time, read ba
   // (THE PROOF PASS: the chunks + the end go up through THE PROOF WRITER — kit/proof-writer.js + proof-io.js, HIGH RISE's too)
   assert.ok(read('js/games/kit/proof-io.js').includes('chunk: (i, s) => dbSet(dbRef(`${path()}/c/${i}`), { s, at: serverTimestamp() }),') && v.includes('io: proofIo(nodePath), pipe: !!D,'), 'every chunk: its hops + the server\'s time');
   assert.match(v, /const tickNow = \(\) => \{ const x = \(srvNow\(\) - go\) \* TICK_HZ \/ 1000/, 'tick 0 = GO, on the server\'s clock');
-  assert.match(v, /while \(run\.t < c\.t && !isOver\(run\) && n\+\+ < CATCH_UP\) tick\(\);/, 'a stall is caught up — the rules never skip a tick');
+  assert.match(v, /const most = framed \? CATCH_UP : WAKE_UP;\s+while \(run\.t < c\.t && !isOver\(run\) && n\+\+ < most\) tick\(\);/, 'a stall is caught up — the rules never skip a tick');
   assert.doesNotMatch(v, /Date\.now\(|localStorage|soloPause/, 'never the phone\'s own clock; its memory = lab-prefs.js; a run never pauses');
   assert.match(v, /W\.end\(\{ l: run\.best, t: run\.bestT, w: String\(run\.cause \|\| ''\)\.slice\(0, 12\) \}\);/, 'the end: a signal only');
   assert.match(v, /TAP TO HOP · SWIPE TO STEP/); assert.match(v, /setPref\('hint', '1'\)/, 'the first-run hint: once per phone, gone on the first hop');
