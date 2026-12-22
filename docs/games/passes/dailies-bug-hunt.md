@@ -117,3 +117,5 @@ Nine claims, each checked in the code + reproduced before anything was changed; 
    standing number, so it waits for your yes.
 2. Runs from before Dec 21 that ended but never got a score: left as they are. Say if you want them scored.
 3. A streak broken because yesterday's run was finished second is given back — except when that month's WIN IT BACK was already used.
+
+**THE CLOUD: GREEN** (tests 50933541446, the first run; harbor skipped — no city change) · LIVE at e58bf58f (checked: the served files = the repo).
