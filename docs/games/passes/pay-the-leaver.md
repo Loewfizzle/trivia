@@ -29,8 +29,25 @@ evening …)". **RE-PUBLISH: NO** (no rules change). Results already earned are 
 | Two phones deleting their seats before each report were paid 20 matches in under a second (the 45 s gap switched off) | 1, as with the seats kept |
 | BATTLE: a host names a player who quit minutes ago the last one standing | not paid: his board silent > 60 s = he quit (`match-report.js#prismQuitWin`) |
 
+**His second look, at those fixes** (three more proved):
+| proved | now |
+| --- | --- |
+| ONE room, the boards of 20 matches written at once, both leave, all finished a minute later: 20 paid in 0.3 s | 1, as with the seats kept (a match he QUIT meets same-room matches too) |
+| The winner at the podium who left was refused for a match he had quit earlier, counted meanwhile | his win is paid (one who left at the END is treated like a seated player) |
+| Left 20 s before one match's end, then a match that ended within 45 s of it: that table's XP line comes 47 s late | **left**: once, nothing lost; both ways of closing it reopen the first row |
+
+Also left: a leaver who did not win and is still inside the 45 s gap of his last counted match is not paid (before this pass he never was).
+
 Left as it is: one person on two devices can be paid a place at one table and the match he sat in at another (at most one of each) · a lone leaver who reports gets the solo
 row, as a seated one does. Older than this rule, sent to the inbox: `game/go` has no bound in the rules · an idle player still SEATED can be named BATTLE's winner.
 
 ## THE RUNS
-@@RUNS@@
+Local, on the final code, each alone: unit 4,139 · server.test 116 · room-races 22 · smoke 42 · no-WebGL guest 3 rounds · room-doors 19 · fix-pass 7 · PRISM DROP `FAST=1` 67 (the
+cloud's 69 = + 2 when its line lets the slow song be judged) · CONN 21 · presence 13 · e2e-oc-2 27 · e2e-oc-solo 38. All green.
+
+Two reds met, both put right:
+- server.test "FR7-A C1" asserted the OLD rule ("the leaver is not credited"): it asserts his own place now; the others' pay in it is unchanged.
+- **e2e-oc-solo stopped at its first line, on the code before this pass too**: the bug hunt gave it `kit/notice-seen.mjs`, which called a puppeteer-only method on a Playwright page.
+  The helper takes both now. (Not a cloud suite, so nothing had shown it.)
+
+The cloud's two jobs + their minutes: the inbox, this pass's ✓ DONE MARKS.
