@@ -136,3 +136,5 @@ Nine claims, each checked in the code + reproduced before anything was changed; 
   before, 0 after). `api/_lib/daily-places.js`.
 - **Tests:** unit 4,107 / 0 · the cloud's 25 server files, 0 fail (daily-turn 21) · e2e-daily 176 · password 42 · coastclear 45 · seven-dailies 10 · glow 20 ·
   breach 74 · drop 59 · daily-release 35 · week-points 427 · cc-look 111 · smoke 42.
+- **THE CLOUD's RED (tests 50948795863, 1 of 4,107): `notice-late`** — the bug hunt's own test gave the loader a fixed number of turns (20 / 30); the cloud's Node 22 needs more
+  for a dynamic import. It waits for the condition now (the files asked for · the notice open). Reproduced here with slow imports: red before, green after. The game code was right.
