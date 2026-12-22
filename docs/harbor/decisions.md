@@ -820,3 +820,8 @@ site + a free uptime monitor). Build nothing until he decides. [plan.md: WALK-AW
   THE STALE COPY's ONE reload (logged) — no import map of per-deploy module addresses, no new build step (docs/harbor.md "ONE DEPLOY AT A TIME").
 - **SAY CHEESE** — a new 1-of-1 LEGENDARY gift card (the owner's approved Grok art AS IS: the graffiti ":]" smiley, the camera flash): given only
   from /admin → GIFTS, OFFERED never equipped, the 1 OF 1 tag + the rainbow gem, never FOUNDING MEMBER.
+
+## THE HELD VIEW ON A SLOW PHONE (the owner, Dec 21 2026 — docs/games/passes/jaywalk-leftovers.md, GROUP 3)
+- **THE HELD VIEW WAITS LONGER ON A SLOW PHONE:** a camera change's held picture stays up while the new view is still being built, **up to 8 s ON
+  SCREEN**, then lets go whatever happens (before: 4 s). A phone that is ready sooner lets go exactly as before; a build that has failed or
+  stalled does not hold it the full 8 s (docs/harbor.md "THE HELD PICTURE'S SAFETY").
