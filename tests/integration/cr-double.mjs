@@ -1,7 +1,7 @@
 // FR7 FIXES C2 — NO TWO CAMERAS in CHROMIUM, any path(s) on their own (wk-double.mjs's twin; the harbor `cameras` group runs the set it lists):
 // the cloud's red — "HOURS hidden — the clock +10 h … ✗ 0.25 s after the return: 86×48 item: its copy 23,-48 pt away" — reproduced at the
 // time it landed (Grand Rapids' sunset) with `hours-dusk@HH:MM` (kit/two-cameras.mjs). 402 × 659 @3, the same driver as the harbor group.
-//   node tests/integration/cr-double.mjs "<chromium>" --paths hours-dusk@17:10,hours-dusk@17:20 [--repeat N] [--shots DIR]
+//   node tests/integration/cr-double.mjs "<chromium>" --paths hours-dusk@17:10,hours-dusk@17:20 [--repeat N] [--shots DIR] [--cpu N] [--long: ~3 s more looked at after a return — a hold that lets go late is seen letting go]
 // On the emulators + scripts/serve.mjs --emu. Exit 1 when any run showed two cameras.
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ const D = {
 };
 const results = [];
 for (let i = 0; i < N; i++) for (const name of PATHS) {
-  const r = await runPath(D, name, { base: BASE, slot: `cd${i}`, fast: true, diag: opt('diag', '') || null, guard: u => guardUrl(u, 'cr-double.mjs') });
+  const r = await runPath(D, name, { base: BASE, slot: `cd${i}`, fast: !argv.includes('--long'), diag: opt('diag', '') || null, guard: u => guardUrl(u, 'cr-double.mjs') });
   console.log(`${r.bad ? 'FAIL' : 'OK  '} ${r.line}`);
   if (argv.includes('--diag-all')) for (const p of r.pics) console.log(`   · ${p.label}: ${p.px.map(q => `${q.box[2]}×${q.box[3]}@${q.box[0]},${q.box[1]} best ${q.dx},${q.dy} s ${q.s}/${q.s00}`).join(' | ')} · ${p.diag || ''}`);   // (every look's match + the --diag answer, red or not)
   if (argv.includes('--diag-all') && r.bad) console.log(`   · the marks: ${(r.marks || []).map(m => `${Math.round(m.t)} ${m.label}`).join(' · ')} · the bad frames from ${r.frames.at.join(', ')} ms`);

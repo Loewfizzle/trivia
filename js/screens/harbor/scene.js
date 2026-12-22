@@ -57,7 +57,7 @@ const SIGHT_FORCES = ['ufo', 'tr3b', 'blackbird', 'flyby', 'jets', 'aurora', 'fi
 import { settings } from '../../audio/settings.js';
 
 import { reportError, recentErrors, countQuiet } from '../../errlog.js';
-import { createBaker } from './bake.js';
+import { createBaker, createHoldWatch } from './bake.js';
 import { toneWeights, toneKey, tones, sunLook, sunKey, harborSky, harborWarm, harborWeights } from './tones.js';
 import { paintSky } from './sky.js';
 import { facadeSteps } from './skyline.js';
@@ -423,12 +423,12 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   //  try: a constructor that stopped before these were made says so)
   const loopLine = () => { try { return ` · the loop: ${running ? 'running' : failStop ? 'STOPPED (failed frames)' : 'stopped'} · ${rafCbN} frame callbacks${rafCbN ? ` (the last ${Math.round(performance.now() - rafCbAt)} ms ago)` : ''} · ${drawn} drawn${failedN ? ` · ${failedN} FAILED` : ''}${timerN ? ` · ${timerN} timer frames (${timerRuns}×)` : ''} · restarts ${loopLog.restarts}${loopLog.restarts ? ` (last: ${loopLog.why})` : ''}`; } catch { return ' · the loop: NOT BUILT (the scene stopped inside its constructor)'; } };
   // THE LOAD FIX — ONE CAMERA ON SCREEN: a camera change after the reveal holds the last frame AS SEEN over the city until the new camera is baked, then CUTS (docs/harbor.md "THE LOAD FIX")
-  const HOLD_MAX = 4000;
+  const holdWatch = createHoldWatch();      // (THE HELD PICTURE'S SAFETY: 4 s on screen, on to 8 s while the new camera is still baking — bake.js)
   let heldStart = false;                    // (CITY G: this scene began under the last scene's picture — see `kept`)
   const copyOf = cv => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; safeCtx(c, { alpha: false }).drawImage(cv, 0, 0); return c; };
   /** CITY G: the city as seen now, half size → `kept` (the title going away: a game / a menu on top) */
   function keep() { if (kept) freeCanvases(kept.pic); kept = null; try { const host = canvas.parentElement, full = shownAt >= 0 && W && !away ? (holdOn ? holdCv : holdShoot()) : null; if (full && full.width) kept = { pic: halfOf(full === holdCv ? copyOf(holdCv) : full), w: host.clientWidth, h: host.clientHeight, at: Date.now() }; } catch { kept = null; } }
-  let holdCv = null, holdOn = false, holdAt = -1, holdShot = null, holdN = 0, holdUp = null;
+  let holdCv = null, holdOn = false, holdShot = null, holdN = 0, holdUp = null;
   let pinT = null;                         // (THE LOAD FIX: a resize pin's transform — { x, y, s } — while the city's frame is pinned)
   /** the city's layer NOW as ONE picture → a canvas the size of the layer's box (at the city's dpr): the main canvas as CSS shows it (pinned:
    *  its own box; else its cover-fit from the bottom middle); every layer placed in the city's frame (the crisp lettering, a sky overlay —
@@ -461,7 +461,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   /** a camera change after the reveal: the picture on screen held over the city until the new camera is baked */
   function holdStart(why, shot) {
     const host = canvas.parentElement; if (!host) return;
-    if (holdOn) { holdAt = performance.now(); holdUp = onScreenSince(); if (shot) shot.width = shot.height = 0; LOADLOG.add('hold', `still held (${why})`); return; }   // (a second change inside a hold: the first picture stays)
+    if (holdOn) { holdUp = onScreenSince(); holdWatch.again(holdUp); if (shot) shot.width = shot.height = 0; LOADLOG.add('hold', `still held (${why})`); return; }   // (a second change inside a hold: the first picture stays)
     const pic = shot || holdShoot(); if (!pic) return;
     unpinResize();   // (the held picture covers the layer: CSS's own cover-fit shows the canvas the way the pin did)
     if (!holdCv) { holdCv = document.createElement('canvas'); holdCv.className = 'hc-hold'; holdCv.setAttribute('aria-hidden', 'true'); Object.assign(holdCv.style, { position: 'absolute', left: '0px', top: '0px', pointerEvents: 'none', zIndex: '6' }); }
@@ -470,7 +470,7 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
     pic.width = pic.height = 0;
     Object.assign(holdCv.style, { opacity: '1', display: '' });
     if (holdCv.parentElement !== host) host.append(holdCv);
-    holdOn = true; holdAt = performance.now(); holdUp = onScreenSince(); holdN++;
+    holdOn = true; holdUp = onScreenSince(); holdWatch.start(holdUp); holdN++;
     // (under the held picture nothing crossfades: the stale bake + a running crossfade settle at once, the new one swaps straight in)
     if (fadeFrom >= 0) { fadeFrom = -1; if (!baker.pending) baker.settle(); }
     if (litFadeFrom >= 0) { litFadeFrom = -1; if (!litBaker.pending) litBaker.settle(); }
@@ -481,8 +481,8 @@ export function createHarbor(canvas, { seed = 1924, tier: tier0 = 2, clock = sky
   function holdTick(now) {
     if (!holdOn) return;
     const ready = !baker.pending && !wantBake && !wantBuild && !resizeT && now - lastResizeAt > 400 && bakeCamShown === camSig && !litBaker.pending && !!L && lightKey() === litBaker.key && fadeFrom < 0 && litFadeFrom < 0 && (!people.ready || people.ready()) && sceneHoliday.xmasReady();   // (THE SCHOOL-BOOK FIX: + a staged crowd in + the Christmas pieces' pictures — a return's first frame has them all)
-    const held = holdUp ? holdUp() : now - holdAt;
-    if (shownAt < 0 ? held < REVEAL_MAX + 4500 : !ready && held < HOLD_MAX) return;   // (CITY G: a held start lets go only after the reveal)
+    const held = holdUp(), making = () => baker.pending || litBaker.pending || wantBake || (!!L && lightKey() !== litBaker.key);
+    if (shownAt < 0 ? held < REVEAL_MAX + 4500 : holdWatch.waits(ready, making, baker.left + litBaker.left + (baker.bakes + litBaker.bakes) * 1e5)) return;   // (CITY G: a held start lets go only after the reveal)
     holdOn = false; backHeld = false;
     if (holdCv) { holdCv.style.display = 'none'; holdCv.width = holdCv.height = 0; }
     LOADLOG.add('hold', `let go after ${Math.round(held)} ms on screen${ready ? '' : ' (the safety)'} · the new camera in one frame`);

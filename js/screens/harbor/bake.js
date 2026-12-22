@@ -113,3 +113,21 @@ export function createBaker() {
     free() { for (const g of groups) { g.cur.width = g.cur.height = g.next.width = g.next.height = 0; g.ready = false; g.prev = null; } queue = []; key = ''; pendingKey = ''; },
   };
 }
+
+/** THE HELD PICTURE'S SAFETY (docs/harbor.md; the owner, Dec 21): 4 s on screen — on to 8 s at most, only while the new view is being made */
+export const HOLD_MAX = 4000, HOLD_SLOW = 8000, HOLD_STALL = 1500;
+/** start(up) a new held picture · again(up) a second change inside it (its 4 s anew, never the 8) — up: the ms on screen since then
+ *  waits(ready, making, steps): keep holding? making(): work left · steps: any number that moves with a bake's step */
+export function createHoldWatch() {
+  let all = null, up = null, was = -1, at = 0;
+  return {
+    start(u) { all = up = u; was = -1; at = 0; },
+    again(u) { up = u; },
+    waits(ready, making, steps) {
+      const t = all ? all() : 0;
+      if (steps !== was) { was = steps; at = t; }
+      if (ready || t >= HOLD_SLOW) return false;
+      return (up ? up() : 0) < HOLD_MAX || (t - at < HOLD_STALL && !!making());
+    },
+  };
+}

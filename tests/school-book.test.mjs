@@ -120,7 +120,7 @@ test('A RETURN SHOWS EVERY CHRISTMAS PIECE IN ITS FIRST FRAME: the promenade\'s 
   assert.match(xp, /backReady: \(\) => \{ if \(dead \|\| !E \|\| !E\.prom\) return true; if \(awayHid\) return false; if \(!M\) return !!failed\.get\('meta'\); for \(const n of wantNow\) if \(!P\[n\] && !failed\.get\(n\)\) return false; return true; \}/, 'every picture this frame wants (the tree\'s looks, the presents, the bows, the pool) — a failed one never holds it');
   assert.match(wire, /backReady: \(\) => xprom\.backReady\(\),/);
   assert.match(hol, /const xmasReady = \(\) => !xw \|\| xw\.backReady\(\);/);
-  assert.match(sc, /&& sceneHoliday\.xmasReady\(\);/, 'the scene\'s hold waits for them (HOLD_MAX the safety)');
+  assert.match(sc, /&& sceneHoliday\.xmasReady\(\);/, 'the scene\'s hold waits for them (bake.js#HOLD_MAX the safety)');
 });
 
 test('THE CONTROLLER MARK = ONE LIGHT BLUE (the owner, Dec 2): the rows, the legend + the game cards\' meta all .nd-pad-mark\'s --pad-mark #9fe9ff — never a row\'s accent (--ic / --acc), in both looks', () => {
