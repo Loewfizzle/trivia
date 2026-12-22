@@ -3,7 +3,8 @@
 The brief: the owner's prompt — fixes only (no look, rule, score or replay change). The inbox's "Dec 16 — TO HIGH RISE + JAYWALK — THEIR NEXT PASSES — from
 FREEFALL — THE WAKE WITHOUT FRAMES" (JAYWALK's half) + docs/harbor.md's KNOWN ISSUE "THE HOLD LETS GO BEFORE A SLOW RE-BAKE LANDS (4× CPU)". The owner's
 decision: `docs/harbor/decisions.md` "THE HELD VIEW ON A SLOW PHONE". The rules: `docs/jaywalk.md` "THE LEFTOVERS" · `docs/harbor.md` "THE HELD PICTURE'S
-SAFETY". Commits: 85a42956 (STEP 0) · b4114690 (GROUPS 1 + 2) · f1556c50 (GROUP 3) · the review's fixes + the notice's last red · the final push.
+SAFETY". Commits: 85a42956 (STEP 0) · b4114690 (GROUPS 1 + 2) · f1556c50 (GROUP 3) · 14fe1128 (the review's
+fixes + the notice's last red) · b3dc562b (the final push). **LIVE; the cloud GREEN, the first run** (tests 50992852011 · harbor 50992851995, the full city suite).
 
 **RE-PUBLISH: NO** (no rules change).
 
