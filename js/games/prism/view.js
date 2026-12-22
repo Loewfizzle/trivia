@@ -147,7 +147,7 @@ export function createView() {
   let lastLevel = 1;
   let countScheduled = {};
   let finaleScheduled = false;
-  let endShown = false;
+  let endShown = false, endFor = null;
   let callShownFor = null;
   let layoutSig = '';
   let miniSig = {};
@@ -933,7 +933,7 @@ export function createView() {
       showCall();
     }
     // the end
-    if ((game.phase === 'end' || closing()) && !endShown) { endShown = true; showEnd(); }   // (CITY FIX PASS 1: THE CLOSE starts the end show — the moment 'end' used to)
+    if ((game.phase === 'end' || closing()) && (!endShown || endFor !== (game.winner || game.cw || null))) { endShown = true; endFor = game.winner || game.cw || null; showEnd(); }   // (BUG HUNT, Dec 22: a photo finish put right → the right name)   // (CITY FIX PASS 1: THE CLOSE starts the end show — the moment 'end' used to)
     // the count overlay
     renderCount(now);
     renderResume(now);

@@ -11,6 +11,7 @@
 //   4. (OC9) ONE SCREEN: the match's end screen never scrolls DOWN either (0 px), nothing under the corner buttons.
 //   node tests/integration/e2e-oc-sideways.mjs "<browser>"   (ONLY=victory,answer… · SIZES=390x844 · E2E_BASE)
 import puppeteer from './kit/puppeteer.mjs';
+import { planned } from './kit/planned.mjs';
 
 const BROWSER = process.argv[2];
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
@@ -131,6 +132,7 @@ const MOVED = () => {
 const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'] });
 let pass = 0, fail = 0;
 const t0 = Date.now();
+planned('e2e-oc-sideways', Math.max(1, list.length * SIZES.length), () => pass + fail);
 for (const [w, h] of SIZES) {
   const p = await browser.newPage();
   const errs = [];
@@ -139,10 +141,11 @@ for (const [w, h] of SIZES) {
   const cdp = await p.target().createCDPSession();
   for (const s of list) {
     errs.length = 0;
+    let lost = '';   // (BUG HUNT, Dec 22: a screen that never came up measured an empty page — nothing scrolls there — and passed)
     await p.goto(`${BASE}/tests/integration/overclock-preview.html?${s.qs}`);
-    await p.waitForFunction(() => document.body && document.body.dataset.ready, { timeout: 30000 }).catch(() => {});
+    await p.waitForFunction(() => document.body && document.body.dataset.ready, { timeout: 30000 }).catch(() => { lost = 'the screen never came up'; });
     // (OC4: a moment that comes by itself — Signal Lock's GO — is waited for, then read at once)
-    if (s.until) await p.waitForFunction(s.until, { timeout: 8000, polling: 10 }).catch(() => console.log(`    (${s.name}: never reached)`));
+    if (s.until) await p.waitForFunction(s.until, { timeout: 8000, polling: 10 }).catch(() => { lost = lost || `its moment never came (${s.until})`; });
     else await sleep(s.g === 'victory' ? 2600 : s.g === 'answer' || s.g === 'results' ? 1200 : s.g === 'oc4' ? 250 : 500);
     const a = await p.evaluate(PROBE);
     await sleep(700);
@@ -161,8 +164,9 @@ for (const [w, h] of SIZES) {
     const moved = moved1 || await p.evaluate(MOVED);
     const bad = [...new Set([...a, ...b, ...await p.evaluate(CUT)])];
     const label = `${s.name} ${w}x${h}`;
-    if (!bad.length && !moved.length) { pass++; console.log(`  ✓ ${label}`); }
-    else { fail++; console.log(`  ✗ ${label}${bad.length ? ` — wider: ${bad.join(' · ')}` : ''}${moved.length ? ` — the swipe moved: ${moved.join(' · ')}` : ''}`); }
+    if (!lost && !(await p.evaluate(() => document.body.innerText.trim().length + document.querySelectorAll('canvas, svg').length))) lost = 'an empty page';
+    if (!lost && !errs.length && !bad.length && !moved.length) { pass++; console.log(`  ✓ ${label}`); }
+    else { fail++; console.log(`  ✗ ${label}${lost ? ` — ${lost}` : ''}${bad.length ? ` — wider: ${bad.join(' · ')}` : ''}${moved.length ? ` — the swipe moved: ${moved.join(' · ')}` : ''}`); }
     if (errs.length) console.log(`    (page errors: ${errs.slice(0, 2).join(' | ')})`);
   }
   await p.close();

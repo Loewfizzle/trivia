@@ -33,8 +33,8 @@ test('ONE PROFILE, ONE SEAT: two seats of one profile in a match keep only the W
 
 test('ONE ACCOUNT, ONE ROOM: HOST, JOIN + a resume ask the seat first; leaving gives it back; the rules hold the seat', () => {
   const room = src('js/room.js');
-  assert.ok(/createRoom = joining\(async profile => \{[\s\S]*?claimSeatFor\(null\)[\s\S]*?takeSeat\(code\)[\s\S]*?writePlayer/.test(room), 'HOST: the question, then the seat, then the player node');
-  assert.ok(/joinRoom = joining\([\s\S]*?claimSeatFor\(code\)[\s\S]*?takeSeat\(code\)[\s\S]*?writePlayer/.test(room), 'JOIN: the same order');
+  assert.ok(/createRoom = moving\(async profile => \{[\s\S]*?claimSeatFor\(null\)[\s\S]*?takeSeat\(code\)[\s\S]*?writePlayer/.test(room), 'HOST: the question, then the seat, then the player node');
+  assert.ok(/joinRoom = moving\([\s\S]*?claimSeatFor\(code\)[\s\S]*?takeSeat\(code\)[\s\S]*?writePlayer/.test(room), 'JOIN: the same order');
   assert.ok(/resumeSaved[\s\S]*?seatConflict\(session\.code\)[\s\S]*?return 'moved'/.test(room), 'a resume never takes a seat another device holds');
   assert.ok(/watchSeat\(code/.test(room) && /freeSeat\(code\)/.test(room), 'watched while in the room; freed on the way out');
   const rules = JSON.parse(src('database.rules.json')).rules;

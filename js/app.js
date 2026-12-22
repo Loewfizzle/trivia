@@ -56,7 +56,9 @@ let current = null; // { key, screen, el }
 
 // Players with a saved room wait on the boot screen while we reconnect them; everyone else
 // gets the title screen straight away (it doesn't need Firebase until they tap HOST/JOIN).
-const resuming = !!(loadSession() && loadSession().code);
+// (ROOMS & MATCHES — BUG HUNT, Dec 22: an INVITE LINK to ANOTHER room wins over the room this phone still remembers — the resume threw the invite away)
+const newInvite = !!(loadSession() && loadSession().code && inviteCode() && inviteCode() !== loadSession().code);
+const resuming = !newInvite && !!(loadSession() && loadSession().code);
 const UPLINK_WAIT_MS = 8000;   // (LOAD FIX 4 — THE REJOIN LIMIT: the boot's wait for Firebase + the room, ON SCREEN — boot() below)
 if (resuming) { const s = document.querySelector('#boot .boot-status'); if (s) s.textContent = 'REJOINING YOUR ROOM'; }
 
@@ -567,7 +569,9 @@ async function boot() {
       withProfile().then(m => { m.me.watchProfile(); m.me.syncMe(); m.queue.startQueue(); }).catch(e => console.warn('profile', e));   // (the profile's ensure: never on the boot path)
       // (CITY D: a SOLO room's end says nothing — the player never saw a room: no "YOUR ROOM CLOSED…", no expired-invite line)
       const wasSolo = !!(saved && saved.code) && soloRejoin(saved.code);
-      const resumed = await resumeSession();
+      // (an invite to another room: nothing resumed — JOIN holds the invite, the old room waits on REJOIN)
+      if (newInvite) setState({ rejoin: saved.code });
+      const resumed = newInvite ? 'none' : await resumeSession();
       if (resumed === 'ok') setState({ invite: '', rejoin: '' });   // (CITY 1.0 OUT — THE STUCK JOIN: a reload in a room left ?room= as an "invite" that filled JOIN after a LEAVE)
       else if (resumed === 'gone') setState({ inviteExpired: wasSolo ? '' : saved.code, invite: '', rejoin: '' });
       else if (resumed === 'moved') { setState({ invite: '', rejoin: '' }); lazyImport(import('./room.js'), './room.js', import.meta.url).then(m => toast(`You’re in room ${m.movedTo() || ''} on another device`, 'info', { ms: 5000, sub: 'Join here to move your seat.' })).catch(() => {}); }

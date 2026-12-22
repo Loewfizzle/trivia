@@ -15,7 +15,7 @@
 import { cleanSettings } from './meta.js';
 import { modeOf, matchStart, seedOf, matchRow, matchCands } from './logic.js';
 import { judgeSolo, judgeNode, matchRules } from './proof.js';
-import { onTime } from '../../core/proof.js';
+import { onTime, firstGo } from '../../core/proof.js';
 import { COUNT_MS, NO_GO_MS, END_GRACE_MS, UNPROVEN_MS, startOf, capAt, endedFor, scoreCalls, goBeforeGiveUp } from './match.js';
 
 /** the match (start() adds nothing else): `now` = the moment the MATCH begins (after the walk inside) */
@@ -81,10 +81,15 @@ export const hasNodes = (g, runs) => !!runs && Object.keys((g && g.participants)
  *  over an empty board, Dec 16). → the game to show */
 export function rescoredNow(g, runs, now, code) {
   if (!hasNodes(g, runs)) return g;
+  // (BUG HUNT, Dec 22: + THE FIRST GO's node missing though its player scored 0 — the seed moved, everyone 0 · an END the host had missing = half a log · a tower lower than the host's)
+  if ((g.g0 > 0 && firstGo(runs) > g.g0) || Object.keys(g.ends || {}).some(u => u !== '_' && !(runs[u] && runs[u].e))) return g;
   // (THE FRESH-EYES REVIEW #6: a PART of the mirror — the seed is the FIRST GO's: a missing node may be it — every tower the host scored must be there)
   const R = (g && g.results) || {};
   if (Object.keys(R).some(u => R[u] && R[u].f > 0 && !(runs[u] && Number(runs[u].go) > 0))) return g;
-  try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, now, code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; }
+  try {
+    const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, now, code); void phaseStartAt; void endAt;
+    return Object.keys(R).some(u => R[u] && R[u].f > ((p.results[u] && p.results[u].f) || 0)) ? g : { ...g, ...p };
+  } catch { return g; }
 }
 
 /** → a patch, or null */

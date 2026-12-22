@@ -34,6 +34,6 @@ test('A14 — the add-me link is removed only once the server ANSWERED; no answe
   const t = read('js/screens/title.js'), f = read('js/profile/friends-ui.js');
   const at = t.indexOf('function addLinkSoon()'), body = t.slice(at, t.indexOf('\n  }', at));
   assert.ok(!/localStorage\.removeItem\('ns:fr:addme'\);[\s\S]*openAddLink/.test(body), 'never removed BEFORE the fetch');
-  assert.match(body, /m\.openAddLink\(code\)\)\s*\.then\(\(\) => \{ try \{ localStorage\.removeItem\('ns:fr:addme'\); \}/);
+  assert.match(body, /Promise\.resolve\(m\.openAddLink\(code\)\)\.then\(\(\) => true\)\)\)\s*\.then\(done => \{ if \(!done\) return; try \{ localStorage\.removeItem\('ns:fr:addme'\); \}/);
   assert.match(f, /catch \(e\) \{ toast\(why\(e\), 'warn'\); if \(!e \|\| !e\.status\) throw e; return null; \}/);
 });

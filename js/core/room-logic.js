@@ -168,6 +168,9 @@ export function nextHost({ players, presence, exclude }) {
   return order.find(uid => isOnline(presence, uid)) || null;
 }
 
+/** the seats past the `max`-th, by join time (the uid breaks a tie: every phone names the same ones) — THE LAST SEAT, room.js#ninth */
+export const seatsPast = (players, max) => Object.entries(players || {}).sort(([a, x], [b, y]) => ((x && x.joinedAt) || 0) - ((y && y.joinedAt) || 0) || (a < b ? -1 : 1)).slice(max).map(([u]) => u);
+
 // Pick a free color (prefer the requested one).
 export function pickColor(requested, players, me) {
   const taken = new Set(Object.entries(players || {}).filter(([uid]) => uid !== me).map(([, p]) => p.color));

@@ -26,7 +26,7 @@ if (typeof window !== 'undefined') window.addEventListener('ns:notes', () => emi
 /** every pop-up the save-your-key sheet must never open over (tests/keypop + the harbor keypop group read it) */
 //  (CITY G — the Nov 16 5:55 pm entry: + a running DAILY's run (.dy-run) — never over a game, a daily included;
 //   DAILY FIX — the owner: + THE DAILIES screen itself (every .dy-overlay still up) — it waits, then shows once the player has left it)
-export const KEYPOP_COVERED = '.pg-moment, .modal:not(.out), .sh:not(.is-out), .final, .vl-dress, .vl-full, .pf-overlay, .gm, .sg-modal, .sg-fly, .pg-sc, .pg-pv, .sg-big, .dy-run, .dy-overlay:not(.screen-out)';
+export const KEYPOP_COVERED = '.pg-moment, .modal:not(.out), .sh:not(.is-out), .final, .vl-dress, .vl-full, .pf-overlay, .gm, .sg-modal, .sg-fly, .pg-sc, .pg-pv, .sg-big, .dy-run, .dy-overlay:not(.screen-out), .rc-going, .nd-actions.is-join';   // (BUG HUNT, Dec 22: + a start's walk inside, the open JOIN panel)
 let open = null, waitT = 0;
 /** busy() → true while something must not be covered (the title passes its scene's legendary) */
 export function maybeKeyPop({ why = '', busy = null } = {}) {
@@ -41,7 +41,8 @@ export function maybeKeyPop({ why = '', busy = null } = {}) {
 //  sighting's flying photo + the streak preview, and THE SHEET's own class)
 function blocked(busy) {
   const playing = !!(state.code && state.meta && state.meta.status === 'playing' && state.game && state.quit !== state.game.matchId);
-  return playing || !!document.querySelector(KEYPOP_COVERED) || !!(busy && busy());
+  // (… nor over an INVITE LINK's JOIN or the name page — a room on its way: the notice's rule, ui/notice.js)
+  return playing || !!state.invite || state.view === 'setup' || !!document.querySelector(KEYPOP_COVERED) || !!(busy && busy());
 }
 
 async function show(why, busy = null) {

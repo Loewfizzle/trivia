@@ -361,6 +361,29 @@ test('THE DROP A Group 0 (c) — THE LOST RUN: a report held for a resend (too s
   tick();
 });
 
+test('BUG HUNT (Dec 22): two phones resend a HELD match in the same moment, the room already on its rematch → neither is refused, both are paid once', async () => {
+  const uids = ['u-bz1', 'u-bz2'];
+  for (const u of uids) await ensure(u, u.slice(2).toUpperCase());
+  const first = await seedRoom('bluff', uids);
+  assert.equal((await report('u-bz1', first)).status, 'counted');
+  const quick = await seedRoom('bluff', uids);
+  const e = await report('u-bz1', quick, clock + 6000).then(() => null, x => x);
+  assert.equal(e && e.code, 'too_soon');
+  await ref(`rooms/${quick.code}/game`).set({ id: 'bluff', matchId: 'rnext1', phase: 'play', participants: { 'u-bz1': true, 'u-bz2': true } });   // REMATCH
+  const at = clock + 6000 + e.extra.retryAfter, key = `results/${quick.code}_${quick.matchId}`;
+  // the other phone's resend is being counted this very moment (its claim is on the record)
+  const held = await val(key);
+  await ref(key).set({ ...held, st: 'busy', at, by: 'u-bz1' });
+  const r = await report('u-bz2', quick, at + 40).then(x => ({ status: x.status }), x => ({ code: x.code, s: x.status }));
+  assert.equal(r.s, 425, `"in a moment", never a refusal for good (before: 409 — the phone dropped its report) — got ${JSON.stringify(r)}`);
+  await ref(key).set(held);
+  const two = await Promise.all(uids.map((u, i) => report(u, quick, at + 100 + i).then(x => x.status, x => x.code)));
+  for (const s of two) assert.ok(['counted', 'done', 'busy'].includes(s), `neither is lost (${two})`);
+  for (const u of uids) assert.equal((await stats(u)).g.bluff.p, 2, `${u} counted once for the second match`);
+  clock = at + 1000;
+  tick();
+});
+
 test('forged and impossible reports are refused; the match itself still counts', async () => {
   await ensure('u-f1', 'FONE'); await ensure('u-f2', 'FTWO');
   await rejects(processReport('u-x', { code: 'nope', matchId: 'm1' }, clock), 400, 'bad_match');

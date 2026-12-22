@@ -52,6 +52,23 @@ export function outOrder(fresh, boards = {}, players = {}) {
 }
 
 /**
+ * THE PHOTO FINISH (BUG HUNT, Dec 22): the last two out within a moment of each other — the earlier server stamp goes out first (outOrder, question B), but the
+ * host only applied it when both reached it in ONE tick: one a tick later crowned the player who went out FIRST. Asked again when THE CLOSE ends: the
+ * "winner"'s own board says out, stamped before the last out's → the two swap places (+ the KO credit). → a patch | null
+ */
+export function photoFinish(game, boards, queues = {}) {
+  const w = game.cw, b = w && boards[w], out = game.out || {};
+  const last = Object.keys(out).find(u => out[u] && out[u].place === 2), o = last && out[last];
+  if (!b || b.st !== 'out' || !o || o.gone || !(Number(b.at) > 0) || !(Number(b.at) < Number(o.at))) return null;
+  let bd = { ...(game.bd || {}) };
+  const ko = { ...(game.ko || {}) };
+  if (o.by) { bd[o.by] = Math.max(0, (bd[o.by] || 0) - (bd[last] || 0) - 1); ko[o.by] = Math.max(0, (ko[o.by] || 0) - 1); }
+  const by = game.settings.mode === 'survival' ? null : validBy(game, b.by, w, queues[w], b.at);
+  if (by) { bd = applyKo(bd, by, w); ko[by] = (ko[by] || 0) + 1; }
+  return { [`out/${last}`]: null, [`out/${w}`]: { at: b.at, place: 2, rem: 1, by, gone: false }, bd, ko, winner: last, cw: last };
+}
+
+/**
  * ctx: { now, online: { uid: bool }, presence: { uid: { online, lastSeen } }, players?: { uid: { joinedAt } },
  *        live: { boards: { uid: node }, calls: { uid: { w } } } }
  */
@@ -80,7 +97,8 @@ export function nextStep(game, ctx) {
       // + writes its final numbers (view.js#showEnd's own save — writable in 'play'), then 'end' — its 'final' still END_MS after the close began
       if (game.closeAt) {
         if (now < game.closeAt) return null;
-        return { phase: 'end', phaseStartAt: now, phaseEndsAt: Math.max(now + 500, (Number(game.cs) || now) + END_MS), winner: game.cw || null };
+        const swap = photoFinish(game, boards, queues);
+        return { phase: 'end', phaseStartAt: now, phaseEndsAt: Math.max(now + 500, (Number(game.cs) || now) + END_MS), winner: game.cw || null, ...(swap || {}) };
       }
       // battle + SURVIVAL: who is out (topped out, or gone too long)
       const surv = game.settings.mode === 'survival';

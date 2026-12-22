@@ -210,7 +210,9 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
   // THE DROP A Group 0 (c) — THE LOST RUN: a match the server already VERIFIED and held for a resend (M4's 'retry') carries its checked extract
   // (`xs` — the server's own, server-only node): the resend credits from it, never from the room — a solo room closed by BACK TO THE CITY (or
   // any room gone in the meantime) can no longer lose that run
-  if (done && done.st === 'retry' && typeof done.xs === 'string') {
+  // (BUG HUNT, Dec 22: + 'busy' — another phone's resend is being counted this moment (or its function died in the middle): the held extract is still there;
+  //  this ignored it, read the room — already on its next match — and refused the phone for good. credit()'s own claim answers 425 'busy' or takes over)
+  if (done && (done.st === 'retry' || done.st === 'busy') && typeof done.xs === 'string') {
     let x = null;
     try { x = JSON.parse(done.xs); } catch { x = null; }
     if (x && x.ex && x.ex.rows) {

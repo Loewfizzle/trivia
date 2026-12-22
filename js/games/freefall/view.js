@@ -8,7 +8,7 @@ import { firstGo, onTime, goOf } from '../../core/proof.js';
 import { createRun, stepTo, isOver } from './engine.js';
 import { TICK_HZ, RULES_DEFAULT } from './tuning.js';
 import { startOf, liveOf, CALL_WINDOW_MS } from './match.js';
-import { finalPatch } from './director.js';
+import { rescoredNow } from './director.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
 import { follow, nextFollow } from './ghosts.js';
 import { isHost, setState } from '../../store.js';
@@ -112,9 +112,8 @@ export function createView() {
     return since < (outRes.cause === 'made' ? MADE_SHOW_MS : OUT_SHOW_MS) || (since < END_OWED_MS && W.owes());
   }
   // the podium after a wait: scored from the nodes as they … view.js#16
-  // (no nodes in the mirror → the host's own podium, never a re-score of nothing — docs/freefall.md "THE WAKE WITHOUT FRAMES")
-  const hasNodes = (g, runs) => !!runs && Object.keys((g && g.participants) || {}).some(u => runs[u] && runs[u].go > 0);
-  const scoredNow = g => { const runs = runsNow(); if (!hasNodes(g, runs)) return g; try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, serverNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };   // (FIX B: the podium's own moment stays the host's)
+  // (none / a part of the nodes in the mirror → the host's own podium: director.js#rescoredNow — docs/freefall.md "THE WAKE WITHOUT FRAMES")
+  const scoredNow = g => rescoredNow(g, runsNow(), serverNow(), code);   // (FIX B: the podium's own moment stays the host's)
   const mine = g => !!(g && g.participants && g.participants[uid]);
   const treePath = () => `rooms/${code}/ff/${matchId}`, nodePath = () => `${treePath()}/${uid}`;
   let lkGame = null, lkKey = null;

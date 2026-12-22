@@ -4,7 +4,7 @@ import {
   want, release, expectRefusal, setRoomGone, setProofLive, setRoomGame, setRoomCheck, setProofRefused } from './firebase.js';
 import { state, setState } from './store.js';
 import { saveSession, loadSession, loadProfile, setUrlRoom, loadMe, testMode, loadQueue } from './identity.js';
-import { generateCode, normalizeCode, pickColor, sanitizeName, sanitizeAvatar, nextHost, roomIdle, normalizePresence, isOnline, isSoloMeta, soloCode, phoneSideNodes, mayClearSide, mirrorTree } from './core/room-logic.js';
+import { generateCode, normalizeCode, pickColor, sanitizeName, sanitizeAvatar, nextHost, roomIdle, normalizePresence, isOnline, isSoloMeta, soloCode, phoneSideNodes, mayClearSide, mirrorTree, seatsPast } from './core/room-logic.js';
 import { MAX_PLAYERS, NAME_MAX, FROZEN_IDS } from './config.js';
 import { pickLine } from './core/room-lines.js';
 import { hushCandidates, claimFirst, missCooldown, recentMisses } from './core/hush.js';
@@ -21,6 +21,7 @@ const R = code => `rooms/${code}`;
 // CONN: the database line is wanted while HOST / JOIN / a resume / an invite check runs ('join') and the whole time we're in a
 // room ('room', from enterRoom to exitRoom) — firebase.js parks it 30 s after the last reason lets go
 const joining = fn => async (...a) => { want('join'); try { return await fn(...a); } finally { release('join'); } };
+const moving = fn => joining(async (...a) => { moves++; try { return await fn(...a); } finally { moves--; } });
 let unsubs = [];
 let liveUnsubs = [];
 let liveWanted = null;
@@ -139,8 +140,18 @@ async function openByTicket(kind, claim) {
   }
   return null;
 }
-export const createRoom = joining(async profile => {
-  cancelResume();   // (LOAD FIX 4: a late boot resume never walks this phone back into its old room after a HOST)
+// ROOMS & MATCHES — BUG HUNT (Dec 22): NO WAIT FOR EVER. A read / write on a line that never opens never settles: JOIN said "Knocking…" for ever, PLAY NOW did
+// nothing. Each step a player waits on is raced (`net`); an attempt another move overtook (a JOIN, a HOST, a PLAY NOW — the generation) never walks in late.
+export const NET_WAIT_MS = 20_000;
+const net = p => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error('network')), NET_WAIT_MS); })]).finally(() => clearTimeout(t)); };
+/** a room made too late (its player is somewhere else by now): closed again, never entered */
+async function stillWanted(code, gen, solo = false) {
+  if (gen === moveGen) return;
+  closeRoom(code, solo).catch(() => {});
+  throw new Error('COULDN’T OPEN A ROOM — CHECK YOUR CONNECTION AND TRY AGAIN');
+}
+export const createRoom = moving(async profile => {
+  const gen = cancelResume();   // (LOAD FIX 4: a late boot resume never walks this phone back into its old room after a HOST)
   await claimSeatFor(null);   // (LOBBY FIXES — ONE ACCOUNT, ONE ROOM: already seated on another device → MOVE HERE · CANCEL — seat.js)
   let code = await openByTicket('word', claimRoom);
   if (!code) {
@@ -159,6 +170,7 @@ export const createRoom = joining(async profile => {
   await clearSideNodes(code);
   await takeSeat(code);
   await writePlayer(code, profile, {});
+  await stillWanted(code, gen);
   enterRoom(code);
   roomPushLater(code);
   return code;
@@ -176,8 +188,8 @@ async function claimSolo(code, gameId) {
     settings: { solo: { on: true, g: String(gameId || '').slice(0, 16) } } };
   return claimMeta(code, meta);   // (THE LOCKDOWN PASS — the same look + create-only write)
 }
-export const createSoloRoom = joining(async (profile, gameId) => {
-  cancelResume();
+export const createSoloRoom = moving(async (profile, gameId) => {
+  const gen = cancelResume();
   await claimSeatFor(null);
   // (THE HARDENING PASS — B6: the server's ticket first — a solo room's code too; the old way when /api is out of reach)
   let code = await openByTicket('solo', c => claimSolo(c, gameId));
@@ -191,6 +203,7 @@ export const createSoloRoom = joining(async (profile, gameId) => {
   // (LOCKED once its one seat is taken — the rules refuse even the host's own first player write into a locked room; the code is 4 random
   //  letters nobody has seen, so the instant before the lock is closed to everyone in practice)
   await update(dbRef(`${R(code)}/meta`), { locked: true }).catch(() => {});
+  await stillWanted(code, gen, true);
   enterRoom(code, { solo: true });
   return code;
 });
@@ -290,10 +303,10 @@ async function askGrant(code) {
 const NO_ROOM = code => `No room behind ${code}. Check the hush word, or ask the host for a new invite (rooms close after an hour without a game).`;
 const UNREACHABLE = 'COULDN’T REACH THE ROOM — CHECK YOUR CONNECTION AND TRY AGAIN';
 
-export const joinRoom = joining(async (input, profile) => {
+export const joinRoom = moving(async (input, profile) => {
   const code = normalizeCode(input);
   if (!code) throw new Error('The hush word is 4 letters.');
-  cancelResume();   // (LOAD FIX 4: the dock joins a still-running boot resume for the SAME room itself — title-dock.js#join; any other join wins)
+  const gen = cancelResume();   // (LOAD FIX 4: the dock joins a still-running boot resume for the SAME room itself — title-dock.js#join; any other join wins)
   const wait = joinWait();
   if (wait > 0) throw new Error(`Easy there — too many wrong words. Try again in ${Math.ceil(wait / 1000)} s.`);
   const g = await askGrant(code);
@@ -305,7 +318,7 @@ export const joinRoom = joining(async (input, profile) => {
     throw new Error(`Easy there — too many tries. Try again in ${Math.ceil((Number(g.retryAfter) || 60_000) / 1000)} s.`);
   }
   let room;
-  try { room = await readRoomBasics(code); } catch (e) { if (isRefusal(e)) throw new Error(g ? UNREACHABLE : NO_ROOM(code)); throw e; }
+  try { room = await net(readRoomBasics(code)); } catch (e) { if (isRefusal(e)) throw new Error(g ? UNREACHABLE : NO_ROOM(code)); throw e; }
   if (room.meta && roomIdle(room.meta, serverNow())) { await deleteRoom(code); room.meta = null; }
   if (!room.meta) { noteMiss(); throw new Error(NO_ROOM(code)); }
   if (room.kicked) throw new Error('The host removed you from this room.');
@@ -316,16 +329,29 @@ export const joinRoom = joining(async (input, profile) => {
   // (LOBBY FIXES — ONE PROFILE, ONE SEAT + ONE ACCOUNT, ONE ROOM: this profile already sits here or in another room on another device →
   //  "You're already in … on another device" · MOVE HERE · CANCEL (CANCEL throws: the title says so); then the seat is this device's)
   await claimSeatFor(code);
-  await takeSeat(code);
+  await net(takeSeat(code));
   if (!room.players[state.uid] && room.meta.status === 'playing') toast('GAME IN PROGRESS — YOU’LL WATCH, THEN JOIN THE NEXT ONE', 'info', 4500);
-  try { await writePlayer(code, profile, room.players); } catch (e) {
+  try { await net(writePlayer(code, profile, room.players)); } catch (e) {
+    // (no answer: the write may still land later — its undo is queued right behind it, never a ghost guest)
+    if (/^network$/.test(String(e && e.message))) { if (!room.players[state.uid]) unseat(code); throw e; }
     // the host locked the door between our look and our step inside (the rules refused the new seat)
     const locked = await get(dbRef(`${R(code)}/meta/locked`)).then(s => s.val() === true).catch(() => false);
     throw locked ? new Error(LOCKED_MSG) : e;
   }
+  if (!room.players[state.uid] && await ninth(code, others)) { unseat(code); throw new Error(`Room ${code} is full (${MAX_PLAYERS}/${MAX_PLAYERS} players).`); }
+  if (gen !== moveGen) { if (!room.players[state.uid]) unseat(code); throw new Error('network'); }
   enterRoom(code);
   return code;
 });
+/** this phone's node out of a room it never entered (best effort, queued on a dead line) */
+const unseat = code => { update(dbRef(R(code)), { [`players/${state.uid}`]: null, [`presence/${state.uid}`]: null }).catch(() => {}); };
+/** THE LAST SEAT: two phones that both saw 7 seats taken both sat down (nine in a room of eight). Read once more after the write: past the 8th by its
+ *  join time = this phone steps out again (only near a full room: no extra read on most joins) */
+async function ninth(code, others) {
+  if (others < MAX_PLAYERS - 3) return false;
+  const P = await net(get(dbRef(`${R(code)}/players`))).then(s => s.val() || {}, () => ({}));
+  return seatsPast(P, MAX_PLAYERS).includes(state.uid);
+}
 
 // Called on boot: puts a refreshed/returning player straight back into their room.
 // Returns 'ok', 'none' (no saved room), 'gone' (closed / removed / full — forgotten) or
@@ -336,11 +362,13 @@ export const joinRoom = joining(async (input, profile) => {
 // (cancelResume: checked after every wait — a cancelled resume writes nothing more and never enters the room → 'cancelled').
 let resumeRun = null;   // { code, p } while a resume is out
 let resumeGen = 0;
+let moveGen = 0, moves = 0;   // (BUG HUNT, Dec 22: a JOIN / HOST / PLAY NOW each its number — an overtaken one never walks in; how many are out)
 export const pendingResume = code => (resumeRun && (!code || resumeRun.code === code) ? resumeRun.p : null);
-export function cancelResume() { resumeGen++; }
+export function cancelResume() { resumeGen++; return ++moveGen; }   // (→ the new move's own number: `gen`)
 export async function resumeSession() {
   const session = loadSession();
   if (!session || !session.code) return 'none';   // (no saved room: the line stays parked)
+  if (moves) return 'cancelled';   // (a tap was faster than the boot's line: the resume never walks over it)
   const gen = ++resumeGen;
   const run = { code: session.code, p: resumeSaved(session, () => gen !== resumeGen) };
   resumeRun = run;
@@ -395,10 +423,29 @@ function birthdayRoom(code) {
     return A.api('profile', { action: 'birthdayRoom', room: code, tz });
   }).catch(() => {}), 3000);
 }
+// ONE PHONE, ONE SEAT (BUG HUNT, Dec 22): the room this phone still remembered (never left with LEAVE) keeps no ghost of it once it sits down elsewhere — the
+// same writes as a LEAVE: a host's hand-off to a player online now, the last one out closes it. (A solo room · one a queued report still needs: left as it is)
+async function dropOldSeat(code) {
+  if (soloRejoin(code) || loadQueue().some(x => x.code === code)) return;
+  want('old-seat');
+  try {
+    const uid = state.uid, [meta, players, presence] = (await net(Promise.all(['meta', 'players', 'presence'].map(k => get(dbRef(`${R(code)}/${k}`)))))).map(s => s.val());
+    if (!meta || !players || !players[uid]) return;
+    if (meta.hostId === uid) {
+      if (!Object.keys(players).some(u => u !== uid)) { await closeRoom(code, isSoloMeta(meta)); return; }
+      const heir = nextHost({ players, presence: normalizePresence(presence || {}), exclude: uid });
+      if (heir) { expectRefusal(`${R(code)}/meta`, 'hand-off refused: the heir is offline'); await update(dbRef(`${R(code)}/meta`), { hostId: heir, hostBeat: serverTimestamp() }).catch(() => {}); }
+    }
+    await update(dbRef(R(code)), { [`presence/${uid}`]: null, [`players/${uid}`]: null });
+  } catch (e) { if (!isRefusal(e)) console.warn('old seat', e && e.message); }
+  finally { release('old-seat'); }
+}
 function enterRoom(code, { solo = false } = {}) {
   want('room');
   stopListening();
   if (lostCode === code) lostCode = null;   // (THE SEAT THAT ENDED: a room entered again is this phone's again)
+  const old = loadSession();
+  if (old && old.code && old.code !== code) dropOldSeat(old.code);
   saveSession(code);
   if (!solo && !soloRejoin(code)) setUrlRoom(code);   // (PLAY NOW: a solo room's code never in the address bar)
   seen = { meta: false, self: false };
@@ -484,7 +531,7 @@ function watchLive(code, game) {
   const paths = livePathsFor(game), trees = liveTreesFor(game);
   const live = {};
   const loaded = new Set();
-  for (const [name, path] of Object.entries(paths)) {
+  const listen = (name, path, wait) => {
     const tree = trees.includes(name);   // (LAST MILE: a proof tree is mirrored in place — room-logic.js#mirrorTree)
     // (a path starting with '/' is absolute — THE SEAL's envelopes, outside rooms/)
     liveUnsubs.push(onValue(dbRef(path.startsWith('/') ? path.slice(1) : `${R(code)}/${path}`), s => {
@@ -496,8 +543,15 @@ function watchLive(code, game) {
       if (T) { T.ms += performance.now() - t0; T.n++; }
       loaded.add(name);
       setState({ live: { ...live }, liveKey: loaded.size === Object.keys(paths).length ? key : null });
+    }, err => {
+      // (BUG HUNT, Dec 22 — THE CLAIM BETWEEN THE UNSEAL AND THE RESULTS: a phone claiming a dead host's room asks for the sealed boards a moment before
+      //  the server has taken its claim → refused, the listener gone, liveKey null for ever: nobody directed the match again. THAT path is asked again
+      //  until it is let in — 0.5 s, then twice as long each time, 8 s at most; what the phone already holds stays)
+      console.info('[live]', name, err && err.message);
+      setTimeout(() => { if (state.code === code && liveWanted === key) listen(name, path, Math.min(8000, wait * 2)); }, wait);
     }));
-  }
+  };
+  for (const [name, path] of Object.entries(paths)) listen(name, path, 500);
 }
 
 // (Re)registers presence; called on room entry and on every reconnect (a new socket = a new connection id).
@@ -673,6 +727,10 @@ export function exitRoom(reason, kind = 'warn', { keepSeat = false, how = 'close
   if (reason && !solo) toast(reason, kind, 3500);
 }
 
+// THE LEAVE WITH NO SIGNAL (BUG HUNT, Dec 22): a write on a dead line never settles — LEAVE waited on the first one and never left. All its writes are QUEUED at
+// once in the same order (the hand-off, then this phone's own node), waited for ≤ LEAVE_WAIT_MS, and the phone leaves; the queue is sent when the line is back
+const LEAVE_WAIT_MS = 2500;
+const settledSoon = p => Promise.race([p, new Promise(r => setTimeout(r, LEAVE_WAIT_MS))]);
 export async function leaveRoom({ keepSeat = false, reason = null, heir: given = null } = {}) {
   const code = state.code;
   if (!code) return;
@@ -680,6 +738,9 @@ export async function leaveRoom({ keepSeat = false, reason = null, heir: given =
   myConn = null;   // leaving: the self-heal must not write us back while the node goes
   leavingCode = code;
   if (roomLeft) roomLeft();
+  want('leaving');
+  const writes = [];
+  const say = p => { writes.push(p); return p; };
   try {
     const others = Object.keys(state.players).filter(u => u !== uid);
     if (state.meta && state.meta.hostId === uid) {
@@ -691,24 +752,26 @@ export async function leaveRoom({ keepSeat = false, reason = null, heir: given =
         //  'hand-off refused: the heir is offline', never the re-publish alarm)
         if (heir) {
           expectRefusal(`${R(code)}/meta`, 'hand-off refused: the heir is offline');
-          try { await update(dbRef(`${R(code)}/meta`), { hostId: heir, hostBeat: serverTimestamp() }); } catch (e) { console.info('hand-off refused: the heir is offline', e && e.message); }
+          say(update(dbRef(`${R(code)}/meta`), { hostId: heir, hostBeat: serverTimestamp() }).catch(e => { console.info('hand-off refused: the heir is offline', e && e.message); }));
         }
       } else {
         // (CITY F — A QUEUED REPORT's PROOF: a report of this room still in the queue (/api down) — the room + its proof nodes are the server's
         //  only evidence: it is KEPT (this phone just leaves) and closed once the queue has answered — sweepKeptRooms, from profile/queue.js)
         //  (THE CARD + TAP FIX, Dec 1: never for a report the server already HOLDS checked — `sv`, the queue's 'too_soon' — its resend needs no room; a solo room
         //   left on its podium inside the 45 s gap used to stay open until the resend — profile/queue.js)
-        if (loadQueue().some(x => x.code === code && !x.sv)) { keptRooms(KEPT.concat(code)); await update(dbRef(`${R(code)}/presence`), { [uid]: null }).catch(() => {}); exitRoom(reason, 'info', { keepSeat, how: 'leave' }); return; }
-        await closeRoom(code, isSoloMeta(state.meta)); // last one out turns off the lights
-        exitRoom(reason, 'info', { keepSeat, how: 'leave' });
+        if (loadQueue().some(x => x.code === code && !x.sv)) { keptRooms(KEPT.concat(code)); await settledSoon(say(update(dbRef(`${R(code)}/presence`), { [uid]: null }).catch(() => {}))); if (state.code === code) exitRoom(reason, 'info', { keepSeat, how: 'leave' }); return; }
+        await settledSoon(say(closeRoom(code, isSoloMeta(state.meta)))); // last one out turns off the lights
+        if (state.code === code) exitRoom(reason, 'info', { keepSeat, how: 'leave' });
         return;
       }
     }
-    await onDisconnect(dbRef(`${R(code)}/presence/${uid}`)).cancel();
+    say(onDisconnect(dbRef(`${R(code)}/presence/${uid}`)).cancel().catch(() => {}));
     // (CITY PART 2 — THE REVIEW: a leaver's GAME VOTE goes first, in its own write — the rule wants the seat for a take-back; old rules refuse it quietly)
-    if (state.gv && state.gv[uid]) { expectRefusal(`${R(code)}/gv/${uid}`, 'a leaver\u2019s game vote (rules without gv)', 8000, 'late-vote'); await update(dbRef(R(code)), { [`gv/${uid}`]: null }).catch(() => {}); }
-    await update(dbRef(R(code)), { [`presence/${uid}`]: null, [`players/${uid}`]: null });
+    if (state.gv && state.gv[uid]) { expectRefusal(`${R(code)}/gv/${uid}`, 'a leaver\u2019s game vote (rules without gv)', 8000, 'late-vote'); say(update(dbRef(R(code)), { [`gv/${uid}`]: null }).catch(() => {})); }
+    say(update(dbRef(R(code)), { [`presence/${uid}`]: null, [`players/${uid}`]: null }));
+    await settledSoon(Promise.all(writes));
   } catch (e) { console.warn('leave', e); }
+  finally { Promise.allSettled(writes).then(() => release('leaving')); }
   if (state.code === code) exitRoom(reason, 'info', { keepSeat, how: 'leave' });
 }
 

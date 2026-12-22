@@ -12,7 +12,8 @@
 // The claim (js/profile/sightings.js) runs from the tap; the server's answer decides SPOTTED / the reveal. A preview (&force= / the panel)
 // plays the reaction, the flash + the print — never SPOTTED, never the album. &sgdemo=<id> (the owner's preview): the first-time sequence
 // on demand, never claimed, never kept. The photo is kept ON THIS DEVICE (js/profile/album.js); the sighting record on the server.
-import { takeLayer } from '../ui/layers.js';
+import { takeLayer, onCloseAll } from '../ui/layers.js';
+import { state } from '../store.js';
 import { h } from '../ui/dom.js';
 import { claimSighting } from '../profile/sightings.js';
 import { SIGHTING, nth } from '../core/sightings.js';
@@ -135,6 +136,9 @@ export function pairCard(id) {
   return h('div.sg-card', { style: cardVars(s.card), dataset: { item: it ? it.id : s.card } }, h('i', em ? em.glyph : '✦'), h('span', 'LEGENDARY'), h('em.sg-shine'));
 }
 
+// NEVER OVER A MATCH (BUG HUNT, Dec 22): the photo parked in the corner outlived a match's start — the city gone, its craft read as "left the screen" and the
+// moment opened full screen over the running game. A start's stamp (or a running match) drops the print + the moment; the photo is still kept, the claim is the server's
+const started = () => !!document.querySelector('.rc-going') || !!(state.code && state.meta && state.meta.status === 'playing');
 let busy = null;
 /** a tap that found a legendary → the moment (one at a time; a second tap while it runs only reacts) */
 export async function onSighting(sg, ctx = {}) {
@@ -188,6 +192,8 @@ async function run(sg, ctx, claimP) {
   let openNow = false;
   const chip = parkPrint(pol, { x: box.x, y: box.y }, still, () => { openNow = true; last.tappedPrint = true; });
   setPhase('print');
+  let cut = false; const off = onCloseAll(() => { if (started()) { cut = true; off(); chip.remove(); } });
+  const dropped = () => cut || started();
   // the server's answer (it has had ~0.7 s; a slow line: up to 6 s more, then the print stands as SPOTTED-unverified)
   const res = await Promise.race([claimP, wait(6000).then(() => ({ state: 'queued', slow: true }))]);
   const st = res && res.state, r = (res && res.r) || {};
@@ -220,7 +226,7 @@ async function run(sg, ctx, claimP) {
   if (BIG.includes(sg.id) && !sg.demo && ctx.scene && ctx.scene.sightBoxes) {
     setPhase('waiting');
     const t0 = Date.now(); let goneAt = 0, seen = Date.now();
-    while (!openNow && Date.now() - t0 < 75e3) {
+    while (!openNow && !dropped() && Date.now() - t0 < 75e3) {
       if (document.hidden) { goneAt = 0; seen = Date.now(); await wait(300); continue; }
       if (Date.now() - seen < 400) { await wait(120); continue; }    // (just back: let the city draw a frame first)
       const up = ctx.scene.sightBoxes().some(b => b.id === sg.id && b.x > -b.rx && b.x < innerWidth + b.rx && b.y > -b.ry && b.y < innerHeight + b.ry);
@@ -231,6 +237,8 @@ async function run(sg, ctx, claimP) {
   }
   // (a print that only just parked rests a beat before it grows back — never a shrink straight into a grow)
   { const rest = 1300 - (performance.now() - (chip._at || 0)); if (!still && !openNow && rest > 0) await wait(rest); }
+  off();
+  if (dropped()) { chip.remove(); setPhase('done'); savePhoto(); return; }
   await bigMoment(sg, { pol, chip, first, preview: st === 'preview', still, cap });
   savePhoto();
 }
@@ -278,13 +286,17 @@ async function bigMoment(sg, { pol, chip, first, preview, still }) {
   const closed = new Promise(r => { closeR = r; });
   const close = () => { if (modal.classList.contains('is-out')) return; releaseLayer(); modal.classList.add('is-out'); setPhase('done'); setTimeout(() => { if (scene) scene.surface.destroy(); modal.remove(); closeR(); }, 320); };
   const done = () => { modal.classList.add('is-done'); shownAt = performance.now(); };
+  const offAll = onCloseAll(() => { if (started()) close(); }), gone = () => modal.classList.contains('is-out');
+  closed.then(offAll);
   // (THE HOLD: taps in its first second never dismiss it — a skip-tap can't throw it away unread)
   modal.addEventListener('pointerup', e => { if (!modal.classList.contains('is-done') || performance.now() - shownAt < 1000) return; if (e.target.closest('.sg-go')) return; close(); });
   go.addEventListener('click', () => { if (performance.now() - shownAt >= 350) close(); });
   await wait(still ? 200 : 2300);
+  if (gone()) { await closed; return; }
   if (!preview) { const stp = pol.querySelector('.sg-stamp'); stp.classList.add('is-on'); setPhase('spotted'); }
   if (first) {
     await wait(still ? 300 : 1100);
+    if (gone()) { await closed; return; }
     modal.classList.add('is-reveal'); setPhase('reveal');
     sfx('card-reveal');
     pctFor({ fresh: true }).then(p => { const v = p && p.i ? p.i[s.card] : null; if (v) pctEl.textContent = pctLine(v); }).catch(() => {});

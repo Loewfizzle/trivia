@@ -882,18 +882,18 @@ export function createTitle() {
   // CITY C — THE ADD-ME LINK (/?add=<code>, kept until this phone has a profile) → "ADD <NAME>?"; the push's /?fr=in → YOUR card
   function addLinkSoon() {
     let code = null; try { code = localStorage.getItem('ns:fr:addme'); } catch { /* fine */ }
-    if (!code || destroyed) return;
+    if (!code || destroyed || (st && (st.code || st.invite))) return;   // (BUG HUNT, Dec 22: never over a room, or one on its way — the link waits for the next visit)
     lazyImport(import('../profile/me.js'), '../profile/me.js', import.meta.url).then(M => {
       if (!M.myPid()) return;   // (no profile yet — it waits for the first one)
       // (FIXES R1 — THE REVIEW A14: the link is forgotten only once the server ANSWERED — a failed fetch keeps "ADD <NAME>?" for the next visit)
-      return lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url).then(m => m.openAddLink(code))
-        .then(() => { try { localStorage.removeItem('ns:fr:addme'); } catch { /* fine */ } });
+      return lazyImport(import('../profile/friends-ui.js'), '../profile/friends-ui.js', import.meta.url).then(m => (destroyed || (st && (st.code || st.invite)) ? false : Promise.resolve(m.openAddLink(code)).then(() => true)))
+        .then(done => { if (!done) return; try { localStorage.removeItem('ns:fr:addme'); } catch { /* fine */ } });
     }).catch(() => {});
   }
   { const q0 = new URLSearchParams(location.search), add = q0.get('add'), fr = q0.get('fr');
     if (add && /^[a-z0-9]{7}$/i.test(add)) { try { localStorage.setItem('ns:fr:addme', add.toLowerCase()); } catch { /* fine */ } }
     if (add || fr) { try { q0.delete('add'); q0.delete('fr'); history.replaceState(history.state, '', `${location.pathname}${q0.toString() ? `?${q0}` : ''}${location.hash}`); } catch { /* fine */ } }
-    if (fr === 'in') setTimeout(() => { if (!destroyed) lazyImport(import('./profile.js'), './profile.js', import.meta.url).then(m => m.openCard()).catch(() => {}); }, 3600); }
+    if (fr === 'in') setTimeout(() => { if (!destroyed && !(st && (st.code || st.invite))) lazyImport(import('./profile.js'), './profile.js', import.meta.url).then(m => m.openCard()).catch(() => {}); }, 3600); }
   // (CITY B's add-on: the YOU tab's badge never changes under a finger — afterTap)
   function frBadge(n) { afterTap(() => frBadgeNow(n)); }
   function frBadgeNow(n) {

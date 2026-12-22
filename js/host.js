@@ -10,7 +10,7 @@ import { minPlayersOf, rematchSettingsOf, frameProblems } from './games/cartridg
 import { state, isHost, onlineMap, setState, subscribe } from './store.js';
 import { setHostGone, setWoke, expectRefusal } from './firebase.js';
 import { shouldClaimHost, isOnline, roomIdle, gameRunning, GAME_ON_LINE, staleProofPaths, REPORT_LOCK_NODES, isSoloMeta, soloSettings } from './core/room-logic.js';
-import { closeIdleRoom, createSoloRoom, leaveRoom, onRoomLeft } from './room.js';
+import { closeIdleRoom, createSoloRoom, leaveRoom, onRoomLeft, cancelResume } from './room.js';
 import { loadProfile } from './identity.js';
 import { DIRECTOR_TICK_MS, HOST_BEAT_MS, MIN_PLAYERS, isPlayable } from './config.js';
 import { GAME_MODULES, liveKeyFor, ALL_PLAYER_NODES, NEW_PLAYER_NODES, PROOF_NODE_LIST, LOCKED_PROOF_NODES, loadGame, metaOf } from './games/registry.js';
@@ -193,8 +193,15 @@ function beat(now) {
   if (state.meta.status === 'playing' && !endedLong && now - lastActive > 10 * 60_000) { lastActive = now; patch.activeAt = serverTimestamp(); }
   hostStats.beats++;
   if (!hostWriteOk()) return;   // (THE ERRORS GROUP: checked again right before the write — CITY PART 1: the one gate)
-  update(dbRef(`rooms/${state.code}/meta`), patch).catch(() => {});
+  if (!beatAcked || beatRoom !== state.code) { beatRoom = state.code; beatAcked = Date.now(); }   // (another room: its own line)
+  update(dbRef(`rooms/${state.code}/meta`), patch).then(() => { beatAcked = Date.now(); }, () => {});
 }
+// THE SILENT LINE (BUG HUNT, Dec 22): a host whose signal is gone for a few seconds (the socket not yet known dead) went on deciding from its OLD copy — a
+// SCORE RUSH that ended in that gap got a podium without the others' last seconds. No beat answered for HOST_SILENT_MS = no step: the first answer comes
+// after everything the room said meanwhile, so the copy is fresh again. (A solo run has nobody else's numbers: never held)
+export const HOST_SILENT_MS = 3500;
+let beatAcked = 0, beatRoom = '';
+const lineSilent = game => Object.keys(game.participants || {}).length > 1 && beatAcked > 0 && beatRoom === state.code && Date.now() - beatAcked > HOST_SILENT_MS;
 
 export async function claimHost(oldHost) {
   const code = state.code;
@@ -209,7 +216,7 @@ export async function claimHost(oldHost) {
     const res = await runTransaction(dbRef(`rooms/${code}/meta/hostId`), cur => (!here() ? undefined : cur === oldHost || cur == null ? state.uid : undefined));
     if (res.committed && res.snapshot.val() === state.uid && here()) {
       myClaim = { code, at: Date.now() };   // (SPEED PASS B: this phone's own claim says its own line — watchHand stays quiet)
-      lastBeat = 0;
+      lastBeat = 0; beatRoom = state.code; beatAcked = Date.now();
       await update(dbRef(`rooms/${code}/meta`), { hostBeat: serverTimestamp() });
       if (here()) toast('HOST SIGNAL LOST — YOU ARE NOW THE HOST', 'warn', 3500);
     }
@@ -249,7 +256,7 @@ function direct(now) {
   if (!mod) { loadGame(game.id).catch(() => {}); return; }   // (SHELL 2.0 B1: a new host / a refresh — the cartridge loads, the next tick directs)
   if (game.pz != null && !pageHidden() && soloHold('resume')) return;   // (THE DROP B add-on: a paused solo run on a visible page — back with its 3-2-1)
   // Only decide with player data that belongs to the current step.
-  if (state.liveKey !== liveKeyFor(game)) return;
+  if (state.liveKey !== liveKeyFor(game) || lineSilent(game)) return;
   mod.prepare(game, { code: state.code, host: true, now, live: state.live }); // e.g. word lists / trivia top-ups on a freshly promoted host (FR7 FIXES A: + the clock + the room's live data — HOLD'EM's host poke)
   const step = mod.step(game, { code: state.code, now, live: state.live, online: onlineMap() });
   if (!step) return;
@@ -330,9 +337,11 @@ export function startGame(gameId, settings, { quick = false, solo = false, inPla
 async function startGameNow(gameId, settings, quick = false) {
   globalThis.__nsHandoff = { at: performance.now(), why: `game ${gameId}` };   // (THE SCHOOL-BOOK FIX — THE HAND-OFF: the city's gaps from here are the opening's, never a stall — core/handoff.js)
   lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (FRIENDS C — THE SLOW-3G START: its whole graph at once)
+  const room = state.code;
   const mod = await loadGame(gameId).catch(() => null);   // (SHELL 2.0 B1 — THE LAZY LOGIC: the cartridge loads on the host's tap; FRIENDS C: its whole graph at once)
   if (!mod) return false;
   if (!hostWriteOk() && !(await writeOkSoon())) return false;   // (CITY PART 1: the one host-write gate — THE PLAY BOUNCE: a pending wake check is waited for)
+  if (state.code !== room) return false;   // (left while it loaded)
   // (WINDOWS — ONLY TWO GAMES PLAYABLE: a hidden game never starts — not from a rematch, an invite, a stale link or the console)
   if (!isPlayable(gameId)) { toast('COMING SOON', 'info'); return false; }
   // (FR7 FIXES A — B2: THE INITIATE GUARD — never a new game over the match the room is still playing; core/room-logic.js#gameRunning)
@@ -367,8 +376,10 @@ async function startGameNow(gameId, settings, quick = false) {
     toast('COULD NOT START — TRY AGAIN', 'err');
     return false;
   }
+  if (state.code !== room || !isHost()) return false;   // (left, or another phone the host, while the match was prepared: never written into the room this phone is in now)
   const { $room, ...game } = created;
   inflight = { sig: '', at: 0 };
+  clearNewNodes(room, true);   // (BUG HUNT, Dec 22: BEFORE the match's write — after it, a REMATCH IN PLACE's phones had already written their "new to me" list, and it was wiped)
   // (BEFORE-LAUNCH: a match's seal can be the server's evidence (OVERCLOCK's re-grade — the rules keep it): a start from a podium keeps it)
   if (!(state.game && state.game.matchId)) wipeSeal(state.code);   // (from the lobby only)
   await update(dbRef(`rooms/${state.code}`), {
@@ -384,7 +395,6 @@ async function startGameNow(gameId, settings, quick = false) {
   //  goes on, the refusal is the quiet 'late-vote'); AFTER the status write (THE REVIEW: no vote slips in between — the rule takes votes only in
   //  the lobby) + only a start that went through (a failed one keeps them); only when there are votes to clear)
   if (state.gv && Object.keys(state.gv).length) { expectRefusal(`rooms/${state.code}/gv`, 'the game votes cleared at a start (rules without gv)', 8000, 'late-vote'); update(dbRef(`rooms/${state.code}`), { gv: null }).catch(() => {}); }
-  clearNewNodes(state.code, true);
   pruneProofs(state.code, [prevM, matchId]);
   withChat(m => m.announceStart(gameId, matchId));
   return true;
@@ -413,7 +423,8 @@ async function playSoloNow(gameId, settings) {
   try {
     lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (the cartridge's graph, at once)
     await Promise.race([firebaseReady, new Promise((_, rej) => setTimeout(() => rej(new Error('network')), 20000))]);
-    if (!state.code) await createSoloRoom(prof, gameId);
+    // (BUG HUNT, Dec 22: a line that never opens never answers — 20 s, then the words; the attempt is overtaken: it never walks this phone in late)
+    if (!state.code) await Promise.race([createSoloRoom(prof, gameId), new Promise((_, rej) => setTimeout(() => { if (!state.code) cancelResume(); rej(new Error('network')); }, 20000))]);
     const ready = await until(() => !!state.code && isHost() && !!(state.players && state.players[state.uid]) && isOnline(state.presence, state.uid), 8000);
     if (!ready) throw new Error('network');
     const meta = metaOf(gameId) || await loadGame(gameId).catch(() => null);
@@ -457,8 +468,10 @@ export function rematch({ inPlace = false } = {}) {
   if (!hostWriteOk() || !(state.game || (back && back.g))) return Promise.resolve(false);
   markMove();
   const id = state.game ? state.game.id : back.g;
-  const game = state.game;
-  return settleFinal().then(() => loadGame(id)).catch(() => null).then(mod => {   // (SHELL 2.0 B1: the cartridge's rematchSettings — loaded, it's in the tab already)
+  const game = state.game, room = state.code, was = game && game.matchId;
+  return settleFinal().then(() => loadGame(id)).catch(() => null).then(mod => {
+    // (BUG HUNT, Dec 22 — backToLobby's guard: the settle waits up to 6 s; this phone left meanwhile — or sits in another room, or a new match runs — nothing starts)
+    if (state.code !== room || !state.meta || !isHost() || (state.game && state.game.matchId !== was)) return false;   // (SHELL 2.0 B1: the cartridge's rematchSettings — loaded, it's in the tab already)
     const settings = (state.meta.settings && state.meta.settings[id]) || (game && game.settings) || (mod && mod.DEFAULT_SETTINGS) || (metaOf(id) || {}).DEFAULT_SETTINGS || {};
     return startGame(id, rematchSettingsOf(mod, settings, game), { quick: true, inPlace: inPlace && !!(state.game && state.game.phase === 'final') });
   });   // (THE CARTRIDGE PLUG: a game may adjust its rematch)   // (LOBBY FIXES: the QUICK start)

@@ -40,7 +40,10 @@ export function songAt(game, t) {
   const starts = songStarts(game);
   let i = 0;
   while (i + 1 < starts.length && t >= starts[i + 1]) i++;
-  return { i, start: starts[i], end: starts[i] + (game.sd[i] || 180_000) };
+  // (BUG HUNT, Dec 22: a match dealt with NO songs — the host's song list never came — has neither `songs` nor `sd` in the database, which drops an empty
+  //  list: this threw at every tick of the host's last step and the podium never came. No songs = one silent song from the start)
+  const start = starts.length ? starts[i] : Number(game.songStartAt) || 0;
+  return { i, start, end: start + ((game.sd && game.sd[i]) || 180_000) };
 }
 
 /** How many songs a match has used by server time t (advances the room playlist). */

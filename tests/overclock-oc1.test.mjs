@@ -515,5 +515,5 @@ test('THE RULES-LAG: the nodes newer than the published rules (ocm, ocnext) are 
   const host = readFileSync('js/host.js', 'utf8');
   // (FR7 FIXES B — A SEAT IS NOT A PLAY: the return keeps the proof nodes — `clearNewNodes(code, true)`)
   assert.ok(host.includes('const clearNewNodes = (code, keepProof = false) =>') && /clearNewNodes = \(code, keepProof = false\) =>.*\.catch\(\(\) => \{\}\)/.test(host), 'best effort');
-  assert.equal((host.match(/clearNewNodes\((state\.)?code(, true)?\)/g) || []).length, 2, 'at the start + the return');
+  assert.equal((host.match(/clearNewNodes\((state\.code|code|room)(, true)?\)/g) || []).length, 2, 'at the start + the return');
 });

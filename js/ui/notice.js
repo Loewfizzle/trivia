@@ -47,7 +47,7 @@ export async function maybeNotice({ busy = null, now = serverNow() } = {}) {
   const { KEYPOP_COVERED } = await lazyImport(import('../profile/keypop.js'), '../profile/keypop.js', import.meta.url);
   // (HIGH RISE — THE TWIST REPEAT FIX, Dec 21 — the cloud's e2e-presence red: an INVITE LINK (?room= — state.invite, cleared at the join or the
   //  leave) is a room on its way: the notice opened over it 5.2 s after the reveal and a guest's JOIN tap landed on the sheet — it waits for it too)
-  const blocked = () => !!state.code || !!state.invite || !!state.daily || !!document.querySelector(KEYPOP_COVERED) || !!(busy && busy());
+  const blocked = () => !!state.code || !!state.invite || state.view === 'setup' || !!state.daily || !!document.querySelector(KEYPOP_COVERED) || !!(busy && busy());
   // (THE DAILIES — BUG HUNT, Dec 21: asked again once its files are in — on a slow line a daily opened meanwhile got the sheet on top)
   if (blocked() || !(await openNotice(NOTICE, blocked))) { if (!open) waitT = setTimeout(() => maybeNotice({ busy }), 2500); return false; }
   return true;

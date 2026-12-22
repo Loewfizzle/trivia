@@ -18,6 +18,7 @@ import { endMode } from '../../ui/fin-neon.js';
 import { colorHex } from '../../config.js';
 import { setState } from '../../store.js';
 import { nextHost } from '../../core/room-logic.js';
+import { isAllTied } from '../../core/night.js';
 import { dbRef, onValue, serverNow } from '../../firebase.js';
 import { settings, onSettings } from '../../audio/settings.js';
 import { installTestHook, removeTestHook } from '../kit/hook.js';
@@ -321,7 +322,7 @@ export function createView() {
     // ONE winner sound (HE5): the tournament's end → champion (OWN_VICTORY_SOUND — the console's sting is skipped); never on a refresh later on.
     // HE10 (Ben's A40): a CASH session's end → champion for its biggest winner (net > 0) only — everyone else hears the end quietly
     const rows = Array.isArray(g.rows) ? g.rows : [];
-    const wins = !cash || rows.some(r => r.uid === me() && r.rank === 1 && (r.score || 0) > 0);
+    const wins = !cash ? !isAllTied(rows) : rows.some(r => r.uid === me() && r.rank === 1 && (r.score || 0) > 0);
     if (wins && !champ && primed && serverNow() - (g.phaseStartAt || 0) < 8000) { champ = true; playSound('champion'); }
   }
 

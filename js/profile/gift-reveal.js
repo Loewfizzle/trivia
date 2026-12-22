@@ -21,6 +21,8 @@ import { tubeButton } from '../ui/components.js';
 import { lazyImport } from '../ui/lazy-import.js';
 
 const inMatch = () => !!(state.game && state.meta && state.meta.status === 'playing');
+// (BUG HUNT, Dec 22: a room on its way — an INVITE LINK's JOIN, the join panel, the name page, a start's walk inside: the gift waits, never over them)
+const coming = () => inMatch() || !!state.invite || state.view === 'setup' || !!document.querySelector('.rc-going, .nd-actions.is-join');
 let checked = false;
 export async function checkGift() {
   if (checked) return; checked = true;
@@ -30,6 +32,7 @@ export async function checkGift() {
   // (an old server answers only `gift`: a line of one)
   const line = r && Array.isArray(r.gifts) ? r.gifts.filter(g => g && g.id) : (r && r.gift && r.gift.id ? [{ k: '', id: r.gift.id }] : []);
   if (!line.length) return;
+  while (coming()) await new Promise(ok => setTimeout(ok, 2500));
   await playLine(line, (r && r.done) || 0, m);
 }
 
@@ -38,7 +41,7 @@ export function playLine(line, done = 0, m = loadMe(), o = {}) {
   const total = done + line.length;
   return new Promise(resolve => {
     const next = i => {
-      if (i >= line.length || (!o.preview && inMatch())) { resolve(i); return; }
+      if (i >= line.length || (!o.preview && coming())) { resolve(i); return; }
       const g = line[i], last = i === line.length - 1;
       revealGift(g.id, m, { ...o, k: g.k, cardName: g.name, on: !!g.on, n: total > 1 ? done + i + 1 : 0, of: total, last,
         after: () => setTimeout(() => next(i + 1), 420), stop: () => resolve(i) });
@@ -50,6 +53,7 @@ export function playLine(line, done = 0, m = loadMe(), o = {}) {
 /** the reveal itself (also the lab's preview: who = { name, lv, … }); o.n / o.of = "GIFT n OF m" in a line; o.after = the next one */
 export async function revealGift(id, m = loadMe(), o = {}) {
   const [{ openFullCard }, { levelOf }, { memberLabel }] = await Promise.all([lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url), lazyImport(import('../core/levels.js'), '../core/levels.js', import.meta.url), lazyImport(import('../core/member.js'), '../core/member.js', import.meta.url)]);
+  if (!o.preview && coming()) { if (o.stop) o.stop(); return; }   // (asked again once its chunks are in: not SEEN, it plays next open)
   const p = (m && m.profile) || {};
   const head = h('div.vl-gift-head',
     o.n ? h('small.vl-gift-count', `GIFT ${o.n} OF ${o.of}`) : '',

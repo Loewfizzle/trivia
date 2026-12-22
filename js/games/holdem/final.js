@@ -9,6 +9,7 @@
 import { h } from '../../ui/dom.js';
 import { avatar, leaderboard } from '../../ui/components.js';
 import { colorHex } from '../../config.js';
+import { isAllTied } from '../../core/night.js';
 
 export const holdemRows = game => (game && Array.isArray(game.rows) ? game.rows : []);
 const fmt = n => Math.round(n || 0).toLocaleString('en-US');
@@ -27,7 +28,7 @@ export function finalScene(el, game, state) {
   const names = ids => { const list = (ids || []).map(name); return list.length > 2 ? `${list.length} PLAYERS` : list.join(' & '); };
   el.classList.toggle('is-cash', cash);
   // HE10 (Ben's A7): a match too short to count says so — one quiet line, nothing else changes
-  const short = game.short ? h('p.he-fs-short', cash ? 'Too short to count — a CASH session counts from 10 hands and 5 minutes.' : 'Too short to count — a tournament counts from 3 hands.') : null;
+  const short = game.short ? h('p.he-fs-short', cash ? 'Too short to count — a CASH session counts from 10 hands and 5 minutes.' : 'Too short to count — a tournament counts from 8 hands and 3 minutes.') : null;
   if (cash) {
     el.append(h('div.he-fs-head', h('b', 'THE LEDGER')));
     const list = leaderboard(rows, players, { me, stagger: 50 });
@@ -43,7 +44,9 @@ export function finalScene(el, game, state) {
     return;
   }
   const top = rows[0], w = players[top.uid] || GHOST;
-  el.append(h('div.he-fs-win', { style: { '--c': colorHex(w.color) } },
+  // (BUG HUNT, Dec 22 — END GAME with every stack level: a DRAW, as the night + the server count it — never the first row's name)
+  if (isAllTied(rows)) el.append(h('div.he-fs-win', h('div.he-fs-wt', h('b.he-fs-name', 'ALL TIED'), h('small', 'NOBODY TAKES FIRST'))));
+  else el.append(h('div.he-fs-win', { style: { '--c': colorHex(w.color) } },
     h('div.he-fs-av', avatar(w.avatar, w.color, 48)),
     h('div.he-fs-wt', h('b.he-fs-name', w.name), h('small', 'WINS HOLD’EM'))));
   const list = leaderboard(rows, players, { me, stagger: 50 });

@@ -180,7 +180,7 @@ test('MAKE HOST: the host only, in the room only, to an online player only; meta
   assert.match(meta.hostId['.validate'], /newData\.val\(\) === auth\.uid \|\| \(root\.child\('rooms\/' \+ \$code \+ '\/players\/' \+ newData\.val\(\)\)\.exists\(\) && !root\.child\('rooms\/' \+ \$code \+ '\/kicked\/' \+ newData\.val\(\)\)\.exists\(\)/);
   assert.ok(meta.hostBy && /isString/.test(meta.hostBy['.validate']));
   // (the leave's hand-off survives a refused heir: the phone still leaves)
-  assert.match(room, /try \{ await update\(dbRef\(`\$\{R\(code\)\}\/meta`\), \{ hostId: heir, hostBeat: serverTimestamp\(\) \}\); \} catch/);
+  assert.match(room, /say\(update\(dbRef\(`\$\{R\(code\)\}\/meta`\), \{ hostId: heir, hostBeat: serverTimestamp\(\) \}\)\.catch\(/);
 });
 test('THE CREW SWITCH LIVE: the server stamps the room; the player\'s phone loads / drops its radio at once (a fresh ask, never the cached yes)', () => {
   const srv = read('api/_lib/radio.js'), gate = read('js/screens/harbor/radio-gate.js'), app = read('js/app.js'), row = read('js/screens/crew-row.js'), radio = read('js/screens/harbor/radio.js');

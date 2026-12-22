@@ -4,18 +4,23 @@
 // ONE /api call (never a socket — a parked title stays parked: CONN); it also brings the requests badge's count.
 import { h } from '../ui/dom.js';
 import { avatar, tubeButton } from '../ui/components.js';
-import { state } from '../store.js';
+import { state, subscribe } from '../store.js';
 import { testMode } from '../identity.js';
 import { api } from './api.js';
 import { myPid } from './me.js';
 import { setBadge } from './friends.js';
 import { frSheet } from './friends-ui.js';
 import { lazyImport } from '../ui/lazy-import.js';
+import { onCloseAll, layersOpen } from '../ui/layers.js';
 
 let card = null, waitT = 0, checking = null, lastReq = null;
 /** CITY C — the newest waiting friend request the last check saw → { n, at } | null (the city's one-line note) */
 export const lastRequest = () => lastReq;
 const inMatch = () => !!(state.code && state.meta && state.meta.status === 'playing');
+// (BUG HUNT, Dec 22: never over a room on its way either — an invite LINK's JOIN, the join panel, the name page, a start's walk inside, any open sheet)
+const coming = () => inMatch() || !!state.invite || state.view === 'setup' || layersOpen() > 0 || !!document.querySelector('.rc-going, .nd-actions.is-join, .vl-full');
+let aside = null;   // the shown card's "step aside, back later" (a match starting, a room left)
+onCloseAll(() => { if (aside) aside(); });
 
 /** → the waiting invites (shown one at a time, newest first) — o.busy(): a legendary on screen (the card waits for it) */
 export function checkInvites(o = {}) {
@@ -38,17 +43,17 @@ export function checkInvites(o = {}) {
 
 function showWhenFree(list, o) {
   clearTimeout(waitT);
-  const now = Date.now(), live = list.filter(x => x.until > now);
+  const now = Date.now(), live = list.filter(x => x.until > now && x.room !== state.code);
   if (!live.length) return;
-  if (inMatch() || card || (o.busy && o.busy()) || document.querySelector('.sh.is-open, .vl-full')) { waitT = setTimeout(() => showWhenFree(live, o), 4000); return; }
-  show(live[0], () => showWhenFree(live.slice(1), o));
+  if (coming() || card || (o.busy && o.busy())) { waitT = setTimeout(() => showWhenFree(live, o), 4000); return; }
+  show(live[0], () => showWhenFree(live.slice(1), o), () => { clearTimeout(waitT); waitT = setTimeout(() => showWhenFree(live, o), 4000); });
 }
 
-function show(x, next) {
+function show(x, next, later0 = null) {
   frSheet();
   const close = (dismiss = true) => {
     if (!card) return;
-    const el = card; card = null;
+    const el = card; card = null; aside = null; off();
     el.classList.add('is-out'); setTimeout(() => el.remove(), 300);
     if (dismiss) api('profile', { action: 'inviteDismiss', pid: x.pid }).catch(() => {});
     setTimeout(next, 600);
@@ -68,6 +73,8 @@ function show(x, next) {
         h('small.fr-wait-left', { style: { letterSpacing: '0.08em', color: 'rgba(226,232,255,0.76)' } }, `the invite waits ${left} more min`))),
     h('div.fr-wait-acts', later, join));
   document.body.append(card);
+  const off = subscribe(() => { if (card && state.code === x.room) close(true); });   // (in that room already, by another door)
+  aside = () => { const el = card; card = null; aside = null; off(); if (el) el.remove(); if (later0) later0(); };   // (never dismissed: it comes back when nothing is in its way)
   // (a closed room or the 30 min: the card goes by itself)
   setTimeout(() => { if (card && Date.now() >= x.until) close(false); }, Math.max(0, x.until - Date.now()) + 50);
 }

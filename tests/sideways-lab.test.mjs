@@ -99,7 +99,7 @@ test('THE INPUT: TWO THUMBS — pointerdown / up / cancel on the stage, non-pass
   assert.match(lab, /function glass\(e\) \{\n    if \(!e\.touches \|\| e\.touches\.length !== 0\) return;/, 'THE EMPTY GLASS only');
   assert.match(lab, /stage\.addEventListener\('lostpointercapture', e => \{ if \(e\.pointerType === 'touch'\) return; thumbUp\(e\);/, 'THE STEERING HOTFIX: a finger\'s lost capture is no lift (iOS)');
   assert.doesNotMatch(lab, /PTID|changedTouches\[|clientX - t\.clientX/, 'THE STEERING HOTFIX: no touch-to-thumb pairing by position / identifier');
-  assert.match(lab, /const sig = new AbortController\(\), ev = \{ signal: sig\.signal \};/, 'P4A: every listener the stage adds goes with it (destroy → sig.abort())');   assert.match(lab, /gone = true; cancelAnimationFrame\(raf\); clearInterval\(sunT\); clearInterval\(pingT\); sig\.abort\(\); if \(offPad\)/);
+  assert.match(lab, /const sig = new AbortController\(\), ev = \{ signal: sig\.signal \};/, 'P4A: every listener the stage adds goes with it (destroy → sig.abort())');   assert.match(lab, /gone = true; cancelAnimationFrame\(raf\); wakeOn\(false\); clearInterval\(sunT\); clearInterval\(pingT\); sig\.abort\(\); if \(offPad\)/);
   assert.doesNotMatch(lab, /addEventListener\('click'/, 'never a click on a plain area (iOS sends none)');
   assert.match(lab, /window\.addEventListener\('blur', \(\) => \{ letGo\(\); \}, ev\);/, 'a page that lost the screen lets go');
   assert.match(lab, /function letGo\(\) \{ PID\.fill\(-1\); PTOUCH\.fill\(0\); newest = -1; keyInp = IN_NONE; padInp = IN_NONE; iqH = 0; iqN = 0; iqLast = IN_NONE; \}/, '… every thumb + every key (P4B: + the pad)');

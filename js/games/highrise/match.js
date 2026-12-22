@@ -87,8 +87,8 @@ export function liveOf({ code, matchId, tree, now, online = null }) {
 }
 
 /** Call the Winner's END RULE (THE SMOKE FIX, Dec 10 — exported so a test fixture reads the rule itself, never a copy): who is out WHEN →
- *  u → the end tick; −1 = no run on time (out before anyone); Infinity = still in at the end */
-export function callEnds(runs, results) { const g0 = firstGo(runs); return u => { const r = results[u] || {}; return !inMatch(runs, u, g0) ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; }; }
+ *  u → the end tick; −1 = no run on time, or a refused one (out before anyone — FREEFALL's + SIDEWAYS's rule); Infinity = still in at the end */
+export function callEnds(runs, results) { const g0 = firstGo(runs); return u => { const r = results[u] || {}; return !inMatch(runs, u, g0) || r.bad ? -1 : stoodToEnd(r) || !(r.e >= 0) ? Infinity : r.e; }; }
 /**
  * CALL THE WINNER (the match kit's piece; the call = the caller's own proof node's `k: { w, at }` — the rules: only once their own end
  * is signalled, a player still in, once, the server's time). At the end: a call counts when the caller was OUT (never one who stood to

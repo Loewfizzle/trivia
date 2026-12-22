@@ -3,7 +3,7 @@ import { cleanSettings } from './meta.js';
 import { modeOf, seedOf } from './logic.js';
 import { RULES_DEFAULT } from './tuning.js';
 import { judgeSolo, judgeMatch } from './proof.js';
-import { onTime } from '../../core/proof.js';
+import { onTime, firstGo } from '../../core/proof.js';
 import { COUNT_MS, NO_GO_MS, END_GRACE_MS, UNPROVEN_MS, matchStart, startOf, capAt, endedFor, scoreCalls, goBeforeGiveUp } from './match.js';
 
 // FIX B — S1: the nodes whose END had landed when the podium … director.js#2
@@ -37,6 +37,16 @@ export function scoreMatchNode(game, node) {
   // (THE PROOF PASS — the server's guard, on the host's podium … director.js#5
   if (game.g0 > 0 && !onTime(node, game.g0)) return { ...NONE, bad: 'late go' };
   return rowOf(judgeMatch({ seed: game.seed, node, playAt: game.playAt, mirror: true, rules: game.rs || null }), node, false);   // (FIX C — N7: the match's rule set)
+}
+/** THE EMPTY PODIUM (BUG HUNT, Dec 22 — docs/freefall.md): a phone's OWN re-score of the podium. A copy with none, or a PART, of the match's nodes (THE FIRST
+ *  GO's missing · an end the host had missing = half a log · a run shallower than the host's) keeps the HOST's podium */
+export function rescoredNow(g, runs, now, code) {
+  const g0 = firstGo(runs), R = (g && g.results) || {};
+  if (!g0 || (g.g0 > 0 && g0 > g.g0) || Object.keys(g.ends || {}).some(u => u !== '_' && !(runs[u] && runs[u].e))) return g;
+  try {
+    const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, now, code); void phaseStartAt; void endAt;
+    return Object.keys(R).some(u => R[u] && R[u].f > ((p.results[u] && p.results[u].f) || 0)) ? g : { ...g, ...p };
+  } catch { return g; }
 }
 export function finalPatch(game0, runs, now, code) {
   if (game0.mode === 'solo') {

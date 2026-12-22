@@ -106,10 +106,10 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
       if (!isHost()) { toast(`Waiting for ${hostName()} to start`, 'info'); return; }
       sfx('select'); openGames(true);
     },
-    you: () => { sfx('select'); lazyImport(import('./profile.js'), './profile.js', import.meta.url).then(m => m.openCard()); },
+    you: () => { sfx('select'); lazyImport(import('./profile.js'), './profile.js', import.meta.url).then(m => { if (!quiet()) m.openCard(); }).catch(() => {}); },   // (BUG HUNT, Dec 22: every sheet of the dock asks `quiet` once its chunk is in — never over a start)
     guests: () => { sfx('select'); openGuests(); },
     games: () => { sfx('select'); ngTapped(); openGames(isHost()); },
-    chat: () => { sfx('tap'); lazyImport(import('../chat/ui.js'), '../chat/ui.js', import.meta.url).then(m => m.openChat()); },
+    chat: () => { sfx('tap'); lazyImport(import('../chat/ui.js'), '../chat/ui.js', import.meta.url).then(m => { if (!quiet()) m.openChat(); }).catch(() => {}); },
     // (FIXES R2 — THE BOARD IN A ROOM: the same screen as outside one — app.js routes view 'board' while the room waits; its BACK = the room)
     board: () => { sfx('select'); setState({ view: 'board', boardGame: null, boardBoard: null, boardPeriod: null }); },
   });
@@ -119,7 +119,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     let id = null; try { id = sessionStorage.getItem('nd:pick'); sessionStorage.removeItem('nd:pick'); } catch { /* fine */ }
     const g = id && GAMES.find(x => x.id === id && x.playable);
     if (!g || destroyed || !isHost() || soloRoom()) return;
-    lazyImport(import('./game-options.js'), './game-options.js', import.meta.url).then(m => { if (!destroyed) m.openGameOptions(g, { meta: st.meta }); }).catch(() => {});
+    lazyImport(import('./game-options.js'), './game-options.js', import.meta.url).then(m => { if (!quiet()) m.openGameOptions(g, { meta: st.meta }); }).catch(() => {});
   }, 700);
   if (sign) setTimeout(() => { if (!destroyed) dock.ringColors(sign, true); }, 60);
 
@@ -138,7 +138,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     for (const [uid, T] of tags) { const on = uid !== st.uid && F.has(uid) && isOnline(st.presence, uid); if (T.el.classList.contains('is-friend') !== on) T.el.classList.toggle('is-friend', on); }
   }
   /** THE LEAVE SHEET (CITY H1): LEAVE <WORD>? · LEAVE · STAY — the dock's ring + the guest list's foot */
-  function askLeave() { lazyImport(import('../ui/leave-sheet.js'), '../ui/leave-sheet.js', import.meta.url).then(m => { if (!destroyed) m.openLeave({ onLeave: () => leaveRoom() }); }).catch(() => {}); }
+  function askLeave() { lazyImport(import('../ui/leave-sheet.js'), '../ui/leave-sheet.js', import.meta.url).then(m => { if (!quiet()) m.openLeave({ onLeave: () => leaveRoom() }); }).catch(() => {}); }
   let invSheet = null;
   function invite() {
     const S = frMod && frMod.friendsNow();
@@ -288,7 +288,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
         // (SHELL 2.0 B1: the options open ON the picker — ‹ = back to the games, × = both)
         // (the host picks ANOTHER game after a match: the REMATCH ring goes back to PLAY + every vote clears)
         if (st.meta && st.meta.back && st.meta.back.rm) dbUpdate(dbRef(`rooms/${code()}`), { 'meta/back/rm': false, rv: null }).catch(() => {});
-        lazyImport(import('./game-options.js'), './game-options.js', import.meta.url).then(m => m.openGameOptions(g, { meta: st.meta }));
+        lazyImport(import('./game-options.js'), './game-options.js', import.meta.url).then(m => { if (!quiet()) m.openGameOptions(g, { meta: st.meta }); }).catch(() => {});
       } }, h('span.sh-row-ic.rc-game-ic', { style: { '--ic': GAME_ACC[g.id] || '#d6f0ff' }, [HTML]: markSvg(g), 'aria-hidden': 'true' }), h('span.rc-game-t', g.isNew ? h('em.gm-new', 'NEW') : null, h('small', g.tag), h('b', g.name, isOwnerTest(g.id) ? h('em.rc-game-test', 'TEST') : null), h('span', g.blurb), mine), box, help || h('i.rc-game-go', '›'));
       rows.set(g.id, { btn, dots, n, box, mine, sig: '' });
       return btn;
@@ -343,7 +343,7 @@ export function createRoomCity({ scene, sign, dockHost, lightFrom }) {
     const foot = crew || mk || fb ? h('div.rc-foot', fb, mk, crew) : null;
     // (BOARD 2.0 B — THE PLAYER PAGE: another player with a profile → their page (the card, LV, the medals, the friend button, ⋯) with the room's
     //  own rows under it (MAKE HOST, the owner's CREW); you, or a player with no profile → the card as before)
-    if (uid !== st.uid && p.pid) { lazyImport(import('../profile/player-page.js'), '../profile/player-page.js', import.meta.url).then(m => m.openPlayer({ pid: p.pid, row: { ...(pub || {}), n: (pub && pub.n) || p.name, a: (pub && pub.a) || p.avatar, c: (pub && pub.c) || p.color } }, { extra: mk || crew ? [h('div.rc-foot', mk, crew)] : [] })).catch(() => {}); return; }
+    if (uid !== st.uid && p.pid) { lazyImport(import('../profile/player-page.js'), '../profile/player-page.js', import.meta.url).then(m => quiet() ? null : m.openPlayer({ pid: p.pid, row: { ...(pub || {}), n: (pub && pub.n) || p.name, a: (pub && pub.a) || p.avatar, c: (pub && pub.c) || p.color } }, { extra: mk || crew ? [h('div.rc-foot', mk, crew)] : [] })).catch(() => {}); return; }
     if (pub && pub.cd && pub.cd !== 'card-gilded') {
       try {
         const F = await lazyImport(import('../vault/full.js'), '../vault/full.js', import.meta.url);
