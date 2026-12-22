@@ -26,7 +26,7 @@ import { firstGo, onTime, goOf } from '../../core/proof.js';
 import { writeMatchGo } from '../kit/proof-io.js';
 import { createRouterPing, createLiveWait, END_OWED_MS } from '../kit/run-hold.js';
 import { startOf, liveOf, CALL_WINDOW_MS, ordinal } from './match.js';
-import { finalPatch, scoreMatchNode, scoreNode } from './director.js';
+import { rescoredNow, scoreMatchNode, scoreNode } from './director.js';
 import { follow, nextFollow } from './ghosts.js';
 import { replay, ST_RUN } from './engine.js';
 import { TICK_HZ, RULE_SETS } from './tuning.js';
@@ -333,7 +333,7 @@ export function createView() {
     const since = performance.now() - outAt;
     return since < OUT_SHOW_MS || (since < END_OWED_MS && W.owes());
   }
-  const scoredNow = g => { try { const { phaseStartAt, endAt, ...p } = finalPatch(g, runsNow() || {}, serverNow(), code); void phaseStartAt; void endAt; return { ...g, ...p }; } catch { return g; } };
+  const scoredNow = g => rescoredNow(g, runsNow(), serverNow(), code);   // (THE EMPTY PODIUM: a phone holding none / a part of the runs keeps the host's)
   const lateMine = g => !!outSrv && mine(g) && g.endAt > 0 && outSrv > g.endAt;
   const podiumGame = g => (liveWait.waited() || lateMine(g) ? scoredNow(g) : g);
   function endMatch(r) { if (!outRes) { outRes = r; outAt = performance.now(); if (!outSrv) outSrv = serverNow(); } sync(); }

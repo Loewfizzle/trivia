@@ -8,7 +8,7 @@
 import { cleanSettings } from './meta.js';
 import { modeOf, seedOf } from './logic.js';
 import { judgeSolo, judgeMatch, RULES } from './proof.js';
-import { onTime } from '../../core/proof.js';
+import { onTime, firstGo } from '../../core/proof.js';
 import { COUNT_MS, NO_GO_MS, END_GRACE_MS, UNPROVEN_MS, matchStart, startOf, capAt, endedFor, scoreCalls, goBeforeGiveUp } from './match.js';
 
 // (FREEFALL FIX B — S1: the nodes whose END had landed when the podium was written — `_`: never an empty object, the database would drop it)
@@ -65,6 +65,19 @@ export function finalPatch(game0, runs, now, code) {
   if (Object.keys(calls).length) patch.calls = calls;
   return patch;
 }
+/** THE EMPTY PODIUM (JAYWALK's, Dec 21 — docs/sideways.md): a phone's OWN re-score of the podium (one that waited on a live run / a late own end). A copy
+ *  holding none, or a part, of the match's nodes keeps the HOST's podium: scored from nothing it took every run away ("A SHARED FIRST", all NO RUN) */
+export function rescoredNow(g, runs, now, code) {
+  const g0 = firstGo(runs), R = (g && g.results) || {};
+  if (!g0 || (g.g0 > 0 && g0 > g.g0)) return g;
+  if (Object.keys(g.ends || {}).some(u => u !== '_' && !(runs[u] && runs[u].e))) return g;   // (an end the host had: it lands after the last chunk — missing here = a log cut short, which can even score MORE: the car drives on)
+  try {
+    const { phaseStartAt, endAt, ...p } = finalPatch(g, runs, now, code); void phaseStartAt; void endAt;
+    const less = u => { const h = R[u], m = p.results[u] || NONE; return !!h && (h.c > (m.c || 0) || (h.m || 0) > (m.m || 0) || (h.e >= 0 && !(m.e >= 0))); };
+    return Object.keys(R).some(less) ? g : { ...g, ...p };
+  } catch { return g; }
+}
+
 /** → a patch, or null */
 export function nextStep(game, { now, live, code = '', online = null } = {}) {
   if (!game || !game.phase) return null;

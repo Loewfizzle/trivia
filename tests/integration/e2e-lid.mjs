@@ -78,21 +78,12 @@ async function lidShut(p, { before } = {}) {
   await sleep(300);
   await freeze(p, true);
 }
-/** a woken device PAINTS its page. A page thawed by setWebLifecycleState gets NO animation frame again, brought to the front or not (measured: 0 in
- *  4.5 s) — a SIDEWAYS run then never steps, writes nothing, is refused nothing, and waits in a swept room for ever: red one run in three. Focus emulation
- *  switched on again brings the frames back; waited for, never assumed */
-async function paints(p) {
-  const c = await p.createCDPSession();   // (left open: the emulation ends with its session)
-  await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  const drawn = await p.evaluate(() => new Promise(r => { const t = setTimeout(() => r(false), 5000); requestAnimationFrame(() => { clearTimeout(t); r(true); }); }));
-  if (!drawn) ok(false, 'THE RIG: the woken page got no frame in 5 s');
-}
-/** the lid opens: resumed + visible; THE SLOW RADIO keeps the line down `radio` s more (`during` runs then), then up */
-async function lidOpen(p, { radio = RADIO_S, during, dark = false } = {}) {   // (dark: a scene that holds the frames itself)
+/** the lid opens: resumed + visible; THE SLOW RADIO keeps the line down `radio` s more (`during` runs then), then up. The woken page gets NO animation
+ *  frame (setWebLifecycleState's own: 0 in 4.5 s, one run in three) and the rig brings none back: every run must go on by the clock (THE WAKE WITHOUT FRAMES) */
+async function lidOpen(p, { radio = RADIO_S, during } = {}) {
   await freeze(p, false);
   await p.bringToFront().catch(() => {});
   await hide(p, false);
-  if (!dark) await paints(p);
   const t = Date.now();
   if (during) await during();
   const left = radio * 1000 - (Date.now() - t);
@@ -329,7 +320,7 @@ async function g4Match() {
   await lidShut(pages[1]);
   await sleep(3000);
   const eShut = await dbGet(`${node}/e`);
-  await lidOpen(pages[1], { radio: 3, dark: true });
+  await lidOpen(pages[1], { radio: 3 });
   const b1 = await until(async () => { const s = await g(pages[1]); return s.over ? s : null; }, 60000);
   const e = await until(async () => (await dbGet(`${node}/e`)) || null, 20000);
   ok(!b0.over && b0.proven && !eShut && !!b1 && await framesQueued(pages[1]) >= 1, `BOB woke ON SCREEN with no frame: his run went on by the clock and ENDED (tick ${b0.t} → ${b1 ? b1.t : `${(await g(pages[1])).t}, still in`})`);

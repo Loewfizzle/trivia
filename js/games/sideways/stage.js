@@ -71,6 +71,8 @@ const CHASE_GLOW = 1000;
 const TIER_DPR = [1.5, 2, 3];
 /** THE HOLD's way back: 3 · 2 · 1, this long each — the run goes on exactly 3 × COUNT_MS after its stamp (proof.js#RESUME_LEAD_MS) */
 export const COUNT_MS = 800;
+/** THE WAKE WITHOUT FRAMES (docs/sideways.md): no frame for NOFRAME_MS on a page ON SCREEN → the timer (every WAKE_EVERY_MS) runs the run's step */
+export const NOFRAME_MS = 250, WAKE_EVERY_MS = 125;
 /** a hold's way back is asked again this many times when it got no stamp (the line) — then the run goes on, NOT COUNTED PAST THE PAUSE */
 const RESUME_TRIES = 3;
 /** THE DIP (the cartridge's start): the screen darkens this fast at the tap — the run's own road (its seed picked by the server AFTER the
@@ -622,7 +624,7 @@ export function createStage(root, o = {}) {
   }
   for (const n of ['touchmove', 'contextmenu', 'selectstart', 'dblclick', 'gesturestart']) stage.addEventListener(n, e => e.preventDefault(), { passive: false, signal: sig.signal });
   window.addEventListener('blur', () => { letGo(); }, ev);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); N[LAST] = 0; hide(); } else show(); }, ev);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { wakeOn(false); letGo(); N[LAST] = 0; hide(); } else { show(); wakeOn(warmDone); wake(); } }, ev);   // (THE WAKE: the clock's run at once, before any frame)
   // a keyboard too (desktop comes free): the left + right arrows (A + D) hold their side; space / enter start a run
   const KEYS = new Map([[' ', IN_NONE], ['Enter', IN_NONE], ['ArrowLeft', IN_LEFT], ['ArrowRight', IN_RIGHT], ['a', IN_LEFT], ['d', IN_RIGHT]]);
   window.addEventListener('keydown', e => { if (!KEYS.has(e.key) || e.repeat || !el.isConnected || state === 'end') return; e.preventDefault(); const was = keyInp; keyInp = KEYS.get(e.key); if (was === IN_NONE) { if (state === 'run' && keyInp !== IN_NONE) IQS.press++; press(e); } noteIn(); }, ev);
@@ -937,11 +939,53 @@ export function createStage(root, o = {}) {
 
 
   // ---- THE LOOP
+  /** what a turn's ticks left: the numbers shown, the chunks (o.onFrame), the cap, the OUT — the frame's and the wake timer's, one place */
+  function ran() {
+    // (P4B: with the HUD in the 3D view NOTHING here writes the page — the GL HUD reads the numbers; `?hud=dom` = P4A's writes, the A/B)
+    if (K.corners !== shown) { shown = K.corners; if (HUD_DOM) { numEl.textContent = String(shown); N[DOM_AT] = performance.now(); } }
+    // PERFECT: the word flashes under the score (its animation alone — the two names take turns, so a new one always starts), the tally counts
+    if (K.pf !== shownPf) { shownPf = K.pf; HM[PF_AT] = N[CLOCK]; if (HUD_DOM) { tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); } }
+    // GEAR UP (P4B): its word flashes under the tally
+    // (THE DISTRICTS — THE MOMENT: a GEAR UP that enters a district shows its NAME — the drawn record's stage, never a rule)
+    if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) { HM[GEAR_AT] = N[CLOCK]; const e = enters(K.stage + T.from); if (e) { distI = e; HM[DIST_AT] = N[CLOCK]; } } }
+    // P4D — HOT STREAK (streak.js — stepped with every tick: R.sk): its level (the `?streak=` pin's at least) + the count shown while ≥ HOT
+    {
+      const sk = R.sk, l = PIN_SK > sk.lvl ? PIN_SK : sk.lvl, show = l > 0 ? (PIN_SK && sk.n < STREAK.at[PIN_SK - 1] ? STREAK.at[PIN_SK - 1] : sk.n) : 0;
+      if (l > shownSkL) { HM[SK_AT] = N[CLOCK]; callL = l; if (HUD_DOM) { callK++; for (let i = 0; i < 3; i++) { if (i === l - 1) callEls[i].dataset.k = callK & 1 ? 'a' : 'b'; else delete callEls[i].dataset.k; } N[DOM_AT] = performance.now(); } }
+      shownSkL = l;
+      if (show !== shownSk) { shownSk = show; if (HUD_DOM) { streakEl.textContent = show ? 'STREAK ' + String(show) : ''; N[DOM_AT] = performance.now(); } }
+    }
+    { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (SH[0] > 0 && !heroIn(SH[2])) { SH[0] = 0; SH[1] = 0; } if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; SH[2] = K.idx; } }   // (the hero frame's moment: numbers, no record — FIX B S11: one whose road has left the ring gives way to the latest deep drift)
+    if (o.onFrame) o.onFrame();
+    if (MATCH && K.st === ST_RUN && K.t >= MATCH_CAP_TICKS) capped = true;
+    if (K.st !== ST_RUN || capped) onOut();
+  }
+  // THE WAKE WITHOUT FRAMES (docs/sideways.md; FREEFALL's, HIGH RISE's, JAYWALK's): a page ON SCREEN that gets no animation frame (a Chromebook after
+  // its lid, an iPhone on an unlock) — TWO timer turns with no frame between them → the timer runs what the clock owes: the ticks (catchUp — the one
+  // place that steps a clocked run, so no tick has two drivers), the 3 · 2 · 1 of a hold, the end, its card. While frames come it only counts.
+  let frameAt = 0, blank = 0, wakeT = 0, wakes = 0;
+  function wake() {
+    if (gone || !warmDone || !CLOCKED || document.visibilityState === 'hidden') return;
+    const now = performance.now();
+    wakes++; N[LAST] = 0;   // (the first frame after it is not a stutter)
+    if (state === 'held') countFrame(now);
+    if (state === 'run') { if (now >= N[T0]) catchUp(now); ran(); if (snd) snd.frame(D, K, R.course, lost ? null : view.district); }
+    if (state === 'crash') cardDue(now);
+  }
+  const wakeNow = () => { if (performance.now() - frameAt >= NOFRAME_MS) wake(); };
+  const wakeTick = () => { if (++blank >= 2) wakeNow(); };
+  const wakeOn = on => { clearInterval(wakeT); blank = 0; wakeT = on && !gone ? setInterval(wakeTick, WAKE_EVERY_MS) : 0; };
+  // (a thumb with no frame: what the clock owes is stepped FIRST, so the press lands on its own tick — heard before the stage's own handlers)
+  for (const n of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'touchcancel', 'keydown', 'keyup']) window.addEventListener(n, () => { if (blank >= 2) wakeNow(); }, { capture: true, passive: true, signal: sig.signal });
+  window.addEventListener('pageshow', wakeNow, ev); window.addEventListener('focus', wakeNow, ev);
+  /** THE CRASH has been on screen long enough → the card */
+  const cardDue = now => { if (now - N[OUT_AT] >= (REDUCED || capped ? 600 : CRASH.card * 1000)) showCard(); };
   function frame(now) {
     if (gone) return;
     bestFind();   // (FIX B — Group 3: the gold line at the account's corner count, found as the road is laid)
     raf = requestAnimationFrame(frame);
     const w0 = performance.now(), prevWork = N[WORK];
+    frameAt = w0; blank = 0;
     const dt = N[LAST] ? Math.min(100, now - N[LAST]) : TICK_MS; N[LAST] = now; frameNo++;
     ft[meter.n % FR] = dt; meter.n++;
     if (state === 'run' && K.t > 20) {
@@ -973,24 +1017,7 @@ export function createStage(root, o = {}) {
         if (N[ACC] >= TICK_MS) N[ACC] = 0;                       // (a long stall: the time is dropped — never a burst of ticks)
         a = N[ACC] / TICK_MS;
       }
-      // (P4B: with the HUD in the 3D view NOTHING here writes the page — the GL HUD reads the numbers; `?hud=dom` = P4A's writes, the A/B)
-      if (K.corners !== shown) { shown = K.corners; if (HUD_DOM) { numEl.textContent = String(shown); N[DOM_AT] = performance.now(); } }
-      // PERFECT: the word flashes under the score (its animation alone — the two names take turns, so a new one always starts), the tally counts
-      if (K.pf !== shownPf) { shownPf = K.pf; HM[PF_AT] = N[CLOCK]; if (HUD_DOM) { tallyEl.textContent = String(shownPf) + ' PERFECT'; pfEl.dataset.k = shownPf & 1 ? 'a' : 'b'; N[DOM_AT] = performance.now(); } }
-      // GEAR UP (P4B): its word flashes under the tally
-      // (THE DISTRICTS — THE MOMENT: a GEAR UP that enters a district shows its NAME — the drawn record's stage, never a rule)
-      if (K.stage !== shownGear) { shownGear = K.stage; if (K.stage > 0) { HM[GEAR_AT] = N[CLOCK]; const e = enters(K.stage + T.from); if (e) { distI = e; HM[DIST_AT] = N[CLOCK]; } } }
-      // P4D — HOT STREAK (streak.js — stepped with every tick: R.sk): its level (the `?streak=` pin's at least) + the count shown while ≥ HOT
-      {
-        const sk = R.sk, l = PIN_SK > sk.lvl ? PIN_SK : sk.lvl, show = l > 0 ? (PIN_SK && sk.n < STREAK.at[PIN_SK - 1] ? STREAK.at[PIN_SK - 1] : sk.n) : 0;
-        if (l > shownSkL) { HM[SK_AT] = N[CLOCK]; callL = l; if (HUD_DOM) { callK++; for (let i = 0; i < 3; i++) { if (i === l - 1) callEls[i].dataset.k = callK & 1 ? 'a' : 'b'; else delete callEls[i].dataset.k; } N[DOM_AT] = performance.now(); } }
-        shownSkL = l;
-        if (show !== shownSk) { shownSk = show; if (HUD_DOM) { streakEl.textContent = show ? 'STREAK ' + String(show) : ''; N[DOM_AT] = performance.now(); } }
-      }
-      { const sl = K.h - K.v < 0 ? K.v - K.h : K.h - K.v; if (SH[0] > 0 && !heroIn(SH[2])) { SH[0] = 0; SH[1] = 0; } if (K.st === ST_RUN && sl > SH[1] && K.t > 90) { SH[1] = sl; SH[0] = K.t; SH[2] = K.idx; } }   // (the hero frame's moment: numbers, no record — FIX B S11: one whose road has left the ring gives way to the latest deep drift)
-      if (o.onFrame) o.onFrame();
-      if (MATCH && K.st === ST_RUN && K.t >= MATCH_CAP_TICKS) capped = true;
-      if (K.st !== ST_RUN || capped) onOut();
+      ran();
     }
     const w1 = performance.now();
     if (state === 'run' || state === 'held') {
@@ -1010,7 +1037,7 @@ export function createStage(root, o = {}) {
       // THE CRASH: the drawn car stays where it was out — the view's crash pose carries it on (D.ot: THE CRASH's own clock, slow motion and all)
       D[DRAWN.ot] = N[CLOCK] - N[CLOCK_OUT];
       D[DRAWN.ft] = K.outTick + D[DRAWN.ot] * TICK_HZ;   // (P4C: the traffic drives on — through THE CRASH's slow motion too)
-      if (state === 'crash' && now - N[OUT_AT] >= (REDUCED || capped ? 600 : CRASH.card * 1000)) showCard();
+      if (state === 'crash') cardDue(now);
     } else {
       D[X] = K.x / FP; D[Y] = K.y / FP; D[H] = K.h * RAD_A; D[V] = K.v * RAD_A; D[DRAWN.idx] = K.idx; D[DRAWN.spd] = 0; D[DRAWN.out] = 0; D[DRAWN.run] = 0;
     }
@@ -1045,7 +1072,7 @@ export function createStage(root, o = {}) {
   // ---- the stage's face for its host + the tests
   const api = {
     el, R, T, D, meter, readMeter, held, input: inputNow, start, showCard, tiers, calm: CALM, reduced: REDUCED, gear: GEAR, ab: AB,
-    state: () => state, seed: () => seed, result: () => result, run: () => R, holdTicks: () => Array.from(HT.subarray(0, CK[1])), unstamped: () => CK[7] === 1,
+    state: () => state, wakes: () => wakes, seed: () => seed, result: () => result, run: () => R, holdTicks: () => Array.from(HT.subarray(0, CK[1])), unstamped: () => CK[7] === 1,
     view: null, fx: null, snd: null, sfx: null, warmed: false, last: null,
     /** SIDEWAYS — THE RED CLOUD: true once this page proved it can NOT draw the game (no WebGL — the view would not build): it can never drive a
      *  run, so its host (screen.js) never asks a GO for it and never holds the room's move with one (THE RUN HOLD) */
@@ -1187,7 +1214,7 @@ export function createStage(root, o = {}) {
     },
     destroy() {
       if (gone) return;
-      gone = true; cancelAnimationFrame(raf); clearInterval(sunT); clearInterval(pingT); sig.abort(); if (offPad) { try { offPad(); } catch { /* fine */ } }
+      gone = true; cancelAnimationFrame(raf); wakeOn(false); clearInterval(sunT); clearInterval(pingT); sig.abort(); if (offPad) { try { offPad(); } catch { /* fine */ } }
       try { if (snd) snd.end(); } catch { /* fine */ }
       try { if (DM) DM.end(); } catch { /* fine */ }
       // P5B — THE LEAKS: the GL HUD's quads + atlases, the view, and THE CONTEXT ITSELF given back now (a REMATCH mounts a new stage: the old
@@ -1289,7 +1316,7 @@ export function createStage(root, o = {}) {
     else if (!matchT0) { setState('ready'); hint.hidden = false; }
     fit();
     if ((botName || PLAY) && !MATCH) start();   // (a test ghost starts a SOLO run on its own; a match's run is the adopt's)
-    raf = requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame); frameAt = performance.now(); wakeOn(document.visibilityState !== 'hidden');
     return true;
   })();
   return api;
