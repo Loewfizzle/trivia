@@ -6,7 +6,7 @@
 // phones) just gets its own outcome back. → { ok, outcome | null, status }
 // APP FIXES (Grok 2.2 — NO INVENTED MATCHES ON THE BOARD): a host writes rooms/{code}/game + night/{matchId} itself, so the room is
 // only as honest as its host. Now: the night record must carry its `at` (the server's clock, the rules) and is always age-capped;
-// only uids with a seat in the room (players/{uid}) are credited — never a name from night.n; a snapshot (the room moved on) gives
+// only uids with a seat in the room (players/{uid}) are credited — never a name from night.n (+ since Dec 22 a leaver with his own node of the match); a snapshot (the room moved on) gives
 // PLACINGS ONLY, from the night record (never a client's game blob — no records, no scores); CIPHER's results must agree with the
 // players' own signed boards (re-graded from their guesses); and a uid with no profile is never given one here (each phone makes
 // its own when it joins — js/profile/me.js).
@@ -189,6 +189,15 @@ export function provenUids(gid, trees, goTrees = []) {
     for (const per of Object.values(t)) if (per && typeof per === 'object') for (const u of Object.keys(per)) out.add(u);
   }
   return out;
+}
+/** PAY THE WINNER WHO LEAVES — PURE: when `uid` last wrote a node of his own in the match's trees (the rules hold `at` / `doneAt` to the server's now) | 0 */
+export function lastWrite(gid, trees, uid) {
+  let at = 0;
+  for (const t of trees || []) {
+    if (!t || typeof t !== 'object') continue;
+    for (const n of FLAT_PROOF.has(gid) ? [t[uid]] : Object.values(t).map(per => per && typeof per === 'object' && per[uid])) if (n && typeof n === 'object') at = Math.max(at, Number(n.at) || 0, Number(n.doneAt) || 0);
+  }
+  return at;
 }
 /** OC10 — THE FRESH-EYES REVIEW, H1: `sv` (THE VERIFIED MARK — a counted play) comes ONLY from a match THE SERVER built (jwGame / jwMatchGame) —
  *  never from a room's own game blob: a host wrote `game.sv = 1` + a ghost participant and a self-graded OVERCLOCK run counted. Stripped here */
@@ -420,11 +429,12 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     throw new ApiError(409, 'unverifiable', 'This match can’t be checked against its room any more.');
   }
   // FR7 FIXES B — A SEAT IS NOT A PLAY: the uids this match's own nodes prove (null = a game with no proof here: the seat rule as before)
-  let proven = null;
+  let proven = null, proofs = [];
   if (PROOF_TREES[ex.gid]) {
     const T = PROOF_TREES[ex.gid](matchId);
     const trees = await Promise.all([...T.room.map(p => rd(`${R0}/${p}`)), ...T.seal.map(p => rd(`seal/${code}/${p}`))]);
     const goTrees = await Promise.all((T.go || []).map(p => rd(`${R0}/${p}`)));   // (OC10 — the SOLO_PROOF tree)
+    proofs = trees;
     proven = provenUids(ex.gid, trees, SOLO_PROOF[ex.gid] ? goTrees.map(t => onlyNamed(t, named)) : goTrees);   // (OC10 — L6: the named players' solo nodes only)
     // (REVIEW FIX A — MUST 3 + THE PROOF PASS: a MATCH of a proof game counts a player only with a MOVE in the server's own replay — a
     //  landed slab (HIGH RISE), a hop (JAYWALK): a GO alone is not a play)
@@ -439,7 +449,19 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   // (THE CONSOLE FIX — THE TREE SAYS WHO PLAYED, the seat too: in a PROOF match a player the server's own replay saw PLAY is credited
   //  seated or not — the host KICKED the leader mid-run (his phone plays the run out now: room.js#runHoldDone) and the seat check took
   //  the win away all the same. A seat alone still never makes a player.)
-  const seatOk = u => !!(players && players[u]) || (jwMatch && !!matchPlayed && matchPlayed.has(u));
+  // (PAY THE WINNER WHO LEAVES (Ben, Dec 22 — docs/profiles.md "THE LEAVER IS PAID"): the HOST-GRADED games too — in a room match a named player
+  //  whose seat is gone (he left, or was kicked) keeps his row when the server knows his account AND he has his own node of THIS match in THIS
+  //  room (`proven` — the rules took that node only from his own seated phone while the match was played). What he gets is the final result's own
+  //  row, every check above passed. The row says so (`lv` = when he last wrote his board): a leaver who did not WIN never stands in the way of the
+  //  match he went on to — core/progress.js#matchStep)
+  const seated = u => !!(players && players[u]), leavers = {};
+  if (inRoom && !ex.solo && proven && DROP_GUARD.includes(ex.gid)) await Promise.all(Object.keys(ex.rows).filter(u => !seated(u) && proven.has(u)).map(async u => { const p = await pidOf(u); if (p) leavers[u] = p; }));
+  if (Object.keys(leavers).length) {
+    // (ONE PROFILE, ONE SEAT: his other device still sits here and played → that seat's row is the one that counts, as before he left)
+    const here = new Set((await Promise.all(Object.keys(ex.rows).filter(u => seated(u) && playedIt(u)).map(u => pidOf(u)))).filter(Boolean));
+    for (const [u, p] of Object.entries(leavers)) if (here.has(p)) delete leavers[u]; else ex.rows[u].lv = Math.min(lastWrite(ex.gid, proofs, u) || at, at);
+  }
+  const seatOk = u => seated(u) || !!leavers[u] || (jwMatch && !!matchPlayed && matchPlayed.has(u));
   for (const u of Object.keys(ex.rows)) if (!seatOk(u) || !playedIt(u)) delete ex.rows[u];
   if (!ex.rows[uid]) throw new ApiError(403, 'not_in_match');
   // FR7-A's C1 — THE REAL PLAYER COUNT: what a win / a place pays grows with the player count, so the count is the match's REAL players

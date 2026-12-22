@@ -88,13 +88,18 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   // (a Friday-night match reported at 4:30 am used to land on Saturday). `now` stays the report's clock: the 45 s gap, the keys' order.
   at = Math.min(Number(at) || now, now);
   if (s.m && s.m[key]) return { skip: 'counted' };
-  if (s.last && now - s.last < gap && now >= s.last) return { skip: 'too_soon' };
+  // (PAY THE WINNER WHO LEAVES, Dec 22 — `row.lv` = when he last wrote his own board: his seat was gone when the match was counted. One who did
+  //  not WIN is paid his place only when nothing else of his ran during that match, and it never costs him — or the others at either table —
+  //  anything: no wait for the gap (a wait holds up every phone of the match), the gap's clock not moved, and a match he SAT in later meets
+  //  only the time he really played here. A leaver who WON is a match like any other: the gap, the whole window)
+  const soft = !!(row && row.lv > 0 && !row.win), left = soft ? row.lv : 0;
+  if (!soft && s.last && now - s.last < gap && now >= s.last) return { skip: 'too_soon' };
   // (THE CARD PASS — B1: AN EMPTY SOLO RUN NEVER COUNTS — nothing answered, nothing scored: no solo XP, no streak, no solo-lane count;
   //  core/match-report.js#soloEmpty marks the row)
   if (n === 1 && row && row.empty) return { skip: 'empty' };
   // (LOBBY FIXES — ONE ACCOUNT, ONE ROOM: a match that OVERLAPS one already counted from ANOTHER room — the same profile seated in two rooms
   //  at once from two devices — is never credited; `ctx.win` = { c: the room, s: its start, e: its end }, the last OV_KEEP windows kept)
-  if (overlaps(s.ov, ctx.win)) return { skip: 'overlap' };
+  if (overlaps(s.ov, ctx.win, soft)) return { skip: 'overlap' };
   const wk = weekKey(at), dk = streakDay(at);
   // FR7 FIXES A — THE DAILY CEILING (the owner's decision 2, Nov 12 — the win farms, FR7-A C2 + FR7-B HE3): past DAILY_CEILING counted ROOM
   // matches in a day (all games together) a match still plays + shows its podium, but pays 0 XP, moves no board (no win, no record, no
@@ -106,7 +111,7 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   // (FREEFALL LONE ROOM, Dec 2: a proof game's lone ROOM run — the row's `lr`, core/match-report.js#loneExtras — is paid as a solo run, but it was a
   //  ROOM match: THE DAILY CEILING still applies to it and it counts toward it — a lone room is never a way round the 20)
   const room = n !== 1 || !!(row && row.lr);
-  if (room && roomsToday >= ceiling) return ceilingStep(s, { key, now, dk, wk, ctx, box, outage });
+  if (room && roomsToday >= ceiling) return ceilingStep(s, { key, now, dk, wk, ctx, box, outage, left });
   const next = { ...s, g: { ...(s.g || {}) }, b: { ...(s.b || {}) }, m: { ...(s.m || {}) } };
   // (S1: a match of the week BEFORE the stats' week — a late report across the Monday 4 am line — never resets this week's counters)
   const oldWeek = !!(s.wk && wk < s.wk);
@@ -161,9 +166,9 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   if (!solo && !oldWeek && next.gd !== wk && goalProgress(goal, next.gw, next.gs).done) { xp.parts.push({ k: 'goal', label: 'WEEKLY GOAL', v: GOAL_XP }); xp.total += GOAL_XP; next.gd = wk; }
   const from = s.xp || 0;
   payXp(next, from, xp.total, at);   // (BOARD 2.0 A: + this week's XP — THE OVERALL BOARD; THE ONE DAY LINE: the MATCH's week)
-  next.last = Math.max(Number(s.last) || 0, now);
+  if (!soft) next.last = Math.max(Number(s.last) || 0, now);
   next.m[key] = now;
-  if (ctx.win) next.ov = [...(Array.isArray(s.ov) ? s.ov : []), cleanWin(ctx.win)].slice(-OV_KEEP);
+  if (ctx.win) next.ov = keepWin(s.ov, ctx.win, left);
   const keys = Object.keys(next.m);
   if (keys.length > KEEP_KEYS) keys.sort((a, b) => next.m[a] - next.m[b]).slice(0, keys.length - KEEP_KEYS).forEach(k => delete next.m[k]);
   // LEVELS: the rewards of every level crossed — and the CARRY-OVER: a profile from before levels (no `it` yet) gets every reward its
@@ -209,10 +214,10 @@ function putDay(next, s, box) {
 }
 /** the step for a match past THE DAILY CEILING (PURE): counted (never twice — `m`), the gap's clock, the day's count, THE STREAK (M2: a
  *  capped match still marks the night — 0 XP, no board, no counted play, no item) — and nothing else */
-function ceilingStep(s, { key, now, dk, wk, ctx, box, outage }) {
-  const next = { ...s, m: { ...(s.m || {}), [key]: now }, last: Math.max(Number(s.last) || 0, now) };
+function ceilingStep(s, { key, now, dk, wk, ctx, box, outage, left = 0 }) {
+  const next = { ...s, m: { ...(s.m || {}), [key]: now }, ...(left ? {} : { last: Math.max(Number(s.last) || 0, now) }) };
   putDay(next, s, { ...box, k: dk, n: (Number(box.n) || 0) + 1 });
-  if (ctx.win) next.ov = [...(Array.isArray(s.ov) ? s.ov : []), cleanWin(ctx.win)].slice(-OV_KEEP);
+  if (ctx.win) next.ov = keepWin(s.ov, ctx.win, left);
   const keys = Object.keys(next.m);
   if (keys.length > KEEP_KEYS) keys.sort((a, b) => next.m[a] - next.m[b]).slice(0, keys.length - KEEP_KEYS).forEach(k => delete next.m[k]);
   const lvl = levelOf(s.xp || 0);
@@ -225,14 +230,17 @@ function ceilingStep(s, { key, now, dk, wk, ctx, box, outage }) {
 /** LOBBY FIXES — ONE ACCOUNT, ONE ROOM: how many counted matches' windows a profile keeps (pstats.ov) */
 export const OV_KEEP = 8;
 const cleanWin = w => ({ c: String(w.c || ''), s: Number(w.s) || 0, e: Number(w.e) || 0 });
-/** true when `win` (a match in room win.c, from win.s to win.e) overlaps a counted match from ANOTHER room (PURE — the tests) */
-export function overlaps(list, win) {
+/** the windows with this match's added (`u` — a leaver who did not win: when he last played in it; `e` stays the match's own end) */
+const keepWin = (list, win, left) => { const w = cleanWin(win); return [...(Array.isArray(list) ? list : []), left && left < w.e ? { ...w, u: Math.max(w.s, left) } : w].slice(-OV_KEEP); };
+/** true when `win` (a match in room win.c, from win.s to win.e) overlaps a counted match from ANOTHER room (PURE — the tests). Against a leaver's
+ *  window (`u`) a match counts only the time he played there; another leaver's (`soft`) meets it whole — touching many tables is paid once */
+export function overlaps(list, win, soft = false) {
   if (!win || !Array.isArray(list)) return false;
   const w = cleanWin(win);
   if (!w.e) return false;
   if (w.s > w.e) w.s = w.e;
   // (a match known only by its end — a snapshot report, s = e — overlaps when that moment is inside the other one's window)
-  return list.some(o => o && o.c && o.c !== w.c && Number(o.s) < w.e && w.s < Number(o.e));
+  return list.some(o => o && o.c && o.c !== w.c && Number(o.s) < w.e && w.s < Number(!soft && o.u > 0 ? o.u : o.e));
 }
 
 /** ONE PROFILE, ONE SEAT: a profile holding two seats in one match keeps only its WORSE row — the same rank: the one that did not win (THE HELD WINNER) (PURE — api/report.js + the tests) */

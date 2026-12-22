@@ -72,12 +72,12 @@ let codeN = 0;
 const nextCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; codeN++; return `T${A[Math.floor(codeN / 24) % 24]}${A[codeN % 24]}Z`; };
 
 /** FR7 FIXES B: the nodes only each player writes in a real match (api/report.js#PROOF_TREES) */
-function proofNodes(id, m, uids, game) {
+function proofNodes(id, m, uids, game, quit) {
   // (THE BEFORE-LAUNCH PASS — HOST TRUST: the boards an honest match leaves — PRISM's carry the score + lines the results copied (SCORE RUSH
   //  is capped at them); OVERCLOCK's every challenge's (THE SERVER's RE-GRADE rebuilds the results from them — finals.mjs#ocBoardsFor))
   // (THE HARDENING PASS — B1: + the SERVER's start stamp each board got at its first save (pst/{m} — api/report.js#prismStart), 200 s before its last)
   if (id === 'prism') return { prism: { [m]: Object.fromEntries(uids.map(u => [u, { st: 'out', at: clock, sc: (game && game.results && game.results[u] && game.results[u].sc) || 1, ln: (game && game.results && game.results[u] && game.results[u].ln) || 0 }])) }, pst: { [m]: Object.fromEntries(uids.map(u => [u, clock - 200_000])) } };
-  if (id === 'overclock') return { oc: { [m]: game ? ocBoardsFor(game, uids) : { 1: Object.fromEntries(uids.map(u => [u, { done: true, doneAt: clock }])) } } };
+  if (id === 'overclock') return { oc: { [m]: game ? ocBoardsFor(game, uids, quit) : { 1: Object.fromEntries(uids.map(u => [u, { done: true, doneAt: clock }])) } } };
   if (id === 'jaywalk') return { jw: { [m]: Object.fromEntries(uids.map(u => [u, { go: clock - 120_000 }])) } };   // (JAYWALK H1: GO alone — a silent-but-present player; THE CONSOLE FIX: two minutes before the record (no presence = offline: the idle-out + the drop wait) — a GO of NOW would still be a live run, the report held)
   return {};
 }
@@ -103,7 +103,7 @@ async function seedRoom(id, uids, opts = {}, names = {}) {
     ...(boards ? { boards: { [game.matchId]: boards } } : {}),
     // (FR7 FIXES B — A SEAT IS NOT A PLAY: each player's OWN node of the match, as a real match leaves it; opts.noProof = the uids that wrote
     //  nothing — a forged seat)
-    ...proofNodes(id, game.matchId, uids.filter(u => !(opts.noProof || []).includes(u)), game),
+    ...proofNodes(id, game.matchId, uids.filter(u => !(opts.noProof || []).includes(u)), game, opts.quit),
   });
   return { code, matchId: game.matchId, game };
 }
@@ -5611,4 +5611,179 @@ test('OC10 — THE FRESH-EYES REVIEW: a host\'s sv + a ghost participant is neve
   const rs = await report('u-gr1', S);
   assert.equal(rs.status, 'counted'); assert.ok(rs.outcome && !rs.outcome.skip && rs.outcome.sc > 0, `the honest run counted (${JSON.stringify(rs).slice(0, 100)})`);
   assert.equal(await val(`pstats/${g2.pid}/cp`), 1);
+});
+
+// PAY THE WINNER WHO LEAVES (Ben, Dec 22 — docs/games/plan.md "BEN'S ANSWERS"; docs/profiles.md "THE LEAVER IS PAID"): in a PRISM DROP / OVERCLOCK room match a
+// named player whose SEAT is gone keeps his row when the server knows his account AND he has his own node of THIS match in THIS room.
+const HOST_GRADED_TWO = ['prism', 'overclock'];
+const leave = (room, uid, kicked = false) => ref(`rooms/${room.code}`).update({ [`players/${uid}`]: null, ...(kicked ? { [`kicked/${uid}`]: true } : {}) });
+const outcomesOf = async room => ((await val(`results/${room.code}_${room.matchId}`)) || {}).o || {};
+const pidFor = uid => val(`uids/${uid}`);
+let lvN = 0;
+const crew = async (n, skip = []) => { const us = Array.from({ length: n }, () => `u-lv${++lvN}`); for (const u of us) if (!skip.includes(us.indexOf(u))) await ensure(u, u.slice(2).toUpperCase()); return us; };
+
+test('PAY THE WINNER WHO LEAVES — left or kicked after the match, his own report first, last or at the same moment: he gets his win, once; everyone still seated gets what they got before', async () => {
+  const { matchXp } = await import('../../js/core/ranks.js');
+  const xpOf = rank => matchXp({ rank, win: rank === 1, n: 3, pbs: 0, firstToday: true, gamesToday: 1 }).total;
+  for (const gid of HOST_GRADED_TWO) for (const kicked of [false, true]) for (const order of ['other', 'self', 'both']) {
+    const what = `${gid}, ${kicked ? 'kicked' : 'left'}, first report: ${order}`;
+    tick(60_000);
+    const U = await crew(3), R = await seedRoom(gid, U);
+    await leave(R, U[0], kicked);
+    if (order === 'both') {
+      const all = await Promise.allSettled([report(U[1], R), report(U[0], R), report(U[2], R)]);
+      for (const a of all) assert.ok(a.status === 'fulfilled' || a.reason.status === 425, `${what}: counted, or told to ask again (${a.reason && a.reason.code})`);
+    } else await report(order === 'self' ? U[0] : U[1], R);
+    tick(1000);
+    const mine = await report(U[0], R), second = await report(U[1], R), third = await report(U[2], R);   // (every phone asks again: its own outcome)
+    assert.ok(mine.outcome && mine.outcome.win === true && mine.outcome.rank === 1 && !mine.outcome.skip, `${what}: the winner's win (${JSON.stringify(mine)})`);
+    assert.equal(mine.outcome.n, 3, what);
+    assert.deepEqual([mine, second, third].map(r => r.outcome.xp.gain), [xpOf(1), xpOf(2), xpOf(3)], `${what}: the XP of the final result, as if he had stayed`);
+    assert.deepEqual([second.outcome.rank, second.outcome.win, second.outcome.n, third.outcome.rank, third.outcome.win], [2, false, 3, 3, false], what);
+    for (const [i, u] of U.entries()) { const st = await stats(u); assert.equal(st.g[gid].p, 1, `${what}: player ${i + 1} once`); assert.equal(st.g[gid].w || 0, i ? 0 : 1, `${what}: player ${i + 1}'s wins`); assert.equal(st.cp, 1, what); }
+    assert.equal(Object.keys(await outcomesOf(R)).length, 3, what);
+  }
+});
+
+test('PAY THE WINNER WHO LEAVES — the leaver is paid exactly what the final result says: 2nd stays 2nd; a match of two; everyone gone', async () => {
+  for (const gid of HOST_GRADED_TWO) {
+    tick(60_000);
+    const A = await crew(3), R = await seedRoom(gid, A);
+    await leave(R, A[1]);
+    assert.equal((await report(A[0], R)).outcome.win, true, `${gid}: the seated winner keeps his win`);
+    const o = (await outcomesOf(R))[await pidFor(A[1])];
+    assert.deepEqual([o.rank, o.win, o.n], [2, false, 3], `${gid}: 2nd is paid as 2nd`);
+    tick(60_000);
+    const B = await crew(2), T = await seedRoom(gid, B);
+    await leave(T, B[0]);
+    assert.deepEqual([(await report(B[1], T)).outcome.n, (await outcomesOf(T))[await pidFor(B[0])].win], [2, true], `${gid}: two players, a real 2-player win`);
+    tick(60_000);
+    const C = await crew(2), E = await seedRoom(gid, C);
+    await leave(E, C[0]); await leave(E, C[1]);
+    assert.equal((await report(C[1], E)).outcome.win, false);
+    assert.equal((await report(C[0], E)).outcome.win, true, `${gid}: nobody is seated any more — both paid`);
+  }
+});
+
+test('PAY THE WINNER WHO LEAVES — still unpaid: no node of his own · an account that does not exist · a lone player\'s win; the others\' count stays the real one', async () => {
+  const { SOLO_XP } = await import('../../js/core/ranks.js');
+  for (const gid of HOST_GRADED_TWO) {
+    // a name the host put first, seated once, that never wrote a node of this match
+    tick(60_000);
+    const A = await crew(3), R = await seedRoom(gid, A, gid === 'prism' ? { noProof: [A[0]] } : { quit: { [A[0]]: 0 } });
+    await leave(R, A[0]);
+    await rejects(report(A[0], R), 403, 'not_in_match');
+    const r = await report(A[1], R);
+    assert.equal(r.outcome.n, 2, `${gid}: the count = the two who played`);
+    assert.equal((await outcomesOf(R))[await pidFor(A[0])], undefined, `${gid}: no node, nothing`);
+    assert.equal(await stats(A[0]), null);
+    // a uid with a node and no account
+    tick(60_000);
+    const B = await crew(3, [0]), Q = await seedRoom(gid, B);
+    await leave(Q, B[0]);
+    await rejects(report(B[0], Q), 403, 'not_in_match');
+    const q = await report(B[1], Q);
+    assert.deepEqual([q.outcome.n, q.outcome.win, Object.keys(await outcomesOf(Q)).length], [2, false, 2], `${gid}: no account, no row, no player`);
+    assert.equal(await pidFor(B[0]), null, 'and none is made for it');
+    // a lone player: the other name never played → no win, whoever reports
+    tick(60_000);
+    const C = await crew(2), L = await seedRoom(gid, C, gid === 'prism' ? { noProof: [C[1]] } : { quit: { [C[1]]: 0 } });
+    await leave(L, C[0]);
+    const l = await report(C[0], L).catch(e => ({ refused: e.status }));
+    assert.ok(l.refused === 403 || (!l.outcome.win && l.outcome.n === 1 && l.outcome.xp.gain === SOLO_XP), `${gid}: a lone leaver never wins (${JSON.stringify(l)})`);
+    assert.ok(!((await stats(C[0])) || { g: {} }).g[gid]?.w, 'no win on his record');
+  }
+});
+
+test('PAY THE WINNER WHO LEAVES — two seats of one profile: one seat gone never adds a row or betters the one still seated; both gone = once, the worse', async () => {
+  for (const gid of HOST_GRADED_TWO) {
+    const pair = async order => {   // order: which of the three names is the profile's [first device, second device]
+      tick(60_000);
+      const U = await crew(3, [order[1]]);
+      await ref(`uids/${U[order[1]]}`).set(await pidFor(U[order[0]]));
+      return { U, R: await seedRoom(gid, U), pid: await pidFor(U[order[0]]) };
+    };
+    const a = await pair([0, 2]);          // 1st + 3rd are one person; the winning device leaves
+    await leave(a.R, a.U[0]);
+    assert.equal((await report(a.U[1], a.R)).outcome.n, 2, `${gid}: two people`);
+    assert.deepEqual([(await outcomesOf(a.R))[a.pid].rank, (await stats(a.U[2])).g[gid].w || 0, (await stats(a.U[2])).g[gid].p], [3, 0, 1], `${gid}: the seat still there counts, never the win that left`);
+    const b = await pair([0, 2]);          // … the losing device leaves: the seated one as before
+    await leave(b.R, b.U[2]);
+    await report(b.U[1], b.R);
+    assert.deepEqual([(await outcomesOf(b.R))[b.pid].rank, (await stats(b.U[0])).g[gid].p], [1, 1], `${gid}: the seated row unchanged`);
+    const c = await pair([0, 2]);          // … both gone: once, the worse
+    await leave(c.R, c.U[0]); await leave(c.R, c.U[2]);
+    await report(c.U[1], c.R);
+    assert.deepEqual([(await outcomesOf(c.R))[c.pid].rank, (await stats(c.U[0])).g[gid].p], [3, 1], `${gid}: both gone — once, the worse`);
+    const d = await pair([0, 1]);          // … a whole "match" of one person: no win
+    await ref(`rooms/${d.R.code}/players/${d.U[2]}`).set(null); await ref(`uids/${d.U[2]}`).set(null);
+    await leave(d.R, d.U[0]);
+    await report(d.U[1], d.R);
+    assert.equal((await stats(d.U[1])).g[gid].w || 0, 0, `${gid}: one person on two devices never wins`);
+  }
+});
+
+test('PAY THE WINNER WHO LEAVES — a player who QUIT mid-match: his own place, never a win he did not have; it never costs him the match he went on to, nor holds up the table he left', async () => {
+  for (const gid of HOST_GRADED_TWO) {
+    const Q = gid === 'overclock' ? 0 : 2, S = 1;   // OVERCLOCK: the leader quits after the first challenge (no board from there on) · PRISM DROP: the quitter, put out 3rd by the host
+    const quitRoom = async U => {
+      const R = await seedRoom(gid, U, gid === 'overclock' ? { quit: { [U[Q]]: 1 } } : {});
+      await ref(`rooms/${R.code}/game/go`).set(clock - 600_000);
+      if (gid === 'prism') await ref(`rooms/${R.code}/prism/${R.matchId}/${U[Q]}/at`).set(clock - 550_000);   // (OVERCLOCK's fixture boards are long past)
+      await leave(R, U[Q]);
+      return R;
+    };
+    tick(700_000);
+    const A = await crew(3), R = await quitRoom(A);
+    await report(A[S], R);
+    const o = (await outcomesOf(R))[await pidFor(A[Q])];
+    assert.deepEqual([o.rank, o.win], [3, false], `${gid}: his place, no win`);
+    // he quit table A, won at table B; B is reported seconds BEFORE A's end …
+    tick(700_000);
+    const X = await crew(3), Y = await crew(1), quitter = X[Q];
+    const B1 = await seedRoom(gid, [quitter, Y[0]]);
+    await ref(`rooms/${B1.code}/game/go`).set(clock - 300_000);
+    assert.equal((await report(quitter, B1)).outcome.win, true);
+    tick(5000);
+    const A1 = await quitRoom(X);
+    const first = await report(X[S], A1);
+    assert.equal(first.status, 'counted', `${gid}: the table he left is answered at once (no 'too soon' because of him)`);
+    assert.equal((await outcomesOf(A1))[await pidFor(quitter)].skip, 'overlap', `${gid}: one account, one room — the match he stayed for counts`);
+    assert.equal((await stats(quitter)).g[gid].p, 1);
+    // … or AFTER it: his place at A first, then the win at B all the same, at once
+    tick(700_000);
+    const X2 = await crew(3), q2 = X2[Q];
+    const A2 = await quitRoom(X2);
+    await report(X2[S], A2);
+    tick(5000);
+    const B2 = await seedRoom(gid, [q2, Y[0]]);
+    await ref(`rooms/${B2.code}/game/go`).set(clock - 300_000);
+    const b2 = await report(Y[0], B2);
+    assert.equal(b2.status, 'counted', `${gid}: table B is answered at once`);
+    const w = (await outcomesOf(B2))[await pidFor(q2)];
+    assert.ok(w && w.win && !w.skip, `${gid}: the win he went on to is his (${JSON.stringify(w)})`);
+    // … and one person at two tables at once (two devices; the losing one walks out at the end) is still paid for one
+    if (gid !== 'prism') continue;
+    tick(700_000);
+    const X3 = await crew(3), A3 = await seedRoom(gid, X3);   // (his board at A written to the very end)
+    await ref(`rooms/${A3.code}/game/go`).set(clock - 600_000);
+    await leave(A3, X3[2]);
+    await report(X3[0], A3);
+    tick(60_000);
+    const B3 = await seedRoom(gid, [X3[2], Y[0]]);
+    await ref(`rooms/${B3.code}/game/go`).set(clock - 300_000);
+    await report(Y[0], B3);
+    assert.equal((await outcomesOf(B3))[await pidFor(X3[2])].skip, 'overlap');
+  }
+});
+
+test('PAY THE WINNER WHO LEAVES — THE DAILY CEILING holds for a leaver: past it 0 XP, no board, no win', async () => {
+  const { DAILY_CEILING } = await import('../../js/core/progress.js');
+  tick(700_000);
+  const U = await crew(2), R = await seedRoom('prism', U);
+  await ref(`pstats/${await pidFor(U[0])}`).set({ xp: 100, day: { k: (await import('../../js/core/streak.js')).streakDay(clock), g: { prism: 1 }, n: DAILY_CEILING } });
+  await leave(R, U[0]);
+  await report(U[1], R);
+  const o = (await outcomesOf(R))[await pidFor(U[0])];
+  assert.ok(o.cap && o.xp.gain === 0, JSON.stringify(o));
 });

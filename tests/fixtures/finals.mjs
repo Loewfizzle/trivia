@@ -20,8 +20,8 @@ export function ocBoardsAt(game, ci, played) {
   return out;
 }
 /** the room's oc/{matchId} tree for those players (every challenge) */
-export function ocBoardsFor(game, played) {
-  return Object.fromEntries(Array.from({ length: game.total }, (_, ci) => [ci, ocBoardsAt(game, ci, played)]));
+export function ocBoardsFor(game, played, quit = {}) {   // (quit — PAY THE WINNER WHO LEAVES: { uid: the first challenge he no longer played })
+  return Object.fromEntries(Array.from({ length: game.total }, (_, ci) => [ci, ocBoardsAt(game, ci, played.filter(u => !(ci >= quit[u])))]));
 }
 const byRank = (uids, f) => Object.fromEntries(uids.map((u, i) => [u, f(i, u)]));
 
@@ -51,7 +51,7 @@ export function finalGame(id, uids, opts = {}) {
       const g = { ...base, seed: `fixture-${base.matchId}`, settings: { mode: opts.mode || 'standard' }, total, order, results: {}, tm: {}, ps: {} };
       const silent = new Set(opts.noProof || []);
       for (let ci = 0; ci < total; ci++) {
-        const boards = ocBoardsAt(g, ci, uids.filter(u => !silent.has(u)));
+        const boards = ocBoardsAt(g, ci, uids.filter(u => !silent.has(u) && !(ci >= (opts.quit || {})[u])));
         const gc = { ...g, ci, playStartAt: ocStartAt(ci) };
         g.results[ci] = ocComputeResults(gc, boards);
         g.tm[ci] = ocTimesOf(gc, boards);

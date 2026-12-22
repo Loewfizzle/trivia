@@ -25,6 +25,33 @@ test('ONE ACCOUNT, ONE ROOM: a match overlapping one counted in ANOTHER room is 
   assert.equal(s.ov.length, OV_KEEP, 'a small list');
 });
 
+// PAY THE WINNER WHO LEAVES (Dec 22): the row's `lv` = when a player whose seat was gone last wrote his own board
+test('A LEAVER who did not win: never waits, never costs him the match he went on to; one who WON is a match like any other', () => {
+  const M = 60_000, win = { rank: 1, win: true, c: { p: 1, w: 1 } }, third = { rank: 3, win: false, c: { p: 1 } };
+  const step = (s, key, row, now, w) => matchStep(s, { key, gid: 'prism', row, n: 3, now, gap: 45_000, ctx: { win: w } });
+  const A = { c: 'MINT', s: 0, e: 10 * M }, B = { c: 'SODA', s: 3 * M, e: 12 * M };   // he left MINT after 2 minutes and sat down at SODA
+  const a = step(null, 'A', { ...third, lv: 2 * M }, 10 * M, A);
+  assert.deepEqual(a.next.ov, [{ ...A, u: 2 * M }]); assert.ok(!a.next.last, 'the gap\'s clock not moved'); assert.ok(a.xp.total > 0);
+  const b = step(a.next, 'B', win, 10 * M + 5000, { ...B, e: 10 * M + 4000 });
+  assert.ok(!b.skip && b.next.g.prism.w === 1, 'the match he sat in counts, seconds later');
+  // … the other way round: SODA first → MINT's place is not paid, and nobody waits for it
+  const b1 = step(null, 'B', win, 9 * M, { ...B, e: 9 * M });
+  assert.equal(step(b1.next, 'A', { ...third, lv: 2 * M }, 9 * M + 5000, A).skip, 'overlap');
+  // two devices, two tables at the same time: he was still playing at MINT when SODA ran → SODA is refused, as ever
+  const two = step(null, 'A', { ...third, lv: 9 * M }, 10 * M, A);
+  assert.equal(step(two.next, 'B', win, 12 * M, B).skip, 'overlap');
+  // a chain of tables, each left after a minute: one is paid
+  const c = step(a.next, 'C', { ...third, lv: 4 * M }, 11 * M, { c: 'LIME', s: 3 * M, e: 11 * M });
+  assert.equal(c.skip, 'overlap');
+  // a leaver who WON: the gap, the whole window
+  const w = step(null, 'A', { ...win, lv: 2 * M }, 10 * M, A);
+  assert.deepEqual([w.next.ov, w.next.last], [[A], 10 * M]);
+  assert.equal(step(w.next, 'D', { ...win, lv: 1 }, 10 * M + 5000, { c: 'LIME', s: 10 * M, e: 10 * M + 5000 }).skip, 'too_soon');
+  // past THE DAILY CEILING: the same rules, 0 XP
+  const full = matchStep(null, { key: 'A', gid: 'prism', row: { ...third, lv: 2 * M }, n: 3, now: 10 * M, ceiling: 0, ctx: { win: A } });
+  assert.deepEqual([full.capped, full.xp.total, full.next.ov, full.next.last], [true, 0, [{ ...A, u: 2 * M }], undefined]);
+});
+
 test('ONE PROFILE, ONE SEAT: two seats of one profile in a match keep only the WORSE row', () => {
   const rows = { u1: { rank: 1 }, u2: { rank: 3 }, u3: { rank: 2 } };
   const pids = dedupePids(rows, { u1: 'pA', u2: 'pA', u3: 'pB' });
