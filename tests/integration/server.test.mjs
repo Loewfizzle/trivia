@@ -5777,6 +5777,46 @@ test('PAY THE WINNER WHO LEAVES — a player who QUIT mid-match: his own place, 
   }
 });
 
+test('PAY THE WINNER WHO LEAVES — THE COLD READ: a leader who quits and still wins keeps the match he went on to, nobody waits; seats deleted are no way round the 45 s gap; BATTLE never crowns one who quit', async () => {
+  // (1 + 2) SCORE RUSH: he leaves in the lead after 5 of 10 minutes, wins at table B; whichever is counted first, both tables are answered at once
+  for (const first of ['A', 'B']) {
+    tick(700_000);
+    const X = await crew(3), Y = await crew(1), end = clock;
+    const A = await seedRoom('prism', X, { mode: 'rush' });
+    await ref(`rooms/${A.code}`).update({ 'game/go': end - 600_000, [`prism/${A.matchId}/${X[0]}/at`]: end - 300_000, [`pst/${A.matchId}/${X[0]}`]: end - 500_000 });
+    await leave(A, X[0]);
+    const B = await seedRoom('prism', [X[0], Y[0]]);
+    await ref(`rooms/${B.code}/game/go`).set(end - 240_000);
+    const ask = { A: () => report(X[1], A), B: () => report(Y[0], B) };
+    assert.equal((await ask[first]()).status, 'counted'); tick(5000);
+    assert.equal((await ask[first === 'A' ? 'B' : 'A']()).status, 'counted', `${first} first: the other table is answered at once`);
+    const pid = await pidFor(X[0]), b = (await outcomesOf(B))[pid], a = (await outcomesOf(A))[pid];
+    assert.ok(b.win && !b.skip, `${first} first: the win he sat through (${JSON.stringify(b)})`);
+    assert.equal(a.skip || 'paid', first === 'A' ? 'paid' : 'overlap', `${first} first: the one he left`);
+  }
+  // (3) short matches one after the other, both seats deleted before every report
+  tick(700_000);
+  const Z = await crew(2);
+  let paid = 0;
+  for (let i = 0; i < 6; i++) {
+    tick(1000);
+    const R = await seedRoom('prism', Z);
+    await leave(R, Z[0]); await leave(R, Z[1]);
+    await report(Z[1], R).catch(e => assert.equal(e.code, 'too_soon'));
+    const o = (await outcomesOf(R))[await pidFor(Z[1])];
+    if (o && !o.skip) paid++;
+  }
+  assert.equal(paid, 1, 'one paid inside the gap, as with the seats kept');
+  // (4) BATTLE: he wrote one board and left; minutes later the host names him the last one standing
+  tick(700_000);
+  const Q = await crew(3), W = await seedRoom('prism', Q);
+  await ref(`rooms/${W.code}/prism/${W.matchId}/${Q[0]}`).set({ st: 'play', at: clock - 290_000, sc: 10, ln: 0 });
+  await leave(W, Q[0]);
+  const w = await report(Q[1], W);
+  assert.deepEqual([w.outcome.rank, w.outcome.n], [2, 3], 'the others as before');
+  assert.equal((await outcomesOf(W))[await pidFor(Q[0])], undefined, 'no win for one who quit');
+});
+
 test('PAY THE WINNER WHO LEAVES — THE DAILY CEILING holds for a leaver: past it 0 XP, no board, no win', async () => {
   const { DAILY_CEILING } = await import('../../js/core/progress.js');
   tick(700_000);

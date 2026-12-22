@@ -26,30 +26,39 @@ test('ONE ACCOUNT, ONE ROOM: a match overlapping one counted in ANOTHER room is 
 });
 
 // PAY THE WINNER WHO LEAVES (Dec 22): the row's `lv` = when a player whose seat was gone last wrote his own board
-test('A LEAVER who did not win: never waits, never costs him the match he went on to; one who WON is a match like any other', () => {
+test('A LEAVER: paid once for the time, never costs him the match he went on to, never holds up the table he left', () => {
   const M = 60_000, win = { rank: 1, win: true, c: { p: 1, w: 1 } }, third = { rank: 3, win: false, c: { p: 1 } };
-  const step = (s, key, row, now, w) => matchStep(s, { key, gid: 'prism', row, n: 3, now, gap: 45_000, ctx: { win: w } });
-  const A = { c: 'MINT', s: 0, e: 10 * M }, B = { c: 'SODA', s: 3 * M, e: 12 * M };   // he left MINT after 2 minutes and sat down at SODA
-  const a = step(null, 'A', { ...third, lv: 2 * M }, 10 * M, A);
-  assert.deepEqual(a.next.ov, [{ ...A, u: 2 * M }]); assert.ok(!a.next.last, 'the gap\'s clock not moved'); assert.ok(a.xp.total > 0);
-  const b = step(a.next, 'B', win, 10 * M + 5000, { ...B, e: 10 * M + 4000 });
-  assert.ok(!b.skip && b.next.g.prism.w === 1, 'the match he sat in counts, seconds later');
-  // … the other way round: SODA first → MINT's place is not paid, and nobody waits for it
-  const b1 = step(null, 'B', win, 9 * M, { ...B, e: 9 * M });
-  assert.equal(step(b1.next, 'A', { ...third, lv: 2 * M }, 9 * M + 5000, A).skip, 'overlap');
-  // two devices, two tables at the same time: he was still playing at MINT when SODA ran → SODA is refused, as ever
-  const two = step(null, 'A', { ...third, lv: 9 * M }, 10 * M, A);
-  assert.equal(step(two.next, 'B', win, 12 * M, B).skip, 'overlap');
-  // a chain of tables, each left after a minute: one is paid
-  const c = step(a.next, 'C', { ...third, lv: 4 * M }, 11 * M, { c: 'LIME', s: 3 * M, e: 11 * M });
-  assert.equal(c.skip, 'overlap');
-  // a leaver who WON: the gap, the whole window
-  const w = step(null, 'A', { ...win, lv: 2 * M }, 10 * M, A);
-  assert.deepEqual([w.next.ov, w.next.last], [[A], 10 * M]);
-  assert.equal(step(w.next, 'D', { ...win, lv: 1 }, 10 * M + 5000, { c: 'LIME', s: 10 * M, e: 10 * M + 5000 }).skip, 'too_soon');
+  const step = (s, key, row, now, w) => matchStep(s, { key, gid: 'prism', row, n: 3, now, at: w.e, gap: 45_000, ctx: { win: w } });
+  const A = { c: 'MINT', s: 1, e: 10 * M }, B = { c: 'SODA', s: 3 * M, e: 10 * M + 4000 };   // he left MINT after 2 minutes and sat down at SODA
+  for (const [what, row] of [['a leaver who lost', third], ['a leaver who won all the same', win]]) {
+    const a = step(null, 'A', { ...row, lv: 2 * M }, 10 * M, A);
+    assert.deepEqual(a.next.ov, [{ ...A, u: 2 * M }], what); assert.ok(!a.next.last, `${what}: the gap's clock not moved`); assert.ok(a.xp.total > 0);
+    const b = step(a.next, 'B', win, 10 * M + 5000, B);
+    assert.ok(!b.skip && b.next.g.prism.w === (row.win ? 2 : 1), `${what}: the match he sat in counts, seconds later`);
+    // … the other way round: SODA first → MINT is not paid, and nobody waits for it
+    const b1 = step(null, 'B', win, 9 * M, { ...B, e: 9 * M });
+    assert.equal(step(b1.next, 'A', { ...row, lv: 2 * M }, 10 * M, A).skip, 'overlap', what);
+    assert.equal(step(b1.next, 'A', { ...row, lv: 2 * M }, 9 * M + 5000, { ...A, e: 9 * M + 5000 }).skip, 'overlap', `${what}: at once, never a wait`);
+    // two devices, two tables at the same time: he was still playing at MINT when SODA ran → SODA is refused, as ever
+    assert.equal(step(step(null, 'A', { ...row, lv: 9 * M }, 10 * M, A).next, 'B', win, 12 * M, { ...B, e: 12 * M }).skip, 'overlap', what);
+    // a chain of tables, each left after a minute: one is paid — also when the host writes a start after his last board
+    assert.equal(step(a.next, 'C', { ...row, lv: 4 * M }, 11 * M, { c: 'LIME', s: 3 * M, e: 11 * M }).skip, 'overlap', what);
+    assert.equal(step(a.next, 'C', { ...row, lv: 4 * M }, 11 * M, { c: 'LIME', s: 11 * M, e: 11 * M }).skip, 'overlap', what);
+  }
+  // THE GAP (45 s): one who left at the END moves its clock like anyone — short matches one after the other are not a way round it
+  const a = step(null, 'A', { ...third, lv: 10 * M - 1000 }, 10 * M, A), next = { c: 'LIME', s: 10 * M + 1000, e: 10 * M + 5000 };
+  assert.equal(a.next.last, 10 * M);
+  assert.equal(step(a.next, 'D', { ...third, lv: next.e }, next.e, next).skip, 'gap', 'not paid, and not a wait (RETRY_SKIPS)');
+  assert.equal(step(a.next, 'D', { ...win, lv: next.e }, next.e, next).skip, 'too_soon', 'a win waits, as ever');
   // past THE DAILY CEILING: the same rules, 0 XP
-  const full = matchStep(null, { key: 'A', gid: 'prism', row: { ...third, lv: 2 * M }, n: 3, now: 10 * M, ceiling: 0, ctx: { win: A } });
-  assert.deepEqual([full.capped, full.xp.total, full.next.ov, full.next.last], [true, 0, [{ ...A, u: 2 * M }], undefined]);
+  const full = matchStep(null, { key: 'A', gid: 'prism', row: { ...third, lv: 2 * M }, n: 3, now: 10 * M, gap: 45_000, ceiling: 0, ctx: { win: A } });
+  assert.deepEqual([full.capped, full.xp.total, full.next.ov, full.next.last], [true, 0, [{ ...A, u: 2 * M }], 0]);
+});
+test('A LEAVER named BATTLE\'s winner must have been playing: silent longer than an honest host waits = he quit', async () => {
+  const { prismQuitWin, PRISM_LEFT_WIN_MS } = await import('../js/core/match-report.js'), { OFFLINE_OUT_MS, END_MS } = await import('../js/games/prism/logic.js');
+  assert.ok(PRISM_LEFT_WIN_MS >= OFFLINE_OUT_MS + END_MS + 20_000, 'the 30 s, the end show, a new host');
+  const g = mode => ({ settings: { mode } }), w = { win: true };
+  assert.deepEqual([prismQuitWin(g('battle'), w, 290_000), prismQuitWin(g('survival'), w, 290_000), prismQuitWin(g('battle'), w, 40_000), prismQuitWin(g('battle'), { win: false }, 290_000), prismQuitWin(g('rush'), w, 290_000)], [true, true, false, false, false]);
 });
 
 test('ONE PROFILE, ONE SEAT: two seats of one profile in a match keep only the WORSE row', () => {

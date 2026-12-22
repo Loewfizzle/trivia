@@ -390,6 +390,12 @@ export function prismVerify(game, boards, stamps = null) {
   return out;
 }
 
+/** PAY THE WINNER WHO LEAVES (Dec 22) — PURE: BATTLE / SURVIVAL's winner is the last one still playing: a board silent for OFFLINE_OUT_MS (30 s) is put out by
+ *  every honest host. A LEAVER named the winner whose own board said nothing for this long before the end (30 s + the end show + a new host taking over)
+ *  QUIT — the host gave him a win he did not have. SCORE RUSH: the board's own score is the result, whenever he left. */
+export const PRISM_LEFT_WIN_MS = 60_000;
+export const prismQuitWin = (game, row, silentMs) => !!(row && row.win) && !(game && game.settings && game.settings.mode === 'rush') && silentMs > PRISM_LEFT_WIN_MS;
+
 function slipExtra(game, uid, out) {
   const r = (game.results || {})[uid] || {};
   const o = (game.out || {})[uid];

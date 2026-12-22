@@ -41,7 +41,7 @@ import { pidOf } from './_lib/profiles.js';
 import { dedupePids } from '../js/core/progress.js';
 import { applyMatch, wouldApply, needsRetry, mergeOutcomes, MIN_MATCH_GAP_MS } from './_lib/stats.js';
 import { bumpPlayed } from './_lib/activity.js';
-import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, loneExtras, loneHeld, SW_BOARD } from '../js/core/match-report.js';
+import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, prismQuitWin, loneExtras, loneHeld, SW_BOARD } from '../js/core/match-report.js';
 import { ocRegrade } from '../js/games/overclock/regrade.js';
 import { ocBank } from './_lib/oc-banks.js';
 import { GAMES, MAX_PLAYERS } from '../js/config.js';
@@ -452,14 +452,17 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   // (PAY THE WINNER WHO LEAVES (Ben, Dec 22 — docs/profiles.md "THE LEAVER IS PAID"): the HOST-GRADED games too — in a room match a named player
   //  whose seat is gone (he left, or was kicked) keeps his row when the server knows his account AND he has his own node of THIS match in THIS
   //  room (`proven` — the rules took that node only from his own seated phone while the match was played). What he gets is the final result's own
-  //  row, every check above passed. The row says so (`lv` = when he last wrote his board): a leaver who did not WIN never stands in the way of the
-  //  match he went on to — core/progress.js#matchStep)
+  //  row, every check above passed. The row says so (`lv` = when he last wrote his board): it never stands in the way of the match he went on to —
+  //  core/progress.js#matchStep; BATTLE / SURVIVAL: never a win for one who had quit — match-report.js#prismQuitWin)
   const seated = u => !!(players && players[u]), leavers = {};
   if (inRoom && !ex.solo && proven && DROP_GUARD.includes(ex.gid)) await Promise.all(Object.keys(ex.rows).filter(u => !seated(u) && proven.has(u)).map(async u => { const p = await pidOf(u); if (p) leavers[u] = p; }));
   if (Object.keys(leavers).length) {
     // (ONE PROFILE, ONE SEAT: his other device still sits here and played → that seat's row is the one that counts, as before he left)
     const here = new Set((await Promise.all(Object.keys(ex.rows).filter(u => seated(u) && playedIt(u)).map(u => pidOf(u)))).filter(Boolean));
-    for (const [u, p] of Object.entries(leavers)) if (here.has(p)) delete leavers[u]; else ex.rows[u].lv = Math.min(lastWrite(ex.gid, proofs, u) || at, at);
+    // (`lv`: two devices of one profile, both gone → the later of the two)
+    const lv = {};
+    for (const [u, p] of Object.entries(leavers)) lv[p] = Math.max(lv[p] || 0, Math.min(lastWrite(ex.gid, proofs, u) || at, at));
+    for (const [u, p] of Object.entries(leavers)) if (here.has(p) || (ex.gid === 'prism' && prismQuitWin(game, ex.rows[u], at - lv[p]))) delete leavers[u]; else ex.rows[u].lv = lv[p];
   }
   const seatOk = u => seated(u) || !!leavers[u] || (jwMatch && !!matchPlayed && matchPlayed.has(u));
   for (const u of Object.keys(ex.rows)) if (!seatOk(u) || !playedIt(u)) delete ex.rows[u];

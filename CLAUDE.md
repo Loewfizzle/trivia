@@ -126,6 +126,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - THE DAILY CEILING (20 counted room matches a streak day); THE RESET EPOCH (`progress/resetAt`); HOST-GRADED OVERCLOCK → docs/progression.md (moved).
 - THE BOARD shows REAL USERNAMES (never a pid / key / tag digits), listed from the 3rd COUNTED PLAY (dailies: the 1st) → docs/profiles.md (moved Dec 9).
 - THE REAL PLAYER COUNT: anything the server PAYS BY A COUNT takes it from what it can verify (`api/report.js`); A SEAT IS NOT A PLAY (`PROOF_TREES`).
+- THE LEAVER IS PAID (Dec 22): PRISM DROP + OVERCLOCK — a seat gone keeps its row with an account + its OWN node of the match (`report.js`, the row's `lv`) → docs/profiles.md.
 - Anti-cheat never depends on the code being secret: the server checks + replays every result; secrets only in Vercel's env.
 - THE PROOF TREE (`jw` + `hr` + `ff`, ONE shared copy — `core/proof.js`): never trusts what the HOST writes → docs/match-kit.md (moved Dec 9). THE CHUNK CLOCK (THE LOCKDOWN PASS): every chunk rule bounds its index by its own clock — a new proof game's rule copies it.
 - A DAILY TELLS THE SERVER ONLY BEHIND ITS OWN WRITES (`kit/proof-writer.js#settled`); its own `today` never closes a run it still OWES (THE LID PASS) → docs/match-kit.md.

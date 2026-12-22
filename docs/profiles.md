@@ -91,7 +91,7 @@ unconfigured the app behaves as it always did (no tags, no emblems, results wait
   that uid) or, for a player who left after the match, an account the server knows (`uids/{uid}`) — never above `MAX_PLAYERS` (8); a
   record with ONE real player is paid as a SOLO run (`asSoloRow`: the solo lane's XP, no win, no records, no award flags — so a solo
   run reported by snapshot is no longer a win), and refused for a game that doesn't play solo. Only seated players are CREDITED, as
-  before. HOLD'EM (the dealer's own record), the dailies (a fixed XP a daily) and the solo lane (a fixed XP, 4 a day) never took a
+  before (+ since Dec 22 THE LEAVER IS PAID, below). HOLD'EM (the dealer's own record), the dailies (a fixed XP a daily) and the solo lane (a fixed XP, 4 a day) never took a
   count from a phone. `server.test.mjs` "FR7-A C1": the forgery on both paths, a real 2- and 8-player match paid by the formula.
 - The answer (`outcome`: XP gained + parts, rank from/to, personal bests, ranks before/after on the boards that changed) is stored
   in `results/{key}/o/{pid}`, so every phone gets its own, even the ones whose report arrived second.
@@ -593,6 +593,15 @@ A second way to bring your card to a device, beside the restore key (which stays
 - **A SEAT IS NOT A PLAY** (`api/report.js#PROOF_TREES`): every credited uid needs its OWN node of the match in that room (PRISM's board; any OVERCLOCK
   challenge's board / combo marks / sealed picks) — dropped BEFORE THE REAL PLAYER COUNT; the walk back to the room keeps those nodes (+ the seal) for a
   late report (`games/registry.js#PROOF_NODE_LIST`); HOLD'EM = the dealer, untouched.
+- **THE LEAVER IS PAID** (PAY THE WINNER WHO LEAVES, Ben, Dec 22 — docs/games/passes/pay-the-leaver.md): PRISM DROP + OVERCLOCK, a ROOM match read from its own room. A
+  named player whose SEAT is gone (he left, or was kicked) keeps his row when the server knows his account (`uids/{uid}`) AND he has his own node of THIS match
+  in THIS room (`PROOF_TREES`): the final result's own row, never more. The proof games had it already (their replay says who played). Unpaid as before: no node ·
+  no account · his other device still seated and played (that seat's row counts; both gone = once, the worse) · a lone player's win · the snapshot path.
+  - His row carries `lv` = when he last wrote his board (`progress.js#matchStep` · `overlaps` · `pstats.ov`'s `u`). He is paid only when nothing else of his ran
+    until that match's END, asked before the 45 s gap; the match he went on to always counts (it meets only the time he really played at the table he left).
+    A leaver inside the gap who did not win is simply not paid — never a wait for the whole table; one who left at the end moves the gap's clock like anyone.
+  - BATTLE / SURVIVAL: a leaver named the last one standing whose board had been silent for over 60 s had QUIT → not paid (`match-report.js#prismQuitWin`). SCORE RUSH +
+    OVERCLOCK: his points stand from the moment he left, so a leader who quits can still win — the final result says so.
 - `/admin` STATS + the radio's open rooms: the LIVE rooms through the index (`api/_lib/rooms-live.js`), never the whole rooms tree.
 - **THE HONEST PLAYERS (FR7 FIXES B's urgent add-on):** PRESENT = PROVEN — an OVERCLOCK phone writes its own board at each challenge's open, PRISM saves
   while its frames run, so a present-but-silent player is a counted loss (never a solo run for the other); A RE-START KEEPS THE LAST MATCH's PROOF
