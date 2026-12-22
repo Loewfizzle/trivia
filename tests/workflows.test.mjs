@@ -5,7 +5,7 @@
 // GitHub expression syntax they use) against simulated events — no cloud minutes spent to prove it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = (f) => readFileSync(new URL(`.github/workflows/${f}`, root), 'utf8');
@@ -106,7 +106,7 @@ test('harbor.yml: a tagged push runs whatever it touched — LOBBY 2.0 B\'s docs
 
 test('tests.yml: either tag runs it, docs-only or not; an untagged push skips; a PR + by hand always run', () => {
   const y = read('tests.yml');
-  assert.ok(ifs(y).length >= 2);
+  assert.equal(ifs(y).length, 3, 'unit · api · browser: each job reads the tag');
   assert.equal(runs(y, B2_FINAL), true);
   assert.equal(runs(y, CI_PASS), true);
   assert.equal(runs(y, HARBOR_DEEP), true);
@@ -128,7 +128,7 @@ test('the evaluator itself: the OLD harbor rule + its path filter really dropped
 });
 
 // FR7 FIXES B — THE PRIVATE-REPO WORKFLOW (D1, the owner: no self-hosted runner): the workflows read the repo's OWN visibility. PUBLIC =
-// exactly as before; PRIVATE = a pass's final push runs only the LIGHT tests workflow (unit → rules → /api → smoke), the harbor workflow
+// exactly as before; PRIVATE = a pass's final push runs only the LIGHT tests workflow (unit · rules → /api · smoke), the harbor workflow
 // skips itself on a push (by hand still runs it).
 const vis = (ev, priv) => ({ ...ev, event: { ...ev.event, repository: { private: priv } } });
 test('THE PRIVATE-REPO WORKFLOW — public: exactly as before (both workflows, both tags)', () => {
@@ -152,10 +152,41 @@ test('THE PRIVATE-REPO WORKFLOW — private: the harbor workflow never runs on a
   assert.match(t, /if \[ "\$PRIVATE_REPO" != "true" \]; then\n\s+node e2e-conn\.mjs[^\n]*\n\s+SHOTS=0 node e2e-presence\.mjs[^\n]*\n\s+fi/);
   for (const f of ['harbor.yml', 'tests.yml']) assert.match(read(f), /^permissions:\n {2}contents: read$/m, `${f}: read-only token`);
 });
-test('FR7 FIXES B — the cloud runs the /api suites of everything live (both dailies, FRIENDS, HOLD\'EM\'s dealer) before any page opens', () => {
-  const t = read('tests.yml');
-  const step = t.slice(t.indexOf("emulators:exec"), t.indexOf('e2e-smoke.mjs'));
-  for (const f of ['rules', 'server', 'daily-module', 'password', 'coastclear', 'friends', 'holdem-server']) assert.match(step, new RegExp(`node --test ${f}\.test\.mjs`), f);
+// THE SPLIT (PAY THE WINNER WHO LEAVES, Dec 22): the one emulator job took 24 min 56 s of its 25 minutes. Two jobs side by side now. THE ONE LIST
+// of what they run: a suite added to or dropped from tests.yml is a line here too.
+const CLOUD = {
+  api: ['rules', 'server', 'progression', 'sightings', 'lab', 'vault-2b', 'vault-2c', 'daily-module', 'password', 'coastclear', 'daily-turn', 'daily-places', 'daily-week', 'daily-glow',
+    'daily-breach', 'daily-highrise', 'daily-freefall', 'daily-sideways', 'daily-jaywalk', 'daily-drop', 'daily-release', 'server-review-dailies', 'e2e-days', 'friends', 'holdem-server',
+    'room-races'].map(f => `node --test ${f}.test.mjs`),
+  browser: ['node e2e-smoke.mjs "$CHROME" ./shots', 'ROUNDS=3 node e2e-sideways-nogl.mjs "$CHROME" ./shots', 'node e2e-room-doors.mjs "$CHROME" ./shots', 'node e2e-fix-pass.mjs "$CHROME"',
+    'FAST=1 SHOTS=0 node e2e-prism.mjs "$CHROME" ./shots-prism', 'node e2e-conn.mjs "$CHROME" ./shots', 'SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence'],
+};
+/** tests.yml's jobs → { name: its text } */
+const jobsOf = yml => { const body = yml.slice(yml.indexOf('\njobs:\n') + 7), at = [...body.matchAll(/^ {2}([\w-]+):$/gm)]; return Object.fromEntries(at.map((m, i) => [m[1], body.slice(m.index, at[i + 1] ? at[i + 1].index : undefined)])); };
+/** a job's commands that run a suite, in order */
+const suitesOf = job => job.split('\n').map(l => l.trim()).filter(l => !l.startsWith('#') && /(^| )node (--test )?[\w-]+\.mjs|(^| )node --test [\w-]+\.test\.mjs/.test(l));
+test('THE SPLIT — the two emulator jobs: every suite of the old one job runs, in exactly one of them, exactly once', () => {
+  const J = jobsOf(read('tests.yml'));
+  assert.deepEqual(Object.keys(J), ['unit', 'api', 'browser']);
+  assert.deepEqual(suitesOf(J.api), CLOUD.api, 'the api job');
+  assert.deepEqual(suitesOf(J.browser), CLOUD.browser, 'the browser job');
+  const all = [...suitesOf(J.api), ...suitesOf(J.browser)];
+  assert.equal(all.length, 33, '26 node suites + 7 browser suites, as the one job ran them');
+  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 33, 'none twice');
+  assert.equal(suitesOf(J.unit).length, 0);
+  for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
+});
+test('THE SPLIT — side by side: the same tags, neither waits for the other, a red suite ends its job, room to spare on the clock', () => {
+  const J = jobsOf(read('tests.yml'));
+  for (const id of ['api', 'browser']) {
+    assert.deepEqual(ifs(J[id]), ifs(J.unit), `${id}: the unit job's own if:`);
+    assert.doesNotMatch(J[id], /^\s+(needs|continue-on-error):/m, id);
+    assert.equal((J[id].match(/emulators:exec/g) || []).length, 1, `${id}: its own emulators`);
+    assert.match(J[id], /emulators:exec [^\n]*'\n\s+set -e\n/, `${id}: set -e first`);
+    assert.doesNotMatch(J[id], /\|\| true/, id);
+  }
+  assert.match(J.browser, /if: failure\(\)\n\s+uses: actions\/upload-artifact@v4\n[\s\S]*path: tests\/integration\/shots\//, 'the screenshots of a red run');
+  assert.doesNotMatch(J.api, /CHROME|serve\.mjs/, 'no page is ever open beside the /api suites (friends.test + holdem-server want the emulators to themselves)');
 });
 
 // THE NO-RED PASS (Dec 10) — THE DEPLOY WATCH: it watches exactly the pushes Vercel must deploy — the HEAD commit's message carries one of the

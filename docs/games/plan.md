@@ -2324,3 +2324,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - SIDEWAYS gets THE WAKE WITHOUT FRAMES (the other three replay games have it): the run steps on the clock when a page on screen gets no frame.
 - OUT: the dailies (hunted Dec 21), each game's own rules + looks, cheating (reviewed Dec 12–16), XP / boards / accounts past "the match was reported
   once with the right result", the frozen + paused games — a real bug seen there goes to the inbox for its chat.
+
+### BEN'S ANSWERS (Ben, Dec 22, evening — the hunt's OPEN FOR BEN; built the same night: docs/games/passes/pay-the-leaver.md)
+- PRISM DROP + OVERCLOCK: a winner who leaves the room before the first report is read IS paid. The rule: in a room match, a named player whose
+  seat is gone keeps his row if the server knows his account AND he has his own node of THIS match in THIS room. He gets exactly what the final
+  result gives him, never more. Results already earned are not touched, no backfill.
+- JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS: the phone that goes silent for 18 s or more mid-match and comes back to win: LEFT AS IT IS (closed).

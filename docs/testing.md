@@ -86,7 +86,9 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   pass) in one of its commit messages — whatever the push touched, docs-only included (FR6 FIXES A, G5: no path filter on push any more); pull requests and `gh workflow run tests` always run; any other push shows a skipped run (0 minutes; it never
   cancels a full run in flight — a newer full run cancels an older one). The build machine (THE MINI PC, below) runs `node --test tests/*.test.mjs` before every push. Budget
   ≈ 95–105 billed cloud minutes a pass (THE SPEED PASS — FR6 G8's real count: this workflow ≈ 8–10, the harbor's 15 jobs ≈ 85–95 billed; a re-run costs one job). It runs the unit tests (in FIVE parallel shards since Dec 7 — THE UNIT SHARDS: `node --test --test-shard=N/5`; one 4-core runner went past its 10-minute ceiling at SIDEWAYS P4C, the seed sweeps + match sims ≈ 40% of the suite's CPU, and five runs were cancelled unread),
-  then the rules tests, the `/api` tests and the smoke test on the emulators with headless Chrome. They run **next to** the Vercel
+  and beside them TWO emulator jobs (THE SPLIT, Dec 22 — the one job took 24 min 56 s of its 25): **`api`** = the rules tests, every `/api` suite, the room races (no
+  browser; ≈ 8 min of its 20) · **`browser`** = the smoke test, the no-WebGL guest, room-doors, fix-pass, one PRISM DROP match, CONN + presence with headless Chrome (≈ 17 min of
+  its 25). The one list of what each runs: `tests/workflows.test.mjs#CLOUD` — a suite added to `tests.yml` is a line there too. They run **next to** the Vercel
   deploy, never in front of it; a failure is a red ✗ on the commit (and an email). (Since Oct 27 Vercel itself deploys only a push whose LAST
   commit carries `[harbor]`, `[ci]` or `[deploy]` — `vercel.json#ignoreCommand`, CLAUDE.md → Testing.) The smoke
   test's screenshots are attached to a failed run. Nothing there needs a secret. `gh run list` / `gh run watch` from the terminal.
@@ -2019,7 +2021,7 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - **`e2e-idle.mjs`** plays the room in the city again (it had waited for City 1.0's lobby).
 - **EVERY ROOM + MATCH SUITE HAS ITS PLANNED COUNT** (`tests/planned-checks.test.mjs`): a pass that adds checks raises the number. A suite that cannot run (no
   Playwright) or measures an empty page is a FAILURE, never a pass.
-- **LOCAL ONLY** (never in the cloud — together well over its 25 minutes; a pass on the room or a game runs them): idle, close-twice, console-fix, gone, hush, lid, rematch,
+- **LOCAL ONLY** (never in the cloud — together well over the `browser` job's 25 minutes; a pass on the room or a game runs them): idle, close-twice, console-fix, gone, hush, lid, rematch,
   room-gone, stall-host, votes, playnow, play-bounce, profiles, endboard, prism (whole) + prism-leak, holdem, the four replay games' match / clock / frames / hold suites,
   sideways-rematch, every oc-*, and `room-scripts.mjs`.
 - `e2e.mjs` is gone: it played CIPHER, frozen since Nov 17; the smoke, conn, presence + the per-game suites cover a refresh, a kick and a host loss.

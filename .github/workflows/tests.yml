@@ -7,7 +7,7 @@
 name: tests
 # FR7 FIXES B — THE PRIVATE-REPO WORKFLOW (D1, the owner: no self-hosted runner): PUBLIC (now) = exactly as before. PRIVATE (after THE
 # PRIVATE FLIP) = this LIGHT workflow is the only cloud run on a pass's final push (either tag — harbor.yml skips itself), and its
-# integration job runs unit → rules → /api → smoke (CONN + presence only while public: they run locally before every final push).
+# two emulator jobs run rules → /api and the smoke test's suites (CONN + presence only while public: they run locally before every final push).
 # tests/workflows.test.mjs evaluates both branches.
 
 on:
@@ -47,11 +47,14 @@ jobs:
           node-version: 22
       - run: node --test --test-shard=${{ matrix.shard }}/5 tests/*.test.mjs
 
-  integration:
-    name: rules + /api + smoke test (emulators, headless Chrome)
+  # THE SPLIT (PAY THE WINNER WHO LEAVES, Dec 22): one job ran all of this in 24 min 56 s of its 25. Two jobs side by side now, each on its own
+  # emulators: `api` opens no page (≈ 8 min), `browser` is the suites that do (≈ 17 min). tests/workflows.test.mjs holds the one list of the
+  # suites: each of them in exactly ONE job, once.
+  api:
+    name: rules + /api + room races (emulators, no browser)
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -65,7 +68,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Install (firebase-admin for /api; emulators, rules testing, puppeteer-core for the tests)
+      - name: Install (firebase-admin for /api; emulators, rules testing)
         run: |
           npm ci --no-audit --no-fund
           npm ci --prefix tests/integration --no-audit --no-fund
@@ -74,20 +77,14 @@ jobs:
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ hashFiles('tests/integration/package-lock.json') }}
-      - name: Let Chrome use its sandbox (Ubuntu 24.04 restricts user namespaces)
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # (FR7 FIXES B — FR7-A F: + the four /api suites of what is LIVE — both dailies, FRIENDS, HOLD'EM's dealer + its LEAK SCAN; each its own
       #  node --test, one after another, before any page opens: friends.test's intercom case goes red beside an open page, holdem-server wants
       #  the emulators to itself)
       # (THE DAILIES — BUG HUNT, Dec 21: + every live daily's own /api suite, the places, the week, THE 4 AM LINE — they had only ever run on the build
       #  machine; e2e-days: every dailies E2E's server opens its games on any day)
-      # (ROOMS & MATCHES — BUG HUNT, Dec 22: + ROOM RACES — the real room.js + host.js, many phones in one process — and three short room suites: the doors, the fix
-      #  pass's room rules, one PRISM DROP match to its end and back. The other room + match suites run on the build machine: docs/testing.md)
-      - name: Rules, /api, the smoke test, the no-WebGL SIDEWAYS guest, the database connections (CONN) and presence (a refresh mid-round) on the emulators
+      # (ROOMS & MATCHES — BUG HUNT, Dec 22: + ROOM RACES — the real room.js + host.js, many phones in one process, no emulator of its own needed)
+      - name: Rules, every /api suite and the room races on the emulators
         working-directory: tests/integration
-        env:
-          CHROME: /usr/bin/google-chrome
-          PRIVATE_REPO: ${{ github.event.repository.private }}
         run: |
           npx firebase emulators:exec --only database,auth --project demo-arcade --config ../../firebase.json '
             set -e
@@ -117,6 +114,47 @@ jobs:
             node --test friends.test.mjs
             node --test holdem-server.test.mjs
             node --test room-races.test.mjs
+          '
+
+  browser:
+    name: smoke + room + connection suites (emulators, headless Chrome)
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/integration/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install (firebase-admin for /api; emulators, puppeteer-core for the pages)
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix tests/integration --no-audit --no-fund
+      - name: Cache the emulator downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('tests/integration/package-lock.json') }}
+      - name: Let Chrome use its sandbox (Ubuntu 24.04 restricts user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # (ROOMS & MATCHES — BUG HUNT, Dec 22: + three short room suites: the doors, the fix pass's room rules, one PRISM DROP match to its end and
+      #  back. The other room + match suites run on the build machine: docs/testing.md)
+      - name: The smoke test, the no-WebGL SIDEWAYS guest, the database connections (CONN) and presence (a refresh mid-round) on the emulators
+        working-directory: tests/integration
+        env:
+          CHROME: /usr/bin/google-chrome
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: |
+          npx firebase emulators:exec --only database,auth --project demo-arcade --config ../../firebase.json '
+            set -e
             (cd ../.. && node scripts/serve.mjs --emu > /tmp/serve.log 2>&1 &)
             for i in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
             node e2e-smoke.mjs "$CHROME" ./shots
