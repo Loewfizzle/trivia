@@ -46,8 +46,12 @@ await H.run(async () => {
     // a DEAD link on a phone that still sits in a room: the word is asked on JOIN; its own room is a tap on REJOIN away (under the JOIN panel), its seat kept
     await bob.goto(bob.url().replace(/([?&])room=[A-Z]+/, '$1room=QQZX')); await booted(bob);
     await until(async () => (await st(bob)).invite === 'QQZX' && bob.$('.nd-actions.is-join')); await bob.focus('.nd-actions input'); await bob.keyboard.press('Escape'); await sleep(500);
-    const re = await until(() => seen(bob, '.nd-rejoin-btn'), 15000); if (re) await bob.click('.nd-rejoin-btn');
-    H.ok(re && await until(async () => (await st(bob)).code === B, 15000), `LINK: a link to a room that is gone → JOIN put away, REJOIN is there: one tap back into its own seat in ${B}`);
+    const re = await until(() => seen(bob, '.nd-rejoin-btn'), 60000); if (re) await bob.click('.nd-rejoin-btn');
+    // (the cloud's red, Dec 22: a clock of 15 s here read the MACHINE — right after the city opens a phone 12x slower takes 14 – 19 s to sit down, every tap landing.
+    //  It waits for the tap's own ANSWER now: the seat, or the dock's line that it could not (red at once))
+    const told = () => bob.evaluate(() => { const n = document.querySelector('.nd-note.is-on'); return n && n.dataset.kind === 'warn' ? n.textContent : ''; });
+    const end = re && await until(async () => ((await st(bob)).code === B ? 'in' : await told()), 90000);
+    H.ok(end === 'in', `LINK: a link to a room that is gone → JOIN put away, REJOIN is there: one tap back into its own seat in ${B} (${re ? end || 'no answer in 90 s' : 'REJOIN never came up'})`);
     await bob.evaluate(() => import('/js/room.js').then(R => R.leaveRoom()));
     await until(async () => !(await st(bob)).code);
   }

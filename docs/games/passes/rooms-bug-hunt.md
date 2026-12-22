@@ -51,6 +51,8 @@ match, podium, daily). `e2e-lid.mjs` "both lids 65 min" passes WITHOUT the rig p
 - **SUSPECTED, no proof:** SIDEWAYS opened in two tabs mid-match and handed back to the first · a host who sat a match out + an instant REMATCH · the podium's
   own 6 s wait against a 9 s server answer · a phone clock set BACKWARDS during a match stalls its report queue · HOLD'EM's podium up to 30 s late if the server
   dies in the middle of the finish.
+- **SUSPECTED, seen once:** PRISM DROP, solo SURVIVAL on a phone slowed 4x: ONE board save refused by the rules (one whole suite of the three that got that far; then 38 starts in a
+  row clean, 20 of them the exact step). A lost save is made good by the next one, about 3 s later.
 
 ## THE COLD REVIEW (a reader who had not seen the findings)
 Eight findings, every one checked; six had a script, all fixed, each now a scene of `room-races.test.mjs` or a check of `e2e-room-doors.mjs`:
@@ -108,3 +110,9 @@ HIGH RISE's frames were not measured: only its host's file and its scoring helpe
     full, three times over) seven more people at the door cost +3.6 – 7 ms (the bar: 3); the frame rate itself stays 60 with 0 slow at 1×. The likely place is the city's drawing of its
     people (`harbor/people.js`), not traced. Given to the next city pass in the inbox.
   - `sideways-lab --only=speed`: 58 draw calls by night (its line: 52) and the heap grows 2 – 4 MB in 20 s (its line: none). Given to SIDEWAYS's next pass in the inbox.
+
+## THE CLOUD
+- **c629c806 — LIVE.** harbor (the whole city suite): GREEN, all 15 jobs. tests: RED on ONE check, this pass's own new one (`e2e-room-doors`, REJOIN after a dead link). Its 15 s clock read the
+  machine: with the page slowed 12x every tap landed and every one sat down, after 14 – 19 s, while the city was still opening. It waits for the tap's answer now (the seat, or the
+  dock's line that it could not = red at once): 18 / 18 at full speed and at 5x; at 8x that check is green (there LEAVE with no signal took 6.1 s of the suite's 6). The game was not changed.
+- That job stops at its first red, so `e2e-fix-pass`, PRISM DROP's one match, `e2e-conn` and `e2e-presence` never ran there: `e2e-fix-pass` was run here at 4x and 7x (7 / 7 each).
