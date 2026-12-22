@@ -2310,3 +2310,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 ## THE DAILIES — BUG HUNT (Ben, Dec 21) (a code review + fixes — no new features, no look changes, no change to the scoring rules or curves; the pass log: docs/games/passes/dailies-bug-hunt.md)
 - A code review of the shared dailies code + THE PASSWORD, COAST CLEAR, GLOW WORDS. Every bug proven by a failing test before its fix. Points
   already earned are never changed without Ben's yes.
+
+### BEN'S ANSWERS (Ben, Dec 21, evening — the hunt's OPEN FOR BEN; built the same night: docs/games/passes/dailies-bug-hunt.md "BEN'S ANSWERS")
+- ALL TIME averages: one daily's average counts only the days that daily was ON, by the schedule that applied on each date (the old weekdays, then
+  the pairs). Skipping a day it WAS on still counts 0. The overall dailies average is unchanged, no stored points move, the rows on the board are
+  corrected without waiting for the player's next run.
+- Runs from before Dec 21 that ended but were never scored: left as they are. Streaks: fine as built.
+- A slow server start never costs clock time in COAST CLEAR + THE PASSWORD (as the other five dailies) — the server's clock only, never the phone's.
