@@ -317,6 +317,9 @@ a place — `core/daily.js#penthouseWinners`, untouched).
   guess that ended the run) — `logic.js#runTime`, the ONE rule behind the time the end screen shows and the tie (`scoreOf` uses it). Never a
   time a phone claims; a finish call that lands late (a dropped line) changes nothing — neither the time nor the "earlier finish" (the row's
   `at` = the run's own end, not the call's clock).
+- **A SLOW START NEVER COSTS CLOCK TIME (the owner, Dec 21):** the start stamp `s/{pid}` is written LAST, after the day's close, the picker and the
+  day's data (`answerStart: true` → `api/daily.js`'s `start`) — by the SERVER's clock, before the phone has seen anything of the run. A stamp already
+  there never moves (a refresh, RESUME, a lost answer asked again: the first start stands — or a phone could restart its own clock).
 - **The hook:** `api/_lib/pw.js` `PW_DAILY.tie({ record, startedAt }) → { t (ms), at } | null`. A cartridge with a `tie` hook is a TIE DAILY
   (`today`'s list row says `tie: 1`); THE PASSWORD + (THE PLAYERS' PASS, Dec 15) COAST CLEAR have one — every other daily packs its tie rule into its score.
 - **The compare is ONE module:** `js/core/tie-order.js` — `cmpTie(better)` (the score → the lower `t`, a row without one AFTER one with one →

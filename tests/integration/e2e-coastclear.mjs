@@ -28,7 +28,7 @@ import { noticeSeen } from './kit/notice-seen.mjs';
 import { planned } from './kit/planned.mjs';
 
 const H = await createHarness({ name: 'coastclear', slot: 'cc', sizes: [[390, 844], [402, 874], [430, 932]] });
-planned('e2e-coastclear', 44, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('e2e-coastclear', 45, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
 const board = buildBoard(day, await dailySecret(day)).board;   // (DM1 ADD-ON: THE DAILY SECRET — never the pepper)
@@ -38,7 +38,7 @@ const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length 
 const answers = [];   // every /api/daily answer the phones got: { name, body, req }
 const rttA = [];      // ALICE's round trips, gathered before each reload / tear-down (a mount starts its own list)
 const grab = async page => { rttA.push(...(await page.evaluate(() => window.__coastclear ? window.__coastclear.rtts() : []))); };
-const openPhone = async (slot, name, { latency = 0 } = {}) => {
+const openPhone = async (slot, name, { latency = 0, before = null } = {}) => {
   const ctx = await browser.createBrowserContext();
   const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => H.errors.push(`${name} pageerror: ${e.message}`));
@@ -46,6 +46,7 @@ const openPhone = async (slot, name, { latency = 0 } = {}) => {
   page.on('response', async r => { if (r.url().endsWith('/api/daily') && r.request().method() === 'POST') { try { answers.push({ name, body: await r.json(), req: JSON.parse(r.request().postData() || '{}') }); } catch { /* fine */ } } });
   await page.setViewport(H.VIEW);
   if (latency) { const cdp = await page.createCDPSession(); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency, downloadThroughput: -1, uploadThroughput: -1 }); }
+  if (before) await before(page);
   await page.goto(guardUrl(`${BASE}/tests/integration/coastclear-daily.html?emu&slot=${slot}&name=${name}`, 'e2e-coastclear'));
   await ready(page);
   return page;
@@ -444,6 +445,23 @@ await H.run(async () => {
     await sleep(700);
     ok((await played(pg2)).length === 0, 'with no tap at all, nothing plays (never a sound without a gesture)');
     await pg2.close();
+  }
+
+  // ---- BEN'S ANSWERS (Dec 21) — A SLOW SERVER START: the answer took 6 s of the SERVER's work (`took`), its clock starts at the answer → the LED opens at 0:00
+  {
+    const slow = await openPhone('cc7', 'SLOW', { before: pg => pg.evaluateOnNewDocument(() => {
+      const real = window.fetch.bind(window);
+      window.fetch = async (u, o) => {
+        if (!(/\/api\/daily$/.test(String(u)) && o && /"action":"start"/.test(String(o.body)))) return real(u, o);
+        await new Promise(r => setTimeout(r, 6000));
+        const a = await real(u, o), j = await a.json();
+        window.__took = j.took; j.took = (j.took || 0) + 6000;
+        return new Response(JSON.stringify(j), { status: a.status, headers: { 'content-type': 'application/json' } });
+      };
+    }) });
+    const at = await slow.evaluate(() => ({ led: document.querySelector('.cc-led').getAttribute('aria-label') || '', ran: Date.now() + window.__coastclear.offset() - window.__coastclear.view().startedAt, took: window.__took }));
+    ok(Number.isFinite(at.took) && /0:0[01]$/.test(at.led) && at.ran < 1500, `A SLOW SERVER START (6 s): the clock opens at zero — ${at.led}, ${Math.round(at.ran)} ms run (was half the wait)`);
+    await slow.browserContext().close();
   }
 
   // ---- THE NUMBERS

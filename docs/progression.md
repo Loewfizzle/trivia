@@ -502,6 +502,12 @@ The review: docs/games/review-dailies-2.md (each finding carries its DFIX2 line)
 - **THE BOARDS** `daily` (summed a day) + `daily-<game>`: THIS WEEK = the sum; ALL TIME = the average a day (`ALL_TIME_RULE` 'span' — a skipped
   day between your first + last daily-day counts 0, so skipping never helps; 'played' = the plain per-day-played average — the owner's pick),
   ranked from `MIN_DAYS` 10; YOUR average below it via `ranks`' `mine`.
+  **ONE DAILY's OWN BOARD COUNTS ONLY THE DAYS THAT DAILY WAS ON** (the owner, Dec 21): `core/daily-days.js#daysOn(id, from, to)` — by the schedule
+  that applied on EACH date: every day → its pair's old weekdays (from the day both games were live) → every other day from the pair's switch. A
+  skipped day it WAS on still counts 0; the pair's other days never do; `daily` (all of them) still counts every day. It reads the rows' `days` +
+  `liveFrom` + ALT_PAIRS' `from`: **never change a PAST one** (a new schedule = a new date). Computed at the write + the read, nothing stored moves.
+  The rows stored before it were corrected ONCE, by the board's first reader (`api/_lib/alltime-fix.js` — marker `rl/zz_alltime1`; `pstats/` read
+  only). Proof: `tests/daily-days.test.mjs` + `tests/integration/daily-turn.test.mjs`.
 - **Proof**: `tests/board-points.test.mjs` (every row, the order, skipping, 10 days, the 4 am crossing, the gate, a repeat, the back-fill, THE
   SIMULATION — `scripts/sim-board.mjs`: 40 bots × 2 weeks = the hand-computed order) + `daily-module.test.mjs` over /api.
 

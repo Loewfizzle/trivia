@@ -119,3 +119,20 @@ Nine claims, each checked in the code + reproduced before anything was changed; 
 3. A streak broken because yesterday's run was finished second is given back — except when that month's WIN IT BACK was already used.
 
 **THE CLOUD: GREEN** (tests 50933541446, the first run; harbor skipped — no city change) · LIVE at e58bf58f (checked: the served files = the repo).
+
+## BEN'S ANSWERS (Dec 21, the evening — the decisions: docs/games/plan.md; RE-PUBLISH: NO)
+1. **ALL TIME averages — built.** A daily's own board counts only the days it was ON (`js/core/daily-days.js` — by the schedule of each date; the test
+   checks it against the schedule itself, day by day, to the end of 2027). Before: a player who never missed a GLOW WORDS day and scored 80 every time
+   read 41.9; now 80.0. A skipped day it was on = 0 still. DAILIES (the overall average), the points, the weeks: untouched. The stored rows: corrected once by
+   the first reader of the board (`api/_lib/alltime-fix.js`) — a row that isn't there stays away, a finish landing meanwhile wins, safe twice.
+   Not known to the rule: a day the owner had a daily paused (no record of it) — it counts as on.
+2. Runs from before Dec 21: left. 3. Streaks: left.
+4. **A slow start — built, safely.** THE PASSWORD + COAST CLEAR: the start is stamped by the server as the last thing before its answer. A test start that took
+   4 s of server work: 4 s off the player's time before, 0 now. Never the phone's clock; a stamp never moves once written. What still counts: the
+   answer's own trip to the phone, and an answer LOST on the way (the phone asks again, the first start stands: moving it would let a phone restart its clock).
+   COAST CLEAR's LED: a slow start opened it at half the wait; now 0:00.
+- **Found on the way (a red, 1 run in ~10): TWO PHONES AT ONCE after 4 am could leave a day's places marked "busy"** — the settle's last write gave up when it
+  saw the other call's unconfirmed claim. A player: the places right, but Monday's crown up to 10 minutes late or more. Test: 60 settles raced (3 stuck
+  before, 0 after). `api/_lib/daily-places.js`.
+- **Tests:** unit 4,107 / 0 · the cloud's 25 server files, 0 fail (daily-turn 21) · e2e-daily 176 · password 42 · coastclear 45 · seven-dailies 10 · glow 20 ·
+  breach 74 · drop 59 · daily-release 35 · week-points 427 · cc-look 111 · smoke 42.

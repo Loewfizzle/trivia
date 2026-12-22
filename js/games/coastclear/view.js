@@ -383,7 +383,9 @@ export function createView() {
   function sample(resp, d0, d1) {
     const rtt = d1 - d0;
     rtts.push(rtt); if (rtts.length > 400) rtts.shift();
-    if (resp && typeof resp.now === 'number' && rtt <= bestRtt) { bestRtt = rtt; offset = resp.now - (d0 + d1) / 2; }
+    // (BEN'S ANSWERS, Dec 21: a START's `now` = the moment it was ANSWERED, `took` = the server's own work before it — only the rest is the line; the clock on screen)
+    const line = Math.max(0, rtt - (Number(resp && resp.took) || 0));
+    if (resp && typeof resp.now === 'number' && line <= bestRtt) { bestRtt = line; offset = resp.now - (d1 - line / 2); }
   }
   function watchNet() {
     const slow = [...inflight.values()].some(t => Date.now() - t >= SLOW_MS);

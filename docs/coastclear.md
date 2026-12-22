@@ -226,6 +226,10 @@ in 2 good openings needs a guess), **under 1 ms a board** (0.87 ms). Built once 
 copy) and stored as `{ v, w, h, l: 'cell,…', s: start, a: attempts }` (~95 bytes); a warm function keeps the last 3 days in memory.
 
 ## The server flow (`POST /api/daily` — api/daily.js + api/_lib/cc.js)
+- **A SLOW START NEVER COSTS CLOCK TIME (the owner, Dec 21):** the start stamp `s/{pid}` is written LAST, after the day's close, the picker and the
+  day's data (`answerStart: true` → `api/daily.js`'s `start`) — by the SERVER's clock, before the phone has seen anything of the run. A stamp already
+  there never moves (a refresh, RESUME, a lost answer asked again: the first start stands — or a phone could restart its own clock). The answer
+  carries `now` (its own instant) + `took` (the server's work in ms): the LED opens at 0:00 (`view.js#sample`).
 - **THE BOARD STAYS ON THE SERVER.** `start { game: 'coastclear' }` → `{ day, startedAt, done?, run, now }` — the run from the stored record (the
   opening even before the first move) and **NO seed**. A refresh = the same try, the same run.
 - **THE REVEAL (CC2):** the answer that ENDS a run (and any start after it) carries `reveal` — every light's cell — for the end screen's harbor; no

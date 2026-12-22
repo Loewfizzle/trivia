@@ -239,6 +239,26 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // DFIX2 — THE DAY'S CLOSE (PENTHOUSE for yesterday's final finishers): lazy too, a memo per warm function (never on a move)
       const closed = closeDays({ games: todaysDailies(), now }).then(() => sweepRuns({ games: todaysDailies(), now, settle: settleRun })).then(() => settleDays({ games: todaysDailies(), now }).catch(() => null)).then(() => crownWeek({ now })).catch(() => null);
       sweepShares({ now }).catch(() => null);   // (CITY E: the share cards past 7 days — once a day per warm function, never waited on)
+      // (DFIX2 — OPTIONAL: the day's first start while the database hiccups — the picker's failure was swallowed above; the second load's →
+      //  503 `busy`, which the phone retries, never a 500)
+      const loadDay = () => (cart.load ? cart.load(day, now).catch(e => { throw new ApiError(503, 'busy', 'The dailies are waking up — try again in a moment.', { cause: String(e && e.message || e) }); }) : null);
+      // (BEN'S ANSWERS, Dec 21 — A SLOW START NEVER COSTS CLOCK TIME: `answerStart` (THE PASSWORD, COAST CLEAR) — the run's clock IS the start stamp, and it
+      //  was the moment the call came IN: the day's close + the picker + a cold board, seconds on the day's first call, were on the player's time. All of
+      //  that runs FIRST now and the stamp is the last thing before the answer — the SERVER's clock alone, before the phone has seen anything of the run.
+      //  A stamp already there is never moved: a refresh, a RESUME, an answer that got lost keep the first start)
+      let fresh = null;
+      if (cart.answerStart && startedAt == null && !(startedAt = await val(`${base}/s/${pid}`))) {
+        await Promise.all([picked, closed]);
+        const [data, owner] = await Promise.all([loadDay(), cart.diag ? ownerOf(pid) : false]);
+        let at = 0;
+        const tx = await ref(`${base}/s/${pid}`).transaction(cur => (cur ? cur : (at = goNow())));
+        startedAt = tx.committed ? tx.snapshot.val() : await val(`${base}/s/${pid}`);
+        if (tx.committed && startedAt === at) fresh = { data, owner };   // (OUR stamp: a run nobody has played yet — nothing more to read)
+      }
+      if (fresh) {
+        const run = cart.resume({ record: null, day, startedAt, data: fresh.data, now, pid, base });
+        return { day, startedAt, done: null, run, now: goNow(), took: goNow() - now, ...(fresh.owner ? { owner: true } : {}) };
+      }
       if (startedAt == null) {
         // (THE SERVER-REVIEW PASS — D5 a's twin (the review's E6): a parallel start ABORTED on another call's not-yet-confirmed stamp and answered a
         //  `startedAt` the database never kept. The claim never aborts now: a stamp already there is written back (a compare-and-set — a stale or
@@ -278,9 +298,6 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         }
         return { day, startedAt, done: null, run: r.run, now };
       }
-      // (DFIX2 — OPTIONAL: the day's first start while the database hiccups — the picker's failure was swallowed above; the second load's →
-      //  503 `busy`, which the phone retries, never a 500)
-      const loadDay = () => (cart.load ? cart.load(day, now).catch(e => { throw new ApiError(503, 'busy', 'The dailies are waking up — try again in a moment.', { cause: String(e && e.message || e) }); }) : null);
       if (cart.judged) {
         let [record, data] = await Promise.all([val(`${base}/p/${pid}`), loadDay()]);
         // (THE DROP A — a cartridge's `begin`: the start on its record inside ONE transaction — THE DROP's first start makes it, a later one is a
@@ -290,7 +307,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
           record = tx.snapshot.val();
         }
         const [run, owner] = await Promise.all([Promise.resolve(cart.resume({ record, day, startedAt, data, now, pid, base })).then(v => gateAnswer(cart, v, { pid, day, now })), cart.diag ? ownerOf(pid) : false]);
-        return { day, startedAt, done: done ?? null, run, now, ...(owner ? { owner: true } : {}) };
+        return { day, startedAt, done: done ?? null, run, ...(cart.answerStart ? { now: goNow(), took: goNow() - now } : { now }), ...(owner ? { owner: true } : {}) };   // (answerStart: `now` = the ANSWER's instant, `took` = the ms this call worked before it — the phone sets the clock it SHOWS by them)
       }
       return { day, seed: await dailySeed(cart.id, day), startedAt, done: done ?? null };
     }

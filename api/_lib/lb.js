@@ -21,6 +21,7 @@ import { OLD_FINISH, OLD_GLOW } from '../../js/core/items.js';
 import { weekKey, weekEndsAt } from '../../js/core/week.js';
 import { overallValues } from '../../js/core/overall.js';
 import { countedPlays, boardHidden } from '../../js/core/progress.js';
+import { allTimeIfDue } from './alltime-fix.js';   // (BEN'S ANSWERS, Dec 21: a paired daily's stored ALL TIME rows corrected once, before anyone reads them)
 
 export const TOP_N = 100;
 const periodKey = (p, now) => (p === 'week' ? weekKey(now) : p === 'all' ? 'all' : p);
@@ -74,6 +75,7 @@ export function boardPaths(pid, stats, { hidden = false, now = Date.now(), only 
 /** 1 + how many entries beat this sort value (ties share a rank). */
 export async function rankOf(board, period, sortV, now = Date.now()) {
   if (sortV == null) return null;
+  await allTimeIfDue(board, period, now);
   const pk = periodKey(period, now);
   const snap = await ref(`lb/${board}/${pk}`).orderByValue().startAfter(sortV).once('value');
   // (CITY I — DON'T COUNT: a flagged account above never takes a place — its row stays (UNDO is instant), it is just not counted; the flagged
@@ -152,6 +154,7 @@ export async function publicFaces(pids, { av = null } = {}) {
 export async function topRows(board, period, now = Date.now()) {
   const def = boardDef(board);
   if (!def) return null;
+  await allTimeIfDue(board, period, now);
   const pk = periodKey(period, now);
   const key = `${board}|${pk}`;
   const hit = cache.get(key);

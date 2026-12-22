@@ -124,6 +124,21 @@ test('TWO PHONES AT ONCE on one warm function: the second never crowns past a sw
   assert.equal(champ && champ.pid, bob); assert.equal(champ.pub.pts, (await race(bob)).t, 'the crown = the week with every swept run in it');
 });
 
+// (the red above, 1 run in ~10 — found Dec 21, BEN'S ANSWERS: the settle's DONE write aborted on the OTHER call's unconfirmed claim it saw in the
+//  function's own cache — the day stayed 'busy' for 10 minutes: its crown waited for a later call)
+test('A SETTLE always lets go: a second call\'s claim landing at any moment of the first never leaves the day busy', async () => {
+  await ensure('lg-ann', 'ANN'); await ensure('lg-bob', 'BOB'); await password('lg-ann', at(1)); await password('lg-bob', at(1, 7), { extra: 1 });
+  const P = await import('../../api/_lib/daily-places.js'), stuck = [];
+  for (let i = 0; i < 60; i++) {
+    await ref(`dly/password/${dk(1)}/pl`).remove();
+    const go = () => P.settleDay({ game: 'password', day: dk(1), now: at(2) });
+    const a = go(); await new Promise(r => setTimeout(r, i / 4)); await Promise.all([a, go(), go()]);
+    const m = await val(`dly/password/${dk(1)}/pl`);
+    if (m.st !== 'done') stuck.push(i);
+  }
+  assert.deepEqual(stuck, []);
+});
+
 test('YESTERDAY\'s COAST CLEAR on a GLOW WORDS day: `today` still names the run in flight, the chip offers it, it finishes on ITS day', async () => {
   await ensure('ty-ann', 'ANN'); const pid = await pidOf('ty-ann');
   assert.ok(liveFor(dk(1)).includes('coastclear') && !liveFor(dk(2)).includes('coastclear'), 'Tue COAST CLEAR, Wed GLOW WORDS');
@@ -274,4 +289,64 @@ test('A run that does not count never takes a place, even when the day\'s top ho
   const T = `dly/password/${dk(0)}/t`, top = await val(T); await ref(T).set({ ...top, rows: [{ k: neu, s: 4, t: 1000, at: at(0, 6) }, ...Object.values(top.rows)] });
   await settleDays({ games: ['password'], now: at(1, 1) });
   assert.equal(await val(`pstats/${ann}/dp/d/${dk(0)}/pb/password/n`), 1); assert.equal(await val(`pstats/${neu}/dp/d/${dk(0)}/pb`), null);
+});
+
+// BEN'S ANSWERS (Dec 21): ALL TIME counts the days a daily was ON — a stored row from before the fix is corrected at the board's next read
+test('ALL TIME: a stored row from before the fix (off days counted 0) is corrected by the first READER — no run needed, no points moved; safe twice; a player who isn\'t listed stays off', async () => {
+  const { boardQuery } = await import('../../api/board.js'), { forgetAllTime, MARK } = await import('../../api/_lib/alltime-fix.js');
+  const { pointsStep } = await import('../../js/core/daily-points.js');
+  const uids = ['al-ann', 'al-bob', 'al-cat'], pids = {};
+  for (const [i, u] of uids.entries()) { await ensure(u, ['ANN', 'BOB', 'CAT'][i]); pids[u] = await pidOf(u); }
+  // GLOW WORDS (Dec 21, 23 … — on every other day): ANN never missed one (80 each), BOB skipped one it was on (90 each), CAT plays but is off the boards
+  const play = (pts, skip) => { let dp = null; for (let d = 0; d <= 20; d += 2) if (d !== skip) dp = pointsStep(dp, { game: 'glow', day: dk(d), pts }); return pointsStep(dp, { game: 'password', day: dk(3), pts: 50 }); };
+  const dps = { 'al-ann': play(80), 'al-bob': play(90, 6), 'al-cat': play(100) };
+  const old = { 'al-ann': Math.round(80 * 11 * 100 / 21), 'al-bob': Math.round(90 * 10 * 100 / 21) };   // (what the old rule stored)
+  const patch = {};
+  for (const u of uids) { patch[`pstats/${pids[u]}/dp`] = dps[u]; patch[`pstats/${pids[u]}/cp`] = 12; patch[`profiles/${pids[u]}/m`] = 12; if (old[u]) { patch[`lb/daily-glow/all/${pids[u]}`] = old[u]; patch[`lb/daily/all/${pids[u]}`] = 4321; } }
+  await ref('/').update(patch);
+  forgetAllTime(); instance();
+  const b = await boardQuery({ b: 'daily-glow', p: 'all' }, at(21));
+  assert.deepEqual(b.rows.map(r => [r.n, r.v, r.rank]), [['BOB', Math.round(90 * 10 * 100 / 11), 1], ['ANN', 8000, 2]], 'the day BOB skipped counts 0; the other game\'s days don\'t');
+  assert.equal(await val(`lb/daily-glow/all/${pids['al-cat']}`), null, 'a row that wasn\'t there stays away');
+  assert.equal(await val(`lb/daily/all/${pids['al-ann']}`), 4321, 'DAILIES: untouched');
+  for (const u of uids) assert.deepEqual((await val(`pstats/${pids[u]}/dp`)).a, dps[u].a, 'the points + the days: untouched');
+  assert.equal((await val(MARK)).moved, 2);
+  // a second reader (another function) changes nothing; the rank counts the corrected rows
+  forgetAllTime(); instance();
+  const me = await profileAction('al-ann', { action: 'ranks', boards: ['daily-glow'] }, '', at(21));
+  assert.deepEqual([me.ranks['daily-glow'].all.v, me.ranks['daily-glow'].all.rank], [8000, 2]);
+  assert.equal(await val(`lb/daily-glow/all/${pids['al-bob']}`), Math.round(90 * 10 * 100 / 11));
+});
+
+// BEN'S ANSWERS (Dec 21): a slow server START never costs clock time in COAST CLEAR + THE PASSWORD — the start is stamped by the SERVER when it is
+// ANSWERED (the day's close, the picker, a cold board all run before it), never by the phone
+const slow4 = () => { let n = 0; return { mark() {}, header: () => '', ms: () => (n++ ? 4000 : 0) }; };   // (a call that took 4 s)
+test('A SLOW START: THE PASSWORD — the clock starts at the ANSWER; asked again it never moves; the run\'s time is the player\'s own', async () => {
+  await ensure('st-ann', 'ANN'); const ann = await pidOf('st-ann');
+  const t = at(0), r = await dailyAction('st-ann', { action: 'start', game: 'password' }, t, slow4());
+  assert.equal(r.startedAt, t + 4000); assert.equal(r.now, t + 4000, 'the phone\'s clock is set by the same instant'); assert.equal(r.took, 4000, '… less the server\'s own work');
+  assert.equal(await val(`dly/password/${dk(0)}/s/${ann}`), t + 4000);
+  // the answer lost → asked again 20 s later (slow again): the SAME start — never a restart
+  const r2 = await dailyAction('st-ann', { action: 'start', game: 'password' }, t + 20_000, slow4());
+  assert.equal(r2.startedAt, t + 4000);
+  const [W1, W2] = await wordsFor(r.day);
+  await D('st-ann', { action: 'guess', game: 'password', word: W1 }, t + 34_000);
+  const g = await D('st-ann', { action: 'guess', game: 'password', word: W2 }, t + 64_000);
+  assert.equal(g.finishedAt - r2.startedAt, 60_000, 'one minute played = one minute on the clock');
+});
+test('A SLOW START: COAST CLEAR (Tuesday) — the clock starts at the ANSWER; asked again it never moves', async () => {
+  await ensure('st-bob', 'BOB'); const bob = await pidOf('st-bob');
+  const t = at(1), r = await dailyAction('st-bob', { action: 'start', game: 'coastclear' }, t, slow4());
+  assert.equal(r.startedAt, t + 4000); assert.equal(r.run.startedAt, t + 4000); assert.equal(r.now, t + 4000);
+  const r2 = await dailyAction('st-bob', { action: 'start', game: 'coastclear' }, t + 20_000, slow4());
+  assert.equal(r2.startedAt, t + 4000); assert.equal(r2.run.startedAt, t + 4000);
+  const board = await ccBoard(dk(1)), open = new Set(r.run.open.map(c => c[0]));
+  await D('st-bob', { action: 'dig', game: 'coastclear', cell: [...Array(108).keys()].find(i => !open.has(i) && ![...board.lights || []].includes(i)) }, t + 25_000);
+  assert.equal((await val(`dly/coastclear/${dk(1)}/p/${bob}`)).st, t + 4000, 'the record keeps the same start');
+});
+test('TWO STARTS AT ONCE (a slow one + its retry): ONE start, both answers name it', async () => {
+  await ensure('st-cat', 'CAT'); const cat = await pidOf('st-cat');
+  const [a, b] = await Promise.all([dailyAction('st-cat', { action: 'start', game: 'password' }, at(0), slow4()), dailyAction('st-cat', { action: 'start', game: 'password' }, at(0) + 1500, slow4())]);
+  const s = await val(`dly/password/${dk(0)}/s/${cat}`);
+  assert.equal(a.startedAt, s); assert.equal(b.startedAt, s);
 });

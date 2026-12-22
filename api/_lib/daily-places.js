@@ -87,7 +87,7 @@ export async function settleDay({ game, day, now = Date.now(), force = false }) 
     let again = false;
     await ref(`${base}/pl`).transaction(c => {
       again = false;
-      if (c && c.tok !== tok) return undefined;   // (taken over by a newer settle — it writes its own)
+      if (c && c.tok !== tok) return c;   // (taken over by a newer settle — it writes its own. Handed back, never an abort: a second call's UNCONFIRMED claim seen in this function's cache left the day busy for good — the database retries on the real value)
       again = !!(c && c.rq);
       return { at: now, st: 'done', tok, n: counted.length, ...(Object.keys(w).length ? { w } : {}) };
     });

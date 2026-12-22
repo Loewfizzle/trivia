@@ -20,7 +20,8 @@ export const MIN_DAYS = 10;
  * ALL TIME's average (the owner's two rules met — "the average per day played" + "skipping a day never helps"): 'span' = the points ÷ the days
  * from your FIRST daily-day to your LAST — a day you skipped in between counts as a 0 (skipping a hard day and coming back never helps; stopping
  * isn't skipping: a day only turns into a 0 once you come back). 'played' = the plain points ÷ days played (skipping a bad day WOULD raise it).
- * One constant — the owner's call (BOARD 2.0 A's summary).
+ * One constant — the owner's call (BOARD 2.0 A's summary). ONE daily's own board counts only the days that daily was ON (the owner, Dec 21 —
+ * core/daily-days.js#daysOn, handed in by core/overall.js); DAILIES (all of them) counts every day.
  */
 export const ALL_TIME_RULE = 'span';
 
@@ -319,21 +320,21 @@ export function pointsStep(dp0, { game, day, pts }) {
   return { d, w, a };
 }
 
-/** ALL TIME's average of one tally ({ t, n, f, l }) by ALL_TIME_RULE */
-export function averageOf(x, rule = ALL_TIME_RULE) {
+/** ALL TIME's average of one tally ({ t, n, f, l }) by ALL_TIME_RULE — `span(from, to)` = the days that count between two days (every day) */
+export function averageOf(x, rule = ALL_TIME_RULE, span = spanDays) {
   if (!x || !(x.n > 0)) return null;
-  const days = rule === 'span' ? Math.max(x.n, spanDays(x.f, x.l)) : x.n;
+  const days = rule === 'span' ? Math.max(x.n, span(x.f, x.l)) : x.n;
   return x.t / days;
 }
 
 /** a points board's values from the stats: `daily` (all of them) or one daily → { weeks: { [wk]: sum }, all (avg × 100, ranked from MIN_DAYS),
- *  avg, days } — the ALL TIME sort value is the average in hundredths (an integer the database orders) */
-export function pointsValues(dp, game = null) {
+ *  avg, days } — the ALL TIME sort value is the average in hundredths (an integer the database orders). `span` = averageOf's */
+export function pointsValues(dp, game = null, span = spanDays) {
   const out = { weeks: {}, all: null, avg: null, days: 0 };
   if (!dp) return out;
   for (const [wk, W] of Object.entries(dp.w || {})) { const v = game ? (W.g || {})[game] || 0 : W.t || 0; if (v > 0) out.weeks[wk] = v; }
   const tally = game ? dp.a && dp.a.g && dp.a.g[game] : dp.a;
-  const avg = averageOf(tally);
+  const avg = averageOf(tally, ALL_TIME_RULE, span);
   out.days = (tally && tally.n) || 0;
   out.avg = avg == null ? null : Math.round(avg * 10) / 10;
   out.all = avg != null && out.days >= MIN_DAYS ? Math.round(avg * 100) : null;
