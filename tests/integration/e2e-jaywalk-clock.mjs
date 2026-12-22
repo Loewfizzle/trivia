@@ -11,6 +11,8 @@
 //   daily  (a DAILY_TEST server — `DAILY_TEST=1 node scripts/serve.mjs 5181 --emu`; `--base`): a try at 6× CPU, the planner, past index 100
 //          → let go → the server closes it; its lanes = the phone's; the node inside THE WRITE BOUND (D6)
 //   node tests/integration/e2e-jaywalk-clock.mjs "<chromium>" [outDir] --only=solo|match|daily [--base http://localhost:5181]
+import { planned } from './kit/planned.mjs';
+planned('e2e-jaywalk-clock', 15, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';

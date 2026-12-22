@@ -11,11 +11,14 @@
 //            podium's board; a SCORE RUSH hidden 20 s mid-song → the song + the clock stand where they stopped
 //   (PD-6: the solo case also checks BOTH solo tubes, PLAY AGAIN keeping the mode, and the podium's XP line — runs 1, 3, 4 pay; the 5th says DONE)
 //   node tests/integration/e2e-playnow.mjs [--browser webkit|chromium] [--base http://localhost:5173] [--only solo,lost,one,friends,holdem,pause,sign,quit] [--shots DIR]
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { guardUrl } from './kit/live-guard.mjs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-playnow', 42, () => results.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -35,7 +38,7 @@ async function phone(name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: BROWSER === 'webkit', hasTouch: true });
   const slot = `pn${name.slice(0, 3)}${Date.now() % 1000}`;
   await ctx.addInitScript(([s, n]) => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: n, color: 'magenta', avatar: 'bolt' })); } catch { /* fine */ } }, [slot, name.toUpperCase().slice(0, 8)]);
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   const errs = [];
   p.on('pageerror', e => { if (!/ResizeObserver loop/i.test(e.message)) errs.push(e.message); });   // (the browser's own benign notice — errlog.js ignores it too)
   if (process.env.PN_DEBUG) p.on('console', m => console.log(`   [${name} ${m.type()}] ${m.text().slice(0, 240)}`));

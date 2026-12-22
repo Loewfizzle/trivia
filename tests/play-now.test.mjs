@@ -65,7 +65,7 @@ test('the solo room: flagged at its first write, locked once seated, no hush wor
   assert.match(room, /for \(let i = 0; i < 6 && !code; i\+\+\) \{ const c = soloCode\(words\);/);
   assert.match(room, /if \(solo\) \{ await remove\(dbRef\(R\(code\)\)\); gone = true; \}/, 'the close writes NO hush/ entry');
   assert.match(room, /await settledSoon\(say\(closeRoom\(code, isSoloMeta\(state\.meta\)\)\)\); \/\/ last one out/);
-  assert.match(room, /setUrlRoom\(solo \|\| soloRejoin\(code\) \? null : code\);/, 'no ?room= in the address bar');
+  assert.match(room, /if \(!solo && !soloRejoin\(code\)\) setUrlRoom\(code\);/, 'no ?room= in the address bar');
   const soloFn = room.slice(room.indexOf('export const createSoloRoom'), room.indexOf('// CC-B'));
   assert.ok(!/roomPushLater|cleanupHush|hush\//.test(soloFn), 'no A ROOM JUST OPENED, no hush/ touched');
   assert.match(soloFn, /await claimSeatFor\(null\);/, 'ONE ACCOUNT, ONE ROOM (MOVE HERE)');

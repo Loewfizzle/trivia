@@ -5,6 +5,8 @@
 //   on every phone and every vote is CLEARED; 0 refused writes on any phone. Shots: the guest's + the host's sheets at 390 (+ 375).
 //   node e2e-votes.mjs "<browser>" [./shots-votes]        (on the emulators + scripts/serve.mjs --emu)
 import { createHarness } from './kit/harness.mjs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-votes', 15, () => H.checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const H = await createHarness({ name: 'votes', slot: 'gv', sizes: [[390, 844]] });
 const { ok, log, sleep, waitFor, evalIn, pages } = H;

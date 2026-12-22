@@ -14,6 +14,9 @@ import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix:
 import { mkdirSync, readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { ref, get, set, update } from 'firebase/database';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-hush', 24, () => checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots-hush').replace(/\/?$/, '/');
@@ -39,7 +42,7 @@ const NOISE = /favicon|ERR_|Failed to load|permission_denied|PERMISSION_DENIED|C
 
 async function open(slot, { view = [390, 844], qs = '' } = {}) {
   const ctx = await browser.createBrowserContext(); ctxs.push(ctx);
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   p.on('pageerror', e => { errors.push(`${slot} pageerror: ${e.message}`); log(slot, 'PAGEERROR', e.message); });
   p.on('console', m => { if (m.type() === 'error' && !NOISE.test(m.text())) { errors.push(`${slot}: ${m.text()}`); log(slot, 'console.error', m.text()); } });
   const [w, h] = view, mobile = w < 800;

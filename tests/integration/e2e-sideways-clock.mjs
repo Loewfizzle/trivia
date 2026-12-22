@@ -18,6 +18,8 @@
 //   hold   (THE HOLD + THE CAP, Dec 16 — B3): H1 the ACE as a real page's test ghost → HELD (/admin's row, no board row, BEING CHECKED) ·
 //          H2 the GREAT ghost → COUNTED (its board row, never held)
 //   node tests/integration/e2e-sideways-clock.mjs "<chromium>" [outDir] --only=solo|room|daily|hold [--base …]
+import { planned } from './kit/planned.mjs';
+planned('e2e-sideways-clock', 24, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';

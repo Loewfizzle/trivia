@@ -5,6 +5,9 @@
 // Probes injected before the page's own scripts: every canvas by WeakRef (+ its pixels), the convolvers made; after two forced collections
 // CDP's DOM nodes + listeners. Measured on the HOST's phone at 390 × 844 @2, at each podium. On the emulators (scripts/serve.mjs --emu).
 import puppeteer from './kit/puppeteer.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-prism-leak', 7, () => checks.length, { part: !!process.env.GAME || !!process.env.MATCHES });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2];
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
@@ -15,7 +18,7 @@ const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [];
-const checks = [];
+const checks = [], looks = [];
 const ok = (cond, what) => { checks.push({ what, ok: !!cond }); log(cond ? 'OK  ' : 'FAIL', what); if (!cond) errors.push(`check failed: ${what}`); };
 const VIEW = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
@@ -51,7 +54,7 @@ async function waitFor(page, fn, what, timeout = 30000, arg) {
 }
 async function openPlayer(i, qs = '') {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(`${NAMES[i]} PAGEERROR`, e.message); });
   await page.evaluateOnNewDocument(PROBE);
   await page.setViewport(VIEW);
@@ -145,6 +148,7 @@ try {
       await A.waitForFunction(() => window.__prism && window.__prism.engine(), { timeout: 20000 });
       await B.waitForFunction(() => window.__prism && window.__prism.engine(), { timeout: 20000 });
       await A.evaluate(k => { const r = document.querySelector('.pd'); const n = `LeakTag${k}`; r.__leakTag = new ({ [n]: class {} })[n](); window.__leak.roots.push(new WeakRef(r)); }, m);
+      looks.push(await A.evaluate(() => document.querySelector('.pd').dataset.skin));
       await A.evaluate(s => window.__prism.bot({ skill: 0.9, every: 120, seed: s }), m);
       await B.evaluate(s => window.__prism.bot({ skill: 0.6, every: 200, seed: s }), m + 50);
       await sleep(2500);
@@ -175,7 +179,11 @@ try {
     console.log(`| ${label} | ${rows.map(r => r[k]).join(' | ')} | ${room[k]} |`);
   }
   console.log('');
-  const first = rows[Math.min(1, rows.length - 1)], last = rows[rows.length - 1];
+  // (BUG HUNT, Dec 22 — red on every run since THE SKINS: each match wears the next look, and a look's block art is drawn once and KEPT for its next turn (~370 small
+  //  canvases a look). Measured from match 2 that read as a leak; it is flat once every look has been worn — so the slope starts at the match that wore the last NEW one)
+  const newest = GAME === 'prism' ? Math.max(1, ...looks.map((k, i) => (looks.indexOf(k) === i ? i : 0))) : 1;
+  if (GAME === 'prism') { log('looks', looks.join(' · ')); ok(rows.length - 1 - newest >= 2, `the looks came round: the last new one in match ${newest + 1} of ${rows.length}`); }
+  const first = rows[Math.min(newest, rows.length - 1)], last = rows[rows.length - 1];
   const span = Math.max(1, last.m - first.m);
   if (GAME === 'prism') {
     const roots = last.roots;

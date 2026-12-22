@@ -9,6 +9,9 @@
 import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-oc-new', 80, () => checks.length, { part: !!process.env.N });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots').replace(/\/?$/, '/');
@@ -32,7 +35,7 @@ const dead = new Set();
 
 async function openPlayer(i, qs = '') {
   const ctx = ctxs[i] || (ctxs[i] = await browser.createBrowserContext());
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   await seenAll(page, i === 3 ? ['timeline'] : []);   // (OC9: DANA has never met TIMELINE — the waiting card)
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(`${NAMES[i]} PAGEERROR`, e.message, String(e.stack || '').split(String.fromCharCode(10)).slice(1, 3).join(' | ')); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED|TOO LATE/i.test(t)) { errors.push(`${NAMES[i]}: ${t}`); log(`${NAMES[i]} console.error`, t); } });

@@ -13,9 +13,12 @@
 // PD-2 (both paths): the RISING GHOST ROWS + their tag, BLOCKED! (the cancel), the KO card; then SURVIVAL (everyone still here: the same
 //   rows on every phone, no attacks, last one standing), a room of ONE (the options = SCORE RUSH + SURVIVAL), a solo SURVIVAL + a solo
 //   SCORE RUSH (SOLO RUN on the podium, never a win).
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { frameCheck } from './kit/frame-report.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-prism', 96, () => checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.PERF_ONLY || !!process.env.RUSH || !!process.env.SHOTS });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots-prism').replace(/\/?$/, '/');
@@ -48,7 +51,7 @@ const refusedWrites = [];   // (PFIX-B: every write the rules refused — fireba
 
 async function openPlayer(i, qs = '') {
   const ctx = ctxs[i] || (ctxs[i] = await browser.createBrowserContext());
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('console', m => { if (m.type() === 'warning' && /game view/.test(m.text())) errors.push(`game view failed to load: ${m.text()}`); });
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(`${NAMES[i]} PAGEERROR`, e.message); });
   page.on('console', m => { const t = m.text(); if (/^\[rules\] refused:/.test(t)) { refusedWrites.push(`${NAMES[i]}: ${t}`); log(`${NAMES[i]} ${t}`); } });
@@ -468,7 +471,7 @@ async function skinsPerf() {
     await page.goto(`${BASE}/tests/integration/prism-preview.html?n=7&stack=6&bot=1&st=47&sb=34&heavy=1&skin=${skin}`, { waitUntil: 'load' }).catch(() => {}); await sleep(7000); await page.close();
   }
   for (const skin of SK) for (const tier of T) {
-    const ctx = await browser.createBrowserContext(), page = await ctx.newPage();
+    const ctx = await browser.createBrowserContext(), page = await noticeSeen(await ctx.newPage());
     page.on('pageerror', e => errors.push(`${skin}: ${e.message}`));
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     const cdp = await page.target().createCDPSession();

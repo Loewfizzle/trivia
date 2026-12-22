@@ -12,6 +12,9 @@ import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { guardUrl } from './kit/live-guard.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-oc-solo', 38, () => results.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -38,7 +41,7 @@ async function phone(name) {
       localStorage.setItem('oc:seen', ['unscramble', 'memory', 'oddone', 'math', 'pattern', 'trivia', 'stroop', 'reflex', 'count', 'truefalse', 'timeline', 'closest', 'rewire', 'missinglink', 'spellcheck', 'compass', 'sortit', 'higherlower', 'dumbluck'].join(' '));
     } catch { /* fine */ }
   }, [slot, name.toUpperCase().slice(0, 8)]);
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   const errs = [];
   p.on('pageerror', e => { if (!/ResizeObserver loop/i.test(e.message)) errs.push(e.message); });
   if (process.env.OCS_DEBUG) p.on('console', m => console.log(`   [${name} ${m.type()}] ${m.text().slice(0, 240)}`));

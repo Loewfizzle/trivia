@@ -8,6 +8,9 @@ import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { ref, get, set } from 'firebase/database';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-close-twice', 6, () => checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2], BASE = process.env.E2E_BASE || 'http://localhost:5173', CPU = Number(process.env.CPU || 4);
 const t0 = Date.now(), log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s]`, ...a);
@@ -18,7 +21,7 @@ const admin = async fn => { let out; await env.withSecurityRulesDisabled(async c
 const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'] });
 
 async function phone(slot) {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  const ctx = await browser.createBrowserContext(), p = await noticeSeen(await ctx.newPage());
   const errs = [], info = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (/\[rules\]/.test(m.text())) info.push(m.text()); });

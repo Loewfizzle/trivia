@@ -69,6 +69,17 @@ Eight findings, every one checked; six had a script, all fixed, each now a scene
   lobby — it measures loading, not rooms: named, left to a console pass.
 - **Red on the code before too, the test wrong:** `e2e-rematch`'s allowance for the second phone's stamp did not know the match mark `pm/` (Dec 12) · `e2e-gone` counted a
   refusal whose write had left before its moment · `e2e-console-fix` let the bot that must stay IN be the lazy one, which dies by luck of the course.
-- **THE DAY:** the 222 room, match + game unit files run with the clock at each of the next 14 days, Dec 31, Jan 1, Feb 28, Mar 1 (and Feb 29 2028).
+- **`e2e-oc-slow` — red on every run, old code too:** the start came 3 s after the guest's join, its city still fetching the Christmas tree on the slow line, and the local
+  server sent OVERCLOCK's 60 modules raw, six at a time. It now waits for the city and is served as the real site is (HTTP/2 + brotli — `kit/live-line.mjs`): 3 of 3 whole,
+  the questions in ≥ 1.1 s before they are needed.
+- **`e2e-prism-leak` — red on every run, old code too:** PRISM DROP keeps each look's block art for its next turn (~370 small canvases a look); measured from match 2 that
+  read as a leak. The slope now starts once every look has been worn: +17 nodes a match (the leak it guards against was +327).
+- **`e2e-sideways-rematch` — red since Dec 18, old code too:** it counted near-white pixels; THE FADE draws the score at 45 % while the road is behind it. It counts the
+  pixels the score changes now: 26 / 26. Its SOLO half also caught a slip of this pass: a solo room wiped the address bar even with no invite in it (fixed).
+- **`e2e-sideways-match`:** the podium's list is a lazy block; the last phone out had not painted its rows yet at the suite's fixed 0.9 s. It waits for the rows (≤ 15 s).
+- **THE WEEK'S NOTICE:** sixteen suites opened fresh phones that a new week's notice covers ~5 s after the city — the tap after it lands on the sheet. All have seen it now.
+- **THE DAY:** the 222 room, match + game unit files run with the clock at each of the next 14 days, Dec 31, Jan 1, Feb 28, Mar 1 (and Feb 29 2028):
+  1,771 of 1,771 on all nineteen; the slow SIDEWAYS match file on New Year's Eve + Feb 28. NOT shifted: the browser + server suites (they live on the emulator's own clock);
+  they were read for fixed dates instead — only the city's own `?when=` pins the scene.
 - **THE CLOUD** now also runs `room-races`, `e2e-room-doors`, `e2e-fix-pass` and one PRISM DROP match to its end and back. Every other room + match suite stays on the build
   machine (together well over the job's 25 minutes): the list in `tests/planned-checks.test.mjs`.

@@ -9,6 +9,8 @@
 //   node e2e-rematch.mjs "<browser>" [./shots-rematch]        (on the emulators + scripts/serve.mjs --emu; PHONES=2 (or 4) · GAMES=prism,holdem)
 import { createHarness } from './kit/harness.mjs';
 import { flashWatch } from './kit/flash-watch.mjs';   // (CITY PART 1 — THE PINK FLASH: every frame of the end screen's crown + the REMATCH → next start)
+import { planned } from './kit/planned.mjs';
+planned('e2e-rematch', 34, () => H.checks.length, { part: !!process.env.PHONES || !!process.env.GAMES || process.env.SHOTS === '0' });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const H = await createHarness({ name: 'rematch', slot: 'rm', sizes: [[390, 844]] });
 const { ok, log, sleep, waitFor, evalIn, pages } = H;

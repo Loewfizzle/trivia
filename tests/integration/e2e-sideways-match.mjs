@@ -16,6 +16,8 @@
 //   C — THE EDGES (FIX A — S19): 5. a refresh mid-match · 6. the host's tab closed (S3: the podium ≈ 30 s after the last car) · 7. ☰ LEAVE
 //       mid-run · 8. SOLO: the page hidden (PAUSED · 3 · 2 · 1) · 9. SOLO: a refresh (S6: the run's end from its node, no throwaway run)
 //   node tests/integration/e2e-sideways-match.mjs "<chromium>" [outDir] [--only=a|b|c]
+import { planned } from './kit/planned.mjs';
+planned('e2e-sideways-match', 127, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 const { mkdirSync, writeFileSync } = await import('node:fs');
 const { createHarness, NAMES } = await import('./kit/harness.mjs');
@@ -327,6 +329,9 @@ async function partA() {
   ok(ids().every(u => J.nodes[u] && J.nodes[u].e && typeof J.nodes[u].e.c === 'number'), `each node carries its end (e = ${ids().map(u => JSON.stringify(J.nodes[u] && J.nodes[u].e)).join(' · ')})`);
   ok(J.same, `game.results == THE SERVER's sidewaysMatch on the nodes — corners + tick (${J.line})`);
   ok(J.sameOrder, `the order == gameStandings on both (${J.st.map(r => `${NAMES[uids.indexOf(r.uid)]} ${r.corners}@${r.tick}`).join(' > ')})`);
+  // (BUG HUNT, Dec 22: the podium's list is a lazy block — the last phone out, two seconds on its podium, had not painted its rows yet. The rows are waited for; a phone
+  //  that never lists all three still fails below)
+  await until(async () => (await all(I, p => podiumOf(p, NAMES.slice(0, 3)))).every(x => x && x.order.length === 3), 15000);
   const pod = await all(I, p => podiumOf(p, NAMES.slice(0, 3)));
   const win = J.st[0], winNm = NAMES[uids.indexOf(win.uid)], tied = J.st.filter(r => r.rank === 1).length > 1;
   ok(pod.every(x => x && x.kicker === 'Sideways, match' && x.logo && /MATCH/.test(x.mode)), `the podium on every phone: THE DRIFT LOGO · ${pod[0] && `"${pod[0].kicker}" · ${pod[0].mode}`}`);
@@ -474,6 +479,7 @@ async function partB() {
   await sleep(900);
   const J = await judged(code, m, ids);
   ok(J.same && J.sameOrder && Object.keys(J.fin.results).length === N, `${N} rows == the server's sidewaysMatch, in gameStandings' order (${J.line})`);
+  await until(async () => (await all(I, p => podiumOf(p, NAMES.slice(0, N)))).every(x => x && x.order.length >= 3), 15000);   // (the lazy list's rows, as above)
   const pod = await all(I, p => podiumOf(p, NAMES.slice(0, N)));
   const want = J.sst.map(r => NAMES[uids.indexOf(r.uid)]);
   // (THE END-SCREEN BOARD: THIS MATCH's TOP 3 on every phone in the ranking's order — a shared 3rd place shows the phone's own player; from 4th down a YOU line)

@@ -8,6 +8,7 @@ import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix:
 import { mkdirSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { ref, get, update } from 'firebase/database';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { planned } from './kit/planned.mjs';
 
 const BROWSER = process.argv[2];
@@ -36,7 +37,7 @@ const pages = [];
 
 async function openPlayer(i, qs = '') {
   const ctx = ctxs[i] || (ctxs[i] = await browser.createBrowserContext());
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   page.on('pageerror', e => errors.push(`${NAMES[i]} pageerror: ${e.message}`));
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/ERR_|Failed to load resource|favicon|permission_denied|PERMISSION_DENIED/i.test(t)) errors.push(`${NAMES[i]}: ${t}`); });
   await page.setViewport(VIEW);

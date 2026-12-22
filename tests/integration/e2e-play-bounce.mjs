@@ -14,12 +14,15 @@
 //   HIGH RISE PAD + GO: `--game highrise` runs bounce + quick for HIGH RISE (the fix is the console's — host.js: proven for the second proof game;
 //             newphone + deploy stay JAYWALK's: they patch its cartridge)
 //   node tests/integration/e2e-play-bounce.mjs [--browser chromium|webkit] [--base http://localhost:5173] [--only bounce,newphone,deploy,quick] [--game jaywalk|highrise] [--rounds 4] [--quick 10] [--latency ms]
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { startLine } from './kit/line-proxy.mjs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-play-bounce', 30, () => results.length, { part: process.argv.some(a => a.startsWith('--only')) || process.argv.some(a => a.startsWith('--game')) || process.argv.some(a => a.startsWith('--rounds')) || process.argv.some(a => a.startsWith('--quick')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -46,7 +49,7 @@ async function phone({ name = 'BOUNCER', fresh = false, base = BASE, sw = false 
     new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches && n.matches('.sh-msg-err')) window.__pbErr.push(n.textContent.replace('×', '').trim()); }).observe(document, { childList: true, subtree: true });
     if (w && navigator.serviceWorker) document.addEventListener('DOMContentLoaded', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
   }, [slot, name, fresh, sw]);
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   const errs = [], navs = [], cons = [];
   p.on('pageerror', e => { if (!/ResizeObserver loop/i.test(e.message)) errs.push(e.message); });
   p.on('console', m => cons.push(`${m.type()}: ${m.text()}`));

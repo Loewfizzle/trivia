@@ -3,6 +3,7 @@
 //   node e2e-oc-late.mjs "<browser path>"
 import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { planned } from './kit/planned.mjs';
 planned('e2e-oc-late', 4, () => n);
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -12,7 +13,7 @@ const browser = await puppeteer.launch({ executablePath: process.argv[2], headle
 const evalIn = (p, fn, a) => p.evaluate(`(async () => { const s = window.__arcade.state; return (${fn})(s, ${JSON.stringify(a ?? null)}); })()`);
 const waitFor = async (p, fn, what, ms = 30000, a) => { for (const e = Date.now() + ms; Date.now() < e;) { try { if (await evalIn(p, fn, a)) return; } catch { /* busy */ } await sleep(120); } throw new Error(`timeout: ${what}`); };
 const tap = async (p, sel) => (await p.waitForSelector(sel, { timeout: 20000 })).tap();
-const open = async qs => { const p = await (await browser.createBrowserContext()).newPage(); await seenAll(p); p.on('console', m => { if (/\[rules\]/.test(m.text())) console.log('   ', m.text().slice(0, 160)); }); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await p.goto(`${BASE}/?emu${qs}`); return p; };
+const open = async qs => { const p = await noticeSeen(await (await browser.createBrowserContext()).newPage()); await seenAll(p); p.on('console', m => { if (/\[rules\]/.test(m.text())) console.log('   ', m.text().slice(0, 160)); }); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await p.goto(`${BASE}/?emu${qs}`); return p; };
 const look = p => p.evaluate(() => import('/js/firebase.js').then(F => ({ late: window.__errlog.quiet()['late-round'] || 0, rows: F.refusals() })));
 try {
   const A = await open('&slot=la'); await A.waitForSelector('.nd-host', { timeout: 20000 });

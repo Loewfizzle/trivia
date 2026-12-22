@@ -8,6 +8,8 @@
 //   C. THE ROOM MOVED ON (a new match id — an early REMATCH): BOB's phone stays on his run, then follows the room to the new match
 //   D. (--meta) THE ROOM's META DELETED mid-run, then re-created: BOB plays on, stays in the room, the match counts — BOB wins
 //   node tests/integration/e2e-console-fix.mjs "<chromium>" [outDir] [--game=jaywalk|highrise] [--meta]
+import { planned } from './kit/planned.mjs';
+planned('e2e-console-fix', 55, () => H.checks.length, { part: process.argv.some(a => a.startsWith('--game')) || process.argv.some(a => a.startsWith('--meta')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';   // (GPU=off: the software renderer — a machine whose GPU path is down)
 const { createHarness } = await import('./kit/harness.mjs');
 

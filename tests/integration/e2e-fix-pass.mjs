@@ -5,6 +5,8 @@
 //   CARL's view never loads (js/games/jaywalk/view.js refused, twice — the one retry): SOMETHING BROKE + BACK TO THE ROOM, reported.
 //   node e2e-fix-pass.mjs "<chromium>"      (the emulators + scripts/serve.mjs --emu)
 import { createHarness } from './kit/harness.mjs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-fix-pass', 7, () => H.checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const H = await createHarness({
   name: 'fix-pass', slot: 'fp', sizes: [[390, 844]], warnPattern: /^$^/,

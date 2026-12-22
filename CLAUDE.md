@@ -272,7 +272,7 @@ the rules file + its cases → the E2E → three sizes, three refine passes.
 - Unit: `node --test tests/*.test.mjs`. Rules: `node --test rules.test.mjs`; `/api`: `node --test server.test.mjs` (both in tests/integration,
   on the emulators: `npm run emulators`). Smoke: `node e2e-smoke.mjs "<browser>" ./shots` (`GAMES=…`). Sockets: `e2e-conn.mjs`. Per game:
   `e2e-<id>.mjs` (`FAST=1`). `ONLY=perf` = THE BASELINE GUARD. App: `node scripts/serve.mjs` → `http://localhost:5173/?emu`.
-- THE PLANNED COUNT (Dec 21): a dailies E2E says its number of checks (`kit/planned.mjs`) — ending early is RED; its test phones have seen the week's notice (`kit/notice-seen.mjs`) → docs/testing.md.
+- THE PLANNED COUNT (Dec 21–22): a dailies / room / match E2E says its number of checks (`kit/planned.mjs`) — ending early is RED; its test phones have seen the week's notice (`kit/notice-seen.mjs`); a new room bug = a scene in `room-races/` → docs/testing.md "THE ROOM RIG".
 - THE UNIT JOB INSTALLS NOTHING (no unit test reaches `api/_lib/fb.js`) · THE PAGES LOAD (`tests/parse-all.test.mjs` + `kit/page-loads.mjs`) → docs/testing.md (moved Dec 10).
 
 ## Firebase setup notes

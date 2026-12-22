@@ -14,6 +14,8 @@ import { createHarness, REVIEW_SIZES } from './kit/harness.mjs';
 import { val, ref } from '../../api/_lib/fb.js';
 import { finalGame } from '../fixtures/finals.mjs';
 import { playSoloRun } from '../fixtures/oc-solo.mjs';   // (OC10 — a SOLO OVERCLOCK run is counted only from its proof tree: an honest one, as the phone writes it)
+import { planned } from './kit/planned.mjs';
+planned('e2e-profiles', 151, () => H.checks.length, { part: !!process.env.MATCHES || process.env.SHOTS === '0' });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const H = await createHarness({ name: 'profiles', slot: 'f', sizes: REVIEW_SIZES });
 const { pages, log, sleep, ok, evalIn, waitFor, uids, shotAll, openPlayer, BASE, browser } = H;

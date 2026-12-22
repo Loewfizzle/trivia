@@ -452,7 +452,9 @@ function enterRoom(code, { solo = false } = {}) {
   const old = loadSession();
   if (old && old.code && old.code !== code) dropOldSeat(old.code);
   saveSession(code);
-  setUrlRoom(solo || soloRejoin(code) ? null : code);   // (PLAY NOW: a solo room's code never in the address bar — nor an old invite's: a refresh read it as a NEW invite and left the run)
+  // (PLAY NOW: a solo room's code never in the address bar — and an old invite's goes: a refresh read it as a NEW invite and left the run)
+  if (!solo && !soloRejoin(code)) setUrlRoom(code);
+  else if (/[?&]room=/.test((globalThis.location || {}).search || '')) setUrlRoom(null);
   seen = { meta: false, self: false };
   setState({ ...EMPTY_ROOM, code, view: 'room' });
   const base = R(code);

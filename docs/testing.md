@@ -371,7 +371,8 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     the shortest strong path from the GC roots to match 1's screen — a heap snapshot through CDP, the root tagged with a named object): two
     phones, BATTLE then REMATCH × n; probes before the page's scripts (every canvas by WeakRef + its pixels, the convolvers made) + CDP's DOM
     nodes / listeners after two forced collections, on the host's phone at 390 × 844 @2 at each podium → the table + the checks: the old match
-    roots collected, live canvas MB flat (≤ one match's worth, 12 MB), nodes + listeners flat, no convolver after the first match. **Never keep a
+    roots collected, live canvas MB flat (≤ one match's worth, 12 MB), nodes + listeners flat — measured
+    from the match that wore the last NEW look (a look's block art is kept for its next turn) —, no convolver after the first match. **Never keep a
     puppeteer ElementHandle in a memory probe** (`waitForSelector`'s return is a DevTools global handle — it pinned the podium and so match 1's
     whole screen: the test waits through `waitForFunction` + disposes).
   - GRIDLOCK E2E: `node e2e-gridlock.mjs "<browser path>" ./shots-gridlock` (env N=8, SHOTS=0, GPU=1, PERF=0, CPU=4) — CLASSIC with 2:
@@ -439,7 +440,8 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   - THE SLOW-3G START (FRIENDS C): `MOUNT=1 SLOW=1 node tests/integration/e2e-oc-slow.mjs "<browser path>" ./shots-oc-slow` — Chrome's Slow 3G
     (400 kbps, 2 s), 2 phones: when each phone's match screen mounts after the start's stamp, the guest within 2 s of the host; `LOBBY=30000` =
     30 s in the lobby first (the guests wiring the cartridges — js/games/preload.js); without it the lobby's own wiring is off (A: the start at
-    once). The local server is HTTP/1.1 (six connections) — the no-lobby case is slower here than on Vercel's HTTP/2. `tests/preload-graph.test.mjs`
+    once). Since Dec 22 the suite runs over THE LIVE LINE (`kit/live-line.mjs` — HTTP/2 + brotli in front of the local server, as the site sends it),
+    started once the city has loaded. `tests/preload-graph.test.mjs`
     = the generated module list fresh (`node scripts/build-preload-graph.mjs`).
   - A POOL CHALLENGE FIRST ON A SLOW LINE (OC8 — A6): `node tests/integration/e2e-oc-slow.mjs "<browser path>" ./shots-oc-slow` (2 phones,
     ≈ 40 s, the emulators) — every phone on Chrome's Fast 3G profile, TRIVIA forced first (`?emu` + `window.__ocFirst`): the pool's fetch begins
@@ -2017,4 +2019,7 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - **`e2e-idle.mjs`** plays the room in the city again (it had waited for City 1.0's lobby).
 - **EVERY ROOM + MATCH SUITE HAS ITS PLANNED COUNT** (`tests/planned-checks.test.mjs`): a pass that adds checks raises the number. A suite that cannot run (no
   Playwright) or measures an empty page is a FAILURE, never a pass.
+- **LOCAL ONLY** (never in the cloud — together well over its 25 minutes; a pass on the room or a game runs them): idle, close-twice, console-fix, gone, hush, lid, rematch,
+  room-gone, stall-host, votes, playnow, play-bounce, profiles, endboard, prism (whole) + prism-leak, holdem, the four replay games' match / clock / frames / hold suites,
+  sideways-rematch, every oc-*, and `room-scripts.mjs`.
 - `e2e.mjs` is gone: it played CIPHER, frozen since Nov 17; the smoke, conn, presence + the per-game suites cover a refresh, a kick and a host loss.

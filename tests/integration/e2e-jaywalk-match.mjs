@@ -1,5 +1,7 @@
 // JAYWALK H4 — THE MATCH end to end, on the emulators + scripts/serve.mjs --emu (NEVER THE LIVE SITE): three phones, ONE LIFE each.
 import { imgSize } from './kit/img-size.mjs';   // (THE FIX PASS: the link card is a JPEG since THE BEFORE-LAUNCH PASS)
+import { planned } from './kit/planned.mjs';
+planned('e2e-jaywalk-match', 128, () => H.checks.length, { part: process.argv.some(a => a.startsWith('--two')) || process.argv.some(a => a.startsWith('--eight')) || process.argv.some(a => a.startsWith('--four')) || process.argv.some(a => a.startsWith('--start')) || process.argv.some(a => a.startsWith('--perf')) || process.argv.some(a => a.startsWith('--lag')) || process.argv.some(a => a.startsWith('--profile')) || !!process.env.OLD_RULES });   // (BUG HUNT, Dec 22: an early end is a failure)
 //   · A PLAIN HOST (THE GO-LIVE PASS — JAYWALK is playable): the room's game list offers it (no TEST mark), every phone may start it, every
 //     player's run is counted
 //   · 3 · 2 · 1 · GO: every phone writes its own GO; THE FIRST GO picks the course + tick 0 — the same seed + clock on all three

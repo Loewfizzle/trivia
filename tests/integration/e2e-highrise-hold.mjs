@@ -15,6 +15,8 @@ import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { guardUrl } from './kit/live-guard.mjs';
 import { HOLD_MARK, GRANT_MS } from '../../js/games/highrise/held.js';
+import { planned } from './kit/planned.mjs';
+planned('e2e-highrise-hold', 51, () => n, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };

@@ -12,6 +12,8 @@
 //   S4 A HOST HANDOVER AT THE FINAL: the host's line drops > 10 s, the guest claims the host; the old host comes back → its refused beat is the
 //      quiet 'not-host', no row; it stays in the room as a guest
 //   node tests/integration/e2e-room-gone.mjs "<chromium>" [outDir] [--only=s1,s2,s3,s4]
+import { planned } from './kit/planned.mjs';
+planned('e2e-room-gone', 20, () => BOOK.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 const { createHarness, NAMES } = await import('./kit/harness.mjs');
 const { roomSweepPatch } = await import('../../js/core/room-logic.js');

@@ -6,6 +6,8 @@
 // /admin's RULES REFUSED rows come from) must stay EMPTY; the match goes on under the new host. CPU 4× on every phone (the harness).
 //   node tests/integration/e2e-stall-host.mjs "<chromium>"      (the emulators + scripts/serve.mjs --emu)
 import { createHarness } from './kit/harness.mjs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-stall-host', 8, () => H.checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const H = await createHarness({ name: 'stall-host', slot: 'sh', sizes: [[390, 844]] });
 const { ok, log, sleep, waitFor, evalIn, pages } = H;

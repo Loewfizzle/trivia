@@ -9,6 +9,9 @@
 // (&conngrace= / &connhid= shorten the grace + the hidden wait under ?emu — the real ones are 30 s + 2 min.)
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-conn', 21, () => checks.length, { part: !!process.env.LINE || !!process.env.MEASURE });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots-conn').replace(/\/?$/, '/');
@@ -30,7 +33,7 @@ const PROFILE = name => ({ name, color: '#22e4ff', avatar: 'bolt' });
 /** a fresh phone (its own context = its own player); profile: a saved name so HOST / JOIN skip the setup form */
 async function phone(name, path = '/', { profile = true } = {}) {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   const cdp = await page.createCDPSession();
   await cdp.send('Network.enable');
   const open = new Map();

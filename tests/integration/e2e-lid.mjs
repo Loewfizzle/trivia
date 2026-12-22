@@ -22,6 +22,8 @@
 //      g4-match      the GUEST's lid, woken ON SCREEN with NO animation frame (kit/frames.mjs): his run catches up + ends by the clock, its end is
 //                    written, the room reaches the podium, counted once, no row
 //   node tests/integration/e2e-lid.mjs "<chromium>" [outDir] [--only=g1-1,g2-10,…] [--real]
+import { planned } from './kit/planned.mjs';
+planned('e2e-lid', 49, () => BOOK.length, { part: process.argv.some(a => /^--(only|real)/.test(a)) });   // (BUG HUNT, Dec 22: an early end is a failure)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';

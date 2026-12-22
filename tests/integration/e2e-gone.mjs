@@ -12,6 +12,9 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { guardUrl } from './kit/live-guard.mjs';
 import { val } from '../../api/_lib/fb.js';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-gone', 10, () => checks);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -27,7 +30,7 @@ const rulesRows = async () => Object.values((await val('errlog')) || {}).filter(
 
 async function phone(slot, qs = '') {
   const ctx = await browser.createBrowserContext();
-  const p = await ctx.newPage();
+  const p = await noticeSeen(await ctx.newPage());
   await p.evaluateOnNewDocument(s => { try { localStorage.setItem('nd:entered', '1'); localStorage.setItem(`na:${s}:profile`, JSON.stringify({ name: s.toUpperCase(), color: 'cyan', avatar: 'bolt' })); } catch { /* fine */ } }, slot);
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errs = [];

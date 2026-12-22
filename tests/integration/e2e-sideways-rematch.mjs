@@ -7,6 +7,8 @@
 //   M  A MATCH of two — the start + 5 × REMATCH (each a NEW stage: the old one's context given back — forceContextLoss): the score draws
 //      on both phones in every match; the live contexts stay FLAT on both
 //   node tests/integration/e2e-sideways-rematch.mjs "<chromium>" [outDir]      (ONLY=solo | ONLY=match)
+import { planned } from './kit/planned.mjs';
+planned('e2e-sideways-rematch', 26, () => n, { part: !!process.env.ONLY });   // (BUG HUNT, Dec 22: an early end is a failure)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 const { mkdirSync } = await import('node:fs');
 const { join } = await import('node:path');
@@ -34,19 +36,20 @@ const COUNT_GL = () => {
   const og = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (k, o) { const c = og.call(this, k, o); if (c && /webgl/.test(k) && !all.includes(c)) all.push(c); return c; };
 };
-/** THE SCORE's OWN PIXELS: the stage's frame drawn without the HUD, then with it — the near-white pixels in the number's box, the difference */
+/** THE SCORE's OWN PIXELS: the stage's frame drawn without the HUD, then with it — the pixels it changes in the number's box.
+ *  (BUG HUNT, Dec 22 — red since THE FADE, Dec 18: it counted near-white pixels, and the number is drawn at 45 % while the road is behind it) */
 const HUD_PX = `(() => {
   const s = window.__swStage; if (!s || !s.view || !s.hud) return null;
   const v = s.view, gl = v.renderer.getContext(), i = v.info(), r = s.el.querySelector('.sw-num').getBoundingClientRect(), c = v.canvas.getBoundingClientRect();
   const x0 = Math.max(0, Math.floor((r.left - c.left) * i.dpr)), w = Math.ceil(r.width * i.dpr), h = Math.ceil(r.height * i.dpr), y0 = Math.max(0, Math.round(i.pxH - (r.bottom - c.top) * i.dpr));
   const A = new Uint8Array(w * h * 4), B = new Uint8Array(w * h * 4);
-  const white = P => { let n = 0; for (let k = 0; k < P.length; k += 4) if (P[k] > 200 && P[k + 1] > 200 && P[k + 2] > 200) n++; return n; };
+  const drawn = (P, Q) => { let n = 0; for (let k = 0; k < P.length; k += 4) if (Math.abs(P[k] - Q[k]) + Math.abs(P[k + 1] - Q[k + 1]) + Math.abs(P[k + 2] - Q[k + 2]) > 90) n++; return n; };
   v.frame(s.D); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, B);
   v.frame(s.D); s.hud.frame(s.hudRec, new Float64Array(64), 0, c.width, c.height); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, A);
   const all = window.__glAll || [];
-  return { own: white(A) - white(B), num: s.hud.info().num, corners: s.R.car.corners, on: s.hudRec[0], mem: { ...v.renderer.info.memory }, bakes: s.hud.info().baked, gl: s.gl ? s.gl() : null, made: all.length, live: all.filter(x => !x.isContextLost()).length };
+  return { own: drawn(A, B), num: s.hud.info().num, corners: s.R.car.corners, on: s.hudRec[0], mem: { ...v.renderer.info.memory }, bakes: s.hud.info().baked, gl: s.gl ? s.gl() : null, made: all.length, live: all.filter(x => !x.isContextLost()).length };
 })()`;
-const SEEN = 60;   // (the digits' own near-white pixels at 390 @2 — a "0" alone is ~1,400; a blank HUD reads 0)
+const SEEN = 60;   // (the digits' own pixels at 390 @2; a blank HUD reads 0)
 
 // ============================================================================================ S — SOLO: PLAY NOW + 10 × PLAY AGAIN
 async function solo() {

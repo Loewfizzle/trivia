@@ -9,6 +9,9 @@ import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix:
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromiumPages, webkitPages } from './kit/page-loads.mjs';
 import { BOOT_WAIT_MS } from './kit/harness.mjs';   // (THE PROOF PASS: the boot wait's named allowance for the cloud runner's speed)
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-smoke', 27, () => checks.length, { part: !!process.env.GAMES || !!process.env.PAGES || !!process.env.NOGL || !!process.env.MENU || !!process.env.SIZE });   // (BUG HUNT, Dec 22: an early end is a failure; + 15 pages where WebKit is installed)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots').replace(/\/?$/, '/');
@@ -63,7 +66,7 @@ let glNotes = 0;
 const pages = [];
 async function open(i, qs = '') {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   await seenAll(page);   // (OC9: no first-time card waits here)
   page.on('console', m => { if (m.type() === 'warning' && /game view/.test(m.text())) errors.push(`game view failed to load: ${m.text()}`); });
   page.on('console', m => { if (m.type() === 'warning' && /^lobby\b/.test(m.text())) log(NAMES[i], 'NOTE backToLobby\'s write failed:', m.text()); });   // (host.js#backToLobby warns 'lobby', e)

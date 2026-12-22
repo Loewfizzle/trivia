@@ -38,6 +38,8 @@ const OUTDIR = (argv[1] && !argv[1].startsWith('--') ? argv[1] : 'C:/Users/benja
 mkdirSync(OUTDIR, { recursive: true });
 guardUrl(process.env.E2E_BASE || 'http://localhost:5173', 'e2e-freefall-match.mjs');
 import { ffTooPerfect, heldId } from '../../js/core/match-report.js';
+import { planned } from './kit/planned.mjs';
+planned('e2e-freefall-match', 147, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) || process.argv.some(a => a.startsWith('--fast')) || process.argv.some(a => a.startsWith('--cap')) || !!process.env.FAST });   // (BUG HUNT, Dec 22: an early end is a failure)
 const DB = 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', AUTH = { Authorization: 'Bearer owner' };
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: AUTH }).then(r => r.json());
 const dbPut = (path, v) => fetch(`${DB}/${path}.json?${NS}`, { method: 'PUT', headers: AUTH, body: JSON.stringify(v) }).then(r => r.json());

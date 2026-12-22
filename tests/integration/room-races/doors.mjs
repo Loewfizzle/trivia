@@ -59,7 +59,7 @@ if (scene === 'leave-guest' || scene === 'leave-host') {
   ok = !!held && inBand === 'BAND' && state.code === 'BAND' && !late.length; say = `HOST ${said}; JOIN ${J.r} → in ${inBand}; the late room answers → in ${state.code}; rooms left over: ${late.join(' ') || 'none'}`;
 } else if (scene === 'solo-timer') {
   const host = await import(REPO + 'js/host.js'), reg = await import(REPO + 'js/games/registry.js'); await reg.loadGame('prism');
-  let url = '?room=MINT'; history.replaceState = (x, y, u) => { url = String(u); };   // (an old invite still in the address bar: a refresh mid-run read it as a NEW one)
+  let url = globalThis.location.search = '?room=MINT'; history.replaceState = (x, y, u) => { url = String(u); };   // (an old invite still in the address bar: a refresh mid-run read it as a NEW one)
   I.saveProfile(me); mk('BAND', 'B', { B: P('BEN') }); host.startHostLoop(); S.lat = 200; await sleep(600);
   const t0 = Date.now(), solo = await host.playSolo('prism'), bar = url; await sleep(3000); await room.leaveRoom();
   await sleep(19_750 - (Date.now() - t0)); const J = await ran(room.joinRoom('BAND', me), 8000);

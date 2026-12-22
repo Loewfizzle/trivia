@@ -6,13 +6,17 @@
 //   node tests/integration/e2e-oc-slow.mjs "<browser path>" ./shots-oc-slow      (N=2 phones by default; LATE=1 = the host's pool held 1.5 s more (on top of its 3G transfer)
 //   → start() misses it and THE LATE DEAL deals it during the rules card — both runs are part of the pass's check)
 import { seenAll } from './kit/oc-seen.mjs';
+import { liveLine } from './kit/live-line.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the live-site guard: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
+import { planned } from './kit/planned.mjs';
+planned('e2e-oc-slow', 10, () => checks.length, { part: !!process.env.N || !!process.env.LATE || !!process.env.LOBBY || !!process.env.MOUNT });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots').replace(/\/?$/, '/');
 mkdirSync(OUT, { recursive: true });
-const BASE = process.env.E2E_BASE || 'http://localhost:5173';
+const LINE = await liveLine(process.env.E2E_BASE || 'http://localhost:5173'), BASE = LINE.url;   // (HTTP/2 + brotli, as the site sends it — kit/live-line.mjs)
 const N = Number(process.env.N || 2);
 const HOLD = Number(process.env.HOLD || 6000);   // (LATE=1: how long the host's trivia request is held)
 const NAMES = ['ALICE', 'BOB', 'CHARLIE', 'DANA'];
@@ -27,11 +31,11 @@ const VIEW = { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, ha
 // (FRIENDS C — THE SLOW-3G START: SLOW=1 = Chrome's "Slow 3G" — puppeteer's PredefinedNetworkConditions['Slow 3G']: 400 kbps, 2 s latency)
 const NET = process.env.SLOW === '1' ? { download: ((500 * 1000) / 8) * 0.8, upload: ((500 * 1000) / 8) * 0.8, latency: 400 * 5 } : { download: ((1.6 * 1000 * 1000) / 8) * 0.9, upload: ((750 * 1000) / 8) * 0.9, latency: 150 * 3.75 };
 
-const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--autoplay-policy=user-gesture-required', '--mute-audio'] });
+const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--autoplay-policy=user-gesture-required', '--mute-audio', ...LINE.args] });
 const pages = [];
 async function openPlayer(i, qs = '') {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  const page = await noticeSeen(await ctx.newPage());
   await seenAll(page);   // (OC9: no first-time card waits here)
   if (process.env.MOUNT === '1') await page.evaluateOnNewDocument(() => { window.__wireDelay = 1e9; });   // (FRIENDS C: the lobby's own wiring off — the test decides A / B)
   page.on('pageerror', e => { errors.push(`${NAMES[i]} pageerror: ${e.message}`); log(`${NAMES[i]} PAGEERROR`, e.message); });
@@ -71,6 +75,9 @@ try {
     await p.waitForSelector('.title-screen.is-room', { timeout: 30000 });
   }
   await waitFor(host, (s, n) => Object.keys(s.players).length === n, `${N} players`, 30000, N);
+  // (BUG HUNT, Dec 22 — red on every run: the start came 3 s after the guest's join, while its city still fetched the Christmas tree's pictures + the winter sounds,
+  //  and the local server sent OVERCLOCK's 60 modules raw, six at a time. The match is what is measured: the city is in first, the line is the site's own)
+  for (const [i, p] of pages.entries()) await p.waitForNetworkIdle({ idleTime: 2500, concurrency: 2, timeout: 60000 }).catch(() => fail(`${NAMES[i]}: the city never finished loading`));
   // every phone: THE 3G PROFILE from here on (the pools come over HTTP), TRIVIA first, and a watch on the bank's request + the start's stamp
   for (const p of pages) {
     const cdp = await p.target().createCDPSession();
@@ -149,4 +156,5 @@ try {
 } finally {
   writeFileSync(`${OUT}oc-slow-report.json`, JSON.stringify({ checks, errors }, null, 2));
   await browser.close();
+  LINE.close();
 }

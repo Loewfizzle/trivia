@@ -12,6 +12,8 @@
 import { createHarness, BOOT_WAIT_MS } from './kit/harness.mjs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { ref, set, update } from 'firebase/database';
+import { planned } from './kit/planned.mjs';
+planned('e2e-presence', 13, () => H.checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const H = await createHarness({ name: 'presence', slot: 'pr', sizes: [[390, 844]] });
 const env = await initializeTestEnvironment({ projectId: 'demo-arcade', database: { host: '127.0.0.1', port: 9000 } });
