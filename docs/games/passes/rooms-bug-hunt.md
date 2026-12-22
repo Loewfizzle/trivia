@@ -16,6 +16,7 @@ match, podium, daily). `e2e-lid.mjs` "both lids 65 min" passes WITHOUT the rig p
 ## GROUP 1 — GETTING IN + STAYING IN
 | what a player saw | where | the proof (red before) |
 | --- | --- | --- |
+| **REJOIN tapped right after JOIN was put away did nothing** (see THE CLOUD — not live yet) | `css/title.css#.nd-jpanel` | e2e-room-doors |
 | **LEAVE with no signal did nothing**: the button waited for a write a dead line never answers | `room.js#leaveRoom` | room-races `doors leave-guest`, `leave-host`; e2e-room-doors |
 | **JOIN on a dead line knocked for ever**, and could seat a ghost guest when the line came back | `room.js#joinRoom` (`net`, `unseat`) | `doors join-silent` |
 | **Nine in a room of eight**: two people took the last seat together | `room.js#ninth` | `doors last-seat` |
@@ -111,8 +112,12 @@ HIGH RISE's frames were not measured: only its host's file and its scoring helpe
     people (`harbor/people.js`), not traced. Given to the next city pass in the inbox.
   - `sideways-lab --only=speed`: 58 draw calls by night (its line: 52) and the heap grows 2 – 4 MB in 20 s (its line: none). Given to SIDEWAYS's next pass in the inbox.
 
-## THE CLOUD
-- **c629c806 — LIVE.** harbor (the whole city suite): GREEN, all 15 jobs. tests: RED on ONE check, this pass's own new one (`e2e-room-doors`, REJOIN after a dead link). Its 15 s clock read the
-  machine: with the page slowed 12x every tap landed and every one sat down, after 14 – 19 s, while the city was still opening. It waits for the tap's answer now (the seat, or the
-  dock's line that it could not = red at once): 18 / 18 at full speed and at 5x; at 8x that check is green (there LEAVE with no signal took 6.1 s of the suite's 6). The game was not changed.
-- That job stops at its first red, so `e2e-fix-pass`, PRISM DROP's one match, `e2e-conn` and `e2e-presence` never ran there: `e2e-fix-pass` was run here at 4x and 7x (7 / 7 each).
+## THE CLOUD (both of the pass's two runs used)
+- **c629c806 — LIVE.** harbor (the whole city suite): GREEN, all 15 jobs. tests: RED on ONE check, this pass's own new one (`e2e-room-doors`, REJOIN after a dead link).
+- **5dbe4969 — LIVE (test + docs only).** I had read that red as a slow machine and made the check wait longer. WRONG: red again, no answer in 90 s.
+- **THE CAUSE — A TAP LOST (in the game, older than this pass):** the JOIN panel lies over REJOIN and went on catching taps while it faded out (0.4 s; far longer on a phone that hardly
+  paints, as the cloud's). Put JOIN away, tap REJOIN at once → the tap landed in the word box and nothing happened. Red at full speed on the code before (it hits `nd-code-in`),
+  then `css/title.css#.nd-jpanel` takes touches only while JOIN is up: `e2e-room-doors` 19 / 19 three times. No look change.
+- **THIS FIX IS PUSHED WITHOUT A TAG: NOT LIVE YET, and no green `tests` run in the cloud exists for this pass.** A third run would pass the brief's limit. The next tagged push ships
+  and checks it. All unit jobs were green in both runs; what that job had not reached was run here on the fix: smoke 42 · nogl (green in the cloud) · doors 19 · fix-pass 7 · PRISM DROP's
+  one match 67 · conn 21 · presence 13 · harbor dock + neon 53.

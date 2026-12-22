@@ -16,7 +16,7 @@ const dbGet = path => fetch(`${DB}/${path}.json?ns=demo-arcade-default-rtdb`, { 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { const v = await fn(); if (v) return v; } catch { /* busy */ } await sleep(120); } return null; };
 const H = await createHarness({ name: 'doors', slot: `dr${Date.now() % 100000}`, sizes: [[390, 844]], out: OUT });
-planned('e2e-room-doors', 18, () => H.checks.length, { part: ONLY.length < 5 });
+planned('e2e-room-doors', 19, () => H.checks.length, { part: ONLY.length < 5 });
 const st = p => p.evaluate(() => { const s = window.__arcade.state; return { code: s.code || null, invite: s.invite || '', view: s.view, status: s.meta ? s.meta.status : null, game: s.game ? s.game.phase : null }; });
 const seats = async code => Object.values((await dbGet(`rooms/${code}/players`)) || {}).map(p => p.name).sort();
 const booted = p => p.waitForFunction(() => !document.getElementById('boot') && window.__arcade && window.__arcade.state.ready, { timeout: 60000 });
@@ -45,13 +45,20 @@ await H.run(async () => {
     await bob.reload(); await booted(bob); H.ok(await until(async () => (await st(bob)).code === B), 'LINK: a refresh on that link → back in the same seat'); H.ok((await seats(B)).filter(n => n === NAMES[1]).length === 1, 'LINK: … one seat');
     // a DEAD link on a phone that still sits in a room: the word is asked on JOIN; its own room is a tap on REJOIN away (under the JOIN panel), its seat kept
     await bob.goto(bob.url().replace(/([?&])room=[A-Z]+/, '$1room=QQZX')); await booted(bob);
-    await until(async () => (await st(bob)).invite === 'QQZX' && bob.$('.nd-actions.is-join')); await bob.focus('.nd-actions input'); await bob.keyboard.press('Escape'); await sleep(500);
-    const re = await until(() => seen(bob, '.nd-rejoin-btn'), 60000); if (re) await bob.click('.nd-rejoin-btn');
-    // (the cloud's red, Dec 22: a clock of 15 s here read the MACHINE — right after the city opens a phone 12x slower takes 14 – 19 s to sit down, every tap landing.
-    //  It waits for the tap's own ANSWER now: the seat, or the dock's line that it could not (red at once))
-    const told = () => bob.evaluate(() => { const n = document.querySelector('.nd-note.is-on'); return n && n.dataset.kind === 'warn' ? n.textContent : ''; });
-    const end = re && await until(async () => ((await st(bob)).code === B ? 'in' : await told()), 90000);
-    H.ok(end === 'in', `LINK: a link to a room that is gone → JOIN put away, REJOIN is there: one tap back into its own seat in ${B} (${re ? end || 'no answer in 90 s' : 'REJOIN never came up'})`);
+    await until(async () => (await st(bob)).invite === 'QQZX' && bob.$('.nd-actions.is-join')); await until(() => seen(bob, '.nd-rejoin-btn'), 60000);
+    // (the cloud's red, Dec 22 — A TAP LOST: the JOIN panel lies over REJOIN and kept catching taps until its 0.4 s fade was over (on a phone that hardly paints, far
+    //  longer): the tap did nothing, for good. Asked in the very moment JOIN closes, before any frame: what is under a finger on REJOIN?)
+    await bob.focus('.nd-actions input');
+    const under = await bob.evaluate(() => {
+      document.querySelector('.nd-actions input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const r = document.querySelector('.nd-rejoin-btn').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { open: !!document.querySelector('.nd-actions.is-join'), ok: !!(e && e.closest('.nd-rejoin-btn')), hit: e ? String(e.className || e.tagName) : 'nothing' };
+    });
+    H.ok(!under.open && under.ok, `LINK: JOIN put away → a tap on REJOIN in that same moment is REJOIN's (it hits ${under.hit})`);
+    await bob.click('.nd-rejoin-btn');
+    const told = () => bob.evaluate(() => { const n = document.querySelector('.nd-note.is-on'); return n && n.dataset.kind === 'warn' ? n.textContent : ''; });   // (the dock's line that it could not = red at once)
+    const end = await until(async () => ((await st(bob)).code === B ? 'in' : await told()), 60000);
+    H.ok(end === 'in', `LINK: a link to a room that is gone → JOIN put away, REJOIN is there: one tap back into its own seat in ${B} (${end || 'no answer: the tap was lost'})`);
     await bob.evaluate(() => import('/js/room.js').then(R => R.leaveRoom()));
     await until(async () => !(await st(bob)).code);
   }
