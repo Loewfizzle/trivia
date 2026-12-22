@@ -138,3 +138,4 @@ Nine claims, each checked in the code + reproduced before anything was changed; 
   breach 74 · drop 59 · daily-release 35 · week-points 427 · cc-look 111 · smoke 42.
 - **THE CLOUD's RED (tests 50948795863, 1 of 4,107): `notice-late`** — the bug hunt's own test gave the loader a fixed number of turns (20 / 30); the cloud's Node 22 needs more
   for a dynamic import. It waits for the condition now (the files asked for · the notice open). Reproduced here with slow imports: red before, green after. The game code was right.
+- **THE CLOUD: GREEN on the second run** (tests 50951959546) · LIVE at 5819f028 (checked: the served files = the repo).
