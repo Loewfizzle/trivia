@@ -50,6 +50,7 @@ import map); the RULES are a pure engine that never knows about it.
 | DAY SHADOWS — BAKED + FAKE | Dec 12 2026 | `docs/games/passes/jaywalk-shadows.md` | a VIEW only: the sun's depth pass GONE by day (the lab's `&shadow=real` keeps it for the A/B) — every day shadow = the contact shadow + THE SUN's SWEEP (each prop's silhouette profile measured once at load; the movers a soft patch) in the ONE shadow batch: "THE SHADOWS" below. No rules change |
 | THE LOCKDOWN — THE SERVER REVIEW's JAYWALK ITEMS (B4 · C2 · C3 · C4 · D6) | Dec 15 2026 | `docs/games/passes/jaywalk-lockdown.md` | a RULES CHANGE (RE-PUBLISH): THE LOCK 35 min · A MATCH ID STAMPED ONCE (`rooms/{CODE}/pm`) · no jw chunk after its end · THE CHUNK CEILING on the solo path · "live" from THE REPLAY · THE DAILY WRITE BOUND (2,400 × 200) — "THE LOCKDOWN" below; gameplay, courses, the look unchanged |
 | THE TALL SCREEN — NO BLACK BAND IN THE HOME-SCREEN APP | Dec 15 2026 | `docs/games/passes/jaywalk-tall.md` | a VIEW only: the stage runs to the screen's foot in a home-screen app laid out short (100lvh in the standalone mode + `tall.js#fillStage`) · the night blackout = a soft purple VEIL (one sheet, its front faded in) over a ground that keeps a trace of itself — never a flat-black slab under a hard line: "THE TALL SCREEN" below. No rules change |
+| THE LEFTOVERS — THE EMPTY PODIUM + THE WAKE WITHOUT FRAMES | Dec 21 2026 | `docs/games/passes/jaywalk-leftovers.md` | fixes only: a phone with an empty / partial copy keeps the host's podium; on screen with no frame the run steps by the clock (match · solo · daily) — "THE LEFTOVERS" below |
 
 Art style: **SMOOTH STYLIZED 3D** (the owner, Nov 16 — rounded, glossy, toy-like; the target `Downloads\grok\jaywalk\concept\jaywalk-night-smooth.png`;
 this page's layout wins over the render's). The engine never cares. JAYWALK's flying hazards (THE BLACKBIRD, THE UFO, THE MOTHERSHIP) are REAL since H6A — "THE BIG MOMENTS", below.
@@ -2585,6 +2586,21 @@ banner's REAL entrance warmed (`.is-warm-anim`, unseen; again once the fonts lan
 ### THE CHUNK CLOCK ON SLOW PHONES (Group 4 — `tests/integration/e2e-jaywalk-clock.mjs`; the 30:00 runs: the pass log)
 - Real pages at 4× / 6× CPU (a solo run with 20 s of no signal · one LOCKED 60 s · a 3-phone match with a phone locked 60 s · a daily
   try) and a scripted 30:00 match + daily try: none refused, every one counted, the replay = the live run — the numbers in the pass log.
+
+## THE LEFTOVERS (Dec 21 — THE EMPTY PODIUM + THE WAKE WITHOUT FRAMES; the pass log `docs/games/passes/jaywalk-leftovers.md`)
+### THE EMPTY PODIUM (HIGH RISE's + FREEFALL's rule)
+A phone that re-scores its own podium (`liveWait` / `lateMine`) does it through `director.js#rescoredNow` (PURE): it keeps the HOST's podium when its mirror
+holds none of the match's nodes, not THE FIRST GO's (the course would be another), or less of any run than the host scored (a node missing, half a log, a hole
+in it). A whole mirror re-scores as ever; a late finisher's real result still lands (more lanes than the host saw is never "missing"). A podium never says
+NOBODY TAKES FIRST because one phone's copy was empty.
+### THE WAKE WITHOUT FRAMES (FREEFALL's, Dec 16: `docs/freefall.md` "THE WAKE WITHOUT FRAMES") — a match, a solo run, the daily
+`view.js#advance(now, framed)` is the run's whole step (the match's pump, the ticks by the clock, the chunks, the end); `frame` calls it and draws. A timer
+(`wakeTick` every `WAKE_EVERY_MS` 125 ms — it only counts while frames come) calls it once the page is ON SCREEN with no frame for `NOFRAME_MS` 250 ms AND two
+of its own turns in a row saw none: one turn = a busy moment whose frame comes next, so a phone that stutters keeps its input timing exactly. A tap with no
+frames steps the run first and lands on its own tick. Shown again / `pageshow` / `focus` catch up at once (`WAKE_UP` 1,800 ticks a step). Hidden: the timer is
+off — THE LOCKDOWN, a daily try's end on the hide, the chunk clock and the replay are untouched. Leaving stops it.
+Proof: `tests/integration/e2e-jaywalk-frames.mjs` (solo · match · daily, the frames held by `kit/frames.mjs`), `e2e-lid.mjs --only=g4-match`,
+`tests/jaywalk-leftovers.test.mjs`; e2e-jaywalk-match "THE EMPTY PODIUM".
 
 ## THE TALL SCREEN (Dec 15 — the owner's iPhone 16 Pro, the home-screen app, night; the decisions `docs/games/plan.md` "JAYWALK — THE TALL SCREEN"; the pass log `docs/games/passes/jaywalk-tall.md`) — a VIEW only: no course, hit, tuning, proof or server change; REPLAY = LIVE untouched; the camera, its zoom + the kid's place untouched
 The owner: the bottom ~20 % of the screen FLAT BLACK below a HARD EDGE under the fog, all run. TWO causes, both fixed:

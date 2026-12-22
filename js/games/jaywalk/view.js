@@ -563,7 +563,7 @@ export function createView() {
     expectRefusal(`${nodePath()}/e`, 'jaywalk: a leaver’s end — already written', 20_000, 'late-proof');
     proofIo(nodePath).end({ l: r.lanes, t: r.tick, w: 'left' }).catch(() => {});
   }
-  /** THE SHARE IMAGE's frame: the kid still clearly SEEN + what got him (shot.js#shotMs — per cause) — kept on this phone until the next run */
+  /** THE SHARE IMAGE's frame (shot.js#shotMs) … */
   function takeShot() {
     shotAt = 0;
     const m = matchId, r = run, c = course;
@@ -757,7 +757,9 @@ export function createView() {
   /** the run NOW — never on a hidden page */
   function wake() {
     if (gone || !night || document.visibilityState === 'hidden') return;
-    wakes++; advance(performance.now(), false); afterStep();
+    wakes++; advance(performance.now(), false);
+    if (blank >= 2 && performance.now() >= shotAt) shotAt = 0;   // (missed)
+    afterStep();
   }
   const wakeNow = () => { if (performance.now() - frameAt >= NOFRAME_MS) wake(); };
   /** `blank` = the timer's turns since the last frame: TWO = no frames; ONE = a busy moment, its frame comes next */

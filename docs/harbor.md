@@ -571,8 +571,13 @@ size again. `__district.away()`.
   that would reveal; a late reveal waits ≤ 2 s more); **THE NET** — a look once a second + at every return to the screen (the loop
   watchdog's interval, `visibilitychange`, `pageshow` — one layout read, never in a frame). LIKE FOR LIKE: the canvas's own box, only while
   the stylesheet lays it out (a twice-failed `css/title.css` leaves the canvas's box following its buffer — never compared).
-  **THE HELD PICTURE'S SAFETY** (`HOLD_MAX` 4 s) counts time ON SCREEN (`ui/onscreen.js`): a camera change that landed while the tab was
+  **THE HELD PICTURE'S SAFETY** counts time ON SCREEN (`ui/onscreen.js`): a camera change that landed while the tab was
   hidden stays held, bakes under the picture and cuts once back (on the wall clock the first frame back let it go unbaked — ~2 s doubled).
+  **ON A SLOW PHONE (the owner, Dec 21 — `docs/harbor/decisions.md`; `docs/games/passes/jaywalk-leftovers.md` GROUP 3):** `bake.js#createHoldWatch` —
+  ready → it lets go that frame, as ever; to `HOLD_MAX` (4 s since the last change) it waits for whatever is not ready, as before; past it, only while the
+  new view is still being MADE (the city's bake, the lit windows', one wanted) and MOVING (a step done in the last `HOLD_STALL` 1.5 s: a failed or stuck
+  bake lets go), and never past `HOLD_SLOW` = **8 s on screen in all** (a second change inside a hold starts its 4 s again, never the 8). Before the reveal:
+  unchanged. The city's taps + the dock answer the whole time (the picture takes no touch) — `city-hold-taps.mjs`; the rule — `tests/harbor-hold.test.mjs`.
   **A NEW PATH THAT CHANGES THE CAMERA / THE BOX** (a new resize source, a new layer placed in px over the city) goes through `onResize` /
   `layout()` — never its own canvas resize — and gets its row in `kit/two-cameras.mjs`.
   **THE GUARD — NO TWO CAMERAS** (ONE runner, `tests/integration/kit/two-cameras.mjs`, both engines): every path that can change the camera,
@@ -1080,11 +1085,12 @@ flat at 40 cycles (+5.3). A pass that adds an idle / timer CHAIN in the city end
   BETWEEN FRAMES ships** (ui/long-tasks.js): the next row names the longest callback inside its gap in its message and lists, in its DETAIL
   (/admin's stack field — the LATEST report's), every callback ≥ 16 ms from 3 s before the gap through its end with its REAL ms + the ms nothing
   claimed ("unnamed" = a promise chain, a module's evaluation, the engine). Read that row, then fix what it names.
-- **THE HOLD LETS GO BEFORE A SLOW RE-BAKE LANDS (4× CPU)** (THE POOL FIXES 0e, Nov 13 — docs/games/passes/pool-fixes.md): `hours-dusk@16:40` at
-  a 4× CPU throttle (the reveal ~7 s — twice the cloud's) goes red on the FRAMES check, before and after 0e's paint-order fix: the re-bake for the
-  new camera starts while the page is hidden (nothing bakes hidden), lands ~5.3 s after the return, and the hold's safety `HOLD_MAX` (4 s on screen)
-  lets go first — the old camera shows ~1–2 s, then the late bake crossfades. Green at 1× + 2× (the cloud today); a slow phone could see it. The fix
-  (keep holding while the bake is still making progress, with a hard cap) is a TIMING CALL for the owner — not made.
+- **THE HOLD LETS GO BEFORE A SLOW RE-BAKE LANDS — CLOSED (Dec 21, the owner's call: up to 8 s on screen — "THE HELD PICTURE'S SAFETY" above;
+  docs/games/passes/jaywalk-leftovers.md GROUP 3).** (Was: THE POOL FIXES 0e, Nov 13 — `hours-dusk@16:40` at 4× CPU, the new camera ~5.3 s after the return,
+  the old 4 s safety first.) Measured on the mini PC, Dec 21: at 4× today's city is in 1.5 s after the return and the picture lets go at 1.9 s (green before
+  and after); at **8×** the city's bake lands at ~4.6 – 5.7 s — two cameras on the old code, none now (held 8.5 s: the lit windows come in at ~9 s, a
+  crossfade over the right camera). At 10× the city's bake itself took 6.9 s (17.4 s once): past the cap a phone that slow would still see it, by the owner's
+  rule. `cr-double.mjs --paths hours-dusk@16:40 --cpu 8 --long`.
 - **NO TWO CAMERAS · HOURS hidden AT SUNSET** — **CAUSE FOUND + FIXED by THE POOL FIXES 0e** (crisp.js: same-z crisp copies stack in the city's
   paint order — the roof board's day face had been left over its lamp-lit copy); kept here until a cloud run confirms. (found by JAYWALK CARDS' cloud run, Nov 13 — passes/jaywalk-cards.md "The cloud"): the `cameras` group's
   `hours-box` path (hidden 6 s, the clock +10 h, the box grows) fails its 0.25-s look ONLY when the return lands at Grand Rapids' sunset — the roof

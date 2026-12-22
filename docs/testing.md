@@ -579,7 +579,7 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
   (hidden from the first byte, held / no callbacks) · `wk-swdead.mjs [--browser webkit|chromium]` (the worker: a cache gone, a deploy away,
   dropped fetches, a deploy INSIDE the boot) · `wk-nosw.mjs [--browser …]` (no worker: a deploy between two visits — the header + THE STALE
   COPY's one reload) · `e2e-taps` THE CHROMEBOOK's TOUCHPAD (a right / middle press never a LOST TAP; a 0-ms left click acts once).
-- **THE LID TEST (THE LID PASS, Dec 16):** `e2e-lid.mjs "<chromium>" [outDir] [--only=g1-1,g1-10,g1-65,g1-live,g2-1,g2-10,g2-65,g3-host,g3-send,g3-new] [--real]`
+- **THE LID TEST (THE LID PASS, Dec 16):** `e2e-lid.mjs "<chromium>" [outDir] [--only=g1-1,g1-10,g1-65,g1-live,g2-1,g2-10,g2-65,g3-host,g3-send,g3-new,g4-match] [--real]`
   on `DAILY_TEST=1 DAILY_TEST_PAIR=off node scripts/serve.mjs <port> --emu` (≈ 25 min whole). A page put to SLEEP like a closed Chromebook lid:
   the radio first (the SDK's line off — the socket closed, writes queue), the page HIDDEN (`visibilitychange` — a daily try's own end), then
   FROZEN (CDP `Page.setWebLifecycleState 'frozen'` — timers + frames stop); THE WAKE = resumed + visible while THE SLOW RADIO keeps the line down
@@ -1979,6 +1979,15 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   PLAY SOLO plays locally; HOST / JOIN / `?join=` say the line. The lab's own online suite now loads `?emu&online=1` (emulators only).
 - The repro scripts of Group 1 (the snow switches at 4×, the live snowy path, WebKit's fast-forwarded snowy morning) were one-offs — their
   numbers are in the pass log; their logs: Downloads\NEON\iphone-fix\logs\.
+
+## JAYWALK'S LEFTOVERS (Dec 21 2026 — docs/games/passes/jaywalk-leftovers.md)
+- **`e2e-jaywalk-frames.mjs "<chromium>" [outDir] [--only=solo,match,daily]`** — THE WAKE WITHOUT FRAMES: the frames held on a page on screen; the run goes on,
+  a tap lands, it ends, its end is written, the podium comes, it counts once; no timer step while frames come, no timer left after leaving. The whole run
+  needs a `DAILY_TEST=1 DAILY_TEST_PAIR=off` server (`E2E_BASE`). ~3 min.
+- **`kit/jaywalk-stand.mjs#hopsThenStand`** — a few real hops, then the kid stands on GRASS: a scene that needs a run still ON for a while (let go anywhere, the
+  course decided). A player a scene needs in for long plays with THE STEADY BOT, never the lazy one (it dies by luck of the course).
+- **`e2e-lid.mjs --only=g4-match`** — a guest's lid mid-match, woken with no frame. **`cr-double.mjs … --cpu N --long`** — ~3 s more looked at after a return: a
+  hold that lets go late is seen letting go. **`city-hold-taps.mjs "<chromium>" [--cpu 8]`** — the city + the dock answer under a long hold.
 
 ## THE DAILIES — BUG HUNT (Dec 21 2026 — docs/games/passes/dailies-bug-hunt.md)
 - **THE PLANNED COUNT** (`tests/integration/kit/planned.mjs`): `planned('e2e-daily', 176, () => H.checks.length)` — a suite says how many checks its

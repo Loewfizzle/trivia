@@ -44,7 +44,7 @@ const lit = await waitFor(`[...document.querySelectorAll('.nd-sign .ndl')].map(e
 ok(h1 === 1 && lit, `${t1} ms after the return (the picture ${h1 ? 'still held' : 'already gone'}): a tap on the city's sign ACTS (the letter ${lit ? 'answered' : 'dead'})`);
 await waitFor('window.__ht.go > 0', 12000);
 const R = await ev('window.__ht');
-ok(R && R.go > 0 && R.go <= 8900, `the picture let go ${R && R.go} ms after the return (8 s on screen at most, + a frame at ${CPU}×); the city's new camera in: ${R && R.same}`);
+ok(R && R.go > 0 && R.go <= 8900 && R.same, `the picture let go ${R && R.go} ms after the return (8 s on screen at most, + a frame at ${CPU}×); the city's new camera in: ${R && R.same}`);
 await sleep(3000);
 await back(659);
 const h2 = await ev(HOLD), t2 = await at(), b = await box('.nd-tab-board');

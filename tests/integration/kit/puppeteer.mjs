@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { guardUrl } from './live-guard.mjs';
 import { takeRunLock } from './run-lock.mjs';
+import { noticeSeen } from './notice-seen.mjs';
 
 //  · THE CLOUD'S WebGL (THE CLOUD'S REDS, Dec 17): on the cloud (Linux + CI: a runner with NO GPU) every browser may fall back to SwiftShader
 //    for WebGL — --enable-unsafe-swiftshader. Chrome 158 allows its software WebGL only with that flag once its GPU path is off, so a runner
@@ -34,7 +35,7 @@ import { takeRunLock } from './run-lock.mjs';
 //    runs since (49994070288 · 50000242821 · 50055648267 — every check passed). Their speed half is skipped on CI; the rule half holds on 2D.
 /** the localStorage keys THIS KIT seeds on every test page (MAGMA A + B — FREEFALL's WHAT'S NEW seen): a page's "what it stores" check leaves
  *  exactly these out (HIGH RISE — THE SECURITY PASS: highrise-play's "the only thing stored" was red on them since MAGMA A) */
-export const KIT_SEEDED_KEYS = Object.freeze(['ff:new:overdrive', 'ns:wn:freefall']);
+export const KIT_SEEDED_KEYS = Object.freeze(['ff:new:overdrive', 'ns:wn:freefall', 'ns:notice']);
 export function testArgs(args = [], o = {}) {
   const out = [...args];
   if (!out.includes('--mute-audio')) out.push('--mute-audio');
@@ -56,7 +57,10 @@ async function guard(browser) {
     // (MAGMA A — WHAT'S NEW, Dec 17: FREEFALL's one-time OVERDRIVE sheet opens over the game's opening on a phone that never saw it — every
     //  test phone HAS seen it (`ff:new:overdrive` · MAGMA B: the kit's `ns:wn:freefall` = whatsnew.js#WN_ID), as every test phone has met OVERCLOCK's cards (kit/oc-seen.mjs); a check of the sheet
     //  itself sets `page.__ffNew = true` before its first goto)
+    // (JAYWALK's LEFTOVERS, Dec 21 — MONDAY'S NOTICE the same way, HERE, for every suite: harbor `cameras` still opened its own pages — the sheet came
+    //  up ~5 s after the reveal and the pixel look read ITS words as a second copy of the city's. A check of the notice opens it directly)
     proto.goto = async function (url, o) {
+      if (!this.__noticeSeen) { this.__noticeSeen = true; await noticeSeen(this); }
       if (!this.__ffNew && !this.__ffSeen) { this.__ffSeen = true; await this.evaluateOnNewDocument(() => { try { if (!localStorage.getItem('ff:new:overdrive')) localStorage.setItem('ff:new:overdrive', '1'); if (!localStorage.getItem('ns:wn:freefall')) localStorage.setItem('ns:wn:freefall', 'magma-b'); } catch { /* fine */ } }); }
       return goto.call(this, guardUrl(url, 'a test page'), o);
     };

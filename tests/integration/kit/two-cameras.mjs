@@ -30,6 +30,7 @@
 //   lost-hidden      FR7 FIXES A — THE BLANK CITY: hidden 6 s, every canvas's pixels WIPED while hidden (iOS discarding the backing stores — no
 //                    event), then shown: the city comes back WHOLE by itself within ~1 s (the dark held, the one re-fit path), no refresh
 import { CAM_REC, camJudge } from './load-probe.mjs';
+import { NOTICE_ID } from './notice-seen.mjs';
 
 export const ALL_PATHS = ['plain', 'box-pre@50', 'box-pre@250', 'box-pre@600', 'box-pre-shrink', 'box-post', 'box-hidden', 'resize-hidden', 'box-return', 'bfcache', 'restore', 'hours', 'hours-box', 'hours-dusk', 'wx-late', 'bars-pre', 'bars-after', 'bars-late', 'resize-post', 'tier', 'no-observer-pre', 'no-observer-post', 'lost-hidden'];
 const GR = '&tz=America/Detroit&at=42.96,-85.67';
@@ -111,7 +112,7 @@ export async function runPath(D, name, o = {}) {
   const routes = [];
   if (/^hours/.test(kind) || wxAt) routes.push([/\/api\/time/, async () => ({ status: 200, body: JSON.stringify({ t: Date.now() + jump }) })]);   // (the server's clock moved with the phone's)
   if (live) routes.push([/\/api\/sky/, async () => { while (!shownWall) await sleep(40); const w = shownWall + 2500 - Date.now(); if (w > 0) await sleep(w); return { status: 200, body: JSON.stringify({ ...FOG, at: Date.now() + jump - 2 * MIN }) }; }]);
-  const P = await D.open({ vh: VH, inits: [[INIT, [h0, live ? JSON.stringify({ ...FAIR, at: Date.now() + startOff - 33 * MIN, got: Date.now() + startOff - 33 * MIN }) : '', /^no-observer/.test(kind), slot, startOff]], [CAM_REC, null]], routes });
+  const P = await D.open({ vh: VH, inits: [[INIT, [h0, live ? JSON.stringify({ ...FAIR, at: Date.now() + startOff - 33 * MIN, got: Date.now() + startOff - 33 * MIN }) : '', /^no-observer/.test(kind), slot, startOff]], [CAM_REC, null], [id => { try { if (id) localStorage.setItem('ns:notice', id); } catch { /* fine */ } }, NOTICE_ID]], routes });   // (this week's notice seen: its sheet ~5 s after the reveal covered the city the looks read)
   const raw = `${BASE}/?emu&slot=${slot}&${live ? '' : realClock ? `wx=fog${GR}&` : `${OWNER}&`}city=2`;
   const url = o.guard ? o.guard(raw) : raw;
   const ev = P.ev;

@@ -33,7 +33,7 @@ const until = async (fn, ms = 30000, step = 150) => { const end = Date.now() + m
 await dbPut('testJwAntiCheat', false);
 
 const BOOK = [];
-planned('e2e-jaywalk-frames', 41, () => BOOK.length, { part: ONLY.join() !== ALL.join() });
+planned('e2e-jaywalk-frames', 46, () => BOOK.length, { part: ONLY.join() !== ALL.join() });
 const T0 = Date.now();
 const ok = (c, what) => { BOOK.push({ what, ok: !!c }); console.log(`[${((Date.now() - T0) / 1000).toFixed(1)}s]`, c ? 'OK  ' : 'FAIL', what); return !!c; };
 const st = p => p.evaluate("(() => { const G = window.__jwGame; if (!G) return null; const s = G.state(); return { m: s.matchId, mode: s.mode, waiting: s.waiting, proven: s.proven, best: s.best, hops: s.hops, t: s.t, over: s.over, wakes: s.wakes || 0, final: s.final, cause: s.cause }; })()");
@@ -56,7 +56,7 @@ async function heldGoesOn(p, who) {
   const a = await st(p), ta = Date.now();
   await sleep(1500);
   const b = await st(p), ticks = Math.round((Date.now() - ta) * 60 / 1000), q = await framesQueued(p);
-  ok(q >= 1 && (b.over || b.t - a.t >= ticks - 45), `${who}: ON SCREEN with NO frame drawn (${q} asked for, none ran) the run goes on by the clock (tick ${a.t} → ${b.t}, ~${ticks} on the clock)`);
+  ok(!a.over && q >= 1 && (b.over || b.t - a.t >= ticks - 45), `${who}: ON SCREEN with NO frame drawn (${q} asked for, none ran) the run goes on by the clock (tick ${a.t} → ${b.t}, ~${ticks} on the clock)`);
 }
 /** … to its own end, still with no frame: the kid stands still, the blackout (or the traffic) takes them; the end is on the proof node */
 async function heldEnds(p, path, who) {
@@ -67,6 +67,8 @@ async function heldEnds(p, path, who) {
   ok(!!e && !!s && e.l === s.best && e.w === s.cause, `${who}: its end is WRITTEN (${JSON.stringify(e)})`);
   return s;
 }
+/** THE SHARE IMAGE's moment passed with no frame to draw it → no picture is kept (the card goes without, as after a refresh) — never a later frame's: a rival's, a resting scene's */
+const noShot = async (p, m, who) => { await sleep(700); const k = await p.evaluate(id => import('/js/games/jaywalk/shot.js').then(S => { const h = S.shotFor(id); return h ? `kept, ${h.lanes} lanes` : ''; }), m); ok(k === '', `${who}: the share picture's moment was missed — no wrong picture kept (${k || 'none'})`); };
 const clean = (H, who) => { const E = H.errors.filter(x => !/^check failed/.test(x)); ok(!E.length, `${who}: no page errors${E.length ? ` — ${E.slice(0, 3).join(' | ')}` : ''}`); };
 
 async function solo() {
@@ -89,8 +91,9 @@ async function solo() {
     ok(!!g && !!end && g.results[uid].l === end.best, `SOLO: the podium comes, still with no frame (${g ? `${g.results[uid].l} lanes` : 'never'})`);
     const v = verifyNode({ code, matchId: a.m, node: await dbGet(path) });
     ok(v.ok && !v.cut && !!end && v.result.lanes === end.best, `SOLO: REPLAY = LIVE — the server's judge ${v.ok ? `${v.result.lanes} lanes${v.cut ? ' CUT' : ''}` : v.why} = the phone's ${end && end.best}`);
-    await holdFrames(p, false);
+    await sleep(1500); await holdFrames(p, false);
     ok(!!(await until(() => p.evaluate("!!document.querySelector('.jw-final .jw-fin-cause')"), 15000)), 'SOLO: the frames are back → the end screen is up');
+    await noShot(p, a.m, 'SOLO');
     ok(!!(await counted(code, a.m)), 'SOLO: the result is COUNTED');
     await sleep(2500);
     ok(await playsOf(uid) === plays0 + 1, `SOLO: … ONCE (plays ${plays0} → ${await playsOf(uid)})`);
@@ -112,7 +115,7 @@ async function room2(who, held) {
     if (!ok(!!go, `${who}: both runs are on`)) return;
     const m = go[0].m, plays0 = await Promise.all(U.map(playsOf));
     await Promise.all(P.map(p => hopsThenStand(p)));
-    for (const i of held) await heldGoesOn(P[i], `${who} ${i ? 'the guest' : 'the host'}`);
+    await Promise.all(held.map(i => heldGoesOn(P[i], `${who} ${i ? 'the guest' : 'the host'}`)));
     const ends = [];
     for (const i of held) ends[i] = await heldEnds(P[i], `rooms/${code}/jw/${m}/${U[i]}`, `${who} ${i ? 'the guest' : 'the host'}`);
     const g = await finalOf(code, m, 45000);
@@ -123,6 +126,7 @@ async function room2(who, held) {
       `${who}: the podium = the server's replay = the phone (${held.map(i => `${g && g.results[U[i]] && g.results[U[i]].l} / ${srv && srv.results[U[i]].l} / ${ends[i] && ends[i].best}`).join(' · ')})`);
     for (const i of held) await holdFrames(P[i], false);
     ok((await Promise.all(P.map(p => until(() => p.evaluate("!!document.querySelector('.jw-final .winner-name')"), 20000)))).every(Boolean), `${who}: the frames are back → the podium on both screens`);
+    for (const i of held) await noShot(P[i], m, `${who} ${i ? 'the guest' : 'the host'}`);
     const r = await counted(code, m); await sleep(2500);
     const plays = await Promise.all(U.map(playsOf));
     ok(!!r && plays.every((n, i) => n === plays0[i] + 1), `${who}: COUNTED, once each (plays ${plays0.join(' / ')} → ${plays.join(' / ')})`);

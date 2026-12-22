@@ -3617,3 +3617,6 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 ```js
   /** back on screen: the clock re-read (a suspended tab's own timer may have stood still) — GO stays the run's tick 0 */
 ```
+- `wake()`'s `(missed)` — the share picture's moment (`shotAt`) passed with no frame to draw it: no picture is kept and the card goes without one (as after a refresh). A later frame's would be wrong: in a match the followed rival under MY lanes, in a solo run the resting scene (the cold review, Dec 21).
+  Only while the TIMER drives (`blank >= 2`): a phone locked just after the out still takes its picture on the first frame back, as before.
+- `takeShot`: THE SHARE IMAGE's frame: the kid still clearly SEEN + what got him (shot.js#shotMs — per cause) — kept on this phone until the next run

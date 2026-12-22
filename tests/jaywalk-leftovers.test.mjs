@@ -98,7 +98,7 @@ test('GROUP 2 — THE WAKE WITHOUT FRAMES (view.js): ONE step for both drivers, 
   assert.match(fr, /raf = requestAnimationFrame\(frame\); frameAt = performance\.now\(\); blank = 0;/, 'every frame says it came');
   // the timer: hidden = nothing (the hidden page's rules stand) · a page whose frames come = a count and a compare, no step
   assert.match(wk, /if \(gone \|\| !night \|\| document\.visibilityState === 'hidden'\) return;/);
-  assert.ok(wk.includes('advance(performance.now(), false); afterStep();'));
+  assert.match(wk, /advance\(performance\.now\(\), false\);\n    if \(blank >= 2 && performance\.now\(\) >= shotAt\) shotAt = 0;[^\n]*\n    afterStep\(\);/, 'the share picture\'s moment missed by the frames = no picture');
   assert.ok(v.includes('const wakeNow = () => { if (performance.now() - frameAt >= NOFRAME_MS) wake(); };') && v.includes('const wakeTick = () => { if (++blank >= 2) wakeNow(); };'));
   assert.match(v, /export const NOFRAME_MS = 250, WAKE_EVERY_MS = 125, WAKE_UP = 1800;/);
   // a tap with no frames lands on its own tick: the run is stepped to now before it is asked for
