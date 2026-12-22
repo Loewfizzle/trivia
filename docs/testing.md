@@ -1986,6 +1986,9 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   needs a `DAILY_TEST=1 DAILY_TEST_PAIR=off` server (`E2E_BASE`). ~3 min.
 - **`kit/jaywalk-stand.mjs#hopsThenStand`** — a few real hops, then the kid stands on GRASS: a scene that needs a run still ON for a while (let go anywhere, the
   course decided). A player a scene needs in for long plays with THE STEADY BOT, never the lazy one (it dies by luck of the course).
+- **A PAGE THAWED BY `Page.setWebLifecycleState` PAINTS NOTHING** (headless Chromium: 0 animation frames in 4.5 s, brought to the front or not) until focus
+  emulation is switched on again (`e2e-lid.mjs#paints` — it waits for the frame): a scene that wakes a phone must see it paint, or hold the frames itself
+  (`dark: true`). A SIDEWAYS run that must last a minute is driven by the `ace`, never `great` (it crashes inside 90 s on half the roads).
 - **`e2e-lid.mjs --only=g4-match`** — a guest's lid mid-match, woken with no frame. **`cr-double.mjs … --cpu N --long`** — ~3 s more looked at after a return: a
   hold that lets go late is seen letting go. **`city-hold-taps.mjs "<chromium>" [--cpu 8]`** — the city + the dock answer under a long hold.
 
@@ -1996,7 +1999,9 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - **ANY DAY** (`tests/integration/e2e-days.test.mjs`): the server command in each suite's header is read and its games asked for on the next 400 days — a header
   without `DAILY_TEST_PAIR=off` was red every other day.
 - **A TEST PHONE HAS SEEN THIS WEEK's NOTICE** (`kit/notice-seen.mjs` — `await noticeSeen(await ctx.newPage())`; the harness does it): from a notice's first
-  4 am its sheet opens over the city on every fresh phone and takes the script's next tap. A new suite that opens the city uses it.
+  4 am its sheet opens over the city on every fresh phone and takes the script's next tap. Since JAYWALK'S LEFTOVERS (Dec 21) `kit/puppeteer.mjs` does it for
+  EVERY page at its first goto, and `kit/two-cameras.mjs` for its own (WebKit too): harbor `cameras` read the sheet's words as a second city. Any OTHER WebKit
+  script (`wk-*`, playwright) that opens the city still calls it itself. A check of the notice opens it directly.
 - `tests/integration/daily-turn.test.mjs` (the emulators): the 4 am line, runs ended or closed but never scored, the places at the edge. Unit:
   `streak-late` · `daily-stray-run` · `daily-finish-day` · `daily-lines` · `daily-sfx` · `daily-views` (the two real views on `fixtures/mini-dom.mjs`) ·
   `glow-daily-run` · `notice-late`.

@@ -2596,9 +2596,10 @@ NOBODY TAKES FIRST because one phone's copy was empty.
 ### THE WAKE WITHOUT FRAMES (FREEFALL's, Dec 16: `docs/freefall.md` "THE WAKE WITHOUT FRAMES") — a match, a solo run, the daily
 `view.js#advance(now, framed)` is the run's whole step (the match's pump, the ticks by the clock, the chunks, the end); `frame` calls it and draws. A timer
 (`wakeTick` every `WAKE_EVERY_MS` 125 ms — it only counts while frames come) calls it once the page is ON SCREEN with no frame for `NOFRAME_MS` 250 ms AND two
-of its own turns in a row saw none: one turn = a busy moment whose frame comes next, so a phone that stutters keeps its input timing exactly. A tap with no
-frames steps the run first and lands on its own tick. Shown again / `pageshow` / `focus` catch up at once (`WAKE_UP` 1,800 ticks a step). Hidden: the timer is
-off — THE LOCKDOWN, a daily try's end on the hide, the chunk clock and the replay are untouched. Leaving stops it.
+of its own turns in a row saw none: one turn = a busy moment whose frame comes next, so a phone that stutters keeps its input timing exactly. Once the timer drives, a
+tap steps the run to the clock first and lands on its own tick (a tap in the first moment after a thaw lands where it always did). Shown again / `pageshow` / `focus` catch up at once (`WAKE_UP` 1,800 ticks a step). Hidden: the timer is
+off — THE LOCKDOWN, a daily try's end on the hide, the chunk clock and the replay are untouched. Leaving stops it. The share picture's moment passed with no
+frame to draw it → no picture is kept (the card goes without), never a later frame's: a rival's, a resting scene's.
 Proof: `tests/integration/e2e-jaywalk-frames.mjs` (solo · match · daily, the frames held by `kit/frames.mjs`), `e2e-lid.mjs --only=g4-match`,
 `tests/jaywalk-leftovers.test.mjs`; e2e-jaywalk-match "THE EMPTY PODIUM".
 
