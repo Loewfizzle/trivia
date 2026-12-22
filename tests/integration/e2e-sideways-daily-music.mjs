@@ -61,10 +61,13 @@ try {
   // (SETTLED: the city's station alone at its full level — the boot's crossfade (the console's mood song out, the synced station in) has a
   //  moment where BOTH sit under the probe's threshold: measured from the settled music, never across that fade)
   const citySettled = '(() => { const v = window.__voices(); return v.full && !v.con.length && !v.drive; })()';
+  // (THE BUG HUNT, Dec 21 — a red one run in a few: a song joined MID-WAY reads "full" for the ~50 ms before it starts (a gain node says its own 1 until its
+  //  first scheduled value — synced-songs.js#now guards the same trap), then 0, then its 1.2 s fade-in: the span began inside it. Full = full TWICE, 250 ms apart)
+  const waitSettled = async ms => { const end = Date.now() + ms; while (Date.now() < end) { if (!(await waitFor(citySettled, end - Date.now()))) return false; await sleep(250); if (await p.evaluate(citySettled)) return true; } return false; };
   // 1. the city: one tap (the audio unlocked) → its music sounds
   await p.touchscreen.tap(195, 420);
   ok(await waitFor(cityOn, 30000), 'THE CITY: its music sounds (the check hears a voice)');
-  ok(await waitFor(citySettled, 20000), 'THE CITY: its station settled at its full level');
+  ok(await waitSettled(20000), 'THE CITY: its station settled at its full level');
   const v0 = await span(3000);
   ok(v0.max === 1 && v0.min === 1, `THE CITY: one music voice over 3 s (${JSON.stringify(v0)})`);
 
@@ -96,7 +99,7 @@ try {
   await p.evaluate(() => import('/js/store.js').then(m => m.setState({ daily: { v: 'screen', tab: 'today' } })));
   ok(await waitFor("!document.querySelector('.dy-run')", 10000), 'DAILIES → the run left');
   ok(await waitFor(cityOn, 20000), 'the city\'s music came back');
-  ok(await waitFor(citySettled, 20000), '… settled at its full level');
+  ok(await waitSettled(20000), '… settled at its full level');
   await sleep(2500);   // (a crossfade done — a second voice would still be up)
   const v3 = await span(3000);
   ok(!v3.last.drive, `the game's song stopped with the run (${JSON.stringify(v3.last)})`);

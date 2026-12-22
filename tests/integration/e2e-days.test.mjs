@@ -1,6 +1,7 @@
 // THE DAILIES' E2Es RUN ON ANY DAY (THE DAILIES — BUG HUNT, Dec 21): since THE PAIRS SWITCH a daily is open every other day, and a suite whose server
 // was started the way its OWN HEADER says went red (a mute 30 s timeout) on the other half's days: e2e-coastclear + e2e-daily-release on one half's days,
 // e2e-glow-daily + e2e-breach-daily on the other's. Here the header's command itself is read, and the set the server would open is asked for on the next 400 days.
+import './kit/suite-lock.mjs';   // (THE ONE-RUN LOCK)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -89,3 +89,31 @@ Nine claims, each checked in the code + reproduced before anything was changed; 
   wants a `location`) → it runs, green; two in glow-pad could skip themselves; one line in highrise-daily was true whatever happened → gone.
 - **Dead code** of the three remakes, each proven by a repo-wide search: 36 CSS variables nothing reads (coastclear 27, password 9), 7 unused imports,
   2 unused exports (`clicksOf`, `prepGw`). No sound, picture, font or credit is left over: every one is in use.
+- **e2e-sideways-daily-music red one run in a few**: a song joined mid-way reads "full" for the ~47 ms before it starts (recorded every 8 ms), so the check's
+  3 s began inside the fade-in → full at two looks 250 ms apart. The music itself is right.
+
+## Points already earned
+- Nobody's stored points were changed. Runs that ended (or closed) from Dec 21 on without a score are scored by themselves at the player's next visit or
+  at the day's close; older ones are left alone (OPEN FOR BEN 2). WHO was hit before today cannot be read from the build machine (no key to the live
+  database there, and a pass never opens the live site).
+
+## Suspected, not proven — listed, not changed
+- GLOW WORDS on a second device: RESUME there ends the first device's run (by design per uid; the word may mislead).
+- A GLOW WORDS run started in the last two minutes before 4 am on a Monday and left: its score can land after the crown.
+- A run the server settles later carries the settle's time as its "reached at" in THE RACE's tie-break.
+- COAST CLEAR's and THE PASSWORD's clocks start when the START call arrives: a cold server's second or two count against the player (scoring — not touched).
+- A crash between a score and its count / histogram: the retry skips those two (EVERYONE's N one short).
+- No real iPhone was measured: the lock / app-switch cases ran on faked page states + Chromium.
+
+## The final tests (the build machine)
+- unit 4,102 / 0 · rules 137 · every server suite of the cloud's list in its order, 0 fail (server 108, the dailies' 16 suites) · e2e-daily 176 · password 42 ·
+  coastclear 44 · glow 20 + 28 · daily-release 35 · seven-dailies 10 · week-points 427 · highrise 40 + 25 · freefall 72 · jaywalk 17 + 28 + 90 · sideways 32 +
+  21 · drop 59 · breach 74 · smoke 42.
+- The looks: gl-look 92, cc-look 111, password-look 94. Speed at 390 × 844 @3x, the CPU slowed 4 ×: p95 16.7–16.8 ms, Layout 0, image decodes 0 in all three.
+
+## OPEN FOR BEN
+1. **SCORES › ALL TIME for a daily that plays every other day shows about half its real average** (GLOW WORDS, COAST CLEAR, BREACH, HIGH RISE …): your rule
+   "a skipped day counts 0" also counts the days the game was not on. Fix ready to build: count only the days it was on. It moves everybody's
+   standing number, so it waits for your yes.
+2. Runs from before Dec 21 that ended but never got a score: left as they are. Say if you want them scored.
+3. A streak broken because yesterday's run was finished second is given back — except when that month's WIN IT BACK was already used.
