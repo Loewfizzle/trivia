@@ -83,3 +83,28 @@ Eight findings, every one checked; six had a script, all fixed, each now a scene
   they were read for fixed dates instead — only the city's own `?when=` pins the scene.
 - **THE CLOUD** now also runs `room-races`, `e2e-room-doors`, `e2e-fix-pass` and one PRISM DROP match to its end and back. Every other room + match suite stays on the build
   machine (together well over the job's 25 minutes): the list in `tests/planned-checks.test.mjs`.
+
+## THE LOCAL RUNS (the mini PC, one suite after another, on the final code)
+| suite | result |
+| --- | --- |
+| room: doors · idle · close-twice · conn · hush · presence · votes · stall-host · fix-pass · gone · room-gone · rematch · console-fix · play-bounce · playnow · lid (the daily part again) · profiles | 18 · 14 · 6 · 21 · 24 · 13 · 15 · 8 · 7 · 10 · 20 · 34 · 55 · 30 · 42 · 12 · 151, all whole |
+| OVERCLOCK: late · luck · 2 · new · slow · solo · sideways (508 screens) | 4 · 22 · 27 · 80 · 10 · 38 · 508, all whole |
+| PRISM DROP: the whole suite · the leak | 96 · 7 |
+| HOLD'EM · JAYWALK match + clock · HIGH RISE match + hold · FREEFALL match | 59 · 128 + 15 · 72 + 51 · 147 |
+| SIDEWAYS: frames · match · rematch · clock · no-WebGL | 53 · 124 · 26 · 24 · all rounds |
+| the end screens (end-board) · smoke | 384 · 42 |
+| harbor, the room's jobs: lobby · room2 · lobbyfix · leaver, hostleave, twotabs, arrivals, staleroom, guestring | 105 of 106 · 66 · 76 · 27 |
+
+| the rules · `/api`: server (+ five whole runs with the room codes shifted) · 12 others · dailies, friends, HOLD'EM's dealer | 137 · 109 (+ 5 × 109) · 115 · 141 |
+| speed: SIDEWAYS at 4× CPU, night + day (old code beside it) · FREEFALL with 7 ghosts · PRISM DROP on the graphics chip at 4× | 60.0 fps, 0 of 1,172 frames over 20 ms (old: the same) · 60 fps, worst 17 ms · no dropped frames in the 18 look + tier pairs run (5 looks; PIXEL's two lowest tiers not reached) |
+
+HIGH RISE's frames were not measured: only its host's file and its scoring helper changed, nothing that draws.
+
+- **Two `/api` cases went red after this pass added one above them — the cases were wrong, the server right:** every room code a case takes moves the seeds of the cases after it.
+  FREEFALL's held run: the script's loop skips the tick after a hold, so a move planned on that tick stopped it for good and nothing was left to cut (the hold now waits for a free
+  tick). THE HELD WINNER said its seeds were fixed, but its room code was not; its search missed 30 of 30 (now its own codes: found on the 5th try, every time).
+- **TWO REDS, not this pass's, left standing (all on the mini PC only, the old code red the same):**
+  - `roomperf`'s THE ROOM's OWN COST at 4× CPU (the cloud skips it): old 41.9 → 47.7 ms standing, new 40.2 → 46.1. Red in most passes since THE SPEED PASS. Measured in turns (alone /
+    full, three times over) seven more people at the door cost +3.6 – 7 ms (the bar: 3); the frame rate itself stays 60 with 0 slow at 1×. The likely place is the city's drawing of its
+    people (`harbor/people.js`), not traced. Given to the next city pass in the inbox.
+  - `sideways-lab --only=speed`: 58 draw calls by night (its line: 52) and the heap grows 2 – 4 MB in 20 s (its line: none). Given to SIDEWAYS's next pass in the inbox.

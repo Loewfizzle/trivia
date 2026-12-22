@@ -19,7 +19,7 @@
 import { createHarness } from './kit/harness.mjs';
 import { GAIN } from '../../js/games/holdem/sfx.js';
 import { planned } from './kit/planned.mjs';
-planned('e2e-holdem', 59, () => H.checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.CASH_ONLY || !!process.env.TOUGH_ONLY });   // (BUG HUNT, Dec 22: an early end is a failure)
+planned('e2e-holdem', 57, () => H.checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.CASH_ONLY || !!process.env.TOUGH_ONLY });   // (BUG HUNT, Dec 22: an early end is a failure; + 2 when a phone is seen busting before the last hand)
 
 const H = await createHarness({ name: 'holdem', slot: 'h', hook: '__holdem', sizes: [[390, 844], [402, 874], [430, 932]] });
 const { pages, log, ok, sleep, waitFor, evalIn, G, alive, uids, NAMES } = H;

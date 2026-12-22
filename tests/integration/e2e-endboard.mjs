@@ -8,7 +8,7 @@
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { planned } from './kit/planned.mjs';
-planned('e2e-endboard', 999, () => pass + fail, { part: !!process.env.ONLY || !!process.env.GAMES });   // (BUG HUNT, Dec 22: an early end is a failure)
+planned('e2e-endboard', 384, () => pass + fail, { part: !!process.env.ONLY || !!process.env.GAMES });   // (BUG HUNT, Dec 22: an early end is a failure)
 const [BROWSER, OUT] = process.argv.slice(2), BASE = process.env.E2E_BASE || 'http://localhost:5173';
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), on = k => !ONLY.length || ONLY.includes(k), GAMES = (process.env.GAMES || 'freefall,jaywalk,highrise,prism,overclock,sideways').split(',');   // (ONLY=friends,fit,short,safari · GAMES=freefall,prism · SIDEWAYS P5B: sideways)
 if (OUT) mkdirSync(OUT, { recursive: true });

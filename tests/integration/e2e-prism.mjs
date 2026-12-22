@@ -18,7 +18,7 @@ import { frameCheck } from './kit/frame-report.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { planned } from './kit/planned.mjs';
-planned('e2e-prism', 96, () => checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.PERF_ONLY || !!process.env.RUSH || !!process.env.SHOTS });   // (BUG HUNT, Dec 22: an early end is a failure)
+planned('e2e-prism', 92, () => checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.PERF_ONLY || !!process.env.RUSH || !!process.env.SHOTS });   // (BUG HUNT, Dec 22: an early end is a failure; + 4 when the slow song could be judged and a player called the winner)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots-prism').replace(/\/?$/, '/');

@@ -1330,6 +1330,9 @@ test('FREEFALL F4A → THE GO-LIVE (Nov 28) — playable for everyone: a strange
     if (!isOver(plan)) stepTo(plan, 200000);
     const log = logOf(plan), run = createRun({ seed, mode: 'solo' }), c = {}, h = {};
     if (holdAt === 'mid') holdAt = Math.max(30, Math.floor(log[log.length - 1].t * 0.4));   // (a hold in the middle of THIS run's MOVES — a hold never moves a tick: EXACT RESUME; the bot stops moving at `maxFloor`)
+    // (BUG HUNT, Dec 22 — a flake by seed: the loop below never plays the tick right after a hold, so a move planned on that very tick stopped the
+    //  script for good — no move after the hold, nothing to cut. The hold waits for a tick with no move on the next one)
+    if (holdAt) { const busy = new Set(log.map(e => e.t)); while (busy.has(holdAt + 1)) holdAt++; }
     let heldAt = 0;
     let sent = 0, i = 0, k = 0, shift = 0;
     const flush = T => { const n = finalCount(run); if (n > sent) { c[k++] = { s: packRange(run, sent, n), at: Math.round(go + START_LEAD_MS + T * MS + shift + lag) }; sent = n; } };
@@ -4386,7 +4389,9 @@ test('THE HELD WINNER — FREEFALL · HIGH RISE · JAYWALK: a 3-player match who
   };
   let mN = 0;
   for (const [gid, G] of Object.entries(GAMES)) {
-    const U = ['a', 'b', 'c'].map(x => `u-hw-${gid}-${x}`), code = nextCode();
+    // (BUG HUNT, Dec 22: + its OWN room codes — a seed is code + match + GO, and nextCode() counts the file's cases: one new case above moved every
+    //  seed here; about 1 seed in 10 holds the 50-floor script of A HELD SECOND, so 30 tries could all miss)
+    const U = ['a', 'b', 'c'].map(x => `u-hw-${gid}-${x}`), code = { freefall: 'HWFF', highrise: 'HWHR', jaywalk: 'HWJW' }[gid];
     for (const u of U) await ensure(u, `HW${u.slice(-1).toUpperCase()}${gid.slice(0, 4).toUpperCase()}`);
     const P = await Promise.all(U.map(u => val(`uids/${u}`)));
     // (THE XP SCREEN + THE RACE, Dec 1 — TESTS ARE NEVER DATE-BOUND: the HTTP case leaves the clock at the REAL now, so once today passed

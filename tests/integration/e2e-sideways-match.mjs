@@ -17,7 +17,7 @@
 //       mid-run · 8. SOLO: the page hidden (PAUSED · 3 · 2 · 1) · 9. SOLO: a refresh (S6: the run's end from its node, no throwaway run)
 //   node tests/integration/e2e-sideways-match.mjs "<chromium>" [outDir] [--only=a|b|c]
 import { planned } from './kit/planned.mjs';
-planned('e2e-sideways-match', 127, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure)
+planned('e2e-sideways-match', 124, () => BOOK.checks.length, { part: process.argv.some(a => a.startsWith('--only')) });   // (BUG HUNT, Dec 22: an early end is a failure; + 3 when the outs leave time to CALL THE WINNER — the run says so when they do not)
 if (process.env.GPU === 'off') delete process.env.GPU; else process.env.GPU = process.env.GPU || '1';
 const { mkdirSync, writeFileSync } = await import('node:fs');
 const { createHarness, NAMES } = await import('./kit/harness.mjs');
