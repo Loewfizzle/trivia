@@ -326,8 +326,6 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     other suite uses test slots, which once hid a lobby bug that printed "null" only on a real phone): create/join, lobby, HOW TO
     PLAY, all six games started and watched, back to the lobby. Fails on visible "null"/"undefined"/"NaN"/"[object Object]",
     page errors or console errors. Native `append()`/`replaceChildren()` print a `null` argument as text — `h()` skips it.
-  - E2E (3 headless tabs play a full match incl. host loss + refresh + kick): `node e2e.mjs "<path to chrome/edge>" ./shots`
-  - Same E2E against production (real Firebase): `E2E_BASE=https://neonspeakeasy.com node e2e.mjs "<browser path>" ./shots`
   - PULSE E2E: `node e2e-pulse.mjs "<browser path>" ./shots` (env `N=8 COUNT=2 SONG=pulse3 DIFF=hard ECHO=on`) — calibration
     (bot taps 40 ms late → ~+55 ms), synced start, bots with different timing (judgment checks), chords, refresh mid-song,
     backgrounding, quality-tier fallback under 12× CPU, 4× CPU frame pacing (`PROFILE=1` prints a CPU profile), Echo, podium.
@@ -2005,3 +2003,18 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - `tests/integration/daily-turn.test.mjs` (the emulators): the 4 am line, runs ended or closed but never scored, the places at the edge. Unit:
   `streak-late` · `daily-stray-run` · `daily-finish-day` · `daily-lines` · `daily-sfx` · `daily-views` (the two real views on `fixtures/mini-dom.mjs`) ·
   `glow-daily-run` · `notice-late`.
+
+## ROOMS & MATCHES — BUG HUNT (Dec 22 2026 — docs/games/passes/rooms-bug-hunt.md)
+- **THE ROOM RIG** (`tests/integration/kit/room-rig/`): the REAL `js/room.js` + `js/host.js` on the REAL Firebase SDK over a database in the test's own process — no
+  emulator, no browser. One phone: `boot.mjs` + `srv.mjs`. **Many phones: `party.mjs`** — each a worker thread; a latency a phone, a signal gap, a dead socket
+  (its onDisconnect runs), a freeze, a reload; a clock 6× as fast (`RIG_SPEED`). It knows the room's own rules only, not the whole rules file.
+  `ROOM_SRC=<a checkout>` runs the same scene on other code: a fix is proven red there first.
+- **`node --test room-races.test.mjs`** (from tests/integration, ≈ 1 min; the cloud runs it): twenty-one scenes, each a race that was a bug (`room-races/*.mjs`) + five
+  rematches in a row. A new room bug = a new scene there.
+- **`node room-scripts.mjs --seeds=1-20 [--par=3] [--short] [-v]`** (≈ 1 min a seed): RANDOM scripts, 2 / 3 / 8 phones, then the room must be whole. Local. A seed that
+  finds something becomes a scene.
+- **`e2e-room-doors.mjs`** (≈ 45 s): invite link against a remembered room, JOIN, the cards that open by themselves, the leave sheet at a start, LEAVE offline.
+- **`e2e-idle.mjs`** plays the room in the city again (it had waited for City 1.0's lobby).
+- **EVERY ROOM + MATCH SUITE HAS ITS PLANNED COUNT** (`tests/planned-checks.test.mjs`): a pass that adds checks raises the number. A suite that cannot run (no
+  Playwright) or measures an empty page is a FAILURE, never a pass.
+- `e2e.mjs` is gone: it played CIPHER, frozen since Nov 17; the smoke, conn, presence + the per-game suites cover a refresh, a kick and a host loss.

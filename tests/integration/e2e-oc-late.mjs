@@ -3,8 +3,11 @@
 //   node e2e-oc-late.mjs "<browser path>"
 import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-oc-late', 4, () => n);
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', sleep = ms => new Promise(r => setTimeout(r, ms));
-const errors = [], ok = (c, w) => { console.log(c ? 'OK  ' : 'FAIL', w); if (!c) errors.push(w); };
+let n = 0;
+const errors = [], ok = (c, w) => { n++; console.log(c ? 'OK  ' : 'FAIL', w); if (!c) errors.push(w); };
 const browser = await puppeteer.launch({ executablePath: process.argv[2], headless: true, args: ['--mute-audio'] });
 const evalIn = (p, fn, a) => p.evaluate(`(async () => { const s = window.__arcade.state; return (${fn})(s, ${JSON.stringify(a ?? null)}); })()`);
 const waitFor = async (p, fn, what, ms = 30000, a) => { for (const e = Date.now() + ms; Date.now() < e;) { try { if (await evalIn(p, fn, a)) return; } catch { /* busy */ } await sleep(120); } throw new Error(`timeout: ${what}`); };

@@ -164,7 +164,7 @@ test('the NICE lines (FR7-A): HOST raced against 20 s with a plain line (one att
   // (THE BEFORE-LAUNCH PASS — REVIEW B3 F2: the ONE create moved to room.js#hostRoom — the dock + setup's CREATE ROOM both call it)
   const room = fs.readFileSync('js/room.js', 'utf8');
   assert.match(room, /export const HOST_WAIT_MS = 20_000;/);
-  assert.match(room, /hostP = hostP \|\| createRoom\(p\)\.finally\(\(\) => \{ hostP = null; \}\);\s*return Promise\.race\(\[hostP, new Promise\(\(_, rej\) => setTimeout\(\(\) => rej\(new Error\('city-full'\)\), waitMs\)\)\]\);/);
+  assert.match(room, /if \(!hostP \|\| hostGen !== moveGen\) \{ const mine = createRoom\(p\)\.finally\(\(\) => \{ if \(hostP === mine\) hostP = null; \}\); hostP = mine; hostGen = moveGen; \}\s*return Promise\.race\(\[hostP, new Promise\(\(_, rej\) => setTimeout\(\(\) => rej\(new Error\('city-full'\)\), waitMs\)\)\]\);/);
   assert.match(dock, /await hostRoom\(p\);/);
   assert.match(fs.readFileSync('js/screens/setup.js', 'utf8'), /if \(mode === 'host'\) await hostRoom\(p\);/);
   assert.match(dock, /if \(\/city-full\/\.test\(m\)\) return 'The city’s full tonight — try again in a minute\.';/);

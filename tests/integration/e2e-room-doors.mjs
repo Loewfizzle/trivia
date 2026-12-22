@@ -16,7 +16,7 @@ const dbGet = path => fetch(`${DB}/${path}.json?ns=demo-arcade-default-rtdb`, { 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { const v = await fn(); if (v) return v; } catch { /* busy */ } await sleep(120); } return null; };
 const H = await createHarness({ name: 'doors', slot: `dr${Date.now() % 100000}`, sizes: [[390, 844]], out: OUT });
-planned('e2e-room-doors', 16, () => H.checks.length, { part: ONLY.length < 5 });
+planned('e2e-room-doors', 18, () => H.checks.length, { part: ONLY.length < 5 });
 const st = p => p.evaluate(() => { const s = window.__arcade.state; return { code: s.code || null, invite: s.invite || '', view: s.view, status: s.meta ? s.meta.status : null, game: s.game ? s.game.phase : null }; });
 const seats = async code => Object.values((await dbGet(`rooms/${code}/players`)) || {}).map(p => p.name).sort();
 const booted = p => p.waitForFunction(() => !document.getElementById('boot') && window.__arcade && window.__arcade.state.ready, { timeout: 60000 });
@@ -43,6 +43,11 @@ await H.run(async () => {
     H.ok(left, `LINK: no ghost left in ${A} (${(await seats(A)).join(', ')})`);
     // the same link again on a phone IN that room: it is simply back in
     await bob.reload(); await booted(bob); H.ok(await until(async () => (await st(bob)).code === B), 'LINK: a refresh on that link → back in the same seat'); H.ok((await seats(B)).filter(n => n === NAMES[1]).length === 1, 'LINK: … one seat');
+    // a DEAD link on a phone that still sits in a room: the word is asked on JOIN; its own room is a tap on REJOIN away (under the JOIN panel), its seat kept
+    await bob.goto(bob.url().replace(/([?&])room=[A-Z]+/, '$1room=QQZX')); await booted(bob);
+    await until(async () => (await st(bob)).invite === 'QQZX' && bob.$('.nd-actions.is-join')); await bob.focus('.nd-actions input'); await bob.keyboard.press('Escape'); await sleep(500);
+    const re = await until(() => seen(bob, '.nd-rejoin-btn'), 15000); if (re) await bob.click('.nd-rejoin-btn');
+    H.ok(re && await until(async () => (await st(bob)).code === B, 15000), `LINK: a link to a room that is gone → JOIN put away, REJOIN is there: one tap back into its own seat in ${B}`);
     await bob.evaluate(() => import('/js/room.js').then(R => R.leaveRoom()));
     await until(async () => !(await st(bob)).code);
   }
@@ -67,6 +72,8 @@ await H.run(async () => {
     const up = await sheetNames(dave);
     H.ok(await dave.evaluate(() => !!window.__due), 'QUIET: SAVE YOUR KEY is due on this phone');
     H.ok(!up.length, `QUIET: nothing opened over JOIN (${up.join(' | ') || 'nothing'})`);
+    await dave.focus('.nd-actions input'); await dave.keyboard.press('Escape');
+    H.ok(await until(async () => (await st(dave)).invite === '', 3000), 'QUIET: JOIN waved away → the invite is over (later cards are not held back)');
     await dave.goto('about:blank');
   }
   if (ONLY.includes('start')) {

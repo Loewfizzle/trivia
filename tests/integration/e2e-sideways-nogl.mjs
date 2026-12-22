@@ -10,6 +10,8 @@ import { seenAll } from './kit/oc-seen.mjs';
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { BOOT_WAIT_MS } from './kit/harness.mjs';
+import { planned } from './kit/planned.mjs';
+planned('e2e-sideways-nogl', Math.max(1, Number(process.env.ROUNDS || 20)), () => pass + fail);   // (one check a round)
 
 const BROWSER = process.argv[2];
 const OUT = (process.argv[3] || './shots').replace(/\/?$/, '/');

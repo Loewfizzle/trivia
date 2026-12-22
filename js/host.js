@@ -424,7 +424,8 @@ async function playSoloNow(gameId, settings) {
     lazyImport(import('./games/preload.js'), './games/preload.js', import.meta.url).then(P => P.wireGame(gameId)).catch(() => {});   // (the cartridge's graph, at once)
     await Promise.race([firebaseReady, new Promise((_, rej) => setTimeout(() => rej(new Error('network')), 20000))]);
     // (BUG HUNT, Dec 22: a line that never opens never answers — 20 s, then the words; the attempt is overtaken: it never walks this phone in late)
-    if (!state.code) await Promise.race([createSoloRoom(prof, gameId), new Promise((_, rej) => setTimeout(() => { if (!state.code) cancelResume(); rej(new Error('network')); }, 20000))]);
+    let slow = 0;   // (cleared once it opened: left running, it overtook the NEXT room move 20 s later)
+    if (!state.code) await Promise.race([createSoloRoom(prof, gameId), new Promise((_, rej) => { slow = setTimeout(() => { if (!state.code) cancelResume(); rej(new Error('network')); }, 20000); })]).finally(() => clearTimeout(slow));
     const ready = await until(() => !!state.code && isHost() && !!(state.players && state.players[state.uid]) && isOnline(state.presence, state.uid), 8000);
     if (!ready) throw new Error('network');
     const meta = metaOf(gameId) || await loadGame(gameId).catch(() => null);

@@ -22,6 +22,7 @@ service worker, nothing of this game).
 
 | pass | date | log | what |
 | --- | --- | --- | --- |
+| THE WAKE WITHOUT FRAMES + THE EMPTY PODIUM | Dec 22 2026 | `docs/games/passes/rooms-bug-hunt.md` GROUP 0 | fixes only (no rule, score, look or replay change): a run steps on the clock when the page gets no animation frame · a phone with an empty / partial copy of the match keeps the host's podium |
 | THE CARDS MOVE | Dec 21 2026 | `docs/games/passes/sideways-cards-motion.md` | **LOOK ONLY, vault code only** (nothing in js/games/sideways): GOLD RUSH, SHAKEDOWN + END OF THE LINE have motion, slim + full — `docs/vault.md` "SIDEWAYS's THREE CARDS" → THE CARDS MOVE |
 | THE SCORE'S DARK BLOB (a hotfix) | Dec 18 2026 | `docs/games/passes/sideways-score-hotfix.md` | **THE CRISP EDGE:** 7A's wide soft black glow → a thin crisp dark outline + one small tight shadow, day + night (the outline CUT out from under the letters in the GL HUD's bake) · **THE FADE 30 → 45 %**, one alpha for every layer (the faded ghost never darker than the picture) · **the corner score hidden on the end card** — "THE CRISP EDGE" |
 | THE OLD BOARD BACK + THE SCORE OUT OF THE WAY | Dec 18 2026 | `docs/games/passes/sideways-board-hud.md` | **v13 + v14 on ONE board** `sideways-v13` again (v14's rows carried in by the server once — the best per player, safe twice) · RANKED stays v14 (new v13 nodes paid, never ranked) · **THE SCORE UP TOP** (beside the music button, ~80 %) + **THE FADE** (30 % while THE COVER sees the deck behind the box) · P5's car fade retired · the JUMP marker under the block · THE BRIDGE AHEAD's 361 KB frame (the tunnel ribbon's hidden mesh) + the lab's ALLOC (a closure a frame) fixed — "THE OLD BOARD BACK + THE SCORE UP TOP" |
@@ -3255,6 +3256,19 @@ started, a minute of driving):
 - Every fairness rule kept and re-proved on v14 (`tests/sideways-v13.test.mjs` — THE FAIRNESS RULES + ON THE ROAD run for v13 AND v14).
 - THE FRESH BOARD `sideways-v14` — **UNDONE the same day** ("THE OLD BOARD BACK" above: v13 + v14 on `sideways-v13`, v14's rows carried in); a match is v14
   only; THE SIDEWAYS DAILY on v14 from the deploy (`RULES` = v14); THE DAILY's points curve untouched (the dailies chat's).
+
+## THE WAKE WITHOUT FRAMES + THE EMPTY PODIUM (Dec 22 2026 — ROOMS & MATCHES — BUG HUNT, GROUP 0; `docs/games/passes/rooms-bug-hunt.md`)
+### THE WAKE WITHOUT FRAMES (FREEFALL's, Dec 16; HIGH RISE's, JAYWALK's) — a match, a solo run, the daily
+A phone ON SCREEN that gets no animation frame (a Chromebook after its lid, an iPhone on an unlock) never moved, ended or wrote its run, and stayed in a room
+that had closed meanwhile. Now `stage.js#wake` runs what the clock owes: the ticks (`catchUp` — the ONE place that steps a clocked run, so no tick has two
+drivers), the 3 · 2 · 1 of a hold, the chunks, the end, its card (`ran` — the frame's and the timer's, one place). The timer turns every `WAKE_EVERY_MS` (125 ms)
+and only counts while frames come; no frame for `NOFRAME_MS` (250 ms) AND two of its own turns in a row = it steps. Shown again / `pageshow` / `focus` catch up at
+once; a thumb with no frame steps the run to the clock first, so the press lands on its own tick. Hidden: the timer is off; leaving stops it.
+### THE EMPTY PODIUM (JAYWALK's, Dec 21)
+`director.js#rescoredNow` (PURE): a phone that re-scores its own podium keeps the HOST's when its copy holds none of the runs, not THE FIRST GO's, not an end the
+host had, or less of any run than the host scored. A whole copy re-scores as ever. FREEFALL + HIGH RISE keep the same rule since this pass.
+Proof: `tests/integration/e2e-sideways-frames.mjs` (thumb · solo · match · podium · daily), `e2e-lid.mjs --only=g1-65`, `tests/sideways-wake.test.mjs`,
+`tests/podium-copies.test.mjs`.
 
 ## THE RULES FROM CLAUDE.md (moved Dec 20 — CITY PASS 3: the text CLAUDE.md held, verbatim)
 

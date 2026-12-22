@@ -32,7 +32,7 @@ const GAMESET = {
     live: s => s.mode === 'run' && !s.over, out: s => s.over, seen: s => !!s,
     /** ALICE: a few hops, then idle (the blackout takes her) — a real player who lost */
     shortRun: async p => { await until(async () => { await G(p, "window.__jwGame.hop('u')"); return (await G(p, 'window.__jwGame.state().hops')) >= 1; }, 15000, 450); },   // (ONE real hop once the clock runs — a GO alone is not a play; the blackout then takes her)
-    play: p => G(p, 'window.__jwGame.bot(true, { lazy: true, look: 48 })'),   // (BOB: e2e-jaywalk-match's wall-pacing bot — farther than ALICE's one lane, light on the page)
+    play: p => G(p, 'window.__jwGame.bot(true, { steady: true })'),   // (BOB must still be IN when the checks come: THE STEADY BOT — the lazy one dies by luck of the course, red one run in six)
     stop: p => G(p, 'window.__jwGame.bot(false)'),
     ready: p => waitFor(p, s => s.game && s.game.phase === 'play' && !!window.__jwGame && window.__jwGame.state().proven && window.__jwGame.state().mode === 'run', 'GO', 40000),
     score: (row) => (row ? row.l : 0),

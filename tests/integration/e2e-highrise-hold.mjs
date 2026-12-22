@@ -21,7 +21,7 @@ const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : arg
 const BASE = guardUrl(opt('base', 'http://localhost:5175'), 'e2e-highrise-hold'), ONLY = opt('only', ''), SHOTS = opt('shots', null);
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const PW = process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs');
-if (!existsSync(PW)) { console.log('SKIPPED — Playwright is not installed here (~/wk)'); process.exit(0); }
+if (!existsSync(PW)) { console.log('NOT RUN — Playwright is not installed here (~/wk): nothing was checked'); process.exit(1); }
 const pw = await import(pathToFileURL(PW).href);
 const CHROME = process.env.CHROME || 'C:/Users/benja/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe';
 const DB = 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb', OWN = { Authorization: 'Bearer owner' };

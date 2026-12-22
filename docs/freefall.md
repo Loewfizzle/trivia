@@ -1383,6 +1383,8 @@ already controls, `sw.js` itself asks `/api/time` at a navigation — ONE DEPLOY
 - **(the same pass) A RE-SCORE OF NOTHING:** a phone that re-scores its own podium from the nodes (`view.js#podiumGame` → `scoredNow` — FIX B's S1)
   keeps the HOST's podium when its mirror holds none of the match's nodes (`hasNodes`) — it had scored an empty set: "DEADLOCK · SHARED VICTORY" over
   an empty board (the 8-player E2E). HIGH RISE + JAYWALK carry the same `runsNow() || {}` (left to their passes — the inbox).
+  **Since ROOMS & MATCHES — BUG HUNT (Dec 22): `director.js#rescoredNow`** — a PART of the nodes too (THE FIRST GO's missing · an end the host had missing · a run
+  shallower than the host's) keeps the host's podium; `tests/podium-copies.test.mjs`.
 
 ## THE MATCH (F4B — 2 … 8 players; HIDDEN: a room THE OWNER hosts; `match.js` · `director.js` · `view.js` · `stage.js` · `matchhud.js`; HIGH RISE's match is the pattern, JAYWALK's start number for number)
 ONE ball each down the SAME tower. **Only the host starts** (the console's gate: the owner's phone while the game is being built), **2 minimum**,

@@ -136,7 +136,7 @@ await H.run(async () => {
       for (const p of P) await waitFor(p, () => window.__arcade.route() === 'title' && window.__arcade.state.meta && window.__arcade.state.meta.status === 'lobby', `${tag}: back in the room`, 30000);
       await sleep(1500);
     }
-    const ref = []; for (const p of P) { const r = await refusedOn(p); r.h = r.h.filter(x => !/^update rooms\/\* \{(jw|hr)\/[^,]*, pt\}$/.test(x) && !/^update rooms\/\* \{rv\/\*\}$/.test(x));   /* (CITY PART 1: + the deliberate late vote above — its quiet line) */ ref.push(r); }   // (THE CONSOLE FIX: two phones stamping a tree in the same instant — the loser's stamp + counter is refused by the rules, EXPECTED + silent; its GO lands in the winner's window)
+    const ref = []; for (const p of P) { const r = await refusedOn(p); r.h = r.h.filter(x => !/^update rooms\/\* \{(jw|hr|ff|sw)\/[^,]*, pt(, pm\/[^,}]*)?\}$/.test(x) && !/^update rooms\/\* \{rv\/\*\}$/.test(x));   /* (CITY PART 1: + the deliberate late vote above — its quiet line) */ ref.push(r); }   // (THE CONSOLE FIX: two phones stamping a tree in the same instant — the loser's stamp + counter is refused by the rules, EXPECTED + silent; its GO lands in the winner's window)
     if (ref.some(r => r.r.length || r.h.length || r.g)) log('refused', JSON.stringify(ref).slice(0, 1500));   // (which writes — the check's own evidence)
     ok(ref.every(r => !r.r.length && !r.h.length && !r.g), `${n} phones: 0 refused writes on every phone (${ref.map(r => r.r.length + r.h.length + r.g).join(' · ')})`);
   }

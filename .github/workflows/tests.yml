@@ -81,6 +81,8 @@ jobs:
       #  the emulators to itself)
       # (THE DAILIES — BUG HUNT, Dec 21: + every live daily's own /api suite, the places, the week, THE 4 AM LINE — they had only ever run on the build
       #  machine; e2e-days: every dailies E2E's server opens its games on any day)
+      # (ROOMS & MATCHES — BUG HUNT, Dec 22: + ROOM RACES — the real room.js + host.js, many phones in one process — and three short room suites: the doors, the fix
+      #  pass's room rules, one PRISM DROP match to its end and back. The other room + match suites run on the build machine: docs/testing.md)
       - name: Rules, /api, the smoke test, the no-WebGL SIDEWAYS guest, the database connections (CONN) and presence (a refresh mid-round) on the emulators
         working-directory: tests/integration
         env:
@@ -114,10 +116,14 @@ jobs:
             node --test e2e-days.test.mjs
             node --test friends.test.mjs
             node --test holdem-server.test.mjs
+            node --test room-races.test.mjs
             (cd ../.. && node scripts/serve.mjs --emu > /tmp/serve.log 2>&1 &)
             for i in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
             node e2e-smoke.mjs "$CHROME" ./shots
             ROUNDS=3 node e2e-sideways-nogl.mjs "$CHROME" ./shots
+            node e2e-room-doors.mjs "$CHROME" ./shots
+            node e2e-fix-pass.mjs "$CHROME"
+            FAST=1 SHOTS=0 node e2e-prism.mjs "$CHROME" ./shots-prism
             if [ "$PRIVATE_REPO" != "true" ]; then
               node e2e-conn.mjs "$CHROME" ./shots
               SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence

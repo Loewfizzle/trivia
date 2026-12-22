@@ -50,9 +50,9 @@ async function phone(slot, qs = '') {
   if (!await waitFor('!!(window.__district && window.__district.harbor() && window.__district.harbor().shown && window.__arcade && window.__arcade.state.uid)', 45000)) throw new Error(`${slot}: the city never came up`);
   /** the writes + refusals since t, under the room's paths */
   const since = (t, code) => {
-    const mine = frames.filter(f => f.t >= t);
+    const mine = frames.filter(f => f.t >= t), asked = r => { const q = frames.findLast(f => f.dir === 'out' && f.r === r); return !q || q.t >= t; };   // (a refusal counts for the write that asked: one already in flight at `t` is the race the quiet count takes)
     const under = f => f.path.includes(`/${code}`) && /^\/?(rooms|chats|fleets|glsonar|spy|hsbet|rrp|seal|hole|hush)\//.test(f.path);
-    return { writes: mine.filter(f => f.dir === 'out' && WRITE.has(f.a) && under(f)), denied: mine.filter(f => f.dir === 'in' && f.denied) };
+    return { writes: mine.filter(f => f.dir === 'out' && WRITE.has(f.a) && under(f)), denied: mine.filter(f => f.dir === 'in' && f.denied && asked(f.r)) };
   };
   const offline = async on => { await cdp.send('Network.emulateNetworkConditions', { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); };
   return { ctx, p, ev, waitFor, errs, frames, since, offline, close: () => ctx.close() };

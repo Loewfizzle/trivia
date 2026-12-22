@@ -314,6 +314,8 @@ export function createDockWork(T) {
       T.els.code.blur();
       T.els.jpanel.classList.remove('is-kb');
       window.removeEventListener('pointerdown', outsideDown, { capture: true });
+      // (BUG HUNT, Dec 22: an invite waved away is over — its word stays in the box; left standing it held every later card, gift + notice back all visit)
+      if (was && !T.busy && state.invite) setState({ invite: '' });
     }
   }
 
@@ -425,6 +427,7 @@ export function createDockWork(T) {
       if (isRejoin && !pendingResume(code)) setState({ rejoin: '' });   // (LOAD FIX 4: REJOIN stays while the boot's attempt still runs)
       sfx('invalid');
       shake();
+      if (state.invite === code && !/network|REACH THE ROOM/i.test(String((e && e.message) || e))) setState({ invite: '' });   // (full, locked, closed: answered)
       T.els.code.select && T.els.code.select();
     }
   }

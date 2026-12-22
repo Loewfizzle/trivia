@@ -1,0 +1,74 @@
+# ROOMS & MATCHES — BUG HUNT (Dec 22 2026 — a code review + fixes)
+
+The brief: the owner's prompt — every way into, through and out of a room, for the seven playable games. No new features, no look change, no rule, score or
+replay change. The owner's decision: `docs/games/plan.md` "ROOMS & MATCHES — BUG HUNT". Every bug below failed a test on the code before (91f56842) and passes
+now; what has no proof is under SUSPECTED and was not touched. **RE-PUBLISH: NO** (no rules change).
+
+## THE START
+- `gh run list`: no red waiting. `scripts/lab-export.mjs`: no FIX open.
+- Own servers: the emulators; `serve.mjs` for this code, the code before (a worktree) and a frozen run copy (a worktree the suites ran from while the code moved).
+  Ben's :5190 left alone.
+
+## GROUP 0 — SIDEWAYS (the inbox entry from JAYWALK'S LEFTOVERS)
+`docs/sideways.md` "THE WAKE WITHOUT FRAMES" + "THE EMPTY PODIUM". `e2e-sideways-frames.mjs`: the code before 7 / 15 on solo + podium, now 53 / 53 (thumb, solo,
+match, podium, daily). `e2e-lid.mjs` "both lids 65 min" passes WITHOUT the rig painting the woken page.
+
+## GROUP 1 — GETTING IN + STAYING IN
+| what a player saw | where | the proof (red before) |
+| --- | --- | --- |
+| **LEAVE with no signal did nothing**: the button waited for a write a dead line never answers | `room.js#leaveRoom` | room-races `doors leave-guest`, `leave-host`; e2e-room-doors |
+| **JOIN on a dead line knocked for ever**, and could seat a ghost guest when the line came back | `room.js#joinRoom` (`net`, `unseat`) | `doors join-silent` |
+| **Nine in a room of eight**: two people took the last seat together | `room.js#ninth` | `doors last-seat` |
+| **A ghost guest** in the room a phone still remembered, after it joined another | `room.js#dropOldSeat` | `doors old-seat` |
+| **Pulled out of the room you had joined** by a HOST / PLAY NOW tap that answered late | `room.js#moveGen` | `doors overtaken` |
+| **An invite link opened the OLD room**: the resume threw the new invite away | `app.js#newInvite` | e2e-room-doors |
+| A room invite card, a gift, SAVE YOUR KEY, the notice, a sighting's photo or a slow sheet opening **over JOIN, a start or a match** | `profile/invites.js`, `gift-reveal.js`, `keypop.js`, `ui/notice.js`, `progress/sighting.js`, `screens/room-city.js`, `title.js` | e2e-room-doors |
+
+## GROUP 2 — THE MATCH, THE END, THE REMATCH
+| what a player saw | where | the proof (red before) |
+| --- | --- | --- |
+| **SCORE RUSH: the wrong winner** when the host's signal was gone over the last seconds: the podium missed the others' last points | `host.js#HOST_SILENT_MS` | `rush-host-gap` |
+| **OVERCLOCK: the match froze for everyone** when the host died between showing the answer and the results | `room.js#watchLive` | `claim-unsealed` |
+| **A match dealt before the host's song list had loaded never reached its podium** | `core/playlist.js#songAt` | room-scripts, every seed of the old code it finished |
+| **HOLD'EM: END GAME with equal stacks crowned the first name on the list**; the night and the server counted a draw | `holdem/final.js`, `view.js` | `holdem-draw` |
+| **PRISM BATTLE / SURVIVAL: the last two out within the same moment: the one who went out FIRST won** | `prism/director.js#photoFinish` | `prism-photo.test.mjs` |
+| **A blank or wrong podium on one phone** whose copy of the match was partial | FREEFALL + HIGH RISE + SIDEWAYS `rescoredNow` | `podium-copies.test.mjs`, `sideways-wake.test.mjs` |
+| REMATCH, then the host left (or joined another room) in the next 6 s: **a match started in the wrong room** or an error | `host.js#rematch` | `rematch-left` ×2 |
+| OVERCLOCK's rules card for a game new to you did not come after a REMATCH: its list was wiped by the start | `host.js#startGameNow` | `first-card` ×2 |
+| A held result resent by two phones at once: **the second was refused for good** and its player's XP never came | `api/report.js` | `server.test.mjs` "BUG HUNT" |
+| HOLD'EM's TOO SHORT line said 3 hands; the rule is 8 hands and 3 minutes | `holdem/final.js` | read from the rule |
+
+## CHECKED AND FOUND CLEAN
+- 54 random scripts (`room-scripts.mjs`, seeds 7 – 60: 2, 3 or 8 real phones joining, dropping, freezing, leaving, reloading, kicking, handing over, rematching):
+  one host, one seat a phone, every match ends, the podium = everybody's own last board, the night's points once. 77 podiums.
+- Six matches in a row with a guest leaving, one joining, the host leaving and a line dying (`five-rematches`).
+- The four replay games: 200 – 400 random rooms each (SIDEWAYS 120) simulated: the match always ends; the host's podium = the server's replay = a phone's with
+  the whole copy.
+- A wrong phone clock (every timer runs on the server's), the idle sweep against a room in use, a held run in a swept room, the seat that ended.
+
+## LEFT AS IT IS
+- **PRISM BATTLE / SURVIVAL:** a phone that comes back in the very instant it is put out as AWAY can void the match for all (10 of 10,787 simulated).
+- **SUSPECTED, no proof:** SIDEWAYS opened in two tabs mid-match and handed back to the first · a host who sat a match out + an instant REMATCH · the podium's
+  own 6 s wait against a 9 s server answer · a phone clock set BACKWARDS during a match stalls its report queue · HOLD'EM's podium up to 30 s late if the server
+  dies in the middle of the finish.
+
+## THE COLD REVIEW (a reader who had not seen the findings)
+Eight findings, every one checked; six had a script, all fixed, each now a scene of `room-races.test.mjs` or a check of `e2e-room-doors.mjs`:
+- **Slips of this pass itself:** PLAY NOW's 20 s timer kept running after it had worked and threw out the NEXT room move at the 20 s mark · a refresh in a solo run with
+  an old invite still in the address bar went to JOIN, not back to the run (a solo room now clears it) · HOST again after an overtaken HOST was refused once · a
+  refused live path's second ask could double a listener · an invite waved away held every later card back for the visit.
+- **Older, in the same doors:** an old tab put out wiped the room the new tab sat in from the browser's memory · a JOIN given up on could still seat a ghost · the
+  seat check waited for ever on a dead line.
+- **Kept:** a link to a room that is GONE, on a phone that still sits in a room: JOIN is up for the link's word, the own room is on REJOIN under it (the rules never say
+  whether a closed room exists, so the phone can't know before the JOIN is asked).
+
+## GROUP 3 — THE TESTS
+- **Suites that could pass without checking:** `e2e-oc-sideways` (a screen that never came up measured an empty page and passed), `e2e-highrise-hold` (no Playwright =
+  green), `e2e-sideways-match` (0 of 0 = green). Repaired; every room + match suite now has THE PLANNED COUNT (`tests/planned-checks.test.mjs`).
+- **Dead suites:** `e2e-idle` waited for City 1.0's lobby (repaired, 14 checks) · `e2e.mjs` played CIPHER, frozen (deleted) · `e2e-loading.mjs` still waits for City 1.0's
+  lobby — it measures loading, not rooms: named, left to a console pass.
+- **Red on the code before too, the test wrong:** `e2e-rematch`'s allowance for the second phone's stamp did not know the match mark `pm/` (Dec 12) · `e2e-gone` counted a
+  refusal whose write had left before its moment · `e2e-console-fix` let the bot that must stay IN be the lazy one, which dies by luck of the course.
+- **THE DAY:** the 222 room, match + game unit files run with the clock at each of the next 14 days, Dec 31, Jan 1, Feb 28, Mar 1 (and Feb 29 2028).
+- **THE CLOUD** now also runs `room-races`, `e2e-room-doors`, `e2e-fix-pass` and one PRISM DROP match to its end and back. Every other room + match suite stays on the build
+  machine (together well over the job's 25 minutes): the list in `tests/planned-checks.test.mjs`.

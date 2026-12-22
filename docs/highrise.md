@@ -1323,7 +1323,7 @@ floor (`progress`) reads the CLOSED legs once a warm instance (`PREFIX`), the op
 `stage.js#advance(now, gap)` is the run's whole step (the tick, `stepTo`, the events + sounds, the chunks `o.onFrame`, the end `o.onOver`, the end
 card) — the frame's AND the timer's (`wakeTick` every `WAKE_EVERY_MS` 125 ms once no frame came for `NOFRAME_MS` 250 ms; `gap` −1: its batch read
 at once, its chunks at once); `pictureOf` = the frame's picture half. Back on screen / `pageshow` / `focus` catch up at once. A podium re-scored
-from a mirror with none of the match's nodes keeps the host's (`director.js#rescoredNow` — FREEFALL's `hasNodes`). `highrise-play.mjs --wake`.
+from a mirror with none of the match's nodes keeps the host's (`director.js#rescoredNow` — FREEFALL's `hasNodes`). (ROOMS & MATCHES — BUG HUNT, Dec 22: + a PART of the nodes — THE FIRST GO's missing, an end the host had missing, a tower lower than the host's; `tests/podium-copies.test.mjs`.) `highrise-play.mjs --wake`.
 
 ## THE PERSONAL-BEST CARD (THE GARDEN PARTY PASS, Nov 21 — the owner's add-on, 11:16 pm; docs/harbor/passes/garden-party.md "GROUP 5")
 A run that is a NEW PERSONAL BEST — the SERVER's answer for that match (`profile/queue.js` outcome `pbs`, the same the end card's NEW BEST reads:

@@ -80,8 +80,8 @@ export async function askMoveHere(conflict) {
  * The check before a seat is taken (HOST / JOIN): no conflict → takes the seat; a conflict → asks; MOVE HERE → takes it; CANCEL →
  * throws "Staying in room XXXX on your other device." (the title shows it). `code` null = a room not yet made (HOST).
  */
-export async function claimSeatFor(code, { ask = askMoveHere } = {}) {
-  const c = await seatConflict(code);
+export async function claimSeatFor(code, { ask = askMoveHere, net = p => p } = {}) {
+  const c = await net(seatConflict(code));   // (`net` = room.js's 20 s race — the read alone, never the player's own answer)
   if (c && !(await ask(c))) { const e = new Error(`Staying in room ${c.code} on your other device.`); e.seat = true; throw e; }
   return c;
 }

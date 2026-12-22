@@ -672,3 +672,16 @@ ending is not a cause (a seat reads its room by its `players` node). No rules ch
 - The host prunes a tree only 10 min after its stamp and never the live match's (THE LIVE LOCK — `LOCKED_PROOF_NODES`); a room match never has one.
 - /api/report judges a SOLO OVERCLOCK run ONLY from it (api/_lib/overclock.js — `PROOF_GAMES.overclock`, `match: null`); results/{key}.sv = 1
   marks the verified record (core/board-fill.js#SV_MARKED — OVERCLOCK's solo records from before OC10 never count).
+
+## ROOMS & MATCHES — BUG HUNT (Dec 22 2026 — `docs/games/passes/rooms-bug-hunt.md`) — how a room behaves since
+- **ONE MOVE AT A TIME** (`room.js#moveGen`): JOIN, HOST, PLAY NOW + the boot's resume each take a number; an attempt a later one overtook never walks in, its
+  room / seat is given back. An INVITE LINK to another room wins over the room the phone still remembers (`app.js#newInvite`; the old one waits on REJOIN).
+- **NO WAIT FOR EVER** (`NET_WAIT_MS` 20 s): a JOIN / PLAY NOW on a line that never answers says so; a seat written late is undone by a write queued right behind
+  it. **LEAVE never waits for the line:** its writes are queued in order, waited for ≤ 2.5 s, and the phone is out; they are sent when the line is back.
+- **THE LAST SEAT** (`room-logic.js#seatsPast`): near a full room a joiner reads the seats once more after its own write; past the 8th by `joinedAt` it steps out.
+- **ONE PHONE, ONE SEAT** (`dropOldSeat`): sitting down in a room gives back the seat in the one the phone still remembered (never a room a queued report needs).
+- **A REFUSED LIVE PATH IS ASKED AGAIN** (`watchLive`: that path alone, 0.5 s → 8 s): a new host's first read of the sealed boards can be a moment too early.
+- **THE SILENT LINE** (`host.js#HOST_SILENT_MS` 3.5 s): with others in the match, a host whose beat is not answered takes no step — the first answer comes after
+  all the room said meanwhile, so nothing is ever scored from an old copy. The host-beat's own 10 s (another phone claims) is unchanged.
+- **A START / REMATCH is written only into the room it was tapped in**, by its host, over the match it was tapped on.
+- **A match dealt with no songs** has neither `songs` nor `sd` (the database drops an empty list): `core/playlist.js#songAt` = one silent song.

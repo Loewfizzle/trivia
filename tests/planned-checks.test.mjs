@@ -23,3 +23,16 @@ test('every dailies E2E says its planned number of checks', () => {
   assert.ok(all.length >= 18, String(all.length));
   for (const f of [...all, 'gl-look.mjs', 'cc-look.mjs', 'password-look.mjs']) assert.match(readFileSync(new URL(f, dir), 'utf8'), /^planned\('[\w-]+', \d+, /m, f);
 });
+
+// ROOMS & MATCHES — BUG HUNT (Dec 22): every suite that plays a ROOM or a MATCH. A new one goes on this list; the dead ones are gone or named in docs/testing.md.
+const ROOMS = ['close-twice', 'conn', 'console-fix', 'endboard', 'fix-pass', 'freefall-match', 'gone', 'highrise-hold', 'highrise-match', 'holdem', 'hush', 'idle', 'jaywalk-clock',
+  'jaywalk-match', 'lid', 'oc-2', 'oc-late', 'oc-luck', 'oc-new', 'oc-sideways', 'oc-slow', 'oc-solo', 'play-bounce', 'playnow', 'presence', 'prism', 'prism-leak', 'profiles', 'rematch',
+  'room-doors', 'room-gone', 'sideways-clock', 'sideways-frames', 'sideways-match', 'sideways-nogl', 'sideways-rematch', 'smoke', 'stall-host', 'votes'];
+test('every room + match E2E says its planned number of checks; none calls a run that checked nothing a pass', () => {
+  const dir = new URL('./integration/', import.meta.url);
+  for (const f of ROOMS) {
+    const s = readFileSync(new URL(`e2e-${f}.mjs`, dir), 'utf8');
+    assert.match(s, /^planned\('e2e-[\w-]+', /m, f);
+    assert.doesNotMatch(s, /SKIPPED[^\n]*process\.exit\(0\)/, `${f}: a suite that can not run is not green`);
+  }
+});

@@ -24,7 +24,7 @@ const joining = fn => async (...a) => { want('join'); try { return await fn(...a
 const moving = fn => joining(async (...a) => { moves++; try { return await fn(...a); } finally { moves--; } });
 let unsubs = [];
 let liveUnsubs = [];
-let liveWanted = null;
+let liveWanted = null, liveGen = 0;
 let seen = { meta: false, self: false };
 // PRESENCE (APP FIXES — one child per connection, core/room-logic.js#presenceOnline): this page's live connection id in the
 // room it was armed for. null = nothing armed (left / leaving), so the self-heal below never writes us back in.
@@ -41,7 +41,7 @@ function cleanProfile(profile) {
   return { name: sanitizeName(profile.name, NAME_MAX) || 'ANON', color: profile.color, avatar: sanitizeAvatar(profile.avatar) };
 }
 
-async function writePlayer(code, profile, players) {
+async function writePlayer(code, profile, players, still = () => true) {
   const p = cleanProfile(profile);
   const existing = players && players[state.uid];
   const node = {
@@ -58,7 +58,9 @@ async function writePlayer(code, profile, players) {
   if (pid) {
     try { await set(dbRef(`${R(code)}/players/${state.uid}`), { ...node, pid }); done = true; } catch { /* without it */ }
   }
+  if (!still()) return;   // (given up on meanwhile, its undo sent: nothing more is written — a ghost guest)
   if (!done) await set(dbRef(`${R(code)}/players/${state.uid}`), node);
+  if (!still()) return;
   // LOBBY 2.0 A — THE LINE (core/harbor-room.js): the side of the speakeasy's door this player queues on — picked once at the join (the
   // shorter line; the host's the left) and kept. A SEPARATE write: a join never depends on it (rules not yet re-published refuse it —
   // the lines then fall back to taking turns, the same on every phone)
@@ -112,9 +114,10 @@ async function claimMeta(code, meta) {
 // same one, never two rooms — raced against HOST_WAIT_MS ('city-full': the free plan's 101st connection never answers); a late success still
 // walks into the room
 export const HOST_WAIT_MS = 20_000;
-let hostP = null;
+let hostP = null, hostGen = 0;
 export function hostRoom(p, waitMs = HOST_WAIT_MS) {
-  hostP = hostP || createRoom(p).finally(() => { hostP = null; });
+  // (BUG HUNT, Dec 22: an attempt another move overtook meanwhile closes its own room — this tap starts afresh, never joins that one)
+  if (!hostP || hostGen !== moveGen) { const mine = createRoom(p).finally(() => { if (hostP === mine) hostP = null; }); hostP = mine; hostGen = moveGen; }
   return Promise.race([hostP, new Promise((_, rej) => setTimeout(() => rej(new Error('city-full')), waitMs))]);
 }
 // THE HARDENING PASS — B6 THE HOST TICKET (THE SERVER REVIEW: one visitor held every room word — 300 rooms in one write; every HOST tap read
@@ -328,14 +331,16 @@ export const joinRoom = moving(async (input, profile) => {
   if (!room.players[state.uid] && others >= MAX_PLAYERS) throw new Error(`Room ${code} is full (${MAX_PLAYERS}/${MAX_PLAYERS} players).`);
   // (LOBBY FIXES — ONE PROFILE, ONE SEAT + ONE ACCOUNT, ONE ROOM: this profile already sits here or in another room on another device →
   //  "You're already in … on another device" · MOVE HERE · CANCEL (CANCEL throws: the title says so); then the seat is this device's)
-  await claimSeatFor(code);
+  await claimSeatFor(code, { net });
   await net(takeSeat(code));
   if (!room.players[state.uid] && room.meta.status === 'playing') toast('GAME IN PROGRESS — YOU’LL WATCH, THEN JOIN THE NEXT ONE', 'info', 4500);
-  try { await net(writePlayer(code, profile, room.players)); } catch (e) {
+  let on = true;
+  try { await net(writePlayer(code, profile, room.players, () => on)); } catch (e) {
+    on = false;
     // (no answer: the write may still land later — its undo is queued right behind it, never a ghost guest)
     if (/^network$/.test(String(e && e.message))) { if (!room.players[state.uid]) unseat(code); throw e; }
     // the host locked the door between our look and our step inside (the rules refused the new seat)
-    const locked = await get(dbRef(`${R(code)}/meta/locked`)).then(s => s.val() === true).catch(() => false);
+    const locked = await net(get(dbRef(`${R(code)}/meta/locked`))).then(s => s.val() === true).catch(() => false);
     throw locked ? new Error(LOCKED_MSG) : e;
   }
   if (!room.players[state.uid] && await ninth(code, others)) { unseat(code); throw new Error(`Room ${code} is full (${MAX_PLAYERS}/${MAX_PLAYERS} players).`); }
@@ -447,7 +452,7 @@ function enterRoom(code, { solo = false } = {}) {
   const old = loadSession();
   if (old && old.code && old.code !== code) dropOldSeat(old.code);
   saveSession(code);
-  if (!solo && !soloRejoin(code)) setUrlRoom(code);   // (PLAY NOW: a solo room's code never in the address bar)
+  setUrlRoom(solo || soloRejoin(code) ? null : code);   // (PLAY NOW: a solo room's code never in the address bar — nor an old invite's: a refresh read it as a NEW invite and left the run)
   seen = { meta: false, self: false };
   setState({ ...EMPTY_ROOM, code, view: 'room' });
   const base = R(code);
@@ -529,13 +534,13 @@ function watchLive(code, game) {
   setState({ live: {}, liveKey: null });
   if (!key) return;
   const paths = livePathsFor(game), trees = liveTreesFor(game);
-  const live = {};
+  const live = {}, my = ++liveGen;   // (this watch's own number: a refused path's retry never joins a later watch of the same match)
   const loaded = new Set();
   const listen = (name, path, wait) => {
     const tree = trees.includes(name);   // (LAST MILE: a proof tree is mirrored in place — room-logic.js#mirrorTree)
     // (a path starting with '/' is absolute — THE SEAL's envelopes, outside rooms/)
     liveUnsubs.push(onValue(dbRef(path.startsWith('/') ? path.slice(1) : `${R(code)}/${path}`), s => {
-      if (state.code !== code || liveWanted !== key) return;
+      if (state.code !== code || liveWanted !== key || my !== liveGen) return;
       // (`__nsLiveStat` = the E2E's measure; `old` = the whole tree rebuilt)
       const T = globalThis.__nsLiveStat, t0 = T ? performance.now() : 0;
       if (tree && !(T && T.old)) { try { live[name] = mirrorTree(s, live[name]); } catch { live[name] = s.val() || {}; } }
@@ -548,7 +553,7 @@ function watchLive(code, game) {
       //  the server has taken its claim → refused, the listener gone, liveKey null for ever: nobody directed the match again. THAT path is asked again
       //  until it is let in — 0.5 s, then twice as long each time, 8 s at most; what the phone already holds stays)
       console.info('[live]', name, err && err.message);
-      setTimeout(() => { if (state.code === code && liveWanted === key) listen(name, path, Math.min(8000, wait * 2)); }, wait);
+      setTimeout(() => { if (state.code === code && liveWanted === key && my === liveGen) listen(name, path, Math.min(8000, wait * 2)); }, wait);
     }));
   };
   for (const [name, path] of Object.entries(paths)) listen(name, path, 500);
@@ -720,7 +725,7 @@ export function exitRoom(reason, kind = 'warn', { keepSeat = false, how = 'close
   closeAll();   // (FR6 FIXES A — B7: a kick / a closed room closes every sheet + the profile overlay over the title)
   stopListening();
   dropPresence(code, state.uid);
-  saveSession(null);
+  { const s = loadSession(); if (!s || !code || s.code === code) saveSession(null); }   // (another tab may sit in a newer room by now: its saved room is not this one's to forget)
   setUrlRoom(null);
   setState({ ...EMPTY_ROOM, view: 'title', invite: '', rejoin: '' });   // (CITY 1.0 OUT — THE STUCK JOIN: no invite / REJOIN offer survives the room it was for)
   release('room');
