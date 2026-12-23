@@ -2,7 +2,7 @@
 //
 //   profiles/{pid}: { n, nk, t, a, c, x, r, at, h?, mn }   PUBLIC (name, tag, avatar, colour, XP, rank, hidden-from-boards, MEMBER Nº — VAULT 2B)
 //   uids/{uid}: pid                                    the device ↔ profile link (readable by that uid only)
-//   ppriv/{pid}: { kh, at, nameAt, opt?, ban?, uids{uid:at} }   server only
+//   ppriv/{pid}: { kh, at, nameAt, opt?, ban?, uids{uid:at}, was?{uid}, mk?, xu?{uid} }   server only (mk: being made · xu: being signed out)
 //   pkeys/{keyHash}: pid                               server only — the key itself is never stored
 //   tags/{nameKey}/{tag}: pid                          server only — keeps Mike#4821 unique per name
 //   rl/{bucket}: { n, t }                              server only — restore attempts per uid / ip (+ passkey sign-ins: the same buckets)
@@ -53,7 +53,7 @@ export async function pidOf(uid) {
  * (a phone offline, another phone of the table, the 45 s hold), and the device may be on another card by then, or signed out by MAKE A NEW KEY:
  *   · signed out AFTER it: the card it was signed out of (uidout/{uid}) — it used to be nobody's, for good; signed out before it: nobody's
  *   · another card restored AFTER it: the one before (ppriv/{pid}/was/{uid} — linkDevice) — it used to be paid into the new card
- *   · that card is gone (a blank one the phone made by itself — dropIfBlank): the one the device wears now
+ *   · that card is gone, or nobody ever played it (the one a phone makes by itself before BRING YOUR CARD): the one the device wears now
  */
 export async function payeeOf(uid, at) {
   const now = await pidOf(uid);
@@ -65,7 +65,7 @@ export async function payeeOf(uid, at) {
   }
   for (let i = 0; i < 4; i++) {
     const was = await val(`ppriv/${pid}/was/${uid}`);
-    if (!was || !isPid(was.pid) || was.pid === pid || !(Number(was.at) > at) || !(await val(`profiles/${was.pid}/n`))) break;
+    if (!was || !isPid(was.pid) || was.pid === pid || !(Number(was.at) > at) || !(await val(`profiles/${was.pid}/n`)) || !ownsAnything(await val(`pstats/${was.pid}`), null)) break;
     pid = was.pid;
   }
   return pid === left && !(await val(`profiles/${pid}/n`)) ? null : pid;
@@ -114,19 +114,42 @@ export const encodeKey = s => String(s).replace(/[.#$[\]/%]/g, c => `%${c.charCo
  *  OUT in the same write (its uids/ link gone + a `uidout/{uid}` note, so its next sign-in never quietly makes a new player: it restores with
  *  the new key, or its passkey). → { key, out: how many devices were signed out } when o.keep is given, else the key alone (a new profile). */
 export async function newKey(pid, o = {}) {
-  const raw = keyFromBytes(randomBytes(12));
-  const kh = keyHash(raw), now = o.now || Date.now();
-  const [old, linked] = await Promise.all([val(`ppriv/${pid}/kh`), o.keep ? val(`ppriv/${pid}/uids`) : null]);
-  const patch = { [`pkeys/${kh}`]: pid, [`ppriv/${pid}/kh`]: kh, [`ppriv/${pid}/keyAt`]: now };
+  const raw = keyFromBytes(randomBytes(12)), kh = keyHash(raw), now = o.now || Date.now();
+  if (!o.keep) { const old = await val(`ppriv/${pid}/kh`); await ref('/').update({ ...keyPatch(pid, kh, now), ...(old && old !== kh ? { [`pkeys/${old}`]: null } : {}) }); return formatKey(raw); }
+  // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: two linked devices making a key in the same moment both got one that worked, and signed each other out — the card
+  //  was left with no device. ONE transaction on the private node decides now: the first is the key; a device it signed out is refused. `xu` = the devices
+  //  being signed out, until that is written — a try that died is finished by the next)
+  const seen = await val(`ppriv/${pid}/kh`);
+  await ref(`pkeys/${kh}`).set(pid);                                 // (good only once `kh` says so: restore())
+  let old = null, out = null;
+  const r = await tx(`ppriv/${pid}`, cur => {
+    old = out = null;
+    if (!cur) return cur;
+    const uids = { ...(cur.uids || {}) };
+    if ((cur.xu && cur.xu[o.keep]) || (!uids[o.keep] && (cur.kh || null) !== (seen || null))) return cur;   // (signed out by the other device's new key a moment ago)
+    old = cur.kh || null; out = { ...(cur.xu || {}) };
+    for (const u of Object.keys(uids)) if (u !== o.keep) { out[u] = now; delete uids[u]; }
+    delete out[o.keep];
+    return { ...cur, kh, keyAt: now, uids: { ...uids, [o.keep]: uids[o.keep] || now }, xu: Object.keys(out).length ? out : null };
+  });
+  if (!r.committed || !out) { await ref(`pkeys/${kh}`).remove().catch(() => {}); throw new ApiError(409, 'signed_out', 'This device was signed out when its key was changed — restore with the new key.'); }
+  const patch = { [`ppriv/${pid}/xu`]: null }; let n = 0;
   if (old && old !== kh) patch[`pkeys/${old}`] = null;
-  const others = Object.keys(linked && typeof linked === 'object' ? linked : {}).filter(u => u !== o.keep);
-  for (const u of others) {
-    if ((await val(`uids/${u}`)) !== pid) { patch[`ppriv/${pid}/uids/${u}`] = null; continue; }   // (already on another profile: only the stale note goes)
-    patch[`uids/${u}`] = null; patch[`ppriv/${pid}/uids/${u}`] = null; patch[`uidout/${u}`] = { pid, at: now };
+  for (const u of Object.keys(out)) {
+    if ((await val(`uids/${u}`)) !== pid) continue;                  // (already on another profile: only the stale note goes)
+    patch[`uids/${u}`] = null; patch[`uidout/${u}`] = { pid, at: now }; n++;
   }
   await ref('/').update(patch);
-  return o.keep ? { key: formatKey(raw), out: others.length } : formatKey(raw);
+  return { key: formatKey(raw), out: n };
 }
+const keyPatch = (pid, kh, now) => ({ [`pkeys/${kh}`]: pid, [`ppriv/${pid}/kh`]: kh, [`ppriv/${pid}/keyAt`]: now });
+/** a transaction that a plain write next to it in the same process ('set' — the Admin SDK) does not end: asked again */
+async function tx(path, fn) {
+  for (let i = 0; ; i++) {
+    try { return await ref(path).transaction(fn, undefined, false); } catch (e) { if (!(e && e.message === 'set') || i >= 8) throw e; await sleep(20 + i * 20); }
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**
  * The caller's profile, created on first contact from their name / avatar / colour (existing players get one the
@@ -155,6 +178,7 @@ export async function ensureProfile(uid, info = {}, now = Date.now(), ip = '') {
           out.rename = { blocked: true, until: e.extra.until };
         }
       }
+      if (info.nokey) { const k = await firstKeyAgain(pid, uid, now); if (k) out.key = k; }
       out.profile = await publicProfile(pid);
       return out;
     }
@@ -173,26 +197,47 @@ export async function ensureProfile(uid, info = {}, now = Date.now(), ip = '') {
     if (isPid(pid) && await val(`profiles/${pid}/n`)) return { pid, profile: await publicProfile(pid) };
   }
   pid = link.committed ? fresh : pid;
+  // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: a second call while the first is still writing (the name typed again, two tabs) wrote the card over again: a
+  //  second name tag held for good, and a second KEY that killed the first — the phone could keep the dead one. ONE of them makes it (`mk`, 15 s); the
+  //  other waits for the card and goes on from there, its name included)
+  const mk = await tx(`ppriv/${pid}/mk`, cur => (cur && now - cur < 15_000 && cur <= now + 60_000 ? undefined : now));
+  if (!mk.committed) {
+    for (let i = 0; i < 20; i++) { await sleep(150); if (await val(`profiles/${pid}/n`)) return ensureProfile(uid, { ...info, nokey: false }, now, ''); }
+    throw new ApiError(503, 'busy', 'Try again in a moment.');
+  }
   // (THE LOCKDOWN PASS — B15: the name is whole characters now (sanitizeName); and a claimed uid is NEVER left without its profile — a tag or
   //  profile write that fails gives the fresh link back, so the next try starts clean. A device bricked before this pass (its uid linked to
   //  a pid with no profile) is repaired by its next sign-in: the link is reused above and the profile written here with the cleaned name.)
+  const raw = keyFromBytes(randomBytes(12));                         // (the key in the same write as the card: never a card without one)
+  let tag = null; const nk = nameKey(name);
   try {
-    const nk = nameKey(name);
-    const t = await allocTag(nk, pid);
+    tag = await allocTag(nk, pid);
     await ref('/').update({
       [`uids/${uid}`]: pid,
-      [`profiles/${pid}`]: { n: name, nk, t, a, c, x: 0, r: 0, at: now },
+      [`profiles/${pid}`]: { n: name, nk, t: tag, a, c, x: 0, r: 0, at: now },
       [`ppriv/${pid}/at`]: now,
       [`ppriv/${pid}/nameAt`]: 0,
       [`ppriv/${pid}/uids/${uid}`]: now,
+      [`ppriv/${pid}/mk`]: null,
+      ...keyPatch(pid, keyHash(raw), now),
     });
   } catch (e) {
-    if (link.committed) await ref(`uids/${uid}`).transaction(cur => (cur === fresh ? null : undefined)).catch(() => {});
+    await ref(`ppriv/${pid}/mk`).remove().catch(() => {});
+    if (tag) await releaseTag(nk, tag, pid).catch(() => {});
+    if (link.committed) await ref(`uids/${uid}`).transaction(cur => (cur === fresh ? null : cur)).catch(() => {});   // (`undefined` on the cold first pass ended it: the link stayed — releaseTag's own lesson)
     throw e;
   }
-  const key = await newKey(pid);
   await memberNo(pid, now).catch(() => null);
-  return { pid, profile: await publicProfile(pid), key, created: true };
+  return { pid, profile: await publicProfile(pid), key: formatKey(raw), created: true };
+}
+
+/** THE KEY THAT NEVER ARRIVED (Dec 22): the answer that carries a new card's key is said once — lost on the way (a dead spot, the page closed), the phone had
+ *  no key and nothing said so; a phone that then lost its storage lost the card. A phone that says it holds none gets a new one — only on the card's first
+ *  day, and only while this is its one device (a device that came in by a passkey, or a card used elsewhere, keeps the key that exists). */
+async function firstKeyAgain(pid, uid, now) {
+  const p = (await val(`ppriv/${pid}`)) || {}, uids = Object.keys(p.uids || {});
+  if (!(p.at > now - 864e5) || uids.length !== 1 || uids[0] !== uid || Object.keys((await val(`pkc/${pid}`)) || {}).length) return null;
+  return newKey(pid, { now });
 }
 
 /** Changes a profile's name (once a day unless forced by an admin; leaving an offensive name is always allowed). */
@@ -210,8 +255,12 @@ export async function rename(pid, input, { force = false, now = Date.now() } = {
     throw new ApiError(429, 'rename_limit', 'Board names change once a day.', { until: nameAt + RENAME_MS });
   }
   const t = await allocTag(nk, pid, prof.t);           // Mike#4821 → Michael#4821 when #4821 is free for Michael
-  await ref('/').update({ [`profiles/${pid}/n`]: name, [`profiles/${pid}/nk`]: nk, [`profiles/${pid}/t`]: t, [`ppriv/${pid}/nameAt`]: now });
-  await releaseTag(prof.nk, prof.t, pid);
+  // (Dec 22: two renames at once both passed the once-a-day check, and the loser's name tag was held for good — `nameAt` is claimed: one of them goes)
+  let mine = false;
+  await tx(`ppriv/${pid}/nameAt`, cur => { mine = (cur || 0) === nameAt; return mine ? now : cur; });
+  if (!mine) { await releaseTag(nk, t, pid); throw new ApiError(429, 'rename_limit', 'Board names change once a day.', { until: now + RENAME_MS }); }
+  await ref('/').update({ [`profiles/${pid}/n`]: name, [`profiles/${pid}/nk`]: nk, [`profiles/${pid}/t`]: t });
+  if (nk !== prof.nk || t !== prof.t) await releaseTag(prof.nk, prof.t, pid);
   clearBoardCache();
   return publicProfile(pid);
 }
@@ -230,9 +279,12 @@ export async function restore(uid, input, ip = '', now = Date.now()) {
   const raw = normalizeKey(input);
   if (!raw) throw new ApiError(400, 'bad_key', 'That doesn’t look like a profile key (NEON-XXXX-XXXX-XXXX).');
   await signInLimit(uid, ip, now);
-  const pid = await val(`pkeys/${keyHash(raw)}`);
-  if (!isPid(pid) || !(await val(`profiles/${pid}/n`))) throw new ApiError(404, 'no_key', 'No profile has that key.');
-  return linkDevice(uid, pid, now);
+  const h = keyHash(raw), pid = await val(`pkeys/${h}`), no = () => new ApiError(404, 'no_key', 'No profile has that key.');
+  if (!isPid(pid) || !(await val(`profiles/${pid}/n`))) throw no();
+  // (Dec 22: a key is the card's CURRENT one — asked again once the device is linked: a key replaced in that very moment left this device signed in)
+  const good = async () => { const kh = await val(`ppriv/${pid}/kh`); return !kh || kh === h; };
+  if (!(await good())) throw no();
+  return linkDevice(uid, pid, now, { good, no });
 }
 
 /** THE SIGN-IN LIMIT — a key restore and a passkey sign-in (FRIENDS B) count in the SAME buckets: 10 an hour a device, 40 an IP */
@@ -243,9 +295,13 @@ export async function signInLimit(uid, ip, now) {
 }
 
 /** This device (uid) joins the profile — the restore key's and the passkey's one path; a blank profile the device made alone goes */
-export async function linkDevice(uid, pid, now = Date.now()) {
+export async function linkDevice(uid, pid, now = Date.now(), { good = null, no = null } = {}) {
   const old = await pidOf(uid), out = old ? null : await val(`uidout/${uid}`), from = old || (out && isPid(out.pid) ? out.pid : null);
-  await ref('/').update({ [`uids/${uid}`]: pid, [`ppriv/${pid}/uids/${uid}`]: now, [`uidout/${uid}`]: null, ...(from && from !== pid ? { [`ppriv/${pid}/was/${uid}`]: { pid: from, at: now } } : {}) });   // (B14: a signed-out device is back · `was`: payeeOf — a match still waiting is the card's that played it)
+  await ref('/').update({ [`uids/${uid}`]: pid, [`ppriv/${pid}/uids/${uid}`]: now, [`ppriv/${pid}/xu/${uid}`]: null, [`uidout/${uid}`]: null, ...(from && from !== pid ? { [`ppriv/${pid}/was/${uid}`]: { pid: from, at: now } } : {}) });   // (B14: a signed-out device is back · `was`: payeeOf — a match still waiting is the card's that played it)
+  if (good && !(await good())) {
+    await ref('/').update({ [`uids/${uid}`]: old || null, [`ppriv/${pid}/uids/${uid}`]: null, [`ppriv/${pid}/was/${uid}`]: null, [`uidout/${uid}`]: out || null });
+    throw no();
+  }
   if (old && old !== pid) await dropIfBlank(old, uid);
   return { pid, profile: await publicProfile(pid) };
 }

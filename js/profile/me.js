@@ -63,7 +63,8 @@ export function syncMe() {
   syncing = (async () => {
     try {
       await firebaseReady;
-      const r = await api('profile', { action: 'ensure', name: p.name, avatar: p.avatar, color: p.color });
+      const r = await api('profile', { action: 'ensure', name: p.name, avatar: p.avatar, color: p.color,
+        ...(!loadKey() && !loadNotes().pkIn && !(loadNotes().oldKeys || []).length ? { nokey: true } : {}) });   // (Dec 22: the answer that carried this new card's key may never have arrived — profiles.js#firstKeyAgain)
       if (r.key) {
         // (a NEW profile while a key is already on this device: keep the device's key + its "saved" note; the new key waits aside)
         if (loadKey() && normalizeKey(loadKey()) !== normalizeKey(r.key)) { setNotes({ heldNew: r.key }); setState({ keyOffer: keyOffer() }); }
@@ -182,6 +183,7 @@ export async function myRanks(boards) {
 export function applyOutcome(o) {
   const m = loadMe();
   if (!o || !o.xp || !m || !m.profile || m.uid !== state.uid) return;
+  if (o.xp.to < (m.profile.x || 0)) return;   // (Dec 22: a late answer about an OLDER match — the card here already holds more)
   m.profile = { ...m.profile, x: o.xp.to, r: o.rk ? o.rk.to : m.profile.r, ...(typeof o.played === 'number' ? { m: o.played } : {}) };
   saveMe(m);
   setState({ me: { pid: m.pid, profile: m.profile } });

@@ -248,9 +248,9 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     try { x = JSON.parse(done.xs); } catch { x = null; }
     if (x && x.ex && x.ex.rows) {
       if (!x.ex.rows[uid]) throw new ApiError(403, 'not_in_match');
-      // (Dec 22: a card dropped since — a blank one, its device back on the real one — is not written to: the match goes where its device is now)
+      // (Dec 22: asked again, by the same rule — a card dropped or never played since is not written to: the match goes to the one its device is on now)
       const pids = { ...(x.pids || {}) };
-      for (const [u, p] of Object.entries(pids)) if (!(done.o && done.o[p] && !done.o[p].skip) && !(await val(`profiles/${p}/n`))) { const to = await payeeOf(u, Number(x.at) || now); if (to) pids[u] = to; else delete pids[u]; }
+      for (const [u, p] of Object.entries(pids)) if (!(done.o && done.o[p] && !done.o[p].skip)) { const to = await payeeOf(u, Number(x.at) || now); if (to) pids[u] = to; else if (!(await val(`profiles/${p}/n`))) delete pids[u]; }
       dedupePids(x.ex.rows, pids);
       return credit({ key, uid, myPid, ex: x.ex, pids, now, room: { code, meta: { hostId: x.mh || null, createdAt: x.mc || 0 }, win: x.win || null }, at: x.at, src: x.src || 'room' });
     }

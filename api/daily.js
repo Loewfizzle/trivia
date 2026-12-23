@@ -1071,12 +1071,11 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   }
   // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: … and one whose first call DIED between the pay and the profile — the profile still shows the old XP — puts
   //  everything shown right and answers with what that payment wrote down: progress.js#keepLast)
-  else if (res && cur0 && (await stale(pid, cur0))) {
-    await settlePublished(pid, null, { now, wks: [weekOfDay(day)] }); forgetWeek();
-    told = lastOf(cur0, `daily_${cart.id}_${day}`);
+  else if (res && cur0) {
+    if (await stale(pid, cur0)) { await settlePublished(pid, null, { now, wks: [weekOfDay(day)] }); forgetWeek(); told = lastOf(cur0, `daily_${cart.id}_${day}`); }
+    // (THIS WEEK: a finish sent again — its first answer lost after the stats landed — writes the week's copy once more: the same numbers)
+    else if (points != null) { const wp = weekPaths(pid, cur0.dp, weekOfDay(day)); if (Object.keys(wp).length) { await ref('/').update(wp).catch(() => {}); forgetWeek(); } }
   }
-  // (THIS WEEK: a finish sent again — its first answer lost after the stats landed — writes the week's copy once more: the same numbers)
-  else if (points != null && cur0) { const wp = weekPaths(pid, cur0.dp, weekOfDay(day)); if (Object.keys(wp).length) { await ref('/').update(wp).catch(() => {}); forgetWeek(); } }
   // THE ONE DAY LINE (S2): a counting finish on a day already CLOSED (the run crossed 4 am) re-ranks it once more — it can only ADD a PENTHOUSE
   // (THE BUG HUNT, Dec 21: asked at the END of the call — a finish in at 3:59:59 whose day was settled by another call between its writes left its place
   //  out for good)

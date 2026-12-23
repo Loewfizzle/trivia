@@ -28,7 +28,7 @@ import { dayNum, dayOf, dayStartAt } from '../../js/core/streak.js';
 import { weekKey } from '../../js/core/week.js';
 import { levelOf } from '../../js/core/levels.js';
 import { finalGame, ocBoardsFor } from '../fixtures/finals.mjs';
-import { dieOn, holdOn } from './kit/db-faults.mjs';
+import { onUpdate, dieOn, holdOn } from './kit/db-faults.mjs';
 
 const MIN = 60e3, H = 3600e3, DAY = 24 * H, MON = dayStartAt('d20261221');
 const dk = d => dayOf(dayNum('d20261221') + d);
@@ -72,7 +72,8 @@ async function agree(pid, t, msg = '') {
   assert.equal(p.l, levelOf(s.xp), `${msg} the level = its XP's`);
   assert.equal(p.s, s.st.n, `${msg} the streak`); assert.equal(p.sd, s.st.d, `${msg} the streak's day`);
   assert.equal(all, s.xp, `${msg} THE BOARD, all time`); assert.equal(wk, s.xw.wk === weekKey(t) ? s.xw.x : null, `${msg} THE BOARD, this week`);
-  if (s.dp && s.dp.w && s.dp.w[weekKey(t)]) assert.equal(await val(`week/${weekKey(t)}/r/${pid}/t`), s.dp.w[weekKey(t)].t ?? await val(`week/${weekKey(t)}/r/${pid}/t`), `${msg} THE RACE`);
+  const { overallValues } = await import('../../js/core/overall.js'), day = overallValues(s, t).daily;   // (the week's points, places included)
+  if (day && day.week) assert.equal(await val(`week/${weekKey(t)}/r/${pid}/t`), day.week, `${msg} THE RACE`);
   return s;
 }
 
@@ -199,26 +200,22 @@ test('LEAD 3 — a blank card the phone made by itself, then the real card resto
   for (const u of ['sb-ann', 'sb-bob']) await ensure(u, u);
   const ann = await pidOf('sb-ann'), k = await key('sb-ann', at(0)), t = at(1);
   await ensure('sb-new', 'Player', t - H);
-  await ref(`profiles/${await pidOf('sb-new')}/mn`).remove();        // (a card that owns nothing — not even a member number)
   const blank = await pidOf('sb-new'), rep = await prism('SBAA', 'match1', ['sb-new', 'sb-bob'], t);
   await profileAction('sb-new', { action: 'restore', key: k }, '', t + MIN);
-  assert.equal(await val(`profiles/${blank}`), null, 'the blank card is gone');
   await rep('sb-new', t + 2 * MIN);
-  assert.equal((await val(`pstats/${ann}`)).g.prism.w, 1); assert.equal(await val(`pstats/${blank}`), null, 'nothing is written for a card that is gone');
+  assert.equal((await val(`pstats/${ann}`)).g.prism.w, 1); assert.equal(await val(`pstats/${blank}`), null, 'nothing goes to the card nobody plays');
 });
 test('LEAD 3 — … also when the server was already holding that match for a resend', async () => {
   for (const u of ['sh-ann', 'sh-bob']) await ensure(u, u);
   const ann = await pidOf('sh-ann'), bob = await pidOf('sh-bob'), k = await key('sh-ann', at(0)), t = at(1);
   await ensure('sh-new', 'Player', t - H); const blank = await pidOf('sh-new');
-  await ref(`profiles/${blank}/mn`).remove();
   await ref(`pstats/${bob}`).set({ xp: 40, last: t - 20_000, m: { X_y: t - 20_000 }, g: { overclock: { p: 1 } }, st: { n: 1, d: dk(1), b: 1, f: 0, fn: 3, h: { [dk(1)]: 1 } } });   // (BOB was paid 20 s ago: held)
-  await ref(`pstats/${blank}`).set({ last: t - 20_000 });            // (… and so was the phone's card: nothing of this match is on it yet)
+  await ref(`pstats/${blank}`).set({ last: t - 20_000 });            // (… and the phone's card is held too: nothing of this match is on it yet)
   const rep = await prism('SHAA', 'match1', ['sh-new', 'sh-bob'], t);
   await assert.rejects(rep('sh-new', t + 500), e => e.code === 'too_soon');
   await profileAction('sh-new', { action: 'restore', key: k }, '', t + 5000);
-  assert.equal(await val(`profiles/${blank}`), null);
   await rep('sh-new', t + 60_000);
-  assert.equal((await val(`pstats/${ann}`)).g.prism.w, 1); assert.equal(await val(`pstats/${blank}`), null);
+  assert.equal((await val(`pstats/${ann}`)).g.prism.w, 1); assert.equal(((await val(`pstats/${blank}`)) || {}).xp || 0, 0);
 });
 
 test('LEAD 4 — the winner leaves and starts solo runs at once: the table he left never waits 47 s for it, and he keeps his win', async () => {
@@ -286,4 +283,97 @@ test('THE PLACE BONUS written while the same player finishes today\'s daily: THE
   const { overallValues } = await import('../../js/core/overall.js');
   const want = overallValues(await val(`pstats/${bob}`), at(2, 1)).daily.week;
   assert.equal(await val(`week/${wk}/r/${bob}/t`), want, 'THE RACE'); assert.equal(await val(`lb/daily/${wk}/${bob}`), want, 'THE BOARD');
+});
+
+// ---------------------------------------------------------------- THE ACCOUNTS
+const works = async (k, t) => { const u = `probe-${Math.round(Math.abs(Math.sin(t + k.length + k.charCodeAt(6) * 31 + k.charCodeAt(12))) * 1e9)}`; try { return (await profileAction(u, { action: 'restore', key: k }, '', t)).pid; } catch (e) { return e.code; } };
+const tagsOf = async pid => Object.values((await val('tags')) || {}).flatMap(o => Object.values(o)).filter(p => p === pid).length;
+test('A FIRST VISIT asked twice at once (the name typed while the first call is out): one card, one name tag, ONE key — and it works', async () => {
+  const two = await Promise.all([ensure('fv-ann', 'ANN'), ensure('fv-ann', 'ANNA')]);
+  const pid = await pidOf('fv-ann'), keys = two.map(r => r.key).filter(Boolean);
+  assert.deepEqual(two.map(r => r.pid), [pid, pid]);
+  assert.equal(keys.length, 1, 'one key handed out'); assert.equal(Object.keys(await val('pkeys')).length, 1);
+  assert.equal(await tagsOf(pid), 1, 'one name tag held');
+  assert.equal(await works(keys[0], MON), pid);
+});
+test('A FIRST VISIT whose answer never reached the phone: the next call brings the key — the player is never left without one', async () => {
+  const lost = (await ensure('lk-ann', 'ANN')).key, t = MON - 9 * DAY;
+  const r = await profileAction('lk-ann', { action: 'ensure', name: 'ANN', avatar: 'bolt', color: 'cyan', nokey: true }, '', t + 30_000);
+  assert.ok(r.key, 'a key'); assert.equal(await works(r.key, MON), r.pid);
+  assert.equal(await works(lost, MON + 1), 'no_key', 'the one nobody ever saw is dead');
+  // never for a card that has had its key for a day, one held by two devices, or a phone that did not ask
+  assert.equal((await profileAction('lk-ann', { action: 'ensure', name: 'ANN', avatar: 'bolt', color: 'cyan' }, '', t + 60_000)).key, undefined);
+  assert.equal((await profileAction('lk-ann', { action: 'ensure', name: 'ANN', avatar: 'bolt', color: 'cyan', nokey: true }, '', t + 2 * DAY)).key, undefined);
+});
+test('MAKE A NEW KEY on two devices in the same moment: one key works, and only its device stays signed in', async () => {
+  await ensure('nk-a', 'ANN'); await ensure('nk-b', 'BEE'); const pid = await pidOf('nk-a'), t = at(1);
+  await profileAction('nk-b', { action: 'restore', key: await key('nk-a', t) }, '', t + 1000);
+  const g = holdOn('pkeys/'), a = key('nk-a', t + 2000).then(k => ['nk-a', k], e => ['nk-a', null, e.code]);
+  await g.reached;
+  const b = await key('nk-b', t + 2100).then(k => ['nk-b', k], e => ['nk-b', null, e.code]);
+  g.open(); const got = [await a, b].filter(x => x[1]); g.off();
+  const linked = []; for (const u of ['nk-a', 'nk-b']) if (await pidOf(u) === pid) linked.push(u);
+  const good = []; for (const [u, k] of got) if ((await works(k, t + 5000)) === pid) good.push(u);
+  assert.equal(good.length, 1, `one key works (${JSON.stringify(got)})`);
+  assert.deepEqual(linked, good, 'and its device is the one signed in');
+});
+test('A key being replaced at the very moment someone uses it: the old key never leaves a device signed in', async () => {
+  await ensure('or-a', 'ANN'); const pid = await pidOf('or-a'), t = at(1), k0 = await key('or-a', t);
+  const g = holdOn('uids/or-thief'), thief = profileAction('or-thief', { action: 'restore', key: k0 }, '', t + 1000).then(() => 'in', e => e.code);
+  await g.reached;
+  const k1 = await key('or-a', t + 1100);
+  g.open(); await thief; g.off();
+  assert.notEqual(await pidOf('or-thief'), pid, 'the thief is out'); assert.equal(await pidOf('or-a'), pid);
+  assert.equal(await works(k1, t + 9000), pid);
+});
+test('RENAME twice at once: one name, one tag held, the other name free', async () => {
+  await ensure('rn-a', 'ANN'); const pid = await pidOf('rn-a'), t = at(1);
+  await Promise.allSettled([profileAction('rn-a', { action: 'rename', name: 'BELLA' }, '', t), profileAction('rn-a', { action: 'rename', name: 'CARLA' }, '', t)]);
+  const p = await val(`profiles/${pid}`);
+  assert.equal(await tagsOf(pid), 1, 'one tag'); assert.equal(await val(`tags/${p.nk}/${p.t}`), pid, 'the tag is the name\'s own');
+});
+test('A FIRST VISIT that died before its card was written: the next call makes it at once, with a key', async () => {
+  dieOn('profiles/'); await assert.rejects(ensure('fd-ann', 'ANN')); onUpdate(null);
+  assert.equal(await pidOf('fd-ann'), null, 'no link to a card that is not there'); assert.equal(await val('tags'), null, 'no name tag held');
+  const r = await ensure('fd-ann', 'ANN'); assert.ok(r.key && r.profile.n === 'ANN');
+});
+
+/** one player's rows on every board that carries a running number = what his stats say (lb/daily: this week + all time, lb/points, lb/xp) */
+async function boardsAgree(pid, t, msg) {
+  const { overallValues } = await import('../../js/core/overall.js');
+  const s = await agree(pid, t, msg), wk = weekKey(t), o = overallValues(s, t), shown = (s.cp || 0) >= 3;
+  if (shown && o.daily && o.daily.week) assert.equal(await val(`lb/daily/${wk}/${pid}`), o.daily.week, `${msg} THE BOARD's DAILY POINTS`);
+  return s;
+}
+test('THE STORM: fifteen nights over New Year, six players, every phone of a table reporting at once, one write in eight dying, everything sent again — and every screen says the same', async () => {
+  let seed = 20261221; const R = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const P = ['st-ann', 'st-bob', 'st-cat', 'st-dan', 'st-eve', 'st-flo'], pid = {}, paid = {}, seen = new Map(), days = {};
+  for (const u of P) { await ensure(u, u.slice(3).toUpperCase()); pid[u] = await pidOf(u); paid[u] = 0; days[u] = new Set(); }
+  const said = (u, what, o) => { if (!o || o.skip || !o.xp) return; const k = `${what} ${u}`, v = o.xp.gain ?? o.xp.total; if (seen.has(k)) assert.equal(v, seen.get(k), `${k}: the same answer twice`); else { seen.set(k, v); paid[u] += v; } };
+  const quiet = async (f, tries = 6) => { for (let i = 0; ; i++) { try { return await f(i); } catch (e) { if (i >= tries || !(e.status === 425 || /died here/.test(e.message))) throw e; } } };
+  for (let d = 0; d < 15; d++) {
+    instance(); await openDailies(at(d)); let t = at(d, 1);
+    for (let k = 0; k < 4; k++) {
+      t += 5 * MIN; const table = [...P].sort(() => R() - 0.5).slice(0, 2 + Math.floor(R() * 4)), id = `match${d}x${k}`, rep = await prism('STMA', id, table, t);
+      const one = P[Math.floor(R() * 6)], day = `password ${dk(d)}`;
+      const fin = days[one].has(day) ? null : await password(one, t - 4000, { finish: false });
+      onUpdate(() => { if (R() < 0.125) throw new Error('the function died here'); if (R() < 0.3) return new Promise(r => setTimeout(r, R() * 25)); });
+      const calls = table.map(u => rep(u, t + 1000).then(r => said(u, id, r.outcome), () => {}));
+      if (fin) { days[one].add(day); calls.push(D(one, { action: 'finish', game: 'password' }, fin + 500).then(r => said(one, day, r.outcome), () => {})); }
+      await Promise.all(calls); onUpdate(null);
+      // (the phones send again, as they do: each until it is answered)
+      for (const u of table) { const r = await quiet(i => rep(u, t + 40_000 + i * 31_000)); said(u, id, r.outcome); assert.ok(seen.has(`${id} ${u}`), `${id}: ${u} got his answer`); days[u].add(dk(d)); }
+      if (fin) { const r = await D(one, { action: 'finish', game: 'password' }, fin + 60_000);
+        // (its first answer lost and the card put right by a match of the same moment: a finish sent again announces nothing — what it paid stands in the stats' last payments)
+        said(one, day, r.outcome || (seen.has(`${day} ${one}`) ? null : JSON.parse((await val(`pstats/${pid[one]}`)).lo[`daily_password_${dk(d)}`]))); assert.ok(seen.has(`${day} ${one}`), `${day}: ${one} was paid`); days[one].add(dk(d)); }
+    }
+    instance(); await D(P[0], { action: 'today' }, at(d, 23, 50));
+    for (const u of P) if (await val(`pstats/${pid[u]}`)) { const s = await boardsAgree(pid[u], t, `${dk(d)} ${u}:`); assert.equal(s.xp, paid[u], `${dk(d)} ${u}: XP = the sum of the answers`); }
+  }
+  // the week that is over: its champion = the top of THE RACE as THE BOARD has it
+  const wk = weekKey(at(1)), race = (await val(`week/${wk}/r`)) || {}, top = Object.entries(race).sort((a, b) => b[1].t - a[1].t)[0];
+  for (const [p, r] of Object.entries(race)) if (((await val(`pstats/${p}`)) || {}).cp >= 3) assert.equal(await val(`lb/daily/${wk}/${p}`), r.t, 'the week\'s last board = THE RACE');
+  const c = await val('progress/champion'), won = c.log && Object.keys(c.log).length, last = weekKey(at(8));
+  assert.equal(c.pub.week, last, 'every week over is crowned (by the day\'s first call)'); assert.ok(won);
+  const race2 = await val(`week/${last}/r`); assert.equal(race2[c.pid].t, Math.max(...Object.values(race2).map(x => x.t)), 'the champion = the top of THE RACE'); assert.ok(top);
 });
