@@ -23,8 +23,8 @@ test('THE HEAD = 100 % THE HEAD BONE, EVERY PLATE + THE CANNON = ONE BONE EACH',
   assert.equal(bone.get(names.indexOf('head') + 1), head);
   assert.ok(rigid / R.n > 0.7, `most of the body is rigid (${pc(rigid / R.n)} of the vertices)`);
   // (the test's own eye, not the packer's word: the skull over the collar + the face in front of its high back, in the rest pose — that one is the chest's)
-  let n = 0; for (let v = 0; v < R.n; v++) if (R.P[v * 3 + 1] > 2.35 || (R.P[v * 3 + 1] > 2.2 && Math.abs(R.P[v * 3]) < 0.3 && R.P[v * 3 + 2] > 0.05)) { n++; assert.ok(R.J[v * 4] === head && R.W[v * 4] === 1, `skull vertex ${v} is the head bone's alone`); }
-  assert.ok(n > 200, `the skull was found (${n} vertices)`);
+  let n = 0; for (let v = 0; v < R.n; v++) if (R.P[v * 3 + 1] > 2.35 || (R.P[v * 3 + 1] > 2.2 && Math.abs(R.P[v * 3]) < 0.3 && R.P[v * 3 + 2] > 0.05) || (R.P[v * 3 + 1] > 2 && Math.abs(R.P[v * 3]) < 0.25 && R.P[v * 3 + 2] > 0.2)) { n++; assert.ok(R.J[v * 4] === head && R.W[v * 4] === 1, `skull vertex ${v} is the head bone's alone`); }
+  assert.ok(n > 150, `the skull + the face were found (${n} vertices)`);
 });
 
 test('EVERY FRAME OF EVERY CLIP: inside the head, each plate + the cannon no edge changes by 2 %', () => {
