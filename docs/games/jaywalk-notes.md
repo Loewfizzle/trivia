@@ -3633,3 +3633,19 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 /** whom the camera follows: the player picked by a tap while they are in — else THE LEADER (the farthest still in; nobody in → the farthest) */
 /** THE GRAVESTONES: the kid on screen now (this phone's — or the one it follows): [x, y, a cell's width] (px) — null when over / no scene */
 ```
+
+## js/games/jaywalk/view.js — THE 9 SECONDS (Dec 23 2026: moved to make room for CONNECTING…)
+
+```js
+// VARIETY A — THE TIMES OF DAY (daylook.js): AUTO = the time of day by the clock on the CITY's sun model — the phone's own (solo + the daily) or …
+/** the podium after a wait: scored from the nodes as they stand now (the host's own step — director.js#finalPatch), never an early … */
+/** S1 — the podium a phone shows: from the nodes as they stand NOW when the room waited on a live run / MY end came after the host's podium … */
+/** a rebuilt scene (THE LOST CONTEXT) takes back EXACTLY the season its run applied — winter only if the run had it (never turned on mid-run); … */
+/** a SOLO course lands: seed = hash(code + matchId + GO) — the run's tick 0 is GO; a node's chunks (a rejoin) are replayed to now */
+/** the pad's quiet line ("🎮 CONNECTED") — over the run, the start AND an end card (its own small line under the corner buttons, ~2 s) */
+/** THE MUSIC DUCKS under the train + the big moments (flyers.js#DUCK): ONE level, the deeper; the level found is put back after */
+/** S6 (a) — A DELIBERATE LEAVE mid-run (FREEFALL FIX B's, ported): this phone is leaving its room (room.js's hub — never a kick) with a live … */
+/** the others' hop logs → their ghosts (their chunks read as they land — each chunk once; their own END = the log is complete) */
+/** (the pass's own check, a local emulator page only) every DRAWN ghost = the engine's state at the world's tick (`air` / `held` counted) */
+/** OUT in a match: the cause in neon words over the scene for a moment, then Call the Winner (two or more still in), then watching */
+```

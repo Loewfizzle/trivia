@@ -187,16 +187,16 @@ test('THE LIGHTER MATCH SYNC: only a cartridge\'s `liveTrees` are mirrored in pl
 // ---- GROUP 5 — SMALL GUARDS
 test('THE GO GUARD: a 2 s stamp + a 2.4 s start hold still adopt a PROVEN run; no GO is written once the run stopped waiting', async t => {
   const { goBehind } = await import('../js/games/kit/proof-writer.js');
-  const GO_WAIT_MS = 4000;
+  const v = src('js/games/jaywalk/view.js'), LIVE_WAIT = Number(/GO_WAIT_MS = (\d+)/.exec(v)[1]);
+  assert.equal(LIVE_WAIT, (await import('../js/games/highrise/go.js')).GO_WAIT_MS, 'the same wait as HIGH RISE, FREEFALL + SIDEWAYS (Ben, Dec 23)');
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const later = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
-  /** the view's wiring around the helper (view.js#askGo): the no-answer timer from the ask, re-armed behind the gate */
-  const ask = ({ stampMs, holdMs, writeMs, leaveAt = -1 }) => {
+  /** the view's wiring around the helper (view.js#askGo): ONE no-answer clock, from the tap */
+  const ask = ({ stampMs, holdMs, writeMs, leaveAt = -1, wait = LIVE_WAIT }) => {
     const S = { mode: 'wait', gone: false, wrote: 0, adopted: null, unproven: '' };
-    let goTimer = setTimeout(() => { if (!S.gone && S.mode === 'wait') { S.mode = 'run'; S.unproven = 'no answer'; } }, GO_WAIT_MS);
+    const goTimer = setTimeout(() => { if (!S.gone && S.mode === 'wait') { S.mode = 'run'; S.unproven = 'no answer'; } }, wait);
     if (leaveAt >= 0) setTimeout(() => { S.gone = true; }, leaveAt);
     goBehind({ stamp: () => later(stampMs), gate: () => later(holdMs), waiting: () => !S.gone && S.mode === 'wait',
-      rearm() { clearTimeout(goTimer); goTimer = setTimeout(() => { if (!S.gone && S.mode === 'wait') { S.mode = 'run'; S.unproven = 'no answer'; } }, GO_WAIT_MS); },
       write: () => { S.wrote++; return later(writeMs); }, read: () => ({ val: () => 1764000000000 }) })
       .then(snap => { if (!snap || S.gone || S.mode !== 'wait') return; S.adopted = snap.val(); S.mode = 'run'; clearTimeout(goTimer); });
     return S;
@@ -207,15 +207,17 @@ test('THE GO GUARD: a 2 s stamp + a 2.4 s start hold still adopt a PROVEN run; n
   await run(2300); assert.equal(A.wrote, 0, 'the GO waits for the stamp AND the hold');
   await run(200); assert.equal(A.wrote, 1, 'the GO goes up behind both');
   await run(2500);
-  assert.equal(A.adopted, 1764000000000, 'adopted — PROVEN'); assert.equal(A.unproven, '', 'never the no-answer line (the wait counts from the GO\'s own write)');
+  assert.equal(A.adopted, 1764000000000, 'adopted — PROVEN'); assert.equal(A.unproven, '', 'never the no-answer line');
+  // a line with a round trip of 2.1 s (the stamp = two of them, the GO + its look two more): 4 s from the tap is over before the GO is sent, 9 s is not
+  const old = ask({ stampMs: 4200, holdMs: 0, writeMs: 4200, wait: 4000 }), now = ask({ stampMs: 4200, holdMs: 0, writeMs: 4200 });
+  await run(9500); assert.equal(old.unproven, 'no answer'); assert.equal(old.wrote, 0); assert.equal(now.unproven, ''); assert.equal(now.adopted, 1764000000000, '9 s makes it');
   // the player left while the hold was in the air: NO stray GO
   const B = ask({ stampMs: 2000, holdMs: 2400, writeMs: 100, leaveAt: 1000 });
   await run(6000); assert.equal(B.wrote, 0, 'no GO after the player left'); assert.equal(B.adopted, null);
   // the run went unproven meanwhile (a stamp that never answered inside the wait): no GO behind it either
-  const C = ask({ stampMs: 4500, holdMs: 100, writeMs: 100 });
-  await run(7000); assert.equal(C.unproven, 'no answer'); assert.equal(C.wrote, 0, 'no GO once mode !== wait');
+  const C = ask({ stampMs: 9500, holdMs: 100, writeMs: 100 });
+  await run(12000); assert.equal(C.unproven, 'no answer'); assert.equal(C.wrote, 0, 'no GO once mode !== wait');
   t.mock.timers.reset();
-  const v = src('js/games/jaywalk/view.js');
   assert.match(v, /goBehind\(\{ stamp: \(\) => stampT0\(treePath\(\), 'jaywalk'\), gate: startGate, waiting: \(\) => !gone && m === matchId && mode === 'wait',/);
   assert.match(v, /if \(!snap \|\| gone \|\| m !== matchId \|\| mode !== 'wait'\) return;/);
 });

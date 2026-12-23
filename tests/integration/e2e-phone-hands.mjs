@@ -1,6 +1,7 @@
 // WHAT HANDS DO TO A PHONE (PHONE BEHAVIOUR — BUG HUNT, Dec 23 2026 — docs/games/passes/phone-bug-hunt.md), each phone with a line of its own:
 //   NOSIG  a daily's START tapped with no signal for a minute: the screen says so, nothing is spent; the signal back → it starts and all its pauses are there
 //   NOGO   a solo run whose GO never got through (the signal gone at that very moment): it plays, and never says it will count
+//   SLOW   JAYWALK on a line with a 2 s round trip: the start + PLAY AGAIN count, the wait says CONNECTING…
 //   SWIPE  the back swipe in the middle of a run, then forward again: a daily goes on where it stood (JAYWALK: its try is scored) · a solo run is answered for
 //   TURN   the phone turned sideways for 5 s in a run and back: the run goes on, the game fills the same place as before, nothing breaks
 //   TAPS   after a lock, ONE touch is ONE action (never dead, never doubled) · AGAIN  PLAY AGAIN touched once after a lock on the end screen: ONE new run
@@ -15,7 +16,7 @@ import { streakDay } from '../../js/core/streak.js';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
 const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chromium'), ONLY = opt('only', '').split(',').filter(Boolean), t0 = Date.now(), results = [];
-planned('e2e-phone-hands', 62, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
+planned('e2e-phone-hands', 68, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
 const { browser, sleep, dbGet, ok, phone, startSolo, waitOutcome, S } = await ocRig({ gl: true, BASE, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const DAILY = ['jaywalk', 'highrise', 'freefall', 'sideways'], RUNS = ['jaywalk', 'highrise', 'freefall', 'sideways', 'prism'];
@@ -82,6 +83,31 @@ for (const g of DAILY) job(`nogo-${g}`, async () => {
   await sleep(1500); if (g === 'sideways') await tapOn(P, '.sw-drive'); else await P.H.start(P).catch(() => {});
   const tree = node.split('/').slice(0, 3).join('/'), next = await settle(async () => Object.entries(await dbGet(tree) || {}).find(([m, t]) => m !== P.m && Object.values(t).some(n => n && n.go > 0)), v => !!v, 25_000, 500);
   ok(!!next, `NOGO ${T}: PLAY AGAIN = a run of its own, its GO on the server (${next ? next[0] : 'none'})`); return P;
+});
+// (JAYWALK's 9 SECONDS, Ben, Dec 23: every message a second late each way — a round trip of 2 s: 4 s was over before its GO was sent, 9 s is not)
+job('slow-jaywalk', async () => {
+  const P = await phone('Sjaywalk', {}, { q: '', init: [INIT] }), H = SOLO.jaywalk, st = q => P.ev(`(() => { const s = window.__jwGame.state(); return ${q}; })()`), SLOW = 1010;
+  await startSolo(P, null, 'jaywalk'); if (!await P.waitFor(`!!(${H.up})`, 60_000)) throw new Error('its first screen never came');
+  const says = () => P.ev("[...document.querySelectorAll('.jw-start-l, .jw-local button')].filter(e => e.getClientRects().length).map(e => e.innerText).join(' | ')").catch(() => '');
+  const goOf = async m => { const t = await dbGet(`rooms/${await P.ev(`${S}.code`)}/jw/${m}`); return Object.values(t || {}).some(n => n && n.go > 0); };
+  const watch = async (name, on) => { let seen = '', t = Date.now(); while (Date.now() - t < 20_000 && !await on()) { if (/CONNECTING/.test(await says()) && !seen) { seen = `after ${Date.now() - t} ms`; await shot(P, name); } await sleep(100); } return { seen, ms: Date.now() - t }; };
+  await sleep(1500); P.line.delay = SLOW; await H.start(P);
+  const A = await watch('slow-jaywalk-start', () => st("s.mode === 'run'")), m1 = await st('s.matchId');
+  ok(await st('s.proven') && await goOf(m1), `SLOW JAYWALK: a 2 s round trip, the run starts and counts (after ${A.ms} ms)`);
+  ok(!!A.seen && !/CONNECTING/.test(await says()), `SLOW JAYWALK: the wait says CONNECTING…, gone with the start (${A.seen || 'never'})`);
+  await P.back(); P.line.delay = 0; await H.kill(P); if (!await P.waitFor(FINAL, 90_000)) throw new Error('the first run never ended');
+  // no signal at all as the next run starts: NOT COUNTED, as ever — and PLAY AGAIN on the slow line gets its fair chance
+  P.line.trap = /\/jw\/[^"]+\/(go|t0)"|"pt\/n"|\/pt\/n"/; await sleep(1000);
+  const again = "[...document.querySelectorAll('button')].find(b => b.getClientRects().length && /PLAY AGAIN/.test(b.innerText))";
+  const tap = async () => { const at = await P.ev(`(() => { const b = ${again}; b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); await P.p.touchscreen.tap(...at); };
+  await tap(); const B = await watch('slow-jaywalk-dead', () => st(`s.mode === 'run' && s.matchId !== '${m1}'`)), m2 = await st('s.matchId');
+  if (!P.line.dead) P.cut();
+  ok(!await st('s.proven'), `SLOW JAYWALK: no signal at its GO → it plays, not counted (after ${B.ms} ms, CONNECTING… ${B.seen || 'never'})`);
+  if (!await P.waitFor(`!!(${again}) && /NOT COUNTED/.test(document.body.innerText)`, 60_000)) throw new Error('no NOT COUNTED at its end');
+  await P.back(); await sleep(4000); P.line.delay = SLOW; await sleep(1000);
+  await tap(); const C = await watch('slow-jaywalk-again', () => st(`s.mode === 'run' && s.matchId !== '${m2}'`)), m3 = await st('s.matchId');
+  ok(m3 !== m2 && await st('s.proven') && await goOf(m3), `SLOW JAYWALK: PLAY AGAIN on the slow line counts (after ${C.ms} ms)`);
+  ok(!!C.seen, `SLOW JAYWALK: … and says CONNECTING… while it waits (${C.seen || 'never'})`); ok(!P.errs.length, `SLOW JAYWALK: no page errors ${P.errs.join(' | ').slice(0, 200)}`); return P;
 });
 const box = P => P.ev("(() => { const c = [...document.querySelectorAll('canvas')].filter(c => c.offsetWidth > 100).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0], r = c && c.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height].map(Math.round).join(' ') : 'none'; })()");
 async function turn(P, T, alive, k) {

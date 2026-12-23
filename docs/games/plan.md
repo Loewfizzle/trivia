@@ -2355,3 +2355,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - A finished run is never lost silently and the player is told the truth. Every bug proven by a test that is red on today's code before its fix; no proof = listed
   as SUSPECTED, untouched. Nothing already earned is touched, no backfill.
 - WebKit beside Chrome wherever it can show something; what only a real iPhone shows is listed for Ben, never claimed as checked.
+
+## JAYWALK's 9 SECONDS (Ben, Dec 23 — his answer to PHONE BEHAVIOUR's open question)
+- **YES: a JAYWALK solo run waits 9 seconds for its GO, the same as HIGH RISE, FREEFALL and SIDEWAYS** (it was 4). A good line starts exactly as fast as before; the wait says CONNECTING…, as HIGH
+  RISE's does. PLAY AGAIN after an uncounted run asks the line first (3 s at most, HIGH RISE's), then the new run gets the full 9 s. No GO = NOT COUNTED, as before. Nothing else about JAYWALK
+  changes; no rules change.
+- The cloud's phone job runs every suite even when an earlier one is red, prints each result, and is red at the end if any was.

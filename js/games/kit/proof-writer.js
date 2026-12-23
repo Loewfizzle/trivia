@@ -157,9 +157,9 @@ export const roomLeftOf = codeOf => () => { const c = codeOf(), f = globalThis._
 /**
  * JAYWALK LAST MILE — THE GO GUARD (a SOLO run's GO: view.js#askGo): the GO goes up behind THE STAMP and the start hold — and ONLY while the
  * run still waits for it (`waiting()`: the view not gone, the same match, still on the start line). A player who left, or a run that went
- * UNPROVEN while the stamp / the hold were in the air, writes NO stray GO. `rearm()` = the caller's no-answer timer started over (the wait
- * counts from the GO's own write, never from the tap). → the GO read back, or null (nothing written). PURE.
+ * UNPROVEN while the stamp / the hold were in the air, writes NO stray GO. The caller's no-answer clock is ONE, from the tap (9 s: view.js#GO_WAIT_MS).
+ * → the GO read back, or null (nothing written). PURE.
  */
-export function goBehind({ stamp, gate, waiting, rearm, write, read }) {
-  return Promise.all([stamp(), gate()]).then(() => { if (!waiting()) return null; rearm(); return Promise.resolve(write()).then(read); });
+export function goBehind({ stamp, gate, waiting, write, read }) {
+  return Promise.all([stamp(), gate()]).then(() => (waiting() ? Promise.resolve(write()).then(read) : null));
 }

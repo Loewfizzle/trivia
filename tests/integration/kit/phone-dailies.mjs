@@ -47,7 +47,7 @@ export async function play(P, g) {
 export const cardOf = (P, g) => P.ev(([q, n]) => { const c = document.querySelector(q); return c ? { v: c.dataset[n] == null ? null : Number(c.dataset[n]), text: c.innerText.replace(/\s+/g, ' ').trim(), btns: [...c.querySelectorAll('button')].filter(b => b.offsetHeight > 0).map(b => b.innerText.trim()) } : null; }, [D[g].card, D[g].num]).catch(() => null);
 
 // how a solo run is started + played by its game's own hook, and left to end by itself
-/** a JAYWALK solo run whose story needs it ON THE SERVER: a machine so slow that the game's own 4 s ran out before its GO was sent (the cloud's, twice) plays a run that is not
+/** a JAYWALK solo run whose story needs it ON THE SERVER: a machine so slow that the game's own wait (4 s then, 9 s now) ran out before its GO was sent (the cloud's, twice) plays a run that is not
  *  counted — it says so (NOGO's check) — and PLAY AGAIN deals one that is */
 export async function onServer(P) {
   const st = q => P.ev(`(() => { const s = window.__jwGame.state(); return ${q}; })()`), btn = "[...document.querySelectorAll('.jw-local button')].find(b => /PLAY AGAIN/.test(b.innerText))";

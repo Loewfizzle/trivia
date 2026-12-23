@@ -163,9 +163,9 @@ const CLOUD = {
   // (OC SOLO — BUG HUNT, Dec 22: its own job — the browser one had no room for it)
   solo: ['node e2e-oc-solo.mjs', 'node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo'],
   // (PHONE BEHAVIOUR — BUG HUNT, Dec 23: its own job — real runs, on a server with every daily open)
-  phone: ['node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,deaf-highrise,second-jaywalk,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk',
-    'node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise', 'node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism',
-    'node e2e-phone-sound.mjs --par 2 --only highrise,daily-password,daily-glow', 'node e2e-phone-update.mjs --par 2 --only highrise,solo-jaywalk'],
+  phone: ['suite node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,deaf-highrise,second-jaywalk,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk',
+    'suite node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise', 'suite node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism',
+    'suite node e2e-phone-sound.mjs --par 2 --only highrise,daily-password,daily-glow', 'suite node e2e-phone-update.mjs --par 2 --only highrise,solo-jaywalk'],
 };
 /** tests.yml's jobs → { name: its text } */
 const jobsOf = yml => { const body = yml.slice(yml.indexOf('\njobs:\n') + 7), at = [...body.matchAll(/^ {2}([\w-]+):$/gm)]; return Object.fromEntries(at.map((m, i) => [m[1], body.slice(m.index, at[i + 1] ? at[i + 1].index : undefined)])); };
@@ -195,6 +195,16 @@ test('THE SPLIT — side by side: the same tags, neither waits for the other, a 
   }
   assert.match(J.browser, /if: failure\(\)\n\s+uses: actions\/upload-artifact@v4\n[\s\S]*path: tests\/integration\/shots\//, 'the screenshots of a red run');
   assert.doesNotMatch(J.api, /CHROME|serve\.mjs/, 'no page is ever open beside the /api suites (friends.test + holdem-server want the emulators to themselves)');
+});
+
+// (Ben, Dec 23: the first red phone suite used to hide the ones after it)
+test('THE PHONE JOB — every suite runs whatever the one before it did; each result is printed; red at the end if any was', () => {
+  const b = jobsOf(read('tests.yml')).phone, L = b.split('\n').map(l => l.trim());
+  assert.ok(L.includes('suite() { echo "===== $2"; if timeout -k 10 600 "$@"; then r=GREEN; else r="RED (exit $?)"; red=1; fi; echo "===== $r: $2"; all="$all$r: $2; "; }'));
+  assert.ok(L.indexOf('red=0; all=""') < L.findIndex(l => l.startsWith('suite node ')));
+  const last = L.map(l => l.startsWith('suite node ')).lastIndexOf(true);
+  assert.deepEqual(L.slice(last + 1, last + 4), ['echo "===== THE PHONE SUITES: $all"', 'exit $red', "'"], 'the verdict is the last word');
+  assert.equal((b.match(/red=/g) || []).length, 2, 'nothing sets it back');
 });
 
 // THE NO-RED PASS (Dec 10) — THE DEPLOY WATCH: it watches exactly the pushes Vercel must deploy — the HEAD commit's message carries one of the

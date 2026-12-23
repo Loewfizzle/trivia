@@ -69,7 +69,7 @@ test('GROUP 2 — THE FIRST-TAP HOLD: the stamp at the tap, the GO behind the wa
   // (LAST MILE — THE GO GUARD: the same order through kit/proof-writer.js#goBehind — the stamp + the gate, THEN the GO, only while still waiting)
   const pw = readFileSync(new URL('../js/games/kit/proof-writer.js', import.meta.url), 'utf8');
   assert.ok(v.includes("goBehind({ stamp: () => stampT0(treePath(), 'jaywalk'), gate: startGate,") && v.includes('write: () => dbSet(dbRef(path), serverTimestamp()),')
-    && pw.includes('return Promise.all([stamp(), gate()]).then(() => { if (!waiting()) return null; rearm(); return Promise.resolve(write()).then(read); });'), 'the GO after the stamp AND the gate');
+    && pw.includes('return Promise.all([stamp(), gate()]).then(() => (waiting() ? Promise.resolve(write()).then(read) : null));'), 'the GO after the stamp AND the gate');
   assert.ok(/waitTap = false; hideStart\(\); tapAt = performance\.now\(\);/.test(v), 'the tap is remembered at the tap');
   assert.ok(/el >= START_HOLD_MAX/.test(v) && /night\.startBusy\(el < START_HOLD_MS\)/.test(v) && v.includes("'GETTING READY…'"), 'the game: the loaders only inside 0.5 s, a link past it holds on with a quiet line, 2.5 s at most');
   assert.ok(/view\.startBusy\(el < START_HOLD_MS\) && el < START_HOLD_MAX/.test(l) && l.includes("mark.textContent = 'GETTING READY…'"), 'the lab the same');
