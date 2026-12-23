@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>THE SHORT PAGE — a daily's run on its real screen</title>
+<link rel="icon" href="data:,">
+<!-- COAST CLEAR — THREE FIXES (Dec 23 — docs/coastclear.md "THE SHORT PAGE"): a daily's RUN opened by the REAL js/screens/daily.js#openRun (its own
+     full-screen overlay, the ‹ BACK, the city's place under it), without Firebase or /api: the calls answered in the page by the server's own pure
+     rules on a fixed test board (tall-fake-api.js). daily-tall.mjs measures it in an emulated home-screen app laid out short.
+       ?game=coastclear | password | glow   &look=night | day
+       &view=play | clear | caught          coastclear: mid-run (the first run's hint with &hint=1) · the end screens
+       &view=play | crack | fail            password
+       &view=rules | welcome | play | end   glow
+     window.__tallOpen() / __tallClose()    leave the run / open it again (a resume) -->
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/screens.css">
+<link rel="stylesheet" href="/css/kit.css">
+<link rel="stylesheet" href="/css/daily.css">
+<script type="importmap">{ "imports": { "/js/firebase.js": "/tests/integration/glow-fake-firebase.js", "/js/profile/api.js": "/tests/integration/tall-fake-api.js" } }</script>
+<style>html { background: #000; } body { margin: 0; }</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+const q = new URLSearchParams(location.search), game = q.get('game') || 'coastclear', view = q.get('view') || 'play';
+if (!q.get('slot')) { q.set('slot', 'pv'); history.replaceState(null, '', `?${q}`); }
+document.body.dataset.look = q.get('look') === 'day' ? 'day' : 'night';
+globalThis.__glowPreview = true;   // (glow's test hook)
+try {
+  localStorage.clear();
+  localStorage.setItem('na:pv:profile', JSON.stringify({ name: 'AVA', color: 'magenta', avatar: 'bolt' }));
+  localStorage.setItem('na:pv:me', JSON.stringify({ uid: 'pv', pid: 'P_ava', profile: { n: 'AVA', t: '0042', l: 12, x: 2600, a: 'bolt', c: 'magenta' } }));
+  localStorage.setItem('gl:visits', view === 'rules' ? '0' : '3');
+} catch { /* fine */ }
+const DAY = 'd20261223', T0 = Date.now() - 95_000, api = window.__tallApi = {};
+
+if (game === 'coastclear') {
+  const { serverAct, runView, newRecord, countsOf, flood, safeCount, replay } = await import('/js/games/coastclear/logic.js');
+  const { makeBoard, solve } = await import('/__dev/api-lib/cc-solve.js'), { rngFrom } = await import('/js/core/rng.js');
+  const board = makeBoard(a => rngFrom(`preview:0:${a}`)).board, counts = countsOf(board), L = new Set(board.lights), at = Date.now() - 2000;
+  let rec = newRecord(T0), score = null;
+  const act = (a, o, now) => { const r = serverAct(board, rec, a, o, now); if (r.record) rec = r.record; return r; };
+  const dig = c => act('dig', { cell: c }, at), buoys = new Set();
+  const goal = view === 'clear' ? safeCount(board) : Math.floor(safeCount(board) * 0.55);
+  for (const s of solve(board, counts, flood(board, counts, board.start), { trace: true }).log) {
+    if (runView(rec, board).open.length >= goal) break;
+    for (const c of s.lit) buoys.add(c);
+    for (const c of s.safe) dig(c);
+  }
+  if (view === 'clear') for (let i = 0; i < board.w * board.h; i++) if (!L.has(i)) dig(i);
+  if (view === 'caught') for (const c of board.lights.slice(0, 3)) { buoys.delete(c); dig(c); }
+  localStorage.setItem(`cc:buoys:${DAY}:pv`, [...buoys].join(','));
+  const run = () => runView(rec, board, { startedAt: T0 });
+  // (&endms=<ms>: the run ended that long after its start — THE TWO CLOCKS)
+  const endAt = q.get('endms') ? T0 + Number(q.get('endms')) : 0;
+  const shown = () => { const v = run(); return endAt && v.done ? { ...v, finishedAt: endAt } : v; };
+  const fin = r => (endAt && r.done ? { ...r, finishedAt: endAt } : r);
+  const move = a => o => { const r = act(a, o, Date.now()); if (r.refused) throw Object.assign(new Error(r.refused), { status: 409, code: r.refused }); return { ...fin(r.resp), now: Date.now() }; };
+  api.coastclear = {
+    start: () => ({ startedAt: T0, done: score, day: DAY, now: Date.now(), owner: true, run: shown() }),
+    dig: move('dig'), chord: move('chord'), pause: move('pause'), resume: move('resume'),
+    moves: b => ({ now: Date.now(), answers: b.list.map(m => { const r = act(m.a, m, Date.now()); return r.refused ? { refused: r.refused } : fin(r.resp); }) }),
+    finish: () => { score = replay(rec, board).score; return { score, day: DAY, counted: true }; },
+  };
+  window.__tall = { board, counts, L, safe: () => { const o = new Set(run().open.map(c => c[0])); return [...Array(board.w * board.h).keys()].filter(i => !o.has(i) && !L.has(i)); }, last: () => { for (const i of window.__tall.safe().slice(1)) act('dig', { cell: i }, Date.now()); return window.__tall.safe(); } };
+}
+if (game === 'password') {
+  const { createRun, serverGuess, runView, recordOf } = await import('/js/games/password/logic.js');
+  const W = ['CRANE', 'LIGHT'];
+  let run = createRun({ startedAt: T0 }), score = null;
+  const say = (...ws) => { for (const w of ws) run = serverGuess(run, w, W, Date.now() - 2000).run; };
+  if (view === 'play') say('TRAIN', 'CRATE'); if (view === 'crack') say('TRAIN', 'CRANE', 'STORM', 'LIGHT'); if (view === 'fail') say('TRAIN', 'CRATE', 'PLUMB', 'STORK', 'MOUND', 'FIGHT');
+  api.password = {
+    start: () => ({ startedAt: T0, done: score, day: DAY, now: Date.now(), run: runView(recordOf(run), W, { day: DAY, uid: 'pv', startedAt: T0 }) }),
+    guess: b => { const r = serverGuess(run, b.word || b.guess, W, Date.now()); run = r.run; return { ...r.resp, ...(r.resp.done ? { finishedAt: run.finishedAt } : {}) }; },
+    finish: () => { score = (2 - run.doors.filter(d => d.state === 'solved').length) * 100 + run.doors.reduce((s, d) => s + d.guesses.length, 0); return { score, day: DAY, counted: true }; },
+  };
+}
+if (game === 'glow') {
+  const G = await import('/__dev/api-lib/glow.js'), P = await import('/__dev/api-lib/glow-run.js'), { fingerprint } = await import('/js/games/glow/rules.js');
+  const D = { ...G.buildDay(1215), salt: 'preview' }, words = G.solve(D.g), fp = [...words.keys()].map(w => fingerprint(D.salt, w)).sort();
+  let rec = null, node = null, offset = 0;
+  window.__clock = () => Date.now() + offset;
+  window.__gwSet = (path, v) => { if (!node || !path) return; const m = /\/c\/(\d+)$/.exec(path); if (m && !node.c[m[1]] && !node.e) node.c[m[1]] = { s: v.s, at: window.__clock() }; if (/\/e$/.test(path) && !node.e) node.e = window.__clock(); };
+  api.glow = {
+    start: () => { const now = window.__clock(), o = P.openTry(rec, { uid: 'pv', now, startedAt: now }); rec = o.record; node = node || { go: o.go, z: o.z, c: {} }; return { day: DAY, now, run: { grid: D.g, salt: D.salt, fp, go: o.go, z: o.z, dur: 80000, path: 'dly/glow/preview/w/pv', k: 0, max: 12, words: [] } }; },
+    finish: () => { const t = P.openOf(rec), now = window.__clock(), res = P.scoreRun({ day: D, go: t.go, z: t.z, node }); rec = P.closeTry(rec, 0, res, { now, why: 'fin' }); const s = P.dayScore(rec); return { day: DAY, now, score: s, counted: true, best: { s, day: DAY }, newBest: false, first: false, try: { i: 0, ...res }, left: 0 }; },
+  };
+  window.__tall = { words: [...words.entries()], skip: go => { offset = go - Date.now(); } };
+}
+window.__dyToday = { day: DAY, dailies: ['coastclear', 'password', 'glow'].map((id, i) => ({ id, name: id.toUpperCase(), order: i, ticket: id })), mine: {}, place: {}, started: {}, lessons: q.get('hint') === '1' ? {} : { coastclear: 1 } };
+const { state, setState, subscribe } = await import('/js/store.js'), M = await import('/js/screens/daily.js');
+await M.dailySheet();
+state.uid = 'pv';
+subscribe(s => M.syncDaily(s));
+const wait = async (f, ms = 15000) => { const t0 = performance.now(); for (;;) { const v = f(); if (v) return v; if (performance.now() - t0 > ms) throw new Error(`timed out: ${f}`); await new Promise(r => setTimeout(r, 30)); } };
+window.__tallClose = async () => { setState({ daily: null }); await wait(() => !document.querySelector('.dy-overlay')); };
+window.__tallOpen = async () => {
+  setState({ daily: { v: 'run', id: game } });
+  if (game === 'coastclear') { await wait(() => window.__coastclear && window.__coastclear.ready() && !document.querySelector('.cc-bare')); if (view !== 'play') await wait(() => window.__coastclear.state().end); }
+  if (game === 'password') { await wait(() => window.__password && !window.__password.busy() && !window.__password.state().moment && !document.querySelector('.pw-bare')); if (view !== 'play') await wait(() => window.__password.state().end); }
+  if (game === 'glow') {
+    await wait(() => window.__glowRun && window.__glowRun.state() !== 'idle');
+    if (view === 'play' || view === 'end') {
+      if (window.__glowRun.state() === 'welcome') window.__glowRun.go();
+      await wait(() => window.__glowRun.R && window.__glowRun.R()); window.__tall.skip(window.__glowRun.R().go);
+      await wait(() => window.__glowRun.state() === 'live');
+    }
+    if (view === 'end') { for (const [, p] of window.__tall.words.filter(w => w[0].length === 4).slice(0, 9)) { window.__glowRun.trace(p); await new Promise(r => setTimeout(r, 30)); } window.__glowRun.finish(); await wait(() => window.__glowRun.state() === 'done'); }
+  }
+};
+window.__tallOpen().then(() => { document.body.dataset.ready = '1'; }).catch(e => { console.error(e); document.body.dataset.ready = 'error'; });
+</script>
+</body>
+</html>
