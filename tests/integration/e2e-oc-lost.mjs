@@ -58,7 +58,7 @@ job('slow', async () => {
   ok((await P.ev(`${S}.game.pv || 0`)) === 1, 'SLOW (600 ms a round trip): THE GO came back inside the walk — the run is PROVEN');
   const code = await P.ev(`${S}.code`), g = await playRun(P);
   await counted(P, 'SLOW', code, g.m);
-  ok((await plays(pid)) === 1, 'SLOW: one counted play');
+  { const n = await plays(pid); ok(n === 1, `SLOW: one counted play (${n})`); }
   ok(!P.errs.length, `SLOW: no page errors ${P.errs.join(' | ')}`);
 });
 for (const [k, secs] of [['drop10', 10], ['drop40', 40], ['drop180', 180]]) job(k, async () => {
@@ -68,7 +68,7 @@ for (const [k, secs] of [['drop10', 10], ['drop40', 40], ['drop180', 180]]) job(
   const lost = atPlay(P, 2, async () => { P.cut(); log(`${T}: the signal goes (challenge 3)`); await sleep(secs * 1000); await P.back(); log(`${T}: the signal is back — ${await P.ev(`${S}.game.phase + ' ' + ${S}.game.ci`)}`); });
   const g = await playRun(P); await lost;
   await counted(P, T, code, g.m);
-  ok((await plays(pid)) === 1, `${T}: one counted play`);
+  { const n = await plays(pid); ok(n === 1, `${T}: one counted play (${n})`); }
   ok(!P.errs.length, `${T}: no page errors ${P.errs.join(' | ')}`);
 });
 job('lock', async () => {
@@ -85,7 +85,7 @@ job('lock', async () => {
   log('LOCK: open again');
   const g = await run;
   await counted(P, 'LOCK', code, g.m, { ms: 200_000 });
-  ok((await plays(pid)) === 1, 'LOCK: one counted play');
+  { const n = await plays(pid); ok(n === 1, `LOCK: one counted play (${n})`); }
 });
 job('closed', async () => {
   const P = await phone('Closed', {}), pid = await pidOf(P);
@@ -109,7 +109,7 @@ job('closed', async () => {
   await counted(P, 'CLOSED', code, m, { ms: 200_000, screen: false });
   const sv = await serverPts(code, m, uid);
   ok(sv.pts && sv.pts[5] >= 180, `CLOSED: … with the last challenge he had finished (${sv.pts && sv.pts[5]} points for it)`);
-  ok((await plays(pid)) === 1, 'CLOSED: one counted play');
+  { const n = await plays(pid); ok(n === 1, `CLOSED: one counted play (${n})`); }
 });
 /** the page loaded again, the run's own driver back in it */
 const reload = async (P, away = 0) => { const at = P.p.url(); if (away) { await P.p.goto('about:blank'); await sleep(away); await P.p.goto(at); } else await P.p.reload(); await P.waitFor(`!!window.__arcade && !!(${S}.ready && ${S}.uid && ${S}.game)`, 60000); await P.ev(DRIVER); };
@@ -128,7 +128,7 @@ job('refresh', async () => {
   ok(hit.size === 6, `REFRESH: every challenge refreshed (${g.order})`);
   await reload(P);
   await counted(P, 'REFRESH', code, g.m);
-  ok((await plays(pid)) === 1, 'REFRESH: one counted play');
+  { const n = await plays(pid); ok(n === 1, `REFRESH: one counted play (${n})`); }
   ok(!P.errs.length, `REFRESH: no page errors ${P.errs.join(' | ')}`);
 });
 job('cpu', async () => {
@@ -139,7 +139,7 @@ job('cpu', async () => {
   const code = await P.ev(`${S}.code`), g = await playRun(P);
   ok(g.pv === 1, 'CPU (4 × slower): the run is proven');
   await counted(P, 'CPU', code, g.m);
-  ok((await plays(pid)) === 1, 'CPU: one counted play');
+  { const n = await plays(pid); ok(n === 1, `CPU: one counted play (${n})`); }
 });
 job('rx', async () => {
   // SIGNAL LOCK through its REAL screen (the flash tapped by a finger ~300 ms after it): refreshed after two rounds, and the phone 4 × slower

@@ -72,3 +72,10 @@ job of their own (`solo`), side by side — the browser job is at 15 of its 25 m
 - LOCAL, seen after that push (the runner's log said "exit 0" for every suite — it logged the exit code of its own clock): two of this pass's server
   tests were red by the luck of the seed (1 start in 140 deals no item with a name · 1 in 14 a perfect player's clock runs out and he scores under the run
   before). Both now pick a start that fits their story: 60 of 60 green, the file 121 / 121. e2e-oc-end: 30 / 30 with every core busy twice over.
+- Run 2 (51226772970, ff87b467): unit + api green, two reds, both in the tests, each reproduced on the old test and green on the new one:
+  - the `solo` job, e2e-oc-lost "SLOW: one counted play" (the run itself had counted, 1,069 = 1,069): the rig read the phone's account ONCE, right after the
+    page was ready; on a slow line there was none yet (null), so its plays read as 0. `kit/oc-solo-rig.mjs#pidOf` waits for it, as the other suites do.
+  - the `browser` job, e2e-prism "a DAY pin draws that skin live": a pin is drawn by the next frame (`view.js#watchLook`), the test gave it a flat 300 ms,
+    and that machine drew 4 frames in the whole look switch (17 + 5 in the green runs). It waits for the skin now, 10 s at most.
+- THE LIMIT of two cloud runs was reached, so these two test fixes are pushed WITHOUT a tag: **the cloud has not been green on this pass.** Nothing a
+  player gets changed after 9acf881a. The next tagged push runs them.

@@ -715,14 +715,15 @@ try {
       const S = await import('/js/games/prism/skins.js'), M = await import('/js/audio/settings.js');
       const g = window.__arcade.state.game, mine = S.ownedOf('day', S.phoneOf(M.settings)), cur = window.__prism.look().skin;
       const other = mine.find(id => id !== cur) || cur;
+      // (a pin is drawn by the NEXT FRAME — view.js#watchLook: waited for, ≤ 10 s. A flat 300 ms was a red on a cloud machine with few frames — Dec 22)
+      const drawn = async id => { const end = performance.now() + 10_000; while (window.__prism.look().skin !== id && performance.now() < end) await new Promise(r => setTimeout(r, 50)); return window.__prism.look().skin; };
+      const want = () => S.skinOf(window.__arcade.state.game, 'day', S.phoneOf(M.settings)).id;
       M.updateSettings({ prismSkinDay: other });
-      await new Promise(r => setTimeout(r, 300));
-      const pinned = window.__prism.look().skin, fam = document.querySelector('.pd').dataset.look;
+      const pinned = await drawn(other), fam = document.querySelector('.pd').dataset.look;
       M.updateSettings({ prismSkinDay: 'nope' });   // (a retired / un-owned pin = ROTATE)
-      await new Promise(r => setTimeout(r, 300));
-      const bad = window.__prism.look().skin;
+      const bad = await drawn(want());
       M.updateSettings({ prismSkinDay: 'rotate' });
-      await new Promise(r => setTimeout(r, 300));
+      await drawn(want());
       return { n: mine.length, cur, other, pinned, fam, bad, back: window.__prism.look().skin, want: S.skinOf(g, 'day', S.phoneOf(M.settings)).id };
     });
     ok(pin.pinned === pin.other && pin.fam === 'crayon' && pin.bad === pin.want && pin.back === pin.want,

@@ -131,7 +131,8 @@ const startSolo = async (P, mode) => {
   if (r !== 'true') console.log(`   ${P.name}: playSolo → ${r} · toast "${await P.ev("[...document.querySelectorAll('.toast, .tst, [class*=toast]')].map(e => e.textContent).join(' | ')").catch(() => '')}" · route ${await P.ev('window.__arcade.route()').catch(() => '?')}`);
   return r;
 };
-const pidOf = async P => dbGet(`uids/${await P.ev(`${S}.uid`)}`);
+// (the account is made by a call of its own after the page is ready: WAITED for, ≤ 60 s — read once, a slow line's was null and its plays read as 0: the cloud's red, Dec 22)
+const pidOf = async P => { const uid = await P.ev(`${S}.uid`); for (let i = 0; i < 240; i++) { const pid = await dbGet(`uids/${uid}`); if (pid) return pid; await sleep(250); } throw new Error(`${P.name}: no account after 60 s`); };
 /** the proof tree of a finished run: a GO, its head, a leaf a challenge — each stamped after the GO */
 async function checkTree(P, code, m, total, tag) {
   const uid = await P.ev(`${S}.uid`), node = await dbGet(`rooms/${code}/ocs/${m}/${uid}`);
