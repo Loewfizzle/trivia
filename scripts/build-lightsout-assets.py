@@ -96,7 +96,7 @@ CAST = {
 }
 # THE SURFACE (P8 — the brute alone: only one or two are ever on screen, and it must read as brute-beauty.png): its pictures re-baked for the mesh that ships —
 # the albedo's size + quality · the bent normal's size (two channels side by side in ONE grey picture: a WebP halves its colours, never its brightness) · the roughness
-SURFACE = {'brute': dict(tex=768, texQ=72, nrm=512, nrmQ=62, rough=256, roughQ=60)}
+SURFACE = {'brute': dict(tex=768, texQ=68, nrm=512, nrmQ=54, rough=256, roughQ=60)}
 FINGER = ('thumb', 'index', 'middle', 'ring', 'pinky')
 DEATH_MAX = 1.0          # s — DEATHS STAY SHORT AND PUNCHY (the owner): a death clip is the fall alone, at most this long
 WEIGHT_PEN = 0.02        # the decimation's charge for merging two different skins (× the weights' L1 gap × the edge's length²)
@@ -781,15 +781,37 @@ def seam_ease(M, uvv, old, pic, alike):
     return delta, len(pair)
 
 
+def edges_of(O, P, have, wide):
+    """how the surface bends at every sample, 1/m (+ = an edge that stands out, − = a valley): the made normals against the place, over ± half of `wide` metres, never across a cut in the atlas"""
+    S = len(O); d1 = np.linalg.norm(np.roll(P, -1, 1) - P, axis=2); step = float(np.median(d1[have & np.roll(have, -1, 1)])); r = max(1, int(round(wide / 2 / step)))
+    k = np.zeros((S, S)); w = np.zeros((S, S))
+    for ax in (0, 1):
+        for q in range(1, r + 1):
+            a, b = np.roll(O, q, ax), np.roll(O, -q, ax); dp = np.roll(P, -q, ax) - np.roll(P, q, ax); d2 = (dp * dp).sum(2)
+            ok = have & np.roll(have, q, ax) & np.roll(have, -q, ax) & (d2 < (2 * q * step * 2.2) ** 2) & (d2 > (2 * q * step * 0.2) ** 2)
+            k += np.where(ok, ((b - a) * dp).sum(2) / np.maximum(d2, 1e-12), 0); w += ok
+    return k / np.maximum(w, 1)
+
+
+def plate_edges(a, k1, k2):
+    """THE PLATES, told apart from across the roof: a worn, lighter edge where the armour stands out, a darker line where two plates meet — on the armour alone (grey + dark: never the skin, an eye, a light)"""
+    lum = a.mean(1); grey = 1 - np.clip((a.max(1) - a.min(1) - 14) / 14, 0, 1); arm = grey * np.clip((150 - lum) / 30, 0, 1) * np.clip((lum - 14) / 14, 0, 1)
+    out = np.clip(np.maximum((k1 - 22) / 50, (k2 - 6) / 15), 0, 1) * arm; low = np.clip(np.maximum((-k1 - 20) / 55, (-k2 - 6) / 18), 0, 1) * arm
+    return a * (1 + 0.04 * arm)[:, None] * (1 - 0.6 * low)[:, None] * (1 - 0.5 * out)[:, None] + np.array([168.0, 178.0, 182.0]) * (0.5 * out)[:, None]
+
+
 def bake_surface(j, bn, M0, M, tex, nrm):
     """THE BRUTE's PICTURES for the mesh that ships: the charts drawn in (`inset_uv` → the new UVs), every picture sampled through them at 4 × 4 a texel, a texel only
     ever filled from ONE chart — albedo + glow at `tex`, at `nrm` the bent normal (the MADE normal in the shipped mesh's own frame, as horde.js builds it) + the roughness"""
     mat = j['materials'][0]; pbr = mat['pbrMetallicRoughness']
     pic = lambda i: np.asarray(image_of(j, bn, i), np.float64)
     alb, em, nm, mr = pic(pbr['baseColorTexture']['index']), pic(mat['emissiveTexture']['index']), pic(mat['normalTexture']['index']), pic(pbr['metallicRoughnessTexture']['index'])
+    alb = alb + np.clip((alb.mean(2, keepdims=True) - 130) / 40, 0, 1) * np.array([7.0, 0.0, -1.0]) * (alb[:, :, 1:2] - alb[:, :, 0:1] < 40)   # (the pale skin a breath less green, as the target's)
     # the made normals on the delivery's own atlas (an object-space picture, its rims grown)
     S0 = 2048; f, u, v = raster(M0['UV'], M0['F'], S0); yy, xx = np.nonzero(f >= 0)
     O = np.zeros((S0, S0, 3)); O[yy, xx] = made_normals(M0, nm, np.stack([(xx + 0.5) / S0, (yy + 0.5) / S0], 1), f[yy, xx], u[yy, xx].astype(np.float64), v[yy, xx].astype(np.float64)); O = fill(O, f >= 0)
+    fv = M0['F'][f[yy, xx]]; b1_, b2_ = u[yy, xx].astype(np.float64)[:, None], v[yy, xx].astype(np.float64)[:, None]; PL = np.zeros((S0, S0, 3)); PL[yy, xx] = M0['P'][fv[:, 0]] * (1 - b1_ - b2_) + M0['P'][fv[:, 1]] * b1_ + M0['P'][fv[:, 2]] * b2_
+    K1, K2 = (edges_of(O, PL, f >= 0, w)[:, :, None] for w in (0.012, 0.036))
     uvv, chart = uv_islands(M); old = M['UV']; new = np.round(inset_uv(M, uvv, 1.0 / min(tex, nrm)) * 65535) / 65535
     P, F = M['P'], M['F']; N = np.round(unit(M['N']) * 127) / 127   # (the bytes the file keeps)
     e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; d1, d2 = new[F[:, 1]] - new[F[:, 0]], new[F[:, 2]] - new[F[:, 0]]
@@ -812,13 +834,14 @@ def bake_surface(j, bn, M0, M, tex, nrm):
         return out
 
     def bent(uv, ff, u, v, w0):
-        want = unit(made(uv) + ease_n(ff, u, v, w0)); n = unit(N[F[ff, 0]] * w0[:, None] + N[F[ff, 1]] * u[:, None] + N[F[ff, 2]] * v[:, None])
+        c0 = paint(uv).mean(1); skin = np.clip((c0 - 130) / 40, 0, 1)[:, None]   # (the pale skin keeps a third of its dents: one smooth face, no patchwork)
+        want = unit(made(uv) + ease_n(ff, u, v, w0)); n = unit(N[F[ff, 0]] * w0[:, None] + N[F[ff, 1]] * u[:, None] + N[F[ff, 2]] * v[:, None]); want = unit(want * (1 - 0.68 * skin) + n * 0.68 * skin)
         T = np.cross(e2[ff], n) * d1[ff, 0:1] + np.cross(n, e1[ff]) * d2[ff, 0:1]; B = np.cross(e2[ff], n) * d1[ff, 1:2] + np.cross(n, e1[ff]) * d2[ff, 1:2]
         s = 1 / np.sqrt(np.maximum(np.maximum((T * T).sum(1), (B * B).sum(1)), 1e-30)); T *= s[:, None]; B *= s[:, None]
         tt, bb, tb, a, b = (T * T).sum(1), (B * B).sum(1), (T * B).sum(1), (want * T).sum(1), (want * B).sum(1); det = np.maximum(tt * bb - tb * tb, 1e-6)
         c = np.stack([(a * bb - b * tb) / det, (b * tt - a * tb) / det, np.maximum((want * n).sum(1), 0.05)], 1); c = unit(c); r = np.linalg.norm(c[:, :2], axis=1); k = np.where(r > 0.95, 0.95 / np.maximum(r, 1e-9), 1)
         return c[:, :2] * k[:, None]
-    a, g = bake(tex, [lambda uv, *at: paint(uv) + ease_a(*at), lambda uv, *_: sample(em, uv)])
+    a, g = bake(tex, [lambda uv, *at: plate_edges(paint(uv) + ease_a(*at), sample(K1, uv)[:, 0], sample(K2, uv)[:, 0]), lambda uv, *_: sample(em, uv)])
     b, r = bake(nrm, [bent, lambda uv, *_: sample(mr, uv)[:, 1:2]])
     return new, a, g, b, r[:, :, 0]
 

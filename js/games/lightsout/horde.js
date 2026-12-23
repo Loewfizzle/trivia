@@ -84,18 +84,18 @@ const RICH_SHEEN = `#include <lights_fragment_end>
     float lamp = smoothstep(0.3, 1.0, dot(R, normalize(vec3(-0.45, 0.62, 0.64))));
     vec3 env = mix(uLow, uSky, smoothstep(-0.5, 0.8, dot(R, up))) + uLamp * lamp * lamp;
     vec3 add = env * (0.035 + 0.3 * f) * (0.3 + 0.7 * g) * deep * (1.0 - 0.8 * skin) * (1.0 - loEye);
-    // (black glass: a soft glint a shoulder of the camera — by the way it is turned to it, not by its height: the eyes look at the floor, a true mirror would show only that)
+    // (black glass — the smooth ball itself, without the map's dents: a soft glint a shoulder of the camera — by the way it is turned to it, not by its height: the eyes look at the floor, a true mirror would show only that)
     vec3 h = normalize(V - up * dot(V, up) + vec3(1e-4)), s = cross(up, h);
-    float d1 = dot(normal, normalize(h - s * 0.2 + up * 0.24)), d2 = dot(normal, normalize(h + s * 0.34 + up * 0.2));
-    add += loEye * (uLamp * (0.1 * smoothstep(0.97, 0.998, d1) + 0.045 * smoothstep(0.955, 0.995, d2)) + env * (0.012 + 0.25 * f));
+    float d1 = dot(normal, normalize(h - s * 0.4 + up * 0.3)), d2 = dot(normal, normalize(h + s * 0.4 + up * 0.3));
+    add += loEye * (uLamp * 0.16 * (smoothstep(0.965, 0.994, d1) + smoothstep(0.965, 0.994, d2)) + env * (0.006 + 0.16 * f));
     // (the edge light: from above + behind — never under a chin, never the whole of a plate)
     add += uRim * pow(1.0 - nv, 2.8) * smoothstep(-0.35, 0.55, dot(normal, up)) * (0.35 + 0.65 * deep) * (1.0 - 0.7 * skin) * (1.0 - loEye);
     reflectedLight.indirectSpecular += add * uLit;
   }`;
 /** how the surface is lit (linear RGB): the sky + the floor it mirrors, the lamp, the edge light — a look each */
 export const SURFACE_LOOK = Object.freeze({
-  day: { sky: [1.5, 1.6, 1.7], low: [0.35, 0.33, 0.3], lamp: [3.0, 2.95, 2.8], rim: [0.16, 0.19, 0.2] },
-  night: { sky: [0.55, 0.8, 1.15], low: [0.04, 0.07, 0.1], lamp: [1.7, 2.1, 2.5], rim: [0.17, 0.4, 0.46] },
+  day: { sky: [1.5, 1.6, 1.7], low: [0.35, 0.33, 0.3], lamp: [3.4, 3.3, 3.1], rim: [0.2, 0.23, 0.24] },
+  night: { sky: [0.75, 1.05, 1.4], low: [0.04, 0.07, 0.1], lamp: [2.2, 2.7, 3.2], rim: [0.22, 0.5, 0.56] },
 });
 
 /** the lit material of a skinned kind: three's standard material + the skin in its vertex stage + THE PAINT's tint + the flash */
@@ -125,9 +125,9 @@ export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1, twis
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${RICH_V}`).replace('vec3 transformed = loP;', 'vec3 transformed = loP; vLoMuz = 1.0 - smoothstep(0.04, 0.62, distance(position, uMouth));');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${RICH_F}`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D(uRough, vMapUv).g; loEye = smoothstep(0.12, 0.2, roughnessFactor) * (1.0 - smoothstep(0.33, 0.4, roughnessFactor)) * (1.0 - smoothstep(0.02, 0.06, dot(diffuseColor.rgb, vec3(0.333))));')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D(uRough, vMapUv).g; loEye = smoothstep(0.12, 0.2, roughnessFactor) * (1.0 - smoothstep(0.33, 0.4, roughnessFactor)) * (1.0 - smoothstep(0.02, 0.06, dot(diffuseColor.rgb, vec3(0.333)))); diffuseColor.rgb *= 1.0 - 0.6 * loEye;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.3 * (1.0 - smoothstep(0.08, 0.22, dot(diffuseColor.rgb, vec3(0.333)))) * (1.0 - smoothstep(0.52, 0.62, roughnessFactor)) * (1.0 - loEye);')
-        .replace('#include <normal_fragment_maps>', 'normal = loBent(-vViewPosition, normal, vMapUv);')
+        .replace('#include <normal_fragment_maps>', 'normal = normalize(mix(loBent(-vViewPosition, normal, vMapUv), normal, loEye));')
         .replace('#include <lights_fragment_end>', RICH_SHEEN)
         // (a HIT lights its edges + lifts the plates' own shades: never a white statue under a beam)
         .replace('totalEmissiveRadiance += vec3(vLoFlash) * 1.6;', '{ float q = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += vec3(0.8, 1.0, 0.86) * vLoFlash * (1.7 * q * q + 2.2 * diffuseColor.rgb); }')
