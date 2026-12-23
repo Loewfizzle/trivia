@@ -65,9 +65,9 @@ const VARY = 'varying float vLoFlash; varying vec4 vLoTint; varying float vLoPai
 // · THE SHEEN: no picture of a room is loaded — a sky, a floor and one soft lamp by the camera's shoulder, written as numbers (a metal plate shows its shape by what it mirrors)
 // · THE EYES (the smoothest thing on it: under 0.36 rough, dark) = black glass with a hard highlight · THE EDGE LIGHT by the view's angle: dark armour on a dark roof
 // · THE CHARGE rides in aTint (no paint on a textured kind: a spare attribute): x = the charge (0 … 1, a blast 2), y = the cannon's heat
-const RICH_V = 'uniform vec3 uMouth; varying float vLoMuz;';
+const RICH_V = 'uniform vec3 uMouth; varying float vLoMuz; varying float vLoHead;';
 const RICH_F = `
-uniform sampler2D uNrm; uniform sampler2D uRough; uniform vec3 uSky; uniform vec3 uLow; uniform vec3 uLamp; uniform vec3 uRim; uniform float uLit; varying float vLoMuz;
+uniform sampler2D uNrm; uniform sampler2D uRough; uniform vec3 uSky; uniform vec3 uLow; uniform vec3 uLamp; uniform vec3 uRim; uniform float uLit; varying float vLoMuz; varying float vLoHead;
 float loEye;
 vec3 loBent(vec3 p, vec3 n, vec2 uv) {
   vec2 m = vec2(texture2D(uNrm, vec2(uv.x * 0.5, uv.y)).g, texture2D(uNrm, vec2(uv.x * 0.5 + 0.5, uv.y)).g) * 2.0 - 1.0;
@@ -86,11 +86,12 @@ const RICH_SHEEN = `#include <lights_fragment_end>
     vec3 add = env * (0.035 + 0.3 * f) * (0.3 + 0.7 * g) * deep * (1.0 - 0.8 * skin) * (1.0 - loEye);
     // (black glass — the smooth ball itself, without the map's dents: a soft glint a shoulder of the camera — by the way it is turned to it, not by its height: the eyes look at the floor, a true mirror would show only that)
     vec3 h = normalize(V - up * dot(V, up) + vec3(1e-4)), s = cross(up, h);
-    float d1 = dot(normal, normalize(h - s * 0.4 + up * 0.3)), d2 = dot(normal, normalize(h + s * 0.4 + up * 0.3));
+    float d1 = dot(normal, normalize(h - s * 0.33 + up * 0.38)), d2 = dot(normal, normalize(h + s * 0.33 + up * 0.38));
     add += loEye * (uLamp * 0.16 * (smoothstep(0.965, 0.994, d1) + smoothstep(0.965, 0.994, d2)) + env * (0.006 + 0.16 * f));
     // (the edge light: from above + behind — never under a chin, never the whole of a plate)
     add += uRim * pow(1.0 - nv, 2.8) * smoothstep(-0.35, 0.55, dot(normal, up)) * (0.35 + 0.65 * deep) * (1.0 - 0.7 * skin) * (1.0 - loEye);
-    reflectedLight.indirectSpecular += add * uLit;
+    reflectedLight.indirectSpecular += min(add, vec3(0.32)) * uLit;
+    reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.45));   // (a sliver of a plate edge-on never sparks white)
   }`;
 /** how the surface is lit (linear RGB): the sky + the floor it mirrors, the lamp, the edge light — a look each */
 export const SURFACE_LOOK = Object.freeze({
@@ -123,9 +124,9 @@ export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1, twis
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(vLoFlash) * 1.6;');
     if (rich) {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${RICH_V}`).replace('vec3 transformed = loP;', 'vec3 transformed = loP; vLoMuz = 1.0 - smoothstep(0.04, 0.62, distance(position, uMouth));');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${RICH_V}`).replace('vec3 transformed = loP;', 'vec3 transformed = loP; vLoMuz = 1.0 - smoothstep(0.04, 0.62, distance(position, uMouth)); vLoHead = smoothstep(2.0, 2.08, position.y);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${RICH_F}`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D(uRough, vMapUv).g; loEye = smoothstep(0.12, 0.2, roughnessFactor) * (1.0 - smoothstep(0.33, 0.4, roughnessFactor)) * (1.0 - smoothstep(0.02, 0.06, dot(diffuseColor.rgb, vec3(0.333)))); diffuseColor.rgb *= 1.0 - 0.6 * loEye;')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D(uRough, vMapUv).g; loEye = vLoHead * smoothstep(0.12, 0.2, roughnessFactor) * (1.0 - smoothstep(0.33, 0.4, roughnessFactor)) * (1.0 - smoothstep(0.02, 0.06, dot(diffuseColor.rgb, vec3(0.333)))); diffuseColor.rgb *= 1.0 - 0.6 * loEye;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.3 * (1.0 - smoothstep(0.08, 0.22, dot(diffuseColor.rgb, vec3(0.333)))) * (1.0 - smoothstep(0.52, 0.62, roughnessFactor)) * (1.0 - loEye);')
         .replace('#include <normal_fragment_maps>', 'normal = normalize(mix(loBent(-vViewPosition, normal, vMapUv), normal, loEye));')
         .replace('#include <lights_fragment_end>', RICH_SHEEN)
