@@ -111,3 +111,10 @@ On the build machine, one at a time, nothing else running, all green on the firs
   with a suite made red on purpose, under the cloud's own shell.
 - **Tests here (first run, all green):** the whole phone job on ONE core in software 41, 7, 9, 21 and 11, SLOW JAYWALK there too; hands 68, JAYWALK's solo and match suites, its daily 9, unit 4,170.
 - The look: `Downloads\NEON\phone-bug-hunt\jaywalk 9 seconds - connecting.png`.
+- **Run 5 (51388505833, 11:59 AM): the game's change green and live; the phone job RED on four HIGH RISE stories**, every suite ran to its end (37 of 38, 6 of 7, 6 of 7, 21 of 21, 5 of 6), every other job
+  green. All four the same: the test's own bot lost the run before it was well under way. The game takes a touch time up to 1 s old; a page whose frames last longer than about half a second handed the
+  bot's over later than that. The runner's own frame times were not logged; reproduced here with `SLOW_FRAME=700`: the same four stories, the same words. No phone plays at 1.5 frames a second.
+- **The tests' fix (nothing loosened, no game file):** on a slow page the bot holds the thread until the perfect moment and touches then; it is in place before the start; the cloud draws a quarter of the
+  pixels (one core here: a frame of 101 → 22 ms); the one-touch check waits for the touch, then for the drawing after it, not half a second; the log prints the frame times.
+- **Before run 6, here:** the whole phone job on ONE core in software at the cloud's sharpness: 41, 7, 9, 21 and 11 of as many (13 min 27 s) · the same five with every HIGH RISE frame at 700 ms: all
+  green · HIGH RISE's hands stories at normal speed 7 of 7 · unit 4,170.

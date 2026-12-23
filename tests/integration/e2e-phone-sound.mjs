@@ -54,7 +54,7 @@ async function story(k) {
     if (g === 'overclock') { await startSolo(P); await P.waitFor("!!(window.__oc && window.__oc.state() && window.__oc.state().type)", 60_000); } else {
       await startSolo(P, null, g); const H = SOLO[g]; if (!await P.waitFor(`!!(${H.up})`, 60_000)) throw new Error('its first screen never came');
       if (g === 'sideways') await wheel(P, '__swGame.stage');
-      await sleep(600); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; } await H.play(P);
+      await sleep(600); if (H.pre) await H.pre(P); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; } await H.play(P);
     }
   } else if (g === 'sideways') { await open(P, g); if (!await P.waitFor(`!!(${D[g].ready})`, 90_000)) throw new Error('its first screen never came'); await wheel(P, '__swDailyStage'); } else if (D[g]) await play(P, g); else {
     await open(P, g); await P.waitFor("!!document.querySelector('.dy-run')", 60_000); await sleep(2500);

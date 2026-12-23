@@ -9,7 +9,7 @@
 import { ocRig } from './kit/oc-solo-rig.mjs';
 import { planned } from './kit/planned.mjs';
 import { settle } from './kit/settle.mjs';
-import { onServer, INIT, SOLO } from './kit/phone-dailies.mjs';
+import { framesOf, onServer, INIT, SOLO } from './kit/phone-dailies.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -27,9 +27,9 @@ async function run(name, g) {
   const P = await phone(name, {}, { q: g === 'sideways' ? '&swbot=decent' : '', init: [INIT] }), H = SOLO[g];
   const r = await startSolo(P, null, g); if (r !== 'true') throw new Error(`playSolo → ${r}`);
   if (!await P.waitFor(`!!(${H.up})`, 60_000)) throw new Error('its first screen never came');
-  await sleep(600); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; }
+  await sleep(600); if (H.pre) await H.pre(P); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; }
   if (g === 'jaywalk') await onServer(P);
-  await H.play(P); if (H.live && !await P.waitFor(H.live, 60_000)) throw new Error('it never scored'); await sleep(g === 'highrise' ? 800 : 7000);
+  await H.play(P); if (H.live && !await P.waitFor(H.live, 60_000)) throw new Error(`it never scored${g === 'highrise' ? ` (${await framesOf(P)})` : ''}`); await sleep(g === 'highrise' ? 800 : 7000);
   [P.code, P.m] = await P.ev(`[${S}.code, ${S}.game && ${S}.game.matchId]`); P.H = H;
   if (await P.ev(FINAL)) throw new Error('the run ended before its story began');
   return P;

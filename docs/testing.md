@@ -2047,7 +2047,9 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   - `e2e-phone-solo.mjs` — END · LOCK (`--lock s`) · PODIUM · GONE for the five replay / board games (OVERCLOCK's = `e2e-oc-lost.mjs`)
   - `e2e-phone-update.mjs` — a deploy in the middle of every daily + solo game (`--worst` = what comes after it cannot link)
   - `e2e-phone-sound.mjs` — what is HEARD (gain on the way out, elements + buffers) after a lock, a call, mute, a leave. Chromium only
-  - `e2e-phone-hands.mjs` — no signal at START / GO, the back swipe, sideways, one touch after a lock
+  - `e2e-phone-hands.mjs` — no signal at START / GO, a slow line at GO (`slow-jaywalk`), the back swipe, sideways, one touch after a lock
+  - A SLOW MACHINE: `SLOW_FRAME=700` = every HIGH RISE frame takes that long (the cloud's fifth run, reproduced) · `PHONE_DPR=1` = a quarter of the pixels (the cloud's phone job draws in software) ·
+    each HIGH RISE daily story prints its frame times · the cloud's job runs EVERY suite, prints each result, and is red at the end if any was
 - **NEVER TWO OF THEM AT ONCE** (nor beside another browser run): a starved page loses its test driver's taps — reds that are not there alone. A server started before an `/api` change still runs the old one: restart it.
 - A real navigation (the back swipe) needs the page's OWN visibility and socket: `INIT_REAL` + `phone(name, null)`.
 - A PLAYWRIGHT rig asks `kit/puppeteer.mjs#testArgs` for its flags too (`kit/oc-solo-rig.mjs`, `gl: true`): without them the cloud's runner has no WebGL and a 3D game never comes up. The runner on this PC:

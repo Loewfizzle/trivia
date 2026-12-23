@@ -10,7 +10,7 @@
 import { ocRig } from './kit/oc-solo-rig.mjs';
 import { planned } from './kit/planned.mjs';
 import { settle } from './kit/settle.mjs';
-import { INIT, INIT_REAL, D, SOLO, open, play, tapOn } from './kit/phone-dailies.mjs';
+import { framesOf, INIT, INIT_REAL, D, SOLO, open, play, tapOn } from './kit/phone-dailies.mjs';
 import { streakDay } from '../../js/core/streak.js';
 
 const argv = process.argv.slice(2);
@@ -34,8 +34,8 @@ async function member(name, g, real = false) {
 async function solo(name, g, trap = null, real = false) {
   const P = await phone(name, real ? null : {}, { q: q(g), init: [real ? INIT_REAL : INIT] }), H = SOLO[g]; P.line.trap = trap;
   await startSolo(P, null, g); if (!await P.waitFor(`!!(${H.up})`, 60_000)) throw new Error('its first screen never came');
-  await sleep(600); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; }
-  await H.play(P); if (H.live && !await P.waitFor(H.live, 60_000)) throw new Error('it never scored');
+  await sleep(600); if (H.pre) await H.pre(P); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; }
+  await H.play(P); if (H.live && !await P.waitFor(H.live, 60_000)) throw new Error(`it never scored${g === 'highrise' ? ` (${await framesOf(P)})` : ''}`);
   [P.code, P.m] = await P.ev(`[${S}.code, ${S}.game && ${S}.game.matchId]`); P.H = H; return P;
 }
 const FINAL = `!!(${S}.game && ${S}.game.phase === 'final')`;
@@ -145,7 +145,8 @@ for (const g of RUNS) {
 job('taps-highrise', async () => {
   const P = await member('Khigh', 'highrise'), d = D.highrise; await play(P, 'highrise');
   await P.ev('window.__vis(true)'); await P.ev('window.__hbot = false'); await sleep(5000); await P.ev('window.__vis(false)'); if (!await P.waitFor(`${d.st} === 'live'`, 20_000)) throw new Error('never on again');
-  const n = await P.ev('window.__hiDaily.state().taps'); await P.p.touchscreen.tap(195, 470); await sleep(500); const m = await P.ev('window.__hiDaily.state().taps'); ok(m === n + 1, `TAPS HIGH RISE: one touch after the lock, one slab (${n} → ${m})`); return P;
+  const n = await P.ev('window.__hiDaily.state().taps'); await P.p.touchscreen.tap(195, 470); await P.waitFor(`window.__hiDaily.state().taps > ${n}`, 15_000);
+  const f = await P.ev('window.__frames.length'); await P.waitFor(`window.__frames.length > ${f + 5}`, 20_000); await sleep(500); const m = await P.ev('window.__hiDaily.state().taps'); ok(m === n + 1, `TAPS HIGH RISE: one touch after the lock, one slab (${n} → ${m})`); return P;
 });
 job('taps-prism', async () => {
   const P = await solo('Kprism', 'prism'); await P.H.kill(P); await P.ev('window.__vis(true)'); await sleep(5000); await P.ev('window.__vis(false)'); await sleep(7000);

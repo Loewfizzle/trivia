@@ -259,6 +259,7 @@ jobs:
         working-directory: tests/integration
         env:
           CHROME: /usr/bin/google-chrome
+          PHONE_DPR: 1   # (drawn in software here: a quarter of the pixels — these suites check what a game DOES, never its look)
         run: |
           npx firebase emulators:exec --only database,auth --project demo-arcade --config ../../firebase.json '
             set -e

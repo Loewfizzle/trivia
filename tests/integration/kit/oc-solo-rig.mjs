@@ -44,7 +44,7 @@ async function lineOf(ctx, line, { delay = 0 } = {}) {
 }
 /** o: { q: more of the page's query · init: [fn, arg] run before the page's own code } (e2e-phone-*.mjs) */
 async function phone(name, wire = null, o = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: BROWSER === 'webkit', hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.PHONE_DPR) || 2, isMobile: BROWSER === 'webkit', hasTouch: true });
   const slot = `o${name.slice(0, 2).toLowerCase()}${Date.now() % 100000}`.slice(0, 8);   // (identity.js keeps 8 characters of a slot)
   await ctx.addInitScript(([s, n]) => {
     try {
@@ -54,6 +54,9 @@ async function phone(name, wire = null, o = {}) {
     } catch { /* fine */ }
   }, [slot, name.toUpperCase().slice(0, 8)]);
   if (o.init) await ctx.addInitScript(o.init[0], o.init[1]);
+  // (PHONE_DPR=1: a quarter of the pixels — the cloud's phone job, which draws in software and checks what the game DOES, never its look)
+  // SLOW_FRAME=700 — every frame of a HIGH RISE screen takes that long (the cloud's runner draws in software: its fifth phone run, Dec 23)
+  if (Number(process.env.SLOW_FRAME)) await ctx.addInitScript(ms => { const k = () => { if (document.querySelector('.hi-play')) { const t = performance.now(); while (performance.now() - t < ms); } requestAnimationFrame(k); }; requestAnimationFrame(k); }, Number(process.env.SLOW_FRAME));
   const line = { delay: 0, dead: false, socks: new Set(), trap: null, eat: null };
   if (wire) await lineOf(ctx, line, wire);
   const p = await noticeSeen(await ctx.newPage());
