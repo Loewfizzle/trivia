@@ -1675,7 +1675,7 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   (seen once at 17:15, 34 / 34 twice after): re-run it later, not a bug.
 
 ## PRISM WRAP (Nov 30 2026 — docs/games/passes/prism-wrap.md)
-- `e2e-drop.mjs` (59): section 6 holds the away upload 400 ms so `today` ALWAYS answers first — "ended by the bound" is a rule now, not a race.
+- `e2e-drop.mjs` (66 since Dec 23; section 9 = over 85 s with no signal, then hidden → back at the last checkpoint; ≈ 6 min in all): section 6 holds the away upload 400 ms so `today` ALWAYS answers first — "ended by the bound" is a rule now, not a race.
 - `GPU=1 PERF_ONLY=1 SHOTS=0 node e2e-prism.mjs "<chromium>"` (≈ 10 min) = THE MATCH (8 phones on one machine, every tier PINNED — the median judged, the drops only
   reported) + THE SIX SKINS (each alone: median · p95 · worst · dropped through kit/frame-report.mjs, 4 tiers); `PERF_ONLY=skins` = the second half alone, `PERF_SKINS=` /
   `PERF_TIERS=` / `PERF_MS=` narrow it. A fresh Chromium stalls ~100 ms once a blend while it compiles a D3D11 pipeline (traced) — each skin is drawn once and thrown away first.

@@ -2361,3 +2361,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   RISE's does. PLAY AGAIN after an uncounted run asks the line first (3 s at most, HIGH RISE's), then the new run gets the full 9 s. No GO = NOT COUNTED, as before. Nothing else about JAYWALK
   changes; no rules change.
 - The cloud's phone job runs every suite even when an earlier one is red, prints each result, and is red at the end if any was.
+
+## THE DROP — THE TWO CHEATS (Ben, Dec 23 — the server review's D4 + D6; the pass log: docs/games/passes/drop-cheats.md)
+- **HONEST PLAY WINS.** A phone that locks or loses its signal gets its run back however late its pause arrives (10 s to 15 minutes), the last upload delivered or lost. The review's "at most 60 s a
+  pause" is NOT used.
+- **The PLAY is bounded instead:** a late pause brings only the stretch an honest phone could have played after its last checkpoint. More play than that, or play that replaces checked play, is not
+  dated back.
+- **Everything STORED for a run is bounded,** not only the log's length; an honest 8:00 on a bad line fits with room to spare.
+- Where honest play and the cheat look the same, the honest case is kept and Ben is told what is still possible. Speed, points, look and the pauses allowed do not change.

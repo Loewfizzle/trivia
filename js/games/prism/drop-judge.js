@@ -9,8 +9,9 @@
 //                              'pause_over'), fa (the end's server time), rf? (PFIX-3: the finish's replay REFUSED it — the reason; the run was
 //                              scored at the last point its log could prove) + rk? (that point's tick) }   ≈ 250 bytes
 //   dly/drop/{day}/l/{pid}/{offset}_{length} = a log CHUNK (PFIX-3: keyed by where it starts AND how far it reaches — a SHORTER chunk can
-//     never replace a longer one from the same offset; stored only for a run in flight, when the judge would take it — `storable`; the join
-//     still reads the old `{offset}` keys)
+//     never replace a longer one from the same offset; stored only for a run in flight, when the judge would take it — `keep`; the join
+//     still reads the old `{offset}` keys). Dec 23 (the server review's D6): only what is NEW is stored (from the checked length on — a chunk
+//     can never stand in front of play already checked), and `sz` on the record = every char stored for the run, ≤ STORE_MAX
 //   (THE PRUNE — api/_lib/drop.js#prune: once the day's board is final, only the top runs keep their record + log, for 7 days)
 //
 // THE CLOCK: the engine time a real-time run is at = now − go − every pause (the server's own stamps). Each upload's tick must be inside
@@ -26,6 +27,9 @@
 //   · A PLAYER PAUSE STANDS AT THE BOARD's MOMENT: it is stamped at its chunk's tick (backdated by the time the call took), so the clock never
 //     runs ahead of the board on RESUME; a ppause that arrives FAR behind the clock (the hide's call was lost — it would end the run `late`)
 //     with a pause left = that same backdated pause, one of the 3, inside the 20 minutes (the refresh's rule — `begin`)
+//   · … BUT ONLY WITH THE PLAY AN HONEST PHONE CAN OWE (Dec 23 — the server review's D4: a slowed clock played THE DROP in slow motion and erased
+//     the difference with ONE late ppause): at most LATE_PLAY_MS past the last checkpoint. More than that is not taken: the run is paused back AT
+//     its last checkpoint (`resync` — the phone sees the clock behind its board and opens the run again from there, as after a refresh) — never ended (a phone long without signal)
 import { replay, scoreOf, ticksOf, tickTime, COUNT_MS, END_TICK, LOG_MAX, DROP_END_MS, CODES } from './drop.js';
 
 export const PAUSES = 3;
@@ -39,6 +43,13 @@ export const SLOW_TOL_MS = 20_000;    // … and arrive this far behind it (a sl
 export const MAX_TAIL_MS = 15_000;    // a late / slowed run keeps at most this much play past its last real-time checkpoint
 export const CHUNK_MAX = 24_000;      // one upload's chars (an honest 30-s chunk is ~1–3 K)
 export const CK_MS = 30_000;          // the phone's checkpoint rhythm (THE ADD-ON: ~every 30 s of play + a pause / the page hiding — ≲ 30 calls a run)
+/** one call of the phone, at most: js/profile/api.js gives it up after 10 s (+ a timer's / a slow frame's lateness) */
+export const CALL_MS = 11_000;
+/** THE LATE PAUSE's PLAY (D4): the longest stretch an honest phone can have played past the server's last checkpoint when it hides — the answer of
+ *  that checkpoint (≤ CALL_MS), CK_MS, ONE lost upload (≤ CALL_MS), CK_MS */
+export const LATE_PLAY_MS = 2 * (CK_MS + CALL_MS);
+/** everything stored for one run (D6), in chars: an honest 8:00 at the busiest ≈ 28 K */
+export const STORE_MAX = LOG_MAX;
 const LOG_CHARS = new RegExp(`^[0-9${CODES}]*$`);
 const TICK_MS = tickTime(1);
 export const ABANDON_MS = PAUSE_MS + ROOM_MAX_MS + DROP_END_MS;   // a run silent this long can never come back
@@ -131,9 +142,23 @@ export function upload(rec, body, { now }) {
   return { record: next, resp: { k, len, ...(next.e ? { e: 1, o: next.o } : {}) } };
 }
 
+/** a PLAYER pause that starts `gap` ms back still fits: one of the 3, inside the 20 minutes */
+const pauseFits = (rec, gap) => { const pz = pzOf(rec); return (pz.n || 0) < PAUSES && (pz.ms || 0) < PAUSE_MS && (pz.ms || 0) + gap <= PAUSE_MS; };
+/** THE LATE PAUSE (D4): what a ppause whose chunk is far behind the clock (it would END the run `late`) is — 'take' (the play an honest phone can owe:
+ *  the pause stands at the board's moment) · 'back' (more than that: the pause stands at the last CHECKPOINT, the chunk is not taken) · null (in
+ *  time, or no pause fits: the ordinary rules) */
+export function latePause(rec, body, { now }) {
+  if (!rec || rec.e || isPaused(rec) || !body || body.fin || body.aw) return null;
+  const u = upload(rec, { ...body, ns: 0 }, { now });
+  if (!u.record || !u.record.e || u.record.o !== 'late') return null;
+  const due = dueMs(rec, now), board = tickTime(Number(body.k));
+  if (board - rec.t <= LATE_PLAY_MS) return pauseFits(rec, due - board) ? 'take' : null;
+  return pauseFits(rec, due - rec.t) ? 'back' : null;
+}
+
 /** PFIX-3 — THE CHUNK STORE's GATE (api/_lib/drop.js#stash — the record READ FIRST): a chunk is stored only for a run in flight that is not
- *  paused, when the judge would take it now and it brings something new — so a profile with no run stores nothing, a chunk the clock refuses
- *  stores nothing, and a run's stored log stays inside LOG_MAX (S1) */
+ *  paused, when the judge would take it now and it brings something new — so a profile with no run stores nothing and a chunk the clock refuses
+ *  stores nothing (S1) */
 export function storable(rec, body, { now }) {
   if (!rec || rec.e || isPaused(rec) || !Number.isInteger(rec.len)) return false;
   const add = body && typeof body.add === 'string' ? body.add : '';
@@ -144,6 +169,14 @@ export function storable(rec, body, { now }) {
 }
 /** the chunk's key in the store: where it starts + how far it reaches (a shorter chunk from the same offset is another key) */
 export const chunkKey = (at, add) => `${at}_${add.length}`;
+/** D6 — WHAT AN UPLOAD STORES: only its NEW part (from the checked length on), and only while everything stored for the run — counted on the record
+ *  BEFORE it is written, so calls in parallel can't pass the bound — stays ≤ STORE_MAX. A run from before the counter: what its log holds.
+ *  → { record (its room taken: `sz`), key, add } | null (nothing is stored: the move is told `ns`) */
+export function keep(rec, body, { now, action }) {
+  if (!storable(rec, body, { now }) || (action === 'ppause' && latePause(rec, body, { now }) === 'back')) return null;
+  const add = body.add.slice(rec.len - Number(body.at)), sz = (Number.isInteger(rec.sz) ? rec.sz : rec.len) + add.length;
+  return sz > STORE_MAX ? null : { record: { ...rec, sz }, key: chunkKey(rec.len, add), add };
+}
 
 /**
  * ONE move (api/daily.js's generic path — inside a transaction on the record):
@@ -166,22 +199,22 @@ export function act({ action, body, record, now, seed, room = false }) {
     if (action === 'checkpoint') return { refused: 'paused', status: 409 };
     return answer(rec);
   }
-  const due = dueMs(rec, now), pz0 = pzOf(rec);
-  /** a PLAYER pause that starts `gap` ms back still fits: one of the 3, inside the 20 minutes */
-  const fits = gap => (pz0.n || 0) < PAUSES && (pz0.ms || 0) < PAUSE_MS && (pz0.ms || 0) + gap <= PAUSE_MS;
+  const due = dueMs(rec, now);
   // the chunk first (a pause carries the log up to the tap — the freshest checkpoint)
-  let resync = false, board = null;      // board = the engine time the phone's board stands at, when its chunk was in step
+  let resync = false, board = null, late = null;      // board = the engine time the phone's board stands at, when its chunk was in step
   if (body && (body.add || body.k != null)) {
-    let u = upload(rec, body, { now });
+    late = action === 'ppause' ? latePause(rec, body, { now }) : null;
+    let u = late === 'back' ? { resync: true } : upload(rec, body, { now });
     if (u.resync) {
       if (action === 'checkpoint') return { record: null, resp: { resync: true, len: rec.len, k: rec.k, ...clockOf(rec, now) } };
       resync = true;                     // (PFIX-3 — M2 / S2: a pause never waits on its chunk — it is granted below, the phone re-sends the log)
     } else {
       // PFIX-3 — M3, THE LOST HIDE: a ppause far behind the clock would END the run `late` — with a pause left it is the pause the phone asked
       // for when it hid, arriving late: the chunk is judged at the BOARD's own moment (never ahead, never behind), the pause backdated to it
-      if (action === 'ppause' && u.record && u.record.e && u.record.o === 'late' && !body.fin && !body.aw) {
-        const gap = due - tickTime(Number(body.k));
-        if (fits(gap)) { const u2 = upload(rec, body, { now: now - gap }); if (u2.record && !u2.record.e) u = { record: { ...u2.record, ca: now }, resp: u2.resp }; }
+      // (D4: only with the play an honest phone can owe — latePause above; more = 'back', the pause at the last checkpoint)
+      if (late === 'take') {
+        const u2 = upload(rec, body, { now: now - (due - tickTime(Number(body.k))) });
+        if (u2.record && !u2.record.e) u = { record: { ...u2.record, ca: now }, resp: u2.resp };
       }
       if (u.refused) return u;
       if (u.record) rec = u.record;
@@ -196,7 +229,7 @@ export function act({ action, body, record, now, seed, room = false }) {
    *  is past the slow bound of it (else the next upload would end the run late) — backdated only while it fits the 20 minutes */
   const playerPause = () => {
     const want = Math.max(0, board != null ? due - board : (due - rec.t > SLOW_TOL_MS ? due - rec.t : 0));
-    const gap = fits(want) ? want : 0;
+    const gap = pauseFits(rec, want) ? want : 0;
     return { ...pz, n: (pz.n || 0) + 1, at: now - gap, kd: 'p' };
   };
   if (action === 'ppause') {

@@ -21,11 +21,12 @@ import { dailyAction } from '../../api/daily.js';
 import { streakDay } from '../../js/core/streak.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
 import { createDropRun, input, stepTo } from '../../js/games/prism/drop.js';
+import { LATE_PLAY_MS } from '../../js/games/prism/drop-judge.js';
 import { noticeSeen } from './kit/notice-seen.mjs';
 import { planned } from './kit/planned.mjs';
 
 const H = await createHarness({ name: 'drop', slot: 'dr', sizes: [[390, 650], [402, 690], [430, 746]] });
-planned('e2e-drop', 59, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
+planned('e2e-drop', 66, () => H.checks.length);   // (THE PLANNED COUNT: an end before it = a FAILURE — kit/planned.mjs)
 const { log, sleep, ok, BASE, browser } = H;
 const day = streakDay(Date.now());
 const WEEK_AGO = Date.now() - 7 * 864e5;
@@ -329,4 +330,43 @@ await H.run(async () => {
   const dF = await F.page.evaluate(() => document.querySelector('.dr-done').innerText.replace(/\s+/g, ' '));
   ok(/TODAY’S DROP IS DONE/.test(dF) && /THIS RUN COULDN’T BE CHECKED/.test(dF), `S3: re-opened: ${dF} (never "SENDING YOUR RUN…")`);
   await F.ctx.close();
+
+  // ================================================================ 9. Dec 23 — THE LATE PAUSE's PLAY (the server review's D4): no signal for longer than ONE lost upload
+  // explains, then hidden → the server pauses the run at its last CHECKPOINT; the phone opens it again from there (never ended, never a frozen board)
+  const G = await openApp('drg', 'TUNNEL');
+  await ref(`ppriv/${G.pid}/at`).set(WEEK_AGO);
+  await ref('/').update(Object.fromEntries(['s', 'r', 'p', 'l', 'x'].map(k => [`dly/drop/${day}/${k}/${G.pid}`, null])));
+  await openRun(G.page);
+  await waitFor(G.page, '!!window.__drop && window.__drop.state().k > 300', 'the fifth phone\'s run', 30000);
+  await G.page.evaluate(() => window.__drop.bot({ every: 30 }));
+  await sleep(4000);
+  await G.page.evaluate(() => window.__drop.send());
+  const recG = () => val(`dly/drop/${day}/p/${G.pid}`);
+  const g0 = await recG();
+  await G.page.evaluate(() => { window.__drop.lose(true); });
+  ok(g0.k > 300 && !(g0.pz && g0.pz.n), `D4: a checkpoint at tick ${g0.k}, then no signal`);
+  await waitFor(G.page, `window.__drop.state().over || window.__drop.state().t > ${g0.t + LATE_PLAY_MS + 3000}`, 'D4: played on with no signal', LATE_PLAY_MS + 60000);
+  ok(!(await st(G.page)).over, 'D4: the board still stands');
+  await setHidden(G.page, true);
+  await sleep(22000);
+  const kG = (await st(G.page)).k;
+  await G.page.evaluate(() => window.__drop.lose(false));
+  await setHidden(G.page, false);
+  await waitFor(G.page, `!!window.__drop && window.__drop.state().k === ${g0.k} && window.__drop.state().paused && !!document.querySelector('.dr-card .btn')`, 'D4: the run opened again at its checkpoint', 15000);
+  const g1 = await recG(), cG = await G.page.evaluate(() => document.querySelector('.dr-card').innerText.replace(/\s+/g, ' '));
+  ok(!g1.e && g1.k === g0.k && g1.len === g0.len && g1.pz.n === 1 && kG - g0.k > LATE_PLAY_MS * 0.12, `D4: the server holds the checkpoint (tick ${g1.k}; the phone had played on to ${kG}), one pause used`);
+  ok(/PAUSED · 2 LEFT/.test(cG) && /LAST CHECKPOINT · 1 PAUSE USED/.test(cG) && /RESUME/.test(cG), `D4: the card says so: ${cG}`);
+  ok(await G.page.evaluate(() => document.querySelectorAll('.dr-host .pd').length === 1 && document.querySelectorAll('.dr-card').length === 1), 'D4: ONE board on the screen');
+  await sizes(G.page, 'drop-09-checkpoint');
+  await G.page.evaluate(() => document.querySelector('.dr-card .btn').click());
+  await waitFor(G.page, '!window.__drop.state().paused', 'D4: RESUME', 8000);
+  await sleep(2500);
+  const g2 = await st(G.page);
+  ok(!g2.ended && g2.k > g0.k && g2.k - g0.k < 120 * 5, `D4: the run goes on from the checkpoint (${((g2.k - g0.k) / 120).toFixed(2)} s of play 2.5 s after RESUME)`);
+  await sizes(G.page, 'drop-09b-goes-on');
+  await G.page.evaluate(() => window.__drop.bot({ every: 150, dumb: true }));
+  await waitFor(G.page, 'window.__drop.state().finished || !!window.__drop.state().refused', 'D4: the run scored', 90000);
+  const g3 = await st(G.page), scG = await val(`dly/drop/${day}/r/${G.pid}`);
+  ok(!g3.refused && g3.result.score === scG && !g3.result.rf && Math.floor(scG / 1000) === Math.round(g3.t / 100), `D4: scored whole (${scG})`);
+  await G.ctx.close();
 });

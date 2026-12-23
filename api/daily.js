@@ -405,7 +405,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
         //  with no run, never a shorter chunk over a longer one); a chunk that was NOT stored is marked `ns`, so the move never counts a log
         //  the store doesn't hold (the record moved in between → the phone sends it again))
         if (!batch && cart.stash && typeof body.add === 'string' && body.add) {
-          const stash = cart.stash({ body, base, pid, record: rec0, now });
+          const stash = await cart.stash({ action: body.action, body, base, pid, record: rec0, now });
           if (stash) await ref('/').update(stash); else list[0].ns = 1;
           T.mark('stash');
         }

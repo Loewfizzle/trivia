@@ -3,8 +3,8 @@
 // player pauses' caps, THE ROOM WINS' free pause, a log from the future, a run in slow motion, a lost answer (resync), an abandoned run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDropRun, input, stepTo, replay, TICK, COUNT_MS, scoreOf } from '../js/games/prism/drop.js';
-import { act, begin, upload, judgeFinish, joinChunks, joinPrefix, rescueFinish, clockOffset, OFF_RESET_MS, abandoned, abandon, dueMs, clockOf, storable, chunkKey, isPaused, PAUSES, ROOM_FREE, PAUSE_MS, CK_MS, SLOW_TOL_MS, MAX_TAIL_MS } from '../js/games/prism/drop-judge.js';
+import { createDropRun, input, stepTo, replay, TICK, COUNT_MS, END_TICK, scoreOf } from '../js/games/prism/drop.js';
+import { act, begin, newRecord, upload, judgeFinish, joinChunks, joinPrefix, rescueFinish, clockOffset, OFF_RESET_MS, abandoned, abandon, dueMs, clockOf, storable, chunkKey, keep, STORE_MAX, LATE_PLAY_MS, isPaused, PAUSES, ROOM_FREE, PAUSE_MS, CK_MS, SLOW_TOL_MS, MAX_TAIL_MS } from '../js/games/prism/drop-judge.js';
 import { dropKey } from '../js/games/prism/bot.js';
 import { rngFrom } from '../js/core/rng.js';
 
@@ -15,8 +15,8 @@ function server(st = 1_000_000) {
   S.calls = 0;
   S.move = (action, body = {}, room = false) => {
     S.calls++;
-    // (the stash, as api/_lib/drop.js: the record read first — stored only when the judge would take it, keyed by offset + length; else `ns`)
-    if (body.add) { if (storable(S.rec, body, { now: S.now })) S.chunks[chunkKey(body.at, body.add)] = body.add; else body = { ...body, ns: 1 }; }
+    // (the stash, as api/_lib/drop.js: the record's room taken first, then the chunk — only what is NEW in it, only when the judge would take it; else `ns`)
+    if (body.add) { const c = keep(S.rec, body, { now: S.now, action }); if (c) { S.rec = c.record; S.chunks[c.key] = c.add; } else body = { ...body, ns: 1 }; }
     const r = act({ action, body, record: S.rec, now: S.now, seed: SEED, room });
     if (r.record) S.rec = r.record;
     return r;
@@ -467,4 +467,134 @@ test('PFIX-3 — THE PHONE\'s CLOCK (S4): the largest offset estimate wins (a sl
   assert.equal(clockOffset(1200, 1200 - OFF_RESET_MS + 1), 1200);
   assert.equal(clockOffset(1200, 1200 - OFF_RESET_MS - 1), 1200 - OFF_RESET_MS - 1, 'the phone\'s own clock jumped forward: re-based');
   assert.equal(clockOffset(NaN, 5), 5); assert.equal(clockOffset(7, NaN), 7);
+});
+
+// ---------------------------------------------------------------- THE TWO CHEATS (Dec 23 — the server review's D4 + D6; docs/games/passes/drop-cheats.md)
+/** a player who LIVES: one recorded run (over 6 minutes on this seed), its log's length at every tick — what a phone holds at any moment of play */
+const LIVE = (() => {
+  const seed = '38', run = createDropRun(seed), rnd = rngFrom('p'), len = [0];
+  let plan = null, next = 0;
+  for (let k = 1; !run.over; k++) {
+    stepTo(run, k);
+    if (!run.over && k >= next) { next = k + 4; const r = dropKey(run.eng, plan, { rnd }); plan = r.plan; if (r.code) input(run, r.code); }
+    len[run.k] = run.log.length;
+  }
+  assert.ok(run.k * TICK > 6 * 60_000);
+  return { seed, log: run.log, len, k: run.k };
+})();
+const tickAt = ms => Math.floor(ms / TICK);
+/** the body a phone sends when its board stands at `ms` of play and the server's length it knows is `at` */
+const bodyAt = (ms, at) => ({ at, add: LIVE.log.slice(at, LIVE.len[tickAt(ms)]), k: tickAt(ms) });
+/** real-time play from `from` to `to` ms on the run's clock, an upload at each time in `cks` */
+function uploads(S, cks) { for (const ms of cks) { S.now = S.rec.go + (S.rec.pz.ms || 0) + ms; const r = S.move('checkpoint', bodyAt(ms, S.rec.len)); assert.ok(!r.refused && !r.resp.resync, `${ms}: ${r.refused}`); } }
+const scored = S => { const R = S.rec.e ? S.rec : abandon(S.rec, S.now); return judgeFinish(R, joinChunks(S.chunks, R.len), { seed: LIVE.seed }); };
+const stored = c => Object.values(c).reduce((n, v) => n + v.length, 0);
+
+test('D4 — A LATE PAUSE, HONEST: 10 s, 1, 5 and 15 minutes away, the last upload delivered or LOST → the run is back at the very tick it hid, one pause used, and scores past it', () => {
+  for (const away of [10_000, 60_000, 5 * 60_000, 15 * 60_000]) for (const lost of [false, true]) {
+    const what = `${away / 1000} s away, the last upload ${lost ? 'lost' : 'delivered'}`, HID = 118_000;
+    const S = server(); uploads(S, lost ? [30_000, 60_000] : [30_000, 60_000, 90_000]);
+    const body = bodyAt(HID, S.rec.len);
+    S.now = S.rec.go + HID + away;
+    const r = S.move('ppause', body);
+    assert.ok(!r.refused && !S.rec.e && !r.resp.resync, `${what}: paused, its play taken`);
+    assert.equal(S.rec.k, body.k, what); assert.equal(S.rec.len, LIVE.len[body.k], what); assert.equal(S.rec.pz.n, 1, what);
+    assert.ok(Math.abs(dueMs(S.rec, S.now) - HID) < 2 * TICK, `${what}: the clock stands at the board`);
+    S.now += 5000; S.move('resume');
+    assert.ok(Math.abs(S.rec.pz.ms - away - 5000) < 2 * TICK, `${what}: all of it is pause time`);
+    uploads(S, [140_000, 170_000]);
+    const F = scored(S);
+    assert.ok(F.score != null && Math.abs(F.t - 170_000) < 2 * TICK, `${what}: scored past the hide (${F.refused || F.t})`);
+  }
+});
+
+test('D4 — THE SLOW LINE: the longest stretch an honest phone can owe (two calls that each take their whole time limit, the second one lost) is still taken; the limit is the phone\'s own', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/profile/api.js', import.meta.url), 'utf8');
+  const T = Number(/const TIMEOUT = (\d+);/.exec(src)[1]);
+  assert.ok(src.includes('(opts.timeout || TIMEOUT) + 1000)'), 'a call is given up at TIMEOUT + 1 s');
+  const worst = 2 * (T + 1000 + CK_MS);
+  assert.ok(LATE_PLAY_MS >= worst + 500 && LATE_PLAY_MS <= worst + 5000, `${LATE_PLAY_MS} ms for a worst honest stretch of ${worst} ms`);
+  const S = server(); uploads(S, [30_000]);
+  const body = bodyAt(30_000 + worst, S.rec.len);
+  S.now = S.rec.go + 30_000 + worst + 5 * 60_000;
+  S.move('ppause', body);
+  assert.ok(!S.rec.e && S.rec.k === body.k && isPaused(S.rec));
+});
+
+test('D4 — THE CHEAT: more play than that in ONE late pause (minutes in slow motion) is not taken — the run is back at its last checkpoint, the slow stretch gone; nothing of it is stored', () => {
+  // the first 5 minutes of the run played over 20 (a clock at a quarter of its speed), nothing sent, then ONE ppause
+  const S = server(); S.now = S.rec.go + 19.5 * 60_000;
+  const r = S.move('ppause', bodyAt(5 * 60_000, 0));
+  assert.ok(S.rec.k === 0 && S.rec.len === 0, `the slow play is NOT on the record (tick ${S.rec.k})`);
+  assert.equal(stored(S.chunks), 0, 'nor in the store (it would stand in front of the run played from here)');
+  const ahead = x => x.k0 * TICK - (x.pa - x.go - x.pm);              // (how the phone knows: its board against the pause's own clock — view.js)
+  assert.ok(r.resp.resync === true && r.resp.k === 0 && ahead({ k0: tickAt(5 * 60_000), ...r.resp }) > 299_000, 'the phone is told: the clock stands at the checkpoint');
+  assert.ok(ahead({ k0: tickAt(5 * 60_000), ...S.move('ppause', bodyAt(5 * 60_000, 0)).resp }) > 299_000, '… and told again when it asks again (the first answer lost)');
+  assert.equal(S.rec.pz.n, 1, 'one of the 3');
+  // … after a checkpoint: exactly there; played on from there in real time, it scores
+  const B = server(); uploads(B, [30_000, 60_000]);
+  const at = { k: B.rec.k, len: B.rec.len, t: B.rec.t };
+  B.now = B.rec.go + 60_000 + 12 * 60_000;
+  B.move('ppause', bodyAt(60_000 + 3 * 60_000, B.rec.len));
+  assert.deepEqual({ k: B.rec.k, len: B.rec.len, t: B.rec.t }, at, 'back at the checkpoint, its log untouched');
+  assert.ok(Math.abs(dueMs(B.rec, B.now) - at.t) < 1, 'the clock too');
+  B.move('resume');
+  assert.equal(B.move('checkpoint', bodyAt(240_000, B.rec.len)).refused, 'too_early', 'the slow stretch can not be handed in after the RESUME either');
+  uploads(B, [90_000, 120_000]);
+  const F = scored(B);
+  assert.ok(F.score != null && Math.abs(F.t - 120_000) < 2 * TICK, `the run goes on from there and scores (${F.refused || F.t})`);
+  // the same upload as a plain checkpoint, or past the 20 minutes: ended late, as before
+  const C = server(); C.now = C.rec.go + 12 * 60_000; C.move('checkpoint', bodyAt(3 * 60_000, 0)); assert.equal(C.rec.o, 'late');
+  const E = server(); E.now = E.rec.go + PAUSE_MS + 60_000; E.move('ppause', bodyAt(3 * 60_000, 0)); assert.equal(E.rec.o, 'late');
+});
+
+test('D4 — A MISTAKE IS NEVER TAKEN BACK: a chunk that starts inside the CHECKED log can not replace it (a late pause or a plain checkpoint) — only what is new is kept; the same chunk sent again by an honest phone is still taken', () => {
+  for (const action of ['ppause', 'checkpoint']) {
+    const S = server(); uploads(S, [30_000]);
+    const checked = joinChunks(S.chunks, S.rec.len), k = tickAt(50_000);
+    // the same 50 s, its first piece placed another way, sent whole from offset 0
+    const other = 'L'.repeat(3) + LIVE.log.slice(0, LIVE.len[k]);
+    S.now = S.rec.go + 50_000 + (action === 'ppause' ? 60_000 : 0);
+    S.move(action, { at: 0, add: other, k });
+    assert.ok(joinChunks(S.chunks, S.rec.len).startsWith(checked), `${action}: the checked log stands as it was`);
+    // honest: the answer to the 30 s checkpoint was lost, so the phone's next chunk starts from the old offset
+    const H = server(); uploads(H, [30_000]);
+    H.now = H.rec.go + 50_000 + (action === 'ppause' ? 60_000 : 0);
+    H.move(action, bodyAt(50_000, 0));
+    assert.ok(H.rec.k === k && !H.rec.e && joinChunks(H.chunks, H.rec.len) === LIVE.log.slice(0, LIVE.len[k]), `${action}: an honest overlap is taken`);
+  }
+});
+
+test('D6 — THE CHUNK STORE IS BOUNDED: overlapping chunks store only what is new; everything stored for a run stays ≤ STORE_MAX, however it is sent', () => {
+  const J = n => 'L'.repeat(n);
+  // the review's probe: 24,000 chars, each overlapping all but ONE new char
+  const S = server(); S.now = S.rec.go + 1500;
+  S.move('checkpoint', { at: 0, add: J(24_000), k: 180 });
+  for (let i = 0; i < 30; i++) S.move('checkpoint', { at: S.rec.len - 23_999, add: J(24_000), k: 180 });
+  assert.equal(S.rec.len, 24_030);
+  assert.equal(stored(S.chunks), 24_030, 'stored = the log, once (it was 744,000)');
+  // stored, but never counted (400 calls in parallel: each one stores before any of them moves the run): they take room all the same
+  let rec = newRecord(1_000_000), sum = 0, n = 0;
+  for (let i = 0; i < 400; i++) { const c = keep(rec, { at: 0, add: J(24_000 - i), k: 180 }, { now: rec.go + 1500, action: 'checkpoint' }); if (!c) continue; n++; sum += c.add.length; rec = c.record; }
+  assert.ok(sum <= STORE_MAX && n >= 1 && n < 10, `400 parallel chunks: ${n} stored, ${sum} chars (≤ ${STORE_MAX})`);
+  // a run under way over the deploy (no counter yet): what its log holds counts as stored, and it goes on
+  const old = len => ({ ...newRecord(1e6), len });
+  assert.equal(keep(old(STORE_MAX - 10), { at: STORE_MAX - 10, add: J(11), k: 5 }, { now: 1e6 + 5000, action: 'checkpoint' }), null);
+  const o = keep(old(5000), { at: 5000, add: J(100), k: 5 }, { now: 1e6 + 5000, action: 'checkpoint' });
+  assert.equal(o && o.record.sz, 5100);
+});
+
+test('D6 — AN HONEST 8:00 ON A BAD LINE FITS: the busiest hands, an upload every 15 s, every second answer lost + sent again → far inside the bound, the whole log joins', () => {
+  // (no hands hold 8 minutes on this seed: the log's own pace, stretched to 8:00)
+  const full = Math.ceil(LIVE.log.length * END_TICK / LIVE.k), log = (LIVE.log + LIVE.log).slice(0, full);
+  const S = server(); let sent = 0, calls = 0;
+  for (let t = 15_000; t <= 480_000; t += 15_000) {
+    S.now = S.rec.go + t;
+    const r = S.move('checkpoint', { at: sent, add: log.slice(sent, Math.floor(full * t / 480_000)), k: Math.floor(t / TICK) }); calls++;
+    assert.ok(!r.refused && !r.resp.resync, `${t}: ${JSON.stringify(r)}`);
+    if (calls % 2) sent = S.rec.len;                               // (else: it landed, its answer was lost — the next one starts from the old offset)
+  }
+  assert.equal(S.rec.len, full); assert.equal(joinChunks(S.chunks, full), log);
+  assert.ok(stored(S.chunks) === full && full * 2.5 < STORE_MAX, `8:00 at the busiest = ${full} chars, stored ${stored(S.chunks)} of ${STORE_MAX}`);
 });

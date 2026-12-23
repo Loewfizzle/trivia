@@ -523,10 +523,12 @@ and the docs' name for the daily (id `drop`).
 - **A PLAYER PAUSE STANDS AT THE BOARD's MOMENT.** It is stamped at its chunk's tick — backdated by the time the call took — so RESUME never
   fast-forwards. **THE LOST HIDE:** a `ppause` that arrives far behind the clock (it would end the run `late`) while a pause is left = that
   same backdated pause, one of the 3, inside the 20 minutes (the refresh's rule). None left, or over the 20 minutes → `late`, as before.
+  (Since Dec 23 only with the play an honest phone can owe — THE TWO CHEATS, below.)
 - **THE CHUNK STORE** (`api/daily.js` reads the RECORD FIRST, then `api/_lib/drop.js#stash`): a chunk is stored only for a run in flight that
   is not paused, when the judge would take it now (`storable` — at ≤ the checked length, inside `LOG_MAX`, on the clock), under the key
   `{offset}_{length}` — **a shorter chunk can never replace a longer one**; `joinChunks` reads both key forms (an older run's `{offset}`).
   A chunk from a profile with no run is NEVER stored. A chunk that could not be stored is marked `ns` and never counted (a resync).
+  (Since Dec 23: only a chunk's NEW part is stored, ≤ `STORE_MAX` a run — THE TWO CHEATS, below.)
 - **THE PHONE:** a tap's pause waits for the upload in flight; the hide's pause goes AT ONCE with keepalive (a page going away may never
   get a second chance — the server takes both orders); **no answer, or an answer with no `pa`, is never "paused"**: the phone stays frozen
   + unconfirmed and asks again (the return, `online`, the RESUME tap); RESUME never goes out before the pause is confirmed; the server's
@@ -543,6 +545,22 @@ and the docs' name for the daily (id `drop`).
 - **Tests:** `prism-drop-judge` (15) · `prism-gravity` (2) · `daily-drop.test` (14) · `e2e-drop` (53: `send(); pause()` → the server paused;
   `send(); hide` → paused, 27 s away, the run goes on; the hide's call lost → a backdated pause; a slow answer; 25 s with no signal →
   still sending; the stored log taken away → the finish answered + said).
+
+### THE TWO CHEATS (Dec 23 2026 — docs/games/passes/drop-cheats.md; the server review's D4 + D6; RE-PUBLISH: NO)
+- **THE LATE PAUSE's PLAY (D4).** A `ppause` that arrives far behind the clock is backdated to its board only when it brings at most
+  `LATE_PLAY_MS` (82 s) of play past the server's last checkpoint: the longest stretch an honest phone can owe = two checkpoint intervals
+  (`CK_MS` 30 s) + two calls that each take their whole limit (`CALL_MS` 11 s — js/profile/api.js gives a call up after 10 s; a unit test
+  pins the two together), i.e. ONE upload lost. How long it was AWAY does not matter (only the 20 minutes): 10 s and 15 minutes both get the
+  run back at the very tick it hid. `drop-judge.js#latePause`: 'take' · 'back' · null.
+- **MORE PLAY THAN THAT ('back')** is not taken and not stored: the run is paused AT ITS LAST CHECKPOINT (what a refresh does; one of the 3).
+  The phone reads it from the pause itself (its board stands > `FAST_TOL_MS` ahead of the pause's clock) and opens the run again from the
+  server's log (`drop/view.js#reopen` — LAST CHECKPOINT · 1 PAUSE USED). So a phone long without signal and then locked keeps its run.
+- **THE CHUNK STORE (D6).** `drop-judge.js#keep`: an upload stores only what is NEW (from the checked length on), and its room is taken on the
+  record (`sz`) in a transaction BEFORE it is written, so neither overlapping chunks nor calls in parallel store more than `STORE_MAX`
+  (= `LOG_MAX`, 120 K chars) for one run; the busiest honest 8:00 ≈ 28 K. A run from before the counter counts its log's length. The same rule
+  means a chunk can never stand in front of play already checked: a mistake is never replaced by a better log.
+- **STILL POSSIBLE** (it looks exactly like an honest phone): a changed phone can play up to 82 s slowly, or try them again and again, before
+  each of its 3 late pauses. And by design: a refresh = back at the last checkpoint, 3 a run; a script can pause, think and play on.
 
 ## THE SKINS (SKINS 1, Nov 14 2026 — docs/games/passes/skins-1.md; the owner's plan: docs/games/plan.md "PRISM DROP — SKINS")
 

@@ -13,7 +13,7 @@
 //   default deny). Registered by dailies.js like the others: THE GO-LIVE SWITCH + its row's `on` (OFF in THE DROP A) or DAILY_TEST=1.
 import { ref, val } from './fb.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
-import { act, begin, clockOf, judgeFinish, joinChunks, joinPrefix, rescueFinish, abandoned, abandon, storable, chunkKey, CHUNK_MAX } from '../../js/games/prism/drop-judge.js';
+import { act, begin, clockOf, judgeFinish, joinChunks, joinPrefix, rescueFinish, abandoned, abandon, keep, CHUNK_MAX } from '../../js/games/prism/drop-judge.js';
 import { tenthsOf, replay } from '../../js/games/prism/drop.js';
 import { boardString } from '../../js/games/prism/engine.js';
 import { dropInputs } from '../../js/games/drop/share.js';
@@ -43,13 +43,20 @@ export const DROP_DAILY = {
   begin: ({ record, startedAt, now }) => begin(record, { startedAt, now }),
   /** the chunk is written BEFORE the move's transaction (the finish reads only what the checked length covers). PFIX-3 (FABLE REVIEW 2 — M2,
    *  S1): the api reads the RECORD FIRST and hands it in — a chunk is stored only for a run in flight, when the judge would take it now
-   *  (drop-judge.js#storable: at ≤ the checked length, inside LOG_MAX, on the clock), keyed by its offset AND its length, so a shorter chunk
-   *  never replaces a longer one; a profile with no run stores NOTHING. → the paths to write | null (not stored — the move is told: `ns`) */
-  stash({ body, base, pid, record, now }) {
+   *  (drop-judge.js#keep: at ≤ the checked length, inside LOG_MAX, on the clock), keyed by its offset AND its length, so a shorter chunk
+   *  never replaces a longer one; a profile with no run stores NOTHING. → the paths to write | null (not stored — the move is told: `ns`)
+   *  Dec 23 (the server review's D6): only the chunk's NEW part is stored, and its room is TAKEN ON THE RECORD FIRST, in a transaction — so
+   *  neither overlapping chunks nor calls in parallel store more than STORE_MAX for one run (a run stored 31 × its log, ~9 MB a day) */
+  async stash({ action, body, base, pid, record, now }) {
     const add = body && typeof body.add === 'string' ? body.add : '';
-    const at = Number(body && body.at);
-    if (!add || add.length > CHUNK_MAX || !storable(record, body, { now })) return null;
-    return { [`${base}/l/${pid}/${chunkKey(at, add)}`]: add };
+    if (!add || add.length > CHUNK_MAX || !keep(record, body, { now, action })) return null;
+    let c = null;
+    await ref(`${base}/p/${pid}`).transaction(cur => {
+      if (cur == null) { c = null; return cur; }                   // (a cold cache's first call: the server hands the real record to the retry)
+      c = keep(cur, body, { now, action });
+      return c ? c.record : undefined;
+    });
+    return c ? { [`${base}/l/${pid}/${c.key}`]: c.add } : null;
   },
   /** what the phone gets: the seed + the run so far (its log put back together — the phone replays it to the checkpoint) */
   async resume({ record, data, now, base, pid }) {

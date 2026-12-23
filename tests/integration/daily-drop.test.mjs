@@ -29,7 +29,7 @@ import { todaysDailies } from '../../js/core/daily.js';
 import { streakDay, dayStartAt, dayNum, dayOf } from '../../js/core/streak.js';
 import { timing } from '../../api/_lib/timing.js';
 import { createDropRun, input, stepTo, TICK, scoreOf, COUNT_MS } from '../../js/games/prism/drop.js';
-import { PAUSES, CK_MS, PAUSE_MS } from '../../js/games/prism/drop-judge.js';
+import { PAUSES, CK_MS, PAUSE_MS, STORE_MAX } from '../../js/games/prism/drop-judge.js';
 import { dailyPoints } from '../../js/core/daily-points.js';
 import { dropKey } from '../../js/games/prism/bot.js';
 import { rngFrom } from '../../js/core/rng.js';
@@ -541,4 +541,94 @@ test('FIXES R2 — TAP A TICKET: `ended` for THE DROP = the final board + the ti
   assert.equal(r.done, f.score);
   assert.ok(r.run && typeof r.run.b === 'string' && r.run.t > 0 && r.run.ln >= 0, `the end view: ${JSON.stringify(r.run).slice(0, 120)}`);
   assert.equal(r.run.log, undefined, 'never the log'); assert.equal(r.run.seed, undefined, 'never the seed');
+});
+
+// ---------------------------------------------------------------- THE TWO CHEATS (Dec 23 — the server review's D4 + D6; docs/games/passes/drop-cheats.md)
+const storedChars = c => Object.values(c || {}).reduce((n, v) => n + v.length, 0);
+/** play for ms of the clock, a checkpoint tried every CK_MS — `reach(i)` false = that upload never leaves the phone */
+const playLossy = async (P, ms, reach) => { const until = P.now + ms; let ck = P.now + CK_MS, i = 0; while (P.now < until && !P.run.over) { P.now += 16; P.frame(); if (P.now >= ck) { ck += CK_MS; if (reach(i++)) await P.send(); } } };
+
+test('D4 over /api — A LATE PAUSE, HONEST: hidden with the last upload LOST, 15 minutes away → the run is back at the very tick it hid, one pause used, and the finish scores the whole run', async () => {
+  await ensure('dr-d4h', 'DropLong');
+  const s = await D('dr-d4h', { action: 'start', game: 'drop' }, NOW + 60e3);
+  const P = phone('dr-d4h', s, { every: 34 }), pid = await pidOf('dr-d4h');
+  P.now = s.run.go;
+  await playLossy(P, 80e3, i => i === 0);                                     // (30 s: lands · 60 s: lost · hidden at 80 s)
+  assert.ok(!P.run.over, 'the board still stands');
+  const k0 = P.run.k;
+  P.now += 15 * 60e3;
+  const p = await P.send('ppause');
+  assert.ok(p.pa != null && !p.e && !p.resync && p.left === PAUSES - 1);
+  const rec = await val(`dly/drop/${P.day}/p/${pid}`);
+  assert.equal(rec.k, k0, 'the board\'s own tick');
+  P.now += 3e3; P.pm = (await D('dr-d4h', { action: 'resume', game: 'drop', day: P.day }, P.now)).pm;
+  assert.ok(Math.abs(P.tick() - k0) <= 2);
+  await P.play(10 * 60e3); await P.send();
+  const f = await D('dr-d4h', { action: 'finish', game: 'drop', day: P.day }, P.now + 500);
+  assert.equal(f.score, scoreOf(P.run.k * TICK, P.run.eng.lines)); assert.ok(!f.rf);
+});
+
+test('D4 over /api — THE CHEAT: two minutes of play made at a quarter of the speed, sent as ONE late ppause → not taken, not stored: the run is back at its last checkpoint; a re-open gives that log, and the run goes on from it', async () => {
+  await ensure('dr-d4c', 'DropSlow');
+  const s = await D('dr-d4c', { action: 'start', game: 'drop' }, NOW + 60e3);
+  const P = phone('dr-d4c', s, { every: 34 }), pid = await pidOf('dr-d4c');
+  P.now = s.run.go;
+  await P.play(31e3);
+  const at = await val(`dly/drop/${P.day}/p/${pid}`), log = await val(`dly/drop/${P.day}/l/${pid}`);
+  await playLossy(P, 120e3, () => false);                                     // (2 minutes of play …)
+  assert.ok(!P.run.over, 'the board still stands');
+  P.now += 6 * 60e3;                                                          // (… that took 8 on the server's clock)
+  const p = await P.send('ppause');
+  assert.ok(p.resync && p.pa != null && !p.e);
+  const rec = await val(`dly/drop/${P.day}/p/${pid}`);
+  assert.deepEqual([rec.k, rec.len, rec.t], [at.k, at.len, at.t], 'the slow play is not on the record');
+  assert.deepEqual(await val(`dly/drop/${P.day}/l/${pid}`), log, '… and not in the store');
+  assert.equal(rec.pz.n, 1);
+  // the phone opens the run again (its start = the refresh's way; no second pause) and plays on from the checkpoint
+  const r = await D('dr-d4c', { action: 'start', game: 'drop', day: P.day }, P.now + 1000);
+  assert.ok(r.run.k === at.k && r.run.pa != null && r.run.left === PAUSES - 1 && r.run.log.length === at.len);
+  const { replay } = await import('../../js/games/prism/drop.js');
+  const Q = phone('dr-d4c', r, { every: 34 }); Q.now = r.now + 2000;
+  const R = replay(r.run.log, r.run.seed, { to: r.run.k }); assert.ok(R.ok); Q.run = R.run; Q.run.log = r.run.log; Q.sent = r.run.len;
+  Q.pm = (await D('dr-d4c', { action: 'resume', game: 'drop', day: P.day }, Q.now)).pm;
+  await Q.play(10 * 60e3); await Q.send();
+  const f = await D('dr-d4c', { action: 'finish', game: 'drop', day: P.day }, Q.now + 500);
+  assert.equal(f.score, scoreOf(Q.run.k * TICK, Q.run.eng.lines), 'the run played from the checkpoint scores'); assert.ok(!f.rf);
+});
+
+test('D6 over /api — THE CHUNK STORE: 30 overlapping chunks one after another, then 60 more AT ONCE → what is stored stays ≤ STORE_MAX; an honest run on a line that loses every second answer stores its log once', async () => {
+  await ensure('dr-d6', 'DropStore');
+  const s = await D('dr-d6', { action: 'start', game: 'drop' }, NOW + 60e3), pid = await pidOf('dr-d6');
+  const now = s.run.go + 1500, J = n => 'L'.repeat(n), store = () => val(`dly/drop/${s.day}/l/${pid}`);
+  const up = (at, add) => D('dr-d6', { action: 'checkpoint', game: 'drop', day: s.day, at, add, k: 180 }, now);
+  let len = (await up(0, J(24_000))).len;
+  for (let i = 0; i < 30; i++) len = (await up(len - 23_999, J(24_000))).len;
+  assert.equal(len, 24_030);
+  assert.equal(storedChars(await store()), 24_030, 'the log, once (it was 744,000)');
+  await Promise.all(Array.from({ length: 60 }, (_, i) => up(24_030, J(23_000 - i)).catch(e => { if (!e.status) throw e; })));
+  const c = await store(), rec = await val(`dly/drop/${s.day}/p/${pid}`);
+  assert.ok(storedChars(c) <= STORE_MAX && storedChars(c) <= rec.sz, `60 at once: ${Object.keys(c).length} chunks, ${storedChars(c)} chars stored (counted ${rec.sz}, the bound ${STORE_MAX})`);
+  // honest: every second answer lost (the upload lands, the phone sends it again with more behind it)
+  await ensure('dr-d6h', 'DropBadline');
+  const h = await D('dr-d6h', { action: 'start', game: 'drop' }, NOW + 60e3), hp = await pidOf('dr-d6h');
+  const P = phone('dr-d6h', h, { every: 34 }); P.now = h.run.go;
+  for (let i = 0; !P.run.over; i++) { const until = P.now + 15e3; while (P.now < until && !P.run.over) { P.now += 16; P.frame(); } const at = P.sent; const r = await P.send(); if (i % 2 && !P.run.over) P.sent = at; else assert.ok(!r.resync); }
+  const f = await D('dr-d6h', { action: 'finish', game: 'drop', day: P.day }, P.now + 500);
+  assert.equal(f.score, scoreOf(P.run.k * TICK, P.run.eng.lines)); assert.ok(!f.rf);
+  assert.equal(storedChars(await val(`dly/drop/${P.day}/l/${hp}`)), P.run.log.length, 'its log, once');
+});
+
+test('A RUN UNDER WAY OVER THE DEPLOY: a record without the counter, its log stored the old way (an overlapping chunk) → goes on, and its finish scores the whole run', async () => {
+  await ensure('dr-old', 'DropOld');
+  const s = await D('dr-old', { action: 'start', game: 'drop' }, NOW + 60e3), pid = await pidOf('dr-old');
+  const P = phone('dr-old', s, { every: 34 }); P.now = s.run.go;
+  await P.play(31e3); const l1 = P.sent;
+  for (let i = 0; i < 300; i++) { P.now += 16; P.frame(); }
+  await P.send();
+  // (what the old code left: the second chunk whole, from the old offset — and no `sz`)
+  const log = P.run.log.slice(0, P.sent), base = `dly/drop/${P.day}`;
+  await ref('/').update({ [`${base}/l/${pid}`]: { [`0_${l1}`]: log.slice(0, l1), [`0_${log.length}`]: log }, [`${base}/p/${pid}/sz`]: null });
+  await P.play(10 * 60e3); await P.send();
+  const f = await D('dr-old', { action: 'finish', game: 'drop', day: P.day }, P.now + 500);
+  assert.equal(f.score, scoreOf(P.run.k * TICK, P.run.eng.lines)); assert.ok(!f.rf);
 });

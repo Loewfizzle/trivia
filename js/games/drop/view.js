@@ -15,6 +15,8 @@
 //     hide's goes at once with keepalive (a page going away may never get a second chance — the server takes both orders); an answer with no
 //     pause (`pa`), or no answer, is NEVER "paused": the phone stays frozen + UNCONFIRMED and asks again (the return, `online`, the RESUME tap
 //     — the server backdates the pause to the board's tick, so nothing is lost); RESUME never goes out before the pause is confirmed
+//   · Dec 23 (the server review's D4) — BACK AT THE CHECKPOINT: a pause that reaches the server late with more play than ONE lost upload explains
+//     (long without signal, then hidden) is granted at the run's last CHECKPOINT: the run is opened again from there, the refresh's own way
 //   · THE END: the top-out (or THE END at 8:00) → the final upload → judge.finish() → the score's line
 // Plain + functional (THE DROP B brings the ticket, the share, the polish).
 import { h } from '../../ui/dom.js';
@@ -23,7 +25,7 @@ import { createView as createPrismView } from '../prism/view.js';
 import { createDropRun, input, stepTo, replay, TICK, COUNT_MS, dropLine, scoreOf, ticksOf, tenthsOf, linesOf } from '../prism/drop.js';
 import { boardString } from '../prism/engine.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { CK_MS, SLOW_TOL_MS, MAX_TAIL_MS, clockOffset } from '../prism/drop-judge.js';
+import { CK_MS, FAST_TOL_MS, SLOW_TOL_MS, MAX_TAIL_MS, clockOffset } from '../prism/drop-judge.js';
 import { dropKey } from '../prism/bot.js';
 import { rngFrom, hashString } from '../../core/rng.js';
 import { installTestHook, removeTestHook } from '../kit/hook.js';
@@ -56,7 +58,7 @@ export function createView() {
     const r = await judge.start();
     if (gone) return;
     if (r.done != null) { host.replaceChildren(doneCard(r.done, !!(r.run && r.run.rf), state.onBack)); return; }
-    drv = createDriver({ judge, start: r, uid: state.uid, hint: state.hint || null, onHint: state.onHint || null, onBack: state.onBack || null });
+    drv = createDriver({ judge, start: r, uid: state.uid, hint: state.hint || null, onHint: state.onHint || null, onBack: state.onBack || null, onReopen: () => reopen(state) });
     // THE DROP B — PRISM DROP's OWN SONGS: the DAY or the NIGHT set by this phone's look (a solo daily — the phone's own look decides), dealt from
     // the day (everyone's run hears the same order), on the view's synced player (the quick start, the heard-beat clock, the night gains) from
     // the 3-2-1; enough songs for 8 minutes + the pauses (the playlist runs on the wall clock). No manifest = a silent run, never a stuck one.
@@ -73,6 +75,14 @@ export function createView() {
     inner = createPrismView();
     inner.mount(host, { ...state, game, drop: drv, live: {}, liveKey: null, players: state.players || {}, presence: {} });
   }
+  /** the server put the run back at its last checkpoint: opened again from the server's log — paused there, LAST CHECKPOINT · 1 PAUSE USED */
+  function reopen(state) {
+    if (gone) return;
+    drv.stop(); drv = null;
+    if (inner) inner.unmount(); inner = null;
+    host.replaceChildren();
+    begin({ ...state, hint: null }).catch(e => { console.warn('[drop]', e); if (!gone) host.replaceChildren(h('p.dy-quiet.dy-fail', 'Your run is saved and paused. Check your signal, then open PRISM DROP again.')); });
+  }
 }
 
 const UNCHECKED = 'THIS RUN COULDN’T BE CHECKED';
@@ -83,7 +93,7 @@ const doneCard = (score, rf = false, onBack = null) => h('div.dr-done', h('b', '
 const BACK_L = 'BACK TO THE DAILIES', BACK_S = 'BACK';
 
 /** the run's driver — what PRISM's view asks each frame (+ the pause control, the end) */
-export function createDriver({ judge, start, uid, hint = null, onHint = null, onBack = null }) {
+export function createDriver({ judge, start, uid, hint = null, onHint = null, onBack = null, onReopen = null }) {
   const R0 = start.run;
   let off = (Number(start.now) || Date.now()) - Date.now();                     // the server's clock − this phone's
   const clock = () => Date.now() + off;
@@ -217,7 +227,7 @@ export function createDriver({ judge, start, uid, hint = null, onHint = null, on
       try {
         const r = await send('ppause', ka, chunkNow());
         if (!r || r.e) return false;                                             // (null: another upload slipped in — asked again; e: the run ended there)
-        if (r.pa != null) { pzOk = true; paint(); return true; }
+        if (r.pa != null) { pzOk = true; if (onReopen && run.k * TICK - (r.pa - r.go - (r.pm || 0)) > FAST_TOL_MS) { onReopen(); return false; } paint(); return true; }   // (D4: the clock stands behind this board — the play was not taken; read from the pause itself, so a lost first answer changes nothing. false: no RESUME from this board)
         noPause(at0);                                                            // (the server granted none — its count of pauses left is in the answer)
         return false;
       } catch (e) {
