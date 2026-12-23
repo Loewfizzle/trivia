@@ -112,8 +112,9 @@ test('THE DUCK: the rest dips under a warning, comes back after it; a warning ta
   const r = rig(); r.S.load(); await settle();
   r.S.play('alien-death'); r.S.play('brute-charge'); const [d, w] = r.srcs, way = s => { const o = []; for (let n = s; n; n = n.outs[0]) o.push(n); return o; };
   assert.equal(way(w).length, way(d).length - 1, 'the warning skips one node: THE DUCK'); assert.ok(Math.abs(r.S.stats().duck - lin(at('brute-charge').duck.by)) < 1e-9);
-  r.tick(0.6); r.S.play('player-hurt'); assert.ok(Math.abs(r.S.stats().duck - lin(-9)) < 1e-9, 'a second one never makes it shallower'); r.tick(0.45); assert.equal(r.S.stats().duck, 1, 'back');
+  r.tick(0.6); r.S.play('player-hurt'); assert.ok(Math.abs(r.S.stats().duck - lin(at('brute-charge').duck.by)) < 1e-9, 'a second one never makes it shallower'); r.tick(0.45); assert.equal(r.S.stats().duck, 1, 'back');
   r.S.quiet(); r.tick(1); r.S.play('brute-charge'); r.tick(0.3); r.S.stop('brute-charge'); r.tick(0.01); assert.equal(r.S.stats().duck, 1); assert.equal(r.S.stats().voices, 0);
+  r.S.quiet(); r.tick(1); assert.equal(r.S.play('player-hurt', 0.32), true); assert.equal(r.S.stats().duck, 1, 'a teammate\'s hurt is heard, but never dips YOUR game');
   assert.ok(DUCK.down < DUCK.up);
 });
 

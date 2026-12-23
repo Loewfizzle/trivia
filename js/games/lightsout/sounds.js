@@ -30,13 +30,13 @@ export const SOUNDS = F([
   row('laser',           -15,  4,   0, 0,    4, { hang: 120 }),
   row('minigun',         -13,  4,   0, 0,    4, { hang: 120 }),
   // ---- the aliens: many, so few of each, never closer than their gap
-  row('alien-hit',       -15,  3,  70, 0.09, 1),
-  row('alien-death',     -11,  3,  90, 0.09, 2, { fade: fade(0.45, 0.50) }),
-  row('beam-drop',        -9,  2, 250, 0.05, 3),
+  row('alien-hit',       -17,  3,  70, 0.09, 1),
+  row('alien-death',     -13,  3,  90, 0.09, 2, { fade: fade(0.45, 0.50) }),
+  row('beam-drop',       -13,  2, 250, 0.05, 3),
   row('overlord-cast',    -4,  1, 400, 0,    6),
-  row('brute-death',      -4,  2, 200, 0.03, 6, { fade: fade(2.05, 0.85) }),
+  row('brute-death',      -6,  2, 200, 0.03, 6, { fade: fade(2.05, 0.85) }),
   // ---- THE WARNINGS: always heard
-  row('brute-charge',      0,  2,  80, 0,    9, { front: true, duck: duck(-9, 1000) }),
+  row('brute-charge',      0,  2,  80, 0,    9, { front: true, duck: duck(-12, 1000) }),
   row('overlord-slam',     0,  1, 300, 0,    9, { front: true, duck: duck(-9, 1200), fade: fade(1.30, 0.90) }),
   row('player-hurt',       0,  2, 250, 0.04, 8, { front: true, duck: duck(-8, 350, 0.5), fade: fade(0.45, 0.45) }),
   row('brute-blast',      -4,  2, 150, 0.03, 8, { fade: fade(0.72, 0.80) }),

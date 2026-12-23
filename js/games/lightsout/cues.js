@@ -25,7 +25,7 @@ export const HEAR = F({
   mateGun: 0.42, mateHurt: 0.32, mateDown: 0.6, mateRevive: 0.6,   // a teammate's: under yours
   stomp: 0.6,                   // THE BRUTE's stomp: its blast, softer
   land: 1.25,                   // THE OVERLORD's own drop: the beam, bigger
-  chargeMate: 0.6,              // a brute's charge aimed at somebody else (at you = 1)
+  chargeMate: 0.8, chargeFar: 0.75,   // a brute's charge aimed at somebody else (at you = 1) · … and never softer than this for the distance: A WARNING
 });
 /** the picture jumped this many ticks: learn, don't play · a moment first seen this many ticks late (a slow line's correction) is never played */
 export const JUMP = 12, LATE = 6;
@@ -116,6 +116,7 @@ export function createCues(sink, { impact = 0.6 } = {}) {
       if (!cs[j]) free = j; else if (ck[j] < ck[weak]) weak = j;
     }
     near(S.ax[a], S.ay[a]);
+    if (K < HEAR.chargeFar) K = HEAR.chargeFar;
     if (S.atg[a] !== me0) K *= HEAR.chargeMate;
     const fresh = S.atm[a] > CHARGE_TICKS - LATE;
     if (free < 0) { if (!fresh || K < ck[weak] + 0.15) return; cs[weak] = 0; resing(now); free = weak; }   // (a third brute: only one that means you more)

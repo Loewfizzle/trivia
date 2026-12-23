@@ -1,10 +1,11 @@
 // LIGHTS OUT P8 — THE CUES (js/games/lightsout/cues.js — docs/lightsout.md "THE SOUND"): which sound, when — proven on whole runs of the REAL
 // engine: every moment is heard, once, on its frame; a run played with ROLLBACK hears the same run; a refresh hears nothing old; a wall of deaths is
 // one ask a frame; nothing is made in a frame. (The player's half — caps, gaps, ducks — tests/lightsout-sfx.test.mjs; a real browser: tests/integration/lightsout-sound.mjs.)
+import { SOUNDS, BY, BUSY, FREE, admit } from '../js/games/lightsout/sounds.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createState, resetState, stepInto, labOf, giveCard, STOP_BYTE, UP, DOWNED, K_BRUTE, A_MOVE, A_WIND, A_WIND2, A_REC, PH_WAVE, CAUSE_CALL } from '../js/games/lightsout/engine.js';
+import { createState, resetState, stepInto, labOf, giveCard, STOP_BYTE, UP, DOWNED, K_WALKER, K_BRUTE, A_MOVE, A_WIND, A_WIND2, A_REC, PH_WAVE, CAUSE_CALL } from '../js/games/lightsout/engine.js';
 import { TICK_MS, FP, CARDS, BRUTE, ALIEN, TROOPER } from '../js/games/lightsout/tuning.js';
 import { createCues, apartShot, KINDS, CHARGE_S, LATE, HEAR } from '../js/games/lightsout/cues.js';
 import { ears, hear, plainRun, lateRun } from './fixtures/lightsout-cues.mjs';
@@ -194,6 +195,25 @@ test('CALLED IT A NIGHT = a win\'s sound; the end is played once', () => {
   const S = roof({ w: 10 }), e = ears(), C = createCues(e);
   hear(C, e, S, 0); S.over = 1; S.cause = CAUSE_CALL; S.won = 50; S.tick++; hear(C, e, S, 0, true); S.tick++; hear(C, e, S, 0, true);
   assert.equal(e.of('overlord-beaten').length, 1); assert.equal(e.of('run-over').length, 0);
+});
+
+test('A HORDE DYING IN A ROW is thinned by THE PLAYER\'s own rule (sounds.js#admit): 64 aliens over 8 frames = a few voices', () => {
+  const S = roof({ w: 9 }), pool = [], D = BY['alien-death'], heard = []; let last = -1e9, lastK = 0, t = 0;
+  const sink = { play(id, k) { if (id !== 'alien-death') return true; const q = admit(pool, BUSY.voices, D, k, t, last, lastK); if (q < FREE) return false; if (q >= 0) pool.splice(q, 1); pool.push({ on: true, n: D, k, pri: SOUNDS[D].pri, at: t }); last = t; lastK = k; heard.push(t); return true; }, loop() {}, stop() {}, quiet() {} }, C = createCues(sink);
+  for (let a = 0; a < 64; a++) put(S, a, K_WALKER, 30 + (a % 8) * 40, 60 + (a >> 3) * 40);
+  S.tick++; C.frame(S, 0, 0);
+  for (let f = 1; f <= 8; f++) { t = f * 50; for (let a = (f - 1) * 8; a < f * 8; a++) { S.aon[a] = 0; S.alive--; } S.tick++; C.frame(S, 0, t); assert.ok(pool.length <= SOUNDS[D].cap); }
+  assert.equal(C.count().death, 64); assert.ok(heard.length >= 2 && heard.length <= 1 + Math.ceil(400 / SOUNDS[D].gap) + 1, `${heard.length} of 64 heard`);
+});
+
+test('THE BEAMS LET GO: the end is said for a while (the player\'s hang), a frozen world rests them, rest() stops them at once', () => {
+  const S = roof({ w: 9 }), off = [], stops = [], on = [], C = createCues({ play: () => true, loop(id, slot, w) { (w ? on : off).push(id); }, stop(id) { stops.push(id); }, quiet() {} });
+  let t = 0; const go = () => { S.tick++; t += 50; C.frame(S, 0, t); };
+  S.tgun[0] = 1; go(); S.tft[0] = S.tick; go(); assert.ok(on.length > 0, 'the laser is on');
+  const n = on.length; for (let i = 0; i < 12; i++) go(); assert.ok(on.length > n - 1 && off.length >= 4 && off.every(id => id === 'laser'), 'off is said frame after frame');
+  const m = off.length; for (let i = 0; i < 12; i++) go(); assert.equal(off.length, m, '… and then no more');
+  S.tft[0] = S.tick; go(); const k = on.length, z = off.length; for (let i = 0; i < 40; i++) { t += 16; C.frame(S, 0, t); } assert.ok(off.length > z, 'the world stands still (a wait for a line): the beam rests'); assert.ok(on.length > k);
+  C.rest(); assert.deepEqual(stops, ['laser', 'minigun']);
 });
 
 test('PURE + ZERO GARBAGE, as source: the tuning + the engine\'s words only; the frame\'s code makes no object, no array, no closure', () => {
