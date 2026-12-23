@@ -1,0 +1,65 @@
+# OVERCLOCK SOLO SCORES — BUG HUNT (Dec 22, 2026)
+
+One job (Ben): a solo OVERCLOCK run, from PLAY to the score on THE BOARD. No new features, no redesign, no change to its timings or points. Every bug
+below was RED on the old code first (a worktree of 03ed62c0 on :5174), then fixed. RE-PUBLISH: NO. Nothing already earned was touched.
+The rules of the area: docs/overclock.md "OC SOLO — BUG HUNT". The decisions: docs/games/plan.md "OVERCLOCK SOLO SCORES — BUG HUNT".
+
+## WHAT WAS WRONG (worst first — what a player notices now)
+1. **SIGNAL LOCK lost its points after a break.** A refresh, or the phone locked in the middle of SIGNAL LOCK: the server read the time away as slow
+   taps. Seen: the phone 286 points, the server 32. Now the same points as the phone showed. (`view.js` — `chal.broke`: an interrupted SIGNAL LOCK
+   goes up as one the clock closed, no `k`; it has no speed bonus, so nothing else changes. `proof.js#rxClamp` unchanged.)
+2. **A slow line played for nothing.** THE GO took four round trips, one after the other, in the ~2 s a solo start leaves it: from about 500 ms a trip
+   on, every run was unproven and paid nothing. Now two trips (`solo-go.js` — the GO leaves right behind the stamp): proven at 600 ms a trip in the
+   browser, at 900 ms in the unit rig. No new wait on screen.
+3. **… and nobody was told.** A run that does not count says so in ONE line in YOUR BEST's place, and has no SHARE: NOT COUNTED — NO LINE TO THE
+   BOARD · PART OF IT NEVER ARRIVED · THE GAME WAS UPDATED · IT CAME IN TOO LATE · THE CHECK REFUSED IT (`solo-end.js#noteFor`; the server's
+   answer carries the reason — `nc`).
+4. **PLAY AGAIN tapped at once on a slow line lost the run before it.** The report answered "refused for good" (409) where it meant "ask again" (425)
+   once the room had moved on (`api/report.js`). Now it is asked again and counts.
+5. **The page closed before the last answer had left** (a dead line, then opened again in a new tab): that last challenge was graded empty — the phone
+   896, the server 762. The run's leaves + answers now have a copy that outlives the tab (`solo-go.js#keepRun`, localStorage, the last run only).
+6. **The number on the end screen was the phone's, not the server's**, whenever the answer landed while it counted up (the old number was written
+   back over it), or after a warm share card: the picture showed the phone's sum. Now screen, share card, YOUR BEST, THE BOARD and the stored
+   result are one number, the server's (`solo-end.js#soloNumber` · `#serverScore`). A SHARE tapped before the answer waits for it, 4 s at most.
+
+## THE FOUR SUSPECTS
+| | |
+| --- | --- |
+| 1. a run worth nothing, said nowhere | PROVEN — 2 + 3 above |
+| 2. a leaf that never arrives | The tries are NOT burnt by a dead line: a write that hangs is on the phone's own copy of the tree, so no try is made; the SDK sends it when the line is back. 10 s, 40 s, 3 min without signal and a lock of 140 s in the last challenge all counted on the OLD code. The end screen never comes before the last leaf has landed (its step waits behind it on the same line). PROVEN beside it: 4 + 5 above |
+| 3. the count-up over the server's score | PROVEN — 6 above |
+| 4. the share card | PROVEN — 6 above |
+
+## HONEST PLAY — phone = server
+- 900 whole runs in Node (600 QUICK, 300 STANDARD; all 18 types, early, middle and last), each judged with the room's own stamps and once the room
+  has moved on: no difference. In the browser: 600 ms a trip · no signal for 10 s / 40 s / 3 min · locked · closed · refreshed in the middle of every
+  challenge + on the end screen · a phone 4 × slower (STANDARD) · SIGNAL LOCK through its real screen, 5 s away in the middle of it, 4 × slower ·
+  PLAY AGAIN twice: each counted once, the same number.
+- PLAY AGAIN across the 4 am line, two tabs reporting one run at once, asked again later: once each, on the right day; XP, the streak, the counted
+  plays, BEST QUICK RUN, YOUR BEST and NEW PERSONAL BEST agree (`server.test.mjs`).
+- THE DIFFERENCES THAT REMAIN (the server's number is the one shown): a leaf sent again after a lost write has no finish time → no speed bonus for
+  that challenge · the phone reads a finish from its own guess of the server's clock until the write lands: a point or two on a slow line.
+- A DEPLOY IN THE MIDDLE OF A RUN: an item the new pools dropped = the run is refused and says THE GAME WAS UPDATED; never graded against another item.
+
+## FAKED PLAY (a fresh reader with scripts, who had not seen these findings; the emulators only)
+Refused, all run: a forged total · forged answers · an earlier run's leaves · a leaf rewritten, deleted, back- or post-dated · a second GO · a run reported
+twice, three times at once, by another player, by another device of the same profile · someone else's node · a STANDARD run sent as QUICK.
+Proven and FIXED:
+- **Nothing played, paid.** A run with a made-up second name beside it never met the solo judge; "one real player" made it a solo row: 15 XP, up to 4 a
+  day, + a streak day. Now a solo GO proves a play only for a solo run, and a run with no point in it is empty there too (`api/report.js`).
+- **The same item named ten times** in a challenge's deal (one known answer): refused (`proof.js`). An honest deal never repeats one: 1,500 matches of one
+  night, the pools long used up.
+- **A run kept for another day** (its record written a day later) was credited to that day — a streak day on demand. Its day is its last answer's now.
+Proven and LEFT (each needs a new decision — OPEN FOR BEN): starting run after run and playing only the ones with challenges he likes (or timing the GO's
+own millisecond for it) — his answers are still graded · a made-up second name + forged answers in the types a ROOM match does not re-grade: 15 XP, up to
+4 a day, never a counted play, never the board (the room path: a later pass).
+
+## SUSPECTED (no proof — untouched)
+- A pool item whose ANSWER is edited under the same id, or a word list that changes, in a deploy that lands in the middle of a run.
+- A pool that never reached the phone before its challenge + a deploy that changes that pool at the same time: graded against another item.
+
+## THE CHECKS
+`tests/oc-solo-scores.test.mjs` (9) · `server.test.mjs` "OC SOLO" (5) · `e2e-oc-end.mjs` (30, no emulators) · `e2e-oc-lost.mjs` (47) · the rig they share,
+`kit/oc-solo-rig.mjs` (THE LINE: a slow or dead line per phone). In the cloud: e2e-oc-end in the browser job; e2e-oc-solo + five of e2e-oc-lost's stories in a
+job of their own (`solo`), side by side — the browser job is at 15 of its 25 minutes and e2e-oc-solo takes about 5 more of real play. Shots:
+`Downloads\NEON\oc-solo-bug-hunt`.

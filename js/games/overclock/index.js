@@ -14,6 +14,7 @@ import { usedOf } from '../kit/night.js';
 import { dealMatch, DEALT, orderFor, playedTypes } from './deal.js';
 import { ocSeedOf, soloOrder, makeHead } from './proof.js';
 import { soloGo } from './solo-go.js';
+import { unprovenRun } from './solo-end.js';
 import { loadBank, bankFor, BANK_TYPES } from './banks.js';
 import { loadLengths, answersFor } from '../cipher/words.js';
 import { lazyView, gameSheets } from '../lazy-view.js';
@@ -184,6 +185,8 @@ export const finalRanks = game => ocStandings(game).map(r => ({ uid: r.uid, rank
 // PLAY NOW's add-on — SHARE YOUR RUN: the console's solo podium offers SHARE when a cartridge has this (a lazy share.js draws the card ON THE
 // PHONE through the kit's frame — js/games/kit/share-run.js) → 'shared' | 'saved' | 'copied' | 'none' | 'failed'
 export const shareRun = (game, state) => lazyImport(import('./share.js'), './share.js').then(m => m.shareRun(game, state));
+/** NO SHARE for a solo run that does not count (OC SOLO — BUG HUNT, Dec 22: THE GO never came) — one the server refuses later: victory.js takes it down */
+export const shareOk = game => !unprovenRun(game);
 export const warmShare = (game, state) => lazyImport(import('./share.js'), './share.js').then(m => m.warmShare(game, state));   // (PRISM WRAP — built before the tap)
 
 // THE DAILY PLUG-IN (OC5 — SHIPS OFF; docs/cartridge.md D2): the server-picked, sealed DAY SET in → today's six (a solo QUICK run, fully

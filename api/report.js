@@ -29,7 +29,7 @@ import { jaywalkSolo, jaywalkMatch, setAntiCheat as setJwAntiCheat } from './_li
 import { highriseSolo, highriseMatch, HIGHRISE_COUNTS, setAntiCheat as setHrAntiCheat } from './_lib/highrise.js';
 import { freefallSolo, freefallMatch, FREEFALL_COUNTS } from './_lib/freefall.js';
 import { sidewaysSolo, sidewaysMatch, sidewaysLive, sidewaysCalls, SIDEWAYS_COUNTS } from './_lib/sideways.js';   // (SIDEWAYS P4A — the solo run's proof node; its counting ON since THE GO-LIVE, Dec 6)   // (FREEFALL F4A — the solo run's proof node; its counting ON since THE GO-LIVE)
-import { overclockSolo } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
+import { overclockSolo, whyCode } from './_lib/overclock.js';   // (OC10 — THE SERVER GRADES OVERCLOCK SOLO: the solo run's proof node judged — its matches stay host-graded)
 import { loVerdict, loMatchId } from './_lib/lightsout.js';   // (LIGHTS OUT P1 — THE NETWORK SPIKE: the lockstep log's replay; judged, shown in the lab only)
 import { goUids, firstGo, onTime, liveRetryMs, VERIFIED_SOLO } from '../js/core/proof.js';
 import { liveOf as jaywalkLive } from '../js/games/jaywalk/director.js';   // (THE CONSOLE FIX: the live runs — PURE, the host's own rule)
@@ -41,7 +41,7 @@ import { pidOf } from './_lib/profiles.js';
 import { dedupePids } from '../js/core/progress.js';
 import { applyMatch, wouldApply, needsRetry, mergeOutcomes, MIN_MATCH_GAP_MS } from './_lib/stats.js';
 import { bumpPlayed } from './_lib/activity.js';
-import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, prismQuitWin, loneExtras, loneHeld, SW_BOARD } from '../js/core/match-report.js';
+import { extractMatch, unreportable, REPORT_GAMES, DEALER_GAMES, SOLO_OK, prismVerify, prismQuitWin, loneExtras, loneHeld, SW_BOARD, soloEmpty } from '../js/core/match-report.js';
 import { ocRegrade } from '../js/games/overclock/regrade.js';
 import { ocBank } from './_lib/oc-banks.js';
 import { GAMES, MAX_PLAYERS } from '../js/config.js';
@@ -331,15 +331,18 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   //  seated stranger's own GO written into it could otherwise turn an honest solo run into "a match" and have it refused)
   const goers = PG ? (g0 => goUids(proofTree).filter(u => onTime(proofTree[u], g0) && (!SOLO_PROOF[night.g] || named.includes(u))))(firstGo(proofTree)) : [];
   const jwSolo = !!PG && named.length === 1 && named[0] === uid && Object.keys(night.p || {}).length <= 1 && goers.every(u => u === uid);
-  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null, ocScore = null;   // (ocScore — OC10: the total THE SERVER graded, an OVERCLOCK solo run)   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
+  let jwGo = 0, judged = null, matchPlayed = null, matchGame = null, swSig = null, swRuns = null, ocScore = null, ocWhy = null;   // (ocScore — OC10: the total THE SERVER graded, an OVERCLOCK solo run)   // (swRuns — v12 KEEP CRASHED RUNS: every judged SIDEWAYS run's replay record — api/_lib/swrun.js)   // (swSig — SIDEWAYS FIX A: the judge's script signatures, logged at the count)   // (judged: the SERVER's own row of the reporter — THE SWITCH's answer reads it · matchPlayed: the uids the server's replay saw PLAY — a hop / a landed slab)
   const jwGame = async () => {
     const node = proofTree && proofTree[uid] !== undefined ? proofTree[uid] : await rd(`${R0}/${PG.node}/${matchId}/${uid}`);   // (A4: the tree is read once)
     const J = PG.solo({ code, matchId, uid, node, game, now, nightAt: night.at });   // (OC10: + the room's game (OVERCLOCK reads only the SERVER's own start stamps, game/ps) + the clock — the other games ignore them)
     // (OC10: a leaf still in the air when the report came — "still settling": the queue asks again; past LEAF_GRACE_MS the run is refused)
     if (J.v && J.v.wait) throw new ApiError(425, 'not_final', 'The run is still being sealed.');
     jwGo = (node && Number(node.go)) || 0;
+    // (OC SOLO — BUG HUNT, Dec 22: THE ONE DAY LINE — a run's day is its LAST ANSWER's: its record can be written hours later (a phone asleep on the
+    //  podium — or a run kept on purpose for a day without one). A minute for the last challenge's own screens)
+    if (night.g === 'overclock' && node && node.c) { const last = Math.max(0, ...Object.values(node.c).map(L => Number(L && L.at) || 0)); if (last > 0) at = Math.min(at, last + 60_000); }
     judged = J.game.results[uid];
-    if (night.g === 'overclock') ocScore = J.v && J.v.ok ? J.v.score : null;
+    if (night.g === 'overclock') { ocScore = J.v && J.v.ok ? J.v.score : null; ocWhy = J.v && !J.v.ok ? whyCode(J.v.why) : null; }
     swSig = J.sig || null; swRuns = J.runs || null;
     if (!J.v.ok) console.warn(`${night.g} run refused`, `${code}_${matchId}`, J.v.why);
     else if (J.v.cut) console.warn(`${night.g} run cut`, `${code}_${matchId}`, J.v.cut.why, J.v.cut.tick);
@@ -408,7 +411,8 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     }
   } else if (jwSolo) {
     // (the room moved on — HOP AGAIN started the next run: this run's proof node is still there (the next start keeps it) → the same replay)
-    try { ex = extractMatch(await jwGame(), {}); } catch (e) { throw new ApiError(409, 'unverifiable', e.message); }
+    // (OC SOLO — BUG HUNT, Dec 22: a leaf still in the air — PLAY AGAIN tapped at once on a slow line — is "ask again" here too, never a refusal for good)
+    try { ex = extractMatch(await jwGame(), {}); } catch (e) { if (e instanceof ApiError) throw e; throw new ApiError(409, 'unverifiable', e.message); }
     src = 'proof';
   } else if (jwMatch) {
     // (the room moved on — a rematch: the finished match's proof nodes are still there (a start keeps the last match's) → the same replay
@@ -435,7 +439,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     const trees = await Promise.all([...T.room.map(p => rd(`${R0}/${p}`)), ...T.seal.map(p => rd(`seal/${code}/${p}`))]);
     const goTrees = await Promise.all((T.go || []).map(p => rd(`${R0}/${p}`)));   // (OC10 — the SOLO_PROOF tree)
     proofs = trees;
-    proven = provenUids(ex.gid, trees, SOLO_PROOF[ex.gid] ? goTrees.map(t => onlyNamed(t, named)) : goTrees);   // (OC10 — L6: the named players' solo nodes only)
+    proven = provenUids(ex.gid, trees, SOLO_PROOF[ex.gid] ? (jwSolo ? goTrees.map(t => onlyNamed(t, named)) : []) : goTrees);   // (OC10 — L6: the named players' solo nodes only · OC SOLO, Dec 22: and only for a SOLO run — its judge reads it. In a match a solo GO proved a play nobody judged)
     // (REVIEW FIX A — MUST 3 + THE PROOF PASS: a MATCH of a proof game counts a player only with a MOVE in the server's own replay — a
     //  landed slab (HIGH RISE), a hop (JAYWALK): a GO alone is not a play)
     if (matchPlayed) proven = new Set([...proven].filter(u => matchPlayed.has(u)));
@@ -489,6 +493,8 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
     //  Its HELD run's /admin row is a solo run's (loneHeld). Every other game's lone room: the bare solo row, as before.)
     ex.rows = { [uid]: { ...asSoloRow(ex.rows[uid]), ...(loneExtras(ex.gid, ex.rows[uid], matchGame && matchGame.results ? matchGame.results[uid] : null) || {}) } };
     ex.rejected = ex.rejected.map(r => (r && r.uid === uid ? loneHeld(ex.gid, r) : r));
+    // (OC SOLO — BUG HUNT, Dec 22: nothing played is nothing played here too — a run with a ghost beside its name never met the solo judge, and paid)
+    if (SOLO_PROOF[ex.gid] && inRoom && soloEmpty(game, uid)) ex.rows[uid].empty = 1;
     ex.solo = true;
   }
   ex.n = ex.solo ? 1 : Math.min(MAX_PLAYERS, real);
@@ -505,6 +511,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   if (ex.gid === 'overclock' && ex.n < 2) for (const u of Object.keys(ex.rows)) if (ex.rows[u] && ex.rows[u].rec && ex.rows[u].sv !== 1) delete ex.rows[u].rec['overclock-quick'];
   // (OC10: the score THE SERVER graded rides the outcome — the solo end screen shows it, never the phone's own sum)
   if (ocScore != null && ex.gid === 'overclock' && ex.rows[uid] && ex.rows[uid].sv === 1) ex.rows[uid].sc = ocScore;
+  if (ocWhy && ex.gid === 'overclock' && ex.rows[uid]) ex.rows[uid].nc = ocWhy;   // (OC SOLO — BUG HUNT, Dec 22: why it is not counted — the end screen's one line)
 
   // (a uid with no profile is never given one here — it isn't counted: each phone makes its own profile when it joins)
   const pids = {};

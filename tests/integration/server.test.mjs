@@ -5613,6 +5613,96 @@ test('OC10 — THE FRESH-EYES REVIEW: a host\'s sv + a ghost participant is neve
   assert.equal(await val(`pstats/${g2.pid}/cp`), 1);
 });
 
+// OC SOLO — BUG HUNT (Dec 22; docs/overclock.md "OC SOLO — BUG HUNT")
+test('OC SOLO — PLAY AGAIN at once (the room has moved on): a leaf still in the air is "ask again", never a refusal for good — and counts once it lands', async () => {
+  const g = await ensure('u-air1', 'AIRBORNE');
+  tick(10 * 60_000);
+  const R = await seedRoom('overclock', ['u-air1'], { mode: 'quick', noGame: true, node: n => { delete n.c[5]; return n; } });
+  await rejects(report('u-air1', R), 425, 'not_final');
+  assert.equal(await val(`results/${R.code}_${R.matchId}`), null, 'nothing sealed while it is awaited');
+  await ref(`rooms/${R.code}/ocs/${R.matchId}/u-air1/c/5`).set(R.run.node.c[5]);
+  const r = await report('u-air1', R, clock + 5000);
+  assert.equal(r.status, 'counted'); assert.ok(r.outcome.sc > 0 && !r.outcome.skip, JSON.stringify(r.outcome).slice(0, 160));
+  assert.equal(await val(`pstats/${g.pid}/cp`), 1);
+});
+test('OC SOLO — a refused run\'s answer says WHY (the end screen\'s one line): a lost leaf, another build\'s item, anything else; a counted one says nothing', async () => {
+  for (const [uid, opts, nc, later] of [
+    ['u-nc1', { drop: 3 }, 'lost', 130_000],
+    ['u-nc2', { node: n => { for (const L of Object.values(n.c)) if (L.d) { L.d = JSON.stringify(JSON.parse(L.d).map(x => (typeof x === 'string' ? 'gone-id' : x))); } return n; } }, 'old', 0],
+    ['u-nc3', { node: n => ({ ...n, c: { ...n.c, 9: n.c[5] } }) }, 'check', 0],
+    ['u-nc4', {}, undefined, 0]]) {
+    await ensure(uid, uid.slice(2).toUpperCase());
+    tick(10 * 60_000);
+    let R; do R = await seedRoom('overclock', [uid], { mode: 'quick', ...opts }); while (nc === 'old' && !Object.values(R.run.node.c).some(L => L.d));
+    const r = await report(uid, R, clock + later);
+    assert.equal(r.outcome.nc, nc, `${uid}: ${JSON.stringify(r.outcome).slice(0, 160)}`);
+    assert.equal(r.outcome.skip, nc ? 'empty' : undefined, uid);
+  }
+});
+
+test('OC SOLO — PLAY AGAIN twice in one room, across the 4 am line, each run reported by two tabs at once and again later: each counts ONCE, on the day it was played; XP, the streak, the counted plays, the board and the bests agree', async () => {
+  const { streakDay, dayNum } = await import('../../js/core/streak.js');
+  const g = await ensure('u-again', 'AGAIN');
+  tick(10 * 60_000);
+  while (streakDay(clock + 60_000) === streakDay(clock)) tick(60_000);   // (one minute before 4 am Eastern)
+  const code = nextCode(), runs = [], before = streakDay(clock);
+  const put = async (go, p) => {   // (the next run in the SAME room: the room's game is now this one — the last one's record + tree stay)
+    const matchId = `agn${runs.length}x`, run = playSoloRun({ code, uid: 'u-again', matchId, mode: 'quick', go, p, speed: 0.2, seedTag: matchId }), end = Math.max(...Object.values(run.node.c).map(L => L.at)) + 4000;
+    await ref(`rooms/${code}`).update({ meta: { hostId: 'u-again', status: 'playing', createdAt: go - 60_000, activeAt: end, locked: true }, 'players/u-again': { name: 'AGAIN', color: 'cyan', avatar: 'bolt', joinedAt: 0 },
+      game: { ...run.game, phaseStartAt: end }, [`night/${matchId}`]: { g: 'overclock', at: end, p: { 'u-again': 0 }, n: { 'u-again': 'AGAIN' } }, [`ocs/${matchId}`]: { t0: go - 40, 'u-again': run.node } });
+    const R = { code, matchId, run, end }; runs.push(R); return R;
+  };
+  const first = await put(clock - 8 * 60_000, 0.6);
+  assert.equal(streakDay(first.end), before, 'the first run ended before 4 am');
+  // … its report is late: the next run is already on (the room moved on), and it is past 4 am
+  const second = await put(clock + 120_000, 1);
+  assert.notEqual(streakDay(second.end), before, 'the second one after it');
+  clock = second.end + 2000;
+  const twice = await Promise.allSettled([report('u-again', first), report('u-again', first)]);   // (two tabs of one run)
+  for (const t of twice) assert.ok(t.status === 'fulfilled' || t.reason.status === 425, String(t.reason));
+  const r1 = await report('u-again', first);
+  await rejects(report('u-again', second), 425, 'too_soon');   // (two reports within the 45 s gap: told to ask again — the queue does)
+  tick(50_000);
+  const r2 = await report('u-again', second);
+  const third = await put(clock + 5000, 0.3); clock = Math.max(clock + 50_000, third.end + 1000);
+  const r3 = await report('u-again', third), again = await report('u-again', second);
+  assert.deepEqual([r1, r2, r3].map(r => r.outcome.sc), runs.map(R => Object.values(R.run.phone).reduce((n, x) => n + x.pts, 0)), 'each: the phone\'s own score');
+  assert.deepEqual([again.outcome.sc, again.outcome.xp.gain], [r2.outcome.sc, r2.outcome.xp.gain], 'asked again: the same answer');
+  assert.deepEqual([r1, r2, r3].map(r => r.outcome.xp.gain > 0), [true, true, true]);
+  const st = await val(`pstats/${g.pid}`), top = Math.max(...[r1, r2, r3].map(r => r.outcome.sc));
+  assert.equal(st.cp, 3, 'three counted plays'); assert.equal(st.g.overclock.p, 3); assert.equal(st.xp, [r1, r2, r3].reduce((n, r) => n + r.outcome.xp.gain, 0), 'the XP = the three answers\' sum');
+  assert.equal((r3.outcome.bests || {})['overclock-quick'], top, 'YOUR BEST = the best of the three');
+  assert.ok((r2.outcome.pbs || []).some(b => b.b === 'overclock-quick' && b.v === r2.outcome.sc), 'NEW PERSONAL BEST with the second run\'s own score');
+  const row = JSON.stringify(await val('lb/overclock-quick')); assert.ok(row.includes(String(top)), 'BEST QUICK RUN on THE BOARD = the same number');
+  assert.equal(st.day.k, streakDay(second.end)); assert.equal(dayNum(streakDay(second.end)) - dayNum(before), 1);
+  assert.equal(st.st && st.st.n != null ? st.st.n : r3.outcome.streak.n, 2, 'the streak: two days');
+});
+
+test('OC SOLO — FAKED PLAY: a run with NOTHING PLAYED pays nothing, whatever else its record names (a ghost beside him: no judge, "one real player" → a solo row)', async () => {
+  for (const [uid, boards] of [['u-nil1', false], ['u-nil2', true]]) {
+    const g = await ensure(uid, uid.slice(2).toUpperCase());
+    tick(10 * 60_000);
+    const R = await seedRoom('overclock', [uid], { mode: 'quick' });
+    const zero = Object.fromEntries(R.game.order.map((t, ci) => [ci, { [uid]: { pts: 0, ok: 0, parts: 3 }, 'u-ghost9': { pts: 0, ok: 0, parts: 3 } }]));
+    await ref(`rooms/${R.code}`).update({ 'game/participants': { [uid]: true, 'u-ghost9': true }, 'game/results': zero, [`night/${R.matchId}/p`]: { [uid]: 2, 'u-ghost9': 2 }, [`night/${R.matchId}/n`]: { [uid]: 'X', 'u-ghost9': 'Y' }, [`ocs/${R.matchId}/${uid}/c`]: null,
+      ...(boards ? { [`oc/${R.matchId}/0/${uid}`]: { p: 0, ok: 0, n: 3, done: false, at: clock - 60_000 } } : {}) });
+    const r = await report(uid, R).catch(e => ({ outcome: { skip: e.code } }));
+    assert.ok(r.outcome.skip && !(r.outcome.xp && r.outcome.xp.gain), `${boards ? 'an empty board of his own' : 'a GO alone'}: ${JSON.stringify(r.outcome).slice(0, 160)}`);
+    const st = await val(`pstats/${g.pid}`); assert.ok(!st || (!st.xp && !(st.st && st.st.n)), 'no XP, no streak day');
+  }
+});
+test('OC SOLO — FAKED PLAY: a run kept for another day (its record written a day later) is credited to the day it was PLAYED', async () => {
+  const { streakDay } = await import('../../js/core/streak.js');
+  const g = await ensure('u-bank1', 'BANKER');
+  tick(10 * 60_000);
+  const R = await seedRoom('overclock', ['u-bank1'], { mode: 'quick' }), last = Math.max(...Object.values(R.run.node.c).map(L => L.at)), day = streakDay(last);
+  tick(26 * 3_600_000);
+  await ref(`rooms/${R.code}/night/${R.matchId}/at`).set(clock);
+  const r = await report('u-bank1', R);
+  assert.equal(r.status, 'counted'); assert.ok(r.outcome.sc > 0);
+  assert.equal((await val(`pstats/${g.pid}`)).day.k, day, 'the day of its last answer, never the record\'s');
+});
+
 // PAY THE WINNER WHO LEAVES (Ben, Dec 22 — docs/games/plan.md "BEN'S ANSWERS"; docs/profiles.md "THE LEAVER IS PAID"): in a PRISM DROP / OVERCLOCK room match a
 // named player whose SEAT is gone keeps his row when the server knows his account AND he has his own node of THIS match in THIS room.
 const HOST_GRADED_TWO = ['prism', 'overclock'];

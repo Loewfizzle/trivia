@@ -3,6 +3,7 @@
 import { runCard, shareRunCard, warmRunCard } from '../kit/share-run.js';
 import { spacedText } from '../../daily/share.js';
 import { totals } from './logic.js';
+import { serverScore, setServerScore, noteFor, answerOf } from './solo-end.js';
 import { ACCENT } from './meta.js';
 import { fmtNum } from '../../ui/components.js';
 
@@ -32,10 +33,10 @@ export function ocNumFace() {
 }
 
 /** PURE: the card's inputs from the match's PUBLIC fields — the mode, this player's total, the challenges they got right, their display name */
-export function ocRunCard(game, { uid, name, look }) {
+export function ocRunCard(game, { uid, name, look, sc = null }) {   // (sc — OC SOLO, Dec 22: THE SERVER's score, once it has answered; else the phone's own sum)
   const res = (game && game.results) || {}, n = Array.isArray(game && game.order) ? game.order.length : Object.keys(res).length;
   const right = Object.values(res).filter(r => r && r[uid] && (r[uid].ok === true || (r[uid].pts || 0) > 0)).length;
-  const score = (totals(game || {})[uid]) || 0, mode = game && game.settings && game.settings.mode;
+  const score = sc != null ? sc : (totals(game || {})[uid]) || 0, mode = game && game.settings && game.settings.mode;
   return runCard({ game: 'overclock', title: 'OVERCLOCK', mode: mode === 'standard' ? 'STANDARD' : mode === 'marathon' ? 'MARATHON' : 'QUICK', name, big: fmtNum(score), bigUnit: 'POINTS',
     result: `${right} OF ${n} CHALLENGE${n === 1 ? '' : 'S'} RIGHT`, look, accent: ACCENT });
 }
@@ -53,10 +54,26 @@ export function drawScoreMiddle(c, box, card) {
 function cardOf(game, state) {
   const uid = state && state.uid, me = (state && state.players && state.players[uid]) || {};
   const look = typeof document !== 'undefined' && document.body.dataset.look === 'day' ? 'day' : 'night';
-  return ocRunCard(game, { uid, name: me.name, look });
+  return ocRunCard(game, { uid, name: me.name, look, sc: serverScore(game && game.matchId) });
 }
 // (the tap's share goes out IN the tap once the face is settled — the podium's warmShare settled it seconds before: iOS opens the share sheet
 //  only from a user gesture; a tap before that waits for the face, as the warm card would)
-export const shareRun = (game, state) => { const go = () => shareRunCard(cardOf(game, state), drawScoreMiddle); return faceReady ? go() : ocNumFace().then(go); };
+// (OC SOLO — BUG HUNT, Dec 22: a SHARE before the server has answered WAITS for its number (≤ SHARE_WAIT_MS — PREPARING…): the card never shows
+//  another score than THE BOARD. The wait outlived the tap → 'ready': SHARE lights up, the next tap sends it. No answer at all (the line is gone):
+//  the phone's own sum, as the end screen shows)
+export const SHARE_WAIT_MS = 4000;
+const tapLive = () => { try { return !navigator.userActivation || navigator.userActivation.isActive; } catch { return true; } };
+export const shareRun = (game, state) => {
+  const go = () => shareRunCard(cardOf(game, state), drawScoreMiddle), send = () => (faceReady ? go() : ocNumFace().then(go));
+  if (Object.keys((game && game.participants) || {}).length !== 1 || serverScore(game.matchId) != null) return send();
+  return answerOf(game, state, SHARE_WAIT_MS).then(async o => {
+    if (noteFor(game, o)) return 'none';   // (refused: the end screen says so, and SHARE goes)
+    if (!o) return send();
+    if (typeof o.sc === 'number') setServerScore(game.matchId, o.sc);
+    if (tapLive()) return send();
+    await warmShare(game, state);
+    return 'ready';
+  });
+};
 /** PRISM WRAP — the card built before the tap (ui/final.js warms it once the podium has settled) — OC10: behind the number's face */
 export const warmShare = (game, state) => ocNumFace().then(() => warmRunCard(cardOf(game, state), drawScoreMiddle));

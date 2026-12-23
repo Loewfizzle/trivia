@@ -13,6 +13,7 @@
 //   WINNER stamp, no fanfare, no co-winners — a graphite NOBODY SCORED stamp + "0 POINTS". A solo run with 0 → no personal-best line
 //   (the server never records it either — core/match-report.js#overclockExtra).
 // 60 fps: transform + opacity only; every glow is a static layer. Reduced motion / a late rejoin: the sign lit at rest, no rays turning.
+import { noteFor, setServerScore, soloNumber } from './solo-end.js';
 import { h, reducedMotion } from '../../ui/dom.js';
 import { avatar, countUp, fmtNum } from '../../ui/components.js';
 import { colorHex } from '../../config.js';
@@ -38,6 +39,13 @@ export const tubeGlyph = ch => LETTERS[ch] || EXTRA[ch] || null;
 const STEP = 12;   // a letter's advance (10 wide + 2), a space = 7
 let signN = 0;
 /** the name as tube letters: every glyph its own HTML-wrapped layers (unlit glass · lit tube) — only the lit layer's opacity animates */
+/** a run the SERVER refused after the podium came up: SHARE goes, with the rule beside it (index.js#shareOk: never there for one unproven) */
+function dropShare(el) {
+  const f = el.closest('.final'), b = f && f.querySelector('.final-share'), d = b && [b.nextElementSibling, b.previousElementSibling].find(x => x && x.matches('.final-div'));
+  if (d) d.remove();
+  if (b) b.remove();
+}
+
 export function neonSign(names, { delay = 500, step = 85 } = {}) {
   const id = `ocsg${++signN}`;
   let k = 0;
@@ -92,19 +100,31 @@ export function finalScene(el, game, state) {
   if (solo) {
     const mine = rows[0] || { score: 0 };
     const stamp = h('div.oc-vic-stamp.is-solo', h('span.oc-vic-stamp-glow', { 'aria-hidden': 'true' }), h('b', 'YOUR SCORE'));
-    const best = h('div.oc-vic-best');
-    kids.push(stamp, h('div.oc-vic-solo', h('b.oc-vic-solo-n', still ? fmtNum(mine.score) : '0'), h('span.oc-vic-solo-k', 'POINTS')), best);
-    if (!still && !zero) setTimeout(() => { const n = el.querySelector('.oc-vic-solo-n'); if (n && n.isConnected) countUp(n, 0, mine.score, 1400); }, 700);
+    // (OC SOLO — BUG HUNT, Dec 22: a run that does NOT COUNT says so in the best line's place — solo-end.js#noteFor — and gets no SHARE)
+    const best = h('div.oc-vic-best'), n = h('b.oc-vic-solo-n', '0');
+    const say = o => { const t = noteFor(game, o, mine.score); if (!t) return false; best.className = 'oc-vic-note'; best.textContent = t; dropShare(el); return true; };
+    kids.push(stamp, h('div.oc-vic-solo', n, h('span.oc-vic-solo-k', 'POINTS')), best);
+    // (… THE COUNT-UP never writes over the server's number: soloNumber — the answer often lands while it still counts)
+    const big = soloNumber(n, { countUp, fmt: fmtNum });
+    big.aim(mine.score);
+    if (still || zero) big.still(); else setTimeout(() => { if (n.isConnected) big.count(); }, 700);
+    const noGo = say(null);
     // (A2: a 0 run never shows a personal-best line — the server keeps no board row for it)
     // NEW PERSONAL BEST — only from the server's own answer (OC5: QUICK + STANDARD solo runs each have a board; /api down = just the score)
-    if (!zero) lazyImport(import('../../profile/queue.js'), '../../profile/queue.js').then(Q => {
+    if (!zero && !noGo) lazyImport(import('../../profile/queue.js'), '../../profile/queue.js').then(Q => {
       const k = state && state.code ? Q.matchKey(state.code, game.matchId) : null;
       // (CITY PART 1 — OVERCLOCK = ONE BOARD: a QUICK run's board is overclock-quick, solo or in a room; a STANDARD run has none — no line)
       const show = o => {
         if (!o || !best.isConnected) return;
         // OC10 — THE SERVER GRADES OVERCLOCK SOLO: the score on screen = THE SERVER's grade once its answer is in (`sc` — the same number on honest
         // play; a run it graded lower shows its own). No answer (the server unreachable): the phone's own sum, as ever — it pays nothing
-        if (typeof o.sc === 'number' && o.sc !== mine.score) { const n = el.querySelector('.oc-vic-solo-n'); if (n && n.isConnected) { n.textContent = fmtNum(o.sc); mine.score = o.sc; } }
+        if (typeof o.sc === 'number') {
+          big.set(o.sc);
+          // (… and THE SHARE CARD's: the one warmed with the phone's sum is drawn again)
+          setServerScore(game.matchId, o.sc);
+          if (o.sc !== mine.score) { mine.score = o.sc; lazyImport(import('./share.js'), './share.js').then(m => m.warmShare(game, state)).catch(() => {}); }
+        }
+        if (say(o)) return;
         const pb = (o.pbs || []).find(x => /^overclock-/.test(String(x.b)));
         if (pb) {
           stamp.querySelector('b').textContent = 'NEW PERSONAL BEST';

@@ -90,9 +90,10 @@
     const L = await import('/js/games/sideways/logic.js'); rows = L.gameStandings(game).map(r => ({ uid: r.uid, rank: r.rank, score: r.corners }));
     kicker = match ? 'SIDEWAYS · MATCH' : 'SIDEWAYS · SOLO'; extra = { scoreLabel: 'CORNERS', winnerLine: nm => `${nm} TOOK THE MOST CORNERS` };
   } else if (G === 'overclock') {
+    // (&live=1 = the victory just began: its number counts up · &nogo=1 = a solo run THE GO never came for — e2e-oc-end)
     // (OC9 — a match: its award chips (a streak + a fastest) · &co=1 = CO-WINNERS · &zero=1 = NOBODY SCORED)
     const res = Object.fromEntries(order.map((u, i) => [u, { pts: Q.get('zero') ? 0 : match ? Math.round(4120 - (Q.get('co') && i === 1 ? 0 : i) * 310) : S(i), ok: 5 }]));
-    game = { id: 'overclock', matchId: 'mprev', phase: 'final', participants, results: { 5: res }, settings: { mode: 'quick' }, total: 6, ci: 5, order: ['trivia', 'truefalse', 'trivia', 'truefalse', 'trivia', 'trivia'], phaseStartAt: 1, ...(match && !Q.get('zero') ? { combo: Object.fromEntries(order.map((u, i) => [u, { c: 0, m: 9 - i }])), tm: { 5: Object.fromEntries(order.map((u, i) => [u, 9000 + i * 900])) } } : {}) };
+    game = { id: 'overclock', matchId: 'mprev', phase: 'final', participants, results: { 5: res }, settings: { mode: 'quick' }, total: 6, ci: 5, order: ['trivia', 'truefalse', 'trivia', 'truefalse', 'trivia', 'trivia'], phaseStartAt: Q.get('live') ? Date.now() - 8000 : 1, ...(match || Q.get('nogo') ? {} : { pv: 1 }), ...(match && !Q.get('zero') ? { combo: Object.fromEntries(order.map((u, i) => [u, { c: 0, m: 9 - i }])), tm: { 5: Object.fromEntries(order.map((u, i) => [u, 9000 + i * 900])) } } : {}) };
     const L = await import('/js/games/overclock/logic.js'); rows = L.standings(game); kicker = 'OVERCLOCK · 6 CHALLENGES'; extra = { scoreLabel: 'PTS', winnerLine: nm => `${nm} RAN THE HOTTEST` };
   }
   // (the server's answer for this match, as profile/queue.js keeps it: YOUR BEST n · AVG n — &best=1 a NEW BEST · &nobest=1 none)

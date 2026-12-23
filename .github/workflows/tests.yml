@@ -162,6 +162,7 @@ jobs:
             node e2e-room-doors.mjs "$CHROME" ./shots
             node e2e-fix-pass.mjs "$CHROME"
             FAST=1 SHOTS=0 node e2e-prism.mjs "$CHROME" ./shots-prism
+            node e2e-oc-end.mjs "$CHROME"
             if [ "$PRIVATE_REPO" != "true" ]; then
               node e2e-conn.mjs "$CHROME" ./shots
               SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence
@@ -174,3 +175,48 @@ jobs:
           name: smoke-shots
           path: tests/integration/shots/
           retention-days: 7
+
+  solo:
+    name: OVERCLOCK's solo runs, PLAY to THE BOARD (emulators, headless Chrome)
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/integration/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install (firebase-admin for /api; emulators; Playwright's driver — the runner's own Chrome, no download)
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix tests/integration --no-audit --no-fund
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$HOME/wk" --no-audit --no-fund playwright@1.56.1
+      - name: Cache the emulator downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('tests/integration/package-lock.json') }}
+      - name: Let Chrome use its sandbox (Ubuntu 24.04 restricts user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # (OC SOLO — BUG HUNT, Dec 22: a job of its own, side by side — e2e-oc-solo plays seven real runs, ~5 minutes of the players' own clock: the
+      #  browser job (15 of its 25) had no room for it, and no page may open beside the api job's suites)
+      - name: OVERCLOCK solo - counted, forged, a lost leaf, a bad line, a refresh, a page closed
+        working-directory: tests/integration
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          npx firebase emulators:exec --only database,auth --project demo-arcade --config ../../firebase.json '
+            set -e
+            (cd ../.. && node scripts/serve.mjs --emu > /tmp/serve.log 2>&1 &)
+            for i in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
+            node e2e-oc-solo.mjs
+            node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo
+          '

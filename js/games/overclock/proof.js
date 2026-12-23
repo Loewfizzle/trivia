@@ -10,7 +10,8 @@
 // THE TREE rooms/{CODE}/ocs/{matchId} = { t0, {uid}: { h: { m, pl }, go, c/{ci}: { a, d?, s, o, k?, at } } }
 //   t0 — THE STAMP (the server's time, the tree's first write — kit/proof-io.js#stampT0, the shared one)
 //   h  — THE HEAD, written WITH the GO (before the seed exists): the mode + the night's played types (the order's night memory, deal.js#playedTypes)
-//   go — THE GO: the server's time — THE RUN'S SEED is made of it (ocSeedOf): the phone can't pick or re-roll it; a match id has ONE GO
+//   go — THE GO: the server's time — THE RUN'S SEED is made of it (ocSeedOf); a match id has ONE GO. (A script can start
+//        run after run and keep the challenges it likes — docs/overclock.md "OC SOLO — BUG HUNT"; its answers are graded all the same)
 //   c/{ci} — ONE LEAF A CHALLENGE, sealed when it ENDS (write-once, server-stamped `at`): a = the proof value (grade.js#gradeProof), d = the deal
 //        the run used for it (THE NIGHT MEMORY's items — validated by generate() against the pools), s = its start (the host's playStartAt),
 //        o = the phone's own ok, k = finished (doneAt = `at`: the leaf rides the board's DONE write — one atomic write, one stamp)
@@ -114,6 +115,9 @@ export function judgeOcSolo({ code, matchId, uid, node, ps = null, bank = () => 
       //  fall back to another item and grade honest picks against it: refused (never a misgrade); regrade.js's "blind" case, the solo way)
       const ids = Array.isArray(deal) ? deal.filter(x => typeof x === 'string') : [];
       if (ids.some(id => !dealtIn(type, b, id))) return { ok: false, why: `challenge ${ci + 1}: an item this server's pool doesn't have` };
+      // (OC SOLO — BUG HUNT, Dec 22: a deal never holds one item twice — deal.js picks distinct ones, a used-up night too; the same pair / word /
+      //  puzzle named again and again made a challenge ONE known answer)
+      if (new Set(ids).size !== ids.length) return { ok: false, why: `challenge ${ci + 1}: the same item twice` };
       deps[type] = b;
     }
     if (type === 'unscramble') deps.answersFor = answersFor;

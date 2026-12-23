@@ -13,6 +13,10 @@ export function judgeRun({ code, matchId, uid, node, ps = null, now = 0, nightAt
   return judgeOcSolo({ code, matchId, uid, node, ps, bank: ocBank, answersFor: W.answersFor, isValid: W.isValid, now, nightAt });
 }
 
+/** why a refused run is not counted, for its end screen (js/games/overclock/solo-end.js#NOT_COUNTED): a leaf that never came · an item of another
+ *  build's pool · anything else (OC SOLO — BUG HUNT, Dec 22) */
+export const whyCode = why => (/has no leaf|^no go/.test(String(why)) ? 'lost' : /pool|not rebuilt/.test(String(why)) ? 'old' : 'check');
+
 /**
  * THE SERVER'S OWN RESULT (PURE): → { game, v } — `game` the match /api/report extracts (sv: 1 only when the judge took the run; a refused run =
  * no results: nothing paid — core/match-report.js#soloEmpty), `v` = { ok, why, wait? } (wait: a leaf may still be in the air — the report asks

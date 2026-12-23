@@ -423,6 +423,10 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     the 3rd · BEN a modified phone (game.results forged to 9,999 + SIGNAL LOCK taps forged to 60 ms) — the server's grade = his honest answers ·
     CARA a missing leaf (`?emu` + the page global `__ocNoLeaf`) — "still settling", then nothing paid. Each challenge is answered through ITS OWN
     screen api (view.js `window.__oc.drive`); how each screen calls it = the unit sims (tests/fixtures/oc-solo.mjs — tests/overclock-oc10.test.mjs).
+  - **OVERCLOCK SOLO ON A BAD LINE (Dec 22):** `node e2e-oc-lost.mjs [--base url] [--only slow,drop10,drop40,drop180,lock,closed,refresh,cpu,rx,again,nogo]` (47
+    checks, ≈ 5 min, eleven phones at once; the rig = `kit/oc-solo-rig.mjs`, e2e-oc-solo's too): each phone's database messages + /api calls go through THE LINE
+    (`P.line` — `delay`, `dead`, `eat` one message, `trap` = the signal goes with one message; `P.cut()` / `P.back()`; the SDK's long polling is on it too).
+    THE END SCREEN: `node e2e-oc-end.mjs "<browser>" [shots]` (30 checks, no emulators — endboard-preview.html, the test answers /api/report itself).
   - Overclock new challenges: `node e2e-oc-new.mjs "<browser path>" ./shots` (N=8, ≈ 3 min) — True or False/Timeline/Closest Call/Rewire played
     through the UI, identical puzzles on every phone, scoring vs the host's results, host killed mid-Timeline, refresh
     mid-Rewire, every new screen + reveal at 390×844 and 412×915. OC2: a tap lands DURING the ×4 + ×10 combo cues (nothing over the play

@@ -106,7 +106,7 @@ test('harbor.yml: a tagged push runs whatever it touched — LOBBY 2.0 B\'s docs
 
 test('tests.yml: either tag runs it, docs-only or not; an untagged push skips; a PR + by hand always run', () => {
   const y = read('tests.yml');
-  assert.equal(ifs(y).length, 3, 'unit · api · browser: each job reads the tag');
+  assert.equal(ifs(y).length, 4, 'unit · api · browser · solo: each job reads the tag');
   assert.equal(runs(y, B2_FINAL), true);
   assert.equal(runs(y, CI_PASS), true);
   assert.equal(runs(y, HARBOR_DEEP), true);
@@ -159,26 +159,29 @@ const CLOUD = {
     'daily-breach', 'daily-highrise', 'daily-freefall', 'daily-sideways', 'daily-jaywalk', 'daily-drop', 'daily-release', 'server-review-dailies', 'e2e-days', 'friends', 'holdem-server',
     'room-races'].map(f => `node --test ${f}.test.mjs`),
   browser: ['node e2e-smoke.mjs "$CHROME" ./shots', 'ROUNDS=3 node e2e-sideways-nogl.mjs "$CHROME" ./shots', 'node e2e-room-doors.mjs "$CHROME" ./shots', 'node e2e-fix-pass.mjs "$CHROME"',
-    'FAST=1 SHOTS=0 node e2e-prism.mjs "$CHROME" ./shots-prism', 'node e2e-conn.mjs "$CHROME" ./shots', 'SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence'],
+    'FAST=1 SHOTS=0 node e2e-prism.mjs "$CHROME" ./shots-prism', 'node e2e-oc-end.mjs "$CHROME"', 'node e2e-conn.mjs "$CHROME" ./shots', 'SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence'],
+  // (OC SOLO — BUG HUNT, Dec 22: its own job — the browser one had no room for it)
+  solo: ['node e2e-oc-solo.mjs', 'node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo'],
 };
 /** tests.yml's jobs → { name: its text } */
 const jobsOf = yml => { const body = yml.slice(yml.indexOf('\njobs:\n') + 7), at = [...body.matchAll(/^ {2}([\w-]+):$/gm)]; return Object.fromEntries(at.map((m, i) => [m[1], body.slice(m.index, at[i + 1] ? at[i + 1].index : undefined)])); };
 /** a job's commands that run a suite, in order */
 const suitesOf = job => job.split('\n').map(l => l.trim()).filter(l => !l.startsWith('#') && /(^| )node (--test )?[\w-]+\.mjs|(^| )node --test [\w-]+\.test\.mjs/.test(l));
-test('THE SPLIT — the two emulator jobs: every suite of the old one job runs, in exactly one of them, exactly once', () => {
+test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, exactly once', () => {
   const J = jobsOf(read('tests.yml'));
-  assert.deepEqual(Object.keys(J), ['unit', 'api', 'browser']);
+  assert.deepEqual(Object.keys(J), ['unit', 'api', 'browser', 'solo']);
   assert.deepEqual(suitesOf(J.api), CLOUD.api, 'the api job');
   assert.deepEqual(suitesOf(J.browser), CLOUD.browser, 'the browser job');
-  const all = [...suitesOf(J.api), ...suitesOf(J.browser)];
-  assert.equal(all.length, 33, '26 node suites + 7 browser suites, as the one job ran them');
-  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 33, 'none twice');
+  assert.deepEqual(suitesOf(J.solo), CLOUD.solo, 'the solo job');
+  const all = [...suitesOf(J.api), ...suitesOf(J.browser), ...suitesOf(J.solo)];
+  assert.equal(all.length, 36, '26 node suites + 8 browser suites + 2 solo suites');
+  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 36, 'none twice');
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
 });
 test('THE SPLIT — side by side: the same tags, neither waits for the other, a red suite ends its job, room to spare on the clock', () => {
   const J = jobsOf(read('tests.yml'));
-  for (const id of ['api', 'browser']) {
+  for (const id of ['api', 'browser', 'solo']) {
     assert.deepEqual(ifs(J[id]), ifs(J.unit), `${id}: the unit job's own if:`);
     assert.doesNotMatch(J[id], /^\s+(needs|continue-on-error):/m, id);
     assert.equal((J[id].match(/emulators:exec/g) || []).length, 1, `${id}: its own emulators`);

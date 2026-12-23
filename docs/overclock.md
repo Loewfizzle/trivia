@@ -1199,4 +1199,17 @@ shortcut of counting phone-graded runs (the repo is public: a phone-graded score
   "still the phone's" list for SOLO (the room path keeps it). **SIGNAL LOCK** keeps its time in whole ms (the credit from that number — every
   mode); in SOLO a tap under 120 ms is TOO EARLY.
 - **THE HONEST LIMIT** (decisions above) — and, named by the review, its two faces: the start of a challenge and SIGNAL LOCK's times are moments
-  the phone reports (bounded by the floors, never above a perfect run); the closer is a server-opened challenge — OPEN FOR BEN.
+  the phone reports (bounded by the floors, never above a perfect run); the closer is a server-opened challenge — NOT BUILT, accepted (Ben, Dec 22).
+
+## OC SOLO — BUG HUNT (Dec 22, 2026 — the whole pass: docs/games/passes/oc-solo-bug-hunt.md)
+- **ONE NUMBER:** the end screen, the share card, YOUR BEST, THE BOARD and the stored result show THE SERVER's score (`sc`). The end screen's number goes
+  through `solo-end.js#soloNumber` (a count-up is turned, never left to write the old number back); the card through `#serverScore`; a SHARE before the
+  answer waits ≤ 4 s for it.
+- **A RUN THAT DOES NOT COUNT SAYS SO** in one line (`solo-end.js#NOT_COUNTED`) and has no SHARE (`index.js#shareOk`; refused later: `victory.js#dropShare`).
+  The server's reason rides the outcome (`nc`: lost · old · check — `api/_lib/overclock.js#whyCode`).
+- **THE GO = TWO ROUND TRIPS:** it leaves right behind the stamp, on the same line, and is read back by a LISTENER once its write is answered — never by a
+  `get()` sent with it (the SDK answers that with the phone's own guess of the time: another seed than the server's).
+- **THE RUN's OWN COPY** (`oc:solo`, localStorage — the last solo run's leaves + answers): a page closed and opened again loses nothing.
+- **AN INTERRUPTED SIGNAL LOCK** (opened late, a refresh, the phone locked in it) goes up without `k`: the wall clock's rule is for a finish in one go.
+- **THE SERVER:** a leaf still in the air = 425 on every path, the room moved on too · a deal naming one item twice is refused · a run's day = its last
+  answer's (+ 1 min) · a solo GO proves a play only for a SOLO run; a lone row with no point in it is empty.

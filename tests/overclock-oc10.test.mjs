@@ -302,7 +302,7 @@ test('OC10 GROUP 2 — THE PHONE SIDE: a SOLO run asks the GO inside the walk (n
   // THE DAILY plug-in (OFF) never reaches the solo proof
   assert.doesNotMatch(daily, /solo-go|proof\.js|soloGo|\bpv\b/, 'the daily plug-in untouched');
   // the solo end screen: THE SERVER's score once its answer is in; nothing else read from the phone for the board
-  assert.match(readFileSync('js/games/overclock/victory.js', 'utf8'), /if \(typeof o\.sc === 'number' && o\.sc !== mine\.score\)/);
+  assert.match(readFileSync('js/games/overclock/victory.js', 'utf8'), /if \(typeof o\.sc === 'number'\) \{\s+big\.set\(o\.sc\);/);
 });
 
 test('OC10 GROUP 5 — THE FRESH-EYES REVIEW\'s fixes: `sv` never from a room blob (H1); an item this server\'s pool lacks = refused, never misgraded (M4); a stranger\'s GO ignored (L6); a resent leaf is no finish (L6)', () => {
@@ -326,6 +326,6 @@ test('OC10 GROUP 5 — THE FRESH-EYES REVIEW\'s fixes: `sv` never from a room bl
   }
   // L6 — the solo tree counts only the named players' GOs; a resent leaf drops its finish
   assert.match(rep, /onTime\(proofTree\[u\], g0\) && \(!SOLO_PROOF\[night\.g\] \|\| named\.includes\(u\)\)/);
-  assert.match(rep, /SOLO_PROOF\[ex\.gid\] \? goTrees\.map\(t => onlyNamed\(t, named\)\) : goTrees/);
+  assert.match(rep, /SOLO_PROOF\[ex\.gid\] \? \(jwSolo \? goTrees\.map\(t => onlyNamed\(t, named\)\) : \[\]\) : goTrees/);
   assert.match(view, /const \{ k: _k, \.\.\.late \} = L;\n\s+sendLeaf\(st\.code, m, me\(\), ci, late\);/);
 });

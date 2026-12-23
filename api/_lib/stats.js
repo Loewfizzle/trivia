@@ -56,7 +56,7 @@ export async function applyMatch(key, ex, pids, now = Date.now(), room = null, a
       return res.skip ? undefined : res.next;
     });
     if (!tx.committed || !res || res.skip) {
-      outcomes[pid] = { gid: ex.gid, rank: row.rank, win: row.win, skip: (res && res.skip) || 'busy' };
+      outcomes[pid] = { gid: ex.gid, rank: row.rank, win: row.win, skip: (res && res.skip) || 'busy', ...(row.nc ? { nc: row.nc } : {}) };   // (nc — OC SOLO, Dec 22: why a solo OVERCLOCK run is not counted)
       return;
     }
     const stats = tx.snapshot.val();

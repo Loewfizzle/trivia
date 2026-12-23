@@ -683,6 +683,8 @@
 .oc-vic-solo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 6px; }
 .oc-vic-solo-n { font: italic 900 clamp(72px, 22vw, 96px) / 0.85 var(--oc-font-title); color: var(--oc-hot); font-variant-numeric: tabular-nums; }
 .oc-vic-solo-k { font: 700 13px / 1 var(--oc-font-ui); letter-spacing: 0.3em; color: var(--oc-label); }
+/* (OC SOLO — BUG HUNT, Dec 22: a run that does not count — ONE line in YOUR BEST's place) */
+.oc-vic-note { min-height: 18px; font: 700 clamp(13px, 3.7vw, 15px) / 18px var(--oc-font-ui); letter-spacing: 0.03em; color: #ffe2cc; text-align: center; white-space: nowrap; }
 .oc-vic-best { min-height: 14px; font: 700 12px / 1 var(--oc-font-ui); letter-spacing: 0.2em; color: var(--oc-label); }
 /* THE AWARD CHIPS */
 .oc-vic-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 10px; width: 100%; min-width: 0; }

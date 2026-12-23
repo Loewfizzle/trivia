@@ -29,7 +29,7 @@ test('the two cartridges build their cards from the match\'s public fields (mode
   assert.match(p, /return runCard\(\{ game: 'prism'/); assert.match(o, /return runCard\(\{ game: 'overclock'/);
   // the shareRun reads only: this phone's uid (to FIND its row — never drawn), its display name, its published board, the look
   assert.match(p, /return prismRunCard\(game, \{ uid, name: me\.name, board: node && node\.b, look \}\);/); assert.match(p, /shareRunCard\(cardOf\(game, state\), drawBoardMiddle\)/); assert.match(p, /warmRunCard\(cardOf\(game, state\), drawBoardMiddle\)/);
-  assert.match(o, /return ocRunCard\(game, \{ uid, name: me\.name, look \}\);/); assert.match(o, /shareRunCard\(cardOf\(game, state\), drawScoreMiddle\)/); assert.match(o, /warmRunCard\(cardOf\(game, state\), drawScoreMiddle\)/);
+  assert.match(o, /return ocRunCard\(game, \{ uid, name: me\.name, look, sc: serverScore\(game && game\.matchId\) \}\);/); assert.match(o, /shareRunCard\(cardOf\(game, state\), drawScoreMiddle\)/); assert.match(o, /warmRunCard\(cardOf\(game, state\), drawScoreMiddle\)/);
   for (const src of [p, o]) assert.ok(!/\.pid\b|profile|\/api|fetch\(/.test(src), 'no pid, no profile, no server call');
   const kit = readFileSync('js/games/kit/share-run.js', 'utf8');
   assert.match(kit, /const c = ctx2d\(cv\);/, 'drawn through ctx2d (ui/canvas-safe.js)');
@@ -66,5 +66,5 @@ test('OC10 GROUP 0: OVERCLOCK\'s share number uses the face the page DECLARES (O
   assert.match(o, /barlow-condensed-900i\.woff2/, 'the face\'s own file (ocNumFace adds it when the sheet is not in)');
   assert.match(o, /c\.font = OC_NUM_FONT/, 'the draw reads the ONE name');
   assert.match(o, /export const warmShare = \(game, state\) => ocNumFace\(\)\.then\(/, 'the warm card waits for the face');
-  assert.match(o, /return faceReady \? go\(\) : ocNumFace\(\)\.then\(go\)/, 'the tap shares in the tap once the face is settled');
+  assert.match(o, /send = \(\) => \(faceReady \? go\(\) : ocNumFace\(\)\.then\(go\)\);\s+if \([^\n]+\) return send\(\);/, 'the tap shares in the tap once the face is settled');
 });

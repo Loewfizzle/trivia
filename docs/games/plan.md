@@ -2330,3 +2330,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   seat is gone keeps his row if the server knows his account AND he has his own node of THIS match in THIS room. He gets exactly what the final
   result gives him, never more. Results already earned are not touched, no backfill.
 - JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS: the phone that goes silent for 18 s or more mid-match and comes back to win: LEFT AS IT IS (closed).
+
+## OVERCLOCK SOLO SCORES — BUG HUNT (Ben, Dec 22) (one job: a solo run from PLAY to the score on THE BOARD — no new features, no redesign, no change to its timings or points; the pass log: docs/games/passes/oc-solo-bug-hunt.md)
+- A player who quits a PRISM DROP or OVERCLOCK match half-way KEEPS the XP of his place. Closed.
+- SERVER-OPENED challenges (OC10's OPEN FOR BEN 2 — a forged start / forged SIGNAL LOCK times inside the floors): NOT BUILT, accepted. Closed.
+- Results already earned are never touched, no backfill. Room matches, other games, the rest of XP + accounts = later passes.
