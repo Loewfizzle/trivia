@@ -15,7 +15,7 @@
 //   (the preview's fake; default THE API JUDGE — judge.js) · window.__coastclear = the test hook (the preview + the E2E)
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { PING_MS, SURF_MS, digOnOf, downAct } from './logic.js';
-import { foldAnswer, emptyView, clockMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
+import { foldAnswer, emptyView, clockMs, finalMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
 import { retryable, recordFinish, tickTurn, endActions, endShare, NOT_RECORDED } from '../../daily/end.js';
 import { runDayKey } from '../../daily/clock.js';
 import { fillScreen } from '../../daily/tall.js';   // (THE SHORT PAGE: a home-screen app laid out short — the console to the screen's foot)
@@ -302,7 +302,8 @@ export function createView() {
   }
   let clockText = '', leftText = '';
   function paintTime() {
-    const t = fmtClock(ready ? clockMs({ ...view, spots: shownSpots() }, serverNow()) : 0);
+    // THE TWO CLOCKS (Dec 23): a run that is OVER shows the result's own time (finalMs — to the nearest second); the running clock rounds down
+    const v = { ...view, spots: shownSpots() }, t = fmtClock(!ready ? 0 : view.done && view.finishedAt ? finalMs(v) : clockMs(v, serverNow()));
     if (t === clockText) return;
     clockText = t;
     for (const k of LOOKS) { drawSeg(els.leds[k].firstChild, ledS[k], ledTime(t)); els.leds[k].setAttribute('aria-label', `the time ${t}`); }
