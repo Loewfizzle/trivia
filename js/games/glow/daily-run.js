@@ -19,6 +19,7 @@ import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
 import { placeLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg, dateLineOf } from '../../daily/ticket-art.js';
+import { fillScreen } from '../../daily/tall.js';   // (THE SHORT PAGE: a home-screen app laid out short — the machine to the screen's foot)
 import { RUN_MS, CHUNK_MAX, packWord, ptsFor, glowParts } from './rules.js';
 import { verdictOf, clockOf, cardFirst, pointsOf } from './play.js';
 import { createBoard } from './board.js';
@@ -72,7 +73,7 @@ export function createApiJudge() {
 }
 
 export function createView() {
-  let host = null, ctx = null, gone = false, wanted = false, offToday = null;
+  let host = null, ctx = null, gone = false, wanted = false, offToday = null, offTall = null;
   let state = 'idle';     // 'idle' · 'welcome' · 'starting' · 'count' · 'live' · 'ending' · 'done'
   let R = null;           // the run: { grid, salt, fps, go, path, k, found: Map(word → path), pending: [], day }
   let B = null, M = null, raf = 0, lastS = -1, lastN = -1, wordT = 0, card = null, flushing = false, flushT = 0;
@@ -397,6 +398,7 @@ export function createView() {
   return {
     mount(el, st) {
       host = h('div.gl-host', { style: { visibility: 'hidden' } }); el.append(host); ctx = st;   // (shown once its sheet + fonts are in — never unstyled)
+      offTall = fillScreen(host);   // (before the first fit)
       build();
       want(WANT); wanted = true;   // (THE PARKED DATABASE: the words need the socket while the run is open)
       document.addEventListener('visibilitychange', onVis);
@@ -434,6 +436,7 @@ export function createView() {
       if (M) M.destroy();
       if (ro) ro.disconnect();
       if (mo) mo.disconnect();
+      if (offTall) { offTall(); offTall = null; }
       if (host) host.remove();
       if (wanted) { release(WANT); wanted = false; }
     },

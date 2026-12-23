@@ -30,7 +30,7 @@ test('THE SHORT PAGE: a module of its own — no import at all (never JAYWALK\'s
   assert.ok(!/['"/]tall\.js/.test(src('js/screens/daily.js')), 'the daily screen (every daily) does not switch it on');
 });
 
-const ON = ['js/games/coastclear/view.js', 'js/games/password/view.js'];   // THE LIST: who fills the screen
+const ON = ['js/games/coastclear/view.js', 'js/games/glow/daily-run.js', 'js/games/password/view.js'];   // THE LIST: who fills the screen
 test('THE SHORT PAGE: on in these dailies only — called once at the mount, undone at the unmount', () => {
   for (const f of ON) { const s = src(f); assert.equal((s.match(/= fillScreen\(/g) || []).length, 1, f); assert.match(s, /if \(offTall\) \{ offTall\(\); offTall = null; \}/, f); assert.match(s, /from '\.\.\/\.\.\/daily\/tall\.js'/, f); }
   const all = []; const walk = d => { for (const e of readdirSync(new URL(`../${d}`, import.meta.url), { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (p.endsWith('.js') && /daily\/tall\.js['"]/.test(src(p))) all.push(p); } };
