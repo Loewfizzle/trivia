@@ -1454,3 +1454,15 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
   again after a call that did NOT die announces nothing, as before.
 - **THE LEVEL's REWARDS** are all of the level reached that he does not own (`rewardsUpTo` + `grant`), never only the ones just crossed.
 - **THE TRUE RUN** (`streak.js#matchDays`): a daily's or a PENTHOUSE's key proves no night — it is stamped when it was written, not when he played.
+
+## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md) — the rules it left
+- **THE START KEY** (`api/_lib/start-key.js`, the phone's half `js/daily/again.js#startKey`): every START of JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS sends `k`, the same one until it is
+  ANSWERED (a reload too, 10 min at most). The same key on a leg nobody played on = that leg starts over with a new GO: nothing spent, nothing ended. Any other key, or a leg
+  with a chunk on its node = read as always (THE UN-MISS stays shut). A phone on an older build sends none: as before.
+- **ASKED AGAIN** (`js/daily/again.js#again`): a START, a way back or a FINISH that did not get through is asked again while its screen is up, at once when the line is back —
+  never one try and a dead end. Woken with no signal = the PAUSED cover waits; nothing plays behind it.
+- **THE SCREEN STAYS ON** in every daily's run, start to end (`screens/daily.js` → `app.js` → `js/wakelock.js`): a daily that is a new cartridge gets it for free. The lock is asked for
+  again when the phone drops it with the page up, and a request that never answers is given up.
+- **THE CARD SAYS WHERE IT ENDED**: the server counted less than this phone played (over 75 s with no signal — THE DROPPED SIGNAL) = THE TRY ENDED WHERE THE SIGNAL DROPPED on every replay
+  daily's card; a solo / match row with `cut` = THE SIGNAL DROPPED (FREEFALL's row says why: `cw`, as SIDEWAYS' does).
+- BREACH's end is OWED: docs/breach.md.

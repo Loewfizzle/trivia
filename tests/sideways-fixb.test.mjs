@@ -55,7 +55,7 @@ test('S4 — WATCH THE LEADER: a switch ADOPTS the watched car\'s totals (no fal
 
 test('S13 · S15 · S14 · THE SOLO STING', () => {
   const sc = read('js/games/sideways/screen.js');
-  assert.match(sc, /S\.runLine\(NO_SIGNAL\)/, 'S13: the line on the run\'s own note (the title\'s note is hidden in a run)');
+  assert.match(sc, /S\.runLine\(proven \? NO_SIGNAL : notCounted\(whyNot\)\)/, 'S13: the line on the run\'s own note (the title\'s note is hidden in a run)');
   assert.match(read('js/games/sideways/stage.js'), /runLine\(t\) \{ clearTimeout\(padT\); runNote\.textContent = t \|\| ''; runNote\.hidden = !t; \}/);
   assert.match(sc, /PLAIN_AFTER_MS = 3000/); assert.match(sc, /F\.el\.querySelector\('\.eb\.has-rows'\)/);
   const help = read('js/ui/help.js'), blk = help.slice(help.indexOf('RULES.sideways = {'), help.indexOf('RULES.sideways.pics = ['));

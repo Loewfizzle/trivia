@@ -197,6 +197,9 @@ export function boardWritable(game, uid, now, node = null) {
   return game.phase === 'end' && rush;
 }
 
+/** a solo SCORE RUSH whose last seconds had no signal: what the server counted, said on the end screen ('' = the server has it all) — victory.js#countedLine */
+export const shortOf = (own, node) => (node && Number(node.sc) >= 0 && own > Number(node.sc) ? `${Number(node.sc).toLocaleString('en-US')} COUNTED — NO SIGNAL AT THE END` : '');
+
 /** KO credit: the killer takes all of the victim's badges plus one. */
 export function applyKo(badges, killer, victim) {
   const b = { ...badges };

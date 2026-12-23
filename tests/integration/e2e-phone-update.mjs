@@ -5,12 +5,12 @@
 //   --worst: everything fetched after the deploy CANNOT link into the old page — the run counts all the same, its end has a way on
 //   MIX = build B's modules that were loaded into the A page while the run was on (what the run still fetched after the deploy — a list to read, not a check)
 //   node e2e-phone-update.mjs [--only jaywalk,solo-overclock,…] [--browser webkit] [--up http://localhost:5176] [--par 3]
-//   the server: DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=sideways node scripts/serve.mjs 5176 --emu   (+ the emulators)
+//   the server: DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=sideways,jaywalk node scripts/serve.mjs 5176 --emu   (+ the emulators)
 import { ocRig } from './kit/oc-solo-rig.mjs';
 import { planned } from './kit/planned.mjs';
 import { settle } from './kit/settle.mjs';
 import { startLine } from './kit/line-proxy.mjs';
-import { INIT, D, towerBot, tapOn, open, play, cardOf } from './kit/phone-dailies.mjs';
+import { INIT, D, SOLO, tapOn, open, play, cardOf } from './kit/phone-dailies.mjs';
 import { streakDay, dayOf, dayNum } from '../../js/core/streak.js';
 
 const argv = process.argv.slice(2);
@@ -96,14 +96,6 @@ for (const [g, at] of Object.entries(OTHERS)) job(g, async () => {
   await judge(P, T);
   await P.ev("import('/js/store.js').then(m => m.setState({ daily: null }))"); await after(P, T); return P;
 });
-// how a solo run is started + played by its game's own hook, and left to end by itself
-const SOLO = {
-  prism: { up: 'window.__prism', start: async () => {}, on: 'true', play: P => P.ev('window.__prism.bot({ skill: 0.4, every: 200 })'), kill: P => P.ev('window.__prism.stopBot()') },
-  jaywalk: { up: 'window.__jwGame', start: P => P.p.touchscreen.tap(195, 470), on: "window.__jwGame.state().mode === 'run'", play: P => P.ev('window.__jwGame.bot(true, { steady: true })'), kill: P => P.ev('window.__jwGame.bot(false)') },
-  highrise: { up: "window.__hiStage && document.querySelector('.hi-play')", start: P => tapOn(P, '.hi-play'), on: 'window.__hiGame.state().go > 0', play: P => P.ev(towerBot, ['__hiStage', '.hi-play']), kill: P => P.ev('window.__hbot = false') },
-  sideways: { up: 'window.__swGame', start: async () => {}, on: 'true', play: async () => {}, kill: P => P.ev('window.__swGame.stage.driver(null)') },
-  freefall: { up: "window.__ffStage && document.querySelector('.ff-stage')", start: P => tapOn(P, '.ff-stage'), on: 'window.__ffGame.state().go > 0', play: P => P.ev("window.__ffStage.auto = 'play'"), kill: P => P.ev("window.__ffStage.auto = 'red'") },
-};
 for (const g of ['overclock', 'prism', 'jaywalk', 'highrise', 'freefall', 'sideways']) job(`solo-${g}`, async () => {
   const T = `SOLO ${g.toUpperCase()}`, P = await onA(`s${g}`, g === 'sideways' ? '&swbot=shaker' : '');
   const r = await startSolo(P, g === 'overclock' ? 'quick' : null, g); if (r !== 'true') throw new Error(`playSolo → ${r}`);
@@ -124,6 +116,7 @@ for (const g of Object.keys({ ...D, ...OTHERS })) await put(`progress/dlive/${g}
 await sleep(1000);
 const PAR = Number(opt('par', '3'));
 await Promise.all(Array.from({ length: PAR }, async () => { while (jobs.length) { const [k, f] = jobs.shift(); let P = null; try { P = await f(); } catch (e) { ok(false, `${k} stopped: ${e && e.message}`); } if (P) { await P.ctx.close().catch(() => {}); await P.air.close().catch(() => {}); } } }));
+await put('progress/dlive', null);
 await browser.close();
 const bad = results.filter(r => !r.ok).length;
 console.log(`\n${results.length - bad} / ${results.length} OK`);

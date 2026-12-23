@@ -57,10 +57,10 @@ export function endOf(game, uid, code, courses = null) {
       if (courses) courses[key] = course;
     } catch { course = null; }
   }
-  // (causes.js#runLine — THE ONE path: a car hit is named by the vehicle the scene drew on that lane at that tick)
+  // (causes.js#runLine — THE ONE path · `cut`: past THE DROPPED SIGNAL)
   const vehicle = course ? hitVehicle(course, { y: r.y, x: r.px, end: r.e }) : '';
   const look = typeof document !== 'undefined' && document.body && document.body.dataset.look === 'day' ? 'day' : 'night';
-  const line = course ? runLine(course, { cause: r.w, y: r.y, x: r.px, end: r.e, lanes: r.l || 0, taken: !!r.x }, look) : causeLine({ cause: r.w, lanes: r.l || 0, taken: !!r.x, look });
+  const line = r.cut ? 'THE SIGNAL DROPPED' : course ? runLine(course, { cause: r.w, y: r.y, x: r.px, end: r.e, lanes: r.l || 0, taken: !!r.x }, look) : causeLine({ cause: r.w, lanes: r.l || 0, taken: !!r.x, look });
   // (JAYWALK ENDLESS — `past`: a v3 run still in at THE MOTHERSHIP's flyby (its card's feat) — a moment survived, never the finish)
   return { line, lanes: r.l || 0, vehicle, ship: !!r.x, past: !r.x && String(r.f || '').split(' ').includes('mothership') };
 }

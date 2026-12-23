@@ -685,3 +685,7 @@ ending is not a cause (a seat reads its room by its `players` node). No rules ch
   all the room said meanwhile, so nothing is ever scored from an old copy. The host-beat's own 10 s (another phone claims) is unchanged.
 - **A START / REMATCH is written only into the room it was tapped in**, by its host, over the match it was tapped on.
 - **A match dealt with no songs** has neither `songs` nor `sd` (the database drops an empty list): `core/playlist.js#songAt` = one silent song.
+
+## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md) — THE START KEY's fields (no rules change: server-only nodes)
+- `dly/{game}/{day}/p/{pid}`: the key of the START that opened something — on its LEG for HIGH RISE + FREEFALL (`l[…].k`), on its TRY for JAYWALK (`t[i].k0`), on its last HOLD for SIDEWAYS
+  (`sk`). 8 – 32 of [a-z0-9]; missing = a phone on an older build. Never served to anyone (`api/_lib/start-key.js`).

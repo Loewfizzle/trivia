@@ -62,6 +62,8 @@ export const END_WORDS = Object.freeze({
   cap: 'OFF THE CHARTS',   // (ENDLESS, Dec 1: THE CEILING — rules.js; a classic run's 6:00 / 5:00 cap before it)
 });
 /** a result → its words ('' = the run is still going) */
+/** (PHONE BEHAVIOUR — BUG HUNT: played on past THE DROPPED SIGNAL's window — the judge counts it up to there, and the line says so) */
+export const SIGNAL_CUT = 'THE SIGNAL DROPPED';
 export const endWords = result => END_WORDS[result && result.cause] || '';
 
 /**

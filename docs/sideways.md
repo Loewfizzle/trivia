@@ -3276,3 +3276,8 @@ Proof: `tests/integration/e2e-sideways-frames.mjs` (thumb · solo · match · po
 - SIDEWAYS — THE CARDS (Dec 18): a card = a feat word of the SERVER's replay (`sideways/feats.js`, v13+ — never retroactive, never the client's); THE BACKFIRES are look + sound only (fx's own dice) → docs/sideways.md "THE CARDS".
 - SIDEWAYS — ONE BOARD + THE SCORE UP TOP (Dec 18): v13 + v14 rank on `sideways-v13` (ONE name: `lines.js#BOARD`) · the score block fades (45 %) while the deck is behind it (`hudgl.js#FADE`), never the cars; its edge a THIN CRISP OUTLINE, never a wide glow (Dec 18); hidden on the end card → docs/sideways.md "THE OLD BOARD BACK + THE SCORE UP TOP" + "THE CRISP EDGE".
 - SIDEWAYS — THE WEATHER ZONES (Dec 17 — THE DISTRICTS redone): LOOK ONLY — a zone = f(the drawn stage) (`districts.js`), its ATMOSPHERE, never a roadside prop; THE FAIRNESS RULE (the road, cars, barrier + lane markings never change; FOG + SNOW NEVER HIDE TRAFFIC; no light recolours the road's edge) · NO GREY VOID · every pulse slow + smooth · a lamp's KIND is never its brightness → docs/sideways.md "THE WEATHER ZONES".
+
+## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md)
+- **A GO THAT NEVER GOT THROUGH NEVER COUNTS**, so the solo run says NOT COUNTED — NO CONNECTION from the start (`screen.js`); "YOUR RUN COUNTS WHEN IT IS BACK" only for a run whose
+  GO is on the server. The daily: a way back with no signal waits on the PAUSED cover (it drove on behind it); one lock on a very slow line = one pause (`stage.js`, `daily.js`).
+- **A PAUSE OVER TEN MINUTES** ends the daily's try, scored as it stood (the rule since DAILY A). Its card says so: PAUSED OVER 10 MINUTES (end `long`; it said THE TRY HAD ENDED).

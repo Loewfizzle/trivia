@@ -6,7 +6,7 @@
 //   A TRY = { u (the uid that opened it — its node's path), go (the node's GO), z (its window), rs (the rule set — v12), h: { [k]: stamp } (each
 //     leg's way back, server time), r?: { [k]: 1 } (that way back spent THE ROOM WINS' free hold), eh? / rr? (a RE-STAMPED empty leg spent a
 //     player / room hold), room? (a FREE hold owed — the next START opens it), rk? (the game starts that paid one), e? (closed — server time),
-//     why? ('fin' · 'hold' · 'cut' · 'over' · 'bad' · 'quiet' · 'close' · 'room'), + THE JUDGE's answer: c (corners) p (PERFECT) s (the score) k
+//     why? ('fin' · 'hold' · 'cut' · 'over' · 'long' · 'bad' · 'quiet' · 'close' · 'room'), + THE JUDGE's answer: c (corners) p (PERFECT) s (the score) k
 //     (the out tick) w (the cause) d g m hn (the holds judged) ce (the cops escaped — DAILY B) cut? bad? hh? hw? (THE HOLD — 600+ corners: /admin's HELD LIST) }
 // THE DAY = the BEST closed try (corners, then PERFECT — daily.js#swScore); the FIRST closed try counts the day (api/daily.js#finishRun: the
 // streak, the XP once, THE GAUNTLET, THE THROWAWAY GATE), a better later one RAISES it (the lists, the points, DAILY BEST). A HELD try is the day's

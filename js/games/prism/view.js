@@ -50,7 +50,7 @@ import { createSongPlayer, createSynth, createHeardBeat } from './audio.js';
 import { beatPulse } from './sync.js';
 import { chooseMove } from './bot.js';
 import { prismLayout, panelCells } from './layout.js';
-import { buildFinal } from './victory.js';
+import { buildFinal, setOwnEnd } from './victory.js';
 import { lazyImport } from '../../ui/lazy-import.js';
 
 const GHOST = { name: 'GHOST', color: 'cyan', avatar: 'ghost' };
@@ -685,6 +685,7 @@ export function createView() {
   }
 
   // ================================================================ publishing
+  let lostEnd = '';
   let pubDirty = false;
   function markPublish() { pubDirty = true; }
   // THE HARDENING PASS — B1 THE SERVER TIMES THE RUN: at this board's first save of a match the phone asks /api/report for the SERVER's own start
@@ -1486,6 +1487,7 @@ export function createView() {
     shatterBoard();
     fxs.waveT = 0; fxs.bloom = 1.2;
     bump(els.boardWrap, 'pd-pulse');
+    lostEnd = st.net === 'lost' || navigator.onLine === false ? game.matchId : '';
     titleCard('FINAL BEAT', eng ? `${eng.score.toLocaleString('en-US')} POINTS` : '', 3200);
     songPlayer.fadeOutAt(serverNow() + 1800);
   }
@@ -1530,6 +1532,7 @@ export function createView() {
     if (finalView) { finalView.refresh(); return; }
     document.body.classList.remove('pd-duel');
     els.overlay.querySelectorAll('.pd-call, .pd-count, .pd-spec').forEach(e => e.remove());
+    setOwnEnd(game.matchId, rush() && eng && lostEnd === game.matchId ? eng.score : 0);   // (what this phone scored past its last save — only when the line was down at the end)
     const fin = buildFinal({ game, st, me: me(), player });
     finalView = fin.finalView;
     els.overlay.append(fin.wrap);

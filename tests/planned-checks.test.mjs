@@ -26,7 +26,7 @@ test('every dailies E2E says its planned number of checks', () => {
 
 // ROOMS & MATCHES — BUG HUNT (Dec 22): every suite that plays a ROOM or a MATCH. A new one goes on this list; the dead ones are gone or named in docs/testing.md.
 const ROOMS = ['close-twice', 'conn', 'console-fix', 'endboard', 'fix-pass', 'freefall-match', 'gone', 'highrise-hold', 'highrise-match', 'holdem', 'hush', 'idle', 'jaywalk-clock',
-  'jaywalk-match', 'lid', 'oc-2', 'oc-late', 'oc-luck', 'oc-new', 'oc-sideways', 'oc-slow', 'oc-solo', 'oc-lost', 'oc-end', 'play-bounce', 'playnow', 'presence', 'prism', 'prism-leak', 'profiles', 'rematch',
+  'jaywalk-match', 'lid', 'oc-2', 'oc-late', 'oc-luck', 'oc-new', 'oc-sideways', 'oc-slow', 'oc-solo', 'oc-lost', 'oc-end', 'phone-dailies', 'phone-hands', 'phone-solo', 'phone-sound', 'phone-update', 'play-bounce', 'playnow', 'presence', 'prism', 'prism-leak', 'profiles', 'rematch',
   'room-doors', 'room-gone', 'sideways-clock', 'sideways-frames', 'sideways-match', 'sideways-nogl', 'sideways-rematch', 'smoke', 'stall-host', 'votes'];
 test('every room + match E2E says its planned number of checks; none calls a run that checked nothing a pass', () => {
   const dir = new URL('./integration/', import.meta.url);

@@ -90,7 +90,7 @@ export function judgeTry({ seed, tr, node }) {
  *   · the last leg EMPTY (hidden in its 3 · 2 · 1: nothing past its hold) → { ok, kind: 'restamp', T } — its way back stamped again (a hold spent —
  *     FREEFALL's "an empty leg goes on at its own start")
  *   · moves past the last way back and no hold after them (hidden, no pause reached the server) → { end: 'hold' }
- *   · the trial judge (the new stamp in) cuts it / refuses it / the car was out → { end: 'hold' | 'cut' | 'bad' | 'over' }
+ *   · the trial judge (the new stamp in) cuts it / refuses it / the car was out → { end: 'hold' | 'cut' | 'bad' | 'over' } · the pause too long → { end: 'long' }
  * → { ok: 1, kind, T, ev: [t × 4 + input], holds: [tick…] (the run so far — the phone ADOPTS it), spend: 'hold' | 'room' | null } | { end }
  */
 export function resumeOf({ seed, tr, node, now, again = false }) {
@@ -109,7 +109,7 @@ export function resumeOf({ seed, tr, node, now, again = false }) {
   if (!spend) return { end: 'hold' };
   // (THE PAUSE's length: the hold's own chunk landed at `at` — the judge cuts a way back more than HOLD_MAX_MS after the pause)
   const holdAt = times.length ? times[times.length - 1].at : 0;
-  if (now - holdAt > HOLD_BACK_MS) return { end: 'over' };
+  if (now - holdAt > HOLD_BACK_MS) return { end: 'long' };
   const h2 = kind === 'stamp' ? [...stamps, now] : [...stamps.slice(0, -1), now];
   const v = judgeNode({ seed: String(seed), node: tryNode({ ...tr, h: Object.fromEntries(h2.map((x, i) => [i, x])) }, node), holds: ALL_HOLDS });
   if (!v.ok) return { end: 'bad' };

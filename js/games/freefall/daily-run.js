@@ -233,6 +233,7 @@ export function createView() {
     const f = mine ? Math.floor(Number(mine.f) || 0) : r && r.score != null ? ffFloors(r.score) : 0;
     const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0);
     if (mine && mine.i != null) C.kick.textContent = kickLine(Number(mine.i) + 1);
+    if (!why && mine && !mine.bad && S && leg && leg.tri === Number(mine.i) && Number(S.result().floor) > f) why = 'cut';   // (PHONE BEHAVIOUR: played on with no signal for longer than THE DROPPED SIGNAL's window — the server has less than this phone showed: the card says why)
     if (why && ENDED[why]) { C.cause.textContent = ENDED[why]; C.cause.hidden = false; }
     C.big.textContent = floorsOf(f);
     C.el.dataset.floors = String(f); C.el.dataset.left = String(left); if (why) C.el.dataset.ended = why;

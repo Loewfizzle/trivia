@@ -54,6 +54,7 @@ const holdsLine = n => (n <= 0 ? 'NO HOLDS LEFT — HIDING THE APP ENDS THE RUN'
 /** the end card's line when the server could not count a hold (THE SECURITY PASS — FREEFALL's NOT PAUSED, HIGH RISE's word) */
 /** … and while its FINISH does not get through (asked again by itself) */
 export const NOT_YET = 'NO SIGNAL — STILL TRYING TO SCORE IT';
+export const CUT = 'THE RUN ENDED WHERE THE SIGNAL DROPPED';
 export const NOT_HELD = 'NOT HELD — THE RUN ENDED WHEN YOU LEFT';
 
 /** the run's shell (one player, ONE SHOT — the run's own course comes from START) */
@@ -232,6 +233,8 @@ export function createView() {
     C.big.textContent = floorsOf(f);
     C.el.dataset.floors = String(f); C.el.dataset.perfects = String(score != null ? hrPerfects(score) : 0); if (why) C.el.dataset.ended = why;
     if (why === 'hold' && C.cause) { C.cause.textContent = NOT_HELD; C.cause.hidden = false; }   // (THE SECURITY PASS: the hold the server could not count)
+    // (PHONE BEHAVIOUR: played on with no signal for longer than THE DROPPED SIGNAL's window — the server has less than this phone showed: the card says why)
+    else if (!why && score != null && S && Number(S.result().floor) > f) { C.cause.textContent = CUT; C.cause.hidden = false; C.el.dataset.ended = 'cut'; }
     const gold = !!(r && r.newBest && r.best && r.best.day === r.day);
     const placeNow = () => { const t = todayNow(), pl = t && t.place && t.place[GAME_ID]; return pl && pl.p ? placeLine(pl.p, Math.max(pl.n || 0, pl.p)) : ''; };
     const bestS = r && r.best && r.best.s != null ? r.best.s : score;

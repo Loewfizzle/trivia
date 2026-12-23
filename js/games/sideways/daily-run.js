@@ -46,7 +46,7 @@ const visits = () => { try { return Number(localStorage.getItem(VISITS_KEY)) || 
 const addVisit = () => { try { localStorage.setItem(VISITS_KEY, String(visits() + 1)); } catch { /* private mode: every visit shows it */ } };
 const holdsLine = n => (n <= 0 ? 'NO PAUSE LEFT' : `${n} ${n === 1 ? 'PAUSE' : 'PAUSES'} LEFT`);
 /** how a try ended that the SERVER ended (START on a held try) — the end card's line */
-const ENDED = { hold: 'NOT PAUSED — THE TRY ENDED WHEN YOU LEFT', cut: 'THE TRY ENDED WHERE THE SIGNAL DROPPED', over: 'THE TRY HAD ENDED', bad: 'THIS TRY COULDN’T BE CHECKED', fin: '', gone: '' };
+const ENDED = { hold: 'NOT PAUSED — THE TRY ENDED WHEN YOU LEFT', cut: 'THE TRY ENDED WHERE THE SIGNAL DROPPED', over: 'THE TRY HAD ENDED', long: 'PAUSED OVER 10 MINUTES', bad: 'THIS TRY COULDN’T BE CHECKED', fin: '', gone: '' };
 /** the run's shell (one player; the try's own course comes from START) */
 export const daily = {
   on: false,
@@ -207,6 +207,7 @@ export function createView() {
     const c = mine ? Math.floor(Number(mine.c) || 0) : r && r.score != null ? swCorners(r.score) : 0;
     const left = Math.max(0, Number(r && r.left != null ? r.left : leg ? leg.left : 0) || 0), isDone = left === 0;
     if (mine && mine.i != null) kickTo(Number(mine.i) + 1);
+    if (!why && mine && !mine.bad && S && leg && leg.tri === Number(mine.i) && S.run() && S.run().car.corners > c) why = 'cut';   // (PHONE BEHAVIOUR: played on with no signal for longer than THE DROPPED SIGNAL's window — the server has less than this phone showed: the card says why)
     // THE CAUSE: the server's own end of the try (it ended it — a hold that never landed …) — else the game's words (OFF THE ROAD · HIT A CAR · BUSTED …)
     const cause = why && ENDED[why] ? ENDED[why] : endWords(mine && mine.w);
     C.cause.textContent = cause; C.cause.hidden = !cause;

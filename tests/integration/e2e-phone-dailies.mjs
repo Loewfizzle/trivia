@@ -2,15 +2,17 @@
 // run — JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS · BREACH — on the REAL app, each phone with a line of its own (kit/oc-solo-rig.mjs — THE LINE):
 //   END    the signal goes in the run's last seconds and stays away longer than the phone's own tries (45 s), then comes back — nobody touches the
 //          phone: the end card shows THE SERVER's result by itself, the run counted once
+//   MID    the signal gone in the middle for 10 s, 1 min + 2 min (--gap s,…), the run played on through it: all of it counts (over 75 s = THE DROPPED SIGNAL's window: the card says where it ended)
 //   AWAY   the phone is locked in the run with no pause left (JAYWALK: any lock) and the signal goes with it; woken while the line is still down:
 //          the run's result still comes, by itself
-//   BACK   locked 5 s in the run, woken with the signal still away for 14 s more (a phone's radio): the run GOES ON, one pause spent
+//   BACK   locked 5 s (--lock s) in the run, woken with the signal still away for 14 s more (a phone's radio): the run GOES ON, one pause spent
 //   LOST   the FINISH itself is lost twice while the socket is fine: asked again by itself · ANSWER the START's answer is lost: the same try, nothing spent
 //   SLOW   a very slow line (1.3 s each way) on the way back · LATE every START's answer 4 s late: ONE pause spent, what is played after it counts
+//   LONG   SIDEWAYS: a pause over ten minutes = the try is over, and its card says so
 //   GONE   the phone throws the page away in the run; opened again: the ticket's run goes on where it stood
 //   AWAKE  the screen is kept on from the run's start to its end, and let go when it is left (every daily)
-//   node e2e-phone-dailies.mjs [--base http://localhost:5176] [--only end-jaywalk,back-freefall,…] [--browser webkit]
-//   the server: DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=sideways node scripts/serve.mjs 5176 --emu   (+ the emulators)
+//   node e2e-phone-dailies.mjs [--base http://localhost:5176] [--only end-jaywalk,back-freefall,…] [--browser webkit] [--lock 60]
+//   the server: DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=sideways,jaywalk node scripts/serve.mjs 5176 --emu   (+ the emulators)
 import { ocRig } from './kit/oc-solo-rig.mjs';
 import { planned } from './kit/planned.mjs';
 import { settle } from './kit/settle.mjs';
@@ -22,10 +24,11 @@ import { lengthOf } from '../../js/games/breach/engine.js';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
-const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chromium'), ONLY = opt('only', '').split(',').filter(Boolean);
+const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chromium'), ONLY = opt('only', '').split(',').filter(Boolean), LOCK = Number(opt('lock', '5')) * 1000, GAPS = opt('gap', '10,60,120').split(',').map(Number);
+const MINE = { jaywalk: 'window.__jwGame.state().best', highrise: 'window.__hiDaily.state().floor', freefall: 'window.__ffDaily.state().floor', sideways: 'window.__swDailyStage.run().car.corners' };
 const t0 = Date.now(), results = [];
-planned('e2e-phone-dailies', 66, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
-const { browser, sleep, dbGet, ok, phone } = await ocRig({ BASE, BROWSER, results, t0 });
+planned('e2e-phone-dailies', 150, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
+const { browser, sleep, dbGet, ok, phone, S } = await ocRig({ BASE, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const day = () => streakDay(Date.now());
 const put = (path, v) => fetch(`http://127.0.0.1:9000/${path}.json?ns=demo-arcade-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(v) });
@@ -66,6 +69,21 @@ for (const g of ['jaywalk', 'highrise', 'freefall', 'sideways']) {
     await shot(P, `end-${g}-back`);
     ok(!P.errs.length, `END ${T}: no page errors ${P.errs.join(' | ').slice(0, 200)}`);
     return P;
+  });
+  for (const gap of GAPS) job(`mid-${g}-${gap}`, async () => {
+    const P = await start(`I${g}`, g), own = MINE[g];
+    P.cut(); log(`${T} MID: the signal goes for ${gap} s, the run is played on`);
+    let last = 0; const end = Date.now() + gap * 1000;
+    while (Date.now() < end && !await P.ev(`!!(${d.over})`)) { last = await P.ev(own); await sleep(250); }
+    await shot(P, `mid-${g}-${gap}-down`);
+    const alive = !await P.ev(`!!(${d.over})`); await P.back(); log(`   ${T} MID: back after ${gap} s, ${alive ? 'still in play' : 'the run ended meanwhile'} at ${last}`);
+    if (alive) { await sleep(5000); await d.kill(P); }
+    if (!await P.waitFor(`!!(${d.over}) || !!document.querySelector('${d.card}')`, 120_000)) throw new Error('the run never ended');
+    last = await P.ev(own);
+    const c = await settle(() => cardOf(P, g), v => !!v && v.v != null, 90_000, 300);
+    ok(!!c && (Number(c.v) === last || (gap > 75 && Number(c.v) < last && /ENDED WHERE THE SIGNAL DROPPED/.test(c.text))), `MID ${T} ${gap} s: everything played with no signal counts — or the card says why not (${last} on the phone, ${c && c.v} on the card: ${c ? c.text.slice(0, 80) : ''})`);
+    ok((await rec(g, P.pid)) > 0 && !P.errs.length, `MID ${T} ${gap} s: counted, no page errors ${P.errs.join(' | ').slice(0, 200)}`);
+    await shot(P, `mid-${g}-${gap}`); return P;
   });
   job(`away-${g}`, async () => {
     const P = await start(`A${g}`, g);
@@ -120,7 +138,7 @@ for (const g of ['jaywalk', 'highrise', 'freefall', 'sideways']) {
   });
   if (g !== 'jaywalk') job(`back-${g}`, async () => {
     const P = await start(`B${g}`, g), h0 = d.holds(await P.ev(d.leg));
-    await P.ev('window.__vis(true)'); await sleep(400); P.cut(); await sleep(5000);
+    await P.ev('window.__vis(true)'); await sleep(400); P.cut(); await sleep(LOCK);
     const n = await P.ev(d.at);
     await P.ev('window.__vis(false)'); log(`${T} BACK: woken, no signal yet`);
     await sleep(14_000); const said = await P.ev("(document.querySelector('.dy-run') || {}).innerText || ''"); await shot(P, `back-${g}-down`);
@@ -131,6 +149,19 @@ for (const g of ['jaywalk', 'highrise', 'freefall', 'sideways']) {
     const L = await P.ev(d.leg); ok(!!L && d.holds(L) === h0 - 1, `BACK ${T}: one pause spent (${h0} → ${L && d.holds(L)})`);
     await shot(P, `back-${g}`);
     return P;
+  });
+  // LONG   SIDEWAYS' own rule: a pause over ten minutes = the try is over, scored as it stood — its card says why. (The run's clock moved eleven minutes back.)
+  if (g === 'sideways') job('long-sideways', async () => {
+    const P = await start('Lsideways', g), T0 = `dly/sideways/${streakDay(Date.now())}`, ago = 11 * 60_000;
+    await P.ev('window.__vis(true)');
+    const uid = await P.ev(`${S}.uid`), W = `${T0}/w/${uid}/0`, tr = `${T0}/p/${P.pid}/t/0`;
+    const n = await settle(() => dbGet(W), v => !!v && Object.values(v.c || {}).some(c => String(c.s).includes('!')), 15_000, 250);
+    await put(W, { ...n, go: n.go - ago, z: n.z - ago, c: Object.fromEntries(Object.entries(n.c).map(([x, c]) => [x, { ...c, at: c.at - ago }])) });
+    const r = await dbGet(tr); await put(tr, { ...r, go: r.go - ago, z: r.z - ago });
+    await P.ev('window.__vis(false)');
+    ok(await P.waitFor("/PAUSED OVER 10 MINUTES/.test((document.querySelector('.dy-run .dy-sw-end') || {}).innerText || '')", 30_000), `LONG SIDEWAYS: the card says why the try is over (${(await P.ev("(document.querySelector('.dy-run .dy-sw-end') || {}).innerText || ''")).replace(/\s+/g, ' ').slice(0, 120)})`);
+    ok(await P.waitFor("/TRIES LEFT/.test((document.querySelector('.dy-run .dy-sw-end') || {}).innerText || '')", 5000), 'LONG SIDEWAYS: … and the next try is there');
+    await shot(P, 'long-sideways'); return P;
   });
   job(`gone-${g}`, async () => {
     const P = await start(`G${g}`, g), n = d.at ? await P.ev(d.at) : 0;
@@ -253,6 +284,7 @@ for (const [id, at] of [['password', '.dy-run .pw-screen, .dy-run [class*="pw-"]
 }
 const PAR = Number(opt('par', '4'));
 await Promise.all(Array.from({ length: PAR }, async () => { while (jobs.length) { const [k, f] = jobs.shift(); let P = null; try { P = await f(); } catch (e) { ok(false, `${k} stopped: ${e && e.message}`); } if (P) await P.ctx.close().catch(() => {}); } }));
+await put('progress/dlive', null);   // (another suite on these emulators finds the schedule as it ships)
 await browser.close();
 const bad = results.filter(r => !r.ok).length;
 console.log(`\n${results.length - bad} / ${results.length} OK`);

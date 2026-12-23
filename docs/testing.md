@@ -2038,3 +2038,16 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   room-gone, stall-host, votes, playnow, play-bounce, profiles, endboard, prism (whole) + prism-leak, holdem, the four replay games' match / clock / frames / hold suites,
   sideways-rematch, every oc-*, and `room-scripts.mjs`.
 - `e2e.mjs` is gone: it played CIPHER, frozen since Nov 17; the smoke, conn, presence + the per-game suites cover a refresh, a kick and a host loss.
+
+## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md)
+- **THE FIVE PHONE SUITES** — the REAL app, each phone with a line of its own (cut · lost calls · slow · back), its page locked / thrown away / turned (`kit/oc-solo-rig.mjs` +
+  `kit/phone-dailies.mjs`: how each daily + each solo game is opened, started, played and read). Their server:
+  `DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=sideways,jaywalk node scripts/serve.mjs 5176 --emu`. All take `--only`, `--par`; all but the sound `--browser webkit`:
+  - `e2e-phone-dailies.mjs` — a daily's START, way back and FINISH on a bad line, BREACH's stories, the screen kept on · `--only back --lock 600` = a real ten minutes (HIGH RISE, FREEFALL; SIDEWAYS' own ten-minute end = `long-sideways`, no waiting)
+  - `e2e-phone-solo.mjs` — END · LOCK (`--lock s`) · PODIUM · GONE for the five replay / board games (OVERCLOCK's = `e2e-oc-lost.mjs`)
+  - `e2e-phone-update.mjs` — a deploy in the middle of every daily + solo game (`--worst` = what comes after it cannot link)
+  - `e2e-phone-sound.mjs` — what is HEARD (gain on the way out, elements + buffers) after a lock, a call, mute, a leave. Chromium only
+  - `e2e-phone-hands.mjs` — no signal at START / GO, the back swipe, sideways, one touch after a lock
+- **NEVER TWO OF THEM AT ONCE** (nor beside another browser run): a starved page loses its test driver's taps — reds that are not there alone. A server started before an `/api` change still runs the old one: restart it.
+- A real navigation (the back swipe) needs the page's OWN visibility and socket: `INIT_REAL` + `phone(name, null)`.
+- `daily-lost-start.test.mjs` (the emulators): THE START KEY for all four games. Unit: `wake-lock`, `prism-short-end`.

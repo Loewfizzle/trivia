@@ -686,3 +686,9 @@ endings → THE LOCKED SCREEN; the lab's **NEW CODE** (top left — the lab's ow
 
 - BREACH — THE SECRET FILES (P4a): the six photos + their coordinates NEVER in the repo or the site — SEALED (`api/_data/breach`, the key only in Vercel's `BREACH_FILES_KEY`), handed by the server to a judged full crack only; the daily = the engine's replay of the run's log; THE SEED SPACES (Dec 20): a day's seed is MARKED (`engine.js#dailySeedOf`), the lab takes a seed only through `labSeed` → docs/breach.md.
 | `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE: the engine, the room, THE SECRET FILES, the server's judge, THE DAILY ON THE PHONE — `lab.js`'s daily mode + `daily-run.js`; the lab; every pass indexed there) |
+
+## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md) — the rules it left
+- **THE END IS OWED** (`daily-run.js#landOwed`): a crack or a loss is kept on the phone (its whole log) until the server has answered it — through a dead line, a leave, a reload. It never
+  stands in the checkpoints' queue. A checkpoint lost = the next one carries the whole log anyway.
+- **ONE LOCK = ONE RETURN**, also between two layers with the last checkpoint unheard, also when the page was thrown away with its LEAVE unsent: the round plays again.
+- Proof: `e2e-phone-dailies.mjs --only end-breach,left-breach,gone-breach,thrown-breach,between-breach,away-breach`.

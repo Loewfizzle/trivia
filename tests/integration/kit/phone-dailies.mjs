@@ -13,10 +13,13 @@ export const INIT = () => {
   window.__vis = h => { hid = h; if (h && W.cur) W.cur.release(); document.dispatchEvent(new Event('visibilitychange')); };
   try { localStorage.setItem('sw:dvisits', '9'); localStorage.setItem('gl:visits', '9'); localStorage.setItem('ns:wn:freefall', 'magma-b'); localStorage.setItem('na:settings', JSON.stringify({ muted: true })); } catch { /* fine */ }
 };
+/** the page's REAL visibility (a real navigation hides + leaves the page itself), the same phone otherwise */
+export const INIT_REAL = () => { try { localStorage.setItem('sw:dvisits', '9'); localStorage.setItem('gl:visits', '9'); localStorage.setItem('ns:wn:freefall', 'magma-b'); localStorage.setItem('na:settings', JSON.stringify({ muted: true })); } catch { /* fine */ } };
 export const tapOn = (P, sel) => P.ev(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.55 }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.click(); }, sel);
 
 /** HIGH RISE's own bot, by its stage's hook: a drop on every perfect moment until window.__hbot is false */
-export const towerBot = ([stage, play]) => { window.__hbot = true; const L = window[stage], tap = () => { const e = document.querySelector(play); if (e) e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 })); }; let busy = false; setInterval(() => { if (!window.__hbot || busy || (stage === '__hiDaily' && (!window.__hiDailyRun || window.__hiDailyRun.state() !== 'live'))) return; const m = L.msToPerfect(); if (m == null || m > 14) return; busy = true; setTimeout(() => { tap(); setTimeout(() => { busy = false; }, 220); }, Math.max(0, m - 4)); }, 4); };
+// (aimed from a frame just drawn: a slow page — WebKit without a GPU, 10 fps — draws none in the last 14 ms)
+export const towerBot = ([stage, play]) => { window.__hbot = true; const L = window[stage], tap = () => { const e = document.querySelector(play); if (e) e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 })); }; let busy = false, was = null; setInterval(() => { if (!window.__hbot || busy || (stage === '__hiDaily' && (!window.__hiDailyRun || window.__hiDailyRun.state() !== 'live'))) return; const m = L.msToPerfect(); if (m == null || m === was) return; was = m; if (m > 160) return; busy = true; setTimeout(() => { tap(); setTimeout(() => { busy = false; }, 220); }, Math.max(0, m - 4)); }, 4); };
 
 // HOW EACH ONE IS PLAYED: ready (its first screen) · start · live (well into the run) · kill (the run ends by itself soon) · over · card + its number · stored
 export const D = {
@@ -42,3 +45,12 @@ export async function play(P, g) {
   if (!await P.waitFor(d.live, 120_000)) throw new Error(`${g}: never well into the run (${await P.ev(d.st || "JSON.stringify(window.__jwGame && window.__jwGame.state()).slice(0, 300)").catch(e => e.message)})`);
 }
 export const cardOf = (P, g) => P.ev(([q, n]) => { const c = document.querySelector(q); return c ? { v: c.dataset[n] == null ? null : Number(c.dataset[n]), text: c.innerText.replace(/\s+/g, ' ').trim(), btns: [...c.querySelectorAll('button')].filter(b => b.offsetHeight > 0).map(b => b.innerText.trim()) } : null; }, [D[g].card, D[g].num]).catch(() => null);
+
+// how a solo run is started + played by its game's own hook, and left to end by itself
+export const SOLO = {
+  prism: { up: 'window.__prism', start: async () => {}, on: 'true', live: '/SCORE RUSH · [1-9]/.test(document.body.innerText)', play: P => P.ev('window.__prism.bot({ skill: 0.4, every: 200 })'), kill: P => P.ev('window.__prism.stopBot()') },
+  jaywalk: { up: 'window.__jwGame', start: P => P.p.touchscreen.tap(195, 470), on: "window.__jwGame.state().mode === 'run'", play: P => P.ev('window.__jwGame.bot(true, { steady: true })'), kill: P => P.ev('window.__jwGame.bot(false)') },
+  highrise: { up: "window.__hiStage && document.querySelector('.hi-play')", start: P => tapOn(P, '.hi-play'), on: 'window.__hiGame.state().go > 0 || window.__hiStage.state().started', live: 'window.__hiStage.state().floor >= 2', play: P => P.ev(towerBot, ['__hiStage', '.hi-play']), kill: P => P.ev('window.__hbot = false') },
+  sideways: { up: 'window.__swGame', start: async () => {}, on: 'true', play: async () => {}, kill: P => P.ev('window.__swGame.stage.driver(null)') },
+  freefall: { up: "window.__ffStage && document.querySelector('.ff-stage')", start: P => tapOn(P, '.ff-stage'), on: 'window.__ffGame.state().go > 0', play: P => P.ev("window.__ffStage.auto = 'play'"), kill: P => P.ev("window.__ffStage.auto = 'red'") },
+};

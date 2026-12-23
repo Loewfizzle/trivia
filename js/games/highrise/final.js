@@ -8,7 +8,7 @@
 // No pills, no emoji, no dev text. JAYWALK's victory.js is the pattern.
 import { h } from '../../ui/dom.js';
 import { lazyImport } from '../../ui/lazy-import.js';
-import { END_WORDS, floorOf, gameStandings } from './logic.js';
+import { END_WORDS, SIGNAL_CUT, floorOf, gameStandings } from './logic.js';
 import { ordinal } from './match.js';
 import { endCard } from './endscreen.js';
 import { cleanBest } from './best.js';
@@ -50,7 +50,7 @@ function matchScene(el, game, state) {
   const r = ((game.results) || {})[uid] || {}, floor = Math.max(0, Math.floor(Number(r.f) || 0)), made = r.w === 'made';
   const place = (gameStandings(game).find(x => x.uid === uid) || {}).rank || 0, floorsTxt = `${num(floor)} ${floor === 1 ? 'FLOOR' : 'FLOORS'}`;
   const would = h('div.hi-fin-would', '');
-  const body = h(`div.hi-ec${made ? '.is-made' : ''}`, h('div.hi-ec-cause', game.unproven || r.bad ? 'NOT COUNTED' : END_WORDS[r.w] || 'NO TOWER'),
+  const body = h(`div.hi-ec${made ? '.is-made' : ''}`, h('div.hi-ec-cause', game.unproven || r.bad ? 'NOT COUNTED' : r.cut ? SIGNAL_CUT : END_WORDS[r.w] || 'NO TOWER'),
     h('div.hi-fin-place', game.unproven ? `${floorsTxt} · NO LINE TO THE BOARD` : place ? `${floorsTxt} · YOU FINISHED ${ordinal(place)}` : floorsTxt));
   el.replaceChildren(body, would);
   const c = (game.calls || {})[uid];
@@ -91,7 +91,7 @@ export function finalScene(el, game, state) {
   // the floor, huge · FLOORS · YOUR BEST · n · n PERFECTS · BEST STREAK n — then YOUR TABLE. THE SWITCH's line is ONE small line just
   // over the PLAY AGAIN bar (moved there once the frame stands — never among the personal numbers; it goes away at go-live).
   const EC = endCard(), would = h('div.hi-fin-would', '');
-  EC.set({ words: r.bad ? 'NOT COUNTED' : END_WORDS[r.w] || 'THE TOWER STANDS', made, floor, perfects: r.p, streak: r.s });
+  EC.set({ words: r.bad ? 'NOT COUNTED' : r.cut ? SIGNAL_CUT : END_WORDS[r.w] || 'THE TOWER STANDS', made, floor, perfects: r.p, streak: r.s });
   el.replaceChildren(EC.el, would);
   const overBar = () => { const fr = el.closest('.final'), foot = fr && fr.querySelector('.final-foot'); if (foot && would.nextElementSibling !== foot) foot.before(would); };
   setTimeout(overBar, 0);   // (once the frame stands: YOUR TABLE sits right under the personal numbers — nothing between them)

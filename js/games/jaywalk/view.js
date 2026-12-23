@@ -852,7 +852,7 @@ export function createView() {
       return;
     }
     if (performance.now() - overAt < hold()) return;
-    if (D) { if (!localEnd) { localEnd = D.end(isOver(run), lineOf(run, course), run.sp.slice(), run.ms === 1); root.classList.add('is-over'); root.append(localEnd); night.rest(true); } return; }
+    if (D) { if (!localEnd) { localEnd = D.end(isOver(run), lineOf(run, course), run.sp.slice(), run.ms === 1, run.best); root.classList.add('is-over'); root.append(localEnd); night.rest(true); } return; }
     if (proven) {
       if (g && g.phase === 'final') { if (!final) { hideLocalEnd(); showFinal(g); } }
       else if (!final && !localEnd && performance.now() - overAt > 6000) showLocalEnd(true);

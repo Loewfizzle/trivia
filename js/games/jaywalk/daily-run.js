@@ -108,13 +108,14 @@ export function createView() {
         liveNode(run.path, run.z);
         return { seed: run.seed, go: run.go, cv: cvOf(run.cv) };
       },
-      end: (over, line, sp, past) => endCard(over, line, sp, past),
+      end: (over, line, sp, past, best) => { own = Number(best) || 0; return endCard(over, line, sp, past); },
     };
     inner = JW();
     inner.mount(stage, { uid: ctx.uid, code: '', game: ctx.game, players: ctx.players || {}, meta: { status: 'playing' }, live: {}, liveKey: null, presence: {}, jwDaily: D });
   }
   /** the END CARD over the resting scene: the server's lanes for THIS try, DAILY BEST / the gold, TRY AGAIN (n TRIES LEFT) · SHARE · BACK TO THE DAILIES —
    *  or (the 3rd try) ADMITTED */
+  let own = 0;   // (the lanes this phone played — the try on its end card)
   function endCard(over, line, sp, past = false) {
     const big = h('div.dy-jw-big', '…');
     splits = splitsCard(sp);   // (J1 — YOUR SPLITS: at once from the phone's own engine; the server's answer marks the new bests)
@@ -141,6 +142,9 @@ export function createView() {
     const left = Math.max(0, Number(r.left ?? (cur ? cur.left : 0)) || 0);
     if (mine && mine.i != null) kick.textContent = `JAYWALK · TRY ${Number(mine.i) + 1} OF ${TRIES}`;
     big.textContent = lanesOf(lanes);
+    if (own > lanes && mine && !mine.bad && cur && Number(mine.i) === cur.i) {   // (PHONE BEHAVIOUR: played on with no signal for longer than THE DROPPED SIGNAL's window — the server has less than this phone showed: the card says why)
+      const el = card.querySelector('.dy-jw-cause') || h('div.dy-jw-cause'); el.textContent = 'THE TRY ENDED WHERE THE SIGNAL DROPPED'; if (!el.isConnected) kick.after(el);
+    }
     card.dataset.lanes = String(lanes); card.dataset.left = String(left);
     // (J1 — the SERVER's splits for this try (its replay — they win) + its best splits: the faster ones glow; the try still counts by lanes)
     if (splits) splits.server({ ...((r.credit && r.credit.sp) || {}), r: (mine && mine.sp) || (r.credit && r.credit.sp && r.credit.sp.r) || null });

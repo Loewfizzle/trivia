@@ -9,7 +9,7 @@ import { createFinal } from '../../ui/final.js';
 import { endMode } from '../../ui/fin-neon.js';
 import { leaderboard, fmtNum } from '../../ui/components.js';
 import { colorHex } from '../../config.js';
-import { standings } from './logic.js';
+import { standings, shortOf } from './logic.js';
 import { drawMini } from './board.js';
 import { skinOf, phoneOf } from './skins.js';
 import { settings } from '../../audio/settings.js';
@@ -39,6 +39,16 @@ function rushBest(line, game, state) {
     take(Q.outcomeFor(k));
     const off = Q.onOutcome((kk, o) => { if (kk === k) take(o); }), iv = setInterval(() => { if (!line.isConnected) { clearInterval(iv); off(); } }, 3000);
   }).catch(() => {});
+}
+// PHONE BEHAVIOUR, BUG HUNT (Dec 23) — THE LAST SECONDS WITHOUT A SIGNAL: the rules take no board after the song + 4 s (never a phone's word about a
+// song that is over), so what a solo SCORE RUSH scored with no signal at its end is not on the server — the end screen showed 7,178 over YOUR BEST
+// 6,500 and said nothing. Now it says what counted, once the server's copy of the board is back (state.live — the refused saves are undone there)
+let ownEnd = { m: '', sc: 0 };
+export const setOwnEnd = (m, sc) => { ownEnd = { m: String(m || ''), sc: Math.max(0, Number(sc) || 0) }; };
+function countedLine(line, game, state) {
+  const uid = state && state.uid, look = () => { const t = ownEnd.m === game.matchId ? shortOf(Math.max(ownEnd.sc, ((game.results || {})[uid] || {}).sc || 0), state.live && state.live.boards && state.live.boards[uid]) : ''; if (t && line.textContent !== t) line.textContent = t; return !!t; };
+  if (!uid || look()) return;
+  const iv = setInterval(() => { if (look() || !line.isConnected) clearInterval(iv); }, 1000);
 }
 const mmss = ms => { const s = Math.max(0, Math.round((ms || 0) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -99,7 +109,7 @@ export function finalScene(el, game, state) {
     h('span', momentLine(game, top.uid))));
   // SCORE RUSH (THE END-BOARD SWITCH-ON): the shared block shows the top 3 — the body keeps its moment + YOUR BEST
   const mine = !!(game.participants && game.participants[me]);
-  if (rushOf(game)) { el.dataset.eb = '1'; const best = h('div.pd-fs-best'); if (!(rows.length >= 2 && rows.every(r => r.rank === 1))) el.append(moment); if (mine) { el.append(best); rushBest(best, game, state); } return; }
+  if (rushOf(game)) { el.dataset.eb = '1'; const best = h('div.pd-fs-best'); if (!(rows.length >= 2 && rows.every(r => r.rank === 1))) el.append(moment); if (mine) { if (soloOf(game)) { const short = h('div.pd-fs-short', { role: 'status' }); el.append(short); countedLine(short, game, state); } el.append(best); rushBest(best, game, state); } return; }
   // the top 3 as the console's slim cards (the frame's list starts at 4th); a name → THE PLAYER PAGE
   const pick = rows.slice(0, 3);
   const list = leaderboard(pick, players, { me, stagger: 90 });

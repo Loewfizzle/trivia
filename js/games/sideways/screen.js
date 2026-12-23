@@ -192,7 +192,7 @@ export function createView() {
       } else if (g && g.matchId === matchId && g.phase === 'play') { setState({ quit: g.matchId }); return; }   // (FIX A — S16 = FREEFALL FIX B — S8: a phone that can not end the match — not the host, or not in it — never stays on the crashed car: the console's quit)
     }
     clearTimeout(finalTimer);
-    finalTimer = setTimeout(() => { if (!gone && !final && S) S.runLine(NO_SIGNAL); }, FINAL_WAIT_MS);   // (FIX B — S13: the run's own line — the title's note was hidden under the run)
+    finalTimer = setTimeout(() => { if (!gone && !final && S) S.runLine(proven ? NO_SIGNAL : notCounted(whyNot)); }, FINAL_WAIT_MS);   // (FIX B — S13: the run's own line — the title's note was hidden under the run · PHONE BEHAVIOUR: never "counts when it is back" of a run whose GO never got through)
     sync();
   }
 

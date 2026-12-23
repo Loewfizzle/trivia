@@ -117,7 +117,7 @@ test('MAY THE TRY GO ON? (START on a try in flight) — fresh · a counted hold 
   assert.equal(holdsLeft(three), 0); assert.equal(nextHoldKind(three), null);
   assert.equal(nextHoldKind({ ...three, room: 1 }), 'room');
   // a pause past HOLD_MAX_MS → over (the judge would cut its way back)
-  assert.deepEqual(resumeOf({ seed: SEED, tr: base, node: held, now: at + HOLD_BACK_MS + 5000 }), { end: 'over' });
+  assert.deepEqual(resumeOf({ seed: SEED, tr: base, node: held, now: at + HOLD_BACK_MS + 5000 }), { end: 'long' });
   // the phone ended it itself (its `e`, never the server's `x`) → fin
   assert.deepEqual(resumeOf({ seed: SEED, tr: base, node: { ...held, e: at }, now: at }), { end: 'fin' });
   // a log that does not read → bad

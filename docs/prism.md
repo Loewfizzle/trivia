@@ -914,3 +914,7 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   nothing compiled while lost (compile() → null, every create null-checked), a world asked for meanwhile compiled at the first frame after the
   restore, a shader that really fails remembered (never retried a frame). light.js: a build against a dead context / a failed shader makes no
   programs (never a null into attachShader); it rebuilds on the restore. `node tests/integration/prism-glloss.mjs "<chromium>"` — Chromium + WebKit.
+
+## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md)
+- **"4,224 COUNTED — NO SIGNAL AT THE END"** (`victory.js#countedLine`, `logic.js#shortOf`): a solo SCORE RUSH whose last board never reached the database counts with the last one that
+  did. The rules take no board once the song is over (+ 4 s), so the points cannot come later; the end screen says so above YOUR BEST. No line when the two agree.

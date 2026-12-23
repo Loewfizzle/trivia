@@ -42,7 +42,8 @@ export function finalScene(el, game, state) {
   warmShare(game, state);
   const r = ((game && game.results) || {})[uid] || {}, floor = Math.max(0, Math.floor(Number(r.f) || 0)), made = r.w === 'made';
   const EC = endCard({ stats: false });
-  EC.set({ words: (game.unproven && !solo) || r.bad ? 'NOT COUNTED' : END_WORDS[r.w] || (solo ? 'THE RUN IS OVER' : 'NO RUN'), made, floor });
+  // (PHONE BEHAVIOUR — BUG HUNT: played on past THE DROPPED SIGNAL's window — the judge counts it up to there, and the line says so)
+  EC.set({ words: (game.unproven && !solo) || r.bad ? 'NOT COUNTED' : r.cut ? (r.cw && r.cw !== 'behind' ? 'COUNTED TO THE PAUSE' : 'THE SIGNAL DROPPED') : END_WORDS[r.w] || (solo ? 'THE RUN IS OVER' : 'NO RUN'), made, floor });
   el.replaceChildren(EC.el);
   const c = !solo && (game.calls || {})[uid];
   if (c) el.append(h('div.ff-fin-call', c.ok ? `YOUR CALL WAS RIGHT · +${c.bonus} POINTS` : 'YOUR CALL MISSED'));
