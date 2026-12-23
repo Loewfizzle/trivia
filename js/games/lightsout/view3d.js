@@ -330,7 +330,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       if (n < 0) continue;
       const t = now - fAt[q], at = BRUTE_FX.fall - BRUTE_FX.sink, y = floorY(fZ[q]);
       if (big || t >= BRUTE_FX.fall || t < 0) { endFall(q); continue; }
-      if (t >= at && fSr[q] !== 0) { fSr[q] = 0; if (burst) { const c = Math.cos(fYaw[q]), s = Math.sin(fYaw[q]); burst.spawn(fX[q] + c * BR.fx + s * BR.fz, y + 0.45, fZ[q] - s * BR.fx + c * BR.fz, true, now); } }
+      if (t >= at && fSr[q] !== 0) { fSr[q] = 0; if (burst) { const c = Math.cos(fYaw[q]), s = Math.sin(fYaw[q]); burst.spawn(fX[q] + c * BR.fx + s * BR.fz, y + 1.05, fZ[q] - s * BR.fx + c * BR.fz, true, now); } }
       const k = t > at ? (t - at) / BRUTE_FX.sink : 0, L = Kk.lenOf(BR.death);
       Kk.hold(n, BR.death, t * L / at, 0.1); Kk.charge(n, -0.55 * Math.min(1, t * 3));
       if (Kk.flash[n] > 0) Kk.flash[n] = Math.max(0, Kk.flash[n] - dt0 * 6);

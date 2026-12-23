@@ -82,7 +82,7 @@ test('THE BOSSES\' LOOK FIX (P4): the brute + the overlord ship THE FULL DELIVER
   const lo = n => glbJson(`${AS}models/${n}.glb`).extras.lo, py = read('scripts/build-lightsout-assets.py');
   assert.ok(lo('brute').tris >= 7643 && lo('brute').tris < 8200, `the brute: every delivered triangle + the ones that close its slits (P8): ${lo('brute').tris}`); assert.equal(lo('overlord').tris, 14503, 'the overlord: every delivered triangle (only one of each is ever on screen)');
   assert.deepEqual([lo('walker').tris, lo('swarmer').tris, lo('trooper').tris], [1800, 1600, 8794], 'the horde\'s two stay decimated, the trooper as delivered');
-  assert.deepEqual([lo('brute').double, lo('overlord').double], [1, 1], 'their hairline slits are not capped: both stay double-sided');
+  assert.ok(lo('overlord').double === 1 && !lo('brute').double, 'the overlord\'s hairline slits are not capped: double-sided; the brute\'s are all closed (P8): one side is enough');
   assert.match(py, /'brute': dict\(src='bosses\/models\/brute\.glb'[^\n]*rig='lightsout_brute_rig'/); assert.ok(!/'brute': dict\([^\n]*rigged/.test(py), 'P8: the delivery\'s own rig is not used'); assert.match(py, /'overlord': dict\(src='bosses\/models\/overlord\.glb', tris=None,/);
   assert.match(py, /'walker': dict\(src='rigged\/walker\.glb', fps=20, tris=1800,/); assert.match(py, /'swarmer': dict\(src='rigged\/swarmer\.glb', fps=30, tris=1600,/);
   // the overlord's sway = the 4th byte of its normals (the same view, 3 bytes in): 4 bytes a vertex saved — models.js reads it by the view's stride

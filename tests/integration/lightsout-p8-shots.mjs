@@ -33,7 +33,7 @@ const MOMENTS = {
 const HOOK = `(() => {
   // (the page's frames go through here: right after one is drawn every moment still wanted is looked for, and the canvas is copied THEN — the run is never stopped, so a fall is one fall)
   const raf = window.requestAnimationFrame.bind(window); let wants = [], seen = new Map(), busy = false;
-  const out = window.__shot = { got: {}, left: () => wants.length, want(list) { wants = list.map(m => ({ ...m, on: m.on ? new Function('b', 'return ' + m.on) : null })); } };
+  const out = window.__shot = { got: {}, left: () => wants.length, want(list) { out.t0 = performance.now(); wants = list.map(m => ({ ...m, on: m.on ? new Function('b', 'return ' + m.on) : null })); } };
   const take = (m, g) => {
     wants = wants.filter(x => x !== m); busy = true;
     const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
@@ -42,6 +42,7 @@ const HOOK = `(() => {
   const look = () => {
     const lo = window.__lo, v = lo && lo.view, S = lo && lo.net && lo.net.L && lo.net.L.P;
     if (!wants.length || busy || !v || !v.brute || !S) return;
+    const timed = wants.find(x => x.at && performance.now() - out.t0 >= x.at * 1000); if (timed) return take(timed, { timed: timed.at, screen: [195, 380] });
     const [w, h] = v.size(), inside = p => p[0] > 50 && p[0] < w - 50 && p[1] > 150 && p[1] < h - 150;
     for (const f of v.falls()) if (f && inside(f.screen)) { const m = wants.find(x => x.fall && f.t >= x.fall[0] && f.t < x.fall[1]); if (m) return take(m, f); }
     for (let i = 0; i < S.aon.length; i++) {
@@ -67,8 +68,9 @@ try {
     await p.evaluateOnNewDocument(HOOK);
     await p.goto(`${BASE}/lightsout-lab?local=1&run=1&god=1&wave=${wave}&seed=${arg('seed', '3')}&gun=0&look=${look}&sky=${arg('sky', '0')}&tier=2&hud=0${arg('q') ? `&${arg('q')}` : ''}`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction('window.__lo && window.__lo.view && window.__lo.view.kind === "3d" && window.__lo.net && window.__lo.net.L && window.__lo.net.L.S.wave >= 1', { timeout: 60000 });
-    const wants = Object.entries(MOMENTS).filter(([n]) => (ONLY.length ? ONLY.some(k => n.startsWith(k)) : wave === '5' || ['walk', 'arena'].includes(n)))
+    const wants = Object.entries(MOMENTS).filter(([n]) => (ONLY.length ? ONLY.some(k => n.startsWith(k)) : wave === '5'))
       .map(([name, on]) => (on.startsWith('FALL') ? { name, fall: on.split(' ').slice(1).map(Number) } : { name, on }));
+    if (wave !== '5') wants.push(...[6, 14, 24].map(at => ({ name: `arena-${at}s`, at })));   // (another wave may have no brute at all — 10 = the overlord's: the whole arena at three times)
     await p.evaluate(w => window.__shot.want(w), wants);
     await p.waitForFunction(n => Object.keys(window.__shot.got).length >= n, { timeout: Number(arg('wait', '100')) * 1000, polling: 200 }, wants.length).catch(() => {});
     for (const { name, fall } of wants) {
@@ -79,7 +81,7 @@ try {
       const cut = await tool.evaluate(async (src, x, y, cw, ch) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d').drawImage(i, -x, -y); return c.toDataURL('image/png'); }, g.png, Math.round(cx * 3), Math.round(cy * 3), 660, 720);
       writeFileSync(`${file}-crop.png`, Buffer.from(cut.split(',')[1], 'base64'));
       const n = v => Math.round(v * 100) / 100;
-      console.log(`${look} wave ${wave} ${name}: ${fall ? `t ${n(g.t)} s` : `clip ${g.clip} · charge ${n(g.charge)} · the mouth ${g.mouth.map(n)} · the barrel ${g.dir.map(n)} · its line passes the spot by ${n(g.miss)} m`}`);
+      console.log(`${look} wave ${wave} ${name}: ${g.timed ? `at ${g.timed} s` : fall ? `t ${n(g.t)} s` : `clip ${g.clip} · charge ${n(g.charge)} · the mouth ${g.mouth.map(n)} · the barrel ${g.dir.map(n)} · its line passes the spot by ${n(g.miss)} m`}`);
     }
     await p.close();
   }
