@@ -94,6 +94,20 @@ On the build machine, one at a time, nothing else running, all green on the firs
 - Run 3 (51352398314, 9:05 AM) = the last one, allowed because the cause was found and reproduced here. Red again on ONE check, LOCK JAYWALK: the same 4 s, in a story that needs a counted run.
   Twice was no accident: looked at as a player's bug, it was one (13 above; red on the code before, in one of four games). The check starts again by PLAY AGAIN now, as a player would; the
   runner's red replayed here with a 2.6 s line: 3 of 3. Every other job was green.
-- OPEN FOR BEN: JAYWALK waits 4 s for its start, the other three 9 s. Measured: a round trip of 1.4 s counts, 2 s does not. A timing = his call.
+- Asked: JAYWALK waits 4 s for its start, the other three 9 s (a round trip of 1.4 s counted, 2 s did not). **Ben, Dec 23: YES, 9 s** — below.
 - Run 4: approved by Ben at 10:22 AM, with the ci tag so the fix goes live. Before it the WHOLE phone job here on ONE core in software: 41, 7, 9, 21 and 11 of as many, 14 min 43 s.
+- **Run 4 (51372015542, 10:39 AM): RED on one check**, NOGO JAYWALK "PLAY AGAIN = a run of its own, its GO on the server (none)"; every other job green, the last three phone suites never ran
+  (the job stopped at the red). PLAY AGAIN had dealt a new run, whose start most likely missed the same 4 s (read from the log, not seen directly). The fix of 13 went live with it. Ben stopped the pass there.
 - After the fix, here: unit, hands 62, solo 60, update (JAYWALK) and JAYWALK's own two suites, all green.
+
+## JAYWALK's 9 SECONDS + THE PHONE JOB (Ben's answer, Dec 23, 11:11 AM on; estimate 1 h 40 min)
+- **Red first:** `e2e-phone-hands.mjs` SLOW JAYWALK, every message a second late each way (a 2 s round trip): the run started uncounted after 3.9 s and the screen said nothing. The pure half:
+  `tests/jaywalk-lastmile.test.mjs` (4 s is over before the GO is sent, 9 s makes it).
+- **Now:** ONE clock of 9 s from the tap (it was 4 s for the stamp, then 4 s for the GO). The slow line: counted after 8.1 s. CONNECTING… after half a second (HIGH RISE's), gone with the start.
+- **A good line starts as fast as before**, seven starts each: 77 → 79 ms with no delay, 380 → 378 ms on an 80 ms round trip; the word never flashes.
+- **PLAY AGAIN** after an uncounted run: the line's own answer ≤ 3 s (HIGH RISE's limit), then the new run gets the full 9 s — HIGH RISE gives its fresh GO 5 s, too short for a line that slow. On the 2 s
+  line it counts after 10.5 s; the button says CONNECTING… meanwhile. No signal at all: 9 s, then it plays NOT COUNTED.
+- **The cloud's phone job:** every suite runs whatever the one before it did, each result is printed, the job is red at the end if any was; a suite that hangs is stopped at 10 min (= red). Tried here
+  with a suite made red on purpose, under the cloud's own shell.
+- **Tests here (first run, all green):** the whole phone job on ONE core in software 41, 7, 9, 21 and 11, SLOW JAYWALK there too; hands 68, JAYWALK's solo and match suites, its daily 9, unit 4,170.
+- The look: `Downloads\NEON\phone-bug-hunt\jaywalk 9 seconds - connecting.png`.
