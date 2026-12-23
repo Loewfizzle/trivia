@@ -17,6 +17,7 @@
 // (held.js#markProblem); anything else ENDS the run where the server last heard it (`o: 'hold'`) — a withheld fatal tap is never "un-happened".
 // THE WRITE BOUND: CHUNKS_MAX chunks a run, CHUNK_CHARS a chunk (held.js#writeBound — the rules too). Both from held.js#MARK_AT (a leg's GO).
 import { ref, val, emulated } from './fb.js';
+import { putNode, untouched } from './start-key.js';
 import { phoneEnd } from './phone-end.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { streakDay } from '../../js/core/streak.js';
@@ -118,15 +119,15 @@ const runOf = ({ seed, day, uid, i, go, z, t, events, rec, room }) => ({ seed, r
  * DAY) resumes only while it is still in play (a refresh across 4 am) — a held run's day closed at its 4 am.
  * → { run } | { ended: why } | { refused: 'busy' } (two starts at once — the phone asks again)
  */
-export async function startHeld({ pid, uid, day, now, startedAt, today = streakDay(now) }) {
+export async function startHeld({ pid, uid, day, now, startedAt, today = streakDay(now), k = null }) {
   const recRef = ref(`${base(day)}/p/${pid}`);
   const [rec, { seed }] = await Promise.all([val(`${base(day)}/p/${pid}`), hrDay(day)]);
   if (!rec) {
     const go = now + LEAD_MS, z = legEnd(go, 0, dayRs(day));
-    const tx = await recRef.transaction(cur => (cur == null ? { st: startedAt || now, l: { 0: { u: String(uid), go, z, t: 0 } } } : undefined));
+    const tx = await recRef.transaction(cur => (cur == null ? { st: startedAt || now, l: { 0: { u: String(uid), go, z, t: 0, ...(k ? { k } : {}) } } } : undefined));
     if (!tx.committed) return { refused: 'busy' };
     await takeNode(day, uid, 0, pid, now, seed);
-    await ref(proofPath(day, uid, 0)).set({ go, z, p: pid });
+    await putNode(proofPath(day, uid, 0), { go, z, p: pid });
     const made = tx.snapshot.val();
     return { run: runOf({ seed, day, uid, i: 0, go, z, t: 0, events: [], rec: made }) };
   }
@@ -135,6 +136,17 @@ export async function startHeld({ pid, uid, day, now, startedAt, today = streakD
   if (!L) { await endRun({ pid, day, now, why: 'bad' }); return { ended: 'bad' }; }
   // (a past day: only a run still IN PLAY crosses 4 am — read before the leg is closed)
   const node = await val(proofPath(day, L.u, L.i));
+  // (THE START KEY — api/_lib/start-key.js: the START that opened this very leg, asked again — its answer was lost: the leg starts over, nothing spent)
+  if (k && rec.l[L.i].k === k && L.u === String(uid) && day === today && untouched(node, pid)) {
+    const go = now + LEAD_MS, z = legEnd(go, L.t, dayRs(day)), i = L.i;
+    const log = logOf({ ...rec, l: Object.fromEntries(legs.slice(0, -1).map(x => [x.i, rec.l[x.i]])) }, await nodesOf(day, rec), { seed, rs: dayRs(day), markAt: markAtNow() });
+    const tx = log.why || log.cut || log.hold ? null : await recRef.transaction(cur => (cur == null ? null : cur.e || legsOf(cur).length !== legs.length || cur.l[i].k !== k ? undefined : { ...cur, l: { ...cur.l, [i]: { ...cur.l[i], go, z } } }));
+    if (tx && tx.committed && tx.snapshot.val()) {
+      await takeNode(day, uid, i, pid, now, seed);
+      await putNode(proofPath(day, uid, i), { go, z, p: pid });
+      return { run: runOf({ seed, day, uid, i, go, z, t: L.t, events: log.events, rec: tx.snapshot.val(), room: !!L.r }) };
+    }
+  }
   // (THE FRESH-EYES REVIEW: the open leg already closed BY THE PHONE (its own end — the fuse, a miss, the 200th floor: `e`, no `x`) whose FINISH
   //  never came = the run ENDED there — never a hold: a blocked FINISH can't revive a run the fuse ended)
   if (node && Number.isFinite(node.e) && !node.x) { await endRun({ pid, day, now, why: 'fin' }); return { ended: 'fin' }; }
@@ -159,13 +171,13 @@ export async function startHeld({ pid, uid, day, now, startedAt, today = streakD
     if (cur == null) return null;
     if (cur.e || legsOf(cur).length !== i) return undefined;
     const { room, ...keep } = cur;
-    made = { ...keep, l: { ...(cur.l || {}), [i]: { u: String(uid), go, z, t: T, ...(kind === 'room' ? { r: 1 } : {}) } } };
+    made = { ...keep, l: { ...(cur.l || {}), [i]: { u: String(uid), go, z, t: T, ...(kind === 'room' ? { r: 1 } : {}), ...(k ? { k } : {}) } } };
     void room;
     return made;
   });
   if (!tx.committed) return { refused: 'busy' };
   await takeNode(day, uid, i, pid, now, seed);
-  await ref(proofPath(day, uid, i)).set({ go, z, p: pid });
+  await putNode(proofPath(day, uid, i), { go, z, p: pid });
   return { run: runOf({ seed, day, uid, i, go, z, t: T, events: log.events, rec: made, room: kind === 'room' }) };
 }
 

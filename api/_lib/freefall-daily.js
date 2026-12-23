@@ -10,12 +10,13 @@
 //   pause   → THE ROOM WINS: a FREE hold owed on the open try (the room really started a game — api/daily.js checks it); the next START opens it
 //   settle  → `today` / THE DAY'S CLOSE: an open try that can't come back is CLOSED + scored (force: the day is over — whatever its state)
 import { ref, val } from './fb.js';
+import { putNode, untouched } from './start-key.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { streakDay, dayStartAt } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
 import { ffTooPerfect, ffHoldWhy } from '../../js/core/match-report.js';
 import { PROOF_DAYS, legsOf, legLive, logOf, judgeTry, resumeProblem, nextHoldKind, holdsLeft, tryRules } from '../../js/games/freefall/legs.js';
-import { TRIES, triesOf, openOf, leftOf, usedOf, lastLeg, openTry, addLeg, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomHold } from './freefall-tries.js';
+import { TRIES, triesOf, openOf, leftOf, usedOf, lastLeg, openTry, addLeg, againLeg, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomHold } from './freefall-tries.js';
 
 export const GAME = 'freefall';
 const SEEDS = new Map();
@@ -107,7 +108,7 @@ const legOut = ({ seed, day, uid, tri, leg, go, z, t, ev = [], rec, tr, room = f
  * START (api/daily.js `start` for a `tries` cartridge): a RESUME of the try in flight (a hold), that try CLOSED when it can't come back, or a
  * FRESH try. Tries are TODAY's (api/daily.js never resumes on yesterday's day). → { run } | { prior, ended: why } | { refused, run } | { prior, run }
  */
-export async function startTry({ pid, uid, day, now, startedAt, today = streakDay(now), resume = false }) {
+export async function startTry({ pid, uid, day, now, startedAt, today = streakDay(now), resume = false, k = null }) {
   // (THE FRESH-EYES REVIEW #7: a leg's GO is taken right before its write — the 3 · 2 · 1 never eaten by this call's own reads)
   const t0 = Date.now(), goNow = () => now + Math.max(0, Date.now() - t0);
   const recRef = ref(`${base(day)}/p/${pid}`);
@@ -116,6 +117,18 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   if (tr) {
     const L = lastLeg(tr), node = L ? await val(proofPath(day, L.u, tr.i, L.i)) : null;
     const end = async why => ({ prior: await closeOpen({ pid, day, now, why }), ended: why, run: { seed, left: leftOf(rec), tries: triesView(rec) } });
+    // (THE START KEY — api/_lib/start-key.js: the START that opened this very leg, asked again — its answer was lost: the leg starts over, nothing spent)
+    if (k && L && tr.l[L.i].k === k && L.u === String(uid) && untouched(node, pid)) {
+      const Lg = logOf(tr, await nodesOf(day, tr));
+      let made = null;
+      const tx = Lg.why || Lg.cut ? null : await recRef.transaction(cur => { if (cur == null) return null; made = againLeg(cur, tr.i, { now: goNow(), k, n: legsOf(tr).length }); return made ? made.record : undefined; });
+      if (tx && tx.committed && made) {
+        await takeNode(day, uid, tr.i, L.i, pid, now);
+        await putNode(proofPath(day, uid, tr.i, L.i), { go: made.go, z: made.z, p: pid });
+        const R = tx.snapshot.val();
+        return { run: legOut({ seed, day, uid, tri: tr.i, leg: L.i, go: made.go, z: made.z, t: L.t, ev: Lg.events.map((e, n) => (n === Lg.events.length - 1 && L.r ? { ...e, r: 1 } : e)), rec: R, tr: { ...R.t[tr.i], i: tr.i }, room: !!L.r }) };
+      }
+    }
     // (the open leg already closed BY THE PHONE — its own end (the dark, red, THE BOTTOM, the cap) whose FINISH never came: the try ENDED there)
     if (!L || (node && Number.isFinite(node.e) && !node.x)) return end('fin');
     // THE UNDO GUARD: the open leg CLOSED FIRST — then what the server has is final; a move that never landed is gone with the hold
@@ -131,13 +144,13 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     let made = null;
     const tx = await recRef.transaction(cur => {
       if (cur == null) return null;
-      const r = addLeg(cur, tr.i, { uid, now: goNow(), T, kind, n });
+      const r = addLeg(cur, tr.i, { uid, now: goNow(), T, kind, n, k });
       made = r;
       return r ? r.record : undefined;
     });
     if (!tx.committed || !made) return { refused: 'busy', run: { seed } };
     await takeNode(day, uid, tr.i, made.leg, pid, now);
-    await ref(proofPath(day, uid, tr.i, made.leg)).set({ go: made.go, z: made.z, p: pid });
+    await putNode(proofPath(day, uid, tr.i, made.leg), { go: made.go, z: made.z, p: pid });
     const R = tx.snapshot.val(), T2 = R.t[tr.i];
     const ev = Lg.events.map((e, k) => (k === Lg.events.length - 1 && kind === 'room' ? { ...e, r: 1 } : e));   // (the hold it goes on from: a free one says so)
     return { run: legOut({ seed, day, uid, tri: tr.i, leg: made.leg, go: made.go, z: made.z, t: T, ev, rec: R, tr: { ...T2, i: tr.i }, room: kind === 'room' }) };
@@ -147,7 +160,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   if (resume) { const last = triesOf(rec).filter(x => Number.isFinite(x.e)).pop() || null; return { ended: 'gone', prior: null, last: last ? { i: last.i, f: last.f || 0, w: last.w || '' } : null, run: { seed, left: leftOf(rec), tries: triesView(rec) } }; }
   let opened = null, refused = null;
   const tx = await recRef.transaction(cur => {
-    const r = openTry(cur, { uid, now: goNow(), startedAt, dayAt: dayStartAt(day) });
+    const r = openTry(cur, { uid, now: goNow(), startedAt, dayAt: dayStartAt(day), k });
     if (r.refused) { refused = r.refused; opened = null; return undefined; }
     refused = null; opened = r;
     return r.record;
@@ -155,7 +168,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   const R = tx.snapshot.val();
   if (refused || !opened) return { refused: refused || 'open', run: { seed, left: leftOf(R), tries: triesView(R) } };
   await takeNode(day, uid, opened.i, 0, pid, now);
-  await ref(proofPath(day, uid, opened.i, 0)).set({ go: opened.go, z: opened.z, p: pid });
+  await putNode(proofPath(day, uid, opened.i, 0), { go: opened.go, z: opened.z, p: pid });
   return { run: legOut({ seed, day, uid, tri: opened.i, leg: 0, go: opened.go, z: opened.z, t: 0, rec: opened.record, tr: opened.record.t[opened.i] }) };
 }
 

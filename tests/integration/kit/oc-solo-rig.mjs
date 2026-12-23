@@ -35,9 +35,14 @@ async function lineOf(ctx, line, { delay = 0 } = {}) {
   });
   // (the SDK's fallback when a socket goes quiet: long polling over HTTP — the same line)
   await ctx.route(/(127\.0\.0\.1|localhost):9000\//, async r => { if (line.dead) return r.abort('failed').catch(() => {}); if (line.delay) await sleep(line.delay * 2); return r.continue().catch(() => {}); });
-  await ctx.route(/\/api\//, async r => { if (line.dead) return r.abort('failed').catch(() => {}); if (line.delay) await sleep(line.delay * 2); return r.continue().catch(() => {}); });
+  // (line.lose: { re, n, answer } — the next n /api calls whose body matches are lost: on the way there, or (answer) the SERVER did it and its answer is lost)
+  await ctx.route(/\/api\//, async r => { if (line.dead) return r.abort('failed').catch(() => {}); const L = line.lose; if (L && L.n > 0 && L.re.test(r.request().postData() || '')) { L.n--; if (L.answer) await r.fetch().catch(() => {}); return r.abort('failed').catch(() => {}); } if (line.delay) await sleep(line.delay * 2);
+    // (line.late: { re, ms } — the server is asked at once, its ANSWER comes `ms` later: a line slow on the way back)
+    if (line.late && line.late.re.test(r.request().postData() || '')) { const a = await r.fetch().catch(() => null); await sleep(line.late.ms); return (a && !line.dead ? r.fulfill({ response: a }) : r.abort('failed')).catch(() => {}); }
+    return r.continue().catch(() => {}); });
 }
-async function phone(name, wire = null) {
+/** o: { q: more of the page's query · init: [fn, arg] run before the page's own code } (e2e-phone-*.mjs) */
+async function phone(name, wire = null, o = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: BROWSER === 'webkit', hasTouch: true });
   const slot = `o${name.slice(0, 2).toLowerCase()}${Date.now() % 100000}`.slice(0, 8);   // (identity.js keeps 8 characters of a slot)
   await ctx.addInitScript(([s, n]) => {
@@ -47,6 +52,7 @@ async function phone(name, wire = null) {
       localStorage.setItem('oc:seen', ['unscramble', 'memory', 'oddone', 'math', 'pattern', 'trivia', 'stroop', 'reflex', 'count', 'truefalse', 'timeline', 'closest', 'rewire', 'missinglink', 'spellcheck', 'compass', 'sortit', 'higherlower', 'dumbluck'].join(' '));
     } catch { /* fine */ }
   }, [slot, name.toUpperCase().slice(0, 8)]);
+  if (o.init) await ctx.addInitScript(o.init[0], o.init[1]);
   const line = { delay: 0, dead: false, socks: new Set(), trap: null, eat: null };
   if (wire) await lineOf(ctx, line, wire);
   const p = await noticeSeen(await ctx.newPage());
@@ -55,13 +61,14 @@ async function phone(name, wire = null) {
   if (process.env.OCS_DEBUG) p.on('console', m => console.log(`   [${name} ${m.type()}] ${m.text().slice(0, 240)}`));
   const ev = (js, arg) => p.evaluate(js, arg);
   const waitFor = async (js, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* navigating */ } await sleep(100); } return false; };
-  await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&city=2&when=2026-11-10T20:30&conngrace=4000`, 'kit/oc-solo-rig.mjs'));
+  const url = guardUrl(`${BASE}/?emu&slot=${slot}&city=2&when=2026-11-10T20:30&conngrace=4000${o.q || ''}`, 'kit/oc-solo-rig.mjs');
+  await p.goto(url);
   if (!await waitFor(UP, 60000)) throw new Error(`${name}: the city never came up`);
   if (!await waitFor(`!!(${S}.ready && ${S}.uid)`, 60000)) throw new Error(`${name}: the page was never ready`);
   await p.evaluate(DRIVER);
   const cut = () => { line.dead = true; for (const s of line.socks) s.broken = true; };
   const back = async () => { line.dead = false; for (const s of [...line.socks]) { if (s.broken) { line.socks.delete(s); await s.ws.close({ code: 4001, reason: 'signal back' }).catch(() => {}); } } };
-  return { name, slot, ctx, p, ev, waitFor, errs, line, cut, back };
+  return { name, slot, ctx, p, ev, waitFor, errs, line, cut, back, url };
 }
 
 // THE DRIVER (in the page): answers the challenge on screen through its own api, the way its screen does — right, or (`right: false`) wrong;

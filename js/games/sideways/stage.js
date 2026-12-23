@@ -699,16 +699,21 @@ export function createStage(root, o = {}) {
     const n = ++CK[6];
     Promise.resolve().then(() => o.resume(CK[1] - 1)).then(at => {
       if (gone || n !== CK[6] || state !== 'held' || !N[COUNT_END]) return;
-      if (at < 0) { CK[4] = RESUME_TRIES; return; }
+      if (at < 0) { CK[4] = RESUME_TRIES; if (o.recount) { N[COUNT_END] = 0; holdEl.hidden = true; } return; }   // (PHONE BEHAVIOUR: the daily's try is over — its end card stands: the car never drives on behind it)
       if (!(at > 0)) return;
       const end = at + 3 * COUNT_MS;
-      if (end - performance.now() < 200) return;   // (the stamp's answer came too late for this count: the next one writes it again)
-      N[COUNT_END] = end; CK[5] = 1;
+      const late = end - performance.now() < 200;   // (the stamp's answer came too late for this count: the next one writes it again)
+      if (late && !(o.recount && CK[4] >= RESUME_TRIES)) { if (o.recount) startCount(); return; }
+      // (PHONE BEHAVIOUR — a DAILY on a very slow line: three stamps too late, then it goes on behind the server's clock, a count of its own first — ≤ 5 s: THE
+      //  SPEED CHECK takes 8)
+      const now = performance.now();
+      N[COUNT_END] = late ? Math.max(now, Math.min(now + 3 * COUNT_MS, end + 5000)) : end; CK[5] = 1;
     }, () => {});
   }
   function countFrame(now) {
     if (!N[COUNT_END]) return;
     const left = N[COUNT_END] - now;
+    if (left <= 0 && o.recount && o.resume && !CK[5]) { if (CK[3]) { CK[3] = 0; holdN.textContent = ''; } return; }   // (PHONE BEHAVIOUR: a DAILY goes on only at the server's stamp — PAUSED stands until it is there)
     if (left <= 0 && o.resume && !CK[5] && CK[4] < RESUME_TRIES) { startCount(); return; }   // (the way back was not stamped — the line: the count runs again)
     if (left <= 0) {
       // … then on: the clock picks up at the pause's tick (the time away + the 3 · 2 · 1 never were run time)
@@ -1114,6 +1119,8 @@ export function createStage(root, o = {}) {
     /** THE SIDEWAYS DAILY A: the server's run adopted on this page (its log differs) — PAUSED · 3 · 2 · 1 to t0 · the run HELD now (THE ROOM WINS, a leave) */
     adopt(A, t0) { if (state !== 'load') adopt(A, t0); },
     hold() { hide(); },
+    /** the small line on the PAUSED cover (the daily's: its pauses left · CHECK YOUR SIGNAL) */
+    pauseLine(t) { if (state === 'held') holdL.textContent = t || ''; },
     tapGo() { if (state === 'ready' && !MATCH) start(); },   // (SIDEWAYS DAILY B: THE HOW-TO's OK = the tap that starts the try)
 
     // ---- P4B — THE MATCH's hands (screen.js + the test page's bot room drive the stage with them — FREEFALL F4B's)

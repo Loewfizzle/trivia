@@ -331,7 +331,7 @@ function render(st0) {
   paintLook(st);
   paintDaily(st);
   paintCrew(st);
-  keepAwake(!!(st.code && st.meta && st.meta.status === 'playing'));
+  keepAwake(!!(st.code && st.meta && st.meta.status === 'playing') || !!(dailyOn(st) && st.daily.v === 'run'));   // (PHONE BEHAVIOUR: a daily's run too — it narrows it itself: START … the finish, screens/daily.js)
   renderConnection(st0);
   // the menus (setup, the profile) sit on glass over a still of the city, like the title
   const glass = key.startsWith('setup') || key === 'profile';

@@ -46,13 +46,14 @@ export function reopenTry(rec, i, { now, go0 }) {
  * stamp again (its leg was empty — a hold spent all the same); `spend` 'room' spends THE ROOM WINS' owed free one. The try's stamps must still be
  * `n` (no other START in between). → { record, k (the stamp's index), stamp, z } | null (moved on — the caller retries)
  */
-export function addStamp(rec, i, { now, T, kind, spend, n }) {
+export function addStamp(rec, i, { now, T, kind, spend, n, k: key = null }) {
   const tr = rec && rec.t && rec.t[i];
-  if (!tr || isNum(tr.e) || stampsOf(tr).length !== n || !spend || (kind !== 'stamp' && kind !== 'restamp') || (kind === 'restamp' && !n)) return null;
+  if (!tr || isNum(tr.e) || stampsOf(tr).length !== n || !spend || (kind !== 'stamp' && kind !== 'restamp') || (kind === 'restamp' && !n) || (spend === 'again' && (kind !== 'restamp' || !key || tr.sk !== key))) return null;
   const k = kind === 'stamp' ? n : n - 1, { room, ...keep } = tr;
   void room;
-  const next = { ...keep, h: { ...(tr.h || {}), [k]: now }, z: zOf(now + RESUME_LEAD_MS, T) };
+  const next = { ...keep, h: { ...(tr.h || {}), [k]: now }, z: zOf(now + RESUME_LEAD_MS, T), ...(key ? { sk: key } : {}) };
   if (kind === 'stamp') { if (spend === 'room') next.r = { ...(tr.r || {}), [k]: 1 }; }
+  else if (spend === 'again') { if (tr.room) next.room = tr.room; }   // (THE START KEY: nothing spent — a free hold owed stays owed)
   else if (spend === 'room') next.rr = (Number(tr.rr) || 0) + 1;
   else next.eh = (Number(tr.eh) || 0) + 1;
   return { record: { ...rec, t: { ...rec.t, [i]: next } }, k, stamp: now, z: next.z };

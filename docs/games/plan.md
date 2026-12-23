@@ -2347,3 +2347,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - Already accepted, not worked on: picking easy OVERCLOCK runs · the made-up second player's 15 XP · forged OVERCLOCK start times · a quitter keeping his
   place's XP.
 - JOB 2 (PHONE BEHAVIOUR) starts its first code change only once JOB 1 is pushed and seen green.
+
+## PHONE BEHAVIOUR — BUG HUNT (Ben, Dec 22, overnight — JOB 2 of two) (no new features, no redesign, no change to points, XP amounts, timings or game rules; the pass log: docs/games/passes/phone-bug-hunt.md)
+- What a phone does to a game: the screen going dark, a lock and a return (5 s, 1 min, 10 min), another app, a call or an alarm, the page thrown away, the back
+  swipe, sideways, signal lost (10 s, 1 min, 5 min) and a very slow line, an update in the middle. For the seven games and every daily; heaviest on the dailies
+  that dailies-bug-hunt did not test in the middle of a run (JAYWALK, HIGH RISE, FREEFALL, SIDEWAYS, BREACH).
+- A finished run is never lost silently and the player is told the truth. Every bug proven by a test that is red on today's code before its fix; no proof = listed
+  as SUSPECTED, untouched. Nothing already earned is touched, no backfill.
+- WebKit beside Chrome wherever it can show something; what only a real iPhone shows is listed for Ben, never claimed as checked.

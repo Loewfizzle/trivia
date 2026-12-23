@@ -5,10 +5,11 @@
 // day's score is the BEST closed try (api/daily.js#finishRun: the FIRST closed try counts the day — the streak, the XP once, THE SWEEP; a
 // better later try RAISES the score, the lists, the points, PENTHOUSE's input + DAILY BEST).
 import { ref, val, emulated } from './fb.js';
+import { putNode, untouched } from './start-key.js';
 import { phoneEnd } from './phone-end.js';
 import { setAntiCheat } from './jaywalk.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
-import { TRIES, PROOF_DAYS, openTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
+import { TRIES, PROOF_DAYS, openTry, againTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
 import { jwLanes, bestView } from '../../js/core/daily-best.js';
 import { tryVersion, cvOf } from '../../js/games/jaywalk/versions.js';
 import { creditTry as jwCredit } from './jaywalk-credit.js';   // (DAILY B — a try's best SPLITS: its board half is api/_lib/daily-board.js's)
@@ -63,8 +64,20 @@ export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false
  * settles the day's score); a 4th refused (409 no_tries). The proof node is opened HERE ({ go, z } — server-written: the phone never picks its
  * clock). → { run: { seed, try, go, z, path, left, tries } } | { refused: 'no_tries', run }
  */
-export async function startTry({ pid, uid, day, now, startedAt, cvs = null, cvr = null }) {
+export async function startTry({ pid, uid, day, now, startedAt, cvs = null, cvr = null, k = null }) {
   const base = `dly/jaywalk/${day}`;
+  // (THE START KEY — ./start-key.js: the START that opened this try, asked again — its answer was lost: the same try starts over, never the next one)
+  const was0 = k ? openOf(await val(`${base}/p/${pid}`)) : null;
+  if (was0 && was0.k0 === k && was0.u === String(uid) && untouched(await val(proofPath(day, uid, was0.i)), pid)) {
+    const { seed } = await jwDay(day);
+    let made = null;
+    const tx = await ref(`${base}/p/${pid}`).transaction(cur => { if (cur == null) return null; made = againTry(cur, was0.i, { now, k }); return made ? made.record : undefined; });
+    if (tx.committed && made) {
+      await putNode(proofPath(day, uid, was0.i), { go: made.go, z: made.z, p: pid });
+      const R = tx.snapshot.val();
+      return { prior: null, run: { seed, try: was0.i, go: made.go, z: made.z, path: proofPath(day, uid, was0.i), left: leftOf(R), tries: triesView(R), ...(cvOf(was0.cv) >= 2 ? { cv: cvOf(was0.cv) } : {}) } };
+    }
+  }
   const prior = await closeOpen({ pid, day, now, why: 'start' });
   const { seed } = await jwDay(day);
   // (J2 — COURSE RULES v2: the day's version — the one in force at its 4 am — if the phone knows it (`cvs`: the newest it knows; an old-code
@@ -74,7 +87,7 @@ export async function startTry({ pid, uid, day, now, startedAt, cvs = null, cvr 
   if (!cv) return { refused: 'old_version', prior, run: { seed: null } };
   let opened = null, refused = null;
   const tx = await ref(`${base}/p/${pid}`).transaction(cur => {
-    const r = openTry(cur, { uid, now, startedAt, cv });
+    const r = openTry(cur, { uid, now, startedAt, cv, k });
     if (r.refused) { refused = r.refused; opened = null; return undefined; }
     refused = null; opened = r;
     return r.record;
@@ -85,7 +98,7 @@ export async function startTry({ pid, uid, day, now, startedAt, cvs = null, cvr 
   //  before the path is taken, never wiped under it)
   const was = await val(proofPath(day, uid, opened.i)).catch(() => null);
   if (was && was.p && was.p !== pid) await closeOpen({ pid: String(was.p), day, now, why: 'close' }).catch(() => null);
-  await ref(proofPath(day, uid, opened.i)).set({ go: opened.go, z: opened.z, p: pid });
+  await putNode(proofPath(day, uid, opened.i), { go: opened.go, z: opened.z, p: pid });
   return { prior, run: { seed, try: opened.i, go: opened.go, z: opened.z, path: proofPath(day, uid, opened.i), left: leftOf(opened.record), tries: triesView(opened.record), ...(opened.cv >= 2 ? { cv: opened.cv } : {}) } };
 }
 

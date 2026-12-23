@@ -28,6 +28,8 @@ globalThis.__nsDailyOwe = (id, p) => {
   if (!oweT && typeof setInterval === 'function') oweT = setInterval(oweTick, OWE_TICK);
   Promise.resolve(p).catch(() => {}).then(() => { if (OWED.get(id) === o) OWED.delete(id); });
 };
+/** … and a START this phone never heard the answer of (js/daily/again.js — THE START KEY): the run it opened is OPEN while it is asked again → its game | null */
+const unheard = () => { try { const v = JSON.parse(localStorage.getItem('daily:start') || 'null'); return v && v.g && Date.now() - v.at < 10 * 60_000 ? v.g : null; } catch { return null; } };
 /** the run still owed on this phone (its id) | null */
 export const owedRun = () => (OWED.size ? OWED.keys().next().value : null);
 // … + THE LIVE NODE (each run's node + z): another node, past z, or closed in `today` = late
@@ -52,7 +54,7 @@ export function loadToday({ fresh = false } = {}) {
   if (inflight) return inflight;
   // (PRISM WRAP — A RUN OPEN ON THIS PHONE is never closed by this phone's own `today`: the dock re-reads it the moment the page comes back, and
   //  it used to race THE DROP's away tail — the run ended `abandoned` at its checkpoint, without the 15 s of play the rule keeps; docs/prism.md)
-  const run = (state && state.daily && state.daily.v === 'run' ? state.daily.id : null) || owedRun();   // (THE LID PASS: + a run whose writes are owed)
+  const run = (state && state.daily && state.daily.v === 'run' ? state.daily.id : null) || owedRun() || unheard();   // (THE LID PASS: + a run whose writes are owed)
   const m = marks;   // (THE BUG HUNT, Dec 21: a finish that landed while this was on its way — its answer is OLDER than the score shown: asked again)
   inflight = api('daily', { action: 'today', ...(run ? { open: run } : {}) })
     .then(r => { if (cache && m !== marks) return cache; cache = r && Array.isArray(r.dailies) ? r : { dailies: [] }; at = Date.now(); armTurn(); tell(); return cache; })

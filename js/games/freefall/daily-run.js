@@ -19,6 +19,7 @@ import { loadSheet } from '../lazy-view.js';
 import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectRefusal } from '../../firebase.js';
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
+import { again, startKey, startHeard } from '../../daily/again.js';
 import { todayNow, onToday } from '../../daily/today.js';
 import { placeLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
@@ -62,7 +63,7 @@ export const daily = {
 
 /** THE DAILY KIT's judge: start · finish · pause (THE ROOM WINS — a FREE hold on the server: the room checked there) */
 export function createApiJudge() {
-  return createDailyJudge(GAME_ID, { moves: { pause: room => ({ room }) } });
+  return createDailyJudge(GAME_ID, { moves: { pause: room => ({ room }) }, start: { get k() { return startKey(GAME_ID); } } });   // (`k` — THE START KEY: a START whose answer was lost, asked again, opens nothing twice)
 }
 
 export function createView() {
@@ -116,8 +117,11 @@ export function createView() {
     if (resume0 && card) { card.el.remove(); card = null; }   // (STILL PAUSED: the next way back takes its card down)
     let r;
     // (THE FRESH-EYES REVIEW #2: the way back from a pause says so — the server never opens a FRESH try for it)
-    try { r = resume0 ? await api('daily', { action: 'start', game: GAME_ID, resume: 1 }) : await ctx.judge.start(); } catch (e) { state = resume0 ? 'held' : 'idle'; resuming = false; showFail(e, resume0); return new Promise(() => {}); }
-    if (gone) return new Promise(() => {});
+    // (PHONE BEHAVIOUR: a lost signal is asked again — a first START three times, a way back for as long as the try is on this screen)
+    const ask = () => (resume0 ? api('daily', { action: 'start', game: GAME_ID, resume: 1, k: startKey(GAME_ID) }) : ctx.judge.start());
+    try { r = await again(ask, resume0 ? { alive: () => !gone, onFail: () => pauseHead(leg ? kickLine(leg.tri + 1) : 'DAILY', 'STILL PAUSED — CHECK YOUR SIGNAL') } : { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(); state = resume0 ? 'held' : 'idle'; resuming = false; showFail(e, resume0); return new Promise(() => {}); }
+    if (gone || !r) return new Promise(() => {});
+    startHeard();
     if (!r.run || !r.run.path) { state = 'done'; resuming = false; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
     const run = r.run, resume = run.leg > 0;
     liveNode(run.path, run.z);
@@ -167,11 +171,16 @@ export function createView() {
     const day = leg && leg.day;
     // (THE FRESH-EYES REVIEW #9: the last chunk lands first — a FINISH that beats it closes the leg under it. THE BOOT HANG PASS — Group 0:
     //  W.settled — `e` answered, never a 1-s cap: an iPhone in the background froze the socket past it and the late chunk was refused)
-    owe((W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true })))
-      .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
+    owe((W ? W.settled() : Promise.resolve()).then(() => finish(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))))
+      .then(r => { finAfter = () => endCard(r); landed(); }, e => { finAfter = () => notScored(e); landed(); });
   }
+  /** the finish of a try that ended out of sight: its card once the page is back (SCORING until it is there — never an empty held screen) */
+  function landed() { if (gone || document.visibilityState === 'hidden') return; if (finAfter) finAfter(); else cardShell('SCORING YOUR TRY'); }
+  /** FINISH, asked again while its card is up (the server keeps the first one): the card says so, with its way out — the server scores the try all the same */
+  const finish = call => again(call, { alive: () => !gone, onFail: () => { if (gone || document.visibilityState === 'hidden') return; const C = cardShell('NO SIGNAL — STILL TRYING TO SCORE IT'); backOnly(C); } });
+  function notScored(e) { if (gone) return; const C = cardShell(e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'); backOnly(C); }
   // (hidden in a 3 · 2 · 1: nothing was played — held, no hold logged (the stage logs none before the leg's tick 0); hidden in play: the stage's onHide)
-  const onVis = () => { if (document.visibilityState === 'hidden') { if (state === 'count') away(); return; } if (state === 'held') back(); else if (state === 'ending' && finAfter) endCard(finAfter); };
+  const onVis = () => { if (document.visibilityState === 'hidden') { if (state === 'count') away(); return; } if (state === 'held') back(); else if (state === 'ending') landed(); };
 
   // ---- the stage's own moments
   function frame() {
@@ -196,7 +205,7 @@ export function createView() {
     const said = res && endWords(res);
     if (said && C.cause) { C.cause.textContent = said; C.cause.hidden = false; }
     const p = W ? W.settled() : Promise.resolve();   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
-    owe(p.then(() => ctx.judge.finish())).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
+    owe(p.then(() => finish(() => ctx.judge.finish()))).then(r => endCard(r, '', true), notScored);
     return {};   // (the stage's own card stays down: this is the daily's)
   }
 
@@ -213,6 +222,7 @@ export function createView() {
   /** a try's finish that did not come through the judge (the keepalive FINISH · a START that ended the try): the screens hear it once, as a finish */
   function heard(r) { if (heardFin || !r || r.score == null || !ctx || !ctx.onFinish) return; heardFin = true; try { ctx.onFinish(r); } catch { /* the screens' own */ } }
   function endCard(r, why = '', viaJudge = false) {
+    if (!r) return;
     if (viaJudge) heardFin = true; else heard(r);
     if (gone) return;
     state = 'done'; line('');

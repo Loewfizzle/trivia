@@ -17,6 +17,7 @@ import { lazyView, gameSheets } from '../lazy-view.js';
 import { dbRef, set as dbSet, serverTimestamp, want, release, expectRefusal } from '../../firebase.js';
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
+import { again, startKey, startHeard } from '../../daily/again.js';
 import { todayNow, onToday } from '../../daily/today.js';
 import { placeLine, tryEndedLine, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg } from '../../daily/ticket-art.js';
@@ -41,7 +42,7 @@ export const daily = {
 /** THE DAILY KIT's judge: start · finish · roomWins (THE ROOM WINS — the server ends the try as it stands) · pause = roomWins (the screens' word) */
 export function createApiJudge() {
   // (J2 — COURSE RULES v2: START says the newest course version this phone knows — the SERVER picks the day's; an old phone says nothing)
-  const j = createDailyJudge(GAME_ID, { moves: { roomWins: room => ({ room }) }, start: { cvs: CV_LATEST, cvr: CV_REV } });
+  const j = createDailyJudge(GAME_ID, { moves: { roomWins: room => ({ room }) }, start: { cvs: CV_LATEST, cvr: CV_REV, get k() { return startKey(GAME_ID); } } });   // (`k` — THE START KEY: a START whose answer was lost, asked again, never costs a try)
   j.pause = room => j.roomWins(room);
   return j;
 }
@@ -97,7 +98,9 @@ export function createView() {
       path: null,
       start: async () => {
         let r;
-        try { r = await ctx.judge.start(); } catch (e) { showRefused(e); throw e; }
+        try { r = await again(() => ctx.judge.start(), { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(); showRefused(e); throw e; }   // (PHONE BEHAVIOUR: a lost signal, asked again)
+        if (!r) throw new Error('gone');
+        startHeard();
         const run = r && r.run;
         if (!run || !run.path) { showRefused({ code: 'no_tries', extra: r }); throw new Error('no run'); }
         D.path = run.path;
@@ -122,9 +125,11 @@ export function createView() {
     // (THE LID PASS — G2: a try STOPPED (hidden — a lid) has its `e` still on its way behind the socket: the card's FINISH waits for it — it went
     //  at once over HTTP while the socket was still down, and the server closed the try under its own last chunk)
     const ended = cur && !cur.ended ? (cur.ended = true, writeEnd(cur.path)) : (cur && cur.stopP) || Promise.resolve();
-    owe(ended.then(() => ctx.judge.finish())).then(r => fill(r, big, note, foot, kick)).catch(e => {
+    const backOnly = () => foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack() }));
+    // (PHONE BEHAVIOUR: FINISH asked again while the card is up — the server keeps the first one; the card says so, with its way out)
+    owe(ended.then(() => again(() => ctx.judge.finish(), { alive: () => !gone, onFail: () => { note.textContent = 'NO SIGNAL — STILL TRYING TO SCORE IT'; backOnly(); } }))).then(r => { if (r) fill(r, big, note, foot, kick); }).catch(e => {
       note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL';
-      foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack() }));
+      backOnly();
     });
     return card;
   }

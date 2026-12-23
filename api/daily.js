@@ -51,6 +51,7 @@
 import { withShow } from './_lib/catalog.js';   // (THE VAULT 1B: registers the server-only catalog + names only to owners)
 import { route, send, readBody, requireUser, clientIp, ApiError } from './_lib/http.js';
 import { ref, val, adminPids, emulated } from './_lib/fb.js';
+import { keyOf } from './_lib/start-key.js';
 import { pidOf } from './_lib/profiles.js';
 import { bumpOwners } from './_lib/owners.js';
 import { callBudget } from './_lib/budget.js';
@@ -272,7 +273,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // DAILY A — A `tries` CARTRIDGE (JAYWALK): a NEW try every start (the open one closed first — condition 1 — and the day's score settled
       // from it); a 4th refused. Never a resume, never a pause.
       if (cart.tries) {
-        const r = await cart.startTry({ pid, uid, day, now: goNow(), startedAt, cvs: body.cvs, cvr: body.cvr, today, resume: body.resume === 1 });   // (J2: `cvs` — the newest JAYWALK course version the phone knows · J2 FIX: `cvr` — its v2 numbers' revision)
+        const r = await cart.startTry({ pid, uid, day, now: goNow(), startedAt, cvs: body.cvs, cvr: body.cvr, today, resume: body.resume === 1, k: keyOf(body.k) });   // (J2: `cvs` — the newest JAYWALK course version the phone knows · J2 FIX: `cvr` — its v2 numbers' revision)
         const fin = r.prior ? await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('try settle', e && e.code); return null; }) : null;
         if (r.prior) await creditQuiet({ pid, cart, day, now, closed: r.prior });
         const score = fin ? fin.score : done;
@@ -291,7 +292,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
       // closed first, the slab's entry picked from what the SERVER has) or, once it can't come back, the run ENDED + scored here
       if (cart.held) {
         if (done != null) return { day, startedAt, done, run: null, now };
-        const r = await cart.startHeld({ pid, uid, day, now: goNow(), startedAt, today });
+        const r = await cart.startHeld({ pid, uid, day, now: goNow(), startedAt, today, k: keyOf(body.k) });
         if (r.refused) throw new ApiError(409, 'busy', 'Try that again.');
         if (r.ended) {
           const fin = await finishRun({ pid, cart, day, now, today }).catch(e => { console.warn('held settle', e && e.code); return null; });

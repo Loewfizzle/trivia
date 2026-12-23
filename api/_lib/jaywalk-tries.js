@@ -61,7 +61,7 @@ export const triesView = rec => triesOf(rec).map(x => (isNum(x.e) ? { i: x.i, l:
  * START (inside the record's transaction): a NEW try — refused while one is open (the caller closes it first — condition 1) or once all
  * three are used. → { record, i, go, z } | { refused: 'open' | 'no_tries' }
  */
-export function openTry(rec0, { uid, now, startedAt, cv = 1 }) {
+export function openTry(rec0, { uid, now, startedAt, cv = 1, k = null }) {
   const rec = rec0 && typeof rec0 === 'object' ? rec0 : { st: startedAt || now, n: 0, t: {} };
   if (openOf(rec)) return { refused: 'open' };
   const i = usedOf(rec);
@@ -69,7 +69,14 @@ export function openTry(rec0, { uid, now, startedAt, cv = 1 }) {
   const go = now + LEAD_MS, z = go + endMs(cv) + GRACE_MS;
   // (J2 — COURSE RULES v2: the try keeps the COURSE VERSION it is played on — the day's (versions.js#tryVersion, chosen by the SERVER at
   //  START); a v1 try writes nothing new — a try with no `cv` is v1, as every try before J2 was)
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, ...(cv === 2 || cv === 3 ? { cv } : {}) } } }, i, go, z, cv: cvOf(cv) };
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, ...(cv === 2 || cv === 3 ? { cv } : {}), ...(k ? { k0: k } : {}) } } }, i, go, z, cv: cvOf(cv) };
+}
+/** THE START KEY (./start-key.js): the open try `i` starts over — the START that opened it (its key) asked again → { record, go, z } | null */
+export function againTry(rec, i, { now, k }) {
+  const t = rec && rec.t && rec.t[i];
+  if (!t || isNum(t.e) || !k || t.k0 !== k) return null;
+  const go = now + LEAD_MS, z = go + endMs(cvOf(t.cv)) + GRACE_MS;
+  return { record: { ...rec, t: { ...rec.t, [i]: { ...t, go, z } } }, go, z };
 }
 
 /** is an open try still possibly in play at `now`? (no `e` on its node, z not passed, a chunk / GO within QUIET_MS) */

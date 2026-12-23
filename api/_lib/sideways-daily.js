@@ -113,7 +113,7 @@ const legOut = ({ seed, day, tr, rec, T = 0, ev = [], holds = [], room = false, 
  * START (api/daily.js `start` for a `tries` cartridge): a RESUME of the try in flight, that try CLOSED when it can't come back, or a FRESH try.
  * Tries are TODAY's (api/daily.js never resumes on yesterday's day). → { run } | { prior, ended: why } | { refused, run }
  */
-export async function startTry({ pid, uid, day, now, startedAt, today = streakDay(now), resume = false }) {
+export async function startTry({ pid, uid, day, now, startedAt, today = streakDay(now), resume = false, k = null }) {
   // (FREEFALL's FRESH-EYES REVIEW #7: a leg's GO / stamp is taken right before its write — the 3 · 2 · 1 never eaten by this call's own reads)
   const t0 = Date.now(), goNow = () => now + Math.max(0, Date.now() - t0);
   const recRef = ref(`${base(day)}/p/${pid}`);
@@ -124,7 +124,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     // (another uid on the same profile — a second phone, a restore key: the try's node is the first uid's (the rules) — the try ENDS there)
     if (String(tr.u) !== String(uid)) return end('fin');
     const node = await val(proofPath(day, tr.u, tr.i));
-    const R = resumeOf({ seed, tr, node, now: goNow() });
+    const R = resumeOf({ seed, tr, node, now: goNow(), again: !!k && tr.sk === k });   // (THE START KEY — ./start-key.js: this very way back asked again — its answer was lost: stamped anew, no second pause)
     if (R.end) return end(R.end);
     if (R.kind === 'fresh') {
       let made = null;
@@ -136,7 +136,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     }
     let made = null;
     const n = stampsOf(tr).length;
-    const tx = await recRef.transaction(cur => { if (cur == null) return null; made = addStamp(cur, tr.i, { now: goNow(), T: R.T, kind: R.kind, spend: R.spend, n }); return made ? made.record : undefined; });
+    const tx = await recRef.transaction(cur => { if (cur == null) return null; made = addStamp(cur, tr.i, { now: goNow(), T: R.T, kind: R.kind, spend: R.spend, n, k }); return made ? made.record : undefined; });
     if (!tx.committed || !made) return { refused: 'busy', run: { left: leftOf(rec) } };
     await ref(proofPath(day, tr.u, tr.i)).update({ ['h/' + made.k]: made.stamp, z: made.z });   // (the node's own `h/{k}` — never a top-level node)
     const R2 = tx.snapshot.val();

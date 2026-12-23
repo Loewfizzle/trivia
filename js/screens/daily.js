@@ -16,6 +16,7 @@ import { sfx } from '../audio/sfx.js';
 import { state, setState } from '../store.js';
 import { retryWhile, refusedLine } from '../daily/retry.js';
 import { serverNow } from '../firebase.js';
+import { gameAwake as awake } from '../wakelock.js';
 import { loadProfile } from '../identity.js';
 import { takeLayer, onCloseAll } from '../ui/layers.js';
 import { holdCity } from '../ui/city-hold.js';
@@ -708,6 +709,7 @@ function openRun(id) {
     const uid = state.uid || 'me', now = serverNow(), dk = streakDay(now);
     const game = mod.daily.create({ date: dk, uid, now, daySet: { v: 1, day: dk } });
     const players = { [uid]: { name: (loadProfile() || {}).name || 'YOU', color: (loadProfile() || {}).color || 'cyan', avatar: (loadProfile() || {}).avatar || 'bolt' } };
+    awake(false);   // (PHONE BEHAVIOUR: the screen may sleep at the welcome — from START to the finish it stays on)
     view = mod.createView();
     view.mount(stage, { uid, game, players, meta: { status: 'playing' }, ...(judge ? { judge } : {}), ...(hint ? { hint, onHint: hintSeen } : {}),
       onFinish: r => heard(r),                                                                        // (FREEFALL DAILY B — a try's finish outside its judge)
@@ -716,7 +718,7 @@ function openRun(id) {
   /** the cartridge's API judge, heard: the start (IN PROGRESS), the finish (the score in at once, THE SWEEP moment, counts-from-tomorrow) */
   function wrapJudge(j) {
     const w = Object.create(j);
-    w.start = async () => { const r = await j.start(); day = r.day || day; if (r.done != null) done = true; else markStarted(id); return r; };
+    w.start = async () => { const r = await j.start(); day = r.day || day; if (r.done != null) done = true; else markStarted(id); awake(r.done == null && !r.ended); return r; };
     w.finish = async () => {
       const r = await j.finish();
       heard(r);
@@ -725,7 +727,7 @@ function openRun(id) {
     return w;
   }
   function heard(r) {
-    done = true;
+    done = true; awake(false);
     markFinished(id, r.score, r);
     stampNext.add(id);   // (DFIX3 — the ticket's stamp comes down on the next TODAY paint)
     if (r.outcome && r.outcome.swept) sweepNext = true;
@@ -764,7 +766,7 @@ function openRun(id) {
         .then(() => retryWhile(() => j.pause(code), { alive: () => { if (first) { first = false; return true; } return state.code === code && !!state.meta && (state.meta.status === 'playing' || !!state.meta.go); } })).catch(() => null);
     },
     close() {
-      gone = true; timers.forEach(clearTimeout);
+      gone = true; awake(null); timers.forEach(clearTimeout);
       try { if (view) view.unmount(); } catch (e) { console.warn('[daily run] unmount', e); }
       if (document.body.dataset.theme === (row.theme || id)) document.body.dataset.theme = '';
       O.close();

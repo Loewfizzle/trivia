@@ -18,6 +18,7 @@ import { loadSheet } from '../lazy-view.js';
 import { dbRef, set as dbSet, serverTimestamp, serverNow, want, release, expectRefusal } from '../../firebase.js';
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
+import { again, startKey, startHeard } from '../../daily/again.js';
 import { todayNow, onToday, markLesson } from '../../daily/today.js';
 import { placeLine, COUNTS_FROM_TOMORROW, BEING_CHECKED, NOT_COUNTED } from '../../daily/today-logic.js';
 import { toast } from '../../ui/toast.js';
@@ -53,7 +54,7 @@ export const daily = {
 };
 /** THE DAILY KIT's judge: start · finish · pause (THE ROOM WINS — a FREE hold on the server: the room checked there) */
 export function createApiJudge() {
-  return createDailyJudge(GAME_ID, { moves: { pause: room => ({ room }) } });
+  return createDailyJudge(GAME_ID, { moves: { pause: room => ({ room }) }, start: { get k() { return startKey(GAME_ID); } } });   // (`k` — THE START KEY: a START whose answer was lost, asked again, opens nothing twice)
 }
 
 export function createView() {
@@ -101,8 +102,9 @@ export function createView() {
   async function go() {
     state = 'starting';
     let r;
-    try { r = await ctx.judge.start(); } catch (e) { state = 'idle'; showFail(e); return new Promise(() => {}); }
-    if (gone) return new Promise(() => {});
+    try { r = await again(() => ctx.judge.start(), { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(); state = 'idle'; showFail(e); return new Promise(() => {}); }   // (PHONE BEHAVIOUR: a lost signal, asked again)
+    if (gone || !r) return new Promise(() => {});
+    startHeard();
     if (!r.run || !r.run.path) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
     const held = (r.run.ev || []).length || (r.run.holds || []).length || r.run.T > 0;
     take(r, true);
@@ -112,14 +114,20 @@ export function createView() {
   }
   /** a way back on THIS page (the stage's PAUSED · 3 · 2 · 1 asks it): the last chunk lands, START stamps it → this page's clock at the stamp;
    *  the server's run differs from this page's → adopted (the stage counts to its leg itself: 0 back) · the try over → −1 + its end card */
+  // (PHONE BEHAVIOUR: asked again for as long as THIS return stands — the car stays on the PAUSED cover, never driven on unseen; every ask of one pause
+  //  carries ONE key (`wayKey`): a stamp that came too late for the count is made anew, never a second pause)
+  let way = 0, wayKey = null;
   function resume() {
     if (!leg || gone) return Promise.resolve(-1);
     resuming = true;
+    const me = ++way, here = () => !gone && me === way && state !== 'done';
+    wayKey = wayKey || startKey(GAME_ID);
     return landed(LAND_WAIT_MS)
-      .then(() => api('daily', { action: 'start', game: GAME_ID, resume: 1 }))
+      .then(() => again(() => api('daily', { action: 'start', game: GAME_ID, resume: 1, k: wayKey }), { alive: here, onFail: () => S && S.pauseLine('CHECK YOUR SIGNAL') }))
       .then(r => {
-        resuming = false;
-        if (gone) return -1;
+        if (!r || !here()) return gone || state === 'done' ? -1 : 0;   // (a newer return asked too: its answer counts)
+        resuming = false; startHeard();
+        if (S) S.pauseLine(holdsLine(Number(r.run && r.run.pl) || 0));
         if (!r.run || !r.run.path) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return -1; }
         const run = r.run, mineN = S ? finalCount(S.run(), S.holdTicks()) : -1, theirs = (run.ev || []).length + (run.holds || []).length;
         const same = S && mineN === theirs && S.holdTicks()[S.holdTicks().length - 1] === run.T;
@@ -127,7 +135,7 @@ export function createView() {
         state = 'held'; roomHeld = false;
         if (!same) { S.adopt({ ev: run.ev || [], holds: run.holds || [], at: run.T }, perfOf(run.t0)); return 0; }
         return perfOf(run.t0 - RESUME_LEAD_MS);
-      }, e => { resuming = false; showFail(e, true); return 0; });
+      }, e => { if (!here()) return 0; resuming = false; startHeard(); state = 'done'; showFail(e, true); return -1; });
   }
 
   // ---- THE PAUSE (the stage's hide): held → the hold `!` up NOW · null = hidden before tick 0 (back to the start line) · false = no pause left: the END
@@ -146,18 +154,23 @@ export function createView() {
     state = 'ending';
     if (W) W.end({});
     const day = leg && leg.day;
-    owe((W ? W.settled() : Promise.resolve()).then(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true })))
-      .then(r => { if (!gone && document.visibilityState !== 'hidden') endCard(r); else finAfter = r; }, () => { finAfter = null; });
+    owe((W ? W.settled() : Promise.resolve()).then(() => finish(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))))
+      .then(r => { finAfter = () => endCard(r); shown(); }, e => { finAfter = () => notScored(e); shown(); });
   }
-  const onVis = () => { if (document.visibilityState !== 'hidden' && state === 'ending' && finAfter) endCard(finAfter); };
+  /** the finish of a try that ended out of sight: its card once the page is back (SCORING until it is there — never an empty screen) */
+  function shown() { if (gone || document.visibilityState === 'hidden') return; if (finAfter) finAfter(); else cardShell('SCORING YOUR TRY'); }
+  /** FINISH, asked again while its card is up (the server keeps the first one): the card says so, with its way out — the server scores the try all the same */
+  const finish = call => again(call, { alive: () => !gone, onFail: () => { if (gone || document.visibilityState === 'hidden') return; const C = cardShell('NO SIGNAL — STILL TRYING TO SCORE IT'); backOnly(C); } });
+  function notScored(e) { if (gone) return; const C = cardShell(e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'); backOnly(C); }
+  const onVis = () => { if (document.visibilityState !== 'hidden' && state === 'ending') shown(); };
   /** the run's end on the stage (after THE CRASH): `e`, then FINISH through the judge → the end card */
   function ended() {
     if (state === 'done' || state === 'ending') return;
     state = 'ending';
     if (W) W.end({});
-    const C = cardShell('SCORING YOUR TRY');
+    cardShell('SCORING YOUR TRY');
     owe((W ? W.settled() : Promise.resolve())   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
-      .then(() => ctx.judge.finish())).then(r => endCard(r, '', true), e => { C.note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL'; backOnly(C); });
+      .then(() => finish(() => ctx.judge.finish()))).then(r => endCard(r, '', true), notScored);
   }
 
   // ---- THE END CARD (the SERVER's corners) on SIDEWAYS' OWN end screen (css/sideways.css .sw-ec + css/daily.css .dy-sw-end — the dark veil in both looks)
@@ -183,6 +196,7 @@ export function createView() {
   const backOnly = C => C.foot.replaceChildren(bar('BACK TO THE DAILIES', '', () => ctx.onBack && ctx.onBack(), '.dy-sw-backbar'));
   let heardFin = false, offToday = null;
   function endCard(r, why = '', viaJudge = false) {
+    if (!r) return;
     if (!viaJudge && !heardFin && r && r.score != null && ctx && ctx.onFinish) { heardFin = true; try { ctx.onFinish(r); } catch { /* the screens' own */ } }
     if (viaJudge) heardFin = true;
     if (gone) return;
@@ -236,7 +250,7 @@ export function createView() {
     if (card) { card.el.remove(); card = null; }
     if (offToday) { offToday(); offToday = null; }
     if (W) W.close();
-    leg = null; W = null; state = 'idle'; finAfter = null; heardFin = false; resuming = false;
+    leg = null; W = null; state = 'idle'; finAfter = null; heardFin = false; resuming = false; wayKey = null;
     S.toTitle();
     const t = todayNow(), x = t && t.tries && t.tries[GAME_ID];
     line(`TRY ${Math.min(TRIES, (x ? Number(x.used) || (x.tries || []).length : TRIES - 1) + 1)} OF ${TRIES} · ${holdsLine(HOLDS)}`);
@@ -277,7 +291,7 @@ export function createView() {
           go, resume, holds: ALL_HOLDS, recount: true, music: 'console', look, hook: TEST ? '__swDailyStage' : '', best: { read: () => ({ corners: 0, metres: 0 }), write() {} },
           canHold: () => !!leg && (leg.pl > 0 || leg.room), leftLine: () => holdsLine(leg ? (leg.room ? leg.pl : Math.max(0, leg.pl - 1)) : 0),
           // (onFrame: the way back's 3 · 2 · 1 done = in play again)
-          onFrame: () => { if (state === 'held' && S && S.state() === 'run') state = 'live'; if (W && state === 'live') W.flush(false); }, onOut: () => { if (W) W.flush(true); }, onEnd: ended, onHide,
+          onFrame: () => { if (state === 'held' && S && S.state() === 'run') { state = 'live'; wayKey = null; } if (W && state === 'live') W.flush(false); }, onOut: () => { if (W) W.flush(true); }, onEnd: ended, onHide,
           testBot: TEST ? (new URLSearchParams(location.search).get('swbot') || '') : '',
         });
         if (TEST) window.__swDailyRun = { hides: () => hides.slice(), state: () => state, leg: () => (leg ? { ...leg } : null), stage: () => S, writer: () => (W ? W.state() : null) };

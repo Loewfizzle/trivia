@@ -78,3 +78,10 @@ NOT run by the reader: the four proof games' resend with several phones · 3 or 
 - A match missing, or on another card of the same person: whoever made a new key, or restored a card, while a match was still waiting on the phone.
 - A match missing for a guest whose host's clock stamp was wrong; a level or a board row that stood still until the next game (it has put itself right since).
 - UNBROKEN / THE SMOKE TUBE given on a night only "proven" by a daily settled the next day.
+
+## THE FINAL TESTS + THE CLOUD
+- Local: unit 4,155 (one red: a test that pinned the old words of a fixed line, corrected) · every server file of the cloud's `api` job + the backup, 0 fail (accounts 25, server 121,
+  rules 137, progression 10, room-races 22, friends 11 …) · e2e-profiles 151 · e2e-friends · e2e-gifts · e2e-password 42 · e2e-conn 21 · e2e-oc-solo 38 · e2e-smoke. e2e-jaywalk-match was changed
+  in one line of its SETUP (the clock it resets has a new name) and not run here.
+- **THE CLOUD: GREEN on the first run** (tests 51256264546, all 8 jobs) · LIVE at be8eb97f (checked: the served files = the repo). RE-PUBLISH: NO.
+- **The clock:** 11:25 pm → 12:45 am = 1 h 20 min, against 3 h. Why less: the leads named the right places, and the fresh reader needed 22 minutes, not an hour.

@@ -93,7 +93,7 @@ export function judgeTry({ seed, tr, node }) {
  *   · the trial judge (the new stamp in) cuts it / refuses it / the car was out → { end: 'hold' | 'cut' | 'bad' | 'over' }
  * → { ok: 1, kind, T, ev: [t × 4 + input], holds: [tick…] (the run so far — the phone ADOPTS it), spend: 'hold' | 'room' | null } | { end }
  */
-export function resumeOf({ seed, tr, node, now }) {
+export function resumeOf({ seed, tr, node, now, again = false }) {
   if (node && isNum(node.e) && !node.x) return { end: 'fin' };
   const stamps = stampsOf(tr), S = stamps.length, c = keptChunks(node && node.c, tr && tr.z), L = logFromChunks(c), times = L ? chunkTimes(c, L) : null;
   if (!L || !times) return { end: 'bad' };
@@ -105,7 +105,7 @@ export function resumeOf({ seed, tr, node, now }) {
   if (last && isHold(last) && H === S + 1) kind = 'stamp';
   else if (last && isHold(last) && H === S && S > 0) kind = 'restamp';
   else return { end: 'hold' };
-  const T = last.t, spend = nextHoldKind(tr);
+  const T = last.t, spend = again && kind === 'restamp' ? 'again' : nextHoldKind(tr);   // (`again` — THE START KEY: the way back whose answer was lost, asked again: nothing more is spent)
   if (!spend) return { end: 'hold' };
   // (THE PAUSE's length: the hold's own chunk landed at `at` — the judge cuts a way back more than HOLD_MAX_MS after the pause)
   const holdAt = times.length ? times[times.length - 1].at : 0;
