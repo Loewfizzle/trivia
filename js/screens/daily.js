@@ -721,9 +721,9 @@ function openRun(id) {
   /** the cartridge's API judge, heard: the start (IN PROGRESS), the finish (the score in at once, THE SWEEP moment, counts-from-tomorrow) */
   function wrapJudge(j) {
     const w = Object.create(j);
-    w.start = async () => { const r = await j.start(); day = r.day || day; if (r.done != null) done = true; else markStarted(id); awake(r.done == null && !r.ended); return r; };
-    w.finish = async () => {
-      const r = await j.finish();
+    w.start = async () => { const r = await j.start(); day = r.day || day; if (r.done != null) done = true; else markStarted(id); if (!gone) awake(!r.ended && (r.done == null || !!(r.run && r.run.path))); return r; };   // (a try after the first: `done` is the day's score so far)
+    w.finish = async x => {
+      const r = await j.finish(x);
       heard(r);
       return r;
     };

@@ -154,7 +154,7 @@ test('DAILY B — THE RUN\'s rules on the phone: no pause, no RESUME; (J3) NO ST
   assert.doesNotMatch(R.replace(/\/\/[^\n]*/g, ''), /TAP AGAIN TO STOP|dy-jw-stop|addStop/, 'J3 — THREE TRIES ALL DAY: no STOP button (a try ends by a hit or THE MOTHERSHIP)');
   assert.match(R, /if \(document\.visibilityState === 'hidden'\) endTry\('away'\)/);
   assert.match(R, /addEventListener\('pagehide', onHide\)/);
-  assert.match(R, /api\('daily', \{ action: 'finish', game: GAME_ID, \.\.\.\(day \? \{ day \} : \{\}\) \}, \{ keepalive: true \}\)/);
+  assert.match(R, /api\('daily', \{ action: 'finish', game: GAME_ID, try: tri, \.\.\.\(day \? \{ day \} : \{\}\) \}, \{ keepalive: true \}\)/);
   assert.match(R, /const lanes = mine \? Math\.floor\(Number\(mine\.l\) \|\| 0\) : jwLanes\(r\.score\);/, 'the end card = the server\'s answer (its try / its score)');
   assert.doesNotMatch(R.replace(/\/\/[^\n]*/g, ''), /RESUME|holdRun|ppause/, 'never a resume, a hold or a pause (the code — its comments say so)');
   const D = read('js/screens/daily.js');

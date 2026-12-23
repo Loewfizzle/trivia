@@ -42,8 +42,17 @@ Nothing already earned was touched, no backfill. RE-PUBLISH: NO (no database rul
   after leaving. Two of the city's songs for about 4 s = the station's own cross-fade between two songs.
 - Left alone on purpose: SIDEWAYS says "NOT COUNTED" UNDER the end screen if a new solo run is started within a second of opening the app again (nobody sees it; the finished run counted).
 
+## THE FRESH-EYES REVIEW OF THIS JOB (a second reader, scripts of its own; everything below was mine, never live, and is fixed)
+- The START key was dropped after three lost asks — the case it was made for: a tap on START after COULDN'T START still ended HIGH RISE's one shot. Kept until an answer now, over ten minutes away too.
+- The key let a changed phone play an opening again without end. Three times a run at most now, once the GO has passed. (An honest phone needs one or two.)
+- An ask that landed late moved the GO under a run already counting down; a FINISH that landed late closed the NEXT try. Asks are numbered, a FINISH names its try.
+- The screen was let go again in try 2 and 3 of JAYWALK, FREEFALL and SIDEWAYS; a START answered after its screen was left could let the next room game's screen sleep.
+- BREACH gave up its kept end on "too many calls" or "signed out" as well: only a refusal of the run itself ends it now.
+- Left, no honest way there: a HIGH RISE log the server refuses outright (0 floors) would read THE RUN ENDED WHERE THE SIGNAL DROPPED.
+
 ## SUSPECTED — NO PROOF, UNTOUCHED
-None from this job. (Reds that were the test's own are in the suites' comments: a starved page, a bot that could not aim at 10 fps.)
+- SIDEWAYS, older than this job: a first leg nobody uploaded anything of starts over by ANY start, without a limit — a changed phone could play the opening until it likes it (`sideways/daily.js#resumeOf` 'fresh').
+Otherwise none from this job. (Reds that were the test's own are in the suites' comments: a starved page, a bot that could not aim at 10 fps.)
 
 ## WHO MAY HAVE BEEN AFFECTED (nothing backfilled; the live data cannot be read from the build machine, so: who and how, not how many)
 - BREACH, since Mon Dec 21: anyone LOCKED OUT after one lock, or whose crack / loss never appeared.

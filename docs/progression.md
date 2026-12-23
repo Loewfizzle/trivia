@@ -1459,6 +1459,10 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
 - **THE START KEY** (`api/_lib/start-key.js`, the phone's half `js/daily/again.js#startKey`): every START of JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS sends `k`, the same one until it is
   ANSWERED (a reload too, 10 min at most). The same key on a leg nobody played on = that leg starts over with a new GO: nothing spent, nothing ended. Any other key, or a leg
   with a chunk on its node = read as always (THE UN-MISS stays shut). A phone on an older build sends none: as before.
+  `k` = `<key>.<n>`, n = which ask it is. The key lives until a START is ANSWERED (a run, an end, a refusal) — three lost asks + COULDN'T START keep it: the next tap is the same START. The server
+  (`start-ask.js`, PURE): an ask OLDER than one it answered = 409 busy, nothing moves · before the leg's GO the leg starts over as often as it is asked · after it `MAX_AGAIN` (3) times a run / a try,
+  then it is read as another START — the server can't tell a lost answer from a phone that says so (THE UN-MISS).
+- **A FINISH NAMES ITS TRY** (`try`): one that lands late never closes the next try; none named (an older build) = the open one.
 - **ASKED AGAIN** (`js/daily/again.js#again`): a START, a way back or a FINISH that did not get through is asked again while its screen is up, at once when the line is back —
   never one try and a dead end. Woken with no signal = the PAUSED cover waits; nothing plays behind it.
 - **THE SCREEN STAYS ON** in every daily's run, start to end (`screens/daily.js` → `app.js` → `js/wakelock.js`): a daily that is a new cartridge gets it for free. The lock is asked for

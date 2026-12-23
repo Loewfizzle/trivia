@@ -31,7 +31,9 @@ before(async () => { await ref('/').update(Object.fromEntries(NODES.map(n => [n,
 after(async () => { await deleteApp(fb().app); });
 let n = 0;
 async function player() { const uid = `lost${++n}`; await profileAction(uid, { action: 'ensure', name: `LOST${n}`, avatar: 'bolt', color: 'cyan' }, '', WEEK_AGO); return { uid, pid: await val(`uids/${uid}`) }; }
-const start = (P, g, k, at, resume = 0) => dailyAction(P.uid, { action: 'start', game: g, k, ...(g === 'jaywalk' ? { cvs: 3, cvr: 9 } : {}), ...(resume ? { resume: 1 } : {}) }, at);
+// (the phone's `k` = '<key>.<n>': n counts the asks of one START — js/daily/again.js)
+const start = (P, g, k, at, resume = 0) => { const c = (P.asks = P.asks || {}); if (!k.includes('.')) { c[k] = (c[k] || 0) + 1; k = `${k}.${c[k]}`; } return ask(P, g, k, at, resume); };
+const ask = (P, g, k, at, resume = 0) => dailyAction(P.uid, { action: 'start', game: g, k, ...(g === 'jaywalk' ? { cvs: 3, cvr: 9 } : {}), ...(resume ? { resume: 1 } : {}) }, at);
 const rec = (P, g) => val(`dly/${g}/${DAY}/p/${P.pid}`);
 const K1 = 'lostkey000001', K2 = 'lostkey000002', K3 = 'lostkey000003';
 
@@ -94,4 +96,45 @@ test('`today` from the phone that still waits for its answer never closes the ru
   const b = await start(P, 'highrise', K1, NOW + 61_000);
   assert.ok(b.run && b.run.path === a.run.path, JSON.stringify(b).slice(0, 200));
   assert.equal((await rec(P, 'highrise')).e, undefined);
+});
+
+// ---- the fresh-eyes review of the key itself
+const GAMES = ['highrise', 'jaywalk', 'freefall', 'sideways'];
+test('AN OLDER ASK THAT LANDS LATE never moves the GO under the run the newer answer started', async () => {
+  for (const g of GAMES) {
+    const P = await player(); await ask(P, g, `${K1}.1`, NOW);
+    const b = await ask(P, g, `${K1}.3`, NOW + 9500), was = await val(b.run.path);
+    await assert.rejects(ask(P, g, `${K1}.2`, NOW + 12_000), e => e.status === 409, `${g}: refused as ONE MOMENT`);
+    assert.deepEqual(await val(b.run.path), was, `${g}: its node untouched`);
+    // … also once the run is played on: before, it ended HIGH RISE's one shot / closed a try as a page that never heard
+    await ref(`${b.run.path}/c/0`).set({ s: g === 'highrise' ? 'k' : '0', at: NOW + 14_000 });
+    await assert.rejects(ask(P, g, `${K1}.2`, NOW + 15_000), e => e.status === 409, g);
+    const r = await rec(P, g); assert.equal(r.e, undefined, `${g}: still open`); assert.equal(r.n == null || r.n === 1, true);
+  }
+});
+
+test('THE UN-MISS: once its GO has passed a leg starts over three times a run at most, by the same key — before its GO as often as it is asked', async () => {
+  for (const g of GAMES.filter(x => x !== 'sideways')) {   // (SIDEWAYS: a first leg nobody played on starts over by any key — its own older rule)
+    const P = await player(); let r = await start(P, g, K1, NOW), at = NOW;
+    for (let i = 0; i < 6; i++) { at += 700; r = await start(P, g, K1, at); assert.ok(r.run, `${g}: before the GO`); }
+    const path = r.run.path; let free = 0;
+    for (let i = 0; i < 8; i++) { at = r.run.go + 9000; r = await start(P, g, K1, at); if (!r.run || r.run.path !== path || (g === 'freefall' && r.run.leg > 0)) break; free++; }
+    assert.equal(free, 3, `${g}: three, then read as it always was (${JSON.stringify(r).slice(0, 160)})`);
+  }
+  // SIDEWAYS: a way back
+  const P = await player(), b = await start(P, 'sideways', K1, NOW), T0 = b.run.t0; await ref(`${b.run.path}/c/0`).set({ s: '!1', at: T0 + 200 });
+  let c = await start(P, 'sideways', K2, T0 + 4000, 1), at = T0 + 4000; const left = c.run.pl;
+  for (let i = 0; i < 3; i++) { at += 14_000; c = await start(P, 'sideways', K2, at, 1); assert.equal(c.run.pl, left); }
+  c = await start(P, 'sideways', K2, at + 14_000, 1); assert.equal(c.run.pl, left - 1, 'the fourth one is a pause');
+});
+
+test('a FINISH that lands late never closes the next try', async () => {
+  for (const g of ['jaywalk', 'freefall', 'sideways']) {
+    const P = await player(), a = await start(P, g, K1, NOW);
+    await dailyAction(P.uid, { action: 'finish', game: g, try: a.run.try }, NOW + 60_000);
+    const b = await start(P, g, K2, NOW + 65_000); assert.equal(b.run.try, a.run.try + 1);
+    const f = await dailyAction(P.uid, { action: 'finish', game: g, try: a.run.try }, NOW + 67_000); assert.ok(f && f.day === DAY, `${g}: answered all the same`);
+    const r = await rec(P, g); assert.equal(r.t[b.run.try].e, undefined, `${g}: the next try is still open`); assert.equal((await val(b.run.path)).e, undefined);
+    await dailyAction(P.uid, { action: 'finish', game: g }, NOW + 120_000); assert.ok((await rec(P, g)).t[b.run.try].e, `${g}: a phone that names no try (an older build) closes the open one, as before`);
+  }
 });

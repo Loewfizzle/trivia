@@ -688,4 +688,4 @@ ending is not a cause (a seat reads its room by its `players` node). No rules ch
 
 ## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md) — THE START KEY's fields (no rules change: server-only nodes)
 - `dly/{game}/{day}/p/{pid}`: the key of the START that opened something — on its LEG for HIGH RISE + FREEFALL (`l[…].k`), on its TRY for JAYWALK (`t[i].k0`), on its last HOLD for SIDEWAYS
-  (`sk`). 8 – 32 of [a-z0-9]; missing = a phone on an older build. Never served to anyone (`api/_lib/start-key.js`).
+  (`sk`). 8 – 32 of [a-z0-9]; missing = a phone on an older build. Beside it `kn` (`skn`) = the newest ask answered, `kr` (the run's record / the try) = how often a leg started over after its GO (at most 3). Never served to anyone (`api/_lib/start-key.js`).

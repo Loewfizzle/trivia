@@ -12,6 +12,7 @@
 //   { s: the packed hops, at: the SERVER's timestamp } } (append-only), e? (the phone's own end — a server timestamp; a signal, never a score) }.
 //   Tick 0 = go (the START's time + LEAD_MS — the count-in); the rules take no chunk before go, after z (the try's last moment — the cap +
 //   GRACE_MS for THE DROPPED SIGNAL's burst), or once `e` is set; no try index past 2.
+import { askOf, againOf } from './start-ask.js';
 import { verifyRun, holdFields } from './jaywalk.js';
 import { featsOf } from '../../js/games/jaywalk/logic.js';
 import { logFromChunks, chunkTimes } from '../../js/games/jaywalk/replay.js';
@@ -69,14 +70,16 @@ export function openTry(rec0, { uid, now, startedAt, cv = 1, k = null }) {
   const go = now + LEAD_MS, z = go + endMs(cv) + GRACE_MS;
   // (J2 — COURSE RULES v2: the try keeps the COURSE VERSION it is played on — the day's (versions.js#tryVersion, chosen by the SERVER at
   //  START); a v1 try writes nothing new — a try with no `cv` is v1, as every try before J2 was)
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, ...(cv === 2 || cv === 3 ? { cv } : {}), ...(k ? { k0: k } : {}) } } }, i, go, z, cv: cvOf(cv) };
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, ...(cv === 2 || cv === 3 ? { cv } : {}), ...(k ? { k0: k.k, kn: k.n } : {}) } } }, i, go, z, cv: cvOf(cv) };
 }
+/** (the try's key is its `k0` — `k` is its ticks) */
+export const tryAsk = (t, K, now) => askOf({ k: t.k0, kn: t.kn, go: t.go }, K, { now, kr: t.kr });
 /** THE START KEY (./start-key.js): the open try `i` starts over — the START that opened it (its key) asked again → { record, go, z } | null */
 export function againTry(rec, i, { now, k }) {
   const t = rec && rec.t && rec.t[i];
-  if (!t || isNum(t.e) || !k || t.k0 !== k) return null;
+  if (!t || isNum(t.e) || tryAsk(t, k, now) !== 'again') return null;
   const go = now + LEAD_MS, z = go + endMs(cvOf(t.cv)) + GRACE_MS;
-  return { record: { ...rec, t: { ...rec.t, [i]: { ...t, go, z } } }, go, z };
+  return { record: { ...rec, t: { ...rec.t, [i]: { ...t, ...againOf(t, now, t.kr), go, z, kn: k.n } } }, go, z };
 }
 
 /** is an open try still possibly in play at `now`? (no `e` on its node, z not passed, a chunk / GO within QUIET_MS) */

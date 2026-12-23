@@ -9,7 +9,7 @@ import { putNode, untouched } from './start-key.js';
 import { phoneEnd } from './phone-end.js';
 import { setAntiCheat } from './jaywalk.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
-import { TRIES, PROOF_DAYS, openTry, againTry, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
+import { TRIES, PROOF_DAYS, openTry, againTry, tryAsk, openOf, liveTry, scoreTry, closeTry, triesOf, triesView, leftOf, usedOf, dayScore, bestTry, shareOf, heldDay } from './jaywalk-tries.js';
 import { jwLanes, bestView } from '../../js/core/daily-best.js';
 import { tryVersion, cvOf } from '../../js/games/jaywalk/versions.js';
 import { creditTry as jwCredit } from './jaywalk-credit.js';   // (DAILY B — a try's best SPLITS: its board half is api/_lib/daily-board.js's)
@@ -33,12 +33,12 @@ export const proofPath = (day, uid, i) => `dly/jaywalk/${day}/w/${uid}/${i}`;
  * CLOSE the open try of `pid` on `day` (scored AS IT STANDS from its proof node) — unless `onlyIfGone` and it may still be in play (liveTry).
  * → the closed try { i, l, k, s, w, … } | null (nothing open / still live / already closed by another call)
  */
-export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false }) {
+export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false, tri = null }) {
   if (emulated()) setAntiCheat((await val('testJwAntiCheat')) !== false);   // (THE ANTI-CHEAT PASS: the emulators' flip — api/report.js says why)
   const base = `dly/jaywalk/${day}`;
   const rec = await val(`${base}/p/${pid}`);
   const t = openOf(rec);
-  if (!t) return null;
+  if (!t || (tri != null && t.i !== tri)) return null;   // (`tri`: the try the phone's FINISH is for — one that comes late never closes the next one)
   let node = await val(proofPath(day, t.u, t.i));
   if (onlyIfGone && liveTry(t, node, now)) return null;
   // (THE BOOT HANG PASS: the phone's own FINISH ahead of its `e` — a page on its way out — waits a moment for it: its last chunk lands first)
@@ -68,7 +68,9 @@ export async function startTry({ pid, uid, day, now, startedAt, cvs = null, cvr 
   const base = `dly/jaywalk/${day}`;
   // (THE START KEY — ./start-key.js: the START that opened this try, asked again — its answer was lost: the same try starts over, never the next one)
   const was0 = k ? openOf(await val(`${base}/p/${pid}`)) : null;
-  if (was0 && was0.k0 === k && was0.u === String(uid) && untouched(await val(proofPath(day, uid, was0.i)), pid)) {
+  const ask = was0 ? tryAsk(was0, k, now) : null;
+  if (ask === 'late') return { refused: 'busy', prior: null, run: { seed: null } };
+  if (ask === 'again' && was0.u === String(uid) && untouched(await val(proofPath(day, uid, was0.i)), pid)) {
     const { seed } = await jwDay(day);
     let made = null;
     const tx = await ref(`${base}/p/${pid}`).transaction(cur => { if (cur == null) return null; made = againTry(cur, was0.i, { now, k }); return made ? made.record : undefined; });

@@ -29,7 +29,7 @@ globalThis.__nsDailyOwe = (id, p) => {
   Promise.resolve(p).catch(() => {}).then(() => { if (OWED.get(id) === o) OWED.delete(id); });
 };
 /** … and a START this phone never heard the answer of (js/daily/again.js — THE START KEY): the run it opened is OPEN while it is asked again → its game | null */
-const unheard = () => { try { const v = JSON.parse(localStorage.getItem('daily:start') || 'null'); return v && v.g && Date.now() - v.at < 10 * 60_000 ? v.g : null; } catch { return null; } };
+const unheard = () => { try { const v = JSON.parse(localStorage.getItem('daily:start') || 'null'); return v && v.g && Date.now() - v.at < 12 * 3_600_000 ? v.g : null; } catch { return null; } };
 /** the run still owed on this phone (its id) | null */
 export const owedRun = () => (OWED.size ? OWED.keys().next().value : null);
 // … + THE LIVE NODE (each run's node + z): another node, past z, or closed in `today` = late

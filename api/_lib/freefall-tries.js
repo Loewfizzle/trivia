@@ -10,6 +10,7 @@
 // THE DAY = the BEST closed try (floors, then the earlier tick — legs.js#ffScore); the FIRST closed try counts the day (api/daily.js#finishRun:
 // the streak, the XP once, THE SWEEP, THE THROWAWAY GATE), a better later one RAISES it (the lists, the points, DAILY BEST). A HELD try (`hh`)
 // is the day's only when every closed try is held — an honest try always wins the day.
+import { askOf, keyed, againOf } from './start-ask.js';
 import { legsOf, holdsOf, holdsLeft, nextHoldKind, legEnd, LEAD_MS, TRIES, ROOM_HOLDS, newTryRules, tryRules } from '../../js/games/freefall/legs.js';
 
 export { TRIES };
@@ -34,7 +35,7 @@ export function openTry(rec0, { uid, now, startedAt, dayAt, k = null }) {
   const i = usedOf(rec);
   if (i >= TRIES) return { refused: 'no_tries' };
   const rs = newTryRules(dayAt), go = now + LEAD_MS, z = legEnd(go, 0, rs);   // (a new try is played on its DAY's set — written on the try: `rs`)
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), rs, l: { 0: { u: String(uid), go, z, t: 0, ...(k ? { k } : {}) } } } } }, i, go, z };
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), rs, l: { 0: { u: String(uid), go, z, t: 0, ...keyed(k) } } } } }, i, go, z };
 }
 /**
  * A HOLD's NEW LEG on the open try `i` (inside the transaction): the try's legs must still be `n` (no other START in between), its GO = now +
@@ -45,15 +46,15 @@ export function addLeg(rec, i, { uid, now, T, kind, n, k = null }) {
   if (!tr || isNum(tr.e) || legsOf(tr).length !== n || !kind) return null;
   const go = now + LEAD_MS, z = legEnd(go, T, tryRules(tr)), { room, ...keep } = tr;
   void room;
-  const next = { ...keep, l: { ...(tr.l || {}), [n]: { u: String(uid), go, z, t: T, ...(kind === 'room' ? { r: 1 } : {}), ...(k ? { k } : {}) } } };
+  const next = { ...keep, l: { ...(tr.l || {}), [n]: { u: String(uid), go, z, t: T, ...(kind === 'room' ? { r: 1 } : {}), ...keyed(k) } } };
   return { record: { ...rec, t: { ...rec.t, [i]: next } }, leg: n, go, z };
 }
 /** THE START KEY (./start-key.js): the last leg of the open try `i` starts over — the START that opened it (its key) asked again → { record, go, z } | null */
 export function againLeg(rec, i, { now, k, n }) {
   const tr = rec && rec.t && rec.t[i], L = tr && tr.l && tr.l[n - 1];
-  if (!L || isNum(tr.e) || legsOf(tr).length !== n || !k || L.k !== k) return null;
+  if (!L || isNum(tr.e) || legsOf(tr).length !== n || askOf(L, k, { now, kr: tr.kr }) !== 'again') return null;
   const go = now + LEAD_MS, z = legEnd(go, L.t, tryRules(tr));
-  return { record: { ...rec, t: { ...rec.t, [i]: { ...tr, l: { ...tr.l, [n - 1]: { ...L, go, z } } } } }, go, z };
+  return { record: { ...rec, t: { ...rec.t, [i]: { ...tr, ...againOf(L, now, tr.kr), l: { ...tr.l, [n - 1]: { ...L, go, z, kn: k.n } } } } }, go, z };
 }
 /** CLOSE a try (inside the transaction): its result + `e` (server time) — a try already closed is left alone → the record | null */
 export function closeTry(rec, i, result, { now, why = 'fin' } = {}) {

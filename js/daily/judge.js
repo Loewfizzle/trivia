@@ -21,7 +21,7 @@ export function createDailyJudge(game, { moves = {}, start = null } = {}) {
       rd.started(r);
       return { startedAt: r.startedAt, done: r.done, run: r.run, day: r.day, now: r.now, ...(r.took ? { took: r.took } : {}), ...(r.owner ? { owner: true } : {}), ...(r.ended ? { ended: r.ended, fin: r.fin || null } : {}) };   // (DFIX5 — the owner's readout: the server's word · HIGH RISE DAILY A: a held run the START ended — its finish)
     },
-    async finish() { const r = await call('finish', { result: null }); rd.scored(); return r; },
+    async finish(x = null) { const r = await call('finish', { result: null, ...(x || {}) }); rd.scored(); return r; },
   };
   // (THE DROP A: a move body may ask for `$ka` — sent with keepalive, so it lands though the page is going: THE DROP's checkpoint on pagehide)
   for (const [name, body] of Object.entries(moves)) judge[name] = (...a) => {

@@ -125,7 +125,7 @@ export function createView() {
   async function go(way = false) {
     state = 'starting';
     let r;
-    try { r = await again(() => ctx.judge.start(), way ? { alive: () => !gone, onFail: () => holdNote('STILL HELD — CHECK YOUR SIGNAL') } : { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(); state = 'idle'; showFail(e); return new Promise(() => {}); }
+    try { r = await again(() => ctx.judge.start(), way ? { alive: () => !gone, onFail: () => holdNote('STILL HELD — CHECK YOUR SIGNAL') } : { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(e); state = 'idle'; showFail(e); return new Promise(() => {}); }
     if (gone || !r) return new Promise(() => {});
     startHeard();
     if (!r.run) { state = 'done'; endCard(r.fin || { score: r.done, day: r.day }, r.ended); return new Promise(() => {}); }

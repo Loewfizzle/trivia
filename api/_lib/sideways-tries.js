@@ -11,6 +11,7 @@
 // THE DAY = the BEST closed try (corners, then PERFECT — daily.js#swScore); the FIRST closed try counts the day (api/daily.js#finishRun: the
 // streak, the XP once, THE GAUNTLET, THE THROWAWAY GATE), a better later one RAISES it (the lists, the points, DAILY BEST). A HELD try is the day's
 // only when every closed try is held — an honest try always wins the day.
+import { askOf, againOf } from './start-ask.js';
 import { TRIES, GO_LEAD_MS, ROOM_HOLDS, zOf, stampsOf, holdsOf, holdsLeft, nextHoldKind, legT0 } from '../../js/games/sideways/daily.js';
 import { RULES, START_LEAD_MS, RESUME_LEAD_MS } from '../../js/games/sideways/proof.js';
 
@@ -25,22 +26,25 @@ export const leftOf = rec => Math.max(0, TRIES - usedOf(rec));
 
 /** START a NEW try (inside the record's transaction): refused while one is open or once all three are used. Its GO = now + GO_LEAD_MS (tick 0
  *  3 s on — the 3 · 2 · 1). → { record, i, go, z } | { refused: 'open' | 'no_tries' } */
-export function openTry(rec0, { uid, now, startedAt }) {
+export function openTry(rec0, { uid, now, startedAt, k = null }) {
   const rec = rec0 && typeof rec0 === 'object' ? rec0 : { st: startedAt || now, n: 0, t: {} };
   if (openOf(rec)) return { refused: 'open' };
   const i = usedOf(rec);
   if (i >= TRIES) return { refused: 'no_tries' };
   const go = now + GO_LEAD_MS, z = zOf(go + START_LEAD_MS, 0);
-  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, rs: RULES } } }, i, go, z };
+  return { record: { ...rec, st: rec.st || startedAt || now, n: i + 1, t: { ...(rec.t || {}), [i]: { u: String(uid), go, z, rs: RULES, ...(k ? { sk: k.k, skn: k.n } : {}) } } }, i, go, z };
 }
 /** a try that played NOTHING (hidden in its first 3 · 2 · 1) starts over at tick 0 — a new GO, nothing spent (inside the transaction; `go0` = the
  *  GO it had: another START in between = moved on) → { record, go, z } | null */
-export function reopenTry(rec, i, { now, go0 }) {
+export function reopenTry(rec, i, { now, go0, k = null }) {
   const tr = rec && rec.t && rec.t[i];
   if (!tr || isNum(tr.e) || Number(tr.go) !== Number(go0) || stampsOf(tr).length) return null;
   const go = now + GO_LEAD_MS, z = zOf(go + START_LEAD_MS, 0);
-  return { record: { ...rec, t: { ...rec.t, [i]: { ...tr, go, z } } }, go, z };
+  return { record: { ...rec, t: { ...rec.t, [i]: { ...tr, go, z, ...(k ? { sk: k.k, skn: k.n } : {}) } } }, go, z };
 }
+/** THE START KEY's view of the try (./start-key.js): the START / way back that opened what it plays now, its GO = the last stamp's (none: the try's own) */
+const wayLeg = tr => { const h = stampsOf(tr); return { k: tr.sk, kn: tr.skn, go: h.length ? Number(h[h.length - 1]) + RESUME_LEAD_MS : Number(tr.go) + START_LEAD_MS }; };
+export const wayAsk = (tr, K, now) => askOf(wayLeg(tr), K, { now, kr: tr.kr });
 /**
  * A LEG's WAY BACK on the open try `i` (inside the transaction): kind 'stamp' = a new stamp (the hold at the log's end) · 'restamp' = the last
  * stamp again (its leg was empty — a hold spent all the same); `spend` 'room' spends THE ROOM WINS' owed free one. The try's stamps must still be
@@ -48,12 +52,12 @@ export function reopenTry(rec, i, { now, go0 }) {
  */
 export function addStamp(rec, i, { now, T, kind, spend, n, k: key = null }) {
   const tr = rec && rec.t && rec.t[i];
-  if (!tr || isNum(tr.e) || stampsOf(tr).length !== n || !spend || (kind !== 'stamp' && kind !== 'restamp') || (kind === 'restamp' && !n) || (spend === 'again' && (kind !== 'restamp' || !key || tr.sk !== key))) return null;
+  if (!tr || isNum(tr.e) || stampsOf(tr).length !== n || !spend || (kind !== 'stamp' && kind !== 'restamp') || (kind === 'restamp' && !n) || (spend === 'again' && (kind !== 'restamp' || wayAsk(tr, key, now) !== 'again'))) return null;
   const k = kind === 'stamp' ? n : n - 1, { room, ...keep } = tr;
   void room;
-  const next = { ...keep, h: { ...(tr.h || {}), [k]: now }, z: zOf(now + RESUME_LEAD_MS, T), ...(key ? { sk: key } : {}) };
+  const next = { ...keep, h: { ...(tr.h || {}), [k]: now }, z: zOf(now + RESUME_LEAD_MS, T), ...(key ? { sk: key.k, skn: key.n } : {}) };
   if (kind === 'stamp') { if (spend === 'room') next.r = { ...(tr.r || {}), [k]: 1 }; }
-  else if (spend === 'again') { if (tr.room) next.room = tr.room; }   // (THE START KEY: nothing spent — a free hold owed stays owed)
+  else if (spend === 'again') { Object.assign(next, againOf(wayLeg(tr), now, tr.kr)); if (tr.room) next.room = tr.room; }   // (THE START KEY: nothing spent — a free hold owed stays owed)
   else if (spend === 'room') next.rr = (Number(tr.rr) || 0) + 1;
   else next.eh = (Number(tr.eh) || 0) + 1;
   return { record: { ...rec, t: { ...rec.t, [i]: next } }, k, stamp: now, z: next.z };

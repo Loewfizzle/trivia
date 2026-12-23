@@ -441,7 +441,7 @@ export async function dailyAction(uid, body, now = Date.now(), T = noTiming, ip 
     case 'finish': {
       const day = dayOfCall(body, now);
       const pid = await mine(uid, true), cart = cartOf(body.game);
-      if (cart.tries) return finishTry({ pid, cart, day, now, today, why: 'fin', T });
+      if (cart.tries) return finishTry({ pid, cart, day, now, today, why: 'fin', T, tri: Number.isInteger(body.try) ? body.try : null });
       // (HIGH RISE DAILY A — a `held` cartridge: FINISH ends the run first — its open leg closed: the judge reads every leg as it stands)
       if (cart.held) {
         await cart.endRun({ pid, day, now, why: 'fin' });
@@ -803,8 +803,8 @@ const creditQuiet = o => Promise.all([
  * stands), then the day's score from the best closed try (finishRun: the first claims the day, a better one raises it). No open try and none
  * closed → 409 not_done; no open try but one closed → the day's answer again (idempotent).
  */
-async function finishTry({ pid, cart, day, now, today, why, T = noTiming }) {
-  const closed = await cart.closeOpen({ pid, day, now, why });
+async function finishTry({ pid, cart, day, now, today, why, T = noTiming, tri = null }) {
+  const closed = await cart.closeOpen({ pid, day, now, why, tri });
   T.mark('close');
   const out = await finishRun({ pid, cart, day, now, today, T });
   const credit = await creditQuiet({ pid, cart, day, now, closed });

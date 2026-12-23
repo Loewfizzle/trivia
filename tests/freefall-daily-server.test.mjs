@@ -100,7 +100,8 @@ test('THE TICKET (THREE TRIES ALL DAY): between tries = the last try in FLOORS +
 
 test('the server half stays PURE where the unit job reads it, and api/daily.js names no game', () => {
   const imports = [...readFileSync(new URL('../api/_lib/freefall-tries.js', import.meta.url), 'utf8').matchAll(/^import [^\n]* from '([^']+)';$/gm)].map(m => m[1]);
-  assert.deepEqual(imports, ['../../js/games/freefall/legs.js'], 'the pure half imports only the legs (never fb.js)');
+  assert.deepEqual(imports, ['./start-ask.js', '../../js/games/freefall/legs.js'], 'the pure half imports only the legs + THE START KEY\'s rules (never fb.js)');
+  assert.doesNotMatch(readFileSync(new URL('../api/_lib/start-ask.js', import.meta.url), 'utf8'), /^\s*(import|export .* from) /m, '… which import nothing');
   assert.doesNotMatch(readFileSync(new URL('../api/daily.js', import.meta.url), 'utf8'), /freefall/i);
   assert.match(readFileSync(new URL('../api/_lib/dailies.js', import.meta.url), 'utf8'), /freefall: FREEFALL_DAILY/);
 });

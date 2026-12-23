@@ -119,7 +119,7 @@ export function createView() {
     // (THE FRESH-EYES REVIEW #2: the way back from a pause says so — the server never opens a FRESH try for it)
     // (PHONE BEHAVIOUR: a lost signal is asked again — a first START three times, a way back for as long as the try is on this screen)
     const ask = () => (resume0 ? api('daily', { action: 'start', game: GAME_ID, resume: 1, k: startKey(GAME_ID) }) : ctx.judge.start());
-    try { r = await again(ask, resume0 ? { alive: () => !gone, onFail: () => pauseHead(leg ? kickLine(leg.tri + 1) : 'DAILY', 'STILL PAUSED — CHECK YOUR SIGNAL') } : { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(); state = resume0 ? 'held' : 'idle'; resuming = false; showFail(e, resume0); return new Promise(() => {}); }
+    try { r = await again(ask, resume0 ? { alive: () => !gone, onFail: () => pauseHead(leg ? kickLine(leg.tri + 1) : 'DAILY', 'STILL PAUSED — CHECK YOUR SIGNAL') } : { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(e); state = resume0 ? 'held' : 'idle'; resuming = false; showFail(e, resume0); return new Promise(() => {}); }
     if (gone || !r) return new Promise(() => {});
     startHeard();
     if (!r.run || !r.run.path) { state = 'done'; resuming = false; endCard(r.fin || { score: r.done, day: r.day }, r.ended || ''); return new Promise(() => {}); }
@@ -168,10 +168,10 @@ export function createView() {
     if (state === 'ending' || state === 'done') return;
     state = 'ending';
     if (W) W.end({});
-    const day = leg && leg.day;
+    const day = leg && leg.day, tri = leg && leg.tri;   // (FINISH names its try: one that lands late never closes the next)
     // (THE FRESH-EYES REVIEW #9: the last chunk lands first — a FINISH that beats it closes the leg under it. THE BOOT HANG PASS — Group 0:
     //  W.settled — `e` answered, never a 1-s cap: an iPhone in the background froze the socket past it and the late chunk was refused)
-    owe((W ? W.settled() : Promise.resolve()).then(() => finish(() => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }))))
+    owe((W ? W.settled() : Promise.resolve()).then(() => finish(() => api('daily', { action: 'finish', game: GAME_ID, try: tri, ...(day ? { day } : {}) }, { keepalive: true }))))
       .then(r => { finAfter = () => endCard(r); landed(); }, e => { finAfter = () => notScored(e); landed(); });
   }
   /** the finish of a try that ended out of sight: its card once the page is back (SCORING until it is there — never an empty held screen) */
@@ -198,14 +198,15 @@ export function createView() {
   }
   function over() { if (W) W.flush(true); }
   function ended(res) {
-    if (state === 'done') return {};
+    if (state === 'done' || state === 'ending') return {};   // ('ending': a hide's endTry is already scoring it — its card follows)
     state = 'ending';
+    const tri = leg && leg.tri;
     if (W) W.end({});
     const C = cardShell('SCORING YOUR TRY');
     const said = res && endWords(res);
     if (said && C.cause) { C.cause.textContent = said; C.cause.hidden = false; }
     const p = W ? W.settled() : Promise.resolve();   // (THE BOOT HANG PASS: `e` answered — JAYWALK's end card's way; never a cap the late chunk loses to)
-    owe(p.then(() => finish(() => ctx.judge.finish()))).then(r => endCard(r, '', true), notScored);
+    owe(p.then(() => finish(() => ctx.judge.finish({ try: tri })))).then(r => endCard(r, '', true), notScored);
     return {};   // (the stage's own card stays down: this is the daily's)
   }
 

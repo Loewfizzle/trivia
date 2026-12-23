@@ -7,6 +7,7 @@
 //          the run's result still comes, by itself
 //   BACK   locked 5 s (--lock s) in the run, woken with the signal still away for 14 s more (a phone's radio): the run GOES ON, one pause spent
 //   LOST   the FINISH itself is lost twice while the socket is fine: asked again by itself · ANSWER the START's answer is lost: the same try, nothing spent
+//   DEAF   … lost three times over: the card says COULDN'T START, the next tap is the same START · SECOND try 2 keeps the screen on too
 //   SLOW   a very slow line (1.3 s each way) on the way back · LATE every START's answer 4 s late: ONE pause spent, what is played after it counts
 //   LONG   SIDEWAYS: a pause over ten minutes = the try is over, and its card says so
 //   GONE   the phone throws the page away in the run; opened again: the ticket's run goes on where it stood
@@ -27,7 +28,7 @@ const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : arg
 const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chromium'), ONLY = opt('only', '').split(',').filter(Boolean), LOCK = Number(opt('lock', '5')) * 1000, GAPS = opt('gap', '10,60,120').split(',').map(Number);
 const MINE = { jaywalk: 'window.__jwGame.state().best', highrise: 'window.__hiDaily.state().floor', freefall: 'window.__ffDaily.state().floor', sideways: 'window.__swDailyStage.run().car.corners' };
 const t0 = Date.now(), results = [];
-planned('e2e-phone-dailies', 150, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
+planned('e2e-phone-dailies', 174, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
 const { browser, sleep, dbGet, ok, phone, S } = await ocRig({ BASE, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const day = () => streakDay(Date.now());
@@ -116,6 +117,31 @@ for (const g of ['jaywalk', 'highrise', 'freefall', 'sideways']) {
     const P = await start(`N${g}`, g, P0 => { P0.line.lose = { re: /"start"/, n: 1, answer: true }; });
     const r = await dbGet(`dly/${g}/${day()}/p/${P.pid}`), tries = r && r.t ? Object.values(r.t) : null, legs = tries ? tries[tries.length - 1].l : r && r.l;
     ok(P.line.lose.n === 0 && !!r && (!tries || tries.length === 1) && (!legs || Object.keys(legs).length === 1), `ANSWER ${T}: the same try, nothing spent (${JSON.stringify(r).slice(0, 160)})`);
+    return P;
+  });
+  // … lost three times over (the card says COULDN'T START): the next tap on START is the same START
+  job(`deaf-${g}`, async () => {
+    const P = await phone(`Q${g}`, {}, { q: d.q, init: [INIT] }); P.pid = await pidOf(P);
+    P.line.lose = { re: /"start"/, n: 3, answer: true };
+    await open(P, g); if (!await P.waitFor(`!!(${d.ready})`, 90_000)) throw new Error('its first screen never came');
+    const said = () => P.ev("/COULDN.T START/.test((document.querySelector('.dy-run') || document.body).innerText)");
+    for (let i = 0; i < 6 && !await said(); i++) { await d.start(P).catch(() => {}); await settle(said, v => v, 6000, 200); }
+    ok(await said() && P.line.lose.n === 0, `DEAF ${T}: three answers lost, the card says so`);
+    const r0 = await dbGet(`dly/${g}/${day()}/p/${P.pid}`); ok(!!r0 && !r0.e, `DEAF ${T}: the run is open on the server`);
+    await P.ev("import('/js/store.js').then(m => m.setState({ daily: null }))"); await P.waitFor("!document.querySelector('.dy-run')", 15_000);
+    await play(P, g);
+    const r = await dbGet(`dly/${g}/${day()}/p/${P.pid}`), tries = r && r.t ? Object.values(r.t) : null, legs = tries ? tries[tries.length - 1].l : r && r.l;
+    ok(!!r && (!tries || tries.length === 1) && (!legs || Object.keys(legs).length === 1), `DEAF ${T}: START again = the same run, nothing spent (${JSON.stringify(r).slice(0, 160)})`);
+    return P;
+  });
+  // the SECOND try keeps the screen on too (its START answers the day's score so far)
+  if (g !== 'highrise') job(`second-${g}`, async () => {
+    const P = await start(`Y${g}`, g); await d.kill(P); await resultComes(P, g, `SECOND ${T}`);
+    ok(await P.waitFor('window.__wl.held === 0', 5000), `SECOND ${T}: the screen may sleep at the first try's card`);
+    await P.ev(q => { const b = [...document.querySelectorAll(`${q} button`)].find(x => /TRY AGAIN|PLAY AGAIN/.test(x.innerText)); b.scrollIntoView(); b.click(); }, [d.card]);
+    for (let i = 0; i < 5; i++) { if (await P.waitFor('window.__wl.held === 1', 6000)) break; await d.start(P).catch(() => {}); }
+    const r = await dbGet(`dly/${g}/${day()}/p/${P.pid}`);
+    ok((await P.ev('window.__wl.held')) === 1 && Object.keys(r.t || {}).length === 2, `SECOND ${T}: the screen is kept on in the second try`);
     return P;
   });
   if (g !== 'jaywalk') job(`slow-${g}`, async () => {

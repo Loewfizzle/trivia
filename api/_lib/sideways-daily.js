@@ -17,7 +17,7 @@ import { bestView } from '../../js/core/daily-best.js';
 import { swTooPerfect, swHoldWhy, swSigFields } from '../../js/core/match-report.js';
 import { judgeTry, resumeOf, tryLive, stampsOf, holdsLeft, legT0, swCorners, PROOF_DAYS } from '../../js/games/sideways/daily.js';
 import { START_LEAD_MS, RESUME_LEAD_MS } from '../../js/games/sideways/proof.js';
-import { TRIES, triesOf, openOf, leftOf, usedOf, openTry, reopenTry, addStamp, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomHold } from './sideways-tries.js';
+import { TRIES, triesOf, openOf, leftOf, usedOf, openTry, reopenTry, wayAsk, addStamp, closeTry, bestTry, heldDay, dayScore, triesView, shareOf, roomHold } from './sideways-tries.js';
 import { runRecord } from './swrun-pure.js';
 import { sigOf, sigMark } from './sideways.js';
 
@@ -69,10 +69,10 @@ async function keepRun({ pid, day, tr, v, seed, g = null, now }) {
  * CLOSE the open try of `pid` on `day` — its node closed first (`x`), then judged as it stands — unless `onlyIfGone` and it may still be in
  * play / held with a way back. → the closed try { i, …result } | null (nothing open / kept / closed elsewhere)
  */
-export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false, today = streakDay(now) }) {
+export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false, today = streakDay(now), tri = null }) {
   const rec = await val(`${base(day)}/p/${pid}`);
   const tr = openOf(rec);
-  if (!tr) return null;
+  if (!tr || (tri != null && tr.i !== tri)) return null;   // (`tri`: the try the phone's FINISH is for — one that comes late never closes the next one)
   if (onlyIfGone && !(await gone(day, tr, now, today))) return null;
   await closeNode(day, tr, now, 'end');
   const { r, v, seed, g } = await scoreOf(day, tr);
@@ -124,11 +124,13 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     // (another uid on the same profile — a second phone, a restore key: the try's node is the first uid's (the rules) — the try ENDS there)
     if (String(tr.u) !== String(uid)) return end('fin');
     const node = await val(proofPath(day, tr.u, tr.i));
-    const R = resumeOf({ seed, tr, node, now: goNow(), again: !!k && tr.sk === k });   // (THE START KEY — ./start-key.js: this very way back asked again — its answer was lost: stamped anew, no second pause)
+    const ask = wayAsk(tr, k, goNow());
+    if (ask === 'late') return { refused: 'busy', run: { left: leftOf(rec) } };   // (an ask older than the one the phone already plays by)
+    const R = resumeOf({ seed, tr, node, now: goNow(), again: ask === 'again' });   // (THE START KEY — ./start-key.js: this very way back asked again — its answer was lost: stamped anew, no second pause)
     if (R.end) return end(R.end);
     if (R.kind === 'fresh') {
       let made = null;
-      const tx = await recRef.transaction(cur => { if (cur == null) return null; made = reopenTry(cur, tr.i, { now: goNow(), go0: tr.go }); return made ? made.record : undefined; });
+      const tx = await recRef.transaction(cur => { if (cur == null) return null; made = reopenTry(cur, tr.i, { now: goNow(), go0: tr.go, k }); return made ? made.record : undefined; });
       if (!tx.committed || !made) return { refused: 'busy', run: { left: leftOf(rec) } };
       await ref(proofPath(day, tr.u, tr.i)).update({ go: made.go, z: made.z });
       const R2 = tx.snapshot.val();
@@ -147,7 +149,7 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
   if (resume) { const last = triesOf(rec).filter(x => Number.isFinite(x.e)).pop() || null; return { ended: 'gone', prior: null, last: last ? { i: last.i, c: last.c || 0, p: last.p || 0, ce: last.ce || 0, w: last.w || '' } : null, run: { left: leftOf(rec), tries: triesView(rec) } }; }
   let opened = null, refused = null;
   const tx = await recRef.transaction(cur => {
-    const r = openTry(cur, { uid, now: goNow(), startedAt });
+    const r = openTry(cur, { uid, now: goNow(), startedAt, k });
     if (r.refused) { refused = r.refused; opened = null; return undefined; }
     refused = null; opened = r;
     return r.record;

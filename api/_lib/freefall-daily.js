@@ -10,7 +10,7 @@
 //   pause   → THE ROOM WINS: a FREE hold owed on the open try (the room really started a game — api/daily.js checks it); the next START opens it
 //   settle  → `today` / THE DAY'S CLOSE: an open try that can't come back is CLOSED + scored (force: the day is over — whatever its state)
 import { ref, val } from './fb.js';
-import { putNode, untouched } from './start-key.js';
+import { putNode, untouched, askOf } from './start-key.js';
 import { dailySeed } from './dailies.js';   // (a cycle — dailies.js lists this cartridge; the seed is only read inside a call)
 import { streakDay, dayStartAt } from '../../js/core/streak.js';
 import { bestView } from '../../js/core/daily-best.js';
@@ -62,10 +62,10 @@ async function scoreOf(day, tr) {
  * CLOSE the open try of `pid` on `day` — its open leg closed first (`x`), then scored from its legs as they stand — unless `onlyIfGone` and it
  * may still be in play / held with a hold left (the ticket's RESUME). → the closed try { i, …result } | null (nothing open / kept / closed elsewhere)
  */
-export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false, today = streakDay(now) }) {
+export async function closeOpen({ pid, day, now, why = 'fin', onlyIfGone = false, today = streakDay(now), tri = null }) {
   const rec = await val(`${base(day)}/p/${pid}`);
   const tr = openOf(rec);
-  if (!tr) return null;
+  if (!tr || (tri != null && tr.i !== tri)) return null;   // (`tri`: the try the phone's FINISH is for — one that comes late never closes the next one)
   if (onlyIfGone && !(await gone(day, tr, now, today))) return null;
   await closeLeg(day, tr, now, 'end');
   const result = await scoreOf(day, tr);
@@ -118,7 +118,9 @@ export async function startTry({ pid, uid, day, now, startedAt, today = streakDa
     const L = lastLeg(tr), node = L ? await val(proofPath(day, L.u, tr.i, L.i)) : null;
     const end = async why => ({ prior: await closeOpen({ pid, day, now, why }), ended: why, run: { seed, left: leftOf(rec), tries: triesView(rec) } });
     // (THE START KEY — api/_lib/start-key.js: the START that opened this very leg, asked again — its answer was lost: the leg starts over, nothing spent)
-    if (k && L && tr.l[L.i].k === k && L.u === String(uid) && untouched(node, pid)) {
+    const ask = L ? askOf(tr.l[L.i], k, { now: goNow(), kr: tr.kr }) : null;
+    if (ask === 'late') return { refused: 'busy', run: { seed } };
+    if (ask === 'again' && L.u === String(uid) && untouched(node, pid)) {
       const Lg = logOf(tr, await nodesOf(day, tr));
       let made = null;
       const tx = Lg.why || Lg.cut ? null : await recRef.transaction(cur => { if (cur == null) return null; made = againLeg(cur, tr.i, { now: goNow(), k, n: legsOf(tr).length }); return made ? made.record : undefined; });

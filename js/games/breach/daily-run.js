@@ -49,6 +49,8 @@ let owedMem = null, landing = null, sayFail = null;
 function owedOf(uid) { let o = null; try { o = JSON.parse(localStorage.getItem(OWED) || 'null'); } catch { /* the memory copy */ } o = o || owedMem; return o && o.uid === uid && typeof o.add === 'string' ? o : null; }
 function owe(o) { owedMem = o; try { localStorage.setItem(OWED, JSON.stringify(o)); } catch { /* private mode: this page alone keeps it */ } }
 function unowe(o) { if (owedMem && owedMem.add === o.add) owedMem = null; try { const v = JSON.parse(localStorage.getItem(OWED) || 'null'); if (v && v.add === o.add && v.uid === o.uid) localStorage.removeItem(OWED); } catch { /* fine */ } }
+/** a refusal of the END itself (the run is over, another log, a day gone) — never one of the phone's calls (429 slow_down, signed out, no card): that end stays owed */
+const aboutRun = e => !!e && (e.status === 400 || e.status === 409 || e.status === 422) && e.code !== 'signed_out' && e.code !== 'busy';
 /** the owed end sent until it is answered → Promise<{ refused? } | null> (null: none owed, or given up — it stays owed) */
 export function landOwed(uid) {
   const o = owedOf(uid);
@@ -56,7 +58,7 @@ export function landOwed(uid) {
   if (landing && landing.add === o.add) return landing.p;
   const t0 = Date.now(), mine = { add: o.add, p: null };
   mine.p = again(() => api('daily', { action: 'checkpoint', game: GAME_ID, day: o.day, add: o.add, fin: 1 }, { keepalive: true }), { alive: () => !!owedOf(uid) && Date.now() - t0 < OWED_MS, onFail: () => { if (sayFail) sayFail(); } })
-    .then(r => { if (r) unowe(o); return r && {}; }, e => { unowe(o); return { refused: (e && e.code) || 'refused' }; })
+    .then(r => { if (r) unowe(o); return r && {}; }, e => { if (!aboutRun(e)) return null; unowe(o); return { refused: (e && e.code) || 'refused' }; })
     .finally(() => { if (landing === mine) landing = null; });
   landing = mine;
   return mine.p;

@@ -80,8 +80,8 @@ export function createView() {
    *  waits a moment for this `e` itself (api/_lib/phone-end.js); a page killed in the background sends none — the server closes a quiet try */
   function endTry(why) {
     if (!playing()) return null;
-    const day = cur.day;
-    const fin = () => api('daily', { action: 'finish', game: GAME_ID, ...(day ? { day } : {}) }, { keepalive: true }).catch(() => {});
+    const day = cur.day, tri = cur.i;
+    const fin = () => api('daily', { action: 'finish', game: GAME_ID, try: tri, ...(day ? { day } : {}) }, { keepalive: true }).catch(() => {});
     const ended = stopTry();
     if (why === 'gone') { fin(); owe(ended); } else owe(ended.then(fin));
     return null;
@@ -98,7 +98,7 @@ export function createView() {
       path: null,
       start: async () => {
         let r;
-        try { r = await again(() => ctx.judge.start(), { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(); showRefused(e); throw e; }   // (PHONE BEHAVIOUR: a lost signal, asked again)
+        try { r = await again(() => ctx.judge.start(), { alive: () => !gone, tries: 3 }); } catch (e) { startHeard(e); showRefused(e); throw e; }   // (PHONE BEHAVIOUR: a lost signal, asked again)
         if (!r) throw new Error('gone');
         startHeard();
         const run = r && r.run;
@@ -126,9 +126,10 @@ export function createView() {
     // (THE LID PASS — G2: a try STOPPED (hidden — a lid) has its `e` still on its way behind the socket: the card's FINISH waits for it — it went
     //  at once over HTTP while the socket was still down, and the server closed the try under its own last chunk)
     const ended = cur && !cur.ended ? (cur.ended = true, writeEnd(cur.path)) : (cur && cur.stopP) || Promise.resolve();
+    const tri = cur && cur.i;   // (FINISH names its try: one that lands late never closes the next)
     const backOnly = () => foot.replaceChildren(tubeButton('BACK TO THE DAILIES', { kind: 'main', block: true, attrs: { 'data-press': true, 'data-pad': 'a' }, onClick: () => ctx.onBack && ctx.onBack() }));
     // (PHONE BEHAVIOUR: FINISH asked again while the card is up — the server keeps the first one; the card says so, with its way out)
-    owe(ended.then(() => again(() => ctx.judge.finish(), { alive: () => !gone, onFail: () => { note.textContent = 'NO SIGNAL — STILL TRYING TO SCORE IT'; backOnly(); } }))).then(r => { if (r) fill(r, big, note, foot, kick); }).catch(e => {
+    owe(ended.then(() => again(() => ctx.judge.finish({ try: tri }), { alive: () => !gone, onFail: () => { note.textContent = 'NO SIGNAL — STILL TRYING TO SCORE IT'; backOnly(); } }))).then(r => { if (r) fill(r, big, note, foot, kick); }).catch(e => {
       note.textContent = e && e.code === 'not_done' ? 'TRY ENDED' : 'COULDN’T SCORE IT — CHECK YOUR SIGNAL';
       backOnly();
     });
