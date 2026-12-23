@@ -42,7 +42,9 @@
         "world/sky-day.webp": 70
       },
       "assetsKb": 1750,
-      "firstKb": 750
+      "firstKb": 750,
+      "soundsKb": 450,
+      "soundsDecodedMb": 8
     },
     "sideways": {
       "modules": 58,

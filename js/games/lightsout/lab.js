@@ -21,6 +21,9 @@
 //   PRACTICE = a LOCAL run (lab-local.js: the same net + engine over a tree in this page's memory — nothing leaves the phone), with bots
 //   (they move, revive and pick like a player) and THE LAB's own switches: ?wave=N (jump to a wave, with the cards a run would hold by then) ·
 //   ?god=1 (nothing hurts) · ?local=1 · ?bots=N · ?gun=0|1. A run with a switch on is local by force: it can never reach THE BOARD.
+// P8, THE SOUND (docs/lightsout.md "THE SOUND"): cues.js reads the picture right after it is drawn and says which sound; sfx.js plays it on the
+//   site's own engine (the first touch unlocks it; the Effects slider + the mute rule above it). The SOUND button (the lobby + a run) turns it
+//   off on this phone, `?sound=0|1` for one visit. The run never waits for a sound, and plays silently without any.
 // NOTHING COUNTS: no profile, no XP, no board. The only server call is the replay's verdict (/api/report { lo }) at the end of a run.
 import { installWsMeter, FRAME_OVERHEAD } from './wsmeter.js';
 import { h } from '../../ui/dom.js';
@@ -42,6 +45,7 @@ import { createLocalDb, localBot } from './lab-local.js';
 import { inputStats } from './hold.js';
 import { seedFor, skyOf, skyRow } from './look.js';
 import { lazyImport } from '../../ui/lazy-import.js';
+import { createCues } from './cues.js';
 
 const meter = installWsMeter();   // (before initFirebase() loads the SDK: the socket it opens is the counted one)
 // THE iPHONE FIX PASS (Dec 16) — LIGHTS OUT IS PAUSED (the owner, Dec 15) and `lo/` is CLOSED (THE LOCKDOWN PASS — `.read` / `.write` false, kept so):
@@ -94,6 +98,30 @@ const app = document.getElementById('app');
 const fmtClock = ticks => { const s = Math.floor(ticks / TICK_HZ); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const code = () => 'bcdfghjklmnpqrstvwxz'.split('').sort(() => Math.random() - 0.5).slice(0, 5).join('');   // (the lab's room code — the view's own dice, never the rules')
 
+// ---- P8 — THE SOUND: loaded BEHIND the start screen; a phone without it (a missing file, no Web Audio) plays on silently
+let snd = null, cues = null, soundOn = P.has('sound') ? P.get('sound') !== '0' : stored('lo:sound') !== '0';
+Promise.all([lazyImport(import('../../audio/engine.js'), '../../audio/engine.js'), lazyImport(import('./sfx.js'), './sfx.js'), lazyImport(import('./sounds.js'), './sounds.js')]).then(([E, X, T]) => {
+  E.installAudio();   // (the engine's own first-touch unlock, mute + leave rules — the console's, on this page)
+  snd = X.createSfx(); snd.on = soundOn; cues = createCues(snd, { impact: T.CRASH_IMPACT });
+  if (soundOn) snd.load();
+}).catch(() => { snd = cues = null; });
+/** the SOUND button: one a screen (made with it), its words set in place */
+function soundBtn(cls) {
+  const b = h(`button.${cls}`, { type: 'button', onclick: () => {
+    soundOn = !soundOn; store('lo:sound', soundOn ? '1' : '0'); paint();
+    if (!snd) return;
+    if (!soundOn) { cues.rest(); snd.quiet(); }
+    snd.on = soundOn;
+    if (soundOn) snd.load();
+  } });
+  const paint = () => { b.textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; b.setAttribute('aria-pressed', String(soundOn)); };
+  paint();
+  return b;
+}
+/** the frames stop / the world changes: nothing sounds on (`all`), or only what lasts is let go (a run's end keeps its last word) */
+function hushRun(all) { if (snd) { cues.rest(); if (all) snd.quiet(); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hushRun(true); });
+
 let db = null, uid = '', net = null, view = null, match = '', isHost = false, seats = {}, raf = 0, beat = 0, panelOn = P.get('net') === '1', lastFrame = 0, dropped = false, silent = false;
 const bots = [];   // { w, id, uid, seat, stats, over, ready }
 const mem = botMemory(), lockQ = [];
@@ -122,7 +150,7 @@ const session = { started: 0, runs: [], clients: {}, rtt: createHist(), ack: cre
 /** a HANG (a wait of ≥ 250 ms of someone's confirmed world): when (this device's clock), who saw it, on which seat, how long, which class */
 const noteHang = (who, d) => { if (session.hangs.length < 600) session.hangs.push({ at: Date.now(), who, seat: d.seat, ms: d.ms, cls: d.cls, all: !!d.all }); };
 void skyRow;
-window.__lo = { session, get v3() { return !!V3; }, get net() { return net; }, get match() { return match; }, get view() { return view; }, get bench() { return bench; }, bots, meter, feel, thumb, stick, result: null, opt: OPT,
+window.__lo = { session, get snd() { return snd; }, get cues() { return cues; }, get soundOn() { return soundOn; }, get v3() { return !!V3; }, get net() { return net; }, get match() { return match; }, get view() { return view; }, get bench() { return bench; }, bots, meter, feel, thumb, stick, result: null, opt: OPT,
   /** the measure tool's last step: the host removes the session's last match (a finished run — the rules let its host) so nothing is left in the database */
   clean: () => (isHost && match && db ? db.remove(loRoot(match)).then(() => true, () => false) : Promise.resolve(false)) };
 
@@ -272,6 +300,7 @@ function lobby(note = '') {
     PAUSED || (isConfigured && !OPT.local) ? h('div.lo-join', inp, h('button.lo-btn', { type: 'button', dataset: { lo: 'join' }, onclick: () => (PAUSED ? lobby(ONLINE_OFF) : join(inp.value)) }, 'JOIN')) : null,
     say('lo-k', 'PRACTICE — THIS PHONE ONLY'),
     h('div.lo-prac', bBots, bWave, bGod),
+    soundBtn('lo-btn.lo-sm.lo-snd'),
     h('button.lo-btn', { type: 'button', class: OPT.local && !PAUSED ? 'lo-main' : '', onclick: () => startLocal(practice) }, 'START PRACTICE'),
     h('p.lo-p.lo-dim', 'Move: drag your thumb on the lower half. You aim and fire by yourself; tap an alien to lock on, the floor to let go. Red on the floor = step out of it. Keys: WASD / arrows.'),
     h('p.lo-p.lo-dim', `Input delay ${OPT.delay} ticks (${OPT.delay * TICK_MS} ms) · rollback ${OPT.rollback ? `${OPT.rollback} ticks` : 'OFF'} · your own trooper ${OPT.predict ? 'INSTANT' : 'WAITS (predict off)'}.`)));
@@ -308,7 +337,7 @@ function runScreen() {
   panel.hidden = !panelOn; alarmEl.hidden = true; banner.hidden = true;
   // (P6 — the 3D view's own page pieces: the stick's ring + knob, the countdown's digit, the meter's line — none of them changes in a wave's frame)
   const stickEl = h('div.lo-stick', { hidden: true }), knob = h('div.lo-knob', { hidden: true }), count = h('div.lo-count', { hidden: true }), fpsEl = h('div.lo-fps', { hidden: !OPT.fps });
-  app.replaceChildren(h('section.lo-run', { class: OPT.hud ? '' : 'lo-nohud' }, canvas, top, btn, buildBtn, build, boss, note, banner, pick, alarmEl, stickEl, knob, count, fpsEl, panel));
+  app.replaceChildren(h('section.lo-run', { class: OPT.hud ? '' : 'lo-nohud' }, canvas, top, btn, soundBtn('lo-snd-btn'), buildBtn, build, boss, note, banner, pick, alarmEl, stickEl, knob, count, fpsEl, panel));
   const seed = (net.info().meta && net.info().meta.seed) >>> 0;
   if (view) { try { view.close(); } catch { /* already gone */ } view = null; }
   view = V3 ? V3.createView3D(canvas, { seed, tier: OPT.tier, bg: OPT.bg, reduce: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, cam: OPT.cam, tall: OPT.tall, face: OPT.face, juice: OPT.juice }) : createView(canvas);
@@ -317,6 +346,7 @@ function runScreen() {
   stickEl.style.width = stickEl.style.height = `${SK.throw * 2}px`; knob.style.width = knob.style.height = `${stick.dot * 2}px`;
   if (OPT.stick === 'p6') { stickEl.classList.add('lo-stick-p6'); knob.classList.add('lo-knob-p6'); }
   thumb.reset(); stick.on = false;
+  if (cues) { snd.quiet(); cues.reset(); }   // (P8 — a new run: nothing of the last one sounds on or is remembered)
   hud = { top, banner, alarmEl, panel, boss, bossFill, note, pick, build, buildBtn, at: 0, wRate: null, stick: V3 ? stickEl : null, knob, count: V3 ? count : null, fps: fpsEl, cd: -1, seed };
   if (net.L) net.L.view = true;   // (the lockstep keeps each rollback's correction for this view to ease)
   // (what the DEEPEST rollback costs on this device — once, in the countdown: the window's ticks with the alien pool full)
@@ -377,6 +407,8 @@ function step(now, draw) {
       feel.still = moved || wm ? 0 : feel.still + 1; feel.lx = view.own.x; feel.ly = view.own.y; feel.wlx = W.tx[me]; feel.wly = W.ty[me];
     }
     view.draw(W, DRAW);
+    // (P8 — THE CUES: what this very picture shows is what sounds; a run's end on the CONFIRMED world's word alone)
+    if (cues && snd.on) cues.frame(W, me, now, undefined, S.over > 0);
     // (the 3D view's countdown: one digit in the page, set only when it changes — before tick 0, never in a wave)
     if (hud.count) { const d = DRAW.countdown > 0 ? Math.ceil(DRAW.countdown / 1000) : 0; if (d !== hud.cd) { hud.cd = d; hud.count.hidden = !d; if (d) hud.count.textContent = String(Math.min(9, d)); } }
   }
@@ -613,6 +645,7 @@ function result() {
 }
 async function over() {
   cancelAnimationFrame(raf);
+  hushRun(false);
   const run = await finish();
   if (OPT.mins && !session.gaveUp && playedMs() < OPT.mins * 60000 && isHost) {
     // (a measured session goes on: the old match is removed, a new one hosted, the same bots seated again)
@@ -692,6 +725,7 @@ async function join(raw) {
   await open(m);
 }
 function leave(clean = false) {
+  hushRun(true);
   if (net) { net.close(); net = null; }
   if (clean && isHost && match) db.remove(loRoot(match)).then(null, () => {});
   for (const b of bots) b.w.terminate();
