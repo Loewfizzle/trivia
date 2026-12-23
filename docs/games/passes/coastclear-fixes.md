@@ -52,5 +52,8 @@ shown (the same code differed from itself) → only what is visible is compared 
 with a resumed one · on one core, THE PASSWORD's door light: an empty holder, nothing drawn in it, gets its size only when a fit comes before the server's answer, so either phone could have it → a holder
 with nothing to paint is not compared. And cc-look was cut off by my own 10-minute limit: it takes about 10 s a page, the same on the code before (291 s for its end screens on both).
 
+## The push
+ONE push (e0532ce1, Dec 23, 5:23 PM). The cloud: tests 51452596516, green, all nine jobs. Live by 5:25 PM: the five served files checked are the pushed ones, byte for byte, the css without the readout.
+
 ## Not tested
 A real iPhone. Everything above is an emulation of the short page in Chromium.
