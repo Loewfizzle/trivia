@@ -61,7 +61,7 @@ async function phone(name, wire = null, o = {}) {
   if (process.env.OCS_DEBUG) p.on('console', m => console.log(`   [${name} ${m.type()}] ${m.text().slice(0, 240)}`));
   const ev = (js, arg) => p.evaluate(js, arg);
   const waitFor = async (js, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* navigating */ } await sleep(100); } return false; };
-  const url = guardUrl(`${BASE}/?emu&slot=${slot}&city=2&when=2026-11-10T20:30&conngrace=4000${o.q || ''}`, 'kit/oc-solo-rig.mjs');
+  const url = guardUrl(`${o.base || BASE}/?emu&slot=${slot}&city=2&when=2026-11-10T20:30&conngrace=4000${o.q || ''}`, 'kit/oc-solo-rig.mjs');
   await p.goto(url);
   if (!await waitFor(UP, 60000)) throw new Error(`${name}: the city never came up`);
   if (!await waitFor(`!!(${S}.ready && ${S}.uid)`, 60000)) throw new Error(`${name}: the page was never ready`);
@@ -133,8 +133,8 @@ async function playRun(P, { onPlay = null, wrong = () => false, forgeReflex = fa
 /** the solo podium's answer from THE SERVER (profile/queue.js) */
 const outcome = (P, code, m) => P.ev(([c, mm]) => import('/js/profile/queue.js').then(Q => Q.outcomeFor(Q.matchKey(c, mm))), [code, m]);
 async function waitOutcome(P, code, m, ms = 90_000) { const end = Date.now() + ms; while (Date.now() < end) { const o = await outcome(P, code, m).catch(() => null); if (o) return o; await sleep(500); } return null; }
-const startSolo = async (P, mode) => {
-  const r = await P.ev(md => import('/js/host.js').then(H => H.playSolo('overclock', { settings: { mode: md } })).then(v => String(v), e => `threw ${e && e.message}`), mode);
+const startSolo = async (P, mode, id = 'overclock') => {
+  const r = await P.ev(([md, g]) => import('/js/host.js').then(H => H.playSolo(g, md ? { settings: { mode: md } } : {})).then(v => String(v), e => `threw ${e && e.message}`), [mode, id]);
   if (r !== 'true') console.log(`   ${P.name}: playSolo → ${r} · toast "${await P.ev("[...document.querySelectorAll('.toast, .tst, [class*=toast]')].map(e => e.textContent).join(' | ')").catch(() => '')}" · route ${await P.ev('window.__arcade.route()').catch(() => '?')}`);
   return r;
 };

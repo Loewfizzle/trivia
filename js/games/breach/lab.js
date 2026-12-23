@@ -266,7 +266,7 @@ function restoreDaily() {
   const ev = Array.isArray(D.events) ? D.events : [];
   if (!ev.length) return true;
   try {
-    run.ev = ev.slice(); s = replay(run.seed, run.ev, cfg); acked = s.round;
+    run.ev = ev.slice(); s = replay(run.seed, run.ev, cfg); acked = nextRound(s);   // (all of it is the server's own log: a layer cleared before the leave too)
     if (isLive(s)) { const at = Math.max(s.t, clock()); push({ t: 'leave', at }, true); s = leave(s, at); }
     if (s.phase === 'away') room.set(s.round + 1 + (s.wasClear ? 1 : 0));
     if (isOver(s)) { endShownAt = clock() - LOSS.lock; logged = true; ended(); }
@@ -288,6 +288,7 @@ function goDaily() {
     if (!r || !Number.isInteger(r.seed) || !Array.isArray(r.events) || !r.events.length) { goFail = true; paint(clock()); return; }
     run.seed = r.seed >>> 0; run.ev = r.events.slice(); lines = linesFor(run.seed, roundsOf(cfg));
     const now = clock(), ev = run.ev;
+    acked = 0;                                        // (the start is the server's: LAYER 01's code may play)
     sfx.moment('crt-on');
     if (ev.length === 1) {
       // THE LATE GO (THE FABLE REVIEW): the start is the SERVER's stamp — an answer that took longer than the boot + the line (a slow line, a GO
@@ -300,8 +301,7 @@ function goDaily() {
       if (!document.hidden && advance(s0, now).phase === 'line') set(s0, now);
       else { push({ t: 'leave', at: s0.t }, true); set(leave(s0, s0.t), now); returned(); }
     }
-    else { s = replay(run.seed, ev, cfg); if (isLive(s)) { const at = Math.max(s.t, now); push({ t: 'leave', at }, true); s = leave(s, at); } if (s.phase === 'away') returned(); else if (isOver(s)) { endShownAt = now - LOSS.lock; ended(); } }
-    acked = s.round;                                  // (the start is the server's: LAYER 01's code may play)
+    else { s = replay(run.seed, ev, cfg); if (isLive(s)) { const at = Math.max(s.t, now); push({ t: 'leave', at }, true); s = leave(s, at); } acked = nextRound(s); if (s.phase === 'away') returned(); else if (isOver(s)) { endShownAt = now - LOSS.lock; ended(); } }
     paint(now);
   }, () => { going = false; if (mine === token && !dead) { goFail = true; paint(clock()); } });
 }
@@ -309,6 +309,8 @@ function goDaily() {
  *  no word by the time the playback would start = SIGNAL LOST — the engine's own LEAVE (the round replays when the signal is back: THE FREE
  *  RETURN; a second = LOCKED OUT) — so a phone offline never shows a layer the server can't see it reach */
 let acked = -1, lostAt = 0, retryT = 0;
+/** the layer that plays next (AWAY after a cleared layer: the one after it) */
+function nextRound(x) { return x.round + (x.phase === 'away' && x.wasClear ? 1 : 0); }
 const GATE_MS = 250;                                  // (the gate shuts this long before the playback's first key)
 function gateShut(now) {
   if (!DAILY || mode !== 'run' || !isLive(s) || s.phase === 'input' || s.round <= acked) return false;
@@ -327,7 +329,7 @@ function retrySignal() {
   if (dead || mode !== 'run' || s.phase !== 'away' || !lostAt) return;
   Promise.resolve(D.ping ? D.ping(run.ev.slice()) : false).then(ok => {
     if (dead || s.phase !== 'away' || !lostAt) return;
-    if (ok) { lostAt = 0; acked = s.round; returned(); } else retryT = setTimeout(retrySignal, 1500);
+    if (ok) { lostAt = 0; acked = nextRound(s); returned(); } else retryT = setTimeout(retrySignal, 1500);
   }, () => { retryT = setTimeout(retrySignal, 1500); });
 }
 
@@ -614,6 +616,9 @@ function returned() {
   if (KEYS_ONLY || !ready || !s || mode !== 'run' || s.phase !== 'away') return;
   if (document.hidden) return;                         // (THE FABLE REVIEW: never back while the page is HIDDEN — a background tab, the signal back or a GO answered while the app is away: the round would replay UNSEEN and its tap clock run out; the page coming back calls this again)
   if (DAILY && lostAt) return;                         // (SIGNAL LOST: back only once the server hears again — retrySignal)
+  // (PHONE BEHAVIOUR — BUG HUNT, Dec 23: locked BETWEEN two layers, the cleared one's checkpoint lost with the signal: the return went on at once and
+  //  THE SIGNAL GATE shut ~1 s later — a SECOND leave: one lock was LOCKED OUT. The return waits for the server first, still the one leave)
+  if (DAILY && nextRound(s) > acked) { lostAt = clock(); live.textContent = 'Signal lost.'; retrySignal(); return; }
   const at = Math.max(s.t, clock()); push({ t: 'back', at }, true); playLit = -1; set(back(s, at), at);
 }
 const onVis = () => (document.hidden ? gone() : returned());

@@ -15,6 +15,7 @@ import { loadSheet } from '../lazy-view.js';
 import { api } from '../../profile/api.js';
 import { createDailyJudge } from '../../daily/judge.js';
 import { endActions, endShare, recordFinish } from '../../daily/end.js';
+import { again } from '../../daily/again.js';
 import { settings, onSettings } from '../../audio/settings.js';
 import { soundRow } from '../../audio/sound-state.js';
 import { packLog, parseLog, LOG } from './daily.js';
@@ -39,6 +40,28 @@ export function createApiJudge() {
 const TEST = typeof location !== 'undefined' && ((/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '')) || !!globalThis.__breachPreview);
 const muted = () => !soundRow(settings).effects;
 const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
+// THE END THAT IS OWED (PHONE BEHAVIOUR — BUG HUNT, Dec 23): the run's last checkpoint (its whole log, `fin`) used to be asked four times in ~4 s — a
+// signal gone longer lost the END: the phone showed its own numbers, the server held a run still going (a loss played again on the next open, a full
+// crack gone). Now it is kept until THE SERVER has it: asked for as long as the page lives — also once its screen is left — and, a page the phone
+// threw away, before the next START (that START would record a LEAVE instead). The server judges it as any checkpoint: only what extends its log counts
+const OWED = 'br:owed', OWED_MS = 30 * 60_000;
+let owedMem = null, landing = null, sayFail = null;
+function owedOf(uid) { let o = null; try { o = JSON.parse(localStorage.getItem(OWED) || 'null'); } catch { /* the memory copy */ } o = o || owedMem; return o && o.uid === uid && typeof o.add === 'string' ? o : null; }
+function owe(o) { owedMem = o; try { localStorage.setItem(OWED, JSON.stringify(o)); } catch { /* private mode: this page alone keeps it */ } }
+function unowe(o) { if (owedMem && owedMem.add === o.add) owedMem = null; try { const v = JSON.parse(localStorage.getItem(OWED) || 'null'); if (v && v.add === o.add && v.uid === o.uid) localStorage.removeItem(OWED); } catch { /* fine */ } }
+/** the owed end sent until it is answered → Promise<{ refused? } | null> (null: none owed, or given up — it stays owed) */
+export function landOwed(uid) {
+  const o = owedOf(uid);
+  if (!o) return Promise.resolve(null);
+  if (landing && landing.add === o.add) return landing.p;
+  const t0 = Date.now(), mine = { add: o.add, p: null };
+  mine.p = again(() => api('daily', { action: 'checkpoint', game: GAME_ID, day: o.day, add: o.add, fin: 1 }, { keepalive: true }), { alive: () => !!owedOf(uid) && Date.now() - t0 < OWED_MS, onFail: () => { if (sayFail) sayFail(); } })
+    .then(r => { if (r) unowe(o); return r && {}; }, e => { unowe(o); return { refused: (e && e.code) || 'refused' }; })
+    .finally(() => { if (landing === mine) landing = null; });
+  landing = mine;
+  return mine.p;
+}
+
 /** the SAVED RESULT the locked terminal draws from — the server's `ended` answer (`run`), its numbers only (+ THE FILE) */
 export function savedOf(run, day = null) {
   if (!run || !run.end) return null;
@@ -58,7 +81,7 @@ export function lockedTerminal(host, saved, { day, onBack, offset = () => 0 } = 
 }
 
 function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBack = null, offset = () => 0, checkpoint = null, go = null, ping = null, result = null, onReady = null, onFail = null } = {}) {
-  let dock = null, share = null, gone = false, shareFor = '', recEl = null;
+  let dock = null, share = null, gone = false, shareFor = '', recEl = null, note = '';
   const bar = h('div.br-dock', { hidden: true });
   // THE WAIT LINE STAYS (THE FABLE REVIEW): while the machine's pictures load (seconds on a slow line) the glass said nothing — a black screen —
   // and a picture that failed had nowhere to say so. The game takes the line away the moment it is ready, and writes its "can't load" there
@@ -75,7 +98,7 @@ function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBa
       A.next.remove(); recEl = A.rec;
       bar.append(A.el);
     }
-    if (r.rec && recEl && !recEl.textContent) recEl.textContent = r.rec;   // (a same-day profile / a held day: the dailies' quiet line)
+    if (recEl && (note || r.rec) && (note || !recEl.textContent)) recEl.textContent = note || r.rec;   // (a same-day profile / a held day: the dailies' quiet line)
     const key = JSON.stringify([r.end, r.layer, r.points, day, lookNow()]);
     if (key !== shareFor) {
       shareFor = key;
@@ -93,6 +116,8 @@ function mountGame(host, { saved = null, seed = 0, events = [], day = null, onBa
   if (TEST) window.__breachDaily = { ...(window.__breachDaily || {}), game: () => game, hook: () => game.hook, bar: () => bar };
   return {
     game, bar,
+    /** one quiet line under the result (no signal: still trying) — '' = the line goes */
+    say(t) { if (t === note) return; if (recEl && (t || recEl.textContent === note)) recEl.textContent = t; note = t; },
     close() { if (gone) return; gone = true; try { if (typeof off === 'function') off(); } catch { /* fine */ } game.unmount(); bar.remove(); },
   };
 }
@@ -106,6 +131,8 @@ export function createView() {
   async function go() {
     let r;
     const t0 = Date.now();
+    // (an end this phone still owes goes first: a START would record a LEAVE in its place)
+    if (owedOf(ctx.uid)) { await Promise.race([landOwed(ctx.uid), wait(8000)]); if (gone) return; if (owedOf(ctx.uid)) { fail(null); return; } }
     try { r = await ctx.judge.start(); } catch (e) { if (!gone) fail(e); return; }
     if (gone) return;
     const t1 = Date.now();
@@ -177,8 +204,12 @@ export function createView() {
     // a healthy line cost the second leave — LOCKED OUT (the reviewer)
     if (kind === 'ping') return capped(ctx.judge.checkpoint(add), PING_MS).then(() => { if (g0 !== gen) return false; sentLog = add; if (pinged) pinged(add); return true; },
       e => { if (g0 !== gen) return false; if (e && e.code === 'out_of_step' && !gone) { resync(); return false; } const ok = heard(e); if (ok && pinged) pinged(add); return ok; });
+    if (kind === 'end') {   // (THE END THAT IS OWED, above — never behind the checkpoint in flight: each is the whole log, the server takes them in any order)
+      owe({ uid: ctx.uid, day, add, at: Date.now() });
+      return landOwed(ctx.uid).then(r => { if (!r) return false; sentLog = add; if (r.refused === 'out_of_step' && !gone && g0 === gen) resync(); return true; });
+    }
     return new Promise(res => {
-      const job = { add, fin: kind === 'end', ka: kind === 'end', tries: 4, gen: g0, waiters: [res] };   // (the end with keepalive too: a lost round never comes back free — the review)
+      const job = { add, tries: 4, gen: g0, waiters: [res] };
       if (queued) { job.waiters.push(...queued.waiters); }
       if (sending) { queued = job; return; }
       run(job);
@@ -190,11 +221,11 @@ export function createView() {
       while (j) {
         let ok = false;
         for (let t = 0; t < j.tries && !gone && j.gen === gen; t++) {
-          const job = j, done = ctx.judge.checkpoint(job.add, { fin: job.fin, ka: job.ka }).then(() => 'ok');
-          // (a ping whose log holds this one's has landed: this try is over, whatever the hanging call answers later — never the END: its `fin` must land itself)
-          const over = job.fin ? null : new Promise(res => { pinged = log => { if (log === job.add || log.startsWith(`${job.add},`)) res('ping'); }; });
+          const job = j, done = ctx.judge.checkpoint(job.add).then(() => 'ok');
+          // (a ping whose log holds this one's has landed: this try is over, whatever the hanging call answers later)
+          const over = new Promise(res => { pinged = log => { if (log === job.add || log.startsWith(`${job.add},`)) res('ping'); }; });
           try {
-            const how = await (over ? Promise.race([done, over]) : done);
+            const how = await Promise.race([done, over]);
             pinged = null;
             if (how === 'ping') done.catch(() => {}); else if (job.gen === gen) sentLog = job.add;
             ok = true; break;
@@ -216,11 +247,18 @@ export function createView() {
 
   /** the run ended: the last checkpoint landed (fin), FINISH (heard by the dailies screen — the stamp, the sweep), then `ended` on the run's OWN day */
   async function result() {
-    if (sending) await sending.catch(() => {});
-    const fin = await recordFinish(() => ctx.judge.finish(), { wait, alive: () => !gone });
+    const say = t => { if (!gone && G) G.say(t); }, lost = () => say('NO SIGNAL — STILL TRYING TO SCORE IT'), g0 = gen, judge = ctx.judge;
+    sayFail = lost;
+    await landOwed(ctx.uid);
+    if (sayFail === lost) sayFail = null;
+    if (g0 !== gen) return null;   // (another device's log won: the run started again)
+    // (left meanwhile: a minute more — then the server scores the ended run itself, at this player's next `today`)
+    const t0 = Date.now(), up = () => !gone || Date.now() - t0 < 60_000;
+    const fin = { resp: await again(() => judge.finish(), { alive: up, onFail: lost }).catch(() => null) };
     if (gone) return null;
-    let e = null;
-    for (let i = 0; i < 3 && !e && !gone; i++) { e = await ctx.judge.ended().catch(() => null); if (!e) await wait(700 * (i + 1)); }
+    const e = await again(() => judge.ended(), { alive: () => !gone, onFail: lost }).catch(() => null);
+    if (gone) return null;
+    say('');
     if (e && Number(e.now) > 0) offset = Number(e.now) - Date.now();
     const saved = savedOf(e && e.run, day);
     if (saved && fin.resp && fin.resp.counted === false) saved.rec = fin.resp.held ? 'YOUR SCORE IS BEING CHECKED' : 'COUNTS FROM TOMORROW';

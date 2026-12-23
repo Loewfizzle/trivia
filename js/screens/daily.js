@@ -598,6 +598,9 @@ function openScreen(tab0) {
   paint();
   // (CITY D: the kept scores were another player's — a key restored on this phone: back to waiting for the fresh ones)
   pidReady.then(() => { if (fresh0 && fresh0.pid && pidNow() && fresh0.pid !== pidNow()) { if (evCached) { ev = null; evCached = false; } if (ptsCached) { pts = null; ptsCached = false; } for (const b of everyCached) delete every[b]; everyCached.clear(); if (week) week.seed(null); evFailed = ptsFailed = false; everyFailed.clear(); rev++; } if (!gone) repaint(); });
+  // (BREACH — THE END THAT IS OWED: a run over without a signal whose page the phone threw away — sent the moment the dailies are open again)
+  let owedEnd = false; try { owedEnd = !!localStorage.getItem('br:owed'); } catch { /* fine */ }
+  if (owedEnd) DAILY_RUNS.breach().then(m => m && m.landOwed && m.landOwed(state.uid)).then(r => { if (r) loadToday({ fresh: true }); }).catch(() => {});
   loadToday({ fresh: true });
   return {
     setTab(t) { if (t !== tab) { tab = t; paint(); } },
@@ -727,7 +730,7 @@ function openRun(id) {
     return w;
   }
   function heard(r) {
-    done = true; awake(false);
+    done = true; if (!gone) awake(false);   // (a finish heard after its screen was left never holds the next game's screen dark)
     markFinished(id, r.score, r);
     stampNext.add(id);   // (DFIX3 — the ticket's stamp comes down on the next TODAY paint)
     if (r.outcome && r.outcome.swept) sweepNext = true;

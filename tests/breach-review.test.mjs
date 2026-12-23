@@ -161,8 +161,11 @@ test('THE PING (SIGNAL LOST): asked at once and capped — never queued behind a
   // … and SUPERSEDES the try in flight (the reviewer: else the next cleared layer's checkpoint queued behind the hanging one — the gate shut again on a healthy line)
   assert.match(send, /sentLog = add; if \(pinged\) pinged\(add\); return true;/);
   const loop = run.slice(run.indexOf('function run(job0)'), run.indexOf('/** the run ended'));
-  assert.match(loop, /const over = job\.fin \? null : new Promise\(res => \{ pinged = log => \{ if \(log === job\.add \|\| log\.startsWith\(`\$\{job\.add\},`\)\) res\('ping'\); \}; \}\);/, 'a ping whose log holds the try\'s ends it — never the END (its fin must land itself)');
-  assert.match(loop, /const how = await \(over \? Promise\.race\(\[done, over\]\) : done\);/);
+  assert.match(loop, /const over = new Promise\(res => \{ pinged = log => \{ if \(log === job\.add \|\| log\.startsWith\(`\$\{job\.add\},`\)\) res\('ping'\); \}; \}\);/, 'a ping whose log holds the try\'s ends it');
+  assert.match(loop, /const how = await Promise\.race\(\[done, over\]\);/);
+  // (PHONE BEHAVIOUR — BUG HUNT, Dec 23: the END never stands in that queue — it is OWED until the server answers it; e2e-phone-dailies.mjs end- / left- / gone-breach)
+  assert.ok(send.indexOf("if (kind === 'end')") > 0 && send.indexOf("if (kind === 'end')") < send.indexOf('if (sending) { queued = job; return; }'), 'the end goes out by itself');
+  assert.match(send, /owe\(\{ uid: ctx\.uid, day, add, at: Date\.now\(\) \}\);\s*return landOwed\(ctx\.uid\)/);
   // A RESYNC IS A NEW GENERATION: an older run's late answer is ignored — never two restarts, never a stale out_of_step closing the new game
   assert.match(loop, /function resync\(\) \{ gen\+\+; queued = null; pinged = null;/);
   assert.match(loop, /if \(job\.gen !== gen\) break;/);

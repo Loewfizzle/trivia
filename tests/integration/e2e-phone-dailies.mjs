@@ -14,7 +14,11 @@
 import { ocRig } from './kit/oc-solo-rig.mjs';
 import { planned } from './kit/planned.mjs';
 import { settle } from './kit/settle.mjs';
+import { INIT, D, tapOn, open, play, cardOf } from './kit/phone-dailies.mjs';
 import { streakDay, dayOf, dayNum } from '../../js/core/streak.js';
+import { FRAMES as F } from '../../js/games/breach/frames.js';
+import { fitOf } from '../../js/games/breach/fit.js';
+import { lengthOf } from '../../js/games/breach/engine.js';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
@@ -26,33 +30,7 @@ const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`,
 const day = () => streakDay(Date.now());
 const put = (path, v) => fetch(`http://127.0.0.1:9000/${path}.json?ns=demo-arcade-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(v) });
 
-/** the page's own code runs behind these: visibility the test sets, a wake lock the test can read */
-const INIT = () => {
-  let hid = false;
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hid ? 'hidden' : 'visible') });
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hid });
-  const W = window.__wl = { asks: 0, held: 0 };
-  const lock = () => { const t = new EventTarget(); let on = true; W.held++; t.release = async () => { if (!on) return; on = false; W.held--; t.dispatchEvent(new Event('release')); }; W.cur = t; return t; };
-  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { W.asks++; if (hid) throw new Error('NotAllowedError'); return lock(); } } });
-  window.__vis = h => { hid = h; if (h && W.cur) W.cur.release(); document.dispatchEvent(new Event('visibilitychange')); };
-  try { localStorage.setItem('sw:dvisits', '9'); localStorage.setItem('gl:visits', '9'); localStorage.setItem('ns:wn:freefall', 'magma-b'); localStorage.setItem('na:settings', JSON.stringify({ muted: true })); } catch { /* fine */ }
-};
-const tapOn = (P, sel) => P.ev(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: 'touch', button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.55 }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.click(); }, sel);
-
-// HOW EACH ONE IS PLAYED: ready (its first screen) · start · live (well into the run) · kill (the run ends by itself soon) · over · card + its number · stored
-const D = {
-  jaywalk: { q: '', ready: 'window.__jwGame && window.__jwGame.state().waiting', start: P => P.p.touchscreen.tap(195, 470), live: "window.__jwGame.state().mode === 'run' && window.__jwGame.state().t > 240 && !window.__jwGame.state().over",
-    after: P => P.ev('window.__jwGame.bot(true)'), kill: P => P.ev('window.__jwGame.bot(false)'), over: 'window.__jwGame.state().over', card: '.dy-run .dy-jw-end', num: 'lanes', node: "''" },
-  highrise: { q: '', ready: "window.__hiDaily && document.querySelector('.dy-run .hi-play')", start: P => tapOn(P, '.dy-run .hi-play'), live: "window.__hiDailyRun.state() === 'live' && window.__hiDaily.state().floor >= 5", bot: true,
-    after: P => P.ev(() => { window.__hbot = true; const L = window.__hiDaily, tap = () => { const e = document.querySelector('.dy-run .hi-play'); if (e) e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', button: 0 })); }; let busy = false; setInterval(() => { if (!window.__hbot || busy || !window.__hiDailyRun || window.__hiDailyRun.state() !== 'live') return; const m = L.msToPerfect(); if (m == null || m > 14) return; busy = true; setTimeout(() => { tap(); setTimeout(() => { busy = false; }, 220); }, Math.max(0, m - 4)); }, 4); }),
-    kill: P => P.ev('window.__hbot = false'), over: 'window.__hiDaily.state().over', card: '.dy-run .dy-hr-end', num: 'floors', st: 'window.__hiDailyRun.state()', leg: 'window.__hiDailyRun.leg()', at: 'window.__hiDaily.state().floor', holds: L => L.left },
-  freefall: { q: '', ready: "window.__ffDaily && document.querySelector('.dy-run .ff-stage')", start: P => tapOn(P, '.dy-run .ff-stage'), live: "window.__ffDailyRun.state() === 'live' && window.__ffDaily.state().floor >= 5",
-    after: P => P.ev("window.__ffDaily.auto = 'play'"), kill: P => P.ev("window.__ffDaily.auto = 'red'"), over: 'window.__ffDaily.state().over', card: '.dy-run .dy-ff-end', num: 'floors', st: 'window.__ffDailyRun.state()', leg: 'window.__ffDailyRun.leg()', at: 'window.__ffDaily.state().floor', holds: L => L.holds },
-  sideways: { q: '&swbot=decent', ready: "window.__swDailyStage && window.__swDailyRun && document.querySelector('.dy-run .sw-game canvas')", start: P => P.ev("window.__swDailyStage.state() === 'ready' && window.__swDailyStage.start()"), live: "window.__swDailyRun.state() === 'live' && window.__swDailyStage.state() === 'run' && window.__swDailyStage.run().car.t > 420",
-    after: async () => {}, kill: P => P.ev("window.__swDailyStage.driver(null)"), over: "!!window.__swDailyStage.result() || window.__swDailyStage.state() === 'over'", card: '.dy-run .dy-sw-end', num: 'corners', st: 'window.__swDailyRun.state()', leg: 'window.__swDailyRun.leg()', at: 'window.__swDailyStage.run().car.t', score: 'window.__swDailyStage.run().car.corners', holds: L => L.pl },
-};
 const rec = (g, pid) => dbGet(`dly/${g}/${day()}/r/${pid}`);
-const open = (P, g) => P.ev(id => import('/js/store.js').then(m => m.setState({ daily: { v: 'run', id } })), g);
 const pidOf = async P => { const uid = await P.ev('window.__arcade.state.uid'); return settle(() => dbGet(`uids/${uid}`), v => !!v, 60_000, 250); };
 async function start(name, g, before = null) {
   const d = D[g], P = await phone(name, {}, { q: d.q, init: [INIT] });
@@ -62,16 +40,6 @@ async function start(name, g, before = null) {
   await play(P, g);
   return P;
 }
-async function play(P, g) {
-  const d = D[g];
-  await open(P, g);
-  if (!await P.waitFor(`!!(${d.ready})`, 90_000)) throw new Error(`${g}: its first screen never came`);
-  await sleep(600);
-  for (let i = 0; i < 6; i++) { await d.start(P).catch(() => {}); if (await P.waitFor(`(() => { const e = document.querySelector('.dy-run'); return !!e && !(${d.ready.includes('waiting') ? d.ready : 'false'}); })() && ${d.st ? `${d.st} !== 'idle'` : 'true'}`, 4000)) break; }
-  await d.after(P);
-  if (!await P.waitFor(d.live, 120_000)) throw new Error(`${g}: never well into the run (${await P.ev(d.st || "JSON.stringify(window.__jwGame && window.__jwGame.state()).slice(0, 300)").catch(e => e.message)})`);
-}
-const cardOf = (P, g) => P.ev(([q, n]) => { const c = document.querySelector(q); return c ? { v: c.dataset[n] == null ? null : Number(c.dataset[n]), text: c.innerText.replace(/\s+/g, ' ').trim(), btns: [...c.querySelectorAll('button')].filter(b => b.offsetHeight > 0).map(b => b.innerText.trim()) } : null; }, [D[g].card, D[g].num]).catch(() => null);
 const shot = async (P, n) => { if (process.env.SHOTS) await P.p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }).catch(() => {}); };
 /** the card with the server's number, by itself */
 async function resultComes(P, g, tag, ms = 90_000) {
@@ -180,6 +148,86 @@ for (const g of ['jaywalk', 'highrise', 'freefall', 'sideways']) {
       await play(P, g).catch(e => log(`   ${e.message}`));
       ok(await P.waitFor(`${d.st} === 'live' && ${d.at} >= ${n}`, 30_000), `GONE ${T}: the run goes on where it stood (${n} → ${await P.ev(d.at).catch(() => '?')})`);
     }
+    return P;
+  });
+}
+// BREACH (one try, one free return — its log goes up at every cleared layer and at its end, over /api): the same line under its last seconds
+{
+  const H = 'window.__breachDaily.hook()', g = 'breach', T = 'BREACH';
+  const st = P => P.ev(`(() => { const L = ${H}, s = L.state(); return { phase: s.phase, round: s.round, idx: s.idx, end: s.end, returns: s.returns, code: s.code.slice(), mode: L.mode(), saved: L.saved() }; })()`);
+  const key = async (P, k) => { const f = fitOf(390, 844, F, { top: 0, bottom: 0 }), K = F.keys[k]; await P.p.touchscreen.tap(f.left + (K.x + K.w / 2) * f.k, f.top + (K.y + K.h / 2) * f.k); };
+  const input = (P, round, ms = 40_000) => P.waitFor(`(() => { const s = ${H}.state(); return s.round === ${round} && s.phase === 'input'; })()`, ms);
+  const layer = async (P, round) => { if (!await input(P, round)) throw new Error(`layer ${round + 1} never came (${JSON.stringify(await st(P)).slice(0, 200)})`); const s = await st(P); for (let i = 0; i < lengthOf(round); i++) { await key(P, s.code[i]); await sleep(330); } };
+  const upTo = async (P, n) => {
+    P.pid = await pidOf(P); await put(`ppriv/${P.pid}/at`, Date.now() - 30 * 86_400_000);
+    await open(P, g);
+    if (!await P.waitFor(`!!(window.__breachDaily && window.__breachDaily.hook && document.querySelector('.br-daily .br-stage.is-ready'))`, 90_000)) throw new Error('its terminal never came');
+    await sleep(500); await P.p.touchscreen.tap(195, 420); await P.waitFor("!document.querySelector('.br-intro')", 15_000); await sleep(300);   // (THE INTRO: a tap skips it)
+    await P.p.touchscreen.tap(195, 785);
+    for (let r = 0; r < n; r++) await layer(P, r);
+    if (!await input(P, n)) throw new Error('the last layer never came');
+  };
+  const reopen = async P => {
+    await P.p.close({ runBeforeUnload: false }); P.line.dead = false;
+    P.p = await P.ctx.newPage(); P.ev = (js, arg) => P.p.evaluate(js, arg);
+    P.waitFor = async (js, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await P.p.evaluate(js)) return true; } catch { /* navigating */ } await sleep(100); } return false; };
+    await P.p.goto(P.url); await P.waitFor('!!(window.__district && window.__district.harbor() && window.__district.harbor().shown) && !!window.__arcade && !!window.__arcade.state.uid', 60_000);
+  };
+  /** the locked screen with THE SERVER's numbers, by itself */
+  const locked = async (P, tag, layerN) => {
+    const s = await settle(() => st(P).catch(() => null), v => !!v && v.mode === 'locked' && !!v.saved && !v.saved.own, 90_000, 400), r = await rec(g, P.pid);
+    ok(!!s && !!s.saved && !s.saved.own && s.saved.layer === layerN, `${tag}: the locked screen shows the server's result by itself (${s && JSON.stringify(s.saved).slice(0, 140)})`);
+    ok(r != null && r > 0, `${tag}: the run is counted (${r})`);
+  };
+  job('end-breach', async () => {
+    const P = await phone('Ebreach', {}, { init: [INIT] }); await upTo(P, 2);
+    P.cut(); log(`${T} END: the signal goes, then a wrong key`); const s = await st(P); await key(P, (s.code[0] + 1) % 6);
+    await sleep(45_000); const mid = await P.ev("(document.querySelector('.dy-run') || {}).innerText || ''"); await shot(P, 'end-breach-down');
+    ok(/NO SIGNAL/.test(mid), `END ${T}: while there is no signal the screen says so (${mid.replace(/\s+/g, ' ').slice(0, 120)})`);
+    await P.back(); log(`${T} END: the signal is back`); await locked(P, `END ${T}`, 3); await shot(P, 'end-breach-back');
+    ok(!/NO SIGNAL/.test(await P.ev("(document.querySelector('.dy-run') || {}).innerText || ''")), `END ${T}: … and nothing says no signal any more`);
+    return P;
+  });
+  job('left-breach', async () => {   // (the player goes back to the dailies while the line is down: the result still lands, by itself)
+    const P = await phone('Fbreach', {}, { init: [INIT] }); await upTo(P, 2);
+    P.cut(); const s = await st(P); await key(P, (s.code[0] + 1) % 6); await sleep(20_000);
+    await P.ev("import('/js/store.js').then(m => m.setState({ daily: null }))"); log(`${T} LEFT: the run is over, the screen left, no signal`); await sleep(8000); await P.back();
+    const r = await settle(() => rec(g, P.pid), v => v > 0, 60_000, 500), p = await dbGet(`dly/${g}/${day()}/p/${P.pid}`);
+    ok(r > 0 && !!(p && p.e), `LEFT ${T}: the run is counted all the same (${r})`);
+    return P;
+  });
+  job('gone-breach', async () => {   // (… and the phone throws the page away with the end still unsent: opened again, the SAME end — never a layer played twice)
+    const P = await phone('Gbreach', {}, { init: [INIT] }); await upTo(P, 2);
+    P.cut(); const s = await st(P); await key(P, (s.code[0] + 1) % 6); await sleep(6000);
+    log(`${T} GONE: the page thrown away, its end unsent`); await reopen(P);
+    await open(P, g); await locked(P, `GONE ${T}`, 3);
+    return P;
+  });
+  // the page thrown away in the MIDDLE of a layer (hidden first, as a phone does it — its LEAVE heard, or lost with the signal): the round plays again, ONE return used
+  for (const lost of [false, true]) job(`thrown-breach${lost ? '-lost' : ''}`, async () => {
+    const P = await phone(lost ? 'Vbreach' : 'Tbreach', {}, { init: [INIT] }), tag = `THROWN ${T}${lost ? ' (no signal)' : ''}`; await upTo(P, 2);
+    if (lost) P.cut();
+    await P.ev('window.__vis(true)'); await sleep(1500); await reopen(P); await open(P, g);
+    const up = await input(P, 2, 60_000), s = await st(P).catch(() => null);
+    ok(up && s.returns === 1 && !s.end, `${tag}: the round plays again, its one return used (${s && JSON.stringify({ ...s, code: undefined }).slice(0, 200)} · ${JSON.stringify(await dbGet(`dly/${g}/${day()}/p/${P.pid}`)).slice(0, 300)})`);
+    return P;
+  });
+  // locked BETWEEN two layers, the cleared one's checkpoint lost with the signal: woken with the signal back at once, or 4 s later — the next layer plays, ONE return used
+  for (const late of [false, true]) job(`between-breach${late ? '-late' : ''}`, async () => {
+    const P = await phone(late ? 'Mbreach' : 'Hbreach', {}, { init: [INIT] }), tag = `BETWEEN ${T}${late ? ' (the signal 4 s late)' : ''}`; await upTo(P, 1);
+    const s0 = await st(P); for (let i = 0; i < lengthOf(1); i++) { if (i === lengthOf(1) - 1) P.cut(); await key(P, s0.code[i]); await sleep(i === lengthOf(1) - 1 ? 0 : 330); }
+    if (!await P.waitFor(`${H}.state().phase === 'clear'`, 3000)) throw new Error('never between two layers');
+    await P.ev('window.__vis(true)'); await sleep(9000); if (!late) await P.back(); await sleep(300); await P.ev('window.__vis(false)'); if (late) { await sleep(4000); await shot(P, 'between-breach'); await P.back(); }
+    const up = await input(P, 2, 40_000), s = await st(P); ok(up && s.returns === 1 && !s.end, `${tag}: the next layer plays, one return used (${JSON.stringify({ ...s, code: undefined }).slice(0, 200)})`);
+    return P;
+  });
+  job('away-breach', async () => {
+    const P = await phone('Abreach', {}, { init: [INIT] }); await upTo(P, 2);
+    await P.ev('window.__vis(true)'); await sleep(5000); await P.ev('window.__vis(false)'); log(`${T} AWAY: the free return`);
+    if (!await input(P, 2)) throw new Error('the round never came back'); await sleep(1500);
+    ok((await st(P)).returns === 1, `AWAY ${T}: locked 5 s — the round plays again, its one return used`);
+    P.cut(); await P.ev('window.__vis(true)'); await sleep(20_000); await P.ev('window.__vis(false)'); await sleep(5000); await P.back(); log(`${T} AWAY: the second lock without a signal, woken, then the signal`);
+    await locked(P, `AWAY ${T}`, 3);
     return P;
   });
 }
