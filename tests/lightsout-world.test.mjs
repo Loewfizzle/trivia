@@ -195,8 +195,8 @@ test('THE WORLD\'S FILES: the packer\'s own (the manifest), under their lines; t
   const credits = read('js/ui/credits.js'), md = read(`${AS}CREDITS.md`);
   assert.match(credits, /game: 'lightsout'[^\n]*skyline/i); assert.match(credits, /game: 'lightsout'[^\n]*Concrete 049[^\n]*ambientCG|game: 'lightsout'[^\n]*ambientCG[^\n]*Concrete/i);
   assert.match(md, /world\/sky-night\.webp/); assert.match(md, /Concrete 049/);
-  // the would-be cartridge's graph (the lab's own files never): the engine + the net + the view
-  const graph = ['engine', 'tuning', 'rng', 'lockstep', 'feel', 'replay', 'net', 'bot', 'models', 'horde', 'bosses', 'look', 'world', 'view3d'];
+  // the would-be cartridge's graph (the lab's own files never): the engine + the net + the view + the sound
+  const graph = ['engine', 'tuning', 'rng', 'lockstep', 'feel', 'replay', 'net', 'bot', 'models', 'horde', 'bosses', 'look', 'world', 'view3d', 'sounds', 'sound-data', 'sfx', 'cues'];
   const kb = graph.reduce((a, n) => a + size(`${LO}${n}.js`), 0) / 1024;
   assert.ok(graph.length <= B.modules && kb <= B.kb, `${graph.length} modules / ${Math.round(kb)} KB ≤ ${B.modules} / ${B.kb} KB`);
 });

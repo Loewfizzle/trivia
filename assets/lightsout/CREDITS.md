@@ -1,6 +1,6 @@
 # LIGHTS OUT — the packed files' credits (written by scripts/build-lightsout-assets.py)
 
-- `models/brute.glb` — **3D model generated with Meshy** (Meshy free plan: this credit is REQUIRED). Rig + Walk / Hit / Death: Meshy presets; Aim: Mixamo "Rifle Aiming Idle" + a hand-set cannon arm, baked.
+- `models/brute.glb` — **3D model generated with Meshy** (Meshy free plan: this credit is REQUIRED). Its rig + every clip are ours, built in code (scripts/lightsout_brute_rig.py).
 - `models/trooper.glb` — "SWAT" by **Quaternius** (quaternius.com), CC0 1.0. Downed + Revive: Mixamo, retargeted, baked.
 - `models/walker.glb` — "Alien low poly" by **Smithy217** (BlendSwap 66561), CC0 1.0. Rig + Walk / Death: Meshy presets; Attack: Mixamo "Mutant Swiping", baked.
 - `models/swarmer.glb` — made with Meshy on Ben's paid Pro plan (owned). Run: Mixamo "Running Crawl", baked.

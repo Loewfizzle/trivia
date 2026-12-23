@@ -48,14 +48,14 @@ export function partsFrom(R, S) {
 }
 /** every row of every clip → { parts: { name: { edges, worst (the largest |stretch|), over2 (edges past 2 % in some frame) } }, soft: the free edges' worst, where } */
 export function stretchOf(R) {
-  const E = edgesOf(R), names = R.X.parts || [], out = new Float64Array(R.n * 3), worst = new Float64Array(E.length), clips = {};
+  const E = edgesOf(R), names = R.X.parts || [], out = new Float64Array(R.n * 3), worst = new Float64Array(E.length), grow = new Float64Array(E.length), clips = {};
   for (const [c, C] of Object.entries(R.X.clips)) { let cw = 0;
     for (let r = C.row; r < C.row + C.frames; r++) { skinRow(R, r, out);
-      E.forEach(([a, b, L], i) => { const l = Math.hypot(out[a * 3] - out[b * 3], out[a * 3 + 1] - out[b * 3 + 1], out[a * 3 + 2] - out[b * 3 + 2]), d = Math.abs(l / L - 1); if (d > worst[i]) worst[i] = d; if (R.part[a] && R.part[a] === R.part[b] && d > cw) cw = d; }); }
+      E.forEach(([a, b, L], i) => { const l = Math.hypot(out[a * 3] - out[b * 3], out[a * 3 + 1] - out[b * 3 + 1], out[a * 3 + 2] - out[b * 3 + 2]), d = Math.abs(l / L - 1); if (d > worst[i]) worst[i] = d; if (l - L > grow[i]) grow[i] = l - L; if (R.part[a] && R.part[a] === R.part[b] && d > cw) cw = d; }); }
     clips[c] = cw; }
-  const parts = {}, soft = { edges: 0, worst: 0, over50: 0 };
+  const parts = {}, soft = { edges: 0, worst: 0, over50: 0, grow: 0 };
   E.forEach(([a, b], i) => { const p = R.part[a] === R.part[b] ? R.part[a] : 0;
-    if (!p) { soft.edges++; if (worst[i] > soft.worst) soft.worst = worst[i]; if (worst[i] > 0.5) soft.over50++; return; }
+    if (!p) { soft.edges++; if (worst[i] > soft.worst) soft.worst = worst[i]; if (worst[i] > 0.5) soft.over50++; if (grow[i] > soft.grow) soft.grow = grow[i]; return; }
     const o = parts[names[p - 1]] || (parts[names[p - 1]] = { edges: 0, worst: 0, over2: 0 }); o.edges++; if (worst[i] > o.worst) o.worst = worst[i]; if (worst[i] > 0.02) o.over2++; });
   return { parts, soft, clips };
 }
@@ -73,12 +73,12 @@ export function footSlide(R, clip = 'walk') {
     res[f] = { slide: worst, downFrames: down, of: C.frames, lowest: low }; }
   return res;
 }
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith('/' + process.argv[1].replace(/\\/g, '/').split('/').pop())) {
   const R = readRig(process.argv[2]), pf = (process.argv.find(a => a.startsWith('--parts-from=')) || '').slice(13);
   if (pf) partsFrom(R, readRig(pf));
   const S = stretchOf(R), pc = x => `${(x * 100).toFixed(2)} %`;
   console.log(`${R.tris} tris · ${R.n} verts · ${R.X.bones} bones · ${R.X.rows} rows · ${(R.bytes / 1024).toFixed(0)} KB · muzzle ${JSON.stringify(R.X.muzzle)}`);
   console.log('clips', Object.entries(R.X.clips).map(([k, c]) => `${k} ${c.len}s${c.loop ? ' loop' : ''}${c.speed ? ` ${c.speed} m/s` : ''} (rigid worst ${pc(S.clips[k])})`).join(' · '));
   console.log('| part | edges | worst stretch | edges past 2 % |\n| --- | --- | --- | --- |'); for (const [k, o] of Object.entries(S.parts)) console.log(`| ${k} | ${o.edges} | ${pc(o.worst)} | ${o.over2} |`);
-  console.log(`soft: ${S.soft.edges} edges, worst ${pc(S.soft.worst)}, ${S.soft.over50} past 50 %`); console.log('foot slide', JSON.stringify(footSlide(R)));
+  console.log(`soft: ${S.soft.edges} edges, worst ${pc(S.soft.worst)}, ${S.soft.over50} past 50 %, the longest pull ${(S.soft.grow * 100).toFixed(1)} cm`); console.log('foot slide', JSON.stringify(footSlide(R)));
 }
