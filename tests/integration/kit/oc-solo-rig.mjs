@@ -3,16 +3,17 @@
 // database message + every /api call of a phone goes through `P.line` ({ delay: one way in ms, dead: nothing gets through }). A dead line is the
 // weak-signal kind: the page is NOT told (no 'offline' event) — its writes hang, its replies never come; `P.back()` = the signal returns (the
 // old sockets break, as a phone's do, and the SDK dials again).
+import { testArgs } from './puppeteer.mjs';   // (the cloud's runner has no GPU: its Chrome draws WebGL only with the flag testArgs adds there — JAYWALK's + HIGH RISE's dailies never came up, Dec 23)
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { guardUrl } from './live-guard.mjs';
 import { noticeSeen } from './notice-seen.mjs';   // (a new week's notice never covers a test phone)
 
-export async function ocRig({ BASE, BROWSER = 'chromium', results, t0 = Date.now() }) {
+export async function ocRig({ BASE, BROWSER = 'chromium', results, t0 = Date.now(), gl = false }) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pw = await import(pathToFileURL(process.env.WK_PLAYWRIGHT || join(homedir(), 'wk', 'node_modules', 'playwright', 'index.mjs')).href);
-const browser = await pw[BROWSER].launch(BROWSER === 'chromium' ? { executablePath: process.env.CHROME || 'C:/Users/benja/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe' } : {});
+const browser = await pw[BROWSER].launch(BROWSER === 'chromium' ? { executablePath: process.env.CHROME || 'C:/Users/benja/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe', args: testArgs((process.env.CHROME_ARGS || '').split(' ').filter(Boolean), { realCompositor: true, softGL: gl }) } : {});
 const DB = 'http://127.0.0.1:9000', NS = 'ns=demo-arcade-default-rtdb';
 const dbGet = path => fetch(`${DB}/${path}.json?${NS}`, { headers: { Authorization: 'Bearer owner' } }).then(r => r.json());
 const ok = (c, what) => { results.push({ ok: !!c, what }); console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, c ? 'OK  ' : 'FAIL', what); };

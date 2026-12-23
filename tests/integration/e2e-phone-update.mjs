@@ -19,7 +19,7 @@ const UP = opt('up', 'http://localhost:5176'), BROWSER = opt('browser', 'chromiu
 const t0 = Date.now(), results = [];
 planned('e2e-phone-update', 73, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
 const A = 'aaaa1111', B = 'bbbb2222';
-const { browser, sleep, dbGet, ok, phone, playRun, startSolo, waitOutcome, S, DRIVER } = await ocRig({ BASE: UP, BROWSER, results, t0 });
+const { browser, sleep, dbGet, ok, phone, playRun, startSolo, waitOutcome, S, DRIVER } = await ocRig({ gl: true, BASE: UP, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const day = () => streakDay(Date.now());
 const put = (path, v) => fetch(`http://127.0.0.1:9000/${path}.json?ns=demo-arcade-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(v) });

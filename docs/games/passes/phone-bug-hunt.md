@@ -73,4 +73,12 @@ On the build machine, one at a time, nothing else running, all green on the firs
 - unit 4,168 · /api + dailies on the emulators: lost-start 9, highrise 19, freefall 12, sideways 10, jaywalk 9, turn 21, breach 11, module 24, glow 10, e2e-days, server 121.
 - smoke 42 · matches: JAYWALK 128, HIGH RISE 44, FREEFALL 131, PRISM DROP 69 (FAST) · dailies: BREACH 74, HIGH RISE 40, FREEFALL 72, SIDEWAYS 32, JAYWALK 17.
 - the five phone suites, whole: dailies 174, hands 58, solo 60, sound 98, update 73. Safari's engine (hands, update, dailies in parts) before group 4.
-- Not run here: the harbor suite (no city file changed), SIDEWAYS' match (none of its match code changed).
+- Not run here: the harbor suite (no city file changed).
+- After the first push: SIDEWAYS' match (its stage file is shared with the daily) 126 of 127, then both reds put right in the TEST: it read the podium's plain stand-in list (up after 3 s,
+  by design without a YOU line) as the block, and it knew two of the game's five ways to be out.
+
+## THE CLOUD
+- Run 1 (51330838048, 7:21 AM): every job green but the new phone job: JAYWALK's and HIGH RISE's dailies never came up. The runner has no graphics card and its Chrome draws WebGL only with a
+  flag the other suites get from `kit/puppeteer.mjs#testArgs`; the Playwright rig never asked for it. Reproduced here (Chrome with 3D off = the same red), the rig takes the same flags now.
+  On two cores in software HIGH RISE's test bot then missed blocks: it says WHEN it touched now (FAIR TAPS), so a page at 5 fps plays as one at 60. All five commands green that way, 11 min 30 s.
+- The site was live + right after run 1 (served files = the repo); run 2 changes tests only.

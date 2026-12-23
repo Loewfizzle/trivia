@@ -305,7 +305,7 @@ async function partA() {
   ok(!gw.overLive.length, `… a ghost is never OUT on another phone while its owner still drives${gw.overLive.length ? ` — ${gw.overLive.length}×: ${gw.overLive.slice(0, 3).join(' · ')}` : ''}`);
   const outs = Object.entries(gw.firstOut).sort((a, b) => a[1].at - b[1].at);
   note(`the outs in order: ${outs.map(([nm, o]) => `${nm} (${o.corners} corners, ${gw.liveAtOut[nm]} still driving)`).join(' → ')}`);
-  ok(I.every(i => /^OUT · (OFF THE ROAD|HIT A CAR) · \d+ CORNERS?$/.test(gw.outCards[NAMES[i]] || '') || /^TIME’S UP/.test(gw.outCards[NAMES[i]] || '')), `the OUT card on each phone at its out: ${I.map(i => `${NAMES[i]} "${gw.outCards[NAMES[i]] || 'NEVER SEEN'}"`).join(' · ')}`);
+  ok(I.every(i => new RegExp(`^OUT · (${Object.values(END_WORDS).join('|')}) · \\d+ CORNERS?$`).test(gw.outCards[NAMES[i]] || '') || /^TIME’S UP/.test(gw.outCards[NAMES[i]] || '')), `the OUT card on each phone at its out: ${I.map(i => `${NAMES[i]} "${gw.outCards[NAMES[i]] || 'NEVER SEEN'}"`).join(' · ')}`);
   const firstNm = outs.length ? outs[0][0] : '';
   // (FIX B: the kit opens the call only with 2+ still on the road WHEN IT OPENS — screen.js#CALL_AFTER_MS, 2.7 s after the out (the OUT
   //  card first); a second out inside that leaves ONE to call = no call, by design (kit/call.js). The watcher samples every ~0.4 s: + 1 s)
@@ -479,7 +479,7 @@ async function partB() {
   await sleep(900);
   const J = await judged(code, m, ids);
   ok(J.same && J.sameOrder && Object.keys(J.fin.results).length === N, `${N} rows == the server's sidewaysMatch, in gameStandings' order (${J.line})`);
-  await until(async () => (await all(I, p => podiumOf(p, NAMES.slice(0, N)))).every(x => x && x.order.length >= 3), 15000);   // (the lazy list's rows, as above)
+  await until(async () => (await all(I, p => podiumOf(p, NAMES.slice(0, N)))).every(x => x && x.ebRows >= 3), 15000);   // (THE BLOCK's rows — never S15's plain list, which stands in for a block over 3 s late: the top 3 with no YOU line)
   const pod = await all(I, p => podiumOf(p, NAMES.slice(0, N)));
   const want = J.sst.map(r => NAMES[uids.indexOf(r.uid)]);
   // (THE END-SCREEN BOARD: THIS MATCH's TOP 3 on every phone in the ranking's order — a shared 3rd place shows the phone's own player; from 4th down a YOU line)

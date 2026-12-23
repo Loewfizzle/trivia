@@ -16,7 +16,7 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
 const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chromium'), ONLY = opt('only', '').split(',').filter(Boolean), t0 = Date.now(), results = [];
 planned('e2e-phone-hands', 58, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
-const { browser, sleep, dbGet, ok, phone, startSolo, waitOutcome, S } = await ocRig({ BASE, BROWSER, results, t0 });
+const { browser, sleep, dbGet, ok, phone, startSolo, waitOutcome, S } = await ocRig({ gl: true, BASE, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const DAILY = ['jaywalk', 'highrise', 'freefall', 'sideways'], RUNS = ['jaywalk', 'highrise', 'freefall', 'sideways', 'prism'];
 const shot = async (P, n) => { if (process.env.SHOTS) await P.p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }).catch(() => {}); };

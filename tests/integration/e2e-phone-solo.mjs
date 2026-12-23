@@ -16,7 +16,7 @@ const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : arg
 const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chromium'), ONLY = opt('only', '').split(',').filter(Boolean), LOCK = Number(opt('lock', '5')) * 1000;
 const t0 = Date.now(), results = [];
 planned('e2e-phone-solo', 60, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
-const { browser, sleep, ok, phone, startSolo, waitOutcome, S } = await ocRig({ BASE, BROWSER, results, t0 });
+const { browser, sleep, ok, phone, startSolo, waitOutcome, S } = await ocRig({ gl: true, BASE, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const shot = async (P, n) => { if (process.env.SHOTS) await P.p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }).catch(() => {}); };
 const jobs = [], on = k => !ONLY.length || ONLY.some(o => k === o || k.startsWith(`${o}-`)), job = (k, f) => { if (on(k)) jobs.push([k, f]); };

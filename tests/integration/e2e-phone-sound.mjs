@@ -14,7 +14,7 @@ const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : arg
 const BASE = opt('base', 'http://localhost:5176'), ONLY = opt('only', '').split(',').filter(Boolean), t0 = Date.now(), results = [];
 const GAMES = ['prism', 'jaywalk', 'highrise', 'freefall', 'sideways', 'overclock'], DAILIES = ['password', 'coastclear', 'glow', 'breach', 'jaywalk', 'highrise', 'freefall', 'sideways'];
 planned('e2e-phone-sound', 7 * (GAMES.length + DAILIES.length), () => results.length, { part: ONLY.length > 0 });
-const { browser, sleep, ok, phone, startSolo, S } = await ocRig({ BASE, results, t0 });
+const { browser, sleep, ok, phone, startSolo, S } = await ocRig({ gl: true, BASE, results, t0 });
 
 // the page's songs: every element that was ever asked to play (made in code or in the document), read as the ear would
 const EARS = () => {

@@ -29,7 +29,7 @@ const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chr
 const MINE = { jaywalk: 'window.__jwGame.state().best', highrise: 'window.__hiDaily.state().floor', freefall: 'window.__ffDaily.state().floor', sideways: 'window.__swDailyStage.run().car.corners' };
 const t0 = Date.now(), results = [];
 planned('e2e-phone-dailies', 174, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
-const { browser, sleep, dbGet, ok, phone, S } = await ocRig({ BASE, BROWSER, results, t0 });
+const { browser, sleep, dbGet, ok, phone, S } = await ocRig({ gl: true, BASE, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const day = () => streakDay(Date.now());
 const put = (path, v) => fetch(`http://127.0.0.1:9000/${path}.json?ns=demo-arcade-default-rtdb`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify(v) });
