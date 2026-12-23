@@ -7,7 +7,9 @@ Nothing already earned was touched, no backfill. RE-PUBLISH: NO (no database rul
 - Started 12:45 AM, the moment JOB 1 was green and live. The estimate after reading: about 3 h to 3 h 30 min.
 - 1:14 AM group 1, 2:11 AM group 2. **The estimate changed at 3:45 AM to about 5 h:** no suite could lock, cut or throw away a phone in the middle of a daily or a
   solo run, so five had to be built before most of the matrix could be asked at all, and each new one first found its own mistakes.
-<<CLOCK>>
+- 5:37 AM group 3 (locks of ten real minutes and minutes without a signal in the middle of every game turned up two more end screens that did not tell the truth).
+- **5:56 AM, the estimate changed again, to about 7 h:** a second reader found faults in this job's own START key; the final round was stopped, they were proven and fixed (group 4, 6:11 AM),
+  and the whole round started over: 1 h 8 min, every suite green on its first run, done 7:19 AM.
 
 ## WHAT WAS WRONG (worst first — what a player notices now)
 1. **BREACH: a finished run lost.** A crack or a loss made with no signal was tried for about 12 seconds, then forgotten: the day stayed open or was closed as LOCKED OUT.
@@ -67,4 +69,8 @@ The screen staying on (and in low power mode) · a real call or alarm · the app
 `e2e-phone-dailies` · `-solo` · `-update` · `-sound` · `-hands`, `daily-lost-start.test.mjs`, `wake-lock.test.mjs`, `prism-short-end.test.mjs` → docs/testing.md "PHONE BEHAVIOUR".
 
 ## THE FINAL TESTS
-<<TESTS>>
+On the build machine, one at a time, nothing else running, all green on the first run (6:11 to 7:19 AM):
+- unit 4,168 · /api + dailies on the emulators: lost-start 9, highrise 19, freefall 12, sideways 10, jaywalk 9, turn 21, breach 11, module 24, glow 10, e2e-days, server 121.
+- smoke 42 · matches: JAYWALK 128, HIGH RISE 44, FREEFALL 131, PRISM DROP 69 (FAST) · dailies: BREACH 74, HIGH RISE 40, FREEFALL 72, SIDEWAYS 32, JAYWALK 17.
+- the five phone suites, whole: dailies 174, hands 58, solo 60, sound 98, update 73. Safari's engine (hands, update, dailies in parts) before group 4.
+- Not run here: the harbor suite (no city file changed), SIDEWAYS' match (none of its match code changed).

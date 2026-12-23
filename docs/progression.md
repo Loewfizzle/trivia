@@ -1457,7 +1457,7 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
 
 ## PHONE BEHAVIOUR — BUG HUNT (Dec 23 2026 — docs/games/passes/phone-bug-hunt.md) — the rules it left
 - **THE START KEY** (`api/_lib/start-key.js`, the phone's half `js/daily/again.js#startKey`): every START of JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS sends `k`, the same one until it is
-  ANSWERED (a reload too, 10 min at most). The same key on a leg nobody played on = that leg starts over with a new GO: nothing spent, nothing ended. Any other key, or a leg
+  ANSWERED (a reload too, 12 hours at most). The same key on a leg nobody played on = that leg starts over with a new GO: nothing spent, nothing ended. Any other key, or a leg
   with a chunk on its node = read as always (THE UN-MISS stays shut). A phone on an older build sends none: as before.
   `k` = `<key>.<n>`, n = which ask it is. The key lives until a START is ANSWERED (a run, an end, a refusal) — three lost asks + COULDN'T START keep it: the next tap is the same START. The server
   (`start-ask.js`, PURE): an ask OLDER than one it answered = 409 busy, nothing moves · before the leg's GO the leg starts over as often as it is asked · after it `MAX_AGAIN` (3) times a run / a try,

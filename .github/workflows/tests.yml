@@ -227,7 +227,7 @@ jobs:
     name: a phone locked, cut off, thrown away and updated in the middle of a run (emulators, headless Chrome)
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[ci]') || contains(join(github.event.commits.*.message, ' '), '[ci]') || contains(github.event.head_commit.message, '[harbor]') || contains(join(github.event.commits.*.message, ' '), '[harbor]')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -264,7 +264,7 @@ jobs:
             set -e
             (cd ../.. && DAILY_TEST=1 DAILY_TEST_PAIR=off DAILY_TEST_OFF=sideways,jaywalk node scripts/serve.mjs 5176 --emu > /tmp/serve.log 2>&1 &)
             for i in $(seq 1 30); do curl -sf http://localhost:5176/ > /dev/null && break; sleep 1; done
-            node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,answer-highrise,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk
+            node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,deaf-highrise,second-jaywalk,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk
             node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise
             node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism
             node e2e-phone-sound.mjs --par 2 --only highrise,daily-password,daily-glow

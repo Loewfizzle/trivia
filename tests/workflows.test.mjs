@@ -163,7 +163,7 @@ const CLOUD = {
   // (OC SOLO — BUG HUNT, Dec 22: its own job — the browser one had no room for it)
   solo: ['node e2e-oc-solo.mjs', 'node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo'],
   // (PHONE BEHAVIOUR — BUG HUNT, Dec 23: its own job — real runs, on a server with every daily open)
-  phone: ['node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,answer-highrise,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk',
+  phone: ['node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,deaf-highrise,second-jaywalk,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk',
     'node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise', 'node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism',
     'node e2e-phone-sound.mjs --par 2 --only highrise,daily-password,daily-glow', 'node e2e-phone-update.mjs --par 2 --only highrise,solo-jaywalk'],
 };
