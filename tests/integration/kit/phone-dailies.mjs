@@ -47,6 +47,17 @@ export async function play(P, g) {
 export const cardOf = (P, g) => P.ev(([q, n]) => { const c = document.querySelector(q); return c ? { v: c.dataset[n] == null ? null : Number(c.dataset[n]), text: c.innerText.replace(/\s+/g, ' ').trim(), btns: [...c.querySelectorAll('button')].filter(b => b.offsetHeight > 0).map(b => b.innerText.trim()) } : null; }, [D[g].card, D[g].num]).catch(() => null);
 
 // how a solo run is started + played by its game's own hook, and left to end by itself
+/** a JAYWALK solo run whose story needs it ON THE SERVER: a machine so slow that the game's own 4 s ran out before its GO was sent (the cloud's, twice) plays a run that is not
+ *  counted — it says so (NOGO's check) — and PLAY AGAIN deals one that is */
+export async function onServer(P) {
+  const st = q => P.ev(`(() => { const s = window.__jwGame.state(); return ${q}; })()`), btn = "[...document.querySelectorAll('.jw-local button')].find(b => /PLAY AGAIN/.test(b.innerText))";
+  for (let i = 0; i < 4 && !await st('s.proven'); i++) {
+    const m = await st('s.matchId'); console.log(`   ${P.name || ''} JAYWALK: its GO never left (a slow machine) — PLAY AGAIN`);
+    if (!await P.waitFor(`!!(${btn})`, 60_000)) throw new Error('an uncounted run never came to its end'); await P.ev(`${btn}.click(), 0`);
+    if (!await P.waitFor(`window.__jwGame.state().matchId !== '${m}' && window.__jwGame.state().mode === 'run'`, 20_000)) throw new Error('PLAY AGAIN dealt no new run');
+  }
+  if (!await st('s.proven')) throw new Error('no run of four got its GO to the server');
+}
 export const SOLO = {
   prism: { up: 'window.__prism', start: async () => {}, on: 'true', live: '/SCORE RUSH · [1-9]/.test(document.body.innerText)', play: P => P.ev('window.__prism.bot({ skill: 0.4, every: 200 })'), kill: P => P.ev('window.__prism.stopBot()') },
   jaywalk: { up: 'window.__jwGame', start: P => P.p.touchscreen.tap(195, 470), on: "window.__jwGame.state().mode === 'run'", play: P => P.ev('window.__jwGame.bot(true, { steady: true })'), kill: P => P.ev('window.__jwGame.bot(false)') },

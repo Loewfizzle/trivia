@@ -139,10 +139,10 @@ export function createView() {
   let quietNow = true;
   let mergedSeen = '';
   const dup = () => !!(st && st.dupTab);
-  let wasDup = false, soloHeld = false, whyNot = '', outSrv = 0, finalRes = '', plainT = 0, leftSent = false;
+  let fresh = false, wasDup = false, soloHeld = false, whyNot = '', outSrv = 0, finalRes = '', plainT = 0, leftSent = false;
   const frames = [], cost = [], stamps = [], adopts = [], watch = { n: 0, car: 0, water: 0, logs: 0, held: 0, air: 0, late: 0, undead: 0 };
   if (VIEWS) VIEWS.push(new WeakRef(frames));
-  /** how long a run's end is seen before the end screen / the spectator's view covers it: THE ABDUCTION + THE MOTHERSHIP's lift are longer (H6A) */
+  /** how long a run's end is seen first (H6A) */
   const hold = () => Math.max(END_HOLD_MS, night ? night.holdMs(run) : 0);
   const pingRouter = createRouterPing(), liveWait = createLiveWait(liveOf);
   let everProven = false;
@@ -261,7 +261,7 @@ export function createView() {
   }
   let seasonRun = null;
   function seasonFor(at) { const d = at > 0 ? dayOfRun(at) : ''; seasonRun = null; if (night) { try { seasonRun = night.setSeason(d, { wet: WET_LIVE, now: srvNow }); seasonSounds(d); } catch { /* polish */ } } }
-  /** JT1 — THE SEASON's sounds (sounds.js `season` rows): fetched on their day only (a leaf pile's crunch in autumn · the fireworks Dec 31 + Jan 1) */
+  /** JT1 — THE SEASON's sounds, fetched on their day only */
   function seasonSounds(d) { if (!seasonWindow(d)) return; try { SFX.fetchSounds(SFX.seasonSoundsOf(d)); if (sndOn) Promise.resolve(SFX.decode()).catch(() => {}); } catch { /* audio is polish */ } }
   /** JT1 — a sound THE SEASONAL PACK asks for (a burst pile, a firework opening) — through the game's own sfx: muted / locked = silent */
   function seasonSound(id) { if (sndOn && !gone) { try { SFX.play(id); } catch { /* silent */ } } }
@@ -280,7 +280,7 @@ export function createView() {
   // ---- THE RUN
   function reset() {
     mode = 'wait'; course = START; run = createRun({ seed: 'start', mode: 'solo' }); log = []; queue.clear(); go = 0; proven = false; asked = false; goTries = 0; haveGo = false; cvAsked = false; cvMine = 0;
-    newWriter(); wroteE = false; lateGo = false; overAt = 0; outSrv = 0; whyNot = ''; leftSent = false; soloHeld = false; clearTimeout(plainT); lanesShown = -1; markUntil = 0; shotAt = 0; revealed = false;
+    newWriter(); wroteE = false; lateGo = false; overAt = 0; outSrv = 0; whyNot = ''; leftSent = false; fresh = false; soloHeld = false; clearTimeout(plainT); lanesShown = -1; markUntil = 0; shotAt = 0; revealed = false;
     watching = false; followUid = ''; followPick = ''; callLine = ''; callDone = false; liveRuns = null; orderKey = ''; countKey = ''; watchKey = ''; liveWait.reset(); everProven = false;
     cues = createCues(); quiet(); if (night) night.rest(false); if (night) night.press(false);
     if (tiers && !pinned) tiers.flush(performance.now());   // (LAST MILE: a new run's start line is a quiet moment)
@@ -436,7 +436,7 @@ export function createView() {
     if (hintEl) { hintEl.remove(); hintEl = null; setPref('hint', '1'); }
     sync();
   }
-  /** THE CONTROLLER (kit/gamepad.js — lazy: fetched on the first pad this page sees): the same hops as a swipe; A = a tap; B = an end card's way out */
+  /** THE CONTROLLER (kit/gamepad.js — lazy) */
   function padOn() {
     if (offPad || gone) return;
     offPad = () => {};
@@ -493,7 +493,7 @@ export function createView() {
   function unduck() { clearTimeout(duckT); trainOn = false; momK = 1; applyDuck(SFX.TRAIN_DUCK.outS); }
   /** the world goes quiet (the run ended, a new run, the view left): the bell stops, the music comes back up */
   function quiet() { try { SFX.onCue({ cue: 'bell-off' }); SFX.onCue({ cue: 'tick-off' }); if (night) night.quiet(); } catch { /* silent */ } unduck(); }
-  /** a lane farther than ever: YOUR BEST crossed = a NEW RECORD from here (a burst, the sound, the counter gold); a friend's = a small burst + a chime */
+  /** a lane farther than ever: a NEW RECORD · a friend's */
   function onBest(lane) {
     if (!record && isRecord(lines.best, lane)) {
       record = true;
@@ -617,7 +617,7 @@ export function createView() {
   }
   /** who is still in, as far as this phone can tell: a ghost whose run goes on and whose own end has not been signalled */
   function inPlay(G, runs) { return !isOver(G.run) && !(runs && runs[G.uid] && runs[G.uid].e); }
-  /** THE LIVE ORDER (the top corner): name + lanes, best first; OUT = the cross in place of the colour dot + a struck name (never colour alone) */
+  /** THE LIVE ORDER (the top corner), best first */
   function drawOrder(g, runs) {
     const rows = Object.keys(g.participants || {}).map(u => {
       const G = ghosts.get(u), me = u === uid, e = runs && runs[u] && runs[u].e;
@@ -648,7 +648,7 @@ export function createView() {
     countKey = key; countEl.textContent = key; countEl.className = `jw-count${key === 'GO' ? ' is-go' : key.length > 2 ? ' is-wait' : ''}`;
     if (key && key.length <= 2) { countEl.classList.remove('is-pop'); void countEl.offsetWidth; countEl.classList.add('is-pop'); }
   }
-  /** whom the camera follows: the player picked by a tap while they are in — else THE LEADER (the farthest still in; nobody in → the farthest) */
+  /** whom the camera follows: your pick, else THE LEADER */
   function chooseFollow(runs) {
     const all = [...ghosts.values()].filter(G => !G.behind), live = all.filter(G => inPlay(G, runs));
     if (followPick && live.some(G => G.uid === followPick)) return followPick;
@@ -727,7 +727,7 @@ export function createView() {
     return [sx * stageW, sy * stageH, Math.abs(q - sx) * stageW];
   }
 
-  /** THE GRAVESTONES: the kid on screen now (this phone's — or the one it follows): [x, y, a cell's width] (px) — null when over / no scene */
+  /** THE GRAVESTONES: the kid on screen now (px), or null */
   function kidOnScreen(r) {
     if (!r || isOver(r) || !night) return null;
     const x = r.x / FP, y = r.y + 0.5, p = night.project(x, y), q = night.project(x + 1, y)[0];
@@ -885,12 +885,14 @@ export function createView() {
   function showLocalEnd(waiting) {
     const body = h('div.final-body.jw-fin-local');
     buildEnd(body, { line: lineOf(run, course), lanes: run.best, note: waiting ? 'NO SIGNAL — YOUR RUN COUNTS WHEN IT IS BACK' : whyNot === 'dup' ? NOT_HERE_DUP : 'NOT COUNTED — NO LINE TO THE BOARD' });
-    const again = waiting ? null : h('button.btn.btn-primary.btn-block', { type: 'button', 'data-pad': 'a', onclick: () => { hideLocalEnd(); reset(); asked = true; unproven('again'); } }, h('span', 'PLAY AGAIN'));
+    const again = waiting ? null : h('button.btn.btn-primary.btn-block', { type: 'button', 'data-pad': 'a', onclick: () => { if (fresh) return; fresh = true; again.classList.add('is-busy'); freshRun().then(ok => { if (ok) return; fresh = false; if (gone || !localEnd) return; hideLocalEnd(); reset(); asked = true; unproven('again'); }); } }, h('span', 'PLAY AGAIN'));
     const PN = globalThis.__nsPlayNow, soloRoom = !!(PN && PN.isSolo && PN.isSolo());
     const leave = h(`button.btn.${waiting ? 'btn-primary' : 'btn-ghost'}.btn-block`, { type: 'button', 'data-pad': waiting ? 'a' : 'b', onclick: () => { leave.classList.add('is-busy'); Promise.resolve(soloRoom ? PN.leave() : backToLobby()).catch(() => leave.classList.remove('is-busy')); } }, h('span', soloRoom ? 'BACK HOME' : 'BACK TO THE ROOM'));
     localEnd = h('div.jw-final.jw-local', h('div.jw-local-in', body, h('div.jw-local-foot', again, leave)));
     root.classList.add('is-over'); root.append(localEnd); night.rest(true);
   }
+  /** PLAY AGAIN after an UNPROVEN run: a match of its own (fresh.js) */
+  const freshRun = () => (dup() ? Promise.resolve(false) : lazyImport(import('./fresh.js'), './fresh.js').then(F => F.freshRun({ matchId, uid, gone: () => gone })).catch(() => false));
   function hideLocalEnd() { if (localEnd) { localEnd.remove(); localEnd = null; root.classList.remove('is-over'); } }
 
   /** THE MATCH, from the room's state (+ a light pump from the frame: the count's own moments are not state changes) */

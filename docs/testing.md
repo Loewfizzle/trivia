@@ -2052,4 +2052,5 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - A real navigation (the back swipe) needs the page's OWN visibility and socket: `INIT_REAL` + `phone(name, null)`.
 - A PLAYWRIGHT rig asks `kit/puppeteer.mjs#testArgs` for its flags too (`kit/oc-solo-rig.mjs`, `gl: true`): without them the cloud's runner has no WebGL and a 3D game never comes up. The runner on this PC:
   `CHROME_ARGS="--disable-gpu --enable-unsafe-swiftshader"` on two pinned cores. HIGH RISE's bot (`kit/phone-dailies.mjs#towerBot`) puts its own touch time on the tap, so no frame rate moves it.
+- A story that needs a JAYWALK solo run ON THE SERVER starts it through `kit/phone-dailies.mjs#onServer` (a slow runner's 4 s can run out before the GO is sent: PLAY AGAIN deals one that counts).
 - `daily-lost-start.test.mjs` (the emulators): THE START KEY for all four games. Unit: `daily-again`, `wake-lock`, `prism-short-end`.

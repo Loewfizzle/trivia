@@ -3621,3 +3621,15 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
   Only while the TIMER drives (`blank >= 2`): a phone locked just after the out still takes its picture on the first frame back, as before.
 - `takeShot`: THE SHARE IMAGE's frame: the kid still clearly SEEN + what got him (shot.js#shotMs — per cause) — kept on this phone until the next run
 - **victory.js** — `causes.js#runLine`, THE ONE path: a car hit is named by the vehicle the scene drew on that lane at that tick.
+
+## js/games/jaywalk/view.js — PHONE BEHAVIOUR, BUG HUNT (Dec 23 2026: moved to make room for PLAY AGAIN's fresh run — fresh.js)
+
+```js
+/** how long a run's end is seen before the end screen / the spectator's view covers it: THE ABDUCTION + THE MOTHERSHIP's lift are longer (H6A) */
+/** JT1 — THE SEASON's sounds (sounds.js `season` rows): fetched on their day only (a leaf pile's crunch in autumn · the fireworks Dec 31 + Jan 1) */
+/** THE CONTROLLER (kit/gamepad.js — lazy: fetched on the first pad this page sees): the same hops as a swipe; A = a tap; B = an end card's way out */
+/** a lane farther than ever: YOUR BEST crossed = a NEW RECORD from here (a burst, the sound, the counter gold); a friend's = a small burst + a chime */
+/** THE LIVE ORDER (the top corner): name + lanes, best first; OUT = the cross in place of the colour dot + a struck name (never colour alone) */
+/** whom the camera follows: the player picked by a tap while they are in — else THE LEADER (the farthest still in; nobody in → the farthest) */
+/** THE GRAVESTONES: the kid on screen now (this phone's — or the one it follows): [x, y, a cell's width] (px) — null when over / no scene */
+```

@@ -15,7 +15,7 @@ import { streakDay } from '../../js/core/streak.js';
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv[i + 1]; };
 const BASE = opt('base', 'http://localhost:5176'), BROWSER = opt('browser', 'chromium'), ONLY = opt('only', '').split(',').filter(Boolean), t0 = Date.now(), results = [];
-planned('e2e-phone-hands', 58, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
+planned('e2e-phone-hands', 62, () => results.length, { part: ONLY.length > 0 || BROWSER !== 'chromium' });
 const { browser, sleep, dbGet, ok, phone, startSolo, waitOutcome, S } = await ocRig({ gl: true, BASE, BROWSER, results, t0 });
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`, ...a);
 const DAILY = ['jaywalk', 'highrise', 'freefall', 'sideways'], RUNS = ['jaywalk', 'highrise', 'freefall', 'sideways', 'prism'];
@@ -75,7 +75,13 @@ for (const g of DAILY) job(`nogo-${g}`, async () => {
   while (Date.now() < end) { const t = await P.ev("[...document.querySelectorAll('body *')].filter(e => !e.children.length && e.getClientRects().length && /COUNT/.test(e.textContent)).map(e => e.textContent.trim()).join(' | ')").catch(() => ''); if (t !== last) { last = t; log(`   ${T} NOGO says: ${t.slice(0, 160)}`); } if (/COUNTS WHEN/.test(t)) lies.push(t); await sleep(500); }
   await shot(P, `nogo-${g}`); const node = `rooms/${P.code}/${{ jaywalk: 'jw', highrise: 'hr', freefall: 'ff', sideways: 'sw' }[g]}/${P.m}/${await P.ev(`${S}.uid`)}`, go = await dbGet(`${node}/go`);
   ok(!go && !lies.length && /NOT COUNTED/.test(last), `NOGO ${T}: the run says it is not counted, never that it will be (${(lies[0] || last).slice(0, 120)})`);
-  await P.back(); await sleep(9000); ok(await P.waitFor("[...document.querySelectorAll('button')].some(b => b.getClientRects().length && /PLAY AGAIN/.test(b.innerText))", 20_000), `NOGO ${T}: the signal back, PLAY AGAIN is there (${await said(P)})`); return P;
+  await P.back(); await sleep(9000); ok(await P.waitFor("[...document.querySelectorAll('button')].some(b => b.getClientRects().length && /PLAY AGAIN/.test(b.innerText))", 20_000), `NOGO ${T}: the signal back, PLAY AGAIN is there (${await said(P)})`);
+  // (the signal is back: the next run counts again — JAYWALK's never did, however often it was touched, until the player left)
+  const at = await P.ev("(() => { const b = [...document.querySelectorAll('button')].find(b => b.getClientRects().length && /PLAY AGAIN/.test(b.innerText)); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()");
+  await P.p.touchscreen.tap(...at); if (!await P.waitFor(`${S}.game && ${S}.game.matchId !== '${P.m}'`, 10_000)) log(`   ${T} NOGO: PLAY AGAIN dealt no new match`);
+  await sleep(1500); if (g === 'sideways') await tapOn(P, '.sw-drive'); else await P.H.start(P).catch(() => {});
+  const tree = node.split('/').slice(0, 3).join('/'), next = await settle(async () => Object.entries(await dbGet(tree) || {}).find(([m, t]) => m !== P.m && Object.values(t).some(n => n && n.go > 0)), v => !!v, 25_000, 500);
+  ok(!!next, `NOGO ${T}: PLAY AGAIN = a run of its own, its GO on the server (${next ? next[0] : 'none'})`); return P;
 });
 const box = P => P.ev("(() => { const c = [...document.querySelectorAll('canvas')].filter(c => c.offsetWidth > 100).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0], r = c && c.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height].map(Math.round).join(' ') : 'none'; })()");
 async function turn(P, T, alive, k) {

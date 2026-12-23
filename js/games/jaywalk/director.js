@@ -96,7 +96,8 @@ export function nextStep(game, { now, live, code = '', online = null } = {}) {
   }
   if (game.phase === 'final') return rescore(game, runs, now, code);
   if (game.phase !== 'play') return null;
-  if (game.mode === 'solo') return ids.length > 0 && ids.every(u => runs[u] && runs[u].e) ? finalPatch(game, runs, now, code) : null;
+  // (`x`: an UNPROVEN run's match, ended by PLAY AGAIN — fresh.js)
+  if (game.mode === 'solo') return ids.length > 0 && ids.every(u => (runs[u] && runs[u].e) || (game.x && game.x[u] && !(runs[u] && runs[u].c))) ? finalPatch(game, runs, now, code) : null;
   const cap = capAt(game);
   if (cap != null && now >= cap + END_GRACE_MS) return finalPatch(game, runs, now, code);
   if (game.unproven) {

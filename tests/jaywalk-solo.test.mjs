@@ -304,3 +304,17 @@ test('HOW TO PLAY + YOUR TABLE: the rules IN ui/help.js since THE GO-LIVE PASS (
   assert.match(fr, /if \(!def \|\| def\.kind !== 'record'\) fail\(400, 'bad_board'\);/);
   assert.match(read('api/profile.js'), /case 'table': return boardTable\(await mine\(uid\), body\.b, now\);/);
 });
+
+test('PLAY AGAIN AFTER A RUN THAT COULD NOT COUNT — the match ends by its own mark (`game.x`), the next one is dealt; a run with hops on the server ends on its own `e` alone; a match never by the mark', () => {
+  const g = { ...createGame({ matchId: 'mx', settings: {}, participants: { a: true }, now: GO, seed: 's' }), phase: 'play', mode: 'solo' }, step1 = (game, runs) => nextStep(game, { now: GO + 9000, live: { runs }, code: CODE });
+  assert.equal(step1(g, {}), null, 'no mark: it waits');
+  const end = step1({ ...g, x: { a: 1 } }, {});
+  assert.equal(end && end.phase, 'final');
+  assert.equal(end.results.a.l, 0, 'nothing is claimed for it');
+  assert.equal((step1({ ...g, x: { a: 1 } }, { a: { go: GO } }) || {}).phase, 'final', 'a GO that landed after the run gave up: no hops, ended too');
+  assert.equal(step1({ ...g, x: { a: 1 } }, { a: { go: GO, c: { 0: 'x' } } }), null, 'a proven run is never ended by the mark');
+  assert.equal(nextRun({ ...g, ...end }, { matchId: 'my', now: GO + 9100 }).matchId, 'my');
+  const src = readFileSync(new URL('../js/games/jaywalk/fresh.js', import.meta.url), 'utf8'), view = readFileSync(new URL('../js/games/jaywalk/view.js', import.meta.url), 'utf8');
+  assert.ok(src.indexOf('lineBack(') < src.indexOf('/game/x/') && src.indexOf('/game/x/') < src.indexOf('await instantAgain()'), 'the line first, then the mark, then the next run');
+  assert.match(view, /freshRun\(\)\.then\(ok => \{ if \(ok\) return;/);
+});

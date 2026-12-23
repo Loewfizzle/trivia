@@ -11,6 +11,8 @@ Nothing already earned was touched, no backfill. RE-PUBLISH: NO (no database rul
 - **5:56 AM, the estimate changed again, to about 7 h:** a second reader found faults in this job's own START key; the final round was stopped, they were proven and fixed (group 4, 6:11 AM),
   and the whole round started over: 1 h 8 min, every suite green on its first run, done 7:19 AM.
 
+- **7:21 AM pushed and live, then 3 h more for the cloud:** a first red (no WebGL on its runner), a second and a third (JAYWALK's start on a slow machine), the third a real bug. Then run 4, about 11:15 AM: about 10 h 30 min.
+
 ## WHAT WAS WRONG (worst first — what a player notices now)
 1. **BREACH: a finished run lost.** A crack or a loss made with no signal was tried for about 12 seconds, then forgotten: the day stayed open or was closed as LOCKED OUT.
    The end is kept on the phone now and sent until the server has it — after a reload too (`breach/daily-run.js#landOwed`).
@@ -33,6 +35,10 @@ Nothing already earned was touched, no backfill. RE-PUBLISH: NO (no database rul
 12. **Played on for more than 75 seconds with no signal: 4 floors of 344, and no word why.** The limit is the anti-cheat's (THE DROPPED SIGNAL, untouched): what arrives after it does not
    count. In play the NO NETWORK sign says the signal is gone; at the end HIGH RISE, FREEFALL and JAYWALK said "TOO SLOW · 4 FLOORS" and nothing else. Every daily's card says THE TRY (RUN)
    ENDED WHERE THE SIGNAL DROPPED now, every solo + match end screen THE SIGNAL DROPPED (SIDEWAYS' solo had its line). Up to 75 s without a signal: everything counts (proven at 10 s + 60 s).
+
+13. **JAYWALK: after one solo run that could not count, PLAY AGAIN never counted again.** The signal gone (or an answer over 4 s late, a line with a 2 s round trip) as the run starts = NOT COUNTED,
+   and it says so. But the match was kept, so every PLAY AGAIN after it was NOT COUNTED too, the line long back, until the player left. The other three games got this right in November; JAYWALK
+   does it HIGH RISE's way now (`jaywalk/fresh.js`): the line first (at most 3 s), then a match of its own. Found through the cloud's third red; it goes live with run 4. A look: `jaywalk play again - asking for a signal.png`.
 
 ## CHECKED AND CLEAN
 - **LEAD 3, AN UPDATE IN THE MIDDLE** (`e2e-phone-update.mjs`, Chrome's + Safari's engine): every daily and every solo game — no reload in play, no missing file, the run counts, one reload
@@ -85,5 +91,9 @@ On the build machine, one at a time, nothing else running, all green on the firs
 - Run 2 (51347273958, 8:45 AM): WebGL right, the dailies 41 of 41; the phone job red on ONE check, NOGO JAYWALK, whose own line read right. JAYWALK stamps the match before its GO and waits 4 s for the
   answer: on the runner those ran out, no GO was ever sent, the run said NOT COUNTED (true) — the check wanted to see a GO on the wire. Reproduced with a 2.6 s line from the start's tap (the same
   red, word for word); it asks the server now: no GO there, and never a promise. Then the four other commands on ONE core in software: 6, 9, 21 and 11, all green.
-- Run 3 = the last one, allowed because the cause was found and reproduced here.
-- Named, not a bug proven: a phone or a line so slow that JAYWALK's stamp takes over 4 s plays a solo run that is not counted, and it says so. The 4 s is a timing, left alone.
+- Run 3 (51352398314, 9:05 AM) = the last one, allowed because the cause was found and reproduced here. Red again on ONE check, LOCK JAYWALK: the same 4 s, in a story that needs a counted run.
+  Twice was no accident: looked at as a player's bug, it was one (13 above; red on the code before, in one of four games). The check starts again by PLAY AGAIN now, as a player would; the
+  runner's red replayed here with a 2.6 s line: 3 of 3. Every other job was green.
+- OPEN FOR BEN: JAYWALK waits 4 s for its start, the other three 9 s. Measured: a round trip of 1.4 s counts, 2 s does not. A timing = his call.
+- Run 4: approved by Ben at 10:22 AM, with the ci tag so the fix goes live. Before it the WHOLE phone job here on ONE core in software: 41, 7, 9, 21 and 11 of as many, 14 min 43 s.
+- After the fix, here: unit, hands 62, solo 60, update (JAYWALK) and JAYWALK's own two suites, all green.

@@ -2686,5 +2686,10 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 
 - JAYWALK: the rules PURE + CROSS-ENGINE SAFE, a result = THE REPLAY; v1 + v2 FROZEN, v3 = ENDLESS (THE CEILING 30:00, THE FAR LINE); a season / a time of day = a VIEW; SMOOTHNESS · THE STILL-SCREEN RULE · THE BLEND RULE · LAST MILE · THE TAP QUEUE · THE HOLD + THE COPYCAT → docs/jaywalk.md (moved Dec 3).
 
+## PLAY AGAIN AFTER A RUN THAT COULD NOT COUNT (PHONE BEHAVIOUR — BUG HUNT, Dec 23 2026)
+A solo run whose GO never got through is UNPROVEN (`GO_WAIT_MS` 4 s — the owner's to change). Its PLAY AGAIN = `fresh.js` (a lazy chunk): the line's own answer ≤ 3 s → `game/x/{uid}` →
+`director.js` ends the match (a run with hops on the server ends on its own `e` alone) → THE INSTANT AGAIN. No line = the next run plays on NOT COUNTED, as before.
+Checks: `e2e-phone-hands.mjs` NOGO (all four games) · `tests/jaywalk-solo.test.mjs`.
+
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 - JAYWALK · HIGH RISE · FREEFALL · SIDEWAYS: the rules PURE (+ INTEGERS ONLY), a result = THE REPLAY (`jw` · `hr` · `ff` · `sw`); ceilings, holds, rule sets, music → each doc; a held thumb never trusts its lift alone (7A); SIDEWAYS: EVERY CAR YOU CAN HIT IS DRAWN (`carsee.js`); EVERY PRESS TURNS THE CAR (THE PRESS QUEUE — a tick never reads the glass directly); every judged run kept 7 days (`swrun/` — KEEP CRASHED RUNS).

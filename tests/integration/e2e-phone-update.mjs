@@ -10,7 +10,7 @@ import { ocRig } from './kit/oc-solo-rig.mjs';
 import { planned } from './kit/planned.mjs';
 import { settle } from './kit/settle.mjs';
 import { startLine } from './kit/line-proxy.mjs';
-import { INIT, D, SOLO, tapOn, open, play, cardOf } from './kit/phone-dailies.mjs';
+import { onServer, INIT, D, SOLO, tapOn, open, play, cardOf } from './kit/phone-dailies.mjs';
 import { streakDay, dayOf, dayNum } from '../../js/core/streak.js';
 
 const argv = process.argv.slice(2);
@@ -100,7 +100,7 @@ for (const g of ['overclock', 'prism', 'jaywalk', 'highrise', 'freefall', 'sidew
   const T = `SOLO ${g.toUpperCase()}`, P = await onA(`s${g}`, g === 'sideways' ? '&swbot=shaker' : '');
   const r = await startSolo(P, g === 'overclock' ? 'quick' : null, g); if (r !== 'true') throw new Error(`playSolo → ${r}`);
   await P.waitFor(`!!(${S}.game && /play|live|run/.test(${S}.game.phase))`, 60_000); await sleep(g === 'overclock' ? 3000 : 6000);
-  const H = SOLO[g]; if (H) { await P.waitFor(`!!(${H.up})`, 60_000); await sleep(600); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; } await H.play(P); await sleep(6000); }
+  const H = SOLO[g]; if (H) { await P.waitFor(`!!(${H.up})`, 60_000); await sleep(600); for (let i = 0; i < 6; i++) { await H.start(P).catch(() => {}); if (await P.waitFor(H.on, 4000)) break; } if (g === 'jaywalk') await onServer(P); await H.play(P); await sleep(6000); }
   const [code, m] = await P.ev(`[${S}.code, ${S}.game.matchId]`); log(`${T}: a deploy in the run (${await P.ev(`${S}.game.phase`)})`);
   await P.ev(DRIVER); await deploy(P);
   if (H) await H.kill(P);
