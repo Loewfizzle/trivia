@@ -5633,7 +5633,7 @@ test('OC SOLO — a refused run\'s answer says WHY (the end screen\'s one line):
     ['u-nc4', {}, undefined, 0]]) {
     await ensure(uid, uid.slice(2).toUpperCase());
     tick(10 * 60_000);
-    let R; do R = await seedRoom('overclock', [uid], { mode: 'quick', ...opts }); while (nc === 'old' && !Object.values(R.run.node.c).some(L => L.d));
+    let R; do R = await seedRoom('overclock', [uid], { mode: 'quick', ...opts }); while (nc === 'old' && !Object.values(R.run.node.c).some(L => L.d && JSON.parse(L.d).some(x => typeof x === 'string')));   // (a deal of word-list numbers alone names no id: 1 start in 140)
     const r = await report(uid, R, clock + later);
     assert.equal(r.outcome.nc, nc, `${uid}: ${JSON.stringify(r.outcome).slice(0, 160)}`);
     assert.equal(r.outcome.skip, nc ? 'empty' : undefined, uid);
@@ -5646,8 +5646,12 @@ test('OC SOLO — PLAY AGAIN twice in one room, across the 4 am line, each run r
   tick(10 * 60_000);
   while (streakDay(clock + 60_000) === streakDay(clock)) tick(60_000);   // (one minute before 4 am Eastern)
   const code = nextCode(), runs = [], before = streakDay(clock);
-  const put = async (go, p) => {   // (the next run in the SAME room: the room's game is now this one — the last one's record + tree stay)
-    const matchId = `agn${runs.length}x`, run = playSoloRun({ code, uid: 'u-again', matchId, mode: 'quick', go, p, speed: 0.2, seedTag: matchId }), end = Math.max(...Object.values(run.node.c).map(L => L.at)) + 4000;
+  const sum = run => Object.values(run.phone).reduce((n, x) => n + x.pts, 0);
+  const put = async (go, p, beat = -1) => {   // (the next run in the SAME room: the room's game is now this one — the last one's record + tree stay)
+    const matchId = `agn${runs.length}x`;
+    // (the clock can run out on a perfect player too: 1 start in 14 ended under the run before it — the first start that beats `beat`)
+    let run; do run = playSoloRun({ code, uid: 'u-again', matchId, mode: 'quick', go, p, speed: 0.2, seedTag: matchId }); while (sum(run) <= beat && ++go);
+    const end = Math.max(...Object.values(run.node.c).map(L => L.at)) + 4000;
     await ref(`rooms/${code}`).update({ meta: { hostId: 'u-again', status: 'playing', createdAt: go - 60_000, activeAt: end, locked: true }, 'players/u-again': { name: 'AGAIN', color: 'cyan', avatar: 'bolt', joinedAt: 0 },
       game: { ...run.game, phaseStartAt: end }, [`night/${matchId}`]: { g: 'overclock', at: end, p: { 'u-again': 0 }, n: { 'u-again': 'AGAIN' } }, [`ocs/${matchId}`]: { t0: go - 40, 'u-again': run.node } });
     const R = { code, matchId, run, end }; runs.push(R); return R;
@@ -5655,7 +5659,7 @@ test('OC SOLO — PLAY AGAIN twice in one room, across the 4 am line, each run r
   const first = await put(clock - 8 * 60_000, 0.6);
   assert.equal(streakDay(first.end), before, 'the first run ended before 4 am');
   // … its report is late: the next run is already on (the room moved on), and it is past 4 am
-  const second = await put(clock + 120_000, 1);
+  const second = await put(clock + 120_000, 1, sum(first.run));
   assert.notEqual(streakDay(second.end), before, 'the second one after it');
   clock = second.end + 2000;
   const twice = await Promise.allSettled([report('u-again', first), report('u-again', first)]);   // (two tabs of one run)

@@ -36,3 +36,16 @@ test('every room + match E2E says its planned number of checks; none calls a run
     assert.doesNotMatch(s, /SKIPPED[^\n]*process\.exit\(0\)/, `${f}: a suite that can not run is not green`);
   }
 });
+// THE BOOT SCREEN's OWN CEILING (Dec 22 — the cloud's red, run 51222631118: e2e-prism's second phone still showed it after 15 s, on a machine drawing two
+// cities at once; a page slowed 12 × holds it 15.1 s, then JOIN answers). app.js#holdBoot keeps it up to 22 s while the city's first bake is coming, on
+// purpose: a suite that gives up on it sooner calls a phone that is only slow broken
+test('no suite gives up on the boot screen before the app does (app.js#holdBoot: 22 s)', () => {
+  const at = new URL('../', import.meta.url), app = readFileSync(new URL('js/app.js', at), 'utf8');
+  const m = /onScreenWait\((\d+)\)\.then\(function more\(n = 0\) \{ return cityBaking\(\) && n < (\d+) \? onScreenWait\((\d+)\)/.exec(app);
+  assert.ok(m, 'app.js#holdBoot'); const ceiling = +m[1] + m[2] * m[3];
+  assert.equal(ceiling, 22_000);
+  let seen = 0;
+  for (const f of readdirSync(new URL('tests/integration/', at)).filter(x => /^e2e-.*\.mjs$/.test(x)))
+    for (const [, ms] of readFileSync(new URL(`tests/integration/${f}`, at), 'utf8').matchAll(/waitForFunction\(\(\) => !document\.getElementById\('boot'\)[^\n]*?\{ timeout: (\d+) \}/g)) { seen++; assert.ok(+ms > ceiling, `${f}: ${ms} ms`); }
+  assert.ok(seen >= 10, `${seen} waits read`);
+});

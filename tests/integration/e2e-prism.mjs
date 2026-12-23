@@ -100,7 +100,7 @@ async function joinAll() {
   for (let i = 1; i < N; i++) {
     const p = await openPlayer(i, `room=${code}`);
     await p.waitForSelector('.nd-go', { timeout: 20000 });
-    await p.waitForFunction(() => !document.getElementById('boot'), { timeout: 15000 });
+    await p.waitForFunction(() => !document.getElementById('boot'), { timeout: 30000 });
     await p.click('.nd-go');
     await p.waitForSelector('.input-code');
     await p.type('.setup-screen input.input:not(.input-code)', NAMES[i]);

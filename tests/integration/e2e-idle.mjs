@@ -70,7 +70,7 @@ async function named(page, i, sel) {
 async function makeRoom(n) {
   const host = await openPlayer(0);
   await host.waitForSelector('.nd-host', { timeout: 20000 });
-  await host.waitForFunction(() => !document.getElementById('boot'), { timeout: 15000 });
+  await host.waitForFunction(() => !document.getElementById('boot'), { timeout: 30000 });
   for (let k = 0; k < 5 && !(await host.$('.setup-screen input.input')) && !(await evalIn(host, s => s.code)); k++) { await tapReal(host, '.nd-host').catch(() => {}); await sleep(3000); }
   await named(host, 0, '.setup-screen input.input');
   await host.waitForSelector('.title-screen.is-room .rdk-dock', { timeout: 20000 });
@@ -78,7 +78,7 @@ async function makeRoom(n) {
   for (let i = 1; i < n; i++) {
     const p = await openPlayer(i, `room=${code}`);
     await p.waitForSelector('.nd-go', { timeout: 20000 });
-    await p.waitForFunction(() => !document.getElementById('boot'), { timeout: 15000 });
+    await p.waitForFunction(() => !document.getElementById('boot'), { timeout: 30000 });
     await tapReal(p, '.nd-go');
     await named(p, i, '.setup-screen input.input:not(.input-code)');
     await p.waitForSelector('.title-screen.is-room', { timeout: 20000 });

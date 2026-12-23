@@ -20,7 +20,7 @@ try {
   for (let k = 0; k < 5 && !(await A.$('.setup-screen input.input')); k++) { await tap(A, '.nd-host').catch(() => {}); await A.waitForSelector('.setup-screen input.input', { timeout: 6000 }).catch(() => {}); }
   await A.type('.setup-screen input.input', 'ALICE'); await tap(A, '.form-cta .btn-primary'); await A.waitForSelector('.title-screen.is-room .rdk-dock', { timeout: 20000 });
   const code = await evalIn(A, s => s.code), B = await open(`&slot=lb&room=${code}`);
-  await B.waitForSelector('.nd-go', { timeout: 20000 }); await B.waitForFunction(() => !document.getElementById('boot'), { timeout: 15000 });
+  await B.waitForSelector('.nd-go', { timeout: 30000 }); await B.waitForFunction(() => !document.getElementById('boot'), { timeout: 30000 });
   await tap(B, '.nd-go'); await B.waitForSelector('.input-code'); await B.type('.setup-screen input.input:not(.input-code)', 'BOB'); await tap(B, '.form-cta .btn-primary');
   await waitFor(A, s => Object.keys(s.players).length === 2, 'two players');
   await A.evaluate(() => import('/js/host.js').then(m => m.startGame('overclock', { mode: 'standard' })));

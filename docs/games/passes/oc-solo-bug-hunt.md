@@ -63,3 +63,12 @@ own millisecond for it) — his answers are still graded · a made-up second nam
 `kit/oc-solo-rig.mjs` (THE LINE: a slow or dead line per phone). In the cloud: e2e-oc-end in the browser job; e2e-oc-solo + five of e2e-oc-lost's stories in a
 job of their own (`solo`), side by side — the browser job is at 15 of its 25 minutes and e2e-oc-solo takes about 5 more of real play. Shots:
 `Downloads\NEON\oc-solo-bug-hunt`.
+
+## THE CLOUD + THE REDS
+- Run 1 (51222631118, 9acf881a): the new `solo` job green in 9 min 51 s, unit + api green; the browser job RED in e2e-prism, before any of this pass's
+  steps. THE CAUSE: the second phone's boot screen was still up after the 15 s the suite gives it. The app holds it up to 22 s on purpose while the city's
+  first bake is coming (`app.js#holdBoot`); measured here, a page slowed 12 × holds it 15.1 s, then lifts it and JOIN answers. The limit was older than
+  that rule: 30 s now in the eight suites that had less, and `planned-checks.test.mjs` fails any suite that gives up before the app does.
+- LOCAL, seen after that push (the runner's log said "exit 0" for every suite — it logged the exit code of its own clock): two of this pass's server
+  tests were red by the luck of the seed (1 start in 140 deals no item with a name · 1 in 14 a perfect player's clock runs out and he scores under the run
+  before). Both now pick a start that fits their story: 60 of 60 green, the file 121 / 121. e2e-oc-end: 30 / 30 with every core busy twice over.

@@ -125,7 +125,7 @@ try {
   const code = await evalIn(A, s => s.code);
   const B = await openPlayer(1, `room=${code}`);
   await seen(B, '.nd-go', { timeout: 20000 });
-  await B.waitForFunction(() => !document.getElementById('boot'), { timeout: 15000 });
+  await B.waitForFunction(() => !document.getElementById('boot'), { timeout: 30000 });
   await B.click('.nd-go');
   await seen(B, '.input-code');
   await B.type('.setup-screen input.input:not(.input-code)', NAMES[1]);

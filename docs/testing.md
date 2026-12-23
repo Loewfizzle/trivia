@@ -427,6 +427,8 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     checks, ≈ 5 min, eleven phones at once; the rig = `kit/oc-solo-rig.mjs`, e2e-oc-solo's too): each phone's database messages + /api calls go through THE LINE
     (`P.line` — `delay`, `dead`, `eat` one message, `trap` = the signal goes with one message; `P.cut()` / `P.back()`; the SDK's long polling is on it too).
     THE END SCREEN: `node e2e-oc-end.mjs "<browser>" [shots]` (30 checks, no emulators — endboard-preview.html, the test answers /api/report itself).
+  - **THE BOOT SCREEN's CEILING (Dec 22):** a suite waits for `#boot` to go LONGER than the app may hold it (`app.js#holdBoot`: 22 s on a slow machine) — 30 s;
+    `tests/planned-checks.test.mjs` fails a shorter one.
   - Overclock new challenges: `node e2e-oc-new.mjs "<browser path>" ./shots` (N=8, ≈ 3 min) — True or False/Timeline/Closest Call/Rewire played
     through the UI, identical puzzles on every phone, scoring vs the host's results, host killed mid-Timeline, refresh
     mid-Rewire, every new screen + reveal at 390×844 and 412×915. OC2: a tap lands DURING the ×4 + ×10 combo cues (nothing over the play
