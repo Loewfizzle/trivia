@@ -77,7 +77,7 @@ job of their own (`solo`), side by side — the browser job is at 15 of its 25 m
     page was ready; on a slow line there was none yet (null), so its plays read as 0. `kit/oc-solo-rig.mjs#pidOf` waits for it, as the other suites do.
   - the `browser` job, e2e-prism "a DAY pin draws that skin live": a pin is drawn by the next frame (`view.js#watchLook`), the test gave it a flat 300 ms,
     and that machine drew 4 frames in the whole look switch (17 + 5 in the green runs). It waits for the skin now, 10 s at most.
-- THE LIMIT of two cloud runs was reached, so these two test fixes are pushed WITHOUT a tag: **the cloud has not been green on this pass.** Nothing a
+- THE LIMIT of two cloud runs was reached, so these two test fixes are pushed WITHOUT a tag: **the cloud was not green on this pass** (it is since: "GET THE CLOUD GREEN" below). Nothing a
   player gets changed after 9acf881a. The next tagged push runs them.
 
 ## GET THE CLOUD GREEN (Ben, Dec 22, late — tests only, a third cloud run approved)
@@ -103,3 +103,8 @@ job of their own (`solo`), side by side — the browser job is at 15 of its 25 m
   checked (3:59 am: no; 4:01 am: a new day).
   The `browser` job was GREEN on run 3 for the first time on this pass, 19 min 17 s of its 25: smoke 27 · nogl 3 · room-doors 19 · fix-pass 7 · PRISM DROP 69 ·
   oc-end 30 · conn 21 · presence 13, so everything after e2e-prism ran. The rest of the /api job (25 files) is green here at the same hour.
+- **Run 4** (51242642490, 58394e7e): **GREEN, every job.** `browser` 16 min 0 s: smoke 27 · nogl 3 · room-doors 19 · fix-pass 7 · PRISM DROP 69 · oc-end 30 ·
+  conn 21 · presence 13. `solo` 9 min 48 s: oc-solo 38 · oc-lost 21. `rules + /api` + the five unit parts green. LIVE (deploy-watch + the served files).
+- The server suite was also run here with the machine's clock moved to nine other hours of the day: no other test hangs on the hour. (Two fail there by the
+  trick itself: a sign-in token made at the real time looks expired.)
+- No game code was changed: neither red was a bug a player could meet.
