@@ -5456,9 +5456,11 @@ test('THE HARDENING PASS — D2: a free hold needs another COUNTED profile reall
 test('THE HARDENING PASS — C13: the old nodes swept once a day by keys + small leaves — the old go, the recent stay', async () => {
   const { sweepOldNodes, sweepOldNodesIfDue, LB_WEEKS, DLY_DAYS, AUDIT_KEEP } = await import('../../api/_lib/old-nodes.js');
   const { weekKey, dayKey } = await import('../../js/core/week.js');
-  const { streakDay, dayNum, dayOf } = await import('../../js/core/streak.js');
+  const { streakDay, dayNum, dayOf, dayStartAt } = await import('../../js/core/streak.js');
   const { forgetDue } = await import('../../api/_lib/due.js');
-  const now = clock, D = 864e5, oldWk = weekKey(now - (LB_WEEKS + 2) * 7 * D), newWk = weekKey(now), oldDay = dayOf(dayNum(streakDay(now)) - DLY_DAYS - 5), newDay = streakDay(now);
+  // (AT A FIXED HOUR of the clock's day — the cloud's red, Dec 22 10:41 PM: this file's clock had come to 3 am New York by then, so "an hour later" was
+  //  past the 4 am line: a NEW day, and the server was right to sweep again. Red every night for about an hour, whatever the code)
+  const today = streakDay(clock), dayEnd = dayStartAt(dayOf(dayNum(today) + 1)), now = dayStartAt(today) + 12 * 3600e3, D = 864e5, oldWk = weekKey(now - (LB_WEEKS + 2) * 7 * D), newWk = weekKey(now), oldDay = dayOf(dayNum(streakDay(now)) - DLY_DAYS - 5), newDay = streakDay(now);
   await ref('/').update({
     [`lb/c13-test/${oldWk}/p1`]: 5, [`lb/c13-test/${newWk}/p1`]: 6, 'lb/c13-test/all/p1': 7,
     [`dly/c13game/${oldDay}/r/p1`]: 9, [`dly/c13game/${newDay}/r/p1`]: 9,
@@ -5484,7 +5486,10 @@ test('THE HARDENING PASS — C13: the old nodes swept once a day by keys + small
   assert.ok(n.lb >= 1 && n.dly >= 1 && n.audit === 3, JSON.stringify(n));
   forgetDue(); await ref('rl/zz_oldnodes').remove();
   assert.ok(await sweepOldNodesIfDue(now), 'the day\'s first call sweeps'); forgetDue();
-  assert.equal(await sweepOldNodesIfDue(now + 3600e3), null, 'once a day');
+  assert.equal(await sweepOldNodesIfDue(now + 3600e3), null, 'once a day'); forgetDue();
+  assert.equal(await sweepOldNodesIfDue(dayEnd - 60e3), null, '… to its last minute (3:59 am New York)'); forgetDue();
+  assert.ok(await sweepOldNodesIfDue(dayEnd + 60e3), '4:01 am: a new day sweeps'); forgetDue();
+  await ref('rl/zz_oldnodes').set({ d: today, t: now });
   await ref('/').update({ 'lb/c13-test': null, 'dly/c13game': null, [`gplay/${newWk}`]: null, audit: null, 'here/u-c13new': null, 'wx/c13new': null, 'pkch/u-c13': null, 'hosting/u-c13new': null, 'uidout/u-c13new': null });
 });
 

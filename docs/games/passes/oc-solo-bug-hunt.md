@@ -94,3 +94,12 @@ job of their own (`solo`), side by side — the browser job is at 15 of its 25 m
   - e2e-room-doors · e2e-fix-pass · e2e-sideways-nogl · e2e-oc-end · e2e-oc-solo · e2e-oc-lost + the two rigs: the same waits, longer limits.
 - **LEFT TIGHT ON PURPOSE** (the time IS the check): LEAVE without a signal ≤ 6 s (2.6 s in the cloud) · the guest off SIDEWAYS ≤ 15 s (0.2 s) · AWAY within
   45 s (30 s) · BOB's board closes the challenge ≤ 20 s (longer = the challenge's own clock would close it).
+- **HERE, before the push:** the ten suites green twice — a quiet machine, then with all 16 cores busy the whole way (smoke 42 · nogl 3 · room-doors 19 ·
+  fix-pass 7 · PRISM DROP 69 · oc-end 30 · conn 21 · presence 13 · oc-solo 38 · oc-lost 21); unit 4,149 / 4,149.
+- **Run 3** (51239607758, 022ff50a): unit + `solo` green; RED in the `rules + /api` job, a test nobody had touched: server.test "THE HARDENING PASS — C13". THE
+  CAUSE: a TIME-OF-DAY fault in the test. It sweeps the old nodes at the file's own clock, then "an hour later", and expects "once a day" to refuse; started at
+  10:39 PM that clock had reached 3 am New York, so an hour later was past the 4 am line: a new day, and the server was right to sweep. Red every evening for
+  about an hour, whatever the code. Reproduced here at 10:46 PM (120 / 121, the same line). Now: a fixed hour of the day, and both sides of the line are
+  checked (3:59 am: no; 4:01 am: a new day).
+  The `browser` job was GREEN on run 3 for the first time on this pass, 19 min 17 s of its 25: smoke 27 · nogl 3 · room-doors 19 · fix-pass 7 · PRISM DROP 69 ·
+  oc-end 30 · conn 21 · presence 13, so everything after e2e-prism ran. The rest of the /api job (25 files) is green here at the same hour.
