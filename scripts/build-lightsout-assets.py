@@ -97,6 +97,9 @@ CAST = {
     'mothership': dict(src='mothership/mothership.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Pancake", Ultimate Spaceships Pack (CC0 1.0)'),
     'scout': dict(src='level/scout.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Striker", Ultimate Spaceships Pack (CC0 1.0)'),
 }
+# THE SURFACE (P8 — the brute alone: only one or two are ever on screen, and it must read as brute-beauty.png): its pictures re-baked for the mesh that ships —
+# the albedo's size + quality · the bent normal's size (two channels side by side in ONE grey picture: a WebP halves its colours, never its brightness) · the roughness
+SURFACE = {'brute': dict(tex=768, texQ=72, nrm=512, nrmQ=62, rough=256, roughQ=60)}
 FINGER = ('thumb', 'index', 'middle', 'ring', 'pinky')
 DEATH_MAX = 1.0          # s — DEATHS STAY SHORT AND PUNCHY (the owner): a death clip is the fall alone, at most this long
 WEIGHT_PEN = 0.02        # the decimation's charge for merging two different skins (× the weights' L1 gap × the edge's length²)
@@ -582,7 +585,7 @@ class GlbOut:
 def f4(x): return float(f'{x:.6g}')
 
 
-def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None, part=None):
+def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None, part=None, more=()):
     g = GlbOut()
     P = M['P']; nv = len(P)
     ext = float(np.abs(P).max()) or 1.0
@@ -627,6 +630,7 @@ def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None, par
         j['images'] = imgs   # (WebP inside a GLB: our own reader decodes it — EXT_texture_webp is not claimed; no stock viewer is the target)
         extras['tex'] = 0
         if glow is not None: extras['glow'] = 1
+        for key, data in more: extras[key] = len(imgs); imgs.append({'bufferView': g.view(data), 'mimeType': 'image/webp'})
     if 'poses' in extras:
         data = extras.pop('poses')
         extras['pose'] = {'bufferView': g.view(data), 'w': extras['bones'] * 2, 'h': extras['rows'], 'type': 'rgba16f'}
@@ -662,13 +666,173 @@ def order_mesh(M):
     return out
 
 
+# ---------------------------------------------------------------- THE BRUTE's SURFACE (P8): its pictures RE-BAKED for the mesh that ships
+def uv_islands(M):
+    """the UV charts: faces that share a corner (same place, same UV) → (a corner's UV-vertex, a face's chart)"""
+    _, uvv = np.unique(np.round(np.hstack([M['P'], M['UV']]), 5), axis=0, return_inverse=True); uvv = uvv.reshape(-1)
+    n = int(uvv.max()) + 1; root = np.arange(n); F = uvv[M['F']]
+    while True:   # (min-label flooding: no order, no dice)
+        r = root[F].min(1); new = root.copy()
+        for k in range(3): np.minimum.at(new, F[:, k], r)
+        if (new == root).all(): break
+        root = new
+    _, chart = np.unique(root[F[:, 0]], return_inverse=True)
+    return uvv, chart.reshape(-1)
+
+
+def inset_uv(M, uvv, texel):
+    """every chart drawn in by ¾ of a texel along its rim: neighbours in the atlas never bleed into each other (they touch as delivered: a dark line down every seam of the pale face)"""
+    F = uvv[M['F']]; n = int(uvv.max()) + 1; uv = np.zeros((n, 2)); uv[uvv] = M['UV']
+    e0 = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); opp = np.concatenate([F[:, 2], F[:, 0], F[:, 1]])
+    key = np.sort(e0, 1) @ np.array([n, 1]); _, inv, cnt = np.unique(key, return_inverse=True, return_counts=True); rim = cnt[inv.reshape(-1)] == 1
+    a, b, c = uv[e0[rim, 0]], uv[e0[rim, 1]], uv[opp[rim]]
+    d = b - a; nrm = np.stack([-d[:, 1], d[:, 0]], 1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
+    h = ((c - a) * nrm).sum(1); nrm *= np.where(h < 0, -1, 1)[:, None]   # (inwards)
+    acc_n = np.zeros((n, 2)); k = np.zeros(n)
+    for q in (0, 1): np.add.at(acc_n, e0[rim, q], nrm); np.add.at(k, e0[rim, q], 1)
+    ln = np.linalg.norm(acc_n, axis=1); mv = np.where((ln > 0.2)[:, None], acc_n / np.maximum(ln, 1e-9)[:, None], 0) * np.minimum(1.4, np.maximum(k, 1) / np.maximum(ln, 0.3))[:, None] * texel * 0.75
+    def area(u): t = u[F]; return (t[:, 1, 0] - t[:, 0, 0]) * (t[:, 2, 1] - t[:, 0, 1]) - (t[:, 2, 0] - t[:, 0, 0]) * (t[:, 1, 1] - t[:, 0, 1])
+    A0 = area(uv); s = np.ones(n)
+    for _ in range(24):   # (a sliver never folds: its corners move less)
+        bad = (area(uv + mv * s[:, None]) * np.sign(A0) < 0.3 * np.abs(A0)) & (np.abs(A0) > 1e-12)
+        if not bad.any(): break
+        s[np.unique(F[bad])] *= 0.6
+    out = uv + mv * s[:, None]
+    return np.clip(out[uvv], 0, 1)
+
+
+def raster(uv, F, S):
+    """the UV triangles on an S × S grid → (the face at a sample, −1 = none; its two barycentrics)"""
+    fid = np.full((S, S), -1, np.int32); b1 = np.zeros((S, S), np.float32); b2 = np.zeros((S, S), np.float32)
+    T = uv[F] * S - 0.5
+    for f in range(len(F)):
+        (x0, y0), (x1, y1), (x2, y2) = T[f]; det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        if abs(det) < 1e-9: continue
+        xa, xb = max(0, math.ceil(min(x0, x1, x2))), min(S - 1, math.floor(max(x0, x1, x2))); ya, yb = max(0, math.ceil(min(y0, y1, y2))), min(S - 1, math.floor(max(y0, y1, y2)))
+        if xa > xb or ya > yb: continue
+        X, Y = np.meshgrid(np.arange(xa, xb + 1) - x0, np.arange(ya, yb + 1) - y0)
+        u = (X * (y2 - y0) - (x2 - x0) * Y) / det; v = ((x1 - x0) * Y - X * (y1 - y0)) / det
+        m = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
+        s = np.s_[ya:yb + 1, xa:xb + 1]; fid[s][m] = f; b1[s][m] = u[m]; b2[s][m] = v[m]
+    return fid, b1, b2
+
+
+def sample(A, uv):
+    H, W = A.shape[:2]; x = np.clip(uv[:, 0] * W - 0.5, 0, W - 1.001); y = np.clip(uv[:, 1] * H - 0.5, 0, H - 1.001); i, k = x.astype(int), y.astype(int); fx, fy = (x - i)[:, None], (y - k)[:, None]
+    return (A[k, i] * (1 - fx) + A[k, i + 1] * fx) * (1 - fy) + (A[k + 1, i] * (1 - fx) + A[k + 1, i + 1] * fx) * fy
+
+
+def unit(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
+
+
+def made_normals(M0, nmap, uv, f, b1, b2, flip=-1.0):
+    """the surface normal as it was MADE (object space): the delivery's own normals + tangents under its tangent-space map, at samples (face, barycentrics) of the delivered mesh"""
+    P, N, F = M0['P'], unit(M0['N']), M0['F']; U = M0['UV']
+    e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; d1, d2 = U[F[:, 1]] - U[F[:, 0]], U[F[:, 2]] - U[F[:, 0]]
+    det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+    Tf = unit((e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / det[:, None]); sg = np.sign(det)
+    acc_t = np.zeros_like(P); hand = np.zeros(len(P))
+    for k in range(3):   # (MikkTSpace's way: a corner's face tangent laid in the corner's plane, weighed by its angle)
+        v = F[:, k]; a, b = unit(P[F[:, (k + 1) % 3]] - P[v]), unit(P[F[:, (k + 2) % 3]] - P[v]); ang = np.arccos(np.clip((a * b).sum(1), -1, 1))
+        t = unit(Tf - N[v] * (Tf * N[v]).sum(1, keepdims=True)); np.add.at(acc_t, v, t * ang[:, None]); np.add.at(hand, v, sg * ang)
+    T = unit(acc_t); w = np.where(hand < 0, -1.0, 1.0)
+    b0 = 1 - b1 - b2; mix = lambda A: A[F[f, 0]] * b0[:, None] + A[F[f, 1]] * b1[:, None] + A[F[f, 2]] * b2[:, None]
+    n, t = mix(N), mix(T); bt = np.cross(n, t) * (w[F[f, 0]] * flip)[:, None]
+    m = sample(nmap, uv) / 255.0 * 2 - 1
+    return unit(t * m[:, 0:1] + bt * m[:, 1:2] + n * m[:, 2:3])
+
+
+def fill(A, have):
+    """what no chart covers: the nearest cover averaged outwards (coarse to fine), so a mip or the codec never meets an edge at a chart's rim"""
+    if A.shape[0] % 2 or A.shape[0] <= 2:   # (as coarse as it halves: the rest = the mean)
+        return np.where(have[:, :, None], A, A[have].mean(0) if have.any() else 0)
+    w = have.astype(np.float64)[:, :, None]; h2, w2 = A.shape[0] // 2, A.shape[1] // 2
+    q = lambda X: X.reshape(h2, 2, w2, 2, -1).sum((1, 3))
+    sw = q(w); low = fill(np.where(sw > 0, q(A * w) / np.maximum(sw, 1e-9), 0), sw[:, :, 0] > 0)
+    up = np.pad(low.repeat(2, 0).repeat(2, 1), ((1, 1), (1, 1), (0, 0)), 'edge'); up = sum(up[a:a + 2 * h2, b:b + 2 * w2] for a in (0, 1, 2) for b in (0, 1, 2)) / 9.0
+    return np.where(have[:, :, None], A, up)
+
+
+def seam_ease(M, uvv, old, pic, alike):
+    """THE SEAMS: where two charts meet on the body their pictures disagree a little (the delivery baked each alone: a pale line down the face) → a correction a sample:
+    both sides brought to their mean AT the seam, eased out over the triangle beside it. `alike(a, b)` = the two are one surface (never an armour's edge, never skin against an eye)"""
+    F = M['F']; n = int(uvv.max()) + 1; uv = np.zeros((n, 2)); uv[uvv] = old; val = pic(uv)
+    _, pv = np.unique(np.round(M['P'], 4), axis=0, return_inverse=True); pv = pv.reshape(-1); at = np.zeros(n, np.int64); at[uvv] = pv
+    order = np.argsort(at, kind='stable'); cut = np.flatnonzero(np.diff(at[order])) + 1; dv = np.zeros_like(val)
+    for g in np.split(order, cut):
+        if len(g) > 1:
+            for i in g: k = g[alike(np.repeat(val[i:i + 1], len(g), 0), val[g])]; dv[i] = val[k].mean(0) - val[i]
+    E = {}
+    for f in range(len(F)):
+        for k in range(3):
+            a, b = int(pv[F[f, k]]), int(pv[F[f, (k + 1) % 3]])
+            if a != b: E.setdefault((min(a, b), max(a, b)), []).append((f, k, a < b))
+    pair = [e for e in E.values() if len(e) == 2 and {int(uvv[F[e[0][0], e[0][1]]]), int(uvv[F[e[0][0], (e[0][1] + 1) % 3]])} != {int(uvv[F[e[1][0], e[1][1]]]), int(uvv[F[e[1][0], (e[1][1] + 1) % 3]])}]
+    T = 9; res = np.zeros((len(F), 3, T, val.shape[1])); s = np.linspace(0, 1, T)[None, :, None]
+    fk = [(np.array([e[q][0] for e in pair]), np.array([e[q][1] for e in pair]), np.array([e[q][2] for e in pair])) for q in (0, 1)]; line = []
+    for f, k, fw in fk:   # (both sides walked from the lower position to the higher)
+        a, b = uvv[F[f, k]], uvv[F[f, (k + 1) % 3]]; a, b = np.where(fw, a, b), np.where(fw, b, a); q = uv[a][:, None] * (1 - s) + uv[b][:, None] * s
+        line.append((pic(q.reshape(-1, 2)).reshape(len(f), T, -1), dv[a][:, None] * (1 - s) + dv[b][:, None] * s))
+    ok = alike(line[0][0].reshape(-1, val.shape[1]), line[1][0].reshape(-1, val.shape[1])).reshape(-1, T, 1); mean = (line[0][0] + line[1][0]) / 2
+    for (f, k, fw), (own, lin) in zip(fk, line): r = np.where(ok, mean - own - lin, 0); res[f, k] = np.where(fw[:, None, None], r, r[:, ::-1])
+    def delta(ff, u, v, w0):
+        B = np.stack([w0, u, v], 1); d = (dv[uvv[F[ff]]] * B[:, :, None]).sum(1)
+        for k in range(3):
+            a, b, o = B[:, k], B[:, (k + 1) % 3], B[:, (k + 2) % 3]; t = np.clip(b / np.maximum(a + b, 1e-9), 0, 1) * (T - 1); i = np.minimum(t.astype(np.int64), T - 2); w = (t - i)[:, None]
+            d += (res[ff, k, i] * (1 - w) + res[ff, k, i + 1] * w) * ((1 - np.clip(o, 0, 1)) ** 2)[:, None]
+        return d
+    return delta, len(pair)
+
+
+def bake_surface(j, bn, M0, M, tex, nrm):
+    """THE BRUTE's PICTURES for the mesh that ships: the charts drawn in (`inset_uv` → the new UVs), every picture sampled through them at 4 × 4 a texel, a texel only
+    ever filled from ONE chart — albedo + glow at `tex`, at `nrm` the bent normal (the MADE normal in the shipped mesh's own frame, as horde.js builds it) + the roughness"""
+    mat = j['materials'][0]; pbr = mat['pbrMetallicRoughness']
+    pic = lambda i: np.asarray(image_of(j, bn, i), np.float64)
+    alb, em, nm, mr = pic(pbr['baseColorTexture']['index']), pic(mat['emissiveTexture']['index']), pic(mat['normalTexture']['index']), pic(pbr['metallicRoughnessTexture']['index'])
+    # the made normals on the delivery's own atlas (an object-space picture, its rims grown)
+    S0 = 2048; f, u, v = raster(M0['UV'], M0['F'], S0); yy, xx = np.nonzero(f >= 0)
+    O = np.zeros((S0, S0, 3)); O[yy, xx] = made_normals(M0, nm, np.stack([(xx + 0.5) / S0, (yy + 0.5) / S0], 1), f[yy, xx], u[yy, xx].astype(np.float64), v[yy, xx].astype(np.float64)); O = fill(O, f >= 0)
+    uvv, chart = uv_islands(M); old = M['UV']; new = np.round(inset_uv(M, uvv, 1.0 / min(tex, nrm)) * 65535) / 65535
+    P, F = M['P'], M['F']; N = np.round(unit(M['N']) * 127) / 127   # (the bytes the file keeps)
+    e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; d1, d2 = new[F[:, 1]] - new[F[:, 0]], new[F[:, 2]] - new[F[:, 0]]
+
+    made = lambda q: unit(sample(O, q)); paint = lambda q: sample(alb, q)
+    ease_n, seams = seam_ease(M, uvv, old, made, lambda a, b: (a * b).sum(1) > 0.82)
+    ease_a, _ = seam_ease(M, uvv, old, paint, lambda a, b: np.abs(a - b).max(1) < 48)
+
+    def bake(S, grids):
+        K = 4; f, b1, b2 = raster(new, F, S * K); f = f.reshape(S, K, S, K).transpose(0, 2, 1, 3).reshape(S * S, K * K); b1 = b1.reshape(S, K, S, K).transpose(0, 2, 1, 3).reshape(S * S, -1); b2 = b2.reshape(S, K, S, K).transpose(0, 2, 1, 3).reshape(S * S, -1)
+        ch = np.where(f >= 0, chart[f], -1); have = (ch >= 0).any(1); own = np.zeros(S * S, np.int64); best = np.zeros(S * S, np.int64)
+        for k in range(K * K):   # (a texel's own chart: the one that covers most of it — the first of equals)
+            c = np.where(ch[:, k] >= 0, (ch == ch[:, k:k + 1]).sum(1), 0); m = c > best; best[m] = c[m]; own[m] = ch[m, k]
+        t, k = np.nonzero((ch == own[:, None]) & have[:, None]); ff, u, v = f[t, k], b1[t, k].astype(np.float64), b2[t, k].astype(np.float64); w0 = 1 - u - v
+        uv = old[F[ff, 0]] * w0[:, None] + old[F[ff, 1]] * u[:, None] + old[F[ff, 2]] * v[:, None]; cnt = np.bincount(t, minlength=S * S)
+        out = []
+        for g in grids:
+            val = g(uv, ff, u, v, w0); A = np.stack([np.bincount(t, val[:, c], S * S) for c in range(val.shape[1])], 1) / np.maximum(cnt, 1)[:, None]
+            out.append(fill(A.reshape(S, S, -1), have.reshape(S, S)))
+        return out
+
+    def bent(uv, ff, u, v, w0):
+        want = unit(made(uv) + ease_n(ff, u, v, w0)); n = unit(N[F[ff, 0]] * w0[:, None] + N[F[ff, 1]] * u[:, None] + N[F[ff, 2]] * v[:, None])
+        T = np.cross(e2[ff], n) * d1[ff, 0:1] + np.cross(n, e1[ff]) * d2[ff, 0:1]; B = np.cross(e2[ff], n) * d1[ff, 1:2] + np.cross(n, e1[ff]) * d2[ff, 1:2]
+        s = 1 / np.sqrt(np.maximum(np.maximum((T * T).sum(1), (B * B).sum(1)), 1e-30)); T *= s[:, None]; B *= s[:, None]
+        tt, bb, tb, a, b = (T * T).sum(1), (B * B).sum(1), (T * B).sum(1), (want * T).sum(1), (want * B).sum(1); det = np.maximum(tt * bb - tb * tb, 1e-6)
+        c = np.stack([(a * bb - b * tb) / det, (b * tt - a * tb) / det, np.maximum((want * n).sum(1), 0.05)], 1); c = unit(c); r = np.linalg.norm(c[:, :2], axis=1); k = np.where(r > 0.95, 0.95 / np.maximum(r, 1e-9), 1)
+        return c[:, :2] * k[:, None]
+    a, g = bake(tex, [lambda uv, *at: paint(uv) + ease_a(*at), lambda uv, *_: sample(em, uv)])
+    b, r = bake(nrm, [bent, lambda uv, *_: sample(mr, uv)[:, 1:2]])
+    return new, a, g, b, r[:, :, 0]
+
+
 # ---------------------------------------------------------------- one model
 def pack(name, spec, manifest):
     src = art_src.need(os.path.join(SRC, *spec['src'].split('/')))
     j, bn = read_glb(src)
     before = os.path.getsize(src)
     M = load_mesh(j, bn, spec)
-    tris0 = len(M['F'])
+    tris0 = len(M['F']); M_MADE = M   # (the mesh as delivered: THE SURFACE is sampled from it)
     extras = {'v': 1, 'name': name}
     lines = []
     tex = glow = None
@@ -729,7 +893,15 @@ def pack(name, spec, manifest):
         side = np.clip((np.abs(P[:, 0]) - 0.55) / 0.6, 0, 1)    # the cape's wide edges past the arms
         sway = np.clip(np.maximum(back, side * 0.8) * low, 0, 1)
         lines.append(f'cape sway: {int((sway > 0.05).sum())} of {len(P)} vertices move')
-    if M['textured']:
+    more = []
+    if name in SURFACE:
+        Q = SURFACE[name]; grey = lambda A: Image.fromarray(np.clip(np.round(A), 0, 255).astype(np.uint8))
+        M['UV'], a, g_, b, r_ = bake_surface(j, bn, M_MADE, M, Q['tex'], Q['nrm'])
+        tex = webp(grey(a), Q['texQ']); glow = webp(grey(g_).resize((spec['glow'], spec['glow']), Image.LANCZOS), 85)
+        more = [('nrm', webp(grey(np.concatenate([b[:, :, 0], b[:, :, 1]], 1) * 127.5 + 127.5), Q['nrmQ'])), ('rough', webp(grey(r_).resize((Q['rough'], Q['rough']), Image.LANCZOS), Q['roughQ']))]
+        extras['glowK'] = f4(j['materials'][0].get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.0))
+        lines.append(f'the surface, re-baked chart by chart: albedo {Q["tex"]} ({len(tex) / 1024:.1f} KB) · glow {spec["glow"]} ({len(glow) / 1024:.1f}) · bent normal {Q["nrm"]} × 2 channels ({len(more[0][1]) / 1024:.1f}) · roughness {Q["rough"]} ({len(more[1][1]) / 1024:.1f})')
+    elif M['textured']:
         mat = j['materials'][0]
         alb = image_of(j, bn, mat['pbrMetallicRoughness']['baseColorTexture']['index'])
         tex = webp(alb.resize((spec['tex'], spec['tex']), Image.LANCZOS), 80)
@@ -753,7 +925,7 @@ def pack(name, spec, manifest):
     extras['size'] = [f4(float(P[:, k].max() - P[:, k].min())) for k in range(3)]
     extras['tris'] = int(len(M['F']))
     path = os.path.join(OUT_M, f'{name}.glb')
-    write_model(path, name, M, spec, extras, tex, glow, sway, part)
+    write_model(path, name, M, spec, extras, tex, glow, sway, part, more)
     after = os.path.getsize(path)
     manifest[f'models/{name}.glb'] = hashlib.sha256(open(path, 'rb').read()).hexdigest()
     print(f'{name}: {before / 1048576:.2f} MB → {after / 1024:.0f} KB · tris {tris0} → {len(M["F"])} · verts {len(P)}')
