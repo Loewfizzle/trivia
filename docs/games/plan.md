@@ -2369,3 +2369,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   dated back.
 - **Everything STORED for a run is bounded,** not only the log's length; an honest 8:00 on a bad line fits with room to spare.
 - Where honest play and the cheat look the same, the honest case is kept and Ben is told what is still possible. Speed, points, look and the pauses allowed do not change.
+
+## COAST CLEAR — THREE FIXES (Ben, Dec 23) (one small job: no change to rules, scoring, judging, art or sounds; the pass log: docs/games/passes/coastclear-fixes.md)
+- **In the home-screen app the console fills the screen to its bottom edge,** day + night (his iPhone, 402 × 874, night: cut in a hard line at y = 812, the last 62 pt empty). Squares and buttons
+  the same size or bigger, never smaller. Safari unchanged.
+- **The owner's dig readout is removed** (COAST CLEAR's DIG · SERVER · NET · MEDIAN line). The sonar ping and the server's timing stay.
+- **Once a run is over, the red LED shows exactly the result's time** (it said 2:05, the result 2:06). The running clock, the result, the score and the server stay as they are.
+- **THE PASSWORD and GLOW WORDS get the same full-screen fix if they have the same strip.** No other daily or game is switched on.
