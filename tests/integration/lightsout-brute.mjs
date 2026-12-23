@@ -1,6 +1,6 @@
 // LIGHTS OUT P8 — THE BRUTE's SHOTS (docs/lightsout.md "THE BRUTE's RIG"): the packed brute alone through the game's own reader + material
 // (lightsout-brute.html), each picture beside THE TARGET (the delivery's brute-beauty.png) and the mesh as it was made from the same camera.
-//   node tests/integration/lightsout-brute.mjs "<chromium>" --out=<dir> [--glb=<path under the repo>] [--only=face,aim-front,…] [--sheet] [--port=5173]
+//   node tests/integration/lightsout-brute.mjs "<chromium>" --out=<dir> [--glb=<path under the repo>] [--only=face,aim-front,…] [--sheet] [--strips]
 // It starts its OWN static server on a free port (nothing else is needed) and stops it at the end.
 import puppeteer from './kit/puppeteer.mjs';
 import { createServer } from 'node:http';
@@ -33,14 +33,17 @@ const SHOTS = {
   'face-aim-34': [{ yaw: 40, pitch: 5, dist: 1.75, fov: 30, at: [0, 2.15, 0.1], w: 900, h: 990, clip: 'aim', k: 0.999, track: 'head' }, FACE_Q],
   'aim-front': [{ ...FRONT, clip: 'aim', k: 0.999 }, CROP_F], 'aim-34': [{ ...TQ, clip: 'aim', k: 0.999 }, CROP_Q],
   'aim-side': [{ ...TQ, yaw: -80, clip: 'aim', k: 0.999 }, CROP_Q], 'aim-back': [{ ...TQ, yaw: 165, clip: 'aim', k: 0.999 }, CROP_Q],
-  ...Object.fromEntries([0.1, 0.3, 0.6].map((k, i) => [`fire-${i + 1}`, [{ ...TQ, yaw: 60, clip: 'fire', k }, CROP_Q]])),
+  ...Object.fromEntries([0, 0.145, 0.5].map((k, i) => [`fire-${i + 1}`, [{ ...TQ, yaw: 60, clip: 'fire', k }, CROP_Q]])),
   ...Object.fromEntries([0, 0.25, 0.5, 0.75].map((k, i) => [`walk-${i + 1}`, [{ ...TQ, clip: 'walk', k }, CROP_Q]])),
   ...Object.fromEntries([0, 0.25, 0.5, 0.75].map((k, i) => [`walk-front-${i + 1}`, [{ ...FRONT, clip: 'walk', k }, CROP_F]])),
-  ...Object.fromEntries([0.25, 0.6, 0.999].map((k, i) => [`death-${i + 1}`, [{ ...TQ, dist: 8, clip: 'death', k }, CROP_Q]])),
+  ...Object.fromEntries([0.2, 0.45, 0.999].map((k, i) => [`death-${i + 1}`, [{ ...TQ, dist: 8, clip: 'death', k }, CROP_Q]])),
 };
 // THE GAME's OWN CAMERA (50° tilt, 30° field of view): the brute at its real size on a 390 × 844 @3 phone — a 170 × 190 pt cut-out, at 3 px a point
 const GAMECAM = { pitch: 50, fov: 30 * 190 / 844, dist: 22.6, at: [0, 1.0, 0], w: 170, h: 190, dpr: 3 };
 for (const look of ['day', 'night']) for (const [n, clip, k, yaw] of [['walk-a', 'walk', 0.1, 0], ['walk-b', 'walk', 0.6, -50], ['aim', 'aim', 0.999, 0], ['aim-b', 'aim', 0.999, -60], ['aim-c', 'aim', 0.999, 110], ['fire', 'fire', 0.15, -60], ['death', 'death', 0.6, -30]]) SHOTS[`game-${look}-${n}`] = [{ ...GAMECAM, clip, k, yaw: 0, turn: -yaw, light: look }, null];
+
+// THE FILM STRIPS (`--strips`): a clip in ten even frames at the game's own camera, one row a look — what moves, how far, when
+const STRIPS = argv.includes('--strips') ? ['day', 'night'].flatMap(look => ['walk', 'aim', 'fire', 'death'].map(clip => [`strip-${look}-${clip}`, Array.from({ length: 10 }, (_, i) => ({ ...GAMECAM, w: 210, fov: 30 * 190 / 844, clip, k: Math.min(0.999, clip === 'walk' ? i / 10 : i / 9), yaw: 0, turn: 40, light: look }))])) : [];
 
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist'] });
 let bad = 0;
@@ -74,6 +77,12 @@ try {
     if (o.clip !== 'rest') pics.push({ src: await p.evaluate(o => globalThis.__shot(o), { ...o, clip: 'rest' }), label: 'the mesh as made, this camera' });
     pics.push({ src, label: name });
     await row(`${name}.png`, pics); console.log('shot', name);
+  }
+  for (const [name, frames] of STRIPS) {
+    if ((ONLY.length && !ONLY.some(k => name.startsWith(k))) || !clips.includes(frames[0].clip)) continue;
+    const pics = [];
+    for (const o of frames) pics.push({ src: await p.evaluate(o => globalThis.__shot(o), o), label: `${Math.round(o.k * 100)} %` });
+    await row(`${name}.png`, pics, 400); console.log('shot', name);
   }
   if (argv.includes('--sheet')) for (const look of ['day', 'night']) {
     const names = Object.keys(SHOTS).filter(n => n.startsWith(`game-${look}`) && existsSync(join(OUT, `${n}.png`)));
