@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LIGHTS OUT — the brute's shot rig (tests/integration/lightsout-brute.mjs drives it)</title>
+<style>html,body{margin:0;background:#5f636b}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// THE SHOT RIG (P8): one character alone through the game's own reader + material (models.js · horde.js), one clip at one time, one camera, one
+// light — the same frame every time. `rest` = the mesh as it was made (every bone at its bind pose): the reference beside brute-beauty.png.
+import * as THREE from 'three';
+import { parseModel } from '../../js/games/lightsout/models.js';
+import { createKind } from '../../js/games/lightsout/horde.js';
+import { skyRow, seedFor } from '../../js/games/lightsout/look.js';
+
+const Q = new URLSearchParams(location.search);
+const canvas = document.getElementById('c');
+const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x333333, 1), sun = new THREE.DirectionalLight(0xffffff, 1), fill = new THREE.DirectionalLight(0xffffff, 0), rim = new THREE.DirectionalLight(0x9affc8, 0);
+scene.add(hemi, sun, fill, rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55605f, roughness: 0.95 })); scene.add(floor);
+const blob = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.32, depthWrite: false })); blob.position.y = 0.01; scene.add(blob);
+const JS = b => { const dv = new DataView(b), l = dv.getUint32(12, true); return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, l))); };
+const buf = await (await fetch(Q.get('glb'))).arrayBuffer();
+const model = await parseModel(buf), NAMES = JS(buf).extras.lo.boneNames || [], HEAD = NAMES.findIndex(n => /^head$/i.test(n)), fromHalf = THREE.DataUtils.fromHalfFloat;
+const K = createKind(model, { max: 1, glow: 1.6 });
+K.count = 1; K.twin.visible = false; scene.add(K.mesh); K.place(0, 0, 0, 0, 0, 1);
+// (`rest`: an identity pose a bone)
+const half = THREE.DataUtils.toHalfFloat, B = model.bones, ident = new Uint16Array(B * 2 * 2 * 4);
+for (let r = 0; r < 2; r++) for (let b = 0; b < B; b++) ident[(r * B * 2 + b * 2) * 4 + 3] = half(1);
+const restTex = new THREE.DataTexture(ident, B * 2, 2, THREE.RGBAFormat, THREE.HalfFloatType); restTex.minFilter = restTex.magFilter = THREE.NearestFilter; restTex.needsUpdate = true;
+const pose = K.mesh.material.userData.U.uPose, posed = pose.value;
+
+const game = night => skyRow(seedFor(0, night, 0));
+/** o: { clip: 'rest' | a clip's name, t (s) or k (0 … 1 of it), yaw°, pitch°, dist, at: [x, y, z], fov, w, h, dpr, light: 'beauty' | 'day' | 'night', bg, floor, glow } */
+globalThis.__shot = o => {
+  const w = o.w || 640, h = o.h || 850;
+  R.setPixelRatio(o.dpr || 1); R.setSize(w, h);
+  if (o.clip === 'rest' || !model.clips[o.clip]) { pose.value = restTex; K.play(0, 0, 0, 0); K.update(0); K.mesh.geometry.attributes.aAnim.array.fill(0); K.mesh.geometry.attributes.aAnim.needsUpdate = true; }
+  else { pose.value = posed; const id = K.ids[o.clip]; K.cur[0] = id; K.curT[0] = o.k != null ? o.k * K.list[id].len * (K.list[id].loop ? 1 : 1) : (o.t || 0); K.rate[0] = 1; K.update(0); }
+  K.place(0, 0, 0, 0, (o.turn || 0) * Math.PI / 180, 1);
+  const L = o.light || 'beauty', M = K.mesh.material;
+  if (L === 'beauty') {
+    hemi.color.setRGB(0.95, 1, 1); hemi.groundColor.setRGB(0.3, 0.34, 0.34); hemi.intensity = 1.9;
+    sun.color.setRGB(1, 0.99, 0.97); sun.intensity = 2.0; sun.position.set(-3, 5, 7); fill.color.setRGB(0.8, 0.9, 1); fill.intensity = 0.7; fill.position.set(6, 2, 4); rim.intensity = 0;
+    scene.background = new THREE.Color(0x5f636b); floor.material.color.set(0x55605f); M.emissiveIntensity = 1.6;
+  } else {
+    const row = game(L === 'night'), night = L === 'night';
+    hemi.color.fromArray(row.hemi.sky); hemi.groundColor.fromArray(row.hemi.ground); hemi.intensity = row.hemi.k;
+    sun.color.fromArray(row.sun.c); sun.intensity = row.sun.k; sun.position.set(row.sun.dir[0] * 20, row.sun.dir[1] * 20, row.sun.dir[2] * 20);
+    fill.color.set(0x7fe8ff); fill.intensity = night ? 0.9 : 0; fill.position.set(4, 6, 14); rim.intensity = 0;
+    scene.background = new THREE.Color().fromArray(row.haze); floor.material.color.set(night ? 0x2c3040 : 0x9a968c); M.emissiveIntensity = 1.6 * (night ? 1.3 : 0.6);
+  }
+  if (o.glow != null) M.emissiveIntensity *= o.glow;
+  floor.visible = blob.visible = o.floor !== false;
+  if (o.bg) scene.background = new THREE.Color(o.bg);
+  let at = o.at || [0, 1.3, 0];
+  if (o.track === 'head' && HEAD >= 0 && pose.value === posed) {   // (a close-up follows the head bone: the same place on the face, wherever the pose carries it)
+    const D = posed.image.data, W = posed.image.width, r = Math.floor(K.mesh.geometry.attributes.aAnim.array[0]), at4 = (r * W + HEAD * 2) * 4, f = i => fromHalf(D[at4 + i]);
+    const v = new THREE.Vector3(at[0], at[1], at[2]).applyQuaternion(new THREE.Quaternion(f(0), f(1), f(2), f(3)).normalize()); at = [v.x + f(4), v.y + f(5), v.z + f(6)];
+  }
+  const y = (o.yaw || 0) * Math.PI / 180, p = (o.pitch || 0) * Math.PI / 180, d = o.dist || 6;
+  cam.fov = o.fov || 30; cam.aspect = w / h; cam.position.set(at[0] + Math.sin(y) * Math.cos(p) * d, at[1] + Math.sin(p) * d, at[2] + Math.cos(y) * Math.cos(p) * d);
+  cam.lookAt(at[0], at[1], at[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  R.render(scene, cam); R.render(scene, cam);
+  return canvas.toDataURL('image/png');
+};
+globalThis.__model = { clips: model.clips, bones: model.bones, tris: model.tris, size: model.size };
+globalThis.__ready = true;
+</script></body></html>

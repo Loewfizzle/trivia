@@ -49,6 +49,9 @@ OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1
 import importlib.util as _ilu
 _s = _ilu.spec_from_file_location('art_src', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art_src.py'))
 art_src = _ilu.module_from_spec(_s); _s.loader.exec_module(art_src)
+def _module(name):
+    """a module beside this script by its file (`-P`: the script's folder is not on the path)"""
+    s = _ilu.spec_from_file_location(name, os.path.join(os.path.dirname(os.path.abspath(__file__)), name + '.py')); m = _ilu.module_from_spec(s); s.loader.exec_module(m); return m
 SRC = art_src.need(ARGS[0]) if ARGS else art_src.source_dir('lightsout', r'C:\Users\benja\Downloads\grok\last-call')
 PARTICLES = os.path.join(art_src.source_dir('freefall', r'C:\Users\benja\Downloads\grok\freefall'), 'breakthroughs', 'kenney-particles', 'kenney_particlePack.zip')
 OUT = os.path.abspath(OPT['out']) if 'out' in OPT else os.path.join(ROOT, 'assets', 'lightsout')
@@ -549,7 +552,7 @@ def weld(M):
     for v in range(len(M['P'])):
         k = (tuple(np.round(M['P'][v], 6)), tuple(np.round(M['N'][v], 4)),
              tuple(np.round(M['UV'][v], 5)) if M['UV'] is not None else (), tuple(np.round(M['COL'][v], 4)) if M['COL'] is not None else (),
-             int(M['PAINT'][v]), tuple(M['J'][v]), tuple(M['W'][v]))
+             int(M['PAINT'][v]), tuple(M['J'][v]), tuple(M['W'][v]), int(M['PART'][v]) if 'PART' in M else 0)
         if k not in keys: keys[k] = len(rep); rep.append(v)
         remap[v] = keys[k]
     rep = np.array(rep, np.int64)
@@ -579,7 +582,7 @@ class GlbOut:
 def f4(x): return float(f'{x:.6g}')
 
 
-def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None):
+def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None, part=None):
     g = GlbOut()
     P = M['P']; nv = len(P)
     ext = float(np.abs(P).max()) or 1.0
@@ -594,9 +597,11 @@ def write_model(path, name, M, spec, extras, tex=None, glow=None, sway=None):
         nq = np.zeros((nv, 4), np.int8); nq[:, :3] = np.clip(np.round(Nn * 127), -127, 127)
         nview = nq.view(np.uint8)
         if sway is not None: nview[:, 3] = np.clip(np.round(sway * 255), 0, 255)   # (P4: the sway rides in the normal's 4th — spare — byte: 4 bytes a vertex saved)
+        if part is not None: nview[:, 3] = part   # (P8: a vertex's RIGID PART — 0 = a soft joint — rides in the same spare byte: the test's, no byte more)
         nv_ = g.view(nview.tobytes(), 34962, 4)
         attrs['NORMAL'] = g.acc(nv_, 5120, nv, 'VEC3', normalized=True)
         if sway is not None: attrs['_SWAY'] = g.acc(nv_, 5121, nv, 'SCALAR', normalized=True, off=3); sway_done = True
+        if part is not None: attrs['_PART'] = g.acc(nv_, 5121, nv, 'SCALAR', off=3)
     if M['UV'] is not None:
         uv = np.clip(np.round(M['UV'] * 65535), 0, 65535).astype(np.uint16)
         attrs['TEXCOORD_0'] = g.acc(g.view(uv.tobytes(), 34962, 4), 5123, nv, 'VEC2', normalized=True)
@@ -682,7 +687,17 @@ def pack(name, spec, manifest):
         lines.append(f'palette {size[0]}×{size[1]} → vertex colours')
     elif not M['textured']:
         M['COL'] = lin_to_srgb(M['COL'])   # (the material factors are linear: the file stores sRGB bytes, as JAYWALK's)
-    if skinned:
+    part = None
+    if spec.get('rig'):
+        # (P8 — THE BRUTE's OWN RIG: its bones, its weights, its cracks + its clips are BUILT here from the mesh as made — nothing of the delivery's rig is used)
+        rigmod = _module(spec['rig'])
+        B = rigmod.build(dict(M=M, j=j, bn=bn, spec=spec, fps=spec['fps'], kit=globals()))
+        M = B['M']; skinned = True   # M['J'] (int, ×4) + M['W'] (0 … 255, summing to 255, ×4) + M['PART'] (uint8: 0 = soft, else 1 + an index into parts)
+        poses = np.asarray(B['poses'], np.float64)   # rows × bones × 8: the skin's unit quaternion (x y z w), its translation, 0
+        extras.update(bones=len(B['bones']), rows=len(poses), fps=spec['fps'], clips=B['clips'], boneNames=B['bones'], parts=B['parts'], muzzle=B['muzzle'], **B.get('extras', {}))
+        extras['poses'] = poses.astype(np.float16).tobytes()
+        lines += B.get('lines', [])
+    elif skinned:
         used, bnames, J2, W2, skin = reduce_bones(j, M)
         M['J'], M['W'] = J2, W2
         rows, table, rep = sample_clips(j, bn, spec, used, skin)
@@ -704,6 +719,7 @@ def pack(name, spec, manifest):
     else:
         M = weld(M)
     M = order_mesh(M)
+    if 'PART' in M: part = M['PART'].astype(np.uint8)
     # THE OVERLORD's cape: the sway weight a vertex — behind the back plane, below the collar, more the lower it hangs
     sway = None
     if spec.get('sway'):
@@ -737,7 +753,7 @@ def pack(name, spec, manifest):
     extras['size'] = [f4(float(P[:, k].max() - P[:, k].min())) for k in range(3)]
     extras['tris'] = int(len(M['F']))
     path = os.path.join(OUT_M, f'{name}.glb')
-    write_model(path, name, M, spec, extras, tex, glow, sway)
+    write_model(path, name, M, spec, extras, tex, glow, sway, part)
     after = os.path.getsize(path)
     manifest[f'models/{name}.glb'] = hashlib.sha256(open(path, 'rb').read()).hexdigest()
     print(f'{name}: {before / 1048576:.2f} MB → {after / 1024:.0f} KB · tris {tris0} → {len(M["F"])} · verts {len(P)}')
