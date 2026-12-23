@@ -30,7 +30,9 @@ export const HEAR = F({
 /** the picture jumped this many ticks: learn, don't play · a moment first seen this many ticks late (a slow line's correction) is never played */
 export const JUMP = 12, LATE = 6;
 /** a beam counts as ON this many ticks after its last shot (the laser fires every 2nd tick, the minigun every 3rd as it spins up) */
-export const HOLD = F({ laser: 4, minigun: 5 });
+export const HOLD = F({ laser: 4, minigun: 5, still: 400 });   // (`still` ms: the world has not moved — a wait for a line: the beams rest)
+/** ms a beam's end is said for, once a frame (longer than the player's `hang` — sounds.js) */
+const LET_GO = 400;
 /** the shortest time two REAL moments of a kind (of one seat / one alien) lie apart, in ticks — rule 1's window (a gun's = its reload: apartShot) */
 export const APART = F({
   hurt: 5,                                                    // (a trooper can be hit every tick: closer than ¼ s = one sound)
@@ -50,9 +52,10 @@ export const KINDS = F(['shot', 'hurt', 'downed', 'revive', 'hit', 'death', 'bru
 const N = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 
 /**
- * createCues({ play, loop, stop, quiet }, { impact }) → { frame(S, me, now, big?, sure?), reset(), n, count() }
+ * createCues({ play, loop, stop, quiet }, { impact }) → { frame(S, me, now, big?, sure?), rest(), reset(), n, count() }
  *   frame   once a drawn frame, right after view.draw, with the same world + clock · `big` = "this is a jump" (left out: it sees for itself) · `sure` =
  *           the CONFIRMED world says the run is over (left out: the picture's own word) — the end is played on that alone: a guess never ends a run
+ *   rest    the frames stop (the run is over, the page is put away): the beams + the charges are let go
  *   impact  where the crash's hit sits in its file (s — sounds.js)
  */
 export function createCues(sink, { impact = 0.6 } = {}) {
@@ -62,7 +65,7 @@ export function createCues(sink, { impact = 0.6 } = {}) {
   const mw = new Int32Array(RING * MK), mt = new Int32Array(RING * MK), mc = new Int32Array(MK);
   // the aliens as last seen, by slot: the serial, the kind, the state, the LOWEST health heard, where · DEAD: the serials whose death was heard
   const DEAD = 1024, dead = new Int32Array(DEAD), sr = new Int32Array(NA), kd = new Int8Array(NA), st = new Int8Array(NA), low = new Int32Array(NA), px = new Int32Array(NA), py = new Int32Array(NA);
-  const tst = new Int8Array(NT), tft = new Int32Array(NT), tht = new Int32Array(NT), tsw = new Int8Array(NT), tlst = new Int8Array(NT), beam = new Int8Array(NT);
+  const tst = new Int8Array(NT), tft = new Int32Array(NT), tht = new Int32Array(NT), tsw = new Int8Array(NT), tlst = new Int8Array(NT), beam = new Int8Array(NT), gone = new Int8Array(NT), goneAt = new Float64Array(NT);
   // the charges heard now (two at most): whose · the tick it ends on · how loud · how far over
   const NCH = 2, cs = new Int32Array(NCH), ce = new Int32Array(NCH), ck = new Float32Array(NCH), cp = new Float32Array(NCH), cseen = new Uint8Array(NCH);
   const n = new Int32Array(KINDS.length);
@@ -70,7 +73,7 @@ export function createCues(sink, { impact = 0.6 } = {}) {
   let lx = 0, ly = 0, K = 1, P = 0;   // (the ear · near()'s answer)
 
   function reset() {
-    mw.fill(0); mt.fill(-100000); mc.fill(0); dead.fill(0); sr.fill(0); st.fill(-1); low.fill(0); tft.fill(-1000); tht.fill(-1000); tst.fill(0); tsw.fill(0); tlst.fill(0); beam.fill(0);
+    mw.fill(0); mt.fill(-100000); mc.fill(0); dead.fill(0); sr.fill(0); st.fill(-1); low.fill(0); tft.fill(-1000); tht.fill(-1000); tst.fill(0); tsw.fill(0); tlst.fill(0); beam.fill(0); gone.fill(0);
     cs.fill(0); n.fill(0); tick = -1; tickAt = 0; top = 0; wStart = wClear = wPick = wDark = 0; crashAt = 0; ended = false; beatenAt = -1000;
   }
   /** rule 1: is (kind, who, t) a moment not heard yet? (the same one, moved = no — and it is remembered where it stands now) */
@@ -138,8 +141,9 @@ export function createCues(sink, { impact = 0.6 } = {}) {
       const k = K, p = P;
       if (big) { tft[i] = f; tht[i] = h; tst[i] = s; tsw[i] = S.tsw[i]; tlst[i] = S.d.tlst[i]; if (f > -1000) once(M_SHOT, i, f, 1); if (h > -1000) once(M_HURT, i, h, 1); }
       // (the beams + the spray: on while they fire — the minigun also while its barrels still turn fast, so a hop from one alien to the next is one burst)
-      const ago = S.tick - f, on = S.over || s !== UP || f < 0 ? 0 : g === 1 ? (ago <= HOLD.laser ? 1 : 0) : g === 2 ? (ago <= HOLD.minigun || (ago <= 12 && S.d.tspn[i] > 400) ? 2 : 0) : 0;
-      if (beam[i] && beam[i] !== on) sink.loop(beam[i] === 1 ? 'laser' : 'minigun', i, false, 0, 0);
+      const ago = S.tick - f, on = S.over || s !== UP || f < 0 || since > HOLD.still ? 0 : g === 1 ? (ago <= HOLD.laser ? 1 : 0) : g === 2 ? (ago <= HOLD.minigun || (ago <= 12 && S.d.tspn[i] > 400) ? 2 : 0) : 0;
+      if (beam[i] && !on) { gone[i] = beam[i]; goneAt[i] = now; }
+      if (gone[i]) { if (on || now - goneAt[i] > LET_GO) gone[i] = 0; else sink.loop(gone[i] === 1 ? 'laser' : 'minigun', i, false, 0, 0); }   // (said until the player has let it go: its `hang`)
       if (on) sink.loop(on === 1 ? 'laser' : 'minigun', i, true, own ? 1 : k * HEAR.mateGun, p);
       beam[i] = on;
       if (big) continue;
@@ -237,6 +241,12 @@ export function createCues(sink, { impact = 0.6 } = {}) {
       if (!big) { n[N.over]++; sink.play(S.cause === CAUSE_CALL ? 'overlord-beaten' : 'run-over', 1, 0, S.cause === CAUSE_CALL ? 0 : 0.7, 0); }   // (the fall first, then the sting · CALLED IT A NIGHT = a win's sound)
     }
   }
+  /** the frames stop here (the run's end, a page put away): what lasts is let go — the next frame starts it again if it is still so */
+  function rest() {
+    for (let i = 0; i < NT; i++) beam[i] = gone[i] = 0;
+    sink.stop('laser'); sink.stop('minigun');
+    if (cs[0] || cs[1]) { cs[0] = cs[1] = 0; sink.stop('brute-charge'); }
+  }
   reset();
-  return { frame, reset, n, /** the counts by name (it allocates: tests + the measure) */ count: () => Object.fromEntries(KINDS.map((k, i) => [k, n[i]])) };
+  return { frame, reset, rest, n, /** the counts by name (it allocates: tests + the measure) */ count: () => Object.fromEntries(KINDS.map((k, i) => [k, n[i]])) };
 }
