@@ -3,15 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { diagLine, PING_MS, SURF_MS, DIAG_N } from '../js/games/coastclear/logic.js';
+import { PING_MS, SURF_MS } from '../js/games/coastclear/logic.js';
 const LONG_MS = Number(/export const LONG_MS = (\d+)/.exec(readFileSync(new URL('../js/games/coastclear/view.js', import.meta.url), 'utf8'))[1]);
 
-test('the owner\'s readout line: DIG · SERVER · NET · MEDIAN (the lower middle of the last ten); no server time → no SERVER / NET', () => {
-  assert.equal(diagLine(148, 9, [148]), 'DIG 148 MS · SERVER 9 MS · NET 139 MS · MEDIAN 148 MS');
-  assert.equal(diagLine(200, 12, [100, 300, 200, 150]), 'DIG 200 MS · SERVER 12 MS · NET 188 MS · MEDIAN 150 MS');
-  assert.equal(diagLine(90, null, [90, 80]), 'DIG 90 MS · MEDIAN 80 MS');
-  assert.equal(diagLine(5, 9, [5]), 'DIG 5 MS · SERVER 9 MS · NET 0 MS · MEDIAN 5 MS', 'never a negative network time');
-  assert.equal(DIAG_N, 10);
+test('THE OWNER\'S DIG READOUT IS GONE (Ben, Dec 23 — it lay on the first row): no element, no css, no line builder; the timing under it stays', () => {
+  const rd = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  for (const p of ['js/games/coastclear/view.js', 'js/games/coastclear/logic.js', 'css/coastclear.css']) assert.ok(!/cc-diag|diagLine|DIAG_N|digMs|\bowner\s*(=|&&)|DIG READOUT/.test(rd(p)), p);
+  const v = rd('js/games/coastclear/view.js');
+  assert.match(v, /function timed\(m\)/); assert.match(v, /function serverTimingNow\(\)/); assert.match(v, /taps: \(\) =>/);
 });
 
 test('THE SONAR PING: quick (~180 ms), well inside the long-press (a buoy is still a long-press); the number surfaces in ~120 ms; transform + opacity only', () => {

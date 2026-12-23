@@ -14,7 +14,7 @@
 //   createView() → { mount(el, state), update(state), unmount() }   state.game = the run shell (daily.create / start) · state.judge = a judge
 //   (the preview's fake; default THE API JUDGE — judge.js) · window.__coastclear = the test hook (the preview + the E2E)
 import { h, clear, reducedMotion } from '../../ui/dom.js';
-import { PING_MS, SURF_MS, DIAG_N, diagLine, digOnOf, downAct } from './logic.js';
+import { PING_MS, SURF_MS, digOnOf, downAct } from './logic.js';
 import { foldAnswer, emptyView, clockMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
 import { retryable, recordFinish, tickTurn, endActions, endShare, NOT_RECORDED } from '../../daily/end.js';
 import { runDayKey } from '../../daily/clock.js';
@@ -51,7 +51,7 @@ const DIGIT_INK = ['#4fd8ff', '#5ef08a', '#ff5ac0', '#ffe14d', '#ff9a4d', '#c49b
 const MONO = H => `700 ${Math.round(H * 0.66)}px "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`;
 const anim = (el, kf, o) => { try { return el && el.animate ? el.animate(kf, o) : null; } catch { return null; } };
 
-export { PING_MS, SURF_MS, DIAG_N, diagLine };
+export { PING_MS, SURF_MS };
 
 export function createView() {
   let root = null, st = null, judge = null, gone = false, offTall = null;
@@ -59,8 +59,7 @@ export function createView() {
   let buoys = new Set(), pending = new Set(), inflight = new Map(), seq = 0, offset = 0, bestRtt = Infinity, net = false;
   let queue = [], flying = false, calls = 0;   // DFIX3 — the taps waiting for the next call; one coalesced call in flight at a time; the calls made
   const taps = [];                             // the dev-only timing: { cell, ms: the tap → its number on screen, server: Server-Timing's phases }
-  let owner = false, pings = 0, downs = 0, touches = 0, touched = 0;   // (DAILY A — the moves fired on a DOWN; the touches THE TOUCH GUARD let go; the pulses)                // DFIX5 — the owner's readout on (the server's `start` says so — never the phone); the rings sent
-  const digMs = [];                            // DFIX5 — the owner's readout: the last DIAG_N digs (release → the number painted)
+  let pings = 0, downs = 0, touches = 0, touched = 0;   // (DAILY A — the moves fired on a DOWN; the touches THE TOUCH GUARD let go; the pulses)
   let timers = [], tickT = 0, netT = 0, clockT = 0, press = null;
   const landing = new Set();      // CC2: lights the server has named whose beam is still on its way (painted lit when it lands)
   let beams = 0;                  // beams in flight (the hook + the E2E)
@@ -100,8 +99,6 @@ export function createView() {
     // DFIX3 — THE ONE-TIME HINT (state.hint — the DAILY screen hands it in on a player's first COAST CLEAR): one calm line across the screen's
     // foot (never a tap taken), gone once the first dig reveals a number (the run host then marks it seen on the server — never again)
     els.hint = h('p.cc-hint', { hidden: !(st && st.hint) }, st && st.hint ? String(st.hint) : '');
-    // DFIX5 — THE OWNER'S DIG READOUT (owner only — `start` says so): "DIG 148 MS · SERVER 9 MS · NET 139 MS · MEDIAN 152 MS" at the screen's top
-    els.diag = h('p.cc-diag', { hidden: true, 'aria-hidden': 'true' });
     // the radar's own light: the slow sweep turning across the screen + the faint scanlines (static) + the screen's red pulse (CAUGHT) + the
     // green COAST CLEAR wash (WIN) — every one on the GPU (transform / opacity)
     els.sweep = h('i.cc-sweep', { 'aria-hidden': 'true' });
@@ -115,7 +112,7 @@ export function createView() {
     els.pings = Array.from({ length: 3 }, () => h('i.cc-pg', h('i.cc-pa'), h('i.cc-pb')));
     els.touches = Array.from({ length: 3 }, () => h('i.cc-tc'));
     els.over = h('div.cc-over', { 'aria-hidden': 'true' }, ...els.cores, ...els.pings, ...els.touches);
-    els.face = h('div.cc-face', els.water, bc.el, els.over, els.board, els.sweep, els.scan, els.red, els.wash, els.hint, els.diag);
+    els.face = h('div.cc-face', els.water, bc.el, els.over, els.board, els.sweep, els.scan, els.red, els.wash, els.hint);
     // DIG / BEACON: backlit glass set INTO the two painted wells (the traced openings — one glass per look, the look on screen shows); the tap
     // area = the whole well
     els.dig = h('button.cc-mode-b', { type: 'button', 'data-m': 'dig', 'aria-label': 'DIG', onclick: () => pickMode('dig') });
@@ -444,21 +441,6 @@ export function createView() {
     taps.push({ cell: m.cell, ms, server });
     if (taps.length > 400) taps.shift();
     if (DEBUG) console.info(`[cc] tap → number ${ms} ms`, server ? Object.entries(server).map(([k, v]) => `${k} ${v}`).join(' · ') : '');
-    if (owner && m.a === 'dig') {
-      // (the frame after the number lands = painted; a page with no frames coming — a hidden pane — falls back to a timer)
-      let once = false; const go = () => { if (!once) { once = true; diag(m, server); } };
-      requestAnimationFrame(go); setTimeout(go, 100);
-    }
-  }
-  /** DFIX5 — THE OWNER'S DIG READOUT: the last dig (the finger lifted → its number painted — measured at the frame after it lands), the
-   *  server's own total (Server-Timing), the rest = the network; + the median of the last DIAG_N. Owner only (the server's `start` says so). */
-  function diag(m, server) {
-    if (gone || !els.diag) return;
-    const ms = Math.round(performance.now() - m.at);
-    digMs.push(ms); if (digMs.length > DIAG_N) digMs.shift();
-    const sv = server && Number.isFinite(Number(server.total)) ? Math.round(Number(server.total)) : null;
-    els.diag.textContent = diagLine(ms, sv, digMs);
-    els.diag.hidden = false;
   }
   /** the newest /api/daily answer's Server-Timing (same origin: the browser hands the phases to the resource entries) → { phase: ms, phase_: desc } */
   function serverTimingNow() {
@@ -644,7 +626,6 @@ export function createView() {
     els.note.textContent = ''; els.note.classList.remove('is-on'); net = false;
     const first = !ready;
     day = r.day || day;
-    owner = !!r.owner;   // (DFIX5 — the owner's dig readout: the server's word, never the phone's)
     doneScore = r.done != null ? r.done : null;
     if (doneScore != null) finished = 'RECORDED';
     setView({ ...emptyView(), ...r.run, startedAt: (r.run && r.run.startedAt) || r.startedAt });
@@ -776,7 +757,7 @@ export function createView() {
         queued: () => queue.length, calls: () => calls, taps: () => taps.slice(),   // (DFIX3 — the coalescing + the timing)
         fit: () => fitted, fitAll: () => fit, endFit: () => endFit, breath: () => (scene ? scene.breath() : null), pic: () => (scene ? scene.name() : ''), sceneReady: () => (scene ? scene.ready().then(() => true) : Promise.resolve(false)),
         digOn: () => digOn(), downs: () => downs, guarded: () => touches, touched: () => touched,   // (DAILY A)
-        pings: () => pings, diag: () => (els.diag && !els.diag.hidden ? els.diag.textContent : ''), owner: () => owner,   // (DFIX5)
+        pings: () => pings,   // (DFIX5)
         // (CITY A — item 32: the end line for a made-up result (spots / pauses), painted + fitted as the end screen does — the e2e's wrap check)
         endLineFor: (v) => new Promise(res => { const el = els.end && els.end.querySelector('.cc-end-line'); if (!el) { res(null); return; } el.style.letterSpacing = ''; el.textContent = endLineNb({ ...view, ...v }); fitEndLine(el); requestAnimationFrame(() => requestAnimationFrame(() => res({ text: el.textContent, ls: el.dataset.ls }))); }),
         shareInputs: () => shareInputs(view, dayKey()), shareLine: () => shareLine(view, dayKey()),
@@ -798,7 +779,7 @@ export function createView() {
       if (offTall) { offTall(); offTall = null; }
       delete window.__coastclear;
       root = null; cells.length = 0; press = null; pending = new Set(); inflight = new Map(); landing.clear(); beams = 0; queue = []; flying = false; taps.length = 0;
-      digMs.length = 0; owner = false; pings = 0; downs = 0; touches = 0; touched = 0;
+      pings = 0; downs = 0; touches = 0; touched = 0;
     },
   };
   return api;

@@ -324,20 +324,20 @@ await H.run(async () => {
   // the call's own network time, from the browser's resource entry)
   { const lag = await q.evaluate(t0 => { const e = performance.getEntriesByType('resource').filter(x => /\/api\/daily$/.test(x.name) && x.startTime >= t0 - 5)[0]; const t = window.__coastclear.taps()[0]; return e && t ? Math.round(t.ms - (e.responseEnd - e.startTime)) : null; }, await q.evaluate(() => performance.now()) - (Date.now() - t0) - 50);
     ok(lag != null && lag < 40, `the number lands the moment its answer does — never held for the ping (tap → number minus the call: ${lag} ms)`); }
-  // DFIX5 — THE OWNER'S DIG READOUT: BOB made the owner on the emulators (testAdmins — ADMIN_PIDS on the live site): a fresh start says so, the
-  // next dig writes "DIG … MS · SERVER … MS · NET … MS · MEDIAN … MS" under the board; ALICE (a player) never sees it
+  // NO READOUT, THE FIRST ROW CLEAR (Ben, Dec 23): BOB made the owner on the emulators (testAdmins — ADMIN_PIDS on the live site), a fresh start
+  // says so (the server's flag stays), a dig is timed (`taps()`) — and nothing lies on the first row: every square of it is its own top element
   {
     const bobPid = await pidOf(q);
     await ref(`testAdmins/${bobPid}`).set(true);
+    const said = await q.evaluate(() => import('/js/profile/api.js').then(m => m.api('daily', { action: 'start', game: 'coastclear' })).then(r => r.owner === true, e => String(e.message || e)));
     await q.evaluate(() => window.__coastclear.resync());
-    const v2 = await V(q), c2 = [...Array(108).keys()].find(i => !L.has(i) && !openSet(v2).has(i));
-    await tap(q, c2); await idle(q);
-    await q.waitForFunction(() => window.__coastclear.diag() !== '', { timeout: 3000 });
-    const d = await q.evaluate(() => ({ text: window.__coastclear.diag(), owner: window.__coastclear.owner(), box: (() => { const e = document.querySelector('.cc-diag'), b = document.querySelector('.cc-board'); const r = e.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { below: r.top >= document.querySelector('.cc-face').getBoundingClientRect().top - 1 && r.bottom <= rb.top + rb.height * 0.2, fits: e.scrollWidth <= e.clientWidth + 1 }; })() }));
-    const aliceSees = await p.evaluate(() => (window.__coastclear ? window.__coastclear.diag() : ''));
+    const before = await q.evaluate(() => window.__coastclear.taps().length), v2 = await V(q), c2 = [...Array(108).keys()].find(i => !L.has(i) && !openSet(v2).has(i));
+    await tap(q, c2); await idle(q); await calm(q);
+    const d = await q.evaluate(() => { const cells = [...document.querySelectorAll('.cc-cell')].slice(0, 9), face = document.querySelector('.cc-face'); const over = [...face.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(), f = cells[0].getBoundingClientRect(); return e.textContent.trim() && !e.closest('.cc-board, .cc-hint') && getComputedStyle(e).opacity !== '0' && getComputedStyle(e).display !== 'none' && r.width > 0 && r.top < f.bottom && r.bottom > f.top && !e.closest('.cc-wash'); }).map(e => e.className);
+      return { diag: !!document.querySelector('.cc-diag'), over, text: /\bMEDIAN\b|\bNET \d/.test(document.querySelector('.cc-screen').textContent), top: cells.filter(c => { const r = c.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + 3); return e === c || c.contains(e); }).length, taps: window.__coastclear.taps().length }; });
     await ref(`testAdmins/${bobPid}`).remove();
-    ok(d.owner && /^DIG \d+ MS · SERVER \d+ MS · NET \d+ MS · MEDIAN \d+ MS$/.test(d.text) && d.box.below && d.box.fits && !aliceSees, `THE OWNER'S READOUT at the screen's top (THE RADAR), one line ("${d.text}"); a player sees none`);
-    await shotAll(q, 'cc-02b-owner-readout');
+    ok(said === true && d.taps > before && !d.diag && !d.text && !d.over.length && d.top === 9, `NO READOUT on the owner's own phone (the server still says owner: ${said}): the first row's nine squares lie open (${d.top} of 9)${d.over.length ? `, over it: ${d.over}` : ''}; the dig was timed all the same`);
+    await shotAll(q, 'cc-02b-owner-no-readout');
   }
   for (const c of board.lights.slice(0, 2)) { await tap(q, c); await calm(q); }
   await tap(q, board.lights[2]);

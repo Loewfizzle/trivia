@@ -352,11 +352,6 @@ body[data-look="day"] .cc-end .cc-end-t { text-shadow: 0 1px 0 rgba(255, 255, 25
 .cc-screen { --cc-ping: #9ff0ff; --cc-ping-glow: rgba(95, 214, 255, 0.7); }
 body[data-look="day"] .screen.cc-screen { --cc-ping: #1f5fe0; --cc-ping-glow: rgba(255, 255, 255, 0.9); }
 
-/* ---- DFIX5 — THE OWNER'S DIG READOUT (owner only — the server's `start` says so): one small line under the board, both looks ---- */
-.cc-diag { flex: none; margin: 4px 0 0; padding: 0 4px; max-width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip;
-  font: 700 clamp(9px, 2.5vw, 11px) / 1.3 var(--font-mono); letter-spacing: 0.04em; color: var(--cc-ink); }
-.cc-diag[hidden] { display: none; }
-
 /* ---- DAILY A — THE TOUCH PULSE (js/games/coastclear/view.js#touch; CC_DIG_ON — logic.js): the instant a finger lands on a tile, one soft glow
    out of it in the TICKET's colour (js/daily/ticket-art.js#TICKET_INK coastclear — night #9cff7a · day #2e9a2a: HIGH RISE DAILY B's recolour, the alien green) while the tile presses in;
    then its digging state (.is-wait's shimmer) until the answer surfaces the number. transform + opacity only; reduced motion = a still flash. */
@@ -407,11 +402,10 @@ body[data-look="day"] .cc-screen .cc-end .cc-end-t { color: #8dffb8; text-shadow
 .cc-screen .cc-mc.is-light::after { inset: 28%; border-radius: 50%; border: 1.5px solid rgba(255, 120, 120, 0.55); background: none; }
 .cc-screen .cc-mc.is-buoy::after, .cc-screen .cc-mc.is-miss::after { inset: 18%; border-radius: 50%; background: radial-gradient(circle, var(--rd-beacon-core) 0 34%, transparent 36%); box-shadow: inset 0 0 0 1.3px var(--rd-beacon); }
 
-/* ---------------- THE ONE-TIME HINT + THE OWNER'S READOUT on the radar: across the screen's foot / top, never a tap taken */
+/* ---------------- THE ONE-TIME HINT on the radar: across the screen's foot, never a tap taken */
 .cc-screen .cc-hint { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; margin: 0; padding: 14px 8px 7px; max-width: none; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(2, 8, 5, 0.9) 42%); color: #a8ffc8; text-shadow: 0 0 6px rgba(80, 255, 150, 0.45);
   font: 700 calc(11px * var(--u, 1)) / 1.3 var(--rd-mono); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-align: center; }
-.cc-screen .cc-diag { position: absolute; left: 0; right: 0; top: 0; z-index: 6; margin: 0; padding: 3px 6px; pointer-events: none; background: rgba(2, 8, 5, 0.8); color: #a8ffc8; }
 .cc-screen .cc-touch { --cc-touch: #9cff7a; }
 @media (prefers-reduced-motion: reduce) {
   .cc-screen .cc-water::before, .cc-sweep, .cc-core-d { animation: none !important; }

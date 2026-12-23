@@ -29,7 +29,6 @@
                               (real pointer events: the rings on the DOWN, the number SURFACING when it lands) — a real touch stops the script
        &dig=up|down           DAILY A — when a dig fires (logic.js#CC_DIG_ON — the default 'down': DIG digs on the touch-down, buoys from the
                               BUOY switch only · 'up' = the dig on the lift, press-and-hold = a buoy)
-       &diag=1                DFIX5 — THE OWNER'S DIG READOUT under the board (the fake's `start` says owner, as the server does for ADMIN_PIDS)
        the audio: the console's unlock-on-tap is installed here (audio/engine.js#installAudio) — tap once and the sounds play (an iPhone too)
        window.__coastclear = the view's hook · window.__preview = { judge, board, counts, play } -->
 <link rel="stylesheet" href="/css/daily.css">
@@ -89,7 +88,7 @@ const fail = (status, code) => Object.assign(new Error(code), { status, code });
 // THE FAKE SERVER: a local record, the same pure rules (api/_lib/cc.js → logic.js#serverAct)
 const judge = {
   kind: 'fake', record: newRecord(T0), board, score: null, calls: 0,
-  async start() { await tick(); return { startedAt: T0, done: this.score, run: runView(this.record, board, { startedAt: T0 }), day: DAY, now: Date.now(), ...(q.get('diag') === '1' ? { owner: true } : {}) }; },
+  async start() { await tick(); return { startedAt: T0, done: this.score, run: runView(this.record, board, { startedAt: T0 }), day: DAY, now: Date.now() }; },
   async act(action, args) {
     this.calls++;
     await tick();

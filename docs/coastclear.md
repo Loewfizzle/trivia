@@ -126,7 +126,7 @@ comes back (`judge.resume()` on mount); any move resumes it too.
 ## THE RADAR (the owner, Dec 20 2026 — docs/games/plan.md "COAST CLEAR — THE RADAR"; the pass: docs/games/passes/coastclear-radar.md)
 LOOK + SOUND ONLY: the rules, the scoring, the server's judging and the share card's data are unchanged (RE-PUBLISH: NO). It REPLACES the CC2
 screen described above (the sign + status row + the glass harbor + the DIG / BUOY switch + the lighthouse) — the moves, the network, the
-pauses, the resume, THE ONE-TIME HINT, the owner's readout + the end's content are the same code.
+pauses, the resume, THE ONE-TIME HINT + the end's content are the same code.
 - **THE CONSOLE:** Grok's painted smuggler's-speedboat RADAR console (80s → cyberpunk — THE ERA rule) fills the screen (`scene.js`; night /
   day = the console's look, a crossfade once decoded — NEVER REVEAL UNBAKED). The game draws only the live pieces into the painted shapes:
   the board on the screen face, the time in RED LED digits in the left window, the beacons left in AMBER in the right window, the three
@@ -394,10 +394,8 @@ the rankings, the streak hooks, the switch-over.
 the server's own work **7 ms** (auth 1 · load 3 · tx 3 — one attempt). So the server barely works; its real cost on the live site is the DISTANCE:
 two database round trips cle1 ↔ Iowa (~20 ms each) per dig. And the dig fires on the finger's LIFT (a long-press must stay a buoy), so the
 press itself was part of the wait.
-- **THE OWNER'S READOUT** (`view.js#diag`, `logic.js#diagLine`): `start` says `owner: true` to the owner's phone only (ADMIN_PIDS — the /admin
-  test; on the emulators also `testAdmins/{pid}`; a cartridge with `diag`); the view writes ONE line under the board after every dig — **"DIG 148 MS
-  · SERVER 9 MS · NET 139 MS · MEDIAN 152 MS"** (the finger lifted → the number painted, measured at the next frame; Server-Timing's total; the
-  rest = the network; the median of the last 10). Never shown to anyone else; both looks (`.cc-diag`, the game's ink). The judge passes `owner` through.
+- **THE OWNER'S READOUT — REMOVED** (Ben, Dec 23: it lay on the first row; "COAST CLEAR — THREE FIXES" below). The server's `start` still says `owner: true` to
+  the owner's phone (a cartridge with `diag`), and Server-Timing + `view.js#timed` / `taps()` still time every dig.
 - **THE HELD RUN** (`api/daily.js#heldRun`): a warm instance KEEPS the runner's record + start listeners between moves (keyed by the token's pid
   + the run's day — never the phone's word), so a warm dig reads NOTHING before its transaction: **one database round trip, was two** (~20 ms off
   each warm dig on the live site). Every guarantee is the transaction's — a stale cache is checked by the database and retried; a repeat / a
@@ -418,7 +416,7 @@ press itself was part of the wait.
   `cc.js#extra` replays the record at the finish → `dly/coastclear/{day}/e/{pid}` (a run finished before this pass: computed once from its
   record — `api/_lib/every.js#extraOf`). The end screen already says it ("1 SPOTTED · +30 s" + the spot on the shrunk harbor); SHARE TODAY's
   section already draws a lit lamp per spot in its art strip — both unchanged.
-- Previews: `coastclear-preview.html?ping=1` (a 300 ms line + a scripted press every 2.2 s; a real touch stops it) · `&diag=1` (the readout).
+- Previews: `coastclear-preview.html?ping=1` (a 300 ms line + a scripted press every 2.2 s; a real touch stops it).
 - Tests: `tests/dfix5.test.mjs` (the line, the timings, transform + opacity only, the icons) · `coastclear.test.mjs` 16 · `e2e-coastclear` 41 (+ the
   ping in the same event, a long-press pinged then a buoy and no dig, a number never held for the ping, the readout + a player sees none).
 
@@ -435,7 +433,7 @@ press itself was part of the wait.
 - **THE TOUCH GUARD**: one finger at a time — a trusted non-primary pointer, or any second pointer while a press is held, never digs
   (`__coastclear.guarded()` counts them).
 - **THE FITTED BOARD** (`view.js#watchFit` / `#fitBoard`): the cell is sized from the height ACTUALLY left — `.cc-play`'s own box (a flex
-  child: its height IS what the header, the quiet line + DIG / BUOY leave) minus the status row, the one-time hint + the owner's readout when
+  child: its height IS what the header, the quiet line + DIG / BUOY leave) minus the status row + the one-time hint when
   shown — MEASURED by ONE ResizeObserver (a resize, a turn, the safe areas, the hint going; never a read in a frame loop) → `--cc-fit` on the
   screen; `css/coastclear.css` `--cc-cell` = the smaller of the width's cell and it (the old `100dvh − 236px` estimate only until it lands;
   the floor 16 px, was 28 — a row is never cut).
