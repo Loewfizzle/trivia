@@ -59,7 +59,7 @@ import { roomStarted, midDaily, roomGameProof } from './_lib/daily-room.js';
 import { closeDays, recloseDay, sweepRuns } from './_lib/daily-close.js';
 import { dailyOf, bucketOf, standing, todayView, todaysDailies, dailyRow, BAND_MIN, altPairOf, switchedOn } from '../js/core/daily.js';
 import { streakDay, dayNum, dayOf, dayStartAt, countsOn } from '../js/core/streak.js';
-import { dailyStep, countHeldStep } from '../js/core/progress.js';
+import { dailyStep, countHeldStep, lastOf } from '../js/core/progress.js';
 import { levelOf, emblemRank } from '../js/core/levels.js';
 import { easternParts, weekKey } from '../js/core/week.js';
 import { isPid } from './_lib/profiles.js';
@@ -71,6 +71,7 @@ const weekLib = () => import('./_lib/week.js');   // (lazy — it pulls the boar
 const crownWeek = o => weekLib().then(m => m.crownWeek(o));
 // THE PLACE BONUS (the owner, Dec 18–19 — _lib/daily-places.js): a day that is over settled ONCE (after its close + the sweep, BEFORE the crowning);
 // a counting finish / a raise / a release that lands on a day already over RE-SETTLES that day (lazy: a dig never needs it)
+const settlePublished = (...a) => import('./_lib/publish.js').then(m => m.settlePublished(...a));   // (lazy — it pulls the boards; THE ONE PUBLISH: what everybody sees = the newest stats)
 const placesLib = () => import('./_lib/daily-places.js');
 const settleDays = o => placesLib().then(m => m.settleDays(o));
 const resettleDay = o => placesLib().then(m => m.resettleDay(o)).catch(() => null);
@@ -840,7 +841,7 @@ async function raiseRun({ pid, cart, day, now, today, ended = () => now, base, k
     const pts = counts ? dailyPoints(cart.id, kept, day, tk) : null, wk = weekOfDay(day);   // (THE RESCORE: the curve of the run's OWN day — a released old day keeps the old one; THE PASSWORD'S TIME: the run's verified time)
     const [fOpen, seed] = await Promise.all([first || release ? import('./_lib/founder.js').then(m => m.founderOpen(now)).catch(() => false) : false, release ? weekSeed(pid, wk) : null]);
     const flags = counts && cart.judged && cart.flags && record ? cart.flags({ record, day, startedAt, data }) : null;
-    await ref(`pstats/${pid}`).transaction(cur => {
+    const tx = await ref(`pstats/${pid}`).transaction(cur => {
       if (cur == null) return null;
       let nx = cur, changed = false;
       const cur0 = seed && cur.dp ? { ...cur, dp: seedWeek(cur.dp, wk, seed) } : cur;
@@ -865,6 +866,7 @@ async function raiseRun({ pid, cart, day, now, today, ended = () => now, base, k
       const two = next.dp && next.dp.w ? { ...next, dp: { ...next.dp, w: Object.fromEntries(Object.entries(next.dp.w).sort((x, y) => (x[0] < y[0] ? -1 : 1)).slice(-2)) } } : next;
       await ref('/').update({ ...overallPaths(pid, two, { hidden: hiddenOf(prof, next), now }), ...weekPaths(pid, next.dp, wk), ...(prof && (got || release) ? { [`profiles/${pid}/m`]: playCount(next) } : {}),
         ...(prof && got && got.xp ? { [`profiles/${pid}/x`]: xp, [`profiles/${pid}/l`]: levelOf(xp), [`profiles/${pid}/r`]: emblemRank(xp) } : {}) }).catch(e => console.warn('raise boards', e && e.message));
+      await settlePublished(pid, tx.snapshot.val(), { hidden: prof && prof.h, now, wks: [wk] });   // (Dec 22: another payment in the same moment — the newest numbers last)
       forgetWeek();
       if (got) {
         // (the counted play that crosses the listing floor puts every board up at once — the finish's rule)
@@ -1038,9 +1040,9 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   // (THE RESCORE: by the run's own DAY — daily-points.js#RESCORE_DAY; THE PASSWORD'S TIME: a `timed` row reads the run's VERIFIED time — the tie key)
   const ptk = counts && POINTS[cart.id] && POINTS[cart.id].timed ? tieKey(cart, record, startedAt, data) : null;
   const points = counts ? dailyPoints(cart.id, kept, day, ptk) : null;
-  let cur0 = null;
+  let cur0 = null, told = null;
   let db = null;
-  if (!preReset) await ref(`pstats/${pid}`).transaction(cur => {
+  const paid = preReset ? null : await ref(`pstats/${pid}`).transaction(cur => {
     cur0 = cur; res = dailyStep(cur, { game: cart.id, day, now, top: stand.top, rank: stand.better + 1, n: stand.n, hourET: easternParts(day === today ? now : startedAt).h, outage, founderOpen: fOpen, flags, today: live, counts, points });
     // DAILY A — DAILY BEST in the SAME transaction (the player's own result, counted or not — each daily's own rule: core/daily-best.js)
     db = (cur && cur.db) || null;
@@ -1060,11 +1062,18 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
     //  player from their 3rd day played — lb.js#hiddenOf)
     const [{ overallPaths, hiddenOf, playCount, minMatches, syncBoards }, prof] = await Promise.all([import('./_lib/lb.js'), val(`profiles/${pid}`)]);
     await ref('/').update({ [`profiles/${pid}/s`]: st.n, [`profiles/${pid}/sd`]: st.d, [`profiles/${pid}/x`]: xp, [`profiles/${pid}/l`]: levelOf(xp), [`profiles/${pid}/r`]: emblemRank(xp), [`profiles/${pid}/m`]: playCount(res.next), ...overallPaths(pid, res.next, { hidden: hiddenOf(prof, res.next), now }), ...(points != null ? weekPaths(pid, res.next.dp, weekOfDay(day)) : {}) });
+    await settlePublished(pid, paid.snapshot.val(), { hidden: prof && prof.h, now, wks: [weekOfDay(day)] });   // (Dec 22: another payment, or the switch, in the same moment — the newest numbers last)
     if (points != null) forgetWeek();
     // (PD-3 Group 0 — WHO GETS LISTED: a counted daily finish is a counted play — the one that crosses the floor puts every board up at once)
     if (prof && !prof.h && counts && playCount(res.next) >= minMatches() && playCount(cur0) < minMatches()) await syncBoards(pid, { now }).catch(() => {});
     await bumpOwners(res.items, !(res.next.g && Object.keys(res.next.g).length) && res.dl.n === 1, res.ach).catch(() => {});
     if (res.next.fd) await ref(`profiles/${pid}/fd`).set(true);
+  }
+  // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: … and one whose first call DIED between the pay and the profile — the profile still shows the old XP — puts
+  //  everything shown right and answers with what that payment wrote down: progress.js#keepLast)
+  else if (res && cur0 && (await stale(pid, cur0))) {
+    await settlePublished(pid, null, { now, wks: [weekOfDay(day)] }); forgetWeek();
+    told = lastOf(cur0, `daily_${cart.id}_${day}`);
   }
   // (THIS WEEK: a finish sent again — its first answer lost after the stats landed — writes the week's copy once more: the same numbers)
   else if (points != null && cur0) { const wp = weekPaths(pid, cur0.dp, weekOfDay(day)); if (Object.keys(wp).length) { await ref('/').update(wp).catch(() => {}); forgetWeek(); } }
@@ -1076,7 +1085,12 @@ async function finishRun({ pid, cart, day, now, today = streakDay(now), result =
   if (counts && claim.committed && day !== streakDay(end)) await resettleDay({ game: cart.id, day, now: end });   // (THE PLACE BONUS: a counting finish that crossed 4 am — that day's places decided again)
   return { day, score: kept, again: !claim.committed, counted: counts, ...bestView((db || {})[cart.id], day), ...(rf ? { rf: true } : {}), ...(preReset ? { pre: true } : {}), ...(counts || preReset || review ? {} : { countsFrom: dayStartAt(dayOf(dayNum(streakDay(Number(createdAt) || now)) + 1)) }), ...(review ? { held: true } : {}),
     stand: { n: stand.n, pct: stand.pct, top: Math.round(stand.top * 10) / 10, band: stand.band ? stand.band.name : null },
-    outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept ? res.week || 0 : 0, points: res.points } : null };
+    outcome: res && !res.skip ? { streak: res.streak, items: res.items, ach: res.ach, xp: res.xp, lv: res.lv, swept: res.swept, run: res.swept ? res.week || 0 : 0, points: res.points } : told ? { streak: told.streak, items: told.items || [], ach: told.ach || [], xp: told.xp, lv: told.lv, swept: !!told.swept, run: told.swept ? told.week || 0 : 0, points: told.points ?? null } : null };
+}
+/** the profile's copy is behind the stats: the call that paid them never wrote it */
+async function stale(pid, stats) {
+  const p = await val(`profiles/${pid}`);
+  return !!p && ((Number(p.x) || 0) !== (Number(stats.xp) || 0) || (stats.st && stats.st.d && p.sd !== stats.st.d));
 }
 
 /** CITY E — THE TAPPABLE SHARE CARD's two GETs (no sign-in: a link preview fetches them): ?s=<code> → the link-preview page (an unknown /

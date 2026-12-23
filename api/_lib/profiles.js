@@ -48,6 +48,29 @@ export async function pidOf(uid) {
   return isPid(pid) ? pid : null;
 }
 
+/**
+ * WHOSE MATCH IS IT (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22 2026): the card this device wore WHEN THE MATCH ENDED (`at`) — a report can land long after it
+ * (a phone offline, another phone of the table, the 45 s hold), and the device may be on another card by then, or signed out by MAKE A NEW KEY:
+ *   · signed out AFTER it: the card it was signed out of (uidout/{uid}) — it used to be nobody's, for good; signed out before it: nobody's
+ *   · another card restored AFTER it: the one before (ppriv/{pid}/was/{uid} — linkDevice) — it used to be paid into the new card
+ *   · that card is gone (a blank one the phone made by itself — dropIfBlank): the one the device wears now
+ */
+export async function payeeOf(uid, at) {
+  const now = await pidOf(uid);
+  let pid = now, left = null;
+  if (!pid) {
+    const out = await val(`uidout/${uid}`);
+    if (!out || !isPid(out.pid) || !(Number(out.at) >= at)) return null;
+    pid = left = out.pid;
+  }
+  for (let i = 0; i < 4; i++) {
+    const was = await val(`ppriv/${pid}/was/${uid}`);
+    if (!was || !isPid(was.pid) || was.pid === pid || !(Number(was.at) > at) || !(await val(`profiles/${was.pid}/n`))) break;
+    pid = was.pid;
+  }
+  return pid === left && !(await val(`profiles/${pid}/n`)) ? null : pid;
+}
+
 export async function publicProfile(pid) {
   const p = await val(`profiles/${pid}`);
   if (!p) return null;
@@ -221,8 +244,8 @@ export async function signInLimit(uid, ip, now) {
 
 /** This device (uid) joins the profile — the restore key's and the passkey's one path; a blank profile the device made alone goes */
 export async function linkDevice(uid, pid, now = Date.now()) {
-  const old = await pidOf(uid);
-  await ref('/').update({ [`uids/${uid}`]: pid, [`ppriv/${pid}/uids/${uid}`]: now, [`uidout/${uid}`]: null });   // (B14: a signed-out device is back)
+  const old = await pidOf(uid), out = old ? null : await val(`uidout/${uid}`), from = old || (out && isPid(out.pid) ? out.pid : null);
+  await ref('/').update({ [`uids/${uid}`]: pid, [`ppriv/${pid}/uids/${uid}`]: now, [`uidout/${uid}`]: null, ...(from && from !== pid ? { [`ppriv/${pid}/was/${uid}`]: { pid: from, at: now } } : {}) });   // (B14: a signed-out device is back · `was`: payeeOf — a match still waiting is the card's that played it)
   if (old && old !== pid) await dropIfBlank(old, uid);
   return { pid, profile: await publicProfile(pid) };
 }

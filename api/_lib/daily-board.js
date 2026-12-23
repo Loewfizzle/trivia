@@ -60,6 +60,7 @@ export async function creditRun({ pid, game, day, i = 0, run, now = Date.now(), 
     const patch = boardPaths(pid, stats, { hidden: !listed, now, only: game });
     for (const [b, v] of Object.entries(res.av || {})) patch[`profiles/${pid}/av/${b}`] = v == null ? null : v;
     if (Object.keys(patch).length) await ref('/').update(patch);
+    await import('./publish.js').then(P => P.settlePublished(pid, stats, { hidden: prof.h, now, at }));   // (Dec 22: another payment in the same moment — the newest numbers last)
     clearBoardCache();
   }
   const items = [...(res.items || []), ...((extra && extra.items) || [])], ach = [...(res.ach || []), ...((extra && extra.ach) || [])];

@@ -2338,3 +2338,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - (Dec 22, after the pass) OC10's rules file, database.rules.dec21-oc10.json, WAS published on Dec 21. Closed.
 - (Dec 22, after the pass) PICKING EASY RUNS (a cheater starts solo run after run and plays only the ones with challenges he likes — his answers are graded all the same): LEFT, accepted. Closed.
 - (Dec 22, after the pass) THE MADE-UP SECOND PLAYER (a modified phone: 15 XP, up to 4 a day, never a counted play, never THE BOARD): LEFT, accepted. Closed.
+
+## XP, LEVELS + ACCOUNTS — BUG HUNT (Ben, Dec 22, overnight — JOB 1 of two) (no new features, no redesign, no change to points, XP amounts, timings or game rules; the pass log: docs/games/passes/accounts-bug-hunt.md)
+- Every payer, the level, the items, the streak, THE BOARD, the accounts (keys, passkeys, two devices, sign-out, rename, friends, gifts) are hunted. Every
+  bug proven by a test that is red on today's code before its fix; no proof = listed as SUSPECTED, untouched.
+- Nothing already earned is touched, no backfill: who may have been affected, how and how many is listed for Ben.
+- What the last four passes proved clean is not hunted again (dailies-bug-hunt, rooms-bug-hunt, pay-the-leaver, oc-solo-bug-hunt).
+- Already accepted, not worked on: picking easy OVERCLOCK runs · the made-up second player's 15 XP · forged OVERCLOCK start times · a quitter keeping his
+  place's XP.
+- JOB 2 (PHONE BEHAVIOUR) starts its first code change only once JOB 1 is pushed and seen green.

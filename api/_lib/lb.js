@@ -184,10 +184,18 @@ export async function topRows(board, period, now = Date.now()) {
 
 /** Writes (or clears) every board entry of a player from their stored stats. */
 export async function syncBoards(pid, { now = Date.now(), only = null } = {}) {
-  const [stats, prof] = await Promise.all([val(`pstats/${pid}`), val(`profiles/${pid}`)]);
-  if (!prof) return {};
-  const paths = boardPaths(pid, stats || {}, { hidden: hiddenOf(prof, stats), now, only });
-  if (Object.keys(paths).length) await ref('/').update(paths);
+  // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: a payment that lands while these rows are being written — or a second tap on the switch — was written over
+  //  with the older numbers: read again after the write, and once more from the newest until nothing moved — publish.js's rule)
+  const read = () => Promise.all([val(`pstats/${pid}`), val(`profiles/${pid}`)]);
+  let [stats, prof] = await read(), paths = {};
+  for (let i = 0; i < 6 && prof; i++) {
+    paths = boardPaths(pid, stats || {}, { hidden: hiddenOf(prof, stats), now, only });
+    if (!Object.keys(paths).length) break;
+    await ref('/').update(paths);
+    const [s2, p2] = await read(), still = JSON.stringify(s2) === JSON.stringify(stats) && !!(p2 && p2.h) === !!prof.h;
+    stats = s2; prof = p2;
+    if (still) break;
+  }
   clearBoardCache();
   return paths;
 }

@@ -8,7 +8,6 @@
 import { boardDef, better, BOARD_GAMES, goalGames } from './boards.js';
 import { matchXp, soloXp, weeklyGoal, goalProgress, GOAL_XP, SOLO_DAY_XP } from './ranks.js';
 import { levelOf, rewardsBetween, rewardsUpTo } from './levels.js';
-import { SIGN_EMBLEMS } from './items.js';
 import { weekKey } from './week.js';
 import { streakDay, streakPlay, dayNum, dayOf, dayStartAt, trueSeed, TRUE_PROOF } from './streak.js';
 import { noteMatch, noteEvent, awardAll } from './achievements.js';
@@ -19,6 +18,32 @@ import { avgStep, avgOf } from './board-avg.js';
 const prevDayKey = d => dayOf(dayNum(d) - 1);
 
 export const KEEP_KEYS = 60;
+/**
+ * THE PAID KEYS (pstats.m — { key: when it was paid }), pruned (PURE). XP, LEVELS + ACCOUNTS — BUG HUNT (Dec 22 2026): a match, a daily and a PENTHOUSE
+ * shared the 60 newest: 60 quick solo runs later the same day pushed a daily's key out, and its finish sent again was paid again.
+ *   · a day's keys (`daily_…` / `ph_…`) are kept by their DAY — DAY_KEYS_KEEP days, longer than a day can come back (daily-release.js: 16) — and never
+ *     take a match's place;
+ *   · a match's: the 60 newest + every one younger than MATCH_KEYS_MS (a report can come 6 h late), at most MATCH_KEYS_MAX
+ */
+export const DAY_KEYS_KEEP = 21, MATCH_KEYS_MS = 24 * 3600_000, MATCH_KEYS_MAX = 300;
+const DAY_KEY = /^(?:daily|ph)_.+_(d\d{8})$/;
+export function pruneKeys(m, now) {
+  const floor = dayOf(dayNum(streakDay(now)) - DAY_KEYS_KEEP), matches = [];
+  for (const k of Object.keys(m)) { const d = DAY_KEY.exec(k); if (!d) matches.push(k); else if (d[1] < floor) delete m[k]; }
+  matches.sort((a, b) => m[b] - m[a]).forEach((k, i) => { if (i >= MATCH_KEYS_MAX || (i >= KEEP_KEYS && now - m[k] > MATCH_KEYS_MS)) delete m[k]; });
+  return m;
+}
+/**
+ * WHAT THE LAST PAYMENTS SAID (pstats.lo — { key: JSON }, the newest LAST_KEEP of the past hour): written in the payment's OWN transaction, so a function that
+ * dies right after it can still be answered for: the retry finds the key paid AND what it paid (api/_lib/stats.js, api/daily.js). (Dec 22 2026)
+ */
+export const LAST_KEEP = 3, LAST_MS = 3600_000;
+function keepLast(next, s, key, now, o) {
+  const old = Object.entries(s.lo || {}).map(([k, v]) => { try { return [k, v, JSON.parse(v).at || 0]; } catch { return [k, v, 0]; } }).filter(([k, , t]) => k !== key && now - t < LAST_MS).sort((a, b) => b[2] - a[2]).slice(0, LAST_KEEP - 1);
+  next.lo = Object.fromEntries([...old.map(([k, v]) => [k, v]), [key, JSON.stringify({ at: now, ...o })]]);
+}
+/** what the payment `key` said, while it is kept → the object | null */
+export function lastOf(s, key) { try { return s && s.lo && s.lo[key] ? JSON.parse(s.lo[key]) : null; } catch { return null; } }
 
 /**
  * BOARD 2.0 A — THE ONE XP PAYMENT (PURE): every step that pays XP goes through here (tests/board-xp.test.mjs greps for a stray `.xp =`).
@@ -97,8 +122,13 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   const left = row && row.lv > 0 ? row.lv : 0, quit = !!left && at - left >= gap;
   if (left && ctx.win) ctx = { ...ctx, win: { ...ctx.win, s: Math.min(Number(ctx.win.s) || left, left) } };
   if (left && overlaps(s.ov, ctx.win, quit)) return { skip: 'overlap' };
-  if (s.last && now - s.last < gap && now >= s.last) return { skip: left && !row.win ? 'gap' : 'too_soon' };
+  // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: the gap's own clock, `lg`. A QUICK SOLO run has no gap (`gap` 0) and never starts it: the winner who left and
+  //  tapped PLAY on a solo run held his whole old table up for 47 s, again with every run. Two ROOM matches keep their gap; a lone room's run is one.
+  //  `last` = the last match of any kind, as ever: events.js reads it)
+  const gapAt = Number(s.lg ?? s.last) || 0;
+  if (gapAt && now - gapAt < gap && now >= gapAt) return { skip: left && !row.win ? 'gap' : 'too_soon' };
   const last = quit ? Number(s.last) || 0 : Math.max(Number(s.last) || 0, now);
+  const lg = quit || (n === 1 && !gap && !(row && row.lr)) ? gapAt : Math.max(gapAt, now);
   // (THE CARD PASS — B1: AN EMPTY SOLO RUN NEVER COUNTS — nothing answered, nothing scored: no solo XP, no streak, no solo-lane count;
   //  core/match-report.js#soloEmpty marks the row)
   if (n === 1 && row && row.empty) return { skip: 'empty' };
@@ -116,7 +146,7 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   // (FREEFALL LONE ROOM, Dec 2: a proof game's lone ROOM run — the row's `lr`, core/match-report.js#loneExtras — is paid as a solo run, but it was a
   //  ROOM match: THE DAILY CEILING still applies to it and it counts toward it — a lone room is never a way round the 20)
   const room = n !== 1 || !!(row && row.lr);
-  if (room && roomsToday >= ceiling) return ceilingStep(s, { key, now, dk, wk, ctx, box, outage, left, last });
+  if (room && roomsToday >= ceiling) return ceilingStep(s, { key, now, dk, wk, ctx, box, outage, left, last, lg });
   const next = { ...s, g: { ...(s.g || {}) }, b: { ...(s.b || {}) }, m: { ...(s.m || {}) } };
   // (S1: a match of the week BEFORE the stats' week — a late report across the Monday 4 am line — never resets this week's counters)
   const oldWeek = !!(s.wk && wk < s.wk);
@@ -171,17 +201,16 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   if (!solo && !oldWeek && next.gd !== wk && goalProgress(goal, next.gw, next.gs).done) { xp.parts.push({ k: 'goal', label: 'WEEKLY GOAL', v: GOAL_XP }); xp.total += GOAL_XP; next.gd = wk; }
   const from = s.xp || 0;
   payXp(next, from, xp.total, at);   // (BOARD 2.0 A: + this week's XP — THE OVERALL BOARD; THE ONE DAY LINE: the MATCH's week)
-  next.last = last;
+  next.last = last; next.lg = lg;
   next.m[key] = now;
   if (ctx.win) next.ov = keepWin(s.ov, ctx.win, left);
-  const keys = Object.keys(next.m);
-  if (keys.length > KEEP_KEYS) keys.sort((a, b) => next.m[a] - next.m[b]).slice(0, keys.length - KEEP_KEYS).forEach(k => delete next.m[k]);
+  pruneKeys(next.m, now);
   // LEVELS: the rewards of every level crossed — and the CARRY-OVER: a profile from before levels (no `it` yet) gets every reward its
   // XP had already earned, at once, the first time it is touched
   const lv = { from: levelOf(from), to: levelOf(next.xp) };
-  // (THE VAULT 2C: the 12 sign-up shapes back-filled into `it` don't make a first match look like a returning one — the level rewards up to here)
-  const had = s.it && Object.keys(s.it).some(id => !SIGN_EMBLEMS.includes(id));
-  const items = grant(next, had ? rewardsBetween(lv.from, lv.to) : rewardsUpTo(lv.to), now);
+  // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: every reward of the level reached that he does not own yet — grant() adds only the new ones. It was "the levels
+  //  just crossed" for anyone who owned an item already: a new player whose first play was a DAILY that brought a card never got level 1's here)
+  const items = grant(next, rewardsUpTo(lv.to), now);
   const streak = playDay(next, now, outage, dk);   // (THE ONE DAY LINE — M1: the MATCH's streak day)
   items.push(...streak.items);
   // THE ACHIEVEMENTS: the match into the counters, then the award engine (+ FOUNDER while the window is open)
@@ -193,7 +222,9 @@ export function matchStep(s0, { key, gid, row, n, now, at = now, gap = DEFAULT_G
   items.push(...aw.items);
   // (PD-6 ADD-ON — THE SOLO PODIUM SAYS WHAT IT PAID: a solo run's place in the streak day's solo count — n = this run's count (1 = the first),
   //  max = the runs that pay — the server's outcome carries it as `so`; the phone never computes it)
-  return { next, pbs, xp, from, prevStats: s, wk, lv, items, ach: aw.ach, streak: { n: next.st.n, ev: streak.ev }, ...(solo ? { solo: { n: day.so, max: SOLO_DAY_XP } } : {}), ...(sp ? { sp } : {}), ...(av ? { av } : {}) };
+  const res = { next, pbs, xp, from, prevStats: s, wk, lv, items, ach: aw.ach, streak: { n: next.st.n, ev: streak.ev }, ...(solo ? { solo: { n: day.so, max: SOLO_DAY_XP } } : {}), ...(sp ? { sp } : {}), ...(av ? { av } : {}) };
+  keepLast(next, s, key, now, { from, xp, lv, items, ach: res.ach, pbs, ev: streak.ev, ...(res.solo ? { solo: res.solo } : {}), ...(sp ? { sp } : {}), ...(av ? { av } : {}) });
+  return res;
 }
 
 /** THE DAILY CEILING (FR7 FIXES A): counted room matches a profile is PAID for in a streak day (4 am Eastern) — the 21st on plays for nothing */
@@ -219,16 +250,17 @@ function putDay(next, s, box) {
 }
 /** the step for a match past THE DAILY CEILING (PURE): counted (never twice — `m`), the gap's clock, the day's count, THE STREAK (M2: a
  *  capped match still marks the night — 0 XP, no board, no counted play, no item) — and nothing else */
-function ceilingStep(s, { key, now, dk, wk, ctx, box, outage, left, last }) {
-  const next = { ...s, m: { ...(s.m || {}), [key]: now }, last };
+function ceilingStep(s, { key, now, dk, wk, ctx, box, outage, left, last, lg }) {
+  const next = { ...s, m: { ...(s.m || {}), [key]: now }, last, lg };
   putDay(next, s, { ...box, k: dk, n: (Number(box.n) || 0) + 1 });
   if (ctx.win) next.ov = keepWin(s.ov, ctx.win, left);
-  const keys = Object.keys(next.m);
-  if (keys.length > KEEP_KEYS) keys.sort((a, b) => next.m[a] - next.m[b]).slice(0, keys.length - KEEP_KEYS).forEach(k => delete next.m[k]);
+  pruneKeys(next.m, now);
   const lvl = levelOf(s.xp || 0);
   // (the streak's own milestones are cosmetic + FAVOR — a capped night is still a night played: they come as on any other play)
   const streak = playDay(next, now, outage, dk);
-  return { next, pbs: [], xp: { total: 0, parts: [{ k: 'ceiling', label: CEILING_LINE, v: 0 }] }, from: s.xp || 0, prevStats: s, wk, lv: { from: lvl, to: lvl }, items: streak.items, ach: [],
+  const xp = { total: 0, parts: [{ k: 'ceiling', label: CEILING_LINE, v: 0 }] };
+  keepLast(next, s, key, now, { from: s.xp || 0, xp, lv: { from: lvl, to: lvl }, items: streak.items, ach: [], pbs: [], ev: streak.ev, cap: 1 });
+  return { next, pbs: [], xp, from: s.xp || 0, prevStats: s, wk, lv: { from: lvl, to: lvl }, items: streak.items, ach: [],
     streak: { n: next.st.n, ev: streak.ev }, capped: true };
 }
 
@@ -391,7 +423,7 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
   const s = s0 || {};
   const key = `daily_${game}_${day}`;
   if (s.m && s.m[key]) return { skip: 'counted' };
-  const next = { ...s, m: { ...(s.m || {}), [key]: now } };
+  const next = { ...s, m: pruneKeys({ ...(s.m || {}), [key]: now }, now) };
   next.cp = countedPlays(s) + (counts ? 1 : 0);   // (PD-3 Group 0 — WHO GETS LISTED: a counted daily finish is a counted play)
   const dl = { n: 0, early: 0, ph: 0, ...(s.dl || {}) };
   // DFIX2 (FABLE REVIEW #2, finding 1) — EACH DAY KEEPS ITS OWN COUNTERS: dl.days = { [dayKey]: { g, x, sw? } }, the two newest days kept
@@ -415,11 +447,12 @@ export function dailyStep(s0, { game, day, now, top = 100, rank = null, n = 0, h
   dl.day = { k: newest, ...days[newest] };
   payXp(next, from, xp.total, Math.min(now, dayStartAt(day)));   // (BOARD 2.0 A: + this week's XP — THE ONE DAY LINE, S1: on the RUN's week, like its points)
   const lv = { from: levelOf(from), to: levelOf(next.xp) };
-  const items = lv.to > lv.from ? grant(next, rewardsBetween(lv.from, lv.to), now) : [];
+  const items = grant(next, rewardsUpTo(lv.to), now);   // (Dec 22: as a match — a daily as the first play ever brings level 1's too)
   next.dl = dl;
   const streak = playDay(next, now, outage, day);   // (DFIX1: the RUN's day — a run that crossed 4 am keeps its streak day)
   items.push(...streak.items);
   if (counts) { const aw = awardAll(next, now, { founderOpen }); items.push(...aw.items); ach = aw.ach; }
+  keepLast(next, s, key, now, { streak: { n: next.st.n, ev: streak.ev }, items, ach, xp, lv, swept, week: weekN, points: counts && points != null ? points : null });
   return { next, items, ach, streak: { n: next.st.n, ev: streak.ev }, dl, xp, lv, swept, week: weekN, counts: !!counts, points: counts && points != null ? points : null };
 }
 
@@ -520,8 +553,7 @@ export function penthouseStep(s0, { game, day, now, founderOpen = false }) {
   const key = `ph_${game}_${day}`;
   if (s.m && s.m[key]) return { skip: 'counted' };
   const next = { ...s, m: { ...(s.m || {}), [key]: now }, dl: { n: 0, early: 0, ...(s.dl || {}), ph: ((s.dl && s.dl.ph) || 0) + 1 } };
-  const keys = Object.keys(next.m);
-  if (keys.length > KEEP_KEYS) keys.sort((a, b) => next.m[a] - next.m[b]).slice(0, keys.length - KEEP_KEYS).forEach(k => delete next.m[k]);
+  pruneKeys(next.m, now);
   const aw = awardAll(next, now, { founderOpen });
   return { next, items: aw.items, ach: aw.ach };
 }

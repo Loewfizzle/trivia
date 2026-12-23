@@ -94,7 +94,7 @@ test('ONE EMBLEM SYSTEM: the 12 sign-up shapes are commons every member owns; wo
   // (a new member owns them from the first second through STARTER; the rows reach pstats on the first 'me' once stats exist — a sign-up never
   //  writes pstats: a first match must still see a NEW player and grant the level rewards up to its level)
   assert.doesNotMatch(read('api/_lib/profiles.js'), /SIGN_EMBLEMS/);
-  assert.match(read('js/core/progress.js'), /const had = s\.it && Object\.keys\(s\.it\)\.some\(id => !SIGN_EMBLEMS\.includes\(id\)\);/);
+  assert.match(read('js/core/progress.js'), /const items = grant\(next, rewardsUpTo\(lv\.to\), now\);/);
   const d = read('js/vault/dress.js');
   assert.doesNotMatch(d, /'YOUR SHAPE'/); assert.match(d, /tab === 'card' \|\| tab === 'emblem' \? items/);
   const su = read('js/screens/setup.js');

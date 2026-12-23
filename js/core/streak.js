@@ -200,7 +200,9 @@ export function trueSeed(st, proven = null, outage = null) {
  *  api/report.js#REPORT_MAX_AGE_MS) after its match, so one reported `maxAge` or more into a streak day can only be of THAT day → day keys */
 export function matchDays(m, maxAge = 6 * 3600_000) {
   const out = new Set();
-  for (const v of Object.values(m || {})) { const at = Number(v); if (!(at > 0)) continue; const d = streakDay(at); if (at - dayStartAt(d) >= maxAge) out.add(d); }
+  // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: a MATCH's keys only — a daily settled the next day, or a PENTHOUSE given at the day's close, is stamped with a
+  //  day nobody has to have played; the dailies are looked up by themselves — api/_lib/true-streak.js)
+  for (const [k, v] of Object.entries(m || {})) { if (/^(?:daily|ph)_/.test(k)) continue; const at = Number(v); if (!(at > 0)) continue; const d = streakDay(at); if (at - dayStartAt(d) >= maxAge) out.add(d); }
   return [...out];
 }
 /**

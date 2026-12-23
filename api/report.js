@@ -37,7 +37,7 @@ import { scoreCalls as jaywalkCalls } from '../js/games/jaywalk/logic.js';   // 
 import { liveOf as highriseLive, scoreCalls as highriseCalls } from '../js/games/highrise/match.js';
 import { liveOf as freefallLive, scoreCalls as freefallCalls } from '../js/games/freefall/match.js';   // (FREEFALL F4B: the match's live runs)
 import { isOnline } from '../js/core/room-logic.js';
-import { pidOf } from './_lib/profiles.js';
+import { pidOf, payeeOf } from './_lib/profiles.js';
 import { dedupePids } from '../js/core/progress.js';
 import { applyMatch, wouldApply, needsRetry, mergeOutcomes, MIN_MATCH_GAP_MS } from './_lib/stats.js';
 import { bumpPlayed } from './_lib/activity.js';
@@ -199,6 +199,28 @@ export function lastWrite(gid, trees, uid) {
   }
   return at;
 }
+/**
+ * WHEN THE MATCH BEGAN (PURE — Dec 22 2026, XP, LEVELS + ACCOUNTS — BUG HUNT): `game/go` is the HOST's number and no rule bounds it, but the match's window
+ * decides who is paid (ONE ACCOUNT, ONE ROOM: progress.js#overlaps) — a `go` of long ago took a guest's pay (his earlier match elsewhere "overlapped"), one in
+ * the future let one account be paid in two rooms at once. So it is held to what the players' own phones prove: `first` = the server's stamp of the first
+ * thing any of them did in it (a GO, a board's start, an answer) — never after it, never more than START_SLACK_MS before. Nothing known: within 3 h of the end.
+ */
+export const START_SLACK_MS = 5 * 60_000;
+export function matchStart(go, first, at) {
+  const g = Number(go) || 0, f = Math.min(Number(first) || 0, at);
+  if (f > 0) return g > 0 ? Math.min(f, Math.max(g, f - START_SLACK_MS)) : f;
+  return g > 0 ? Math.min(at, Math.max(g, at - 3 * 3600_000)) : at;
+}
+/** the first server stamp in a match's own trees (a board's `at` / `doneAt` — OVERCLOCK: a node a challenge; PRISM DROP: its start stamps, pst) | 0 */
+export function firstWrite(gid, trees, stamps = null) {
+  const st = Object.values(stamps && typeof stamps === 'object' ? stamps : {}).map(Number).filter(v => v > 0);
+  if (st.length) return Math.min(...st);
+  if (FLAT_PROOF.has(gid)) return 0;                                   // (one node a match, its `at` = the LAST write: it says nothing about the start)
+  let first = Infinity;
+  for (const t of trees || []) for (const per of Object.values(t && typeof t === 'object' ? t : {})) for (const n of Object.values(per && typeof per === 'object' ? per : {}))
+    if (n && typeof n === 'object') for (const v of [n.at, n.doneAt]) if (Number(v) > 0) first = Math.min(first, Number(v));
+  return Number.isFinite(first) ? first : 0;
+}
 /** OC10 — THE FRESH-EYES REVIEW, H1: `sv` (THE VERIFIED MARK — a counted play) comes ONLY from a match THE SERVER built (jwGame / jwMatchGame) —
  *  never from a room's own game blob: a host wrote `game.sv = 1` + a ghost participant and a self-graded OVERCLOCK run counted. Stripped here */
 export const hostGame = g => (g && typeof g === 'object' && 'sv' in g ? (({ sv, ...rest }) => (void sv, rest))(g) : g);
@@ -226,7 +248,11 @@ export async function processReport(uid, body, now = Date.now(), ip = '') {
     try { x = JSON.parse(done.xs); } catch { x = null; }
     if (x && x.ex && x.ex.rows) {
       if (!x.ex.rows[uid]) throw new ApiError(403, 'not_in_match');
-      return credit({ key, uid, myPid, ex: x.ex, pids: x.pids || {}, now, room: { code, meta: { hostId: x.mh || null, createdAt: x.mc || 0 }, win: x.win || null }, at: x.at, src: x.src || 'room' });
+      // (Dec 22: a card dropped since — a blank one, its device back on the real one — is not written to: the match goes where its device is now)
+      const pids = { ...(x.pids || {}) };
+      for (const [u, p] of Object.entries(pids)) if (!(done.o && done.o[p] && !done.o[p].skip) && !(await val(`profiles/${p}/n`))) { const to = await payeeOf(u, Number(x.at) || now); if (to) pids[u] = to; else delete pids[u]; }
+      dedupePids(x.ex.rows, pids);
+      return credit({ key, uid, myPid, ex: x.ex, pids, now, room: { code, meta: { hostId: x.mh || null, createdAt: x.mc || 0 }, win: x.win || null }, at: x.at, src: x.src || 'room' });
     }
   }
 
@@ -310,6 +336,8 @@ export const refusedRead = (() => {
 
 /** THE LOCKDOWN PASS — A4: the report past its small checks (the caller named, the night record valid) — the big reads done once */
 async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, game, night, players, meta, at, hrOff }) {
+  // (Dec 22: every account of this match = the card its device wore when it ENDED — profiles.js#payeeOf; each asked once)
+  const cards = new Map(), payee = u => { let p = cards.get(u); if (!p) cards.set(u, p = payeeOf(u, at)); return p; };
   // (FR7-A's C1: a record naming more players than a room can ever hold is refused BEFORE anything is extracted from it)
   const inRoom = !!(game && game.matchId === matchId);
   let named = inRoom ? Object.keys(game.participants || {}) : Object.keys(night.p || {});
@@ -459,10 +487,10 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   //  row, every check above passed. The row says so (`lv` = when he last wrote his board): it never stands in the way of the match he went on to —
   //  core/progress.js#matchStep; BATTLE / SURVIVAL: never a win for one who had quit — match-report.js#prismQuitWin)
   const seated = u => !!(players && players[u]), leavers = {};
-  if (inRoom && !ex.solo && proven && DROP_GUARD.includes(ex.gid)) await Promise.all(Object.keys(ex.rows).filter(u => !seated(u) && proven.has(u)).map(async u => { const p = await pidOf(u); if (p) leavers[u] = p; }));
+  if (inRoom && !ex.solo && proven && DROP_GUARD.includes(ex.gid)) await Promise.all(Object.keys(ex.rows).filter(u => !seated(u) && proven.has(u)).map(async u => { const p = await payee(u); if (p) leavers[u] = p; }));
   if (Object.keys(leavers).length) {
     // (ONE PROFILE, ONE SEAT: his other device still sits here and played → that seat's row is the one that counts, as before he left)
-    const here = new Set((await Promise.all(Object.keys(ex.rows).filter(u => seated(u) && playedIt(u)).map(u => pidOf(u)))).filter(Boolean));
+    const here = new Set((await Promise.all(Object.keys(ex.rows).filter(u => seated(u) && playedIt(u)).map(u => payee(u)))).filter(Boolean));
     // (`lv`: two devices of one profile, both gone → the later of the two)
     const lv = {};
     for (const [u, p] of Object.entries(leavers)) lv[p] = Math.max(lv[p] || 0, Math.min(lastWrite(ex.gid, proofs, u) || at, at));
@@ -477,14 +505,14 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   // (decision 6: a leaver = an account the server knows AND their own node of THIS match in THIS room — report.js#PROOF_PATHS)
   const known = {};
   await Promise.all(named.filter(u => !(players && players[u])).map(async u => {
-    if (!(await pidOf(u))) return;
+    if (!(await payee(u))) return;
     if (proven) { if (proven.has(u)) known[u] = true; return; }
     for (const p of proofPaths(ex.gid, matchId, u)) if ((await rd(`${R0}/${p}`)) != null) { known[u] = true; return; }
   }));
   // (FR7 FIXES B: a name without its own proof is dropped BEFORE the count — one real player left = the solo rule, as before)
   // (THE LOCKDOWN PASS — A3: only names WITH A PROFILE count, each profile once — countReal)
   const namedPids = {};
-  await Promise.all(named.filter(playedIt).map(async u => { const p = await pidOf(u); if (p) namedPids[u] = p; }));
+  await Promise.all(named.filter(playedIt).map(async u => { const p = await payee(u); if (p) namedPids[u] = p; }));
   const real = countReal(named.filter(playedIt), players, known, namedPids);
   if (real < 2 && !ex.solo) {
     if (!SOLO_OK[ex.gid]) throw new ApiError(409, 'unverifiable', 'This match had no second player.');
@@ -515,11 +543,13 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
 
   // (a uid with no profile is never given one here — it isn't counted: each phone makes its own profile when it joins)
   const pids = {};
-  await Promise.all(Object.keys(ex.rows).map(async u => { const pid = await pidOf(u); if (pid) pids[u] = pid; }));
+  await Promise.all(Object.keys(ex.rows).map(async u => { const pid = await payee(u); if (pid) pids[u] = pid; }));
   // (LOBBY FIXES — ONE PROFILE, ONE SEAT: two seats of one profile in a match are credited ONCE — the WORSE placing, so a second
   //  device never farms a better one; the match's window goes with it — ONE ACCOUNT, ONE ROOM: progress.js#overlaps)
   dedupePids(ex.rows, pids);
-  const win = { c: code, s: Math.min(jwGo || Infinity, (game && game.matchId === matchId && Number(game.go)) || night.at), e: night.at };   // (a JAYWALK run began at its GO)
+  const goHost = game && game.matchId === matchId ? Number(game.go) || 0 : 0;
+  const first = jwGo || (goHost && !ex.solo ? firstWrite(ex.gid, proofs, ex.gid === 'prism' ? await rd(`${R0}/pst/${matchId}`) : null) : 0);
+  const win = { c: code, s: jwGo || goHost ? matchStart(goHost, first, night.at) : night.at, e: night.at };   // (a JAYWALK run began at its GO · Dec 22: the host's `go` held to the players' own first stamp)
   // HIGH RISE S4A — THE SWITCH, OFF (until go-live): the run was JUDGED — the proof node replayed, every check above passed — and NOTHING
   // is awarded: no claim on results/, no pstats, no profile, no board row, no card, no streak day (credit() is never reached). The answer
   // says what the counted path WOULD have done — the SAME pure step on a copy (stats.js#wouldApply, reads only).
@@ -531,7 +561,7 @@ async function processRead({ uid, body, now, code, matchId, key, myPid, rd, R0, 
   if (swSig) ex.sig = swSig;   // (SIDEWAYS FIX A — THE SIGNATURE LOG: written once the run is counted — api/_lib/swsig.js)
   // v12 — KEEP CRASHED RUNS: every judged SIDEWAYS run that reaches the count (counted, held or refused — never while THE SWITCH is off: then
   // nothing is written) keeps its replay record 7 days — a log, never the count
-  if (swRuns) await import('./_lib/swrun.js').then(K => K.recordRuns({ key, runs: swRuns, pidOf, now })).catch(e => console.warn('swrun', key, (e && e.message) || e));
+  if (swRuns) await import('./_lib/swrun.js').then(K => K.recordRuns({ key, runs: swRuns, pidOf: payee, now })).catch(e => console.warn('swrun', key, (e && e.message) || e));
   return credit({ key, uid, myPid, ex, pids, now, room: { code, meta, win }, at, src });
 }
 
@@ -567,7 +597,9 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   }
 
   const tried = claim.snapshot.val() || {};
-  const outcomes = mergeOutcomes(tried.o, await applyMatch(key, ex, pids, now, { code, meta, win }, at));
+  // (Dec 22: a player still waiting whose card is gone since — the match goes to the card his device is on now — never keeps the result open)
+  if (tried.o) { const now1 = new Set(Object.values(pids)); for (const [p, o] of Object.entries(tried.o)) if (o && o.skip && !now1.has(p)) delete tried.o[p]; }
+  const outcomes = mergeOutcomes(tried.o, await applyMatch(key, ex, pids, now, { code, meta, win }, at, tried.o));
   // (JAYWALK SEASONS 2 — a run THE HOLD kept: its OWN player's outcome says so (`hd`) — the end screen's YOUR SCORE IS BEING CHECKED)
   for (const r of ex.rejected) if (r && r.v === 'held' && outcomes[pids[r.uid]] && !outcomes[pids[r.uid]].skip) outcomes[pids[r.uid]].hd = 1;
   // THE ONE DAY LINE (FR7 FIXES C — M4): a player skipped by the 45 s gap (two queued matches flushed seconds apart) or a transaction that didn't
@@ -590,7 +622,7 @@ async function credit({ key, uid, myPid, ex, pids, now, room, at, src }) {
   const sv = ex.solo && Object.values(ex.rows).some(r => r && r.sv === 1) ? 1 : null;
   await ref(`results/${key}`).set({ st: 'done', at: now, g: ex.gid, mode: ex.mode || null, n: ex.n, src, by: uid, rej: ex.rejected.length || null, sv, o: outcomes });
   if (ex.rejected.length) console.warn('rejected records', key, JSON.stringify(ex.rejected));
-  return { ok: true, status: 'counted', outcome: outcomes[pids[uid]] || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board), why: ex.rejected.filter(r => r.uid === uid).map(r => String(r.v || '').slice(0, 24)) };   // (`why` — SIDEWAYS FIX A — S7: the end screen's NOT ON THE BOARD line)
+  return { ok: true, status: 'counted', outcome: (pids[uid] === myPid && outcomes[pids[uid]]) || null, rejected: ex.rejected.filter(r => r.uid === uid).map(r => r.board), why: ex.rejected.filter(r => r.uid === uid).map(r => String(r.v || '').slice(0, 24)) };   // (`why` — SIDEWAYS FIX A — S7: the end screen's NOT ON THE BOARD line)
 }
 
 // Expected answers (still running, being counted, can't be verified, not yours) come back as 200 { ok: false, code, retry }:

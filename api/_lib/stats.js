@@ -4,16 +4,17 @@
 import { ref, val } from './fb.js';
 import { boardPaths, overallPaths, hiddenOf, rankOf, clearBoardCache, matchCount, minMatches, syncBoards, playCount } from './lb.js';
 import { boardDef, toSort, GAME_BOARDS } from '../../js/core/boards.js';
-import { matchStep } from '../../js/core/progress.js';
+import { matchStep, lastOf } from '../../js/core/progress.js';
 import { levelOf, emblemRank, LEVEL_REWARDS } from '../../js/core/levels.js';
 import { nextUnownedLevel } from '../../js/core/reset.js';
 import { founderOpen } from './founder.js';
-import { easternParts } from '../../js/core/week.js';
+import { easternParts, weekKey } from '../../js/core/week.js';
 import { holidayOf } from '../../js/core/sky.js';
 import { inPartyWindow } from '../../js/core/party.js';
 import { QUICK_SOLO } from '../../js/core/match-report.js';
 import { bumpOwners } from './owners.js';
 import { noteRecent } from './friends.js';
+import { settlePublished } from './publish.js';
 
 // one match per player per this long — a real match takes minutes; this stops a forged room from farming wins
 export const MIN_MATCH_GAP_MS = Number(process.env.MATCH_GAP_MS ?? 45_000);
@@ -42,19 +43,25 @@ export const outageDays = async () => (await val('streak/outage')) || {};
  * night.at / the dealer's end; clamped to ≤ now) — the streak day, the week, the ceiling + the boards' week are the match's, never the report's.
  * → { pid: outcome } where outcome = { gid, rank, win, xp{gain, parts, from, to}, rk{from, to}, pbs[], ranks[], skip?, so?{n, max} (a solo run) }
  */
-export async function applyMatch(key, ex, pids, now = Date.now(), room = null, at = now) {
+export async function applyMatch(key, ex, pids, now = Date.now(), room = null, at = now, prev = null) {   // (prev = the outcomes an earlier try of this match already has: those players are done)
   at = Math.min(Number(at) || now, now);
   const outcomes = {};
   const outage = await outageDays().catch(() => ({}));
   const fOpen = await founderOpen(now).catch(() => false);
   await Promise.all(Object.entries(ex.rows).map(async ([uid, row]) => {
     const pid = pids[uid];
-    if (!pid) return;
+    if (!pid || (prev && prev[pid] && !prev[pid].skip)) return;
     let res = null;
     const tx = await ref(`pstats/${pid}`).transaction(cur => {
       res = step(cur, key, ex.gid, row, ex.n, now, at, outage, { ...factsFor(uid, ex, pids, at, room), founderOpen: fOpen, win: (room && room.win) || null });
       return res.skip ? undefined : res.next;
     });
+    // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: PAID by a call that died before anyone saw it — no answer kept in results/, the key in his stats: what
+    //  everybody sees is put right from the stats, and he gets the answer his payment wrote down (progress.js#keepLast))
+    if (res && res.skip === 'counted') {
+      const s = await settlePublished(pid, null, { now, at }), o = lastOf(s, key);
+      if (o) { outcomes[pid] = await toldAgain(pid, { gid: ex.gid, n: ex.n, row, s, o, at, now }); return; }
+    }
     if (!tx.committed || !res || res.skip) {
       outcomes[pid] = { gid: ex.gid, rank: row.rank, win: row.win, skip: (res && res.skip) || 'busy', ...(row.nc ? { nc: row.nc } : {}) };   // (nc — OC SOLO, Dec 22: why a solo OVERCLOCK run is not counted)
       return;
@@ -81,6 +88,7 @@ export async function applyMatch(key, ex, pids, now = Date.now(), room = null, a
     // (JT2 — THE BOARD's AVERAGE: beside the best on the PROFILE — the board's rows already read it (lb.js#topRows): no extra read a board)
     for (const [b, v] of Object.entries(res.av || {})) patch[`profiles/${pid}/av/${b}`] = v == null ? null : v;
     await ref('/').update(patch);
+    await settlePublished(pid, stats, { hidden: prof.h, now, at });   // (another payment, or the switch, in the same moment: the newest numbers are the last ones written)
     // "X% OF PLAYERS HAVE THIS": the owners' counts (best effort — a count is display only)
     await bumpOwners(res.items, !matchCount(res.prevStats), res.ach).catch(e => console.warn('owners', e && e.message));
     if (stats.fd) await ref(`profiles/${pid}/fd`).set(true);
@@ -113,8 +121,26 @@ export async function applyMatch(key, ex, pids, now = Date.now(), room = null, a
   }));
   clearBoardCache();
   // FRIENDS A — RECENTLY PLAYED WITH: every credited player gets the others (a VERIFIED match only — this one; best effort)
-  await noteRecent(Object.keys(outcomes).filter(p => !outcomes[p].skip), now).catch(e => console.warn('recent', e && e.message));
+  // (+ the ones an earlier try of this match credited: a player held back 47 s was never in the others' list)
+  const fresh = Object.keys(outcomes).filter(p => !outcomes[p].skip), all = [...new Set([...fresh, ...Object.keys(prev || {}).filter(p => prev[p] && !prev[p].skip)])];
+  if (fresh.length) await noteRecent(all, now).catch(e => console.warn('recent', e && e.message));
   return outcomes;
+}
+
+/** the answer of a payment whose first answer was lost (Dec 22): what the payment itself wrote down + where he stands now */
+async function toldAgain(pid, { gid, n, row, s, o, at, now }) {
+  const prof = (await val(`profiles/${pid}`)) || {}, wk = weekKey(at), to = o.from + ((o.xp && o.xp.total) || 0), ranks = [];
+  if (!prof.h && playCount(s) >= minMatches()) {
+    const paths = boardPaths(pid, s, { now: at, only: gid });
+    for (const b of new Set([...(o.pbs || []).map(p => p.b), `${gid}-wins`, ...((GAME_BOARDS[gid] && GAME_BOARDS[gid].tab) || [])])) {
+      const va = paths[`lb/${b}/all/${pid}`], vw = paths[`lb/${b}/${wk}/${pid}`];
+      if (va != null || vw != null) ranks.push({ b, all: { rank: await rankOf(b, 'all', va, at), prev: null }, week: { rank: await rankOf(b, wk, vw, at), prev: null } });
+    }
+  }
+  return { gid, rank: row.rank, win: row.win, n, ...(o.cap ? { cap: true } : {}), ...(o.sp ? { sp: o.sp } : {}), ...(o.av ? { av: o.av } : {}), ...(row.sc != null ? { sc: row.sc } : {}), ...(o.solo ? { so: o.solo } : {}),
+    xp: { gain: (o.xp && o.xp.total) || 0, parts: (o.xp && o.xp.parts) || [], from: o.from, to }, rk: { from: emblemRank(o.from), to: emblemRank(to) }, lv: o.lv, items: o.items || [], ach: o.ach || [], pbs: o.pbs || [], ranks,
+    hidden: !!prof.h, played: playCount(s), streak: (s.st && s.st.n) || 1, st: s.st || null, sev: o.ev,
+    bests: Object.fromEntries(Object.keys(row.rec || {}).map(b => [b, s.b && s.b[b] ? s.b[b].a : null]).filter(([, v]) => v != null)), nx: nextUnownedLevel(LEVEL_REWARDS, levelOf(s.xp || 0), s.it || {}) };
 }
 
 /**

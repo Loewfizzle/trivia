@@ -10,13 +10,13 @@
 // taken off, so a settle twice = the same numbers. A settle running when another is asked for leaves `rq` → it runs once more before it lets go.
 // THE RACE's copy (week/{wk}/r/{pid} — weekly.js#weekPaths) re-written for every player whose place moved. The crown already given NEVER moves (the
 // crowning decides a week once — crownStep). The places live in the player's own stats: pstats/{pid}/dp/d/{day}/pb/{game} = { n, p }.
+import { settlePublished } from './publish.js';
 import { ref, val } from './fb.js';
 import { noCountSet } from './nocount.js';
 import { ensureTop } from './every.js';
 import { dailyOf } from '../../js/core/daily.js';
 import { dropFlagged } from '../../js/core/every.js';
 import { placesOf, placeStep, weekOfDay, PLACE_FROM } from '../../js/core/daily-points.js';
-import { weekPaths } from '../../js/core/weekly.js';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 
 export const LOOK_BACK = 7;
@@ -79,8 +79,10 @@ export async function settleDay({ game, day, now = Date.now(), force = false }) 
       });
       if (next) {
         moved++;
-        const paths = weekPaths(pid, next, weekOfDay(day));   // (a week the stats no longer keep (older than the two newest) is no longer on THE RACE: no copy)
-        if (Object.keys(paths).length) await ref('/').update(paths).catch(e => console.warn('place copy', e && e.message));
+        // (a week the stats no longer keep (older than the two newest) is no longer on THE RACE: no copy)
+        // (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: THE ONE PUBLISH — THE BOARD's daily rows too (they kept the total from before the place until his next
+        //  daily), and never older numbers over a finish of his that landed meanwhile)
+        await settlePublished(pid, null, { now, wks: [weekOfDay(day)] }).catch(e => console.warn('place copy', e && e.message));
       }
     }
     if (moved) await forgetWeek();

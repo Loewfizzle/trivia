@@ -342,7 +342,7 @@ export async function reportMatch(code, rec, now) {
   dedupePids(ex.rows, pids);
   const meta = await val(`rooms/${code}/meta`);
   const { summary, ...rows } = ex;
-  const outcomes = mergeOutcomes(tried.o, await applyMatch(key, rows, pids, now, { code, meta, win: { c: code, s: rec.m.startAt, e: rec.m.endAt || now } }, at));
+  const outcomes = mergeOutcomes(tried.o, await applyMatch(key, rows, pids, now, { code, meta, win: { c: code, s: rec.m.startAt, e: rec.m.endAt || now } }, at, tried.o));
   // (M4: a player the gap skipped / a transaction that didn't commit → NOT done: the outcomes kept, rec.rep stays unset → the next poke tries again)
   if (needsRetry(outcomes)) {
     await ref(`results/${key}`).set({ st: 'retry', at: now, g: 'holdem', src: 'dealer', by: 'dealer', o: outcomes });
