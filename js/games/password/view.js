@@ -12,6 +12,7 @@
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { recordFinish, tickTurn, endActions, fitTitle, endShare, NOT_RECORDED, retryable } from '../../daily/end.js';
 import { runDayKey as dayKeyOf } from '../../daily/clock.js';
+import { fillScreen } from '../../daily/tall.js';   // (THE SHORT PAGE: a home-screen app laid out short — the machine to the screen's foot)
 import { createKeypad } from './keypad.js';
 import { createScene } from './scene.js';
 import { createLetters } from './letters.js';
@@ -36,7 +37,7 @@ export const HELD_MS = 1100;          // a held door: the deadbolt (+ THE FRONT 
 export const LEAVE_MS = 260;          // the board + keyboard animate out before the end screen comes in (THE REVIEW, round 3: 0.25 s — never a lingering ghost)
 
 export function createView() {
-  let root = null, st = null, judge = null, gone = false;
+  let root = null, st = null, judge = null, gone = false, offTall = null;
   let run = null, typed = '', busy = false, startedAt = 0, doneScore = null, finished = null, revealing = false, ending = false;
   let day = null, offset = 0;   // (DFIX1: the run's OWN day — from its start; the server clock's offset for the countdown)
   let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null, ro = null, fit = null, pic = 'front-night';
@@ -457,6 +458,7 @@ export function createView() {
       const g = state && state.game;
       run = g && Array.isArray(g.doors) ? g : createRun({ day: g && g.day, uid: state && state.uid, startedAt: (g && g.startedAt) || 0 });
       startedAt = run.startedAt || 0;
+      offTall = fillScreen(root);   // (before the first fit)
       build();
       render();
       window.addEventListener('keydown', onKeyDown);
@@ -480,6 +482,7 @@ export function createView() {
       window.removeEventListener('keydown', onKeyDown);
       typed = '';   // (letters typed but not sent are gone with the screen)
       if (ro) ro.disconnect();
+      if (offTall) { offTall(); offTall = null; }
       if (kb) kb.destroy();
       if (doors) doors.destroy();
       if (lookMo) lookMo.disconnect();

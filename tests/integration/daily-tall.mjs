@@ -63,11 +63,13 @@ async function still(p) {
   let last = '', same = 0; const t0 = Date.now();
   await settle(async () => { const s = JSON.stringify(await boxes(p)); same = s === last ? same + 1 : 0; last = s; return same; }, v => v >= 3 && Date.now() - t0 > 900, 20000 * SLOW, 150);
 }
-/** every visible box of the run: 'n tag.class' → [left, top, width, height] */
+/** every box a player can see: 'n tag.class' → [left, top, width, height] — a picture fetched AHEAD (the other look's, the next door's: opacity 0 / 0.004)
+ *  is not one: how many are in the page is a matter of how long it has been open (the same code differed from itself by them) */
 const boxes = p => p.evaluate(() => {
-  const o = {}; let i = 0;
+  const o = {}, seen = new Map(); let i = 0;
+  const op = e => { if (!e || e === document.body) return 1; if (!seen.has(e)) seen.set(e, Number(getComputedStyle(e).opacity) * op(e.parentElement)); return seen.get(e); };
   for (const e of document.querySelectorAll('.dy-overlay, .dy-overlay *')) {
-    const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || e.closest('.cc-diag, .cc-pic:not(.is-on)')) continue;   // (the other look's painting, fetched ahead: never on screen)
+    const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || op(e) < 0.01 || e.closest('.cc-diag')) continue;
     o[`${i++} ${e.tagName.toLowerCase()}.${String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ')[0]}`] = [r.left, r.top, r.width, r.height].map(v => Math.round(v * 100) / 100);
   }
   return o;
@@ -114,7 +116,7 @@ if (on('short')) for (const game of GAMES) for (const [w, h, st, sb] of PHONES) 
       await taps(P, { game, view, at });
     }
     ok(!P.errs.length, `… no page error${P.errs.length ? `: ${P.errs.slice(0, 3).join(' | ')}` : ''}`);
-    if (how === 'layout' && look === 'night') await away(P, { at, full, h, st, view });
+    if (how === 'layout' && look === 'night') await away(P, { at, full, F, h, st, view, game });
     await P.ctx.close();
   }
   void fr; await F.ctx.close();
@@ -122,7 +124,7 @@ if (on('short')) for (const game of GAMES) for (const [w, h, st, sb] of PHONES) 
 
 /** real touches at what is drawn (the paint emulation — the rows under the short page take them too) */
 async function taps(P, { game, view, at }) {
-  const p = P.p, mid = sel => p.evaluate(s => { const e = typeof s === 'string' ? document.querySelector(s) : null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.bottom]; }, sel), touch = (x, y) => p.touchscreen.tap(x, y);
+  const p = P.p, touch = (x, y) => p.touchscreen.tap(x, y);
   if (game === 'coastclear' && view === 'play') {
     const cell = await p.evaluate(() => { const s = window.__tall.safe(); return s[s.length - 1]; });   // (the lowest square still shut that is safe)
     // where the CANVAS draws it: the fit's own board in the screen's box — the tap goes there, never to the tap target's box
@@ -142,13 +144,14 @@ async function taps(P, { game, view, at }) {
     ok((await settle(() => p.evaluate(() => window.__glowRun.R().found), v => v.includes(w.word), 5000 * SLOW)).includes(w.word), `… a swipe over the pads drawn for ${w.word} finds it`);
   } else if (game === 'glow' && view !== 'end') { /* (the welcome's cards sit on the pads: their boxes are checked above) */
   } else {
-    const sel = '.dy-overlay .dy-endback', has = await p.$(sel); const [x, , foot] = has ? await mid(sel) : [0, 0, 0];
+    const at2 = await p.evaluate(() => { const e = [...document.querySelectorAll('.dy-overlay button')].find(x => x.textContent.trim() === 'BACK TO THE DAILIES' && x.getBoundingClientRect().height > 0), r = e && e.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.bottom] : null; });
+    const has = !!at2, [x, foot] = at2 || [0, 0];
     if (has) await touch(x, foot - 4);
-    ok(!!has && await settle(() => p.evaluate(() => !document.querySelector('.dy-run')), v => v, 6000 * SLOW), `… a touch at BACK TO THE DAILIES' foot (y ${(foot - 4).toFixed(0)}) leaves the run`);
+    ok(has && await settle(() => p.evaluate(() => !document.querySelector('.dy-run')), v => v, 6000 * SLOW), `… a touch at BACK TO THE DAILIES' foot (y ${(foot - 4).toFixed(0)}) leaves the run`);
   }
 }
 /** the phone locked + reopened (the page laid out whole, then short again), a turn, a resume */
-async function away(P, { at, full, h, st, view }) {
+async function away(P, { at, full, F, h, st, view, game }) {
   const p = P.p, foot = () => p.evaluate(() => document.querySelector('.dy-stage').getBoundingClientRect().bottom), good = v => Math.abs(v - h) < 1;
   const see = on2 => p.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => !v }); document.dispatchEvent(new Event('visibilitychange')); if (v) dispatchEvent(new Event('pageshow')); }, on2);
   await see(false); await P.metrics(h); await frames(p); await P.metrics(h - st); await see(true); await still(p);
@@ -158,8 +161,8 @@ async function away(P, { at, full, h, st, view }) {
   d = differ(await boxes(p), full); const f2 = await foot();
   ok(good(f2) && !d.length, `… turned sideways + back: the same (${f2.toFixed(1)})${d.length ? ` — ${d.join(' · ')}` : ''}`);
   if (view === 'end' || view === 'rules') return;   // (glow's finished run / its rules card on the next visit are other screens)
-  await p.evaluate(() => window.__tallClose()); await p.evaluate(() => window.__tallOpen()); await still(p);
-  const f3 = await foot(); d = view === 'play' ? [] : differ(await boxes(p), full);
+  for (const q of [p, F.p]) { await q.evaluate(() => window.__tallClose()); await q.evaluate(() => window.__tallOpen()); await still(q); }   // (against the full phone RESUMED too)
+  const f3 = await foot(); d = game === 'glow' ? [] : differ(await boxes(p), await boxes(F.p));   // (GLOW's clock runs: its count-in is another frame each time)
   ok(good(f3) && !d.length, `… left + opened again (a resume): to the foot (${f3.toFixed(1)})${d.length ? ` — ${d.join(' · ')}` : ''}`);
 }
 
