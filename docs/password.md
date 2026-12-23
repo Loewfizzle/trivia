@@ -492,3 +492,7 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
 
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's screen = Ben's four APPROVED STILLS (redo2, Dec 20 — Grok's painted scene + only the live pieces, THE FIT, NO SERIF on the play screen): docs/password.md "THE LOOK REDO" + "THE BIGGER TILES" |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions) |
+
+## THE SHORT PAGE (Dec 23 2026 — docs/coastclear.md "THE SHORT PAGE"; `js/daily/tall.js`)
+In the iPhone's home-screen app the page can be one status bar short; the run then fills the screen all the same (`fillScreen` in the view's mount, undone in its unmount). 402 × 874: tiles 44.25 → 48.22,
+keys 32.6 × 60.8 → 35.6 × 66.2 (their tap boxes); 430 × 932: 48.34 → 52, 35.7 × 66.4 → 38.4 × 71.4. A browser tab is unchanged.

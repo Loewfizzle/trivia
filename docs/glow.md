@@ -272,3 +272,7 @@ proof — pruned after 7 days), `s` · `r` · `x` · `h` · `n` (the shared dail
 
 ## THE RULES FROM CLAUDE.md (moved Dec 16 — THE TRIM: the text CLAUDE.md held, verbatim)
 - GLOW WORDS (`glow`, DAILY-ONLY, LIVE Dec 10): THE SERVER JUDGES every word; a RUDE word can never be traced (THE RE-ROLL — MILD never scores); THE PAIR SCHEDULE (`days`); emulators: `DAILY_TEST_PAIR=off` keeps both halves → docs/glow.md.
+
+## THE SHORT PAGE (Dec 23 2026 — docs/coastclear.md "THE SHORT PAGE"; `js/daily/tall.js`)
+In the iPhone's home-screen app the page can be one status bar short; the run then fills the screen all the same (`fillScreen` in daily-run.js's mount, undone in its unmount). 402 × 874: pads 81.24 → 81.49,
+their gap 9.21 → 9.24; 430 × 932: 86.9 → 86.9. A browser tab is unchanged.

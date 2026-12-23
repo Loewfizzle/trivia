@@ -64,12 +64,14 @@ async function still(p) {
   await settle(async () => { const s = JSON.stringify(await boxes(p)); same = s === last ? same + 1 : 0; last = s; return same; }, v => v >= 3 && Date.now() - t0 > 900, 20000 * SLOW, 150);
 }
 /** every box a player can see: 'n tag.class' → [left, top, width, height] — a picture fetched AHEAD (the other look's, the next door's: opacity 0 / 0.004)
- *  is not one: how many are in the page is a matter of how long it has been open (the same code differed from itself by them) */
+ *  is not one: how many are in the page is a matter of how long it has been open (the same code differed from itself by them) · nor is a holder with
+ *  nothing of its own to paint whose children are all unseen (THE PASSWORD's door light: sized only if a fit came before the server's answer — a race) */
 const boxes = p => p.evaluate(() => {
   const o = {}, seen = new Map(); let i = 0;
   const op = e => { if (!e || e === document.body) return 1; if (!seen.has(e)) seen.set(e, Number(getComputedStyle(e).opacity) * op(e.parentElement)); return seen.get(e); };
+  const bare = e => { if (!e.children.length || [...e.children].some(c => op(c) >= 0.01) || [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim())) return false; const c = getComputedStyle(e); return c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor) && c.boxShadow === 'none' && !parseFloat(c.borderTopWidth); };
   for (const e of document.querySelectorAll('.dy-overlay, .dy-overlay *')) {
-    const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || op(e) < 0.01 || e.closest('.cc-diag')) continue;
+    const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || op(e) < 0.01 || bare(e) || e.closest('.cc-diag')) continue;
     o[`${i++} ${e.tagName.toLowerCase()}.${String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).split(' ')[0]}`] = [r.left, r.top, r.width, r.height].map(v => Math.round(v * 100) / 100);
   }
   return o;

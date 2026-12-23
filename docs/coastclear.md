@@ -450,6 +450,18 @@ press itself was part of the wait.
 - **DY5**: the room's pause is retried (1, 2, 4 … 30 s) while that room starts / plays (`js/daily/retry.js#retryWhile`), never sent once.
 - **DY6**: a REPEAT dig (its first answer lost) answers the cell's WHOLE flood; a light dug again answers `lit: [i]`.
 
+## COAST CLEAR — THREE FIXES (Dec 23 2026 — docs/games/passes/coastclear-fixes.md; Ben's decisions: docs/games/plan.md "COAST CLEAR — THREE FIXES")
+- **THE SHORT PAGE** (`js/daily/tall.js` — a module of its own, no import; COAST CLEAR + THE PASSWORD + GLOW WORDS switch it on, no other daily does): an iPhone's home-screen app can be laid out one
+  status bar (62 / 59 pt) short of the screen. A daily's run is NOT in `#stage`: it is `section.dy-overlay.dy-run`, a fixed layer on `<body>` with `inset: 0` (js/screens/daily.js#overlay,
+  css/daily.css), so it ends where the page ends and the console was cut there in a hard line. `fillScreen(root)` in the view's mount, before the first fit: in a home-screen app that layer is 100lvh
+  tall; where its foot still stops short of `screen.height` (`shortPage`, JAYWALK's rule: an upright iPhone, a status bar over the page, 8 pt to 30 % of the screen) it takes the screen's own height.
+  Measured at the mount, 600 ms later, at a resize / a turn / a return — never in a frame. The way back (unmount) takes both inline values off. The view's own ResizeObserver re-fits everything, so the
+  play, the hint, the welcome, the rules and the end screens all follow. In a browser tab it does nothing.
+- 402 × 874: squares 39.83 → 39.83, DIG / BEACON's glass 84.4 → 110.3 night, 54.2 → 71.0 day, the end's board 30.83 → 33.19 a square; 430 × 932: 42.75 → 42.75, 104.6 → 118.0, 72.4 → 76.0, 35.02 → 35.84.
+- **THE TWO CLOCKS**: a run that is over paints the red LED from `finalMs` (the result's own time, to the nearest second); a running clock still rounds down (`clockMs`). The last spot's 30 s still
+  jump on when its beam lands.
+- **THE OWNER'S DIG READOUT is gone** (`.cc-diag`, `diagLine`, `DIAG_N`): it lay on the first row. Server-Timing, `timed()`, `taps()`, the ping and the server's `owner` flag stay.
+
 ## THE RULES FROM CLAUDE.md (moved Nov 13)
 
 THE CLAUDE.md DIET (FR7 FIXES C, Nov 13): CLAUDE.md keeps ONE line per rule with a pointer here; the full text it held for this area
