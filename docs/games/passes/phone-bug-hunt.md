@@ -118,3 +118,6 @@ On the build machine, one at a time, nothing else running, all green on the firs
   pixels (one core here: a frame of 101 → 22 ms); the one-touch check waits for the touch, then for the drawing after it, not half a second; the log prints the frame times.
 - **Before run 6, here:** the whole phone job on ONE core in software at the cloud's sharpness: 41, 7, 9, 21 and 11 of as many (13 min 27 s) · the same five with every HIGH RISE frame at 700 ms: all
   green · HIGH RISE's hands stories at normal speed 7 of 7 · unit 4,170.
+- **Run 6 (51406545122, commit 5560445e, 1:26 PM): GREEN, all nine jobs.** The phone job: 41, 7, 9, 21 and 11 of as many, 11 min; the solo, sound and update suites ran to their ends. Its HIGH RISE frames:
+  the middle one 58 to 122 ms at a quarter of the pixels (at full sharpness the runner was slower still, which fits run 5). Live: Vercel's production deploy of 5560445e, the served game files = the repo.
+- Clock: 11:12 AM → 1:50 PM, 2 h 38 min (told: 1 h 40 min, then 1:45 PM; run 5's four reds cost the hour).
