@@ -13,8 +13,8 @@ import * as THREE from 'three';
 import { FP, ARENA, WRECK, BEAMS, TROOPER, ALIEN, SHOT, WALKER, SWARMER, BRUTE, OVERLORD, GUNS, CRASH, TICK_MS, TICK_HZ, FX, GADGETS } from './tuning.js';
 import { UP, DOWNED, OUT, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_MOVE, A_WIND, A_DASH, A_REC, A_WIND2, NGD, G_DRONE, X_GREN, X_HOLE, X_BOOM, X_RING, dronePos, MOVES, MAGS, MVX, MVY } from './engine.js';
 import { createEase, createOwn } from './feel.js';
-import { loadModel, loaded, rateFor } from './models.js';
-import { createKind, createMarks, createBurst, createBloom } from './horde.js';
+import { loadModel, loaded, rateFor, boneAt } from './models.js';
+import { createKind, createMarks, createBurst, createBloom, SURFACE_LOOK } from './horde.js';
 import { createOverlord, createShip } from './bosses.js';
 import { createWorld, PT_PER_M, LOWER_Y, floorY, LAYER_GLOW, LAYER_BG } from './world.js';
 import { skyOf, skyRow, firstFiles, LATER_FILES } from './look.js';
@@ -33,6 +33,9 @@ import { createTiers } from '../kit/tiers.js';
 export const CAM = Object.freeze({ tilt: 50, fov: 30, top: 0.5, topWide: 0.56, side: 0.965, bottom: -0.9, tall: 72, own: -0.12, follow: 7, farLine: 0.45, nearLine: -0.7, sideM: 0.9, minH: 560 });
 /** P7 — BASIC JUICE (view only; never with reduced motion where it MOVES the picture): the shake's size (m) + how fast it dies · what adds to it */
 export const JUICE = Object.freeze({ shakeX: 0.11, shakeY: 0.14, die: 2.4, hurt: 0.45, brute: 0.3, slam: 0.7, land: 0.9, edge: 0.8, low: 0.34, pops: 16, popS: 0.2, sparks: 6 });
+/** P8 — THE BRUTE in the picture (view only; seconds + metres): the charge's rise (a power of the warning's progress) · the blast's glow dying (1 / s) · the bolt + its flash (s) · the hit's
+ *  ring (s) · how it turns: heavy at first, on its target before the line HOLDS · the hop of its stomp · its fall: how many at once, the whole of it, the sink at its end */
+export const BRUTE_FX = Object.freeze({ rise: 1.7, die: 7, bolt: 0.12, flash: 0.16, ring: 0.3, turn: 3.2, turnAim: [5, 16], hop: 0.42, falls: 3, fall: 1, sink: 0.14 });
 /** the four players' colours (red = danger only, no gold): CYAN · BLUE · VIOLET · WHITE — linear RGB */
 export const PLAYER_RGB = Object.freeze([[0.05, 0.85, 1.0], [0.16, 0.36, 1.0], [0.55, 0.22, 1.0], [0.92, 0.94, 1.0]]);
 const ASSET = new URL('../../../assets/lightsout/', import.meta.url);
@@ -40,7 +43,7 @@ const NA = ALIEN.max, NT = 4, MARKS = 512, TAU = 6.2832, TROOPER_M = 1.85;   // 
 const KRAD = Object.freeze([WALKER.r, SWARMER.r, BRUTE.r, OVERLORD.r]);
 // the marks' shapes (the shader's `aS.x`)
 const M_RING = 0, M_DISC = 1, M_ARC = 2, M_LINE = 3, M_FAN = 4, M_DASH = 5, M_RECT = 6;
-const RED = [1.0, 0.1, 0.16], WHITE = [1, 1, 1], GREEN = [0.25, 1.0, 0.45], BURN = [0.5, 0.95, 1.0], VIOLET = [0.62, 0.3, 1.0], HOLE = [0.02, 0.0, 0.06];
+const RED = [1.0, 0.1, 0.16], WHITE = [1, 1, 1], GREEN = [0.25, 1.0, 0.45], BURN = [0.5, 0.95, 1.0], VIOLET = [0.62, 0.3, 1.0], CORE = [0.82, 1.0, 0.86], HOLE = [0.02, 0.0, 0.06];
 
 const MARK_V = `attribute vec4 aC; attribute vec4 aS; varying vec2 vP; varying vec4 vC; varying vec4 vS;
 void main() { vP = position.xz * 2.0; vC = aC; vS = aS; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }`;
@@ -96,6 +99,21 @@ function createMarkPool(max) {
       const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
       if (L < 1e-4) return;
       P.put((ax + bx) / 2, y, (az + bz) / 2, dx, dz, -dz / L * w, dx / L * w, c, a, M_LINE, 0.6, 0, add);
+    },
+    /** P8 — a beam through the AIR from a to b, `w` m wide, its flat side to the camera (sx, sy, sz = the way to the camera) */
+    beam(ax, ay, az, bx, by, bz, w, c, a, add, soft, sx, sy, sz) {
+      if (n >= max) return;
+      const dx = bx - ax, dy = by - ay, dz = bz - az, ux = dy * sz - dz * sy, uy = dz * sx - dx * sz, uz = dx * sy - dy * sx, L = Math.hypot(ux, uy, uz);
+      if (L < 1e-4) return;
+      const o = n * 16, k = w / L;
+      P.put((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, dx, dz, ux * k, uz * k, c, a, M_LINE, soft, 0, add);
+      A[o + 1] = dy; A[o + 9] = uy * k;
+    },
+    /** P8 — a disc in the air that faces the camera (cy, cz = the camera's own up) */
+    glow(x, y, z, r, c, a, soft, add, cy, cz) {
+      if (n >= max) return;
+      const o = n * 16;
+      P.put(x, y, z, r * 2, 0, 0, -cz * r * 2, c, a, M_DISC, soft, 0, add); A[o + 9] = -cy * r * 2;
     },
     end() { mesh.count = n; twin.count = n; mesh.instanceMatrix.needsUpdate = true; aC.needsUpdate = true; aS.needsUpdate = true; },
     dispose() { g.dispose(); m.dispose(); m2.dispose(); },
@@ -157,7 +175,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   // (THE LIGHTS ARE ON EVERY LAYER: three counts a pass's lights by the camera's layers — the glow pass + the background pass saw NONE, so
   //  its lights' version changed twice a frame and EVERY lit material was re-keyed twice a frame: 1 MB of garbage a second, found by the sampler)
   hemi.layers.enableAll(); sun.layers.enableAll(); fill.layers.enableAll();
-  const blobs = createMarks('blob', NT + NA), marks = createMarkPool(MARKS);
+  const blobs = createMarks('blob', NT + NA + BRUTE_FX.falls), marks = createMarkPool(MARKS);
   scene.add(blobs.mesh, marks.mesh, marks.twin);
   // the background, drawn apart at half the resolution (its own target, shown as the scene's backdrop) — "full" = with the main picture
   const bgT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType });
@@ -167,10 +185,18 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   const K = [null, null, null], KMAX = [NA, NA, 24];   // walkers · swarmers · brutes
   let TR = null, OV = null, MS = null, SC = null, burst = null, firstIn = false, laterAll = null;
   const emis = [0.7, 1.4, 1.6];
+  const BR = { walk: 0, idle: 0, aim: 0, fire: 0, death: -1, gun: false, dx: 0, dz: 1, off: 0, fx: 0, fz: 0 };
   function addKind(kd, model) {
     if (!model) return;
     const k = createKind(model, { max: KMAX[kd], glow: emis[kd] });
     K[kd] = k; scene.add(k.mesh, k.twin);
+    if (kd === K_BRUTE) {
+      k.look(night ? SURFACE_LOOK.night : SURFACE_LOOK.day);
+      const id = k.ids, c = id.walk; BR.walk = c; BR.idle = id.idle ?? c; BR.aim = id.aim ?? c; BR.fire = id.fire ?? BR.aim; BR.death = id.death ?? -1; BR.gun = !!model.muzzle;
+      // (THE BARREL's LINE in the body's own space at the end of its aim: how far beside the body it runs + where it points — the body turns so that THIS line meets the spot)
+      if (BR.gun) { const m = k.mouthAt(BR.aim, k.lenOf(BR.aim)), l = Math.hypot(m[3], m[5]) || 1; BR.dx = m[3] / l; BR.dz = m[5] / l; BR.off = m[0] * BR.dz - m[2] * BR.dx; }
+    }
+    if (kd === K_BRUTE && model.clips.death) { const c = model.clips.death, e = boneAt(model, 'Chest', c.row + c.frames - 1, [0, 1.5, 0]); if (e) { BR.fx = e[0]; BR.fz = e[2]; } }   // (where its chest ends up: the burst goes off THERE)
     k.twin.visible = !!model.glow;   // (no glow map = nothing to add to the glow pass: its twin is not drawn — the walkers' 65k triangles a frame saved)
     try { renderer.compile(scene, cam); } catch { /* compiled at its first draw instead */ }
   }
@@ -267,6 +293,8 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   const inst = new Int16Array(NA).fill(-1), vsr = new Int32Array(NA), vkd = new Int8Array(NA), vx = new Float32Array(NA), vz = new Float32Array(NA), vyaw = new Float32Array(NA), vhp = new Int32Array(NA), vst = new Int8Array(NA).fill(-1);
   const free = [new Int16Array(NA), new Int16Array(NA), new Int16Array(24)], nfree = new Int32Array(3), top = new Int32Array(3);
   for (let k = 0; k < 3; k++) { for (let i = 0; i < KMAX[k]; i++) free[k][i] = KMAX[k] - 1 - i; nfree[k] = KMAX[k]; }
+  // P8 — THE BRUTE's FALL: a few view-only bodies (the instance of the one that died, its serial, where it stood, since when) · the tick of a slot's last blast · the mouth asked for
+  const fIn = new Int16Array(BRUTE_FX.falls).fill(-1), fSr = new Int32Array(BRUTE_FX.falls), fX = new Float32Array(BRUTE_FX.falls), fZ = new Float32Array(BRUTE_FX.falls), fYaw = new Float32Array(BRUTE_FX.falls), fAt = new Float32Array(BRUTE_FX.falls), vbl = new Int32Array(NA).fill(-1000), MO = new Float32Array(6);
   const tyaw = new Float32Array(NT), tlx = new Float32Array(NT), tlz = new Float32Array(NT), tmv = new Float32Array(NT), DP = [0, 0];
   // (P7 — FACING: tyaw = the BODY's yaw (the legs: where the thumb says) · tgy = the GUN's (the upper body: its aim) · tback = it runs backwards (the aim is behind the run))
   const tgy = new Float32Array(NT), tback = new Uint8Array(NT);
@@ -286,8 +314,82 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   const X = sx => (sx / FP - ARENA.w / 2) / PT_PER_M, Z = sy => (sy / FP - ARENA.h / 2) / PT_PER_M, M = pt => pt / PT_PER_M, MS_ = sub => sub / FP / PT_PER_M;
   const yawTo = (dx, dz) => Math.atan2(dx, dz);
 
+  /** P8 — the yaw that lays THE BARREL's line (not the chest's) through a spot (dx, dz) from the body */
+  function yawGun(dx, dz) {
+    const D = Math.hypot(dx, dz), m = 0.85 * D, o = BR.off > m ? m : BR.off < -m ? -m : BR.off, s = Math.sqrt(D * D - o * o);
+    return Math.atan2(dx, dz) - Math.atan2(s * BR.dx + o * BR.dz, s * BR.dz - o * BR.dx);
+  }
+  /** P8 — a brute's body goes back to the pool; `q` = which fall */
+  function endFall(q) { const Kk = K[K_BRUTE], n = fIn[q]; if (Kk && n >= 0) { Kk.place(n, 0, -80, 0, 0, 0.001); Kk.charge(n, 0); free[K_BRUTE][nfree[K_BRUTE]++] = n; } fIn[q] = -1; }
+  /** P8 — THE BRUTE's FALL: its death clip where it stood, then it sinks away in THE GREEN BURST (≤ 1 s in all) */
+  function drawFalls(now, big) {
+    const Kk = K[K_BRUTE];
+    if (!Kk) return;
+    for (let q = 0; q < BRUTE_FX.falls; q++) {
+      const n = fIn[q];
+      if (n < 0) continue;
+      const t = now - fAt[q], at = BRUTE_FX.fall - BRUTE_FX.sink, y = floorY(fZ[q]);
+      if (big || t >= BRUTE_FX.fall || t < 0) { endFall(q); continue; }
+      if (t >= at && fSr[q] !== 0) { fSr[q] = 0; if (burst) { const c = Math.cos(fYaw[q]), s = Math.sin(fYaw[q]); burst.spawn(fX[q] + c * BR.fx + s * BR.fz, y + 1.05, fZ[q] - s * BR.fx + c * BR.fz, true, now); } }
+      const k = t > at ? (t - at) / BRUTE_FX.sink : 0, L = Kk.lenOf(BR.death);
+      Kk.hold(n, BR.death, t * L / at, 0.1); Kk.charge(n, -0.55 * Math.min(1, t * 3));
+      if (Kk.flash[n] > 0) Kk.flash[n] = Math.max(0, Kk.flash[n] - dt0 * 6);
+      Kk.place(n, fX[q], y - 0.9 * k * k, fZ[q], fYaw[q], 1);
+      if (n + 1 > top[K_BRUTE]) top[K_BRUTE] = n + 1;
+      blobs.put(nb++, fX[q], fZ[q], M(BRUTE.r) * 1.7, 0, 0, 0, shadowA * (1 - k));
+    }
+  }
+  /** P8 — ONE POINT (after the poses of this frame are known): the charge in the barrel's mouth, the aim line out of it down to the circle, the blast's bolt, its flash, its hit */
+  function bruteFire(S, a, now) {
+    const Kk = K[K_BRUTE], hot = night ? 0.55 : 1;   // (by night the bloom adds its own: the green stays green)
+    if (!Kk || !BR.gun) return;
+    for (let i = 0; i < NA; i++) {
+      if (!S.aon[i] || S.akd[i] !== K_BRUTE || inst[i] < 0) continue;
+      const st = S.ast[i], blast = st === A_REC && S.acd[i] === BRUTE.walk;
+      if (st !== A_WIND && !blast) continue;
+      const px = X(S.apx[i]), pz = Z(S.apy[i]), py = floorY(pz) + 0.06;
+      if (st === A_WIND) {
+        const held = S.atm[i] <= BRUTE.lock, f = (BRUTE.track + BRUTE.lock - S.atm[i] + a) / (BRUTE.track + BRUTE.lock), ch = Math.pow(f < 0 ? 0 : f > 1 ? 1 : f, BRUTE_FX.rise), fl = 1 + 0.12 * ch * Math.sin(now * 70);
+        Kk.mouth(inst[i], MO);
+        const mx = MO[0] + MO[3] * 0.05, my = MO[1] + MO[4] * 0.05 + ST * 0.05, mz = MO[2] + MO[5] * 0.05 + CT * 0.05;
+        marks.beam(MO[0], MO[1], MO[2], px, py, pz, held ? 0.085 : 0.06, RED, held ? 0.95 : 0.5, 0, 0.6, 0, ST, CT);
+        marks.glow(mx, my, mz, (0.16 + 0.42 * ch) * fl, GREEN, (0.25 + 0.6 * ch) * (0.4 + 0.6 * hot), 1, 0.9, CT, -ST);
+        marks.glow(mx, my, mz, (0.05 + 0.15 * ch) * fl, CORE, (0.5 + 0.5 * ch) * hot, 0.7, 1, CT, -ST);
+      } else {
+        const t = (BRUTE.rec - S.atm[i] + a) / TICK_HZ;
+        if (t < BRUTE_FX.flash) {
+          const f = t / BRUTE_FX.flash, b = t / BRUTE_FX.bolt;
+          Kk.mouth(inst[i], MO);
+          if (b < 1) {
+            const k = 1 - b * b;
+            marks.beam(MO[0], MO[1], MO[2], px, py, pz, 0.62 * (0.5 + 0.5 * k), GREEN, 0.95 * k * (0.35 + 0.65 * hot), night ? 1 : 0.35, 0.75, 0, ST, CT);
+            marks.beam(MO[0], MO[1], MO[2], px, py + 0.01, pz, 0.24 * (0.4 + 0.6 * k), CORE, k * hot, 0.5, 0.9, 0, ST, CT);
+          }
+          const mx = MO[0] + MO[3] * 0.12, my = MO[1] + MO[4] * 0.12 + ST * 0.08, mz = MO[2] + MO[5] * 0.12 + CT * 0.08;
+          marks.glow(mx, my, mz, 0.4 + 0.55 * f, GREEN, 0.9 * (1 - f) * hot, 1, 0.9, CT, -ST); marks.glow(mx, my, mz, 0.26 * (1 - 0.5 * f), CORE, (1 - f) * hot, 0.6, 1, CT, -ST);
+        }
+        if (t < BRUTE_FX.ring) {
+          const f = t / BRUTE_FX.ring, r = M(BRUTE.blastR);
+          marks.circle(px, py, pz, r * (0.55 + 0.5 * f), GREEN, 0.95 * (1 - f) * (0.4 + 0.6 * hot), M_RING, 0.72 + 0.2 * f, 0, night ? 0.7 : 0.1);
+          marks.circle(px, py + 0.01, pz, r * (0.9 - 0.35 * f), night ? GREEN : CORE, 0.8 * (1 - f) * (1 - f) * hot, M_DISC, 0.9, 0, 0.8);
+        }
+      }
+    }
+  }
+  /** P8 — the blast's HIT: green-white sparks thrown up from the circle, a few soft lumps, a dark-green puff (numbers into the pool) */
+  function blastHit(x, z, seed, now) {
+    const y = floorY(z) + 0.12;
+    for (let s = 0; s < 14; s++) {
+      const q = Math.sin(seed * 12.9898 + s * 78.233) * 43758.5453, r1 = q - Math.floor(q), r2 = q * 1.7 - Math.floor(q * 1.7), an = (s + r1) * 0.449, sp = 1.6 + 2.6 * r2;
+      if (s < 10) burst.emit(x, y, z, Math.cos(an) * sp, 2.4 + 2.6 * r1, Math.sin(an) * sp, 0.3 + 0.25 * r2, 0.26, 1, 0.7, 1.0, 0.75, now);
+      else burst.emit(x + Math.cos(an) * 0.25, y, z + Math.sin(an) * 0.25, Math.cos(an) * 0.7, 0.7, Math.sin(an) * 0.7, 0.55, 1.1, s < 12 ? 0 : 3, s < 12 ? 0.12 : 0.08, s < 12 ? 0.55 : 0.26, s < 12 ? 0.22 : 0.14, now);
+    }
+    if (night) burst.emit(x, y + 0.2, z, 0, 0.3, 0, 0.18, 1.5, 0, 0.14, 0.42, 0.2, now); else burst.emit(x, y + 0.2, z, 0, 0.3, 0, 0.2, 2.2, 0, 0.6, 1.0, 0.7, now);
+  }
+
   function placeAliens(S, a, now, dt, big) {
     for (let k = 0; k < 3; k++) top[k] = 0;
+    dt0 = dt;
     let boss = -1;
     for (let i = 0; i < NA; i++) {
       const on = S.aon[i], sr = on ? S.asr[i] : 0;
@@ -295,14 +397,22 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
         // (the slot changed hands: what stood there is gone — its burst where it was last drawn; its instance goes back)
         if (vsr[i] !== 0) {
           const kd = vkd[i];
-          if (burst && !big && kd <= K_OVERLORD) burst.spawn(vx[i], floorY(vz[i]) + (kd === K_BRUTE ? 0.7 : kd === K_OVERLORD ? 1.6 : 0.35), vz[i], kd >= K_BRUTE, now);
+          // (P8 — THE BRUTE FALLS: its instance goes to a view-only body; the burst waits for the end of it. No room / a jump: the burst at once, as every alien)
+          let fall = -1;
+          if (kd === K_BRUTE && !big && K[kd] && BR.death >= 0 && inst[i] >= 0) for (let q = 0; q < BRUTE_FX.falls && fall < 0; q++) if (fIn[q] < 0) fall = q;
+          if (fall >= 0) { fIn[fall] = inst[i]; fSr[fall] = vsr[i]; fX[fall] = vx[i]; fZ[fall] = vz[i]; fYaw[fall] = vyaw[i]; fAt[fall] = now; inst[i] = -1; }
+          if (fall < 0 && burst && !big && kd <= K_OVERLORD) burst.spawn(vx[i], floorY(vz[i]) + (kd === K_BRUTE ? 0.7 : kd === K_OVERLORD ? 1.6 : 0.35), vz[i], kd >= K_BRUTE, now);
           // (P7 — a kill's RING: a quick white ring where it stood, growing out — a kill reads at a glance)
           if (juice && !big) { popX[popN] = vx[i]; popZ[popN] = vz[i]; popT[popN] = now; popR[popN] = M(KRAD[kd]); popN = (popN + 1) % JUICE.pops; }
           if (kd < 3 && inst[i] >= 0) { if (K[kd]) K[kd].place(inst[i], 0, -80, 0, 0, 0.001); free[kd][nfree[kd]++] = inst[i]; }
           inst[i] = -1;
         }
         vsr[i] = sr; vst[i] = -1;
-        if (on) { vkd[i] = S.akd[i]; vhp[i] = S.ahp[i]; const kd = S.akd[i]; if (kd < 3 && nfree[kd] > 0) inst[i] = free[kd][--nfree[kd]]; ease.drop(NT + i); eas[i] = sr; }
+        if (on) { vkd[i] = S.akd[i]; vhp[i] = S.ahp[i]; const kd = S.akd[i]; 
+          // (P8 — a death the picture's world had only GUESSED (a rollback): the one that stands again gets its own body back)
+          if (kd === K_BRUTE) for (let q = 0; q < BRUTE_FX.falls; q++) if (fIn[q] >= 0 && fSr[q] === sr) endFall(q);
+          if (kd < 3 && nfree[kd] > 0) inst[i] = free[kd][--nfree[kd]];
+          vbl[i] = -1000;  ease.drop(NT + i); eas[i] = sr; }
       }
       if (!on) continue;
       const kd = S.akd[i], st = S.ast[i], from = pas[i] === sr;
@@ -310,11 +420,13 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       // (it faces where it goes; standing, its trooper — turning at most so fast)
       let want = vyaw[i];
       if (S.avx[i] || S.avy[i]) want = yawTo(S.avx[i], S.avy[i]);
-      else if (st === A_WIND && kd === K_BRUTE) want = yawTo(S.apx[i] - S.ax[i], S.apy[i] - S.ay[i]);
+      else if (kd === K_BRUTE && (st === A_WIND || (st === A_REC && S.acd[i] === BRUTE.walk && S.atm[i] > BRUTE.rec - 14))) want = yawGun(S.apx[i] / FP / PT_PER_M - (x + ARENA.w / 2 / PT_PER_M), S.apy[i] / FP / PT_PER_M - (z + ARENA.h / 2 / PT_PER_M));   // (P8: the barrel's line, held through the kick)
       else if ((st === A_WIND || st === A_DASH) && kd === K_SWARMER) want = yawTo(S.apx[i], S.apy[i]);
       else if (S.atg[i] >= 0) want = yawTo(S.tx[S.atg[i]] - S.ax[i], S.ty[S.atg[i]] - S.ay[i]);
       let dy = want - vyaw[i]; dy -= Math.round(dy / TAU) * TAU;
-      vyaw[i] = vst[i] < 0 ? want : vyaw[i] + dy * Math.min(1, dt * 12);
+      // (P8 — THE BRUTE turns heavily; under its warning it starts slow and is ON its spot before the line holds)
+      const tk = kd !== K_BRUTE ? 12 : st === A_WIND ? BRUTE_FX.turnAim[0] + BRUTE_FX.turnAim[1] * Math.min(1, (BRUTE.track + BRUTE.lock - S.atm[i] + a) / BRUTE.track) : BRUTE_FX.turn;
+      vyaw[i] = vst[i] < 0 ? want : vyaw[i] + dy * Math.min(1, dt * tk);
       vx[i] = x; vz[i] = z;
       const hit = S.ahp[i] < vhp[i]; vhp[i] = S.ahp[i];
       const fy = floorY(z);
@@ -325,7 +437,11 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
         burst.emit(x, hy, z, (r1 - 0.5) * 3.4, 1.4 + r2 * 1.6, (r2 - 0.5) * 3.4, 0.2, 0.2, 1, 0.75, 1.0, 0.8, now);
         burst.emit(x, hy, z, (r2 - 0.5) * 2.2, 0.6, (r1 - 0.5) * 2.2, 0.12, 0.34, 0, 0.8, 1.0, 0.85, now);
       }
-      if (kd === K_BRUTE && vst[i] === A_WIND && st === A_REC && juice && !big) trauma += JUICE.brute;
+      if (kd === K_BRUTE && vst[i] === A_WIND && st === A_REC && !big && S.tick - vbl[i] > BRUTE.lock) {   // (once a blast: a re-run of the same ticks never fires it again)
+        vbl[i] = S.tick;
+        if (juice) trauma += JUICE.brute;
+        if (burst) blastHit(X(S.apx[i]), Z(S.apy[i]), i + S.tick, now);
+      }
       // (the drop down its beam: from 7 m up, growing as it lands — and the beam's column flares)
       let y = fy, sc = 1, pitch = 0, squash = 1;
       if (st === A_DROP) {
@@ -347,13 +463,23 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
         if (st === A_WIND) { const f = 1 - S.atm[i] / SWARMER.wind; pitch = -0.18 * f; squash = 1 - 0.22 * f; }      // (the crouch before the lunge)
         else if (st === A_DASH) { pitch = 0.42; y += 0.08; }
       } else {
-        if (st === A_WIND) { if (vst[i] !== A_WIND) { Kk.play(n, Kk.ids.aim, 0.25); Kk.rate[n] = 1; } }
-        else { Kk.play(n, Kk.ids.walk, 0.25); Kk.rate[n] = sp > 0.05 ? rateFor(Kk.list[Kk.ids.walk], sp) : 0.3; if (st === A_WIND2) { const f = 1 - S.atm[i] / BRUTE.stompWind; squash = 1 - 0.12 * Math.sin(f * 3.1416); y += 0.25 * Math.sin(f * 3.1416); } }
+        // P8 — THE BRUTE: every clip from the STATE — the aim + the blast by their own progress (a refresh lands on the same frame, a re-run never starts one over)
+        const ag = (BRUTE.rec - S.atm[i] + a) / TICK_HZ, shot = st === A_REC && S.acd[i] === BRUTE.walk;   // (its cooldown is full only after a blast: a stomp's rest is not one)
+        let ch = 0;
+        if (st === A_WIND) {
+          const f = (BRUTE.track + BRUTE.lock - S.atm[i] + a) / (BRUTE.track + BRUTE.lock), k = f < 0 ? 0 : f > 1 ? 1 : f;
+          Kk.hold(n, BR.aim, k * Kk.lenOf(BR.aim), big ? 0 : 0.2); ch = Math.pow(k, BRUTE_FX.rise) * (1 + 0.1 * k * Math.sin(now * 70));
+        } else if (shot && ag < Kk.lenOf(BR.fire)) { Kk.hold(n, BR.fire, ag, big ? 0 : 0.04); ch = 2 * Math.exp(-ag * BRUTE_FX.die); }
+        else if (sp > 0.05) { Kk.play(n, BR.walk, 0.22); Kk.rate[n] = rateFor(Kk.list[BR.walk], sp); }
+        else { Kk.play(n, BR.idle, 0.22); Kk.rate[n] = BR.idle === BR.walk ? 0.3 : 1; }
+        Kk.charge(n, ch);
+        if (st === A_WIND2) { const f = 1 - (S.atm[i] - a) / BRUTE.stompWind; y += BRUTE_FX.hop * (f < 0.62 ? Math.sin(f * 2.5335) : Math.max(0, Math.cos((f - 0.62) * 4.1337))); }   // (THE STOMP: solid armour never squashes — the whole of it hops and drops)
       }
       Kk.place(n, x, y, z, vyaw[i], sc, pitch, squash);
       blobs.put(nb++, x, z, M(KRAD[kd]) * 1.5, 0, 0, 0, st === A_DROP ? 0.2 : shadowA);
       vst[i] = st;
     }
+    drawFalls(now, big);
     for (let k = 0; k < 3; k++) if (K[k]) K[k].count = top[k];
     // THE OVERLORD (not rigged: its float, landing, slam + cast are code — bosses.js)
     if (OV) {
@@ -376,7 +502,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       }
     }
   }
-  let nb = 0, shadowA = 0.45;
+  let nb = 0, shadowA = 0.45, dt0 = 0.016;
 
   const V = {
     kind: '3d', ready, meter,
@@ -401,6 +527,15 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
     scale: () => pxPerM / PT_PER_M,
     /** a trooper's pose as it is drawn (the checks' — it allocates: never in a frame): the body's yaw, the gun's, the upper body's twist, running backwards, its clip */
     pose: i => ({ body: tyaw[i], gun: tgy[i], back: tback[i], twist: TR && TR.twist ? TR.twist[i] : 0, clip: TR ? Object.keys(TR.ids).find(k => TR.ids[k] === TR.cur[i]) : '' }),
+    /** P8 — a brute as it is drawn (the checks' — it allocates: never in a frame): slot i → its state, the mouth + the barrel's direction, how far the barrel's line passes the aimed spot (m, on the ground), its clip, the falls */
+    brute(S, i) {
+      const Kk = K[K_BRUTE], n = inst[i];
+      if (!Kk || n < 0) return null;
+      const o = new Float32Array(6); if (BR.gun) Kk.mouth(n, o);
+      const px = X(S.apx[i]), pz = Z(S.apy[i]), l = Math.hypot(o[3], o[5]) || 1, scr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; };
+      return { st: S.ast[i], atm: S.atm[i], mouth: [...o.slice(0, 3)], dir: [...o.slice(3)], miss: ((px - o[0]) * o[5] - (pz - o[2]) * o[3]) / l, clip: Object.keys(Kk.ids).find(k => Kk.ids[k] === Kk.cur[n]), at: [vx[i], vz[i]], screen: scr(vx[i], floorY(vz[i]) + 1.2, vz[i]), mouthAt: scr(o[0], o[1], o[2]), charge: Kk.mesh.geometry.attributes.aTint.array[n * 4] };
+    },
+    falls: () => { const v = new THREE.Vector3(); return [...fIn].map((n, q) => (n < 0 ? null : (v.set(fX[q], floorY(fZ[q]) + 0.8, fZ[q]).project(cam), { n, t: lastDraw / 1000 - fAt[q], at: [fX[q], fZ[q]], screen: [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h] }))); },
     /** the camera as it is (the checks': how it follows) */
     camera: () => ({ x: camX, z: camZ, d: camD, xMax, zMin, zMax, roof: roofCam, tall: TROOPER_M * CT * pxPerM, trauma, edge: edgeU.uK.value }),
     size: () => [w, h],
@@ -460,10 +595,9 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
           else {
             // THE BRUTE'S WARNING: the thin aim line + the blast's circle — fainter while it follows, solid once it HOLDS; the muzzle charging brighter
             const px = X(S.apx[i]), pz = Z(S.apy[i]), held = S.atm[i] <= BRUTE.lock, ch = 1 - S.atm[i] / (BRUTE.track + BRUTE.lock);
-            marks.line(x, z, px, pz, y + 0.02, 0.07, RED, held ? 0.95 : 0.5, 0);
+            if (!BR.gun) marks.line(x, z, px, pz, y + 0.02, 0.07, RED, held ? 0.95 : 0.5, 0);   // (P8: the line, the charge + the blast start in the barrel's mouth — `bruteFire`)
             marks.circle(px, floorY(pz) + 0.04, pz, M(BRUTE.blastR), RED, held ? 0.95 : 0.55, M_RING, 0.86, 0, 0);
             if (held) marks.circle(px, floorY(pz) + 0.035, pz, M(BRUTE.blastR), RED, 0.2 + 0.32 * ch, M_DISC, 0.04, 0, 0);
-            marks.circle(x + Math.sin(vyaw[i]) * 0.7, y + 1.45, z + Math.cos(vyaw[i]) * 0.7, 0.1 + 0.3 * ch, WHITE, 0.9, M_DISC, 0.6, 0, 1);
           }
         } else if (st === A_DROP) { marks.circle(x, y, z, M(OVERLORD.landR), RED, 0.25 + 0.3 * (1 - S.atm[i] / OVERLORD.land), M_DISC, 0.03, 0, 0); marks.circle(x, y + 0.01, z, M(OVERLORD.landR), RED, 0.85, M_RING, 0.93, 0, 0); }
         else if (st === A_WIND) { marks.circle(x, y, z, M(OVERLORD.slamR), RED, 0.14 + 0.3 * (1 - S.atm[i] / OVERLORD.slamWind), M_DISC, 0.03, 0, 0); marks.circle(x, y + 0.01, z, M(OVERLORD.slamR), RED, 0.9, M_RING, 0.95, 0, 0); }
@@ -608,9 +742,10 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
         if (kd === K_BRUTE && S.ahp[i] < S.amx[i]) marks.circle(x, y, z, r + 0.3, GREEN, 0.95, M_ARC, 0.88, S.ahp[i] / S.amx[i], 0.4);
       }
       // the floating stick (where the thumb went down) — two marks laid flat on the camera's own plane would need a second pass: it is the lab's DOM pair instead (moved on a touch, never in a frame)
-      marks.end(); blobs.count = nb; blobs.flush();
       if (TR) TR.update(dt);
       for (let k = 0; k < 3; k++) if (K[k]) K[k].update(dt);
+      bruteFire(S, a, now);   // (its marks need this frame's poses)
+      marks.end(); blobs.count = nb; blobs.flush();
 
       // P7 — THE CAMERA FOLLOWS the own trooper as it is DRAWN (a watcher / a trooper that is out: the middle of those still in the run)
       if (!roofCam) {
@@ -625,6 +760,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       const L = world.light;
       hemi.intensity = L.hemi; sun.intensity = L.sun; fill.intensity = L.fill;
       for (let k = 0; k < 3; k++) if (K[k] && K[k].mesh.material.emissiveMap) K[k].mesh.material.emissiveIntensity = emis[k] * (night ? 1.3 : 0.6) * L.glow;
+      if (K[K_BRUTE]) K[K_BRUTE].lit(L.hemi / row.hemi.k);   // (THE BLACKOUT takes its sheen + its edge light too)
       if (OV && OV.mode !== 'cast') OV.U.glow.emissiveIntensity = (night ? 2.6 : 1.2) * (0.6 + 0.4 * L.glow);
       // the hit's short screen shake (never with reduced motion) — the crash's (the world's) + P7's own: a hit on you, a brute's blast, the overlord's slam + landing
       if (trauma > 1) trauma = 1;

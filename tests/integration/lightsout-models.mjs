@@ -90,16 +90,16 @@ if ((!SHOTS && !SWEEP) || argv.includes('--checks')) {
     const { p, ctx, errs } = await open('?tier=2');
     const L = await p.evaluate('({ missing: window.__lom.missing, sizes: window.__lom.sizes(), counts: window.__lom.counts() })');
     ok(L.missing.length === 0, `LINEUP: every model loaded (${L.missing.join(' ') || 'all 7'})`);
-    for (const [n, clips] of [['trooper', ['idle', 'run', 'runShoot', 'runBack', 'runLeft', 'runRight', 'downed', 'revive']], ['walker', ['walk', 'attack', 'death']], ['swarmer', ['run']], ['brute', ['walk', 'aim', 'death']]])
+    for (const [n, clips] of [['trooper', ['idle', 'run', 'runShoot', 'runBack', 'runLeft', 'runRight', 'downed', 'revive']], ['walker', ['walk', 'attack', 'death']], ['swarmer', ['run']], ['brute', ['walk', 'idle', 'aim', 'fire', 'death']]])
       ok(L.sizes[n] && JSON.stringify(Object.keys(L.sizes[n].clips).sort()) === JSON.stringify([...clips].sort()), `${n}: the kept clips are exactly ${clips.join(' · ')} (${L.sizes[n] ? Object.keys(L.sizes[n].clips).join(' · ') : 'missing'})`);
     ok(!L.sizes.swarmer || !('attack' in L.sizes.swarmer.clips || 'death' in L.sizes.swarmer.clips || 'hit' in L.sizes.swarmer.clips), 'THE SWARMER NEVER STANDS UP: no upright clip shipped');
     for (const [n, h] of [['trooper', 1.85], ['walker', 1.4], ['swarmer', 1.9], ['brute', 2.59], ['overlord', 5.55]]) ok(L.sizes[n] && Math.abs(L.sizes[n].size[1] - h) < 0.06, `${n}: real size — ${L.sizes[n] && L.sizes[n].size[1]} m tall (the delivery's ${h})`);
     // P4 — THE BOSSES' LOOK FIX: the full delivered meshes arrive (never collapsed), the overlord's cape weights are read from the normal's spare byte
-    ok(L.sizes.brute && L.sizes.overlord && L.sizes.brute.tris === 7643 && L.sizes.overlord.tris === 14503, `THE BOSSES: the full delivered mesh (brute ${L.sizes.brute && L.sizes.brute.tris} · overlord ${L.sizes.overlord && L.sizes.overlord.tris} triangles)`);
+    ok(L.sizes.brute && L.sizes.overlord && L.sizes.brute.tris >= 7643 && L.sizes.overlord.tris === 14503, `THE BOSSES: the full delivered mesh (brute ${L.sizes.brute && L.sizes.brute.tris} · overlord ${L.sizes.overlord && L.sizes.overlord.tris} triangles)`);
     const sway = await p.evaluate(`(() => { let r = null; window.__lom.scene.traverse(o => { const a = o.geometry && o.geometry.attributes && o.geometry.attributes.sway; if (a && !r) { let n = 0; for (let i = 0; i < a.count; i++) if (a.array[i] > 0.05) n++; r = { n, all: a.count }; } }); return r; })()`);
     ok(sway && sway.n > sway.all * 0.25 && sway.n < sway.all * 0.6, `THE OVERLORD's cape: its sway weights arrive (${sway ? `${sway.n} of ${sway.all} vertices move` : 'none'})`);
     // every clip button: each plays without an error
-    for (const [k, n] of [['trooper', 9], ['walker', 4], ['swarmer', 4], ['brute', 4], ['boss', 4]]) for (let i = 0; i < n; i++) { await p.evaluate(`window.__lom.act('${k}', ${i})`); await sleep(260); }
+    for (const [k, n] of [['trooper', 9], ['walker', 4], ['swarmer', 4], ['brute', 6], ['boss', 4]]) for (let i = 0; i < n; i++) { await p.evaluate(`window.__lom.act('${k}', ${i})`); await sleep(260); }
     await sleep(1200);
     // the panel + the dock fit 390
     const fit = await p.evaluate(`[...document.querySelectorAll('.lom-panel, .lom-bar, .lom-dock, .lom-b')].every(e => { const r = e.getBoundingClientRect(); return r.left >= -0.5 && r.right <= innerWidth + 0.5; })`);

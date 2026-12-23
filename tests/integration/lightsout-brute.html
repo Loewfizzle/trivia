@@ -8,7 +8,7 @@
 // light — the same frame every time. `rest` = the mesh as it was made (every bone at its bind pose): the reference beside brute-beauty.png.
 import * as THREE from 'three';
 import { parseModel } from '../../js/games/lightsout/models.js';
-import { createKind } from '../../js/games/lightsout/horde.js';
+import { createKind, SURFACE_LOOK } from '../../js/games/lightsout/horde.js';
 import { skyRow, seedFor } from '../../js/games/lightsout/look.js';
 
 const Q = new URLSearchParams(location.search);
@@ -40,16 +40,18 @@ globalThis.__shot = o => {
   K.place(0, 0, 0, 0, (o.turn || 0) * Math.PI / 180, 1);
   const L = o.light || 'beauty', M = K.mesh.material;
   if (L === 'beauty') {
-    hemi.color.setRGB(0.95, 1, 1); hemi.groundColor.setRGB(0.3, 0.34, 0.34); hemi.intensity = 1.9;
-    sun.color.setRGB(1, 0.99, 0.97); sun.intensity = 2.0; sun.position.set(-3, 5, 7); fill.color.setRGB(0.8, 0.9, 1); fill.intensity = 0.7; fill.position.set(6, 2, 4); rim.intensity = 0;
-    scene.background = new THREE.Color(0x5f636b); floor.material.color.set(0x55605f); M.emissiveIntensity = 1.6;
+    hemi.color.setRGB(0.95, 1, 1); hemi.groundColor.setRGB(0.3, 0.34, 0.34); hemi.intensity = 1.5;
+    sun.color.setRGB(1, 0.99, 0.97); sun.intensity = 1.7; sun.position.set(-3, 5, 7); fill.color.setRGB(0.8, 0.9, 1); fill.intensity = 0.7; fill.position.set(6, 2, 4); rim.intensity = 0;
+    scene.background = new THREE.Color(0x5f636b); floor.material.color.set(0x55605f); M.emissiveIntensity = 1.6; K.look(SURFACE_LOOK.day);
   } else {
     const row = game(L === 'night'), night = L === 'night';
     hemi.color.fromArray(row.hemi.sky); hemi.groundColor.fromArray(row.hemi.ground); hemi.intensity = row.hemi.k;
     sun.color.fromArray(row.sun.c); sun.intensity = row.sun.k; sun.position.set(row.sun.dir[0] * 20, row.sun.dir[1] * 20, row.sun.dir[2] * 20);
     fill.color.set(0x7fe8ff); fill.intensity = night ? 0.9 : 0; fill.position.set(4, 6, 14); rim.intensity = 0;
-    scene.background = new THREE.Color().fromArray(row.haze); floor.material.color.set(night ? 0x2c3040 : 0x9a968c); M.emissiveIntensity = 1.6 * (night ? 1.3 : 0.6);
+    scene.background = new THREE.Color().fromArray(row.haze); floor.material.color.set(night ? 0x2c3040 : 0x9a968c); M.emissiveIntensity = 1.6 * (night ? 1.3 : 0.6); K.look(night ? SURFACE_LOOK.night : SURFACE_LOOK.day);
   }
+  // (P8 — THE CHARGE as the game drives it: the aim's own progress, the blast's flash dying down; `o.charge` sets it by hand)
+  K.charge(0, o.charge != null ? o.charge : o.clip === 'aim' ? Math.pow(K.curT[0] / K.list[K.ids.aim].len, 1.7) : o.clip === 'fire' ? 2 * Math.exp(-K.curT[0] * 7) : 0);
   if (o.glow != null) M.emissiveIntensity *= o.glow;
   floor.visible = blob.visible = o.floor !== false;
   if (o.bg) scene.background = new THREE.Color(o.bg);

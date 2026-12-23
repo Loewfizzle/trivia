@@ -59,8 +59,11 @@ test('THE CAST: the kept clips + their in-place speeds (NOTES.md), THE SWARMER N
   assert.deepEqual(Object.keys(T.clips).sort(), ['downed', 'idle', 'revive', 'run', 'runBack', 'runLeft', 'runRight', 'runShoot']);
   assert.deepEqual(Object.keys(W.clips).sort(), ['attack', 'death', 'walk'], 'the walker: no hit clip (a flash + a knockback)');
   assert.deepEqual(Object.keys(S.clips), ['run'], 'THE SWARMER NEVER STANDS UP: its upright Attack / Hit / Death are not packed');
-  assert.deepEqual(Object.keys(B.clips).sort(), ['aim', 'death', 'walk']);
-  assert.deepEqual([T.clips.run.speed, T.clips.runShoot.speed, W.clips.walk.speed, S.clips.run.speed, B.clips.walk.speed], [3.1, 3.08, 0.64, 2.4, 0.49], 'the in-place speeds from NOTES.md');
+  assert.deepEqual(Object.keys(B.clips).sort(), ['aim', 'death', 'fire', 'idle', 'walk'], 'THE BRUTE (P8): its clips are built in code');
+  assert.deepEqual([B.clips.aim.len, B.clips.aim.loop, B.clips.fire.loop], [1, false, false], 'the aim = the 1 s warning (tuning.js BRUTE.track + lock = 20 ticks), then the kick: one-shots');
+  assert.ok(B.nrm != null && B.rough != null && B.muzzle && B.boneNames.includes('Chest'), 'THE BRUTE\'s surface (the bent normal, the roughness), its barrel\'s mouth, its chest (the burst goes off there)');
+  assert.ok(statSync(new URL(`../${AS}models/brute.glb`, import.meta.url)).size <= 345 * 1024, 'the brute ≤ 345 KB with its surface');
+  assert.deepEqual([T.clips.run.speed, T.clips.runShoot.speed, W.clips.walk.speed, S.clips.run.speed, B.clips.walk.speed], [3.1, 3.08, 0.64, 2.4, 0.83], 'the in-place speeds from NOTES.md');
   for (const c of [W.clips.death, B.clips.death]) assert.ok(c.len <= 1.0 && !c.loop, `a death ≤ 1 s (${c.len})`);
   assert.equal(T.clips.revive.len, 3, 'THE REVIVE is 3 s — the engine\'s revive (tuning.js TROOPER.revive = 60 ticks): the view plays it by the revive\'s progress');
   assert.match(read(`${LO}tuning.js`), /revive: 60,/);
@@ -75,20 +78,19 @@ test('THE CAST: the kept clips + their in-place speeds (NOTES.md), THE SWARMER N
   assert.ok(glbJson(`${AS}models/overlord.glb`).meshes[0].primitives[0].attributes._SWAY != null, 'the cape\'s sway weight a vertex');
 });
 
-test('THE BOSSES\' LOOK FIX (P4): the brute + the overlord ship THE FULL DELIVERED MESH (never collapsed — the collapse tore their cracked shells), the horde\'s two keep theirs; the AIM 15° up; the sway in the normal\'s spare byte', () => {
+test('THE BOSSES\' LOOK FIX (P4): the brute + the overlord ship THE FULL DELIVERED MESH (never collapsed — the collapse tore their cracked shells), the horde\'s two keep theirs; the sway in the normal\'s spare byte', () => {
   const lo = n => glbJson(`${AS}models/${n}.glb`).extras.lo, py = read('scripts/build-lightsout-assets.py');
-  assert.deepEqual([lo('brute').tris, lo('overlord').tris], [7643, 14503], 'the two bosses: every delivered triangle (only one of each is ever on screen)');
+  assert.ok(lo('brute').tris >= 7643 && lo('brute').tris < 8200, `the brute: every delivered triangle + the ones that close its slits (P8): ${lo('brute').tris}`); assert.equal(lo('overlord').tris, 14503, 'the overlord: every delivered triangle (only one of each is ever on screen)');
   assert.deepEqual([lo('walker').tris, lo('swarmer').tris, lo('trooper').tris], [1800, 1600, 8794], 'the horde\'s two stay decimated, the trooper as delivered');
-  assert.deepEqual([lo('brute').double, lo('overlord').double], [1, 1], 'their hairline slits are not capped: both stay double-sided');
-  assert.match(py, /'brute': dict\(src='rigged\/brute\.glb', fps=20, tris=None,/); assert.match(py, /'overlord': dict\(src='bosses\/models\/overlord\.glb', tris=None,/);
+  assert.ok(lo('overlord').double === 1 && !lo('brute').double, 'the overlord\'s hairline slits are not capped: double-sided; the brute\'s are all closed (P8): one side is enough');
+  assert.match(py, /'brute': dict\(src='bosses\/models\/brute\.glb'[^\n]*rig='lightsout_brute_rig'/); assert.ok(!/'brute': dict\([^\n]*rigged/.test(py), 'P8: the delivery\'s own rig is not used'); assert.match(py, /'overlord': dict\(src='bosses\/models\/overlord\.glb', tris=None,/);
   assert.match(py, /'walker': dict\(src='rigged\/walker\.glb', fps=20, tris=1800,/); assert.match(py, /'swarmer': dict\(src='rigged\/swarmer\.glb', fps=30, tris=1600,/);
-  assert.ok(py.includes("tilt={'aim': ('mixamorig:RightForeArm', 15.0)},"), 'THE BRUTE\'s AIM: the cannon forearm turned 15° up at the elbow, in the packer (the delivery is never edited)');
   // the overlord's sway = the 4th byte of its normals (the same view, 3 bytes in): 4 bytes a vertex saved — models.js reads it by the view's stride
   const j = glbJson(`${AS}models/overlord.glb`), A = j.meshes[0].primitives[0].attributes, sw = j.accessors[A._SWAY], nr = j.accessors[A.NORMAL];
   assert.deepEqual([sw.bufferView, sw.byteOffset, sw.componentType, sw.normalized, sw.count], [nr.bufferView, 3, 5121, true, nr.count]);
   assert.equal(j.bufferViews[nr.bufferView].byteStride, 4);
   assert.match(read(`${LO}models.js`), /const \{ off, stride \} = at\(A\._SWAY\), st = stride \|\| 4, q = new Uint8Array\(buf\)/);
-  assert.match(read(`${LO}models.js`), /export const MODELS_REV = 2;/, 'a model file replaced → the rev bumped');
+  assert.match(read(`${LO}models.js`), /export const MODELS_REV = 3;/, 'a model file replaced → the rev bumped');
   assert.match(read(`${LO}models-lab.js`), /export const HORDE = Object\.freeze\(\{ count: 64, max: 128 \}\);/, 'the stress scene: 64 unless asked, ?count= up to 128');
 });
 

@@ -7,15 +7,17 @@
 import * as THREE from 'three';
 
 const DIR = new URL('../../../assets/lightsout/models/', import.meta.url);
-/** a model file replaced → bump (the cache's key). 2 = P4, THE BOSSES' LOOK FIX: the brute + the overlord re-packed at the full delivered mesh, the brute's AIM 15° up */
-export const MODELS_REV = 2;
+/** a model file replaced → bump (the cache's key). 2 = P4, THE BOSSES' LOOK FIX: the brute + the overlord re-packed at the full delivered mesh, the brute's AIM 15° up
+ *  · 3 = P8, THE BRUTE: its own rig + clips, its surface (the bent normal, the roughness), its muzzle */
+export const MODELS_REV = 3;
 export const CAST = Object.freeze(['trooper', 'walker', 'swarmer', 'brute', 'overlord', 'mothership', 'scout']);
 const LIN8 = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
 
 /** the bytes fetched (the lab's "MB loaded") */
 export const loaded = { bytes: 0, files: 0 };
 
-/** a model file → { name, geo, pose (DataTexture | null), clips, bones, rows, fps, flat, double (an open mesh: both sides drawn), size, tris, map, glow, glowK } */
+/** a model file → { name, geo, pose (DataTexture | null), clips, bones, rows, fps, flat, double (an open mesh: both sides drawn), size, tris, map, glow, glowK,
+ *  surf (THE SURFACE — P8, the brute: { nrm, rough }), muzzle (the barrel's mouth: { bone, p, d } at rest + `rows`, its bone a pose row) } */
 export async function parseModel(buf) {
   const dv = new DataView(buf);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB');
@@ -53,16 +55,24 @@ export async function parseModel(buf) {
     pose = new THREE.DataTexture(data, X.pose.w, X.pose.h, THREE.RGBAFormat, THREE.HalfFloatType);
     pose.minFilter = pose.magFilter = THREE.NearestFilter; pose.generateMipmaps = false; pose.needsUpdate = true;
   }
-  const image = async i => {
+  const image = async (i, srgb = true) => {
     const bv = json.bufferViews[json.images[i].bufferView], blob = new Blob([new Uint8Array(buf, bin + (bv.byteOffset || 0), bv.byteLength)], { type: json.images[i].mimeType });
     let src;
     try { src = await createImageBitmap(blob); }
     catch { src = await new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(blob); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = no; im.src = u; }); }
-    const t = new THREE.Texture(src); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.needsUpdate = true;
+    const t = new THREE.Texture(src); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; t.needsUpdate = true;
     return t;
   };
   const map = X.tex != null ? await image(X.tex) : null, glow = X.glow != null ? await image(X.glow) : null;
-  return { name: X.name, geo: g, pose, clips: X.clips || {}, bones: X.bones || 0, rows: X.rows || 0, fps: X.fps || 0, flat: !!X.flat, double: !!X.double, size: X.size, tris: X.tris, map, glow, glowK: X.glowK || 1 };
+  const surf = X.nrm != null ? { nrm: await image(X.nrm, false), rough: await image(X.rough, false) } : null;
+  // (P8 — THE MUZZLE: its bone's rotation + place in every pose row as plain numbers, read ONCE: horde.js#mouth blends them exactly as the skin's shader does)
+  let muzzle = null;
+  if (X.muzzle && pose) {
+    const D = pose.image.data, W = X.pose.w, R = X.rows, b = typeof X.muzzle.bone === 'string' ? X.boneNames.indexOf(X.muzzle.bone) : X.muzzle.bone, rows = new Float32Array(R * 7);
+    for (let r = 0; r < R; r++) for (let k = 0; k < 7; k++) rows[r * 7 + k] = THREE.DataUtils.fromHalfFloat(D[(r * W + b * 2) * 4 + k]);
+    muzzle = { bone: b, p: Float32Array.from(X.muzzle.p), d: Float32Array.from(X.muzzle.d), rows };
+  }
+  return { name: X.name, geo: g, pose, clips: X.clips || {}, bones: X.bones || 0, rows: X.rows || 0, fps: X.fps || 0, flat: !!X.flat, double: !!X.double, size: X.size, tris: X.tris, map, glow, glowK: X.glowK || 1, surf, muzzle, boneNames: X.boneNames || [] };
 }
 
 /** one model by name (three tries — a missing file = null: the scene draws nothing for it, never throws) */
@@ -85,3 +95,11 @@ export function clipRow(c, t) {
 }
 /** THE SPEED RULE (the owner): a clip's playback rate from the speed the thing really moves (m/s) and the clip's in-place speed — no foot slide */
 export const rateFor = (c, mps) => (c && c.speed ? mps / c.speed : 1);
+/** where a bone (by name) carries the rest point `p` at a pose row, in the model's own space → [x, y, z] (a load-time look, never a frame's; null = no such bone) */
+export function boneAt(model, bone, row, p) {
+  const b = model.boneNames.indexOf(bone);
+  if (b < 0 || !model.pose) return null;
+  const D = model.pose.image.data, at = (row * model.pose.image.width + b * 2) * 4, h = k => THREE.DataUtils.fromHalfFloat(D[at + k]);
+  const v = new THREE.Vector3(p[0], p[1], p[2]).applyQuaternion(new THREE.Quaternion(h(0), h(1), h(2), h(3)));
+  return [v.x + h(4), v.y + h(5), v.z + h(6)];
+}

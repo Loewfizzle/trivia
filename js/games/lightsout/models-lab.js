@@ -10,7 +10,7 @@
 //           ?zoom=1 (STRESS on the thumb camera — its default fits the whole arena)
 import * as THREE from 'three';
 import { loadModel, loaded, rateFor } from './models.js';
-import { createKind, createMarks, createBurst, createBloom } from './horde.js';
+import { createKind, createMarks, createBurst, createBloom, SURFACE_LOOK } from './horde.js';
 import { createOverlord, createShip } from './bosses.js';
 import { createTiers } from '../kit/tiers.js';
 import { ARENA, BEAMS } from './tuning.js';
@@ -104,6 +104,11 @@ async function boot() {
   const burst = createBurst(atlas, { max: 512 });
   scene.add(burst.points, burst.twin);
 
+  // (P8 — THE BRUTE's clips: `aim` = the 1 s warning, `fire` = the kick after it — one-shots; `idle` = it stands. The charge runs as the game drives it — view3d.js BRUTE_FX)
+  const BC = { walk: 0, idle: 0, aim: 0, fire: 0, death: 0 };
+  if (BR) { const d = BR.ids; BC.walk = d.walk; BC.idle = d.idle ?? d.walk; BC.aim = d.aim; BC.fire = d.fire ?? d.aim; BC.death = d.death; }
+  function chargeOf(id, t) { return id === BC.fire && BC.fire !== BC.aim ? 2 * Math.exp(-t * 7) : id === BC.aim ? Math.pow(Math.min(1, t / BR.lenOf(BC.aim)), 1.7) : 0; }
+
   // ---- the look: day / night (rough)
   function setLook(n) {
     night = n;
@@ -113,6 +118,7 @@ async function boot() {
     floorMat.color.set(night ? 0x8a90a8 : 0xd8dbe2);
     edgeMat.color.set(night ? 0x1fc8e0 : 0x1fb8d0);
     for (const K of [WK, SW, BR]) if (K) K.mesh.material.emissiveIntensity = night ? (K === BR ? 2.2 : 1.8) : 0.7;
+    if (BR) BR.look(night ? SURFACE_LOOK.night : SURFACE_LOOK.day);
     if (OV) OV.U.glow.emissiveIntensity = night ? 2.6 : 1.2;
     if (MS) MS.U.uGlowK.value = night ? 1.6 : 0.5;
     if (SC) SC.U.uGlowK.value = night ? 1.8 : 0.6;
@@ -159,8 +165,8 @@ async function boot() {
   const rnd = () => { rngS ^= rngS << 13; rngS ^= rngS >>> 17; rngS ^= rngS << 5; return (rngS >>> 0) / 4294967296; };
   const beamX = k => (BEAMS[k][0] - ARENA.w / 2) / PT_PER_M, beamZ = k => (BEAMS[k][1] - ARENA.h / 2) / PT_PER_M;
   const isW = a => a < NW, slotOf = a => (a < NW ? a : a - NW), kindOf = a => (a < NW ? WK : SW);
-  const SPEED = { walker: 1.3, swarmer: 2.6, trooper: 3.1, brute: 0.9 };
-  let brX = 0, brZ = -3, brYaw = 0, brT = 0, brAim = false;
+  const SPEED = { walker: 1.3, swarmer: 2.6, trooper: 3.1, brute: 0.83 };
+  let brX = 0, brZ = -3, brYaw = 0, brT = 0, brDo = 0;   // (brDo: 0 it walks · 1 the warning · 2 the kick, then it stands)
 
   function spawnAlien(a) {
     const k = a % 3; AX[a] = beamX(k) + (rnd() - 0.5) * 1.2; AZ[a] = beamZ(k) + (rnd() - 0.5) * 1.2;
@@ -177,7 +183,7 @@ async function boot() {
     if (TR) { TR.count = 1; TR.play(0, TR.ids.idle, 0); const c = PLAYER_RGB[trooperColor]; TR.tint(0, c[0], c[1], c[2], 1); }
     if (WK) { WK.count = 1; WK.play(0, WK.ids.walk, 0); }
     if (SW) { SW.count = 1; SW.play(0, SW.ids.run, 0); }
-    if (BR) { BR.count = 1; BR.play(0, VIEW === 'brute' ? BR.ids.aim : BR.ids.walk, 0); }
+    if (BR) { BR.count = 1; BR.play(0, VIEW === 'brute' ? BC.aim : BC.walk, 0); }
     if (OV) OV.at(LINE.overlord[0], LINE.overlord[1], 0);
     if (SC) { SC.root.position.set(LINE.scout[0], 1.1, LINE.scout[1]); SC.root.rotation.set(0, -0.6, 0.12); }
     if (MS) MS.root.position.set(0, 9, LINE.mothership[1]);
@@ -189,7 +195,7 @@ async function boot() {
   }
   function setupStress() {
     if (TR) { TR.count = NT; for (let i = 0; i < NT; i++) { const c = PLAYER_RGB[i]; TR.tint(i, c[0], c[1], c[2], 1); TR.play(i, TR.ids.runShoot, 0); TPH[i] = i * Math.PI / 2; TCD[i] = i * 0.06; } }
-    if (WK) WK.count = NW; if (SW) SW.count = NS; if (BR) { BR.count = 1; BR.play(0, BR.ids.walk, 0); }
+    if (WK) WK.count = NW; if (SW) SW.count = NS; if (BR) { BR.count = 1; BR.play(0, BC.walk, 0); }
     for (let a = 0; a < NA; a++) { spawnAlien(a); const d = 2.5 + rnd() * 5, an = rnd() * 6.283; AX[a] = Math.max(-AW / 2 + 0.4, Math.min(AW / 2 - 0.4, Math.cos(an) * d)); AZ[a] = Math.max(-AH / 2 + 0.4, Math.min(AH / 2 - 0.4, Math.sin(an) * d * 1.6)); }
     if (OV) OV.at(0, -AH / 2 + 1.8, 0);
     if (MS) MS.root.position.set(0, 7.5, -AH / 2 - 4.5);
@@ -285,12 +291,15 @@ async function boot() {
       AX[a] = Math.max(-AW / 2 + 0.3, Math.min(AW / 2 - 0.3, AX[a])); AZ[a] = Math.max(-AH / 2 + 0.3, Math.min(AH / 2 - 0.3, AZ[a]));
       K.place(s, AX[a], 0, AZ[a], AYAW[a], 1);
     }
-    // the brute: a slow stomp, then it stops + levels the cannon
+    // the brute: a slow stomp, then its warning (1 s), its blast, a breath — the game's own order
     if (BR) {
       brT += dt;
-      if (!brAim && brT > 5) { brAim = true; brT = 0; BR.play(0, BR.ids.aim, 0.3); BR.rate[0] = 1; }
-      else if (brAim && brT > 3.1) { brAim = false; brT = 0; BR.play(0, BR.ids.walk, 0.3); }
-      if (!brAim) { brZ += SPEED.brute * dt * Math.cos(brYaw); brX += SPEED.brute * dt * Math.sin(brYaw); BR.rate[0] = rateFor(BR.list[BR.ids.walk], SPEED.brute); if (Math.abs(brZ) > 5 || Math.abs(brX) > 3) brYaw += Math.PI; brZ = Math.max(-5, Math.min(5, brZ)); brX = Math.max(-3, Math.min(3, brX)); }
+      if (brDo === 0 && brT > 4) { brDo = 1; brT = 0; BR.play(0, BC.aim, 0.2); BR.rate[0] = 1; }
+      else if (brDo === 1 && brT > 1) { brDo = 2; brT = 0; BR.play(0, BC.fire, 0.04); }
+      else if (brDo === 2 && brT > 1.5) { brDo = 0; brT = 0; BR.play(0, BC.walk, 0.22); }
+      else if (brDo === 2 && brT > BR.lenOf(BC.fire)) BR.play(0, BC.idle, 0.22);
+      BR.charge(0, chargeOf(BR.cur[0], BR.curT[0]));
+      if (brDo === 0) { brZ += SPEED.brute * dt * Math.cos(brYaw); brX += SPEED.brute * dt * Math.sin(brYaw); BR.rate[0] = rateFor(BR.list[BC.walk], SPEED.brute); if (Math.abs(brZ) > 5 || Math.abs(brX) > 3) brYaw += Math.PI; brZ = Math.max(-5, Math.min(5, brZ)); brX = Math.max(-3, Math.min(3, brX)); }
       else brYaw = Math.atan2(TX[0] - brX, TZ[0] - brZ);
       BR.place(0, brX, 0, brZ, brYaw, 1);
     }
@@ -323,7 +332,9 @@ async function boot() {
       SW.place(0, LINE.swarmer[0], y, LINE.swarmer[1] + dz + AKZ[1], 0, 1, pitch, squash);
     }
     if (WK && LS.wk === 'death') { LS.wkT += dt; const len = WK.lenOf(WK.ids.death); if (LS.wkT >= len && !LB[1]) { LB[1] = 1; burst.spawn(LINE.walker[0], 0.35, LINE.walker[1], false, now); } if (LS.wkT > len + 1.2) { LS.wk = 'walk'; LB[1] = 0; WK.play(0, WK.ids.walk, 0.2); } }
-    if (BR && LS.br === 'death') { LS.brT += dt; const len = BR.lenOf(BR.ids.death); if (LS.brT >= len && !LB[2]) { LB[2] = 1; burst.spawn(LINE.brute[0], 0.6, LINE.brute[1], true, now); } if (LS.brT > len + 1.4) { LS.br = 'walk'; LB[2] = 0; BR.play(0, BR.ids.walk, 0.25); } }
+    if (BR && LS.br === 'fire') { LS.brT += dt; if (LS.brT >= BR.lenOf(BC.fire)) { LS.br = 'idle'; BR.play(0, BC.idle, 0.22); } }
+    if (BR) BR.charge(0, chargeOf(BR.cur[0], BR.curT[0]));
+    if (BR && LS.br === 'death') { LS.brT += dt; const len = BR.lenOf(BC.death); if (LS.brT >= len && !LB[2]) { LB[2] = 1; burst.spawn(LINE.brute[0], 0.6, LINE.brute[1], true, now); } if (LS.brT > len + 1.4) { LS.br = 'walk'; LB[2] = 0; BR.play(0, BC.walk, 0.25); } }
     if (BR) { if (BR.flash[0] > 0) BR.flash[0] = Math.max(0, BR.flash[0] - dt * 7); BR.place(0, LINE.brute[0], 0, LINE.brute[1], 0, 1); }
     AKX[0] *= Math.exp(-11 * dt); AKZ[1] *= Math.exp(-11 * dt);
     const sa = VIEW ? 0 : 1;   // (a close view: only the brute keeps its shadow)
@@ -394,14 +405,15 @@ async function boot() {
     btn(night ? 'DAY' : 'NIGHT', e => { setLook(!night); e.target.textContent = night ? 'DAY' : 'NIGHT'; }),
     btn(`TIER ${PIN == null ? 'AUTO' : PIN}`, () => linkTo({ tier: PIN == null ? '2' : PIN === 0 ? null : String(PIN - 1) })),
   );
+  const brDoes = (what, fade) => { LS.br = what; LS.brT = 0; LB[2] = 0; if (BR.cur[0] === BC[what]) BR.curT[0] = 0; else BR.play(0, BC[what], fade); };   // (the same button again: from its start)
   const CLIPS = {
     trooper: [['IDLE', () => TR.play(0, TR.ids.idle, 0.2)], ['RUN', () => TR.play(0, TR.ids.run, 0.15)], ['RUN+SHOOT', () => TR.play(0, TR.ids.runShoot, 0.15)], ['BACK', () => TR.play(0, TR.ids.runBack, 0.15)],
       ['LEFT', () => TR.play(0, TR.ids.runLeft, 0.15)], ['RIGHT', () => TR.play(0, TR.ids.runRight, 0.15)], ['DOWNED', () => { LS.revive = -1; TR.play(0, TR.ids.downed, 0.1); }], ['REVIVE', () => { TR.play(0, TR.ids.downed, 0, 9); LS.revive = 0; }],
       ['COLOUR', () => { trooperColor = (trooperColor + 1) % 4; const c = PLAYER_RGB[trooperColor]; TR.tint(0, c[0], c[1], c[2], 1); }]],
     walker: [['WALK', () => { LS.wk = 'walk'; WK.play(0, WK.ids.walk, 0.2); }], ['ATTACK', () => { LS.wk = 'attack'; WK.play(0, WK.ids.attack, 0.1, 0); }], ['DEATH', () => { LS.wk = 'death'; LS.wkT = 0; LB[1] = 0; WK.play(0, WK.ids.death, 0.08, 0); }], ['HIT', () => { WK.flash[0] = 1; AKX[0] = 0.25; }]],
     swarmer: [['RUN', () => { LS.sw = 'run'; }], ['LUNGE', () => { LS.sw = 'lunge'; LS.swT = 0; }], ['HIT', () => { SW.flash[0] = 1; AKZ[1] = -0.25; }], ['DEATH', () => { LS.sw = 'death'; LS.swT = 0; LB[0] = 0; }]],
-    brute: [['WALK', () => { LS.br = 'walk'; BR.play(0, BR.ids.walk, 0.25); }], ['AIM', () => { LS.br = 'aim'; BR.play(0, BR.ids.aim, 0.3); }], ['DEATH', () => { LS.br = 'death'; LS.brT = 0; LB[2] = 0; BR.play(0, BR.ids.death, 0.1, 0); }], ['HIT', () => { BR.flash[0] = 1; }],
-      [VIEW === 'brute' ? 'BACK' : 'AIM BIG', () => linkTo({ view: VIEW === 'brute' ? null : 'brute' })]],
+    brute: [['WALK', () => brDoes('walk', 0.22)], ['IDLE', () => brDoes('idle', 0.22)], ['AIM', () => brDoes('aim', 0.2)], ['FIRE', () => brDoes('fire', LS.br === 'aim' ? 0.04 : 0.12)], ['DEATH', () => brDoes('death', 0.1)], ['HIT', () => { BR.flash[0] = 1; }],
+      [VIEW === 'brute' ? 'BACK' : 'BIG', () => linkTo({ view: VIEW === 'brute' ? null : 'brute' })]],
     boss: [['HOVER', () => OV.act('hover', (performance.now() - clock0) / 1000)], ['LAND', () => OV.act('land', (performance.now() - clock0) / 1000)], ['SLAM', () => OV.act('slam', (performance.now() - clock0) / 1000)], ['CAST', () => OV.act('cast', (performance.now() - clock0) / 1000)],
       [VIEW === 'overlord' ? 'BACK' : 'BIG', () => linkTo({ view: VIEW === 'overlord' ? null : 'overlord' })]],
   };
