@@ -81,4 +81,9 @@ On the build machine, one at a time, nothing else running, all green on the firs
 - Run 1 (51330838048, 7:21 AM): every job green but the new phone job: JAYWALK's and HIGH RISE's dailies never came up. The runner has no graphics card and its Chrome draws WebGL only with a
   flag the other suites get from `kit/puppeteer.mjs#testArgs`; the Playwright rig never asked for it. Reproduced here (Chrome with 3D off = the same red), the rig takes the same flags now.
   On two cores in software HIGH RISE's test bot then missed blocks: it says WHEN it touched now (FAIR TAPS), so a page at 5 fps plays as one at 60. All five commands green that way, 11 min 30 s.
-- The site was live + right after run 1 (served files = the repo); run 2 changes tests only.
+- The site was live + right after run 1 (served files = the repo); the later runs change tests only.
+- Run 2 (51347273958, 8:45 AM): WebGL right, the dailies 41 of 41; the phone job red on ONE check, NOGO JAYWALK, whose own line read right. JAYWALK stamps the match before its GO and waits 4 s for the
+  answer: on the runner those ran out, no GO was ever sent, the run said NOT COUNTED (true) — the check wanted to see a GO on the wire. Reproduced with a 2.6 s line from the start's tap (the same
+  red, word for word); it asks the server now: no GO there, and never a promise. Then the four other commands on ONE core in software: 6, 9, 21 and 11, all green.
+- Run 3 = the last one, allowed because the cause was found and reproduced here.
+- Named, not a bug proven: a phone or a line so slow that JAYWALK's stamp takes over 4 s plays a solo run that is not counted, and it says so. The 4 s is a timing, left alone.

@@ -68,10 +68,13 @@ for (const g of DAILY) {
 for (const g of DAILY) job(`nogo-${g}`, async () => {
   const T = g.toUpperCase(), P = await solo(`O${g}`, g, /\/(sw|ff|hr|jw)\/[^"]+\/go"/); await sleep(9000);
   if (g === 'sideways') { await P.ev('window.__vis(true)'); await sleep(8000); await P.ev('window.__vis(false)'); await sleep(6000); }   // (locked on the way: the phone's host writes wait for the line now — the match can't end by itself)
-  await P.H.kill(P).catch(() => {}); log(`${T} NOGO: ${P.line.dead ? 'the signal went with its GO' : 'THE GO WAS NEVER SEEN'} · ${await said(P)}`);
+  // (a slow machine: the run's own wait can run out before its GO is even sent — the same truth, no GO on the server; the signal goes now)
+  const sent = P.line.dead; if (!sent) P.cut();
+  await P.H.kill(P).catch(() => {}); log(`${T} NOGO: ${sent ? 'the signal went with its GO' : 'its GO was never sent: the signal goes now'} · ${await said(P)}`);
   const lies = [], end = Date.now() + 75_000; let last = '';
   while (Date.now() < end) { const t = await P.ev("[...document.querySelectorAll('body *')].filter(e => !e.children.length && e.getClientRects().length && /COUNT/.test(e.textContent)).map(e => e.textContent.trim()).join(' | ')").catch(() => ''); if (t !== last) { last = t; log(`   ${T} NOGO says: ${t.slice(0, 160)}`); } if (/COUNTS WHEN/.test(t)) lies.push(t); await sleep(500); }
-  await shot(P, `nogo-${g}`); ok(P.line.dead && !lies.length && /NOT COUNTED/.test(last), `NOGO ${T}: the run says it is not counted, never that it will be (${(lies[0] || last).slice(0, 120)})`);
+  await shot(P, `nogo-${g}`); const node = `rooms/${P.code}/${{ jaywalk: 'jw', highrise: 'hr', freefall: 'ff', sideways: 'sw' }[g]}/${P.m}/${await P.ev(`${S}.uid`)}`, go = await dbGet(`${node}/go`);
+  ok(!go && !lies.length && /NOT COUNTED/.test(last), `NOGO ${T}: the run says it is not counted, never that it will be (${(lies[0] || last).slice(0, 120)})`);
   await P.back(); await sleep(9000); ok(await P.waitFor("[...document.querySelectorAll('button')].some(b => b.getClientRects().length && /PLAY AGAIN/.test(b.innerText))", 20_000), `NOGO ${T}: the signal back, PLAY AGAIN is there (${await said(P)})`); return P;
 });
 const box = P => P.ev("(() => { const c = [...document.querySelectorAll('canvas')].filter(c => c.offsetWidth > 100).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0], r = c && c.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height].map(Math.round).join(' ') : 'none'; })()");
