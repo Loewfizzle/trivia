@@ -31,7 +31,7 @@ def border(T):
 
 
 def seal(P, UV, F):
-    """weld what lies together across a slit, insert the T-junctions' vertices in the edge they lie on â†’ P, UV, F, the report"""
+    """weld what lies together across a slit, insert the T-junctions' vertices in the edge they lie on → P, UV, F, the report"""
     X, inv = positions(P)
     X = [x for x in X]
     cu = [tuple(u) for u in UV]                                                # a wedge's UV
@@ -85,13 +85,42 @@ def seal(P, UV, F):
         if not changed:
             if wide: break
             wide = 1   # (what is left: a few slits that open into a small triangle)
-    T = tri(); left = border(T)
-    P2 = np.array([X[c] for c in cp]); 
-    return P2, np.array(cu), np.array(F, np.int64), dict(before=n0, left=len(left), welded=welded, split=split, worst=worst, leftE=left)
+    # what is left: a face folded on its own twin or hanging on by one edge (they go), and two gaps of four corners (each gets two faces of the skin beside it)
+    def twins(F):
+        drop = set(); seen = {}
+        for i, t in enumerate(tuple(cp[c] for c in f) for f in F):
+            k = tuple(sorted(t))
+            if k in seen: drop |= {i, seen.pop(k)}
+            else: seen[k] = i
+        return [f for i, f in enumerate(F) if i not in drop], len(drop)
+    F, flaps = twins(F)
+    while True:
+        T = tri(); n = {}
+        for t in T:
+            for k in range(3): e = (min(t[k], t[(k + 1) % 3]), max(t[k], t[(k + 1) % 3])); n[e] = n.get(e, 0) + 1
+        bad = [i for i, t in enumerate(T) if sorted((n[(min(t[k], t[(k + 1) % 3]), max(t[k], t[(k + 1) % 3]))] for k in range(3)))[0::2] == [1, 3]]
+        if not bad: break
+        del F[bad[0]]; flaps += 1
+    filled = 0
+    while True:
+        T = tri(); B = border(T); nxt = {b: (a, f) for (a, b), f in sorted(B.items())}; best = None
+        for (a, b), f in sorted(B.items()):          # an ear: c -> a -> b, both open
+            if a not in nxt: continue
+            c = nxt[a][0]
+            if c == b: continue
+            size = float(np.linalg.norm(np.cross(X[b] - X[a], X[c] - X[a]))) + (1.0 if (b, c) not in B and any(b in t and c in t for t in T) else 0.0)   # (a corner cut along an edge that exists: last)
+            if best is None or size < best[0]: best = (size, a, b, c, f)
+        if best is None: break
+        _, a, b, c, f = best; ca, cb = F[f][T[f].index(a)], F[f][T[f].index(b)]
+        D = X[b] - X[a]; t = min(1.0, max(0.0, float((X[c] - X[a]) @ D) / float(D @ D))); cn = len(cp); cp.append(c); cu.append(tuple(np.array(cu[ca]) * (1 - t) + np.array(cu[cb]) * t))
+        F.append((cb, ca, cn)); filled += 1
+    F, k = twins(F); flaps += k; left = border(tri())
+    used, F = np.unique(np.array(F, np.int64), return_inverse=True); F = F.reshape(-1, 3); P2 = np.array([X[cp[c]] for c in used]); cu = [cu[c] for c in used]
+    return P2, np.array(cu), np.array(F, np.int64), dict(before=n0, left=len(left), welded=welded, split=split, flaps=flaps, filled=filled, worst=worst)
 
 
 # ---------------------------------------------------------------- 2. THE PIECES: grown over the mesh's own faces from a seed on each plate; a valley (a concave crease) and a change of colour cost far more than distance
-# a seed = (from where the ray comes, two coordinates): 'f' front (x, y) Â· 'b' back (x, y) Â· 'l' his left, from +x (z, y) Â· 'r' his right, from -x (z, y) Â· 'u' from below (x, z)
+# a seed = (from where the ray comes, two coordinates): 'f' front (x, y) · 'b' back (x, y) · 'l' his left, from +x (z, y) · 'r' his right, from -x (z, y) · 'u' from below (x, z)
 SEEDS = {
     'head': [('f', 0.06, 2.4), ('f', 0.06, 2.0), ('f', -0.1, 2.23), ('f', 0.22, 2.23), ('b', 0.05, 2.45), ('l', 0.05, 2.35), ('r', 0.1, 2.35), ('f', 0.06, 2.1), ('l', 0.3, 2.2), ('r', 0.3, 2.2)],
     'neck': [('f', 0.0, 1.93), ('r', 0.1, 2.05)],
@@ -122,7 +151,7 @@ SEEDS = {
     'ankleL': [('b', 0.65, 0.18)], 'ankleR': [('b', -0.35, 0.18)],
 }
 SOFT = ('neck', 'armL', 'armR', 'sleeveL', 'sleeveR', 'waist', 'hipL', 'hipR', 'hamL', 'hamR', 'ankleL', 'ankleR')
-VALLEY = 0.5; HUE = 0.6                       # m a radian of valley Â· m a unit of brightness
+VALLEY = 0.5; HUE = 0.6                       # m a radian of valley · m a unit of brightness
 ARM_PIN = (0.35, 0.72)                         # the stretch of an upper arm that is all its own bone
 
 
@@ -194,7 +223,7 @@ BARREL_YAW, BARREL_DOWN = math.degrees(math.atan2(-BARREL[0], BARREL[2])), math.
 
 
 def skin(X, T, names, L, area):
-    """â†’ W (positions Ã— bones, rows summing to 1), PART (a position: 0 = soft)"""
+    """→ W (positions × bones, rows summing to 1), PART (a position: 0 = soft)"""
     n, nb = len(X), len(BONES); vote = np.zeros((n, len(names)))
     for k in range(3): np.add.at(vote, (T[:, k], L), area + 1e-9)
     for i, nm in enumerate(names):
@@ -203,6 +232,8 @@ def skin(X, T, names, L, area):
     rigid = vote.max(1) > 0; best = vote.argmax(1)
     W = np.zeros((n, nb)); part = np.zeros(n, np.int64); pin = rigid.copy()
     for v in np.nonzero(rigid)[0]: W[v, BONES.index(BONE_OF[names[best[v]]])] = 1.0; part[v] = 1 + PARTS.index(names[best[v]])
+    for box in PIN:
+        m = np.all([(X[:, k] > box[k][0]) & (X[:, k] < box[k][1]) for k in range(3)], axis=0); W[m] = 0; W[m, BONES.index('Hips')] = 1.0; part[m] = 1 + PARTS.index('pelvis'); pin |= m
     # the upper arms have no plate of their own: their middle is pinned to their bone
     for s in 'LR':
         a, b = JOINT['Shoulder' + s], JOINT['Elbow' + s]; d = b - a; near = np.zeros(n, bool); near[np.unique(T[L == names.index('arm' + s)])] = True
@@ -222,7 +253,22 @@ def skin(X, T, names, L, area):
     return W, part
 
 
-INSET, INSET_EDGE = 0.75 / 512, 0.3 / 512   # (of the picture: three quarters of a texel of the 512 albedo; less where a painted edge — the eye's rim — runs over the seam)
+# THE STREAK: the delivery painted a pale stripe over the black cloth inside his left collar (texture pixels of 1024: the box it lies in): those few faces take the plain cloth beside it
+STREAK, CLOTH = (964, 205, 990, 247), (993.5, 256.0)
+# THE BELT's BACK: the roof of the pack over the buckle is the belt's, never the waist's (m: x, y, z from … to)
+PIN = [((0.08, 0.27), (1.40, 1.4435), (-0.40, -0.2985)), ((0.195, 0.21), (1.42, 1.4435), (-0.30, -0.29))]
+
+
+def repaint(Uc, look):
+    """a face with the streak in it → a small patch of the cloth"""
+    out = Uc.copy(); m = Uc.mean(1) * 1024; H, W = look.shape; n = 0
+    for i in np.nonzero((m[:, 0] > STREAK[0]) & (m[:, 0] < STREAK[2]) & (m[:, 1] > STREAK[1]) & (m[:, 1] < STREAK[3]))[0]:
+        w = np.array([(a + 0.3, b + 0.3, 11.4 - a - b) for a in range(12) for b in range(12 - a)]) / 12; p = w @ Uc[i]
+        if look[np.clip((p[:, 1] * H).astype(int), 0, H - 1), np.clip((p[:, 0] * W).astype(int), 0, W - 1)].max() > 0.25: out[i] = np.array(CLOTH) / 1024 + (Uc[i] - Uc[i].mean(0)) * 0.2; n += 1
+    return out, n
+
+
+INSET, INSET_EDGE = 1.1 / 512, 0.3 / 512   # (of the picture: a texel of the 512 albedo; less where a painted edge — the eye's rim — runs over the seam)
 
 
 def inset(UV, F, lum):
@@ -313,10 +359,11 @@ def part_way(R, k):
 
 
 # one pose = these numbers. STANCE = the mesh exactly as made.
-#  h: the hips' shift from where they were made (m) Â· hy hp hr / cy cp cr / ny np nr: the hips, the chest, the head Â· by up br: the barrel's yaw, its raise from as made (36.8 = level), its roll
-#  nx nu nz: the head's own place in the collar (m, in the chest's frame) · ry rp rr: the right upper arm against the chest Â· ly lp lr: the left one Â· le ley: the left elbow, bent Â· wp wr: the left wrist Â· rs: the right shoulder driven back (m)
-#  feet: x z = from where they were made (m), a = their turn from as made (deg), y = lift, p = heel up, t = toe bend
-KEYS = ['hx', 'hy_', 'hz', 'hy', 'hp', 'hr', 'cy', 'cp', 'cr', 'ny', 'np', 'nr', 'nx', 'nu', 'nz', 'by', 'up', 'br', 'ry', 'rp', 'rr', 'rs', 'ly', 'lp', 'lr', 'le', 'ley', 'wp', 'wr'] + [f + k for f in 'LR' for k in 'xzaypt']
+#  h: the hips' shift from where they were made (m) · hy hp hr / cy cp cr / ny np nr: the hips, the chest, the head · by up br: the barrel's yaw, its raise from as made (36.8 = level), its roll
+#  nx nu nz: the head's own place in the collar (m, in the chest's frame) · ry rp rr: the right upper arm against the chest · ly lp lr: the left one · le ley: the left elbow, bent · wp wr: the left wrist · rs: the right shoulder driven back (m)
+#  nt: the head turned on its own neck
+#  feet: x z = from where they were made (m), a = their turn from as made (deg), y = lift, p = heel up, t = toe bend, r = fallen outward · o = the knee fallen outward
+KEYS = ['hx', 'hy_', 'hz', 'hy', 'hp', 'hr', 'cy', 'cp', 'cr', 'ny', 'np', 'nr', 'nt', 'nx', 'nu', 'nz', 'by', 'up', 'br', 'ry', 'rp', 'rr', 'rs', 'ly', 'lp', 'lr', 'le', 'ley', 'wp', 'wr'] + [f + k for f in 'LR' for k in 'xzayptro']
 STANCE = {k: 0.0 for k in KEYS}; STANCE.update(hy=-FACE_HIPS, cy=-FACE_CHEST, by=-BARREL_YAW)
 
 
@@ -330,9 +377,9 @@ def about(R, p, q=None):
 
 
 def leg(s, Mh, d):
-    """two-bone IK: hip â†’ knee â†’ ankle, the knee over the toes"""
+    """two-bone IK: hip → knee → ankle, the knee over the toes"""
     H0, K0, A0 = JOINT['Hip' + s], JOINT['Knee' + s], JOINT['Ankle' + s]; H = (Mh @ np.append(H0, 1))[:3]
-    turn = d[s + 'a']; Rf = Ry(turn) @ (Ry(TOE[s]) @ Rx(d[s + 'p']) @ Ry(-TOE[s]))
+    turn = d[s + 'a']; sg = 1 if s == 'L' else -1; roll = Rz(-sg * d[s + 'r']); Rf = Ry(turn) @ (Ry(TOE[s]) @ roll @ Rx(d[s + 'p']) @ Ry(-TOE[s]))
     B0 = JOINT['Ball' + s]   # (the turn is about the ankle, the heel's lift about the ball: a rolling foot never slides)
     A = np.array([d[s + 'x'], d[s + 'y'], d[s + 'z']]) + A0 + (Rf - Ry(turn)) @ (A0 - B0)
     l1, l2 = float(np.linalg.norm(K0 - H0)), float(np.linalg.norm(A0 - K0)); D = A - H; L = float(np.linalg.norm(D)); over = L / (l1 + l2)
@@ -341,26 +388,29 @@ def leg(s, Mh, d):
     D0 = A0 - H0; u0 = D0 / np.linalg.norm(D0); b0 = (K0 - H0) - u0 * float((K0 - H0) @ u0); b0 /= np.linalg.norm(b0)
     hipturn = math.degrees(math.atan2(Mh[0, 2], Mh[2, 2]))
     b = Ry(turn * 0.65 + hipturn * 0.35) @ b0; b = b - u * float(b @ u); b /= np.linalg.norm(b)
+    if d[s + 'o']: w = np.cross(b, u) * sg; w = w if w[0] * sg > 0 else -w; o = math.radians(d[s + 'o']); b = b * math.cos(o) + w * math.sin(o)
     K = H + u * x + b * h
     def frame(d_, b_): d_ = d_ / np.linalg.norm(d_); n = np.cross(d_, b_); n /= np.linalg.norm(n); return np.stack([d_, n, np.cross(n, d_)], 1)
     n0, n1 = np.cross(u0, b0), np.cross(u, b)
     Rt = frame(K - H, b) @ frame(K0 - H0, b0).T; Rs = frame(A - K, b) @ frame(A0 - K0, b0).T
     # the shin follows the foot's turn, the thigh the hip's: the rest of the twist is shared
     out = {'Thigh' + s: about(Rt, H0, H), 'Shin' + s: about(Rs, K0, K), 'Foot' + s: about(Rf, A0, A)}
-    out['Knee' + s] = about(part_way(Rs @ Rt.T, 0.5) @ Rt, K0, K)
+    # the cap sits half way over the joint; the deeper the bend, the more it stays with the thigh (the cloth above it never opens)
+    bend = math.degrees(math.acos(max(-1.0, min(1.0, float((K - H) @ (A - K)) / (l1 * l2))))); cap = 0.5 - CAP * clamp((bend - 35) / 45)
+    out['Knee' + s] = about(part_way(Rs @ Rt.T, cap) @ Rt, K0, K)
     B = (out['Foot' + s] @ np.append(B0, 1))[:3]
-    out['Toe' + s] = about(Ry(turn) @ (Ry(TOE[s]) @ Rx(d[s + 'p'] - d[s + 't']) @ Ry(-TOE[s])), B0, B)
+    out['Toe' + s] = about(Ry(turn) @ (Ry(TOE[s]) @ roll @ Rx(d[s + 'p'] - d[s + 't']) @ Ry(-TOE[s])), B0, B)
     return out, over
 
 
 def solve(d):
-    """a pose â†’ {bone: its 4 Ã— 4 from the mesh as made}, how far the legs reach (1 = straight)"""
+    """a pose → {bone: its 4 × 4 from the mesh as made}, how far the legs reach (1 = straight)"""
     J = JOINT; M = {}; at = lambda b, p: (M[b] @ np.append(p, 1))[:3]
     Rh, Rc = ypr(d['hy'], d['hp'], d['hr']), ypr(d['cy'], d['cp'], d['cr']); Bh, Bc = Rh @ Ry(FACE_HIPS), Rc @ Ry(FACE_CHEST)
     M['Hips'] = about(Bh, J['Hips'], J['Hips'] + np.array([d['hx'], d['hy_'], d['hz']]))
     M['Spine'] = about(part_way(Bc @ Bh.T, 0.5) @ Bh, J['Spine'], at('Hips', J['Spine']))
     M['Chest'] = about(Bc, J['Chest'], at('Spine', J['Chest']))
-    M['Head'] = about(ypr(d['ny'], d['np'], d['nr']), J['Head'], at('Chest', J['Head']) + Rc @ np.array([d['nx'], d['nu'], d['nz']]))
+    M['Head'] = about(ypr(d['ny'], d['np'], d['nr']) @ Ry(d['nt']), J['Head'], at('Chest', J['Head']) + Rc @ np.array([d['nx'], d['nu'], d['nz']]))
     for s in 'LR':
         k = s.lower(); La = ypr(d[k + 'y'], d[k + 'p'], d[k + 'r']); S = J['Shoulder' + s]; q = at('Chest', S)
         if s == 'R': q = q - Rc @ np.array([0, 0, d['rs']])
@@ -376,6 +426,7 @@ def solve(d):
     return M, reach
 
 
+CAP = 0.14
 PAD = {'L': 0.62, 'R': 0.4}
 
 
@@ -387,7 +438,7 @@ def mix(a, b, k): return {q: a[q] + (b[q] - a[q]) * k for q in a}
 
 
 def track(keys, t):
-    """keys = [(time, pose, the ease INTO it)] â†’ the pose at t"""
+    """keys = [(time, pose, the ease INTO it)] → the pose at t"""
     if t <= keys[0][0]: return dict(keys[0][1])
     for (t0, a, _), (t1, b, e) in zip(keys, keys[1:]):
         if t <= t1: return mix(a, b, e((t - t0) / (t1 - t0)))
@@ -403,7 +454,7 @@ def walk(ph):
     cx = 0.10
     for s, off in (('L', 0.0), ('R', 0.5)):
         q = (ph - off) % 1.0; reach = W['speed'] * T * W['down'] / 2; sg = 1 if s == 'L' else -1
-        A0 = JOINT['Ankle' + s]; z0 = -0.02
+        A0 = JOINT['Ankle' + s]; z0 = -0.12
         if q < W['down']:
             z = reach - W['speed'] * T * q; y = 0.0; p = t = 0.0
         else:
@@ -411,7 +462,7 @@ def walk(ph):
             v = -W['speed'] * T * (1 - W['down'])                                 # (the ground's own speed, in this swing's time)
             h = ease(clamp(k / 0.93)); z = -reach + 2 * reach * h + v * k * (1 - k) ** 3
             y = W['lift'] * math.sin(math.pi / 2 * clamp(k / 0.6)) ** 0.85 * (1 - in_(clamp((k - 0.68) / 0.32), 2.4))   # up, held, then SLAMMED down
-            p = 46 * math.sin(math.pi / 2 * clamp(k / 0.16)) * (1 - ease(clamp((k - 0.16) / 0.52))) - 14 * math.sin(math.pi * clamp((k - 0.55) / 0.45)); t = max(0.0, p) * (1 - ease(clamp(k / 0.35)))
+            p = 46 * math.sin(math.pi / 2 * clamp(k / 0.16)) * (1 - ease(clamp((k - 0.16) / 0.52))) - 5 * math.sin(math.pi * clamp((k - 0.55) / 0.45)); t = max(0.0, p) * (1 - ease(clamp(k / 0.35)))
             y += 0.36 * math.sin(math.radians(max(0.0, -p)))
         d[s + 'x'] = cx + sg * W['wide'] - A0[0]; d[s + 'z'] = z0 + z - A0[2]; d[s + 'y'] = y; d[s + 'p'] = p; d[s + 't'] = t; d[s + 'a'] = sg * W['toe'] - TOE[s]
     # the body: it drops on every impact, climbs over the planted leg, sways onto it
@@ -420,14 +471,15 @@ def walk(ph):
     drop = drop if q >= 0.16 else 0.25 + 0.75 * drop
     jolt = math.exp(-q * 7) * math.sin(q * 11)                                    # (the armour takes the shock a moment later)
     side = math.sin(tau * ph + 0.35)                                              # +: over the left foot
-    d['hx'] = cx - JOINT['Hips'][0] + 0.070 * side; d['hy_'] = -0.040 - 0.090 * drop; d['hz'] = -JOINT['Hips'][2] - 0.02 + 0.02 * math.cos(2 * tau * ph)
+    d['hx'] = cx - JOINT['Hips'][0] + 0.070 * side; d['hy_'] = -0.088 - 0.072 * drop; d['hz'] = -JOINT['Hips'][2] - 0.02 + 0.02 * math.cos(2 * tau * ph)
     turn = math.cos(tau * ph)                                                     # +: the left leg in front
-    d['hy'] = -7 * turn; d['hr'] = -3.2 * side; d['hp'] = 4 + 2 * drop
-    d['cy'] = 6.5 * turn; d['cr'] = 3.0 * side; d['cp'] = 8 + 2.5 * drop + 3.5 * jolt
-    d['np'] = -8 + 1.0 * drop + 0.8 * jolt; d['ny'] = 1.2 * turn; d['nr'] = 0.8 * side; d['nx'], d['nu'], d['nz'] = 0.03, -0.022, -0.02
+    d['hy'] = -7 * turn; d['hr'] = -3.2 * side; d['hp'] = 5 + 2.5 * drop
+    d['cy'] = 6.5 * turn; d['cr'] = 3.0 * side; d['cp'] = 10.5 + 3 * drop + 3.5 * jolt
+    d['np'] = -8 + 1.0 * drop + 0.8 * jolt; d['ny'] = 1.2 * turn; d['nr'] = 0.8 * side; d['nx'], d['nu'], d['nz'] = 0.03, -0.045, -0.02
     lag = math.cos(tau * (ph - 0.09)); q2 = (q - 0.10) % 1.0; jl = math.exp(-q2 * 5) * math.sin(q2 * 9)
-    d['by'] = -7 + 7.0 * lag; d['up'] = 2.5 - 3.5 * jl + 3.0 * lag; d['ry'] = 0; d['rp'] = -2 + 5 * lag; d['rr'] = -3 - 1.0 * lag
-    d['lp'] = 4 + 15 * math.cos(tau * (ph - 0.05)); d['lr'] = 5 + 1.5 * jl; d['le'] = 8 - 10 * math.cos(tau * (ph - 0.12)) + 3 * jl; d['wp'] = 4 * jl
+    high = math.exp(-((ph - 0.27) / 0.13) ** 2)                                   # (the right knee is up: the cannon swings clear of it)
+    d['by'] = -7 + 7.0 * lag - 8 * high; d['up'] = 2.5 - 3.5 * jl + 3.0 * lag; d['ry'] = 0; d['rp'] = -2 + 5 * lag; d['rr'] = -3 - 1.0 * lag - 4 * high
+    d['lp'] = 0 + 15 * math.cos(tau * (ph - 0.05)); d['lr'] = -4 + 1.5 * jl + 7 * math.exp(-((ph - 0.75) / 0.13) ** 2); d['le'] = 8 - 10 * math.cos(tau * (ph - 0.12)) + 3 * jl; d['wp'] = 4 * jl
     return d
 
 
@@ -441,8 +493,9 @@ IDLE = idle(0.0)
 # ---- THE SHOT: up, then into it
 LEVEL = BARREL_DOWN - 1.0
 RAISED = pose(hx=0.02, hy_=-0.03, hz=0.0, hy=-10, cy=-4, cp=0, cr=1.0, np=-5, ny=-2, by=0, up=LEVEL + 3, rp=4, rr=-10, lp=6, lr=14, le=18)
-BRACED = pose(hx=0.03, hy_=-0.135, hz=0.05, hy=-8, hp=7, cy=2, cp=17, cr=2.0, np=-6, ny=-3, nr=2.5, nx=0.03, nu=-0.03, nz=-0.035, by=0, up=LEVEL, rp=2, rr=-12, ry=0, lp=22, lr=22, le=34, wp=-6)
-KICKED = pose(hx=0.05, hy_=-0.20, hz=-0.09, hy=-15, hp=-3, cy=-15, cp=-7, cr=2.0, np=-10, ny=-2, by=-4, up=LEVEL + 17, rp=20, rr=-14, rs=0.05, lp=6, lr=27, le=26, wp=6)
+BRACED = pose(hx=0.03, hy_=-0.15, hz=0.09, hy=-8, hp=13, cy=4, cp=24, cr=1.0, np=-9, ny=-3, nr=2.5, nx=0.03, nu=-0.055, nz=-0.035, by=0, up=LEVEL, rp=-20, rr=-24, ry=0, lp=-6, lr=2, le=26, wp=-4)
+KICKED = pose(hx=0.05, hy_=-0.21, hz=-0.12, hy=-14, hp=-5, cy=-14, cp=-13, cr=2.0, np=-4, ny=-2, by=-3, up=LEVEL + 13, rp=26, rr=-14, rs=0.07, lp=14, lr=12, le=30, wp=6)
+SAG = pose(hx=0.04, hy_=-0.17, hz=-0.06, hy=-17, hp=0, cy=-20, cp=-3, cr=1.0, np=-6, ny=-1, by=-14, up=14, rp=8, rr=-8, rs=0.03, lp=6, lr=8, le=16)
 
 
 def aim(t):
@@ -450,15 +503,14 @@ def aim(t):
 
 
 def fire(t):
-    back = track([(0.0, BRACED, None), (0.09, KICKED, lambda k: out_(k, 2)), (0.16, mix(KICKED, BRACED, 0.12), ease), (0.42, mix(IDLE, mix(KICKED, BRACED, 0.6), 0.42), ease), (0.7, IDLE, ease)], t)
-    return back
+    return track([(0.0, BRACED, None), (0.10, KICKED, lambda k: out_(k, 1.7)), (0.18, mix(KICKED, BRACED, 0.06), ease), (0.42, SAG, ease), (0.7, IDLE, ease)], t)
 
 
 # ---- THE FALL: the hit, the knees go, he comes down on his back
-HIT = pose(hy_=-0.06, hz=-0.05, hp=-4, cp=-14, cy=-14, np=-16, up=14, by=-24, rr=-10, rp=-5, lp=-12, lr=18, le=10)
-BUCK = pose(hy_=-0.40, hz=-0.14, hp=-4, hy=-12, cp=8, cy=-10, np=14, up=4, by=-28, rr=-16, rp=4, lp=-6, lr=26, le=10)
-FALL = pose(hy_=-0.66, hz=-0.42, hp=-34, hy=-8, cp=-34, cy=-6, np=-14, nr=-6, up=26, by=-40, rr=-34, rp=-22, lp=-34, lr=48, le=22)
-DOWN = pose(hy_=-0.85, hz=-0.55, hp=-74, hy=-4, cp=-84, cy=-2, np=-80, ny=8, nr=-10, up=32, by=-52, rr=-54, rp=8, lp=4, lr=54, le=12, Lz=0.12, La=10, Lp=-34, Ly=0.205, Ra=-8, Rp=-12, Ry=0.075)
+HIT = pose(hy_=-0.06, hz=-0.07, hp=-8, cp=-20, cy=-14, np=-2, up=14, by=-24, rr=-10, rp=-5, lp=-12, lr=18, le=10)
+BUCK = pose(hy_=-0.36, hz=-0.22, hp=-22, hy=-12, cp=-22, cy=-10, np=4, up=8, by=-32, rr=-24, rp=-6, lp=-16, lr=30, le=14, Ro=12, Lo=6)
+FALL = pose(hy_=-0.66, hz=-0.44, hp=-52, hy=-8, cp=-56, cy=-6, np=-22, nr=-6, up=22, by=-44, rr=-38, rp=-14, lp=-24, lr=48, le=22, Lz=0.10, Rz=0.06, La=6, Lp=-30, Rp=-20, Ro=24, Lo=12, Rr=10, Lr=8)
+DOWN = pose(hy_=-0.85, hz=-0.52, hp=-84, hy=-4, cp=-90, cy=-2, np=-116, ny=8, nr=-14, nt=-30, nz=-0.11, up=32, by=-66, rr=-58, rp=8, lp=12, lr=62, le=4, wp=22, Lz=0.27, La=10, Lp=-66, Ra=-6, Rx=-0.12, Rz=0.27, Rp=-58, Lr=26, Rr=44, Ro=68, Lo=20)
 SPINE_, ARM_, GUN_ = ('Hips', 'Spine', 'Chest', 'Head', 'PadL', 'PadR', 'ThighL', 'ThighR'), ('ForeArmL', 'HandL'), ('Cannon',)
 
 
@@ -471,7 +523,8 @@ def landed(V):
     """DOWN, laid on the roof: the back, the left arm and the cannon each touch it, none goes through"""
     d = dict(DOWN)
     for _ in range(4): d['hy_'] += 0.004 - lowest(d, V, SPINE_)
-    for key, bones, lo, hi in (('lp', ARM_, -60.0, 60.0), ('up', GUN_, 0.0, 70.0)):
+    for f in 'LR': d[f + 'y'] = 0.0; d[f + 'y'] = 0.003 - lowest(d, V, ('Foot' + f, 'Toe' + f))
+    for key, bones, lo, hi in (('ly', ARM_, 0.0, 45.0), ('up', GUN_, 0.0, 70.0), ('np', ('Head',), -122.0, -90.0)):
         rise = lowest(dict(d, **{key: hi}), V, bones) > lowest(dict(d, **{key: lo}), V, bones)
         for _ in range(24):
             m = (lo + hi) / 2; low = lowest(dict(d, **{key: m}), V, bones) < 0.004
@@ -483,11 +536,13 @@ def landed(V):
 
 def death(t, V, E):
     """E = where he comes to lie (`landed`)"""
-    up = dict(E, hy_=E['hy_'] + 0.035, cp=E['cp'] + 5, np=E['np'] + 7, lp=E['lp'] - 8, up=E['up'] + 5)
-    d = track([(0.0, IDLE, None), (0.12, HIT, lambda k: out_(k, 1.6)), (0.36, BUCK, lambda k: in_(k, 1.6)), (0.56, FALL, lambda k: k), (0.75, E, lambda k: in_(k, 1.5)), (0.83, up, lambda k: out_(k, 2)), (0.92, E, lambda k: in_(k, 2)), (1.0, E, ease)], t)
+    up = dict(E, hy_=E['hy_'] + 0.035, cp=E['cp'] + 5, np=E['np'] + 9, ly=E['ly'] - 9, up=E['up'] + 5); hit = dict(E, np=E['np'] + 30)   # (the head comes down last)
+    d = track([(0.0, IDLE, None), (0.10, HIT, lambda k: out_(k, 1.6)), (0.28, BUCK, lambda k: in_(k, 1.4)), (0.44, FALL, lambda k: k), (0.60, hit, lambda k: in_(k, 1.4)), (0.70, up, lambda k: out_(k, 2)), (0.82, E, lambda k: in_(k, 2)), (1.0, E, ease)], t)
     low = lowest(d, V, SPINE_)
     if low < 0: d['hy_'] -= low
-    for key, bones, sg in (('lp', ARM_, -1), ('up', GUN_, 1)):
+    for f in 'LR':
+        low = lowest(d, V, ('Foot' + f, 'Toe' + f)); d[f + 'y'] -= min(low, 0.0)
+    for key, bones, sg in (('ly', ARM_, -1), ('up', GUN_, 1)):
         for _ in range(60):
             if lowest(d, V, bones) >= -0.002: break
             d[key] += sg * 1.0
@@ -501,7 +556,7 @@ CLIPS = [('walk', walk, True, WALK['len'], None), ('idle', idle, True, 2.4, 10),
 def build(ctx):
     M, j, bn, kit, fps = ctx['M'], ctx['j'], ctx['bn'], ctx['kit'], ctx['fps']; lines = []
     P, UV, F, rep = seal(M['P'], M['UV'], M['F'])
-    lines.append(f"cracks: {rep['before']} open edges -> {rep['left']} ({rep['welded']} vertices welded across a slit, {rep['split']} T-junctions put in their edge)")
+    lines.append(f"cracks: {rep['before']} open edges -> {rep['left']} ({rep['welded']} vertices welded across a slit, {rep['split']} T-junctions put in their edge, {rep['flaps']} doubled faces out, {rep['filled']} small gaps filled)"); assert rep['left'] == 0, 'a crack is still open'
     X, inv = positions(P); T = inv[F]
     img = np.asarray(kit['image_of'](j, bn, j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']), np.float64) / 255.0; H, Wd = img.shape[:2]
     lum = np.zeros(len(F)); n = 0
@@ -513,9 +568,9 @@ def build(ctx):
     names, L, _ = pieces(X, T, lum); _, area, _ = face_frame(X, T)
     W, part = skin(X, T, names, L, area); Ji, Wi = quantize(W)
     bare = np.array([names[i] in ('head', 'neck', 'armL', 'armR') for i in L]); C = normals(X, T, bare)
-    c = F.reshape(-1); pc = T.reshape(-1)
-    _, ui = np.unique(np.round(np.hstack([X[inv], UV]), 5), axis=0, return_inverse=True); ui = ui.reshape(-1); UU = np.zeros((ui.max() + 1, 2)); UU[ui] = UV; UV = inset(UU, ui[F], img.mean(2))[ui]
-    out = dict(P=X[pc], N=C.reshape(-1, 3), UV=UV[c], F=np.arange(len(c)).reshape(-1, 3), COL=None, PAINT=np.zeros(len(c), np.int64), J=Ji[pc], W=Wi[pc], PART=part[pc].astype(np.uint8), textured=True)
+    pc = T.reshape(-1); flat = np.arange(len(pc)).reshape(-1, 3); light = img.mean(2); Uc, n = repaint(UV[F], light); lines.append(f'{n} faces of the pale streak in the left collar take the plain cloth')
+    _, ui = np.unique(np.round(np.hstack([X[pc], Uc.reshape(-1, 2)]), 5), axis=0, return_inverse=True); ui = ui.reshape(-1); UU = np.zeros((ui.max() + 1, 2)); UU[ui] = Uc.reshape(-1, 2); UU = inset(UU, ui[flat], light)
+    out = dict(P=X[pc], N=C.reshape(-1, 3), UV=UU[ui], F=flat, COL=None, PAINT=np.zeros(len(pc), np.int64), J=Ji[pc], W=Wi[pc], PART=part[pc].astype(np.uint8), textured=True)
     # the poses
     rows, clips = [], {}; far = 0; one = W.argmax(1); V = {b: X[(part > 0) & (one == i)] for i, b in enumerate(BONES)}; end = landed(V)
     for name, fn, loop, ln, rate in CLIPS:
