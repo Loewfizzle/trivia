@@ -2,11 +2,11 @@
 // s = its length (s) · phone = its loudest 400 ms (a loop: its mean) through a phone's speaker (a 200 Hz high-pass), dBFS — -16 but for two clicky ones ·
 // peak = dBFS, decoded · kb = on the wire · loop = the seamless window (s): the file plays from its start, then circles it · impact = the moment
 // it HITS (s into the file) · h = the file's sha1. THE MIX is sounds.js's.
-export const SOUND_REV = '59d4678a';
+export const SOUND_REV = '2c4d2a64';
 export const SOUND_DATA = Object.freeze({
   'railgun': Object.freeze({ s: 1.22, phone: -16.0, peak: -3.3, kb: 12.5, h: 'd9e15be6' }),
   'laser': Object.freeze({ s: 2.41, phone: -16.0, peak: -2.9, kb: 24.2, loop: Object.freeze({ at: 0.29, len: 1.999875 }), h: '21045c3f' }),
-  'minigun': Object.freeze({ s: 1.981, phone: -16.0, peak: -1.9, kb: 19.9, loop: Object.freeze({ at: 0.92, len: 0.941125 }), h: '8a1073e1' }),
+  'minigun': Object.freeze({ s: 1.989, phone: -16.0, peak: -2.2, kb: 20.2, loop: Object.freeze({ at: 0.92, len: 0.948875 }), h: '5b2a8ec8' }),
   'shotgun': Object.freeze({ s: 1.3, phone: -16.0, peak: -3.5, kb: 13.3, h: 'c0470d85' }),
   'alien-hit': Object.freeze({ s: 0.486, phone: -18.7, peak: -2.0, kb: 5.4, h: 'f8aef23e' }),
   'alien-death': Object.freeze({ s: 0.95, phone: -16.0, peak: -2.0, kb: 9.9, h: '88c7d37f' }),

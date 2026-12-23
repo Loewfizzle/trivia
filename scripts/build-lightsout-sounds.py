@@ -184,7 +184,7 @@ if __name__ == '__main__':
             j = max(((corr(head[h:], np.roll(ring, -s)[:F]), s) for s in range(0, len(ring), 24))); ring = np.roll(ring, -j[1])
             x = np.concatenate([head[:h], mix(head[h:], ring[:F], j[0]), ring[F:]]); intro = h; body_at = h + F; note = f'pieces fit at worst r {r:.2f}'
         if name == 'minigun':
-            a, X = int(0.52 * SR), int(0.06 * SR); ring, r = closed(x, a, int(0.941 * SR), int(0.951 * SR), X)
+            a, X = int(0.52 * SR), int(0.06 * SR); ring, r = closed(x, a, int(0.9455 * SR), int(0.9490 * SR), X)
             end = a + X; head = spin_up(x, end); ring = np.roll(ring, -X); x = np.concatenate([head, ring]); intro = len(head); body_at = intro; note = f'closes at r {r:.2f}'
         if name in ('laser', 'minigun'):
             L = len(ring); P = int(PAD * SR); n0 = body_at; tail = np.resize(np.roll(ring, -((len(x) - intro) % L)), 2 * P + (body_at - intro))
