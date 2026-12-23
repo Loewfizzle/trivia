@@ -69,12 +69,13 @@ export function createCues(sink, { impact = 0.6 } = {}) {
   // the charges heard now (two at most): whose · the tick it ends on · how loud · how far over
   const NCH = 2, cs = new Int32Array(NCH), ce = new Int32Array(NCH), ck = new Float32Array(NCH), cp = new Float32Array(NCH), cseen = new Uint8Array(NCH);
   const n = new Int32Array(KINDS.length);
-  let tick = -1, tickAt = 0, top = 0, wStart = 0, wClear = 0, wPick = 0, wDark = 0, crashAt = 0, ended = false, beatenAt = -1000;
-  let lx = 0, ly = 0, K = 1, P = 0;   // (the ear · near()'s answer)
+  let tick = -1, top = 0, wStart = 0, wClear = 0, wPick = 0, wDark = 0, crashAt = 0, ended = false, beatenAt = -1000;
+  // near()'s answer (k, pan) · the ear (x, y) · when the tick last moved (ms): numbers with a fraction live in an array — a changing `let` is a new object each time
+  const V = new Float64Array(5), K_ = 0, P_ = 1, X_ = 2, Y_ = 3, AT = 4;
 
   function reset() {
     mw.fill(0); mt.fill(-100000); mc.fill(0); dead.fill(0); sr.fill(0); st.fill(-1); low.fill(0); tft.fill(-1000); tht.fill(-1000); tst.fill(0); tsw.fill(0); tlst.fill(0); beam.fill(0); gone.fill(0);
-    cs.fill(0); n.fill(0); tick = -1; tickAt = 0; top = 0; wStart = wClear = wPick = wDark = 0; crashAt = 0; ended = false; beatenAt = -1000;
+    cs.fill(0); n.fill(0); tick = -1; V.fill(0); top = 0; wStart = wClear = wPick = wDark = 0; crashAt = 0; ended = false; beatenAt = -1000;
   }
   /** rule 1: is (kind, who, t) a moment not heard yet? (the same one, moved = no — and it is remembered where it stands now) */
   function once(kind, who, t, apart) {
@@ -89,9 +90,9 @@ export function createCues(sink, { impact = 0.6 } = {}) {
   }
   /** how near (x, y) is to the ear → K (× gain), P (pan) */
   function near(x, y) {
-    const dx = (x - lx) / FP, dy = (y - ly) / FP, d = Math.sqrt(dx * dx + dy * dy) / HEAR.far, p = dx / HEAR.panAt;
-    K = d >= 1 ? HEAR.least : 1 - (1 - HEAR.least) * d;
-    P = (p < -1 ? -1 : p > 1 ? 1 : p) * HEAR.pan;
+    const dx = (x - V[X_]) / FP, dy = (y - V[Y_]) / FP, d = Math.sqrt(dx * dx + dy * dy) / HEAR.far, p = dx / HEAR.panAt;
+    V[K_] = d >= 1 ? HEAR.least : 1 - (1 - HEAR.least) * d;
+    V[P_] = (p < -1 ? -1 : p > 1 ? 1 : p) * HEAR.pan;
   }
   const isDead = s => dead[s % DEAD] === s;
   /** is the alien of serial s still there (in another slot: a re-run can seat it elsewhere)? */
@@ -100,7 +101,7 @@ export function createCues(sink, { impact = 0.6 } = {}) {
   // ---- THE CHARGES (rule 3)
   /** charge j sounds from the place that ends with its blast */
   function sing(j, now) {
-    const left = (ce[j] - tick) * TICK_MS - (now - tickAt), off = CHARGE_S - left / 1000;
+    const left = (ce[j] - tick) * TICK_MS - (now - V[AT]), off = CHARGE_S - left / 1000;
     if (left > 120) sink.play('brute-charge', ck[j], cp[j], 0, off > 0 ? off : 0);
   }
   /** one charge is over before its time / must move: the player stops the sound whole — the other one goes on where it was */
@@ -116,30 +117,30 @@ export function createCues(sink, { impact = 0.6 } = {}) {
       if (!cs[j]) free = j; else if (ck[j] < ck[weak]) weak = j;
     }
     near(S.ax[a], S.ay[a]);
-    if (K < HEAR.chargeFar) K = HEAR.chargeFar;
-    if (S.atg[a] !== me0) K *= HEAR.chargeMate;
+    if (V[K_] < HEAR.chargeFar) V[K_] = HEAR.chargeFar;
+    if (S.atg[a] !== me0) V[K_] *= HEAR.chargeMate;
     const fresh = S.atm[a] > CHARGE_TICKS - LATE;
-    if (free < 0) { if (!fresh || K < ck[weak] + 0.15) return; cs[weak] = 0; resing(now); free = weak; }   // (a third brute: only one that means you more)
+    if (free < 0) { if (!fresh || V[K_] < ck[weak] + 0.15) return; cs[weak] = 0; resing(now); free = weak; }   // (a third brute: only one that means you more)
     if (fresh) n[N.charge]++; else n[N.resync]++;
-    cs[free] = s; ce[free] = end; ck[free] = K; cp[free] = P; cseen[free] = 1;
+    cs[free] = s; ce[free] = end; ck[free] = V[K_]; cp[free] = V[P_]; cseen[free] = 1;
     sing(free, now);
   }
   let me0 = -1;
 
   function frame(S, me, now, big = tick < 0 || S.tick - tick > JUMP || tick - S.tick > JUMP, sure = S.over > 0) {
-    if (S.tick !== tick) { tick = S.tick; tickAt = now; }
-    const since = now - tickAt, T = S.tick - 1;   // (what the last tick did carries T: it ran as tick T)
+    if (S.tick !== tick) { tick = S.tick; V[AT] = now; }
+    const since = now - V[AT], T = S.tick - 1;   // (what the last tick did carries T: it ran as tick T)
     me0 = me;
     // THE EAR: your own trooper — once you are out (or only watch): whoever stands, else the middle of the roof
     let ear = me >= 0 && S.tst[me] !== OUT ? me : -1;
     for (let i = 0; i < S.n && ear < 0; i++) if (S.tst[i] !== OUT) ear = i;
-    if (ear >= 0) { lx = S.tx[ear]; ly = S.ty[ear]; } else { lx = ARENA.w * FP / 2; ly = ARENA.h * FP / 2; }
+    if (ear >= 0) { V[X_] = S.tx[ear]; V[Y_] = S.ty[ear]; } else { V[X_] = ARENA.w * FP / 2; V[Y_] = ARENA.h * FP / 2; }
 
     // ---- THE TROOPERS: the guns · a hit · down · up again
     for (let i = 0; i < S.n; i++) {
       const own = i === me, s = S.tst[i], f = S.tft[i], g = S.tgun[i], h = S.tht[i];
-      if (own) { K = 1; P = 0; } else near(S.tx[i], S.ty[i]);
-      const k = K, p = P;
+      if (own) { V[K_] = 1; V[P_] = 0; } else near(S.tx[i], S.ty[i]);
+      const k = V[K_], p = V[P_];
       if (big) { tft[i] = f; tht[i] = h; tst[i] = s; tsw[i] = S.tsw[i]; tlst[i] = S.d.tlst[i]; if (f > -1000) once(M_SHOT, i, f, 1); if (h > -1000) once(M_HURT, i, h, 1); }
       // (the beams + the spray: on while they fire — the minigun also while its barrels still turn fast, so a hop from one alien to the next is one burst)
       const ago = S.tick - f, on = S.over || s !== UP || f < 0 || since > HOLD.still ? 0 : g === 1 ? (ago <= HOLD.laser ? 1 : 0) : g === 2 ? (ago <= HOLD.minigun || (ago <= 12 && S.d.tspn[i] > 400) ? 2 : 0) : 0;
@@ -181,34 +182,34 @@ export function createCues(sink, { impact = 0.6 } = {}) {
           dead[old % DEAD] = old;
           near(px[a], py[a]);
           if (kd[a] === K_OVERLORD) { n[N.beaten]++; beatenAt = S.tick; sink.play('overlord-beaten', 1, 0, 0, 0); }
-          else if (kd[a] === K_BRUTE) { n[N.bruteDeath]++; sink.play('brute-death', K, P, 0, 0); }
-          else { n[N.death]++; if (K > dk) { dk = K; dp = P; } }
+          else if (kd[a] === K_BRUTE) { n[N.bruteDeath]++; sink.play('brute-death', V[K_], V[P_], 0, 0); }
+          else { n[N.death]++; if (V[K_] > dk) { dk = V[K_]; dp = V[P_]; } }
         }
         sr[a] = s; st[a] = -1;
         if (s) {
           kd[a] = S.akd[a]; low[a] = isDead(s) ? 0 : S.ahp[a];
           if (s > top) {
             top = s;
-            if (!big && S.ast[a] === A_DROP) { n[N.drop]++; near(S.ax[a], S.ay[a]); if (kd[a] === K_OVERLORD) K = HEAR.land; if (K > drop) { drop = K; wp = P; } }
+            if (!big && S.ast[a] === A_DROP) { n[N.drop]++; near(S.ax[a], S.ay[a]); if (kd[a] === K_OVERLORD) V[K_] = HEAR.land; if (V[K_] > drop) { drop = V[K_]; wp = V[P_]; } }
           }
         }
       }
       if (!s) continue;
       const q = S.ast[a], k = kd[a];
       px[a] = S.ax[a]; py[a] = S.ay[a];
-      if (S.ahp[a] < low[a]) { low[a] = S.ahp[a]; if (!big) { n[N.hit]++; near(px[a], py[a]); if (K > hk) { hk = K; hp = P; } } }
+      if (S.ahp[a] < low[a]) { low[a] = S.ahp[a]; if (!big) { n[N.hit]++; near(px[a], py[a]); if (V[K_] > hk) { hk = V[K_]; hp = V[P_]; } } }
       if (k === K_BRUTE) {
         if (q === A_WIND) charge(S, a, now);
         // (the blast: the frame its recoil begins — `acd` is set by a blast, never by a stomp)
         else if (q === A_REC && st[a] !== A_REC) {
           const t = T - (BRUTE.rec - S.atm[a]);
-          if (once(M_BLAST, s, t, APART.blast) && !big && T - t <= LATE) { n[N.blast]++; if (S.acd[a] === BRUTE.walk) near(S.apx[a], S.apy[a]); else { near(px[a], py[a]); K *= HEAR.stomp; } sink.play('brute-blast', K, P, 0, 0); }
+          if (once(M_BLAST, s, t, APART.blast) && !big && T - t <= LATE) { n[N.blast]++; if (S.acd[a] === BRUTE.walk) near(S.apx[a], S.apy[a]); else { near(px[a], py[a]); V[K_] *= HEAR.stomp; } sink.play('brute-blast', V[K_], V[P_], 0, 0); }
         }
       } else if (k === K_OVERLORD && q !== st[a]) {
         near(px[a], py[a]);
         // (the slam: the file IS the impact — it starts as the ring fires · the cast: 1.2 s, its swirl ends as the pack comes)
-        if (q === A_REC && st[a] === A_WIND) { if (once(M_SLAM, s, T, APART.big) && !big) { n[N.slam]++; sink.play('overlord-slam', 1, P, 0, 0); } }
-        else if (q === A_WIND2) { const t = T - (OVERLORD.castT - S.atm[a]); if (once(M_CAST, s, t, APART.big) && !big) { n[N.cast]++; sink.play('overlord-cast', 1, P, 0, (T - t) * TICK_MS / 1000); } }
+        if (q === A_REC && st[a] === A_WIND) { if (once(M_SLAM, s, T, APART.big) && !big) { n[N.slam]++; sink.play('overlord-slam', 1, V[P_], 0, 0); } }
+        else if (q === A_WIND2) { const t = T - (OVERLORD.castT - S.atm[a]); if (once(M_CAST, s, t, APART.big) && !big) { n[N.cast]++; sink.play('overlord-cast', 1, V[P_], 0, (T - t) * TICK_MS / 1000); } }
       }
       st[a] = q;
     }
@@ -235,7 +236,7 @@ export function createCues(sink, { impact = 0.6 } = {}) {
     // (THE CRASH: the file starts so that its hit lands on the tick the wreck does — a refresh inside the warning joins it at its place)
     if (S.crash > 0 && !crashAt) {
       const left = (S.crash * TICK_MS - since) / 1000;
-      if (left <= impact + 0.08) { crashAt = 1; n[N.crash]++; near((WRECK[0] + WRECK[2] / 2) * FP, (WRECK[1] + WRECK[3] / 2) * FP); sink.play('crash', 1, P, left > impact ? left - impact : 0, left < impact ? impact - left : 0); }
+      if (left <= impact + 0.08) { crashAt = 1; n[N.crash]++; near((WRECK[0] + WRECK[2] / 2) * FP, (WRECK[1] + WRECK[3] / 2) * FP); sink.play('crash', 1, V[P_], left > impact ? left - impact : 0, left < impact ? impact - left : 0); }
     }
     if (S.over && sure && !ended) {
       ended = true;

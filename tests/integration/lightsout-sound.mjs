@@ -151,7 +151,7 @@ async function rig() {
     // the busiest 20 s: where most sounds start
     const L20 = Math.min(20, rec.secs); let best = 0, bs = -1; for (let t = 0; t + L20 <= rec.secs; t += 0.5) { const c = full.starts.filter(s => s[0] >= t && s[0] < t + L20).length; if (c > bs) { bs = c; best = t; } }
     wav = { L: full.L.subarray(best * FR | 0, (best + L20) * FR | 0), R: full.R.subarray(best * FR | 0, (best + L20) * FR | 0) };
-    return { gun: T.GUNS[rec.gun].id, alive: rec.alive, over: rec.over, peak: 20 * Math.log10(peak), loud: rms([full.L, full.R], 0, rec.secs), voices: full.voices.reduce((x, y) => x + y, 0) / full.voices.length, voicesMax: Math.max(...full.voices),
+    return { gun: T.GUNS[rec.gun].id, alive: rec.alive, over: rec.over, peak: 20 * Math.log10(peak), loud: rms([full.L, full.R], 0, rec.secs), voices: full.voices.reduce((x, y) => x + y, 0) / full.voices.length, voicesMax: full.stats.max,
       own: { p90: pick(win, 0.9), med: pick(win, 0.5) }, restLoud: rms(stems.rest, 0, rec.secs), ownLoud: rms(stems.own, 0, rec.secs), warn,
       hits: { real: n.hit / rec.secs, asked: asks('alien-hit') / rec.secs, heard: (pl['alien-hit'] || 0) / rec.secs }, deaths: { real: n.death / rec.secs, asked: asks('alien-death') / rec.secs, heard: (pl['alien-death'] || 0) / rec.secs },
       starts: full.starts.length / rec.secs, ducks: full.stats.ducks / rec.secs, counts: n, played: pl, refused: full.stats.refused };
@@ -339,7 +339,7 @@ if (SPEED) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const say = r => `${r.fps.toFixed(1)} fps, ${r.late} late of ${r.frames}, a frame's work p95 ${r.work95.toFixed(1)} ms`;
   console.log(`     4× CPU · sound off: ${say(off)}\n     4× CPU · sound on:  ${say(on)}; the cues + the player p50 ${on.cue50.toFixed(2)} / p95 ${on.cue95.toFixed(2)} / max ${on.cueMax.toFixed(1)} ms a frame; ${JSON.stringify(on.snd)}`);
-  ok(on.alive === 64 && !on.over && on.snd.voices + on.snd.max > 4, 'SPEED: 64 aliens, everything sounding');
+  ok(on.alive >= 56 && !on.over && on.snd.max >= 8, `SPEED: the crowd stands (${on.alive} of 64: the fallen come again a tick later), ${on.snd.max} voices at once`);
   ok(on.fps >= 57, `SPEED: ${on.fps.toFixed(1)} fps at 4× CPU with the sound ON (off: ${off.fps.toFixed(1)}; the line: 57)`);
   // ZERO GARBAGE: the sampler (the P6 bench's way): cues.js + sfx.js + sounds.js — the ONE thing a sound makes is its source (counted apart: Web Audio's own)
   await sleep(4000);

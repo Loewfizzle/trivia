@@ -149,7 +149,7 @@ test('ON / OFF, a new context, close: off = all stops + nothing starts; iOS\'s r
 test('ZERO GARBAGE IN A LIVE FRAME (as source): play / loop / stop / quiet / the duck / admit make nothing but the ONE buffer source; no Math.random, no Date, no timer', () => {
   const body = (src, head) => { const a = src.indexOf(head); assert.ok(a >= 0, head); let i = src.indexOf(') {', a) + 2, d = 0; for (let j = i; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) return src.slice(i + 1, j); } throw new Error(head); };
   const sfx = read('js/games/lightsout/sfx.js'), snd = read('js/games/lightsout/sounds.js');
-  const parts = ['play(id, k', 'loop(id, slot', 'stop(id)', 'quiet()', 'end(v', 'dip(d', 'undip()', 'count(x)', 'live()'].map(h => [h, body(sfx, `function ${h}`)]).concat([['admit', body(snd, 'export function admit(')]]);
+  const parts = ['play(id, k', 'loop(id, slot', 'stop(id)', 'quiet()', 'end(v', 'dip(d', 'undip()', 'count(t)', 'live()'].map(h => [h, body(sfx, `function ${h}`)]).concat([['admit', body(snd, 'export function admit(')]]);
   for (const [h, b] of parts) {
     const c = b.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     assert.doesNotMatch(c, /=>|\bnew\b|\.\.\.|\bfor \(const\b|\.(map|filter|find|forEach|slice|push|concat|sort)\(|`|Object\.|= ?\[|= ?\{|\(\[|\(\{|Math\.random|Date|setTimeout|addEventListener|onended/, `${h}: makes nothing`);

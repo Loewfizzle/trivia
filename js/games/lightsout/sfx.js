@@ -135,8 +135,8 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a) } = {}
       const a = admit(pool, s.front ? BUSY.front : BUSY.voices, n, k, t0, last[n], lastK[n]);
       if (a < FREE) { refused[n]++; return false; }
       if (a >= 0) end(pool[a]);
-      let v = null, sounding = 1;
-      for (let i = 0; i < pool.length; i++) { const q = pool[i]; if (q.on) sounding++; else if (!v && q.busy <= t) v = q; }
+      let v = null;
+      for (let i = 0; i < pool.length; i++) { const q = pool[i]; if (!q.on && !v && q.busy <= t) v = q; }
       if (!v) { refused[n]++; return false; }   // (every spare voice is still in its 30 ms fade)
       const src = ctx.createBufferSource(), w = s.vary > 0 ? WALK[step = (step + 1) % WALK.length] : 0, rate = 1 + s.vary * w, g = v.g.gain, S = t0 / 1000, G = GAIN[n] * k;
       src.buffer = buf; src.playbackRate.value = rate; src.connect(v.g);
@@ -147,13 +147,15 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a) } = {}
       v.on = true; v.src = src; v.n = n; v.k = k; v.pri = s.pri; v.at = t0; v.until = t0 + (s.s - (offset > 0 ? offset : 0)) / rate * 1000 + 40;
       last[n] = t0; lastK[n] = k; played[n]++;
       if (s.duck && k >= s.duck.from) dip(s.duck, t0);
-      count(sounding);
+      count(t);
       return true;
     } catch { return false; }
   }
-  /** the voices at once, the loops with them (stats) */
-  function count(x) {
-    let all = x;
+  /** the most voices at once, both kinds + the loops (stats) */
+  function count(t) {
+    let all = 0;
+    for (let i = 0; i < plain.length; i++) if (plain[i].on && plain[i].until > t) all++;
+    for (let i = 0; i < fronts.length; i++) if (fronts[i].on && fronts[i].until > t) all++;
     for (let i = 0; i < seats.length; i++) if (seats[i].cur) all++;
     if (all > most) most = all;
   }
@@ -194,10 +196,7 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a) } = {}
       if (v.p) { v.p.pan.cancelScheduledValues(0); v.p.pan.setValueAtTime(p, t / 1000); }
       src.start(0, lead);
       v.on = true; v.src = src; v.n = n; v.k = k; v.pri = p; v.at = t; q.cur = v; played[n]++;
-      let x = 0;
-      for (let i = 0; i < plain.length; i++) if (plain[i].on && plain[i].until > t) x++;
-      for (let i = 0; i < fronts.length; i++) if (fronts[i].on && fronts[i].until > t) x++;
-      count(x);
+      count(t);
       return true;
     } catch { return false; }
   }
