@@ -17,6 +17,7 @@ const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : arg
 const BASE = opt('base', 'http://localhost:5173'), BROWSER = opt('browser', 'chromium'), ONLY = (opt('only', '') || '').split(',').filter(Boolean);
 const on = k => !ONLY.length || ONLY.includes(k);
 const t0 = Date.now(), results = [];
+const { settle } = await import('./kit/settle.mjs');
 const { browser, sleep, dbGet, ok, S, phone, playRun, outcome, waitOutcome, startSolo, pidOf, checkTree, vicScore, fmt } = await ocRig({ BASE, BROWSER, results, t0 });
 
 const jobs = [];
@@ -25,16 +26,16 @@ if (on('alice')) jobs.push((async () => {
   const A = await phone('Alice');
   const pid = await pidOf(A).catch(() => null);
   // run 1: the card's PLAY NOW (QUICK)
-  await A.waitFor(`!${S}.code && window.__arcade.route() === 'title' && !!document.querySelector('.nd-tab-play')`, 20000);
+  await A.waitFor(`!${S}.code && window.__arcade.route() === 'title' && !!document.querySelector('.nd-tab-play')`, 60000);
   await A.ev("document.querySelector('.nd-tab-play').click()");
-  await A.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row')", 6000);
+  await A.waitFor("!!document.querySelector('.nd-shelf-sheet.is-in .nd-shelf-row')", 30000);
   await A.ev(`document.querySelector('.nd-shelf-row[data-game="overclock"]').click()`);
-  await A.waitFor(`!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game="overclock"]')`, 6000);
+  await A.waitFor(`!!document.querySelector('.nd-card-sheet.is-in .nd-card[data-game="overclock"]')`, 30000);
   await A.ev("document.querySelector('.nd-card-sheet.is-in .nd-card-solo').click()");
   const runs = [];
   for (const [mode, k] of [['quick', 1], ['standard', 2], ['quick', 3]]) {
     if (k > 1) { await sleep(1500); await startSolo(A, mode); }
-    if (!await A.waitFor(`!!(${S}.game && ${S}.game.id === 'overclock' && ${S}.game.phase !== 'final' && ${S}.game.settings.mode === '${mode}')`, 40000)) throw new Error(`Alice: run ${k} never started`);
+    if (!await A.waitFor(`!!(${S}.game && ${S}.game.id === 'overclock' && ${S}.game.phase !== 'final' && ${S}.game.settings.mode === '${mode}')`, 60000)) throw new Error(`Alice: run ${k} never started`);
     const pv = await A.ev(`${S}.game.pv || 0`), code = await A.ev(`${S}.code`);
     ok(pv === 1, `ALICE run ${k} (${mode.toUpperCase()}): THE GO came back inside the walk — the run is PROVEN (game.pv)`);
     const g = await playRun(A, { wrong: ci => ci === 1 });
@@ -43,9 +44,9 @@ if (on('alice')) jobs.push((async () => {
     const rec = await dbGet(`results/${code}_${g.m}`);
     ok(o && !o.skip && typeof o.sc === 'number' && o.sc > 0, `ALICE run ${k}: COUNTED — THE SERVER's score ${o && o.sc}`);
     ok(rec && rec.st === 'done' && rec.sv === 1 && rec.n === 1, `ALICE run ${k}: the record is a VERIFIED solo run (sv ${rec && rec.sv})`);
-    await A.waitFor(`(document.querySelector('.oc-vic-solo-n') || {}).textContent === ${JSON.stringify(fmt(o && o.sc))}`, 40_000);   // (the victory beat: after the answer + the standings beats, then its count-up)
+    await A.waitFor(`(document.querySelector('.oc-vic-solo-n') || {}).textContent === ${JSON.stringify(fmt(o && o.sc))}`, 60_000);   // (the victory beat: after the answer + the standings beats, then its count-up)
     ok((await vicScore(A)) === fmt(o && o.sc), `ALICE run ${k}: the end screen shows the server's ${fmt(o && o.sc)} ("${await vicScore(A)}")`);
-    const cp = pid ? await dbGet(`pstats/${pid}/cp`) : null;
+    const cp = pid ? await settle(() => dbGet(`pstats/${pid}/cp`), n => n === k) : null;
     ok(cp === k, `ALICE run ${k}: ${cp} counted plays`);
     runs.push({ mode, sc: o && o.sc, node });
   }
@@ -66,7 +67,7 @@ if (on('ben')) jobs.push((async () => {
   const pid = await pidOf(B).catch(() => null);
   // run 1 (honest) opens his solo room; before run 2 the room's night memory names the 12 other types → its six = SIGNAL LOCK + five quick ones
   await startSolo(B, 'quick');
-  if (!await B.waitFor(`!!(${S}.game && ${S}.game.id === 'overclock' && ${S}.game.phase !== 'final')`, 40000)) throw new Error('Ben: run 1 never started');
+  if (!await B.waitFor(`!!(${S}.game && ${S}.game.id === 'overclock' && ${S}.game.phase !== 'final')`, 60000)) throw new Error('Ben: run 1 never started');
   const code = await B.ev(`${S}.code`);
   const g1 = await playRun(B);
   const o1 = await waitOutcome(B, code, g1.m);
@@ -79,7 +80,7 @@ if (on('ben')) jobs.push((async () => {
   }, SIX);
   await sleep(1200);
   await startSolo(B, 'quick');
-  if (!await B.waitFor(`!!(${S}.game && ${S}.game.matchId !== '${g1.m}' && ${S}.game.phase !== 'final')`, 40000)) throw new Error('Ben: run 2 never started');
+  if (!await B.waitFor(`!!(${S}.game && ${S}.game.matchId !== '${g1.m}' && ${S}.game.phase !== 'final')`, 60000)) throw new Error('Ben: run 2 never started');
   const order = await B.ev(`${S}.game.order`);
   ok(order.includes('reflex') && order.every(t => SIX.includes(t)), `BEN run 2: the night memory dealt its six fresh types — the server's own rule (${order.join(' ')})`);
   const g2 = await playRun(B, { forgeReflex: true, forgeTotal: true });
@@ -91,7 +92,7 @@ if (on('ben')) jobs.push((async () => {
   await checkTree(B, code, g2.m, g2.total, 'BEN run 2');
   ok(phoneTotal > 9999, `BEN run 2: his own game says ${phoneTotal} (a forged 9,999 + 160-point SIGNAL LOCK)`);
   ok(o2 && !o2.skip && o2.sc === wantSc && rxPts >= 160, `BEN run 2: THE SERVER's grade ${o2 && o2.sc} = his honest answers ${wantSc} — the forged 9,999 ignored, the 60 ms SIGNAL LOCK (his phone: +${rxPts}) refused: 0`);
-  await B.waitFor(`(document.querySelector('.oc-vic-solo-n') || {}).textContent === ${JSON.stringify(fmt(o2 && o2.sc))}`, 40_000);
+  await B.waitFor(`(document.querySelector('.oc-vic-solo-n') || {}).textContent === ${JSON.stringify(fmt(o2 && o2.sc))}`, 60_000);
   ok((await vicScore(B)) === fmt(o2 && o2.sc), `BEN run 2: his end screen = the server's ${fmt(o2 && o2.sc)}, never his own sum`);
   const st = pid ? await dbGet(`pstats/${pid}`) : null;
   ok(st && st.b && st.b['overclock-quick'] && st.b['overclock-quick'].a === Math.max(o1.sc, o2.sc), `BEN: his BEST QUICK RUN = the server's best (${st && st.b && JSON.stringify(st.b['overclock-quick'])}) — never 9,999`);
@@ -104,10 +105,10 @@ if (on('cara')) jobs.push((async () => {
   const pid = await pidOf(C).catch(() => null);
   await C.ev('window.__ocNoLeaf = 2');
   await startSolo(C, 'quick');
-  if (!await C.waitFor(`!!(${S}.game && ${S}.game.id === 'overclock' && ${S}.game.phase !== 'final')`, 40000)) throw new Error('Cara: the run never started');
+  if (!await C.waitFor(`!!(${S}.game && ${S}.game.id === 'overclock' && ${S}.game.phase !== 'final')`, 60000)) throw new Error('Cara: the run never started');
   const code = await C.ev(`${S}.code`);
   const g = await playRun(C);
-  const uid = await C.ev(`${S}.uid`), node = await dbGet(`rooms/${code}/ocs/${g.m}/${uid}`);
+  const uid = await C.ev(`${S}.uid`), node = await settle(() => dbGet(`rooms/${code}/ocs/${g.m}/${uid}`), n => n && n.c && Object.values(n.c).filter(Boolean).length === g.total - 1);
   const have = node && node.c ? Object.entries(node.c).filter(([, L]) => !!L).map(([k]) => k) : [];
   ok(node && node.go > 0 && !have.includes('2') && have.length === g.total - 1, `CARA: the run played to its end — challenge 3's leaf never left (${have.join(',')})`);
   await sleep(6000);

@@ -8,6 +8,7 @@
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { planned } from './kit/planned.mjs';
+import { settle } from './kit/settle.mjs';
 let pass = 0, fail = 0;
 planned('e2e-oc-end', 30, () => pass + fail);
 const [BROWSER, OUT] = process.argv.slice(2), BASE = process.env.E2E_BASE || 'http://localhost:5173';
@@ -37,9 +38,10 @@ async function open(q = '', { w = 390, h = 844 } = {}) {
   return p;
 }
 const num = p => p.evaluate("document.querySelector('.oc-vic-solo-n').textContent");
+const text = (p, sel) => p.evaluate(s => (document.querySelector(s) || {}).textContent || '', sel);
 const note = p => p.evaluate("(document.querySelector('.oc-vic-note') || {}).textContent || ''");
 const share = p => p.evaluate("!!document.querySelector('.final-share')");
-const until = (p, js, ms = 6000) => p.waitForFunction(js, { timeout: ms }).then(() => true, () => false);
+const until = (p, js, ms = 20_000) => p.waitForFunction(js, { timeout: ms }).then(() => true, () => false);
 const good = (sc, x = {}) => ({ ok: true, status: 'counted', outcome: { gid: 'overclock', rank: 1, win: false, sc, bests: { 'overclock-quick': 4400 }, pbs: [], ...x } });
 const counting = "(() => { const t = document.querySelector('.oc-vic-solo-n').textContent; return t !== '0' && t !== '4,120'; })()";
 
@@ -48,7 +50,7 @@ for (const [when, wait] of [['before it starts', null], ['in the middle of it', 
   const p = await open();
   if (wait) await until(p, wait);
   await p.evaluate(o => window.__answer(o), good(3907));
-  await sleep(3200);
+  await sleep(3200); await settle(async () => [await num(p), await text(p, '.oc-vic-best')], v => v[0] === '3,907' && v[1] === 'YOUR BEST 4,400');   // (the count-up is over: what the screen ENDS on)
   ok((await num(p)) === '3,907', `THE COUNT-UP: the server's 3,907 lands ${when} — the screen ends on it (${await num(p)}; the phone's own sum: ${PHONE})`);
   ok((await p.evaluate("document.querySelector('.oc-vic-best').textContent")) === 'YOUR BEST 4,400', `… and YOUR BEST is the server's`);
   if (when === 'after it') {
@@ -61,13 +63,13 @@ for (const [when, wait] of [['before it starts', null], ['in the middle of it', 
 { // NEW PERSONAL BEST with the server's own number
   const p = await open(); await until(p, counting);
   await p.evaluate(o => window.__answer(o), good(3907, { pbs: [{ b: 'overclock-quick', v: 3907, prev: 3100 }], bests: { 'overclock-quick': 3907 } }));
-  await sleep(3000);
+  await sleep(3000); await settle(async () => [await num(p), await text(p, '.oc-vic-stamp b'), await text(p, '.oc-vic-best')], v => v[0] === '3,907' && v[1] === 'NEW PERSONAL BEST' && v[2] === 'WAS 3,100');
   ok((await num(p)) === '3,907' && (await p.evaluate("document.querySelector('.oc-vic-stamp b').textContent")) === 'NEW PERSONAL BEST', `NEW PERSONAL BEST: over the server's 3,907 (${await num(p)})`);
   ok((await p.evaluate("document.querySelector('.oc-vic-best').textContent")) === 'WAS 3,100', '… WAS 3,100');
   await p.close();
 }
 { // SHARE tapped before the server has answered
-  const p = await open(); await sleep(2600);
+  const p = await open(); await sleep(2600); await until(p, "!!document.querySelector('.final-share')");
   await p.tap('.final-share'); await sleep(400);
   ok((await p.evaluate('window.__shared')) === 0, 'SHARE before the answer: the card waits for the server\'s number');
   await p.evaluate(o => window.__answer(o), good(3907)); await sleep(1500);
@@ -87,19 +89,19 @@ const REFUSED = [
 for (const [k, q, o, want] of REFUSED) {
   const p = await open(q); await sleep(1200);
   if (o) await p.evaluate(x => window.__answer(x), o);
-  await until(p, "/NOT COUNTED/.test((document.querySelector('.oc-vic-note') || {}).textContent || '')", 4000);
+  await until(p, "/NOT COUNTED/.test((document.querySelector('.oc-vic-note') || {}).textContent || '')"); await until(p, "!document.querySelector('.final-share')");
   ok((await note(p)) === want, `${k.toUpperCase()}: the end screen says it in one line ("${await note(p)}")`);
   ok(!(await share(p)), `${k.toUpperCase()}: no SHARE`);
   await p.close();
 }
 { // a counted run says nothing of the kind
-  const p = await open(); await p.evaluate(o => window.__answer(o), good(PHONE)); await sleep(2500);
+  const p = await open(); await p.evaluate(o => window.__answer(o), good(PHONE)); await sleep(2500); await until(p, "!!document.querySelector('.final-share')");
   ok((await note(p)) === '' && (await share(p)), 'a COUNTED run: no such line, SHARE there');
   await p.close();
 }
 // ---- IT READS ON THE PHONE
 for (const [w, h] of [[375, 667], [390, 844], [402, 874], [430, 932]]) {
-  const p = await open('', { w, h }); await p.evaluate(x => window.__answer(x), REFUSED[1][2]); await until(p, 'document.body.dataset.ready', 20000); await sleep(600);
+  const p = await open('', { w, h }); await p.evaluate(x => window.__answer(x), REFUSED[1][2]); await until(p, 'document.body.dataset.ready', 60000); await until(p, "!!document.querySelector('.oc-vic-note')"); await sleep(600);
   const R = await p.evaluate(() => { const n = document.querySelector('.oc-vic-note'), r = n ? n.getBoundingClientRect() : null, f = document.querySelector('.final'), s = n ? getComputedStyle(n) : null; return r && { l: Math.round(r.left), r: Math.round(innerWidth - r.right), lines: Math.round(r.height / parseFloat(s.lineHeight)), px: parseFloat(s.fontSize), scroll: f.scrollHeight - f.clientHeight, wide: document.documentElement.scrollWidth - innerWidth }; });
   ok(R && R.l >= 8 && R.r >= 8 && R.lines === 1 && R.px >= 13, `${w} × ${h}: the line fits on one row (${JSON.stringify(R)})`);
   ok(R && R.scroll <= 1 && R.wide <= 0, `${w} × ${h}: nothing scrolls`);

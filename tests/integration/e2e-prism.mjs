@@ -18,6 +18,8 @@ import { frameCheck } from './kit/frame-report.mjs';
 import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix: kit/puppeteer.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { planned } from './kit/planned.mjs';
+import { settle, frames } from './kit/settle.mjs';   // (NO FLAT WAITS — the cloud's red, Dec 22)
+import { BOOT_WAIT_MS } from './kit/harness.mjs';
 planned('e2e-prism', 92, () => checks.length, { part: !!process.env.N || !!process.env.FAST || !!process.env.PERF_ONLY || !!process.env.RUSH || !!process.env.SHOTS });   // (BUG HUNT, Dec 22: an early end is a failure; + 4 when the slow song could be judged and a player called the winner)
 
 const BROWSER = process.argv[2];
@@ -73,7 +75,7 @@ async function shotBoth(page, name) {
 }
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: `${OUT}${name}-390.png` }) : null);
 const evalIn = (page, fn, arg) => page.evaluate(`(async () => { const s = window.__arcade.state; return (${fn})(s, ${JSON.stringify(arg ?? null)}); })()`);
-async function waitFor(page, fn, what, timeout = 30000, arg) {
+async function waitFor(page, fn, what, timeout = 60000, arg) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { try { if (await evalIn(page, fn, arg)) return true; } catch { /* busy */ } await sleep(150); }
   fail(`timeout: ${what}`);
@@ -87,27 +89,28 @@ const engOf = page => P(page, `(() => { const e = window.__prism && window.__pri
 
 async function joinAll() {
   const host = await openPlayer(0);
-  await host.waitForSelector('.nd-host', { timeout: 20000 });
+  await host.waitForSelector('.nd-host', { timeout: BOOT_WAIT_MS });
+  await host.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });
   for (let k = 0; k < 5 && !(await host.$('.setup-screen input.input')); k++) {
     await host.click('.nd-host').catch(() => {});
     await host.waitForSelector('.setup-screen input.input', { timeout: 6000 }).catch(() => {});
   }
   await host.type('.setup-screen input.input', NAMES[0]);
   await host.click('.form-cta .btn-primary');
-  await host.waitForSelector('.title-screen.is-room .rdk-dock', { timeout: 20000 });   // (SHELL 2.0 B1: the room in the city)
+  await host.waitForSelector('.title-screen.is-room .rdk-dock', { timeout: BOOT_WAIT_MS });   // (SHELL 2.0 B1: the room in the city)
   code = await evalIn(host, s => s.code);
   log('room', code);
   for (let i = 1; i < N; i++) {
     const p = await openPlayer(i, `room=${code}`);
-    await p.waitForSelector('.nd-go', { timeout: 20000 });
-    await p.waitForFunction(() => !document.getElementById('boot'), { timeout: 30000 });
+    await p.waitForSelector('.nd-go', { timeout: BOOT_WAIT_MS });
+    await p.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });
     await p.click('.nd-go');
     await p.waitForSelector('.input-code');
     await p.type('.setup-screen input.input:not(.input-code)', NAMES[i]);
     await p.click('.form-cta .btn-primary');
-    await p.waitForSelector('.title-screen.is-room', { timeout: 20000 });
+    await p.waitForSelector('.title-screen.is-room', { timeout: BOOT_WAIT_MS });
   }
-  await waitFor(host, (s, n) => Object.keys(s.players).length === n, `${N} players`, 30000, N);
+  await waitFor(host, (s, n) => Object.keys(s.players).length === n, `${N} players`, 60000, N);
   for (let i = 0; i < N; i++) uids[i] = await evalIn(pages[i], s => s.uid);
   return host;
 }
@@ -127,7 +130,7 @@ const touch = async (page, pts, dtMs) => {
   for (const p of pts.slice(1)) await ev('touchMove', p);
   await ev('touchEnd', pts[pts.length - 1]);
   await c.detach();
-  await sleep(120);
+  await sleep(120); await frames(page);   // (the finger is up AND the game has drawn since)
 };
 const BAD = /\bnull\b|\bundefined\b|\bNaN\b|\[object Object\]/;
 const cleanText = async (page, where) => {
@@ -144,6 +147,7 @@ const line = (x0, y0, x1, y1, n) => Array.from({ length: n + 1 }, (_, i) => [x0 
 // piece — create-only). The targets' queues hold ONE attack of 4 from it.
 async function refreshAttackCheck(ai) {
   const A = pages[ai];
+  const queueOf = async u => { const g = await game(A); return A.evaluate(async p => { const f = await import('/js/firebase.js'); return (await f.get(f.dbRef(p))).val() || {}; }, `rooms/${code}/prismq/${g.matchId}/${u}`); };
   await P(A, 'window.__prism.stopBot()');
   await sleep(300);
   const setup = `(async () => {
@@ -159,19 +163,21 @@ async function refreshAttackCheck(ai) {
   // (the receiving side needs an attack already taken: another phone's scripted 4-line clear first — in FAST its only target is this one)
   let oi = null;
   for (const i of alive()) if (i !== ai && (await P(pages[i], 'window.__prism.target()')).target === uids[ai]) { oi = i; break; }   // (a phone whose target it is)
-  if (oi != null) { await P(pages[oi], setup.replace('return e.n;', `const E2 = await import('/js/games/prism/engine.js'); E2.hardDrop(e); return e.n;`)); await sleep(1500); }
+  if (oi != null) { await P(pages[oi], setup.replace('return e.n;', `const E2 = await import('/js/games/prism/engine.js'); E2.hardDrop(e); return e.n;`)); await sleep(1500);
+    await settle(() => queueOf(uids[ai]), q => Object.values(q).some(a => a && a.n > 0)); await sleep(300); await frames(A); }   // (sent, arrived, and taken by a drawn frame)
   const n0 = await P(A, setup);
   await P(A, `(async () => { const E = await import('/js/games/prism/engine.js'); E.hardDrop(window.__prism.engine()); })()`);
-  await sleep(400);
+  await sleep(400); await frames(A);   // (the clear is the game's own next frame: its attack + its save)
   await A.reload();
-  await A.waitForFunction(() => window.__prism && window.__prism.engine() && window.__prism.engine().cur, { timeout: 25000 });
+  await A.waitForFunction(() => window.__prism && window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 });
   const back = await engOf(A);
   ok(back.n >= n0 + 1 && back.lines >= 4, `REFRESH: ${NAMES[ai]}'s board comes back AFTER the 4-line clear (piece ${n0} → ${back.n}, ${back.lines} lines)`);
   // the same piece's clear again (what a stale save made a player repeat) — refused by its key
   await P(A, setup.replace('return e.n;', `e.n = ${n0}; return e.n;`));
   await P(A, `(async () => { const E = await import('/js/games/prism/engine.js'); E.hardDrop(window.__prism.engine()); })()`);
-  await sleep(1500);
+  await frames(A); await sleep(1500);
   const gq = await game(A);
+  await settle(() => A.evaluate(async (c, m) => { const f = await import('/js/firebase.js'); return (await f.get(f.dbRef(`rooms/${c}/prismq/${m}`))).val() || {}; }, code, gq.matchId), v => Object.values(v).some(t => t && t[`${uids[ai]}-${n0}`]));
   const q = await A.evaluate(async (c, m) => { const f = await import('/js/firebase.js'); return (await f.get(f.dbRef(`rooms/${c}/prismq/${m}`))).val() || {}; }, code, gq.matchId);
   const mine = Object.values(q).flatMap(t => Object.entries(t || {})).filter(([k, a]) => a && a.f === uids[ai]);
   const first = mine.find(([k]) => k === `${uids[ai]}-${n0}`);
@@ -212,7 +218,7 @@ async function awayCheck(vi, wi = null) {
   await V.bringToFront();
   await cover.close();
   await touchTap(V);   // a person picks the phone back up: the first touch brings its sound back (the site's fade on leaving suspended it)
-  await V.waitForFunction(() => /AWAY/.test((document.querySelector('.pd-ko') || {}).textContent || ''), { timeout: 15000 }).catch(() => {});
+  await V.waitForFunction(() => /AWAY/.test((document.querySelector('.pd-ko') || {}).textContent || ''), { timeout: 45000 }).catch(() => {});
   const ko = await P(V, 'window.__prism.ko()');
   ok(/^KO/.test(ko) && /AWAY/.test(ko), `AWAY: back on screen, ${NAMES[vi]}'s KO card says why ("${ko}")`);
   return o;
@@ -282,7 +288,7 @@ async function soundChecks() {
   await setLook(B, 'night');
   await B.emulateNetworkConditions({ download: 50_000, upload: 50_000, latency: 2000 });
   await h.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'rush' })));
-  await waitFor(h, s => s.game && s.game.id === 'prism' && s.game.settings.mode === 'rush' && s.game.phase === 'count', 'the day rush: count', 30000);
+  await waitFor(h, s => s.game && s.game.id === 'prism' && s.game.settings.mode === 'rush' && (s.game.phase === 'count' || s.game.phase === 'play'), 'the day rush: count', 60000);
   const gD = await game(h);
   // (a day deal with no cue-in at all stores no cu — createGame keeps it only when a song has one)
   ok(gD.set === 'day' && /^prismd\d$/.test(gD.songs[0]) && (!gD.cu || gD.cu.length === gD.songs.length), `THE HOST's SET: a DAY host deals the DAY set (${gD.songs[0]}, cue-in ${gD.cu ? gD.cu[0] : 0} ms)`);
@@ -308,7 +314,7 @@ async function soundChecks() {
   // the swap: the throttle lifted — the rest arrives, the voice takes the whole song on one sample (one voice for the song throughout, no re-place)
   await B.emulateNetworkConditions(null);
   let maxVoices = 0, swapped = null;
-  for (let k = 0; k < 120 && !swapped; k++) {
+  for (let k = 0; k < 240 && !swapped; k++) {
     const a = await P(B, 'window.__prism.audio()');
     maxVoices = Math.max(maxVoices, a.slots.filter(x => x.i === 0).length);
     if (a.decoded.length && !a.parts.length && a.swaps > 0) swapped = a;
@@ -316,7 +322,7 @@ async function soundChecks() {
   }
   ok((!!swapped || !judged) && maxVoices <= 1 && (!swapped || swapped.restarts === 0), `QUICK START: the slice → the whole song on one sample (${swapped ? `${swapped.swaps} swap(s), ${swapped.restarts} re-place(s)` : 'no swap'}; at most ${maxVoices} voice for the song — no double play)`);
   // the heard beat sits where the room's clock puts it (no jump between the server clock + the voice's own)
-  const hb = await P(B, `(async () => { const f = await import('/js/firebase.js'); const g = window.__arcade.state.game; const b = window.__prism.beat(); const L = await import('/js/games/prism/logic.js'); const s = L.songAt(g, f.serverNow()); return { pos: b.pos, srv: (f.serverNow() - s.start) / 1000 + b.cue - b.unreported - b.lead }; })()`);
+  const hb = await P(B, `(async () => { const f = await import('/js/firebase.js'); const L = await import('/js/games/prism/logic.js'); const g = window.__arcade.state.game; const b = window.__prism.beat(); const s = L.songAt(g, f.serverNow()); return { pos: b.pos, srv: (f.serverNow() - s.start) / 1000 + b.cue - b.unreported - b.lead }; })()`);
   ok(Math.abs(hb.pos - hb.srv) < 0.06, `THE HEARD BEAT: the voice's clock and the room's clock agree (${Math.round((hb.pos - hb.srv) * 1000)} ms)`);
   await cleanText(B, 'the day song on a night phone');
   await shot(B, 'pd-5a-day-song-night-phone');
@@ -324,7 +330,7 @@ async function soundChecks() {
   await setLook(h, 'night');
   await h.evaluate(() => import('/js/host.js').then(m => m.backToLobby()));
   await waitFor(h, s => s.meta.status === 'lobby' && !s.game, 'back in the room', 30000);
-  const used = await evalIn(h, s => s.meta && s.meta.used && s.meta.used.prism);
+  const used = await settle(() => evalIn(h, s => s.meta && s.meta.used && s.meta.used.prism), u => !!(u && u[`dn${(gD.pl0 || 0) + 1}`]));
   // PFIX-B (optional 12): an END GAME mid-match still moved the playlist past its first song (at the START) — the next match deals another
   ok(!!(used && used[`dn${(gD.pl0 || 0) + 1}`]), `END GAME: the day playlist moved past ${gD.songs[0]} at the start (dn${(gD.pl0 || 0) + 1} in the night's memory)`);
 }
@@ -337,24 +343,24 @@ async function survivalAndSolo() {
   await h.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'survival' })));
   await waitFor(h, s => s.game && s.game.settings.mode === 'survival' && s.game.phase === 'play', 'SURVIVAL: GO', 40000);
   const players = Object.keys((await game(h)).participants).map(idx).filter(i => alive().includes(i));
-  await Promise.all(players.map(i => pages[i].waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 20000 })));
+  await Promise.all(players.map(i => pages[i].waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 })));
   for (const i of players) await P(pages[i], `window.__prism.bot({ skill: 0.9, every: 150, seed: ${i + 50} })`);
   await shiftClock(h, 52_000);   // (52 s in: five rows have risen on every board)
   await sleep(2500);
-  const sds = await Promise.all(players.map(i => P(pages[i], 'window.__prism.engine().sd')));
+  const sds = await settle(() => Promise.all(players.map(i => P(pages[i], 'window.__prism.engine().sd'))), a => new Set(a).size === 1 && a[0] >= 4);
   ok(new Set(sds).size === 1 && sds[0] >= 4, `SURVIVAL: the same rows rose on every phone (${sds.join(', ')})`);
   const sent = await Promise.all(players.map(i => P(pages[i], 'window.__prism.engine().sent')));
   ok(sent.every(x => x === 0), `SURVIVAL: no attacks are sent (${sent.join(', ')})`);
   // the next row rises as a ghost in its last 3 s
   let sched = false;
-  for (let k = 0; k < 60 && !sched; k++) { sched = await P(pages[players[0]], "(() => { const g = window.__prism.ghost(); return !!(g.bands && g.bands.some(b => b.kind === 'sched')); })()"); if (!sched) await sleep(200); }
+  for (let k = 0; k < 200 && !sched; k++) { sched = await P(pages[players[0]], "(() => { const g = window.__prism.ghost(); return !!(g.bands && g.bands.some(b => b.kind === 'sched')); })()"); if (!sched) await sleep(200); }
   ok(sched, 'SURVIVAL: the next row rises as a ghost before it lands');
   await cleanText(pages[players[0]], 'survival');
   await shotBoth(pages[players[0]], 'pd-19-survival');
   // last one standing: everyone but the host tops out
   for (const i of players.filter(i => i !== hi)) {
     await P(pages[i], 'window.__prism.topOut()');
-    await waitFor(h, (s, u) => !!(s.game.out && s.game.out[u]) || s.game.phase !== 'play', `${NAMES[i]} out (SURVIVAL)`, 20000, uids[i]);
+    await waitFor(h, (s, u) => !!(s.game.out && s.game.out[u]) || s.game.phase !== 'play', `${NAMES[i]} out (SURVIVAL)`, 60000, uids[i]);
   }
   await waitFor(h, s => s.game.phase === 'final', 'SURVIVAL: the results', 30000);
   const gS = await game(h);
@@ -366,13 +372,13 @@ async function survivalAndSolo() {
   // ---- a room of ONE: everyone else leaves
   for (const i of alive().filter(i => i !== hi)) { await pages[i].close(); dead.add(i); }
   await waitFor(h, s => Object.values(s.presence || {}).filter(p => p && p.online !== false).length === 1, 'a room of one', 60000);
-  await h.waitForSelector('.rdk-games', { timeout: 20000 });
+  await h.waitForSelector('.rdk-games', { timeout: BOOT_WAIT_MS });
   await h.evaluate(() => document.querySelector('.rdk-games').click());
-  await h.waitForSelector('.rc-games-sheet .rc-game[data-game="prism"]', { timeout: 8000 });
+  await h.waitForSelector('.rc-games-sheet .rc-game[data-game="prism"]', { timeout: BOOT_WAIT_MS });
   await h.evaluate(() => document.querySelector('.rc-games-sheet .rc-game[data-game="prism"]').click());
-  await h.waitForSelector('.sh.options .opt-row', { timeout: 8000 });
+  await h.waitForSelector('.sh.options .opt-row', { timeout: BOOT_WAIT_MS });
   await sleep(400);
-  const modes = await h.evaluate(() => [...document.querySelectorAll('.sh.options .opt-row')].map(b => b.dataset.v));
+  const modes = await settle(() => h.evaluate(() => [...document.querySelectorAll('.sh.options .opt-row')].map(b => b.dataset.v)), m => m.join() === 'rush,survival');
   ok(modes.join() === 'rush,survival', `SOLO: a room of one sees SCORE RUSH + SURVIVAL only (${modes.join(', ')})`);
   await shotBoth(h, 'pd-21-solo-options');
   await h.evaluate(() => { const x = document.querySelector('.sh:not(.is-out) .sh-x'); if (x) x.click(); });
@@ -380,19 +386,19 @@ async function survivalAndSolo() {
   // ---- solo SURVIVAL: play until you top out
   await h.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'survival' })));
   await waitFor(h, s => s.game && s.game.settings.mode === 'survival' && s.game.phase === 'play', 'SOLO SURVIVAL: GO', 40000);
-  await h.waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 20000 });
+  await h.waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 });
   await P(h, 'window.__prism.bot({ skill: 0.9, every: 150, seed: 61 })');
   await shiftClock(h, 30_000);
   await sleep(2500);
   await P(h, 'window.__prism.topOut()');
   await sleep(400);
-  const ko = await P(h, 'window.__prism.ko()');
+  const ko = await settle(() => P(h, 'window.__prism.ko()'), t => /SURVIVED \d+:\d\d/.test(t));
   ok(/SURVIVED \d+:\d\d/.test(ko), `SOLO SURVIVAL: the KO card shows the time survived ("${ko}")`);
   await waitFor(h, s => s.game.phase === 'final', 'SOLO SURVIVAL: the results', 30000);
   const g1 = await game(h);
-  await h.waitForSelector('.final .winner-title', { timeout: 15000 });
+  await h.waitForSelector('.final .winner-title', { timeout: 60000 });
   await sleep(4500);
-  const head = await h.evaluate(() => ({ w: document.querySelector('.final .winner-title').textContent, n: document.querySelector('.final .winner-name').textContent }));
+  const head = await settle(() => h.evaluate(() => ({ w: document.querySelector('.final .winner-title').textContent, n: document.querySelector('.final .winner-name').textContent })), x => x.w === 'SOLO RUN' && /\d+:\d\d/.test(x.n));
   ok(!g1.winner && g1.results[uids[hi]].t > 25_000 && head.w === 'SOLO RUN' && /\d+:\d\d/.test(head.n), `SOLO SURVIVAL: no winner — SOLO RUN + the time ("${head.n}")`);
   await shotBoth(h, 'pd-22-solo-survival-final');
   await h.evaluate(() => import('/js/host.js').then(m => m.backToLobby()));
@@ -403,23 +409,23 @@ async function survivalAndSolo() {
   const gR = await game(h);
   ok(gR.settings.mode === 'rush' && Object.keys(gR.participants).length === 1, `SOLO: a room of one is dealt SCORE RUSH, never BATTLE (${gR.settings.mode})`);
   // (SKINS 1: a solo run draws in the PLAYER's own rotation — this phone's counter, +1 a run; never the room's night memory)
-  const soloK = await h.evaluate(async () => (await import('/js/audio/settings.js')).settings.prismSkinK);
+  const soloK = await settle(() => h.evaluate(async () => (await import('/js/audio/settings.js')).settings.prismSkinK), k => k === gR.sk + 1);
   ok(Number.isInteger(gR.sk) && soloK === gR.sk + 1, `THE SKIN: a solo run takes the player's own counter (${gR.sk} → the phone keeps ${soloK})`);
-  await h.waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 20000 });
+  await h.waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 });
   await P(h, 'window.__prism.bot({ skill: 0.9, every: 120, seed: 71 })');
-  await sleep(5000);
+  await sleep(5000); await settle(() => P(h, 'window.__prism.engine().score'), n => n > 0, 60_000);   // (a run with points in it, before its song is wound to the end)
   const now = await h.evaluate(async () => (await import('/js/firebase.js')).serverNow());
   await shiftClock(h, gR.endAt - (now + 4000));
   await waitFor(h, s => s.game.phase === 'final', 'SOLO SCORE RUSH: the results', 40000);
   const g2 = await game(h);
   ok(!g2.winner && (g2.results[uids[hi]].sc || 0) > 0, `SOLO SCORE RUSH: played to the song's end — a score, never a win (${g2.results[uids[hi]].sc})`);
   // THE HARDENING PASS — B1 THE SERVER TIMES THE RUN: the phone asked for the SERVER's start stamp at its board's first save (api/report.js#prismStart)
-  { const st = await h.evaluate((c, m, u) => import('/js/firebase.js').then(f => f.get(f.dbRef(`rooms/${c}/pst/${m}/${u}`))).then(x => x.val()), code, gR.matchId, uids[hi]);
+  { const st = await settle(() => h.evaluate((c, m, u) => import('/js/firebase.js').then(f => f.get(f.dbRef(`rooms/${c}/pst/${m}/${u}`))).then(x => x.val()), code, gR.matchId, uids[hi]), v => typeof v === 'number');
     ok(typeof st === 'number' && st <= Date.now() + 60_000, `B1: the SERVER stamped this board's start (rooms/…/pst — ${st})`); }
   await sleep(4500);
   // THE END-BOARD SWITCH-ON (Nov 27): a SCORE RUSH end carries THE END-SCREEN BOARD (prism-rush's top 3 under ☐ FRIENDS ONLY) — the body's own
   // top 3 + the frame's SOLO RUN line step aside; nothing scrolls
-  { const eb = await h.evaluate(() => { const f = document.querySelector('.final'), sc = f.closest('.pd-final') || f; return { on: !!document.querySelector('.final.has-eb .eb .eb-tick'), win: getComputedStyle(document.querySelector('.final .winner')).display, top: !!document.querySelector('.final .pd-fs-top'), over: Math.max(f.scrollHeight - f.clientHeight, sc.scrollHeight - sc.clientHeight) }; });
+  { const eb = await settle(() => h.evaluate(() => { const f = document.querySelector('.final'), sc = f.closest('.pd-final') || f; return { on: !!document.querySelector('.final.has-eb .eb .eb-tick'), win: getComputedStyle(document.querySelector('.final .winner')).display, top: !!document.querySelector('.final .pd-fs-top'), over: Math.max(f.scrollHeight - f.clientHeight, sc.scrollHeight - sc.clientHeight) }; }), e => e.on && e.win === 'none' && !e.top && e.over <= 6);
     ok(eb.on && eb.win === 'none' && !eb.top && eb.over <= 6, `THE END-SCREEN BOARD on the SCORE RUSH solo end (${JSON.stringify(eb)})`); }
   await shotBoth(h, 'pd-23-solo-rush-final');
 }
@@ -504,7 +510,7 @@ try {
   if (process.env.PERF_ONLY) {
     await host.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'battle' })));
     await waitFor(host, s => s.game && s.game.phase === 'play', 'GO', 40000);
-    await Promise.all(alive().map(i => pages[i].waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 15000 })));
+    await Promise.all(alive().map(i => pages[i].waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 })));
     for (const i of alive()) await P(pages[i], `window.__prism.bot({ skill: 0.9, every: 140, seed: ${i + 3} })`);
     await sleep(Number(process.env.WARM || 3000));
     await perfRun(pages[alive().length - 1]);
@@ -514,13 +520,14 @@ try {
   }
 
   // ---------------------------------------------------------------- the room dock's GAMES → PRISM DROP → its options (THE ROOM IN THE CITY)
-  await host.waitForSelector('.rdk-games', { timeout: 20000 });
+  await host.waitForSelector('.rdk-games', { timeout: BOOT_WAIT_MS });
   await host.evaluate(() => document.querySelector('.rdk-games').click());
-  await host.waitForSelector('.rc-games-sheet .rc-game[data-game="prism"]', { timeout: 8000 });
+  await host.waitForSelector('.rc-games-sheet .rc-game[data-game="prism"]', { timeout: BOOT_WAIT_MS });
   await sleep(500);
   await shotBoth(host, 'pd-00-games');
   await host.evaluate(() => document.querySelector('.rc-games-sheet .rc-game[data-game="prism"]').click());
-  await host.waitForSelector('.sh.options', { timeout: 8000 });
+  await host.waitForSelector('.sh.options', { timeout: BOOT_WAIT_MS });
+  await host.waitForFunction(() => !!document.querySelector('.sh.options .btn-primary') && /PRISM/i.test((document.querySelector('.sh.options .sh-t b') || {}).textContent || ''), { timeout: BOOT_WAIT_MS }).catch(() => {});
   await sleep(500);
   ok(await host.evaluate(() => !!document.querySelector('.sh.options .btn-primary') && /PRISM/i.test(document.querySelector('.sh.options .sh-t b').textContent)), 'THE ROOM: GAMES → PRISM DROP opens its options (INITIATE)');
   await shotBoth(host, 'pd-01-options');
@@ -530,12 +537,12 @@ try {
   // ================================================================ MATCH A — BATTLE
   await host.evaluate(() => { localStorage.setItem('ns:look', 'night'); window.dispatchEvent(new CustomEvent('ns-look', { detail: 'night' })); });   // (PD-5A: the night set — AUTO would follow this machine's clock)
   await host.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'battle' })));
-  await waitFor(host, s => s.game && s.game.id === 'prism' && s.game.phase === 'count', 'count phase');
+  await waitFor(host, s => s.game && s.game.id === 'prism' && (s.game.phase === 'count' || s.game.phase === 'play'), 'count phase');
   const gA = await game(host);
   log('songs', gA.songs.join(','), 'go in', gA.playStartAt - gA.songStartAt, 'ms of song');
   ok(gA.songs.length >= 2 && gA.songs.every(Boolean), 'BATTLE: a playlist of songs is dealt for the match');
   ok(gA.set === 'night' && gA.songs.every(id => /^prism\d$/.test(id)) && !gA.cu, `THE HOST's SET: a NIGHT host deals the night set — unchanged (${gA.set}: ${gA.songs.join(', ')})`);
-  await Promise.all(alive().map(i => pages[i].waitForFunction(() => window.__prism && window.__prism.world() && window.__prism.clock() && window.__prism.clock().doc, { timeout: 20000 }).catch(async e => {
+  await Promise.all(alive().map(i => pages[i].waitForFunction(() => window.__prism && window.__prism.world() && window.__prism.clock() && window.__prism.clock().doc, { timeout: 60000 }).catch(async e => {
     const d = await pages[i].evaluate(() => { try { const p = window.__prism; return p ? { world: p.world(), clock: !!p.clock(), doc: !!(p.clock() && p.clock().doc), audio: p.audio() } : 'no hook'; } catch (err) { return 'ERR ' + err.message; } });
     throw new Error(`${NAMES[i]}: world not ready ${JSON.stringify(d)}`);
   })));
@@ -546,12 +553,12 @@ try {
   await shotBoth(host, 'pd-02-count');
   // the 3-2-1 lands on beats
   await waitFor(host, s => s.game.phase === 'play', 'GO', 30000);
-  await Promise.all(alive().map(i => pages[i].waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 15000 })));
+  await Promise.all(alive().map(i => pages[i].waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 })));
   const firstQ = await Promise.all(alive().map(i => P(pages[i], '(() => { const e = window.__prism.engine(); return [e.cur.t, ...Array.from({length: 5}, (_, k) => 0)].join() + "|" + e.seed; })()')));
   ok(new Set(firstQ).size === 1, 'BATTLE: identical first piece + seed on every phone');
   const seqs = await Promise.all(alive().map(i => P(pages[i], `(async () => { const E = await import('/js/games/prism/engine.js'); const e = window.__prism.engine(); return Array.from({ length: 40 }, (_, k) => E.pieceAt(e.seed, k)).join(''); })()`)));
   ok(new Set(seqs).size === 1, 'BATTLE: the 7-bag sequence is identical across clients');
-  const logA = await P(host, 'window.__prism.synthLog()');
+  const logA = await settle(() => P(host, 'window.__prism.synthLog()'), l => l.some(x => x.name === 'count' || x.name === 'go'));
   const go = logA.filter(x => x.name === 'count' || x.name === 'go');
   const ctxState = await P(host, `import('/js/audio/engine.js').then(m => m.getContext() && m.getContext().state)`);
   ok(go.length >= 1, `AUDIO: countdown ticks scheduled (${go.map(x => x.name).join(',')}; audio ${ctxState}; log ${logA.length})`);
@@ -563,6 +570,8 @@ try {
   const bx = lay.board.x + lay.board.width / 2, by = lay.board.y + lay.board.height * 0.45;
   let e0 = await engOf(A);
   // drag right three columns at a natural pace
+  // (on a fresh piece: a machine that took long to get here has let the first one sink — the slow drag down needs room under it)
+  if (e0.cur.y < 14) { await P(A, "window.__prism.act({ a: 'hard' })"); await frames(A); e0 = await engOf(A); }
   await touch(A, line(bx - 30, by, bx - 30 + cell * 0.95 * 3, by, 12), 14);
   let e1 = await engOf(A);
   ok(e1.n === e0.n && e1.cur.x - e0.cur.x === 3, `GESTURE: a drag of 3 cells moves the piece exactly 3 columns (${e1.cur.x - e0.cur.x})`);
@@ -586,7 +595,7 @@ try {
   await touch(A, line(bx, by - 80, bx + 4, by - 80 + cell * 4, 5), 12);
   const hardOff = (await hardN()) - hard00;
   await P(A, "import('/js/audio/settings.js').then(m => { m.updateSettings({ prismFlick: true }); return 1; })");
-  await sleep(150);
+  await sleep(150); await frames(A);
   const hard0 = await hardN();
   await touch(A, line(bx, by - 80, bx + 4, by - 80 + cell * 4, 5), 12);
   const e5 = await engOf(A);
@@ -600,7 +609,7 @@ try {
   // sideways swipes with downward drift: never a hard drop (counted from the hard-drop sound, so a piece that
   // simply lands on its own doesn't count; starts from a fresh piece at the top)
   await P(A, "window.__prism.act({ a: 'hard' })");
-  await sleep(150);
+  await sleep(150); await frames(A);
   const hards = () => P(A, "window.__prism.synthLog().filter(x => x.name === 'hard').length");
   let accidental = 0;
   for (let k = 0; k < 8; k++) {
@@ -620,11 +629,11 @@ try {
     ok(L.slamBtn && L.slamBtn.left >= L.board.right + 3 && L.slamBtn.bottom <= L.board.bottom + 4 && L.slamBtn.width >= 36, `LAYOUT: SLAM at the rail's foot, clear of the board (${JSON.stringify(L.slamBtn && { l: Math.round(L.slamBtn.left), w: Math.round(L.slamBtn.width) })})`);
     ok(inside(L.hold, L.board) && inside(L.next, L.board) && L.hold.right < L.next.left, "LAYOUT: HOLD + NEXT float inside the board's top corners");
     await P(A, "import('/js/audio/settings.js').then(m => { m.updateSettings({ prismSlam: 'left' }); return 1; })");
-    await sleep(200);
+    await sleep(200); await settle(() => P(A, 'window.__prism.layout().slam'), s => s === 'left'); await frames(A);
     const L2 = await P(A, 'window.__prism.layout()');
     await P(A, "import('/js/audio/settings.js').then(m => { m.updateSettings({ prismSlam: 'right' }); return 1; })");
     ok(L2.slam === 'left' && L2.rail.right <= L2.board.left - 4 && L2.slamBtn.right <= L2.board.left - 3, "LAYOUT: the LEFT setting mirrors the rail + SLAM to the board's left");
-    await sleep(200);
+    await sleep(200); await settle(() => P(A, 'window.__prism.layout().slam'), s => s !== 'left'); await frames(A);
     const L3 = await P(A, 'window.__prism.layout()');
     const sx = L3.slamBtn.left + L3.slamBtn.width / 2, sy = L3.slamBtn.top + L3.slamBtn.height / 2;
     const h0 = await P(A, "window.__prism.synthLog().filter(x => x.name === 'hard').length");
@@ -640,13 +649,17 @@ try {
     ok(!clean.btn && !clean.bar && !clean.word, `AUTO-TARGET: no target button, no target word, no red bar (${JSON.stringify(clean)})`);
     await P(A, `window.__prism.incoming(3, ${JSON.stringify(uids[1])}, 60000)`);
     await sleep(400);
-    const gh = await P(A, 'window.__prism.ghost()');
+    const gh = await settle(() => P(A, 'window.__prism.ghost()'), g => g.rows >= 1 && !!g.tag && !!g.bands);
     ok(gh.rows >= 1 && /^INCOMING 3 · BOB$/.test(gh.tag) && gh.bands && gh.bands[0].kind === 'junk' && !gh.bands[0].hot, `GHOST ROWS: incoming junk rises as ghost rows + its tag ("${gh.tag}", ${gh.rows} row(s) shown)`);
     await shotBoth(A, 'pd-03b-incoming');
-    await P(A, 'window.__prism.counter(3)');
-    await sleep(250);
-    const co = await P(A, 'window.__prism.callouts()');
-    const gh2 = await P(A, 'window.__prism.ghost()');
+    // (watched frame by frame from the clear itself: the word is up for a moment only)
+    const { co, gh2 } = await A.evaluate(async () => {
+      window.__prism.counter(3);
+      const seen = new Set(), end = performance.now() + 10_000;
+      let g = null;
+      do { await new Promise(r => requestAnimationFrame(r)); for (const t of window.__prism.callouts()) seen.add(t); g = window.__prism.ghost(); } while (performance.now() < end && !([...seen].some(t => /^BLOCKED!/.test(t)) && !g.tag && !g.bands));
+      return { co: [...seen], gh2: g };
+    });
     ok(co.some(t => /^BLOCKED!/.test(t)) && !gh2.tag && !gh2.bands, `CALLOUTS: a clear that cancels incoming → BLOCKED! + the ghost rows go (${co.slice(-2).join(' | ')})`);
   }
 
@@ -659,11 +672,13 @@ try {
     //  have no light layer — and the room's first counter decides the skin: this check was red two full runs in three. The night skin is
     //  PINNED on this phone: first a PAGE skin (ARCADE PIXEL: no light layer, its own clear on the board), then NEON for the light checks.)
     const pinNight = id => A.evaluate(v => import('/js/audio/settings.js').then(m => m.updateSettings({ prismSkinNight: v })), id);
+    // a 4-line clear, watched frame by frame until what it lights is there (it fades by itself: one read a while later may come before it or after it)
+    const fired = good => A.evaluate(`(async () => { const good = ${good}, end = performance.now() + 10000; window.__prism.fire('clear', { lines: 4, combo: 2 }); let l; do { await new Promise(r => requestAnimationFrame(r)); l = window.__prism.look(); } while (!good(l) && performance.now() < end); return l; })()`);
     await pinNight('pixel');
     await setLook('night');
     await waitFor(A, () => document.body.dataset.look === 'night' && window.__prism.look().skin === 'pixel', 'the night look — ARCADE PIXEL pinned');
     await P(A, 'window.__prism.fire("clear", { lines: 4, combo: 2 })');
-    await sleep(120);
+    await sleep(120); await frames(A);
     const px = await P(A, 'window.__prism.look()');
     ok(px.look === 'neon' && px.skin === 'pixel' && !px.visible && px.lit === 0, `NIGHT LOOK, a PAGE skin (ARCADE PIXEL pinned): the night family with NO light layer — its clear is its own (${JSON.stringify({ look: px.look, skin: px.skin, light: px.visible, lit: px.lit })})`);
     await sleep(700);
@@ -672,13 +687,11 @@ try {
     const n0 = await P(A, 'window.__prism.look()');
     const dom = await A.evaluate(() => ({ look: document.querySelector('.pd').dataset.look, edge: getComputedStyle(document.querySelector('.pd')).getPropertyValue('--pd-edge').trim(), canvas: !!document.querySelector('.pd-light') }));
     await P(A, 'window.__prism.fire("slam")');
-    await P(A, 'window.__prism.fire("clear", { lines: 4, combo: 2 })');
-    await sleep(120);
-    const n1 = await P(A, 'window.__prism.look()');
+    const n1 = await fired(l => l.lit > 0 && l.visible);
     ok(n0.light && dom.look === 'neon' && dom.canvas && /^#/.test(dom.edge) && n1.lit > 0 && n1.visible, `NIGHT LOOK: neon tubes in the world's palette (${n0.pal}, edge ${dom.edge}) + the light layer lit by a SLAM + a 4-line clear (${n1.lit} light(s), ${n1.size && n1.size.join('×')})`);
     await sleep(900);
     // night → day, live: the longest frame across the switch
-    await waitFor(A, () => window.__prism.look().warm, 'the crayon sprites warmed', 15000);
+    await waitFor(A, () => window.__prism.look().warm, 'the crayon sprites warmed', 60000);
     await P(A, 'window.__prism.record(true)');
     await setLook('day');
     await waitFor(A, () => document.body.dataset.look === 'day' && window.__prism.look().look === 'crayon', 'the day look');
@@ -691,9 +704,7 @@ try {
     const worst = a => Math.max(0, ...a);
     ok(worst(swD.f) <= 100, `DAY LOOK: the switch night → day is smooth (the longest frame ${worst(swD.f).toFixed(0)} ms over ${swD.f.length} frames)`);
     await P(A, 'window.__prism.fire("slam")');
-    await P(A, 'window.__prism.fire("clear", { lines: 4, combo: 2 })');
-    await sleep(100);
-    const d2 = await P(A, 'window.__prism.look()');
+    const d2 = await fired(l => l.crayonBusy);
     ok(d2.crayonBusy && !d2.visible, `DAY LOOK: a SLAM + a 4-line clear play the day skin's own moments on the board (${d2.skin}; the light layer stays off)`);
     await shotBoth(A, 'pd-04-day');
     // the paper: the host's deal — the same page on every phone of the match
@@ -744,17 +755,18 @@ try {
     await P(A, 'window.__prism.bot({ skill: 0.95, every: 140, seed: 1 })');
     await P(pages[1], 'window.__prism.bot({ skill: 0.4, every: 260, seed: 2 })');
     await sleep(6000);
-    const tA = await P(A, 'window.__prism.target()');
+    const tA = await settle(() => P(A, 'window.__prism.target()'), t => t.target === uids[1]);
     ok(tA.target === uids[1], `AUTO-TARGET: two players — ALICE's attacks go to BOB with no button (${tA.target && NAMES[idx(tA.target)]})`);
     await refreshAttackCheck(1);
     await awayCheck(1);
-    const ko = await P(pages[1], 'window.__prism.ko()');
+    const ko = await settle(() => P(pages[1], 'window.__prism.ko()'), t => /^KO/.test(t) && /2ND PLACE/.test(t));
     ok(/^KO/.test(ko) && /2ND PLACE/.test(ko), `KO CARD: on BOB's board — KO, how, the place ("${ko}")`);
     await waitFor(A, s => s.game.phase === 'end' || s.game.phase === 'final', 'FAST: the battle over', 60000);
     await waitFor(A, s => s.game.phase === 'final', 'FAST: the results', 30000);
     const gF = await game(A);
     ok(gF.winner === uids[0], `FAST: ${NAMES[0]} is the last one standing (2 phones)`);
-    await A.waitForSelector('.final .pd-fs', { timeout: 15000 }).catch(() => {});
+    await A.waitForSelector('.final .pd-fs', { timeout: 60000 }).catch(() => {});
+    await A.waitForFunction(() => document.querySelectorAll('.final .pd-fs .pd-fs-top > li').length >= 2 && !!document.querySelector('.final .final-back'), { timeout: 30000 }).catch(() => {});
     // (PD-1 — THE CONSOLE'S PODIUM: the frame's BACK TO THE ROOM + PRISM's body only — the winning board + the top 3 as slim cards, the frame's list from 4th)
     const fin = await A.evaluate(() => ({ back: !!document.querySelector('.final .final-back'), body: !!document.querySelector('.final .pd-fs .pd-fs-moment'), top: document.querySelectorAll('.final .pd-fs .pd-fs-top > li').length, accent: document.querySelector('.final.has-accent') ? getComputedStyle(document.querySelector('.final')).getPropertyValue('--fin').trim() : '' }));
     ok(fin.back && fin.body && fin.top === 2 && /8fd8ff/i.test(fin.accent), `FAST: the podium = the console's frame + PRISM's body (${JSON.stringify(fin)})`);
@@ -762,7 +774,7 @@ try {
     await cleanText(A, 'final');
     await A.evaluate(() => import('/js/host.js').then(m => m.backToLobby()));
     await waitFor(A, s => s.meta.status === 'lobby' && !s.game, 'FAST: back in the room', 30000);
-    await A.waitForSelector('.title-screen.is-room .rdk-dock', { timeout: 30000 });
+    await A.waitForSelector('.title-screen.is-room .rdk-dock', { timeout: 60000 });
     ok(true, 'FAST: back in THE ROOM IN THE CITY (the room dock)');
     await soundChecks();
     await survivalAndSolo();
@@ -822,7 +834,7 @@ try {
   await sleep(3800); // a full save lands every 3 s
   const beforeB = await engOf(B);
   await B.reload();
-  await B.waitForFunction(() => window.__prism && window.__prism.engine() && window.__prism.engine().cur, { timeout: 25000 });
+  await B.waitForFunction(() => window.__prism && window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 });
   await touchTap(B); // a person picks the phone back up: the first touch unlocks its audio again
   const afterB = await engOf(B);
   ok(afterB.board === beforeB.board && afterB.score === beforeB.score && afterB.lines === beforeB.lines, `REJOIN: BOB's board, score and lines come back after a refresh (n ${beforeB.n} → ${afterB.n})`);

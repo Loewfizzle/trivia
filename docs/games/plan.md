@@ -2335,3 +2335,6 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - A player who quits a PRISM DROP or OVERCLOCK match half-way KEEPS the XP of his place. Closed.
 - SERVER-OPENED challenges (OC10's OPEN FOR BEN 2 — a forged start / forged SIGNAL LOCK times inside the floors): NOT BUILT, accepted. Closed.
 - Results already earned are never touched, no backfill. Room matches, other games, the rest of XP + accounts = later passes.
+- (Dec 22, after the pass) OC10's rules file, database.rules.dec21-oc10.json, WAS published on Dec 21. Closed.
+- (Dec 22, after the pass) PICKING EASY RUNS (a cheater starts solo run after run and plays only the ones with challenges he likes — his answers are graded all the same): LEFT, accepted. Closed.
+- (Dec 22, after the pass) THE MADE-UP SECOND PLAYER (a modified phone: 15 XP, up to 4 a day, never a counted play, never THE BOARD): LEFT, accepted. Closed.

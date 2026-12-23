@@ -94,11 +94,12 @@ export async function createHarness({ name, slot = 'e', hook = null, sizes = REV
 
   async function createRoom() {
     const host = await openPlayer(0);
-    await host.waitForSelector('.nd-host', { timeout: 20000 });
+    await host.waitForSelector('.nd-host', { timeout: BOOT_WAIT_MS });
+    await host.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });   // (the boot screen lies over HOST: a tap before it goes is lost)
     for (let k = 0; k < 5 && !(await host.$('.setup-screen input.input')); k++) { await host.click('.nd-host').catch(() => {}); await host.waitForSelector('.setup-screen input.input', { timeout: 6000 }).catch(() => {}); }
     await host.type('.setup-screen input.input', NAMES[0]);
     await host.click('.form-cta .btn-primary');
-    await host.waitForSelector('.lobby-screen .room-code, .title-screen.is-room .rdk-dock', { timeout: 20000 });
+    await host.waitForSelector('.lobby-screen .room-code, .title-screen.is-room .rdk-dock', { timeout: BOOT_WAIT_MS });
     code = await evalIn(host, s => s.code);
     log('room', code);
     uids[0] = await evalIn(host, s => s.uid);
@@ -106,20 +107,20 @@ export async function createHarness({ name, slot = 'e', hook = null, sizes = REV
   }
   async function join(i) {
     const p = await openPlayer(i, `room=${code}`);
-    await p.waitForSelector('.nd-go', { timeout: 20000 });
+    await p.waitForSelector('.nd-go', { timeout: BOOT_WAIT_MS });
     await p.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });
     await p.click('.nd-go');
     await p.waitForSelector('.input-code');
     await p.type('.setup-screen input.input:not(.input-code)', NAMES[i]);
     await p.click('.form-cta .btn-primary');
-    await p.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 20000 });
+    await p.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: BOOT_WAIT_MS });
     uids[i] = await evalIn(p, s => s.uid);
     return p;
   }
   async function joinAll(n = N) {
     const host = await createRoom();
     for (let i = 1; i < n; i++) await join(i);
-    await waitFor(host, (s, k) => Object.keys(s.players).length === k, `${n} players`, 30000, n);
+    await waitFor(host, (s, k) => Object.keys(s.players).length === k, `${n} players`, 60000, n);
     return host;
   }
   async function hostIdx() { for (const i of alive()) { try { if (await evalIn(pages[i], s => s.meta && s.meta.hostId === s.uid)) return i; } catch { /* */ } } return alive()[0]; }

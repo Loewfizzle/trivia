@@ -111,7 +111,7 @@ async function watch(where, ms) {
   const end = Date.now() + ms;
   while (Date.now() < end) { await check(where); await sleep(400); }
 }
-const tap = async (page, sel) => { const el = await page.waitForSelector(sel, { timeout: 15000 }); await el.tap(); };
+const tap = async (page, sel) => { const el = await page.waitForSelector(sel, { timeout: BOOT_WAIT_MS }); await el.tap(); };
 // THE HOST NOW (Oct 24, section 0 n — the "golf: back to lobby" timeouts on GitHub): NEON PAR is three.js on software WebGL there, two
 // tabs on a 2-core machine — a tab's 2-s host beat can go 10 s stale, the OTHER phone takes over as host (as designed), and
 // backToLobby() / startGame() on the old host are silent no-ops (isHost() false) — the failed runs' screenshots: both phones still on
@@ -153,7 +153,7 @@ try {
   }
   // ---- title + create (host) — a brand-new phone
   const host = await open(0);
-  await host.waitForSelector('.nd-host', { timeout: 20000 });
+  await host.waitForSelector('.nd-host', { timeout: BOOT_WAIT_MS });
   await host.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });
   ok(await host.evaluate(() => !/[?&]slot=/.test(location.search)), 'host is a regular phone tab (no test slot)');
   await check('title');
@@ -164,21 +164,21 @@ try {
   await check('setup');
   await host.type('.setup-screen input.input', NAMES[0]);
   await tap(host, '.form-cta .btn-primary');
-  await host.waitForSelector('.lobby-screen .room-code, .title-screen.is-room .rdk-dock', { timeout: 20000 });
+  await host.waitForSelector('.lobby-screen .room-code, .title-screen.is-room .rdk-dock', { timeout: BOOT_WAIT_MS });
   const code = await evalIn(host, s => s.code);
   log('room', code);
 
   // ---- join (guest) through the invite link, also a regular phone
   const guest = await open(1, `&room=${code}`);
-  await guest.waitForSelector('.nd-go', { timeout: 20000 });
+  await guest.waitForSelector('.nd-go', { timeout: BOOT_WAIT_MS });
   await guest.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });
   await check('invite');
   await tap(guest, '.nd-go');
   await guest.waitForSelector('.input-code');
   await guest.type('.setup-screen input.input:not(.input-code)', NAMES[1]);
   await tap(guest, '.form-cta .btn-primary');
-  await guest.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 20000 });
-  await waitFor(host, s => Object.keys(s.players).length === 2, 'two players', 20000);
+  await guest.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: BOOT_WAIT_MS });
+  await waitFor(host, s => Object.keys(s.players).length === 2, 'two players', BOOT_WAIT_MS);
   await sleep(1500); // chat strip + lobby art load lazily
   await watch('lobby', 2000);
   await host.screenshot({ path: `${OUT}smoke-lobby${SFX}.png`, fullPage: true });
@@ -187,8 +187,10 @@ try {
   // ---- HOW TO PLAY sheet (every game's rules)
   // (LOBBY 2.0 A: the room in the city has no game cards — HOW TO PLAY opens the same sheet)
   await host.evaluate(() => { const b = document.querySelector('.gc-help'); if (b) b.click(); else return import('/js/ui/help.js').then(m => m.openHelp('prism')); });
+  // (its chunk is LAZY: waited for — read once after 700 ms, a slow machine found 0 tabs and looked at none of them, in silence)
+  await host.waitForSelector('.help-tab, [role="tab"]', { timeout: BOOT_WAIT_MS });
   await sleep(700);
-  const tabs = await host.$$eval('.help-tab, [role="tab"]', els => els.length).catch(() => 0);
+  const tabs = await host.$$eval('.help-tab, [role="tab"]', els => els.length);
   for (let k = 0; k < tabs; k++) {
     const tid = await host.evaluate(n => { const t = document.querySelectorAll('.help-tab, [role="tab"]')[n]; if (t) t.click(); return t && t.dataset.id; }, k);
     await sleep(250);
@@ -214,19 +216,19 @@ try {
       `HIDDEN GAMES: none of the ${ids.length} hidden games starts (${res.filter(r => r !== false).length} started; game ${g})`);
     // (LOBBY 2.0 A: in City 2.0 the room is the live city — its GAMES sheet lists the games; City 1.0's lobby keeps its cards)
     let cards = await host.$$eval('.lobby-screen .game-card', els => els.map(e => e.dataset.theme));
-    if (!cards.length && await host.$('.rdk-games')) { await host.evaluate(() => document.querySelector('.rdk-games').click()); await host.waitForSelector('.rc-games-sheet .rc-game', { timeout: 8000 }); await sleep(600); await host.evaluate(() => document.querySelectorAll('.sh-msgs, [class*="toast"]').forEach(e => e.remove())); await host.screenshot({ path: `${OUT}smoke-games${SFX}.png` }); /* (HE10 add-on: the three tiles — the hidden games' COMING SOON message cleared first) */ cards =await host.$$eval('.rc-games-sheet .rc-game', els => els.map(e => e.dataset.game)); await host.evaluate(() => document.querySelector('.rc-games-sheet .sh-back').click()); await sleep(400); }
+    if (!cards.length && await host.$('.rdk-games')) { await host.evaluate(() => document.querySelector('.rdk-games').click()); await host.waitForSelector('.rc-games-sheet .rc-game', { timeout: BOOT_WAIT_MS }); await sleep(600); await host.evaluate(() => document.querySelectorAll('.sh-msgs, [class*="toast"]').forEach(e => e.remove())); await host.screenshot({ path: `${OUT}smoke-games${SFX}.png` }); /* (HE10 add-on: the three tiles — the hidden games' COMING SOON message cleared first) */ cards =await host.$$eval('.rc-games-sheet .rc-game', els => els.map(e => e.dataset.game)); await host.evaluate(() => document.querySelector('.rc-games-sheet .sh-back').click()); await sleep(400); }
     ok(cards.length === 7 && ['prism', 'overclock', 'holdem', 'jaywalk', 'highrise', 'freefall', 'sideways'].every(x => cards.includes(x)), `THE LOBBY: only the seven playable games (${cards.join(', ')}) — HOLD'EM + JAYWALK + HIGH RISE + FREEFALL + SIDEWAYS with no TEST tag`);
     ok(!(await host.evaluate(() => [...document.querySelectorAll('.rc-game')].some(e => /\bTEST\b/.test(e.textContent)))), 'no TEST tag anywhere'); }
 
   // ---- each game: start, watch its opening screens on both phones, back to the lobby
   for (const [id, settings] of GAMES) {
     await (await hostNow(`${id} start`)).evaluate(([g, s]) => import('/js/host.js').then(m => m.startGame(g, s)), [id, settings]);
-    await waitFor(host, (s, g) => s.game && s.game.id === g, `${id} started`, 20000, id);
-    await waitFor(guest, (s, g) => s.game && s.game.id === g, `${id} on the guest`, 20000, id);
+    await waitFor(host, (s, g) => s.game && s.game.id === g, `${id} started`, BOOT_WAIT_MS, id);
+    await waitFor(guest, (s, g) => s.game && s.game.id === g, `${id} on the guest`, BOOT_WAIT_MS, id);
     await watch(id, WATCH_MS);
     // (SIDEWAYS — THE RED CLOUD: the watch used to end in the count OR in play by the runner's speed — only a room moved AFTER the guest's GO
     //  met the no-WebGL hold, once in 40 cloud runs. Now always after it: the room's move meets a run the guest took, live or never drawn)
-    if (id === 'sideways') { await waitFor(guest, s => s.game && s.game.id === 'sideways' && s.game.phase === 'play', 'sideways: the play phase on the guest', 30000); await sleep(2500); }
+    if (id === 'sideways') { await waitFor(guest, s => s.game && s.game.id === 'sideways' && s.game.phase === 'play', 'sideways: the play phase on the guest', 60000); await sleep(2500); }
     await guest.screenshot({ path: `${OUT}smoke-${id}${SFX}.png` });
     if (process.env.MENU === '1') { await guest.click('.menu-btn'); await guest.waitForSelector('.gm .sh-panel'); await sleep(350); await guest.screenshot({ path: `${OUT}smoke-${id}${SFX}-menu.png` }); await guest.click('.menu-btn'); await sleep(300); }
     const phase = await evalIn(guest, s => s.game && s.game.phase);

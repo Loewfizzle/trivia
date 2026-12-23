@@ -11,8 +11,9 @@
 //      (client + rules) — the host is NOT deposed.
 import { createHarness, BOOT_WAIT_MS } from './kit/harness.mjs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { ref, set, update } from 'firebase/database';
+import { get, ref, set, update } from 'firebase/database';
 import { planned } from './kit/planned.mjs';
+import { settle } from './kit/settle.mjs';
 planned('e2e-presence', 13, () => H.checks.length);   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const H = await createHarness({ name: 'presence', slot: 'pr', sizes: [[390, 844]] });
@@ -22,6 +23,13 @@ const { log, ok, sleep, evalIn, waitFor, pages, uids } = H;
 
 // the late onDisconnect of a page that is already gone: what the old socket's queued op writes when it finally lands
 const lateDisconnect = uid => admin(db => update(ref(db, `rooms/${H.code}/presence/${uid}`), { online: false, lastSeen: Date.now() - 60_000 }));
+// (a page's NEW connection is in the room — the server has it, and so has every phone watching — before the old one's late word lands: read once 0.5 s after "connected",
+//  a slow machine asked before the phone had written itself in. What is checked stays: the late `online: false` changes nothing)
+const connsOf = async uid => Object.keys((await admin(db => get(ref(db, `rooms/${H.code}/presence/${uid}/c`)))).val() || {});
+async function newLine(uid, old, watchers) {
+  await settle(() => connsOf(uid), l => l.some(k => !old.includes(k)), 45_000);
+  for (const p of watchers) await waitFor(p, (s, u) => !!(s.presence[u] && s.presence[u].online), 'the refreshed phone online again', 45_000, uid);
+}
 const onlineOn = (page, uid) => evalIn(page, (s, u) => !!(s.presence[u] && s.presence[u].online), uid);
 const phase = page => evalIn(page, s => s.game && s.game.phase);
 
@@ -33,8 +41,8 @@ async function nextPlay(host, prev) {
   return evalIn(host, s => s.game.ci);
 }
 async function backInRoom(i) {
-  await waitFor(pages[i], s => s.code && s.game && s.game.id === 'overclock', `${H.NAMES[i]} back in the game`, 30000);
-  await waitFor(pages[i], s => s.connected, `${H.NAMES[i]} connected`, 15000);
+  await waitFor(pages[i], s => s.code && s.game && s.game.id === 'overclock', `${H.NAMES[i]} back in the game`, 60000);
+  await waitFor(pages[i], s => s.connected, `${H.NAMES[i]} connected`, 45000);
 }
 
 await H.run(async () => {
@@ -59,7 +67,7 @@ await H.run(async () => {
   await p.waitForSelector('.input-code');
   await p.type('.setup-screen input.input:not(.input-code)', H.NAMES[2]);
   await p.click('.form-cta .btn-primary');
-  await p.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 20000 });
+  await p.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: BOOT_WAIT_MS });
   uids[2] = await evalIn(p, s => s.uid);
   await waitFor(host, s => Object.keys(s.players).length === 3, '3 players');
   // (CITY D — 0a: SLOW=<rate> throttles every phone's CPU — the cloud runner is ~2× slower than the mini PC; the repro tool)
@@ -71,11 +79,12 @@ await H.run(async () => {
   if (started !== 'true') log('toasts', await host.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' / ')));
   log('startGame', started, JSON.stringify(await evalIn(host, s => s.game && s.game.phase)));
   // the lobby unmounts on the game's first state; release the module inside the screen's 380-ms fade-out
-  await p.waitForFunction(() => window.__arcade.state.game, { polling: 'raf', timeout: 20000 });
+  await p.waitForFunction(() => window.__arcade.state.game, { polling: 'raf', timeout: 60000 });
   if (held) held.continue().catch(() => {});
   await p.setRequestInterception(false);
+  await p.evaluate(() => import('/js/chat/ui.js').then(() => 1));   // (arrived and run: before that there is no strip to leak)
   await sleep(1500);
-  const strips = await p.evaluate(() => globalThis.__chatStrips || 0);
+  const strips = await settle(() => p.evaluate(() => globalThis.__chatStrips || 0), n => n === 0);
   ok(strips === 0, `LOBBY STRIP: a lobby left before its chat strip loaded leaves no strip running (${strips} alive)`);
 
   // ---------------------------------------------------------------- 2. a guest refreshes mid-challenge
@@ -89,8 +98,10 @@ await H.run(async () => {
   ok(await evalIn(host, s => s.game.phase === 'play'), `REFRESH: a skill challenge to refresh in (${await typeAt(q)})`);
   pages[1].on('console', m => { if (/presence|heal/i.test(m.text())) log('BOB console', m.type(), m.text().slice(0, 200)); });
   log('BOB refreshes mid-challenge');
+  const bobOld = await connsOf(uids[1]);
   await H.refresh(pages[1]);
   await backInRoom(1);
+  await newLine(uids[1], bobOld, [host, pages[2]]);
   await sleep(500);
   await lateDisconnect(uids[1]);
   await sleep(1500);
@@ -118,7 +129,7 @@ await H.run(async () => {
   await admin(db => set(ref(db, `rooms/${H.code}/presence/${uids[1]}`), { online: false, lastSeen: Date.now() - 60_000 }));
   await sleep(300);
   let healed = false;
-  for (let k = 0; k < 40 && !healed; k++) { healed = await onlineOn(host, uids[1]); if (!healed) await sleep(250); }
+  for (let k = 0; k < 120 && !healed; k++) { healed = await onlineOn(host, uids[1]); if (!healed) await sleep(250); }
   ok(healed, 'SELF-HEAL: a presence node wiped to "offline" while BOB is connected comes back online by itself');
   if (!healed) log('SELF-HEAL diag', JSON.stringify(await admin(db => import('firebase/database').then(m => m.get(ref(db, `rooms/${H.code}/presence/${uids[1]}`))).then(x => x.val()))), JSON.stringify(await evalIn(pages[1], s => ({ c: s.connected, net: s.net, code: s.code, p: s.presence }))));
 
@@ -130,8 +141,10 @@ await H.run(async () => {
   const claims = [];
   for (const i of [1, 2]) pages[i].on('console', m => { if (/claim host/.test(m.text())) claims.push(`${H.NAMES[i]}: ${m.text().slice(0, 120)}`); });
   log('ALICE (host) refreshes mid-challenge');
+  const aliceOld = await connsOf(hostUid);
   await H.refresh(pages[0]);
   await backInRoom(0);
+  await newLine(hostUid, aliceOld, [pages[1]]);
   await sleep(500);
   await lateDisconnect(hostUid);
   // the client's timeout is 10 s (+ 4 s a rank): watch 15 s

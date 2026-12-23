@@ -50,7 +50,7 @@ Proven and FIXED:
 - **The same item named ten times** in a challenge's deal (one known answer): refused (`proof.js`). An honest deal never repeats one: 1,500 matches of one
   night, the pools long used up.
 - **A run kept for another day** (its record written a day later) was credited to that day — a streak day on demand. Its day is its last answer's now.
-Proven and LEFT (each needs a new decision — OPEN FOR BEN): starting run after run and playing only the ones with challenges he likes (or timing the GO's
+Proven and LEFT (both accepted by Ben, Dec 22 — closed): starting run after run and playing only the ones with challenges he likes (or timing the GO's
 own millisecond for it) — his answers are still graded · a made-up second name + forged answers in the types a ROOM match does not re-grade: 15 XP, up to
 4 a day, never a counted play, never the board (the room path: a later pass).
 
@@ -79,3 +79,18 @@ job of their own (`solo`), side by side — the browser job is at 15 of its 25 m
     and that machine drew 4 frames in the whole look switch (17 + 5 in the green runs). It waits for the skin now, 10 s at most.
 - THE LIMIT of two cloud runs was reached, so these two test fixes are pushed WITHOUT a tag: **the cloud has not been green on this pass.** Nothing a
   player gets changed after 9acf881a. The next tagged push runs them.
+
+## GET THE CLOUD GREEN (Ben, Dec 22, late — tests only, a third cloud run approved)
+- **BEN'S ANSWERS (closed):** OC10's rules file was published on Dec 21 (`tests/fixtures/rules-live.json` = the repo's rules, the ack gone) · picking easy
+  runs: LEFT · the made-up second player's 15 XP: LEFT.
+- **THE SWEEP:** all ten suites of the `browser` + `solo` jobs read line by line for the two reds' own fault (a flat sleep, then one read; a limit a slow
+  machine can miss). `kit/settle.mjs` (`settle` · `frames`) + docs/testing.md "NO FLAT WAITS". What each suite CHECKS is unchanged. Worth naming:
+  - e2e-prism: THE HEARD BEAT read the voice's place, then waited for a file, then read the room's clock: a slow load alone made them "disagree".
+  - e2e-prism: BLOCKED! and the light of a clear are up for a moment; they were read once, 120 – 250 ms later. Now watched frame by frame from the trigger.
+  - e2e-smoke: HOW TO PLAY's tabs were counted once, 700 ms after a lazy chunk was asked for: with 0 tabs the check looked at nothing and passed.
+  - e2e-conn: the invite link "is a live room" could be read before the room had been asked for at all: it waits for that socket now.
+  - e2e-presence: the refreshed phone's own NEW connection is waited for BEFORE the old one's late goodbye lands. (Waiting after it would let the self-heal
+    hide the fault this check is for.)
+  - e2e-room-doors · e2e-fix-pass · e2e-sideways-nogl · e2e-oc-end · e2e-oc-solo · e2e-oc-lost + the two rigs: the same waits, longer limits.
+- **LEFT TIGHT ON PURPOSE** (the time IS the check): LEAVE without a signal ≤ 6 s (2.6 s in the cloud) · the guest off SIDEWAYS ≤ 15 s (0.2 s) · AWAY within
+  45 s (30 s) · BOB's board closes the challenge ≤ 20 s (longer = the challenge's own clock would close it).

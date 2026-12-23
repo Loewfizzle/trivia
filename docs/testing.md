@@ -27,6 +27,11 @@ THE RULE (CLAUDE.md's one line; this is its full text):
   an unguarded `Math.random`, a timing window too tight for the cloud's 2-core runners (4× CPU throttling there is far slower than on the
   Beelink) — or in the CODE. Find the REAL cause and make it deterministic: wait for the code's own condition (`waitFor`, the code's own cap +
   slack), seed the random (a `&…seed=` test hook, the product's own stream untouched), step around the clock's edges, pin the clock (`&when=`).
+- **NO FLAT WAITS (Dec 22 — two cloud reds in a row; `kit/settle.mjs`):** a sleep and then ONE read is a coin toss on a machine that draws a frame every
+  300 ms. `settle(read, good)` reads until it is right (30 s) and hands back the last value — the check's own words still judge it; `frames(page)` = the page has
+  drawn since. What lights up for a moment is watched frame by frame FROM its trigger, never read "a while later". A flat wait stays only for "nothing
+  happens" and where the time itself is the promise (LEAVE without a signal ≤ 6 s, the guest off SIDEWAYS ≤ 15 s, a challenge that must not run out first).
+  A longer wait must never let a repair hide the fault: wait for the state BEFORE the disturbance, then read once after it (e2e-presence's late goodbye).
 - **NEVER:** loosen a check, skip it, re-run it until green, mark it known-flaky, quarantine it, or call it "pre-existing". A green re-run proves
   nothing about a race.
 - **PROVE the fix:** the group green on REPEATED local runs (name how many — and at the cloud's CPU where the check is timing-bound), then the
@@ -660,7 +665,7 @@ every real phone (23 client writes swallowed a refusal with `.catch(() => {})`).
   — ids masked: no room code, uid or match id) to /admin's errors, label `rules`: "RULES REFUSED update rooms/*/meta {go} — … re-publish".
   `firebase.js#refusals()` lists them (tests + &debug). A new feature on a NEW rule still needs a fallback that works on the old rules (2B's
   pattern: the start's stamp also rides in the match's own write) — the report says it happened; the fallback keeps the player's night.
-- **THE RULES AS PUBLISHED** (`tests/fixtures/rules-live.json`, Nov 4 ~11:22 — 2B's rules): `tests/rules-live.test.mjs` (the unit suite) FAILS the
+- **THE RULES AS PUBLISHED** (`tests/fixtures/rules-live.json` — last: OC10's, published by the owner Dec 21, confirmed Dec 22): `tests/rules-live.test.mjs` (the unit suite) FAILS the
   moment `database.rules.json` differs from it, listing the changed paths, until `tests/fixtures/rules-live.ack.json` names the new rules' hash
   + the line `RULES CHANGED: <paths> — RE-PUBLISH …` — and that line is the FIRST line of the pass's summary (+ exactly how: Firebase console →
   Realtime Database → Rules → paste → Publish). When the owner confirms, the next pass copies `database.rules.json` over the fixture and

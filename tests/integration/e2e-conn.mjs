@@ -11,6 +11,7 @@ import puppeteer from './kit/puppeteer.mjs'; // (+ --mute-audio, the 60 fps fix:
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { noticeSeen } from './kit/notice-seen.mjs';   // (a new week's notice never covers a test phone)
 import { planned } from './kit/planned.mjs';
+import { settle } from './kit/settle.mjs';
 planned('e2e-conn', 21, () => checks.length, { part: !!process.env.LINE || !!process.env.MEASURE });   // (BUG HUNT, Dec 22: an early end is a failure)
 
 const BROWSER = process.argv[2];
@@ -61,7 +62,7 @@ async function waitFor(page, fn, what, timeout = 30000, arg) {
   while (Date.now() < end) { try { if (await evalIn(page, fn, arg)) return; } catch { /* busy */ } await sleep(150); }
   throw new Error(`timeout: ${what}`);
 }
-const titleUp = P => P.page.waitForFunction(() => !document.getElementById('boot') && window.__arcade && window.__arcade.state.ready, { timeout: 30000 });
+const titleUp = P => P.page.waitForFunction(() => !document.getElementById('boot') && window.__arcade && window.__arcade.state.ready, { timeout: 60000 });
 const line = P => P.page.evaluate(() => (window.__arcade && window.__arcade.line ? window.__arcade.line() : null)).catch(() => null);
 const row = async (state, P, note = '') => {
   table.push({ state, sockets: P.n, opened: P.opened, note });
@@ -101,7 +102,8 @@ try {
     });
     await go(T, '/?city=2');
     await titleUp(T);
-    await T.page.waitForFunction(() => window.__arcade.line().timeSyncs > 0, { timeout: 12000 }).catch(() => {});
+    await T.page.waitForFunction(() => window.__arcade.line().timeSyncs > 0, { timeout: 45000 }).catch(() => {});
+    await settle(() => timeReqs, n => n >= 3);   // (all three samples asked for: the best one is the offset)
     const L = await line(T);
     const skew = await T.page.evaluate(() => window.__arcade.serverNow() - Date.now());
     ok(L && L.timeSyncs > 0 && Math.abs(skew - 5000) < 400, `THE TITLE's CLOCK: /api/time sets the offset with the line parked (${L && L.timeSyncs} sync, serverNow − Date.now = ${Math.round(skew)} ms, want ≈ 5000)`);
@@ -119,7 +121,7 @@ try {
   await A.page.waitForSelector('.lobby-screen .room-code, .title-screen.is-room .rdk-dock', { timeout: 30000 });
   const code = await evalIn(A.page, s => s.code);
   log('room', code);
-  await sleep(1500);
+  await sleep(1500); await settle(() => A.n, n => n === 1);
   await row('lobby (host)', A);
   ok(A.n === 1, `HOST opens one socket (${A.n})`);
 
@@ -129,36 +131,38 @@ try {
   const bBefore = B.opened;
   await B.page.evaluate(c => import('/js/firebase.js').then(f => f.firebaseReady).then(() => import('/js/room.js')).then(m => m.joinRoom(c, JSON.parse(localStorage.getItem('na:1:profile')))), code);
   await B.page.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 30000 });
-  await waitFor(A.page, s => Object.keys(s.players).length === 2, 'two players', 20000);
+  await waitFor(A.page, s => Object.keys(s.players).length === 2, 'two players', 45000);
+  await settle(() => B.n, n => n === 1);
   await row('lobby (guest, joined by the hush word)', B);
   ok(bBefore === 0 && B.n === 1, `JOIN by the hush word from a parked start (sockets ${bBefore} → ${B.n})`);
 
   // ---- 4. an invite link from a parked start: the title checks the room (roomExists), then JOIN
   const I = await phone('INVITE', `/?room=${code}`, { profile: false });
   await I.page.waitForSelector('.nd-go', { timeout: 30000 });
-  await sleep(1500);
+  await settle(() => I.n, n => n === 1); await sleep(1500);   // (the room is ASKED for over its socket: before that nobody knows yet)
   await row('title with an invite link (checked, not joined)', I);
   ok(!(await evalIn(I.page, s => s.inviteExpired)), 'the invite link is seen as a live room');
   await I.page.evaluate(() => document.querySelector('.nd-go').click());
-  await I.page.waitForSelector('.input-code', { timeout: 15000 });
+  await I.page.waitForSelector('.input-code', { timeout: 45000 });
   await I.page.type('.setup-screen input.input:not(.input-code)', 'INVITE');
   await I.page.evaluate(() => document.querySelector('.form-cta .btn-primary').click());
-  await I.page.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 30000 });
+  await I.page.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 45000 });
+  await settle(() => I.n, n => n === 1);
   await row('lobby (joined by an invite link)', I);
   ok(I.n === 1, `JOIN by an invite link (${I.n} socket)`);
 
   // ---- 5. a game
   await A.page.evaluate(() => import('/js/host.js').then(m => m.startGame('overclock', { mode: 'quick' })));
-  await waitFor(B.page, s => s.game && s.game.id === 'overclock', 'the game on the guest', 20000);
-  await sleep(2000);
+  await waitFor(B.page, s => s.game && s.game.id === 'overclock', 'the game on the guest', 45000);
+  await sleep(2000); await settle(() => A.n === 1 && B.n === 1, Boolean);
   await row('in a game (host)', A); await row('in a game (guest)', B);
   ok(A.n === 1 && B.n === 1, `in a game: one socket each (${A.n}, ${B.n})`);
 
   // ---- 6. a refresh mid-game resumes
   const match = await evalIn(B.page, s => s.game.matchId);
   await B.page.reload();
-  await waitFor(B.page, (s, m) => s.ready && s.game && s.game.matchId === m, 'the guest back in the game after a refresh', 30000, match);
-  await sleep(1000);
+  await waitFor(B.page, (s, m) => s.ready && s.game && s.game.matchId === m, 'the guest back in the game after a refresh', 60000, match);
+  await sleep(1000); await settle(() => B.n, n => n === 1);
   await row('in a game after a refresh', B);
   ok(B.n === 1, `a refresh mid-game resumes the game (${B.n} socket)`);
 
@@ -184,29 +188,30 @@ try {
 
   // ---- 9. QUIT → the title: the socket stays through the grace (a quick re-host never reconnects twice), then closes
   await B.page.evaluate(() => import('/js/room.js').then(m => m.leaveRoom()));
-  await waitFor(B.page, s => !s.code, 'the guest on the title', 15000);
+  await waitFor(B.page, s => !s.code, 'the guest on the title', 45000);
   await sleep(500);
   await row('title right after QUIT', B);
-  await sleep(GRACE + 2500);
+  await sleep(GRACE + 2500); await settle(() => B.n, n => n === 0, 15_000);   // (never the live 30 s: a grace of 3 s asked for and not kept is still red)
   await row(`title ${((GRACE + 3000) / 1000).toFixed(0)} s after QUIT (the grace is ${GRACE / 1000} s in the test, 30 s live)`, B);
   ok(B.n === 0, `QUIT, then the grace: the socket closes (${B.n})`);
   ok(!(await warned(B)), 'after QUIT the parked title shows no connection warning');
   // HOST again from the parked title works (and reconnects)
   await B.page.evaluate(() => import('/js/room.js').then(m => m.createRoom(JSON.parse(localStorage.getItem('na:1:profile')))));
   await B.page.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 30000 });
+  await settle(() => B.n, n => n === 1);
   await row('lobby again (re-host after parking)', B);
   ok(B.n === 1, `HOST again from a parked title (${B.n} socket)`);
   await B.page.evaluate(() => import('/js/room.js').then(m => m.leaveRoom()));
-  await waitFor(B.page, s => !s.code, 'B on the title again', 15000);
+  await waitFor(B.page, s => !s.code, 'B on the title again', 45000);
 
   // ---- 10. a hidden title tab with no room: parked after the hidden wait
   const H = await phone('HIDDEN');
   await titleUp(H);
   await H.page.evaluate(() => import('/js/firebase.js').then(f => f.firebaseReady).then(() => import('/js/room.js')).then(m => m.roomExists('ZZZZ')));   // (a read: the line opens)
-  await sleep(800);
+  await sleep(800); await settle(() => H.n, n => n === 1);
   const hOpen = H.n;
   await setHidden(H, true);
-  await sleep(HID + 2500);
+  await sleep(HID + 2500); await settle(() => H.n, n => n === 0, 15_000);
   await row('title, tab hidden (no room)', H, `open before hiding: ${hOpen}`);
   ok(H.n === 0, `a hidden title tab parks the database (${hOpen} → ${H.n})`);
   await setHidden(H, false); await sleep(800);

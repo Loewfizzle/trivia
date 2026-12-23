@@ -11,6 +11,7 @@ import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { BOOT_WAIT_MS } from './kit/harness.mjs';
 import { planned } from './kit/planned.mjs';
+import { settle } from './kit/settle.mjs';
 planned('e2e-sideways-nogl', Math.max(1, Number(process.env.ROUNDS || 20)), () => pass + fail);   // (one check a round)
 
 const BROWSER = process.argv[2];
@@ -43,7 +44,7 @@ async function waitFor(page, fn, what, timeout = 30000, arg) {
   while (Date.now() < end) { try { if (await evalIn(page, fn, arg)) return; } catch { /* busy */ } await sleep(150); }
   throw new Error(`timeout: ${what}`);
 }
-const tap = async (page, sel) => { const el = await page.waitForSelector(sel, { timeout: 15000 }); await el.tap(); };
+const tap = async (page, sel) => { const el = await page.waitForSelector(sel, { timeout: BOOT_WAIT_MS }); await el.tap(); };
 const amHost = page => evalIn(page, s => !!(s.meta && s.uid && s.meta.hostId === s.uid)).catch(() => false);
 async function hostNow() {
   for (let k = 0; k < 75; k++) { for (const p of pages) if (await amHost(p)) return p; await sleep(200); }
@@ -60,7 +61,7 @@ const guestDiag = g => g.evaluate(() => {
 let pass = 0, fail = 0;
 try {
   const host = await open(0);
-  await host.waitForSelector('.nd-host', { timeout: 20000 });
+  await host.waitForSelector('.nd-host', { timeout: BOOT_WAIT_MS });
   await host.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });
   for (let k = 0; k < 5 && !(await host.$('.setup-screen input.input')); k++) {
     await tap(host, '.nd-host').catch(() => {});
@@ -68,18 +69,18 @@ try {
   }
   await host.type('.setup-screen input.input', NAMES[0]);
   await tap(host, '.form-cta .btn-primary');
-  await host.waitForSelector('.lobby-screen .room-code, .title-screen.is-room .rdk-dock', { timeout: 20000 });
+  await host.waitForSelector('.lobby-screen .room-code, .title-screen.is-room .rdk-dock', { timeout: BOOT_WAIT_MS });
   const code = await evalIn(host, s => s.code);
   log('room', code);
   const guest = await open(1, `&room=${code}`);
-  await guest.waitForSelector('.nd-go', { timeout: 20000 });
+  await guest.waitForSelector('.nd-go', { timeout: BOOT_WAIT_MS });
   await guest.waitForFunction(() => !document.getElementById('boot'), { timeout: BOOT_WAIT_MS });
   await tap(guest, '.nd-go');
   await guest.waitForSelector('.input-code');
   await guest.type('.setup-screen input.input:not(.input-code)', NAMES[1]);
   await tap(guest, '.form-cta .btn-primary');
-  await guest.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: 20000 });
-  await waitFor(host, s => Object.keys(s.players).length === 2, 'two players', 20000);
+  await guest.waitForSelector('.lobby-screen, .title-screen.is-room', { timeout: BOOT_WAIT_MS });
+  await waitFor(host, s => Object.keys(s.players).length === 2, 'two players', BOOT_WAIT_MS);
   const gl = await guest.evaluate(() => { try { return !!document.createElement('canvas').getContext('webgl'); } catch { return false; } });
   if (gl) throw new Error('the guest\'s browser HAS WebGL — this check needs a browser without it (--disable-3d-apis)');
   log('the guest has no WebGL (as the cloud runner)');
@@ -87,11 +88,11 @@ try {
   for (let n = 1; n <= ROUNDS; n++) {
     const hp = await hostNow();
     await hp.evaluate(() => import('/js/host.js').then(m => m.startGame('sideways', {})));
-    await waitFor(guest, s => s.game && s.game.id === 'sideways', `round ${n}: SIDEWAYS on the guest`, 20000);
+    await waitFor(guest, s => s.game && s.game.id === 'sideways', `round ${n}: SIDEWAYS on the guest`, BOOT_WAIT_MS);
     // into the play phase on the guest, then past THE FIRST GO (written in the count's last 2 s) + its adopt on the guest's screen
-    await waitFor(guest, s => s.game && s.game.id === 'sideways' && s.game.phase === 'play', `round ${n}: the play phase on the guest`, 30000);
+    await waitFor(guest, s => s.game && s.game.id === 'sideways' && s.game.phase === 'play', `round ${n}: the play phase on the guest`, 60000);
     await sleep(2500);
-    const before = await guestDiag(guest);
+    const before = await settle(() => guestDiag(guest), d => d && d.sw && d.sw.adopted);   // (past its adopt: 2.5 s is not that on a slow machine)
     const mid = await evalIn(guest, s => s.game && s.game.matchId), guid = await evalIn(guest, s => s.uid);
     const node = await evalIn(pages[0], (s, a) => import('/js/firebase.js').then(F => F.get(F.dbRef(`rooms/${s.code}/sw/${a[0]}/${a[1]}`))).then(sn => { const v = sn.val(); return v ? { go: !!v.go, e: v.e || null } : null; }), [mid, guid]).catch(e => ({ err: e.message }));
     const back = await hostNow();

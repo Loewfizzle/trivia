@@ -57,7 +57,7 @@ async function phone(name, wire = null) {
   const waitFor = async (js, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await p.evaluate(js)) return true; } catch { /* navigating */ } await sleep(100); } return false; };
   await p.goto(guardUrl(`${BASE}/?emu&slot=${slot}&city=2&when=2026-11-10T20:30&conngrace=4000`, 'kit/oc-solo-rig.mjs'));
   if (!await waitFor(UP, 60000)) throw new Error(`${name}: the city never came up`);
-  await waitFor(`!!(${S}.ready && ${S}.uid)`, 20000);
+  if (!await waitFor(`!!(${S}.ready && ${S}.uid)`, 60000)) throw new Error(`${name}: the page was never ready`);
   await p.evaluate(DRIVER);
   const cut = () => { line.dead = true; for (const s of line.socks) s.broken = true; };
   const back = async () => { line.dead = false; for (const s of [...line.socks]) { if (s.broken) { line.socks.delete(s); await s.ws.close({ code: 4001, reason: 'signal back' }).catch(() => {}); } } };
