@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { FP, ARENA, WRECK, BEAMS, TROOPER, ALIEN, SHOT, WALKER, SWARMER, BRUTE, OVERLORD, GUNS, CRASH, TICK_MS, TICK_HZ, FX, GADGETS } from './tuning.js';
 import { UP, DOWNED, OUT, K_WALKER, K_SWARMER, K_BRUTE, K_OVERLORD, A_DROP, A_MOVE, A_WIND, A_DASH, A_REC, A_WIND2, NGD, G_DRONE, X_GREN, X_HOLE, X_BOOM, X_RING, dronePos, MOVES, MAGS, MVX, MVY } from './engine.js';
 import { createEase, createOwn } from './feel.js';
-import { loadModel, loaded, rateFor } from './models.js';
+import { loadModel, loaded, rateFor, boneAt } from './models.js';
 import { createKind, createMarks, createBurst, createBloom, SURFACE_LOOK } from './horde.js';
 import { createOverlord, createShip } from './bosses.js';
 import { createWorld, PT_PER_M, LOWER_Y, floorY, LAYER_GLOW, LAYER_BG } from './world.js';
@@ -185,7 +185,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   const K = [null, null, null], KMAX = [NA, NA, 24];   // walkers · swarmers · brutes
   let TR = null, OV = null, MS = null, SC = null, burst = null, firstIn = false, laterAll = null;
   const emis = [0.7, 1.4, 1.6];
-  const BR = { walk: 0, idle: 0, aim: 0, fire: 0, death: -1, gun: false, dx: 0, dz: 1, off: 0 };
+  const BR = { walk: 0, idle: 0, aim: 0, fire: 0, death: -1, gun: false, dx: 0, dz: 1, off: 0, fx: 0, fz: 0 };
   function addKind(kd, model) {
     if (!model) return;
     const k = createKind(model, { max: KMAX[kd], glow: emis[kd] });
@@ -196,6 +196,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       // (THE BARREL's LINE in the body's own space at the end of its aim: how far beside the body it runs + where it points — the body turns so that THIS line meets the spot)
       if (BR.gun) { const m = k.mouthAt(BR.aim, k.lenOf(BR.aim)), l = Math.hypot(m[3], m[5]) || 1; BR.dx = m[3] / l; BR.dz = m[5] / l; BR.off = m[0] * BR.dz - m[2] * BR.dx; }
     }
+    if (kd === K_BRUTE && model.clips.death) { const c = model.clips.death, e = boneAt(model, 'Chest', c.row + c.frames - 1, [0, 1.5, 0]); if (e) { BR.fx = e[0]; BR.fz = e[2]; } }   // (where its chest ends up: the burst goes off THERE)
     k.twin.visible = !!model.glow;   // (no glow map = nothing to add to the glow pass: its twin is not drawn — the walkers' 65k triangles a frame saved)
     try { renderer.compile(scene, cam); } catch { /* compiled at its first draw instead */ }
   }
@@ -329,7 +330,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       if (n < 0) continue;
       const t = now - fAt[q], at = BRUTE_FX.fall - BRUTE_FX.sink, y = floorY(fZ[q]);
       if (big || t >= BRUTE_FX.fall || t < 0) { endFall(q); continue; }
-      if (t >= at && fSr[q] !== 0) { fSr[q] = 0; if (burst) burst.spawn(fX[q], y + 0.45, fZ[q], true, now); }
+      if (t >= at && fSr[q] !== 0) { fSr[q] = 0; if (burst) { const c = Math.cos(fYaw[q]), s = Math.sin(fYaw[q]); burst.spawn(fX[q] + c * BR.fx + s * BR.fz, y + 0.45, fZ[q] - s * BR.fx + c * BR.fz, true, now); } }
       const k = t > at ? (t - at) / BRUTE_FX.sink : 0, L = Kk.lenOf(BR.death);
       Kk.hold(n, BR.death, t * L / at, 0.1); Kk.charge(n, -0.55 * Math.min(1, t * 3));
       if (Kk.flash[n] > 0) Kk.flash[n] = Math.max(0, Kk.flash[n] - dt0 * 6);

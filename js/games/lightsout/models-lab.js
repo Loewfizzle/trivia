@@ -413,7 +413,7 @@ async function boot() {
     walker: [['WALK', () => { LS.wk = 'walk'; WK.play(0, WK.ids.walk, 0.2); }], ['ATTACK', () => { LS.wk = 'attack'; WK.play(0, WK.ids.attack, 0.1, 0); }], ['DEATH', () => { LS.wk = 'death'; LS.wkT = 0; LB[1] = 0; WK.play(0, WK.ids.death, 0.08, 0); }], ['HIT', () => { WK.flash[0] = 1; AKX[0] = 0.25; }]],
     swarmer: [['RUN', () => { LS.sw = 'run'; }], ['LUNGE', () => { LS.sw = 'lunge'; LS.swT = 0; }], ['HIT', () => { SW.flash[0] = 1; AKZ[1] = -0.25; }], ['DEATH', () => { LS.sw = 'death'; LS.swT = 0; LB[0] = 0; }]],
     brute: [['WALK', () => brDoes('walk', 0.22)], ['IDLE', () => brDoes('idle', 0.22)], ['AIM', () => brDoes('aim', 0.2)], ['FIRE', () => brDoes('fire', LS.br === 'aim' ? 0.04 : 0.12)], ['DEATH', () => brDoes('death', 0.1)], ['HIT', () => { BR.flash[0] = 1; }],
-      [VIEW === 'brute' ? 'BACK' : 'AIM BIG', () => linkTo({ view: VIEW === 'brute' ? null : 'brute' })]],
+      [VIEW === 'brute' ? 'BACK' : 'BIG', () => linkTo({ view: VIEW === 'brute' ? null : 'brute' })]],
     boss: [['HOVER', () => OV.act('hover', (performance.now() - clock0) / 1000)], ['LAND', () => OV.act('land', (performance.now() - clock0) / 1000)], ['SLAM', () => OV.act('slam', (performance.now() - clock0) / 1000)], ['CAST', () => OV.act('cast', (performance.now() - clock0) / 1000)],
       [VIEW === 'overlord' ? 'BACK' : 'BIG', () => linkTo({ view: VIEW === 'overlord' ? null : 'overlord' })]],
   };

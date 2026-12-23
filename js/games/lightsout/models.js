@@ -72,7 +72,7 @@ export async function parseModel(buf) {
     for (let r = 0; r < R; r++) for (let k = 0; k < 7; k++) rows[r * 7 + k] = THREE.DataUtils.fromHalfFloat(D[(r * W + b * 2) * 4 + k]);
     muzzle = { bone: b, p: Float32Array.from(X.muzzle.p), d: Float32Array.from(X.muzzle.d), rows };
   }
-  return { name: X.name, geo: g, pose, clips: X.clips || {}, bones: X.bones || 0, rows: X.rows || 0, fps: X.fps || 0, flat: !!X.flat, double: !!X.double, size: X.size, tris: X.tris, map, glow, glowK: X.glowK || 1, surf, muzzle };
+  return { name: X.name, geo: g, pose, clips: X.clips || {}, bones: X.bones || 0, rows: X.rows || 0, fps: X.fps || 0, flat: !!X.flat, double: !!X.double, size: X.size, tris: X.tris, map, glow, glowK: X.glowK || 1, surf, muzzle, boneNames: X.boneNames || [] };
 }
 
 /** one model by name (three tries — a missing file = null: the scene draws nothing for it, never throws) */
@@ -95,3 +95,11 @@ export function clipRow(c, t) {
 }
 /** THE SPEED RULE (the owner): a clip's playback rate from the speed the thing really moves (m/s) and the clip's in-place speed — no foot slide */
 export const rateFor = (c, mps) => (c && c.speed ? mps / c.speed : 1);
+/** where a bone (by name) carries the rest point `p` at a pose row, in the model's own space → [x, y, z] (a load-time look, never a frame's; null = no such bone) */
+export function boneAt(model, bone, row, p) {
+  const b = model.boneNames.indexOf(bone);
+  if (b < 0 || !model.pose) return null;
+  const D = model.pose.image.data, at = (row * model.pose.image.width + b * 2) * 4, h = k => THREE.DataUtils.fromHalfFloat(D[at + k]);
+  const v = new THREE.Vector3(p[0], p[1], p[2]).applyQuaternion(new THREE.Quaternion(h(0), h(1), h(2), h(3)));
+  return [v.x + h(4), v.y + h(5), v.z + h(6)];
+}
