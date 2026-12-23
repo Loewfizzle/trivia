@@ -1225,6 +1225,11 @@ HIGH RISE ANTI-CHEAT (owner, Nov 29 — the last HIGH RISE pass): FREEFALL FIX P
 - (Dec 3 — P7) THE FEEL RULE grows: your trooper goes exactly where your thumb says, the moment you move it — small thumb motions, never big swipes.
 - (Dec 3 — P7) THE CAMERA RULE: characters must be big enough to FEEL on an upright iPhone (P6's whole-roof camera, trooper ~42 pt, is too far).
 - (Dec 3 — P7) THE DIFFICULTY was tuned to bots weaker than real players: a skilled player beat the overlord on his FIRST try. Retune to real players.
+- (Dec 23 — P8) LIGHTS OUT IS WORKED ON AGAIN (it was paused on Dec 15). It stays HIDDEN: the lab only, no games-list row, no city sign, online play stays off (`lo/` stays closed), no rules change.
+- (Dec 23 — P8) THE BRUTE's MODEL IS KEPT (this replaces "THE BRUTE gets REPLACED" above: no Meshy regeneration). Its RIG was the fault, not the mesh: 182 of the 424 upper-skull vertices carry more than 10 % weight from bones other than the head (the left arm, both shoulders, the spine), so the cannon arm drags the face; the hand-set Aim pulls the cannon across the belly and cranks the neck.
+- (Dec 23 — P8) THE SOUND: the owner's 23 ElevenLabs picks (paid plan; `Downloads\grok\last-call\sounds\picks\`). The dash sound waits for the dash.
+- (Dec 23 — P8) The owner asked for a SWARM on this pass: "Swarm it. Use as many agents as you need. Work as hard as you need to. Just do it right, make it look good." (subagents at high effort; the quality of the picture comes first).
+- (Dec 23 — P8) NEXT after this pass: the owner plays it, then decides on the dash + the difficulty.
 
 ## FREEFALL — A RUN ALONE IN A ROOM (Dec 2)
 - (Dec 2) A FREEFALL match where only ONE player really played (passed a floor): that player's run counts as a PROVEN SOLO RUN — the freefall-solo DEEPEST RUN board (all time + this week), THE AVERAGE, the cards (SPLASHDOWN / TERMINAL VELOCITY / ROCK BOTTOM), exactly as a solo cartridge run would. NO win, no placing, no win rate, no wins board, no night points, no Call the Winner — nothing a lone room could farm.

@@ -33,7 +33,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 | `docs/jaywalk.md` | **JAYWALK**: the engine, the replay + the proof node, THE SOLO GAME + its anti-cheat, THE LAB (/jaywalk-lab), THE DAILY |
 | `docs/highrise.md` | **HIGH RISE** (LIVE since Nov 20 — the rules, the looks, THE MATCH, THE SWITCH ON, THE POSTER; every pass indexed there) |
 | `docs/freefall.md` | **FREEFALL** (LIVE since Nov 28 — THE PROOF (`ff`), THE HOLD + /admin's HELD LIST; every pass indexed there) |
-| `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** · **THE BOUNCER** — PAUSED (the owner, Dec 15): not games; their engines, labs, rules + every pass |
+| `docs/lightsout.md` · `docs/bouncer.md` | **LIGHTS OUT** — worked on again (Dec 23), HIDDEN: the lab only · **THE BOUNCER** — PAUSED (Dec 15); neither is a game yet |
 | `docs/breach.md` | **BREACH** (THE DAILY ONLY — LIVE from Mon Dec 21, alternating with HIGH RISE; every pass indexed there) |
 | `docs/sideways.md` | **SIDEWAYS** (LIVE since Dec 6 — the engine, THE MATCH, THE HOLD, THE DAY ROAD, JUMPS, THE COP CHASE, the HUD, /sideways-lab; every pass indexed there) |
 | `docs/password.md` · `docs/coastclear.md` · `docs/prism.md` "THE DROP" | three of the six dailies (+ docs/jaywalk.md · docs/highrise.md · docs/freefall.md "THE DAILY") (`docs/games/plan.md` = the owner's game decisions); THE PASSWORD's look: docs/password.md "(moved Dec 20 — CITY PASS 3)" |
@@ -160,7 +160,7 @@ per shipped feature; the detail in `docs/roadmap-history.md`) and the relevant `
 - GLOW WORDS — THE PAD MACHINE (Dec 21): THE PAD RULE (no pad / gap under the code before — the painting gives, `glow/fit.js`) · every live part a canvas (zero layout + zero decode in play) · the sounds synthesized → docs/glow.md "THE PAD MACHINE".
 - BREACH — THE SECRET FILES (SEALED — never in the repo or the site) + THE SEED SPACES (`engine.js#dailySeedOf`) → docs/breach.md "(moved Dec 20 — CITY PASS 3)".
 - THE BOUNCER — PAUSED (the owner, Dec 15), not a game; its rules: docs/bouncer.md.
-- LIGHTS OUT — PAUSED (the owner, Dec 15), not a game; its rules: docs/lightsout.md.
+- LIGHTS OUT — worked on again (the owner, Dec 23) but HIDDEN: lab only, no games-list row, no city sign, online play off (`lo/` stays closed), no rules change; its rules: docs/lightsout.md.
 
 **Deploy, launch + safety** (→ docs/testing.md (moved), docs/launch.md (moved))
 - NEVER THE LIVE SITE: tests + repros on the emulators (`kit/live-guard.mjs`; `LIVE=1` on purpose only).

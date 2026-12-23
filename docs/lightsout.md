@@ -12,6 +12,9 @@ the EMULATORS on its own block: `tests/fixtures/lo-lab-rules.json`, loaded by `t
 loads it for its run and puts the repo's rules back; `rules.test.mjs`'s `loTest`). P10 (THE GO-LIVE) brings the block back with a
 server-made match id, slots bounded by the clock and a sweep.
 
+**WORKED ON AGAIN, STILL HIDDEN (the owner, Dec 23 — P8):** the pause of Dec 15 is over, the game stays hidden: the lab only, no games-list row,
+no city sign, online play stays off (`lo/` stays closed — so `lab.js#PAUSED` stays true and everything below still holds), no rules change.
+
 **THE PAUSED LAB (THE iPHONE FIX PASS, Dec 16 — the owner paused LIGHTS OUT on Dec 15; /admin then showed ~8 "RULES REFUSED set lo/<code>/meta"
 rows, his own taps on /lightsout-lab's PLAY SOLO / HOST against the closed `lo/`):** `js/games/lightsout/lab.js#PAUSED` — while it is true the
 lab NEVER OPENS THE DATABASE (no SDK, no socket, no sign-in): **PLAY SOLO** plays THE PRACTICE path (this phone's local db — `lab-local.js`, no
