@@ -183,7 +183,7 @@ test('B15 — a name is cut by WHOLE characters inside the rules\' UTF-16 budget
   assert.equal(cutWhole('A\u{1F1FA}\u{1F1F8}BCDEFGHIJKL', 12), 'A\u{1F1FA}\u{1F1F8}BCDEFGH', 'a flag is never split');
   assert.equal(wellFormed('a\uD83Db\uDE00c\u{1F600}'), 'abc\u{1F600}');
   assert.ok(!/\(\?<[=!]/.test(read('js/core/room-logic.js')), 'no regex lookbehind in a boot module (older iPhones can\'t parse one)');
-  assert.match(read('api/_lib/profiles.js'), /if \(link\.committed\) await ref\(`uids\/\$\{uid\}`\)\.transaction\(cur => \(cur === fresh \? null : undefined\)\)/, 'a failed profile write gives the uid link back');
+  assert.match(read('api/_lib/profiles.js'), /if \(link\.committed\) await ref\(`uids\/\$\{uid\}`\)\.transaction\(cur => \(cur === fresh \? null : cur\)\)/, 'a failed profile write gives the uid link back');
 });
 
 test('B13 — the player page gives a stranger the sign-up MONTH only (api/_lib/player.js#sinceMonth — MEMBER Nº stays)', () => {

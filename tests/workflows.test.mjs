@@ -155,7 +155,7 @@ test('THE PRIVATE-REPO WORKFLOW — private: the harbor workflow never runs on a
 // THE SPLIT (PAY THE WINNER WHO LEAVES, Dec 22): the one emulator job took 24 min 56 s of its 25 minutes. Two jobs side by side now. THE ONE LIST
 // of what they run: a suite added to or dropped from tests.yml is a line here too.
 const CLOUD = {
-  api: ['rules', 'server', 'progression', 'sightings', 'lab', 'vault-2b', 'vault-2c', 'daily-module', 'password', 'coastclear', 'daily-turn', 'daily-places', 'daily-week', 'daily-glow',
+  api: ['rules', 'server', 'accounts', 'progression', 'sightings', 'lab', 'vault-2b', 'vault-2c', 'daily-module', 'password', 'coastclear', 'daily-turn', 'daily-places', 'daily-week', 'daily-glow',
     'daily-breach', 'daily-highrise', 'daily-freefall', 'daily-sideways', 'daily-jaywalk', 'daily-drop', 'daily-release', 'server-review-dailies', 'e2e-days', 'friends', 'holdem-server',
     'room-races'].map(f => `node --test ${f}.test.mjs`),
   browser: ['node e2e-smoke.mjs "$CHROME" ./shots', 'ROUNDS=3 node e2e-sideways-nogl.mjs "$CHROME" ./shots', 'node e2e-room-doors.mjs "$CHROME" ./shots', 'node e2e-fix-pass.mjs "$CHROME"',
@@ -174,8 +174,8 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
   assert.deepEqual(suitesOf(J.browser), CLOUD.browser, 'the browser job');
   assert.deepEqual(suitesOf(J.solo), CLOUD.solo, 'the solo job');
   const all = [...suitesOf(J.api), ...suitesOf(J.browser), ...suitesOf(J.solo)];
-  assert.equal(all.length, 36, '26 node suites + 8 browser suites + 2 solo suites');
-  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 36, 'none twice');
+  assert.equal(all.length, 37, '27 node suites + 8 browser suites + 2 solo suites');
+  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 37, 'none twice');
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
 });

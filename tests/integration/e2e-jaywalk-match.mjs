@@ -602,7 +602,7 @@ try {
     ok((V3 ? !results[uids[0]].x && results[uids[0]].e > T.MODES.match.cap : results[uids[0]].x === 1) && /mothership/.test(results[uids[0]].f) && !results[uids[0]].bad, `THE JUDGE on the scripted log: ${results[uids[0]].l} lanes, still in at ${V3 ? 'THE MOTHERSHIP flyby (v3 — out later, at tick ' + results[uids[0]].e + ')' : 'the cap'}, feats "${results[uids[0]].f}"`);
     const pidsS = await Promise.all(uids.slice(0, N).map(pidFor));
     const before = (await dbGet(`pstats/${pidsS[0]}/b/jaywalk-solo`)) || {};
-    for (const pid of pidsS) await dbPut(`pstats/${pid}/last`, null);   // (the server's 45-s gap between counted matches)
+    for (const pid of pidsS) { await dbPut(`pstats/${pid}/last`, null); await dbPut(`pstats/${pid}/lg`, null); }   // (the server's 45-s gap between counted matches)
     await dbPut(`rooms/${code}/jw/${sm}`, snodes);
     const sgame = { id: 'jaywalk', matchId: sm, phase: 'final', mode: 'match', seed: S.seed, playAt: S.playAt, g0: S.g0, participants: Object.fromEntries(uids.slice(0, N).map(u => [u, true])), settings: {}, phaseStartAt: Date.now(), results };
     await host.evaluate(async (c, gm, us) => { const fb = await import('/js/firebase.js'); await fb.update(fb.dbRef(`rooms/${c}`), { game: gm, 'meta/status': 'playing', [`night/${gm.matchId}`]: { g: 'jaywalk', at: fb.serverTimestamp(), p: Object.fromEntries(us.map((u, i) => [u, Math.max(0, 3 - i)])), n: Object.fromEntries(us.map(u => [u, 'N'])) } }); }, code, sgame, uids.slice(0, N));

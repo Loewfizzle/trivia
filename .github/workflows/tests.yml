@@ -83,6 +83,7 @@ jobs:
       # (THE DAILIES — BUG HUNT, Dec 21: + every live daily's own /api suite, the places, the week, THE 4 AM LINE — they had only ever run on the build
       #  machine; e2e-days: every dailies E2E's server opens its games on any day)
       # (ROOMS & MATCHES — BUG HUNT, Dec 22: + ROOM RACES — the real room.js + host.js, many phones in one process, no emulator of its own needed)
+      # (XP, LEVELS + ACCOUNTS — BUG HUNT, Dec 22: + accounts.test.mjs — every payment, card and key when a write dies, is slow or comes twice)
       - name: Rules, every /api suite and the room races on the emulators
         working-directory: tests/integration
         run: |
@@ -90,6 +91,7 @@ jobs:
             set -e
             node --test rules.test.mjs
             node --test server.test.mjs
+            node --test accounts.test.mjs
             node --test progression.test.mjs
             node --test sightings.test.mjs
             node --test lab.test.mjs

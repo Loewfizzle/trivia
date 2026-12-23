@@ -422,6 +422,8 @@ or — without the secret — goes RED naming the commit. A red deploy-watch is 
     player, deal, reveal styles, refresh mid-clues, keyboard layout, blocked clue, timeout + offline skips, pins, debate
     chat, host killed mid-debate, tie = escape, agent leaves → void + re-deal, last-chance steal, final, game night) and a
     SAME ROOM match with 2 agents (agent vs innocent card measured identical: size, colour, luma, animation, sound, haptic).
+  - **XP, LEVELS + ACCOUNTS (Dec 22):** `node --test accounts.test.mjs` (emulators, no browser; the cloud's `api` job) — every payment, card and key when a write dies, is slow or
+    comes twice (`kit/db-faults.mjs`: `dieOn` / `holdOn` a path) + THE STORM. Unit: `tests/random-years.test.mjs` (years of random play, ~12 s), `tests/outcome-seen.test.mjs`.
   - **OVERCLOCK SOLO, SERVER-GRADED (OC10):** `node e2e-oc-solo.mjs [--browser chromium|webkit] [--only alice,ben,cara]` (THE PLAYWRIGHT harness —
     e2e-playnow's; serve.mjs --emu + the emulators; ≈ 7 min, three phones at once): ALICE three honest solo runs (QUICK from the card's PLAY NOW ·
     STANDARD · QUICK) — each a COUNTED PLAY (`sv`), every leaf riding its done write, the end screen = the server's score, LISTED on THE BOARD after

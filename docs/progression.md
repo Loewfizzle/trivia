@@ -1445,3 +1445,12 @@ trophy; collections show only what you own). `tests/legends.test.mjs` (unit) + `
 - **YESTERDAY'S RUN FINISHED SECOND** (`js/core/streak.js#streakPlay`): the same nights in either order = the same streak (the freeze given back, the
   break undone); a break whose WIN IT BACK was already used that month stays.
 - START + FINISH read who the phone is afresh (BRING YOUR CARD a moment before); a result that does not count never takes a place.
+
+## XP, LEVELS + ACCOUNTS — BUG HUNT (Dec 22–23 2026 — docs/games/passes/accounts-bug-hunt.md) — the rules it left
+- **THE PAID KEYS** (`progress.js#pruneKeys`): `m`'s `daily_…` / `ph_…` keys are kept 21 days by their DAY and never take a match's place; a match's = the newest 60 + everything of
+  the last 24 h (at most 300).
+- **THE GAP's OWN CLOCK** (`lg`): the 45 s between two counted ROOM matches. A quick solo run and a quitter never move it. `last` = the last play of any kind (events read it).
+- **WHAT THE LAST PAYMENTS SAID** (`lo` — the newest 3 of the past hour, written in the payment itself): the answer of a payment whose call died (`lastOf`). A finish sent
+  again after a call that did NOT die announces nothing, as before.
+- **THE LEVEL's REWARDS** are all of the level reached that he does not own (`rewardsUpTo` + `grant`), never only the ones just crossed.
+- **THE TRUE RUN** (`streak.js#matchDays`): a daily's or a PENTHOUSE's key proves no night — it is stamped when it was written, not when he played.

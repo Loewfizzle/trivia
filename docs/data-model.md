@@ -247,14 +247,14 @@ they're revealed (agents at the vote's end, word/cat at the scores): they're **d
 profiles/{pid}:   { ch? ('w…' — THE CHAMPION LOOK: the week won, server-written at the crowning), av?{board: avg | null} (JT2 — THE BOARD's AVERAGE, server-written beside the best), n, nk (name key), t (tag "4821"), mn (THE VAULT 2B — the MEMBER Nº, server-only), a, c, x (XP), r (rank 0–4), at, h? (off the boards), m (counted matches — BNAME's
                     3-match floor) }   read: signed-in, ONE pid at a time (never the list — BNAME, Oct 28)
 uids/{uid}:       pid                                     read: that uid. The device ↔ profile link
-pstats/{pid}:     { xp, g{game:{p,w,…counters}}, wk, gw{game:{…}} (this week), b{board:{a, w, wk}} (records), day{k, g{}}, av{board:{day:[runs,total]}} (JT2 — THE BOARD's AVERAGE: the last 14 played days, core/board-avg.js), jsp[] (JAYWALK J1 — the best tick per 50 lanes, the server's replay: core/splits.js),
+pstats/{pid}:     { xp, lg? (the 45 s gap's clock), lo?{key: JSON} (the last 3 payments' answers, an hour), g{game:{p,w,…counters}}, wk, gw{game:{…}} (this week), b{board:{a, w, wk}} (records), day{k, g{}}, av{board:{day:[runs,total]}} (JT2 — THE BOARD's AVERAGE: the last 14 played days, core/board-avg.js), jsp[] (JAYWALK J1 — the best tick per 50 lanes, the server's replay: core/splits.js),
                     last, m{matchKey: at} (matches already counted),
                     dl{n, last, days{<day>: {g, x, sw?}} (DFIX2 — the two newest days' counters; day{k, …} = a mirror of the newest), early, ph (PENTHOUSE days — granted at THE DAY'S CLOSE),
                        sw, sr{d, n} (DM2 — swept days IN A ROW: PERFECT WEEK), sp{d, n} (DFIX2 — the run held while yesterday may still sweep), sb (the best run)},
                     ls{game: 1} (DM2 — a daily's first-time lesson seen: THE PRACTICE HARBOR),
                     xw{wk, x, bf?} (BOARD 2.0 A — the XP earned THIS WEEK: THE OVERALL BOARD; core/progress.js#payXp),
                     dp{d{<day>: {g{game: pts}, t, pb?{game: {n, p}} (THE PLACE BONUS — THE RACE only)}} (16 days), w{<wk>: {t, g{game: t}}} (2 weeks), a{t, n, f, l, g{game: {t, n, f, l}}}} (BOARD 2.0 A — DAILY POINTS) }       read: the profile's owner (written by /api only)
-ppriv/{pid}:      { kh (key HMAC), keyAt, at, nameAt, opt? (opted out), ban? (admin), uids{uid: at} }  server only
+ppriv/{pid}:      { kh (key HMAC), keyAt, at, nameAt, opt? (opted out), ban? (admin), uids{uid: at}, was?{uid: { pid, at }} (the card before), mk? (being made), xu?{uid} (being signed out) }  server only
 pkeys/{keyHmac}:  pid          tags/{nameKey}/{tag}: pid          rl/{bucket}: { n, t } (restore attempts)   server only
 lb/{board}/{period}/{pid}: sort value (higher is better; period 'all' | 'w20261012')                 server only (read via /api/board)
                   BOARD 2.0 A: + the OVERALL boards — lb/xp/… (XP: the week's / the total) · lb/daily/… + lb/daily-<game>/… (DAILY POINTS: the week's sum /

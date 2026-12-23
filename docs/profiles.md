@@ -901,3 +901,14 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - **B15:** `core/room-logic.js#sanitizeName` cuts by WHOLE characters (`cutWhole` — graphemes, else code points) inside the rules' UTF-16
   budget and drops lone surrogates (`wellFormed`); `ensureProfile` gives a fresh uid link back when the tag / profile write fails; a device
   bricked before the pass (its uid linked, no profile) is repaired by its next sign-in.
+
+## XP, LEVELS + ACCOUNTS — BUG HUNT (Dec 22–23 2026 — docs/games/passes/accounts-bug-hunt.md) — the rules it left
+- **THE ONE PUBLISH** (`api/_lib/publish.js#settlePublished`): whoever changes `pstats/{pid}` writes the profile, the boards and the week's race, then reads the stats again
+  and repeats until they agree. A new payer calls it after its own write; `null` = "write everything once from the newest" (a retry, a settle).
+- **WHOSE MATCH** (`profiles.js#payeeOf(uid, at)`): the card the device wore when the match ENDED — never the one it wears when the report lands. `uidout/{uid}` = signed out
+  (its card + when), `ppriv/{pid}/was/{uid}` = { pid, at } the card before this one (`linkDevice`). A card nobody ever played gives way to the present one.
+- **THE KEY** is good only while `ppriv/{pid}/kh` says so; asked before AND after a device is linked. MAKE A NEW KEY = one transaction on the private node (`xu` = the devices
+  being signed out until that is written): of two at once, one wins. A new card is made by ONE call (`ppriv/{pid}/mk`, 15 s), its key in the same write.
+- **THE KEY THAT NEVER ARRIVED** (`firstKeyAgain`): `ensure { nokey: true }` — the phone says it holds none — gets a new key on the card's first day, while it is its one device and it
+  has no passkey.
+- **THE HOST'S START TIME** (`report.js#matchStart`): `game.go` is held to the players' own first stamps (5 min of slack) before it decides an overlap.

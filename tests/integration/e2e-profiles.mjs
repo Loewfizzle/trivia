@@ -627,7 +627,7 @@ await H.run(async () => {
       const { proof, sc, ps, ...g } = g0;   // (the challenges' start stamps `ps` are the SERVER's (=== now) — written below as the server stamped them)
       if (proof) await ref(`rooms/${H.code}/ocs/${g.matchId}`).set(proof);
       await sleep(2500);   // (BOB's own report of the last match lands first — a reset under a running transaction aborts it)
-      for (const pid of [me0.pid, me1.pid]) await ref(`pstats/${pid}/last`).set(null);   // (the server's 45-s gap between counted matches)
+      for (const pid of [me0.pid, me1.pid]) await ref(`pstats/${pid}`).update({ last: null, lg: null });   // (the server's 45-s gap between counted matches)
       await H.backToLobby(p0).catch(() => {}); await sleep(800);
       await proveAll(g);
       const solo = Object.keys(g.participants).length === 1;   // (a SOLO run's night points are 0 — the host writes them so; the server checks)
@@ -741,7 +741,7 @@ await H.run(async () => {
     const putGame = async (g0, pl) => {
       const { proof, sc, ps, ...g } = g0;   // (OC10: a proven solo run's tree + the server's start stamps, as in playOc)
       await sleep(2500);
-      for (const pid of [me0.pid, me1.pid]) await ref(`pstats/${pid}/last`).set(null);
+      for (const pid of [me0.pid, me1.pid]) await ref(`pstats/${pid}`).update({ last: null, lg: null });
       await H.backToLobby(p0).catch(() => {}); await sleep(800);
       await proveAll(g);
       if (proof) await ref(`rooms/${H.code}/ocs/${g.matchId}`).set(proof);
