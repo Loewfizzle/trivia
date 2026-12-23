@@ -8,8 +8,8 @@ scripts/build-jaywalk-assets.py (one mesh, vertex colours, quantized, poses in t
                                               COLOR_0's alpha 0 — the view gives it the player's colour); the pistol kept; no texture
   rigged\\walker.glb    → models/walker.glb    Smithy217 "Alien low poly" (CC0 mesh, Meshy rig): decimated, ONE 512 texture
   rigged\\swarmer.glb   → models/swarmer.glb   Meshy Pro (owned): decimated, ONE 512 texture + the emissive glow (256)
-  rigged\\brute.glb     → models/brute.glb     Meshy free plan ("3D model generated with Meshy"): THE FULL DELIVERED MESH (P4 — below), ONE 512
-                                              texture + the glow (256); the AIM clip's cannon raised 15° (`tilt`)
+  bosses\\models\\brute.glb → models/brute.glb Meshy free plan ("3D model generated with Meshy"): THE FULL DELIVERED MESH (P4 — below), ONE 512
+                                              texture + the glow (256); the rig + the clips are ours (P8 — lightsout_brute_rig.py)
   bosses\\models\\overlord.glb → models/overlord.glb  Meshy Pro (owned), NOT rigged: THE FULL DELIVERED MESH (P4), ONE 512 texture + the glow,
                                               the CAPE's sway weight a vertex (`_SWAY` — the view sways it in a vertex shader)
   mothership\\mothership.glb → models/mothership.glb  Quaternius "Pancake" (CC0): its palette texture → vertex colours (the view re-tints)
@@ -86,13 +86,10 @@ CAST = {
     # THE SWARMER NEVER STANDS UP (the owner, Dec 2): its upright Attack / Hit / Death are NOT packed — the lunge + the collapse are code
     'swarmer': dict(src='rigged/swarmer.glb', fps=30, tris=1600, tex=512, glow=256, credit='Meshy (Ben\'s Pro plan — owned); Run: Mixamo "Running Crawl", baked',
                     clips=[('run', 'Run', True, 2.4, None, None)]),
-    # THE BRUTE's AIM (the owner, P4): the delivery's hand-set cannon arm levels the barrel (≈ 2° above the horizon); the owner wants it
-    # ~15° UP so the pose matches the aim line — the right forearm (the cannon, the hand, its two cannon bones) turned 15° up at the elbow
-    'brute': dict(src='rigged/brute.glb', fps=20, tris=None, tex=512, glow=256, credit='3D model generated with Meshy (free plan — the credit is required); Aim: Mixamo + hand-set, baked',
-                  tilt={'aim': ('mixamorig:RightForeArm', 15.0)},
-                  clips=[('walk', 'Walk', True, 0.49, None, None),
-                         ('aim', 'Aim', True, None, None, None),
-                         ('death', 'Death', False, None, 'auto-fall', None)]),
+    # THE BRUTE's OWN RIG (P8, the owner: the model is kept, its rig was the fault): the mesh AS MADE; its bones, its weights, the closed cracks,
+    # the normals + every clip are built in code — scripts/lightsout_brute_rig.py
+    'brute': dict(src='bosses/models/brute.glb', rig='lightsout_brute_rig', fps=20, tris=None, tex=512, glow=256,
+                  credit='3D model generated with Meshy (free plan — the credit is required); its rig + clips: ours, built in code'),
     'overlord': dict(src='bosses/models/overlord.glb', tris=None, tex=512, glow=256, sway=True, credit='Meshy (Ben\'s Pro plan — owned)'),
     'mothership': dict(src='mothership/mothership.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Pancake", Ultimate Spaceships Pack (CC0 1.0)'),
     'scout': dict(src='level/scout.glb', tris=None, tex=None, flat=True, credit='Quaternius — "Striker", Ultimate Spaceships Pack (CC0 1.0)'),
@@ -800,7 +797,7 @@ def world_art(manifest):
 
 CREDITS_MD = """# LIGHTS OUT — the packed files' credits (written by scripts/build-lightsout-assets.py)
 
-- `models/brute.glb` — **3D model generated with Meshy** (Meshy free plan: this credit is REQUIRED). Rig + Walk / Hit / Death: Meshy presets; Aim: Mixamo "Rifle Aiming Idle" + a hand-set cannon arm, baked.
+- `models/brute.glb` — **3D model generated with Meshy** (Meshy free plan: this credit is REQUIRED). Its rig + every clip are ours, built in code (scripts/lightsout_brute_rig.py).
 - `models/trooper.glb` — "SWAT" by **Quaternius** (quaternius.com), CC0 1.0. Downed + Revive: Mixamo, retargeted, baked.
 - `models/walker.glb` — "Alien low poly" by **Smithy217** (BlendSwap 66561), CC0 1.0. Rig + Walk / Death: Meshy presets; Attack: Mixamo "Mutant Swiping", baked.
 - `models/swarmer.glb` — made with Meshy on Ben's paid Pro plan (owned). Run: Mixamo "Running Crawl", baked.
