@@ -9,7 +9,8 @@
 //   vary   the pitch: ± this part of 1, walked through a fixed table (never the same twice in a row)
 //   pri    who gives way when every voice is taken (higher stays)
 //   front  THE WARNINGS + the run's big moments: voices of their own, round the duck: hits + deaths can never starve or bury them
-//   duck   { by: dB, ms }: everything NOT in front dips by that much while it sounds
+//   duck   { by: dB, ms, from }: everything NOT in front dips by that much while it sounds (`from`: only at this loudness k or more — a teammate's
+//          hurt never dips your game)
 //   fade   [from, over] s: the tail's fade — BAKED into the file (the script's KEEP): a record, the player does nothing with it
 //   loop   [from, to] s of the decoded file: it plays from its start (the spin-up, the zap) ONCE, then circles this
 //   hang   ms a loop outlives its last `on` frame (a beam that blinks for a frame never restarts)
@@ -21,7 +22,7 @@ const row = (id, gain, cap, gap, vary, pri, more = null) => {
   const d = SOUND_DATA[id];
   return F({ id, file: id, gain, cap, gap, vary, pri, front: false, duck: null, fade: null, loop: d.loop ? F([d.loop.at, d.loop.at + d.loop.len]) : null, hang: 0, s: d.s, ...more });
 };
-const duck = (by, ms) => F({ by, ms }), fade = (a, b) => F([a, b]);
+const duck = (by, ms, from = 0) => F({ by, ms, from }), fade = (a, b) => F([a, b]);
 export const SOUNDS = F([
   // ---- the guns: they fire all run long — LOW
   row('railgun',         -12,  3,  60, 0.04, 4, { fade: fade(0.62, 0.60) }),
@@ -37,8 +38,8 @@ export const SOUNDS = F([
   // ---- THE WARNINGS: always heard
   row('brute-charge',      0,  2,  80, 0,    9, { front: true, duck: duck(-9, 1000) }),
   row('overlord-slam',     0,  1, 300, 0,    9, { front: true, duck: duck(-9, 1200), fade: fade(1.30, 0.90) }),
-  row('player-hurt',       0,  2, 250, 0.04, 8, { front: true, duck: duck(-8, 350), fade: fade(0.45, 0.45) }),
-  row('brute-blast',      -2,  2, 100, 0.03, 8, { front: true, duck: duck(-6, 500), fade: fade(0.72, 0.80) }),
+  row('player-hurt',       0,  2, 250, 0.04, 8, { front: true, duck: duck(-8, 350, 0.5), fade: fade(0.45, 0.45) }),
+  row('brute-blast',      -4,  2, 150, 0.03, 8, { fade: fade(0.72, 0.80) }),
   // ---- you + yours
   row('downed',           -2,  2, 300, 0,    7, { front: true, duck: duck(-6, 700), fade: fade(1.30, 1.00) }),
   row('revive',           -5,  2, 300, 0,    6),

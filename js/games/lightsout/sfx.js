@@ -113,7 +113,7 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a) } = {}
   /** a warning was taken back (its brute died): the duck goes when nothing in front still holds it */
   function undip() {
     const t = now(busCtx); let z = 0;
-    for (let i = 0; i < fronts.length; i++) { const v = fronts[i], d = v.on && SOUNDS[v.n].duck; if (d && v.at + d.ms > z) z = v.at + d.ms; }
+    for (let i = 0; i < fronts.length; i++) { const v = fronts[i], d = v.on && SOUNDS[v.n].duck; if (d && v.k >= d.from && v.at + d.ms > z) z = v.at + d.ms; }
     if (duckEnd <= t || z >= duckEnd) return;
     duckEnd = z > t ? z : t;
     const p = soft.gain; p.cancelScheduledValues(t / 1000); p.setValueAtTime(p.value, t / 1000);
@@ -146,7 +146,7 @@ export function createSfx({ eng = ENGINE, fetchFn = (...a) => fetch(...a) } = {}
       src.start(S, leadIn(buf) + (offset > 0 ? offset : 0));
       v.on = true; v.src = src; v.n = n; v.k = k; v.pri = s.pri; v.at = t0; v.until = t0 + (s.s - (offset > 0 ? offset : 0)) / rate * 1000 + 40;
       last[n] = t0; lastK[n] = k; played[n]++;
-      if (s.duck) dip(s.duck, t0);
+      if (s.duck && k >= s.duck.from) dip(s.duck, t0);
       count(sounding);
       return true;
     } catch { return false; }
