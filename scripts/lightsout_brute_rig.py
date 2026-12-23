@@ -1,4 +1,12 @@
-"""LIGHTS OUT P8 — THE BRUTE's OWN RIG (docs/lightsout.md "THE BRUTE's RIG"): built in code from the mesh as made, nothing of the delivery's auto-rig."""
+"""LIGHTS OUT P8 — THE BRUTE's OWN RIG (docs/lightsout.md "THE BRUTE's RIG"): built in code from THE MESH AS MADE (bosses/models/brute.glb); nothing of the
+delivery's auto-rig, none of its clips. scripts/build-lightsout-assets.py calls build(ctx) (the CAST row's `rig`).
+
+ 1 THE CRACKS    every border vertex welded to the one across its slit, every T-junction put into the edge it lies on: the skin is closed
+ 2 THE PIECES    a name a face: grown from a seed on each plate over the mesh's own faces, stopped by the valleys between the plates + by a change of colour
+ 3 THE SKIN      a plate = one bone, whole. Only the undersuit, the neck + the bare arms blend (harmonic: the smooth in-between of the plates they touch)
+ 4 THE NORMALS   by position, area-weighted, split at a crease; the head + the bare skin never split
+ 5 THE POSES     numbers in a square frame (he was made turned 20 deg to his right); two-bone legs from the balls of the feet; every clip is code
+"""
 import math
 import numpy as np
 
@@ -23,7 +31,7 @@ def border(T):
 
 
 def seal(P, UV, F):
-    """weld what lies together across a slit, insert the T-junctions' vertices in the edge they lie on → P, UV, F, the report"""
+    """weld what lies together across a slit, insert the T-junctions' vertices in the edge they lie on â†’ P, UV, F, the report"""
     X, inv = positions(P)
     X = [x for x in X]
     cu = [tuple(u) for u in UV]                                                # a wedge's UV
@@ -83,7 +91,7 @@ def seal(P, UV, F):
 
 
 # ---------------------------------------------------------------- 2. THE PIECES: grown over the mesh's own faces from a seed on each plate; a valley (a concave crease) and a change of colour cost far more than distance
-# a seed = (from where the ray comes, two coordinates): 'f' front (x, y) · 'b' back (x, y) · 'l' his left, from +x (z, y) · 'r' his right, from -x (z, y) · 'u' from below (x, z)
+# a seed = (from where the ray comes, two coordinates): 'f' front (x, y) Â· 'b' back (x, y) Â· 'l' his left, from +x (z, y) Â· 'r' his right, from -x (z, y) Â· 'u' from below (x, z)
 SEEDS = {
     'head': [('f', 0.06, 2.4), ('f', 0.06, 2.0), ('f', -0.1, 2.23), ('f', 0.22, 2.23), ('b', 0.05, 2.45), ('l', 0.05, 2.35), ('r', 0.1, 2.35), ('f', 0.06, 2.1), ('l', 0.3, 2.2), ('r', 0.3, 2.2)],
     'neck': [('f', 0.0, 1.93), ('r', 0.1, 2.05)],
@@ -114,7 +122,7 @@ SEEDS = {
     'ankleL': [('b', 0.65, 0.18)], 'ankleR': [('b', -0.35, 0.18)],
 }
 SOFT = ('neck', 'armL', 'armR', 'sleeveL', 'sleeveR', 'waist', 'hipL', 'hipR', 'hamL', 'hamR', 'ankleL', 'ankleR')
-VALLEY = 0.5; HUE = 0.6                       # m a radian of valley · m a unit of brightness
+VALLEY = 0.5; HUE = 0.6                       # m a radian of valley Â· m a unit of brightness
 ARM_PIN = (0.35, 0.72)                         # the stretch of an upper arm that is all its own bone
 
 
@@ -186,11 +194,12 @@ BARREL_YAW, BARREL_DOWN = math.degrees(math.atan2(-BARREL[0], BARREL[2])), math.
 
 
 def skin(X, T, names, L, area):
-    """→ W (positions × bones, rows summing to 1), PART (a position: 0 = soft)"""
+    """â†’ W (positions Ã— bones, rows summing to 1), PART (a position: 0 = soft)"""
     n, nb = len(X), len(BONES); vote = np.zeros((n, len(names)))
     for k in range(3): np.add.at(vote, (T[:, k], L), area + 1e-9)
     for i, nm in enumerate(names):
         if nm in SOFT: vote[:, i] = 0
+        if nm == 'head': vote[:, i] *= 1e6   # (all of the head follows the head: at the collar a shared point is the head's)
     rigid = vote.max(1) > 0; best = vote.argmax(1)
     W = np.zeros((n, nb)); part = np.zeros(n, np.int64); pin = rigid.copy()
     for v in np.nonzero(rigid)[0]: W[v, BONES.index(BONE_OF[names[best[v]]])] = 1.0; part[v] = 1 + PARTS.index(names[best[v]])
@@ -213,7 +222,7 @@ def skin(X, T, names, L, area):
     return W, part
 
 
-INSET, INSET_EDGE = 0.75 / 512, 0.3 / 512   # (of the picture: three quarters of a texel of the 512 albedo; less where a painted edge � the eye's rim � runs over the seam)
+INSET, INSET_EDGE = 0.75 / 512, 0.3 / 512   # (of the picture: three quarters of a texel of the 512 albedo; less where a painted edge — the eye's rim — runs over the seam)
 
 
 def inset(UV, F, lum):
@@ -304,8 +313,8 @@ def part_way(R, k):
 
 
 # one pose = these numbers. STANCE = the mesh exactly as made.
-#  h: the hips' shift from where they were made (m) · hy hp hr / cy cp cr / ny np nr: the hips, the chest, the head · by up br: the barrel's yaw, its raise from as made (36.8 = level), its roll
-#  nx nu nz: the head's own place in the collar (m, in the chest's frame) � ry rp rr: the right upper arm against the chest · ly lp lr: the left one · le ley: the left elbow, bent · wp wr: the left wrist · rs: the right shoulder driven back (m)
+#  h: the hips' shift from where they were made (m) Â· hy hp hr / cy cp cr / ny np nr: the hips, the chest, the head Â· by up br: the barrel's yaw, its raise from as made (36.8 = level), its roll
+#  nx nu nz: the head's own place in the collar (m, in the chest's frame) · ry rp rr: the right upper arm against the chest Â· ly lp lr: the left one Â· le ley: the left elbow, bent Â· wp wr: the left wrist Â· rs: the right shoulder driven back (m)
 #  feet: x z = from where they were made (m), a = their turn from as made (deg), y = lift, p = heel up, t = toe bend
 KEYS = ['hx', 'hy_', 'hz', 'hy', 'hp', 'hr', 'cy', 'cp', 'cr', 'ny', 'np', 'nr', 'nx', 'nu', 'nz', 'by', 'up', 'br', 'ry', 'rp', 'rr', 'rs', 'ly', 'lp', 'lr', 'le', 'ley', 'wp', 'wr'] + [f + k for f in 'LR' for k in 'xzaypt']
 STANCE = {k: 0.0 for k in KEYS}; STANCE.update(hy=-FACE_HIPS, cy=-FACE_CHEST, by=-BARREL_YAW)
@@ -321,7 +330,7 @@ def about(R, p, q=None):
 
 
 def leg(s, Mh, d):
-    """two-bone IK: hip → knee → ankle, the knee over the toes"""
+    """two-bone IK: hip â†’ knee â†’ ankle, the knee over the toes"""
     H0, K0, A0 = JOINT['Hip' + s], JOINT['Knee' + s], JOINT['Ankle' + s]; H = (Mh @ np.append(H0, 1))[:3]
     turn = d[s + 'a']; Rf = Ry(turn) @ (Ry(TOE[s]) @ Rx(d[s + 'p']) @ Ry(-TOE[s]))
     B0 = JOINT['Ball' + s]   # (the turn is about the ankle, the heel's lift about the ball: a rolling foot never slides)
@@ -345,7 +354,7 @@ def leg(s, Mh, d):
 
 
 def solve(d):
-    """a pose → {bone: its 4 × 4 from the mesh as made}, how far the legs reach (1 = straight)"""
+    """a pose â†’ {bone: its 4 Ã— 4 from the mesh as made}, how far the legs reach (1 = straight)"""
     J = JOINT; M = {}; at = lambda b, p: (M[b] @ np.append(p, 1))[:3]
     Rh, Rc = ypr(d['hy'], d['hp'], d['hr']), ypr(d['cy'], d['cp'], d['cr']); Bh, Bc = Rh @ Ry(FACE_HIPS), Rc @ Ry(FACE_CHEST)
     M['Hips'] = about(Bh, J['Hips'], J['Hips'] + np.array([d['hx'], d['hy_'], d['hz']]))
@@ -367,7 +376,7 @@ def solve(d):
     return M, reach
 
 
-PAD = {'L': 0.4, 'R': 0.4}
+PAD = {'L': 0.62, 'R': 0.4}
 
 
 def ease(k): return k * k * (3 - 2 * k)
@@ -378,7 +387,7 @@ def mix(a, b, k): return {q: a[q] + (b[q] - a[q]) * k for q in a}
 
 
 def track(keys, t):
-    """keys = [(time, pose, the ease INTO it)] → the pose at t"""
+    """keys = [(time, pose, the ease INTO it)] â†’ the pose at t"""
     if t <= keys[0][0]: return dict(keys[0][1])
     for (t0, a, _), (t1, b, e) in zip(keys, keys[1:]):
         if t <= t1: return mix(a, b, e((t - t0) / (t1 - t0)))
@@ -415,7 +424,7 @@ def walk(ph):
     turn = math.cos(tau * ph)                                                     # +: the left leg in front
     d['hy'] = -7 * turn; d['hr'] = -3.2 * side; d['hp'] = 4 + 2 * drop
     d['cy'] = 6.5 * turn; d['cr'] = 3.0 * side; d['cp'] = 8 + 2.5 * drop + 3.5 * jolt
-    d['np'] = 2 + 1.0 * drop + 0.8 * jolt; d['ny'] = 1.2 * turn; d['nr'] = 0.8 * side; d['nx'], d['nu'], d['nz'] = 0.03, -0.022, -0.02
+    d['np'] = -8 + 1.0 * drop + 0.8 * jolt; d['ny'] = 1.2 * turn; d['nr'] = 0.8 * side; d['nx'], d['nu'], d['nz'] = 0.03, -0.022, -0.02
     lag = math.cos(tau * (ph - 0.09)); q2 = (q - 0.10) % 1.0; jl = math.exp(-q2 * 5) * math.sin(q2 * 9)
     d['by'] = -7 + 7.0 * lag; d['up'] = 2.5 - 3.5 * jl + 3.0 * lag; d['ry'] = 0; d['rp'] = -2 + 5 * lag; d['rr'] = -3 - 1.0 * lag
     d['lp'] = 4 + 15 * math.cos(tau * (ph - 0.05)); d['lr'] = 5 + 1.5 * jl; d['le'] = 8 - 10 * math.cos(tau * (ph - 0.12)) + 3 * jl; d['wp'] = 4 * jl
@@ -425,19 +434,19 @@ def walk(ph):
 # ---- STANDING: as made, breathing
 def idle(ph):
     b = 0.5 - 0.5 * math.cos(2 * math.pi * ph); c = math.sin(2 * math.pi * ph)
-    return pose(hy_=-0.012 * b, cp=1.8 - 2.6 * b, hp=0.6 * b, np=0.6 - 0.8 * b, cr=0.5 * c, up=1.2 * b, rp=-0.8 * b, rr=-1.6 * b, lr=2.2 * b, lp=-0.8 * b, le=1.5 * b, ny=0.8 * c)
+    return pose(hy_=-0.012 * b, cp=1.8 - 2.6 * b, hp=0.6 * b, np=-5.4 - 0.8 * b, cr=0.5 * c, up=1.2 * b, rp=-0.8 * b, rr=-1.6 * b, lr=2.2 * b, lp=-0.8 * b, le=1.5 * b, ny=0.8 * c)
 
 
 IDLE = idle(0.0)
 # ---- THE SHOT: up, then into it
 LEVEL = BARREL_DOWN - 1.0
-RAISED = pose(hx=0.02, hy_=-0.03, hz=0.0, hy=-10, cy=-4, cp=0, cr=1.0, np=1, ny=-2, by=0, up=LEVEL + 3, rp=4, rr=-10, lp=6, lr=14, le=18)
-BRACED = pose(hx=0.03, hy_=-0.135, hz=0.05, hy=-8, hp=7, cy=2, cp=17, cr=2.0, np=4, ny=-3, nr=2.5, nx=0.03, nu=-0.03, nz=-0.035, by=0, up=LEVEL, rp=2, rr=-12, ry=0, lp=22, lr=22, le=34, wp=-6)
-KICKED = pose(hx=0.05, hy_=-0.20, hz=-0.09, hy=-15, hp=-3, cy=-15, cp=-7, cr=2.0, np=-2, ny=-2, by=-4, up=LEVEL + 17, rp=20, rr=-14, rs=0.05, lp=-8, lr=26, le=30, wp=8)
+RAISED = pose(hx=0.02, hy_=-0.03, hz=0.0, hy=-10, cy=-4, cp=0, cr=1.0, np=-5, ny=-2, by=0, up=LEVEL + 3, rp=4, rr=-10, lp=6, lr=14, le=18)
+BRACED = pose(hx=0.03, hy_=-0.135, hz=0.05, hy=-8, hp=7, cy=2, cp=17, cr=2.0, np=-6, ny=-3, nr=2.5, nx=0.03, nu=-0.03, nz=-0.035, by=0, up=LEVEL, rp=2, rr=-12, ry=0, lp=22, lr=22, le=34, wp=-6)
+KICKED = pose(hx=0.05, hy_=-0.20, hz=-0.09, hy=-15, hp=-3, cy=-15, cp=-7, cr=2.0, np=-10, ny=-2, by=-4, up=LEVEL + 17, rp=20, rr=-14, rs=0.05, lp=6, lr=27, le=26, wp=6)
 
 
 def aim(t):
-    return track([(0.0, IDLE, None), (0.10, mix(IDLE, pose(hy_=-0.03, cp=5, cy=-26, by=-30, up=-4, lp=4, np=1), 1.0), ease), (0.42, RAISED, lambda k: out_(k, 2.4)), (0.50, RAISED, ease), (0.92, BRACED, ease), (1.0, BRACED, ease)], t)
+    return track([(0.0, IDLE, None), (0.10, mix(IDLE, pose(hy_=-0.03, cp=5, cy=-26, by=-30, up=-4, lp=4, np=-3), 1.0), ease), (0.42, RAISED, lambda k: out_(k, 2.4)), (0.50, RAISED, ease), (0.92, BRACED, ease), (1.0, BRACED, ease)], t)
 
 
 def fire(t):
@@ -446,10 +455,10 @@ def fire(t):
 
 
 # ---- THE FALL: the hit, the knees go, he comes down on his back
-HIT = pose(hy_=-0.06, hz=-0.05, hp=-4, cp=-14, cy=-14, np=-16, up=14, by=-24, rr=-14, rp=-6, lp=-20, lr=30, le=20)
+HIT = pose(hy_=-0.06, hz=-0.05, hp=-4, cp=-14, cy=-14, np=-16, up=14, by=-24, rr=-10, rp=-5, lp=-12, lr=18, le=10)
 BUCK = pose(hy_=-0.40, hz=-0.14, hp=-4, hy=-12, cp=8, cy=-10, np=14, up=4, by=-28, rr=-16, rp=4, lp=-6, lr=26, le=10)
 FALL = pose(hy_=-0.66, hz=-0.42, hp=-34, hy=-8, cp=-34, cy=-6, np=-14, nr=-6, up=26, by=-40, rr=-34, rp=-22, lp=-34, lr=48, le=22)
-DOWN = pose(hy_=-0.85, hz=-0.55, hp=-74, hy=-4, cp=-84, cy=-2, np=-80, ny=8, nr=-10, up=32, by=-52, rr=-62, rp=8, lp=4, lr=66, le=12, Lz=0.12, La=10, Lp=-34, Ly=0.205, Ra=-8, Rp=-12, Ry=0.075)
+DOWN = pose(hy_=-0.85, hz=-0.55, hp=-74, hy=-4, cp=-84, cy=-2, np=-80, ny=8, nr=-10, up=32, by=-52, rr=-54, rp=8, lp=4, lr=54, le=12, Lz=0.12, La=10, Lp=-34, Ly=0.205, Ra=-8, Rp=-12, Ry=0.075)
 SPINE_, ARM_, GUN_ = ('Hips', 'Spine', 'Chest', 'Head', 'PadL', 'PadR', 'ThighL', 'ThighR'), ('ForeArmL', 'HandL'), ('Cannon',)
 
 
@@ -472,10 +481,10 @@ def landed(V):
     return d
 
 
-def death(t, V, D=[]):
-    if not D: D.append(landed(V))
-    E = D[0]; up = dict(E, hy_=E['hy_'] + 0.035, cp=E['cp'] + 5, np=E['np'] + 7, lp=E['lp'] - 8, up=E['up'] + 5)
-    d = track([(0.0, IDLE, None), (0.10, HIT, lambda k: out_(k, 2)), (0.36, BUCK, lambda k: in_(k, 1.6)), (0.56, FALL, lambda k: k), (0.75, E, lambda k: in_(k, 1.5)), (0.83, up, lambda k: out_(k, 2)), (0.92, E, lambda k: in_(k, 2)), (1.0, E, ease)], t)
+def death(t, V, E):
+    """E = where he comes to lie (`landed`)"""
+    up = dict(E, hy_=E['hy_'] + 0.035, cp=E['cp'] + 5, np=E['np'] + 7, lp=E['lp'] - 8, up=E['up'] + 5)
+    d = track([(0.0, IDLE, None), (0.12, HIT, lambda k: out_(k, 1.6)), (0.36, BUCK, lambda k: in_(k, 1.6)), (0.56, FALL, lambda k: k), (0.75, E, lambda k: in_(k, 1.5)), (0.83, up, lambda k: out_(k, 2)), (0.92, E, lambda k: in_(k, 2)), (1.0, E, ease)], t)
     low = lowest(d, V, SPINE_)
     if low < 0: d['hy_'] -= low
     for key, bones, sg in (('lp', ARM_, -1), ('up', GUN_, 1)):
@@ -508,18 +517,32 @@ def build(ctx):
     _, ui = np.unique(np.round(np.hstack([X[inv], UV]), 5), axis=0, return_inverse=True); ui = ui.reshape(-1); UU = np.zeros((ui.max() + 1, 2)); UU[ui] = UV; UV = inset(UU, ui[F], img.mean(2))[ui]
     out = dict(P=X[pc], N=C.reshape(-1, 3), UV=UV[c], F=np.arange(len(c)).reshape(-1, 3), COL=None, PAINT=np.zeros(len(c), np.int64), J=Ji[pc], W=Wi[pc], PART=part[pc].astype(np.uint8), textured=True)
     # the poses
-    rows, clips = [], {}; far = 0; one = W.argmax(1); V = {b: X[(part > 0) & (one == i)] for i, b in enumerate(BONES)}
+    rows, clips = [], {}; far = 0; one = W.argmax(1); V = {b: X[(part > 0) & (one == i)] for i, b in enumerate(BONES)}; end = landed(V)
     for name, fn, loop, ln, rate in CLIPS:
         r = rate or fps; frames = int(round(ln * r)) + (0 if loop else 1); clips[name] = dict(row=len(rows), frames=frames, len=ln, loop=loop)
         if name == 'walk': clips[name]['speed'] = WALK['speed']
         prev = None
         for f in range(frames + 1):
             t = (f % frames) / frames if loop else min(f, frames - 1) / (frames - 1) * ln
-            G, reach = solve(fn(t, V) if fn is death else fn(t)); far = max(far, reach); row = np.zeros((len(BONES), 8))
+            G, reach = solve(fn(t, V, end) if fn is death else fn(t)); far = max(far, reach); row = np.zeros((len(BONES), 8))
             for b, bnm in enumerate(BONES):
                 q = quat(G[bnm][:3, :3])
                 if prev is not None and q @ prev[b, :4] < 0: q = -q
                 row[b, :4] = q; row[b, 4:7] = G[bnm][:3, 3]
             rows.append(row); prev = row
-    lines.append(f'the legs reach {far:.3f} of their length at most')
-    return dict(M=out, bones=BONES, poses=np.array(rows), clips=clips, parts=PARTS, muzzle=dict(bone='Cannon', p=[round(float(x), 4) for x in MOUTH], d=[round(float(x), 5) for x in BARREL]), lines=lines)
+    # THE PROMISES
+    poses = np.array(rows); hi = Wi.max(1)
+    assert (Wi.sum(1) == 255).all() and (hi[part > 0] == 255).all(), 'a plate on two bones'
+    assert set(part) == set(range(len(PARTS) + 1)), 'a part without a vertex'
+    assert (part[np.unique(T[L == names.index('head')])] == 1 + PARTS.index('head')).all(), 'the head is not whole'
+    assert far < 0.97, f'a leg locked straight ({far:.3f})'
+    low, k = 9.0, 0
+    for name, c_ in clips.items():
+        for f in range(c_['frames']):
+            r_ = poses[c_['row'] + f]; y = min(float((V[b] @ unquat(r_[i, :4])[1] + r_[i, 5]).min()) for i, b in enumerate(BONES) if len(V[b]))
+            low = min(low, y); assert y > -0.02, f'{name}, frame {f}: {-y:.3f} m under the roof'
+    G, _ = solve(aim(1.0)); mz = (G['Cannon'] @ np.append(MOUTH, 1))[:3]; dr = G['Cannon'][:3, :3] @ BARREL; off = math.degrees(math.acos(min(1.0, float(dr[2]))))
+    assert off < 2.0 and 1.2 < mz[1] < 1.6 and mz[0] < -0.4, f'the barrel at the shot: {off:.1f} deg off, {mz}'
+    lines.append(f'{len(PARTS)} rigid parts on {len(BONES)} bones: {int((part > 0).sum())} of {len(part)} points whole on one bone, the rest blended')
+    lines.append(f'the legs reach {far:.3f} of their length at most; the lowest point of any frame {low * 1000:.0f} mm; at the shot the mouth is at ({mz[0]:.2f}, {mz[1]:.2f}, {mz[2]:.2f}) m, {off:.1f} deg off +z')
+    return dict(M=out, bones=BONES, poses=poses, clips=clips, parts=PARTS, muzzle=dict(bone='Cannon', p=[round(float(x), 4) for x in MOUTH], d=[round(float(x), 5) for x in BARREL]), lines=lines)
