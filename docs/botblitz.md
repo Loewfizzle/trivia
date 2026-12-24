@@ -1,7 +1,9 @@
 # BOT BLITZ — the game's doc
 
 A crowd runner for one thumb: from ONE bot with a pistol your army rolls up a space causeway, shooting straight ahead; a pair of gates fills the lane every
-2.75 s (bots, or a better gun), enemies stand or come between them, you drag to choose, dodge + aim.
+2.75 s, enemies + rolling rocks come between them, you drag to choose, dodge + aim.
+**THE HEART (the owner): mental math under time pressure.** Every pair has a right and a wrong answer; a wrong one usually means you gained less, sometimes that you lost
+more, now and then that you die.
 **LAB ONLY** (`/botblitz-lab` — unlisted, noindex, nothing counts): no `GAMES[]` row, no meta, no cartridge yet. Game id `botblitz`, CSS prefix `bb-`.
 The owner's decisions: docs/games/plan.md "BOT BLITZ". Passes: P1 (the core run) = docs/games/passes/botblitz-p1.md · P2 (combat) =
 docs/games/passes/botblitz-p2.md.
@@ -10,78 +12,90 @@ docs/games/passes/botblitz-p2.md.
 the army) · the delivery folder's working label never shows · enemy names stay EMPTY until the owner names them (`tuning.js#ENEMIES`): in the lab they are GREEN, SAUCER, WALKER, MAGENTA; an end card says only what they did.
 
 ## THE FILES
-`js/games/botblitz/` — the RULES (pure, integers): `tuning.js` (every number) · `course.js` (the beats) · `engine.js` (the run, the fire, the enemies, the log,
+`js/games/botblitz/` — the RULES (pure, integers): `tuning.js` (every number) · `army.js` (its width, reach, columns, what a gate makes of
+it) · `course.js` (the beats + the tricky pairs) · `engine.js` (the run, the fire, the enemies, the log,
 the replay) · `bot.js` (the autopilot). The VIEW: `look.js` (the zones, the colours, the camera's maths, pure) · `glsl.js` (the bend, the bloom, the outline
 hull) · `botmesh.js` (the bot in code + the cel shade) · `swarm.js` (the bodies — no three.js: unit-tested) · `world.js` (sky, causeway, rails, pylons) ·
-`atlas.js` (one picture: the signs, the gun cards, the icons) · `gates.js` · `foes.js` (enemies, walls, pods, strays, the dome) · `fx.js` · `hudgl.js` (the
+`atlas.js` (one picture: the signs, the gun cards, the icons) · `gates.js` · `foes.js` (enemies, rocks, pods, strays, the dome) · `fx.js` · `hudgl.js` (the
 count + the special's tag) · `labels.js` (every other number + icon) · `model.js` (the packed models) · `view.js` (one renderer, the tiers). The PAGE:
 `controls.js` (the drag) · `stage.js` (the loop) · `endscreen.js` · `cues.js` (the sound hooks) · `lab.js`. Art: `assets/botblitz/` (built by
 `scripts/build-botblitz-assets.py`), credits in its CREDITS.md + on the lab's panel (a .md never deploys).
 
 ## THE RULES
 - 60 ticks a second, `FP` 1000 = one unit, integers only; no `Math.random`, no Date, no frame clock (the unit test reads the source for them).
-- The log = `[tick, x]` change events. The same seed + log (+ the lab's count / gun / special) = the same run (`engine.js#replay`), hashed by `hashOf`.
+- A run = the rules' VERSION (`RULES`, now 2: in the run, its hash + its result) + the seed + the log of `[tick, x]` changes (`engine.js#replay`, `hashOf`).
 - START AS ONE, with a pistol. The first four pairs only give: ten or more come out of them whatever you take.
-- A pair is taken by the army's CENTRE at its tick; exactly on the middle = the left one. A glowing ring marks that centre through the crowd. ÷ floors, − below 1 = OUT, × and + stop at 9,999.
-- THE WIDTH is a pure function of the count (`halfWidth`): a root up to 300, a slower one up to 5,000 (4.1 of the lane's 4.5 units a side: a huge army can hardly
-  dodge). It keeps the centre inside the rails. The BODIES are decoration: 300 at most, past that they spread + grow.
+- A pair is taken by the army's CENTRE at its tick; exactly on the middle = the left one. A glowing ring marks that centre. ÷ floors, − below 1 = OUT, × and + stop at 9,999.
+- **+ AND − COUNT AS YOU SHOOT:** one hit = 1, live (−2, −1, 0, +1 …). Only the NEAREST pair is lit, from 14.4 units (2 s) ahead, + only a lit pair counts. **× ÷ AND THE GUNS ARE
+  LOCKED.** The live numbers sit in the run (`run.rows[i].l / .r = { op, n }`), hashed; `rowAt`'s row is never written. A hit is WORTH more later (`worthAt`: 1 · 2 from
+  beat 22 · 3 · 5 · 8 · 12) — by the course's distance, never the army's size, on gates only.
+- THE SHAPE is a pure function of the count: half width 0.4 at one, 2.15 at 100, 3.44 at 300, 3.9 at 5,000 — then only longer. What touches a rail is squashed there; contact uses
+  that shape and the bodies are drawn in it.
+- THE STEERING: the centre can always go 1.2 units each way or more (`REACH_MIN`). Its top speed is 1,120 FP a tick (`CX_MAX`): an 80 ms rail-to-rail swipe asks 1,117.
+- ONE LIST of at most 16 things (`THINGS`: kind, place, HP, phase … all hashed), rocks included; the boss (P3) goes in there too.
 - The rules eat the SMOOTHED thumb (`stage.js#tick`: ~80 ms critically damped, rounded to FP) — what you see is what decides.
 - One tick, in order: the thumb → the course ahead comes alive → THE FIRE → the special → the things → the gate.
 
 ## THE EVENTS
-`step(run, ev)` pushes: `gate` (+ `shut`) · `up` (a gate shot up) · `down` (shot down; `n` bots back) · `trade` (1 : 1) · `burst` (on the shield) · `lift` · `stomp` ·
-`smash` (a shut vault) · `warn` (a beam's / a stomp's spot is locked) · `gone` · `stray` · `special` · `spent` · `volley` · `boom` · `out`.
+`step(run, ev)` pushes: `gate` (+ `miss`: how many more the other side had) · `flip` (a − reached 0, then +) · `down` (shot down; `n` bots back; `gold`) · `trade` (1 : 1) ·
+`crash` (a rock) · `burst` (on the shield) · `lift` · `stomp` · `warn` (a beam's / a stomp's spot is locked) · `gone` · `stray` · `special` · `spent` (`s` 0 = the minigun) ·
+`volley` · `boom` · `zap` · `out`.
 
 ## THE GUNS
-A permanent level: PISTOL 3 → RIFLE 8 → MINIGUN 20 HP a second a column. Columns = 1 + one per 0.34 units of width, never over 12. Each column hits the FIRST
-thing straight ahead within 16 units: an enemy, a wall, a pod — or a gate that can still be shot up. HP is kept in 60ths. A GUN GATE always offers the next
-level; who has it already finds the gate's other card there (bots).
-**THE SHOOT-UP:** a gate with a meter goes ONE level once it is full: + doubles, × one more, − halves, ÷ one less. ÷ 2, − 1, gun gates + shut vaults have none.
-**THE VAULT:** a wall 5.2 units before a strong gate. Shot down, the gate opens; run into it shut: a third of the army (at least 3) and the gate stays shut.
+Columns = 1 + one per 0.34 units of width, never over 12; each shoots the NEAREST target straight ahead within 14.4 units, then the lit pair: a wide army splits its fire over both gates.
+Hits a second = 2 + 0.5 a column (PISTOL) · 4 + 1 (RIFLE) · 12 + 1.5 (MINIGUN). One approach: 1 bot + PISTOL 5 · 30 + RIFLE 20 · 300 + MINIGUN 60, some 45 of them faced.
+PISTOL → RIFLE is for good. THE MINIGUN IS TIMED: 10 s, then the RIFLE again; the ring round the army drains. Later gun gates offer it again: it starts anew, never stacks. Who has the
+RIFLE already finds that gate's other card (bots).
 
 ## THE ENEMIES
 | internal id | the owner's look | what it does |
 | --- | --- | --- |
-| `blob` | green jelly | stands (a clump, or a wall across the lane); trades 1 : 1, only the part of it the army meets |
-| `snatcher` | the saucer | hovers ahead 4 turns: follows, LOCKS a spot (0.77 s, a filling green ring), beams 1.2 s: lifts what stands there. Shot down: every stolen bot rains back |
-| `tripod` | the purple walker | walks ahead 6 beats: LOCKS a ring on you (0.9 s, purple), leaps: two fifths of what stands in it. Shot down: it bursts into bots |
-| `rogues` | the magenta army | a crowd like yours that runs at you; shrinks as it is shot; trades 1 : 1 |
+| `blob` | green jelly | stands (a clump, or right across the lane); trades 1 : 1, only the part of it the army meets |
+| `snatcher` | the saucer | hovers ahead 2 turns: follows, LOCKS a spot (0.77 s, a filling green ring), beams 1.2 s: lifts what stands there. Shot down: every stolen bot rains back |
+| `tripod` | the purple walker | HOPS ahead 3 beats (whole body, it never slides): LOCKS a ring on you (0.9 s, magenta), leaps: two fifths of what stands in it. Shot down: it bursts into bots |
+| `rogues` | the magenta army | spiky shapes of their own (at most 80 drawn) that run at you; fewer as they are shot; trade 1 : 1 |
 
-THE TELEGRAPH is always the enemy's own colour, lies solid over the crowd between two dark edges (the army's own ring steps back
-meanwhile) and fills from its middle as the blow comes. HP stands over each head; TWO
-NUMBERS NEVER STACK: a thing's number fades while it would lie on a pair's sign (`foes.js#see`).
+THE TELEGRAPH (never red) lies solid over the crowd between two dark edges and fills from its middle as the blow comes. HP stands over each head; TWO NUMBERS NEVER STACK: a thing's
+number (and a pod's icon with it) fades while it would lie on a pair's sign (`foes.js#see`).
+
+## THE ROLLING ROCKS
+Four lanes, 1.9 units wide, 2.4 units a second towards you, in sight for more than 3 s; a big white number each, one hit takes 1 off, at 0 it breaks. One that reaches the army takes
+the number left × the share of the rock the army covers (under 0.3 units: free), ONCE. Numbers by the expected army: ~7 at 10 bots, ~32 at 100, ~50 at 300. Charcoal with amber cracks
+that widen (`foes.js`, one instanced draw, ≤ 6 alive). About one in five is GOLD: a small number (5 – 8: what an army that faces it can really shoot) and strays or a pod's special inside.
+Alone first, later over an EASY pair only; ≤ 1 abreast at first, then 2, then 3, never all 4; ≤ 2 while a pair is lit; ≥ 3 units clear of every pair.
 
 ## THE SPECIALS
-A supply pod is shot open (HP on it, the icon over it), then touched: ROCKETS (10 s: three every 0.67 s, splash) · ARC LASER (10 s: jumps to three) · SHIELD (8 s:
-crowds burst on it, beam + stomp do nothing; walls + gates still count) · MAG-PULL (10 s: strays + open pods come from both rails). ONE slot, a new one replaces
-the old; its icon + a draining bar hang in an angled tag beside the count. STRAY BOTS (+ 5 to + 20) idle by the rails and join by touch.
+A supply pod is shot open (its number: 5 – 7), then touched: ROCKETS (10 s: three every 0.67 s, splash) · SHIELD (8 s: crowds + rocks burst on it, beam + stomp do nothing; gates still
+count) · ARC LASER (10 s) = CHAIN LIGHTNING: 2.5 separate strikes a second from the army's front to the nearest four ahead, off to the side too, 10 · 7 · 5 · 3 hits. ONE slot, a new
+one replaces the old; its icon + a draining bar hang in an angled tag beside the count. STRAY BOTS idle by the rails and join by touch.
 
 ## THE COURSE
-`rowAt(seed, i)` = beat `i` (a pair or none, its meter, what stands before it), alone, in any order: P3's endless sectors plug in there. `bb-test-2` = THE TOUR,
-the lab's own (44 beats, 2 min: every new thing alone first, then the mixes) · `bb-test-1` = P1's gates only (the first golden run) · `bb-only-<id>` = one enemy ·
-`bb-stress` = × 2 for ever · `bb-stress-combat` = everything at once · any other seed = the drawn ramp (PLAIN, not fair: P3 replaces it).
+`rowAt(seed, i)` = beat `i` (a pair or none + what stands before it), alone, in any order; frozen. It is written for an EXPECTED army it works out from its own pairs
+(`planAt(seed, i)`: `e`, `aim`, `role`) — never for the player's. Seeds: `bb-test-2` = THE TOUR (the lab's own, 39 beats, ~1:50: every new thing alone first, then the mixes, then the plain
+ramp) · `bb-test-1` = P1's gates · `bb-only-<id>` (`rock` too) = one thing · `bb-stress` · `bb-stress-combat` = everything at once · any other = the plain ramp.
+**THE TRICKY PAIRS** (`tricky`): × or ÷ against + or −. After full fire at the army it is aimed at, the two results are ~25 % apart early, 15 in the middle, 12 later, never under 10. In
+about half the +/− side loses as printed and wins shot well; in the other half the locked side still wins. Of every three pairs one is aimed at 0.7 ×, one at 1 ×, one at 1.4 × the
+expected army. Round numbers, ×3 / ÷3 rare, no − or ÷ before 0:25, a × 2 is paid back by a ÷ 2 or a big −; about one pair in six is easy. Deadly pairs are easy math, late, never with rocks.
+Measured (300 seeds), a wrong pick is mild / painful / deadly: 70 / 30 / 0 early, 52 / 41 / 6 in the middle, 52 / 42 / 5 later.
 
 ## THE AUTOPILOT
-`bot.js` weighs 17 places: the better gate, what meets the army, a locked spot, strays, walls it can still shoot. The careful one lasts 117 s of THE TOUR (a
-middle drawn run ~140 s); who never steers 39 s (~56 s), never in the opening — pinned in the tests.
+`bot.js`: it does the sums with the hits it can still land, faces the gate it wants, shoots what is ahead, goes round what it can't shoot, steps out of a locked spot. `rule` = how often it
+picks right (0 – 1), or `'live'` (always + / −), `'lock'` (always × ÷). **THE REPORT** (200 runs each) is in the pass log; its order is pinned in the tests.
 
 ## THE DRAG
 FREEFALL's: relative, one finger, every coalesced sample; let go only by its own lift or an empty glass (THE GHOST THUMB rule). A screen-width swipe = 1.1 ×
-the lane. What the rails keep back PRESSES the army (it narrows + lengthens); turning back answers at once (no dead zone).
+the lane. What the rails keep back leans on the army; turning back answers at once (no dead zone).
 
 ## THE SWARM
-300 places in a loose hex pack, nearest first; a soft spring each (its own stiffness: the crowd flows), a grid for the neighbours' push. A small army's bots
-stand up to 40 % bigger (`BIG`); past 300 the same bodies spread + grow (`kin`, ≤ 1.2 ×) with the rules' width. New bots are born IN the gate's line and run in;
-the lost go over the rail on the side of the gate that took them, up the beam, or out from the blow; a loss the bodies hide is shown with copies (≤ 70).
-THE FIRE: the two foremost bodies of 24 columns, in a golden-ratio stride (never a volley), 4.6 / 8 / 13.5 shots a second a column, ≤ 96 bolts in the air; a bolt
-ends where the rules' shot lands. Sideways the front leads + the rear trails (`lag` by place).
+One body a bot up to TWELVE, then about one for every three, 115 at 300 and past it (`bodiesOf`): fewer, bigger robots with clear gaps (the owner). A loose pack, rows further
+apart than files; a soft spring each (the crowd flows), a grid for the neighbours' push. The bodies' size + spread (`kin`) fill the rules' own shape, side by side at a rail. New bots are
+born IN the gate's line and run in; the lost go over the rail, up the beam, or out from the blow; a loss the bodies hide is shown with copies (≤ 70). Losses to a crowd or a beam come in
+batches, ten a second. THE FIRE: the two foremost bodies of 24 columns, in a golden-ratio stride (never a volley), ≤ 96 bolts in the air; a bolt ends where the rules' shot lands.
 
 ## THE BOT
-A ROBOT, not a bubble (the owner, P2): a pale cyan helmet, ONE BOLD WHITE BAND in a dark groove, a blue belly. The band's axis is TILTED 40° to the camera: a level band
-reads as a ring from up there and 300 rings as a carpet; tilted it lies straight across what you see of each bot, and in a crowd every
-bot wears it at its own slant (in step the bands joined into stripes across the army). One geometry (592 triangles), one instanced draw (+ its shadow, + its twin in the glow's scene); per bot two vec4s. In a
-big army the antenna sinks in and the body gets 12 % taller. Cel: the toon material + a 3-step map, a hard highlight, a dark step at every edge + towards the feet.
-NO outline on the army; the hull outline is the models' + the gates'. The rogues = the same mesh in magenta, facing you.
+A ROBOT, not a bubble (the owner, P2): a bright blue ball, ONE BOLD WHITE BAND at each bot's own slant, two big blue feet under it, an antenna with a pale tip. One geometry (602
+triangles), one instanced draw (+ its shadow, + its twin in the glow's scene); per bot two vec4s. Cel: the toon material + a 3-step map, a hard highlight, a dark step at every edge. NO
+outline on the army; the hull outline is the models' + the gates'. The rogues have their own spiky geometry (`spikeGeometry`).
 
 ## THE HERO
 Bot number one: the packed model, alone in the opening, facing you; he turns, runs, and stays the model while the army has ≤ 12 bodies. His upper half is lifted to
@@ -92,10 +106,11 @@ the army's pale cyan in the shader (the file is the owner's, untouched).
 shader (saturation × 1.75) and outlined, so they read at 40 px. One that can't be fetched is played without; its number + telegraph still show.
 
 ## THE GATES
-ELECTRIC BLUE / hot RED + a SHAPE each: + thick · × double · ÷ split · − jagged · a gun gate = an armoured frame with the gun's silhouette + its name. The panel leans away
-so its face looks up at the camera; the numerals (Chakra Petch 700, one atlas, white + a dark outline) are ≥ 47 pt tall two seconds out at the widest zoom
-(`view.numeralPt(14.4)`) and are drawn OVER the bolts. The meter = a thick bar over the frame; full = a white pop. A shut vault's gate is grey. × : the inner of its two frames is lit; a shut vault's number is
-out, a lit lock before it. Two pairs are read at once, never three. A gate comes + goes by its SIZE (0.17 s, white), never blended.
+ELECTRIC BLUE / hot RED + a SHAPE each: + thick · × double · ÷ split · − jagged · a gun gate = an armoured frame with the gun's silhouette + its name. LIVE + LOCKED look different: + and − are
+glass and tick with each hit, × ÷ and the guns are solid metal, shots spark off. Through 0: a white flash, then colour AND frame change together, never a blend (red to blue goes purple);
+exactly 0 is white. Digits of one width, redrawn at most ten times a second. The gate the centre faces brightens, the other dims. The panel leans back so its face looks up at the
+camera; the numerals are ≥ 47 pt tall two seconds out (`view.numeralPt(14.4)`) and are drawn OVER everything. "+15 MORE": small + white on the side you missed, 0.7 s, no buzz, no
+shake. A gate comes + goes by its SIZE (0.17 s, white).
 
 ## THE ZONES
 The looks (they replaced day / night): 1 = DEEP SPACE (the night painting, bloom) · 2 = MARS (the day painting, no bloom: white cores, the colour, a navy edge).
@@ -113,7 +128,7 @@ red fades to cyan THROUGH WHITE (a straight mix passes the enemies' colours).
 ## THE CAMERA
 55° lens, 36° down, the army's centre at 70 % of the height. Such a camera never sees a flat horizon — so THE CAUSEWAY BENDS: every vertex drops `f² × bend`
 (`glsl.js#BEND`), `bendFor` puts the crest at 25.5 % from the top, the painting's horizon sits on it. Zoom: critically damped, a top speed, no further than the
-300 bodies' width; under ten bots it pushes in.
+width of 300 bots; under ten it pushes in.
 
 ## THE PICTURE
 Colours are DISPLAY colours (every shader writes sRGB itself) into an 8-bit, 4-sample target at ≤ 2×; a lower tier draws a smaller PART of the same target
@@ -122,19 +137,19 @@ their own scene (SIDEWAYS P2B). Tiers: kit/tiers.js with THE STUTTER RULE.
 
 ## THE SOUND HOOKS
 Silent. One hook an event in `cues.js` (`CUES`; `GATE_CUE` by a gate's kind, `EVENT_CUE` by an engine event; `music(zone)`); the sound pass calls
-`setPlayer({ cue, music })` and touches nothing else. `contact`, `gate-fill` + `wall-hit` come many a second: rate-limit them there.
+`setPlayer({ cue, music })` and touches nothing else. `contact`, + `gate-count` come many a second: rate-limit them there.
 
 ## THE END CARD
 JAYWALK's layout on the console's own classes (`.final`, THE END NEON's header, STANDARD A's foot), in cyan. YOUR BEST = this browser (`bb:best`); a run with a
 lab switch or the autopilot is never kept. Placeholders: YOUR TABLE (three empty rows), SHARE (says SOON).
 
 ## THE LAB
-`?zone=1|2` · `?count=N` · `?gun=pistol|rifle|minigun` · `?pod=rockets|arc|shield|mag` (starts with it) · `?enemy=blob|snatcher|tripod|rogues` (only that one; 40
+`?zone=1|2` · `?count=N` · `?gun=pistol|rifle|minigun` · `?pod=rockets|shield|arc` (starts with it) · `?enemy=blob|snatcher|tripod|rogues|rock` (only that one; 40
 bots + a rifle unless told) · `?seed=` · `?slow=1` · `?stress=300|combat` · `?fps=1` · `?auto=1|worst|still` · `?tier=0|1|2` · `?dpr=N` · `?bloom=0` ·
 `?open=0` (no opening) · `?panel=1`. The LAB tab holds them. `window.__bb`: `hold()`, `skip(ticks)`, `ask(x)`, `press(p)`, `run()`, `info()`, `meter`.
 
 ## THE SPEED
 The gate (SIDEWAYS's): p50 ≤ 17.5 ms, p95 ≤ 20 ms, ≤ 1 % of frames over 20 ms. `shots.mjs --page "botblitz-lab.html?stress=combat&zone=1" --sizes 390x844
 --dsf 3 --fps 3000 --cpu 4` (+ zone 2): the numbers in each pass's log. THE COMBAT SCENE = the widest army (topped up, so it never ends), the minigun, rockets + the
-arc, every enemy, a wall, pods — already full at its first frame. A `--fps` run draws on the REAL compositor and takes the timing lock: the software one reads the whole
+arc, every enemy, rocks, pods — already full at its first frame. Every enemy is loaded, uploaded + drawn once before a run starts (`view.js#warm`): no stutter at the first one. A `--fps` run draws on the REAL compositor and takes the timing lock: the software one reads the whole
 canvas back every frame and `--cpu` multiplies that wait (31 – 37 % over 20 ms with 2.5 ms of the game's own work). The owner's iPhone (`?fps=1`) is the proof.

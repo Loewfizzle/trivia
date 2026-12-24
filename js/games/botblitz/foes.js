@@ -98,9 +98,9 @@ export function createFoes(S, fx, labels) {
   }
   const numCap = f => Math.max(19, Math.min(33, 36 - f * 0.55));
   const at = new Float32Array(2), gs = new Float32Array(16), us = new Float32Array(24); let gn = 0, un = 0;
-  /** TWO NUMBERS NEVER STACK, and the gate's wins: a thing's own number fades while it would lie on a pair's sign → how much of it shows */
-  function see(v, y, cap, dt) {
-    let cov = 0; for (let i = 0; i < gn; i++) if (y > gs[i * 2] - cap * 0.5 && y < gs[i * 2 + 1] + cap * 0.3) cov = 1;
+  /** TWO NUMBERS NEVER STACK, and the gate's wins: a thing's own number fades while it would lie on a pair's sign → how much of it shows (`y2`: what reaches down to there — a pod's icon + its number go together) */
+  function see(v, y, cap, dt, y2 = y) {
+    let cov = 0; for (let i = 0; i < gn; i++) if (y2 > gs[i * 2] - cap * 0.5 && y < gs[i * 2 + 1] + cap * 0.3) cov = 1;
     if (v.now !== tick) { v.now = tick; v.see += ((cov ? 0 : 1) - v.see) * Math.min(1, dt * 14); } return v.see;
   }
   /** ONE FRAME: the run, `y` = the army's distance, `a` = the part of a tick gone by, `place(x, y, f, out)` → css px, `army` = { x, half (units), kin }, `strays` ← the idle bots */
@@ -158,7 +158,7 @@ export function createFoes(S, fx, labels) {
       } else if (T.k === POD) {
         if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
           if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white * 0.5); }
-          place(lx, 2.45, f, at); labels.icon(T.v, at[0], at[1] - cap * 0.75, cap * 1.7, BLUE, al * see(v, at[1] - cap * 0.75, cap * 1.7, dt)); ly = 0.8;
+          place(lx, 0.8, f, at); const foot = at[1]; place(lx, 2.45, f, at); labels.icon(T.v, at[0], at[1] - cap * 0.75, cap * 1.7, BLUE, al * see(v, at[1] - cap * 0.75, cap, dt, foot + cap * 0.3)); ly = 0.8;
         } else {
           // (what came out of it: the icon, turning up + down over a ring on the causeway, waiting to be touched)
           tag = false; fx.zone(v.x, f, 0.85, 0.01, [0.3, 0.92, 1], 0.9); place(v.x, 1.05 + Math.sin(time * 4) * 0.14, f, at); labels.icon(T.v, at[0], at[1], 52, BLUE, 1);
