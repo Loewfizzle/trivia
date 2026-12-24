@@ -2485,3 +2485,10 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   (COAST CLEAR — THREE FIXES, above).
 - **On a painted daily's end screen, SHARE and BACK TO THE DAILIES are parts of the machine**, in the same material as its play controls. No black box, no standard site buttons. COAST CLEAR and
   THE PASSWORD now; GLOW WORDS already does it and stays.
+
+## JAYWALK NEW SOUNDS (the owner, Dec 24)
+- **7 sounds are replaced by his ElevenLabs picks** (Downloads\NEON\jaywalk-audio\takes): hit ← hit__2.mp3 · horn ← horn__1.mp3 · train-bell ← train-bell__2.wav (the loop) · train-horn ← train-horn__3.mp3 ·
+  train-pass ← train-pass__1.mp3 · h2h-siren ← h2h-siren__1.mp3 · leaf-crunch ← leaf-crunch__1.mp3.
+- The other 12 JAYWALK sounds stay exactly as they are.
+- Each new sound plays at the old one's loudness (the mix doesn't move).
+- Going back = restore that one file + its old gain from git (both written in the notes: docs/games/jaywalk-notes.md).
