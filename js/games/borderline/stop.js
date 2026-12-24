@@ -46,10 +46,10 @@ function settle(r, pick, ms, at) {
 /** once a frame → the steps that began since the last one (usually none) */
 export function step(r, now, ready = null) {
   const gap = now - r.last, away = gap >= GAP, began = []; r.last = now;
-  if (away && r.phase !== 'q') { if (longOf(r) !== Infinity) r.at += gap; return began; }
+  if (away && r.phase !== 'q') { r.wait = false; if (longOf(r) !== Infinity) r.at += gap; return began; }
   while (now - r.at >= longOf(r)) {
-    const end = r.at + longOf(r), p = next(r, away ? now : end, ready);
-    if (!p) break;
+    const end = r.at + longOf(r), p = next(r, away || r.wait ? now : end, ready);      // (a step that had to wait for its map begins when it came, never in the past)
+    r.wait = !p; if (!p) break;
     began.push(p);
   }
   return began;

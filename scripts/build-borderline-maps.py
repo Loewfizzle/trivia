@@ -34,7 +34,7 @@ D2R = math.pi / 180
 # ---- WHAT IS MERGED (the owner: Somaliland → Somalia, Northern Cyprus → Cyprus; the slivers that belong to the same two islands / bases go with them)
 MERGE = {'SOL': 'SOM', 'CYN': 'CYP', 'CNM': 'CYP', 'ESB': 'CYP', 'WSB': 'CYP', 'KAB': 'KAZ', 'USG': 'CUB', 'BRI': 'BRA'}
 DROP = {'BJN', 'SER', 'SCR', 'PGA', 'CLP', 'CSI', 'ATC', 'UMI'}   # (reefs + banks: nothing to see)
-NAMES = {'TCD': 'Chad'}
+NAMES = {'TCD': 'Chad', 'KOR': 'South Korea', 'PRK': 'North Korea', 'RUS': 'Russia', 'LAO': 'Laos', 'BRN': 'Brunei', 'CPV': 'Cape Verde', 'SWZ': 'Eswatini', 'GMB': 'Gambia'}
 # ---- THE STOPS: key → code; `frame` = the parts the camera frames + the block raises (lon0, lat0, lon1, lat1): the far islands stay on the map, not in the picture
 STOPS = {
     'australia': ('AUS', (112, -44.5, 155, -9)), 'brazil': ('BRA', (-75, -35, -33, 6)), 'chad': ('TCD', None), 'chile': ('CHL', (-77, -57, -65, -16)), 'japan': ('JPN', (128.5, 30, 147, 46)),
@@ -162,13 +162,14 @@ def lines(tol, min_area, step, keep=None):
     for (cid, pi, hole, row), a in zip(ring_arcs, RING_AREA):
         if a >= min_area or a == BIGGEST[cid]:
             for t in row: use[t if t >= 0 else ~t] = 1
-    out = []
+    out, drawn = [], set()      # (a sliver thinned down to nothing leaves two lines on one place: only the first is drawn)
     for i in sorted(use):
         if SIDES[i] is None: continue
         a = [p for p, w in zip(arcs[i], WEIGHT[i]) if w >= tol]
         runs, run = [], [a[0]]
         for p, q in zip(a, a[1:]):
-            if edge_of_map(p, q):
+            twice = (min(p, q), max(p, q)) in drawn; drawn.add((min(p, q), max(p, q)))
+            if twice or edge_of_map(p, q):
                 if len(run) > 1: runs.append(run)
                 run = [q]; continue
             m = max(1, math.ceil(max(abs(q[0] - p[0]) * math.cos((p[1] + q[1]) / 2 / Q * D2R), abs(q[1] - p[1])) / Q / step))
@@ -316,9 +317,9 @@ def stop(key, code, box):
     R = math.acos(min(1, float((P @ c).min())))                       # (the country's own radius, radians)
     E = np.cross([0, 1, 0], c); E /= np.linalg.norm(E); N = np.cross(c, E)
     ppd = 620 / max(2 * R / D2R, 1.9)                                  # (device pixels a degree when the camera stands there)
-    tol = (0.75 / ppd) ** 2; reach = min(max(R * 2.3, 5.5 * D2R), 44 * D2R)
+    tol = (1.1 / ppd) ** 2; reach = min(max(R * 2.3, 5.5 * D2R), 44 * D2R)
     # -- the sharp borders
-    Ls = lines(tol, (3.2 / ppd) ** 2, 1.6, keep=(c, math.cos(reach)))
+    Ls = lines(tol, (4 / ppd) ** 2, 1.6, keep=(c, math.cos(reach)))
     S = max(float(np.abs(p - c).max()) for p, *_ in Ls) * 1.0001
     lp, la, n = pack_lines(Ls, c, S)
     # -- which country, looking straight down (orthographic: two dot products in the shader)
@@ -342,7 +343,7 @@ def stop(key, code, box):
     ids = np.array(im); ids[np.array(wat) > 0] = 0
     put(f'c/{key}-id.png', png(ids))
     # -- the block: every part of it that can be seen
-    parts = [(ring_of(row, tol), a) for r, a, row in own if a >= max((5 / ppd) ** 2, 0)]
+    parts = [(ring_of(row, tol), a) for r, a, row in own if a >= (9 / ppd) ** 2]
     parts = [p for p in parts if len(p[0]) >= 3]
     bs = math.sin(min(R * 1.75, 1.2))                                  # (the distance picture reaches past the shape: the glow on the ground)
     cap_v, cap_f, wall, rim, sd = [], [], [], [], 384

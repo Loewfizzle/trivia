@@ -35,19 +35,23 @@ export function spacePose(w, h, lon, lat) {
  */
 export function stopPose(m, view) {
   const { w, h, top, bottom } = view, room = bottom - top, [lon, lat] = lonLat(m.c), small = 1 - smooth((m.r * 180 / PI - 1) / 5);
-  const wide = min(w, h * 0.62) * lerp(0.7, 0.42, small), box = { x: wide, y: room * lerp(0.7, 0.47, small), mid: top + room * lerp(0.59, 0.58, small) };
+  const wide = min(w, h * 0.62) * lerp(0.6, 0.42, small), box = { x: wide, y: room * lerp(0.62, 0.46, small), mid: top + room * 0.585 };
   const want = (top + room * 0.13) / h; let best = null;
   for (let deg = 30; deg <= 64; deg += 1) {
-    const tilt = deg * PI / 180, fov = lerp(30, 46, small) * PI / 180, p = { lon, lat, tilt, fov, sy: box.mid / h, dist: 1 };
-    let a = log(0.02), b = log(12), B = null;
+    const tilt = deg * PI / 180, fov = lerp(30, 46, small) * PI / 180, p = { lon, lat, tilt, fov, sy: box.mid / h, dist: 1 }; let B = null;
     const span = () => { const e = eyeOf(p); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of m.frame) { const s = spot(q, e, p, w, h); if (!s) return null; x0 = min(x0, s[0]); x1 = max(x1, s[0]); y0 = min(y0, s[1]); y1 = max(y1, s[1]); } return [x0, x1, y0, y1]; };
-    for (let i = 0; i < 24; i++) { p.dist = exp((a + b) / 2); B = span(); if (B && B[1] - B[0] <= box.x && B[3] - B[2] <= box.y) b = (a + b) / 2; else a = (a + b) / 2; }
-    p.dist = exp(b); B = span(); if (!B) continue;
-    p.sy += (box.mid - (B[2] + B[3]) / 2) / h;
+    for (let turn = 0; turn < 3; turn++) {
+      let a = log(0.02), b = log(12);
+      for (let i = 0; i < 20; i++) { p.dist = exp((a + b) / 2); B = span(); if (B && B[1] - B[0] <= box.x && B[3] - B[2] <= box.y) b = (a + b) / 2; else a = (a + b) / 2; }
+      p.dist = exp(b); B = span(); if (!B) break;
+      // (the outline's own middle goes to the box's: sideways the eye walks over the ground, up and down the picture slides)
+      p.lon += ((B[0] + B[1]) / 2 - w / 2) * p.dist / (h / 2 / tan(fov / 2)) / max(0.3, cos(p.lat)); p.sy += (box.mid - (B[2] + B[3]) / 2) / h;
+    }
+    if (!B) continue;
     const off = abs(horizonOf(p) - want) + (deg - 48) ** 2 * 0.00002;
-    if (!best || off < best.off) best = { off, p, box: B };
+    if (!best || off < best.off) best = { off, p };
   }
-  return { ...best.p, lon: best.p.lon };
+  return best.p;
 }
 /** THE WHIRL's speed over its time: up fast, then slower and slower — a table of how far it has come (0 … 1) */
 const WHIRL = (() => { const n = 256, a = new Float64Array(n + 1); for (let i = 1; i <= n; i++) { const u = (i - 0.5) / n; a[i] = a[i - 1] + smooth(u / 0.16) * (1 - u) ** 2.35 + 0.0006; } for (let i = 1; i <= n; i++) a[i] /= a[n]; return a; })();

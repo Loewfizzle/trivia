@@ -1,0 +1,133 @@
+// BORDERLINE P1 (docs/borderline.md): the map files read back (every test country has its block, a capital inside its own border, four different choices), the steps + the clock, a
+// skip at every moment, the camera's frames, and the page as source: hidden, no server, no pill, its size.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
+import { STOPS, deal, byKey } from '../js/games/borderline/questions.js';
+import { createRun, step, start, answer, skip, askOf, longOf, leftOf, kindOf, CLOCK, HOLD, LONG, GAP, SKIP_AFTER } from '../js/games/borderline/stop.js';
+import { stopPose, spacePose, eyeOf, spot, horizonOf, trip, whirl, dirOf, between } from '../js/games/borderline/camera.js';
+import { parseBin, segments, blockOf } from '../js/games/borderline/maps.js';
+
+const at = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(at(p), 'utf8'), A = 'assets/borderline/', J = 'js/games/borderline/', files = readdirSync(at(J)).filter(f => f.endsWith('.js'));
+const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+const maps = JSON.parse(read(`${A}maps.json`)), bin = new Map(STOPS.map(s => { const b = readFileSync(at(`${A}c/${s.key}.bin`)); return [s.key, parseBin(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))]; }));
+const D = Math.PI / 180, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], codeOf = name => Object.keys(maps.countries).find(c => maps.countries[c][1] === name);
+/** the block's own rings, flat, in the stop's frame */
+const rings = key => { const b = bin.get(key), H = b.head, r = b.part('r', Int16Array), S = H.bs / 32767; let i = 0; return H.rings.map(m => Array.from({ length: m }, () => { const p = [0, 1, 2].map(k => H.c[k] + r[i * 3 + k] * S); i++; return [dot(p, H.e), dot(p, H.n)]; })); };
+const inside = ([x, y], R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > y) !== (R[j][1] > y) && x < (R[j][0] - R[i][0]) * (y - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; };
+/** an 8-bit grey PNG → its bytes */
+function png(p) {
+  const b = readFileSync(at(p)); let i = 8, w = 0, h = 0; const z = [];
+  while (i < b.length) { const n = b.readUInt32BE(i), t = b.toString('latin1', i + 4, i + 8); if (t === 'IHDR') { w = b.readUInt32BE(i + 8); h = b.readUInt32BE(i + 12); assert.equal(b[i + 16], 8); assert.equal(b[i + 17], 0, 'grey'); } if (t === 'IDAT') z.push(b.subarray(i + 8, i + 8 + n)); i += 12 + n; }
+  const d = inflateSync(Buffer.concat(z)), o = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) { const f = d[y * (w + 1)]; for (let x = 0; x < w; x++) { const l = x ? o[y * w + x - 1] : 0, u = y ? o[(y - 1) * w + x] : 0, c = x && y ? o[(y - 1) * w + x - 1] : 0, pa = Math.abs(u - c), pb = Math.abs(l - c), pc = Math.abs(l + u - 2 * c); o[y * w + x] = d[y * (w + 1) + 1 + x] + [0, l, u, (l + u) >> 1, pa <= pb && pa <= pc ? l : pb <= pc ? u : c][f]; } }
+  return { w, h, o };
+}
+
+test('THE MAPS: twelve stops, each with its block; the capital stands inside its own border; four different choices, everyone on the map', () => {
+  assert.equal(STOPS.length, 12); assert.deepEqual(Object.keys(maps.stops).sort(), STOPS.map(s => s.key).sort());
+  for (const s of STOPS) {
+    const b = bin.get(s.key), H = b.head, m = blockOf(b), n = m.top.length / 3;
+    assert.ok(n > 100 && m.faces.length % 3 === 0 && m.faces.length > 300, `${s.key}: a block`); assert.ok(m.faces.every(i => i < n)); assert.ok(m.sides.every(i => i < m.walls.length / 7)); assert.equal(H.id, maps.countries[codeOf(s.name)][0]);
+    assert.equal(new Set(s.countries).size, 4); assert.equal(new Set(s.cities).size, 4); assert.equal(s.countries[0], s.name); assert.equal(s.cities[0], s.capital);
+    for (const c of s.countries) assert.ok(codeOf(c), `${c} is on the map`);
+    for (const c of s.cities) { assert.ok(maps.cities[c], `${c} has a place`); }
+    const [code_, lat, lon] = maps.cities[s.capital], p = dirOf(lon * D, lat * D); assert.equal(code_, codeOf(s.name)); assert.ok(rings(s.key).some(R => inside([dot(p, H.e), dot(p, H.n)], R)), `${s.capital} lies in ${s.name}`);
+    assert.ok(rings(s.key).some(R => inside([dot(H.label, H.e), dot(H.label, H.n)], R)), `${s.name}'s name stands on it`); assert.ok(H.near.length >= 2, `${s.key}: who is next door`);
+  }
+});
+
+test('THE BLOCK IS WHOLE: its top covers its outline (the triangles\' area = the rings\' area), nothing sticks out, the walls look outwards', () => {
+  for (const s of STOPS) {
+    const b = bin.get(s.key), H = b.head, m = blockOf(b), S = H.bs / 32767, flat = i => { const p = [0, 1, 2].map(k => H.c[k] + m.top[i * 3 + k] * S); return [dot(p, H.e), dot(p, H.n)]; }; let tri = 0, neg = 0;
+    for (let i = 0; i < m.faces.length; i += 3) { const [a, c, d] = [0, 1, 2].map(k => flat(m.faces[i + k])), q = ((c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0])) / 2; tri += Math.abs(q); if (q < -1e-9) neg -= q; }
+    const area = rings(s.key).reduce((t, R) => t + Math.abs(R.reduce((q, p, i) => { const n = R[(i + 1) % R.length]; return q + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2, 0);
+    assert.ok(Math.abs(tri / area - 1) < 0.012, `${s.key}: ${(tri / area).toFixed(4)}`); assert.ok(neg / area < 0.004);
+    const R = rings(s.key)[0]; let out = 0, seen = 0; for (let i = 0; i < R.length; i += 3) { const o = i * 2 * 7, N = [m.walls[o + 3], m.walls[o + 4], m.walls[o + 5]], e = H.r * 0.0002; seen++; if (!inside([R[i][0] + dot(N, H.e) * e, R[i][1] + dot(N, H.n) * e], R)) out++; } assert.ok(out / seen > 0.99, `${s.key}: ${out} of ${seen} look out`);
+  }
+});
+
+test('WHO IS WHERE: Somaliland is Somalia, Northern Cyprus is Cyprus, the Caspian is water, both sides of the date line are Russia; close up, each stop\'s middle is its own', () => {
+  const W = png(`${A}world-id.png`), who = (lat, lon) => W.o[Math.floor((90 - lat) / 180 * W.h) * W.w + Math.floor((lon + 180) / 360 * W.w)], id = c => maps.countries[c][0]; assert.deepEqual([W.w, W.h], [2048, 1024]);
+  assert.equal(who(9.56, 44.06), id('SOM')); assert.equal(who(35.25, 33.6), id('CYP')); assert.equal(who(41.5, 51), 0); assert.equal(who(66.5, -174), id('RUS')); assert.equal(who(67, 178), id('RUS')); assert.equal(who(46, 9.0) > 0, true); assert.equal(who(0, -30), 0);
+  for (const c of ['SOL', 'CYN', 'CNM']) assert.ok(!maps.countries[c], `${c} is nobody of its own`);
+  for (const s of STOPS) { const p = png(`${A}c/${s.key}-id.png`), H = bin.get(s.key).head, x = dot(H.label, H.e) / H.ext, y = dot(H.label, H.n) / H.ext; assert.equal(p.o[Math.floor((1 - y) / 2 * p.h) * p.w + Math.floor((1 + x) / 2 * p.w)], H.id, s.key); }
+});
+
+test('NO SEAM: no border is drawn along the date line or twice; a line\'s points come back where they were', () => {
+  const b = readFileSync(at(`${A}world.bin`)), W = parseBin(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), s = segments(W.part('p', Int16Array), W.part('a', Uint16Array)); let along = 0; const seen = new Set();
+  for (let i = 0; i < s.n; i++) { if (!s.P[i * 4 + 3]) continue; const p = k => [0, 1, 2].map(j => s.P[(i + k) * 4 + j] / 32767), a = p(0), c = p(1); if (Math.abs(a[0]) < 2e-4 && Math.abs(c[0]) < 2e-4 && a[2] < 0 && c[2] < 0) along++; const k = [a.join(), c.join()].sort().join('|'); assert.ok(!seen.has(k) || a.join() === c.join(), 'twice'); seen.add(k); assert.ok(Math.abs(Math.hypot(...a) - 1) < 1e-4); }
+  assert.equal(along, 0);
+});
+
+test('THE FILES are the manifest\'s, byte for byte; everything together stays under 1.5 MB; no raw source is in git', () => {
+  const man = JSON.parse(read(`${A}manifest.json`)); let all = 0;
+  for (const [f, m] of Object.entries(man)) { const b = readFileSync(at(A + f)); assert.equal(b.length, m.bytes, f); assert.equal(createHash('sha256').update(b).digest('hex'), m.sha256, f); all += b.length; }
+  assert.deepEqual(readdirSync(at(`${A}c`)).map(f => `c/${f}`).sort(), Object.keys(man).filter(f => f.startsWith('c/')).sort());
+  const own = [...files.map(f => J + f), 'css/borderline.css', 'borderline-lab.html'].reduce((t, f) => t + statSync(at(f)).size, 0); assert.ok(all + own < 1.5e6, `${all + own}`);
+});
+
+test('THE DEAL: the same seed = the same day, five different countries, the answers shuffled, the wanted one leads', () => {
+  assert.deepEqual(deal('x'), deal('x')); assert.notDeepEqual(deal('x').map(s => s.key), deal('y').map(s => s.key)); assert.equal(deal('x', 5, 'qatar')[0].key, 'qatar'); assert.equal(deal('x', 1, 'chad').length, 1);
+  const spots = [0, 0, 0, 0]; for (let i = 0; i < 300; i++) { const d = deal(`d${i}`); assert.equal(new Set(d.map(s => s.key)).size, 5); for (const s of d) { assert.equal(s.asks[0].choices[s.asks[0].right], s.name); assert.equal(s.asks[1].choices[s.asks[1].right], byKey(s.key).capital); spots[s.asks[0].right]++; } } assert.ok(Math.min(...spots) > 300, `${spots}`);
+});
+
+/** plays a run by the frame; `at(run, now)` may act → every step with when it began */
+const play = (n, act = () => {}, ms = 16) => { const r = createRun(deal('t', n), 0), log = []; let t = 0; start(r, 0); log.push(['spin', 0]); while (r.phase !== 'end' && t < 2e5) { t += ms; for (const p of step(r, t)) log.push([p, r.at]); act(r, t, p => log.push([p, r.at])); } return { r, log, t }; };
+test('ONE STOP: its steps in order; stop 1 ≈ 4.5 s, the middle ones ≈ 2 s, the last ≈ 3.5 s; the clock is 8 s and runs in a question only', () => {
+  const { r, log } = play(5, (r_, t, say) => { if (r_.phase === 'q' && t - r_.at > 1000) { answer(r_, askOf(r_).right, t); say('held'); } });
+  assert.deepEqual(log.slice(0, 12).map(l => l[0]), ['spin', 'drop', 'ask', 'q', 'held', 'tell', 'turn', 'ask', 'q', 'held', 'tell', 'spin']); assert.equal(log.at(-1)[0], 'end');
+  const trips = log.map((l, i) => (l[0] === 'spin' ? log[i + 2][1] - l[1] : 0)).filter(Boolean); assert.equal(trips.length, 5); assert.ok(Math.abs(trips[0] - 4500) < 200 && trips.slice(1, 4).every(t => Math.abs(t - 2000) < 100) && Math.abs(trips[4] - 3500) < 100, `${trips}`);
+  assert.ok(r.marks.flat().every(m => m === true)); assert.ok(r.used.flat().every(u => u > 1000 && u < 1020)); assert.deepEqual([0, 1, 4].map(i => kindOf(i, 5)), ['first', 'hop', 'last']); assert.equal(kindOf(0, 1), 'first');
+  for (const p of ['spin', 'drop', 'ask', 'tell', 'turn', 'home', 'open']) { const x = createRun(deal('t', 1), 0); x.phase = p; assert.equal(leftOf(x, 5000), CLOCK - (p === 'tell' ? 0 : 0), p); }
+});
+test('NOBODY ANSWERS: 8 s, a miss, told for 4 s (a right one 1.5 s) — and the answer locks at once for 300 ms', () => {
+  const { r, log } = play(1); assert.deepEqual(r.marks, [[false, false]]); assert.deepEqual(r.used, [[CLOCK, CLOCK]]); const of = p => log.filter(l => l[0] === p).map(l => l[1]); assert.equal(of('held')[0] - of('q')[0], CLOCK); assert.equal(of('tell')[0] - of('held')[0], HOLD); assert.equal(of('turn')[0] - of('tell')[0], LONG.wrong); assert.equal(LONG.wrong, 4000); assert.equal(LONG.right, 1500);
+  const x = createRun(deal('t', 1), 0); assert.ok(!answer(x, 0, 10)); start(x, 0); while (x.phase !== 'q') step(x, x.last + 16); const t = x.at; assert.ok(!answer(x, 7, t + 5)); assert.ok(answer(x, 2, t + 500)); assert.ok(!answer(x, 1, t + 501), 'one answer'); assert.equal(x.pick, 2); assert.equal(x.phase, 'held'); assert.ok(!answer(x, 1, t + 9000));
+});
+test('A SKIP AT EVERY MOMENT: only a reveal and the change listen, one step each, never in their first 200 ms, never a question lost', () => {
+  for (const right of [true, false]) for (let when = 40; when < 9000; when += 90) {
+    const n = {}; const { r, log } = play(2, (r_, t, say) => { if (r_.phase === 'q' && t - r_.at > 300) { answer(r_, right ? askOf(r_).right : (askOf(r_).right + 1) % 4, t); say('held'); return; } const id = `${r_.i}${r_.q}${r_.phase}`; if (t - r_.at >= when && !n[id]) { n[id] = 1; const was = r_.phase, on = t - r_.at; const did = skip(r_, t); assert.equal(did, (was === 'tell' || was === 'turn') && on >= SKIP_AFTER, `${was} ${on}`); if (did) say(r_.phase); } });
+    assert.equal(log.filter(l => l[0] === 'q').length, 4, `${when}`); assert.equal(log.filter(l => l[0] === 'tell').length, 4); assert.ok(r.marks.flat().every(m => m === right)); assert.equal(r.phase, 'end');
+  }
+});
+test('A PAGE THAT WAS AWAY: the clock kept running (a miss, shown from its start), an animation waits where it was, no question begins unseen', () => {
+  const to = (p, q = 0) => { const r = createRun(deal('t', 5), 0); start(r, 0); while (!(r.phase === p && r.q === q)) { step(r, r.last + 16); if (r.phase === 'q' && !(p === 'q' && q === r.q)) answer(r, askOf(r).right, r.last + 5); } return r; };
+  let r = to('q'); step(r, r.at + 3000); assert.equal(r.phase, 'q'); assert.equal(leftOf(r, r.at + 3000), 5000); step(r, r.at + 60000); assert.equal(r.phase, 'held'); assert.equal(r.marks[0][0], false); const t = r.last; step(r, t + 16); assert.equal(r.phase, 'held', 'from its start'); step(r, t + 600000); assert.equal(r.phase, 'held'); step(r, t + 600000 + HOLD); assert.equal(r.phase, 'tell');
+  for (const p of ['spin', 'drop', 'ask', 'held', 'tell', 'turn']) { r = to(p); const part = r.last - r.at, now = r.last + 45000; assert.deepEqual(step(r, now), []); assert.equal(r.phase, p); assert.equal(now - r.at, part, p); } assert.ok(GAP <= 1000);
+  r = to('q'); assert.ok(!answer(r, 0, r.at + CLOCK + 1), 'too late is too late');
+  r = to('tell', 1); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); assert.equal(r.phase, 'tell', 'the next map is not here yet: the reveal stays'); step(r, r.last + 16, () => true); assert.equal(r.phase, 'spin');
+});
+
+const VIEWS = [[390, 844, 560], [402, 874, 590], [430, 932, 648], [375, 667, 428], [1440, 900, 616]].map(([w, h, bottom]) => ({ w, h, top: 56, bottom }));
+test('THE FRAME: every country whole + clear of the header and the question at every size, big enough to know, a small one with its neighbours; the far edge of the Earth in the picture', () => {
+  for (const v of VIEWS) for (const s of STOPS) {
+    const H = bin.get(s.key).head, p = stopPose(H, v), e = eyeOf(p), pts = H.frame.map(q => spot(q, e, p, v.w, v.h)), x = pts.map(q => q[0]), y = pts.map(q => q[1]), w = Math.max(...x) - Math.min(...x), h = Math.max(...y) - Math.min(...y), name = `${s.key} ${v.w}: ${w.toFixed(0)} × ${h.toFixed(0)}`;
+    assert.ok(Math.min(...x) > 12 && Math.max(...x) < v.w - 12 && Math.min(...y) > v.top + 14 && Math.max(...y) < v.bottom - 6, name); assert.ok(Math.max(w / Math.min(v.w, v.h * 0.62), h / (v.bottom - v.top)) > 0.36, name);
+    const hz = horizonOf(p) * v.h; assert.ok(hz > 20 && hz < Math.min(...y), `${name}, the horizon at ${hz.toFixed(0)}`);
+  }
+});
+test('THE TRIPS: each starts where the camera is and ends on the stop, no jump on the way; the whirl only ever slows after its start', () => {
+  const v = VIEWS[1], space = spacePose(v.w, v.h, 0.3, 0.2), P = STOPS.map(s => stopPose(bin.get(s.key).head, v)), spot_ = p => dirOf(p.lon, p.lat);
+  for (const kind of ['first', 'hop', 'last']) for (const way of [1, -1]) for (let i = 0; i < 12; i++) {
+    const a = kind === 'first' ? space : P[(i + 5) % 12], b = P[i], T = trip(a, b, { kind, space, way, high: 1 }), p0 = { ...T.spin(0) }; assert.ok(between(spot_(p0), spot_(a)) < 1e-6 && Math.abs(p0.dist - a.dist) < 1e-6);
+    const m0 = { ...T.spin(1) }, m1 = { ...T.drop(0) }, z = { ...T.drop(1) }; assert.ok(between(spot_(m0), spot_(m1)) < 1e-6 && Math.abs(m0.dist / m1.dist - 1) < 1e-6 && Math.abs(m0.tilt - m1.tilt) < 1e-6); assert.ok(between(spot_(z), spot_(b)) < 1e-6 && Math.abs(z.dist - b.dist) < 1e-9 && z.sy === b.sy);
+  }
+  let v0 = 0; for (let i = 1; i <= 100; i++) { const d = whirl(i / 100) - whirl((i - 1) / 100); assert.ok(d > 0); if (i > 24) assert.ok(d <= v0 + 1e-9, `${i}`); v0 = d; } assert.equal(whirl(1), 1);
+});
+
+test('THE PAGE: noindex, linked from nowhere, mapped like cleanUrls, in THE PAGES LOAD list; NO SERVER anywhere; the credits are on it', () => {
+  const html = read('borderline-lab.html'); assert.match(html, /noindex, nofollow/); assert.match(html, /three@0\.160\.0\/build\/three\.module\.js/); assert.match(html, /viewport-fit=cover">/);
+  for (const f of ['index.html', 'board.html', 'lab.html', 'botblitz-lab.html', '404.html', 'sw.js', 'vercel.json', 'js/config.js', 'js/games/metas.js', 'js/games/registry.js']) assert.ok(!/borderline/i.test(read(f)), `${f} does not name it`);
+  assert.match(read('scripts/serve.mjs'), /path === '\/borderline-lab'/); assert.match(read('tests/integration/kit/page-loads.mjs'), /\['\/borderline-lab', /);
+  for (const f of files) { const s = code(J + f); assert.doesNotMatch(s, /firebase|\broom\.js|report\.js|core\/progress|localStorage|navigator\.vibrate/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /\/api\//, f); } assert.match(code(`${J}lab.js`), /startsWith\('\/api\/'\)[\s\S]*Promise\.reject/);
+  assert.match(code(`${J}lab.js`), /made with Natural Earth/); assert.match(code(`${J}lab.js`), /NASA Earth Observatory, Black Marble 2016/); assert.match(code(`${J}lab.js`), /Jesse Allen/);
+  for (const f of ['questions.js', 'stop.js', 'camera.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
+});
+test('NO PILLS, no emoji, no "loading" words; right + wrong are SHAPES (solid / an open frame / a dashed frame)', () => {
+  const css = read('css/borderline.css'); for (const p of ['borderline-lab.html', 'css/borderline.css', ...files.map(f => J + f)]) { assert.doesNotMatch(read(p), /\p{Extended_Pictographic}/u, p); assert.doesNotMatch(code(p), /'[^']*\b(loading|please wait|slowing down)\b[^']*'/i, p); }
+  for (const v of [...css.matchAll(/border-radius:\s*([^;}]+)/g)].map(m => m[1])) assert.ok(/^\d+px$/.test(v.trim()) && parseInt(v, 10) <= 10, v);
+  assert.match(css, /\.bl-mark i\.is-miss \{[^}]*background: none; border: 2px solid/); assert.match(css, /\.bl-choice\.is-miss \{ border: 2\.5px dashed/); assert.match(css, /prefers-reduced-motion/);
+});
