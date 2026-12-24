@@ -6,6 +6,7 @@ import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
 import { createBots, BOT_K, MAGENTA, spikeGeometry } from './botmesh.js';
 import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
+import { isMega } from './engine.js';
 import { loadModel } from './model.js';
 import { createUfo, createBrutes, DUST } from './hunters.js';
 import { FOE, BLUE } from './look.js';
@@ -118,6 +119,7 @@ export function createFoes(S, fx, labels) {
     for (let i = 0; i < n; i++) { let a = (0.5 + i * 0.7548777) % 1 * 2 - 1, b = (0.5 + i * 0.5698403) % 1 * 2 - 1; if (!wall) { const r = Math.sqrt((i + 0.5) / n), g = i * 2.39996; a = Math.cos(g) * r; b = Math.sin(g) * r; } L.push([a * (w - 0.2), b * (d + 0.1), 0.86 + (i * 0.618 % 1) * 0.36]); }
     return L.sort((p, q) => q[1] - p[1]);
   }
+  const STARS = [1, 0.93, 0.62], near = [], man = [0, 0, -9];   // (the three nearest under MEGA BOT · where a brute's number stood)
   const numCap = f => Math.max(19, Math.min(33, 36 - f * 0.55));
   const at = new Float32Array(2), gs = new Float32Array(16), us = new Float32Array(24); let gn = 0, un = 0;
   /** TWO NUMBERS NEVER STACK, and the gate's wins: a thing's own number fades while it would lie on a pair's sign → how much of it shows (`y2`: what reaches down to there — a pod's icon + its number go together) */
@@ -132,6 +134,8 @@ export function createFoes(S, fx, labels) {
     if (M[POD]) for (const o of M[POD]) o.used = false; ship.begin(); men.begin(); const lit = run.rows.some(r => r.l && r.y > run.y);
     const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
+    // (MEGA BOT breaks a dozen things a second: only the three nearest say their numbers, the rest are just hit)
+    near.length = 0; if (isMega(run)) for (const T of run.things) if (T.st < 9 && T.hp > 0 && T.y > run.y && (T.k === BLOB || T.k === ROGUES || T.k === BRUTE || T.k === ROCK)) { near.push(T.y); near.sort((p, q) => p - q); if (near.length > 3) near.length = 3; }
     for (const T of run.things) {
       if (T.st >= 10 || T.k === LASER) continue;   // (it broke this tick)
       let f = T.y / FP - y; if (f > 46 || f < -9) continue;
@@ -162,6 +166,7 @@ export function createFoes(S, fx, labels) {
         const p = men.frame(T, v, a, dt, time, f, white * 0.3, zapped && zapped.k > 0 && zapped.ids.includes(T.id) ? zapped.k : 0, come, run.t + a); v.tx = p.x; v.ty = p.y; v.tz = p.f; v.ts = p.s; v.r2 = T.r;
         if (p.walks && p.foot && p.f < 30) { fx.puffs(2, p.x, 0.1, p.f - 0.3, 1.6, DUST, { wide: 1.8, up: 0.5, life: 0.45, size: 0.7, cold: true }); fx.ring(p.x, p.f, 3.2, 0.28, DUST); if (p.f < 17) army.stomp = 1; }
         if (v.push > 0.25 && p.walks && dt > 0 && (v.sk = (v.sk || 0) + dt) > 0.05) { v.sk = 0; fx.puffs(1, p.x + (tick & 1 ? 0.55 : -0.55), 0.05, p.f - 0.5, 1, DUST, { wide: 0.3, up: 0.6, life: 0.35, size: 0.6, cold: true }); if (run.mini > 0) fx.sparks(3, p.x, 1.5, p.f - 0.8, 6, [1, 0.8, 0.45], { wide: 1.3, up: 3.5, life: 0.35 }); }
+        if (T.st === 4 && v.dizzy > 0.3) for (let i = 0; i < 3; i++) { const an = time * 4.6 + i * 2.0944; fx.star(p.x + Math.cos(an) * 1.25, p.y + 2.5 * p.s + 0.28 * Math.sin(an * 2), p.f + Math.sin(an) * 0.5, 0.95 * v.dizzy, Math.sin(time * 5 + i) * 0.4, STARS); }   // (stunned: stars round his head)
         // (his number on his chest: he leans + sways, it goes with him)
         lx = p.x; ly = 1.2 * p.s + p.y; lf = p.f - 0.85 * p.s; tag = hp > 0 && T.st < 9;
       } else if (T.k === ROCK) {
@@ -188,10 +193,13 @@ export function createFoes(S, fx, labels) {
       }
       if (tag && T.k === ROCK && f > 15) for (const O of run.things) if (O.k === ROCK && O !== T && O.st < 9 && O.y < T.y && T.y - O.y < 9 * FP && Math.abs(O.x - T.x) < ROCK_W) { al *= Math.max(0, 1 - (f - 15) / 3); break; }   // (two in a row far away: the near one's number only)
       if (tag && f < -1) al *= Math.max(0, 1 + (f + 1) / 1.2);   // (it is past the leader: its number never lies on the army's own count)
+      if (tag && near.length === 3 && T.k !== UFO) { v.far = (v.far ?? 0) + ((T.y > near[2] ? 1 : 0) - (v.far ?? 0)) * Math.min(1, dt * 12); al *= 1 - v.far; if (al < 0.05) continue; }
       if (tag) {
         // (the number stands over its enemy's head)
         const lift = T.k === ROCK || T.k === POD || T.k === UFO || T.k === BRUTE ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
-        for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * (shown > 99 ? 2.4 : 1.7) && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
+        // (the brute's own number wins: what stands beside him says nothing while it would lie on him)
+        if (T.k === BRUTE) { man[0] = at[0]; man[1] = at[1]; man[2] = tick; } else if (tick - man[2] < 3 && T.k !== UFO) { v.by = (v.by || 0) + ((Math.abs(at[0] - man[0]) < cap * 2.1 && at[1] < man[1] + cap && at[1] > man[1] - cap * 2.9 ? 1 : 0) - (v.by || 0)) * Math.min(1, dt * 14); al *= 1 - v.by; if (al < 0.05) continue; }
+        if (T.k !== BRUTE) for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * (shown > 99 ? 2.4 : 1.7) && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
         if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
         labels.num(shown, at[0], at[1], (T.k === UFO || T.k === BRUTE ? Math.max(29, cap * 1.08) : cap) * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }

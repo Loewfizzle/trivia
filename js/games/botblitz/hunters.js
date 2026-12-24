@@ -23,7 +23,7 @@ function poser() {
 export function createUfo(S, fx) {
   const group = new THREE.Group(), glow = new THREE.Group(), put = poser(), I = new THREE.Matrix4(), hit = [0, 0], up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
   let U = null, gone = false, tick = 0, last = null;
-  const ready = loadUnits('ufo', S, UFO_PARTS, 1, { rim: [0.3, 1, 0.42], outline: 0.075, edge: [0.2, 1, 0.3], neon: 0.55, shine: 0.55, glass: 5 }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } U = L; group.add(L[0].group); glow.add(L[0].glow); });
+  const ready = loadUnits('ufo', S, UFO_PARTS, 1, { rim: [0.3, 1, 0.42], outline: 0.115, edge: [0.24, 1, 0.34], neon: 0.7, shine: 0.55, glass: 5 }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } U = L; group.add(L[0].group); glow.add(L[0].glow); });
   // (what he stole: little blue bots of the army's own shape, behind the glass)
   const caged = createBots(6, S); caged.U.uRun.value = 1; group.add(caged.body); glow.add(caged.glow);
   // ---- THE MISSILE: a fat dark dart, green nose + fins, a green-white flame
@@ -76,7 +76,7 @@ export function createUfo(S, fx) {
       return at;
     },
     /** shot down: he spins down on to the road (`t` 0 … 1), smoking */
-    fall(g, t, time) { if (!U || last === tick) return; g.v.k0 = g.v.k1 = 0; look[0] = 0; look[1] = 0.4; pose(g.x + g.dir * 0.9 * t, g.y * (1 - t * t) + 0.5, g.f, g.s, g.roll + g.dir * 2.6 * t * t, -0.2 + 0.7 * t, 0.8 * t, g.v, look, g.got, time, 0.5 * (1 - t)); last = tick; },
+    fall(g, t, time) { if (!U || last === tick) return; g.v.k0 = g.v.k1 = 0; look[0] = 0; look[1] = 0.4; pose(g.x + g.dir * 0.9 * t, g.y * (1 - t * t) + 0.5, g.f, g.s, g.roll + g.dir * 2.6 * t * t, -0.2 + 0.7 * t, 0.8 * t, g.v, look, g.got, time, 0.22 * (1 - t)); last = tick; },
     end() { if (U && last !== tick) { U[0].show(false); caged.done(0); } if (trail !== tick) dart.visible = dartG.visible = false; },
     warm() { if (U) { U[0].show(true); U[0].lit(0.01); pose(0, 0, 6, 0.01, 0, 0, 0, { k0: 0, k1: 0, lit: 1 }, look, 30, 0, 0); } dart.visible = dartG.visible = true; dart.scale.setScalar(0.01); dartG.scale.setScalar(0.01); },
     cool() { if (U) U[0].show(false); caged.done(0); dart.visible = dartG.visible = false; dart.scale.setScalar(1); dartG.scale.setScalar(1); },
@@ -109,11 +109,11 @@ export function createBrutes(S, fx) {
   const group = new THREE.Group(), glow = new THREE.Group(), put = poser(), root = new THREE.Matrix4(), hip = new THREE.Matrix4(), back = new THREE.Matrix4(), e = new THREE.Euler(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
   let U = null, gone = false, used = 0;
   const ready = loadUnits('brute', S, BRUTE_PARTS, 2, { rim: [1, 0.72, 0.4], outline: 0.07, shine: 0.35, bones: BONES }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } U = L; for (const u of L) { group.add(u.group); glow.add(u.glow); } });
-  // ---- THE LANE he will charge down: one solid orange strip on the road with thick dark edges, exactly as wide as he is; arrows race down it at you
+  // ---- THE LANE he will charge down: one solid orange strip on the road with thick dark edges, exactly as wide as he is; arrows race down it at you (it lies ON the road: what stands there stands on it)
   const lg = new THREE.PlaneGeometry(1, 1, 1, 28), lU = { uBend: S.uBend, uAt: { value: new THREE.Vector4() }, uT: S.uTime, uA: { value: 0 }, uG: { value: 0 } };
-  const lane = still(new THREE.Mesh(lg, new THREE.ShaderMaterial({ uniforms: lU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${BEND} uniform vec4 uAt; varying vec2 vQ; varying float vF; void main() { vQ = vec2(position.x * 2.0, position.y + 0.5); float f = mix(uAt.y, uAt.z, vQ.y); vF = f; gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + position.x * uAt.w, 0.03 - drop(f), -f, 1.0); gl_Position.z = -0.97 * gl_Position.w; }`,
+  const lane = still(new THREE.Mesh(lg, new THREE.ShaderMaterial({ uniforms: lU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${BEND} uniform vec4 uAt; varying vec2 vQ; varying float vF; void main() { vQ = vec2(position.x * 2.0, position.y + 0.5); float f = mix(uAt.y, uAt.z, vQ.y); vF = f; gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + position.x * uAt.w, 0.05 - drop(f), -f, 1.0); }`, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     fragmentShader: 'precision highp float; uniform float uT, uA; varying vec2 vQ; varying float vF; void main() { float q = abs(vQ.x), ch = step(0.62, fract((vF + q * 0.9) * 0.42 + uT * 2.6)); vec3 c = mix(vec3(1.0, 0.42, 0.04), vec3(1.0, 0.72, 0.3), ch); float ink = step(0.84, q); c = mix(c, vec3(0.1, 0.03, 0.0), ink); float a = mix(0.72, 0.95, max(ink, ch * 0.6)) * uA * smoothstep(0.0, 0.05, vQ.y); gl_FragColor = vec4(c * a, a); }' })));
-  lane.renderOrder = 6.4; lane.visible = false; group.add(lane);
+  lane.renderOrder = 3.4; lane.visible = false; group.add(lane);
   let laneA = 0, laneOn = false;
   /** `w` = the body's own turn about his hips [x, y, z], arms [L x, L z, R x, R z], legs [L, R], lifted `up`, the whole man turned (rx, ry, rz) about his feet */
   function pose(u, x, y, f, size, w, arms, legs, up, rx, ry, rz, parts, white, zap) {
@@ -143,7 +143,7 @@ export function createBrutes(S, fx) {
         const q = Math.min(1, tm / 9), g = smooth((tm - 28) / 14), sh = Math.sin(time * 70) * 0.05 * (1 - g); up = 0.1 * q; set(W, -0.42 * q + 0.95 * g, sh, sh); set(ARM, -2.5 * q + 3.3 * g, 0.55 * q - 0.3 * g, -2.5 * q + 3.3 * g, -0.55 * q + 0.3 * g); set(LEG, -0.25 * q + 0.5 * g, 0.2 * q - 0.6 * g); F += 0.7 * g; laneOn = true;
       } else if (T.st === 3) { set(W, 0.62, sw * 0.1, 0); set(ARM, 0.9 + 0.3 * sw, 0.35, 0.9 - 0.3 * sw, -0.35); set(LEG, sw * 1.05, -sw * 1.05); up = 0.12 * lift; laneOn = true; v.dir = T.ax > 0 ? 1 : -1; v.over = true; }
       else if (T.st === 4) { // in the rail: thrown over it, his arms hang, his head swims
-        const q = smooth(tm / 8), d = T.dir || 1, sway = Math.sin(time * 5) * 0.09, end = smooth((tm - BR.stun + 14) / 14); v.over = false; v.dir = d; set(W, 0.5 * q + sway - 0.3 * pu, d * 0.3 * q, 0); set(ARM, -0.7 * q + sway, 0.5 * q, -0.4 * q - sway, -0.5 * q); set(LEG, -0.9 * q, -0.5 * q); up = -0.34 * q; rz = -d * (0.3 * q + 0.35 * end); ry = -d * 0.35 * q;
+        const q = smooth(tm / 8), d = T.dir || 1, sway = Math.sin(time * 5) * 0.09, end = smooth((tm - BR.stun + 14) / 14); v.over = false; v.dir = d; set(W, 0.5 * q + sway - 0.3 * pu, d * 0.3 * q, 0); set(ARM, -0.7 * q + sway, 0.5 * q, -0.4 * q - sway, -0.5 * q); set(LEG, -0.9 * q, -0.5 * q); up = -0.34 * q; rz = -d * (0.3 * q + 0.35 * end); ry = -d * 0.35 * q; x -= d * 0.45 * q * (1 - end); v.dizzy = q * (1 - end);
       } else { // off the road: over the rail + down — or, when he ran right over you, on past you
         if (v.over) { set(W, 0.6, 0, 0); set(ARM, 0.9 + 0.3 * sw, 0.3, 0.9 - 0.3 * sw, -0.3); set(LEG, sw, -sw); F -= tm * 0.12; }
         else { const q = tm / 34, d = v.dir || (T.x > 0 ? 1 : -1); x += d * 4.4 * q; y = 1.3 * Math.sin(Math.min(1, q * 1.4) * Math.PI) - 13 * Math.max(0, q - 0.55) ** 2 * 2.4; rz = -d * (0.65 + 3.2 * q); set(W, 0.3, 0, 0); set(ARM, -1.9, 0.7, -1.9, -0.7); set(LEG, -0.8, 0.5); }
@@ -153,8 +153,8 @@ export function createBrutes(S, fx) {
       if (laneOn && T.st > 1 && T.st < 4) { const open = T.st === 2 ? smooth(tm / 9) : 1, far = Math.max(1, F - 0.4); lU.uAt.value.set(T.ax / FP, far + (-5 - far) * open, far, 2 * BR.w / FP); laneA = 1; }
       return at;
     },
-    /** brought down (`t` 0 … 1): he drops to his knees */
-    fall(g, t, time) { const u = U && used < U.length ? U[used++] : null; if (!u) return; const q = smooth(t * 1.7), z = Math.sin(time * 60) * 0.04 * t; set(W, 0.15 + 0.5 * q + z, 0, z); set(ARM, 0.25 * q, 0.25, 0.25 * q, -0.25); set(LEG, 1.45 * q, 1.45 * q); pose(u, g.x, 0, g.f, g.s, W, ARM, LEG, -0.62 * q, 0, 0, 0, g.r, 0.25 * t + 0.6 * Math.max(0, t - 0.7), 0); },
+    /** brought down (`t` 0 … 1): he drops to his knees, his chest + face still up to you, his arms hanging — and only then he bursts */
+    fall(g, t, time) { const u = U && used < U.length ? U[used++] : null; if (!u) return; const q = smooth(t * 2.6), z = Math.sin(time * 60) * 0.05 * t; set(W, -0.34 * q + z, 0, z); set(ARM, -0.2 * q, 0.5 * q, -0.2 * q, -0.5 * q); set(LEG, 1.5 * q, 1.5 * q); pose(u, g.x, 0, g.f, g.s, W, ARM, LEG, -0.7 * q, 0, 0, 0, g.r, Math.max(0, t - 0.8) * 4, 0); },
     end(dt) { if (U) for (let i = used; i < U.length; i++) U[i].show(false); if (!laneOn) laneA = Math.max(0, laneA - dt * 6); lane.visible = laneA > 0.01; lU.uA.value = laneA; },
     warm() { if (U) for (const u of U) { set(W, 0, 0, 0); pose(u, 0, 0, 6, 0.01, W, ARM, LEG, 0, 0, 0, 0, 0, 0, 1); } lane.visible = true; lU.uA.value = 0.01; },
     cool() { if (U) for (const u of U) { u.bones(0); u.show(false); } lane.visible = false; laneA = 0; },

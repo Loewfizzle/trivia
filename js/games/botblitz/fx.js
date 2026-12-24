@@ -9,7 +9,7 @@ const STEEL = [0.8, 0.88, 1];
 const SPARKS = 420, RINGS = 8, FLASHES = 5, ROCKS = 9, LINKS = 36, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
 /** a bolt: its speed, how far it goes, its size */
 export const BOLT = Object.freeze({ v: 34, reach: 16, w: 0.4, l: 2.1 });
-const KIND = { bolt: 0, spark: 1, chunk: 1.3, ring: 2, aim: 3, flash: 4, zone: 5, line: 6, smoke: 7, timer: 8 };
+const KIND = { bolt: 0, spark: 1, chunk: 1.3, ring: 2, aim: 3, flash: 4, star: 4.5, zone: 5, line: 6, smoke: 7, timer: 8 };
 const V = /* glsl */`
 attribute vec4 aP, aS, aC; ${BEND}
 varying vec2 vQ; varying vec4 vC; varying float vK;
@@ -30,14 +30,18 @@ void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(v
   else if (vK < 2.5) { float d = length(vQ); a = smoothstep(0.835, 0.85, d) * (1.0 - smoothstep(0.985, 1.0, d)); w = smoothstep(0.89, 0.9, d) * (1.0 - smoothstep(0.94, 0.95, d)); k = 1.0 - smoothstep(0.855, 0.87, d) * (1.0 - smoothstep(0.965, 0.98, d)); }
   else if (vK < 3.5) { float y = vQ.y * 0.5 + 0.5, k = fract(y * 3.0), d = abs(k - 0.62 + q.x * 0.34); a = (1.0 - smoothstep(0.1, 0.17, d)) * (1.0 - smoothstep(0.86, 0.98, q.x)) * (1.0 - 0.75 * floor(y * 3.0) / 3.0); w = 0.25; }
   // (A TELEGRAPH: a thick ring, a disc that fills from its middle to the edge as the blow comes, turning ticks)
-  else if (vK > 4.9 && vK < 5.95) { float d = length(vQ), t = (vK - 5.0) / 0.9, an = atan(vQ.y, vQ.x); a = smoothstep(0.72, 0.74, d) * (1.0 - smoothstep(0.98, 1.0, d)); a = max(a, 0.62 * (1.0 - smoothstep(t * 0.8 - 0.02, t * 0.8, d)));
-    a = max(a, step(0.55, fract(an * 1.90986 + t * 2.0)) * step(0.6, d) * step(d, 0.67)); w = 0.0; k = max(smoothstep(0.93, 0.95, d), (1.0 - smoothstep(0.765, 0.785, d)) * smoothstep(0.72, 0.74, d)); }
+  else if (vK > 4.9 && vK < 5.95) { float t = (vK - 5.0) / 0.9, big = t > 0.02 ? 1.42 : 1.0, d = length(vQ) * big, an = atan(vQ.y, vQ.x); a = smoothstep(0.72, 0.74, d) * (1.0 - smoothstep(0.98, 1.0, d)); a = max(a, 0.62 * (1.0 - smoothstep(t * 0.8 - 0.02, t * 0.8, d)));
+    a = max(a, step(0.55, fract(an * 1.90986 + t * 2.0)) * step(0.6, d) * step(d, 0.67)); w = 0.0; k = max(smoothstep(0.93, 0.95, d), (1.0 - smoothstep(0.765, 0.785, d)) * smoothstep(0.72, 0.74, d));
+    // (LOCKED — its clock runs: four wedges point in on it, a crosshair and not only a smaller ring)
+    if (big > 1.0) { vec2 m = q * big; float p = max(m.x, m.y), o = min(m.x, m.y), e = (p - 1.02) * 0.95 - o; if (e > 0.0 && p < 1.4) { a = 1.0; k = max(1.0 - smoothstep(0.045, 0.065, e), smoothstep(1.31, 1.33, p)); } } }
   else if (vK > 5.95 && vK < 6.5) { a = (1.0 - smoothstep(0.55, 1.0, q.x)) * (1.0 - smoothstep(0.94, 1.0, q.y)); w = 1.0 - smoothstep(0.34, 0.5, q.x); }
   // (THE MINIGUN's TIME: a ring under the army that drains, clockwise from the top)
   else if (vK > 7.95) { float d = length(vQ), t = vK - 8.0, an = fract(atan(vQ.x, vQ.y) / 6.28318 + 1.0); float r = smoothstep(0.905, 0.915, d) * (1.0 - smoothstep(0.985, 1.0, d)); a = r * (an < t ? 1.0 : 0.3); w = an < t ? 0.75 * smoothstep(0.925, 0.935, d) * (1.0 - smoothstep(0.96, 0.97, d)) * uNight : 0.0; k = an < t ? 1.0 - smoothstep(0.92, 0.93, d) * (1.0 - smoothstep(0.968, 0.978, d)) : 0.8; }
   // (COLD SMOKE: matte, it covers what is under it + gives no light)
   else if (vK > 7.6) { float d = length(vQ); a = (1.0 - smoothstep(0.45, 0.95, d)) * vC.a; if (a < 0.004) discard; gl_FragColor = vec4(vC2 * (1.0 + 0.12 * vQ.y) * (1.0 - uGlow), 1.0) * a; return; }
   else if (vK > 6.5) { float an = atan(vQ.y, vQ.x), d = length(vQ) * (1.06 + 0.13 * sin(an * 5.0 + vC.a * 7.0) + 0.09 * sin(an * 8.0 - vC.a * 11.0)); a = 1.0 - smoothstep(0.7, 0.95, d); w = (1.0 - smoothstep(0.3, 0.6, d)) * step(vK, 7.2); }
+  // (A STAR, five points, a hard dark edge: his head swims)
+  else if (vK > 4.4 && vK < 4.6) { float n = abs(fract(atan(vQ.x, vQ.y) * 0.795775) - 0.5) * 2.0, d = length(vQ) / mix(0.44, 0.96, n * n * 0.6 + n * 0.4); if (d > 1.0) discard; vec3 c = mix(vC2, vec3(0.1, 0.03, 0.0), step(0.76, d)); gl_FragColor = vec4(c * (1.0 - 0.55 * uGlow), 1.0) * vC.a; return; }
   else { float d = length(vQ), r = min(q.x, q.y); a = (1.0 - smoothstep(0.1, 0.9, d)) * 0.7 + (1.0 - smoothstep(0.03, 0.13, r * (1.0 + d))) * (1.0 - smoothstep(0.4, 1.0, d)); w = 1.0 - smoothstep(0.16, 0.42, d);
     if (uNight < 0.5) { float e = d * (1.2 + 0.4 * cos(atan(vQ.y, vQ.x) * 8.0)); a = max(a * 0.5, 1.0 - smoothstep(0.66, 0.72, e)); w = 1.0 - smoothstep(0.36, 0.42, e); } }
   a = clamp(a, 0.0, 1.0) * vC.a; if (a < 0.004) discard;
@@ -51,10 +55,10 @@ export function createFx(S, onMetal = null) {
   const mk = g => still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uNight: S.uNight, uGlow: { value: g } }, vertexShader: V, fragmentShader: F, side: THREE.DoubleSide, ...ADDITIVE })));
   const mesh = mk(0), glow = mk(1); mesh.renderOrder = 6.5; glow.renderOrder = 6.5;   // (over the gates' glass, UNDER their numbers: a volley never hides what a gate says)
   const bx = new Float32Array(BOLTS), bf = new Float32Array(BOLTS), b0 = new Float32Array(BOLTS), bk = new Float32Array(BOLTS), br = new Float32Array(BOLTS), by = new Float32Array(BOLTS), bs = new Float32Array(BOLTS), bon = new Uint8Array(BOLTS), bo = new Float32Array(BOLTS), bg = new Uint8Array(BOLTS), bm = new Uint8Array(BOLTS);
-  const rk = new Float32Array(ROCKS * 9), zones = [], links = [];   // rockets: x0 f0 x1 y1 f1 age life bend on
+  const rk = new Float32Array(ROCKS * 9), zones = [], stars = [], links = [];   // rockets: x0 f0 x1 y1 f1 age life bend on
   const sx = new Float32Array(SPARKS * 8), sc = new Float32Array(SPARKS * 3), sz = new Float32Array(SPARKS), sp = new Uint8Array(SPARKS);   // x y f vx vy vf age life · its size (under 0: a chunk's)
   const rx = new Float32Array(RINGS * 6), rc = new Float32Array(RINGS * 3);     // x f age life size −
-  const flash = new Float32Array(FLASHES * 5), fc = new Float32Array(FLASHES * 3); let fi = 0, ki = 0, zn = 0, ln = 0, bi = 0, si = 0, ri = 0, n = 0, seed = 777, live = 0;
+  const flash = new Float32Array(FLASHES * 5), fc = new Float32Array(FLASHES * 3); let fi = 0, ki = 0, zn = 0, stn = 0, ln = 0, bi = 0, si = 0, ri = 0, n = 0, seed = 777, live = 0;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < SPARKS; i++) sx[i * 8 + 7] = 0;
   const A = [0, 0, 0];
@@ -95,6 +99,8 @@ export function createFx(S, onMetal = null) {
     ring(x, f, size, life, c) { const i = ri, o = i * 6; ri = (ri + 1) % RINGS; rx[o] = x; rx[o + 1] = f; rx[o + 2] = 0; rx[o + 3] = life; rx[o + 4] = size; rc[i * 3] = c[0]; rc[i * 3 + 1] = c[1]; rc[i * 3 + 2] = c[2]; },
     /** a burst of light at (x, y, f) */
     flash(x, y, f, size, c) { const o = fi * 5, q = fi * 3; fi = (fi + 1) % FLASHES; flash[o] = 0; flash[o + 1] = size; flash[o + 2] = x; flash[o + 3] = y; flash[o + 4] = f; fc[q] = c[0]; fc[q + 1] = c[1]; fc[q + 2] = c[2]; },
+    /** a star, this frame only (`a` = its turn) */
+    star(x, y, f, s, a, c) { if (stn < 6) { const z = stars[stn] || (stars[stn] = {}); stn++; z.x = x; z.y = y; z.f = f; z.s = s; z.a = a; z.c = c; } },
     /** ONE FRAME: `roll` = how far the ground came back · the aim's mark ahead of the front (`aa` = how strong; the exact centre is the ring at the leader's feet: leader.js) */
     frame(dt, roll, ax, af, aa) {
       live = 0; const dx = Math.abs(ax - lastA) < 1 ? ax - lastA : 0; lastA = ax;
@@ -102,8 +108,9 @@ export function createFx(S, onMetal = null) {
       for (let i = 0; i < zn; i++) if (zones[i].t > 0.02) aa *= 0.12;
       if (aa > 0.01) put(ax, 0.03, af + 0.75, 0, 0.62, 1.35, KIND.aim, 0, bolt[0], bolt[1], bolt[2], 0.75 * aa);
       for (let i = 0; i < RINGS; i++) { const o = i * 6; if (rx[o + 2] >= rx[o + 3]) continue; rx[o + 2] += dt; rx[o + 1] -= roll * 0.35; const t = Math.min(1, rx[o + 2] / rx[o + 3]), e = 1 - (1 - t) * (1 - t) * (1 - t), into = rx[o + 4] < 0, s = into ? -rx[o + 4] * (1 - 0.9 * t) : rx[o + 4] * (0.08 + 0.92 * e); put(rx[o], 0.035, rx[o + 1], 0, s, s, KIND.ring, 0, rc[i * 3], rc[i * 3 + 1], rc[i * 3 + 2], into ? 0.8 * Math.sin(t * 3.1416) : (1 - t) * (1 - t * 0.4)); }
-      for (let i = 0; i < zn; i++) { const z = zones[i]; put(z.x, 0.04, z.f, 0, z.r * 2, z.r * 2, KIND.zone + 0.9 * Math.min(0.99, z.t), 0, z.c[0], z.c[1], z.c[2], z.al); }
+      for (let i = 0; i < zn; i++) { const z = zones[i]; put(z.x, 0.04, z.f, 0, z.r * (z.t > 0.02 ? 2.84 : 2), z.r * (z.t > 0.02 ? 2.84 : 2), KIND.zone + 0.9 * Math.min(0.99, z.t), 0, z.c[0], z.c[1], z.c[2], z.al); }
       zn = 0;
+      for (let i = 0; i < stn; i++) { const z = stars[i]; put(z.x, z.y, z.f, z.a, z.s, z.s, KIND.star, 1, z.c[0], z.c[1], z.c[2], 1); } stn = 0;
       for (let i = 0; i < BOLTS; i++) {
         if (!bon[i]) continue;
         const G = FIRE[bg[i]], s = Math.abs(bs[i]);
