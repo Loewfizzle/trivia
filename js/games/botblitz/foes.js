@@ -7,14 +7,14 @@ import { createBots, BOT_K, MAGENTA, spikeGeometry } from './botmesh.js';
 import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
 import { loadModel } from './model.js';
-import { FOE, BLUE } from './look.js';
+import { FOE, BLUE, PRIZE } from './look.js';
 import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, SN, TR, BLOB_D } from './tuning.js';
 
-const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 12, PLATED = 18, GATE_H = 3.05;
+const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 16, PLATED = 24, GATE_H = 3.05;
 /** where the saucer hovers + the walker stands on screen (their rules' distance less what their height already looks ahead) */
 const SAUCER = { back: 4.4, y: 2.1, size: 1.75 }, WALKER = { back: 1.8, size: 1.14 }, POD_S = 1.4;
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
-const INK = { [BLOB]: c3(0x04330f), [SNATCHER]: c3(0x3a0530), [TRIPOD]: c3(0x260842), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x140c06), [POD]: c3(0x10142c) };
+const INK = { [BLOB]: c3(0x04330f), [SNATCHER]: c3(0x3a0530), [TRIPOD]: c3(0x260842), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x2a170c), [POD]: c3(0x10142c) };
 
 /** a jelly: a dome that sits flat on the causeway */
 function jellyGeo() {
@@ -56,7 +56,7 @@ export function createFoes(S, fx, labels) {
   const rogue = createBots(RIVALS, S, { colours: MAGENTA, geometry: spikeGeometry(), uGlowC: V3([1, 0.86, 0.97]), uRim: V3([1, 0.55, 0.9]) });
   rogue.U.uRun.value = 1; group.add(rogue.shadow, rogue.body); glow.add(rogue.glow);
   const RS = packSlots(RIVALS, 0.6, 0.62), rogR = halfWidth(ROG) / FP;
-  // ---- the rocks: charcoal, amber cracks that open as they weaken; about one in five is gold
+  // ---- the rocks (P3C): plain matte sandstone, dark cracks that glow WHITE as it breaks; about one in five is a PRIZE: solid polished gold, whole, with a glint — the only gold rock
   const Q = instanced(rockGeo(), BOULDERS, { aP: 4, aS: 4 }), wv = `attribute vec4 aP, aS; ${BEND} varying vec3 vN, vQ, vV; varying vec4 vS;
     void main() { float c = cos(aP.w), s = sin(aP.w); vec3 p = position, n = normal; vQ = position; p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); vN = normalize(normalMatrix * n); vS = aS;
       p = p * aS.x + vec3(aP.x, aP.y - drop(aP.z), -aP.z); vec4 m = viewMatrix * vec4(p, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }`, crack = `
@@ -66,12 +66,13 @@ export function createFoes(S, fx, labels) {
     float edge(vec3 x) { vec3 n = floor(x), f = fract(x); float a = 9.0, b = 9.0; for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec3 g = vec3(float(i), float(j), float(k)), r = g + 0.15 + 0.7 * cell(n + g) - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b) - sqrt(a); }`;
   // (aS: size · the hit's white · how much of it is left (1 … 0) · gold)
   const rockU = { uBend: S.uBend, uTime: S.uTime }, rocks = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; uniform float uTime; varying vec3 vN, vQ, vV; varying vec4 vS; ${crack}
-    void main() { vec3 n = normalize(vN), Q = normalize(vQ); float l = dot(n, normalize(vec3(-0.45, 0.8, 0.4))), e = dot(n, normalize(vV)), d = edge(Q * 1.55 + 3.0), w = 0.09 + 0.2 * (1.0 - vS.z);
-      vec3 c = l > 0.5 ? vec3(0.62, 0.58, 0.6) : l > 0.0 ? vec3(0.4, 0.37, 0.4) : vec3(0.2, 0.18, 0.21); vec3 hot = vec3(1.0, 0.62, 0.1);
-      if (vS.w > 0.5) { c = l > 0.5 ? vec3(1.0, 0.83, 0.3) : l > 0.0 ? vec3(0.9, 0.6, 0.12) : vec3(0.55, 0.32, 0.05); hot = vec3(1.0, 0.95, 0.7); }
-      c = mix(c * 0.4, c, smoothstep(w, w + 0.07, d)); c = mix(hot, c, smoothstep(w * 0.75, w, d)); c = mix(vec3(1.0, 0.95, 0.75), c, smoothstep(w * 0.28, w * 0.45, d));
-      c = mix(c, vec3(0.05, 0.045, 0.06), step(e, 0.24)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
-  const rocksG = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${crack} void main() { float w = 0.09 + 0.2 * (1.0 - vS.z), d = edge(normalize(vQ) * 1.55 + 3.0); gl_FragColor = vec4(vec3(1.0, 0.55, 0.1) * (1.0 - smoothstep(w * 0.6, w, d)) * 0.8 + vec3(0.55, 0.36, 0.06) * vS.w * 0.6 + vS.y * 0.4, 1.0); }` })));
+    void main() { vec3 n = normalize(vN), Q = normalize(vQ); float l = dot(n, normalize(vec3(-0.45, 0.8, 0.4))), e = dot(n, normalize(vV)), d = edge(Q * 1.55 + 3.0), weak = 1.0 - vS.z, w = 0.075 + 0.1 * weak; vec3 c, V = normalize(vV);
+      if (vS.w > 0.5) { // (gold: smooth, mirror-bright, two hard glints; its cracks stay thin + dark)
+        float s = dot(n, normalize(normalize(vec3(-0.45, 0.8, 0.4)) + V)), b = sin(n.y * 7.0 + n.x * 3.0); c = l > 0.45 ? vec3(1.0, 0.86, 0.26) : l > 0.05 ? vec3(1.0, 0.7, 0.07) : vec3(0.76, 0.42, 0.02); c = mix(c, vec3(1.0, 0.94, 0.55), 0.55 * smoothstep(0.8, 0.95, b)); c = mix(c, vec3(1.0, 1.0, 0.92), step(0.93, s)); c = mix(vec3(0.42, 0.2, 0.0), c, smoothstep(w * 0.35, w * 0.5, d)); }
+      else { // (sandstone, #b08a63: matte, no glint)
+        float g = 0.94 + 0.12 * h3(floor(Q * 9.0)); c = (l > 0.45 ? vec3(0.79, 0.64, 0.47) : l > 0.0 ? vec3(0.66, 0.51, 0.36) : vec3(0.43, 0.32, 0.23)) * g; c = mix(c * 0.62, c, smoothstep(w, w + 0.08, d)); vec3 in2 = mix(vec3(0.17, 0.11, 0.08), vec3(1.0), smoothstep(0.12, 0.6, weak + vS.y * 0.5)); c = mix(in2, c, smoothstep(w * 0.72, w * 0.95, d)); }
+      c = mix(c, vec3(0.06, 0.035, 0.025), step(e, 0.3)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
+  const rocksG = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${crack} void main() { float w = 0.075 + 0.1 * (1.0 - vS.z), d = edge(normalize(vQ) * 1.55 + 3.0); gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * (1.0 - smoothstep(w * 0.4, w * 0.8, d)) * smoothstep(0.2, 0.7, 1.0 - vS.z) * 0.75 * (1.0 - vS.w) + vec3(0.62, 0.42, 0.05) * vS.w * 0.55 + vS.y * 0.35, 1.0); }` })));
   rocks.renderOrder = 4; group.add(rocks); glow.add(rocksG);
   // ---- GRAY STEEL: the gates' own bright steel, bolted; ONE seam glows red all round its middle (locked + bad). Never a number, never a crack
   const Pq = instanced(plateGeo(), PLATED, { aP: 4, aS: 4 }), pv = wv, seam = `
@@ -195,6 +196,7 @@ export function createFoes(S, fx, labels) {
         tag = false; place(v.x, 1.5, f, at); labels.num(T.v, at[0], at[1] - 4, cap * 0.8, BLUE, al * see(v, at[1] - 4, cap, dt), 10);
       }
       if (tag && T.k === ROCK && f > 15) for (const O of run.things) if (O.k === ROCK && O !== T && O.st < 9 && O.y < T.y && T.y - O.y < 9 * FP && Math.abs(O.x - T.x) < ROCK_W) { al *= Math.max(0, 1 - (f - 15) / 3); break; }   // (two in a row far away: the near one's number only)
+      if (tag && f < -1) al *= Math.max(0, 1 + (f + 1) / 1.2);   // (it is past the leader: its number never lies on the army's own count)
       if (tag) {
         // (the number stands over its enemy's head)
         const lift = T.k === ROCK || T.k === POD || lf < f - 0.5 && T.k === SNATCHER ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;

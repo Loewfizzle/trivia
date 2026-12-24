@@ -3,7 +3,7 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, ROCK_AT, OP_SIGN } from './tuning.js';
+import { TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N, SUB, DIV, STEEL, ROCK_AT, ROCK_LANES, ROCK_W, ROCK_D, OP_SIGN } from './tuning.js';
 import { STRESS_SEED, COMBAT_SEED, STORM, drawAhead, planAt } from './course.js';
 import { createRun, steer, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
 import { autopilot } from './bot.js';
@@ -16,21 +16,21 @@ import { SWAP_S } from './pose.js';
 import { createDrag } from './controls.js';
 import { endCard, header, num as nice } from './endscreen.js';
 
-const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FELL_AFTER_S = 1.6, STOP_S = 0.07;
-/** the best SCORE on this phone (P3A: 'bb:best' was the biggest army's) */
-const BEST_KEY = 'bb:score';
+const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15, FELL_AFTER_S = 1.6, STOP_S = 0.07, CRACK_S = 0.15;
+/** the best SCORE on this phone (P3C: ten times bigger, so the older 'bb:score' + 'bb:best' don't carry over) */
+const BEST_KEY = 'bb:score10';
 /** a new course every run */
 export const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a); return `r${a[0].toString(36)}${a[1].toString(36)}`.slice(0, 13); };
 
-/** createStage(app, { zone (1 … 5: the run starts at that zone's minute), seed (none = a new course every run), count, gun, special, slow, stress (a number of bots | 'combat'), show ('stop' | 'ride' | 'storm' | 'rampage': the run starts just before one),
+/** createStage(app, { zone (1 … 5: the run starts at that zone's minute), seed (none = a new course every run), count, gun, special, slow, stress (a number of bots | 'combat'), show ('stop' | 'ride' | 'storm' | 'rampage' | 'armor': the run starts just before one),
  *  counts (may be a best), auto, tier, dpr, fps, bloom, jump, onEnd }) */
 export function createStage(app, o = {}) {
   const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : null), start = o.count || stress || 0, counts = !!o.counts, zone0 = o.zone || 1;
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), banked = h('div.bb-banked', { 'aria-hidden': 'true' }), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, banked, shout, place, sum, leftBox, say);
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, place, sum, leftBox, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; } }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
@@ -52,17 +52,19 @@ export function createStage(app, o = {}) {
   const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   function reset(pose = true) {
     if (card) { card.dispose(); card = null; }
-    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); for (const n of [place, banked, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
+    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); for (const n of [place, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
   /** (the lab: A STOP, A RIDE, THE STORM, THE RAMPAGE) the careful bot plays to just before one, in the rules alone; it falls on the way → another course. ?count = the army from there on */
   function near() {
-    const soon = r => { const p = r.i > 11 && !r.stop ? planAt(run.seed, r.i).plan : ''; return o.show === 'storm' ? p === 'W' && r.y - STORM.from - ROCK_AT - 4000 <= run.y : o.show === 'rampage' ? p === 'O' && run.rp && run.rp.i === r.i && run.rp.y - 21000 <= run.y : r.stop && !r.done && (r.stop > 1) === (o.show === 'ride') && r.y - run.y < DOCK.lead + 9000; };
+    const soon = r => { const p = r.i > 11 && !r.stop ? planAt(run.seed, r.i).plan : ''; return o.show === 'storm' ? p === 'W' && r.y - STORM.from - ROCK_AT - 4000 <= run.y : o.show === 'rampage' ? p === 'O' && run.rp && run.rp.i === r.i && run.rp.y - 21000 <= run.y : r.stop && !r.done && (r.stop > 1) === (o.show === 'ride') && (o.show !== 'armor' || r.y - run.y > DOCK.lead + 17500) && r.y - run.y < DOCK.lead + (o.show === 'armor' ? 21000 : 9000); };
     for (let n = 0; n < 40; n++) {
       if (n) run = createRun({ ...born, seed: newSeed() }); const ev = [];
-      for (let i = 0; i < 5400 && !isOver(run); i++) { const at = run.rows.find(soon); if (at) { if (o.show === 'storm' || o.show === 'rampage') { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; return; } ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next); }
+      for (let i = 0; i < 5400 && !isOver(run); i++) { const at = run.rows.find(soon); if (at) { if (o.show === 'storm' || o.show === 'rampage') { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'armor') wall(at); return; } ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next); }
     }
   }
+  /** (THE LAB'S ARMOUR SCENE) gray steel right across the causeway, a few seconds ahead + before the mothership: whatever you do, it hits him; she mends him */
+  function wall(at) { run.cr = run.sf = 0; run.rows = run.rows.filter(r => r.i >= at.i); run.things = ROCK_LANES.map((x, i) => ({ id: at.i * 16 + 13 + i, k: STEEL, y: run.y + 19000, x, w: ROCK_W, d: ROCK_D, hp: 0, m: 0, n0: 0, st: 0, tm: 0, ax: x, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0 })); }
   /** DEATH ON A GATE (P3B, the owner): the sum that ended it, and on the other gate what it would have left — both as the rules had them; nothing there when that one kills too */
   function showFell() {
     const e = fell; sumA.textContent = nice(e.from); sumB.textContent = ` ${OP_SIGN[e.op]} ${nice(e.n)}`; flash(sum, 9000);
@@ -91,10 +93,14 @@ export function createStage(app, o = {}) {
     ease(X, 0, want, SMOOTH_S, DT); steer(run, X[0] * FP);
     if (combat && run.count < 5000) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
     ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); ears.hear(run, ev, was);
+    // (a pair that ends the run is told before its end is: the picture must know)
+    const last = ev.find(e => e.k === 'out'); if (last && (last.by === SUB || last.by === DIV)) { const g = ev.find(q => q.k === 'gate'); if (g) { fell = g; g.end = true; } }
     for (const e of ev) {
-      if (e.k === 'out') { state = 'over'; const g = ev.find(q => q.k === 'gate'); if (g && (e.by === SUB || e.by === DIV)) fell = g; view.out(); hush(score); continue; }
-      if (e.k === 'crush' && e.kind === STEEL && run.t - stopAt > 20 && !quiet) { stopAt = run.t; stopT = STOP_S; }   // (gray steel under him: the world holds its breath for four frames)
-      if (e.k === 'bank') { say.textContent = `${nice(e.n)} banked. Score ${nice(e.to)}`; banked.textContent = `+${nice(e.n)} BANKED`; }
+      if (e.k === 'out') { state = 'over'; if (!quiet) stopT = CRACK_S; view.out(e); hush(score); continue; }
+      if (e.k === 'crack') { say.textContent = 'Armor cracked'; if (!quiet) stopT = CRACK_S; }   // (THE CRACK: the world stands still for a breath)
+      if (e.k === 'repair') say.textContent = 'Armor repaired';
+      if (e.k === 'crush' && e.kind === STEEL && !e.cut && run.t - stopAt > 20 && !quiet) { stopAt = run.t; stopT = STOP_S; }   // (gray steel under him: the world holds its breath for four frames)
+      if (e.k === 'bank') say.textContent = `${nice(e.n)} bots times 10. Score ${nice(e.to)}`;
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
       }
@@ -106,8 +112,8 @@ export function createStage(app, o = {}) {
     if (run.count > 0) { const r = reachAt(run) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
     // (a ride: the look changes behind the full warp, its name shows once)
     if (run.zone !== zone && run.dl === DOCK.ride && (run.dk > SWAP_S * TICK_HZ || !run.dk)) { setZone(run.zone); place.textContent = ZONES[zone].name; say.textContent = ZONES[zone].name.toLowerCase(); }
-    // (the count lands in the score, THEN the words say what it was; a ride: the zone's name when the warp has cleared)
-    if (!quiet && run.dk === DOCK.bank + 27) flash(banked, 1000); if (!quiet && run.dk === 124 && run.dl === DOCK.ride) { hush(banked); flash(place, 1350); }
+    // (a ride: the zone's name when the warp has cleared)
+    if (!quiet && run.dk === 124 && run.dl === DOCK.ride) flash(place, 1350);
     if (isOver(run) && state === 'run') state = 'over';
   }
   function end() {
@@ -123,7 +129,7 @@ export function createStage(app, o = {}) {
   function advance(dt, skip = false) {
     quietly(skip); quiet = skip; if (stopT > 0 && !skip) { stopT -= dt; dt *= 0.12; }
     if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; drawAhead(run.seed, run.next); }
-    if (state === 'over') { slowdown = Math.max(0, slowdown - dt / (fell ? 0.12 : 0.8)); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (fell && !fell.told && endT > 0.14) { fell.told = true; showFell(); } if (endT > (fell ? FELL_AFTER_S : END_AFTER_S) && !card && !skip) end(); }
+    if (state === 'over') { slowdown = Math.max(0, slowdown - dt / (fell ? 0.12 : 0.22)); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (fell && !fell.told && endT > 0.14) { fell.told = true; showFell(); } if (endT > (fell ? FELL_AFTER_S : END_AFTER_S) && !card && !skip) end(); }
     const a = state === 'run' ? acc / DT : 1;
     F.y = state === 'open' ? run.y / FP : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip;
     view.frame(F);
@@ -178,6 +184,6 @@ export function createStage(app, o = {}) {
     hold(v = true) { hold = v; if (v) cue(CUES.STILL); else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
-    dispose() { dead = true; for (const n of [place, banked, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); if (card) card.dispose(); view.dispose(); el.remove(); },
+    dispose() { dead = true; for (const n of [place, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); if (card) card.dispose(); view.dispose(); el.remove(); },
   };
 }

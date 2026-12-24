@@ -58,10 +58,10 @@ export function spikeGeometry(COL = MAGENTA) {
   ]);
 }
 
-/** a bot's own numbers → its vertex, in the world (x across · y up · z = −ahead). aP = x, y, ahead, phase · aF = turn, size, flash, tumble */
+/** (uOff: 0 … 1 = powered down)  a bot's own numbers → its vertex, in the world (x across · y up · z = −ahead). aP = x, y, ahead, phase · aF = turn, size, flash, tumble */
 const XF = /* glsl */`
 attribute vec4 aP; attribute vec4 aF; attribute vec2 aBit;
-uniform float uTime, uRun, uSmall;
+uniform float uTime, uRun, uSmall, uOff;
 ${BEND}
 varying float vGlow, vFlash, vLow, vCut;
 void botAt(inout vec3 p, inout vec3 n) {
@@ -81,6 +81,8 @@ void botAt(inout vec3 p, inout vec3 n) {
     p.yz = vec2(cl * p.y - sl * p.z, sl * p.y + cl * p.z); n.yz = vec2(cl * n.y - sl * n.z, sl * n.y + cl * n.z);
   }
   p.xz *= 1.0 - 0.07 * uSmall; p.y *= 1.0 + 0.12 * uSmall;
+  // (THE RUN's END: who is left powers down — it sinks on its feet, its head hangs, its light is out)
+  if (uOff > 0.0) { p.y *= 1.0 - 0.16 * uOff; p.z += 0.22 * uOff * p.y; }
   if (abs(aF.w) > 0.01) { float ct = cos(aF.w), st = sin(aF.w); p.y -= 0.57; p.xy = vec2(ct * p.x - st * p.y, st * p.x + ct * p.y); n.xy = vec2(ct * n.x - st * n.y, st * n.x + ct * n.y); p.y += 0.57; }
   float cy = cos(aF.x), sy = sin(aF.x);
   p.xz = vec2(cy * p.x + sy * p.z, -sy * p.x + cy * p.z); n.xz = vec2(cy * n.x + sy * n.z, -sy * n.x + cy * n.z);
@@ -94,37 +96,39 @@ export function gradientMap() {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
   return t;
 }
-export function celMaterial(U, { xf = null, glowMap = null, own = false, parts = 0, shine = 0.8, ...opt } = {}) {
+export function celMaterial(U, { xf = null, glowMap = null, own = false, parts = 0, shine = 0.8, paint = '', ...opt } = {}) {
   const m = new THREE.MeshToonMaterial({ gradientMap: gradientMap(), ...opt });
   m.toneMapped = false;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); if (glowMap) s.uniforms.tGlow = { value: glowMap };
     s.vertexShader = (xf ? `${xf}\n` : `${BEND}\nuniform float uAhead;\n`) + s.vertexShader;
     if (xf) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, bbP = position; botAt(bbP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bbP;');
+    if (paint) s.vertexShader = `varying vec3 bbQ, bbM;\n${s.vertexShader}`.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); bbQ = position; bbM = normal;');
     if (parts) s.vertexShader = `attribute float aPart; uniform mat4 uPart[${parts}];\n${s.vertexShader}`.replace('#include <beginnormal_vertex>', 'mat4 bbM = uPart[int(aPart + 0.5)]; vec3 objectNormal = mat3(bbM) * normal;').replace('#include <begin_vertex>', 'vec3 transformed = (bbM * vec4(position, 1.0)).xyz;');
-    s.fragmentShader = `${SRGB}\nuniform vec3 uRim, uGlowC, uKeyV; uniform float uRimK, uWhite; ${xf ? 'uniform vec3 uDeep; varying float vGlow, vFlash, vLow, vCut;' : 'uniform sampler2D tGlow;'}\n${s.fragmentShader}`
+    s.fragmentShader = `${SRGB}\n${paint ? 'varying vec3 bbQ, bbM;' : ''}uniform vec3 uRim, uGlowC, uKeyV; uniform float uRimK, uWhite; ${xf ? 'uniform float uOff; uniform vec3 uDeep; varying float vGlow, vFlash, vLow, vCut;' : 'uniform sampler2D tGlow;'}\n${s.fragmentShader}`
       .replace('#include <opaque_fragment>', `
         vec3 bbV = normalize(vViewPosition); float bbN = clamp(dot(normal, bbV), 0.0, 1.0);
         ${xf ? 'float bbG = vGlow * step(0.5, bbN), bbF = vFlash; outgoingLight *= (vLow > 0.5 ? vec3(1.04) : vLow > 0.25 ? uDeep + 0.3 : uDeep) * (bbN > 0.56 ? vec3(1.0) : uDeep * 0.22);' : `vec3 bbL = texture2D(tGlow, vMapUv).rgb; float bbG = ${own ? 'smoothstep(0.1, 0.35, max(bbL.r, max(bbL.g, bbL.b)))' : 'smoothstep(0.16, 0.42, bbL.g)'}, bbF = 0.0;${own ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.75)) * 0.92;' : parts ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.3)) * 1.08 + vec3(0.03, 0.12, 0.2) * step(0.3, normal.y) * step(0.3, bbN);' : ' outgoingLight += vec3(0.2, 0.46, 0.5) * step(0.12, normal.y) * step(0.3, bbN);'}`}
         outgoingLight += uRim * uRimK * ${xf ? '0.7 * smoothstep(0.3, 0.34, 1.0 - bbN) * (1.0 - smoothstep(0.42, 0.46, 1.0 - bbN)) * smoothstep(0.42, 0.5, normal.y - normal.x * 0.45)' : 'smoothstep(0.58, 0.64, 1.0 - bbN) * smoothstep(-0.12, 0.1, normal.y)'};
         outgoingLight = mix(outgoingLight, vec3(0.72, 0.93, 1.0), ${xf ? '0.8 * smoothstep(0.962, 0.974,' : `${shine.toFixed(2)} * smoothstep(0.972, 0.984,`} dot(normal, normalize(uKeyV + bbV))));
         outgoingLight = mix(outgoingLight, mix(${own ? 'bbL' : 'uGlowC'}, vec3(1.0), 0.12 + 0.88 * bbF), bbG);
-        outgoingLight = mix(outgoingLight, vec3(1.0), uWhite) + uRim * bbF * 0.1;${xf ? ' outgoingLight = mix(outgoingLight, vec3(1.0, 0.018, 0.035) * (bbN > 0.5 ? 1.0 : 0.3), vCut * 0.94);' : ''}
+        outgoingLight = mix(outgoingLight, vec3(1.0), uWhite) + uRim * bbF * 0.1;${xf ? ' outgoingLight = mix(outgoingLight, vec3(1.0, 0.018, 0.035) * (bbN > 0.5 ? 1.0 : 0.3), vCut * 0.94); outgoingLight *= 1.0 - uOff * (0.6 + 0.3 * vGlow);' : ''}
+        ${paint ? `${paint} outgoingLight = pow(mix(bbPaint, vec3(1.0), uWhite), vec3(2.2));` : ''}   // (its colour is said as the screen shows it)
         #include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = bbShow(gl_FragColor.rgb);');
   };
-  m.customProgramCacheKey = () => `bb-cel-${xf ? 'army' : own ? `own${shine}` : parts ? `parts${parts}` : 'one'}`;
+  m.customProgramCacheKey = () => `bb-cel-${xf ? 'army' : paint ? 'painted' : own ? `own${shine}` : parts ? `parts${parts}` : 'one'}`;
   return m;
 }
 
 /** THE ARMY's MESHES on one set of numbers: { body, shadow, glow, set(i, …), done(n) } — body + shadow for the picture, glow for the bloom's scene */
 export function createBots(cap, S, { colours = CYAN, geometry = null, uGlowC = S.uGlowC, uRim = S.uRim, tilt = 0.7 } = {}) {
   const { geo, a } = instanced(geometry || botGeometry(colours, tilt), cap, { aP: 4, aF: 4 }), P = a.aP.array, F = a.aF.array;
-  const U = { uTime: S.uTime, uBend: S.uBend, uRun: { value: 0 }, uSmall: { value: 0 }, uRim, uRimK: S.uRimK, uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 }, uDeep: { value: colours === CYAN ? new THREE.Vector3(0.1, 0.26, 0.6) : new THREE.Vector3(0.42, 0.1, 0.4) } };
+  const U = { uTime: S.uTime, uBend: S.uBend, uRun: { value: 0 }, uSmall: { value: 0 }, uRim, uRimK: S.uRimK, uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 }, uOff: { value: 0 }, uDeep: { value: colours === CYAN ? new THREE.Vector3(0.1, 0.26, 0.6) : new THREE.Vector3(0.42, 0.1, 0.4) } };
   const body = still(new THREE.Mesh(geo, celMaterial(U, { xf: XF, vertexColors: true })));
   // the glow's twin: the solid parts BLACK (they hide what is behind them), the lights lit
   const glow = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: `${XF}\nvoid main() { vec3 p = position, n = normal; botAt(p, n); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: 'uniform vec3 uGlowC; varying float vGlow, vFlash, vLow, vCut; void main() { gl_FragColor = vec4(uGlowC * vGlow * (0.42 + 0.9 * vFlash), 1.0); }' })));
+    fragmentShader: 'uniform vec3 uGlowC; uniform float uOff; varying float vGlow, vFlash, vLow, vCut; void main() { gl_FragColor = vec4(uGlowC * vGlow * (0.42 + 0.9 * vFlash) * (1.0 - uOff), 1.0); }' })));
   const sg = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(1, 1);
   sg.index = plane.index; sg.setAttribute('position', plane.attributes.position); sg.setAttribute('aP', a.aP); sg.setAttribute('aF', a.aF); sg.instanceCount = 0;
   const shadow = still(new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uK: S.uShadow }, ...ADDITIVE, vertexShader: /* glsl */`

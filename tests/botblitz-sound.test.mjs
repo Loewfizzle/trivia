@@ -21,10 +21,10 @@ const DIR = 'assets/botblitz/sound/';
 test('THE FILES: every sound of the set is there, small, as built; every one has its place in the mix; nothing built for later is ever asked for', () => {
   const names = Object.keys(SET), later = Object.keys(LATER), all = [...names, ...later].sort();
   assert.deepEqual(readdirSync(url(DIR)).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort(), all);
-  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 49); assert.equal(later.length, 8);
+  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 52); assert.equal(later.length, 8);
   let kb = 0; for (const n of names) { const s = statSync(url(`${DIR}${n}.mp3`)).size; assert.ok(s < 45_000, `${n}: ${s}`); kb += s / 1024; }
-  assert.ok(kb < 740, `${kb.toFixed(0)} KB for the game`);
-  for (const [n, f] of Object.entries({ ...SET, ...LATER })) { assert.ok(Math.abs(f.phone + 20) < 2.6, `${n}: one loudness (${f.phone} dB)`); assert.equal(!!f.loop, ['gun-minigun', 'rock-roll', 'saucer-beam', 'laser-hum'].includes(n)); }
+  assert.ok(kb < 800, `${kb.toFixed(0)} KB for the game`);
+  for (const [n, f] of Object.entries({ ...SET, ...LATER })) { assert.ok(Math.abs(f.phone + 20) < (n === 'alone-heart' ? 3 : 2.6), `${n}: one loudness (${f.phone} dB)`); assert.equal(!!f.loop, ['gun-minigun', 'rock-roll', 'saucer-beam', 'laser-hum', 'alone-heart'].includes(n)); }
   const js = readdirSync(url('js/games/botblitz/')).filter(f => f.endsWith('.js') && f !== 'sfx-set.js').map(f => read(`js/games/botblitz/${f}`)).join('\n');
   assert.doesNotMatch(js, /\bLATER\b/); for (const n of later) assert.ok(!js.includes(`'${n}'`), `${n} is not wired yet`);
   assert.match(read('assets/botblitz/CREDITS.md'), /ElevenLabs/); assert.match(read('js/games/botblitz/lab.js'), /generated with ElevenLabs/);
@@ -135,7 +135,7 @@ test('MEGA BOT + THE LASER GATES are heard: the join, his name as he stands, a s
   const steps = at('mega-stomp'), shots = at('mega-cannon'); assert.ok(steps.length >= 16 && steps.length <= 19, `${steps.length} steps`); for (let i = 1; i < steps.length; i++) assert.ok(Math.abs(steps[i] - steps[i - 1] - MG.step / 60) < 0.02);
   assert.ok(shots.length >= 14 && shots.length <= 19, `${shots.length} shots`); assert.equal(at('gun-rifle').filter(t => t > shots[0] + 0.05 && t < shots.at(-1)).length, 0, 'one gun at a time');
   const L = hear({ seed: `${ONLY}laser`, count: 300, gun: RIFLE }, 2400), cut = L.hum.filter(h => h[2].length); assert.ok(cut.length >= 2); assert.equal(L.B.of('laser-slice').length, cut.filter(h => h[2][0] === 'slice').length);
-  const t = cut[0][0], v = k => L.hum[t - 1 - k][1]; assert.ok(v(1) > 0.8 && v(1) > v(60) && v(60) > v(120) && v(120) > 0, `${v(120)} ${v(60)} ${v(1)}`); assert.equal(v(0), 0, 'the beams go out: silence');
+  const t = cut[0][0], v = k => L.hum[t - 1 - k][1]; assert.ok(v(1) > 0.8 && v(1) > v(60) && v(60) > v(120) && v(120) > 0, `${v(120)} ${v(60)} ${v(1)}`); const quiet = L.hum.find(h => h[0] > t && !h[1]); assert.ok(v(0) > 0.8, 'the drones are through, his own turn is still to come: it hums on'); assert.ok(quiet && quiet[0] - t < 60, 'he is past it, its beams go out: silence');
 });
 
 test('THE ANNOUNCER: his BOT BLITZ with the run\'s start; a new best after the run\'s own end; a first touch that has not lifted yet (an iPhone) is waited for a moment only', () => {
@@ -167,7 +167,7 @@ function desk({ fail = [], unlocked = true, effects = true } = {}) {
 }
 
 test('THE PLAYER: all of it fetched + decoded before a run, addresses that change with the files; a missing or broken file, a locked or muted phone = silence, nothing queued, nothing thrown', async () => {
-  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 47); assert.equal(S.asked.length, 49); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
+  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 50); assert.equal(S.asked.length, 52); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
   assert.equal(S.sfx.play('gate-ding'), false); assert.equal(S.sfx.play('gate-bad'), false); assert.equal(S.sfx.play('no-such'), false); assert.equal(S.sfx.play('gate-flip'), true); assert.equal(S.srcs.length, 1);
   S.unlocked = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.sfx.loop('gun-minigun', 1), false); S.unlocked = true; S.effects = false; assert.equal(S.sfx.play('rock-boom'), false); S.effects = true; assert.equal(S.srcs.length, 1, 'nothing was kept for later');
   S.sfx.on = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.playing(), 0, 'off = everything stops'); S.sfx.on = true; assert.equal(S.sfx.play('rock-boom'), true);
@@ -200,4 +200,13 @@ test('A STOP + A RIDE are heard: the ship as it comes, the bank as the number go
   assert.deepEqual(told.map(t => t[0]), ['dock', 'bank', 'undock', 'dock', 'bank', 'undock']); const T = k => told.filter(t => t[0] === k).map(t => t[1]), at = n => B.of(n).map(c => c.t);
   assert.deepEqual(at('ship-arrive'), T('dock')); assert.deepEqual(at('ship-bank'), T('bank')); assert.deepEqual(at('zone-warp'), [T('dock')[1]]);
   for (const i of [0, 1]) for (const c of B.calls) if (/^gun-|gate-metal/.test(c.n)) assert.ok(c.t <= T('dock')[i] || c.t > T('undock')[i] - 0.02, `${c.n} at ${c.t}`);
+});
+
+test('THE LEADER is heard (P3C): the crack is a warning, the plates\' repair one sound, his heart beats quietly for as long as he is cracked + stops with the run', () => {
+  assert.equal(MIX['armor-crack'][0], WARN); assert.ok(MIX['alone-heart'][1] + SET['alone-heart'].phone < -30 + 0.5, 'quiet under everything (its file is almost all bass: 2.6 dB short on a phone, given back here)'); assert.ok(SET['alone-heart'].loop);
+  const B = book(), S = createSound(B.out, () => 0), run = createRun({ seed: 'bb-heart', count: 40 }), E = createEars((k, e) => S.cue(k, e)), was = { count: 40, shots: 0 };
+  E.hear(run, [{ k: 'crack', by: STEEL }], was); assert.equal(B.of('armor-crack').length, 1); assert.ok(!B.loops['alone-heart']);
+  run.cr = 1; E.hear(run, [], was); assert.equal(B.loops['alone-heart'], 1); S.cue(CUES.STILL); assert.equal(B.loops['alone-heart'], 0, 'a page that stands still is silent'); E.hear(run, [], was); assert.equal(B.loops['alone-heart'], 1);
+  run.cr = 0; E.hear(run, [{ k: 'repair', how: 0 }], was); assert.equal(B.of('armor-fix').length, 1); assert.equal(B.loops['alone-heart'], 0);
+  run.cr = 1; E.hear(run, [], was); S.cue(CUES.OUT, {}); assert.equal(B.loops['alone-heart'], 0, 'the run is over');
 });

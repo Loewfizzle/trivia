@@ -14,7 +14,7 @@ const NAMES = ['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'];
 export async function createMega(S) {
   const g = await loadParts('megabot', S, NAMES, 0.03); if (!g) return null;
   const { M, pivot, group, glow } = g, root = new THREE.Matrix4(), a = new THREE.Matrix4(), b = new THREE.Matrix4(), e = new THREE.Euler();
-  const shadow = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uAt: { value: new THREE.Vector4() }, uK: S.uShadow }, ...ADDITIVE, vertexShader: 'uniform vec4 uAt; varying vec2 vQ; void main() { vQ = position.xy * 2.0; gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + position.x * uAt.z, 0.014, -uAt.y + position.y * uAt.w, 1.0); }',
+  const shadow = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uAt: { value: new THREE.Vector4() }, uK: S.uShadow }, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: 'uniform vec4 uAt; varying vec2 vQ; void main() { vQ = position.xy * 2.0; gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + position.x * uAt.z, 0.014, -uAt.y + position.y * uAt.w, 1.0); }',
     fragmentShader: 'uniform float uK; varying vec2 vQ; void main() { float d = length(vQ); if (d > 1.0) discard; gl_FragColor = vec4(0.0, 0.01, 0.05, 1.0) * (uK * 1.2 * (1.0 - smoothstep(0.6, 0.98, d))); }' })));
   shadow.renderOrder = 2; group.add(shadow);
   /** a part = its parent's place, its own pivot, its turn (and a slide along z) */

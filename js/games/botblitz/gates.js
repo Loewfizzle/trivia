@@ -3,12 +3,12 @@
 // with an inverted-hull outline; the numerals = one quad a sign (atlas.js), read two seconds out, over everything on the causeway. TWO MATERIALS (the owner's add-on):
 // + and − are GLOWING GLASS, the whole panel blue or red, and count as they are shot (fixed-width digits, redrawn ten times a second at most, each one pops); × ÷ are LOCKED
 // (P3A, the owner): thick plates of BRIGHT GRAY STEEL with a bolt in each corner + a dark number — only the frame has a colour; shots spark off + leave dents. Gray = locked,
-// colour = shoot it: so nothing is ever dimmed to gray. A gun's (P3B) is the same steel: a blue armoured frame, the gun's dark shape + its name. Exactly 0 = white. The pair in range is LIT: the gate the centre faces brightens, the other's PANEL goes a little darker — its number stays pure white. Passed: the taken one pops + flashes white, the other goes.
+// colour = shoot it: so nothing is ever dimmed to gray. A gun's is the same steel in a GOLD armoured frame (P3C: gold = a prize) with a thick navy outline: the gun's dark shape + its name. Exactly 0 = white. The pair in range is LIT: the gate the centre faces brightens, the other's PANEL goes a little darker — its number stays pure white. Passed: the taken one pops + flashes white, the other goes.
 import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
 import { ADD, SUB, MUL, DIV, GUN, isGood } from './tuning.js';
 import { isLive } from './army.js';
-import { BLUE, RED } from './look.js';
+import { BLUE, RED, PRIZE } from './look.js';
 import { signAtlas, cardCell, CW, CH } from './atlas.js';
 
 const WHITE = [0.93, 0.96, 1];
@@ -44,7 +44,7 @@ function frameGeo(op) {
   const g = new THREE.ExtrudeGeometry(SHAPES[op](), { depth: op === MUL || op === DIV ? 0.34 : 0.2, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 1, steps: 1 });
   g.translate(0, 0, -0.1);
   // the outline (kind 1) + the frame (kind 0) as ONE geometry: one draw a kind of gate
-  const o = hull(g, 0.075), f = g.index ? g.toNonIndexed() : g, n = o.attributes.position.count + f.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n);
+  const o = hull(g, op === GUN ? 0.12 : 0.075), f = g.index ? g.toNonIndexed() : g, n = o.attributes.position.count + f.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n);
   P.set(o.attributes.position.array, 0); N.set(o.attributes.normal.array, 0); K.fill(1, 0, o.attributes.position.count);
   P.set(f.attributes.position.array, o.attributes.position.array.length); N.set(f.attributes.normal.array, o.attributes.position.array.length);
   const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3)); r.setAttribute('aK', new THREE.BufferAttribute(K, 1));
@@ -59,15 +59,15 @@ vec3 gateAt(vec3 p) { float cl = ${Math.cos(GATE.lean).toFixed(5)}, sl = ${Math.
 
 export function createGates(S) {
   const group = new THREE.Group(), glow = new THREE.Group(), K = {}, OPS = [ADD, SUB, MUL, DIV, GUN], N = ROWS * 2;
-  const colOf = op => new THREE.Vector3(...(isGood(op) ? BLUE : RED));
+  const colOf = op => new THREE.Vector3(...(op === GUN ? PRIZE : isGood(op) ? BLUE : RED));   // (P3C: a weapon is a PRIZE: gold)
   for (const op of OPS) {
     const { geo, a } = instanced(frameGeo(op), N, { aG: 4, aH: 4 }), U = { uBend: S.uBend, uCrest: S.uCrest, uHaze: S.uHaze, uInk: S.uInk, uCol: { value: colOf(op) }, uNight: S.uNight };
     const v = `${PLACE}\nattribute float aK; varying float vK, vL, vW, vA, vF, vS, vZ;\nvoid main() { vK = aK; vS = aH.w; vZ = aH.z; vW = aG.w; vA = aH.x; vF = aG.y; float up = normal.y * 0.94; vL = up > 0.45 ? 1.0 : normal.z > 0.5 ? 0.97 : up < -0.3 ? 0.5 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`;
     // (a gate that comes or goes changes its SIZE — never blended, never a screen of holes: gold over the army's cyan is green, an enemy's colour)
     const m = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: `precision highp float; uniform vec3 uCol, uInk, uHaze; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ;
-      void main() { vec3 c = vK > 0.7 ? uInk : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); if (vK < 0.7) { c = mix(c, vec3(0.93, 0.96, 1.0) * (0.55 + 0.45 * vL), vZ); c *= 1.0 - 0.2 * max(0.0, -vS); c = mix(c * (1.0 + 0.3 * max(0.0, vS)), vec3(1.0), 0.08 * max(0.0, vS)); } c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
+      void main() { vec3 c = vK > 0.7 ? uInk : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); if (vK < 0.7) { c = mix(c, vec3(0.93, 0.96, 1.0) * (0.55 + 0.45 * vL), vZ); c *= 1.0 - 0.2 * max(0.0, -vS); c = mix(c * (1.0 + ${op === GUN ? '0.04' : '0.3'} * max(0.0, vS)), vec3(1.0), 0.08 * max(0.0, vS)); } c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
     m.renderOrder = 5; group.add(m);
-    const g2 = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: 'precision highp float; uniform vec3 uCol; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ; void main() { gl_FragColor = vec4(mix(uCol, vec3(0.8), vZ) * (1.0 - vK) * (1.0 + 0.6 * vS) * (0.55 + 0.8 * vW) * vA * (1.0 - 0.6 * clamp(vF / uCrest, 0.0, 1.0)), 1.0); }' })));
+    const g2 = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: `precision highp float; uniform vec3 uCol; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ; void main() { gl_FragColor = vec4(mix(uCol, vec3(0.8), vZ) * (1.0 - vK) * (1.0 + 0.6 * vS) * (0.55 + 0.8 * vW) * vA * (1.0 - 0.6 * clamp(vF / uCrest, 0.0, 1.0))${op === GUN ? ' * 0.12' : ''}, 1.0); }` })));   // (no glow on the gold: it is calm)
     glow.add(g2);
     K[op] = { m, g2, geo, a, n: 0 };
   }

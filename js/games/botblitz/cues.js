@@ -20,6 +20,7 @@ export const CUES = Object.freeze({
   MEGA: 'mega-on', FADE: 'mega-fading', CRUSH: 'mega-crush', UNMEGA: 'mega-burst',         // the army is ONE → { n } · his last second · he runs over something → { kind } · the burst
   TREAD: 'mega-step', SLICE: 'laser-cut', CLEAN: 'laser-clean', HUM: 'laser-near',        // his foot lands · a laser gate took some → { n } · … or nobody · every tick → { near: 0 – 1 }
   DOCK: 'ship-in', BANK: 'ship-banks', UNDOCK: 'ship-out',                                // the mothership comes → { ride, zone } · the army's number goes into the score → { n, from, to } · it is gone
+  CRACK: 'armor-crack', REPAIR: 'armor-fix', HEART: 'cracked',                            // THE LEADER's armour breaks → { by } · his plates are back → { how: 0 the ship, 1 a SHIELD } · every tick → { on: 1 while he is cracked }
   START: 'run-start', OUT: 'run-out', RECORD: 'new-best', STILL: 'still',                // … · a best that was there is beaten → { score, was } · the page's loop stands still
 });
 let player = null;
@@ -32,6 +33,6 @@ export function cue(name, detail = null) { if (player && player.cue && !hushed) 
 /** the music by zone: 1 … 5 · null = stop */
 export function music(zone) { if (player && player.music) { try { player.music(zone); } catch { /* sound is polish */ } } }
 /** the hook of an engine event (all but `gate` + `out`) */
-export const EVENT_CUE = Object.freeze({ flip: CUES.FLIP, down: CUES.DOWN, trade: CUES.HIT, burst: CUES.SHIELDED, lift: CUES.LIFT, stomp: CUES.STOMP, crash: CUES.CRASH, warn: CUES.WARN, gone: CUES.GONE, stray: CUES.STRAY, special: CUES.SPECIAL, spent: CUES.SPENT, volley: CUES.VOLLEY, mega: CUES.MEGA, fading: CUES.FADE, crush: CUES.CRUSH, unmega: CUES.UNMEGA, slice: CUES.SLICE, clean: CUES.CLEAN, dock: CUES.DOCK, bank: CUES.BANK, undock: CUES.UNDOCK, boom: CUES.BOOM, zap: CUES.ZAP });
+export const EVENT_CUE = Object.freeze({ flip: CUES.FLIP, down: CUES.DOWN, trade: CUES.HIT, burst: CUES.SHIELDED, lift: CUES.LIFT, stomp: CUES.STOMP, crash: CUES.CRASH, warn: CUES.WARN, gone: CUES.GONE, stray: CUES.STRAY, special: CUES.SPECIAL, spent: CUES.SPENT, volley: CUES.VOLLEY, mega: CUES.MEGA, fading: CUES.FADE, crush: CUES.CRUSH, unmega: CUES.UNMEGA, slice: CUES.SLICE, clean: CUES.CLEAN, dock: CUES.DOCK, bank: CUES.BANK, undock: CUES.UNDOCK, boom: CUES.BOOM, zap: CUES.ZAP, crack: CUES.CRACK, repair: CUES.REPAIR });
 /** the hook of a gate's kind (tuning.js: ADD 1 · SUB 2 · MUL 3 · DIV 4 · GUN 5) */
 export const GATE_CUE = Object.freeze([null, CUES.PLUS, CUES.MINUS, CUES.TIMES, CUES.DIVIDE, CUES.GUN]);

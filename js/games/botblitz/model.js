@@ -43,25 +43,6 @@ const picture = async (blob, colour) => {
   const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 };
-/** the hero: { group, glow, place(x, y, f, turn, size, bob) } — or null when it can't be had */
-export async function loadHero(S) {
-  let g;
-  try { const r = await fetch(HERO_URL); if (!r.ok) return null; g = readGlb(await r.arrayBuffer()); } catch { return null; }
-  const [map, light] = await Promise.all([picture(g.images[0], true), picture(g.images[1], false)]);
-  const U = { uBend: S.uBend, uAhead: { value: 0 }, uRim: S.uRim, uRimK: S.uRimK, uGlowC: S.uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 } };
-  const body = new THREE.Mesh(g.geo, celMaterial(U, { glowMap: light, map, side: THREE.DoubleSide }));
-  const line = new THREE.Mesh(hull(g.geo, 0.011), new THREE.ShaderMaterial({ uniforms: { uInk: S.uInk }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uInk; void main() { gl_FragColor = vec4(uInk, 1.0); }' }));
-  const lit = new THREE.Mesh(g.geo, new THREE.ShaderMaterial({ uniforms: { tG: { value: light }, uGlowC: S.uGlowC }, side: THREE.DoubleSide, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D tG; uniform vec3 uGlowC; varying vec2 vUv; void main() { gl_FragColor = vec4(uGlowC * smoothstep(0.3, 0.7, texture2D(tG, vUv).g) * 0.42, 1.0); }' }));
-  const group = new THREE.Group(), glow = new THREE.Group();
-  for (const m of [body, line, lit]) { m.frustumCulled = false; m.renderOrder = 4; }
-  group.add(line, body); glow.add(lit); group.visible = glow.visible = false;
-  return {
-    group, glow, tris: g.geo.index.count / 3,
-    show(on) { group.visible = glow.visible = on; },
-    place(x, y, f, turn, size, roll, pitch = 0) { for (const o of [group, glow]) { o.position.set(x, y, -f); o.rotation.set(pitch, turn, roll); o.scale.setScalar(size); } },
-    dispose() { g.geo.dispose(); map.dispose(); light.dispose(); },
-  };
-}
 /** a model in PARTS, each on its own pivot (the file's nodes, in `names`' order): one geometry, a matrix a part → { M: [Matrix4], pivot, U, group, glow, tris, dispose } or null */
 export async function loadParts(file, S, names, outline) {
   let g;
@@ -79,13 +60,13 @@ export async function loadParts(file, S, names, outline) {
   return { M, pivot: g.nodes.map(n => n.at), U, group, glow, tris: g.geo.index.count / 3, dispose() { g.geo.dispose(); edge.dispose(); map.dispose(); light.dispose(); } };
 }
 /** a model drawn up to `n` times: [{ group, glow, show, place, white }] — its lamps shine in their own colours; `rim` = the edge light's. null = not to be had */
-export async function loadModel(file, S, n, { rim, outline = 0.05, shine = 0.8, edge: pale = null }) {
+export async function loadModel(file, S, n, { rim, outline = 0.05, shine = 0.8, edge: pale = null, paint = '' }) {
   let g;
   try { const r = await fetch(modelUrl(file)); if (!r.ok) return null; g = readGlb(await r.arrayBuffer()); } catch { return null; }
   const [map, light] = await Promise.all([picture(g.images[0], true), picture(g.images[1], true)]), edge = hull(g.geo, outline), uRim = { value: new THREE.Vector3(...rim) }, L = [];
   for (let i = 0; i < n; i++) {
     const U = { uBend: S.uBend, uAhead: { value: 0 }, uRim, uRimK: S.uRimK, uGlowC: S.uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 } };
-    const body = new THREE.Mesh(g.geo, celMaterial(U, { glowMap: light, own: true, shine, map, side: THREE.DoubleSide }));
+    const body = new THREE.Mesh(g.geo, celMaterial(U, { glowMap: light, own: true, shine, paint, map, side: THREE.DoubleSide }));
     const line = new THREE.Mesh(edge, new THREE.ShaderMaterial({ uniforms: { uInk: pale ? { value: new THREE.Vector3(...pale) } : S.uInk }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uInk; void main() { gl_FragColor = vec4(uInk, 1.0); }' }));
     const lit = new THREE.Mesh(g.geo, new THREE.ShaderMaterial({ uniforms: { tG: { value: light } }, side: THREE.DoubleSide, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D tG; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tG, vUv).rgb * 0.75, 1.0); }' }));
     const group = new THREE.Group(), glow = new THREE.Group();

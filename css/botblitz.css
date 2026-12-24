@@ -29,12 +29,9 @@
 .bb-shout.is-on { opacity: 1; transform: scale(1); transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.7, 0.4, 1); }
 /* the new zone's name, once, after a ride */
 .bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(32px, 10vw, 50px); letter-spacing: 0.05em; }
-/* THE SCORE's own word (the number under it is the GL picture's) · "+240 BANKED" as it lands */
+/* THE SCORE's own word (the number under it is the GL picture's) */
 .bb-score { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; font: 700 11px/1 var(--font-ui); letter-spacing: 0.26em; padding-left: 0.26em; color: #eaf4ff; text-shadow: 1px 0 0 #050817, -1px 0 0 #050817, 0 1px 0 #050817, 0 -1px 0 #050817, 0 0 6px rgba(5, 8, 23, 0.9); }
 .bb-score.is-on { opacity: 1; }
-.bb-banked { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 62px); text-align: center; pointer-events: none; opacity: 0; will-change: transform, opacity; transform: translateY(16px) scale(0.8); font: 700 clamp(25px, 7.4vw, 36px)/1 var(--font-num); letter-spacing: 0.03em; white-space: nowrap; color: #fff;
-  text-shadow: 2.4px 0 0 #123bd0, -2.4px 0 0 #123bd0, 0 2.4px 0 #123bd0, 0 -2.4px 0 #123bd0, 1.8px 1.8px 0 #123bd0, -1.8px 1.8px 0 #123bd0, 1.8px -1.8px 0 #123bd0, -1.8px -1.8px 0 #123bd0, 0 4px 0 #07103a; transition: opacity 0.2s ease, transform 0.2s ease; }
-.bb-banked.is-on { opacity: 1; transform: none; transition: opacity 0.1s linear, transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1); }
 /* DEATH ON A GATE: the sum that ended it, up over the pair · what the other gate would have left, on that gate */
 .bb-sum { position: absolute; left: 0; right: 0; top: 37%; text-align: center; pointer-events: none; opacity: 0; transform: scale(0.7); font: 700 clamp(44px, 14.4vw, 68px)/1 var(--font-num); letter-spacing: 0.01em; white-space: nowrap; color: #fff; transition: opacity 0.2s ease, transform 0.2s ease; }
 .bb-sum b { font-weight: 700; text-shadow: 3px 0 0 #0b1230, -3px 0 0 #0b1230, 0 3px 0 #0b1230, 0 -3px 0 #0b1230, 2.2px 2.2px 0 #0b1230, -2.2px 2.2px 0 #0b1230, 2.2px -2.2px 0 #0b1230, -2.2px -2.2px 0 #0b1230, 0 6px 0 rgba(5, 8, 23, 0.85); }
@@ -46,7 +43,7 @@
 .bb-sum.is-on { opacity: 1; transform: none; transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .bb-left.is-on .bb-left-in { opacity: 1; transform: none; transition: opacity 0.1s linear 0.16s, transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1) 0.16s; }
 @media (prefers-reduced-motion: reduce) { .bb-sum { transform: none; } .bb-left-in { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on, .bb-banked, .bb-banked.is-on { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } }
 
 /* THE END CARD (JAYWALK's: the console's .final frame over the still picture) */
 .bb-final { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; cursor: default; background: linear-gradient(rgba(5, 8, 23, 0.72) 0, rgba(5, 8, 23, 0.9) 11%, #050817 19%); animation: bb-in 0.22s ease-out both; }

@@ -4,13 +4,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { createSwarm, packSlots, bodiesOf, MOST, CAP, BOLTS, BY_CUT } from '../js/games/botblitz/swarm.js';
-import { CAM, ZONES, BLUE, RED, TEAM, FOE, widthFor, rigFor, bendFor, SKY_SHARE, ease } from '../js/games/botblitz/look.js';
+import { createSwarm, packSlots, bodiesOf, MOST, CAP, BOLTS, BY_CUT, HOLE_X, HOLE_F } from '../js/games/botblitz/swarm.js';
+import { CAM, ZONES, BLUE, RED, TEAM, FOE, PRIZE, STONE, widthFor, rigFor, bendFor, SKY_SHARE, ease } from '../js/games/botblitz/look.js';
 import { CUES, GATE_CUE, EVENT_CUE, setPlayer, quietly, cue, music } from '../js/games/botblitz/cues.js';
 import { halfWidth, halfLength, reachOf } from '../js/games/botblitz/engine.js';
 import { causeOf } from '../js/games/botblitz/endscreen.js';
 import { poseOf, HOVER, SWAP_S, LAND_S } from '../js/games/botblitz/pose.js';
-import { BODIES, LANE_HALF, ADD, SUB, MUL, DIV, GUN, BY, ENEMIES, DOCK, ZONES_N } from '../js/games/botblitz/tuning.js';
+import { BODIES, LANE_HALF, ADD, SUB, MUL, DIV, GUN, BY, ENEMIES, DOCK, ZONES_N, STEEL, LASER, BEAM, FP } from '../js/games/botblitz/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const BB = 'js/games/botblitz/', files = readdirSync(new URL(`../${BB}`, import.meta.url)).filter(f => f.endsWith('.js'));
@@ -162,7 +162,7 @@ test('A STOP + A RIDE, the picture: the ship is over the army when its number is
 });
 
 test('THE BEST is a SCORE, kept only by a run with no switch: every other key of the address = a lab run; a new course every run', () => {
-  const s = code(`${BB}stage.js`), l = code(`${BB}lab.js`); assert.match(s, /BEST_KEY = 'bb:score'/); assert.match(s, /isNew = counts && R\.score > was/); assert.match(s, /seed: seed \|\| newSeed\(\)/); assert.match(s, /drawAhead\(run\.seed, run\.next\)/);
+  const s = code(`${BB}stage.js`), l = code(`${BB}lab.js`); assert.match(s, /BEST_KEY = 'bb:score10'/, 'P3C: ten times bigger, the old bests do not carry over'); assert.match(s, /isNew = counts && R\.score > was/); assert.match(s, /seed: seed \|\| newSeed\(\)/); assert.match(s, /drawAhead\(run\.seed, run\.next\)/);
   assert.match(l, /counts: \[\.\.\.q\.keys\(\)\]\.every\(k => k === 'sound' \|\| k === 'panel'\)/); assert.match(l, /'A STOP', \{ show: 'stop'/); assert.match(l, /'A RIDE', \{ show: 'ride'/); assert.match(l, /Object\.keys\(ZONES\)\.map/); assert.doesNotMatch(l, /'look'|sunUpNow|AUTO/); assert.doesNotMatch(read('css/botblitz.css'), /data-look/);
   const e = code(`${BB}endscreen.js`); assert.match(e, /NEW RECORD/); assert.match(e, /ZONE REACHED/); assert.match(e, /'SCORE'/);
 });
@@ -175,14 +175,15 @@ test('THE COLOURS: blue + red gates, the count fades through WHITE, the enemies\
 });
 
 test('THE COUNT HANGS UNDER THE ARMY: from the last row down, inside the screen, above the home bar', () => {
-  const s = code(`${BB}view.js`); assert.match(s, /foot = Math\.min\(-0\.3, R\[1\]\)/); assert.match(s, /E2\[1\] \+ hud\.tagH \/ 2 \+ 13/); assert.match(s, /vh - Math\.max\(safeB, 10\) - hud\.tagH \/ 2/);
+  const s = code(`${BB}view.js`); assert.match(s, /foot = Math\.min\(-0\.86, R\[1\]\)/, 'a leader alone stands over it too'); assert.match(s, /E2\[1\] \+ hud\.tagH \/ 2 \+ 13/); assert.match(s, /vh - Math\.max\(safeB, 10\) - hud\.tagH \/ 2/);
 });
 
 test('NO NAMES YET: no enemy\'s working name in anything the page can show', () => {
   assert.ok(ENEMIES.every(e => e.name === ''));
   const shown = [...files.flatMap(f => [...code(BB + f).matchAll(/'([^'\n]*)'/g)].map(m => m[1])), read('botblitz-lab.html')].filter(t => /[A-Z]{2}/.test(t));
   for (const t of shown) assert.doesNotMatch(t, /\b(BLOB|SNATCHER|TRIPOD|ROGUES?|STOMPER)\b/, t);
-  assert.deepEqual([SUB, DIV, BY + 1, BY + 2, BY + 3, BY + 4, BY + 5, 0].map(causeOf), ['SUBTRACTED', 'DIVIDED AWAY', 'SWALLOWED', 'BEAMED UP', 'STOMPED', 'OVERRUN', 'FLATTENED', 'TIME’S UP']);
+  assert.deepEqual([SUB, DIV, BY + 1, BY + 2, BY + 3, BY + 4, BY + 5, BY + STEEL, BY + LASER, 0].map(causeOf), ['SUBTRACTED', 'DIVIDED AWAY', 'SWALLOWED', 'BEAMED UP', 'STOMPED', 'OVERRUN', 'FLATTENED', 'FLATTENED', 'SLICED', 'DESTROYED']);
+  for (const f of files) assert.doesNotMatch(code(BB + f), /TIME.S UP/, `${f}: there is no clock to run out`);
 });
 
 test('THE SOUND HOOKS: one hook an event of the rules, silent until a player is handed over, a player that throws never reaches the game', () => {
@@ -195,7 +196,7 @@ test('THE SOUND HOOKS: one hook an event of the rules, silent until a player is 
   cue(CUES.BURST, { from: 1 }); music(2); setPlayer(null); cue(CUES.LOST);
   assert.deepEqual(got, [[CUES.BURST, { from: 1 }], 2]);
   quietly(true); setPlayer({ cue: n => got.push(n) }); cue(CUES.LOST); quietly(false); setPlayer(null); assert.equal(got.length, 2, 'ticks nobody watches make no sound');
-  const s = code(`${BB}stage.js`) + code(`${BB}ears.js`); for (const k of ['BURST', 'LOST', 'TICK', 'TREAD', 'HUM', 'START', 'OUT', 'COUNT', 'MISS', 'RECORD', 'FIRE', 'METAL', 'ROLL', 'CHIP', 'STEP', 'BEAM', 'CHARGE', 'STILL']) assert.match(s, new RegExp(`CUES\\.${k}`)); assert.match(s, /GATE_CUE\[/); assert.match(s, /EVENT_CUE\[/); assert.match(s, /music\(z\)/);
+  const s = code(`${BB}stage.js`) + code(`${BB}ears.js`); for (const k of ['BURST', 'LOST', 'TICK', 'TREAD', 'HUM', 'START', 'OUT', 'COUNT', 'MISS', 'RECORD', 'FIRE', 'METAL', 'ROLL', 'CHIP', 'STEP', 'BEAM', 'CHARGE', 'STILL', 'HEART']) assert.match(s, new RegExp(`CUES\\.${k}`)); assert.match(s, /GATE_CUE\[/); assert.match(s, /EVENT_CUE\[/); assert.match(s, /music\(z\)/);
 });
 
 test('THE GATES ON THE SCREEN: glass that ticks against metal that is locked, digits of one width redrawn ≤ 10 a second, 0 is white, never a blend of red + blue; "+15 MORE" is small, white + short', () => {
@@ -205,9 +206,39 @@ test('THE GATES ON THE SCREEN: glass that ticks against metal that is locked, di
 
 test('THE HUNT, the pictures (P3B): ?enemy=steel, ?show=storm, ?show=rampage with their buttons; a gun\'s gate is steel like × + ÷; numbers always white; the death told from the run\'s own numbers; three big flashes a second at most', () => {
   const l = code(`${BB}lab.js`), s = code(`${BB}stage.js`), v = code(`${BB}view.js`), g = code(`${BB}gates.js`), css = read('css/botblitz.css');
-  for (const m of [/'rock', 'steel', 'laser'/, /'storm', 'rampage'\]/, /'ROCK STORM', \{ show: 'storm'/, /'MEGA BOT RAMPAGE', \{ show: 'rampage'/, /'GRAY ROCKS', \{ enemy: 'steel'/]) assert.match(l, m);
+  for (const m of [/'rock', 'steel', 'laser'/, /'storm', 'rampage', 'armor'\]/, /'ROCK STORM', \{ show: 'storm'/, /'MEGA BOT RAMPAGE', \{ show: 'rampage'/, /'GRAY ROCKS', \{ enemy: 'steel'/]) assert.match(l, m);
   // (the sum + the other gate's rest are the event's: what stood there, what the gate said, what the other would have left — nothing is worked out for show)
   assert.match(s, /\.miss > 0/); assert.match(s, /leftN\.textContent = `= \$\{nice\(e\.miss\)\}`/); assert.doesNotMatch(s, /'LEFT'|'RIGHT'/, 'the other gate says a number, never a word that could be a direction'); assert.match(css, /\.bb-sum \{/); assert.match(css, /\.bb-left-in \{/); assert.doesNotMatch(s, /Math\.random/);
   assert.match(v, /time - bigAt < FLASH_GAP/); const gap = Number((v.match(/FLASH_GAP = ([\d.]+)/) || [])[1]); assert.ok(gap >= 0.33, `${gap} s between two big flashes`);
   assert.ok(g.includes('GUN') && l.length > 0);
+});
+
+test('THE LEADER on the screen (P3C): he stands exactly at the rules\' centre at every size, on a swing and at a rail, 2.2 to 2.5 drones big; no drone comes into his hole; he is never the one that is lost', () => {
+  const L = code(`${BB}leader.js`), k = Number(L.match(/LEAD_X = ([\d.]+)/)[1]); assert.ok(k >= 2.2 && k <= 2.5); assert.deepEqual(L.match(/HOLE = Object\.freeze\(\[([\d., ]+)\]/)[1].split(', ').map(Number), [HOLE_X, HOLE_F], 'one hole');
+  for (const n of [2, 12, 20, 60, 100, 300, 3000]) {
+    const { S, run } = swarm(n); run(2); const kin = S.kin(); assert.ok(k / kin >= 2.2 && k / kin <= 2.5, `${n}: ${k / kin} drones`);
+    const near = () => { let m = 9; for (let i = 0; i < S.count(); i++) { const [x, f, , st] = S.at(i), c = S.first(); if (st || (x === c[0] && f === c[1])) continue; m = Math.min(m, Math.hypot((x - c[0]) / HOLE_X, (f - c[1]) / HOLE_F)); } return m; };
+    assert.deepEqual([...S.first()], [0, 0]); assert.ok(near() > 0.9, `${n}: ${near()}`);
+    let at = 0; for (let i = 0; i < 40; i++) { at += 0.045; S.step(1 / 60, at, 0, 0.12, i / 60); assert.ok(Math.abs(S.first()[0] - at) < 1e-5 && S.first()[1] === 0, 'on a swing too'); } assert.ok(near() > 0.62, `${n} on a swing: ${near()}`);
+    S.shrink(1, 1, 5); assert.ok(S.first(), 'the drones go, he stays'); run(2, at); assert.equal(S.count(), 1); assert.equal(S.at(0)[3], 0);
+  }
+});
+
+test('ONE COLOUR, ONE MEANING (P3C): gold is the weapon gates\' frame, the gold rock + nothing else; plain rocks are sandstone; the warp takes the colour of the zone it leads to, never purple', () => {
+  const near = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))); assert.ok(near(STONE, [0xb0 / 255, 0x8a / 255, 0x63 / 255]) < 0.01); assert.ok(PRIZE[0] > 0.95 && PRIZE[1] > 0.65 && PRIZE[2] < 0.2);
+  for (const f of files) assert.doesNotMatch(code(BB + f), /\bAMBER\b/, `${f}: no amber left`); assert.match(code(`${BB}gates.js`), /PRIZE/); assert.match(code(`${BB}foes.js`), /PRIZE/); assert.match(code(`${BB}view.js`), /STONE/);
+  const W = Object.values(ZONES).map(z => z.warp); assert.ok(W.every(w => w && w.length >= 1 && w.length <= 2), 'a new zone only names its colour');
+  for (const w of W) for (const [r, g, b] of w) assert.ok(!(b > g + 0.15 && r > g), `purple: ${[r, g, b]}`);
+  const [, mars, city, hole, tunnel] = W.map(w => w[0]); assert.ok(mars[0] > 0.9 && mars[1] < 0.55 && mars[2] < 0.2, 'hot orange'); assert.ok(city[0] > 0.9 && city[1] > 0.7 && city[2] < 0.2, 'gold'); assert.ok(Math.min(...hole) > 0.9, 'white'); assert.ok(W[3][1][0] > 0.9 && W[3][1][2] < 0.3, 'a thin amber edge'); assert.ok(tunnel[0] < 0.2 && tunnel[1] > 0.8 && tunnel[2] > 0.9, 'electric cyan');
+  assert.match(code(`${BB}ride.js`), /warpTo/); assert.match(code(`${BB}view.js`), /ship\.warpTo\(/);
+});
+
+test('THE WORDS (P3C): bots gained or lost say BOTS, losses are one number that adds up, the hint says DRAG LEFT OR RIGHT, the score has its commas', () => {
+  const l = code(`${BB}labels.js`), v = code(`${BB}view.js`), s = code(`${BB}stage.js`); assert.match(code(`${BB}atlas.js`), /'BOTS'/); assert.match(l, /if \(gone\.at < ADD_UP\) \{ gone\.v \+= v/); assert.match(l, /COMMA/);
+  assert.match(v, /labels\.gain\(/); assert.match(v, /labels\.loss\(/); assert.match(v, /labels\.tally\(/); assert.match(s, /DRAG LEFT OR RIGHT/); assert.doesNotMatch(s + v, /labels\.pop\(/);
+});
+
+test('MEGA BOT\'S LASER (P3C): drawn to the horizon, one and a half lanes wide, his cannon\'s own bolts are gone; at most three big flashes a second', () => {
+  assert.ok(BEAM.half * 2 / FP > 3 && BEAM.half * 2 / FP < 3.6); assert.equal(BEAM.far, 20 * FP); assert.ok(BEAM.steel >= 18 && BEAM.steel <= 22, 'gray steel holds about a third of a second');
+  const v = code(`${BB}view.js`); assert.match(v, /createBeam\(/); assert.match(v, /bend\.crest|S\.crest|crest/); assert.ok(Number(v.match(/FLASH_GAP = ([\d.]+)/)[1]) >= 0.333);
 });

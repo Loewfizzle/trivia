@@ -1,10 +1,13 @@
-// BOT BLITZ — THE NUMBERS OVER THINGS (docs/botblitz.md "THE SIGNS"): an enemy's count / HP, a rock's, a pod's with what it holds, the "+12" of bots that
-// join — screen-sized signs from the one atlas, laid on the finished picture at the phone's own 3×. One draw, made anew each frame, nothing kept.
+// BOT BLITZ — THE NUMBERS OVER THINGS (docs/botblitz.md "THE SIGNS" · "WHAT COMES + GOES"): an enemy's count / HP, a rock's, a pod's with what it holds; bots gained ("+26 BOTS", it
+// flies into the count) + lost ("-54 BOTS", ONE red number that adds up under the count) — screen-sized signs from the one atlas, laid on the finished picture at the phone's own 3×.
+// One draw, made anew each frame, nothing kept.
 import * as THREE from 'three';
 import { ADDITIVE, still, instanced, upload } from './glsl.js';
-import { signAtlas, iconCell, MORE, MORE_W, CW, CH, CAP } from './atlas.js';
+import { signAtlas, iconCell, MORE, MORE_W, BOTS, BOTS_AT, COMMA, CW, CH, CAP } from './atlas.js';
 
-const MAXQ = 120, POPS = 12;
+const MAXQ = 170, WORD = 0.8, SPACE = 0.26, WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12], POP_INK = [0.1, 0.32, 0.95], LOST = [1, 0.3, 0.34], LOST_INK = [0.12, 0, 0.03];
+/** a loss that comes this soon after the last one (s) adds to its number · how long the number stands · a gain stands HOLD s, then flies FLY s */
+export const ADD_UP = 0.8, LOSS_S = 1.15, HOLD = 0.42, FLY = 0.3;
 export function createLabels(uView) {
   const { geo, a } = instanced(new THREE.PlaneGeometry(1, 1), MAXQ, { aR: 4, aU: 4, aC: 4, aI: 4 }), U = { uView, tT: { value: null } };
   const mesh = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, ...ADDITIVE, depthTest: false,
@@ -12,38 +15,56 @@ export function createLabels(uView) {
     fragmentShader: 'precision highp float; uniform sampler2D tT; varying vec2 vUv; varying vec4 vC, vI; void main() { vec4 t = texture2D(tT, vUv, -0.6); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.38, 0.6, t.r); if (o < 0.004) discard; gl_FragColor = vec4(mix(vI.rgb, vC.rgb, l), 1.0) * o * vC.a; }' })));
   mesh.renderOrder = 2;
   let A = null, n = 0; signAtlas().then(x => { A = x; U.tT.value = x.t; });
-  const chars = new Int8Array(7), pops = Array.from({ length: POPS }, () => ({ v: 0, x: 0, y: 0, at: 9, c: null })); let pi = 0; const more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9 };
+  const chars = new Int8Array(16), more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9, x: 0, y: 0 }, gains = [0, 1].map(() => ({ v: 0, x: 0, y: 0, at: 9 })), gone = { v: 0, at: 9 }, tag = { x: 0, y: 0, half: 40, h: 28, foot: 0, w: 390 };
   function quad(x, y, w, h, u, c, ink, al) {
     if (n >= MAXQ) return; const q = n * 4, R = a.aR.array, T = a.aU.array, C = a.aC.array, I = a.aI.array; n++;
     R[q] = x; R[q + 1] = y; R[q + 2] = w; R[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; C[q] = c[0]; C[q + 1] = c[1]; C[q + 2] = c[2]; C[q + 3] = al; I[q] = ink[0]; I[q + 1] = ink[1]; I[q + 2] = ink[2]; I[q + 3] = 1;
   }
+  /** the whole number `v` → its signs, the last digit first ("4,650": a comma from a thousand on) → how many */
+  function spell(v, sign) { let m = 0, k = v, d = 0; do { if (d && d % 3 === 0) chars[m++] = COMMA; chars[m++] = k % 10; k = Math.floor(k / 10); d++; } while (k > 0 && d < 9); if (sign >= 0) chars[m++] = sign; return m; }
+  const wide = (m, s) => { let w = 0; for (let i = 0; i < m; i++) w += A.adv[chars[i]] * s; return w; };
+  function row(m, px, y, s, c, ink, al) { for (let i = m - 1; i >= 0; i--) { const ad = A.adv[chars[i]] * s; quad(px + ad / 2 - CW * s / 2, y - CH * s / 2, CW * s, CH * s, A.cell(chars[i]), c, ink, al); px += ad; } return px; }
+  /** how wide "+26 BOTS" is at this height · its middle so that all of it is on the page */
+  const botsW = (v, cap, sign) => { const s = cap / CAP; return wide(spell(v, sign), s) + (SPACE * CAP + BOTS_AT.w * WORD) * s; }, keep = (v, x, cap, sign) => { const w = A ? botsW(v, cap * 1.2, sign) / 2 + 8 : 60; return Math.max(w, Math.min(tag.w - w, x)); };
   const api = {
     mesh, ready: () => !!A,
     begin() { n = 0; },
-    /** the whole number `v`, its middle at (x, y) css px, its digits `cap` px tall, white (or `c`) on the outline colour `ink`; `sign` 10 = + → its width */
-    num(v, x, y, cap, ink, al = 1, sign = -1, c = WHITE) {
-      if (!A || al < 0.02) return 0;
-      let m = 0, k = v; do { chars[m++] = k % 10; k = Math.floor(k / 10); } while (k > 0 && m < 6);
-      if (sign >= 0) chars[m++] = sign;
-      const s = cap / CAP; let w = 0; for (let i = 0; i < m; i++) w += A.adv[chars[i]] * s;
-      let px = x - w / 2;
-      for (let i = m - 1; i >= 0; i--) { const ad = A.adv[chars[i]] * s; quad(px + ad / 2 - CW * s / 2, y - CH * s / 2, CW * s, CH * s, A.cell(chars[i]), c, ink, al); px += ad; }
+    /** the whole number `v`, its middle at (x, y) css px, its digits `cap` px tall, white (or `c`) on the outline colour `ink`; `sign` 10 = + · 11 = − · 12 = × → its width */
+    num(v, x, y, cap, ink, al = 1, sign = -1, c = WHITE) { if (!A || al < 0.02) return 0; const s = cap / CAP, m = spell(v, sign), w = wide(m, s); row(m, x - w / 2, y, s, c, ink, al); return w; },
+    /** … and the word: "+26 BOTS" · `tail` = "× 10" after it (the bank) */
+    bots(v, x, y, cap, ink, al = 1, sign = -1, c = WHITE, tail = 0) {
+      if (!A || al < 0.02) return 0; const s = cap / CAP, z = s * WORD, gap = SPACE * CAP * s, bw = BOTS[2] / A.cell(0)[2] * CW * z; let w = botsW(v, cap, sign); if (tail) w += gap + wide(spell(tail, 12), s);
+      let px = row(spell(v, sign), x - w / 2, y, s, c, ink, al) + gap; quad(px + BOTS_AT.w * z / 2 - bw / 2, y + CAP * (s - z) / 2 - CH * z / 2, bw, CH * z, BOTS, c, ink, al); px += BOTS_AT.w * z + gap; if (tail) row(spell(tail, 12), px, y, s, c, ink, al);
       return w;
     },
     /** a special's icon, `d` px across */
     icon(sp, x, y, d, ink, al = 1, c = WHITE) { if (A) quad(x - d / 2, y - d / 2, d, d, iconCell(sp), c, ink, al); },
-    /** "+12" that rises from (x, y) */
-    pop(v, x, y, c, ink, sign = 10) { const p = pops[pi]; pi = (pi + 1) % POPS; p.v = v; p.x = x; p.y = y; p.at = 0; p.c = c; p.ink = ink; p.sign = sign; },
+    /** THE COUNT's tag this frame: its middle, half its width, half its height, the lowest px a number may use, the page's width — what comes flies into it, what goes drops out of it */
+    home(x, y, half, h, foot, w) { tag.x = x; tag.y = y; tag.half = half; tag.h = h; tag.foot = foot; tag.w = w; },
+    /** "+26 BOTS" at (x, y): it stands a moment, then flies into the count (one that comes while it still stands adds to it: never two on top of each other) */
+    gain(v, x, y) { let g = gains.find(q => q.at < HOLD); if (g) { g.v += v; g.at = Math.min(g.at, 0.1); return; } g = gains[0].at > gains[1].at ? gains[0] : gains[1]; g.v = v; g.x = x; g.y = y; g.at = 0; },
+    /** "-54 BOTS": ONE red number, it adds up while the hits come close together → true when it is a new one (the tag shakes) */
+    loss(v) { if (gone.at < ADD_UP) { gone.v += v; gone.at = Math.min(gone.at, 0.16); return false; } gone.v = v; gone.at = 0; return true; },
+    /** how wide "465 BOTS × 10" is */
+    wideBots: (v, cap, tail) => (A ? botsW(v, cap, -1) + SPACE * cap + wide(spell(tail, 12), cap / CAP) : 0),
     /** "+15 MORE", small + white, on the side that was missed: 0.7 s, no buzz, no shake */
     more(v, x, y) { more.v = v; more.x = x; more.y = y; more.at = 0; },
-    /** WHAT A RAMPAGE RAINED, one number that adds up over him (never a hail of "+1"): `add` more now, it stands at (x, y); 0.9 s after the last one it goes, the next starts anew */
-    tally(add, x, y, dt) { if (add) { if (sumUp.at > 0.9) sumUp.v = 0; sumUp.v += add; sumUp.at = 0; } else sumUp.at += dt; if (!sumUp.v || sumUp.at > 1.2) return; const t = sumUp.at; api.num(sumUp.v, x, y, 34 * (1 + 0.28 * Math.max(0, 1 - t * 6)), POP_INK, t > 0.9 ? (1.2 - t) / 0.3 : 1, 10); },
-    clear() { for (const p of pops) p.at = 9; more.at = sumUp.at = 9; sumUp.v = 0; },
+    /** WHAT A RAMPAGE RAINED, one number that adds up over him: `add` more now, it stands at (x, y); 0.9 s after the last one it flies into the count, the next starts anew */
+    tally(add, x, y, dt) { if (add) { if (sumUp.at > 0.9) sumUp.v = 0; sumUp.v += add; sumUp.at = 0; } else sumUp.at += dt; const t = sumUp.at; if (!sumUp.v || t > 0.9 + FLY) return; if (t > 0.9) { fly(sumUp, (t - 0.9) / FLY, 32); return; } sumUp.x = x; sumUp.y = y; api.bots(sumUp.v, x, y, 32 * (1 + 0.28 * Math.max(0, 1 - t * 6)), POP_INK, 1, 10); },
+    clear() { for (const g of gains) g.at = 9; more.at = sumUp.at = gone.at = 9; sumUp.v = gone.v = 0; },
     end(dt) {
-      for (const p of pops) { if (p.at > 1) continue; p.at += dt / 0.95; const t = Math.min(1, p.at), g = t < 0.16 ? 0.6 + t / 0.16 * 0.55 : 1.15 - Math.min(0.15, (t - 0.16) * 1.2); api.num(p.v, p.x, p.y - 46 * (1 - (1 - t) * (1 - t)), 30 * g, p.ink, t > 0.7 ? (1 - t) / 0.3 : 1, p.sign, p.c); }
+      for (const g of gains) {
+        if (g.at > HOLD + FLY) continue; g.at += dt; const t = g.at; if (t > HOLD) { fly(g, Math.min(1, (t - HOLD) / FLY), 27); continue; }
+        const q = Math.min(1, t / 0.14); api.bots(g.v, keep(g.v, g.x, 27, 10), g.y - 18 * (1 - (1 - q) * (1 - q)), 27 * (q < 1 ? 0.6 + 0.6 * q : 1.2 - Math.min(0.2, (t - 0.14) * 2)), POP_INK, 1, 10);
+      }
+      if (A && gone.at < LOSS_S) {
+        gone.at += dt; const t = gone.at, q = Math.min(1, t / 0.16), e = 1 - (1 - q) * (1 - q), al = t > LOSS_S - 0.25 ? Math.max(0, (LOSS_S - t) / 0.25) : 1, cap = 25 * (1 + 0.3 * Math.max(0, 1 - t * 5)), w = botsW(gone.v, 25, 11), low = tag.y + tag.h + 26;
+        // (it drops out under the tag; a tag that hangs at the foot of the screen has no room there: then it comes out beside it, or over it when it is too wide for that)
+        let x = tag.x, y = low; if (low + 14 > tag.foot) { const l = tag.x - tag.half - 12, r = tag.w - tag.x - tag.half - 12; if (Math.max(l, r) > w + 6) { x = r >= l ? tag.x + tag.half + 12 + w / 2 : tag.x - tag.half - 12 - w / 2; y = tag.y; } else y = tag.y - tag.h - 24; }
+        x = keep(gone.v, x, 25, 11); const under = y === low; api.bots(gone.v, under ? x : tag.x + (x - tag.x) * (0.6 + 0.4 * e), under ? y - 9 * (1 - e) : y, cap, LOST_INK, al * q, 11, LOST);
+      }
       if (A && more.at < 0.7) {
-        more.at += dt; const t = more.at / 0.7, al = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1, k = 22, y = more.y - 10 * t, w = MORE_W * k / CAP; let d = 1, u = more.v; while (u > 9) { u = Math.floor(u / 10); d++; }
-        const nw = (A.adv[10] + d * A.adv[0]) * k / CAP, x = more.x - (nw + w) / 2; api.num(more.v, x + nw / 2, y, k, INK, al, 10); quad(x + nw, y - CH * k / CAP / 2, w + 8, CH * k / CAP, MORE, WHITE, INK, al);
+        more.at += dt; const t = more.at / 0.7, al = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1, k = 22, y = more.y - 10 * t, w = MORE_W * k / CAP, nw = wide(spell(more.v, 10), k / CAP), x = more.x - (nw + w) / 2; api.num(more.v, x + nw / 2, y, k, INK, al, 10); quad(x + nw, y - CH * k / CAP / 2, w + 8, CH * k / CAP, MORE, WHITE, INK, al);
       }
       geo.instanceCount = n; mesh.visible = n > 0; if (n) for (const k of ['aR', 'aU', 'aC', 'aI']) upload(a[k], n * 4);
       return n > 0;
@@ -52,6 +73,7 @@ export function createLabels(uView) {
     late(sp, x, y, d, al) { if (!A) return false; quad(x - d / 2, y - d / 2, d, d, iconCell(sp), WHITE, [0.02, 0.05, 0.14], al); geo.instanceCount = n; mesh.visible = true; for (const k of ['aR', 'aU', 'aC', 'aI']) upload(a[k], n * 4); return true; },
     dispose() { geo.dispose(); mesh.material.dispose(); },
   };
+  /** the last way into the count: it speeds up, gets small + is gone in the tag */
+  function fly(g, t, cap) { const e = t * t * (3 - 2 * t), x = keep(g.v, g.x, cap, 10); api.bots(g.v, x + (tag.x - x) * e, g.y - 18 + (tag.y - g.y + 18) * e, cap * (1 - 0.45 * e), POP_INK, t > 0.85 ? (1 - t) / 0.15 : 1, 10); }
   return api;
 }
-const WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12], POP_INK = [0.13, 0.33, 1];

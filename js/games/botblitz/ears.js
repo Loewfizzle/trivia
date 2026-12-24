@@ -27,7 +27,7 @@ export function metalOf(run, before) {
 /** createEars(cue) → { hear(run, ev, before), reset } · `before` = { count, shots } as they stood before the step */
 export function createEars(cue) {
   let hp = new Map(), said = new Map(), charged = new Set();
-  const fire = { gun: 0, hits: 0, mega: false }, roll = { near: 0 }, hum = { near: 0 }, beam = { on: 0 };
+  const fire = { gun: 0, hits: 0, mega: false }, roll = { near: 0 }, hum = { near: 0 }, beam = { on: 0 }, heart = { on: 0 };
   function reset() { hp = new Map(); said = new Map(); charged = new Set(); }
   function hear(run, ev, before) {
     const face = run.cx > 0 ? 1 : 0; let flip = -1;
@@ -60,10 +60,10 @@ export function createEars(cue) {
         if (f < ROCK_AT && f > -1500) roll.near = Math.max(roll.near, 0.25 + 0.75 * Math.max(0, 1 - Math.max(0, f) / ROCK_AT));
       } else if (T.k === TRIPOD && T.st === 1 && T.tm % HOP === LAND) cue(CUES.STEP, { x: T.x });
       else if (T.k === SNATCHER) beam.on = Math.max(beam.on, T.st === 3 ? 1 : T.st === 2 ? 0.35 + 0.5 * T.tm / SN.warn : 0);
-      else if (T.k === LASER) { if (!T.st && f < HUM_AT) hum.near = Math.max(hum.near, 0.12 + 0.88 * (1 - Math.max(0, f) / HUM_AT) ** 2); }
+      else if (T.k === LASER) { if (T.st < 2 && f < HUM_AT) hum.near = Math.max(hum.near, 0.12 + 0.88 * (1 - Math.max(0, f) / HUM_AT) ** 2); }
       else if (T.k === ROGUES && T.st < 9 && f < RO.at && !charged.has(T.id)) { charged.add(T.id); cue(CUES.CHARGE, { x: T.x / FP }); }
     }
-    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum);
+    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum); heart.on = run.cr ? 1 : 0; cue(CUES.HEART, heart);
     if (said.size > 200) { const keep = run.rows.length ? run.rows[0].i * 2 : 0; for (const k of said.keys()) if (k < keep) said.delete(k); }
   }
   return { hear, reset };

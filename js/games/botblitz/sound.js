@@ -16,7 +16,7 @@ export function createSound(out, wall = () => performance.now()) {
   /** the audio clock; a phone that builds its audio anew starts it at 0 again, and so does everything timed on it */
   function now() { const t = out.now(); if (t < seen) { D.at = D.face = D.flip = -9; gunAt = over = 0; } seen = t; return t; }
   function start() { p('run-start'); p('say-botblitz', { at: 0.12 }); }
-  function still() { out.loop('gun-minigun', 0); out.loop('rock-roll', 0); out.loop('saucer-beam', 0); out.loop('laser-hum', 0); }
+  function still() { out.loop('gun-minigun', 0); out.loop('rock-roll', 0); out.loop('saucer-beam', 0); out.loop('laser-hum', 0); out.loop('alone-heart', 0); }
   function reset() { D.row = -1; D.at = D.face = D.flip = -9; gunAt = over = 0; late = 0; }
 
   function ding({ i, side, n, face }) {
@@ -82,6 +82,8 @@ export function createSound(out, wall = () => performance.now()) {
     // THE STOP: the ship comes in · the number lands in the score · a ride: the warp, as the light has them all
     [CUES.DOCK](e) { p('ship-arrive'); if (e.ride) p('zone-warp', { at: 0.95 }); }, [CUES.BANK]() { p('ship-bank'); },
     [CUES.HUM](e) { out.loop('laser-hum', e.near); },                                        // (it swells as the gate nears, and stops as its beams go out)
+    // THE LEADER: the crack is a warning (all else gives way to it) · the plates snap back · his heart, for as long as he is cracked
+    [CUES.CRACK]() { p('armor-crack'); }, [CUES.REPAIR]() { p('armor-fix'); }, [CUES.HEART](e) { out.loop('alone-heart', e.on); },
     [CUES.SLICE]() { p('laser-slice'); },
     [CUES.VOLLEY](e) { if (e.ids && e.ids.length) p('rocket-launch'); },
     [CUES.BOOM]() { p('rocket-boom'); },

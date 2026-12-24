@@ -2,6 +2,7 @@
 // apart than files (a camera behind them sees their feet + the gaps), round the army's centre, each on its own soft spring (so the army flows like liquid), pushed
 // apart by their neighbours. THE SHAPE IS THE RULES' OWN (army.js: leftOf, rightOf, halfLength): the side that touches a rail is squashed against it. New bots RUN
 // IN from the gate; lost ones leave over the rail on the side that took the hit. Places are the army's own: x across the lane, f ahead of the centre (units).
+// THE LEADER (P3C) is the first place, always exactly at the centre: leader.js draws him, the drones stand round the HOLE he needs, none ever comes nearer.
 // Typed arrays made once: a step makes nothing.
 import { BODIES, LANE_HALF, LONG as LONG_P, FP } from './tuning.js';
 import { halfWidth, halfLength, leftOf, rightOf } from './army.js';
@@ -11,8 +12,8 @@ export const CAP = 640, BOLTS = 96;
  *  drawn with fewer, bigger bots (115 at 300 and past it; the number under the army is the truth) */
 export const bodiesOf = n => (n <= 12 ? Math.max(0, n) : 12 + Math.floor((Math.min(n, BODIES) - 12) * 0.36));
 export const MOST = bodiesOf(BODIES);
-/** a lone bot stands bigger than its place (× 1 + ONE), ten stand as they are */
-export const ONE = 1.9;
+/** the hole round the leader (half its width, half its length, units: leader.js draws him in it) */
+export const HOLE_X = 0.88, HOLE_F = 0.84;
 /** the guns as they LOOK: shots a second a firing column · the bolt's size (wide, long) · how much of the front lights up */
 export const FIRE = Object.freeze([{ rate: 4.6, w: 1.7, l: 0.7, k: 1.15 }, { rate: 8, w: 1.25, l: 1.1, k: 1 }, { rate: 13.5, w: 0.86, l: 1.5, k: 0.9 }].map(Object.freeze));
 const LANE = LANE_HALF / FP - 0.2, GAP = 0.56, ROW = 0.74, LONG = LONG_P / 100;
@@ -42,13 +43,13 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   const x = new Float32Array(CAP), f = new Float32Array(CAP), y = new Float32Array(CAP), vx = new Float32Array(CAP), vf = new Float32Array(CAP), vy = new Float32Array(CAP);
   const ph = new Float32Array(CAP), lag = new Float32Array(CAP), age = new Float32Array(CAP), wait = new Float32Array(CAP), fl = new Float32Array(CAP), spin = new Float32Array(CAP), big = new Float32Array(CAP);
   const slot = new Int16Array(CAP), st = new Uint8Array(CAP);
-  let n = 0, pack = 0, total = 0, seed = 12345, cx = 0, press = 0, squash = 1, turn = 0, turnTo = Math.PI, kin = 1, shots = 0, owed = 0, one = 0, whole = false;
+  let n = 0, pack = 0, total = 0, seed = 12345, cx = 0, press = 0, squash = 1, turn = 0, turnTo = Math.PI, kin = 1, shots = 0, owed = 0, one = 0, whole = false, size1 = 1;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // the grid the neighbours are found in (0.56 a cell)
   const GX = 19, GF = 32, CELL = 0.56, head = new Int16Array(GX * GF), next = new Int16Array(CAP);
   const free = new Uint8Array(MOST), score = new Float32Array(CAP), order = [];
   // the front: the two foremost bodies of every column of the army's width
-  const COLS = 24, F1 = new Int16Array(COLS), F2 = new Int16Array(COLS), front = new Int16Array(COLS * 2);
+  const COLS = 24, F1 = new Int16Array(COLS), F2 = new Int16Array(COLS), front = new Int16Array(COLS * 2 + 1);
   let fronts = 0;
 
   function add(state, sx, sf, s) {
@@ -62,12 +63,14 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     if (i === j) return;
     x[i] = x[j]; f[i] = f[j]; y[i] = y[j]; vx[i] = vx[j]; vf[i] = vf[j]; vy[i] = vy[j]; ph[i] = ph[j]; lag[i] = lag[j]; age[i] = age[j]; wait[i] = wait[j]; fl[i] = fl[j]; spin[i] = spin[j]; big[i] = big[j]; slot[i] = slot[j]; st[i] = st[j];
   }
-  /** the bodies' size + spread: as many as there are fill the rules' own width */
-  const kinOf = () => { if (pack < 1) return 1 + ONE; const k = halfWidth(total) / FP / (Math.sqrt(pack * GAP * ROW / (Math.PI * LONG)) + 0.2); return pack < 10 ? k * (1 + ONE * (1 - Math.sqrt((pack - 1) / 9))) : k; };
+  /** the drones' SPREAD: as many as there are, round the leader's hole, fill the rules' own width (a few stand a little wider: they need the room) · their SIZE: always about the same, so he is 2.2 to 2.5 of them */
+  const kinOf = () => { const hw = halfWidth(Math.max(1, total)) / FP; return Math.max(0.86, Math.sqrt(Math.max(0, hw * hw - HOLE_X * HOLE_X)) / (Math.sqrt(Math.max(1, pack) * GAP * ROW / (Math.PI * LONG)) + 0.2)); }, sizeOf = () => Math.max(0.95, Math.min(1.05, kinOf() + 0.03));
+  /** a place in the pack → the same place with the leader's hole in the middle: what stood there moves out, far out nothing moves (the crowd stays as dense) */
+  const RD = [0, 0], round = (u, v) => { const a = u / HOLE_X, b = v / HOLE_F, r = a * a + b * b, k = r > 1e-4 ? Math.sqrt((r + 1) / r) : 0; RD[0] = k ? u * k : HOLE_X; RD[1] = v * k; return RD; };
   /** the army stands at once (a run's start, a jump of the lab's): `m` bodies in their places */
   function stand(m, at = 0) {
-    n = 0; total = Math.max(0, m); pack = bodiesOf(total); kin = kinOf(); cx = at; press = 0; squash = 1; one = 0; whole = false;
-    for (let s = 0; s < pack; s++) add(IN, at + SL[s * 2] * kin, SL[s * 2 + 1] * kin, s);
+    n = 0; total = Math.max(0, m); pack = bodiesOf(total); kin = kinOf(); size1 = sizeOf(); cx = at; press = 0; squash = 1; one = 0; whole = false;
+    for (let s = 0; s < pack; s++) { const p = round(SL[s * 2] * kin, SL[s * 2 + 1] * kin); add(IN, at + (s ? p[0] : 0), s ? p[1] : 0, s); }
   }
   /** new bots pour out of a gate (its middle `gx`, half its width `gw`, at the army's centre line): `to` = the army's count now; `spray` more that only
    *  join the crowd (the count is past the bodies: the burst is seen all the same) */
@@ -101,13 +104,13 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     const m = bodiesOf(to); total = Math.max(0, to);
     let lose = pack - m, extras = 0;
     order.length = 0;
-    for (let i = 0; i < n; i++) if (st[i] !== GONE && st[i] !== LIFTED) { score[i] = st[i] === EXTRA ? 1e3 : how === BY_SIDE ? (x[i] - cx) * side + f[i] * 0.55 : how === BY_CUT ? Math.abs(x[i] - px) - pf : -((x[i] - px) * (x[i] - px) + (f[i] - pf) * (f[i] - pf)); if (st[i] === EXTRA) extras++; order.push(i); }
+    for (let i = 0; i < n; i++) if (st[i] !== GONE && st[i] !== LIFTED && (slot[i] || st[i] === EXTRA || to < 1)) { score[i] = st[i] === EXTRA ? 1e3 : how === BY_SIDE ? (x[i] - cx) * side + f[i] * 0.55 : how === BY_CUT ? Math.abs(x[i] - px) - pf : -((x[i] - px) * (x[i] - px) + (f[i] - pf) * (f[i] - pf)); if (st[i] === EXTRA) extras++; order.push(i); }
     // (a few lost to a crowd or a beam, ten times a second: only those few are looked for — the army is never sorted for them)
     const need = Math.min(order.length, Math.max(show, lose + extras));
     if (need > 24) order.sort((a, b) => score[b] - score[a]);
     else for (let k = 0; k < need; k++) { let b = k; for (let i = k + 1; i < order.length; i++) if (score[order[i]] > score[order[b]]) b = i; const t = order[k]; order[k] = order[b]; order[b] = t; }
     let out = 0;
-    free.fill(0);
+    free.fill(0); if (to >= 1) free[0] = 1;   // (the leader keeps his place: only drones go)
     for (const i of order) { if (st[i] === EXTRA) { leave(i, how, side, px, pf, rnd() * 0.12); out++; } else if (lose > 0) { leave(i, how, side, px, pf, 0.24 * rnd() * Math.min(1, (pack - m) / 40)); lose--; out++; } else if (slot[i] < m) free[slot[i]] = 1; }
     let s = 0;
     for (const i of order) if (st[i] !== GONE && st[i] !== LIFTED && slot[i] >= m) { while (free[s]) s++; slot[i] = s; free[s] = 1; }
@@ -119,7 +122,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   /** MEGA BOT: `k` 0 … 1 = how far everybody has run together into him; `on` = he stands there (the bodies are inside him) */
   function gather(k, on) { one = k; whole = on; }
   /** … and THE BURST: all of them out of him at once, back to their places */
-  function burst() { whole = false; for (let i = 0; i < n; i++) if (st[i] !== GONE && st[i] !== LIFTED) { const a = rnd() * 6.283, q = 3 + rnd() * 6; st[i] = st[i] === EXTRA ? EXTRA : COMING; wait[i] = 0; age[i] = 0.2; x[i] = cx + Math.cos(a) * 0.5; f[i] = Math.sin(a) * 0.4; y[i] = 0.3 + rnd() * 1.9; vx[i] = Math.cos(a) * q; vf[i] = Math.sin(a) * q; vy[i] = 1.5 + rnd() * 3.5; } }
+  function burst() { whole = false; for (let i = 0; i < n; i++) if (slot[i] && st[i] !== GONE && st[i] !== LIFTED) { const a = rnd() * 6.283, q = 3 + rnd() * 6; st[i] = st[i] === EXTRA ? EXTRA : COMING; wait[i] = 0; age[i] = 0.2; x[i] = cx + Math.cos(a) * 0.5; f[i] = Math.sin(a) * 0.4; y[i] = 0.3 + rnd() * 1.9; vx[i] = Math.cos(a) * q; vf[i] = Math.sin(a) * q; vy[i] = 1.5 + rnd() * 3.5; } }
   const spring = (i, tx, tf, w, dt) => { const k = w * w, c = 2 * w * 0.86; vx[i] += ((tx - x[i]) * k - vx[i] * c) * dt; vf[i] += ((tf - f[i]) * k - vf[i] * c) * dt; };
 
   /** ONE STEP (`dt` s): the centre at `ax`, pushed `push` units past where the rails let it go (+ right), the ground runs back `roll` units */
@@ -127,16 +130,16 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     cx = ax;
     const p = push > 1 ? 1 : push < -1 ? -1 : push;
     press += (p - press) * Math.min(1, dt * 9);
-    kin += (kinOf() - kin) * Math.min(1, dt * 3.5);
+    kin += (kinOf() - kin) * Math.min(1, dt * 3.5); size1 += (sizeOf() - size1) * Math.min(1, dt * 3.5);
     // (the rules' own shape at this place: how far it stands out on each side, how long it is — `press` only leans on it a little)
-    const n0 = Math.max(1, total), hw = halfWidth(n0), at = ax * FP, in1 = 1 - 0.86 * one, sl = in1 * kin * leftOf(n0, at) / hw * (1 - 0.05 * Math.max(0, -press)), sr = in1 * kin * rightOf(n0, at) / hw * (1 - 0.05 * Math.max(0, press)), sf = in1 * kin * halfLength(n0) / (hw * LONG);
+    const n0 = Math.max(1, total), hw = halfWidth(n0), at = ax * FP, in1 = 1 - 0.86 * one, sl = in1 * kin * leftOf(n0, at) / hw * (1 - 0.05 * Math.max(0, -press)), sr = in1 * kin * rightOf(n0, at) / hw * (1 - 0.05 * Math.max(0, press)), sf = in1 * kin * halfLength(n0) / (hw * LONG), hole = 1 - one;
     squash = Math.min(sl, sr) / kin / in1;
     turn += (turnTo - turn) * Math.min(1, dt * 7);
     // the grid
     head.fill(-1);
     for (let i = 0; i < n; i++) { if (st[i] === GONE || st[i] === LIFTED || wait[i] > 0) { next[i] = -2; continue; } const gx = Math.min(GX - 1, Math.max(0, Math.floor((x[i] + 5.2) / CELL))), gf = Math.min(GF - 1, Math.max(0, Math.floor((f[i] + 8.8) / CELL))), c = gf * GX + gx; next[i] = head[c]; head[c] = i; }
     // apart: two bodies nearer than their gap push each other away (half each)
-    const D = GAP * 0.93 * kin * in1, D2 = D * D, push2 = Math.min(1, dt * 16) * 0.5;
+    const D = Math.max(GAP * 0.93 * kin, 0.55) * in1, D2 = D * D, push2 = Math.min(1, dt * 26) * 0.5;   // (0.55: the ring round the leader is where they would crowd)
     for (let i = 0; i < n; i++) {
       if (next[i] === -2) continue;
       const gx = Math.min(GX - 1, Math.max(0, Math.floor((x[i] + 5.2) / CELL))), gf = Math.min(GF - 1, Math.max(0, Math.floor((f[i] + 8.8) / CELL)));
@@ -166,7 +169,8 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
         if (age[i] > 1.5 || y[i] < -9) drop(i);
         continue;
       }
-      const s = slot[i], wob = 0.035 * Math.sin(time * 1.7 + ph[i] * 3), tx = cx + SL[s * 2] * (SL[s * 2] < 0 ? sl : sr) + wob, tf = SL[s * 2 + 1] * sf + 0.03 * Math.cos(time * 1.3 + ph[i] * 5);
+      const s = slot[i], wob = 0.035 * Math.sin(time * 1.7 + ph[i] * 3); if (!s && st[i] === IN) { x[i] = cx; f[i] = vx[i] = vf[i] = 0; continue; }   // (the leader: exactly the rules' own centre)
+      const u = SL[s * 2] * (SL[s * 2] < 0 ? sl : sr), v = SL[s * 2 + 1] * sf, p = hole > 0.02 ? round(u, v) : RD, tx = cx + (hole > 0.02 ? u + (p[0] - u) * hole : u) + wob, tf = (hole > 0.02 ? v + (p[1] - v) * hole : v) + 0.03 * Math.cos(time * 1.3 + ph[i] * 5);
       // (sideways the front leads + the rear trails, neighbours alike: the army leans into a swing + draws a tail, it never tears)
       if (st[i] === IN) spring(i, tx, tf, 17 * lag[i] * (1 + 0.075 * Math.max(-3.4, Math.min(3.4, SL[s * 2 + 1] * sf))), dt);
       else {
@@ -176,6 +180,8 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
         if (age[i] > 0.75 && y[i] === 0) { if (st[i] === EXTRA) { if (age[i] > 1.05) { drop(i); continue; } } else st[i] = IN; }
       }
       x[i] += vx[i] * dt; f[i] += vf[i] * dt;
+      // (… and nobody runs through him: who comes too near is pushed round)
+      if (hole > 0.9 && y[i] < 1) { const a = (x[i] - cx) / HOLE_X, b = f[i] / HOLE_F, d = a * a + b * b; if (d < 0.92 && d > 1e-5) { const k = (Math.sqrt(0.92 / d) - 1) * Math.min(1, dt * 22); x[i] += (x[i] - cx) * k; f[i] += f[i] * k; } }
       if (x[i] > LANE) { x[i] = LANE; if (vx[i] > 0) vx[i] = 0; } else if (x[i] < -LANE) { x[i] = -LANE; if (vx[i] < 0) vx[i] = 0; }
     }
   }
@@ -190,6 +196,8 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     }
     fronts = 0;
     for (let c = 0; c < COLS; c++) { if (F1[c] >= 0) front[fronts++] = F1[c]; }
+    // (the leader fires with them, over their heads: he is always one of the front)
+    for (let i = 0; i < n; i++) if (slot[i] === 0 && st[i] === IN) { let on = false; for (let c = 0; c < fronts; c++) if (front[c] === i) on = true; if (!on) front[fronts++] = i; break; }
     const one = fronts;
     for (let c = 0; c < COLS; c++) if (F2[c] >= 0 && f[F2[c]] > f[F1[c]] - 0.75) front[fronts++] = F2[c];
     if (!fronts) return;
@@ -200,7 +208,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
       shots++;
       const k = Math.floor((shots * 0.61803399 % 1) * fronts) % fronts, i = front[k];
       fl[i] = 1;
-      if (onShot) onShot(x[i] + 0.02 * kin, f[i] + 0.24 * kin, k < one ? 1 : 0.8, hit ? hit(x[i]) : 16, gun, kin);
+      if (onShot) onShot(x[i] + 0.02, f[i] + 0.24, k < one ? 1 : 0.8, hit ? hit(x[i]) : 16, gun, size1, slot[i] === 0);
     }
   }
   /** the bodies → the mesh's numbers; → how many */
@@ -215,9 +223,9 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     for (let i = 0; i < n; i++) {
       if (wait[i] > 0 && st[i] !== GONE) continue;
       if (whole && st[i] === IN) continue;
-      if (first && slot[i] === 0 && st[i] === IN) continue;   // (the hero stands for the first one: the opening)
+      if (first && slot[i] === 0 && st[i] === IN) continue;   // (THE LEADER: leader.js draws him)
       const o = k * 4, g = st[i] === GONE || st[i] === LIFTED;
-      let s = size * big[i] * kin;
+      let s = size * big[i] * size1; if (!slot[i] && st[i] === IN) s *= 2.35;   // (his model is not to be had: the first bot is still the big one)
       if (st[i] === COMING || st[i] === EXTRA) s *= Math.min(1, 0.25 + age[i] * 6);
       if (st[i] === EXTRA && age[i] > 0.8) s *= Math.max(0, 1 - (age[i] - 0.8) * 4);
       if (st[i] === LIFTED) s *= Math.max(0.25, 1 - y[i] * 0.24); else if (g && age[i] > 1.1) s *= Math.max(0, 1 - (age[i] - 1.1) * 2.5);
@@ -232,5 +240,5 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   const box = new Float32Array(4), ONE2 = [0, 0];
   function reach() { if (whole) { box[0] = 0.8; box[1] = -0.7; box[2] = cx - 1.1; box[3] = cx + 1.1; return box; } let a = -9, b = 9, l = 9, r = -9; for (let i = 0; i < n; i++) if (st[i] === IN) { if (f[i] > a) a = f[i]; if (f[i] < b) b = f[i]; if (x[i] < l) l = x[i]; if (x[i] > r) r = x[i]; } box[0] = a < -8 ? 0 : a; box[1] = b > 8 ? 0 : b; box[2] = l > 8 ? 0 : l; box[3] = r < -8 ? 0 : r; return box; }
   return { stand, grow, shrink, kick, gather, burst, mid, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
-    kin: () => kin, /** the first place's bot: [x, f] */ first() { for (let i = 0; i < n; i++) if (slot[i] === 0 && st[i] < GONE) { ONE2[0] = x[i]; ONE2[1] = f[i]; return ONE2; } return null; }, states: () => { const o = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) o[st[i]]++; return o; }, at: i => [x[i], f[i], y[i], st[i]] };
+    kin: () => size1, /** the first place's bot: [x, f] */ first() { for (let i = 0; i < n; i++) if (slot[i] === 0 && st[i] < GONE) { ONE2[0] = x[i]; ONE2[1] = f[i]; return ONE2; } return null; }, states: () => { const o = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) o[st[i]]++; return o; }, at: i => [x[i], f[i], y[i], st[i]] };
 }

@@ -3,13 +3,16 @@
 import * as THREE from 'three';
 
 export const SIGNS = '0123456789+−×÷';
-export const CW = 128, CH = 192, CAP = 128, SIZE = 1024;
+export const CW = 128, CH = 192, CAP = 128, SIZE = 1024, TALL = 1280;
 /** the cards: 480 × 320 · the icons: 240 × 240 — [u, v, w, h] of the picture */
 const CARD_Y = 448, ICON_Y = 776;
-export const cardCell = level => [(level - 1) * 512 / SIZE + 16 / SIZE, CARD_Y / SIZE, 480 / SIZE, 320 / SIZE];
+export const cardCell = level => [(level - 1) * 512 / SIZE + 16 / SIZE, CARD_Y / TALL, 480 / SIZE, 320 / TALL];
 /** the word MORE ("+15 MORE"): on the signs' second row, after the ÷ */
-export const MORE = [(6 * CW + 4) / SIZE, (CH + 32 + 16) / SIZE, (2 * CW - 8) / SIZE, CH / SIZE], MORE_W = 236;
-export const iconCell = s => [((s - 1) * 256 + 8) / SIZE, ICON_Y / SIZE, 240 / SIZE, 240 / SIZE];
+export const MORE = [(6 * CW + 4) / SIZE, (CH + 32 + 16) / TALL, (2 * CW - 8) / SIZE, CH / TALL], MORE_W = 236;
+/** the last row: BOTS (P3C: what comes or goes always says so) · the comma ("4,650") */
+const WORD_Y = 1048;
+export const BOTS = [4 / SIZE, WORD_Y / TALL, (3 * CW - 8) / SIZE, CH / TALL], BOTS_W = 330, COMMA = 14;
+export const iconCell = s => [((s - 1) * 256 + 8) / SIZE, ICON_Y / TALL, 240 / SIZE, 240 / TALL];
 
 const poly = (c, ...pts) => { c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); };
 /** the silhouettes, muzzle to the right, in 480 × 200 */
@@ -33,14 +36,16 @@ const ICON = {
   3(c) { poly(c, 138, 16, 52, 134, 110, 134, 88, 224, 190, 96, 128, 96, 168, 16); },                                                                                                                           // the arc
 };
 
+/** how wide the word BOTS is at the numerals' own height */
+export const BOTS_AT = { w: BOTS_W };
 let made = null;
 /** the picture (made once a page) → { t, adv: the signs' widths, cell(i) } */
 export function signAtlas() { return made || (made = paint()); }
 async function paint() {
   try { await Promise.race([document.fonts.load('700 100px "Chakra Petch"', SIGNS + 'RIFLEMNGUO'), new Promise(r => setTimeout(r, 2500))]); } catch { /* the phone's own bold */ }
-  const cv = document.createElement('canvas'); cv.width = cv.height = SIZE;
+  const cv = document.createElement('canvas'); cv.width = SIZE; cv.height = TALL;
   const c = cv.getContext('2d', { willReadFrequently: true }), adv = [];
-  c.fillStyle = '#000'; c.fillRect(0, 0, SIZE, SIZE); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  c.fillStyle = '#000'; c.fillRect(0, 0, SIZE, TALL); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
   c.font = '700 176px "Chakra Petch", "Arial Narrow", sans-serif'; c.globalCompositeOperation = 'lighter';
   const cap = c.measureText('0').actualBoundingBoxAscent || 123, sy = CAP / cap;
   [...SIGNS].forEach((ch, i) => {
@@ -53,6 +58,11 @@ async function paint() {
     c.font = '700 104px "Chakra Petch", "Arial Narrow", sans-serif'; const w = c.measureText('MORE').width, sx = Math.min(1.1, 204 / w);
     for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.translate(7 * CW, CH + 32 + 32 + CAP + 16); c.scale(sx, 1.12); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText('MORE', 0, 0); c.fillText('MORE', 0, 0); c.restore(); }
   }
+  { // (BOTS + the comma: as tall as the numerals)
+    c.font = '700 176px "Chakra Petch", "Arial Narrow", sans-serif'; const w = c.measureText('BOTS').width, sx = Math.min(1, 330 / w), y = WORD_Y + 16 + CAP;
+    for (const [ch, x, k] of [['BOTS', 1.5 * CW, sx], [',', 3.5 * CW, 1]]) for (const [style, line] of [['#0f0', 34], ['#f00', 5]]) { c.save(); c.translate(x, y); c.scale(k, sy); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0); c.restore(); }
+    adv[COMMA] = c.measureText(',').width; BOTS_AT.w = w * sx;
+  }
   const shape = (x, y, k, draw) => { for (const [style, line] of [['#0f0', 30], ['#00f', 13], ['#f00', 3]]) { c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = c.fillStyle = style; c.lineWidth = line / k; c.beginPath(); draw(c); c.globalCompositeOperation = 'lighten'; c.stroke(); c.fill(); c.restore(); } };
   c.font = '700 124px "Chakra Petch", "Arial Narrow", sans-serif';
   ['RIFLE', 'MINIGUN'].forEach((name, i) => {
@@ -62,5 +72,5 @@ async function paint() {
   });
   for (let s = 1; s <= 4; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
   const t = new THREE.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
-  return { t, adv, wide: Math.max(...adv.slice(0, 10)), cell: i => [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / SIZE, CW / SIZE, CH / SIZE] };
+  return { t, adv, wide: Math.max(...adv.slice(0, 10)), cell: i => (i === COMMA ? [3 * CW / SIZE, WORD_Y / TALL, CW / SIZE, CH / TALL] : [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / TALL, CW / SIZE, CH / TALL]) };
 }

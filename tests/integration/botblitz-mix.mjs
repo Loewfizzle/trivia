@@ -22,6 +22,7 @@ async function render(scene, secs) {
   let run = E.createRun(born), tick = 0, lost = 0, ended = 0, set = false; const ev = [], was = { count: 0, shots: 0 }, events = {};
   const one = loud => {
     if (scene === 'fight' && run.count < 5000) run.count = T.COUNT_MAX;
+    if (scene === 'fight' && run.cr && !run.sf) run.cr = 0;   // (its scripted swing walks the leader into everything: cracked for his three safe seconds, then whole again, so the fight goes on)
     if (scene === 'jackpot') { const r = run.rows.find(q => q.l); if (r && r.n == null) { r.n = 1; r.l.op = T.SUB; r.l.n = run.gate ? 6 : 9; r.l.gun = null; } }
     E.steer(run, scene === 'fight' ? Math.round(Math.sin(tick / 80) * 2200) : scene === 'jackpot' ? -2300 : BO.autopilot(run, { from: run.x, rate: 90 }));
     ev.length = 0; was.count = run.count; was.shots = run.shots; E.step(run, ev);

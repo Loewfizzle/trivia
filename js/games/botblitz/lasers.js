@@ -1,5 +1,5 @@
 // BOT BLITZ — THE LASER GATES, the picture (docs/botblitz.md "THE LASER GATES"): emitter posts at the rails, two low red beams a side, ONE gap between two bright
-// posts with a lit floor. Once it has cut (or let you through) its beams go out: nobody is seen walking through one. Built, not a model: boxes, one instanced draw (+ its glow's twin). DECORATION: engine.js decides who is cut, this draws where.
+// posts with a lit floor. It cuts the drones as it meets them; its beams stay lit until the leader himself is through (P3C), then they go out. Built, not a model: boxes, one instanced draw (+ its glow's twin). DECORATION: engine.js decides who is cut, this draws where.
 import * as THREE from 'three';
 import { BEND, instanced, still, upload } from './glsl.js';
 import { FP, LASER, LANE_HALF } from './tuning.js';
@@ -31,7 +31,7 @@ export function createLasers(S) {
         if (T.k !== LASER) continue; const f = T.y / FP - y; if (f > 46 || f < -7) continue;
         const on = Math.max(0, Math.min(1, (44 - f) / 5)) * left; if (on <= 0) continue;
         const x = T.x / FP + (T.v && f < 41 ? (a_ - 1) * T.dir * T.v / FP : 0), w = T.w / FP, l = x - w, r = x + w;
-        const off = T.st ? (dark.has(T.id) ? dark.get(T.id) : (dark.size > 20 && dark.clear(), dark.set(T.id, time), time)) : 0, lit = T.st ? Math.max(0, 1 - (time - off) * 7) : 1;
+        const past = T.st >= 2, off = past ? (dark.has(T.id) ? dark.get(T.id) : (dark.size > 20 && dark.clear(), dark.set(T.id, time), time)) : 0, lit = past ? Math.max(0, 1 - (time - off) * 7) : 1;
         for (const [p, q] of [[-RAIL, l], [r, RAIL]]) {
           box((p + q) / 2, 0.02, f, q - p, 0.04, 0.62, 2, DEEP, on); for (const h of BEAMS) if (lit > 0) box((p + q) / 2, h, f, q - p, 0.25 * lit, 0.25 * lit, 1, RED, on);
         }
