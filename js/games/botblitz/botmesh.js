@@ -108,7 +108,7 @@ export function celMaterial(U, { xf = null, glowMap = null, own = false, parts =
     s.fragmentShader = `${SRGB}\n${paint ? 'varying vec3 bbQ, bbM;' : ''}uniform vec3 uRim, uGlowC, uKeyV; uniform float uRimK, uWhite; ${xf ? 'uniform float uOff; uniform vec3 uDeep; varying float vGlow, vFlash, vLow, vCut;' : 'uniform sampler2D tGlow;'}\n${s.fragmentShader}`
       .replace('#include <opaque_fragment>', `
         vec3 bbV = normalize(vViewPosition); float bbN = clamp(dot(normal, bbV), 0.0, 1.0);
-        ${xf ? 'float bbG = vGlow * step(0.5, bbN), bbF = vFlash; outgoingLight *= (vLow > 0.5 ? vec3(1.04) : vLow > 0.25 ? uDeep + 0.3 : uDeep) * (bbN > 0.56 ? vec3(1.0) : uDeep * 0.22);' : `vec3 bbL = texture2D(tGlow, vMapUv).rgb; float bbG = ${own ? 'smoothstep(0.1, 0.35, max(bbL.r, max(bbL.g, bbL.b)))' : 'smoothstep(0.16, 0.42, bbL.g)'}, bbF = 0.0;${own ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.75)) * 0.92;' : parts ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.3)) * 1.08 + vec3(0.03, 0.12, 0.2) * step(0.3, normal.y) * step(0.3, bbN);' : ' outgoingLight += vec3(0.2, 0.46, 0.5) * step(0.12, normal.y) * step(0.3, bbN);'}`}
+        ${xf ? 'float bbG = vGlow * step(0.5, bbN), bbF = vFlash; outgoingLight *= (vLow > 0.5 ? vec3(1.04) : vLow > 0.25 ? uDeep + 0.3 : uDeep) * (bbN > 0.56 ? vec3(1.0) : uDeep * 0.22);' : `vec3 bbL = texture2D(tGlow, vMapUv).rgb; float bbG = ${own ? 'smoothstep(0.1, 0.35, max(bbL.r, max(bbL.g, bbL.b)))' : 'smoothstep(0.16, 0.42, bbL.g)'}, bbF = 0.0;${own && parts ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.06));' : own ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.75)) * 0.92;' : parts ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.3)) * 1.08 + vec3(0.03, 0.12, 0.2) * step(0.3, normal.y) * step(0.3, bbN);' : ' outgoingLight += vec3(0.2, 0.46, 0.5) * step(0.12, normal.y) * step(0.3, bbN);'}`}
         outgoingLight += uRim * uRimK * ${xf ? '0.7 * smoothstep(0.3, 0.34, 1.0 - bbN) * (1.0 - smoothstep(0.42, 0.46, 1.0 - bbN)) * smoothstep(0.42, 0.5, normal.y - normal.x * 0.45)' : 'smoothstep(0.58, 0.64, 1.0 - bbN) * smoothstep(-0.12, 0.1, normal.y)'};
         outgoingLight = mix(outgoingLight, vec3(0.72, 0.93, 1.0), ${xf ? '0.8 * smoothstep(0.962, 0.974,' : `${shine.toFixed(2)} * smoothstep(0.972, 0.984,`} dot(normal, normalize(uKeyV + bbV))));
         outgoingLight = mix(outgoingLight, mix(${own ? 'bbL' : 'uGlowC'}, vec3(1.0), 0.12 + 0.88 * bbF), bbG);
@@ -117,7 +117,7 @@ export function celMaterial(U, { xf = null, glowMap = null, own = false, parts =
         #include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = bbShow(gl_FragColor.rgb);');
   };
-  m.customProgramCacheKey = () => `bb-cel-${xf ? 'army' : paint ? 'painted' : own ? `own${shine}` : parts ? `parts${parts}` : 'one'}`;
+  m.customProgramCacheKey = () => `bb-cel-${xf ? 'army' : paint ? 'painted' : own ? `own${shine}p${parts}` : parts ? `parts${parts}` : 'one'}`;
   return m;
 }
 

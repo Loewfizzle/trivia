@@ -1,5 +1,5 @@
 // BOT BLITZ — WHAT STANDS ON THE CAUSEWAY (docs/botblitz.md "THE ENEMIES" · "THE PODS"): the pictures of engine.js's things — the jelly (one instanced draw), the
-// saucer + its beam, the walker, the rogues (their own spiky shape), the rolling rocks (one instanced draw), the pods, the shield's dome. DECORATION: it reads the run,
+// UFO + the brute (posed in hunters.js), the beam, the rogues (their own spiky shape), the rolling rocks (one instanced draw), the pods, the shield's dome. DECORATION: it reads the run,
 // it never writes it. Places: x across, f ahead of the army's centre (units); every number over a thing goes through labels.js.
 import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
@@ -7,14 +7,14 @@ import { createBots, BOT_K, MAGENTA, spikeGeometry } from './botmesh.js';
 import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
 import { loadModel } from './model.js';
-import { FOE, BLUE, PRIZE } from './look.js';
-import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, SN, TR, BLOB_D } from './tuning.js';
+import { createUfo, createBrutes, DUST } from './hunters.js';
+import { FOE, BLUE } from './look.js';
+import { FP, BLOB, UFO, BRUTE, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, UF, BLOB_D } from './tuning.js';
 
 const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 16, PLATED = 24, GATE_H = 3.05;
-/** where the saucer hovers + the walker stands on screen (their rules' distance less what their height already looks ahead) */
-const SAUCER = { back: 4.4, y: 2.1, size: 1.75 }, WALKER = { back: 1.8, size: 1.14 }, POD_S = 1.4;
+const POD_S = 1.4;
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
-const INK = { [BLOB]: c3(0x04330f), [SNATCHER]: c3(0x3a0530), [TRIPOD]: c3(0x260842), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x2a170c), [POD]: c3(0x10142c) };
+const INK = { [BLOB]: c3(0x04330f), [UFO]: c3(0x02330f), [BRUTE]: c3(0x3a1200), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x2a170c), [POD]: c3(0x10142c) };
 
 /** a jelly: a dome that sits flat on the causeway */
 function jellyGeo() {
@@ -87,7 +87,7 @@ export function createFoes(S, fx, labels) {
       c = mix(c, vec3(0.03, 0.035, 0.06), step(e, 0.2)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
   const platesG = still(new THREE.Mesh(Pq.geo, new THREE.ShaderMaterial({ uniforms: steelU, vertexShader: pv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${seam} void main() { gl_FragColor = vec4(vec3(1.0, 0.1, 0.16) * (1.0 - smoothstep(0.13, 0.2, ring(vQ))) * 1.1 + vS.y * 0.4, 1.0); }` })));
   plates.renderOrder = 4; group.add(plates); glow.add(platesG);
-  // ---- the beam (two saucers at most), the dome
+  // ---- the beam, the dome
   const bg = new THREE.CylinderGeometry(0.36, 1, 1, 28, 1, true); bg.translate(0, 0.5, 0);
   const BE = instanced(bg, 2, { aP: 4, aS: 4 }), beam = k => still(new THREE.Mesh(BE.geo, new THREE.ShaderMaterial({ uniforms: { uTime: S.uTime, uK: { value: k }, uC: V3(FOE.green), uNight: S.uNight }, ...ADDITIVE, side: THREE.DoubleSide,
     vertexShader: 'attribute vec4 aP, aS; varying float vY, vA; varying vec3 vN; void main() { vY = position.y; vA = aS.w; float r = aS.x; vec3 p = vec3(position.x * r + mix(aP.z, aP.x, position.y), position.y * aS.y, position.z * r - mix(aP.w, aP.y, position.y)); vN = normalize(normalMatrix * vec3(normal.x, 0.0, normal.z)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
@@ -99,13 +99,14 @@ export function createFoes(S, fx, labels) {
   dome.renderOrder = 9; dome.visible = false; group.add(dome);
   // ---- the models: they arrive when they arrive (a thing without its model still has its number + its ring)
   const M = {}, gone = { v: false };
-  const ready = Promise.all([['saucer', SNATCHER, 2, [1, 0.6, 0.95]], ['stomper', TRIPOD, 2, [0.9, 0.6, 1]], ['supply-pod', POD, 4, [0.7, 0.95, 1]]].map(async ([f, k, n, rim]) => {
-    const L = await loadModel(f, S, n, { rim, outline: k === POD ? 0.045 : k === TRIPOD ? 0.085 : 0.06, ...(k === TRIPOD ? { edge: [0.93, 0.84, 1], shine: 1.25 } : {}) }); if (!L) return; if (gone.v) { L.dispose(); return; }
+  const ship = createUfo(S, fx), men = createBrutes(S, fx); group.add(ship.group, men.group); glow.add(ship.glow, men.glow);
+  const ready = Promise.all([ship.ready, men.ready, ...[['supply-pod', POD, 4, [0.7, 0.95, 1]]].map(async ([f, k, n, rim]) => {
+    const L = await loadModel(f, S, n, { rim, outline: 0.045 }); if (!L) return; if (gone.v) { L.dispose(); return; }
     M[k] = L; for (const o of L) { group.add(o.group); glow.add(o.glow); }
-  }));
+  })]);
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
-  const seen = new Map();
+  const seen = new Map(), dying = [];
   let jn = 0, rn = 0, wn = 0, sn = 0, bn = 0, tick = 0, squads = 1;
   const vis = T => {
     let v = seen.get(T.id); if (!v) { v = { x: T.x / FP, f: 0, hp: T.hp, hit: 0, n0: 0, alive: 0, spots: null, r: 0, on: 0, t: 0, see: 0, now: 0 }; seen.set(T.id, v); }
@@ -125,9 +126,10 @@ export function createFoes(S, fx, labels) {
     if (v.now !== tick) { v.now = tick; v.see += ((cov ? 0 : 1) - v.see) * Math.min(1, dt * 14); } return v.see;
   }
   /** ONE FRAME: the run, `y` = the army's distance, `a` = the part of a tick gone by, `place(x, y, f, out)` → css px, `army` = { x, half (units), kin }, `strays` ← the idle bots */
-  function frame(run, y, dt, time, a, place, army, strays, left = 1) {
+  function frame(run, y, dt, time, a, place, army, strays, left = 1, zapped = null) {
+    army.y = y;
     tick++; jn = rn = wn = sn = bn = 0; let sN = 0, sq = 0; for (const T of run.things) if (T.k === ROGUES && T.st < 9 && T.y / FP - y < 44) sq++; squads = Math.max(1, sq);
-    for (const k of [SNATCHER, TRIPOD, POD]) if (M[k]) for (const o of M[k]) o.used = false;
+    if (M[POD]) for (const o of M[POD]) o.used = false; ship.begin(); men.begin(); const lit = run.rows.some(r => r.l && r.y > run.y);
     const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     for (const T of run.things) {
@@ -151,28 +153,17 @@ export function createFoes(S, fx, labels) {
         v.alive = n;
         for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + RS[i * 2] * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + RS[i * 2 + 1] * v.r; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * 1.5 * v.r * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white; rogue.F[o + 3] = 0; }
         ly = 1.3;
-      } else if (T.k === SNATCHER) {
-        const o = model(SNATCHER), hover = T.st > 0 && T.st < 9, sf = Math.max(SN.f / FP, f) - SAUCER.back, sy = SAUCER.y + (hover ? 0 : Math.min(5, Math.max(0, f - SN.f / FP) * 0.35)) + Math.sin(time * 2.3) * 0.1;
-        if (o) { o.show(true); o.place(v.x, sy - 0.55, sf, time * 0.9, SAUCER.size * come, Math.max(-0.35, Math.min(0.35, (T.x / FP - v.x) * -0.5)), 0.12); o.white(white * 0.5); }
-        const ax = T.ax / FP, r = SN.beam / FP;
-        if (T.st === 2) fx.zone(ax, 0.3, r, T.tm / SN.warn, FOE.green, 0.75 + 0.25 * Math.sin(time * 22));
-        if (T.st === 3) { fx.zone(ax, 0.3, r, 0.99, FOE.green, 0.8); if (bn < 2) { const q = bn * 4, on = Math.min(1, T.tm / 6, (SN.on - T.tm) / 6); BE.a.aP.array.set([v.x, sf, ax, 0.3], q); BE.a.aS.array.set([r, sy - 0.3, 0, on], q); bn++; } }
-        // (its own number over its dome, on its hull once it hovers beside a pair · then, instead, what it stole, green)
-        lf = sf; ly = sy + 1.35; if (hover) { lf = sf - 0.9; ly = sy - 0.1; }
-        if (T.got && T.st < 9) { tag = false; v.got = v.got == null ? T.got : v.got + (T.got - v.got) * Math.min(1, dt * 14); place(lx, sy - 0.35, lf - 0.9, at); labels.num(Math.ceil(v.got), at[0], at[1], cap * 1.15, INK[SNATCHER], al, 10, [0.55, 1, 0.45]); }
-      } else if (T.k === TRIPOD) {
-        const o = model(TRIPOD); let tf = Math.max(TR.f / FP, f) - WALKER.back, ty = 0, tx = v.x, sq = 0;
-        const ax = T.ax / FP, near = T.st === 2 ? Math.max(0, (T.tm + a - (TR.warn - 16)) / 16) : T.st === 3 ? Math.max(0, 1 - Math.max(0, T.tm + a - 4) / (TR.land - 4)) : 0;
-        // (it never slides: it stands on the causeway + rolls back with it, crouches, then its whole body hops on to its next place)
-        if (near <= 0 && T.st < 9 && T.st > 0) {
-          const H = 29, k = (T.tm + a) % H; if (v.hop == null || k < v.k) { v.x0 = v.x1 == null ? v.x : v.x1; v.x1 = T.x / FP; v.hop = 1; } v.k = k;
-          const g = 0.36 * H, air = Math.max(0, (k - g) / (H - g)), e = air * air * (3 - 2 * air); tx = v.x0 + (v.x1 - v.x0) * e; ty = Math.sin(air * Math.PI) * 0.85; tf += air > 0 ? -0.6 + 1.2 * e : 0.6 - 1.2 * (k / g); sq = air > 0 ? 0 : 0.1 * Math.sin(Math.min(1, k / g) * Math.PI);
-        }
-        // (the blow: it leaps onto the ring + back)
-        if (near > 0) { v.hop = null; v.x1 = v.x; const e = T.st === 2 ? near * near : near; tf += (0.9 - tf) * e; tx += (ax - tx) * e; ty = Math.sin(Math.min(1, near) * Math.PI) * 2.2; sq = T.st === 3 && T.tm < 5 ? 0.14 : 0; }
-        if (T.st === 2) fx.zone(ax, 0, TR.ring / FP, T.tm / TR.warn, FOE.magenta, 0.8 + 0.2 * Math.sin(time * 24));
-        if (o) { o.show(true); o.place(tx, ty, tf, Math.sin(time * 1.6) * 0.1, WALKER.size * come * (1 - sq), 0); o.white(white * 0.5); }
-        v.tx = tx; v.tf = tf; lx = tx; ly = ty + 4.0; lf = tf;
+      } else if (T.k === UFO) {
+        // THE VILLAIN: while he hunts he hangs high up the page, out of reach, no number; in the swoop his number is ALWAYS his health — what he stole is in his tank
+        const p = ship.frame(T, v, a, dt, time, place, army, lit, white * 0.3, left); v.tx = p.x; v.ty = p.y; v.tz = p.f; v.ts = p.s; v.got = T.got;
+        if (T.st === 3 && bn < 2) { const q = bn * 4, on = Math.min(1, T.tm / 8, (UF.on - T.tm) / 6), r = UF.beam / FP; fx.zone(p.x, 0.3, r, 0.012, FOE.green, 0.75 * on); BE.a.aP.array.set([p.x, p.f, p.x, 0.3], q); BE.a.aS.array.set([r, p.y - 0.95 * p.s, 0, on], q); bn++; }
+        lx = p.x; ly = p.y + 0.95 * p.s; lf = p.f; tag = T.st === 3 || T.st === 2 && T.tm > UF.down * 0.6; al = 1;
+      } else if (T.k === BRUTE) {
+        const p = men.frame(T, v, a, dt, time, f, white * 0.3, zapped && zapped.k > 0 && zapped.ids.includes(T.id) ? zapped.k : 0, come, run.t + a); v.tx = p.x; v.ty = p.y; v.tz = p.f; v.ts = p.s; v.r2 = T.r;
+        if (p.walks && p.foot && p.f < 30) { fx.puffs(2, p.x, 0.1, p.f - 0.3, 1.6, DUST, { wide: 1.8, up: 0.5, life: 0.45, size: 0.7, cold: true }); fx.ring(p.x, p.f, 3.2, 0.28, DUST); if (p.f < 17) army.stomp = 1; }
+        if (v.push > 0.25 && p.walks && dt > 0 && (v.sk = (v.sk || 0) + dt) > 0.05) { v.sk = 0; fx.puffs(1, p.x + (tick & 1 ? 0.55 : -0.55), 0.05, p.f - 0.5, 1, DUST, { wide: 0.3, up: 0.6, life: 0.35, size: 0.6, cold: true }); if (run.mini > 0) fx.sparks(3, p.x, 1.5, p.f - 0.8, 6, [1, 0.8, 0.45], { wide: 1.3, up: 3.5, life: 0.35 }); }
+        // (his number on his chest: he leans + sways, it goes with him)
+        lx = p.x; ly = 1.2 * p.s + p.y; lf = p.f - 0.85 * p.s; tag = hp > 0 && T.st < 9;
       } else if (T.k === ROCK) {
         // (it rolls: as far as it went, less the ground's own way; its number faces you on its front)
         if (!v.n0) v.n0 = Math.max(1, T.n0); const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r;
@@ -199,14 +190,17 @@ export function createFoes(S, fx, labels) {
       if (tag && f < -1) al *= Math.max(0, 1 + (f + 1) / 1.2);   // (it is past the leader: its number never lies on the army's own count)
       if (tag) {
         // (the number stands over its enemy's head)
-        const lift = T.k === ROCK || T.k === POD || lf < f - 0.5 && T.k === SNATCHER ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
+        const lift = T.k === ROCK || T.k === POD || T.k === UFO || T.k === BRUTE ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
         for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * (shown > 99 ? 2.4 : 1.7) && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
         if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
-        labels.num(shown, at[0], at[1], cap * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
+        labels.num(shown, at[0], at[1], (T.k === UFO || T.k === BRUTE ? Math.max(29, cap * 1.08) : cap) * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }
     }
     strays.length = sN;
-    for (const k of [SNATCHER, TRIPOD, POD]) if (M[k]) for (const o of M[k]) if (!o.used) o.show(false);
+    // (shot down: he falls first — the UFO spins on to the road, the brute goes down on his knees; the burst is view.js's)
+    for (let i = dying.length - 1; i >= 0; i--) { const g = dying[i]; g.t += dt / g.d; g.f -= (y - g.y0) * 0.6; g.y0 = y; if (g.t >= 1) { dying.splice(i, 1); continue; } if (g.k === UFO) ship.fall(g, g.t, time); else men.fall(g, g.t, time); }
+    ship.end(); men.end(dt);
+    if (M[POD]) for (const o of M[POD]) if (!o.used) o.show(false);
     if (tick % 60 === 0) for (const [id, v] of seen) if (v.on < tick - 30) seen.delete(id);
     J.geo.instanceCount = jn; jelly.visible = jellyG.visible = jn > 0; if (jn) { upload(J.a.aP, jn * 4); upload(J.a.aS, jn * 4); }
     rogue.done(rn);
@@ -215,20 +209,22 @@ export function createFoes(S, fx, labels) {
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {
-    group, glow, ready, frame, INK, clear() { seen.clear(); },
+    group, glow, ready, frame, INK, clear() { seen.clear(); dying.length = 0; },
+    /** one of the two hunters is shot down: he takes `d` s to fall → where he stands [x, y, f], or null when he was never drawn (then he bursts at once) */
+    fall(id, k, d, y) { const v = seen.get(id); if (!v || v.tx == null) return null; dying.push({ k, x: v.tx, y: v.ty, f: v.tz, s: v.ts, roll: v.roll || 0, dir: v.tx > 0 ? -1 : 1, v, got: v.got || 0, r: v.r2 || 0, t: 0, d, y0: y }); return [v.tx, v.ty, v.tz]; },
     /** the shield's dome over the army (its middle, how wide + how long), `k` 0 … 1 */
     shield(k, x, f, w, l) { dome.visible = k > 0.01; if (k > 0.01) { dU.uAt.value.set(x, f, w, l); dU.uA.value = k; } },
     /** where a thing is on the screen's world: [x, y, f] (the arc + the rockets go there) */
-    spot(T, y, out) { const v = seen.get(T.id), f = T.y / FP - y; out[0] = T.k === TRIPOD && v && v.tx != null ? v.tx : v ? v.x : T.x / FP; out[1] = T.k === SNATCHER ? SAUCER.y : T.k === TRIPOD ? 1.9 : 0.6; out[2] = T.k === SNATCHER ? f - SAUCER.back : T.k === TRIPOD ? f - WALKER.back : f; return out; },
+    spot(T, y, out) { const v = seen.get(T.id), f = T.y / FP - y; if (v && v.tx != null) { out[0] = v.tx; out[1] = T.k === BRUTE ? 1.7 : v.ty; out[2] = v.tz; return out; } out[0] = v ? v.x : T.x / FP; out[1] = 0.6; out[2] = f; return out; },
     /** … or where one that is gone now stood (a strike's last target) */
-    last(id, y, out) { const v = seen.get(id); if (!v || v.ly == null) return false; out[0] = v.x; out[1] = 0.6; out[2] = v.ly - y; return true; },
+    last(id, y, out) { const v = seen.get(id); if (!v || v.ly == null) return false; if (v.tx != null) { out[0] = v.tx; out[1] = 1.6; out[2] = v.tz; return true; } out[0] = v.x; out[1] = 0.6; out[2] = v.ly - y; return true; },
     /** THE WARM-UP: one of everything drawn once before a run (its picture, its numbers + its program are on the GPU then) → a function that puts it all away */
     warm() {
       const on = [jelly, jellyG, rocks, rocksG, plates, platesG, beamM, beamG, dome, rogue.body, rogue.shadow, rogue.glow], was = on.map(m => m.visible); for (const m of on) m.visible = true;
-      for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); for (const L of Object.values(M)) for (const o of L) { o.show(true); o.place(0, 0, 6, 0, 0.01); }
-      return () => { on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); for (const L of Object.values(M)) for (const o of L) o.show(false); };
+      for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); for (const L of Object.values(M)) for (const o of L) { o.show(true); o.place(0, 0, 6, 0, 0.01); } ship.warm(); men.warm();
+      return () => { on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); for (const L of Object.values(M)) for (const o of L) o.show(false); ship.cool(); men.cool(); };
     },
-    tris: () => ({ jelly: J.geo.index ? J.geo.index.count / 3 : 0, models: Object.fromEntries(Object.entries(M).map(([k, L]) => [k, L.tris])) }),
-    dispose() { gone.v = true; for (const L of Object.values(M)) L.dispose(); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo, dome.geometry]) g.dispose(); },
+    tris: () => ({ jelly: J.geo.index ? J.geo.index.count / 3 : 0, models: { ...Object.fromEntries(Object.entries(M).map(([k, L]) => [k, L.tris])), [UFO]: ship.tris(), [BRUTE]: men.tris() } }),
+    dispose() { gone.v = true; ship.dispose(); men.dispose(); for (const L of Object.values(M)) L.dispose(); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo, dome.geometry]) g.dispose(); },
   };
 }

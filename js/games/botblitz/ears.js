@@ -1,11 +1,11 @@
 // BOT BLITZ — THE EARS (docs/botblitz.md "THE SOUND HOOKS"): one tick of the run → the hooks of cues.js. It only READS the run (and the tick's events): nothing here is
 // ever written back, the rules never know. The stage calls it after every step; the mix proof + the tests call this very same file.
-import { FP, MUL, SUB, SNATCHER, TRIPOD, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, SN, RO, LIT, MG } from './tuning.js';
+import { FP, MUL, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, UF, RO, LIT, MG } from './tuning.js';
 import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN } from './engine.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 
-/** the walker's hop as it is drawn (foes.js): HOP ticks each, it lands with the last one; the sound's own body comes ~3 ticks in */
-export const HOP = 29, LAND = 26;
+/** the brute's step as it is drawn (hunters.js): HOP ticks of the run each, a foot lands on the LANDth; the sound's own body comes ~3 ticks in · in his charge one every RUSH ticks */
+export const HOP = 26, LAND = 13, RUSH = 8;
 /** a laser gate is heard from here on (3 s), louder and louder */
 export const HUM_AT = 21600;
 /** the side a shot on a LOCKED gate — or on GRAY STEEL (P3B) — hit in this tick (0 left, 1 right; −1 = none): the columns' own round (engine.js#fire), read back. `before` = the count + the shots
@@ -58,8 +58,8 @@ export function createEars(cue) {
         const was = hp.get(T.id); if (was != null && T.hp < was) cue(CUES.CHIP, { id: T.id, left: T.hp, half: was * 2 > T.n0 && T.hp * 2 <= T.n0 });
         hp.set(T.id, T.hp);
         if (f < ROCK_AT && f > -1500) roll.near = Math.max(roll.near, 0.25 + 0.75 * Math.max(0, 1 - Math.max(0, f) / ROCK_AT));
-      } else if (T.k === TRIPOD && T.st === 1 && T.tm % HOP === LAND) cue(CUES.STEP, { x: T.x });
-      else if (T.k === SNATCHER) beam.on = Math.max(beam.on, T.st === 3 ? 1 : T.st === 2 ? 0.35 + 0.5 * T.tm / SN.warn : 0);
+      } else if (T.k === BRUTE) { if (T.st < 2 && f < 30000 ? run.t % HOP === LAND - 3 : T.st === 3 && T.tm % RUSH === 1) cue(CUES.STEP, { x: T.x, k: T.st === 3 ? 1.25 : f > 16000 ? 0.6 : 1 }); }
+      else if (T.k === UFO) beam.on = Math.max(beam.on, T.st === 3 ? 1 : T.st === 2 ? 0.35 + 0.5 * T.tm / UF.down : 0);
       else if (T.k === LASER) { if (T.st < 2 && f < HUM_AT) hum.near = Math.max(hum.near, 0.12 + 0.88 * (1 - Math.max(0, f) / HUM_AT) ** 2); }
       else if (T.k === ROGUES && T.st < 9 && f < RO.at && !charged.has(T.id)) { charged.add(T.id); cue(CUES.CHARGE, { x: T.x / FP }); }
     }

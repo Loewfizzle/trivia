@@ -2,7 +2,7 @@
 // by name (or the tests' own list). PURE but for that: no DOM, no Web Audio, two clocks handed in.
 import { CUES } from './cues.js';
 import { noteOf, rateOf, gunEvery, lin, DING_GAP } from './mix.js';
-import { ADD, SUB, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, STEEL, POD, MINIGUN, SHIELD, ROCKETS, MEGA } from './tuning.js';
+import { ADD, SUB, UFO, BRUTE, ROGUES, ROCK, STEEL, POD, MINIGUN, SHIELD, ROCKETS, MEGA } from './tuning.js';
 
 /** a run's first sound may come this late (ms): an iPhone lets a page sound only once the first touch LIFTS */
 export const LATE_MS = 1500;
@@ -58,16 +58,21 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.ROLL](e) { out.loop('rock-roll', e.near); },
     [CUES.CHIP](e) { if (e.half) p('rock-crack'); },
     [CUES.CRASH](e) { p('rock-hit'); if (e.kind === STEEL) clang(0.62, 1.7); },
-    [CUES.STEP]() { p(step++ % 2 ? 'tripod-step-2' : 'tripod-step-1'); },
-    [CUES.WARN](e) { if (e.kind === TRIPOD) p('tripod-warn'); },
-    [CUES.BEAM](e) { if (out.loop('saucer-beam', e.on) && out.hold) out.hold('saucer-beam'); },   // (it swells from the moment the spot is locked: the warning)
+    // THE UFO: the lock is a warning + stands clear over the rest (a touch faster than its file: its last, steady tone ends in the bang) · the missile leaves · it lands: the rockets' boom, bigger
+    [CUES.LOCK]() { p('missile-lock', { rate: 1.1 }); p('missile-fire', { at: 0.05 }); },
+    [CUES.BLAST](e) { p('rocket-boom', { rate: 0.84, gain: e.n || e.him ? 2 : 1.5 }); },
+    [CUES.SWOOP]() { p('missile-fire', { rate: 0.62, gain: 0.55 }); },
+    // THE BRUTE: his steps · he roars (a warning) · what breaks off him · he runs them over · he crashes into the rail — never the steel clang: that one says "can't be shot"
+    [CUES.STEP](e) { p(step++ % 2 ? 'tripod-step-2' : 'tripod-step-1', { gain: e.k || 1 }); },
+    [CUES.ROAR]() { p('tripod-warn'); }, [CUES.RUN]() { p('mega-stomp', { gain: 1.3 }); }, [CUES.PART]() { p('rock-crack', { rate: 0.85, gain: 1.8 }); },
+    [CUES.TRAMPLE]() { p('tripod-stomp'); }, [CUES.SLAM]() { p('rock-hit'); p('mega-stomp', { rate: 0.8, gain: 1.8 }); },
+    [CUES.BEAM](e) { if (out.loop('saucer-beam', e.on) && out.hold) out.hold('saucer-beam'); },   // (it swells from the moment he comes down: the warning)
     [CUES.CHARGE]() { p('rogue-charge'); },
-    [CUES.STOMP]() { p('tripod-stomp'); },
     [CUES.HIT](e) { p(e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
     [CUES.SHIELDED](e) { if (e.kind === STEEL) clang(0.7, 1.5); p(e.kind === ROCK || e.kind === STEEL ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
     [CUES.DOWN](e) {
-      p(e.kind === ROCK ? (e.gold ? 'rock-gold' : 'rock-boom') : e.kind === SNATCHER ? 'saucer-crash' : e.kind === TRIPOD ? 'tripod-death' : e.kind === POD ? 'pod-open' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat');
-      join(e.n, 0.25);
+      p(e.kind === ROCK ? (e.gold ? 'rock-gold' : 'rock-boom') : e.kind === UFO ? 'saucer-crash' : e.kind === BRUTE ? 'tripod-death' : e.kind === POD ? 'pod-open' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat');
+      join(e.n, e.kind === UFO || e.kind === BRUTE ? 0.45 : 0.25);
     },
     [CUES.STRAY](e) { join(e.n); chirp(0.2); },
     [CUES.SPECIAL](e) { if (e.s === MEGA) p('mega-join'); else if (e.s === SHIELD) p('shield-up'); else if (e.s !== ROCKETS) p('pod-open', { rate: 1.3, gain: 0.7 }); },

@@ -7,8 +7,8 @@ export const hex3 = c;
 export const BLUE = c(0x1f55ff), RED = c(0xff2436), TEAM = c(0x37e6ff);
 /** a PRIZE (P3C, the owner): the weapon gates' frame, the gold rock + its pieces — nothing else is gold · plain stone, the numbered rocks' */
 export const PRIZE = c(0xffbe1a), STONE = c(0xb08a63);
-/** the enemies' own: the jelly + the beam · the walker's ring · the rival bots */
-export const FOE = Object.freeze({ green: c(0x4dff5a), purple: c(0xa02cff), magenta: c(0xff3fd0) });
+/** the enemies' own: the jelly + the beam · the brute · the rival bots */
+export const FOE = Object.freeze({ green: c(0x4dff5a), orange: c(0xff7a14), magenta: c(0xff3fd0) });
 /** THE ZONES are the looks, never the rules: 1 DEEP SPACE · 2 MARS (the only bright one: no bloom) · 3 ALIEN CITY · 4 BLACK HOLE · 5 WARP TUNNEL, one a minute, the last one for good.
  *  warp: the colour of the ride that LEADS here (P3C: its streaks, its light + its dark all come from this one colour; a second one = a thin edge round each streak) · star: stars drift under the causeway · thin: how thin the rails' light is · streak: white streaks race past */
 export const ZONES = Object.freeze({

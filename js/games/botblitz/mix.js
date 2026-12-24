@@ -19,9 +19,9 @@ export const DUCK_DOWN = 0.04, DUCK_UP = 0.25;
 /** THE SOUNDS: [class, dB, the shortest time between two (ms), how far its pitch strays (± a share), where it is cut (s; 0 = it rings out)] */
 export const MIX = Object.freeze({
   'say-botblitz': [SAY, 1, 1000, 0, 0], 'say-record': [SAY, 1, 1000, 0, 0], 'say-megabot': [SAY, 1, 1000, 0, 0],
-  'tripod-warn': [WARN, 1, 250, 0, 0], 'rogue-charge': [WARN, 1, 900, 0, 0], 'saucer-beam': [WARN, -2, 0, 0, 0], 'laser-hum': [WARN, -7, 0, 0, 0], 'armor-crack': [WARN, 1, 300, 0, 0],
+  'missile-lock': [WARN, 2, 400, 0, 0.96], 'tripod-warn': [WARN, 1, 250, 0, 0], 'rogue-charge': [WARN, 1, 900, 0, 0], 'saucer-beam': [WARN, -2, 0, 0, 0], 'laser-hum': [WARN, -7, 0, 0, 0], 'armor-crack': [WARN, 1, 300, 0, 0],
   'gate-flip': [BIG, -1, 120, 0, 0], 'rock-gold': [BIG, -2, 120, 0, 0], 'rock-boom': [BIG, -4, 110, 0.06, 0], 'rock-hit': [BIG, -2, 110, 0.05, 0], 'rocket-boom': [BIG, -7, 160, 0.08, 0],
-  'saucer-crash': [BIG, -3, 150, 0, 0], 'tripod-stomp': [BIG, -2, 200, 0.03, 0], 'tripod-death': [BIG, -3, 150, 0, 0], 'mega-join': [BIG, -3, 500, 0, 0], 'mega-burst': [BIG, -1, 500, 0, 0], 'laser-slice': [BIG, -3, 200, 0.03, 0],
+  'missile-fire': [BIG, -5, 300, 0.03, 0], 'saucer-crash': [BIG, -3, 150, 0, 0], 'tripod-stomp': [BIG, -2, 200, 0.03, 0], 'tripod-death': [BIG, -3, 150, 0, 0], 'mega-join': [BIG, -3, 500, 0, 0], 'mega-burst': [BIG, -1, 500, 0, 0], 'laser-slice': [BIG, -3, 200, 0.03, 0],
   'run-over': [BIG, 0, 500, 0, 0], 'new-best': [BIG, -5, 500, 0, 0], 'run-start': [BIG, -4, 500, 0, 0],
   'ship-arrive': [BIG, -5, 500, 0, 0], 'ship-bank': [BIG, -3, 500, 0, 0], 'zone-warp': [BIG, -4, 500, 0, 0], 'armor-fix': [BIG, -2, 500, 0, 0],
   'gate-ding': [DING, -7, 0, 0, 0.42],
