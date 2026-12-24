@@ -114,7 +114,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** what happened in the rules this tick (engine.js's events), as a picture */
     event(e, r) {
       if (e.k === 'gate') this.gate(e);
-      else if (e.k === 'flip') { const gx = (e.side ? 1 : -1) * GATE.mid, gf = Math.max(0, rowY(e.i) - dist); gates.flip(e.i, e.side, time); fx.flash(gx, 1.5, gf, 5.5, WHITE); fx.sparks(12, gx, 1.6, gf, 5, WHITE, { wide: 3.4, up: 4, life: 0.4 }); }
+      else if (e.k === 'flip') { const gx = (e.side ? 1 : -1) * GATE.mid, gf = Math.max(0, rowY(e.i) - dist); gates.flip(e.i, e.side, time); fx.ring(gx, gf, 6, 0.45, BLUE); fx.sparks(16, gx, 1.6, gf, 5, WHITE, { wide: 3.4, up: 4, life: 0.4 }); }
       else if (e.k === 'zap') { zap.length = 0; zap.push(...e.ids); zapT = 0; fx.strike(); }
       else if (e.k === 'trade' || e.k === 'lift' || e.k === 'stomp' || e.k === 'crash') {
         if (e.k === 'stomp') { fx.ring(e.ax / FP, 0, 5.4, 0.45, FOE.magenta); fx.ring(e.ax / FP, 0, 3.4, 0.5, WHITE); shake = Math.max(shake, 1); punch = Math.max(punch, 0.5); }
@@ -123,7 +123,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         if (e.k === 'trade' || e.k === 'lift') { hurtN += e.from - e.to; hurt = e; } else { drip(e.to); lostN = 0; swarm.shrink(e.to, 0, Math.min(50, e.from - e.to), BY_POINT, (e.k === 'stomp' ? e.ax : e.x) / FP, e.k === 'stomp' ? 0 : 1.2); }
       } else if (e.k === 'down') {
         foes.spot({ id: e.id, k: e.kind, x: e.x, y: e.f + r.y }, dist, A3);
-        if (e.kind === ROCK) { rubble(A3[0], A3[2], 22, e.gold); fx.flash(A3[0], 0.9, A3[2], 5.5, WHITE); fx.ring(A3[0], A3[2], 4.4, 0.4, AMBER); shake = Math.max(shake, 0.35); return; }
+        if (e.kind === ROCK) { rubble(A3[0], A3[2], 26, e.gold); fx.flash(A3[0], 0.9, A3[2], 3.4, WHITE); fx.ring(A3[0], A3[2], 4.4, 0.4, AMBER); shake = Math.max(shake, 0.35); return; }
         const [x, y, f] = A3, k = e.kind, c = k === SNATCHER || k === ROGUES ? FOE.magenta : k === TRIPOD ? FOE.purple : k === POD ? TEAM : FOE.green, big = k === SNATCHER || k === TRIPOD;
         fx.sparks(big ? 34 : 14, x, y, f, big ? 6 : 4, c, { wide: 1.2, up: 5, life: 0.7 }); fx.flash(x, y, f, big ? 7 : 4, big ? WHITE : c); if (big) { fx.ring(x, f, 6, 0.5, c); shake = Math.max(shake, 0.6); }
         if (e.n) { count(e.from, e.to); army = e.to; const born = bodiesOf(e.to) - bodiesOf(e.from); swarm.grow(e.to, x, 1.3, Math.max(0, Math.min(50, e.n) - born), f * 0.5, 4); popAt(e.n, x, 1.2, f * 0.6); }
@@ -134,6 +134,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       else if (e.k === 'slice') {
         const gx = e.x / FP, w = e.w / FP, n = Math.min(60, e.n); count(e.from, e.to); army = e.to; lostN = 0; swarm.shrink(e.to, 0, n, BY_CUT, gx, w);
         for (const p of [-1, 1]) if (p < 0 ? lastX - gx < 0.4 : lastX - gx > -0.4) fx.sparks(e.n > 12 ? 18 : 8, gx + p * (w + 0.7), 0.7, 0.2, 5, RED, { wide: 1.4, side: p, up: 5, life: 0.55 }); shake = Math.max(shake, 0.5);
+        spotPx(gx + (lastX > gx ? 1 : -1) * (w + 1), 1.9, 0.6, E2); labels.pop(e.n, Math.max(60, Math.min(vw - 60, E2[0])), E2[1], WHITE, RED, 11);   // (what it cost, where it was lost)
       } else if (e.k === 'clean') { const gx = e.x / FP, w = e.w / FP; for (const p of [-1, 1]) fx.sparks(6, gx + p * w, 1.2, 0.2, 3, SPARK, { up: 4, life: 0.45 }); }
       else if (e.k === 'special') { fx.ring(e.x / FP, e.f / FP, 5, 0.45, TEAM); fx.flash(e.x / FP, 1, e.f / FP, 5, TEAM); punch = Math.max(punch, 0.5); spBump = 1; }
       else if (e.k === 'volley') {

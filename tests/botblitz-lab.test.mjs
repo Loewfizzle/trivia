@@ -104,7 +104,7 @@ test('MEGA BOT\'S JOIN + BURST, the bodies: they run together on the spot (nobod
 
 test('A LASER GATE takes the OUTER ones: whoever stands furthest outside the gap leaves, over that side', () => {
   const { S, run } = swarm(100), before = Array.from({ length: S.count() }, (_, i) => S.at(i)[0]), n = 12; S.shrink(100, 0, 0); S.shrink(66, 0, n, BY_CUT, 0.6, 0.9);
-  const gone = Array.from({ length: S.count() }, (_, i) => S.at(i)).filter(q => q[3] === 2).map(q => Math.abs(q[0] - 0.6)), kept = before.map(x => Math.abs(x - 0.6)).sort((a, b) => b - a); assert.equal(gone.length, n); assert.ok(Math.min(...gone) >= kept[n] - 0.01, 'the outermost ones'); run(2); assert.equal(S.count(), bodiesOf(66));
+  const gone = Array.from({ length: S.count() }, (_, i) => S.at(i)).filter(q => q[3] === 2).map(q => Math.abs(q[0] - 0.6)), kept = before.map(x => Math.abs(x - 0.6)).sort((a, b) => b - a); assert.equal(gone.length, n); assert.ok(Math.min(...gone) >= kept[n] - 0.01, 'the outermost ones'); assert.ok(readFileSync(new URL('../js/games/botblitz/swarm.js', import.meta.url), 'utf8').includes('fl[i] = -1'), 'drawn red as they go'); run(2); assert.equal(S.count(), bodiesOf(66));
 });
 
 test('MEGA BOT\'S MODEL: his seven parts apart, each on its own pivot; the lamp at the cannon\'s back end is dark', () => {

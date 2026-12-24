@@ -50,16 +50,16 @@ export function createFoes(S, fx, labels) {
   rogue.U.uRun.value = 1; group.add(rogue.shadow, rogue.body); glow.add(rogue.glow);
   const RS = packSlots(RIVALS, 0.6, 0.62), rogR = halfWidth(ROG) / FP;
   // ---- the rocks: charcoal, amber cracks that open as they weaken; about one in five is gold
-  const Q = instanced(rockGeo(), BOULDERS, { aP: 4, aS: 4 }), wv = `attribute vec4 aP, aS; ${BEND} varying vec3 vN, vQ; varying vec4 vS;
+  const Q = instanced(rockGeo(), BOULDERS, { aP: 4, aS: 4 }), wv = `attribute vec4 aP, aS; ${BEND} varying vec3 vN, vQ, vV; varying vec4 vS;
     void main() { float c = cos(aP.w), s = sin(aP.w); vec3 p = position, n = normal; vQ = position; p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); vN = normalize(normalMatrix * n); vS = aS;
-      p = p * aS.x + vec3(aP.x, aP.y - drop(aP.z), -aP.z); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`, crack = `
+      p = p * aS.x + vec3(aP.x, aP.y - drop(aP.z), -aP.z); vec4 m = viewMatrix * vec4(p, 1.0); vV = -m.xyz; gl_Position = projectionMatrix * m; }`, crack = `
     float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1130, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
     vec3 cell(vec3 i) { return vec3(h3(i), h3(i + 17.0), h3(i + 41.0)); }
     // (the edges between the cells of the stone: how far this point is from one)
     float edge(vec3 x) { vec3 n = floor(x), f = fract(x); float a = 9.0, b = 9.0; for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec3 g = vec3(float(i), float(j), float(k)), r = g + 0.15 + 0.7 * cell(n + g) - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b) - sqrt(a); }`;
   // (aS: size · the hit's white · how much of it is left (1 … 0) · gold)
-  const rockU = { uBend: S.uBend, uTime: S.uTime }, rocks = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; uniform float uTime; varying vec3 vN, vQ; varying vec4 vS; ${crack}
-    void main() { vec3 n = normalize(vN), Q = normalize(vQ); float l = dot(n, normalize(vec3(-0.45, 0.8, 0.4))), e = n.z, d = edge(Q * 1.55 + 3.0), w = 0.09 + 0.2 * (1.0 - vS.z);
+  const rockU = { uBend: S.uBend, uTime: S.uTime }, rocks = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; uniform float uTime; varying vec3 vN, vQ, vV; varying vec4 vS; ${crack}
+    void main() { vec3 n = normalize(vN), Q = normalize(vQ); float l = dot(n, normalize(vec3(-0.45, 0.8, 0.4))), e = dot(n, normalize(vV)), d = edge(Q * 1.55 + 3.0), w = 0.09 + 0.2 * (1.0 - vS.z);
       vec3 c = l > 0.5 ? vec3(0.62, 0.58, 0.6) : l > 0.0 ? vec3(0.4, 0.37, 0.4) : vec3(0.2, 0.18, 0.21); vec3 hot = vec3(1.0, 0.62, 0.1);
       if (vS.w > 0.5) { c = l > 0.5 ? vec3(1.0, 0.83, 0.3) : l > 0.0 ? vec3(0.9, 0.6, 0.12) : vec3(0.55, 0.32, 0.05); hot = vec3(1.0, 0.95, 0.7); }
       c = mix(c * 0.4, c, smoothstep(w, w + 0.07, d)); c = mix(hot, c, smoothstep(w * 0.75, w, d)); c = mix(vec3(1.0, 0.95, 0.75), c, smoothstep(w * 0.28, w * 0.45, d));
@@ -156,7 +156,7 @@ export function createFoes(S, fx, labels) {
         if (wn < BOULDERS) { Q.a.aP.array.set([T.x / FP, r * 0.94, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], wn * 4); Q.a.aS.array.set([r * 1.02 * come, white * 0.8, hp / v.n0, T.v ? 1 : 0], wn * 4); wn++; }
         // (a hit takes several off: the number whirs down through what is between)
         v.num = fresh || v.num == null ? hp : Math.max(hp, v.num - Math.max(12, (v.num - hp) * 13) * dt); shown = Math.ceil(v.num);
-        lx = T.x / FP; ly = r * 1.05; lf = f - r * 0.9;
+        const near = Math.max(0, Math.min(1, 1 - f / 9)); lx = T.x / FP; ly = r * (1.05 + 0.75 * near); lf = f - r * (0.9 - 0.45 * near);   // (seen from above as it comes near: the number stays on its middle)
       } else if (T.k === POD) {
         if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
           if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white * 0.5); }

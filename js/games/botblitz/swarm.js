@@ -89,7 +89,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   /** gone up a beam at `px`, or thrown out from (px, pf) */
   function leave(i, how, side, px, pf, k) {
     if (how === BY_SIDE) { fling(i, side, k); return; }
-    if (how === BY_CUT) { fling(i, x[i] > px ? 1 : -1, k * 0.5); return; }
+    if (how === BY_CUT) { fling(i, x[i] > px ? 1 : -1, k * 0.5); fl[i] = -1; return; }   // (−1 = drawn red: what you see leave is what you lost)
     st[i] = how === BY_BEAM ? LIFTED : GONE; age[i] = 0; wait[i] = 0; slot[i] = -1;
     if (how === BY_BEAM) { vx[i] = px - x[i]; vf[i] = 0; vy[i] = 1.5 + rnd() * 1.5; spin[i] = (rnd() - 0.5) * 7; return; }
     const dx = x[i] - px, df = f[i] - pf, d = Math.sqrt(dx * dx + df * df) + 0.3, q = 4 + rnd() * 5;

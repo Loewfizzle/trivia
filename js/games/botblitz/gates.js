@@ -66,7 +66,7 @@ export function createGates(S) {
     const v = `${PLACE}\nattribute float aK; varying float vK, vL, vW, vA, vF, vS, vZ;\nvoid main() { vK = aK; vS = aH.w; vZ = aH.z; vW = aG.w; vA = aH.x; vF = aG.y; float up = normal.y * 0.94; vL = up > 0.45 ? 1.0 : normal.z > 0.5 ? 0.97 : up < -0.3 ? 0.5 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`;
     // (a gate that comes or goes changes its SIZE — never blended, never a screen of holes: gold over the army's cyan is green, an enemy's colour)
     const m = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: `precision highp float; uniform vec3 uCol, uInk, uHaze; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ;
-      void main() { vec3 c = vK > 0.7 ? uInk : vK > 0.3 ? mix(uCol, vec3(0.75, 0.92, 1.0), 0.75) * (0.4 + 0.6 * vL) : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); if (vK < 0.7) { c = mix(c, vec3(0.93, 0.96, 1.0) * (0.55 + 0.45 * vL), vZ); c *= 1.0 - 0.5 * max(0.0, -vS); c = mix(c, vec3(1.0), 0.3 * max(0.0, vS)); } c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
+      void main() { vec3 c = vK > 0.7 ? uInk : vK > 0.3 ? mix(uCol, vec3(0.75, 0.92, 1.0), 0.75) * (0.4 + 0.6 * vL) : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); if (vK < 0.7) { c = mix(c, vec3(0.93, 0.96, 1.0) * (0.55 + 0.45 * vL), vZ); c *= 1.0 - 0.5 * max(0.0, -vS); c = mix(c * (1.0 + 0.3 * max(0.0, vS)), vec3(1.0), 0.08 * max(0.0, vS)); } c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
     m.renderOrder = 5; group.add(m);
     const g2 = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: 'precision highp float; uniform vec3 uCol; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ; void main() { gl_FragColor = vec4(mix(uCol, vec3(0.8), vZ) * (1.0 - vK) * (1.0 + 0.6 * vS) * (0.55 + 0.8 * vW) * vA * (1.0 - 0.6 * clamp(vF / uCrest, 0.0, 1.0)), 1.0); }' })));
     glow.add(g2);
@@ -144,7 +144,7 @@ export function createGates(S) {
           const g = s ? r.r : r.l, v = shown(r.i * 2 + s, g); let pop = 0;
           for (const u of flips) if (u.i === r.i && u.side === s) pop = Math.max(0, 1 - (time - u.at) / 0.32);
           v.bump = Math.max(0, v.bump - 0.14);
-          put(v, s ? GATE.mid : -GATE.mid, f, (0.3 + 0.7 * come * (2 - come)) * (1 + 0.16 * pop * pop), Math.min(1, pop * 1.7), 0, on * ((s ? 1 : -1) === face ? 1 : -1), v.bump);
+          put(v, s ? GATE.mid : -GATE.mid, f, (0.3 + 0.7 * come * (2 - come)) * (1 + 0.16 * pop * pop), pop > 0.8 ? 0.85 : pop * 0.3, 0, on * ((s ? 1 : -1) === face ? 1 : -1), v.bump);
         }
       }
       for (const r of gone) {
@@ -152,7 +152,7 @@ export function createGates(S) {
         for (let s = 0; s < 2; s++) {
           const g = s ? r.r : r.l, x = s ? GATE.mid : -GATE.mid;
           if (s === r.side) { if (t < 0.85) { const e = Math.max(0, t - 0.3) / 0.7; put(g, x, f, (1 + 0.5 * Math.min(1, t / 0.3) * 0.3) * (1 - e * e), 1, 1.6 * e); } }
-          else if (t < 0.57) put(g, x, f, 1 - (t / 0.7) * (t / 0.7), 0, -0.8 * t);
+          else if (t < 0.57) put(g, x, f, 1 - (t / 0.7) * (t / 0.7), 0, -0.8 * t, -1);
         }
       }
       if (seen.size > 24) for (const [k, v] of seen) if (v.on < time - 1) seen.delete(k);
