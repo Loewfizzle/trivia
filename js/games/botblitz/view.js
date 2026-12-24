@@ -42,7 +42,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   let mega = null, popT = 9, kickT = 0;
   const megaReady = createMega(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } mega = H; scene.add(H.group); glowScene.add(H.glow); }, () => {});
   const swarm = createSwarm({ P: bots.P, F: bots.F, size: BOT_K, onShot: (x, f, k, far, g, s) => fx.shot(x, f, k, far, g, s, metalAt(x, far)), onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
-  let lostN = 0, bigAt = -9, fellN = 0, rainN = 0, rainT = 0, rainX = 0;
+  let lostN = 0, bigAt = -9, fellN = 0, rainN = 0;
   /** at most three big lights a second, whatever breaks (P3B) */
   const big = (x, y, f, size, c) => { if (time - bigAt < FLASH_GAP) return false; bigAt = time; fx.flash(x, y, f, size, c); return true; };
 
@@ -115,7 +115,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     ready: () => gates.ready() && labels.ready() && world.skyU.uHave.value > 0,
     /** a new run stands at the line: `n` bots at `x` (units); `pose` = the opening (the hero close up, everybody facing you) */
     reset(r, x = 0, pose = true) {
-      const n = r.count; run = r; domeK = hurtN = hurtT = fellN = rainN = rainT = 0; zapT = 9; zap.length = 0; foes.clear(); labels.clear();
+      const n = r.count; run = r; domeK = hurtN = hurtT = fellN = rainN = 0; zapT = 9; zap.length = 0; foes.clear(); labels.clear();
       army = shownN = toN = fromN = n; spinT = 9; tint = bump = shake = punch = 0; dist = r.y / FP; over = 0; popT = 9; B.at = 9; B.n = up = scoreA = 0; fx.clear(); gates.clear(); lasers.clear();
       swarm.stand(n, x); open = pose ? 1 : 0; opening = pose; swarm.face(pose ? 0 : Math.PI, true); bots.U.uRun.value = pose ? 0 : 1; aim(0, x);
     },
@@ -136,14 +136,14 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         if (e.kind === ROCK) { rubble(A3[0], A3[2], 26, e.gold); fx.flash(A3[0], 0.9, A3[2], 3.4, WHITE); fx.ring(A3[0], A3[2], 4.4, 0.4, AMBER); shake = Math.max(shake, 0.35); if (e.rain) rained(e, A3[0], A3[2]); return; }
         const [x, y, f] = A3, k = e.kind, c = k === SNATCHER || k === ROGUES ? FOE.magenta : k === TRIPOD ? FOE.purple : k === POD ? TEAM : FOE.green, huge = k === SNATCHER || k === TRIPOD;
         fx.sparks(huge ? 34 : 14, x, y, f, huge ? 6 : 4, c, { wide: 1.2, up: 5, life: 0.7 }); if (huge) big(x, y, f, 7, WHITE); else fx.flash(x, y, f, 4, c); if (isMega(r)) fx.sparks(8, x, y, f, 6, c, { wide: 1.6, up: 6, life: 0.8, chunk: 0.42 }); if (huge) { fx.ring(x, f, 6, 0.5, c); shake = Math.max(shake, 0.6); }
-        if (e.n) { count(e.from, e.to); army = e.to; const born = bodiesOf(e.to) - bodiesOf(e.from); swarm.grow(e.to, x, 1.3, Math.max(0, Math.min(50, e.n) - born), f * 0.5, 4); popAt(e.n, x, 1.2, f * 0.6); }
+        if (e.n) { count(e.from, e.to); army = e.to; const born = bodiesOf(e.to) - bodiesOf(e.from); swarm.grow(e.to, x, 1.3, Math.max(0, Math.min(50, e.n) - born), f * 0.5, 4); if (isMega(r)) rainN += e.n; else popAt(e.n, x, 1.2, f * 0.6); }
       } else if (e.k === 'stray') { count(e.from, e.to); bump = 0.6; army = e.to; swarm.grow(e.to, e.x / FP, 0.5, 0, e.f / FP); popAt(e.n, e.x / FP * 0.92, 1, e.f / FP); }
       else if (e.k === 'mega') { popT = 0; fx.flash(lastX, 1.6, 0, 9, WHITE); fx.ring(lastX, 0, 9, 0.45, TEAM); shake = Math.max(shake, 1); punch = 1; }
       else if (e.k === 'unmega') { swarm.burst(); fx.flash(lastX, 1.4, 0.3, 9, WHITE); fx.ring(lastX, 0, MG.wave / FP * 2, 0.55, TEAM); fx.ring(lastX, 0, 9, 0.6, WHITE); fx.sparks(30, lastX, 1.2, 0, 7, SPARK, { wide: 1.6, up: 6, life: 0.7 }); shake = 1; punch = 1; }
       else if (e.k === 'crush') {
         // THE RAMPAGE: whatever he touches goes whole, in pieces — and gray steel, that nothing else can touch, most of all
         const cx = e.x / FP, f = Math.max(0.4, Math.min(1.6, e.f / FP)), c = e.kind === ROGUES ? FOE.magenta : FOE.green;
-        if (e.kind === STEEL) { scrap(cx, f, 12); big(cx * 0.6 + lastX * 0.4, 1.2, f, 10, WHITE); fx.ring(cx, f, 6.5, 0.4, WHITE); fx.ring(lastX, 0, 9, 0.5, TEAM); shake = Math.max(shake, 1.25); punch = Math.max(punch, 0.9); }
+        if (e.kind === STEEL) { scrap(cx, f, 14, 1); big(cx, 1.1, f, 6, WHITE); fx.ring(cx, f, 6.5, 0.4, WHITE); fx.ring(lastX, 0, 9, 0.5, TEAM); shake = Math.max(shake, 1.25); punch = Math.max(punch, 0.9); }
         else if (e.kind === ROCK) { rubble(cx, f, 24, 0); shake = Math.max(shake, 0.6); }
         else if (e.whole) { fx.sparks(12, cx * 0.7 + lastX * 0.3, 0.7, f, 6.5, c, { wide: 2.4, up: 6.5, life: 0.8, chunk: 0.5 }); fx.sparks(12, cx * 0.7 + lastX * 0.3, 0.6, f, 7, c, { wide: 2.4, up: 6, life: 0.6 }); if (big(cx * 0.5 + lastX * 0.5, 0.9, f, 6, WHITE)) fx.ring(lastX, f, 6.5, 0.4, c); shake = Math.max(shake, 0.6); punch = Math.max(punch, 0.35); }
         else fx.sparks(3, lastX + (cx - lastX) * 0.3, 0.5, f, 5, c, { wide: 1.6, up: 5, life: 0.5 });
@@ -205,7 +205,6 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (s.run && open < 0.35 && run.m && !him && g0 < 0.6) swarm.fire(dt, gunOf(run), run.m, hitAt);
       army1.x = s.x; army1.half = halfWidth(run.count) / FP; army1.kin = swarm.kin();
       lasers.frame(run, s.y, s.a || 0, time, over > 0 ? Math.max(0, 1 - Math.max(0, over - 0.55) * 3) : 1);
-      rainT += dt; if (rainN && rainT > 0.34) { popAt(rainN, rainX * 0.6 + s.x * 0.4, 3.4, 0.8); rainN = rainT = 0; }   // (told together, three times a second at most: "+12", never a hail of "+1")
       foes.group.visible = foes.glow.visible = !fellN; labels.begin(); if (!fellN) foes.frame(run, s.y, dt, time, s.a || 0, spotPx, army1, strays, over > 0 ? Math.max(0, 1 - Math.max(0, over - 0.55) * 3) : 1);
       const lone = !!hero && (open > 0.001 || (swarm.pack() <= HERO_MAX && run.count > 0 && over === 0)) && g0 === 0;
       bots.done(swarm.write(0, lone, strays, up, UP));
@@ -243,6 +242,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         labels.num(Math.max(0, scoreOf(run) - Math.round(B.n * (1 - p))), vw / 2, safeT + 38, 21 * (1 + 0.28 * land), L.ink, scoreA);
         if (B.at < FLY_S) { const t = B.at / FLY_S, e = t * t * (3 - 2 * t); labels.num(B.n, B.x + (vw / 2 - B.x) * e, B.y + (safeT + 38 - B.y) * e, 42 - 20 * e, BLUE, 1); }
       }
+      spotPx(s.x * 0.92, 3.7, 0.8, E2); labels.tally(rainN, Math.max(60, Math.min(vw - 60, E2[0])), E2[1], dt); rainN = 0;   // (what he smashed gave: one number that adds up over him)
       let any = labels.end(dt); spBump = Math.max(0, spBump - dt * 3);
       if (a > 0.01) {
         const foot = Math.min(-0.3, R[1]) - 0.2 * army1.kin; spotPx(swarm.mid(), 0, foot, E2);
@@ -283,9 +283,10 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   /** a rock breaks: charcoal + amber chunks */
   function rubble(x, f, n, gold) { fx.sparks(n, x, 0.8, f, 5, gold ? AMBER : ROCKY, { wide: 1.6, up: 5.5, life: 0.75 }); fx.sparks(12, x, 0.9, f, 4.4, AMBER, { wide: 1.2, up: 4.5, life: 0.6 }); }
   /** gray steel breaks: plates, bits of its red seam, white-hot sparks */
-  function scrap(x, f, n) { fx.sparks(n, x, 0.9, f, 5.5, PLATE, { wide: 1.5, up: 7, life: 1, chunk: 0.62 }); fx.sparks(n >> 1, x, 0.9, f, 5, SEAM, { wide: 1, up: 5.5, life: 0.8, chunk: 0.34 }); fx.sparks(n + 4, x, 0.8, f, 8, WHITE, { wide: 1, up: 5, life: 0.5 }); }
+  /** a steel block bursts: big plates of it, slabs of its glowing seam, sparks; `k` = 1: he smashed it */
+  function scrap(x, f, n, k = 0) { fx.sparks(n, x, 1.1, f, k ? 5.2 : 5.5, PLATE, { wide: 1.9, up: k ? 8.5 : 7, life: k ? 1.25 : 1, chunk: k ? 0.95 : 0.62 }); fx.sparks(k ? 8 : n >> 1, x, 1, f, 5, SEAM, { wide: 1.4, up: 6.5, life: 1, chunk: k ? 0.6 : 0.34 }); fx.sparks(n + 4, x, 0.8, f, 8, WHITE, { wide: 1, up: 5, life: 0.5 }); }
   /** what he smashed rains its bots: the number jumps, blue bots fall in, "+12" */
-  function rained(e, x, f) { count(e.from, e.to); army = e.to; const born = bodiesOf(e.to) - bodiesOf(e.from); swarm.grow(e.to, x, 0.9, Math.max(0, Math.min(16, e.rain) - born), f * 0.6, 4); rainN += e.rain; rainX = x; }
+  function rained(e, x, f) { count(e.from, e.to); army = e.to; const born = bodiesOf(e.to) - bodiesOf(e.from); swarm.grow(e.to, x, 0.9, Math.max(0, Math.min(16, e.rain) - born), f * 0.6, 4); rainN += e.rain; }
   function popAt(n, x, y, f) { spotPx(x, y, f, E2); labels.pop(n, Math.max(50, Math.min(vw - 50, E2[0])), E2[1], WHITE, BLUE); }
   /** MEGA BOT, this frame: he walks (a foot lands every MG.step ticks: a small thump), his cannon burns into the one target ahead, his ring drains, in the last second he glows */
   function showMega(dt, s, him) {

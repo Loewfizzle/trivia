@@ -29,7 +29,7 @@ export function createStage(app, o = {}) {
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN, h('span', 'LEFT')), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), banked = h('div.bb-banked', { 'aria-hidden': 'true' }), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), banked = h('div.bb-banked', { 'aria-hidden': 'true' }), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
   const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, banked, shout, place, sum, leftBox, say);
   app.append(el);
   let view, lost = 0;
@@ -60,14 +60,14 @@ export function createStage(app, o = {}) {
     const soon = r => { const p = r.i > 11 && !r.stop ? planAt(run.seed, r.i).plan : ''; return o.show === 'storm' ? p === 'W' && r.y - STORM.from - ROCK_AT - 4000 <= run.y : o.show === 'rampage' ? p === 'O' && run.rp && run.rp.i === r.i && run.rp.y - 21000 <= run.y : r.stop && !r.done && (r.stop > 1) === (o.show === 'ride') && r.y - run.y < DOCK.lead + 9000; };
     for (let n = 0; n < 40; n++) {
       if (n) run = createRun({ ...born, seed: newSeed() }); const ev = [];
-      for (let i = 0; i < 5400 && !isOver(run); i++) { if (run.rows.some(soon)) { if (o.count) run.count = o.count; return; } ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next); }
+      for (let i = 0; i < 5400 && !isOver(run); i++) { const at = run.rows.find(soon); if (at) { if (o.show === 'storm' || o.show === 'rampage') { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; return; } ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next); }
     }
   }
   /** DEATH ON A GATE (P3B, the owner): the sum that ended it, and on the other gate what it would have left — both as the rules had them; nothing there when that one kills too */
   function showFell() {
     const e = fell; sumA.textContent = nice(e.from); sumB.textContent = ` ${OP_SIGN[e.op]} ${nice(e.n)}`; flash(sum, 9000);
     say.textContent = `${nice(e.from)} ${e.op === SUB ? 'minus' : 'divided by'} ${nice(e.n)}${e.miss ? `. The other gate: ${nice(e.miss)} left` : ''}`;
-    if (e.miss > 0) { leftN.textContent = nice(e.miss); flash(leftBox, 9000); }
+    if (e.miss > 0) { leftN.textContent = `= ${nice(e.miss)}`; flash(leftBox, 9000); }
   }
   function begin() { if (state !== 'open' || !run) return; state = 'run'; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); }
   const lane = LANE_HALF * 2 / FP;

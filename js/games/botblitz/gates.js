@@ -80,6 +80,7 @@ export function createGates(S) {
       float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
       void main() { vec2 q = abs(vUv - 0.5), p = (vUv - 0.5) * vec2(${(2 * W - 0.2).toFixed(2)}, ${(H - 0.2).toFixed(2)}); float dim = 1.0 - 0.26 * max(0.0, -vS), lit = max(0.0, vS), kind = abs(vC.w);
         if (kind > 1.5) {
+          if (kind > 2.5 && abs(p.x) + abs(p.y) > ${(W + H / 2 - 0.62).toFixed(2)}) discard;
           // STEEL: neutral gray, lighter at the top; brushed across; the glint is a slanted band
           vec2 b = abs(p) - vec2(${(W - 0.68).toFixed(2)}, ${(H / 2 - 0.65).toFixed(2)}); float br = length(b), hy = p.y < 0.0 ? -1.0 : 1.0;
           float hair = (h1(floor(vUv.y * 110.0)) - 0.5) * 0.055, band = 1.0 - smoothstep(0.0, 0.2, abs(vUv.x * 0.8 + vUv.y * 0.5 - 0.78)), band2 = 1.0 - smoothstep(0.0, 0.06, abs(vUv.x * 0.8 + vUv.y * 0.5 - 0.44));
@@ -93,8 +94,10 @@ export function createGates(S) {
         float a = clamp(uK + 0.05 * b + 0.14 * e + vW * 0.4, 0.0, 0.97) * vA; vec3 c = vC.rgb * (0.7 + 0.1 * b + 0.3 * e + 0.12 * lit) + vec3(0.1) * e + 0.16 * sh; c = mix(c, vec3(1.0), vW * 0.85) * dim; gl_FragColor = vec4(c * a, a); }` })));
   pane.renderOrder = 6; group.add(pane);
   // (a plate is SOLID: what is behind it is hidden — only its depth is written, before the shots are drawn)
-  const solid = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, colorWrite: false, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying float vN;\nvoid main() { vN = abs(aC.w); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`, fragmentShader: 'varying float vN; void main() { if (vN < 1.5) discard; gl_FragColor = vec4(0.0); }' })));
+  const solid = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, colorWrite: false, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying float vN; varying vec2 vP;\nvoid main() { vN = abs(aC.w); vP = abs(position.xy - vec2(0.0, ${(H / 2).toFixed(2)})); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`, fragmentShader: 'varying float vN; varying vec2 vP; void main() { if (vN < 1.5 || (vN > 2.5 && vP.x + vP.y > ' + (W + H / 2 - 0.62).toFixed(2) + ')) discard; gl_FragColor = vec4(0.0); }' })));
   solid.renderOrder = 6.2; group.add(solid);
+  // (and in the glow it is black: the light of what is behind a plate never bleaches its number)
+  const shade = still(new THREE.Mesh(pn.geo, solid.material.clone())); shade.material.colorWrite = true; shade.material.uniforms = pU; glow.add(shade);
   // THE NUMERALS
   const one = new THREE.PlaneGeometry(1, 1), nq = instanced(one, MAXQ, { aG: 4, aH: 4, aN: 4, aT: 4 }), nU = { uBend: S.uBend, tT: { value: null }, uInk: S.uInk };
   const nums = still(new THREE.Mesh(nq.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, side: THREE.DoubleSide, depthTest: false, vertexShader: `${PLACE}\nattribute vec4 aN, aT; varying vec2 vUv; varying float vW, vA, vM;\nvoid main() { vM = step(1.5, aH.z); vUv = aT.xy + vec2(uv.x, 1.0 - uv.y) * aT.zw; vW = aG.w; vA = aH.x; vec3 p = vec3(aN.xy + position.xy * aN.zw, 0.2); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(p), 1.0); }`,
@@ -121,7 +124,7 @@ export function createGates(S) {
     O.G[0] = x; O.G[1] = f; O.G[2] = s; O.G[3] = w; O.H[0] = 1; O.H[1] = up; O.H[2] = zero ? 1 : 0; O.H[3] = light;
     k.a.aG.array.set(O.G, o); k.a.aH.array.set(O.H, o); k.n++;
     const p = pane.userData.n++ * 4, C = pn.a.aC.array;
-    pn.a.aG.array.set(O.G, p); pn.a.aH.array.set(O.H, p); C[p + 3] = (good ? 1 : -1) * (live ? 1 : 2);
+    pn.a.aG.array.set(O.G, p); pn.a.aH.array.set(O.H, p); C[p + 3] = (good ? 1 : -1) * (live ? 1 : op === GUN ? 3 : 2);   // (3: a gun's plate has its frame's cut corners)
     if (live) { C[p] = col[0]; C[p + 1] = col[1]; C[p + 2] = col[2]; } else { const D = dents.get(id); C[p] = D ? Math.min(8, D.n) : 0; C[p + 1] = D ? D.n - C[p] + id % 40 * 7 : 0; C[p + 2] = D ? clock - D.at : 9; O.H[2] = 2; }
     if (!atlas) return;
     if (op === GUN) { quad4(O, 0, H / 2 + 0.02, 3.3, 2.2, cardCell(g.n)); return; }

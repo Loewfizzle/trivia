@@ -12,7 +12,7 @@ export function createLabels(uView) {
     fragmentShader: 'precision highp float; uniform sampler2D tT; varying vec2 vUv; varying vec4 vC, vI; void main() { vec4 t = texture2D(tT, vUv, -0.6); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.38, 0.6, t.r); if (o < 0.004) discard; gl_FragColor = vec4(mix(vI.rgb, vC.rgb, l), 1.0) * o * vC.a; }' })));
   mesh.renderOrder = 2;
   let A = null, n = 0; signAtlas().then(x => { A = x; U.tT.value = x.t; });
-  const chars = new Int8Array(7), pops = Array.from({ length: POPS }, () => ({ v: 0, x: 0, y: 0, at: 9, c: null })); let pi = 0; const more = { v: 0, x: 0, y: 0, at: 9 };
+  const chars = new Int8Array(7), pops = Array.from({ length: POPS }, () => ({ v: 0, x: 0, y: 0, at: 9, c: null })); let pi = 0; const more = { v: 0, x: 0, y: 0, at: 9 }, sumUp = { v: 0, at: 9 };
   function quad(x, y, w, h, u, c, ink, al) {
     if (n >= MAXQ) return; const q = n * 4, R = a.aR.array, T = a.aU.array, C = a.aC.array, I = a.aI.array; n++;
     R[q] = x; R[q + 1] = y; R[q + 2] = w; R[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; C[q] = c[0]; C[q + 1] = c[1]; C[q + 2] = c[2]; C[q + 3] = al; I[q] = ink[0]; I[q + 1] = ink[1]; I[q + 2] = ink[2]; I[q + 3] = 1;
@@ -36,7 +36,9 @@ export function createLabels(uView) {
     pop(v, x, y, c, ink, sign = 10) { const p = pops[pi]; pi = (pi + 1) % POPS; p.v = v; p.x = x; p.y = y; p.at = 0; p.c = c; p.ink = ink; p.sign = sign; },
     /** "+15 MORE", small + white, on the side that was missed: 0.7 s, no buzz, no shake */
     more(v, x, y) { more.v = v; more.x = x; more.y = y; more.at = 0; },
-    clear() { for (const p of pops) p.at = 9; more.at = 9; },
+    /** WHAT A RAMPAGE RAINED, one number that adds up over him (never a hail of "+1"): `add` more now, it stands at (x, y); 0.9 s after the last one it goes, the next starts anew */
+    tally(add, x, y, dt) { if (add) { if (sumUp.at > 0.9) sumUp.v = 0; sumUp.v += add; sumUp.at = 0; } else sumUp.at += dt; if (!sumUp.v || sumUp.at > 1.2) return; const t = sumUp.at; api.num(sumUp.v, x, y, 34 * (1 + 0.28 * Math.max(0, 1 - t * 6)), POP_INK, t > 0.9 ? (1.2 - t) / 0.3 : 1, 10); },
+    clear() { for (const p of pops) p.at = 9; more.at = sumUp.at = 9; sumUp.v = 0; },
     end(dt) {
       for (const p of pops) { if (p.at > 1) continue; p.at += dt / 0.95; const t = Math.min(1, p.at), g = t < 0.16 ? 0.6 + t / 0.16 * 0.55 : 1.15 - Math.min(0.15, (t - 0.16) * 1.2); api.num(p.v, p.x, p.y - 46 * (1 - (1 - t) * (1 - t)), 30 * g, p.ink, t > 0.7 ? (1 - t) / 0.3 : 1, p.sign, p.c); }
       if (A && more.at < 0.7) {
@@ -52,4 +54,4 @@ export function createLabels(uView) {
   };
   return api;
 }
-const WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12];
+const WHITE = [1, 1, 1], INK = [0.02, 0.04, 0.12], POP_INK = [0.13, 0.33, 1];

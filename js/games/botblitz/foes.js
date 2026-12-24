@@ -12,7 +12,7 @@ import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, S
 
 const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 12, PLATED = 18, GATE_H = 3.05;
 /** where the saucer hovers + the walker stands on screen (their rules' distance less what their height already looks ahead) */
-const SAUCER = { back: 4.2, y: 2.5, size: 1.75 }, WALKER = { back: 1.8, size: 1.14 }, POD_S = 1.4;
+const SAUCER = { back: 4.4, y: 2.1, size: 1.75 }, WALKER = { back: 1.8, size: 1.14 }, POD_S = 1.4;
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const INK = { [BLOB]: c3(0x04330f), [SNATCHER]: c3(0x3a0530), [TRIPOD]: c3(0x260842), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x140c06), [POD]: c3(0x10142c) };
 
@@ -156,9 +156,9 @@ export function createFoes(S, fx, labels) {
         const ax = T.ax / FP, r = SN.beam / FP;
         if (T.st === 2) fx.zone(ax, 0.3, r, T.tm / SN.warn, FOE.green, 0.75 + 0.25 * Math.sin(time * 22));
         if (T.st === 3) { fx.zone(ax, 0.3, r, 0.99, FOE.green, 0.8); if (bn < 2) { const q = bn * 4, on = Math.min(1, T.tm / 6, (SN.on - T.tm) / 6); BE.a.aP.array.set([v.x, sf, ax, 0.3], q); BE.a.aS.array.set([r, sy - 0.3, 0, on], q); bn++; } }
-        // (its own number over its dome · what it stole, green, on its belly's rim)
-        lf = sf; ly = sy + 1.35;
-        if (T.got && T.st < 9) { v.got = v.got == null ? T.got : v.got + (T.got - v.got) * Math.min(1, dt * 14); place(lx, sy - 0.35, lf - 0.9, at); labels.num(Math.ceil(v.got), at[0], at[1], cap * 0.95, INK[SNATCHER], al, 10, [0.55, 1, 0.45]); }
+        // (its own number over its dome, on its hull once it hovers beside a pair · then, instead, what it stole, green)
+        lf = sf; ly = sy + 1.35; if (hover) { lf = sf - 0.9; ly = sy - 0.1; }
+        if (T.got && T.st < 9) { tag = false; v.got = v.got == null ? T.got : v.got + (T.got - v.got) * Math.min(1, dt * 14); place(lx, sy - 0.35, lf - 0.9, at); labels.num(Math.ceil(v.got), at[0], at[1], cap * 1.15, INK[SNATCHER], al, 10, [0.55, 1, 0.45]); }
       } else if (T.k === TRIPOD) {
         const o = model(TRIPOD); let tf = Math.max(TR.f / FP, f) - WALKER.back, ty = 0, tx = v.x, sq = 0;
         const ax = T.ax / FP, near = T.st === 2 ? Math.max(0, (T.tm + a - (TR.warn - 16)) / 16) : T.st === 3 ? Math.max(0, 1 - Math.max(0, T.tm + a - 4) / (TR.land - 4)) : 0;
@@ -194,9 +194,10 @@ export function createFoes(S, fx, labels) {
         const G = strays[sN] || (strays[sN] = {}); sN++; G.x = v.x; G.f = f; G.n = Math.min(12, T.v); G.t = time; G.id = T.id % 7; G.s = Math.max(1.05, army.kin * 0.95) * come;
         tag = false; place(v.x, 1.5, f, at); labels.num(T.v, at[0], at[1] - 4, cap * 0.8, BLUE, al * see(v, at[1] - 4, cap, dt), 10);
       }
+      if (tag && T.k === ROCK && f > 15) for (const O of run.things) if (O.k === ROCK && O !== T && O.st < 9 && O.y < T.y && T.y - O.y < 9 * FP && Math.abs(O.x - T.x) < ROCK_W) { al *= Math.max(0, 1 - (f - 15) / 3); break; }   // (two in a row far away: the near one's number only)
       if (tag) {
         // (the number stands over its enemy's head)
-        const lift = T.k === ROCK || T.k === POD ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
+        const lift = T.k === ROCK || T.k === POD || lf < f - 0.5 && T.k === SNATCHER ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
         for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * 1.7 && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
         if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
         labels.num(shown, at[0], at[1], cap * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));

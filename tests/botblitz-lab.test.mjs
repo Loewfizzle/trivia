@@ -207,7 +207,7 @@ test('THE HUNT, the pictures (P3B): ?enemy=steel, ?show=storm, ?show=rampage wit
   const l = code(`${BB}lab.js`), s = code(`${BB}stage.js`), v = code(`${BB}view.js`), g = code(`${BB}gates.js`), css = read('css/botblitz.css');
   for (const m of [/'rock', 'steel', 'laser'/, /'storm', 'rampage'\]/, /'ROCK STORM', \{ show: 'storm'/, /'MEGA BOT RAMPAGE', \{ show: 'rampage'/, /'GRAY ROCKS', \{ enemy: 'steel'/]) assert.match(l, m);
   // (the sum + the other gate's rest are the event's: what stood there, what the gate said, what the other would have left — nothing is worked out for show)
-  assert.match(s, /\.miss > 0/); assert.match(s, /'LEFT'/); assert.match(css, /\.bb-sum \{/); assert.match(css, /\.bb-left-in \{/); assert.doesNotMatch(s, /Math\.random/);
+  assert.match(s, /\.miss > 0/); assert.match(s, /leftN\.textContent = `= \$\{nice\(e\.miss\)\}`/); assert.doesNotMatch(s, /'LEFT'|'RIGHT'/, 'the other gate says a number, never a word that could be a direction'); assert.match(css, /\.bb-sum \{/); assert.match(css, /\.bb-left-in \{/); assert.doesNotMatch(s, /Math\.random/);
   assert.match(v, /time - bigAt < FLASH_GAP/); const gap = Number((v.match(/FLASH_GAP = ([\d.]+)/) || [])[1]); assert.ok(gap >= 0.33, `${gap} s between two big flashes`);
   assert.ok(g.includes('GUN') && l.length > 0);
 });

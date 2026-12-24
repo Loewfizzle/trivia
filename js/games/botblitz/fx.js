@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { BOLTS, FIRE } from './swarm.js';
 
-const STEEL = [0.85, 0.58, 0.24];
+const STEEL = [0.8, 0.88, 1];
 const SPARKS = 260, RINGS = 8, FLASHES = 5, ROCKS = 9, LINKS = 36, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
 /** a bolt: its speed, how far it goes, its size */
 export const BOLT = Object.freeze({ v: 34, reach: 16, w: 0.4, l: 2.1 });
@@ -111,7 +111,7 @@ export function createFx(S, onMetal = null) {
         if (!bon[i]) continue;
         const G = FIRE[bg[i]], s = Math.abs(bs[i]);
         bf[i] += BOLT.v * dt; const go = bf[i] - b0[i], q = go / br[i];
-        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) { put(bx[i], bm[i] ? 0.2 : 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], bm[i] ? 0.6 : 1.0, bm[i] ? 0.6 : 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], bm[i] ? 0.45 : 1); if (bm[i]) { this.sparks(3, bx[i], 0.2, b0[i] + br[i] - 0.45, 7, STEEL, { wide: 0.5, up: 1.4, life: 0.3 }); if (onMetal && bm[i] < 2) onMetal(bx[i]); } } continue; }   // (it lands: a splash of light — on a metal gate it sparks off)
+        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) { put(bx[i], bm[i] ? 0.2 : 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], bm[i] ? 0.5 : 1.0, bm[i] ? 0.5 : 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], bm[i] ? 0.06 : 1); if (bm[i]) { this.sparks(3, bx[i], 0.2, b0[i] + br[i] - 0.45, 7, STEEL, { wide: 0.5, up: 1.4, life: 0.3 }); if (onMetal && bm[i] < 2) onMetal(bx[i]); } } continue; }   // (it lands: a splash of light — on a metal gate it sparks off)
         live++; bo[i] += dx; if (go < 5.6) { const z = 1.7 * G.k * bk[i] * Math.min(1.35, s) * (1 - go * 0.09); put(bx[i] + bo[i], 0.5 * s, b0[i] + 0.25, bx[i] * 7, z, z, KIND.flash, 1, bolt[0], bolt[1], bolt[2], Math.min(1, 1.5 - go * 0.22)); }   // (the muzzle's flash)
         put(bx[i], 0.3, bf[i], 0, (night ? BOLT.w : BOLT.w * 1.35) * G.w * bk[i] * Math.min(1.5, s), BOLT.l * G.l * Math.min(1.4, s) * (0.6 + 0.4 * Math.min(1, go)), KIND.bolt, 0, bolt[0], bolt[1], bolt[2], night ? 1 : Math.min(1, (16.5 - go) * 0.5));
       }
