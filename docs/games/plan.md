@@ -2416,3 +2416,25 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **THE END BOSS (P3):** at ~4:00 an alien boss WARSHIP (its own model, not the mothership — Ben is picking it from Meshy previews). Lose = the run ends with what you banked + a REACHED THE
     BOSS mark; beat it = a big bank, then OVERTIME (new look, faster, waypoints worth more) until you die.
   - Enemies keep EMPTY display names (Ben names them later). Rogues are MAGENTA (green, magenta, purple belong to the enemies; never cyan, blue or red on an enemy body).
+- **BOT BLITZ P2 — THE ADD-ON (Ben, Dec 24, FINAL; where it differs from the above, this wins):**
+  - **THE HEART OF THE GAME: mental math under time pressure.** Every pair has a right and a wrong answer. A wrong one usually means you gained less, sometimes that you lost more, now and then
+    that you die.
+  - **+ and − gates COUNT AS YOU SHOOT, × and ÷ are LOCKED** (replaces the one-level meter): one hit = 1, live (−10 … 0, +1 …); a pair lights up ~2 s (14.4 units) before the army, only the nearest one,
+    and counts only while lit. × ÷ = solid metal, shots spark off. Fire lands where it points: a wide army splits it. One approach: 1 bot + PISTOL ≈ +5, 30 + RIFLE ≈ +20, 300 + MINIGUN ≈ +60 (≈ 40
+    faced). Later a hit may be worth more, by course distance, NEVER by army size. Exactly 0 is white and does nothing; the colour AND the frame's shape change together, never a red-blue blend.
+  - **TRICKY PAIRS:** after full fire at the expected army the two results differ by ~25 % early, 15 % middle, 12 % later, never under 10 %; one easy pair in ~six; about half the time the + / − side loses as
+    printed but wins if shot well. The course NEVER adapts to the player; of every three pairs one is aimed at 0.7 ×, one at 1 ×, one at 1.4 × the expected army. Round numbers, mostly × 2 / ÷ 2; no − or ÷
+    before ~0:25; each × 2 is paid back by about one ÷ 2 or big −. Wrong pick mild / painful / deadly ≈ 85 / 15 / 0 early, 60 / 30 / 10 late; deadly = easy math, seen in time, never with rocks.
+  - **ROLLING ROCKS replace the vault walls:** 4 lanes, ~1.9 units wide, ~2.4 units a second, seen ≥ 3 s, a big white number, a hit takes 1; it costs the number left × the share of the rock you cover (under
+    0.3 units is free), once. ~6–8 at 10 bots, 25–40 at 100, 40–60 at 300; ≤ 2 abreast early, 3 later, never 4. Charcoal + amber cracks; one in five gold (stray bots or a special). Alone first, later over an
+    EASY pair, ≥ 3 units clear of a gate's numbers.
+  - **"+15 MORE"** small + white on the side you missed for ~0.7 s, no buzz, no shake.
+  - **GUNS:** PISTOL → RIFLE permanent; MINIGUN TIMED (10 s, then RIFLE; the ring under the army drains; refreshes, never stacks).
+  - **STEERING:** the centre can always move ≥ 1.2 units each way; past 300 wider up to a half width of 3.9, then longer; the edge squashes at a rail; contact = the drawn shape; the centre's speed is capped.
+  - **READABLE:** hard math OR hard dodging, never both. At most two rocks while a pair is lit. Enemies ≤ ~3.5 units tall, never over the next pair's numbers. Stomp warnings MAGENTA, never red. The walker
+    never slides.
+  - **THE BOTS must read as robots at phone size** (bright blue, a bold glowing white band seen from behind, feet, clear gaps). **THE ROGUES get their own spiky shape**, ≤ 80 drawn.
+  - **PODS: ROCKETS, SHIELD, ARC LASER = chain lightning** (3–4 targets, separate strikes, ≤ 3 big flashes a second). MAG-PULL is OUT.
+  - **DON'T BUILD YET — SCORE:** distance rolled + the army banked at each waypoint ("army at death" is dropped, it is always 0). END CARD LATER: picks right (31 OF 38) + bots missed. **NEXT PASS P2B** = MEGA BOT
+    (the army joins into one giant, narrow robot for ~8 s, then bursts back) + LASER GATES (red beams with a gap; bots outside it are cut). IDEA FOR LATER: a switch you shoot that funnels enemies into your
+    fire. Then sound, P3A (endless, scoring, boards, tuning), P3B (boss + OVERTIME).
