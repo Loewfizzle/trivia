@@ -25,7 +25,15 @@ Not done (a nit): dashes round the wrong pick on the map, as on its button.
   profile, no player. The checks' browser now reaches nothing but this page's files, the fonts and three.js.
 
 ## The speed
-SPEED_HERE
+The beelink, 390 x 844 at 3x, `--cpu 4`, whole runs of five stops on the real compositor (`tests/integration/borderline-speed.mjs`): two all right, one all wrong.
+| step | fps | p50 | p95 | over 20 ms | worst frame |
+| --- | --- | --- | --- | --- | --- |
+| the first spin · the drop · the change · both reveals · the later spins | 59.9 | 16.7 | 16.8 | 0 % | 17 ms |
+| the whole run | 59.9 | 16.7 | 16.8 | 0.0 % | 33 ms |
+
+A turning globe after 1.4 s, with its files served from this machine: the network's own time comes on top. A run of five downloads 549 KB of maps + 83 KB of the page's own code (compressed), 197 KB of three.js, 66 KB of fonts;
+all twelve countries' maps together are 979 KB. The first runs had two stutters: 133 - 200 ms at the first reveal (Chrome prepares its shadows + dashes at their first drawing: now drawn once unseen while the maps
+download) and 50 ms at each later spin (the next stop's camera worked out at that moment: now during the question before it).
 
 ## Calls made (nothing asked)
 Saira Condensed for the answers + the clock, as in the approved pictures · a hidden page's clock runs on, but no question ever begins unseen · a tap skips a reveal or the change, never the spin or the drop ·

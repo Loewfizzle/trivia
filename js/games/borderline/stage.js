@@ -21,6 +21,7 @@ export function createStage(app, o = {}) {
   const maps = new Map(), GL = new Map(), glowOf = new Float32Array(256);
   const hud = createHud({ stops: nStops, onAnswer: i => { if (answer(run, i, now())) began('held'); }, onBack: home, onStart: () => go(1), onAgain: () => { deck(); go(1); } });
   const el = h('div.bl-stage', canvas, hud.el); app.append(el);
+  const warm = hud.warm(); el.append(warm); setTimeout(() => warm.remove(), 1500);      // (while the maps are on their way)
 
   // ---- the channels: value, from, to, when, how long
   const ch = {}, chan = (k, v) => { ch[k] = { v, a: v, b: v, at: 0, ms: 0, e: smooth }; };
@@ -42,6 +43,8 @@ export function createStage(app, o = {}) {
     (async () => { const mine = run; for (const s of mine.stops) { await sure(() => fetchStop(s.key), () => run === mine); if (dead || run !== mine) return; } })();
     const keep = new Set(run.stops.map(s => s.key)); for (const [k, g] of GL) if (!keep.has(k) && G.stop() !== g) { G.free(g); GL.delete(k); maps.delete(k); }
   }
+  /** a stop's own pose at this size: worked out once, ahead of its spin (during the question before it) */
+  const poses = new Map(), poseFor = m => { let p = poses.get(m.key); if (!p) poses.set(m.key, p = stopPose(m.head, view)); return p; };
   let want = 0;
   function go(dir) { way = dir; want = 1; if (start(run, now(), ready)) { want = 0; began('spin'); } }
   function home() {
@@ -57,14 +60,14 @@ export function createStage(app, o = {}) {
     if (p === 'spin') {
       hud.mode('run'); hud.quiet(); hud.marks(run); hud.coming(run); ['name', 'pick', 'city', 'wrong'].forEach(k => hud.tag(k, null)); const kind = kindOf(run.i, run.stops.length), m = M(), was = G.stop();
       to('lift', 0, 260); to('mood', 0, 620); to('crest', 0, 200); to('limeK', 0, 420); to('kick', 0, 100); clearPick();
-      dest = stopPose(m.head, view); const high = Math.max(dest.dist, was ? stopPose(was.head, view).dist : 0) * 4.2; T = trip({ ...pose }, dest, { kind: kind === 'last' && run.stops.length === 1 ? 'first' : kind, space, way, high });
+      dest = poseFor(m); const high = Math.max(dest.dist, was ? poseFor(was).dist : 0) * 4.2; T = trip({ ...pose }, dest, { kind: kind === 'last' && run.stops.length === 1 ? 'first' : kind, space, way, high });
       if (calm) fade(() => { swap(m); pose = { ...dest }; });
     } else if (p === 'drop') {
       swap(M()); for (let i = 0; i < 256; i++) glowOf[i] = Math.min(glowOf[i], 0.6); glowOf[M().head.id] = 1; const ms = longOf(run);
       to('fill', 1); to('burst', 0); to('race', 0); to('wave', 0); waveOn = 0; to('lift', 1, calm ? 200 : ms * 0.62, { wait: calm ? 0 : ms * 0.42, from: 0, ease: u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; } }); to('kick', 0, 420, { wait: ms * 0.93, from: 0 });
       ch.kick.a = 1; const c = ch.kick; c.v = 0; c.late = true;
     } else if (p === 'ask') { if (run.q) hud.tag('name', null); hud.coming(null); hud.ask(run); hud.marks(run); }
-    else if (p === 'q') { autoAt = now() + 900 + (run.i * 131 + run.q * 277) % 500; }
+    else if (p === 'q') { autoAt = now() + 900 + (run.i * 131 + run.q * 277) % 500; const n = run.stops[run.i + 1]; if (n && GL.has(n.key)) poseFor(GL.get(n.key)); }
     else if (p === 'held') { hud.locked(run); hud.clock(run, now()); }
     else if (p === 'tell') {
       hud.told(run); hud.marks(run); const right = run.ok;
@@ -114,9 +117,9 @@ export function createStage(app, o = {}) {
 
   // ---- the size: read once, by the observer (never in a frame)
   function fit() {
-    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; G.resize(w, H, devicePixelRatio || 1);
+    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; G.resize(w, H, devicePixelRatio || 1);
     space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); if (!pose) pose = { ...space };
-    if (run && (run.phase === 'open' || run.phase === 'end')) pose = { ...space }; else if (run && G.stop() && run.phase !== 'spin' && run.phase !== 'home') { dest = stopPose(G.stop().head, view); if (run.phase === 'drop') T = trip({ ...pose }, dest, { kind: 'hop', space, high: 0 }); else pose = { ...dest }; }
+    if (run && (run.phase === 'open' || run.phase === 'end')) pose = { ...space }; else if (run && G.stop() && run.phase !== 'spin' && run.phase !== 'home') { dest = poseFor(G.stop()); if (run.phase === 'drop') T = trip({ ...pose }, dest, { kind: 'hop', space, high: 0 }); else pose = { ...dest }; }
   }
 
   // ---- ONE FRAME
@@ -143,14 +146,13 @@ export function createStage(app, o = {}) {
     const dlon = Math.abs(Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon))), moving = P === 'spin' && T && !calm;
     show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) : 0; show.spinSign = way > 0 || kindOf(run.i, nStops) === 'hop' ? 1 : -1; if (T && T.axis) show.axis = T.axis;
     turnLights(t, dt);
-    const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = dest && s === GL.get(S() && S().key) ? dest.dist : stopNear(s); near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.log(Math.max(1.6, Math.min(4, space.dist * 0.8 / fd)))); near = smooth(near * 1.5); } else near = 0;
+    const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = poseFor(s).dist; near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.log(Math.max(1.6, Math.min(4, space.dist * 0.8 / fd)))); near = smooth(near * 1.5); } else near = 0;
     show.time = (t - t0) / 1000; show.near = near; show.small = o.wave === 'small' ? 1 : 0;
     for (const k of ['wave', 'crest', 'mood', 'lime', 'lift', 'fill', 'burst', 'race', 'kick']) show[k] = ch[k].v; show.waveW = 0.004 + r * 0.05 + show.wave * 0.13; show.limeK = t < limeOn ? 0 : ch.limeK.v; if (t < waveOn && P === 'turn') show.wave = -1;
     show.glowing = Math.max(ch.fill.v, ch.burst.v) * clamp(ch.lift.v); show.rim = ch.fill.v > 0.02 || ch.burst.v > 0 ? WHITE : ICE; show.slide = P === 'open' ? 0 : 0.1 * smooth(near);
     if (mute) return; G.frame(pose, show); if (P === 'q' || P === 'ask') hud.clock(run, t);
     labels();
   }
-  const near_ = new Map(), stopNear = s => { if (!near_.has(s.key)) near_.set(s.key, stopPose(s.head, view).dist); return near_.get(s.key); };
   function labels() {
     const tg = hud.tags, s = G.stop(); if (!s) return; const inView = p => p && p[0] > 6 && p[0] < view.w - 6 && p[1] > view.top + 24 && p[1] < view.bottom - 8 ? p : null;
     const nm = tg.name.on ? G.at(s.head.label, 1) : null; if (nm) hud.place('name', nm, view.w);
@@ -180,7 +182,7 @@ export function createStage(app, o = {}) {
     if (o.tier != null) G.tier(o.tier); run = createRun(deal(seed, nStops, o.country), now()); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
     frame(now(), 0.016); el.classList.add('is-ready'); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop);
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)
-    const first = run.stops[0].key; await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); G.warm(stopPose(GL.get(first).head, view), show); G.use(null); G.frame(pose, show); deck(); if (o.autoplay) go(1);
+    const first = run.stops[0].key; await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); deck(); if (o.autoplay) go(1);
   })();
   return {
     el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, show, channels: ch, go, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),

@@ -24,6 +24,12 @@ export function createHud({ stops, onAnswer, onBack, onStart, onAgain }) {
   const set = (el_, c, on) => el_.classList.toggle(c, on);
   return {
     el, panel, head, tags,
+    /** every look the reveals will need, drawn once where nobody sees it (a browser prepares its shadows, dashes + dimming at their first drawing: 150 ms in the middle of a reveal) */
+    warm() {
+      const w = h('div.bl-warm', { 'aria-hidden': 'true', inert: '' }), p = panel.cloneNode(true), b = [...p.querySelectorAll('.bl-choice')]; p.classList.add('is-on', 'is-done', 'is-last'); b.forEach((x, i) => { x.firstChild.textContent = 'ABC'; x.disabled = true; x.classList.add(['is-right', 'is-miss', 'is-pick', 'is-long'][i]); });
+      const t = Object.values(tags).map((x, i) => { const c = x.el.cloneNode(true); c.classList.add('is-on'); c.querySelector('b').textContent = 'ABC'; c.querySelector('small').textContent = 'abc'; c.style.transform = `translate(${90 + (i % 2) * 180}px, ${200 + i * 90}px)`; return c; });
+      const m = marks.cloneNode(true); m.querySelectorAll('i').forEach((x, i) => x.classList.add(['is-right', 'is-miss', 'is-now'][i % 3])); w.append(p, ...t, h('header.bl-head', m)); return w;
+    },
     /** the opener · the run · the end: which layer is there */
     mode(m) { if (m === state) return; state = m; el.dataset.mode = m; },
     marks(r) {

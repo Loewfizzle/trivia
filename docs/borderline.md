@@ -54,6 +54,7 @@ named (its own terms page was not read, only NASA's line for this picture).
 - **The ball** = one full-screen quad: each pixel's ray meets the sphere (a perfect edge at every zoom, no mesh). A picture of country numbers + a 256-colour strip say who is lit, who is in the small wave, who is the wrong pick.
 - **Borders** = ribbons (one instance a segment, width in points), the sharp set only near the stop. **The block** = top + walls with depth; everything else without. No live shadows: the ground's shade + glow come from the distance picture.
 - **The change** = one wave by angle from the stop's middle; it grows by ratio, so it crosses the country, the continent, then the planet, up to the far edge as THIS camera sees it.
+- **NOTHING FOR THE FIRST TIME IN MOTION**: every shader is compiled + drawn once unseen (`globe.js#warm`), every look of the reveals too (`hud.js#warm`), the next stop's camera is worked out during the question before it.
 - **The glow**: the shining things drawn again at half size, two small blurs, laid over (off on tier 0). Tiers (`kit/tiers.js`): 1.5× without glow · 2× · 3×.
 
 ## THE LOOK
@@ -69,4 +70,4 @@ ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BA
 - `node --test tests/borderline.test.mjs`: the files, the block, the capitals inside their borders, the deal, the steps, a skip at every moment, a page that was away, the frames, the page as source.
 - `node tests/integration/borderline-lab.mjs "<chrome>" --only checks` (`--part sizes,names,tags,skips,hidden,context,calm,finger,late`): needs only `node scripts/serve.mjs 5273`. Pictures: `--only open,spin,chad,tells,wave,end --out <folder>`.
   **Its browser reaches nothing but this page's files, the fonts and three.js** (BACK leads to `/`, which signs in to the REAL Firebase when it is served without the emulators' flag).
-- Speed: `shots.mjs --page "borderline-lab.html?…" --sizes 390x844 --dsf 3 --fps … --cpu 4`; the numbers: each pass's log. The owner's iPhone (`?fps=1`) is the real proof.
+- Speed: `node tests/integration/borderline-speed.mjs "<chrome>"` (`--play right|wrong`, `--cpu 4`): a whole run, each step's frames apart; it takes the timing lock. The numbers: each pass's log. The owner's iPhone (`?fps=1`) is the real proof.

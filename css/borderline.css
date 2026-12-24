@@ -13,6 +13,9 @@
 .bl-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; font-size: 16px; }
 .bl-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
+.bl-warm { position: absolute; inset: 0; opacity: 0.011; pointer-events: none; overflow: hidden; }
+.bl-warm .bl-marks { opacity: 1; }
+
 /* THE HEADER: back + the five marks. SOLID = right, an open frame = missed, a low line = not asked yet */
 .bl-head { position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; align-items: center; gap: 14px; }
 .bl-back { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer; }
