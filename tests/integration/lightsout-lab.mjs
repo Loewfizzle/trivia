@@ -894,13 +894,21 @@ if (want('p7')) {
     const pose = async () => { await sleep(220); await waitFor(t.p, SETTLED, 4000); return t.p.evaluate(SETTLED); };
     const AIM = lo('S.tat[0] >= 0 ? Math.atan2(S.ax[S.tat[0]] - S.tx[0], S.ay[S.tat[0]] - S.ty[0]) : null');
     /** the thumb pushed in a direction `off` radians from the aim as it is NOW (a yaw: + z = down the screen) → { p (the settled pose), yaw (the way it runs) } */
-    const push = async off => { const a = await t.p.evaluate(AIM); if (a == null) return null; const want = a + off, at = await t.p.evaluate(() => [window.__lo.stick.x0, window.__lo.stick.y0]); await touch(cdp, 'touchMove', at[0] + Math.sin(want) * 29, at[1] + Math.cos(want) * 29); const p = await pose(); return p ? { p, yaw: p.run } : null; };   // (from the stick's own base — it slides — and the way the THUMB really points, read back)
+    const push = async off => {
+      // (THE THUMB KEEPS ITS ANGLE while the gun settles — P8: pushed once, the aim had drifted up to 40° by the reading, the aliens being near; four tries in a row could miss)
+      for (let i = 0; i < 6; i++) {
+        const a = await t.p.evaluate(AIM); if (a == null) { await sleep(50); continue; }
+        const want = a + off, at = await t.p.evaluate(() => [window.__lo.stick.x0, window.__lo.stick.y0]);   // (from the stick's own base — it slides — and the way the THUMB really points, read back)
+        await touch(cdp, 'touchMove', at[0] + Math.sin(want) * 29, at[1] + Math.cos(want) * 29); await sleep(40);
+      }
+      const r = await t.p.evaluate(SETTLED); return r ? { p: r, yaw: r.run } : null;
+    };
     await touch(cdp, 'touchStart', 195, 640);
-    // (a run 60° off the aim: FORWARDS, the upper body twisted onto the target · a run straight away from it: BACKWARDS — up to 4 tries each: the target changes as aliens fall)
+    // (a run 60° off the aim: FORWARDS, the upper body twisted onto the target · a run straight away from it: BACKWARDS — asked again until one is read, 20 s at most: the target changes as aliens fall)
     let fwd = null, back = null, all = [];
-    for (let k = 0; k < 4 && !fwd; k++) { const r = await push(k % 2 ? -1.05 : 1.05); if (r) { all.push(r); if (Math.abs(wrap(r.p.aim - r.yaw)) < 1.4) fwd = r; } }
+    for (let k = 0, end = Date.now() + 20000; !fwd && Date.now() < end; k++) { const r = await push(k % 2 ? -1.05 : 1.05); if (r) { all.push(r); if (Math.abs(wrap(r.p.aim - r.yaw)) < 1.4) fwd = r; } }
     await snap(t, `p7-facing-${name === 'thumb' ? 'thumb' : 'aim'}-across`);
-    for (let k = 0; k < 4 && !back; k++) { const r = await push(Math.PI); if (r) { all.push(r); if (Math.abs(wrap(r.p.aim - r.yaw)) > 2.0) back = r; } }
+    for (const end = Date.now() + 20000; !back && Date.now() < end;) { const r = await push(Math.PI); if (r) { all.push(r); if (Math.abs(wrap(r.p.aim - r.yaw)) > 2.0) back = r; } }
     await snap(t, `p7-facing-${name === 'thumb' ? 'thumb' : 'aim'}-away`);
     await touch(cdp, 'touchEnd', 0, 0); await sleep(300);
     const still = await pose();

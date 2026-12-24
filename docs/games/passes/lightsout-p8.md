@@ -68,6 +68,11 @@ Every sound, its trigger, level and cap: `docs/lightsout.md` "THE SOUND". The ca
   slam + being hurt (it is the only one you can still act on), no charge is refused for one just begun, the slam is out of the way in a second, the laser is 3 dB up.
 - Nobody here can hear. Only the owner's ears pass it.
 
+## THE REDS ON THE WAY (none carried)
+- The foot patches' garbage (above). · The speed run that measured silence (above).
+- `lightsout-lab.mjs` P7 FACING (`?face=aim`), an OLD check: its thumb was pushed once at 60° off the aim and read 0.3 s later; with the aliens near, the aim had drifted to 90 – 140° by then, four tries in a row now and then
+  (2 of 6 rounds). The game was right every time (the body within 8° of its target). The test's thumb keeps its angle until the reading now: 16 of 16 rounds, the same limits.
+
 ## CALLS (built, his to overrule)
 - The game's budget line: modules 16 → 18, code 350 → 416 KB (the sound's four small modules); the sounds a line of their own (450 KB).
 - The brute alone gets a finer picture (768) + its made normals + roughness: 341 KB of the 345 KB his file always had.
