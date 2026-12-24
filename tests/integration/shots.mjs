@@ -262,8 +262,9 @@ if (PAGE && process.argv.includes('--wk')) {
   console.log(`${SIZES.length} WebKit page shot(s) in ${OUT}`);
   await wb.close(); process.exit(0);
 }
-// (BOT BLITZ P1: a --fps run is a TIMING run — it takes the machine for itself: kit/run-lock.mjs)
-const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'], timing: !!opt('fps', 0) });
+// (BOT BLITZ P1: a --fps run is a TIMING run — it takes the machine for itself: kit/run-lock.mjs — and it draws on the REAL
+//  compositor, as load-frames / vault-bench do: the software one reads a whole WebGL canvas back every frame, and --cpu multiplies that wait)
+const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'], timing: !!opt('fps', 0), realCompositor: !!opt('fps', 0) });
 if (PAGE) {
   for (const [w, h] of SIZES) {
     const p = await browser.newPage();
