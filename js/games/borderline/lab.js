@@ -1,9 +1,10 @@
 // BORDERLINE — THE LAB (/borderline-lab; docs/borderline.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), NEVER COUNTS, ZERO SERVER CALLS — no Firebase, no /api, nothing kept but SOUND ON / OFF and which countries + states this phone has had (the others are dealt first).
-//   SWITCHES   ?part=all|world|america · ?country=<name> (any of them: it leads) · ?state=<name> (it is among the five) · ?sound=0 · ?stops=1|5 · ?slow=1 · ?autoplay=right|wrong|mix · ?fps=1 · ?tier=0|1|2 · ?panel=1 · ?seed=<word>
-import { h } from '../../ui/dom.js';
+//   SWITCHES   ?look=hologram|deepsea|aurora|candy|blackout|sunrise|ice (without it AGAIN moves on to the next look) · ?part=all|world|america · ?country=<name> (any of them: it leads) · ?state=<name> (it is among the five) · ?sound=0 · ?stops=1|5 · ?slow=1 · ?autoplay=right|wrong|mix · ?fps=1 · ?tier=0|1|2 · ?panel=1 · ?seed=<word>
+import { h, HTML } from '../../ui/dom.js';
 import { createStage } from './stage.js';
 import { STOPS, TIERS, remember } from './questions.js';
 import { STATES } from './states.js';
+import { HOLOGRAM, LOOKS, lookBy } from './look.js';
 import { installAudio, audioHushed } from '../../audio/engine.js';
 import { createSfx } from './sfx.js';
 import { createSound } from './sound.js';
@@ -39,8 +40,17 @@ const group = (name, ...links) => h('div.bl-sw-g', h('h3', name), h('div.bl-sw-r
 const HAD = 'bl:had', had = (() => { try { const v = JSON.parse(localStorage.getItem(HAD) || '{}'); return { c: new Set(v.c || []), s: new Set(v.s || []) }; } catch { return { c: new Set(), s: new Set() }; } })();
 const keepHad = () => { try { localStorage.setItem(HAD, JSON.stringify({ c: [...had.c], s: [...had.s] })); } catch { /* private mode */ } forget.lastChild.textContent = `${had.c.size} COUNTRIES, ${had.s.size} STATES: FORGET THEM`; }, real = !opt.seed && !opt.autoplay;
 const forget = h('button.bl-sw', { type: 'button', onclick: () => { had.c = new Set(); had.s = new Set(); keepHad(); } }, h('i.bl-sw-m', { 'aria-hidden': 'true' }), h('span')); keepHad();
+// THE LOOK: it changes under your eyes, nothing is loaded for it. Chosen (?look=, the row, the switch) = it stays; else AGAIN brings the next one. The browser's own bar takes its colour
+let look = lookBy((q.get('look') || '').toLowerCase()) || HOLOGRAM, chosen = !!lookBy((q.get('look') || '').toLowerCase()), stage = null;
+const bar = document.querySelector('meta[name="theme-color"]'), nameOf = h('b'), lookBtns = LOOKS.map(l => h('button.bl-sw', { type: 'button', onclick: () => choose(l) }, h('i.bl-sw-m', { 'aria-hidden': 'true' }), l.name));
+function showLook() { nameOf.textContent = look.name; bar.setAttribute('content', look.a.ink); LOOKS.forEach((l, i) => { lookBtns[i].classList.toggle('is-on', l === look); lookBtns[i].setAttribute('aria-pressed', String(l === look)); }); } showLook();
+const nextLook = by => LOOKS[(LOOKS.indexOf(look) + by + LOOKS.length) % LOOKS.length];
+function choose(l, keep = true) { look = l; showLook(); if (keep) { chosen = true; const u = new URL(location.href); u.searchParams.set('look', l.id); history.replaceState(null, '', u); if (stage) stage.wear(l); } return l; }
+const arrow = (by, words, d) => h('button.bl-flip-b', { type: 'button', 'aria-label': words, onclick: () => choose(nextLook(by)), [HTML]: `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` });
+const flip = h('div.bl-flip.bl-lab', { role: 'group', 'aria-label': 'The look' }, arrow(-1, 'The look before', 'M12.5 4 6.5 10l6 6'), nameOf, arrow(1, 'The next look', 'M7.5 4 13.5 10l-6 6'));
 const pickCountry = h('select.bl-pick', { 'aria-label': 'The country that leads', onchange: e => { const u = new URLSearchParams(location.search); if (e.target.value) u.set('country', e.target.value); else u.delete('country'); location.search = `?${u}`; } }, h('option', { value: '' }, 'Any country'), ...[...STOPS].sort((a, b) => (a.name < b.name ? -1 : 1)).map(s => h('option', { value: s.key, selected: s.key === opt.country || null }, s.name)));
 const panel = h('div.bl-panel-lab.bl-lab', { id: 'bl-panel', hidden: q.get('panel') !== '1' },
+  group('LOOK', ...lookBtns),
   group('SOUND', soundBtn), siteOff,
   group('COUNTRY', pickCountry),
   group('WHAT IS PLAYED', link('ALL 20', { part: null }), link('THE WORLD', { part: 'world' }), link('AMERICA', { part: 'america' })),
@@ -55,6 +65,6 @@ const panel = h('div.bl-panel-lab.bl-lab', { id: 'bl-panel', hidden: q.get('pane
 const tab = h('button.bl-tab.bl-lab', { type: 'button', 'aria-expanded': String(!panel.hidden), 'aria-controls': 'bl-panel', onclick: () => { panel.hidden = !panel.hidden; tab.setAttribute('aria-expanded', String(!panel.hidden)); } }, h('span', 'LAB'));
 
 (async () => {
-  app.replaceChildren(); const stage = createStage(app, { ...opt, sound, had: real ? () => had : null, onHad: real ? (kind, key) => { had[kind] = remember(had[kind], key, kind === 'c' ? undefined : TIERS); keepHad(); } : null, keep: () => { const b = tab.getBoundingClientRect(); return b.width ? [[b.left, b.top, b.right, b.bottom]] : []; }, onHome: () => { location.href = '/'; } }); app.append(tab, panel); window.__bl = stage; stage.sfx = sfx;
+  app.replaceChildren(); stage = createStage(app, { ...opt, look, paintOn: document.documentElement, onAgain: () => (chosen ? null : choose(nextLook(1), false)), sound, had: real ? () => had : null, onHad: real ? (kind, key) => { had[kind] = remember(had[kind], key, kind === 'c' ? undefined : TIERS); keepHad(); } : null, keep: () => { const b = tab.getBoundingClientRect(); return b.width ? [[b.left, b.top, b.right, b.bottom]] : []; }, onHome: () => { location.href = '/'; } }); app.append(tab, flip, panel); window.__bl = stage; stage.sfx = sfx;
   await stage.ready; document.body.dataset.ready = '1';
 })();

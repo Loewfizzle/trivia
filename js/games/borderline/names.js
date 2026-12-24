@@ -3,7 +3,7 @@
 // touches no other name. What does not fit is left out: nothing shrinks, nothing points. It is worked out in small pieces (`plan` = a generator), so no frame of the picture waits for it.
 import { eyeOf } from './camera.js';
 
-export const CELL = 3, MOST = 4, LINE = 17, HIDES = 1 / 3;
+export const CELL = 3, MOST = 4, LINE = 17, HIDES = 1 / 3, COVERS = 0.15;
 /** countries whose far pieces are never named: only what lies in this box (west, south, east, north) is home */
 export const HOME = Object.freeze({ France: [-6, 41, 10, 52], Netherlands: [3, 50, 8, 54], Norway: [4, 57, 32, 72], Spain: [-10, 35.5, 5, 44.5], Portugal: [-10, 36, -6, 43], Ecuador: [-82, -6, -75, 2], Chile: [-77, -57, -66, -17], 'United Kingdom': [-9, 49, 2, 61], Yemen: [42, 12, 54, 19], India: [68, 8, 98, 36] });
 
@@ -51,6 +51,32 @@ function stand(G, view, A, t, want, { solid = null, off = [], half = 1, spare = 
   }
   return best;
 }
+/**
+ * THE ANSWER'S NAME. It stands on its country only while it covers no more than `COVERS` of it. Else it stands wholly OFF it — beside, above or under, a small gap between — in the size
+ * and at the place that hide the fewest neighbours' names (`near` = where those would like to stand, `worth` = how much each counts), then the nearest, then the biggest. `t.sizes` = the sizes it may have, the biggest first
+ */
+export function* standOff(G, view, A, t, want, { off = [], near = [], spare = [], covers = COVERS, whole = A }) {      // (`whole`: with its far pieces)
+  const sizes = t.sizes || [{ px: 0, w: t.w, h: t.h }], free = b => b[0] >= 6 && b[2] <= view.w - 6 && !off.some(o => meet(b, o, 2)); let best = null;
+  for (const s of sizes) {      // (on it: the place a map would print it, or as near as it can)
+    const w = Math.ceil(s.w / CELL), h = Math.ceil(s.h / CELL); if (w * h * 0.35 > A.n * covers) continue;
+    for (let j = 0; j + h <= G.h; j++) for (let i = 1; i + w < G.w; i++) { const x = (i + w / 2) * CELL, y = G.y0 + (j + h / 2) * CELL, far = Math.abs(x - want[0]) + Math.abs(y - want[1]); if ((best && far >= best.far) || far > 60) continue; const n = A.in(i, j, i + w, j + h); if (!n || n > A.n * covers || n < w * h * 0.9) continue; const b = box(x, y, s.w, s.h); if (free(b)) best = { x, y, far, b, size: s.px, on: true }; }
+    yield null; if (best) return best;
+  }
+  const mid = A.mid || want;
+  for (const [k, s] of sizes.entries()) {
+    const w = Math.ceil(s.w / CELL) + 1, h = Math.ceil(s.h / CELL) + 1;      // (a cell more than it needs: the gap)
+    for (const reach of [2, 6]) { let hit = false;
+      for (let j = 0; j + h <= G.h; j++) for (let i = 1; i + w < G.w; i++) {
+        if (whole.in(i, j, i + w, j + h) || !A.in(i - reach, j - reach, i + w + reach, j + h + reach)) continue; const x = (i + w / 2) * CELL, y = G.y0 + (j + h / 2) * CELL, b = box(x, y, s.w, s.h);
+        // (its middle over, under or beside the country's own middle is better than round a corner)
+        const dx = Math.abs(x - mid[0]), dy = Math.abs(y - mid[1]); let cost = k * 9 + Math.min(dx, dy) * 0.55 + Math.max(dx, dy) * 0.5 + (y < mid[1] ? 5 : 0); if (best && cost >= best.cost) continue;
+        for (const n of near) if (meet(b, n.b, 3)) cost += 60 * n.worth; if (best && cost >= best.cost) continue;
+        for (const q of spare) if (q.n > 6) cost += 90 * Math.max(0, q.in(i, j, i + w, j + h) / q.n - 0.2); if ((best && cost >= best.cost) || !free(b)) continue; best = { x, y, cost, b, size: s.px, on: false }; hit = true;
+      }
+      yield null; if (hit || best) break; }
+  }
+  return best;
+}
 /** a neighbour's name: whole on its own land (one line, or two), roomy if it can be, as near as it can to the place where a map would print it → { lines, x, y, b } or null */
 function fit(G, A, name, wide, want, off) {
   const two = twoLines(name), forms = [{ l: [name], h: LINE }, ...(two ? [{ l: two, h: LINE * 2 - 2 }] : [])].map(q => ({ ...q, w: Math.max(...q.l.map(wide)) }));
@@ -71,15 +97,17 @@ function fit(G, A, name, wide, want, off) {
  */
 export function* plan(o) {
   const { view, own, picks, wrong, next, never, land, wide, keep = [], spot } = o, G = yield* scan(o), memo = new Map(), of = id => { let s = memo.get(id); if (!s) memo.set(id, s = sums(G, id, spot, (land(id) || {}).name)); return s; };
-  const mine = of(own.id), seen = p => p && p[0] > 4 && p[0] < view.w - 4 && p[1] > view.top + 4 && p[1] < view.bottom - 4 ? p : null, at0 = seen(own.at) || mine.mid || [view.w / 2, (view.top + view.bottom) / 2]; yield null;
-  const N = stand(G, view, mine, own, at0, { off: keep, spare: wrong.map(of) }) || { x: at0[0], y: at0[1], b: box(at0[0], at0[1], own.w, own.h) }; yield null;
+  const mine = of(own.id), all = sums(G, own.id), seen = p => p && p[0] > 4 && p[0] < view.w - 4 && p[1] > view.top + 4 && p[1] < view.bottom - 4 ? p : null, at0 = seen(own.at) || mine.mid || [view.w / 2, (view.top + view.bottom) / 2]; yield null;
   // (who is in the picture: the wrong choices first, then who touches it, the biggest first — then the others, the nearest first)
   const cells = new Map(); for (const v of G.id) if (v && v !== own.id) cells.set(v, (cells.get(v) || 0) + 1); const mid = mine.mid || at0, away = new Map(); G.id.forEach((v, q) => { if (v && v !== own.id) { const d = (q % G.w * CELL - mid[0]) ** 2 + (G.y0 + Math.floor(q / G.w) * CELL - mid[1]) ** 2; if (!(away.get(v) <= d)) away.set(v, d); } }); yield null;
   const rank = id => (wrong.includes(id) ? 2e7 + cells.get(id) : next.includes(id) ? 1e7 + cells.get(id) : -away.get(id)), line = [...cells.keys()].filter(id => cells.get(id) > 24 && land(id) && land(id).un && !never.includes(id)).sort((a, b) => rank(b) - rank(a)); yield null;
-  const out = { name: { x: N.x, y: N.y, b: N.b }, picks: [], near: [], grid: G };
+  // (where the neighbours' names would like to stand if nothing were in their way: the answer's keeps off as many as it can)
+  const wish = []; for (const id of line.slice(0, 7)) { const L = land(id), A = of(id), f = A.n && fit(G, A, L.name, wide, seen(L.at) || A.mid, keep); if (f) wish.push({ id, b: f.b, worth: wrong.includes(id) ? 1.6 : 1 }); yield null; }
+  const N = (yield* standOff(G, view, mine, own, at0, { off: keep, near: wish, spare: wrong.map(of), whole: all })) || stand(G, view, mine, own, at0, { off: keep, spare: wrong.map(of) }) || { x: at0[0], y: at0[1], b: box(at0[0], at0[1], own.w, own.h) }; yield null;
+  const out = { name: { x: N.x, y: N.y, b: N.b, size: N.size || 0, on: !!N.on }, picks: [], near: [], grid: G };
   for (const p of [null, ...picks]) {
     const off = [...keep, N.b]; let P = null;
-    if (p) { const A = of(p.id); if (A.n > 6) { const want = seen(p.at) || A.mid; for (const how of [{ solid: mine }, { solid: mine, reach: 8 }, { solid: mine, half: 9 }, { half: 9, reach: 8 }]) if ((P = stand(G, view, A, p, want, { off, ...how }))) break; } out.picks.push(P && { x: P.x, y: P.y, b: P.b }); if (P) off.push(P.b); yield null; }
+    if (p) { const A = of(p.id); if (A.n > 6) { const want = seen(p.at) || A.mid; for (const how of [{ solid: all }, { solid: all, reach: 8 }, { solid: all, half: 9 }, { solid: all, half: 9, reach: 18 }, { solid: all, half: 9, reach: 40 }, { half: 9, reach: 8 }]) if ((P = stand(G, view, A, p, want, { off, ...how }))) break; } out.picks.push(P && { x: P.x, y: P.y, b: P.b }); if (P) off.push(P.b); yield null; }
     const list = []; for (const id of line) { if (list.length >= MOST) break; if (p && id === p.id) continue; const L = land(id), A = of(id); if (!A.n) continue; const f = fit(G, A, L.name, wide, seen(L.at) || A.mid, off); if (f) { list.push({ id, name: L.name, lines: f.lines, x: f.x, y: f.y, b: f.b }); off.push(f.b); } yield null; }
     out.near.push(list);
   }

@@ -48,6 +48,20 @@ export async function checks({ open, ok, part = null }) {
         const v = Object.values(n); ok(!bad.length && v.length === STOPS.length, `${size.join('x')}: ${v.length} countries' reveals, no two names touch, none cut off ${bad.join(' · ')}`); ok(v.reduce((a, b) => a + b, 0) / v.length > 1.5, `${size.join('x')}: ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)} neighbours named on the average, ${v.filter(q => !q).length} countries with none; ${CROWD.map(k => `${k} ${n[k]}`).join(', ')}`);
       }
     },
+    /** THE ANSWER'S NAME, all 147, right and each of the three wrong picks, at 390 + 375: it covers at most 15 % of its country or stands wholly off it, 28 pt or more, near it; the wrong pick's name never lies on the answer */
+    async covers() {
+      const { STOPS } = await import('../../js/games/borderline/questions.js'), LIST = process.argv.includes('--list');
+      for (const size of [[390, 844], [375, 667]]) {
+        const list = STOPS.map(s => s.key), bad = [], all = []; await Promise.all([0, 1, 2, 3].map(async () => {
+          const g = await page('country=chad&part=world&stops=1&seed=a', size, { dsf: 1 }); while (list.length) {
+            const k = list.shift(); await g.ev(`__bl.visit('${k}')`); await g.start(); await g.until('q', 0, 900);
+            const r = await g.ev(`(() => { const N = __bl.names(); while (N.job && !N.job.next().done); N.job = null; const o = N.out, G = o.grid, own = N.own, n = b => { let c = 0; G.id.forEach((v, q) => { if (v !== own) return; const x = (q % G.w + 0.5) * 3, y = G.y0 + (Math.floor(q / G.w) + 0.5) * 3; if (!b || (x > b[0] && x < b[2] && y > b[1] && y < b[3])) c++; }); return c; }, all = n(null), b = o.name.b; let near = 1e9; G.id.forEach((v, q) => { if (v !== own) return; const x = (q % G.w + 0.5) * 3, y = G.y0 + (Math.floor(q / G.w) + 0.5) * 3; near = Math.min(near, Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]))); }); return { all, hides: n(b) / Math.max(1, all), size: o.name.size, on: o.name.on, near, picks: o.picks.map(p => (p ? n(p.b) / Math.max(1, all) : 0)) }; })()`);
+            all.push({ k, ...r }); if (r.hides > 0.15) bad.push(`${k} hides ${(r.hides * 100).toFixed(0)} %`); if (!r.on && r.hides > 0) bad.push(`${k}: beside it, yet on it`); if (r.size < 28) bad.push(`${k} ${r.size} pt`); if (r.near > 20) bad.push(`${k} is ${r.near.toFixed(0)} pt off`); r.picks.forEach((p, i) => { if (p > 0.15) bad.push(`${k}: wrong pick ${i + 1}'s name hides ${(p * 100).toFixed(0)} % of it`); });
+          } await g.close(); }));
+        if (LIST) console.log(all.sort((a, b) => a.k < b.k ? -1 : 1).map(r => `${r.k} ${r.on ? 'ON' : 'off'} ${r.size} ${(r.hides * 100).toFixed(0)}% ${r.near.toFixed(0)}`).join(' | '));
+        ok(all.length === STOPS.length && !bad.length, `${size.join('x')}: ${all.length} countries, right and wrong: ${all.filter(r => r.on).length} names on their country, ${all.filter(r => !r.on).length} wholly beside; at 40 / 34 / 33 / 28 pt: ${[40, 34, 33, 28].map(s => all.filter(r => r.size === s).length).join(' / ')} ${bad.join(' · ')}`);
+      }
+    },
     /** TWO FINGERS ON THE MAP, with real pointer events, at 390 + 375 */
     async pinch() {
       for (const size of [[390, 844], [375, 667]]) {

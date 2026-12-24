@@ -37,6 +37,10 @@ export function spacePose(w, h, lon, lat) {
   const px = min(w * 0.44, h * 0.245), a = Math.atan(px / (h / 2 / tan(SPACE.fov / 2)));
   return { lon, lat, dist: 1 / sin(a) - 1, ...SPACE };
 }
+/** THE OPENER's globe: about 30 pt lower than the spin's, between the title's foot and START (`top`, `bottom`: their edges, page points) — it never touches either; where the page is too short for that it is a little smaller */
+export function openPose(w, h, lon, lat, { top, bottom }) {
+  const s = spacePose(w, h, lon, lat), gap = 12, R = min(w * 0.44, h * 0.245, (bottom - top) / 2 - gap), mid = clamp(s.sy * h + 30, top + gap + R, bottom - gap - R); return { ...s, dist: 1 / sin(Math.atan(R / (h / 2 / tan(s.fov / 2)))) - 1, sy: mid / h };
+}
 /**
  * THE FRAME OF A STOP: `m` = the map file's header (c, r, frame), `view` = { w, h, top, bottom } (the free part of the page: under the header, over the question). The country's own
  * outline fills the box there; a small one stays smaller, so that who lives next door can be read. The tilt = the one that puts the far edge of the Earth just under the header.

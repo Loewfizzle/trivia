@@ -1,11 +1,13 @@
 // BORDERLINE — THE PAGE OVER THE PICTURE (docs/borderline.md "THE PAGE"): the header's ten marks, the question + its four buttons + the clock, the five names + LOCK IN, the names that
-// land on the map, the end. Real DOM text; motion = transform + opacity only. SOLID = right, HOLLOW = missed: a shape first, a colour second.
+// land on the map, the end. Real DOM text; motion = transform + opacity only. SOLID = right, HOLLOW = missed: a shape first, a colour second (on the map itself the right
+// place is always the full, bright one; the wrong pick an outline). No colour is written here: they are the look's (look.js), as CSS variables.
 import { h, HTML } from '../../ui/dom.js';
 import { twoLines } from './names.js';
+import { titleMarkup } from './title.js';
 import { CLOCK, PULSE, askOf, leftOf, clockOf, stateNow, placed, scoreOf } from './stop.js';
 
 const BACK = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>';
-const RING = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="25" stroke="#05040d" stroke-width="5"/><circle cx="32" cy="32" r="25" stroke="#c6ff2a" stroke-width="2.5"/><path d="M32 1v9M32 54v9M1 32h9M54 32h9" stroke="#c6ff2a" stroke-width="2.5"/></svg>';
+const RING = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle class="bl-ring-e" cx="32" cy="32" r="25" stroke-width="5"/><circle class="bl-ring-c" cx="32" cy="32" r="25" stroke-width="2.5"/><path class="bl-ring-c" d="M32 1v9M32 54v9M1 32h9M54 32h9" stroke-width="2.5"/></svg>';
 const ROWS = ['COUNTRIES', 'CAPITALS', 'STATES', 'STATE CAPITALS'];
 /** What's the capital of THE … */
 export const THE = new Set(['Central African Republic', 'Czech Republic', 'Dominican Republic', 'DR Congo', 'Netherlands', 'Philippines', 'Republic of the Congo', 'United Arab Emirates', 'United Kingdom', 'United States']);
@@ -22,7 +24,7 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   const btns = [0, 1, 2, 3].map(i => h('button.bl-choice', { type: 'button', onclick: tap(() => onAnswer(i)) }, h('span')));
   const names = Array.from({ length: 5 }, (_, i) => h('button.bl-name', { type: 'button', 'aria-pressed': 'false', onclick: tap(() => onName(i)) }, h('i'), h('span', '\u00a0'))), lock = h('button.bl-lock', { type: 'button', disabled: true, onclick: tap(onLock) }, h('span', 'LOCK IN'));
   const choices = h('div.bl-choices', btns), five = h('div.bl-names', names, lock), panel = h('section.bl-panel', { 'aria-label': 'The question' }, h('div.bl-q', h('h2', small, big), num), h('div.bl-bar', bar), h('div.bl-both', choices, five));
-  const title = h('div.bl-open', h('h1', 'BORDERLINE'), h('button.bl-start', { type: 'button', onclick: tap(onStart) }, 'START'));
+  const sign = h('h1.bl-title', { 'aria-label': 'BORDERLINE', [HTML]: titleMarkup() }), go = h('button.bl-start', { type: 'button', onclick: tap(onStart) }, 'START'), title = h('div.bl-open', sign, go);
   const where = h('p.bl-where', { 'aria-hidden': 'true' }), ring = h('div.bl-ring', { 'aria-hidden': 'true', [HTML]: RING });      // (the spin: which country is coming · the look: where it is, when it is too small to see)
   const sum = h('b.bl-sum'), of = h('span'), time = h('p.bl-time'), rows = h('div.bl-rows'), end = h('div.bl-end', h('div.bl-end-top', h('p.bl-score', sum, of), time), rows, h('button.bl-start', { type: 'button', onclick: tap(onAgain) }, 'AGAIN'));
   const tag = kind => { const t = h(`div.bl-tag.is-${kind}`, h('i.bl-pin'), h('span', h('small'), h('b'))); return { el: t, small: t.querySelector('small'), b: t.querySelector('b'), on: false, w: 0, hh: 0 }; };
@@ -30,8 +32,8 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
   // THE NEIGHBOURS' NAMES: four sets (nothing picked wrong, each of the three wrong ones), written while the question is on — so the reveal only turns one of them up
   const nears = [0, 1, 2, 3].map(() => h('div.bl-near', [0, 1, 2, 3].map(() => h('b')))), pen = document.createElement('canvas').getContext('2d'), wideOf = new Map(), sizes = new Map();
   const map = h('div.bl-tags', { 'aria-hidden': 'true' }, nears, Object.values(tags).map(t => t.el)), over = h('div.bl-over', { 'aria-hidden': 'true' });
-  const shade = h('div.bl-shade'), el = h('div.bl-hud', shade, over, ring, map, head, where, panel, title, end, said);
-  let shownN = -1, state = '';
+  const shade = h('div.bl-shade'), el = h('div.bl-hud', shade, h('div.bl-scrim'), over, ring, map, head, where, panel, title, end, said);
+  let shownN = -1, state = '', look = null, warmNow = false;
   const mark = (x, v, now) => { set(x, 'is-right', v === true); set(x, 'is-miss', v === false); set(x, 'is-now', now); };
   return {
     el, panel, head, tags,
@@ -39,13 +41,16 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
     warm() {
       const w = h('div.bl-warm', { 'aria-hidden': 'true', inert: '' }), looks = (p, sel, list) => p.querySelectorAll(sel).forEach((x, i) => { const s = x.querySelector('span'); if (s) s.textContent = 'ABC'; x.classList.add(list[i % list.length]); });
       const p = panel.cloneNode(true), n = panel.cloneNode(true); p.classList.add('is-on', 'is-done', 'is-last'); looks(p, '.bl-choice', ['is-right', 'is-miss', 'is-pick', 'is-long']); n.classList.add('is-on', 'is-find'); looks(n, '.bl-name', ['is-cur', 'is-put', 'is-right', 'is-miss', 'is-long']); n.querySelector('.bl-lock').disabled = false;
-      const t = ['name', 'pick', 'city', 'wrong', 's0', 's1'].map((k, i) => { const c = tags[k].el.cloneNode(true); c.classList.add('is-on'); set(c, 'is-hollow', k === 's1'); c.querySelector('b').textContent = 'ABC'; c.querySelector('small').textContent = 'abc'; c.style.transform = `translate(${90 + (i % 2) * 180}px, ${200 + i * 60}px)`; return c; });
+      const t = ['name', 'pick', 'city', 'wrong', 's0', 's1'].map((k, i) => { const c = tags[k].el.cloneNode(true); c.classList.add('is-on'); set(c, 'is-here', k === 'city'); c.querySelector('b').textContent = 'ABC'; c.querySelector('small').textContent = 'abc'; c.style.transform = `translate(${90 + (i % 2) * 180}px, ${200 + i * 60}px)`; return c; });
       const m = marks.cloneNode(true), e = end.cloneNode(true); m.querySelectorAll('i').forEach((x, i) => x.classList.add(['is-right', 'is-miss', 'is-now'][i % 3])); e.classList.add('is-warm-look'); e.querySelector('.bl-rows').append(h('i.is-right'), h('i.is-miss')); w.append(p, n, ...t, e, h('header.bl-head', m)); return w;
     },
     /** the opener · the run · the end: which layer is there */
     mode(m) { if (m === state) return; state = m; el.dataset.mode = m; },
-    /** the bottom of the page in the capital question's colours: gold */
-    gold(on) { set(el, 'is-gold', on); },
+    /** the page in the capital half's colours (`is-paper`: this half is a bright one) */
+    gold(on) { warmNow = on; set(el, 'is-gold', on); set(el, 'is-paper', !!look && look[on ? 'b' : 'a'].paper === 1); },
+    wear(l) { look = l; this.gold(warmNow); },
+    /** the opener: the free part of the page between the title's foot and START (its globe stands there) */
+    room() { return { top: sign.offsetTop + sign.offsetHeight, bottom: go.offsetTop }; },
     marks(r) {
       const live = !['open', 'end', 'home'].includes(r.phase), words = [];
       r.marks.forEach((m, i) => m.forEach((v, q) => { mark(halves[i][q], v, live && !r.leg && i === r.i && q === r.q && v == null); if (v != null) words.push(`country ${i + 1}${q ? ', capital' : ''} ${v ? 'right' : 'missed'}`); }));
@@ -95,10 +100,14 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       rows.replaceChildren(...s.rows.map((m, i) => (m.length ? h('div.bl-row', { role: 'img', 'aria-label': `${ROWS[i].toLowerCase()}: ${m.filter(Boolean).length} of ${m.length}` }, h('span', ROWS[i]), h('b', m.map(v => h(`i.${v ? 'is-right' : 'is-miss'}`)))) : null)).filter(Boolean)); said.textContent = `${s.right} of ${s.of}. ${time.textContent}.`;
     },
     /** a name on the map: its words; `null` = away */
-    tag(k, words, line = '', look = '') { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-hollow', look === 'hollow'); [t.w, t.hh] = this.sizeOf(k, words, line); } set(t.el, 'is-on', t.on); },
+    tag(k, words, line = '', how = '', px = 0) { const t = tags[k]; t.on = words != null; if (t.on) { set(t.el, 'is-here', how === 'here'); set(t.el, 'is-land', how === 'land'); [t.w, t.hh] = this.sizeOf(k, words, line, px); } set(t.el, 'is-on', t.on); },
+    /** … and when it lands (ms after its moment) */
+    wait(k, ms) { tags[k].el.style.setProperty('--wait', `${ms}ms`); },
+    /** the sizes the answer's name may have on the globe, the biggest first (28 pt at least) */
+    nameSizes(words) { const two = words.length > 16 && twoLines(words), long = (two ? Math.max(...two.map(l => l.length)) : words.length) > 11, low = el.clientHeight <= 740; return long ? [33, 28] : low ? [34, 28] : [40, 34, 28]; },
     /** how big a name will be, asked for ahead of its time (measured once: nothing is laid out while a reveal moves). A long one stands in two lines */
-    sizeOf(k, words, line = '') {
-      const t = tags[k], id = `${/^[sp]\d$/.test(k) ? k[0] : k} ${words} ${line}`; if (t.has !== id) { t.has = id; const two = (k === 'name' || k === 'pick') && words.length > 16 && twoLines(words); t.b.textContent = upper(two ? two.join('\n') : words); t.small.textContent = line; set(t.el, 'is-long', (two ? Math.max(...two.map(l => l.length)) : words.length) > 11); }
+    sizeOf(k, words, line = '', px = 0) {
+      const t = tags[k], id = `${/^[sp]\d$/.test(k) ? k[0] : k} ${words} ${line} ${px}`; if (t.has !== id) { t.has = id; if (k === 'name') t.el.style.setProperty('--fs', `${px || this.nameSizes(words)[0]}px`); const two = (k === 'name' || k === 'pick') && words.length > 16 && twoLines(words); t.b.textContent = upper(two ? two.join('\n') : words); t.small.textContent = line; set(t.el, 'is-long', (two ? Math.max(...two.map(l => l.length)) : words.length) > 11); }
       if (!sizes.has(id)) sizes.set(id, [t.el.offsetWidth, t.el.offsetHeight]); return sizes.get(id);
     },
     /** a new size of page: everything is measured again */

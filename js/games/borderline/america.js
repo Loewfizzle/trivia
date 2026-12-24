@@ -5,7 +5,7 @@ import { stateNow, shownOf, toldAt } from './stop.js';
 import { stateBy } from './states.js';
 import { smooth, clamp } from './camera.js';
 
-const KEYS = ['lift', 'fill', 'lit', 'pick', 'pale'], spring = u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
+const KEYS = ['lift', 'fill', 'lit', 'pick', 'pale', 'flash'], spring = u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
 /** createAmerica({ usa (maps.js#loadUsa), F (flat.js), G (globe.js), hud, now, calm, snd, lines (table.js#outlines) }) */
 export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
@@ -38,18 +38,20 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   api.show = () => { shown = 0; };
   /** a miss has been told: its wrong pick goes, all of it — only a state that is one of the five itself stays, as it was told or as it waits */
   function pickOff(r, i) {
-    const on = i >= 0 && !r.smarks[i][0] ? r.find.put[i] : null; if (!on) return; const j = r.states.findIndex(q => q.key === on); to(on, 'pick', 0, 220); hud.tag(`p${i}`, null); hud.handle(on, j >= 0 && j < i ? 'miss' : '');
-    if (j >= 0 && j < i) { to(on, 'lift', 1, 300); hud.tag(`s${j}`, r.states[j].name, '', 'hollow'); }
+    const on = i >= 0 && !r.smarks[i][0] ? r.find.put[i] : null; if (!on) return; const j = r.states.findIndex(q => q.key === on); to(on, 'pick', 0, 220); hud.tag(`p${i}`, null); hud.handle(on, j >= 0 && j < i ? 'right' : '');
+    if (j >= 0 && j < i) { to(on, 'pale', 0); to(on, 'fill', 1, 200); to(on, 'lift', 1, 300); hud.tag(`s${j}`, r.states[j].name, '', 'land'); }
   }
   function reveal(r, i, still = false) {
     const s = r.states[i], on = r.find.put[i], ok = on === s.key; pickOff(r, i - 1); hud.toldState(r, i); hud.markState(i, ok); snd.play('state', i, ok, still);
-    if (ok) { to(s.key, 'pale', 0, 120); to(s.key, 'lift', 1.25, 140); to(s.key, 'lift', 1, 340, 150); hud.handle(s.key, 'right'); return; }
-    // (the true one: hollow, with its name — whoever stands there by mistake steps off its name until his own turn)
-    r.states.forEach((q, j) => { if (j > i && r.find.put[j] === s.key) hud.tag(`s${j}`, null); }); to(s.key, 'pale', 1, 120); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 320, 0, spring); hud.tag(`s${i}`, s.name, '', 'hollow'); api.at[i] = s.key; hud.handle(s.key, 'miss');
-    if (on) { const j = r.states.findIndex(q => q.key === on); if (j >= 0 && j < i) hud.tag(`s${j}`, null); to(on, 'pick', 1, 200); to(on, 'fill', 0, 200); to(on, 'lift', 0, 260); hud.tag(`p${i}`, stateBy(on).name, 'your pick'); hud.handle(on, 'pick'); }
+    if (ok) { to(s.key, 'pale', 0, 120); to(s.key, 'lift', 1.25, 140); to(s.key, 'lift', 1, 340, 150); hud.handle(s.key, 'right'); hud.tag(`s${i}`, s.name, '', 'land'); return; }
+    // (A MISS: the true one stands up full, in the answer's colour, with its name — whoever stands there by mistake steps off its name until his own turn; the pick flashes once, then it is an outline)
+    r.states.forEach((q, j) => { if (j > i && r.find.put[j] === s.key) hud.tag(`s${j}`, null); }); to(s.key, 'pale', 0, 120); to(s.key, 'fill', 1); to(s.key, 'lift', 1.25, 160); to(s.key, 'lift', 1, 340, 170); hud.tag(`s${i}`, s.name, '', 'land'); api.at[i] = s.key; hud.handle(s.key, 'right');
+    if (on) { const j = r.states.findIndex(q => q.key === on); if (j >= 0 && j < i) hud.tag(`s${j}`, null); to(on, 'pick', 1, 200); to(on, 'flash', 1); to(on, 'flash', 0, 380, 60); to(on, 'fill', 0, 200); to(on, 'lift', 0, 260); hud.tag(`p${i}`, stateBy(on).name, 'your pick'); hud.handle(on, 'pick'); }
   }
+  /** all are told: the missed ones empty out to a strong outline — which ones were they? */
+  const rest = r => r.states.forEach((s, i) => { if (r.smarks[i][0]) return; to(s.key, 'pale', 1, 420); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 300); hud.handle(s.key, 'miss'); if (hud.tags[`s${i}`].on) hud.tag(`s${i}`, s.name); });
   /** all of them, now: five true states, the last one heard */
-  api.showAll = r => { const n = r.states.length; while (shown < n) { reveal(r, shown, shown < n - 1); shown++; } pickOff(r, n - 1); };
+  api.showAll = r => { const n = r.states.length; while (shown < n) { reveal(r, shown, shown < n - 1); shown++; } pickOff(r, n - 1); rest(r); };
 
   // ---- THEIR CAPITALS: the five lie low, pale glass; the light hops between them; the one that is asked stands up, hollow; told, it is solid lime (right) or pale glass (missed)
   api.gold = r => { api.showAll(r); hud.tagsOff(); r.states.forEach(s => { to(s.key, 'pale', 1, 700); to(s.key, 'fill', 0, 700); to(s.key, 'lift', 0.32, 600); }); show.cur = 0; };
@@ -62,10 +64,10 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
 
   // ---- one frame
   api.frame = (r, t) => {
-    if (r.phase === 'show') { const n = shownOf(r, t), all = r.states.length; while (shown < n) reveal(r, shown++); if (shown === all && t - r.at >= toldAt(r, all)) { shown++; pickOff(r, all - 1); } }      // (the beat at the end: only the five true ones)
+    if (r.phase === 'show') { const n = shownOf(r, t), all = r.states.length; while (shown < n) reveal(r, shown++); if (shown === all && t - r.at >= toldAt(r, all)) { shown++; pickOff(r, all - 1); rest(r); } }      // (the beat at the end: only the five true ones)
     if (r.phase === 'gold') show.from = [api.L.pose.px, api.L.pose.py + 0.02];
     if (r.phase === 'hop' && path.length) { const u = clamp((t - hopAt) / (hopMs * 0.86)), i = Math.min(path.length - 1, Math.floor((1 - (1 - u) ** 1.7) * path.length)); if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
-    for (let id = 1; id <= 50; id++) for (let k = 0; k < 5; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[k < 4 ? id * 4 + k : (128 + id) * 4] = c.v; }
+    for (let id = 1; id <= 50; id++) for (let k = 0; k < 6; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[k < 4 ? id * 4 + k : (128 + id) * 4 + k - 4] = c.v; }
   };
   const at = (key, p, up = 0) => { const q = placeOf(api.L, usa.info, key, p || usa.info.states[key].label), lift = C[idOf(key)][0].v * HIGH; return G.at(world(q.at, up * lift)); };
   /** a state too small for a name: it stands at its handle, in the sea — under it, else to its left */
