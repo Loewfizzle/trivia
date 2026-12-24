@@ -29,7 +29,9 @@ export const towerBot = ([stage, play]) => { const had = window.__hbotOn === sta
 export const framesOf = P => P.ev("(() => { const f = (window.__frames || []).slice().sort((a, b) => a - b); return f.length ? `${f.length} frames, the middle one ${Math.round(f[f.length >> 1])} ms, the longest ${Math.round(f[f.length - 1])} ms` : 'no frames'; })()").catch(() => 'no page');
 export const D = {
   jaywalk: { q: '', ready: 'window.__jwGame && window.__jwGame.state().waiting', start: P => P.p.touchscreen.tap(195, 470), live: "window.__jwGame.state().mode === 'run' && window.__jwGame.state().t > 240 && !window.__jwGame.state().over",
-    after: P => P.ev('window.__jwGame.bot(true)'), kill: P => P.ev('window.__jwGame.bot(false)'), over: 'window.__jwGame.state().over', card: '.dy-run .dy-jw-end', num: 'lanes', node: "''" },
+    // (THE STEADY planner, as the solo runs below: the emulators make a NEW daily secret at every start, so the day's course is a random one — the greedy bot walked under a
+    //  car at tick 203 on the course of cloud run 51520831727, twice: tests/jaywalk-jt2.test.mjs holds that course)
+    after: P => P.ev('window.__jwGame.bot(true, { steady: true })'), kill: P => P.ev('window.__jwGame.bot(false)'), over: 'window.__jwGame.state().over', card: '.dy-run .dy-jw-end', num: 'lanes', node: "''" },
   highrise: { q: '', ready: "window.__hiDaily && document.querySelector('.dy-run .hi-play')", start: P => tapOn(P, '.dy-run .hi-play'), live: "window.__hiDailyRun.state() === 'live' && window.__hiDaily.state().floor >= 5", bot: true,
     pre: P => P.ev(towerBot, ['__hiDaily', '.dy-run .hi-play']), after: P => P.ev(towerBot, ['__hiDaily', '.dy-run .hi-play']),
     kill: P => P.ev('window.__hbot = false'), over: 'window.__hiDaily.state().over', card: '.dy-run .dy-hr-end', num: 'floors', st: 'window.__hiDailyRun.state()', leg: 'window.__hiDailyRun.leg()', at: 'window.__hiDaily.state().floor', holds: L => L.left },

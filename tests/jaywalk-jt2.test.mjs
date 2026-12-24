@@ -137,3 +137,11 @@ test('THE FINAL SCREEN\'s MEMORY: the scene\'s rest() reaches the pack — the f
   for (const f of ['tests/integration/e2e-jaywalk.mjs', 'tests/integration/e2e-jaywalk-match.mjs']) assert.match(readFileSync(f, 'utf8'), /seasonRest/, `${f} checks it`);
   assert.match(readFileSync('tests/integration/kit/jaywalk-mem.mjs', 'utf8'), /export const JW_FINAL_BUDGET_MB = 20;/, 'the budget never raised');
 });
+
+// (Dec 24 — cloud run 51520831727: the phone suites' daily bot walked under a car at tick 203, twice. The emulators' daily secret is new at every start = a random course)
+test('THE PHONE SUITES\' DAILY BOT: the course of the red run kills the greedy bot before tick 240, never THE STEADY one — which is what the kit asks for', () => {
+  const seed = 'd1236677198', course = createCourse(seed, { cv: 3 });
+  const dead = make => { let n = 0; for (let i = 0; i < 40; i++) { const r = createRun({ seed, mode: 'daily', cv: 3 }); playBot(r, course, () => '', i % 30); playBot(r, course, make({ seed: `${seed}u${i}` }), 241 - r.t); if (isOver(r)) n++; } return n; };
+  assert.ok(dead(greedyBot) > 0, 'the red, reproduced'); assert.equal(dead(steadyBot), 0);
+  assert.match(readFileSync('tests/integration/kit/phone-dailies.mjs', 'utf8'), /after: P => P\.ev\('window\.__jwGame\.bot\(true, \{ steady: true \}\)'\)/);
+});

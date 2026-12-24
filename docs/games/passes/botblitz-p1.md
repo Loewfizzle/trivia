@@ -31,6 +31,12 @@ over the bodies, not ahead of them in a fast drag · the swing leans + trails, w
 their frame · the end card without ghost gates or a seam · the night title outlined.
 Not built: "the army should look smaller at 647 than at 4,812" — the owner's cap (300 bodies, the number keeps counting) says otherwise → OPEN FOR BEN.
 
+## The cloud
+Run 51520831727: eight of nine jobs green, the PHONE job red (`answer-jaywalk`, `awake-jaywalk` — "never well into the run"), nothing of BOT BLITZ's. The cause: the
+emulators make a new daily secret at every start, so JAYWALK's daily course is a random one, and the suite's GREEDY bot walked under a car at tick 203 on that
+day's (14 of 60 starts there; 2 of 600 on random days). Fixed at the root: the suite plays with THE STEADY planner, as its solo runs already did; the red course
+is held in tests/jaywalk-jt2.test.mjs. Tests only.
+
 ## Real vs placeholder
 Real: the rules, the replay, the drag, the look, the end card. Placeholder: the fire hits nothing (no enemies until P2), YOUR TABLE is empty, SHARE says SOON, no
 sound (the hooks are in), nothing counts.

@@ -2054,6 +2054,8 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - A real navigation (the back swipe) needs the page's OWN visibility and socket: `INIT_REAL` + `phone(name, null)`.
 - A PLAYWRIGHT rig asks `kit/puppeteer.mjs#testArgs` for its flags too (`kit/oc-solo-rig.mjs`, `gl: true`): without them the cloud's runner has no WebGL and a 3D game never comes up. The runner on this PC:
   `CHROME_ARGS="--disable-gpu --enable-unsafe-swiftshader"` on two pinned cores. HIGH RISE's bot (`kit/phone-dailies.mjs#towerBot`) puts its own touch time on the tap, so no frame rate moves it.
+- JAYWALK's daily here is played by THE STEADY planner (Dec 24): the emulators' daily secret is new at every start = a random course, and the greedy bot dies early on some (cloud run
+  51520831727). `e2e-jaywalk-daily-run`, `e2e-jaywalk-daily-clock` + `e2e-lid` still use the greedy one: a run that ends too early there = look at the course first.
 - A story that needs a JAYWALK solo run ON THE SERVER starts it through `kit/phone-dailies.mjs#onServer` (on a slow runner the game's own wait can run out before the GO is sent: PLAY AGAIN deals one that counts).
 - `daily-lost-start.test.mjs` (the emulators): THE START KEY for all four games. Unit: `daily-again`, `wake-lock`, `prism-short-end`.
 
