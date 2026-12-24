@@ -43,7 +43,7 @@ SET = [('railgun',          0,   (0.62, 0.60),   80),
        ('brute-charge',    -5,   None,           80),
        ('brute-blast',     -9,   (0.72, 0.80),   80),
        ('brute-death',     -3,   (2.05, 0.85),   80),   # the roar, then the body's thud (2.1 s) — and out
-       ('overlord-slam',   -9,   (1.30, 0.90),   80),
+       ('overlord-slam',   -9,   (0.45, 0.50),   80),   # the blow — then out of the way of the next warning
        ('overlord-cast',    0,   None,           80),
        ('player-hurt',     -4,   (0.45, 0.45),   80),
        ('downed',          -4,   (1.30, 1.00),   80),

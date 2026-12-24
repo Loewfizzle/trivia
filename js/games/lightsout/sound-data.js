@@ -2,7 +2,7 @@
 // s = its length (s) · phone = its loudest 400 ms (a loop: its mean) through a phone's speaker (a 200 Hz high-pass), dBFS — -16 but for two clicky ones ·
 // peak = dBFS, decoded · kb = on the wire · loop = the seamless window (s): the file plays from its start, then circles it · impact = the moment
 // it HITS (s into the file) · h = the file's sha1. THE MIX is sounds.js's.
-export const SOUND_REV = '2c4d2a64';
+export const SOUND_REV = '6b970112';
 export const SOUND_DATA = Object.freeze({
   'railgun': Object.freeze({ s: 1.22, phone: -16.0, peak: -3.3, kb: 12.5, h: 'd9e15be6' }),
   'laser': Object.freeze({ s: 2.41, phone: -16.0, peak: -2.9, kb: 24.2, loop: Object.freeze({ at: 0.29, len: 1.999875 }), h: '21045c3f' }),
@@ -14,7 +14,7 @@ export const SOUND_DATA = Object.freeze({
   'brute-charge': Object.freeze({ s: 1.0, phone: -16.0, peak: -2.4, kb: 10.5, h: '1dfca5e3' }),
   'brute-blast': Object.freeze({ s: 1.52, phone: -16.0, peak: -2.3, kb: 15.6, h: '6b059dc8' }),
   'brute-death': Object.freeze({ s: 2.9, phone: -16.0, peak: -4.9, kb: 29.1, h: '6495f4bd' }),
-  'overlord-slam': Object.freeze({ s: 2.2, phone: -16.0, peak: -2.1, kb: 22.2, h: '08fb5c35' }),
+  'overlord-slam': Object.freeze({ s: 0.95, phone: -16.0, peak: -2.1, kb: 9.9, h: '7380f68f' }),
   'overlord-cast': Object.freeze({ s: 1.256, phone: -16.0, peak: -2.8, kb: 13.0, h: '4f3ed4a5' }),
   'player-hurt': Object.freeze({ s: 0.9, phone: -16.0, peak: -2.5, kb: 9.4, h: 'db568fd0' }),
   'downed': Object.freeze({ s: 2.3, phone: -16.0, peak: -2.1, kb: 23.2, h: 'f56212ee' }),

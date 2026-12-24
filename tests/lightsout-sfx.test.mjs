@@ -36,14 +36,16 @@ test('THE 22 PICKS: a row, a file and its numbers each — no dash, nothing else
 
 test('EVERY NUMBER IN RANGE; the owner\'s MIX: your gun LOW, the warnings on top, round the duck; the long three fade early', () => {
   for (const s of SOUNDS) {
-    assert.ok(s.gain <= 0 && s.gain >= -24 && Number.isInteger(s.cap) && s.cap >= 1 && s.cap <= 4 && s.gap >= 0 && s.gap <= 1000 && s.vary >= 0 && s.vary <= 0.12 && s.pri >= 1 && s.pri <= 9, s.id);
+    assert.ok(s.gain <= 2 && s.gain >= -24 && Number.isInteger(s.cap) && s.cap >= 1 && s.cap <= 4 && s.gap >= 0 && s.gap <= 1000 && s.vary >= 0 && s.vary <= 0.12 && s.pri >= 1 && s.pri <= 9, s.id);
     if (s.duck) assert.ok(s.front && s.duck.by < 0 && s.duck.by >= -12 && s.duck.ms >= 100 && s.duck.ms <= 2000, `${s.id}: only what is in front ducks the rest`);
     if (s.fade) assert.ok(Math.abs(s.fade[0] + s.fade[1] - s.s) < 0.05 || s.s < s.fade[0] + s.fade[1], `${s.id}: the fade is the file's own end`);
-    assert.ok(Object.isFrozen(s) && GAIN[BY[s.id]] > 0 && GAIN[BY[s.id]] <= 1.2);
+    assert.ok(Object.isFrozen(s) && GAIN[BY[s.id]] > 0 && GAIN[BY[s.id]] <= 1.3);
   }
-  for (const w of WARN) { assert.ok(at(w).front && at(w).duck && at(w).pri >= 8 && at(w).gain === 0, `${w}: in front, ducks the rest`); for (const g of GUNS) assert.ok(at(w).gain - at(g).gain >= 9, `${g} ≥ 9 dB under ${w}`); }
+  for (const w of WARN) { assert.ok(at(w).front && at(w).duck && at(w).pri >= 8 && at(w).gain >= -1, `${w}: in front, ducks the rest`); for (const g of GUNS) assert.ok(at(w).gain - at(g).gain >= 9, `${g} ≥ 9 dB under ${w}`); }
+  // (the one warning you can still act on stands over the other two, is never refused for one just begun, and its duck is gone as the blast begins)
+  assert.ok(at('brute-charge').gain >= at('overlord-slam').gain + 3 && at('brute-charge').gain >= at('player-hurt').gain + 3 && at('brute-charge').gap === 0 && at('brute-charge').duck.ms < 1000 * at('brute-charge').s);
   for (const n of ['alien-hit', 'alien-death']) assert.ok(at(n).cap <= 3 && at(n).gap >= 60 && at(n).vary >= 0.05 && !at(n).front && at(n).pri < at('railgun').pri, `${n}: few, apart, varied, the first to give way`);
-  const len = { 'brute-death': 3, 'overlord-slam': 2.3, 'brute-blast': 1.6 }; for (const n of Object.keys(len)) assert.ok(at(n).fade && at(n).s <= len[n], `${n}: ${at(n).s} s`);
+  const len = { 'brute-death': 3, 'overlord-slam': 1, 'brute-blast': 1.6 }; for (const n of Object.keys(len)) assert.ok(at(n).fade && at(n).s <= len[n], `${n}: ${at(n).s} s`);
   assert.ok(BUSY.voices + BUSY.front + BUSY.loops <= 18 && BUSY.loops === 4);
   // THE WARNING = the rules' own: it ends as the blast starts — never bent in pitch (its length would move)
   assert.equal(at('brute-charge').s, (BRUTE.track + BRUTE.lock) / TICK_HZ); assert.equal(at('brute-charge').vary, 0);
