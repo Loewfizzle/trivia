@@ -3649,3 +3649,30 @@ Every trailing `//` note (≥ 30 characters) and every multi-line `/** … */` b
 /** (the pass's own check, a local emulator page only) every DRAWN ghost = the engine's state at the world's tick (`air` / `held` counted) */
 /** OUT in a match: the cause in neon words over the scene for a moment, then Call the Winner (two or more still in), then watching */
 ```
+
+## NEW SOUNDS (Dec 24 2026) — the owner's seven ElevenLabs picks
+
+Copied as they are from Downloads\NEON\jaywalk-audio\takes (never re-encoded); the other 12 sounds + `train-pass-b.mp3` untouched; `JW_SFX_REV` 4 → 5 (the
+`?v=` every phone keeps a sound under: the worker's audio cache is by that address, so sw.js needs no change).
+
+| id | take | gain | RMS dBFS | peak dBFS | seconds |
+| --- | --- | --- | --- | --- | --- |
+| hit | hit__2.mp3 | 2.1 → 0.9 | -16.0 → -20.3 | -2.1 → -2.4 | 0.12 → 0.44 |
+| horn | horn__1.mp3 | 0.5 → 0.4 | -23.9 → -22.0 | -13.8 → -9.9 | 0.64 → 0.62 |
+| train-bell | train-bell__2.wav | 0.29 → 0.66 | -16.5 → -23.6 | -1.0 → -13.2 | 2.89 → 2.76 |
+| train-horn | train-horn__3.mp3 | 0.23 → 1.31 | -9.3 → -24.4 | +1.7 → -11.5 | 2.18 → 2.42 |
+| train-pass | train-pass__1.mp3 | 1.2 → 1.22 | -23.9 → -24.0 | -8.5 → -11.1 | 2.50 → 2.75 |
+| h2h-siren | h2h-siren__1.mp3 | 0.19 → 0.42 | -21.1 → -28.1 | -9.3 → -15.5 | 5.04 → 5.17 |
+| leaf-crunch | leaf-crunch__1.mp3 | 0.9 → 0.82 | -24.9 → -24.2 | -2.8 → -5.8 | 0.60 → 0.66 |
+
+- **How:** RMS over the active part = from the first to the last 10 ms within 40 dB of the loudest 10 ms (the bell: the whole loop); new gain = old gain × old RMS / new RMS.
+- **THE HIT is the exception:** the formula gives × 3.45 (the old one is a 0.09 s knock, the new one rings 0.4 s), and that pulls the limiter down 6.7 dB (the old hit: 0.5 dB). × 0.9 is
+  the highest step that pumps it no harder than before (0.3 dB). Over the loudest 0.4 s it is still about 6 dB LOUDER than the old hit (-22.6 against -29.0 LUFS), because it lasts longer.
+- The other six never reach the limiter. By ear-weighted loudness (LUFS) they sit within about 2 dB of the old ones; the new bell is the furthest, 2.2 dB softer.
+- **THE BELL's SEAM:** already 16-bit mono (48 kHz, 132,480 samples): not converted, no crossfade. The step from the last sample to the first is 0.0057 of full scale (inside the ring: up to
+  0.0279), no burst of high sound at the join.
+- **GOING BACK, one sound at a time:** `git checkout e759b71c -- audio/jaywalk/<file>` + its old gain above in `sounds.js` + `JW_SFX_REV` one higher + its credit line back in
+  `audio/jaywalk/CREDITS.md` + `js/ui/credits.js` (the bell's + the train horn's are REQUIRED) + `node scripts/build-file-hashes.mjs`.
+- SIDEWAYS's near-miss horn was cut from JAYWALK's OLD horn: its own file + credit stay (a note in `scripts/build-sideways-assets.py`).
+- **The lab's browser test** (`tests/integration/jaywalk-lab.mjs`, local only): + every audition file loads + decodes, the seven at their new lengths. Two reds found in it, older than this
+  pass: it still expected the 6:00 / 5:00 clock that COURSE RULES v3 took out on Dec 2. It now checks ENDLESS on v3 + the clock on `?cv=2`. 111 / 111.

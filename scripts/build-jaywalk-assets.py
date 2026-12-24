@@ -537,6 +537,8 @@ def sounds():
         elif f.endswith('.wav'):
             n, sr = wav16(s, os.path.join(OUT_A, f)); total += os.path.getsize(os.path.join(OUT_A, f))
             print(f'  {f}: 24-bit → 16-bit mono, {n} samples @ {sr} Hz (the loop = the whole file), {os.path.getsize(os.path.join(OUT_A, f))} B')
+    # NEW SOUNDS (Dec 24 — docs/games/jaywalk-notes.md): hit, horn, train-bell, train-horn + train-pass are the owner's ElevenLabs picks now, copied by hand —
+    # a re-run of this step writes the OLD ones back (+ the old CREDITS.md): restore those files from git after it.
     # H5C — THE TRAIN SOUNDS = set B (sfx3: the bell — already a 16-bit mono WAV, the whole file is the loop: copied byte for byte — +
     # the horn) and THE AREA ARRIVAL (sfx4). The originals are only read.
     # BEFORE THE FLIP (the owner, Nov 17 — sfx5): THE STOPWATCH (a 16-bit mono WAV — the whole file is the loop, like the bell), THE TRUCK

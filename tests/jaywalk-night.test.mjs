@@ -91,13 +91,13 @@ test('THE SKYLINE + THE SOUNDS: the night band ≤ 150 KB; every pick + every -b
   assert.equal(SOUNDS.length, 19); assert.equal(SOUNDS.filter(s => s.b).length, 3); assert.deepEqual(SOUNDS.filter(s => s.season).map(s => s.id), ['leaf-crunch', 'firework-pops', 'firework-crackle', 'firework-volley']);   // (JT1: + the leaf pile + the three fireworks — season-only, CC0)   // (J1: + out-drop · h2h-siren · last-standing — original sounds, CC0 1.0 Ben)   // (BEFORE THE FLIP: − the lights dying, + THE STOPWATCH (a WAV loop) + THE TRUCK HORN)   // (H4: ONE LIFE — the RESPAWN sound left with respawn · H5B: the CAR-PASS is gone · H5C: the bell = ONE take (set B), + the train horn, the landmark ping → the area arrival · H6B: NEW BEST = ONE take, its B)
   // (H5C — the painted day skylines: one an area, each ≤ 150 KB, the day band's own size)
   for (const id of ['docks', 'fish', 'yard', 'bridge', 'downtown', 'canal', 'lighthouse', 'airfield']) { const z = statSync(new URL(`assets/jaywalk/skyline-day-${id}.webp`, root)).size; assert.ok(z > 60 * 1024 && z <= 150 * 1024, `skyline-day-${id}.webp: ${z} B`); }
-  for (const [f, frames] of [['train-bell.wav', 127540], ['stopwatch-tick.wav', 88200]]) {
+  for (const [f, frames, rate] of [['train-bell.wav', 132480, 48000], ['stopwatch-tick.wav', 88200, 44100]]) {   // (NEW SOUNDS, Dec 24: the bell = the owner's train-bell__2, 2.76 s at 48 kHz)
     const w = bytes(`audio/jaywalk/${f}`);
-    assert.equal(w.toString('ascii', 0, 4), 'RIFF'); assert.equal(w.readUInt16LE(22), 1, 'mono'); assert.equal(w.readUInt32LE(24), 44100); assert.equal(w.readUInt16LE(34), 16, '16-bit');
+    assert.equal(w.toString('ascii', 0, 4), 'RIFF'); assert.equal(w.readUInt16LE(22), 1, 'mono'); assert.equal(w.readUInt32LE(24), rate); assert.equal(w.readUInt16LE(34), 16, '16-bit');
     assert.equal(w.readUInt32LE(40) / 2, frames, `${f}: the delivery's exact sample count (its loop)`);
   }
   const cr = read('audio/jaywalk/CREDITS.md');
-  for (const who of ['InspectorJ', 'TommasoMotteran', 'Brylon Terry', 'AMBIOSIS']) assert.ok(cr.includes(who), `CC BY: ${who} credited`);
+  for (const who of ['InspectorJ', 'TommasoMotteran']) assert.ok(cr.includes(who), `CC BY: ${who} credited`);
   assert.match(cr, /3D models: Kenney — kenney\.nl \(CC0\)/);
   assert.doesNotMatch(read('.vercelignore'), /jaywalk/, 'the files deploy');
 });

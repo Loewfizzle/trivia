@@ -110,7 +110,7 @@ test('JT1 THE SEASON\'s SOUNDS: fetched ONLY on their days (the leaf crunch in a
   assert.match(F, /if \(t >= soundAt\)/, '… a gap of a few seconds between them');
   for (const id of ['leaf-crunch', 'firework-pops', 'firework-crackle', 'firework-volley']) assert.ok(existsSync(join(ROOT, `audio/jaywalk/${id}.mp3`)), `${id}.mp3 ships`);
   const cr = read('js/ui/credits.js');
-  for (const who of ['Feet in Leaves #1', 'JelleGeus', 'Fireworks #1', 'Fireworks #2', 'Pierre SIBANARCO']) assert.ok(cr.includes(who), `credited: ${who}`);
+  for (const who of ['JelleGeus', 'Fireworks #1', 'Fireworks #2', 'Pierre SIBANARCO']) assert.ok(cr.includes(who), `credited: ${who}`);
 });
 
 test('JT1 THE GAMEPLAY LOCK (static): the rules, the replay, the director, the ghosts + the server\'s judge never reach the pack, the gate or the scene', () => {

@@ -5,6 +5,8 @@
 //   (once, anywhere outside the repo)   npm i @breezystack/lamejs@1.2.7
 //   node scripts/build-jaywalk-sounds.mjs --lame <…/@breezystack/lamejs/dist/lamejs.js> [--kbps 96] [--j1 | --j2 | --jt1]
 // The level is NOT changed here (no gain, no normalising): every cue's level is its row's gain in sounds.js, set by measurement (THE MIX).
+// NEW SOUNDS (Dec 24 — docs/games/jaywalk-notes.md): h2h-siren + leaf-crunch are the owner's ElevenLabs picks now, copied by hand — a re-run (--j1 / --jt1)
+// writes the OLD ones back: restore those two from git after it.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

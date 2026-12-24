@@ -641,6 +641,8 @@ def audio():
     up = 2 ** (3 / 12)
     w = np.interp(np.arange(0, len(w) - 1, up), np.arange(len(w)), w)
     keep('near-whoosh', fade(to_loud(w, -13.0), 0.004, 0.05))
+    # (JAYWALK NEW SOUNDS, Dec 24: audio/jaywalk/horn.mp3 is another sound now — SIDEWAYS keeps the old CC0 horn it was built from + its credit:
+    #  before a re-run put the old file back for this step — git show e759b71c:audio/jaywalk/horn.mp3)
     hn = dec('repo:audio/jaywalk/horn.mp3')
     keep('horn', fade(to_loud(hn[:int(0.42 * SR)], -13.0), 0.004, 0.06))
     ht = dec('repo:audio/jaywalk/truck-horn.mp3')

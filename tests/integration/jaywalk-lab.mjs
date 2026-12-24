@@ -960,14 +960,20 @@ try {
   r = await tapEl(p, '.jw-tab[data-mode="match"]'); s = await st(p);
   ok(s.mode === 'match' && s.lives === undefined && s.hops === 0, 'MATCH: a new run, ONE LIFE (no lives anywhere) — the tap on the tab is no hop');
   ok(r[2] >= 44 && r[3] >= 44, `the tabs' tap area ≥ 44 pt (${r[2].toFixed(0)} × ${r[3].toFixed(0)})`);
-  ok(/^MATCH · (5:5\d|6:00)$/.test(await p.evaluate(() => document.querySelector('.jw-sub').textContent)), 'MATCH shows its clock to THE MOTHERSHIP (6:00 — the mode\'s quiet line; H6B: the big red countdown is the only one that names her) — and no lives HUD');
+  // (COURSE RULES v3, in force since Dec 2 — ENDLESS: a match + the daily have NO clock, the quiet line says so; the countdown to THE MOTHERSHIP lives on v1 / v2 only — checked on ?cv=2 below)
+  const quiet = q => q.evaluate(() => document.querySelector('.jw-sub').textContent);
+  ok(await p.evaluate(() => window.__jwLab.cv()) === 3 && await quiet(p) === 'ENDLESS', 'MATCH on the rules in force (v3): ENDLESS — no clock (and no lives HUD)');
   await tapEl(p, '.jw-tab[data-mode="daily"]'); s = await st(p);
-  ok(s.mode === 'daily' && /^DAILY · (4:5\d|5:00)$/.test(await p.evaluate(() => document.querySelector('.jw-sub').textContent)), 'DAILY: THE MOTHERSHIP at 5:00');
+  ok(s.mode === 'daily' && await quiet(p) === 'ENDLESS', 'DAILY on v3: ENDLESS too');
   const seedA = s.seed;
   await tapEl(p, '.jw-new:not(.jw-snd)'); s = await st(p);
   ok(s.seed !== seedA && s.mode === 'daily', 'NEW SEED: a new course, the same mode');
   await tapEl(p, '.jw-tab[data-mode="solo"]');
   ok(/ENDLESS/.test(await p.evaluate(() => document.querySelector('.jw-sub').textContent)), 'SOLO: ENDLESS — no mothership');
+  { const v2 = await open(390, 844, 3, '&preview=1&cv=2&seed=labseed'); await up(v2.p); await sleep(400);
+    await tapEl(v2.p, '.jw-tab[data-mode="match"]'); await sleep(200); const m2 = await quiet(v2.p);
+    await tapEl(v2.p, '.jw-tab[data-mode="daily"]'); await sleep(200); const d2 = await quiet(v2.p); await v2.p.close(); await p.bringToFront();
+    ok(/^MATCH · (5:5\d|6:00)$/.test(m2) && /^DAILY · (4:5\d|5:00)$/.test(d2), `COURSE RULES v2 keep their clock to THE MOTHERSHIP: 6:00 in a match, 5:00 in the daily ("${m2}" · "${d2}")`); }
   ok(await p.evaluate(() => !!document.querySelector('.jw-fps') && /fps/.test(document.querySelector('.jw-fps').textContent)), 'the fps readout shows with &fps=1 …');
   // ---- 4b. THE SOUND AUDITION
   await touch(p, [[195, 500]]); await sleep(300);   // (a run under way: the sheet must hold it still)
@@ -983,11 +989,16 @@ try {
   const n1 = await p.evaluate(() => ({ w: window.__jwLab.sfx.wanted().slice(-3).map(x => `${x.id}:${x.ab}`), p: window.__jwLab.sfx.totals().started, last: window.__jwLab.sfx.played().slice(-3).map(x => `${x.id}:${x.ab}`) }));
   ok(n1.w.join() === 'hop:a,hop:b,land-wood:b', `EVERY TAP ACTS: PLAY A, PLAY B (${n1.w.join(' · ')})`);
   ok(n1.p - n0.p === 3 && n1.last.join() === 'hop:a,hop:b,land-wood:b', `… each one SOUNDS, the first time it is asked for (${n1.p - n0.p} started — a backup is fetched + decoded on its first tap)`);
+  // (NEW SOUNDS, Dec 24) every file behind the audition's buttons loads + decodes in the browser — both takes, at its own length
+  const au = await p.evaluate(async () => { const S = await import('/js/games/jaywalk/sfx.js'); const want = S.SOUNDS.flatMap(s => (s.b ? [`${s.id}:a`, `${s.id}:b`] : [`${s.id}:a`])); S.fetchSounds(S.SOUNDS.map(s => s.id), true); await S.decode(); const got = S.decoded(); return { want, missing: want.filter(k => !got.some(g => g.key === k && g.s > 0.02)), s: Object.fromEntries(got.map(g => [g.key, g.s])) }; });
+  ok(au.want.length === 22 && !au.missing.length, `EVERY SOUND IN THE AUDITION loads + decodes: ${au.want.length} takes of 19 sounds${au.missing.length ? ` — MISSING ${au.missing.join(' · ')}` : ''}`);
+  const newS = { hit: 0.44, horn: 0.62, 'train-bell': 2.76, 'train-horn': 2.42, 'train-pass': 2.75, 'h2h-siren': 5.17, 'leaf-crunch': 0.66 };
+  ok(Object.entries(newS).every(([id, s]) => Math.abs(au.s[`${id}:a`] - s) < 0.08), `… the seven NEW files, not the old ones: ${Object.keys(newS).map(id => `${id} ${au.s[`${id}:a`]} s`).join(' · ')}`);
   await tapEl(p, '[data-snd="train-bell:a"]'); await sleep(700);
   let bell = await p.evaluate(() => ({ on: document.querySelector('[data-snd="train-bell:a"]').classList.contains('is-on'), n: window.__jwLab.sfx.sounding(), last: window.__jwLab.sfx.played().slice(-1)[0] }));
   ok(bell.on && bell.n >= 1 && bell.last.id === 'train-bell' && bell.last.loop === true, 'the train bell plays as a LOOP (the whole 16-bit WAV — no MP3 padding)');
   await sleep(2300);
-  ok(await p.evaluate(() => window.__jwLab.sfx.sounding() >= 1), '… still ringing after its first lap (1.9 s)');
+  ok(await p.evaluate(() => window.__jwLab.sfx.sounding() >= 1), '… still ringing after its first lap (2.76 s)');
   await tapEl(p, '.jw-au-stop'); await sleep(200);
   ok(await p.evaluate(() => window.__jwLab.sfx.sounding() === 0 && !document.querySelector('.jw-au-play.is-on')), 'STOP ends it');
   await tapEl(p, '[data-pick="hop:b"]'); await tapEl(p, '[data-pick="land-wood:b"]');
