@@ -109,7 +109,7 @@ export function createStage(app, o = {}) {
     if (F.far < 12 && e.type === 'pointerup' && skip(run, now(), ready)) began(run.phase);
   };
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  const key = e => { if (e.target.closest && e.target.closest('button, a, input') && e.key !== 'Escape') { if (!/^[1-4]$/.test(e.key)) return; } if (/^[1-4]$/.test(e.key)) { if (answer(run, Number(e.key) - 1, now())) began('held'); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (run.phase === 'open') go(1); else if (skip(run, now(), ready)) began(run.phase); } };
+  const key = e => { if (e.target.closest && e.target.closest('button, a, input')) { if (!/^[1-4]$/.test(e.key)) return; } if (/^[1-4]$/.test(e.key)) { if (answer(run, Number(e.key) - 1, now())) began('held'); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (run.phase === 'open') go(1); else if (skip(run, now(), ready)) began(run.phase); } };
   addEventListener('keydown', key);
 
   // ---- the size: read once, by the observer (never in a frame)
