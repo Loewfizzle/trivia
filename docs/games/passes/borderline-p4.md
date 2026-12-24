@@ -26,11 +26,11 @@ Built in its own worktree. Rules, questions and clocks are P3's.
 The beelink, 390 x 844 at 3x, `--cpu 4`, sound on, the real compositor, whole runs of twenty questions, all right:
 | look | the whole run | the first spin | the other spins | over 20 ms | worst frame |
 | --- | --- | --- | --- | --- | --- |
-| HOLOGRAM | 59.8 fps, p95 16.8 | 59.9, worst 17 ms | 59.9, worst 17 ms | 0.1 % | 117 ms, once |
+| HOLOGRAM | 59.8 fps, p95 16.8 | 59.9, worst 17 ms | 59.9, worst 17 ms | 0.1 % | 100 ms, once |
 | AURORA | 59.8 fps, p95 16.8 | 59.9, worst 17 ms | 59.9, worst 17 ms | 0.1 % | 100 ms, once |
 | SUNRISE | 59.8 fps, p95 16.8 | 59.9, worst 17 ms | 59.9, worst 17 ms | 0.1 % | 100 ms, once |
 
-The one long frame is P3's: America is made ready behind the first question, where nothing moves but the clock's bar. Fourteen changes of the look on the turning globe: p95 16.8 ms, worst 17 to 34 ms (one frame).
+The one long frame is P3's: America is made ready behind the first question, where nothing moves but the clock's bar. Fourteen changes of the look on the turning globe: p95 16.8 ms, worst 33 ms (one frame).
 A run played by itself: 113 s (P3: 108). 1.33 MB in all (P3: 1.3); the page's own code 191 KB (170).
 
 ## The fresh-eyes review → one fix round
