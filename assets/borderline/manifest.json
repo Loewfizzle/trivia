@@ -1,0 +1,166 @@
+{
+ "c/australia-id.png": {
+  "bytes": 14443,
+  "sha256": "e525b4d3493829a5519ee5456d61e9517860d6e4e69648fae63469ae48be5fc6"
+ },
+ "c/australia-sdf.png": {
+  "bytes": 6459,
+  "sha256": "fdb35bfa625da6dfb81338d3630d9ec33ec0a727ebf2191d136e28c12f25d9c2"
+ },
+ "c/australia.bin": {
+  "bytes": 106660,
+  "sha256": "e2d6a9609c4ca921a76502bfe4762ca9ba50b63b1cba8c8d291b9f0874080b9b"
+ },
+ "c/brazil-id.png": {
+  "bytes": 14330,
+  "sha256": "7018c12db09342ac05f8cf311d6f02fe9cbf92c4031129c03b8e1f5a4c600053"
+ },
+ "c/brazil-sdf.png": {
+  "bytes": 6086,
+  "sha256": "b9c39dc9e476c43edca7782f36dded14680c8feca10eab8d21f9fe525a50e43e"
+ },
+ "c/brazil.bin": {
+  "bytes": 95380,
+  "sha256": "eab5f88b7ba4748e27a2ceda4c17b176afec11f79231f256d850003a39198fe2"
+ },
+ "c/chad-id.png": {
+  "bytes": 13473,
+  "sha256": "3839282b69ece35885d967b91909b77d9cd5ee5ccf8b09e440c2dd15ece6ac7b"
+ },
+ "c/chad-sdf.png": {
+  "bytes": 4695,
+  "sha256": "757d5ba35a0d621d4e8e492a90c85e9a5c2d8bad1b902b729d4bb0274676f3f0"
+ },
+ "c/chad.bin": {
+  "bytes": 34468,
+  "sha256": "1b525f15f143f2a6dcbce484f215703cac1802ea2866c6210126a750fd06b883"
+ },
+ "c/chile-id.png": {
+  "bytes": 10734,
+  "sha256": "30809dcf9077bea03dbdaa3b20555fecd7350f75d7d1e53ccb7a67d6734168a2"
+ },
+ "c/chile-sdf.png": {
+  "bytes": 1829,
+  "sha256": "7a506a3d957adf827ed8cbf2f26b5ca9085cd2d7b8645872836e94377bf62afb"
+ },
+ "c/chile.bin": {
+  "bytes": 63140,
+  "sha256": "152acf4c02b17c58bd8de27470c2664d6f1aa343cbf8ee84a1d8ef2b3cb274a3"
+ },
+ "c/japan-id.png": {
+  "bytes": 11583,
+  "sha256": "b1eadfc9f5372de5d2f0428cd8756d0297431e1f498ce03092bc2f3ec0baf6cb"
+ },
+ "c/japan-sdf.png": {
+  "bytes": 3035,
+  "sha256": "e4e996c37f3343a0dbe8491d872b710c4865a331c7ac8a303f168b16e9e1c7b9"
+ },
+ "c/japan.bin": {
+  "bytes": 60176,
+  "sha256": "03669321bd419ee5f9302f3a886b3a89825e03e4cf914f14222bbe637dea08bc"
+ },
+ "c/mongolia-id.png": {
+  "bytes": 13810,
+  "sha256": "adc7bf1d03dda007e2f08a33aa102034e1968b44457ea67e5dc52a485af46dac"
+ },
+ "c/mongolia-sdf.png": {
+  "bytes": 4452,
+  "sha256": "a010001db4d5c41111c85feaa656d57b55c9ca0d58129815026d8d493602a0b6"
+ },
+ "c/mongolia.bin": {
+  "bytes": 47680,
+  "sha256": "0a20db1a35160d04c505bbc35af847c08583a26f820a50e0f84e9516709e0f66"
+ },
+ "c/nepal-id.png": {
+  "bytes": 9103,
+  "sha256": "eabf25023c66f1fa005f042fbadf8f077057564adaa4ec0f2506efe26e8444f1"
+ },
+ "c/nepal-sdf.png": {
+  "bytes": 3857,
+  "sha256": "d359783cfe40e1f50570f6403ab08b8ab2d1b3e9452534137a85006701a2fd73"
+ },
+ "c/nepal.bin": {
+  "bytes": 28624,
+  "sha256": "552eb1f1e4a3a90d61cb7899c3cde3ef81f917b269808974279aacb2e82c74a3"
+ },
+ "c/norway-id.png": {
+  "bytes": 23780,
+  "sha256": "5b09e3d6c1cad883d41b2d3080fed8aaccced37ec4fb5d6c8b2b24ee7f6e1427"
+ },
+ "c/norway-sdf.png": {
+  "bytes": 3146,
+  "sha256": "4dc81a8f9d567ba0d83894c3f0aa7a9ec676942196a9c7c53a84d3755fe3018f"
+ },
+ "c/norway.bin": {
+  "bytes": 139936,
+  "sha256": "88b9845be24d4d9fa9fcb45b0402d7f1496a74cd45d2b130c00792bfbcf49ca1"
+ },
+ "c/qatar-id.png": {
+  "bytes": 8566,
+  "sha256": "8db9867fd8b666550eace64159a0131154785302759d1b4f63a236fb34c96478"
+ },
+ "c/qatar-sdf.png": {
+  "bytes": 4316,
+  "sha256": "630255a5ad529328d1169da77c96406e9f908e5f8c04355bc0306973bd2a9ed3"
+ },
+ "c/qatar.bin": {
+  "bytes": 22212,
+  "sha256": "0bc2d37e98eb8e38c032f3d3b3168ff25862c1a984c6f5a2f786a6cb4f6d72bc"
+ },
+ "c/rwanda-id.png": {
+  "bytes": 4871,
+  "sha256": "daf7e76f151ea0428adf6c6ecd4dbfb3f52179ecb1f885006f0cbfba977b4e20"
+ },
+ "c/rwanda-sdf.png": {
+  "bytes": 5125,
+  "sha256": "6a9410c2af72d4b43a4a5b09e17902fc8a33354476c27cc8d5422b8ca01b4c66"
+ },
+ "c/rwanda.bin": {
+  "bytes": 11320,
+  "sha256": "4b35d00540d89c108cdd349323ec9947e9f73dd66bac6f7af054aa755c9330a8"
+ },
+ "c/slovenia-id.png": {
+  "bytes": 16290,
+  "sha256": "fe5b334b9efd5de082ff361dc9ad5928fde4842992dadd7d1d737ffeeeb07a11"
+ },
+ "c/slovenia-sdf.png": {
+  "bytes": 4639,
+  "sha256": "327e4ac3a8251dd5bea79bc3515a5422bdc1782a2a07f9e7e734ed47081f8524"
+ },
+ "c/slovenia.bin": {
+  "bytes": 47816,
+  "sha256": "df56bf0fefd12d0e58f3d48abc7c92883fa9b4296ed25ed3243011c0b9afd251"
+ },
+ "c/turkey-id.png": {
+  "bytes": 22884,
+  "sha256": "68ae8004850b93f4077a746965507b1753b11cfad05164a4af9163f09a30ee88"
+ },
+ "c/turkey-sdf.png": {
+  "bytes": 4508,
+  "sha256": "6017d885c4a13299e8c06d80c1f50fe6bdd89dc23ecfb05686aa7ea8fc352dca"
+ },
+ "c/turkey.bin": {
+  "bytes": 78872,
+  "sha256": "ca0f9423737b8dba93e9dd34d6852986736aa747b41357b8603b692ecac28dd7"
+ },
+ "lights.webp": {
+  "bytes": 36282,
+  "sha256": "3389abe4ebbea48581cd07176cc468aa203d7e4c264c1a87081b852ee29b68e2"
+ },
+ "maps.json": {
+  "bytes": 29496,
+  "sha256": "c32d84d5bdb8a70b4a9867a452aeb5ac46ba8462aa24f4ae75cd5bbd5b6adc2c"
+ },
+ "relief.webp": {
+  "bytes": 13460,
+  "sha256": "024f56591082be326c26932ea4f9af891ccc31362a1a73a335853518214b2d58"
+ },
+ "world-id.png": {
+  "bytes": 44617,
+  "sha256": "6d72b1a57564191284bfa5390bea9b31b5c557eeca8284e7a515be0713bc28cb"
+ },
+ "world.bin": {
+  "bytes": 125244,
+  "sha256": "684dd4713b79d2e568ffb4f3d5ba2ea22bade7a0311b24384eb19e9b4a6a35ef"
+ }
+}
