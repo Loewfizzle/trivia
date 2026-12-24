@@ -4,7 +4,7 @@
 //   LOADED     fetched + decoded at the page's load, off the live context (an AudioBuffer plays in any context): nothing is fetched or decoded once a run is on
 //   LOCKED / MUTED / OFF / AWAY / A MISSING FILE = a play is a no-op that queues NOTHING · LEAVING = everything stops: a sound cut by a leave never comes back
 // Audio is POLISH: nothing here throws, the game never asks.
-import { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush, holdBed } from '../../audio/engine.js';
+import { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush } from '../../audio/engine.js';
 import { settings } from '../../audio/settings.js';
 import { leadIn } from '../../audio/sfx-kit.js';
 import { SET, SET_V } from './sfx-set.js';
@@ -12,7 +12,8 @@ import { MIX, CLASSES, DUCK, DUCK_DOWN, DUCK_UP, LIMITER, TRIM, VOICES, LOOPS, c
 
 const DIR = new URL('../../../assets/botblitz/sound/', import.meta.url);
 export const urlOf = name => new URL(`${name}.mp3?v=${SET_V}`, DIR).href;
-const ENGINE = { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush, holdBed, effects: () => !settings.sfxOff && settings.sfx > 0 };
+/** the site's engine · its beds through their hub (THE STALE-MODULE RULE: a game's chunk may be newer than the page that loads it) */
+const ENGINE = { getContext, getSfxBus, isUnlocked, onRebuild, onUnlock, onHush, holdBed: b => globalThis.__nsAudioBeds(b), effects: () => !settings.sfxOff && settings.sfx > 0 };
 const NAMES = Object.keys(SET), STOP_S = 0.05;
 /** decode one file's bytes on a context that never sounds */
 function offline() {
