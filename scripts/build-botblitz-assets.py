@@ -14,6 +14,7 @@
   models\\megabot.glb    → models/megabot.glb    P2B: his seven parts apart, each on its own pivot (the node's offset), the lamps' cuts joined to their part; the cannon's BACK end dark
   sky\\night-space.png   → sky/night.webp        4096 × 2048 → 2048 × 1024 (equirectangular, 2:1)
   sky\\day-mars.png      → sky/day.webp          the same
+  sky\\zone3-city.png, zone4-blackhole.png, overtime-warp.png → sky/city, blackhole, warp.webp   the same; the warp's bright middle a little darker (DIM)
 
 THE PARTS ARE CUT ROUGHLY (as delivered): the lower half of the antenna's ball + the rims of the band belong to `body`, two slices of the
 band belong to `emissive_eye`. So the GLOW is a MAP, not a part: it follows what is PALE in the delivered albedo (the only pale things on
@@ -490,7 +491,7 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
-- `sky/night.webp` · `sky/day.webp` — the two skies: original art made with Grok for this game (owned).
+- `sky/night.webp` · `sky/day.webp` · `sky/city.webp` · `sky/blackhole.webp` · `sky/warp.webp` — the five skies: original art made with Grok for this game (owned).
 - `sound/*.mp3` — **the sounds and the announcer: generated with ElevenLabs** (Ben's paid plan: a commercial licence), picked by Ben, built by scripts/build-botblitz-sounds.py. The announcer's voice was designed from a written description: nobody is cloned or imitated.
 """
 

@@ -86,7 +86,7 @@ export function createStage(app, o = {}) {
     ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); ears.hear(run, ev, was);
     for (const e of ev) {
       if (e.k === 'out') { state = 'over'; view.out(); hush(score); continue; }
-      if (e.k === 'bank') { say.textContent = `${nice(e.n)} banked. Score ${nice(e.to)}`; banked.textContent = `+${nice(e.n)} BANKED`; if (!quiet) flash(banked, 950); }
+      if (e.k === 'bank') { say.textContent = `${nice(e.n)} banked. Score ${nice(e.to)}`; banked.textContent = `+${nice(e.n)} BANKED`; }
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
       }
@@ -97,7 +97,9 @@ export function createStage(app, o = {}) {
     // (the army's reach moves with its count: the thumb's ask stays inside it)
     if (run.count > 0) { const r = reachAt(run) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
     // (a ride: the look changes behind the full warp, its name shows once)
-    if (run.zone !== zone && run.dl === DOCK.ride && (run.dk > SWAP_S * TICK_HZ || !run.dk)) { setZone(run.zone); hush(banked); place.textContent = ZONES[zone].name; if (!quiet) flash(place, 1350); say.textContent = ZONES[zone].name.toLowerCase(); }
+    if (run.zone !== zone && run.dl === DOCK.ride && (run.dk > SWAP_S * TICK_HZ || !run.dk)) { setZone(run.zone); place.textContent = ZONES[zone].name; say.textContent = ZONES[zone].name.toLowerCase(); }
+    // (the count lands in the score, THEN the words say what it was; a ride: the zone's name when the warp has cleared)
+    if (!quiet && run.dk === DOCK.bank + 27) flash(banked, 1000); if (!quiet && run.dk === 124 && run.dl === DOCK.ride) { hush(banked); flash(place, 1350); }
     if (isOver(run) && state === 'run') state = 'over';
   }
   function end() {

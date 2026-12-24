@@ -34,7 +34,7 @@
 .bb-score.is-on { opacity: 1; }
 .bb-banked { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 62px); text-align: center; pointer-events: none; opacity: 0; will-change: transform, opacity; transform: translateY(16px) scale(0.8); font: 700 clamp(25px, 7.4vw, 36px)/1 var(--font-num); letter-spacing: 0.03em; white-space: nowrap; color: #fff;
   text-shadow: 2.4px 0 0 #123bd0, -2.4px 0 0 #123bd0, 0 2.4px 0 #123bd0, 0 -2.4px 0 #123bd0, 1.8px 1.8px 0 #123bd0, -1.8px 1.8px 0 #123bd0, 1.8px -1.8px 0 #123bd0, -1.8px -1.8px 0 #123bd0, 0 4px 0 #07103a; transition: opacity 0.2s ease, transform 0.2s ease; }
-.bb-banked.is-on { opacity: 1; transform: none; transition: opacity 0.1s linear 0.36s, transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1) 0.36s; }
+.bb-banked.is-on { opacity: 1; transform: none; transition: opacity 0.1s linear, transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on, .bb-banked, .bb-banked.is-on { transform: none; } }
 
 /* THE END CARD (JAYWALK's: the console's .final frame over the still picture) */

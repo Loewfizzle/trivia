@@ -3,11 +3,11 @@ const clamp = v => (v < 0 ? 0 : v > 1 ? 1 : v), soft = v => { const t = clamp(v)
 /** when the look changes behind the full warp (s into a ride) · when the army stands on the causeway again */
 export const SWAP_S = 1.52, LAND_S = 2.5;
 /** where the ship hovers over a stop: up, ahead (units) */
-export const HOVER = Object.freeze({ y: 5.1, f: 4.6 });
-/** `t` s into a stop (`ride` = it goes to the next zone) → { y, f: the ship's place · light: 0 … 1 its light on the army · lift: 0 … 1 how far the army is up in it · warp: 0 … 1 how much of the screen the warp covers } */
+export const HOVER = Object.freeze({ y: 5.9, f: 4.8 });
+/** `t` s into a stop (`ride` = it goes to the next zone) → { x, y, f: the ship's place (it leaves up + to the right: never across the score) · light: 0 … 1 its light on the army · lift: 0 … 1 how far the army is up in it · warp: 0 … 1 how much of the screen the warp covers } */
 export function poseOf(t, ride, o = {}) {
   const come = out(t / 0.55), go = soft((t - (ride ? 2.4 : 1.38)) / 0.6);
-  o.y = HOVER.y + (1 - come) * 13 + go * 12; o.f = HOVER.f + (1 - come) * 40 + go * go * 46;
+  o.x = go * go * 20; o.y = HOVER.y + (1 - come) * 13 + go * 5 + go ** 4 * 28; o.f = HOVER.f + (1 - come) * 40 + go * go * 46;
   o.light = ride ? Math.min(soft((t - 0.3) / 0.25), 1 - soft((t - 2.35) / 0.25)) : Math.min(soft((t - 0.38) / 0.25), 1 - soft((t - 1.3) / 0.25));
   o.lift = ride ? (t < SWAP_S ? soft((t - 0.42) / 0.62) : 1 - soft((t - 1.98) / (LAND_S - 1.98))) : 0;
   o.warp = ride ? Math.min(soft((t - 1.06) / 0.28), 1 - soft((t - 1.78) / 0.3)) : 0;

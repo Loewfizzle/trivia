@@ -151,6 +151,11 @@ test('A STOP + A RIDE, the picture: the ship is over the army when its number is
     const end = ride ? DOCK.ride : DOCK.ticks, a = at(0, ride), z = at(end, ride), b = at(DOCK.bank, ride);
     assert.ok(a.y > 15 && a.f > 40 && a.light === 0 && !a.lift && !a.warp, 'from out of the sky'); assert.ok(z.y > 15 && z.light === 0 && z.lift === 0 && z.warp === 0, 'gone');
     assert.ok(Math.abs(b.y - HOVER.y) < 0.2 && b.light > 0.95, 'over them, its light on');
+    // gone = OFF THE SCREEN, on a phone + on a desk, over any army (it is put away there: never a pop) · it left to the right of the score
+    for (const [w, h] of [[360, 640], [390, 844], [1440, 900]]) for (const half of [0.3, 2, 4.4]) for (const cx of [-3, 3]) {
+      const r = rigFor(widthFor(half), w / h), up = z.y - z.f * z.f * bendFor(r.h, r.b).bend - r.h, back = z.f + r.b, R = CAM.pitch * Math.PI / 180, T = Math.tan(CAM.fov / 2 * Math.PI / 180), d = back * Math.cos(R) - up * Math.sin(R);
+      const left = (cx * 0.7 + z.x - cx * CAM.follow - 3) / (d * T * w / h), low = ((up - 1.2) * Math.cos(R) + back * Math.sin(R)) / (d * T); assert.ok(left > 1 || low > 1, `${w} × ${h}, an army ${half} wide at ${cx}: still there at the end (${left.toFixed(2)}, ${low.toFixed(2)})`);
+    }
     let was = a; for (let t = 1; t <= end; t++) { const q = at(t, ride); for (const k of ['light', 'lift', 'warp']) { assert.ok(q[k] >= 0 && q[k] <= 1); assert.ok(Math.abs(q[k] - was[k]) < 0.13, `${k} at ${t}: no jump`); } if (!ride) assert.ok(!q.lift && !q.warp); was = q; }
   }
   const s = Math.round(SWAP_S * 60); assert.equal(at(s, true).warp, 1); assert.equal(at(s + 2, true).warp, 1); assert.equal(at(s, true).lift, 1); assert.ok(LAND_S * 60 <= DOCK.ride - 20); assert.equal(at(Math.ceil(LAND_S * 60), true).lift, 0);

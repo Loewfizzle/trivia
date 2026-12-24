@@ -77,7 +77,8 @@ export function createFx(S, onMetal = null) {
     /** THIS FRAME's cannon: from his muzzle to the ONE target, a thick steady line with pulses that run along it, a light at each end (steady: it never flickers) */
     cannon(x0, y0, f0, x1, y1, f1, t, al) {
       if (n < N) { const o = n * 4, ph = t * 5 - Math.floor(t * 5); P[o] = x0; P[o + 1] = y0; P[o + 2] = f0; P[o + 3] = x1; Z[o] = y1; Z[o + 1] = f1; Z[o + 2] = KIND.beam + 0.9 * ph; Z[o + 3] = 1.7; C[o] = 0.08; C[o + 1] = night ? 0.72 : 0.55; C[o + 2] = 1; C[o + 3] = al; n++; }
-      put(x0, y0, f0, t * 2, 2.1, 2.1, KIND.flash, 1, 0.3, 0.9, 1, al); put(x1, y1, f1, t * 3, 2.3, 2.3, KIND.flash, 1, 0.3, 0.9, 1, al);
+      const k = Math.max(0.3, Math.min(1, (f1 - f0 - 0.6) / 8));   // (close to a gate both flashes are small: its number stays clean)
+      put(x0, y0, f0, t * 2, 2.1 * k, 2.1 * k, KIND.flash, 1, 0.3, 0.9, 1, al * k); put(x1, y1, f1, t * 3, 2.3 * k, 2.3 * k, KIND.flash, 1, 0.3, 0.9, 1, al * k);
     },
     strike() { bent = (bent + 1) % 97; },
     /** `m` sparks from (x, y, f), thrown `v` hard, sideways to `side`, in the colour `c` */

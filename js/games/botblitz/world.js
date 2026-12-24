@@ -127,13 +127,13 @@ export function createWorld(S, renderer) {
       skyU.uRow.value = l.row; skyU.uNight.value = l.glow ? 1 : 0; skyU.uStar.value = l.star; skyU.uStreak.value = l.streak; gU.uThin.value = l.thin;
       if (want === l.sky) return Promise.resolve();
       want = l.sky; skyU.uHave.value = 0;
-      const mine = next && next.sky === l.sky ? next : { sky: l.sky, p: load(l.sky), t: null }; if (next && next !== mine) next.p.then(drop); next = null;
+      const mine = next && next.sky === l.sky && !next.bad ? next : { sky: l.sky, p: load(l.sky), t: null }; if (next && next !== mine) next.p.then(drop); next = null;
       const put = t => { if (want !== l.sky || gone) { drop(t); return; } if (!t) return; const old = tex; tex = t; skyU.tSky.value = t; skyU.uHave.value = 1; if (old && old !== t) old.dispose(); };
       if (mine.t) { put(mine.t); return Promise.resolve(); }
       return mine.p.then(put);
     },
-    /** THE NEXT ZONE's painting, made ready while this one is played (only these two are ever on the phone) */
-    ready(l) { if (!l || l.sky === want || (next && next.sky === l.sky)) return; if (next) next.p.then(drop); const n = next = { sky: l.sky, p: null, t: null }; n.p = load(l.sky).then(t => (n.t = t)); },
+    /** THE NEXT ZONE's painting, made ready while this one is played (only these two are ever on the phone; one that failed is asked for again at the change) */
+    ready(l) { if (!l || l.sky === want || (next && next.sky === l.sky)) return; if (next) next.p.then(drop); const n = next = { sky: l.sky, p: null, t: null }; n.p = load(l.sky).then(t => { n.bad = !t; return (n.t = t); }); },
     has: () => [want, next && next.t ? next.sky : ''],
     /** the crest's row on screen (`top` = the share of the height above it) + the painting's shape for this screen */
     frameSky(top, w, h) { skyU.uTop.value = top; skyU.uAsp.value = w / h; const wide = w / (h * top / L.row * 2); skyU.uWide.value = Math.min(0.96, wide); skyU.uTall.value = Math.min(1, 0.96 / wide); },   // (a wide screen: the whole width, less of its top — never stretched)

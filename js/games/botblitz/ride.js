@@ -9,12 +9,12 @@ export function createShip(S, reduced = false) {
   // THE LIGHT: a cone from its belly to the army + the pool on the causeway, one mesh (kind 0 / 1)
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6]);
   const U = { uBend: S.uBend, uTime: S.uTime, uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uNight: S.uNight };
-  const V = `${BEND}\nuniform vec4 uA, uB; varying vec2 vQ; varying float vK;
-    void main() { vK = position.z; vQ = position.xy; vec3 p = vK < 0.5 ? mix(vec3(uB.x + position.x * uB.z, 0.05, -uB.y), vec3(uA.x + position.x * 0.95, uA.y - 0.4, -uA.z), position.y) : vec3(uB.x + position.x * uB.z * 1.12, 0.05, -uB.y - position.y * uB.w * 1.12);
+  const V = `${BEND}\nuniform vec4 uA, uB; varying vec2 vQ; varying float vK, vX;
+    void main() { vK = position.z; vQ = position.xy; vec3 p = vK < 0.5 ? mix(vec3(uB.x + position.x * uB.z, 0.05, -uB.y), vec3(uA.x + position.x * 0.95, uA.y - 0.4, -uA.z), position.y) : vec3(uB.x + position.x * uB.z * 1.12, 0.05, -uB.y - position.y * uB.w * 1.12); vX = p.x;
       gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
-  const F = k => `precision highp float; uniform vec4 uA; uniform float uTime, uNight; varying vec2 vQ; varying float vK;
+  const F = k => `precision highp float; uniform vec4 uA; uniform float uTime, uNight; varying vec2 vQ; varying float vK, vX;
     void main() { float a; if (vK < 0.5) { float d = abs(vQ.x); a = smoothstep(0.0, 0.5, vQ.y) * (1.0 - smoothstep(0.7, 1.0, d)) * (0.3 + 0.34 * vQ.y + 0.1 * step(0.5, fract(vQ.y * 5.0 - uTime * 1.6)) + 0.16 * smoothstep(0.62, 0.72, d) * (1.0 - smoothstep(0.8, 0.9, d))); }
-      else { float d = length(vQ); a = 0.3 * (1.0 - smoothstep(0.86, 0.9, d)) + 0.75 * smoothstep(0.84, 0.87, d) * (1.0 - smoothstep(0.95, 0.99, d)); }
+      else { float d = length(vQ); a = 0.3 * (1.0 - smoothstep(0.86, 0.9, d)) + 0.75 * smoothstep(0.84, 0.87, d) * (1.0 - smoothstep(0.95, 0.99, d)); a *= 1.0 - smoothstep(4.3, 4.42, abs(vX)); }   // (it stays on the causeway)
       a *= uA.w; gl_FragColor = vec4(mix(vec3(0.35, 0.86, 1.0), vec3(1.0), 0.35) * a * ${k ? '0.4' : '1.0'}, a * mix(0.75, 0.35, uNight)); }`;
   const light = still(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: V, fragmentShader: F(0), side: THREE.DoubleSide, ...ADDITIVE }))), lightG = still(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: V, fragmentShader: F(1), side: THREE.DoubleSide, ...ADDITIVE })));
   light.renderOrder = 7.5; light.visible = lightG.visible = false; group.add(light); glow.add(lightG);
@@ -30,7 +30,7 @@ export function createShip(S, reduced = false) {
       float a = clamp(uW * 2.2 - (1.25 - min(r, 1.25)) * 0.96, 0.0, 1.0); gl_FragColor = vec4(c * a, a); }` })));
   warp.renderOrder = 30; warp.visible = false; group.add(warp);
   let ship = null, gone = false;
-  const ready = loadModel('mothership', S, 1, { rim: [0.45, 0.95, 1], outline: 0.035 }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } ship = L; L[0].white(0.05); for (const m of L[0].group.children) { m.material.transparent = true; m.renderOrder = 8; } group.add(L[0].group);   // (over the gates' numbers, which are drawn last)
+  const ready = loadModel('mothership', S, 1, { rim: [0.45, 0.95, 1], outline: 0.035, shine: 0.18 }).then(L => { if (!L) return; if (gone) { L.dispose(); return; } ship = L; L[0].white(0.05); for (const m of L[0].group.children) { m.material.transparent = true; m.renderOrder = 8; } group.add(L[0].group);   // (over the gates' numbers, which are drawn last)
     glow.add(L[0].glow); }, () => {});
   return {
     group, glow, ready, tris: () => (ship ? ship.tris : 0),
@@ -38,7 +38,7 @@ export function createShip(S, reduced = false) {
     frame(P, x, half, long, time, asp) {
       const on = !!P; if (ship) ship[0].show(on && P.warp < 1);
       light.visible = lightG.visible = on && P.light > 0.01; warp.visible = on && P.warp > 0.001; if (!on) return;
-      const sx = x * 0.7, bob = Math.sin(time * 2.4) * 0.07;
+      const sx = x * 0.7 + P.x, bob = Math.sin(time * 2.4) * 0.07;
       if (ship) ship[0].place(sx, P.y + bob, P.f, time * 0.5, SIZE, 0, 0.1);
       U.uA.value.set(sx, P.y + bob, P.f, P.light); U.uB.value.set(x, 0, half, long); wU.uW.value = P.warp; wU.uAsp.value = asp;
     },
@@ -47,5 +47,5 @@ export function createShip(S, reduced = false) {
     dispose() { gone = true; g.dispose(); for (const m of [light, lightG, warp]) m.material.dispose(); warp.geometry.dispose(); if (ship) ship.dispose(); },
   };
 }
-/** its size: ~7 units across */
-const SIZE = 0.7;
+/** its size: ~6 units across */
+const SIZE = 0.6;

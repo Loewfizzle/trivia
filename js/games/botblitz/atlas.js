@@ -1,5 +1,5 @@
 // BOT BLITZ — THE ONE PICTURE OF SIGNS (docs/botblitz.md "THE SIGNS"): the numerals + − × ÷, the two gun cards (a big silhouette + the gun's name), the four
-// specials' icons — painted once by the phone, R = the sign, G = the sign with its outline. The gates (gates.js) and the numbers over the enemies (labels.js) share it.
+// specials' icons — painted once by the phone, R = the sign, G = the sign with its outline, B = with a thin one (the numbers on steel). The gates (gates.js) and the numbers over the enemies (labels.js) share it.
 import * as THREE from 'three';
 
 export const SIGNS = '0123456789+−×÷';
@@ -46,7 +46,7 @@ async function paint() {
   [...SIGNS].forEach((ch, i) => {
     const x = (i % 8) * CW + CW / 2, y = Math.floor(i / 8) * (CH + 32) + 32 + CAP + 16, w = c.measureText(ch).width, big = i < 10 ? 1 : i === 12 ? 1.3 : 1.12, sx = Math.min(0.98 * big, 94 / w);
     const put = (style, line) => { c.save(); c.translate(x, y - (big - 1) * 0.5 * CAP * -1 * (i < 10 ? 0 : 0.62) - (i < 10 ? 0 : 6)); c.scale(sx, sy * big); c.strokeStyle = c.fillStyle = style; if (line) { c.lineWidth = line; c.strokeText(ch, 0, 0); } c.fillText(ch, 0, 0); c.restore(); };
-    put('#0f0', 34); put('#f00', 5);
+    put('#0f0', 34); put('#00f', 15); put('#f00', 5);
     adv.push(w * sx);
   });
   { // (MORE)
