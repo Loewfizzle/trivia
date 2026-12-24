@@ -18,6 +18,7 @@ import { profileAction } from '../../api/profile.js';
 import { adminAction } from '../../api/admin.js';
 import { dailyAction } from '../../api/daily.js';
 import { dailySeed, FAKE_DAILY } from '../../api/_lib/dailies.js';
+import { offBy } from './kit/off-by.mjs';
 import { streakDay, dayNum, dayOf } from '../../js/core/streak.js';
 import { BAND_MIN } from '../../js/core/daily.js';
 import { processReport } from '../../api/report.js';
@@ -55,7 +56,7 @@ test('THE DAILY CONTRACT: one official try, the score checked on the server, the
   assert.equal(f.stand.n, 1); assert.equal(f.stand.band, null, 'no band under ~50 finishers');
   assert.equal(f.outcome.streak.n, 1);
   // ONE official try: a second finish gets the first score back, counts nothing again
-  const again = await dailyAction('d-ann', { action: 'finish', game: 'test', result: { guess: (target + 300) % 1000 } }, NOW + 90e3);
+  const again = await dailyAction('d-ann', { action: 'finish', game: 'test', result: { guess: offBy(target, 300) } }, NOW + 90e3);
   assert.equal(again.score, 1000); assert.equal(again.again, true); assert.equal(again.outcome, null);
   assert.equal(await val(`dly/test/${day}/n`), 1);
   // the client can never have written any of it: the score + the streak are the server's
@@ -74,7 +75,7 @@ test('the percentile + THE BANDS (shown from ~50 finishers)', async () => {
   await ref(`dly/test/${day}`).update({ h: { ...(await val(`dly/test/${day}/h`)), ...hist }, n: 60 });
   await ensure('d-bob', 'Bob');
   const s = await dailyAction('d-bob', { action: 'start', game: 'test' }, NOW);
-  const f = await dailyAction('d-bob', { action: 'finish', game: 'test', result: { guess: (FAKE_DAILY.target(s.seed) + 1) % 1000 } }, NOW + 5e3);
+  const f = await dailyAction('d-bob', { action: 'finish', game: 'test', result: { guess: offBy(FAKE_DAILY.target(s.seed), 1) } }, NOW + 5e3);
   assert.equal(f.score, 999);
   assert.ok(f.stand.n >= BAND_MIN);
   assert.ok(f.stand.pct >= 95, `better than nearly everyone (${f.stand.pct} %)`);

@@ -23,6 +23,7 @@ import { profileAction } from '../../api/profile.js';
 import { dailyAction, countsOn, CALLS } from '../../api/daily.js';
 import { adminAction } from '../../api/admin.js';
 import { FAKE_DAILY, registerTestDaily, removeTestDaily, clearSwitchCache, forgetPicks, pickDay, SWITCH_PATH, loadDailies } from '../../api/_lib/dailies.js';
+import { offBy, missOf } from './kit/off-by.mjs';
 import { wordsFor, forgetPwDays, SCHED_PATH, pwLists } from '../../api/_lib/pw.js';
 import { forgetBoards } from '../../api/_lib/cc-board.js';
 import { NEW_PROFILES } from '../../api/_lib/profiles.js';
@@ -567,7 +568,7 @@ test('BOARD 2.0 A — DAILY POINTS: the server\'s score → points, the boards, 
   const [W1, W2] = await wordsFor(d);
   await D('bp-one', { action: 'start', game: 'password' }, at);
   // (THE SERVER-REVIEW PASS: two misses at THE BACK ROOM — both doors in 3 or fewer is THE HOLD's line: docs/password.md "THE HOLD")
-  const bad = new Set(W1 + W2), miss = pwLists().answers.find(w => new Set(w).size === 5 && ![...w].some(c => bad.has(c)));
+  const miss = missOf(pwLists().answers, [W1, W2]);
   await D('bp-one', { action: 'guess', game: 'password', word: W1 }, at + 1e3);
   await D('bp-one', { action: 'guess', game: 'password', word: miss }, at + 1500);
   await D('bp-one', { action: 'guess', game: 'password', word: miss }, at + 1800);
@@ -674,7 +675,7 @@ test('DFIX5 — EVERYONE ON SCORES: the day\'s top kept at every COUNTING finish
   for (const u of names) await ensure(u, u.slice(2).toUpperCase(), T0 - 7 * DAY);
   await ensure('e-new', 'NEWBIE', T0 - 60e3);                                   // (a same-day profile — THE THROWAWAY GATE)
   // ANN / BEA / CAL perfect (a TIE — 1000 each, BEA first, then ANN, then CAL); DOT off by 3 (997); EVE hasn't played; NEWBIE perfect, first of all
-  const run = async (u, at, off = 0) => { const s = await D(u, { action: 'start', game: 'test' }, at); return D(u, { action: 'finish', game: 'test', result: { guess: (FAKE_DAILY.target(s.seed) + off) % 1000 } }, at + 500); };
+  const run = async (u, at, off = 0) => { const s = await D(u, { action: 'start', game: 'test' }, at); return D(u, { action: 'finish', game: 'test', result: { guess: offBy(FAKE_DAILY.target(s.seed), off) } }, at + 500); };
   await run('e-new', T0 + 1e3);
   await run('e-bea', T0 + 10e3); await run('e-ann', T0 + 20e3); await run('e-cal', T0 + 30e3); await run('e-dot', T0 + 5e3, 3);
   const pid = {}; for (const u of [...names, 'e-new']) pid[u] = await pidOf(u);
@@ -734,7 +735,7 @@ test('CITY I — DON\'T COUNT: the owner\'s flag (owner-only, audited) takes an 
   const T0 = NOW + 213 * DAY, dk = streakDay(T0), base = `dly/test/${dk}`;
   for (const [u, n] of [['n-own', 'OWNER'], ['n-alt', 'ALTONE'], ['n-real', 'REALONE'], ['n-third', 'THIRDONE']]) await ensure(u, n, T0 - 7 * DAY);
   const pid = {}; for (const u of ['n-own', 'n-alt', 'n-real', 'n-third']) pid[u] = await pidOf(u);
-  const run = async (u, at, off = 0) => { const s = await D(u, { action: 'start', game: 'test' }, at); return D(u, { action: 'finish', game: 'test', result: { guess: (FAKE_DAILY.target(s.seed) + off) % 1000 } }, at + 500); };
+  const run = async (u, at, off = 0) => { const s = await D(u, { action: 'start', game: 'test' }, at); return D(u, { action: 'finish', game: 'test', result: { guess: offBy(FAKE_DAILY.target(s.seed), off) } }, at + 500); };
   await run('n-alt', T0 + 5e3);            // the second account finishes FIRST
   await run('n-real', T0 + 10e3);          // the real player: 2ND
   await run('n-third', T0 + 20e3, 4);

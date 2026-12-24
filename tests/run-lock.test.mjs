@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { existsSync, writeFileSync, readFileSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { takeRunLock, markSuite, suiteMarks, timingHolder } from './integration/kit/run-lock.mjs';
+import { takeRunLock, markSuite, suiteMarks, timingHolder, timingBeside } from './integration/kit/run-lock.mjs';
 
 const path = join(tmpdir(), `ns-run-lock-test-${process.pid}.lock`);
 const dir = join(tmpdir(), `ns-run-lock-test-${process.pid}-suites`);
@@ -77,6 +77,15 @@ test('THE SMALL FIXES PASS — a TIMING run waits for the machine to be QUIET (e
   assert.ok(log.some(m => /OUTSIDE LOAD — the unit suite \(node --test\) \(pid \d+\) started during this timing run/.test(m)), log.join('\n'));
   free(); assert.equal(timingHolder(path), 0);
   rmSync(dir, { recursive: true, force: true });
+});
+
+test('THE UNIT SUITE\'S GUARD: a timing run that came later WAITS for our mark (not beside us); one that holds the machine with no mark of ours standing is named', async () => {
+  rmSync(dir, { recursive: true, force: true }); rmSync(path, { force: true });
+  const env = {}, free = await takeRunLock({ ...own, kind: 'suite', label: 'us', env, log: quiet }); assert.equal(timingBeside({ ...own, env }), 0, 'nobody there');
+  let in_ = false; const t = takeRunLock({ ...own, env: {}, pid: process.ppid, log: quiet, poll: 20 }).then(f => { in_ = true; return f; });   // (a timing run claims while our mark stands)
+  await new Promise(r => setTimeout(r, 120)); assert.equal(timingHolder(path), process.ppid, 'its pid is in the lock already'); assert.equal(in_, false, 'and it is still waiting'); assert.equal(timingBeside({ ...own, env }), 0, 'so it is not beside us');
+  assert.equal(timingBeside({ ...own, env: {} }), process.ppid, 'a plain node --test (no mark it was let in with): RED by name');
+  free(); const f = await t; assert.equal(in_, true); assert.equal(timingBeside({ ...own, env: { NS_SUITE_MARK: String(process.pid) } }), process.ppid, 'our mark gone, it measures: named'); f(); rmSync(path, { force: true });
 });
 
 test('THE SMALL FIXES PASS — every suite + timing script is wired to THE ONE-RUN LOCK', () => {

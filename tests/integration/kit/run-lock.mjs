@@ -51,6 +51,12 @@ export function suiteMarks(dir = MARKS, now = Date.now()) {
   }
   return out;
 }
+/** the timing run a suite is BESIDE (0 = none). A timing run writes its pid in the lock FIRST, then waits for every standing mark: while the mark this suite was let in with
+ *  (NS_SUITE_MARK — takeRunLock saw no holder after leaving it) still stands, that pid is WAITING for us and measures nothing (BOT BLITZ P2B: the unit suite's false red) */
+export function timingBeside({ env = process.env, path = LOCK, dir = MARKS } = {}) {
+  const h = timingHolder(path), mine = Number(env.NS_SUITE_MARK) || 0;
+  return h && mine && suiteMarks(dir).some(m => m.pid === mine) ? 0 : h;
+}
 /** leave a suite's mark for `pid` (it lasts that process's life — or `ttl` ms, for a mark nobody removes: the unit guard's) → remove() */
 export function markSuite({ pid = process.pid, label = 'a suite', dir = MARKS, ttl = 0 } = {}) {
   try { mkdirSync(dir, { recursive: true }); } catch { /* the temp folder: run as before */ }

@@ -9,6 +9,7 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 process.env.DAILY_TEST = '1';
 process.env.DAILY_TEST_OFF = 'drop';   // (THE DROP's row ships OFF — opened in THIS process only, as daily-drop.test does)
+import { missOf } from './kit/off-by.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import puppeteer from './kit/puppeteer.mjs';
 import { fb } from '../../api/_lib/fb.js';
@@ -44,8 +45,7 @@ try {
   const now0 = Date.now(), day = streakDay(now0);
   await profileAction(uid, { action: 'ensure', name: 'Ava', avatar: 'bolt', color: 'cyan' }, '', now0 - 7 * 864e5);
   // THE PASSWORD — locked out: six misses on door 1
-  const [W1, W2] = await wordsFor(day), bad = new Set(W1 + W2);
-  const miss = pwLists().answers.find(w => new Set(w).size === 5 && ![...w].some(c => bad.has(c)));
+  const miss = missOf(pwLists().answers, await wordsFor(day));
   let t = now0;
   await dailyAction(uid, { action: 'start', game: 'password' }, t);
   for (let i = 0; i < GUESSES; i++) await dailyAction(uid, { action: 'guess', game: 'password', word: miss }, (t += 1500));

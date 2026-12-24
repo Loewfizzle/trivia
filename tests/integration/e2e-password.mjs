@@ -11,6 +11,7 @@
 process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
+import { missOf } from './kit/off-by.mjs';
 import { createHarness } from './kit/harness.mjs';
 import { endsOf, endsOk } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
@@ -26,8 +27,7 @@ planned('e2e-password', 42, () => H.checks.length);   // (THE PLANNED COUNT: an 
 const { log, sleep, ok, shotAll, BASE, browser } = H;
 const day = streakDay(Date.now());
 const [W1, W2] = (await pwDay(day)).words;   // (DM1: the day the server judges from — its stored pair / THE FROZEN SCHEDULE, never a formula)
-const bad = new Set((W1 + W2).split(''));
-const MISS = pwLists().answers.find(w => new Set(w).size === 5 && ![...w].some(c => bad.has(c))) || 'XXXXX';
+const MISS = missOf(pwLists().answers, [W1, W2]);
 log(`today ${day}: the miss word ${MISS} (the answers stay in this log's head only)`);
 
 const openPhone = async (slot, name) => {

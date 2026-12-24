@@ -4,7 +4,7 @@
 // run it after (`node tests/unit.mjs` waits by itself). Through tests/unit.mjs, or inside a timing run's own children, nothing more is marked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markSuite, timingHolder } from './integration/kit/run-lock.mjs';
+import { markSuite, timingBeside } from './integration/kit/run-lock.mjs';
 
 const env = process.env, inRunner = !!env.NODE_TEST_CONTEXT;
 const covered = !!(env.NS_SUITE_MARK || env.NS_HARBOR_LOCK_HELD);
@@ -13,6 +13,6 @@ if (!covered) markSuite({ pid: inRunner ? process.ppid : process.pid, label: 'th
 
 test('THE ONE-RUN LOCK: no timing run holds this machine while the unit suite runs', () => {
   if (env.NS_HARBOR_LOCK_HELD) return;   // (a timing run's own child: it is the holder)
-  const h = timingHolder();
+  const h = timingBeside();   // (one that waits for this very suite's mark is not beside it)
   assert.equal(h, 0, `a timing run (pid ${h}) holds this machine — this unit suite ran beside its timing checks. Run the unit suite after it: node tests/unit.mjs waits by itself (THE ONE-RUN LOCK, docs/testing.md)`);
 });

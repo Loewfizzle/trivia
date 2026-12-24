@@ -52,3 +52,12 @@ Real: everything above. Placeholders, as before: YOUR TABLE + SHARE on the end c
 ## Tests
 The three BOT BLITZ files (engine, lab, sound) 71 / 71, on one slowed-down core too: replay + hash with MEGA BOT and the laser gates in the runs. The whole unit suite and the smoke test (44 / 44) green; the page in Chromium + WebKit; the
 mix proof green. The harbor suite was not run: nothing in the city changed.
+
+## The cloud's red + its cause
+Run 51588436088 (4ee0daa1): eight jobs green, one red: `daily-module.test.mjs` "EVERYONE ON SCORES", nothing of BOT BLITZ. The test made a player "3 off" with `(target + 3) % 1000`; its daily secret is made anew each run, and when the
+target came out at 997 – 999 the guess wrapped to 0 – 2: 3 points in place of 997. Reproduced with a target of 998 (the old test red, the new one green). Now `kit/off-by.mjs` steps up or down, never round, in both suites that did it
+(`progression.test.mjs` too); `tests/off-by.test.mjs` proves it at all 1,000 targets. Running the
+suite again found its twin from the same random secret: "a word with none of the two passwords' letters" does not exist on 7 days in 1,000 (they use up the vowels), and the test then sent `undefined`; `missOf` takes any other wrong word
+(also in `e2e-password.mjs`, `daily-tickets.mjs`). The server suites the red had kept from running were run locally, in the cloud's order.
+**A third false red, in the unit suite here:** the one-run lock's guard named a timing run of another session that was only WAITING for this suite (it writes its pid first, then waits). `run-lock.mjs#timingBeside` tells the two apart; a
+timing run that really holds the machine is still red by name (tests/run-lock.test.mjs).
