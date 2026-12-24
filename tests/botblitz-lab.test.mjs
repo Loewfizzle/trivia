@@ -153,6 +153,6 @@ test('THE SOUND HOOKS: one hook an event of the rules, silent until a player is 
 });
 
 test('THE GATES ON THE SCREEN: glass that ticks against metal that is locked, digits of one width redrawn ≤ 10 a second, 0 is white, never a blend of red + blue; "+15 MORE" is small, white + short', () => {
-  const g = code(`${BB}gates.js`), v = code(`${BB}view.js`), l = code(`${BB}labels.js`); assert.match(g, /flip\(/); assert.match(g, /STEP = 0\.1,/); assert.match(l, /more\(/); assert.match(v, /\.miss\b/);
+  const g = code(`${BB}gates.js`), v = code(`${BB}view.js`), l = code(`${BB}labels.js`); assert.match(g, /flip\(/); assert.match(g, /STEP = 0\.1;/); assert.match(l, /more\(/); assert.match(v, /\.miss\b/);
   for (const f of files) assert.doesNotMatch(code(BB + f), /navigator\.vibrate/, `${f}: no buzz`);
 });
