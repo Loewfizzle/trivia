@@ -8,7 +8,7 @@ const FITS = `(() => { const W = innerWidth, H = innerHeight, bad = [], seen = e
   const q = document.querySelector('.bl-q-b'), n = document.querySelector('.bl-num'); if (seen(q)) { const g = document.createRange(); g.selectNodeContents(q); if (g.getBoundingClientRect().right > n.getBoundingClientRect().left - 4) bad.push('the question meets the clock: ' + q.textContent); }
   return bad; })()`;
 /** the names on the map: whole, clear of the panel + of each other */
-const TAGS = `(() => { const a = [...document.querySelectorAll('.bl-tag.is-on > span')].map(e => { const r = e.getBoundingClientRect(); return { t: e.textContent, l: r.left, r: r.right, u: r.top, d: r.bottom }; }).filter(b => b.r > 0), bad = [], top = document.querySelector('.bl-panel').offsetTop;
+const TAGS = `(() => { const a = [...document.querySelectorAll('.bl-hud .bl-tag.is-on > span')].map(e => { const r = e.getBoundingClientRect(); return { t: e.textContent, l: r.left, r: r.right, u: r.top, d: r.bottom }; }).filter(b => b.r > 0), bad = [], top = document.querySelector('.bl-panel').offsetTop;
   a.forEach((x, i) => { if (x.l < 0 || x.r > innerWidth || x.d > top + 2 || x.u < 50) bad.push('out: ' + x.t + ' ' + [x.l, x.u, x.r, x.d, top].map(Math.round)); a.slice(i + 1).forEach(y => { if (x.l < y.r - 2 && y.l < x.r - 2 && x.u < y.d - 3 && y.u < x.d - 3) bad.push(x.t + ' over ' + y.t); }); }); return bad; })()`;
 
 export async function checks({ open, ok, part = null }) {
@@ -24,7 +24,7 @@ export async function checks({ open, ok, part = null }) {
       const { STOPS } = await import('../../js/games/borderline/questions.js'), words = [...new Set(STOPS.flatMap(s => [...s.countries, ...s.cities]))], asks = STOPS.map(s => `${s.name.toLocaleUpperCase('en')}?`);
       for (const size of SIZES.slice(0, 4)) {
         const g = await page('country=australia&stops=1&seed=a', size, { dsf: 1 }); await g.start(); await g.until('q', 0, 600); await landed(g);
-        const bad = await g.p.evaluate((ws, qs, fits) => { const out = [], b = [...document.querySelectorAll('.bl-choice')], q = document.querySelector('.bl-q-b'); for (let i = 0; i < Math.max(ws.length, qs.length); i++) { const w = ws[i % ws.length].toLocaleUpperCase('en'), x = b[i % 4]; x.firstChild.textContent = w; x.classList.toggle('is-long', w.length > 12); q.textContent = qs[i % qs.length]; out.push(...(0, eval)(fits)); } return [...new Set(out)]; }, words, asks, FITS);
+        const bad = await g.p.evaluate((ws, qs, fits) => { const out = [], b = [...document.querySelectorAll('.bl-hud .bl-choice')], q = document.querySelector('.bl-q-b'); for (let i = 0; i < Math.max(ws.length, qs.length); i++) { const w = ws[i % ws.length].toLocaleUpperCase('en'), x = b[i % 4]; x.firstChild.textContent = w; x.classList.toggle('is-long', w.length > 12); q.textContent = qs[i % qs.length]; out.push(...(0, eval)(fits)); } return [...new Set(out)]; }, words, asks, FITS);
         ok(!bad.length, `${size.join('x')}: all ${words.length} names fit their buttons (UNITED ARAB EMIRATES, PAPUA NEW GUINEA) ${bad.join(' · ')}`); await g.close();
       }
     },
