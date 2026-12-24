@@ -1,6 +1,6 @@
 // BORDERLINE — THE LAB, LOOKED AT (docs/borderline.md "THE PROOF"): the real page in a real browser, its clock moved by hand (stage.js#play) so every picture is the same moment every
 // time. No emulators, no server: scripts/serve.mjs alone.
-//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3]
+//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3] [--part sizes,names,tags,skips,hidden,context,calm,finger,late]
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,9 +12,11 @@ const want = k => !ONLY.length || ONLY.includes(k);
 const browser = await puppeteer.launch({ executablePath: A[0], headless: true, args: [] });
 let bad = 0, n = 0; const ok = (c, what) => { n++; if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${what}`); };
 export async function open(qs, size = SIZE, more = {}) {
-  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errs = [], asked = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('request', r => asked.push(r.url()));
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errs = [], asked = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); // THE DOOR: this page + its files, the fonts, three.js — nothing else ever leaves a test's browser (BACK on the opener goes to /: the site's own page would sign in to the real Firebase)
+  const mine = u => /^(data|blob|about):/.test(u) || (u.startsWith(BASE) && !/\/api\//.test(u) && new URL(u).pathname !== '/') || /^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.(googleapis|gstatic)\.com\/)/.test(u); let fails = more.fails || 0;
+  await p.setRequestInterception(true); p.on('request', r => { const u = r.url(); asked.push(u); if (!mine(u) || (more.fail && fails > 0 && more.fail.test(u) && fails--)) r.abort(); else r.continue(); });
   await p.setViewport({ width: size[0], height: size[1], deviceScaleFactor: more.dsf || DSF, isMobile: true, hasTouch: true }); if (more.calm) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await p.goto(`${BASE}/borderline-lab?${qs}`, { waitUntil: 'load' }); await p.waitForFunction("document.body.dataset.ready === '1'", { timeout: 25000 }); await p.evaluate('document.fonts.ready');
+  await p.goto(`${BASE}/borderline-lab?${qs}`, { waitUntil: 'load' }); await p.waitForFunction("document.body.dataset.ready === '1'", { timeout: 25000 }); await p.evaluate('document.fonts.ready'); if (!more.fail) await p.waitForFunction('window.__bl.loaded()', { timeout: 25000 });      // (the clock by hand never waits for a file: every map first)
   const go = { p, errs, asked, ev: js => p.evaluate(js), play: ms => p.evaluate(m => window.__bl.play(m), ms),
     /** play on until the step `phase` (question `q`) has begun, then `ms` more */
     async until(phase, q = null, ms = 0) { await p.evaluate((ph, q_) => { const s = window.__bl; for (let i = 0; i < 9000; i++) { const r = s.run(); if (r.phase === ph && (q_ == null || r.q === q_)) return; s.play(16.667); } throw new Error(`never reached ${ph}`); }, phase, q); if (ms) await go.play(ms); },
@@ -37,5 +39,5 @@ for (const c of ['australia', 'brazil', 'chad', 'chile', 'japan', 'mongolia', 'n
 const NAMED = Object.keys(jobs), run = ONLY.length ? NAMED.filter(want) : [];
 // (four pages at a time: the clock is by hand, so a busy machine changes nothing in them)
 const queue = [...run]; await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) { const k = queue.shift(); try { await jobs[k](); ok(true, k); } catch (e) { ok(false, `${k}: ${e.message}`); } } }));
-if (!ONLY.length || ONLY.includes('checks')) await (await import('./borderline-checks.mjs')).checks({ open, ok, browser, BASE });
+if (!ONLY.length || ONLY.includes('checks')) await (await import('./borderline-checks.mjs')).checks({ open, ok, part: opt('part', '') ? opt('part').split(',') : null });
 await browser.close(); console.log(`${n - bad} of ${n}`); process.exit(bad ? 1 : 0);

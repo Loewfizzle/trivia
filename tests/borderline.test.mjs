@@ -101,7 +101,7 @@ test('A PAGE THAT WAS AWAY: the clock kept running (a miss, shown from its start
   r = to('tell', 1); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); assert.equal(r.phase, 'tell', 'the next map is not here yet: the reveal stays'); step(r, r.last + 16, () => true); assert.equal(r.phase, 'spin');
 });
 
-const VIEWS = [[390, 844, 560], [402, 874, 590], [430, 932, 648], [375, 667, 428], [1440, 900, 616]].map(([w, h, bottom]) => ({ w, h, top: 56, bottom }));
+const VIEWS = [[390, 844, 605], [402, 874, 635], [430, 932, 693], [375, 667, 469], [1440, 900, 661]].map(([w, h, bottom]) => ({ w, h, top: 56, bottom }));
 test('THE FRAME: every country whole + clear of the header and the question at every size, big enough to know, a small one with its neighbours; the far edge of the Earth in the picture', () => {
   for (const v of VIEWS) for (const s of STOPS) {
     const H = bin.get(s.key).head, p = stopPose(H, v), e = eyeOf(p), pts = H.frame.map(q => spot(q, e, p, v.w, v.h)), x = pts.map(q => q[0]), y = pts.map(q => q[1]), w = Math.max(...x) - Math.min(...x), h = Math.max(...y) - Math.min(...y), name = `${s.key} ${v.w}: ${w.toFixed(0)} × ${h.toFixed(0)}`;

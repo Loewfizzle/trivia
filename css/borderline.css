@@ -35,7 +35,7 @@
 .bl-end { bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5%); }
 
 /* THE QUESTION */
-.bl-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 47%; background: linear-gradient(transparent, rgba(5, 4, 13, 0.7) 42%, rgba(5, 4, 13, 0.95)); opacity: 0; transition: opacity 0.3s ease; }
+.bl-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 43%; background: linear-gradient(transparent, rgba(5, 4, 13, 0.62) 40%, rgba(5, 4, 13, 0.95)); opacity: 0; transition: opacity 0.3s ease; }
 .bl-hud[data-mode='run'] .bl-shade { opacity: 1; }
 .bl-panel { position: absolute; left: 50%; width: min(100%, 560px); bottom: 0; box-sizing: border-box; padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translate(-50%, 40px); opacity: 0; visibility: hidden; transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s ease, visibility 0s 0.24s; }
 .bl-panel.is-on { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease; }

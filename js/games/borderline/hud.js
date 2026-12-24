@@ -10,7 +10,8 @@ export function createHud({ stops, onAnswer, onBack, onStart, onAgain }) {
   const halves = Array.from({ length: stops }, () => [h('i'), h('i')]);
   const marks = h('div.bl-marks', { role: 'img', 'aria-label': 'Nothing answered yet' }, halves.map(p => h('span.bl-mark', p)));
   const back = h('button.bl-back', { type: 'button', 'aria-label': 'Back', onclick: onBack, [HTML]: BACK }), head = h('header.bl-head', back, marks);
-  const small = h('span.bl-q-s'), big = h('span.bl-q-b'), num = h('b.bl-num', { 'aria-hidden': 'true' }), bar = h('i'), said = h('p.bl-sr', { role: 'status', 'aria-live': 'polite' });
+  const small = h('span.bl-q-s', '\u00a0'), big = h('span.bl-q-b', '\u00a0'),      // (never empty: the panel's height is measured before the first question)
+     num = h('b.bl-num', { 'aria-hidden': 'true' }), bar = h('i'), said = h('p.bl-sr', { role: 'status', 'aria-live': 'polite' });
   const btns = [0, 1, 2, 3].map(i => h('button.bl-choice', { type: 'button', onclick: e => { e.stopPropagation(); onAnswer(i); } }, h('span')));
   const panel = h('section.bl-panel', { 'aria-label': 'The question' }, h('div.bl-q', h('h2', small, big), num), h('div.bl-bar', bar), h('div.bl-choices', btns));
   const title = h('div.bl-open', h('h1', 'BORDERLINE'), h('button.bl-start', { type: 'button', onclick: e => { e.stopPropagation(); onStart(); } }, 'START'));
