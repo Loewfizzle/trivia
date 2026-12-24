@@ -40,3 +40,8 @@ with the sound OFF (59.5 fps, 83 ms): the first touch, where the site's engine m
 ## Not tested
 Nobody has HEARD it: the list for the owner's ears is in docs/botblitz.md "THE MIX". No real iPhone (its first run: the sound starts when the thumb first lifts; more than 1.5 s in, the start's own two sounds are skipped).
 The site's mute was tested through the engine's own signals, not on a phone.
+
+## Tests
+`tests/botblitz-sound.test.mjs` (new, 14: the files, the cues, the ding, the ears that only read, the limits, the voices, the duck, the leave) + the lab's 16, on one slowed-down core: 30 / 30. The unit suite 4,268 / 4,268
+(its first run had one red, this pass's own: the loops registered with the engine directly instead of through the site's bed hub; the code was changed, not the test). The page in Chromium + WebKit, zones 1 + 2 and
+`?sound=0`. The smoke test 44 / 44. `engine.js`, `course.js`, `tuning.js` untouched, the golden runs the same.
