@@ -180,6 +180,18 @@ export function markScreen(where, build) {
   aliveNote = { s, b, d: deviceShort(), at: now, at0: aliveNote && aliveNote.s === s ? aliveNote.at0 : now };
   writeAlive();
 }
+// NOTHING CUT OFF (Dec 24): what a lazy chunk may ask / send through window.__errlog (js/daily/foot.js — THE STALE-MODULE RULE: the hub, never an import):
+// this page's life (came back from the background · a text field had the focus = a keyboard was shown · the build) + one phone report as it is
+const life = { back: 0, at: 0, keyboard: 0 };
+const pageLife = () => ({ back: life.back, backAgo: life.at ? Math.round((Date.now() - life.at) / 1000) : null, keyboard: life.keyboard, build: aliveNote ? aliveNote.b : '' });
+const typed = e => !!e && !!e.matches && e.matches('textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="color"], [type="file"])');
+function phoneReport(kind, text) {
+  if (BOT) return;
+  try {
+    const body = JSON.stringify({ p: 'report', r: { kind, text: clip(String(text), 4000) } });
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/api/log', new Blob([body], { type: 'text/plain' })))) fetch('/api/log', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+  } catch { /* the log is polish */ }
+}
 function checkKilled() {
   let note = null;
   try { note = JSON.parse(sessionStorage.getItem(ALIVE) || 'null'); } catch { note = null; }
@@ -200,7 +212,7 @@ const onEvent = input => record(input);
 export const lazyQuiet = r => !!r && typeof r === 'object' && !!r.nsModule && /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Load failed/i.test(String(r.message || ''));
 
 if (typeof window !== 'undefined' && typeof location !== 'undefined' && !window.__errlog) {
-  window.__errlog = { reportError, pending: () => queue.slice(), seen: () => [...seen], quiet: quietCounts, recent: recentErrors };   // (CITY FIX PASS 1: + recent — wk-stallname reads a stall row's detail)
+  window.__errlog = { reportError, pending: () => queue.slice(), seen: () => [...seen], quiet: quietCounts, recent: recentErrors, life: pageLife, report: phoneReport };   // (CITY FIX PASS 1: + recent — wk-stallname reads a stall row's detail)
   window.addEventListener('error', ev => {
     // resource load errors (an <img>, <link>) have no message and target an element: not code errors
     if (ev.target && ev.target !== window && !ev.message) return;
@@ -213,5 +225,7 @@ if (typeof window !== 'undefined' && typeof location !== 'undefined' && !window.
   checkKilled();
   window.addEventListener('pagehide', clearAlive);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') clearAlive(); else writeAlive(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') { life.back++; life.at = Date.now(); } });
+  document.addEventListener('focusin', e => { if (typed(e.target)) life.keyboard++; });
   window.__errlog.killed = () => { try { return sessionStorage.getItem(ALIVE); } catch { return null; } };
 }

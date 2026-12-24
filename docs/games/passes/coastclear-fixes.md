@@ -1,5 +1,10 @@
 # COAST CLEAR — THREE FIXES (Dec 23 2026)
 
+> **CORRECTED Dec 24 — part 1 (THE STRIP) + part 4 were WRONG and are gone** (docs/games/passes/dailies-ends.md; docs/coastclear.md "THE SHORT PAGE"). The theory: iOS shows the whole screen and only lays the
+> page out 62 pt short, so a taller run fills it. In truth iOS shows only the top 812 of 874: the strip stayed, and what the taller run put below 812 was out of sight (Ben's photo, Dec 24: THE PASSWORD's
+> bottom key row cut in half). The clue was below under "Not explained" (the city's canvas is 100lvh tall too, and nothing of it showed); "Not tested: a real iPhone" was the hole. `daily-tall` was green
+> because it checked the theory, not the phone. Parts 2 (the readout) + 3 (the two clocks) stand.
+
 The brief: Ben's prompt of Dec 23 (docs/games/plan.md "COAST CLEAR — THREE FIXES"). The rules it left: docs/coastclear.md "COAST CLEAR — THREE FIXES". RE-PUBLISH: NO.
 
 ## 1 — THE STRIP

@@ -40,7 +40,7 @@ export async function logReport(body, { ip = '', ua = '', now = Date.now() } = {
   // quiet line ("old browsers: n" — /admin's STATS), never a BOOT HANG — its own 'old' note, or a 'boot' report from a below-floor UA (an old page)
   if (r.kind === 'old' || (r.kind === 'boot' && tooOld(ua))) return countQuiet('old', { ip, now });
   if (QUIET_KINDS.includes(r.kind)) return countQuiet(r.kind, { ip, now });
-  const lost = r.kind === 'lost', pre = lost ? 'lost' : 'rep', L = lost ? LOST_LIMITS : REPORT_LIMITS;
+  const lost = r.kind === 'lost', pre = lost ? 'lost' : r.kind === 'shortpage' ? 'short' : 'rep', L = lost ? LOST_LIMITS : REPORT_LIMITS;
   if (lost) r.text = r.text.slice(0, LOST_LIMITS.text);
   let n = await take(`${pre}_ip_${ipKey(ip)}`, 1, L.ipPerHour, 3600_000, now);
   if (n) n = await take(`${pre}_day_${dayKey(now)}`, 1, L.perDay, 86_400_000, now);

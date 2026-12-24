@@ -19,7 +19,7 @@ import { createDailyJudge } from '../../daily/judge.js';
 import { todayNow, onToday } from '../../daily/today.js';
 import { placeLine, NEW_BEST, COUNTS_FROM_TOMORROW } from '../../daily/today-logic.js';
 import { stampSvg, dateLineOf } from '../../daily/ticket-art.js';
-import { fillScreen } from '../../daily/tall.js';   // (THE SHORT PAGE: a home-screen app laid out short — the machine to the screen's foot)
+import { keepFoot, footColour, veiled } from '../../daily/foot.js';   // (NOTHING CUT OFF: only the height the phone really shows + the strip's colour)
 import { RUN_MS, CHUNK_MAX, packWord, ptsFor, glowParts } from './rules.js';
 import { verdictOf, clockOf, cardFirst, pointsOf } from './play.js';
 import { createBoard } from './board.js';
@@ -44,6 +44,8 @@ export const VISITS_KEY = 'gl:visits';
 const TEST = typeof location !== 'undefined' && ((/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu(?:&|=|$)/.test(location.search || '')) || !!globalThis.__glowPreview);
 const pointsLine = n => `${n} ${n === 1 ? 'POINT' : 'POINTS'}`;
 const wordsLine = n => `${n} ${n === 1 ? 'WORD' : 'WORDS'}`;
+/** the end card's own dimming over the painting (css/glow.css .gl-end) — the strip under a short page takes it too */
+const END_VEIL = { night: [3, 4, 8, 0.58], day: [40, 28, 16, 0.42] };
 const lookNow = () => (document.body && document.body.dataset.look === 'day' ? 'day' : 'night');
 const REDUCED = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** a judged word's reason, as the end card's list says it (never a code) */
@@ -73,7 +75,7 @@ export function createApiJudge() {
 }
 
 export function createView() {
-  let host = null, ctx = null, gone = false, wanted = false, offToday = null, offTall = null;
+  let host = null, ctx = null, gone = false, wanted = false, offToday = null, foot = null;
   let state = 'idle';     // 'idle' · 'welcome' · 'starting' · 'count' · 'live' · 'ending' · 'done'
   let R = null;           // the run: { grid, salt, fps, go, path, k, found: Map(word → path), pending: [], day }
   let B = null, M = null, raf = 0, lastS = -1, lastN = -1, wordT = 0, card = null, flushing = false, flushT = 0;
@@ -89,7 +91,7 @@ export function createView() {
     host.append(safe, M.el, zone);
     if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(([e]) => layout(e.contentRect.width, e.contentRect.height)); ro.observe(host); }
     else layout(host.clientWidth, host.clientHeight);
-    if (typeof MutationObserver === 'function' && document.body) { mo = new MutationObserver(() => { if (M) M.relook(); placeZone(); }); mo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] }); }
+    if (typeof MutationObserver === 'function' && document.body) { mo = new MutationObserver(() => { if (M) M.relook(); placeZone(); paintFoot(); }); mo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] }); }
     // (the other look fetched + decoded ahead — but never during a run: a decode + a new layer there would cost the swipe's frames)
     const pre = () => { if (gone || !M) return; if (playing() || state === 'ending') { setTimeout(pre, 4000); return; } M.preload(); };
     setTimeout(pre, 2500);
@@ -99,10 +101,12 @@ export function createView() {
     const cs = getComputedStyle(safe);
     fit = fitOf({ W, H, safeT: parseFloat(cs.paddingTop) || 0, safeB: parseFloat(cs.paddingBottom) || 0 });
     host.style.setProperty('--gl-s', String(fit.s));
-    M.layout(fit);
+    M.layout(fit); paintFoot();
     if (B) B.layout({ ...fit.board, pad: fit.pad, gap: fit.gap });
     placeZone();
   }
+  /** the strip under an iPhone's short page: the painting's own colour where the screen cuts it */
+  function paintFoot() { if (!foot || !fit) return; const z = fit.slices[fit.slices.length - 1]; const k = lookNow(), c = footColour('glow', k, z.a + (fit.H - z.y) / fit.s); foot.paint(card && card.el.isConnected ? veiled(c, END_VEIL[k]) : c); }
   /** the cards' zone: the pads' box (the welcome's card) widened to the LCD's top → the strip's foot (the rules card's room) */
   function placeZone() {
     if (!fit || !zone || !M) return;
@@ -302,7 +306,9 @@ export function createView() {
     const el = h('div.dy-jw-end.gl-end', h('div.dy-jw-in.gl-end-in', kick, big, stat, note, list, foot));
     zone.replaceChildren();
     host.append(el);
-    return (card = { el, big, seg, note, foot, kick, stat, list });
+    card = { el, big, seg, note, foot, kick, stat, list };
+    paintFoot();
+    return card;
   }
   /** the points in 7-segment digits (drawn once the card is laid out — one read of the canvas's box, never in a frame loop) */
   function drawPoints(C, p) {
@@ -398,7 +404,7 @@ export function createView() {
   return {
     mount(el, st) {
       host = h('div.gl-host', { style: { visibility: 'hidden' } }); el.append(host); ctx = st;   // (shown once its sheet + fonts are in — never unstyled)
-      offTall = fillScreen(host);   // (before the first fit)
+      foot = keepFoot(host);   // (before the first fit)
       build();
       want(WANT); wanted = true;   // (THE PARKED DATABASE: the words need the socket while the run is open)
       document.addEventListener('visibilitychange', onVis);
@@ -436,7 +442,7 @@ export function createView() {
       if (M) M.destroy();
       if (ro) ro.disconnect();
       if (mo) mo.disconnect();
-      if (offTall) { offTall(); offTall = null; }
+      if (foot) { foot.off(); foot = null; }
       if (host) host.remove();
       if (wanted) { release(WANT); wanted = false; }
     },

@@ -2062,9 +2062,10 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 - A story that needs a JAYWALK solo run ON THE SERVER starts it through `kit/phone-dailies.mjs#onServer` (on a slow runner the game's own wait can run out before the GO is sent: PLAY AGAIN deals one that counts).
 - `daily-lost-start.test.mjs` (the emulators): THE START KEY for all four games. Unit: `daily-again`, `wake-lock`, `prism-short-end`.
 
-## COAST CLEAR — THREE FIXES (Dec 23 2026 — docs/games/passes/coastclear-fixes.md)
-- Unit: `tests/daily-tall.test.mjs` (the short page's rule, who switches it on, no import, no frame loop) · `tests/dfix5.test.mjs` (the readout gone, the timing kept).
-- `node tests/integration/daily-tall.mjs "<chromium>" [outDir] --games=coastclear,password,glow --old=<the code before, any serve.mjs>` — LOCAL (≈ 8 min): THE SHORT PAGE in two emulations (the window
-  short = the measured fallback; the page's box short in a full window = 100lvh, real pixels, real taps), against the same phone without the fault, box for box; a browser tab against the code before;
-  the real app before / after a run (`--only=leave` needs the emulators); THE TWO CLOCKS. `SLOW=4` on one core. No computer browser shows iOS's own fault: a green run says nothing about a real iPhone.
+## DAILIES: NOTHING CUT OFF (Dec 24 2026 — docs/games/passes/dailies-ends.md; it replaces Dec 23's THE SHORT PAGE tests, which asserted the wrong thing)
+- Unit: `tests/daily-tall.test.mjs` (the smaller height wins, nothing placed by `screen.height` / 100lvh, who switches it on, the strip's colours, the report) · `tests/dfix5.test.mjs` (no readout).
+- `node tests/integration/daily-tall.mjs "<chromium>" [outDir] --old=<the code before, any serve.mjs>` — LOCAL (about 1 minute a section, `POOL` pages at once): `--only=cut` (a window of 812 on 874, 873
+  on 932: every key, square, pad, button + line of text inside it) · `shrink` (874 → 812 → 874 in mid-run) · `same` (PLAY box for box as the code before, full windows + Safari) · `ends` (the end
+  screens, the double tap) · `leave` (the background put back; the real app needs the emulators) · `clocks`. `SLOW=6` on one core.
+- It gives Chromium an iPhone's NUMBERS; no computer browser has iOS's own fault. A green run says a control is inside the window the page is TOLD about, nothing about a real iPhone.
 - Two pages are compared by what is VISIBLE (opacity ≥ 0.01): the pictures a daily fetches ahead depend on how long it has been open.

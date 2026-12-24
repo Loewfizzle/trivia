@@ -26,5 +26,5 @@ export const api = (n, b) => W.api(n, b);
 export const todayNow = () => W.today, onToday = () => noop;
 export const createBoard = (p, o) => { W.board = o; return { layout: noop, setGrid: noop, setLive: noop, setCount: noop, destroy: noop, test: {} }; };
 export const createMachine = () => ({ el: new El('m'), layout: noop, relook: noop, preload: noop, title: noop, lcd: { show: t => { W.lcd = t; }, word: noop, plus: noop, found: noop, flash: noop }, score: noop, meter: noop, strip: w => { W.strip = w; }, sparks: noop, boxes: () => ({}), destroy: noop });
-export const plateTitle = () => [], segSheet = noop, drawSeg = noop, fitOf = () => ({ s: 1, board: { x: 0, y: 0, w: 1, h: 1 }, pad: 1, gap: 1 });
+export const plateTitle = () => [], segSheet = noop, drawSeg = noop, fitOf = () => ({ s: 1, board: { x: 0, y: 0, w: 1, h: 1 }, pad: 1, gap: 1, H: 1, slices: [{ a: 0, b: 1, y: 0, k: 1 }] });
 export const glowSfx = new Proxy({}, { get: (_, k) => (k === 'bytes' ? () => Promise.resolve() : noop) });

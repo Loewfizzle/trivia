@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>THE SHORT PAGE — a daily's run on its real screen</title>
+<title>NOTHING CUT OFF — a daily's run on its real screen</title>
 <link rel="icon" href="data:,">
 <!-- COAST CLEAR — THREE FIXES (Dec 23 — docs/coastclear.md "THE SHORT PAGE"): a daily's RUN opened by the REAL js/screens/daily.js#openRun (its own
      full-screen overlay, the ‹ BACK, the city's place under it), without Firebase or /api: the calls answered in the page by the server's own pure
-     rules on a fixed test board (tall-fake-api.js). daily-tall.mjs measures it in an emulated home-screen app laid out short.
+     rules on a fixed test board (tall-fake-api.js). daily-tall.mjs measures it in an emulated home-screen app whose page is short.
        ?game=coastclear | password | glow   &look=night | day
        &view=play | clear | caught          coastclear: mid-run (the first run's hint with &hint=1) · the end screens
-       &view=play | crack | fail            password
+       &view=play | play2 | crack | fail    password (play2 = THE BACK ROOM in play · crack12 / fail12 = the longest results: 6 + 6 guesses)
        &view=rules | welcome | play | end   glow
      window.__tallOpen() / __tallClose()    leave the run / open it again (a resume) -->
 <link rel="stylesheet" href="/css/base.css">
@@ -71,7 +71,8 @@ if (game === 'password') {
   const W = ['CRANE', 'LIGHT'];
   let run = createRun({ startedAt: T0 }), score = null;
   const say = (...ws) => { for (const w of ws) run = serverGuess(run, w, W, Date.now() - 2000).run; };
-  if (view === 'play') say('TRAIN', 'CRATE'); if (view === 'crack') say('TRAIN', 'CRANE', 'STORM', 'LIGHT'); if (view === 'fail') say('TRAIN', 'CRATE', 'PLUMB', 'STORK', 'MOUND', 'FIGHT');
+  const SIX = ['TRAIN', 'CRATE', 'PLUMB', 'STORK', 'MOUND'];
+  if (view === 'play') say('TRAIN', 'CRATE'); if (view === 'play2') say('TRAIN', 'CRANE', 'STORM'); if (view === 'crack12') say(...SIX, 'CRANE', ...SIX, 'LIGHT'); if (view === 'fail12') say(...SIX, 'CRANE', ...SIX, 'FIGHT'); if (view === 'crack') say('TRAIN', 'CRANE', 'STORM', 'LIGHT'); if (view === 'fail') say('TRAIN', 'CRATE', 'PLUMB', 'STORK', 'MOUND', 'FIGHT');
   api.password = {
     start: () => ({ startedAt: T0, done: score, day: DAY, now: Date.now(), run: runView(recordOf(run), W, { day: DAY, uid: 'pv', startedAt: T0 }) }),
     guess: b => { const r = serverGuess(run, b.word || b.guess, W, Date.now()); run = r.run; return { ...r.resp, ...(r.resp.done ? { finishedAt: run.finishedAt } : {}) }; },
@@ -100,7 +101,7 @@ window.__tallClose = async () => { setState({ daily: null }); await wait(() => !
 window.__tallOpen = async () => {
   setState({ daily: { v: 'run', id: game } });
   if (game === 'coastclear') { await wait(() => window.__coastclear && window.__coastclear.ready() && !document.querySelector('.cc-bare')); if (view !== 'play') await wait(() => window.__coastclear.state().end); }
-  if (game === 'password') { await wait(() => window.__password && !window.__password.busy() && !window.__password.state().moment && !document.querySelector('.pw-bare')); if (view !== 'play') await wait(() => window.__password.state().end); }
+  if (game === 'password') { await wait(() => window.__password && !window.__password.busy() && !window.__password.state().moment && !document.querySelector('.pw-bare')); if (!view.startsWith('play')) await wait(() => window.__password.state().end); }
   if (game === 'glow') {
     await wait(() => window.__glowRun && window.__glowRun.state() !== 'idle');
     if (view === 'play' || view === 'end') {

@@ -18,7 +18,7 @@ import { PING_MS, SURF_MS, digOnOf, downAct } from './logic.js';
 import { foldAnswer, emptyView, clockMs, finalMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
 import { retryable, recordFinish, tickTurn, endActions, endShare, NOT_RECORDED } from '../../daily/end.js';
 import { runDayKey } from '../../daily/clock.js';
-import { fillScreen } from '../../daily/tall.js';   // (THE SHORT PAGE: a home-screen app laid out short — the console to the screen's foot)
+import { keepFoot, footColour } from '../../daily/foot.js';   // (NOTHING CUT OFF: only the height the phone really shows + the strip's colour)
 import { createApiJudge } from './judge.js';
 import { ccSfx, ccSfxBytes, ccSfxStop } from './sfx.js';
 import { lazyImport } from '../../ui/lazy-import.js';
@@ -54,7 +54,7 @@ const anim = (el, kf, o) => { try { return el && el.animate ? el.animate(kf, o) 
 export { PING_MS, SURF_MS };
 
 export function createView() {
-  let root = null, st = null, judge = null, gone = false, offTall = null;
+  let root = null, st = null, judge = null, gone = false, foot = null;
   let view = emptyView(), om = new Map(), ls = new Set(), ready = false, mode = 'dig', day = null, doneScore = null, finished = null, ended = false;
   let buoys = new Set(), pending = new Set(), inflight = new Map(), seq = 0, offset = 0, bestRtt = Infinity, net = false;
   let queue = [], flying = false, calls = 0;   // DFIX3 — the taps waiting for the next call; one coalesced call in flight at a time; the calls made
@@ -77,7 +77,7 @@ export function createView() {
     // THE RADAR (the owner, Dec 20): Grok's painted console fills the screen (scene.js); the game draws only the live pieces into its painted
     // shapes, where THE FIT (fit.js — a ResizeObserver, never a read in play) puts them: the board on the screen face, the time in the LED window,
     // the beacons left in the counter window, the three warning lamps (the -lit painting's domes), DIG / BEACON as backlit glass in the wells
-    scene = createScene({ onShown: () => { if (root) root.classList.remove('cc-bare'); } });
+    scene = createScene({ onShown: () => { if (root) root.classList.remove('cc-bare'); paintFoot(); } });
     els.safe = h('i.cc-safe', { 'aria-hidden': 'true' });
     els.sign = h('h1.cc-sign.cc-sr', 'COAST CLEAR');   // (painted on the name plate — said to a screen reader only)
     els.head = h('header.cc-head', els.sign);
@@ -163,6 +163,8 @@ export function createView() {
     fitRO.observe(root);
   }
   const px = v => `${v.toFixed(2)}px`;
+  /** the strip under the page (an iPhone's short one): the painting's own colour where the screen cuts it */
+  const paintFoot = () => { if (foot && fit && scene) { const k = scene.name(); foot.paint(footColour('coastclear', k, (fit.H - fit.bot[k].y) / fit.s)); } };
   function layout(Wd, Hd) {
     if (!root || !(Wd > 0) || !(Hd > 0)) return;
     const cs = getComputedStyle(els.safe);
@@ -171,7 +173,7 @@ export function createView() {
     root.style.setProperty('--u', String(s));
     root.style.setProperty('--cc-cell', px(b.c));
     root.style.setProperty('--cc-gap', px(b.g));
-    scene.layout(fit);
+    scene.layout(fit); paintFoot();
     Object.assign(els.face.style, { left: px(f.x), top: px(f.y), width: px(f.w), height: px(f.h) });
     Object.assign(els.board.style, { left: px(b.x - f.x), top: px(b.y - f.y), width: px(b.w), height: px(b.h) });
     Object.assign(els.water.style, { left: px(b.x - f.x), top: px(b.y - f.y), width: px(b.w), height: px(b.h) });
@@ -746,7 +748,7 @@ export function createView() {
       judge = (state && state.judge) || createApiJudge();
       const g = state && state.game;
       if (g && g.run) setView({ ...emptyView(), ...g.run });
-      offTall = fillScreen(root);   // (before the first fit)
+      foot = keepFoot(root);   // (before the first fit)
       build();
       paintAll();
       ccSfxBytes();   // (the sounds' bytes now; they decode once the audio is unlocked — never a wait, never a throw)
@@ -777,7 +779,7 @@ export function createView() {
       if (bc) { bc.destroy(); bc = null; } coreOf.clear();
       if (press) clearTimeout(press.t);
       if (root) { clear(root); root.classList.remove('cc-screen', 'is-end', 'is-leaving', 'is-wash', 'cc-bare'); delete root.dataset.ready; delete root.dataset.mode; delete root.dataset.out; for (const v of ['--u', '--cc-cell', '--cc-gap', '--cc-face-x', '--cc-face-y', '--cc-face-w', '--cc-face-h', '--cc-foot-y', '--cc-foot-h', '--cc-end-pt', '--cc-end-pb', '--cc-end-cell', '--cc-end-cell-rec', '--cc-end-gap']) root.style.removeProperty(v); }
-      if (offTall) { offTall(); offTall = null; }
+      if (foot) { foot.off(); foot = null; }
       delete window.__coastclear;
       root = null; cells.length = 0; press = null; pending = new Set(); inflight = new Map(); landing.clear(); beams = 0; queue = []; flying = false; taps.length = 0;
       pings = 0; downs = 0; touches = 0; touched = 0;
