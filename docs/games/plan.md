@@ -2504,6 +2504,14 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   BLACKOUT (black, white lines → electric blue) · SUNRISE (bright peach, cream → magenta dusk) · ICE (white, pale blue → midnight navy) · REAL EARTH (day → city lights). The answer colour may change
   with the look. Solid = right, hollow = missed in every one.
 - **ORDER:** P3 this · P4 the looks 2 to 7 with a lab switch, weak ones dropped · P5 REAL EARTH · then the logo, the real end screen (tap to see what you missed) and the daily itself.
+- **After P3 (Ben, Dec 24):** looks and plays good. It is tough and is supposed to be: leave the difficulty.
+- **THE TITLE:** BORDER over LINE, split by a real border (France and Spain). Drawn by the game, no Grok picture. He approved the picture.
+- **A MISS** (changes the old rule "solid = right, hollow = missed" ON THE MAP ONLY): the right place is always the brightest thing, filled in the answer colour; the player's wrong pick is only an outline.
+  In the header, the buttons and the end screen, solid = right and hollow = missed stays.
+- **MULTIPLAYER IS NO LONGER PARKED** (replaces "Solo + multiplayer are PARKED" above): 2 to 8 players, the same 20 questions at the same moment. While answering you see only who has locked in; at the
+  reveal everyone's marker lands on the answer they picked; it moves on when all have answered. Right answers only, time breaks ties. A scoreboard at the end.
+- **NO LEADERBOARD** for this game. The daily counts as a normal daily. Practice = a room of one, nothing saved.
+- **ORDER** (replaces the one above): P4 this · the daily (server first, then the end screen + going live) · multiplayer (two passes) · REAL EARTH last, after going live.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
