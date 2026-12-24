@@ -19,14 +19,15 @@ void main() { vQ = position.xy * 2.0; vC = aC; vK = aS.z;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0); }`;
 const F = /* glsl */`
 precision highp float; uniform float uNight, uGlow; varying vec2 vQ; varying vec4 vC; varying float vK;
-void main() { float a = 0.0, w = 0.0; vec2 q = abs(vQ);
+void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0; vec2 q = abs(vQ);
   if (vK < 0.5) { float d = q.x * (1.0 + 1.1 * max(0.0, -vQ.y)) + 0.16 * q.y * q.y * q.y; a = 1.0 - smoothstep(0.45, 0.85, d); a *= smoothstep(-1.0, -0.2, vQ.y) * (1.0 - smoothstep(0.88, 1.0, vQ.y)); w = 1.0 - smoothstep(0.12, 0.36, d); }
   else if (vK < 1.5) { float d = q.x + q.y; a = 1.0 - smoothstep(0.75, 1.0, d); w = 1.0 - smoothstep(0.1, 0.55, d); }
   else if (vK < 2.5) { float d = length(vQ); a = smoothstep(0.7, 0.93, d) * (1.0 - smoothstep(0.95, 1.0, d)) + 0.16 * (1.0 - smoothstep(0.9, 1.0, d)); w = smoothstep(0.87, 0.93, d) * (1.0 - smoothstep(0.94, 0.98, d)); }
   else if (vK < 3.5) { float y = vQ.y * 0.5 + 0.5, k = fract(y * 3.0), d = abs(k - 0.62 + q.x * 0.34); a = (1.0 - smoothstep(0.1, 0.17, d)) * (1.0 - smoothstep(0.86, 0.98, q.x)) * (1.0 - 0.75 * floor(y * 3.0) / 3.0); w = 0.25; }
   else { float d = length(vQ), r = min(q.x, q.y); a = (1.0 - smoothstep(0.0, 1.0, d)) * 0.5 + (1.0 - smoothstep(0.0, 0.09, r * (1.0 + d))) * (1.0 - smoothstep(0.4, 1.0, d)); w = 1.0 - smoothstep(0.05, 0.4, d); }
   a = clamp(a, 0.0, 1.0) * vC.a; if (a < 0.004) discard;
-  vec3 c = mix(vC.rgb, vec3(1.0), w * mix(vK < 0.5 ? 0.12 : 0.6, 0.85, uNight)); gl_FragColor = vec4(c * a * (1.0 + 0.4 * uGlow), a * mix(1.0, vK > 1.5 && vK < 2.5 ? 0.12 : 0.45, uNight)); }`;
+  if (uNight < 0.5 && vK > 0.5 && vK < 2.5) { a = min(1.0, a * 1.5); vC2 *= vec3(1.0, 0.78, 0.45); }   // (by day light can't add up: a deeper gold that covers)
+  vec3 c = mix(vC2, vec3(1.0), w * mix(vK < 0.5 ? 0.12 : 0.6, 0.85, uNight)); gl_FragColor = vec4(c * a * (1.0 + 0.4 * uGlow), a * mix(1.0, vK > 1.5 && vK < 2.5 ? 0.12 : 0.45, uNight)); }`;
 
 export function createFx(S) {
   const { geo, a } = instanced(new THREE.PlaneGeometry(1, 1), N, { aP: 4, aS: 4, aC: 4 }), P = a.aP.array, Z = a.aS.array, C = a.aC.array;

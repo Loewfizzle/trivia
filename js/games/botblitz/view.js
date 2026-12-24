@@ -144,8 +144,9 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (a > 0.01) {
         const top = Math.max(0.2, R[0]); tmp.set(s.x, 1.05 - top * top * S.uBend.value, -top).project(cam);
         const px = (tmp.x + 1) / 2 * vw, py = (1 - tmp.y) / 2 * vh, half = hud.half() * (1 + bump * 0.16), x = Math.max(half + 12, Math.min(vw - half - 12, px)), y = Math.max(140, py - hud.tagH / 2 - 14);
-        const c = tint > 0 ? GOLD : RED, k = Math.min(1, Math.abs(tint) * 1.6), eR = TEAM[0] + (c[0] - TEAM[0]) * k, eG = TEAM[1] + (c[1] - TEAM[1]) * k, eB = TEAM[2] + (c[2] - TEAM[2]) * k;
-        E3[0] = eR; E3[1] = eG; E3[2] = eB; T3[0] = 1 + (c[0] - 1) * k * 0.75; T3[1] = 1 + (c[1] - 1) * k * 0.75; T3[2] = 1 + (c[2] - 1) * k * 0.75;
+        const c = tint > 0 ? GOLD : RED, k = Math.min(1, Math.abs(tint) * 1.6), q = Math.abs(k * 2 - 1), e = k > 0.5 ? c : TEAM;   // (gold / red → white → cyan: never through green — an enemy's colour)
+        for (let i = 0; i < 3; i++) E3[i] = 1 + (e[i] - 1) * q;
+        T3[0] = 1 + (c[0] - 1) * k * 0.75; T3[1] = 1 + (c[1] - 1) * k * 0.75; T3[2] = 1 + (c[2] - 1) * k * 0.75;
         if (hud.frame(shownN, x, y, Math.max(-half + 30, Math.min(half - 30, px - x)), 1 + bump * bump * 0.2, a, E3, T3)) renderer.render(hud.scene, hud.cam);
       }
     },
