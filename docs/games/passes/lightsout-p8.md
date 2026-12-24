@@ -83,3 +83,5 @@ the models lab 23 · the sound in the lab 22, its player 13 (once on ONE core: 8
 feel · hold · bot · `/api` · `database.rules.json` · `js/config.js`; the six other models byte-identical.
 **NOT TESTED:** a real iPhone / Safari (the look, the speed, the sound through its speaker) · how the mix SOUNDS (no agent can hear) · a rollback in the middle of a turn, by eye · online play with the sound (it is off).
 Not run, by the prompt: seed sweeps, the cross-engine run, the sim, the rules + `/api` suites.
+
+**THE CLOUD:** pushed be1c3ed5 (Dec 23) → tests 51494578099 GREEN, all nine jobs (the sound player's 13 ran there for the first time); LIVE (deploy-watch 51494578108), the brute.glb on the site = the committed one.
