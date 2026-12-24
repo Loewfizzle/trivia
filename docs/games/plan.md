@@ -2444,3 +2444,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **THE ZONES' TRACK COLOURS (P3A):** 1 deep space = dark blue + cyan rails · 2 Mars = pale stone · 3 the alien city = charcoal + gold rails · 4 the black hole = near-black + white-gold edges ·
     OVERTIME = black glass + white streaks. Gates and bots keep their colours in every zone.
   - **DAILY TRIES:** undecided (1 or 3).
+- **BOT BLITZ P2B — THE OWNER'S DECISIONS (Ben, Dec 24):**
+  - **RED GATES CAN TURN BLUE:** small ones if you commit early and stay on them, big ones only shrink. A good player gets about 1-2 jackpots in a 2-minute run.
+  - **ROCKS can really be shot:** line up early and it pays.
+  - **"Always the locked gate" must be a bad plan.**
+  - **MEGA BOT** = a rare supply pod, 8 s. **LASER GATES** = a tax on a wide army, never a run-ender.
