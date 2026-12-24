@@ -2454,6 +2454,12 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **SCORE = distance rolled + the army banked at every mothership stop** (you keep the bots).
   - **The run speeds up gently.** MEGA BOT is bigger. × / ÷ is the wrong pick at most ~62 % of the time.
   - **ORDER:** P3A endless + zones + score · P3B leaderboards, the chase, the full end card · P3C boss + OVERTIME · P4 daily · P5 cards, enemy names, polish.
+- **BOT BLITZ P3B — THE OWNER'S DECISIONS (Ben, Dec 24; after five real runs: it looks amazing, sounds good, feels smooth, but it is too easy, there is too little to dodge and "it doesn't have that special hook yet"):**
+  - **THE HOOK: GRAY HUNTS YOU, THEN MEGA BOT SMASHES IT.** Gray steel can never be shot, anywhere in the game: gates or rocks. You dodge it all run, then you turn giant and crush it.
+  - **"Hard math OR hard dodging, never both" is RETIRED.** The new rule: ONE danger at a time beside a pair, and it never covers the numbers.
+  - **WEAPON GATES are steel too,** like × and ÷.
+  - **A typical run is about 2:30.**
+  - **ORDER (replaces P3A's):** P3B the hunt · P3C BLITZ (five right in a row) + GUARDED GATES · P3D boss + OVERTIME · P3E leaderboards · P4 daily · P5 cards, enemy names, polish.
 
 
 ## BORDERLINE (Ben, Dec 24)
