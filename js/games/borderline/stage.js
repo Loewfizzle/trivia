@@ -39,8 +39,10 @@ export function createStage(app, o = {}) {
   const ready = i => { if (i === 'usa') return !!A; const s = run.stops[i]; return !!(s && GL.has(s.key)); };
   async function fetchStop(key) { if (maps.has(key)) return maps.get(key); const p = loadStop(key).then(m => { if (dead) return null; GL.set(key, G.build(m)); return m; }); maps.set(key, p); p.catch(() => maps.delete(key)); return p; }
   let usaP = null;
+  /** a frame goes by, and more while something moves: what is made ahead is made in the quiet moments (the opener, a question) */
+  const rest = async () => { do { await new Promise(r => requestAnimationFrame(r)); if (dead) throw new Error('gone'); } while (!hold && run && !['open', 'q', 'held', 'tell', 'end'].includes(run.phase)); };
   /** America: its files, its things on the GPU, its layout at this size — all of it long before the flight there */
-  async function fetchUsa() { if (A) return; usaP ||= loadUsa().then(u => { if (dead) return; usa = u; const F = G.land(u); A = createAmerica({ usa: u, F, G, hud, now, calm, snd, lines: outlines(u.info, u.sheets) }); A.fit(view); }); const p = usaP; try { await p; } catch (e) { usaP = null; throw e; } }
+  async function fetchUsa() { if (A) return; usaP ||= loadUsa().then(async u => { if (dead) return; const F = await G.land(u, rest); usa = u; A = createAmerica({ usa: u, F, G, hud, now, calm, snd, lines: outlines(u.info, u.sheets) }); A.fit(view); }); const p = usaP; try { await p; } catch (e) { usaP = null; throw e; } }
   /** asked for until it is here (a dead spot on the line never ends a run) */
   const sure = async (get, on = () => true) => { for (;;) { try { return await get(); } catch (e) { if (dead || !on()) return null; await new Promise(r => setTimeout(r, 1500)); } } };
   /** the stops of this run, the next ones asked for ahead (one after another: the first is what the player waits for), then America */
@@ -267,7 +269,7 @@ export function createStage(app, o = {}) {
     frame(now(), 0.016); el.classList.add('is-ready'); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)
     if (run.stops.length) { const first = run.stops[0].key; await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); closeFor(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); }
-    if (nStates) { const w = async () => { await sure(fetchUsa); if (!dead) A.warm(pose, show); }; if (run.stops.length) w(); else await w(); }
+    if (nStates) { const w = async () => { await sure(fetchUsa); if (dead || !A) return; await rest(); if (!flatOn()) A.warm(pose, show); }; if (run.stops.length) w(); else await w(); }
     deck(); if (o.autoplay) go(1);
   })();
   return {

@@ -94,8 +94,12 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
       G.uT.value.set(...H.c); G.uE.value.set(...H.e); G.uN.value.set(...H.n); G.uReach.value = H.reach; own.uExt.value = H.ext; G.uWReach.value = H.wreach; own.uWExt.value = H.wext; G.uOwn.value = H.id; wideU.uC.value.set(...H.c); wideU.uS.value = H.ws; G.uSdfExt.value = H.sdf; G.uDeep.value = H.deep;
       nearU.uC.value.set(...H.c); nearU.uS.value = H.ls; for (const u of [blockU, rimU, footU]) { u.uC.value.set(...H.c); u.uS.value = H.bs; } blockU.uLamp.value.copy(L); blockU.uR0.value = H.r;
     },
-    /** the flat map's things: made once, ahead of the flight to it */
-    land(usa) { if (!flat) { flat = createFlat(G, mat, usa, { ADD, OVER, tex, renderer }); flat.day.forEach(m => scene.add(m)); flat.night.forEach(m => glow.add(m)); for (const m of [...flat.day, ...flat.night]) m.visible = false; } return flat; },
+    /** the flat map's things: made once, ahead of the flight to it, piece by piece (`rest`: a quiet frame), its programs compiled beside the show (a first use that waits for them = 0.3 s of nothing) */
+    async land(usa, rest) {
+      if (flat) return flat; const made = await createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }), all = [...made.day, ...made.night], day = new THREE.Group(), night = new THREE.Group(); day.add(...made.day); night.add(...made.night);
+      await rest(); renderer.setRenderTarget(rt[0]); const a = renderer.compileAsync(night, cam, glow); renderer.setRenderTarget(null); await a; await rest(); await renderer.compileAsync(day, cam, scene); await rest();
+      for (const m of all) m.visible = false; made.day.forEach(m => scene.add(m)); made.night.forEach(m => glow.add(m)); return flat = made;
+    },
     flat: () => flat, eye: () => eye,
     capital(p) { if (stop) blockU.uCap.value.set(p[0] * stop.head.e[0] + p[1] * stop.head.e[1] + p[2] * stop.head.e[2], p[0] * stop.head.n[0] + p[1] * stop.head.n[1] + p[2] * stop.head.n[2]); },
     free: drop, stop: () => stop,

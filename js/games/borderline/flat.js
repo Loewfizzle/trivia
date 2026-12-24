@@ -12,8 +12,8 @@ function rows(P, X, n, runs) {
   for (const [m, a, b, close, off] of runs) { let far = 0; const from = i; for (let k = 0; k < m + (close ? 1 : 0); k++, i++) { const s = (off + (close ? k % m : k)); A[i * 4] = P[s * 2]; A[i * 4 + 1] = P[s * 2 + 1]; if (k) far += Math.hypot(A[i * 4] - A[i * 4 - 4], A[i * 4 + 1] - A[i * 4 - 3]); A[i * 4 + 3] = far; for (let j = 0; j < 3; j++) B[i * 4 + j] = X[s * 3 + j]; I[i * 4] = a; I[i * 4 + 1] = b; A[i * 4 + 2] = k < m + (close ? 0 : -1) ? 1 : 0; } if (i === from) i++; }
   return { A, B, I, n: i };
 }
-/** createFlat(G (the uniforms everything shares), mat, usa (maps.js#loadUsa), { ADD, OVER, tex, renderer }) */
-export function createFlat(G, mat, usa, { ADD, OVER, tex, renderer }) {
+/** createFlat(G (the uniforms everything shares), mat, usa (maps.js#loadUsa), { ADD, OVER, tex, renderer, rest }) — a sheet at a time: `rest()` lets a frame or more go by between two */
+export async function createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }) {
   const st = new Float32Array(64 * 2 * 4), stT = new THREE.DataTexture(st, 64, 2, THREE.RGBAFormat, THREE.FloatType); stT.magFilter = stT.minFilter = THREE.NearestFilter;
   for (const s of Object.values(usa.info.states)) st.set([s.c[0], s.c[1], s.e, s.deep], (64 + s.id) * 4); stT.needsUpdate = true;
   const sq = tex(usa.sdf), city = tex(usa.lights, { mips: true }); renderer.initTexture(sq); renderer.initTexture(city);
@@ -24,6 +24,7 @@ export function createFlat(G, mat, usa, { ADD, OVER, tex, renderer }) {
   const table = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(TABLE_V, TABLE_F, { ...F, uShow: U(0), uWin: U(new THREE.Vector4()) }, { ...ADD, side: THREE.DoubleSide }))); gone.push(table.geometry); day.push([0, table]);
   const ribbon = r => { const g = new THREE.InstancedBufferGeometry(); g.index = strip.index; g.setAttribute('position', strip.attributes.position); const a = new THREE.InstancedInterleavedBuffer(r.A, 4), b = new THREE.InstancedInterleavedBuffer(r.B, 4), i = new THREE.InstancedInterleavedBuffer(r.I, 4); g.setAttribute('aA', new THREE.InterleavedBufferAttribute(a, 4, 0)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(a, 4, 4)); g.setAttribute('aXA', new THREE.InterleavedBufferAttribute(b, 4, 0, true)); g.setAttribute('aXB', new THREE.InterleavedBufferAttribute(b, 4, 4, true)); g.setAttribute('aIds', new THREE.InterleavedBufferAttribute(i, 4, 0)); g.instanceCount = r.n - 1; gone.push(g); return g; };
   for (const [name, D] of Object.entries(usa.sheets)) {
+    await rest();
     const info = usa.info.sheets[name], own = { uPut: U(new THREE.Vector4(1, 0, 0, 0)), uMid: U(new THREE.Vector4(info.mid[0], info.mid[1], info.half, name === 'ne' ? 1 : 0)), uWin: U(new THREE.Vector4()), uShow: U(0), uSheet: U(name === 'ak' ? 1 : name === 'hi' ? 2 : 0), uThin: U(name === 'ak' || name === 'hi' ? 0.72 : 1) }, n = D.v.length / 2, R = info.rings;
     const top = new THREE.BufferGeometry(); top.setAttribute('aP', new THREE.BufferAttribute(D.v, 2, true)); top.setAttribute('aX', new THREE.BufferAttribute(D.x, 3, true)); top.setAttribute('aId', new THREE.BufferAttribute(D.i, 1)); top.setAttribute('aW', new THREE.BufferAttribute(new Int8Array(n * 4).fill(1), 4)); top.setIndex(new THREE.BufferAttribute(D.f, 1));
     // the walls: every ring's points twice (low, high). An edge that two rings of ONE state share (Washington, D.C. in Maryland) is no edge
