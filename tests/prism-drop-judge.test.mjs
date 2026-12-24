@@ -61,10 +61,11 @@ test('A WHOLE RUN: a checkpoint every 30 s (bounded, NEVER replayed) → the fin
   const mins = P.run.k * TICK / 60_000;
   assert.ok(S.calls <= Math.ceil(mins * 2) + 2 && S.calls <= 30, `${S.calls} uploads for ${mins.toFixed(1)} min of play (the start + the finish on top)`);
   assert.equal(S.rec.sv, undefined, 'no snapshot kept — nothing was replayed on the way');
-  const F = S.finish();
+  // (THE WORK ITSELF, not the wall clock: a PC busy with other suites parks this process for 0.3 s — red for the neighbours’ work, Dec 24. The same limit)
+  const w0 = process.cpuUsage(), F = S.finish(), w = process.cpuUsage(w0), work = (w.user + w.system) / 1000;
   assert.ok(F.score != null, `scored: ${F.refused}`);
   assert.equal(F.score, scoreOf(P.run.k * TICK, P.run.eng.lines));
-  assert.ok(F.ms < 200, `the finish's whole replay ${F.ms.toFixed(1)} ms`);
+  assert.ok(F.ms > 0 && work < 200, `the finish's whole replay ${work.toFixed(1)} ms of work`);
   // once ended, nothing else moves it
   assert.equal(S.move('checkpoint', P.body()).refused, 'done');
 });

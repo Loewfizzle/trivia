@@ -19,9 +19,9 @@ test('the same seed gives the identical course; another seed a different one', (
 });
 
 test('generation is quick and the course is long enough for any ride', () => {
-  const t0 = performance.now();
-  const c = createCourse('speed');
-  assert.ok(performance.now() - t0 < 300, 'generated in under 300 ms');
+  // (THE WORK ITSELF, not the wall clock: a PC busy with other suites parks this process for 0.3 s — red for the neighbours’ work, Dec 24. The same limit)
+  const t0 = process.cpuUsage(), c = createCourse('speed'), w = process.cpuUsage(t0), ms = (w.user + w.system) / 1000;
+  assert.ok(ms < 300, `generated in under 300 ms of work (${ms.toFixed(1)})`);
   assert.ok(xAtNominal(c, SUDDEN_T + 120) < c.L - 500);
 });
 

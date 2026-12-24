@@ -1614,6 +1614,10 @@ is below, VERBATIM (as of `48e3e157`). New detail goes in the sections above, no
   a plain host's REMATCH. `server.test.mjs`'s FREEFALL blocks: the kill switch OFF first, then ON — the cards, THE AVERAGE from the 5th
   run, the public tab, THE HELD LIST end to end (RELEASE once, REJECT nothing).
 
+## A SPEED LIMIT IN A UNIT TEST IS THE WORK'S, NOT THE CLOCK'S (Dec 24 — BOT BLITZ P3B)
+Two unit tests with a limit in ms (SLIP's course, PRISM DROP's finish) went red while about 60 test processes shared 16 threads: the process was parked, its own work took 4 and 29 ms. Such a test measures `process.cpuUsage()` around the work, with the
+same limit. The unit suite in shards on this PC: `--test-concurrency=4` with four shards, never four runners with a full set of workers each.
+
 ## TESTS ARE NEVER DATE-BOUND (the owner, Nov 28 — JAYWALK FIXES + MATCH; docs/games/plan.md)
 - A test's dates come from "now" or a FIXED test clock — never a hard-coded day that a calendar can pass. An expiring grace window is tested on BOTH
   sides with a fixed clock — and once it is over its branch + its date come OUT (HIGH RISE GO FIX: THE PROOF PASS's old-phone cutoff, Nov 27 09:00

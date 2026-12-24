@@ -54,7 +54,10 @@ gate every time lasts longer than before, because the late pairs are even; again
 - **Speed** (Beelink, the real compositor, 390 × 844 at 3 ×, `--cpu 4`, after the fix round): combat in zones 1 – 5, the storm with 500 bots, the rampage, 3 s each: 60 fps, p50 16.7 ms, p95 16.8 ms, 0 % over 20 ms.
 - **No hitch at a first appearance:** the whole rampage from before his pod (12 s), the whole storm (9 s) and the tour's first 45 s, where every new thing comes for the first time: 3,960 frames, not one over 20 ms.
 - **Unit tests** for the new rules (gray, the 30 %, the storm at 50 / 200 / 500, the rampage with and without him, one blow, one danger a pair, closer math, the human-like player), replay + hash, the golden runs; run on one core of this PC too: 90 of 90.
-- **Everything else, locally:** the whole unit suite 4,335 / 4,335; the smoke test on the emulators 46 / 46; /botblitz-lab opens in Chromium + WebKit; the mix (`botblitz-mix.mjs`): no clipping, the fight after the site’s limiter peaks at −3.9 dBFS.
+- **Everything else, locally:** the whole unit suite 4,336 / 4,336 (after the rebase); the smoke test on the emulators 46 / 46; /botblitz-lab opens in Chromium + WebKit; the mix (`botblitz-mix.mjs`): no clipping, the fight after the site’s limiter peaks at −3.9 dBFS.
+- **Two reds on the way, neither this game's:** SLIP's course ("under 300 ms") and PRISM DROP's finish ("under 200 ms") in the last unit run. The cause: my four parallel runners put ~60 processes on 16 threads, and both tests read the wall clock.
+  They measure the work's own CPU time now, with the same limits (4 and 29 ms of work) → docs/testing.md.
+- **One of this pass's own tests** went red after the fix round (it asked for the word "LEFT"): it checks the new "= 23" now, and that no direction word comes back.
 
 ## Fresh eyes (one review of the 14 pictures by someone who had not seen the pass, one fix round)
 | found | done |
