@@ -2474,7 +2474,13 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - If the armour makes the game too easy, he is fine with changing or dropping it.
   - **ORDER (replaces P3B's):** P3C the leader · P3D the UFO as the villain with missiles, the orange BRUTE (replaces the walker; comes when you hold a special) · P3E AVALANCHE, RAMPAGE (five or more right picks in a
     row), bodyguards, the frozen moon + storm world zones, a better end card · then the boss + OVERTIME, leaderboards, the daily, polish. Guarded gates after the boss.
-
+- **BOT BLITZ P3D — THE OWNER'S DECISIONS (Ben, Dec 24):**
+  - He played P3C: "everything else looks good". He loves how the laser shreds.
+  - **MEGA BOT's laser: not endless.** It ends about 3/4 of the way up the road you can see, and it must look like a beam in the air, not like a lane painted on the road.
+  - **THE UFO IS THE VILLAIN:** black with neon green. He locks onto you and fires missiles you must dodge, then swoops in to steal bots. Shoot him down before he leaves and they rain back. If he gets away, they are gone for good.
+  - **MORE BRUTES:** a big orange bruiser. He comes when you get the minigun, lightning or rockets, so there is always something to hit, and MEGA BOT smashes him too. The purple walker is gone for good.
+  - The second brute (steel door) comes in P3E.
+  - **ORDER (replaces P3C's):** P3D the hunters · P3E AVALANCHE, RAMPAGE, bodyguards, the frozen moon + storm world, the second brute, a better end card · then the boss + OVERTIME, leaderboards, the daily, polish.
 
 ## BORDERLINE (Ben, Dec 24)
 - **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
