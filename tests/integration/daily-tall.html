@@ -91,6 +91,8 @@ if (game === 'glow') {
   };
   window.__tall = { words: [...words.entries()], skip: go => { offset = go - Date.now(); } };
 }
+if (q.get('norec') === '1' && api[game]) api[game].finish = () => { throw Object.assign(new Error('bad'), { status: 400, code: 'bad' }); };   // (NOT RECORDED: a refused finish — never asked again)
+window.__tallAnswer = () => api[game].start();   // (what the server would hand THE DAILIES' ticket sheet for this run)
 window.__dyToday = { day: DAY, dailies: ['coastclear', 'password', 'glow'].map((id, i) => ({ id, name: id.toUpperCase(), order: i, ticket: id })), mine: {}, place: {}, started: {}, lessons: q.get('hint') === '1' ? {} : { coastclear: 1 } };
 const { state, setState, subscribe } = await import('/js/store.js'), M = await import('/js/screens/daily.js');
 await M.dailySheet();

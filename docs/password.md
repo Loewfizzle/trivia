@@ -194,9 +194,14 @@ their blurs — high tier 436 KB by night / 544 by day (≤ 620), low tier 205 /
 **THE DOOR REVEAL** (LOOK PASS 1's beats + total, between the two paintings): the won row burns (0.32 s) → the tag opens + the warm flood →
 the board clears UNDER the flood (+0.45 s — the two paintings' slots differ, so the front door's tiles never stand over the back room's) → THE
 BACK ROOM's painting crossfades in as the light fades (+0.52 s) → its empty board slides into ITS slots (1.65 s in all; × 0.7 into the end).
-**THE END SCREEN** (kept — the shell's neon headline + tube buttons): the result (the headline, the number, the mini grids + the words) IN THE
-PAINTED PANEL on a dark backing the size of that painting's slot area (`.pw-end-panel`, scaled with the composition); the countdown + SHARE +
-BACK TO THE DAILIES ON THE PLATE (`.pw-end-plate`, a dark inset in a brass line; the buttons ≥ 44 pt).
+**THE END SCREEN** (TWO END SCREENS, the owner, Dec 24 — replaces the tube buttons in a dark box on the plate): **THE RESULT FILLS THE PANEL** (`.pw-end-panel` = that
+painting's slot area; `fit.js#endFitOf`, pure): the headline, the number + GUESSES (locked out: one line), the time, then the two doors' grids in the game's own tile
+colours, as big as fits: side by side, or one over the other when that makes the squares ≥ 1.25 × bigger (short runs). Squares ≥ 18 pt on every phone (6 + 6 guesses:
+20.3 at 402 × 812, 18.7 at 375 × 667; 11.1 + 10.3 before; 14.8 at 375 × 548), each word under its grid ≥ 14 pt; the tiles' marks only with the colour-blind setting.
+**THE TWO KEYS** (`keypad.js#wideKey`, `fit.js#endKeysOf`): SHARE over BACK TO THE DAILIES on the bare plate, the keypad's own key (glass, brass edge, lettering, press),
+one width, ≥ 54 pt tall (56 at 402 × 812); BACK is the lit one, in the machine's amber. **THE TAG** says the countdown (`tag.js#say` — NEXT PASSWORD IN 13:39:21) in place of
+the room's name; `data-d0` / `data-d1` still hold the doors. The keys come in where the player was typing: THE TAP GUARD (`js/daily/end-keys.js` — docs/coastclear.md
+"THE TWO GLASS BUTTONS"). TAP A TICKET's sheet keeps its own look.
 **THE LOOK:** day / night = the console's switch (body[data-look]) — the painting changes (a crossfade) and the tiles move into ITS slots; the
 glass + its marks are the SAME by day and night. **60 fps, MEASURED** (`password-look.mjs` PERF — 390 × 844 @3x, the CPU slowed 4 ×, three
 guesses of real touches): p95 16.7 ms, **Layout 0, image decodes 0** (LOOK PASS 1's rules kept: everything that moves wears a permanent

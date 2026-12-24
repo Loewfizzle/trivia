@@ -265,7 +265,7 @@ body[data-daily]:has(.dy-stage.cc-screen) .music-btn.is-off .nd-cic .t, body[dat
   --cc-mini: clamp(15px, min(calc((100dvh - var(--safe-t) - var(--safe-b) - 524px) / 12), calc((min(100vw, var(--maxw)) - 48px) / 9)), 24px);
 }
 .cc-end[hidden] { display: none; }
-.cc-end-result, .cc-end-actions { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.cc-end-result { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .cc-end-head { display: contents; }   /* (RADAR POLISH: the headline + a clear's time — one row on the radar's end screen only; TAP A TICKET's sheet stacks them as before) */
 .cc-end-stage { position: relative; display: flex; justify-content: center; width: 100%; padding: 14px 0 4px; }
 .cc-end-t {
@@ -278,7 +278,6 @@ body[data-daily]:has(.dy-stage.cc-screen) .music-btn.is-off .nd-cic .t, body[dat
 body[data-look="day"] .cc-end .cc-end-t { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
 .cc-end-n { margin-top: 10px; font: 700 clamp(56px, 18vw, 72px) / 1 var(--font-num); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--cc-end-ink); text-shadow: 0 0 14px var(--cc-sign-glow); transition: color 0.3s, text-shadow 0.3s; }
 .cc-end-line { margin-top: 12px; font: 700 14px / 1 var(--font-ui); letter-spacing: 0.2em; color: var(--cc-end-dim); font-variant-numeric: tabular-nums; transition: color 0.3s; }
-.cc-end-actions { margin-top: 18px; }
 .cc-screen .btn.cc-share, .cc-screen .btn.dy-endback { margin-top: 0; border-radius: 10px; }
 .cc-screen .btn.cc-share::before, .cc-screen .btn.cc-share::after, .cc-screen .btn.dy-endback::before, .cc-screen .btn.dy-endback::after { border-radius: 10px; }
 .cc-end-next { margin-bottom: 14px; font: 700 12px / 1 var(--font-mono); letter-spacing: 0.16em; color: var(--cc-end-dim); font-variant-numeric: tabular-nums; }
@@ -289,7 +288,6 @@ body[data-look="day"] .cc-end .cc-end-t { text-shadow: 0 1px 0 rgba(255, 255, 25
 .cc-end.is-in .cc-end-n { animation: cc-end-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.16s both; }
 .cc-end.is-in .cc-end-line { animation: cc-end-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.26s both; }
 .cc-end.is-in .cc-mc { animation: cc-mc-in 0.34s ease-out calc(0.5s + var(--r, 0) * 32ms) both; }
-.cc-end.is-in .cc-end-actions { animation: cc-end-up 0.45s ease-out 0.95s both; }
 .cc-end.is-still * { animation: none !important; }
 @keyframes cc-end-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes cc-mc-in { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
@@ -369,13 +367,16 @@ body[data-look="day"] .screen.cc-screen { --cc-touch: #2e9a2a; }
 .screen.cc-screen > .cc-end[hidden] { display: none; }
 .cc-end-face { position: absolute; left: var(--cc-face-x); top: var(--cc-face-y); width: var(--cc-face-w); height: var(--cc-face-h); pointer-events: auto;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: var(--cc-end-pt, 6px) 0 var(--cc-end-pb, 6px); overflow: hidden; text-align: center;
-  background: repeating-linear-gradient(180deg, transparent 0 calc(2px * var(--u, 1)), rgba(0, 0, 0, 0.18) calc(2px * var(--u, 1)) calc(3px * var(--u, 1))), radial-gradient(120% 90% at 50% 40%, #0a1a11, #040806); }
-.cc-end-foot { position: absolute; left: var(--cc-face-x); width: var(--cc-face-w); top: var(--cc-foot-y); height: var(--cc-foot-h); pointer-events: auto;
-  display: flex; align-items: flex-end; padding: 8px 10px; border-radius: 10px; background: rgba(6, 9, 12, 0.95); box-shadow: inset 0 0 0 1px rgba(110, 130, 150, 0.35); }
-.cc-end-foot .cc-end-actions { margin: 0; width: 100%; }
-.cc-end-foot .dy-endfoot { max-width: none; display: grid; grid-template-columns: 1fr; gap: 10px; }
-.cc-end-foot .dy-endfoot .btn { min-height: 48px; height: 48px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
-.cc-end-foot .dy-endfoot .btn span { white-space: nowrap; }
+  /* (the painting's own glass shows, as in play: only the play's scanlines + shade over it — .cc-scanl — never a slab of its own) */
+  background: repeating-linear-gradient(180deg, transparent 0 calc(2px * var(--u, 1)), rgba(0, 0, 0, 0.16) calc(2px * var(--u, 1)) calc(3px * var(--u, 1))), radial-gradient(130% 95% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.32)); }
+/* SHARE + BACK TO THE DAILIES (the owner, Dec 24): the two wells' own glass (.cc-mode-b — DIG's smoked teal, unlit · BEACON's amber, lit), the same
+   parts + places as in play (view.js#glassIn / #placeGlass). They fade in where they sit; no finger reaches them before THE TAP GUARD opens */
+.cc-end-keys { position: absolute; inset: 0; pointer-events: none; }
+.cc-end:not([data-armed]) .cc-mode-b { pointer-events: none; }
+.cc-gl-t > .cc-gl-l { display: block; text-align: center; line-height: 1.16; }
+.cc-end-keys .cc-gl-dark .cc-gl-t, .cc-end-keys .cc-gl-lit .cc-gl-t { letter-spacing: 0.03em; }
+.cc-end-keys .cc-mode-b:active .cc-gl-lit { opacity: 0.999; }   /* (a press lights the glass, as DIG's does …) */
+.cc-end-keys .cc-mode-b.is-on:active .cc-gl-lit { opacity: 0.6; }   /* (… and the lit one gives) */
 .cc-screen .cc-end-result { flex: none; }
 .cc-screen .cc-end-head { display: flex; align-items: baseline; justify-content: center; gap: calc(14px * var(--u, 1)); height: calc(29.25px * var(--u, 1)); }
 .cc-screen .cc-end-stage { width: auto; padding: 0; }
@@ -388,7 +389,8 @@ body[data-look="day"] .cc-screen .cc-end .cc-end-t { color: #8dffb8; text-shadow
 .cc-screen .cc-end-next { flex: none; margin: calc(9px * var(--u, 1)) 0 0; height: calc(11px * var(--u, 1)); font: 700 calc(11px * var(--u, 1)) / 1 var(--rd-mono); letter-spacing: 0.14em; color: var(--rd-dim); }
 .cc-end-nc { display: block; }   /* (RADAR POLISH: the countdown DRAWN — view.js#nextSheet; its size set at THE FIT) */
 .cc-screen .cc-end-rec { flex: none; margin: calc(6px * var(--u, 1)) 0 0; height: calc(14px * var(--u, 1)); font-size: calc(10px * var(--u, 1)); }
-.cc-screen .cc-end.is-in .cc-end-foot { animation: cc-end-up 0.45s ease-out 0.95s both; }
+.cc-screen .cc-end.is-in .cc-end-keys { animation: cc-end-keys 0.45s ease-out 0.95s both; }
+@keyframes cc-end-keys { from { opacity: 0; } to { opacity: 1; } }
 .cc-screen .cc-end.is-in .cc-end-next { animation: cc-end-up 0.45s ease-out 0.9s both; }
 /* the finished harbor on the radar: the same squares, smaller */
 .cc-screen .cc-end-map { margin: calc(9px * var(--u, 1)) auto 0; padding: 0; gap: var(--cc-end-gap, 2px); background: none; width: max-content; }

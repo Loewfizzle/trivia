@@ -6,7 +6,7 @@
 // aria-label, each door's state + line in `data-d0` / `data-d1` ("on:4 OF 6 LEFT" — the tests read them). Its size is the fit's (view.js:
 // the redo2 still's 222 × 24.3 pt at 430 (the back room's 217 — a scale across), the text 13.3 pt (the still's cap height, 9.3 pt) — never
 // under 13 pt). It sits CENTRED between the panel's frame + the plate (the stills: fit.js#tagOf).
-//   createTag(names) → { el, set(run), layout({ w, h, font }), state(i), line(), destroy() }
+//   createTag(names) → { el, set(run), say(line), layout({ w, h, font }), state(i), line(), destroy() }
 import { h } from '../../ui/dom.js';
 import { doorState, doorLine, DOORS } from './logic.js';
 import { SANS, sansReady } from './letters.js';
@@ -22,7 +22,7 @@ const SEP = '·';
 export function createTag(names) {
   const cv = h('canvas', { 'aria-hidden': 'true' });
   const el = h('div.pw-tag', { role: 'status', dataset: { line: '' } }, cv);
-  let box = { w: 0, h: 0, font: 13.3 }, text = ['', ''], door = 0, st = [];
+  let box = { w: 0, h: 0, font: 13.3 }, text = ['', ''], door = 0, st = [], said = false;
   function paint() {
     const dpr = Math.min(3, Math.max(1, globalThis.devicePixelRatio || 1));
     const W = Math.max(1, Math.round(box.w * dpr)), H = Math.max(1, Math.round(box.h * dpr));
@@ -32,7 +32,8 @@ export function createTag(names) {
     if (!text[0] || !box.w) return;
     let f = box.font;
     const track = TAG_TRACK, gapEm = TAG_GAP_EM;
-    const cw = (ch, px) => { g.font = fontOf(ch, px); return g.measureText(ch).width; };
+    const own = (ch, px) => { g.font = fontOf(ch, px); return g.measureText(ch).width; };
+    const cw = (ch, px) => own(said && /\d/.test(ch) ? '0' : ch, px);   // (a ticking line: every digit as wide as a 0 — it never shifts)
     const widthAt = px => { const t = s => [...s].reduce((n, ch) => n + cw(ch, px) + px * track, 0) - px * track; return { a: t(text[0]), b: text[1] ? t(text[1]) : 0, gap: text[1] ? px * gapEm * 2 : 0 }; };
     let m = widthAt(f);
     while (m.a + m.b + m.gap > box.w - box.h * 0.5 && f > 8) { f -= 0.5; m = widthAt(f); }   // (a longer line than the still's fits its tag — ≥ ¼ of its height clear each side)
@@ -43,7 +44,7 @@ export function createTag(names) {
     let x = (box.w - (m.a + m.b + m.gap)) / 2;
     // (the stills' ink between Chakra Petch's 600 + 700 (measured): 600 + a hairline of its own colour)
     g.strokeStyle = TAG_INK; g.lineWidth = f * TAG_STROKE; g.lineJoin = 'round';
-    const run = s => { for (const ch of s) { g.font = fontOf(ch, f); g.fillText(ch, x, y); g.strokeText(ch, x, y); x += g.measureText(ch).width + f * track; } x -= f * track; };
+    const run = s => { for (const ch of s) { const w = cw(ch, f), dx = said ? (w - own(ch, f)) / 2 : 0; g.font = fontOf(ch, f); g.fillText(ch, x + dx, y); g.strokeText(ch, x + dx, y); x += w + f * track; } x -= f * track; };
     run(text[0]);
     if (text[1]) {
       const cx = x + m.gap / 2; g.beginPath(); g.arc(cx, y - asc * 0.42, Math.max(1.2, f * 0.09), 0, Math.PI * 2); g.fill();
@@ -60,9 +61,16 @@ export function createTag(names) {
       const line = doorLine(run, door), next = [names[door], line];
       for (let i = 0; i < DOORS; i++) { const v = `${st[i]}:${doorLine(run, i)}`; if (el.dataset[`d${i}`] !== v) el.dataset[`d${i}`] = v; }
       if (el.dataset.door !== String(door)) el.dataset.door = String(door);
-      if (next[0] === text[0] && next[1] === text[1]) return;
+      if (said || (next[0] === text[0] && next[1] === text[1])) return;
       text = next; el.dataset.line = line;
       el.setAttribute('aria-label', line ? `${names[door]}: ${line.toLowerCase()}` : names[door]);
+      paint();
+    },
+    /** THE END SCREEN (the owner, Dec 24): the tag says ONE line of its own (NEXT PASSWORD IN …) in the room's place, from now on */
+    say(line) {
+      if (said && line === text[0]) return;
+      if (!said) { said = true; el.setAttribute('role', 'timer'); }
+      text = [line, '']; el.dataset.say = line; el.setAttribute('aria-label', line);
       paint();
     },
     /** its size (css px) + the text's (the fit's — a resize, the door changing) */

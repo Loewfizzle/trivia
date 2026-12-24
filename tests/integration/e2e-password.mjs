@@ -13,7 +13,7 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { missOf } from './kit/off-by.mjs';
 import { createHarness } from './kit/harness.mjs';
-import { endsOf, endsOk } from './kit/daily-ends.mjs';
+import { endsOf, endsMachine } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { ref, val } from '../../api/_lib/fb.js';
 import { pwDay, pwLists } from '../../api/_lib/pw.js';
@@ -66,10 +66,10 @@ const flipLook = async (page, look) => {
 const endOf = page => page.evaluate(() => ({
   on: !!document.querySelector('.pw-endscr.is-in'), playGone: !!document.querySelector('.pw-play[hidden]') && !document.querySelector('.pw-play:not([hidden]) .gk-keyboard'),
   t: document.querySelector('.pw-end-t').textContent, n: (document.querySelector('.pw-end-n') || {}).textContent, time: (document.querySelector('.pw-end-time') || {}).textContent, line: (document.querySelector('.pw-end-line') || {}).textContent,
-  inPanel: (() => { const r = document.querySelector('.pw-end-result').getBoundingClientRect(), b = document.querySelector('.pw-end-panel').getBoundingClientRect(), a = document.querySelector('.pw-end-actions').getBoundingClientRect(), c = document.querySelector('.pw-end-plate').getBoundingClientRect(); return r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5 && a.top >= c.top - 0.5 && a.bottom <= c.bottom + 0.5; })(),
+  inPanel: (() => { const r = document.querySelector('.pw-end-result').getBoundingClientRect(), b = document.querySelector('.pw-end-panel').getBoundingClientRect(), c = document.querySelector('.pw-end-plate').getBoundingClientRect(); return r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5 && [...document.querySelectorAll('.pw-end-key')].every(x => { const a = x.getBoundingClientRect(); return a.top > c.top && a.bottom < c.bottom; }); })(),
   grids: [...document.querySelectorAll('.pw-mini')].map(g => g.querySelectorAll('.pw-mini-row').length), letters: /[A-Z]/.test([...document.querySelectorAll('.pw-mini')].map(g => g.textContent).join('')),
-  words: [...document.querySelectorAll('.pw-end-word')].map(b => b.textContent), share: !!document.querySelector('.btn.pw-share.btn-ghost') && !!document.querySelector('.btn.dy-endback.btn-primary'),
-  next: document.querySelector('.pw-end-next').textContent, rec: document.querySelector('.pw-end-rec').textContent, glyph: /[⌫✓✕]|\p{Extended_Pictographic}/u.test(document.querySelector('.pw-screen').innerText),
+  words: [...document.querySelectorAll('.pw-end-word')].map(b => b.textContent), share: !!document.querySelector('.pw-kp .pw-key.pw-share') && !!document.querySelector('.pw-kp .pw-key.dy-endback') && !document.querySelector('.pw-endscr .btn'),
+  next: document.querySelector('.pw-tag').dataset.say || '', rec: document.querySelector('.pw-end-rec').textContent, glyph: /[⌫✓✕]|\p{Extended_Pictographic}/u.test(document.querySelector('.pw-screen').innerText),
 }));
 
 await H.run(async () => {
@@ -160,8 +160,8 @@ await H.run(async () => {
   ok(end.on && end.playGone, 'THE END SCREEN: the board + the keyboard are GONE');
   ok(end.t === 'WELCOME IN' && end.n.trim() === '4GUESSES' && /^\d+:\d\d$/.test(end.time) && end.grids.join() === '2,2' && !end.letters && end.words.join() === `${W1},${W2}`, `WELCOME IN · 4 GUESSES · the time · two mini grids (no letters) · both words (${end.words.join(' · ')})`);
   ok(end.inPanel && end.rec === '', 'the result sits in the painted panel, SHARE + BACK on the plate; no status text');
-  ok(end.share && /^NEXT PASSWORD IN \d+:\d\d:\d\d$/.test(end.next) && !end.glyph, `SHARE + BACK TO THE DAILIES (the one main); the countdown ticks (${end.next}); no glyph icons`);
-  { const E = await endsOf(p, '.pw-endscr'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
+  ok(end.share && /^NEXT PASSWORD IN \d+:\d\d:\d\d$/.test(end.next) && !end.glyph, `SHARE + BACK TO THE DAILIES (the lit one); the countdown ticks on the door tag (${end.next}); no glyph icons`);
+  { const E = await endsOf(p, '.pw-endscr'); ok(endsMachine(E, 'key'), `THE END: SHARE, then BACK TO THE DAILIES, two wide keys on the plate (${JSON.stringify(E && [E.s, E.k])})`); }
   ok((await val(`dly/password/${day}/r/${pid}`)) === 4, 'the server scored it from ITS record: 4 (2 + 2 guesses)');
   ok((await doorsOf(p)).join('|') === 'open:2 GUESSES|open:2 GUESSES', 'the tag: both doors open (THE BACK ROOM · 2 GUESSES)');
   const snd2 = await played(p);

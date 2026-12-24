@@ -153,10 +153,14 @@ pauses, the resume, THE ONE-TIME HINT + the end's content are the same code.
 - **THE MOMENTS:** SPOTTED = the police drone's spotlight (a cool-white cone) sweeps in across the screen and lands on the square, the next
   warning lamp lights red, "+30 s" floats up (cc-spotted) · CAUGHT = the three spotlights converge, all lamps lit, a red pulse on the SCREEN
   only (never the whole phone) + cc-caught · WIN = a green COAST CLEAR wash sweeps across the board + the win sting by the look, then the end.
-- **THE END SCREENS** (the dailies' end standard — the same builders, `end-card.js#ccEndResult` + `daily/end.js#endActions`): the result on the
+- **THE END SCREENS** (the dailies' end standard — the same result builder, `end-card.js#ccEndResult`): the result on the
   screen face as a phosphor read-out (COAST CLEAR green / CAUGHT red · the big time · the line · the finished harbor in radar squares · NEXT
-  HARBOR IN); SHARE then BACK TO THE DAILIES (THIS WEEK's foot: stacked, one width) over the button panel on a smoked backing — on a short
-  screen it rises over the face's foot. TAP A TICKET's sheet (`.cc-tok`) is unchanged.
+  HARBOR IN) on the whole face, the glass exactly as in play. TAP A TICKET's sheet (`.cc-tok`) is unchanged.
+- **THE TWO GLASS BUTTONS** (TWO END SCREENS, the owner, Dec 24 — replaces the tube buttons on a smoked box): SHARE + BACK TO / THE DAILIES are DIG's + BEACON's own glass
+  in the two painted wells (`view.js#glassIn` + `placeGlass`, one builder for play + the end: the same outlines, rim light, press); SHARE left, unlit; BACK right, lit.
+  `js/daily/end-keys.js#endKeys` gives both painted games the two buttons (a NEW file on purpose: `daily/end.js` is a boot module — THE STALE-MODULE RULE);
+  `end.js#endActions` stays for BREACH. **THE TAP GUARD** (`tapGuard`): the buttons appear where the player was tapping, so nothing presses until they have fully faded
+  in AND every finger has lifted once; the late click of an early press is dropped too; the controller's B waits the same way.
 - **BUOY → BEACON** on screen (the switch, a screen reader's "a beacon", the daily's blurb); the ids, `cc:buoys:` saved data and the server
   stay `buoy`.
 - **THE SOUNDS** (`sfx.js` + `sfx-set.js`, `scripts/build-cc-sounds.py`): ONLY the files Ben's PICKS.md names (ElevenLabs) — dig (four takes
@@ -189,10 +193,10 @@ LOOK + SOUND ONLY (RE-PUBLISH: NO). It changes four things on THE RADAR above:
   The dailies' sound engine plays a SYNTH entry (`js/daily/sfx.js` — `{ synth(ctx, out, { gain, rate }) }`: the same gate, gap, first-tap catch
   + log). It still sounds when the server's answer lands (a dig can't know a spot before). cc-dig-1..4 gone (the set 135 KB).
 - **THE END STACK** (`fit.js#endFitOf` — pure; the CSS reads the same numbers × `--u`): the headline (a clear's time ON ITS ROW, the headline's
-  face + size — the big time used to take a row of its own) · the line · the finished harbor · NEXT HARBOR IN (· NOT RECORDED) centred on the face
-  above the buttons; the harbor's squares as big as the room gives, at most the in-game square (the in-game side margins), the in-game gap,
+  face + size — the big time used to take a row of its own) · the line · the finished harbor · NEXT HARBOR IN (· NOT RECORDED) centred on the whole
+  face (Dec 24: nothing rises over it any more); the harbor's squares as big as the room gives, at most the in-game square (the in-game side margins), the in-game gap,
   square. The table (the old end board → now, pt): 375 × 548 10.00 → 18.11 · 375 × 667 17.03 → 28.02 · 390 × 664 16.44 → 27.16 · 390 × 844
-  21.12 → 31.83 (1.51 ×) · 430 × 746 22.38 → 32.34 · 430 × 932 25.71 → 35.84 · 1440 × 900 26.00 → 39.61. THE COUNTDOWN is DRAWN too (a glyph
+  21.12 → 31.83 (1.51 ×) · 430 × 746 22.38 → 32.34 · 430 × 932 25.71 → 35.84 · 1440 × 900 26.00 → 39.61. Since Dec 24 (the whole face), never smaller: 375 × 667 30.8 · 390 × 664 30.9 · 390 × 844 32.33 · 430 × 746 35.42 · 402 × 812 33.2. THE COUNTDOWN is DRAWN too (a glyph
   strip in the radar's mono → its canvas; `tickTurn` writes into a textContent sink; the words in the timer's aria-label) — Layout 0 on the
   end screen under the breathing lamps. TAP A TICKET's sheet unchanged (`.cc-end-head` = display: contents there).
 - **THE LAMPS BREATHE** (`scene.js#breathe`): while a lamp is lit its look's lamp GROUP breathes — opacity 100 % → 25 % (15 % by day — the cream console washed a 25 % low out) → 100 %, a sine

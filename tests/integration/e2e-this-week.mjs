@@ -8,7 +8,7 @@
 import { mkdirSync } from 'node:fs';
 import puppeteer from './kit/puppeteer.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
-import { endsOf, endsOk } from './kit/daily-ends.mjs';
+import { endsOf, endsOk, endsMachine } from './kit/daily-ends.mjs';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:5173', OUT = String(process.argv[3] || './shots-this-week').replace(/\/?$/, '/'), SHOTS = process.env.SHOTS !== '0';
 if (SHOTS) mkdirSync(OUT, { recursive: true });
@@ -181,9 +181,9 @@ try {
     await shot(p, `drop-card-${look}`);
     await p.evaluate(() => document.querySelector('.dr-card .dr-back').click()); ok((await p.evaluate(() => window.__drop2.back)) === 2, '… BACK: the stamp comes down (onBack(true))');
     await p.close();
-    for (const [file, q, root, tag] of [['password-preview.html', 'end=fail2&toggle=0', '.pw-endscr', 'THE PASSWORD'], ['coastclear-preview.html', 'end=clear&toggle=0', '.cc-end', 'COAST CLEAR']]) {
+    for (const [file, q, root, tag, part] of [['password-preview.html', 'end=fail2&toggle=0', '.pw-endscr', 'THE PASSWORD', 'key'], ['coastclear-preview.html', 'end=clear&toggle=0', '.cc-end', 'COAST CLEAR', 'glass']]) {
       p = await open(`${q}&look=${look}`, { w: 375, h: 667, dsf: 2, file, ready: `!!document.querySelector('${root}.is-in .dy-endback')` }); await sleep(2200);
-      const X = await endsOf(p, root); ok(endsOk(X) && X.k.b <= 667, `${tag} ${look} at 375×667: SHARE, then BACK TO THE DAILIES, on screen (${JSON.stringify(X && [X.s, X.k])})`);
+      const X = await endsOf(p, root); ok(endsMachine(X, part) && X.armed && X.k.b <= 667, `${tag} ${look} at 375×667: SHARE + BACK TO THE DAILIES as parts of the machine, on screen, open to a tap (${JSON.stringify(X && [X.s, X.k])})`);
       await shot(p, `${file.split('-')[0]}-end-${look}`);
       await p.evaluate(() => document.querySelector('.dy-endback').click()); ok((await p.evaluate(() => window.__back)) === 2, '… BACK: the stamp comes down');
       await p.close();

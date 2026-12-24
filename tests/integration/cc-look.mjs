@@ -93,7 +93,7 @@ if (!ONLY || ONLY === 'sizes') {
     const t = await open(w, h, `${q}&look=${look}`);
     await sleep(500);
     if (name === 'win' || name === 'caught') {
-      const e = await t.p.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(); const f = R('.cc-end-face'), r = R('.cc-end-result'), a = R('.cc-end-foot'); const btns = [...document.querySelectorAll('.cc-end-foot .btn')].map(x => x.getBoundingClientRect()); return { f: [f.top, f.bottom], r: [r.top, r.bottom], a: [a.top, a.bottom], btns: btns.map(x => x.height), vh: innerHeight }; });
+      const e = await t.p.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(); const f = R('.cc-end-face'), r = R('.cc-end-result'), btns = [...document.querySelectorAll('.cc-end-keys [data-end]')].map(x => x.getBoundingClientRect()); return { f: [f.top, f.bottom], r: [r.top, r.bottom], a: [0, Math.max(...btns.map(x => x.bottom))], btns: btns.map(x => x.height), vh: innerHeight }; });
       ok(e.r[0] >= e.f[0] - 1 && e.r[1] <= e.f[1] + 1 && e.a[1] <= e.vh + 0.5 && e.btns.length === 2 && e.btns.every(x => x >= 44), `${w} × ${h} ${look} ${name}: the result on the screen face, SHARE + BACK (${e.btns.map(x => x.toFixed(0)).join(' / ')} pt) on screen`);
     }
     if (dir) await t.p.screenshot({ path: join(dir, `${name}-${look}-${w}x${h}.png`) });
@@ -130,14 +130,14 @@ if ((!ONLY || ONLY === 'ends')) {
       const box = b => { const r = topRect(fit, b); return { l: root.l + r.x, t: root.t + r.y, r: root.l + r.x + r.w, b: root.t + r.y + r.h }; };
       const pad = (r, d) => r && { l: r.l - d, t: r.t - d, r: r.r + d, b: r.b + d };
       const keep = [['the name plate', box(PICS[look].name)], ['the LED', box(PICS[look].led)], ['the counter', box(PICS[look].ctr)], ['☰', pad(R(q('#pv-menu')), 4)], ['♫', pad(R(q('#pv-music')), 4)],
-        ...[...document.querySelectorAll('.cc-end-foot .btn')].map((b, i) => [`button ${i + 1}`, R(b)]), ...stack.map(x => [x.k, x])];
+        ...[...document.querySelectorAll('.cc-end-keys [data-end]')].map((b, i) => [`button ${i + 1}`, R(b)]), ...stack.map(x => [x.k, x])];
       return { face: R(face), faceScroll: face.scrollHeight - face.clientHeight, docScroll: document.documentElement.scrollHeight - innerHeight, stack, mc,
-        foot: R(q('.cc-end-foot')), btns: [...document.querySelectorAll('.cc-end-foot .btn')].map(R), tag: R(q('#pv-look')), keep, fit: window.__coastclear.endFit(), vw: innerWidth, vh: innerHeight };
+        btns: [...document.querySelectorAll('.cc-end-keys [data-end]')].map(R), tag: R(q('#pv-look')), keep, fit: window.__coastclear.endFit(), vw: innerWidth, vh: innerHeight };
     }, look);
     const over = (a, b) => a && b && a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
     const st = e.stack, inOrder = st.every((x, i) => !i || x.t >= st[i - 1].b - 0.5);
     const inFace = st.every(x => x.t >= e.face.t - 0.5 && x.b <= e.face.b + 0.5 && x.l >= e.face.l - 0.5 && x.r <= e.face.r + 0.5);
-    const aboveFoot = st[st.length - 1].b <= e.foot.t + 0.5 && st[st.length - 1].b <= Math.min(...e.btns.map(b => b.t)) - 0.5;
+    const aboveFoot = st[st.length - 1].b <= Math.min(...e.btns.map(b => b.t)) - 0.5;
     const square = e.mc && Math.abs(e.mc.w - e.mc.h) < 0.6;
     const tagHits = e.keep.filter(([, r]) => over(e.tag, r)).map(([k]) => k);
     const today = todayOf(w, h), cell = e.mc ? e.mc.w : 0;

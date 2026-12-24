@@ -290,7 +290,8 @@ test('THE TAB: its words; lazy (never the boot); the rules: the champion’s pub
 
 test('EVERY DAILY ENDS THE SAME: SHARE, then BACK TO THE DAILIES (THE DROP’s bar: a compact BACK)', () => {
   assert.match(read('js/daily/end.js'), /h\('div\.dy-endfoot',\s*tubeButton\('SHARE', \{ kind: 'secondary', block: true[\s\S]{0,220}onBack \? backToDailies\(\(\) => onBack\(true\)\) : null\)/);
-  for (const g of ['password', 'coastclear']) assert.match(read(`js/games/${g}/view.js`), /endActions\('(pw|cc)', \{ onShare: \(\) => share\(\), onBack: st && st\.onBack/);
+  for (const g of ['password', 'coastclear']) assert.match(read(`js/games/${g}/view.js`), /endKeys\('(pw|cc)', \{ onShare: \(\) => share\(\), onBack: st && st\.onBack/);   // (Dec 24: parts of the machine)
+  assert.match(read('js/daily/end-keys.js'), /onclick: \(\) => onBack\(true\)/);
   assert.match(read('js/games/drop/view.js'), /onClick: \(\) => onBack\(true\) \}\); kids\.push\(els\.back\)/);
   for (const g of ['jaywalk', 'highrise', 'freefall']) assert.match(read(`js/games/${g}/daily-run.js`), /foot\.replaceChildren\(\.\.\.\[share, tubeButton\('BACK TO THE DAILIES', \{ kind: 'main', block: true/);
   assert.match(read('css/daily.css'), /\.dy-rank\.dy-gold::after, \.dy-jw-note\.dy-gold::after \{[^}]*height: 2px/);

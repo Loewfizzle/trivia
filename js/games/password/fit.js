@@ -109,3 +109,33 @@ export function sizesOf(fit) {
     tagFont: fit.tagFont,
   };
 }
+
+// ---- THE END SCREEN (the owner, Dec 24 — docs/password.md "THE END SCREEN"): the result fills the panel, two wide keys on the plate.
+/** SHARE + BACK TO THE DAILIES on the plate: stacked, one width, each ≥ 54 pt (a letter key's height where that is more), centred, the wood +
+ *  its screws showing round them → { x, w, h, y: [y0, y1] } — px from the plate's top-left */
+export function endKeysOf(fit, n = 2) {
+  const s = fit.s, W = PLATE.w / PX_PT * s, H = PLATE.h / PX_PT * s;
+  const h = Math.max(54, 66 * s), gap = Math.max(9, 13 * s), x = 27 * s, y0 = (H - n * h - (n - 1) * gap) / 2;
+  return { x, w: W - 2 * x, h, y: Array.from({ length: n }, (_, i) => y0 + i * (h + gap)) };
+}
+export const END_LET = { title: 7.9, word: 14, line: 12 };   // (WELCOME IN / LOCKED OUT = 7.4 em wide + its glow · the least text sizes, pt)
+/**
+ * THE RESULT in a panel w × h px: the headline · the number (a crack) · the time's line · each door's grid + its word (· NOT RECORDED) — the squares
+ * as big as the panel gives (a game's tile at most): the doors side by side, or one over the other where that makes the squares a quarter bigger
+ * (short games) → { title, num, line, word, cell, gap, stack, door, under, pad, used }
+ */
+export function endFitOf({ w, h, s, rows, crack = true, rec = false }) {
+  const pad = 9 * s, W = w - 2 * pad, H = h - 2 * pad, tile = 156 / PX_PT * s;
+  const title = Math.min(W / END_LET.title, 32 * s), line = Math.max(END_LET.line, 13 * s), word = Math.max(END_LET.word, 15 * s);
+  const gap = Math.max(2, 2.4 * s), under = Math.max(5, 6 * s), door = Math.max(12, 16 * s), space = Math.max(5, 7.5 * s);
+  const n = rows.length, R = Math.max(1, ...rows), all = rows.reduce((a, b) => a + b, 0);
+  let num = crack ? 42 * s : 0;
+  const text = title * 1.05 + (crack ? num : 0) + line + (rec ? line + space : 0) + (crack ? 5 : 4) * space;   // (the room between, over + under the blocks)
+  const side = Math.min(tile, (W - (n - 1) * door - n * 4 * gap) / (5 * n), (H - text - under - word - (R - 1) * gap) / R);
+  const over = n > 1 ? Math.min(tile, (W - 4 * gap) / 5, (H - text - n * (under + word) - (n - 1) * space - (all - n) * gap) / all) : 0;
+  const stack = over >= side * 1.25, cell = Math.floor(Math.max(8, stack ? over : side) * 10) / 10;
+  const grids = stack ? all * cell + (all - n) * gap + n * (under + word) + (n - 1) * space : R * cell + (R - 1) * gap + under + word;
+  // what is left goes to the number first (up to 1.7 x), then between the blocks (css: space-evenly)
+  if (crack) num += Math.min(30 * s, Math.max(0, H - text - grids) * 0.5);
+  return { title, num, line, word, cell, gap, stack, door, under, pad, space, used: text + grids, room: H };
+}

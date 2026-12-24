@@ -16,7 +16,8 @@
 import { h, clear, reducedMotion } from '../../ui/dom.js';
 import { PING_MS, SURF_MS, digOnOf, downAct } from './logic.js';
 import { foldAnswer, emptyView, clockMs, finalMs, fmtClock, buoysLeft, chordTargets, nbOf, endLineNb, shareLine, shareInputs, MAX_SPOTS, W, H, LIGHTS, SPOT_S } from './logic.js';
-import { retryable, recordFinish, tickTurn, endActions, endShare, NOT_RECORDED } from '../../daily/end.js';
+import { retryable, recordFinish, tickTurn, endShare, NOT_RECORDED } from '../../daily/end.js';
+import { endKeys, tapGuard } from '../../daily/end-keys.js';   // (THE END KEYS: SHARE + BACK as parts of the machine; no accidental tap)
 import { runDayKey } from '../../daily/clock.js';
 import { keepFoot, footColour } from '../../daily/foot.js';   // (NOTHING CUT OFF: only the height the phone really shows + the strip's colour)
 import { createApiJudge } from './judge.js';
@@ -117,18 +118,7 @@ export function createView() {
     // area = the whole well
     els.dig = h('button.cc-mode-b', { type: 'button', 'data-m': 'dig', 'aria-label': 'DIG', onclick: () => pickMode('dig') });
     els.buoy = h('button.cc-mode-b', { type: 'button', 'data-m': 'buoy', 'aria-label': 'BEACON', onclick: () => pickMode('buoy') });
-    for (const [b, side, word] of [[els.dig, 'left', 'DIG'], [els.buoy, 'right', 'BEACON']]) {
-      b.dataset.side = side;
-      for (const k of LOOKS) {
-        const layer = lit => {
-          const path = document.createElementNS(SVGNS, 'path'), rim = document.createElementNS(SVGNS, 'path');
-          path.setAttribute('class', 'cc-gl-face'); rim.setAttribute('class', 'cc-gl-rim');
-          const sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('class', 'cc-gl-svg'); sv.setAttribute('aria-hidden', 'true'); sv.append(path, rim);
-          return h(`span.cc-gl${lit ? '.cc-gl-lit' : '.cc-gl-dark'}`, sv, h('span.cc-gl-t', word));
-        };
-        b.append(h('span.cc-glass', { dataset: { k } }, layer(false), layer(true)));
-      }
-    }
+    glassIn(els.dig, 'left', ['DIG']); glassIn(els.buoy, 'right', ['BEACON']);
     els.mode = h('div.cc-mode', { role: 'radiogroup', 'aria-label': 'what a tap does' }, els.dig, els.buoy);
     els.end = h('div.cc-end', { role: 'dialog', 'aria-label': 'the result', hidden: true });
     els.play = h('div.cc-play', els.face);   // (THE RADAR: the LED + the counter stay lit on the end screens — the status sits outside the play)
@@ -140,6 +130,7 @@ export function createView() {
     els.fx.append(...els.beams, els.pool, els.float);
     root.classList.add('cc-screen', 'cc-bare');   // (the pieces wait for the painting's first frame — NEVER REVEAL UNBAKED)
     root.append(scene.el, els.safe, els.head, els.status, els.play, els.note, els.mode, els.end, els.fx);
+    guard = tapGuard(els.end);   // (from the mount: a finger may be down as the run ends)
     watchFit();
     els.board.addEventListener('pointerdown', onDown);
     els.board.addEventListener('pointermove', onMove);
@@ -152,6 +143,38 @@ export function createView() {
     lookMo = new MutationObserver(() => { if (scene) scene.set(lookNow()); });
     lookMo.observe(document.body, { attributes: true, attributeFilter: ['data-look'] });
     later(() => { if (scene) scene.preload(lookNow() === 'day' ? 'night' : 'day'); }, 1500);
+  }
+
+  /** THE GLASS (THE RADAR): a backlit glass set INTO a painted well (`side`) — one per look, each a dark + a lit layer (an svg in the well's traced
+   *  outline + its word, one line or two). DIG / BEACON in play; SHARE / BACK TO THE DAILIES on the end screen: the same parts */
+  function glassIn(b, side, lines) {
+    b.dataset.side = side; b.dataset.lines = String(lines.length);
+    for (const k of LOOKS) {
+      const layer = lit => {
+        const path = document.createElementNS(SVGNS, 'path'), rim = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('class', 'cc-gl-face'); rim.setAttribute('class', 'cc-gl-rim');
+        const sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('class', 'cc-gl-svg'); sv.setAttribute('aria-hidden', 'true'); sv.append(path, rim);
+        return h(`span.cc-gl${lit ? '.cc-gl-lit' : '.cc-gl-dark'}`, sv, h('span.cc-gl-t', lines.length > 1 ? lines.map(t => h('span.cc-gl-l', t)) : lines[0]));
+      };
+      b.append(h('span.cc-glass', { dataset: { k } }, layer(false), layer(true)));
+    }
+    return b;
+  }
+  /** its place at THE FIT: the glass = the look's own outline, the button = the union of both looks' wells (+ the lip) — the whole well taps */
+  function placeGlass(b2) {
+    const s = fit.s, side = b2.dataset.side, g = Object.fromEntries(LOOKS.map(k => [k, wellOf(fit, k, side)])), two = b2.dataset.lines === '2';
+    const pad = 6 * s, x0 = Math.min(...LOOKS.map(k => g[k].x)) - pad, y0 = Math.min(...LOOKS.map(k => g[k].y)) - pad;
+    const x1 = Math.max(...LOOKS.map(k => g[k].x + g[k].w)) + pad, y1 = Math.max(...LOOKS.map(k => g[k].y + g[k].h)) + pad;
+    Object.assign(b2.style, { left: px(x0), top: px(y0), width: px(x1 - x0), height: px(y1 - y0) });
+    for (const gl of b2.querySelectorAll('.cc-glass')) {
+      const q = g[gl.dataset.k], one = Math.max(15, Math.min(q.h * 0.3, 18.5 * s));
+      Object.assign(gl.style, { left: px(q.x - x0), top: px(q.y - y0), width: px(q.w), height: px(q.h), fontSize: px(two ? Math.max(14, Math.min(one, q.h * 0.27, q.w * 0.125)) : one) });
+      for (const sv of gl.querySelectorAll('svg')) {
+        sv.setAttribute('viewBox', `0 0 ${q.w.toFixed(2)} ${q.h.toFixed(2)}`);
+        sv.setAttribute('width', q.w.toFixed(2)); sv.setAttribute('height', q.h.toFixed(2));
+        for (const p of sv.children) p.setAttribute('d', q.d);
+      }
+    }
   }
 
   // ---- THE FIT (THE RADAR — fit.js): the screen's size → the painted console's place → every live piece, in px. ONE ResizeObserver (a
@@ -191,26 +214,11 @@ export function createView() {
       }
     }
     // the glass in each well (the look's own outline), the button = the union of both looks' wells (+ the lip) — the whole well taps
-    for (const b2 of [els.dig, els.buoy]) {
-      const side = b2.dataset.side, g = Object.fromEntries(LOOKS.map(k => [k, wellOf(fit, k, side)]));
-      const pad = 6 * s, x0 = Math.min(...LOOKS.map(k => g[k].x)) - pad, y0 = Math.min(...LOOKS.map(k => g[k].y)) - pad;
-      const x1 = Math.max(...LOOKS.map(k => g[k].x + g[k].w)) + pad, y1 = Math.max(...LOOKS.map(k => g[k].y + g[k].h)) + pad;
-      Object.assign(b2.style, { left: px(x0), top: px(y0), width: px(x1 - x0), height: px(y1 - y0) });
-      for (const gl of b2.querySelectorAll('.cc-glass')) {
-        const q = g[gl.dataset.k];
-        Object.assign(gl.style, { left: px(q.x - x0), top: px(q.y - y0), width: px(q.w), height: px(q.h), fontSize: px(Math.max(15, Math.min(q.h * 0.3, 18.5 * s))) });
-        for (const sv of gl.querySelectorAll('svg')) {
-          sv.setAttribute('viewBox', `0 0 ${q.w.toFixed(2)} ${q.h.toFixed(2)}`);
-          sv.setAttribute('width', q.w.toFixed(2)); sv.setAttribute('height', q.h.toFixed(2));
-          for (const p of sv.children) p.setAttribute('d', q.d);
-        }
-      }
-    }
-    // the end screen's two places: the result on the face; SHARE then BACK TO THE DAILIES (THIS WEEK's foot — stacked, one width) over the
-    // button panel down to the wells' foot — on a short screen the foot rises over the face's own foot (the result then centres above it)
-    // (RADAR POLISH — THE END STACK, fit.js#endFitOf: the stack centred on the face above the buttons, the harbor's squares as big as it gives)
-    const ef = endFitOf(fit), efr = endFitOf(fit, { rec: true }), { footTop, footBot } = ef;
-    for (const [k, v] of [['--cc-face-x', f.x], ['--cc-face-y', f.y], ['--cc-face-w', f.w], ['--cc-face-h', f.h], ['--cc-foot-y', footTop], ['--cc-foot-h', footBot - footTop],
+    for (const b2 of [els.dig, els.buoy, ...(els.endKeys || [])]) placeGlass(b2);
+    // the end screen: the result on the whole screen face (THE END STACK, fit.js#endFitOf: centred, the harbor's squares as big as it gives); SHARE +
+    // BACK TO THE DAILIES = the two wells' own glass (placed above)
+    const ef = endFitOf(fit), efr = endFitOf(fit, { rec: true });
+    for (const [k, v] of [['--cc-face-x', f.x], ['--cc-face-y', f.y], ['--cc-face-w', f.w], ['--cc-face-h', f.h],
       ['--cc-end-pt', ef.top - f.y], ['--cc-end-pb', f.y + f.h - ef.bot], ['--cc-end-cell', ef.cell], ['--cc-end-cell-rec', efr.cell], ['--cc-end-gap', ef.gap]]) root.style.setProperty(k, px(v));
     endFit = { cell: ef.cell, cellRec: efr.cell, stack: ef.h, room: ef.bot - ef.top };
     fitted = { cell: b.c, gap: b.g, s, give: fit.give, board: { x: b.x, y: b.y, w: b.w, h: b.h } };
@@ -243,7 +251,7 @@ export function createView() {
     clockText = ''; leftText = ''; paintAll();
     nextSheet();
   }
-  let fitted = null, endFit = null;
+  let fitted = null, endFit = null, guard = null;
   const lookNow = () => (document.body.dataset.look === 'day' ? 'day' : 'night');
 
   // ---- painting ----------------------------------------------------------------------------------------------------------------------
@@ -671,6 +679,7 @@ export function createView() {
       els.end.hidden = false;
       if (still || reducedMotion()) els.end.classList.add('is-in', 'is-still');
       else { void els.end.offsetWidth; els.end.classList.add('is-in'); }
+      guard.arm(els.endFoot);
     };
     if (!still && view.out === 'clear') ccSfx('win');   // (the win sting by the look — with THE WASH)
     if (still || reducedMotion()) show();
@@ -685,7 +694,11 @@ export function createView() {
     clear(els.end);
     els.end.dataset.out = view.out || '';
     const { el: result } = ccEndResult(view, [...buoys]);
-    const acts = endActions('cc', { onShare: () => share(), onBack: st && st.onBack, rec: finished === 'FAILED' ? NOT_RECORDED : '' });   // (DM1 — THE DAILY KIT)
+    // SHARE + BACK TO THE DAILIES = the machine's two glass buttons, in DIG's + BEACON's own wells (the owner, Dec 24): SHARE left, unlit; BACK right, lit
+    const acts = endKeys('cc', { onShare: () => share(), onBack: st && st.onBack, rec: finished === 'FAILED' ? NOT_RECORDED : '',
+      make: (a, w) => (w === 'share' ? glassIn(h('button.cc-mode-b', { ...a, 'data-m': 'dig' }), 'left', ['SHARE']) : glassIn(h('button.cc-mode-b.is-on', { ...a, 'data-m': 'buoy' }), 'right', ['BACK TO', 'THE DAILIES'])) });
+    els.endKeys = [acts.share, acts.back].filter(Boolean);
+    if (fit) els.endKeys.forEach(placeGlass);
     sharer().warm();   // (PFIX-3 — S11: the card is built NOW, as the end screen shows — the tap only sends it)
     const next = acts.next;
     els.rec = acts.rec;
@@ -693,8 +706,9 @@ export function createView() {
     // "NEXT HARBOR IN 3:49:24" copied from a glyph strip onto its canvas (the LED's way); the words for a screen reader in its aria-label
     nextCv = h('canvas.cc-end-nc', { 'aria-hidden': 'true' });
     next.setAttribute('role', 'timer'); next.append(nextCv); nextText = '';
-    // THE RADAR: the result + the countdown on the screen face (a phosphor read-out); SHARE + BACK TO THE DAILIES over the button panel
-    els.end.append(h('div.cc-end-face', result, next, acts.rec), h('div.cc-end-foot', acts.el));
+    // THE RADAR: the result + the countdown on the screen face (a phosphor read-out)
+    els.endFoot = h('div.cc-end-keys', els.endKeys);
+    els.end.append(h('div.cc-end-face', result, next, acts.rec), els.endFoot);
     fitEndLine(els.end.querySelector('.cc-end-line'));
     nextSheet();
     tickClock({ set textContent(t) { if (t === nextText) return; nextText = t; next.setAttribute('aria-label', t); drawNext(); } });
@@ -780,6 +794,7 @@ export function createView() {
       if (press) clearTimeout(press.t);
       if (root) { clear(root); root.classList.remove('cc-screen', 'is-end', 'is-leaving', 'is-wash', 'cc-bare'); delete root.dataset.ready; delete root.dataset.mode; delete root.dataset.out; for (const v of ['--u', '--cc-cell', '--cc-gap', '--cc-face-x', '--cc-face-y', '--cc-face-w', '--cc-face-h', '--cc-foot-y', '--cc-foot-h', '--cc-end-pt', '--cc-end-pb', '--cc-end-cell', '--cc-end-cell-rec', '--cc-end-gap']) root.style.removeProperty(v); }
       if (foot) { foot.off(); foot = null; }
+      if (guard) { guard.off(); guard = null; }
       delete window.__coastclear;
       root = null; cells.length = 0; press = null; pending = new Set(); inflight = new Map(); landing.clear(); beams = 0; queue = []; flying = false; taps.length = 0;
       pings = 0; downs = 0; touches = 0; touched = 0;

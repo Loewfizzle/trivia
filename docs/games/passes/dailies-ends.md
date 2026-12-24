@@ -13,3 +13,23 @@ the section of the same name. No change to rules, scoring, painted art or sounds
   the same (60 screens compared with the code before).
 - **Red on the live code first:** `daily-tall --only=cut`, every PASSWORD play screen + both end screens' buttons.
 - Not touched: JAYWALK's own copy of the stretch (`js/games/jaywalk/tall.js`): an inbox entry to its next pass.
+
+## PART 2: THE TWO END SCREENS
+- **COAST CLEAR:** the dark box is gone. SHARE (left, unlit) + BACK TO / THE DAILIES (right, lit) are DIG's + BEACON's own glass in the painted wells. The result has the whole face; the slab
+  with the thin line is gone: the glass under the result is play's own (night + day).
+- **THE PASSWORD:** the plate's dark box + gold line are gone. Two wide keys, drawn by the keypad's own rules, on the bare wood; BACK in the machine's amber. The countdown is on the small tag. The
+  result fills the panel, the grids in the game's own tile colours.
+- **No tap by accident** (`js/daily/end-keys.js#tapGuard`): nothing presses until the buttons are fully in and every finger has lifted once.
+- **Sizes, before → after (pt):**
+
+| | 402 × 812 | 402 × 874 | 430 × 932 | 390 × 664 | 375 × 667 |
+| --- | --- | --- | --- | --- | --- |
+| THE PASSWORD's squares, 6 + 6 guesses | 11.1 → 20.3 | 12.0 → 22.1 | 13.0 → 23.8 | 10.2 → 18.6 | 10.3 → 18.7 |
+| COAST CLEAR's squares | 30.8 → 33.2 | 33.2 → 33.4 | 35.8 (the same) | 27.2 → 30.9 | 28.0 → 30.8 |
+
+- THE PASSWORD's keys: 295 × 44 → 283 × 56 (402 × 812). COAST CLEAR's: 357 × 48 stacked → the two glasses side by side, 155 × 84 by night, 143 × 54 by day; BACK's label 14 pt or more everywhere.
+- **Calls made here:** two short grids stand one over the other when the squares get at least a quarter bigger (they fill the panel); BACK on THE PASSWORD is the amber of ENTER when a word is ready;
+  the tiles in miniature carry the colour-blind marks only with that setting, as in play.
+- **Red on the live code first:** `daily-tall --only=ends` (no part of the machine, site buttons under the window). TAP A TICKET's sheet: part for part and picture for picture as before.
+- `cc-radar`'s end-stack test keeps both old measures (the box's room and the pass before) as floors: no square is smaller anywhere.
+- **NOT tested:** a real iPhone.

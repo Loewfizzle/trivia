@@ -16,7 +16,7 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ||= '127.0.0.1:9000';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.GCLOUD_PROJECT ||= 'demo-arcade';
 import { createHarness } from './kit/harness.mjs';
-import { endsOf, endsOk } from './kit/daily-ends.mjs';
+import { endsOf, endsMachine } from './kit/daily-ends.mjs';
 import { guardUrl } from './kit/live-guard.mjs';
 import { party } from './kit/party.mjs';
 import { ref, val, fb } from '../../api/_lib/fb.js';
@@ -267,18 +267,18 @@ await H.run(async () => {
     sign: getComputedStyle(document.querySelector('.cc-sign')).opacity, lh: document.querySelector('.cc-screen').classList.contains('is-wash') && !!document.querySelector('.cc-wash-t'),
     inFace: (() => { const t = document.querySelector('.cc-end-t').getBoundingClientRect(), f = document.querySelector('.cc-end-face').getBoundingClientRect(); return t.top >= f.top - 1 && t.bottom <= f.bottom + 1; })(),
     map: [...document.querySelectorAll('.cc-mc')].map(c => c.className.replace('cc-mc ', '')),
-    share: !!document.querySelector('.btn.cc-share.btn-ghost') && !!document.querySelector('.btn.dy-endback.btn-primary'), next: document.querySelector('.cc-end-next').getAttribute('aria-label') || '',
+    share: !!document.querySelector('.cc-end .cc-mode-b.cc-share:not(.is-on)') && !!document.querySelector('.cc-end .cc-mode-b.dy-endback.is-on') && !document.querySelector('.cc-end .btn'), next: document.querySelector('.cc-end-next').getAttribute('aria-label') || '',
     still: document.querySelector('.cc-end').classList.contains('is-still'),
     pill: [...document.querySelectorAll('.cc-screen *')].some(e => parseFloat(getComputedStyle(e).borderRadius) >= 100 && e.getBoundingClientRect().width > e.getBoundingClientRect().height * 1.6),
-    top: document.querySelector('.cc-end-t').getBoundingClientRect().top, foot: innerHeight - document.querySelector('.cc-end-actions').getBoundingClientRect().bottom,
+    top: document.querySelector('.cc-end-t').getBoundingClientRect().top, foot: innerHeight - Math.max(...[...document.querySelectorAll('.cc-end [data-end]')].map(b => b.getBoundingClientRect().bottom)),
   }));
   const end = await endOf(p);
   ok(fin.o === 'clear' && rep && score === rep.score && end.t === 'COAST CLEAR' && end.line === '1 SPOTTED · +30 s · 1 PAUSE · +15 s' && end.n === `${Math.floor(score / 60)}:${String(score % 60).padStart(2, '0')}`, `COAST CLEAR: the server's score ${score} = its replay = the big time (${end.n}) — "${end.line}"`);
   ok(end.gone && end.inFace && end.lh && end.share && /^NEXT HARBOR IN \d+:\d\d:\d\d$/.test(end.next) && !end.pill, `THE WIN SCREEN (THE RADAR): the green COAST CLEAR wash swept the board, then the board + the glass gone, the result ON THE SCREEN FACE, SHARE, ${end.next} — no capsule${end.gone && end.inFace && end.lh && end.share && !end.pill ? '' : ` [${JSON.stringify({ gone: end.gone, inFace: end.inFace, lh: end.lh, share: end.share, pill: end.pill })}]`}`);
-  { const E = await endsOf(p, '.cc-end'); ok(endsOk(E), `THE END: SHARE, then BACK TO THE DAILIES, the same place + size (${JSON.stringify(E && [E.s, E.k])})`); }
+  { const E = await endsOf(p, '.cc-end'); ok(endsMachine(E, 'glass'), `THE END: SHARE + BACK TO THE DAILIES = the two wells' glass (${JSON.stringify(E && [E.s, E.k])})`); }
   const kinds = k => end.map.filter(c => c.includes(`is-${k}`)).length;
   ok(end.map.length === 108 && kinds('spot') === 1 && kinds('buoy') === 17 && kinds('open') === 108 - 18 && end.buoys === 17 && !/null|undefined/.test(end.text), `THE FINISHED HARBOR shrunk: 90 open (numbers), 1 gold light, 17 buoys — every light shown (deduced on a clear)`);
-  ok(end.foot >= 0, `the end's buttons on screen, over the button panel (${Math.round(end.foot)} pt to spare)`);
+  ok(end.foot >= 0, `the end's two glass buttons on screen, in the wells (${Math.round(end.foot)} pt to spare)`);
   const inputs = await p.evaluate(() => window.__coastclear.shareInputs());
   const img = await p.evaluate(async () => { const S = await import('/js/games/coastclear/share.js'); const cv = S.renderShare({ inputs: window.__coastclear.shareInputs(), look: 'night' }); return [cv.width, cv.height]; });
   ok(JSON.stringify(Object.keys(inputs).sort()) === JSON.stringify(['caught', 'dayNo', 'head', 'line', 'site', 'spots', 'time']) && inputs.spots === 1 && img.join() === '1080,1350' && /^COAST CLEAR #\d+ · \d+:\d\d · 1 spotted · neonspeakeasy\.com$/.test(await p.evaluate(() => window.__coastclear.shareLine())), `THE SHARE: the card's inputs (no board — head / time / line / lamps / day / site), a 1080 × 1350 image, the one line`);

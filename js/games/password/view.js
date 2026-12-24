@@ -10,15 +10,16 @@
 //   createView() → { mount(el, state), update(state), unmount() }   state.game = the run shell (daily.create / start) · state.judge = a judge
 //   (the preview's fake; default THE API JUDGE — judge.js) · window.__password = the test hook (the preview + the E2E)
 import { h, clear, reducedMotion } from '../../ui/dom.js';
-import { recordFinish, tickTurn, endActions, fitTitle, endShare, NOT_RECORDED, retryable } from '../../daily/end.js';
+import { recordFinish, tickTurn, fitTitle, endShare, NOT_RECORDED, retryable } from '../../daily/end.js';
+import { endKeys, tapGuard } from '../../daily/end-keys.js';   // (THE END KEYS: SHARE + BACK as parts of the machine; no accidental tap)
 import { runDayKey as dayKeyOf } from '../../daily/clock.js';
 import { keepFoot, footColour } from '../../daily/foot.js';   // (NOTHING CUT OFF: only the height the phone really shows + the strip's colour)
-import { createKeypad } from './keypad.js';
+import { createKeypad, wideKey } from './keypad.js';
 import { createScene } from './scene.js';
 import { createLetters } from './letters.js';
 import { createApiJudge } from './judge.js';
 import { createTag } from './tag.js';
-import { fitOf, tagOf, PLATE_L, PLATE_TOP, TAG_W } from './fit.js';
+import { fitOf, tagOf, endFitOf, endKeysOf, PLATE_L, PLATE_TOP, TAG_W } from './fit.js';
 import { PICS, PLATE, PX_PT } from './art.js';
 import { pwSfx, pwSfxBytes, pwSfxStop } from './sfx.js';
 import { createMoments, MO } from './moments.js';
@@ -37,7 +38,7 @@ export const HELD_MS = 1100;          // a held door: the deadbolt (+ THE FRONT 
 export const LEAVE_MS = 260;          // the board + keyboard animate out before the end screen comes in (THE REVIEW, round 3: 0.25 s — never a lingering ghost)
 
 export function createView() {
-  let root = null, st = null, judge = null, gone = false, foot = null;
+  let root = null, st = null, judge = null, gone = false, foot = null, guard = null, endFit = null;
   let run = null, typed = '', busy = false, startedAt = 0, doneScore = null, finished = null, revealing = false, ending = false;
   let day = null, offset = 0;   // (DFIX1: the run's OWN day — from its start; the server clock's offset for the countdown)
   let kb = null, doors = null, scene = null, lookMo = null, letters = null, timers = [], clockT = 0, skipReveal = null, ro = null, fit = null, pic = 'front-night';
@@ -76,7 +77,7 @@ export function createView() {
     els.top = h('div.pw-grp.pw-grp-top', els.board);
     els.bot = h('div.pw-grp.pw-grp-bot', els.kb);
     els.flood = h('div.pw-flood', { 'aria-hidden': 'true' });
-    // THE END SCREEN: the result in the panel (its dark backing), SHARE + the countdown + BACK on the plate
+    // THE END SCREEN: the result in the panel (its dark backing), SHARE + BACK TO THE DAILIES = two wide keys on the plate, the countdown on the tag
     els.endPanel = h('div.pw-end-panel');
     els.endPlate = h('div.pw-end-plate');
     els.end = h('div.pw-endscr', { role: 'dialog', 'aria-label': 'the result', hidden: true }, h('div.pw-grp.pw-grp-top', els.endPanel), h('div.pw-grp.pw-grp-bot', els.endPlate));
@@ -86,6 +87,7 @@ export function createView() {
     els.cover = h('i.pw-cover', { 'aria-hidden': 'true' });   // (THE REVIEW, rounds 3 + 5: a fresh mount fades up as one picture — `pw-bare`)
     root.append(scene.el, mo.el, mo.edge, els.safe, els.sign, els.play, els.tagbox, els.end, els.flood, els.cover);
     root.addEventListener('pointerdown', onTap);
+    guard = tapGuard(els.end);   // (from the mount: a finger may be down as the run ends)
     els.grids.forEach((g, i) => lettersOf[i].watch(g.firstChild.firstChild));
     mo.peep('shut');   // (THE FRONT DOOR starts with its cover across the slot — it slides open once the run is in: peepStart)
     // THE FIT: the screen's size (a ResizeObserver — never a layout read in play) → the composition's place → every piece
@@ -129,7 +131,19 @@ export function createView() {
     const p = PICS[pic] || PICS['front-night'], x0 = p.cols[0], w = (p.cols[4] + p.w - x0) * k;
     const pad = 4 * fit.s;
     Object.assign(els.endPanel.style, { left: `${x0 * k - pad}px`, top: `${p.rows[0] * k - pad}px`, width: `${w + 2 * pad}px`, height: `${(p.rows[5] + p.h - p.rows[0]) * k + 2 * pad}px` });
+    placeEnd();
     placeTag();
+  }
+  /** THE END SCREEN at THE FIT: the result's sizes in this panel (fit.js#endFitOf), the two keys on the plate */
+  function placeEnd() {
+    if (!els.endKeys || !fit) return;
+    const p = PICS[pic] || PICS['front-night'], k = fit.s / PX_PT, pad = 4 * fit.s;
+    const e = endFit = endFitOf({ w: (p.cols[4] + p.w - p.cols[0]) * k + 2 * pad, h: (p.rows[5] + p.h - p.rows[0]) * k + 2 * pad, s: fit.s, rows: run.doors.filter(d => d.guesses.length).map(d => d.guesses.length),
+      crack: els.end.classList.contains('is-crack'), rec: !!els.rec.textContent });
+    for (const n of ['title', 'num', 'line', 'word', 'cell', 'gap', 'door', 'under', 'pad', 'space']) els.endPanel.style.setProperty(`--e-${n}`, `${e[n].toFixed(2)}px`);
+    els.endPanel.classList.toggle('is-stack', e.stack);
+    const q = endKeysOf(fit, els.endKeys.length);
+    els.endKeys.forEach((b, i) => Object.assign(b.style, { left: `${q.x}px`, top: `${q.y[i]}px`, width: `${q.w}px`, height: `${q.h}px` }));
   }
   /** THE DOOR TAG: its size (the still's, the text never under 13 pt) for the door it names + its place in the painted door */
   function placeTag() {
@@ -369,10 +383,12 @@ export function createView() {
     els.end.classList.toggle('is-crack', crack);
     els.end.classList.toggle('is-fail', !crack);
     // (the owner's ADD-ON: no status text on the end screen — the record's state lives in the hook + a quiet NO SIGNAL line only when it failed)
-    const acts = endActions('pw', { onShare: () => share(), onBack: st && st.onBack });   // (DM1 — THE DAILY KIT: SHARE + the countdown + the record line)
+    const acts = endKeys('pw', { onShare: () => share(), onBack: st && st.onBack, make: (a, w) => wideKey(w === 'share' ? 'SHARE' : 'BACK TO THE DAILIES', a) });
     sharer().warm();   // (PFIX-3 — S11: the card is built NOW, as the end screen shows — the tap only sends it)
-    const rec = acts.rec, next = acts.next;
-    els.endPanel.append(result); els.endPlate.append(acts.el);
+    const rec = acts.rec;
+    els.endKeys = [acts.share, acts.back].filter(Boolean); els.rec = rec;
+    els.endPanel.append(result, rec); els.endPlate.append(h('div.pw-kp.pw-end-kp', els.endKeys));
+    placeEnd();
     // the board + the keys leave, the end screen comes in (the result in the panel, the buttons on the plate)
     els.play.classList.add('is-out');
     setDoors(run);
@@ -391,9 +407,9 @@ export function createView() {
     els.end.classList.add('is-in');
     if (mo) mo.panelOff();
     fitTitle(title);
-    tickClock(next);
+    guard.arm(...els.endPlate.children);
+    tickClock({ set textContent(t) { doors.say(t); } });   // (on the small tag between the panel + the plate, in the room's place)
     if (finished) return;
-    els.rec = rec;
     record();
   }
   /** the score to the server (DFIX1 — like COAST CLEAR's): a lost signal is retried, backed off; a retry is free (the server keeps the first
@@ -402,7 +418,7 @@ export function createView() {
     const r = await recordFinish(() => judge.finish(), { wait, alive: () => !gone });   // (DM1 — THE DAILY KIT: retried, backed off)
     if (gone) return;
     if (r.ok) { const f = r.resp; doneScore = f && f.score != null ? f.score : doneScore; finished = 'RECORDED'; return; }
-    if (finished !== 'RECORDED') { finished = 'FAILED'; if (els.rec) els.rec.textContent = NOT_RECORDED; }
+    if (finished !== 'RECORDED') { finished = 'FAILED'; if (els.rec) { els.rec.textContent = NOT_RECORDED; placeEnd(); } }
   }
   /** the run's own day (DFIX1) */
   const runDayKey = () => dayKeyOf(day, startedAt, Date.now() + offset);
@@ -484,6 +500,7 @@ export function createView() {
       typed = '';   // (letters typed but not sent are gone with the screen)
       if (ro) ro.disconnect();
       if (foot) { foot.off(); foot = null; }
+      if (guard) { guard.off(); guard = null; }
       if (kb) kb.destroy();
       if (doors) doors.destroy();
       if (lookMo) lookMo.disconnect();

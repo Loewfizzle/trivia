@@ -35,6 +35,11 @@ export function keyBoxes() {
   return out;
 }
 
+/** a wide key for the end screen (SHARE / BACK TO THE DAILIES): the keypad's own parts — the glass, its brass edge, the lettering, the press —
+ *  in a `.pw-kp` (css/password.css); its cell = its face (view.js places it: fit.js#endKeysOf) */
+export const wideKey = (label, attrs = {}) => h('button.pw-key.is-wide.pw-end-key', attrs,
+  h('span.pw-key-face', h('span.pw-key-glow'), h('span.pw-key-glass'), h('span.pw-key-label', { dataset: { t: label } }, label)));
+
 export function createKeypad({ go = 'ENTER', maxLen = 5, onChange = null, onGo = null, onKey = null } = {}) {
   let value = '', locked = false;
   const press = k => {

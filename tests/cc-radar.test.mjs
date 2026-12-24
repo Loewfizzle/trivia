@@ -166,10 +166,13 @@ test('RADAR POLISH — THE GLASS TICK: the dig is synthesized (Ben\'s recipe), f
   assert.equal(after.f, TICK.f[after.st.n], 'a pause (≥ 600 ms) resets the climb');
 });
 
-test('RADAR POLISH — THE END STACK: the harbor fills the face above the buttons — ≥ 1.5 × the old end board at 390 × 844, never past the in-game square, the stack inside its room at every size', async () => {
+test('RADAR POLISH — THE END STACK: the harbor fills the whole face (Dec 24: SHARE + BACK sit in the wells) — never smaller than while the buttons rose over it, ≥ 1.5 × the old end board at 390 × 844, never past the in-game square, the stack inside its room at every size', async () => {
   const { endFitOf, END, ROWS, COLS } = await import('../js/games/coastclear/fit.js');
   // TODAY (the code before the pass): css/coastclear.css's clamp — clamp(10, min((face h − end pb − 232) / 12, (face w − 64) / 9), 26)
-  const todayOf = fit => { const f = fit.face, e = endFitOf(fit); return Math.max(10, Math.min(26, (f.h - Math.max(0, f.y + f.h - e.footTop + 6) - 232) / 12, (f.w - 64) / 9)); };
+  const footTop = fit => { const f = fit.face; return Math.min(f.y + f.h + 8 * fit.s, Math.min(fit.H - fit.mB, Math.max(...LOOKS.flatMap(k => ['left', 'right'].map(sd => { const q = wellOf(fit, k, sd); return q.y + q.h; }))) + 4 * fit.s) - 122); };
+  const todayOf = fit => { const f = fit.face; return Math.max(10, Math.min(26, (f.h - Math.max(0, f.y + f.h - footTop(fit) + 6) - 232) / 12, (f.w - 64) / 9)); };
+  // … + RADAR POLISH's own (until Dec 24): the stack above the buttons' box (8 pt clear of it)
+  const polishOf = (fit, e) => { const f = fit.face, bot = Math.min(f.y + f.h, footTop(fit) - 8 * fit.s) - 6 * fit.s; return Math.min(fit.board.c, Math.floor(((bot - (f.y + 6 * fit.s) - e.text - 11 * fit.board.g) / 12) * 100) / 100); };
   for (const [W, H] of [[375, 548], [375, 667], [390, 664], [390, 844], [393, 852], [402, 874], [430, 746], [430, 932], [1440, 900], [820, 1180]]) {
     const fit = fitOf({ W, H });
     for (const rec of [false, true]) {
@@ -177,7 +180,8 @@ test('RADAR POLISH — THE END STACK: the harbor fills the face above the button
       assert.ok(e.cell <= fit.board.c + 1e-9, `${W} × ${H}: never past the in-game square`);
       assert.equal(e.gap, fit.board.g, 'the in-game gap');
       assert.ok(e.h <= e.bot - e.top + 0.01, `${W} × ${H}${rec ? ' (not recorded)' : ''}: the stack ${e.h.toFixed(1)} fits its room ${(e.bot - e.top).toFixed(1)}`);
-      assert.ok(e.bot <= e.footTop, 'above the buttons');
+      assert.ok(e.bot <= Math.min(...LOOKS.flatMap(k => ['left', 'right'].map(sd => wellOf(fit, k, sd).y))), 'above the two glass buttons');
+      assert.ok(e.cell >= polishOf(fit, e) - 1e-9, `${W} × ${H}: never smaller than before (${e.cell} vs ${polishOf(fit, e)})`);
       assert.ok(e.w <= fit.face.w, 'inside the face');
       if (!rec) assert.ok(e.cell >= todayOf(fit) * 1.3 - 0.01, `${W} × ${H}: bigger than today's (${e.cell} vs ${todayOf(fit).toFixed(2)})`);
     }

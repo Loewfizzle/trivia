@@ -138,11 +138,11 @@ if (!ONLY || ONLY === 'ends') {
     await sleep(500);
     const e = await t.p.evaluate(() => {
       const R = s => { const b = document.querySelector(s).getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
-      const panel = R('.pw-end-panel'), plate = R('.pw-end-plate'), res = R('.pw-end-result'), act = R('.pw-end-actions');
+      const panel = R('.pw-end-panel'), plate = R('.pw-end-plate'), res = R('.pw-end-result'), act = R('.pw-end-kp .pw-share'); act.b = R('.pw-end-kp .dy-endback').b;
       const t = document.querySelector('.pw-end-t');
-      return { panel, plate, res, act, fits: t.scrollWidth <= t.clientWidth + 1, vh: innerHeight, title: t.textContent, buttons: [...document.querySelectorAll('.pw-end-plate .btn')].map(b => b.getBoundingClientRect().height) };
+      return { panel, plate, res, act, fits: t.scrollWidth <= t.clientWidth + 1, vh: innerHeight, title: t.textContent, buttons: [...document.querySelectorAll('.pw-end-plate .pw-end-key')].map(b => b.getBoundingClientRect().height) };
     });
-    ok(e.res.t >= e.panel.t - 0.5 && e.res.b <= e.panel.b + 0.5 && e.act.t >= e.plate.t - 0.5 && e.act.b <= e.plate.b + 0.5 && e.fits && e.buttons.every(x => x >= 43.5) && e.plate.b <= e.vh,
+    ok(e.res.t >= e.panel.t - 0.5 && e.res.b <= e.panel.b + 0.5 && e.act.t >= e.plate.t - 0.5 && e.act.b <= e.plate.b + 0.5 && e.fits && e.buttons.length === 2 && e.buttons.every(x => x >= 53.5) && e.plate.b <= e.vh,
       `${label} (${w} × ${h}): ${e.title} — the result inside the panel (${e.res.t.toFixed(0)}–${e.res.b.toFixed(0)} in ${e.panel.t.toFixed(0)}–${e.panel.b.toFixed(0)}), SHARE + BACK on the plate (${e.act.t.toFixed(0)}–${e.act.b.toFixed(0)} in ${e.plate.t.toFixed(0)}–${e.plate.b.toFixed(0)}), buttons ${e.buttons.map(x => x.toFixed(0)).join(' / ')} pt`);
     ok(!t.errs.length, `${label}: no page error${t.errs.length ? ` — ${t.errs[0]}` : ''}`);
     await shot(t, `end-${label}`); await t.close();

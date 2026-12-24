@@ -1259,7 +1259,7 @@ at a time, all closed on every visit, the cards built only as a row opens.
   - **After the day's close**: `recloseDay` (PENTHOUSE can only be ADDED). **After the crowning**: the crown never moves; week/{wk} takes the points — an older week the stats no longer keep
     (they keep two) is read back whole from THE BOARD's copy first (`weekly.js#seedWeek`). A day KEEP_DAYS (16) or more back → 409 `too_old`, the row stays; so do `daily_off`, `no_day`,
     `never_counts` (before the progress reset). REJECT moves nothing. Audited with the day.
-- **EVERY DAILY ENDS WITH SHARE, THEN BACK TO THE DAILIES** (`js/daily/end.js#endActions`, `.dy-endfoot`; JAYWALK / HIGH RISE / FREEFALL: their card's foot; THE DROP: the card, and
+- **EVERY DAILY ENDS WITH SHARE, THEN BACK TO THE DAILIES** (`js/daily/end.js#endActions`, `.dy-endfoot`; COAST CLEAR + THE PASSWORD since Dec 24: two parts of the painted machine, `js/daily/end-keys.js`; JAYWALK / HIGH RISE / FREEFALL: their card's foot; THE DROP: the card, and
   a compact BACK on its bar) — `kit/daily-ends.mjs` asks it in every daily's E2E. **NEW DAILY BEST** = the foil words over a 2 px foil rule, every ticket + end card, both looks.
 
 > **THE BOARD too (THE CHRISTMAS SIGN pass, Nov 30 — the owner: ONE rule everywhere):** DAILIES · THIS WEEK (ALL DAILIES + each daily's own board; YOUR TABLE's `points` answer) = `weekly.js#raceTotal` (best 5 of 7 from w20261130, `core/overall.js`), its note BEST 5 OF 7 DAYS.

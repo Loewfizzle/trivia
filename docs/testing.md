@@ -2069,7 +2069,8 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
 ## DAILIES: NOTHING CUT OFF (Dec 24 2026 — docs/games/passes/dailies-ends.md; it replaces Dec 23's THE SHORT PAGE tests, which asserted the wrong thing)
 - Unit: `tests/daily-tall.test.mjs` (the smaller height wins, nothing placed by `screen.height` / 100lvh, who switches it on, the strip's colours, the report) · `tests/dfix5.test.mjs` (no readout).
 - `node tests/integration/daily-tall.mjs "<chromium>" [outDir] --old=<the code before, any serve.mjs>` — LOCAL (about 1 minute a section, `POOL` pages at once): `--only=cut` (a window of 812 on 874, 873
-  on 932: every key, square, pad, button + line of text inside it) · `shrink` (874 → 812 → 874 in mid-run) · `same` (PLAY box for box as the code before, full windows + Safari) · `ends` (the end
-  screens, the double tap) · `leave` (the background put back; the real app needs the emulators) · `clocks`. `SLOW=6` on one core.
+  on 932: every key, square, pad, button + line of text inside it) · `shrink` (874 → 812 → 874 in mid-run) · `same` (PLAY box for box as the code before, full windows + Safari) · `ends` (the two painted end
+  screens: every window, the longest results, NOT RECORDED, the winning tap twice + a held finger press nothing) · `sheet` (TAP A TICKET unchanged, --old) · `leave` (the background put back; the real app needs the emulators) · `clocks`. `SLOW=6` on one core.
 - It gives Chromium an iPhone's NUMBERS; no computer browser has iOS's own fault. A green run says a control is inside the window the page is TOLD about, nothing about a real iPhone.
+- `e2e-daily` empties today's PASSWORD + COAST CLEAR records on the emulators: never run `e2e-password` / `e2e-coastclear` beside it on the same ones (Dec 24: both stopped at a missing answer).
 - Two pages are compared by what is VISIBLE (opacity ≥ 0.01): the pictures a daily fetches ahead depend on how long it has been open.

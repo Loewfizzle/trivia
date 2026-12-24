@@ -1,6 +1,6 @@
 // NOTHING CUT OFF (the owner, Dec 24 — docs/coastclear.md "THE SHORT PAGE"; js/daily/foot.js): a painted daily is laid out only in the height the phone really
 // shows. The REAL overlay + view (daily-tall.html), no Firebase.
-//   node tests/integration/daily-tall.mjs "<chromium>" [outDir] [--games=coastclear,password,glow] [--only=cut,shrink,same,ends,leave,clocks] [--old=<base>] [--tag=after]
+//   node tests/integration/daily-tall.mjs "<chromium>" [outDir] [--games=coastclear,password,glow] [--only=cut,shrink,same,ends,sheet,leave,clocks] [--old=<base>] [--tag=after]
 //   E2E_BASE (default http://localhost:5173 — `scripts/serve.mjs <port> --emu` for `leave`, any serve.mjs for the rest)
 // Chromium has no iPhone's fault; it is given the NUMBERS of one (a window of 812 on a screen of 874). NO CLAIM about a real iPhone is made here.
 //   cut    — a window of 812 on an 874 screen, 873 on 932: EVERY key, square, pad, button + line of text ends inside the window (every control over the home bar
@@ -9,6 +9,7 @@
 //   shrink — 874 → 812 → 874 in the middle of a run: fitted both times, back box for box, nothing typed / opened / marked is lost
 //   same   — PLAY against the code before (--old), box for box: a full window (402 × 874 · 430 × 932, the home-screen app) + Safari (402 × 714 · 390 × 664)
 //   ends   — the end screens in every window they may get (+ 375 × 667): whole, on screen, the longest results too · a double tap at the last move presses nothing
+//   sheet  — TAP A TICKET's sheet of the two painted games against the code before (--old): every part's box + colours, and the picture
 //   leave  — <html> + <body> as before after each game: the test page, then the real app (the emulators)
 //   clocks — THE TWO CLOCKS: the LED = the result (coastclear only)
 import puppeteer from './kit/puppeteer.mjs';
@@ -152,6 +153,93 @@ if (on('shrink')) await pool(GAMES.flatMap(game => PLAY[game].filter(v => v.star
   await P.ctx.close();
 })));
 
+// ---------------------------------------------------------------------------------------------------------------- ends
+/** the end screen's two keys as they are drawn: the button's box, the face a player sees, each line of its label, the ink + the face under it */
+const keysOf = p => p.evaluate(() => {
+  const day = document.body.dataset.look === 'day', R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+  return [...document.querySelectorAll('[data-end]')].map(b => {
+    const cc = b.matches('.cc-mode-b'), gl = cc ? b.querySelector(`.cc-glass[data-k="${day ? 'day' : 'night'}"]`) : null, lit = b.classList.contains('is-on');
+    const face = cc ? gl.querySelector(`.cc-gl-${lit ? 'lit' : 'dark'} .cc-gl-face`) : b.querySelector('.pw-key-face'), lab = cc ? gl.querySelector(`.cc-gl-${lit ? 'lit' : 'dark'} .cc-gl-t`) : b.querySelector('.pw-key-label');
+    const texts = (lab.children.length ? [...lab.children] : [lab]).flatMap(x => { const g = document.createRange(); g.selectNodeContents(x.firstChild); return [...g.getClientRects()]; }); const c = getComputedStyle(lab), was = cc ? document.querySelector(`.cc-mode .cc-mode-b[data-side="${b.dataset.side}"]`) : null;
+    return { n: b.getAttribute('aria-label'), box: R(b), face: R(face), lines: texts.filter(r => r.width > 1).map(r => ({ l: r.left, t: r.top, r: r.right, b: r.bottom })), words: lab.children.length ? [...lab.children].map(x => x.textContent) : [lab.textContent], px: parseFloat(c.fontSize), place: cc ? b.style.cssText === was.style.cssText : null, btn: b.matches('.btn'), rad: parseFloat(getComputedStyle(cc ? b : face).borderTopLeftRadius) };
+  });
+});
+const WINS = [...PHONES.flatMap(([w, h, st, sb, win]) => [{ w, h, win: h, st, sb, app: true }, { w, h, win, st, sb, app: true }]), ...TABS.map(([w, h]) => ({ w, h, app: false })), { w: 375, h: 667, app: false }];
+const LONG = { coastclear: ['clear', 'caught'], password: ['crack', 'fail', 'crack12', 'fail12'] }, PAINTED = GAMES.filter(g => LONG[g]);
+const least = {};
+if (on('ends')) await pool(PAINTED.flatMap(game => WINS.flatMap(o => LONG[game].flatMap(view => ['night', 'day'].map(look => async () => {
+  const win = o.win || o.h, at = `${game} ${view} ${look}, ${o.w} × ${win}${o.app ? ` of ${o.h}` : ' (Safari)'}`, P = await phone(BASE, { ...o, game, view, look }), p = P.p;
+  inside(await read(p), { at, foot: win, st: o.st || 0, sb: o.sb || 0 });
+  const [s, k] = await keysOf(p); if (!s || !k) { ok(false, `… SHARE + BACK TO THE DAILIES are parts of the machine (there are ${await p.evaluate(() => document.querySelectorAll('.dy-endfoot .btn, .dy-endscr .btn, .dy-overlay .btn').length)} site buttons)`); await P.ctx.close(); return; }
+  const within = (x, y) => x.l >= y.l - 0.5 && x.r <= y.r + 0.5 && x.t >= y.t - 0.5 && x.b <= y.b + 0.5;
+  const f = q => `${q.face.w.toFixed(0)} × ${q.face.h.toFixed(0)}`, common = s && k && s.n === 'SHARE' && k.n === 'BACK TO THE DAILIES' && !s.btn && !k.btn && [s, k].every(q => q.box.h >= 44 && q.rad < 14 && q.lines.length === q.words.length && q.lines.every(l => within(l, q.face)));
+  if (game === 'coastclear') ok(common && s.place && k.place && s.face.r < k.face.l && k.words.join('|') === 'BACK TO|THE DAILIES' && s.px >= 13 && k.px >= 13, `… SHARE left + BACK TO / THE DAILIES right = the two wells' glass, DIG's + BEACON's own places (${f(s)} · ${f(k)}; ${s.px} / ${k.px} pt), no label clipped`);
+  else ok(common && Math.abs(s.face.l - k.face.l) < 0.5 && Math.abs(s.face.w - k.face.w) < 0.5 && s.face.b < k.face.t && s.face.h >= 54 && k.face.h >= 54, `… SHARE over BACK TO THE DAILIES, two keys of one width, ≥ 54 pt tall (${f(s)} · ${f(k)})`);
+  const v = await p.evaluate(g => {
+    const R = e => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, w: r.width, h: r.height }; }, q = z => document.querySelector(z), box = R(q(g === 'coastclear' ? '.cc-end-face' : '.pw-end-panel'));
+    const kids = (g === 'coastclear' ? [...q('.cc-end-face').children, ...q('.cc-end-result').children] : [...q('.pw-end-result').children, ...document.querySelectorAll('.pw-end-door > *')]).filter(e => e.getClientRects().length).map(R).filter(r => r.h > 0);
+    return { box, out: kids.filter(r => r.t < box.t - 0.5 || r.b > box.b + 0.5 || r.l < box.l - 0.5 || r.r > box.r + 0.5).length, top: Math.min(...kids.map(r => r.t)) - box.t, foot: box.b - Math.max(...kids.map(r => r.b)), cell: R(q(g === 'coastclear' ? '.cc-mc' : '.pw-mini-c')).w,
+      word: g === 'password' ? parseFloat(getComputedStyle(q('.pw-end-word')).fontSize) : 0, tag: g === 'password' ? q('.pw-tag').dataset.say || '' : '', bg: getComputedStyle(q(g === 'coastclear' ? '.cc-end-face' : '.pw-end-plate')).backgroundColor };
+  }, game);
+  const key = `${game} ${o.w} × ${win}`; least[key] = Math.min(least[key] || 99, v.cell);
+  ok(!v.out && v.top <= v.box.h * 0.13 && v.foot <= v.box.h * 0.13 && v.bg === 'rgba(0, 0, 0, 0)', `… the result fills its ${game === 'coastclear' ? 'screen face' : 'panel'} (${v.top.toFixed(0)} pt over it, ${v.foot.toFixed(0)} under it, of ${v.box.h.toFixed(0)}), no box of its own behind the ${game === 'coastclear' ? 'result' : 'keys'}`);
+  if (game === 'password') ok(v.cell >= 18 && v.word >= 14 && /^(NEXT PASSWORD IN \d+:\d\d:\d\d|TODAY’S PASSWORD IS OPEN)$/.test(v.tag), `… the squares ${v.cell.toFixed(1)} pt, the words ${v.word.toFixed(1)} pt, the tag "${v.tag}"`);
+  ok(!P.errs.length, `… no page error${P.errs.length ? `: ${P.errs.slice(0, 3).join(' | ')}` : ''}`);
+  if (OUT) await p.screenshot({ path: join(OUT, `${game}-${view}-${look}-${o.w}x${win}-${TAG}.png`) });
+  await P.ctx.close();
+})))));
+if (on('ends')) console.log(`THE SQUARES, the least at each size (pt): ${Object.entries(least).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}`);
+// NOT RECORDED keeps a place of its own
+if (on('ends')) await pool(PAINTED.flatMap(game => LONG[game].slice(-2).map(view => async () => {
+  const [w, h, st, sb, win] = PHONES[0], P = await phone(BASE, { w, h, win, st, sb, game, view, look: 'day', q: '&norec=1' }), pre = game === 'coastclear' ? 'cc' : 'pw';
+  const t = await settle(() => P.p.evaluate(x => document.querySelector(`.${x}-end-rec`).textContent, pre), x => !!x, 6000 * SLOW); await still(P.p);
+  const v = await P.p.evaluate(x => { const R = z => document.querySelector(z).getBoundingClientRect(), r = R(`.${x}-end-rec`), f = R(x === 'cc' ? '.cc-end-face' : '.pw-end-panel'), q = R(x === 'cc' ? '.cc-end-next' : '.pw-end-grids'); return { in: r.top >= f.top && r.bottom <= f.bottom && r.left >= f.left && r.right <= f.right, under: r.top >= q.bottom - 0.5, h: r.height }; }, pre);
+  ok(/^NOT RECORDED/.test(t) && v.in && v.under && v.h > 8, `${game} ${view}, the score never got there: "${t}" in its own place under the result`);
+  await P.ctx.close();
+})));
+// NO TAP BY ACCIDENT: the end's keys come in where the player was tapping
+if (on('ends')) await pool(PAINTED.flatMap(game => [true, false].map(motion => async () => {
+  const [w, h, st, sb, win] = PHONES[0], P = await phone(BASE, { w, h, win, st, sb, game, view: game === 'coastclear' ? 'play' : 'play2', look: 'night', motion }), p = P.p, at = `${game}${motion ? '' : ' (reduced motion)'}`;
+  const touch = (type, pts) => P.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts }), tap = async (x, y) => { await touch('touchStart', [{ x, y }]); await touch('touchEnd', []); };
+  await p.evaluate(() => { window.__acts = []; document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-end]'); if (b) window.__acts.push(b.dataset.end); }); window.__files = 0; navigator.canShare = () => true; navigator.share = async () => { window.__files++; }; });
+  const acts = () => p.evaluate(() => window.__acts.join()), armed = () => p.evaluate(() => !!document.querySelector('[data-armed]')), mid = q => [q.x + q.width / 2, q.y + q.height / 2];
+  let last, spots;
+  if (game === 'coastclear') {
+    const c = await p.evaluate(async () => { const [x] = window.__tall.last(); await window.__coastclear.resync(); window.__coastclear.setMode('dig'); return x; }); await still(p);
+    last = mid(await (await p.$(`.cc-cell[data-i="${c}"]`)).boundingBox()); spots = await Promise.all(['left', 'right'].map(async x => mid(await (await p.$(`.cc-mode .cc-mode-b[data-side="${x}"]`)).boundingBox())));
+  } else {
+    for (const k of 'LIGHT') await tap(...mid(await (await p.$(`.gk-kb-key[data-k="${k}"]`)).boundingBox()));
+    last = mid(await (await p.$('.gk-go')).boundingBox());
+    const q = await p.evaluate(async () => { const F = await import('/js/games/password/fit.js'), A = await import('/js/games/password/art.js'); const u = parseFloat(document.querySelector('.pw-screen').style.getPropertyValue('--u')), W = A.PLATE.w / 3 * u, H = A.PLATE.h / 3 * u, r = document.querySelector('.pw-kb').getBoundingClientRect(); void F; return [r.left + W / 2, r.top + H * 0.32, r.top + H * 0.68]; });
+    spots = [[q[0], q[1]], [q[0], q[2]]];
+  }
+  // the winning tap, twice; then a double tap on each key's place as the screen changes, + again while they fade in
+  await tap(...last); await tap(...last);
+  const shown = () => p.evaluate(() => !!document.querySelector('.cc-end.is-in, .pw-endscr.is-in'));
+  for (const x of spots) { await tap(...x); await tap(...x); }
+  await settle(shown, x => x, 15000 * SLOW, 30);
+  if (!(await p.$('[data-end]'))) { ok(false, `${at}: no guarded keys on the end screen`); await P.ctx.close(); return; }
+  // a finger that comes down as they fade in + stays: nothing opens before it lifts, + its own lift presses nothing
+  const early = !(await armed()); await touch('touchStart', [{ x: spots[1][0], y: spots[1][1] }]); await new Promise(z => setTimeout(z, 2200));
+  const held = await armed(), downAt = await p.evaluate(() => document.querySelector('.cc-end-keys, .pw-end-kp') && getComputedStyle(document.querySelector('.cc-end-keys, .pw-end-kp')).opacity);
+  await touch('touchEnd', []); await new Promise(z => setTimeout(z, 450));
+  const a1 = await acts();
+  ok(early && !held && a1 === '' && downAt === '1' && await p.evaluate(() => !!document.querySelector('.dy-overlay')) && !(await p.evaluate(() => window.__files)), `${at}: the winning tap twice, a double tap on each key's place, a finger held through the fade: nothing pressed${a1 ? ` — ${a1}` : ''} (${JSON.stringify({ early, held, downAt })})`);
+  ok(await settle(armed, x => x, 3000 * SLOW), '… every finger up + the keys fully in: they are open');
+  const [s, k] = (await keysOf(p)).map(q => [(q.box.l + q.box.r) / 2, (q.box.t + q.box.b) / 2]);
+  await new Promise(z => setTimeout(z, 500)); await tap(...s);
+  ok(await settle(() => p.evaluate(() => window.__files), x => x === 1, 6000 * SLOW) === 1 && (await acts()) === 'share', '… then SHARE opens the share sheet on the first tap');
+  if (motion) await tap(...k);
+  else await p.evaluate(async () => {   // (the shared controller module + a pretend pad: its first press only says it is there, the second is B)
+    const pad = { id: 'test', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [pad];
+    const { wirePad } = await import('/js/games/kit/gamepad.js'), w = ms => new Promise(z => setTimeout(z, ms)), press = async () => { for (const v of [true, false]) { pad.buttons[1] = { pressed: v, value: +v }; pad.timestamp = performance.now(); await w(250); } };
+    wirePad({ dir() {}, a() {}, b() {}, say() {} }); await w(250); await press(); if (document.querySelector('.dy-run')) await press();
+  });
+  ok(await settle(() => p.evaluate(() => !document.querySelector('.dy-run')), x => x, 6000 * SLOW), motion ? '… + BACK TO THE DAILIES goes back' : '… + a controller\'s B goes back');
+  ok(!P.errs.length, `… no page error${P.errs.length ? `: ${P.errs.slice(0, 3).join(' | ')}` : ''}`);
+  await P.ctx.close();
+})), 2);
+
 // ---------------------------------------------------------------------------------------------------------------- same
 if (on('same') && OLD) await pool(GAMES.flatMap(game => [...PHONES.map(([w, h, st, sb]) => ({ w, h, st, sb, app: true })), ...TABS.map(([w, h]) => ({ w, h, app: false }))].flatMap(o => PLAY[game].flatMap(view => ['night', 'day'].map(look => async () => {
   const A = await phone(OLD, { ...o, game, view, look }), Z = await phone(BASE, { ...o, game, view, look }), a = await boxes(A.p), z = await boxes(Z.p), d = differ(a, z, 0);
@@ -159,6 +247,20 @@ if (on('same') && OLD) await pool(GAMES.flatMap(game => [...PHONES.map(([w, h, s
   if (o.app && view === PLAY[game][0]) ok(!(await Z.p.evaluate(() => window.__sent.filter(x => /shortpage/.test(x)).length)), '… a full window sends no report');
   await A.ctx.close(); await Z.ctx.close();
 })))), Math.max(1, POOL >> 1));
+
+// ---------------------------------------------------------------------------------------------------------------- sheet: TAP A TICKET's own look (the owner, Dec 24: it must not change)
+if (on('sheet') && OLD) await pool(PAINTED.flatMap(game => LONG[game].flatMap(view => ['night', 'day'].map(look => async () => {
+  const sheet = async base => {
+    const [w, h, st, sb] = PHONES[0], P = await phone(base, { w, h, st, sb, game, view, look }), p = P.p;
+    await p.evaluate(async g => { const a = await window.__tallAnswer(); await window.__tallClose(); const M = await import('/js/daily/end-sheet.js'); await M.openEndSheet({ id: g, name: g === 'password' ? 'THE PASSWORD' : 'COAST CLEAR' }, { answer: a, uid: 'pv' }); }, game);
+    await settle(() => p.evaluate(() => (document.querySelector('.dy-end-body') || { dataset: {} }).dataset.state), x => x === 'end', 8000 * SLOW); await still(p); await new Promise(z => setTimeout(z, 500));
+    const b = await p.evaluate(() => { const e = document.querySelector('.dy-end-body'), r = e.getBoundingClientRect(), C = ['color', 'backgroundColor', 'boxShadow', 'borderColor', 'fontSize', 'letterSpacing', 'textShadow', 'opacity']; return { state: e.dataset.state, clip: { x: r.left, y: r.top, width: r.width, height: r.height }, all: [...e.querySelectorAll('*')].map(x => { const q = x.getBoundingClientRect(), c = getComputedStyle(x); return [x.className, q.left, q.top, q.width, q.height, ...C.map(k => c[k])].join(' '); }) }; });
+    const pic = await p.screenshot({ encoding: 'base64', clip: b.clip }); if (OUT) await p.screenshot({ path: join(OUT, `sheet-${game}-${view}-${look}-${base === OLD ? 'old' : 'new'}.png`) });
+    await P.ctx.close(); return { ...b, pic };
+  };
+  const a = await sheet(OLD), z = await sheet(BASE), off = a.all.filter((x, i) => x !== z.all[i]);
+  ok(a.state === 'end' && z.state === 'end' && a.all.length > 30 && a.all.length === z.all.length && !off.length && a.pic === z.pic, `the ticket sheet, ${game} ${view} ${look}: all ${z.all.length} parts + the picture as the code before${off.length ? ` — ${off.length} differ: ${off[0].slice(0, 160)} / ${(z.all[a.all.indexOf(off[0])] || '').slice(0, 160)}` : a.pic === z.pic ? '' : ' — the picture differs'}`);
+}))), Math.max(1, POOL >> 1));
 
 // ---------------------------------------------------------------------------------------------------------------- leave: the test page
 if (on('leave')) await pool(GAMES.map(game => async () => {

@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { mayPress, TAIL_MS } from '../js/daily/end-keys.js';
 import { seenHeight, footColour, veiled, shortBy, reportText, keepFoot, FOOT } from '../js/daily/foot.js';
 import { FOOT_COLOURS } from '../js/daily/foot-colours.js';
 import { cleanReport, reportRoute } from '../api/_lib/log-pure.js';
@@ -72,4 +73,47 @@ test('THE PHONE\'S OWN NUMBERS: one row in /admin\'s phone reports, readable, no
   assert.equal(groupReports([{ id: 'a', kind: 'shortpage', at: 1, text }])[0].title, 'SHORT PAGE');
   assert.match(src('api/log.js'), /r\.kind === 'shortpage' \? 'short'/, 'its own buckets: it never eats the hang reports\'');
   assert.match(src('js/errlog.js'), /life: pageLife, report: phoneReport/);
+});
+
+// ---- TWO END SCREENS (the owner, Dec 24 — docs/games/passes/dailies-ends.md)
+test('THE TAP GUARD: nothing acts before the keys are fully in + every finger has lifted once; a late click of an early press never', () => {
+  assert.equal(mayPress({ open: false, early: false, sinceUp: 1e9 }), false, 'not open yet: a key, a controller, a script — nothing');
+  assert.equal(mayPress({ open: true, early: true, sinceUp: 20 }), false, 'the press began before they opened: its click comes late');
+  assert.equal(mayPress({ open: true, early: true, sinceUp: TAIL_MS + 1 }), true, '… later: a controller\'s B, long after that finger');
+  assert.equal(mayPress({ open: true, early: false, sinceUp: 1 }), true, 'a fresh tap');
+  const s = src('js/daily/end-keys.js');
+  assert.match(s, /'data-end': 'share', 'data-gesture': true/); assert.match(s, /'data-end': 'back', 'data-press': true, 'data-pad': 'b'/);
+  for (const [g, css] of [['coastclear', '.cc-end:not([data-armed]) .cc-mode-b { pointer-events: none; }'], ['password', '.pw-endscr:not([data-armed]) .pw-end-key { pointer-events: none; }']]) {
+    const v = src(`js/games/${g}/view.js`);
+    assert.equal(v.match(/guard = tapGuard\(els\.end\)/g).length, 1, g); assert.match(v, /guard\.arm\(/); assert.match(v, /if \(guard\) \{ guard\.off\(\); guard = null; \}/); assert.doesNotMatch(v, /tubeButton|endActions/, 'no site button');
+    assert.ok(src(`css/${g}.css`).includes(css), g);
+  }
+});
+
+const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), con = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+test('THE KEYS\' LABELS ≥ 4.5 : 1 on their own face', () => {
+  const cc = src('css/coastclear.css'), pw = src('css/password.css'), one = (s, re) => re.exec(s)[1];
+  const rows = [['COAST CLEAR SHARE', one(cc, /\[data-m="dig"\] \.cc-gl-dark \.cc-gl-t \{ color: (#\w{6})/), [one(cc, /\[data-m="dig"\] \.cc-gl-dark \.cc-gl-face \{ fill: (#\w{6})/)]],
+    ['COAST CLEAR BACK', one(cc, /\[data-m="buoy"\] \.cc-gl-lit \.cc-gl-t \{ color: (#\w{6})/), [one(cc, /\[data-m="buoy"\] \.cc-gl-lit \.cc-gl-face \{ fill: (#\w{6})/)]],
+    ['THE PASSWORD SHARE', one(pw, /--pw-key-ink: (#\w{6})/), [one(pw, /\.pw-key-glass \{[^}]*background: (#\w{6})/)]],
+    ['THE PASSWORD BACK', one(pw, /\.pw-key\.dy-endback \{ color: (#\w{6})/), one(pw, /\.dy-endback \.pw-key-glass \{ background: radial-gradient\(([^;]*)\);/).match(/#\w{6}/g)]];
+  for (const [n, ink, faces] of rows) for (const f of faces) assert.ok(con(ink, f) >= 4.5, `${n}: ${ink} on ${f} = ${con(ink, f).toFixed(2)}`);
+});
+
+test('THE PASSWORD\'s RESULT fills its panel: every length fits, the squares ≥ 18 pt on every phone (≥ 14 at 375 × 548), the words ≥ 14; two keys ≥ 54 pt inside the plate', async () => {
+  const { fitOf, endFitOf, endKeysOf } = await import('../js/games/password/fit.js'), { PICS, PLATE, PX_PT } = await import('../js/games/password/art.js');
+  const phones = [[375, 548, 0, 0], [375, 667, 0, 0], [390, 664, 0, 0], [390, 844, 47, 34], [402, 714, 0, 0], [402, 812, 62, 34], [402, 874, 62, 34], [430, 873, 59, 34], [430, 932, 59, 34], [1440, 900, 0, 0]];
+  for (const [W, H, safeT, safeB] of phones) {
+    const fit = fitOf({ W, H, safeT, safeB }), s = fit.s, k = s / PX_PT, q = endKeysOf(fit), P = PLATE.h / PX_PT * s;
+    assert.ok(q.h >= 54 && q.y[0] >= 5 && q.y[1] + q.h <= P - 5 && q.y[1] >= q.y[0] + q.h + 8 && q.x > 0, `${W} × ${H}: the keys ${q.h.toFixed(1)} at ${q.y.map(v => v.toFixed(1))} of ${P.toFixed(1)}`);
+    for (const [name, p] of Object.entries(PICS)) for (const rec of [false, true]) for (const crack of [true, false]) for (let a = 1; a <= 6; a++) for (let c = crack ? 1 : 0; c <= 6; c++) {
+      if (!crack && (c ? c !== 6 : a !== 6)) continue;   // (locked out = the last door played took all six)
+      const w = (p.cols[4] + p.w - p.cols[0]) * k + 8 * s, h = (p.rows[5] + p.h - p.rows[0]) * k + 8 * s, rows = c ? [a, c] : [a], e = endFitOf({ w, h, s, rows, crack, rec }), at = `${W} × ${H} ${name} ${rows}${crack ? '' : ' lost'}${rec ? ' not recorded' : ''}`;
+      assert.ok(e.used <= e.room + 0.01, `${at}: ${e.used.toFixed(1)} in ${e.room.toFixed(1)}`);
+      const wide = e.stack || rows.length === 1 ? 5 * e.cell + 4 * e.gap : 10 * e.cell + 8 * e.gap + e.door;
+      assert.ok(wide <= w - 2 * e.pad + 0.01, `${at}: ${wide.toFixed(1)} wide`);
+      assert.ok(e.cell >= (H < 600 ? (rec ? 13 : 14) : rec ? 15 : 18) && e.word >= 14 && e.line >= 12, `${at}: squares ${e.cell}`);
+    }
+  }
 });
