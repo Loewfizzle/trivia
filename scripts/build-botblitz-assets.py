@@ -2,10 +2,15 @@
 """BOT BLITZ — THE PACKER: the owner's delivered model + skies → small game files. Modelled on scripts/build-lightsout-assets.py
 (quantized, uint16 indices, WebP inside the GLB). The originals are only READ.
 
-    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,night,day]
+    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,saucer,stomper,supply-pod,mothership,night,day]
 
   models\\hero-bot.glb   → models/hero-bot.glb   Meshy: the four parts kept apart (body · emissive_eye · emissive_band · emissive_antenna),
                                                 every delivered triangle, ONE 512 albedo + ONE 256 glow; the normal + ORM maps dropped
+  models\\saucer.glb     → models/saucer.glb     P2 (these four: the same file layout, ONE 512 albedo + ONE 256 glow): hull one magenta, dome one green, lamps
+                                                warm white-green, the slits between hull and lip closed from below (saucer_ring)
+  models\\stomper-v2.glb → models/stomper.glb    its blue-violet → purple, plates lilac, eye + joints hot pink
+  models\\supply-pod.glb → models/supply-pod.glb 12,149 → 5,000 triangles (simplify); the two bands whole rings by place
+  models\\mothership-v2.glb → models/mothership.glb   as delivered (P3's)
   sky\\night-space.png   → sky/night.webp        4096 × 2048 → 2048 × 1024 (equirectangular, 2:1)
   sky\\day-mars.png      → sky/day.webp          the same
 
@@ -18,7 +23,7 @@ No denoise: the delivered albedo is flat (the light spots in the delivery's rend
 
 DETERMINISTIC: re-running gives byte-identical files (manifest.json: bytes + sha256).
 """
-import sys, os, io, json, struct, math, hashlib
+import sys, os, io, json, struct, math, hashlib, heapq
 import numpy as np
 from PIL import Image
 sys.stdout.reconfigure(encoding='utf-8')
@@ -87,10 +92,10 @@ def order_mesh(M):
 
 # ---------------------------------------------------------------- the two pictures
 def raster(parts, S):
-    """the UV triangles on an S × S grid → (covered?, the height y at a texel)"""
-    have = np.zeros((S, S), bool); Y = np.zeros((S, S), np.float64)
+    """the UV triangles on an S × S grid → (covered?, the place x y z at a texel)"""
+    have = np.zeros((S, S), bool); Y = np.zeros((S, S, 3), np.float64)
     for M in parts:
-        T = M['UV'][M['F']] * S - 0.5; H = M['P'][M['F']][:, :, 1]
+        T = M['UV'][M['F']] * S - 0.5; H = M['P'][M['F']]
         for t, h in zip(T, H):
             (x0, y0), (x1, y1), (x2, y2) = t; det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
             if abs(det) < 1e-9: continue
@@ -99,7 +104,7 @@ def raster(parts, S):
             X, Z = np.meshgrid(np.arange(xa, xb + 1) - x0, np.arange(ya, yb + 1) - y0)
             u = (X * (y2 - y0) - (x2 - x0) * Z) / det; v = ((x1 - x0) * Z - X * (y1 - y0)) / det
             m = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6); s = np.s_[ya:yb + 1, xa:xb + 1]
-            have[s] |= m; Y[s][m] = (h[0] * (1 - u - v) + h[1] * u + h[2] * v)[m]
+            have[s] |= m; u, v = u[m][:, None], v[m][:, None]; Y[s][m] = h[0] * (1 - u - v) + h[1] * u + h[2] * v
     return have, Y
 
 
@@ -130,24 +135,28 @@ def webp(img, quality):
     b = io.BytesIO(); img.save(b, 'WEBP', quality=quality, method=6, exact=False); return b.getvalue()
 
 
+def glow_map(G, have, gain=1):
+    """the glow's picture (off the charts = black: only the texel ring a chart's rim is filtered with is filled)"""
+    S = have.shape[0]; g = shrink(G, have, GLOW); g = g if gain == 1 else g * np.minimum(gain, 250 / np.maximum(g.max(2, keepdims=True), 1)); k = S // GLOW; near = have.reshape(GLOW, k, GLOW, k).any((1, 3)); p = np.pad(near, 1)
+    near = np.any([p[a:a + GLOW, b:b + GLOW] for a in (0, 1, 2) for b in (0, 1, 2)], axis=0)
+    return pic(np.where(near[:, :, None], g, 0))
+
+
 def pictures(parts, alb):
-    S = alb.shape[0]; have, Y = raster(parts, S); ball = have & (Y > BALL_Y)
+    S = alb.shape[0]; have, XYZ = raster(parts, S); ball = have & (XYZ[:, :, 1] > BALL_Y)
     pale = np.clip((alb[:, :, 0] - PALE[0]) / (PALE[1] - PALE[0]), 0, 1)
     cyan = np.median(alb[ball & (pale >= 1)], axis=0)
     A = np.where((ball & (pale < 1))[:, :, None], cyan, alb)
     lit = np.where(ball, 1.0, np.where(have, pale, 0.0))[:, :, None]
     G = lit * np.where(ball[:, :, None], srgb(np.array(GLOW_COL['ball'])), srgb(np.array(GLOW_COL['eye'])))
-    # (the glow off the charts = black: only the texel ring a chart's rim is filtered with is filled)
-    g = shrink(G, have, GLOW); k = S // GLOW; near = have.reshape(GLOW, k, GLOW, k).any((1, 3)); p = np.pad(near, 1)
-    near = np.any([p[a:a + GLOW, b:b + GLOW] for a in (0, 1, 2) for b in (0, 1, 2)], axis=0)
-    return pic(shrink(A, have, TEX)), pic(np.where(near[:, :, None], g, 0)), dict(cover=float(have.mean()), painted=int((ball & (pale < 1)).sum()), ball=int(ball.sum()), cyan=[int(x) for x in cyan])
+    return pic(shrink(A, have, TEX)), glow_map(G, have), dict(cover=float(have.mean()), painted=int((ball & (pale < 1)).sum()), ball=int(ball.sum()), cyan=[int(x) for x in cyan])
 
 
 # ---------------------------------------------------------------- the file out
 def f4(x): return float(f'{x:.6g}')
 
 
-def write_glb(path, parts, tex, glow):
+def write_glb(path, parts, tex, glow, name='hero-bot', material='bot'):
     bn = bytearray(); views, accs = [], []
     def view(data, target=None, stride=None):
         while len(bn) % 4: bn.append(0)
@@ -172,8 +181,8 @@ def write_glb(path, parts, tex, glow):
     images = [{'name': 'albedo', 'bufferView': view(tex), 'mimeType': 'image/webp'}, {'name': 'glow', 'bufferView': view(glow), 'mimeType': 'image/webp'}]
     j = {'asset': {'version': '2.0', 'generator': 'NEON SPEAKEASY scripts/build-botblitz-assets.py', 'copyright': '3D model generated with Meshy'},
          'extensionsUsed': ['EXT_texture_webp', 'KHR_mesh_quantization'], 'extensionsRequired': ['EXT_texture_webp', 'KHR_mesh_quantization'],
-         'scene': 0, 'scenes': [{'name': 'hero-bot', 'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes,
-         'materials': [{'name': 'bot', 'doubleSided': True, 'emissiveFactor': [1, 1, 1], 'emissiveTexture': {'index': 1},
+         'scene': 0, 'scenes': [{'name': name, 'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes,
+         'materials': [{'name': material, 'doubleSided': True, 'emissiveFactor': [1, 1, 1], 'emissiveTexture': {'index': 1},
                         'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.4, 'baseColorTexture': {'index': 0}}}],
          'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
          'textures': [{'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': i}}} for i in range(2)], 'images': images,
@@ -213,6 +222,218 @@ def hero_bot(manifest):
     print(f'  read back: positions off by ≤ {err:.2e} · normals ≤ {nerr:.2f}° · UV ≤ {uerr:.2e} · box {np.round(lo, 4)} … {np.round(hi, 4)} · eye at {np.round(eye, 3)}')
 
 
+# ---------------------------------------------------------------- P2: the saucer, the stomper, the supply pod, the mothership
+def join(parts):
+    """the parts → one list of vertices (a WEDGE = a part's vertex: a place + a UV) + the place each one sits on"""
+    P, UV, F, part, o = [], [], [], [], 0
+    for k, M in enumerate(parts):
+        P.append(M['P']); UV.append(M['UV']); F.append(M['F'] + o); part.append(np.full(len(M['P']), k)); o += len(M['P'])
+    P, UV, F, part = np.vstack(P), np.vstack(UV), np.vstack(F), np.concatenate(part)
+    _, a, w = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True); w = w.reshape(-1)     # the places
+    _, b, m = np.unique(np.column_stack([part, w, np.round(UV, 6)]), axis=0, return_index=True, return_inverse=True); m = m.reshape(-1)   # the wedges
+    F = m[F]; W = w[b]; G = W[F]; ok = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 2] != G[:, 0])
+    return P[a], W, UV[b], part[b], F[ok]
+
+
+def simplify(parts, target):
+    """QUADRIC DECIMATION (Garland + Heckbert) down to `target` triangles, in plain Python so it is the same every time. A place only ever slides
+    ONTO a neighbour (no new vertices, no new UVs) and only when every wedge of it has a partner there: a UV seam, a part's edge or a hole's rim
+    can only shorten along itself. The error is measured in 5 dimensions (the place + its UV at the surface's own scale): a line stays put."""
+    P, W, UV, part, F = join(parts); T = P[W[F]]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); t = UV[F]
+    a3 = np.linalg.norm(n, axis=1).sum(); d1, d2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; a2 = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]).sum()
+    X = np.hstack([P[W], UV * math.sqrt(a3 / a2) * UV_K]); Q = np.zeros((len(W), 6, 6)); unit = np.eye(5)
+    for f in F:                                         # a triangle's quadric (its plane in 5D), its area the weight, onto its three wedges
+        p, q, r = X[f]; e1 = q - p; l1 = math.sqrt(float((e1 * e1).sum()))
+        if l1 < 1e-9: continue
+        e1 = e1 / l1; h = float((e1 * (r - p)).sum()); e2 = r - p - h * e1; l2 = math.sqrt(float((e2 * e2).sum()))
+        if l2 < 1e-9: continue
+        e2 = e2 / l2; A = unit - np.outer(e1, e1) - np.outer(e2, e2); b = -(A * p[None, :]).sum(1); K = np.zeros((6, 6)); K[:5, :5] = A; K[:5, 5] = K[5, :5] = b; K[5, 5] = -float((b * p).sum())
+        for v in f: Q[v] += K * l1 * l2 / 6
+    F = [list(map(int, f)) for f in F]; W = [int(x) for x in W]; alive = [True] * len(F); at = [set() for _ in P]
+    for i, f in enumerate(F):
+        for v in f: at[W[v]].add(i)
+    X1 = np.hstack([X, np.ones((len(X), 1))]); PL = [tuple(map(float, p)) for p in P]
+    def normal(a, b, c):
+        ux, uy, uz, vx, vy, vz = b[0] - a[0], b[1] - a[1], b[2] - a[2], c[0] - a[0], c[1] - a[1], c[2] - a[2]
+        return uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    # a hole's rim holds its line: a wall standing on it
+    for u in range(len(PL)):
+        near = {}
+        for i in at[u]:
+            for v in F[i]:
+                if W[v] != u: near.setdefault(W[v], []).append(i)
+        for w, fs in near.items():
+            if len(fs) != 1 or w < u: continue
+            f = F[fs[0]]; k = normal(*[PL[W[v]] for v in f]); e = np.array(PL[w]) - np.array(PL[u]); m = np.cross(e, np.array(k)); l = math.sqrt(float((m * m).sum()))
+            if l < 1e-12: continue
+            m = np.concatenate([m / l, [0, 0]]); m = np.append(m, -float((m[:3] * np.array(PL[u])).sum()))
+            for v in f:
+                if W[v] in (u, w): Q[v] += np.outer(m, m) * float((e * e).sum()) * 2
+    def partners(u, v):
+        """u's wedges → v's (through the triangles they share), or None: this one may not go"""
+        go, fu, both = {}, at[u], [i for i in at[u] if i in at[v]]
+        if not both or len(both) > 2: return None
+        for i in both:
+            a = next(x for x in F[i] if W[x] == u); b = next(x for x in F[i] if W[x] == v)
+            if go.setdefault(a, b) != b: return None
+        for i in fu:
+            if next(x for x in F[i] if W[x] == u) not in go: return None
+        nu = {W[x] for i in fu for x in F[i]}; nv = {W[x] for i in at[v] for x in F[i]}
+        if len(nu & nv) - 2 != len(both): return None                                                         # (it would pinch the surface)
+        if len(both) == 2 and any(sum(1 for i in fu if any(W[x] == w for x in F[i])) == 1 for w in nu if w != u): return None   # (a rim never leaves its rim)
+        for i in fu:
+            if i in both: continue
+            c = [PL[W[x]] for x in F[i]]; g = [PL[v] if W[x] == u else PL[W[x]] for x in F[i]]; n0, n1 = normal(*c), normal(*g)
+            l0, l1 = math.sqrt(sum(x * x for x in n0)), math.sqrt(sum(x * x for x in n1))
+            if l1 < 1e-9 or (l0 > 1e-9 and sum(x * y for x, y in zip(n0, n1)) < FLIP * l0 * l1): return None
+        return go
+    def cost(go): return sum(max(0.0, float(X1[b] @ Q[a] @ X1[b])) for a, b in go.items())
+    heap, stamp = [], [0] * len(PL)
+    def offer(u, v):
+        go = partners(u, v)
+        if go is not None: heapq.heappush(heap, (cost(go), u, v, stamp[u], stamp[v]))
+    for u in range(len(PL)):
+        for v in sorted({W[x] for i in at[u] for x in F[i]} - {u}): offer(u, v)
+    left = len(F)
+    while left > target and heap:
+        c, u, v, su, sv = heapq.heappop(heap)
+        if stamp[u] != su or stamp[v] != sv: continue
+        go = partners(u, v)
+        if go is None: continue
+        for a, b in go.items(): Q[b] += Q[a]
+        for i in list(at[u]):
+            if i in at[v]:
+                alive[i] = False; left -= 1
+                for x in F[i]: at[W[x]].discard(i)
+            else: F[i] = [go.get(x, x) for x in F[i]]; at[v].add(i); at[u].discard(i)
+        stamp[u] += 1; ring = sorted({W[x] for i in at[v] for x in F[i]}); near = set(ring)
+        for w in ring: stamp[w] += 1
+        for w in ring:
+            for x in sorted({W[y] for i in at[w] for y in F[i]} - {w}):
+                offer(w, x)
+                if x not in near: offer(x, w)
+    F = np.array([f for f, on in zip(F, alive) if on]); P = P[np.array(W)]
+    return [dict(name=M['name'], P=P, UV=UV, F=F[part[F[:, 0]] == k]) for k, M in enumerate(parts)]
+
+
+def soft_normals(parts, reach, angle, dense):
+    """NORMALS FOR A CEL SHADE: the delivery's lumps made ragged light steps → a corner takes the mean of the faces within `reach` that turn less than
+    `angle` from its own (so every real edge stays an edge); a vertex is split only where its corners still differ. (`dense`: the delivery's own faces — a simplified model is lit like the full one)"""
+    def faces(ms): T = np.vstack([M['P'][M['F']] for M in ms]); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(n, axis=1); return T, n / np.maximum(ar, 1e-12)[:, None], ar
+    (T, n, own), (D, dn, ar) = faces(parts), faces(dense); mid = D.mean(1); out, cut, o = [], math.cos(math.radians(angle)), 0
+    for M in parts:
+        F = M['F']; k = len(F); C = np.zeros((k, 3, 3))
+        for s in range(0, k, 256):
+            e = min(k, s + 256); like = (n[o + s:o + e] @ dn.T) > cut
+            for c in range(3):
+                d = np.linalg.norm(T[o + s:o + e, c][:, None] - mid[None], axis=2); w = np.maximum(0, 1 - (d / reach) ** 2) * ar[None] * like
+                C[s:e, c] = w @ dn + n[o + s:o + e] * own[o + s:o + e, None] * 0.05
+        C /= np.maximum(np.linalg.norm(C, axis=2, keepdims=True), 1e-12); o += k
+        P, N, UV, G, have = [], [], [], np.zeros_like(F), {}
+        for i in range(k):
+            for c in range(3):
+                v = int(F[i, c])
+                for j in have.setdefault(v, []):
+                    if float((N[j] / np.linalg.norm(N[j]) * C[i, c]).sum()) > 0.9: N[j] = N[j] + C[i, c]; break
+                else: j = len(P); have[v].append(j); P.append(M['P'][v]); UV.append(M['UV'][v]); N.append(C[i, c].copy())
+                G[i, c] = j
+        N = np.array(N); out.append(dict(name=M['name'], P=np.array(P), N=N / np.linalg.norm(N, axis=1, keepdims=True), UV=np.array(UV), F=G))
+    return out
+
+
+def ramp(x, a, b): return np.clip((x - a) / (b - a), 0, 1)
+
+
+def lay(*layers):
+    """(weight, colour) … → their weighted mean"""
+    w = sum(l[0] for l in layers); return sum(l[0][:, :, None] * l[1] for l in layers) / np.maximum(w, 1e-9)[:, :, None]
+
+
+def tint(c, t): return np.array(c, np.float64)[None, None] * t[:, :, None]
+
+
+# a paint: (the albedo, covered?, the place) → (the albedo, how lit 0 … 1, the light's colour) — what is lit follows the COLOUR (as the hero's does):
+# the delivered parts are cut roughly, the painted lamps are whole
+def paint_saucer(A, have, X):
+    """the hull ONE magenta, the dome ONE green, their dark lines kept; the strays (orange + olive, under the belly) become hull; the lamps warm white-green"""
+    r, g, b = A[:, :, 0], A[:, :, 1], A[:, :, 2]; mx, mn = A.max(2), A.min(2); rad = np.hypot(X[:, :, 0], X[:, :, 2]); y = X[:, :, 1]
+    rim = (rad > 1.2) & (y > 0.394) & (y < 0.617); lamp = np.where(rim, ramp(mn, 90, 170), 0.0)
+    port = (rad < 0.36) & (y < 0.05) & (g > r) & (mx > 60)                                                    # the emitter under the belly
+    green = (g > r * 1.15) & (g > b * 1.15) & (rad < 0.85); dark = ((mx < 60) & (rad < 0.9)) | (rim & (mx - mn < 40))
+    stray = ~green & ~dark & (r < b * 1.6) & (mx - mn < 60) | (~green & (g > 60) & (r > b * 1.3) & ~rim)
+    hull = np.where(stray | ((mx < 100) & (rad > 1.05)), 1.0, ramp(mx, 12, 146) ** 1.2)
+    C = np.where(green[:, :, None], tint((56, 217, 79), np.minimum(ramp(mx, 20, 136), 1.0)), np.where((dark & (mx - mn < 24))[:, :, None], np.array([26.0, 12.0, 30.0]), tint((226, 43, 176), hull)))
+    C = np.where(port[:, :, None], np.array([150.0, 255.0, 150.0]), C); C = C * (1 - lamp[:, :, None]) + np.array([246.0, 255.0, 214.0]) * lamp[:, :, None]
+    return C, np.maximum(lamp, port), np.where(port[:, :, None], np.array([120.0, 255.0, 110.0]), np.array([238.0, 255.0, 190.0]))
+
+
+def paint_stomper(A, have, X):
+    """its blue-violet → a clear purple, the pale plates → a light lilac, the greys → a warm dark plum; the eye + every joint lamp hot pink"""
+    mx, mn = A.max(2), A.min(2); s = (mx - mn) / np.maximum(mx, 1); mag = (A[:, :, 0] + A[:, :, 2]) / 2 - A[:, :, 1]
+    hot = ramp(A[:, :, 0], 84, 120) * np.where((A[:, :, 0] > A[:, :, 2] * 0.8) & ((mag > 45) | (mn > 150)), 1.0, 0.0)
+    pur = ramp(s, 0.33, 0.43); pale = (1 - pur) * ramp(mx, 74, 90); grey = (1 - pur) * (1 - ramp(mx, 74, 90)); v = mx / 255
+    C = lay((pur, tint((176, 54, 226), np.minimum(1.12, (mx / 98) ** 0.8))), (pale, tint((214, 188, 238), np.minimum(1.08, (mx / 112) ** 0.8))), (grey, tint((92, 66, 112), np.minimum(1.2, mx / 62))))
+    core = ramp(mn, 165, 250)[:, :, None]; H = np.array([255.0, 84.0, 200.0]) * (1 - core) + np.array([255.0, 190.0, 236.0]) * core
+    return C * (1 - hot[:, :, None]) + H * hot[:, :, None], hot, np.array([255.0, 112.0, 210.0]) * (1 - core) + np.array([255.0, 190.0, 236.0]) * core
+
+
+def paint_pod(A, have, X):
+    """kept: white, the dark lines, the glass; the two bands one orange-gold"""
+    x = np.abs(X[:, :, 0]); band = np.maximum(((x > 0.355) & (x < 0.533)).astype(np.float64), ramp(A[:, :, 0] - A[:, :, 2], 60, 150) * ((x > 0.32) & (x < 0.56)))   # (two rings, whole)
+    stray = (A[:, :, 0] - A[:, :, 2] > 60) & (band == 0); A = np.where(stray[:, :, None], np.array([60.0, 60.0, 66.0]), A)
+    return A * (1 - band[:, :, None]) + np.array([255.0, 158.0, 22.0]) * band[:, :, None], band, np.array([255.0, 176.0, 46.0])
+
+
+def paint_mothership(A, have, X):
+    """kept as delivered; every cyan window + the ring under it lit"""
+    r, g, b = A[:, :, 0], A[:, :, 1], A[:, :, 2]; return A, ramp(np.minimum(g, b), 105, 185) * np.where(g > r * 1.35, 1.0, 0.0), np.array([126.0, 244.0, 255.0])
+
+
+UV_K = 0.5                  # how much a sliding picture counts against a moving surface
+FLIP = 0.35                 # a face never turns further than this (a cosine) in one step
+RING, RING_N = ((1.26, 0.735), (1.476, 0.661)), 48
+
+
+def saucer_ring(parts, have, X):
+    """THE GAP: the delivered hull stops short of its lip here and there (slits: one looks into the saucer) → a plain ring of 96 triangles just under
+    the hull, from (radius, height) to (radius, height), in the hull's own flat colour (one spot of its picture)"""
+    S = have.shape[0]; k = 32; rad = np.hypot(X[:, :, 0], X[:, :, 2]); flat = have & (rad > 0.95) & (rad < 1.4) & (X[:, :, 1] > 0.66)
+    r, c = np.argwhere(flat.reshape(S // k, k, S // k, k).all((1, 3)))[0]; uv = [(c + 0.5) * k / S, (r + 0.5) * k / S]
+    a = np.arange(RING_N) * 2 * math.pi / RING_N; P = np.vstack([np.column_stack([np.sin(a) * q, np.full(RING_N, y), np.cos(a) * q]) for q, y in RING])
+    i = np.arange(RING_N); n = (i + 1) % RING_N; F = np.vstack([np.column_stack([i, i + RING_N, n + RING_N]), np.column_stack([i, n + RING_N, n])]); B = parts[0]
+    return [dict(name=B['name'], P=np.vstack([B['P'], P]), N=np.vstack([B['N'], np.tile([0.0, 1.0, 0.0], (len(P), 1))]), UV=np.vstack([B['UV'], np.tile(uv, (len(P), 1))]), F=np.vstack([B['F'], F + len(B['P'])]))] + parts[1:]
+
+
+# gain = what a lamp smaller than a glow texel gets back
+P2 = {
+    'saucer': dict(src='saucer.glb', parts=['body', 'emissive_rim', 'emissive_emitter'], tris=6500, gain=1.3, paint=paint_saucer, soft=(0.42, 32), q=(90, 90)),
+    'stomper': dict(src='stomper-v2.glb', parts=['body', 'emissive_eye', 'emissive_joints'], tris=5000, gain=1.4, paint=paint_stomper, soft=None, q=(88, 90)),
+    'supply-pod': dict(src='supply-pod.glb', parts=['body', 'emissive_bands'], tris=5000, gain=1, paint=paint_pod, soft=(0.4, 34), q=(90, 90)),
+    'mothership': dict(src='mothership-v2.glb', parts=['body', 'emissive_rim', 'emissive_ring'], tris=12500, gain=2.2, paint=paint_mothership, soft=None, q=(88, 90)),
+}
+
+
+def model(name, manifest):
+    D = P2[name]; src = art_src.need(os.path.join(SRC, 'models', D['src'])); j, bn = read_glb(src); parts = load_parts(j, bn); assert [M['name'] for M in parts] == D['parts'], 'the parts changed'
+    im = j['images'][j['textures'][j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; bv = j['bufferViews'][im['bufferView']]
+    o = bv.get('byteOffset', 0); alb = np.asarray(Image.open(io.BytesIO(bn[o:o + bv['byteLength']])).convert('RGB')).astype(np.float64)
+    have, X = raster(parts, alb.shape[0]); A, lit, col = D['paint'](alb, have, X); lit = np.where(have, lit, 0.0)
+    tex = webp(pic(shrink(A, have, TEX)), D['q'][0]); glow = webp(glow_map(lit[:, :, None] * col, have, D['gain']), D['q'][1])
+    was = sum(len(M['F']) for M in parts); parts = saucer_ring(parts, have, X) if name == 'saucer' else parts; made = simplify(parts, D['tris']) if was > D['tris'] else parts
+    if D['soft']: made = soft_normals(made, *D['soft'], parts)
+    made = [order_mesh(M) for M in made]
+    # the base at 0, centred in x / z, its own size (the delivery's box: it is already there — checked, not moved)
+    P = np.vstack([M['P'] for M in made]); lo, hi = P.min(0), P.max(0); size = float((hi - lo).max())
+    assert abs(lo[1]) < 0.01 * size and abs(lo[0] + hi[0]) < 0.01 * size and abs(lo[2] + hi[2]) < 0.01 * size, f'{name}: not on its base / centre: {lo} {hi}'
+    os.makedirs(os.path.join(OUT, 'models'), exist_ok=True); out = os.path.join(OUT, 'models', name + '.glb'); write_glb(out, made, tex, glow, name, name)
+    j2, b2 = read_glb(out); back = load_parts(j2, b2); err = max(float(np.linalg.norm(M['P'] - B['P'], axis=1).max()) for M, B in zip(made, back))
+    assert [B['name'] for B in back] == D['parts'] and all((M['F'] == B['F']).all() for M, B in zip(made, back)) and err < 1e-4 * size, f'{name}: read back off by {err}'
+    tris = sum(len(B['F']) for B in back); P = np.vstack([B['P'] for B in back]); lo, hi = P.min(0), P.max(0); kb = os.path.getsize(out) / 1024; assert tris <= D['tris'] and kb <= 300, f'{name}: {tris} tris, {kb:.0f} KB'
+    manifest[f'models/{name}.glb'] = entry(out, tris=tris, verts=sum(len(B['P']) for B in back), facing='+z', up='+y', min=[f4(x) for x in lo], max=[f4(x) for x in hi],
+        parts=[{'name': B['name'], 'tris': len(B['F']), 'verts': len(B['P']), 'min': [f4(x) for x in B['P'].min(0)], 'max': [f4(x) for x in B['P'].max(0)]} for B in back])
+    print(f'{name}: {os.path.getsize(src) / 1024:.0f} KB → {kb:.1f} KB (albedo {len(tex) / 1024:.1f} · glow {len(glow) / 1024:.1f}) · {was} → {tris} tris, {sum(len(B["P"]) for B in back)} verts · box {np.round(lo, 3)} … {np.round(hi, 3)} · off by ≤ {err:.1e}')
+
+
 def wrap_ease(im):
     """the left and the right edge brought to their mean AT the wrap, eased out over SEAM px a side"""
     A = np.asarray(im).astype(np.float64); d = (A[:, 0] - A[:, -1]) / 2; f = (1 + np.cos(np.pi * (np.arange(SEAM) + 0.5) / SEAM)) / 2
@@ -231,6 +452,10 @@ def sky(name, manifest):
 CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/build-botblitz-assets.py)
 
 - `models/hero-bot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
+- `models/saucer.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Recoloured, quantized, its pictures re-packed, its glow map ours.
+- `models/stomper.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Recoloured, quantized, its pictures re-packed, its glow map ours.
+- `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
+- `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `sky/night.webp` · `sky/day.webp` — the two skies: original art made with Grok for this game (owned).
 """
 
@@ -239,6 +464,8 @@ def main():
     os.makedirs(OUT, exist_ok=True); man = os.path.join(OUT, 'manifest.json')
     manifest = json.load(open(man, encoding='utf-8')) if os.path.exists(man) and ONLY else {}
     if not ONLY or 'hero-bot' in ONLY: hero_bot(manifest)
+    for name in P2:
+        if not ONLY or name in ONLY: model(name, manifest)
     for name in SKIES:
         if not ONLY or name in ONLY: sky(name, manifest)
     with open(os.path.join(OUT, 'CREDITS.md'), 'w', newline='\n', encoding='utf-8') as f: f.write(CREDITS_MD)
