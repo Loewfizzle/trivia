@@ -262,7 +262,8 @@ if (PAGE && process.argv.includes('--wk')) {
   console.log(`${SIZES.length} WebKit page shot(s) in ${OUT}`);
   await wb.close(); process.exit(0);
 }
-const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'] });
+// (BOT BLITZ P1: a --fps run is a TIMING run — it takes the machine for itself: kit/run-lock.mjs)
+const browser = await puppeteer.launch({ executablePath: BROWSER, headless: true, args: ['--mute-audio'], timing: !!opt('fps', 0) });
 if (PAGE) {
   for (const [w, h] of SIZES) {
     const p = await browser.newPage();
@@ -338,8 +339,8 @@ if (PAGE) {
     if (opt('fps', 0)) {
       const cdp = await p.target().createCDPSession();
       if (Number(opt('cpu', 0)) > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(opt('cpu', 0)) });
-      const f = await p.evaluate(ms => new Promise(res => { const d = []; let t0 = performance.now(), last = t0; const tick = t => { d.push(t - last); last = t; if (t - t0 < ms) requestAnimationFrame(tick); else { d.sort((a, b) => a - b); const q = k => +d[Math.min(d.length - 1, Math.floor(d.length * k))].toFixed(1); res({ n: d.length, p50: q(0.5), p95: q(0.95), fps: +(1000 * d.length / (t - t0)).toFixed(1), long: d.filter(x => x > 25).length }); } }; requestAnimationFrame(tick); }), Number(opt('fps', 0)));
-      console.log(`FPS ${opt('name', 'page')} ${w}x${h}${Number(opt('cpu', 0)) > 1 ? ` cpu ${opt('cpu')}x` : ''}: ${f.fps} fps · p50 ${f.p50} ms · p95 ${f.p95} ms · ${f.long} frames > 25 ms (${f.n})`);
+      const f = await p.evaluate(ms => new Promise(res => { const d = []; let t0 = performance.now(), last = t0; const tick = t => { d.push(t - last); last = t; if (t - t0 < ms) requestAnimationFrame(tick); else { d.sort((a, b) => a - b); const q = k => +d[Math.min(d.length - 1, Math.floor(d.length * k))].toFixed(1); res({ n: d.length, p50: q(0.5), p95: q(0.95), fps: +(1000 * d.length / (t - t0)).toFixed(1), long: d.filter(x => x > 25).length, over20: +(100 * d.filter(x => x > 20).length / d.length).toFixed(2) }); } }; requestAnimationFrame(tick); }), Number(opt('fps', 0)));
+      console.log(`FPS ${opt('name', 'page')} ${w}x${h}${Number(opt('cpu', 0)) > 1 ? ` cpu ${opt('cpu')}x` : ''}: ${f.fps} fps · p50 ${f.p50} ms · p95 ${f.p95} ms · ${f.long} frames > 25 ms (${f.n}) · ${f.over20} % over 20 ms`);
       if (Number(opt('cpu', 0)) > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     }
     // (--crop XxYxWxH in pt + --every ms --count n on a --page: a close-up burst — THE VAULT 1A's strips judged moving)

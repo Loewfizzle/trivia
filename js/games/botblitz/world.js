@@ -46,13 +46,13 @@ void main() {
 }`;
 const BACKDROP = /* glsl */`
 precision highp float;
-uniform sampler2D tSky; uniform float uHave, uTop, uRow, uPan, uWide, uRoll, uNight; uniform vec3 uHaze, uBelow;
+uniform sampler2D tSky; uniform float uHave, uTop, uRow, uPan, uWide, uTall, uRoll, uNight; uniform vec3 uHaze, uBelow;
 varying vec2 vUv;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 void main() {
   float s = 1.0 - vUv.y, u = uPan + (vUv.x - 0.5) * uWide, up = step(s, uTop), k = clamp((s - uTop) / (1.0 - uTop), 0.0, 1.0);
   // above the crest: the painting, its own shape · under it: what lies far below the causeway (the painting's lower half, drawn out)
-  float v = mix(uRow + (1.0 - uRow) * pow(k, 0.72) * 0.94, s / uTop * uRow, up);
+  float v = mix(uRow + (1.0 - uRow) * pow(k, 0.72) * 0.94, uRow * (1.0 - (1.0 - s / uTop) * uTall), up);
   vec3 c = mix(uBelow, texture2D(tSky, vec2(clamp(u, 0.002, 0.998), 1.0 - v)).rgb, uHave);
   c = mix(c, uBelow, (1.0 - up) * mix(0.45, 0.85, uNight) * smoothstep(0.0, 0.35, k));
   // by night, stars under the causeway drift back (two depths): the army MOVES over deep space
@@ -67,7 +67,7 @@ void main() {
 
 export function createWorld(S) {
   const group = new THREE.Group(), glow = new THREE.Group();
-  const skyU = { tSky: { value: null }, uHave: { value: 0 }, uTop: { value: 0.25 }, uRow: { value: 0.5 }, uPan: { value: 0.3 }, uWide: { value: 0.46 }, uRoll: { value: 0 }, uNight: { value: 1 }, uHaze: S.uHaze, uBelow: { value: new THREE.Vector3() } };
+  const skyU = { tSky: { value: null }, uHave: { value: 0 }, uTop: { value: 0.25 }, uRow: { value: 0.5 }, uPan: { value: 0.3 }, uWide: { value: 0.46 }, uTall: { value: 1 }, uRoll: { value: 0 }, uNight: { value: 1 }, uHaze: S.uHaze, uBelow: { value: new THREE.Vector3() } };
   const sky = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: BACKDROP, uniforms: skyU, depthTest: false, depthWrite: false })));
   sky.renderOrder = -10; group.add(sky);
 
@@ -119,7 +119,7 @@ export function createWorld(S) {
       }, undefined, () => res(null)));
     },
     /** the crest's row on screen (`top` = the share of the height above it) + the painting's shape for this screen */
-    frameSky(top, w, h) { skyU.uTop.value = top; skyU.uWide.value = Math.min(0.96, w / (h * top / L.row * 2)); },
+    frameSky(top, w, h) { skyU.uTop.value = top; const wide = w / (h * top / L.row * 2); skyU.uWide.value = Math.min(0.96, wide); skyU.uTall.value = Math.min(1, 0.96 / wide); },   // (a wide screen: the whole width, less of its top — never stretched)
     /** ONE FRAME: the army's distance (units), its centre, the clock */
     frame(dist, cx, time) {
       const r = dist % ROLL; gU.uRoll.value = r; skyU.uRoll.value = dist % 970; gU.uPulse.value = (time * 14) % 9;

@@ -44,7 +44,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   function add(state, sx, sf, s) {
     if (n >= CAP) return -1;
     const i = n++;
-    x[i] = sx; f[i] = sf; y[i] = 0; vx[i] = vf[i] = vy[i] = 0; ph[i] = rnd() * 6.283; lag[i] = 0.8 + rnd() * 0.45; age[i] = 0; wait[i] = 0; fl[i] = 0; spin[i] = 0; big[i] = 0.93 + rnd() * 0.14; slot[i] = s; st[i] = state;
+    x[i] = sx; f[i] = sf; y[i] = 0; vx[i] = vf[i] = vy[i] = 0; ph[i] = rnd() * 6.283; lag[i] = 0.88 + rnd() * 0.26; age[i] = 0; wait[i] = 0; fl[i] = 0; spin[i] = 0; big[i] = 0.93 + rnd() * 0.14; slot[i] = s; st[i] = state;
     return i;
   }
   function drop(i) {
@@ -133,7 +133,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
         continue;
       }
       const s = slot[i], wob = 0.035 * Math.sin(time * 1.7 + ph[i] * 3), tx = cx + (SL[s * 2] * sx) + wob, tf = SL[s * 2 + 1] * sf + 0.03 * Math.cos(time * 1.3 + ph[i] * 5);
-      if (st[i] === IN) spring(i, tx, tf, 13.5 * lag[i], dt);
+      if (st[i] === IN) spring(i, tx, tf, 17 * lag[i], dt);
       else {
         // from the gate into its place: a hop out of the panel, then a run
         spring(i, tx, tf, (4 + age[i] * 16) * lag[i], dt);
