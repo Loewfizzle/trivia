@@ -29,6 +29,9 @@
 .bb-shout.is-on { opacity: 1; transform: scale(1); transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.7, 0.4, 1); }
 /* the new zone's name, once, after a ride */
 .bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(32px, 10vw, 50px); letter-spacing: 0.05em; }
+/* LAST REPAIR (the 7th mothership) · NO REPAIRS (a later one, while he is cracked): in the bank moment, under the bots she counts */
+.bb-mend { top: calc(50% + 30px); font-size: clamp(30px, 9.4vw, 46px); }
+.bb-mend.is-none { color: #fff; text-shadow: 3px 0 0 #a3061d, -3px 0 0 #a3061d, 0 3px 0 #a3061d, 0 -3px 0 #a3061d, 2.2px 2.2px 0 #a3061d, -2.2px 2.2px 0 #a3061d, 2.2px -2.2px 0 #a3061d, -2.2px -2.2px 0 #a3061d, 0 6px 0 #33020b; }
 /* THE SCORE's own word (the number under it is the GL picture's) */
 .bb-score { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; font: 700 11px/1 var(--font-ui); letter-spacing: 0.26em; padding-left: 0.26em; color: #eaf4ff; text-shadow: 1px 0 0 #050817, -1px 0 0 #050817, 0 1px 0 #050817, 0 -1px 0 #050817, 0 0 6px rgba(5, 8, 23, 0.9); }
 .bb-score.is-on { opacity: 1; }
@@ -56,6 +59,9 @@
 .bb-fin-n { display: grid; justify-items: center; gap: 4px; margin-top: 6px; }
 .bb-fin-n b { font: 700 92px/0.95 var(--font-num); letter-spacing: 0.02em; color: #fff; text-shadow: 0 0 18px rgba(143, 240, 255, 0.55), 0 3px 0 rgba(0, 0, 0, 0.8); }
 .bb-fin-n > span { font: 700 15px/1 var(--font-ui); letter-spacing: 0.3em; color: var(--text-dim); padding-left: 0.3em; }
+/* THE TIME: one line under the score, a third of its size */
+.bb-fin-time { display: flex; align-items: baseline; justify-content: center; gap: 0.42em; margin-top: 2px; font: 700 17px/1 var(--font-ui); letter-spacing: 0.22em; color: #cfe6ff; }
+.bb-fin-time b { font: 700 30px/1 var(--font-num); letter-spacing: 0.03em; color: #fff; }
 .bb-fin-best { min-height: 20px; margin-top: 4px; font: 800 16px/1.25 var(--font-ui); letter-spacing: 0.2em; color: #ffd257; text-shadow: 0 0 10px rgba(255, 200, 60, 0.45), 0 1px 0 rgba(30, 14, 0, 0.9); }
 .bb-fin-best.is-new { font: 900 21px/1.1 var(--font-display); letter-spacing: 0.08em; color: #ffc83c; text-shadow: 0 0 1px rgba(255, 250, 230, 0.8), 0 0 14px rgba(255, 200, 60, 0.95), 0 0 30px rgba(255, 170, 30, 0.65); }
 .bb-fin-two { display: flex; justify-content: center; gap: 34px; margin: 12px 0 0; }

@@ -22,15 +22,15 @@ const BEST_KEY = 'bb:score10';
 /** a new course every run */
 export const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a); return `r${a[0].toString(36)}${a[1].toString(36)}`.slice(0, 13); };
 
-/** createStage(app, { zone (1 … 5: the run starts at that zone's minute), seed (none = a new course every run), count, gun, special, slow, stress (a number of bots | 'combat'), show ('stop' | 'ride' | 'storm' | 'rampage' | 'armor': the run starts just before one),
+/** createStage(app, { zone (1 … 5: the run starts at that zone's minute), seed (none = a new course every run), count, gun, special, slow, stress (a number of bots | 'combat'), show ('stop' | 'ride' | 'storm' | 'ufo' | 'brute' | 'rampage' | 'armor': the run starts just before one),
  *  counts (may be a best), auto, tier, dpr, fps, bloom, jump, onEnd }) */
 export function createStage(app, o = {}) {
   const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : null), start = o.count || stress || 0, counts = !!o.counts, zone0 = o.zone || 1;
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
   const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, place, sum, leftBox, say);
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG LEFT OR RIGHT', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), mendW = h('div.bb-shout.bb-mend', { 'aria-hidden': 'true' }), sumA = h('b'), sumB = h('b.bb-sum-n'), sum = h('div.bb-sum', { 'aria-hidden': 'true' }, sumA, sumB), leftN = h('b'), leftIn = h('div.bb-left-in', leftN), leftBox = h('div.bb-left', { 'aria-hidden': 'true' }, leftIn), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, shout, place, mendW, sum, leftBox, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; } }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
@@ -52,15 +52,15 @@ export function createStage(app, o = {}) {
   const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   function reset(pose = true) {
     if (card) { card.dispose(); card = null; }
-    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); for (const n of [place, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
+    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); for (const n of [place, mendW, score, sum, leftBox]) hush(n); fell = null; stopT = 0; stopAt = -99; X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
     view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
   /** (the lab: A STOP, A RIDE, THE STORM, THE RAMPAGE) the careful bot plays to just before one, in the rules alone; it falls on the way → another course. ?count = the army from there on */
   function near() {
-    const soon = r => { const p = r.i > 11 && !r.stop ? planAt(run.seed, r.i).plan : ''; return o.show === 'storm' ? p === 'W' && r.y - STORM.from - ROCK_AT - 4000 <= run.y : o.show === 'rampage' ? p === 'O' && run.rp && run.rp.i === r.i && run.rp.y - 21000 <= run.y : r.stop && !r.done && (r.stop > 1) === (o.show === 'ride') && (o.show !== 'armor' || r.y - run.y > DOCK.lead + 17500) && r.y - run.y < DOCK.lead + (o.show === 'armor' ? 21000 : 9000); };
+    const soon = r => { const p = r.i > 11 && !r.stop ? planAt(run.seed, r.i).plan : ''; return o.show === 'storm' ? p === 'W' && r.y - STORM.from - ROCK_AT - 4000 <= run.y : o.show === 'ufo' ? r.i > 11 && !r.stop && planAt(run.seed, r.i).danger === 'U' && r.y - 27000 <= run.y : o.show === 'brute' ? p === 'm' && r.y - 24000 <= run.y : o.show === 'rampage' ? p === 'O' && run.rp && run.rp.i === r.i && run.rp.y - 21000 <= run.y : r.stop && !r.done && (r.stop > 1) === (o.show === 'ride') && (o.show !== 'armor' || r.y - run.y > DOCK.lead + 17500) && r.y - run.y < DOCK.lead + (o.show === 'armor' ? 21000 : 9000); };
     for (let n = 0; n < 40; n++) {
       if (n) run = createRun({ ...born, seed: newSeed() }); const ev = [];
-      for (let i = 0; i < 5400 && !isOver(run); i++) { const at = run.rows.find(soon); if (at) { if (o.show === 'storm' || o.show === 'rampage') { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'armor') wall(at); return; } ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next); }
+      for (let i = 0; i < 9000 && !isOver(run); i++) { const at = run.rows.find(soon); if (at) { if (['storm', 'rampage', 'ufo', 'brute'].includes(o.show)) { run.rows = run.rows.filter(r => r.i >= at.i); run.things = run.things.filter(T => T.id >= at.i * 16); } if (o.count) run.count = o.count; if (o.show === 'armor') wall(at); return; } ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next); }
     }
   }
   /** (THE LAB'S ARMOUR SCENE) gray steel right across the causeway, a few seconds ahead + before the mothership: whatever you do, it hits him; she mends him */
@@ -100,7 +100,7 @@ export function createStage(app, o = {}) {
       if (e.k === 'crack') { say.textContent = 'Armor cracked'; if (!quiet) stopT = CRACK_S; }   // (THE CRACK: the world stands still for a breath)
       if (e.k === 'repair') say.textContent = 'Armor repaired';
       if (e.k === 'crush' && e.kind === STEEL && !e.cut && run.t - stopAt > 20 && !quiet) { stopAt = run.t; stopT = STOP_S; }   // (gray steel under him: the world holds its breath for four frames)
-      if (e.k === 'bank') say.textContent = `${nice(e.n)} bots times 10. Score ${nice(e.to)}`;
+      if (e.k === 'bank') say.textContent = `${nice(e.n)} bots times 10. Score ${nice(e.to)}${e.last ? e.last === 1 ? '. Last repair' : '. No repairs' : ''}`; if (e.k === 'bank' && e.last && !quiet) { mendW.textContent = e.last === 1 ? 'LAST REPAIR' : 'NO REPAIRS'; mendW.classList.toggle('is-none', e.last > 1); flash(mendW, 1250); }
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
       }
@@ -122,7 +122,7 @@ export function createStage(app, o = {}) {
     try { was = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
     const isNew = counts && R.score > was; if (isNew) { try { localStorage.setItem(BEST_KEY, String(R.score)); } catch { /* fine */ } }
     view.next(zone0 === zone ? Math.min(ZONES_N, zone + 1) : zone0);   // (PLAY AGAIN starts there)
-    card = endCard({ score: R.score, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, onAgain: () => { reset(false); begin(); } });
+    card = endCard({ score: R.score, ticks: R.ticks, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, onAgain: () => { reset(false); begin(); } });
     el.append(card.el); if (isNew && was > 0) cue(CUES.RECORD, { score: R.score, was }); if (o.onEnd) o.onEnd(R, run);
   }
   /** `dt` seconds of the page (already slowed) → whole ticks + the picture between them */
@@ -184,6 +184,6 @@ export function createStage(app, o = {}) {
     hold(v = true) { hold = v; if (v) cue(CUES.STILL); else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
-    dispose() { dead = true; for (const n of [place, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); if (card) card.dispose(); view.dispose(); el.remove(); },
+    dispose() { dead = true; for (const n of [place, mendW, sum, leftBox]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); if (card) card.dispose(); view.dispose(); el.remove(); },
   };
 }
