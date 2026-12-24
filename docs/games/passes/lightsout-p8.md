@@ -76,3 +76,10 @@ Every sound, its trigger, level and cap: `docs/lightsout.md` "THE SOUND". The ca
 ## CALLS (built, his to overrule)
 - The game's budget line: modules 16 → 18, code 350 → 416 KB (the sound's four small modules); the sounds a line of their own (450 KB).
 - The brute alone gets a finer picture (768) + its made normals + roughness: 341 KB of the 345 KB his file always had.
+
+## TESTED (on the merged code, the Beelink)
+The whole unit suite 4,209 · the lab: a local solo run 12, the run's moments 30 + 32, a refresh in the middle 8 + 26, the rollback bench 2, the busiest frames 30, the thumb + the facing 71 · the hidden lab's closed doors 11 ·
+the models lab 23 · the sound in the lab 22, its player 13 (once on ONE core: 8 s), the mix 43, the speed with the sound 6. Untouched since 9297292a (git diff, empty): engine · tuning · rng · lockstep · net · replay ·
+feel · hold · bot · `/api` · `database.rules.json` · `js/config.js`; the six other models byte-identical.
+**NOT TESTED:** a real iPhone / Safari (the look, the speed, the sound through its speaker) · how the mix SOUNDS (no agent can hear) · a rollback in the middle of a turn, by eye · online play with the sound (it is off).
+Not run, by the prompt: seed sweeps, the cross-engine run, the sim, the rules + `/api` suites.
