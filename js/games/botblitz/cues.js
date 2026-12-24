@@ -1,25 +1,31 @@
-// BOT BLITZ — THE SOUND HOOKS (still SILENT — docs/botblitz.md "THE SOUND HOOKS"): ONE hook an event. The sound pass hands its player to `setPlayer` and drops the
-// files in; nothing in the rules or the view changes. A hook that throws never reaches the game.
+// BOT BLITZ — THE SOUND HOOKS (docs/botblitz.md "THE SOUND HOOKS"): ONE hook an event. ears.js reads each tick of the run and calls them, sound.js (handed to `setPlayer`)
+// turns them into sounds; without a player the game is silent and the same. A hook that throws never reaches the game.
 export const CUES = Object.freeze({
   PLUS: 'gate-plus', MINUS: 'gate-minus', TIMES: 'gate-times', DIVIDE: 'gate-divide',   // a gate passed, by its kind → { n, from, to }
   BURST: 'times-burst',                                                                  // the × burst's shockwave → { from, to }
   LOST: 'bot-lost',                                                                      // a body left the army → { left } (one a body, at most one a frame)
   TICK: 'count-tick',                                                                    // the count moved a step → { shown, up }
   GUN: 'gun-up',                                                                         // a gun gate taken → the gate's event, n = the new level
-  COUNT: 'gate-count',                                                                   // a + or − counts up as it is shot → { i, side, n (signed) } (at most one a frame)
-  FLIP: 'gate-flip',                                                                     // … and it went through 0: a − is a + now → { i, side, n }
+  COUNT: 'gate-count',                                                                   // a + or − counts up as it is shot → { i, side, n (signed), face (the army faces it) } (at most one a side a tick)
+  FLIP: 'gate-flip',                                                                     // … and it went through 0 → { i, side, n, face }: n 0 = white, over 0 = a − is a + now
   MISS: 'missed-more',                                                                   // the other side had more → { n } (no buzz: the owner)
   DOWN: 'target-down',                                                                   // an enemy, a rock or a pod is shot down → { kind, x, f, n = bots back, gold }
   HIT: 'contact',                                                                        // bots + a crowd trade 1 : 1 → { kind, n } (many a second: rate-limit it)
   LIFT: 'beam-lift', STOMP: 'stomp', CRASH: 'rock-crash', SHIELDED: 'shield-burst',      // the beam takes some · the walker lands · a rock runs into the army · a crowd or a rock bursts on the shield
   WARN: 'telegraph', GONE: 'enemy-gone',                                                 // a beam or a stomp is locked on → { kind } · the one that stayed leaves
   STRAY: 'stray-in', SPECIAL: 'special-on', SPENT: 'special-off', VOLLEY: 'rockets-off', BOOM: 'rocket-hit', ZAP: 'arc-strike',
-  START: 'run-start', OUT: 'run-out',
+  FIRE: 'army-fires', METAL: 'shot-on-metal',                                            // every tick → { gun, hits (a second) } · a shot met a × ÷ or gun gate → { side }
+  ROLL: 'rock-rolls', CHIP: 'rock-shot',                                                 // every tick → { near: 0 (none) – 1 } · a rock lost a number → { id, left, half (it just went under half) }
+  STEP: 'walker-step', BEAM: 'beam-on', CHARGE: 'army-charges',                          // the walker lands a hop · every tick → { on: 0 – 1, from the lock on } · the magenta army starts to run
+  START: 'run-start', OUT: 'run-out', RECORD: 'new-best', STILL: 'still',                // … · a best that was there is beaten → { peak, was } · the page's loop stands still
 });
 let player = null;
 /** the sound pass: { cue(name, detail), music(zone | null) } — null = silent again */
 export function setPlayer(p) { player = p || null; }
-export function cue(name, detail = null) { if (player && player.cue) { try { player.cue(name, detail); } catch { /* sound is polish */ } } }
+/** ticks nobody watches (the lab's skip, a proof's run-up) make no sound */
+export function quietly(v) { hushed = !!v; }
+let hushed = false;
+export function cue(name, detail = null) { if (player && player.cue && !hushed) { try { player.cue(name, detail); } catch { /* sound is polish */ } } }
 /** the music by zone: 1 | 2 · null = stop */
 export function music(zone) { if (player && player.music) { try { player.music(zone); } catch { /* sound is polish */ } } }
 /** the hook of an engine event (all but `gate` + `out`) */

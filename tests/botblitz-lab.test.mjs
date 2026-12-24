@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createSwarm, packSlots, bodiesOf, MOST, CAP, BOLTS } from '../js/games/botblitz/swarm.js';
 import { CAM, ZONES, BLUE, RED, TEAM, FOE, widthFor, rigFor, bendFor, SKY_SHARE, ease } from '../js/games/botblitz/look.js';
-import { CUES, GATE_CUE, EVENT_CUE, setPlayer, cue, music } from '../js/games/botblitz/cues.js';
+import { CUES, GATE_CUE, EVENT_CUE, setPlayer, quietly, cue, music } from '../js/games/botblitz/cues.js';
 import { halfWidth, halfLength, reachOf } from '../js/games/botblitz/engine.js';
 import { causeOf } from '../js/games/botblitz/endscreen.js';
 import { BODIES, LANE_HALF, ADD, SUB, MUL, DIV, GUN, BY, ENEMIES } from '../js/games/botblitz/tuning.js';
@@ -149,7 +149,8 @@ test('THE SOUND HOOKS: one hook an event of the rules, silent until a player is 
   cue(CUES.PLUS); const got = []; setPlayer({ cue: (n, d) => { got.push([n, d]); throw new Error('x'); }, music: z => got.push(z) });
   cue(CUES.BURST, { from: 1 }); music(2); setPlayer(null); cue(CUES.LOST);
   assert.deepEqual(got, [[CUES.BURST, { from: 1 }], 2]);
-  const s = code(`${BB}stage.js`); for (const k of ['BURST', 'LOST', 'TICK', 'START', 'OUT', 'COUNT', 'MISS']) assert.match(s, new RegExp(`CUES\\.${k}`)); assert.match(s, /GATE_CUE\[/); assert.match(s, /EVENT_CUE\[/); assert.match(s, /music\(z\)/);
+  quietly(true); setPlayer({ cue: n => got.push(n) }); cue(CUES.LOST); quietly(false); setPlayer(null); assert.equal(got.length, 2, 'ticks nobody watches make no sound');
+  const s = code(`${BB}stage.js`) + code(`${BB}ears.js`); for (const k of ['BURST', 'LOST', 'TICK', 'START', 'OUT', 'COUNT', 'MISS', 'RECORD', 'FIRE', 'METAL', 'ROLL', 'CHIP', 'STEP', 'BEAM', 'CHARGE', 'STILL']) assert.match(s, new RegExp(`CUES\\.${k}`)); assert.match(s, /GATE_CUE\[/); assert.match(s, /EVENT_CUE\[/); assert.match(s, /music\(z\)/);
 });
 
 test('THE GATES ON THE SCREEN: glass that ticks against metal that is locked, digits of one width redrawn ≤ 10 a second, 0 is white, never a blend of red + blue; "+15 MORE" is small, white + short', () => {

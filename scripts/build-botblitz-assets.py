@@ -457,6 +457,7 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
 - `sky/night.webp` · `sky/day.webp` — the two skies: original art made with Grok for this game (owned).
+- `sound/*.mp3` — **the sounds and the announcer: generated with ElevenLabs** (Ben's paid plan: a commercial licence), picked by Ben, built by scripts/build-botblitz-sounds.py. The announcer's voice was designed from a written description: nobody is cloned or imitated.
 """
 
 

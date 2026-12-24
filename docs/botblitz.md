@@ -6,7 +6,7 @@ A crowd runner for one thumb: from ONE bot with a pistol your army rolls up a sp
 more, now and then that you die.
 **LAB ONLY** (`/botblitz-lab` — unlisted, noindex, nothing counts): no `GAMES[]` row, no meta, no cartridge yet. Game id `botblitz`, CSS prefix `bb-`.
 The owner's decisions: docs/games/plan.md "BOT BLITZ". Passes: P1 (the core run) = docs/games/passes/botblitz-p1.md · P2 (combat) =
-docs/games/passes/botblitz-p2.md.
+docs/games/passes/botblitz-p2.md · THE SOUND PASS = docs/games/passes/botblitz-sound.md.
 
 **Standing:** modern / futuristic only · no pills · no emoji · upright iPhone first · green, magenta + purple belong to the ENEMIES (never a gate, the HUD or
 the army) · the delivery folder's working label never shows · enemy names stay EMPTY until the owner names them (`tuning.js#ENEMIES`): in the lab they are GREEN, SAUCER, WALKER, MAGENTA; an end card says only what they did.
@@ -18,7 +18,8 @@ the replay) · `bot.js` (the autopilot). The VIEW: `look.js` (the zones, the col
 hull) · `botmesh.js` (the bot in code + the cel shade) · `swarm.js` (the bodies — no three.js: unit-tested) · `world.js` (sky, causeway, rails, pylons) ·
 `atlas.js` (one picture: the signs, the gun cards, the icons) · `gates.js` · `foes.js` (enemies, rocks, pods, strays, the dome) · `fx.js` · `hudgl.js` (the
 count + the special's tag) · `labels.js` (every other number + icon) · `model.js` (the packed models) · `view.js` (one renderer, the tiers). The PAGE:
-`controls.js` (the drag) · `stage.js` (the loop) · `endscreen.js` · `cues.js` (the sound hooks) · `lab.js`. Art: `assets/botblitz/` (built by
+`controls.js` (the drag) · `stage.js` (the loop) · `endscreen.js` · `cues.js` (the sound hooks) · `ears.js` (calls them) · `sound.js` · `mix.js` · `sfx.js` ·
+`sfx-set.js` (generated) · `lab.js`. Art: `assets/botblitz/` (built by
 `scripts/build-botblitz-assets.py`), credits in its CREDITS.md + on the lab's panel (a .md never deploys).
 
 ## THE RULES
@@ -136,8 +137,27 @@ Colours are DISPLAY colours (every shader writes sRGB itself) into an 8-bit, 4-s
 their own scene (SIDEWAYS P2B). Tiers: kit/tiers.js with THE STUTTER RULE.
 
 ## THE SOUND HOOKS
-Silent. One hook an event in `cues.js` (`CUES`; `GATE_CUE` by a gate's kind, `EVENT_CUE` by an engine event; `music(zone)`); the sound pass calls
-`setPlayer({ cue, music })` and touches nothing else. `contact`, + `gate-count` come many a second: rate-limit them there.
+One hook an event in `cues.js` (`CUES`; `GATE_CUE` by a gate's kind, `EVENT_CUE` by an engine event; `music(zone)`), told to whatever `setPlayer({ cue, music })` was given. `ears.js` calls them: after
+every tick it reads the run and its events, and writes nothing back (the tests run a course with and without it: the same run, tick for tick). What no event tells it reads: the army's fire, a shot on a
+locked gate (`metalOf`: the columns' own round read back), a rock rolling + losing its number, the walker's hops, the beam from its lock on, the magenta army's charge. `quietly(true)` = ticks nobody watches.
+`contact`, `gate-count`, `army-fires` come many a second: the player limits them.
+
+## THE SOUND
+The files: `scripts/build-botblitz-sounds.py` (from the owner's Downloads folder, copy only) → `assets/botblitz/sound/` + the generated `sfx-set.js`: SET (39, 534 KB: the game's) and LATER (18, 372 KB: built for later
+passes, never loaded). Credit: ElevenLabs. `sfx.js` plays on the site's one engine (docs/audio.md): all of it fetched + decoded before a run; locked, muted, off, away or a missing file = a play that does
+nothing and queues nothing; leaving stops everything at once. `sound.js` says what plays when:
+- **THE DING:** one a count-up, 14 a second at most, up a five-note scale (`noteOf`); a red gate's notes low, a blue one's higher, capped a tone over the bell (3.4 kHz); from the bottom at each new pair. Through 0 = gate-flip.
+- **Gates:** good = gate-good + bots-join; − and ÷ = gate-bad; a gun = gun-up; a shot on × ÷ or a gun = gate-metal, 4 a second at most.
+- **THE GUN:** one voice for the whole army on its own steady clock (pistol ≤ 6, rifle ≤ 8 a second), the minigun a loop, gun-down as its ring runs out.
+- **Warnings:** tripod-warn, rogue-charge, and the saucer's beam, which swells from the lock on. **Enemies:** a trade, a death and a hit each have theirs; the walker's two steps in turn; a rock rolls louder as it nears, cracks at half.
+- **The run:** START = run-start under "BOT BLITZ"; the end = run-over; a new best (only over an earlier one) = then say-record with new-best under it. PLAY AGAIN cuts what is left.
+No music: the game takes the site's when it joins it (the owner).
+
+## THE MIX
+`mix.js` holds every number (the files are all one loudness). Announcer > warnings > flip + big booms > dings > enemies + small sounds > guns; each class has its own voices, and those above it push it down for a moment. Then a
+limiter and a ceiling: nothing leaves over −1 dBFS. `node tests/integration/botblitz-mix.mjs "<chromium>" --base http://localhost:PORT [--out <dir>]` plays real runs into an offline context and reads the peak, the clipping, the
+classes' weight and how far a warning stands over the rest (`--out` keeps the WAVs). **What only the owner's ears can judge:** is the ding a joy after two minutes · is the flip a jackpot (LAB → HEAR THE JACKPOT) · do the guns stay
+behind · does the metal say "no" without nagging · are the three warnings told apart · is the announcer clear over a fight · does the walker's step land with its foot · is it loud enough beside the site's other games.
 
 ## THE END CARD
 JAYWALK's layout on the console's own classes (`.final`, THE END NEON's header, STANDARD A's foot), in cyan. YOUR BEST = this browser (`bb:best`); a run with a
@@ -146,7 +166,7 @@ lab switch or the autopilot is never kept. Placeholders: YOUR TABLE (three empty
 ## THE LAB
 `?zone=1|2` · `?count=N` · `?gun=pistol|rifle|minigun` · `?pod=rockets|shield|arc` (starts with it) · `?enemy=blob|snatcher|tripod|rogues|rock` (only that one; 40
 bots + a rifle unless told) · `?seed=` · `?slow=1` · `?stress=300|combat` · `?fps=1` · `?auto=1|worst|still` · `?tier=0|1|2` · `?dpr=N` · `?bloom=0` ·
-`?open=0` (no opening) · `?panel=1`. The LAB tab holds them. `window.__bb`: `hold()`, `skip(ticks)`, `ask(x)`, `press(p)`, `run()`, `info()`, `meter`.
+`?open=0` (no opening) · `?panel=1` · `?sound=0` (silent, this visit; SOUND ON / OFF in the tab is kept, `bb:sound`). The LAB tab holds them. `window.__bb`: `hold()`, `skip(ticks)`, `ask(x)`, `press(p)`, `run()`, `info()`, `meter`.
 
 ## THE SPEED
 The gate (SIDEWAYS's): p50 ≤ 17.5 ms, p95 ≤ 20 ms, ≤ 1 % of frames over 20 ms. `shots.mjs --page "botblitz-lab.html?stress=combat&zone=1" --sizes 390x844

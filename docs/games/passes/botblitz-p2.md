@@ -57,7 +57,7 @@ Not changed: 10 – 15 % more room between the bots (their spread is the rules' 
 ## The cloud
 The first tagged push (62f17143): every job green but "rules + /api + room races", red on ONE case that is not this game's: server.test "SIDEWAYS — THE HOLD + THE CAP". Its test road is
 made from the clock, and on that one the test's driver crashed at corner 18, too early to be measured (40). Rebuilt here from the log's own match id, then the FIXTURE was fixed (no game or
-server code): docs/testing.md "A FIXTURE MADE FROM THE CLOCK CHECKS ITSELF".
+server code): docs/testing.md "A FIXTURE MADE FROM THE CLOCK CHECKS ITSELF". The second run (d1ad17e8): green, all nine jobs.
 
 ## Calls made without asking (each follows the owner's rules)
 The centre's top speed is 1,120 a tick, not "about 900" (an 80 ms swipe reaches 1,117) · 115 bodies drawn at most, not 300 (item 10: robots with clear gaps) · a hit on a gate is worth

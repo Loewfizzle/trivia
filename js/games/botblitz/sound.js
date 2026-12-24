@@ -1,0 +1,84 @@
+// BOT BLITZ — WHAT PLAYS WHEN (docs/botblitz.md "THE SOUND"): the player the hooks of cues.js talk to. It hears cues, it never sees the run; it asks sfx.js for sounds
+// by name (or the tests' own list). PURE but for that: no DOM, no Web Audio, two clocks handed in.
+import { CUES } from './cues.js';
+import { noteOf, rateOf, gunEvery, lin, DING_GAP } from './mix.js';
+import { ADD, SUB, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, MINIGUN, SHIELD, ROCKETS } from './tuning.js';
+
+/** a run's first sound may come this late (ms): an iPhone lets a page sound only once the first touch LIFTS */
+export const LATE_MS = 1500;
+/** createSound({ play, loop, hold, quiet, live, now }, wall) → the player for cues.js#setPlayer. `now` = the audio clock (s), `wall` = the page's (ms) */
+export function createSound(out, wall = () => performance.now()) {
+  const D = { row: -1, k: [0, 0], red: [false, false], at: -9, face: -9, flip: -9 };   // THE DING: the pair it is on, the dings so far a side …
+  let seen = 0, gunAt = 0, late = 0, step = 0, over = 0, good = 0;
+  const p = out.play;
+  /** the audio clock; a phone that builds its audio anew starts it at 0 again, and so does everything timed on it */
+  function now() { const t = out.now(); if (t < seen) { D.at = D.face = D.flip = -9; gunAt = over = 0; } seen = t; return t; }
+  function start() { p('run-start'); p('say-botblitz', { at: 0.12 }); }
+  function still() { out.loop('gun-minigun', 0); out.loop('rock-roll', 0); out.loop('saucer-beam', 0); }
+  function reset() { D.row = -1; D.at = D.face = D.flip = -9; gunAt = over = 0; late = 0; }
+
+  function ding({ i, side, n, face }) {
+    const t = now(), red = n < 0;
+    if (i !== D.row) { D.row = i; D.k[0] = D.k[1] = 0; D.red[0] = D.red[1] = red; }      // (a new pair: from the bottom again)
+    if (red !== D.red[side]) { D.red[side] = red; D.k[side] = 0; }
+    if (face) D.face = t; else if (t - D.face < 0.25) return;                               // (the side it faces sings; the other one only while that one is still)
+    if (n === 0 || t - D.at < DING_GAP || t - D.flip < 0.1) return;                         // (0 is white + does nothing)
+    if (p('gate-ding', { rate: rateOf(noteOf(D.k[side], red)), gain: lin(face ? 0 : -5) })) { D.at = t; D.k[side]++; }
+  }
+  /** ONE gun for the whole army, on its own steady clock */
+  function gun({ gun: g, hits }) {
+    out.loop('gun-minigun', g === MINIGUN ? 1 : 0);
+    const t = now(); if (g === MINIGUN) { gunAt = t + 0.1; return; }
+    if (gunAt - t > 0.02) return;
+    const every = gunEvery(g, hits); p(g ? 'gun-rifle' : 'gun-pistol', { at: Math.max(0, gunAt - t) }); gunAt = Math.max(gunAt, t) + every;
+  }
+  const join = (n, at = 0, k = 1) => { if (n > 0) p('bots-join', { at, gain: k * Math.min(1.25, 0.75 + Math.log10(n) / 5), rate: 1.06 - Math.min(0.16, Math.log10(n) / 20) }); };
+
+  const ON = {
+    [CUES.START]() { out.quiet(); reset(); if (out.live()) start(); else late = wall() + LATE_MS; },
+    [CUES.STILL]: still,
+    [CUES.OUT]() { late = 0; still(); over = now() + 1.6; p('run-over'); },
+    // (a new best, and there was one to beat: the announcer once the run's own end has sounded)
+    [CUES.RECORD]() { const at = Math.max(0, over - now()); p('say-record', { at }); p('new-best', { at: at + 0.05 }); },
+    [CUES.COUNT]: ding,
+    [CUES.FLIP](e) { if (e.n > 0) { D.flip = now(); p('gate-flip', { gain: e.face === false ? 0.7 : 1 }); } },
+    [CUES.PLUS](e) { if (e.to > e.from) through(e); }, [CUES.TIMES](e) { if (e.to > e.from) through(e); },
+    [CUES.MINUS](e) { if (e.to < e.from) p('gate-bad'); }, [CUES.DIVIDE]() { p('gate-bad'); },
+    [CUES.GUN]() { p('gun-up'); },
+    [CUES.SPENT](e) { if (!e.s) { out.loop('gun-minigun', 0); p('gun-down'); } else if (e.s === SHIELD) p('shield-down'); },
+    [CUES.FIRE]: gun,
+    [CUES.METAL]() { p('gate-metal'); },
+    [CUES.LOST]() { p('bot-lost'); },
+    [CUES.ROLL](e) { out.loop('rock-roll', e.near); },
+    [CUES.CHIP](e) { if (e.half) p('rock-crack'); },
+    [CUES.CRASH]() { p('rock-hit'); },
+    [CUES.STEP]() { p(step++ % 2 ? 'tripod-step-2' : 'tripod-step-1'); },
+    [CUES.WARN](e) { if (e.kind === TRIPOD) p('tripod-warn'); },
+    [CUES.BEAM](e) { if (out.loop('saucer-beam', e.on) && out.hold) out.hold('saucer-beam'); },   // (it swells from the moment the spot is locked: the warning)
+    [CUES.CHARGE]() { p('rogue-charge'); },
+    [CUES.STOMP]() { p('tripod-stomp'); },
+    [CUES.HIT](e) { p(e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
+    [CUES.SHIELDED](e) { p(e.kind === ROCK ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
+    [CUES.DOWN](e) {
+      p(e.kind === ROCK ? (e.gold ? 'rock-gold' : 'rock-boom') : e.kind === SNATCHER ? 'saucer-crash' : e.kind === TRIPOD ? 'tripod-death' : e.kind === POD ? 'pod-open' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat');
+      join(e.n, 0.25);
+    },
+    [CUES.STRAY](e) { join(e.n); chirp(0.2); },
+    [CUES.SPECIAL](e) { if (e.s === SHIELD) p('shield-up'); else if (e.s !== ROCKETS) p('pod-open', { rate: 1.3, gain: 0.7 }); },
+    [CUES.VOLLEY](e) { if (e.ids && e.ids.length) p('rocket-launch'); },
+    [CUES.BOOM]() { p('rocket-boom'); },
+    [CUES.ZAP]() { p('lightning'); },
+  };
+  function through(e) { p('gate-good'); join(e.to - e.from, 0.1, 0.9); if (++good % 3 === 0) chirp(0.45); }
+  function chirp(at) { p('bot-chirp', { at }); }                                             // (now and then: mix.js keeps two of them 9 s apart)
+  return {
+    /** what the hooks call (cues.js#setPlayer) */
+    cue(name, e) {
+      if (late && name !== CUES.START && name !== CUES.OUT) { if (wall() > late) late = 0; else if (out.live()) { late = 0; start(); } }
+      const f = ON[name]; if (f) f(e || {});
+    },
+    /** the lab has no music (the owner): the site's own plays once the game joins it */
+    music() {},
+    hears: name => !!ON[name],
+  };
+}

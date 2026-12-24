@@ -3,8 +3,12 @@
 //   SWITCHES   ?zone=1|2 · ?count=N (the army at the start) · ?gun=pistol|rifle|minigun · ?pod=rockets|shield|arc (starts with it) · ?enemy=blob|snatcher|
 //              tripod|rogues|rock (a course of only that one; 40 bots + a rifle unless told) · ?seed=<word> (bb-test-2 = the lab's, bb-test-1 = P1's) · ?slow=1 ·
 //              ?stress=300 | combat (it plays itself for ever) · ?fps=1 (the readout) · ?auto=1 (the careful bot; =worst the wrong gates; =still nobody steers) ·
-//              ?tier=0|1|2 · ?dpr=N · ?bloom=0 · ?open=0 · ?panel=1
+//              ?sound=0 (silent, this visit) · ?tier=0|1|2 · ?dpr=N · ?bloom=0 · ?open=0 · ?panel=1
 import { h } from '../../ui/dom.js';
+import { installAudio, audioHushed } from '../../audio/engine.js';
+import { createSfx } from './sfx.js';
+import { createSound } from './sound.js';
+import { setPlayer, CUES } from './cues.js';
 import { createStage } from './stage.js';
 import { COUNT_MAX, ENEMIES, GUNS, SPECIALS } from './tuning.js';
 import { ONLY } from './course.js';
@@ -25,6 +29,25 @@ const opt = {
   auto: word('auto', ['worst', 'still']) || q.get('auto') === '1', seed: enemy ? ONLY + enemy : /^[a-z0-9-]{1,24}$/i.test(q.get('seed') || '') ? q.get('seed') : null, tier: whole('tier', 0, 2), dpr: Number(q.get('dpr')) || 0, bloom: q.get('bloom') !== '0', jump: q.get('open') === '0',
 };
 
+// ---- THE SOUND (docs/botblitz.md "THE SOUND"): the site's own engine (the first touch wakes it, its slider + mute rule above this page) + the game's player on it.
+// Polish: whatever fails here, the game plays the same, silent
+const KEY = 'bb:sound', kept = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+let sfx = null, snd = null, soundOn = q.has('sound') ? q.get('sound') !== '0' : kept() !== '0', loaded = null;
+try { installAudio(); sfx = createSfx(); sfx.on = soundOn; setPlayer(snd = createSound(sfx)); loaded = sfx.load(); } catch { sfx = null; }
+/** the switch: kept on this phone; off = nothing is loaded, nothing runs */
+const soundBtn = h('button.bb-sw', { type: 'button', onclick: () => { soundOn = !soundOn; try { localStorage.setItem(KEY, soundOn ? '1' : '0'); } catch { /* private mode: this visit */ } if (sfx) sfx.on = soundOn; paintSound(); } }), soundMark = h('i.bb-sw-m', { 'aria-hidden': 'true' }), soundWord = h('span'), soundNote = h('p.bb-note');
+soundBtn.append(soundMark, soundWord);
+/** the jackpot on its own: a red gate shot up through 0 and on, the very same cues a run sends (today's courses hardly ever let one happen) */
+let demo = 0;
+const jackBtn = h('button.bb-sw', { type: 'button', onclick: () => {
+  if (demo || !snd || !soundOn) return; let n = -22; const i = -1 - (Date.now() % 1e6);
+  demo = setInterval(() => { n++; if (n === 0) return; if (n === 1) snd.cue(CUES.FLIP, { n, face: true }); else snd.cue(CUES.COUNT, { i, side: 0, n, face: true }); if (n > 26 || !soundOn) { clearInterval(demo); demo = 0; } }, 80);
+} }, 'HEAR THE JACKPOT');
+function paintSound() {
+  soundWord.textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; soundBtn.classList.toggle('is-on', soundOn); soundBtn.setAttribute('aria-pressed', String(soundOn));
+  const site = soundOn && audioHushed(); soundNote.hidden = !site; soundNote.textContent = site ? 'The site’s own sound is off on this phone: turn it on with the button at the top right of the city.' : '';
+}
+
 // ---- THE PANEL (the LAB tab, top-left)
 const link = (label, params) => {
   const u = new URLSearchParams(location.search); let on = true;
@@ -33,6 +56,7 @@ const link = (label, params) => {
 };
 const group = (name, ...links) => h('div.bb-sw-g', h('h3', name), h('div.bb-sw-row', ...links));
 const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1' },
+  group('SOUND', soundBtn, jackBtn), soundNote,
   group('ZONE', link('1 DEEP SPACE', { zone: null }), link('2 MARS', { zone: '2' })),
   group('COURSE', link('THE TOUR', { seed: null, enemy: null }), link('GATES ONLY', { seed: 'bb-test-1', enemy: null }), link('RANDOM', { seed: `r${1 + Math.floor(Math.random() * 9999)}`, enemy: null })),
   group('ONE ENEMY', ...ENEMIES.map((e, i) => link(['GREEN', 'SAUCER', 'WALKER', 'MAGENTA'][i], { enemy: e.id, seed: null })), link('ROCKS', { enemy: 'rock', seed: null })),
@@ -42,15 +66,16 @@ const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1'
   group('SPEED', link('NORMAL', { slow: null }), link('SLOW', { slow: '1' })),
   group('WHO PLAYS', link('YOU', { auto: null }), link('IT PLAYS', { auto: '1' }), link('PLAYS BADLY', { auto: 'worst' })),
   group('SPEED PROOF', link('OFF', { stress: null, fps: null }), link('COMBAT + FPS', { stress: 'combat', fps: '1' }), link('300 BOTS + FPS', { stress: '300', fps: '1' }), link('FPS ONLY', { stress: null, fps: '1' })),
-  h('p.bb-credits', 'Hero bot, saucer, walker, supply pod and mothership: 3D models generated with Meshy. The two skies: made with Grok for this game. Lab page: nothing here counts.'));
-const tab = h('button.bb-tab', { type: 'button', 'aria-expanded': String(!panel.hidden), 'aria-controls': 'bb-panel', onclick: () => { panel.hidden = !panel.hidden; tab.setAttribute('aria-expanded', String(!panel.hidden)); } }, h('span', 'LAB'));
+  h('p.bb-credits', 'Hero bot, saucer, walker, supply pod and mothership: 3D models generated with Meshy. The two skies: made with Grok for this game. The sounds and the announcer: generated with ElevenLabs. Lab page: nothing here counts.'));
+paintSound();
+const tab = h('button.bb-tab', { type: 'button', 'aria-expanded': String(!panel.hidden), 'aria-controls': 'bb-panel', onclick: () => { panel.hidden = !panel.hidden; paintSound(); tab.setAttribute('aria-expanded', String(!panel.hidden)); } }, h('span', 'LAB'));
 
 (async () => {
   document.body.dataset.zone = String(opt.zone);
   app.replaceChildren();
-  const stage = createStage(app, opt);
+  const stage = createStage(app, { ...opt, sound: loaded });
   app.append(tab, panel);
-  window.__bb = stage;
+  window.__bb = stage; stage.sfx = sfx;
   await stage.ready;
   document.body.dataset.ready = '1';
 })();

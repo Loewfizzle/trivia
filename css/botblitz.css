@@ -53,6 +53,9 @@
 .bb-sw-g:first-child h3 { margin-top: 2px; }
 .bb-sw-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .bb-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1.5px solid rgba(130, 200, 255, 0.35); border-radius: 7px; color: #e6f5ff; font: 700 14px/1 var(--font-ui); letter-spacing: 0.06em; text-decoration: none; }
+button.bb-sw { background: transparent; cursor: pointer; }
+button.bb-sw.is-on { background: rgba(34, 211, 245, 0.18); }
+.bb-note { margin: 8px 0 0; font: 500 13px/1.45 var(--font-ui); color: var(--text-dim); }
 .bb-sw-m { width: 9px; height: 9px; border: 1.5px solid currentColor; transform: rotate(45deg); }
 .bb-sw.is-on { border-color: var(--bb-cyan); background: rgba(34, 211, 245, 0.18); }
 .bb-sw.is-on .bb-sw-m { background: var(--bb-cyan); border-color: var(--bb-cyan); }
