@@ -1,17 +1,28 @@
-// BOT BLITZ — THE SOUND HOOKS (P1 is SILENT — docs/botblitz.md "THE SOUND HOOKS"): ONE hook an event. The sound pass hands its player to `setPlayer` and drops the
+// BOT BLITZ — THE SOUND HOOKS (still SILENT — docs/botblitz.md "THE SOUND HOOKS"): ONE hook an event. The sound pass hands its player to `setPlayer` and drops the
 // files in; nothing in the rules or the view changes. A hook that throws never reaches the game.
 export const CUES = Object.freeze({
   PLUS: 'gate-plus', MINUS: 'gate-minus', TIMES: 'gate-times', DIVIDE: 'gate-divide',   // a gate passed, by its kind → { n, from, to }
   BURST: 'times-burst',                                                                  // the × burst's shockwave → { from, to }
   LOST: 'bot-lost',                                                                      // a body left the army → { left } (one a body, at most one a frame)
   TICK: 'count-tick',                                                                    // the count moved a step → { shown, up }
+  GUN: 'gun-up',                                                                         // a gun gate taken → the gate's event, n = the new level
+  UP: 'gate-up',                                                                         // THE SHOOT-UP: a gate jumped a level → { op, was, n }
+  FILL: 'gate-fill',                                                                     // a gate's meter fills → { i, side, fill 0 … 1 } (at most one a frame)
+  DOWN: 'target-down',                                                                   // an enemy, a wall or a pod is shot down → { kind, x, f, n = bots back }
+  WALL: 'wall-hit',                                                                      // a vault's wall takes fire → { hp } (at most one a frame)
+  HIT: 'contact',                                                                        // bots + a crowd trade 1 : 1 → { kind, n } (many a second: rate-limit it)
+  LIFT: 'beam-lift', STOMP: 'stomp', SMASH: 'wall-smash', SHIELDED: 'shield-burst',      // the beam takes some · the walker lands · a shut vault · a crowd bursts on the shield
+  WARN: 'telegraph', GONE: 'enemy-gone',                                                 // a beam or a stomp is locked on → { kind } · the one that stayed leaves
+  STRAY: 'stray-in', SPECIAL: 'special-on', SPENT: 'special-off', VOLLEY: 'rockets-off', BOOM: 'rocket-hit',
   START: 'run-start', OUT: 'run-out',
 });
 let player = null;
-/** the sound pass: { cue(name, detail), music(look | null) } — null = silent again */
+/** the sound pass: { cue(name, detail), music(zone | null) } — null = silent again */
 export function setPlayer(p) { player = p || null; }
 export function cue(name, detail = null) { if (player && player.cue) { try { player.cue(name, detail); } catch { /* sound is polish */ } } }
-/** the music by look: 'night' | 'day' · null = stop */
-export function music(look) { if (player && player.music) { try { player.music(look); } catch { /* sound is polish */ } } }
-/** the hook of a gate's kind (tuning.js: ADD 1 · SUB 2 · MUL 3 · DIV 4) */
-export const GATE_CUE = Object.freeze([null, CUES.PLUS, CUES.MINUS, CUES.TIMES, CUES.DIVIDE]);
+/** the music by zone: 1 | 2 · null = stop */
+export function music(zone) { if (player && player.music) { try { player.music(zone); } catch { /* sound is polish */ } } }
+/** the hook of an engine event (all but `gate` + `out`) */
+export const EVENT_CUE = Object.freeze({ up: CUES.UP, down: CUES.DOWN, trade: CUES.HIT, burst: CUES.SHIELDED, lift: CUES.LIFT, stomp: CUES.STOMP, smash: CUES.SMASH, warn: CUES.WARN, gone: CUES.GONE, stray: CUES.STRAY, special: CUES.SPECIAL, spent: CUES.SPENT, volley: CUES.VOLLEY, boom: CUES.BOOM });
+/** the hook of a gate's kind (tuning.js: ADD 1 · SUB 2 · MUL 3 · DIV 4 · GUN 5) */
+export const GATE_CUE = Object.freeze([null, CUES.PLUS, CUES.MINUS, CUES.TIMES, CUES.DIVIDE, CUES.GUN]);
