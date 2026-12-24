@@ -72,7 +72,7 @@ export async function parseModel(buf) {
   // (P8 — THE MUZZLE: its bone's rotation + place in every pose row as plain numbers, read ONCE: horde.js#mouth blends them exactly as the skin's shader does)
   let muzzle = null;
   if (X.muzzle && pose) {
-    // (a bone's own rows of the pose picture, in plain numbers: the barrel's — and the arm's that carries it, about whose shoulder the view points it down)
+    // (the barrel's own rows of the pose picture + the arm's that carries it)
     const D = pose.image.data, W = X.pose.w, R = X.rows, no = n => (typeof n === 'string' ? X.boneNames.indexOf(n) : n), rowsOf = b => { const o = new Float32Array(R * 7); for (let r = 0; r < R; r++) for (let k = 0; k < 7; k++) o[r * 7 + k] = THREE.DataUtils.fromHalfFloat(D[(r * W + b * 2) * 4 + k]); return o; };
     const b = no(X.muzzle.bone), a = X.boneNames ? no('UpperArmR') : -1, rows = rowsOf(b);
     muzzle = { bone: b, p: Float32Array.from(X.muzzle.p), d: Float32Array.from(X.muzzle.d), rows, arm: a < 0 ? null : { bone: a, p: Float32Array.of(-0.46, 1.72, -0.25), rows: rowsOf(a) } };

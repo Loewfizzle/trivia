@@ -4,6 +4,7 @@
 //        [--only=charge-30,blast,…] [--q=<more lab switches>] [--tag=<name>] [--wait=<s a look>]
 //   --turns=<n>  THE AIM, measured instead of pictured: n real wind-ups (this phone + its bots played by the bot brain, so the targets run) — how far the barrel is off its line at 0.1 … 0.95 s
 //   --away       every brute is turned with its BACK to its target until its warning starts (the worst turn there is; both for --turns and for the pictures)
+//   wave 9 = the last one with brutes before the overlord's (`arena` = a brute in the picture · `charge-60`)
 //   wave 5 = brutes · wave 10 = the overlord (`arena` is the one to look at)
 // It serves the checkout itself on a free port and stops it at the end; no emulator, no database: `?local=1`.
 import puppeteer from './kit/puppeteer.mjs';
@@ -106,9 +107,9 @@ try {
     await p.evaluateOnNewDocument(HOOK);
     await p.goto(`${BASE}/lightsout-lab?local=1&run=1&god=1&wave=${wave}&seed=${arg('seed', '3')}&gun=0&look=${look}&sky=${arg('sky', '0')}&tier=2&hud=0${arg('q') ? `&${arg('q')}` : ''}`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction('window.__lo && window.__lo.view && window.__lo.view.kind === "3d" && window.__lo.net && window.__lo.net.L && window.__lo.net.L.S.wave >= 1', { timeout: 60000 });
-    const wants = Object.entries(MOMENTS).filter(([n]) => (ONLY.length ? ONLY.some(k => n.startsWith(k)) : wave === '5'))
+    const wants = Object.entries(MOMENTS).filter(([n]) => (ONLY.length ? ONLY.some(k => n.startsWith(k)) : wave === '5' || (wave !== '10' && (n === 'arena' || n === 'charge-60'))))
       .map(([name, on]) => (on.startsWith('FALL') ? { name, fall: on.split(' ').slice(1).map(Number) } : { name, on }));
-    if (wave !== '5') wants.push(...[6, 14, 24].map(at => ({ name: `arena-${at}s`, at })));   // (another wave may have no brute at all — 10 = the overlord's: the whole arena at three times)
+    if (wave !== '5' && !AWAY) wants.push(...[6, 14, 24].map(at => ({ name: `arena-${at}s`, at })));   // (another wave may have no brute at all — 10 = the overlord's: the whole arena at three times)
     await p.evaluate(w => window.__shot.want(w), wants);
     await p.waitForFunction(n => Object.keys(window.__shot.got).length >= n, { timeout: Number(arg('wait', '100')) * 1000, polling: 200 }, wants.length).catch(() => {});
     for (const { name, fall } of wants) {
