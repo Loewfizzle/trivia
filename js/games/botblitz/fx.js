@@ -70,9 +70,9 @@ export function createFx(S, onMetal = null) {
     shot(x, f, k = 1, far = 16, g = 1, s = 1, metal = 0, y = 0) { const i = bi; by[i] = y; bi = (bi + 1) % BOLTS; bx[i] = x; bf[i] = b0[i] = f; bk[i] = k; br[i] = Math.max(0.8, Math.min(BOLT.reach, far - f)); bs[i] = far < 15.9 ? s : -s; bg[i] = g; bon[i] = 1; bo[i] = 0; bm[i] = metal; },
     /** a rocket from (x, f) to (x1, y1, f1) in `life` s */
     rocket(x, f, x1, y1, f1, life, bend) { const o = ki * 9; ki = (ki + 1) % ROCKS; rk[o] = x; rk[o + 1] = f; rk[o + 2] = x1; rk[o + 3] = y1; rk[o + 4] = f1; rk[o + 5] = 0; rk[o + 6] = life; rk[o + 7] = bend; rk[o + 8] = 1; },
-    /** THIS FRAME's telegraph (a ring on the causeway, `t` 0 … 1 = how near the blow is) · a link of the arc between two points */
+    /** THIS FRAME's telegraph (a ring on the causeway, `t` 0 … 1 = how near the blow is) · a link of the arc between two points (`up` = how high it arches: his laser's arcs, down to the road) */
     zone(x, f, r, t, c, al = 1) { if (zn < 8) { const z = zones[zn] || (zones[zn] = {}); zn++; z.x = x; z.f = f; z.r = r; z.t = t; z.c = c; z.al = al; } },
-    link(x0, y0, f0, x1, y1, f1, w, al = 1) { if (ln < 4) { const z = links[ln] || (links[ln] = {}); ln++; z.x0 = x0; z.y0 = y0; z.f0 = f0; z.x1 = x1; z.y1 = y1; z.f1 = f1; z.w = w; z.al = al; } },
+    link(x0, y0, f0, x1, y1, f1, w, al = 1, up = 0) { if (ln < 4) { const z = links[ln] || (links[ln] = {}); ln++; z.x0 = x0; z.y0 = y0; z.f0 = f0; z.x1 = x1; z.y1 = y1; z.f1 = f1; z.w = w; z.al = al; z.up = up; } },
     /** THIS FRAME's ring under the army (its middle, how wide + how long), `t` 1 … 0 of the minigun's time left */
     timer(x, f, w, l, t, al) { put(x, 0.03, f, 0, w * 2, l * 2, KIND.timer + 0.999 * Math.max(0, Math.min(1, t)), 0, drain[0], drain[1], drain[2], al); },
     /** THIS FRAME's light at a point (his cannon's mouth, a cut in his laser): steady, it never flickers */
@@ -121,10 +121,10 @@ export function createFx(S, onMetal = null) {
       }
       // THE ARC = CHAIN LIGHTNING: a thick jagged bolt a link (a white core in a cyan sheath), a burst where it strikes; it dies away before the next one
       for (let i = 0; i < ln; i++) {
-        const z = links[i], S = 7; let px = z.x0, pf = z.f0, py = z.y0;
-        for (let k = 1; k <= S; k++) { const u = k / S, j = k < S ? 1.15 : 0, x = z.x0 + (z.x1 - z.x0) * u + (jag(i, k) - 0.5) * j, f = z.f0 + (z.f1 - z.f0) * u + (jag(i, k + 9) - 0.5) * j, y = z.y0 + (z.y1 - z.y0) * u, dx = x - px, df = f - pf;
+        const z = links[i], S = 7, arch = z.up; let px = z.x0, pf = z.f0, py = z.y0;
+        for (let k = 1; k <= S; k++) { const u = k / S, j = k < S ? 1.15 : 0, x = z.x0 + (z.x1 - z.x0) * u + (jag(i, k) - 0.5) * j, f = z.f0 + (z.f1 - z.f0) * u + (jag(i, k + 9) - 0.5) * j, y = z.y0 + (z.y1 - z.y0) * u + arch * Math.sin(u * 3.1416), dx = x - px, df = f - pf;
           put((x + px) / 2, (y + py) / 2, (f + pf) / 2, Math.atan2(-dx, df), z.w, Math.sqrt(dx * dx + df * df) + 0.22, KIND.line, 0, 0.3, 0.92, 1, z.al); px = x; pf = f; py = y; }
-        put(z.x1, z.y1, z.f1, 0.6 * i, 2.6 * z.al, 2.6 * z.al, KIND.flash, 1, 0.3, 0.92, 1, z.al);
+        put(z.x1, z.y1, z.f1, 0.6 * i, (arch ? 1.2 : 2.6) * z.al, (arch ? 1.2 : 2.6) * z.al, KIND.flash, 1, 0.3, 0.92, 1, z.al);
       }
       ln = 0;
       for (let i = 0; i < SPARKS; i++) {
