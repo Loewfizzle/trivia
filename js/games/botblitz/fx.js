@@ -5,15 +5,17 @@ import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { BOLTS, FIRE } from './swarm.js';
 
-const STEEL = [1, 0.86, 0.55];
+const STEEL = [0.95, 0.72, 0.36];
 const SPARKS = 150, RINGS = 8, FLASHES = 5, ROCKS = 9, LINKS = 36, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
 /** a bolt: its speed, how far it goes, its size */
 export const BOLT = Object.freeze({ v: 34, reach: 16, w: 0.4, l: 2.1 });
-const KIND = { bolt: 0, spark: 1, ring: 2, centre: 2.25, aim: 3, flash: 4, zone: 5, line: 6, smoke: 7, timer: 8 };
+const KIND = { bolt: 0, spark: 1, ring: 2, centre: 2.25, aim: 3, flash: 4, zone: 5, line: 6, smoke: 7, timer: 8, beam: 9 };
 const V = /* glsl */`
 attribute vec4 aP, aS, aC; ${BEND}
 varying vec2 vQ; varying vec4 vC; varying float vK;
 void main() { vQ = position.xy * 2.0; vC = aC; vK = aS.z;
+  // (THE BEAM: one straight ribbon between two points, facing the eye: aP = x0 y0 f0 x1 · aS = y1 f1 kind width)
+  if (aS.z > 8.99) { vec4 A = viewMatrix * vec4(aP.x, aP.y - drop(aP.z), -aP.z, 1.0), B = viewMatrix * vec4(aP.w, aS.x - drop(aS.y), -aS.y, 1.0); vec2 d = normalize(B.xy / -B.z - A.xy / -A.z); vec4 e = mix(A, B, position.y + 0.5); e.xy += vec2(d.y, -d.x) * position.x * aS.w; gl_Position = projectionMatrix * e; return; }
   vec3 at = vec3(aP.x, aP.y - drop(aP.z), -aP.z); float c = cos(aP.w), s = sin(aP.w); vec2 q = position.xy * aS.xy;
   // (flat on the causeway: bolts, rings, the aim · facing the eye: sparks, the flash)
   if (aS.w < 0.5) at += vec3(c * q.x - s * q.y, 0.0, -(s * q.x + c * q.y));
@@ -31,18 +33,19 @@ void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(v
   else if (vK > 4.9 && vK < 5.95) { float d = length(vQ), t = (vK - 5.0) / 0.9, an = atan(vQ.y, vQ.x); a = smoothstep(0.72, 0.74, d) * (1.0 - smoothstep(0.98, 1.0, d)); a = max(a, 0.62 * (1.0 - smoothstep(t * 0.8 - 0.02, t * 0.8, d)));
     a = max(a, step(0.55, fract(an * 1.90986 + t * 2.0)) * step(0.6, d) * step(d, 0.67)); w = 0.0; k = max(smoothstep(0.93, 0.95, d), (1.0 - smoothstep(0.765, 0.785, d)) * smoothstep(0.72, 0.74, d)); }
   else if (vK > 5.95 && vK < 6.5) { a = (1.0 - smoothstep(0.55, 1.0, q.x)) * (1.0 - smoothstep(0.94, 1.0, q.y)); w = 1.0 - smoothstep(0.34, 0.5, q.x); }
+  else if (vK > 8.99) { float y = vQ.y * 0.5 + 0.5, d = q.x / (0.86 + 0.14 * sin((y * 2.2 - (vK - 9.0) / 0.9) * 6.28318)); a = 1.0 - smoothstep(0.72, 1.0, d); w = 1.0 - smoothstep(0.28, 0.6, d); k = smoothstep(0.62, 0.8, d); }
   // (THE MINIGUN's TIME: a ring under the army that drains, clockwise from the top)
-  else if (vK > 7.95) { float d = length(vQ), t = vK - 8.0, an = fract(atan(vQ.x, vQ.y) / 6.28318 + 1.0); float r = smoothstep(0.905, 0.915, d) * (1.0 - smoothstep(0.985, 1.0, d)); a = r * (an < t ? 1.0 : 0.3); w = an < t ? 0.75 * smoothstep(0.925, 0.935, d) * (1.0 - smoothstep(0.96, 0.97, d)) : 0.0; k = an < t ? 0.0 : 0.8; }
+  else if (vK > 7.95) { float d = length(vQ), t = vK - 8.0, an = fract(atan(vQ.x, vQ.y) / 6.28318 + 1.0); float r = smoothstep(0.905, 0.915, d) * (1.0 - smoothstep(0.985, 1.0, d)); a = r * (an < t ? 1.0 : 0.3); w = an < t ? 0.75 * smoothstep(0.925, 0.935, d) * (1.0 - smoothstep(0.96, 0.97, d)) * uNight : 0.0; k = an < t ? 1.0 - smoothstep(0.92, 0.93, d) * (1.0 - smoothstep(0.968, 0.978, d)) : 0.8; }
   else if (vK > 6.5) { float d = length(vQ); a = 1.0 - smoothstep(0.7, 0.95, d); w = 1.0 - smoothstep(0.3, 0.6, d); }
   else { float d = length(vQ), r = min(q.x, q.y); a = (1.0 - smoothstep(0.1, 0.9, d)) * 0.7 + (1.0 - smoothstep(0.03, 0.13, r * (1.0 + d))) * (1.0 - smoothstep(0.4, 1.0, d)); w = 1.0 - smoothstep(0.16, 0.42, d);
     if (uNight < 0.5) { float e = d * (1.2 + 0.4 * cos(atan(vQ.y, vQ.x) * 8.0)); a = max(a * 0.5, 1.0 - smoothstep(0.66, 0.72, e)); w = 1.0 - smoothstep(0.36, 0.42, e); } }
   a = clamp(a, 0.0, 1.0) * vC.a; if (a < 0.004) discard;
   vec3 c = mix(vC2, vec3(1.0), w * mix(vK < 2.5 ? 1.0 : 0.6, 0.85, uNight));
-  if (vK < 2.5) c = mix(c, vec3(0.06, 0.08, 0.2), k * (1.0 - uNight));   // (by day light can't add up: a white core, a hard navy edge, and it covers)
+  if (vK < 2.5 || vK > 7.95) c = mix(c, vec3(0.06, 0.08, 0.2), k * (1.0 - uNight));   // (by day light can't add up: a white core, a hard navy edge, and it covers)
   if (vK > 4.9 && vK < 5.95) c = mix(c, vec3(0.04, 0.03, 0.12), k * 0.85 * (1.0 - uGlow));   // (a telegraph: the enemy's own colour between two dark edges, never washed white)
   gl_FragColor = vec4(c * a * (vK > 4.9 && vK < 5.95 ? 1.0 - 0.7 * uGlow : 1.0 + 0.4 * uGlow), a * (vK > 4.9 && vK < 5.95 ? 1.0 : mix(1.0, vK < 0.5 ? 0.8 : 0.45, uNight))); }`   // (a telegraph covers what is under it in both zones: a warning is never washed out by the crowd);
 
-export function createFx(S) {
+export function createFx(S, onMetal = null) {
   const { geo, a } = instanced(new THREE.PlaneGeometry(1, 1), N, { aP: 4, aS: 4, aC: 4 }), P = a.aP.array, Z = a.aS.array, C = a.aC.array;
   const mk = g => still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uNight: S.uNight, uGlow: { value: g } }, vertexShader: V, fragmentShader: F, side: THREE.DoubleSide, ...ADDITIVE })));
   const mesh = mk(0), glow = mk(1); mesh.renderOrder = 6.5; glow.renderOrder = 6.5;   // (over the gates' glass, UNDER their numbers: a volley never hides what a gate says)
@@ -57,10 +60,10 @@ export function createFx(S) {
   const put = (x, y, f, rot, w, l, k, face, r, g, b, al) => { if (n >= N) return; const o = n * 4; P[o] = x; P[o + 1] = y; P[o + 2] = f; P[o + 3] = rot; Z[o] = w; Z[o + 1] = l; Z[o + 2] = k; Z[o + 3] = face; C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = al; n++; };
   // (a strike keeps its shape while it lives: it never shimmers)
   let bent = 1; const jag = (i, k) => { const v = Math.sin(bent * 12.9 + i * 78.2 + k * 37.7) * 43758.5; return v - Math.floor(v); };
-  let bolt = [0.5, 0.95, 1], night = true, lastA = 0;
+  let bolt = [0.5, 0.95, 1], drain = [1, 0.95, 0.75], night = true, lastA = 0;
   return {
     mesh, glow,
-    look(l) { bolt = l.bolt; night = l.glow; },
+    look(l) { bolt = l.bolt; drain = l.drain; night = l.glow; },
     clear() { bon.fill(0); for (let i = 0; i < SPARKS; i++) sx[i * 8 + 7] = 0; for (let i = 0; i < RINGS; i++) rx[i * 6 + 3] = 0; for (let i = 0; i < FLASHES; i++) flash[i * 5 + 1] = 0; for (let i = 0; i < ROCKS; i++) rk[i * 9 + 8] = 0; zn = ln = 0; },
     /** a shot from (x, f) of the gun `g`, that ends `far` units ahead of the centre (a target there: it sparks), `s` = the bots' size */
     shot(x, f, k = 1, far = 16, g = 1, s = 1, metal = 0) { const i = bi; bi = (bi + 1) % BOLTS; bx[i] = x; bf[i] = b0[i] = f; bk[i] = k; br[i] = Math.max(0.8, Math.min(BOLT.reach, far - f)); bs[i] = far < 15.9 ? s : -s; bg[i] = g; bon[i] = 1; bo[i] = 0; bm[i] = metal; },
@@ -70,12 +73,10 @@ export function createFx(S) {
     zone(x, f, r, t, c, al = 1) { if (zn < 8) { const z = zones[zn] || (zones[zn] = {}); zn++; z.x = x; z.f = f; z.r = r; z.t = t; z.c = c; z.al = al; } },
     link(x0, y0, f0, x1, y1, f1, w, al = 1) { if (ln < 4) { const z = links[ln] || (links[ln] = {}); ln++; z.x0 = x0; z.y0 = y0; z.f0 = f0; z.x1 = x1; z.y1 = y1; z.f1 = f1; z.w = w; z.al = al; } },
     /** THIS FRAME's ring under the army (its middle, how wide + how long), `t` 1 … 0 of the minigun's time left */
-    timer(x, f, w, l, t, al) { put(x, 0.03, f, 0, w * 2, l * 2, KIND.timer + 0.999 * Math.max(0, Math.min(1, t)), 0, 1, 0.95, 0.75, al); },
+    timer(x, f, w, l, t, al) { put(x, 0.03, f, 0, w * 2, l * 2, KIND.timer + 0.999 * Math.max(0, Math.min(1, t)), 0, drain[0], drain[1], drain[2], al); },
     /** THIS FRAME's cannon: from his muzzle to the ONE target, a thick steady line with pulses that run along it, a light at each end (steady: it never flickers) */
     cannon(x0, y0, f0, x1, y1, f1, t, al) {
-      const S = 7; let px = x0, py = y0, pf = f0;
-      for (let k = 1; k <= S; k++) { const u = k / S, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, f = f0 + (f1 - f0) * u, dx = x - px, df = f - pf, q = 0.5 + 0.5 * Math.sin((u * 2.2 - t * 5) * 6.283);
-        put((x + px) / 2, (y + py) / 2, (f + pf) / 2, Math.atan2(-dx, df), 0.75 + 0.5 * q, Math.sqrt(dx * dx + df * df) + 0.12, KIND.line, 0, 0.12, 0.72, 1, al); px = x; py = y; pf = f; }
+      if (n < N) { const o = n * 4, ph = t * 5 - Math.floor(t * 5); P[o] = x0; P[o + 1] = y0; P[o + 2] = f0; P[o + 3] = x1; Z[o] = y1; Z[o + 1] = f1; Z[o + 2] = KIND.beam + 0.9 * ph; Z[o + 3] = 1.7; C[o] = 0.08; C[o + 1] = night ? 0.72 : 0.55; C[o + 2] = 1; C[o + 3] = al; n++; }
       put(x0, y0, f0, t * 2, 2.1, 2.1, KIND.flash, 1, 0.3, 0.9, 1, al); put(x1, y1, f1, t * 3, 2.3, 2.3, KIND.flash, 1, 0.3, 0.9, 1, al);
     },
     strike() { bent = (bent + 1) % 97; },
@@ -107,7 +108,7 @@ export function createFx(S) {
         if (!bon[i]) continue;
         const G = FIRE[bg[i]], s = Math.abs(bs[i]);
         bf[i] += BOLT.v * dt; const go = bf[i] - b0[i], q = go / br[i];
-        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) { put(bx[i], 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], 1.0, 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], 1); if (bm[i]) this.sparks(2, bx[i], 0.9, b0[i] + br[i] - 0.3, 3.4, STEEL, { up: 3.6, life: 0.3 }); } continue; }   // (it lands: a splash of light — on a metal gate it sparks off)
+        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) { put(bx[i], 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], 1.0, 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], bm[i] ? 0.4 : 1); if (bm[i]) { this.sparks(3, bx[i], 0.5, b0[i] + br[i] - 0.4, 6, STEEL, { wide: 0.4, up: 2.6, life: 0.32 }); if (onMetal) onMetal(bx[i]); } } continue; }   // (it lands: a splash of light — on a metal gate it sparks off)
         live++; bo[i] += dx; if (go < 5.6) { const z = 1.7 * G.k * bk[i] * Math.min(1.35, s) * (1 - go * 0.09); put(bx[i] + bo[i], 0.5 * s, b0[i] + 0.25, bx[i] * 7, z, z, KIND.flash, 1, bolt[0], bolt[1], bolt[2], Math.min(1, 1.5 - go * 0.22)); }   // (the muzzle's flash)
         put(bx[i], 0.3, bf[i], 0, (night ? BOLT.w : BOLT.w * 1.35) * G.w * bk[i] * Math.min(1.5, s), BOLT.l * G.l * Math.min(1.4, s) * (0.6 + 0.4 * Math.min(1, go)), KIND.bolt, 0, bolt[0], bolt[1], bolt[2], night ? 1 : Math.min(1, (16.5 - go) * 0.5));
       }

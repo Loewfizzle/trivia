@@ -31,7 +31,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   const v3 = () => ({ value: new THREE.Vector3() });
   const S = { uTime: { value: 0 }, uBend: { value: 0.006 }, uCrest: { value: 60 }, uHaze: v3(), uRim: v3(), uRimK: { value: 0.8 }, uGlowC: { value: new THREE.Vector3(0.5, 0.96, 1) }, uKeyV: v3(), uShadow: { value: 0.5 }, uInk: v3(), uNight: { value: 1 }, uPanel: { value: 0.34 } };
   const scene = new THREE.Scene(), glowScene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CAM.fov, 1, CAM.near, CAM.far);
-  const world = createWorld(S), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), lasers = createLasers(S), bloom = createBloom(renderer);
+  const world = createWorld(S), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S, x => { const r = nextRow(run); if (r && (x > 0 ? r.r : r.l).op !== GUN) gates.dent(r.i, x > 0 ? 1 : 0); }), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), lasers = createLasers(S), bloom = createBloom(renderer);
   const key = new THREE.DirectionalLight(0xffffff, 2.5), amb = new THREE.AmbientLight(0xffffff, 1.2); key.position.set(-5, 6.2, 0.6);
   hud.scene.add(labels.mesh);
   scene.add(world.group, bots.shadow, bots.body, foes.group, lasers.mesh, gates.group, fx.mesh, key, key.target, amb); glowScene.add(world.glow, bots.glow, foes.glow, lasers.glow, gates.glow, fx.glow);
@@ -82,7 +82,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   const openAt = () => { const t = Math.min(1, Math.max(0, open)); return t * t * (3 - 2 * t); };
   function aim(dt, cx) {
     // (MEGA BOT: one width of view for him, whatever the army was: he always looks as big, the whole lane in sight)
-    const w0 = halfWidth(Math.max(1, army)) / FP, to = widthFor(w0 + (0.9 - w0) * (run && run.sp === MEGA ? 1 : 0)), o = openAt();
+    const w0 = halfWidth(Math.max(1, army)) / FP, to = widthFor(w0 + (MG.half / FP - 0.35 - w0) * (run && run.sp === MEGA ? 1 : 0)), o = openAt();
     if (dt > 0) { ease(Z, 0, to, CAM.zoomS, dt, CAM.zoomMax); ease(X, 0, cx * CAM.follow, CAM.followS, dt); } else { Z[0] = to; Z[1] = 0; X[0] = cx * CAM.follow; X[1] = 0; }
     const w = Z[0] * (1 - 0.05 * punch) * (1 - o) + CAM.openW * o, p = CAM.pitch * (1 - o) + CAM.openPitch * o, at = CAM.armyAt * (1 - o) + CAM.openAt * o;
     const r = rigFor(w, aspect, p, at), B = bendFor(r.h, r.b, p), J = reduced ? 0 : shake * 0.12;
@@ -148,7 +148,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** a pair was passed: the gate pops, the bots come or go, the count spins */
     gate(ev) {
       const gx = (ev.side ? 1 : -1) * GATE.mid, good = isGood(ev.op), col = good ? BLUE : RED, burst = ev.op === MUL, side = ev.side ? 1 : -1;
-      if (ev.row) gates.passed(ev.row.l, ev.row.r, ev.row.y, ev.side, time);
+      if (ev.row) gates.passed(ev.row.l, ev.row.r, ev.row.y, ev.side, time, ev.i);
       // ("+15 MORE": small + white, on the side that was missed)
       if (ev.miss > 0 && ev.to > 0) { spotPx(-gx, 1.7, 3.2, E2); labels.more(ev.miss, Math.max(86, Math.min(vw - 86, E2[0])), E2[1]); }
       if (ev.op === GUN) { fx.flash(gx, 1.4, 0.2, 8, WHITE); fx.ring(lastX, 0, 9, 0.5, BLUE); fx.ring(lastX, 0, 6, 0.55, WHITE); fx.sparks(26, gx, 0.9, 0.2, 5, SPARK, { wide: 3.6, up: 5 }); punch = 1; shake = 0.6; swarm.kick(4); return; }
@@ -259,7 +259,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     if (s.run && was > Math.floor(step)) { shake = Math.max(shake, 0.28); fx.ring(s.x + (was & 1 ? 0.5 : -0.5), 0, 2.4, 0.3, WHITE); }
     if (mega) { mega.place(s.x, 0, step, s.run ? 0.5 + 0.5 * Math.sin(time * 31) : 0, Math.max(-1, Math.min(1, (s.ask - s.x) * 1.4)), 0.7 + 0.3 * t + 0.16 * Math.sin(t * 3.1416)); mega.white(Math.max(0, 0.7 * (1 - popT / 0.22), last ? 0.12 + 0.34 * q : 0)); }
     if (s.run && far > MUZZLE[2] + 0.6) fx.cannon(s.x + MUZZLE[0], MUZZLE[1], MUZZLE[2], s.x, run.rows.some(r => r.l && Math.abs(r.y / FP - dist - far) < 0.4) ? 0.3 : 0.75, far - 0.2, time, Math.min(1, popT * 5));
-    fx.timer(s.x, 0, 1.95, 1.7, run.spT / SPECIALS[MEGA].ticks, last ? 0.55 + 0.45 * q : 0.95);
+    fx.timer(s.x, 0, 2.35, 2.05, run.spT / SPECIALS[MEGA].ticks, last ? 0.55 + 0.45 * q : 0.95);
   }
   /** the arc's strike (it lives ZAP_S, the next one comes AR.every ticks later), the shield's dome */
   function showSpecials(dt, s, R) {

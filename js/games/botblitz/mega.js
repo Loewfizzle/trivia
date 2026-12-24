@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { loadParts } from './model.js';
 import { ADDITIVE, still } from './glsl.js';
 
-/** his size on the causeway (4.79 → 3 units tall) · the arms turned in, so he LOOKS as narrow as the rules say */
-export const MEGA_SIZE = 0.625, TUCK = 0.36;
+/** his size on the causeway (4.79 → 3.75 units tall: P3A, the owner — a quarter bigger) · the arms turned in, so he LOOKS as narrow as the rules say */
+export const MEGA_SIZE = 0.78, TUCK = 0.36;
 /** the cannon's mouth from his middle (units: across, up, ahead) once he runs away from you */
-export const MUZZLE = Object.freeze([0.72, 2.68, 0.72]);
+export const MUZZLE = Object.freeze([0.9, 3.34, 0.9]);
 const NAMES = ['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'];
 
 /** → null when the file can't be had: the army then stays drawn as it is, only narrow */
@@ -31,7 +31,7 @@ export async function createMega(S) {
       put(6, root, -0.1, -sw * 0.1, 0, -0.3 * fire);
       b.identity(); b.setPosition(0, Math.max(0, sw) * lift * 0.3, 0); put(4, b, -sw * 0.62, 0, 0); b.setPosition(0, Math.max(0, -sw) * lift * 0.3, 0); put(5, b, sw * 0.62, 0, 0);
       for (const o of [group, glow]) { o.position.set(x, up, -f); o.rotation.set(0, Math.PI - lean * 0.22, 0); o.scale.setScalar(s); }
-      shadow.material.uniforms.uAt.value.set(x, f, 3.1 * size, 2.3 * size);
+      shadow.material.uniforms.uAt.value.set(x, f, 3.85 * size, 2.9 * size);
     },
     dispose() { shadow.geometry.dispose(); shadow.material.dispose(); g.dispose(); },
   };

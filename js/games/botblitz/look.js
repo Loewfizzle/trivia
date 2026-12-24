@@ -12,12 +12,12 @@ export const ZONES = Object.freeze({
   1: Object.freeze({
     sky: 'night.webp', row: 0.515, pan: 0.285, haze: c(0x1a2a78), below: c(0x030820), glow: true,
     road: [c(0x222b55), c(0x1b2347), c(0x34407a), c(0x0b1026)], seam: c(0x3fdcff), mid: c(0xcdf8ff), rail: c(0x2a3566), railGlow: c(0x4fe3ff),
-    ink: c(0x050817), panel: 0.34, key: [1.0, 1.0, 1.0], keyI: 2.5, amb: 0xa9c4ff, ambI: 1.25, rim: [0.25, 0.95, 1.0], rimK: 0.85, shadow: 0.55, bolt: c(0x4fdcff),
+    ink: c(0x050817), panel: 0.72, drain: [1, 0.95, 0.75], key: [1.0, 1.0, 1.0], keyI: 2.5, amb: 0xa9c4ff, ambI: 1.25, rim: [0.25, 0.95, 1.0], rimK: 0.85, shadow: 0.55, bolt: c(0x4fdcff),
   }),
   2: Object.freeze({
     sky: 'day.webp', row: 0.53, pan: 0.36, haze: c(0xfbcf92), below: c(0xb8401f), glow: false,
     road: [c(0xd9dbe6), c(0xc6cad9), c(0xf6f6fb), c(0x6d7288)], seam: c(0x11b9e8), mid: c(0x0b86c4), rail: c(0x3b4668), railGlow: c(0x18c9f5),
-    ink: c(0x101426), panel: 0.62, key: [1.0, 0.97, 0.9], keyI: 2.9, amb: 0xfff0dc, ambI: 1.35, rim: [0.55, 0.98, 1.0], rimK: 0.5, shadow: 0.42, bolt: c(0x0fa8ff),
+    ink: c(0x101426), panel: 0.8, drain: c(0x2f6bff), key: [1.0, 0.97, 0.9], keyI: 2.9, amb: 0xfff0dc, ambI: 1.35, rim: [0.55, 0.98, 1.0], rimK: 0.5, shadow: 0.42, bolt: c(0x0fa8ff),
   }),
 });
 
