@@ -226,8 +226,14 @@ async function awayCheck(vi, wi = null) {
 
 // PD-2 — SURVIVAL (everyone still in the room: the same rows on every phone, no attacks, last one standing), then a room of ONE: the options
 // show SCORE RUSH + SURVIVAL only; a solo SURVIVAL (until you top out — SOLO RUN, the time); a solo start of BATTLE plays SCORE RUSH
-async function shiftClock(page, ms) {
-  const g = await game(page);
+/** THE HOST NOW: the phone every phone in the room calls the host. (BOT BLITZ P3A's cloud run: a host page that froze for more than 10 s in SURVIVAL's count LOST the seat
+ *  — the game's own rule, the other phone goes on — and the clock this rig moves was still written by the first one: PERMISSION_DENIED. Whoever hosts now writes.) */
+async function hostNow() {
+  const v = await settle(async () => { const l = alive(), ids = await Promise.all(l.map(i => evalIn(pages[i], s => (s.meta && s.meta.hostId) || ''))); return { l, ids }; }, x => !!x.ids[0] && new Set(x.ids).size === 1 && x.l.some(i => uids[i] === x.ids[0]), 30_000);
+  return v.l.find(i => uids[i] === v.ids[0]) ?? hostIdx();
+}
+async function shiftClock(ms) {
+  const page = pages[await hostNow()], g = await game(page);
   await page.evaluate(async (c, g0, s) => { const f = await import('/js/firebase.js'); const patch = { songStartAt: g0.songStartAt - s, playStartAt: g0.playStartAt - s }; if (g0.endAt) patch.endAt = g0.endAt - s; await f.update(f.dbRef(`rooms/${c}/game`), patch); }, code, g, ms);
 }
 // PD-5A — THE SOUND: the quick start's slices, THE HOST's SET (a day host, a night phone), audible at GO on Slow 3G, the swap, the heard beat
@@ -342,10 +348,11 @@ async function survivalAndSolo() {
   if (gNow && gNow.phase) { await h.evaluate(() => import('/js/host.js').then(m => m.backToLobby())); await waitFor(h, s => s.meta.status === 'lobby' && !s.game, 'back in the room', 30000); }
   await h.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'survival' })));
   await waitFor(h, s => s.game && s.game.settings.mode === 'survival' && s.game.phase === 'play', 'SURVIVAL: GO', 40000);
+  hi = await hostNow(); h = pages[hi];   // (the seat may have moved in the count: the host is the one who stays to the end below)
   const players = Object.keys((await game(h)).participants).map(idx).filter(i => alive().includes(i));
   await Promise.all(players.map(i => pages[i].waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 })));
   for (const i of players) await P(pages[i], `window.__prism.bot({ skill: 0.9, every: 150, seed: ${i + 50} })`);
-  await shiftClock(h, 52_000);   // (52 s in: five rows have risen on every board)
+  await shiftClock(52_000);   // (52 s in: five rows have risen on every board)
   await sleep(2500);
   const sds = await settle(() => Promise.all(players.map(i => P(pages[i], 'window.__prism.engine().sd'))), a => new Set(a).size === 1 && a[0] >= 4);
   ok(new Set(sds).size === 1 && sds[0] >= 4, `SURVIVAL: the same rows rose on every phone (${sds.join(', ')})`);
@@ -367,6 +374,7 @@ async function survivalAndSolo() {
   ok(gS.winner === uids[hi] && !Object.values(gS.out).some(o => o.by) && gS.results[uids[hi]].t > 50_000, `SURVIVAL: ${NAMES[hi]} is the last one standing — no KO credit, the time survived recorded (${Math.round(gS.results[uids[hi]].t / 1000)} s)`);
   await sleep(4500);
   await shotBoth(h, 'pd-20-survival-final');
+  hi = await hostNow(); h = pages[hi];
   await h.evaluate(() => import('/js/host.js').then(m => m.backToLobby()));
   await waitFor(h, s => s.meta.status === 'lobby' && !s.game, 'back in the room', 30000);
   // ---- a room of ONE: everyone else leaves
@@ -388,7 +396,7 @@ async function survivalAndSolo() {
   await waitFor(h, s => s.game && s.game.settings.mode === 'survival' && s.game.phase === 'play', 'SOLO SURVIVAL: GO', 40000);
   await h.waitForFunction(() => window.__prism.engine() && window.__prism.engine().cur, { timeout: 60000 });
   await P(h, 'window.__prism.bot({ skill: 0.9, every: 150, seed: 61 })');
-  await shiftClock(h, 30_000);
+  await shiftClock(30_000);
   await sleep(2500);
   await P(h, 'window.__prism.topOut()');
   await sleep(400);
@@ -415,7 +423,7 @@ async function survivalAndSolo() {
   await P(h, 'window.__prism.bot({ skill: 0.9, every: 120, seed: 71 })');
   await sleep(5000); await settle(() => P(h, 'window.__prism.engine().score'), n => n > 0, 60_000);   // (a run with points in it, before its song is wound to the end)
   const now = await h.evaluate(async () => (await import('/js/firebase.js')).serverNow());
-  await shiftClock(h, gR.endAt - (now + 4000));
+  await shiftClock(gR.endAt - (now + 4000));
   await waitFor(h, s => s.game.phase === 'final', 'SOLO SCORE RUSH: the results', 40000);
   const g2 = await game(h);
   ok(!g2.winner && (g2.results[uids[hi]].sc || 0) > 0, `SOLO SCORE RUSH: played to the song's end — a score, never a win (${g2.results[uids[hi]].sc})`);

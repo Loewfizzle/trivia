@@ -33,6 +33,11 @@ Past 7:00: 0.2 % of the 95 % player's runs, nobody else's. Every target is met; 
 - **The mix** (`botblitz-mix.mjs`): no clipping in any scene; the fight after the site's limiter peaks at −4.1 dBFS.
 - **Everything else, locally:** the whole unit suite 4,308 / 4,308; the smoke test on the emulators 46 / 46; /botblitz-lab opens in Chromium + WebKit.
 
+## The cloud
+Run 1 (51616385884, 3dedb431): eight of nine jobs green; the smoke + room job red in PRISM DROP's own test (`e2e-prism.mjs`), `PERMISSION_DENIED` 18 s into SURVIVAL. Nothing of this pass is in it. The cause: a host page that freezes for more than
+10 s in the count loses the host seat to the other phone (the game's own rule, right), and the test still moved the clock as the first phone. Reproduced here by freezing that page for 12.5 s: the same red; 4 s: green. That the cloud's page froze is
+inferred from its timing (3.3 s late), its log does not say it. The fix, tests only: whoever every phone calls the host moves the clock (`hostNow`). With the freeze 69 / 69, without it 69 / 69; no check changed.
+
 ## Fresh eyes (one review of the 21 pictures by someone who had not seen the pass, one fix round)
 | found | done |
 | --- | --- |
