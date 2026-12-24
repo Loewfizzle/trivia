@@ -2381,3 +2381,20 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **The owner's dig readout is removed** (COAST CLEAR's DIG · SERVER · NET · MEDIAN line). The sonar ping and the server's timing stay.
 - **Once a run is over, the red LED shows exactly the result's time** (it said 2:05, the result 2:06). The running clock, the result, the score and the server stay as they are.
 - **THE PASSWORD and GLOW WORDS get the same full-screen fix if they have the same strip.** No other daily or game is switched on.
+
+## BOT BLITZ (Ben, Dec 23) (id `botblitz` — a new game; P1 = the lab only, silent; the game's doc: docs/botblitz.md)
+- **BOT BLITZ: a strategic crowd runner.** An army of little round robots rolls up a space causeway; you only drag left / right; the army fires on its own; gates + − × ÷ grow or shrink it.
+- **ENDLESS:** no finish line; the run ends when the army hits 0. Difficulty ramps so an average run dies ~90 s and the top 5% reach ~3 min; past that it gets brutal but keeps going.
+- **SCORING (P3):** endless sectors of ~30 s; a mothership WAYPOINT ends each sector and banks the current army as points; final score = everything banked + the army left at death.
+- **DAILY (P3):** a new random seeded course every day, same for everyone, 3 tries, best counts, highest score wins the day; plugs into the shared daily module + weekly race; alternates every
+  other day with JAYWALK (the dailies chat sets the pairing).
+- **FIRING:** the front rows across the army's FULL width visibly fire, staggered (it must look like the whole army is blasting); damage is capped invisibly (~12 beams' worth) so firepower never
+  snowballs with size; shots go straight ahead — steering is aiming; back rows don't fire. P1 = visual only; damage + gate shoot-up (one level, with a fill meter) come in P2 with weapons and enemies.
+- **GATES:** + − × ÷, applied to the army by its CENTRE (a glowing ring under the army's centre shows it). COLOURS: team = cyan / white; good gates (+ ×) = GOLD; bad gates (− ÷) = hot RED; green,
+  magenta, purple are kept for enemies. Shape-coded too: × double frame, ÷ split frame, − jagged edge.
+- **WIDTH:** a bigger army is physically wider (risk at gaps / hazards later).
+- **ENEMIES (P2),** internal working names: blob, snatcher, tripod, rogues — each with an EMPTY display-name field (Ben names them later).
+- **WEAPONS / POWER-UPS (P2):** default blaster; ARC LASER + ROCKETS from supply pods; SHIELD, MAG-PULL.
+- **LOOK:** CEL-SHADED 3D with ARCADE ENERGY. NIGHT = deep space (ringed gas giant, nebula); DAY = sunlit Mars. Same causeway in both. End screens use JAYWALK's end-screen layout.
+- **SOUND:** its own separate pass (ElevenLabs, all effects + 2 music tracks), to run before Jan 13.
+- **Multiplayer:** later (a same-course race), not in v1.
