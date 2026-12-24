@@ -36,12 +36,12 @@ const T1 = freeze([
 ].map(([l, r]) => pair(l, r)));
 export const TEST_ROWS = T1.length;
 
-// ---- THE PLAN: what each beat is (the owner's add-on, P2). G = ×2 | +N · P = ÷2 | −N (what a × gave is paid back) · E = an easy pair · K = an easy one or, later,
-//      one that ends you · B = by the expected army, G or P · R = rocks alone · e = rocks over an easy pair · F = a crowd · S = a saucer or a walker · o = a pod + strays
+// ---- THE PLAN: what each beat is (the owner's add-on, P2). G = ×2 | +N · P = ÷2 | −N (what a × gave is paid back) · E = an easy pair · K = an easy one with
+//      a deadly side · f = a SMALL − that a committed army turns blue · B = by the expected army, G or P · R = rocks alone · e = rocks over an easy pair · F = a crowd · S = a saucer or a walker · o = a pod + strays
 //      · g = RIFLE | ×2 · m = MINIGUN | +N · 0 – 3 = the safe opening
-const FIRST = '0123gGREPFGEoRmPSoFG', THEN = ['GPRGmFPGSoKB', 'GPeGmFPGSoKB'];
+const FIRST = '0123gGREPFGfoRmPSoFK', THEN = ['GPRfmFPGSoKB', 'GfPKmFPGSoeB'];
 /** THE TOUR (~2 min): each new thing alone first, then the mixes */
-const TOUR = '0123gGREPFGEoSoPmFGoSoRKGPoFGeGmPSoKRPF';
+const TOUR = '0123gGREPFGfoSoPmFGoSoRKGfoFGeGmPSoKRPF';
 export const TOUR_ROWS = TOUR.length;
 export const roleOf = (seed, i) => { const F = seed === TOUR_SEED ? TOUR : FIRST; return i < F.length ? F[i] : THEN[div(i - F.length, 12) % 2][(i - F.length) % 12]; };
 /** the army the course would like to be written for at beat `i`: 75 at 0:25 · 175 at 1:00 · 390 at 2:00 · 1,000 at 4:00 */
@@ -49,6 +49,8 @@ const curve = i => 30 + 5 * i + div(i * i, 14);
 /** how far apart the two results of a tricky pair are (%): early · in the middle · later — never under GAP_MIN */
 export const gapAt = i => (i < 22 ? 25 : i < 44 ? 15 : 12);
 export const GAP_MIN = 10;
+/** of a hundred tricky pairs so many are won by the + / − side when it is shot well: half at first, more as the run goes on (P2B: "always the locked gate" is a bad plan) */
+export const liveWins = i => (i < 12 ? 60 : i < 30 ? 80 : 85);
 
 const at = (rand, a, b) => a + Math.floor(rand() * (b - a + 1));
 /** a round number: ones under 10, fives under 100, tens under 500, fifties past it */
@@ -59,7 +61,7 @@ export function after(a, [op, n], f) { if (!isLive(op)) return applyGate(a, op, 
 export const fireAt = (a, i, g = RIFLE) => approach(Math.max(1, a), g).face * worthAt(i);
 /** a tricky pair for an army of `a`: a locked side (× or ÷ `k`) against a + or − that `flip`s (it loses as printed + wins shot well) or not → [locked, live] */
 function tricky(a, i, op, k, flip) {
-  const f = fireAt(a, i), L = applyGate(a, op, k), g = gapAt(i); let best = null, cost = 1e9;
+  const f = fireAt(a, i), L = applyGate(a, op, k), g = flip ? div(gapAt(i) * 140, 100) : gapAt(i); let best = null, cost = 1e9;
   // (every round number there is: the one whose gap after full fire is nearest to what this part of the course asks for)
   for (let n = 1; n <= 2 * a + f + 60; n += n < 10 ? 1 : n < 100 ? 5 : n < 500 ? 10 : 50) {
     const live = [op === MUL ? ADD : SUB, n], printed = after(a, live, 0), shot = after(a, live, f), d = 100 * Math.abs(shot - L) / Math.max(1, Math.min(shot, L));
@@ -68,18 +70,20 @@ function tricky(a, i, op, k, flip) {
   }
   return best && cost < 30 ? [[op, k], best] : null;
 }
+/** A FLIPPABLE RED (P2B): a small − that an army of `a`, facing it from the moment it lights, turns blue with a little time to spare (FLIP_K % of what it can shoot) */
+const FLIP_K = 78, small = (a, i, g) => { const f = fireAt(a, i, g), n = round(div(f * FLIP_K, 100)); return n * 100 <= f * 82 ? n : Math.max(1, n - (n <= 10 ? 1 : n <= 100 ? 5 : n <= 500 ? 10 : 50)); };
 /** the opening's four pairs: whatever you take, ten or more bots come out of them */
 function opening(rand, i) {
   return i === 0 ? [[ADD, 1], [ADD, 2]] : i === 1 ? [[MUL, 2], [ADD, at(rand, 2, 3)]] : i === 2 ? [[ADD, at(rand, 2, 3)], [ADD, at(rand, 4, 5)]] : [[ADD, 5], [ADD, 3]];
 }
 /** a rock's number by the expected army: ~7 at 10 · ~32 at 100 · ~50 at 300, never over 80 */
-const rockN = a => (a < 100 ? 7 + div(25 * Math.max(0, a - 10), 90) : a < 300 ? 32 + div(18 * (a - 100), 200) : Math.min(80, 50 + div(a - 300, 40)));
+export const rockN = a => (a < 100 ? 7 + div(25 * Math.max(0, a - 10), 90) : a < 300 ? 32 + div(18 * (a - 100), 200) : Math.min(80, 50 + div(a - 300, 40)));
 /** about one in five is GOLD: a small number (what an army that faces it can really shoot before it arrives) and something inside */
 function gold(rand, a) { if (at(rand, 0, 4)) return 0; const s = at(rand, 0, 4); return s < 3 ? round(3 + div(a, 14)) : s === 3 ? -ROCKETS : at(rand, 0, 1) ? -SHIELD : -ARC; }
 /** `most` abreast at one place, in lanes of their own */
 function abreast(rand, a, most, back) {
   const n = at(rand, 1, most), first = at(rand, 0, 3), L = [];
-  for (let j = 0; j < n; j++) { const v = gold(rand, a), lane = (first + j * (n === 2 && at(rand, 0, 1) ? 2 : 1)) % 4, m = Math.max(4, div(rockN(a) * at(rand, 85, 118), 100)); L.push(rock(lane, v ? Math.min(m, at(rand, 5, 8)) : m, back, v)); }
+  for (let j = 0; j < n; j++) { const v = gold(rand, a), lane = (first + j * (n === 2 && at(rand, 0, 1) ? 2 : 1)) % 4, m = Math.max(4, div(rockN(a) * at(rand, 85, 118), 100)); L.push(rock(lane, v ? Math.max(4, div(m * at(rand, 40, 55), 100)) : m, back, v)); }
   return L.filter((T, j) => L.findIndex(q => q.x === T.x) === j);
 }
 /** ROCKS ALONE: three waves between two pairs, all of them home before the next pair lights up (≤ 6 in all) */
@@ -106,25 +110,31 @@ function beat(S, seed, i) {
   if ('GPBEK'.includes(role)) { if (S.k % 3 === 0) { const o = at(rand, 0, 5); S.aims = [[70, 100, 140], [70, 140, 100], [100, 70, 140], [100, 140, 70], [140, 70, 100], [140, 100, 70]][o]; } aim = S.aims[S.k % 3]; S.k++; }
   const a = Math.max(4, div(e * aim, 100)), f = fireAt(e, i, S.gun);
   // (a × 2 is paid back: far over the curve a G is a P, far under it a P is a G — by the EXPECTED army, so the course is the same for everybody)
-  if (i > 8 && 'GPB'.includes(role)) { const c = curve(i); kind = role === 'B' ? (e * 5 > c * 7 ? 'P' : 'G') : role === 'G' && i > 21 && e > c * 2 ? 'P' : role === 'P' && e * 3 < c * 2 ? 'G' : role; }
+  if (i > 8 && 'GPB'.includes(role)) { const c = curve(i); kind = role === 'B' ? (e * 5 > c * 7 ? 'P' : 'G') : role === 'G' && i > 21 && e * 2 > c * 3 ? 'P' : role === 'P' && e * 3 < c * 2 ? 'G' : role; }
   if (role >= '0' && role <= '3') { two = opening(rand, i); if (i === 3) T = [stray(-1, 5)]; }
   else if (kind === 'G' || kind === 'P') {
-    // half of them flip (S.f keeps the two halves level); a × 3 or a ÷ 3 now and then
-    const op = kind === 'G' ? MUL : DIV, want = S.f <= 0, k = i > 9 && at(rand, 0, 7) === 0 ? 3 : 2;
+    // liveWins(i) % of them flip (S.f keeps the shares level); a × 3 now and then, a ÷ 3 more often (against a − that is shot well)
+    const op = kind === 'G' ? MUL : DIV, p = liveWins(i), want = S.f <= 0, k = i > 9 && (at(rand, 0, 7) === 0 || (op === DIV && want && at(rand, 0, 99) < 60)) ? 3 : 2;
     two = tricky(a, i, op, k, want) || tricky(a, i, op, 2, want) || tricky(a, i, op, 2, !want);
     if (!two) { aim = 100; two = tricky(e, i, op, 2, want) || tricky(e, i, op, 2, !want) || (op === MUL ? [[MUL, 2], [ADD, round(div(a, 3))]] : [[DIV, 2], [SUB, round(div(a * 3, 4) + f)]]); }
-    S.f += after(a, two[1], fireAt(a, i)) > applyGate(a, ...two[0]) ? 1 : -1;
-  } else if (role === 'K' && i > 24) two = at(rand, 0, 1) ? [[SUB, round(div(e * 17, 10) + 2 * f)], at(rand, 0, 2) ? [ADD, round(div(e, 4))] : [MUL, 2]] : [[DIV, 10], [ADD, round(div(e, 5))]];
-  else if (role === 'K' || role === 'E' || role === 'e') two = at(rand, 0, 1) && i > 21 && role !== 'e' ? [[DIV, 2], [ADD, round(5 + div(e, 5))]] : [[ADD, round(5 + div(e, 10))], [ADD, round(10 + div(e * 4, 10))]];
+    S.f += after(a, two[1], fireAt(a, i)) > applyGate(a, ...two[0]) ? 100 - p : -p;
+  } else if (role === 'f') {
+    // (against a bigger red: two close results, the small one is the answer — for who commits to it)
+    const n = small(e, i, S.gun); two = [[SUB, n], [SUB, Math.max(n + 1, round(n + div(e * gapAt(i), 100)))]];
+  } else if (role === 'K') two = at(rand, 0, 99) < 70 || i < 25 ? [[DIV, 5], [ADD, round(div(e, 3))]] : [[SUB, round(div(e * 17, 10) + 2 * f)], [DIV, 2]];
+  else if (role === 'E' || role === 'e') two = i > 21 && at(rand, 0, 1) ? [[DIV, 2], [ADD, round(5 + div(e, 5))]] : [[ADD, round(5 + div(e, 10))], [ADD, round(10 + div(e * 4, 10))]];
   else if (role === 'g') { two = [[GUN, RIFLE, ADD, 10], [MUL, 2]]; S.gun = RIFLE; }
-  else if (role === 'm') two = [[GUN, MINIGUN, ADD, 0], [ADD, round(5 + div(e * 3, 10))]];
+  else if (role === 'm') {
+    // (… and against the MINIGUN, every other time after its first: firepower or a few bots more — there the flip is often the wrong answer)
+    two = [[GUN, MINIGUN, ADD, 0], S.minis++ % 2 ? [SUB, small(e, i, S.gun)] : [ADD, round(5 + div(e * 3, 10))]];
+  }
   if (role === 'e') T = abreast(rand, e, 2, 9500);
   else if (role === 'R') T = rocks(rand, e, i);
   else if (role === 'F') { const first = !S.crowds++; T = crowd(rand, e, i, first ? BLOB : S.crowds === 2 ? ROGUES : undefined); next = div(e * 92, 100); }
   else if (role === 'S') { T = stayer(rand, e, i, S.stay++ % 2 ? TRIPOD : SNATCHER); next = div(e * 93, 100); }
   else if (role === 'o') { const s = at(rand, 0, 1) ? 1 : -1; T = [pod(s * at(rand, 0, 1900), at(rand, 5, 7), 1 + S.pods++ % 3), stray(-s, round(3 + div(e, 20)), 3000)]; next = e + round(3 + div(e, 20)); }
-  // the expected army takes the better side three times in four, with two thirds of the fire it could bring
-  if (two) { const v = two.map(g => (g[0] === GUN ? e : after(e, g, div(f * 2, 3)))), hi = Math.max(...v), lo = Math.min(...v); next = role === 'g' ? div(e * 3, 2) : lo < 1 ? hi : div(hi * 3 + lo, 4); }
+  // the expected army takes the better side five times in six, with five sixths of the fire it could bring (P2B: nearer to a good player's, so the pairs stay tricky for them)
+  if (two) { const v = two.map(g => (g[0] === GUN ? e : after(e, g, div(f * 5, 6)))), hi = Math.max(...v), lo = Math.min(...v); next = role === 'g' ? div(e * 3, 2) : lo < 1 ? hi : div(hi * 5 + lo, 6); }
   S.e = Math.max(4, Math.min(COUNT_MAX, next));
   return freeze({ ...(two ? (swap ? pair(two[1], two[0], ...T) : pair(two[0], two[1], ...T)) : only(...T)), e, aim, role: kind });
 }
@@ -132,7 +142,7 @@ function beat(S, seed, i) {
 let memo = { seed: null, S: null, L: [] };
 /** beat `i` of a drawn course with what it was written for: { l, r, things, e (the expected army), aim (%), role } */
 export function planAt(seed, i) {
-  if (memo.seed !== seed) memo = { seed, S: { e: 1, gun: PISTOL, k: 0, aims: [100, 100, 100], f: 0, crowds: 0, stay: 0, pods: 0 }, L: [] };
+  if (memo.seed !== seed) memo = { seed, S: { e: 1, gun: PISTOL, k: 0, aims: [100, 100, 100], f: 0, crowds: 0, stay: 0, pods: 0, minis: 0 }, L: [] };
   while (memo.L.length <= i) memo.L.push(beat(memo.S, seed, memo.L.length));
   return memo.L[i];
 }

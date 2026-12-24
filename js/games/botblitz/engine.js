@@ -1,6 +1,6 @@
 // BOT BLITZ — THE PURE ENGINE (docs/botblitz.md "THE RULES"; JAYWALK's contract): 60 ticks a second, INTEGERS ONLY, no Math.random, no Date, no frame clock.
 // A run = (the rules' version, the seed, the steering log): the same three give the same run on every phone and in a replay. What is drawn is decoration.
-import { RULES, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
+import { RULES, SPEED, LANE_HALF, START, COUNT_MAX, ADD, SUB, MUL, DIV, GUN, CEILING, AHEAD, RIFLE, MINIGUN, MINI_TICKS, worthAt, chipAt, COLS, RANGE, LIT, AIM_HELP, CX_MAX, THINGS,
   BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, STRAY, BY, SN, TR, RO, BLOB_D, TRADE, ROCK_D, ROCK_V, ROCK_AT, ROCK_FREE, ROCKETS, ARC, SHIELD, SPECIALS, RK, AR, POD_D, STRAY_W, TOUCH } from './tuning.js';
 import { div, isqrt, clamp, halfWidth, halfLength, reachOf, leftOf, rightOf, colsOf, colAt, rateOf, applyGate, isLive } from './army.js';
 import { rowAt } from './course.js';
@@ -118,7 +118,7 @@ function fire(run, ev) {
   while (run.fa >= 3600) {
     run.fa -= 3600; run.shots++;
     const c = div(run.shots * 618034 % 1000000 * m, 1000000);
-    if (aimT[c]) hurt(run, aimT[c], 1, ev); else if (aimS[c] >= 0) count1(run, lit, aimS[c], ev);
+    if (aimT[c]) hurt(run, aimT[c], aimT[c].k === ROCK ? chipAt(div(aimT[c].id, 16)) : 1, ev); else if (aimS[c] >= 0) count1(run, lit, aimS[c], ev);
   }
 }
 /** the things in front of the army by distance (insertion: a handful), at most `reach` ahead, `wide` past its edges (none = the whole lane) */

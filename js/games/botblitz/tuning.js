@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 2;
+export const RULES = 3;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -40,6 +40,10 @@ export const GUNS = Object.freeze([{ name: 'PISTOL', base: 120, per: 30 }, { nam
 /** what one hit puts on a + or a − gate at beat `i`: 1 for the first minute … (without it no fire could turn a big army's pair) */
 export const WORTH = Object.freeze([[0, 1], [22, 2], [33, 3], [44, 5], [66, 8], [88, 12]].map(Object.freeze));
 export const worthAt = i => { let w = 1; for (const [from, v] of WORTH) if (i >= from) w = v; return w; };
+/** … and what one SHOT takes off a rolling rock of beat `i` (P2B: an army that faces one from the start of its range breaks it early; later the RIFLE leaves about a
+ *  third, the MINIGUN breaks it): by the course's distance too, never by the army's size. Rockets + the arc keep their own numbers */
+export const CHIP = Object.freeze([[0, 7], [50, 8], [66, 9], [88, 10]].map(Object.freeze));
+export const chipAt = i => { let w = 1; for (const [from, v] of CHIP) if (i >= from) w = v; return w; };
 /** THE MINIGUN IS TIMED: 10 s, then the RIFLE again; another one starts it anew */
 export const MINI_TICKS = 600;
 /** the firing columns: one more every COL_W of the army's width, never over COLS · how far ahead a shot hits = where a pair LIGHTS UP (2 s) · a little help at a target's edge */

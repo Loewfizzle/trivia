@@ -116,7 +116,7 @@ export function createFoes(S, fx, labels) {
       if (T.hp < v.hp) { v.hit = 1; v.hp = T.hp; } else v.hit = Math.max(0, v.hit - dt * 7);
       v.x = fresh ? T.x / FP : v.x + (T.x / FP - v.x) * Math.min(1, dt * 16);
       let come = Math.min(1, (44 - f) / 5) * left; if (left <= 0) continue; const cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
-      let al = Math.min(1, come * 1.4) * left, ly = T.k === BLOB ? 1.35 : 0.95, lf = f, lx = v.x, tag = hp > 0 && T.st < 9;
+      let al = Math.min(1, come * 1.4) * left, ly = T.k === BLOB ? 1.35 : 0.95, lf = f, lx = v.x, tag = hp > 0 && T.st < 9, shown = hp;
       if (T.k === BLOB) {
         if (!v.spots) { v.spots = spots(T); v.n0 = Math.max(1, hp); v.alive = v.spots.length; }
         const live = Math.max(hp > 0 ? 1 : 0, Math.ceil(v.spots.length * Math.min(1, hp / v.n0)));
@@ -154,6 +154,8 @@ export function createFoes(S, fx, labels) {
         // (it rolls: as far as it went, less the ground's own way; its number faces you on its front)
         if (!v.n0) v.n0 = Math.max(1, T.n0); const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r;
         if (wn < BOULDERS) { Q.a.aP.array.set([T.x / FP, r * 0.94, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], wn * 4); Q.a.aS.array.set([r * 1.02 * come, white * 0.8, hp / v.n0, T.v ? 1 : 0], wn * 4); wn++; }
+        // (a hit takes several off: the number whirs down through what is between)
+        v.num = fresh || v.num == null ? hp : Math.max(hp, v.num - Math.max(12, (v.num - hp) * 13) * dt); shown = Math.ceil(v.num);
         lx = T.x / FP; ly = r * 1.05; lf = f - r * 0.9;
       } else if (T.k === POD) {
         if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
@@ -172,7 +174,7 @@ export function createFoes(S, fx, labels) {
         const lift = T.k === ROCK || T.k === POD ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
         for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * 1.7 && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
         if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
-        labels.num(hp, at[0], at[1], cap * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
+        labels.num(shown, at[0], at[1], cap * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }
     }
     strays.length = sN;

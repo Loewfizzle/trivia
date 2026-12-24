@@ -3,7 +3,7 @@
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
 import { applyGate, reachOf, leftOf, rightOf, colsOf, rateOf, gunOf, isTarget, isLit, nextRow, isLive } from './engine.js';
-import { ADD, GUN, SPEED, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, SN, TR, SHIELD, ROCKETS, ARC, RIFLE, worthAt } from './tuning.js';
+import { ADD, GUN, SPEED, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, SN, TR, SHIELD, ROCKETS, ARC, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateOf(gunOf(run), colsOf(run.count)) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -43,9 +43,9 @@ export function wants(run, rule = 1) {
       const on = shared(a, b, T.x - T.w, T.x + T.w);
       if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
         if (f > 22000 || shield) continue;
-        const hits = fire * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, left = Math.max(0, T.hp - hits) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
+        const hits = fire * (T.k === ROCK ? chipAt(Math.floor(T.id / 16)) : 1) * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, left = Math.max(0, T.hp - hits) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
         s -= Math.min(4, left / Math.max(3, n) * 7) * (f < 12000 ? 1.5 : 0.7);
-        if (T.hp < fire * 1.5) s += 0.25 * on / wide;
+        if (T.hp < fire * (T.k === ROCK ? 1.5 * chipAt(Math.floor(T.id / 16)) : 1.5)) s += 0.25 * on / wide;
       } else if (T.k === SNATCHER && T.st) s += T.st === 1 ? (on > 0 ? 0.9 : 0) : shield ? 0 : -7 * shared(a, b, T.ax - SN.beam, T.ax + SN.beam) / (b - a);
       else if (T.k === TRIPOD && T.st) s += T.st === 1 ? (on > 0 ? 0.8 : 0) : T.st === 2 && !shield ? -7 * shared(a, b, T.ax - TR.ring, T.ax + TR.ring) / (b - a) : 0;
       else if (T.k === POD) { if (f > 0 && f < 17000) s += on > 0 ? 1.1 : 0; }
