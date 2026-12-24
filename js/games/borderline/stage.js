@@ -21,7 +21,7 @@ export function createStage(app, o = {}) {
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
   let T = null, dest = null, near = 0, autoAt = 0, cut = 0, lastLit = 0, golden = false;
   const maps = new Map(), GL = new Map(), glowOf = new Float32Array(256);
-  const hud = createHud({ world: nStops, usa: nStates, onAnswer: i => { if (answer(run, i, now())) began('held'); }, onBack: home, onStart: () => go(1), onAgain: () => { deck(); go(1); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
+  const hud = createHud({ world: nStops, usa: nStates, onAnswer: i => { if (answer(run, i, now())) began('held'); }, onBack: home, onStart: () => { snd.play('tap'); go(1); }, onAgain: () => { snd.quiet(); snd.play('tap'); deck(); go(1); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
   const el = h('div.bl-stage', canvas, hud.el); app.append(el);
   const warm = hud.warm(); el.append(warm); setTimeout(() => warm.remove(), 1500);      // (while the maps are on their way)
 

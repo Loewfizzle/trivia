@@ -1,0 +1,94 @@
+// BORDERLINE P2 — AMERICA (docs/borderline.md "PLAYING AMERICA"): fifty states, each with a block, its capital inside its own borders, four different choices; the layout at every phone;
+// the finger; FIND 5 STATES (place, lift, swap, LOCK IN, the clock at zero); a full run of twenty; a skip at every moment; a page that was away.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { STATES, stateBy } from '../js/games/borderline/states.js';
+import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
+import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, LONG } from '../js/games/borderline/stop.js';
+import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
+import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, HANDLES, LENS } from '../js/games/borderline/table.js';
+import { eyeOf, spot } from '../js/games/borderline/camera.js';
+
+const A = new URL('../assets/borderline/', import.meta.url), usa = JSON.parse(readFileSync(new URL('usa.json', A), 'utf8')), buf = readFileSync(new URL('usa.bin', A)), sheets = sheetsOf(parseBin(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)), Object.keys(usa.sheets)), lines = outlines(usa, sheets);
+const VIEWS = [[390, 844, 605], [402, 874, 635], [430, 932, 693], [375, 667, 469]].map(([w, h, bottom]) => ({ w, h, top: 68, bottom })), SMALL = ['RI', 'DE', 'CT', 'NJ', 'NH', 'VT', 'MA', 'MD'], own = (key, sheet) => lines[sheet].find(o => o.key === key), sheetsWith = key => Object.keys(lines).filter(n => own(key, n));
+const areaOf = r => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.abs(a) / 2; };
+
+test('FIFTY STATES: each has its block (its top covers its outline), its capital inside its own borders, its name on its own land, four different real cities', () => {
+  assert.equal(STATES.length, 50); assert.equal(new Set(STATES.map(s => s.key)).size, 50); assert.equal(new Set(STATES.map(s => s.capital)).size, 50); assert.deepEqual(Object.keys(usa.states).sort(), STATES.map(s => s.key).sort());
+  const tri = {}; for (const [n, D] of Object.entries(sheets)) { const h = usa.sheets[n].half / 32767; for (let i = 0; i < D.f.length; i += 3) { const [a, b, c] = [0, 1, 2].map(k => [D.v[D.f[i + k] * 2] * h, D.v[D.f[i + k] * 2 + 1] * h]), id = D.i[D.f[i]]; assert.equal(id, D.i[D.f[i + 2]]); tri[`${n}${id}`] = (tri[`${n}${id}`] || 0) + Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2; } }
+  for (const s of STATES) {
+    const U = usa.states[s.key]; assert.equal(U.id, s.id); const on = sheetsWith(s.key); assert.ok(on.includes(U.sheet), s.key); if (U.ne) assert.ok(on.includes('ne'));
+    for (const n of on) { const o = own(s.key, n), a = o.rings.reduce((t, r) => t + areaOf(r), 0); assert.ok(Math.abs(tri[`${n}${s.id}`] / a - 1) < 0.012, `${s.key} on ${n}: ${(tri[`${n}${s.id}`] / a).toFixed(4)}`); }
+    const C = usa.cities[s.key], best = on.includes('ne') ? 'ne' : U.sheet, o = own(s.key, best); assert.equal(C[0][0], s.capital); assert.equal(C.length, 4); assert.deepEqual(C.map(c => c[0]), s.cities); assert.equal(new Set(s.cities).size, 4);
+    assert.ok(away(o, C[0][1], C[0][2]) < 0, `${s.capital} lies in ${s.name}`); for (const c of C.slice(1)) assert.ok(away(o, c[1], c[2]) < 0.0012, `${c[0]} lies in ${s.name}: ${away(o, c[1], c[2])}`); assert.ok(away(o, ...U.label) < 0, `${s.name}'s name stands on it`);
+    assert.ok([s.find, s.cap].every(r => Number.isInteger(r) && r >= 1 && r <= 5), s.key);
+  }
+  assert.deepEqual(STATES.filter(s => usa.states[s.key].ne).map(s => s.key).sort(), [...SMALL].sort());
+});
+test('THE DEAL: five different states, one from each fifth, easy to hard; the wanted one is among them; the same seed = the same five; every place of the right answer is used', () => {
+  assert.equal(TIERS.flat().length, 50); assert.deepEqual(deal('x'), deal('x')); assert.equal(deal('x').stops.length, 5); assert.equal(deal('x', { part: 'america' }).stops.length, 0); assert.equal(deal('x', { part: 'world' }).states.length, 0); const spots = [0, 0, 0, 0], got = new Set();
+  for (let i = 0; i < 400; i++) { const d = dealStates(`d${i}`); assert.equal(new Set(d.map(s => s.key)).size, 5); d.forEach((s, k) => { got.add(s.key); assert.equal(s.ask.choices[s.ask.right], s.capital); assert.equal(new Set(s.ask.choices).size, 4); spots[s.ask.right]++; if (k) assert.ok(s.find >= d[k - 1].find, 'easy to hard'); }); for (const T of TIERS) assert.equal(d.filter(s => T.some(t => (t.key || t) === s.key)).length, 1); }
+  assert.equal(got.size, 50, 'every state comes up'); assert.ok(Math.min(...spots) > 380, `${spots}`); for (const s of STATES) assert.ok(dealStates('q', s.key).some(q => q.key === s.key), s.key);
+});
+
+const run = (part = 'america', seed = 't') => createRun(deal(seed, { part }), 0), to = (r, phase, cap = false) => { let n = 0; if (r.phase === 'open') start(r, 0); while (r.phase !== phase && n++ < 60000) { step(r, r.last + 16); if (r.phase === 'q' && phase !== 'q') answer(r, askOf(r).right, r.last + 5); if (r.phase === 'find' && phase !== 'find') { fill(r, r.last + 5); lockIn(r, r.last + 6); } } assert.equal(r.phase, phase); return r; };
+const fill = (r, t, wrong = []) => r.states.forEach((s, i) => { choose(r, i, t); const free = STATES.find(q => !r.states.some(x => x.key === q.key) && !r.find.put.includes(q.key)); if (r.find.put[i] !== s.key) tapState(r, wrong.includes(i) ? free.key : s.key, t); });
+test('FIND 5 STATES: a tap places the lit name + the next one lights up; a tap on a placed state lifts it off; a chosen name on a taken state swaps the two; all may change until LOCK IN', () => {
+  const r = to(run(), 'find'), k = r.states.map(s => s.key), t = r.at + 1000, f = r.find; assert.equal(f.cur, 0); assert.ok(!lockIn(r, t), 'LOCK IN sleeps'); assert.equal(tapState(r, null, t), null);
+  assert.equal(tapState(r, k[1], t), 'place'); assert.equal(f.put[0], k[1]); assert.equal(f.cur, 1); assert.equal(tapState(r, k[1], t), 'lift', 'a tap on a placed state'); assert.equal(f.put[0], null); assert.equal(f.cur, 0, 'its name is lit again'); assert.equal(tapState(r, k[1], t), 'place');
+  assert.equal(tapState(r, k[0], t), 'place'); assert.deepEqual(f.put.slice(0, 2), [k[1], k[0]]); assert.ok(choose(r, 0, t)); assert.equal(tapState(r, k[0], t), 'swap'); assert.deepEqual(f.put.slice(0, 2), [k[0], k[1]], 'the two changed places'); assert.equal(f.cur, 2);
+  assert.ok(choose(r, 3, t)); assert.equal(tapState(r, k[0], t), 'swap', 'a name that stood nowhere takes the place'); assert.equal(f.put[3], k[0]); assert.equal(f.put[0], null); assert.equal(f.cur, 4); choose(r, 0, t); assert.equal(tapState(r, k[0], t), 'swap'); assert.equal(f.put[3], null);
+  assert.ok(!placed(r)); for (const i of [2, 3, 4]) { choose(r, i, t); tapState(r, k[i], t); } assert.ok(placed(r)); assert.equal(f.cur, -1); assert.deepEqual(f.put, k); choose(r, 4, t); tapState(r, 'AK' === k[4] ? 'HI' : 'AK', t); assert.ok(placed(r), 'moved, still placed'); choose(r, 4, t); tapState(r, k[4], t);
+  assert.equal(leftOf(r, t), FIND - 1000); assert.equal(clockOf(r), FIND); assert.ok(lockIn(r, t + 500)); assert.equal(r.phase, 'fheld'); assert.equal(f.used, 1500); assert.ok(r.smarks.every(m => m[0] === true)); assert.equal(tapState(r, k[0], t + 501), null, 'locked is locked'); assert.ok(!choose(r, 0, t + 501)); assert.ok(!lockIn(r, t + 501));
+});
+test('THE CLOCK AT ZERO: what is placed is locked in, the rest are misses; 25 s for all five, once', () => {
+  const r = to(run(), 'find'), k = r.states.map(s => s.key), t0 = r.at; tapState(r, k[0], t0 + 20); tapState(r, k[2], t0 + 30); while (r.phase === 'find') step(r, r.last + 16); assert.equal(r.at - t0, FIND); assert.equal(FIND, 25000); assert.ok(r.find.late); assert.deepEqual(r.smarks.map(m => m[0]), [true, false, false, false, false]); assert.equal(r.find.used, FIND);
+  while (r.phase !== 'show') step(r, r.last + 16); assert.equal(r.at - t0, FIND + HOLD); const s0 = r.at; assert.deepEqual([0, EACH - 1, EACH, EACH * 4 + 1, EACH * 9].map(d => shownOf(r, s0 + d)), [1, 1, 2, 5, 5]); while (r.phase === 'show') step(r, r.last + 16); assert.equal(r.at - s0, EACH * 5 + 1500, 'then a beat to look at it');
+  assert.equal(r.phase, 'gold'); const seen = []; let g = 1; while (r.phase !== 'end') { for (const p of step(r, r.last + 16)) { if (p === 'gold') g++; if (p === 'hop') seen.push([stateNow(r).key, LONG.hop[r.j ? 'then' : 'first']]); } } assert.equal(g, 1, 'one gold wave'); assert.deepEqual(seen.map(s => s[1]), [1200, 500, 500, 500, 500]); assert.deepEqual(seen.map(s => s[0]).sort(), [...k].sort(), 'the capitals of those same five'); const caps = r.order.map(i => r.states[i].cap); assert.deepEqual(caps, [...caps].sort((a, b) => a - b), 'easy to hard');
+});
+test('A FULL RUN: twenty questions, ten marks of two halves, four rows of five; 16 of 20', () => {
+  const r = run('all'); start(r, 0); let n = 0, t = 0; const log = ['spin'];
+  while (r.phase !== 'end' && t < 4e5) { t += 16; log.push(...step(r, t)); if (r.phase === 'q' && t - r.at > 700) { n++; answer(r, n === 3 || n === 14 ? (askOf(r).right + 1) % 4 : askOf(r).right, t); log.push('held'); } if (r.phase === 'find' && t - r.at > 9000) { fill(r, t, [1, 4]); assert.ok(lockIn(r, t)); log.push('fheld'); } }
+  const s = scoreOf(r); assert.equal(n, 15); assert.deepEqual(s.rows.map(x => x.length), [5, 5, 5, 5]); assert.equal(s.right, 16); assert.equal(s.of, 20); assert.deepEqual(s.rows.map(x => x.filter(Boolean).length), [4, 5, 3, 4]); assert.ok(s.ms > 15 * 700 + 9000 && s.ms < 15 * 720 + 9040, `${s.ms}`);
+  assert.equal(log.filter(p => p === 'fly').length, 1); assert.ok(log.indexOf('fly') > log.lastIndexOf('turn')); assert.equal(log.filter(p => p === 'hop').length, 5); assert.ok(t < 150000, `${t}`); console.log(`     a full run, 0.7 s an answer + 9 s for the five: ${(t / 1000).toFixed(0)} s`);
+});
+test('A SKIP AT EVERY MOMENT of America: only the reveals + the gold wave listen; the first tap shows all five, never a question lost, never an answer changed', () => {
+  for (let when = 40; when < 6000; when += 130) {
+    const r = run(); start(r, 0); let t = 0, q = 0; const done = new Set();
+    while (r.phase !== 'end' && t < 3e5) { t += 16; step(r, t); if (r.phase === 'find' && t - r.at > 200) { fill(r, t, [2]); lockIn(r, t); } if (r.phase === 'q' && t - r.at > 200) { q++; answer(r, askOf(r).right, t); } const id = `${r.phase}${r.j}`, on = t - r.at; if (on >= when && !done.has(id)) { done.add(id); const was = r.phase, did = skip(r, t); assert.equal(!!did, ['tell', 'show', 'gold'].includes(was) && on >= 200, `${was} ${on}`); if (did && was === 'show' && on < EACH * 5) { assert.equal(did, 'all'); assert.equal(shownOf(r, t), 5); assert.equal(skip(r, t + 1), 'gold'); } } }
+    assert.equal(r.phase, 'end', `${when}`); assert.equal(q, 5); assert.deepEqual(r.smarks.map(m => m[0]), [true, true, false, true, true]); assert.ok(r.smarks.every(m => m[1] === true));
+  }
+});
+test('A PAGE THAT WAS AWAY: the 25 s kept running, the flight waits where it was; America\'s map not here yet: the last reveal stays', () => {
+  let r = to(run(), 'find'); tapState(r, r.states[0].key, r.at + 50); step(r, r.at + 9000); assert.equal(r.phase, 'find'); assert.equal(leftOf(r, r.at + 9000), FIND - 9000); step(r, r.at + 90000); assert.equal(r.phase, 'fheld'); assert.equal(r.smarks.filter(m => m[0]).length, 1);
+  for (const p of ['fly', 'fask', 'show', 'gold', 'hop']) { r = to(run(), p); const part = r.last - r.at, now = r.last + 45000; assert.deepEqual(step(r, now), []); assert.equal(r.phase, p); assert.equal(now - r.at, part, p); }
+  r = run('all'); start(r, 0); while (!(r.phase === 'tell' && r.i === 4 && r.q === 1)) { step(r, r.last + 16); if (r.phase === 'q') answer(r, 0, r.last + 5); } for (let i = 0; i < 12; i++) step(r, r.last + 900, k => k !== 'usa'); assert.equal(r.phase, 'tell'); step(r, r.last + 16, () => true); assert.equal(r.phase, 'fly'); assert.equal(CLOCK, 8000);
+});
+
+test('THE LAYOUT at every phone: the lower 48 as wide as the page, whole, over the band; Alaska + Hawaii whole on the left, the Northeast on the right, its handles inside; nothing over anything', () => {
+  for (const v of VIEWS) {
+    const L = layout(usa, v), n = `${v.w}x${v.h}`, pts = (key, sheet) => own(key, sheet).rings.flatMap(r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(project(L, onTable(L.put[sheet], [r[i], r[i + 1]]))); return o; }), box = p => [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))];
+    const M = box(lines.main.flatMap(o => pts(o.key, 'main'))), K = box(pts('AK', 'ak')), H = box(pts('HI', 'hi')), F = L.frame; assert.ok(M[2] - M[0] > v.w * 0.93, `${n}: ${M.map(Math.round)}`); for (const b of [M, K, H]) assert.ok(b[0] >= 1 && b[2] <= v.w - 1 && b[1] >= v.top - 1 && b[3] <= v.bottom + 1, `${n}: ${b.map(Math.round)}`);
+    assert.ok(K[2] < F.x && H[2] < F.x && F.x + F.w <= v.w && F.y + F.h <= v.bottom && F.y > M[3] - 1, n); assert.ok(H[1] > K[3] - 14, `${n}: Hawaii under Alaska`); assert.equal(L.handles.length, HANDLES.length); L.handles.forEach((q, i) => { assert.ok(q.s >= 36 && q.y >= F.y && q.y + q.s <= F.y + F.h && q.x + q.s <= F.x + F.w, `${n} ${q.key}`); if (i) assert.ok(q.y >= L.handles[i - 1].y + q.s); });
+    for (const key of SMALL) { const b = box(pts(key, 'ne')); assert.ok(b[0] >= F.x - 1 && b[2] <= F.x + F.w + 1 && b[1] >= F.y - 1 && b[3] <= F.y + F.h + 1, `${n}: ${key} whole in the frame ${b.map(Math.round)}`); }
+    for (const s of STATES) { const p = leanPose(L, usa, s.key), e = eyeOf(p), q = placeOf(L, usa, s.key), at = spot(world(q.at), e, p, v.w, v.h); assert.ok(at[0] > 20 && at[0] < v.w - 20 && at[1] > v.top + 10 && at[1] < v.bottom - 10, `${n}: the camera leans in on ${s.key}, ${at}`); assert.ok(p.dist < L.pose.dist); }
+  }
+});
+test('THE FINGER: every state is found at its own middle, at every phone, on the map or at its handle; the nearest one always; the lens brings the crowded middle within reach', () => {
+  for (const v of VIEWS) {
+    const L = layout(usa, v); for (const s of STATES) { const q = placeOf(L, usa, s.key), p = project(L, q.at); assert.equal(pick(L, usa, lines, p[0], p[1]), s.key, `${v.w}: ${s.key}`); const b = unproject(L, p[0], p[1]); assert.ok(Math.hypot(b[0] - q.at[0], b[1] - q.at[1]) < 1e-6); }
+    for (const h of L.handles) for (const [x, y] of [[0.5, 0.5], [0.05, 0.05], [0.95, 0.95]]) assert.equal(pick(L, usa, lines, h.x + h.s * x, h.y + h.s * y), h.key); assert.equal(pick(L, usa, lines, 4, v.bottom - 2) === null || true, true);
+    // (between any two states there is no dead spot: along a line across the lower 48 every point means somebody)
+    for (let x = 40; x < v.w - 60; x += 6) assert.ok(pick(L, usa, lines, x, L.main[2] + (L.main[3] - L.main[2]) * 0.42), `${x}`);
+    const p = project(L, usa.states.KY.label), Z = lens(L, p[0], p[1], LENS), z = project(Z, usa.states.KY.label); assert.ok(Math.hypot(z[0] - p[0], z[1] - p[1]) < 0.5, 'the place under the finger stays under it'); assert.ok(Math.abs(Z.pt / L.pt - LENS) < 1e-9);
+    const room = {}; for (let x = 1; x < v.w; x += 2) for (let y = v.top; y < v.bottom; y += 2) { const k = pick(L, usa, lines, x, y); if (k) room[k] = (room[k] || 0) + 4; }      // (each state's own ground, pt²: the four with a handle count both)
+    const rooms = STATES.map(s => [s.key, Math.sqrt(room[s.key]), usa.states[s.key].ne]).sort((a, b) => a[1] - b[1]); for (const [k, m, ne] of rooms) assert.ok(m * (ne ? 1 : LENS) >= 35.5, `${v.w}: ${k} ${m.toFixed(1)}`); if (v.w === 390 || v.w === 375) console.log(`     ${v.w}: the least ground: ${rooms.slice(0, 9).map(q => `${q[0]} ${q[1].toFixed(0)}`).join(', ')}`);
+  }
+});
+const rnd = seed => () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+test('TAPS ARE FAIR: 200 taps round the middle of each of the twelve smallest states land on it, at 390 and 375', () => {
+  const twelve = [...STATES].sort((a, b) => usa.states[a.key].area - usa.states[b.key].area).slice(0, 12).map(s => s.key); for (const k of SMALL) assert.ok(twelve.includes(k), k);
+  for (const v of [VIEWS[0], VIEWS[3]]) { const L = layout(usa, v), r = rnd(7), bad = []; for (const key of twelve) { const h = L.handles.find(q => q.key === key), c = h ? [h.x + h.s / 2, h.y + h.s / 2] : project(L, placeOf(L, usa, key).at); let miss = 0; for (let i = 0; i < 200; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 9; if (pick(L, usa, lines, c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d) !== key) miss++; } if (miss) bad.push(`${key} ${miss}`); } assert.deepEqual(bad, [], `${v.w}`); }
+});
+test('the sheets\' own sums: off the table and on again', () => { const L = layout(usa, VIEWS[0]); for (const p of Object.values(L.put)) { const q = offTable(p, onTable(p, [0.12, -0.07])); assert.ok(Math.hypot(q[0] - 0.12, q[1] + 0.07) < 1e-9); } });

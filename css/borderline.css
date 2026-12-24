@@ -169,7 +169,7 @@
 .bl-sw-g h3 { margin: 10px 0 6px; font: 700 12px/1 var(--font-ui); letter-spacing: 0.2em; color: #b9c3ff; }
 .bl-sw-g:first-child h3 { margin-top: 2px; }
 .bl-sw-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.bl-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 11px; border: 1.5px solid rgba(160, 170, 255, 0.38); border-radius: 7px; color: #eef0ff; font: 700 14px/1 var(--font-ui); letter-spacing: 0.05em; text-decoration: none; }
+.bl-sw { background: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 11px; border: 1.5px solid rgba(160, 170, 255, 0.38); border-radius: 7px; color: #eef0ff; font: 700 14px/1 var(--font-ui); letter-spacing: 0.05em; text-decoration: none; }
 .bl-sw-m { width: 9px; height: 9px; border: 1.5px solid currentColor; transform: rotate(45deg); }
 .bl-sw.is-on { border-color: var(--bl-hot); background: rgba(198, 255, 42, 0.14); }
 .bl-sw.is-on .bl-sw-m { background: var(--bl-hot); border-color: var(--bl-hot); }

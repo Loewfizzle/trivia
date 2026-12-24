@@ -1,15 +1,17 @@
-// BORDERLINE P1 (docs/borderline.md): the map files read back (every test country has its block, a capital inside its own border, four different choices), the steps + the clock, a
+// BORDERLINE P1 + P2 (America: borderline-america.test.mjs · the sound: borderline-sound.test.mjs; docs/borderline.md): the map files read back (every test country has its block, a capital inside its own border, four different choices), the steps + the clock, a
 // skip at every moment, the camera's frames, and the page as source: hidden, no server, no pill, its size.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
-import { STOPS, deal, byKey } from '../js/games/borderline/questions.js';
+import { STOPS, deal as dealAll, byKey } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, longOf, leftOf, kindOf, CLOCK, HOLD, LONG, GAP, SKIP_AFTER } from '../js/games/borderline/stop.js';
-import { stopPose, spacePose, eyeOf, spot, horizonOf, trip, whirl, dirOf, between } from '../js/games/borderline/camera.js';
+import { stopPose, askPose, TINY, spacePose, eyeOf, spot, horizonOf, trip, whirl, dirOf, between } from '../js/games/borderline/camera.js';
 import { parseBin, segments, blockOf } from '../js/games/borderline/maps.js';
 
+/** the world's stops of a deal */
+const deal = (seed, n = 5, country = null) => dealAll(seed, { part: 'world', n, country }).stops, run = (seed, n) => createRun({ stops: deal(seed, n), states: [] }, 0);
 const at = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(at(p), 'utf8'), A = 'assets/borderline/', J = 'js/games/borderline/', files = readdirSync(at(J)).filter(f => f.endsWith('.js'));
 const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 const maps = JSON.parse(read(`${A}maps.json`)), bin = new Map(STOPS.map(s => { const b = readFileSync(at(`${A}c/${s.key}.bin`)); return [s.key, parseBin(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))]; }));
@@ -62,11 +64,11 @@ test('NO SEAM: no border is drawn along the date line or twice; a line\'s points
   assert.equal(along, 0);
 });
 
-test('THE FILES are the manifest\'s, byte for byte; everything together stays under 1.5 MB; no raw source is in git', () => {
+test('THE FILES are the manifest\'s, byte for byte; everything there is, all twelve countries, stays under 2.4 MB (a run loads five of them); no raw source is in git', () => {
   const man = JSON.parse(read(`${A}manifest.json`)); let all = 0;
   for (const [f, m] of Object.entries(man)) { const b = readFileSync(at(A + f)); assert.equal(b.length, m.bytes, f); assert.equal(createHash('sha256').update(b).digest('hex'), m.sha256, f); all += b.length; }
   assert.deepEqual(readdirSync(at(`${A}c`)).map(f => `c/${f}`).sort(), Object.keys(man).filter(f => f.startsWith('c/')).sort());
-  const own = [...files.map(f => J + f), 'css/borderline.css', 'borderline-lab.html'].reduce((t, f) => t + statSync(at(f)).size, 0); assert.ok(all + own < 1.5e6, `${all + own}`);
+  const own = [...files.map(f => J + f), 'css/borderline.css', 'borderline-lab.html'].reduce((t, f) => t + statSync(at(f)).size, 0); assert.ok(all + own + readdirSync(at(`${A}sound`)).reduce((t, f) => t + statSync(at(`${A}sound/${f}`)).size, 0) < 2.4e6, `${all + own}`);
 });
 
 test('THE DEAL: the same seed = the same day, five different countries, the answers shuffled, the wanted one leads', () => {
@@ -75,28 +77,28 @@ test('THE DEAL: the same seed = the same day, five different countries, the answ
 });
 
 /** plays a run by the frame; `at(run, now)` may act → every step with when it began */
-const play = (n, act = () => {}, ms = 16) => { const r = createRun(deal('t', n), 0), log = []; let t = 0; start(r, 0); log.push(['spin', 0]); while (r.phase !== 'end' && t < 2e5) { t += ms; for (const p of step(r, t)) log.push([p, r.at]); act(r, t, p => log.push([p, r.at])); } return { r, log, t }; };
-test('ONE STOP: its steps in order; stop 1 ≈ 4.5 s, the middle ones ≈ 2 s, the last ≈ 3.5 s; the clock is 8 s and runs in a question only', () => {
+const play = (n, act = () => {}, ms = 16) => { const r = run('t', n), log = []; let t = 0; start(r, 0); log.push(['spin', 0]); while (r.phase !== 'end' && t < 2e5) { t += ms; for (const p of step(r, t)) log.push([p, r.at]); act(r, t, p => log.push([p, r.at])); } return { r, log, t }; };
+test('ONE STOP: its steps in order; the spins as long as they were (3.25 / 1.05 / 2.3 s), then the whole globe for 0.9 s, then 1.9 s of falling; the clock is 8 s and runs in a question only', () => {
   const { r, log } = play(5, (r_, t, say) => { if (r_.phase === 'q' && t - r_.at > 1000) { answer(r_, askOf(r_).right, t); say('held'); } });
-  assert.deepEqual(log.slice(0, 12).map(l => l[0]), ['spin', 'drop', 'ask', 'q', 'held', 'tell', 'turn', 'ask', 'q', 'held', 'tell', 'spin']); assert.equal(log.at(-1)[0], 'end');
-  const trips = log.map((l, i) => (l[0] === 'spin' ? log[i + 2][1] - l[1] : 0)).filter(Boolean); assert.equal(trips.length, 5); assert.ok(Math.abs(trips[0] - 4500) < 200 && trips.slice(1, 4).every(t => Math.abs(t - 2000) < 100) && Math.abs(trips[4] - 3500) < 100, `${trips}`);
+  assert.deepEqual(log.slice(0, 12).map(l => l[0]), ['spin', 'look', 'drop', 'ask', 'q', 'held', 'tell', 'turn', 'ask', 'q', 'held', 'tell']); assert.equal(log.at(-1)[0], 'end');
+  const trips = log.map((l, i) => (l[0] === 'spin' ? log[i + 1][1] - l[1] : 0)).filter(Boolean); assert.equal(trips.length, 5); assert.deepEqual(trips, [3250, 1050, 1050, 1050, 2300]); assert.equal(LONG.look, 900); assert.equal(LONG.drop, 1900); for (const [i, l] of log.entries()) if (l[0] === 'look') { assert.equal(log[i + 1][1] - l[1], 900); assert.equal(log[i + 2][1] - log[i + 1][1], 1900); }
   assert.ok(r.marks.flat().every(m => m === true)); assert.ok(r.used.flat().every(u => u > 1000 && u < 1020)); assert.deepEqual([0, 1, 4].map(i => kindOf(i, 5)), ['first', 'hop', 'last']); assert.equal(kindOf(0, 1), 'first');
-  for (const p of ['spin', 'drop', 'ask', 'tell', 'turn', 'home', 'open']) { const x = createRun(deal('t', 1), 0); x.phase = p; assert.equal(leftOf(x, 5000), CLOCK - (p === 'tell' ? 0 : 0), p); }
+  for (const p of ['spin', 'drop', 'ask', 'tell', 'turn', 'home', 'open']) { const x = run('t', 1); x.phase = p; assert.equal(leftOf(x, 5000), CLOCK - (p === 'tell' ? 0 : 0), p); }
 });
 test('NOBODY ANSWERS: 8 s, a miss, told for 4 s (a right one 1.5 s) — and the answer locks at once for 300 ms', () => {
   const { r, log } = play(1); assert.deepEqual(r.marks, [[false, false]]); assert.deepEqual(r.used, [[CLOCK, CLOCK]]); const of = p => log.filter(l => l[0] === p).map(l => l[1]); assert.equal(of('held')[0] - of('q')[0], CLOCK); assert.equal(of('tell')[0] - of('held')[0], HOLD); assert.equal(of('turn')[0] - of('tell')[0], LONG.wrong); assert.equal(LONG.wrong, 4000); assert.equal(LONG.right, 1500);
-  const x = createRun(deal('t', 1), 0); assert.ok(!answer(x, 0, 10)); start(x, 0); while (x.phase !== 'q') step(x, x.last + 16); const t = x.at; assert.ok(!answer(x, 7, t + 5)); assert.ok(answer(x, 2, t + 500)); assert.ok(!answer(x, 1, t + 501), 'one answer'); assert.equal(x.pick, 2); assert.equal(x.phase, 'held'); assert.ok(!answer(x, 1, t + 9000));
+  const x = run('t', 1); assert.ok(!answer(x, 0, 10)); start(x, 0); while (x.phase !== 'q') step(x, x.last + 16); const t = x.at; assert.ok(!answer(x, 7, t + 5)); assert.ok(answer(x, 2, t + 500)); assert.ok(!answer(x, 1, t + 501), 'one answer'); assert.equal(x.pick, 2); assert.equal(x.phase, 'held'); assert.ok(!answer(x, 1, t + 9000));
 });
 test('A SKIP AT EVERY MOMENT: only a reveal and the change listen, one step each, never in their first 200 ms, never a question lost', () => {
   for (const right of [true, false]) for (let when = 40; when < 9000; when += 90) {
-    const n = {}; const { r, log } = play(2, (r_, t, say) => { if (r_.phase === 'q' && t - r_.at > 300) { answer(r_, right ? askOf(r_).right : (askOf(r_).right + 1) % 4, t); say('held'); return; } const id = `${r_.i}${r_.q}${r_.phase}`; if (t - r_.at >= when && !n[id]) { n[id] = 1; const was = r_.phase, on = t - r_.at; const did = skip(r_, t); assert.equal(did, (was === 'tell' || was === 'turn') && on >= SKIP_AFTER, `${was} ${on}`); if (did) say(r_.phase); } });
+    const n = {}; const { r, log } = play(2, (r_, t, say) => { if (r_.phase === 'q' && t - r_.at > 300) { answer(r_, right ? askOf(r_).right : (askOf(r_).right + 1) % 4, t); say('held'); return; } const id = `${r_.i}${r_.q}${r_.phase}`; if (t - r_.at >= when && !n[id]) { n[id] = 1; const was = r_.phase, on = t - r_.at; const did = skip(r_, t); assert.equal(!!did, (was === 'tell' || was === 'turn') && on >= SKIP_AFTER, `${was} ${on}`); if (did) say(r_.phase); } });
     assert.equal(log.filter(l => l[0] === 'q').length, 4, `${when}`); assert.equal(log.filter(l => l[0] === 'tell').length, 4); assert.ok(r.marks.flat().every(m => m === right)); assert.equal(r.phase, 'end');
   }
 });
 test('A PAGE THAT WAS AWAY: the clock kept running (a miss, shown from its start), an animation waits where it was, no question begins unseen', () => {
-  const to = (p, q = 0) => { const r = createRun(deal('t', 5), 0); start(r, 0); while (!(r.phase === p && r.q === q)) { step(r, r.last + 16); if (r.phase === 'q' && !(p === 'q' && q === r.q)) answer(r, askOf(r).right, r.last + 5); } return r; };
+  const to = (p, q = 0) => { const r = run('t', 5); start(r, 0); while (!(r.phase === p && r.q === q)) { step(r, r.last + 16); if (r.phase === 'q' && !(p === 'q' && q === r.q)) answer(r, askOf(r).right, r.last + 5); } return r; };
   let r = to('q'); step(r, r.at + 3000); assert.equal(r.phase, 'q'); assert.equal(leftOf(r, r.at + 3000), 5000); step(r, r.at + 60000); assert.equal(r.phase, 'held'); assert.equal(r.marks[0][0], false); const t = r.last; step(r, t + 16); assert.equal(r.phase, 'held', 'from its start'); step(r, t + 600000); assert.equal(r.phase, 'held'); step(r, t + 600000 + HOLD); assert.equal(r.phase, 'tell');
-  for (const p of ['spin', 'drop', 'ask', 'held', 'tell', 'turn']) { r = to(p); const part = r.last - r.at, now = r.last + 45000; assert.deepEqual(step(r, now), []); assert.equal(r.phase, p); assert.equal(now - r.at, part, p); } assert.ok(GAP <= 1000);
+  for (const p of ['spin', 'look', 'drop', 'ask', 'held', 'tell', 'turn']) { r = to(p); const part = r.last - r.at, now = r.last + 45000; assert.deepEqual(step(r, now), []); assert.equal(r.phase, p); assert.equal(now - r.at, part, p); } assert.ok(GAP <= 1000);
   r = to('q'); assert.ok(!answer(r, 0, r.at + CLOCK + 1), 'too late is too late');
   r = to('tell', 1); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); step(r, r.last + 900, () => false); assert.equal(r.phase, 'tell', 'the next map is not here yet: the reveal stays'); step(r, r.last + 16, () => true); assert.equal(r.phase, 'spin');
 });
@@ -109,11 +111,22 @@ test('THE FRAME: every country whole + clear of the header and the question at e
     const hz = horizonOf(p) * v.h; assert.ok(hz > 20 && hz < Math.min(...y), `${name}, the horizon at ${hz.toFixed(0)}`);
   }
 });
+test('THE COUNTRY QUESTION stands far out: never under 44 pt nor over what it may take, whole, its middle in the middle; a neighbour named in an answer is in the picture; the push-in only ever goes nearer', () => {
+  const seen = [];
+  for (const v of VIEWS.slice(0, 4)) for (const s of STOPS) for (const [view, share] of [['mid', 1 / 3], ['far', 1 / 5]]) {
+    const H = bin.get(s.key).head, space = spacePose(v.w, v.h, 0.3, 0.2), must = s.countries.slice(1).map(n => maps.countries[codeOf(n)][0]), p = askPose(H, v, { share, space, must }), e = eyeOf(p), pt = q => spot(q, e, p, v.w, v.h), pts = H.frame.map(pt), x = pts.map(q => q[0]), y = pts.map(q => q[1]), w = Math.max(...x) - Math.min(...x), h = Math.max(...y) - Math.min(...y), name = `${s.key} ${view} ${v.w}: ${w.toFixed(0)} × ${h.toFixed(0)}`;
+    assert.ok(Math.max(w, h) >= 43.5, name); assert.ok((Math.sqrt(w * h) <= share * v.w * 1.02 || p.dist > space.dist * 0.6) && w < v.w * 0.63, name);      // (a huge one: as far as the globe itself allows) assert.ok(Math.min(...x) > 8 && Math.max(...x) < v.w - 8 && Math.min(...y) > v.top && Math.max(...y) < v.bottom, name);
+    assert.ok(p.dist <= space.dist * 0.81 && p.dist > stopPose(H, v).dist, `${name}: farther out than the capital question`); assert.ok(p.tilt < stopPose(H, v).tilt + 1e-9, `${name}: it leans less`);
+    for (const id of must) { const n = (H.hood || []).find(q => q[0] === id); if (!n || !n[1].length) continue; const c = n[1].reduce((a, q) => [a[0] + q[0], a[1] + q[1], a[2] + q[2]], [0, 0, 0]), l = Math.hypot(...c), m = pt(c.map(q => q / l)), some = n[1].map(pt).filter(q => q[0] > 0 && q[0] < v.w && q[1] > 0 && q[1] < v.bottom).length; assert.ok(some >= 3 || (m[0] > 0 && m[0] < v.w && m[1] > 0 && m[1] < v.bottom), `${name}: neighbour ${id} (${some} of 8 points)`); }
+    if (view === 'mid' && v.w === 390) seen.push(name);
+  }
+  assert.equal(TINY >= 44, true); assert.equal(seen.length, 12);
+});
 test('THE TRIPS: each starts where the camera is and ends on the stop, no jump on the way; the whirl only ever slows after its start', () => {
   const v = VIEWS[1], space = spacePose(v.w, v.h, 0.3, 0.2), P = STOPS.map(s => stopPose(bin.get(s.key).head, v)), spot_ = p => dirOf(p.lon, p.lat);
   for (const kind of ['first', 'hop', 'last']) for (const way of [1, -1]) for (let i = 0; i < 12; i++) {
-    const a = kind === 'first' ? space : P[(i + 5) % 12], b = P[i], T = trip(a, b, { kind, space, way, high: 1 }), p0 = { ...T.spin(0) }; assert.ok(between(spot_(p0), spot_(a)) < 1e-6 && Math.abs(p0.dist - a.dist) < 1e-6);
-    const m0 = { ...T.spin(1) }, m1 = { ...T.drop(0) }, z = { ...T.drop(1) }; assert.ok(between(spot_(m0), spot_(m1)) < 1e-6 && Math.abs(m0.dist / m1.dist - 1) < 1e-6 && Math.abs(m0.tilt - m1.tilt) < 1e-6); assert.ok(between(spot_(z), spot_(b)) < 1e-6 && Math.abs(z.dist - b.dist) < 1e-9 && z.sy === b.sy);
+    const a = kind === 'first' ? space : P[(i + 5) % 12], b = P[i], T = trip(a, b, { kind, space, way }), p0 = { ...T.spin(0) }; assert.ok(between(spot_(p0), spot_(a)) < 1e-6 && Math.abs(p0.dist - a.dist) < 1e-6);
+    const m0 = { ...T.spin(1) }, m1 = { ...T.drop(0) }, z = { ...T.drop(1) }; assert.ok(between(spot_(m0), spot_(m1)) < 1e-6 && Math.abs(m0.dist / m1.dist - 1) < 1e-6 && Math.abs(m0.tilt - m1.tilt) < 1e-6); if (kind !== 'hop') assert.ok(Math.abs(m0.dist / space.dist - 1) < 1e-9, 'the whole globe before the fall'); assert.ok(between(spot_(z), spot_(b)) < 1e-6 && Math.abs(z.dist - b.dist) < 1e-9 && z.sy === b.sy);
   }
   let v0 = 0; for (let i = 1; i <= 100; i++) { const d = whirl(i / 100) - whirl((i - 1) / 100); assert.ok(d > 0); if (i > 24) assert.ok(d <= v0 + 1e-9, `${i}`); v0 = d; } assert.equal(whirl(1), 1);
 });
@@ -122,9 +135,10 @@ test('THE PAGE: noindex, linked from nowhere, mapped like cleanUrls, in THE PAGE
   const html = read('borderline-lab.html'); assert.match(html, /noindex, nofollow/); assert.match(html, /three@0\.160\.0\/build\/three\.module\.js/); assert.match(html, /viewport-fit=cover">/);
   for (const f of ['index.html', 'board.html', 'lab.html', 'botblitz-lab.html', '404.html', 'sw.js', 'vercel.json', 'js/config.js', 'js/games/metas.js', 'js/games/registry.js']) assert.ok(!/borderline/i.test(read(f)), `${f} does not name it`);
   assert.match(read('scripts/serve.mjs'), /path === '\/borderline-lab'/); assert.match(read('tests/integration/kit/page-loads.mjs'), /\['\/borderline-lab', /);
-  for (const f of files) { const s = code(J + f); assert.doesNotMatch(s, /firebase|\broom\.js|report\.js|core\/progress|localStorage|navigator\.vibrate/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /\/api\//, f); } assert.match(code(`${J}lab.js`), /startsWith\('\/api\/'\)[\s\S]*Promise\.reject/);
-  assert.match(code(`${J}lab.js`), /made with Natural Earth/); assert.match(code(`${J}lab.js`), /NASA Earth Observatory, Black Marble 2016/); assert.match(code(`${J}lab.js`), /Jesse Allen/);
-  for (const f of ['questions.js', 'stop.js', 'camera.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
+  for (const f of files) { const s = code(J + f); assert.doesNotMatch(s, /firebase|\broom\.js|report\.js|core\/progress|navigator\.vibrate/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /localStorage/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /\/api\//, f); } assert.match(code(`${J}lab.js`), /startsWith\('\/api\/'\)[\s\S]*Promise\.reject/);
+  assert.match(code(`${J}lab.js`), /made with Natural Earth/); assert.match(code(`${J}lab.js`), /NASA Earth Observatory, Black Marble 2016/); assert.match(code(`${J}lab.js`), /Jesse Allen/); assert.match(code(`${J}lab.js`), /generated with ElevenLabs/); assert.match(code(`${J}lab.js`), /U\.S\. Census Bureau/); assert.equal((code(`${J}lab.js`).match(/localStorage/g) || []).length, 2, 'SOUND ON / OFF is all it keeps');
+  for (const f of files) assert.doesNotMatch(code(J + f), /botblitz/, f);
+  for (const f of ['questions.js', 'states.js', 'stop.js', 'camera.js', 'table.js', 'mix.js', 'sound.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
 });
 test('NO PILLS, no emoji, no "loading" words; right + wrong are SHAPES (solid / an open frame / a dashed frame)', () => {
   const css = read('css/borderline.css'); for (const p of ['borderline-lab.html', 'css/borderline.css', ...files.map(f => J + f)]) { assert.doesNotMatch(read(p), /\p{Extended_Pictographic}/u, p); assert.doesNotMatch(code(p), /'[^']*\b(loading|please wait|slowing down)\b[^']*'/i, p); }

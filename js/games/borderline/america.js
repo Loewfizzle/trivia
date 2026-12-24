@@ -52,7 +52,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   api.frame = (r, t) => {
     if (r.phase === 'show') { const n = shownOf(r, t); while (shown < n) reveal(r, shown++); }
     if (r.phase === 'gold') show.from = [api.L.pose.px, api.L.pose.py + 0.02];
-    if (r.phase === 'hop' && path.length) { const u = clamp((t - hopAt) / (hopMs * 0.86)), i = Math.min(path.length - 1, Math.floor((1 - (1 - u) ** 1.7) * path.length)); if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('hop', i, path.length); } }
+    if (r.phase === 'hop' && path.length) { const u = clamp((t - hopAt) / (hopMs * 0.86)), i = Math.min(path.length - 1, Math.floor((1 - (1 - u) ** 1.7) * path.length)); if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
     for (let id = 1; id <= 50; id++) for (let k = 0; k < 4; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[id * 4 + k] = c.v; }
   };
   const at = (key, p, up = 0) => { const q = placeOf(api.L, usa.info, key, p || usa.info.states[key].label), lift = C[idOf(key)][0].v * HIGH; return G.at(world(q.at, up * lift)); };

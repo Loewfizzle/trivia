@@ -203,21 +203,89 @@
   "bytes": 13460,
   "sha256": "024f56591082be326c26932ea4f9af891ccc31362a1a73a335853518214b2d58"
  },
+ "sound/burst.mp3": {
+  "bytes": 17240,
+  "sha256": "75d3740a9f51d166ee84f4951b9afe9737c8b31d130b4fb76b4d93b266a870b0"
+ },
+ "sound/capital.mp3": {
+  "bytes": 11284,
+  "sha256": "4df9d76ffbc431ffac42e1d9311352dc9dc0506a7ad93624156332f2ec90f9f2"
+ },
+ "sound/drop.mp3": {
+  "bytes": 20375,
+  "sha256": "a034c83bc8b1cdc70546e626ff89b8f17e618a768111b1adc41f5fca1f51c3d5"
+ },
+ "sound/finish.mp3": {
+  "bytes": 22256,
+  "sha256": "504b9c2dec441e94184cebf34da60c7a776ad3d486aaf53c1e95080a9564917a"
+ },
+ "sound/lock.mp3": {
+  "bytes": 8777,
+  "sha256": "400e029c567f6ce7cfed232d755e9162adcf78dd5171fb5df4d9d2bc7b71baee"
+ },
+ "sound/lockin.mp3": {
+  "bytes": 9090,
+  "sha256": "02541a5790f05741f2985e1728c17d38e3a36e28853c8a76d58e30f42a8c59e4"
+ },
+ "sound/perfect.mp3": {
+  "bytes": 28212,
+  "sha256": "a2d61cac41131d636d0e64ff5fb64270202650bbadb966e68f27169f4e09f0ef"
+ },
+ "sound/place.mp3": {
+  "bytes": 4702,
+  "sha256": "80b3f0744743e96912412855627fb183162cd2051f3de539a091f03dc842d712"
+ },
+ "sound/pulse.mp3": {
+  "bytes": 5955,
+  "sha256": "f2decc872aa083288b17c95fd63ff48c14757084da7ad760ecef35eccb7f5948"
+ },
+ "sound/reveal-note.mp3": {
+  "bytes": 8777,
+  "sha256": "a75fcf4fe89137e97aefe638d5dbd2515a4e2803673ae0ba3cb6abf0c2de5e04"
+ },
+ "sound/right.mp3": {
+  "bytes": 12538,
+  "sha256": "55d309e0684a07ea158ae695774509e49287fc03a33b3fec073955a43b9ef8d0"
+ },
+ "sound/spin-whoosh.mp3": {
+  "bytes": 31973,
+  "sha256": "7ac0c448269ab26beadc1299235f3aafa81d18daf5e637a786a9496dcead254b"
+ },
+ "sound/tap.mp3": {
+  "bytes": 2821,
+  "sha256": "dd8a5804c62be1b43a2d2e4c12de8a28329c4adfe6a5c5d65c51cf1d81148d6b"
+ },
+ "sound/tick.mp3": {
+  "bytes": 2821,
+  "sha256": "a65166f02d086d3ac06fb263ae37a2f4e2b553d628e289237377846d9d47bf18"
+ },
+ "sound/unplace.mp3": {
+  "bytes": 4075,
+  "sha256": "9b0a5db1945d31f5d9f95d6cf90a3eb4bb3629c3b9c7045f68e4526023b8801a"
+ },
+ "sound/wave.mp3": {
+  "bytes": 25391,
+  "sha256": "4ca0b7ee7ebfb120e0af9b92074180a9586346cb345fb7486b1ea836ae5a39c1"
+ },
+ "sound/wrong.mp3": {
+  "bytes": 12538,
+  "sha256": "a15530fc99920140b042b96e843e72c458aeb5c9809ced4f5411762e5d7beafb"
+ },
  "usa-lights.webp": {
   "bytes": 20578,
   "sha256": "d0d0f0483c995913c89c69a7a2342ac32f466ea03ff67de988027af2e98591b4"
  },
  "usa-sdf.webp": {
-  "bytes": 19772,
-  "sha256": "7e03129151111801f7bfd78d9dd52324923659d466baea33929820f4b844c77d"
+  "bytes": 19854,
+  "sha256": "b89ba12343ce94c41aa6795f8e01836d570d02ece1880d4a23f6009f06f38bec"
  },
  "usa.bin": {
-  "bytes": 157808,
-  "sha256": "7cddb95b3f14e5f6bdacdbe0eedaddfb62bfcf00374d8115b6941a6521ce1f12"
+  "bytes": 160076,
+  "sha256": "7911432c431d1724d4b6531cb22ccff8d81d553ed1e346f32e6e4e411b249cee"
  },
  "usa.json": {
-  "bytes": 20514,
-  "sha256": "becc3890cb27e2381536f35d78510ca4375080bae1d106d1020d832dc58f4eaf"
+  "bytes": 20563,
+  "sha256": "2e03abd55bc437653a1c2a48bab78052823edc43cd3300f6935cf3975ea35f75"
  },
  "world-id.png": {
   "bytes": 44617,

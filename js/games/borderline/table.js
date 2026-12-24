@@ -49,7 +49,7 @@ export function layout(usa, view) {
   // (the Northeast's own place on the big map: the little frame)
   const n8 = box(STATES.filter(s => usa.states[s.key].ne).flatMap(s => { const b = usa.states[s.key].box; return [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(q => project(L, q)); })); L.spot = { x: n8[0] - 2, y: n8[2] - 2, w: Math.min(w - 3, n8[1] + 2) - n8[0] + 2, h: n8[3] - n8[2] + 4 };
   // (the same three on the table itself: a finger is read there, wherever the camera stands)
-  const on = r => { const a = unproject(L, r.x, r.y + r.h), b = unproject(L, r.x + r.w, r.y); return [a[0], a[1], b[0], b[1]]; }; L.window = on(ne); L.glass = on({ ...ne, w: hx - 3 - ne.x }); list.forEach(q => { q.on = on({ x: q.x, y: q.y, w: q.s, h: q.s }); }); L.band = unproject(L, 0, by)[1]; return L;
+  const on = r => { const a = unproject(L, r.x, r.y + r.h), b = unproject(L, r.x + r.w, r.y); return [a[0], a[1], b[0], b[1]]; }; L.pane = on(ne); L.glass = on({ ...ne, w: hx - 3 - ne.x }); list.forEach(q => { q.on = on({ x: q.x, y: q.y, w: q.s, h: q.s }); }); L.band = unproject(L, 0, by)[1]; return L;
 }
 /** where a state is looked at: on the blown-up sheet for the eight small ones → { sheet, at: [east, north] } */
 export const placeOf = (L, usa, key, p = usa.states[key].label) => { const s = usa.states[key], sheet = s.ne ? 'ne' : s.sheet; return { sheet, at: onTable(L.put[sheet], p) }; };
@@ -86,8 +86,8 @@ export function lens(L, x, y, k) {
 const bonus = (usa, key, pt) => clamp((38 - Math.sqrt(usa.states[key].area) * pt) * 0.55, 0, 9);
 /** a finger at x, y of the page → the state it means (its key), or null (off the map). The nearest one, always: there is no dead spot between two states */
 export function pick(L, usa, lines, x, y) {
-  const q = unproject(L, x, y), m = 1 / L.pt, F = L.window, inNe = q[0] >= F[0] - 4 * m && q[1] <= F[3] + 4 * m && q[0] <= F[2] + 14 * m;
-  if (inNe) for (const { key, on } of L.handles) if (q[0] > on[0] - 5 * m && q[1] > on[1] - 3 * m && q[1] < on[3] + 3 * m) return key;
+  const q = unproject(L, x, y), m = 1 / L.pt, F = L.pane, inNe = q[0] >= F[0] - 4 * m && q[1] <= F[3] + 4 * m && q[0] <= F[2] + 14 * m;
+  if (inNe && q[0] > L.handles[0].on[0] - 5 * m) { const mid = h => Math.abs((h.on[1] + h.on[3]) / 2 - q[1]), h = L.handles.reduce((a, b) => (mid(b) < mid(a) ? b : a)); if (q[1] > h.on[1] - 4 * m && q[1] < h.on[3] + 4 * m) return h.key; }
   const sheets = inNe ? ['ne'] : q[1] < L.band + 2 * m && q[0] < F[0] - 4 * m ? ['ak', 'hi', 'main'] : ['main']; let best = null, far = 1e9;
   for (const s of sheets) {
     const put = L.put[s], k = Math.hypot(put[0], put[1]) * L.pt, p = offTable(put, q);

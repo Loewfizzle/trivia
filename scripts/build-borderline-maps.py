@@ -481,7 +481,7 @@ if PART != 'world':
             if rings and not (k == 'HI' and np.mean([v[0] for v in rings[0]]) < -160.6 * Q): U.append((SID[k], rings))
     T = topology(U); TW = [weigh(a) for a in T.arcs]; TS = [sorted({c for c, _ in s}) for s in T.arc_ids]
     inner = [len(s) == 1 and len(q) > 1 for s, q in zip(TS, T.arc_ids)]      # (D.C.'s border with Maryland)
-    INLET = {'main': 0.0032, 'ne': 0.0026, 'ak': 0.012, 'hi': 0.0012}; LEAST = {'main': 0.03, 'ne': 0.015, 'ak': 0.30, 'hi': 0.004}      # (the mouths that are cut across, radii of the Earth · the smallest island drawn, square degrees)
+    INLET = {'main': 0.0032, 'ne': 0.0026, 'ak': 0.012, 'hi': 0.0012}; LEAST = {'main': 0.03, 'ne': 0.005, 'ak': 0.30, 'hi': 0.004}      # (the mouths that are cut across, radii of the Earth · the smallest island drawn, square degrees)
     # THE CALM COAST: a stretch of coast (a border with one state only) loses its narrow inlets, as calm() does it for a country's block; the borders between two states stay as they are
     left = {}      # (which side of a stretch the land is on: a ring that runs against the clock has it on its left)
     for cid, pi, hole, row in T.ring_arcs:
