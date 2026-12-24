@@ -11,8 +11,8 @@ export const MIN = [0, 3600, 5400, 7200, 10800, 14400], CLOCK = ['0:00', '1:00',
 const slot = t => { let j = 0; while (j < 5 && t >= MIN[j + 1]) j++; return j; };
 
 function play(E, K, B, C, w, r) {
-  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), o = { t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0 };
-  const back = new Int32Array(180), ev = []; let calm = 0, seen = -1, rained = 0, from = 0;
+  const run = E.createRun({ seed: `hunt-${r}` }), h = B.createHuman({ who: '', ...WHO[w][1] }), o = { t: 0, by: 0, tail: 0, near: 0, live: 0, gap: 0, pairs: MIN.map(() => [0, 0, 0, 0, 0]), rel: MIN.map(() => []), loss: {}, mega: 0, pods: 0, rain: [], ufo: [0, 0, 0, 0, 0, 0], stole: [], br: {}, reach: {}, guns: {}, first: 0, score: 0, top: 0, peak: 0, cracks: 0, mends: 0, crackBy: {}, late: 0 };
+  const back = new Int32Array(180), ev = []; let calm = 0, seen = -1, rained = 0, from = 0; const met = new Map();
   while (!E.isOver(run) && run.t < 60 * 900) {
     back[run.t % 180] = run.count; E.steer(run, h(run)); ev.length = 0; E.step(run, ev);
     const s = E.speedAt(run.y), R = E.nextRow(run), lit = R && E.isLit(run, R); let danger = false, pull = !!run.dk || lit;
@@ -20,20 +20,28 @@ function play(E, K, B, C, w, r) {
       const f = T.y - run.y; if (T.st >= 9 || f < -1500) continue;
       if (T.k === K.POD || T.k === K.STRAY) { if (f < 14400) pull = true; continue; }
       const v = T.k === K.ROCK || T.k === K.STEEL ? K.ROCK_V : T.k === K.ROGUES ? K.RO.v : 0;
-      if (T.k === K.SNATCHER || T.k === K.TRIPOD ? T.st > 0 : f < (s + v) * 120) danger = true;
+      if (T.k === K.UFO || T.k === K.BRUTE ? T.st > 0 : f < (s + v) * 120) danger = true;
+      // (each brute by what the army had when he came into reach — or got while he was there)
+      if (T.k === K.BRUTE && T.st && !T.g) { const w = run.sp === K.ROCKETS ? 'rockets' : run.sp === K.ARC ? 'arc' : run.mini > 0 ? 'minigun' : run.sp === K.MEGA ? 'mega' : 'none', m = met.get(T.id); if (!m) met.set(T.id, { w, t: run.t, end: 0 }); else if (m.w === 'none' && w !== 'none' && run.t - m.t < 40) m.w = w; }
     }
     if (!run.dk) { o.live++; if (danger) o.near++; } if (danger || pull) calm = 0; else o.gap = Math.max(o.gap, ++calm);
     if (lit && R.i !== seen) {
       seen = R.i; const P = C.planAt(run.seed, R.i); o.rel[slot(run.t)].push(run.count / P.e);
       if (R.l.op !== K.GUN && R.r.op !== K.GUN) { const a = B.worth(run, R, R.l), b = B.worth(run, R, R.r), q = o.pairs[slot(run.t)], ops = [R.l.op, R.r.op].sort(); q[0]++; if (Math.min(a, b) < 1 || Math.max(a, b) > 2 * Math.min(a, b)) q[1]++; if (Math.min(a, b) < 1) q[2]++; if (ops[0] === K.SUB && ops[1] === K.DIV) { q[3]++; if ((R.l.op === K.SUB ? a : b) > (R.l.op === K.SUB ? b : a)) q[4]++; } }
     }
+    // (while a special runs: is an enemy — not a rock — within its range?)
+    if (!run.dk) { const w = run.sp === K.ROCKETS ? 'rockets' : run.sp === K.ARC ? 'arc' : run.mini > 0 && !run.sp ? 'minigun' : ''; if (w) { const q = o.reach[w] || (o.reach[w] = [0, 0]); q[1]++; if (run.things.some(T => K.isEnemy(T.k) && E.isTarget(T) && T.y - run.y > -300 && T.y - run.y < K.RANGE)) q[0]++; } }
     for (const e of ev) {
+      if (e.k === 'blast') { o.ufo[0]++; if (e.from > e.to) o.ufo[1]++; if (e.him) o.ufo[2]++; } else if (e.k === 'swoop') o.ufo[3]++;
+      if (e.k === 'down' && e.kind === K.UFO) o.ufo[4]++; if (e.k === 'gone' && e.kind === K.UFO) { o.ufo[5]++; o.stole.push(e.n); }
+      if (e.k === 'down' && e.kind === K.BRUTE && met.has(e.id)) met.get(e.id).end = run.t; if (e.k === 'trample' && met.has(e.id)) met.get(e.id).hit = 1 + (e.him || 0);
       if (e.k === 'special' && e.s === K.MEGA) { o.mega++; if (!o.first) o.first = run.t; rained = 0; from = C.planAt(run.seed, E.nextRow(run) ? E.nextRow(run).i : run.next - 1).e; }
       else if ((e.k === 'crush' || e.k === 'down') && e.rain) rained += e.rain; else if (e.k === 'unmega') o.rain.push(100 * rained / Math.max(1, from));
-      else if (e.k === 'crack') o.crackBy[e.by] = (o.crackBy[e.by] || 0) + 1; else if (e.k === 'out') o.by = e.by; else if (['trade', 'crash', 'lift', 'stomp', 'slice'].includes(e.k)) o.loss[e.kind] = (o.loss[e.kind] || 0) + (e.from - e.to) / Math.max(1, e.from);
+      else if (e.k === 'crack') o.crackBy[e.by] = (o.crackBy[e.by] || 0) + 1; else if (e.k === 'out') o.by = e.by; else if (['trade', 'crash', 'lift', 'blast', 'trample', 'slice'].includes(e.k)) o.loss[e.kind] = (o.loss[e.kind] || 0) + (e.from - e.to) / Math.max(1, e.from);
     }
     if (run.t % 60 === 0) for (const T of run.things) if (T.k === K.POD && T.v === K.MEGA && !T.met) { T.met = 1; o.pods++; }
   }
+  for (const m of met.values()) (o.br[m.w] || (o.br[m.w] = [])).push([m.end ? m.end - m.t : 0, m.hit || 0]);
   o.t = run.t; o.tail = run.t > 180 ? back[run.t % 180] : 0; o.score = E.scoreOf(run); o.top = run.peak >= K.COUNT_MAX ? 1 : 0; o.peak = run.peak; o.cracks = run.cracks; o.mends = run.mends; return o;
 }
 
@@ -46,7 +54,7 @@ if (!isMainThread) {
   WHO.forEach(([n], w) => { if (!only || n === only) for (let r = 0; r < RUNS; r++) jobs[k++ % N].push([w, r]); });
   const got = WHO.map(() => []); await Promise.all(jobs.filter(j => j.length).map(j => new Promise((ok, no) => { const W = new Worker(fileURLToPath(import.meta.url), { workerData: { dir, jobs: j } }); W.on('message', L => { for (const [w, o] of L) got[w].push(o); ok(); }); W.on('error', no); })));
   const q = (L, p) => (L.length ? [...L].sort((a, b) => a - b)[Math.min(L.length - 1, Math.floor(L.length * p))] : 0), sum = L => L.reduce((a, b) => a + b, 0), pc = (a, b) => `${(100 * a / Math.max(1, b)).toFixed(0)} %`;
-  const clock = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`, by = { 0: 'alive', 2: '−', 4: '÷', 11: 'jelly', 12: 'saucer', 13: 'walker', 14: 'magenta', 15: 'rock', 18: 'laser', 19: 'steel' }, kind = i => by[Number(i) + 10] || i;
+  const clock = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`, by = { 0: 'alive', 2: '−', 4: '÷', 11: 'jelly', 12: 'UFO', 13: 'brute', 14: 'magenta', 15: 'rock', 18: 'laser', 19: 'steel' }, kind = i => by[Number(i) + 10] || i;
   WHO.forEach(([name], w) => {
     const L = got[w]; if (!L.length) return; const T = L.map(o => o.t), end = {}, loss = {}; for (const o of L) { end[o.by] = (end[o.by] || 0) + 1; for (const i of Object.keys(o.loss)) loss[i] = (loss[i] || 0) + o.loss[i]; } const all = sum(Object.values(loss));
     console.log(`${name.padEnd(13)} median ${clock(q(T, 0.5))} · middle half ${clock(q(T, 0.25))} – ${clock(q(T, 0.75))} · top 5 % ${clock(q(T, 0.95))} · dead before 1:00 ${pc(T.filter(t => t < 3600).length, L.length)} · wiped out (60 + bots 3 s before) ${pc(L.filter(o => o.tail >= 60).length, L.length)} · 9,999 ${(100 * sum(L.map(o => o.top)) / L.length).toFixed(1)} % · score ${q(L.map(o => o.score), 0.5)}`);
@@ -55,6 +63,10 @@ if (!isMainThread) {
     console.log(`${''.padEnd(13)} cracked ${(cracks / L.length).toFixed(1)} times a run (never: ${pc(L.filter(o => !o.cracks).length, L.length)}) · repaired in time ${pc(mends, cracks)} · by ${Object.entries(cb).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${by[i] || i} ${pc(v, cracks)}`).join(' · ')}`);
     console.log(`${''.padEnd(13)} danger near ${pc(sum(L.map(o => o.near)), sum(L.map(o => o.live)))} of the time · longest calm ${(q(L.map(o => o.gap), 0.95) / 60).toFixed(1)} s (nineteen in twenty; worst ${(Math.max(...L.map(o => o.gap)) / 60).toFixed(1)}) · army lost to: ${Object.entries(loss).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${kind(i)} ${pc(v, all)}`).join(' ')}`);
     console.log(`${''.padEnd(13)} MEGA BOT ${pc(sum(L.map(o => o.mega)), sum(L.map(o => o.pods)))} of ${sum(L.map(o => o.pods))} pods · first at ${clock(q(L.filter(o => o.first).map(o => o.first), 0.5))} · rained ${q(L.flatMap(o => o.rain), 0.5).toFixed(0)} % (top ${q(L.flatMap(o => o.rain), 0.95).toFixed(0)}) of the expected army`);
+    const u = i => sum(L.map(o => o.ufo[i])), st = L.flatMap(o => o.stole), R = {}, Q = {}; for (const o of L) { for (const w of Object.keys(o.br)) (R[w] || (R[w] = [])).push(...o.br[w]); for (const w of Object.keys(o.reach)) { const z = Q[w] || (Q[w] = [0, 0]); z[0] += o.reach[w][0]; z[1] += o.reach[w][1]; } }
+    console.log(`${''.padEnd(13)} THE UFO: ${u(0)} missiles, ${pc(u(1), u(0))} took drones, ${pc(u(2), u(0))} hit the leader · ${u(3)} swoops, shot down ${pc(u(4), u(3))} · gets away with ${q(st, 0.5)} bots (top ${q(st, 0.95)})`);
+    console.log(`${''.padEnd(13)} THE BRUTE brought down: ${Object.entries(R).map(([w, l]) => { const d = l.filter(v => v[0]).map(v => v[0] / 60); return `${w} ${pc(d.length, l.length)} of ${l.length} (${q(d, 0.25).toFixed(1)}–${q(d, 0.75).toFixed(1)} s, hits the leader ${pc(l.filter(v => v[1] > 1).length, l.length)})`; }).join(' · ')}`);
+    console.log(`${''.padEnd(13)} an enemy in reach while it runs: ${Object.entries(Q).map(([w, z]) => `${w} ${pc(z[0], z[1])}`).join(' · ')}`);
     const row = (t, f) => console.log(`${''.padEnd(13)} ${t.padEnd(38)}${MIN.map((m, j) => `${CLOCK[j]} ${f(j)}`.padEnd(13)).join('')}`), P = (j, i) => sum(L.map(o => o.pairs[j][i]));
     row('obvious pairs', j => pc(P(j, 1), P(j, 0))); row('… because one side kills', j => pc(P(j, 2), P(j, 0))); row('÷ against −: the − is right', j => pc(P(j, 4), P(j, 3))); row('his army / the expected one (median)', j => q(L.flatMap(o => o.rel[j]), 0.5).toFixed(2)); row('still alive then', j => pc(T.filter(t => t >= MIN[j]).length, L.length));
     const late = [1, 2, 3, 4].map(i => sum([2, 3, 4, 5].map(j => P(j, i)))), n = sum([2, 3, 4, 5].map(j => P(j, 0))); console.log(`${''.padEnd(13)} after 1:30: ${pc(late[0], n)} obvious · ÷ against − : the − is right ${pc(late[3], late[2])}`);

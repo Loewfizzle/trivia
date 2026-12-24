@@ -1,15 +1,15 @@
 // BOT BLITZ — THE AUTOPILOT (docs/botblitz.md "THE AUTOPILOT"; the tests + the lab's ?auto=1 + the report): a CAREFUL bot — it does the sums (with the hits it can
-// still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked beam or ring, picks up strays.
+// still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked ring + a locked lane, shoots the UFO down while it can, picks up strays.
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive } from './engine.js';
-import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, SN, TR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
+import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, UFO, BRUTE, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, UF, BR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
 /** what a gate leaves when the army faces it from here on (`fire`: with the hits it can still land) — a gun counts as some bots more */
 export function worth(run, row, g, fire = true) {
-  if (g.op === GUN) return g.n === RIFLE ? run.count * 2 + 6 : run.count + Math.max(10, run.count * (run.mini > 200 ? 0.08 : 0.24));
+  if (g.op === GUN) return g.n === RIFLE ? run.count * 2 + 6 : run.count + Math.max(10, run.count * (run.mini > 200 ? 0.08 : run.things.some(T => T.k === BRUTE && T.y > row.y) ? 0.42 : 0.24));   // (P3D: with a brute in sight up the road the minigun is worth more)
   if (!fire || !isLive(g.op)) return applyGate(run.count, g.op, g.n);
   const v0 = speedAt(run.y), left = Math.max(0, Math.min(LIT, row.y - run.y) / v0 / 60 - 0.25), h = rateNow(run) / 60 * left * worthAt(row.i) * (run.count > 200 && !isMega(run) ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
   return v < 1 ? 0 : v;
@@ -65,9 +65,16 @@ export function wants(run, rule = 1, who = '', blind = null) {
         if (T.st > 1 || f > 26000 || run.sp === SHIELD) continue; let gx = T.x + T.dir * T.v * Math.max(0, f) / SPEED; if (T.v) { if (gx > T.ax) gx = 2 * T.ax - gx; else if (gx < -T.ax) gx = -2 * T.ax - gx; }
         const out = Math.abs(x - gx) + LEAD.half - T.w - LZ.edge; if (f < 14000) s -= him * (out > 0 ? 1 : out > -room / 2 ? 0.3 : 0);
         s -= 9 * (1 - shared(a, b, gx - T.w - LZ.edge, gx + T.w + LZ.edge) / (b - a)) * (f < 12000 ? 1 : 0.3) + (f < 12000 ? Math.abs(x - gx) / 4000 : 0);
-      } else if (T.k === SNATCHER && T.st) s += T.st === 1 ? (on > 0 ? 0.9 : 0) : shield ? 0 : -7 * shared(a, b, T.ax - SN.beam, T.ax + SN.beam) / (b - a) - (n < 2 ? him * near(x, T.ax, SN.beam, room) : 0);
-      else if (T.k === TRIPOD && T.st) s += T.st === 1 ? (on > 0 ? 0.8 : 0) : T.st === 2 && !shield ? -7 * shared(a, b, T.ax - TR.ring, T.ax + TR.ring) / (b - a) - him * near(x, T.ax, LEAD.stomp - LEAD.half, room) : 0;
-      else if (T.k === POD) { if (f > (mega ? 1e9 : 0) && f < 17000) s += on > 0 ? (T.v === MEGA ? 1.8 : 1.1) : 0; }
+      } else if (T.k === UFO) {
+        // (a locked ring: out of it, the nearer the blow the more it counts · the swoop: face him while he can still be brought down — every bot comes back — else out of his beam)
+        if (T.st === 1 && T.tm && !shield) s -= (5 * shared(a, b, T.ax - UF.blast, T.ax + UF.blast) / (b - a) + him * near(x, T.ax, LEAD.blast - LEAD.half, room)) * (T.tm > 20 ? 1 : 0.8);
+        else if (T.st === 2 || T.st === 3) { const left = (T.st === 2 ? UF.on : UF.on - T.tm) / 60, win = T.hp < fire * 0.6 * left; s += (win ? 3 : 0.4) * on / (2 * T.w) - (shield || win ? 0 : 5 * shared(a, b, T.x - UF.beam, T.x + UF.beam) / (b - a)); }
+      } else if (T.k === BRUTE) {
+        // (marching or stunned: every gun on him · the lane is locked: out of it, the leader first)
+        if (T.st === 1 || T.st === 4 || (T.st === 0 && f < 18000)) s += (T.st === 4 ? 3 : 2.4) * on / (2 * T.w) - (T.st === 1 && f < 9000 ? Math.abs(x) / 9000 : 0);
+        else if ((T.st === 2 || T.st === 3) && !shield) s -= 4 * shared(a, b, T.ax - T.w, T.ax + T.w) / (2 * T.w) + him * near(x, T.ax, T.w, room);
+      }
+      else if (T.k === POD) { if (f > (mega ? 1e9 : 0) && f < 17000) s += on > 0 ? (T.v === MEGA ? 1.8 : T.v === SHIELD ? 1.1 : 2) : 0; }
       else if (T.k === STRAY && f > -500 && f < 9000) s += on > 0 ? Math.min(1.2, 12 * T.v / Math.max(10, n)) : 0;
     }
     if (s > top) { top = s; best = x; }

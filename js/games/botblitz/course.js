@@ -2,8 +2,8 @@
 // (seed, index) — any order, the same beat, on the phone and on the server. All randomness: core/rng.js. A course is written for an EXPECTED army that it works out
 // from its own pairs: it never sees the player's.
 import { hashString, rngFrom } from '../../core/rng.js';
-import { ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, GATE_FIRST, GATE_EVERY, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, STEEL, RO, POD, STRAY, SPECIALS, DOCK, RAIN, ROCK_LANES, ROCK_W, ROCK_AT, ROCK_V, SN, TR, POD_W, STRAY_W, ROCKETS, ARC, SHIELD, MEGA, LASER, LZ, LEAD, REACH_MIN, cutAt, ZONES_N, LANE_HALF, COLS, LIT, COUNT_MAX, worthAt } from './tuning.js';
-import { applyGate, approach, isLive, div, halfWidth, reachOf, rateOf, speedAt } from './army.js';
+import { ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, GATE_FIRST, GATE_EVERY, BLOB, UFO, BRUTE, ROGUES, ROCK, STEEL, RO, POD, STRAY, SPECIALS, DOCK, RAIN, ROCK_LANES, ROCK_W, ROCK_AT, ROCK_V, UF, BR, BR_HP, POD_W, STRAY_W, ROCKETS, ARC, SHIELD, MEGA, LASER, LZ, LEAD, REACH_MIN, cutAt, ZONES_N, LANE_HALF, COLS, LIT, COUNT_MAX, worthAt } from './tuning.js';
+import { applyGate, approach, isLive, div, halfWidth, reachOf, rateOf, colsOf, speedAt } from './army.js';
 
 /** P1's course (gates only, nothing to shoot): fixed in the tests, now started from one */
 export const TEST_SEED = 'bb-test-1';
@@ -19,8 +19,8 @@ const MID = 9900, EDGE = 3900;
 const blob = (x, n, w = 1300, back = MID) => ({ k: BLOB, x, back, w, n });
 const blobWall = (n, back = MID) => blob(0, n, 4200, back);
 const rogues = (x, n, back = 2000) => ({ k: ROGUES, x, back, w: 0, n });
-const snatcher = (x, n, back = 14000) => ({ k: SNATCHER, x, back, w: SN.w, n });
-const tripod = (x, n, gift, back = 14000) => ({ k: TRIPOD, x, back, w: TR.w, n, v: gift });
+const ufo = (x, n, prize, back) => ({ k: UFO, x, back, w: UF.w, n, v: prize });
+const brute = (x, n, gift, back) => ({ k: BRUTE, x, back, w: BR.w, n, v: gift });
 const pod = (x, n, special, back = MID) => ({ k: POD, x, back, w: POD_W, n, v: special });
 const stray = (side, v, back = MID) => ({ k: STRAY, x: side * EDGE, back, w: STRAY_W, n: 0, v });
 /** beat `i`'s line · how fast the army rolls as it comes to it */
@@ -45,14 +45,14 @@ export const TEST_ROWS = T1.length;
 
 // ---- THE PLAN: what each beat is. PAIRS: G = ×2 | +N · P = ÷2 | −N (what a × gave is paid back) · B = by the expected army, G or P · D = both red, an even one: ÷ | a − of about half the expected army · E = an easy pair ·
 //      K = an easy one with a deadly side · f = a SMALL − that a committed army turns blue · g = RIFLE | ×2 · m = MINIGUN | +N · 0 – 3 = the safe opening
-//      WITHOUT A PAIR: R = numbered rocks · Y = gray steel · W + w = THE ROCK STORM · F = a crowd · S = a saucer or a walker alone · L = a laser gate alone · o = a pod + strays · O + * = MEGA BOT's pod + THE RAMPAGE · T = the
+//      WITHOUT A PAIR: R = numbered rocks · Y = gray steel · W + w = THE ROCK STORM · F = a crowd · L = a laser gate alone · d = a SHIELD's pod + strays · o + b = ROCKETS' or the ARC's pod, then THE BRUTE + his pack (m + b: the same behind the MINIGUN's pair) · v = THE UFO's swoop · O + * = MEGA BOT's pod + THE RAMPAGE · T = the
 //      mothership's stop · _ = the empty beat after a ride
-//      BESIDE A PAIR stands ONE DANGER at most (P3B): r = a numbered rock (later two) · y = gray steel · s = the saucer · w = the walker · a = the magenta ambush · l = a laser gate · . = none
+//      BESIDE A PAIR stands ONE DANGER at most (P3B): r = a numbered rock (later two) · y = gray steel · U + u = THE UFO hunts (three pairs in a row, nothing else beside them) · a = the magenta ambush · l = a laser gate · . = none
 //      (THEN: the tour's own tail, after its last beat)
-const THEN = ['GPDfFPmBoG', 'GPWwDFfPoB'], THEN_D = ['.ysr.r.a.r', '.w..s.ya.r'];
+const THEN = ['GPmbbbDfFP', 'GPBvvPobbD'], THEN_D = ['.r....ry.a', 'Uuu..r...y'];
 /** THE TOUR (~2 min): each new thing alone first, then beside a pair, then all of it */
-const TOUR = '0123gGYEPRfWwGSPSDFPmO**PLBoGPWwDfGO**P';
-const BESIDE = { 7: 'y', 13: 'a', 15: 's', 17: 'w', 19: 'r', 24: 'y', 26: 'l', 28: 'r', 29: 'y', 32: 'a', 33: 'r', 34: 'w', 38: 'r' }, TOUR_D = [...TOUR].map((r, i) => BESIDE[i] || '.').join('');
+const TOUR = '0123gGYEPRfWwGGPBvvDFPmbbEO**PLBobbGdPDfGO***P';
+const BESIDE = { 7: 'y', 13: 'a', 14: 'U', 15: 'u', 16: 'u', 19: 'r', 21: 'y', 29: 'y', 31: 'r', 35: 'a', 37: 'l', 38: 'r', 39: 'y', 45: 'r' }, TOUR_D = [...TOUR].map((r, i) => BESIDE[i] || '.').join('');
 export const TOUR_ROWS = TOUR.length;
 const inTour = (A, B, i) => (i < A.length ? A[i] : B[div(i - A.length, 10) % 2][(i - A.length) % 10]);
 export const roleOf = (seed, i) => (seed !== TOUR_SEED ? planAt(seed, i).plan : inTour(TOUR, THEN, i));
@@ -96,8 +96,8 @@ function opening(rand, i) {
 const ROCK_T = 40;
 /** a rock's number by the expected army: ~8 at 10 · ~38 at 100 · ~60 at 300, a fifth over P3A's; a tenth more from the 2nd minute on, and then with THE THREAT */
 export const rockN = (a, i = 0) => div(div((i < 22 ? 120 : 132) * (100 + div((threat(i) - 100) * ROCK_T, 100)), 100) * (a < 100 ? 7 + div(25 * Math.max(0, a - 10), 90) : a < 300 ? 32 + div(18 * (a - 100), 200) : Math.min(80, 50 + div(a - 300, 40))), 100);
-/** about one in five is GOLD: a small number (what an army that faces it can really shoot before it arrives) and something inside */
-function gold(rand, a) { if (at(rand, 0, 4)) return 0; const s = at(rand, 0, 4); return s < 3 ? round(3 + div(a, 14)) : s === 3 ? -ROCKETS : at(rand, 0, 1) ? -SHIELD : -ARC; }
+/** about one in five is GOLD: a small number (what an army that faces it can really shoot before it arrives) and something inside: strays or a SHIELD (P3D: never ROCKETS or the ARC — behind a rock nothing to hit could be promised) */
+function gold(rand, a) { if (at(rand, 0, 4)) return 0; return at(rand, 0, 4) < 4 ? round(3 + div(a, 14)) : -SHIELD; }
 /** `most` abreast at one place, in lanes of their own */
 function abreast(rand, a, most, back, i) {
   const n = at(rand, 1, most), first = at(rand, 0, 3), L = [];
@@ -120,15 +120,30 @@ function crowd(rand, a0, i, kind = i > 14 && at(rand, 0, 1) ? ROGUES : BLOB) {
   if (at(rand, 0, 2) === 0) return [blobWall(12 + div(a * 20 * hard(i), 10000), 6000)];
   return i < 20 ? [blob(s * at(rand, 900, 2400), Math.max(8, div(a * at(rand, 45, 60), 100)), 1500)] : [blob(-s * 2300, div(a * 40 * hard(i), 10000), 1700, 15000), blob(s * 2300, div(a * 40 * hard(i), 10000), 1700, 4000)];
 }
-/** what the saucer + the walker can take before they fall */
+/** THE UFO's health (before UF.tough) */
 const tough = a => Math.min(90, 14 + div(a, 9));
-function stayer(rand, a, i, kind) { const s = at(rand, 0, 1) ? 1 : -1; return kind === SNATCHER ? [snatcher(s * 1500, tough(a))] : [tripod(s * TR.side, tough(a), round(5 + div(a * 15, 100)))]; }
-/** … BESIDE A PAIR (P3B): it comes for ONE blow. It locks the side you are on just after the pair before, the blow falls as this pair lights up (BLOW ahead of its line): step out, then choose */
-const BLOW = 13000;
-function hunter(rand, a, i, kind) {
-  const v = speedOf(i), T = stayer(rand, a, i, kind)[0], N = kind === SNATCHER ? SN : TR;
-  return [{ ...T, x: kind === SNATCHER ? T.x : div(T.x, 2), r: 1, back: BLOW + ((kind === SNATCHER ? SN.track : TR.walk) + N.warn) * v - N.f }];
+/** A HUNT: he is there LOOK before its first pair's line (just after the pair before), three missiles, then his swoop on two beats without a pair: he is gone before the next pair lights up */
+const LOOK = 17500;
+const hunt = (rand, a) => [ufo((at(rand, 0, 1) ? 1 : -1) * 1500, Math.max(3, div(tough(a) * UF.tough, 100)), round(3 + div(a * UF.prize, 100)), LOOK - UF.hi)];
+export const ufoBeats = i => { const need = (UF.fall + UF.down + UF.on + 6) * speedOf(i + 2); let m = 2; while ((m + 1) * GATE_EVERY - LIT < need) m++; return m; };
+/** THE BRUTE'S STRETCH: how many ticks he can last behind his gun · how many beats without a pair that takes behind a MINIGUN's pair (behind a pod always two: the pod stands where it fits, gunBack before its beat's line) */
+export const BRUTE_T = BR.late + BR.roar + BR.run + BR.stun + 6;
+export const bruteBeats = i => { let m = 2; while ((m + 1) * GATE_EVERY - LIT < BRUTE_T * speedOf(i + 2)) m++; return m; };
+export const gunBack = i => Math.max(7000, BRUTE_T * speedOf(i + 2) - (3 * GATE_EVERY - LIT));
+/** his health by the expected army (a small one shoots less) + what he comes with */
+export const bruteHp = (a, kind) => Math.max(6, div(BR_HP[kind] * rateOf(kind === 'mini' ? MINIGUN : RIFLE, colsOf(a)), rateOf(kind === 'mini' ? MINIGUN : RIFLE, COLS)));
+/** WHAT COMES WITH THE GUN of beat `g` (`kind`: mini · rockets · arc), on the `j`th empty beat behind it: the brute, who comes into reach as you reach the gun, and his pack — jelly at both sides of the road (its middle stays free: whoever dodges him has a place to stand), row
+ *  after row to the end of the stretch, + every other time a squad of magenta at its end */
+function comes(rand, a, g, kind, j) {
+  const v = speedOf(g + 1), m = kind === 'mini' ? bruteBeats(g) : 2, back = kind === 'mini' ? 0 : gunBack(g), y0 = lineOf(g) - back, room = (m + 1) * GATE_EVERY + back - LIT, s = at(rand, 0, 1) ? 1 : -1, late = at(rand, 0, 1), L = [], put = (T, d) => { const b = d < 40000 ? 1 : 2; if (b === j) L.push({ ...T, back: lineOf(g + b) - y0 - d }); };
+  put(brute(-s * 1200, bruteHp(a, kind), round(2 + div(a * BR.prize, 100))), BR.at + div((BR.see - BR.at) * BR.walk, v + BR.walk));
+  const n = Math.max(6, div(a * PACK[kind] * threat(g), 10000)), last = late ? room - 13000 : room - 1200; let q = s;
+  for (let d = 16500, r = 0; d <= last; d += ROWS_D, r++, q = -q) { put(blob(q * 2700, n, 1100), d); if (!r || kind === 'mini') put(blob(-q * 2700, n, 1100), d + 1800); }
+  if (late) { const t = div(room, v) - 22; put(rogues(s * 1200, Math.max(6, div(a * 16 * threat(g), 10000))), t * v + Math.min(t * RO.v, div(RO.at * RO.v, v + RO.v))); }
+  return L;
 }
+/** a clump of his pack: % of the expected army × the threat · how far apart its rows are */
+const PACK = Object.freeze({ mini: 9, rockets: 9, arc: 9 }), ROWS_D = 8600;
 /** THE MAGENTA AMBUSH: a squad of about a fifth of the expected army, more later, that runs at the side you are on and meets you just before the pair lights up */
 const ambush = (rand, a, i) => [rogues((at(rand, 0, 1) ? 1 : -1) * 1200, Math.max(6, div(a * 22 * threat(i), 10000)), 1500)];
 /** ROCKS AT THE GATES: one, from ROCKS2 on now and then two (of four lanes), that reach you NEAR before the pair: time to swing back to the gate you want */
@@ -150,7 +165,7 @@ function storm(rand, a, i) {
 }
 /** GRAY STEEL ALONE (the tour's first look at it): three, one after the other */
 const grays = (rand, i) => { const a = at(rand, 0, 3); return [15000, 6000, -3000].map((b, j) => steel((a + j * 2 + (j === 2 ? 1 : 0)) % 4, b, i)); };
-/** THE RAMPAGE: what comes at MEGA BOT in his 8 s — jelly that runs, magenta, a walker, walls of gray steel with jelly between them — something to smash from his first second to his last (the last wall is the burst's); `t` = the tick he meets it. And what comes
+/** THE RAMPAGE: what comes at MEGA BOT in his 8 s — jelly that runs, magenta, two brutes, walls of gray steel with jelly between them — something to smash from his first second to his last (the last wall is the burst's); `t` = the tick he meets it. And what comes
  *  instead at an army that missed his pod: a few numbered rocks. `pod` = how far before the beat's line the pod stands · e = the expected army */
 const RUNS = 50;
 function rampageOf(rand, e, i, pod) {
@@ -159,7 +174,7 @@ function rampageOf(rand, e, i, pod) {
   const jelly = (x, w, t, n = jn) => put({ ...blob(x, n, w), v: RUNS }, t, RUNS, unit(1));
   jelly(-2300, 1700, 64); jelly(2300, 1700, 72); jelly(0, 4200, 112, div(jn * 3, 2)); jelly(s * 1500, 2200, 152);
   for (const [x, t] of [[-1800 * s, 196], [1800 * s, 222], [0, 250]]) put(rogues(x, mn), t, RO.v, unit(2));
-  him.push({ ...tripod(s * 1400, 12, unit(4)), back: pod - (170 * v + TR.f), r: 2 });
+  for (const [x, t] of [[s * 1500, 132], [-s * 1500, 168]]) him.push({ ...brute(x, BR_HP.mega, 0), back: pod - (t * v + BR.at + div((BR.see - BR.at) * BR.walk, v + BR.walk)), g: unit(2) });
   for (const [t, L] of [[318, [0, 1, 2, 3]], [362, [1, 2]], [406, [0, 1, 2, 3]], [450, [1, 2]], [504, [0, 1, 2, 3]], [545, [0, 1, 2, 3]]]) for (const lane of L) him.push({ ...steel(lane, pod - t * v, i), g: unit(3) });
   // (his laser burns what stands in it from 20 units away: jelly all the way through the walls, and one wall more than he has time for)
   jelly(-1500 * s, 2400, 290); jelly(1500 * s, 2400, 345); jelly(0, 4200, 428, jn); jelly(0, 4200, 490, jn);
@@ -177,8 +192,8 @@ function gapFor(rand, a, i, slide = i >= SLIDES && at(rand, 0, 1)) {
   const w = Math.max(700, div(halfWidth(a) * gapShare(i), 100)), far = Math.max(0, Math.min(reachOf(a), LANE_HALF - w, REACH_MIN - LEAD.half + w)), s = at(rand, 0, 1) ? 1 : -1;
   return laser(s * at(rand, div(far, 3), far), w, slide && far > 500 ? LZ.v : 0, far);
 }
-/** THE PODS in turn: rockets, the shield, the arc (MEGA BOT's own beat is the plan's) */
-const podOf = S => 1 + S.pods++ % 3;
+/** THE GUNS' PODS in turn: rockets, the arc (the SHIELD has a beat of its own, MEGA BOT's is the plan's) */
+const podOf = S => (S.pods++ % 2 ? ARC : ROCKETS);
 /** what MEGA BOT shoots into the gate he faces at beat `i` */
 export const megaFire = i => div(rateOf(MINIGUN, COLS) * div(LIT, speedOf(i)), 3600) * worthAt(i);
 /** ONE BEAT of the plan with the danger `d` beside its pair. `S` = what the course knows of itself: the expected army, how many pairs there were, what is owed, what came last */
@@ -207,21 +222,23 @@ function beat(S, seed, i, role, d = '.') {
   else if (role === 'g') { two = [[GUN, RIFLE, ADD, 10], [MUL, 2]]; S.gun = RIFLE; }
   else if (role === 'm') {
     // (… and against the MINIGUN, every other time after its first: firepower or a few bots more — there the flip is often the wrong answer)
-    two = [[GUN, MINIGUN, ADD, 0], S.minis++ % 2 ? [SUB, small(e, i, S.gun)] : [ADD, round(5 + div(e * 3, 10))]];
+    S.bt = { g: i, kind: 'mini', e }; two = [[GUN, MINIGUN, ADD, 0], S.minis++ % 2 ? [SUB, small(e, i, S.gun)] : [ADD, round(5 + div(e * 18, 100))]];
   }
   if (role === 'R') T = rocks(rand, e, i);
   else if (role === 'Y') T = grays(rand, i);
   else if (role === 'W') { T = storm(rand, e, i); next = div(e * 94, 100); }
   else if (role === 'F') { const first = !S.crowds++; T = crowd(rand, e, i, first ? BLOB : S.crowds === 2 ? ROGUES : undefined); next = div(e * 95, 100); }
-  else if (role === 'S') { T = [{ ...stayer(rand, e, i, S.stay++ % 2 ? TRIPOD : SNATCHER)[0], r: 1 }]; next = div(e * 95, 100); }
-  else if (role === 'o') { const s = at(rand, 0, 1) ? 1 : -1; T = [pod(s * at(rand, 0, 1900), at(rand, 4, 6), podOf(S)), stray(-s, round(3 + div(e, 20)), 3000)]; next = e + round(3 + div(e, 20)); }
+  else if (role === 'o') { const s = at(rand, 0, 1) ? 1 : -1; const sp = podOf(S); S.bt = { g: i, kind: sp === ARC ? 'arc' : 'rockets', e }; T = [pod(s * at(rand, 0, 1900), at(rand, 4, 6), sp, gunBack(i))]; }
+  else if (role === 'b') { T = comes(rngFrom(hashString(`${seed}:pack ${S.bt.g}`)), S.bt.e, S.bt.g, S.bt.kind, i - S.bt.g); if (i - S.bt.g === 1) next = div(e * 97, 100); }
+  else if (role === 'v') { if (d === 'v') next = div(e * 95, 100); }
+  else if (role === 'd') { const s = at(rand, 0, 1) ? 1 : -1; T = [pod(s * at(rand, 0, 1900), at(rand, 4, 6), SHIELD), stray(-s, round(3 + div(e, 20)), 3000)]; next = e + round(3 + div(e, 20)); }
   else if (role === 'O') { const back = podBack(i); T = [{ ...pod(0, 3, MEGA, back), w: 1500 }]; ramp = rampageOf(rand, e, i, back); if (back < 4000) T.push(steel(at(rand, 1, 2), 10500, i), rock(at(rand, 0, 1) * 3, Math.max(4, div(rockN(e, i) * 7, 10)), 10500, 0, i)); next = div(e * (100 + RAIN / 2), 100); }
   else if (role === 'L') T = [gapFor(rand, e, i)];
   // (which side is the better one for the expected army: −1 left, 1 right)
   const best = two && two[0][0] !== GUN ? ((after(e, two[0], f) > after(e, two[1], f)) !== !!swap ? -1 : 1) : 0;
   // THE DANGER beside the pair: one, never two — and what it costs the expected army
   if (d === 'r' || d === 'y') { T = gateRocks(rand, e, i, d === 'y', best); next = -4; }
-  else if (d === 's' || d === 'w') { T = hunter(rand, e, i, d === 's' ? SNATCHER : TRIPOD); next = -7; }
+  else if (d === 'U' || d === 'u') { if (d === 'U') T = hunt(rand, e); next = -4; }
   else if (d === 'a') { T = ambush(rand, e, i); next = -7; }
   else if (d === 'l') { T = [gapFor(rand, e, i)]; next = -3; }
   // the expected army takes the better side five times in six, with five sixths of the fire it could bring
@@ -234,7 +251,7 @@ export const AIMS = Object.freeze([65, 100, 145]), LATE = Object.freeze([45, 70,
 // ---- THE SECTORS (P3A): ~30 s each, every one drawn, CHECKED and drawn again until it is about as hard as any other sector of its place in the run. A stop of the mothership ends each one, every second stop
 //      is a ride to the next zone (the empty beat after it)
 /** how many beats the sector `k` (0 …) is long, its stop in it: ~30 s at the speed there · its first beat · the sector of a beat · is its stop a ride · its zone */
-export const lenOf = k => (k < 1 ? 11 : k < 4 ? 11 + k % 2 : k < 6 ? 12 : k < 7 ? 13 : 14);
+export const lenOf = k => (k < 1 ? 11 : k < 4 ? 11 + k % 2 : k < 5 ? 12 : k < 7 ? 13 : 14);
 /** THE RAMPAGE ends every second sector (the first at about 0:50, then about every minute): then the mothership comes */
 export const isRampage = k => k % 2 === 1;
 export const isRide = k => k % 2 === 1 && k < 2 * (ZONES_N - 1);
@@ -242,33 +259,43 @@ export const zoneOf = k => Math.min(ZONES_N, 1 + div(k, 2));
 export function firstOf(k) { let i = 0; for (let j = 0; j < k; j++) i += lenOf(j); return i; }
 export function sectorOf(i) { let k = 0, j = 0; while (j + lenOf(k) <= i) j += lenOf(k++); return k; }
 /** THE MIXES: what a sector has besides its base — never the same one twice in a row */
-export const MIXES = Object.freeze({ math: ['B'], even: ['D'], deadly: ['K'], crowds: ['F'], lasers: ['L'] });
-const NAMES = Object.keys(MIXES), base = k => (isRampage(k) ? ['G', 'P', 'D', 'f'] : ['Ww', 'o', 'm', 'f', 'G', 'P', 'D']), more = ['D', 'F', 'B', 'D'];
-const EMPTY = 'oFRYSLWw', PAIRS = 'GPBDKfmE';
-/** may the beats stand in this order? a pair first (the army may just have landed: nothing beside it); never two beats without a pair in a row (but for the storm's own two) */
+export const MIXES = Object.freeze({ math: ['B'], even: ['D'], deadly: ['K'], crowds: ['F'], lasers: ['L'], shield: ['d'] });
+const NAMES = Object.keys(MIXES), /** THE GUN of a sector without MEGA BOT, from the 3rd on (P3D): the MINIGUN, ROCKETS, the ARC in turn, each with its brute · what every sector has */
+  gunOf = (k, i) => (div(k, 2) % 3 === 1 ? `m${'b'.repeat(bruteBeats(i))}` : 'obb'), base = (k, i) => (isRampage(k) ? ['G', 'P', 'D', 'f'] : ['Ww', gunOf(k, i), 'f', 'G', 'P', 'D']), more = ['D', 'F', 'B', 'D'];
+const EMPTY = 'odbvFRYLWw', PAIRS = 'GPBDKfmE', TWOS = ['Ww', 'bb', 'ob', 'vv'];
+/** may the beats stand in this order? a pair first (the army may just have landed: nothing beside it); never two beats without a pair in a row (but the storm's own, a gun's stretch, the swoop) — and never a gun or a swoop last */
 function fits(R) {
   if (!PAIRS.includes(R[0]) || R[0] === 'm') return false;
-  for (let j = 0; j < R.length - 1; j++) if (EMPTY.includes(R[j]) && EMPTY.includes(R[j + 1]) && !(R[j] === 'W' && R[j + 1] === 'w')) return false;
-  return true;
+  for (let j = 0; j < R.length - 1; j++) if (EMPTY.includes(R[j]) && EMPTY.includes(R[j + 1]) && !TWOS.includes(R[j] + R[j + 1])) return false;
+  return !'bv'.includes(R[R.length - 1]);
 }
 /** the sector's beats in their order */
 function compose(rand, k, mix) {
   if (k === 0) return [...'0123gGREPF'];
   if (k === 1) return [...'GfPWwBKO**'];
-  const n = lenOf(k) - (isRide(k) ? 2 : 1), i0 = firstOf(k), tail = isRampage(k) ? ['O', ...'*'.repeat(megaBeats(i0 + n - 3))] : [], U = [...base(k), ...(isRampage(k) ? ['Ww'] : []), ...MIXES[mix]], m = n - tail.length;
-  let len = U.join('').length; for (let j = 0; len < m; j++, len++) U.push(more[j % more.length]); while (len > m) { const q = ['B', 'L', 'F', 'K', 'D'].find(r => U.includes(r)); U.splice(U.lastIndexOf(q), 1); len--; }
-  for (let q = 0; q < 400; q++) { for (let j = U.length - 1; j > 0; j--) { const p = at(rand, 0, j); [U[j], U[p]] = [U[p], U[j]]; } const R = [...U.join('')]; if (fits(R) && !(tail.length && EMPTY.includes(R[m - 1]))) return [...R, ...tail]; }
-  return [...'GPWwDBfDmPGD'.slice(0, m), ...tail];
+  const n = lenOf(k) - (isRide(k) ? 2 : 1), i0 = firstOf(k), him = isRampage(k), tail = him ? ['O', ...'*'.repeat(megaBeats(i0 + n - 3))] : [], m = n - tail.length, swoop = him ? 'v'.repeat(ufoBeats(i0 + m)) : '', U = [...base(k, i0 + m), ...MIXES[mix]], room = m - swoop.length;
+  let len = U.join('').length; for (let j = 0; len < room; j++, len++) U.push(more[j % more.length]); while (len > room) { const q = ['B', 'L', 'F', 'd', 'K', 'D'].find(r => U.includes(r)); U.splice(U.lastIndexOf(q), 1); len--; }
+  // (MEGA BOT's sectors: THE UFO's three pairs + his swoop stand together somewhere behind the first pair, and a pair comes between him + the pod)
+  if (him) for (let j = 0; j < U.length && U.filter(r => PAIRS.includes(r)).length < 5; j++) if (!PAIRS.includes(U[j])) U[j] = 'B';
+  for (let q = 0; q < 400; q++) {
+    for (let j = U.length - 1; j > 0; j--) { const p = at(rand, 0, j); [U[j], U[p]] = [U[p], U[j]]; }
+    const R = [...U.join('')], h = him ? at(rand, 1, room - 4) : 0; if (him) { if (![0, 1, 2].every(j => PAIRS.includes(R[h + j]))) continue; R.splice(h + 3, 0, ...swoop); }
+    if (fits(R) && !(tail.length && EMPTY.includes(R[m - 1]))) return [...R, ...tail];
+  }
+  return him ? [...`GPDf${swoop}PGDPGDPG`.slice(0, m), ...tail] : [...`G${gunOf(k, i0 + m)}PWwDfGPDGPD`.slice(0, m)];
 }
 /** THE DANGERS BESIDE THE PAIRS: one each, dealt so that their shares hold over a run (DEAL, of a hundred pairs — the first pair of a sector stays clean), never one that would meet what stands before it */
-export const DEAL = Object.freeze({ r: 26, y: 38, s: 13, w: 13, a: 18, l: 6 });
+export const DEAL = Object.freeze({ r: 30, y: 44, a: 26, l: 6 });
 function dangers(rand, S, k, R) {
+  const v = R.indexOf('v');
   return R.map((role, j) => {
+    // (THE UFO hunts beside the three pairs before his swoop: nothing else stands there — nor beside the MINIGUN's pair)
+    if (v > 0 && j >= v - 3 && j <= v) return j === v ? 'v' : j === v - 3 ? 'U' : 'u'; if (role === 'm') return '.';
     const i = firstOf(k) + j, was = R[j - 1]; if (!PAIRS.includes(role) || j === 0 || i < 8) return '.';
     let best = '.', top = -1e9;
     for (const d of Object.keys(DEAL)) {
       if (i < 12 && d !== 'r' && d !== 'y') continue; if (d === 'l' && (i < 18 || was === 'L' || R.includes('L'))) continue;
-      if ((d === 'r' || d === 'y') && was === 'w') continue; if ('sw'.includes(d) && was === 'F') continue;
+      if ((d === 'r' || d === 'y') && was === 'w') continue;
       const owed = DEAL[d] * (S.dn + 1) - 100 * (S.dc[d] || 0) + at(rand, 0, 60); if (owed > top) { top = owed; best = d; }
     }
     if (best !== '.') S.dc = { ...S.dc, [best]: (S.dc[best] || 0) + 1 }; S.dn++; return best;
@@ -283,7 +310,8 @@ export function paper(L, i, a, p, q) {
       if (T.k === LASER) a -= div(a * Math.max(0, w - T.w) * cutAt(i), w * 100);
       else if (T.k === STEEL) a -= div(a * 5, 100);
       else if (T.k === BLOB || T.k === ROGUES) a -= div(Math.max(0, T.n - f) * Math.min(T.k === ROGUES ? w : T.w, w), 2 * w);
-      else if (T.k === SNATCHER || T.k === TRIPOD) a -= div(a * 8, 100);
+      else if (T.k === UFO) a -= div(a * 12, 100);
+      else if (T.k === BRUTE) a -= div(a * 6, 100);
       else if (T.k === ROCK) a -= div(T.n + div(a * 30, 100), 6);
       else if (T.k === STRAY) a += div(T.v * 2, 3);
     }
@@ -311,7 +339,7 @@ function done({ best, k }) {
   const none = plan => freeze({ ...only(), e: best.S.e, aim: 100, role: plan, plan, mix: best.mix });
   return { S: best.S, L: [...best.L, none('T'), ...(isRide(k) ? [none('_')] : [])] };
 }
-const fresh = () => ({ e: 1, gun: PISTOL, k: 0, aims: [100, 100, 100], f: 0, d: 0, crowds: 0, stay: 0, pods: 0, minis: 0, dc: {}, dn: 0, mix: '' });
+const fresh = () => ({ e: 1, gun: PISTOL, k: 0, aims: [100, 100, 100], f: 0, d: 0, crowds: 0, bt: null, pods: 0, minis: 0, dc: {}, dn: 0, mix: '' });
 // (a beat needs the ones before it: the last seed's are kept — a memory, never a state: any index of any seed gives what it always gave)
 let memo = { seed: null, S: null, L: [], k: 0, J: null };
 const open = seed => { if (memo.seed !== seed) memo = { seed, S: fresh(), L: [], k: 0, J: null }; };
@@ -335,16 +363,24 @@ export function planAt(seed, i) {
 export function startOf(seed, z) { const i = firstOf(2 * (Math.max(1, Math.min(ZONES_N, z)) - 1)); return { i, y: i * GATE_EVERY, count: i ? curve(i) : 1 }; }
 /** a course of only one thing: the safe opening, then it, every other beat, a little more each time */
 function lone(seed, i) {
-  const id = seed.slice(ONLY.length), rand = rngFrom(hashString(`${seed}:${i}`)), a = 30 + 4 * i, stays = id === 'snatcher' || id === 'tripod';
+  const id = seed.slice(ONLY.length), rand = rngFrom(hashString(`${seed}:${i}`)), a = 30 + 4 * i;
   if (i < 3) return pair(...opening(rand, i));
   if (id === 'laser') return i % 2 ? pair([ADD, round(10 + 3 * i)], [ADD, round(14 + 2 * i)]) : only(gapFor(rand, a, i * 3, i > 8 && i % 4 === 0));
-  if ((i - 3) % (stays ? 5 : 2)) return pair([ADD, round(10 + 3 * i)], [ADD, round(14 + 2 * i)]);
+  const more = () => pair([ADD, round(10 + 3 * i)], [ADD, round(14 + 2 * i)]), c = i - 3;
+  // (HIS HUNT: three pairs, the swoop, a breath · THE BRUTE: behind the MINIGUN, behind ROCKETS, behind the ARC)
+  if (id === 'ufo') { const u = c % 7; return u === 0 ? { ...more(), things: hunt(rand, a) } : u === 3 || u === 4 ? only() : more(); }
+  if (id === 'brute') {
+    const u = c % 14, g = u < 4 ? i - u : u >= 6 && u < 9 ? i - u + 6 : u >= 10 && u < 13 ? i - u + 10 : -1, kind = u < 4 ? 'mini' : u < 9 ? 'rockets' : 'arc', b = a - 4 * (i - g);
+    if (g < 0) return more(); if (g === i) return kind === 'mini' ? pair([GUN, MINIGUN, ADD, 0], [ADD, round(10 + 3 * i)]) : only(pod(0, 5, kind === 'arc' ? ARC : ROCKETS, gunBack(i)));
+    return only(...comes(rngFrom(hashString(`${seed}:pack ${g}`)), b, g, kind, i - g));
+  }
+  if (c % 2) return pair([ADD, round(10 + 3 * i)], [ADD, round(14 + 2 * i)]);
   if (id === 'steel') return only(...grays(rand, i));
-  return only(...(id === 'rock' ? rocks(rand, a, i + 6) : stays ? stayer(rand, a, i, id === 'tripod' ? TRIPOD : SNATCHER) : crowd(rand, a, i, id === 'rogues' ? ROGUES : BLOB)));
+  return only(...(id === 'rock' ? rocks(rand, a, i + 6) : crowd(rand, a, i, id === 'rogues' ? ROGUES : BLOB)));
 }
 /** THE COMBAT PROOF: everything at once, for ever */
 const STAGE = [blob(-2600, 900, 1500, 15000), blob(2600, 900, 1500, 5000), stray(1, 1, 12000), rogues(0, 300, 8000), rock(0, 60, 3000, 5), rock(2, 60, 7000), steel(1, 5000), steel(3, 9000)];
-const COMBAT = freeze([pair([MUL, 3], [SUB, 80], ...STAGE), pair([ADD, 5], [MUL, 3], ...STAGE.slice(1), snatcher(-1500, 9000), tripod(2900, 9000, 1)), pair([GUN, MINIGUN, ADD, 0], [SUB, 60], ...STAGE, pod(0, 9, MEGA)), pair([SUB, 40], [ADD, 30], ...STAGE, laser(1200, 2600, LZ.v, 1900)), pair([MUL, 2], [ADD, 90], ...STAGE)]);
+const COMBAT = freeze([pair([MUL, 3], [SUB, 80], ...STAGE), pair([ADD, 5], [MUL, 3], ...STAGE.slice(1), ufo(-1500, 9000, 1, LOOK - UF.hi), brute(1500, 9000, 1, -20000)), pair([GUN, MINIGUN, ADD, 0], [SUB, 60], ...STAGE, pod(0, 9, MEGA)), pair([SUB, 40], [ADD, 30], ...STAGE, laser(1200, 2600, LZ.v, 1900)), pair([MUL, 2], [ADD, 90], ...STAGE)]);
 
 /** beat `i` (0 …) of a seed's course → { i, y (its line, FP), l: [op, n, …] | null, r, things } */
 export function rowAt(seed, i) {
