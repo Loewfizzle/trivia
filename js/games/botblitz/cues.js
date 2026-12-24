@@ -12,7 +12,7 @@ export const CUES = Object.freeze({
   DOWN: 'target-down',                                                                   // an enemy, a rock or a pod is shot down → { kind, x, f, n = bots back, gold }
   HIT: 'contact',                                                                        // bots + a crowd trade 1 : 1 → { kind, n } (many a second: rate-limit it)
   LIFT: 'beam-lift', CRASH: 'rock-crash', SHIELDED: 'shield-burst',                      // the beam takes some · a rock runs into the army · a crowd or a rock bursts on the shield
-  LOCK: 'missile-lock', BLAST: 'missile-hits', SWOOP: 'ufo-swoops',                      // THE UFO (P3D): the ring locks + the missile leaves → { x, n = which of the three } · it lands → { n, him } · he comes down
+  HUNT: 'ufo-hunts', LOCK: 'missile-lock', BLAST: 'missile-hits', SWOOP: 'ufo-swoops',                      // THE UFO (P3D): he hangs up there (silent) · the ring locks + the missile leaves → { x, n = which of the three } · it lands → { n, him } · he comes down
   PART: 'brute-breaks', ROAR: 'brute-roars', RUN: 'brute-charges', TRAMPLE: 'brute-tramples', SLAM: 'brute-in-the-rail',   // THE BRUTE: plates (1), an arm (2) → { n } · the lane is locked · he runs · … over them → { n, him } · … into the rail
   GONE: 'enemy-gone',                                                                    // a hunter leaves → { kind, n = the bots he keeps }
   STRAY: 'stray-in', SPECIAL: 'special-on', SPENT: 'special-off', VOLLEY: 'rockets-off', BOOM: 'rocket-hit', ZAP: 'arc-strike',
@@ -35,6 +35,6 @@ export function cue(name, detail = null) { if (player && player.cue && !hushed) 
 /** the music by zone: 1 … 5 · null = stop */
 export function music(zone) { if (player && player.music) { try { player.music(zone); } catch { /* sound is polish */ } } }
 /** the hook of an engine event (all but `gate` + `out`) */
-export const EVENT_CUE = Object.freeze({ flip: CUES.FLIP, down: CUES.DOWN, trade: CUES.HIT, burst: CUES.SHIELDED, lift: CUES.LIFT, crash: CUES.CRASH, lock: CUES.LOCK, blast: CUES.BLAST, swoop: CUES.SWOOP, part: CUES.PART, roar: CUES.ROAR, charge: CUES.RUN, trample: CUES.TRAMPLE, slam: CUES.SLAM, gone: CUES.GONE, stray: CUES.STRAY, special: CUES.SPECIAL, spent: CUES.SPENT, volley: CUES.VOLLEY, mega: CUES.MEGA, fading: CUES.FADE, crush: CUES.CRUSH, unmega: CUES.UNMEGA, slice: CUES.SLICE, clean: CUES.CLEAN, dock: CUES.DOCK, bank: CUES.BANK, undock: CUES.UNDOCK, boom: CUES.BOOM, zap: CUES.ZAP, crack: CUES.CRACK, repair: CUES.REPAIR });
+export const EVENT_CUE = Object.freeze({ flip: CUES.FLIP, down: CUES.DOWN, trade: CUES.HIT, burst: CUES.SHIELDED, lift: CUES.LIFT, crash: CUES.CRASH, hunt: CUES.HUNT, lock: CUES.LOCK, blast: CUES.BLAST, swoop: CUES.SWOOP, part: CUES.PART, roar: CUES.ROAR, charge: CUES.RUN, trample: CUES.TRAMPLE, slam: CUES.SLAM, gone: CUES.GONE, stray: CUES.STRAY, special: CUES.SPECIAL, spent: CUES.SPENT, volley: CUES.VOLLEY, mega: CUES.MEGA, fading: CUES.FADE, crush: CUES.CRUSH, unmega: CUES.UNMEGA, slice: CUES.SLICE, clean: CUES.CLEAN, dock: CUES.DOCK, bank: CUES.BANK, undock: CUES.UNDOCK, boom: CUES.BOOM, zap: CUES.ZAP, crack: CUES.CRACK, repair: CUES.REPAIR });
 /** the hook of a gate's kind (tuning.js: ADD 1 · SUB 2 · MUL 3 · DIV 4 · GUN 5) */
 export const GATE_CUE = Object.freeze([null, CUES.PLUS, CUES.MINUS, CUES.TIMES, CUES.DIVIDE, CUES.GUN]);

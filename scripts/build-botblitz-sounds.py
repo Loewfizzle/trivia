@@ -71,6 +71,7 @@ def read(name):
 def lead(x, t=0.1):
     """samples until the attack: the first 10 % of the first 120 ms' peak, past anything under 3 % of the whole peak"""
     a = np.abs(x); i = int(np.argmax(a > 0.03 * a.max())); q = a[i:i + 5760]; return i + int(np.argmax(q > t * q.max()))
+CUT = {'missile-lock': 1.03, 'missile-fire': 0.95}   # (s: the missile lands 0.9 s after the lock, played at 1.1: its beeps run up to the bang, what comes after that would only lie on the boom; the same for the missile's own hiss)
 def tail(x): a = np.abs(x); return x[:int(len(a) - np.argmax(a[::-1] > 0.004 * a.max()))].copy()
 def level(x, ring, most=9):
     """up to LEVEL through the phone's speaker; the limiter never takes more than `most` dB"""
@@ -93,7 +94,7 @@ def swing(x): e = env(np.concatenate([phone(x, True)] * 2), 2400); return float(
 def effect(x, m, name):
     ring = m['loop']; note = ''
     if not ring:
-        x = x[max(0, lead(x) - 48):].copy(); x[:48] *= ramp(48); x = tail(x); n = int(m['secs'] * 1.1 * SR); k = int(0.25 * m['secs'] * SR) if len(x) > n * 1.02 else int(0.012 * SR); x = x[:n].copy(); x[-k:] *= 1 - ramp(k)
+        x = x[max(0, lead(x) - 48):].copy(); x[:48] *= ramp(48); x = tail(x); n = int(CUT.get(name, m['secs'] * 1.1) * SR); k = int(0.25 * m['secs'] * SR) if len(x) > n * 1.02 else int(0.012 * SR); x = x[:n].copy(); x[-k:] *= 1 - ramp(k)
     if name in EVEN: was = swing(x); x = even(x); note = f'evened out: {was:.1f} -> {swing(x):.1f} dB inside the loop'
     loss = loudest(x) - loudest(phone(x, ring)); g = -min(9, loss) if loss > 3 else 0
     if g: x = shelf(x, g, ring)

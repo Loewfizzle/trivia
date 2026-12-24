@@ -13,7 +13,7 @@ import { createSfx } from '../js/games/botblitz/sfx.js';
 import { createRun, steer, step, hashOf, isOver, isLive } from '../js/games/botblitz/engine.js';
 import { autopilot } from '../js/games/botblitz/bot.js';
 import { TOUR_SEED, ONLY } from '../js/games/botblitz/course.js';
-import { STEEL, LIT, TRIPOD, SNATCHER, ROGUES, ROCK, SHIELD, MINIGUN, RIFLE, MEGA, MG } from '../js/games/botblitz/tuning.js';
+import { STEEL, LIT, UFO, BRUTE, UF, BR, ROGUES, ROCK, SHIELD, MINIGUN, RIFLE, MEGA, MG } from '../js/games/botblitz/tuning.js';
 
 const url = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(url(p), 'utf8');
 const DIR = 'assets/botblitz/sound/';
@@ -21,7 +21,7 @@ const DIR = 'assets/botblitz/sound/';
 test('THE FILES: every sound of the set is there, small, as built; every one has its place in the mix; nothing built for later is ever asked for', () => {
   const names = Object.keys(SET), later = Object.keys(LATER), all = [...names, ...later].sort();
   assert.deepEqual(readdirSync(url(DIR)).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort(), all);
-  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 52); assert.equal(later.length, 8);
+  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 54); assert.equal(later.length, 8);
   let kb = 0; for (const n of names) { const s = statSync(url(`${DIR}${n}.mp3`)).size; assert.ok(s < 45_000, `${n}: ${s}`); kb += s / 1024; }
   assert.ok(kb < 800, `${kb.toFixed(0)} KB for the game`);
   for (const [n, f] of Object.entries({ ...SET, ...LATER })) { assert.ok(Math.abs(f.phone + 20) < (n === 'alone-heart' ? 3 : 2.6), `${n}: one loudness (${f.phone} dB)`); assert.equal(!!f.loop, ['gun-minigun', 'rock-roll', 'saucer-beam', 'laser-hum', 'alone-heart'].includes(n)); }
@@ -82,14 +82,14 @@ test('THE EARS ONLY READ: a run that is listened to is the same run, tick for ti
   for (const f of ['ears.js', 'sound.js', 'mix.js', 'sfx.js']) assert.doesNotMatch(read(`js/games/botblitz/${f}`), /\b(?:run|T|r|g)\.(?:hp|st|tm|count|cx|x|y|n|op|gun|mini|shots|hits)\s*(?:[-+*/]?=(?!=)|\+\+|--)/, `${f} writes nothing into the run`);
 });
 
-test('THE HOOKS over real courses: shots on metal only while a locked gate is lit, a half-broken rock once, the walker\'s hops, the beam from its lock on, the charge once an army', () => {
+test('THE HOOKS over real courses: shots on metal only while a locked gate is lit, a half-broken rock once, the brute\'s steps + his roar, the lock with its missile, the blast 0.9 s later, the beam from the moment the UFO comes down, the charge once an army', () => {
   const T = played({ seed: TOUR_SEED, count: 1, ticks: 6000 });
   assert.ok(T.cues[CUES.COUNT].length > 50); assert.ok(T.cues[CUES.METAL].length > 5);
   const R = played({ seed: `${ONLY}rock`, count: 300, gun: RIFLE, ticks: 2400 }); assert.ok(R.cues[CUES.CHIP].length > 10); const half = R.cues[CUES.CHIP].filter(e => e.half).map(e => e.id); assert.equal(new Set(half).size, half.length); assert.ok(half.length > 0 && R.B.of('rock-crack').length === half.length);
   assert.ok(R.cues[CUES.ROLL].some(e => e.near > 0.5) && R.cues[CUES.ROLL].some(e => e.near === 0));
-  const W = played({ seed: `${ONLY}tripod`, count: 200, gun: RIFLE, ticks: 2400 }); assert.ok(W.cues[CUES.STEP].length >= 4); const n = [W.B.of('tripod-step-1').length, W.B.of('tripod-step-2').length]; assert.ok(Math.abs(n[0] - n[1]) <= 1, `the two steps in turn: ${n}`);
-  const warned = W.cues[CUES.WARN].length; assert.equal(W.B.of('tripod-warn').length, warned); for (const s of W.cues[CUES.STOMP] || []) assert.ok(W.cues[CUES.WARN].some(w => s.t - w.t > 40 && s.t - w.t < 70), 'each stomp was warned of');
-  const S = played({ seed: `${ONLY}snatcher`, count: 200, gun: RIFLE, ticks: 2400 }), lock = S.cues[CUES.WARN][0].t, on = S.cues[CUES.BEAM].filter(e => e.on > 0); assert.ok(Math.abs(on[0].t - lock) <= 1 && on[0].on < 0.6, 'it swells from the lock on'); assert.ok(on.some(e => e.on === 1));
+  const W = played({ seed: `${ONLY}brute`, count: 200, gun: RIFLE, ticks: 3600 }); assert.ok(W.cues[CUES.STEP].length >= 8); const n = [W.B.of('tripod-step-1').length, W.B.of('tripod-step-2').length]; assert.ok(Math.abs(n[0] - n[1]) <= 1, `the two steps in turn: ${n}`);
+  const roars = W.cues[CUES.ROAR]; assert.ok(roars.length >= 1); assert.equal(W.B.of('tripod-warn').length, roars.length); for (const s of [...(W.cues[CUES.TRAMPLE] || []), ...(W.cues[CUES.SLAM] || [])]) assert.ok(roars.some(w => s.t - w.t === BR.roar + BR.run), 'each charge was warned of'); assert.equal(W.B.of('gate-metal').filter(c => (W.cues[CUES.SLAM] || []).some(s => Math.abs(s.t / 60 - c.t) < 0.02)).length, 0, 'never the clang');
+  const S = played({ seed: `${ONLY}ufo`, count: 200, gun: RIFLE, ticks: 3000 }), lock = S.cues[CUES.SWOOP][0].t, on = S.cues[CUES.BEAM].filter(e => e.on > 0); assert.ok(Math.abs(on[0].t - lock) <= 1 && on[0].on < 0.6, 'it swells as he comes down'); const K = S.cues[CUES.LOCK], P = S.cues[CUES.BLAST]; assert.ok(K.length >= 3); assert.deepEqual([S.B.of('missile-lock').length, S.B.of('rocket-boom').length], [K.length, P.length]); P.forEach((e, i) => assert.equal(e.t - K[i].t, UF.fall)); const beep = SET['missile-lock'].dur / S.B.of('missile-lock')[0].rate; assert.ok(beep >= UF.fall / 60 - 0.05, `its tone lasts until the bang: ${beep} s`); assert.ok(on.some(e => e.on === 1));
   const C = played({ seed: `${ONLY}rogues`, count: 300, gun: RIFLE, ticks: 2400 }); assert.ok(C.cues[CUES.CHARGE].length >= 1); assert.equal(C.B.of('rogue-charge').length, C.cues[CUES.CHARGE].length);
 });
 
@@ -147,7 +147,7 @@ test('THE ANNOUNCER: his BOT BLITZ with the run\'s start; a new best after the r
 
 test('THE PRIORITIES: announcer, warnings, flips + booms, dings, enemies, guns — the guns quieter than the dings, the minigun the loudest gun, and each gives way to all above it', () => {
   assert.deepEqual([SAY, WARN, BIG, DING, FOE, GUN], [0, 1, 2, 3, 4, 5]);
-  const cls = n => MIX[n][0], db = n => MIX[n][1]; assert.deepEqual(['say-record', 'tripod-warn', 'saucer-beam', 'rogue-charge', 'gate-flip', 'rock-boom', 'gate-ding', 'blob-splat', 'gun-minigun'].map(cls), [SAY, WARN, WARN, WARN, BIG, BIG, DING, FOE, GUN]);
+  const cls = n => MIX[n][0], db = n => MIX[n][1]; assert.deepEqual(['say-record', 'missile-lock', 'tripod-warn', 'saucer-beam', 'rogue-charge', 'gate-flip', 'rock-boom', 'gate-ding', 'blob-splat', 'gun-minigun'].map(cls), [SAY, WARN, WARN, WARN, WARN, BIG, BIG, DING, FOE, GUN]); assert.ok(db('missile-lock') >= db('tripod-warn'), 'the lock stands clear over the rest');
   assert.ok(db('gun-pistol') < db('gun-minigun') && db('gun-rifle') < db('gun-minigun') && db('gun-minigun') < db('gate-ding') && db('gate-ding') < db('gate-flip') && db('gate-flip') < db('say-botblitz'));
   for (const d of DUCK) { assert.equal(d.down.length, CLASSES.length); for (let c = 0; c < d.down.length; c++) { assert.ok(c <= d.by ? d.down[c] === 0 : d.down[c] <= 0); if (c > d.by + 1) assert.ok(d.down[c] <= d.down[c - 1]); } }
   assert.ok(CLASSES.reduce((n, c) => n + c.most, 0) <= VOICES); for (const n of ['gate-metal', 'bot-lost', 'rogue-clash', 'bot-chirp', 'blob-splat']) assert.ok(MIX[n][2] >= 80 && MIX[n][3] > 0, `${n}: a limit + a stray pitch`); assert.ok(MIX['bot-chirp'][2] >= 5000);
@@ -167,7 +167,7 @@ function desk({ fail = [], unlocked = true, effects = true } = {}) {
 }
 
 test('THE PLAYER: all of it fetched + decoded before a run, addresses that change with the files; a missing or broken file, a locked or muted phone = silence, nothing queued, nothing thrown', async () => {
-  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 50); assert.equal(S.asked.length, 52); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
+  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 52); assert.equal(S.asked.length, 54); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
   assert.equal(S.sfx.play('gate-ding'), false); assert.equal(S.sfx.play('gate-bad'), false); assert.equal(S.sfx.play('no-such'), false); assert.equal(S.sfx.play('gate-flip'), true); assert.equal(S.srcs.length, 1);
   S.unlocked = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.sfx.loop('gun-minigun', 1), false); S.unlocked = true; S.effects = false; assert.equal(S.sfx.play('rock-boom'), false); S.effects = true; assert.equal(S.srcs.length, 1, 'nothing was kept for later');
   S.sfx.on = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.playing(), 0, 'off = everything stops'); S.sfx.on = true; assert.equal(S.sfx.play('rock-boom'), true);

@@ -58,7 +58,7 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.ROLL](e) { out.loop('rock-roll', e.near); },
     [CUES.CHIP](e) { if (e.half) p('rock-crack'); },
     [CUES.CRASH](e) { p('rock-hit'); if (e.kind === STEEL) clang(0.62, 1.7); },
-    // THE UFO: the lock is a warning + stands clear over the rest (a touch faster than its file: its last, steady tone ends in the bang) · the missile leaves · it lands: the rockets' boom, bigger
+    // THE UFO: the lock is a warning + stands clear over the rest (a touch faster than its file: its beeps run up to the bang) · the missile leaves · it lands: the rockets' boom, bigger
     [CUES.LOCK]() { p('missile-lock', { rate: 1.1 }); p('missile-fire', { at: 0.05 }); },
     [CUES.BLAST](e) { p('rocket-boom', { rate: 0.84, gain: e.n || e.him ? 2 : 1.5 }); },
     [CUES.SWOOP]() { p('missile-fire', { rate: 0.62, gain: 0.55 }); },

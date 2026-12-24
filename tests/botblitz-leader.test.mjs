@@ -7,7 +7,7 @@ import * as K from '../js/games/botblitz/tuning.js';
 import { rowAt, STRESS_SEED } from '../js/games/botblitz/course.js';
 import { createHuman, wants } from '../js/games/botblitz/bot.js';
 
-const { ADD, SUB, MUL, DIV, GUN, RIFLE, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, LASER, STEEL, SHIELD, MEGA, LEAD, BEAM, BY, SN, TR, LZ, ROCK_W, ROCK_LANES, ROCK_AT, ROCK_V, AHEAD } = K;
+const { ADD, SUB, MUL, DIV, GUN, RIFLE, BLOB, UFO, BRUTE, ROGUES, ROCK, POD, LASER, STEEL, SHIELD, MEGA, LEAD, BEAM, BY, UF, BR, LZ, ROCK_W, ROCK_LANES, ROCK_AT, ROCK_V, AHEAD } = K;
 function scene({ count = 100, gun = 0, special = 0, cr = 0, things = [], rows = [] } = {}) {
   const run = createRun({ seed: STRESS_SEED, count, gun, special });
   run.next = 1e6; run.cr = cr; run.rows = rows.map((r, i) => ({ i, ...r })); run.fa = -1e9;
@@ -22,7 +22,7 @@ const steel = (x, y = 5000, more = {}) => ({ k: STEEL, y, x, w: ROCK_W, d: 900, 
 const play = (o, x = 0, n = 150) => { const run = scene(o); run.cx = x; steer(run, x); const ev = go(run, n); return { run, ev, cracks: of(ev, 'crack'), out: run.st === ST_OUT }; };
 
 test('GRAY STEEL hits the leader only if it covers HIS OWN width as its middle passes his line — long after it took its drones at the army\'s front; an edge hit costs only drones', () => {
-  assert.deepEqual([LEAD.half, LEAD.stomp, LEAD.safe / K.TICK_HZ], [350, 1050, 3]);
+  assert.deepEqual([LEAD.half, LEAD.blast, LEAD.safe / K.TICK_HZ], [350, 1050, 3]);
   const edge = ROCK_W + LEAD.half;
   for (const [x, hit] of [[0, 1], [edge - 1, 1], [-edge + 1, 1], [edge, 0], [-edge, 0], [edge + 400, 0]]) for (const n of [30, 200, 500]) { const p = play({ count: n, things: [steel(x, 8000)] }); assert.equal(p.cracks.length, hit, `${n} at ${x}`); if (halfWidth(n) + ROCK_W - Math.abs(x) >= 300) { assert.equal(of(p.ev, 'crash').length, 1, 'the drones once'); assert.ok(p.run.count < n && p.run.count > 1); } }
   const p = play({ count: 300, things: [steel(0, 9000)] }), c = of(p.ev, 'crash')[0], k = p.cracks[0]; assert.ok(k.t - c.t > 15, `${k.t - c.t} ticks between the front and him`); assert.ok(c.f > 3000 && Math.abs(k.f) <= 200, `${c.f} · ${k.f}`); assert.deepEqual([k.kind, k.by, c.on], [STEEL, BY + STEEL, 1]);
@@ -48,19 +48,19 @@ test('A LASER GATE slices the drones once at the army\'s flanks and is judged ag
   const run = scene({ count: 300, things: [{ k: LASER, y: 7000, x: 1200, w: 900 }] }); steer(run, -800); const ev = go(run, 90, r => { if (r.count < 300) steer(r, 1100); }); assert.deepEqual([of(ev, 'slice').length, of(ev, 'crack').length], [1, 0]);
 });
 
-test('THE STOMP cracks him when its middle lands within 1.05 units of him; CROWDS + THE BEAM take only drones while he has any — alone they are direct hits', () => {
-  const stomp = (count, d) => { const run = scene({ count, things: [{ k: TRIPOD, n: 9000, y: 9000, w: TR.w, r: 1 }] }); const ev = go(run, 140, r => { const T = r.things[0]; if (T && T.st === 2) { r.cx = 0; steer(r, 0); T.ax = d; } }); return { ev, run, c: of(ev, 'crack') }; };
-  for (const n of [1, 150]) { assert.equal(stomp(n, 1050).c.length, 1); assert.equal(stomp(n, -1050).c.length, 1); assert.equal(stomp(n, 1051).c.length, 0); } assert.ok(stomp(150, 1300).run.count < 150, 'the drones under it die'); assert.equal(stomp(1, 1300).run.count, 1);
+test('A MISSILE cracks him when its middle lands within 1.05 units of him; CROWDS take only drones while he has any — alone they are direct hits; THE BEAM of the UFO never touches him, not even alone (P3D)', () => {
+  const blast = (count, d) => { const run = scene({ count, things: [{ k: UFO, n: 9000, y: UF.hi, w: UF.w, st: 1, turn: 1, tm: UF.fall - 3, ax: d }] }); return { ev: go(run, 6), run, get c() { return of(this.ev, 'crack'); } }; };
+  for (const n of [1, 150]) { assert.equal(blast(n, 1050).c.length, 1); assert.equal(blast(n, -1050).c.length, 1); assert.equal(blast(n, 1051).c.length, 0); } assert.ok(blast(150, 1300).run.count < 150, 'the drones under it die'); assert.equal(blast(1, 1300).run.count, 1);
   const crowd = n => play({ count: n, things: [{ k: BLOB, n: 60, y: 3000, w: 4200, d: 750 }] }); assert.equal(crowd(300).cracks.length, 0); const a = crowd(1); assert.deepEqual([a.cracks.length, a.run.count, a.out], [1, 1, false]);
   assert.equal(play({ count: 1, things: [{ k: BLOB, n: 60, y: 3000, x: 1400 + LEAD.half, w: 1400, d: 750 }] }).cracks.length, 0, 'beside him');
-  const beam = n => { const run = scene({ count: n, things: [{ k: SNATCHER, n: 9000, y: 8000, w: SN.w, r: 1 }] }); return { ev: go(run, 200), run }; }; assert.equal(of(beam(200).ev, 'crack').length, 0); assert.equal(of(beam(1).ev, 'crack').length, 1); assert.equal(beam(1).run.count, 1);
+  const beam = n => { const run = scene({ count: n, things: [{ k: UFO, n: 9000, y: UF.f, w: UF.w, st: 3 }] }); return { ev: go(run, 200), run }; }; for (const n of [200, 12, 1]) { const b = beam(n); assert.equal(of(b.ev, 'crack').length, 0, `${n}`); assert.ok(b.run.count >= 1 && (n === 1 || b.run.count < n)); }
   // exactly one left is no crack
   const one = play({ count: 21, rows: [{ y: 600, l: gate(SUB, 20), r: gate(SUB, 20) }] }); assert.deepEqual([one.run.count, one.cracks.length], [1, 0]);
 });
 
 test('AFTER A CRACK: 3 s nothing touches him or his drones — but gates still count, never under 1 and never a crack; then a second direct hit is the end', () => {
   const danger = y => [steel(0, y), rock(900, 0, y + 1500), { k: BLOB, n: 90, y: y + 2500, w: 4200, d: 750 }, { k: LASER, y: y + 6000, x: 3500, w: 700 }], run = scene({ count: 200, things: [steel(0, 5000), ...danger(9000)], rows: [{ y: 16000, l: gate(SUB, 50), r: gate(SUB, 50) }, { y: 18000, l: gate(SUB, 9999), r: gate(ADD, 1) }] });
-  run.sp = 0; const ev = go(run, 200), c = of(ev, 'crack')[0]; assert.equal(of(ev, 'crack').length, 1); const after = of(ev, 'gate'), lost = ev.filter(e => e.t > c.t && ['crash', 'trade', 'slice', 'lift', 'stomp'].includes(e.k)); assert.equal(lost.length, 0, 'the drones are safe too');
+  run.sp = 0; const ev = go(run, 200), c = of(ev, 'crack')[0]; assert.equal(of(ev, 'crack').length, 1); const after = of(ev, 'gate'), lost = ev.filter(e => e.t > c.t && ['crash', 'trade', 'slice', 'lift', 'blast', 'trample'].includes(e.k)); assert.equal(lost.length, 0, 'the drones are safe too');
   assert.equal(after[0].to, after[0].from - 50, 'a gate counts'); assert.deepEqual([after[1].to, run.count, run.st], [1, 1, 0], 'never under 1, no second hit');
   const at = t => { const r = scene({ count: 200, cr: 1, things: [steel(0, 5000)] }); r.sf = t; return go(r, 60), r; }; assert.equal(at(180).st, 0); const e = at(0); assert.deepEqual([e.st, e.by], [ST_OUT, BY + STEEL]);
   const s = scene({ count: 200, things: [steel(0, 3000)] }); go(s, 60, r => { if (r.cr) assert.ok(r.sf > 0 && r.sf <= LEAD.safe); }); const n = s.sf; go(s, n); assert.equal(s.sf, 0);
@@ -83,7 +83,7 @@ test('THE GATES + THE LEADER: − below 1 is a direct hit; ÷ never is; where bo
 test('THE REPAIR: every stop of the mothership + a SHIELD; nothing cracks him under a SHIELD, at a stop or as MEGA BOT — a − that takes the last drone there leaves him alone, not cracked; he comes out of MEGA BOT as he went in', () => {
   const pod = scene({ count: 60, cr: 1, things: [{ k: POD, n: 0, st: 1, y: 300, d: 0, w: 800, v: SHIELD }] }), ev = go(pod, 3); assert.deepEqual([pod.cr, pod.mends, of(ev, 'repair').length, of(ev, 'repair')[0].how], [0, 1, 1, 1]);
   const whole = scene({ count: 60, things: [{ k: POD, n: 0, st: 1, y: 300, d: 0, w: 800, v: SHIELD }] }); assert.equal(of(go(whole, 3), 'repair').length, 0, 'nothing to repair, nothing said');
-  for (const special of [SHIELD, MEGA]) { const p = play({ count: 40, special, things: [{ k: LASER, y: 9000, x: 3600, w: 700 }, { k: TRIPOD, n: 9000, y: 9000, w: TR.w }], rows: [{ y: 6000, l: gate(SUB, 90), r: gate(ADD, 1) }] }, -500, 200); assert.deepEqual([p.cracks.length, p.run.count, p.run.cr, p.out], [0, 1, 0, false], `${special}`); }
+  for (const special of [SHIELD, MEGA]) { const p = play({ count: 40, special, things: [{ k: LASER, y: 9000, x: 3600, w: 700 }, { k: UFO, n: 9000, y: UF.hi, w: UF.w, st: 1, turn: 1, tm: 1 }, { k: BRUTE, n: 9000, y: 6000, w: BR.w, d: BR.d, st: 1, acc: 6000 }], rows: [{ y: 6000, l: gate(SUB, 90), r: gate(ADD, 1) }] }, -500, 200); assert.deepEqual([p.cracks.length, p.run.count, p.run.cr, p.out], [0, 1, 0, false], `${special}`); }
   for (const cr of [0, 1]) { const run = scene({ count: 80, cr, special: MEGA }); go(run, 600); assert.deepEqual([run.sp, run.cr, run.mk], [0, cr, 0]); }
   // a whole course: each stop mends him, on the tick the army is banked
   const run = createRun({ seed: 'mend' }); let n = 0; while (n < 3 && run.t < 9000) { run.count = Math.max(run.count, 80); run.cr = 1; run.sf = 9; const e = []; step(run, e); if (of(e, 'bank').length) { n++; assert.equal(of(e, 'repair')[0].how, 0); assert.deepEqual([run.cr, run.sf], [0, 0]); } } assert.equal(n, 3); assert.equal(run.mends >= 3, true);
