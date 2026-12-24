@@ -35,7 +35,7 @@ export function spacePose(w, h, lon, lat) {
  */
 export function stopPose(m, view) {
   const { w, h, top, bottom } = view, room = bottom - top, [lon, lat] = lonLat(m.c), small = 1 - smooth((m.r * 180 / PI - 1) / 5);
-  const wide = min(w, h * 0.62) * lerp(0.66, 0.5, small), box = { x: wide, y: room * lerp(0.68, 0.54, small), mid: top + room * 0.575 };
+  const wide = min(w, h * 0.62) * lerp(0.66, 0.5, small), box = { x: wide, y: room * lerp(0.68, 0.45, small), mid: top + room * 0.575 };
   const want = (top + room * 0.13) / h; let best = null;
   for (let deg = 30; deg <= 64; deg += 1) {
     const tilt = deg * PI / 180, fov = lerp(30, 46, small) * PI / 180, p = { lon, lat, tilt, fov, sy: box.mid / h, dist: 1 }; let B = null;

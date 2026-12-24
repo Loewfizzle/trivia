@@ -34,6 +34,10 @@
 .bl-open .bl-start { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5%); }
 .bl-end { bottom: calc(env(safe-area-inset-bottom, 0px) + 9.5%); }
 
+/* THE SPIN's line */
+.bl-where { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 15%); margin: 0; text-align: center; font: 700 34px/1 var(--font-ui); color: #fff; opacity: 0; transform: translateY(10px); transition: opacity 0.25s ease, transform 0.25s ease; }
+.bl-where.is-on { opacity: 1; transform: none; }
+
 /* THE QUESTION */
 .bl-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 43%; background: linear-gradient(transparent, rgba(5, 4, 13, 0.62) 40%, rgba(5, 4, 13, 0.95)); opacity: 0; transition: opacity 0.3s ease; }
 .bl-hud[data-mode='run'] .bl-shade { opacity: 1; }
@@ -62,6 +66,8 @@
 /* THE NAMES ON THE MAP: the box hangs on its point; the pin marks it */
 .bl-tag { position: absolute; left: 0; top: 0; width: max-content; opacity: 0; will-change: transform; }
 .bl-tag > span { display: block; opacity: 0; text-align: center; font: 700 30px/0.95 var(--bl-num); letter-spacing: 0.03em; color: #fff; text-shadow: 0 0 5px #05040d, 0 0 5px #05040d, 0 1px 3px #05040d, 0 0 14px rgba(5, 4, 13, 0.9); }
+.bl-tag > span::before { content: ''; position: absolute; z-index: -1; inset: -9px -20px -8px; background: radial-gradient(closest-side, rgba(5, 4, 13, 0.82), rgba(5, 4, 13, 0.6) 55%, transparent); }      /* (dark ground under a name: the outlines never run through its letters) */
+.bl-tag.is-name > span::before { opacity: 0.55; }
 .bl-tag b { display: block; font-weight: 800; }
 .bl-tag small { display: block; margin-bottom: 3px; font: 700 14px/1.15 var(--font-ui); letter-spacing: 0.02em; color: #fff; }
 .bl-tag small:empty { display: none; }

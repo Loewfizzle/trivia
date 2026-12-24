@@ -28,7 +28,7 @@ void main() {
   float b = dot(uEye, D); vec3 M = uEye - D * b; float m = length(M);          /* the ray's nearest point to the middle of the ball */
   float edge = fwidth(m) * 1.1 + 1e-6, hit = b < 0.0 ? clamp((1.0 - m) / edge + 0.5, 0.0, 1.0) : 0.0;
   vec3 limb = m > 0.0 ? M / m : uT; float la = angTo(limb), lm = moodAt(la, 0.0);
-  float thick = min(0.16, 0.055 + 0.105 * uLens.w), k = clamp((1.0 + thick - m) / thick, 0.0, 1.0);
+  float low = mix(0.62, 1.0, uLens.w), thick = min(0.16, 0.034 + 0.126 * uLens.w), k = clamp((1.0 + thick - m) / thick, 0.0, 1.0);
   vec3 air = mix(uAirA, uAirB * 0.72, lm) + uHot * limeAt(la) * 0.7;
   vec3 col = vec3(0.0);
   if (uGlow < 0.5) {
@@ -37,7 +37,7 @@ void main() {
     col = vec3(0.019, 0.015, 0.05) + mix(neb, neb * vec3(0.42, 0.40, 0.12), lm * 0.9);
     col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   }
-  float halo = b < 0.0 ? k * k * k : 0.0; col += air * halo * (uGlow > 0.5 ? 0.35 : 0.86);
+  float halo = b < 0.0 ? k * k * k : 0.0; col += air * halo * (uGlow > 0.5 ? 0.35 : 0.86) * low;
   if (hit > 0.0) {
     float t = -b - sqrt(max(0.0, 1.0 - min(1.0, m * m))); vec3 P = uEye + D * t, N = normalize(P);
     float a = angTo(N), face = clamp(-dot(N, D), 0.0, 1.0), rim = pow(1.0 - face, 3.0);
@@ -107,13 +107,13 @@ void main() {
   A *= 1.0 + uLiftBy; B *= 1.0 + uLiftBy;
   vec4 ca = uVP * vec4(A, 1.0), cb = uVP * vec4(B, 1.0); if (ca.w < 0.0004 || cb.w < 0.0004) return;
   vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5, d = sb - sa; float l = length(d); d = l > 0.0001 ? d / l : vec2(1.0, 0.0);
-  float w = uWide * (1.0 + pick * (uKind.x < 1.5 ? 1.3 : 0.0)) * (1.0 + 0.7 * min(1.0, cr + lime)), half_ = w * 0.5 + 0.9;
+  float w = uWide * (1.0 + pick * (uKind.x < 1.5 ? 1.3 : 0.0)) * (1.0 + 0.7 * min(1.0, cr + lime + hot * 1.4)), half_ = w * 0.5 + 0.9;
   vec4 c = e < 0.5 ? ca : cb; vec2 off = vec2(-d.y, d.x) * side * half_ + d * (e < 0.5 ? -half_ : half_);
   gl_Position = c + vec4(off / uRes * 2.0 * c.w, 0.0, 0.0);
   vSide = side * half_; vWide = w * 0.5; vLen = l; vAlong = e < 0.5 ? -half_ : l + half_;
   float high = dot(uEye, uEye) - 1.0; vRim = uKind.x > 1.5 ? 1.0 : smoothstep(0.0, 0.16 * min(1.0, high * 1.4) + 0.004, up);
   vFade = show;
-  vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, vec3(1.0, 0.95, 0.82), min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9 + hot * 0.9)); vCol = mix(vCol, uPickC, pick);
+  vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, vec3(1.0, 0.95, 0.82), min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, vec3(1.0), hot); vCol = mix(vCol, uPickC, pick);
 }`;
 export const LINE_F = /* glsl */`
 precision highp float; uniform float uAlpha, uGlow, uGlowBy; uniform vec4 uTint; varying float vSide, vFade, vWide, vRim, vLen, vAlong; varying vec3 vCol;

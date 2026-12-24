@@ -343,7 +343,7 @@ def stop(key, code, box):
     ids = np.array(im); ids[np.array(wat) > 0] = 0
     put(f'c/{key}-id.png', png(ids))
     # -- the block: every part of it that can be seen
-    parts = [(ring_of(row, tol), a) for r, a, row in own if a >= (9 / ppd) ** 2]
+    parts = [(ring_of(row, tol), a) for r, a, row in own if a >= (15 / ppd) ** 2]
     parts = [p for p in parts if len(p[0]) >= 3]
     bs = math.sin(min(R * 1.75, 1.2))                                  # (the distance picture reaches past the shape: the glow on the ground)
     cap_v, cap_f, wall, rim, sd = [], [], [], [], 384

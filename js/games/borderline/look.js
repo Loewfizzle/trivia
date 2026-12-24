@@ -13,4 +13,4 @@ export const WIDTH = Object.freeze({ far: 0.8, near: 1.35, rim: 2.5, foot: 1.3, 
 /** the tiers: pixels a page pixel + the glow */
 export const TIERS = Object.freeze([{ dpr: 1.5, glow: false }, { dpr: 2, glow: true }, { dpr: 3, glow: true }]);
 /** how tall the raised block stands (the globe's radius = 1) for a country of radius r */
-export const tall = r => Math.min(0.2 * r, 0.04);
+export const tall = r => (r < 0.2 ? 0.2 * r : 0.04 + (r - 0.2) * 0.2);

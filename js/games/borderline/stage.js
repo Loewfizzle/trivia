@@ -38,7 +38,7 @@ export function createStage(app, o = {}) {
   const sure = async (get, on = () => true) => { for (;;) { try { return await get(); } catch (e) { if (dead || !on()) return null; await new Promise(r => setTimeout(r, 1500)); } } };
   /** the stops of this run, the next ones asked for ahead (one after another: the first is what the player waits for) */
   function deck() {
-    seed = o.seed || `${Date.now()}`; run = createRun(deal(seed, nStops, o.country), now()); hud.marks(run); hud.quiet(); hud.mode('open'); ['name', 'pick', 'city', 'wrong'].forEach(k => hud.tag(k, null));
+    seed = o.seed || `${Date.now()}`; run = createRun(deal(seed, nStops, o.country), now()); hud.marks(run); hud.quiet(); hud.coming(null); hud.mode('open'); ['name', 'pick', 'city', 'wrong'].forEach(k => hud.tag(k, null));
     (async () => { const mine = run; for (const s of mine.stops) { await sure(() => fetchStop(s.key), () => run === mine); if (dead || run !== mine) return; } })();
     const keep = new Set(run.stops.map(s => s.key)); for (const [k, g] of GL) if (!keep.has(k) && G.stop() !== g) { G.free(g); GL.delete(k); maps.delete(k); }
   }
@@ -55,7 +55,7 @@ export function createStage(app, o = {}) {
   function began(p) {
     const s = run.phase === 'open' || run.phase === 'end' ? null : S();
     if (p === 'spin') {
-      hud.mode('run'); hud.quiet(); ['name', 'pick', 'city', 'wrong'].forEach(k => hud.tag(k, null)); const kind = kindOf(run.i, run.stops.length), m = M(), was = G.stop();
+      hud.mode('run'); hud.quiet(); hud.marks(run); hud.coming(run); ['name', 'pick', 'city', 'wrong'].forEach(k => hud.tag(k, null)); const kind = kindOf(run.i, run.stops.length), m = M(), was = G.stop();
       to('lift', 0, 260); to('mood', 0, 620); to('crest', 0, 200); to('limeK', 0, 420); to('kick', 0, 100); clearPick();
       dest = stopPose(m.head, view); const high = Math.max(dest.dist, was ? stopPose(was.head, view).dist : 0) * 4.2; T = trip({ ...pose }, dest, { kind: kind === 'last' && run.stops.length === 1 ? 'first' : kind, space, way, high });
       if (calm) fade(() => { swap(m); pose = { ...dest }; });
@@ -63,7 +63,7 @@ export function createStage(app, o = {}) {
       swap(M()); for (let i = 0; i < 256; i++) glowOf[i] = Math.min(glowOf[i], 0.6); glowOf[M().head.id] = 1; const ms = longOf(run);
       to('fill', 1); to('burst', 0); to('race', 0); to('wave', 0); waveOn = 0; to('lift', 1, calm ? 200 : ms * 0.62, { wait: calm ? 0 : ms * 0.42, from: 0, ease: u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; } }); to('kick', 0, 420, { wait: ms * 0.93, from: 0 });
       ch.kick.a = 1; const c = ch.kick; c.v = 0; c.late = true;
-    } else if (p === 'ask') { if (run.q) hud.tag('name', null); hud.ask(run); hud.marks(run); }
+    } else if (p === 'ask') { if (run.q) hud.tag('name', null); hud.coming(null); hud.ask(run); hud.marks(run); }
     else if (p === 'q') { autoAt = now() + 900 + (run.i * 131 + run.q * 277) % 500; }
     else if (p === 'held') { hud.locked(run); hud.clock(run, now()); }
     else if (p === 'tell') {
@@ -72,7 +72,7 @@ export function createStage(app, o = {}) {
         hud.tag('name', s.name); if (right) { to('kick', 0, 700, { from: 1 }); } else { to('fill', 0, 700, { wait: 120 }); wrongCountry(); }
       } else {
         G.capital(placeOf(s.capital)); to('race', 1, 640, { from: 0, ease: u => clamp(u) }); hud.tag('city', s.capital, 'capital'); hud.tags.city.el.style.setProperty('--wait', calm ? '0ms' : '520ms');
-        if (right) { to('burst', 1, 480, { wait: 560, from: 0 }); const r = M().head.r, e = farEdge(); to('limeK', 1, 0); to('lime', e, 1250, { wait: 760, from: r * 0.5, ease: grow(r * 0.5, e) }); limeOn = now() + 760; to('kick', 0, 600, { wait: 940, from: 0 }); } else if (!run.late) hud.tag('wrong', askOf(run).choices[run.pick], 'your pick');
+        if (right) { to('burst', 1, 480, { wait: 560, from: 0 }); const r = M().head.r, e = farEdge(); to('limeK', 1, 0); to('lime', e, 1250, { wait: 760, from: r * 0.5, ease: grow(r * 0.5, e) }); limeOn = now() + 760; to('kick', 0, 600, { wait: 940, from: 0 }); } else { to('lift', 0.3, 520, { wait: 120 }); if (!run.late) hud.tag('wrong', askOf(run).choices[run.pick], 'your pick'); }      // (missed: the shell sinks to the ground, the city stays lit)
       }
     } else if (p === 'turn') {
       clearPick(); hud.tag('pick', null); hud.tag('name', null); hud.quiet(); const r = M().head.r, e = farEdge(); waveOn = now() + 460; to('fill', 0, 820, { ease: u => clamp(u) });
@@ -175,6 +175,7 @@ export function createStage(app, o = {}) {
   canvas.addEventListener('webglcontextlost', lostGl); canvas.addEventListener('webglcontextrestored', backGl);
 
   const readyP = (async () => {
+    for (const w of [700, 800]) document.fonts.load(`${w} 25px 'Saira Condensed'`).catch(() => {});      // (the question's own letters: here long before the first question)
     world = await sure(loadWorld); if (dead) return; try { G = createGlobe(canvas, world, HOLOGRAM); } catch (e) { el.append(h('p.bl-wait', 'This phone can’t draw the globe (no WebGL).')); throw e; }
     if (o.tier != null) G.tier(o.tier); run = createRun(deal(seed, nStops, o.country), now()); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
     frame(now(), 0.016); el.classList.add('is-ready'); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop);

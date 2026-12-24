@@ -4,12 +4,12 @@
   "sha256": "a35aab98d33a8fb0d3df0f86eae8075f8c9c5d4979f47498e02006f431013d0c"
  },
  "c/australia-sdf.png": {
-  "bytes": 6430,
-  "sha256": "96fd21b4a4b3ed54fd7073c90268835e7c2c701d8a970b543f423e690c554800"
+  "bytes": 6409,
+  "sha256": "40522372bdf9482e40e2b670cd44a704a850e914b06f57d46df15a1676ff53a7"
  },
  "c/australia.bin": {
-  "bytes": 83168,
-  "sha256": "a88bc0765aced4ac12b8fb42587ca3ac015419e61d197be6aa4968584ad72623"
+  "bytes": 82644,
+  "sha256": "4284eb8829f1f4e5610283d5041f009741683f4ed5cea4bba1d18dfb0f52d2f2"
  },
  "c/brazil-id.png": {
   "bytes": 14497,
@@ -40,24 +40,24 @@
   "sha256": "f238e4ee8948a6efb202481de258d353c975f61cd7777894d42ef6e86aec7bbe"
  },
  "c/chile-sdf.png": {
-  "bytes": 1786,
-  "sha256": "77de2ab37c85f9f4ded58be730c91d6ce62b688bd3620ce01fe3ee326aeb1464"
+  "bytes": 1720,
+  "sha256": "d662e16ccbba7682fcdf4cd5418344cce7641a8de159c714f361d60a4f4ebc6f"
  },
  "c/chile.bin": {
-  "bytes": 43900,
-  "sha256": "e8f062901260f2b43d4fe934b6a6e154c54d775c10b3321ffcf1ab8992d4d871"
+  "bytes": 42664,
+  "sha256": "734c887141f7885bf4fbbf94696835156a0a951b9a1f00f0bf8cfbc0c397b161"
  },
  "c/japan-id.png": {
   "bytes": 11689,
   "sha256": "f72f9fb6a23b70a522d1103144b2134ec1a8f18a5eddab3752497de66af3dbc8"
  },
  "c/japan-sdf.png": {
-  "bytes": 2871,
-  "sha256": "3d39a5f8d90e9c68d1ab967aa46aa2b54b9f95674787f4fad4a89b823da40064"
+  "bytes": 2859,
+  "sha256": "fe8cff2fe20e8d1b35be33d372230371b2f455ae5a9c1a46bef33bd74388b279"
  },
  "c/japan.bin": {
-  "bytes": 38880,
-  "sha256": "e567522a8915f79a8830d74f3878424723986574f6a1a2d8f53795d3558f2933"
+  "bytes": 38600,
+  "sha256": "1f3776b820abca245d97f32a0cf3e78e212020e949c16eaf46fc3a40034ed679"
  },
  "c/mongolia-id.png": {
   "bytes": 14011,
@@ -88,12 +88,12 @@
   "sha256": "f7caca0032723af7e8556b9171301287f89b4eaf2c4299f814a78a09b4c12879"
  },
  "c/norway-sdf.png": {
-  "bytes": 2918,
-  "sha256": "032859c4c0cd3f1d24d70de61bb29e8d625ba1bbfec9b1f221034d9106514919"
+  "bytes": 2863,
+  "sha256": "a29140da5052408caae39802da5d3752b01ad48519cb3a40afb6c45f543a9a49"
  },
  "c/norway.bin": {
-  "bytes": 88044,
-  "sha256": "89a15a25f36f240828e9c3a79f015e3d84ea0ac2e773e4d339fb02f1426aefbe"
+  "bytes": 85848,
+  "sha256": "3441f861dfb8a2d23d791d4827b7bb97aa8cca89108c9d378095bbb9196ce06c"
  },
  "c/qatar-id.png": {
   "bytes": 8564,

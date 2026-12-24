@@ -15,10 +15,11 @@ export function createHud({ stops, onAnswer, onBack, onStart, onAgain }) {
   const btns = [0, 1, 2, 3].map(i => h('button.bl-choice', { type: 'button', onclick: e => { e.stopPropagation(); onAnswer(i); } }, h('span')));
   const panel = h('section.bl-panel', { 'aria-label': 'The question' }, h('div.bl-q', h('h2', small, big), num), h('div.bl-bar', bar), h('div.bl-choices', btns));
   const title = h('div.bl-open', h('h1', 'BORDERLINE'), h('button.bl-start', { type: 'button', onclick: e => { e.stopPropagation(); onStart(); } }, 'START'));
+  const where = h('p.bl-where', { 'aria-hidden': 'true' });      // (the spin: which country is coming)
   const again = h('div.bl-end', h('button.bl-start', { type: 'button', onclick: e => { e.stopPropagation(); onAgain(); } }, 'AGAIN'));
   const tag = kind => { const t = h(`div.bl-tag.is-${kind}`, h('i.bl-pin'), h('span', h('small'), h('b'))); return { el: t, small: t.querySelector('small'), b: t.querySelector('b'), on: false, w: 0, hh: 0 }; };
   const tags = { name: tag('name'), pick: tag('pick'), city: tag('city'), wrong: tag('wrong') }, map = h('div.bl-tags', { 'aria-hidden': 'true' }, Object.values(tags).map(t => t.el));
-  const shade = h('div.bl-shade'), el = h('div.bl-hud', shade, map, head, panel, title, again, said);
+  const shade = h('div.bl-shade'), el = h('div.bl-hud', shade, map, head, where, panel, title, again, said);
   let shownN = -1, state = '';
   const set = (el_, c, on) => el_.classList.toggle(c, on);
   return {
@@ -35,6 +36,8 @@ export function createHud({ stops, onAnswer, onBack, onStart, onAgain }) {
     },
     locked(r) { btns.forEach((b, i) => { b.disabled = true; set(b, 'is-pick', i === r.pick); }); panel.classList.add('is-done'); set(panel, 'is-late', r.late); },
     told(r) { const a = askOf(r); btns.forEach((b, i) => { set(b, 'is-right', i === a.right); set(b, 'is-miss', i === r.pick && !r.ok); }); said.textContent = `${r.ok ? 'Right' : r.late ? 'Out of time' : 'Missed'}. ${a.choices[a.right]}.`; },
+    /** the spin's own line: "Country 3 of 5"; null = away */
+    coming(r) { if (r) where.textContent = `Country ${r.i + 1} of ${r.stops.length}`; set(where, 'is-on', !!r); },
     quiet() { panel.classList.remove('is-on'); },
     clock(r, now) {
       const ms = leftOf(r, now), n = Math.ceil(ms / 1000); bar.style.transform = `scaleX(${(ms / CLOCK).toFixed(4)})`;
