@@ -2473,3 +2473,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   capital question. The capitals stay as hard as they are. The big colour wave stays the default until he says otherwise.
 - **THE SOUNDS (Ben, Dec 24): no music, no announcer.** His 17 picks (`Downloads\NEON\borderline-audio`): spin-whoosh 1 · tick 1 · lock 2 · drop 1 · tap 2 · pulse 1 · right 1 · wrong 1 · wave 1 · capital 1 ·
   burst 2 · place 1 · unplace 2 · lockin 2 · reveal-note 1 · finish 1 · perfect 2.
+
+## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
+- **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
+  (COAST CLEAR — THREE FIXES, above).
+- **On a painted daily's end screen, SHARE and BACK TO THE DAILIES are parts of the machine**, in the same material as its play controls. No black box, no standard site buttons. COAST CLEAR and
+  THE PASSWORD now; GLOW WORDS already does it and stays.
