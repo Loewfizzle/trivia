@@ -13,11 +13,12 @@ export function parseBin(buf) {
   const n = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
   return { head, part: (k, T) => { const [at, len] = head.at[k]; return new T(buf, 8 + n + at, len / T.BYTES_PER_ELEMENT); } };
 }
-/** thin polylines (points + one row a line: how many, its two sides) → the two buffers one instance a segment reads: P = x y z, on? · I = side a, side b */
+/** thin polylines (points + one row a line: how many, its two sides) → the two buffers one instance a segment reads: P = x y z, on? (and how far along: the dashes of a wrong pick) · I = side a, side b */
 export function segments(p, arcs) {
   const n = p.length / 3, P = new Int16Array((n + 1) * 4), I = new Uint8Array((n + 1) * 4);
-  for (let a = 0, i = 0; a < arcs.length; a += 2) for (let k = 0, m = arcs[a]; k < m; k++, i++) {
-    P[i * 4] = p[i * 3]; P[i * 4 + 1] = p[i * 3 + 1]; P[i * 4 + 2] = p[i * 3 + 2]; P[i * 4 + 3] = k < m - 1 ? 1 : 0; I[i * 4] = arcs[a + 1] & 255; I[i * 4 + 1] = arcs[a + 1] >> 8;
+  for (let a = 0, i = 0, far = 0; a < arcs.length; a += 2) for (let k = 0, m = arcs[a]; k < m; k++, i++) {
+    far = k ? far + Math.hypot(p[i * 3] - p[i * 3 - 3], p[i * 3 + 1] - p[i * 3 - 2], p[i * 3 + 2] - p[i * 3 - 1]) : 0;
+    P[i * 4] = p[i * 3]; P[i * 4 + 1] = p[i * 3 + 1]; P[i * 4 + 2] = p[i * 3 + 2]; P[i * 4 + 3] = k < m - 1 ? 1 + Math.round(far) % 32766 : 0; I[i * 4] = arcs[a + 1] & 255; I[i * 4 + 1] = arcs[a + 1] >> 8;
   }
   return { P, I, n };
 }
@@ -52,6 +53,12 @@ export async function loadWorld() {
   };
 }
 export async function loadStop(key) {
-  const [buf, id, sdf] = await Promise.all([get(`c/${key}.bin`, 'arrayBuffer'), bitmap(`c/${key}-id.png`), bitmap(`c/${key}-sdf.png`)]), b = parseBin(buf);
-  return { key, head: b.head, lines: segments(b.part('p', Int16Array), b.part('a', Uint16Array)), block: blockOf(b), id, sdf };
+  const [buf, id, wide, sdf] = await Promise.all([get(`c/${key}.bin`, 'arrayBuffer'), bitmap(`c/${key}-id.png`), bitmap(`c/${key}-wide.png`), bitmap(`c/${key}-sdf.png`)]), b = parseBin(buf);
+  return { key, head: b.head, lines: segments(b.part('p', Int16Array), b.part('a', Uint16Array)), wide: segments(b.part('wp', Int16Array), b.part('wa', Uint16Array)), block: blockOf(b), id, wideId: wide, sdf };
+}
+/** the flat map: its four sheets, as the bake wrote them */
+export const sheetsOf = (bin, names) => Object.fromEntries(names.map(n => [n, { v: bin.part(`${n}.v`, Int16Array), x: bin.part(`${n}.x`, Int16Array), i: bin.part(`${n}.i`, Uint8Array), f: bin.part(`${n}.f`, Uint16Array), l: bin.part(`${n}.l`, Int16Array), y: bin.part(`${n}.y`, Int16Array), a: bin.part(`${n}.a`, Uint16Array) }]));
+export async function loadUsa() {
+  const [buf, info, sdf, lights] = await Promise.all([get('usa.bin', 'arrayBuffer'), get('usa.json', 'json'), bitmap('usa-sdf.webp'), bitmap('usa-lights.webp')]);
+  return { info, sheets: sheetsOf(parseBin(buf), Object.keys(info.sheets)), sdf, lights };
 }

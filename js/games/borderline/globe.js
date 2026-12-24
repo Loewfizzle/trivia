@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { GLOBE_V, GLOBE_F, LINE_V, LINE_F, BLOCK_V, BLOCK_F, STAR_V, STAR_F, QUAD_V, BLUR_F, LAY_F } from './glsl.js';
 import { HOLOGRAM, WIDTH, TIERS, tall } from './look.js';
-import { eyeOf, spot } from './camera.js';
+import { eyeOf, spot, smooth } from './camera.js';
+import { createFlat } from './flat.js';
 
 const v3 = a => new THREE.Vector3(...(a || [0, 0, 0])), U = v => ({ value: v }), still = m => { m.frustumCulled = false; m.matrixAutoUpdate = false; return m; };
 const ADD = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
@@ -18,11 +19,11 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
   // ---- what every material reads (ONE object each: set once a frame)
   const G = { uT: U(v3([0, 0, 1])), uEye: U(v3()), uWave: U(new THREE.Vector4(0, 0.1, 0, 0)), uLime: U(new THREE.Vector2()), uHot: U(v3(skin.hot)), uPickC: U(v3(skin.pick)), uGold: U(v3(skin.lights)), uSmall: U(0),
     uPal: U(pal), uNear: U(0), uReach: U(1), uRes: U(new THREE.Vector2()), uVP: U(new THREE.Matrix4()), uSdf: U(none), uSdfExt: U(1), uDeep: U(0.01), uE: U(v3([1, 0, 0])), uN: U(v3([0, 1, 0])), uLift: U(0), uRelief: U(tex(world.relief, { wrap: true, mips: true })), uTime: U(0),
-    uR: U(v3()), uU: U(v3()), uF: U(v3()), uLens: U(new THREE.Vector4()) };
+    uR: U(v3()), uU: U(v3()), uF: U(v3()), uLens: U(new THREE.Vector4()), uWReach: U(1), uOwn: U(0), uDim: U(0) };
   for (const [k, m] of [['A', skin.a], ['B', skin.b]]) for (const n of ['sea', 'land', 'dots', 'edge', 'air', 'line']) G[`u${n[0].toUpperCase()}${n.slice(1)}${k}`] = U(v3(m[n]));
   const mat = (vertexShader, fragmentShader, own, o) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...G, ...own }, ...o });
   const quad = new THREE.PlaneGeometry(2, 2);
-  const own = { uWorldId: U(tex(world.id, { near: true, wrap: true })), uLights: U(tex(world.lights, { wrap: true, mips: true })), uNearId: U(none), uExt: U(1), uSpin: U(0), uFillAll: U(0), uPx: U(0.001) };
+  const own = { uWorldId: U(tex(world.id, { near: true, wrap: true })), uLights: U(tex(world.lights, { wrap: true, mips: true })), uNearId: U(none), uExt: U(1), uSpin: U(0), uFillAll: U(0), uPx: U(0.001), uWideId: U(none), uWExt: U(1), uBall: U(1), uSky: U(0) };
   const globeM = mat(GLOBE_V, GLOBE_F, { ...own, uGlow: U(0) }, { depthTest: false, depthWrite: false }), globeG = mat(GLOBE_V, GLOBE_F, { ...own, uGlow: U(1) }, { depthTest: false, depthWrite: false });
 
   // ---- the ribbons
@@ -33,12 +34,13 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
     g.setAttribute('aA', new THREE.InterleavedBufferAttribute(P, 4, 0, true)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(P, 4, 4, true)); g.setAttribute('aIds', new THREE.InterleavedBufferAttribute(I, 4, 0, false));
     g.instanceCount = seg.n; return g;
   }
-  const lineU = (kind, smear = 0) => ({ uC: U(v3()), uS: U(1), uLiftBy: U(0), uWide: U(2), uKind: U(new THREE.Vector2(kind, smear)), uAxis: U(v3([0, 1, 0])), uSmear: U(0), uAlpha: U(1), uGlow: U(0), uGlowBy: U(0.5), uTint: U(new THREE.Vector4(0, 0, 0, 0)) });
+  const lineU = (kind, smear = 0) => ({ uC: U(v3()), uS: U(1), uLiftBy: U(0), uWide: U(2), uKind: U(new THREE.Vector2(kind, smear)), uAxis: U(v3([0, 1, 0])), uSmear: U(0), uAlpha: U(1), uGlow: U(0), uGlowBy: U(0.5), uTint: U(new THREE.Vector4(0, 0, 0, 0)), uDash: U(0) });
   const lineM = (u, glow, o = {}) => { const m = mat(LINE_V, LINE_F, u, { ...(glow ? ADD : OVER), side: THREE.DoubleSide, ...o }); if (glow) m.uniforms.uGlow = U(1); return m; };
-  const farU = lineU(0), farG = ribbon(world.lines), nearU = lineU(1), rimU = lineU(2), footU = lineU(2), smearU = lineU(0, 1);
+  const farU = lineU(0), farG = ribbon(world.lines), nearU = lineU(1), rimU = lineU(2), footU = lineU(2), smearU = lineU(0, 1), wideU = lineU(3);
   const far = still(new THREE.Mesh(farG, lineM(farU, 0))), farL = still(new THREE.Mesh(farG, lineM(farU, 1))), smear = still(new THREE.Mesh(farG, lineM(smearU, 1)));
   const empty = ribbon({ P: new Int16Array(8), I: new Uint8Array(8), n: 0 });
   const near = still(new THREE.Mesh(empty, lineM(nearU, 0))), nearL = still(new THREE.Mesh(empty, lineM(nearU, 1)));
+  const wide_ = still(new THREE.Mesh(empty, lineM(wideU, 0))), wideL = still(new THREE.Mesh(empty, lineM(wideU, 1)));
   const rim = still(new THREE.Mesh(empty, lineM(rimU, 0, { depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -40 }))), rimL = still(new THREE.Mesh(empty, lineM(rimU, 1))), foot = still(new THREE.Mesh(empty, lineM(footU, 0)));
 
   // ---- the block
@@ -56,13 +58,13 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
 
   // ---- the two scenes (drawn in the order given) + the blur
   const scene = new THREE.Scene(), glow = new THREE.Scene(), cam = new THREE.Camera(), ball = still(new THREE.Mesh(quad, globeM)), ballL = still(new THREE.Mesh(quad, globeG));
-  [ball, stars, far, near, foot, side, top, rim].forEach((m, i) => { m.renderOrder = i; scene.add(m); }); [ballL, smear, farL, nearL, topL, rimL].forEach((m, i) => { m.renderOrder = i; glow.add(m); });
+  [ball, stars, far, wide_, near, foot, side, top, rim].forEach((m, i) => { m.renderOrder = i; scene.add(m); }); [ballL, smear, farL, wideL, nearL, topL, rimL].forEach((m, i) => { m.renderOrder = i; glow.add(m); });
   const opt = { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType, generateMipmaps: false };
   const rt = [0, 1, 2, 3, 4].map(() => new THREE.WebGLRenderTarget(4, 4, opt)), blur = new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: BLUR_F, uniforms: { tMap: U(null), uStep: U(new THREE.Vector2()) }, depthTest: false, depthWrite: false });
   const lay = new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: LAY_F, uniforms: { tMap: U(null), uBy: U(1) }, ...ADD, blendDst: THREE.OneMinusSrcColorFactor });
   const post = new THREE.Scene(), postQ = still(new THREE.Mesh(quad, blur)); post.add(postQ);
 
-  let vw = 1, vh = 1, page = 1, dpr = 1, tier = 2, capDpr = 0, stop = null, eye = null, pose = null, liftNow = 0;
+  let vw = 1, vh = 1, page = 1, dpr = 1, tier = 2, capDpr = 0, stop = null, eye = null, pose = null, liftNow = 0, flat = null;
   function size() {
     const T = TIERS[tier]; dpr = Math.min(page, T.dpr, capDpr || 9); renderer.setSize(Math.round(vw * dpr), Math.round(vh * dpr), false);
     const k = Math.min(1.5, dpr), w = Math.max(8, Math.round(vw * k)), h = Math.max(8, Math.round(vh * k)); rt[0].setSize(w >> 1, h >> 1); rt[1].setSize(w >> 2, h >> 2); rt[2].setSize(w >> 2, h >> 2); rt[3].setSize(w >> 3, h >> 3); rt[4].setSize(w >> 3, h >> 3);
@@ -75,23 +77,26 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
     tier(t) { tier = t; size(); }, dprCap(d) { capDpr = d; size(); },
     /** a stop's files → its GPU things (made once, ahead of its spin) */
     build(m) {
-      const lines = ribbon(m.lines), rims = ribbon(m.block.rim), T = new THREE.BufferGeometry(), W = new THREE.BufferGeometry(), n = m.block.top.length / 3, W7 = new THREE.InterleavedBuffer(m.block.walls, 7);
+      const lines = ribbon(m.lines), wides = ribbon(m.wide), rims = ribbon(m.block.rim), T = new THREE.BufferGeometry(), W = new THREE.BufferGeometry(), n = m.block.top.length / 3, W7 = new THREE.InterleavedBuffer(m.block.walls, 7);
       T.setAttribute('position', new THREE.BufferAttribute(m.block.top, 3, true)); T.setAttribute('aN', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); T.setAttribute('aUp', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); T.setIndex(new THREE.BufferAttribute(m.block.faces, 1));
       for (let i = 0; i < m.block.walls.length; i += 7) for (let j = 0; j < 3; j++) m.block.walls[i + j] /= 32767;
       W.setAttribute('position', new THREE.InterleavedBufferAttribute(W7, 3, 0)); W.setAttribute('aN', new THREE.InterleavedBufferAttribute(W7, 3, 3)); W.setAttribute('aUp', new THREE.InterleavedBufferAttribute(W7, 1, 6)); W.setIndex(new THREE.BufferAttribute(m.block.sides, 1));
-      const id = tex(m.id, { near: true }), sdf = tex(m.sdf); renderer.initTexture(id); renderer.initTexture(sdf);
-      return { ...m, g: { lines, rims, T, W, id, sdf }, gone: [lines, rims, T, W, id, sdf] };
+      const id = tex(m.id, { near: true }), wid = tex(m.wideId, { near: true }), sdf = tex(m.sdf); for (const t of [id, wid, sdf]) renderer.initTexture(t);
+      return { ...m, g: { lines, wides, rims, T, W, id, wid, sdf }, gone: [lines, wides, rims, T, W, id, wid, sdf] };
     },
     /** this stop's close-up is the one from now on (null: only the light globe) */
     use(s) {
       if (s === stop) return; stop = s; const g = s && s.g;
-      near.geometry = nearL.geometry = g ? g.lines : empty; rim.geometry = rimL.geometry = foot.geometry = g ? g.rims : empty; top.geometry = topL.geometry = g ? g.T : nil; side.geometry = g ? g.W : nil;
+      near.geometry = nearL.geometry = g ? g.lines : empty; wide_.geometry = wideL.geometry = g ? g.wides : empty; own.uWideId.value = g ? g.wid : none; rim.geometry = rimL.geometry = foot.geometry = g ? g.rims : empty; top.geometry = topL.geometry = g ? g.T : nil; side.geometry = g ? g.W : nil;
       own.uNearId.value = g ? g.id : none; G.uSdf.value = g ? g.sdf : none;
       if (!s) { G.uNear.value = 0; return; }
       const H = s.head, L = v3(H.c).multiplyScalar(0.55).addScaledVector(v3(H.e), -0.62).addScaledVector(v3(H.n), -0.55).normalize();   // (the lamp: over the block, from the left, a little towards the eye)
-      G.uT.value.set(...H.c); G.uE.value.set(...H.e); G.uN.value.set(...H.n); G.uReach.value = H.reach; own.uExt.value = H.ext; G.uSdfExt.value = H.sdf; G.uDeep.value = H.deep;
+      G.uT.value.set(...H.c); G.uE.value.set(...H.e); G.uN.value.set(...H.n); G.uReach.value = H.reach; own.uExt.value = H.ext; G.uWReach.value = H.wreach; own.uWExt.value = H.wext; G.uOwn.value = H.id; wideU.uC.value.set(...H.c); wideU.uS.value = H.ws; G.uSdfExt.value = H.sdf; G.uDeep.value = H.deep;
       nearU.uC.value.set(...H.c); nearU.uS.value = H.ls; for (const u of [blockU, rimU, footU]) { u.uC.value.set(...H.c); u.uS.value = H.bs; } blockU.uLamp.value.copy(L); blockU.uR0.value = H.r;
     },
+    /** the flat map's things: made once, ahead of the flight to it */
+    land(usa) { if (!flat) { flat = createFlat(G, mat, usa, { ADD, OVER, tex, renderer }); flat.day.forEach(m => scene.add(m)); flat.night.forEach(m => glow.add(m)); for (const m of [...flat.day, ...flat.night]) m.visible = false; } return flat; },
+    flat: () => flat, eye: () => eye,
     capital(p) { if (stop) blockU.uCap.value.set(p[0] * stop.head.e[0] + p[1] * stop.head.e[1] + p[2] * stop.head.e[2], p[0] * stop.head.n[0] + p[1] * stop.head.n[1] + p[2] * stop.head.n[2]); },
     free: drop, stop: () => stop,
     /** who is lit: r = the spin's light (0 … 255), g = in the small wave, b = the wrong pick */
@@ -104,8 +109,10 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
       G.uEye.value.set(...C); G.uR.value.set(...R); G.uU.value.set(...Up); G.uF.value.set(...F); G.uLens.value.set(asp / f, 1 / f, sh, Math.min(1, high / 1.1)); own.uPx.value = 2 / f / (vh * dpr);
       G.uTime.value = s.time; G.uWave.value.set(s.wave, s.waveW, s.crest, s.mood); G.uLime.value.set(s.lime, s.limeK); G.uSmall.value = s.small; G.uNear.value = stop ? s.near : 0; own.uSpin.value = s.spin; own.uFillAll.value = s.glowing;
       const H = stop ? tall(stop.head.r) * s.lift : 0, close = s.near; liftNow = H; G.uLift.value = H; blockU.uFill.value = s.fill; blockU.uBurst.value = s.burst; blockU.uRace.value = s.race; blockU.uGlass.value = Math.min(1, s.lift * 2); blockU.uKick.value = s.kick;
-      const on = !!stop && s.lift > 0.002; for (const m of [side, top, rim, topL, rimL]) m.visible = on; foot.visible = on; near.visible = nearL.visible = !!stop && close > 0.004;
-      const wide = (WIDTH.far + (WIDTH.near - WIDTH.far) * close) * dpr, calm = 1 - Math.min(0.72, s.spin * 24); farU.uWide.value = wide; nearU.uWide.value = WIDTH.near * dpr; farU.uAlpha.value = 0.82 * calm; nearU.uAlpha.value = 0.95; farU.uGlowBy.value = nearU.uGlowBy.value = 0.20;
+      const on = !!stop && s.lift > 0.002; for (const m of [side, top, rim, topL, rimL]) m.visible = on; foot.visible = on; near.visible = nearL.visible = wide_.visible = wideL.visible = !!stop && close > 0.004; G.uDim.value = Math.min(1, s.lift * 1.5);
+      const wide = (WIDTH.far + (WIDTH.near - WIDTH.far) * close) * dpr, calm = 1 - Math.min(0.72, s.spin * 24); farU.uWide.value = wide; nearU.uWide.value = wideU.uWide.value = WIDTH.near * dpr; const flatNow = s.flat || 0, ballNow = 1 - smooth(flatNow / 0.55); own.uBall.value = ballNow; own.uSky.value = s.sky || 0; farU.uAlpha.value = 0.82 * calm * ballNow * ballNow; nearU.uAlpha.value = wideU.uAlpha.value = 0.95; farU.uGlowBy.value = nearU.uGlowBy.value = wideU.uGlowBy.value = 0.20; far.visible = farL.visible = ballNow > 0.01;
+      const dash = f * vh / 2 / p.dist / 9; farU.uDash.value = Math.max(1, Math.round(dash)); if (stop) { nearU.uDash.value = Math.max(1, Math.round(dash * stop.head.ls)); wideU.uDash.value = Math.max(1, Math.round(dash * stop.head.ws)); }
+      if (flat) { const on_ = flatNow > 0.001; for (const m of [...flat.day, ...flat.night]) m.visible = on_; if (on_) flat.set(s.usa, dpr); }
       rimU.uLiftBy.value = H; rimU.uWide.value = Math.max(1.1, Math.min(WIDTH.rim, stop ? stop.head.deep / p.dist * f * vh * 0.036 : 9)) * dpr; rimU.uAlpha.value = Math.min(1, s.lift * 3); const w = s.rim; rimU.uTint.value.set(w[0], w[1], w[2], 1); rimU.uGlowBy.value = 0.24 + s.kick * 0.4; footU.uWide.value = WIDTH.foot * dpr; footU.uAlpha.value = (0.32 + 0.43 * s.fill) * Math.min(1, s.lift * 3); footU.uTint.value.set(skin.hot[0], skin.hot[1], skin.hot[2], 1);
       smear.visible = s.spin > 0.0008; smearU.uSmear.value = -s.spinSign * Math.min(0.24, s.spin * 6.2832 * 1.6); smearU.uAxis.value.set(...s.axis); starU.uSlide.value = s.slide;
       renderer.info.reset();
@@ -123,7 +130,7 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
     noGlow: false, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier, dpr, canvas: [canvas.width, canvas.height] }),
     /** every program compiled, every picture on the GPU, everything drawn once unseen: the first spin is no hitch */
     warm(p, s) { api.frame(p, { ...s, spin: 0.02, near: 1, lift: 1, fill: 0.5, burst: 0.5, race: 0.5, wave: 0.3, crest: 1, mood: 1 }); api.frame(p, s); },
-    dispose() { drop(stop); for (const t of [...rt, pal, none, own.uWorldId.value, own.uLights.value, G.uRelief.value, farG, quad, strip, starG]) t.dispose(); for (const sc of [scene, glow]) sc.traverse(o => { if (o.material) o.material.dispose(); }); blur.dispose(); lay.dispose(); renderer.dispose(); },
+    dispose() { drop(stop); if (flat) flat.dispose(); for (const t of [...rt, pal, none, own.uWorldId.value, own.uLights.value, G.uRelief.value, farG, quad, strip, starG]) t.dispose(); for (const sc of [scene, glow]) sc.traverse(o => { if (o.material) o.material.dispose(); }); blur.dispose(); lay.dispose(); renderer.dispose(); },
   };
   return api;
 }

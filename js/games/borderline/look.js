@@ -9,7 +9,7 @@ export const HOLOGRAM = Object.freeze({
   b: mood({ sea: '#050406', land: '#130e0a', dots: '#4a3718', edge: '#4a3212', air: '#e09a2c', line: '#ffc65c' }),   // near-black, warm gold borders, a gold edge of air
 });
 /** the borders' width on the page (pt): from space, close up, the block's own rim */
-export const WIDTH = Object.freeze({ far: 0.8, near: 1.35, rim: 2.5, foot: 1.3, pick: 3 });
+export const WIDTH = Object.freeze({ far: 0.8, near: 1.35, rim: 2.3, foot: 1.3, pick: 3 });
 /** the tiers: pixels a page pixel + the glow */
 export const TIERS = Object.freeze([{ dpr: 1.5, glow: false }, { dpr: 2, glow: true }, { dpr: 3, glow: true }]);
 /** how tall the raised block stands (the globe's radius = 1) for a country of radius r */

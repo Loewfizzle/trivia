@@ -4,6 +4,8 @@ export const SPACE = Object.freeze({ tilt: 0, fov: 30 * Math.PI / 180, sy: 0.448
 const { sin, cos, tan, atan2, asin, acos, sqrt, max, min, abs, log, exp, PI } = Math;
 export const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); }, outCubic = t => 1 - (1 - clamp(t)) ** 3, inOut = t => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; };
+/** the long moves: starts + ends at rest, no jerk anywhere */
+export const easy = t => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
 export const dirOf = (lon, lat, o = [0, 0, 0]) => { o[0] = cos(lat) * sin(lon); o[1] = sin(lat); o[2] = cos(lat) * cos(lon); return o; };
 export const lonLat = p => [atan2(p[0], p[2]), asin(clamp(p[1], -1, 1))];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -12,12 +14,18 @@ export const between = (a, b) => acos(clamp(dot(a, b), -1, 1));
 export function eyeOf(p) {
   const T = dirOf(p.lon, p.lat), E = [cos(p.lon), 0, -sin(p.lon)], N = cross(T, E), c = cos(p.tilt), s = sin(p.tilt);
   const back = [0, 1, 2].map(i => T[i] * c - N[i] * s);   // (from the ground to the eye: up, leaning south)
-  return { C: [0, 1, 2].map(i => T[i] + back[i] * p.dist), R: E, U: [0, 1, 2].map(i => N[i] * c + T[i] * s), F: back.map(v => -v) };
+  const px = p.px || 0, py = p.py || 0;                     // (over the flat map: the place on its table, east + north of the ground point)
+  return { C: [0, 1, 2].map(i => T[i] + E[i] * px + N[i] * py + back[i] * p.dist), R: E, U: [0, 1, 2].map(i => N[i] * c + T[i] * s), F: back.map(v => -v) };
 }
 /** a point of the world → [x, y] on a w × h page (null: behind the eye); `eye` = eyeOf(pose) */
 export function spot(p, eye, pose, w, h) {
   const d = [p[0] - eye.C[0], p[1] - eye.C[1], p[2] - eye.C[2]], z = dot(d, eye.F); if (z <= 1e-6) return null;
   const f = h / 2 / tan(pose.fov / 2); return [w / 2 + dot(d, eye.R) / z * f, pose.sy * h - dot(d, eye.U) / z * f];
+}
+/** the page → the ground it shows (null: the sky) */
+export function ground(pose, x, y, w, h) {
+  const e = eyeOf(pose), f = h / 2 / tan(pose.fov / 2), a = (x - w / 2) / f, b = (pose.sy * h - y) / f, d = [0, 1, 2].map(i => e.F[i] + e.R[i] * a + e.U[i] * b), l = sqrt(dot(d, d)), D = d.map(v => v / l), k = dot(e.C, D), m = k * k - dot(e.C, e.C) + 1;
+  if (m < 0 || k > 0) return null; const t = -k - sqrt(m); return [0, 1, 2].map(i => e.C[i] + D[i] * t);
 }
 /** the globe's far edge seen over the ground point: its row on the page (0 … 1 of the height) */
 export function horizonOf(pose) {
@@ -55,23 +63,50 @@ export function stopPose(m, view) {
   const near = best.deg; for (let d = -3; d <= 3; d++) if (d && near + d >= 30 && near + d <= 64) trial(near + d);      // (every fourth lean, then the ones beside the best)
   return best.p;
 }
+/**
+ * THE COUNTRY QUESTION's frame: WHERE IS IT. The country about `share` of the page's width (its two sides together: a long thin one is longer), its neighbours whole as far as they can be —
+ * the camera steps back for them, most of all for those named in the answers (`must`: their numbers) —, never under `TINY` pt, never farther than the globe itself. A slight lean only.
+ * A SMALL country gets less than its share: the page shows at least `SPAN` degrees of the world, or a coast nobody knows would be all there is to see.
+ */
+export const TINY = 46, SPAN = 18;
+export function askPose(m, view, { share = 1 / 3, must = [], space, lean = 24 } = {}) {
+  const { w, h, top, bottom } = view, room = bottom - top, W = min(w, h * 0.62), [lon, lat] = lonLat(m.c), fov = 30 * PI / 180, f = h / 2 / tan(fov / 2), mid = top + room * 0.52, most = space ? space.dist * (share > 0.25 ? 0.62 : 0.8) : 5;
+  const p = { lon, lat, tilt: lean * PI / 180, fov, sy: mid / h, dist: 1 };
+  const boxOf = (pts, e) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { const s = dot(q, e.C) > 1.0 ? spot(q, e, p, w, h) : null; if (!s) return null; x0 = min(x0, s[0]); x1 = max(x1, s[0]); y0 = min(y0, s[1]); y1 = max(y1, s[1]); } return [x0, x1, y0, y1]; };
+  /** the distance at which the country is `size` pt big */
+  const back = size => { let a = log(0.03), b = log(most); for (let i = 0; i < 18; i++) { p.dist = exp((a + b) / 2); const B = boxOf(m.frame, eyeOf(p)), bw = B ? B[1] - B[0] : 1e9, bh = B ? B[3] - B[2] : 1e9; if (B && sqrt(bw * bh) <= size && bw <= W * 0.62 && bh <= room * 0.6) b = (a + b) / 2; else a = (a + b) / 2; } p.dist = exp(b); return boxOf(m.frame, eyeOf(p)); };
+  const wideDeg = 2 * m.r * 180 / PI * 0.8, full = clamp(W * wideDeg / SPAN, TINY * 0.9, share * W), hood = (m.hood || []).filter(n => n[1].length), wide = m.frame.length ? full : 0; let best = null;
+  for (let i = 0; i <= 12; i++) {
+    const size = max(TINY * 0.86, wide * 0.93 ** i); p.lon = lon; p.lat = lat; p.sy = mid / h; let B = back(size); if (!B) continue;
+    if (max(B[1] - B[0], B[3] - B[2]) < TINY && best) break;
+    // (the country + the neighbours that fit = what the page is centred on; the country itself never leaves its middle part)
+    const e = eyeOf(p), boxes = hood.map(([id, pts]) => ({ id, b: boxOf(pts, e) })), U = [...B]; for (const { b } of boxes) if (b && b[1] - b[0] < w * 0.8 && b[3] - b[2] < room * 0.8) { U[0] = min(U[0], b[0]); U[1] = max(U[1], b[1]); U[2] = min(U[2], b[2]); U[3] = max(U[3], b[3]); }
+    const cx = (B[0] + B[1]) / 2, cy = (B[2] + B[3]) / 2, dx = clamp(w / 2 - (U[0] + U[1]) / 2, w / 2 - cx - w * 0.14, w / 2 - cx + w * 0.14), dy = clamp(mid - (U[2] + U[3]) / 2, mid - cy - room * 0.12, mid - cy + room * 0.12);
+    let whole = 0, all = 0; for (const { id, b } of boxes) { const k = must.includes(id) ? 4 : 1; all += k; if (b && b[0] + dx > 2 && b[1] + dx < w - 2 && b[2] + dy > top - 6 && b[3] + dy < bottom + 4) whole += k; }
+    const good = (all ? whole / all : 1) - (1 - size / full) * (must.length ? 0.55 : 0.7);
+    if (!best || good > best.good + 1e-6) best = { good, dist: p.dist, dx, dy };
+  }
+  p.dist = best.dist; p.lon = lon - best.dx * p.dist / f / max(0.3, cos(lat)); p.lat = lat; p.sy = mid / h + best.dy / h; return p;
+}
 /** THE WHIRL's speed over its time: up fast, then slower and slower — a table of how far it has come (0 … 1) */
 const WHIRL = (() => { const n = 256, a = new Float64Array(n + 1); for (let i = 1; i <= n; i++) { const u = (i - 0.5) / n; a[i] = a[i - 1] + smooth(u / 0.16) * (1 - u) ** 2.35 + 0.0006; } for (let i = 1; i <= n; i++) a[i] /= a[n]; return a; })();
 export const whirl = t => { const x = clamp(t) * 256, i = min(255, Math.floor(x)); return lerp(WHIRL[i], WHIRL[i + 1], x - i); };
 const wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
 /** the lens, the lean, the height: between two poses (the height as we feel it: by ratio) */
 export const mix = (a, b, t, o = {}) => { o.dist = exp(lerp(log(a.dist), log(b.dist), t)); o.tilt = lerp(a.tilt, b.tilt, t); o.fov = lerp(a.fov, b.fov, t); o.sy = lerp(a.sy, b.sy, t); return o; };
+/** from one place to another, straight over the ground (short ways: the push-in, the lean over the flat map) */
+export const glide = (a, b, t, o = {}) => { mix(a, b, t, o); const d = wrap(b.lon - a.lon); o.lon = a.lon + d * t; o.lat = lerp(a.lat, b.lat, t); o.px = lerp(a.px || 0, b.px || 0, t); o.py = lerp(a.py || 0, b.py || 0, t); return o; };
 /**
  * THE TRIP to a stop, from wherever the camera is: `spin(t)` → `drop(t)`, t = 0 … 1 each. first + last: out to space, whole turns round the axis (`way` = +1 / −1), the target slides
- * under the middle at the end. hop: up, along the shortest line over the ground, never higher than it has to be.
+ * under the middle at the end. hop: out to the whole globe, along the shortest line over the ground. Every spin ends in `space` over the stop: THE LOOK; the drop starts there.
  */
-export function trip(from, to, { kind, space, way = 1, high = 0 }) {
+export function trip(from, to, { kind, space, way = 1 }) {
   const o = {}, A = dirOf(from.lon, from.lat), B = dirOf(to.lon, to.lat), ang = between(A, B);
   if (kind === 'hop') {
-    const up = { ...space, dist: clamp(max(high, ang * 1.9, 0.5), 0.3, space.dist) }, s = sin(ang) || 1;
+    const up = space, s = sin(ang) || 1;
     const axis = ang > 1e-4 ? cross(A, B).map(v => v / s) : [0, 1, 0];
-    return { axis, up, spin(t) { mix(from, up, smooth(t * 1.7), o); const e = smooth(t), p = ang > 1e-4 ? [0, 1, 2].map(i => (A[i] * sin((1 - e) * ang) + B[i] * sin(e * ang)) / s) : B, l = lonLat(p); o.lon = l[0]; o.lat = l[1]; return o; }, drop(t) { mix(up, to, inOut(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
+    return { axis, up, spin(t) { mix(from, up, easy(t * 1.12), o); const e = easy(t * 1.04), p = ang > 1e-4 ? [0, 1, 2].map(i => (A[i] * sin((1 - e) * ang) + B[i] * sin(e * ang)) / s) : B, l = lonLat(p); o.lon = l[0]; o.lat = l[1]; return o; }, drop(t) { mix(up, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
   }
   const turn = wrap(to.lon - from.lon), more = (kind === 'first' ? 2 : 1) * 2 * PI, all = way > 0 ? (turn > 0 ? turn : turn + 2 * PI) + more : (turn < 0 ? turn : turn - 2 * PI) - more;
-  return { axis: [0, 1, 0], up: space, spin(t) { mix(from, space, smooth(t * 3.2), o); const e = whirl(t); o.lon = to.lon - all * (1 - e); o.lat = lerp(from.lat, to.lat, smooth((e - 0.25) / 0.75)); return o; }, drop(t) { mix(space, to, inOut(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
+  return { axis: [0, 1, 0], up: space, spin(t) { mix(from, space, smooth(t * 3.2), o); const e = whirl(t); o.lon = to.lon - all * (1 - e); o.lat = lerp(from.lat, to.lat, smooth((e - 0.25) / 0.75)); return o; }, drop(t) { mix(space, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
 }

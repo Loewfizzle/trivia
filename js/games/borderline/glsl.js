@@ -16,7 +16,8 @@ export const GLOBE_V = 'varying vec2 vP; void main() { vP = position.xy; gl_Posi
 export const GLOBE_F = SHARED + /* glsl */`
 varying vec2 vP;
 uniform vec3 uR, uU, uF, uGold; uniform vec4 uLens; /* tan half across, tan half up, the shift up, the height over the ground */
-uniform sampler2D uWorldId, uLights, uRelief, uPal, uNearId, uSdf; uniform float uGlow, uSpin, uNear, uReach, uExt, uSdfExt, uDeep, uLift, uFillAll, uPx;
+uniform sampler2D uWorldId, uLights, uRelief, uPal, uNearId, uSdf; uniform sampler2D uWideId; uniform float uWReach, uWExt, uBall, uSky; /* the country question's own map, farther out · the ball sinks away as the flat map lies down · the sky's mood then */
+uniform float uGlow, uSpin, uNear, uReach, uExt, uSdfExt, uDeep, uLift, uFillAll, uPx;
 uniform vec3 uE, uN; uniform vec2 uRes; uniform float uTime;
 const float PI = 3.14159265;
 vec4 pal(sampler2D t, ivec2 p, ivec2 size, bool wrap) { p.x = wrap ? (p.x + size.x) % size.x : clamp(p.x, 0, size.x - 1); p.y = clamp(p.y, 0, size.y - 1); int id = int(texelFetch(t, p, 0).r * 255.0 + 0.5); vec4 c = texelFetch(uPal, ivec2(id, 0), 0); return vec4(c.rgb, id > 0 ? 1.0 : 0.0); }
@@ -27,7 +28,7 @@ void main() {
   vec3 D = normalize(uF + uR * vP.x * uLens.x + uU * (vP.y - uLens.z) * uLens.y);
   float b = dot(uEye, D); vec3 M = uEye - D * b; float m = length(M);          /* the ray's nearest point to the middle of the ball */
   float edge = fwidth(m) * 1.1 + 1e-6, hit = b < 0.0 ? clamp((1.0 - m) / edge + 0.5, 0.0, 1.0) : 0.0;
-  vec3 limb = m > 0.0 ? M / m : uT; float la = angTo(limb), lm = moodAt(la, 0.0);
+  vec3 limb = m > 0.0 ? M / m : uT; float la = angTo(limb), lm = mix(uSky, moodAt(la, 0.0), uBall);
   float low = mix(0.62, 1.0, uLens.w), thick = min(0.16, 0.034 + 0.126 * uLens.w), k = clamp((1.0 + thick - m) / thick, 0.0, 1.0);
   vec3 air = mix(uAirA, uAirB * 0.72, lm) + uHot * limeAt(la) * 0.7;
   vec3 col = vec3(0.0);
@@ -37,15 +38,16 @@ void main() {
     col = vec3(0.019, 0.015, 0.05) + mix(neb, neb * vec3(0.42, 0.40, 0.12), lm * 0.9);
     col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   }
-  float halo = b < 0.0 ? k * k * k : 0.0; col += air * halo * (uGlow > 0.5 ? 0.35 : 0.86) * low;
+  hit *= uBall; float halo = b < 0.0 ? k * k * k * uBall : 0.0; col += air * halo * (uGlow > 0.5 ? 0.35 : 0.86) * low;
   if (hit > 0.0) {
     float t = -b - sqrt(max(0.0, 1.0 - min(1.0, m * m))); vec3 P = uEye + D * t, N = normalize(P);
     float a = angTo(N), face = clamp(-dot(N, D), 0.0, 1.0), rim = pow(1.0 - face, 3.0);
     float lon = atan(N.x, N.z) / (2.0 * PI) + 0.5, lonB = fract(lon + 0.5) - 0.5; float la01 = 0.5 - asin(clamp(N.y, -1.0, 1.0)) / PI;
     vec2 uv = vec2(fwidth(lon) <= fwidth(lonB) + 1e-6 ? lon : lonB, la01);
     vec4 w; vec2 q = vec2(dot(N, uE), dot(N, uN));
-    bool close = uNear > 0.0 && a < uReach * 0.96;
+    bool close = uNear > 0.0 && a < uReach * 0.96, wide = !close && uNear > 0.0 && a < uWReach * 0.96;
     if (close) { w = who(uNearId, vec2(0.5 + q.x / uExt * 0.5, 0.5 - q.y / uExt * 0.5), ivec2(1024), false); w.a = clamp((w.a - 0.5) / max(fwidth(w.a), 0.04) + 0.5, 0.0, 1.0); }
+    else if (wide) { w = who(uWideId, vec2(0.5 + q.x / uWExt * 0.5, 0.5 - q.y / uWExt * 0.5), ivec2(1024), false); w.a = clamp((w.a - 0.5) / max(fwidth(w.a), 0.04) + 0.5, 0.0, 1.0); }
     else { w = who(uWorldId, vec2(lon, la01), ivec2(2048, 1024), true); w.a = smoothstep(0.25, 0.75, w.a); }
     float land = w.a, md = moodAt(a, w.g), cr = crest(a, w.g), lime = limeAt(a);
     vec2 blur = vec2(uSpin, 0.0);
@@ -70,7 +72,7 @@ void main() {
       o = mix(o, uHot * (0.78 + relief * 0.1), w.r * land * 0.86);
       o = mix(o, uPickC * 0.62, w.b * land * 0.42);
       o += mix(uEdgeA, uLineB, 0.85) * cr * (0.22 + land * 0.46 + dt * 0.6) + uHot * lime * (0.08 + land * 0.24 + dt * 0.35);
-      if (uLift > 0.001 && close) {                                           /* the block's own light on the ground, and its soft shade on the far side of the lamp */
+      if (uLift > 0.001 && (close || wide)) {                                           /* the block's own light on the ground, and its soft shade on the far side of the lamp */
         vec2 sq = q / uSdfExt; vec4 z = vec4(0.5 + sq.x * 0.5, 0.5 - sq.y * 0.5, 0.0, 0.0);
         float inb = step(max(abs(sq.x), abs(sq.y)), 0.985), sd = (texture2D(uSdf, z.xy).r * 255.0 - 128.0) / 127.0 * uDeep;
         float off = uLift * 1.1, sh = (texture2D(uSdf, z.xy + vec2(-off, -off * 0.7) / uSdfExt * 0.5).r * 255.0 - 128.0) / 127.0 * uDeep;
@@ -86,13 +88,13 @@ void main() {
 /** THE RIBBONS. One instance = the segment from point i to point i + 1; wide in PIXELS whatever the height; what is round the back of the ball is not drawn */
 export const LINE_V = SHARED + /* glsl */`
 attribute vec4 aA, aB; attribute vec4 aIds;
-uniform mat4 uVP; uniform vec3 uC; uniform float uS, uLiftBy, uWide, uReach, uNear; uniform vec2 uRes, uKind; /* kind: x = 0 the globe's light set, 1 the sharp one, 2 the block's own · y = 1 smear */
+uniform mat4 uVP; uniform vec3 uC; uniform float uS, uLiftBy, uWide, uReach, uNear, uWReach, uOwn, uDim, uDash; uniform vec2 uRes, uKind; /* kind: x = 0 the globe's light set, 1 the sharp one, 2 the block's own, 3 the question's wide one · y = 1 smear */
 uniform vec3 uAxis; uniform float uSmear; uniform sampler2D uPal;
-varying float vSide, vFade, vWide, vRim, vLen, vAlong; varying vec3 vCol;
+varying float vSide, vFade, vWide, vRim, vLen, vAlong, vDash; varying vec3 vCol;
 vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return p * c + cross(uAxis, p) * s + uAxis * dot(uAxis, p) * (1.0 - c); }
 void main() {
   vec3 A = uC + aA.xyz * uS, B = uC + aB.xyz * uS; float e = position.x, side = position.y;
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSide = side; vFade = 0.0; vWide = 1.0; vRim = 0.0; vLen = 1.0; vAlong = 0.0; vCol = vec3(0.0);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSide = side; vFade = 0.0; vWide = 1.0; vRim = 0.0; vLen = 1.0; vAlong = 0.0; vDash = -1.0; vCol = vec3(0.0);
   if (aA.w < 0.00002) return;
   vec3 mid = normalize(A + B); float up = dot(mid, uEye) - 1.0;
   if (up < -0.03) return;
@@ -100,25 +102,27 @@ void main() {
   vec4 pa = texelFetch(uPal, ivec2(int(aIds.x + 0.5), 0), 0), pb = texelFetch(uPal, ivec2(int(aIds.y + 0.5), 0), 0);
   float near = max(pa.g, pb.g), hot = max(pa.r, pb.r), pick = max(pa.b, pb.b), md = moodAt(a, near), cr = crest(a, near), lime = limeAt(a);
   float show = 1.0;
-  if (uKind.x < 0.5) show = 1.0 - uNear * (1.0 - smoothstep(uReach * 0.86, uReach * 0.94, a)); else if (uKind.x < 1.5) show = uNear * (1.0 - smoothstep(uReach * 0.86, uReach * 0.94, a));
+  float inner = 1.0 - smoothstep(uReach * 0.86, uReach * 0.94, a), outer = 1.0 - smoothstep(uWReach * 0.86, uWReach * 0.94, a); bool ground = uKind.x < 1.5 || uKind.x > 2.5;
+  if (uKind.x < 0.5) show = 1.0 - uNear * outer; else if (uKind.x < 1.5) show = uNear * inner; else if (uKind.x > 2.5) show = uNear * outer * (1.0 - inner);
+  if (ground && uOwn > 0.5 && (abs(aIds.x - uOwn) < 0.5 || abs(aIds.y - uOwn) < 0.5)) show *= 1.0 - 0.75 * uDim * (1.0 - min(1.0, hot));      /* (the block has its own calm outline: the coast under it steps back) */
   if (show < 0.004) return;
   if (uKind.y > 0.5) {                                                       /* THE SMEAR: the strip a border sweeps while the globe whirls */
     vec3 p = side < 0.0 ? A : B; vec4 h = uVP * vec4(spin(p, uSmear * e), 1.0); if (h.w < 0.01) return; gl_Position = h; vFade = show * (1.0 - e) * 0.34 * smoothstep(0.0, 0.25, up); vCol = mix(uLineA, uLineB, md); vSide = 0.0; vRim = 1.0; return; }
   A *= 1.0 + uLiftBy; B *= 1.0 + uLiftBy;
   vec4 ca = uVP * vec4(A, 1.0), cb = uVP * vec4(B, 1.0); if (ca.w < 0.0004 || cb.w < 0.0004) return;
   vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5, d = sb - sa; float l = length(d); d = l > 0.0001 ? d / l : vec2(1.0, 0.0);
-  float w = uWide * (1.0 + pick * (uKind.x < 1.5 ? 1.3 : 0.0)) * (1.0 + 0.7 * min(1.0, cr + lime + hot * 1.4)), half_ = w * 0.5 + 0.9;
+  float w = uWide * (1.0 + pick * (ground ? 1.0 : 0.0)) * (1.0 + 0.7 * min(1.0, cr + lime + hot * 1.4)), half_ = w * 0.5 + 0.9;
   vec4 c = e < 0.5 ? ca : cb; vec2 off = vec2(-d.y, d.x) * side * half_ + d * (e < 0.5 ? -half_ : half_);
   gl_Position = c + vec4(off / uRes * 2.0 * c.w, 0.0, 0.0);
   vSide = side * half_; vWide = w * 0.5; vLen = l; vAlong = e < 0.5 ? -half_ : l + half_;
-  float high = dot(uEye, uEye) - 1.0; vRim = uKind.x > 1.5 ? 1.0 : smoothstep(0.0, 0.16 * min(1.0, high * 1.4) + 0.004, up);
-  vFade = show;
+  float high = dot(uEye, uEye) - 1.0; vRim = !ground ? 1.0 : smoothstep(0.0, 0.16 * min(1.0, high * 1.4) + 0.004, up);
+  vFade = show; if (pick > 0.5 && ground) vDash = (aA.w + (e < 0.5 ? 0.0 : length(aB.xyz - aA.xyz))) * uDash;
   vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, vec3(1.0, 0.95, 0.82), min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, vec3(1.0), hot); vCol = mix(vCol, uPickC, pick);
 }`;
 export const LINE_F = /* glsl */`
-precision highp float; uniform float uAlpha, uGlow, uGlowBy; uniform vec4 uTint; varying float vSide, vFade, vWide, vRim, vLen, vAlong; varying vec3 vCol;
+precision highp float; uniform float uAlpha, uGlow, uGlowBy; uniform vec4 uTint; varying float vSide, vFade, vWide, vRim, vLen, vAlong, vDash; varying vec3 vCol;
 void main() {
-  float past = max(max(-vAlong, vAlong - vLen), 0.0), d = length(vec2(vSide, past)), a = clamp(vWide - d + 0.5, 0.0, 1.0) * mix(0.16, 1.0, vRim);
+  float past = max(max(-vAlong, vAlong - vLen), 0.0), d = length(vec2(vSide, past)), a = clamp(vWide - d + 0.5, 0.0, 1.0) * mix(0.16, 1.0, vRim); if (vDash >= 0.0) { float f = fract(vDash), w = fwidth(vDash); a *= smoothstep(0.0, w, f) * (1.0 - smoothstep(0.62, 0.62 + w, f)); }      /* THE WRONG PICK is dashed, as its button is */
   a *= vFade * uAlpha; vec3 c = mix(vCol, uTint.rgb, uTint.a); if (uGlow > 0.5) { c *= uGlowBy; }
   gl_FragColor = vec4(c * a, uGlow > 0.5 ? 0.0 : a);
 }`;

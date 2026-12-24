@@ -1,0 +1,73 @@
+// BORDERLINE — AMERICA'S OWN SHOW (docs/borderline.md "PLAYING AMERICA"): what each of the fifty states looks like now — how high it stands, how full, lit, the wrong pick — and the names
+// on the map. stage.js says WHEN; the numbers go to the picture through flat.js's small table. Every one of them is a channel here too: a skip always lands right.
+import { layout, placeOf, onTable, world, HIGH } from './table.js';
+import { stateNow, shownOf } from './stop.js';
+import { stateBy } from './states.js';
+import { smooth, clamp } from './camera.js';
+
+const KEYS = ['lift', 'fill', 'lit', 'pick'], spring = u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
+/** createAmerica({ usa (maps.js#loadUsa), F (flat.js), G (globe.js), hud, now, calm, snd, lines (table.js#outlines) }) */
+export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
+  const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
+  const to = (key, k, b, ms = 0, wait = 0, e = smooth) => { const c = C[idOf(key)][KEYS.indexOf(k)]; c.a = c.v; c.b = b; c.at = now() + wait; c.ms = calm ? Math.min(ms, 200) : ms; c.e = e; if (!ms && !wait) c.v = b; };
+  const api = { L: null, live: null, lines, edge: 0.95, look: show };
+  let run = null, hov = null, shown = 0, path = [], hopAt = 0, hopMs = 1, lastHop = -1;
+  const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms), looks = key => { const i = run.find.put.indexOf(key); hud.handle(key, i < 0 ? (hov === key ? 'on' : '') : hov === key ? 'on' : 'put'); };
+  /** the table at this size */
+  api.fit = view => { api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; if (run && run.phase === 'find') api.L.handles.forEach(q => looks(q.key)); };
+  api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; shown = 0; show.cur = 0; path = []; };
+  api.begin = r => { api.clear(); run = r; api.L.handles.forEach(q => hud.handle(q.key, '')); };
+  api.sink = ms => { for (let i = 1; i <= 50; i++) C[i].forEach((c, k) => { if (c.v || c.b) { c.a = c.v; c.b = 0; c.at = now(); c.ms = ms; c.e = smooth; } }); };
+
+  // ---- FINDING
+  api.hover = key => { if (key === hov) return; const was = hov; hov = key; if (was) { dim(was, 160); looks(was); } if (key) { flash(key, 0.85); looks(key); } };
+  /** the map says what `put` says: the placed ones stand, with the name the player gave them */
+  api.placed = r => {
+    const up = new Set(r.find.put.filter(Boolean)); for (let id = 1; id <= 50; id++) { const key = Object.keys(usa.info.states)[id - 1], c = C[idOf(key)][0]; if (up.has(key) && c.b !== 1) { to(key, 'fill', 1); to(key, 'lift', 1, 300, 0, spring); } else if (!up.has(key) && c.b) to(key, 'lift', 0, 200); }
+    r.states.forEach((s, i) => { const on = r.find.put[i]; if (on) { if (!hud.tags[`s${i}`].on || api.at[i] !== on) hud.tag(`s${i}`, s.name); } else hud.tag(`s${i}`, null); api.at[i] = on; }); api.L.handles.forEach(q => looks(q.key));
+  }; api.at = [null, null, null, null, null];
+
+  // ---- THE REVEALS, one by one
+  api.show = () => { shown = 0; };
+  function reveal(r, i) {
+    const s = r.states[i], on = r.find.put[i], ok = on === s.key; hud.toldState(r, i); hud.markState(i, ok); snd.play('state', i, ok);
+    if (ok) { to(s.key, 'lift', 1.25, 140); to(s.key, 'lift', 1, 340, 150); flash(s.key); dim(s.key, 500); return; }
+    // (the true one: hollow, with its name — whoever stood there by mistake steps off its name until his own turn)
+    r.states.forEach((q, j) => { if (j !== i && r.find.put[j] === s.key) hud.tag(`s${j}`, null); }); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 320, 0, spring); hud.tag(`s${i}`, s.name, '', 'hollow'); api.at[i] = s.key; looksNow(s.key, 'miss');
+    if (on) { to(on, 'pick', 1, 200); if (r.states.some(q => q.key === on)) return; to(on, 'fill', 0, 200); to(on, 'lift', 0, 300); hud.tag(`p${i}`, stateBy(on).name, 'your pick'); }
+  }
+  const looksNow = (key, look) => hud.handle(key, look);
+  api.showAll = r => { while (shown < r.states.length) reveal(r, shown++); };
+
+  // ---- THEIR CAPITALS: the five lie low, as they were left (solid / hollow); the light hops between them; the one that is asked stands up, hollow
+  api.gold = r => { api.showAll(r); hud.tagsOff(); r.states.forEach((s, i) => { to(s.key, 'fill', 0, 700); to(s.key, 'lift', 0.32, 600); const on = r.find.put[i]; if (on) { to(on, 'pick', 0, 200); if (!r.states.some(q => q.key === on)) to(on, 'lift', 0, 200); } }); show.cur = 0; };
+  api.hop = (r, ms) => {
+    if (r.j) { const was = r.states[r.order[r.j - 1]], ok = r.smarks[r.order[r.j - 1]][1]; to(was.key, 'fill', ok ? 1 : 0); to(was.key, 'lift', 0.32, 260); } show.cur = 0;
+    const goal = stateNow(r), others = r.states.filter(s => s !== goal), n = r.j ? 3 : 7; path = []; for (let i = n - 1; i > 0; i--) path.unshift(others[(i * 3 + r.j) % others.length].key); path.push(goal.key); for (let i = 1; i < path.length; i++) if (path[i] === path[i - 1]) path[i - 1] = others[(others.findIndex(s => s.key === path[i]) + 1) % others.length].key; hopAt = now(); hopMs = ms; lastHop = -1;
+  };
+  api.land = r => { lastHop = path.length; path = []; for (const s of r.states) if (s !== stateNow(r)) dim(s.key, 160); const s = stateNow(r); show.cur = idOf(s.key); to(s.key, 'fill', 0); to(s.key, 'lift', 1, 320, 0, spring); to(s.key, 'lit', 0, 420); const c = usa.info.cities[s.key][0]; show.cap = [c[1], c[2]]; };
+  api.tell = r => { const s = stateNow(r); show.cur = idOf(s.key); if (!r.ok) to(s.key, 'lift', 0.4, 520, 120); const p = placeOf(api.L, usa.info, s.key, show.cap); show.from = p.at; };
+
+  // ---- one frame
+  api.frame = (r, t) => {
+    if (r.phase === 'show') { const n = shownOf(r, t); while (shown < n) reveal(r, shown++); }
+    if (r.phase === 'gold') show.from = [api.L.pose.px, api.L.pose.py + 0.02];
+    if (r.phase === 'hop' && path.length) { const u = clamp((t - hopAt) / (hopMs * 0.86)), i = Math.min(path.length - 1, Math.floor((1 - (1 - u) ** 1.7) * path.length)); if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('hop', i, path.length); } }
+    for (let id = 1; id <= 50; id++) for (let k = 0; k < 4; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[id * 4 + k] = c.v; }
+  };
+  const at = (key, p, up = 0) => { const q = placeOf(api.L, usa.info, key, p || usa.info.states[key].label), lift = C[idOf(key)][0].v * HIGH; return G.at(world(q.at, up * lift)); };
+  /** a state too small for a name: it stands at its handle, in the sea — under it, else to its left */
+  const beside = (q, t) => { const next = api.L.handles[1].y - api.L.handles[0].y - q.s; return next >= t.hh - 3 ? [q.x + q.s - t.w / 2 + 2, q.y + q.s + t.hh / 2 + 1] : [q.x - t.w / 2 - 3, q.y + q.s / 2]; };
+  /** the names on the map: each over its own state; two that would meet step apart */
+  api.labels = (r, G_, view) => {
+    const tg = hud.tags; if (['find', 'fheld', 'show', 'fask'].includes(r.phase)) {
+      const list = []; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) { const key = k[0] === 's' ? api.at[i] : r.find.put[i], hd = key && api.L.handles.find(q => q.key === key), p = hd ? beside(hd, tg[k]) : key && at(key, null, 1); if (p) list.push({ k, x: Math.max(tg[k].w / 2 + 6, Math.min(view.w - tg[k].w / 2 - 6, p[0])), y: p[1], w: tg[k].w, h: tg[k].hh }); }
+      for (let n = 0; n < 8; n++) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j], dx = (a.w + b.w) / 2 + 3 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + 1 - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1; a.y += s * dy / 2; b.y -= s * dy / 2; } }
+      for (const q of list) hud.place(q.k, [q.x, Math.max(view.top + q.h / 2 + 4, Math.min(view.bottom - q.h / 2 - 2, q.y))], view.w); return;
+    }
+    if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', w_, view.w, up); }
+  };
+  /** every shader compiled, every look drawn once, unseen */
+  api.warm = (pose, s) => { const k = C.map(c => c.map(x => x.v)); F.st.fill(0.5, 4, 40); const u = { ...show, flat: 1, ne: 1, burst: 0.5, race: 0.5, kick: 0.5, cur: 3 }; G.frame(api.L.pose, { ...s, flat: 1, usa: u, spin: 0 }); F.st.fill(0, 4, 51 * 4); G.frame(pose, { ...s, flat: 0, usa: null }); return k; };
+  return api;
+}
