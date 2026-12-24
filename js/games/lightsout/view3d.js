@@ -35,7 +35,7 @@ export const CAM = Object.freeze({ tilt: 50, fov: 30, top: 0.5, topWide: 0.56, s
 export const JUICE = Object.freeze({ shakeX: 0.11, shakeY: 0.14, die: 2.4, hurt: 0.45, brute: 0.3, slam: 0.7, land: 0.9, edge: 0.8, low: 0.34, pops: 16, popS: 0.2, sparks: 6 });
 /** P8 — THE BRUTE in the picture (view only; seconds + metres): the charge's rise (a power of the warning's progress) · the blast's glow dying (1 / s) · the bolt + its flash (s) · the hit's
  *  ring (s) · how it turns: heavy on its feet, but under its warning the barrel is on its spot after `aim` s (its line: full within line[0] of it, none past line[1], rad), then `follow`s (1 / s); it aims `body` m above the spot, never steeper than `down` (rad) · the hop of its stomp · its fall: how many at once, the whole of it, the sink at its end */
-export const BRUTE_FX = Object.freeze({ rise: 1.7, die: 10, bolt: 0.1, flash: 0.16, ring: 0.3, turn: 3.2, aim: 0.19, line: [0.1, 0.28], follow: 30, kick: 14, body: 0.9, down: [-0.45, 0.265], hop: 0.42, falls: 3, fall: 1, sink: 0.14 });
+export const BRUTE_FX = Object.freeze({ rise: 1.7, die: 16, bolt: 0.09, flash: 0.1, ring: 0.3, turn: 3.2, aim: 0.19, line: [0.1, 0.28], follow: 30, kick: 14, body: 0.9, down: [-0.45, 0.305], hop: 0.42, falls: 3, fall: 1, sink: 0.14 });
 /** P8 — THE BARREL ON ITS SPOT (pure): the yaw that lays the barrel's line through a spot (dx, dz) from the body — it points (bx, bz) in the body's own space (a unit) + runs `off` m beside its middle */
 export function yawGun(dx, dz, bx, bz, off) {
   const D = Math.hypot(dx, dz), m = 0.85 * D, o = off > m ? m : off < -m ? -m : off, s = Math.sqrt(D * D - o * o);
