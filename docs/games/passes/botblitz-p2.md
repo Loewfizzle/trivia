@@ -54,6 +54,11 @@ rockets about 1.7 × the size with an orange trail; the shield stands clear of t
 Found in the wide check + fixed: the special's tag stood on the count for one frame after the count changed.
 Not changed: 10 – 15 % more room between the bots (their spread is the rules' width) · the antenna's dot in a crowd (hidden on purpose since the redesign: at that size it is a speck).
 
+## The cloud
+The first tagged push (62f17143): every job green but "rules + /api + room races", red on ONE case that is not this game's: server.test "SIDEWAYS — THE HOLD + THE CAP". Its test road is
+made from the clock, and on that one the test's driver crashed at corner 18, too early to be measured (40). Rebuilt here from the log's own match id, then the FIXTURE was fixed (no game or
+server code): docs/testing.md "A FIXTURE MADE FROM THE CLOCK CHECKS ITSELF".
+
 ## Calls made without asking (each follows the owner's rules)
 The centre's top speed is 1,120 a tick, not "about 900" (an 80 ms swipe reaches 1,117) · 115 bodies drawn at most, not 300 (item 10: robots with clear gaps) · a hit on a gate is worth
 more from about 1:00 on, by distance · early wrong picks are 70 / 30 / 0 mild / painful / deadly, not 85 / 15 / 0 · ÷ floors · one special slot · gold rocks + pods hold small numbers · the saucer

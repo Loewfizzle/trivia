@@ -27,6 +27,9 @@ THE RULE (CLAUDE.md's one line; this is its full text):
   an unguarded `Math.random`, a timing window too tight for the cloud's 2-core runners (4× CPU throttling there is far slower than on the
   Beelink) — or in the CODE. Find the REAL cause and make it deterministic: wait for the code's own condition (`waitFor`, the code's own cap +
   slack), seed the random (a `&…seed=` test hook, the product's own stream untouched), step around the clock's edges, pin the clock (`&when=`).
+- **A FIXTURE MADE FROM THE CLOCK CHECKS ITSELF (Dec 24 — server.test "SIDEWAYS — THE HOLD + THE CAP" red once in the cloud):** its match id + GO, so its road, came from the
+  clock; on that road the ace hit a car at corner 18, and THE SIGNATURE measures from 40 on. The fixture now asks for a road the ace can be measured on (6 tries, then a clear red);
+  the verdict stays the server's own.
 - **NO FLAT WAITS (Dec 22 — two cloud reds in a row; `kit/settle.mjs`):** a sleep and then ONE read is a coin toss on a machine that draws a frame every
   300 ms. `settle(read, good)` reads until it is right (30 s) and hands back the last value — the check's own words still judge it; `frames(page)` = the page has
   drawn since. What lights up for a moment is watched frame by frame FROM its trigger, never read "a while later". A flat wait stays only for "nothing

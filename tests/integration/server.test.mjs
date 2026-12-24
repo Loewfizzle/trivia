@@ -4903,6 +4903,7 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   const { matchStart } = await import('../../js/games/sideways/match.js');
   const { botRun } = await import('../../js/games/sideways/matchsim.js');
   const { heldRelease, heldReject } = await import('../../api/_lib/held.js');
+  const { SIG } = await import('../../js/games/sideways/sigline.js');
   const code = nextCode();
   let mN = 0;
   /** a solo v12 run: `skill` drives `secs`, then the thumb lets go (the car runs wide at the next bend — a real, FINISHED log) */
@@ -4916,8 +4917,15 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
     return { res, node: { go, rs: RS, c, e: { c: res.corners, t: res.outTick, w: res.why ? 'car' : 'out' } } };
   };
   const seedSolo = async (uid, who, skill, secs = 100, over = null) => {
-    const pid = await val(`uids/${uid}`), matchId = `h${(mN++).toString(36)}swh${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12), go = clock - 400_000;
-    const r = soloNode(matchId, skill, secs, go);
+    const pid = await val(`uids/${uid}`), go = clock - 400_000;
+    // (THE ROAD COMES FROM THE CLOCK — the match id + the GO are its seed: about one road in thirty the ace hits a car before SIG.from corners [the cloud, Dec 24: 18 corners], a run
+    //  THE SIGNATURE never measures. The fixture asks for a road it can be measured on; whether it is HELD stays the server's own answer)
+    let matchId, r;
+    for (let k = 0; k < 6; k++) {
+      matchId = `h${(mN++).toString(36)}swh${Math.floor(clock % 1e6).toString(36)}`.slice(0, 12); r = soloNode(matchId, skill, secs, go);
+      if (skill !== 'ace' || r.res.corners >= SIG.from) break;
+    }
+    if (skill === 'ace') assert.ok(r.res.corners >= SIG.from, `the ace's fixture run: ${r.res.corners} corners`);
     if (over) over(r.node);
     await ref(`rooms/${code}`).update({
       meta: { hostId: uid, status: 'playing', createdAt: clock - 900_000, activeAt: clock, locked: true, settings: { solo: { on: true, g: 'sideways' } } },
@@ -4984,8 +4992,11 @@ test('SIDEWAYS — THE HOLD + THE CAP: a flagged solo run HELD (RELEASE → the 
   for (let i = 0; i < 3; i++) await ensure(U[i], NM[i]);
   const PM = await Promise.all(U.map(u => val(`uids/${u}`)));
   tick(60_000);
-  const g0 = clock - 400_000, matchId = `mh${Math.floor(clock % 1e6).toString(36)}`, S = matchStart(code, matchId, { a: { go: g0 } }), MS = 1000 / 60;
-  const runs = ['ace', 'great', 'decent'].map((s, k) => botRun(S.seed, k, { skill: s }));
+  const g0 = clock - 400_000, MS = 1000 / 60;
+  let matchId, S, ace;   // (the same: a road the ace can be measured on)
+  for (let k = 0; k < 6; k++) { matchId = `mh${k}${Math.floor(clock % 1e6).toString(36)}`; S = matchStart(code, matchId, { a: { go: g0 } }); ace = botRun(S.seed, 0, { skill: 'ace' }); if (ace.result.corners >= SIG.from) break; }
+  assert.ok(ace.result.corners >= SIG.from, `the ace's match run: ${ace.result.corners} corners`);
+  const runs = [ace, ...['great', 'decent'].map((s, k) => botRun(S.seed, k + 1, { skill: s }))];
   const nodes = {};
   U.forEach((u, i) => { const c = {}; runs[i].chunks.forEach((x, k) => { c[k] = { s: x.s, at: Math.round(S.playAt + x.at * MS) }; }); nodes[u] = { go: g0 + i * 41, rs: RS, c, e: runs[i].end.e }; });
   await ref(`rooms/${code}`).update({
