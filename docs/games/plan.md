@@ -2399,3 +2399,20 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **SOUND:** its own separate pass (ElevenLabs, all effects + 2 music tracks), to run before Jan 13.
 - **Multiplayer:** later (a same-course race), not in v1.
 - **OPEN FOR BEN (P1, Dec 24):** past 300 bots the army's SIZE stays the same (4,812 and 601 look alike — only the number, the burst / the bots leaving tell): keep the 300 cap as decided, or let a huge army also stand wider / denser? P1 keeps the cap.
+- **BOT BLITZ P2 — THE OWNER'S DECISIONS (Ben, Dec 24; they replace what they contradict above):**
+  - **START AS ONE:** every run starts with ONE bot (the hero) and a PISTOL; the army grows from him. The opening is SAFE: only good gates (and nothing that can take bots) until the army
+    reaches ~10, so no run dies in its first seconds.
+  - **GUN GATES:** the army's gun is a PERMANENT level that climbs through gun gates: PISTOL (slow single shots) → RIFLE (automatic) → MINIGUN (a rotary stream). A pair may offer a GUN vs BOTS
+    choice (RIFLE | ×2): firepower vs numbers is a core decision. Damage = firing columns (capped at ~12) × the gun's damage rate.
+  - **SUPPLY PODS = SHORT SPECIALS** on top of the gun: ROCKETS, ARC LASER (~10 s each), SHIELD (~8 s), MAG-PULL (~10 s).
+  - **RUN LENGTH** (replaces the 90 s target): average run ~2 min, good runs 3–4 min, the END BOSS at ~4:00 (top ~5 % of runs), almost nobody past ~6. No hard cap. Tuned in P3.
+  - **NO DAY / NIGHT:** ZONES are the looks. Zone 1 = DEEP SPACE (the old night look, bloom), zone 2 = MARS (the old day look). No AUTO / real sun, no `?look`. BOT BLITZ ignores the match kit's
+    day / night switch (an exception like THE BOUNCER). P3: the run moves through the zones as you go further; P5 adds zones 3–4.
+  - **GATE COLOURS:** good (+ × and gun gates) = ELECTRIC BLUE (a saturated royal blue, clearly not the army's cyan and not purple), bad (− ÷) = hot RED. Replaces gold.
+  - **A HUGE ARMY STANDS WIDER** (answers P1's OPEN FOR BEN): past 300 the army keeps getting wider on a slowing curve up to a maximum (near the full lane at ~5,000); the bodies spread and
+    grow to fill it. Wider = harder to dodge (a real cost).
+  - **SOLO ENDLESS is the MAIN mode (P3):** random courses that are equally fair (a difficulty budget per distance + an automatic sector check that rerolls too-easy / too-hard sectors);
+    all-time board, YOUR TABLE, YOUR BEST. The DAILY stays too (P4).
+  - **THE END BOSS (P3):** at ~4:00 an alien boss WARSHIP (its own model, not the mothership — Ben is picking it from Meshy previews). Lose = the run ends with what you banked + a REACHED THE
+    BOSS mark; beat it = a big bank, then OVERTIME (new look, faster, waypoints worth more) until you die.
+  - Enemies keep EMPTY display names (Ben names them later). Rogues are MAGENTA (green, magenta, purple belong to the enemies; never cyan, blue or red on an enemy body).
