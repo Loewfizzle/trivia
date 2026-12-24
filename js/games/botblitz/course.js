@@ -53,19 +53,17 @@ export const GAP_MIN = 10;
 const at = (rand, a, b) => a + Math.floor(rand() * (b - a + 1));
 /** a round number: ones under 10, fives under 100, tens under 500, fifties past it */
 const round = n => { const s = n < 10 ? 1 : n < 100 ? 5 : n < 500 ? 10 : 50; return Math.max(1, div(n + div(s, 2), s) * s); };
-const rnd = n => Math.round(n);
 /** what a gate leaves an army of `a` once `f` was shot into it */
 export function after(a, [op, n], f) { if (!isLive(op)) return applyGate(a, op, n); const v = a + (op === ADD ? n : -n) + f; return v < 1 ? 0 : Math.min(COUNT_MAX, v); }
 /** what an army of `a` with the RIFLE shoots into the gate it faces at beat `i` */
 export const fireAt = (a, i, g = RIFLE) => approach(Math.max(1, a), g).face * worthAt(i);
-const apart = (p, q) => rnd(1000 * Math.abs(p - q) / Math.max(1, Math.min(p, q))) / 10;
 /** a tricky pair for an army of `a`: a locked side (× or ÷ `k`) against a + or − that `flip`s (it loses as printed + wins shot well) or not → [locked, live] */
 function tricky(a, i, op, k, flip) {
   const f = fireAt(a, i), L = applyGate(a, op, k), g = gapAt(i); let best = null, cost = 1e9;
   // (every round number there is: the one whose gap after full fire is nearest to what this part of the course asks for)
   for (let n = 1; n <= 2 * a + f + 60; n += n < 10 ? 1 : n < 100 ? 5 : n < 500 ? 10 : 50) {
-    const live = [op === MUL ? ADD : SUB, n], printed = after(a, live, 0), shot = after(a, live, f), d = apart(shot, L);
-    if (d < GAP_MIN || shot < 1 || (flip ? !(printed < L && shot > L) : !(shot < L))) continue;
+    const live = [op === MUL ? ADD : SUB, n], printed = after(a, live, 0), shot = after(a, live, f), d = 100 * Math.abs(shot - L) / Math.max(1, Math.min(shot, L));
+    if (Math.abs(shot - L) * 100 < GAP_MIN * Math.min(shot, L) || shot < 1 || (flip ? !(printed < L && shot > L) : !(shot < L))) continue;
     const c = Math.abs(d - g); if (c < cost) { cost = c; best = live; }
   }
   return best && cost < 30 ? [[op, k], best] : null;
@@ -76,11 +74,12 @@ function opening(rand, i) {
 }
 /** a rock's number by the expected army: ~7 at 10 · ~32 at 100 · ~50 at 300, never over 80 */
 const rockN = a => (a < 100 ? 7 + div(25 * Math.max(0, a - 10), 90) : a < 300 ? 32 + div(18 * (a - 100), 200) : Math.min(80, 50 + div(a - 300, 40)));
+/** about one in five is GOLD: a small number (what an army that faces it can really shoot before it arrives) and something inside */
 function gold(rand, a) { if (at(rand, 0, 4)) return 0; const s = at(rand, 0, 4); return s < 3 ? round(3 + div(a, 14)) : s === 3 ? -ROCKETS : at(rand, 0, 1) ? -SHIELD : -ARC; }
 /** `most` abreast at one place, in lanes of their own */
 function abreast(rand, a, most, back) {
   const n = at(rand, 1, most), first = at(rand, 0, 3), L = [];
-  for (let j = 0; j < n; j++) L.push(rock((first + j * (n === 2 && at(rand, 0, 1) ? 2 : 1)) % 4, Math.max(4, div(rockN(a) * at(rand, 85, 118), 100)), back, gold(rand, a)));
+  for (let j = 0; j < n; j++) { const v = gold(rand, a), lane = (first + j * (n === 2 && at(rand, 0, 1) ? 2 : 1)) % 4, m = Math.max(4, div(rockN(a) * at(rand, 85, 118), 100)); L.push(rock(lane, v ? Math.min(m, at(rand, 5, 8)) : m, back, v)); }
   return L.filter((T, j) => L.findIndex(q => q.x === T.x) === j);
 }
 /** ROCKS ALONE: three waves between two pairs, all of them home before the next pair lights up (≤ 6 in all) */
@@ -123,7 +122,7 @@ function beat(S, seed, i) {
   else if (role === 'R') T = rocks(rand, e, i);
   else if (role === 'F') { const first = !S.crowds++; T = crowd(rand, e, i, first ? BLOB : S.crowds === 2 ? ROGUES : undefined); next = div(e * 92, 100); }
   else if (role === 'S') { T = stayer(rand, e, i, S.stay++ % 2 ? TRIPOD : SNATCHER); next = div(e * 93, 100); }
-  else if (role === 'o') { const s = at(rand, 0, 1) ? 1 : -1; T = [pod(s * at(rand, 0, 1900), 6 + Math.min(14, div(e, 25)), 1 + S.pods++ % 3), stray(-s, round(3 + div(e, 20)), 3000)]; next = e + round(3 + div(e, 20)); }
+  else if (role === 'o') { const s = at(rand, 0, 1) ? 1 : -1; T = [pod(s * at(rand, 0, 1900), at(rand, 5, 7), 1 + S.pods++ % 3), stray(-s, round(3 + div(e, 20)), 3000)]; next = e + round(3 + div(e, 20)); }
   // the expected army takes the better side three times in four, with two thirds of the fire it could bring
   if (two) { const v = two.map(g => (g[0] === GUN ? e : after(e, g, div(f * 2, 3)))), hi = Math.max(...v), lo = Math.min(...v); next = role === 'g' ? div(e * 3, 2) : lo < 1 ? hi : div(hi * 3 + lo, 4); }
   S.e = Math.max(4, Math.min(COUNT_MAX, next));

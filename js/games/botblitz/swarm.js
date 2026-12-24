@@ -1,7 +1,8 @@
-// BOT BLITZ — THE SWARM (docs/botblitz.md "THE SWARM"): the bodies. DECORATION ONLY — nothing here is read by the rules. They stand in a loose
-// pack, rows further apart than files (a camera behind them sees their feet + the gaps), round the army's centre, each on its own soft spring (so the army flows like liquid), pushed apart by their neighbours. THE SHAPE IS THE
-// RULES' OWN (army.js: leftOf, rightOf, halfLength): the side that touches a rail is squashed against it. New bots RUN IN from the gate; lost ones leave over the rail on the side that took the hit. Places are the army's own:
-// x across the lane, f ahead of the centre (units). Typed arrays made once: a step makes nothing.
+// BOT BLITZ — THE SWARM (docs/botblitz.md "THE SWARM"): the bodies. DECORATION ONLY — nothing here is read by the rules. They stand in a loose pack, rows further
+// apart than files (a camera behind them sees their feet + the gaps), round the army's centre, each on its own soft spring (so the army flows like liquid), pushed
+// apart by their neighbours. THE SHAPE IS THE RULES' OWN (army.js: leftOf, rightOf, halfLength): the side that touches a rail is squashed against it. New bots RUN
+// IN from the gate; lost ones leave over the rail on the side that took the hit. Places are the army's own: x across the lane, f ahead of the centre (units).
+// Typed arrays made once: a step makes nothing.
 import { BODIES, LANE_HALF, LONG as LONG_P, FP } from './tuning.js';
 import { halfWidth, halfLength, leftOf, rightOf } from './army.js';
 

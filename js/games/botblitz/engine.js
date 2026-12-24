@@ -276,8 +276,9 @@ export function hashOf(run) {
   const eat = v => { for (let s = 0; s < 32; s += 8) { h ^= (v >>> s) & 255; h = Math.imul(h, 0x01000193); } };
   for (const v of [run.v, run.t, run.y, run.x, run.cx, run.count, run.peak, run.gate, run.st, run.by, run.gun, run.mini, run.sp, run.spT, run.rkT, run.arcT, run.fa, run.shots, run.hits, run.kills]) eat(v);
   for (const v of run.rk) eat(v);
+  for (const v of run.arc) eat(v);
   for (const r of run.rows) for (const g of [r.l, r.r]) if (g) { eat(g.op); eat(g.n); }
-  for (const T of run.things) for (const v of [T.id, T.k, T.y, T.x, T.hp, T.st, T.tm, T.ax, T.got, T.acc, T.turn]) eat(v);
+  for (const T of run.things) for (const v of [T.id, T.k, T.y, T.x, T.w, T.d, T.v, T.dir, T.hp, T.n0, T.st, T.tm, T.ax, T.got, T.acc, T.turn]) eat(v);
   return h >>> 0;
 }
 /** what a finished (or stopped) run was */
