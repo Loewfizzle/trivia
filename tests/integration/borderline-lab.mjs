@@ -39,7 +39,6 @@ const jobs = {
     for (const [c, a, b] of [['chad', true, true], ['chad', false, false], ['turkey', false, false], ['slovenia', false, false]]) { const g = await open(`country=${c}&part=world&stops=1&seed=a`), k = `${c}-${a ? 'right' : 'wrong'}`; await g.start(); await g.until('q', 0, 1200); await g.pick(a); await g.until('tell', 0, 1000); await g.shot(`20-tell-country-${k}`); await g.until('q', 1, 900); await g.pick(b); await g.until('tell', 1, 480); if (c === 'chad') await g.shot(`21-tell-capital-${k}-a-race`); await g.play(500); if (c === 'chad') await g.shot(`22-tell-capital-${k}-b`); await g.play(450); await g.shot(`23-tell-capital-${k}-c`); await g.close(); }
   },
   async push() { const g = await open('country=chad&part=world&stops=1&seed=a'); await g.start(); await g.until('q', 0, 1200); await g.pick(true); await g.until('turn'); for (let i = 0; i < 8; i++) { await g.shot(`30-push-in-${i + 1}`); await g.play(290); } await g.close(); },
-  async small() { const g = await open('country=chad&part=world&stops=1&seed=a&wave=small'); await g.start(); await g.until('q', 0, 1200); await g.pick(true); await g.until('q', 1, 500); await g.shot('31-wave-small'); await g.close(); },
   async fly() { const g = await open('country=chad&stops=1&seed=a&autoplay=right'); await g.until('fly', null, 200); for (let i = 0; i < 6; i++) { await g.shot(`40-arrival-${i + 1}`); await g.play(430); } await g.close(); },
   async map() { const g = await open('part=america&seed=a'); await g.start(); await g.until('find', null, 900); await g.shot('41-map-empty'); await place(g, 3, []); await g.play(700); await g.shot('42-map-3-placed'); await place(g, 5, [1]); await g.play(700); await g.shot('43-map-5-placed'); await g.close(); },
   async ne() { const g = await open('part=america&seed=a&state=rhodeisland'); await g.start(); await g.until('find', null, 900); await place(g, 5, []); await g.play(700); await g.shot('44-northeast'); await g.close(); },
@@ -50,7 +49,26 @@ const jobs = {
   async statecap() { for (const right of [true, false]) { const g = await open('part=america&seed=a&state=illinois'); await g.start(); await g.until('find', null, 900); await place(g, 5, []); await g.ev('window.__bl.lock()'); await g.until('q', 1, 900); if (right) await g.shot('50-state-capital'); await g.pick(right); await g.until('tell', 1, 1350); await g.shot(`51-state-capital-${right ? 'right' : 'wrong'}`); await g.close(); } },
   async end() { const g = await open('country=chad&seed=a&autoplay=mix'); await g.until('end', null, 600); await g.shot('60-the-end'); await g.close(); },
 };
-for (const c of ['australia', 'brazil', 'chad', 'chile', 'japan', 'mongolia', 'nepal', 'norway', 'qatar', 'rwanda', 'slovenia', 'turkey']) for (const v of ['near', 'mid', 'far']) jobs[v === 'mid' ? c : `${c}-${v}`] = async () => { const g = await open(`country=${c}&part=world&stops=1&seed=a&view=${v}`); await g.start(); await g.until('q', 0, 1600); await g.shot(`10-${c}-${v}`); if (v === 'mid') { await g.pick(true); await g.until('q', 1, 1600); await g.shot(`11-${c}-capital`); } await g.close(); };
+/** THE WORLD, LOOKED AT: every country's question + its capital, and both reveals (--sheet all | a,b,c · --shots q,wrong,right,cap,capwrong,capright) — one page visits many */
+const sheet = opt('sheet', '');
+if (sheet) {
+  const { COUNTRIES } = await import('../../js/games/borderline/countries.js'), list = sheet === 'all' ? COUNTRIES.map(c => c.key) : sheet.split(','), shots = opt('shots', 'q,wrong,cap').split(','), took = [];
+  await Promise.all(Array.from({ length: Math.min(6, list.length) }, async () => {
+    const g = await open(`part=world&stops=1&seed=a&country=${list[0]}`), snap = async name => { await g.ev("new Promise(r => setTimeout(r, 40)).then(() => Promise.all(document.querySelector('.bl-hud').getAnimations({ subtree: true }).map(a => a.finished.catch(() => 0)))).then(() => 1)"); await g.p.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.__bl.draw(); r(); }))); if (OUT) await g.p.screenshot({ path: join(OUT, `${name}.jpg`), type: 'jpeg', quality: 88 }); };
+    while (list.length) {
+      const c = list.shift();
+      try {
+        for (const w of [shots.some(x => ['wrong', 'cap', 'capwrong', 'q'].includes(x)) && 0, shots.some(x => ['right', 'capright'].includes(x)) && 1]) {
+          if (w === false) continue; const right = w === 1, pick = Number(opt('pick', 1)); await g.ev(`window.__bl.visit('${c}')`); await g.start(); await g.until('q', 0, 900); if (!right && shots.includes('q')) await snap(`${c}-1-q`);
+          await g.p.evaluate((r, k) => { const s = window.__bl, a = s.ask(); return s.answer(r ? a.right : (a.right + k) % 4); }, right, pick); await g.until('tell', 0, 1450); if (shots.includes(right ? 'right' : 'wrong')) await snap(`${c}-2-${right ? 'right' : 'wrong'}`);
+          if (!shots.some(x => /^cap/.test(x))) continue; await g.until('q', 1, 900); if (!right && shots.includes('cap')) await snap(`${c}-3-cap`); if (!shots.includes(right ? 'capright' : 'capwrong')) continue; await g.pick(right); await g.until('tell', 1, right ? 1250 : 2600); await snap(`${c}-4-${right ? 'capright' : 'capwrong'}`);
+        }
+        const N = await g.ev('0'); took.push([c, N]);
+      } catch (e) { ok(false, `${c}: ${e.message}`); }
+    }
+    ok(!g.errs.length, `no error on the page ${String(g.errs.slice(0, 2)).slice(0, 400)}`); await g.close();
+  })); ok(took.length > 0, `${took.length} countries looked at`); await browser.close(); process.exit(bad ? 1 : 0);
+}
 const NAMED = Object.keys(jobs), run = ONLY.length ? NAMED.filter(want) : [];
 // (four pages at a time: the clock is by hand, so a busy machine changes nothing in them)
 const queue = [...run]; await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) { const k = queue.shift(); try { await jobs[k](); ok(true, k); } catch (e) { ok(false, `${k}: ${e.message}`); } } }));

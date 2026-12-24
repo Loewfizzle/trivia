@@ -2,7 +2,8 @@
 """BORDERLINE — THE MAP BAKE (docs/borderline.md "THE MAPS"): Natural Earth's borders + two NASA pictures → the small files the page loads. Everything that is a SHAPE is
 built here; the page only copies numbers to the GPU.
 
-    python -P -E scripts/build-borderline-maps.py [--out=<folder>] [--part=world|america] [--stops=chile,japan]      (a part writes its own files, several can run at once; the manifest = what is in the folder)
+    python -P -E scripts/build-borderline-maps.py [--out=<folder>] [--part=world|stops|america] [--stops=chile,japan] [--jobs=10]
+    (a part writes its own files, several can run at once; --jobs: the whole bake, the countries shared out over that many processes; the manifest = what is in the folder)
 
   the sources (never in git): <NS_ART_SRC>\\borderline\\raw — ne_10m_admin_0_countries.geojson + ne_10m_populated_places.geojson (Natural Earth 5.1.2), lights.jpg (Black Marble 2016),
   topo.jpg (GEBCO_08), gn\\cities15000.txt (GeoNames: ONLY the second opinion on every city's place — nothing of it ships)
@@ -10,15 +11,14 @@ built here; the page only copies numbers to the GPU.
   world.bin       every border of the globe as thin polylines, light (what space shows)
   world-id.png    2048 × 1024 equirectangular, one byte a texel: WHICH country (0 = the sea)
   lights.webp     the city lights (land only) · relief.webp  the hills as light + shade (128 = flat)
-  c/<key>.bin     one stop: the sharp borders around it + its raised block (top, walls, rim) — in a frame of its own, so 16 bits are plenty
-  c/<key>-wide.png  "which country" as far as the country question sees (the .bin holds its lighter borders too)
-  c/<key>-id.png  the same close up (looking straight down on the stop) · c/<key>-sdf.png  the distance from its own border (128 = the border)
-  maps.json       the names, the label places, the cities, each stop's frame · manifest.json  bytes + sha256
+  c/<key>.bin     ONE FILE A COUNTRY: the sharp borders around it, lighter ones as far as the country question sees, its raised block (top, walls, rim), and three small pictures in it (lossless
+                  WebP): "which country" close up (id) + as far as the question sees (wide), looking straight down on it · the distance from its own border (sdf, 128 = the border)
+  maps.json       the names, the label places, who is a UN member, the cities · manifest.json  bytes + sha256 · js/games/borderline/touch.js  which countries share a border (for the deal)
 
 ONE TOPOLOGY: the polygons are cut into shared arcs first (a border two countries share is ONE arc, thinned ONCE), so neighbours never gap or overlap and no border is drawn twice.
 DETERMINISTIC: a re-run writes byte-identical files.
 """
-import sys, os, io, json, math, heapq, hashlib, struct
+import sys, os, io, re, json, math, heapq, hashlib, struct
 import numpy as np
 from PIL import Image, ImageDraw
 sys.stdout.reconfigure(encoding='utf-8')
@@ -28,6 +28,12 @@ import importlib.util as _ilu
 _s = _ilu.spec_from_file_location('art_src', os.path.join(HERE, 'art_src.py')); art_src = _ilu.module_from_spec(_s); _s.loader.exec_module(art_src)
 OPT = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
 PART = OPT.get('part', '')
+ROWS = [json.loads(m) for m in re.findall(r'^  (\[".*\]),$', open(os.path.join(ROOT, 'js', 'games', 'borderline', 'countries.js'), encoding='utf8').read(), 8)]      # (the game's own list: key, code, name, capital, countries, cities, ratings)
+if 'jobs' in OPT:      # (the longest first, dealt round the processes)
+    import subprocess
+    n = int(OPT['jobs']); far = [a for a in sys.argv[1:] if a.startswith('--out=')]; me = [sys.executable, '-P', '-E', os.path.abspath(__file__), *far]; keys = OPT['stops'].split(',') if 'stops' in OPT else [q[0] for q in ROWS]
+    runs = [subprocess.Popen([*me, '--part=stops', '--stops=' + ','.join(keys[i::n])]) for i in range(n)] + [subprocess.Popen([*me, '--part=america'])]
+    bad = [q for q in [r_.wait() for r_ in runs] if q]; sys.exit(1 if bad else subprocess.call([*me, '--part=world']))
 SRC = os.path.join(art_src.source_dir('borderline', None), 'raw')
 OUT = os.path.abspath(OPT['out']) if 'out' in OPT else os.path.join(ROOT, 'assets', 'borderline')
 raw = lambda n: art_src.need(os.path.join(SRC, n))
@@ -36,25 +42,32 @@ D2R = math.pi / 180
 # ---- WHAT IS MERGED (the owner: Somaliland → Somalia, Northern Cyprus → Cyprus; the slivers that belong to the same two islands / bases go with them)
 MERGE = {'SOL': 'SOM', 'CYN': 'CYP', 'CNM': 'CYP', 'ESB': 'CYP', 'WSB': 'CYP', 'KAB': 'KAZ', 'USG': 'CUB', 'BRI': 'BRA'}
 DROP = {'BJN', 'SER', 'SCR', 'PGA', 'CLP', 'CSI', 'ATC', 'UMI'}   # (reefs + banks: nothing to see)
-NAMES = {'TCD': 'Chad', 'KOR': 'South Korea', 'PRK': 'North Korea', 'RUS': 'Russia', 'LAO': 'Laos', 'BRN': 'Brunei', 'CPV': 'Cape Verde', 'SWZ': 'Eswatini', 'GMB': 'Gambia'}
-# ---- THE STOPS: key → code; `frame` = the parts the camera frames + the block raises (lon0, lat0, lon1, lat1): the far islands stay on the map, not in the picture
-STOPS = {
-    'australia': ('AUS', (112, -44.5, 155, -9)), 'brazil': ('BRA', (-75, -35, -33, 6)), 'chad': ('TCD', None), 'chile': ('CHL', (-77, -57, -65, -16)), 'japan': ('JPN', (128.5, 30, 147, 46)),
-    'mongolia': ('MNG', None), 'nepal': ('NPL', None), 'norway': ('NOR', (3, 57, 32, 72)), 'qatar': ('QAT', None), 'rwanda': ('RWA', None), 'slovenia': ('SVN', None), 'turkey': ('TUR', None)}
-# ---- THE CITIES: the name on the button → (country, Natural Earth's own name, GeoNames' name)
-CITIES = {
-    'Canberra': 'AUS', 'Sydney': 'AUS', 'Melbourne': 'AUS', 'Perth': 'AUS', 'Brasília': 'BRA', 'Rio de Janeiro': 'BRA', 'São Paulo': 'BRA', 'Salvador': 'BRA', 'N’Djamena': 'TCD', 'Niamey': 'NER', 'Bamako': 'MLI', 'Khartoum': 'SDN',
-    'Santiago': 'CHL', 'Concepción': 'CHL', 'Lima': 'PER', 'Buenos Aires': 'ARG', 'Tokyo': 'JPN', 'Osaka': 'JPN', 'Kyoto': 'JPN', 'Seoul': 'KOR', 'Ulaanbaatar': 'MNG', 'Astana': 'KAZ', 'Almaty': 'KAZ', 'Bishkek': 'KGZ',
-    'Kathmandu': 'NPL', 'Pokhara': 'NPL', 'Thimphu': 'BTN', 'Dhaka': 'BGD', 'Oslo': 'NOR', 'Bergen': 'NOR', 'Stockholm': 'SWE', 'Helsinki': 'FIN', 'Doha': 'QAT', 'Manama': 'BHR', 'Abu Dhabi': 'ARE', 'Muscat': 'OMN',
-    'Kigali': 'RWA', 'Kampala': 'UGA', 'Nairobi': 'KEN', 'Lilongwe': 'MWI', 'Ljubljana': 'SVN', 'Zagreb': 'HRV', 'Bratislava': 'SVK', 'Vienna': 'AUT', 'Ankara': 'TUR', 'Istanbul': 'TUR', 'Izmir': 'TUR', 'Athens': 'GRC'}
-NE_NAME = {'Astana': 'Nur-Sultan', 'N’Djamena': "N'Djamena"}
-ISO2 = {'AUS': 'AU', 'BRA': 'BR', 'TCD': 'TD', 'NER': 'NE', 'MLI': 'ML', 'SDN': 'SD', 'CHL': 'CL', 'PER': 'PE', 'ARG': 'AR', 'JPN': 'JP', 'KOR': 'KR', 'MNG': 'MN', 'KAZ': 'KZ', 'KGZ': 'KG', 'NPL': 'NP', 'BTN': 'BT', 'BGD': 'BD', 'NOR': 'NO',
-        'SWE': 'SE', 'FIN': 'FI', 'QAT': 'QA', 'BHR': 'BH', 'ARE': 'AE', 'OMN': 'OM', 'RWA': 'RW', 'UGA': 'UG', 'KEN': 'KE', 'MWI': 'MW', 'SVN': 'SI', 'HRV': 'HR', 'SVK': 'SK', 'AUT': 'AT', 'TUR': 'TR', 'GRC': 'GR'}
+NAMES = {'BRN': 'Brunei', 'CPV': 'Cape Verde', 'SWZ': 'Eswatini', 'ISR': 'Israel', 'BHS': 'Bahamas', 'STP': 'São Tomé and Príncipe', 'FSM': 'Micronesia', **{q[1]: q[2] for q in ROWS}}
+# ---- WHO IS NAMED: the 193 members of the United Nations (Natural Earth's own kinds, put right by hand); everybody else is drawn without a name
+NOT_UN = {'TWN', 'VAT', 'SOL', 'CYN'}; UN_TOO = {'AUS', 'CHN', 'DNK', 'FIN', 'FRA', 'GBR', 'NLD', 'NZL', 'USA', 'CUB', 'KAZ', 'ISR'}
+# ---- THE STOPS: key → (code, frame): `frame` = the parts the camera frames + the block raises (lon0, lat0, lon1, lat1): the far islands stay on the map, not in the picture
+FRAME = {'australia': (112, -44.5, 155, -9), 'brazil': (-75, -35, -33, 6), 'chile': (-77, -57, -65, -16), 'japan': (128.5, 30, 147, 46), 'norway': (3, 57, 32, 72), 'unitedstates': (-125.5, 24, -66, 50), 'russia': (26, 41, 180, 82),
+         'newzealand': (166, -47.6, 179, -34), 'france': (-5.6, 41, 10, 51.6), 'spain': (-10, 35.6, 4.6, 44), 'portugal': (-10, 36.5, -6, 42.5), 'netherlands': (3, 50.5, 7.5, 54), 'ecuador': (-81.5, -5.5, -75, 1.8), 'denmark': (8, 54.4, 13, 58),
+         'costarica': (-86.5, 8, -82, 11.5), 'yemen': (42, 12, 54, 19.5), 'unitedkingdom': (-8.5, 49.8, 2, 59.5), 'greece': (19, 34.5, 27, 42)}
+STOPS = {q[0]: (q[1], FRAME.get(q[0])) for q in ROWS}
+# ---- THE CITIES: the name on the button → its country: a capital's is its own, any other belongs to the country of its line
+CAPITAL = {'Mbabane': 'SWZ', 'Juba': 'SDS', 'Kingston': 'JAM', 'Honiara': 'SLB', 'Port of Spain': 'TTO', 'Manama': 'BHR', **{q[3]: q[1] for q in ROWS}}
+CITIES = {}
+for q in ROWS:
+    for n_ in (q[3], *q[5]):
+        c_ = CAPITAL.get(n_, q[1]); assert CITIES.setdefault(n_, c_) == c_, f'{n_}: in two countries'
+NE_NAME = {'Astana': 'Nur-Sultan', 'N’Djamena': "N'Djamena", 'Bobo-Dioulasso': 'Bobo Dioulasso', 'Chittagong': 'Chattogram', 'Taiz': 'Taizz'}; GN_NAME = {'Washington, D.C.': 'Washington'}
+PIN = {'Abu Dhabi': (24.42, 54.57)}      # (a city on an island the block is too coarse to keep: its pin stands on the shore beside it, 20 km away)
+NE_CODE = {'Juba': 'SSD', 'Saint-Louis': 'MRT'}      # (its own code for South Sudan · a city on the river that is the border: Senegal's, as the second source says)
+ISO2 = {}      # (from the borders' own file, below)
 
 files = {}
 def put(name, data): files[name] = data
 def png(a):
     b = io.BytesIO(); Image.fromarray(a, 'L').save(b, 'PNG', optimize=True); return b.getvalue()
+def webp(a):
+    """the picture as it is, one number a texel (read back here and compared)"""
+    b = io.BytesIO(); Image.fromarray(a, 'L').convert('RGB').save(b, 'WEBP', lossless=True, quality=100, method=6); assert (np.asarray(Image.open(io.BytesIO(b.getvalue())).convert('RGB')) == a[..., None]).all(); return b.getvalue()
 def xyz(lon, lat):
     lon, lat = np.asarray(lon, float) * D2R, np.asarray(lat, float) * D2R
     return np.stack([np.cos(lat) * np.sin(lon), np.sin(lat), np.cos(lat) * np.cos(lon)], -1)
@@ -65,6 +78,7 @@ def fold(s):
 # ================================================================== the countries → rings of shared arcs
 feats = json.load(open(raw('ne_10m_admin_0_countries.geojson'), encoding='utf8'))['features']
 prop = {f['properties']['ADM0_A3']: f['properties'] for f in feats}
+for c, q in prop.items(): ISO2[c] = q['ISO_A2_EH'] if q['ISO_A2_EH'] != '-99' else q['ISO_A2']
 codes = sorted({MERGE.get(c, c) for c in prop} - DROP)
 assert len(codes) < 255
 ID = {c: i + 1 for i, c in enumerate(codes)}
@@ -85,6 +99,24 @@ for f in feats:
             if len(pts) > 1 and pts[0] == pts[-1]: pts.pop()
             if len(pts) >= 3: rings.append(pts)
         if rings: polys.append((ID[MERGE.get(c, c)], rings))
+
+# ---- TWO LINES AS THE UNITED NATIONS DRAW THEM (Natural Earth draws who holds the ground)
+def around(r, x, y):
+    c = False
+    for i in range(len(r)):
+        (x0, y0), (x1, y1) = r[i - 1], r[i]
+        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0: c = not c
+    return c
+# CRIMEA belongs to Ukraine: its polygon changes hands (the line across the isthmus then has one country on both sides, and is none)
+moved = [i for i, (c, rs) in enumerate(polys) if c == ID['RUS'] and around(rs[0], 34.1 * Q, 44.95 * Q)]; assert len(moved) == 1
+polys[moved[0]] = (ID['UKR'], polys[moved[0]][1])
+# WESTERN SAHARA is an area of its own, all of it: Morocco ends at 27.67° N, a straight line from the Atlantic to where the free data draws the rest of it (8.82° W, on to Algeria)
+corner = max((p for c, rs in polys if c == ID['SAH'] for p in rs[0]), key=lambda p: p[1]); assert abs(corner[0] / Q + 8.667) < 0.2 and abs(corner[1] / Q - 27.667) < 0.02, corner
+mi = [i for i, (c, rs) in enumerate(polys) if c == ID['MAR'] and corner in rs[0]]; assert len(mi) == 1 and len(polys[mi[0]][1]) == 1
+mr = polys[mi[0]][1][0]; k = mr.index(corner); mr = mr[k:] + mr[:k]; west = [i for i in range(1, len(mr) - 1) if (mr[i][1] > corner[1]) != (mr[i + 1][1] > corner[1]) and mr[i][0] < -12 * Q]; assert len(west) == 1, west
+i = west[0]; a, b = mr[i], mr[i + 1]; sea = (int(round(a[0] + (b[0] - a[0]) * (corner[1] - a[1]) / (b[1] - a[1]))), corner[1]); one, two = mr[:i + 1] + [sea], [mr[0], sea] + mr[i + 1:]
+north, south = (one, two) if sum(p[1] for p in one) / len(one) > sum(p[1] for p in two) / len(two) else (two, one); assert max(p[1] for p in south) <= corner[1] + 0.05 * Q
+polys[mi[0]] = (ID['MAR'], [north]); polys.append((ID['SAH'], [south]))
 
 class Topo: pass
 def topology(polys):
@@ -201,6 +233,22 @@ def pack_lines(L, C, S):
     q = np.clip(np.round(P * 32767), -32767, 32767).astype('<i2')
     return q.tobytes(), struct.pack(f'<{len(L) * 2}H', *[v for p, a, b in L for v in (len(p), a | b << 8)]), len(P)
 
+def ints(v):
+    """whole numbers → bytes: the small ones (a step along a coast) take one each"""
+    out = bytearray()
+    for x in v:
+        x = int(x); x = x * 2 if x >= 0 else -x * 2 - 1
+        while x > 127: out.append(x & 127 | 128); x >>= 7
+        out.append(x)
+    return bytes(out)
+def flat_ints(P, E, N, q):
+    """points of the unit sphere → steps of `q` on the plane that touches it at the stop's middle, each from the one before (the page puts the height back: they are all on this side)"""
+    X = np.round(np.stack([P @ E, P @ N], -1) / q).astype(int); return np.diff(X, axis=0, prepend=[[0, 0]]).ravel()
+def pack_flat(L, c, E, N, q):
+    """→ the points of all lines one after another · one row a line: how many, side a, side b"""
+    P = np.concatenate([p for p, *_ in L]); assert (P @ c).min() > 0.1, (P @ c).min()
+    return ints(flat_ints(P, E, N, q)), ints([v for p, a, b in L for v in (len(p), a, b)]), len(P)
+
 def binfile(head, parts):
     """a file = its header (JSON, padded) + the parts one after another, each on a 4-byte line; the header says where"""
     body, at = b'', {}
@@ -209,47 +257,49 @@ def binfile(head, parts):
     return struct.pack('<4sI', b'BL01', len(h)) + h + body
 
 # ================================================================== the whole globe
-W = lines(0.011, 0.07, 2.5)
-b, t, n = pack_lines(W, np.zeros(3), 1.0)
-put('world.bin', binfile({'points': n, 'arcs': len(W)}, [('p', b), ('a', t)]))
-print(f'the globe: {n} points, {len(W)} lines')
+if PART in ('', 'world'):
+    W = lines(0.011, 0.07, 2.5)
+    b, t, n = pack_lines(W, np.zeros(3), 1.0)
+    put('world.bin', binfile({'points': n, 'arcs': len(W)}, [('p', b), ('a', t)]))
+    print(f'the globe: {n} points, {len(W)} lines')
 BY_POLY = {}
 for (cid, pi, hole, row), a in zip(ring_arcs, RING_AREA): BY_POLY.setdefault((pi, cid), []).append((hole, row, a))
 
 w, h = 2048, 1024
-im = Image.new('L', (w, h), 0)
 order = sorted(BY_POLY.items(), key=lambda kv: -max(r[2] for r in kv[1]))      # (the big ones first: an enclave lands on top of its hole)
 class Pen:
     """PIL's polygon, a ring thinned to less than a triangle left out"""
     def __init__(self, im): self.d = ImageDraw.Draw(im)
     def polygon(self, xy, fill):
         if len(xy) >= 3: self.d.polygon(xy, fill=fill)
-px = lambda r: [((p[0] / Q + 180) / 360 * w - 0.5, (90 - p[1] / Q) / 180 * h - 0.5) for p in r]
-dr = Pen(im)
-for (pi, cid), rings in order:
-    if max(r[2] for r in rings) < 0.004: continue
-    for hole, row, a in rings:
-        if not hole: dr.polygon(px(ring_of(row, 0.0005)), fill=cid)
-WORLD_ID = np.array(im)
-# (a hole with nobody in it is water: the Caspian; a hole with a country in it was painted by that country)
-im2 = Image.new('L', (w, h), 0); d2 = Pen(im2)
-for (pi, cid), rings in order:
-    for hole, row, a in rings:
-        if hole and all(SIDES[t if t >= 0 else ~t] is not None and SIDES[t if t >= 0 else ~t][1] == 0 for t in row): d2.polygon(px(ring_of(row, 0.0005)), fill=1)
-WORLD_ID[np.array(im2) > 0] = 0
-put('world-id.png', png(WORLD_ID))
+if PART in ('', 'world'):
+    im = Image.new('L', (w, h), 0)
+    px = lambda r: [((p[0] / Q + 180) / 360 * w - 0.5, (90 - p[1] / Q) / 180 * h - 0.5) for p in r]
+    dr = Pen(im)
+    for (pi, cid), rings in order:
+        if max(r[2] for r in rings) < 0.004: continue
+        for hole, row, a in rings:
+            if not hole: dr.polygon(px(ring_of(row, 0.0005)), fill=cid)
+    WORLD_ID = np.array(im)
+    # (a hole with nobody in it is water: the Caspian; a hole with a country in it was painted by that country)
+    im2 = Image.new('L', (w, h), 0); d2 = Pen(im2)
+    for (pi, cid), rings in order:
+        for hole, row, a in rings:
+            if hole and all(SIDES[t if t >= 0 else ~t] is not None and SIDES[t if t >= 0 else ~t][1] == 0 for t in row): d2.polygon(px(ring_of(row, 0.0005)), fill=1)
+    WORLD_ID[np.array(im2) > 0] = 0
+    put('world-id.png', png(WORLD_ID))
 
-# ---- the two pictures
-L = np.asarray(Image.open(raw('lights.jpg')).convert('L').resize((w, h), Image.BOX), float) / 255
-land = np.asarray(Image.fromarray((WORLD_ID > 0).astype(np.uint8) * 255).resize((w, h)), float) / 255
-v = np.clip((L - 0.1) / 0.8, 0, 1) ** 0.75 * land
-v[-int(h * 0.17):] = 0; v[:int(h * 0.06)] = 0      # (the ice is bright by moonlight, not by cities)
-grl = WORLD_ID == ID['GRL']; v[grl] = 0
-b = io.BytesIO(); Image.fromarray((v * 255).round().astype(np.uint8)).convert('RGB').save(b, 'WEBP', quality=74, method=6); put('lights.webp', b.getvalue())
-T = np.asarray(Image.open(raw('topo.jpg')).convert('L').resize((w, h), Image.BOX), float) / 255
-gx, gy = (np.roll(T, -1, 1) - np.roll(T, 1, 1)), (np.vstack([T[1:], T[-1:]]) - np.vstack([T[:1], T[:-1]]))
-s = np.clip((-gx - gy) * 2.6, -1, 1)
-b = io.BytesIO(); Image.fromarray((128 + s * 127).round().astype(np.uint8)).resize((1024, 512), Image.BOX).convert('RGB').save(b, 'WEBP', quality=60, method=6); put('relief.webp', b.getvalue())
+    # ---- the two pictures
+    L = np.asarray(Image.open(raw('lights.jpg')).convert('L').resize((w, h), Image.BOX), float) / 255
+    land = np.asarray(Image.fromarray((WORLD_ID > 0).astype(np.uint8) * 255).resize((w, h)), float) / 255
+    v = np.clip((L - 0.1) / 0.8, 0, 1) ** 0.75 * land
+    v[-int(h * 0.17):] = 0; v[:int(h * 0.06)] = 0      # (the ice is bright by moonlight, not by cities)
+    grl = WORLD_ID == ID['GRL']; v[grl] = 0
+    b = io.BytesIO(); Image.fromarray((v * 255).round().astype(np.uint8)).convert('RGB').save(b, 'WEBP', quality=74, method=6); put('lights.webp', b.getvalue())
+    T = np.asarray(Image.open(raw('topo.jpg')).convert('L').resize((w, h), Image.BOX), float) / 255
+    gx, gy = (np.roll(T, -1, 1) - np.roll(T, 1, 1)), (np.vstack([T[1:], T[-1:]]) - np.vstack([T[:1], T[:-1]]))
+    s = np.clip((-gx - gy) * 2.6, -1, 1)
+    b = io.BytesIO(); Image.fromarray((128 + s * 127).round().astype(np.uint8)).resize((1024, 512), Image.BOX).convert('RGB').save(b, 'WEBP', quality=60, method=6); put('relief.webp', b.getvalue())
 
 # ================================================================== one stop
 def cross(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -310,6 +360,10 @@ def edt(inside):
         return np.stack([np.min(g[r][None, :] + (jj[:, None] - jj[None, :]) ** 2, 1) for r in range(n0)])
     return np.sqrt(d2(~inside)) - np.sqrt(d2(inside))
 
+def crossed(xy):
+    """does a ring cross itself? (a narrow neck of land or water, thinned too much: the Suez Canal)"""
+    A = np.asarray(xy); B = np.roll(A, -1, 0); n = len(A); side = lambda p, q, r: (q[:, None, 0] - p[:, None, 0]) * (r[None, :, 1] - p[:, None, 1]) - (q[:, None, 1] - p[:, None, 1]) * (r[None, :, 0] - p[:, None, 0])
+    s = side(A, B, A); hit = (s * np.roll(s, -1, 1) < 0); return bool((hit & hit.T).any())
 def calm(r, xy, d):
     """a ring without its narrow inlets (a fjord whose mouth is under `d` wide is cut across): from each point to the farthest one near by, when what lies between is a bite OUT of the land"""
     n = len(r); A = np.asarray(xy); ccw = (A[:, 0] * np.roll(A[:, 1], -1) - np.roll(A[:, 0], -1) * A[:, 1]).sum() > 0
@@ -323,13 +377,32 @@ def calm(r, xy, d):
                 if (bite < 0) == ccw and np.linalg.norm(np.diff(q, axis=0), axis=1).sum() > 1.6 * np.linalg.norm(A[j] - A[i]): go = int(j); break
         keep.append(go); i = go
     return [r[idx[k]] for k in keep if k < n]
-CALM = {'chile': 1.3, 'norway': 1.4, 'japan': 1.0}      # (pt of the close-up: the mouths that are cut across)
+CALM = {'chile': 1.3, 'norway': 1.4, 'japan': 1.0, 'denmark': 1.3, 'greece': 1.3, 'guineabissau': 1.5, 'bangladesh': 1.4, 'iceland': 1.1, 'ireland': 1.3, 'philippines': 1.2, 'southkorea': 1.3, 'canada': 1.1, 'unitedkingdom': 1.1, 'netherlands': 1.2, 'croatia': 1.0, 'kuwait': 1.0, 'finland': 1.0, 'sweden': 1.0, 'estonia': 1.1}      # (pt of the close-up: the mouths that are cut across)
 
-meta = {key: {'code': code, 'id': ID[code]} for key, (code, _) in STOPS.items()}
+def whole(cid):
+    """a country's own outlines, with no line inside it: where two of its pieces meet (Somaliland, Baikonur, Crimea) the line between them goes and what is left is joined up"""
+    rows, loose = [], {}
+    for c, pi, hole, row in ring_arcs:
+        if c != cid: continue
+        left = [t for t in row if SIDES[t if t >= 0 else ~t] is not None]
+        if len(left) == len(row):
+            if not hole: rows.append(row)
+        else:
+            for t in left: loose.setdefault(arcs[t][0] if t >= 0 else arcs[~t][-1], []).append(t)
+    while loose:
+        start = at = next(iter(loose)); row = []
+        while True:
+            q = loose[at]; t = q.pop()
+            if not q: del loose[at]
+            row.append(t); at = arcs[t][-1] if t >= 0 else arcs[~t][0]
+            if at == start: break
+        rows.append(row)
+    return rows
+
 def stop(key, code, box):
     cid = ID[code]
     inbox = lambda r: box is None or (box[0] <= sum(p[0] for p in r) / len(r) / Q <= box[2] and box[1] <= sum(p[1] for p in r) / len(r) / Q <= box[3])
-    own = [(ring_of(row, 0), a, row) for (c, pi, hole, row), a in zip(ring_arcs, RING_AREA) if c == cid and not hole]
+    own = [(r, area_deg(r), row) for row in whole(cid) for r in [ring_of(row, 0)]]
     own = [o for o in own if inbox(o[0])]; big = max(a for _, a, _ in own)
     main = [o for o in own if o[1] >= big * 0.035]
     P = np.concatenate([xyz([p[0] / Q for p in r], [p[1] / Q for p in r]) for r, *_ in main])
@@ -342,10 +415,8 @@ def stop(key, code, box):
     tol = (1.1 / ppd) ** 2; reach = min(max(R * 2.3, 5.5 * D2R), 44 * D2R)
     wreach = min(max(R * 4.6, 17 * D2R), 62 * D2R); wppd = min(ppd, 420 / max(2 * R / D2R, 5.5)); wtol = (2.4 / wppd) ** 2      # (THE COUNTRY QUESTION stands farther out: its neighbours need their own sharp map)
     # -- the sharp borders
-    Ls = lines(tol, (4 / ppd) ** 2, 1.6, keep=(c, math.cos(reach)))
-    S = max(float(np.abs(p - c).max()) for p, *_ in Ls) * 1.0001
-    lp, la, n = pack_lines(Ls, c, S)
-    Lw = lines(wtol, (9 / wppd) ** 2, 2.5, keep=(c, math.cos(wreach))); Sw = max(float(np.abs(p - c).max()) for p, *_ in Lw) * 1.0001; wp, wa, wn = pack_lines(Lw, c, Sw)
+    Ls = lines(tol, (4 / ppd) ** 2, 1.6, keep=(c, math.cos(reach))); fine = D2R / ppd / 8; S = max(float(np.abs(p - c).max()) for p, *_ in Ls) + fine * 2; lp, la, n = pack_flat(Ls, c, E, N, fine)      # (an eighth of a pixel)
+    Lw = lines(wtol, (9 / wppd) ** 2, 2.5, keep=(c, math.cos(wreach))); wq = D2R / wppd / 8; Sw = max(float(np.abs(p - c).max()) for p, *_ in Lw) + wq * 2; wp, wa, wn = pack_flat(Lw, c, E, N, wq)
     # -- which country, looking straight down (orthographic: two dot products in the shader): close up, and as far as the country question sees
     side = 1024; ext, wext = math.sin(reach), math.sin(wreach)
     def flat(r):
@@ -365,85 +436,106 @@ def stop(key, code, box):
                 if not hole: dr.polygon(pix(xy), fill=cc)
                 elif all(SIDES[t if t >= 0 else ~t] is not None and SIDES[t if t >= 0 else ~t][1] == 0 for t in row): dw.polygon(pix(xy), fill=1)
         ids = np.array(im); ids[np.array(wat) > 0] = 0; return ids
-    ids = whose(ext, tol, ppd); put(f'c/{key}-id.png', png(ids)); put(f'c/{key}-wide.png', png(whose(wext, wtol, wppd)))
+    ids = whose(ext, tol, ppd); wide = whose(wext, wtol, wppd)
     # -- the block: every part of it that can be seen
-    btol = tol * (4 if key in CALM else 3); parts = [(ring_of(row, btol), a) for r, a, row in own if a >= ((19 if key in CALM else 15) / ppd) ** 2]      # (a calm outline: the block is a sign, the ground under it keeps the coast)
-    if key in CALM: parts = [(calm(r, flat(r)[1], CALM[key] * 3 * D2R / (ppd / 3)), a) for r, a in parts if len(r) >= 3]
+    def part(row):      # (a calm outline: the block is a sign, the ground under it keeps the coast; one that crosses itself is thinned less)
+        for k in (4 if key in CALM else 3, 2, 1, 0.4, 0.1):
+            r = ring_of(row, tol * k)
+            if key in CALM and len(r) >= 3: r = calm(r, flat(r)[1], CALM[key] * 3 * D2R / (ppd / 3))
+            if len(r) < 3 or not crossed(flat(r)[1]): return r
+        raise SystemExit(f'{key}: a part of its outline crosses itself')
+    parts = [(part(row), a) for r, a, row in own if a >= ((19 if key in CALM else 15) / ppd) ** 2]
     parts = [p for p in parts if len(p[0]) >= 3]
     bs = math.sin(min(R * 1.75, 1.2))                                  # (the distance picture reaches past the shape: the glow on the ground)
-    cap_v, cap_f, wall, rim, sd = [], [], [], [], 384
-    im = Image.new('L', (sd, sd), 0); dr = ImageDraw.Draw(im); step = 1.6 * D2R
+    cap_v, cap_f, pv, rim, sd = [], [], [], [], 384
+    im = Image.new('L', (sd, sd), 0); dr = ImageDraw.Draw(im); bend = min(4, 1.6 * max(1, R / D2R / 10)); step = bend * D2R      # (a huge country is seen from far away: longer triangles, still under a third of a pixel off the ball)
     for r, a in parts:
         z, xy = flat(r)
         if (np.roll(xy[:, 0], -1) * xy[:, 1] - xy[:, 0] * np.roll(xy[:, 1], -1)).sum() > 0: r = r[::-1]
         # (long straight borders bend with the globe too)
         d = []
         for i, p in enumerate(r):
-            q = r[(i + 1) % len(r)]; m = max(1, math.ceil(max(abs(q[0] - p[0]) * math.cos(p[1] / Q * D2R), abs(q[1] - p[1])) / Q / 1.6))
+            q = r[(i + 1) % len(r)]; m = max(1, math.ceil(max(abs(q[0] - p[0]) * math.cos(p[1] / Q * D2R), abs(q[1] - p[1])) / Q / bend))
             d += [(p[0] + (q[0] - p[0]) * j / m, p[1] + (q[1] - p[1]) * j / m) for j in range(m)]
         V3 = xyz([p[0] / Q for p in d], [p[1] / Q for p in d]); xy = np.stack([V3 @ E, V3 @ N], -1)
         dr.polygon([((x / bs + 1) / 2 * sd - 0.5, (1 - y / bs) / 2 * sd - 0.5) for x, y in xy], fill=1)
         V, F = split(list(V3), ears(xy), step * 1.05)
-        o = len(cap_v); cap_v += V; cap_f += [(x + o, y + o, z_ + o) for x, y, z_ in F]; rim.append(V3)
-    v = np.array(cap_v); bS = float(np.abs(v - c).max()) * 1.0001
-    enc = lambda a: np.clip(np.round((a - c) / bS * 32767), -32767, 32767).astype('<i2').tobytes()
-    assert len(v) < 65536
+        o = len(cap_v); cap_v += V; cap_f += [(x + o, y + o, z_ + o) for x, y, z_ in F]; rim.append(V3); pv.append(len(V))
+    v = np.array(cap_v); bS = float(np.abs(v - c).max()) + fine * 2      # (the rounding to an eighth of a pixel may push a point past the farthest one)
+    assert len(v) < 65536 and (v @ c).min() > 0.05 and all(np.abs(np.array(cap_v[o_:o_ + len(m_)]) - m_).max() < 1e-12 for o_, m_ in zip(np.cumsum([0, *pv]), rim))      # (a part's rim = its first points: written once)
     sdf = edt(np.array(im) > 0); k = sd / 2 / bs                        # texels a unit
     small = np.asarray(Image.fromarray(sdf.astype(np.float32)).resize((192, 192), Image.BOX)); big_d = float(sdf.max())
-    put(f'c/{key}-sdf.png', png((128 + np.clip(small / big_d, -1, 1) * 127).round().astype(np.uint8)))
+    sdf8 = (128 + np.clip(small / big_d, -1, 1) * 127).round().astype(np.uint8)
     # -- where its name stands: the roomiest place · what the camera frames: the outline's own far points, all round
+    P = np.concatenate(rim)      # (every piece that stands up: an island left out here would hang over the edge of the page)
     j = np.unravel_index(np.argmax(sdf), sdf.shape); lx, ly = ((j[1] + 0.5) / sd * 2 - 1) * bs, (1 - (j[0] + 0.5) / sd * 2) * bs
     lab = c * math.sqrt(1 - lx * lx - ly * ly) + E * lx + N * ly
     xy = np.stack([P @ E, P @ N], -1); fr = sorted({int(np.argmax(xy @ np.array([math.cos(t), math.sin(t)]))) for t in np.arange(0, 2 * math.pi, math.pi / 12)})
-    nb = sorted({x for s_ in SIDES if s_ and cid in s_ for x in s_ if x not in (0, cid)})
-    seen, cnt = np.unique(ids[np.hypot(*np.meshgrid(np.linspace(-1, 1, side), np.linspace(-1, 1, side))) < min(1, math.sin(min(R * 1.9, 1.4)) / ext)], return_counts=True)
-    if len(nb) < 2: nb = sorted({*nb, *[int(s_) for s_, q in sorted(zip(seen, cnt), key=lambda t: -t[1]) if s_ not in (0, cid)][:4]})   # (an island: who is next door across the water)
-    r5 = lambda a: [round(float(x), 10) for x in a]
+    r5 = lambda a: [round(float(x), 10) for x in a]; i3 = lambda a: [int(round(float(x) * 32767)) for x in a]
     touch = {}      # (each neighbour's own piece of land that touches this country: eight far points of it, as seen from here)
     for (cc, pi, hole, row) in ring_arcs:
         if cc != cid and not hole and any(SIDES[t if t >= 0 else ~t] and cid in SIDES[t if t >= 0 else ~t] for t in row): touch.setdefault(cc, []).append(row)
     hood = []
     for cc, rs in sorted(touch.items()):
-        H = np.concatenate([xyz([p[0] / Q for p in r], [p[1] / Q for p in r]) for r in (ring_of(row, tol) for row in rs) if len(r) >= 3]); hx = np.stack([H @ E, H @ N], -1)
+        H = [xyz([p[0] / Q for p in r], [p[1] / Q for p in r]) for r in (ring_of(row, tol) for row in rs) if len(r) >= 3]
+        if not H: continue      # (a scrap of land too small to see from here)
+        H = np.concatenate(H); hx = np.stack([H @ E, H @ N], -1)
         if (H @ c).min() < 0.2: hood.append([cc, []]); continue
-        hood.append([cc, [[round(float(x), 6) for x in H[int(np.argmax(hx @ np.array([math.cos(t), math.sin(t)])))]] for t in np.arange(0, 2 * math.pi, math.pi / 4)]])
-    head = {'key': key, 'id': cid, 'c': r5(c), 'e': r5(E), 'n': r5(N), 'r': round(R, 6), 'reach': round(reach, 6), 'ext': round(ext, 6), 'ls': S, 'bs': bS, 'sdf': round(bs, 6), 'deep': round(big_d / k, 7),
-            'label': r5(lab), 'frame': [r5(P[i]) for i in fr], 'near': nb, 'hood': hood, 'wreach': round(wreach, 6), 'wext': round(wext, 6), 'ws': Sw, 'points': n + wn, 'arcs': len(Ls), 'rings': [len(r) for r in rim], 'verts': len(v), 'tris': len(cap_f)}
-    put(f'c/{key}.bin', binfile(head, [('p', lp), ('a', la), ('wp', wp), ('wa', wa), ('v', enc(v)), ('f', np.array(cap_f, '<u2').tobytes()), ('r', enc(np.concatenate(rim)))]))
-    print(f'{key:10} radius {R / D2R:5.1f}°  borders {n:5} + {wn:5} points  block {len(v):5} vertices {len(cap_f):5} triangles, {len(rim)} parts  → {(len(files[f"c/{key}.bin"]) + len(files[f"c/{key}-id.png"]) + len(files[f"c/{key}-wide.png"]) + len(files[f"c/{key}-sdf.png"])) / 1024:.0f} KB')
-if PART != 'america':
+        hood.append([cc, [v_ for t in np.arange(0, 2 * math.pi, math.pi / 4) for v_ in i3(H[int(np.argmax(hx @ np.array([math.cos(t), math.sin(t)])))])]])
+    head = {'key': key, 'id': cid, 'c': r5(c), 'e': r5(E), 'n': r5(N), 'r': round(R, 6), 'reach': round(reach, 6), 'ext': round(ext, 6), 'q': fine, 'wq': wq, 'ls': S, 'bs': bS, 'sdf': round(bs, 6), 'deep': round(big_d / k, 7),
+            'label': r5(lab), 'frame': [x for i in fr for x in i3(P[i])], 'hood': hood, 'wreach': round(wreach, 6), 'wext': round(wext, 6), 'ws': Sw, 'points': n, 'wpoints': wn, 'rings': [len(r) for r in rim], 'pv': pv, 'tris': len(cap_f)}
+    pics = [('id', webp(ids)), ('wide', webp(wide)), ('sdf', webp(sdf8))]
+    put(f'c/{key}.bin', binfile(head, [('p', lp), ('a', la), ('wp', wp), ('wa', wa), ('v', ints(flat_ints(v, E, N, fine))), ('f', ints(np.diff(np.array(cap_f).ravel(), prepend=0))), *pics]))
+    print(f'{key:22} radius {R / D2R:5.1f}°  borders {n:5} + {wn:5} points {(len(lp) + len(wp)) / 1024:5.1f} KB  block {len(v):5} vertices {len(cap_f):5} triangles, {len(rim):2} parts  pictures {len(pics[0][1]) / 1024:4.1f} + {len(pics[1][1]) / 1024:4.1f} + {len(pics[2][1]) / 1024:4.1f}  → {len(files[f"c/{key}.bin"]) / 1024:.0f} KB', flush=True)
+if PART in ('', 'stops'):
     for key, (code, box) in STOPS.items():
         if key in OPT.get('stops', key).split(','): stop(key, code, box)
 
 # ================================================================== the names + the cities, each city's place checked against a second source
-P = json.load(open(raw('ne_10m_populated_places.geojson'), encoding='utf8'))['features']
-gn = {}
-for line in open(raw(os.path.join('gn', 'cities15000.txt')), encoding='utf8'):
-    f = line.split('\t')
-    for k in {fold(x) for x in (f[1], f[2], *f[3].split(',')) if x}: gn.setdefault((k, f[8]), []).append((float(f[4]), float(f[5]), int(f[14] or 0)))
-cities, worst = {}, (0, '')
-for name, code in CITIES.items():
-    want = fold(NE_NAME.get(name, name)); hit = [f['properties'] for f in P if fold(f['properties']['NAME']) == want and f['properties']['ADM0_A3'] == code]
-    if not hit: sys.exit(f'{name}: not in Natural Earth')
-    q = max(hit, key=lambda q: q['POP_MAX']); lat, lon = q['LATITUDE'], q['LONGITUDE']
-    g = gn.get((fold(name), ISO2[code]))
-    if not g: sys.exit(f'{name}: not in GeoNames')
-    g = max(g, key=lambda t: t[2]); km = 6371 * math.acos(min(1, float(xyz(lon, lat) @ xyz(g[1], g[0]))))
-    if km > 25: sys.exit(f'{name}: the two sources are {km:.0f} km apart')
-    worst = max(worst, (km, name)); cities[name] = [code, round(lat, 4), round(lon, 4)]
-print(f'{len(cities)} cities: the two sources agree, at most {worst[0]:.1f} km apart ({worst[1]})')
-label = {c: [ID[c], NAMES.get(c, prop[c]['NAME_LONG'] if 'NAME_LONG' in prop[c] else prop[c]['NAME']), round(prop[c]['LABEL_Y'], 3), round(prop[c]['LABEL_X'], 3)] for c in codes}
-# (the spin asks "who is under the middle of the screen": a coarse grid, one degree a cell, each row as runs)
-g1 = np.array(Image.fromarray(WORLD_ID).resize((360, 180), Image.NEAREST))
-rows = []
-for r in g1:
-    row, i = [], 0
-    while i < 360:
-        j = i
-        while j < 360 and r[j] == r[i]: j += 1
-        row += [j - i, int(r[i])]; i = j
-    rows.append(row)
-put('maps.json', json.dumps({'countries': label, 'cities': cities, 'stops': meta, 'grid': rows}, separators=(',', ':'), ensure_ascii=False).encode())
+if PART in ('', 'world'):
+    P = json.load(open(raw('ne_10m_populated_places.geojson'), encoding='utf8'))['features']
+    gn = {}
+    for line in open(raw(os.path.join('gn', 'cities15000.txt')), encoding='utf8'):
+        f = line.split('\t')
+        for k in {fold(x) for x in (f[1], f[2], *f[3].split(',')) if x}: gn.setdefault((k, f[8]), []).append((float(f[4]), float(f[5]), int(f[14] or 0), f[7]))
+    cities, worst, bad = {}, (0, ''), []
+    for name, code in CITIES.items():
+        want = fold(NE_NAME.get(name, name)); hit = [f['properties'] for f in P if want in {fold(x) for k in ('NAME', 'NAMEALT', 'NAMEASCII', 'NAME_EN') for x in (f['properties'].get(k) or '').split('|') if x} and f['properties']['ADM0_A3'] in {NE_CODE.get(name, code), *[a for a, b in MERGE.items() if b == code]}]
+        if not hit: bad.append(f'{name} ({code}): not in Natural Earth'); continue
+        q = max(hit, key=lambda q: q['POP_MAX']); lat, lon = q['LATITUDE'], q['LONGITUDE']
+        g = gn.get((fold(GN_NAME.get(name, name)), ISO2[code]))
+        if not g:      # (a small town: the longer list)
+            g = [(float(f[4]), float(f[5]), int(f[14] or 0), f[7]) for f in (l.split('\t') for l in open(raw(os.path.join('gn', 'cities1000.txt')), encoding='utf8')) if f[8] == ISO2[code] and fold(name) in {fold(x) for x in (f[1], f[2], *f[3].split(','))}]
+        if not g: bad.append(f'{name} ({code}): not in GeoNames'); continue
+        g = max(g, key=lambda t: (CAPITAL.get(name) == code and t[3] == 'PPLC', t[2])); km = 6371 * math.acos(min(1, float(xyz(lon, lat) @ xyz(g[1], g[0]))))
+        if km > 25: bad.append(f'{name} ({code}): the two sources are {km:.0f} km apart'); continue
+        if CAPITAL.get(name) == code and g[3] != 'PPLC': bad.append(f'{name} ({code}): no capital in GeoNames ({g[3]})')
+        if CAPITAL.get(name) != code and g[3] == 'PPLC': bad.append(f'{name} ({code}): a capital in GeoNames, a wrong answer here')
+        worst = max(worst, (km, name)); cities[name] = [code, round(lat, 4), round(lon, 4)]
+    for name, (lat, lon) in PIN.items(): cities[name][1:] = [lat, lon]
+    if bad: print('\n'.join(bad)); 'loose' in OPT or sys.exit(1)
+    print(f'{len(cities)} cities: the two sources agree, at most {worst[0]:.1f} km apart ({worst[1]}); every capital is one in GeoNames too')
+    un = {c for c in codes if (prop[c]['TYPE'] == 'Sovereign country' and c not in NOT_UN) or c in UN_TOO}; assert len(un) == 193, len(un)
+    label = {c: [ID[c], NAMES.get(c, prop[c]['NAME_LONG']), round(prop[c]['LABEL_Y'], 3), round(prop[c]['LABEL_X'], 3), int(c in un)] for c in codes}
+    nm = {v[1] for v in label.values()}; miss = sorted({n for q in ROWS for n in q[4]} - nm); assert not miss, miss
+    # ---- who touches whom (among the countries that are asked)
+    by = {ID[q[1]]: q[0] for q in ROWS}; touch = {q[0]: set() for q in ROWS}
+    for s_ in SIDES:
+        if s_ and s_[0] in by and s_[1] in by: touch[by[s_[0]]].add(by[s_[1]]); touch[by[s_[1]]].add(by[s_[0]])
+    touch['zambia'].add('botswana'); touch['botswana'].add('zambia')      # (150 m of river at Kazungula: too short for the map's data)
+    rows = ',\n'.join(f"  {k}: '{' '.join(sorted(v))}'" for k, v in sorted(touch.items()))
+    with open(os.path.join(ROOT, 'js', 'games', 'borderline', 'touch.js'), 'wb') as f: f.write(f"// BORDERLINE — WHO SHARES A BORDER (GENERATED by scripts/build-borderline-maps.py from the map itself): two countries of one run never touch.\nexport const TOUCH = Object.freeze({{\n{rows},\n}});\n".encode())
+    # (the spin asks "who is under the middle of the screen": a coarse grid, one degree a cell, each row as runs)
+    g1 = np.array(Image.fromarray(WORLD_ID).resize((360, 180), Image.NEAREST))
+    rows = []
+    for r in g1:
+        row, i = [], 0
+        while i < 360:
+            j = i
+            while j < 360 and r[j] == r[i]: j += 1
+            row += [j - i, int(r[i])]; i = j
+        rows.append(row)
+    put('maps.json', json.dumps({'countries': label, 'cities': cities, 'grid': rows}, separators=(',', ':'), ensure_ascii=False).encode())
 
 # ================================================================== AMERICA (docs/borderline.md "THE AMERICA MAP"): the fifty states laid flat
 #   usa.bin       four sheets — main (the lower 48), ak, hi, ne (the Northeast again, finer: it is shown blown up) — each: every state's rings (flat x y + the same points on the
@@ -452,7 +544,7 @@ put('maps.json', json.dumps({'countries': label, 'cities': cities, 'stops': meta
 #   usa-lights.webp  the city lights over North America, finer than the globe's · usa.json  names' places, cities, frames
 # FLAT = Albers' equal-area projection, in radii of the Earth: the lower 48 lie on the globe where they are (the table touches it at 96° W, 38° N). Lakes are cut out (Michigan looks like
 # Michigan); Washington, D.C. is drawn as part of Maryland; Hawaii without the reefs north-west of Kauai.
-if PART != 'world':
+if PART in ('', 'america'):
     ST = [json.loads(m) for m in __import__('re').findall(r'^  (\[".*\]),$', open(os.path.join(ROOT, 'js', 'games', 'borderline', 'states.js'), encoding='utf8').read(), 8)]; assert len(ST) == 50
     SID = {r[0]: i + 1 for i, r in enumerate(ST)}
     def albers(p1, p2, lat0, lon0):
@@ -596,5 +688,6 @@ for name, data in files.items():
 have = sorted(os.path.relpath(os.path.join(d, f), OUT).replace(os.sep, '/') for d, _, fs in os.walk(OUT) for f in fs if f != 'manifest.json')
 read = lambda n: open(os.path.join(OUT, n), 'rb').read()
 man = {n: {'bytes': len(d), 'sha256': hashlib.sha256(d).hexdigest()} for n in have for d in [read(n)]}
-with open(os.path.join(OUT, 'manifest.json'), 'wb') as f: f.write((json.dumps(man, indent=1) + '\n').encode())
+if PART not in ('stops', 'america') or 'out' in OPT:
+  with open(os.path.join(OUT, 'manifest.json'), 'wb') as f: f.write((json.dumps(man, indent=1) + '\n').encode())
 print(f'{len(files)} files written; ALL {sum(m["bytes"] for m in man.values()) / 1024:.0f} KB in {len(man)} files')

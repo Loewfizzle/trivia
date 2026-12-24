@@ -97,3 +97,6 @@ export function pick(L, usa, lines, x, y, big = false) {
   }
   return far < 46 ? best : null;
 }
+/** two pins nearer than this (pt) would be one blob: the picked city's steps aside, straight away from the capital's */
+export const PINS = 20;
+export function apart(a, w) { if (!a || !w) return w; const dx = w[0] - a[0], dy = w[1] - a[1], d = Math.hypot(dx, dy); return d >= PINS ? w : d < 0.5 ? [a[0], a[1] + PINS] : [a[0] + dx / d * PINS, a[1] + dy / d * PINS]; }

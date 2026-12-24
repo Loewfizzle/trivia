@@ -32,7 +32,7 @@ uniform vec4 uPut; uniform sampler2D uSt, uSq, uCity, uRelief; uniform vec4 uCit
 /* the distance from a state's border, on its own square: 1 = its deepest place, 0 = the border, −1 = as far outside */
 float sdOf(vec4 b, float id, vec2 p, out float in_) { vec2 c = (p - b.xy) / b.z; in_ = step(max(abs(c.x), abs(c.y)), 0.97); float i = id - 1.0; vec2 cell = vec2(mod(i, 10.0), floor(i / 10.0 + 0.001)); return (texture2D(uSq, (cell + 0.5 + 0.5 * vec2(c.x, -c.y)) * vec2(0.1, 0.2)).r * 255.0 - 128.0) / 127.0; }
 void main() {
-  float a = flatAng(vQ), md = moodAt(a, 0.0), cr = crest(a, 0.0), lime = limeAt(a), win = inWindow(vQ) * uShow, own_; if (win < 0.004) discard;
+  float a = flatAng(vQ), md = moodAt(a), cr = crest(a), lime = limeAt(a), win = inWindow(vQ) * uShow, own_; if (win < 0.004) discard;
   float k = length(uPut.xy), sd = clamp(sdOf(vB, vId, vP, own_), -1.0, 1.0), pt = max(fwidth(vQ.x), fwidth(vQ.y));
   if (uPart < 1.5) {
     vec3 ground = mix(uLandA, uLandB, md), dotC = mix(uDotsA, uDotsB, md), edgeC = mix(uEdgeA, uEdgeB, md), N = normalize(vX);
@@ -65,7 +65,7 @@ void main() {
   vQ = vec2(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSide = vWide = vLen = vAlong = vFade = vDash = 0.0; vCol = vec3(0.0); if (aA.z < 0.5) return; vec4 s0 = st(aIds.x, 0), s1 = st(aIds.y, 0); float e = position.x, side = position.y, z = 0.0008, w = uWide * uThin, show = uShow;
   if (uKind < 0.5) { float coast = aIds.y < 0.5 ? 1.0 : 0.0; w *= mix(1.0, 1.35, coast); show *= mix(0.74, 1.0, coast); } else if (uKind < 1.5) { z = uHigh * s0.x + 0.0006; show *= min(1.0, s0.x * 3.0); if (uCur.x > 0.5 && abs(aIds.x - uCur.x) > 0.5) { show *= 0.5; w *= 0.6; } } else { show *= s0.w; z = uHigh * s0.x + 0.0016; } if (show < 0.004) return;
   vec2 pa = uMid.xy + aA.xy / 32767.0 * uMid.z, pb = uMid.xy + aB.xy / 32767.0 * uMid.z, q = onTable(mix(pa, pb, e)); vec4 ca = uVP * vec4(laid(pa, aXA.xyz, z), 1.0), cb = uVP * vec4(laid(pb, aXB.xyz, z), 1.0); if (ca.w < 0.0004 || cb.w < 0.0004) return;
-  float a = flatAng(q), md = moodAt(a, 0.0), cr = crest(a, 0.0), lime = limeAt(a), lit = uKind < 0.5 ? max(s0.z, s1.z) : 0.0; w *= 1.0 + 0.7 * min(1.0, cr + lime + lit);
+  float a = flatAng(q), md = moodAt(a), cr = crest(a), lime = limeAt(a), lit = uKind < 0.5 ? max(s0.z, s1.z) : 0.0; w *= 1.0 + 0.7 * min(1.0, cr + lime + lit);
   vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5, d = sb - sa; float l = length(d); d = l > 0.0001 ? d / l : vec2(1.0, 0.0); float half_ = w * 0.5 + 0.9;
   vec4 c = e < 0.5 ? ca : cb; vec2 off = vec2(-d.y, d.x) * side * half_ + d * (e < 0.5 ? -half_ : half_); gl_Position = c + vec4(off / uRes * 2.0 * c.w, 0.0, 0.0);
   vSide = side * half_; vWide = w * 0.5; vLen = l; vAlong = e < 0.5 ? -half_ : l + half_; vFade = show; vQ = q; vDash = (e < 0.5 ? aA.w : aA.w + length(aB.xy - aA.xy)) * uDash;
@@ -83,4 +83,4 @@ export const TABLE_V = 'precision highp float; uniform mat4 uVP; uniform vec3 uF
 export const TABLE_F = SHARED + FLAT_MOOD + /* glsl */`
 varying vec2 vQ; uniform vec2 uHeart; uniform float uStep;
 float lines(float s, float wide) { vec2 g = vQ / s, w = fwidth(g), d = abs(fract(g - 0.5) - 0.5) / max(w, vec2(1e-6)); return 1.0 - smoothstep(wide * 0.5 - 0.5, wide * 0.5 + 0.7, min(d.x, d.y)); }
-void main() { float a = flatAng(vQ), md = moodAt(a, 0.0), cr = crest(a, 0.0), near = exp(-pow(length((vQ - uHeart) * vec2(1.0, 0.8)) / 0.62, 2.0)); vec3 c = mix(uAirA, uAirB, md) * (near * 0.115 + lines(uStep, 1.3) * (0.05 + 0.16 * near) + lines(uStep * 5.0, 1.6) * (0.06 + 0.14 * near)) + mix(uEdgeA, uLineB, 0.8) * cr * (0.06 + 0.3 * lines(uStep, 1.3)) + uHot * limeAt(a) * 0.06; gl_FragColor = vec4(c * uShow, 0.0); }`;
+void main() { float a = flatAng(vQ), md = moodAt(a), cr = crest(a), near = exp(-pow(length((vQ - uHeart) * vec2(1.0, 0.8)) / 0.62, 2.0)); vec3 c = mix(uAirA, uAirB, md) * (near * 0.115 + lines(uStep, 1.3) * (0.05 + 0.16 * near) + lines(uStep * 5.0, 1.6) * (0.06 + 0.14 * near)) + mix(uEdgeA, uLineB, 0.8) * cr * (0.06 + 0.3 * lines(uStep, 1.3)) + uHot * limeAt(a) * 0.06; gl_FragColor = vec4(c * uShow, 0.0); }`;

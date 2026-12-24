@@ -3,12 +3,12 @@
 /** what every surface shares: the two moods, the wave that rolls between them, the lime one, who is lit */
 export const SHARED = /* glsl */`
 precision highp float; precision highp int;
-uniform vec3 uT; uniform vec3 uEye; uniform vec4 uWave; uniform vec2 uLime; uniform vec3 uHot; uniform vec3 uPale; uniform vec3 uBlk; uniform vec3 uPickC; uniform float uSmall;
+uniform vec3 uT; uniform vec3 uEye; uniform vec4 uWave; uniform vec2 uLime; uniform vec3 uHot; uniform vec3 uPale; uniform vec3 uBlk; uniform vec3 uPickC;
 uniform vec3 uSeaA, uLandA, uDotsA, uEdgeA, uAirA, uLineA, uSeaB, uLandB, uDotsB, uEdgeB, uAirB, uLineB;
 float angTo(vec3 n) { return 2.0 * asin(min(1.0, length(n - uT) * 0.5)); }
 /* uWave: x = how far the change has rolled (radians) · y = its front's width · z = how bright the front is · w = the mood it starts from is gone (0 … 1: back to A) */
-float moodAt(float a, float near) { float w = 1.0 - smoothstep(uWave.x - uWave.y * 0.35, uWave.x + 0.0001, a); return w * uWave.w * mix(1.0, near, uSmall); }
-float crest(float a, float near) { float d = (a - uWave.x) / uWave.y, k = d > 0.0 ? exp(-d * d * 90.0) : 0.62 * exp(d * 5.0) + 0.38 * exp(-d * d * 160.0); return k * uWave.z * mix(1.0, near, uSmall); }
+float moodAt(float a) { float w = 1.0 - smoothstep(uWave.x - uWave.y * 0.35, uWave.x + 0.0001, a); return w * uWave.w; }
+float crest(float a) { float d = (a - uWave.x) / uWave.y, k = d > 0.0 ? exp(-d * d * 90.0) : 0.62 * exp(d * 5.0) + 0.38 * exp(-d * d * 160.0); return k * uWave.z; }
 float limeAt(float a) { float w = uWave.y + uLime.x * 0.12, d = (a - uLime.x) / w; return (d > 0.0 ? exp(-d * d * 90.0) : 0.55 * exp(d * 2.6) + 0.45 * exp(-d * d * 90.0)) * uLime.y; }
 `;
 export const GLOBE_V = 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -28,7 +28,7 @@ void main() {
   vec3 D = normalize(uF + uR * vP.x * uLens.x + uU * (vP.y - uLens.z) * uLens.y);
   float b = dot(uEye, D); vec3 M = uEye - D * b; float m = length(M);          /* the ray's nearest point to the middle of the ball */
   float edge = fwidth(m) * 1.1 + 1e-6, hit = b < 0.0 ? clamp((1.0 - m) / edge + 0.5, 0.0, 1.0) : 0.0;
-  vec3 limb = m > 0.0 ? M / m : uT; float la = angTo(limb), lm = mix(uSky, moodAt(la, 0.0), uBall);
+  vec3 limb = m > 0.0 ? M / m : uT; float la = angTo(limb), lm = mix(uSky, moodAt(la), uBall);
   float low = mix(0.62, 1.0, uLens.w), thick = min(0.16, 0.034 + 0.126 * uLens.w), k = clamp((1.0 + thick - m) / thick, 0.0, 1.0);
   vec3 air = mix(uAirA, uAirB * 0.72, lm) + uHot * limeAt(la) * 0.7;
   vec3 col = vec3(0.0);
@@ -49,7 +49,7 @@ void main() {
     if (close) { w = who(uNearId, vec2(0.5 + q.x / uExt * 0.5, 0.5 - q.y / uExt * 0.5), ivec2(1024), false); w.a = clamp((w.a - 0.5) / max(fwidth(w.a), 0.04) + 0.5, 0.0, 1.0); }
     else if (wide) { w = who(uWideId, vec2(0.5 + q.x / uWExt * 0.5, 0.5 - q.y / uWExt * 0.5), ivec2(1024), false); w.a = clamp((w.a - 0.5) / max(fwidth(w.a), 0.04) + 0.5, 0.0, 1.0); }
     else { w = who(uWorldId, vec2(lon, la01), ivec2(2048, 1024), true); w.a = smoothstep(0.25, 0.75, w.a); }
-    float land = w.a, md = moodAt(a, w.g), cr = crest(a, w.g), lime = limeAt(a);
+    float land = w.a, md = moodAt(a), cr = crest(a), lime = limeAt(a);
     vec2 blur = vec2(uSpin, 0.0);
     float li = texture2D(uLights, uv).r, big = smoothstep(3.0, 9.0, 0.00307 / (uPx * t));      /* big: one point of the lights' picture covers many pixels — there the light lives in the dots, never as a smear */
     if (uSpin > 0.0005) { float j = hash(gl_FragCoord.xy) * 0.125; li = 0.0; for (int i = 0; i < 8; i++) li += texture2D(uLights, uv + blur * (float(i) * 0.125 + j)).r; li *= 0.24; land = mix(land, 0.4, min(0.75, uSpin * 26.0)); }
@@ -100,7 +100,7 @@ void main() {
   if (up < -0.03) return;
   float a = angTo(mid);
   vec4 pa = texelFetch(uPal, ivec2(int(aIds.x + 0.5), 0), 0), pb = texelFetch(uPal, ivec2(int(aIds.y + 0.5), 0), 0);
-  float near = max(pa.g, pb.g), hot = max(pa.r, pb.r), pick = max(pa.b, pb.b), md = moodAt(a, near), cr = crest(a, near), lime = limeAt(a);
+  float hot = max(pa.r, pb.r), pick = max(pa.b, pb.b), md = moodAt(a), cr = crest(a), lime = limeAt(a);
   float show = 1.0;
   float inner = 1.0 - smoothstep(uReach * 0.86, uReach * 0.94, a), outer = 1.0 - smoothstep(uWReach * 0.86, uWReach * 0.94, a); bool ground = uKind.x < 1.5 || uKind.x > 2.5;
   if (uKind.x < 0.5) show = 1.0 - uNear * outer; else if (uKind.x < 1.5) show = uNear * inner; else if (uKind.x > 2.5) show = uNear * outer * (1.0 - inner);

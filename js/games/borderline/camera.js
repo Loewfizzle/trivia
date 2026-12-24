@@ -64,18 +64,19 @@ export function stopPose(m, view) {
   return best.p;
 }
 /**
- * THE COUNTRY QUESTION's frame: WHERE IS IT. The country about `share` of the page's width (its two sides together: a long thin one is longer), its neighbours whole as far as they can be —
+ * THE COUNTRY QUESTION's frame: WHERE IS IT. The country about a third of the page's width (its two sides together: a long thin one is longer), its neighbours whole as far as they can be —
  * the camera steps back for them, most of all for those named in the answers (`must`: their numbers) —, never under `TINY` pt, never farther than the globe itself. A slight lean only.
  * A SMALL country gets less than its share: the page shows at least `SPAN` degrees of the world, or a coast nobody knows would be all there is to see.
  */
 export const TINY = 46, SPAN = 18;
-export function askPose(m, view, { share = 1 / 3, must = [], space, lean = 24 } = {}) {
-  const { w, h, top, bottom } = view, room = bottom - top, W = min(w, h * 0.62), [lon, lat] = lonLat(m.c), fov = 30 * PI / 180, f = h / 2 / tan(fov / 2), mid = top + room * 0.52, most = space ? space.dist * (share > 0.25 ? 0.62 : 0.8) : 5;
+export function askPose(m, view, { must = [], space, lean = 24 } = {}) {
+  const share = 1 / 3;
+  const { w, h, top, bottom } = view, room = bottom - top, W = min(w, h * 0.62), [lon, lat] = lonLat(m.c), fov = 30 * PI / 180, f = h / 2 / tan(fov / 2), mid = top + room * 0.52, most = space ? max(space.dist * 0.62, stopPose(m, view).dist * 1.02) : 5;      // (the greatest one, Russia, stands as far away as in its close-up)
   const p = { lon, lat, tilt: lean * PI / 180, fov, sy: mid / h, dist: 1 };
   const boxOf = (pts, e) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { const s = dot(q, e.C) > 1.0 ? spot(q, e, p, w, h) : null; if (!s) return null; x0 = min(x0, s[0]); x1 = max(x1, s[0]); y0 = min(y0, s[1]); y1 = max(y1, s[1]); } return [x0, x1, y0, y1]; };
   /** the distance at which the country is `size` pt big */
   const back = size => { let a = log(0.03), b = log(most); for (let i = 0; i < 18; i++) { p.dist = exp((a + b) / 2); const B = boxOf(m.frame, eyeOf(p)), bw = B ? B[1] - B[0] : 1e9, bh = B ? B[3] - B[2] : 1e9; if (B && sqrt(bw * bh) <= size && bw <= W * 0.62 && bh <= room * 0.6) b = (a + b) / 2; else a = (a + b) / 2; } p.dist = exp(b); return boxOf(m.frame, eyeOf(p)); };
-  const wideDeg = 2 * m.r * 180 / PI * 0.8, full = clamp(W * wideDeg / SPAN, TINY * 0.9, share * W), hood = (m.hood || []).filter(n => n[1].length), wide = m.frame.length ? full : 0; let best = null;
+  const wideDeg = 2 * m.r * 180 / PI * 0.8, full = clamp(W * wideDeg / SPAN, TINY * 1.02, share * W), hood = (m.hood || []).filter(n => n[1].length), wide = m.frame.length ? full : 0; let best = null;
   for (let i = 0; i <= 12; i++) {
     const size = max(TINY * 0.86, wide * 0.93 ** i); p.lon = lon; p.lat = lat; p.sy = mid / h; let B = back(size); if (!B) continue;
     if (max(B[1] - B[0], B[3] - B[2]) < TINY && best) break;

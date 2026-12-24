@@ -5,20 +5,21 @@ import { createTiers, quantile } from '../kit/tiers.js';
 import { createGlobe } from './globe.js';
 import { createHud } from './hud.js';
 import { loadWorld, loadStop, loadUsa } from './maps.js';
-import { deal } from './questions.js';
+import { deal, byKey } from './questions.js';
 import { createRun, step, start, answer, skip, partOf, askOf, longOf, kindOf, leftOf, stateNow, tapState, choose, lockIn, shownOf, placed, LONG } from './stop.js';
 import { spacePose, stopPose, askPose, trip, mix, glide, easy, dirOf, eyeOf, lonLat, clamp, smooth, between, spot, ground } from './camera.js';
-import { AT, leanPose, outlines, pick, lens } from './table.js';
+import { AT, leanPose, outlines, pick, lens, apart } from './table.js';
 import { createFingers } from './finger.js';
-import { createAmerica, PINS } from './america.js';
-import { HOLOGRAM } from './look.js';
+import { plan } from './names.js';
+import { createAmerica } from './america.js';
+import { HOLOGRAM, tall } from './look.js';
 
-const D2R = Math.PI / 180, WHITE = [1, 1, 1], ICE = [0.93, 1, 0.8], SHARE = { mid: 1 / 3, far: 1 / 5 }, QUIET = { play() {}, quiet() {}, frame() {}, load() {} };
-/** createStage(app, { part, country, state, stops, view ('near' | 'mid' | 'far'), wave ('big' | 'small'), slow, autoplay ('right' | 'wrong' | 'mix'), fps, tier, seed, sound, onHome }) */
+const D2R = Math.PI / 180, WHITE = [1, 1, 1], ICE = [0.93, 1, 0.8], QUIET = { play() {}, quiet() {}, frame() {}, load() {} };
+/** createStage(app, { part, country, state, stops, slow, autoplay ('right' | 'wrong' | 'mix'), fps, tier, seed, sound, onHome, had (() => { c, s }: what this phone has had), onHad (kind, key), keep (() => the places of the page a name keeps off) }) */
 export function createStage(app, o = {}) {
   let fixed = null, mute = false;   // (the checks' own clock: `play`)
   const calm = reducedMotion(), part = o.part || 'all', nStops = part === 'america' ? 0 : o.stops || 5, nStates = part === 'world' ? 0 : 5, t0 = Date.now(), now = () => (fixed != null ? fixed : o.slow ? t0 + (Date.now() - t0) * 0.35 : Date.now());
-  const canvas = h('canvas.bl-canvas', { 'aria-label': 'The globe' }), snd = o.sound || QUIET, viewOf = o.view || 'mid';
+  const canvas = h('canvas.bl-canvas', { 'aria-label': 'The globe' }), snd = o.sound || QUIET;
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
   let T = null, dest = null, near = 0, autoAt = 0, cut = 0, lastLit = 0, golden = false;
   const maps = new Map(), GL = new Map(), glowOf = new Float32Array(256);
@@ -28,7 +29,7 @@ export function createStage(app, o = {}) {
 
   // ---- the channels: value, from, to, when, how long
   const ch = {}, chan = (k, v) => { ch[k] = { v, a: v, b: v, at: 0, ms: 0, e: smooth }; };
-  for (const [k, v] of Object.entries({ lift: 0, fill: 1, burst: 0, race: 0, wave: 0, crest: 0, mood: 0, lime: 0, limeK: 0, kick: 0, flat: 0, ne: 0, pale: 0 })) chan(k, v);
+  for (const [k, v] of Object.entries({ lift: 0, fill: 1, burst: 0, race: 0, wave: 0, crest: 0, mood: 0, lime: 0, limeK: 0, kick: 0, flat: 0, ne: 0, pale: 0, names: 0 })) chan(k, v);
   /** a channel goes to `b` in `ms` (after `wait`); `from`: it starts over from there */
   const to = (k, b, ms = 0, { wait = 0, from = null, ease = smooth } = {}) => { const c = ch[k]; if (from != null) c.v = from; c.a = c.v; c.b = b; c.at = now() + wait; c.ms = calm ? Math.min(ms, 260) : ms; c.e = ease; if (!ms && !wait) c.v = b; };
   const settle = t => { for (const k in ch) { const c = ch[k]; if (c.v === c.b) continue; const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } };
@@ -47,15 +48,17 @@ export function createStage(app, o = {}) {
   /** asked for until it is here (a dead spot on the line never ends a run) */
   const sure = async (get, on = () => true) => { for (;;) { try { return await get(); } catch (e) { if (dead || !on()) return null; await new Promise(r => setTimeout(r, 1500)); } } };
   /** the stops of this run, the next ones asked for ahead (one after another: the first is what the player waits for), then America */
-  function deck() {
-    seed = o.seed || `${Date.now()}`; run = createRun(deal(seed, { part, n: nStops, country: o.country, state: o.state }), now()); hud.marks(run); hud.quiet(); hud.coming(null); hud.ring(null); hud.gold(false); golden = false; hud.mode('open'); hud.tagsOff(); hud.over(false); if (A) A.clear(); unlens();
+  const fresh = () => { seed = o.seed || `${Date.now()}`; run = createRun(deal(seed, { part, n: nStops, country: o.country, state: o.state, had: o.had ? o.had() : null }), now()); };
+  const had = (kind, key) => { if (o.onHad) o.onHad(kind, key); };
+  function deck(keepRun = false) {
+    if (!keepRun) fresh(); names = null; hud.marks(run); hud.quiet(); hud.coming(null); hud.ring(null); hud.gold(false); golden = false; hud.mode('open'); hud.tagsOff(); hud.over(false); if (A) A.clear(); unlens();
     (async () => { const mine = run; for (const s of mine.stops) { await sure(() => fetchStop(s.key), () => run === mine); if (dead || run !== mine) return; } if (mine.states.length) await sure(fetchUsa, () => run === mine); })();
     const keep = new Set(run.stops.map(s => s.key)); for (const [k, g] of GL) if (!keep.has(k) && G.stop() !== g) { G.free(g); GL.delete(k); maps.delete(k); }
   }
   /** a stop's two poses at this size — where it is (the country question), and close up (its capital) —, each worked out once, ahead of its use */
   const asks = new Map(), poses = new Map(), once = (m, k, f) => { let p = m.get(k); if (!p) m.set(k, p = f()); return p; };
   const closeFor = m => once(poses, m.key, () => stopPose(m.head, view));
-  const poseFor = m => (viewOf === 'near' ? closeFor(m) : once(asks, m.key, () => { const s = deal(seed, { part: 'world', n: 12 }).stops.find(q => q.key === m.key); return askPose(m.head, view, { share: SHARE[viewOf], space, must: s ? s.asks[0].choices.map(n => (world.country(n) || {}).id) : [] }); }));
+  const idOf = name => (world.country(name) || {}).id, poseFor = m => once(asks, m.key, () => askPose(m.head, view, { space, must: byKey(m.key).countries.slice(1).map(idOf) }));
   let want = 0;
   function go(dir) { way = dir; want = 1; snd.load(); const p = run.stops.length ? 'spin' : 'fly'; if (start(run, now(), ready)) { want = 0; began(p); } }
   function home() {
@@ -87,25 +90,25 @@ export function createStage(app, o = {}) {
       hud.ring(null); swap(M()); const ms = longOf(run);
       to('pale', 0); to('fill', 1); to('burst', 0); to('race', 0); to('wave', 0); waveOn = 0; to('lift', 1, calm ? 200 : ms * 0.5, { wait: calm ? 0 : ms * 0.5, from: 0, ease: spring }); to('kick', 0, 420, { wait: ms * 0.93, from: 0 });
       ch.kick.a = 1; const c = ch.kick; c.v = 0; c.late = true;
-    } else if (p === 'ask') { if (run.q) hud.tag('name', null); hud.coming(null); hud.ask(run); hud.marks(run); }
-    else if (p === 'q') { ahead(); }
+    } else if (p === 'ask') { if (run.q) hud.tag('name', null); else begin(); hud.coming(null); hud.ask(run); hud.marks(run); }
+    else if (p === 'q') { ahead(); if (!run.q) had('c', s.key); }
     else if (p === 'held') { hud.locked(run); hud.clock(run, now()); }
     else if (p === 'tell') {
       hud.told(run); hud.marks(run); const right = run.ok;
       if (!run.q) {
-        hud.tag('name', s.name, '', right ? '' : 'hollow'); if (right) { to('kick', 0, 700, { from: 1 }); } else { to('fill', 0, 700, { wait: 120 }); to('pale', 1, 500, { wait: 120 }); wrongCountry(); }
+        toNames(); hud.tag('name', s.name, '', right ? '' : 'hollow'); if (right) { to('kick', 0, 700, { from: 1 }); } else { to('fill', 0, 700, { wait: 120 }); to('pale', 1, 500, { wait: 120 }); wrongCountry(); }
       } else {
         G.capital(placeOfCity(s.capital)); to('race', 1, 640, { from: 0, ease: u => clamp(u) }); hud.tag('city', s.capital, 'capital'); hud.tags.city.el.style.setProperty('--wait', calm ? '0ms' : '520ms');
         if (right) { to('burst', 1, 480, { wait: 560, from: 0 }); const r = M().head.r, e = farEdge(); to('limeK', 1, 0); to('lime', e, 1250, { wait: 760, from: r * 0.5, ease: grow(r * 0.5, e) }); limeOn = now() + 760; to('kick', 0, 600, { wait: 940, from: 0 }); } else { to('lift', 0.3, 520, { wait: 120 }); to('pale', 1, 300); if (!run.late) hud.tag('wrong', askOf(run).choices[run.pick], 'your pick'); }      // (missed: the shell sinks to the ground, the city stays lit)
       }
     } else if (p === 'turn') {      // THE CHANGE: one wave turns the planet to gold, and with it — one move — the camera goes in
-      clearPick(); hud.tag('pick', null); hud.tag('name', null); hud.between(); const r = M().head.r, e = farEdge(); waveOn = now() + 460; to('pale', 0, 700); to('fill', 0, 820, { ease: u => clamp(u) });
-      small(); to('mood', 1, 0); to('crest', 1, 300, { wait: 460, from: 0 }); to('wave', e, LONG.turn - 500, { wait: 460, from: r * 0.45, ease: grow(r * 0.45, e) }); walkTo(closeFor(M()), LONG.turn - 160, 120);
+      clearPick(); hud.tag('pick', null); hud.tag('name', null); to('names', 0, 140); hud.between(); const r = M().head.r, e = farEdge(); waveOn = now() + 460; to('pale', 0, 700); to('fill', 0, 820, { ease: u => clamp(u) });
+      to('mood', 1, 0); to('crest', 1, 300, { wait: 460, from: 0 }); to('wave', e, LONG.turn - 500, { wait: 460, from: r * 0.45, ease: grow(r * 0.45, e) }); walkTo(closeFor(M()), LONG.turn - 200, 160);      // (every name is gone before the camera moves)
     } else if (p === 'home') {
       hud.quiet(); hud.tagsOff(); hud.over(false); to('lift', 0, 420); to('mood', 0, 900); to('limeK', 0, 700); to('crest', 0, 200); walk = null; hud.marks(run); const from = { ...pose }, end = endPose(), flat = ch.flat.v > 0.01; if (flat) { A.sink(500); fold(1050); }
       T = { spin: flat ? back(from, end) : mover(from, end) }; if (calm) fade(() => { pose = { ...end, lon: flat ? AT.lon : from.lon, lat: 0.2, px: 0, py: 0 }; });
     } else if (p === 'end') { G.use(null); T = null; setGold(false); hud.end(run); hud.mode('end'); }
-    if (p === 'ask' && run.q) { to('fill', 0); to('pale', 0); ch.mood.v = ch.mood.b = 1; waveOn = 0; if (ch.wave.v !== ch.wave.b) to('wave', farEdge(), 300); to('crest', 0, 260); setGold(true); if (walk) walkTo(closeFor(M()), 320); }   // (a skipped change: it is simply done)
+    if (p === 'ask' && run.q) { to('fill', 0); to('pale', 0); names = null; to('names', 0); hud.nearOn(-1); ch.mood.v = ch.mood.b = 1; waveOn = 0; if (ch.wave.v !== ch.wave.b) to('wave', farEdge(), 300); to('crest', 0, 260); setGold(true); if (walk) walkTo(closeFor(M()), 320); }   // (a skipped change: it is simply done)
     if (p === 'turn' || p === 'spin') ch.kick.late = false;
   }
   /** while a question is on: what the next moves need is worked out now, never in a moving picture (one thing a question) */
@@ -119,7 +122,7 @@ export function createStage(app, o = {}) {
       const ax = Math.sin(ang) || 1, q = {}, m = {}; T = { spin(t) { mix(from, up, easy(t / 0.52), m); mix({ ...m }, dest, easy((t - 0.34) / 0.66), q); const e = easy(t / 0.6), v = ang > 1e-3 ? [0, 1, 2].map(i => (at[i] * Math.sin((1 - e) * ang) + to_[i] * Math.sin(e * ang)) / ax) : to_, l = lonLat(v), z = easy((t - 0.34) / 0.66); q.lon = l[0]; q.lat = l[1]; q.px = dest.px * z; q.py = dest.py * z; return q; } };
       to('lift', 0, 260); to('mood', 0, 620); to('crest', 0, 200); to('limeK', 0, 300); to('kick', 0, 100); to('burst', 0); to('race', 0); waveOn = 0; to('flat', 1, 1500, { wait: 900, from: 0, ease: u => clamp(u) }); to('ne', 1, 560, { wait: 1850, from: 0 });
       if (calm) fade(() => { G.use(null); pose = { ...dest }; });
-    } else if (p === 'fask') { G.use(null); T = null; pose = { ...A.L.pose }; ch.flat.v = ch.flat.b = 1; ch.ne.v = ch.ne.b = 1; hud.coming(null); hud.find(run); hud.marks(run); hud.over(true); setGold(false); }
+    } else if (p === 'fask') { G.use(null); T = null; pose = { ...A.L.pose }; ch.flat.v = ch.flat.b = 1; ch.ne.v = ch.ne.b = 1; hud.coming(null); hud.find(run); hud.marks(run); hud.over(true); setGold(false); for (const s of run.states) had('s', s.key); }
     else if (p === 'find') { autoAt = now() + 1000; hud.marks(run); }
     else if (p === 'fheld') { if (run.find.late) A.placed(run); T2.clear(); T2.shut(); aim = null; A.hover(null); hud.sealed(run); hud.clock(run, now()); }
     else if (p === 'show') A.show(run);
@@ -137,16 +140,30 @@ export function createStage(app, o = {}) {
   function goldDone() { ch.mood.v = ch.mood.b = 1; waveOn = 0; if (ch.wave.v !== ch.wave.b || ch.wave.b !== A.edge) to('wave', A.edge, 260); if (ch.crest.b) to('crest', 0, 260); setGold(true); }
 
   let soft = 1, waveOn = 0, limeOn = 0;
-  const swap = m => { if (G.stop() === m) return; G.use(m); for (let i = 0; i < 256; i++) G.palette[i * 4 + 1] = 0; };
-  /** the small wave: only the block's own neighbours change colour with it */
-  function small() { const m = M().head; for (const i of [m.id, ...m.near]) G.palette[i * 4 + 1] = 255; G.paint(); }
+  const swap = m => { if (G.stop() === m) return; G.use(m); };
   function clearPick() { let any = false; for (let i = 0; i < 256; i++) { if (G.palette[i * 4 + 2]) { G.palette[i * 4 + 2] = 0; any = true; } } if (any) G.paint(); }
   function wrongCountry() {
-    if (run.late) return; const name = askOf(run).choices[run.pick], c = world.country(name), p = c && G.at(dirOf(c.lon * D2R, c.lat * D2R)); if (!p || p[0] < 6 || p[0] > view.w - 6 || p[1] < view.top + 24 || p[1] > view.bottom - 8) return;      // (its middle is out of the picture: a red piece at the edge, without a name, would say nothing)
-    G.palette[c.id * 4 + 2] = 255; G.paint();
-    pickAt = dirOf(c.lon * D2R, c.lat * D2R); hud.tag('pick', name, 'your pick');
+    if (run.late || !names || !names.out) return; const k = names.wrong.indexOf(askOf(run).choices[run.pick]), p = names.out.picks[k]; if (!p) return;      // (it is not in the picture: a red piece at the edge, without a name, would say nothing)
+    G.palette[idOf(names.wrong[k]) * 4 + 2] = 255; G.paint(); hud.tag('pick', names.wrong[k], 'your pick');
   }
-  let pickAt = null;
+
+  // ---- THE NAMES OF A COUNTRY'S REVEAL (names.js): every place is worked out while its question is on, a piece a frame; the reveal only shows them
+  let names = null;
+  function begin() {
+    const s = S(), m = M(), wrong = s.asks[0].choices.filter(n => n !== s.name), sized = (k, n, line, id, at) => { const [w, h_] = hud.sizeOf(k, n, line); return { id, name: n, w, h: h_, at }; };
+    const at = poseFor(m), eye = eyeOf(at), up = tall(m.head.r, m.head.rings.length), page = (p, k = 1) => (p[0] * eye.C[0] + p[1] * eye.C[1] + p[2] * eye.C[2] < 1.002 ? null : spot(p.map(v => v * k), eye, at, view.w, view.h)), pageOf = c => c && page(dirOf(c.lon * D2R, c.lat * D2R));      // (the camera as it will stand, wherever it is now)
+    names = { key: s.key, wrong, out: null, set: 0, job: (function* () {
+      const own = sized('name', s.name, '', m.head.id, page(m.head.label, 1 + up)); yield; const picks = []; for (const n of wrong) { const c = world.country(n); picks.push(sized('pick', n, 'your pick', c.id, pageOf(c))); yield; } hud.sizeOf('name', s.name);
+      const seen = new Map(), land = id => { if (!seen.has(id)) { const c = world.countryOf(id); seen.set(id, c && { name: c.name, un: c.un, at: pageOf(c) }); } return seen.get(id); }, next = run.stops.slice(run.i + 1).map(q => idOf(q.name));
+      names.out = yield* plan({ pose: at, view, head: m.head, who: m.who, up, own, picks, wrong: wrong.map(idOf), next: m.head.hood.map(q => q[0]), never: next, land, wide: t => hud.wide(t), keep: o.keep ? o.keep() : [], spot: (x, y) => { const g = ground(at, x, y, view.w, view.h); return g && lonLat(g).map(v => v / D2R); } });
+      for (let i = 0; i < 4; i++) { hud.nearSet(i, names.out.near[i]); yield; }
+    })() };
+  }
+  /** a few pieces of it (at the reveal: the rest) */
+  function think(n) { while (n-- > 0 && names.job) if (names.job.next().done) names.job = null; }
+  function toNames() {
+    if (!names || names.key !== S().key) begin(); think(1e9); const k = run.ok || run.late ? 0 : names.wrong.indexOf(askOf(run).choices[run.pick]) + 1; hud.nearOn(k); to('names', 1, 250, { wait: run.ok ? 350 : 900, from: 0 });
+  }
   /** reduced motion: a short fade, the camera cut behind it */
   function fade(then) { canvas.style.transition = 'opacity 150ms linear'; canvas.style.opacity = '0'; cut = now() + 170; cutDo = then; }
   let cutDo = null;
@@ -184,18 +201,20 @@ export function createStage(app, o = {}) {
   addEventListener('keydown', key);
 
   // ---- the size: read once, by the observer (never in a frame)
+  const tellTag = () => !run.ok && !run.late;
   const endPose = () => { const low = view.h < 740, px = Math.min(view.w * 0.36, view.h * (low ? 0.155 : 0.185)); return { ...spacePose(view.w, view.h, 0, 0.2), dist: 1 / Math.sin(Math.atan(px / (view.h / 2 / Math.tan(15 * D2R)))) - 1, sy: low ? 0.30 : 0.36 }; };
   function fit() {
-    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; unlens(); G.resize(w, H, devicePixelRatio || 1);
+    const w = el.clientWidth, H = el.clientHeight; if (!w || !H) return; poses.clear(); asks.clear(); hud.resized(); view = { w, h: H, top: hud.head.offsetTop + hud.head.offsetHeight, bottom: hud.panel.offsetTop }; unlens(); G.resize(w, H, devicePixelRatio || 1);
     space = spacePose(w, H, pose ? pose.lon : 0.35, pose ? pose.lat : 0.24); if (!pose) pose = { ...space }; if (A) A.fit(view);
     if (!run) return; const P = run.phase;
     if (P === 'open') pose = { ...space }; else if (P === 'end') pose = { ...endPose(), lon: pose.lon };
     else if (flatOn()) { if (P !== 'fly' && P !== 'home') { walk = null; pose = { ...(['ask', 'q', 'held', 'tell'].includes(P) ? leanPose(A.L, usa.info, stateNow(run).key) : A.L.pose) }; if (P === 'hop') pose = { ...leanPose(A.L, usa.info, stateNow(run).key) }; } }
     else if (G.stop() && P !== 'spin' && P !== 'look' && P !== 'home') { dest = poseFor(G.stop()); walk = null; if (P === 'drop') T = trip({ ...pose }, dest, { kind: 'hop', space: pose }); else pose = { ...(P === 'turn' || run.q ? closeFor(G.stop()) : dest) }; }
+    if (names && !flatOn() && !run.q && ['ask', 'q', 'held', 'tell'].includes(P)) { begin(); if (P === 'tell') { think(1e9); hud.nearOn(run.ok || run.late ? 0 : names.wrong.indexOf(askOf(run).choices[run.pick]) + 1); if (tellTag()) wrongCountry(); } }
   }
 
   // ---- ONE FRAME
-  const show = { time: 0, wave: 0, waveW: 0.1, crest: 0, mood: 0, lime: 0, limeK: 0, small: 0, near: 0, spin: 0, spinSign: 1, axis: [0, 1, 0], lift: 0, fill: 1, burst: 0, race: 0, kick: 0, glowing: 1, rim: WHITE, slide: 0, flat: 0, sky: 0, usa: null };
+  const show = { time: 0, wave: 0, waveW: 0.1, crest: 0, mood: 0, lime: 0, limeK: 0, near: 0, spin: 0, spinSign: 1, axis: [0, 1, 0], lift: 0, fill: 1, burst: 0, race: 0, kick: 0, glowing: 1, rim: WHITE, slide: 0, flat: 0, sky: 0, usa: null };
   function turnLights(t, dt) {
     let any = false; const spinning = run.phase === 'spin' && !calm, looking = run.phase === 'look';
     if (spinning) { const id = world.who(pose.lon, pose.lat), slow = show.spin < 0.0062, m = M().head; const near_ = between(dirOf(pose.lon, pose.lat), m.c) < Math.min(m.r * 0.55, 0.06) || partOf(run, t) > 0.985; const who = near_ ? m.id : id; if (who) snd.play('tick', who); if (who && slow) { glowOf[who] = 1; lastLit = who; } }
@@ -235,24 +254,20 @@ export function createStage(app, o = {}) {
     show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) : 0; show.spinSign = way > 0 || kindOf(run.i, nStops) === 'hop' ? 1 : -1; if (T && T.axis) show.axis = T.axis;
     if (!usaOn) turnLights(t, dt);
     const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = Math.max(poseFor(s).dist, closeFor(s).dist) * 1.25; near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.max(0.25, Math.min(1.4, Math.log(space.dist * 0.93 / fd)))); near = P === 'fly' ? near * clamp(1 - u * 4) : smooth(near); } else near = 0;
-    show.time = (t - t0) / 1000; show.near = near; show.small = o.wave === 'small' && !usaOn ? 1 : 0;
+    show.time = (t - t0) / 1000; show.near = near;
     for (const k of ['wave', 'crest', 'mood', 'lime', 'lift', 'fill', 'burst', 'race', 'kick', 'flat', 'pale']) show[k] = ch[k].v; if (calm && usaOn) show.flat = ch.flat.b; show.waveW = usaOn ? 0.02 + show.wave * 0.16 : 0.004 + r * 0.05 + show.wave * 0.13; show.limeK = t < limeOn ? 0 : ch.limeK.v; if (t < waveOn && (P === 'turn' || P === 'gold')) show.wave = -1;
     show.sky = ch.mood.v * (usaOn ? smooth(show.wave / Math.max(0.1, A ? A.edge * 0.8 : 1)) : 1);
     if (P === 'turn' && !golden && t > waveOn) { const g = ground(pose, view.w * 0.5, view.bottom + 30, view.w, view.h); if (!g || between(g, M().head.c) < show.wave) setGold(true); } if (P === 'gold' && !golden && show.wave > 0.42) setGold(true);
     show.glowing = Math.max(ch.fill.v, ch.burst.v) * clamp(ch.lift.v); show.rim = ch.fill.v > 0.02 || ch.burst.v > 0 ? WHITE : ICE; show.slide = P === 'open' ? 0 : 0.1 * smooth(near);
     if (A && (usaOn || show.flat > 0)) { A.frame(run, t, show); show.usa = { ...A.look, flat: show.flat, ne: ch.ne.v, close: A.close, burst: ch.burst.v, race: ch.race.v, kick: ch.kick.v, soft }; } else show.usa = null; if (!show.usa) show.flat = 0;
-    snd.frame(run, t, show);
+    snd.frame(run, t, show); if (names && names.job && !usaOn && ['ask', 'q', 'held', 'tell'].includes(P)) think(P === 'tell' ? 1e9 : 2); hud.nearBy(ch.names.v);
     if (mute) return; G.frame(pose, show); if (['q', 'ask', 'find', 'fask'].includes(P)) hud.clock(run, t);
     labels();
   }
   function labels() {
     const tg = hud.tags; if (flatOn()) { if (A && run.phase !== 'home') A.labels(run, G, view); return; } const s = G.stop(); if (!s) return; const inView = p => p && p[0] > 6 && p[0] < view.w - 6 && p[1] > view.top + 24 && p[1] < view.bottom - 8 ? p : null;
-    let nm = null, box = null; if (tg.name.on && (nm = G.at(s.head.label, 1))) {      // (a name wider than its country stands under it, so the country is seen)
-      box = [1e9, 1e9, -1e9, -1e9]; for (const f of s.head.frame) { const p = G.at(f, 1); if (p) { box[0] = Math.min(box[0], p[0]); box[1] = Math.min(box[1], p[1]); box[2] = Math.max(box[2], p[0]); box[3] = Math.max(box[3], p[1]); } }
-      if (tg.name.w > (box[2] - box[0]) * 1.25 && box[3] - box[1] < tg.name.hh * 3) nm = [(box[0] + box[2]) / 2, box[3] + tg.name.hh / 2 + 5]; else box = null; hud.place('name', nm, view.w);
-    }
-    if (tg.pick.on) { const p = inView(G.at(pickAt)); if (p && nm) { const dx = Math.abs(p[0] - nm[0]), dy = p[1] - nm[1], gap = (tg.pick.hh + tg.name.hh) / 2 + 2; if (dx < (tg.pick.w + tg.name.w) / 2 + 4 && Math.abs(dy) < gap) p[1] = nm[1] + (dy < 0 ? -gap : gap); if (box && Math.abs(p[0] - (box[0] + box[2]) / 2) < (tg.pick.w + box[2] - box[0]) / 2 && p[1] + tg.pick.hh / 2 > box[1] - 3 && p[1] - tg.pick.hh / 2 < box[3]) p[1] = box[1] - tg.pick.hh / 2 - 3; if (p[1] + tg.pick.hh / 2 > view.bottom - 4) p[1] = nm[1] - gap; } hud.place('pick', p, view.w); }      // (next door to a small country: the two names step apart)
-    if (tg.city.on) { const a = G.at(placeOfCity(S().capital), 1), w = tg.wrong.on ? inView(G.at(placeOfCity(askOf(run).choices[run.pick]), world.city(askOf(run).choices[run.pick]).code === world.city(S().capital).code ? 1 : 0)) : null, one = a && w && Math.hypot(a[0] - w[0], a[1] - w[1]) < PINS, up_ = !w || one || a[1] <= w[1]; hud.place('city', a, view.w, !up_); if (tg.wrong.on) hud.place('wrong', one ? null : w, view.w, up_); }
+    if (names && names.out) { const P = names.out, k = run.pick >= 0 && !run.q ? names.wrong.indexOf(askOf(run).choices[run.pick]) : -1; if (tg.name.on) hud.place('name', [P.name.x, P.name.y], view.w); if (tg.pick.on) hud.place('pick', P.picks[k] ? [P.picks[k].x, P.picks[k].y] : null, view.w); }
+    if (tg.city.on) { const a = G.at(placeOfCity(S().capital), 1), w = tg.wrong.on ? inView(G.at(placeOfCity(askOf(run).choices[run.pick]), world.city(askOf(run).choices[run.pick]).code === world.city(S().capital).code ? 1 : 0)) : null, up_ = !w || a[1] <= w[1]; hud.place('city', a, view.w, !up_); if (tg.wrong.on) hud.place('wrong', apart(a, w), view.w, up_); }
   }
 
   // ---- the loop
@@ -274,19 +289,19 @@ export function createStage(app, o = {}) {
   const readyP = (async () => {
     for (const w of [700, 800]) document.fonts.load(`${w} 25px 'Saira Condensed'`).catch(() => {});      // (the question's own letters: here long before the first question)
     world = await sure(loadWorld); if (dead) return; try { G = createGlobe(canvas, world, HOLOGRAM); } catch (e) { el.append(h('p.bl-wait', 'This phone can’t draw the globe (no WebGL).')); throw e; }
-    if (o.tier != null) G.tier(o.tier); run = createRun(deal(seed, { part, n: nStops, country: o.country, state: o.state }), now()); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
+    if (o.tier != null) G.tier(o.tier); fresh(); fit(); ro.observe(el); hud.mode('open'); hud.marks(run);
     frame(now(), 0.016); el.classList.add('is-ready'); performance.mark('bl-globe'); if (o.fps) meter = fpsBox(); raf = requestAnimationFrame(loop); snd.load();
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)
     if (run.stops.length) { const first = run.stops[0].key; await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); closeFor(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); }
     if (nStates) { const w = async () => { await sure(fetchUsa); if (dead || !A) return; await rest(); if (!flatOn()) A.warm(pose, show); }; if (run.stops.length) w(); else await w(); }
-    deck(); if (o.autoplay) go(1);
+    deck(true); if (o.autoplay) go(1);
   })();
   return {
-    el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, view: () => view, show, channels: ch, go, put, lens: () => LK, fingers: T2, aim: () => aim, name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),
+    el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, view: () => view, show, channels: ch, go, put, lens: () => LK, names: () => names, fingers: T2, aim: () => aim, name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),
     /** the checks': the clock stops here and goes on by hand, `ms` at a time (every step taken, only the last one drawn) */
     play(ms) { if (fixed == null) { fixed = now(); hold = true; } const n = Math.max(1, Math.round(ms / 16.667)); for (let i = 0; i < n; i++) { fixed += ms / n; mute = i < n - 1; frame(fixed, ms / n / 1000); } return run.phase; }, draw() { G.frame(pose, show); },
     /** … on to a step (question `q`), drawing nothing on the way but its last moment */
-    until(phase, q = null, most = 200000) { const ok = () => run.phase === phase && (q == null || (run.leg ? 1 : run.q) === q); if (fixed == null) { fixed = now(); hold = true; } mute = true; for (let i = 0; i < most / 16.667 && !ok(); i++) { fixed += 16.667; frame(fixed, 0.016667); } mute = false; frame(fixed + 0.01, 0.00001); return ok(); }, ask: () => askOf(run), live() { fixed = null; hold = false; last = 0; },
+    until(phase, q = null, most = 200000) { const ok = () => run.phase === phase && (q == null || (run.leg ? 1 : run.q) === q); if (fixed == null) { fixed = now(); hold = true; } mute = true; for (let i = 0; i < most / 16.667 && !ok(); i++) { fixed += 16.667; frame(fixed, 0.016667); } mute = false; frame(fixed + 0.01, 0.00001); return ok(); }, ask: () => askOf(run), /** another country leads, from the opener: no page load in between */ async visit(country) { o.country = country; T = walk = null; pose = { ...space }; hud.mode('open'); ch.lift.v = ch.lift.b = ch.mood.v = ch.mood.b = ch.limeK.v = ch.limeK.b = 0; G.use(null); deck(); while (!GL.has(country)) await new Promise(r => setTimeout(r, 10)); }, live() { fixed = null; hold = false; last = 0; },
     loaded: () => run.stops.every(s => GL.has(s.key)) && (!nStates || !!A), hold(v = true) { hold = v; if (!v) last = 0; }, answer: i => { if (answer(run, i, now())) { began('held'); return true; } return false; }, skip: skipNow, space: () => space, lonLat,
     meter: { start() { M_.n = 0; M_.on = true; }, stop() { M_.on = false; const a = [...M_.a.subarray(0, M_.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M_.n, fps: 1000 * M_.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: G.info().tier }; } },
     dispose() { dead = true; snd.quiet(); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hid); removeEventListener('pagehide', away_); removeEventListener('blur', away_); for (const n of NO) document.removeEventListener(n, never); for (const n of ['touchstart', 'touchmove']) document.removeEventListener(n, two); if (G) G.dispose(); el.remove(); },

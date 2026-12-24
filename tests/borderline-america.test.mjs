@@ -7,7 +7,7 @@ import { STATES, stateBy } from '../js/games/borderline/states.js';
 import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
 import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
-import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, HANDLES } from '../js/games/borderline/table.js';
+import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, HANDLES, PINS, apart } from '../js/games/borderline/table.js';
 import { LENS } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
 
@@ -93,3 +93,7 @@ test('TAPS ARE FAIR: 200 taps round the middle of each of the twelve smallest st
   for (const v of [VIEWS[0], VIEWS[3]]) { const L = layout(usa, v), r = rnd(7), bad = []; for (const key of twelve) { const h = L.handles.find(q => q.key === key), c = h ? [h.x + h.s / 2, h.y + h.s / 2] : project(L, placeOf(L, usa, key).at); let miss = 0; for (let i = 0; i < 200; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 9; if (pick(L, usa, lines, c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d) !== key) miss++; } if (miss) bad.push(`${key} ${miss}`); } assert.deepEqual(bad, [], `${v.w}`); }
 });
 test('the sheets\' own sums: off the table and on again', () => { const L = layout(usa, VIEWS[0]); for (const p of Object.values(L.put)) { const q = offTable(p, onTable(p, [0.12, -0.07])); assert.ok(Math.hypot(q[0] - 0.12, q[1] + 0.07) < 1e-9); } });
+test('THE WRONG CITY always has its pin: one that would stand on the capital\'s steps aside, the way it lies, as far as it must and no farther', () => {
+  assert.deepEqual(apart([100, 100], [160, 100]), [160, 100]); assert.deepEqual(apart([100, 100], [106, 100]), [100 + PINS, 100]); assert.deepEqual(apart([100, 100], [100, 97]), [100, 100 - PINS]);
+  assert.deepEqual(apart([100, 100], [100, 100]), [100, 100 + PINS]); assert.equal(apart([1, 1], null), null); assert.deepEqual(apart(null, [5, 5]), [5, 5]);
+});

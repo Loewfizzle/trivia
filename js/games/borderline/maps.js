@@ -22,9 +22,27 @@ export function segments(p, arcs) {
   }
   return { P, I, n };
 }
+/** the bake's small whole numbers (`ints`: seven bits a byte, the sign in the lowest) → as many as there are */
+export function ints(b) {
+  const o = new Int32Array(b.length); let n = 0; for (let i = 0; i < b.length;) { let x = 0, k = 0, v; do { v = b[i++]; x |= (v & 127) << k; k += 7; } while (v > 127); o[n++] = x & 1 ? -(x >>> 1) - 1 : x >>> 1; } return o.subarray(0, n);
+}
+/** steps of `q` on the plane that touches the globe at the stop's middle, each from the one before → points of the globe, from that middle, `S` = 32767 */
+function unflat(d, H, q, S) {
+  const n = d.length / 2, o = new Int16Array(n * 3), { c, e, n: N } = H, k = 32767 / S; let x = 0, y = 0;
+  for (let i = 0; i < n; i++) { x += d[i * 2]; y += d[i * 2 + 1]; const X = x * q, Y = y * q, Z = Math.sqrt(1 - X * X - Y * Y) - 1; for (let j = 0; j < 3; j++) o[i * 3 + j] = Math.round((c[j] * Z + e[j] * X + N[j] * Y) * k); } return o;
+}
+/** one country's file → { head, lines, wide, block, pics: { id, wide, sdf } (WebP bytes) } */
+export function stopOf(buf) {
+  const b = parseBin(buf), H = b.head, raw = k => b.part(k, Uint8Array), threes = a => { const o = []; for (let i = 0; i < a.length; i += 3) o.push([a[i] / 32767, a[i + 1] / 32767, a[i + 2] / 32767]); return o; };
+  const arcs = k => { const a = ints(raw(k)), o = new Uint16Array(a.length / 3 * 2); for (let i = 0, j = 0; i < a.length; i += 3) { o[j++] = a[i]; o[j++] = a[i + 1] | a[i + 2] << 8; } return o; };
+  H.frame = threes(H.frame); H.hood = H.hood.map(([id, p]) => [id, threes(p)]);
+  const v = unflat(ints(raw('v')), H, H.q, H.bs), d = ints(raw('f')), f = new Uint16Array(d.length); for (let i = 0, x = 0; i < d.length; i++) f[i] = x += d[i];
+  const r = new Int16Array(H.rings.reduce((a, m) => a + m, 0) * 3); for (let i = 0, at = 0, to = 0; i < H.rings.length; i++) { r.set(v.subarray(at * 3, (at + H.rings[i]) * 3), to * 3); at += H.pv[i]; to += H.rings[i]; }      // (a part's rim = its first points)
+  return { head: H, lines: segments(unflat(ints(raw('p')), H, H.q, H.ls), arcs('a')), wide: segments(unflat(ints(raw('wp')), H, H.wq, H.ws), arcs('wa')), block: blockOf(H, v, f, r), pics: { id: raw('id'), wide: raw('wide'), sdf: raw('sdf') } };
+}
 /** the raised block: the top as it is; the walls = its rim twice (low, high) with a normal that looks out, eased over its neighbours */
-export function blockOf(bin) {
-  const v = bin.part('v', Int16Array), f = bin.part('f', Uint16Array), r = bin.part('r', Int16Array), H = bin.head, S = H.bs / 32767, C = H.c, n = r.length / 3;
+function blockOf(H, v, f, r) {
+  const S = H.bs / 32767, C = H.c, n = r.length / 3;
   const W = new Float32Array(n * 2 * 7), F = new Uint32Array(n * 6), arcs = [], loop = [];
   let at = 0;
   for (const m of H.rings) {
@@ -39,22 +57,24 @@ export function blockOf(bin) {
   }
   return { top: v, faces: f, walls: W, sides: F, rim: segments(loop, arcs) };
 }
-const bitmap = async name => createImageBitmap(await get(name, 'blob'), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const PLAIN = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, bitmap = async name => createImageBitmap(await get(name, 'blob'), PLAIN);
 /** the whole globe: everything the opener needs */
 export async function loadWorld() {
   const [bin, id, lights, relief, maps] = await Promise.all([get('world.bin', 'arrayBuffer'), bitmap('world-id.png'), bitmap('lights.webp'), bitmap('relief.webp'), get('maps.json', 'json')]);
   const b = parseBin(bin), grid = new Uint8Array(360 * 180); maps.grid.forEach((row, y) => { let x = 0; for (let i = 0; i < row.length; i += 2) { grid.fill(row[i + 1], y * 360 + x, y * 360 + x + row[i]); x += row[i]; } });
-  const byName = new Map(Object.entries(maps.countries).map(([code, [id_, name, lat, lon]]) => [name, { code, id: id_, lat, lon }]));
+  const byName = new Map(Object.entries(maps.countries).map(([code, [id_, name, lat, lon, un]]) => [name, { code, name, id: id_, lat, lon, un: !!un }])), byId = new Map([...byName.values()].map(c => [c.id, c]));
   return {
     lines: segments(b.part('p', Int16Array), b.part('a', Uint16Array)), id, lights, relief,
-    country: name => byName.get(name) || null, city: name => { const q = maps.cities[name]; return q ? { code: q[0], lat: q[1], lon: q[2] } : null; },
+    country: name => byName.get(name) || null, countryOf: id_ => byId.get(id_) || null, city: name => { const q = maps.cities[name]; return q ? { code: q[0], lat: q[1], lon: q[2] } : null; },
     /** who is at a place (radians): a country's number, 0 = the sea */
     who(lon, lat) { const x = Math.floor(((lon * 180 / Math.PI + 180) % 360 + 360) % 360), y = Math.max(0, Math.min(179, Math.floor(90 - lat * 180 / Math.PI))); return grid[y * 360 + x]; },
   };
 }
+/** `who`: the wide picture once more, for the page's own use (512 × 512: which country stands where — the neighbours' names look for room on it) */
 export async function loadStop(key) {
-  const [buf, id, wide, sdf] = await Promise.all([get(`c/${key}.bin`, 'arrayBuffer'), bitmap(`c/${key}-id.png`), bitmap(`c/${key}-wide.png`), bitmap(`c/${key}-sdf.png`)]), b = parseBin(buf);
-  return { key, head: b.head, lines: segments(b.part('p', Int16Array), b.part('a', Uint16Array)), wide: segments(b.part('wp', Int16Array), b.part('wa', Uint16Array)), block: blockOf(b), id, wideId: wide, sdf };
+  const m = stopOf(await get(`c/${key}.bin`, 'arrayBuffer')), pic = k => createImageBitmap(new Blob([m.pics[k]], { type: 'image/webp' }), PLAIN), [id, wideId, sdf] = await Promise.all(['id', 'wide', 'sdf'].map(pic));
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(wideId, 0, 0, 512, 512); const px = x.getImageData(0, 0, 512, 512).data, who = new Uint8Array(512 * 512); for (let i = 0; i < who.length; i++) who[i] = px[i * 4]; c.width = 0;
+  return { key, head: m.head, lines: m.lines, wide: m.wide, block: m.block, id, wideId, sdf, who };
 }
 /** the flat map: its four sheets, as the bake wrote them */
 export const sheetsOf = (bin, names) => Object.fromEntries(names.map(n => [n, { v: bin.part(`${n}.v`, Int16Array), x: bin.part(`${n}.x`, Int16Array), i: bin.part(`${n}.i`, Uint8Array), f: bin.part(`${n}.f`, Uint16Array), l: bin.part(`${n}.l`, Int16Array), y: bin.part(`${n}.y`, Int16Array), a: bin.part(`${n}.a`, Uint16Array) }]));

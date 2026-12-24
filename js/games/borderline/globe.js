@@ -17,7 +17,7 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
   const palette = new Uint8Array(256 * 4), pal = new THREE.DataTexture(palette, 256, 1, THREE.RGBAFormat); pal.magFilter = pal.minFilter = THREE.NearestFilter; pal.needsUpdate = true;
   const none = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RedFormat); none.needsUpdate = true;
   // ---- what every material reads (ONE object each: set once a frame)
-  const G = { uT: U(v3([0, 0, 1])), uEye: U(v3()), uWave: U(new THREE.Vector4(0, 0.1, 0, 0)), uLime: U(new THREE.Vector2()), uHot: U(v3(skin.hot)), uPale: U(v3(skin.pale)), uBlk: U(v3(skin.hot)), uPickC: U(v3(skin.pick)), uGold: U(v3(skin.lights)), uSmall: U(0),
+  const G = { uT: U(v3([0, 0, 1])), uEye: U(v3()), uWave: U(new THREE.Vector4(0, 0.1, 0, 0)), uLime: U(new THREE.Vector2()), uHot: U(v3(skin.hot)), uPale: U(v3(skin.pale)), uBlk: U(v3(skin.hot)), uPickC: U(v3(skin.pick)), uGold: U(v3(skin.lights)),
     uPal: U(pal), uNear: U(0), uReach: U(1), uRes: U(new THREE.Vector2()), uVP: U(new THREE.Matrix4()), uSdf: U(none), uSdfExt: U(1), uDeep: U(0.01), uE: U(v3([1, 0, 0])), uN: U(v3([0, 1, 0])), uLift: U(0), uRelief: U(tex(world.relief, { wrap: true, mips: true })), uTime: U(0),
     uR: U(v3()), uU: U(v3()), uF: U(v3()), uLens: U(new THREE.Vector4()), uWReach: U(1), uOwn: U(0), uDim: U(0) };
   for (const [k, m] of [['A', skin.a], ['B', skin.b]]) for (const n of ['sea', 'land', 'dots', 'edge', 'air', 'line']) G[`u${n[0].toUpperCase()}${n.slice(1)}${k}`] = U(v3(m[n]));
@@ -103,7 +103,7 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
     flat: () => flat, eye: () => eye,
     capital(p) { if (stop) blockU.uCap.value.set(p[0] * stop.head.e[0] + p[1] * stop.head.e[1] + p[2] * stop.head.e[2], p[0] * stop.head.n[0] + p[1] * stop.head.n[1] + p[2] * stop.head.n[2]); },
     free: drop, stop: () => stop,
-    /** who is lit: r = the spin's light (0 … 255), g = in the small wave, b = the wrong pick */
+    /** who is lit: r = the spin's light (0 … 255), b = the wrong pick */
     paint() { pal.needsUpdate = true; },
     /** THE FRAME: `p` = the pose, `s` = the numbers of the show (stage.js fills them) */
     frame(p, s) {
@@ -111,8 +111,8 @@ export function createGlobe(canvas, world, skin = HOLOGRAM) {
       const row = (a, k) => [a[0] * k, a[1] * k, a[2] * k, -(a[0] * C[0] + a[1] * C[1] + a[2] * C[2]) * k], x = row(R, f / asp), y = row(Up, f), z = row(F, 1), sh = 1 - 2 * p.sy, za = (zf + zn) / (zf - zn), zb = -2 * zf * zn / (zf - zn);
       for (let i = 0; i < 4; i++) { e[i * 4] = x[i]; e[i * 4 + 1] = y[i] + sh * z[i]; e[i * 4 + 2] = za * z[i] + (i === 3 ? zb : 0); e[i * 4 + 3] = z[i]; }
       G.uEye.value.set(...C); G.uR.value.set(...R); G.uU.value.set(...Up); G.uF.value.set(...F); G.uLens.value.set(asp / f, 1 / f, sh, Math.min(1, high / 1.1)); own.uPx.value = 2 / f / (vh * dpr);
-      G.uTime.value = s.time; G.uWave.value.set(s.wave, s.waveW, s.crest, s.mood); G.uLime.value.set(s.lime, s.limeK); G.uSmall.value = s.small; G.uNear.value = stop ? s.near : 0; own.uSpin.value = s.spin; own.uFillAll.value = s.glowing;
-      const H = stop ? tall(stop.head.r) * s.lift : 0, close = s.near; liftNow = H; G.uLift.value = H; blockU.uFill.value = s.fill; blockU.uBurst.value = s.burst; blockU.uRace.value = s.race; blockU.uGlass.value = Math.min(1, s.lift * 2); blockU.uKick.value = s.kick;
+      G.uTime.value = s.time; G.uWave.value.set(s.wave, s.waveW, s.crest, s.mood); G.uLime.value.set(s.lime, s.limeK); G.uNear.value = stop ? s.near : 0; own.uSpin.value = s.spin; own.uFillAll.value = s.glowing;
+      const H = stop ? tall(stop.head.r, stop.head.rings.length) * s.lift : 0, close = s.near; liftNow = H; G.uLift.value = H; blockU.uFill.value = s.fill; blockU.uBurst.value = s.burst; blockU.uRace.value = s.race; blockU.uGlass.value = Math.min(1, s.lift * 2); blockU.uKick.value = s.kick;
       const on = !!stop && s.lift > 0.002; for (const m of [side, top, rim, topL, rimL]) m.visible = on; foot.visible = on; near.visible = nearL.visible = wide_.visible = wideL.visible = !!stop && close > 0.004; G.uDim.value = Math.min(1, s.lift * 1.5);
       const wide = (WIDTH.far + (WIDTH.near - WIDTH.far) * close) * dpr, calm = 1 - Math.min(0.72, s.spin * 24); farU.uWide.value = wide; nearU.uWide.value = wideU.uWide.value = WIDTH.near * dpr; const flatNow = s.flat || 0, ballNow = 1 - smooth(flatNow / 0.55); own.uBall.value = ballNow; own.uSky.value = s.sky || 0; farU.uAlpha.value = 0.82 * calm * ballNow * ballNow; nearU.uAlpha.value = wideU.uAlpha.value = 0.95; farU.uGlowBy.value = nearU.uGlowBy.value = wideU.uGlowBy.value = 0.20; far.visible = farL.visible = ballNow > 0.01;
       const dash = f * vh / 2 / p.dist / 9; farU.uDash.value = Math.max(1, Math.round(dash)); if (stop) { nearU.uDash.value = Math.max(1, Math.round(dash * stop.head.ls)); wideU.uDash.value = Math.max(1, Math.round(dash * stop.head.ws)); }

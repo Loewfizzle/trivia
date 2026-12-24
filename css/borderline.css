@@ -147,13 +147,19 @@
 /* THE NAMES ON THE MAP: the box hangs on its point; the pin marks it */
 .bl-tag { position: absolute; left: 0; top: 0; width: max-content; opacity: 0; will-change: transform; }
 .bl-tag > span { display: block; opacity: 0; text-align: center; font: 700 30px/0.95 var(--bl-num); letter-spacing: 0.03em; color: #fff; text-shadow: var(--bl-edge); }
-.bl-tag b { display: block; font-weight: 800; }
+.bl-tag b { display: block; font-weight: 800; white-space: pre; }
 .bl-tag small { display: block; margin-bottom: 3px; font: 700 14px/1.15 var(--font-ui); letter-spacing: 0.02em; color: #fff; }
 .bl-tag small:empty { display: none; }
 .bl-tag.is-on { opacity: 1; }
+.bl-tag.is-state.is-on { transition: opacity 0.2s ease; }
+.bl-tag.is-state.is-away { opacity: 0; }
 .bl-tag.is-on > span { opacity: 1; animation: bl-land 0.42s cubic-bezier(0.16, 1, 0.3, 1) var(--wait, 0ms) both; }
 @keyframes bl-land { from { opacity: 0; transform: var(--at) translateY(-26px) scale(1.25); } to { opacity: 1; transform: var(--at); } }
 .bl-tag { --at: translate(-50%, -50%); margin-left: 0; }
+/* the neighbours' names: pale, small, no pin; there (at a hair) before they are needed */
+.bl-pick { min-height: 44px; width: 100%; max-width: 320px; padding: 0 10px; border: 1px solid rgba(160, 170, 255, 0.5); border-radius: 6px; background: #0d0a24; color: #fff; font: 700 16px/1 var(--font-ui); }
+.bl-near { position: absolute; inset: 0; opacity: 0.002; will-change: opacity; }
+.bl-near b { position: absolute; left: 0; top: 0; white-space: pre; text-align: center; font: 700 14px/15px var(--font-ui); letter-spacing: 0; color: #cfd3f4; text-shadow: 0 0 2px #0a0820, 0 0 2px #0a0820, 0 0 3px #0a0820, 0 1px 2px #0a0820; }
 .bl-tag > span { transform: var(--at); }
 .bl-tag .bl-pin { display: none; position: absolute; left: var(--dx, 0px); top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 6px; }
 .bl-tag.is-name > span { font-size: 40px; }
