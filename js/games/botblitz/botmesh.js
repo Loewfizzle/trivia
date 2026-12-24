@@ -83,8 +83,8 @@ export function celMaterial(U, { xf = null, glowMap = null, ...opt } = {}) {
     s.fragmentShader = `${SRGB}\nuniform vec3 uRim, uGlowC, uKeyV; uniform float uRimK, uWhite; ${xf ? 'varying float vGlow, vFlash, vLow;' : 'uniform sampler2D tGlow;'}\n${s.fragmentShader}`
       .replace('#include <opaque_fragment>', `
         vec3 bbV = normalize(vViewPosition); float bbN = clamp(dot(normal, bbV), 0.0, 1.0);
-        ${xf ? 'float bbG = vGlow, bbF = vFlash; outgoingLight *= 0.36 + 0.68 * vLow;' : 'float bbG = smoothstep(0.16, 0.42, texture2D(tGlow, vMapUv).g), bbF = 0.0;'}
-        outgoingLight += uRim * uRimK * smoothstep(0.58, 0.64, 1.0 - bbN) * smoothstep(-0.12, 0.1, normal.y);
+        ${xf ? 'float bbG = vGlow, bbF = vFlash; outgoingLight *= (vLow > 0.62 ? 1.04 : vLow > 0.3 ? 0.6 : 0.3) * (bbN > 0.6 ? 1.0 : bbN > 0.34 ? 0.62 : 0.3);' : 'float bbG = smoothstep(0.16, 0.42, texture2D(tGlow, vMapUv).g), bbF = 0.0;'}
+        outgoingLight += uRim * uRimK * ${xf ? '0.85 * smoothstep(0.56, 0.6, 1.0 - bbN) * (1.0 - smoothstep(0.74, 0.78, 1.0 - bbN)) * smoothstep(0.42, 0.5, normal.y - normal.x * 0.45)' : 'smoothstep(0.58, 0.64, 1.0 - bbN) * smoothstep(-0.12, 0.1, normal.y)'};
         outgoingLight = mix(outgoingLight, vec3(0.72, 0.93, 1.0), ${xf ? '0.8 * smoothstep(0.962, 0.974,' : '0.8 * smoothstep(0.972, 0.984,'} dot(normal, normalize(uKeyV + bbV))));
         outgoingLight = mix(outgoingLight, mix(uGlowC, vec3(1.0), 0.12 + 0.88 * bbF), bbG);
         outgoingLight = mix(outgoingLight, vec3(1.0), uWhite) + uRim * bbF * 0.1;

@@ -44,7 +44,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   function add(state, sx, sf, s) {
     if (n >= CAP) return -1;
     const i = n++;
-    x[i] = sx; f[i] = sf; y[i] = 0; vx[i] = vf[i] = vy[i] = 0; ph[i] = rnd() * 6.283; lag[i] = 0.88 + rnd() * 0.26; age[i] = 0; wait[i] = 0; fl[i] = 0; spin[i] = 0; big[i] = 0.93 + rnd() * 0.14; slot[i] = s; st[i] = state;
+    x[i] = sx; f[i] = sf; y[i] = 0; vx[i] = vf[i] = vy[i] = 0; ph[i] = rnd() * 6.283; lag[i] = 0.95 + rnd() * 0.1; age[i] = 0; wait[i] = 0; fl[i] = 0; spin[i] = 0; big[i] = 0.93 + rnd() * 0.14; slot[i] = s; st[i] = state;
     return i;
   }
   function drop(i) {
@@ -67,6 +67,10 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     pack = Math.max(pack, m);
     for (let k = 0; k < spray; k++) come(Math.floor(rnd() * pack), k, spray, EXTRA);
   }
+  /** the × burst: everybody is kicked outward from the army's middle, `k` hard; the springs bring them back */
+  function kick(k) { for (let i = 0; i < n; i++) if (st[i] === IN) { const dx = x[i] - cx, d = Math.sqrt(dx * dx + f[i] * f[i]) + 0.4; vx[i] += dx / d * k; vf[i] += f[i] / d * k; vy[i] = 0; } }
+  /** where the bodies' own middle is (across) */
+  function mid() { let m = 0, k = 0; for (let i = 0; i < n; i++) if (st[i] === IN) { m += x[i]; k++; } return k ? m / k : cx; }
   function fling(i, side, k) {
     st[i] = GONE; age[i] = 0; wait[i] = k; slot[i] = -1;
     vx[i] = side * (3.6 + rnd() * 4.6); vf[i] = 1.5 + rnd() * 3.5; vy[i] = 3.4 + rnd() * 3.2; spin[i] = -side * (5 + rnd() * 8);
@@ -133,7 +137,8 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
         continue;
       }
       const s = slot[i], wob = 0.035 * Math.sin(time * 1.7 + ph[i] * 3), tx = cx + (SL[s * 2] * sx) + wob, tf = SL[s * 2 + 1] * sf + 0.03 * Math.cos(time * 1.3 + ph[i] * 5);
-      if (st[i] === IN) spring(i, tx, tf, 17 * lag[i], dt);
+      // (sideways the front leads + the rear trails, neighbours alike: the army leans into a swing + draws a tail, it never tears)
+      if (st[i] === IN) spring(i, tx, tf, 17 * lag[i] * (1 + 0.075 * Math.max(-3.4, Math.min(3.4, SL[s * 2 + 1] * sf))), dt);
       else {
         // from the gate into its place: a hop out of the panel, then a run
         spring(i, tx, tf, (4 + age[i] * 16) * lag[i], dt);
@@ -157,7 +162,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     const one = fronts;
     for (let c = 0; c < COLS; c++) if (F2[c] >= 0 && f[F2[c]] > f[F1[c]] - 0.75) front[fronts++] = F2[c];
     if (!fronts) return;
-    owed = Math.min(3, owed + dt * Math.min(74, Math.max(4, fronts * 3.1)));
+    owed = Math.min(3, owed + dt * Math.min(74, Math.max(9, fronts * 4)));
     while (owed >= 1) {
       owed--;
       // a stride through the row that never runs along it: the shots ripple all over the front
@@ -187,6 +192,6 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
   /** how far the bodies reach: [the front, the back, the left, the right] (the count's tag, the checks) */
   const box = new Float32Array(4);
   function reach() { let a = -9, b = 9, l = 9, r = -9; for (let i = 0; i < n; i++) if (st[i] === IN) { if (f[i] > a) a = f[i]; if (f[i] < b) b = f[i]; if (x[i] < l) l = x[i]; if (x[i] > r) r = x[i]; } box[0] = a < -8 ? 0 : a; box[1] = b > 8 ? 0 : b; box[2] = l > 8 ? 0 : l; box[3] = r < -8 ? 0 : r; return box; }
-  return { stand, grow, shrink, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
+  return { stand, grow, shrink, kick, mid, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
     states: () => { const o = [0, 0, 0, 0]; for (let i = 0; i < n; i++) o[st[i]]++; return o; }, at: i => [x[i], f[i], y[i], st[i]] };
 }

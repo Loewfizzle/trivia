@@ -66,7 +66,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
 
   // ---- the camera: its width in view, eased + never faster than zoomMax; its place across, a share of the army's
   const Z = new Float64Array([CAM.w10, 0]), X = new Float64Array(2), rig = { h: 8, b: 6 }, tmp = new THREE.Vector3(), lightV = new THREE.Vector3();
-  let open = 1, opening = false, shake = 0, punch = 0, time = 0, dist = 0, army = 10, bump = 0, shownN = 10, fromN = 10, toN = 10, spinT = 9, tint = 0, over = 0, lastRoll = 0;
+  let open = 1, opening = false, shake = 0, punch = 0, time = 0, dist = 0, army = 10, bump = 0, shownN = 10, fromN = 10, toN = 10, spinT = 9, tint = 0, over = 0, lastRoll = 0, lastX = 0;
   const openAt = () => { const t = Math.min(1, Math.max(0, open)); return t * t * (3 - 2 * t); };
   function aim(dt, cx) {
     const to = widthFor(halfWidth(Math.max(1, army)) / FP), o = openAt();
@@ -101,8 +101,9 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         // (at the top of the count — 9,999 — a × still bursts: the crowd that joins is only seen)
         const born = Math.min(BODIES, ev.to) - Math.min(BODIES, ev.from), spray = Math.max(0, Math.min(burst ? 130 : 60, ev.to > ev.from ? ev.to - ev.from : 130) - born);
         swarm.grow(ev.to, gx, GATE.half * 0.8, spray);
-        fx.sparks(burst ? 46 : 18, gx, 0.8, 0.2, burst ? 6.5 : 4, GOLD, { wide: 3.6, up: burst ? 6 : 4.4, life: burst ? 0.75 : 0.55 });
-        if (burst) { fx.ring(gx, 0.2, 9.5, 0.55, GOLD); fx.ring(gx, 0.2, 6, 0.7, WHITE); fx.flash(gx, 1.3, 0.2, 6, GOLD); shake = 1; punch = 1; } else fx.ring(gx, 0.2, 4.6, 0.42, GOLD);
+        fx.sparks(burst ? 26 : 12, gx, 0.8, 0.2, burst ? 6.5 : 4, GOLD, { wide: 3.6, up: burst ? 6 : 4.4, life: burst ? 0.75 : 0.55 });
+        // (the shockwave is the ARMY's: from its own middle — the gate only throws the sparks)
+        if (burst) { swarm.kick(7.5); fx.ring(lastX, 0, 12, 0.5, GOLD); fx.ring(lastX, 0, 8.5, 0.6, WHITE); fx.flash(gx, 1.3, 0.2, 6, GOLD); shake = 1; punch = 1; } else fx.ring(lastX, 0, 7, 0.4, GOLD);
       } else {
         swarm.shrink(ev.to, side, Math.min(70, Math.max(0, ev.from - ev.to)));
         fx.sparks(26, gx, 0.9, 0.2, 5, col, { wide: 3.4, side, up: 4.4 }); shake = Math.max(shake, 0.7);
@@ -113,7 +114,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     rows(first, rowAt, y) { gates.keep(first, rowAt, Math.max(40, S.uCrest.value * 1.05), y); },
     /** ONE FRAME: `s` = { y, x, ask, dt, run } — the distance + the centre + where the thumb asks it to be (units), the seconds since the last, 1 while it rolls */
     frame(s) {
-      const dt = s.dt, roll = Math.max(0, s.y - dist), jump = roll > 3; time += dt; lastRoll = jump ? 0 : roll; dist = s.y; S.uTime.value = time;
+      const dt = s.dt, roll = Math.max(0, s.y - dist), jump = roll > 3; time += dt; lastRoll = jump ? 0 : roll; dist = s.y; lastX = s.x; S.uTime.value = time;
       if (!opening && open > 0) open = Math.max(0, open - dt / OPEN_S);
       if (over > 0) over += dt;
       const o = openAt(); bots.U.uRun.value = s.run ? 1 - o * 0.7 : over > 0 ? 1 : 0;
@@ -142,7 +143,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       // ---- the count: over the army's front, inside the screen, never under anything
       const a = Math.max(0, 1 - o * 1.6) * Math.max(0, Math.min(1, 1 - (over - 0.8) * 4));
       if (a > 0.01) {
-        const top = Math.max(0.2, R[0]); tmp.set(s.x, 1.05 - top * top * S.uBend.value, -top).project(cam);
+        const top = Math.max(0.2, R[0]); tmp.set(swarm.mid(), 1.05 - top * top * S.uBend.value, -top).project(cam);
         const px = (tmp.x + 1) / 2 * vw, py = (1 - tmp.y) / 2 * vh, half = hud.half() * (1 + bump * 0.16), x = Math.max(half + 12, Math.min(vw - half - 12, px)), y = Math.max(140, py - hud.tagH / 2 - 14);
         const c = tint > 0 ? GOLD : RED, k = Math.min(1, Math.abs(tint) * 1.6), q = Math.abs(k * 2 - 1), e = k > 0.5 ? c : TEAM;   // (gold / red → white → cyan: never through green — an enemy's colour)
         for (let i = 0; i < 3; i++) E3[i] = 1 + (e[i] - 1) * q;

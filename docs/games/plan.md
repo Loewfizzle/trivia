@@ -2398,3 +2398,4 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **LOOK:** CEL-SHADED 3D with ARCADE ENERGY. NIGHT = deep space (ringed gas giant, nebula); DAY = sunlit Mars. Same causeway in both. End screens use JAYWALK's end-screen layout.
 - **SOUND:** its own separate pass (ElevenLabs, all effects + 2 music tracks), to run before Jan 13.
 - **Multiplayer:** later (a same-course race), not in v1.
+- **OPEN FOR BEN (P1, Dec 24):** past 300 bots the army's SIZE stays the same (4,812 and 601 look alike — only the number, the burst / the bots leaving tell): keep the 300 cap as decided, or let a huge army also stand wider / denser? P1 keeps the cap.

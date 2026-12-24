@@ -488,6 +488,7 @@ The detail (checklists, test counts) is in `docs/roadmap-history.md`; add a one-
 - ✅ Stage 14 — RUMRUNNER (Prohibition trading, the city diorama) (Oct 2026)
 - ✅ Stage 13 — HIGH STAKES (wager trivia, the signature room) (Oct 2026)
 - ✅ Profiles, THE BOARD and SPEAKEASY RANKS (Oct 2026)
+- ✅ **BOT BLITZ — P1: THE CORE RUN, THE LOOK, THE 60 FPS PROOF** (Dec 24, 2026 — docs/games/passes/botblitz-p1.md; docs/botblitz.md; RE-PUBLISH: NO; HIDDEN: /botblitz-lab only, not a game yet): a new crowd runner — an army of bots, a pair of math gates every 2.75 s (+ × gold, − ÷ red), up to 300 bodies drawn while the number counts to 9,999, two looks, integer rules with a replay; silent, no enemies yet.
 
 ## Next up (agreed plan, in order)
 
