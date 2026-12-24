@@ -25,7 +25,7 @@ export const HEAR = F({
   mateGun: 0.42, mateHurt: 0.32, mateDown: 0.6, mateRevive: 0.6,   // a teammate's: under yours
   stomp: 0.6,                   // THE BRUTE's stomp: its blast, softer
   land: 1.25,                   // THE OVERLORD's own drop: the beam, bigger
-  chargeMate: 0.8, chargeFar: 0.75,   // a brute's charge aimed at somebody else (at you = 1) · … and never softer than this for the distance: A WARNING
+  chargeMate: 0.9, chargeFar: 0.85,   // a brute's charge aimed at somebody else (at you = 1) · … and never softer than this for the distance: A WARNING
 });
 /** the picture jumped this many ticks: learn, don't play · a moment first seen this many ticks late (a slow line's correction) is never played */
 export const JUMP = 12, LATE = 6;
@@ -66,8 +66,8 @@ export function createCues(sink, { impact = 0.6 } = {}) {
   // the aliens as last seen, by slot: the serial, the kind, the state, the LOWEST health heard, where · DEAD: the serials whose death was heard
   const DEAD = 1024, dead = new Int32Array(DEAD), sr = new Int32Array(NA), kd = new Int8Array(NA), st = new Int8Array(NA), low = new Int32Array(NA), px = new Int32Array(NA), py = new Int32Array(NA);
   const tst = new Int8Array(NT), tft = new Int32Array(NT), tht = new Int32Array(NT), tsw = new Int8Array(NT), tlst = new Int8Array(NT), beam = new Int8Array(NT), gone = new Int8Array(NT), goneAt = new Float64Array(NT);
-  // the charges heard now (two at most): whose · the tick it ends on · how loud · how far over
-  const NCH = 2, cs = new Int32Array(NCH), ce = new Int32Array(NCH), ck = new Float32Array(NCH), cp = new Float32Array(NCH), cseen = new Uint8Array(NCH);
+  // the charges heard now (two at most): whose · the tick it ends on · how loud · how far over · is it aimed at YOU
+  const NCH = 2, cs = new Int32Array(NCH), ce = new Int32Array(NCH), ck = new Float32Array(NCH), cp = new Float32Array(NCH), cy = new Uint8Array(NCH), cseen = new Uint8Array(NCH);
   const n = new Int32Array(KINDS.length);
   let tick = -1, top = 0, wStart = 0, wClear = 0, wPick = 0, wDark = 0, crashAt = 0, ended = false, beatenAt = -1000;
   // near()'s answer (k, pan) · the ear (x, y) · when the tick last moved (ms): numbers with a fraction live in an array — a changing `let` is a new object each time
@@ -114,15 +114,16 @@ export function createCues(sink, { impact = 0.6 } = {}) {
     let free = -1, weak = 0;
     for (let j = 0; j < NCH; j++) {
       if (cs[j] === s) { cseen[j] = 1; const d = end - ce[j]; if (d > 1 || d < -1) { ce[j] = end; n[N.resync]++; resing(now); } return; }
-      if (!cs[j]) free = j; else if (ck[j] < ck[weak]) weak = j;
+      if (!cs[j]) free = j; else if (cy[j] < cy[weak] || (cy[j] === cy[weak] && ck[j] < ck[weak])) weak = j;
     }
     near(S.ax[a], S.ay[a]);
     if (V[K_] < HEAR.chargeFar) V[K_] = HEAR.chargeFar;
-    if (S.atg[a] !== me0) V[K_] *= HEAR.chargeMate;
+    const you = S.atg[a] === me0 ? 1 : 0;
+    if (!you) V[K_] *= HEAR.chargeMate;
     const fresh = S.atm[a] > CHARGE_TICKS - LATE;
-    if (free < 0) { if (!fresh || V[K_] < ck[weak] + 0.15) return; cs[weak] = 0; resing(now); free = weak; }   // (a third brute: only one that means you more)
+    if (free < 0) { if (!fresh || you <= cy[weak]) return; cs[weak] = 0; resing(now); free = weak; }   // (a third brute: only one that means YOU, in the place of one that does not)
     if (fresh) n[N.charge]++; else n[N.resync]++;
-    cs[free] = s; ce[free] = end; ck[free] = V[K_]; cp[free] = V[P_]; cseen[free] = 1;
+    cs[free] = s; ce[free] = end; ck[free] = V[K_]; cp[free] = V[P_]; cy[free] = you; cseen[free] = 1;
     sing(free, now);
   }
   let me0 = -1;

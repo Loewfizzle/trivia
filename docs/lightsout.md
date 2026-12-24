@@ -606,7 +606,7 @@ A **WAIT** = the confirmed world held a whole tick (50 ms) or more on ONE due ti
 | **THE TROOPER** (the players) | Quaternius "SWAT" | CC0 | 1.85 m | the clips below; the player's colour on the armour |
 | **THE WALKER** | Smithy217 "Alien low poly" (mesh) + a Meshy rig | CC0 mesh | 1.40 m | a plain UPRIGHT walk (no zombie shamble — zombies were left out on purpose) |
 | **THE SWARMER** | Meshy Pro (owned) | owned | rig 1.90 m, **~0.9 m running** | the low knuckle-run — **it NEVER STANDS UP** (below) |
-| **THE BRUTE** | Meshy free plan | **credit: "3D model generated with Meshy"** | 2.59 m | a stooped stomp; the cannon AIMED 15° up (P4) |
+| **THE BRUTE** | Meshy free plan | **credit: "3D model generated with Meshy"** | 2.59 m | a heavy stomp; its rig + every move are ours, built in code (P8 — "THE BRUTE's RIG") |
 | **THE OVERLORD** | Meshy Pro (owned), NOT rigged | owned | 5.55 m | hovers: every motion is code (below) |
 | **THE MOTHERSHIP** | Quaternius "Pancake" | CC0 | 10.5 m (the lab shows it 1.6×) | turns slowly, overhead |
 | **THE SCOUT SHIP** | Quaternius "Striker" | CC0 | 8.4 m long, shown **~0.5×** | re-tinted in code: gunmetal + a green glow |
@@ -625,7 +625,7 @@ SETTING (`scripts/art_src.py`: `NS_ART_SRC\lightsout`, else `Downloads\grok\last
   player's colour); the two ships' palette textures (2048², Quaternius' gradient swatches) → a colour a face. **The Meshy skins keep ONE 512 px
   albedo (WebP q80, 17–41 KB) + their emissive GLOW at 256 px (WebP)** — the normal + roughness maps are dropped (they don't read at game size).
 - **THE BONES:** a finger / a thumb / an `_End` leaf folds into its hand / its parent (the Meshy 58-bone rigs → 22; the SWAT 62 → 21; the brute
-  32 → 26) — nothing the game can see at its size moves differently.
+  32 → 26; P8: its rig is ours, 21 bones) — nothing the game can see at its size moves differently.
 - **THE POSES:** every kept clip SAMPLED (20 fps; the swarmer's 0.67 s run at 30) into rows: a bone = 2 texels — its skin transform as a
   unit quaternion + a translation (half floats; the skin is rigid — checked, the build stops otherwise). Each clip is followed by ONE wrap row
   (a loop's first frame, a one-shot's last) so a row and the next can always be blended. The clip table rides in `extras.lo.clips` (row ·
@@ -641,16 +641,15 @@ SETTING (`scripts/art_src.py`: `NS_ART_SRC\lightsout`, else `Downloads\grok\last
   holed: the brute 1,367 open edges in 222 borders, the overlord 1,143 in 213 — every loop a HAIRLINE SLIT along a seam the delivery left
   unwelded (none wider than 4 mm on the brute, 2 mm on the overlord). The visible damage was the collapse's: the overlord's eye folded
   shut, the chest + the cape opened into shards. Only ONE of each is ever on screen, so the triangles are affordable. The slits are NOT
-  capped (about 40 % of the brute's open edges branch; a cap = ~450 sliver faces a model for a line nobody sees at game size).
+  capped (about 40 % of the brute's open edges branch; a cap = ~450 sliver faces a model for a line nobody sees at game size). **P8 CLOSED THE BRUTE's** (1,367 → 0, below); the
+  overlord's stay.
 - **OPEN MESHES** (the delivered Meshy shells + the ships; the brute 1,367 + the overlord 1,143 open edges AS DELIVERED — hairline slits):
   drawn DOUBLE-SIDED, as their source material was (`extras.lo.double`). Proven (P4) by drawing both bosses FRONT-SIDE ONLY on magenta
   from six sides: the overlord shows nothing, the brute a few one-pixel hairlines at armour joints; double-sided no see-through gap shows
   in the big views or on the game camera. STILL VISIBLE: a one-pixel zig-zag hairline on the brute's skull in `?view=brute` (in the
-  delivery; not at game size).
-- **A CLIP's HAND-SET CORRECTION (`tilt`, P4):** `{clip: (bone, degrees)}` — that bone + everything below it turned UP about the
-  side-to-side axis through its joint, in every sampled frame (`tilt_up`). THE BRUTE's AIM: `('mixamorig:RightForeArm', 15.0)` — the cannon
-  forearm (the hand, its two cannon bones) 15° up at the elbow: the barrel's bone line + 5.8° → + 20.8° above the horizon. The delivery is
-  never edited.
+  delivery; not at game size) — P8 closed it: the brute has no open edge left and is drawn single-sided.
+- **A HAND-BUILT RIG (`rig`, P8):** a cast row may name a script (`scripts/lightsout_brute_rig.py`): it gets the welded mesh and gives back mesh, skin,
+  bones, clips → "THE BRUTE's RIG". (P4's `tilt` — the old aim's 15° at the elbow — is gone with the old rig.)
 - **THE OVERLORD's `_SWAY` rides in the normal's spare 4th byte** (P4: 4 bytes a vertex, 77 KB, saved; `models.js` reads it by the view's stride).
 - **DETERMINISTIC:** the same delivery → byte-identical files (a fixed collapse order, ties by vertex number, sorted JSON, no clock, no
   dice): `tests/integration/lightsout-packer.mjs` runs it twice and compares with the committed files; `assets/lightsout/manifest.json`
@@ -669,11 +668,34 @@ SETTING (`scripts/art_src.py`: `NS_ART_SRC\lightsout`, else `Downloads\grok\last
 | walker | `attack` ← Attack (Mixamo "Mutant Swiping") | 2.67 s | — | the lab plays it at 1.6× |
 | walker | `death` ← Death (Meshy "Dead") | **0.87 s** (the fall alone, 1.30–2.17 s of 2.97) | — | then a sink + THE GREEN BURST |
 | swarmer | `run` ← Run (Mixamo "Running Crawl") | 0.67 s loop @ 30 fps | 2.4 m/s | its ONLY clip |
-| brute | `walk` ← Walk (Meshy "Slow Orc Walk") | 5.5 s loop | 0.49 m/s | the stooped stomp |
-| brute | `aim` ← Aim (Mixamo "Rifle Aiming Idle" + the hand-set cannon arm) | 3.1 s loop | — | **P4: the cannon forearm 15° UP at the elbow** (the packer's `tilt`), so the pose matches the aim line: `/lightsout-models?view=brute` |
-| brute | `death` ← Death (Meshy "Dead") | **1.0 s** (its fall, 0–2.13 s, played 2.13× faster) | — | then THE GREEN BURST (bigger) |
+| brute | `walk` (ours, code — P8) | 1.7 s loop | 0.83 m/s | the heavy stomp: feet planted, a slight sway |
+| brute | `idle` (ours) | 2.4 s loop | — | |
+| brute | `aim` (ours) | **1.0 s** = THE WARNING (8 + 12 ticks) | — | the cannon comes up, then he leans in behind it; its last frame = the shot |
+| brute | `fire` (ours) | 0.7 s | — | frame 0 = `aim`'s last; the kick back within 0.1 s, a slow heavy settle |
+| brute | `death` (ours) | **1.0 s** | — | a limp fall onto his back, then THE GREEN BURST (bigger) |
 Dropped (never packed): the SWAT's other 18 clips · the walker's + the brute's Hit (a flash + a knockback instead) · **all three upright
 swarmer clips** · the Meshy default Running / Walking (already gone in the delivery).
+
+### THE BRUTE's RIG (P8 — `scripts/lightsout_brute_rig.py`; the pass log: `docs/games/passes/lightsout-p8.md`)
+**The mesh is the delivery's, the RIG is ours.** The auto-rig was the fault: 182 of the 424 upper-skull vertices hung on the left arm, the
+shoulders and the spine, so the cannon arm dragged the face. No Mixamo / Meshy skin, bone or clip of it is left.
+- **RIGID PLATES:** the mesh split into parts by its own pieces (head · chest with the collar · pelvis · both shoulder pads · the whole cannon ·
+  gauntlet · hand · thighs · kneecaps · shins · feet · toes …), **each part 100 % ONE bone** (`extras.lo.parts`; the part's number rides in the normal's spare
+  4th byte, `_PART`). The skull, the face and the jaw = the head bone alone; the collar follows the chest, never the head or an arm. Weights blend ONLY in what
+  is soft: neck, waist, the bare upper arms, hips, knees, ankles. A plate that needs to move = a pose, never a weight.
+- **THE CRACKS ARE CLOSED:** the slits' edges welded, T-junctions put in their edge, doubled faces out, small gaps filled: 1,367 open edges → **0**; the build stops if one opens.
+- **THE CLIPS ARE POSES IN CODE** with two-bone legs solved to the floor (`walk` · `idle` · `aim` · `fire` · `death` — "THE CLIPS"). `aim` lasts exactly THE WARNING;
+  its last frame, `fire`'s first and the engine's blast are one moment.
+- **ONE MUZZLE POINT** (`extras.lo.muzzle` = bone, point, direction in the rest pose): `horde.js` carries it through the same blended pose the shader draws; the
+  mouth's glow, the red line, the bolt and the flash all start there, and the whole body turns so that the barrel's line meets the spot.
+- **THE SURFACE** (the packer's `SURFACE` + `bake_surface`; the brute alone — one or two are on screen): albedo 768, glow 256, the made normals bent onto our mesh (512 × 2 channels),
+  roughness 256; the armour's worn edges + dark joints, black-glass eyes, a sheen + an edge light by day / by night (`horde.js#SURFACE_LOOK`), no light added to the scene. Every other kind's program is untouched.
+- **THE CHARGE** (a spare instance attribute): 0 → 1 over the warning, 2 at the blast, then it dies away. **THE FALL:** up to 3 view-only bodies play `death`, then burst.
+- **THE PROOF:** `tests/lightsout-rig.test.mjs` reads the packed file and skins EVERY frame of EVERY clip as the shader does — inside the head, each plate and the cannon no edge changes by 2 %
+  (measured: 0.00 %; the old rig: head 211 %, chest 436 %, cannon 877 %), the head = the head bone, the feet planted (under 0.05 m/s; the old walk slid 0.60), the barrel straight ahead at chest height on its own side.
+  The table by hand: `node tests/fixtures/lightsout-rig.mjs <glb>`. The walker's + the swarmer's heads hold on the same measure (worst 1.6 % / 1.5 %): their files are untouched.
+- **THE PICTURES:** `node tests/integration/lightsout-brute.mjs "<chromium>" --out=<dir> [--strips] [--sheet]` (each pose beside brute-beauty.png; ten-frame strips at the game's camera) ·
+  `node tests/integration/lightsout-p8-shots.mjs "<chromium>" --out=<dir>` (the real run, whole phone screens). A pose changed = look at the DEATH from four sides too.
 
 ### THE SWARMER NEVER STANDS UP (the owner, Dec 2)
 Its rig is 1.9 m UPRIGHT (taller than the trooper), so Meshy's / Mixamo's upright Attack / Hit / Death would pop it out of the low crawl.
@@ -719,7 +741,7 @@ fused to the body in the Meshy mesh, so the weight is a measure, not a separate 
 ### THE MODELS LAB — `/lightsout-models` (noindex, linked from nowhere, OPEN, zero server calls; rough lighting only — the looks are P6 / P7)
 - **LINEUP** (the default): every character at REAL size on the tilted game camera — **THE CAMERA: 50° tilt, 30° field of view, the trooper
   ≈ 100 pt tall ≈ a thumb-width on an upright iPhone** (`CAM` — a tuning number; the final tune is the look passes'). A button a clip (the
-  trooper's 8 + COLOUR; the walker's 3 + HIT; the swarmer's RUN · LUNGE · HIT · DEATH; the brute's 3 + HIT; the overlord's HOVER · LAND · SLAM ·
+  trooper's 8 + COLOUR; the walker's 3 + HIT; the swarmer's RUN · LUNGE · HIT · DEATH; the brute's WALK · IDLE · AIM · FIRE · DEATH + HIT; the overlord's HOVER · LAND · SLAM ·
   CAST) — a hit / a death fires the flash / the burst. **AIM BIG** = `?view=brute`: THE BRUTE's AIM pose alone, big, from its right (the
   cannon in profile; it slowly swings ±40° unless `&orbit=0`). **BIG** = `?view=overlord`.
 - **STRESS** (`?stress=1`): 64 aliens (38 walkers + 26 swarmers; `?count=N` up to **128** since P4 — `HORDE` in models-lab.js, the lab's own numbers, every pool sized from it once) + 4 troopers circling + shooting (each picks its run clip by the
@@ -854,6 +876,45 @@ P6 builds the crash + the wreck; the fire / the sparks get their final polish in
   brute (wave 5), the scout (7) and the overlord (10) load behind the run.
 - **ZERO GARBAGE IN A FRAME** (source + the browser's sampler): `draw`, `placeAliens`, the marks, the world's `frame` / `torch` / `beam`
   write numbers into typed arrays + uniforms made once.
+
+## THE SOUND (P8 — `sound-data.js` · `sounds.js` · `sfx.js` · `cues.js`; the lab's hooks: `lab.js`)
+The owner's 22 ElevenLabs picks (paid plan; `audio/lightsout/CREDITS.md`; the 23rd, the dash, waits for the dash). VIEW ONLY: it reads the drawn world and never touches the rules. A run never waits for a file; no Web Audio = a silent run.
+- **THE BAKE** (`python -P -E scripts/build-lightsout-sounds.py`, deterministic; the WAVs stay outside git): mono MP3 80 kbps, 371 KB in all (`game-budget.json` `soundsKb` 450, `soundsDecodedMb` 8), every file at ONE
+  loudness as a phone's speaker plays it, the silent lead-in cut, long tails faded. So a sound's `gain` IS its place in the mix. A FILE is changed only by the bake, a LEVEL only in `sounds.js`.
+- **THE CUES** (`cues.js`, pure): once a drawn frame, after `view.draw`, on the same world. A moment is named (kind, who, tick): a rollback that brings it back, or moves it, stays silent; a refresh / a jump over 12 ticks LEARNS the
+  state in silence. The one double left: a guess wrong by more than a whole reload (about 1 shot in 700 in the test runs).
+- **THE PLAYER** (`sfx.js`): the site's own engine (`js/audio/engine.js`: the first touch unlocks, the Effects volume, muted = nothing runs, the leave cut); 10 ordinary voices + 4 in FRONT (round the duck) + a loop a seat; a soft limiter + a ceiling (−1.4 dBFS).
+  SOUND ON / OFF: the lab's lobby + in a run (kept on the phone; `?sound=0|1` for one visit).
+
+| sound | when | gain dB | at once | gap ms | ducks the rest |
+| --- | --- | --- | --- | --- | --- |
+| `railgun` | each shot | −12 | 3 | 60 | — |
+| `shotgun` | each shot | −11 | 3 | 60 | — |
+| `laser` | a seamless loop while the beam is on | −12 | 4 (one a seat) | — | — |
+| `minigun` | its spin-up once, then the loop; let go = a clean stop | −13 | 4 (one a seat) | — | — |
+| `alien-hit` | an alien loses health (the nearest of the frame) | −17 | 3 | 70 | — |
+| `alien-death` | a walker / a swarmer dies (the nearest) | −13 | 3 | 90 | — |
+| `beam-drop` | a drop-in; THE OVERLORD's own = bigger | −13 | 2 | 250 | — |
+| `overlord-cast` | its cast begins | −4 | 1 | 400 | — |
+| `brute-death` | the brute dies | −6 | 2 | 200 | — |
+| `brute-charge` | THE WARNING, 1 s: ends exactly as the blast starts | +2 | 2 · front | — | −12 dB, 0.85 s |
+| `overlord-slam` | the ring fires (its wind-up is silent) | −1 | 1 · front | 300 | −12 dB, 0.7 s |
+| `player-hurt` | you lose health | −1 | 2 · front | 250 | −11 dB, 0.35 s |
+| `brute-blast` | the blast; softer = its stomp | −4 | 2 | 150 | — |
+| `downed` | you go down | −5 | 2 · front | 300 | −6 dB, 0.7 s |
+| `revive` | up again (SECOND WIND, LAST STAND too) | −5 | 2 | 300 | — |
+| `wave-start` | the wave begins (0.7 s after a blackout) | −5 | 1 | 500 | — |
+| `wave-clear` | the last alien is gone (not after THE OVERLORD) | −5 | 1 | 500 | — |
+| `card-pick` | your card | −8 | 1 | 120 | — |
+| `crash` | its hit lands on the picture's | −1 | 1 · front | 500 | −8 dB, 0.9 s |
+| `blackout` | the lights go | −5 | 1 · front | 500 | −4 dB, 0.4 s |
+| `run-over` | the run ends (0.7 s after the last fall) | −3 | 1 · front | 500 | −6 dB, 1.5 s |
+| `overlord-beaten` | THE OVERLORD falls · CALL IT A NIGHT | −3 | 1 · front | 500 | −6 dB, 1.8 s |
+
+A teammate's: a gun × 0.42, hurt × 0.32 (no duck), down / up × 0.6; farther away = softer, never under 0.45 (a brute's charge never under 0.85). At most two charges sound; a third only in the place of one that is not aimed at you.
+- **THE NUMBERS** (offline renders of the real player; nobody here can HEAR it — only the owner's ears pass the mix): THE BUSIEST (wave 10, 64 aliens held, 4 troopers, every gadget): peak −2.6 dBFS, 17 voices at most; over the rest in a phone's band, median / worst: the charge +12.6 … 14.1 / +7.8, the slam +11.3 … 14.7 / +3.8, hurt +10.6 … 13.4 / +3.2;
+  ~120 hits a second = 5 – 8 heard, ~23 deaths = 5. Your gun ~22 dB under a warning. When two or three warnings fall together they cover each other: the charge is the one put on top (it is the only one you can still act on).
+- **Tests:** `tests/lightsout-sfx.test.mjs` (table, voice rule, player) · `tests/lightsout-cues.test.mjs` (every cue, rollback, refresh) · `tests/integration/lightsout-sfx.mjs` + `lightsout-sound.mjs` (a real browser; `--mix` = the mix by numbers, `--speed` = alone on the machine).
 
 ## THE LAB (`/lightsout-lab` — noindex, linked from nowhere, open)
 - **P4 — IT PLAYS THE REAL RUN.** The start screen: **YOUR GUN** (RAILGUN / LASER — one tap, kept on this phone; it travels in the input
