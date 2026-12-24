@@ -323,7 +323,7 @@ def calm(r, xy, d):
                 if (bite < 0) == ccw and np.linalg.norm(np.diff(q, axis=0), axis=1).sum() > 1.6 * np.linalg.norm(A[j] - A[i]): go = int(j); break
         keep.append(go); i = go
     return [r[idx[k]] for k in keep if k < n]
-CALM = {'chile': 2.6, 'norway': 1.6, 'japan': 1.0}      # (pt of the close-up: the mouths that are cut across)
+CALM = {'chile': 1.3, 'norway': 1.4, 'japan': 1.0}      # (pt of the close-up: the mouths that are cut across)
 
 meta = {key: {'code': code, 'id': ID[code]} for key, (code, _) in STOPS.items()}
 def stop(key, code, box):
@@ -367,7 +367,7 @@ def stop(key, code, box):
         ids = np.array(im); ids[np.array(wat) > 0] = 0; return ids
     ids = whose(ext, tol, ppd); put(f'c/{key}-id.png', png(ids)); put(f'c/{key}-wide.png', png(whose(wext, wtol, wppd)))
     # -- the block: every part of it that can be seen
-    btol = tol * (9 if key in CALM else 3); parts = [(ring_of(row, btol), a) for r, a, row in own if a >= ((19 if key in CALM else 15) / ppd) ** 2]      # (a calm outline: the block is a sign, the ground under it keeps the coast)
+    btol = tol * (4 if key in CALM else 3); parts = [(ring_of(row, btol), a) for r, a, row in own if a >= ((19 if key in CALM else 15) / ppd) ** 2]      # (a calm outline: the block is a sign, the ground under it keeps the coast)
     if key in CALM: parts = [(calm(r, flat(r)[1], CALM[key] * 3 * D2R / (ppd / 3)), a) for r, a in parts if len(r) >= 3]
     parts = [p for p in parts if len(p[0]) >= 3]
     bs = math.sin(min(R * 1.75, 1.2))                                  # (the distance picture reaches past the shape: the glow on the ground)

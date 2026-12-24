@@ -1,10 +1,12 @@
 // BORDERLINE — AMERICA'S OWN SHOW (docs/borderline.md "PLAYING AMERICA"): what each of the fifty states looks like now — how high it stands, how full, lit, the wrong pick — and the names
 // on the map. stage.js says WHEN; the numbers go to the picture through flat.js's small table. Every one of them is a channel here too: a skip always lands right.
 import { layout, placeOf, onTable, world, HIGH } from './table.js';
-import { stateNow, shownOf } from './stop.js';
+import { stateNow, shownOf, EACH } from './stop.js';
 import { stateBy } from './states.js';
 import { smooth, clamp } from './camera.js';
 
+/** two pins nearer than this (pt) are one blob: only the capital's stands (the pick keeps its dashed button) */
+export const PINS = 24;
 const KEYS = ['lift', 'fill', 'lit', 'pick'], spring = u => { u = clamp(u); return 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
 /** createAmerica({ usa (maps.js#loadUsa), F (flat.js), G (globe.js), hud, now, calm, snd, lines (table.js#outlines) }) */
 export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
@@ -13,8 +15,14 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   const api = { L: null, live: null, lines, edge: 0.95, look: show };
   let run = null, hov = null, shown = 0, path = [], hopAt = 0, hopMs = 1, lastHop = -1;
   const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms), looks = key => { const i = run.find.put.indexOf(key); hud.handle(key, i < 0 ? (hov === key ? 'on' : '') : hov === key ? 'on' : 'put'); };
+  /** a small state's own shape, for its handle: an svg path in a square of 100 */
+  const silhouette = key => {
+    const all = lines.ne.find(o => o.key === key).rings, area = r => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.abs(a); }, most = Math.max(...all.map(area)), rs = all.filter(r => area(r) > most * 0.04); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (const r of rs) for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } const k = 100 / Math.max(x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    return rs.map(r => { let d = ''; for (let i = 0; i < r.length; i += 2) d += `${i ? 'L' : 'M'}${(50 + (r[i] - cx) * k).toFixed(1)} ${(50 - (r[i + 1] - cy) * k).toFixed(1)}`; return `${d}Z`; }).join('');
+  };
   /** the table at this size */
-  api.fit = view => { api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; if (run && run.phase === 'find') api.L.handles.forEach(q => looks(q.key)); };
+  api.fit = view => { api.L = api.live = layout(usa.info, view); F.lay(api.L); hud.lay(api.L, Object.fromEntries(api.L.handles.map(q => [q.key, silhouette(q.key)]))); const m = api.L.pose; show.heart = [m.px, m.py - 0.05]; show.from = [m.px, m.py + 0.02]; if (run && run.phase === 'find') api.L.handles.forEach(q => looks(q.key)); };
   api.clear = () => { for (const c of C) for (const x of c) Object.assign(x, { v: 0, a: 0, b: 0 }); hov = null; run = null; shown = 0; show.cur = 0; path = []; };
   api.begin = r => { api.clear(); run = r; api.L.handles.forEach(q => hud.handle(q.key, '')); };
   api.sink = ms => { for (let i = 1; i <= 50; i++) C[i].forEach((c, k) => { if (c.v || c.b) { c.a = c.v; c.b = 0; c.at = now(); c.ms = ms; c.e = smooth; } }); };
@@ -30,8 +38,10 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
 
   // ---- THE REVEALS, one by one
   api.show = () => { shown = 0; };
+  /** one "your pick" at a time: the last one's name goes as the next is told, its dashes stay */
+  const picksOff = n => { for (let j = 0; j < n; j++) hud.tag(`p${j}`, null); };
   function reveal(r, i) {
-    const s = r.states[i], on = r.find.put[i], ok = on === s.key; hud.toldState(r, i); hud.markState(i, ok); snd.play('state', i, ok);
+    const s = r.states[i], on = r.find.put[i], ok = on === s.key; picksOff(i); hud.toldState(r, i); hud.markState(i, ok); snd.play('state', i, ok);
     if (ok) { to(s.key, 'lift', 1.25, 140); to(s.key, 'lift', 1, 340, 150); flash(s.key); dim(s.key, 500); return; }
     // (the true one: hollow, with its name — whoever stood there by mistake steps off its name until his own turn)
     r.states.forEach((q, j) => { if (j !== i && r.find.put[j] === s.key) hud.tag(`s${j}`, null); }); to(s.key, 'fill', 0, 420); to(s.key, 'lift', 1, 320, 0, spring); hud.tag(`s${i}`, s.name, '', 'hollow'); api.at[i] = s.key; looksNow(s.key, 'miss');
@@ -51,7 +61,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
 
   // ---- one frame
   api.frame = (r, t) => {
-    if (r.phase === 'show') { const n = shownOf(r, t); while (shown < n) reveal(r, shown++); }
+    if (r.phase === 'show') { const n = shownOf(r, t); while (shown < n) reveal(r, shown++); if (t - r.at > EACH * 5 + 260) picksOff(5); }      // (the beat at the end: only the five true names)
     if (r.phase === 'gold') show.from = [api.L.pose.px, api.L.pose.py + 0.02];
     if (r.phase === 'hop' && path.length) { const u = clamp((t - hopAt) / (hopMs * 0.86)), i = Math.min(path.length - 1, Math.floor((1 - (1 - u) ** 1.7) * path.length)); if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
     for (let id = 1; id <= 50; id++) for (let k = 0; k < 4; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[id * 4 + k] = c.v; }
@@ -63,10 +73,10 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   api.labels = (r, G_, view) => {
     const tg = hud.tags; if (['find', 'fheld', 'show', 'fask'].includes(r.phase)) {
       const list = []; for (let i = 0; i < r.states.length; i++) for (const k of [`s${i}`, `p${i}`]) if (tg[k].on) { const key = k[0] === 's' ? api.at[i] : r.find.put[i], hd = key && api.L.handles.find(q => q.key === key), p = hd ? beside(hd, tg[k]) : key && at(key, null, 1); if (p) list.push({ k, x: Math.max(tg[k].w / 2 + 6, Math.min(view.w - tg[k].w / 2 - 6, p[0])), y: p[1], w: tg[k].w, h: tg[k].hh }); }
-      for (let n = 0; n < 8; n++) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j], dx = (a.w + b.w) / 2 + 3 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + 1 - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1; a.y += s * dy / 2; b.y -= s * dy / 2; } }
+      for (let n = 0; n < 8; n++) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j], dx = (a.w + b.w) / 2 + 3 - Math.abs(a.x - b.x), dy = (a.h + b.h) / 2 + 1 - Math.abs(a.y - b.y); if (dx > 0 && dy > 0) { const s = a.y <= b.y ? -1 : 1, by = a.k[0] === b.k[0] ? 0.5 : a.k[0] === 'p' ? 1 : 0; a.y += s * dy * by; b.y -= s * dy * (1 - by); } }
       for (const q of list) hud.place(q.k, [q.x, Math.max(view.top + q.h / 2 + 4, Math.min(view.bottom - q.h / 2 - 2, q.y))], view.w); return;
     }
-    if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, up = !w_ || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', w_, view.w, up); }
+    if (tg.city.on) { const s = stateNow(r), all = usa.info.cities[s.key], a = at(s.key, all[0].slice(1), 1), name = tg.wrong.on ? s.ask.choices[r.pick] : null, w_ = name ? at(s.key, all.find(c => c[0] === name).slice(1), 1) : null, one = a && w_ && Math.hypot(a[0] - w_[0], a[1] - w_[1]) < PINS, up = !w_ || one || (a && a[1] <= w_[1]); hud.place('city', a, view.w, !up); if (name) hud.place('wrong', one ? null : w_, view.w, up); }
   };
   /** every shader compiled, every look drawn once, unseen */
   api.warm = (pose, s) => { const k = C.map(c => c.map(x => x.v)); F.st.fill(0.5, 4, 40); const u = { ...show, flat: 1, ne: 1, burst: 0.5, race: 0.5, kick: 0.5, cur: 3 }; G.frame(api.L.pose, { ...s, flat: 1, usa: u, spin: 0 }); F.st.fill(0, 4, 51 * 4); G.frame(pose, { ...s, flat: 0, usa: null }); return k; };

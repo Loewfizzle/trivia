@@ -75,9 +75,9 @@ void main() {
       if (uLift > 0.001 && (close || wide)) {                                           /* the block's own light on the ground, and its soft shade on the far side of the lamp */
         vec2 sq = q / uSdfExt; vec4 z = vec4(0.5 + sq.x * 0.5, 0.5 - sq.y * 0.5, 0.0, 0.0);
         float inb = step(max(abs(sq.x), abs(sq.y)), 0.985), sd = (texture2D(uSdf, z.xy).r * 255.0 - 128.0) / 127.0 * uDeep;
-        float off = uLift * 1.1, sh = (texture2D(uSdf, z.xy + vec2(-off, -off * 0.7) / uSdfExt * 0.5).r * 255.0 - 128.0) / 127.0 * uDeep;
+        float off = min(uLift * 1.1, uDeep * 1.5), sh = (texture2D(uSdf, z.xy + vec2(-off, -off * 0.7) / uSdfExt * 0.5).r * 255.0 - 128.0) / 127.0 * uDeep;
         float W = min(uDeep * 0.55, 0.022);
-        o *= 1.0 - inb * 0.55 * smoothstep(-W, W * 0.35, sh);
+        o *= 1.0 - inb * mix(0.12, 0.46, land) * smoothstep(-W, W * 0.35, sh);
         o += uHot * inb * exp(-max(0.0, -sd) / (W * 0.42)) * smoothstep(-uDeep * 0.98, -uDeep * 0.6, sd) * (0.05 + 0.27 * uFillAll);
       }
       col = mix(col, o, hit);
@@ -104,7 +104,7 @@ void main() {
   float show = 1.0;
   float inner = 1.0 - smoothstep(uReach * 0.86, uReach * 0.94, a), outer = 1.0 - smoothstep(uWReach * 0.86, uWReach * 0.94, a); bool ground = uKind.x < 1.5 || uKind.x > 2.5;
   if (uKind.x < 0.5) show = 1.0 - uNear * outer; else if (uKind.x < 1.5) show = uNear * inner; else if (uKind.x > 2.5) show = uNear * outer * (1.0 - inner);
-  if (ground && uOwn > 0.5 && (abs(aIds.x - uOwn) < 0.5 || abs(aIds.y - uOwn) < 0.5)) show *= 1.0 - 0.75 * uDim * (1.0 - min(1.0, hot));      /* (the block has its own calm outline: the coast under it steps back) */
+  if (ground && uOwn > 0.5 && (abs(aIds.x - uOwn) < 0.5 || abs(aIds.y - uOwn) < 0.5)) show *= 1.0 - 0.9 * uDim * (1.0 - min(1.0, hot));      /* (the block has its own calm outline: the coast under it steps back) */
   if (show < 0.004) return;
   if (uKind.y > 0.5) {                                                       /* THE SMEAR: the strip a border sweeps while the globe whirls */
     vec3 p = side < 0.0 ? A : B; vec4 h = uVP * vec4(spin(p, uSmear * e), 1.0); if (h.w < 0.01) return; gl_Position = h; vFade = show * (1.0 - e) * 0.34 * smoothstep(0.0, 0.25, up); vCol = mix(uLineA, uLineB, md); vSide = 0.0; vRim = 1.0; return; }

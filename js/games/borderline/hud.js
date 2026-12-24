@@ -78,10 +78,10 @@ export function createHud({ world, usa, onAnswer, onBack, onStart, onAgain, onNa
       if (on && ms <= PULSE) { const f = 1 - (ms % 1000) / 1000, k = Math.max(0, 1 - f * 3); num.style.transform = `scale(${(1 + k * 0.28).toFixed(3)})`; } else if (num.style.transform) num.style.transform = '';
     },
     /** THE LINES OVER THE MAP: the Northeast's frame, its place on the big map, the blank handles. `L` = table.js#layout */
-    lay(L) {
+    lay(L, shapes = {}) {
       const F = L.frame, S = L.spot, r1 = v => v.toFixed(1), rect = (q, c) => `<rect class="${c}" x="${r1(q.x)}" y="${r1(q.y)}" width="${r1(q.w)}" height="${r1(q.h)}" rx="3"/>`;
       const join = `<path class="bl-ov-l" d="M${r1(S.x)} ${r1(S.y + S.h)}L${r1(F.x)} ${r1(F.y)}M${r1(S.x + S.w)} ${r1(S.y + S.h)}L${r1(F.x + F.w)} ${r1(F.y)}"/>`;
-      over.replaceChildren(h('div', { [HTML]: `<svg width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}" aria-hidden="true">${rect(S, 'bl-ov-s')}${join}${rect(F, 'bl-ov-f')}${L.handles.map(q => `<path class="bl-ov-h" d="M${r1(q.x)} ${r1(q.y + q.s / 2)}L${r1(q.at[0])} ${r1(q.at[1])}"/><circle class="bl-ov-d" cx="${r1(q.at[0])}" cy="${r1(q.at[1])}" r="2.4"/>`).join('')}</svg>` }), ...L.handles.map(q => h('i.bl-handle', { 'data-key': q.key, style: { left: `${r1(q.x)}px`, top: `${r1(q.y)}px`, width: `${r1(q.s)}px`, height: `${r1(q.s)}px` } })));
+      over.replaceChildren(h('div', { [HTML]: `<svg width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}" aria-hidden="true">${rect(S, 'bl-ov-s')}${join}${rect(F, 'bl-ov-f')}${L.handles.map(q => `<path class="bl-ov-h" d="M${r1(q.x)} ${r1(q.y + q.s / 2)}L${r1(q.at[0])} ${r1(q.at[1])}"/><circle class="bl-ov-d" cx="${r1(q.at[0])}" cy="${r1(q.at[1])}" r="2.4"/>`).join('')}</svg>` }), ...L.handles.map(q => h('i.bl-handle', { 'data-key': q.key, style: { left: `${r1(q.x)}px`, top: `${r1(q.y)}px`, width: `${r1(q.s)}px`, height: `${r1(q.s)}px` }, [HTML]: `<svg viewBox="-34 -34 168 168" aria-hidden="true"><path d="${shapes[q.key] || ''}"/></svg>` })));
     },
     over(on) { set(over, 'is-on', on); },
     /** a handle shows what its state shows */
