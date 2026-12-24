@@ -7,8 +7,8 @@ export function betterSide(run) {
   const R = run.row;
   return applyGate(run.count, R.r[0], R.r[1]) > applyGate(run.count, R.l[0], R.l[1]) ? 1 : -1;
 }
-/** the centre's next place: `rate` FP a tick towards the better half's middle, from `wait` ticks after the last pair */
-export function autopilot(run, { rate = 60, away = 2100, worst = false } = {}) {
-  const side = betterSide(run) * (worst ? -1 : 1), to = side * Math.min(away, Math.max(300, reachOf(run.count))), d = to - run.x;
-  return run.x + (d > rate ? rate : d < -rate ? -rate : d);
+/** the ask's next place: `rate` FP a tick from `from` towards the better half's middle */
+export function autopilot(run, { rate = 60, away = 2100, worst = false, from = run.x } = {}) {
+  const side = betterSide(run) * (worst ? -1 : 1), to = side * Math.min(away, Math.max(300, reachOf(run.count))), d = to - from;
+  return from + (d > rate ? rate : d < -rate ? -rate : d);
 }

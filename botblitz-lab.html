@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" class="bb-lab-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050817">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Bot Blitz — the lab — NEON SPEAKEASY</title>
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@700;900&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/botblitz.css">
+  <!-- BOT BLITZ, THE LAB (P1 — docs/botblitz.md "THE LAB"): OPEN (no gate), UNLISTED (noindex nofollow, linked from nowhere), NEVER COUNTS, ZERO
+       SERVER CALLS (no Firebase, no /api). three.js 0.160, the READABLE build, from its CDN — as every 3D page. -->
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body class="bb-lab-on">
+  <main id="app" class="bb-app"><p class="bb-wait">Waking the bots…</p></main>
+  <script type="module" src="js/games/botblitz/lab.js" onerror="document.getElementById('app').firstElementChild.textContent = 'Can’t open the lab — check the connection, then reload.'"></script>
+</body>
+</html>

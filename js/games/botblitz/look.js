@@ -1,0 +1,56 @@
+// BOT BLITZ — THE TWO LOOKS + THE CAMERA's NUMBERS (P1 — docs/botblitz.md "THE LOOK" · "THE CAMERA"): plain numbers + pure functions, a VIEW's.
+// Colours are what the screen shows (sRGB, 0 … 1): every shader here writes display colours itself (view.js: the scene's own target).
+const c = hex => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
+export const hex3 = c;
+
+/** the gates' two colours (the owner: good = GOLD, bad = hot RED; green, magenta, purple are the enemies') */
+export const GOLD = c(0xffc21a), RED = c(0xff2436), TEAM = c(0x37e6ff);
+export const LOOKS = Object.freeze({
+  night: Object.freeze({
+    sky: 'night.webp', row: 0.515, pan: 0.285, haze: c(0x1a2a78), below: c(0x030820), glow: true,
+    road: [c(0x222b55), c(0x1b2347), c(0x34407a), c(0x0b1026)], seam: c(0x3fdcff), mid: c(0xcdf8ff), rail: c(0x2a3566), railGlow: c(0x4fe3ff),
+    ink: c(0x050817), panel: 0.34, key: [1.0, 1.0, 1.0], keyI: 2.5, amb: 0xa9c4ff, ambI: 1.25, rim: [0.25, 0.95, 1.0], rimK: 0.85, shadow: 0.55, bolt: c(0x7ff2ff),
+  }),
+  day: Object.freeze({
+    sky: 'day.webp', row: 0.53, pan: 0.36, haze: c(0xfbcf92), below: c(0xb8401f), glow: false,
+    road: [c(0xd9dbe6), c(0xc6cad9), c(0xf6f6fb), c(0x6d7288)], seam: c(0x11b9e8), mid: c(0x0b86c4), rail: c(0x3b4668), railGlow: c(0x18c9f5),
+    ink: c(0x101426), panel: 0.62, key: [1.0, 0.97, 0.9], keyI: 2.9, amb: 0xfff0dc, ambI: 1.35, rim: [0.55, 0.98, 1.0], rimK: 0.5, shadow: 0.42, bolt: c(0x0fa8ff),
+  }),
+});
+
+/** THE CAMERA: the vertical lens, the pitch down (35–40), where the army's centre stands (a share of the screen's height from its top) */
+export const CAM = Object.freeze({ fov: 55, pitch: 36, armyAt: 0.7, near: 0.5, far: 260, wide: 0.6,
+  // the lane's width in view at the army (units): a lone bot … ten … the 300 bodies
+  w1: 7.4, w10: 9.8, w300: 12, openW: 3.3, openPitch: 13, openAt: 0.66,
+  // the zoom's ease (s) + its top speed (units of width a second); how much of the army's sideways move the camera takes
+  zoomS: 0.55, zoomMax: 3.4, follow: 0.3, followS: 0.16 });
+const RAD = Math.PI / 180, TANV = Math.tan(CAM.fov / 2 * RAD);
+/** the width in view for an army this wide (`half` = its half width, units) */
+export function widthFor(half) {
+  if (half <= 0.771) { const k = Math.max(0, (half - 0.21) / 0.561); return CAM.w1 + (CAM.w10 - CAM.w1) * k; }
+  const k = Math.min(1, (half - 0.771) / (3.444 - 0.771));
+  return CAM.w10 + (CAM.w300 - CAM.w10) * k * (1.35 - 0.35 * k);
+}
+/** THE HORIZON: the causeway bends away over a crest, so a camera looking 36° down still sees the sky over its end: this share of the
+ *  screen's height is sky. bendFor → the bend (drop = f² × bend) that puts the crest there, for a camera `h` up and `b` behind */
+export const SKY_SHARE = 0.255;
+export function bendFor(h, b, pitch = CAM.pitch) {
+  const up = Math.atan((1 - 2 * SKY_SHARE) * TANV), th = Math.max(0.06, pitch * RAD - up), T = Math.tan(th);
+  // the crest: f = T × R and f² / 2R + f b / R = h → R = 2 (h − T b) / T²
+  const R = 2 * Math.max(0.5, h - T * b) / (T * T);
+  return { bend: 1 / (2 * R), crest: T * R };
+}
+/** the rig for a width in view + the screen's shape: { h, b } — the camera's height + its distance behind the army */
+export function rigFor(width, aspect, pitch = CAM.pitch, at = CAM.armyAt) {
+  const a = Math.min(aspect, CAM.wide), depth = width / 2 / (TANV * a), ndc = 2 * at - 1, al = Math.atan(ndc * TANV), ray = depth / Math.cos(al), th = pitch * RAD + al;
+  return { h: ray * Math.sin(th), b: ray * Math.cos(th) };
+}
+/** a critically damped follow (value, speed in `S` at `i`): `t` s to settle, never faster than `max` */
+export function ease(S, i, to, t, dt, max = Infinity) {
+  const w = 2 / t, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), cap = max * t;
+  let d = S[i] - to; d = d > cap ? cap : d < -cap ? -cap : d;
+  const aim = S[i] - d, k = (S[i + 1] + w * d) * dt;
+  S[i + 1] = (S[i + 1] - w * k) * e;
+  S[i] = aim + (d + k) * e;
+  return S[i];
+}

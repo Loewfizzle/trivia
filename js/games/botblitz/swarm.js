@@ -1,0 +1,192 @@
+// BOT BLITZ — THE SWARM (P1 — docs/botblitz.md "THE SWARM"): the bodies. DECORATION ONLY — nothing here is read by the rules. Up to 300 bodies stand in a loose
+// hex pack round the army's centre, each on its own soft spring (so the army flows like liquid), pushed apart by their neighbours, squashed into an
+// ellipse against the rails. New bots RUN IN from the gate; lost ones leave over the rail on the side that took the hit. Places are the army's own:
+// x across the lane, f ahead of the centre (units). Typed arrays made once: a step makes nothing.
+import { BODIES, LANE_HALF, FP } from './tuning.js';
+
+export const CAP = 640, BOLTS = 40;
+/** a small army's bots stand bigger (and further apart): × 1 + BIG at ten and under, their own size from BIG_TO on */
+export const BIG = 0.4, BIG_TO = 150;
+const LANE = LANE_HALF / FP - 0.2, GAP = 0.382, LONG = 1.16;
+/** the pack: BODIES places round (0, 0), nearest first — [x0, f0, x1, f1 …]; longer than wide */
+export function packSlots(n = BODIES, gap = GAP) {
+  const L = [], r = 14;
+  let k = 1;
+  const rnd = () => { k = (k * 16807) % 2147483647; return k / 2147483647 - 0.5; };
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const x = (i + (j & 1) * 0.5) * gap + rnd() * gap * 0.34, f = j * gap * 0.866 + rnd() * gap * 0.34;
+    // (a soft, uneven edge: never a drawn circle)
+    const an = Math.atan2(f, x), e = 1 + 0.07 * Math.sin(an * 3 + 0.8) + 0.05 * Math.sin(an * 5 + 2.1) + rnd() * 0.1;
+    L.push([x, f, (x * x + (f / LONG) * (f / LONG)) * e]);
+  }
+  L.sort((a, b) => a[2] - b[2]);
+  const out = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { out[i * 2] = L[i][0]; out[i * 2 + 1] = L[i][1]; }
+  return out;
+}
+export const IN = 0, COMING = 1, GONE = 2, EXTRA = 3;
+
+/** createSwarm({ P, F }) — P / F = the mesh's own arrays (botmesh.js: x, y, ahead, phase · turn, size, flash, tumble) */
+export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
+  const SL = packSlots();
+  const x = new Float32Array(CAP), f = new Float32Array(CAP), y = new Float32Array(CAP), vx = new Float32Array(CAP), vf = new Float32Array(CAP), vy = new Float32Array(CAP);
+  const ph = new Float32Array(CAP), lag = new Float32Array(CAP), age = new Float32Array(CAP), wait = new Float32Array(CAP), fl = new Float32Array(CAP), spin = new Float32Array(CAP), big = new Float32Array(CAP);
+  const slot = new Int16Array(CAP), st = new Uint8Array(CAP);
+  let n = 0, pack = 0, seed = 12345, cx = 0, press = 0, squash = 1, turn = 0, turnTo = Math.PI, kin = 1, shots = 0, owed = 0;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  // the grid the neighbours are found in (0.56 a cell)
+  const GX = 19, GF = 32, CELL = 0.56, head = new Int16Array(GX * GF), next = new Int16Array(CAP);
+  const free = new Uint8Array(BODIES), score = new Float32Array(CAP), order = [];
+  // the front: the two foremost bodies of every column of the army's width
+  const COLS = 24, F1 = new Int16Array(COLS), F2 = new Int16Array(COLS), front = new Int16Array(COLS * 2);
+  let fronts = 0;
+
+  function add(state, sx, sf, s) {
+    if (n >= CAP) return -1;
+    const i = n++;
+    x[i] = sx; f[i] = sf; y[i] = 0; vx[i] = vf[i] = vy[i] = 0; ph[i] = rnd() * 6.283; lag[i] = 0.8 + rnd() * 0.45; age[i] = 0; wait[i] = 0; fl[i] = 0; spin[i] = 0; big[i] = 0.93 + rnd() * 0.14; slot[i] = s; st[i] = state;
+    return i;
+  }
+  function drop(i) {
+    const j = --n;
+    if (i === j) return;
+    x[i] = x[j]; f[i] = f[j]; y[i] = y[j]; vx[i] = vx[j]; vf[i] = vf[j]; vy[i] = vy[j]; ph[i] = ph[j]; lag[i] = lag[j]; age[i] = age[j]; wait[i] = wait[j]; fl[i] = fl[j]; spin[i] = spin[j]; big[i] = big[j]; slot[i] = slot[j]; st[i] = st[j];
+  }
+  const kinOf = () => { const t = Math.min(1, Math.max(0, (pack - 10) / (BIG_TO - 10))); return 1 + BIG * (1 - Math.sqrt(t)); };
+  /** the army stands at once (a run's start, a jump of the lab's): `m` bodies in their places */
+  function stand(m, at = 0) {
+    n = 0; pack = Math.max(0, Math.min(BODIES, m)); kin = kinOf(); cx = at; press = 0; squash = 1;
+    for (let s = 0; s < pack; s++) add(IN, at + SL[s * 2] * kin, SL[s * 2 + 1] * kin, s);
+  }
+  /** new bots pour out of a gate (its middle `gx`, half its width `gw`, at the army's centre line): `to` = the army's count now; `spray` more that only
+   *  join the crowd (the count is past the bodies: the burst is seen all the same) */
+  function grow(to, gx, gw, spray = 0) {
+    const m = Math.min(BODIES, to), born = m - pack;
+    const come = (s, k, all, state) => { const i = add(state, gx + (rnd() * 2 - 1) * gw, 0.1 + rnd() * 0.15, s); if (i >= 0) { wait[i] = all > 1 ? 0.34 * k / all : 0; vx[i] = (rnd() - 0.5) * 5; vf[i] = 5 + rnd() * 5; vy[i] = 2.2 + rnd() * 2.4; } };
+    for (let s = pack; s < m; s++) come(s, s - pack, born, COMING);
+    pack = Math.max(pack, m);
+    for (let k = 0; k < spray; k++) come(Math.floor(rnd() * pack), k, spray, EXTRA);
+  }
+  function fling(i, side, k) {
+    st[i] = GONE; age[i] = 0; wait[i] = k; slot[i] = -1;
+    vx[i] = side * (3.6 + rnd() * 4.6); vf[i] = 1.5 + rnd() * 3.5; vy[i] = 3.4 + rnd() * 3.2; spin[i] = -side * (5 + rnd() * 8);
+  }
+  /** the army shrinks to `to`: the bodies nearest the hit (`side` −1 left · 1 right, the front) go over that rail; `show` = at least so many are SEEN leaving */
+  function shrink(to, side, show = 0) {
+    const m = Math.min(BODIES, Math.max(0, to));
+    let lose = pack - m;
+    order.length = 0;
+    for (let i = 0; i < n; i++) if (st[i] !== GONE) { score[i] = st[i] === EXTRA ? 1e3 : (x[i] - cx) * side + f[i] * 0.55; order.push(i); }
+    order.sort((a, b) => score[b] - score[a]);
+    let out = 0;
+    free.fill(0, 0, BODIES);
+    for (const i of order) { if (st[i] === EXTRA) { fling(i, side, rnd() * 0.12); out++; } else if (lose > 0) { fling(i, side, 0.24 * rnd() * Math.min(1, (pack - m) / 60)); lose--; out++; } else if (slot[i] < m) free[slot[i]] = 1; }
+    let s = 0;
+    for (const i of order) if (st[i] !== GONE && slot[i] >= m) { while (free[s]) s++; slot[i] = s; free[s] = 1; }
+    pack = m;
+    // (a loss the bodies don't show — 4,812 → 601: copies of the edge's own bodies leave, the army stays full)
+    for (let k = 0; out < show && k < order.length; k++) { const i = order[k]; if (st[i] === GONE) continue; const c = add(GONE, x[i], f[i], -1); if (c < 0) break; fling(c, side, rnd() * 0.2); out++; }
+    return out;
+  }
+  const spring = (i, tx, tf, w, dt) => { const k = w * w, c = 2 * w * 0.86; vx[i] += ((tx - x[i]) * k - vx[i] * c) * dt; vf[i] += ((tf - f[i]) * k - vf[i] * c) * dt; };
+
+  /** ONE STEP (`dt` s): the centre at `ax`, pushed `push` units past where the rails let it go (+ right), the ground runs back `roll` units */
+  function step(dt, ax, push, roll, time) {
+    cx = ax;
+    const p = push > 1 ? 1 : push < -1 ? -1 : push;
+    press += (p - press) * Math.min(1, dt * 9);
+    kin += (kinOf() - kin) * Math.min(1, dt * 3.5);
+    const sq = Math.abs(press), sx = (1 - 0.2 * sq) * kin, sf = kin * kin / sx;
+    squash = sx / kin;
+    turn += (turnTo - turn) * Math.min(1, dt * 7);
+    // the grid
+    head.fill(-1);
+    for (let i = 0; i < n; i++) { if (st[i] === GONE || wait[i] > 0) { next[i] = -2; continue; } const gx = Math.min(GX - 1, Math.max(0, Math.floor((x[i] + 5.2) / CELL))), gf = Math.min(GF - 1, Math.max(0, Math.floor((f[i] + 8.8) / CELL))), c = gf * GX + gx; next[i] = head[c]; head[c] = i; }
+    // apart: two bodies nearer than their gap push each other away (half each)
+    const D = GAP * 0.93 * kin, D2 = D * D, push2 = Math.min(1, dt * 16) * 0.5;
+    for (let i = 0; i < n; i++) {
+      if (next[i] === -2) continue;
+      const gx = Math.min(GX - 1, Math.max(0, Math.floor((x[i] + 5.2) / CELL))), gf = Math.min(GF - 1, Math.max(0, Math.floor((f[i] + 8.8) / CELL)));
+      for (let b = gf > 0 ? gf - 1 : 0; b <= gf + 1 && b < GF; b++) for (let a = gx > 0 ? gx - 1 : 0; a <= gx + 1 && a < GX; a++) for (let j = head[b * GX + a]; j >= 0; j = next[j]) {
+        if (j <= i) continue;
+        const dx = x[j] - x[i], df = f[j] - f[i], q = dx * dx + df * df;
+        if (q >= D2 || q < 1e-6) continue;
+        const d = Math.sqrt(q), m = (D - d) / d * push2;
+        x[i] -= dx * m; f[i] -= df * m; x[j] += dx * m; f[j] += df * m;
+      }
+    }
+    for (let i = n - 1; i >= 0; i--) {
+      if (fl[i] > 0) fl[i] = Math.max(0, fl[i] - dt * 8);
+      if (wait[i] > 0) {
+        // (its turn has not come: a new bot waits in the gate's line, which rolls by; a lost one still stands where it was hit)
+        wait[i] -= dt;
+        if (st[i] !== GONE) { f[i] -= roll; continue; }
+        if (wait[i] > 0) continue;
+        if (onLost) onLost(x[i], f[i]);
+      }
+      age[i] += dt;
+      if (st[i] === GONE) {
+        vy[i] -= 15 * dt; x[i] += vx[i] * dt; f[i] += vf[i] * dt - roll * 0.55; y[i] += vy[i] * dt;
+        // (it bounces on the causeway once — past the rail there is nothing under it)
+        if (y[i] < 0 && Math.abs(x[i]) < 4.6 && vy[i] < 0) { y[i] = 0; vy[i] *= -0.5; vx[i] *= 1.15; }
+        if (age[i] > 1.5 || y[i] < -9) drop(i);
+        continue;
+      }
+      const s = slot[i], wob = 0.035 * Math.sin(time * 1.7 + ph[i] * 3), tx = cx + (SL[s * 2] * sx) + wob, tf = SL[s * 2 + 1] * sf + 0.03 * Math.cos(time * 1.3 + ph[i] * 5);
+      if (st[i] === IN) spring(i, tx, tf, 13.5 * lag[i], dt);
+      else {
+        // from the gate into its place: a hop out of the panel, then a run
+        spring(i, tx, tf, (4 + age[i] * 16) * lag[i], dt);
+        if (y[i] > 0 || vy[i] > 0) { vy[i] -= 17 * dt; y[i] = Math.max(0, y[i] + vy[i] * dt); if (y[i] === 0) vy[i] = 0; }
+        if (age[i] > 0.75 && y[i] === 0) { if (st[i] === EXTRA) { if (age[i] > 1.05) { drop(i); continue; } } else st[i] = IN; }
+      }
+      x[i] += vx[i] * dt; f[i] += vf[i] * dt;
+      if (x[i] > LANE) { x[i] = LANE; if (vx[i] > 0) vx[i] = 0; } else if (x[i] < -LANE) { x[i] = -LANE; if (vx[i] < 0) vx[i] = 0; }
+    }
+  }
+  /** THE FIRE (P1: a picture only): the two front rows across the whole width, one after another out of step, `rate` shots a second at most */
+  function fire(dt) {
+    F1.fill(-1); F2.fill(-1);
+    for (let i = 0; i < n; i++) {
+      if (st[i] !== IN) continue;
+      const c = Math.min(COLS - 1, Math.max(0, Math.floor((x[i] + 4.6) / 9.2 * COLS))), a = F1[c];
+      if (a < 0 || f[i] > f[a]) { F2[c] = a; F1[c] = i; } else if (F2[c] < 0 || f[i] > f[F2[c]]) F2[c] = i;
+    }
+    fronts = 0;
+    for (let c = 0; c < COLS; c++) { if (F1[c] >= 0) front[fronts++] = F1[c]; }
+    const one = fronts;
+    for (let c = 0; c < COLS; c++) if (F2[c] >= 0 && f[F2[c]] > f[F1[c]] - 0.75) front[fronts++] = F2[c];
+    if (!fronts) return;
+    owed = Math.min(3, owed + dt * Math.min(74, Math.max(4, fronts * 3.1)));
+    while (owed >= 1) {
+      owed--;
+      // a stride through the row that never runs along it: the shots ripple all over the front
+      shots++;
+      const k = Math.floor((shots * 0.61803399 % 1) * fronts) % fronts, i = front[k];
+      fl[i] = 1;
+      if (onShot) onShot(x[i] + 0.02, f[i] + 0.24, k < one ? 1 : 0.8);
+    }
+  }
+  /** the bodies → the mesh's numbers; → how many */
+  function write(lean, first = false) {
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      if (wait[i] > 0 && st[i] !== GONE) continue;
+      if (first && slot[i] === 0 && st[i] === IN) continue;   // (the hero stands for the first one: the opening)
+      const o = k * 4, g = st[i] === GONE;
+      let s = size * big[i] * kin;
+      if (st[i] === COMING || st[i] === EXTRA) s *= Math.min(1, 0.25 + age[i] * 6);
+      if (st[i] === EXTRA && age[i] > 0.8) s *= Math.max(0, 1 - (age[i] - 0.8) * 4);
+      if (g && age[i] > 1.1) s *= Math.max(0, 1 - (age[i] - 1.1) * 2.5);
+      P[o] = x[i]; P[o + 1] = y[i]; P[o + 2] = f[i]; P[o + 3] = ph[i];
+      F[o] = turn - (g ? 0 : Math.max(-0.5, Math.min(0.5, vx[i] * 0.07))) + lean; F[o + 1] = s; F[o + 2] = fl[i]; F[o + 3] = g ? spin[i] * age[i] : 0;
+      k++;
+    }
+    return k;
+  }
+  /** how far the bodies reach: [the front, the back, the left, the right] (the count's tag, the checks) */
+  const box = new Float32Array(4);
+  function reach() { let a = -9, b = 9, l = 9, r = -9; for (let i = 0; i < n; i++) if (st[i] === IN) { if (f[i] > a) a = f[i]; if (f[i] < b) b = f[i]; if (x[i] < l) l = x[i]; if (x[i] > r) r = x[i]; } box[0] = a < -8 ? 0 : a; box[1] = b > 8 ? 0 : b; box[2] = l > 8 ? 0 : l; box[3] = r < -8 ? 0 : r; return box; }
+  return { stand, grow, shrink, step, fire, write, reach, face(a, now = false) { turnTo = a; if (now) turn = a; }, count: () => n, pack: () => pack, squash: () => squash,
+    states: () => { const o = [0, 0, 0, 0]; for (let i = 0; i < n; i++) o[st[i]]++; return o; }, at: i => [x[i], f[i], y[i], st[i]] };
+}

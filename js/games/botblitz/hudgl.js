@@ -1,0 +1,66 @@
+// BOT BLITZ — THE COUNT, IN THE GL PICTURE (P1 — docs/botblitz.md "THE COUNT"): the frame's last pass, at the phone's own 3× — FREEFALL's + SIDEWAYS's way: the
+// numerals are painted from their PAGE SOURCE (a hidden element with the game's css — kit/hudpaint.js#glyphSet), laid from digits, no page write in a
+// frame. Its frame = an angled tag with a pointer to the army (a shader's edges: sharp at every size). Never a pill.
+import * as THREE from 'three';
+import { ADDITIVE, still, instanced, upload } from './glsl.js';
+import { glyphSet } from '../kit/hudpaint.js';
+
+const PAD = 17, TAG_H = 58, MAXQ = 24;
+const TAG_F = /* glsl */`
+precision highp float; uniform vec2 uSize; uniform vec3 uEdge, uInk; uniform float uA, uTip; varying vec2 vUv;
+float seg(vec2 p, vec2 n, float d) { return dot(p, n) - d; }
+void main() {
+  vec2 p = (vUv - 0.5) * (uSize + vec2(24.0, 40.0)); p.y = -p.y; vec2 h = uSize * 0.5;
+  // a slab leaning right, two opposite corners cut + a pointer under it (px from the middle, y down)
+  float lean = p.x + p.y * 0.22, d = max(abs(lean) - h.x, abs(p.y) - h.y);
+  d = max(d, seg(vec2(-lean, -p.y), normalize(vec2(1.0, 1.0)), (h.x + h.y - 13.0) * 0.70711)); d = max(d, seg(vec2(lean, p.y), normalize(vec2(1.0, 1.0)), (h.x + h.y - 13.0) * 0.70711));
+  vec2 t = vec2(abs(p.x - uTip), p.y - h.y + 1.0); d = min(d, max((t.x + t.y * 0.95 - 11.0) * 0.72, -t.y));
+  float fill = 1.0 - smoothstep(-0.5, 0.5, d), edge = (1.0 - smoothstep(-0.4, 0.6, d)) * smoothstep(-3.1, -2.1, d), out1 = (1.0 - smoothstep(1.4, 2.6, d));
+  float bar = (1.0 - smoothstep(-0.5, 0.5, abs(lean + h.x - 8.0) - 1.6)) * step(abs(p.y), h.y - 11.0), bar2 = (1.0 - smoothstep(-0.5, 0.5, abs(lean - h.x + 8.0) - 1.6)) * step(abs(p.y), h.y - 11.0);
+  vec4 c = vec4(uInk, 1.0) * out1 * 0.9; c = mix(c, vec4(uInk * 1.3, 1.0) * 0.86, fill); c = mix(c, vec4(uEdge, 1.0), max(edge, max(bar, bar2)));
+  gl_FragColor = c * uA; }`;
+
+export function createHud({ src }) {
+  const scene = new THREE.Scene(), cam = new THREE.Camera(), uView = { value: new THREE.Vector2(1, 1) };
+  const place = 'uniform vec2 uView; vec4 bbAt(vec2 p) { return vec4(p.x * uView.x - 1.0, 1.0 - p.y * uView.y, 0.0, 1.0); }';
+  const tU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2() }, uEdge: { value: new THREE.Vector3() }, uInk: { value: new THREE.Vector3(0.02, 0.03, 0.09) }, uA: { value: 1 }, uTip: { value: 0 } };
+  const tag = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: tU, ...ADDITIVE, depthTest: false, vertexShader: `${place} uniform vec3 uAt; uniform vec2 uSize; varying vec2 vUv; void main() { vUv = uv; gl_Position = bbAt(uAt.xy + vec2(position.x, -position.y) * (uSize + vec2(24.0, 40.0)) * uAt.z); }`, fragmentShader: TAG_F })));
+  tag.renderOrder = 0; scene.add(tag);
+  const q = instanced(new THREE.PlaneGeometry(1, 1), MAXQ, { aR: 4, aU: 4 }), nU = { uView, uAt: tU.uAt, tT: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uA: tU.uA };
+  const nums = still(new THREE.Mesh(q.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, depthTest: false, vertexShader: `${place} uniform vec3 uAt; attribute vec4 aR, aU; varying vec2 vUv; void main() { vec2 k = vec2(position.x + 0.5, 0.5 - position.y); vUv = mix(aU.xy, aU.zw, k); gl_Position = bbAt(uAt.xy + (aR.xy + k * aR.zw) * uAt.z); }`,
+    fragmentShader: 'uniform sampler2D tT; uniform vec3 uTint; uniform float uA; varying vec2 vUv; void main() { vec4 c = texture2D(tT, vUv); if (c.a < 0.004) discard; gl_FragColor = vec4(c.rgb * uTint, c.a) * uA; }' })));
+  nums.renderOrder = 1; scene.add(nums);
+  let G = null, tex = null, shown = -1, wide = 0, vw = 1, vh = 1;
+  const codes = new Uint8Array(8);
+  function bake() {
+    G = glyphSet(src, '0123456789,'); if (tex) tex.dispose();
+    tex = new THREE.CanvasTexture(G.cv); tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.premultiplyAlpha = true; tex.colorSpace = THREE.NoColorSpace; nU.tT.value = tex; shown = -1;
+    G.cells = [...G.chars].map(ch => ({ per: G.map.get(ch), adv: G.m.measureText(ch).width }));
+    const z = G.map.get('0'); G.up = z[z.length - 1].a;
+  }
+  // the number → its cells (4,812: a comma from a thousand on); every layer of the style under the next one's
+  function lay(v) {
+    let n = 0, k = v;
+    do { if (n === 3) codes[n++] = 10; codes[n++] = k % 10; k = Math.floor(k / 10); } while (k > 0);
+    let w = 0; for (let i = 0; i < n; i++) w += G.cells[codes[i]].adv + G.ls; w -= G.ls;
+    let j = 0;
+    for (let L = 0; L < G.layers.length; L++) { let x = -w / 2; for (let i = n - 1; i >= 0; i--) { const c = G.cells[codes[i]], p = c.per[L]; if (p && j < MAXQ) { const o = j * 4, R = q.a.aR.array, U = q.a.aU.array; R[o] = x - p.bx; R[o + 1] = G.up / 2 - p.by; R[o + 2] = p.w; R[o + 3] = p.h; U[o] = p.u0; U[o + 1] = p.v0; U[o + 2] = p.u1; U[o + 3] = p.v1; j++; } x += c.adv + G.ls; } }
+    q.geo.instanceCount = j; upload(q.a.aR, j * 4); upload(q.a.aU, j * 4); wide = w;
+  }
+  return {
+    scene, cam, bake, tagH: TAG_H,
+    size(w, h) { vw = w; vh = h; uView.value.set(2 / w, 2 / h); },
+    half: () => wide / 2 + PAD + 8,
+    /** the count `v` in its tag, its middle at (x, y) css px, `tip` = the pointer's place from the middle, `s` its punch, `a` its alpha */
+    frame(v, x, y, tip, s, a, edge, tint) {
+      if (!G) return false;
+      if (v !== shown) { shown = v; lay(v); }
+      tU.uAt.value.set(x, y, s); tU.uSize.value.set(wide + PAD * 2, TAG_H); tU.uTip.value = tip; tU.uA.value = a; tU.uEdge.value.set(edge[0], edge[1], edge[2]); nU.uTint.value.set(tint[0], tint[1], tint[2]);
+      tag.visible = nums.visible = a > 0.01;
+      return a > 0.01;
+    },
+    ink(c) { tU.uInk.value.set(c[0], c[1], c[2]); },
+    capPt: () => (G ? G.up : 0),
+    dispose() { if (tex) tex.dispose(); tag.geometry.dispose(); q.geo.dispose(); },
+  };
+}
