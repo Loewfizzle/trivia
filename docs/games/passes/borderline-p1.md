@@ -45,7 +45,7 @@ Real: the maps, the capitals, the globe, the stop, its steps + clock. Placeholde
 sound, no score, no daily.
 
 ## Not tested
-A real iPhone (speed, Safari, notch) · Safari's engine at all · a real locked phone (the checks stop + restart the loop) · a screen reader.
+A real iPhone (speed, the notch) · Safari's engine: only opened on this PC + one stop looked at (it draws the same, no error), never timed · a real locked phone (the checks stop + restart the loop) · a screen reader.
 
 ## OPEN FOR BEN
 1. Your iPhone is the real speed proof: https://www.neonspeakeasy.com/borderline-lab?fps=1&autoplay=mix
