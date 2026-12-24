@@ -3,8 +3,8 @@ delivery's auto-rig, none of its clips. scripts/build-lightsout-assets.py calls 
 
  1 THE CRACKS    every border vertex welded to the one across its slit, every T-junction put into the edge it lies on: the skin is closed
  2 THE PIECES    a name a face: grown from a seed on each plate over the mesh's own faces, stopped by the valleys between the plates + by a change of colour
- 3 THE SKIN      a plate = one bone, whole. Only the undersuit, the neck + the bare arms blend (harmonic: the smooth in-between of the plates they touch)
- 4 THE NORMALS   by position, area-weighted, split at a crease; the head + the bare skin never split
+ 3 THE SKIN      a plate = one bone, whole. Only the undersuit blends (the head, the bare arms, the knee caps: whole too, cut free + plugged) (harmonic: the smooth in-between of the plates they touch)
+ 4 THE NORMALS   by position, area-weighted, split at a crease; the head, the bare skin + the cloth never split
  5 THE POSES     numbers in a square frame (he was made turned 20 deg to his right); two-bone legs from the balls of the feet; every clip is code
 """
 import math
@@ -150,9 +150,8 @@ SEEDS = {
     'hamL': [('b', 0.5, 0.745), ('l', 0.1, 0.76)], 'hamR': [('b', -0.3, 0.745), ('f', -0.28, 0.72)],
     'ankleL': [('b', 0.65, 0.18)], 'ankleR': [('b', -0.35, 0.18)],
 }
-SOFT = ('neck', 'armL', 'armR', 'sleeveL', 'sleeveR', 'waist', 'hipL', 'hipR', 'hamL', 'hamR', 'ankleL', 'ankleR')
+SOFT = ('sleeveL', 'sleeveR', 'waist', 'hipL', 'hipR', 'hamL', 'hamR', 'ankleL', 'ankleR')
 VALLEY = 0.5; HUE = 0.6                       # m a radian of valley · m a unit of brightness
-ARM_PIN = (0.35, 0.72)                         # the stretch of an upper arm that is all its own bone
 
 
 def cast(X, T, seed):
@@ -202,12 +201,79 @@ def pieces(X, T, lum):
     return names, np.array(L), np.array(D)
 
 
+# ---------------------------------------------------------------- 2b. THE CUTS: the head stands IN the collar on a neck of its own (the skin round the hole it leaves = the undersuit's collar, on the chest), the bare gun arm IN the cannon (a stump goes on inside), the knee caps ON the cloth; every hole closed with a plug: no skin is ever pulled there
+CUTS = [(('head',), 'head', 'neck'), (('cannon',), 'armR', 'cannon'), (('kneeL',), 'hamL', 'kneeL'), (('kneeR',), 'hamR', 'kneeR')]   # (the piece that comes off · whose the stump is · whose the plug)
+NECK = ((0.0, -1.0, -0.25), 0.17, 0.72)        # the neck's stump: its way down, m, how much it narrows
+COLLAR = [(0.015, 0.85)]         # the cloth plug in the collar: a low cone round the neck (its rise out of the hole m, its size)
+
+
+def patch(Uc, L, k, lum, img, mid=None):
+    """a plain spot of a piece's own picture → its centre + radius (UV): the face with the widest circle in it whose brightness is the piece's middle one"""
+    m = np.nonzero(L == k)[0]; mid = float(np.median(lum[m])) if mid is None else mid; H, W = img.shape; best = (0, None)
+    for i in m:
+        a, b, c = Uc[i]; la, lb, lc = np.linalg.norm(b - c), np.linalg.norm(c - a), np.linalg.norm(a - b); pr = la + lb + lc
+        if pr < 1e-9 or abs(lum[i] - mid) > 0.05: continue
+        r = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / pr; q = (a * la + b * lb + c * lc) / pr
+        x, y, w = int(q[0] * W), int(q[1] * H), max(1, int(r * W * 0.6)); spot = img[max(0, y - w):y + w + 1, max(0, x - w):x + w + 1]
+        if spot.max() - spot.min() < 0.12 and r > best[0]: best = (r, (q, r * 0.55))
+    return best[1]
+
+
+def loops(T, H):
+    """the borders of the faces H, as rings of points in the faces' own direction"""
+    E = {(int(T[f][k]), int(T[f][(k + 1) % 3])) for f in np.nonzero(H)[0] for k in range(3)}; nx = {a: b for a, b in E if (b, a) not in E}; out = []
+    assert len(nx) == sum((b, a) not in E for a, b in E), 'a border that touches itself'
+    while nx:
+        l = [min(nx)]
+        while nx[l[-1]] != l[0]: l.append(nx[l[-1]])
+        for a in l: del nx[a]
+        out.append(l)
+    return out
+
+
+def cut(X, T, Uc, L, names, lum, img):
+    """CUTS, done → X, T, the corners' UVs, the faces' pieces, how many faces came"""
+    n0 = len(T)
+    def cap(l, way, steps, m, spot, name, X, T, Uc, L):
+        """a ring of points closed: ring after ring of m points (each: how far along `way`, its size), then flat; no step = flat at once"""
+        n = len(l); Q = X[l]; C = Q.mean(0); at = [round(i * n / m) for i in range(m)]; F = []; last = list(l)
+        for q, (h, k) in enumerate(steps):
+            r = list(range(len(X), len(X) + m)); D = (Q[at] - C) * k; X = np.vstack([X, C + D - np.outer(D @ way, way) * q + way * h])   # (the second ring lies flat)
+            for i in range(m):
+                j = (i + 1) % m
+                if q: F += [(last[j], last[i], r[i]), (last[j], r[i], r[j])]; continue
+                lo, hi = at[i], at[j] if j else n; mid = (lo + hi + 1) // 2
+                F += [(l[(a + 1) % n], l[a], r[i] if a < mid else r[j]) for a in range(lo, hi)] + [(l[mid % n], r[i], r[j])]
+            last = r
+        a, b = 0, len(last) - 1; flip = True                                   # (flat: a zigzag across, no point more)
+        while b - a > 1:
+            c = a + 1 if flip else b - 1; F.append((last[c], last[a], last[b])); a, b = (c, b) if flip else (a, c); flip = not flip
+        F = np.array(F); u = np.cross(way, [0.0, 0.0, 1.0] if abs(way[2]) < 0.8 else [1.0, 0.0, 0.0]); u /= np.linalg.norm(u); v = np.cross(way, u); D = X[F] - C; big = np.linalg.norm(Q - C, axis=1).max()
+        return X, np.vstack([T, F]), np.vstack([Uc, spot[0] + np.stack([D @ u, D @ v], 2) / big * spot[1]]), np.append(L, np.full(len(F), names.index(name)))
+    of = lambda nm, mid=None: patch(Uc, L, names.index(nm), lum, img, mid)
+    spots = {'head': of('armR', 0.5), 'plug': of('chest', 0.18), 'armR': of('armR'), 'hole': of('waist')}
+    for group, stump, hole in CUTS:
+        H = np.isin(L, [names.index(g) for g in group]); ring = loops(T, H); assert len(ring) == 1, f'{group}: {len(ring)} borders'
+        l = ring[0]; Q = X[l]; C = Q.mean(0); up = np.cross(Q - C, np.roll(Q, -1, 0) - C).sum(0); up /= np.linalg.norm(up)
+        if up @ (X[np.unique(T[H])].mean(0) - C) < 0: up = -up                 # (up = from the hole into the piece that comes off)
+        new = {a: len(X) + i for i, a in enumerate(l)}; X = np.vstack([X, Q + up * 0.0003]); T = T.copy(); T[H] = [[new.get(int(a), int(a)) for a in t] for t in T[H]]; l2 = [new[a] for a in l]
+        if stump == 'head':
+            way = np.array(NECK[0]) / np.linalg.norm(NECK[0]); X, T, Uc, L = cap(l2, way, [NECK[1:]], 8, spots['head'], stump, X, T, Uc, L)
+            for i in np.nonzero(L == names.index('neck'))[0]: D = X[T[i]] - C; Uc[i] = spots['plug'][0] + D[:, [0, 1]] / 0.35 * spots['plug'][1]   # (half skin, half black cloth as painted: all of it the plug's cloth)
+            own = np.setdiff1d(l, T[L == names.index('chest')]); D = X[own] - C; X[own] = C + (D - np.outer(D @ up, up) * 0.75) * 0.97 - up * 0.01   # (its rim, spiky where the jaw was cut off it: laid flat)
+            X, T, Uc, L = cap(l[::-1], up, COLLAR, 8, spots['plug'], hole, X, T, Uc, L)
+        else: X, T, Uc, L = cap(l[::-1], up, [(0.06, 0.72)] if stump == 'armR' else [(0.025, 0.62)], 7, spots['armR' if stump == 'armR' else 'hole'], stump, X, T, Uc, L); X, T, Uc, L = cap(l2, up, [], 7, spots['hole'], hole, X, T, Uc, L)
+    assert not border(T), 'a cut left open'
+    return X, T, Uc, L, len(T) - n0
+
+
 # ---------------------------------------------------------------- 3. THE SKIN: a plate = one bone, whole; the undersuit + the bare skin between them = the smooth (harmonic) blend of the plates it touches
-BONE_OF = {'head': 'Head', 'chest': 'Chest', 'pelvis': 'Hips', 'spine': 'Spine', 'padL': 'PadL', 'padR': 'PadR', 'gauntletL': 'ForeArmL', 'handL': 'HandL', 'cannon': 'Cannon',
+BONE_OF = {'head': 'Head', 'neck': 'Chest', 'armL': 'UpperArmL', 'armR': 'UpperArmR', 'chest': 'Chest', 'pelvis': 'Hips', 'spine': 'Spine', 'padL': 'PadL', 'padR': 'PadR', 'gauntletL': 'ForeArmL', 'handL': 'HandL', 'cannon': 'Cannon',
            'thighL': 'ThighL', 'thighR': 'ThighR', 'kneeL': 'KneeL', 'kneeR': 'KneeR', 'shinL': 'ShinL', 'shinR': 'ShinR', 'footL': 'FootL', 'footR': 'FootR', 'toeL': 'ToeL', 'toeR': 'ToeR'}
 BONES = ['Hips', 'Spine', 'Chest', 'Head', 'PadL', 'PadR', 'UpperArmL', 'ForeArmL', 'HandL', 'UpperArmR', 'Cannon',
          'ThighL', 'KneeL', 'ShinL', 'FootL', 'ToeL', 'ThighR', 'KneeR', 'ShinR', 'FootR', 'ToeR']
-PARTS = ['head', 'chest', 'pelvis', 'spine', 'padL', 'padR', 'cannon', 'gauntletL', 'handL', 'thighL', 'thighR', 'kneeL', 'kneeR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR']
+PARTS = ['head', 'chest', 'pelvis', 'spine', 'padL', 'padR', 'cannon', 'gauntletL', 'handL', 'thighL', 'thighR', 'kneeL', 'kneeR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR', 'armL', 'armR']
+PART_OF = {'neck': 'chest'}
 # THE JOINTS (m, the mesh as made: he stands turned 20 deg to his right, his head turned back to the front)
 JOINT = {'Hips': (0.12, 1.12, -0.07), 'Spine': (0.13, 1.30, -0.08), 'Chest': (0.13, 1.46, -0.08), 'Head': (0.05, 1.98, -0.02),
          'ShoulderL': (0.60, 1.88, 0.13), 'ElbowL': (0.85, 1.45, 0.07), 'WristL': (0.84, 1.12, 0.33), 'ShoulderR': (-0.32, 1.88, -0.25), 'ElbowR': (-0.49, 1.42, -0.38),
@@ -228,16 +294,12 @@ def skin(X, T, names, L, area):
     for k in range(3): np.add.at(vote, (T[:, k], L), area + 1e-9)
     for i, nm in enumerate(names):
         if nm in SOFT: vote[:, i] = 0
-        if nm == 'head': vote[:, i] *= 1e6   # (all of the head follows the head: at the collar a shared point is the head's)
     rigid = vote.max(1) > 0; best = vote.argmax(1)
     W = np.zeros((n, nb)); part = np.zeros(n, np.int64); pin = rigid.copy()
-    for v in np.nonzero(rigid)[0]: W[v, BONES.index(BONE_OF[names[best[v]]])] = 1.0; part[v] = 1 + PARTS.index(names[best[v]])
+    for v in np.nonzero(rigid)[0]: W[v, BONES.index(BONE_OF[names[best[v]]])] = 1.0; nm = names[best[v]]; part[v] = 1 + PARTS.index(PART_OF.get(nm, nm))
     for box in PIN:
         m = np.all([(X[:, k] > box[k][0]) & (X[:, k] < box[k][1]) for k in range(3)], axis=0); W[m] = 0; W[m, BONES.index('Hips')] = 1.0; part[m] = 1 + PARTS.index('pelvis'); pin |= m
-    # the upper arms have no plate of their own: their middle is pinned to their bone
-    for s in 'LR':
-        a, b = JOINT['Shoulder' + s], JOINT['Elbow' + s]; d = b - a; near = np.zeros(n, bool); near[np.unique(T[L == names.index('arm' + s)])] = True
-        t = ((X - a) @ d) / float(d @ d); m = near & ~rigid & (t > ARM_PIN[0]) & (t < ARM_PIN[1]); W[m] = 0; W[m, BONES.index('UpperArm' + s)] = 1.0; pin |= m
+    m = np.all([(X[:, k] > CROTCH[k][0]) & (X[:, k] < CROTCH[k][1]) for k in range(3)], axis=0) & (part != 1 + PARTS.index('pelvis')) & rigid; W[m] = 0; part[m] = 0; pin[m] = False
     free = np.nonzero(~pin)[0]; at = {int(v): i for i, v in enumerate(free)}
     E = sorted({(min(int(t[k]), int(t[(k + 1) % 3])), max(int(t[k]), int(t[(k + 1) % 3]))) for t in T for k in range(3)})
     A = np.zeros((len(free), len(free))); B = np.zeros((len(free), nb))
@@ -256,6 +318,7 @@ def skin(X, T, names, L, area):
 # THE STREAK: the delivery painted a pale stripe over the black cloth inside his left collar (texture pixels of 1024: the box it lies in): those few faces take the plain cloth beside it
 STREAK, CLOTH = (964, 205, 990, 247), (993.5, 256.0)
 # THE BELT's BACK: the roof of the pack over the buckle is the belt's, never the waist's (m: x, y, z from … to)
+CROTCH = ((-0.09, 0.09), (0.88, 1.03), (-0.15, 0.12))   # (the thigh plates' inner tips under the crotch: cloth, they give)
 PIN = [((0.08, 0.27), (1.40, 1.4435), (-0.40, -0.2985)), ((0.195, 0.21), (1.42, 1.4435), (-0.30, -0.29))]
 
 
@@ -301,7 +364,7 @@ def quantize(W):
     return J, Q
 
 
-# ---------------------------------------------------------------- 4. THE NORMALS: by position (a UV seam is no edge), area-weighted as the delivery's own (its normal map was baked against those), split at a crease; the head + the bare skin never split
+# ---------------------------------------------------------------- 4. THE NORMALS: by position (a UV seam is no edge), area-weighted as the delivery's own (its normal map was baked against those), split at a crease; the head, the bare skin + the cloth never split
 CREASE = 62.0
 
 
@@ -387,7 +450,8 @@ def leg(s, Mh, d):
     u = D / L; x = (l1 * l1 - l2 * l2 + L * L) / (2 * L); h = math.sqrt(max(0.0, l1 * l1 - x * x))
     D0 = A0 - H0; u0 = D0 / np.linalg.norm(D0); b0 = (K0 - H0) - u0 * float((K0 - H0) @ u0); b0 /= np.linalg.norm(b0)
     hipturn = math.degrees(math.atan2(Mh[0, 2], Mh[2, 2]))
-    b = Ry(turn * 0.65 + hipturn * 0.35) @ b0; b = b - u * float(b @ u); b /= np.linalg.norm(b)
+    lie = d['hp'] * clamp((-d['hp'] - 15) / 50)   # (he goes down on his back: the knees point where his front points)
+    b = Ry(turn * 0.65 + hipturn * 0.35) @ Rx(lie) @ b0; b = b - u * float(b @ u); b /= np.linalg.norm(b)
     if d[s + 'o']: w = np.cross(b, u) * sg; w = w if w[0] * sg > 0 else -w; o = math.radians(d[s + 'o']); b = b * math.cos(o) + w * math.sin(o)
     K = H + u * x + b * h
     def frame(d_, b_): d_ = d_ / np.linalg.norm(d_); n = np.cross(d_, b_); n /= np.linalg.norm(n); return np.stack([d_, n, np.cross(n, d_)], 1)
@@ -493,7 +557,7 @@ IDLE = idle(0.0)
 # ---- THE SHOT: up, then into it
 LEVEL = BARREL_DOWN - 1.0
 RAISED = pose(hx=0.02, hy_=-0.03, hz=0.0, hy=-10, cy=-4, cp=0, cr=1.0, np=-5, ny=-2, by=0, up=LEVEL + 3, rp=4, rr=-10, lp=6, lr=14, le=18)
-BRACED = pose(hx=0.03, hy_=-0.15, hz=0.09, hy=-8, hp=13, cy=4, cp=24, cr=1.0, np=-9, ny=-3, nr=2.5, nx=0.03, nu=-0.055, nz=-0.035, by=0, up=LEVEL, rp=-20, rr=-24, ry=0, lp=-6, lr=2, le=26, wp=-4)
+BRACED = pose(hx=0.03, hy_=-0.145, hz=0.06, hy=-4, hp=19, cy=4, cp=24, cr=1.0, np=-9, ny=-3, nr=2.5, nx=0.03, nu=-0.055, nz=-0.035, by=0, up=LEVEL, rp=-20, rr=-24, ry=0, lp=-6, lr=2, le=26, wp=-4)
 KICKED = pose(hx=0.05, hy_=-0.21, hz=-0.12, hy=-14, hp=-5, cy=-14, cp=-13, cr=2.0, np=-4, ny=-2, by=-3, up=LEVEL + 13, rp=26, rr=-14, rs=0.07, lp=14, lr=12, le=30, wp=6)
 SAG = pose(hx=0.04, hy_=-0.17, hz=-0.06, hy=-17, hp=0, cy=-20, cp=-3, cr=1.0, np=-6, ny=-1, by=-14, up=14, rp=8, rr=-8, rs=0.03, lp=6, lr=8, le=16)
 
@@ -507,11 +571,15 @@ def fire(t):
 
 
 # ---- THE FALL: the hit, the knees go, he comes down on his back
-HIT = pose(hy_=-0.06, hz=-0.07, hp=-8, cp=-20, cy=-14, np=-2, up=14, by=-24, rr=-10, rp=-5, lp=-12, lr=18, le=10)
-BUCK = pose(hy_=-0.36, hz=-0.22, hp=-22, hy=-12, cp=-22, cy=-10, np=4, up=8, by=-32, rr=-24, rp=-6, lp=-16, lr=30, le=14, Ro=12, Lo=6)
-FALL = pose(hy_=-0.66, hz=-0.44, hp=-52, hy=-8, cp=-56, cy=-6, np=-22, nr=-6, up=22, by=-44, rr=-38, rp=-14, lp=-24, lr=48, le=22, Lz=0.10, Rz=0.06, La=6, Lp=-30, Rp=-20, Ro=24, Lo=12, Rr=10, Lr=8)
-DOWN = pose(hy_=-0.85, hz=-0.52, hp=-84, hy=-4, cp=-90, cy=-2, np=-116, ny=8, nr=-14, nt=-30, nz=-0.11, up=32, by=-66, rr=-58, rp=8, lp=12, lr=62, le=4, wp=22, Lz=0.27, La=10, Lp=-66, Ra=-6, Rx=-0.12, Rz=0.27, Rp=-58, Lr=26, Rr=44, Ro=68, Lo=20)
-SPINE_, ARM_, GUN_ = ('Hips', 'Spine', 'Chest', 'Head', 'PadL', 'PadR', 'ThighL', 'ThighR'), ('ForeArmL', 'HandL'), ('Cannon',)
+HIT = pose(hy_=-0.06, hz=-0.07, hp=-8, cp=-20, cy=-14, np=-6, up=14, by=-24, rr=-10, rp=-5, lp=-10, lr=14, le=10)
+BUCK = pose(hy_=-0.36, hz=-0.22, hp=-24, hy=-12, cp=-26, cy=-10, np=-8, nr=-3, up=8, by=-30, rr=-18, rp=-8, lp=-14, lr=20, le=16, Ro=10, Lo=6)
+FALL = pose(hy_=-0.62, hz=-0.42, hp=-56, hy=-8, cp=-58, cy=-6, np=-42, nr=-6, nt=-6, up=20, by=-26, rr=-20, rp=-18, lp=-22, lr=20, le=24, Lz=0.10, Rz=0.08, La=6, Ra=14, Lp=-34, Rp=-30, Ro=24, Lo=14, Rr=14, Lr=10)
+DOWN = pose(hy_=-0.75, hz=-0.52, hp=-88, hy=-3, hr=0, cp=-91, cy=-7, np=-112, ny=-2, nr=-13, nt=-20, nz=-0.085, nu=-0.05, up=36, by=-22, rr=-14, rp=10, lp=15, lr=13, le=-6, wp=8, wr=0,
+            La=8, Lx=-0.12, Lz=0.4, Lp=-74, Lr=30, Lo=24, Ra=22, Rx=-0.12, Rz=0.4, Rp=-70, Rr=48, Ro=46)
+REACH = 0.993
+BEND = {'L': 15.0, 'R': 24.0}                                                   # deg: the knees of the fallen body
+SPINE_, ARM_, GUN_ = ('Hips', 'Spine', 'Chest', 'ThighL', 'ThighR'), ('ForeArmL', 'HandL'), ('Cannon',)
+LIMBS = [k for k in KEYS if k[0] in 'nulrw' or k in ('by', 'br')]                # the head, the arms, the cannon: they come down after the body
 
 
 def lowest(d, V, bones):
@@ -519,37 +587,53 @@ def lowest(d, V, bones):
     G, _ = solve(d); return min(float((V[b] @ G[b][1, :3] + G[b][1, 3]).min()) for b in bones)
 
 
+def half(lo, hi, over):
+    """the edge between lo (over) and hi (not)"""
+    for _ in range(24):
+        m = (lo + hi) / 2
+        if over(m): lo = m
+        else: hi = m
+    return lo
+
+
 def landed(V):
-    """DOWN, laid on the roof: the back, the left arm and the cannon each touch it, none goes through"""
-    d = dict(DOWN)
-    for _ in range(4): d['hy_'] += 0.004 - lowest(d, V, SPINE_)
-    for f in 'LR': d[f + 'y'] = 0.0; d[f + 'y'] = 0.003 - lowest(d, V, ('Foot' + f, 'Toe' + f))
-    for key, bones, lo, hi in (('ly', ARM_, 0.0, 45.0), ('up', GUN_, 0.0, 70.0), ('np', ('Head',), -122.0, -90.0)):
-        rise = lowest(dict(d, **{key: hi}), V, bones) > lowest(dict(d, **{key: lo}), V, bones)
-        for _ in range(24):
-            m = (lo + hi) / 2; low = lowest(dict(d, **{key: m}), V, bones) < 0.004
-            if low == rise: lo = m
-            else: hi = m
-        d[key] = (lo + hi) / 2
+    """DOWN, laid on the roof: hips, upper back, heels, the left arm, the cannon and the head each touch it, none goes through"""
+    d = dict(DOWN); lean = d['cp'] - d['hp']; ts = lambda h: dict(d, hp=h, cp=h + lean)
+    d = ts(half(-75.0, -105.0, lambda h: lowest(ts(h), V, ('Hips',)) < lowest(ts(h), V, ('Chest',))))
+    for _ in range(3):
+        d['hy_'] += 0.003 - lowest(d, V, SPINE_)
+        for f in 'LR':
+            d[f + 'y'] += 0.003 - lowest(d, V, ('Foot' + f, 'Toe' + f)); reach = math.cos(math.radians(BEND[f] / 2))
+            d[f + 'z'] = half(0.0, 0.9, lambda z: leg(f, solve(d)[0]['Hips'], dict(d, **{f + 'z': z}))[1] < reach)
+    for key, bones, lo, hi in (('lp', ARM_, -20.0, 60.0), ('rp', GUN_, -20.0, 60.0), ('np', ('Head',), d['cp'], d['cp'] - 25.0)):
+        d[key] = half(lo, hi, lambda a: lowest(dict(d, **{key: a}), V, bones) > 0.003)
     return d
 
 
 def death(t, V, E):
-    """E = where he comes to lie (`landed`)"""
-    up = dict(E, hy_=E['hy_'] + 0.035, cp=E['cp'] + 5, np=E['np'] + 9, ly=E['ly'] - 9, up=E['up'] + 5); hit = dict(E, np=E['np'] + 30)   # (the head comes down last)
-    d = track([(0.0, IDLE, None), (0.10, HIT, lambda k: out_(k, 1.6)), (0.28, BUCK, lambda k: in_(k, 1.4)), (0.44, FALL, lambda k: k), (0.60, hit, lambda k: in_(k, 1.4)), (0.70, up, lambda k: out_(k, 2)), (0.82, E, lambda k: in_(k, 2)), (1.0, E, ease)], t)
-    low = lowest(d, V, SPINE_)
+    """E = where he comes to lie (`landed`): the body hits at 0.6 s and heaves once, the cannon, the arm and the head come down after it"""
+    fall = [(0.0, IDLE, None), (0.10, HIT, lambda k: out_(k, 1.6)), (0.28, BUCK, lambda k: in_(k, 1.4)), (0.44, FALL, lambda k: k)]
+    late = dict(E, np=E['np'] + 24, nt=E['nt'] * 0.4, nr=E['nr'] * 0.4, lp=E['lp'] - 20, lr=E['lr'] + 6, le=E['le'] + 12, rp=E['rp'] - 16, rr=E['rr'] - 4, up=E['up'] - 6)
+    heave = dict(E, hy_=E['hy_'] + 0.085, hp=E['hp'] + 2, cp=E['cp'] + 4)
+    bump = dict(E, np=E['np'] + 5, lp=E['lp'] - 5, rp=E['rp'] - 4)
+    body = track(fall + [(0.60, E, lambda k: in_(k, 1.5)), (0.69, heave, lambda k: out_(k, 2)), (0.80, E, lambda k: in_(k, 2)), (1.0, E, ease)], t)
+    limb = track(fall + [(0.60, late, lambda k: in_(k, 1.3)), (0.73, E, lambda k: in_(k, 1.6)), (0.79, bump, lambda k: out_(k, 2)), (0.87, E, lambda k: in_(k, 2)), (1.0, E, ease)], t)
+    d = {k: limb[k] if k in LIMBS else body[k] for k in KEYS}
+    low = lowest(d, V, SPINE_ + ('PadL', 'PadR'))
     if low < 0: d['hy_'] -= low
     for f in 'LR':
+        for _ in range(40):   # (a leg never pulled straight: its heel drags along)
+            if leg(f, solve(d)[0]['Hips'], d)[1] < REACH: break
+            d[f + 'z'] -= 0.01
         low = lowest(d, V, ('Foot' + f, 'Toe' + f)); d[f + 'y'] -= min(low, 0.0)
-    for key, bones, sg in (('ly', ARM_, -1), ('up', GUN_, 1)):
-        for _ in range(60):
-            if lowest(d, V, bones) >= -0.002: break
-            d[key] += sg * 1.0
+    for key, bones in (('lp', ARM_), ('rp', GUN_), ('np', ('Head',))):
+        for _ in range(80):
+            if lowest(d, V, bones) >= -0.001: break
+            d[key] += 1.0 if key == 'np' else -1.0
     return d
 
 
-CLIPS = [('walk', walk, True, WALK['len'], None), ('idle', idle, True, 2.4, 10), ('aim', aim, False, 1.0, None), ('fire', fire, False, 0.7, None), ('death', death, False, 1.0, None)]
+CLIPS = [('walk', walk, True, WALK['len'], None), ('idle', idle, True, 2.4, 5), ('aim', aim, False, 1.0, None), ('fire', fire, False, 0.7, None), ('death', death, False, 1.0, None)]
 
 
 # ---------------------------------------------------------------- THE BUILD
@@ -565,21 +649,24 @@ def build(ctx):
             w = np.array([a + 0.5, b + 0.5, 5 - a - b]); w /= w.sum(); u = (UV[F] * w[None, :, None]).sum(1); n += 1
             lum += img[np.clip((u[:, 1] * H).astype(int), 0, H - 1), np.clip((u[:, 0] * Wd).astype(int), 0, Wd - 1)].mean(1)
     lum /= n
-    names, L, _ = pieces(X, T, lum); _, area, _ = face_frame(X, T)
+    names, L, _ = pieces(X, T, lum); light = img.mean(2); Uc, n = repaint(UV[F], light); lines.append(f'{n} faces of the pale streak in the left collar take the plain cloth')
+    X, T, Uc, L, n = cut(X, T, Uc, L, names, lum, light); lines.append(f'the head, the gun arm + the knee caps cut free, every hole plugged: {n} faces'); _, area, _ = face_frame(X, T)
     W, part = skin(X, T, names, L, area); Ji, Wi = quantize(W)
-    bare = np.array([names[i] in ('head', 'neck', 'armL', 'armR') for i in L]); C = normals(X, T, bare)
-    pc = T.reshape(-1); flat = np.arange(len(pc)).reshape(-1, 3); light = img.mean(2); Uc, n = repaint(UV[F], light); lines.append(f'{n} faces of the pale streak in the left collar take the plain cloth')
+    bare = np.array([names[i] in ('head', 'neck', 'armL', 'armR') + SOFT for i in L]); C = normals(X, T, bare)
+    pc = T.reshape(-1); flat = np.arange(len(pc)).reshape(-1, 3)
     _, ui = np.unique(np.round(np.hstack([X[pc], Uc.reshape(-1, 2)]), 5), axis=0, return_inverse=True); ui = ui.reshape(-1); UU = np.zeros((ui.max() + 1, 2)); UU[ui] = Uc.reshape(-1, 2); UU = inset(UU, ui[flat], light)
     out = dict(P=X[pc], N=C.reshape(-1, 3), UV=UU[ui], F=flat, COL=None, PAINT=np.zeros(len(pc), np.int64), J=Ji[pc], W=Wi[pc], PART=part[pc].astype(np.uint8), textured=True)
     # the poses
-    rows, clips = [], {}; far = 0; one = W.argmax(1); V = {b: X[(part > 0) & (one == i)] for i, b in enumerate(BONES)}; end = landed(V)
+    rows, clips = [], {}; far = 0; one = W.argmax(1); V = {b: X[(part > 0) & (one == i)] for i, b in enumerate(BONES)}; end = landed(V); far2 = 0
     for name, fn, loop, ln, rate in CLIPS:
         r = rate or fps; frames = int(round(ln * r)) + (0 if loop else 1); clips[name] = dict(row=len(rows), frames=frames, len=ln, loop=loop)
         if name == 'walk': clips[name]['speed'] = WALK['speed']
         prev = None
         for f in range(frames + 1):
             t = (f % frames) / frames if loop else min(f, frames - 1) / (frames - 1) * ln
-            G, reach = solve(fn(t, V, end) if fn is death else fn(t)); far = max(far, reach); row = np.zeros((len(BONES), 8))
+            G, reach = solve(fn(t, V, end) if fn is death else fn(t)); row = np.zeros((len(BONES), 8))
+            if fn is death: far2 = max(far2, reach)
+            else: far = max(far, reach)
             for b, bnm in enumerate(BONES):
                 q = quat(G[bnm][:3, :3])
                 if prev is not None and q @ prev[b, :4] < 0: q = -q
@@ -590,7 +677,7 @@ def build(ctx):
     assert (Wi.sum(1) == 255).all() and (hi[part > 0] == 255).all(), 'a plate on two bones'
     assert set(part) == set(range(len(PARTS) + 1)), 'a part without a vertex'
     assert (part[np.unique(T[L == names.index('head')])] == 1 + PARTS.index('head')).all(), 'the head is not whole'
-    assert far < 0.97, f'a leg locked straight ({far:.3f})'
+    assert far2 < 0.997 and far < 0.97, f'a leg locked straight ({far:.3f}, fallen {far2:.3f})'
     low, k = 9.0, 0
     for name, c_ in clips.items():
         for f in range(c_['frames']):
