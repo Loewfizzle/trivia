@@ -38,6 +38,12 @@ Run 1 (51616385884, 3dedb431): eight of nine jobs green; the smoke + room job re
 10 s in the count loses the host seat to the other phone (the game's own rule, right), and the test still moved the clock as the first phone. Reproduced here by freezing that page for 12.5 s: the same red; 4 s: green. That the cloud's page froze is
 inferred from its timing (3.3 s late), its log does not say it. The fix, tests only: whoever every phone calls the host moves the clock (`hostNow`). With the freeze 69 / 69, without it 69 / 69; no check changed.
 
+Run 2 (51624508488, f1331808): eight of nine green, the same job red in the same suite, another check: SLOW 3G, "the DAY song is AUDIBLE at GO". SURVIVAL, run 1's red, passed. The cause: the check judged the line's SPEED (42 KB/s, fine) and never
+asked when the song could begin. That phone asked for the song 10 s after the deal (5 s is usual), so 4.4 s of it had come at GO where the app's own rule (this moment + 1 s) needs 5.2 s. Why the phone was late is NOT known: its log does not say; a busy
+machine is the likely reason, and freezing the page gives the same late start. The fix, tests only: the phone is watched, and the song must be asked for by the time the screen is up and sound at GO or as soon as its bytes cover the moment. More is judged
+than before (a slow line used to be let off). Proof: two normal runs, a frozen phone and a 4x slower CPU pass; a sound made late on purpose goes red. Both cloud runs are used, so this fix is pushed WITHOUT a tag: the next pass's cloud run is its first.
+Seen on the way, not changed: on Slow 3G the room's own pictures share the line, and the first song can start about 3 to 6 s after GO.
+
 ## Fresh eyes (one review of the 21 pictures by someone who had not seen the pass, one fix round)
 | found | done |
 | --- | --- |

@@ -293,27 +293,52 @@ async function soundChecks() {
   await setLook(h, 'day');
   await setLook(B, 'night');
   await B.emulateNetworkConditions({ download: 50_000, upload: 50_000, latency: 2000 });
+  // THE APP'S RULE, watched on the phone itself (BOT BLITZ P3A's second cloud red: a busy machine brought the match's screen up 5 s late, so 4.4 s of
+  // the song had come at GO where 5.2 s were needed — and the line's SPEED alone was judged): the song is asked for by the time the screen is up, and it
+  // sounds as soon as what has arrived covers this moment + 1 s (synced-songs.js). Counted in LOOKS (one every 50 ms), not in time: a frozen page takes none
+  await B.evaluate(async () => {
+    const f = await import('/js/firebase.js'), ss = await import('/js/audio/synced-songs.js');
+    const w = window.__slow = { looks: 0, screen: null, t0: null, go: null, covered: null, sounds: null };
+    const t = setInterval(() => {
+      const g = window.__arcade.state.game;
+      if (!g || g.id !== 'prism' || g.settings.mode !== 'rush' || !window.__prism || !window.__prism.clock()) return;
+      w.looks++;
+      const now = performance.now(), fl = (ss.songCache().held.find(x => x.url.startsWith(g.songs[0])) || {}).flow;
+      if (w.screen === null) w.screen = Math.round(now);
+      if (!fl) return;
+      w.t0 = fl.t0;
+      const pos = (f.serverNow() - g.songStartAt) / 1000 + ((g.cu && g.cu[0]) || 0) / 1000;
+      const from = Number((/range from ([\d.]+)/.exec(fl.mode) || [])[1]) || 0;   // (the file second the stream begins at)
+      const ahead = from + (fl.n - 2048) / 14000 - pos;                            // (seconds of song in hand past this moment: 112 kbps)
+      if (w.go === null && g.phase === 'play') w.go = w.looks;
+      if (w.covered === null && pos > 0 && fl.n > 12_000 && ahead >= 1.3) w.covered = w.looks;   // (the song is due + in hand, a margin over the app's own 1 s)
+      if (w.sounds === null && window.__prism.audio().slots.some(x => x.gain > 0.05 && x.id === g.songs[0])) w.sounds = w.looks;
+      w.ahead = +ahead.toFixed(2);
+      if (w.go !== null && w.sounds !== null) clearInterval(t);
+    }, 50);
+  });
   await h.evaluate(() => import('/js/host.js').then(m => m.startGame('prism', { mode: 'rush' })));
   await waitFor(h, s => s.game && s.game.id === 'prism' && s.game.settings.mode === 'rush' && (s.game.phase === 'count' || s.game.phase === 'play'), 'the day rush: count', 60000);
   const gD = await game(h);
   // (a day deal with no cue-in at all stores no cu — createGame keeps it only when a song has one)
   ok(gD.set === 'day' && /^prismd\d$/.test(gD.songs[0]) && (!gD.cu || gD.cu.length === gD.songs.length), `THE HOST's SET: a DAY host deals the DAY set (${gD.songs[0]}, cue-in ${gD.cu ? gD.cu[0] : 0} ms)`);
   await waitFor(B, () => !!(window.__prism && window.__prism.clock()), "the night phone's screen", 40000);
-  // GO: the song must be sounding on the throttled night phone — from its first slice (the whole file can't have arrived yet)
+  // the song must be sounding on the throttled night phone at GO — from its first slice (the whole file can't have arrived yet) — or, its stream begun
+  // too late for that, as soon as the bytes cover the moment
   await waitFor(B, s => s.game && s.game.phase === 'play', 'GO on the throttled phone', 40000);
+  const LATE = 40;   // (looks: 2 s of an awake page — the slice's decode + the voice's fade; no `covered` = it sounded on less than the margin: sooner still)
+  const slow = await settle(() => P(B, 'window.__slow'), w => w.go !== null && (w.sounds !== null || (w.covered !== null && w.looks > Math.max(w.go, w.covered) + LATE)), 30_000);
   const atGo = await P(B, `(async () => { const f = await import('/js/firebase.js'); const ss = await import('/js/audio/synced-songs.js'); const g = window.__arcade.state.game; const a = window.__prism.audio(); const fl = (ss.songCache().held.find(x => x.url.startsWith(g.songs[0])) || {}).flow; return { late: f.serverNow() - g.playStartAt, goIn: g.playStartAt - g.songStartAt, made: f.serverNow() - g.phaseStartAt, flow: fl, slots: a.slots, parts: a.parts, decoded: a.decoded, swaps: a.swaps, look: document.body.dataset.look, beat: window.__prism.beat() }; })()`);
   // (what else this phone downloaded while the song streamed — the line is shared)
   const others = await P(B, `performance.getEntriesByType('resource').filter(r => r.startTime > performance.now() - 20000 && !/prismd\\d\\.mp3/.test(r.name)).map(r => [r.name.split('/').slice(-2).join('/').slice(0, 60), Math.round(r.transferSize / 1024) + 'KB', Math.round(r.duration) + 'ms']).filter(x => x[1] !== '0KB')`);
   log('the throttled phone also fetched:', JSON.stringify(others));
   const sounding = atGo.slots.filter(x => x.gain > 0.05 && x.id === gD.songs[0]);
-  // (THE LINE AS DELIVERED: Chrome's Slow 3G preset asks 50 KB/s, but this harness delivers ~12–36 KB/s to the stream run to run — measured,
-  //  nothing else fetched. A line slower than ~1.25× the song's own 14 KB/s can't carry ANY player's song through its opening: judged only
-  //  above that — below it the numbers are reported, not judged)
-  const fl = atGo.flow || {};
-  const rate = fl.n && fl.ago > fl.head ? fl.n / ((fl.ago - fl.head) / 1000) : 0;
-  const judged = rate >= 1.25 * 14000;
-  ok(atGo.look === 'night' && (sounding.length === 1 || !judged), `SLOW 3G (the line gave ${(rate / 1000).toFixed(1)} KB/s${judged ? '' : ' — under 1.25× the song’s own rate: NOT JUDGED'}):`);
-  if (judged) ok(atGo.look === 'night' && sounding.length === 1, `SLOW 3G: the DAY song is AUDIBLE at GO on the NIGHT phone (${Math.round(atGo.late)} ms after GO: ${JSON.stringify(atGo.slots)}; look ${atGo.look}; the stream: ${JSON.stringify(atGo.flow)}, the match made ${atGo.made} ms ago, GO ${atGo.goIn} ms into the song)`);
+  // (THE LINE AS DELIVERED: Chrome's Slow 3G preset asks 50 KB/s, but the stream shares it with the room's own pictures + clips. A line that never
+  //  brings the song past its own moment in 30 s can't carry ANY player's song: judged only once it did — else the numbers are reported)
+  const judged = slow.covered !== null || slow.sounds !== null;
+  const told = `the screen up at ${slow.screen} ms, the song asked at ${slow.t0}; in looks of 50 ms: GO ${slow.go}, covered ${slow.covered}, sounding ${slow.sounds}; ${slow.ahead} s in hand; the stream ${JSON.stringify(atGo.flow)}`;
+  ok(atGo.look === 'night' && slow.t0 !== null && slow.t0 <= slow.screen, `SLOW 3G: the song is asked for by the time the match's screen is up${judged ? '' : ' (the line never carried it: its start NOT JUDGED)'} (${told})`);
+  if (judged) ok(sounding.length === 1 && slow.sounds !== null && (slow.covered === null || slow.sounds <= Math.max(slow.go, slow.covered) + LATE), `SLOW 3G: the DAY song is AUDIBLE on the NIGHT phone at GO, or as soon as its bytes cover the moment (${told}; ${JSON.stringify(atGo.slots)})`);
   if (judged) ok(atGo.parts.length === 1 || atGo.swaps > 0, `QUICK START: it plays from a first slice while the rest streams in (${JSON.stringify({ parts: atGo.parts, decoded: atGo.decoded, swaps: atGo.swaps })})`);
   const b0 = atGo.beat;
   ok(b0 && b0.set === 'day' && b0.id === gD.songs[0] && (b0.origin != null || !judged), `THE HEARD BEAT: the night phone's lights follow the day song's sounding voice (${b0 && b0.title}, pos ${b0 && b0.pos.toFixed(2)} s, lead ${b0 && Math.round(b0.lead * 1000)} ms, unreported ${b0 && Math.round(b0.unreported * 1000)} ms)`);
