@@ -3,9 +3,9 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { TICK_HZ, FP, LANE_HALF, START, MUL, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN } from './tuning.js';
+import { TICK_HZ, FP, LANE_HALF, START, MUL, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, WALL } from './tuning.js';
 import { TOUR_SEED, STRESS_SEED, COMBAT_SEED } from './course.js';
-import { createRun, steer, step, isOver, reachOf, resultOf } from './engine.js';
+import { createRun, steer, step, isOver, reachOf, hpOf, resultOf } from './engine.js';
 import { autopilot } from './bot.js';
 import { CUES, GATE_CUE, EVENT_CUE, cue, music } from './cues.js';
 import { createView } from './view.js';
@@ -75,6 +75,9 @@ export function createStage(app, o = {}) {
       } else if (EVENT_CUE[e.k]) cue(EVENT_CUE[e.k], e);
       view.event(e, run);
     }
+    // (what fills + what cracks: a hook a tick at most each — `heard` is this file's, the rules never read it)
+    for (const r of run.rows) if (r.l) { for (const [side, g] of [[0, r.l], [1, r.r]]) if (g.fill && g.fill !== g.heard) { g.heard = g.fill; cue(CUES.FILL, { i: r.i, side, fill: g.fill / g.need }); } break; }
+    for (const T of run.things) if (T.k === WALL && T.hp && T.hp !== T.heard) { if (T.heard) cue(CUES.WALL, { hp: hpOf(T) }); T.heard = T.hp; break; }
     // (the army's reach moves with its count: the thumb's ask stays inside it)
     if (run.count > 0) { const r = reachOf(run.count) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
     if (isOver(run) && state === 'run') state = 'over';
