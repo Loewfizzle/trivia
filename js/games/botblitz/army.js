@@ -1,6 +1,6 @@
 // BOT BLITZ — THE ARMY's OWN MATHS (docs/botblitz.md "THE RULES"): its width + length by its count, how far it steers, its columns, what it shoots in one approach,
 // what a gate makes of it. PURE + integers: the engine, the course (what a pair is worth at the expected army), the autopilot + the picture all read this one file.
-import { MG, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED } from './tuning.js';
+import { MG, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED, FAST } from './tuning.js';
 
 /** whole division, down */
 export const div = (a, b) => Math.floor(a / b);
@@ -12,6 +12,8 @@ export function isqrt(n) {
   return r;
 }
 export const clamp = (v, r) => (v < -r ? -r : v > r ? r : v);
+/** how far the army rolls a tick at the distance `y` */
+export const speedAt = y => SPEED + (y <= FAST.from ? 0 : Math.min(FAST.more, div((y - FAST.from) * FAST.more, FAST.over)));
 /** the army's half width (FP) in the open — a pure function of its count; past BODIES on a slowing curve up to WIDE_AT */
 export const halfWidth = n => (n < 1 ? 0 : BOT_HALF + isqrt((Math.min(n, BODIES) - 1) * WIDTH_K) + (n > BODIES ? isqrt((Math.min(n, WIDE_AT) - BODIES) * WIDE_K) : 0));
 /** its half length: past WIDE_AT only this grows */
@@ -35,9 +37,9 @@ export const colsOf = n => (n < 1 ? 0 : Math.min(COLS, 1 + div((halfWidth(n) - B
 export const colAt = (cx, l, r, c, m) => (m < 2 ? cx : cx - l + div((2 * c + 1) * (l + r), 2 * m));
 /** the hits a second (× 60) of `m` columns with the gun `g` */
 export const rateOf = (g, m) => (m < 1 ? 0 : GUNS[g].base + GUNS[g].per * m);
-/** the hits an army of `n` lands on the gate it faces in ONE whole approach, standing as far on that side as it can (and `all` = on both) */
-export function approach(n, g) {
-  const m = colsOf(n), all = div(rateOf(g, m) * div(LIT, SPEED), 3600), cx = Math.min(reachOf(n), 2250), l = leftOf(n, cx), r = rightOf(n, cx); let on = 0;
+/** the hits an army of `n` lands on the gate it faces in ONE whole approach at the speed `v`, standing as far on that side as it can (and `all` = on both) */
+export function approach(n, g, v = SPEED) {
+  const m = colsOf(n), all = div(rateOf(g, m) * div(LIT, v), 3600), cx = Math.min(reachOf(n), 2250), l = leftOf(n, cx), r = rightOf(n, cx); let on = 0;
   for (let c = 0; c < m; c++) if (colAt(cx, l, r, c, m) > 0) on++;
   return { all, face: m ? div(all * on, m) : 0 };
 }

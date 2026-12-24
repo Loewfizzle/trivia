@@ -2,8 +2,8 @@
 // still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked beam or ring, picks up strays.
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
-import { applyGate, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive } from './engine.js';
-import { ADD, GUN, SPEED, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, SN, TR, SHIELD, ROCKETS, ARC, MEGA, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
+import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive } from './engine.js';
+import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, SN, TR, SHIELD, ROCKETS, ARC, MEGA, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -11,22 +11,22 @@ export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0
 export function worth(run, row, g, fire = true) {
   if (g.op === GUN) return g.n === RIFLE ? run.count * 2 + 6 : run.count + Math.max(10, run.count * (run.mini > 200 ? 0.08 : 0.24));
   if (!fire || !isLive(g.op)) return applyGate(run.count, g.op, g.n);
-  const left = Math.max(0, Math.min(LIT, row.y - run.y) / SPEED / 60 - 0.25), h = rateNow(run) / 60 * left * worthAt(row.i) * (run.count > 200 && !isMega(run) ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
+  const v0 = speedAt(run.y), left = Math.max(0, Math.min(LIT, row.y - run.y) / v0 / 60 - 0.25), h = rateNow(run) / 60 * left * worthAt(row.i) * (run.count > 200 && !isMega(run) ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
   return v < 1 ? 0 : v;
 }
 /** the better side of the pair ahead: −1 left · 1 right (a tie: the left). `rule` — 'live' the + / − side whatever it says · 'lock' the × ÷ (or gun) side · a number 0 – 1 =
- *  how often it is right (told by the seed + the beat: the same run each time) */
-export function betterSide(run, rule = 1) {
+ *  how often it is right (told by the seed + the beat + `who` plays: the same run each time) */
+export function betterSide(run, rule = 1, who = '') {
   const R = nextRow(run); if (!R) return -1;
   const L = isLive(R.l.op), r = isLive(R.r.op), good = worth(run, R, R.r) > worth(run, R, R.l) ? 1 : -1;
   if (typeof rule === 'string') return L === r ? good : (rule === 'live') === r ? 1 : -1;
-  return rule < 1 && hashString(`${run.seed}|${R.i}`) % 1000 >= rule * 1000 ? -good : good;
+  return rule < 1 && hashString(`${run.seed}|${who}${R.i}`) % 1000 >= rule * 1000 ? -good : good;
 }
 const shared = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
 
 /** where the careful bot wants to stand */
-export function wants(run, rule = 1) {
-  const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0));
+export function wants(run, rule = 1, who = '') {
+  const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y);
   const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9;
   for (let j = 0; j < N; j++) {
@@ -60,7 +60,7 @@ export function wants(run, rule = 1) {
   return best;
 }
 /** the ask's next place: `rate` FP a tick from `from` · `worst` = it always takes the worse gate and looks at nothing else · `rule` = betterSide's */
-export function autopilot(run, { rate = 90, away = 2100, worst = false, from = run.x, rule = 1 } = {}) {
-  const to = worst ? -betterSide(run) * Math.min(away, reachAt(run)) : Math.round(wants(run, rule)), d = to - from;
+export function autopilot(run, { rate = 90, away = 2100, worst = false, from = run.x, rule = 1, who = '' } = {}) {
+  const to = worst ? -betterSide(run) * Math.min(away, reachAt(run)) : Math.round(wants(run, rule, who)), d = to - from;
   return Math.round(from + (d > rate ? rate : d < -rate ? -rate : d));
 }

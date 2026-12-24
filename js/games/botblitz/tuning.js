@@ -1,15 +1,17 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 3;
+export const RULES = 4;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
 export const FP = 1000;
 /** the causeway: half its width between the rails */
 export const LANE_HALF = 4500;
-/** the army rolls this far a tick (7.2 units a second) */
+/** the army rolls this far a tick (7.2 units a second) — at first … */
 export const SPEED = 120;
+/** … then it rolls GENTLY FASTER (P3A): from FAST.from (1:30) on, FAST.more a tick more (+30 %) over the next FAST.over (by about 4:00). By the DISTANCE alone — army.js#speedAt */
+export const FAST = Object.freeze({ from: 648000, over: 1242000, more: 36 });
 /** START AS ONE (the owner, P2): the army at the start · the most it can ever count */
 export const START = 1, COUNT_MAX = 9999;
 /** the army is at its FULL width's root here (the bodies drawn: swarm.js#bodiesOf — decoration, the number keeps counting) */
@@ -58,8 +60,6 @@ export const ENEMIES = Object.freeze(['blob', 'snatcher', 'tripod', 'rogues'].ma
 export const isEnemy = k => k >= BLOB && k <= ROGUES;
 /** THE ROLLING ROCKS: four lanes, how wide (half) + deep, how fast they roll at you a tick, from how far ahead they roll (2.7 s of it; they are in sight before that), the overlap that is free */
 export const ROCK_LANES = Object.freeze([-3375, -1125, 1125, 3375]), ROCK_W = 950, ROCK_D = 900, ROCK_V = 40, ROCK_AT = 26000, ROCK_FREE = 300;
-/** what a rock that starts to roll ROCK_AT ahead covers before it meets the army */
-export const ROCK_ROLL = ROCK_AT * ROCK_V / (SPEED + ROCK_V);
 /** the SNATCHER: how far ahead it hovers, its half width, its beam's, how fast it follows; a turn = track, warn (the spot is locked), beam; its turns;
  *  the beam lifts 1 / LIFT of what stands in it a tick */
 export const SN = Object.freeze({ f: 7600, w: 1250, beam: 1150, v: 58, track: 62, warn: 46, on: 72, turns: 2, lift: 130, side: 3200 });
@@ -81,9 +81,18 @@ export const AR = Object.freeze({ every: 24, hits: Object.freeze([10, 7, 5, 3]) 
 /** MEGA BOT (P2B): the army runs together into ONE narrow giant for his 8 s (the join, the fight + the warning are all inside them). `half` + `long` = what he covers (half) ·
  *  `step` = a step of his (ticks: the picture's feet + the sound's) · `join` = the ticks he is made in · `warn` = the last second · `back` = the ticks the army's width takes to come back · `aim` = the help at his cannon's edge · THE BURST's wave
  *  clears the crowds + rocks up to `wave` ahead and hits all else there for `hit`; it waits for a laser gate or a rock nearer than `clear` */
-export const MG = Object.freeze({ half: 1100, long: 900, step: 24, join: 48, warn: 60, back: 30, aim: 700, wave: 9000, hit: 40, clear: 2600 });
+export const MG = Object.freeze({ half: 1375, long: 1125, step: 24, join: 48, warn: 60, back: 30, aim: 700, wave: 9000, hit: 40, clear: 2600 });
 /** THE LASER GATES (P2B): beams across the whole lane but for ONE gap (its middle `x`, half as wide as `w`). What stands outside it costs LZ.cost % of its share of the army — one bot is
  *  always left. `edge` = the gap's own little help on each side · a sliding one goes LZ.v a tick, one steady speed, from the moment it is in sight (LZ.see) */
 export const LZ = Object.freeze({ cost: 40, edge: 60, v: 11, see: 42000 });
+/** … and later its cost climbs (P3A, THE LATE RAMP): by the course's distance, the same for every army — a share, so a great one pays as much of itself as a small one */
+export const LZ_COST = Object.freeze([[0, 40], [44, 45], [68, 52], [95, 60], [123, 70]].map(Object.freeze));
+export const cutAt = i => { let w = 40; for (const [from, v] of LZ_COST) if (i >= from) w = v; return w; };
+
+// ---- THE STOPS (P3A): the mothership ends every sector. It comes DOCK.lead before the stop's own line, the army is banked DOCK.bank ticks in; DOCK.ticks in all, a ride to the next zone DOCK.ride. All the
+//      while nothing fires, nothing can hurt, no special's time runs — and the army rolls on
+export const DOCK = Object.freeze({ lead: 13800, bank: 62, ticks: 120, ride: 180 });
+/** the zones: five; every second stop is a ride to the next one */
+export const ZONES_N = 5;
 /** a pod's half width · a stray group's · how near a touch is */
 export const POD_W = 820, POD_D = 600, STRAY_W = 480, TOUCH = 260;
