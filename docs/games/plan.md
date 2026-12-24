@@ -2438,3 +2438,9 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **DON'T BUILD YET — SCORE:** distance rolled + the army banked at each waypoint ("army at death" is dropped, it is always 0). END CARD LATER: picks right (31 OF 38) + bots missed. **NEXT PASS P2B** = MEGA BOT
     (the army joins into one giant, narrow robot for ~8 s, then bursts back) + LASER GATES (red beams with a gap; bots outside it are cut). IDEA FOR LATER: a switch you shoot that funnels enemies into your
     fire. Then sound, P3A (endless, scoring, boards, tuning), P3B (boss + OVERTIME).
+- **BOT BLITZ — THE SOUND (Ben, Dec 24):** he picked every sound (ElevenLabs takes, Downloads\NEON\botblitz-audio; the list: docs/botblitz.md "THE SOUND").
+  - **NO NEW MUSIC:** the game uses the site's existing music once it joins the site; the lab has none.
+  - **THE DING:** a slot-machine ding on every shot that raises a gate, its pitch climbing; a jackpot when a gate goes red to blue. A deep arcade announcer, the versions WITH WEIGHT.
+  - **THE ZONES' TRACK COLOURS (P3A):** 1 deep space = dark blue + cyan rails · 2 Mars = pale stone · 3 the alien city = charcoal + gold rails · 4 the black hole = near-black + white-gold edges ·
+    OVERTIME = black glass + white streaks. Gates and bots keep their colours in every zone.
+  - **DAILY TRIES:** undecided (1 or 3).
