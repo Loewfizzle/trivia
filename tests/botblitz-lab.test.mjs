@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { createSwarm, packSlots, bodiesOf, MOST, CAP, BOLTS } from '../js/games/botblitz/swarm.js';
+import { createSwarm, packSlots, bodiesOf, MOST, CAP, BOLTS, BY_CUT } from '../js/games/botblitz/swarm.js';
 import { CAM, ZONES, BLUE, RED, TEAM, FOE, widthFor, rigFor, bendFor, SKY_SHARE, ease } from '../js/games/botblitz/look.js';
 import { CUES, GATE_CUE, EVENT_CUE, setPlayer, quietly, cue, music } from '../js/games/botblitz/cues.js';
 import { halfWidth, halfLength, reachOf } from '../js/games/botblitz/engine.js';
@@ -49,8 +49,8 @@ test('THE WORKING LABEL is shown nowhere; no emoji; NO PILLS (no radius over 12 
 
 test('ONLY THE ACTIVE ZONE\'s SKY is asked for; the credits are on the served page (a .md never ships); the models the lab loads are the packed ones', () => {
   assert.equal([...code(`${BB}world.js`).matchAll(/TextureLoader\(\)\.load/g)].length, 1);
-  assert.match(code(`${BB}lab.js`), /Hero bot, saucer, walker, supply pod and mothership: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /made with Grok for this game/);
-  for (const f of ['hero-bot', 'saucer', 'stomper', 'supply-pod', 'mothership']) assert.ok(statSync(new URL(`../assets/botblitz/models/${f}.glb`, import.meta.url)).size < 330_000, `${f}: small enough for a phone`);
+  assert.match(code(`${BB}lab.js`), /Hero bot, saucer, walker, supply pod, mothership and MEGA BOT: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /made with Grok for this game/);
+  for (const f of ['hero-bot', 'saucer', 'stomper', 'supply-pod', 'mothership', 'megabot']) assert.ok(statSync(new URL(`../assets/botblitz/models/${f}.glb`, import.meta.url)).size < 330_000, `${f}: small enough for a phone`);
 });
 
 const swarm = (n, at = 0) => { const P = new Float32Array(CAP * 4), F = new Float32Array(CAP * 4), S = createSwarm({ P, F, size: 0.54, onShot: (x, f, k, far, gun) => shots.push([x, f, far, gun]) }), shots = []; S.stand(n, at); return { S, P, F, shots, run(s, x = at, push = 0, roll = 0.12) { let t = 0; for (let i = 0; i < s * 60; i++) S.step(1 / 60, x, push, roll, t += 1 / 60); } }; };
@@ -93,6 +93,24 @@ test('THE SHAPE THAT IS DRAWN IS THE RULES\': as wide + as long as they say in t
   }
   const kin = n => { const { S, run } = swarm(n); run(1.5); return S.kin(); }; assert.ok(kin(300) <= kin(1000) && kin(1000) < kin(4812));
   assert.deepEqual(swarm(1).S.first().map(v => Math.abs(v) < 0.3), [true, true], 'bot number one stands at the centre');
+});
+
+test('MEGA BOT\'S JOIN + BURST, the bodies: they run together on the spot (nobody is lost), are not drawn while he stands, new ones still run to him, and all are back in their places within a second', () => {
+  const { S, run } = swarm(300), m = bodiesOf(300), wide = () => { const r = S.reach(); return r[3] - r[2]; }, w0 = wide();
+  S.gather(1, false); run(0.8); assert.ok(wide() < w0 * 0.4, `${wide()} of ${w0}`); assert.equal(S.write(0), m); S.gather(1, true); assert.equal(S.write(0), 0, 'he stands for all of them'); assert.ok(wide() < 2.3);
+  S.shrink(200, 1, 20); assert.ok(S.write(0) >= 20, 'what is lost is seen leaving him'); S.grow(300, 2.25, 1.6); run(2.4); assert.equal(S.write(0), 0);
+  S.burst(); S.gather(0, false); assert.equal(S.write(0), m); run(1); assert.deepEqual(S.states(), [m, 0, 0, 0, 0]); assert.ok(Math.abs(wide() - w0) < 0.5);
+});
+
+test('A LASER GATE takes the OUTER ones: whoever stands furthest outside the gap leaves, over that side', () => {
+  const { S, run } = swarm(100), before = Array.from({ length: S.count() }, (_, i) => S.at(i)[0]), n = 12; S.shrink(100, 0, 0); S.shrink(66, 0, n, BY_CUT, 0.6, 0.9);
+  const gone = Array.from({ length: S.count() }, (_, i) => S.at(i)).filter(q => q[3] === 2).map(q => Math.abs(q[0] - 0.6)), kept = before.map(x => Math.abs(x - 0.6)).sort((a, b) => b - a); assert.equal(gone.length, n); assert.ok(Math.min(...gone) >= kept[n] - 0.01, 'the outermost ones'); run(2); assert.equal(S.count(), bodiesOf(66));
+});
+
+test('MEGA BOT\'S MODEL: his seven parts apart, each on its own pivot; the lamp at the cannon\'s back end is dark', () => {
+  const b = readFileSync(new URL('../assets/botblitz/models/megabot.glb', import.meta.url)), J = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()); assert.deepEqual(J.nodes.map(n => n.name), ['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon']);
+  assert.ok(J.nodes.slice(1).every(n => n.translation[1] > 1.5)); assert.match(read('scripts/build-botblitz-assets.py'), /back = .*X\[:, :, 2\] < -0\.5/); assert.ok(J.accessors.length === 28);
+  const m = code(`${BB}mega.js`); assert.match(m, /'torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'/);
 });
 
 test('THE FIRE: the two front rows, across the whole width, one after another, faster with each gun, ending where the rules\' shot lands; never more than the bolts\' own pool in the air', () => {
@@ -150,7 +168,7 @@ test('THE SOUND HOOKS: one hook an event of the rules, silent until a player is 
   cue(CUES.BURST, { from: 1 }); music(2); setPlayer(null); cue(CUES.LOST);
   assert.deepEqual(got, [[CUES.BURST, { from: 1 }], 2]);
   quietly(true); setPlayer({ cue: n => got.push(n) }); cue(CUES.LOST); quietly(false); setPlayer(null); assert.equal(got.length, 2, 'ticks nobody watches make no sound');
-  const s = code(`${BB}stage.js`) + code(`${BB}ears.js`); for (const k of ['BURST', 'LOST', 'TICK', 'START', 'OUT', 'COUNT', 'MISS', 'RECORD', 'FIRE', 'METAL', 'ROLL', 'CHIP', 'STEP', 'BEAM', 'CHARGE', 'STILL']) assert.match(s, new RegExp(`CUES\\.${k}`)); assert.match(s, /GATE_CUE\[/); assert.match(s, /EVENT_CUE\[/); assert.match(s, /music\(z\)/);
+  const s = code(`${BB}stage.js`) + code(`${BB}ears.js`); for (const k of ['BURST', 'LOST', 'TICK', 'TREAD', 'HUM', 'START', 'OUT', 'COUNT', 'MISS', 'RECORD', 'FIRE', 'METAL', 'ROLL', 'CHIP', 'STEP', 'BEAM', 'CHARGE', 'STILL']) assert.match(s, new RegExp(`CUES\\.${k}`)); assert.match(s, /GATE_CUE\[/); assert.match(s, /EVENT_CUE\[/); assert.match(s, /music\(z\)/);
 });
 
 test('THE GATES ON THE SCREEN: glass that ticks against metal that is locked, digits of one width redrawn ≤ 10 a second, 0 is white, never a blend of red + blue; "+15 MORE" is small, white + short', () => {

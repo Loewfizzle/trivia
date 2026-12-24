@@ -1,6 +1,6 @@
 // BOT BLITZ — THE ARMY's OWN MATHS (docs/botblitz.md "THE RULES"): its width + length by its count, how far it steers, its columns, what it shoots in one approach,
 // what a gate makes of it. PURE + integers: the engine, the course (what a pair is worth at the expected army), the autopilot + the picture all read this one file.
-import { LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED } from './tuning.js';
+import { MG, LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED } from './tuning.js';
 
 /** whole division, down */
 export const div = (a, b) => Math.floor(a / b);
@@ -21,6 +21,14 @@ export const reachOf = n => Math.max(REACH_MIN, LANE_HALF - div(halfWidth(n) * (
 /** THE SHAPE (the one that is drawn): how far it stands out left + right of its centre at `cx` — the rail squashes the side it touches */
 export const leftOf = (n, cx) => Math.min(halfWidth(n), LANE_HALF + cx);
 export const rightOf = (n, cx) => Math.min(halfWidth(n), LANE_HALF - cx);
+// ---- THE ARMY OF A RUN: the same shape, or — while the bots are one MEGA BOT (`run.mk` 0 … 1000 of the way to him) — his narrow one: every rule reads its width here
+const toHim = (v, his, mk) => (mk ? v + div((his - v) * mk, 1000) : v);
+export const halfOf = run => toHim(halfWidth(run.count), MG.half, run.mk);
+export const longOf = run => toHim(halfLength(run.count), MG.long, run.mk);
+export const leftAt = (run, cx) => Math.min(halfOf(run), LANE_HALF + cx);
+export const rightAt = (run, cx) => Math.min(halfOf(run), LANE_HALF - cx);
+/** (no rail squashes him: his own shoulder stops at it) */
+export const reachAt = run => Math.max(REACH_MIN, LANE_HALF - div(halfOf(run) * (100 - SQUASH + div(SQUASH * run.mk, 1000)), 100));
 /** how many columns fire */
 export const colsOf = n => (n < 1 ? 0 : Math.min(COLS, 1 + div((halfWidth(n) - BOT_HALF) * 2, COL_W)));
 /** a column's place across: `c` of `m`, for an army at `cx` that stands out `l` left + `r` right */

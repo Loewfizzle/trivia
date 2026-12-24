@@ -18,16 +18,18 @@ export const DUCK_DOWN = 0.04, DUCK_UP = 0.25;
 
 /** THE SOUNDS: [class, dB, the shortest time between two (ms), how far its pitch strays (± a share), where it is cut (s; 0 = it rings out)] */
 export const MIX = Object.freeze({
-  'say-botblitz': [SAY, 1, 1000, 0, 0], 'say-record': [SAY, 1, 1000, 0, 0],
-  'tripod-warn': [WARN, 1, 250, 0, 0], 'rogue-charge': [WARN, 1, 900, 0, 0], 'saucer-beam': [WARN, -2, 0, 0, 0],
+  'say-botblitz': [SAY, 1, 1000, 0, 0], 'say-record': [SAY, 1, 1000, 0, 0], 'say-megabot': [SAY, 1, 1000, 0, 0],
+  'tripod-warn': [WARN, 1, 250, 0, 0], 'rogue-charge': [WARN, 1, 900, 0, 0], 'saucer-beam': [WARN, -2, 0, 0, 0], 'laser-hum': [WARN, -7, 0, 0, 0],
   'gate-flip': [BIG, -1, 120, 0, 0], 'rock-gold': [BIG, -2, 120, 0, 0], 'rock-boom': [BIG, -4, 110, 0.06, 0], 'rock-hit': [BIG, -2, 110, 0.05, 0], 'rocket-boom': [BIG, -7, 160, 0.08, 0],
-  'saucer-crash': [BIG, -3, 150, 0, 0], 'tripod-stomp': [BIG, -2, 200, 0.03, 0], 'tripod-death': [BIG, -3, 150, 0, 0], 'run-over': [BIG, 0, 500, 0, 0], 'new-best': [BIG, -5, 500, 0, 0], 'run-start': [BIG, -4, 500, 0, 0],
+  'saucer-crash': [BIG, -3, 150, 0, 0], 'tripod-stomp': [BIG, -2, 200, 0.03, 0], 'tripod-death': [BIG, -3, 150, 0, 0], 'mega-join': [BIG, -3, 500, 0, 0], 'mega-burst': [BIG, -1, 500, 0, 0], 'laser-slice': [BIG, -3, 200, 0.03, 0],
+  'run-over': [BIG, 0, 500, 0, 0], 'new-best': [BIG, -5, 500, 0, 0], 'run-start': [BIG, -4, 500, 0, 0],
   'gate-ding': [DING, -7, 0, 0, 0.42],
   'gate-good': [FOE, -5, 200, 0.02, 0], 'gate-bad': [FOE, -4, 200, 0.02, 0], 'gun-up': [FOE, -3, 200, 0, 0], 'gun-down': [FOE, -4, 200, 0, 0], 'gate-metal': [FOE, -11, 240, 0.04, 0.4],
   'rock-crack': [FOE, -8, 90, 0.08, 0], 'rock-roll': [FOE, -11, 0, 0, 0], 'bots-join': [FOE, -9, 130, 0.05, 0], 'bot-lost': [FOE, -13, 110, 0.16, 0.45], 'bot-chirp': [FOE, -13, 9000, 0.12, 0],
   'blob-splat': [FOE, -8, 130, 0.1, 0], 'tripod-step-1': [FOE, -8, 150, 0.03, 0], 'tripod-step-2': [FOE, -8, 150, 0.03, 0], 'rogue-clash': [FOE, -9, 260, 0.09, 0.7], 'pod-open': [FOE, -4, 150, 0, 0],
+  'mega-stomp': [FOE, -11, 200, 0.05, 0],
   'rocket-launch': [FOE, -9, 300, 0.05, 0], 'lightning': [FOE, -8, 330, 0.07, 0], 'shield-up': [FOE, -4, 200, 0, 0], 'shield-down': [FOE, -4, 200, 0, 0],
-  'gun-pistol': [GUN, -17, 0, 0.03, 0.4], 'gun-rifle': [GUN, -16, 0, 0.03, 0.4], 'gun-minigun': [GUN, -13, 0, 0, 0],
+  'gun-pistol': [GUN, -17, 0, 0.03, 0.4], 'gun-rifle': [GUN, -16, 0, 0.03, 0.4], 'gun-minigun': [GUN, -13, 0, 0, 0], 'mega-cannon': [GUN, -11, 0, 0.03, 0.7],
 });
 export const lin = db => 10 ** (db / 20);
 

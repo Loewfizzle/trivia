@@ -8,7 +8,7 @@ import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
 import { loadModel } from './model.js';
 import { FOE, BLUE } from './look.js';
-import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, POD, STRAY, SN, TR, BLOB_D } from './tuning.js';
+import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, POD, STRAY, LASER, SN, TR, BLOB_D } from './tuning.js';
 
 const JELLY = 200, ROG = 80, RIVALS = ROG, BOULDERS = 8, GATE_H = 3.05;
 /** where the saucer hovers + the walker stands on screen (their rules' distance less what their height already looks ahead) */
@@ -110,7 +110,7 @@ export function createFoes(S, fx, labels) {
     const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     for (const T of run.things) {
-      if (T.st >= 10) continue;   // (it broke this tick)
+      if (T.st >= 10 || T.k === LASER) continue;   // (it broke this tick)
       let f = T.y / FP - y; if (f > 46 || f < -9) continue;
       const v = vis(T), hp = T.hp; v.ly = T.y / FP; const fresh = v.on === tick && !v.t; v.t += dt;
       if (T.hp < v.hp) { v.hit = 1; v.hp = T.hp; } else v.hit = Math.max(0, v.hit - dt * 7);

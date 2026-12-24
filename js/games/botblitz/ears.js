@@ -1,15 +1,18 @@
 // BOT BLITZ — THE EARS (docs/botblitz.md "THE SOUND HOOKS"): one tick of the run → the hooks of cues.js. It only READS the run (and the tick's events): nothing here is
 // ever written back, the rules never know. The stage calls it after every step; the mix proof + the tests call this very same file.
-import { FP, MUL, SUB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_AT, SN, RO, LIT } from './tuning.js';
-import { gunOf, isLive, leftOf, rightOf, colAt, rateOf, resultOf, ST_RUN } from './engine.js';
+import { FP, MUL, SUB, SNATCHER, TRIPOD, ROGUES, ROCK, LASER, ROCK_AT, SN, RO, LIT, MG } from './tuning.js';
+import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN } from './engine.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 
 /** the walker's hop as it is drawn (foes.js): HOP ticks each, it lands with the last one; the sound's own body comes ~3 ticks in */
 export const HOP = 29, LAND = 26;
+/** a laser gate is heard from here on (3 s), louder and louder */
+export const HUM_AT = 21600;
 /** the side a shot on a LOCKED gate hit in this tick (0 left, 1 right; −1 = none): the columns' own round (engine.js#fire), read back. `before` = the count + the shots
  *  as they stood before the step (it fired with those, from where its centre is now) */
 export function metalOf(run, before) {
   const row = run.rows.find(r => r.l); if (!row || row.y - run.y > LIT || row.y <= run.y || run.shots === before.shots) return -1;
+  if (isMega(run)) return -1;                                                            // (his cannon has its own sound)
   const m = run.m, x = run.cx, l = leftOf(before.count, x), r = rightOf(before.count, x);
   for (let s = before.shots + 1; s <= run.shots; s++) {
     const c = Math.floor(s * 618034 % 1000000 * m / 1000000);
@@ -22,7 +25,7 @@ export function metalOf(run, before) {
 /** createEars(cue) → { hear(run, ev, before), reset } · `before` = { count, shots } as they stood before the step */
 export function createEars(cue) {
   let hp = new Map(), said = new Map(), charged = new Set();
-  const fire = { gun: 0, hits: 0 }, roll = { near: 0 }, beam = { on: 0 };
+  const fire = { gun: 0, hits: 0, mega: false }, roll = { near: 0 }, hum = { near: 0 }, beam = { on: 0 };
   function reset() { hp = new Map(); said = new Map(); charged = new Set(); }
   function hear(run, ev, before) {
     const face = run.cx > 0 ? 1 : 0; let flip = -1;
@@ -42,10 +45,10 @@ export function createEars(cue) {
       break;
     }
     // the army's fire + what it hits
-    fire.gun = gunOf(run); fire.hits = rateOf(fire.gun, run.m) / 60; cue(CUES.FIRE, fire);
+    fire.gun = gunOf(run); fire.hits = rateNow(run) / 60; fire.mega = isMega(run); if (fire.mega && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
     const side = metalOf(run, before); if (side >= 0) cue(CUES.METAL, { side });
     // what stands on the causeway
-    roll.near = 0; beam.on = 0;
+    roll.near = 0; beam.on = 0; hum.near = 0;
     for (const T of run.things) {
       const f = T.y - run.y;
       if (T.k === ROCK && T.st < 9 && T.hp > 0) {
@@ -54,9 +57,10 @@ export function createEars(cue) {
         if (f < ROCK_AT && f > -1500) roll.near = Math.max(roll.near, 0.25 + 0.75 * Math.max(0, 1 - Math.max(0, f) / ROCK_AT));
       } else if (T.k === TRIPOD && T.st === 1 && T.tm % HOP === LAND) cue(CUES.STEP, { x: T.x });
       else if (T.k === SNATCHER) beam.on = Math.max(beam.on, T.st === 3 ? 1 : T.st === 2 ? 0.35 + 0.5 * T.tm / SN.warn : 0);
+      else if (T.k === LASER) { if (!T.st && f < HUM_AT) hum.near = Math.max(hum.near, 0.12 + 0.88 * (1 - Math.max(0, f) / HUM_AT) ** 2); }
       else if (T.k === ROGUES && T.st < 9 && f < RO.at && !charged.has(T.id)) { charged.add(T.id); cue(CUES.CHARGE, { x: T.x / FP }); }
     }
-    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam);
+    cue(CUES.ROLL, roll); cue(CUES.BEAM, beam); cue(CUES.HUM, hum);
     if (said.size > 200) { const keep = run.rows.length ? run.rows[0].i * 2 : 0; for (const k of said.keys()) if (k < keep) said.delete(k); }
   }
   return { hear, reset };

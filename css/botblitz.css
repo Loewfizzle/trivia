@@ -23,6 +23,12 @@
 .bb-hint i { width: 13px; height: 13px; border: solid var(--bb-cyan); border-width: 0 0 4px 4px; transform: rotate(45deg); }
 .bb-hint i.bb-hint-b { transform: rotate(225deg); }
 
+/* MEGA BOT!: once he stands, up in the sky, over no gate's numbers */
+.bb-shout { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 66px); text-align: center; pointer-events: none; opacity: 0; will-change: transform, opacity; transform: scale(0.6); font: 900 clamp(40px, 12.4vw, 60px)/1 var(--font-display); letter-spacing: 0.03em; white-space: nowrap; color: #fff;
+  text-shadow: 3px 0 0 #123bd0, -3px 0 0 #123bd0, 0 3px 0 #123bd0, 0 -3px 0 #123bd0, 2.2px 2.2px 0 #123bd0, -2.2px 2.2px 0 #123bd0, 2.2px -2.2px 0 #123bd0, -2.2px -2.2px 0 #123bd0, 0 6px 0 #07103a; transition: opacity 0.22s ease, transform 0.22s ease; }
+.bb-shout.is-on { opacity: 1; transform: scale(1); transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.7, 0.4, 1); }
+@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } }
+
 /* THE END CARD (JAYWALK's: the console's .final frame over the still picture) */
 .bb-final { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; cursor: default; background: linear-gradient(rgba(5, 8, 23, 0.72) 0, rgba(5, 8, 23, 0.9) 11%, #050817 19%); animation: bb-in 0.22s ease-out both; }
 .bb-stage[data-zone='2'] .bb-final { background: linear-gradient(rgba(5, 8, 23, 0.86) 0, rgba(5, 8, 23, 0.93) 11%, #050817 19%); }

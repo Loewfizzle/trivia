@@ -2,10 +2,12 @@
 // by name (or the tests' own list). PURE but for that: no DOM, no Web Audio, two clocks handed in.
 import { CUES } from './cues.js';
 import { noteOf, rateOf, gunEvery, lin, DING_GAP } from './mix.js';
-import { ADD, SUB, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, MINIGUN, SHIELD, ROCKETS } from './tuning.js';
+import { ADD, SUB, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, MINIGUN, SHIELD, ROCKETS, MEGA } from './tuning.js';
 
 /** a run's first sound may come this late (ms): an iPhone lets a page sound only once the first touch LIFTS */
 export const LATE_MS = 1500;
+/** his cannon's beat (s) */
+export const CANNON_S = 0.44;
 /** createSound({ play, loop, hold, quiet, live, now }, wall) → the player for cues.js#setPlayer. `now` = the audio clock (s), `wall` = the page's (ms) */
 export function createSound(out, wall = () => performance.now()) {
   const D = { row: -1, k: [0, 0], red: [false, false], at: -9, face: -9, flip: -9 };   // THE DING: the pair it is on, the dings so far a side …
@@ -14,7 +16,7 @@ export function createSound(out, wall = () => performance.now()) {
   /** the audio clock; a phone that builds its audio anew starts it at 0 again, and so does everything timed on it */
   function now() { const t = out.now(); if (t < seen) { D.at = D.face = D.flip = -9; gunAt = over = 0; } seen = t; return t; }
   function start() { p('run-start'); p('say-botblitz', { at: 0.12 }); }
-  function still() { out.loop('gun-minigun', 0); out.loop('rock-roll', 0); out.loop('saucer-beam', 0); }
+  function still() { out.loop('gun-minigun', 0); out.loop('rock-roll', 0); out.loop('saucer-beam', 0); out.loop('laser-hum', 0); }
   function reset() { D.row = -1; D.at = D.face = D.flip = -9; gunAt = over = 0; late = 0; }
 
   function ding({ i, side, n, face }) {
@@ -26,7 +28,9 @@ export function createSound(out, wall = () => performance.now()) {
     if (p('gate-ding', { rate: rateOf(noteOf(D.k[side], red)), gain: lin(face ? 0 : -5) })) { D.at = t; D.k[side]++; }
   }
   /** ONE gun for the whole army, on its own steady clock */
-  function gun({ gun: g, hits }) {
+  function gun({ gun: g, hits, mega }) {
+    // (his cannon: ONE heavy pulse after another, never the army's rattle)
+    if (mega) { out.loop('gun-minigun', 0); const t = now(); if (gunAt - t > 0.02) return; p('mega-cannon', { at: Math.max(0, gunAt - t) }); gunAt = Math.max(gunAt, t) + CANNON_S; return; }
     out.loop('gun-minigun', g === MINIGUN ? 1 : 0);
     const t = now(); if (g === MINIGUN) { gunAt = t + 0.1; return; }
     if (gunAt - t > 0.02) return;
@@ -64,7 +68,13 @@ export function createSound(out, wall = () => performance.now()) {
       join(e.n, 0.25);
     },
     [CUES.STRAY](e) { join(e.n); chirp(0.2); },
-    [CUES.SPECIAL](e) { if (e.s === SHIELD) p('shield-up'); else if (e.s !== ROCKETS) p('pod-open', { rate: 1.3, gain: 0.7 }); },
+    [CUES.SPECIAL](e) { if (e.s === MEGA) p('mega-join'); else if (e.s === SHIELD) p('shield-up'); else if (e.s !== ROCKETS) p('pod-open', { rate: 1.3, gain: 0.7 }); },
+    [CUES.MEGA]() { p('say-megabot'); },
+    [CUES.UNMEGA]() { p('mega-burst'); },
+    [CUES.TREAD]() { p('mega-stomp'); },
+    [CUES.CRUSH](e) { p(e.kind === ROCK ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
+    [CUES.HUM](e) { out.loop('laser-hum', e.near); },                                        // (it swells as the gate nears, and stops as its beams go out)
+    [CUES.SLICE]() { p('laser-slice'); },
     [CUES.VOLLEY](e) { if (e.ids && e.ids.length) p('rocket-launch'); },
     [CUES.BOOM]() { p('rocket-boom'); },
     [CUES.ZAP]() { p('lightning'); },

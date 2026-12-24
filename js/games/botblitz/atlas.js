@@ -1,4 +1,4 @@
-// BOT BLITZ — THE ONE PICTURE OF SIGNS (docs/botblitz.md "THE SIGNS"): the numerals + − × ÷, the two gun cards (a big silhouette + the gun's name), the three
+// BOT BLITZ — THE ONE PICTURE OF SIGNS (docs/botblitz.md "THE SIGNS"): the numerals + − × ÷, the two gun cards (a big silhouette + the gun's name), the four
 // specials' icons — painted once by the phone, R = the sign, G = the sign with its outline. The gates (gates.js) and the numbers over the enemies (labels.js) share it.
 import * as THREE from 'three';
 
@@ -27,6 +27,9 @@ const ART = {
 const ICON = {
   1(c) { poly(c, 206, 34, 196, 104, 128, 172, 68, 112, 136, 44); poly(c, 92, 78, 40, 92, 24, 132, 72, 122); poly(c, 162, 148, 148, 200, 108, 216, 118, 168); poly(c, 60, 138, 102, 180, 44, 196); },                 // a rocket
   2(c) { poly(c, 120, 18, 206, 48, 206, 122, 176, 184, 120, 222, 64, 184, 34, 122, 34, 48); },                                                                                                                   // the shield
+  4(c) { // MEGA BOT: wide shoulders, a head with one eye, two heavy fists, the cannon over his right shoulder
+    poly(c, 92, 84, 92, 56, 106, 42, 134, 42, 148, 56, 148, 84); poly(c, 72, 92, 168, 92, 160, 158, 140, 172, 100, 172, 80, 158); poly(c, 14, 92, 60, 84, 60, 132, 52, 138, 52, 184, 14, 184, 8, 140); poly(c, 226, 92, 180, 84, 180, 132, 188, 138, 188, 184, 226, 184, 232, 140);
+    poly(c, 78, 182, 112, 182, 112, 226, 66, 226); poly(c, 162, 182, 128, 182, 128, 226, 174, 226); poly(c, 168, 18, 214, 18, 214, 70, 168, 70); },
   3(c) { poly(c, 138, 16, 52, 134, 110, 134, 88, 224, 190, 96, 128, 96, 168, 16); },                                                                                                                           // the arc
 };
 
@@ -57,7 +60,7 @@ async function paint() {
     const w = c.measureText(name).width, sx = Math.min(1.12, 440 / w);
     for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.globalCompositeOperation = 'lighten'; c.translate(x + 240, CARD_Y + 300); c.scale(sx, 1); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(name, 0, 0); c.fillText(name, 0, 0); c.restore(); }
   });
-  for (let s = 1; s <= 3; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
+  for (let s = 1; s <= 4; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
   const t = new THREE.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
   return { t, adv, wide: Math.max(...adv.slice(0, 10)), cell: i => [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / SIZE, CW / SIZE, CH / SIZE] };
 }

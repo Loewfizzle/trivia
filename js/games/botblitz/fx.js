@@ -71,6 +71,13 @@ export function createFx(S) {
     link(x0, y0, f0, x1, y1, f1, w, al = 1) { if (ln < 4) { const z = links[ln] || (links[ln] = {}); ln++; z.x0 = x0; z.y0 = y0; z.f0 = f0; z.x1 = x1; z.y1 = y1; z.f1 = f1; z.w = w; z.al = al; } },
     /** THIS FRAME's ring under the army (its middle, how wide + how long), `t` 1 … 0 of the minigun's time left */
     timer(x, f, w, l, t, al) { put(x, 0.03, f, 0, w * 2, l * 2, KIND.timer + 0.999 * Math.max(0, Math.min(1, t)), 0, 1, 0.95, 0.75, al); },
+    /** THIS FRAME's cannon: from his muzzle to the ONE target, a thick steady line with pulses that run along it, a light at each end (steady: it never flickers) */
+    cannon(x0, y0, f0, x1, y1, f1, t, al) {
+      const S = 7; let px = x0, py = y0, pf = f0;
+      for (let k = 1; k <= S; k++) { const u = k / S, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, f = f0 + (f1 - f0) * u, dx = x - px, df = f - pf, q = 0.5 + 0.5 * Math.sin((u * 2.2 - t * 5) * 6.283);
+        put((x + px) / 2, (y + py) / 2, (f + pf) / 2, Math.atan2(-dx, df), 0.75 + 0.5 * q, Math.sqrt(dx * dx + df * df) + 0.12, KIND.line, 0, 0.12, 0.72, 1, al); px = x; py = y; pf = f; }
+      put(x0, y0, f0, t * 2, 2.1, 2.1, KIND.flash, 1, 0.3, 0.9, 1, al); put(x1, y1, f1, t * 3, 2.3, 2.3, KIND.flash, 1, 0.3, 0.9, 1, al);
+    },
     strike() { bent = (bent + 1) % 97; },
     /** `m` sparks from (x, y, f), thrown `v` hard, sideways to `side`, in the colour `c` */
     sparks(m, x, y, f, v, c, { side = 0, wide = 0.3, up = 3, life = 0.6 } = {}) {

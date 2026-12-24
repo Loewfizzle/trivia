@@ -2,7 +2,7 @@
 """BOT BLITZ — THE PACKER: the owner's delivered model + skies → small game files. Modelled on scripts/build-lightsout-assets.py
 (quantized, uint16 indices, WebP inside the GLB). The originals are only READ.
 
-    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,saucer,stomper,supply-pod,mothership,night,day]
+    python -P -E scripts/build-botblitz-assets.py [--out=<folder>] [--only=hero-bot,saucer,stomper,supply-pod,mothership,megabot,night,day]
 
   models\\hero-bot.glb   → models/hero-bot.glb   Meshy: the four parts kept apart (body · emissive_eye · emissive_band · emissive_antenna),
                                                 every delivered triangle, ONE 512 albedo + ONE 256 glow; the normal + ORM maps dropped
@@ -11,6 +11,7 @@
   models\\stomper-v2.glb → models/stomper.glb    its blue-violet → purple, plates lilac, eye + joints hot pink
   models\\supply-pod.glb → models/supply-pod.glb 12,149 → 5,000 triangles (simplify); the two bands whole rings by place
   models\\mothership-v2.glb → models/mothership.glb   as delivered (P3's)
+  models\\megabot.glb    → models/megabot.glb    P2B: his seven parts apart, each on its own pivot (the node's offset), the lamps' cuts joined to their part; the cannon's BACK end dark
   sky\\night-space.png   → sky/night.webp        4096 × 2048 → 2048 × 1024 (equirectangular, 2:1)
   sky\\day-mars.png      → sky/day.webp          the same
 
@@ -69,14 +70,16 @@ def acc(j, bn, i):
 
 
 def load_parts(j, bn):
-    """every mesh node → name, P, N, UV, F in the model's space (a node's own scale / offset applied)"""
-    out = []
-    for n in j['nodes']:
+    """every mesh node → name, P, N, UV, F in the model's space (a node's own scale / offset applied, its parent's offset too)"""
+    out, up = [], {c: p.get('translation', [0, 0, 0]) for p in j['nodes'] for c in p.get('children', [])}
+    for i, n in enumerate(j['nodes']):
+        if 'mesh' in n: assert i not in up or 'scale' not in n
+    for i, n in enumerate(j['nodes']):
         if 'mesh' not in n: continue
         assert 'rotation' not in n and 'matrix' not in n, 'a turned node: not in this file'
         prims = j['meshes'][n['mesh']]['primitives']; assert len(prims) == 1
         at = prims[0]['attributes']
-        P = acc(j, bn, at['POSITION']).astype(np.float64) * np.array(n.get('scale', [1, 1, 1])) + np.array(n.get('translation', [0, 0, 0]))
+        P = acc(j, bn, at['POSITION']).astype(np.float64) * np.array(n.get('scale', [1, 1, 1])) + np.array(n.get('translation', [0, 0, 0])) + np.array(up.get(i, [0, 0, 0]))
         out.append(dict(name=n['name'], P=P, N=acc(j, bn, at['NORMAL']).astype(np.float64), UV=acc(j, bn, at['TEXCOORD_0']).astype(np.float64),
                         F=acc(j, bn, prims[0]['indices'])[:, 0].astype(np.int64).reshape(-1, 3)))
     return out
@@ -156,7 +159,7 @@ def pictures(parts, alb):
 def f4(x): return float(f'{x:.6g}')
 
 
-def write_glb(path, parts, tex, glow, name='hero-bot', material='bot'):
+def write_glb(path, parts, tex, glow, name='hero-bot', material='bot', pivots=None):
     bn = bytearray(); views, accs = [], []
     def view(data, target=None, stride=None):
         while len(bn) % 4: bn.append(0)
@@ -165,11 +168,12 @@ def write_glb(path, parts, tex, glow, name='hero-bot', material='bot'):
         if stride: v['byteStride'] = stride
         bn.extend(data); views.append(v); return len(views) - 1
     def accessor(v, ctype, count, typ, **more): accs.append({'bufferView': v, 'componentType': ctype, 'count': count, 'type': typ, **more}); return len(accs) - 1
-    s = f4(max(float(np.abs(M['P']).max()) for M in parts) / 32767.0 * (1 + 1e-6))   # ONE scale for the four parts: a shared edge stays shared
+    at0 = [np.array(pivots[M['name']]) if pivots else np.zeros(3) for M in parts]
+    s = f4(max(float(np.abs(M['P'] - o).max()) for M, o in zip(parts, at0)) / 32767.0 * (1 + 1e-6))   # ONE scale for the four parts: a shared edge stays shared
     nodes, meshes = [], []
     for i, M in enumerate(parts):
         nv = len(M['P']); assert nv < 65536
-        pos = np.zeros((nv, 4), np.int16); pos[:, :3] = np.clip(np.round(M['P'] / s), -32767, 32767)
+        pos = np.zeros((nv, 4), np.int16); pos[:, :3] = np.clip(np.round((M['P'] - at0[i]) / s), -32767, 32767)
         nrm = np.zeros((nv, 4), np.int8); nrm[:, :3] = np.round(M['N'] / np.linalg.norm(M['N'], axis=1, keepdims=True) * 127)
         uv = np.clip(np.round(M['UV'] * 65535), 0, 65535).astype(np.uint16)
         at = {'POSITION': accessor(view(pos.tobytes(), 34962, 8), 5122, nv, 'VEC3', min=[int(x) for x in pos[:, :3].min(0)], max=[int(x) for x in pos[:, :3].max(0)]),
@@ -177,7 +181,7 @@ def write_glb(path, parts, tex, glow, name='hero-bot', material='bot'):
               'TEXCOORD_0': accessor(view(uv.tobytes(), 34962, 4), 5123, nv, 'VEC2', normalized=True)}
         ind = accessor(view(M['F'].astype(np.uint16).tobytes(), 34963), 5123, M['F'].size, 'SCALAR')
         meshes.append({'name': M['name'], 'primitives': [{'attributes': at, 'indices': ind, 'material': 0}]})
-        nodes.append({'name': M['name'], 'mesh': i, 'scale': [s] * 3})
+        nodes.append({'name': M['name'], 'mesh': i, 'scale': [s] * 3, **({'translation': [f4(x) for x in at0[i]]} if pivots else {})})
     images = [{'name': 'albedo', 'bufferView': view(tex), 'mimeType': 'image/webp'}, {'name': 'glow', 'bufferView': view(glow), 'mimeType': 'image/webp'}]
     j = {'asset': {'version': '2.0', 'generator': 'NEON SPEAKEASY scripts/build-botblitz-assets.py', 'copyright': '3D model generated with Meshy'},
          'extensionsUsed': ['EXT_texture_webp', 'KHR_mesh_quantization'], 'extensionsRequired': ['EXT_texture_webp', 'KHR_mesh_quantization'],
@@ -389,6 +393,12 @@ def paint_mothership(A, have, X):
     r, g, b = A[:, :, 0], A[:, :, 1], A[:, :, 2]; return A, ramp(np.minimum(g, b), 105, 185) * np.where(g > r * 1.35, 1.0, 0.0), np.array([126.0, 244.0, 255.0])
 
 
+def paint_mega(A, have, X):
+    """kept: the team's blue, the dark joints; every pale stripe + lamp white and lit; the lamp at the cannon's BACK end dark (his light goes forward)"""
+    lit = ramp(A[:, :, 0], *PALE); back = (X[:, :, 0] < -0.9) & (X[:, :, 1] > 4.05) & (X[:, :, 2] < -0.5); C = np.where((lit > 0.5)[:, :, None], np.array([236.0, 252.0, 255.0]), A)
+    dim = back & (A[:, :, 2] > 90); return np.where(dim[:, :, None], np.array([24.0, 40.0, 66.0]), C), np.where(back, 0.0, lit), srgb(np.array(GLOW_COL['eye']))
+
+
 UV_K = 0.5                  # how much a sliding picture counts against a moving surface
 FLIP = 0.35                 # a face never turns further than this (a cosine) in one step
 RING, RING_N = ((1.26, 0.735), (1.476, 0.661)), 48
@@ -410,22 +420,38 @@ P2 = {
     'stomper': dict(src='stomper-v2.glb', parts=['body', 'emissive_eye', 'emissive_joints'], tris=5000, gain=1.4, paint=paint_stomper, soft=None, q=(88, 90)),
     'supply-pod': dict(src='supply-pod.glb', parts=['body', 'emissive_bands'], tris=5000, gain=1, paint=paint_pod, soft=(0.4, 34), q=(90, 90)),
     'mothership': dict(src='mothership-v2.glb', parts=['body', 'emissive_rim', 'emissive_ring'], tris=12500, gain=2.2, paint=paint_mothership, soft=None, q=(88, 90)),
+    # (`join`: the lamps' own cuts go to the part they sit on — the glow is a map; the parts keep their pivots)
+    'megabot': dict(src='megabot.glb', parts=['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R', 'cannon'], tris=8600, gain=1.2, paint=paint_mega, soft=None, q=(86, 90), join=True),
 }
 
 
+def join_lamps(parts, j):
+    """emissive_x → into x · the pivots by name"""
+    by = {M['name']: M for M in parts}; out = []
+    for M in parts:
+        if M['name'].startswith('emissive_'): continue
+        E = by.get('emissive_' + M['name'])
+        if E: M = dict(name=M['name'], P=np.vstack([M['P'], E['P']]), N=np.vstack([M['N'], E['N']]), UV=np.vstack([M['UV'], E['UV']]), F=np.vstack([M['F'], E['F'] + len(M['P'])]))
+        out.append(M)
+    return out, {n['name']: n.get('translation', [0, 0, 0]) for n in j['nodes'] if not n['name'].startswith('emissive_')}
+
+
 def model(name, manifest):
-    D = P2[name]; src = art_src.need(os.path.join(SRC, 'models', D['src'])); j, bn = read_glb(src); parts = load_parts(j, bn); assert [M['name'] for M in parts] == D['parts'], 'the parts changed'
+    D = P2[name]; src = art_src.need(os.path.join(SRC, 'models', D['src'])); j, bn = read_glb(src); parts = load_parts(j, bn); pivots = None
+    if D.get('join'): parts, pivots = join_lamps(parts, j)
+    assert [M['name'] for M in parts] == D['parts'], 'the parts changed'
     im = j['images'][j['textures'][j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; bv = j['bufferViews'][im['bufferView']]
     o = bv.get('byteOffset', 0); alb = np.asarray(Image.open(io.BytesIO(bn[o:o + bv['byteLength']])).convert('RGB')).astype(np.float64)
     have, X = raster(parts, alb.shape[0]); A, lit, col = D['paint'](alb, have, X); lit = np.where(have, lit, 0.0)
     tex = webp(pic(shrink(A, have, TEX)), D['q'][0]); glow = webp(glow_map(lit[:, :, None] * col, have, D['gain']), D['q'][1])
     was = sum(len(M['F']) for M in parts); parts = saucer_ring(parts, have, X) if name == 'saucer' else parts; made = simplify(parts, D['tris']) if was > D['tris'] else parts
+    if made is not parts and not D['soft']: made = soft_normals(made, 0.3, 40, parts)
     if D['soft']: made = soft_normals(made, *D['soft'], parts)
     made = [order_mesh(M) for M in made]
     # the base at 0, centred in x / z, its own size (the delivery's box: it is already there — checked, not moved)
     P = np.vstack([M['P'] for M in made]); lo, hi = P.min(0), P.max(0); size = float((hi - lo).max())
-    assert abs(lo[1]) < 0.01 * size and abs(lo[0] + hi[0]) < 0.01 * size and abs(lo[2] + hi[2]) < 0.01 * size, f'{name}: not on its base / centre: {lo} {hi}'
-    os.makedirs(os.path.join(OUT, 'models'), exist_ok=True); out = os.path.join(OUT, 'models', name + '.glb'); write_glb(out, made, tex, glow, name, name)
+    assert abs(lo[1]) < 0.01 * size and (pivots or (abs(lo[0] + hi[0]) < 0.01 * size and abs(lo[2] + hi[2]) < 0.01 * size)), f'{name}: not on its base / centre: {lo} {hi}'
+    os.makedirs(os.path.join(OUT, 'models'), exist_ok=True); out = os.path.join(OUT, 'models', name + '.glb'); write_glb(out, made, tex, glow, name, name, pivots)
     j2, b2 = read_glb(out); back = load_parts(j2, b2); err = max(float(np.linalg.norm(M['P'] - B['P'], axis=1).max()) for M, B in zip(made, back))
     assert [B['name'] for B in back] == D['parts'] and all((M['F'] == B['F']).all() for M, B in zip(made, back)) and err < 1e-4 * size, f'{name}: read back off by {err}'
     tris = sum(len(B['F']) for B in back); P = np.vstack([B['P'] for B in back]); lo, hi = P.min(0), P.max(0); kb = os.path.getsize(out) / 1024; assert tris <= D['tris'] and kb <= 300, f'{name}: {tris} tris, {kb:.0f} KB'
@@ -456,6 +482,7 @@ CREDITS_MD = """# BOT BLITZ — the packed files' credits (written by scripts/bu
 - `models/stomper.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Recoloured, quantized, its pictures re-packed, its glow map ours.
 - `models/supply-pod.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `models/mothership.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Quantized, its pictures re-packed, its glow map ours.
+- `models/megabot.glb` — **3D model generated with Meshy** (Ben's Pro plan), from the game's own concept art. Simplified, quantized, its pictures re-packed, its glow map ours.
 - `sky/night.webp` · `sky/day.webp` — the two skies: original art made with Grok for this game (owned).
 - `sound/*.mp3` — **the sounds and the announcer: generated with ElevenLabs** (Ben's paid plan: a commercial licence), picked by Ben, built by scripts/build-botblitz-sounds.py. The announcer's voice was designed from a written description: nobody is cloned or imitated.
 """

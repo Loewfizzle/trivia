@@ -94,17 +94,18 @@ export function gradientMap() {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
   return t;
 }
-export function celMaterial(U, { xf = null, glowMap = null, own = false, ...opt } = {}) {
+export function celMaterial(U, { xf = null, glowMap = null, own = false, parts = 0, ...opt } = {}) {
   const m = new THREE.MeshToonMaterial({ gradientMap: gradientMap(), ...opt });
   m.toneMapped = false;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); if (glowMap) s.uniforms.tGlow = { value: glowMap };
     s.vertexShader = (xf ? `${xf}\n` : `${BEND}\nuniform float uAhead;\n`) + s.vertexShader;
     if (xf) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, bbP = position; botAt(bbP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bbP;');
+    if (parts) s.vertexShader = `attribute float aPart; uniform mat4 uPart[${parts}];\n${s.vertexShader}`.replace('#include <beginnormal_vertex>', 'mat4 bbM = uPart[int(aPart + 0.5)]; vec3 objectNormal = mat3(bbM) * normal;').replace('#include <begin_vertex>', 'vec3 transformed = (bbM * vec4(position, 1.0)).xyz;');
     s.fragmentShader = `${SRGB}\nuniform vec3 uRim, uGlowC, uKeyV; uniform float uRimK, uWhite; ${xf ? 'uniform vec3 uDeep; varying float vGlow, vFlash, vLow;' : 'uniform sampler2D tGlow;'}\n${s.fragmentShader}`
       .replace('#include <opaque_fragment>', `
         vec3 bbV = normalize(vViewPosition); float bbN = clamp(dot(normal, bbV), 0.0, 1.0);
-        ${xf ? 'float bbG = vGlow * step(0.5, bbN), bbF = vFlash; outgoingLight *= (vLow > 0.5 ? vec3(1.04) : vLow > 0.25 ? uDeep + 0.3 : uDeep) * (bbN > 0.56 ? vec3(1.0) : uDeep * 0.22);' : `vec3 bbL = texture2D(tGlow, vMapUv).rgb; float bbG = ${own ? 'smoothstep(0.1, 0.35, max(bbL.r, max(bbL.g, bbL.b)))' : 'smoothstep(0.16, 0.42, bbL.g)'}, bbF = 0.0;${own ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.75)) * 0.92;' : ' outgoingLight += vec3(0.2, 0.46, 0.5) * step(0.12, normal.y) * step(0.3, bbN);'}`}
+        ${xf ? 'float bbG = vGlow * step(0.5, bbN), bbF = vFlash; outgoingLight *= (vLow > 0.5 ? vec3(1.04) : vLow > 0.25 ? uDeep + 0.3 : uDeep) * (bbN > 0.56 ? vec3(1.0) : uDeep * 0.22);' : `vec3 bbL = texture2D(tGlow, vMapUv).rgb; float bbG = ${own ? 'smoothstep(0.1, 0.35, max(bbL.r, max(bbL.g, bbL.b)))' : 'smoothstep(0.16, 0.42, bbL.g)'}, bbF = 0.0;${own ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.75)) * 0.92;' : parts ? ' outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))), outgoingLight, 1.3)) * 1.08 + vec3(0.03, 0.12, 0.2) * step(0.3, normal.y) * step(0.3, bbN);' : ' outgoingLight += vec3(0.2, 0.46, 0.5) * step(0.12, normal.y) * step(0.3, bbN);'}`}
         outgoingLight += uRim * uRimK * ${xf ? '0.7 * smoothstep(0.3, 0.34, 1.0 - bbN) * (1.0 - smoothstep(0.42, 0.46, 1.0 - bbN)) * smoothstep(0.42, 0.5, normal.y - normal.x * 0.45)' : 'smoothstep(0.58, 0.64, 1.0 - bbN) * smoothstep(-0.12, 0.1, normal.y)'};
         outgoingLight = mix(outgoingLight, vec3(0.72, 0.93, 1.0), ${xf ? '0.8 * smoothstep(0.962, 0.974,' : '0.8 * smoothstep(0.972, 0.984,'} dot(normal, normalize(uKeyV + bbV))));
         outgoingLight = mix(outgoingLight, mix(${own ? 'bbL' : 'uGlowC'}, vec3(1.0), 0.12 + 0.88 * bbF), bbG);
@@ -112,7 +113,7 @@ export function celMaterial(U, { xf = null, glowMap = null, own = false, ...opt 
         #include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = bbShow(gl_FragColor.rgb);');
   };
-  m.customProgramCacheKey = () => `bb-cel-${xf ? 'army' : own ? 'own' : 'one'}`;
+  m.customProgramCacheKey = () => `bb-cel-${xf ? 'army' : own ? 'own' : parts ? `parts${parts}` : 'one'}`;
   return m;
 }
 

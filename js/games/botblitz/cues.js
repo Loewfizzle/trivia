@@ -14,9 +14,11 @@ export const CUES = Object.freeze({
   LIFT: 'beam-lift', STOMP: 'stomp', CRASH: 'rock-crash', SHIELDED: 'shield-burst',      // the beam takes some · the walker lands · a rock runs into the army · a crowd or a rock bursts on the shield
   WARN: 'telegraph', GONE: 'enemy-gone',                                                 // a beam or a stomp is locked on → { kind } · the one that stayed leaves
   STRAY: 'stray-in', SPECIAL: 'special-on', SPENT: 'special-off', VOLLEY: 'rockets-off', BOOM: 'rocket-hit', ZAP: 'arc-strike',
-  FIRE: 'army-fires', METAL: 'shot-on-metal',                                            // every tick → { gun, hits (a second) } · a shot met a × ÷ or gun gate → { side }
+  FIRE: 'army-fires', METAL: 'shot-on-metal',                                            // every tick → { gun, hits (a second), mega (his cannon) } · a shot met a × ÷ or gun gate → { side }
   ROLL: 'rock-rolls', CHIP: 'rock-shot',                                                 // every tick → { near: 0 (none) – 1 } · a rock lost a number → { id, left, half (it just went under half) }
   STEP: 'walker-step', BEAM: 'beam-on', CHARGE: 'army-charges',                          // the walker lands a hop · every tick → { on: 0 – 1, from the lock on } · the magenta army starts to run
+  MEGA: 'mega-on', FADE: 'mega-fading', CRUSH: 'mega-crush', UNMEGA: 'mega-burst',         // the army is ONE → { n } · his last second · he runs over something → { kind } · the burst
+  TREAD: 'mega-step', SLICE: 'laser-cut', CLEAN: 'laser-clean', HUM: 'laser-near',        // his foot lands · a laser gate took some → { n } · … or nobody · every tick → { near: 0 – 1 }
   START: 'run-start', OUT: 'run-out', RECORD: 'new-best', STILL: 'still',                // … · a best that was there is beaten → { peak, was } · the page's loop stands still
 });
 let player = null;
@@ -29,6 +31,6 @@ export function cue(name, detail = null) { if (player && player.cue && !hushed) 
 /** the music by zone: 1 | 2 · null = stop */
 export function music(zone) { if (player && player.music) { try { player.music(zone); } catch { /* sound is polish */ } } }
 /** the hook of an engine event (all but `gate` + `out`) */
-export const EVENT_CUE = Object.freeze({ flip: CUES.FLIP, down: CUES.DOWN, trade: CUES.HIT, burst: CUES.SHIELDED, lift: CUES.LIFT, stomp: CUES.STOMP, crash: CUES.CRASH, warn: CUES.WARN, gone: CUES.GONE, stray: CUES.STRAY, special: CUES.SPECIAL, spent: CUES.SPENT, volley: CUES.VOLLEY, boom: CUES.BOOM, zap: CUES.ZAP });
+export const EVENT_CUE = Object.freeze({ flip: CUES.FLIP, down: CUES.DOWN, trade: CUES.HIT, burst: CUES.SHIELDED, lift: CUES.LIFT, stomp: CUES.STOMP, crash: CUES.CRASH, warn: CUES.WARN, gone: CUES.GONE, stray: CUES.STRAY, special: CUES.SPECIAL, spent: CUES.SPENT, volley: CUES.VOLLEY, mega: CUES.MEGA, fading: CUES.FADE, crush: CUES.CRUSH, unmega: CUES.UNMEGA, slice: CUES.SLICE, clean: CUES.CLEAN, boom: CUES.BOOM, zap: CUES.ZAP });
 /** the hook of a gate's kind (tuning.js: ADD 1 · SUB 2 · MUL 3 · DIV 4 · GUN 5) */
 export const GATE_CUE = Object.freeze([null, CUES.PLUS, CUES.MINUS, CUES.TIMES, CUES.DIVIDE, CUES.GUN]);

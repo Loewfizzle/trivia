@@ -50,7 +50,7 @@ export const MINI_TICKS = 600;
 export const COLS = 12, COL_W = 340, RANGE = 14400, LIT = RANGE, AIM_HELP = 150;
 
 // ---- WHAT STANDS ON THE CAUSEWAY (a thing's kind) — ONE list, at most THINGS of them
-export const BLOB = 1, SNATCHER = 2, TRIPOD = 3, ROGUES = 4, ROCK = 5, POD = 6, STRAY = 7, THINGS = 16, ROCKS = 6;
+export const BLOB = 1, SNATCHER = 2, TRIPOD = 3, ROGUES = 4, ROCK = 5, POD = 6, STRAY = 7, LASER = 8, THINGS = 16, ROCKS = 6;
 /** what ended a run besides a gate's kind (1 – 4): BY + the thing's kind */
 export const BY = 10;
 /** THE ENEMIES: the internal working names; `name` stays EMPTY until the owner names them — nothing may print an id */
@@ -72,11 +72,18 @@ export const RO = Object.freeze({ at: 34000, v: 62, home: 20 });
 export const BLOB_D = 750, TRADE = 16;
 
 // ---- THE SPECIALS (from a supply pod; ONE at a time, a new one replaces the old): their length in ticks
-export const ROCKETS = 1, SHIELD = 2, ARC = 3;
-export const SPECIALS = Object.freeze([null, { id: 'rockets', ticks: 600 }, { id: 'shield', ticks: 480 }, { id: 'arc', ticks: 600 }].map(s => s && Object.freeze(s)));
+export const ROCKETS = 1, SHIELD = 2, ARC = 3, MEGA = 4;
+export const SPECIALS = Object.freeze([null, { id: 'rockets', ticks: 600 }, { id: 'shield', ticks: 480 }, { id: 'arc', ticks: 600 }, { id: 'mega', ticks: 480 }].map(s => s && Object.freeze(s)));
 /** ROCKETS: a volley of three every RK.every ticks, RK.fly ticks in the air; each = RK.hp hits, RK.near to all within RK.splash */
 export const RK = Object.freeze({ every: 40, fly: 20, hp: 9, near: 4, splash: 2600, wide: 1700 });
 /** THE ARC LASER = CHAIN LIGHTNING: a strike every AR.every ticks (2.5 a second), from the army's front to the nearest four ahead, anywhere across: the hits of each link */
 export const AR = Object.freeze({ every: 24, hits: Object.freeze([10, 7, 5, 3]) });
+/** MEGA BOT (P2B): the army runs together into ONE narrow giant for his 8 s (the join, the fight + the warning are all inside them). `half` + `long` = what he covers (half) ·
+ *  `step` = a step of his (ticks: the picture's feet + the sound's) · `join` = the ticks he is made in · `warn` = the last second · `back` = the ticks the army's width takes to come back · `aim` = the help at his cannon's edge · THE BURST's wave
+ *  clears the crowds + rocks up to `wave` ahead and hits all else there for `hit`; it waits for a laser gate or a rock nearer than `clear` */
+export const MG = Object.freeze({ half: 1100, long: 900, step: 24, join: 48, warn: 60, back: 30, aim: 700, wave: 9000, hit: 40, clear: 2600 });
+/** THE LASER GATES (P2B): beams across the whole lane but for ONE gap (its middle `x`, half as wide as `w`). What stands outside it costs LZ.cost % of its share of the army — one bot is
+ *  always left. `edge` = the gap's own little help on each side · a sliding one goes LZ.v a tick, one steady speed, from the moment it is in sight (LZ.see) */
+export const LZ = Object.freeze({ cost: 40, edge: 60, v: 11, see: 42000 });
 /** a pod's half width · a stray group's · how near a touch is */
 export const POD_W = 820, POD_D = 600, STRAY_W = 480, TOUCH = 260;

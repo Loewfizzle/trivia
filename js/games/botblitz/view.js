@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { ZONES, CAM, widthFor, rigFor, bendFor, ease, TEAM, BLUE, RED, FOE } from './look.js';
 import { QUAD_V, createBloom, still } from './glsl.js';
 import { createBots, BOT_K } from './botmesh.js';
-import { createSwarm, CAP, BY_BEAM, BY_POINT, bodiesOf } from './swarm.js';
+import { createSwarm, CAP, BY_BEAM, BY_POINT, BY_CUT, bodiesOf } from './swarm.js';
 import { createWorld } from './world.js';
 import { createGates, GATE } from './gates.js';
 import { createFx } from './fx.js';
@@ -13,9 +13,11 @@ import { createHud, SP_W } from './hudgl.js';
 import { createLabels } from './labels.js';
 import { createFoes } from './foes.js';
 import { loadHero } from './model.js';
-import { halfWidth, halfLength, leftOf, rightOf, colAt, isLive } from './army.js';
-import { gunOf, nextRow } from './engine.js';
-import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, SNATCHER, TRIPOD, ROGUES, ROCK, POD } from './tuning.js';
+import { createMega, MUZZLE } from './mega.js';
+import { createLasers } from './lasers.js';
+import { halfWidth, halfLength, leftAt, rightAt, colAt, isLive } from './army.js';
+import { gunOf, nextRow, isMega } from './engine.js';
+import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, MEGA, MG, SNATCHER, TRIPOD, ROGUES, ROCK, POD } from './tuning.js';
 
 /** the tiers: the 3D scene's pixels a page pixel (never above the screen's own) + the bloom */
 export const TIERS = Object.freeze([{ dpr: 1.2, bloom: false }, { dpr: 1.5, bloom: true }, { dpr: 2, bloom: true }]);
@@ -29,12 +31,14 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   const v3 = () => ({ value: new THREE.Vector3() });
   const S = { uTime: { value: 0 }, uBend: { value: 0.006 }, uCrest: { value: 60 }, uHaze: v3(), uRim: v3(), uRimK: { value: 0.8 }, uGlowC: { value: new THREE.Vector3(0.5, 0.96, 1) }, uKeyV: v3(), uShadow: { value: 0.5 }, uInk: v3(), uNight: { value: 1 }, uPanel: { value: 0.34 } };
   const scene = new THREE.Scene(), glowScene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CAM.fov, 1, CAM.near, CAM.far);
-  const world = createWorld(S), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), bloom = createBloom(renderer);
+  const world = createWorld(S), gates = createGates(S), bots = createBots(CAP, S), fx = createFx(S), hud = createHud({ src }), labels = createLabels(hud.uView), foes = createFoes(S, fx, labels), lasers = createLasers(S), bloom = createBloom(renderer);
   const key = new THREE.DirectionalLight(0xffffff, 2.5), amb = new THREE.AmbientLight(0xffffff, 1.2); key.position.set(-5, 6.2, 0.6);
   hud.scene.add(labels.mesh);
-  scene.add(world.group, bots.shadow, bots.body, foes.group, gates.group, fx.mesh, key, key.target, amb); glowScene.add(world.glow, bots.glow, foes.glow, gates.glow, fx.glow);
+  scene.add(world.group, bots.shadow, bots.body, foes.group, lasers.mesh, gates.group, fx.mesh, key, key.target, amb); glowScene.add(world.glow, bots.glow, foes.glow, lasers.glow, gates.glow, fx.glow);
   let hero = null, heroGone = false;
   const heroReady = loadHero(S).then(H => { if (!H) return null; if (heroGone) { H.dispose(); return null; } hero = H; scene.add(H.group); glowScene.add(H.glow); return H; }, () => null);
+  let mega = null, popT = 9, kickT = 0;
+  const megaReady = createMega(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } mega = H; scene.add(H.group); glowScene.add(H.glow); }, () => {});
   const swarm = createSwarm({ P: bots.P, F: bots.F, size: BOT_K, onShot: (x, f, k, far, g, s) => fx.shot(x, f, k, far, g, s, metalAt(x, far)), onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
   let lostN = 0;
 
@@ -77,7 +81,8 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   let open = 1, opening = false, shake = 0, punch = 0, time = 0, dist = 0, army = 1, bump = 0, shownN = 1, fromN = 1, toN = 1, spinT = 9, tint = 0, over = 0, lastRoll = 0, lastX = 0;
   const openAt = () => { const t = Math.min(1, Math.max(0, open)); return t * t * (3 - 2 * t); };
   function aim(dt, cx) {
-    const to = widthFor(halfWidth(Math.max(1, army)) / FP), o = openAt();
+    // (MEGA BOT: one width of view for him, whatever the army was: he always looks as big, the whole lane in sight)
+    const w0 = halfWidth(Math.max(1, army)) / FP, to = widthFor(w0 + (0.9 - w0) * (run && run.sp === MEGA ? 1 : 0)), o = openAt();
     if (dt > 0) { ease(Z, 0, to, CAM.zoomS, dt, CAM.zoomMax); ease(X, 0, cx * CAM.follow, CAM.followS, dt); } else { Z[0] = to; Z[1] = 0; X[0] = cx * CAM.follow; X[1] = 0; }
     const w = Z[0] * (1 - 0.05 * punch) * (1 - o) + CAM.openW * o, p = CAM.pitch * (1 - o) + CAM.openPitch * o, at = CAM.armyAt * (1 - o) + CAM.openAt * o;
     const r = rigFor(w, aspect, p, at), B = bendFor(r.h, r.b, p), J = reduced ? 0 : shake * 0.12;
@@ -93,7 +98,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   function drip(to) { if (spinT < SPIN_S) toN = to; else shownN = fromN = toN = to; if (tint > -0.55) tint = Math.max(-0.55, Math.min(tint, 0) - 0.3); army = to; }
   function count(from, to) { fromN = shownN; toN = to; spinT = 0; tint = to > from ? 1 : -1; bump = 1; }
   const api = {
-    canvas, renderer, heroReady, foesReady: foes.ready, resize, zone,
+    canvas, renderer, heroReady, foesReady: Promise.all([foes.ready, megaReady]), resize, zone,
     zoneId: () => zoneId,
     /** the screen's own foot (the home bar): the count stays above it */
     foot(px) { safeB = px; },
@@ -102,7 +107,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** a new run stands at the line: `n` bots at `x` (units); `pose` = the opening (the hero close up, everybody facing you) */
     reset(r, x = 0, pose = true) {
       const n = r.count; run = r; domeK = hurtN = hurtT = 0; zapT = 9; zap.length = 0; foes.clear(); labels.clear();
-      army = shownN = toN = fromN = n; spinT = 9; tint = bump = shake = punch = 0; dist = 0; over = 0; fx.clear(); gates.clear();
+      army = shownN = toN = fromN = n; spinT = 9; tint = bump = shake = punch = 0; dist = 0; over = 0; popT = 9; fx.clear(); gates.clear(); lasers.clear();
       swarm.stand(n, x); open = pose ? 1 : 0; opening = pose; swarm.face(pose ? 0 : Math.PI, true); bots.U.uRun.value = pose ? 0 : 1; aim(0, x);
     },
     go() { opening = false; swarm.face(Math.PI); },
@@ -123,6 +128,13 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
         fx.sparks(big ? 34 : 14, x, y, f, big ? 6 : 4, c, { wide: 1.2, up: 5, life: 0.7 }); fx.flash(x, y, f, big ? 7 : 4, big ? WHITE : c); if (big) { fx.ring(x, f, 6, 0.5, c); shake = Math.max(shake, 0.6); }
         if (e.n) { count(e.from, e.to); army = e.to; const born = bodiesOf(e.to) - bodiesOf(e.from); swarm.grow(e.to, x, 1.3, Math.max(0, Math.min(50, e.n) - born), f * 0.5, 4); popAt(e.n, x, 1.2, f * 0.6); }
       } else if (e.k === 'stray') { count(e.from, e.to); bump = 0.6; army = e.to; swarm.grow(e.to, e.x / FP, 0.5, 0, e.f / FP); popAt(e.n, e.x / FP * 0.92, 1, e.f / FP); }
+      else if (e.k === 'mega') { popT = 0; fx.flash(lastX, 1.6, 0, 9, WHITE); fx.ring(lastX, 0, 9, 0.45, TEAM); shake = Math.max(shake, 1); punch = 1; }
+      else if (e.k === 'unmega') { swarm.burst(); fx.flash(lastX, 1.4, 0.3, 9, WHITE); fx.ring(lastX, 0, MG.wave / FP * 2, 0.55, TEAM); fx.ring(lastX, 0, 9, 0.6, WHITE); fx.sparks(30, lastX, 1.2, 0, 7, SPARK, { wide: 1.6, up: 6, life: 0.7 }); shake = 1; punch = 1; }
+      else if (e.k === 'crush') { const cx = e.x / FP, f = Math.max(0.4, Math.min(1.6, e.f / FP)); if (e.kind === ROCK) { rubble(cx, f, 24, 0); shake = Math.max(shake, 0.6); } else fx.sparks(3, lastX + (cx - lastX) * 0.3, 0.5, f, 5, e.kind === ROGUES ? FOE.magenta : FOE.green, { wide: 1.6, up: 5, life: 0.5 }); }
+      else if (e.k === 'slice') {
+        const gx = e.x / FP, w = e.w / FP, n = Math.min(60, e.n); count(e.from, e.to); army = e.to; lostN = 0; swarm.shrink(e.to, 0, n, BY_CUT, gx, w);
+        for (const p of [-1, 1]) if (p < 0 ? lastX - gx < 0.4 : lastX - gx > -0.4) fx.sparks(e.n > 12 ? 18 : 8, gx + p * (w + 0.7), 0.7, 0.2, 5, RED, { wide: 1.4, side: p, up: 5, life: 0.55 }); shake = Math.max(shake, 0.5);
+      } else if (e.k === 'clean') { const gx = e.x / FP, w = e.w / FP; for (const p of [-1, 1]) fx.sparks(6, gx + p * w, 1.2, 0.2, 3, SPARK, { up: 4, life: 0.45 }); }
       else if (e.k === 'special') { fx.ring(e.x / FP, e.f / FP, 5, 0.45, TEAM); fx.flash(e.x / FP, 1, e.f / FP, 5, TEAM); punch = Math.max(punch, 0.5); spBump = 1; }
       else if (e.k === 'volley') {
         for (let i = 0; i < 3; i++) {
@@ -160,18 +172,21 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (over > 0) over += dt;
       const o = openAt(); bots.U.uRun.value = s.run ? 1 - o * 0.7 : over > 0 ? 1 : 0;
       shake = Math.max(0, shake - dt * 3.4); punch = Math.max(0, punch - dt * 2.6);
+      const him = isMega(run) && run.count > 0, g0 = run.sp === MEGA || run.mk > 0 ? Math.max(0, Math.min(1, run.mk / 1000)) : 0; swarm.gather(g0 * g0 * (3 - 2 * g0), him && !!mega);
       const steps = dt > 0.024 ? 2 : 1, h = dt / steps;
       for (let i = 0; i < steps; i++) swarm.step(h, s.x, (s.ask - s.x) / 1.6, lastRoll / steps, time);
       // (the losses to a crowd or a beam: ten times a second, however many a tick)
       hurtT += dt;
       if (hurtN && (hurtT >= LOSS_S || !s.run)) { const bm = hurt.k === 'lift'; drip(run.count); lostN = 0; swarm.shrink(run.count, 0, Math.min(8, hurtN), bm ? BY_BEAM : BY_POINT, hurt.x / FP, bm ? 0.3 : Math.min(hurt.f, halfLength(run.count)) / FP); if (!bm) shake = Math.max(shake, 0.22); hurtN = 0; hurtT = 0; }
-      if (s.run && open < 0.35 && run.m) swarm.fire(dt, gunOf(run), run.m, hitAt);
+      if (s.run && open < 0.35 && run.m && !him && g0 < 0.6) swarm.fire(dt, gunOf(run), run.m, hitAt);
       army1.x = s.x; army1.half = halfWidth(run.count) / FP; army1.kin = swarm.kin();
+      lasers.frame(run, s.y, s.a || 0, time, over > 0 ? Math.max(0, 1 - Math.max(0, over - 0.55) * 3) : 1);
       labels.begin(); foes.frame(run, s.y, dt, time, s.a || 0, spotPx, army1, strays, over > 0 ? Math.max(0, 1 - Math.max(0, over - 0.55) * 3) : 1);
-      const lone = !!hero && (open > 0.001 || (swarm.pack() <= HERO_MAX && run.count > 0 && over === 0));
+      const lone = !!hero && (open > 0.001 || (swarm.pack() <= HERO_MAX && run.count > 0 && over === 0)) && g0 === 0;
       bots.done(swarm.write(0, lone, strays));
       const R = swarm.reach(); showSpecials(dt, s, R);
-      if (run.mini > 0 && over === 0 && o < 0.3) { const n = Math.max(1, run.count), t = run.mini / MINI_TICKS; fx.timer(s.x, 0, Math.min(4.4, halfWidth(n) / FP + 0.55), halfLength(n) / FP + 0.6, t, run.mini < 120 ? 0.6 + 0.4 * Math.sin(time * 14) : 0.95); }
+      showMega(dt, s, him);
+      if (run.mini > 0 && !him && over === 0 && o < 0.3) { const n = Math.max(1, run.count), t = run.mini / MINI_TICKS; fx.timer(s.x, 0, Math.min(4.4, halfWidth(n) / FP + 0.55), halfLength(n) / FP + 0.6, t, run.mini < 120 ? 0.6 + 0.4 * Math.sin(time * 14) : 0.95); }
       fx.frame(dt, lastRoll, s.x, Math.min(R[0], 4.4), s.run ? (1 - o) * Math.min(1, Math.max(0, (army - 2) / 8)) : 0);
       aim(Math.min(dt, 0.05), s.x);
       world.frame(dist, X[0], time); gates.frame(run.rows, s.y, time, o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30), LIT / FP, s.x > 0 ? 1 : -1);
@@ -220,22 +235,31 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     warm() {
       renderer.compile(scene, cam); renderer.compile(glowScene, cam); renderer.compile(outScene, outCam); renderer.compile(hud.scene, hud.cam);
       // (every enemy, rock, pod + effect really DRAWN once, unseen: its picture + its numbers are on the phone's GPU before the run starts — the first saucer is no hitch)
-      const away = foes.warm(); fx.warm(); if (hero) hero.show(true);
+      const away = foes.warm(), beams = lasers.warm(); fx.warm(); if (hero) hero.show(true); if (mega) { mega.show(true); mega.place(0, 6, 0, 0, 0, 0.01); }
       if (L.glow) bloom.prepare(glowScene, cam);
-      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(outScene, outCam); away();
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(outScene, outCam); away(); beams(); if (mega) mega.show(false);
     },
-    dispose() { heroGone = true; for (const d of [world, gates, fx, foes, labels, hud, bloom, hero]) if (d) d.dispose(); rt.dispose(); renderer.dispose(); },
+    dispose() { heroGone = true; for (const d of [world, gates, fx, foes, lasers, labels, hud, bloom, hero, mega]) if (d) d.dispose(); rt.dispose(); renderer.dispose(); },
   };
   /** where a point of the world is on the page (css px): x, y up, f ahead */
   function spotPx(x, y, f, out) { tmp.set(x, y - (f > 0 ? f * f * S.uBend.value : 0), -f).project(cam); out[0] = (tmp.x + 1) / 2 * vw; out[1] = (1 - tmp.y) / 2 * vh; return out; }
   function rowY(i) { for (const r of run.rows) if (r.i === i) return r.y / FP; return dist; }
   /** how far ahead the rules' shot from this place lands (the nearest firing column's) */
-  function hitAt(x) { let b = 0, d = 1e9; const l = leftOf(run.count, run.cx), h = rightOf(run.count, run.cx); for (let c = 0; c < run.m; c++) { const q = Math.abs(colAt(run.cx, l, h, c, run.m) - x * FP); if (q < d) { d = q; b = c; } } return run.hit[b] / FP; }
+  function hitAt(x) { let b = 0, d = 1e9; const l = leftAt(run, run.cx), h = rightAt(run, run.cx); for (let c = 0; c < run.m; c++) { const q = Math.abs(colAt(run.cx, l, h, c, run.m) - x * FP); if (q < d) { d = q; b = c; } } return run.hit[b] / FP; }
   /** does that shot end on a metal gate (× ÷ or a gun)? */
   function metalAt(x, far) { const r = nextRow(run); if (!r || Math.abs(r.y / FP - dist - far) > 0.4) return 0; return isLive((x > 0 ? r.r : r.l).op) ? 0 : 1; }
   /** a rock breaks: charcoal + amber chunks */
   function rubble(x, f, n, gold) { fx.sparks(n, x, 0.8, f, 5, gold ? AMBER : ROCKY, { wide: 1.6, up: 5.5, life: 0.75 }); fx.sparks(12, x, 0.9, f, 4.4, AMBER, { wide: 1.2, up: 4.5, life: 0.6 }); }
   function popAt(n, x, y, f) { spotPx(x, y, f, E2); labels.pop(n, Math.max(50, Math.min(vw - 50, E2[0])), E2[1], WHITE, BLUE); }
+  /** MEGA BOT, this frame: he walks (a foot lands every MG.step ticks: a small thump), his cannon burns into the one target ahead, his ring drains, in the last second he glows */
+  function showMega(dt, s, him) {
+    if (mega) mega.show(him && over === 0); if (!him || over > 0) return;
+    popT += dt; const left = Math.max(0, run.spT - (s.a || 0)), step = left / MG.step, was = Math.floor((left + dt * 60) / MG.step), far = run.hit[0] / FP, last = run.spT < MG.warn, q = 0.5 + 0.5 * Math.sin(time * 19), t = Math.min(1, popT / 0.28);
+    if (s.run && was > Math.floor(step)) { shake = Math.max(shake, 0.28); fx.ring(s.x + (was & 1 ? 0.5 : -0.5), 0, 2.4, 0.3, WHITE); }
+    if (mega) { mega.place(s.x, 0, step, s.run ? 0.5 + 0.5 * Math.sin(time * 31) : 0, Math.max(-1, Math.min(1, (s.ask - s.x) * 1.4)), 0.7 + 0.3 * t + 0.16 * Math.sin(t * 3.1416)); mega.white(Math.max(0, 0.7 * (1 - popT / 0.22), last ? 0.12 + 0.34 * q : 0)); }
+    if (s.run && far > MUZZLE[2] + 0.6) fx.cannon(s.x + MUZZLE[0], MUZZLE[1], MUZZLE[2], s.x, run.rows.some(r => r.l && Math.abs(r.y / FP - dist - far) < 0.4) ? 0.3 : 0.75, far - 0.2, time, Math.min(1, popT * 5));
+    fx.timer(s.x, 0, 1.95, 1.7, run.spT / SPECIALS[MEGA].ticks, last ? 0.55 + 0.45 * q : 0.95);
+  }
   /** the arc's strike (it lives ZAP_S, the next one comes AR.every ticks later), the shield's dome */
   function showSpecials(dt, s, R) {
     if (zapT < ZAP_S && over === 0) { const al = Math.min(1, 1.5 * (1 - zapT / ZAP_S)); let x0 = s.x, y0 = 0.6, f0 = Math.max(0.3, R[0]), w = 1.05; for (const id of zap) { const T = run.things.find(q => q.id === id); if (T) foes.spot(T, s.y, B3); else if (!foes.last(id, s.y, B3)) continue; fx.link(x0, y0, f0, B3[0], B3[1], B3[2], w, al); x0 = B3[0]; y0 = B3[1]; f0 = B3[2]; w *= 0.84; } }

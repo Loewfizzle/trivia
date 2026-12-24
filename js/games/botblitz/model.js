@@ -1,5 +1,5 @@
 // BOT BLITZ — THE PACKED MODELS (docs/botblitz.md "THE HERO" · "THE MODELS"): assets/botblitz/models/ (scripts/build-botblitz-assets.py writes them, this reads
-// exactly that): the hero bot = bot number one, the saucer, the walker, the supply pod. The army is botmesh.js's. What a phone can't fetch it plays without.
+// exactly that): the hero bot = bot number one, the saucer, the walker, the supply pod, MEGA BOT's seven parts (mega.js poses them). The army is botmesh.js's. What a phone can't fetch it plays without.
 import * as THREE from 'three';
 import { hull } from './glsl.js';
 import { celMaterial } from './botmesh.js';
@@ -9,7 +9,7 @@ export const modelUrl = f => new URL(`../../../assets/botblitz/models/${f}.glb?v
 export const HERO_URL = modelUrl('hero-bot');
 const T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
-/** the file's bytes → { geo, images: [Blob] } — its four parts merged into one geometry (they share one material) */
+/** the file's bytes → { geo, images: [Blob], nodes: [{ name, at }] } — its parts merged into one geometry (they share one material); `aPart` = which node a vertex is of */
 export function readGlb(buf) {
   const d = new DataView(buf);
   if (d.getUint32(0, true) !== 0x46546c67) throw new Error('not a glb');
@@ -20,20 +20,22 @@ export function readGlb(buf) {
     for (let c = 0; c < a.count; c++) for (let e = 0; e < n; e++) out[c * n + e] = Math.max(-1e9, src[c * st + e] * k);
     return out;
   };
-  const P = [], Q = [], U = [], I = []; let base = 0;
+  const P = [], Q = [], U = [], I = [], W = [], nodes = []; let base = 0;
   for (const nd of J.nodes) {
     if (nd.mesh == null) continue;
-    const s = (nd.scale && nd.scale[0]) || 1;
+    const s = (nd.scale && nd.scale[0]) || 1; nodes.push({ name: nd.name, at: nd.translation || [0, 0, 0] });
     for (const p of J.meshes[nd.mesh].primitives) {
       const pos = read(p.attributes.POSITION), nor = read(p.attributes.NORMAL), uv = read(p.attributes.TEXCOORD_0), idx = read(p.indices);
       for (const v of pos) P.push(v * s); for (const v of nor) Q.push(v); for (const v of uv) U.push(v); for (const v of idx) I.push(v + base);
+      for (let i = 0; i < pos.length / 3; i++) W.push(nodes.length - 1);
       base += pos.length / 3;
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I);
+  if (nodes.some(n => n.at.some(v => v))) geo.setAttribute('aPart', new THREE.Float32BufferAttribute(W, 1));
   const images = J.images.map(m => { const v = J.bufferViews[m.bufferView]; return new Blob([new Uint8Array(buf, at + (v.byteOffset || 0), v.byteLength)], { type: m.mimeType }); });
-  return { geo, images };
+  return { geo, images, nodes };
 }
 const picture = async (blob, colour) => {
   const url = URL.createObjectURL(blob), img = new Image(); img.src = url;
@@ -59,6 +61,22 @@ export async function loadHero(S) {
     place(x, y, f, turn, size, roll, pitch = 0) { for (const o of [group, glow]) { o.position.set(x, y, -f); o.rotation.set(pitch, turn, roll); o.scale.setScalar(size); } },
     dispose() { g.geo.dispose(); map.dispose(); light.dispose(); },
   };
+}
+/** a model in PARTS, each on its own pivot (the file's nodes, in `names`' order): one geometry, a matrix a part → { M: [Matrix4], pivot, U, group, glow, tris, dispose } or null */
+export async function loadParts(file, S, names, outline) {
+  let g;
+  try { const r = await fetch(modelUrl(file)); if (!r.ok) return null; g = readGlb(await r.arrayBuffer()); } catch { return null; }
+  if (g.nodes.map(n => n.name).join() !== names.join()) return null;
+  const [map, light] = await Promise.all([picture(g.images[0], true), picture(g.images[1], false)]), M = names.map(() => new THREE.Matrix4()), uPart = { value: M };
+  const U = { uBend: S.uBend, uAhead: { value: 0 }, uRim: S.uRim, uRimK: S.uRimK, uGlowC: S.uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 }, uPart }, vs = v => `attribute float aPart; uniform mat4 uPart[${names.length}]; ${v}`, at = 'gl_Position = projectionMatrix * modelViewMatrix * uPart[int(aPart + 0.5)] * vec4(position, 1.0);';
+  const edge = hull(g.geo, outline), flat = g.geo.toNonIndexed(); edge.setAttribute('aPart', flat.attributes.aPart);
+  const body = new THREE.Mesh(g.geo, celMaterial(U, { parts: names.length, glowMap: light, map, side: THREE.DoubleSide }));
+  const line = new THREE.Mesh(edge, new THREE.ShaderMaterial({ uniforms: { uInk: S.uInk, uPart }, vertexShader: vs(`void main() { ${at} }`), fragmentShader: 'uniform vec3 uInk; void main() { gl_FragColor = vec4(uInk, 1.0); }' }));
+  const lit = new THREE.Mesh(g.geo, new THREE.ShaderMaterial({ uniforms: { tG: { value: light }, uGlowC: S.uGlowC, uWhite: U.uWhite, uPart }, side: THREE.DoubleSide, vertexShader: vs(`varying vec2 vUv; void main() { vUv = uv; ${at} }`), fragmentShader: 'uniform sampler2D tG; uniform vec3 uGlowC; uniform float uWhite; varying vec2 vUv; void main() { gl_FragColor = vec4(uGlowC * (smoothstep(0.3, 0.7, texture2D(tG, vUv).g) * 0.42 + uWhite * 0.5), 1.0); }' }));
+  const group = new THREE.Group(), glow = new THREE.Group();
+  for (const m of [body, line, lit]) { m.frustumCulled = false; m.renderOrder = 5; }
+  group.add(line, body); glow.add(lit); group.visible = glow.visible = false;
+  return { M, pivot: g.nodes.map(n => n.at), U, group, glow, tris: g.geo.index.count / 3, dispose() { g.geo.dispose(); edge.dispose(); map.dispose(); light.dispose(); } };
 }
 /** a model drawn up to `n` times: [{ group, glow, show, place, white }] — its lamps shine in their own colours; `rim` = the edge light's. null = not to be had */
 export async function loadModel(file, S, n, { rim, outline = 0.05 }) {

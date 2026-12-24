@@ -5,7 +5,7 @@ import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
 import { TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN } from './tuning.js';
 import { TOUR_SEED, STRESS_SEED, COMBAT_SEED } from './course.js';
-import { createRun, steer, step, isOver, reachOf, resultOf } from './engine.js';
+import { createRun, steer, step, isOver, reachAt, resultOf } from './engine.js';
 import { autopilot } from './bot.js';
 import { CUES, cue, music, quietly } from './cues.js';
 import { createEars } from './ears.js';
@@ -21,14 +21,14 @@ const BEST_KEY = 'bb:best';
 export function createStage(app, o = {}) {
   const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : TOUR_SEED), start = o.count || stress || START, counts = !o.auto && !stress && !o.count && !o.slow && !o.seed && !o.gun && !o.special;
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
-  const born = combat ? { seed, count: start, gun: MINIGUN, special: ROCKETS, also: ARC } : { seed, count: start, gun: o.gun || 0, special: o.special || 0 };
+  const born = combat ? { seed, count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC } : { seed, count: start, gun: o.gun || 0, special: o.special || 0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' })));
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(o.zone || 1) } }, canvas, num, title, say);
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!');
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(o.zone || 1) } }, canvas, num, title, shout, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; } }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let run = null, zone = 0, state = 'open', card = null, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, prevWork = 0, frames = 0;
+  let run = null, zone = 0, state = 'open', card = null, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0;
   const ears = createEars(cue), was = { count: 0, shots: 0 };
   const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, run: 0, a: 0, skip: false };
 
@@ -44,7 +44,7 @@ export function createStage(app, o = {}) {
   function setZone(z) { if (z === zone) return Promise.resolve(); zone = z; el.dataset.zone = String(z); music(z); return view.zone(z); }
   function reset(pose = true) {
     if (card) { card.dispose(); card = null; }
-    run = createRun(born); ears.reset(); X[0] = X[1] = 0; want = push = 0; px = py = 0; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open';
+    run = createRun(born); ears.reset(); X[0] = X[1] = 0; want = push = 0; px = py = 0; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
     view.reset(run, 0, pose); title.classList.toggle('is-off', !pose);
   }
   function begin() { if (state !== 'open' || !run) return; state = 'run'; view.go(); title.classList.add('is-off'); cue(CUES.START); }
@@ -52,7 +52,7 @@ export function createStage(app, o = {}) {
   /** the thumb went `d` units: the ask moves with it, inside the rails; what the rails keep back presses the army against them */
   function move(d) {
     if (state !== 'run') return;
-    const r = reachOf(run.count) / FP; let v = want + d;
+    const r = reachAt(run) / FP; let v = want + d;
     if (push && Math.sign(d) !== Math.sign(push)) push = 0;
     if (v > r) { push = Math.min(PUSH_MAX, push + v - r); v = r; } else if (v < -r) { push = Math.max(-PUSH_MAX, push + v + r); v = -r; }
     want = v;
@@ -74,10 +74,12 @@ export function createStage(app, o = {}) {
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
       }
+      if (e.k === 'mega') { say.textContent = 'Mega bot'; shoutAt = run.t; shout.classList.add('is-on'); }
       view.event(e, run);
     }
+    if (shoutAt && (run.t < shoutAt || run.t - shoutAt > 72)) { shoutAt = 0; shout.classList.remove('is-on'); }
     // (the army's reach moves with its count: the thumb's ask stays inside it)
-    if (run.count > 0) { const r = reachOf(run.count) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
+    if (run.count > 0) { const r = reachAt(run) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
     if (isOver(run) && state === 'run') state = 'over';
   }
   function end() {
