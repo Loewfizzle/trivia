@@ -2449,6 +2449,11 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **ROCKS can really be shot:** line up early and it pays.
   - **"Always the locked gate" must be a bad plan.**
   - **MEGA BOT** = a rare supply pod, 8 s. **LASER GATES** = a tax on a wide army, never a run-ender.
+- **BOT BLITZ P3A — THE OWNER'S DECISIONS (Ben, Dec 24):**
+  - **LOCKED GATES (× and ÷) ARE GRAY BULLETPROOF STEEL; + and − are glowing coloured glass.** Gray metal = locked, colour = shoot it.
+  - **SCORE = distance rolled + the army banked at every mothership stop** (you keep the bots).
+  - **The run speeds up gently.** MEGA BOT is bigger. × / ÷ is the wrong pick at most ~62 % of the time.
+  - **ORDER:** P3A endless + zones + score · P3B leaderboards, the chase, the full end card · P3C boss + OVERTIME · P4 daily · P5 cards, enemy names, polish.
 
 
 ## BORDERLINE (Ben, Dec 24)
