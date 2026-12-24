@@ -75,7 +75,7 @@ export async function parseModel(buf) {
     // (the barrel's own rows of the pose picture + the arm's that carries it)
     const D = pose.image.data, W = X.pose.w, R = X.rows, no = n => (typeof n === 'string' ? X.boneNames.indexOf(n) : n), rowsOf = b => { const o = new Float32Array(R * 7); for (let r = 0; r < R; r++) for (let k = 0; k < 7; k++) o[r * 7 + k] = THREE.DataUtils.fromHalfFloat(D[(r * W + b * 2) * 4 + k]); return o; };
     const b = no(X.muzzle.bone), a = X.boneNames ? no('UpperArmR') : -1, rows = rowsOf(b);
-    muzzle = { bone: b, p: Float32Array.from(X.muzzle.p), d: Float32Array.from(X.muzzle.d), rows, arm: a < 0 ? null : { bone: a, p: Float32Array.of(-0.46, 1.72, -0.25), rows: rowsOf(a) } };
+    muzzle = { bone: b, p: Float32Array.from(X.muzzle.p), d: Float32Array.from(X.muzzle.d), rows, arm: a < 0 ? null : { bone: a, p: Float32Array.of(-0.46, 1.72, -0.25), rows: rowsOf(a) }, feet: X.boneNames.includes('FootL') ? [rowsOf(no('FootL')), rowsOf(no('FootR'))] : null };
   }
   return { name: X.name, geo: g, pose, clips: X.clips || {}, bones: X.bones || 0, rows: X.rows || 0, fps: X.fps || 0, flat: !!X.flat, double: !!X.double, size: X.size, tris: X.tris, map, glow, glowK: X.glowK || 1, surf, muzzle, boneNames: X.boneNames || [] };
 }

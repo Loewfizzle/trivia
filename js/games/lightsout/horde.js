@@ -84,7 +84,7 @@ const RICH_VS = `vec3 transformed = loP; vLoMuz = 1.0 - smoothstep(0.04, 0.62, d
   if (vLoHead > 0.0) {
     float sd = position.x > 0.067 ? 1.0 : -1.0; mat3 vm = mat3(viewMatrix) * mat3(modelMatrix) * mat3(instanceMatrix); vec3 op, on;
     loSkin(position, position - vec3(0.067 + 0.129 * sd, 2.232, 0.337), op, on); vLoBall = vm * on;
-    loSkin(position, vec3(0.3 * sd - 0.12, 0.16, 0.8), op, on); vLoGlint = vm * on;
+    loSkin(position, vec3(0.62 * sd, 0.3, 0.7), op, on); vLoGlint = vm * on;
   }`;
 const RICH_F = `
 uniform sampler2D uNrm; uniform sampler2D uRough; uniform vec3 uSky; uniform vec3 uLow; uniform vec3 uLamp; uniform vec3 uRim; uniform float uLit; varying float vLoMuz; varying float vLoHead; varying float vLoPad; varying float vLoRim; varying float vLoNeck; varying vec3 vLoBall; varying vec3 vLoGlint;
@@ -104,9 +104,9 @@ const RICH_SHEEN = `#include <lights_fragment_end>
     float lamp = smoothstep(0.3, 1.0, dot(R, normalize(vec3(-0.45, 0.62, 0.64))));
     vec3 env = mix(uLow, uSky, smoothstep(-0.5, 0.8, dot(R, up))) + uLamp * lamp * lamp * (1.0 - 0.35 * vLoPad);
     vec3 add = env * (0.035 + 0.3 * f) * (0.3 + 0.7 * g) * deep * (1.0 - 0.8 * skin) * (1.0 - loEye);
-    // (black glass: ONE soft round spot high on the ball, a little towards the camera)
-    float gl = dot(normal, normalize(normalize(vLoGlint) + 0.3 * V));
-    add += loEye * (uLamp * 0.1 * smoothstep(0.974, 0.997, gl) + env * (0.006 + 0.16 * f));
+    // (black glass: ONE soft round spot by the ball's upper outer edge)
+    float gl = dot(normal, normalize(normalize(vLoGlint) + 0.2 * V));
+    add += loEye * (uLamp * 0.05 * smoothstep(0.93, 0.995, gl) + env * (0.006 + 0.16 * f));
     // (the edge light: from above + behind — never under a chin, never the whole of a plate)
     add += uRim * pow(1.0 - nv, 2.8) * smoothstep(-0.35, 0.55, dot(normal, up)) * (0.35 + 0.65 * deep) * (1.0 - 0.7 * skin) * (1.0 - loEye);
     reflectedLight.indirectSpecular += min(add, vec3(0.32)) * uLit;
@@ -263,6 +263,8 @@ export function createKind(model, { max, glow = 1, rough, metal, twist = false }
     },
     /** P8 — the cannon arm's shoulder as posed, in the BODY's own space */
     hinge(i, out) { const a = model.muzzle.arm; posed(a.rows, i); turn(Q1, a.p, 0, out, 0); out[0] += Q1[4]; out[1] += Q1[5]; out[2] += Q1[6]; },
+    /** P8 — a point of a foot (0 left · 1 right; `p` at rest) as posed + placed this frame, in the world */
+    foot(i, q, p, out) { const A = mesh.instanceMatrix.array, o = i * 16; posed(model.muzzle.feet[q], i); turn(Q1, p, 0, HG, 0); const x = HG[0] + Q1[4], y = HG[1] + Q1[5], z = HG[2] + Q1[6]; for (let k = 0; k < 3; k++) out[k] = A[o + k] * x + A[o + 4 + k] * y + A[o + 8 + k] * z + A[o + 12 + k]; },
     /** P8 — how far that arm is turned down (rad; 0 = as the clip has it) */
     lower(i, v) { if (tint[i * 4 + 1] === v) return; tint[i * 4 + 1] = v; aTint.needsUpdate = true; },
     lowered: i => tint[i * 4 + 1],
@@ -383,10 +385,10 @@ export function createBurst(atlas, { max = 512 } = {}) {
     /** the tiers trim the COUNT, never the look (FREEFALL's rule): tier 0 → half the pool */
     setCap(n) { cap = Math.max(32, Math.min(max, n)); head %= cap; },
     /** a death's burst: the green family — a white-hot core, green, cyan edges (never orange / red) */
-    spawn(x, y, z, big, now) {
-      const k = big ? 1.6 : 1;
-      one(x, y, z, 0, 0.4, 0, 0.32, 1.5 * k, 0, 0.75, 1.0, 0.8, now);              // the flash (circle_05)
-      one(x, y, z, 0, 0.25, 0, 0.55, 1.1 * k, 0, 0.25, 1.0, 0.45, now);
+    spawn(x, y, z, big, now, core = 1) {   // (core = how strong its white-hot middle is)
+      const k = big ? 1.6 : 1, w = Math.sqrt(core);
+      one(x, y, z, 0, 0.4, 0, 0.32, 1.5 * k * w, 0, 0.75 * core * core, core, 0.8 * core * core, now);              // the flash (circle_05)
+      one(x, y, z, 0, 0.25, 0, 0.55, 1.1 * k * w, 0, 0.25 * core, core, 0.45 * core, now);
       for (let s = 0; s < 12; s++) { const a = rnd() * 6.283, e = 0.3 + rnd() * 0.9, sp = (2.4 + rnd() * 2.6) * k;
         one(x, y, z, Math.cos(a) * sp * Math.cos(e), Math.sin(e) * sp, Math.sin(a) * sp * Math.cos(e), 0.35 + rnd() * 0.3, 0.22 * k, 1, 0.45, 1.0, 0.55 + rnd() * 0.4, now); }   // sparks (spark_04)
       for (let s = 0; s < 6; s++) { const a = rnd() * 6.283, sp = (0.8 + rnd() * 1.4) * k;

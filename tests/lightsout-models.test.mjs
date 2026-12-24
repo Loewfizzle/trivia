@@ -107,7 +107,7 @@ test('A VIEW ONLY: the engine, the lockstep, the net, the replay, the bot never 
 
 test('ZERO GARBAGE in the frame code (source — the browser\'s sampler is the run-time half): no object made in update · place · spawn · frame · prepare', () => {
   const h = read(`${LO}horde.js`), b = read(`${LO}bosses.js`), lab = read(`${LO}models-lab.js`);
-  const bodies = [body(h, 'update(dt) {'), body(h, 'place(i, x, y, z, yaw, s, pitch = 0, squash = 1) {'), body(h, 'spawn(x, y, z, big, now) {'), body(h, 'frame(now, scale) {'), body(h, 'put(i, x, z, r, cr, cg, cb, a) {'), body(b, 'frame(now) {'),
+  const bodies = [body(h, 'update(dt) {'), body(h, 'place(i, x, y, z, yaw, s, pitch = 0, squash = 1) {'), body(h, 'spawn(x, y, z, big, now, core = 1) {'), body(h, 'frame(now, scale) {'), body(h, 'put(i, x, z, r, cr, cg, cb, a) {'), body(h, 'foot(i, q, p, out) {'), body(h, 'mouth(i, out) {'), body(b, 'frame(now) {'),
     body(lab, 'function stressStep(dt, now) {'), body(lab, 'function lineupStep(dt, now) {'), body(lab, 'function measure() {'), body(lab, 'function hitAlien(a, fx, fz, now) {')];
   for (const s of bodies) {
     const code = s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -167,5 +167,5 @@ test('P8 — THE BARREL ON ITS SPOT: whatever way the barrel points in the body\
   assert.ok(n > 2500 && worst < 1e-9, `${n} ways: the line passes the spot by ${worst} m at the most`);
   const near = yawGun(0.1, 0, 0, 1, 0.6); assert.ok(Number.isFinite(near), 'a spot nearer than the barrel is beside the body: as near as it gets, never NaN');
   const f = v.slice(v.indexOf('function bruteAim'), v.indexOf('const mixSh')); assert.ok(f.length > 500 && !/\bnew \w|=>|\[\s*\.\.\./.test(f), 'the turn makes nothing new in a frame');
-  assert.ok(v.indexOf('K[k].update(dt)') < v.indexOf('bruteAim(S, now, dt, big); bruteFire('), 'it turns by the pose of THIS frame, before the line is drawn');
+  assert.ok(v.indexOf('K[k].update(dt)') < v.indexOf('bruteAim(S, now, dt, big); bruteFeet(S); bruteFire('), 'it turns by the pose of THIS frame, before the line is drawn');
 });
