@@ -96,7 +96,7 @@ CAST = {
 }
 # THE SURFACE (P8 — the brute alone: only one or two are ever on screen, and it must read as brute-beauty.png): its pictures re-baked for the mesh that ships —
 # the albedo's size + quality · the bent normal's size (two channels side by side in ONE grey picture: a WebP halves its colours, never its brightness) · the roughness
-SURFACE = {'brute': dict(tex=768, texQ=68, nrm=512, nrmQ=54, rough=256, roughQ=60)}
+SURFACE = {'brute': dict(tex=768, texQ=64, nrm=512, nrmQ=52, rough=256, roughQ=60)}
 FINGER = ('thumb', 'index', 'middle', 'ring', 'pinky')
 DEATH_MAX = 1.0          # s — DEATHS STAY SHORT AND PUNCHY (the owner): a death clip is the fall alone, at most this long
 WEIGHT_PEN = 0.02        # the decimation's charge for merging two different skins (× the weights' L1 gap × the edge's length²)
@@ -796,11 +796,11 @@ def edges_of(O, P, have, wide):
 def plate_edges(a, k1, k2):
     """THE PLATES, told apart from across the roof: a worn, lighter edge where the armour stands out, a darker line where two plates meet — on the armour alone (grey + dark: never the skin, an eye, a light)"""
     lum = a.mean(1); grey = 1 - np.clip((a.max(1) - a.min(1) - 14) / 14, 0, 1); arm = grey * np.clip((150 - lum) / 30, 0, 1) * np.clip((lum - 14) / 14, 0, 1)
-    out = np.clip(np.maximum((k1 - 22) / 50, (k2 - 6) / 15), 0, 1) * arm; low = np.clip(np.maximum((-k1 - 20) / 55, (-k2 - 6) / 18), 0, 1) * arm
-    return a * (1 + 0.04 * arm)[:, None] * (1 - 0.6 * low)[:, None] * (1 - 0.5 * out)[:, None] + np.array([168.0, 178.0, 182.0]) * (0.5 * out)[:, None]
+    out = np.clip(np.maximum((k1 - 24) / 34, (k2 - 7) / 12), 0, 1) * arm; low = np.clip(np.maximum((-k1 - 20) / 55, (-k2 - 6) / 18), 0, 1) * arm
+    return a * (1 + 0.04 * arm)[:, None] * (1 - 0.6 * low)[:, None] * (1 - 0.58 * out)[:, None] + np.array([168.0, 178.0, 182.0]) * (0.58 * out)[:, None]
 
 
-def bake_surface(j, bn, M0, M, tex, nrm):
+def bake_surface(j, bn, M0, M, tex, nrm, pads=()):
     """THE BRUTE's PICTURES for the mesh that ships: the charts drawn in (`inset_uv` → the new UVs), every picture sampled through them at 4 × 4 a texel, a texel only
     ever filled from ONE chart — albedo + glow at `tex`, at `nrm` the bent normal (the MADE normal in the shipped mesh's own frame, as horde.js builds it) + the roughness"""
     mat = j['materials'][0]; pbr = mat['pbrMetallicRoughness']
@@ -811,7 +811,7 @@ def bake_surface(j, bn, M0, M, tex, nrm):
     S0 = 2048; f, u, v = raster(M0['UV'], M0['F'], S0); yy, xx = np.nonzero(f >= 0)
     O = np.zeros((S0, S0, 3)); O[yy, xx] = made_normals(M0, nm, np.stack([(xx + 0.5) / S0, (yy + 0.5) / S0], 1), f[yy, xx], u[yy, xx].astype(np.float64), v[yy, xx].astype(np.float64)); O = fill(O, f >= 0)
     fv = M0['F'][f[yy, xx]]; b1_, b2_ = u[yy, xx].astype(np.float64)[:, None], v[yy, xx].astype(np.float64)[:, None]; PL = np.zeros((S0, S0, 3)); PL[yy, xx] = M0['P'][fv[:, 0]] * (1 - b1_ - b2_) + M0['P'][fv[:, 1]] * b1_ + M0['P'][fv[:, 2]] * b2_
-    K1, K2 = (edges_of(O, PL, f >= 0, w)[:, :, None] for w in (0.012, 0.036))
+    K1, K2 = (edges_of(O, PL, f >= 0, w)[:, :, None] for w in (0.009, 0.032))
     uvv, chart = uv_islands(M); old = M['UV']; new = np.round(inset_uv(M, uvv, 1.0 / min(tex, nrm)) * 65535) / 65535
     P, F = M['P'], M['F']; N = np.round(unit(M['N']) * 127) / 127   # (the bytes the file keeps)
     e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; d1, d2 = new[F[:, 1]] - new[F[:, 0]], new[F[:, 2]] - new[F[:, 0]]
@@ -833,15 +833,52 @@ def bake_surface(j, bn, M0, M, tex, nrm):
             out.append(fill(A.reshape(S, S, -1), have.reshape(S, S)))
         return out
 
+    # THE FACE: far from the eyes, the nose + the mouth the skin takes one smooth colour + the mesh's own smooth normal (the delivery's charts each kept their own: a patchwork); the wrinkles round the eyes stay
+    EYES = np.array([[0.196, 2.232, 0.337], [-0.062, 2.232, 0.337]])
+    _, pv = np.unique(np.round(P, 4), axis=0, return_inverse=True); pv = pv.reshape(-1); nv = int(pv.max()) + 1; vf = pv[F]
+    mid = paint(old[F].mean(1)); wf = np.linalg.norm(np.cross(e1, e2), axis=1) * np.clip((mid.mean(1) - 130) / 40, 0, 1); C = np.zeros((nv, 3)); W = np.zeros(nv)
+    for k in range(3): np.add.at(C, vf[:, k], mid * wf[:, None]); np.add.at(W, vf[:, k], wf)
+    for _ in range(4):   # (spread along the mesh)
+        c2, w2 = C.copy(), W.copy()
+        for k in range(3):
+            for q in (1, 2): np.add.at(c2, vf[:, k], 0.25 * C[vf[:, (k + q) % 3]]); np.add.at(w2, vf[:, k], 0.25 * W[vf[:, (k + q) % 3]])
+        s = np.maximum(w2, 1e-12); C, W = c2 / s[:, None] * np.maximum(W, 1e-9)[:, None], np.maximum(W, 1e-9)
+    C = C / W[:, None]
+    def skin_at(ff, u, v, w0, col):
+        q = P[F[ff, 0]] * w0[:, None] + P[F[ff, 1]] * u[:, None] + P[F[ff, 2]] * v[:, None]; d = np.minimum(*(np.linalg.norm(q - e, axis=1) for e in EYES)); st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+        near = 1 - st(0.13, 0.2, d); mouth = (1 - st(0.07, 0.12, np.abs(q[:, 0] - 0.067))) * (1 - st(2.17, 2.23, q[:, 1])) * st(0.28, 0.34, q[:, 2])
+        return np.clip((col.mean(1) - 130) / 40, 0, 1) * st(1.9, 1.97, q[:, 1]), np.maximum(near, mouth)
+
+    # THE FACETS' LINES: a thin light line along the mesh's own creases that stand out — on the shoulder pads from ~ 18° on (they read as balls without), elsewhere the hard ones alone
+    fnm = unit(np.cross(e1, e2)); area2 = np.linalg.norm(np.cross(e1, e2), axis=1); pad = np.isin(M['PART'][F[:, 0]], pads) if 'PART' in M else np.zeros(len(F), bool); E = {}
+    for f in range(len(F)):
+        for k in range(3): a_, b_ = int(vf[f, k]), int(vf[f, (k + 1) % 3]); E.setdefault((min(a_, b_), max(a_, b_)), []).append((f, k))
+    crease = np.zeros((len(F), 3)); high = np.zeros((len(F), 3))
+    for es in E.values():
+        if len(es) != 2: continue
+        (f, k), (g, l) = es; c = float((fnm[f] * fnm[g]).sum()); out = float(((P[F[g, (l + 2) % 3]] - P[F[f, k]]) * fnm[f]).sum()) < 0; lo, hi = (0.95, 0.88) if pad[f] and pad[g] else (0.8, 0.6)
+        if out: crease[f, k] = crease[g, l] = np.clip((lo - c) / (lo - hi), 0, 1)
+    for k in range(3): high[:, k] = area2 / np.maximum(np.linalg.norm(P[F[:, (k + 1) % 3]] - P[F[:, k]], axis=1), 1e-9)   # (the height over edge k: the far corner's share × it = the way to the edge, m)
+
+    def lines(a, ff, u, v, w0):
+        B = np.stack([w0, u, v], 1); s = np.zeros(len(ff))
+        for k in range(3): s = np.maximum(s, crease[ff, k] * (1 - np.clip((B[:, (k + 2) % 3] * high[ff, k] - 0.002) / 0.006, 0, 1)))
+        lum = a.mean(1); s *= np.clip((130 - lum) / 30, 0, 1) * np.clip((lum - 30) / 20, 0, 1) * (1 - np.clip((a.max(1) - a.min(1) - 14) / 14, 0, 1))
+        return a * (1 - 0.26 * s)[:, None] + np.array([168.0, 178.0, 182.0]) * (0.26 * s)[:, None]
+
+    def skinned(uv, ff, u, v, w0):
+        c = paint(uv) + ease_a(ff, u, v, w0); s, keep = skin_at(ff, u, v, w0, c); flat = C[vf[ff, 0]] * w0[:, None] + C[vf[ff, 1]] * u[:, None] + C[vf[ff, 2]] * v[:, None]; k = (0.9 * s * (1 - keep))[:, None]
+        return c * (1 - k) + flat * k
+
     def bent(uv, ff, u, v, w0):
-        c0 = paint(uv).mean(1); skin = np.clip((c0 - 130) / 40, 0, 1)[:, None]   # (the pale skin keeps a third of its dents: one smooth face, no patchwork)
-        want = unit(made(uv) + ease_n(ff, u, v, w0)); n = unit(N[F[ff, 0]] * w0[:, None] + N[F[ff, 1]] * u[:, None] + N[F[ff, 2]] * v[:, None]); want = unit(want * (1 - 0.68 * skin) + n * 0.68 * skin)
+        s, keep = skin_at(ff, u, v, w0, paint(uv)); skin = np.maximum(s * (0.95 - 0.8 * keep), 0.6 * np.clip((paint(uv).mean(1) - 130) / 40, 0, 1) * (s == 0))[:, None]
+        want = unit(made(uv) + ease_n(ff, u, v, w0)); n = unit(N[F[ff, 0]] * w0[:, None] + N[F[ff, 1]] * u[:, None] + N[F[ff, 2]] * v[:, None]); want = unit(want * (1 - skin) + n * skin + (want - n) * (0.25 * s * keep)[:, None])
         T = np.cross(e2[ff], n) * d1[ff, 0:1] + np.cross(n, e1[ff]) * d2[ff, 0:1]; B = np.cross(e2[ff], n) * d1[ff, 1:2] + np.cross(n, e1[ff]) * d2[ff, 1:2]
         s = 1 / np.sqrt(np.maximum(np.maximum((T * T).sum(1), (B * B).sum(1)), 1e-30)); T *= s[:, None]; B *= s[:, None]
         tt, bb, tb, a, b = (T * T).sum(1), (B * B).sum(1), (T * B).sum(1), (want * T).sum(1), (want * B).sum(1); det = np.maximum(tt * bb - tb * tb, 1e-6)
         c = np.stack([(a * bb - b * tb) / det, (b * tt - a * tb) / det, np.maximum((want * n).sum(1), 0.05)], 1); c = unit(c); r = np.linalg.norm(c[:, :2], axis=1); k = np.where(r > 0.95, 0.95 / np.maximum(r, 1e-9), 1)
         return c[:, :2] * k[:, None]
-    a, g = bake(tex, [lambda uv, *at: plate_edges(paint(uv) + ease_a(*at), sample(K1, uv)[:, 0], sample(K2, uv)[:, 0]), lambda uv, *_: sample(em, uv)])
+    a, g = bake(tex, [lambda uv, *at: lines(plate_edges(skinned(uv, *at), sample(K1, uv)[:, 0], sample(K2, uv)[:, 0]), *at), lambda uv, *_: sample(em, uv)])
     b, r = bake(nrm, [bent, lambda uv, *_: sample(mr, uv)[:, 1:2]])
     return new, a, g, b, r[:, :, 0]
 
@@ -916,7 +953,7 @@ def pack(name, spec, manifest):
     more = []
     if name in SURFACE:
         Q = SURFACE[name]; grey = lambda A: Image.fromarray(np.clip(np.round(A), 0, 255).astype(np.uint8))
-        M['UV'], a, g_, b, r_ = bake_surface(j, bn, M_MADE, M, Q['tex'], Q['nrm'])
+        M['UV'], a, g_, b, r_ = bake_surface(j, bn, M_MADE, M, Q['tex'], Q['nrm'], [1 + k for k, n in enumerate(extras.get('parts', [])) if n.startswith('pad')])
         tex = webp(grey(a), Q['texQ']); glow = webp(grey(g_).resize((spec['glow'], spec['glow']), Image.LANCZOS), 85)
         more = [('nrm', webp(grey(np.concatenate([b[:, :, 0], b[:, :, 1]], 1) * 127.5 + 127.5), Q['nrmQ'])), ('rough', webp(grey(r_).resize((Q['rough'], Q['rough']), Image.LANCZOS), Q['roughQ']))]
         extras['glowK'] = f4(j['materials'][0].get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.0))

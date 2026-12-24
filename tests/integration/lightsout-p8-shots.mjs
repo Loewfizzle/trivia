@@ -2,6 +2,8 @@
 // 30 % and at 95 %, the blast's first frames, the kick, the fall — and that frame saved whole + cut out round the brute at its true 3 px a point.
 //   node tests/integration/lightsout-p8-shots.mjs "<chromium>" --out=<dir> [--glb=<a brute.glb to play with>] [--looks=day,night] [--waves=5] [--sky=0|1]
 //        [--only=charge-30,blast,…] [--q=<more lab switches>] [--tag=<name>] [--wait=<s a look>]
+//   --turns=<n>  THE AIM, measured instead of pictured: n real wind-ups (this phone + its bots played by the bot brain, so the targets run) — how far the barrel is off its line at 0.1 … 0.95 s
+//   --away       every brute is turned with its BACK to its target until its warning starts (the worst turn there is; both for --turns and for the pictures)
 //   wave 5 = brutes · wave 10 = the overlord (`arena` is the one to look at)
 // It serves the checkout itself on a free port and stops it at the end; no emulator, no database: `?local=1`.
 import puppeteer from './kit/puppeteer.mjs';
@@ -30,7 +32,25 @@ const MOMENTS = {
   'blast-1': 'b.shot && b.age < 0.05', 'blast-2': 'b.shot && b.age >= 0.075 && b.age < 0.12', kick: 'b.shot && b.age >= 0.2 && b.age < 0.3',
   'fall-1': 'FALL 0.2 0.4', 'fall-2': 'FALL 0.6 0.8', 'fall-3': 'FALL 0.88 0.98', arena: 'b.seen > 2',
 };
-const HOOK = `(() => {
+const AWAY = argv.includes('--away') ? "for (let i = 0; i < S.aon.length; i++) if (S.aon[i] && S.akd[i] === 2 && S.ast[i] !== 2 && !(S.ast[i] === 4 && S.acd[i] === 20) && S.atg[i] >= 0) v.face(i, Math.atan2(S.tx[S.atg[i]] - S.ax[i], S.ty[S.atg[i]] - S.ay[i]) + 3.14159 - 0.9 + (i % 7) * 0.3);" : '';
+const TURNS = Number(arg('turns', '0'));
+// (THE AIM, measured: every brute's every warning, frame by frame as DRAWN: the barrel's ground direction against the way to the red circle's middle — and both as they look on the screen)
+const METER = `(() => {
+  const raf = window.requestAnimationFrame.bind(window), live = new Map(), out = window.__turns = [], deg = (ax, ay, bx, by) => Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)) * 57.2958;
+  const look = () => {
+    const lo = window.__lo, v = lo && lo.view, S = lo && lo.net && lo.net.L && lo.net.L.P; if (!v || !v.brute || !S) return;
+    ${AWAY}
+    for (let i = 0; i < S.aon.length; i++) {
+      const b = S.aon[i] && S.akd[i] === 2 ? v.brute(S, i) : null, on = b && b.st === 2, r = live.get(i);
+      if (!on) { if (r) { if (b && b.st === 4 && r.f.length > 20) out.push(r); live.delete(i); } continue; }
+      const m = b.mouth, now = performance.now(); let w = r; if (!w) live.set(i, w = { t0: now, f: [], x0: b.spot[0], z0: b.spot[1] });
+      w.x1 = b.spot[0]; w.z1 = b.spot[1]; w.far = Math.hypot(b.spot[0] - b.at[0], b.spot[1] - b.at[1]); w.at = b.at;
+      w.f.push([(now - w.t0) / 1000, deg(b.dir[0], b.dir[2], b.spot[0] - m[0], b.spot[1] - m[2]), deg(b.tipAt[0] - b.mouthAt[0], b.tipAt[1] - b.mouthAt[1], b.spotAt[0] - b.mouthAt[0], b.spotAt[1] - b.mouthAt[1]), b.on, Math.hypot(b.glow[0] - m[0], b.glow[1] - m[1], b.glow[2] - m[2]), Math.hypot(b.glowAt[0] - b.mouthAt[0], b.glowAt[1] - b.mouthAt[1]), b.off0]);
+    }
+  };
+  window.requestAnimationFrame = cb => raf(t => { cb(t); look(); });
+})();`;
+const HOOK = TURNS ? METER : `(() => {
   // (the page's frames go through here: right after one is drawn every moment still wanted is looked for, and the canvas is copied THEN — the run is never stopped, so a fall is one fall)
   const raf = window.requestAnimationFrame.bind(window); let wants = [], seen = new Map(), busy = false;
   const out = window.__shot = { got: {}, left: () => wants.length, want(list) { out.t0 = performance.now(); wants = list.map(m => ({ ...m, on: m.on ? new Function('b', 'return ' + m.on) : null })); } };
@@ -41,6 +61,7 @@ const HOOK = `(() => {
   };
   const look = () => {
     const lo = window.__lo, v = lo && lo.view, S = lo && lo.net && lo.net.L && lo.net.L.P;
+    if (v && v.brute && S) { ${AWAY} }
     if (!wants.length || busy || !v || !v.brute || !S) return;
     const timed = wants.find(x => x.at && performance.now() - out.t0 >= x.at * 1000); if (timed) return take(timed, { timed: timed.at, screen: [195, 380] });
     const [w, h] = v.size(), inside = p => p[0] > 50 && p[0] < w - 50 && p[1] > 150 && p[1] < h - 150;
@@ -60,6 +81,23 @@ const HOOK = `(() => {
 const b = await puppeteer.launch({ executablePath: argv[0], headless: true, protocolTimeout: 600000, args: ['--enable-gpu', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 let bad = 0; const misses = [];
 try {
+  if (TURNS) {
+    const all = [], waves = arg('waves', '9').split(',');
+    for (let k = 0; all.length < TURNS && k < 12; k++) {
+      const p = await b.newPage(); p.on('pageerror', e => { bad++; console.log('PAGE ERROR', e.message); });
+      await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await p.evaluateOnNewDocument(HOOK);
+      await p.goto(`${BASE}/lightsout-lab?local=1&run=1&god=1&wave=${waves[k % waves.length]}&seed=${3 + k}&gun=0&look=day&tier=0&hud=0&auto=1&bots=${k % 3}${arg('q') ? `&${arg('q')}` : ''}`, { waitUntil: 'domcontentloaded' });
+      await p.waitForFunction((n, s) => { window.__t1 = window.__t1 || performance.now(); return window.__turns.length >= n || performance.now() - window.__t1 > s * 1000; }, { timeout: 200000, polling: 500 }, Math.ceil(TURNS / 4), Number(arg('wait', '60')));
+      all.push(...await p.evaluate(() => window.__turns)); await p.close(); console.log(`run ${k + 1} (wave ${waves[k % waves.length]}): ${all.length} wind-ups so far`);
+    }
+    const med = a => [...a].sort((x, y) => x - y)[a.length >> 1], f1 = v => (Math.round(v * 10) / 10).toFixed(1), at = (w, t) => w.f.reduce((q, x) => (Math.abs(x[0] - t) < Math.abs(q[0] - t) ? x : q)), turn = w => w.f[0][6];
+    console.log(`${all.length} wind-ups · the target ran ${f1(med(all.map(w => Math.hypot(w.x1 - w.x0, w.z1 - w.z0))))} m (median) while it was followed · ${f1(Math.min(...all.map(w => w.far)))} – ${f1(Math.max(...all.map(w => w.far)))} m away · the turn each had to make: median ${f1(med(all.map(turn)))}°, worst ${f1(Math.max(...all.map(turn)))}°, ${all.filter(w => turn(w) > 60).length} over 60°, ${all.filter(w => turn(w) > 120).length} over 120°`);
+    const q = [0, 1, 2, 3].map(s => all.filter(w => { const d = Math.atan2(w.x1 - w.at[0], w.z1 - w.at[1]) * 57.2958 + 180; return Math.floor(d / 90.001) === s; }).length); console.log(`  they aimed: away-left ${q[0]} · this way-left ${q[1]} · this way-right ${q[2]} · away-right ${q[3]}`);
+    for (const t of [0, 0.1, 0.2, 0.3, 0.5, 0.95]) { const s = all.map(w => at(w, t)).filter(x => Math.abs(x[0] - t) < 0.03); console.log(`  ${t.toFixed(2)} s (${s.length}${s.length < all.length ? `, ${all.length - s.length} had no frame within 0.03 s: the page stood still` : ''}): the barrel off its line on the ground ${f1(med(s.map(x => x[1])))}° median, ${f1(Math.max(...s.map(x => x[1])))}° worst · on the screen ${f1(med(s.map(x => x[2])))}° / ${f1(Math.max(...s.map(x => x[2])))}° · the line's strength ${f1(med(s.map(x => x[3])) * 100)} % (least ${f1(Math.min(...s.map(x => x[3])) * 100)} %)`); }
+    const lit = all.flatMap(w => w.f.filter(x => x[3] >= 0.5)), gl = all.flatMap(w => w.f);
+    console.log(`  whenever the line stands at half its strength or more: ${f1(Math.max(...lit.map(x => x[1])))}° worst on the ground, ${f1(Math.max(...lit.map(x => x[2])))}° on the screen · the glow from the bore's middle: ${(med(gl.map(x => x[4])) * 100).toFixed(1)} cm median, ${(Math.max(...gl.map(x => x[4])) * 100).toFixed(1)} cm worst = ${Math.max(...gl.map(x => x[5])).toFixed(1)} px worst on the phone`);
+    writeFileSync(join(OUT, 'turns.json'), JSON.stringify(all)); throw Object.assign(new Error('measured'), { done: true });
+  }
   const tool = await b.newPage();
   for (const look of arg('looks', 'day,night').split(',')) for (const wave of arg('waves', '5').split(',')) {
     const p = await b.newPage(); p.on('pageerror', e => { bad++; console.log('PAGE ERROR', e.message); });
@@ -85,6 +123,6 @@ try {
     }
     await p.close();
   }
-} finally { await b.close(); srv.close(); }
+} catch (e) { if (!e.done) throw e; } finally { await b.close(); srv.close(); }
 if (misses.length) console.log(`missed: ${misses.join(' · ')}`);
 console.log(bad ? `RED: ${bad} page errors` : 'done'); process.exit(bad || misses.length ? 1 : 0);

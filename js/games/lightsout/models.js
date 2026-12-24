@@ -46,6 +46,10 @@ export async function parseModel(buf) {
     g.setAttribute('aW', new THREE.BufferAttribute(new Uint8Array(buf, at(A.WEIGHTS_0).off, n * 4).slice(), 4, true));
   }
   // (the sway = one byte a vertex, a step of its view's stride apart — P4: it rides in the normal's spare 4th byte, its accessor 3 bytes in)
+  if (A._PART != null && X.parts) {   // (P8 — THE BRUTE's shoulder pads, by their part: the shader keeps their facets)
+    const { off, stride } = at(A._PART), st = stride || 4, q = new Uint8Array(buf), o = new Uint8Array(n), l = 1 + X.parts.indexOf('padL'), r = 1 + X.parts.indexOf('padR');
+    for (let v = 0; v < n; v++) { const k = q[off + v * st]; o[v] = k > 0 && (k === l || k === r) ? 255 : 0; }
+    g.setAttribute('aPad', new THREE.BufferAttribute(o, 1, true)); }
   if (A._SWAY != null) { const { off, stride } = at(A._SWAY), st = stride || 4, q = new Uint8Array(buf), o = new Float32Array(n); for (let v = 0; v < n; v++) o[v] = q[off + v * st] / 255; g.setAttribute('sway', new THREE.BufferAttribute(o, 1)); }
   { const { a, off } = at(prim.indices); g.setIndex(new THREE.BufferAttribute(a.componentType === 5125 ? new Uint32Array(buf, off, a.count).slice() : new Uint16Array(buf, off, a.count).slice(), 1)); }
   g.computeBoundingBox(); g.computeBoundingSphere();
@@ -68,9 +72,10 @@ export async function parseModel(buf) {
   // (P8 — THE MUZZLE: its bone's rotation + place in every pose row as plain numbers, read ONCE: horde.js#mouth blends them exactly as the skin's shader does)
   let muzzle = null;
   if (X.muzzle && pose) {
-    const D = pose.image.data, W = X.pose.w, R = X.rows, b = typeof X.muzzle.bone === 'string' ? X.boneNames.indexOf(X.muzzle.bone) : X.muzzle.bone, rows = new Float32Array(R * 7);
-    for (let r = 0; r < R; r++) for (let k = 0; k < 7; k++) rows[r * 7 + k] = THREE.DataUtils.fromHalfFloat(D[(r * W + b * 2) * 4 + k]);
-    muzzle = { bone: b, p: Float32Array.from(X.muzzle.p), d: Float32Array.from(X.muzzle.d), rows };
+    // (a bone's own rows of the pose picture, in plain numbers: the barrel's — and the arm's that carries it, about whose shoulder the view points it down)
+    const D = pose.image.data, W = X.pose.w, R = X.rows, no = n => (typeof n === 'string' ? X.boneNames.indexOf(n) : n), rowsOf = b => { const o = new Float32Array(R * 7); for (let r = 0; r < R; r++) for (let k = 0; k < 7; k++) o[r * 7 + k] = THREE.DataUtils.fromHalfFloat(D[(r * W + b * 2) * 4 + k]); return o; };
+    const b = no(X.muzzle.bone), a = X.boneNames ? no('UpperArmR') : -1, rows = rowsOf(b);
+    muzzle = { bone: b, p: Float32Array.from(X.muzzle.p), d: Float32Array.from(X.muzzle.d), rows, arm: a < 0 ? null : { bone: a, p: Float32Array.of(-0.46, 1.72, -0.25), rows: rowsOf(a) } };
   }
   return { name: X.name, geo: g, pose, clips: X.clips || {}, bones: X.bones || 0, rows: X.rows || 0, fps: X.fps || 0, flat: !!X.flat, double: !!X.double, size: X.size, tris: X.tris, map, glow, glowK: X.glowK || 1, surf, muzzle, boneNames: X.boneNames || [] };
 }

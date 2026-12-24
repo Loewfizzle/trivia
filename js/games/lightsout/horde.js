@@ -25,6 +25,9 @@ attribute float paint;
 #ifdef LO_TWIST
 attribute float aTwist;
 #endif
+#ifdef LO_ARM
+uniform vec2 uArmB; uniform vec3 uArmP;
+#endif
 vec3 loRot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void loPose(float row, int b, out vec4 q, out vec3 t) {
   float r = floor(row); float f = row - r;
@@ -49,6 +52,14 @@ void loSkin(vec3 p, vec3 n, out vec3 op, out vec3 on) {
   if (aW.y > 0.0) { loBone(aJ.y, q, t); op += aW.y * (loRot(q, p) + t); on += aW.y * loRot(q, n); }
   if (aW.z > 0.0) { loBone(aJ.z, q, t); op += aW.z * (loRot(q, p) + t); on += aW.z * loRot(q, n); }
   if (aW.w > 0.0) { loBone(aJ.w, q, t); op += aW.w * (loRot(q, p) + t); on += aW.w * loRot(q, n); }
+#ifdef LO_ARM
+  // P8 — THE CANNON POINTS DOWN AT ITS SPOT: the arm that carries it turns as one solid piece about its shoulder (as posed), aTint.y about the body's own x — "mouth" below does the same in plain numbers
+  vec4 la = aW * (step(abs(aJ - uArmB.x), vec4(0.5)) + step(abs(aJ - uArmB.y), vec4(0.5))); float lr = aTint.y * min(1.0, la.x + la.y + la.z + la.w);
+  if (lr != 0.0) {
+    loBone(uArmB.x, q, t); vec3 lh = loRot(q, uArmP) + t; float ac = cos(lr); float as = sin(lr); vec3 ld = op - lh;
+    op = lh + vec3(ld.x, ac * ld.y - as * ld.z, as * ld.y + ac * ld.z); on = vec3(on.x, ac * on.y - as * on.z, as * on.y + ac * on.z);
+  }
+#endif
 #ifdef LO_TWIST
   // P7 — THE UPPER BODY SWINGS TO THE AIM: everything above the belt (by its height in the bind pose, eased over the waist) turns about
   // the body's own upright by aTwist — the legs keep facing the way they run
@@ -65,9 +76,17 @@ const VARY = 'varying float vLoFlash; varying vec4 vLoTint; varying float vLoPai
 // · THE SHEEN: no picture of a room is loaded — a sky, a floor and one soft lamp by the camera's shoulder, written as numbers (a metal plate shows its shape by what it mirrors)
 // · THE EYES (the smoothest thing on it: under 0.36 rough, dark) = black glass with a hard highlight · THE EDGE LIGHT by the view's angle: dark armour on a dark roof
 // · THE CHARGE rides in aTint (no paint on a textured kind: a spare attribute): x = the charge (0 … 1, a blast 2), y = the cannon's heat
-const RICH_V = 'uniform vec3 uMouth; varying float vLoMuz; varying float vLoHead;';
+// (THE EYES are two balls (their middles + radius measured on the mesh): the way from the ball's middle is straight across every triangle, so the glint is round whatever the facets do)
+const RICH_V = 'uniform vec3 uMouth; attribute float aPad; varying float vLoMuz; varying float vLoHead; varying float vLoPad; varying float vLoRim; varying vec3 vLoBall; varying vec3 vLoGlint;';
+const RICH_VS = `vec3 transformed = loP; vLoMuz = 1.0 - smoothstep(0.04, 0.62, distance(position, uMouth)); vLoHead = smoothstep(2.0, 2.08, position.y);
+  vLoPad = aPad; vLoRim = aPad * (1.0 - smoothstep(1.7, 1.83, position.y)); vLoBall = vec3(0.0, 0.0, 1.0); vLoGlint = vLoBall;
+  if (vLoHead > 0.0) {
+    float sd = position.x > 0.067 ? 1.0 : -1.0; mat3 vm = mat3(viewMatrix) * mat3(modelMatrix) * mat3(instanceMatrix); vec3 op, on;
+    loSkin(position, position - vec3(0.067 + 0.129 * sd, 2.232, 0.337), op, on); vLoBall = vm * on;
+    loSkin(position, vec3(0.3 * sd - 0.12, 0.16, 0.8), op, on); vLoGlint = vm * on;
+  }`;
 const RICH_F = `
-uniform sampler2D uNrm; uniform sampler2D uRough; uniform vec3 uSky; uniform vec3 uLow; uniform vec3 uLamp; uniform vec3 uRim; uniform float uLit; varying float vLoMuz; varying float vLoHead;
+uniform sampler2D uNrm; uniform sampler2D uRough; uniform vec3 uSky; uniform vec3 uLow; uniform vec3 uLamp; uniform vec3 uRim; uniform float uLit; varying float vLoMuz; varying float vLoHead; varying float vLoPad; varying float vLoRim; varying vec3 vLoBall; varying vec3 vLoGlint;
 float loEye;
 vec3 loBent(vec3 p, vec3 n, vec2 uv) {
   vec2 m = vec2(texture2D(uNrm, vec2(uv.x * 0.5, uv.y)).g, texture2D(uNrm, vec2(uv.x * 0.5 + 0.5, uv.y)).g) * 2.0 - 1.0;
@@ -82,16 +101,15 @@ const RICH_SHEEN = `#include <lights_fragment_end>
     float nv = clamp(dot(normal, V), 0.0, 1.0), f = pow(1.0 - nv, 4.0), lum = dot(diffuseColor.rgb, vec3(0.333)), skin = smoothstep(0.12, 0.3, lum), g = 1.0 - smoothstep(0.44, 0.7, roughnessFactor);
     float deep = smoothstep(0.006, 0.06, lum);   // (a painted crack, the undersuit in a joint: nothing is mirrored in there)
     float lamp = smoothstep(0.3, 1.0, dot(R, normalize(vec3(-0.45, 0.62, 0.64))));
-    vec3 env = mix(uLow, uSky, smoothstep(-0.5, 0.8, dot(R, up))) + uLamp * lamp * lamp;
+    vec3 env = mix(uLow, uSky, smoothstep(-0.5, 0.8, dot(R, up))) + uLamp * lamp * lamp * (1.0 - 0.35 * vLoPad);
     vec3 add = env * (0.035 + 0.3 * f) * (0.3 + 0.7 * g) * deep * (1.0 - 0.8 * skin) * (1.0 - loEye);
-    // (black glass — the smooth ball itself, without the map's dents: a soft glint a shoulder of the camera — by the way it is turned to it, not by its height: the eyes look at the floor, a true mirror would show only that)
-    vec3 h = normalize(V - up * dot(V, up) + vec3(1e-4)), s = cross(up, h);
-    float d1 = dot(normal, normalize(h - s * 0.33 + up * 0.38)), d2 = dot(normal, normalize(h + s * 0.33 + up * 0.38));
-    add += loEye * (uLamp * 0.16 * (smoothstep(0.965, 0.994, d1) + smoothstep(0.965, 0.994, d2)) + env * (0.006 + 0.16 * f));
+    // (black glass: ONE soft round spot high on the ball, a little towards the camera)
+    float gl = dot(normal, normalize(normalize(vLoGlint) + 0.3 * V));
+    add += loEye * (uLamp * 0.1 * smoothstep(0.974, 0.997, gl) + env * (0.006 + 0.16 * f));
     // (the edge light: from above + behind — never under a chin, never the whole of a plate)
     add += uRim * pow(1.0 - nv, 2.8) * smoothstep(-0.35, 0.55, dot(normal, up)) * (0.35 + 0.65 * deep) * (1.0 - 0.7 * skin) * (1.0 - loEye);
     reflectedLight.indirectSpecular += min(add, vec3(0.32)) * uLit;
-    reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.45));   // (a sliver of a plate edge-on never sparks white)
+    reflectedLight.directSpecular = min(reflectedLight.directSpecular * (1.0 - 0.9 * loEye) * (1.0 - 0.35 * vLoPad), vec3(0.45));   // (a sliver of a plate edge-on never sparks white)
   }`;
 /** how the surface is lit (linear RGB): the sky + the floor it mirrors, the lamp, the edge light — a look each */
 export const SURFACE_LOOK = Object.freeze({
@@ -103,6 +121,7 @@ export const SURFACE_LOOK = Object.freeze({
 export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1, twist = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: rough, metalness: metal, vertexColors: true, flatShading: model.flat, side: model.double ? THREE.DoubleSide : THREE.FrontSide });
   if (twist) m.defines = { ...(m.defines || {}), LO_TWIST: '' };
+  const arm = model.muzzle && model.muzzle.arm; if (arm) m.defines = { ...(m.defines || {}), LO_ARM: '' };
   if (model.map) m.map = model.map;
   if (model.glow) { m.emissiveMap = model.glow; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = glow; }
   const U = { uPose: { value: model.pose } }, rich = !!model.surf;
@@ -111,9 +130,10 @@ export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1, twis
     U.uMouth = { value: new THREE.Vector3().fromArray(model.muzzle ? model.muzzle.p : [0, -99, 0]) };
     for (const k of ['uSky', 'uLow', 'uLamp', 'uRim']) U[k] = { value: new THREE.Color() };
   }
+  if (arm) { U.uArmB = { value: new THREE.Vector2(arm.bone, model.muzzle.bone) }; U.uArmP = { value: new THREE.Vector3().fromArray(arm.p) }; }
   m.userData.U = U;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uPose = U.uPose;
+    sh.uniforms.uPose = U.uPose; if (arm) { sh.uniforms.uArmB = U.uArmB; sh.uniforms.uArmP = U.uArmP; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${SKIN_GLSL}\n${VARY}`)
       .replace('#include <beginnormal_vertex>', 'vec3 loP; vec3 loN; loSkin(position, normal, loP, loN);\nvec3 objectNormal = loN;\nvLoFlash = aAnim.w; vLoTint = aTint; vLoPaint = paint;')
@@ -124,18 +144,22 @@ export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1, twis
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(vLoFlash) * 1.6;');
     if (rich) {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${RICH_V}`).replace('vec3 transformed = loP;', 'vec3 transformed = loP; vLoMuz = 1.0 - smoothstep(0.04, 0.62, distance(position, uMouth)); vLoHead = smoothstep(2.0, 2.08, position.y);');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${RICH_V}`).replace('vec3 transformed = loP;', RICH_VS);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${RICH_F}`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D(uRough, vMapUv).g; loEye = vLoHead * smoothstep(0.12, 0.2, roughnessFactor) * (1.0 - smoothstep(0.33, 0.4, roughnessFactor)) * (1.0 - smoothstep(0.02, 0.06, dot(diffuseColor.rgb, vec3(0.333)))); diffuseColor.rgb *= 1.0 - 0.6 * loEye;')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = texture2D(uRough, vMapUv).g; loEye = vLoHead * smoothstep(0.12, 0.2, roughnessFactor) * (1.0 - smoothstep(0.33, 0.4, roughnessFactor)) * (1.0 - smoothstep(0.02, 0.06, dot(diffuseColor.rgb, vec3(0.333)))); diffuseColor.rgb *= (1.0 - 0.6 * loEye) * (1.0 - 0.55 * vLoRim); roughnessFactor = min(1.0, roughnessFactor + 0.15 * vLoPad);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.3 * (1.0 - smoothstep(0.08, 0.22, dot(diffuseColor.rgb, vec3(0.333)))) * (1.0 - smoothstep(0.52, 0.62, roughnessFactor)) * (1.0 - loEye);')
-        .replace('#include <normal_fragment_maps>', 'normal = normalize(mix(loBent(-vViewPosition, normal, vMapUv), normal, loEye));')
+        .replace('#include <normal_fragment_maps>', `
+  // (the armour keeps its FACETS: the plate's own flat side, from the screen's derivatives, mixed into the map's softer one — most on the shoulder pads)
+  { vec3 fl = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), bn = loBent(-vViewPosition, normal, vMapUv); float lm = dot(diffuseColor.rgb, vec3(0.333));
+    fl *= dot(fl, normal) < 0.0 ? -1.0 : 1.0;
+    normal = normalize(mix(mix(bn, fl, (0.2 + 0.36 * vLoPad) * (1.0 - smoothstep(0.14, 0.26, lm))), normalize(vLoBall), loEye)); }`)
         .replace('#include <lights_fragment_end>', RICH_SHEEN)
         // (a HIT lights its edges + lifts the plates' own shades: never a white statue under a beam)
         .replace('totalEmissiveRadiance += vec3(vLoFlash) * 1.6;', '{ float q = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += vec3(0.8, 1.0, 0.86) * vLoFlash * (1.7 * q * q + 2.2 * diffuseColor.rgb); }')
         // (THE CHARGE: the cannon's lights + its mouth's core grow and go white-hot; the plates round the mouth catch the green)
         .replace('#include <lights_physical_fragment>', `
   { float c = vLoTint.x, e = dot(totalEmissiveRadiance, vec3(0.2, 0.7, 0.1));
-    totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 1.6 * c) + vec3(0.62, 1.0, 0.6) * e * c * c * 1.4 + vec3(0.12, 1.0, 0.28) * vLoMuz * vLoMuz * c * c * (0.02 + 1.1 * diffuseColor.rgb); }
+    totalEmissiveRadiance = totalEmissiveRadiance * (1.0 + 1.6 * c) + vec3(0.62, 1.0, 0.6) * e * c * c * 1.4 + vec3(0.12, 1.0, 0.28) * vLoMuz * vLoMuz * c * c * (0.02 + 1.1 * diffuseColor.rgb) + vec3(0.3, 1.0, 0.42) * min(c, 1.3) * c * 0.24 * smoothstep(0.74, 0.92, vLoMuz); }
 #include <lights_physical_fragment>`);
     }
   };
@@ -146,9 +170,10 @@ export function skinMaterial(model, { rough = 0.62, metal = 0.08, glow = 1, twis
 
 /** the glow TWIN's material (layer 1): the same skin, only what glows (the glow map × k, the flash) — black elsewhere: an occluder */
 export function skinGlowMaterial(model) {
-  const rich = !!model.surf;   // (P8 — THE CHARGE: the brute's twin takes it too, so the bloom grows with it)
+  const arm = model.muzzle && model.muzzle.arm, rich = !!model.surf;   // (P8 — THE CHARGE: the brute's twin takes it too, so the bloom grows with it)
   return new THREE.ShaderMaterial({
-    uniforms: { uPose: { value: model.pose }, uGlow: { value: model.glow }, uK: { value: model.glow ? 1 : 0 } },
+    defines: arm ? { LO_ARM: '' } : {},
+    uniforms: { uPose: { value: model.pose }, uGlow: { value: model.glow }, uK: { value: model.glow ? 1 : 0 }, ...(arm ? { uArmB: { value: new THREE.Vector2(arm.bone, model.muzzle.bone) }, uArmP: { value: new THREE.Vector3().fromArray(arm.p) } } : {}) },
     vertexShader: `${SKIN_GLSL}
 varying vec2 vUv; varying float vF;${rich ? ' varying float vC;' : ''}
 void main() { vec3 p; vec3 n; loSkin(position, normal, p, n); vUv = uv; vF = aAnim.w;${rich ? ' vC = aTint.x;' : ''}
@@ -195,6 +220,18 @@ export function createKind(model, { max, glow = 1, rough, metal, twist = false }
   const cur = new Int16Array(max), old = new Int16Array(max), curT = new Float32Array(max), oldT = new Float32Array(max);
   const rate = new Float32Array(max).fill(1), fade = new Float32Array(max), fadeDur = new Float32Array(max), flash = new Float32Array(max), scrub = new Uint8Array(max);
   const Q1 = new Float32Array(7), Q2 = new Float32Array(7);
+  const HG = new Float32Array(3);
+  /** a bone's rows → Q1 = its row of instance i as drawn this frame (its two clips blended) */
+  const posed = (r, i) => {
+    const w = anim[i * 4 + 2];
+    blendRow(r, anim[i * 4], Q1);
+    if (w <= 0.001) return;
+    blendRow(r, anim[i * 4 + 1], Q2);
+    const s = Q1[0] * Q2[0] + Q1[1] * Q2[1] + Q1[2] * Q2[2] + Q1[3] * Q2[3] < 0 ? -1 : 1;
+    for (let k = 0; k < 4; k++) Q1[k] += (Q2[k] * s - Q1[k]) * w;
+    for (let k = 4; k < 7; k++) Q1[k] += (Q2[k] - Q1[k]) * w;
+    unitQ(Q1);
+  };
   const K = {
     model, mesh, twin, max, ids, list, rate, flash, curT, cur, twist: tw,
     get count() { return mesh.count; },
@@ -213,20 +250,21 @@ export function createKind(model, { max, glow = 1, rough, metal, twist = false }
     charge(i, c) { if (tint[i * 4] === c) return; tint[i * 4] = c; aTint.needsUpdate = true; },
     /** P8 — THE MOUTH of the barrel as POSED + PLACED this frame (after `update`): out = its place (x, y, z) + the barrel's direction (x, y, z), in the world; the same blend as the shader's, in plain numbers */
     mouth(i, out) {
-      const m = model.muzzle, r = m.rows, A = mesh.instanceMatrix.array, o = i * 16, w = anim[i * 4 + 2];
-      blendRow(r, anim[i * 4], Q1);
-      if (w > 0.001) {
-        blendRow(r, anim[i * 4 + 1], Q2);
-        const s = Q1[0] * Q2[0] + Q1[1] * Q2[1] + Q1[2] * Q2[2] + Q1[3] * Q2[3] < 0 ? -1 : 1;
-        for (let k = 0; k < 4; k++) Q1[k] += (Q2[k] * s - Q1[k]) * w;
-        for (let k = 4; k < 7; k++) Q1[k] += (Q2[k] - Q1[k]) * w;
-        unitQ(Q1);
+      const m = model.muzzle, A = mesh.instanceMatrix.array, o = i * 16, l = tint[i * 4 + 1];
+      posed(m.rows, i); turn(Q1, m.p, 0, out, 0); turn(Q1, m.d, 0, out, 3);
+      let x = out[0] + Q1[4], y = out[1] + Q1[5], z = out[2] + Q1[6], a = out[3], b = out[4], c = out[5];
+      if (l !== 0) {
+        K.hinge(i, HG); const cl = Math.cos(l), sl = Math.sin(l), dy = y - HG[1], dz = z - HG[2], b0 = b;
+        y = HG[1] + cl * dy - sl * dz; z = HG[2] + sl * dy + cl * dz; b = cl * b0 - sl * c; c = sl * b0 + cl * c;
       }
-      turn(Q1, m.p, 0, out, 0); turn(Q1, m.d, 0, out, 3);
-      const x = out[0] + Q1[4], y = out[1] + Q1[5], z = out[2] + Q1[6], a = out[3], b = out[4], c = out[5];
       out[0] = A[o] * x + A[o + 4] * y + A[o + 8] * z + A[o + 12]; out[1] = A[o + 1] * x + A[o + 5] * y + A[o + 9] * z + A[o + 13]; out[2] = A[o + 2] * x + A[o + 6] * y + A[o + 10] * z + A[o + 14];
       out[3] = A[o] * a + A[o + 4] * b + A[o + 8] * c; out[4] = A[o + 1] * a + A[o + 5] * b + A[o + 9] * c; out[5] = A[o + 2] * a + A[o + 6] * b + A[o + 10] * c;
     },
+    /** P8 — the shoulder the cannon's arm turns about, as posed this frame, in the BODY's own space */
+    hinge(i, out) { const a = model.muzzle.arm; posed(a.rows, i); turn(Q1, a.p, 0, out, 0); out[0] += Q1[4]; out[1] += Q1[5]; out[2] += Q1[6]; },
+    /** P8 — how far that arm is turned down (rad; 0 = as the clip has it) */
+    lower(i, v) { if (tint[i * 4 + 1] === v) return; tint[i * 4 + 1] = v; aTint.needsUpdate = true; },
+    lowered: i => tint[i * 4 + 1],
     /** P8 — the mouth in the BODY's own space at a clip's time (a set-up's ask, never a frame's): [x, y, z, dx, dy, dz] */
     mouthAt(clip, t) { const o = new Float32Array(6), m = model.muzzle; blendRow(m.rows, clipRow(list[clip], t), Q1); turn(Q1, m.p, 0, o, 0); turn(Q1, m.d, 0, o, 3); o[0] += Q1[4]; o[1] += Q1[5]; o[2] += Q1[6]; return o; },
     /** P8 — THE SURFACE's light: a row of SURFACE_LOOK */
@@ -291,6 +329,13 @@ export function createMarks(kind, max) {
       A[o] = r * 2; A[o + 1] = 0; A[o + 2] = 0; A[o + 3] = 0; A[o + 4] = 0; A[o + 5] = 1; A[o + 6] = 0; A[o + 7] = 0;
       A[o + 8] = 0; A[o + 9] = 0; A[o + 10] = r * 2; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = ring ? 0.02 : 0.01; A[o + 14] = z; A[o + 15] = 1;
       col[i * 4] = cr; col[i * 4 + 1] = cg; col[i * 4 + 2] = cb; col[i * 4 + 3] = a;
+    },
+    /** P8 — a LONG pool (a lying body's): rx along `yaw`'s own x, rz along its z, at a height */
+    long(i, x, y, z, rx, rz, yaw, a) {
+      const A = mesh.instanceMatrix.array, o = i * 16, c = Math.cos(yaw) * 2, s = Math.sin(yaw) * 2;
+      A[o] = c * rx; A[o + 1] = 0; A[o + 2] = -s * rx; A[o + 3] = 0; A[o + 4] = 0; A[o + 5] = 1; A[o + 6] = 0; A[o + 7] = 0;
+      A[o + 8] = s * rz; A[o + 9] = 0; A[o + 10] = c * rz; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = y + 0.012; A[o + 14] = z; A[o + 15] = 1;
+      col[i * 4] = 0; col[i * 4 + 1] = 0; col[i * 4 + 2] = 0; col[i * 4 + 3] = a;
     },
     flush() { mesh.instanceMatrix.needsUpdate = true; aC.needsUpdate = true; },
   };

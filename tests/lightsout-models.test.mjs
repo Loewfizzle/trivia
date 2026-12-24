@@ -152,3 +152,20 @@ test('THE PACKER: reads the delivery through THE ONE PATH SETTING, writes only u
   assert.match(py, /heapq\.heappush\(heap, \(cost\(u, v\), u, v,/, 'the collapse order breaks a tie by the vertex numbers (never by an object\'s id)');
   assert.doesNotMatch(py, /random\.|time\.time|datetime/, 'nothing random, no clock');
 });
+
+test('P8 — THE BARREL ON ITS SPOT: whatever way the barrel points in the body\'s own space and however far beside it runs, the yaw (view3d.js#yawGun) lays its line through the spot — in front of the body, never behind; the same sum points the cannon down', () => {
+  const v = read(`${LO}view3d.js`), src = v.slice(v.indexOf('export function yawGun'), v.indexOf('\n}\n', v.indexOf('export function yawGun')) + 2);
+  const yawGun = new Function(`${src.replace('export ', '')}; return yawGun;`)();
+  let worst = 0, n = 0;
+  for (let q = 0; q < 24; q++) for (let g = 0; g < 9; g++) for (const beside of [-0.8, -0.3, 0, 0.45]) for (const D of [1.2, 3, 5.6]) {
+    const an = q * Math.PI / 12, dx = Math.sin(an) * D, dz = Math.cos(an) * D, ga = (g - 4) * 0.3, bx = Math.sin(ga), bz = Math.cos(ga);
+    const mx = beside * bz + 0.6 * bx, mz = -beside * bx + 0.6 * bz, off = mx * bz - mz * bx;   // (the mouth 0.6 m out along the barrel, `beside` m off the middle)
+    const y = yawGun(dx, dz, bx, bz, off), c = Math.cos(y), s = Math.sin(y), X = c * mx + s * mz, Z = -s * mx + c * mz, BX = c * bx + s * bz, BZ = -s * bx + c * bz;
+    worst = Math.max(worst, Math.abs(BX * (dz - Z) - BZ * (dx - X))); n++;
+    assert.ok(BX * (dx - X) + BZ * (dz - Z) > 0, 'the spot lies ahead of the mouth');
+  }
+  assert.ok(n > 2500 && worst < 1e-9, `${n} ways: the line passes the spot by ${worst} m at the most`);
+  const near = yawGun(0.1, 0, 0, 1, 0.6); assert.ok(Number.isFinite(near), 'a spot nearer than the barrel is beside the body: as near as it gets, never NaN');
+  const f = v.slice(v.indexOf('function bruteAim'), v.indexOf('const mixSh')); assert.ok(f.length > 500 && !/\bnew \w|=>|\[\s*\.\.\./.test(f), 'the turn makes nothing new in a frame');
+  assert.ok(v.indexOf('K[k].update(dt)') < v.indexOf('bruteAim(S, now, dt, big); bruteFire('), 'it turns by the pose of THIS frame, before the line is drawn');
+});
