@@ -43,6 +43,7 @@ named (its own terms page was not read, only NASA's line for this picture).
 - A tap skips a reveal or the change (not in its first 200 ms: the answer's own double tap); the spin + the drop play on. A stop whose map is not here yet holds the reveal before it.
 - **CHANNELS** (`stage.js`): every number of the show goes from where it is to where it should be, so a skip, a return or a lost picture always lands right.
 - Wrong picks: outlined + named (country) or pinned + named (capital) only when in view; two names never stand on one another.
+- A missed capital: the shell sinks to the ground, the city stays lit. Under the spin: "Country 3 of 5".
 - Reduced motion: a cut behind a 150 ms fade; no whip, no swoop.
 
 ## THE CAMERA
