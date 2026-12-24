@@ -76,19 +76,18 @@ export function away(o, x, y) {
   }
   return inside ? -Math.sqrt(d) : Math.sqrt(d);
 }
-/** THE LENS: while a finger rests on the big map the camera comes nearer, that place staying under it — so every state is wide enough to slide to */
-export const LENS = 1.5;
+/** THE LENS: the camera comes nearer, one place of the page staying where it is (finger.js says when, how near, round which) */
 export function lens(L, x, y, k) {
   const P = { ...L.pose, dist: L.pose.dist / k }, q = unproject(L, x, y), o = { ...L, pose: P, eye: null, pt: L.pt * k };
   for (let i = 0; i < 3; i++) { o.eye = eyeOf(P); const a = unproject(o, x, y); P.px += q[0] - a[0]; P.py += q[1] - a[1]; } o.eye = eyeOf(P); return o;
 }
 /** who gives way: a small state's ground reaches a few points into its big neighbours' (pt, by its own size on the page) */
 const bonus = (usa, key, pt) => clamp((38 - Math.sqrt(usa.states[key].area) * pt) * 0.55, 0, 9);
-/** a finger at x, y of the page → the state it means (its key), or null (off the map). The nearest one, always: there is no dead spot between two states */
-export function pick(L, usa, lines, x, y) {
-  const q = unproject(L, x, y), m = 1 / L.pt, F = L.pane, inNe = q[0] >= F[0] - 4 * m && q[1] <= F[3] + 4 * m && q[0] <= F[2] + 14 * m;
+/** a finger at x, y of the page → the state it means (its key), or null (off the map). The nearest one, always: there is no dead spot between two states. `big`: only the big map is meant (the lens is open) */
+export function pick(L, usa, lines, x, y, big = false) {
+  const q = unproject(L, x, y), m = 1 / L.pt, F = L.pane, inNe = !big && q[0] >= F[0] - 4 * m && q[1] <= F[3] + 4 * m && q[0] <= F[2] + 14 * m;
   if (inNe && q[0] > L.handles[0].on[0] - 5 * m) { const mid = h => Math.abs((h.on[1] + h.on[3]) / 2 - q[1]), h = L.handles.reduce((a, b) => (mid(b) < mid(a) ? b : a)); if (q[1] > h.on[1] - 4 * m && q[1] < h.on[3] + 4 * m) return h.key; }
-  const sheets = inNe ? ['ne'] : q[1] < L.band + 2 * m && q[0] < F[0] - 4 * m ? ['ak', 'hi', 'main'] : ['main']; let best = null, far = 1e9;
+  const sheets = big ? ['main'] : inNe ? ['ne'] : q[1] < L.band + 2 * m && q[0] < F[0] - 4 * m ? ['ak', 'hi', 'main'] : ['main']; let best = null, far = 1e9;
   for (const s of sheets) {
     const put = L.put[s], k = Math.hypot(put[0], put[1]) * L.pt, p = offTable(put, q);
     for (const o of lines[s]) {

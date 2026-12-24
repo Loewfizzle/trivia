@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STATES, stateBy } from '../js/games/borderline/states.js';
 import { deal, dealStates, TIERS } from '../js/games/borderline/questions.js';
-import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, LONG } from '../js/games/borderline/stop.js';
+import { createRun, step, start, answer, skip, askOf, stateNow, choose, tapState, lockIn, placed, shownOf, scoreOf, leftOf, clockOf, FIND, CLOCK, HOLD, EACH, toldAt, LONG } from '../js/games/borderline/stop.js';
 import { parseBin, sheetsOf } from '../js/games/borderline/maps.js';
-import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, HANDLES, LENS } from '../js/games/borderline/table.js';
+import { layout, outlines, pick, away, project, placeOf, onTable, offTable, unproject, lens, leanPose, world, HANDLES } from '../js/games/borderline/table.js';
+import { LENS } from '../js/games/borderline/finger.js';
 import { eyeOf, spot } from '../js/games/borderline/camera.js';
 
 const A = new URL('../assets/borderline/', import.meta.url), usa = JSON.parse(readFileSync(new URL('usa.json', A), 'utf8')), buf = readFileSync(new URL('usa.bin', A)), sheets = sheetsOf(parseBin(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)), Object.keys(usa.sheets)), lines = outlines(usa, sheets);
@@ -42,9 +43,9 @@ test('FIND 5 STATES: a tap places the lit name + the next one lights up; a tap o
   assert.ok(!placed(r)); for (const i of [2, 3, 4]) { choose(r, i, t); tapState(r, k[i], t); } assert.ok(placed(r)); assert.equal(f.cur, -1); assert.deepEqual(f.put, k); choose(r, 4, t); tapState(r, 'AK' === k[4] ? 'HI' : 'AK', t); assert.ok(placed(r), 'moved, still placed'); choose(r, 4, t); tapState(r, k[4], t);
   assert.equal(leftOf(r, t), FIND - 1000); assert.equal(clockOf(r), FIND); assert.ok(lockIn(r, t + 500)); assert.equal(r.phase, 'fheld'); assert.equal(f.used, 1500); assert.ok(r.smarks.every(m => m[0] === true)); assert.equal(tapState(r, k[0], t + 501), null, 'locked is locked'); assert.ok(!choose(r, 0, t + 501)); assert.ok(!lockIn(r, t + 501));
 });
-test('THE CLOCK AT ZERO: what is placed is locked in, the rest are misses; 25 s for all five, once', () => {
-  const r = to(run(), 'find'), k = r.states.map(s => s.key), t0 = r.at; tapState(r, k[0], t0 + 20); tapState(r, k[2], t0 + 30); while (r.phase === 'find') step(r, r.last + 16); assert.equal(r.at - t0, FIND); assert.equal(FIND, 25000); assert.ok(r.find.late); assert.deepEqual(r.smarks.map(m => m[0]), [true, false, false, false, false]); assert.equal(r.find.used, FIND);
-  while (r.phase !== 'show') step(r, r.last + 16); assert.equal(r.at - t0, FIND + HOLD); const s0 = r.at; assert.deepEqual([0, EACH - 1, EACH, EACH * 4 + 1, EACH * 9].map(d => shownOf(r, s0 + d)), [1, 1, 2, 5, 5]); while (r.phase === 'show') step(r, r.last + 16); assert.equal(r.at - s0, EACH * 5 + 1500, 'then a beat to look at it');
+test('THE CLOCK AT ZERO: what is placed is locked in, the rest are misses; 45 s for all five, once', () => {
+  const r = to(run(), 'find'), k = r.states.map(s => s.key), t0 = r.at; tapState(r, k[0], t0 + 20); tapState(r, k[2], t0 + 30); while (r.phase === 'find') step(r, r.last + 16); assert.equal(r.at - t0, FIND); assert.equal(FIND, 45000); assert.ok(r.find.late); assert.deepEqual(r.smarks.map(m => m[0]), [true, false, false, false, false]); assert.equal(r.find.used, FIND);
+  while (r.phase !== 'show') step(r, r.last + 16); assert.equal(r.at - t0, FIND + HOLD); const s0 = r.at; assert.equal(toldAt(r, 5), 700 + 1500 * 4); while (r.phase === 'show') step(r, r.last + 16); assert.equal(r.at - s0, toldAt(r, 5) + EACH.beat, 'then a beat to look at it');
   assert.equal(r.phase, 'gold'); const seen = []; let g = 1; while (r.phase !== 'end') { for (const p of step(r, r.last + 16)) { if (p === 'gold') g++; if (p === 'hop') seen.push([stateNow(r).key, LONG.hop[r.j ? 'then' : 'first']]); } } assert.equal(g, 1, 'one gold wave'); assert.deepEqual(seen.map(s => s[1]), [1200, 500, 500, 500, 500]); assert.deepEqual(seen.map(s => s[0]).sort(), [...k].sort(), 'the capitals of those same five'); const caps = r.order.map(i => r.states[i].cap); assert.deepEqual(caps, [...caps].sort((a, b) => a - b), 'easy to hard');
 });
 test('A FULL RUN: twenty questions, ten marks of two halves, four rows of five; 16 of 20', () => {
@@ -56,11 +57,11 @@ test('A FULL RUN: twenty questions, ten marks of two halves, four rows of five; 
 test('A SKIP AT EVERY MOMENT of America: only the reveals + the gold wave listen; the first tap shows all five, never a question lost, never an answer changed', () => {
   for (let when = 40; when < 6000; when += 130) {
     const r = run(); start(r, 0); let t = 0, q = 0; const done = new Set();
-    while (r.phase !== 'end' && t < 3e5) { t += 16; step(r, t); if (r.phase === 'find' && t - r.at > 200) { fill(r, t, [2]); lockIn(r, t); } if (r.phase === 'q' && t - r.at > 200) { q++; answer(r, askOf(r).right, t); } const id = `${r.phase}${r.j}`, on = t - r.at; if (on >= when && !done.has(id)) { done.add(id); const was = r.phase, did = skip(r, t); assert.equal(!!did, ['tell', 'show', 'gold'].includes(was) && on >= 200, `${was} ${on}`); if (did && was === 'show' && on < EACH * 5) { assert.equal(did, 'all'); assert.equal(shownOf(r, t), 5); assert.equal(skip(r, t + 1), 'gold'); } } }
+    while (r.phase !== 'end' && t < 3e5) { t += 16; step(r, t); if (r.phase === 'find' && t - r.at > 200) { fill(r, t, [2]); lockIn(r, t); } if (r.phase === 'q' && t - r.at > 200) { q++; answer(r, askOf(r).right, t); } const id = `${r.phase}${r.j}`, on = t - r.at; if (on >= when && !done.has(id)) { done.add(id); const was = r.phase, did = skip(r, t); assert.equal(!!did, ['tell', 'show', 'gold'].includes(was) && on >= 200, `${was} ${on}`); if (did && was === 'show' && on < toldAt(r, 5)) { assert.equal(did, 'all'); assert.equal(shownOf(r, t), 5); assert.equal(skip(r, t + 1), 'gold'); } } }
     assert.equal(r.phase, 'end', `${when}`); assert.equal(q, 5); assert.deepEqual(r.smarks.map(m => m[0]), [true, true, false, true, true]); assert.ok(r.smarks.every(m => m[1] === true));
   }
 });
-test('A PAGE THAT WAS AWAY: the 25 s kept running, the flight waits where it was; America\'s map not here yet: the last reveal stays', () => {
+test('A PAGE THAT WAS AWAY: the 45 s kept running, the flight waits where it was; America\'s map not here yet: the last reveal stays', () => {
   let r = to(run(), 'find'); tapState(r, r.states[0].key, r.at + 50); step(r, r.at + 9000); assert.equal(r.phase, 'find'); assert.equal(leftOf(r, r.at + 9000), FIND - 9000); step(r, r.at + 90000); assert.equal(r.phase, 'fheld'); assert.equal(r.smarks.filter(m => m[0]).length, 1);
   for (const p of ['fly', 'fask', 'show', 'gold', 'hop']) { r = to(run(), p); const part = r.last - r.at, now = r.last + 45000; assert.deepEqual(step(r, now), []); assert.equal(r.phase, p); assert.equal(now - r.at, part, p); }
   r = run('all'); start(r, 0); while (!(r.phase === 'tell' && r.i === 4 && r.q === 1)) { step(r, r.last + 16); if (r.phase === 'q') answer(r, 0, r.last + 5); } for (let i = 0; i < 12; i++) step(r, r.last + 900, k => k !== 'usa'); assert.equal(r.phase, 'tell'); step(r, r.last + 16, () => true); assert.equal(r.phase, 'fly'); assert.equal(CLOCK, 8000);

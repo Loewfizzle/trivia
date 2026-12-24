@@ -2,9 +2,9 @@
 // question: the wave rolls from one to the other) + the colours that never change. HOLOGRAM is the only one yet.
 const c = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 const mood = o => Object.freeze(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? c(v) : v])));
-export const HOT = '#c6ff2a', PICK = '#ff6b5e';
+export const HOT = '#c6ff2a', PICK = '#ff6b5e', PALE = '#dcd6ff';      // right (this one) · a wrong pick · placed, not told yet + the glass of a miss
 export const HOLOGRAM = Object.freeze({
-  id: 'hologram', hot: c(HOT), pick: c(PICK), lights: c('#ffc46b'),
+  id: 'hologram', hot: c(HOT), pale: c(PALE), pick: c(PICK), lights: c('#ffc46b'),
   a: mood({ sea: '#0a0c22', land: '#231f4c', dots: '#5a51a8', edge: '#6a58c8', air: '#5236f5', line: '#9db4ff' }),   // indigo glass, ice-blue borders, a violet edge of air
   b: mood({ sea: '#050406', land: '#130e0a', dots: '#4a3718', edge: '#4a3212', air: '#e09a2c', line: '#ffc65c' }),   // near-black, warm gold borders, a gold edge of air
 });

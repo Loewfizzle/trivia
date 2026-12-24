@@ -3,7 +3,7 @@
 /** what every surface shares: the two moods, the wave that rolls between them, the lime one, who is lit */
 export const SHARED = /* glsl */`
 precision highp float; precision highp int;
-uniform vec3 uT; uniform vec3 uEye; uniform vec4 uWave; uniform vec2 uLime; uniform vec3 uHot; uniform vec3 uPickC; uniform float uSmall;
+uniform vec3 uT; uniform vec3 uEye; uniform vec4 uWave; uniform vec2 uLime; uniform vec3 uHot; uniform vec3 uPale; uniform vec3 uBlk; uniform vec3 uPickC; uniform float uSmall;
 uniform vec3 uSeaA, uLandA, uDotsA, uEdgeA, uAirA, uLineA, uSeaB, uLandB, uDotsB, uEdgeB, uAirB, uLineB;
 float angTo(vec3 n) { return 2.0 * asin(min(1.0, length(n - uT) * 0.5)); }
 /* uWave: x = how far the change has rolled (radians) · y = its front's width · z = how bright the front is · w = the mood it starts from is gone (0 … 1: back to A) */
@@ -78,7 +78,7 @@ void main() {
         float off = min(uLift * 1.1, uDeep * 1.5), sh = (texture2D(uSdf, z.xy + vec2(-off, -off * 0.7) / uSdfExt * 0.5).r * 255.0 - 128.0) / 127.0 * uDeep;
         float W = min(uDeep * 0.55, 0.022);
         o *= 1.0 - inb * mix(0.12, 0.46, land) * smoothstep(-W, W * 0.35, sh);
-        o += uHot * inb * exp(-max(0.0, -sd) / (W * 0.42)) * smoothstep(-uDeep * 0.98, -uDeep * 0.6, sd) * (0.05 + 0.27 * uFillAll);
+        o += uBlk * inb * exp(-max(0.0, -sd) / (W * 0.42)) * smoothstep(-uDeep * 0.98, -uDeep * 0.6, sd) * (0.05 + 0.27 * uFillAll);
       }
       col = mix(col, o, hit);
     }
@@ -144,13 +144,13 @@ void main() {
   if (uTop > 0.5) {
     float sun = dot(vQ, vec2(-0.55, 0.83)) / uR0;      /* the lamp stands over its far left corner: that side of the top is lighter */
     vec2 g = vec2(dFdx(sd), dFdy(sd)); float lon = atan(up.x, up.z) / 6.2831853 + 0.5, rel = (texture2D(uRelief, vec2(lon, 0.5 - asin(clamp(up.y, -1.0, 1.0)) / 3.14159265)).r - 0.5) * 2.0;
-    float bevel = 1.0 - smoothstep(0.0, 0.16, sd); solid = uHot * (0.80 + 0.13 * clamp(sun, -1.0, 1.0) + rel * 0.10 + bevel * 0.10) + vec3(0.10, 0.08, 0.10) * bevel;
+    float bevel = 1.0 - smoothstep(0.0, 0.16, sd); solid = uBlk * (0.80 + 0.13 * clamp(sun, -1.0, 1.0) + rel * 0.10 + bevel * 0.10) + vec3(0.10, 0.08, 0.10) * bevel;
   } else {
-    float lam = clamp(dot(normalize(vN), uLamp), -1.0, 1.0); solid = uHot * (0.30 + 0.30 * max(lam, 0.0) + 0.06 * lam) * mix(0.42, 1.0, vUp) + vec3(0.02, 0.05, 0.10) * (1.0 - vUp);
+    float lam = clamp(dot(normalize(vN), uLamp), -1.0, 1.0); solid = uBlk * (0.30 + 0.30 * max(lam, 0.0) + 0.06 * lam) * mix(0.42, 1.0, vUp) + vec3(0.02, 0.05, 0.10) * (1.0 - vUp);
   }
-  vec3 hollow = mix(uHot, vec3(1.0), 0.25); float ga = uTop > 0.5 ? uGlass * (0.05 + 0.10 * exp(-sd * 9.0)) : uGlass * (0.10 + 0.22 * (1.0 - vUp));
+  vec3 hollow = mix(uBlk, vec3(1.0), 0.25); float ga = uTop > 0.5 ? uGlass * (0.05 + 0.10 * exp(-sd * 9.0)) : uGlass * (0.10 + 0.22 * (1.0 - vUp));
   vec3 c = mix(hollow * ga, solid * (1.0 + uKick * 0.35), full); float a = mix(ga * 1.6, 1.0, full);
-  vec3 lit = mix(uHot, vec3(1.0), 0.55) * (front * 0.75 + ring * 0.85); c += lit; a = clamp(a + front * 0.7 + ring * 0.6, 0.0, 1.0);
+  vec3 lit = mix(uBlk, vec3(1.0), 0.55) * (front * 0.75 + ring * 0.85); c += lit; a = clamp(a + front * 0.7 + ring * 0.6, 0.0, 1.0);
   if (uGlow > 0.5) { gl_FragColor = vec4(solid * full * (0.13 + uKick * 0.25) + lit * 0.9, 1.0); return; }
   gl_FragColor = vec4(c, a);
 }`;

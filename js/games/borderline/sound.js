@@ -7,8 +7,8 @@ export function createSound(sfx) {
   let who = 0, beat = 9, right = 0, locked = true;
   const S = {
     load: () => sfx.load(), quiet: () => sfx.quiet(),
-    play(what, a, b) {
-      const E = EVENTS[what]; if (E) E(a, b);
+    play(what, a, b, c) {
+      const E = EVENTS[what]; if (E) E(a, b, c);
     },
     frame(r, t, show) {
       const P = r.phase; if ((P === 'q' || P === 'find') && r.at <= t) { const n = Math.ceil(leftOf(r, t) / 1000); if (n !== beat) { if (n * 1000 <= PULSE && n > 0 && n < beat) sfx.play('pulse', { db: n === 1 ? 2 : 0 }); beat = n; } } else beat = Math.ceil(clockOf(r) / 1000) + 1;
@@ -26,7 +26,7 @@ export function createSound(sfx) {
     turn() { sfx.play('wave', { at: 0.4 }); }, gold() { sfx.play('wave', { at: 0.12 }); },
     fly() { sfx.play('spin-whoosh', { db: -2, cut: 2.4 }); right = 0; }, fask() { right = 0; sfx.play('lock', { db: -4 }); },
     tap() { sfx.play('tap'); }, place() { sfx.play('place'); }, unplace() { sfx.play('unplace'); }, fheld() { sfx.play('lockin'); },
-    state(i, ok) { if (ok) sfx.play('reveal-note', { rate: rateOf(CLIMB[Math.min(right++, CLIMB.length - 1)]) }); else wrong(); },
+    state(i, ok, still) { const n = ok ? Math.min(right++, CLIMB.length - 1) : 0; if (still) return; if (ok) sfx.play('reveal-note', { rate: rateOf(CLIMB[n]) }); else wrong(); },
     /** the light hops from state to state, and lands */
     light(i, n) { sfx.play('tick', { db: i === n - 1 ? 7 : 4, rate: i === n - 1 ? 1.26 : 1 }); },
     end(r) { const s = scoreOf(r); sfx.play(s.right === s.of ? 'perfect' : 'finish'); },

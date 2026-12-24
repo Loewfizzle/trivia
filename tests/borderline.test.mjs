@@ -86,7 +86,7 @@ test('ONE STOP: its steps in order; the spins as long as they were (3.25 / 1.05 
   for (const p of ['spin', 'drop', 'ask', 'tell', 'turn', 'home', 'open']) { const x = run('t', 1); x.phase = p; assert.equal(leftOf(x, 5000), CLOCK - (p === 'tell' ? 0 : 0), p); }
 });
 test('NOBODY ANSWERS: 8 s, a miss, told for 4 s (a right one 1.5 s) — and the answer locks at once for 300 ms', () => {
-  const { r, log } = play(1); assert.deepEqual(r.marks, [[false, false]]); assert.deepEqual(r.used, [[CLOCK, CLOCK]]); const of = p => log.filter(l => l[0] === p).map(l => l[1]); assert.equal(of('held')[0] - of('q')[0], CLOCK); assert.equal(of('tell')[0] - of('held')[0], HOLD); assert.equal(of('turn')[0] - of('tell')[0], LONG.wrong); assert.equal(LONG.wrong, 4000); assert.equal(LONG.right, 1500);
+  const { r, log } = play(1); assert.deepEqual(r.marks, [[false, false]]); assert.deepEqual(r.used, [[CLOCK, CLOCK]]); const of = p => log.filter(l => l[0] === p).map(l => l[1]); assert.equal(of('held')[0] - of('q')[0], CLOCK); assert.equal(of('tell')[0] - of('held')[0], HOLD); assert.equal(of('turn')[0] - of('tell')[0], LONG.wrong); assert.equal(LONG.wrong, 4000); assert.equal(LONG.right, 1500); assert.equal(LONG.named, 2500, 'a right country: time for its neighbours\' names');
   const x = run('t', 1); assert.ok(!answer(x, 0, 10)); start(x, 0); while (x.phase !== 'q') step(x, x.last + 16); const t = x.at; assert.ok(!answer(x, 7, t + 5)); assert.ok(answer(x, 2, t + 500)); assert.ok(!answer(x, 1, t + 501), 'one answer'); assert.equal(x.pick, 2); assert.equal(x.phase, 'held'); assert.ok(!answer(x, 1, t + 9000));
 });
 test('A SKIP AT EVERY MOMENT: only a reveal and the change listen, one step each, never in their first 200 ms, never a question lost', () => {
@@ -138,7 +138,7 @@ test('THE PAGE: noindex, linked from nowhere, mapped like cleanUrls, in THE PAGE
   for (const f of files) { const s = code(J + f); assert.doesNotMatch(s, /firebase|\broom\.js|report\.js|core\/progress|navigator\.vibrate/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /localStorage/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /\/api\//, f); } assert.match(code(`${J}lab.js`), /startsWith\('\/api\/'\)[\s\S]*Promise\.reject/);
   assert.match(code(`${J}lab.js`), /made with Natural Earth/); assert.match(code(`${J}lab.js`), /NASA Earth Observatory, Black Marble 2016/); assert.match(code(`${J}lab.js`), /Jesse Allen/); assert.match(code(`${J}lab.js`), /generated with ElevenLabs/); assert.match(code(`${J}lab.js`), /U\.S\. Census Bureau/); assert.equal((code(`${J}lab.js`).match(/localStorage/g) || []).length, 2, 'SOUND ON / OFF is all it keeps');
   for (const f of files) assert.doesNotMatch(code(J + f), /botblitz/, f);
-  for (const f of ['questions.js', 'states.js', 'stop.js', 'camera.js', 'table.js', 'mix.js', 'sound.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
+  for (const f of ['questions.js', 'states.js', 'stop.js', 'camera.js', 'table.js', 'finger.js', 'mix.js', 'sound.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
 });
 test('NO PILLS, no emoji, no "loading" words; right + wrong are SHAPES (solid / an open frame / a dashed frame)', () => {
   const css = read('css/borderline.css'); for (const p of ['borderline-lab.html', 'css/borderline.css', ...files.map(f => J + f)]) { assert.doesNotMatch(read(p), /\p{Extended_Pictographic}/u, p); assert.doesNotMatch(code(p), /'[^']*\b(loading|please wait|slowing down)\b[^']*'/i, p); }

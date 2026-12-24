@@ -1,5 +1,5 @@
 /* BORDERLINE (docs/borderline.md). Prefix bl-. The picture is one canvas; this file is the page over it. Motion: transform + opacity only. No pills: straight or ≤ 10-px corners. */
-.bl-app { --bl-hot: #c6ff2a; --bl-pick: #ff8a7d; --bl-ink: #05040d; --bl-num: 'Saira Condensed', 'Arial Narrow', var(--font-ui); --bl-h: 62px; --bl-gap: 9px;
+.bl-app { --bl-hot: #c6ff2a; --bl-pale: #dcd6ff; --bl-pick: #ff8a7d; --bl-ink: #05040d; --bl-num: 'Saira Condensed', 'Arial Narrow', var(--font-ui); --bl-h: 62px; --bl-gap: 9px;
   --bl-edge: 2px 0 0 #05040d, -2px 0 0 #05040d, 0 2px 0 #05040d, 0 -2px 0 #05040d, 1.5px 1.5px 0 #05040d, -1.5px 1.5px 0 #05040d, 1.5px -1.5px 0 #05040d, -1.5px -1.5px 0 #05040d; }      /* (a clean dark edge round a letter: no smudge on the block under it) */
 .bl-lab-html, .bl-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #05040d; }
 .bl-lab-on { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -76,6 +76,8 @@
 .bl-bar { height: 5px; margin: 13px 2px 15px; border-radius: 2px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .bl-bar i { display: block; height: 100%; background: var(--bl-hot); transform-origin: 0 50%; }
 .bl-panel.is-last .bl-bar i { background: #fff; }
+.bl-panel.is-done .bl-num, .bl-panel.is-told .bl-num { color: rgba(255, 255, 255, 0.72); text-shadow: none; }      /* (the answer is being told: lime means RIGHT now, nothing else) */
+.bl-panel.is-done .bl-bar i, .bl-panel.is-told .bl-bar i { background: rgba(255, 255, 255, 0.6); }
 .bl-both { display: grid; }
 .bl-choices, .bl-names { grid-area: 1 / 1; }
 .bl-names, .is-find .bl-choices { visibility: hidden; }
@@ -104,12 +106,13 @@
 .bl-name span, .bl-lock span { display: block; font: 700 20px/0.98 var(--bl-num); letter-spacing: 0.01em; text-wrap: balance; }
 .bl-name.is-long span { font-size: 16.5px; letter-spacing: 0; }
 .bl-name:disabled { color: #fff; }
-.bl-name i { position: absolute; left: 7px; right: 7px; bottom: 5px; height: 4px; border-radius: 1px; background: var(--bl-hot); opacity: 0; }      /* (it stands on the map) */
+.bl-name i { position: absolute; left: 7px; right: 7px; bottom: 5px; height: 4px; border-radius: 1px; background: var(--bl-pale); opacity: 0; }      /* (it stands on the map) */
 .bl-name.is-put i { opacity: 1; }
 .bl-name.is-cur { border: 3px solid #fff; background: linear-gradient(#6d5cff, #4132c4); box-shadow: 0 0 16px rgba(150, 140, 255, 0.75); }
 .bl-name.is-right { border-color: var(--bl-hot); background: var(--bl-hot); color: #10160a; }
 .bl-name.is-miss { border: 2.5px dashed #fff; background: rgba(5, 4, 13, 0.7); }
 .is-told .bl-name i { opacity: 0; }
+.is-told .bl-q-s { opacity: 0; }      /* (how to tap: nothing to tap any more) */
 .bl-lock { border: 1.5px solid rgba(255, 255, 255, 0.3); background: rgba(5, 4, 13, 0.55); color: rgba(255, 255, 255, 0.72); }
 .bl-lock span { font-weight: 800; letter-spacing: 0.05em; }
 .bl-lock.is-awake { border-color: var(--bl-hot); background: var(--bl-hot); color: #10160a; box-shadow: 0 0 20px rgba(198, 255, 42, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
@@ -121,18 +124,19 @@
 .bl-over svg { position: absolute; left: 0; top: 0; fill: none; }
 .bl-ov-f { stroke: rgba(170, 190, 255, 0.85); stroke-width: 1.5; }
 .bl-ov-s { stroke: rgba(255, 255, 255, 0.9); stroke-width: 1.5; }
-.bl-ov-l { stroke: rgba(170, 190, 255, 0.4); stroke-width: 1; }
 .bl-ov-h { stroke: #fff; stroke-width: 1.5; }
 .bl-ov-d { fill: #fff; stroke: #05040d; stroke-width: 1; }
 .bl-handle { position: absolute; box-sizing: border-box; border: 1.5px solid #fff; border-radius: 5px; background: #221d63; }
 .bl-handle svg { display: block; width: 100%; height: 100%; }
 .bl-handle path { fill: rgba(255, 255, 255, 0.2); stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
-.bl-handle.is-on path, .bl-handle.is-put path { fill: rgba(16, 22, 10, 0.25); stroke: #10160a; }
+.bl-handle.is-on path, .bl-handle.is-put path, .bl-handle.is-right path { fill: rgba(16, 22, 10, 0.25); stroke: #10160a; }
 .is-gold .bl-ov-f { stroke: rgba(255, 196, 92, 0.85); }
 .is-gold .bl-handle { border-color: rgba(255, 196, 92, 0.85); background: #56290a; }
 .is-gold .bl-handle path { fill: rgba(255, 255, 255, 0.2); stroke: #fff; }
 .bl-handle.is-on { background: #fff; }
-.bl-handle.is-put { border-color: var(--bl-hot); background: var(--bl-hot); }
+.bl-handle.is-put { border-color: var(--bl-pale); background: var(--bl-pale); }
+.bl-handle.is-right { border-color: var(--bl-hot); background: var(--bl-hot); }
+.bl-handle.is-pick { border: 2.5px dashed var(--bl-pick); background: rgba(5, 4, 13, 0.7); }
 .bl-handle.is-miss { border: 2.5px dashed #fff; background: rgba(5, 4, 13, 0.7); }
 .bl-ring { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; opacity: 0; transition: opacity 0.2s ease; }
 .bl-ring.is-on { opacity: 1; }

@@ -2,11 +2,13 @@
 // gets what BEGAN; the picture follows from the step, never the other way round.
 //   open → [ spin → look → drop → ask → q → held → tell → turn → ask → q → held → tell ] × countries
 //        → fly → fask → find → fheld → show → gold → [ hop → ask → q → held → tell ] × states → home → end
-// THE CLOCK runs in `q` (8 s) and `find` (25 s for all five) only: never in an animation. A page that was away (a gap of a second or more between two frames): a question's clock kept
+// THE CLOCK runs in `q` (8 s) and `find` (45 s for all five) only: never in an animation. A page that was away (a gap of a second or more between two frames): a question's clock kept
 // running — past its end it is settled with what is there, shown from its start; an animation waits where it was. No question ever begins unseen.
-export const CLOCK = 8000, FIND = 25000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200, EACH = 700;
-/** what each step takes. The spin (first / middle / last), then a look at the whole globe, then the drop */
-export const LONG = Object.freeze({ spin: { first: 3250, hop: 1050, last: 2300 }, look: 900, drop: 1900, ask: 380, turn: 2100, right: 1500, wrong: 4000, fly: 2500, show: 5 * EACH + 1500, gold: 2000, hop: { first: 1200, then: 500 }, home: 1900 });
+export const CLOCK = 8000, FIND = 45000, PULSE = 3000, HOLD = 300, GAP = 1000, SKIP_AFTER = 200;
+/** a state's reveal: a right one, a miss (time to read two names) · then a beat to look at all five */
+export const EACH = Object.freeze({ right: 700, miss: 1500, beat: 1500 });
+/** what each step takes. The spin (first / middle / last), then a look at the whole globe, then the drop · `named`: a right country, with its neighbours' names · `fask`: the five names stand there before their clock starts */
+export const LONG = Object.freeze({ spin: { first: 3250, hop: 1050, last: 2300 }, look: 900, drop: 1900, ask: 380, turn: 2100, right: 1500, named: 2500, wrong: 4000, fly: 2500, fask: 1100, gold: 2000, hop: { first: 1200, then: 500 }, home: 1900 });
 export const kindOf = (i, n) => (i === 0 ? 'first' : i === n - 1 ? 'last' : 'hop');
 const CLOCKED = { q: CLOCK, find: FIND };
 
@@ -25,14 +27,14 @@ export const askOf = r => (r.leg ? stateNow(r).ask : r.stops[r.i].asks[r.q]);
 export function longOf(r) {
   switch (r.phase) {
     case 'spin': return LONG.spin[kindOf(r.i, r.stops.length)];
-    case 'q': case 'find': return CLOCKED[r.phase]; case 'held': case 'fheld': return HOLD; case 'tell': return r.ok ? LONG.right : LONG.wrong;
-    case 'fask': return LONG.ask; case 'hop': return r.j ? LONG.hop.then : LONG.hop.first;
+    case 'q': case 'find': return CLOCKED[r.phase]; case 'held': case 'fheld': return HOLD; case 'tell': return !r.ok ? LONG.wrong : r.leg || r.q ? LONG.right : LONG.named;
+    case 'show': return toldAt(r, r.states.length) + EACH.beat; case 'hop': return r.j ? LONG.hop.then : LONG.hop.first;
     case 'open': case 'end': return Infinity; default: return LONG[r.phase];
   }
 }
 const enter = (r, phase, at) => { r.phase = phase; r.at = at; r.n++; if (phase === 'ask') { r.pick = -1; r.ok = r.late = false; } return phase; };
 /** the step after this one (`ready(i)`: is that stop's map here — 'usa' = America's? What is on stays until it is) → the new step's name, or null: not yet */
-function next(r, at, ready) {
+function next(r, at, ready, resting) {
   switch (r.phase) {
     case 'spin': return enter(r, 'look', at);
     case 'look': return enter(r, 'drop', at);
@@ -49,7 +51,7 @@ function next(r, at, ready) {
     case 'turn': r.q = 1; return enter(r, 'ask', at);
     case 'fly': return enter(r, 'fask', at);
     case 'fask': return enter(r, 'find', at);
-    case 'find': return settleFind(r, FIND, at);
+    case 'find': rest(r, resting); return settleFind(r, FIND, at);
     case 'fheld': return enter(r, 'show', at);
     case 'show': return enter(r, 'gold', at);
     case 'gold': r.j = 0; return enter(r, 'hop', at);
@@ -66,12 +68,14 @@ function settle(r, pick, ms, at) {
   return enter(r, 'held', at);
 }
 function settleFind(r, ms, at) { const f = r.find; f.used = within(ms, FIND); f.late = ms >= FIND; f.cur = -1; f.chosen = false; r.states.forEach((s, i) => { r.smarks[i][0] = f.put[i] === s.key; }); return enter(r, 'fheld', at); }
-/** once a frame → the steps that began since the last one (usually none) */
-export function step(r, now, ready = null) {
+/** AT ZERO a finger that rests on a state means it: the lit name goes there (it never lifts one off) */
+function rest(r, key) { const f = r.find, on = key ? f.put.indexOf(key) : -1; if (!key || f.cur < 0 || (on >= 0 && (!f.chosen || on === f.cur))) return; if (on >= 0) f.put[on] = f.put[f.cur]; f.put[f.cur] = key; }
+/** once a frame → the steps that began since the last one (usually none). `resting` = the state a finger is on right now (its key), or null */
+export function step(r, now, ready = null, resting = null) {
   const gap = now - r.last, away = gap >= GAP, began = []; r.last = now;
   if (away && !CLOCKED[r.phase]) { r.wait = false; if (longOf(r) !== Infinity) r.at += gap; return began; }
   while (now - r.at >= longOf(r)) {
-    const end = r.at + longOf(r), p = next(r, away || r.wait ? now : end, ready);      // (a step that had to wait for its map begins when it came, never in the past)
+    const end = r.at + longOf(r), p = next(r, away || r.wait ? now : end, ready, away ? null : resting);      // (a step that had to wait for its map begins when it came, never in the past)
     r.wait = !p; if (!p) break;
     began.push(p);
   }
@@ -108,14 +112,15 @@ export function tapState(r, key, now) {
 }
 /** LOCK IN: only when all five are placed → true */
 export function lockIn(r, now) { if (!finding(r, now) || !placed(r)) return false; r.last = now; settleFind(r, now - r.at, now); return true; }
-/** THE REVEALS, one by one: how many of the five are shown */
-export const shownOf = (r, now) => (r.phase === 'show' ? Math.min(r.states.length, Math.floor((now - r.at) / EACH) + 1) : 0);
+/** THE REVEALS, one by one: when (ms) the first `n` of them are told · how many of the five are shown */
+export const toldAt = (r, n) => { let t = 0; for (let i = 0; i < n; i++) t += r.smarks[i][0] ? EACH.right : EACH.miss; return t; };
+export const shownOf = (r, now) => { if (r.phase !== 'show') return 0; let n = 1; while (n < r.states.length && now - r.at >= toldAt(r, n)) n++; return n; };
 
 /** a tap on the picture: a reveal and the changes go straight on (not in their first moment: the answer's own double tap); everything else plays on → the step that began, 'all' (the
  *  five reveals are all shown now), or null */
 export function skip(r, now, ready = null) {
   if (!['tell', 'turn', 'show', 'gold'].includes(r.phase) || now - r.at < SKIP_AFTER) return null;
-  r.last = now; if (r.phase === 'show' && now - r.at < EACH * r.states.length) { r.at = now - EACH * r.states.length; return 'all'; }
+  r.last = now; const all = r.phase === 'show' ? toldAt(r, r.states.length) : 0; if (now - r.at < all) { r.at = now - all; return 'all'; }
   return next(r, now, ready);
 }
 /** the clock on the screen: ms left (full before it starts, what was left once it is locked) */

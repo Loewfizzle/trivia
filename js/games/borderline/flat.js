@@ -14,7 +14,7 @@ function rows(P, X, n, runs) {
 }
 /** createFlat(G (the uniforms everything shares), mat, usa (maps.js#loadUsa), { ADD, OVER, tex, renderer, rest }) — a sheet at a time: `rest()` lets a frame or more go by between two */
 export async function createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }) {
-  const st = new Float32Array(64 * 2 * 4), stT = new THREE.DataTexture(st, 64, 2, THREE.RGBAFormat, THREE.FloatType); stT.magFilter = stT.minFilter = THREE.NearestFilter;
+  const st = new Float32Array(64 * 3 * 4), stT = new THREE.DataTexture(st, 64, 3, THREE.RGBAFormat, THREE.FloatType); stT.magFilter = stT.minFilter = THREE.NearestFilter;
   for (const s of Object.values(usa.info.states)) st.set([s.c[0], s.c[1], s.e, s.deep], (64 + s.id) * 4); stT.needsUpdate = true;
   const sq = tex(usa.sdf), city = tex(usa.lights, { mips: true }); renderer.initTexture(sq); renderer.initTexture(city);
   const F = { uFT: U(v3(T)), uFE: U(v3(E)), uFN: U(v3(N)), uFlat: U(0), uHigh: U(HIGH), uSlab: U(SLAB), uSt: U(stT), uSq: U(sq), uCity: U(city), uCityAt: U(new THREE.Vector4(...usa.info.lights)), uCur: U(new THREE.Vector4(0, 0, 0, 0)), uCap: U(new THREE.Vector2()), uAct: U([0, 0, 0, 0, 0, 0]), uPitch: U(0.0088), uKick: U(0), uFrom: U(new THREE.Vector2()), uHeart: U(new THREE.Vector2()), uStep: U(0.034), uSoft: U(1),
@@ -54,9 +54,9 @@ export async function createFlat(G, mat, usa, { ADD, OVER, tex, renderer, rest }
     st, day: day.map(([o, m]) => { m.renderOrder = 20 + o; return m; }), night: night.map(([o, m]) => { m.renderOrder = 20 + o; return m; }), uniforms: F,
     /** where the sheets lie at this size (table.js#layout) */
     lay(L) { for (const [k, put] of Object.entries(L.put)) { sheets[k].uPut.value.set(...put); sheets[k].uDash.value = usa.info.sheets[k].half / 32767 * Math.hypot(put[0], put[1]) * L.pt / 7; } sheets.ne.uWin.value.set(...L.glass); },
-    /** `s`: { flat, show, ne (the blown-up sheet, 0 … 1), cur, burst, race, kick, cap, from, heart } */
+    /** `s`: { flat, show, ne (the blown-up sheet, 0 … 1), close (the lens is open: only the big map counts, 0 … 1), cur, burst, race, kick, cap, from, heart } */
     set(s, dpr) {
-      F.uFlat.value = s.flat; F.uSoft.value = s.soft ?? 0; F.uCur.value.set(s.cur, s.burst, s.race, 0); F.uCap.value.set(...s.cap); F.uKick.value = s.kick; F.uFrom.value.set(...s.from); F.uHeart.value.set(...s.heart); for (const [k, o] of Object.entries(sheets)) o.uShow.value = k === 'ne' ? s.ne : s.show; table.material.uniforms.uShow.value = Math.max(0, s.flat * 1.4 - 0.4);
+      F.uFlat.value = s.flat; F.uSoft.value = s.soft ?? 0; F.uCur.value.set(s.cur, s.burst, s.race, 0); F.uCap.value.set(...s.cap); F.uKick.value = s.kick; F.uFrom.value.set(...s.from); F.uHeart.value.set(...s.heart); for (const [k, o] of Object.entries(sheets)) o.uShow.value = k === 'main' ? s.show : k === 'ne' ? s.ne * (1 - s.close) : s.show * (1 - 0.8 * s.close); table.material.uniforms.uShow.value = Math.max(0, s.flat * 1.4 - 0.4);
       let n = 0; const A = F.uAct.value; for (let id = 1; id <= 50 && n < 6; id++) if (st[id * 4] > 0.01) A[n++] = id; while (n < 6) A[n++] = 0; W.ground.value = WIDTH.near * dpr; W.rim.value = 2.0 * dpr; W.pick.value = 2.6 * dpr; stT.needsUpdate = true;
     },
     dispose() { for (const g of gone) g.dispose(); for (const [, m] of [...day, ...night]) m.material.dispose(); },
