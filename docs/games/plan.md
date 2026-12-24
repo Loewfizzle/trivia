@@ -2479,6 +2479,17 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   capital question. The capitals stay as hard as they are. The big colour wave stays the default until he says otherwise.
 - **THE SOUNDS (Ben, Dec 24): no music, no announcer.** His 17 picks (`Downloads\NEON\borderline-audio`): spin-whoosh 1 · tick 1 · lock 2 · drop 1 · tap 2 · pulse 1 · right 1 · wrong 1 · wave 1 · capital 1 ·
   burst 2 · place 1 · unplace 2 · lockin 2 · reveal-note 1 · finish 1 · perfect 2.
+- **After P2 (Ben, Dec 24):** fun, beautiful, plays well. He was rushed on the last two states.
+- **FINDING THE FIVE STATES: one clock of 45 s** (replaces "about 25 s" above). Names + LOCK IN stay. No clock that resets, no placing without names.
+- **PINCH zooms the states map**, a simple version: about 2x, no dragging the map about. Hold-to-zoom stays for one thumb.
+- **NEIGHBOUR NAMES at the country reveal**, right or wrong: at most 4, quiet, only where they fit. Not on the states map.
+- **LIME = RIGHT, nothing else**, once the results are being told.
+- Two countries that touch, or that give away each other's answers, never come in the same run.
+- The country question's distance stays as in P2 (mid). The gold wave stays BIG. Both settled.
+- **LOOKS: about 8 instead of 3**, really different from each other, rotating by day: HOLOGRAM · DEEP SEA (black-blue, aqua → coral) · AURORA (near-black green, emerald → violet) · CANDY (hot pink, purple → cyan) ·
+  BLACKOUT (black, white lines → electric blue) · SUNRISE (bright peach, cream → magenta dusk) · ICE (white, pale blue → midnight navy) · REAL EARTH (day → city lights). The answer colour may change
+  with the look. Solid = right, hollow = missed in every one.
+- **ORDER:** P3 this · P4 the looks 2 to 7 with a lab switch, weak ones dropped · P5 REAL EARTH · then the logo, the real end screen (tap to see what you missed) and the daily itself.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)
 - **A game is laid out only in the height the phone really shows.** A strip under it is acceptable; a cut control never is. Replaces "the console fills the screen to its bottom edge" of Dec 23
