@@ -2449,3 +2449,18 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **ROCKS can really be shot:** line up early and it pays.
   - **"Always the locked gate" must be a bad plan.**
   - **MEGA BOT** = a rare supply pod, 8 s. **LASER GATES** = a tax on a wide army, never a run-ender.
+
+
+## BORDERLINE (Ben, Dec 24)
+- **A geography DAILY, daily only.** Runs every other day in one of the six daily slots. Solo + multiplayer are PARKED: the questions + maps stay separate from the daily's wrapper so they can plug in
+  later; nothing is built for them now.
+- **20 questions, one try, the same for everyone:** (1) WORLD, 5 stops: name the country, then its capital. (2) AMERICA: find 5 named states on a blank map, then LOCK IN. (3) Name the capitals of those
+  same 5 states.
+- Four choices, 8 s each; about 25 s for the five states. Easy to brutal inside each set; a typical player should get about 12 of 20.
+- **Score = number right.** Time only breaks ties, and only answering time counts. Daily points follow the site's normal rule (the dailies chat owns the curve).
+- Countries are dealt like a deck. One of the 5 each day is a country many players missed recently, with no label. Tiny, disputed and multi-capital countries are left out.
+- **SOLID = right, HOLLOW = missed, everywhere.** On a miss, show the player's wrong pick on the map. Never fade the map to black.
+- Never put the day's countries or answers in the share picture.
+- **LOOKS:** skins that rotate by day (the same for everyone that day) replace day / night. HOLOGRAM first, REAL EARTH before go-live, a third undecided.
+- One long spin, then quick hops. A tap skips a reveal.
+- The older `Downloads\NEON\globe-spin\BRIEF.md` is background only: where it differs, this section wins.
