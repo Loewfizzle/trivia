@@ -33,3 +33,21 @@ The beelink, 390 x 844 at 3x, `--cpu 4`, sound on, the real compositor, whole ru
 The one long frame is P3's: America is made ready behind the first question, where nothing moves but the clock's bar. Fourteen changes of the look on the turning globe: p95 16.8 ms, worst 17 to 34 ms (one frame).
 A run played by itself: 113 s (P3: 108). 1.33 MB in all (P3: 1.3); the page's own code 191 KB (170).
 
+## The fresh-eyes review → one fix round
+A helper who had not built it looked at every sheet. Its order: ICE, CANDY, HOLOGRAM, AURORA, BLACKOUT, SUNRISE, DEEP SEA. "Too much alike": DEEP SEA and CANDY's capital half (both teal + yellow). It would drop DEEP SEA. Fixed:
+- **The landing was no brighter than a jump**: the country now lands at full strength with a thicker ring while the rest of the globe dims for half a second.
+- **The storm was thin over the ocean**: lights that had turned out of sight still counted. They hardly do now; bigger countries come up more often; the flash colours of DEEP SEA, AURORA + SUNRISE stand farther from their land.
+- **A missed capital**: the right city's point is bigger, its glow stronger, its name farther from it.
+- **BLACKOUT's name plates** melted into the white states: a black edge round them; none on a missed capital, whose country is hollow.
+- **The answers not chosen** were too pale after a reply: 62 % instead of 45 %, in every look.
+
+Left as it is, and why: the missed states settle to an outline (the owner's words; the helper wanted them filled) · HOLOGRAM's gold half ("nearest to lava") is the look the owner approved · the clock's number + bar stay in the answer colour, as in his approved pictures (OPEN FOR BEN) · the names RHODE ISLAND + KANSAS touch a line or a border: P3's places.
+
+## Real vs placeholder
+Real: the title, the looks, the spin, the miss, the names. Placeholder: the end screen, the phone's own clock, no score, no daily; `lookOfDay` is used by a test only.
+
+## Not tested
+A real iPhone (the colours on its screen, the speed, the notch, the spin with sound) · Safari's engine: nothing of P4 was opened in it · the spin's safety is by the numbers (no country twice within 0.72 s, a third of the land at most), not by a flash-testing tool · a screen reader · the contrast is computed from the look's own colours, not measured on the picture.
+
+## The pictures
+`Downloads\NEON\borderline-shots\P4`: `all-seven.png`, `look-<id>.png` (sixteen moments each), `spin\`, `names-moved.png` + `names\`, `title-390.png`, `title-375.png`, `wrong-country.png`, `wrong-capital.png`, `wrong-state.png`.

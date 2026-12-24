@@ -121,7 +121,7 @@ picture, leaning less. **THE CAPITAL** (`stopPose`): the wave turns the planet g
 ## THE CASINO SPIN
 `casino.js#spinPlan` works out every light of a spin when it begins; `stage.js#casinoLights` only shows them (the second row of the country strip: a colour × how bright).
 - **THE STORM**: about 20 countries at once from the first moment (while the camera is still close to the last stop: as many as the page shows), big and small, in the look's three own bright colours (`look.js` CASINO: never the answer's). The globe makes one calm turn at most, by the shorter way that is long enough; a flick keeps its own way.
-- **THE SLOW-DOWN**: 20 → 2, then **THE JUMPS** (`JUMPS`: 6 / 4 / 5), one by one between countries near the real one, every gap 1.28x the one before, the last one (the doubt) longer still. Then it lands: the answer colour, the lock, a ring of light.
+- **THE SLOW-DOWN**: 20 → 2, then **THE JUMPS** (`JUMPS`: 6 / 4 / 5), one by one between countries near the real one, every gap 1.28x the one before, the last one (the doubt) longer still. Then it lands: the answer colour at full strength, the lock, a ring of light, the rest of the globe dimmed for half a second.
 - **IT NEVER TELLS**: the real one is dark for the last 0.76 s before the jumps and all through them; at least half of the jumps go to countries that are not among the four answers.
 - **SAFE**: every light fades in + out, no country twice within 0.72 s, at most two of the biggest at once, never more than a third of the land on the page (`SHARE`). Reduced motion: no lights at all, the country simply lights up.
 
