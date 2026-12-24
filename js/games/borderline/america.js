@@ -20,6 +20,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   api.sink = ms => { for (let i = 1; i <= 50; i++) C[i].forEach((c, k) => { if (c.v || c.b) { c.a = c.v; c.b = 0; c.at = now(); c.ms = ms; c.e = smooth; } }); };
 
   // ---- FINDING
+  api.lit = () => hov;
   api.hover = key => { if (key === hov) return; const was = hov; hov = key; if (was) { dim(was, 160); looks(was); } if (key) { flash(key, 0.85); looks(key); } };
   /** the map says what `put` says: the placed ones stand, with the name the player gave them */
   api.placed = r => {

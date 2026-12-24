@@ -100,7 +100,7 @@
 .bl-name, .bl-lock { position: relative; min-width: 0; height: var(--bl-h); padding: 0 5px; border-radius: 9px; cursor: pointer; }
 .bl-name { border: 1.5px solid rgba(160, 170, 255, 0.55); background: linear-gradient(rgba(74, 66, 178, 0.62), rgba(34, 28, 96, 0.72)); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 .bl-name span, .bl-lock span { display: block; font: 700 20px/0.98 var(--bl-num); letter-spacing: 0.01em; text-wrap: balance; }
-.bl-name.is-long span { font-size: 18px; }
+.bl-name.is-long span { font-size: 16.5px; letter-spacing: 0; }
 .bl-name:disabled { color: #fff; }
 .bl-name i { position: absolute; left: 7px; right: 7px; bottom: 5px; height: 4px; border-radius: 1px; background: var(--bl-hot); opacity: 0; }      /* (it stands on the map) */
 .bl-name.is-put i { opacity: 1; }
@@ -157,7 +157,7 @@
 @keyframes bl-pin { from { opacity: 0; transform: scale(3); } to { opacity: 1; transform: none; } }
 
 /* SHORT PHONES (375 × 667) */
-@media (max-height: 740px) { .bl-app { --bl-h: 52px; --bl-gap: 8px; } .bl-panel { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); } .bl-q h2 { font-size: 24px; } .bl-num { font-size: 46px; } .bl-bar { margin: 10px 2px 11px; } .bl-tag.is-name > span { font-size: 34px; } .bl-tag.is-state > span { font-size: 18px; } .bl-name.is-put span { transform: translateY(-3px); } .bl-name span { font-size: 18px; line-height: 0.94; } .bl-name.is-long span { font-size: 17px; } .bl-name i { bottom: 3px; }
+@media (max-height: 740px) { .bl-app { --bl-h: 52px; --bl-gap: 8px; } .bl-panel { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); } .bl-q h2 { font-size: 24px; } .bl-num { font-size: 46px; } .bl-bar { margin: 10px 2px 11px; } .bl-tag.is-name > span { font-size: 34px; } .bl-tag.is-state > span { font-size: 18px; } .bl-name.is-put span { transform: translateY(-3px); } .bl-name span { font-size: 18px; line-height: 0.94; } .bl-name.is-long span { font-size: 16px; } .bl-name i { bottom: 3px; }
   .bl-end { gap: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); } .bl-score b { font-size: 66px; } .bl-time { margin-top: 9px; } .bl-end .bl-start { height: 56px; }
   .bl-app:has(.bl-hud[data-mode='run']) .bl-tab { display: none; } }      /* (the lab's own tab lies over Maine there) */
 

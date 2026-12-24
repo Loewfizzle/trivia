@@ -1,6 +1,6 @@
 // BORDERLINE — THE LAB, LOOKED AT (docs/borderline.md "THE PROOF"): the real page in a real browser, its clock moved by hand (stage.js#play) so every picture is the same moment every
 // time. No emulators, no server: scripts/serve.mjs alone.
-//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3] [--part sizes,names,tags,skips,hidden,context,calm,finger,late]
+//   node tests/integration/borderline-lab.mjs "<chrome>" [--base http://localhost:5273] [--out <folder>] [--only open,spin,chad,tells,wave,end,sizes,checks] [--size 402x874] [--dsf 3] [--part sizes,names,tags,skips,hidden,context,calm,finger,taps,sound,late]
 import puppeteer from './kit/puppeteer.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,12 +16,13 @@ export async function open(qs, size = SIZE, more = {}) {
   const mine = u => /^(data|blob|about):/.test(u) || (u.startsWith(BASE) && !/\/api\//.test(u) && new URL(u).pathname !== '/') || /^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.(googleapis|gstatic)\.com\/)/.test(u); let fails = more.fails || 0;
   await p.setRequestInterception(true); p.on('request', r => { const u = r.url(); asked.push(u); if (!mine(u) || (more.fail && fails > 0 && more.fail.test(u) && fails--)) r.abort(); else r.continue(); });
   await p.setViewport({ width: size[0], height: size[1], deviceScaleFactor: more.dsf || DSF, isMobile: true, hasTouch: true }); if (more.calm) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await p.goto(`${BASE}/borderline-lab?${qs}`, { waitUntil: 'load' }); await p.waitForFunction("document.body.dataset.ready === '1'", { timeout: 25000 }); await p.evaluate('document.fonts.ready'); if (!more.fail) await p.waitForFunction('window.__bl.loaded()', { timeout: 25000 });      // (the clock by hand never waits for a file: every map first)
+  await p.goto(`${BASE}/borderline-lab?${qs}`, { waitUntil: 'domcontentloaded' }); await p.waitForFunction("document.body.dataset.ready === '1'", { timeout: 25000 }); await p.evaluate('document.fonts.ready'); if (!more.fail) await p.waitForFunction('window.__bl.loaded()', { timeout: 25000 });      // (the clock by hand never waits for a file: every map first)
   const go = { p, errs, asked, ev: js => p.evaluate(js), play: ms => p.evaluate(m => window.__bl.play(m), ms),
     /** play on until the step `phase` (question `q`) has begun, then `ms` more */
     async until(phase, q = null, ms = 0) { await p.evaluate((ph, q_) => { if (!window.__bl.until(ph, q_)) throw new Error(`never reached ${ph}, at ${window.__bl.run().phase}`); }, phase, q); if (ms) await go.play(ms); },
     start: () => p.evaluate(async () => { window.__bl.play(1); window.__bl.go(1); for (let i = 0; i < 300 && window.__bl.run().phase === 'open'; i++) { await new Promise(r => setTimeout(r, 20)); window.__bl.play(1); } }),
     pick: right => p.evaluate(w => { const s = window.__bl, a = s.ask(); return s.answer(w ? a.right : (a.right + 1) % 4); }, right),
+    place: (miss = [], n = 5) => place(go, n, miss),
     async shot(name) { await new Promise(r => setTimeout(r, 700)); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.__bl.draw(); r(); }))); if (OUT) await p.screenshot({ path: join(OUT, `${name}.png`) }); }, close: () => ctx.close() };
   return go;
 }

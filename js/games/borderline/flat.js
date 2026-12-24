@@ -40,7 +40,7 @@ export function createFlat(G, mat, usa, { ADD, OVER, tex, renderer }) {
       runs.push([m, id, 0, true, o, twin]); o += m;
     }
     const wall = new THREE.BufferGeometry(); wall.setAttribute('aP', new THREE.BufferAttribute(wp, 2, true)); wall.setAttribute('aX', new THREE.BufferAttribute(wx, 3, true)); wall.setAttribute('aId', new THREE.BufferAttribute(wi, 1)); wall.setAttribute('aW', new THREE.BufferAttribute(ww, 4)); wall.setIndex(new THREE.BufferAttribute(new Uint16Array(wf), 1));
-    for (const g of [top, wall]) { g.setAttribute('position', g.attributes.aP); gone.push(g); }
+    for (const g of [top, wall]) { g.setAttribute('position', g.attributes.aP); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); gone.push(g); }      // (three.js asks for it to sort: these points have no third number)
     const lr = []; let lo = 0; for (let i = 0; i < D.a.length; i += 2) { lr.push([D.a[i], D.a[i + 1] & 255, D.a[i + 1] >> 8, false, lo]); lo += D.a[i]; }
     const lineG = ribbon(rows(D.l, D.y, lo + lr.length, lr)), rimR = rows(D.v, D.x, n + runs.length, runs); let at_ = 0; for (const [m, id, , , off, twin] of runs) { if (twin) for (let k = 0; k < m; k++) if (edge.get(`${id}:${key(off + k, at(off, m, k + 1))}`) > 1) rimR.A[(at_ + k) * 4 + 2] = 0; at_ += m + 1; } const rimG = ribbon(rimR);
     const land = (geo, part, glow, o2) => still(new THREE.Mesh(geo, mat(LAND_V, LAND_F, { ...F, ...own, uPart: U(part), uGlow: U(glow) }, o2)));
