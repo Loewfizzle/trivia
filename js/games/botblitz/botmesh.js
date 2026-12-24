@@ -36,7 +36,7 @@ export function botGeometry(COL = CYAN, tilt = 0.7) {
   //  in its dark groove · the blue belly — a level band reads as a ring from up there, and an army of rings as a carpet)
   const slice = (r, from, to, rows) => at(new THREE.SphereGeometry(r, 16, rows, 0, Math.PI * 2, from, to - from).rotateX(tilt), 0, Y, 0);
   return merge([
-    { g: slice(R, 0, 1.2, 5), c: COL.body }, { g: slice(R + 0.002, 1.18, 1.9, 2), c: COL.dark }, { g: slice(R + 0.024, 1.32, 1.76, 1), c: COL.glow, glow: 1 }, { g: slice(R, 1.88, Math.PI, 4), c: COL.low },
+    { g: slice(R, 0, 1.26, 5), c: COL.body }, { g: slice(R + 0.002, 1.24, 1.86, 2), c: COL.dark }, { g: slice(R + 0.024, 1.4, 1.72, 1), c: COL.glow, glow: 1 }, { g: slice(R, 1.84, Math.PI, 4), c: COL.low },
     { g: lid, c: COL.dark }, { g: eye, c: COL.glow, glow: 1 },
     { g: at(new THREE.CylinderGeometry(0.04, 0.085, 0.16, 7, 1, true), 0, Y + R + 0.05, 0), c: COL.dark, part: 3 },
     { g: at(new THREE.SphereGeometry(0.105, 8, 5), 0, Y + R + 0.17, 0), c: COL.glow, glow: 1, part: 3 },
@@ -57,6 +57,8 @@ void botAt(inout vec3 p, inout vec3 n) {
   if (aBit.y > 0.5 && aBit.y < 2.5) { float w = aBit.y < 1.5 ? 1.0 : -1.0; p.z += w * s * 0.17 * run; p.y += max(0.0, w * cos(ph)) * 0.11 * run; }
   else {
     float hop = abs(s) * 0.085 * run + (1.0 - uRun) * 0.02 * sin(uTime * 3.0 + aP.w);
+    // (in a crowd every bot wears its band at its own slant: in step they join into lines across the army)
+    if (aBit.y < 0.5) { float q = 0.5 * uSmall * sin(aP.w * 9.7), cq = cos(q), sq = sin(q); p.y -= 0.57; p.xy = vec2(cq * p.x - sq * p.y, sq * p.x + cq * p.y); n.xy = vec2(cq * n.x - sq * n.y, sq * n.x + cq * n.y); p.y += 0.57; }
     p.y += hop;
     if (aBit.y > 2.5) { p.y -= max(0.0, p.y - 0.9) * uSmall; p.xz *= 1.0 - uSmall; p.xz += vec2(sin(ph * 0.5), 0.6 * s) * 0.09 * run * (p.y - 0.95) * 4.0; }
     float r = s * 0.13 * run, cr = cos(r), sr = sin(r);                       // the roll, about the feet

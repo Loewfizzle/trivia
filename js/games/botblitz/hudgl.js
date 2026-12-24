@@ -58,7 +58,8 @@ export function createHud({ src }) {
     /** the special's tag at (x, y), `left` 0 … 1 of its time · not called = not there */
     special(on, x = 0, y = 0, left = 0, s = 1, a = 1) { sp.visible = on; if (on) { sU.uAt.value.set(x, y, s); sU.uBar.value = Math.max(0, left); sU.uA.value = a; } },
     size(w, h) { vw = w; vh = h; uView.value.set(2 / w, 2 / h); },
-    half: () => wide / 2 + PAD + 8,
+    /** half the tag's width for the count `v` (laid now: the special's tag stands beside the number shown THIS frame) */
+    half(v) { if (G && v !== shown) { shown = v; lay(v); } return wide / 2 + PAD + 8; },
     /** the count `v` in its tag, its middle at (x, y) css px, `tip` = the pointer's place from the middle, `s` its punch, `a` its alpha */
     frame(v, x, y, tip, s, a, edge, tint) {
       if (!G) return false;

@@ -108,7 +108,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     /** what happened in the rules this tick (engine.js's events), as a picture */
     event(e, r) {
       if (e.k === 'gate') this.gate(e);
-      else if (e.k === 'up') { gates.up(e.i, e.side, time); fx.flash((e.side ? 1 : -1) * GATE.mid, 1.4, Math.max(0, rowY(e.i) - dist), 7, isGood(e.op) ? BLUE : RED); }
+      else if (e.k === 'up') { const gx = (e.side ? 1 : -1) * GATE.mid, gf = Math.max(0, rowY(e.i) - dist); gates.up(e.i, e.side, time); fx.flash(gx, 1.5, gf, 8.5, WHITE); fx.sparks(30, gx, 1.6, gf, 7, WHITE, { wide: 3.6, up: 5, life: 0.55 }); punch = Math.max(punch, 0.35); }
       else if (e.k === 'trade' || e.k === 'lift' || e.k === 'stomp' || e.k === 'smash') {
         if (e.k === 'stomp') { fx.ring(e.ax / FP, 0, 5.4, 0.45, FOE.purple); fx.ring(e.ax / FP, 0, 3.4, 0.5, WHITE); shake = Math.max(shake, 1); punch = Math.max(punch, 0.5); }
         if (e.k === 'smash') { shake = 1; fx.sparks(40, e.x / FP, 0.9, 0.6, 6, AMBER, { wide: 3.8, up: 5 }); }
@@ -163,11 +163,11 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       if (hurtN) { const bm = hurt.k === 'lift'; lostN = 0; swarm.shrink(run.count, 0, Math.min(3, hurtN), bm ? BY_BEAM : BY_POINT, hurt.x / FP, bm ? 0.3 : Math.min(hurt.f, halfWidth(run.count)) / FP); if (!bm) shake = Math.max(shake, 0.22); hurtN = 0; }
       if (s.run && open < 0.35 && run.m) swarm.fire(dt, run.gun, run.m, hitAt);
       army1.x = s.x; army1.half = halfWidth(run.count) / FP; army1.kin = swarm.kin();
-      labels.begin(); foes.frame(run, s.y, dt, time, s.a || 0, spotPx, army1, strays);
+      labels.begin(); foes.frame(run, s.y, dt, time, s.a || 0, spotPx, army1, strays, over > 0 ? Math.max(0, 1 - Math.max(0, over - 0.55) * 3) : 1);
       const lone = !!hero && (open > 0.001 || (swarm.pack() <= HERO_MAX && run.count > 0 && over === 0));
       bots.done(swarm.write(0, lone, strays));
       const R = swarm.reach(); showSpecials(dt, s, R);
-      fx.frame(dt, lastRoll, s.x, Math.min(R[0], 4.4), s.run ? (1 - o) * Math.min(1, army) : 0);
+      fx.frame(dt, lastRoll, s.x, Math.min(R[0], 4.4), s.run ? (1 - o) * Math.min(1, Math.max(0, (army - 2) / 8)) : 0);
       aim(Math.min(dt, 0.05), s.x);
       world.frame(dist, X[0], time); gates.frame(run.rows, s.y, time, o > 0.4 ? 30 : 37 + 7 * Math.min(1, run.count / 30));
       // THE HERO IS BOT NUMBER ONE: alone in the opening, facing you; at the start he turns + runs; while the army is small he is still the model, in his own place
@@ -194,7 +194,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       let any = labels.end(dt); spBump = Math.max(0, spBump - dt * 3);
       if (a > 0.01) {
         const foot = Math.min(-0.3, R[1]) - 0.2 * army1.kin; spotPx(swarm.mid(), 0, foot, E2);
-        const sp = run.sp > 0 && over === 0, half = hud.half() * (1 + bump * 0.12), px = E2[0], w = half * 2 + (sp ? SP_W + 10 : 0);
+        const sp = run.sp > 0 && over === 0, half = hud.half(shownN) * (1 + bump * 0.12), px = E2[0], w = half * 2 + (sp ? SP_W + 10 : 0);
         const x = Math.max(10, Math.min(vw - 10 - w, px - half)) + half, y = Math.min(vh - Math.max(safeB, 10) - hud.tagH / 2 - 4, E2[1] + hud.tagH / 2 + 13), sx = x + half + 10 + SP_W / 2;
         const c = tint > 0 ? BLUE : RED, k = Math.min(1, Math.abs(tint) * 1.6), q = Math.abs(k * 2 - 1), e = k > 0.5 ? c : TEAM, g = tint > 0 ? 0.35 : 0.75;   // (blue / red → white → cyan: never through green or purple — the enemies' colours)
         for (let i = 0; i < 3; i++) { E3[i] = 1 + (e[i] - 1) * q; T3[i] = 1 + (c[i] - 1) * k * g; }
@@ -225,7 +225,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   function showSpecials(dt, s, R) {
     if (run.arc.length && over === 0) { let x0 = s.x, y0 = 0.6, f0 = Math.max(0.3, R[0]), w = 0.62; for (const id of run.arc) { const T = run.things.find(q => q.id === id); if (!T) continue; foes.spot(T, s.y, B3); fx.link(x0, y0, f0, B3[0], B3[1], B3[2], w); x0 = B3[0]; y0 = B3[1]; f0 = B3[2]; w *= 0.72; } }
     const want = run.sp === SHIELD && over === 0 ? (run.spT < 90 ? 0.55 + 0.45 * Math.sin(time * 18) : 1) : 0; domeK += (want - domeK) * Math.min(1, dt * 10);
-    foes.shield(domeK, (R[2] + R[3]) / 2, (R[0] + R[1]) / 2, (R[3] - R[2]) / 2 + 0.55, (R[0] - R[1]) / 2 + 0.6);
+    foes.shield(domeK, (R[2] + R[3]) / 2, (R[0] + R[1]) / 2, (R[3] - R[2]) / 2 + 0.85, (R[0] - R[1]) / 2 + 0.95);
     if (run.sp === MAG && over === 0) { ringT += dt; if (ringT > 0.34) { ringT = 0; fx.ring(s.x, 0, -9, 0.7, TEAM); } }
   }
   return api;

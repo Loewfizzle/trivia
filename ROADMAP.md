@@ -489,6 +489,7 @@ The detail (checklists, test counts) is in `docs/roadmap-history.md`; add a one-
 - ✅ Stage 13 — HIGH STAKES (wager trivia, the signature room) (Oct 2026)
 - ✅ Profiles, THE BOARD and SPEAKEASY RANKS (Oct 2026)
 - ✅ **BOT BLITZ — P1: THE CORE RUN, THE LOOK, THE 60 FPS PROOF** (Dec 24, 2026 — docs/games/passes/botblitz-p1.md; docs/botblitz.md; RE-PUBLISH: NO; HIDDEN: /botblitz-lab only, not a game yet): a new crowd runner — an army of bots, a pair of math gates every 2.75 s (+ × gold, − ÷ red), up to 300 bodies drawn while the number counts to 9,999, two looks, integer rules with a replay; silent, no enemies yet.
+- ✅ **BOT BLITZ — P2: COMBAT, GUNS, ENEMIES, PICKUPS** (Dec 24, 2026 — docs/games/passes/botblitz-p2.md; docs/botblitz.md; RE-PUBLISH: NO; HIDDEN: /botblitz-lab only): start as ONE bot; three guns with real damage, gates shot up a level, vaults; four enemies with telegraphs, four specials from supply pods, stray bots; blue / red gates, the count under the army, two zones, a two-minute tour course; silent.
 
 ## Next up (agreed plan, in order)
 

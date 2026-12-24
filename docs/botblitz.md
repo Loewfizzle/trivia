@@ -47,7 +47,8 @@ level; who has it already finds the gate's other card there (bots).
 | `tripod` | the purple walker | walks ahead 6 beats: LOCKS a ring on you (0.9 s, purple), leaps: two fifths of what stands in it. Shot down: it bursts into bots |
 | `rogues` | the magenta army | a crowd like yours that runs at you; shrinks as it is shot; trades 1 : 1 |
 
-THE TELEGRAPH is always the enemy's own colour, lies over the crowd in both zones and fills from its middle as the blow comes. HP stands over each head; TWO
+THE TELEGRAPH is always the enemy's own colour, lies solid over the crowd between two dark edges (the army's own ring steps back
+meanwhile) and fills from its middle as the blow comes. HP stands over each head; TWO
 NUMBERS NEVER STACK: a thing's number fades while it would lie on a pair's sign (`foes.js#see`).
 
 ## THE SPECIALS
@@ -72,13 +73,13 @@ the lane. What the rails keep back PRESSES the army (it narrows + lengthens); tu
 300 places in a loose hex pack, nearest first; a soft spring each (its own stiffness: the crowd flows), a grid for the neighbours' push. A small army's bots
 stand up to 40 % bigger (`BIG`); past 300 the same bodies spread + grow (`kin`, ≤ 1.2 ×) with the rules' width. New bots are born IN the gate's line and run in;
 the lost go over the rail on the side of the gate that took them, up the beam, or out from the blow; a loss the bodies hide is shown with copies (≤ 70).
-THE FIRE: the two foremost bodies of 24 columns, in a golden-ratio stride (never a volley), 3.4 / 7 / 13.5 shots a second a column, ≤ 96 bolts in the air; a bolt
+THE FIRE: the two foremost bodies of 24 columns, in a golden-ratio stride (never a volley), 4.6 / 8 / 13.5 shots a second a column, ≤ 96 bolts in the air; a bolt
 ends where the rules' shot lands. Sideways the front leads + the rear trails (`lag` by place).
 
 ## THE BOT
 A ROBOT, not a bubble (the owner, P2): a pale cyan helmet, ONE BOLD WHITE BAND in a dark groove, a blue belly. The band's axis is TILTED 40° to the camera: a level band
-reads as a ring from up there and 300 rings as a carpet; tilted it lies straight across what you see of each bot, and it stops before the bot's own dark edge,
-so it never joins its neighbour's. One geometry (592 triangles), one instanced draw (+ its shadow, + its twin in the glow's scene); per bot two vec4s. In a
+reads as a ring from up there and 300 rings as a carpet; tilted it lies straight across what you see of each bot, and in a crowd every
+bot wears it at its own slant (in step the bands joined into stripes across the army). One geometry (592 triangles), one instanced draw (+ its shadow, + its twin in the glow's scene); per bot two vec4s. In a
 big army the antenna sinks in and the body gets 12 % taller. Cel: the toon material + a 3-step map, a hard highlight, a dark step at every edge + towards the feet.
 NO outline on the army; the hull outline is the models' + the gates'. The rogues = the same mesh in magenta, facing you.
 
@@ -93,8 +94,8 @@ shader (saturation × 1.75) and outlined, so they read at 40 px. One that can't 
 ## THE GATES
 ELECTRIC BLUE / hot RED + a SHAPE each: + thick · × double · ÷ split · − jagged · a gun gate = an armoured frame with the gun's silhouette + its name. The panel leans away
 so its face looks up at the camera; the numerals (Chakra Petch 700, one atlas, white + a dark outline) are ≥ 47 pt tall two seconds out at the widest zoom
-(`view.numeralPt(14.4)`) and are drawn OVER the bolts. The meter = a thick bar over the frame; full = a white pop. A shut vault's gate is grey. Two pairs are
-read at once, never three. A gate comes + goes by its SIZE (0.17 s, white), never blended.
+(`view.numeralPt(14.4)`) and are drawn OVER the bolts. The meter = a thick bar over the frame; full = a white pop. A shut vault's gate is grey. × : the inner of its two frames is lit; a shut vault's number is
+out, a lit lock before it. Two pairs are read at once, never three. A gate comes + goes by its SIZE (0.17 s, white), never blended.
 
 ## THE ZONES
 The looks (they replaced day / night): 1 = DEEP SPACE (the night painting, bloom) · 2 = MARS (the day painting, no bloom: white cores, the colour, a navy edge).

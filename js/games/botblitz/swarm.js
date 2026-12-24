@@ -8,9 +8,9 @@ import { halfWidth } from './engine.js';
 export const CAP = 640, BOLTS = 96;
 /** a small army's bots stand bigger (and further apart): × 1 + ONE for a lone bot, × 1 + BIG at ten, their own size from BIG_TO on; past BODIES they grow
  *  (and spread) with the army's own width: the same bodies fill it (P2 — 4,812 stands wider than 601) */
-export const ONE = 1.15, BIG = 0.4, BIG_TO = 150;
+export const ONE = 1.6, BIG = 0.4, BIG_TO = 150;
 /** the guns as they LOOK: shots a second a firing column · the bolt's size (wide, long) · how much of the front lights up */
-export const FIRE = Object.freeze([{ rate: 3.4, w: 1.7, l: 0.7, k: 1.15 }, { rate: 7, w: 1.25, l: 1.1, k: 1 }, { rate: 13.5, w: 0.86, l: 1.5, k: 0.9 }].map(Object.freeze));
+export const FIRE = Object.freeze([{ rate: 4.6, w: 1.7, l: 0.7, k: 1.15 }, { rate: 8, w: 1.25, l: 1.1, k: 1 }, { rate: 13.5, w: 0.86, l: 1.5, k: 0.9 }].map(Object.freeze));
 const LANE = LANE_HALF / FP - 0.2, GAP = 0.382, LONG = 1.16;
 /** the pack: BODIES places round (0, 0), nearest first — [x0, f0, x1, f1 …]; longer than wide */
 export function packSlots(n = BODIES, gap = GAP) {

@@ -6,13 +6,13 @@ export const hex3 = c;
 /** the gates' two colours (the owner, P2: good = ELECTRIC BLUE — a royal blue, never the army's cyan — bad = hot RED; green, magenta, purple are the enemies') */
 export const BLUE = c(0x1f55ff), RED = c(0xff2436), TEAM = c(0x37e6ff);
 /** the enemies' own: the jelly + the beam · the walker's ring · the rival bots */
-export const FOE = Object.freeze({ green: c(0x4dff5a), purple: c(0xc45cff), magenta: c(0xff3fd0) });
+export const FOE = Object.freeze({ green: c(0x4dff5a), purple: c(0xa02cff), magenta: c(0xff3fd0) });
 /** THE ZONES are the looks (the owner, P2: no day / night): 1 = DEEP SPACE (the bloom), 2 = MARS */
 export const ZONES = Object.freeze({
   1: Object.freeze({
     sky: 'night.webp', row: 0.515, pan: 0.285, haze: c(0x1a2a78), below: c(0x030820), glow: true,
     road: [c(0x222b55), c(0x1b2347), c(0x34407a), c(0x0b1026)], seam: c(0x3fdcff), mid: c(0xcdf8ff), rail: c(0x2a3566), railGlow: c(0x4fe3ff),
-    ink: c(0x050817), panel: 0.34, key: [1.0, 1.0, 1.0], keyI: 2.5, amb: 0xa9c4ff, ambI: 1.25, rim: [0.25, 0.95, 1.0], rimK: 0.85, shadow: 0.55, bolt: c(0x7ff2ff),
+    ink: c(0x050817), panel: 0.34, key: [1.0, 1.0, 1.0], keyI: 2.5, amb: 0xa9c4ff, ambI: 1.25, rim: [0.25, 0.95, 1.0], rimK: 0.85, shadow: 0.55, bolt: c(0x4fdcff),
   }),
   2: Object.freeze({
     sky: 'day.webp', row: 0.53, pan: 0.36, haze: c(0xfbcf92), below: c(0xb8401f), glow: false,

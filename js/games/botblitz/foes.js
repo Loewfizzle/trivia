@@ -46,7 +46,7 @@ export function createFoes(S, fx, labels) {
   const jelly = still(new THREE.Mesh(J.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uTime: S.uTime }, vertexShader: jv, fragmentShader: /* glsl */`precision highp float; varying vec3 vN; varying float vY, vW;
     void main() { vec3 n = normalize(vN); float l = dot(n, normalize(vec3(-0.5, 0.75, 0.45))), e = n.z;
       vec3 c = l > 0.45 ? vec3(0.36, 1.0, 0.32) : l > -0.05 ? vec3(0.13, 0.82, 0.25) : vec3(0.03, 0.5, 0.2);
-      c = mix(c, vec3(0.02, 0.36, 0.14), 0.75 * step(0.86, dot(n, normalize(vec3(0.12, 0.1, 1.0)))));        // (its core)
+      c = mix(c, vec3(0.0, 0.09, 0.05), step(0.972, max(dot(n, normalize(vec3(-0.36, 0.2, 1.0))), dot(n, normalize(vec3(0.36, 0.2, 1.0))))));   // (two big dark eyes)
       c = mix(c, vec3(0.93, 1.0, 0.8), step(0.93, dot(n, normalize(vec3(-0.42, 0.66, 0.62)))));                // (one hard highlight)
       c = mix(c, vec3(0.01, 0.17, 0.09), step(e, 0.3)); c *= vY < 0.1 ? 0.55 : 1.0;                             // (its own dark edge)
       gl_FragColor = vec4(mix(c, vec3(1.0), vW), 1.0); }` })));
@@ -107,7 +107,7 @@ export function createFoes(S, fx, labels) {
     if (v.now !== tick) { v.now = tick; v.see += ((cov ? 0 : 1) - v.see) * Math.min(1, dt * 14); } return v.see;
   }
   /** ONE FRAME: the run, `y` = the army's distance, `a` = the part of a tick gone by, `place(x, y, f, out)` → css px, `army` = { x, half (units), kin }, `strays` ← the idle bots */
-  function frame(run, y, dt, time, a, place, army, strays) {
+  function frame(run, y, dt, time, a, place, army, strays, left = 1) {
     tick++; jn = rn = wn = bn = 0; let sN = 0;
     for (const k of [SNATCHER, TRIPOD, POD]) if (M[k]) for (const o of M[k]) o.used = false;
     const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
@@ -117,14 +117,14 @@ export function createFoes(S, fx, labels) {
       const v = vis(T), hp = hpOf(T), fresh = v.on === tick && !v.t; v.t += dt;
       if (T.hp < v.hp) { v.hit = 1; v.hp = T.hp; } else v.hit = Math.max(0, v.hit - dt * 7);
       v.x = fresh ? T.x / FP : v.x + (T.x / FP - v.x) * Math.min(1, dt * 16);
-      let come = Math.min(1, (44 - f) / 5); const cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
-      let al = Math.min(1, come * 1.4), ly = 0.95, lf = f, lx = v.x, tag = hp > 0 && T.st < 9;
+      let come = Math.min(1, (44 - f) / 5) * left; if (left <= 0) continue; const cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
+      let al = Math.min(1, come * 1.4) * left, ly = T.k === BLOB ? 1.35 : 0.95, lf = f, lx = v.x, tag = hp > 0 && T.st < 9;
       if (T.k === BLOB) {
         if (!v.spots) { v.spots = spots(T); v.n0 = Math.max(1, hp); v.alive = v.spots.length; }
         const live = Math.max(hp > 0 ? 1 : 0, Math.ceil(v.spots.length * Math.min(1, hp / v.n0)));
         for (; v.alive > live; v.alive--) { const s = v.spots[v.alive - 1]; fx.sparks(4, v.x + s[0], 0.4, f + s[1], 3, FOE.green, { up: 3.4, life: 0.4 }); }
         const k0 = (T.w > 3000 ? 0.92 : 0.8) * Math.min(1.1, 0.55 + 6 / v.spots.length) * 1.02;
-        for (let i = 0; i < live && jn < JELLY; i++, jn++) { const s = v.spots[i], o = jn * 4; J.a.aP.array.set([v.x + s[0], 0, f + s[1], i * 2.1], o); J.a.aS.array.set([k0 * s[2] * come, white * 0.8, 0, 0], o); }
+        for (let i = 0; i < live && jn < JELLY; i++, jn++) { const s = v.spots[i], o = jn * 4; J.a.aP.array.set([v.x + s[0], 0, f + s[1], i * 2.1], o); J.a.aS.array.set([k0 * s[2] * come, white * 0.4, 0, 0], o); }
       } else if (T.k === ROGUES) {
         const n = Math.min(ROG, hp), big = hp > ROG ? halfWidth(hp) / FP / rogR : 1 + 0.3 * (1 - Math.sqrt(hp / ROG)); v.r += (big - v.r) * (fresh ? 1 : Math.min(1, dt * 5));
         if (!v.alive) v.alive = n; for (let k = 0; v.alive > n; v.alive--, k++) if (k < 5) fx.sparks(3, v.x + RS[v.alive * 2] * v.r, 0.5, f - 0.6, 3.4, FOE.magenta, { up: 3.6, life: 0.4 });
@@ -133,7 +133,7 @@ export function createFoes(S, fx, labels) {
         ly = 1.05;
       } else if (T.k === SNATCHER) {
         const o = model(SNATCHER), hover = T.st > 0 && T.st < 9, sf = Math.max(SN.f / FP, f) - SAUCER.back, sy = SAUCER.y + (hover ? 0 : Math.min(5, Math.max(0, f - SN.f / FP) * 0.35)) + Math.sin(time * 2.3) * 0.1;
-        if (o) { o.show(true); o.place(v.x, sy - 0.55, sf, time * 0.9, SAUCER.size * come, Math.max(-0.35, Math.min(0.35, (T.x / FP - v.x) * -0.5)), 0.12); o.white(white); }
+        if (o) { o.show(true); o.place(v.x, sy - 0.55, sf, time * 0.9, SAUCER.size * come, Math.max(-0.35, Math.min(0.35, (T.x / FP - v.x) * -0.5)), 0.12); o.white(white * 0.5); }
         const ax = T.ax / FP, r = SN.beam / FP;
         if (T.st === 2) fx.zone(ax, 0.3, r, T.tm / SN.warn, FOE.green, 0.75 + 0.25 * Math.sin(time * 22));
         if (T.st === 3) { fx.zone(ax, 0.3, r, 0.99, FOE.green, 0.8); if (bn < 2) { const q = bn * 4, on = Math.min(1, T.tm / 6, (SN.on - T.tm) / 6); BE.a.aP.array.set([v.x, sf, ax, 0.3], q); BE.a.aS.array.set([r, sy - 0.3, 0, on], q); bn++; } }
@@ -146,14 +146,14 @@ export function createFoes(S, fx, labels) {
         if (near > 0) { const e = T.st === 2 ? near * near : near; tf += (0.9 - tf) * e; tx += (ax - tx) * e; ty = Math.sin(Math.min(1, near) * Math.PI) * 2.2; sq = T.st === 3 && T.tm < 5 ? 0.14 : 0; }
         else ty = Math.abs(Math.sin(time * 5)) * 0.14;
         if (T.st === 2) fx.zone(ax, 0, TR.ring / FP, T.tm / TR.warn, FOE.purple, 0.8 + 0.2 * Math.sin(time * 24));
-        if (o) { o.show(true); o.place(tx, ty, tf, Math.sin(time * 2.5) * 0.12, WALKER.size * come * (1 - sq), near > 0 ? 0 : Math.sin(time * 5) * 0.07); o.white(white); }
-        lx = tx; ly = ty + 3.3; lf = tf;
+        if (o) { o.show(true); o.place(tx, ty, tf, Math.sin(time * 2.5) * 0.12, WALKER.size * come * (1 - sq), near > 0 ? 0 : Math.sin(time * 5) * 0.07); o.white(white * 0.5); }
+        lx = tx; ly = ty + 3.9; lf = tf;
       } else if (T.k === WALL) {
         if (wn < WALLS) { if (!v.n0) v.n0 = Math.max(1, T.hp); Q.a.aP.array.set([T.x / FP, f, white * 0.8, T.hp / v.n0], wn * 4); wn++; }
         ly = 0.95; lx = T.x / FP;
       } else if (T.k === POD) {
         if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
-          if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white); }
+          if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white * 0.5); }
           place(lx, 2.45, f, at); labels.icon(T.v, at[0], at[1] - cap * 0.75, cap * 1.7, BLUE, al * see(v, at[1] - cap * 0.75, cap * 1.7, dt)); ly = 0.8;
         } else {
           // (what came out of it: the icon, turning up + down over a ring on the causeway, waiting to be touched)

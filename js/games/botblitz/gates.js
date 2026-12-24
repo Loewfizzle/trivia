@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
 import { ADD, SUB, MUL, DIV, GUN, isGood } from './tuning.js';
 import { BLUE, RED } from './look.js';
-import { signAtlas, cardCell, CW, CH } from './atlas.js';
+import { LOCK, signAtlas, cardCell, CW, CH } from './atlas.js';
 
 export const ROWS = 6, MAXQ = ROWS * 2 * 5;
 /** a panel: its half width + height (units), how far its top leans away, so its face looks up at the camera (rad), the numerals' cap height */
@@ -28,8 +28,8 @@ function saw() {
 }
 const SHAPES = {
   [ADD]: () => [ring(-W, 0, W, H, 0.3, B)],
-  [MUL]: () => [ring(-W - 0.08, -0.08, W + 0.08, H + 0.14, 0.36, 0.12), ring(-W + 0.38, 0.38, W - 0.38, H - 0.32, 0.22, 0.12)],
-  [DIV]: () => { const d = 0.17, y = H / 2, U = [[-W, y + d + 0.14], [-W + B, y + d], [-W + B, H - B], [W - B, H - B], [W - B, y + d + 0.14], [W, y + d], [W, H - 0.3], [W - 0.3, H], [-W + 0.3, H], [-W, H - 0.3]];
+  [MUL]: () => [ring(-W - 0.08, -0.08, W + 0.08, H + 0.14, 0.36, 0.12), ring(-W + 0.32, 0.32, W - 0.32, H - 0.26, 0.22, 0.13)],
+  [DIV]: () => { const d = 0.27, y = H / 2, U = [[-W, y + d + 0.14], [-W + B, y + d], [-W + B, H - B], [W - B, H - B], [W - B, y + d + 0.14], [W, y + d], [W, H - 0.3], [W - 0.3, H], [-W + 0.3, H], [-W, H - 0.3]];
     return [poly(U), poly(U.map(([a, b]) => [-a, H - b]))]; },
   [SUB]: saw,
   // (armour: a heavy frame, deep-cut corners, a lug on each side)
@@ -42,6 +42,8 @@ function frameGeo(op) {
   // the outline (kind 1) + the frame (kind 0) as ONE geometry: one draw a kind of gate
   const o = hull(g, 0.075), f = g.index ? g.toNonIndexed() : g, n = o.attributes.position.count + f.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n);
   P.set(o.attributes.position.array, 0); N.set(o.attributes.normal.array, 0); K.fill(1, 0, o.attributes.position.count);
+  // (×: the inner of its two frames is lit)
+  if (op === MUL) for (let i = 0, q = f.attributes.position; i < q.count; i++) if (Math.abs(q.getX(i)) < W - 0.2 && q.getY(i) > 0.2 && q.getY(i) < H - 0.15) K[o.attributes.position.count + i] = 0.5;
   P.set(f.attributes.position.array, o.attributes.position.array.length); N.set(f.attributes.normal.array, o.attributes.position.array.length);
   const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3)); r.setAttribute('aK', new THREE.BufferAttribute(K, 1));
   return r;
@@ -61,7 +63,7 @@ export function createGates(S) {
     const v = `${PLACE}\nattribute float aK; varying float vK, vL, vW, vA, vF, vS;\nvoid main() { vK = aK; vS = aH.w; vW = aG.w; vA = aH.x; vF = aG.y; float up = normal.y * 0.94; vL = up > 0.45 ? 1.0 : normal.z > 0.5 ? 0.97 : up < -0.3 ? 0.5 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`;
     // (a gate that comes or goes changes its SIZE — never blended, never a screen of holes: gold over the army's cyan is green, an enemy's colour)
     const m = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: `precision highp float; uniform vec3 uCol, uInk, uHaze; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS;
-      void main() { vec3 c = vK > 0.5 ? uInk : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); c = mix(c, vec3(dot(c, vec3(0.33))) * 0.8, vS * 0.85); c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * vK)); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
+      void main() { vec3 c = vK > 0.7 ? uInk : vK > 0.3 ? mix(uCol, vec3(0.75, 0.92, 1.0), 0.75) * (0.4 + 0.6 * vL) : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); c = mix(c, vec3(dot(c, vec3(0.33))) * 0.8, vS * 0.85); c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
     m.renderOrder = 5; group.add(m);
     const g2 = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: 'precision highp float; uniform vec3 uCol; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS; void main() { gl_FragColor = vec4(uCol * (1.0 - vK) * (1.0 - vS) * (0.55 + 0.8 * vW) * vA * (1.0 - 0.6 * clamp(vF / uCrest, 0.0, 1.0)), 1.0); }' })));
     glow.add(g2);
@@ -81,20 +83,20 @@ export function createGates(S) {
   const bq = instanced(bar, N, { aG: 4, aH: 4, aC: 4 });
   const bars = still(new THREE.Mesh(bq.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uInk: S.uInk }, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying vec2 vUv; varying vec4 vC; varying float vW, vM;\nvoid main() { vUv = uv; vC = aC; vW = aG.w; vM = aH.z; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`,
     fragmentShader: `precision highp float; uniform vec3 uInk; varying vec2 vUv; varying vec4 vC; varying float vW, vM;
-      void main() { vec2 p = (vUv - 0.5) * vec2(${(2 * W - 0.1).toFixed(3)}, 0.62), h = vec2(${(W - 0.05).toFixed(3)}, 0.31); float cut = h.x + h.y - 0.16, d = max(max(abs(p.x) - h.x, abs(p.y) - h.y), (abs(p.x) + abs(p.y) - cut) * 0.7071);
-        if (d > 0.0) discard; float x = (p.x + h.x - 0.13) / (2.0 * h.x - 0.26);
+      void main() { vec2 p = (vUv - 0.5) * vec2(${(2 * W - 0.1).toFixed(3)}, 0.62), h = vec2(${(W - 0.05).toFixed(3)}, 0.31); float d = max(abs(p.x - p.y * 0.55) - h.x + 0.17, abs(p.y) - h.y);
+        if (d > 0.0) discard; float x = (p.x - p.y * 0.55 + h.x - 0.3) / (2.0 * h.x - 0.6);
         vec3 c = uInk; c = mix(c, mix(vC.rgb, vec3(1.0), 0.25), step(-0.115, d) * step(d, -0.05)); if (d < -0.13) c = x < vM ? mix(vec3(1.0), vC.rgb, 0.22 * step(p.y, -0.06)) : uInk * 0.6 + vC.rgb * 0.16;
         gl_FragColor = vec4(mix(c, vec3(1.0), vW), 1.0); }` })));
   bars.renderOrder = 7; bars.userData.n = 0; group.add(bars);
-  const nums = still(new THREE.Mesh(nq.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aN, aT; varying vec2 vUv; varying float vW, vA;\nvoid main() { vUv = aT.xy + vec2(uv.x, 1.0 - uv.y) * aT.zw; vW = aG.w; vA = aH.x; vec3 p = vec3(aN.xy + position.xy * aN.zw, 0.2); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(p), 1.0); }`,
-    fragmentShader: `precision highp float; uniform sampler2D tT; uniform vec3 uInk; varying vec2 vUv; varying float vW, vA;
-      void main() { vec4 t = texture2D(tT, vUv); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.35, 0.62, t.r); if (o * vA < 0.004) discard; gl_FragColor = vec4(mix(uInk, vec3(1.0), l), 1.0) * o * vA; }` })));
+  const nums = still(new THREE.Mesh(nq.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aN, aT; varying vec2 vUv; varying float vW, vA, vD;\nvoid main() { vD = aH.w; vUv = aT.xy + vec2(uv.x, 1.0 - uv.y) * aT.zw; vW = aG.w; vA = aH.x; vec3 p = vec3(aN.xy + position.xy * aN.zw, 0.2); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(p), 1.0); }`,
+    fragmentShader: `precision highp float; uniform sampler2D tT; uniform vec3 uInk; varying vec2 vUv; varying float vW, vA, vD;
+      void main() { vec4 t = texture2D(tT, vUv); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.35, 0.62, t.r); if (o * vA < 0.004) discard; gl_FragColor = vec4(mix(uInk, vec3(1.0 - 0.58 * vD), l), 1.0) * o * vA; }` })));
   nums.renderOrder = 7; group.add(nums);
   let atlas = null;
   signAtlas().then(A => { atlas = A; nU.tT.value = A.t; });
 
   // ---- what is drawn: the run's own rows (engine.js: each gate { op, n, need, fill, done, shut }) + the ones just passed
-  const gone = [], ups = [], chars = new Int8Array(6);
+  const gone = [], ups = [], chars = new Int8Array(7);
   let numsN = 0;
   const quad4 = (o, x, y, w, h, u) => { const q = numsN * 4, T = nq.a.aT.array, A = nq.a.aN.array; nq.a.aG.array.set(o.G, q); nq.a.aH.array.set(o.H, q); A[q] = x; A[q + 1] = y; A[q + 2] = w; A[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; numsN++; };
   const O = { G: new Float32Array(4), H: new Float32Array(4) };
@@ -112,10 +114,12 @@ export function createGates(S) {
     let m = 0, v = g.n;
     do { chars[m++] = v % 10; v = Math.floor(v / 10); } while (v > 0 && m < 5);
     chars[m++] = op === ADD ? 10 : op === SUB ? 11 : op === MUL ? 12 : 13;
+    // (behind a vault's wall: the number is out, a lit lock hangs before it)
+    if (shut) chars[m++] = LOCK;
     let wide = 0; for (let j = 0; j < m; j++) wide += atlas.adv[chars[j]];
     const u = GATE.cap / 128, room = 2 * W - 0.74, sq = Math.min(1, room / (wide * u));
     let px = -wide * u * sq / 2;
-    for (let j = m - 1; j >= 0 && numsN < MAXQ; j--) { const c = chars[j], ad = atlas.adv[c] * u * sq; quad4(O, px + ad / 2, H / 2, CW * u * sq, CH * u, atlas.cell(c)); px += ad; }
+    for (let j = m - 1; j >= 0 && numsN < MAXQ; j--) { const c = chars[j], ad = atlas.adv[c] * u * sq; O.H[3] = c === LOCK ? 0 : shut; quad4(O, px + ad / 2, H / 2, CW * u * sq, CH * u, atlas.cell(c)); px += ad; }
   }
   return {
     group, glow, ready: () => !!atlas,
@@ -133,8 +137,8 @@ export function createGates(S) {
         if (!r.l || come <= 0) continue;
         for (let s = 0; s < 2; s++) {
           const g = s ? r.r : r.l; let pop = 0;
-          for (const u of ups) if (u.i === r.i && u.side === s) pop = Math.max(0, 1 - (time - u.at) / 0.42);
-          put(g, s ? GATE.mid : -GATE.mid, f, (0.3 + 0.7 * come * (2 - come)) * (1 + 0.24 * pop * pop), pop * pop, 0.35 * Math.sin(pop * 3.14), g.need > 0 && f < fire && (!g.done || pop > 0));
+          for (const u of ups) if (u.i === r.i && u.side === s) pop = Math.max(0, 1 - (time - u.at) / 0.5);
+          put(g, s ? GATE.mid : -GATE.mid, f, (0.3 + 0.7 * come * (2 - come)) * (1 + 0.34 * pop * pop), Math.min(1, pop * 1.9), 0.35 * Math.sin(pop * 3.14), g.need > 0 && f < fire && (!g.done || pop > 0));
         }
       }
       for (const r of gone) {

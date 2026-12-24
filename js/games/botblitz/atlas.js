@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 
 export const SIGNS = '0123456789+−×÷';
+/** the padlock's cell: a sign of its own after the signs */
+export const LOCK = 14;
 export const CW = 128, CH = 192, CAP = 128, SIZE = 1024;
 /** the cards: 480 × 320 · the icons: 240 × 240 — [u, v, w, h] of the picture */
 const CARD_Y = 448, ICON_Y = 776;
@@ -26,7 +28,8 @@ const ICON = {
   1(c) { poly(c, 206, 34, 196, 104, 128, 172, 68, 112, 136, 44); poly(c, 92, 78, 40, 92, 24, 132, 72, 122); poly(c, 162, 148, 148, 200, 108, 216, 118, 168); poly(c, 60, 138, 102, 180, 44, 196); },                 // a rocket
   2(c) { poly(c, 138, 16, 52, 134, 110, 134, 88, 224, 190, 96, 128, 96, 168, 16); },                                                                                                                           // the arc
   3(c) { poly(c, 120, 18, 206, 48, 206, 122, 176, 184, 120, 222, 64, 184, 34, 122, 34, 48); },                                                                                                                   // the shield
-  4(c) { c.moveTo(34, 40); c.lineTo(34, 126); c.arc(120, 126, 86, Math.PI, 0, true); c.lineTo(206, 40); c.lineTo(148, 40); c.lineTo(148, 126); c.arc(120, 126, 28, 0, Math.PI, false); c.lineTo(92, 40); c.closePath(); },   // the magnet
+  // the magnet: tilted, its two tips cut off, two marks of its pull (upright + whole it is the letter U)
+  4(c) { c.translate(112, 126); c.rotate(0.62); c.translate(-120, -118); c.moveTo(42, 84); c.lineTo(42, 130); c.arc(120, 130, 78, Math.PI, 0, true); c.lineTo(198, 84); c.lineTo(146, 84); c.lineTo(146, 130); c.arc(120, 130, 26, 0, Math.PI, false); c.lineTo(94, 84); c.closePath(); poly(c, 42, 30, 94, 30, 94, 56, 42, 56); poly(c, 146, 30, 198, 30, 198, 56, 146, 56); },
 };
 
 let made = null;
@@ -45,6 +48,7 @@ async function paint() {
     put('#0f0', 34); put('#f00', 5);
     adv.push(w * sx);
   });
+  adv.push(104);
   const shape = (x, y, k, draw) => { for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = c.fillStyle = style; c.lineWidth = line / k; c.beginPath(); draw(c); c.globalCompositeOperation = 'lighten'; c.stroke(); c.fill(); c.restore(); } };
   c.font = '700 124px "Chakra Petch", "Arial Narrow", sans-serif';
   ['RIFLE', 'MINIGUN'].forEach((name, i) => {
@@ -52,6 +56,7 @@ async function paint() {
     const w = c.measureText(name).width, sx = Math.min(1.12, 440 / w);
     for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.globalCompositeOperation = 'lighten'; c.translate(x + 240, CARD_Y + 300); c.scale(sx, 1); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(name, 0, 0); c.fillText(name, 0, 0); c.restore(); }
   });
+  shape((LOCK % 8) * CW + 16, Math.floor(LOCK / 8) * (CH + 32) + 32 + 22, 0.8, k => { poly(k, 6, 62, 114, 62, 114, 148, 6, 148); k.moveTo(22, 70); k.lineTo(22, 44); k.arc(60, 44, 38, Math.PI, 0); k.lineTo(98, 70); k.lineTo(76, 70); k.lineTo(76, 44); k.arc(60, 44, 16, 0, Math.PI, true); k.lineTo(44, 70); k.closePath(); });
   for (let s = 1; s <= 4; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
   const t = new THREE.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
   return { t, adv, cell: i => [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / SIZE, CW / SIZE, CH / SIZE] };
