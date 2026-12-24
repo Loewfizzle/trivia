@@ -38,7 +38,7 @@ uniform vec3 uSkyA, uSkyB, uNebA1, uNebB1, uNebA2, uNebB2; uniform int uSkyIs;
 uniform vec3 uR, uU, uF; uniform vec4 uLens; /* tan half across, tan half up, the shift up, the height over the ground */
 uniform sampler2D uWorldId, uLights, uRelief, uPal, uNearId, uSdf; uniform sampler2D uWideId; uniform float uWReach, uWExt, uBall, uSky; /* the country question's own map, farther out · the ball sinks away as the flat map lies down · the sky's mood then */
 uniform float uGlow, uSpin, uNear, uReach, uExt, uSdfExt, uDeep, uLift, uFillAll, uPx;
-uniform vec3 uE, uN; uniform vec2 uRes; uniform float uTime, uCasino;
+uniform vec3 uE, uN; uniform vec2 uRes; uniform float uTime, uCasino, uLand1; /* uLand1: the moment the spin lands, 1 → 0 */
 const float PI = 3.14159265;
 vec4 pal(sampler2D t, ivec2 p, ivec2 size, bool wrap) { p.x = wrap ? (p.x + size.x) % size.x : clamp(p.x, 0, size.x - 1); p.y = clamp(p.y, 0, size.y - 1); int id = int(texelFetch(t, p, 0).r * 255.0 + 0.5); vec4 c = texelFetch(uPal, ivec2(id, 0), 0); return vec4(c.rgb, id > 0 ? 1.0 : 0.0); }
 /* THE CASINO SPIN's lights: the palette's second row = each country's own colour × how bright it is, and that brightness */
@@ -87,7 +87,7 @@ void main() {
     vec3 sea = mix(uSeaA, uSeaB, md), ground = mix(uLandA, uLandB, md), dotC = mix(uDotsA, uDotsB, md), edgeC = mix(uEdgeA, uEdgeB, md);
     if (uGlow > 0.5) {
       vec2 gq = q / uSdfExt; float under = uLift > 0.0 && max(abs(gq.x), abs(gq.y)) < 0.985 ? smoothstep(-0.06, 0.0, (texture2D(uSdf, vec2(0.5 + gq.x * 0.5, 0.5 - gq.y * 0.5)).r * 255.0 - 128.0) / 127.0) : 0.0;
-      vec3 g = gold * li * land * mix(0.9, 0.16, big) * (1.0 - under) + mix(uEdgeA, uLineB, 0.8) * cr * 0.7 + uHot * (lime * 0.5 + w.r * 0.45) + lit.rgb * land * 0.42;
+      vec3 g = gold * li * land * mix(0.9, 0.16, big) * (1.0 - under) + mix(uEdgeA, uLineB, 0.8) * cr * 0.7 + uHot * (lime * 0.5 + w.r * (0.45 + 0.75 * uLand1)) + lit.rgb * land * 0.42;
       col = mix(col, (g + edgeC * rim * 0.12) * (1.0 - pp), hit);
     } else {
       float relief = (texture2D(uRelief, uv).r - 0.5) * 2.0;
@@ -111,7 +111,7 @@ void main() {
       vec3 o = mix(sea, g, land);
       o += gold * smoothstep(0.02, 0.75, li) * land * mix(1.05, 0.13 + dt * 1.35, big);
       o = lay(o, edgeC, rim * 0.95 + (1.0 - face) * 0.10, pp);
-      o = mix(o, uHot * (mix(0.78, 1.0, pp) + relief * 0.1), w.r * land * 0.86); lit *= land * mix(0.84, 0.94, pp); o = o * (1.0 - lit.a) + lit.rgb * (0.94 + relief * 0.1);
+      o = mix(o, uHot * (mix(0.78, 1.0, pp) + relief * 0.1 + 0.34 * uLand1 * (1.0 - pp)), w.r * land * mix(0.86, 1.0, uLand1)); o *= 1.0 - 0.42 * uLand1 * (1.0 - w.r * land) * (1.0 - 0.75 * pp); lit *= land * mix(0.84, 0.94, pp); o = o * (1.0 - lit.a) + lit.rgb * (0.94 + relief * 0.1);
       o = mix(o, uPickC * mix(0.8, 1.0, pp), w.g * land * 0.72);                      /* (the wrong pick flashes once; after that it is an outline only) */
       o = lay(o, mix(mix(uEdgeA, uLineB, 0.85), uCrestC, pp), cr * mix(0.22 + land * 0.46 + dt * 0.6, 1.0, pp), pp); o = lay(o, uHot, lime * (0.08 + land * 0.24 + dt * 0.35), pp);
       if (uLift > 0.001 && (close || wide)) {                                           /* the block's own light on the ground, and its soft shade on the far side of the lamp */

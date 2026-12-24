@@ -2511,6 +2511,8 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **MULTIPLAYER IS NO LONGER PARKED** (replaces "Solo + multiplayer are PARKED" above): 2 to 8 players, the same 20 questions at the same moment. While answering you see only who has locked in; at the
   reveal everyone's marker lands on the answer they picked; it moves on when all have answered. Right answers only, time breaks ties. A scoreboard at the end.
 - **NO LEADERBOARD** for this game. The daily counts as a normal daily. Practice = a room of one, nothing saved.
+- **THE CASINO SPIN (Ben, Dec 24, sent while P4 was built):** "a lot more countries lit up and flashing, all over, then it slows down and settles on one, like a game in a casino". 15 to 25 lit at once from the first moment, in the look's own colours; then fewer and fewer;
+  the last 4 to 6 jumps one by one near the real one, a beat of doubt, then it slams onto it in the answer colour with the lock. 3.5 / 1.9 / 2.8 s. Never the answer early, never the whole globe on and off, no country more than 3 times a second.
 - **ORDER** (replaces the one above): P4 this · the daily (server first, then the end screen + going live) · multiplayer (two passes) · REAL EARTH last, after going live.
 
 ## DAILIES: NOTHING CUT OFF + TWO END SCREENS (Ben, Dec 24) (two parts, each its own push; no change to rules, scoring, painted art or sounds; the pass log: docs/games/passes/dailies-ends.md)

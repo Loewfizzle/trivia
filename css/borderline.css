@@ -2,7 +2,7 @@
 .bl-app { --bl-num: 'Saira Condensed', 'Arial Narrow', var(--font-ui); --bl-h: 62px; --bl-gap: 9px; }
 /* THE COLOURS: none is written in this file. They are the look's (js/games/borderline/look.js#cssOf puts them on the page as --bl-…: the country half's; --bl-b-…: the capital half's). In a capital question
    the capital half's take their names; a button keeps both, one over the other, so one can come up through the other. What shines on a dark half throws a soft shadow on a bright one: --bl-glow */
-.bl-hud.is-gold { --bl-ink: var(--bl-b-ink); --bl-text: var(--bl-b-text); --bl-tag: var(--bl-b-tag); --bl-tag-edge: var(--bl-b-tag-edge); --bl-tag-on: var(--bl-b-tag-on); --bl-tag-on-edge: var(--bl-b-tag-on-edge); --bl-tag-plate: var(--bl-b-tag-plate); --bl-hot: var(--bl-b-hot); --bl-hot-ink: var(--bl-b-hot-ink); --bl-hot-text: var(--bl-b-hot-text); --bl-placed: var(--bl-b-placed); --bl-pick-line: var(--bl-b-pick-line); --bl-name1: var(--bl-b-name1); --bl-name2: var(--bl-b-name2); --bl-cur1: var(--bl-b-cur1); --bl-cur2: var(--bl-b-cur2); --bl-cur-glow: var(--bl-b-cur-glow); --bl-frame: var(--bl-b-frame); --bl-plate: var(--bl-b-plate); --bl-plate-line: var(--bl-b-plate-line); --bl-near: var(--bl-b-near); --bl-near-edge: var(--bl-b-near-edge); }
+.bl-hud.is-gold { --bl-ink: var(--bl-b-ink); --bl-text: var(--bl-b-text); --bl-tag: var(--bl-b-tag); --bl-tag-edge: var(--bl-b-tag-edge); --bl-tag-on: var(--bl-b-tag-on); --bl-tag-on-edge: var(--bl-b-tag-on-edge); --bl-tag-plate: var(--bl-b-tag-plate); --bl-tag-ring: var(--bl-b-tag-ring); --bl-hot: var(--bl-b-hot); --bl-hot-ink: var(--bl-b-hot-ink); --bl-hot-text: var(--bl-b-hot-text); --bl-placed: var(--bl-b-placed); --bl-pick-line: var(--bl-b-pick-line); --bl-name1: var(--bl-b-name1); --bl-name2: var(--bl-b-name2); --bl-cur1: var(--bl-b-cur1); --bl-cur2: var(--bl-b-cur2); --bl-cur-glow: var(--bl-b-cur-glow); --bl-frame: var(--bl-b-frame); --bl-plate: var(--bl-b-plate); --bl-plate-line: var(--bl-b-plate-line); --bl-near: var(--bl-b-near); --bl-near-edge: var(--bl-b-near-edge); }
 .bl-hud, .bl-warm { --bl-glow: var(--bl-hot); --bl-lamp: var(--bl-text); --bl-over: var(--bl-ink); }
 .bl-hud.is-paper { --bl-glow: color-mix(in srgb, var(--bl-text) 55%, transparent); --bl-lamp: color-mix(in srgb, var(--bl-text) 40%, transparent); --bl-over: var(--bl-ink); }
 .bl-tag { --e: var(--bl-tag-edge); --bl-edge: 2px 0 0 var(--e), -2px 0 0 var(--e), 0 2px 0 var(--e), 0 -2px 0 var(--e), 1.5px 1.5px 0 var(--e), -1.5px 1.5px 0 var(--e), 1.5px -1.5px 0 var(--e), -1.5px -1.5px 0 var(--e); }      /* (a clean edge round a letter: no smudge on the block under it) */
@@ -137,7 +137,7 @@
 .bl-choice.is-long span { font-size: 22px; }
 .bl-choice:active { transform: scale(0.98); }
 .bl-choice:disabled { color: var(--bl-text); }
-.is-done .bl-choice:not(.is-pick):not(.is-right) { opacity: 0.45; }
+.is-done .bl-choice:not(.is-pick):not(.is-right) { opacity: 0.62; }
 .bl-choice.is-pick, .bl-choice.is-pick::before { border-color: var(--bl-text); }
 .bl-choice.is-right { border-color: var(--bl-hot); background: var(--bl-hot); color: var(--bl-hot-ink); opacity: 1; }
 .bl-choice.is-miss { border: 2.5px dashed var(--bl-text); background: color-mix(in srgb, var(--bl-ink) 70%, transparent); }
@@ -211,7 +211,7 @@
 .bl-tag.is-name > span { font-size: var(--fs, 40px); }
 .bl-tag.is-land, .bl-tag.is-city { --e: var(--bl-tag-on-edge); }      /* (a name that stands ON the answer's colour) */
 .bl-tag.is-land > span, .bl-tag.is-city > span { color: var(--bl-tag-on); }
-.bl-tag.is-land b, .bl-tag.is-city b, .bl-tag.is-city small:not(:empty) { background: var(--bl-tag-plate); border-radius: 2px; box-shadow: 0 0 0 3px var(--bl-tag-plate); }
+.bl-tag.is-land b, .bl-tag.is-city b, .bl-tag.is-city small:not(:empty) { background: var(--bl-tag-plate); border-radius: 2px; box-shadow: 0 0 0 3px var(--bl-tag-plate), 0 0 0 5px var(--bl-tag-ring); }
 .bl-tag.is-pick > span { font-size: 21px; }
 .bl-tag.is-state > span { font-size: 16.5px; line-height: 0.92; letter-spacing: 0.02em; }
 .bl-tag.is-pick small, .bl-tag.is-wrong small, .bl-tag.is-city small { margin-bottom: 1px; }
@@ -219,7 +219,10 @@
 .bl-tag.is-city.is-below, .bl-tag.is-wrong.is-below { --at: translate(-50%, 11px); }
 .bl-tag.is-city .bl-pin { display: block; background: var(--bl-tag); box-shadow: 0 0 0 3px var(--bl-hot-ink), 0 0 0 5px var(--bl-tag), 0 0 16px 6px color-mix(in srgb, var(--bl-lamp) 55%, transparent); animation: bl-pin 0.3s ease var(--wait, 0ms) both; }
 .bl-tag.is-wrong .bl-pin { display: block; box-sizing: border-box; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 2px solid var(--bl-tag); background: none; box-shadow: 0 0 0 1.5px var(--bl-ink), inset 0 0 0 1.5px var(--bl-ink); }
-.bl-tag.is-city.is-here .bl-pin { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 8px; background: var(--bl-hot); box-shadow: 0 0 0 2.5px var(--bl-hot-ink), 0 0 0 5px var(--bl-tag), 0 0 20px 8px color-mix(in srgb, var(--bl-glow) 60%, transparent); }
+.bl-tag.is-city.is-here .bl-pin { width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 10px; background: var(--bl-hot); box-shadow: 0 0 0 2.5px var(--bl-hot-ink), 0 0 0 5.5px var(--bl-tag), 0 0 30px 14px color-mix(in srgb, var(--bl-glow) 70%, transparent); }
+.bl-tag.is-city.is-here { --e: var(--bl-tag-edge); --bl-tag-on: var(--bl-tag); --bl-tag-plate: transparent; --bl-tag-ring: transparent; }      /* (a missed capital: its country is hollow, the name needs no plate) */
+.bl-tag.is-city.is-here { --at: translate(-50%, calc(-100% - 15px)); }
+.bl-tag.is-city.is-here.is-below { --at: translate(-50%, 15px); }
 .bl-tag.is-wrong > span { font-size: 20px; }
 .bl-tag.is-wrong small { font-size: 13px; }
 @keyframes bl-pin { from { opacity: 0; transform: scale(3); } to { opacity: 1; transform: none; } }

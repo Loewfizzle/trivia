@@ -275,11 +275,11 @@ export function createStage(app, o = {}) {
     }
     soft += ((['fask', 'find', 'fheld', 'show', 'gold'].includes(P) || (P === 'fly' && u > 0.88) ? 0 : 1) - soft) * Math.min(1, dt * 9);
     const dlon = Math.abs(Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon))), moving = P === 'spin' && T && !calm;
-    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; show.spinSign = (T && T.sign) || 1; show.casino = !!casino; if (T && T.axis) show.axis = T.axis;
+    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; show.spinSign = (T && T.sign) || 1; show.casino = !!casino; show.slam = P === 'look' && !calm ? 1 - smooth(u / 0.6) : 0; if (T && T.axis) show.axis = T.axis;
     if (!usaOn) turnLights(t, dt);
     const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = Math.max(poseFor(s).dist, closeFor(s).dist) * 1.25; near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.max(0.25, Math.min(1.4, Math.log(space.dist * 0.93 / fd)))); near = P === 'fly' ? near * clamp(1 - u * 4) : smooth(near); } else near = 0;
     show.time = calm ? 0 : (t - t0) / 1000; show.near = near;
-    for (const k of ['wave', 'crest', 'mood', 'lime', 'lift', 'fill', 'burst', 'race', 'kick', 'flat', 'pale', 'half']) show[k] = ch[k].v; if (calm && usaOn) show.flat = ch.flat.b; show.waveW = usaOn ? 0.02 + show.wave * 0.16 : 0.004 + r * 0.05 + show.wave * 0.13; show.limeK = t < limeOn ? 0 : ch.limeK.v; if (t < waveOn && (P === 'turn' || P === 'gold')) show.wave = -1;
+    for (const k of ['wave', 'crest', 'mood', 'lime', 'lift', 'fill', 'burst', 'race', 'kick', 'flat', 'pale', 'half']) show[k] = ch[k].v; if (calm && usaOn) show.flat = ch.flat.b; show.waveW = usaOn ? 0.02 + show.wave * 0.16 : 0.004 + r * 0.05 + show.wave * 0.13 + (P === 'look' ? 0.035 : 0); show.limeK = t < limeOn ? 0 : ch.limeK.v; if (t < waveOn && (P === 'turn' || P === 'gold')) show.wave = -1;
     show.sky = ch.mood.v * (usaOn ? smooth(show.wave / Math.max(0.1, A ? A.edge * 0.8 : 1)) : 1);
     if (P === 'turn' && !golden && t > waveOn) { const g = ground(pose, view.w * 0.5, view.bottom + 30, view.w, view.h); if (!g || between(g, M().head.c) < show.wave) setGold(true); } if (P === 'gold' && !golden && show.wave > 0.42) setGold(true);
     show.glowing = Math.max(ch.fill.v, ch.burst.v) * clamp(ch.lift.v); show.hollow = ch.fill.v > 0.02 || ch.burst.v > 0 ? 0 : 1; show.slide = P === 'open' ? 0 : 0.1 * smooth(near);

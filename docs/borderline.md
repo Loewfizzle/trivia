@@ -1,7 +1,7 @@
 # BORDERLINE — a geography daily (LAB ONLY: /borderline-lab, not a game yet)
 
 A globe spins, lands on a country; name it, then name its capital: five times. Then America: find five states on a map without names, then name their capitals. Twenty questions. The owner's decisions: docs/games/plan.md "BORDERLINE (Ben, Dec 24)".
-Passes: **P1** the globe + one full stop (docs/games/passes/borderline-p1.md) · **P2** the camera fix, America, the sounds (docs/games/passes/borderline-p2.md) · **P3** more time, the pinch, neighbour names, clearer results, the whole world (docs/games/passes/borderline-p3.md).
+Passes: **P1** the globe + one full stop (docs/games/passes/borderline-p1.md) · **P2** the camera fix, America, the sounds (docs/games/passes/borderline-p2.md) · **P3** more time, the pinch, neighbour names, clearer results, the whole world (docs/games/passes/borderline-p3.md) · **P4** the title, a clear miss, seven looks, THE CASINO SPIN (docs/games/passes/borderline-p4.md).
 Lab only: no server, no ranking, no daily, no real logo: later passes. Every question: docs/borderline-questions.md (generated: `node scripts/borderline-questions.mjs`).
 
 ## THE FILES
@@ -16,13 +16,16 @@ Lab only: no server, no ranking, no daily, no real logo: later passes. Every que
 | `table.js` · `finger.js` | America's page: the layout, which state is meant, the lean · one finger, two fingers, the lens (pure) |
 | `america.js` · `flat.js` · `glsl-flat.js` | America: its channels + the finger's use · its picture · its shaders |
 | `stage.js` | the loop: a step begins → channels move → one frame; the finger, the size, the tiers |
-| `globe.js` · `glsl.js` · `look.js` | the picture, its shaders, the skin's colours + widths + tiers |
+| `globe.js` · `glsl.js` | the picture, its shaders |
+| `look.js` | **THE ONE PLACE EVERY COLOUR COMES FROM**: the seven looks, the look of a day, widths + tiers (pure) |
+| `title.js` | BORDER / LINE and the seam between them (pure) |
+| `casino.js` | THE CASINO SPIN: which country lights when (pure) |
 | `hud.js` | the page over the picture (real DOM text) |
 | `maps.js` | reads the baked files |
 | `mix.js` · `sound.js` · `sfx.js` · `sfx-set.js` | the levels (pure) · what sounds when (pure) · the player · the files' list (generated) |
 | `scripts/build-borderline-maps.py` → `assets/borderline/` | THE MAP BAKE |
 | `scripts/build-borderline-sounds.py` → `assets/borderline/sound/` | THE SOUND BAKE |
-| `tests/borderline.test.mjs` + `borderline-america` + `borderline-finger` + `borderline-world` + `borderline-sound` · `tests/integration/borderline-lab.mjs` + `borderline-checks.mjs` | THE PROOF |
+| `tests/borderline.test.mjs` + `borderline-america` + `borderline-finger` + `borderline-world` + `borderline-sound` + `borderline-look` · `tests/integration/borderline-lab.mjs` + `borderline-checks.mjs` | THE PROOF |
 
 ## THE MAPS
 `python -P -E scripts/build-borderline-maps.py --jobs=12` (all of it: about 2.5 minutes; `--part=world`, `--part=stops --stops=a,b`, `--part=america`: a piece; numpy + PIL; a re-run is byte-identical; `manifest.json` holds every file's size + hash). The page never builds a shape from raw data.
@@ -65,7 +68,7 @@ named (its own terms page was not read, only NASA's line for this picture).
 - **THE PHONE REMEMBERS** (the lab, `localStorage` `bl:had`): the countries + states it has not had come first; a group that is through starts over; nothing breaks without it. Not with a `?seed=` or `?autoplay=`.
 
 ## THE NAMES ON THE GLOBE
-- **THE ANSWER'S NAME** (and "your pick") stands on its country only while it hides no more than a third of it; else beside or under it. It avoids the wrong choices too.
+- **THE ANSWER'S NAME** (and "your pick") stands on its country only while it hides no more than 15 % of it (`COVERS`); else WHOLLY beside, above or under it with a small gap, on the side that hides the fewest neighbours' names, smaller if it must (40, 34, 33, 28 pt). It avoids the wrong choices too. The check: `--only checks --part covers` (all 147, right + three wrong picks, at 390 + 375).
 - **THE NEIGHBOURS**: at most four, 14 pt, normal capitals, pale, no pin. The wrong choices in the picture first, then who touches the answer, the biggest first, then the others, the nearest first. Only where the whole name (one line or two) lies on that country's own visible land
   and is 5 pt clear of every other name. Never smaller, never shortened: what does not fit is left out. UN members only, only their home (`HOME`: not French Guiana), never the pick again, never a country still to come in this run.
 - **WHEN**: right 0.35 to 0.6 s, wrong 0.9 to 1.15 s; gone in the first 0.15 s of the change, and only then does the camera move. **WORKED OUT DURING THE QUESTION**, a small piece a frame, for all four possible picks: the reveal only shows it.
@@ -73,12 +76,13 @@ named (its own terms page was not read, only NASA's line for this picture).
 ## ONE RUN
 `open → [ spin → look → drop → ask → q → held → tell → turn → ask → q → held → tell ] × 5 → fly → fask → find → fheld → show → gold → [ hop → ask → q → held → tell ] × 5 → home → end`
 (`stop.js#LONG`, `CLOCK` 8 s, `FIND` 45 s, `HOLD` 300 ms).
-- The spin 3.25 / 1.05 / 2.3 s (first / middle / last), the whole globe for 0.9 s with the country lit, the fall 1.9 s. A right country 2.5 s (its neighbours' names are there to read), a right capital 1.5 s, a wrong one 4 s, the change 2.1 s, the flight to America 2.5 s.
+- THE CASINO SPIN 3.5 / 1.9 / 2.8 s (first / middle / last), the whole globe for 0.9 s with the country lit, the fall 1.9 s. A right country 2.5 s (its neighbours' names are there to read), a right capital 1.5 s, a wrong one 4 s, the change 2.1 s, the flight to America 2.5 s.
 - **THE CLOCK runs in `q` + `find` only.** Hidden or locked: a question's clock keeps running (past its end it is settled with what is there, shown from its start); an animation waits where it was; no question begins unseen.
 - A tap skips a reveal, the change or the gold wave (not in its first 200 ms); on the five states' reveals the first tap shows all five, the next one goes on. Spins, falls + the flight play on.
   A stop whose map is not here yet (America's too) holds the reveal before it.
 - **CHANNELS** (`stage.js`): every number of the show goes from where it is to where it should be, so a skip, a return or a lost picture always lands right.
-- Wrong picks: outlined in dashes + named (country) or pinned + named (capital) whenever they are in the picture (a pin on top of the capital's steps aside, `table.js#apart`); two names never stand on one another. A missed capital: the shell sinks to the ground, the city stays lit.
+- **A MISS IS CLEAR** (on the map the right place is always the brightest thing): the wrong pick flashes once; from 0.4 s (`stage.js#HERE`) the right country stands FILLED in the answer colour with its name, the wrong one is a thin dashed outline, "your pick" and its name. A capital the same: the right city bright, the wrong one small and hollow. The header, the buttons and the end keep solid = right, hollow = missed.
+- Wrong picks: outlined in dashes + named (country) or pinned + named (capital) whenever they are in the picture (a pin on top of the capital's steps aside, `table.js#apart`); two names never stand on one another.
 - **THE PANEL WARMS** with the wave: the buttons + the bottom of the page fade to their gold set in the wave's own time.
 - Reduced motion: a cut behind a 150 ms fade; no whip, no swoop, no flight.
 
@@ -91,14 +95,14 @@ named (its own terms page was not read, only NASA's line for this picture).
 - **THE PINCH** (`finger.js`): two fingers open the same lens at 2x round their middle; it stays open; a tap places the lit name and the map eases back; pinching in closes it. No panning. A second finger cancels the first one's aim, and nothing is
   placed until all fingers are up and a new tap comes. While it is open: no taps on the Northeast box, its handles, Alaska + Hawaii; their names hide. Zero, a resize, leaving the page close it. Reduced motion: it jumps. Safari's own page zoom never starts.
 - **A PLACED STATE IS PALE** (white-violet, its name on it) until it is told; lime means right, nothing else.
-- **THE REVEALS**: right 0.7 s, solid lime; a miss 1.5 s, the true state hollow with its name + the tapped one with its name under "your pick", then that one fades away whole: no shape is ever left without a name; the last look = the five true states. Then one gold wave, the light hops to the easiest capital first, the camera leans in.
+- **THE REVEALS**: right 0.7 s, solid lime; a miss 1.5 s, the true state FILLED with its name + the tapped one an outline with its name under "your pick", then that one fades away whole: no shape is ever left without a name; the last look = the five true states, the missed ones a strong bright outline. Then one gold wave, the light hops (8 lights in 1.5 s, then 5 in 0.8 s, slower and slower) to the easiest capital first, the camera leans in.
 - **THE DEAL** (`questions.js#TIERS`): one state from each of five groups of ten, easy to hard.
 - **THE HEADER**: ten marks of two halves (country + capital, state + capital), a gap between the fives. **THE END** (a stand-in): the globe, "16 of 20", the answering time, four rows of five blocks.
 
 ## THE SOUND
 - **THE BAKE** (`python -P -E scripts/build-borderline-sounds.py`): the owner's seventeen picks, from the raw takes, each checked against the take he chose. Nothing of his folder is changed.
 - **THE PLAYER** (`sfx.js`) is a guest on the site's one engine: its context, its SFX slider, its mute, its leave cut. Fetched + decoded ahead. Locked, muted, off, away or a missing file = silence, nothing queued.
-- **WHAT WHEN** (`sound.js#EVENTS` + `frame`): the steps' own sounds; the ticks from the picture (at most 15 a second); three pulses at the end of a clock; the five reveals climb 0, 3, 5, 7, 12 semitones, a miss does not climb.
+- **WHAT WHEN** (`sound.js#EVENTS` + `frame`): the steps' own sounds; the ticks are the spin's own lights (`casino.js`: at most 15 a second, each of the last jumps louder); the lock as the spin lands and again as the country stands; three pulses at the end of a clock; the five reveals climb 0, 3, 5, 7, 12 semitones, a miss does not climb.
 - **THE LEVELS** (`mix.js`): one number a sound; `place` 7 dB up; a limiter + a ceiling at -1 dBFS. A skip or a hidden page stops everything.
 
 ## THE CAMERA
@@ -114,17 +118,41 @@ picture, leaning less. **THE CAPITAL** (`stopPose`): the wave turns the planet g
 - **NOTHING FOR THE FIRST TIME IN MOTION**: every shader is compiled + drawn once unseen (`globe.js#warm`), every look of the reveals too (`hud.js#warm`), the next stop's camera is worked out during the question before it.
 - **The glow**: the shining things drawn again at half size, two small blurs, laid over (off on tier 0). Tiers (`kit/tiers.js`): 1.5× without glow · 2× · 3×.
 
-## THE LOOK
-HOLOGRAM (`look.js`): indigo glass, ice-blue borders, gold lights, a violet edge of air; its second mood near-black + warm gold. Acid lime `#c6ff2a` = "this one", nothing else. Choices + the clock:
-Saira Condensed, as in the approved pictures. Right / missed are SHAPES: solid / an open frame (the header), solid / dashed (the buttons), solid / hollow (the block).
+## THE CASINO SPIN
+`casino.js#spinPlan` works out every light of a spin when it begins; `stage.js#casinoLights` only shows them (the second row of the country strip: a colour × how bright).
+- **THE STORM**: about 20 countries at once from the first moment (while the camera is still close to the last stop: as many as the page shows), big and small, in the look's three own bright colours (`look.js` CASINO: never the answer's). The globe makes one calm turn at most, by the shorter way that is long enough; a flick keeps its own way.
+- **THE SLOW-DOWN**: 20 → 2, then **THE JUMPS** (`JUMPS`: 6 / 4 / 5), one by one between countries near the real one, every gap 1.28x the one before, the last one (the doubt) longer still. Then it lands: the answer colour, the lock, a ring of light.
+- **IT NEVER TELLS**: the real one is dark for the last 0.76 s before the jumps and all through them; at least half of the jumps go to countries that are not among the four answers.
+- **SAFE**: every light fades in + out, no country twice within 0.72 s, at most two of the biggest at once, never more than a third of the land on the page (`SHARE`). Reduced motion: no lights at all, the country simply lights up.
+
+## THE TITLE
+`title.js`: BORDER over LINE, one inline SVG; the seam between them is the real border of France and Spain. The seam draws itself from left to right in 0.7 s, each letter lights as it passes, one pulse, then rest; a glint every six seconds. START works from the first moment and parts the two halves in 0.3 s. Reduced motion: it is simply there.
+
+## THE LOOKS
+**`look.js` IS THE ONLY FILE THAT HOLDS A COLOUR** (`tests/borderline-look.test.mjs`: none in the css, the shaders, the scripts). A look = two halves (a: countries, b: capitals; the wave rolls from one to the other), each with its picture's colours, its page's colours and what things mean (`hot` = this one / right, `placed`, `pick`), its own land surface (`SURF`), its own sky (`SKY`), its title. The page reads them as CSS variables: `--bl-<name>`, `--bl-b-<name>`, `--bl-t-<name>`.
+| look | countries → capitals | the answer | land · sky |
+| --- | --- | --- | --- |
+| HOLOGRAM | indigo, ice-blue borders → near-black, warm gold | acid lime | dots · clouds + stars |
+| DEEP SEA | black-blue water, aqua borders → coral on near-black | yellow | depth lines · light from above |
+| AURORA | near-black green, emerald → violet | hot pink | curtains · a slow aurora |
+| CANDY | hot pink + purple → electric cyan | lemon | a glossy grid · an arcade floor |
+| BLACKOUT | pure black, thin pale borders → electric blue borders | solid white | bare · nothing |
+| SUNRISE (bright) | peach + cream, brown-red borders → a magenta dusk | strong blue, lighter in the dusk | engraved lines · dawn |
+| ICE (bright) | white land, pale blue sea → midnight navy | orange | cut facets · shards |
+
+- **A BRIGHT HALF** (`paper: 1`): light does not show on it, so what glows elsewhere is laid on as ink, the block throws a real shadow, the walls are deeper.
+- **A LOOK COSTS NOTHING**: numbers only, no download, no new shader; it never touches a rule.
+- **ONE A DAY** (`lookOfDay(day)`, `ORDER`): the same for everyone, all seven in seven days, also for a game that comes every other day. Nothing uses it yet: the daily will.
+- **A NEW LOOK** = one row in `look.js`; the unit test says what is missing, what does not read (4.5 to 1 small, 3 to 1 big, both halves) and whether the answer jumps out.
+Choices + the clock: Saira Condensed, as in the approved pictures. Right / missed are SHAPES: solid / an open frame (the header), solid / dashed (the buttons), filled / a dashed outline (the map).
 
 ## THE LAB
-`/borderline-lab` (open, noindex, linked from nowhere): `?part=all|world|america` · `?state=<name>` (it is among the five) · `?sound=0` · `?country=<name>` (any of the 147: it leads) · `?stops=1|5` · `?slow=1` · `?autoplay=right|wrong|mix` · `?fps=1` · `?tier=0|1|2` ·
+`/borderline-lab` (open, noindex, linked from nowhere): `?look=hologram|deepsea|aurora|candy|blackout|sunrise|ice` (without it AGAIN moves on to the next look; the LOOK row and the left / right switch on the opening screen choose one and keep it) · `?part=all|world|america` · `?state=<name>` (it is among the five) · `?sound=0` · `?country=<name>` (any of the 147: it leads) · `?stops=1|5` · `?slow=1` · `?autoplay=right|wrong|mix` · `?fps=1` · `?tier=0|1|2` ·
 `?seed=<word>` · `?panel=1`. The LAB tab holds them, SOUND ON / OFF and what the phone has had, with a button that forgets it (both kept on the phone). `window.__bl`: `play(ms)` (the clock by hand), `draw()`, `live()`, `state()`, `meter`, `visit(country)` (the next one, no reload).
 ZERO SERVER CALLS: no Firebase, every `/api/` request is refused on the page. BACK on the opener goes to `/`.
 
 ## THE PROOF
 - `node --test tests/borderline*.test.mjs`: the files, the block, the capitals inside their borders, the deal, the steps, a skip at every moment, a page that was away, the frames, two fingers, the deal over 20,000 runs, every question's shape, the names' rules, Crimea + Western Sahara, the page as source.
-- `node tests/integration/borderline-lab.mjs "<chrome>" --only checks` (`--part sizes,names,tags,pinch,skips,hidden,context,calm,finger,taps,sound,late`; `tags` = every country's reveal at 375 + 390: no two names touch; `taps` = 200 taps on each of the twelve smallest states at 390 + 375, + 20 each through the lens): needs only `node scripts/serve.mjs 5273`. Every country, looked at: `--sheet all --shots q,wrong,right,cap,capwrong,capright --out <folder>` (half a minute). Pictures: `--only open,look,push,pinch,misses,fly,map,ne,reveals,statecap,end --out <folder>`.
+- `node tests/integration/borderline-lab.mjs "<chrome>" --only checks` (`--part sizes,names,tags,covers,pinch,skips,hidden,context,calm,finger,taps,sound,late`; `tags` = every country's reveal at 375 + 390: no two names touch; `taps` = 200 taps on each of the twelve smallest states at 390 + 375, + 20 each through the lens): needs only `node scripts/serve.mjs 5273`. Every country, looked at: `--sheet all --shots q,wrong,right,cap,capwrong,capright --out <folder>` (half a minute). Every look: `--only looks --looks a,b [--moments …]`; the spin: `--only casino --looks a,b --kind first|hop|last`. Pictures: `--only open,look,push,pinch,misses,fly,map,ne,reveals,statecap,end --out <folder>`.
   **Its browser reaches nothing but this page's files, the fonts and three.js** (BACK leads to `/`, which signs in to the REAL Firebase when it is served without the emulators' flag).
-- Speed: `node tests/integration/borderline-speed.mjs "<chrome>"` (`--play right|wrong`, `--cpu 4`): a whole run with its sound, each step's frames apart, the first second of America + every sound's first playing + the neighbours' names + the lens by themselves; it takes the timing lock. The numbers: each pass's log. The owner's iPhone (`?fps=1`) is the real proof.
+- Speed: `node tests/integration/borderline-speed.mjs "<chrome>"` (`--play right|wrong`, `--cpu 4`, `--look <id>`; at its end fourteen changes of the look): a whole run with its sound, each step's frames apart, the first second of America + every sound's first playing + the neighbours' names + the lens by themselves; it takes the timing lock. The numbers: each pass's log. The owner's iPhone (`?fps=1`) is the real proof.

@@ -3,7 +3,7 @@
 // SAFE: a light fades in and out, no country lights twice within AGAIN (under one and a half times a second), never more than BIG big ones at once (the globe never goes on and off as a whole).
 const { min, max, exp, log, ceil } = Math, clamp = v => max(0, min(1, v)), soft = t => { const x = clamp(t); return x * x * (3 - 2 * x); };
 /** how many at once in the full storm · how a light comes and goes (ms) · how soon the same country may light again · how many big ones (square degrees) at once · the smallest a jump goes to · how much of the land on the page may be lit at once · how long before the jumps the real one stays dark (ms) · ticks: at most one every … ms */
-export const MANY = 22, IN = 70, OUT = 230, AGAIN = 720, BIG = 2, HUGE = 420, SEEN = 14, SHARE = 0.34, CALM = 760, TICK = 1000 / 15 + 1;
+export const MANY = 22, MOST = 26, IN = 70, OUT = 230, AGAIN = 720, BIG = 2, HUGE = 420, SEEN = 14, SHARE = 0.34, CALM = 760, TICK = 1000 / 15 + 1;
 /** the jumps at the end, one by one: how many, how long they take together */
 export const JUMPS = Object.freeze({ first: { n: 6, ms: 1500 }, hop: { n: 4, ms: 860 }, last: { n: 5, ms: 1250 } });
 /** n jumps in `ms`, every gap `by` times the one before, the last one (the doubt) longer still → when each begins, from 0 */
@@ -30,10 +30,10 @@ export function spinPlan({ ms, kind, places, goal, choices = [], seen, seed = 0 
   path.reverse(); const quiet = new Set([goal, ...path.map(p => p.id)]);
   // THE STORM (what the jumps will visit, and the real one, stay dark in its last moments)
   for (let t = 0; t < alone - 40; t += 16) {
-    const u = t / alone, on = lights.filter(l => l.end - 40 > t), want = crowd(u) - on.length, see = want > 0.5 && seen(t + 110); let n = min(3, ceil(want - 0.5));
-    if (see) {
+    const u = t / alone, see = seen(t + 110), all_ = lights.filter(l => l.end - 40 > t), on = all_.filter(l => see(byId.get(l.id).v)), want = min(crowd(u) - on.length, MOST - all_.length); let n = min(3, ceil(want - 0.5));
+    if (want > 0.5) {      // (what is turning out of sight hardly counts: MOST in all)
       const big = on.filter(l => byId.get(l.id).area > HUGE).length, all = places.filter(p => see(p.v)); let free = all.filter(p => !(t - last.get(p.id) < AGAIN) && !(t > alone - CALM && quiet.has(p.id))), room = SHARE * all.reduce((n_, p) => n_ + p.area, 0) - on.reduce((n_, l) => n_ + byId.get(l.id).area, 0); if (big >= BIG) free = free.filter(p => p.area <= HUGE); free = free.filter(p => p.area <= room);
-      while (n-- > 0 && free.length) { const a = pick(free), b = pick(free), p = rnd() < 0.7 && b.area > a.area ? b : a; room -= p.area; free = free.filter(q => q !== p && q.area <= room && (p.area <= HUGE || q.area <= HUGE)); last.set(p.id, t); const long = IN + 110 + rnd() * 170 + OUT; lights.push({ id: p.id, at: t, end: t + long, out: OUT, peak: p.area > HUGE ? 0.72 : 0.94, c: colour() }); if (t < alone - 70 && t - tick >= max(TICK, 72 + 75 * max(0, u - 0.66))) { tick = t; ticks.push(t); } }
+      while (n-- > 0 && free.length) { let p = pick(free); if (rnd() < 0.8) for (let k = 0; k < 2; k++) { const b = pick(free); if (b.area > p.area) p = b; } room -= p.area; free = free.filter(q => q !== p && q.area <= room && (p.area <= HUGE || q.area <= HUGE)); last.set(p.id, t); const long = IN + 110 + rnd() * 170 + OUT; lights.push({ id: p.id, at: t, end: t + long, out: OUT, peak: p.area > HUGE ? 0.72 : 0.94, c: colour() }); if (t < alone - 70 && t - tick >= max(TICK, 72 + 75 * max(0, u - 0.66))) { tick = t; ticks.push(t); } }
     }
   }
   const at = gaps(path.length || 1, J.ms); path.forEach((p, i) => { const t = alone + at[i], next = i + 1 < path.length ? alone + at[i + 1] : ms; lights.push({ id: p.id, at: t, end: next + 150, out: 150, peak: 1, c: colour() }); if (t - tick >= TICK) { tick = t; ticks.push(t); } });
