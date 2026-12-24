@@ -2037,7 +2037,7 @@ The lines CLAUDE.md held for this area until Dec 9, word for word (CLAUDE.md kee
   rematches in a row. A new room bug = a new scene there.
 - **`node room-scripts.mjs --seeds=1-20 [--par=3] [--short] [-v]`** (≈ 1 min a seed): RANDOM scripts, 2 / 3 / 8 phones, then the room must be whole. Local. A seed that
   finds something becomes a scene.
-- **`e2e-room-doors.mjs`** (≈ 45 s): invite link against a remembered room, JOIN, the cards that open by themselves, the leave sheet at a start, LEAVE offline.
+- **`e2e-room-doors.mjs`** (≈ 45 s): invite link against a remembered room, JOIN, the cards that open by themselves, the leave sheet at a start, LEAVE offline (≤ 6 s on the PHONE's own clock, less the time its page stood still: Dec 24's red was a 5 s freeze of the cloud's machine).
 - **`e2e-idle.mjs`** plays the room in the city again (it had waited for City 1.0's lobby).
 - **EVERY ROOM + MATCH SUITE HAS ITS PLANNED COUNT** (`tests/planned-checks.test.mjs`): a pass that adds checks raises the number. A suite that cannot run (no
   Playwright) or measures an empty page is a FAILURE, never a pass.

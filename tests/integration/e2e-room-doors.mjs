@@ -117,9 +117,16 @@ await H.run(async () => {
     await dave.evaluate(async (r, n) => { const R = await import('/js/room.js'); await R.joinRoom(r, { name: n, color: 'gold', avatar: 'ghost' }); }, B, NAMES[3]);
     await until(async () => (await st(dave)).code === B); await sleep(1500);
     await line(dave, false); await sleep(500);
-    const t0 = Date.now(); dave.evaluate(() => import('/js/room.js').then(R => R.leaveRoom())).catch(() => {});
-    const out = await until(async () => !(await st(dave)).code, 6000);
-    H.ok(out, `DEAD: LEAVE with no signal → the city after ${Date.now() - t0} ms`);
+    // (the cloud's red, Dec 24 — 7771 ms once, ~2560 in every other run: 6 s of the TEST's clock also counted a page that stood still, a slow machine's own freeze.
+    //  Asked in the phone now: how long LEAVE took on ITS clock, less the time its page stood still — the same 6 s. A LEAVE that waits for the dead line never ends)
+    await dave.evaluate(async () => {
+      const [R, S] = await Promise.all([import('/js/room.js'), import('/js/store.js')]), L = window.__leave = { ms: null, still: 0 }, t0 = performance.now(); let last = t0;
+      const step = () => { const t = performance.now(); L.still += Math.max(0, t - last - 100); last = t; }, tick = setInterval(step, 25);
+      S.subscribe(() => { if (L.ms === null && !S.state.code) { step(); clearInterval(tick); L.ms = performance.now() - t0; } });
+      R.leaveRoom().catch(() => {});
+    });
+    const out = await until(() => dave.evaluate(() => (window.__leave.ms === null ? null : window.__leave))), own = out ? Math.round(out.ms - out.still) : null;
+    H.ok(out && own <= 6000, `DEAD: LEAVE with no signal → ${out ? `the city after ${own} ms of the phone's own time (its page stood still ${Math.round(out.still)} ms on top)` : 'it never left'}`);
     H.ok(await until(() => seen(dave, '.nd-host')), 'DEAD: … the city\'s HOST button is there');
     await line(dave, true);
     H.ok(await until(async () => !(await seats(B)).includes(NAMES[3])), `DEAD: the line back → no ghost in the room (${(await seats(B)).join(', ')})`);

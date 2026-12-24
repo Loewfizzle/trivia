@@ -33,3 +33,9 @@ the section of the same name. No change to rules, scoring, painted art or sounds
 - **Red on the live code first:** `daily-tall --only=ends` (no part of the machine, site buttons under the window). TAP A TICKET's sheet: part for part and picture for picture as before.
 - `cc-radar`'s end-stack test keeps both old measures (the box's room and the pass before) as floors: no square is smaller anywhere.
 - **NOT tested:** a real iPhone.
+
+## THE CLOUD's RED (Part 2's run, 51649905191), and its fix
+- `e2e-room-doors` "LEAVE with no signal → the city after 7771 ms": nothing of this pass is on that path. LEAVE gives a dead line 2.5 s (about 2,560 ms in 20 runs before). The check counted 6 s on the
+  test's clock, so a page that stands still counted too. Shown by freezing the page 5.4 s on purpose: the old check says 7785 ms, red.
+- Now the phone times itself and takes off the time its page stood still; the limit is still 6 s. A LEAVE broken on purpose (it waits for the dead line) is red; green on one slow core. A third
+  tagged push, test + docs only.
