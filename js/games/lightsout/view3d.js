@@ -100,6 +100,14 @@ function createMarkPool(max) {
     },
     /** a circle-shaped mark of radius r (m) */
     circle(x, y, z, r, c, a, type, p1, p2, add) { P.put(x, y, z, r * 2, 0, 0, r * 2, c, a, type, p1, p2, add); },
+    /** a soft disc, its numbers in a list: v = [x, y, z, its size, how dark] (a number with a fraction handed to a call = a new object each time) */
+    pad(v, c) {
+      if (n >= max) return;
+      const o = n * 16, q = n * 4, d = v[3];
+      A[o] = d; A[o + 1] = A[o + 2] = A[o + 3] = A[o + 4] = 0; A[o + 5] = 1; A[o + 6] = A[o + 7] = A[o + 8] = A[o + 9] = 0; A[o + 10] = d; A[o + 11] = 0; A[o + 12] = v[0]; A[o + 13] = v[1]; A[o + 14] = v[2]; A[o + 15] = 1;
+      col[q] = c[0]; col[q + 1] = c[1]; col[q + 2] = c[2]; col[q + 3] = v[4]; shp[q] = M_DISC; shp[q + 1] = 0.85; shp[q + 2] = 0; shp[q + 3] = 0;
+      n++;
+    },
     /** a line from a to b on a height, `w` m wide */
     line(ax, az, bx, bz, y, w, c, a, add) {
       const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
@@ -306,7 +314,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
   // P8 — THE BRUTE's FALL: a few view-only bodies · the tick of a slot's last blast · the mouth
   const fIn = new Int16Array(BRUTE_FX.falls).fill(-1), fSr = new Int32Array(BRUTE_FX.falls), fX = new Float32Array(BRUTE_FX.falls), fZ = new Float32Array(BRUTE_FX.falls), fYaw = new Float32Array(BRUTE_FX.falls), fAt = new Float32Array(BRUTE_FX.falls), vbl = new Int32Array(NA).fill(-1000), MO = new Float32Array(6), HG = new Float32Array(3);
   // P8 — THE TURN, a slot: on (2 = at once: a jump) · since when · from which yaw · how far · the spot, followed · how far off · the glow's place (the checks')
-  const wOn = new Uint8Array(NA), wAt = new Float64Array(NA), wY0 = new Float32Array(NA), wD = new Float32Array(NA), wX = new Float32Array(NA), wZ = new Float32Array(NA), wOff = new Float32Array(NA), wY = new Float32Array(NA).fill(-9), FT = new Float32Array(3), wG = new Float32Array(NA * 4);
+  const wOn = new Uint8Array(NA), wAt = new Float64Array(NA), wY0 = new Float32Array(NA), wD = new Float32Array(NA), wX = new Float32Array(NA), wZ = new Float32Array(NA), wOff = new Float32Array(NA), wY = new Float32Array(NA).fill(-9), FT = new Float32Array(5), wG = new Float32Array(NA * 4);
   const tyaw = new Float32Array(NT), tlx = new Float32Array(NT), tlz = new Float32Array(NT), tmv = new Float32Array(NT), DP = [0, 0];
   // (P7 — FACING: tyaw = the BODY's yaw (the legs: where the thumb says) · tgy = the GUN's (the upper body: its aim) · tback = it runs backwards (the aim is behind the run))
   const tgy = new Float32Array(NT), tback = new Uint8Array(NT);
@@ -386,7 +394,7 @@ export function createView3D(canvas, { seed = 0, tier: pin = null, bg: bgMode = 
       for (let q = 0; q < 2; q++) {
         Kk.foot(inst[i], q, SOLE[q], FT);
         const y = floorY(FT[2]), h = FT[1] - y, k = 1 - Math.max(0, h - 0.03) / 0.14;
-        if (k > 0.02) marks.circle(FT[0], y + 0.045, FT[2] - 0.03, 0.44, INK, dark * Math.min(1, k), M_DISC, 0.85, 0, 0);
+        if (k > 0.02) { FT[1] = y + 0.045; FT[2] -= 0.03; FT[3] = 0.88; FT[4] = dark * Math.min(1, k); marks.pad(FT, INK); }
       }
     }
   }

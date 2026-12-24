@@ -56,6 +56,7 @@ nape + where the arm enters the cannon, shoulder pads a little plainer than the 
 ## THE SPEED (alone on the machine, a 4× slower CPU, 390 × 844 @3)
 - The busiest frames (64 aliens, 7 brutes, THE OVERLORD, 4 troopers, every gadget): 60.0 fps, 0 late, 31 draw calls at most: the same as P6.
 - With THE SOUND on (16 voices, ~22 sounds a second): 60.0 fps, 0 late; the cues + the player cost 0.1 ms a frame (p95 1.1); objects made a second: the cues 0, the player 0.4 KB (its one source a sound).
+- Objects made a second by the game's code in that scene: 0.56 KB (the line: 2). The final check caught 17.8: the new foot patches handed fractions to a call, a new object each time. Their numbers live in one list now.
 - The first speed run had measured SILENCE: in the bench one tick took all four troopers at once ~25 s in, the run was over. Its troopers stand now, and a check says it was loud while it was measured.
 
 ## THE SOUND
