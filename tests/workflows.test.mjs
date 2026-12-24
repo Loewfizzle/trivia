@@ -161,7 +161,7 @@ const CLOUD = {
   browser: ['node e2e-smoke.mjs "$CHROME" ./shots', 'ROUNDS=3 node e2e-sideways-nogl.mjs "$CHROME" ./shots', 'node e2e-room-doors.mjs "$CHROME" ./shots', 'node e2e-fix-pass.mjs "$CHROME"',
     'FAST=1 SHOTS=0 node e2e-prism.mjs "$CHROME" ./shots-prism', 'node e2e-oc-end.mjs "$CHROME"', 'node e2e-conn.mjs "$CHROME" ./shots', 'SHOTS=0 node e2e-presence.mjs "$CHROME" ./shots-presence'],
   // (OC SOLO — BUG HUNT, Dec 22: its own job — the browser one had no room for it)
-  solo: ['node e2e-oc-solo.mjs', 'node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo'],
+  solo: ['node e2e-oc-solo.mjs', 'node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo', 'node lightsout-sfx.mjs "$CHROME"'],
   // (PHONE BEHAVIOUR — BUG HUNT, Dec 23: its own job — real runs, on a server with every daily open)
   phone: ['suite node e2e-phone-dailies.mjs --par 2 --only answer-jaywalk,deaf-highrise,second-jaywalk,lost-highrise,back-highrise,gone-breach,thrown-breach,between-breach,awake-password,awake-coastclear,awake-glow,awake-breach,awake-jaywalk',
     'suite node e2e-phone-hands.mjs --par 2 --only nosig-highrise,nogo-jaywalk,again-highrise,taps-highrise', 'suite node e2e-phone-solo.mjs --par 2 --only end-highrise,lock-jaywalk,gone-prism',
@@ -179,8 +179,8 @@ test('THE SPLIT — the emulator jobs: every suite runs in exactly one of them, 
   assert.deepEqual(suitesOf(J.solo), CLOUD.solo, 'the solo job');
   assert.deepEqual(suitesOf(J.phone), CLOUD.phone, 'the phone job');
   const all = [...suitesOf(J.api), ...suitesOf(J.browser), ...suitesOf(J.solo), ...suitesOf(J.phone)];
-  assert.equal(all.length, 43, '28 node suites + 8 browser suites + 2 solo suites + 5 phone suites');
-  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 43, 'none twice');
+  assert.equal(all.length, 44, '28 node suites + 8 browser suites + 3 solo suites + 5 phone suites');
+  assert.equal(new Set(all.map(l => /[\w-]+(\.test)?\.mjs/.exec(l)[0])).size, 44, 'none twice');
   assert.equal(suitesOf(J.unit).length, 0);
   for (const l of all) assert.ok(existsSync(new URL(`tests/integration/${/[\w-]+(\.test)?\.mjs/.exec(l)[0]}`, root)), l);
 });

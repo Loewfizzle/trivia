@@ -210,7 +210,7 @@ jobs:
       - name: Let Chrome use its sandbox (Ubuntu 24.04 restricts user namespaces)
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # (OC SOLO — BUG HUNT, Dec 22: a job of its own, side by side — e2e-oc-solo plays seven real runs, ~5 minutes of the players' own clock: the
-      #  browser job (15 of its 25) had no room for it, and no page may open beside the api job's suites)
+      #  browser job (15 of its 25) had no room for it, and no page may open beside the api job's suites. LIGHTS OUT's sound player rides along: 20 s, no 3D)
       - name: OVERCLOCK solo - counted, forged, a lost leaf, a bad line, a refresh, a page closed
         working-directory: tests/integration
         env:
@@ -222,6 +222,7 @@ jobs:
             for i in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
             node e2e-oc-solo.mjs
             node e2e-oc-lost.mjs --only slow,drop40,closed,refresh,nogo
+            node lightsout-sfx.mjs "$CHROME"
           '
   phone:
     name: a phone locked, cut off, thrown away and updated in the middle of a run (emulators, headless Chrome)
