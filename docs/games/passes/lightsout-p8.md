@@ -25,6 +25,10 @@ Both judges of round 1 rejected all three and both ranked A, then B, then C. A t
 1. **Two judges, three candidates, unlabelled:** none passes; A wins. The list → A's round 2 (the left arm, the two-beat shot, the cannon arm forward, the limp death, knees, neck, belt; no open edge left).
 2. **Two fresh judges, the finished brute in the real run:** REJECT, two faults that show at phone size: the DEATH (a hollow collar, a stretched neck, a body that lay propped up)
    and the AIM (a far brute's cannon pointed 60 – 90° off its own red line while it was still turning). The walk, the charge and the shot pass; "it reads as the same character".
+3. **Two more fresh judges, the MERGED game (this is also THE LAST LOOK: day + night, waves 5, 9 and 10): PASS + PASS** ("he reads as the character in brute-beauty.png"; one "narrowly"), no fault
+   that must be fixed. Both named the dark bowl beside his head as he falls toward the camera; one each the near aim that looks like a hanging arm, the kick over his own leg, the hard eye glint, a
+   spark before he has turned, the night burst's white core, the weak contact under his feet.
+4. **The polish round** — those, and nothing else. (@@R4@@)
 
 ## THE STRETCH, BEFORE → AFTER (`node tests/fixtures/lightsout-rig.mjs <glb>`)
 | part | the old rig | now |
@@ -51,5 +55,5 @@ Every sound, its trigger, level and cap: `docs/lightsout.md` "THE SOUND". The ca
 - Nobody here can hear. Only the owner's ears pass it.
 
 ## CALLS (built, his to overrule)
-- The game's budget line: modules 16 → 18, code 350 → 410 KB (the sound's four small modules); the sounds a line of their own (450 KB).
+- The game's budget line: modules 16 → 18, code 350 → 416 KB (the sound's four small modules); the sounds a line of their own (450 KB).
 - The brute alone gets a finer picture (768) + its made normals + roughness: 341 KB of the 345 KB his file always had.

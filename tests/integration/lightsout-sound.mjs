@@ -311,25 +311,26 @@ if (SPEED) {
     for (let a = 0; a < 64; a++) { if (a % 9 === 4) brute(a); else W.ahp[a] = W.amx[a] = 260; }
     W.akd[BOSS] = E.K_OVERLORD; W.ast[BOSS] = E.A_MOVE; W.acd[BOSS] = 60; W.boss = BOSS + 1; W.bmax = 1e6; W.ahp[BOSS] = W.amx[BOSS] = 1e6; W.asr[BOSS] = ++W.serial; W.asp[BOSS] = Math.floor(T.OVERLORD.speed * T.FP / 20); W.ax[BOSS] = T.HELIPAD.x * T.FP; W.ay[BOSS] = T.HELIPAD.y * T.FP;
     W.lab = E.labOf(10, false);
-    let sound = true, last = 0, acc = 0, on = true; const gaps = [], work = [], cost = [];
+    let sound = true, last = 0, acc = 0, on = true; const gaps = [], work = [], cost = [], stood = [];
     const fr = now => {
       if (!on) return;
       requestAnimationFrame(fr);
+      // (1e6 health below: with their own, one tick took all four at once ~25 s in — the run was over, and what was measured was silence)
       acc = Math.min(150, acc + (last ? now - last : 16.7));
       while (acc >= 50) {
         acc -= 50;
-        for (let i = 0; i < 4; i++) { W.tst[i] = E.UP; W.thp[i] = W.tmhp[i]; inp[i] = E.packInput((W.tick + i * 4) % 17); }
+        for (let i = 0; i < 4; i++) { W.tst[i] = E.UP; W.thp[i] = W.tmhp[i] = 1e6; inp[i] = E.packInput((W.tick + i * 4) % 17); }
         for (let a = 0; a < 64; a++) if (!W.aon[a]) { W.aon[a] = 1; W.ast[a] = E.A_DROP; W.atm[a] = 12; W.asr[a] = ++W.serial; W.atg[a] = -1; W.ahp[a] = W.amx[a] = 260; W.alive++; if (a % 9 === 4) brute(a); else { W.akd[a] = a % 3 ? E.K_WALKER : E.K_SWARMER; W.asp[a] = Math.floor((a % 3 ? T.WALKER.speed : T.SWARMER.speed) * T.FP / 20); } }
         view.hold(W); E.stepInto(W, inp); view.stepped(W, now);
       }
       o.now = now; o.a = acc / 50; view.draw(W, o);
       const t0 = performance.now(); if (sound) cues.frame(W, 0, now, undefined, false); const t1 = performance.now();
-      if (last && gaps.length < 6000) { gaps.push(now - last); work.push(view.meter.work); cost.push(t1 - t0); }
+      if (last && gaps.length < 6000) { gaps.push(now - last); work.push(view.meter.work); cost.push(t1 - t0); stood.push(W.alive); }
       last = now;
     };
     const pct = (a, q) => { const z = [...a].sort((x, y) => x - y); return z.length ? z[Math.min(z.length - 1, Math.floor(z.length * q))] : 0; };
-    window.__spd = { clear() { gaps.length = work.length = cost.length = 0; last = 0; }, sound(v) { sound = v; if (!v) { cues.rest(); snd.quiet(); } }, stop() { on = false; },
-      stats: () => ({ frames: gaps.length, fps: 1000 * gaps.length / gaps.reduce((x, y) => x + y, 0), late: gaps.filter(g => g > 25).length, work95: pct(work, 0.95), cue50: pct(cost, 0.5), cue95: pct(cost, 0.95), cueMax: Math.max(...cost), alive: W.alive, over: W.over, snd: snd.stats() }) };
+    window.__spd = { clear() { gaps.length = work.length = cost.length = stood.length = 0; last = 0; }, sound(v) { sound = v; if (!v) { cues.rest(); snd.quiet(); } }, stop() { on = false; },
+      stats: () => ({ frames: gaps.length, fps: 1000 * gaps.length / gaps.reduce((x, y) => x + y, 0), late: gaps.filter(g => g > 25).length, work95: pct(work, 0.95), cue50: pct(cost, 0.5), cue95: pct(cost, 0.95), cueMax: Math.max(...cost), alive: stood.reduce((x, y) => x + y, 0) / stood.length, over: W.over, snd: snd.stats() }) };
     requestAnimationFrame(fr);
   });
   const cdp = await t.p.target().createCDPSession(), sleep = ms => new Promise(r => setTimeout(r, ms));   // (a MEASURE's own length: the time is what is measured)
@@ -339,7 +340,8 @@ if (SPEED) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const say = r => `${r.fps.toFixed(1)} fps, ${r.late} late of ${r.frames}, a frame's work p95 ${r.work95.toFixed(1)} ms`;
   console.log(`     4× CPU · sound off: ${say(off)}\n     4× CPU · sound on:  ${say(on)}; the cues + the player p50 ${on.cue50.toFixed(2)} / p95 ${on.cue95.toFixed(2)} / max ${on.cueMax.toFixed(1)} ms a frame; ${JSON.stringify(on.snd)}`);
-  ok(on.alive >= 56 && !on.over && on.snd.max >= 8, `SPEED: the crowd stands (${on.alive} of 64: the fallen come again a tick later), ${on.snd.max} voices at once`);
+  ok(on.alive >= 56 && !on.over && on.snd.max >= 8, `SPEED: the crowd stands (${on.alive.toFixed(1)} of 64 on average: the fallen come again a tick later), ${on.snd.max} voices at once`);
+  ok(on.snd.played['alien-hit'] >= SECS * 3 && on.snd.played['brute-charge'] >= SECS / 4 && on.snd.loops.filter(Boolean).length >= 2, `SPEED: it was LOUD while it was measured: ${JSON.stringify(on.snd.played)}`);
   ok(on.fps >= 57, `SPEED: ${on.fps.toFixed(1)} fps at 4× CPU with the sound ON (off: ${off.fps.toFixed(1)}; the line: 57)`);
   // ZERO GARBAGE: the sampler (the P6 bench's way): cues.js + sfx.js + sounds.js — the ONE thing a sound makes is its source (counted apart: Web Audio's own)
   await sleep(4000);
