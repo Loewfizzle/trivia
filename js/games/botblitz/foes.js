@@ -71,7 +71,7 @@ export function createFoes(S, fx, labels) {
         float s = dot(n, normalize(normalize(vec3(-0.45, 0.8, 0.4)) + V)), b = sin(n.y * 7.0 + n.x * 3.0); c = l > 0.45 ? vec3(1.0, 0.86, 0.26) : l > 0.05 ? vec3(1.0, 0.7, 0.07) : vec3(0.76, 0.42, 0.02); c = mix(c, vec3(1.0, 0.94, 0.55), 0.55 * smoothstep(0.8, 0.95, b)); c = mix(c, vec3(1.0, 1.0, 0.92), step(0.93, s)); c = mix(vec3(0.42, 0.2, 0.0), c, smoothstep(w * 0.35, w * 0.5, d)); }
       else { // (sandstone, #b08a63: matte, no glint)
         float g = 0.94 + 0.12 * h3(floor(Q * 9.0)); c = (l > 0.45 ? vec3(0.79, 0.64, 0.47) : l > 0.0 ? vec3(0.66, 0.51, 0.36) : vec3(0.43, 0.32, 0.23)) * g; c = mix(c * 0.62, c, smoothstep(w, w + 0.08, d)); vec3 in2 = mix(vec3(0.17, 0.11, 0.08), vec3(1.0), smoothstep(0.12, 0.6, weak + vS.y * 0.5)); c = mix(in2, c, smoothstep(w * 0.72, w * 0.95, d)); }
-      c = mix(c, vec3(0.06, 0.035, 0.025), step(e, 0.3)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
+      c = mix(c, vec3(0.06, 0.035, 0.025), step(e, 0.3)); gl_FragColor = vec4(mix(c, vec3(1.0, 0.86, 0.66), vS.y), 1.0); }` })));   // (a hit lights it up warm: never gray)
   const rocksG = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${crack} void main() { float w = 0.075 + 0.1 * (1.0 - vS.z), d = edge(normalize(vQ) * 1.55 + 3.0); gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * (1.0 - smoothstep(w * 0.4, w * 0.8, d)) * smoothstep(0.2, 0.7, 1.0 - vS.z) * 0.75 * (1.0 - vS.w) + vec3(0.62, 0.42, 0.05) * vS.w * 0.55 + vS.y * 0.35, 1.0); }` })));
   rocks.renderOrder = 4; group.add(rocks); glow.add(rocksG);
   // ---- GRAY STEEL: the gates' own bright steel, bolted; ONE seam glows red all round its middle (locked + bad). Never a number, never a crack
@@ -200,7 +200,7 @@ export function createFoes(S, fx, labels) {
       if (tag) {
         // (the number stands over its enemy's head)
         const lift = T.k === ROCK || T.k === POD || lf < f - 0.5 && T.k === SNATCHER ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
-        for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * 1.7 && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
+        for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * (shown > 99 ? 2.4 : 1.7) && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
         if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
         labels.num(shown, at[0], at[1], cap * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }

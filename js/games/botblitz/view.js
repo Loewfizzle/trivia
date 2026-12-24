@@ -24,7 +24,7 @@ import { FP, MUL, GUN, isGood, RK, LIT, MINI_TICKS, SPECIALS, SHIELD, MEGA, MG, 
 
 /** the tiers: the 3D scene's pixels a page pixel (never above the screen's own) + the bloom */
 export const TIERS = Object.freeze([{ dpr: 1.2, bloom: false }, { dpr: 1.5, bloom: true }, { dpr: 2, bloom: true }]);
-const WHITE = [1, 1, 1], DUST = [0.86, 0.74, 0.6], SMOKE = [0.86, 0.9, 0.96], FIRE_C = [1, 0.6, 0.18], BLAST = [1, 0.42, 0.1], SPARK = [0.45, 0.68, 1], PLATE = [0.8, 0.84, 0.92], SEAM = [1, 0.16, 0.22], FLASH_GAP = 0.36, SPIN_S = 0.45, OPEN_S = 0.95;
+const WHITE = [1, 1, 1], OFF_C = [0.36, 0.42, 0.54], DUST = [0.86, 0.74, 0.6], SMOKE = [0.7, 0.76, 0.87], FIRE_C = [1, 0.6, 0.18], BLAST = [1, 0.42, 0.1], SPARK = [0.45, 0.68, 1], PLATE = [0.8, 0.84, 0.92], SEAM = [1, 0.16, 0.22], FLASH_GAP = 0.36, SPIN_S = 0.45, OPEN_S = 0.95;
 
 export function createView({ canvas, src, reduced = false, onTick = null, onLost = null }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -41,17 +41,17 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   const heroReady = createLeader(S).then(H => { if (!H) return null; if (heroGone) { H.dispose(); return null; } lead = H; scene.add(H.group); glowScene.add(H.glow); return H; }, () => null);
   let mega = null, popT = 9, kickT = 0;
   const megaReady = createMega(S).then(H => { if (!H) return; if (heroGone) { H.dispose(); return; } mega = H; scene.add(H.group); glowScene.add(H.glow); }, () => {});
-  const swarm = createSwarm({ P: bots.P, F: bots.F, size: BOT_K, onShot: (x, f, k, far, g, s, him) => { if (!him || !lead) { fx.shot(x, f, k, far, g, s, metalAt(x, far)); return; } const h = HAND[g]; lead.kick(); fx.shot(x + h[0], f + h[2], k, far, g, 1.3, metalAt(x, far), h[1]); }, onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
-  let lostN = 0, bigAt = -9, fellN = 0, rainN = 0, redT = 0, tagT = 0, smokeT = 0, endN = 1, cutT = 0, boomF = 0, boomT = 0;
+  const swarm = createSwarm({ P: bots.P, F: bots.F, size: BOT_K, onShot: (x, f, k, far, g, s, him) => { if (!him || !lead) { fx.shot(x, f, lead && f < 2.4 && Math.abs(x - lastX) < 0.8 ? k * 0.5 : k, far, g, s, metalAt(x, far)); return; } const h = HAND[g]; lead.kick(); fx.shot(x + h[0], f + h[2], k, far, g, 1.3, metalAt(x, far), h[1]); }, onLost: (x, f, y = 0.4) => { if (lostN++ < 14) fx.sparks(2, x, y, f, 2.4, TEAM, { life: 0.45 }); if (onLost) onLost(); } });
+  let lostN = 0, bigAt = -9, fellN = 0, rainN = 0, redT = 0, dimK = 0, tagT = 0, smokeT = 0, endN = 1, cutT = 0, boomF = 0, boomT = 0;
   /** at most three big lights a second, whatever breaks (P3B) */
   const big = (x, y, f, size, c) => { if (time - bigAt < FLASH_GAP) return false; bigAt = time; fx.flash(x, y, f, size, c); return true; };
 
   // ---- the target + the last quad
   const rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
   rt.scissorTest = true;
-  const outU = { tA: { value: rt.texture }, tB: { value: null }, uS: { value: new THREE.Vector2(1, 1) }, uB: { value: 0 }, uFade: { value: 1 }, uRed: { value: 0 } };
+  const outU = { tA: { value: rt.texture }, tB: { value: null }, uS: { value: new THREE.Vector2(1, 1) }, uB: { value: 0 }, uFade: { value: 1 }, uRed: { value: 0 }, uDim: { value: 0 } };
   const out = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: outU, vertexShader: QUAD_V, depthTest: false, depthWrite: false,
-    fragmentShader: 'precision highp float; uniform sampler2D tA, tB; uniform vec2 uS; uniform float uB, uFade, uRed; varying vec2 vUv; void main() { vec3 c = texture2D(tA, vUv * uS).rgb; if (uB > 0.0) { vec3 b = texture2D(tB, vUv).rgb * uB; c = c + b * (1.0 - c * 0.55); } if (uRed > 0.0) { vec2 q = abs(vUv - 0.5) * 2.0; c = mix(c, vec3(1.0, 0.06, 0.1), uRed * smoothstep(0.42, 1.05, max(q.x * q.x, q.y * q.y) + 0.35 * q.x * q.x * q.y * q.y)); } gl_FragColor = vec4(c * uFade, 1.0); }' })));
+    fragmentShader: 'precision highp float; uniform sampler2D tA, tB; uniform vec2 uS; uniform float uB, uFade, uRed, uDim; varying vec2 vUv; void main() { vec3 c = texture2D(tA, vUv * uS).rgb; if (uDim > 0.0) { vec2 q = abs(vUv - vec2(0.5, 0.45)) * 2.0; c *= 1.0 - uDim * smoothstep(0.15, 1.0, max(q.x, q.y * 0.95)); } if (uB > 0.0) { vec3 b = texture2D(tB, vUv).rgb * uB; c = c + b * (1.0 - c * 0.55); } if (uRed > 0.0) { vec2 q = abs(vUv - 0.5) * 2.0; c = mix(c, vec3(1.0, 0.06, 0.1), uRed * smoothstep(0.42, 1.05, max(q.x * q.x, q.y * q.y) + 0.35 * q.x * q.x * q.y * q.y)); } gl_FragColor = vec4(c * uFade, 1.0); }' })));
   const outScene = new THREE.Scene(), outCam = new THREE.Camera(); outScene.add(out);
 
   let L = ZONES[1], zoneId = 0, vw = 0, vh = 0, dpr = 1, tier = 2, capDpr = 0, aspect = 0.46, sw = 4, sh = 4, bw = 0, bh = 0;
@@ -128,7 +128,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       else if (e.k === 'bank') { B.n = e.n; B.v = e.to - e.from; B.at = 0; bump = 0.7; fx.ring(lastX, 0, 9, 0.5, TEAM); }
       else if (e.k === 'dock') { if (e.ride) ship.warpTo(ZONES[e.zone]); }
       // THE CRACK: one red flash at the screen's edges, his four plates fly off (the world stands still for 0.15 s: stage.js)
-      else if (e.k === 'crack') { const s = e.x != null && Math.abs(e.x / FP - lastX) > 0.05 ? Math.sign(lastX - e.x / FP) : 0; redT = 1; shake = Math.max(shake, 1.3); punch = 1; if (lead) lead.crack(s); fx.sparks(16, lastX, 1.1, 0.1, 6, WHITE, { wide: 0.8, up: 5, life: 0.5 }); fx.puffs(5, lastX, 0.8, 0, 1.6, SMOKE, { wide: 0.8, up: 1.6, life: 0.7, size: 0.8 }); fx.ring(lastX, 0, 5, 0.4, RED); }
+      else if (e.k === 'crack') { const s = e.x != null && Math.abs(e.x / FP - lastX) > 0.05 ? Math.sign(lastX - e.x / FP) : 0; redT = 1; shake = Math.max(shake, 1.3); punch = 1; if (lead) lead.crack(s); fx.sparks(16, lastX, 1.1, 0.1, 6, WHITE, { wide: 0.8, up: 5, life: 0.5 }); fx.puffs(5, lastX, 0.8, 0, 1.6, SMOKE, { wide: 0.8, up: 1.6, life: 0.7, size: 0.8, cold: true }); fx.ring(lastX, 0, 5, 0.4, RED); }
       // THE REPAIR: the plates snap back one by one, then one white flash (showLeader)
       else if (e.k === 'repair') { if (lead) lead.repair(); fx.ring(lastX, 0, -5, 0.35, WHITE); }
       else if (e.k === 'burst') { const x = e.x / FP, f = Math.max(0.5, e.f / FP); if (e.kind === ROCK) rubble(x, f, 22, 0); else if (e.kind === STEEL) scrap(x, f, 9); else fx.sparks(2, x, 0.6, f, 4, e.kind === ROGUES ? FOE.magenta : FOE.green, { wide: 1.4, up: 4, life: 0.45 }); }
@@ -195,7 +195,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       }
     },
     /** THE END: he breaks apart, away from what hit him; the drones he still had power down where they stand. The count says how many — 0 only when nobody is left */
-    out(e) { over = 0.0001; endN = e.left > 0 ? run.count : 0; if (!e.left) count(1, 0); redT = 1; shake = Math.max(shake, 1.4); punch = 1; if (lead) lead.end(e.x != null && Math.abs(e.x / FP - lastX) > 0.05 ? Math.sign(lastX - e.x / FP) : 0); fx.flash(lastX, 0.9, 0.1, 6.5, WHITE); fx.ring(lastX, 0, 8, 0.5, WHITE); fx.sparks(22, lastX, 0.9, 0, 7, SPARK, { wide: 0.7, up: 6, life: 0.7 }); fx.puffs(8, lastX, 0.7, 0, 2.4, SMOKE, { wide: 0.9, up: 1.8, life: 0.9, size: 1 }); },
+    out(e) { over = 0.0001; endN = e.left > 0 ? run.count : 0; if (!e.left) count(1, 0); redT = 1; shake = Math.max(shake, 1.4); punch = 1; if (lead) lead.end(e.x != null && Math.abs(e.x / FP - lastX) > 0.05 ? Math.sign(lastX - e.x / FP) : 0); fx.flash(lastX, 0.9, 0.1, 4.2, WHITE); fx.ring(lastX, 0, 8, 0.5, WHITE); fx.sparks(22, lastX, 0.9, 0, 7, SPARK, { wide: 0.7, up: 6, life: 0.7 }); fx.puffs(8, lastX, 0.7, 0, 2.4, SMOKE, { wide: 0.9, up: 1.8, life: 0.9, size: 1 }); },
     /** ONE FRAME: `s` = { y, x, ask, dt, run, a } — the distance + the centre + where the thumb asks it to be (units), the seconds since the last, 1 while it rolls */
     frame(s) {
       const dt = s.dt, roll = Math.max(0, s.y - dist), jump = roll > 3; time += dt; lastRoll = jump ? 0 : roll; dist = s.y; lastX = s.x; S.uTime.value = time;
@@ -235,25 +235,25 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
       renderer.info.reset();
       if (glowing) bloom.prepare(glowScene, cam);
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
-      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; outU.uRed.value = Math.min(1, redT * 1.3) * 0.8; renderer.render(outScene, outCam);
+      renderer.setRenderTarget(null); outU.uB.value = glowing ? 0.95 : 0; outU.uFade.value = 1; outU.uRed.value = Math.min(1, redT * 1.3) * 0.8; outU.uDim.value = dimK; renderer.render(outScene, outCam);
       // ---- the count HANGS UNDER THE ARMY (the owner: never between it and the next pair), inside the screen; the special's tag beside it
       const a = Math.max(0, 1 - o * 1.6) * Math.max(0, Math.min(1, 1 - (over - 1.3) * 4));
       const flying = B.at < SAY_S + FLY_S + ROLL_S;
       { // THE SCORE: small, at the top, under the notch; the bank: what it is worth is said first ("465 BOTS × 10"), then the sum flies up + rolls in
         scoreA = Math.max(0, Math.min(1, scoreA + (s.run && o < 0.4 ? dt : over > 0.8 ? -dt : 0) * 4)); if (flying) B.at += dt;
-        const g = B.at - SAY_S, p = Math.max(0, Math.min(1, (g - FLY_S) / ROLL_S)), land = Math.max(0, 1 - Math.abs(g - FLY_S - 0.08) / 0.16), by = vh * 0.45;
+        const g = B.at - SAY_S, p = Math.max(0, Math.min(1, (g - FLY_S) / ROLL_S)), land = Math.max(0, 1 - Math.abs(g - FLY_S - 0.08) / 0.16), by = vh * 0.5;
         labels.num(Math.max(0, scoreOf(run) - Math.round(B.v * (1 - p))), vw / 2, safeT + 38, 21 * (1 + 0.28 * land), L.ink, scoreA);
         if (g < 0) { const q = Math.min(1, B.at / 0.12), k = 34 * (q < 1 ? 0.5 + 0.7 * q : 1.2 - Math.min(0.2, (B.at - 0.12) * 1.6)), w = labels.wideBots(B.n, 34, 10) * 1.2; labels.bots(B.n, vw / 2, by, k * Math.min(1, (vw - 24) / Math.max(1, w)), BLUE, 1, -1, WHITE, 10); }
-        else if (g < FLY_S) { const t = g / FLY_S, e = t * t; labels.num(B.v, vw / 2, by + (safeT + 38 - by) * e, 46 - 22 * e, BLUE, 1, 10); }
+        else if (g < FLY_S) { const t = g / FLY_S, e = t * t * t; labels.num(B.v, vw / 2, by + (safeT + 38 - by) * e, 46 - 24 * Math.min(1, e * 2), BLUE, 1, 10); }
       }
-      spotPx(s.x * 0.92, 3.7, 0.8, E2); labels.tally(rainN, Math.max(60, Math.min(vw - 60, E2[0])), E2[1], dt); rainN = 0;   // (what he smashed gave: one number that adds up over him)
+      spotPx(s.x, 0, -1.9, E2); labels.tally(rainN, Math.max(80, Math.min(vw - 80, E2[0])), Math.min(vh - Math.max(safeB, 10) - 22, E2[1] + 92), dt); rainN = 0;   // (what he smashed gave: one number that adds up UNDER the count — never over his laser or an enemy's number)
       let any = labels.end(dt); spBump = Math.max(0, spBump - dt * 3);
       if (a > 0.01) {
         const foot = Math.min(-0.86, R[1]) - 0.2 * army1.kin; spotPx(swarm.mid(), 0, foot, E2);
         const sp = run.sp > 0 && over === 0, half = hud.half(shownN) * (1 + bump * 0.12), px = E2[0], w = half * 2 + (sp ? SP_W + 10 : 0);
         const x = Math.max(10, Math.min(vw - 10 - w, px - half)) + half, y = Math.min(vh - Math.max(safeB, 10) - hud.tagH / 2 - 4, E2[1] + hud.tagH / 2 + 13), sx = x + half + 10 + SP_W / 2;
-        const broke = !!run.cr && over === 0 || over > 0, c = tint > 0 ? BLUE : RED, k = Math.min(1, Math.abs(tint) * 1.6), q = Math.abs(k * 2 - 1), e = k > 0.5 ? c : broke ? RED : TEAM, g = tint > 0 ? 0.35 : 0.75;   // (blue / red → white → cyan: never through green or purple — the enemies' colours)
-        for (let i = 0; i < 3; i++) { E3[i] = 1 + (e[i] - 1) * q; T3[i] = 1 + (c[i] - 1) * k * g; }
+        const dead = Math.min(1, over * 3), broke = over > 0 || (lead ? lead.cracked() : !!run.cr), c = tint > 0 ? BLUE : RED, k = Math.min(1, Math.abs(tint) * 1.6), q = Math.abs(k * 2 - 1), e = k > 0.5 ? c : broke ? RED : TEAM, g = tint > 0 ? 0.35 : 0.75;   // (blue / red → white → cyan: never through green or purple — the enemies' colours)
+        for (let i = 0; i < 3; i++) { E3[i] = 1 + (e[i] - 1) * q; T3[i] = 1 + (c[i] - 1) * k * g; E3[i] += (OFF_C[i] - E3[i]) * dead; T3[i] += (OFF_C[i] - T3[i]) * dead; }   // (he is broken: the count goes dark with the drones that still stand)
         hud.special(sp, sx, y, sp ? run.spT / SPECIALS[run.sp].ticks : 0, 1 + 0.25 * spBump, a);
         if (sp) any = labels.late(run.sp, sx, y - 7, 36 * (1 + 0.25 * spBump), a) || any;
         any = hud.frame(shownN, x + (reduced ? 0 : Math.sin(tagT * 26) * 7 * tagT), y, Math.max(-half + 30, Math.min(half - 30, px - x)), 1 + bump * bump * 0.2, a, E3, T3, broke) || any;
@@ -295,7 +295,8 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   function popAt(n, x, y, f) { spotPx(x, y, f, E2); labels.gain(n, E2[0], Math.max(safeT + 90, E2[1])); }
   /** MEGA BOT, this frame: he walks (a foot lands every MG.step ticks: a small thump), his cannon burns into the one target ahead, his ring drains, in the last second he glows */
   function showMega(dt, s, him) {
-    const shoots = him && over === 0 && up === 0 && s.run && !run.dk; if (mega) mega.show(him && over === 0 && up < 0.98); beam.frame(s.x + MUZZLE[0], MUZZLE[1], MUZZLE[2], s.x, shoots ? Math.min(1, popT * 6) : 0); if (!him || over > 0) return;
+    const shoots = him && over === 0 && up === 0 && s.run && !run.dk; if (mega) mega.show(him && over === 0 && up < 0.98); beam.frame(s.x + MUZZLE[0], MUZZLE[1], MUZZLE[2], s.x, shoots ? Math.min(1, popT * 6) : 0); dimK += ((shoots ? 0.55 : 0) - dimK) * Math.min(1, dt * 8);   // (everything but his laser goes darker while it burns)
+    if (!him || over > 0) return;
     popT += dt; const left = Math.max(0, run.spT - (s.a || 0)), step = left / MG.step, was = Math.floor((left + dt * 60) / MG.step), last = run.spT < MG.warn, q = 0.5 + 0.5 * Math.sin(time * 19), t = Math.min(1, popT / 0.28);
     if (s.run && was > Math.floor(step)) { shake = Math.max(shake, 0.28); fx.ring(s.x + (was & 1 ? 0.5 : -0.5), 0, 2.4, 0.3, WHITE); }
     if (mega) { mega.place(s.x + (UP[0] - s.x) * up * up, 0, step, s.run ? 0.5 + 0.5 * Math.sin(time * 31) : 0, Math.max(-1, Math.min(1, (s.ask - s.x) * 1.4)), (0.7 + 0.3 * t + 0.16 * Math.sin(t * 3.1416)) * (1 - 0.75 * up * up), UP[1] * up * up); mega.white(Math.max(0, 0.7 * (1 - popT / 0.22), last ? 0.12 + 0.34 * q : 0)); }
@@ -305,7 +306,7 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
   }
   /** HIS LASER AT WORK (P3C): sparks wherever it cuts something within its reach, and a chain of small explosions that runs up the road in it, again and again */
   function cutting(dt, x) {
-    const w = BEAM.half / FP, far = BEAM.far / FP; fx.light(x + MUZZLE[0], MUZZLE[1], MUZZLE[2], 2.4, time, 1); cutT += dt; const now = cutT > 0.045; if (now) cutT = 0; let n = 0;
+    const w = BEAM.half / FP, far = BEAM.far / FP; fx.light(x + MUZZLE[0], MUZZLE[1], MUZZLE[2], 3.3 + 0.5 * Math.sin(time * 47), time, 1); cutT += dt; const now = cutT > 0.045; if (now) cutT = 0; let n = 0;
     for (const T of run.things) {
       if (T.st > 8 || T.k === POD) continue; const f = T.y / FP - dist, tx = T.x / FP, tw = T.w / FP; if (f < 0.4 || f > far || Math.abs(tx - x) > w + tw || ++n > 5) continue;
       const a = Math.max(x - w, tx - tw), b = Math.min(x + w, tx + tw), m = (a + b) / 2; fx.light(m, 0.9, f - 0.5, 2 + 0.5 * Math.sin(time * 40 + T.id), time + T.id, 0.85);
@@ -320,8 +321,8 @@ export function createView({ canvas, src, reduced = false, onTick = null, onLost
     const q = up * up, g = g0 * g0 * (3 - 2 * g0), w = time * 11, hop = opening ? Math.abs(Math.sin(time * 2.6)) * 0.03 : s.run ? Math.abs(Math.sin(w)) * 0.09 : 0, f = -0.2 * o, k = LEAD_K * (1 + 1.14 * g) * (1 - 0.6 * q);
     const done = lead.frame(dt, s.x * (1 - o) + (UP[0] - s.x) * q, hop + (UP[1] - hop) * q, f + (UP[2] - f) * q, Math.PI * (1 - o) + up * 5 + (opening ? Math.sin(time * 1.3) * 0.18 : 0), k, opening ? Math.sin(time * 2.6) * 0.03 : s.run ? Math.sin(w) * 0.05 : 0, (1 - o) * -0.12, { gun: gunOf(run), run: s.run ? 1 - o : 0, roll: lastRoll, blink: Math.max(blink, 0.6 * g), ring: (1 - o) * (1 - up) * (1 - g) });
     if (done) { fx.flash(lastX, 1, 0, 5.5, WHITE); fx.ring(lastX, 0, 6, 0.45, TEAM); bump = Math.max(bump, 0.8); }
-    // (cracked: a thin pale thread of smoke trails behind him)
-    if (lead.cracked() && over === 0 && up === 0 && (smokeT += dt) > 0.075) { smokeT = 0; fx.puffs(1, lastX + 0.12, 1.15, -0.35, 0.25, SMOKE, { wide: 0.15, up: 1.5, life: 0.75, size: 0.42 }); }
+    // (cracked: a thin pale thread of smoke rises beside his head, over the drones)
+    if (lead.cracked() && over === 0 && up === 0 && (smokeT += dt) > 0.05) { smokeT = 0; fx.puffs(1, lastX - 0.5, 1.35, -0.3, 0.3, SMOKE, { wide: 0.08, up: 2.3, life: 0.9, size: 0.42, cold: true }); }
   }
   /** the arc's strike (it lives ZAP_S, the next one comes AR.every ticks later), the shield's dome */
   function showSpecials(dt, s, R) {

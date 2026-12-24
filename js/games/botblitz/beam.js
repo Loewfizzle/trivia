@@ -24,12 +24,16 @@ export function createBeam(S) {
       vec3 c = mix(vec3(0.06, 0.62, 1.0), vec3(0.45, 0.95, 1.0), smoothstep(0.85, 0.4, d)); c = mix(c, vec3(0.85, 1.0, 1.0), 0.75 * thread); c = mix(c, vec3(1.0), core);
       float a = max(core * 0.95, rim * mix(0.86, 0.72, uNight)); c = mix(c, vec3(0.02, 0.16, 0.55), edge * (1.0 - 0.6 * uNight)); a = max(a, edge * 0.8);
       a *= uA * smoothstep(${FAR.toFixed(1)}, 60.0, f); ${g ? 'gl_FragColor = vec4(mix(vec3(0.05, 0.45, 0.9), vec3(0.7, 0.95, 1.0), core) * a * 0.55, 0.0);' : 'gl_FragColor = vec4(c * a, a);'} }` })));
-  const mesh = mk(0), glow = mk(1); mesh.renderOrder = 5.6; glow.renderOrder = 5.6; mesh.visible = glow.visible = false;   // (under the gates' glass + their numbers: a sum is always read)
+  const mesh = mk(0), glow = mk(1); mesh.renderOrder = 5.6; glow.renderOrder = 5.6; mesh.visible = glow.visible = false;
+  // (THE ROAD UNDER IT, lit wide on both sides: his laser is the brightest thing there is)
+  const halo = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: V.replace('* w * 1.1', '* w * 2.7').replace('0.75, sqrt(k)', '0.05, sqrt(k)').replace('uM.y, 0.05', '0.05, 0.05'), fragmentShader: `precision highp float; uniform float uTime, uNight, uA; varying vec2 vQ;
+    void main() { float x = 1.0 - abs(vQ.x), a = x * x * (0.62 + 0.16 * sin(vQ.y * 0.9 - uTime * 24.0)) * uA * smoothstep(${FAR.toFixed(1)}, 50.0, vQ.y); gl_FragColor = vec4(vec3(0.08, 0.5, 1.0) * a, a * mix(0.6, 0.0, uNight)); }` }))); halo.renderOrder = 2.2; halo.visible = false; mesh.add(halo);
+  // (under the gates' glass + their numbers: a sum is always read)
   return {
     mesh, glow,
     /** THIS FRAME: from (x, y, f) = his cannon's mouth, along the road at `at`, `a` 0 … 1 (0 = it is off) */
-    frame(x, y, f, at, a) { mesh.visible = glow.visible = a > 0.01; U.uA.value = a; U.uM.value.set(x, y, f); U.uX.value = at; },
-    warm() { mesh.visible = glow.visible = true; U.uA.value = 0.01; return () => { mesh.visible = glow.visible = false; }; },
-    dispose() { geo.dispose(); mesh.material.dispose(); glow.material.dispose(); },
+    frame(x, y, f, at, a) { mesh.visible = glow.visible = halo.visible = a > 0.01; U.uA.value = a; U.uM.value.set(x, y, f); U.uX.value = at; },
+    warm() { mesh.visible = glow.visible = halo.visible = true; U.uA.value = 0.01; return () => { mesh.visible = glow.visible = halo.visible = false; }; },
+    dispose() { geo.dispose(); for (const m of [mesh, glow, halo]) m.material.dispose(); },
   };
 }

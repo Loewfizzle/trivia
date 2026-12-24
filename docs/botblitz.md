@@ -1,6 +1,6 @@
 # BOT BLITZ — the game's doc
 
-A crowd runner for one thumb: from ONE bot with a pistol your army rolls up a space causeway, shooting straight ahead; a pair of gates fills the lane every
+A crowd runner for one thumb: YOU are the first bot, the big white one; from him alone, with a pistol, your army rolls up a space causeway, shooting straight ahead; a pair of gates fills the lane every
 2.75 s (gently faster from 1:30), enemies + rolling rocks come between them, you drag to choose, dodge + aim.
 **THE HEART (the owner): mental math under time pressure.** Every pair has a right and a wrong answer; a wrong one usually means you gained less, sometimes that you lost
 more, now and then that you die.
@@ -8,8 +8,12 @@ more, now and then that you die.
 The owner's decisions: docs/games/plan.md "BOT BLITZ". Passes: P1 (the core run) = docs/games/passes/botblitz-p1.md · P2 (combat) =
 docs/games/passes/botblitz-p2.md · THE SOUND PASS = docs/games/passes/botblitz-sound.md ·
 P2B (MEGA BOT, the laser gates, three fixes) = docs/games/passes/botblitz-p2b.md · P3A (the endless run, the zones, the score) = docs/games/passes/botblitz-p3a.md ·
-P3B (THE HUNT: gray rocks, hunters beside the pairs, the rampage, a run of ~2:30) = docs/games/passes/botblitz-p3b.md.
-**THE HOOK (the owner, P3B): GRAY HUNTS YOU, THEN MEGA BOT SMASHES IT.** Gray steel can never be shot, gates or rocks; only his body breaks a gray rock.
+P3B (THE HUNT: gray rocks, hunters beside the pairs, the rampage, a run of ~2:30) = docs/games/passes/botblitz-p3b.md ·
+P3C (YOU ARE THE LEADER: his armour, MEGA BOT's laser, one colour one meaning, a score ten times bigger) = docs/games/passes/botblitz-p3c.md.
+**THE HOOK (the owner, P3B): GRAY HUNTS YOU, THEN MEGA BOT SMASHES IT.** Gray steel can never be shot, gates or rocks; only MEGA BOT breaks a gray rock, with his laser or his body (P3C).
+
+**ONE COLOUR, ONE MEANING (the owner, P3C):** blue + white = yours · red = bad (gates, losses, damage) · GOLD = a prize (a weapon gate's frame, the gold rock: nothing else) · gray = can't be shot · green = jelly · pink = the magenta army. No new
+purple: the saucer, the walker + the Deep Space painting stay only until they are replaced.
 
 **Standing:** modern / futuristic only · no pills · no emoji · upright iPhone first · green, magenta + purple belong to the ENEMIES (never a gate, the HUD or
 the army) · the delivery folder's working label never shows · enemy names stay EMPTY until the owner names them (`tuning.js#ENEMIES`): in the lab they are GREEN, SAUCER, WALKER, MAGENTA; an end card says only what they did.
@@ -20,32 +24,46 @@ it) · `course.js` (the beats + the tricky pairs) · `engine.js` (the run, the f
 the replay) · `bot.js` (the autopilot + the human-like player). The VIEW: `look.js` (the zones, the colours, the camera's maths, pure) · `glsl.js` (the bend, the bloom, the outline
 hull) · `botmesh.js` (the bot in code + the cel shade) · `swarm.js` (the bodies — no three.js: unit-tested) · `world.js` (sky, causeway, rails, pylons) ·
 `atlas.js` (one picture: the signs, the gun cards, the icons) · `gates.js` · `foes.js` (enemies, rocks, pods, strays, the dome) · `fx.js` · `hudgl.js` (the
-count + the special's tag) · `lasers.js` (the laser gates) · `mega.js` (MEGA BOT's body, walk + pivots) · `labels.js` (every other number + icon) · `model.js` (the packed models) · `pose.js` (a stop + a ride: when what is where, pure) · `ride.js` (the mothership, its light, the warp) · `view.js` (one renderer, the tiers). The PAGE:
+count + the special's tag) · `lasers.js` (the laser gates) · `leader.js` (THE LEADER: his plates, the crack, the repair, the end, his ring) · `beam.js` (MEGA BOT's laser) · `mega.js` (MEGA BOT's body, walk + pivots) · `labels.js` (every other number + icon) · `model.js` (the packed models) · `pose.js` (a stop + a ride: when what is where, pure) · `ride.js` (the mothership, its light, the warp) · `view.js` (one renderer, the tiers). The PAGE:
 `controls.js` (the drag) · `stage.js` (the loop) · `endscreen.js` · `cues.js` (the sound hooks) · `ears.js` (calls them) · `sound.js` · `mix.js` · `sfx.js` ·
 `sfx-set.js` (generated) · `lab.js`. Art: `assets/botblitz/` (built by
 `scripts/build-botblitz-assets.py`), credits in its CREDITS.md + on the lab's panel (a .md never deploys).
 
 ## THE RULES
 - 60 ticks a second, `FP` 1000 = one unit, integers only; no `Math.random`, no Date, no frame clock (the unit test reads the source for them).
-- A run = the rules' VERSION (`RULES`, now 5: in the run, its hash + its result) + the seed (+ the zone it started in) + the log of `[tick, x]` changes (`engine.js#replay`, `hashOf`).
+- A run = the rules' VERSION (`RULES`, now 6: in the run, its hash + its result) + the seed (+ the zone it started in) + the log of `[tick, x]` changes (`engine.js#replay`, `hashOf`).
 - START AS ONE, with a pistol. The first four pairs only give: ten or more come out of them whatever you take.
-- A pair is taken by the army's CENTRE at its tick; exactly on the middle = the left one. A glowing ring marks that centre. ÷ floors, − below 1 = OUT, × and + stop at 9,999.
+- A pair is taken by the army's CENTRE at its tick; exactly on the middle = the left one. A glowing ring marks that centre. ÷ floors, × and + stop at 9,999; what a − below 1 does: THE LEADER.
 - **+ AND − COUNT AS YOU SHOOT:** one hit = 1, live (−2, −1, 0, +1 …). Only the NEAREST pair is lit, from 14.4 units (2 s) ahead, + only a lit pair counts. **× ÷ AND THE GUNS ARE
   LOCKED.** The live numbers sit in the run (`run.rows[i].l / .r = { op, n }`), hashed; `rowAt`'s row is never written. A hit is WORTH more later (`worthAt`: 1 · 2 from
   beat 22 · 3 from 50 · 4 from 75 · 5 from 95) — by the course's distance, never the army's size. A rock has its own scale (`chipAt`).
 - THE SHAPE is a pure function of the count: half width 0.4 at one, 2.15 at 100, 3.44 at 300, 3.9 at 5,000 — then only longer. What touches a rail is squashed there; contact uses
   that shape and the bodies are drawn in it.
 - THE STEERING: the centre can always go 1.2 units each way or more (`REACH_MIN`). Its top speed is 1,120 FP a tick (`CX_MAX`): an 80 ms rail-to-rail swipe asks 1,117.
-- ONE LIST of at most 34 things (`THINGS`: kind, place, HP, phase … all hashed), rocks included; the boss (P3D) goes in there too.
+- ONE LIST of at most 34 things (`THINGS`: kind, place, HP, phase … all hashed), rocks included; the boss goes in there too.
 - The rules eat the SMOOTHED thumb (`stage.js#tick`: ~80 ms critically damped, rounded to FP) — what you see is what decides.
 - **THE SPEED** (`army.js#speedAt`): 7.2 units a second until 1:30, then up to +30 % by about 4:00, by the DISTANCE alone; what a pair is worth is worked out with the shorter firing time (`fireAt`, `approach`).
-- **THE SCORE** (`scoreOf`) = the units rolled + the army at every stop of the mothership (`run.bank`; the bots stay).
+- **THE SCORE** (`scoreOf`) = 10 a unit rolled + 10 a bot at every stop of the mothership (`run.bank`; the bots stay).
 - One tick, in order: the thumb → the course ahead comes alive → THE FIRE → the special → the things → the gate.
+
+## THE LEADER
+The first bot is YOU (P3C). The count still includes him: 1 = he is alone. `LEAD` (tuning.js), in the state (`cr` cracked, `sf` safe ticks), the hash + the replay.
+- **HIS OWN WIDTH:** 0.35 units each side of `run.cx`. All that can hit HIM is judged against that, never the army's width: an edge hit only costs drones.
+- **A ROCK REACHES HIM LATER THAN THE ARMY:** it takes its drones once, at first touch, rolls on through the army and hits him only if it still covers his width as its middle passes his line. A laser gate also takes its drones once and is
+  judged against him when he gets there (`T.st` 0 → 1 → 2).
+- **A DIRECT HIT:** gray steel over his width · a numbered rock there, if at first touch it had more left on it than he had drones · a laser gate whose gap leaves out his width · the walker's stomp within 1.05 units · LOSING THE LAST DRONE (a hit or
+  a − that would bring the count under 1; landing exactly on 1 is none). Crowds + the saucer's beam take only drones while he has any. ALONE they hit him, a − does too, a ÷ does nothing; if both gates of a pair would, the better one does nothing: there is always a right answer.
+- **THE FIRST ONE CRACKS HIS ARMOUR,** then 3 s (`safe`) nothing touches him but the gates, and those never bring him under 1 or crack him in that time. **A SECOND ONE WHILE CRACKED ENDS THE RUN** (`out`, with what hit him).
+- **THE REPAIR:** every stop of the mothership up to the 7th (`mends`), and every SHIELD, always. Nothing cracks him during a SHIELD, a stop or as MEGA BOT; he comes out of MEGA BOT as he went in.
+- **ALWAYS A WAY THROUGH:** never gray in both middle lanes at once (but in MEGA BOT's own stretch), every laser gap holds his whole width within 1.2 units of the middle: tested over many courses with 1, 50, 200 and 500 bots (tests/botblitz-leader.test.mjs).
+- **The picture** (`leader.js`, on hero-bot.glb, recoloured in the shader): 2.35 drones big, a white body, one blue band, a thick navy line, the gun he has, a bright ring at the exact centre. The drones stand round a hole (`swarm.js#HOLE_X / HOLE_F`), never in it. He is
+  drawn once more over the guns' flashes + the target spots, at his own depth: no light ever covers him, a real thing before him does. CRACKED: 0.15 s still, one red flash at the edges, four plates fly off; from then on a navy body in a near-white line, a white head, a small
+  red core that beats, a thin pale plume, a red ring, the count's frame red + broken. THE REPAIR: the plates snap back one by one, a white flash. THE END, ~1 s: he breaks apart, what hit him stays in view, the drones left power down, the count keeps its number and goes dark. In a blow + at the end he is drawn before what hit him (`uNear`).
 
 ## THE EVENTS
 `step(run, ev)` pushes: `gate` (+ `miss`: how many more the other side had · `best`: both were red and this was the better one) · `flip` (a − reached 0, then +) · `down` (shot down; `n` bots back; `gold`) · `trade` (1 : 1) ·
 `crash` (a rock; `share` of it, gray too) · `burst` (on the shield) · `lift` · `stomp` · `warn` (a beam's / a stomp's spot is locked) · `gone` · `stray` · `special` · `spent` (`s` 0 = the minigun) ·
-`volley` · `boom` · `zap` · `mega` (he stands) · `fading` (his last second) · `crush` (he ran over something; `whole` = it broke, `rain` = the bots it gave) · `unmega` (the burst) · `slice` (a laser gate took `n`) · `clean` (it took nobody) · `dock` (the mothership comes; `ride`, `zone`) · `bank` (`n`, the score `from` → `to`) · `undock` · `out`.
+`volley` · `boom` · `zap` · `mega` (he stands) · `fading` (his last second) · `crush` (he ran over something; `whole` = it broke, `rain` = the bots it gave) · `unmega` (the burst) · `slice` (a laser gate took `n`) · `clean` (it took nobody) · `dock` (the mothership comes; `ride`, `zone`) · `bank` (`n` bots, the score `from` → `to`) · `undock` · `crack` (`by`, `x`) · `repair` (`how` 0 = the ship, 1 = a SHIELD) · `out` (`by`, `left` = the drones that still stand).
 
 ## THE GUNS
 Columns = 1 + one per 0.34 units of width, never over 12; each shoots the NEAREST target straight ahead within 14.4 units, then the lit pair: a wide army splits its fire over both gates.
@@ -69,11 +87,11 @@ number (and a pod's icon with it) fades while it would lie on a pair's sign (`fo
 
 ## THE ROLLING ROCKS
 Four lanes, 1.9 units wide, 2.4 units a second towards you, in sight for more than 3 s. TWO KINDS, told apart at a glance:
-- **NUMBERED** (`ROCK`: charcoal, amber cracks that widen, a big white number): a hit takes 7 off (`chipAt`: 8 from beat 50 · 9 from 66 · 10 from 88), at 0 it breaks. In the first minute the RIFLE breaks one it faces from the start of its range; later it
+- **NUMBERED** (`ROCK`: P3C: plain matte sandstone, dark cracks that glow WHITE as it breaks, a big white number): a hit takes 7 off (`chipAt`: 8 from beat 50 · 9 from 66 · 10 from 88), at 0 it breaks. In the first minute the RIFLE breaks one it faces from the start of its range; later it
   leaves about half, the MINIGUN, ROCKETS + the ARC clearly less. One that reaches the army takes (the number left + up to 30 % of the army, `ROCK_PCT`, by the part of its number that is left) × the share of the rock the army covers, ONCE. A fifth bigger
-  numbers than P3A's, and they grow with THE THREAT. About one in five is GOLD: a small number (≤ 50), strays or a pod's special inside.
-- **GRAY STEEL** (`STEEL`: a bolted block, a glowing red seam, NO number): nothing shoots it, not even MEGA BOT's cannon; every shot stops on it, sparks and clangs. A square hit costs 20 % of the army (`STEEL_PCT`) × the share covered, never the last
-  bot: it can never end a run. Only MEGA BOT breaks it, with his body.
+  numbers than P3A's, and they grow with THE THREAT. About one in five is GOLD (solid, shiny, the only gold rock): a small number (≤ 50), strays or a pod's special inside.
+- **GRAY STEEL** (`STEEL`: a bolted block, a glowing red seam, NO number): no gun of the army's hurts it; every shot stops on it, sparks and clangs. A square hit costs 20 % of the army (`STEEL_PCT`) × the share covered, never the last
+  bot, and it is what most often reaches THE LEADER. Only MEGA BOT breaks it.
 Under 0.3 units of touch = free. **AT THE GATES** (`gateRocks`): beside half of the pairs from 0:25, one, from beat 26 on now and then two of the four lanes, mostly in front of the better gate; it is by 9.5 units before the line: time to swing back.
 **THE ROCK STORM** (`storm`, role `W` + `w`): two beats (~6 s) without a pair, once a sector from 0:40 but where a rampage's sector has no room. Gray down the outer lanes, left, right, left, one every 1.25 s; numbered ones in the middle between them.
 50 bots weave free, 200 swing from rail to rail, 500 stay clear by moving early (tested by steering each through every storm of 20 courses).
@@ -87,10 +105,11 @@ one replaces the old; its icon + a draining bar hang in an angled tag beside the
 A fourth special (`MEGA`), from a wide pod with his own icon that three hits open: the first at ~0:52 in every run (beat 18), then one a minute, at the end of every second sector; 8 s (`MG`, tuning.js). He IS the army: the count lives on, gates count by his centre.
 - **THE JOIN** (48 ticks): the bots stream together, one flash, "MEGA BOT!"; the thumb steers all the while. `run.mk` (0 … 1000, in the state + the hash) blends the army's own width into his and back
   (`army.js#halfOf / longOf`), in the rules too: 1.375 units half width (P3A: 25 % bigger), so he steers nearly the whole lane.
-- **THE CANNON:** the minigun's full output into ONE target straight ahead, never split (`engine.js#rateNow`, `isMega`). It stops on gray steel like every shot. His beam is ONE smooth ribbon (`fx.js` KIND.beam).
+- **THE LASER (P3C; `BEAM`):** one beam from his cannon to the horizon that stops at NOTHING: crowds, enemies, numbered rocks, gray steel. 1.5 lanes wide, you aim it by steering. All it touches within 20 units takes damage all the time (gray
+  steel breaks after 20 ticks, a third of a second); beyond that it is only drawn, so there is always something left to smash. It still counts the lit gate he faces. `beam.js`: a white core, a cyan glow; sparks where it cuts, a chain of small explosions up the road; the road beside it is lit blue and the rest of the picture goes darker while it burns (`uDim`).
 - **THE RAMPAGE** (`course.js#rampageOf`; roles `O` + `*`): after his pod no pair until the mothership comes, the same stretch for everybody. Both contents are written in the course and one comes to life: WHO IS HIM meets jelly, magenta, a
   walker and five walls of gray steel, packed, from his first second to his last (the last wall is the burst's); who missed the pod rolls through five numbered rocks. Everything he breaks rains its bots (a thing's `g`), at most `RAIN` (30) % of the
-  expected army a rampage: about 20 % in practice, so it never snowballs. Smashing gray = chunks, sparks, his stomp, the clang turned into a crash and 0.07 s in which everything stands still.
+  expected army a rampage: about 20 % in practice, so it never snowballs (P3C: still so, though the beam breaks more). Smashing gray = chunks, sparks, his stomp, the clang turned into a crash and 0.07 s in which everything stands still.
 - **HE CRUSHES** crowds, rogues + rocks he touches, whole and free; a beam + a stomp do nothing; a laser gate still cuts what his 1.375 units leave outside its gap.
 - **THE BURST:** a 1 s warning, then the army again over half a second, with a wave that clears what is close ahead. Never in a laser gate or on a rock: he stays until it is clear.
 - **The picture:** `mega.js` on `megabot.glb` (8,600 triangles, 282 KB): seven parts on their pivots, a step every `MG.step` (24) ticks, the lamp at the cannon's back end painted dark. Beside a lit pair the cannon ends UNDER the
@@ -100,7 +119,7 @@ A fourth special (`MEGA`), from a wide pod with his own icon that three hits ope
 `LASER`: two low beams a side between posts at the rails, ONE gap (bright posts, a lit floor with chevrons up the lane). Built in code (`lasers.js`, one instanced draw). In sight for 3 s or more; at least 3 units clear of every
 pair; never on a beat with rocks. None before beat 18; since P3B they are one of the dangers beside a pair (or alone in a `lasers` sector): three or four in a long run.
 - **THE GAP** is sized from the EXPECTED army: 100 % of its width, 90 from beat 30, 80 from 50, 70 from 70 (`gapShare`), always where it can be reached. From beat 45 some slide at one steady speed.
-- **THE COST** = the share of the army outside the gap × 40 % of the count (`cutAt`: 45, 52, 60, 70 % later), once, as its flanks reach the beams; at least one bot is always left: it can never end a run. The OUTER bots go, red, over that side, with the
+- **THE COST** = the share of the army outside the gap × 40 % of the count (`cutAt`: 45, 52, 60, 70 % later), once, as its flanks reach the beams; at least one bot is always left; HIS own width must pass the gap too (THE LEADER). The OUTER bots go, red, over that side, with the
   number they cost at the beam; then the beams go out (nobody is seen walking through one). A clean pass: sparks at the posts.
 
 ## THE COURSE
@@ -114,22 +133,22 @@ next sector one try a frame, so nothing ever waits for it. The tour + the `bb-` 
 **THE EXPECTED ARMY IS FLAT, THE THREAT GROWS (P3B):** `CURVE` stays at about a hundred from 1:00 on, what a real player has; what makes a run harder is `THREAT`, the size of the rocks, squads + crowds against it: 150 % at 0:45, 450 at 2:00, 820 at 4:30.
 **THE TRICKY PAIRS** (`tricky`): × or ÷ against + or −. After full fire at the army it is aimed at, the two results are ~25 % apart early, 32 – 38 later, never under 10. Shot well the +/− side wins 55 of 100 early, 58 from beat 22, 61 from
 44 (`liveWins`): **the locked gate is the wrong pick ~58 – 60 % of the time** (tested ≤ 65).
-**CLOSER MATH (P3B):** the late pairs are both red and even: ÷2 beside a − of about the army's own size, never a − of thousands. "Both red, take the ÷" is wrong for about two armies in three. Obvious pairs (over 2 × apart, or one side kills) after 1:30:
-49 % before, 29 % now, at the army the human-like player really has.
+**CLOSER MATH (P3B):** the late pairs are both red and even: ÷2 beside a − of about the army's own size, never a − of thousands. P3C: "both red, take the ÷" is wrong 51 % of the time (66 before): no rule of thumb helps. Obvious pairs (over 2 × apart, or one side kills) after 1:30:
+34 %, at the army the human-like player really has.
 **A RED THAT CAN TURN BLUE** (P2B): about one pair in seven holds a small − an army of the expected size turns blue if it faces it from the moment it lights; late or split, it stays red. Of every three pairs one is aimed at a smaller, one at the expected, one at a bigger army: 0.65 · 1 · 1.45 × it (`AIMS`), from beat 18 on 0.45 · 0.7 · 1.1 × (`LATE`). Round numbers, ×3 / ÷3 rare, no − or ÷ before 0:25, never more than four digits.
 **THE LATE RAMP:** what a great army loses grows with it: both sides of a pair cost (role `D`: ÷ against a − only a much bigger army can choose), wide crowds, laser gates up to 70 %, bigger rocks; fewer free gains. No hard cap.
 
 ## THE STOPS
 `DOCK` (tuning.js), all of it in the rules: the mothership comes at the end of every sector, 2 s (`ticks`); every SECOND stop is a RIDE to the next zone, 3 s (`ride`). While it is there nothing can hurt the army, nothing fires, a special's time
-stands still, you still steer and still roll. At tick 62 the army is BANKED: its number flies up into the score, and when it has landed the words say it ("+240 BANKED", tick 89); every bot stays. After the fourth ride the run stays in zone 5: stops only.
-The picture (`pose.js`, `ride.js`): the ship out of the sky, its light on the army; a ride lifts them up it (`swarm.write`'s `up`), the warp closes from the edges, THE LOOK CHANGES ONLY BEHIND THE FULL WARP (`SWAP_S`), the zone's name shows
+stands still, you still steer and still roll. At tick 62 the army is BANKED: "465 BOTS × 10" stands under the ship, turns into "+4,650" and flies into the score, which rolls up; every bot stays. THE LEADER is repaired here. After the fourth ride the run stays in zone 5: stops only.
+The picture (`pose.js`, `ride.js`): the ship out of the sky, its light on the army; a ride lifts them up it (`swarm.write`'s `up`), the warp closes from the edges in the colour of the zone it LEADS TO (`ZONES[n].warp`: Mars hot orange · Alien City gold · Black Hole white with a thin amber edge · Warp Tunnel cyan; its dark comes from the same colour, a new zone only names one), THE LOOK CHANGES ONLY BEHIND THE FULL WARP (`SWAP_S`), the zone's name shows
 once when the warp has cleared (tick 124), and they stand again 0.5 s before the rules go on. The ship leaves up + to the RIGHT, never through the score, and is off the screen before it is put away (tested, phone + desk). Reduced motion: the warp without its streaks.
 
 ## THE AUTOPILOT
 `bot.js`: it does the sums with the hits it can still land, faces the gate it wants, shoots what is ahead, goes round what it can't shoot, steps out of a locked spot. `rule` = how often it
-picks right (0 – 1), or `'live'` (always + / −), `'lock'` (always × ÷). **THE HUMAN-LIKE PLAYER** (P3B, `createHuman`; WHAT THE GAME IS TUNED WITH): he misjudges close pairs (a bell of 0.7 on the logarithm of the two results' ratio), his hand is 18 ticks behind his eyes, and of every ten dangers he never reacts to three.
+picks right (0 – 1), or `'live'` (always + / −), `'lock'` (always × ÷). **THE HUMAN-LIKE PLAYER** (P3B, `createHuman`; WHAT THE GAME IS TUNED WITH): he misjudges close pairs (a bell of 0.7 on the logarithm of the two results' ratio), his hand is 18 ticks behind his eyes, and of every ten dangers he never reacts to three. P3C: he + the autopilot keep the leader's own width clear, more carefully once he is cracked.
 **THE HUNT REPORT** (`scripts/botblitz-hunt.mjs --runs 500 --threads 6`): him, one who dodges all and one who never dodges: how long, what ends them, how often something dangerous is near, the obvious pairs minute by minute. Targets: a median
-of 2:15 – 2:45, nobody dead before 1:00, no cause over ~40 % (tests/botblitz-hunt.test.mjs keeps it there). **THE OLDER REPORT** (`scripts/botblitz-report.mjs --runs 500 --sum`, ~27 s; `--spread 60` = how equal the courses are) is in the pass log; its order is pinned in the tests.
+of 2:15 – 2:45, the top 5 % at 4:00 – 4:45, under 5 % dead before 1:00, no cause over ~45 % (tests/botblitz-hunt.test.mjs keeps it there). **THE OLDER REPORT** (`scripts/botblitz-report.mjs --runs 500 --sum`, ~27 s; `--spread 60` = how equal the courses are) is in the pass log; its order is pinned in the tests.
 
 ## THE DRAG
 FREEFALL's: relative, one finger, every coalesced sample; let go only by its own lift or an empty glass (THE GHOST THUMB rule). A screen-width swipe = 1.1 ×
@@ -146,17 +165,13 @@ A ROBOT, not a bubble (the owner, P2): a bright blue ball, ONE BOLD WHITE BAND a
 triangles), one instanced draw (+ its shadow, + its twin in the glow's scene); per bot two vec4s. Cel: the toon material + a 3-step map, a hard highlight, a dark step at every edge. NO
 outline on the army; the hull outline is the models' + the gates'. The rogues have their own spiky geometry (`spikeGeometry`).
 
-## THE HERO
-Bot number one: the packed model, alone in the opening, facing you; he turns, runs, and stays the model while the army has ≤ 12 bodies. His upper half is lifted to
-the army's pale cyan in the shader (the file is the owner's, untouched).
-
 ## THE MODELS
 `model.js#loadModel`: the saucer 6,454 triangles, the walker 4,955, the pod 4,999, the mothership 12,412. Their colours are pushed in the
-shader (saturation × 1.75) and outlined, so they read at 40 px. One that can't be fetched is played without; its number + telegraph still show.
+shader (saturation × 1.75) and outlined, so they read at 40 px. THE MOTHERSHIP's are painted by its model's radius (P3C, `ride.js`): a bright blue hull (~#3F85FF on the screen), one wide white band, white towers, navy seams, cyan lights: yours, at a glance. One that can't be fetched is played without; its number + telegraph still show.
 
 ## THE GATES
 **GRAY = LOCKED, COLOUR = SHOOT IT** (the owner, P3A). × ÷ = a thick plate of bright brushed STEEL, a big bolt in each corner, a dark number; only the frame has a colour (× whole, ÷ split). Shots ricochet: sparks off its foot, a dent
-each (the last eight are seen), the clang; the number never moves, a thin pale edge keeps it clear of whatever stands before it. A plate (a gun's too) is SOLID: what is behind it is hidden (`solid`, depth only), its glow too (`shade`, black in the glow's scene): shots never bleach the number. + − = GLOWING GLASS, the whole panel ELECTRIC BLUE or hot RED (− with a jagged edge), a white number that pops with each hit. A GUN GATE = the same steel (P3B: it can't be shot either, cut at its corners like its frame) in an armoured blue frame, a big dark card with the gun's
+each (the last eight are seen), the clang; the number never moves, a thin pale edge keeps it clear of whatever stands before it. A plate (a gun's too) is SOLID: what is behind it is hidden (`solid`, depth only), its glow too (`shade`, black in the glow's scene): shots never bleach the number. + − = GLOWING GLASS, the whole panel ELECTRIC BLUE or hot RED (− with a jagged edge), a white number that pops with each hit. A GUN GATE = the same steel (P3B: it can't be shot either, cut at its corners like its frame) in a GOLD frame with a thick navy line, no glow (P3C: a prize), a big dark card with the gun's
 silhouette + its name: the picture tells it from ×2. Through 0: a white flash, then colour AND frame change together, never a blend (red to blue goes purple);
 exactly 0 is white; the flash is over in 0.07 s and the new blue shows at once. Digits of one width, redrawn at most ten times a second. The gate the centre faces brightens; the other's PANEL is a little darker, its numbers stay pure white (P3B), never gray. The panel leans back so its face looks up at the
 camera; the numerals are ≥ 47 pt tall two seconds out (`view.numeralPt(14.4)`; four digits stand lower, so their red shows round them) and are drawn OVER everything. "+15 MORE": small + white on the side you missed, 0.7 s, no buzz, no
@@ -171,7 +186,7 @@ zone is played; the old one is freed at the change. The five paintings are 750 K
 
 ## THE EFFECTS
 One mesh of quads (bolts, muzzle flashes, sparks, rings, the aim's mark, the telegraphs, the rockets, the arc). Under the gates' numbers, over their glass. A × = the shockwave from the army's own middle + the crowd kicked outward
-(`swarm.kick`) + the gate's sparks. BIG FLASHES: one every 0.36 s at most (`view.js#big`). A gray rock breaks in 3D chunks with a red seam's sparks. What a rampage rains is ONE number over him that adds up (`labels.js#tally`: "+13", never a hail of "+1"). By day light can't add up: a white core, the colour, a hard navy edge.
+(`swarm.kick`) + the gate's sparks. BIG FLASHES: one every 0.36 s at most (`view.js#big`). A gray rock breaks in 3D chunks with a red seam's sparks. **THE WORDS (P3C, `labels.js`):** bots gained or lost always say BOTS. What a rampage rains is ONE number under the count that adds up (`tally`: "+13 BOTS"); a gain flies into the count (`gain`); losses are ONE red number that adds up while the hits come close together (`loss`: "-54 BOTS", in a white line), out of the count's tag, which shakes once. By day light can't add up: a white core, the colour, a hard navy edge.
 
 ## THE COUNT
 HANGS UNDER THE ARMY (the owner, P2): from the last row down, clamped inside the screen + over the home bar — never between the army and the next pair, at any size or
@@ -179,8 +194,8 @@ swing. Drawn in the GL picture at the phone's own 3× (kit/hudpaint.js paints it
 red fades to cyan THROUGH WHITE (a straight mix passes the enemies' colours).
 
 ## THE SCORE
-Small, at the top in the middle, under the notch: the word is the page's, the number the GL picture's (`labels.num`, no page write a frame), over the sky and never over a gate. The best score is this browser's (`bb:score`; `bb:best` was the biggest
-army's, no longer read).
+Small, at the top in the middle, under the notch: the word is the page's, the number the GL picture's (`labels.num`, no page write a frame), over the sky and never over a gate. Commas everywhere. The best score is this browser's (`bb:score10`; P3C's
+score is ten times bigger, so the older `bb:score` + `bb:best` are no longer read).
 
 ## THE CAMERA
 55° lens, 36° down, the army's centre at 70 % of the height. Such a camera never sees a flat horizon — so THE CAUSEWAY BENDS: every vertex drops `f² × bend`
@@ -199,7 +214,7 @@ locked gate (`metalOf`: the columns' own round read back), a rock rolling + losi
 `contact`, `gate-count`, `army-fires` come many a second: the player limits them.
 
 ## THE SOUND
-The files: `scripts/build-botblitz-sounds.py` (from the owner's Downloads folder, copy only) → `assets/botblitz/sound/` + the generated `sfx-set.js`: SET (49, 719 KB: the game's) and LATER (8, 186 KB: the boss + OVERTIME,
+The files: `scripts/build-botblitz-sounds.py` (from the owner's Downloads folder, copy only) → `assets/botblitz/sound/` + the generated `sfx-set.js`: SET (52, 774 KB: the game's) and LATER (8, 186 KB: the boss + OVERTIME,
 never loaded). Credit: ElevenLabs. `sfx.js` plays on the site's one engine (docs/audio.md): all of it fetched + decoded before a run; locked, muted, off, away or a missing file = a play that does
 nothing and queues nothing; leaving stops everything at once. `sound.js` says what plays when:
 - **THE DING:** one a count-up, 14 a second at most, up a five-note scale (`noteOf`); a red gate's notes low, a blue one's higher, capped a tone over the bell (3.4 kHz); from the bottom at each new pair. Through 0 = gate-flip.
@@ -209,6 +224,7 @@ nothing and queues nothing; leaving stops everything at once. `sound.js` says wh
 - **GRAY STEEL (P3B, no new files):** a shot on it = gate-metal, it rolls like a rock, a hit = rock-hit + a low clang; under MEGA BOT = the clang, a deep rock-boom and his stomp at once.
 - **MEGA BOT:** mega-join as the bots run together, say-megabot as he stands, a soft mega-stomp a step, mega-cannon every 0.44 s in place of the army's gun, mega-burst. **THE LASER GATES:** laser-hum swells over the last 3 s and
   stops as the beams go out; laser-slice only when some are lost.
+- **THE LEADER (P3C):** armor-crack is a WARNING (all else gives way), armor-fix as the plates snap back, alone-heart a quiet loop for as long as he is cracked.
 - **THE STOPS:** ship-arrive as it comes, ship-bank with the number, zone-warp on a ride; no gun meanwhile.
 - **The run:** START = run-start under "BOT BLITZ"; the end = run-over; a new best (only over an earlier one) = then say-record with new-best under it. PLAY AGAIN cuts what is left.
 No music: the game takes the site's when it joins it (the owner).
@@ -220,11 +236,11 @@ classes' weight and how far a warning stands over the rest (`--out` keeps the WA
 behind · does the metal say "no" without nagging · are the three warnings told apart · is the announcer clear over a fight · does the walker's step land with its foot · is it loud enough beside the site's other games.
 
 ## THE END CARD
-JAYWALK's layout on the console's own classes (`.final`, THE END NEON's header, STANDARD A's foot), in cyan: how it ended, THE SCORE, YOUR BEST (or NEW RECORD · WAS …), the zone reached + the biggest army. A run with ANY lab switch
+JAYWALK's layout on the console's own classes (`.final`, THE END NEON's header, STANDARD A's foot), in cyan: how it ended (P3C: gray steel = FLATTENED, a laser gate = SLICED; an end with no word of its own says DESTROYED, never TIME'S UP), THE SCORE, YOUR BEST (or NEW RECORD · WAS …), the zone reached + the biggest army. A run with ANY lab switch
 is never kept (`lab.js`: every key of the address but `sound` + `panel`). Placeholders: YOUR TABLE (three empty rows), SHARE (says SOON): P3E.
 
 ## THE LAB
-**No switch = the real game:** a new random course every run. `?zone=1…5` (a REAL run from that zone's minute, with the army the course expects there + the rifle) · `?show=stop|ride` (starts just before the mothership comes) · `?show=storm|rampage` (just before the rock storm / his pod; `&count=N` = the army there) · `?count=N` · `?gun=pistol|rifle|minigun` · `?pod=rockets|shield|arc|mega` (starts with it) · `?enemy=blob|snatcher|tripod|rogues|rock|steel|laser` (only that one; 40
+**No switch = the real game:** a new random course every run. `?zone=1…5` (a REAL run from that zone's minute, with the army the course expects there + the rifle) · `?show=stop|ride` (starts just before the mothership comes) · `?show=storm|rampage|armor` (just before the rock storm / his pod + laser / a sure hit on the leader, then a mothership that repairs him; `&count=N` = the army there) · `?count=N` · `?gun=pistol|rifle|minigun` · `?pod=rockets|shield|arc|mega` (starts with it) · `?enemy=blob|snatcher|tripod|rogues|rock|steel|laser` (only that one; 40
 bots + a rifle unless told) · `?seed=` · `?slow=1` · `?stress=300|combat` · `?fps=1` · `?auto=1|worst|still` · `?tier=0|1|2` · `?dpr=N` · `?bloom=0` ·
 `?open=0` (no opening) · `?panel=1` · `?sound=0` (silent, this visit; SOUND ON / OFF in the tab is kept, `bb:sound`). The LAB tab holds them. `window.__bb`: `hold()`, `skip(ticks)`, `ask(x)`, `press(p)`, `run()`, `info()`, `meter`.
 

@@ -35,7 +35,9 @@ void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(v
   else if (vK > 5.95 && vK < 6.5) { a = (1.0 - smoothstep(0.55, 1.0, q.x)) * (1.0 - smoothstep(0.94, 1.0, q.y)); w = 1.0 - smoothstep(0.34, 0.5, q.x); }
   // (THE MINIGUN's TIME: a ring under the army that drains, clockwise from the top)
   else if (vK > 7.95) { float d = length(vQ), t = vK - 8.0, an = fract(atan(vQ.x, vQ.y) / 6.28318 + 1.0); float r = smoothstep(0.905, 0.915, d) * (1.0 - smoothstep(0.985, 1.0, d)); a = r * (an < t ? 1.0 : 0.3); w = an < t ? 0.75 * smoothstep(0.925, 0.935, d) * (1.0 - smoothstep(0.96, 0.97, d)) * uNight : 0.0; k = an < t ? 1.0 - smoothstep(0.92, 0.93, d) * (1.0 - smoothstep(0.968, 0.978, d)) : 0.8; }
-  else if (vK > 6.5) { float d = length(vQ); a = 1.0 - smoothstep(0.7, 0.95, d); w = (1.0 - smoothstep(0.3, 0.6, d)) * step(vK, 7.2); }
+  // (COLD SMOKE: matte, it covers what is under it + gives no light)
+  else if (vK > 7.6) { float d = length(vQ); a = (1.0 - smoothstep(0.45, 0.95, d)) * vC.a; if (a < 0.004) discard; gl_FragColor = vec4(vC2 * (1.0 + 0.12 * vQ.y) * (1.0 - uGlow), 1.0) * a; return; }
+  else if (vK > 6.5) { float an = atan(vQ.y, vQ.x), d = length(vQ) * (1.06 + 0.13 * sin(an * 5.0 + vC.a * 7.0) + 0.09 * sin(an * 8.0 - vC.a * 11.0)); a = 1.0 - smoothstep(0.7, 0.95, d); w = (1.0 - smoothstep(0.3, 0.6, d)) * step(vK, 7.2); }
   else { float d = length(vQ), r = min(q.x, q.y); a = (1.0 - smoothstep(0.1, 0.9, d)) * 0.7 + (1.0 - smoothstep(0.03, 0.13, r * (1.0 + d))) * (1.0 - smoothstep(0.4, 1.0, d)); w = 1.0 - smoothstep(0.16, 0.42, d);
     if (uNight < 0.5) { float e = d * (1.2 + 0.4 * cos(atan(vQ.y, vQ.x) * 8.0)); a = max(a * 0.5, 1.0 - smoothstep(0.66, 0.72, e)); w = 1.0 - smoothstep(0.36, 0.42, e); } }
   a = clamp(a, 0.0, 1.0) * vC.a; if (a < 0.004) discard;
@@ -75,9 +77,9 @@ export function createFx(S, onMetal = null) {
     timer(x, f, w, l, t, al) { put(x, 0.03, f, 0, w * 2, l * 2, KIND.timer + 0.999 * Math.max(0, Math.min(1, t)), 0, drain[0], drain[1], drain[2], al); },
     /** THIS FRAME's light at a point (his cannon's mouth, a cut in his laser): steady, it never flickers */
     light(x, y, f, size, t, al) { put(x, y, f, t * 2, size, size, KIND.flash, 1, 0.3, 0.9, 1, al); },
-    /** PUFFS (`m` of them, `size` across): the smoke that trails a cracked leader, the fire of what his laser blows up. They rise, spread + thin out; no light, no flash */
-    puffs(m, x, y, f, v, c, { wide = 0.3, up = 1.2, life = 0.8, size = 0.5 } = {}) {
-      for (let k = 0; k < m; k++) { const i = si, o = i * 8, an = rnd() * 6.283, q = v * (0.3 + 0.7 * rnd()); si = (si + 1) % SPARKS; sx[o] = x + (rnd() - 0.5) * wide; sx[o + 1] = y + rnd() * 0.2; sx[o + 2] = f + (rnd() - 0.5) * wide * 0.6; sx[o + 3] = Math.cos(an) * q; sx[o + 4] = up * (0.6 + 0.7 * rnd()); sx[o + 5] = Math.sin(an) * q * 0.7; sx[o + 6] = 0; sx[o + 7] = life * (0.7 + 0.5 * rnd()); sc[i * 3] = c[0]; sc[i * 3 + 1] = c[1]; sc[i * 3 + 2] = c[2]; sz[i] = size * (0.7 + 0.6 * rnd()); sp[i] = 1; }
+    /** PUFFS (`m` of them, `size` across): the smoke that trails a cracked leader (`cold`), the fire of what his laser blows up. They rise, spread + thin out; no light, no flash */
+    puffs(m, x, y, f, v, c, { wide = 0.3, up = 1.2, life = 0.8, size = 0.5, cold = false } = {}) {
+      for (let k = 0; k < m; k++) { const i = si, o = i * 8, an = rnd() * 6.283, q = v * (0.3 + 0.7 * rnd()); si = (si + 1) % SPARKS; sx[o] = x + (rnd() - 0.5) * wide; sx[o + 1] = y + rnd() * 0.2; sx[o + 2] = f + (rnd() - 0.5) * wide * 0.6; sx[o + 3] = Math.cos(an) * q; sx[o + 4] = up * (0.6 + 0.7 * rnd()); sx[o + 5] = Math.sin(an) * q * 0.7; sx[o + 6] = 0; sx[o + 7] = life * (0.7 + 0.5 * rnd()); sc[i * 3] = c[0]; sc[i * 3 + 1] = c[1]; sc[i * 3 + 2] = c[2]; sz[i] = size * (0.7 + 0.6 * rnd()); sp[i] = cold ? 2 : 1; }
     },
     strike() { bent = (bent + 1) % 97; },
     /** `m` sparks from (x, y, f), thrown `v` hard, sideways to `side`, in the colour `c` */
@@ -127,7 +129,7 @@ export function createFx(S, onMetal = null) {
       ln = 0;
       for (let i = 0; i < SPARKS; i++) {
         const o = i * 8; if (sx[o + 6] >= sx[o + 7]) continue;
-        if (sp[i]) { sx[o + 6] += dt; const d = 1 - 2.2 * dt; sx[o + 3] *= d; sx[o + 5] *= d; sx[o] += sx[o + 3] * dt; sx[o + 1] += sx[o + 4] * dt; sx[o + 2] += sx[o + 5] * dt - roll * 0.55; const t = sx[o + 6] / sx[o + 7], s = sz[i] * (0.55 + 0.9 * t); put(sx[o], sx[o + 1], sx[o + 2], i, s, s, KIND.smoke + 0.4, 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], (1 - t) * Math.min(1, t * 9) * 0.8); continue; }
+        if (sp[i]) { sx[o + 6] += dt; const d = 1 - 2.2 * dt; sx[o + 3] *= d; sx[o + 5] *= d; sx[o] += sx[o + 3] * dt; sx[o + 1] += sx[o + 4] * dt; sx[o + 2] += sx[o + 5] * dt - (sp[i] > 1 ? 0 : roll * 0.55); const t = sx[o + 6] / sx[o + 7], s = sz[i] * (0.55 + 0.9 * t); put(sx[o], sx[o + 1], sx[o + 2], i, s, s, KIND.smoke + (sp[i] > 1 ? 0.7 : 0.4), 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], (1 - t) * Math.min(1, t * 9) * (sp[i] > 1 ? 1 : 0.8)); continue; }
         sx[o + 6] += dt; sx[o + 4] -= 11 * dt; sx[o] += sx[o + 3] * dt; sx[o + 1] += sx[o + 4] * dt; sx[o + 2] += sx[o + 5] * dt - roll * 0.4;
         if (sx[o + 1] < 0.05 && sx[o + 4] < 0 && Math.abs(sx[o]) < 4.6) { sx[o + 1] = 0.05; sx[o + 4] *= -0.45; }
         const t = sx[o + 6] / sx[o + 7], big = sz[i] < 0, s = big ? -sz[i] * (t > 0.75 ? (1 - t) * 4 : 1) : 0.42 * (1 - t * 0.7); put(sx[o], sx[o + 1] + (big ? s * 0.3 : 0), sx[o + 2], sx[o + 6] * (big ? 5 + i % 5 : 7) * (i & 1 ? 1 : -1), s, big ? s * 0.8 : s, big ? KIND.chunk : KIND.spark, 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], big ? 1 : 1 - t * t);

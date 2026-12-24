@@ -74,30 +74,33 @@ export async function createLeader(S) {
   const flat = f => still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { ...U, uAt: { value: new THREE.Vector4() }, uBend: S.uBend, uK: S.uShadow, uNight: S.uNight, uC: { value: new THREE.Vector4(1, 1, 1, 1) } }, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: 'uniform vec4 uAt; uniform float uNear; varying vec2 vQ; void main() { vQ = position.xy * 2.0; vec4 m = viewMatrix * vec4(uAt.x + position.x * uAt.z, 0.02, -uAt.y + position.y * uAt.w, 1.0), k = projectionMatrix * vec4(m.xy, min(m.z + uNear * 0.6, -0.7), 1.0); gl_Position = projectionMatrix * m; gl_Position.z = k.z / k.w * gl_Position.w; }', fragmentShader: `precision highp float; uniform vec4 uC; uniform float uK, uNight; varying vec2 vQ; void main() { float d = length(vQ); if (d > 1.0) discard; ${f} }` })));
   const shadow = flat('gl_FragColor = vec4(0.0, 0.01, 0.05, 1.0) * (uK * 1.15 * uC.a * (1.0 - smoothstep(0.55, 0.98, d)));'), ring = flat('float a = smoothstep(0.76, 0.785, d) * (1.0 - smoothstep(0.965, 0.99, d)), w = smoothstep(0.82, 0.835, d) * (1.0 - smoothstep(0.915, 0.93, d)); gl_FragColor = vec4(mix(vec3(0.02, 0.05, 0.2), uC.rgb, w), 1.0) * a * uC.a;'), ringG = flat('float w = smoothstep(0.8, 0.84, d) * (1.0 - smoothstep(0.91, 0.95, d)); gl_FragColor = vec4(uC.rgb * 0.5 * w * uC.a, 0.0);');
   ringG.material.uniforms = ring.material.uniforms; shadow.renderOrder = 2.1; ring.renderOrder = 4.2; line.renderOrder = body.renderOrder = 4.5;
-  const group = new THREE.Group(), glow = new THREE.Group(); group.add(shadow, ring, line, body); glow.add(ringG, lit); group.visible = glow.visible = false;
+  // (AGAIN, over the guns' flashes + the enemies' target spots: the same pieces at the same depth, so whatever really stands before him still covers him)
+  const over = m => { const o = still(new THREE.Mesh(m.geometry, m.material)); o.renderOrder = 6.6; return o; };
+  const group = new THREE.Group(), glow = new THREE.Group(); group.add(shadow, ring, line, body, over(line), over(body)); glow.add(ringG, lit, over(lit)); group.visible = glow.visible = false;
 
   // ---- the parts' own motion: 0 in place · 1 thrown · 2 gone · 3 on its way back. o = its offset, v = its speed, a = its turn
   const at = Array.from({ length: PARTS }, () => ({ m: 0, o: new THREE.Vector3(), v: new THREE.Vector3(), a: new THREE.Vector3(), w: new THREE.Vector3(), t: 0, k: 1 }));
   const mid = Array.from({ length: PARTS }, (_, i) => { const p = i - PLATE0; if (i < 2) return new THREE.Vector3(i ? -0.2 : 0.2, 0.8, 0.05); if (i < 5) return new THREE.Vector3(i === 3 ? 0.2 : i === 4 ? -0.2 : 0, 0.35, i === 2 ? 0.2 : -0.15); if (p < 4) { const a = (p + 0.5) * Math.PI / 2; return new THREE.Vector3(-Math.cos(a) * 0.33, 0.42, Math.sin(a) * 0.33); } return new THREE.Vector3(-0.5, 0.56, 0.3); });
   const root = new THREE.Matrix4(), E = new THREE.Euler(), q0 = new THREE.Matrix4(), q1 = new THREE.Matrix4(), OFF = new THREE.Matrix4().makeScale(0, 0, 0), dir = new THREE.Vector3();
-  let seed = 4711, cracked = false, core = 0, white = 0, mending = 0, ended = 0, gunN = 0, kick = 0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let seed = 4711, cracked = false, core = 0, white = 0, mending = 0, ended = 0, gunN = 0, kick = 0, hurt = 0; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const put = (i, m) => { const p = at[i]; p.m = m; p.t = 0; p.k = 1; p.o.set(0, 0, 0); p.a.set(0, 0, 0); fl[i] = 0; };
   /** a part is thrown off him: outwards from where it sits, up, turning */
   function fling(i, hard, side) { put(i, 1); const p = at[i]; dir.copy(mid[i]).setY(0).transformDirection(root); p.v.set(dir.x * hard * (1.2 + rnd()) + side * hard * 0.5, hard * (0.9 + 0.7 * rnd()), dir.z * hard * (0.8 + 0.6 * rnd())); p.w.set((rnd() - 0.5) * 22, (rnd() - 0.5) * 18, (rnd() - 0.5) * 22); }
   const api = {
     group, glow, tris: G.tris, cracked: () => cracked, gone: () => ended > 0,
     show(on) { group.visible = glow.visible = on; },
-    reset(cr = false) { cracked = !!cr; mending = ended = white = kick = 0; for (let i = 0; i < PARTS; i++) put(i, i >= PLATE0 && i < GUN0 && cr ? 2 : 0); },
+    reset(cr = false) { cracked = !!cr; mending = ended = white = kick = hurt = 0; for (let i = 0; i < PARTS; i++) put(i, i >= PLATE0 && i < GUN0 && cr ? 2 : 0); },
     /** THE CRACK: four white plates fly off, away from the side it came from */
-    crack(side = 0) { cracked = true; mending = 0; white = 0.55; for (let i = 0; i < 4; i++) fling(PLATE0 + i, 3.6, side); },
+    crack(side = 0) { cracked = true; mending = 0; white = 0.25; hurt = 0.5; for (let i = 0; i < 4; i++) fling(PLATE0 + i, 3.6, side); },
     /** THE REPAIR: they snap back one by one, then one white flash → how long it takes (s) */
     repair() { if (!cracked) return 0; mending = 1e-4; for (let i = 0; i < 4; i++) { put(PLATE0 + i, 3); at[PLATE0 + i].t = -i * SNAP; } return 3 * SNAP + FLY; },
     /** THE END: he breaks apart */
-    end(side = 0) { if (ended) return; ended = 1e-4; white = 1; for (let i = 0; i < PARTS; i++) if (at[i].m !== 2) fling(i, i < 2 ? 3.4 : 4.4, side * 0.8); },
+    end(side = 0) { if (ended) return; ended = 1e-4; white = 0.6; hurt = 9; for (let i = 0; i < PARTS; i++) if (at[i].m !== 2) fling(i, i < 2 ? 2.3 : 4.2, side * 0.8); },
     kick() { kick = 1; },
     /** ONE FRAME: his place (x, up, ahead), his turn, size, roll + pitch; `s` = { gun 0 – 2, run 0 – 1, roll: how far the ground came back, blink 0 – 1, ring 0 – 1 } → 1 the frame the last plate is back */
     frame(dt, x, y, f, turn, size, roll, pitch, s) {
-      const k = size, time = S.uTime.value; let done = 0; kick = Math.max(0, kick - dt * 11); white = Math.max(0, white - dt * 4.5); gunN = s.gun; core = 0.5 + 0.5 * Math.sin(time * 9); U.uCore.value = core;
+      const k = size, time = S.uTime.value; let done = 0; kick = Math.max(0, kick - dt * 11); white = Math.max(0, white - dt * 4.5); hurt = Math.max(0, hurt - dt); U.uNear.value = hurt > 0 ? 3.4 : 1.15;   // (in the blow, and as he breaks, he stands before the very thing that hit him)
+      gunN = s.gun; core = 0.5 + 0.5 * Math.sin(time * 9); U.uCore.value = core;
       E.set(pitch, turn, roll, 'YXZ'); root.makeRotationFromEuler(E); root.scale(dir.set(k, k, k)); root.setPosition(x, y, -f); if (ended) ended += dt;
       if (mending) { mending += dt; if (mending >= 3 * SNAP + FLY) { mending = 0; cracked = false; white = 1; done = 1; } }
       for (let i = 0; i < PARTS; i++) {
