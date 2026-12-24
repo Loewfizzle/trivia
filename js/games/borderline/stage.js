@@ -11,8 +11,9 @@ import { spacePose, openPose, stopPose, askPose, trip, mix, glide, easy, dirOf, 
 import { AT, leanPose, outlines, pick, lens, apart } from './table.js';
 import { createFingers } from './finger.js';
 import { plan } from './names.js';
+import { spinPlan, level } from './casino.js';
 import { createAmerica } from './america.js';
-import { HOLOGRAM, cssOf, tall } from './look.js';
+import { HOLOGRAM, cssOf, rgb, tall } from './look.js';
 
 const D2R = Math.PI / 180, QUIET = { play() {}, quiet() {}, frame() {}, load() {} };
 /** createStage(app, { part, country, state, stops, slow, autoplay ('right' | 'wrong' | 'mix'), fps, tier, seed, sound, look (look.js: HOLOGRAM), paintOn (whose CSS variables the look's colours are: app), onAgain (() => another look, or nothing), onHome, had (() => { c, s }: what this phone has had), onHad (kind, key), keep (() => the places of the page a name keeps off) }) */
@@ -21,12 +22,12 @@ export function createStage(app, o = {}) {
   const calm = reducedMotion(), part = o.part || 'all', nStops = part === 'america' ? 0 : o.stops || 5, nStates = part === 'world' ? 0 : 5, t0 = Date.now(), now = () => (fixed != null ? fixed : o.slow ? t0 + (Date.now() - t0) * 0.35 : Date.now());
   const canvas = h('canvas.bl-canvas', { 'aria-label': 'The globe' }), snd = o.sound || QUIET;
   let run = null, G = null, world = null, usa = null, A = null, dead = false, raf = 0, hold = false, last = 0, frames = 0, work = 0, seed = o.seed || String(Date.now()), pose = null, space = null, opener = null, look = o.look || HOLOGRAM, view = { w: 1, h: 1, top: 80, bottom: 500 }, way = 1;
-  let T = null, dest = null, near = 0, autoAt = 0, cut = 0, lastLit = 0, golden = false;
+  let T = null, dest = null, near = 0, autoAt = 0, cut = 0, casino = null, colours = null, golden = false;
   const maps = new Map(), GL = new Map(), glowOf = new Float32Array(256);
-  const hud = createHud({ world: nStops, usa: nStates, onAnswer: i => { if (answer(run, i, now())) began('held'); }, onBack: home, onStart: () => { snd.play('tap'); go(1); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(1); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
+  const hud = createHud({ world: nStops, usa: nStates, onAnswer: i => { if (answer(run, i, now())) began('held'); }, onBack: home, onStart: () => { snd.play('tap'); go(0); }, onAgain: () => { snd.quiet(); snd.play('tap'); const l = o.onAgain && o.onAgain(); if (l) wear(l); deck(); go(0); }, onName: i => { if (choose(run, i, now())) { snd.play('tap'); hud.found(run); } }, onLock: () => { if (lockIn(run, now())) began('fheld'); } });
   const el = h('div.bl-stage', canvas, hud.el); app.append(el);
   /** another look, at once: numbers in the picture, variables on the page — nothing is loaded, compiled or laid out again */
-  function wear(l) { look = l; const to_ = o.paintOn || app; for (const [k, v] of Object.entries(cssOf(l))) to_.style.setProperty(k, v); hud.wear(l); if (G) G.wear(l); } wear(look);
+  function wear(l) { look = l; colours = null; const to_ = o.paintOn || app; for (const [k, v] of Object.entries(cssOf(l))) to_.style.setProperty(k, v); hud.wear(l); if (G) G.wear(l); } wear(look);
   const warm = hud.warm(); el.append(warm); setTimeout(() => warm.remove(), 1500);      // (while the maps are on their way)
 
   // ---- the channels: value, from, to, when, how long
@@ -84,10 +85,10 @@ export function createStage(app, o = {}) {
     if (p === 'spin') {
       hud.mode('run'); hud.quiet(); hud.marks(run); hud.coming(run); hud.tagsOff(); const kind = kindOf(run.i, run.stops.length), m = M();
       to('lift', 0, 260); to('mood', 0, 620); to('half', 0, 620); to('crest', 0, 200); to('limeK', 0, 420); to('kick', 0, 100); clearPick(); walk = null; setTimeout(() => { if (run.phase === 'spin' || run.phase === 'look') setGold(false); }, 260);
-      dest = poseFor(m); T = trip({ ...pose }, dest, { kind: kind === 'last' && run.stops.length === 1 ? 'first' : kind, space, way });
+      dest = poseFor(m); T = trip({ ...pose }, dest, { kind, space, way }); casino = calm ? null : lightsOf(m, kind, T);
       if (calm) fade(() => { swap(m); pose = { ...dest }; });
     } else if (p === 'look') {      // THE LOOK: the whole globe stands still, the country lit — which part of the world is it?
-      setGold(false); swap(M()); const H = M().head; glowOf.fill(0); glowOf[H.id] = 1; lastLit = H.id; if (!calm && H.r < 5.2 * D2R) hud.ring(spot(H.c, eyeOf(pose), pose, view.w, view.h));
+      setGold(false); swap(M()); const H = M().head; glowOf.fill(0); glowOf[H.id] = 1; if (!calm) { to('lime', 0.75, 620, { from: H.r * 0.5, ease: grow(H.r * 0.5, 0.75) }); to('limeK', 0, 480, { wait: 160, from: 2.2 }); } if (!calm && H.r < 5.2 * D2R) hud.ring(spot(H.c, eyeOf(pose), pose, view.w, view.h));
     } else if (p === 'drop') {
       hud.ring(null); swap(M()); const ms = longOf(run);
       to('pale', 0); to('fill', 1); to('burst', 0); to('race', 0); to('wave', 0); waveOn = 0; to('lift', 1, calm ? 200 : ms * 0.5, { wait: calm ? 0 : ms * 0.5, from: 0, ease: spring }); to('kick', 0, 420, { wait: ms * 0.93, from: 0 });
@@ -224,12 +225,26 @@ export function createStage(app, o = {}) {
 
   // ---- ONE FRAME
   const show = { time: 0, wave: 0, waveW: 0.1, crest: 0, mood: 0, lime: 0, limeK: 0, near: 0, spin: 0, spinSign: 1, axis: [0, 1, 0], lift: 0, fill: 1, burst: 0, race: 0, kick: 0, half: 0, glowing: 1, hollow: 0, slide: 0, flat: 0, sky: 0, usa: null };
+  /** THE CASINO SPIN: this spin's lights (casino.js). `seen`: on the page, not at the globe's very edge — asked of the trip itself, a tenth of a second at a time */
+  let places = null;
+  function lightsOf(m, kind, trip_) {
+    places ||= world.places(); const ms = longOf(run), at = new Map(), seen = t => { const k = Math.min(ms, Math.round(t / 120) * 120); let f = at.get(k); if (!f) { const p = { ...trip_.spin(k / ms) }, e = eyeOf(p), on = new Set(places.filter(q => { const d = q.v[0] * e.C[0] + q.v[1] * e.C[1] + q.v[2] * e.C[2]; if (d < 1.0 + (Math.hypot(...e.C) - 1) * 0.07) return false; const s = spot(q.v, e, p, view.w, view.h); return s && s[0] > 14 && s[0] < view.w - 14 && s[1] > view.top && s[1] < view.h - 40; }).map(q => q.v)); at.set(k, f = v => on.has(v)); } return f; };
+    const c = byKey(m.key); return { at: run.at, ms, n: 0, ...spinPlan({ ms, kind, places, goal: m.head.id, choices: askOf(run).choices.map(idOf), seen, seed: `${seed} ${run.i} ${c.key}` }) };
+  }
+  const lit = new Float32Array(256), wash = new Uint8Array(256);
+  function casinoLights(t) {
+    const C = casino, u = t - C.at, over = u > C.ms + 200 || !['spin', 'look'].includes(run.phase), P = G.palette; colours ||= look.casino.map(rgb); lit.fill(0);
+    if (!over) for (const l of C.lights) { const v = level(l, u); if (v > lit[l.id]) { lit[l.id] = v; wash[l.id] = l.c; } }
+    for (let i = 1; i < 256; i++) { const k = 1024 + i * 4, v = lit[i], c = colours[wash[i]]; for (let j = 0; j < 3; j++) P[k + j] = Math.round(v * c[j] * 255); P[k + 3] = Math.round(v * 255); }
+    while (C.n < C.ticks.length && C.ticks[C.n] <= u) { const q = C.ticks[C.n++]; if (u - q < 70 && run.phase === 'spin') snd.play('tick', q < C.alone ? 0 : (q - C.alone) / (C.ms - C.alone)); }
+    if (over) casino = null; return true;
+  }
   function turnLights(t, dt) {
-    let any = false; const spinning = run.phase === 'spin' && !calm, looking = run.phase === 'look';
-    if (spinning) { const id = world.who(pose.lon, pose.lat), slow = show.spin < 0.0062, m = M().head; const near_ = between(dirOf(pose.lon, pose.lat), m.c) < Math.min(m.r * 0.55, 0.06) || partOf(run, t) > 0.985; const who = near_ ? m.id : id; if (who) snd.play('tick', who); if (who && slow) { glowOf[who] = 1; lastLit = who; } }
-    const keep = spinning ? lastLit : looking || run.phase === 'drop' ? M().head.id : 0, u = run.phase === 'drop' ? partOf(run, t) : 0, beat = looking ? 0.72 + 0.28 * Math.cos((t - run.at) / 900 * Math.PI * 4) : 1;
+    let any = false; const looking = run.phase === 'look';
+    if (casino) any = casinoLights(t);
+    const keep = looking || run.phase === 'drop' ? M().head.id : 0, u = run.phase === 'drop' ? partOf(run, t) : 0, beat = looking && !calm ? 0.74 + 0.26 * Math.cos(clamp((t - run.at - 320) / 540) * Math.PI * 2) : 1;      // (it lands and stays; one breath; then the fall)
     for (let i = 1; i < 256; i++) {
-      const v = glowOf[i]; let g = v; if (i !== keep) g = v < 0.012 ? 0 : v * Math.exp(-dt / (spinning ? 0.42 : 0.16)); else if (looking) g = beat; else if (u > 0) g = 1 - smooth((u - 0.52) / 0.3) * 0.999; if (g !== v || G.palette[i * 4] !== Math.round(g * 255)) { glowOf[i] = g < 0.003 ? 0 : g; const b = Math.round(glowOf[i] * 255); if (b !== G.palette[i * 4]) { G.palette[i * 4] = b; any = true; } }
+      const v = glowOf[i]; let g = v; if (i !== keep) g = v < 0.012 ? 0 : v * Math.exp(-dt / 0.16); else if (looking) g = beat; else if (u > 0) g = 1 - smooth((u - 0.52) / 0.3) * 0.999; if (g !== v || G.palette[i * 4] !== Math.round(g * 255)) { glowOf[i] = g < 0.003 ? 0 : g; const b = Math.round(glowOf[i] * 255); if (b !== G.palette[i * 4]) { G.palette[i * 4] = b; any = true; } }
     }
     if (any) G.paint();
   }
@@ -260,7 +275,7 @@ export function createStage(app, o = {}) {
     }
     soft += ((['fask', 'find', 'fheld', 'show', 'gold'].includes(P) || (P === 'fly' && u > 0.88) ? 0 : 1) - soft) * Math.min(1, dt * 9);
     const dlon = Math.abs(Math.atan2(Math.sin(pose.lon - was.lon), Math.cos(pose.lon - was.lon))), moving = P === 'spin' && T && !calm;
-    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) : 0; show.spinSign = way > 0 || kindOf(run.i, nStops) === 'hop' ? 1 : -1; if (T && T.axis) show.axis = T.axis;
+    show.spin = moving ? Math.max(dlon * Math.cos(pose.lat), Math.abs(pose.lat - was.lat)) / 6.2832 * Math.min(2, 0.0167 / Math.max(dt, 0.004)) * 0.4 : 0; show.spinSign = (T && T.sign) || 1; show.casino = !!casino; if (T && T.axis) show.axis = T.axis;
     if (!usaOn) turnLights(t, dt);
     const s = G.stop(), r = s ? s.head.r : 0.1; if (s) { const fd = Math.max(poseFor(s).dist, closeFor(s).dist) * 1.25; near = clamp(1 - (Math.log(pose.dist) - Math.log(fd)) / Math.max(0.25, Math.min(1.4, Math.log(space.dist * 0.93 / fd)))); near = P === 'fly' ? near * clamp(1 - u * 4) : smooth(near); } else near = 0;
     show.time = calm ? 0 : (t - t0) / 1000; show.near = near;
@@ -303,7 +318,7 @@ export function createStage(app, o = {}) {
     // (the first stop: here before anybody can ask; its picture drawn once, unseen, so the first spin is no hitch)
     if (run.stops.length) { const first = run.stops[0].key; await sure(() => fetchStop(first)); if (dead) return; G.use(GL.get(first)); closeFor(GL.get(first)); G.warm(poseFor(GL.get(first)), show); G.use(null); G.frame(pose, show); }
     if (nStates) { const w = async () => { await sure(fetchUsa); if (dead || !A) return; await rest(); if (!flatOn()) A.warm(pose, show); }; if (run.stops.length) w(); else await w(); }
-    deck(true); if (o.autoplay) go(1);
+    deck(true); if (o.autoplay) go(0);
   })();
   return {
     el, ready: readyP, run: () => run, globe: () => G, pose: () => pose, usa: () => A, usaInfo: () => usa.info, view: () => view, show, channels: ch, go, put, lens: () => LK, names: () => names, fingers: T2, aim: () => aim, name: i => { const ok = choose(run, i, now()); hud.found(run); return ok; }, lock: () => { if (lockIn(run, now())) { began('fheld'); return true; } return false; }, state: () => ({ phase: run && run.phase, i: run && run.i, q: run && run.q, j: run && run.j, leg: run && run.leg, ok: run && run.ok, marks: run && run.marks, left: run && leftOf(run, now()), ...(G ? G.info() : {}) }),

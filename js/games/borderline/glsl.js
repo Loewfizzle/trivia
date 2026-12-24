@@ -38,9 +38,11 @@ uniform vec3 uSkyA, uSkyB, uNebA1, uNebB1, uNebA2, uNebB2; uniform int uSkyIs;
 uniform vec3 uR, uU, uF; uniform vec4 uLens; /* tan half across, tan half up, the shift up, the height over the ground */
 uniform sampler2D uWorldId, uLights, uRelief, uPal, uNearId, uSdf; uniform sampler2D uWideId; uniform float uWReach, uWExt, uBall, uSky; /* the country question's own map, farther out · the ball sinks away as the flat map lies down · the sky's mood then */
 uniform float uGlow, uSpin, uNear, uReach, uExt, uSdfExt, uDeep, uLift, uFillAll, uPx;
-uniform vec3 uE, uN; uniform vec2 uRes; uniform float uTime;
+uniform vec3 uE, uN; uniform vec2 uRes; uniform float uTime, uCasino;
 const float PI = 3.14159265;
 vec4 pal(sampler2D t, ivec2 p, ivec2 size, bool wrap) { p.x = wrap ? (p.x + size.x) % size.x : clamp(p.x, 0, size.x - 1); p.y = clamp(p.y, 0, size.y - 1); int id = int(texelFetch(t, p, 0).r * 255.0 + 0.5); vec4 c = texelFetch(uPal, ivec2(id, 0), 0); return vec4(c.rgb, id > 0 ? 1.0 : 0.0); }
+/* THE CASINO SPIN's lights: the palette's second row = each country's own colour × how bright it is, and that brightness */
+vec4 casino(sampler2D t, vec2 uv, ivec2 size, bool wrap) { ivec2 p = ivec2(floor(uv * vec2(size))); p.x = wrap ? (p.x + size.x) % size.x : clamp(p.x, 0, size.x - 1); p.y = clamp(p.y, 0, size.y - 1); return texelFetch(uPal, ivec2(int(texelFetch(t, p, 0).r * 255.0 + 0.5), 1), 0); }
 vec4 who(sampler2D t, vec2 uv, ivec2 size, bool wrap) { vec2 p = uv * vec2(size) - 0.5; ivec2 i = ivec2(floor(p)); vec2 f = p - floor(p); return mix(mix(pal(t, i, size, wrap), pal(t, i + ivec2(1, 0), size, wrap), f.x), mix(pal(t, i + ivec2(0, 1), size, wrap), pal(t, i + ivec2(1, 1), size, wrap), f.x), f.y); }
 float dots(vec3 n, float step) { float la = asin(clamp(n.y, -1.0, 1.0)) / step, row = floor(la), k = max(4.0, floor(cos((row + 0.5) * step) * 2.0 * PI / step)); vec2 q = vec2(fract((atan(n.x, n.z) / (2.0 * PI) + 0.5) * k), la - row) - 0.5; return length(q); }
 /* THE SKY (look.js SKY): s = the page, -1 … 1 upwards; three colours, a shape of its own */
@@ -78,13 +80,14 @@ void main() {
     else if (wide) { w = who(uWideId, vec2(0.5 + q.x / uWExt * 0.5, 0.5 - q.y / uWExt * 0.5), ivec2(1024), false); w.a = clamp((w.a - 0.5) / max(fwidth(w.a), 0.04) + 0.5, 0.0, 1.0); }
     else { w = who(uWorldId, vec2(lon, la01), ivec2(2048, 1024), true); w.a = smoothstep(0.25, 0.75, w.a); }
     float land = w.a, md = moodAt(a), cr = crest(a), lime = limeAt(a), pp = paperAt(md); vec3 gold = mix(uLightsA, uLightsB, md) * (1.0 - pp);
+    vec4 lit = vec4(0.0); if (uCasino > 0.5) { if (close) lit = casino(uNearId, vec2(0.5 + q.x / uExt * 0.5, 0.5 - q.y / uExt * 0.5), ivec2(1024), false); else if (wide) lit = casino(uWideId, vec2(0.5 + q.x / uWExt * 0.5, 0.5 - q.y / uWExt * 0.5), ivec2(1024), false); else lit = casino(uWorldId, vec2(lon, la01), ivec2(2048, 1024), true); }
     vec2 blur = vec2(uSpin, 0.0);
     float li = texture2D(uLights, uv).r, big = smoothstep(3.0, 9.0, 0.00307 / (uPx * t));      /* big: one point of the lights' picture covers many pixels — there the light lives in the dots, never as a smear */
     if (uSpin > 0.0005) { float j = hash(gl_FragCoord.xy) * 0.125; li = 0.0; for (int i = 0; i < 8; i++) li += texture2D(uLights, uv + blur * (float(i) * 0.125 + j)).r; li *= 0.24; land = mix(land, 0.4, min(0.75, uSpin * 26.0)); }
     vec3 sea = mix(uSeaA, uSeaB, md), ground = mix(uLandA, uLandB, md), dotC = mix(uDotsA, uDotsB, md), edgeC = mix(uEdgeA, uEdgeB, md);
     if (uGlow > 0.5) {
       vec2 gq = q / uSdfExt; float under = uLift > 0.0 && max(abs(gq.x), abs(gq.y)) < 0.985 ? smoothstep(-0.06, 0.0, (texture2D(uSdf, vec2(0.5 + gq.x * 0.5, 0.5 - gq.y * 0.5)).r * 255.0 - 128.0) / 127.0) : 0.0;
-      vec3 g = gold * li * land * mix(0.9, 0.16, big) * (1.0 - under) + mix(uEdgeA, uLineB, 0.8) * cr * 0.7 + uHot * (lime * 0.5 + w.r * 0.45);
+      vec3 g = gold * li * land * mix(0.9, 0.16, big) * (1.0 - under) + mix(uEdgeA, uLineB, 0.8) * cr * 0.7 + uHot * (lime * 0.5 + w.r * 0.45) + lit.rgb * land * 0.42;
       col = mix(col, (g + edgeC * rim * 0.12) * (1.0 - pp), hit);
     } else {
       float relief = (texture2D(uRelief, uv).r - 0.5) * 2.0;
@@ -108,7 +111,7 @@ void main() {
       vec3 o = mix(sea, g, land);
       o += gold * smoothstep(0.02, 0.75, li) * land * mix(1.05, 0.13 + dt * 1.35, big);
       o = lay(o, edgeC, rim * 0.95 + (1.0 - face) * 0.10, pp);
-      o = mix(o, uHot * (0.78 + relief * 0.1), w.r * land * 0.86);
+      o = mix(o, uHot * (mix(0.78, 1.0, pp) + relief * 0.1), w.r * land * 0.86); lit *= land * mix(0.84, 0.94, pp); o = o * (1.0 - lit.a) + lit.rgb * (0.94 + relief * 0.1);
       o = mix(o, uPickC * mix(0.8, 1.0, pp), w.g * land * 0.72);                      /* (the wrong pick flashes once; after that it is an outline only) */
       o = lay(o, mix(mix(uEdgeA, uLineB, 0.85), uCrestC, pp), cr * mix(0.22 + land * 0.46 + dt * 0.6, 1.0, pp), pp); o = lay(o, uHot, lime * (0.08 + land * 0.24 + dt * 0.35), pp);
       if (uLift > 0.001 && (close || wide)) {                                           /* the block's own light on the ground, and its soft shade on the far side of the lamp */
@@ -128,7 +131,7 @@ void main() {
 export const LINE_V = SHARED + /* glsl */`
 attribute vec4 aA, aB; attribute vec4 aIds;
 uniform mat4 uVP; uniform vec3 uC; uniform float uS, uLiftBy, uWide, uReach, uNear, uWReach, uOwn, uDim, uDash, uGlow; uniform vec2 uRes, uKind; /* kind: x = 0 the globe's light set, 1 the sharp one, 2 the block's own, 3 the question's wide one · y = 1 smear */
-uniform vec3 uAxis; uniform float uSmear; uniform sampler2D uPal;
+uniform vec3 uAxis; uniform float uSmear, uCasino; uniform sampler2D uPal;
 varying float vSide, vFade, vWide, vRim, vLen, vAlong, vDash; varying vec3 vCol;
 vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return p * c + cross(uAxis, p) * s + uAxis * dot(uAxis, p) * (1.0 - c); }
 void main() {
@@ -156,7 +159,7 @@ void main() {
   vSide = side * half_; vWide = w * 0.5; vLen = l; vAlong = e < 0.5 ? -half_ : l + half_;
   float high = dot(uEye, uEye) - 1.0; vRim = !ground ? 1.0 : smoothstep(0.0, 0.16 * min(1.0, high * 1.4) + 0.004, up);
   vFade = show; if (pick > 0.5 && ground) vDash = (aA.w + (e < 0.5 ? 0.0 : length(aB.xyz - aA.xyz))) * uDash;
-  vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, uCrestC, min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, uLitC, hot); vCol = mix(vCol, uPickC, pick); if (uGlow > 0.5) vCol *= (1.0 - paperAt(md)) * (1.0 - 0.75 * pick);
+  vCol = mix(uLineA, uLineB, md); vCol = mix(vCol, uCrestC, min(1.0, cr)); vCol = mix(vCol, uHot, min(1.0, lime * 0.9)); vCol = mix(vCol, uLitC, hot); if (uCasino > 0.5) { vec4 la = texelFetch(uPal, ivec2(int(aIds.x + 0.5), 1), 0), lb = texelFetch(uPal, ivec2(int(aIds.y + 0.5), 1), 0); if (lb.a > la.a) la = lb; vCol = mix(vCol, mix(la.rgb / max(la.a, 0.01), vec3(1.0), 0.45 * (1.0 - paperAt(md))), la.a); } vCol = mix(vCol, uPickC, pick); if (uGlow > 0.5) vCol *= (1.0 - paperAt(md)) * (1.0 - 0.75 * pick);
 }`;
 export const LINE_F = /* glsl */`
 precision highp float; uniform float uAlpha, uGlow, uGlowBy; uniform vec4 uTint; varying float vSide, vFade, vWide, vRim, vLen, vAlong, vDash; varying vec3 vCol;

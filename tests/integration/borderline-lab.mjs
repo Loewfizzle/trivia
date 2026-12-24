@@ -57,6 +57,14 @@ const jobs = {
     const jobs_ = list.flatMap(l => [['open', 'spin', 'look', 'q', 'right', 'wave', 'cap', 'capright'].some(on) && world, ['flash', 'wrong', 'capwrong'].some(on) && miss, ['find', 'told', 'beat', 'gold', 'statecap'].some(on) && usa, on('end') && last].filter(Boolean).map(f => () => f(l)));
     await Promise.all(Array.from({ length: 5 }, async () => { while (jobs_.length) await jobs_.shift()(); }));
   },
+  /** THE CASINO SPIN (--looks … · --kind first | hop | last): the storm, the slow-down, the jumps, the doubt, the landing */
+  async casino() {
+    const kind = opt('kind', 'first'), at = { first: [120, 700, 1500, 2050, 2620, 3250], hop: [120, 420, 800, 1150, 1450, 1750], last: [120, 700, 1200, 1700, 2100, 2600] }[kind];
+    await Promise.all(opt('looks', 'hologram').split(',').map(async l => {
+      const g = await open(`look=${l}&part=world&stops=3&seed=${opt('seed', 'a')}&autoplay=right`), k = { first: 0, hop: 1, last: 2 }[kind]; if (k) { await g.until('tell', 1); for (let i = 1; i < k; i++) { await g.until('spin'); await g.until('tell', 1); } } await g.until('spin');
+      let t = 0; for (const [i, a] of at.entries()) { await g.play(a - t); t = a; await g.shot(`${l}-spin-${kind}-${i + 1}`); } await g.until('look', null, 60); await g.shot(`${l}-spin-${kind}-7`); await g.play(170); await g.shot(`${l}-spin-${kind}-8`); await g.close();
+    }));
+  },
   async end() { const g = await open('country=chad&seed=a&autoplay=mix'); await g.until('end', null, 600); await g.shot('60-the-end'); await g.close(); },
 };
 /** THE WORLD, LOOKED AT: every country's question + its capital, and both reveals (--sheet all | a,b,c · --shots q,wrong,right,cap,capwrong,capright) — one page visits many */

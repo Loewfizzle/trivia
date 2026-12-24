@@ -94,7 +94,7 @@ export function askPose(m, view, { must = [], space, lean = 24 } = {}) {
   p.dist = best.dist; p.lon = lon - best.dx * p.dist / f / max(0.3, cos(lat)); p.lat = lat; p.sy = mid / h + best.dy / h; return p;
 }
 /** THE WHIRL's speed over its time: up fast, then slower and slower — a table of how far it has come (0 … 1) */
-const WHIRL = (() => { const n = 256, a = new Float64Array(n + 1); for (let i = 1; i <= n; i++) { const u = (i - 0.5) / n; a[i] = a[i - 1] + smooth(u / 0.16) * (1 - u) ** 2.35 + 0.0006; } for (let i = 1; i <= n; i++) a[i] /= a[n]; return a; })();
+const WHIRL = (() => { const n = 256, a = new Float64Array(n + 1); for (let i = 1; i <= n; i++) { const u = (i - 0.5) / n; a[i] = a[i - 1] + smooth(u / 0.16) * (1 - u) ** 1.1 + 0.0006; } for (let i = 1; i <= n; i++) a[i] /= a[n]; return a; })();
 export const whirl = t => { const x = clamp(t) * 256, i = min(255, Math.floor(x)); return lerp(WHIRL[i], WHIRL[i + 1], x - i); };
 const wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
 /** the lens, the lean, the height: between two poses (the height as we feel it: by ratio) */
@@ -102,16 +102,17 @@ export const mix = (a, b, t, o = {}) => { o.dist = exp(lerp(log(a.dist), log(b.d
 /** from one place to another, straight over the ground (short ways: the push-in, the lean over the flat map) */
 export const glide = (a, b, t, o = {}) => { mix(a, b, t, o); const d = wrap(b.lon - a.lon); o.lon = a.lon + d * t; o.lat = lerp(a.lat, b.lat, t); o.px = lerp(a.px || 0, b.px || 0, t); o.py = lerp(a.py || 0, b.py || 0, t); return o; };
 /**
- * THE TRIP to a stop, from wherever the camera is: `spin(t)` → `drop(t)`, t = 0 … 1 each. first + last: out to space, whole turns round the axis (`way` = +1 / −1), the target slides
+ * THE TRIP to a stop, from wherever the camera is: `spin(t)` → `drop(t)`, t = 0 … 1 each. first + last: out to space, one calm turn round the axis — slow enough to see the countries flash
+ * (casino.js) —, never less than WHIRL_MIN (`way` = +1 / −1: a flick's own way; 0: the shorter one that is long enough), the target slides
  * under the middle at the end. hop: out to the whole globe, along the shortest line over the ground. Every spin ends in `space` over the stop: THE LOOK; the drop starts there.
  */
-export function trip(from, to, { kind, space, way = 1 }) {
+export function trip(from, to, { kind, space, way = 0 }) {
   const o = {}, A = dirOf(from.lon, from.lat), B = dirOf(to.lon, to.lat), ang = between(A, B);
   if (kind === 'hop') {
     const up = space, s = sin(ang) || 1;
     const axis = ang > 1e-4 ? cross(A, B).map(v => v / s) : [0, 1, 0];
-    return { axis, up, spin(t) { mix(from, up, easy(t * 1.12), o); const e = easy(t * 1.04), p = ang > 1e-4 ? [0, 1, 2].map(i => (A[i] * sin((1 - e) * ang) + B[i] * sin(e * ang)) / s) : B, l = lonLat(p); o.lon = l[0]; o.lat = l[1]; return o; }, drop(t) { mix(up, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
+    return { axis, up, spin(t) { mix(from, up, easy(t * 2.1), o); const e = easy(t * 1.3), p = ang > 1e-4 ? [0, 1, 2].map(i => (A[i] * sin((1 - e) * ang) + B[i] * sin(e * ang)) / s) : B, l = lonLat(p); o.lon = l[0]; o.lat = l[1]; return o; }, drop(t) { mix(up, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
   }
-  const turn = wrap(to.lon - from.lon), more = (kind === 'first' ? 2 : 1) * 2 * PI, all = way > 0 ? (turn > 0 ? turn : turn + 2 * PI) + more : (turn < 0 ? turn : turn - 2 * PI) - more;
-  return { axis: [0, 1, 0], up: space, spin(t) { mix(from, space, smooth(t * 3.2), o); const e = whirl(t); o.lon = to.lon - all * (1 - e); o.lat = lerp(from.lat, to.lat, smooth((e - 0.25) / 0.75)); return o; }, drop(t) { mix(space, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
+  const turn = wrap(to.lon - from.lon), least = kind === 'first' ? 80 * PI / 180 : 60 * PI / 180, right = turn > 0 ? turn : turn + 2 * PI, one = right >= least ? right : right + 2 * PI, two = 2 * PI - right >= least ? right - 2 * PI : right - 4 * PI, all = way > 0 ? one : way < 0 ? two : one <= -two ? one : two;
+  return { axis: [0, 1, 0], sign: all > 0 ? 1 : -1, up: space, spin(t) { mix(from, space, smooth(t * 3.2), o); const e = whirl(t); o.lon = to.lon - all * (1 - e); o.lat = lerp(from.lat, to.lat, smooth((e - 0.25) / 0.75)); return o; }, drop(t) { mix(space, to, easy(t), o); o.lon = to.lon; o.lat = to.lat; return o; } };
 }

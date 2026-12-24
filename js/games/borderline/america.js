@@ -1,6 +1,7 @@
 // BORDERLINE — AMERICA'S OWN SHOW (docs/borderline.md "PLAYING AMERICA"): what each of the fifty states looks like now — how high it stands, how full, lit, the wrong pick — and the names
 // on the map. stage.js says WHEN; the numbers go to the picture through flat.js's small table. Every one of them is a channel here too: a skip always lands right.
 import { layout, placeOf, onTable, offTable, unproject, project, away, world, HIGH, apart } from './table.js';
+import { gaps } from './casino.js';
 import { stateNow, shownOf, toldAt } from './stop.js';
 import { stateBy } from './states.js';
 import { smooth, clamp } from './camera.js';
@@ -11,7 +12,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   const C = Array.from({ length: 51 }, () => KEYS.map(() => ({ v: 0, a: 0, b: 0, at: 0, ms: 0, e: smooth }))), idOf = key => usa.info.states[key].id, show = { show: 1, cur: 0, cap: [0, 0], from: [0, 0], heart: [0, 0] };
   const to = (key, k, b, ms = 0, wait = 0, e = smooth) => { const c = C[idOf(key)][KEYS.indexOf(k)]; c.a = c.v; c.b = b; c.at = now() + wait; c.ms = calm ? Math.min(ms, 200) : ms; c.e = e; if (!ms && !wait) c.v = b; };
   const api = { L: null, live: null, lines, edge: 0.95, look: show, close: 0 };
-  let run = null, hov = null, shown = 0, path = [], hopAt = 0, hopMs = 1, lastHop = -1;
+  let run = null, hov = null, shown = 0, path = [], hopAt = 0, hops = [0], lastHop = -1;
   const flash = (key, v = 1) => { to(key, 'lit', v, 0); }, dim = (key, ms = 260) => to(key, 'lit', 0, ms), looks = key => { const i = run.find.put.indexOf(key); hud.handle(key, i < 0 ? (hov === key ? 'on' : '') : hov === key ? 'on' : 'put'); };
   /** a small state's own shape, for its handle: an svg path in a square of 100 */
   const silhouette = key => {
@@ -57,7 +58,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   api.gold = r => { api.showAll(r); hud.tagsOff(); r.states.forEach(s => { to(s.key, 'pale', 1, 700); to(s.key, 'fill', 0, 700); to(s.key, 'lift', 0.32, 600); }); show.cur = 0; };
   api.hop = (r, ms) => {
     if (r.j) { const was = r.states[r.order[r.j - 1]], ok = r.smarks[r.order[r.j - 1]][1]; to(was.key, 'fill', ok ? 1 : 0); to(was.key, 'pale', ok ? 0 : 1, 200); to(was.key, 'lift', 0.32, 260); } show.cur = 0;
-    const goal = stateNow(r), others = r.states.filter(s => s !== goal), n = r.j ? 3 : 7; path = []; for (let i = n - 1; i > 0; i--) path.unshift(others[(i * 3 + r.j) % others.length].key); path.push(goal.key); for (let i = 1; i < path.length; i++) if (path[i] === path[i - 1]) path[i - 1] = others[(others.findIndex(s => s.key === path[i]) + 1) % others.length].key; hopAt = now(); hopMs = ms; lastHop = -1;
+    const goal = stateNow(r), others = r.states.filter(s => s !== goal), n = r.j ? 5 : 8; path = []; for (let i = n - 1; i > 0; i--) path.unshift(others[(i * 3 + r.j) % others.length].key); path.push(goal.key); for (let i = 1; i < path.length; i++) if (path[i] === path[i - 1]) path[i - 1] = others[(others.findIndex(s => s.key === path[i]) + 1) % others.length].key; hopAt = now(); hops = [...gaps(n - 1, ms * 0.73, 1.2, 1.2), ms * 0.73]; lastHop = -1;
   };
   api.land = r => { lastHop = path.length; path = []; for (const s of r.states) if (s !== stateNow(r)) dim(s.key, 160); const s = stateNow(r); show.cur = idOf(s.key); to(s.key, 'pale', 0, 200); to(s.key, 'fill', 0); to(s.key, 'lift', 1, 320, 0, spring); to(s.key, 'lit', 0, 420); const c = usa.info.cities[s.key][0]; show.cap = [c[1], c[2]]; };
   api.tell = r => { const s = stateNow(r); show.cur = idOf(s.key); if (!r.ok) { to(s.key, 'pale', 1, 260); to(s.key, 'lift', 0.4, 520, 120); } const p = placeOf(api.L, usa.info, s.key, show.cap); show.from = p.at; };
@@ -66,7 +67,7 @@ export function createAmerica({ usa, F, G, hud, now, calm, snd, lines }) {
   api.frame = (r, t) => {
     if (r.phase === 'show') { const n = shownOf(r, t), all = r.states.length; while (shown < n) reveal(r, shown++); if (shown === all && t - r.at >= toldAt(r, all)) { shown++; pickOff(r, all - 1); rest(r); } }      // (the beat at the end: only the five true ones)
     if (r.phase === 'gold') show.from = [api.L.pose.px, api.L.pose.py + 0.02];
-    if (r.phase === 'hop' && path.length) { const u = clamp((t - hopAt) / (hopMs * 0.86)), i = Math.min(path.length - 1, Math.floor((1 - (1 - u) ** 1.7) * path.length)); if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
+    if (r.phase === 'hop' && path.length) { let i = 0; while (i + 1 < hops.length && t - hopAt >= hops[i + 1]) i++; if (i !== lastHop) { if (lastHop >= 0) dim(path[lastHop], 220); lastHop = i; flash(path[i]); to(path[i], 'lift', i === path.length - 1 ? 1 : 0.7, 90); if (i < path.length - 1) to(path[i], 'lift', 0.32, 200, 100); snd.play('light', i, path.length); } }
     for (let id = 1; id <= 50; id++) for (let k = 0; k < 6; k++) { const c = C[id][k]; if (c.v !== c.b) { const u = c.ms ? (t - c.at) / c.ms : t >= c.at ? 1 : 0; c.v = u >= 1 ? c.b : u <= 0 ? c.a : c.a + (c.b - c.a) * c.e(u); } F.st[k < 4 ? id * 4 + k : (128 + id) * 4 + k - 4] = c.v; }
   };
   const at = (key, p, up = 0) => { const q = placeOf(api.L, usa.info, key, p || usa.info.states[key].label), lift = C[idOf(key)][0].v * HIGH; return G.at(world(q.at, up * lift)); };

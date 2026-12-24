@@ -66,6 +66,8 @@ export async function loadWorld() {
   return {
     lines: segments(b.part('p', Int16Array), b.part('a', Uint16Array)), id, lights, relief,
     country: name => byName.get(name) || null, countryOf: id_ => byId.get(id_) || null, city: name => { const q = maps.cities[name]; return q ? { code: q[0], lat: q[1], lon: q[2] } : null; },
+    /** every country as THE CASINO SPIN needs it: { id, v (its middle, a direction), area (square degrees) } */
+    places() { const a = new Float64Array(256); for (let y = 0; y < 180; y++) { const k = Math.cos((89.5 - y) * Math.PI / 180); for (let x = 0; x < 360; x++) a[grid[y * 360 + x]] += k; } return [...byId.values()].map(c => { const o = c.lon * Math.PI / 180, l = c.lat * Math.PI / 180; return { id: c.id, v: [Math.cos(l) * Math.sin(o), Math.sin(l), Math.cos(l) * Math.cos(o)], area: a[c.id] }; }).filter(p => p.area > 0.4); },
     /** who is at a place (radians): a country's number, 0 = the sea */
     who(lon, lat) { const x = Math.floor(((lon * 180 / Math.PI + 180) % 360 + 360) % 360), y = Math.max(0, Math.min(179, Math.floor(90 - lat * 180 / Math.PI))); return grid[y * 360 + x]; },
   };

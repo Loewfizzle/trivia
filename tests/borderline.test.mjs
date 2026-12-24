@@ -84,10 +84,10 @@ test('THE DEAL: the same seed = the same day, five different countries, the answ
 
 /** plays a run by the frame; `at(run, now)` may act → every step with when it began */
 const play = (n, act = () => {}, ms = 16) => { const r = run('t', n), log = []; let t = 0; start(r, 0); log.push(['spin', 0]); while (r.phase !== 'end' && t < 2e5) { t += ms; for (const p of step(r, t)) log.push([p, r.at]); act(r, t, p => log.push([p, r.at])); } return { r, log, t }; };
-test('ONE STOP: its steps in order; the spins as long as they were (3.25 / 1.05 / 2.3 s), then the whole globe for 0.9 s, then 1.9 s of falling; the clock is 8 s and runs in a question only', () => {
+test('ONE STOP: its steps in order; the spins 3.5 / 1.9 / 2.8 s (THE CASINO SPIN), then the whole globe for 0.9 s, then 1.9 s of falling; the clock is 8 s and runs in a question only', () => {
   const { r, log } = play(5, (r_, t, say) => { if (r_.phase === 'q' && t - r_.at > 1000) { answer(r_, askOf(r_).right, t); say('held'); } });
   assert.deepEqual(log.slice(0, 12).map(l => l[0]), ['spin', 'look', 'drop', 'ask', 'q', 'held', 'tell', 'turn', 'ask', 'q', 'held', 'tell']); assert.equal(log.at(-1)[0], 'end');
-  const trips = log.map((l, i) => (l[0] === 'spin' ? log[i + 1][1] - l[1] : 0)).filter(Boolean); assert.equal(trips.length, 5); assert.deepEqual(trips, [3250, 1050, 1050, 1050, 2300]); assert.equal(LONG.look, 900); assert.equal(LONG.drop, 1900); for (const [i, l] of log.entries()) if (l[0] === 'look') { assert.equal(log[i + 1][1] - l[1], 900); assert.equal(log[i + 2][1] - log[i + 1][1], 1900); }
+  const trips = log.map((l, i) => (l[0] === 'spin' ? log[i + 1][1] - l[1] : 0)).filter(Boolean); assert.equal(trips.length, 5); assert.deepEqual(trips, [3500, 1900, 1900, 1900, 2800]); assert.equal(LONG.look, 900); assert.equal(LONG.drop, 1900); for (const [i, l] of log.entries()) if (l[0] === 'look') { assert.equal(log[i + 1][1] - l[1], 900); assert.equal(log[i + 2][1] - log[i + 1][1], 1900); }
   assert.ok(r.marks.flat().every(m => m === true)); assert.ok(r.used.flat().every(u => u > 1000 && u < 1020)); assert.deepEqual([0, 1, 4].map(i => kindOf(i, 5)), ['first', 'hop', 'last']); assert.equal(kindOf(0, 1), 'first');
   for (const p of ['spin', 'drop', 'ask', 'tell', 'turn', 'home', 'open']) { const x = run('t', 1); x.phase = p; assert.equal(leftOf(x, 5000), CLOCK - (p === 'tell' ? 0 : 0), p); }
 });
@@ -131,7 +131,7 @@ test('THE COUNTRY QUESTION stands far out: never under 44 pt nor over what it ma
 });
 test('THE TRIPS: each starts where the camera is and ends on the stop, no jump on the way; the whirl only ever slows after its start', () => {
   const v = VIEWS[1], space = spacePose(v.w, v.h, 0.3, 0.2), P = STOPS.filter((_, i) => i % 12 === 0).slice(0, 12).map(s => stopPose(bin.get(s.key).head, v)), spot_ = p => dirOf(p.lon, p.lat);
-  for (const kind of ['first', 'hop', 'last']) for (const way of [1, -1]) for (let i = 0; i < 12; i++) {
+  for (const kind of ['first', 'hop', 'last']) for (const way of [0, 1, -1]) for (let i = 0; i < 12; i++) {
     const a = kind === 'first' ? space : P[(i + 5) % 12], b = P[i], T = trip(a, b, { kind, space, way }), p0 = { ...T.spin(0) }; assert.ok(between(spot_(p0), spot_(a)) < 1e-6 && Math.abs(p0.dist - a.dist) < 1e-6);
     const m0 = { ...T.spin(1) }, m1 = { ...T.drop(0) }, z = { ...T.drop(1) }; assert.ok(between(spot_(m0), spot_(m1)) < 1e-6 && Math.abs(m0.dist / m1.dist - 1) < 1e-6 && Math.abs(m0.tilt - m1.tilt) < 1e-6); if (kind !== 'hop') assert.ok(Math.abs(m0.dist / space.dist - 1) < 1e-9, 'the whole globe before the fall'); assert.ok(between(spot_(z), spot_(b)) < 1e-6 && Math.abs(z.dist - b.dist) < 1e-9 && z.sy === b.sy);
   }
@@ -146,7 +146,7 @@ test('THE PAGE: noindex, linked from nowhere, mapped like cleanUrls, in THE PAGE
   for (const f of files) { const s = code(J + f); assert.doesNotMatch(s, /firebase|\broom\.js|report\.js|core\/progress|navigator\.vibrate/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /localStorage/, f); if (f !== 'lab.js') assert.doesNotMatch(s, /\/api\//, f); } assert.match(code(`${J}lab.js`), /startsWith\('\/api\/'\)[\s\S]*Promise\.reject/);
   assert.match(code(`${J}lab.js`), /made with Natural Earth/); assert.match(code(`${J}lab.js`), /NASA Earth Observatory, Black Marble 2016/); assert.match(code(`${J}lab.js`), /Jesse Allen/); assert.match(code(`${J}lab.js`), /generated with ElevenLabs/); assert.match(code(`${J}lab.js`), /U\.S\. Census Bureau/); assert.equal((code(`${J}lab.js`).match(/localStorage/g) || []).length, 4, 'SOUND ON / OFF + what this phone has had are all it keeps'); assert.match(code(`${J}lab.js`), /try \{ const v = JSON\.parse\(localStorage/); assert.match(code(`${J}lab.js`), /try \{ localStorage\.setItem\(HAD/);
   for (const f of files) assert.doesNotMatch(code(J + f), /botblitz/, f);
-  for (const f of ['questions.js', 'countries.js', 'touch.js', 'names.js', 'states.js', 'stop.js', 'camera.js', 'table.js', 'finger.js', 'mix.js', 'sound.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
+  for (const f of ['questions.js', 'countries.js', 'touch.js', 'names.js', 'states.js', 'stop.js', 'camera.js', 'table.js', 'finger.js', 'mix.js', 'sound.js', 'look.js', 'title.js', 'casino.js']) assert.doesNotMatch(code(J + f), /document|window|three|Date\.now|performance/, `${f} is pure`);
 });
 test('NO PILLS, no emoji, no "loading" words; right + wrong are SHAPES (solid / an open frame / a dashed frame)', () => {
   const css = read('css/borderline.css'); for (const p of ['borderline-lab.html', 'css/borderline.css', ...files.map(f => J + f)]) { assert.doesNotMatch(read(p), /\p{Extended_Pictographic}/u, p); assert.doesNotMatch(code(p), /'[^']*\b(loading|please wait|slowing down)\b[^']*'/i, p); }
