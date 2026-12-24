@@ -2460,6 +2460,20 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
   - **WEAPON GATES are steel too,** like × and ÷.
   - **A typical run is about 2:30.**
   - **ORDER (replaces P3A's):** P3B the hunt · P3C BLITZ (five right in a row) + GUARDED GATES · P3D boss + OVERTIME · P3E leaderboards · P4 daily · P5 cards, enemy names, polish.
+- **BOT BLITZ P3C — THE OWNER'S DECISIONS (Ben, Dec 24):**
+  - **THE LEADER:** the first bot is YOU. About 2.2 to 2.5 times a drone's size, white body with a blue band, always at the army's true centre. The small blue drones group around him, join and die.
+  - **ARMOUR:** edge hits only cost drones. A direct hit on the leader, or losing the last drone, cracks his armour. A second one while cracked ends the run. The mothership or a SHIELD repairs him.
+  - **MEGA BOT's laser goes through EVERYTHING,** gray steel included.
+  - **ONE COLOUR, ONE MEANING:** blue + white = yours, red = bad (gates, losses, damage), gold = a prize, gray = can't be shot, green = jelly, pink = the magenta army only. No new purple; the saucer, the walker
+    and the Deep Space painting stay until they are replaced.
+  - **Weapon gates:** gold frame on the gray steel plate, the gun and its name stay dark.
+  - **The mothership is blue and white** (he approved a picture).
+  - **The warp takes the colour of the zone it leads to.** Never purple.
+  - **Bots gained or lost always say BOTS** ("+26 BOTS", "-54 BOTS").
+  - **The score is ten times bigger:** 10 a unit rolled, 10 a bot banked.
+  - If the armour makes the game too easy, he is fine with changing or dropping it.
+  - **ORDER (replaces P3B's):** P3C the leader · P3D the UFO as the villain with missiles, the orange BRUTE (replaces the walker; comes when you hold a special) · P3E AVALANCHE, RAMPAGE (five or more right picks in a
+    row), bodyguards, the frozen moon + storm world zones, a better end card · then the boss + OVERTIME, leaderboards, the daily, polish. Guarded gates after the boss.
 
 
 ## BORDERLINE (Ben, Dec 24)
