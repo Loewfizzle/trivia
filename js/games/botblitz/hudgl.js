@@ -1,31 +1,37 @@
-// BOT BLITZ — THE COUNT, IN THE GL PICTURE (P1 — docs/botblitz.md "THE COUNT"): the frame's last pass, at the phone's own 3× — FREEFALL's + SIDEWAYS's way: the
+// BOT BLITZ — THE COUNT + THE SPECIAL's TAG, IN THE GL PICTURE (docs/botblitz.md "THE COUNT"): the frame's last pass, at the phone's own 3× — FREEFALL's + SIDEWAYS's way: the
 // numerals are painted from their PAGE SOURCE (a hidden element with the game's css — kit/hudpaint.js#glyphSet), laid from digits, no page write in a
-// frame. Its frame = an angled tag with a pointer to the army (a shader's edges: sharp at every size). Never a pill.
+// frame. Its frame = an angled tag with a pointer UP to the army it hangs under (a shader's edges: sharp at every size). Never a pill. Beside it, while a
+// special runs, a smaller one: its icon + a bar that drains.
 import * as THREE from 'three';
 import { ADDITIVE, still, instanced, upload } from './glsl.js';
 import { glyphSet } from '../kit/hudpaint.js';
 
-const PAD = 17, TAG_H = 58, MAXQ = 24;
+const PAD = 17, TAG_H = 56, MAXQ = 24;
+/** the special's tag: its width */
+export const SP_W = 66;
 const TAG_F = /* glsl */`
-precision highp float; uniform vec2 uSize; uniform vec3 uEdge, uInk; uniform float uA, uTip; varying vec2 vUv;
+precision highp float; uniform vec2 uSize; uniform vec3 uEdge, uInk; uniform float uA, uTip, uBar; varying vec2 vUv;
 float seg(vec2 p, vec2 n, float d) { return dot(p, n) - d; }
 void main() {
   vec2 p = (vUv - 0.5) * (uSize + vec2(24.0, 40.0)); p.y = -p.y; vec2 h = uSize * 0.5;
   // a slab leaning right, two opposite corners cut + a pointer under it (px from the middle, y down)
   float lean = p.x + p.y * 0.22, d = max(abs(lean) - h.x, abs(p.y) - h.y);
   d = max(d, seg(vec2(-lean, -p.y), normalize(vec2(1.0, 1.0)), (h.x + h.y - 13.0) * 0.70711)); d = max(d, seg(vec2(lean, p.y), normalize(vec2(1.0, 1.0)), (h.x + h.y - 13.0) * 0.70711));
-  vec2 t = vec2(abs(p.x - uTip), p.y - h.y + 1.0); d = min(d, max((t.x + t.y * 0.95 - 11.0) * 0.72, -t.y));
+  if (uBar < 0.0) { vec2 t = vec2(abs(p.x - uTip), -p.y - h.y + 1.0); d = min(d, max((t.x + t.y * 0.95 - 11.0) * 0.72, -t.y)); }
   float fill = 1.0 - smoothstep(-0.5, 0.5, d), edge = (1.0 - smoothstep(-0.4, 0.6, d)) * smoothstep(-3.1, -2.1, d), out1 = (1.0 - smoothstep(1.4, 2.6, d));
-  float bar = (1.0 - smoothstep(-0.5, 0.5, abs(lean + h.x - 8.0) - 1.6)) * step(abs(p.y), h.y - 11.0), bar2 = (1.0 - smoothstep(-0.5, 0.5, abs(lean - h.x + 8.0) - 1.6)) * step(abs(p.y), h.y - 11.0);
-  vec4 c = vec4(uInk, 1.0) * out1 * 0.9; c = mix(c, vec4(uInk * 1.3, 1.0) * 0.86, fill); c = mix(c, vec4(uEdge, 1.0), max(edge, max(bar, bar2)));
+  float bar = 0.0, bar2 = 0.0, lit = 0.0;
+  if (uBar < 0.0) { bar = (1.0 - smoothstep(-0.5, 0.5, abs(lean + h.x - 8.0) - 1.6)) * step(abs(p.y), h.y - 11.0); bar2 = (1.0 - smoothstep(-0.5, 0.5, abs(lean - h.x + 8.0) - 1.6)) * step(abs(p.y), h.y - 11.0); }
+  else { float in1 = step(abs(lean), h.x - 9.0) * step(abs(p.y - h.y + 11.5), 4.0); lit = in1 * (1.0 + step((lean + h.x - 9.0) / (2.0 * h.x - 18.0), uBar)); }
+  vec4 c = vec4(uInk, 1.0) * out1 * 0.9; c = mix(c, vec4(uInk * 1.3, 1.0) * 0.86, fill); c = mix(c, vec4(uEdge, 1.0), max(edge, max(bar, bar2))); if (lit > 0.5) c = lit > 1.5 ? vec4(1.0) : vec4(uEdge * 0.28, 1.0);
   gl_FragColor = c * uA; }`;
 
 export function createHud({ src }) {
   const scene = new THREE.Scene(), cam = new THREE.Camera(), uView = { value: new THREE.Vector2(1, 1) };
   const place = 'uniform vec2 uView; vec4 bbAt(vec2 p) { return vec4(p.x * uView.x - 1.0, 1.0 - p.y * uView.y, 0.0, 1.0); }';
-  const tU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2() }, uEdge: { value: new THREE.Vector3() }, uInk: { value: new THREE.Vector3(0.02, 0.03, 0.09) }, uA: { value: 1 }, uTip: { value: 0 } };
-  const tag = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: tU, ...ADDITIVE, depthTest: false, vertexShader: `${place} uniform vec3 uAt; uniform vec2 uSize; varying vec2 vUv; void main() { vUv = uv; gl_Position = bbAt(uAt.xy + vec2(position.x, -position.y) * (uSize + vec2(24.0, 40.0)) * uAt.z); }`, fragmentShader: TAG_F })));
-  tag.renderOrder = 0; scene.add(tag);
+  const tU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2() }, uEdge: { value: new THREE.Vector3() }, uInk: { value: new THREE.Vector3(0.02, 0.03, 0.09) }, uA: { value: 1 }, uTip: { value: 0 }, uBar: { value: -1 } };
+  const mkTag = uniforms => still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms, ...ADDITIVE, depthTest: false, vertexShader: `${place} uniform vec3 uAt; uniform vec2 uSize; varying vec2 vUv; void main() { vUv = uv; gl_Position = bbAt(uAt.xy + vec2(position.x, -position.y) * (uSize + vec2(24.0, 40.0)) * uAt.z); }`, fragmentShader: TAG_F })));
+  const tag = mkTag(tU), sU = { uView, uAt: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(SP_W, TAG_H) }, uEdge: { value: new THREE.Vector3(0.22, 0.9, 1) }, uInk: tU.uInk, uA: { value: 1 }, uTip: { value: 0 }, uBar: { value: 1 } }, sp = mkTag(sU);
+  tag.renderOrder = sp.renderOrder = 0; sp.visible = false; scene.add(tag, sp);
   const q = instanced(new THREE.PlaneGeometry(1, 1), MAXQ, { aR: 4, aU: 4 }), nU = { uView, uAt: tU.uAt, tT: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uA: tU.uA };
   const nums = still(new THREE.Mesh(q.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, depthTest: false, vertexShader: `${place} uniform vec3 uAt; attribute vec4 aR, aU; varying vec2 vUv; void main() { vec2 k = vec2(position.x + 0.5, 0.5 - position.y); vUv = mix(aU.xy, aU.zw, k); gl_Position = bbAt(uAt.xy + (aR.xy + k * aR.zw) * uAt.z); }`,
     fragmentShader: 'uniform sampler2D tT; uniform vec3 uTint; uniform float uA; varying vec2 vUv; void main() { vec4 c = texture2D(tT, vUv); if (c.a < 0.004) discard; gl_FragColor = vec4(c.rgb * uTint, c.a) * uA; }' })));
@@ -48,7 +54,9 @@ export function createHud({ src }) {
     q.geo.instanceCount = j; upload(q.a.aR, j * 4); upload(q.a.aU, j * 4); wide = w;
   }
   return {
-    scene, cam, bake, tagH: TAG_H,
+    scene, cam, bake, tagH: TAG_H, uView,
+    /** the special's tag at (x, y), `left` 0 … 1 of its time · not called = not there */
+    special(on, x = 0, y = 0, left = 0, s = 1, a = 1) { sp.visible = on; if (on) { sU.uAt.value.set(x, y, s); sU.uBar.value = Math.max(0, left); sU.uA.value = a; } },
     size(w, h) { vw = w; vh = h; uView.value.set(2 / w, 2 / h); },
     half: () => wide / 2 + PAD + 8,
     /** the count `v` in its tag, its middle at (x, y) css px, `tip` = the pointer's place from the middle, `s` its punch, `a` its alpha */
@@ -59,6 +67,7 @@ export function createHud({ src }) {
       tag.visible = nums.visible = a > 0.01;
       return a > 0.01;
     },
+    hide() { tag.visible = nums.visible = false; },
     ink(c) { tU.uInk.value.set(c[0], c[1], c[2]); },
     capPt: () => (G ? G.up : 0),
     dispose() { if (tex) tex.dispose(); tag.geometry.dispose(); q.geo.dispose(); },

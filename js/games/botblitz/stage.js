@@ -1,13 +1,13 @@
-// BOT BLITZ — THE STAGE (P1 — docs/botblitz.md "THE STAGE"): the loop between the rules (engine.js: whole ticks, integers) and the picture (view.js: this frame,
+// BOT BLITZ — THE STAGE (docs/botblitz.md "THE STAGE"): the loop between the rules (engine.js: whole ticks, integers) and the picture (view.js: this frame,
 // this phone). The thumb asks, ~80 ms of damping smooths it, the smoothed + rounded place is what the RULES get and what the run's log keeps — so what you
-// see is what decides. Everything the lab page switches comes in as an option; P2's cartridge runs this same file.
+// see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { TICK_HZ, FP, LANE_HALF, START, MUL } from './tuning.js';
-import { TEST_SEED, STRESS_SEED, rowAt } from './course.js';
+import { TICK_HZ, FP, LANE_HALF, START, MUL, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN } from './tuning.js';
+import { TOUR_SEED, STRESS_SEED, COMBAT_SEED } from './course.js';
 import { createRun, steer, step, isOver, reachOf, resultOf } from './engine.js';
 import { autopilot } from './bot.js';
-import { CUES, GATE_CUE, cue, music } from './cues.js';
+import { CUES, GATE_CUE, EVENT_CUE, cue, music } from './cues.js';
 import { createView } from './view.js';
 import { ease } from './look.js';
 import { createDrag } from './controls.js';
@@ -16,32 +16,34 @@ import { endCard, header } from './endscreen.js';
 const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15;
 const BEST_KEY = 'bb:best';
 
-/** createStage(app, { look, seed, count, slow, stress, auto, tier, dpr, fps, bloom, jump, onEnd }) */
+/** createStage(app, { zone, seed, count, gun, special, slow, stress (a number of bots | 'combat'), auto, tier, dpr, fps, bloom, jump, onEnd }) */
 export function createStage(app, o = {}) {
-  const stress = o.stress || 0, seed = o.seed || (stress ? STRESS_SEED : TEST_SEED), start = o.count || stress || START, counts = !o.auto && !stress && !o.count && !o.slow && !o.seed;
+  const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : TOUR_SEED), start = o.count || stress || START, counts = !o.auto && !stress && !o.count && !o.slow && !o.seed && !o.gun && !o.special;
+  // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
+  const born = combat ? { seed, count: start, gun: MINIGUN, special: ROCKETS, also: ARC } : { seed, count: start, gun: o.gun || 0, special: o.special || 0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
   const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' })));
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { look: o.look || 'night' } }, canvas, num, title, say);
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(o.zone || 1) } }, canvas, num, title, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; } }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let run = null, look = '', state = 'open', card = null, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, prevWork = 0, frames = 0;
-  const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, run: 0, skip: false };
+  let run = null, zone = 0, state = 'open', card = null, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, prevWork = 0, frames = 0;
+  const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, run: 0, a: 0, skip: false };
 
   const tiers = createTiers({ apply: t => view.tier(t), stutter: true });
   if (o.dpr) view.dprCap(o.dpr);
   if (o.tier != null) view.tier(o.tier);
   if (o.bloom === false) view.noBloom = true;
 
-  function fit() { const w = el.clientWidth, H = el.clientHeight; if (w && H) view.resize(w, H, window.devicePixelRatio || 1); }
+  function fit() { const w = el.clientWidth, H = el.clientHeight; if (w && H) { view.foot(parseFloat(getComputedStyle(num).paddingBottom) || 0); view.resize(w, H, window.devicePixelRatio || 1); } }
   const ro = new ResizeObserver(fit); ro.observe(el); fit();
   if (document.fonts && document.fonts.load) document.fonts.load('700 60px "Chakra Petch"', '0123456789,').then(() => { if (!dead) fit(); }, () => {});
 
-  function setLook(l) { if (l === look) return Promise.resolve(); look = l; el.dataset.look = l; music(l); return view.look(l); }
+  function setZone(z) { if (z === zone) return Promise.resolve(); zone = z; el.dataset.zone = String(z); music(z); return view.zone(z); }
   function reset(pose = true) {
     if (card) { card.dispose(); card = null; }
-    run = createRun({ seed, count: start }); X[0] = X[1] = 0; want = push = 0; px = py = 0; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open';
-    view.reset(start, 0, pose); title.classList.toggle('is-off', !pose); view.rows(0, i => rowAt(seed, i), 0);
+    run = createRun(born); X[0] = X[1] = 0; want = push = 0; px = py = 0; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open';
+    view.reset(run, 0, pose); title.classList.toggle('is-off', !pose);
   }
   function begin() { if (state !== 'open' || !run) return; state = 'run'; view.go(); title.classList.add('is-off'); cue(CUES.START); }
   const lane = LANE_HALF * 2 / FP;
@@ -56,21 +58,25 @@ export function createStage(app, o = {}) {
   const drag = createDrag(app, { width: () => el.clientWidth, lane, onDown: begin, onMove: move, onUp() {}, busy: () => !!card || hold });
 
   // (THE STRESS RUN swings from rail to rail: the army never stands still while it is measured) · (?auto=1: the better gate, as a thumb would)
-  function auto() { if (stress) want += ((run.row.i & 1 ? 2.2 : -2.2) - want) * 0.06; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP }) / FP; }
+  function auto() { if (stress) want += ((run.gate & 1 ? 2.2 : -2.2) - want) * 0.06; else if (o.auto === 'still') want = 0; else want = autopilot(run, { worst: o.auto === 'worst', from: want * FP, rate: 90 }) / FP; }
   /** ONE TICK of the rules: the thumb's ask, smoothed → the log → the step → what happened */
   function tick() {
     px = run.cx / FP; py = run.y / FP;
     if (o.auto || stress) auto(); else if (drag.key()) move(drag.key() * 0.16);
     if (!drag.held() && !drag.key()) push *= 0.86;
     ease(X, 0, want, SMOOTH_S, DT); steer(run, X[0] * FP);
-    ev.length = 0; step(run, ev);
+    if (combat && run.count < 5000) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
+    ev.length = 0; const row = run.rows.find(r => r.l) || null; step(run, ev);
     for (const e of ev) {
+      if (e.k === 'out') { state = 'over'; view.out(); cue(CUES.OUT, resultOf(run)); continue; }
       if (e.k === 'gate') {
-        view.gate(e); cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e);
-        const r = reachOf(Math.max(1, run.count)) / FP; if (want > r) want = r; else if (want < -r) want = -r;
-        view.rows(e.i + 1, i => rowAt(seed, i), run.y / FP); say.textContent = `${run.count}`;
-      } else { state = 'over'; view.out(); cue(CUES.OUT, resultOf(run)); }
+        e.row = row; if (!e.shut) { cue(GATE_CUE[e.op], e); if (e.op === MUL) cue(CUES.BURST, e); }
+        say.textContent = e.op === GUN ? (run.gun === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
+      } else if (EVENT_CUE[e.k]) cue(EVENT_CUE[e.k], e);
+      view.event(e, run);
     }
+    // (the army's reach moves with its count: the thumb's ask stays inside it)
+    if (run.count > 0) { const r = reachOf(run.count) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
     if (isOver(run) && state === 'run') state = 'over';
   }
   function end() {
@@ -85,7 +91,7 @@ export function createStage(app, o = {}) {
     if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; }
     if (state === 'over') { slowdown = Math.max(0, slowdown - dt / 0.8); extra += 7.2 * slowdown * dt; endT += dt; if (endT > END_AFTER_S && !card && !skip) end(); }
     const a = state === 'run' ? acc / DT : 1;
-    F.y = state === 'open' ? 0 : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.run = state === 'run' ? 1 : 0; F.skip = skip;
+    F.y = state === 'open' ? 0 : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip;
     view.frame(F);
     if (lost) { cue(CUES.LOST, { left: run.count }); lost = 0; }
   }
@@ -111,26 +117,27 @@ export function createStage(app, o = {}) {
       R[i] = ms; i = (i + 1) % 600; if (n < 600) n++;
       const now = performance.now(); if (now - at < 500 || n < 30) return; at = now;
       const a = [...R.subarray(0, n)], sum = a.reduce((x, y) => x + y, 0), over = a.filter(x => x > 20).length, I = view.info();
-      box.textContent = `${Math.round(1000 * n / sum)} FPS\np50 ${quantile(a, 0.5).toFixed(1)}  p95 ${quantile(a, 0.95).toFixed(1)}\n>20 ms ${(100 * over / n).toFixed(1)} %\ntier ${I.tier}  bots ${I.bodies}  draws ${I.calls}`;
+      box.textContent = `${Math.round(1000 * n / sum)} FPS\np50 ${quantile(a, 0.5).toFixed(1)}  p95 ${quantile(a, 0.95).toFixed(1)}\n>20 ms ${(100 * over / n).toFixed(1)} %\ntier ${I.tier}  bots ${I.bodies}\ndraws ${I.calls}  tris ${Math.round(I.tris / 1000)}k`;
     };
   }
   const onVis = () => { if (!document.hidden) last = 0; };
   document.addEventListener('visibilitychange', onVis);
 
-  // ---- ready: the look's painting, the numerals, the hero (or four seconds without it) → the first frame
+  // ---- ready: the zone's painting, the signs, the models (or four seconds without them) → the first frame
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const ready = (async () => {
-    await setLook(o.look || 'night');
-    await Promise.race([view.heroReady, wait(4000)]);
+    await setZone(o.zone || 1);
+    await Promise.race([Promise.all([view.heroReady, view.foesReady]), wait(4000)]);
     for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
     view.warm(); reset(!stress && !o.jump); el.classList.add('is-ready');
     if (stress || o.auto || o.jump) begin();
+    if (combat) for (let i = 0; i < 300; i++) advance(DT + 1e-9, true);   // (full from its first frame)
     raf = requestAnimationFrame(loop);
   })();
 
   return {
-    el, view, ready, setLook, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, t: run && run.t, x: run && run.cx / FP }),
+    el, view, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, t: run && run.t, x: run && run.cx / FP }),
     /** the lab's: stop / go on · `n` ticks at once (nothing drawn but the last) · the thumb asks for `x` units, pressed `p` past the rail */
     hold(v = true) { hold = v; if (!v) last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },

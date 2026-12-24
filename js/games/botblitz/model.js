@@ -1,11 +1,12 @@
-// BOT BLITZ — THE HERO BOT (P1 — docs/botblitz.md "THE HERO"): the packed model (assets/botblitz/models/hero-bot.glb — scripts/build-botblitz-assets.py writes
-// it, this reads exactly that) — the opening pose, close to the camera; the army is botmesh.js's. A phone that can't fetch it shows the army alone.
+// BOT BLITZ — THE PACKED MODELS (docs/botblitz.md "THE HERO" · "THE MODELS"): assets/botblitz/models/ (scripts/build-botblitz-assets.py writes them, this reads
+// exactly that): the hero bot = bot number one, the saucer, the walker, the supply pod. The army is botmesh.js's. What a phone can't fetch it plays without.
 import * as THREE from 'three';
 import { hull } from './glsl.js';
 import { celMaterial } from './botmesh.js';
 
 export const HERO_REV = 1;
-export const HERO_URL = new URL(`../../../assets/botblitz/models/hero-bot.glb?v=${HERO_REV}`, import.meta.url).href;
+export const modelUrl = f => new URL(`../../../assets/botblitz/models/${f}.glb?v=${HERO_REV}`, import.meta.url).href;
+export const HERO_URL = modelUrl('hero-bot');
 const T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
 /** the file's bytes → { geo, images: [Blob] } — its four parts merged into one geometry (they share one material) */
@@ -55,7 +56,28 @@ export async function loadHero(S) {
   return {
     group, glow, tris: g.geo.index.count / 3,
     show(on) { group.visible = glow.visible = on; },
-    place(x, y, f, turn, size, roll) { for (const o of [group, glow]) { o.position.set(x, y, -f); o.rotation.set(0, turn, roll); o.scale.setScalar(size); } },
+    place(x, y, f, turn, size, roll, pitch = 0) { for (const o of [group, glow]) { o.position.set(x, y, -f); o.rotation.set(pitch, turn, roll); o.scale.setScalar(size); } },
     dispose() { g.geo.dispose(); map.dispose(); light.dispose(); },
   };
+}
+/** a model drawn up to `n` times: [{ group, glow, show, place, white }] — its lamps shine in their own colours; `rim` = the edge light's. null = not to be had */
+export async function loadModel(file, S, n, { rim, outline = 0.05 }) {
+  let g;
+  try { const r = await fetch(modelUrl(file)); if (!r.ok) return null; g = readGlb(await r.arrayBuffer()); } catch { return null; }
+  const [map, light] = await Promise.all([picture(g.images[0], true), picture(g.images[1], true)]), edge = hull(g.geo, outline), uRim = { value: new THREE.Vector3(...rim) }, L = [];
+  for (let i = 0; i < n; i++) {
+    const U = { uBend: S.uBend, uAhead: { value: 0 }, uRim, uRimK: S.uRimK, uGlowC: S.uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 } };
+    const body = new THREE.Mesh(g.geo, celMaterial(U, { glowMap: light, own: true, map, side: THREE.DoubleSide }));
+    const line = new THREE.Mesh(edge, new THREE.ShaderMaterial({ uniforms: { uInk: S.uInk }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uInk; void main() { gl_FragColor = vec4(uInk, 1.0); }' }));
+    const lit = new THREE.Mesh(g.geo, new THREE.ShaderMaterial({ uniforms: { tG: { value: light } }, side: THREE.DoubleSide, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D tG; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tG, vUv).rgb * 0.75, 1.0); }' }));
+    const group = new THREE.Group(), glow = new THREE.Group();
+    for (const m of [body, line, lit]) { m.frustumCulled = false; m.renderOrder = 5; }
+    group.add(line, body); glow.add(lit); group.visible = glow.visible = false;
+    L.push({ group, glow, used: false,
+      show(on) { group.visible = glow.visible = on; }, white(v) { U.uWhite.value = v; },
+      place(x, y, f, turn, size, roll = 0, pitch = 0) { const d = f > 0 ? f * f * S.uBend.value : 0; for (const o of [group, glow]) { o.position.set(x, y - d, -f); o.rotation.set(pitch, turn, roll); o.scale.setScalar(size); } } });
+  }
+  L.tris = g.geo.index.count / 3;
+  L.dispose = () => { g.geo.dispose(); edge.dispose(); map.dispose(); light.dispose(); };
+  return L;
 }

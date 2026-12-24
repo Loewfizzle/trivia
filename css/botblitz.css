@@ -1,4 +1,4 @@
-/* BOT BLITZ (P1 — docs/botblitz.md). Prefix bb-. The whole screen is ONE touch surface: nothing scrolls, selects or zooms under the thumb. Motion: transform +
+/* BOT BLITZ (docs/botblitz.md). Prefix bb-. The whole screen is ONE touch surface: nothing scrolls, selects or zooms under the thumb. Motion: transform +
    opacity only. No pills: every box has straight, cut or 10-px corners. The run's own picture (the count too) is WebGL — this file is the page round it. */
 .bb-app { --bb-cyan: #22d3f5; --bb-ink: #050817; --bb-panel: rgba(6, 10, 30, 0.94); }
 .bb-lab-html, .bb-lab-on { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #050817; }
@@ -11,7 +11,7 @@
 .bb-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
 /* THE COUNT's page source: the GL picture paints its numerals from this style (hudgl.js) — the element itself is never seen */
-.bb-count { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; font: 700 60px/1 var(--font-num); letter-spacing: 0.01em; color: #fff;
+.bb-count { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; padding-bottom: env(safe-area-inset-bottom, 0px); font: 700 58px/1 var(--font-num); letter-spacing: 0.01em; color: #fff;
   text-shadow: 0 0 16px rgba(214, 240, 255, 0.55), 0 0 5px rgba(214, 240, 255, 0.45), 0 3px 0 rgba(2, 6, 22, 0.9); }
 
 /* THE OPENING: the name + one line; both go at the first touch */
@@ -25,7 +25,7 @@
 
 /* THE END CARD (JAYWALK's: the console's .final frame over the still picture) */
 .bb-final { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; cursor: default; background: linear-gradient(rgba(5, 8, 23, 0.72) 0, rgba(5, 8, 23, 0.9) 11%, #050817 19%); animation: bb-in 0.22s ease-out both; }
-.bb-stage[data-look='day'] .bb-final { background: linear-gradient(rgba(5, 8, 23, 0.86) 0, rgba(5, 8, 23, 0.93) 11%, #050817 19%); }
+.bb-stage[data-zone='2'] .bb-final { background: linear-gradient(rgba(5, 8, 23, 0.86) 0, rgba(5, 8, 23, 0.93) 11%, #050817 19%); }
 @keyframes bb-in { from { opacity: 0; } to { opacity: 1; } }
 .bb-final > .final { flex: 1 1 auto; min-height: 0; background: none; --fin-bg: #050817; }
 .bb-final a.final-link { text-decoration: none; }
