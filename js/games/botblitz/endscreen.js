@@ -1,7 +1,7 @@
 // BOT BLITZ — THE END CARD (docs/botblitz.md "THE END CARD"): JAYWALK's end-screen layout on the console's own classes (css/components.css: the frame, THE END
 // NEON's header, STANDARD A's foot): the header, the cause, the big number, YOUR BEST, YOUR TABLE (empty until it counts), PLAY AGAIN · SHARE | CITY. No flash.
 import { h, HTML } from '../../ui/dom.js';
-import { SUB, DIV, BY, BLOB, SNATCHER, TRIPOD, ROGUES, WALL } from './tuning.js';
+import { SUB, DIV, BY, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK } from './tuning.js';
 
 /** the game's neon (metas.js NEON's shape): BOT cyan, BLITZ gold */
 export const NEON = Object.freeze({ name: [['BOT', '#3fe8ff', '#1aa6ff'], ['BLITZ', '#ffc23d', '#ff8a1a']], mode: ['#b9d3ff', '#4a7dff'], line: ['#9ff3ff', '#22b8ff'] });
@@ -19,7 +19,7 @@ export function header(mode = 'SOLO') {
   return h('span.fn-hd', { role: 'heading', 'aria-level': '1', 'aria-label': `Bot Blitz${mode ? `, ${mode.toLowerCase()}` : ''}` }, word(NEON.name[0], 0), ' ', word(NEON.name[1], 1), mode ? h('i.fn-m', { 'aria-hidden': 'true', style: { '--fn': NEON.mode[0], '--fn-g': NEON.mode[1] } }, ` · ${mode}`) : null);
 }
 /** how it ended, in words (the enemies have no names yet: only what they did) */
-const CAUSE = { [SUB]: 'SUBTRACTED', [DIV]: 'DIVIDED AWAY', [BY + BLOB]: 'SWALLOWED', [BY + SNATCHER]: 'BEAMED UP', [BY + TRIPOD]: 'STOMPED', [BY + ROGUES]: 'OVERRUN', [BY + WALL]: 'HIT THE VAULT' };
+const CAUSE = { [SUB]: 'SUBTRACTED', [DIV]: 'DIVIDED AWAY', [BY + BLOB]: 'SWALLOWED', [BY + SNATCHER]: 'BEAMED UP', [BY + TRIPOD]: 'STOMPED', [BY + ROGUES]: 'OVERRUN', [BY + ROCK]: 'FLATTENED' };
 export const causeOf = by => CAUSE[by] || 'TIME’S UP';
 
 /** the card: { peak, gates, by, best, isNew, was } · onAgain · the CITY link goes home → { el, dispose } */

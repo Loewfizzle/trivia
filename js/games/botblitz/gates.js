@@ -1,13 +1,16 @@
 // BOT BLITZ — THE GATES (docs/botblitz.md "THE GATES"): a pair fills the lane, half each. Good = ELECTRIC BLUE, bad = hot RED — and never by colour alone: + a
 // plain thick frame · × a DOUBLE frame · ÷ a SPLIT frame (its two halves apart) · − a JAGGED one · a GUN gate an ARMOURED frame with the gun + its name. Cel bars
-// with an inverted-hull outline; the numerals = one quad a sign (atlas.js), read two seconds out. THE METER stands over a gate that is being shot up; full =
-// the gate jumps a level with a white flash. Passed: the taken one pops + flashes white, the other goes.
+// with an inverted-hull outline; the numerals = one quad a sign (atlas.js), read two seconds out, over everything on the causeway. TWO MATERIALS (the owner's add-on):
+// + and − are GLASS and count as they are shot (fixed-width digits, redrawn ten times a second at most); × ÷ and the guns are SOLID METAL, shots spark off. Exactly
+// 0 = white. The pair in range is LIT: the gate the centre faces brightens, the other dims. Passed: the taken one pops + flashes white, the other goes.
 import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
 import { ADD, SUB, MUL, DIV, GUN, isGood } from './tuning.js';
+import { isLive } from './army.js';
 import { BLUE, RED } from './look.js';
-import { LOCK, signAtlas, cardCell, CW, CH } from './atlas.js';
+import { signAtlas, cardCell, CW, CH } from './atlas.js';
 
+const WHITE = [0.93, 0.96, 1];
 export const ROWS = 6, MAXQ = ROWS * 2 * 5;
 /** a panel: its half width + height (units), how far its top leans away, so its face looks up at the camera (rad), the numerals' cap height */
 export const GATE = Object.freeze({ half: 2.1, h: 2.9, lean: 0.36, cap: 2.2, mid: 2.25, pop: 0.17 });
@@ -48,7 +51,7 @@ function frameGeo(op) {
   const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3)); r.setAttribute('aK', new THREE.BufferAttribute(K, 1));
   return r;
 }
-/** a gate's place: aG = its middle x, ahead, size, the white flash · aH = how much of it is there (1 … 0), its rise, the meter (0 … 1), shut behind a vault's wall (0 / 1) */
+/** a gate's place: aG = its middle x, ahead, size, the white flash · aH = how much of it is there (1 … 0), its rise, white (0 / 1: it stands at exactly 0), its light (−1 dimmed … 0 … 1 the lit pair's faced one) */
 const PLACE = /* glsl */`
 attribute vec4 aG, aH; ${BEND}
 vec3 gateAt(vec3 p) { float cl = ${Math.cos(GATE.lean).toFixed(5)}, sl = ${Math.sin(GATE.lean).toFixed(5)};
@@ -60,100 +63,103 @@ export function createGates(S) {
   const colOf = op => new THREE.Vector3(...(isGood(op) ? BLUE : RED));
   for (const op of OPS) {
     const { geo, a } = instanced(frameGeo(op), N, { aG: 4, aH: 4 }), U = { uBend: S.uBend, uCrest: S.uCrest, uHaze: S.uHaze, uInk: S.uInk, uCol: { value: colOf(op) }, uNight: S.uNight };
-    const v = `${PLACE}\nattribute float aK; varying float vK, vL, vW, vA, vF, vS;\nvoid main() { vK = aK; vS = aH.w; vW = aG.w; vA = aH.x; vF = aG.y; float up = normal.y * 0.94; vL = up > 0.45 ? 1.0 : normal.z > 0.5 ? 0.97 : up < -0.3 ? 0.5 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`;
+    const v = `${PLACE}\nattribute float aK; varying float vK, vL, vW, vA, vF, vS, vZ;\nvoid main() { vK = aK; vS = aH.w; vZ = aH.z; vW = aG.w; vA = aH.x; vF = aG.y; float up = normal.y * 0.94; vL = up > 0.45 ? 1.0 : normal.z > 0.5 ? 0.97 : up < -0.3 ? 0.5 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`;
     // (a gate that comes or goes changes its SIZE — never blended, never a screen of holes: gold over the army's cyan is green, an enemy's colour)
-    const m = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: `precision highp float; uniform vec3 uCol, uInk, uHaze; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS;
-      void main() { vec3 c = vK > 0.7 ? uInk : vK > 0.3 ? mix(uCol, vec3(0.75, 0.92, 1.0), 0.75) * (0.4 + 0.6 * vL) : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); c = mix(c, vec3(dot(c, vec3(0.33))) * 0.8, vS * 0.85); c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
+    const m = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: `precision highp float; uniform vec3 uCol, uInk, uHaze; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ;
+      void main() { vec3 c = vK > 0.7 ? uInk : vK > 0.3 ? mix(uCol, vec3(0.75, 0.92, 1.0), 0.75) * (0.4 + 0.6 * vL) : mix(uCol * vL, vec3(1.0), 0.3 * step(0.985, vL)); if (vK < 0.7) { c = mix(c, vec3(0.93, 0.96, 1.0) * (0.55 + 0.45 * vL), vZ); c *= 1.0 - 0.5 * max(0.0, -vS); c = mix(c, vec3(1.0), 0.3 * max(0.0, vS)); } c = mix(c, vec3(1.0), vW * (1.0 - 0.7 * step(0.7, vK))); gl_FragColor = vec4(mix(c, uHaze, smoothstep(0.55, 1.05, vF / uCrest) * 0.8), 1.0); }` })));
     m.renderOrder = 5; group.add(m);
-    const g2 = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: 'precision highp float; uniform vec3 uCol; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS; void main() { gl_FragColor = vec4(uCol * (1.0 - vK) * (1.0 - vS) * (0.55 + 0.8 * vW) * vA * (1.0 - 0.6 * clamp(vF / uCrest, 0.0, 1.0)), 1.0); }' })));
+    const g2 = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, vertexShader: v, fragmentShader: 'precision highp float; uniform vec3 uCol; uniform float uCrest; varying float vK, vL, vW, vA, vF, vS, vZ; void main() { gl_FragColor = vec4(mix(uCol, vec3(0.8), vZ) * (1.0 - vK) * (1.0 + 0.6 * vS) * (0.55 + 0.8 * vW) * vA * (1.0 - 0.6 * clamp(vF / uCrest, 0.0, 1.0)), 1.0); }' })));
     glow.add(g2);
     K[op] = { m, g2, geo, a, n: 0 };
   }
-  // THE PANELS: tinted glass with slow scan bands (− and ÷ bands fall, + and × rise)
+  // THE PANELS: + − = tinted glass with slow scan bands (− bands fall, + rise) · × ÷ + the guns = a plate of dark metal: a brushed sheen, a bevel, a bolt in each corner
   const quad = new THREE.PlaneGeometry(2 * W - 0.2, H - 0.2); quad.translate(0, H / 2, 0);
   const pn = instanced(quad, N, { aG: 4, aH: 4, aC: 4 }), pU = { uBend: S.uBend, uTime: S.uTime, uK: S.uPanel };
-  const pane = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying vec2 vUv; varying vec4 vC; varying float vW, vA;\nvoid main() { vUv = uv; vC = aC; vW = aG.w; vA = aH.x; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`,
-    fragmentShader: `precision highp float; uniform float uTime, uK; varying vec2 vUv; varying vec4 vC; varying float vW, vA;
-      void main() { float b = step(0.5, fract(vUv.y * 5.0 - uTime * 0.55 * vC.w)), e = smoothstep(0.32, 0.5, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5))); float a = clamp(uK * (0.8 + 0.22 * b) + 0.28 * e + vW * 0.6, 0.0, 0.94) * vA; vec3 c = mix(vC.rgb * (0.42 + 0.14 * b + 0.3 * e), vec3(1.0), vW * 0.85); gl_FragColor = vec4(c * a, a); }` })));
+  const pane = still(new THREE.Mesh(pn.geo, new THREE.ShaderMaterial({ uniforms: pU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying vec2 vUv; varying vec4 vC; varying float vW, vA, vS;\nvoid main() { vUv = uv; vC = aC; vW = aG.w; vA = aH.x; vS = aH.w; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`,
+    fragmentShader: `precision highp float; uniform float uTime, uK; varying vec2 vUv; varying vec4 vC; varying float vW, vA, vS;
+      void main() { vec2 q = abs(vUv - 0.5); float dim = 1.0 - 0.45 * max(0.0, -vS), lit = max(0.0, vS);
+        if (abs(vC.w) > 1.5) { vec2 p = (vUv - 0.5) * vec2(${(2 * W - 0.2).toFixed(2)}, ${(H - 0.2).toFixed(2)}), c = abs(abs(p) - vec2(${(W - 0.52).toFixed(2)}, ${(H / 2 - 0.5).toFixed(2)}));
+          float s = 0.5 + 0.5 * sin(vUv.y * 90.0) * 0.12, g = smoothstep(0.0, 0.16, abs(fract(vUv.x * 0.7 + vUv.y * 0.45 + 0.1) - 0.5)), e = step(0.455, max(q.x, q.y)), b = step(length(c), 0.11);
+          vec3 m = mix(vec3(0.95, 0.98, 1.0), vec3(0.42, 0.47, 0.6), g) * (0.72 + 0.5 * vUv.y) + s * 0.05; m = mix(m, vC.rgb, 0.3); m = mix(m, vC.rgb * 0.35, e); m = mix(m, vec3(0.86, 0.9, 1.0), b * 0.9);
+          m *= dim * (1.0 + 0.18 * lit); gl_FragColor = vec4(mix(m, vec3(1.0), vW * 0.85), 1.0) * 0.96 * vA; return; }
+        float b = step(0.5, fract(vUv.y * 5.0 - uTime * 0.55 * vC.w)), e = smoothstep(0.32, 0.5, max(q.x, q.y)); float a = clamp(uK * (0.8 + 0.22 * b) + 0.28 * e + vW * 0.6 + 0.16 * lit, 0.0, 0.94) * vA * (1.0 - 0.3 * max(0.0, -vS)); vec3 c = mix(vC.rgb * (0.42 + 0.14 * b + 0.3 * e + 0.22 * lit), vec3(1.0), vW * 0.85) * dim; gl_FragColor = vec4(c * a, a); }` })));
   pane.renderOrder = 6; group.add(pane);
   // THE NUMERALS
   const one = new THREE.PlaneGeometry(1, 1), nq = instanced(one, MAXQ, { aG: 4, aH: 4, aN: 4, aT: 4 }), nU = { uBend: S.uBend, tT: { value: null }, uInk: S.uInk };
-  // THE METER over a gate: a thick bar in a dark case, filling from its left; white-hot, its case in the gate's colour
-  const bar = new THREE.PlaneGeometry(2 * W - 0.1, 0.62); bar.translate(0, H + 0.62, 0.1);
-  const bq = instanced(bar, N, { aG: 4, aH: 4, aC: 4 });
-  const bars = still(new THREE.Mesh(bq.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uInk: S.uInk }, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aC; varying vec2 vUv; varying vec4 vC; varying float vW, vM;\nvoid main() { vUv = uv; vC = aC; vW = aG.w; vM = aH.z; gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(position), 1.0); }`,
-    fragmentShader: `precision highp float; uniform vec3 uInk; varying vec2 vUv; varying vec4 vC; varying float vW, vM;
-      void main() { vec2 p = (vUv - 0.5) * vec2(${(2 * W - 0.1).toFixed(3)}, 0.62), h = vec2(${(W - 0.05).toFixed(3)}, 0.31); float d = max(abs(p.x - p.y * 0.55) - h.x + 0.17, abs(p.y) - h.y);
-        if (d > 0.0) discard; float x = (p.x - p.y * 0.55 + h.x - 0.3) / (2.0 * h.x - 0.6);
-        vec3 c = uInk; c = mix(c, mix(vC.rgb, vec3(1.0), 0.25), step(-0.115, d) * step(d, -0.05)); if (d < -0.13) c = x < vM ? mix(vec3(1.0), vC.rgb, 0.22 * step(p.y, -0.06)) : uInk * 0.6 + vC.rgb * 0.16;
-        gl_FragColor = vec4(mix(c, vec3(1.0), vW), 1.0); }` })));
-  bars.renderOrder = 7; bars.userData.n = 0; group.add(bars);
-  const nums = still(new THREE.Mesh(nq.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, side: THREE.DoubleSide, vertexShader: `${PLACE}\nattribute vec4 aN, aT; varying vec2 vUv; varying float vW, vA, vD;\nvoid main() { vD = aH.w; vUv = aT.xy + vec2(uv.x, 1.0 - uv.y) * aT.zw; vW = aG.w; vA = aH.x; vec3 p = vec3(aN.xy + position.xy * aN.zw, 0.2); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(p), 1.0); }`,
+  const nums = still(new THREE.Mesh(nq.geo, new THREE.ShaderMaterial({ uniforms: nU, ...ADDITIVE, side: THREE.DoubleSide, depthTest: false, vertexShader: `${PLACE}\nattribute vec4 aN, aT; varying vec2 vUv; varying float vW, vA, vD;\nvoid main() { vD = aH.w; vUv = aT.xy + vec2(uv.x, 1.0 - uv.y) * aT.zw; vW = aG.w; vA = aH.x; vec3 p = vec3(aN.xy + position.xy * aN.zw, 0.2); gl_Position = projectionMatrix * viewMatrix * vec4(gateAt(p), 1.0); }`,
     fragmentShader: `precision highp float; uniform sampler2D tT; uniform vec3 uInk; varying vec2 vUv; varying float vW, vA, vD;
-      void main() { vec4 t = texture2D(tT, vUv); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.35, 0.62, t.r); if (o * vA < 0.004) discard; gl_FragColor = vec4(mix(uInk, vec3(1.0 - 0.58 * vD), l), 1.0) * o * vA; }` })));
+      void main() { vec4 t = texture2D(tT, vUv); float o = smoothstep(0.35, 0.6, t.g), l = smoothstep(0.35, 0.62, t.r); if (o * vA < 0.004) discard; gl_FragColor = vec4(mix(uInk, vec3(1.0 - 0.38 * max(0.0, -vD)), l), 1.0) * o * vA; }` })));
   nums.renderOrder = 7; group.add(nums);
   let atlas = null;
   signAtlas().then(A => { atlas = A; nU.tT.value = A.t; });
 
-  // ---- what is drawn: the run's own rows (engine.js: each gate { op, n, need, fill, done, shut }) + the ones just passed
-  const gone = [], ups = [], chars = new Int8Array(7);
-  let numsN = 0;
+  // ---- what is drawn: the run's own rows (engine.js: each gate its live { op, n }) + the ones just passed. `seen` = what a live gate SHOWS (it follows the rules' ten times a second)
+  const gone = [], flips = [], chars = new Int8Array(7), seen = new Map(), STEP = 0.1;
+  let numsN = 0, clock = 0;
   const quad4 = (o, x, y, w, h, u) => { const q = numsN * 4, T = nq.a.aT.array, A = nq.a.aN.array; nq.a.aG.array.set(o.G, q); nq.a.aH.array.set(o.H, q); A[q] = x; A[q + 1] = y; A[q + 2] = w; A[q + 3] = h; T[q] = u[0]; T[q + 1] = u[1]; T[q + 2] = u[2]; T[q + 3] = u[3]; numsN++; };
   const O = { G: new Float32Array(4), H: new Float32Array(4) };
-  function put(g, x, f, s, w, up, meter = false) {
-    const op = g.op, k = K[op], o = k.n * 4, good = isGood(op), col = good ? BLUE : RED, shut = g.shut ? 1 : 0;
+  /** a gate as it is SHOWN now: { op, n, bump } */
+  function shown(id, g) {
+    let v = seen.get(id); if (!v) { v = { op: g.op, n: g.n, at: -9, bump: 0, on: 0 }; seen.set(id, v); }
+    if ((v.n !== g.n || v.op !== g.op) && clock - v.at >= STEP - 0.004) { if (isLive(g.op) && isLive(v.op)) v.bump = 1; v.op = g.op; v.n = g.n; v.at = clock; }
+    v.on = clock; return v;
+  }
+  function put(g, x, f, s, w, up, light = 0, bump = 0) {
+    const op = g.op, k = K[op], o = k.n * 4, good = isGood(op), live = isLive(op), zero = live && g.n === 0, col = zero ? WHITE : good ? BLUE : RED;
     if (k.n >= N) return;
-    O.G[0] = x; O.G[1] = f; O.G[2] = s; O.G[3] = w; O.H[0] = 1; O.H[1] = up; O.H[2] = g.need ? g.fill / g.need : 0; O.H[3] = shut;
+    O.G[0] = x; O.G[1] = f; O.G[2] = s; O.G[3] = w; O.H[0] = 1; O.H[1] = up; O.H[2] = zero ? 1 : 0; O.H[3] = light;
     k.a.aG.array.set(O.G, o); k.a.aH.array.set(O.H, o); k.n++;
     const p = pane.userData.n++ * 4, C = pn.a.aC.array;
-    pn.a.aG.array.set(O.G, p); pn.a.aH.array.set(O.H, p); C[p] = col[0]; C[p + 1] = col[1]; C[p + 2] = col[2]; C[p + 3] = good ? 1 : -1;
-    if (meter) { const b = bars.userData.n++ * 4, D = bq.a.aC.array; bq.a.aG.array.set(O.G, b); bq.a.aH.array.set(O.H, b); D[b] = col[0]; D[b + 1] = col[1]; D[b + 2] = col[2]; D[b + 3] = 1; }
+    pn.a.aG.array.set(O.G, p); pn.a.aH.array.set(O.H, p); C[p] = col[0]; C[p + 1] = col[1]; C[p + 2] = col[2]; C[p + 3] = (good ? 1 : -1) * (live ? 1 : 2);
     if (!atlas) return;
     if (op === GUN) { quad4(O, 0, H / 2 + 0.03, 3.72, 2.48, cardCell(g.n)); return; }
-    // the number: its sign, its digits — as tall as the frame allows, squeezed only when it is long
+    // the number: its sign, its digits — as tall as the frame allows, squeezed only when it is long; a gate that counts keeps every digit as wide as the widest (it never jiggles)
     let m = 0, v = g.n;
     do { chars[m++] = v % 10; v = Math.floor(v / 10); } while (v > 0 && m < 5);
-    chars[m++] = op === ADD ? 10 : op === SUB ? 11 : op === MUL ? 12 : 13;
-    // (behind a vault's wall: the number is out, a lit lock hangs before it)
-    if (shut) chars[m++] = LOCK;
-    let wide = 0; for (let j = 0; j < m; j++) wide += atlas.adv[chars[j]];
-    const u = GATE.cap / 128, room = 2 * W - 0.74, sq = Math.min(1, room / (wide * u));
-    let px = -wide * u * sq / 2;
-    for (let j = m - 1; j >= 0 && numsN < MAXQ; j--) { const c = chars[j], ad = atlas.adv[c] * u * sq; O.H[3] = c === LOCK ? 0 : shut; quad4(O, px + ad / 2, H / 2, CW * u * sq, CH * u, atlas.cell(c)); px += ad; }
+    if (!zero) chars[m++] = op === ADD ? 10 : op === SUB ? 11 : op === MUL ? 12 : 13;
+    const adv = c => (live && c < 10 ? atlas.wide : atlas.adv[c]);
+    let wide = 0; for (let j = 0; j < m; j++) wide += adv(chars[j]);
+    const u = GATE.cap / 128, room = 2 * W - 0.74, sq = Math.min(1, room / (wide * u)), big = 1 + 0.1 * bump;
+    let px = -wide * u * sq * big / 2;
+    for (let j = m - 1; j >= 0 && numsN < MAXQ; j--) { const c = chars[j], ad = adv(c) * u * sq * big; quad4(O, px + ad / 2, H / 2, CW * u * sq * big, CH * u * big, atlas.cell(c)); px += ad; }
   }
   return {
     group, glow, ready: () => !!atlas,
-    clear() { gone.length = ups.length = 0; },
-    /** a pair was passed on `side` (its two gates as they stood) · a gate was shot up a level */
-    passed(l, r, y, side, time) { gone.push({ l: { ...l }, r: { ...r }, y, side, at: time }); if (gone.length > 2) gone.shift(); },
-    up(i, side, time) { ups.push({ i, side, at: time }); if (ups.length > 6) ups.shift(); },
-    /** ONE FRAME: the run's rows, y = the army's distance (units), time = the view's clock (s), `reach` = how far a pair is seen, `fire` = how near its meter shows */
-    frame(rows, y, time, reach = 46, fire = 17) {
+    clear() { gone.length = flips.length = 0; seen.clear(); },
+    /** a pair was passed on `side` (its two gates as they stood) · a gate went through 0 */
+    passed(l, r, y, side, time) { gone.push({ l: { op: l.op, n: l.n }, r: { op: r.op, n: r.n }, y, side, at: time }); if (gone.length > 2) gone.shift(); },
+    flip(i, side, time) { flips.push({ i, side, at: time }); if (flips.length > 6) flips.shift(); const v = seen.get(i * 2 + side); if (v) v.at = -9; },
+    /** ONE FRAME: the run's rows, y = the army's distance (units), time = the view's clock (s), `reach` = how far a pair is seen, `lit` = how near the nearest pair lights up,
+     *  `face` = the side the centre is on (−1 / 1) */
+    frame(rows, y, time, reach = 46, lit = 14.4, face = 1) {
+      clock = time; let near = null; for (const r of rows) if (r.l) { near = r; break; }
       for (const op of OPS) K[op].n = 0;
-      pane.userData.n = bars.userData.n = 0; numsN = 0;
+      pane.userData.n = 0; numsN = 0;
       // (the farthest first: glass + numerals are laid over what stands behind them)
       for (let i = rows.length - 1; i >= 0; i--) {
         const r = rows[i], f = r.y / 1000 - y, come = Math.min(1, (reach - f) / 5);   // (a far pair comes up over the crest: two at most are read at once)
         if (!r.l || come <= 0) continue;
+        const on = r === near ? Math.max(0, Math.min(1, (lit - f) / 1.2)) : 0;
         for (let s = 0; s < 2; s++) {
-          const g = s ? r.r : r.l; let pop = 0;
-          for (const u of ups) if (u.i === r.i && u.side === s) pop = Math.max(0, 1 - (time - u.at) / 0.5);
-          put(g, s ? GATE.mid : -GATE.mid, f, (0.3 + 0.7 * come * (2 - come)) * (1 + 0.34 * pop * pop), Math.min(1, pop * 1.9), 0.35 * Math.sin(pop * 3.14), g.need > 0 && f < fire && (!g.done || pop > 0));
+          const g = s ? r.r : r.l, v = shown(r.i * 2 + s, g); let pop = 0;
+          for (const u of flips) if (u.i === r.i && u.side === s) pop = Math.max(0, 1 - (time - u.at) / 0.32);
+          v.bump = Math.max(0, v.bump - 0.14);
+          put(v, s ? GATE.mid : -GATE.mid, f, (0.3 + 0.7 * come * (2 - come)) * (1 + 0.16 * pop * pop), Math.min(1, pop * 1.7), 0, on * ((s ? 1 : -1) === face ? 1 : -1), v.bump);
         }
       }
       for (const r of gone) {
         const f = r.y / 1000 - y, t = (time - r.at) / GATE.pop;
         for (let s = 0; s < 2; s++) {
           const g = s ? r.r : r.l, x = s ? GATE.mid : -GATE.mid;
-          if (s === r.side) { if (t < 0.85) { const e = Math.max(0, t - 0.3) / 0.7; put(g, x, f, (1 + 0.5 * Math.min(1, t / 0.3) * 0.3) * (1 - e * e), g.shut ? 0 : 1, 1.6 * e); } }
+          if (s === r.side) { if (t < 0.85) { const e = Math.max(0, t - 0.3) / 0.7; put(g, x, f, (1 + 0.5 * Math.min(1, t / 0.3) * 0.3) * (1 - e * e), 1, 1.6 * e); } }
           else if (t < 0.57) put(g, x, f, 1 - (t / 0.7) * (t / 0.7), 0, -0.8 * t);
         }
       }
+      if (seen.size > 24) for (const [k, v] of seen) if (v.on < time - 1) seen.delete(k);
       for (const op of OPS) { const k = K[op]; k.geo.instanceCount = k.n; k.m.visible = k.g2.visible = k.n > 0; if (k.n) { upload(k.a.aG, k.n * 4); upload(k.a.aH, k.n * 4); } }
       const p = pane.userData.n; pn.geo.instanceCount = p; pane.visible = p > 0; if (p) for (const k of ['aG', 'aH', 'aC']) upload(pn.a[k], p * 4);
-      const b = bars.userData.n; bq.geo.instanceCount = b; bars.visible = b > 0; if (b) for (const k of ['aG', 'aH', 'aC']) upload(bq.a[k], b * 4);
       nq.geo.instanceCount = numsN; nums.visible = numsN > 0; if (numsN) for (const k of ['aG', 'aH', 'aN', 'aT']) upload(nq.a[k], numsN * 4);
     },
-    dispose() { for (const op of OPS) K[op].geo.dispose(); pn.geo.dispose(); bq.geo.dispose(); nq.geo.dispose(); },
+    dispose() { for (const op of OPS) K[op].geo.dispose(); pn.geo.dispose(); nq.geo.dispose(); },
   };
 }

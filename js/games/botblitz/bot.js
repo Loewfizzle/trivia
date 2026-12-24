@@ -1,61 +1,62 @@
-// BOT BLITZ — THE AUTOPILOT (docs/botblitz.md "THE AUTOPILOT"; the tests + the lab's ?auto=1): a CAREFUL bot — it takes the good gate, the gun first, shoots what
-// is ahead, goes round what it can't shoot, steps out of a locked beam or ring, picks up strays. PURE: a run → where the centre should be (FP).
-import { applyGate, reachOf, halfWidth, colsOf, hpOf, isTarget, nextRow, levelUp } from './engine.js';
-import { GUN, HPU, GUNS, SPEED, COUNT_MAX, BLOB, ROGUES, SNATCHER, TRIPOD, WALL, POD, STRAY, SN, TR, SHIELD, MAG, ROCKETS, ARC, LANE_HALF } from './tuning.js';
+// BOT BLITZ — THE AUTOPILOT (docs/botblitz.md "THE AUTOPILOT"; the tests + the lab's ?auto=1 + the report): a CAREFUL bot — it does the sums (with the hits it can
+// still land), faces the gate it means to take, shoots what is ahead, goes round what it can't shoot, steps out of a locked beam or ring, picks up strays.
+// PURE: a run → where the centre should be (FP).
+import { hashString } from '../../core/rng.js';
+import { applyGate, reachOf, leftOf, rightOf, colsOf, rateOf, gunOf, isTarget, isLit, nextRow, isLive } from './engine.js';
+import { ADD, GUN, SPEED, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, SN, TR, SHIELD, ROCKETS, ARC, RIFLE, worthAt } from './tuning.js';
 
-/** what a gate leaves (a gun is worth more than doubling until the army is big enough to need the bots; a shut vault: the bill) */
-function worth(run, g) {
-  if (g.shut) return run.count * 2 / 3;
-  if (g.op === GUN) return run.count * 2.6 + 12;
-  let n = g.n;
-  if (g.need && !g.done && g.fill * 2 > g.need) n = levelUp(g.op, n);
-  return applyGate(run.count, g.op, n);
+/** the hits a second the army makes now, all columns */
+export const firepower = run => rateOf(gunOf(run), colsOf(run.count)) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
+/** what a gate leaves when the army faces it from here on (`fire`: with the hits it can still land) — a gun counts as some bots more */
+export function worth(run, row, g, fire = true) {
+  if (g.op === GUN) return g.n === RIFLE ? run.count * 2 + 6 : run.count + Math.max(10, run.count * (run.mini > 200 ? 0.08 : 0.24));
+  if (!fire || !isLive(g.op)) return applyGate(run.count, g.op, g.n);
+  const left = Math.max(0, Math.min(LIT, row.y - run.y) / SPEED / 60 - 0.25), h = rateOf(gunOf(run), colsOf(run.count)) / 60 * left * worthAt(row.i) * (run.count > 200 ? 0.72 : 1), v = run.count + (g.op === ADD ? g.n : -g.n) + h;
+  return v < 1 ? 0 : v;
 }
-/** the better side of the pair ahead: −1 left · 1 right (a tie: the left) */
-export function betterSide(run) {
-  const R = nextRow(run);
-  return R && worth(run, R.r) > worth(run, R.l) ? 1 : -1;
+/** the better side of the pair ahead: −1 left · 1 right (a tie: the left). `rule` — 'live' the + / − side whatever it says · 'lock' the × ÷ (or gun) side · a number 0 – 1 =
+ *  how often it is right (told by the seed + the beat: the same run each time) */
+export function betterSide(run, rule = 1) {
+  const R = nextRow(run); if (!R) return -1;
+  const L = isLive(R.l.op), r = isLive(R.r.op), good = worth(run, R, R.r) > worth(run, R, R.l) ? 1 : -1;
+  if (typeof rule === 'string') return L === r ? good : (rule === 'live') === r ? 1 : -1;
+  return rule < 1 && hashString(`${run.seed}|${R.i}`) % 1000 >= rule * 1000 ? -good : good;
 }
-/** the damage a second the army makes now (HP) */
-export const firepower = run => colsOf(run.count) * GUNS[run.gun].rate + (run.sp === ROCKETS ? 60 : 0) + (run.sp === ARC ? 30 + 11 * colsOf(run.count) : 0);
+const shared = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
 
 /** where the careful bot wants to stand */
-export function wants(run) {
-  const h = halfWidth(run.count), R = reachOf(run.count), row = nextRow(run), fire = firepower(run), side = betterSide(run), N = 17;
-  const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, shield = run.sp === SHIELD;
-  // (a wall on the better side: can it be shot down in time?)
+export function wants(run, rule = 1) {
+  const n = run.count, R = reachOf(n), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule), N = 21, shield = run.sp === SHIELD, wide = Math.max(1, leftOf(n, 0) + rightOf(n, 0));
+  const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9;
   for (let j = 0; j < N; j++) {
-    const x = -R + 2 * R * j / (N - 1);
-    let s = -Math.abs(x - run.cx) / 4000;
-    if (row) {
-      const sd = x > 0 ? 1 : -1, g = sd > 0 ? row.r : row.l, o = sd > 0 ? row.l : row.r, a = worth(run, g), b = worth(run, o), swing = (a - b) / Math.max(4, run.count);
-      s += Math.max(-4, Math.min(4, swing)) * (tGate < 0.9 ? 3 : tGate < 2 ? 1 : 0.35) + (Math.abs(x) < 260 && tGate < 1 ? -0.5 : 0);
+    const x = Math.round(-R + 2 * R * j / (N - 1)), a = x - leftOf(n, x), b = x + rightOf(n, x);
+    let s = -Math.abs(x - run.cx) / 5000;
+    if (row && tGate < 3.2) {
+      const sd = x > 0 ? 1 : -1, g = side > 0 ? row.r : row.l, o = side > 0 ? row.l : row.r, swing = Math.min(4, 1 + 2 * Math.abs(worth(run, row, g) - worth(run, row, o)) / Math.max(4, n));
+      s += (sd === side ? swing : -swing) * (tGate < 0.7 ? 3 : tGate < 1.3 ? 1.2 : 0.5) + (Math.abs(x) < 260 && tGate < 0.8 ? -0.5 : 0);
+      // (the fire lands on the side it stands on: right over, while it counts)
+      if (lit) s += (sd === side ? shared(a, b, Math.min(0, side * 4500), Math.max(0, side * 4500)) / wide : 0) * 1.5;
     }
     for (const T of run.things) {
-      const f = T.y - run.y, dx = Math.abs(T.x - x), t = f / SPEED / 60, over = Math.max(0, Math.min(x + h, T.x + T.w) - Math.max(x - h, T.x - T.w)) / (2 * Math.max(1, Math.min(h, T.w)));
-      if (T.st >= 9 || f < -2500) continue;
-      if (T.k === BLOB || T.k === ROGUES) {
-        if (f > 20000 || shield) continue;
-        const left = Math.max(0, hpOf(T) - fire * Math.max(0, Math.min(t, 2.2)) * over), hit = Math.max(0, Math.min(x + h, T.x + T.w) - Math.max(x - h, T.x - T.w)) / (2 * T.w);
-        s -= Math.min(4, left * hit / Math.max(3, run.count) * 5) * (f < 12000 ? 1.5 : 0.7);
-        if (left < run.count * 0.1) s += 0.3 * over;
-      } else if (T.k === SNATCHER && T.st) {
-        const inBeam = Math.max(0, Math.min(x + h, T.ax + SN.beam) - Math.max(x - h, T.ax - SN.beam)) / (2 * h);
-        if (T.st === 1) s += dx < T.w + h ? 0.9 : 0; else s -= shield ? 0 : 6 * inBeam;
-      } else if (T.k === TRIPOD && T.st) {
-        const inRing = Math.max(0, Math.min(x + h, T.ax + TR.ring) - Math.max(x - h, T.ax - TR.ring)) / (2 * h);
-        if (T.st === 1) s += dx < T.w + h ? 0.8 : 0; else if (T.st === 2) s -= shield ? 0 : 6 * inRing;
-      } else if (T.k === WALL) { const same = (T.x > 0) === (x > 0); if (f > 0 && same) s += isTarget(T) && hpOf(T) < fire * (t + 0.2) * 0.8 ? 4 : -4; }
-      else if (T.k === POD) { if (f > 0 && f < 17000) s += dx < T.w + h * 0.4 ? 1.1 : 0; }
-      else if (T.k === STRAY) { if (f > -500 && f < 9000 && run.sp !== MAG) s += Math.abs(T.x) - 740 < Math.abs(x) + h && (T.x > 0) === (x > 0) ? Math.min(1.2, 12 * T.v / Math.max(10, run.count)) : 0; }
+      const f = T.y - run.y, t = f / SPEED / 60; if (T.st >= 9 || f < -2500) continue;
+      const on = shared(a, b, T.x - T.w, T.x + T.w);
+      if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
+        if (f > 22000 || shield) continue;
+        const hits = fire * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, left = Math.max(0, T.hp - hits) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
+        s -= Math.min(4, left / Math.max(3, n) * 7) * (f < 12000 ? 1.5 : 0.7);
+        if (T.hp < fire * 1.5) s += 0.25 * on / wide;
+      } else if (T.k === SNATCHER && T.st) s += T.st === 1 ? (on > 0 ? 0.9 : 0) : shield ? 0 : -7 * shared(a, b, T.ax - SN.beam, T.ax + SN.beam) / (b - a);
+      else if (T.k === TRIPOD && T.st) s += T.st === 1 ? (on > 0 ? 0.8 : 0) : T.st === 2 && !shield ? -7 * shared(a, b, T.ax - TR.ring, T.ax + TR.ring) / (b - a) : 0;
+      else if (T.k === POD) { if (f > 0 && f < 17000) s += on > 0 ? 1.1 : 0; }
+      else if (T.k === STRAY && f > -500 && f < 9000) s += on > 0 ? Math.min(1.2, 12 * T.v / Math.max(10, n)) : 0;
     }
     if (s > top) { top = s; best = x; }
   }
   return best;
 }
-/** the ask's next place: `rate` FP a tick from `from` · `worst` = it always takes the worse gate and looks at nothing else */
-export function autopilot(run, { rate = 60, away = 2100, worst = false, from = run.x } = {}) {
-  const to = worst ? -betterSide(run) * Math.min(away, Math.max(300, reachOf(run.count))) : Math.round(wants(run)), d = to - from;
-  return from + (d > rate ? rate : d < -rate ? -rate : d);
+/** the ask's next place: `rate` FP a tick from `from` · `worst` = it always takes the worse gate and looks at nothing else · `rule` = betterSide's */
+export function autopilot(run, { rate = 90, away = 2100, worst = false, from = run.x, rule = 1 } = {}) {
+  const to = worst ? -betterSide(run) * Math.min(away, reachOf(run.count)) : Math.round(wants(run, rule)), d = to - from;
+  return Math.round(from + (d > rate ? rate : d < -rate ? -rate : d));
 }

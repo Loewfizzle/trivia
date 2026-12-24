@@ -1,14 +1,14 @@
-// BOT BLITZ — THE ONE PICTURE OF SIGNS (docs/botblitz.md "THE SIGNS"): the numerals + − × ÷, the two gun cards (a big silhouette + the gun's name), the four
+// BOT BLITZ — THE ONE PICTURE OF SIGNS (docs/botblitz.md "THE SIGNS"): the numerals + − × ÷, the two gun cards (a big silhouette + the gun's name), the three
 // specials' icons — painted once by the phone, R = the sign, G = the sign with its outline. The gates (gates.js) and the numbers over the enemies (labels.js) share it.
 import * as THREE from 'three';
 
 export const SIGNS = '0123456789+−×÷';
-/** the padlock's cell: a sign of its own after the signs */
-export const LOCK = 14;
 export const CW = 128, CH = 192, CAP = 128, SIZE = 1024;
 /** the cards: 480 × 320 · the icons: 240 × 240 — [u, v, w, h] of the picture */
 const CARD_Y = 448, ICON_Y = 776;
 export const cardCell = level => [(level - 1) * 512 / SIZE + 16 / SIZE, CARD_Y / SIZE, 480 / SIZE, 320 / SIZE];
+/** the word MORE ("+15 MORE"): on the signs' second row, after the ÷ */
+export const MORE = [(6 * CW + 4) / SIZE, (CH + 32 + 16) / SIZE, (2 * CW - 8) / SIZE, CH / SIZE], MORE_W = 236;
 export const iconCell = s => [((s - 1) * 256 + 8) / SIZE, ICON_Y / SIZE, 240 / SIZE, 240 / SIZE];
 
 const poly = (c, ...pts) => { c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); };
@@ -26,17 +26,15 @@ const ART = {
 };
 const ICON = {
   1(c) { poly(c, 206, 34, 196, 104, 128, 172, 68, 112, 136, 44); poly(c, 92, 78, 40, 92, 24, 132, 72, 122); poly(c, 162, 148, 148, 200, 108, 216, 118, 168); poly(c, 60, 138, 102, 180, 44, 196); },                 // a rocket
-  2(c) { poly(c, 138, 16, 52, 134, 110, 134, 88, 224, 190, 96, 128, 96, 168, 16); },                                                                                                                           // the arc
-  3(c) { poly(c, 120, 18, 206, 48, 206, 122, 176, 184, 120, 222, 64, 184, 34, 122, 34, 48); },                                                                                                                   // the shield
-  // the magnet: tilted, its two tips cut off, two marks of its pull (upright + whole it is the letter U)
-  4(c) { c.translate(112, 126); c.rotate(0.62); c.translate(-120, -118); c.moveTo(42, 84); c.lineTo(42, 130); c.arc(120, 130, 78, Math.PI, 0, true); c.lineTo(198, 84); c.lineTo(146, 84); c.lineTo(146, 130); c.arc(120, 130, 26, 0, Math.PI, false); c.lineTo(94, 84); c.closePath(); poly(c, 42, 30, 94, 30, 94, 56, 42, 56); poly(c, 146, 30, 198, 30, 198, 56, 146, 56); },
+  2(c) { poly(c, 120, 18, 206, 48, 206, 122, 176, 184, 120, 222, 64, 184, 34, 122, 34, 48); },                                                                                                                   // the shield
+  3(c) { poly(c, 138, 16, 52, 134, 110, 134, 88, 224, 190, 96, 128, 96, 168, 16); },                                                                                                                           // the arc
 };
 
 let made = null;
 /** the picture (made once a page) → { t, adv: the signs' widths, cell(i) } */
 export function signAtlas() { return made || (made = paint()); }
 async function paint() {
-  try { await Promise.race([document.fonts.load('700 100px "Chakra Petch"', SIGNS + 'RIFLEMNGU'), new Promise(r => setTimeout(r, 2500))]); } catch { /* the phone's own bold */ }
+  try { await Promise.race([document.fonts.load('700 100px "Chakra Petch"', SIGNS + 'RIFLEMNGUO'), new Promise(r => setTimeout(r, 2500))]); } catch { /* the phone's own bold */ }
   const cv = document.createElement('canvas'); cv.width = cv.height = SIZE;
   const c = cv.getContext('2d', { willReadFrequently: true }), adv = [];
   c.fillStyle = '#000'; c.fillRect(0, 0, SIZE, SIZE); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
@@ -48,7 +46,10 @@ async function paint() {
     put('#0f0', 34); put('#f00', 5);
     adv.push(w * sx);
   });
-  adv.push(104);
+  { // (MORE)
+    c.font = '700 104px "Chakra Petch", "Arial Narrow", sans-serif'; const w = c.measureText('MORE').width, sx = Math.min(1.1, 204 / w);
+    for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.translate(7 * CW, CH + 32 + 32 + CAP + 16); c.scale(sx, 1.12); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText('MORE', 0, 0); c.fillText('MORE', 0, 0); c.restore(); }
+  }
   const shape = (x, y, k, draw) => { for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = c.fillStyle = style; c.lineWidth = line / k; c.beginPath(); draw(c); c.globalCompositeOperation = 'lighten'; c.stroke(); c.fill(); c.restore(); } };
   c.font = '700 124px "Chakra Petch", "Arial Narrow", sans-serif';
   ['RIFLE', 'MINIGUN'].forEach((name, i) => {
@@ -56,8 +57,7 @@ async function paint() {
     const w = c.measureText(name).width, sx = Math.min(1.12, 440 / w);
     for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.globalCompositeOperation = 'lighten'; c.translate(x + 240, CARD_Y + 300); c.scale(sx, 1); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(name, 0, 0); c.fillText(name, 0, 0); c.restore(); }
   });
-  shape((LOCK % 8) * CW + 16, Math.floor(LOCK / 8) * (CH + 32) + 32 + 22, 0.8, k => { poly(k, 6, 62, 114, 62, 114, 148, 6, 148); k.moveTo(22, 70); k.lineTo(22, 44); k.arc(60, 44, 38, Math.PI, 0); k.lineTo(98, 70); k.lineTo(76, 70); k.lineTo(76, 44); k.arc(60, 44, 16, 0, Math.PI, true); k.lineTo(44, 70); k.closePath(); });
-  for (let s = 1; s <= 4; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
+  for (let s = 1; s <= 3; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
   const t = new THREE.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
-  return { t, adv, cell: i => [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / SIZE, CW / SIZE, CH / SIZE] };
+  return { t, adv, wide: Math.max(...adv.slice(0, 10)), cell: i => [(i % 8) * CW / SIZE, (Math.floor(i / 8) * (CH + 32) + 16) / SIZE, CW / SIZE, CH / SIZE] };
 }

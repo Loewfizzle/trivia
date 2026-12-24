@@ -1,3 +1,36 @@
+# PAUSED (Dec 24, 2026) — WHERE BOT BLITZ P2 STANDS (remove this section when the pass is finished)
+
+The owner restarted the desktop app mid-pass. Everything is committed LOCALLY on `main`; **nothing is pushed**. The text below this section still describes P2 BEFORE the
+owner's add-on (vaults, shoot-up, mag-pull, 300 bodies): it has to be rewritten. The add-on's decisions: docs/games/plan.md "BOT BLITZ P2 — THE ADD-ON".
+Working scripts + the draft tests: `C:\Users\benja\Downloads\NEON\botblitz-wip\` (a copy of the session's scratchpad; the .sh files still name the old scratchpad path `S=`).
+
+**DONE — the P2 prompt:** Groups 0-7 built, reviewed by fresh eyes, one fix round, committed.
+**DONE — the add-on (code):** 1 live + − gates, locked × ÷ · 2 tricky pairs (measured over 300 seeds) · 3 rolling rocks, walls gone · 4 "+15 MORE" · 5 timed minigun + ring ·
+6 steering reach + speed cap · 7 rules version, one hashed list of 16 · 8 bolt pool, warm-up, batched losses · 9 magenta stomps, the walker hops · 10 bigger robots with
+gaps (at most 115 bodies drawn) · 11 spiky rogues · 12 rockets, shield, chain lightning · 13 the autopilot report. Looked at only at 390 × 844, both zones, at tier 2.
+**Speed, measured on this code:** `?stress=combat`, 3 runs a zone, cpu ×4: 60.1 fps, p50 16.7, p95 16.8, 0 % over 20 ms; 44 draws / 0.57 M triangles (deep space),
+27 / 0.29 M (Mars). No speed-fix round used. A hitch at the first enemy was not measured on its own.
+**The autopilot report (200 runs each; median · top 5 % · reach 9,999):** right 95 %: 5:05 · 9:25 · 5 % | 75 %: 2:01 · 4:32 · 0 | 55 %: 1:14 · 2:20 · 0 | always the + side:
+1:14 · 1:50 · 0 | always the locked side: 2:15 · 4:19 · 0. So "always locked" is well below the 95 % player but NOT below the 75 % one (P3 tunes; say so in the summary).
+
+**NOT DONE:**
+1. TESTS. `tests/botblitz-engine.test.mjs` (+ probably `botblitz-lab.test.mjs`) is RED: it still imports the old rules (`canUp`). The new one is drafted in `t1.js` + `t2.js`
+   (joined: 14 pass, 2 fail — "several add up" in the rocks test, one check in the pods test; NOT yet known whether the test or the rules are wrong). Two draft tests take
+   26 s and 13 s: find out why. Still to write: the course (tricky pairs, tour, rocks, aims), the replay, the golden runs, the hash; the lab test. Then re-record
+   `tests/fixtures/botblitz-golden.json` (`gold.mjs`).
+2. LOOK. See the thinner minigun ring + the brighter dim gate, a gate at exactly 0 (white), the flip, 1 / 10 bots, an edge at the rail; then all sizes incl. 1440 × 900.
+3. SHOTS: update `final.sh` / `fin2.sh` / `sp.sh` (old kinds, mag), re-shoot, sheets + REVIEW.md in `Downloads\NEON\botblitz-shots\P2\`.
+4. DOCS: docs/botblitz.md, this file, ROADMAP.md's P2 line; CLAUDE.md does not grow. `node scripts/build-file-hashes.mjs`.
+5. FINAL: re-read ADDONS.md (1,669 lines at the pause) → the full unit suite → page-loads for the lab → the BOT BLITZ tests on one core → ONE push, its last commit carrying the ci tag →
+   watch the cloud (one fix at most) → ADDONS.md "✓ DONE MARKS" (append only) → stop own servers (Ben's 5190 stays) → the summary with the three links → the push notification.
+
+**CALLS TO NAME IN THE SUMMARY:** the centre's cap is 1,120 a tick, not 900 (an 80 ms swipe reaches 1,117) · 115 bodies drawn at most, not 300 (item 10) · a hit is worth more from
+gate 22 on, by distance · the opening's wrong picks are about 70 / 30 / 0, not 85 / 15 / 0 · ÷ floors · one special slot · 'FLATTENED' for a rock · gate numbers are drawn over everything.
+
+**NEXT STEP:** start `scripts/serve.mjs 5188`, run `t1.js` + `t2.js` joined as a test file, settle the two failures, finish the tests.
+
+---
+
 # BOT BLITZ — P2: combat, guns, enemies, pickups + the P1 fixes (Dec 24, 2026)
 
 Lab only, silent. RE-PUBLISH: NO (no rules touched, no database, no games-list row). The game's doc: docs/botblitz.md. The owner's decisions: docs/games/plan.md

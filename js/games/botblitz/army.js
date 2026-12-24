@@ -1,0 +1,42 @@
+// BOT BLITZ — THE ARMY's OWN MATHS (docs/botblitz.md "THE RULES"): its width + length by its count, how far it steers, its columns, what it shoots in one approach,
+// what a gate makes of it. PURE + integers: the engine, the course (what a pair is worth at the expected army), the autopilot + the picture all read this one file.
+import { LANE_HALF, COUNT_MAX, BODIES, BOT_HALF, WIDTH_K, WIDE_K, WIDE_AT, LONG, LONG_K, REACH_MIN, SQUASH, ADD, SUB, MUL, DIV, COLS, COL_W, GUNS, LIT, SPEED } from './tuning.js';
+
+/** whole division, down */
+export const div = (a, b) => Math.floor(a / b);
+/** the whole square root of a whole number (integer checks round Math.sqrt's own answer) */
+export function isqrt(n) {
+  let r = Math.floor(Math.sqrt(n));
+  while (r * r > n) r--;
+  while ((r + 1) * (r + 1) <= n) r++;
+  return r;
+}
+export const clamp = (v, r) => (v < -r ? -r : v > r ? r : v);
+/** the army's half width (FP) in the open — a pure function of its count; past BODIES on a slowing curve up to WIDE_AT */
+export const halfWidth = n => (n < 1 ? 0 : BOT_HALF + isqrt((Math.min(n, BODIES) - 1) * WIDTH_K) + (n > BODIES ? isqrt((Math.min(n, WIDE_AT) - BODIES) * WIDE_K) : 0));
+/** its half length: past WIDE_AT only this grows */
+export const halfLength = n => (n < 1 ? 0 : div(halfWidth(n) * LONG, 100) + (n > WIDE_AT ? isqrt((n - WIDE_AT) * LONG_K) : 0));
+/** how far from the middle the centre may stand: a small army until its edge is squashed a little by the rail, any army REACH_MIN at least */
+export const reachOf = n => Math.max(REACH_MIN, LANE_HALF - div(halfWidth(n) * (100 - SQUASH), 100));
+/** THE SHAPE (the one that is drawn): how far it stands out left + right of its centre at `cx` — the rail squashes the side it touches */
+export const leftOf = (n, cx) => Math.min(halfWidth(n), LANE_HALF + cx);
+export const rightOf = (n, cx) => Math.min(halfWidth(n), LANE_HALF - cx);
+/** how many columns fire */
+export const colsOf = n => (n < 1 ? 0 : Math.min(COLS, 1 + div((halfWidth(n) - BOT_HALF) * 2, COL_W)));
+/** a column's place across: `c` of `m`, for an army at `cx` that stands out `l` left + `r` right */
+export const colAt = (cx, l, r, c, m) => (m < 2 ? cx : cx - l + div((2 * c + 1) * (l + r), 2 * m));
+/** the hits a second (× 60) of `m` columns with the gun `g` */
+export const rateOf = (g, m) => (m < 1 ? 0 : GUNS[g].base + GUNS[g].per * m);
+/** the hits an army of `n` lands on the gate it faces in ONE whole approach, standing as far on that side as it can (and `all` = on both) */
+export function approach(n, g) {
+  const m = colsOf(n), all = div(rateOf(g, m) * div(LIT, SPEED), 3600), cx = Math.min(reachOf(n), 2250), l = leftOf(n, cx), r = rightOf(n, cx); let on = 0;
+  for (let c = 0; c < m; c++) if (colAt(cx, l, r, c, m) > 0) on++;
+  return { all, face: m ? div(all * on, m) : 0 };
+}
+/** a gate on a count: ÷ floors · − under 1 = 0 (OUT) · never over COUNT_MAX · a gun gate leaves the count */
+export function applyGate(count, op, n) {
+  const v = op === ADD ? count + n : op === SUB ? count - n : op === MUL ? count * n : op === DIV ? div(count, n) : count;
+  return v < 1 ? 0 : v > COUNT_MAX ? COUNT_MAX : v;
+}
+/** + and − count as they are shot; × ÷ and the gun gates are locked */
+export const isLive = op => op === ADD || op === SUB;

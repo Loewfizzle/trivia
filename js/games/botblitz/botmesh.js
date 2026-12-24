@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 import { BEND, SRGB, instanced, still, ADDITIVE } from './glsl.js';
 
-/** the bot's size: the model is 0.82 wide × 1.2 tall; on the causeway it is this much of it (0.44 units wide; a small army's stand bigger: swarm.js#BIG) */
-export const BOT_K = 0.54;
-const CYAN = { body: 0x7fe0ff, low: 0x0a9cff, dark: 0x041c5c, glow: 0x9ff6ff };
-/** THE ROGUES (the owner: MAGENTA): the same bot, the enemies' colour */
+/** the bot's size: the model is 0.82 wide × 1.2 tall; on the causeway it is this much of it (0.48 units wide; a lone one stands bigger: swarm.js#ONE) */
+export const BOT_K = 0.62;
+/** the concept sheet's blue, brighter: the ball, its feet (a shade deeper: they stand off from it), the grooves, the white of the band */
+const CYAN = { body: 0x22a8ff, low: 0x0a7cf2, foot: 0x1590fa, dark: 0x04246e, glow: 0xf2ffff };
+/** THE ROGUES (the owner: MAGENTA) */
 export const MAGENTA = { body: 0xff4fc0, low: 0xb80c7c, dark: 0x3a0436, glow: 0xffd9f4 };
 /** pieces merged into one geometry: position · normal · color · aBit (x: the glow 0 / 1 · y: the part 0 body · 1 left foot · 2 right foot · 3 antenna) */
 function merge(parts) {
@@ -26,21 +27,34 @@ function merge(parts) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aBit', new THREE.BufferAttribute(B, 2));
   return g;
 }
-/** `tilt` = the band's axis: towards the camera for a bot seen from behind, the other way for one that faces it (the rogues) */
+/** `tilt` = the band's axis: towards the camera for a bot seen from behind */
 export function botGeometry(COL = CYAN, tilt = 0.7) {
-  const R = 0.41, Y = 0.57, at = (g, x, y, z) => g.translate(x, y, z);
-  const foot = s => { const g = new THREE.SphereGeometry(0.17, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(0.9, 1.05, 1.25); return at(g, 0.19 * s, 0.0, 0.03); };
+  // (smaller than its place in the pack: clear gaps · the ball sits high, on two big feet that stand out behind + beside it: that is what a camera up there sees of them)
+  const R = 0.41, Y = 0.6, at = (g, x, y, z) => g.translate(x, y, z);
+  const foot = s => { const g = new THREE.SphereGeometry(0.21, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(0.95, 1.15, 1.45); return at(g, 0.21 * s, 0.0, -0.1); };
   const eye = new THREE.SphereGeometry(0.15, 10, 2, 0, Math.PI * 2, 0, Math.PI / 2); eye.scale(1, 0.45, 1); eye.rotateX(Math.PI / 2); at(eye, 0, Y + 0.01, R - 0.045);
   const lid = new THREE.CylinderGeometry(0.17, 0.215, 0.12, 10, 1, true); lid.rotateX(Math.PI / 2); at(lid, 0, Y + 0.01, R - 0.05);
-  // (the ball in slices about an axis TILTED to the camera behind + above it: the pale helmet · ONE BOLD BAND straight across what you see of a bot,
+  // (the ball in slices about an axis TILTED to the camera behind + above it: the blue helmet · ONE BOLD WHITE BAND straight across what you see of a bot,
   //  in its dark groove · the blue belly — a level band reads as a ring from up there, and an army of rings as a carpet)
   const slice = (r, from, to, rows) => at(new THREE.SphereGeometry(r, 16, rows, 0, Math.PI * 2, from, to - from).rotateX(tilt), 0, Y, 0);
   return merge([
-    { g: slice(R, 0, 1.26, 5), c: COL.body }, { g: slice(R + 0.002, 1.24, 1.86, 2), c: COL.dark }, { g: slice(R + 0.024, 1.4, 1.72, 1), c: COL.glow, glow: 1 }, { g: slice(R, 1.84, Math.PI, 4), c: COL.low },
+    { g: slice(R, 0, 1.25, 5), c: COL.body }, { g: slice(R + 0.002, 1.23, 1.89, 2), c: COL.dark }, { g: slice(R + 0.024, 1.34, 1.78, 1), c: COL.glow, glow: 1 }, { g: slice(R, 1.87, Math.PI, 4), c: COL.low },
     { g: lid, c: COL.dark }, { g: eye, c: COL.glow, glow: 1 },
     { g: at(new THREE.CylinderGeometry(0.04, 0.085, 0.16, 7, 1, true), 0, Y + R + 0.05, 0), c: COL.dark, part: 3 },
     { g: at(new THREE.SphereGeometry(0.105, 8, 5), 0, Y + R + 0.17, 0), c: COL.glow, glow: 1, part: 3 },
-    { g: foot(-1), c: COL.low, part: 1 }, { g: foot(1), c: COL.low, part: 2 },
+    { g: foot(-1), c: COL.foot, part: 1 }, { g: foot(1), c: COL.foot, part: 2 },
+  ]);
+}
+/** A ROGUE: a dart of hard edges — two pyramids base to base, a crest and four thorns, one slit of light, two spikes for legs (≈ 70 triangles); it faces you */
+export function spikeGeometry(COL = MAGENTA) {
+  const spike = (r, l, sides, x, y, z, rx, rz) => { const g = new THREE.ConeGeometry(r, l, sides); g.translate(0, l / 2, 0); g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); return g.toNonIndexed(); };
+  const flat = g => { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); return q; };
+  const top = spike(0.4, 0.62, 4, 0, 0.6, 0, 0, 0), low = spike(0.4, 0.46, 4, 0, 0.6, 0, Math.PI, 0), slit = new THREE.BoxGeometry(0.42, 0.11, 0.1); slit.translate(0, 0.7, 0.27);
+  return merge([
+    { g: flat(top), c: COL.body }, { g: flat(low), c: COL.low }, { g: flat(slit), c: COL.glow, glow: 1 },
+    ...[[-1, -0.95], [1, 0.95]].map(([s, a]) => ({ g: flat(spike(0.13, 0.5, 4, -s * 0.22, 0.66, 0, 0, a)), c: COL.body })), ...[[-1, -2.1], [1, 2.1]].map(([s, a]) => ({ g: flat(spike(0.11, 0.42, 4, -s * 0.2, 0.52, 0, 0, a)), c: COL.low })),
+    { g: flat(spike(0.12, 0.42, 4, 0, 0.98, -0.1, -0.7, 0)), c: COL.dark },
+    { g: flat(spike(0.1, 0.4, 3, -0.17, 0.4, 0, Math.PI, 0)), c: COL.dark, part: 1 }, { g: flat(spike(0.1, 0.4, 3, 0.17, 0.4, 0, Math.PI, 0)), c: COL.dark, part: 2 },
   ]);
 }
 
@@ -53,14 +67,14 @@ varying float vGlow, vFlash, vLow;
 void botAt(inout vec3 p, inout vec3 n) {
   vLow = smoothstep(0.05, 0.92, p.y);   // (the crowd's own shade: a bot is darker towards its feet — each stands apart from the next)
   float ph = uTime * 12.5 + aP.w, s = sin(ph), run = uRun * step(aF.w * aF.w, 0.0001);
-  // the feet: one ahead + down while the other is back + up · small on screen: the feet + the antenna give their room to the body
-  if (aBit.y > 0.5 && aBit.y < 2.5) { float w = aBit.y < 1.5 ? 1.0 : -1.0; p.z += w * s * 0.17 * run; p.y += max(0.0, w * cos(ph)) * 0.11 * run; }
+  // the feet: one ahead + down while the other is back + up · small on screen: the antenna is drawn bolder
+  if (aBit.y > 0.5 && aBit.y < 2.5) { vLow = 0.4; float w = aBit.y < 1.5 ? 1.0 : -1.0; p.z += w * s * 0.17 * run; p.y += max(0.0, w * cos(ph)) * 0.11 * run; }
   else {
     float hop = abs(s) * 0.085 * run + (1.0 - uRun) * 0.02 * sin(uTime * 3.0 + aP.w);
     // (in a crowd every bot wears its band at its own slant: in step they join into lines across the army)
-    if (aBit.y < 0.5) { float q = 0.5 * uSmall * sin(aP.w * 9.7), cq = cos(q), sq = sin(q); p.y -= 0.57; p.xy = vec2(cq * p.x - sq * p.y, sq * p.x + cq * p.y); n.xy = vec2(cq * n.x - sq * n.y, sq * n.x + cq * n.y); p.y += 0.57; }
+    if (aBit.y < 0.5) { float q = 0.24 * uSmall * sin(aP.w * 9.7), cq = cos(q), sq = sin(q); p.y -= 0.6; p.xy = vec2(cq * p.x - sq * p.y, sq * p.x + cq * p.y); n.xy = vec2(cq * n.x - sq * n.y, sq * n.x + cq * n.y); p.y += 0.6; }
     p.y += hop;
-    if (aBit.y > 2.5) { p.y -= max(0.0, p.y - 0.9) * uSmall; p.xz *= 1.0 - uSmall; p.xz += vec2(sin(ph * 0.5), 0.6 * s) * 0.09 * run * (p.y - 0.95) * 4.0; }
+    if (aBit.y > 2.5) { p.xz *= 1.0 + 0.35 * uSmall; p.xz += vec2(sin(ph * 0.5), 0.6 * s) * 0.09 * run * (p.y - 0.95) * 4.0; }
     float r = s * 0.13 * run, cr = cos(r), sr = sin(r);                       // the roll, about the feet
     p.xy = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y); n.xy = vec2(cr * n.x - sr * n.y, sr * n.x + cr * n.y);
     float l = 0.16 * run, cl = cos(l), sl = sin(l);                            // the lean, forward
@@ -103,8 +117,8 @@ export function celMaterial(U, { xf = null, glowMap = null, own = false, ...opt 
 }
 
 /** THE ARMY's MESHES on one set of numbers: { body, shadow, glow, set(i, …), done(n) } — body + shadow for the picture, glow for the bloom's scene */
-export function createBots(cap, S, { colours = CYAN, uGlowC = S.uGlowC, uRim = S.uRim, tilt = 0.7 } = {}) {
-  const { geo, a } = instanced(botGeometry(colours, tilt), cap, { aP: 4, aF: 4 }), P = a.aP.array, F = a.aF.array;
+export function createBots(cap, S, { colours = CYAN, geometry = null, uGlowC = S.uGlowC, uRim = S.uRim, tilt = 0.7 } = {}) {
+  const { geo, a } = instanced(geometry || botGeometry(colours, tilt), cap, { aP: 4, aF: 4 }), P = a.aP.array, F = a.aF.array;
   const U = { uTime: S.uTime, uBend: S.uBend, uRun: { value: 0 }, uSmall: { value: 0 }, uRim, uRimK: S.uRimK, uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 }, uDeep: { value: colours === CYAN ? new THREE.Vector3(0.1, 0.26, 0.6) : new THREE.Vector3(0.42, 0.1, 0.4) } };
   const body = still(new THREE.Mesh(geo, celMaterial(U, { xf: XF, vertexColors: true })));
   // the glow's twin: the solid parts BLACK (they hide what is behind them), the lights lit

@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { BOLTS, FIRE } from './swarm.js';
 
-const SPARKS = 150, RINGS = 8, FLASHES = 5, ROCKS = 9, LINKS = 27, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
+const STEEL = [1, 0.86, 0.55];
+const SPARKS = 150, RINGS = 8, FLASHES = 5, ROCKS = 9, LINKS = 36, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
 /** a bolt: its speed, how far it goes, its size */
 export const BOLT = Object.freeze({ v: 34, reach: 16, w: 0.4, l: 2.1 });
-const KIND = { bolt: 0, spark: 1, ring: 2, centre: 2.25, aim: 3, flash: 4, zone: 5, line: 6, smoke: 7 };
+const KIND = { bolt: 0, spark: 1, ring: 2, centre: 2.25, aim: 3, flash: 4, zone: 5, line: 6, smoke: 7, timer: 8 };
 const V = /* glsl */`
 attribute vec4 aP, aS, aC; ${BEND}
 varying vec2 vQ; varying vec4 vC; varying float vK;
@@ -18,7 +19,7 @@ void main() { vQ = position.xy * 2.0; vC = aC; vK = aS.z;
   if (aS.w < 0.5) at += vec3(c * q.x - s * q.y, 0.0, -(s * q.x + c * q.y));
   else at += (vec4(c * q.x - s * q.y, s * q.x + c * q.y, 0.0, 0.0) * viewMatrix).xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
-  if ((aS.z > 2.1 && aS.z < 2.4) || (aS.z > 4.9 && aS.z < 5.95)) gl_Position.z = -0.98 * gl_Position.w; }`;   // (the centre's ring lies on the causeway but shines through the crowd over it)
+  if ((aS.z > 2.1 && aS.z < 2.4) || (aS.z > 4.9 && aS.z < 5.95) || aS.z > 7.95) gl_Position.z = -0.98 * gl_Position.w; }`;   // (the centre's ring lies on the causeway but shines through the crowd over it)
 const F = /* glsl */`
 precision highp float; uniform float uNight, uGlow; varying vec2 vQ; varying vec4 vC; varying float vK;
 void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(vQ);
@@ -29,7 +30,9 @@ void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(v
   // (A TELEGRAPH: a thick ring, a disc that fills from its middle to the edge as the blow comes, turning ticks)
   else if (vK > 4.9 && vK < 5.95) { float d = length(vQ), t = (vK - 5.0) / 0.9, an = atan(vQ.y, vQ.x); a = smoothstep(0.72, 0.74, d) * (1.0 - smoothstep(0.98, 1.0, d)); a = max(a, 0.62 * (1.0 - smoothstep(t * 0.8 - 0.02, t * 0.8, d)));
     a = max(a, step(0.55, fract(an * 1.90986 + t * 2.0)) * step(0.6, d) * step(d, 0.67)); w = 0.0; k = max(smoothstep(0.93, 0.95, d), (1.0 - smoothstep(0.765, 0.785, d)) * smoothstep(0.72, 0.74, d)); }
-  else if (vK > 5.95 && vK < 6.5) { a = (1.0 - smoothstep(0.5, 1.0, q.x)) * (1.0 - smoothstep(0.92, 1.0, q.y)); w = 1.0 - smoothstep(0.2, 0.42, q.x); }
+  else if (vK > 5.95 && vK < 6.5) { a = (1.0 - smoothstep(0.55, 1.0, q.x)) * (1.0 - smoothstep(0.94, 1.0, q.y)); w = 1.0 - smoothstep(0.34, 0.5, q.x); }
+  // (THE MINIGUN's TIME: a ring under the army that drains, clockwise from the top)
+  else if (vK > 7.95) { float d = length(vQ), t = vK - 8.0, an = fract(atan(vQ.x, vQ.y) / 6.28318 + 1.0); float r = smoothstep(0.905, 0.915, d) * (1.0 - smoothstep(0.985, 1.0, d)); a = r * (an < t ? 1.0 : 0.3); w = an < t ? 0.75 * smoothstep(0.925, 0.935, d) * (1.0 - smoothstep(0.96, 0.97, d)) : 0.0; k = an < t ? 0.0 : 0.8; }
   else if (vK > 6.5) { float d = length(vQ); a = 1.0 - smoothstep(0.7, 0.95, d); w = 1.0 - smoothstep(0.3, 0.6, d); }
   else { float d = length(vQ), r = min(q.x, q.y); a = (1.0 - smoothstep(0.1, 0.9, d)) * 0.7 + (1.0 - smoothstep(0.03, 0.13, r * (1.0 + d))) * (1.0 - smoothstep(0.4, 1.0, d)); w = 1.0 - smoothstep(0.16, 0.42, d);
     if (uNight < 0.5) { float e = d * (1.2 + 0.4 * cos(atan(vQ.y, vQ.x) * 8.0)); a = max(a * 0.5, 1.0 - smoothstep(0.66, 0.72, e)); w = 1.0 - smoothstep(0.36, 0.42, e); } }
@@ -43,7 +46,7 @@ export function createFx(S) {
   const { geo, a } = instanced(new THREE.PlaneGeometry(1, 1), N, { aP: 4, aS: 4, aC: 4 }), P = a.aP.array, Z = a.aS.array, C = a.aC.array;
   const mk = g => still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uNight: S.uNight, uGlow: { value: g } }, vertexShader: V, fragmentShader: F, side: THREE.DoubleSide, ...ADDITIVE })));
   const mesh = mk(0), glow = mk(1); mesh.renderOrder = 6.5; glow.renderOrder = 6.5;   // (over the gates' glass, UNDER their numbers: a volley never hides what a gate says)
-  const bx = new Float32Array(BOLTS), bf = new Float32Array(BOLTS), b0 = new Float32Array(BOLTS), bk = new Float32Array(BOLTS), br = new Float32Array(BOLTS), bs = new Float32Array(BOLTS), bon = new Uint8Array(BOLTS), bo = new Float32Array(BOLTS), bg = new Uint8Array(BOLTS);
+  const bx = new Float32Array(BOLTS), bf = new Float32Array(BOLTS), b0 = new Float32Array(BOLTS), bk = new Float32Array(BOLTS), br = new Float32Array(BOLTS), bs = new Float32Array(BOLTS), bon = new Uint8Array(BOLTS), bo = new Float32Array(BOLTS), bg = new Uint8Array(BOLTS), bm = new Uint8Array(BOLTS);
   const rk = new Float32Array(ROCKS * 9), zones = [], links = [];   // rockets: x0 f0 x1 y1 f1 age life bend on
   const sx = new Float32Array(SPARKS * 8), sc = new Float32Array(SPARKS * 3);   // x y f vx vy vf age life
   const rx = new Float32Array(RINGS * 6), rc = new Float32Array(RINGS * 3);     // x f age life size −
@@ -52,18 +55,23 @@ export function createFx(S) {
   for (let i = 0; i < SPARKS; i++) sx[i * 8 + 7] = 0;
   const A = [0, 0, 0];
   const put = (x, y, f, rot, w, l, k, face, r, g, b, al) => { if (n >= N) return; const o = n * 4; P[o] = x; P[o + 1] = y; P[o + 2] = f; P[o + 3] = rot; Z[o] = w; Z[o + 1] = l; Z[o + 2] = k; Z[o + 3] = face; C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = al; n++; };
+  // (a strike keeps its shape while it lives: it never shimmers)
+  let bent = 1; const jag = (i, k) => { const v = Math.sin(bent * 12.9 + i * 78.2 + k * 37.7) * 43758.5; return v - Math.floor(v); };
   let bolt = [0.5, 0.95, 1], night = true, lastA = 0;
   return {
     mesh, glow,
     look(l) { bolt = l.bolt; night = l.glow; },
     clear() { bon.fill(0); for (let i = 0; i < SPARKS; i++) sx[i * 8 + 7] = 0; for (let i = 0; i < RINGS; i++) rx[i * 6 + 3] = 0; for (let i = 0; i < FLASHES; i++) flash[i * 5 + 1] = 0; for (let i = 0; i < ROCKS; i++) rk[i * 9 + 8] = 0; zn = ln = 0; },
     /** a shot from (x, f) of the gun `g`, that ends `far` units ahead of the centre (a target there: it sparks), `s` = the bots' size */
-    shot(x, f, k = 1, far = 16, g = 1, s = 1) { const i = bi; bi = (bi + 1) % BOLTS; bx[i] = x; bf[i] = b0[i] = f; bk[i] = k; br[i] = Math.max(0.8, Math.min(BOLT.reach, far - f)); bs[i] = far < 15.9 ? s : -s; bg[i] = g; bon[i] = 1; bo[i] = 0; },
+    shot(x, f, k = 1, far = 16, g = 1, s = 1, metal = 0) { const i = bi; bi = (bi + 1) % BOLTS; bx[i] = x; bf[i] = b0[i] = f; bk[i] = k; br[i] = Math.max(0.8, Math.min(BOLT.reach, far - f)); bs[i] = far < 15.9 ? s : -s; bg[i] = g; bon[i] = 1; bo[i] = 0; bm[i] = metal; },
     /** a rocket from (x, f) to (x1, y1, f1) in `life` s */
     rocket(x, f, x1, y1, f1, life, bend) { const o = ki * 9; ki = (ki + 1) % ROCKS; rk[o] = x; rk[o + 1] = f; rk[o + 2] = x1; rk[o + 3] = y1; rk[o + 4] = f1; rk[o + 5] = 0; rk[o + 6] = life; rk[o + 7] = bend; rk[o + 8] = 1; },
     /** THIS FRAME's telegraph (a ring on the causeway, `t` 0 … 1 = how near the blow is) · a link of the arc between two points */
     zone(x, f, r, t, c, al = 1) { if (zn < 8) { const z = zones[zn] || (zones[zn] = {}); zn++; z.x = x; z.f = f; z.r = r; z.t = t; z.c = c; z.al = al; } },
-    link(x0, y0, f0, x1, y1, f1, w) { if (ln < 4) { const z = links[ln] || (links[ln] = {}); ln++; z.x0 = x0; z.y0 = y0; z.f0 = f0; z.x1 = x1; z.y1 = y1; z.f1 = f1; z.w = w; } },
+    link(x0, y0, f0, x1, y1, f1, w, al = 1) { if (ln < 4) { const z = links[ln] || (links[ln] = {}); ln++; z.x0 = x0; z.y0 = y0; z.f0 = f0; z.x1 = x1; z.y1 = y1; z.f1 = f1; z.w = w; z.al = al; } },
+    /** THIS FRAME's ring under the army (its middle, how wide + how long), `t` 1 … 0 of the minigun's time left */
+    timer(x, f, w, l, t, al) { put(x, 0.03, f, 0, w * 2, l * 2, KIND.timer + 0.999 * Math.max(0, Math.min(1, t)), 0, 1, 0.95, 0.75, al); },
+    strike() { bent = (bent + 1) % 97; },
     /** `m` sparks from (x, y, f), thrown `v` hard, sideways to `side`, in the colour `c` */
     sparks(m, x, y, f, v, c, { side = 0, wide = 0.3, up = 3, life = 0.6 } = {}) {
       for (let k = 0; k < m; k++) {
@@ -79,7 +87,7 @@ export function createFx(S) {
     flash(x, y, f, size, c) { const o = fi * 5, q = fi * 3; fi = (fi + 1) % FLASHES; flash[o] = 0; flash[o + 1] = size; flash[o + 2] = x; flash[o + 3] = y; flash[o + 4] = f; fc[q] = c[0]; fc[q + 1] = c[1]; fc[q + 2] = c[2]; },
     /** ONE FRAME: `roll` = how far the ground came back · `aim` = the centre's mark { x, f, a } (a = how strong) */
     frame(dt, roll, ax, af, aa) {
-      n = 0; live = 0; const dx = Math.abs(ax - lastA) < 1 ? ax - lastA : 0; lastA = ax;
+      live = 0; const dx = Math.abs(ax - lastA) < 1 ? ax - lastA : 0; lastA = ax;
       // (while a blow is on its way its telegraph is the only ring on the causeway)
       for (let i = 0; i < zn; i++) if (zones[i].t > 0.02) aa *= 0.12;
       // (the pair is decided by the army's CENTRE: the owner's glowing ring marks it)
@@ -92,7 +100,7 @@ export function createFx(S) {
         if (!bon[i]) continue;
         const G = FIRE[bg[i]], s = Math.abs(bs[i]);
         bf[i] += BOLT.v * dt; const go = bf[i] - b0[i], q = go / br[i];
-        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) put(bx[i], 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], 1.0, 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], 1); continue; }   // (it lands: a splash of light)
+        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) { put(bx[i], 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], 1.0, 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], 1); if (bm[i]) this.sparks(2, bx[i], 0.9, b0[i] + br[i] - 0.3, 3.4, STEEL, { up: 3.6, life: 0.3 }); } continue; }   // (it lands: a splash of light — on a metal gate it sparks off)
         live++; bo[i] += dx; if (go < 5.6) { const z = 1.7 * G.k * bk[i] * Math.min(1.35, s) * (1 - go * 0.09); put(bx[i] + bo[i], 0.5 * s, b0[i] + 0.25, bx[i] * 7, z, z, KIND.flash, 1, bolt[0], bolt[1], bolt[2], Math.min(1, 1.5 - go * 0.22)); }   // (the muzzle's flash)
         put(bx[i], 0.3, bf[i], 0, (night ? BOLT.w : BOLT.w * 1.35) * G.w * bk[i] * Math.min(1.5, s), BOLT.l * G.l * Math.min(1.4, s) * (0.6 + 0.4 * Math.min(1, go)), KIND.bolt, 0, bolt[0], bolt[1], bolt[2], night ? 1 : Math.min(1, (16.5 - go) * 0.5));
       }
@@ -103,12 +111,12 @@ export function createFx(S) {
         for (let k = 3; k >= 1; k--) { at(t - k * 0.09); put(A[0], A[1], A[2], 0, 1.0 - k * 0.16, 1.0 - k * 0.16, KIND.smoke, 1, 1, 0.5, 0.08, 0.95 - k * 0.18); }
         at(t); const x = A[0], y = A[1], f = A[2]; at(t + 0.02); put(x, y, f, Math.atan2(-(A[0] - x), A[2] - f), 1.1, 2.7, KIND.bolt, 0, 1, 0.56, 0.1, 1);
       }
-      // THE ARC: a jagged line a link, new every frame
+      // THE ARC = CHAIN LIGHTNING: a thick jagged bolt a link (a white core in a cyan sheath), a burst where it strikes; it dies away before the next one
       for (let i = 0; i < ln; i++) {
-        const z = links[i], S = 8; let px = z.x0, pf = z.f0, py = z.y0;
-        for (let k = 1; k <= S; k++) { const u = k / S, j = k < S ? 0.55 : 0, x = z.x0 + (z.x1 - z.x0) * u + (rnd() - 0.5) * j, f = z.f0 + (z.f1 - z.f0) * u + (rnd() - 0.5) * j, y = z.y0 + (z.y1 - z.y0) * u, dx = x - px, df = f - pf;
-          put((x + px) / 2, (y + py) / 2, (f + pf) / 2, Math.atan2(-dx, df), z.w, Math.sqrt(dx * dx + df * df) + 0.16, KIND.line, 0, bolt[0], bolt[1], bolt[2], 1); px = x; pf = f; py = y; }
-        put(z.x1, z.y1, z.f1, rnd() * 6, 1.7, 1.7, KIND.flash, 1, bolt[0], bolt[1], bolt[2], 1);
+        const z = links[i], S = 7; let px = z.x0, pf = z.f0, py = z.y0;
+        for (let k = 1; k <= S; k++) { const u = k / S, j = k < S ? 1.15 : 0, x = z.x0 + (z.x1 - z.x0) * u + (jag(i, k) - 0.5) * j, f = z.f0 + (z.f1 - z.f0) * u + (jag(i, k + 9) - 0.5) * j, y = z.y0 + (z.y1 - z.y0) * u, dx = x - px, df = f - pf;
+          put((x + px) / 2, (y + py) / 2, (f + pf) / 2, Math.atan2(-dx, df), z.w, Math.sqrt(dx * dx + df * df) + 0.22, KIND.line, 0, 0.3, 0.92, 1, z.al); px = x; pf = f; py = y; }
+        put(z.x1, z.y1, z.f1, 0.6 * i, 2.6 * z.al, 2.6 * z.al, KIND.flash, 1, 0.3, 0.92, 1, z.al);
       }
       ln = 0;
       for (let i = 0; i < SPARKS; i++) {
@@ -119,8 +127,10 @@ export function createFx(S) {
       }
       for (let i = 0; i < FLASHES; i++) { const o = i * 5, q = i * 3; if (flash[o + 1] <= 0) continue; flash[o] += dt / 0.3; if (flash[o] >= 1) { flash[o + 1] = 0; continue; } const s = flash[o + 1] * (0.7 + 0.5 * flash[o]); put(flash[o + 2], flash[o + 3], flash[o + 4] - 0.1, flash[o] * 0.5, s, s, KIND.flash, 1, fc[q], fc[q + 1], fc[q + 2], (1 - flash[o]) * 0.9); }
       geo.instanceCount = n; mesh.visible = glow.visible = n > 0;
-      if (n) { upload(a.aP, n * 4); upload(a.aS, n * 4); upload(a.aC, n * 4); }
+      if (n) { upload(a.aP, n * 4); upload(a.aS, n * 4); upload(a.aC, n * 4); } n = 0;
     },
+    /** the warm-up: one quad, once */
+    warm() { geo.instanceCount = 1; mesh.visible = glow.visible = true; },
     bolts: () => live,
     dispose() { geo.dispose(); mesh.material.dispose(); glow.material.dispose(); },
   };

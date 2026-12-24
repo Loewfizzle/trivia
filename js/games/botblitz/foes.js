@@ -1,20 +1,20 @@
 // BOT BLITZ — WHAT STANDS ON THE CAUSEWAY (docs/botblitz.md "THE ENEMIES" · "THE PODS"): the pictures of engine.js's things — the jelly (one instanced draw), the
-// saucer + its beam, the walker, the rival bots (the army's own mesh in magenta), the vault's walls, the pods, the shield's dome. DECORATION: it reads the run,
+// saucer + its beam, the walker, the rogues (their own spiky shape), the rolling rocks (one instanced draw), the pods, the shield's dome. DECORATION: it reads the run,
 // it never writes it. Places: x across, f ahead of the army's centre (units); every number over a thing goes through labels.js.
 import * as THREE from 'three';
 import { BEND, ADDITIVE, instanced, still, hull, upload } from './glsl.js';
-import { createBots, BOT_K, MAGENTA } from './botmesh.js';
+import { createBots, BOT_K, MAGENTA, spikeGeometry } from './botmesh.js';
 import { packSlots } from './swarm.js';
-import { halfWidth, hpOf } from './engine.js';
+import { halfWidth } from './army.js';
 import { loadModel } from './model.js';
 import { FOE, BLUE } from './look.js';
-import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, WALL, POD, STRAY, SN, TR, BLOB_D } from './tuning.js';
+import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, POD, STRAY, SN, TR, BLOB_D } from './tuning.js';
 
-const JELLY = 200, RIVALS = 190, WALLS = 3, W_H = 1.75, GATE_H = 3.05;
+const JELLY = 200, ROG = 80, RIVALS = ROG, BOULDERS = 8, GATE_H = 3.05;
 /** where the saucer hovers + the walker stands on screen (their rules' distance less what their height already looks ahead) */
-const SAUCER = { back: 5.1, y: 3.35, size: 0.92 }, WALKER = { back: 1.8, size: 1.12 }, POD_S = 1.4;
+const SAUCER = { back: 5.1, y: 3.35, size: 0.92 }, WALKER = { back: 1.8, size: 0.98 }, POD_S = 1.4;
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
-const INK = { [BLOB]: c3(0x04330f), [SNATCHER]: c3(0x3a0530), [TRIPOD]: c3(0x260842), [ROGUES]: c3(0x44052f), [WALL]: c3(0x1a1408), [POD]: c3(0x10142c) };
+const INK = { [BLOB]: c3(0x04330f), [SNATCHER]: c3(0x3a0530), [TRIPOD]: c3(0x260842), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x140c06), [POD]: c3(0x10142c) };
 
 /** a jelly: a dome that sits flat on the causeway */
 function jellyGeo() {
@@ -22,18 +22,11 @@ function jellyGeo() {
   for (let i = 0; i < p.count; i++) { let y = p.getY(i); if (y < -0.2) y = -0.2 + (y + 0.2) * 0.25; const k = y < 0 ? 1.1 : 1.1 - 0.22 * y; p.setXYZ(i, p.getX(i) * k, (y + 0.275) * 1.02, p.getZ(i) * k); }
   g.computeVertexNormals(); return g;
 }
-/** a vault's wall: a slab of plates, a round door in it, a lit rail on top */
-function wallGeo() {
-  const parts = [], add = (g, col, glow = 0) => { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); parts.push([q, col, glow]); }, box = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
-  add(box(4.3, W_H, 0.5, 0, W_H / 2, 0), 0xb7bfd6); add(box(4.44, 0.26, 0.66, 0, 0.13, 0), 0x6c7596); add(box(4.44, 0.3, 0.66, 0, W_H - 0.02, 0), 0x6c7596); add(box(4.2, 0.13, 0.5, 0, W_H + 0.19, 0), 0xffb52e, 1);
-  for (const s of [-1, 1]) { add(box(0.34, W_H, 0.7, 2.04 * s, W_H / 2, 0), 0x6c7596); add(box(0.62, 0.95, 0.12, 1.5 * s, W_H / 2, 0.28), 0x9aa3bf); }
-  const all = [parts.map(p => p[0]), parts], n = parts.reduce((m, p) => m + p[0].attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), K = new Float32Array(n); let o = 0;
-  for (const [g, col, glow] of all[1]) { const q = c3(col); for (let i = 0; i < g.attributes.position.count; i++, o++) { P.set([g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)], o * 3); N.set([g.attributes.normal.getX(i), g.attributes.normal.getY(i), g.attributes.normal.getZ(i)], o * 3); C.set(q, o * 3); K[o] = glow; } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-  const h = hull(g, 0.06), m = h.attributes.position.count, P2 = new Float32Array((m + n) * 3), N2 = new Float32Array((m + n) * 3), C2 = new Float32Array((m + n) * 3), K2 = new Float32Array(m + n);
-  P2.set(h.attributes.position.array, 0); K2.fill(2, 0, m); P2.set(P, m * 3); N2.set(N, m * 3); C2.set(C, m * 3); K2.set(K, m);
-  const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(P2, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N2, 3)); r.setAttribute('aCol', new THREE.BufferAttribute(C2, 3)); r.setAttribute('aK', new THREE.BufferAttribute(K2, 1));
-  return r;
+/** a rock: a lumpy ball with flat faces (built in code; its cracks are the shader's) */
+function rockGeo() {
+  const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.13 * Math.sin(x * 3.1 + 1.7) * Math.sin(y * 2.7 + 0.4) + 0.1 * Math.sin(z * 4.3 + x * 2.2) + 0.06 * Math.sin(y * 7.0 + z * 5.0); p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g;
 }
 
 export function createFoes(S, fx, labels) {
@@ -52,23 +45,27 @@ export function createFoes(S, fx, labels) {
       gl_FragColor = vec4(mix(c, vec3(1.0), vW), 1.0); }` })));
   const jellyG = still(new THREE.Mesh(J.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uTime: S.uTime }, vertexShader: jv, fragmentShader: 'precision highp float; varying vec3 vN; varying float vY, vW; void main() { gl_FragColor = vec4(vec3(0.05, 0.3, 0.06) * step(0.0, normalize(vN).y) + vW, 1.0); }' })));
   jelly.renderOrder = 4; group.add(jelly); glow.add(jellyG);
-  // ---- the rogues: the army's mesh in magenta
-  const rogue = createBots(RIVALS, S, { colours: MAGENTA, uGlowC: V3([1, 0.72, 0.95]), uRim: V3([1, 0.55, 0.9]), tilt: -0.55 });
+  // ---- the rogues: their OWN shape, spikes and edges — never the army's in another colour
+  const rogue = createBots(RIVALS, S, { colours: MAGENTA, geometry: spikeGeometry(), uGlowC: V3([1, 0.86, 0.97]), uRim: V3([1, 0.55, 0.9]) });
   rogue.U.uRun.value = 1; group.add(rogue.shadow, rogue.body); glow.add(rogue.glow);
-  const RS = packSlots(RIVALS), ROG = 110, rogR = halfWidth(ROG) / FP;
-  // ---- the walls
-  const Q = instanced(wallGeo(), WALLS, { aP: 4 }), wv = `attribute vec3 aCol; attribute float aK; attribute vec4 aP; ${BEND} varying vec3 vC, vQ; varying float vK, vL, vW, vH;
-    void main() { vC = aCol; vK = aK; vW = aP.z; vH = aP.w; vQ = position; vL = normal.y > 0.5 ? 1.0 : normal.z > 0.5 ? 0.86 : 0.55; vec3 p = position; p.yz = vec2(p.y * 0.94 + p.z * 0.33, p.z * 0.94 - p.y * 0.33); gl_Position = projectionMatrix * viewMatrix * vec4(p.x + aP.x, p.y - drop(aP.y), p.z - aP.y, 1.0); }`;
-  const walls = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uInk: S.uInk }, vertexShader: wv, fragmentShader: /* glsl */`precision highp float; uniform vec3 uInk; varying vec3 vC, vQ; varying float vK, vL, vW, vH;
-    float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-    void main() { if (vK > 1.5) { gl_FragColor = vec4(uInk, 1.0); return; }
-      vec3 c = vK > 0.5 ? mix(vC, vec3(1.0), 0.35) : vC * vL; vec2 p = vQ.xy;
-      if (vK < 0.5) { c = mix(c, vec3(1.0, 0.71, 0.18) * vL, step(abs(p.y - 0.13), 0.09) * step(0.5, fract((p.x + p.y) * 1.6)));   // (the foot's stripes)
-        // THE CRACKS open as it takes hits: jagged dark lines from the middle outward
-        float a = atan(p.y - 0.85, p.x * 0.6), r = length(vec2(p.x * 0.6, p.y - 0.85)), k = floor(a * 2.4), j = abs(fract(a * 2.4) - 0.5 + 0.22 * sin(r * 13.0 + k * 2.0)); c = mix(c, uInk, step(j, 0.09) * step(r, (1.0 - vH) * 1.7 * (0.5 + h1(vec2(k, 3.0)))) * 0.9); }
-      gl_FragColor = vec4(mix(c, vec3(1.0), vW), 1.0); }` })));
-  const wallsG = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend }, vertexShader: wv, fragmentShader: 'precision highp float; varying vec3 vC, vQ; varying float vK, vL, vW, vH; void main() { gl_FragColor = vec4(vC * step(0.5, vK) * step(vK, 1.5) * 0.7 + vW * 0.5, 1.0); }' })));
-  walls.renderOrder = 4; group.add(walls); glow.add(wallsG);
+  const RS = packSlots(RIVALS, 0.6, 0.62), rogR = halfWidth(ROG) / FP;
+  // ---- the rocks: charcoal, amber cracks that open as they weaken; about one in five is gold
+  const Q = instanced(rockGeo(), BOULDERS, { aP: 4, aS: 4 }), wv = `attribute vec4 aP, aS; ${BEND} varying vec3 vN, vQ; varying vec4 vS;
+    void main() { float c = cos(aP.w), s = sin(aP.w); vec3 p = position, n = normal; vQ = position; p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); vN = normalize(normalMatrix * n); vS = aS;
+      p = p * aS.x + vec3(aP.x, aP.y - drop(aP.z), -aP.z); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`, crack = `
+    float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1130, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+    vec3 cell(vec3 i) { return vec3(h3(i), h3(i + 17.0), h3(i + 41.0)); }
+    // (the edges between the cells of the stone: how far this point is from one)
+    float edge(vec3 x) { vec3 n = floor(x), f = fract(x); float a = 9.0, b = 9.0; for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec3 g = vec3(float(i), float(j), float(k)), r = g + 0.15 + 0.7 * cell(n + g) - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b) - sqrt(a); }`;
+  // (aS: size · the hit's white · how much of it is left (1 … 0) · gold)
+  const rockU = { uBend: S.uBend, uTime: S.uTime }, rocks = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; uniform float uTime; varying vec3 vN, vQ; varying vec4 vS; ${crack}
+    void main() { vec3 n = normalize(vN), Q = normalize(vQ); float l = dot(n, normalize(vec3(-0.45, 0.8, 0.4))), e = n.z, d = edge(Q * 1.55 + 3.0), w = 0.09 + 0.2 * (1.0 - vS.z);
+      vec3 c = l > 0.5 ? vec3(0.62, 0.58, 0.6) : l > 0.0 ? vec3(0.4, 0.37, 0.4) : vec3(0.2, 0.18, 0.21); vec3 hot = vec3(1.0, 0.62, 0.1);
+      if (vS.w > 0.5) { c = l > 0.5 ? vec3(1.0, 0.83, 0.3) : l > 0.0 ? vec3(0.9, 0.6, 0.12) : vec3(0.55, 0.32, 0.05); hot = vec3(1.0, 0.95, 0.7); }
+      c = mix(c * 0.4, c, smoothstep(w, w + 0.07, d)); c = mix(hot, c, smoothstep(w * 0.75, w, d)); c = mix(vec3(1.0, 0.95, 0.75), c, smoothstep(w * 0.28, w * 0.45, d));
+      c = mix(c, vec3(0.05, 0.045, 0.06), step(e, 0.24)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
+  const rocksG = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${crack} void main() { float w = 0.09 + 0.2 * (1.0 - vS.z), d = edge(normalize(vQ) * 1.55 + 3.0); gl_FragColor = vec4(vec3(1.0, 0.55, 0.1) * (1.0 - smoothstep(w * 0.6, w, d)) * 0.8 + vec3(0.55, 0.36, 0.06) * vS.w * 0.6 + vS.y * 0.4, 1.0); }` })));
+  rocks.renderOrder = 4; group.add(rocks); glow.add(rocksG);
   // ---- the beam (two saucers at most), the dome
   const bg = new THREE.CylinderGeometry(0.36, 1, 1, 28, 1, true); bg.translate(0, 0.5, 0);
   const BE = instanced(bg, 2, { aP: 4, aS: 4 }), beam = k => still(new THREE.Mesh(BE.geo, new THREE.ShaderMaterial({ uniforms: { uTime: S.uTime, uK: { value: k }, uC: V3(FOE.green), uNight: S.uNight }, ...ADDITIVE, side: THREE.DoubleSide,
@@ -95,7 +92,7 @@ export function createFoes(S, fx, labels) {
   };
   /** a jelly crowd's places: spread over its patch, the nearest to the army LAST (the first to go) */
   function spots(T) {
-    const w = T.w / FP, d = BLOB_D / FP, n = Math.min(hpOf(T), Math.max(6, Math.min(64, Math.round(w * d * 4 / 0.2)))), L = [], wall = w > 3;
+    const w = T.w / FP, d = BLOB_D / FP, n = Math.min(T.hp, Math.max(6, Math.min(64, Math.round(w * d * 4 / 0.2)))), L = [], wall = w > 3;
     for (let i = 0; i < n; i++) { let a = (0.5 + i * 0.7548777) % 1 * 2 - 1, b = (0.5 + i * 0.5698403) % 1 * 2 - 1; if (!wall) { const r = Math.sqrt((i + 0.5) / n), g = i * 2.39996; a = Math.cos(g) * r; b = Math.sin(g) * r; } L.push([a * (w - 0.2), b * (d + 0.1), 0.86 + (i * 0.618 % 1) * 0.36]); }
     return L.sort((p, q) => q[1] - p[1]);
   }
@@ -113,8 +110,9 @@ export function createFoes(S, fx, labels) {
     const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     for (const T of run.things) {
+      if (T.st >= 10) continue;   // (it broke this tick)
       let f = T.y / FP - y; if (f > 46 || f < -9) continue;
-      const v = vis(T), hp = hpOf(T), fresh = v.on === tick && !v.t; v.t += dt;
+      const v = vis(T), hp = T.hp; v.ly = T.y / FP; const fresh = v.on === tick && !v.t; v.t += dt;
       if (T.hp < v.hp) { v.hit = 1; v.hp = T.hp; } else v.hit = Math.max(0, v.hit - dt * 7);
       v.x = fresh ? T.x / FP : v.x + (T.x / FP - v.x) * Math.min(1, dt * 16);
       let come = Math.min(1, (44 - f) / 5) * left; if (left <= 0) continue; const cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
@@ -129,8 +127,8 @@ export function createFoes(S, fx, labels) {
         const n = Math.min(ROG, hp), big = hp > ROG ? halfWidth(hp) / FP / rogR : 1 + 0.3 * (1 - Math.sqrt(hp / ROG)); v.r += (big - v.r) * (fresh ? 1 : Math.min(1, dt * 5));
         if (!v.alive) v.alive = n; for (let k = 0; v.alive > n; v.alive--, k++) if (k < 5) fx.sparks(3, v.x + RS[v.alive * 2] * v.r, 0.5, f - 0.6, 3.4, FOE.magenta, { up: 3.6, life: 0.4 });
         v.alive = n;
-        for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + RS[i * 2] * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + RS[i * 2 + 1] * v.r; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * v.r * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white; rogue.F[o + 3] = 0; }
-        ly = 1.05;
+        for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + RS[i * 2] * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + RS[i * 2 + 1] * v.r; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * 1.5 * v.r * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white; rogue.F[o + 3] = 0; }
+        ly = 1.3;
       } else if (T.k === SNATCHER) {
         const o = model(SNATCHER), hover = T.st > 0 && T.st < 9, sf = Math.max(SN.f / FP, f) - SAUCER.back, sy = SAUCER.y + (hover ? 0 : Math.min(5, Math.max(0, f - SN.f / FP) * 0.35)) + Math.sin(time * 2.3) * 0.1;
         if (o) { o.show(true); o.place(v.x, sy - 0.55, sf, time * 0.9, SAUCER.size * come, Math.max(-0.35, Math.min(0.35, (T.x / FP - v.x) * -0.5)), 0.12); o.white(white * 0.5); }
@@ -142,15 +140,21 @@ export function createFoes(S, fx, labels) {
       } else if (T.k === TRIPOD) {
         const o = model(TRIPOD); let tf = Math.max(TR.f / FP, f) - WALKER.back, ty = 0, tx = v.x, sq = 0;
         const ax = T.ax / FP, near = T.st === 2 ? Math.max(0, (T.tm + a - (TR.warn - 16)) / 16) : T.st === 3 ? Math.max(0, 1 - Math.max(0, T.tm + a - 4) / (TR.land - 4)) : 0;
+        // (it never slides: it stands on the causeway + rolls back with it, crouches, then its whole body hops on to its next place)
+        if (near <= 0 && T.st < 9 && T.st > 0) {
+          const H = 29, k = (T.tm + a) % H; if (v.hop == null || k < v.k) { v.x0 = v.x1 == null ? v.x : v.x1; v.x1 = T.x / FP; v.hop = 1; } v.k = k;
+          const g = 0.36 * H, air = Math.max(0, (k - g) / (H - g)), e = air * air * (3 - 2 * air); tx = v.x0 + (v.x1 - v.x0) * e; ty = Math.sin(air * Math.PI) * 0.85; tf += air > 0 ? -0.6 + 1.2 * e : 0.6 - 1.2 * (k / g); sq = air > 0 ? 0 : 0.1 * Math.sin(Math.min(1, k / g) * Math.PI);
+        }
         // (the blow: it leaps onto the ring + back)
-        if (near > 0) { const e = T.st === 2 ? near * near : near; tf += (0.9 - tf) * e; tx += (ax - tx) * e; ty = Math.sin(Math.min(1, near) * Math.PI) * 2.2; sq = T.st === 3 && T.tm < 5 ? 0.14 : 0; }
-        else ty = Math.abs(Math.sin(time * 5)) * 0.14;
-        if (T.st === 2) fx.zone(ax, 0, TR.ring / FP, T.tm / TR.warn, FOE.purple, 0.8 + 0.2 * Math.sin(time * 24));
-        if (o) { o.show(true); o.place(tx, ty, tf, Math.sin(time * 2.5) * 0.12, WALKER.size * come * (1 - sq), near > 0 ? 0 : Math.sin(time * 5) * 0.07); o.white(white * 0.5); }
-        lx = tx; ly = ty + 3.9; lf = tf;
-      } else if (T.k === WALL) {
-        if (wn < WALLS) { if (!v.n0) v.n0 = Math.max(1, T.hp); Q.a.aP.array.set([T.x / FP, f, white * 0.8, T.hp / v.n0], wn * 4); wn++; }
-        ly = 0.95; lx = T.x / FP;
+        if (near > 0) { v.hop = null; v.x1 = v.x; const e = T.st === 2 ? near * near : near; tf += (0.9 - tf) * e; tx += (ax - tx) * e; ty = Math.sin(Math.min(1, near) * Math.PI) * 2.2; sq = T.st === 3 && T.tm < 5 ? 0.14 : 0; }
+        if (T.st === 2) fx.zone(ax, 0, TR.ring / FP, T.tm / TR.warn, FOE.magenta, 0.8 + 0.2 * Math.sin(time * 24));
+        if (o) { o.show(true); o.place(tx, ty, tf, Math.sin(time * 1.6) * 0.1, WALKER.size * come * (1 - sq), 0); o.white(white * 0.5); }
+        v.tx = tx; v.tf = tf; lx = tx; ly = ty + 3.45; lf = tf;
+      } else if (T.k === ROCK) {
+        // (it rolls: as far as it went, less the ground's own way; its number faces you on its front)
+        if (!v.n0) v.n0 = Math.max(1, T.n0); const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r;
+        if (wn < BOULDERS) { Q.a.aP.array.set([T.x / FP, r * 0.94, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], wn * 4); Q.a.aS.array.set([r * 1.02 * come, white * 0.8, hp / v.n0, T.v ? 1 : 0], wn * 4); wn++; }
+        lx = T.x / FP; ly = r * 1.05; lf = f - r * 0.9;
       } else if (T.k === POD) {
         if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
           if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white * 0.5); }
@@ -165,10 +169,10 @@ export function createFoes(S, fx, labels) {
       }
       if (tag) {
         // (the number stands over its enemy's head)
-        const lift = T.k === WALL || T.k === POD ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
+        const lift = T.k === ROCK || T.k === POD ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
         for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * 1.7 && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
         if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
-        labels.num(hp, at[0], at[1], cap * (T.k === WALL ? 1.15 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
+        labels.num(hp, at[0], at[1], cap * (T.k === ROCK ? 0.92 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }
     }
     strays.length = sN;
@@ -176,7 +180,7 @@ export function createFoes(S, fx, labels) {
     if (tick % 60 === 0) for (const [id, v] of seen) if (v.on < tick - 30) seen.delete(id);
     J.geo.instanceCount = jn; jelly.visible = jellyG.visible = jn > 0; if (jn) { upload(J.a.aP, jn * 4); upload(J.a.aS, jn * 4); }
     rogue.done(rn);
-    Q.geo.instanceCount = wn; walls.visible = wallsG.visible = wn > 0; if (wn) upload(Q.a.aP, wn * 4);
+    Q.geo.instanceCount = wn; rocks.visible = rocksG.visible = wn > 0; if (wn) { upload(Q.a.aP, wn * 4); upload(Q.a.aS, wn * 4); }
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {
@@ -184,7 +188,15 @@ export function createFoes(S, fx, labels) {
     /** the shield's dome over the army (its middle, how wide + how long), `k` 0 … 1 */
     shield(k, x, f, w, l) { dome.visible = k > 0.01; if (k > 0.01) { dU.uAt.value.set(x, f, w, l); dU.uA.value = k; } },
     /** where a thing is on the screen's world: [x, y, f] (the arc + the rockets go there) */
-    spot(T, y, out) { const v = seen.get(T.id), f = T.y / FP - y; out[0] = v ? v.x : T.x / FP; out[1] = T.k === SNATCHER ? SAUCER.y : T.k === TRIPOD ? 1.9 : 0.6; out[2] = T.k === SNATCHER ? f - SAUCER.back : T.k === TRIPOD ? f - WALKER.back : f; return out; },
+    spot(T, y, out) { const v = seen.get(T.id), f = T.y / FP - y; out[0] = T.k === TRIPOD && v && v.tx != null ? v.tx : v ? v.x : T.x / FP; out[1] = T.k === SNATCHER ? SAUCER.y : T.k === TRIPOD ? 1.9 : 0.6; out[2] = T.k === SNATCHER ? f - SAUCER.back : T.k === TRIPOD ? f - WALKER.back : f; return out; },
+    /** … or where one that is gone now stood (a strike's last target) */
+    last(id, y, out) { const v = seen.get(id); if (!v || v.ly == null) return false; out[0] = v.x; out[1] = 0.6; out[2] = v.ly - y; return true; },
+    /** THE WARM-UP: one of everything drawn once before a run (its picture, its numbers + its program are on the GPU then) → a function that puts it all away */
+    warm() {
+      const on = [jelly, jellyG, rocks, rocksG, beamM, beamG, dome, rogue.body, rogue.shadow, rogue.glow], was = on.map(m => m.visible); for (const m of on) m.visible = true;
+      for (const g of [J.geo, Q.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); for (const L of Object.values(M)) for (const o of L) { o.show(true); o.place(0, 0, 6, 0, 0.01); }
+      return () => { on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); for (const L of Object.values(M)) for (const o of L) o.show(false); };
+    },
     tris: () => ({ jelly: J.geo.index ? J.geo.index.count / 3 : 0, models: Object.fromEntries(Object.entries(M).map(([k, L]) => [k, L.tris])) }),
     dispose() { gone.v = true; for (const L of Object.values(M)) L.dispose(); for (const g of [J.geo, Q.geo, BE.geo, dome.geometry]) g.dispose(); },
   };
