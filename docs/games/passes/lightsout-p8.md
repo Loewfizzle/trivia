@@ -28,7 +28,8 @@ Both judges of round 1 rejected all three and both ranked A, then B, then C. A t
 3. **Two more fresh judges, the MERGED game (this is also THE LAST LOOK: day + night, waves 5, 9 and 10): PASS + PASS** ("he reads as the character in brute-beauty.png"; one "narrowly"), no fault
    that must be fixed. Both named the dark bowl beside his head as he falls toward the camera; one each the near aim that looks like a hanging arm, the kick over his own leg, the hard eye glint, a
    spark before he has turned, the night burst's white core, the weak contact under his feet.
-4. **The polish round** — those, and nothing else. (@@R4@@)
+4. **The polish round** — those, and nothing else: a real pale neck, the line at his target's body (the barrel tips 6° as a rule, 17.5° at most), the pitch let go at the shot (the barrel jumps up), a softer eye, no glow before the
+   barrel is on its line, half the burst's core by night, a dark contact patch under each planted foot. **Two last fresh judges: PASS + PASS**; the one who saw both builds side by side: ship the new one.
 
 ## THE STRETCH, BEFORE → AFTER (`node tests/fixtures/lightsout-rig.mjs <glb>`)
 | part | the old rig | now |
@@ -44,6 +45,18 @@ Both judges of round 1 rejected all three and both ranked A, then B, then C. A t
 | the feet's slide in the walk (L / R) | 0.60 / 0.35 m/s | under 0.01 |
 | open edges | 1,367 | 0 |
 The walker's + the swarmer's heads on the same measure: 1.6 % / 1.5 % at worst: nothing to see at game size, their files byte-identical.
+
+**What the judges still see** (none of it a fault that must be fixed): the aim of a brute right IN FRONT of you looks low from the tilted camera, near the walk's outline: the glow + the red line say it; from behind
+it is plainly raised · from above he is mostly skull, so his eyes read narrower than the picture's · he falls where he dies, so his body can lie over the gate or a bench · close up only: ragged edges at the
+nape + where the arm enters the cannon, shoulder pads a little plainer than the target's, the back of his head 20 cm off the floor when he lies (the collar's rim holds it).
+
+## THE AIM, MEASURED (46 wind-ups of real runs + 49 that began facing away; degrees off the red line on screen, median / worst)
+0.10 s: 12 / 68 and 60 / 118 · from 0.20 s to the shot: 0.0 / 0.0 in both. (Before round 3: 60 – 90° off for the first half second.)
+
+## THE SPEED (alone on the machine, a 4× slower CPU, 390 × 844 @3)
+- The busiest frames (64 aliens, 7 brutes, THE OVERLORD, 4 troopers, every gadget): 60.0 fps, 0 late, 31 draw calls at most: the same as P6.
+- With THE SOUND on (16 voices, ~22 sounds a second): 60.0 fps, 0 late; the cues + the player cost 0.1 ms a frame (p95 1.1); objects made a second: the cues 0, the player 0.4 KB (its one source a sound).
+- The first speed run had measured SILENCE: in the bench one tick took all four troopers at once ~25 s in, the run was over. Its troopers stand now, and a check says it was loud while it was measured.
 
 ## THE SOUND
 Every sound, its trigger, level and cap: `docs/lightsout.md` "THE SOUND". The calls:

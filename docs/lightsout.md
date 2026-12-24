@@ -687,10 +687,11 @@ shoulders and the spine, so the cannon arm dragged the face. No Mixamo / Meshy s
 - **THE CLIPS ARE POSES IN CODE** with two-bone legs solved to the floor (`walk` · `idle` · `aim` · `fire` · `death` — "THE CLIPS"). `aim` lasts exactly THE WARNING;
   its last frame, `fire`'s first and the engine's blast are one moment.
 - **ONE MUZZLE POINT** (`extras.lo.muzzle` = bone, point, direction in the rest pose): `horde.js` carries it through the same blended pose the shader draws; the
-  mouth's glow, the red line, the bolt and the flash all start there, and the whole body turns so that the barrel's line meets the spot.
+  mouth's glow, the red line, the bolt and the flash all start there. **THE TURN:** the whole body turns until the barrel lies on its line (0.2 s from any facing, then it follows), the cannon arm tips as one piece
+  (17.5° at most) toward 0.9 m above the held spot; the red floor circle stands from the first tick, the line + the glow come only once the barrel is on it; at the shot the tip lets go and the barrel jumps up.
 - **THE SURFACE** (the packer's `SURFACE` + `bake_surface`; the brute alone — one or two are on screen): albedo 768, glow 256, the made normals bent onto our mesh (512 × 2 channels),
   roughness 256; the armour's worn edges + dark joints, black-glass eyes, a sheen + an edge light by day / by night (`horde.js#SURFACE_LOOK`), no light added to the scene. Every other kind's program is untouched.
-- **THE CHARGE** (a spare instance attribute): 0 → 1 over the warning, 2 at the blast, then it dies away. **THE FALL:** up to 3 view-only bodies play `death`, then burst.
+- **THE CHARGE** (a spare instance attribute): 0 → 1 over the warning, 2 at the blast, then it dies away. **THE FALL:** up to 3 view-only bodies play `death`, then burst; the shadow runs with the body. **THE FEET:** a dark contact patch under each planted foot, in the floor marks' own draw (no new draw call).
 - **THE PROOF:** `tests/lightsout-rig.test.mjs` reads the packed file and skins EVERY frame of EVERY clip as the shader does — inside the head, each plate and the cannon no edge changes by 2 %
   (measured: 0.00 %; the old rig: head 211 %, chest 436 %, cannon 877 %), the head = the head bone, the feet planted (under 0.05 m/s; the old walk slid 0.60), the barrel straight ahead at chest height on its own side.
   The table by hand: `node tests/fixtures/lightsout-rig.mjs <glb>`. The walker's + the swarmer's heads hold on the same measure (worst 1.6 % / 1.5 %): their files are untouched.
