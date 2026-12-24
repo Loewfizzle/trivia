@@ -449,6 +449,18 @@
    }
   ]
  },
+ "sky/blackhole.webp": {
+  "bytes": 50860,
+  "sha256": "fe4fe6cf682ea050550d54f65230dfa4e5cc2fbd864d7217914a654860cd734f",
+  "width": 2048,
+  "height": 1024
+ },
+ "sky/city.webp": {
+  "bytes": 92298,
+  "sha256": "2b3a6bcab4c47ffa3bffa7c5ad10e0eaa4cb62623a9479b2b79a3c238d2019ea",
+  "width": 2048,
+  "height": 1024
+ },
  "sky/day.webp": {
   "bytes": 141368,
   "sha256": "01f8f5e93261e82d1979aeee678c7c021395c7234374b61b2558b666b14c1fcb",
@@ -458,6 +470,12 @@
  "sky/night.webp": {
   "bytes": 254328,
   "sha256": "d75c6d261621bba6252bcdfba258153cb9f5f10a388e4d49217d7de5df69071c",
+  "width": 2048,
+  "height": 1024
+ },
+ "sky/warp.webp": {
+  "bytes": 215360,
+  "sha256": "21f416de869d9fdd0d7a61cb5db753f290d34718ef2863d039a2eac850df2ac4",
   "width": 2048,
   "height": 1024
  }

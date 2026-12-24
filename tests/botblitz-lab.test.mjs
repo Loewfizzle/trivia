@@ -9,7 +9,8 @@ import { CAM, ZONES, BLUE, RED, TEAM, FOE, widthFor, rigFor, bendFor, SKY_SHARE,
 import { CUES, GATE_CUE, EVENT_CUE, setPlayer, quietly, cue, music } from '../js/games/botblitz/cues.js';
 import { halfWidth, halfLength, reachOf } from '../js/games/botblitz/engine.js';
 import { causeOf } from '../js/games/botblitz/endscreen.js';
-import { BODIES, LANE_HALF, ADD, SUB, MUL, DIV, GUN, BY, ENEMIES } from '../js/games/botblitz/tuning.js';
+import { poseOf, HOVER, SWAP_S, LAND_S } from '../js/games/botblitz/pose.js';
+import { BODIES, LANE_HALF, ADD, SUB, MUL, DIV, GUN, BY, ENEMIES, DOCK, ZONES_N } from '../js/games/botblitz/tuning.js';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const BB = 'js/games/botblitz/', files = readdirSync(new URL(`../${BB}`, import.meta.url)).filter(f => f.endsWith('.js'));
@@ -47,9 +48,10 @@ test('THE WORKING LABEL is shown nowhere; no emoji; NO PILLS (no radius over 12 
   for (const v of r) assert.ok(/^\d+px$/.test(v.trim()) && parseInt(v, 10) <= 12, `border-radius: ${v}`);
 });
 
-test('ONLY THE ACTIVE ZONE\'s SKY is asked for; the credits are on the served page (a .md never ships); the models the lab loads are the packed ones', () => {
-  assert.equal([...code(`${BB}world.js`).matchAll(/TextureLoader\(\)\.load/g)].length, 1);
-  assert.match(code(`${BB}lab.js`), /Hero bot, saucer, walker, supply pod, mothership and MEGA BOT: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /made with Grok for this game/);
+test('ONLY THIS ZONE\'s SKY + THE NEXT ONE\'s are ever on the phone, the old one is freed; the credits are on the served page (a .md never ships); the models the lab loads are the packed ones', () => {
+  const w = code(`${BB}world.js`); assert.equal([...w.matchAll(/new THREE\.Texture\(/g)].length, 1, 'one place makes a painting'); assert.match(w, /old\.dispose\(\)/); assert.match(w, /initTexture\(t\)/, 'on the GPU before it is needed');
+  for (const Z of Object.values(ZONES)) assert.ok(statSync(new URL(`../assets/botblitz/sky/${Z.sky}`, import.meta.url)).size < 260_000, Z.sky);
+  assert.match(code(`${BB}lab.js`), /Hero bot, saucer, walker, supply pod, mothership and MEGA BOT: 3D models generated with Meshy/); assert.match(code(`${BB}lab.js`), /The five skies: made with Grok for this game/);
   for (const f of ['hero-bot', 'saucer', 'stomper', 'supply-pod', 'mothership', 'megabot']) assert.ok(statSync(new URL(`../assets/botblitz/models/${f}.glb`, import.meta.url)).size < 330_000, `${f}: small enough for a phone`);
 });
 
@@ -135,9 +137,29 @@ test('THE CAMERA: 55° lens, 35–40° down, the army at 68–72 % of the height
   assert.ok(v <= CAM.zoomMax * 1.01, `the zoom's top speed ${v}`); assert.ok(Math.abs(Z[0] - 12) < 0.01);
 });
 
-test('THE ZONES: 1 = deep space, 2 = Mars, the bloom is the dark one\'s; the old day / night switch is gone from the lab', () => {
-  assert.deepEqual(Object.keys(ZONES), ['1', '2']); assert.ok(ZONES[1].glow && !ZONES[2].glow);
-  const s = code(`${BB}lab.js`); assert.match(s, /get\('zone'\) === '2' \? 2 : 1/); assert.doesNotMatch(s, /'look'|sunUpNow|AUTO/); assert.doesNotMatch(read('css/botblitz.css'), /data-look/);
+test('THE ZONES: five looks, one shape, in the owner\'s order; Mars alone has no bloom; the rules know as many; looks only', () => {
+  assert.deepEqual(Object.values(ZONES).map(z => z.name), ['DEEP SPACE', 'MARS', 'ALIEN CITY', 'BLACK HOLE', 'WARP TUNNEL']); assert.equal(Object.keys(ZONES).length, ZONES_N); assert.equal(new Set(Object.values(ZONES).map(z => z.sky)).size, 5);
+  const keys = Object.keys(ZONES[1]).sort(); for (const [k, z] of Object.entries(ZONES)) { assert.deepEqual(Object.keys(z).sort(), keys, k); assert.equal(z.glow, k !== '2'); assert.equal(z.streak, k === '5' ? 1 : 0); }
+  for (const f of ['engine', 'army', 'course', 'tuning', 'bot']) assert.doesNotMatch(code(`${BB}${f}.js`), /look\.js|ride\.js|pose\.js/, `${f}: the rules never see a look`);
+  // the enemies' colours are nobody's rail or seam
+  for (const z of Object.values(ZONES)) for (const c of [z.seam, z.mid, z.railGlow]) { const [r, g, b] = c; assert.ok(!(g > r + 0.25 && g > b + 0.25) && !(r > g + 0.25 && b > g + 0.25), `${z.name}: no green, no magenta, no purple`); }
+});
+
+test('A STOP + A RIDE, the picture: the ship is over the army when its number is banked and gone at the end; a ride has them all up before the full warp, the look changes only behind it, and they stand again before the rules go on', () => {
+  const at = (t, ride) => ({ ...poseOf(t / 60, ride, {}) });
+  for (const ride of [false, true]) {
+    const end = ride ? DOCK.ride : DOCK.ticks, a = at(0, ride), z = at(end, ride), b = at(DOCK.bank, ride);
+    assert.ok(a.y > 15 && a.f > 40 && a.light === 0 && !a.lift && !a.warp, 'from out of the sky'); assert.ok(z.y > 15 && z.light === 0 && z.lift === 0 && z.warp === 0, 'gone');
+    assert.ok(Math.abs(b.y - HOVER.y) < 0.2 && b.light > 0.95, 'over them, its light on');
+    let was = a; for (let t = 1; t <= end; t++) { const q = at(t, ride); for (const k of ['light', 'lift', 'warp']) { assert.ok(q[k] >= 0 && q[k] <= 1); assert.ok(Math.abs(q[k] - was[k]) < 0.13, `${k} at ${t}: no jump`); } if (!ride) assert.ok(!q.lift && !q.warp); was = q; }
+  }
+  const s = Math.round(SWAP_S * 60); assert.equal(at(s, true).warp, 1); assert.equal(at(s + 2, true).warp, 1); assert.equal(at(s, true).lift, 1); assert.ok(LAND_S * 60 <= DOCK.ride - 20); assert.equal(at(Math.ceil(LAND_S * 60), true).lift, 0);
+});
+
+test('THE BEST is a SCORE, kept only by a run with no switch: every other key of the address = a lab run; a new course every run', () => {
+  const s = code(`${BB}stage.js`), l = code(`${BB}lab.js`); assert.match(s, /BEST_KEY = 'bb:score'/); assert.match(s, /isNew = counts && R\.score > was/); assert.match(s, /seed: seed \|\| newSeed\(\)/); assert.match(s, /drawAhead\(run\.seed, run\.next\)/);
+  assert.match(l, /counts: \[\.\.\.q\.keys\(\)\]\.every\(k => k === 'sound' \|\| k === 'panel'\)/); assert.match(l, /'A STOP', \{ show: 'stop'/); assert.match(l, /'A RIDE', \{ show: 'ride'/); assert.match(l, /Object\.keys\(ZONES\)\.map/); assert.doesNotMatch(l, /'look'|sunUpNow|AUTO/); assert.doesNotMatch(read('css/botblitz.css'), /data-look/);
+  const e = code(`${BB}endscreen.js`); assert.match(e, /NEW RECORD/); assert.match(e, /ZONE REACHED/); assert.match(e, /'SCORE'/);
 });
 
 test('THE COLOURS: blue + red gates, the count fades through WHITE, the enemies\' colours are theirs alone', () => {

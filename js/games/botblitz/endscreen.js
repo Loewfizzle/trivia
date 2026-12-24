@@ -1,5 +1,5 @@
 // BOT BLITZ — THE END CARD (docs/botblitz.md "THE END CARD"): JAYWALK's end-screen layout on the console's own classes (css/components.css: the frame, THE END
-// NEON's header, STANDARD A's foot): the header, the cause, the big number, YOUR BEST, YOUR TABLE (empty until it counts), PLAY AGAIN · SHARE | CITY. No flash.
+// NEON's header, STANDARD A's foot): the header, the cause, THE SCORE, YOUR BEST, the zone reached + the biggest army, YOUR TABLE (empty until it counts), PLAY AGAIN · SHARE | CITY. No flash.
 import { h, HTML } from '../../ui/dom.js';
 import { SUB, DIV, BY, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK } from './tuning.js';
 
@@ -22,16 +22,16 @@ export function header(mode = 'SOLO') {
 const CAUSE = { [SUB]: 'SUBTRACTED', [DIV]: 'DIVIDED AWAY', [BY + BLOB]: 'SWALLOWED', [BY + SNATCHER]: 'BEAMED UP', [BY + TRIPOD]: 'STOMPED', [BY + ROGUES]: 'OVERRUN', [BY + ROCK]: 'FLATTENED' };
 export const causeOf = by => CAUSE[by] || 'TIME’S UP';
 
-/** the card: { peak, gates, by, best, isNew, was } · onAgain · the CITY link goes home → { el, dispose } */
-export function endCard({ peak, gates, by, best, isNew, was, counts = true, onAgain }) {
+/** the card: { score, peak, place, by, best, isNew, was } · onAgain · the CITY link goes home → { el, dispose } */
+export function endCard({ score, peak, place, by, best, isNew, was, counts = true, onAgain }) {
   let t = 0;
   const word = h('span', 'SHARE'), share = h('button.final-link', { type: 'button', 'aria-label': 'Share — comes with the full game', onclick: () => { word.textContent = 'SOON'; clearTimeout(t); t = setTimeout(() => { word.textContent = 'SHARE'; }, 1400); } }, icon('share'), word);
-  const bestLine = isNew ? (was > 0 ? `NEW BEST · WAS ${num(was)}` : 'NEW BEST') : best > 0 ? `YOUR BEST · ${num(best)}` : counts ? 'YOUR BEST · –' : 'A LAB RUN · NOT KEPT';
+  const bestLine = isNew ? (was > 0 ? `NEW RECORD · WAS ${num(was)}` : 'NEW RECORD') : best > 0 ? `YOUR BEST · ${num(best)}` : counts ? 'YOUR BEST · –' : 'A LAB RUN · NOT KEPT';
   const row = i => h('li.bb-tb-row', h('span.bb-tb-n', String(i)), h('span.bb-tb-line', { 'aria-hidden': 'true' }), h('span.bb-tb-v', '–'));
   const fin = h('div.bb-fin',
     h('div.bb-fin-cause.fn-line', { style: { '--fn': NEON.line[0], '--fn-g': NEON.line[1] } }, causeOf(by)),
-    h('div.bb-fin-n', h('b', num(peak)), h('span', 'BIGGEST ARMY')),
-    h(`div.bb-fin-best${isNew ? '.is-new' : ''}`, bestLine), h('div.bb-fin-gates', `${gates} ${gates === 1 ? 'GATE' : 'GATES'} REACHED`));
+    h('div.bb-fin-n', h('b', num(score)), h('span', 'SCORE')),
+    h(`div.bb-fin-best${isNew ? '.is-new' : ''}`, bestLine), h('dl.bb-fin-two', h('div', h('dt', 'ZONE REACHED'), h('dd', place)), h('div', h('dt', 'BIGGEST ARMY'), h('dd', num(peak)))));
   const foot = h('div.final-foot', h('button.final-bar', { type: 'button', onclick: onAgain }, icon('again'), h('span.final-bar-t', 'PLAY AGAIN')),
     h('div.final-links', share, h('i.final-div', { 'aria-hidden': 'true' }), h('a.final-link', { href: '/' }, icon('city'), h('span', 'CITY'))));
   const el = h('div.bb-final', { style: { '--fin': ACCENT, '--fin-ink': ACCENT_INK } }, h('div.panel-full.final.is-solo.has-neon.has-accent',

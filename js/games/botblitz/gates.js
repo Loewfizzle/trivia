@@ -86,7 +86,7 @@ export function createGates(S) {
           float g = 0.6 + 0.16 * vUv.y + hair + 0.17 * band + 0.1 * band2;
           vec2 in2 = abs(p) - vec2(${(W - 0.46).toFixed(2)}, ${(H / 2 - 0.42).toFixed(2)}); float e = max(in2.x, in2.y); g = mix(g, 0.3, smoothstep(-0.05, -0.02, e) * (1.0 - smoothstep(0.02, 0.05, e)));
           for (int i = 0; i < 8; i++) { float f = float(i); if (f >= vC.x) break; float id = vC.y + f; vec2 at = vec2((h1(id) - 0.5) * 2.7, (h1(id + 51.0) - 0.5) * 1.7), d = p - at; float r = 0.1 + 0.07 * h1(id + 9.0), l = length(d) / r;
-            if (l < 1.25) { g = mix(g, d.y > 0.0 ? 0.36 : 0.95, (1.0 - smoothstep(0.75, 1.2, l)) * 0.75); if (f > vC.x - 1.5) g += 0.7 * max(0.0, 1.0 - vC.z * 5.0); } }
+            if (l < 1.25) { g = mix(g, d.y > 0.0 ? 0.36 : 0.95, (1.0 - smoothstep(0.75, 1.2, l)) * 0.75); if (f > vC.x - 1.5) g += 0.35 * max(0.0, 1.0 - vC.z * 5.0); } }
           g = mix(g, 0.24, 1.0 - smoothstep(0.23, 0.255, br)); g = mix(g, 0.62 + 0.3 * smoothstep(-0.1, 0.12, b.y * hy), 1.0 - smoothstep(0.18, 0.2, br)); g = mix(g, 0.3, (1.0 - smoothstep(0.02, 0.035, abs(b.x + b.y * hy * 0.6))) * step(br, 0.135));
           vec3 m = vec3(0.97, 0.985, 1.0) * g * dim * (1.0 + 0.1 * lit); gl_FragColor = vec4(mix(m, vec3(1.0), vW * 0.85), 1.0) * vA; return; }
         if (kind > 2.5) { float gr = max(step(0.94, fract((p.x + p.y) * 1.6)), step(0.94, fract((p.x - p.y) * 1.6))), e = smoothstep(0.4, 0.5, max(q.x, q.y));

@@ -29,6 +29,7 @@ export function createSound(out, wall = () => performance.now()) {
   }
   /** ONE gun for the whole army, on its own steady clock */
   function gun({ gun: g, hits, mega }) {
+    if (!hits) { out.loop('gun-minigun', 0); return; }                                        // (a stop: nobody fires)
     // (his cannon: ONE heavy pulse after another, never the army's rattle)
     if (mega) { out.loop('gun-minigun', 0); const t = now(); if (gunAt - t > 0.02) return; p('mega-cannon', { at: Math.max(0, gunAt - t) }); gunAt = Math.max(gunAt, t) + CANNON_S; return; }
     out.loop('gun-minigun', g === MINIGUN ? 1 : 0);
@@ -73,6 +74,8 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.UNMEGA]() { p('mega-burst'); },
     [CUES.TREAD]() { p('mega-stomp'); },
     [CUES.CRUSH](e) { p(e.kind === ROCK ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
+    // THE STOP: the ship comes in · the number lands in the score · a ride: the warp, as the light has them all
+    [CUES.DOCK](e) { p('ship-arrive'); if (e.ride) p('zone-warp', { at: 0.95 }); }, [CUES.BANK]() { p('ship-bank'); },
     [CUES.HUM](e) { out.loop('laser-hum', e.near); },                                        // (it swells as the gate nears, and stops as its beams go out)
     [CUES.SLICE]() { p('laser-slice'); },
     [CUES.VOLLEY](e) { if (e.ids && e.ids.length) p('rocket-launch'); },

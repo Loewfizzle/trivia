@@ -21,9 +21,9 @@ const DIR = 'assets/botblitz/sound/';
 test('THE FILES: every sound of the set is there, small, as built; every one has its place in the mix; nothing built for later is ever asked for', () => {
   const names = Object.keys(SET), later = Object.keys(LATER), all = [...names, ...later].sort();
   assert.deepEqual(readdirSync(url(DIR)).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort(), all);
-  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 46); assert.equal(later.length, 11);
+  assert.deepEqual(Object.keys(MIX).sort(), names.slice().sort(), 'the mix = the wired set'); assert.equal(names.length, 49); assert.equal(later.length, 8);
   let kb = 0; for (const n of names) { const s = statSync(url(`${DIR}${n}.mp3`)).size; assert.ok(s < 45_000, `${n}: ${s}`); kb += s / 1024; }
-  assert.ok(kb < 700, `${kb.toFixed(0)} KB for the game`);
+  assert.ok(kb < 740, `${kb.toFixed(0)} KB for the game`);
   for (const [n, f] of Object.entries({ ...SET, ...LATER })) { assert.ok(Math.abs(f.phone + 20) < 2.6, `${n}: one loudness (${f.phone} dB)`); assert.equal(!!f.loop, ['gun-minigun', 'rock-roll', 'saucer-beam', 'laser-hum'].includes(n)); }
   const js = readdirSync(url('js/games/botblitz/')).filter(f => f.endsWith('.js') && f !== 'sfx-set.js').map(f => read(`js/games/botblitz/${f}`)).join('\n');
   assert.doesNotMatch(js, /\bLATER\b/); for (const n of later) assert.ok(!js.includes(`'${n}'`), `${n} is not wired yet`);
@@ -156,7 +156,7 @@ function desk({ fail = [], unlocked = true, effects = true } = {}) {
 }
 
 test('THE PLAYER: all of it fetched + decoded before a run, addresses that change with the files; a missing or broken file, a locked or muted phone = silence, nothing queued, nothing thrown', async () => {
-  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 44); assert.equal(S.asked.length, 46); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
+  const S = desk({ fail: ['gate-ding'] }); assert.equal(await S.sfx.load(), 47); assert.equal(S.asked.length, 49); for (const u of S.asked) { assert.match(u, new RegExp(`\\?v=${SET_V}$`)); assert.ok(existsSync(url(`${DIR}${u.match(/([a-z0-9-]+)\.mp3/)[1]}.mp3`))); }
   assert.equal(S.sfx.play('gate-ding'), false); assert.equal(S.sfx.play('gate-bad'), false); assert.equal(S.sfx.play('no-such'), false); assert.equal(S.sfx.play('gate-flip'), true); assert.equal(S.srcs.length, 1);
   S.unlocked = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.sfx.loop('gun-minigun', 1), false); S.unlocked = true; S.effects = false; assert.equal(S.sfx.play('rock-boom'), false); S.effects = true; assert.equal(S.srcs.length, 1, 'nothing was kept for later');
   S.sfx.on = false; assert.equal(S.sfx.play('rock-boom'), false); assert.equal(S.playing(), 0, 'off = everything stops'); S.sfx.on = true; assert.equal(S.sfx.play('rock-boom'), true);
@@ -177,4 +177,16 @@ test('THE DUCK: the guns go down under the announcer and come back; LEAVING stop
   S.sfx.loop('gun-minigun', 1); S.sfx.loop('rock-roll', 0.5); assert.deepEqual(S.sfx.stats().loops, ['gun-minigun', 'rock-roll']); S.sfx.play('new-best', { at: 1 });
   const before = S.srcs.length; S.bed.pause(); assert.equal(S.playing(), 0, 'all of it, what was still to come too'); assert.equal(S.sfx.play('gate-flip'), false, 'away: nothing starts'); S.bed.resume(); assert.equal(S.srcs.length, before, 'nothing comes back by itself'); assert.equal(S.sfx.play('gate-flip'), true);
   S.sfx.loop('gun-minigun', 1); S.hush(true); assert.equal(S.playing(), 0, 'the one mute');
+});
+
+test('A STOP + A RIDE are heard: the ship as it comes, the bank as the number goes up, the warp once and only on a ride; no gun while it is there, no new sound', () => {
+  let run = null, B = null, E = null; const told = [], was = {};
+  for (let n = 0; n < 30; n++) {   // (a course the careful bot gets through to its first ride)
+    run = createRun({ seed: `heard-${n}` }); B = book(); told.length = 0; const S = createSound(B.out, () => 0); E = createEars((k, e) => S.cue(k, e));
+    for (let i = 0; i < 6000 && !isOver(run) && !(run.zone === 2 && !run.dk); i++) { steer(run, autopilot(run, { from: run.x, rate: 90 })); was.count = run.count; was.shots = run.shots; const ev = []; step(run, ev); B.t = run.t / 60; E.hear(run, ev, was); for (const e of ev) if (['dock', 'bank', 'undock'].includes(e.k)) told.push([e.k, B.t, e.ride || 0]); }
+    if (run.zone === 2) break;
+  }
+  assert.deepEqual(told.map(t => t[0]), ['dock', 'bank', 'undock', 'dock', 'bank', 'undock']); const T = k => told.filter(t => t[0] === k).map(t => t[1]), at = n => B.of(n).map(c => c.t);
+  assert.deepEqual(at('ship-arrive'), T('dock')); assert.deepEqual(at('ship-bank'), T('bank')); assert.deepEqual(at('zone-warp'), [T('dock')[1]]);
+  for (const i of [0, 1]) for (const c of B.calls) if (/^gun-|gate-metal/.test(c.n)) assert.ok(c.t <= T('dock')[i] || c.t > T('undock')[i] - 0.02, `${c.n} at ${c.t}`);
 });

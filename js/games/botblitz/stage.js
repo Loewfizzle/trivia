@@ -3,32 +3,38 @@
 // see is what decides. Everything the lab page switches comes in as an option; the cartridge will run this same file.
 import { h, reducedMotion } from '../../ui/dom.js';
 import { createTiers, quantile } from '../kit/tiers.js';
-import { TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN } from './tuning.js';
-import { TOUR_SEED, STRESS_SEED, COMBAT_SEED } from './course.js';
-import { createRun, steer, step, isOver, reachAt, resultOf } from './engine.js';
+import { TICK_HZ, FP, LANE_HALF, START, GUN, ROCKETS, ARC, COUNT_MAX, MINIGUN, DOCK, ZONES_N } from './tuning.js';
+import { STRESS_SEED, COMBAT_SEED, drawAhead } from './course.js';
+import { createRun, steer, step, isOver, reachAt, resultOf, speedAt, scoreOf } from './engine.js';
 import { autopilot } from './bot.js';
 import { CUES, cue, music, quietly } from './cues.js';
 import { createEars } from './ears.js';
 import { createView } from './view.js';
-import { ease } from './look.js';
+import { ease, ZONES } from './look.js';
+import { SWAP_S } from './pose.js';
 import { createDrag } from './controls.js';
-import { endCard, header } from './endscreen.js';
+import { endCard, header, num as nice } from './endscreen.js';
 
 const DT = 1 / TICK_HZ, SMOOTH_S = 0.08, PUSH_MAX = 1.6, END_AFTER_S = 1.15;
-const BEST_KEY = 'bb:best';
+/** the best SCORE on this phone (P3A: 'bb:best' was the biggest army's) */
+const BEST_KEY = 'bb:score';
+/** a new course every run */
+export const newSeed = () => { const a = new Uint32Array(2); crypto.getRandomValues(a); return `r${a[0].toString(36)}${a[1].toString(36)}`.slice(0, 13); };
+const toCome = (run, ride) => run.rows.find(r => r.stop && !r.done && (r.stop > 1) === ride);
 
-/** createStage(app, { zone, seed, count, gun, special, slow, stress (a number of bots | 'combat'), auto, tier, dpr, fps, bloom, jump, onEnd }) */
+/** createStage(app, { zone (1 … 5: the run starts at that zone's minute), seed (none = a new course every run), count, gun, special, slow, stress (a number of bots | 'combat'), show ('stop' | 'ride': the run starts just before one),
+ *  counts (may be a best), auto, tier, dpr, fps, bloom, jump, onEnd }) */
 export function createStage(app, o = {}) {
-  const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : TOUR_SEED), start = o.count || stress || START, counts = !o.auto && !stress && !o.count && !o.slow && !o.seed && !o.gun && !o.special;
+  const combat = o.stress === 'combat', stress = combat ? COUNT_MAX : o.stress || 0, seed = o.seed || (combat ? COMBAT_SEED : stress ? STRESS_SEED : null), start = o.count || stress || 0, counts = !!o.counts, zone0 = o.zone || 1;
   // (THE COMBAT PROOF: the widest army, the minigun, rockets AND the arc)
-  const born = combat ? { seed, count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC } : { seed, count: start, gun: o.gun || 0, special: o.special || 0 };
+  const born = combat ? { count: start, gun: MINIGUN, special: o.special || ROCKETS, also: ARC } : { count: start, gun: o.gun || 0, special: o.special || 0, zone: stress ? 1 : zone0 };
   const canvas = h('canvas.bb-canvas', { 'aria-label': 'Bot Blitz' }), num = h('div.bb-count', { 'aria-hidden': 'true' }, '0');
-  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!');
-  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(o.zone || 1) } }, canvas, num, title, shout, say);
+  const title = h('div.bb-open', h('div.bb-title', header('')), h('div.bb-hint', h('i.bb-hint-a', { 'aria-hidden': 'true' }), 'DRAG TO ROLL', h('i.bb-hint-b', { 'aria-hidden': 'true' }))), shout = h('div.bb-shout', { 'aria-hidden': 'true' }, 'MEGA BOT!'), place = h('div.bb-shout.bb-place', { 'aria-hidden': 'true' }), banked = h('div.bb-banked', { 'aria-hidden': 'true' }), score = h('div.bb-score', { 'aria-hidden': 'true' }, 'SCORE');
+  const say = h('p.bb-sr', { role: 'status', 'aria-live': 'polite' }), el = h('div.bb-stage', { dataset: { zone: String(zone0) } }, canvas, num, title, score, banked, shout, place, say);
   app.append(el);
   let view, lost = 0;
   try { view = createView({ canvas, src: num, reduced: reducedMotion(), onTick: (n, up) => cue(CUES.TICK, { shown: n, up }), onLost: () => { lost++; } }); } catch (e) { el.append(h('p.bb-wait', 'This phone can’t draw the game (no WebGL).')); throw e; }
-  let run = null, zone = 0, state = 'open', card = null, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0;
+  let run = null, zone = 0, state = 'open', card = null, want = 0, px = 0, py = 0, push = 0, slowdown = 1, extra = 0, endT = 0, acc = 0, last = 0, raf = 0, hold = false, dead = false, shoutAt = 0, prevWork = 0, frames = 0, quiet = false;
   const ears = createEars(cue), was = { count: 0, shots: 0 };
   const X = new Float64Array(2), ev = [], F = { y: 0, x: 0, ask: 0, dt: 0, run: 0, a: 0, skip: false };
 
@@ -37,17 +43,26 @@ export function createStage(app, o = {}) {
   if (o.tier != null) view.tier(o.tier);
   if (o.bloom === false) view.noBloom = true;
 
-  function fit() { const w = el.clientWidth, H = el.clientHeight; if (w && H) { view.foot(parseFloat(getComputedStyle(num).paddingBottom) || 0); view.resize(w, H, window.devicePixelRatio || 1); } }
+  function fit() { const w = el.clientWidth, H = el.clientHeight; if (w && H) { const c = getComputedStyle(num); view.foot(parseFloat(c.paddingBottom) || 0, parseFloat(c.paddingTop) || 0); view.resize(w, H, window.devicePixelRatio || 1); } }
   const ro = new ResizeObserver(fit); ro.observe(el); fit();
   if (document.fonts && document.fonts.load) document.fonts.load('700 60px "Chakra Petch"', '0123456789,').then(() => { if (!dead) fit(); }, () => {});
 
-  function setZone(z) { if (z === zone) return Promise.resolve(); zone = z; el.dataset.zone = String(z); music(z); return view.zone(z); }
+  function setZone(z) { if (z === zone) return Promise.resolve(); zone = z; el.dataset.zone = String(z); music(z); return view.zone(z).then(() => { if (!dead && zone === z) view.next(z < ZONES_N ? z + 1 : 0); }); }
+  /** a word that shows for a moment, then goes (one write each way) */
+  const flash = (n, ms) => { clearTimeout(n.bbT); n.classList.add('is-on'); n.bbT = setTimeout(() => n.classList.remove('is-on'), ms); }, hush = n => { clearTimeout(n.bbT); n.classList.remove('is-on'); };
   function reset(pose = true) {
     if (card) { card.dispose(); card = null; }
-    run = createRun(born); ears.reset(); X[0] = X[1] = 0; want = push = 0; px = py = 0; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
-    view.reset(run, 0, pose); title.classList.toggle('is-off', !pose);
+    run = createRun({ ...born, seed: seed || newSeed() }); if (o.show) near(); setZone(stress ? zone0 : run.zone); ears.reset(); for (const n of [place, banked, score]) hush(n); X[0] = want = run.cx / FP; X[1] = push = 0; px = run.cx / FP; py = run.y / FP; acc = 0; slowdown = 1; extra = 0; endT = 0; state = 'open'; shoutAt = 0; shout.classList.remove('is-on');
+    view.reset(run, run.cx / FP, pose); title.classList.toggle('is-off', !pose);
   }
-  function begin() { if (state !== 'open' || !run) return; state = 'run'; view.go(); title.classList.add('is-off'); cue(CUES.START); }
+  /** (the lab: A STOP, A RIDE) the careful bot plays to just before one, in the rules alone; it falls on the way → another course */
+  function near() {
+    for (let n = 0; n < 40; n++) {
+      if (n) run = createRun({ ...born, seed: newSeed() }); const ev = [];
+      for (let i = 0; i < 5400 && !isOver(run); i++) { const r = toCome(run, o.show === 'ride'); if (r && r.y - run.y < DOCK.lead + 9000) return; ev.length = 0; steer(run, autopilot(run, { from: run.cx, rate: 90 })); step(run, ev); drawAhead(run.seed, run.next); }
+    }
+  }
+  function begin() { if (state !== 'open' || !run) return; state = 'run'; score.classList.add('is-on'); view.go(); title.classList.add('is-off'); cue(CUES.START); }
   const lane = LANE_HALF * 2 / FP;
   /** the thumb went `d` units: the ask moves with it, inside the rails; what the rails keep back presses the army against them */
   function move(d) {
@@ -70,7 +85,8 @@ export function createStage(app, o = {}) {
     if (combat && run.count < 5000) run.count = COUNT_MAX;   // (the proof never dies out: the widest army is topped up)
     ev.length = 0; const row = run.rows.find(r => r.l) || null; was.count = run.count; was.shots = run.shots; step(run, ev); ears.hear(run, ev, was);
     for (const e of ev) {
-      if (e.k === 'out') { state = 'over'; view.out(); continue; }
+      if (e.k === 'out') { state = 'over'; view.out(); hush(score); continue; }
+      if (e.k === 'bank') { say.textContent = `${nice(e.n)} banked. Score ${nice(e.to)}`; banked.textContent = `+${nice(e.n)} BANKED`; if (!quiet) flash(banked, 950); }
       if (e.k === 'gate') {
         e.row = row; say.textContent = e.op === GUN ? (e.n === MINIGUN ? 'Minigun' : 'Rifle') : `${run.count}`;
       }
@@ -80,22 +96,25 @@ export function createStage(app, o = {}) {
     if (shoutAt && (run.t < shoutAt || run.t - shoutAt > 72)) { shoutAt = 0; shout.classList.remove('is-on'); }
     // (the army's reach moves with its count: the thumb's ask stays inside it)
     if (run.count > 0) { const r = reachAt(run) / FP; if (want > r) want = r; else if (want < -r) want = -r; }
+    // (a ride: the look changes behind the full warp, its name shows once)
+    if (run.zone !== zone && run.dl === DOCK.ride && (run.dk > SWAP_S * TICK_HZ || !run.dk)) { setZone(run.zone); hush(banked); place.textContent = ZONES[zone].name; if (!quiet) flash(place, 1350); say.textContent = ZONES[zone].name.toLowerCase(); }
     if (isOver(run) && state === 'run') state = 'over';
   }
   function end() {
     const R = resultOf(run); let was = 0;
     try { was = Number(localStorage.getItem(BEST_KEY)) || 0; } catch { /* private mode */ }
-    const isNew = counts && R.peak > was; if (isNew) { try { localStorage.setItem(BEST_KEY, String(R.peak)); } catch { /* fine */ } }
-    card = endCard({ peak: R.peak, gates: R.gates, by: R.by, best: Math.max(was, counts ? R.peak : was), isNew, was, counts, onAgain: () => { reset(false); begin(); } });
-    el.append(card.el); if (isNew && was > 0) cue(CUES.RECORD, { peak: R.peak, was }); if (o.onEnd) o.onEnd(R, run);
+    const isNew = counts && R.score > was; if (isNew) { try { localStorage.setItem(BEST_KEY, String(R.score)); } catch { /* fine */ } }
+    view.next(zone0 === zone ? Math.min(ZONES_N, zone + 1) : zone0);   // (PLAY AGAIN starts there)
+    card = endCard({ score: R.score, peak: R.peak, place: ZONES[R.zone].name, by: R.by, best: Math.max(was, counts ? R.score : was), isNew, was, counts, onAgain: () => { reset(false); begin(); } });
+    el.append(card.el); if (isNew && was > 0) cue(CUES.RECORD, { score: R.score, was }); if (o.onEnd) o.onEnd(R, run);
   }
   /** `dt` seconds of the page (already slowed) → whole ticks + the picture between them */
   function advance(dt, skip = false) {
-    quietly(skip);
-    if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; }
-    if (state === 'over') { slowdown = Math.max(0, slowdown - dt / 0.8); extra += 7.2 * slowdown * dt; endT += dt; if (endT > END_AFTER_S && !card && !skip) end(); }
+    quietly(skip); quiet = skip;
+    if (state === 'run') { acc += dt; let n = 0; while (acc >= DT && n < 8 && state === 'run') { acc -= DT; tick(); n++; } if (n === 8) acc = 0; drawAhead(run.seed, run.next); }
+    if (state === 'over') { slowdown = Math.max(0, slowdown - dt / 0.8); extra += speedAt(run.y) * TICK_HZ / FP * slowdown * dt; endT += dt; if (endT > END_AFTER_S && !card && !skip) end(); }
     const a = state === 'run' ? acc / DT : 1;
-    F.y = state === 'open' ? 0 : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip;
+    F.y = state === 'open' ? run.y / FP : py + (run.y / FP - py) * a + extra; F.x = px + (run.cx / FP - px) * a; F.ask = F.x + push; F.dt = dt; F.a = a; F.run = state === 'run' ? 1 : 0; F.skip = skip;
     view.frame(F);
     if (lost) { cue(CUES.LOST, { left: run.count }); lost = 0; }
     quietly(false);
@@ -131,7 +150,7 @@ export function createStage(app, o = {}) {
   // ---- ready: the zone's painting, the signs, the models (or four seconds without them) → the first frame
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const ready = (async () => {
-    await setZone(o.zone || 1);
+    await setZone(zone0);
     await Promise.race([Promise.all([view.heroReady, view.foesReady, o.sound]), wait(4000)]);
     for (let i = 0; i < 60 && !view.ready(); i++) await wait(50);
     if (dead) return;
@@ -142,11 +161,11 @@ export function createStage(app, o = {}) {
   })();
 
   return {
-    el, view, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, t: run && run.t, x: run && run.cx / FP }),
+    el, view, ready, setZone, begin, reset, run: () => run, state: () => state, info: () => ({ ...view.info(), state, count: run && run.count, gate: run && run.gate, gun: run && run.gun, special: run && run.sp, zone, score: run && scoreOf(run), t: run && run.t, x: run && run.cx / FP }),
     /** the lab's: stop / go on · `n` ticks at once (nothing drawn but the last) · the thumb asks for `x` units, pressed `p` past the rail */
     hold(v = true) { hold = v; if (v) cue(CUES.STILL); else last = 0; }, ask(x) { want = x; }, press(p) { push = p; },
     skip(n) { for (let i = 0; i < n; i++) advance(DT + 1e-9, i < n - 1); }, draw(ms = 0) { advance(ms / 1000); },
     meter: { start() { M.n = 0; M.on = true; }, stop() { M.on = false; const a = [...M.a.subarray(0, M.n)], s = a.reduce((x, y) => x + y, 0); return { frames: M.n, fps: 1000 * M.n / s, p50: quantile(a, 0.5), p95: quantile(a, 0.95), over20: 100 * a.filter(x => x > 20).length / Math.max(1, a.length), max: Math.max(0, ...a), tier: view.info().tier }; } },
-    dispose() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); if (card) card.dispose(); view.dispose(); el.remove(); },
+    dispose() { dead = true; for (const n of [place, banked]) hush(n); cancelAnimationFrame(raf); ro.disconnect(); drag.dispose(); document.removeEventListener('visibilitychange', onVis); music(null); if (card) card.dispose(); view.dispose(); el.remove(); },
   };
 }

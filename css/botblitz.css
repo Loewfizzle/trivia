@@ -11,7 +11,7 @@
 .bb-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
 /* THE COUNT's page source: the GL picture paints its numerals from this style (hudgl.js) — the element itself is never seen */
-.bb-count { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; padding-bottom: env(safe-area-inset-bottom, 0px); font: 700 58px/1 var(--font-num); letter-spacing: 0.01em; color: #fff;
+.bb-count { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); font: 700 58px/1 var(--font-num); letter-spacing: 0.01em; color: #fff;
   text-shadow: 0 0 16px rgba(214, 240, 255, 0.55), 0 0 5px rgba(214, 240, 255, 0.45), 0 3px 0 rgba(2, 6, 22, 0.9); }
 
 /* THE OPENING: the name + one line; both go at the first touch */
@@ -27,7 +27,15 @@
 .bb-shout { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 66px); text-align: center; pointer-events: none; opacity: 0; will-change: transform, opacity; transform: scale(0.6); font: 900 clamp(40px, 12.4vw, 60px)/1 var(--font-display); letter-spacing: 0.03em; white-space: nowrap; color: #fff;
   text-shadow: 3px 0 0 #123bd0, -3px 0 0 #123bd0, 0 3px 0 #123bd0, 0 -3px 0 #123bd0, 2.2px 2.2px 0 #123bd0, -2.2px 2.2px 0 #123bd0, 2.2px -2.2px 0 #123bd0, -2.2px -2.2px 0 #123bd0, 0 6px 0 #07103a; transition: opacity 0.22s ease, transform 0.22s ease; }
 .bb-shout.is-on { opacity: 1; transform: scale(1); transition: opacity 0.08s linear, transform 0.2s cubic-bezier(0.2, 1.7, 0.4, 1); }
-@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on { transform: none; } }
+/* the new zone's name, once, after a ride */
+.bb-place { top: calc(env(safe-area-inset-top, 0px) + 74px); font-size: clamp(32px, 10vw, 50px); letter-spacing: 0.05em; }
+/* THE SCORE's own word (the number under it is the GL picture's) · "+240 BANKED" as it lands */
+.bb-score { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; font: 700 11px/1 var(--font-ui); letter-spacing: 0.26em; padding-left: 0.26em; color: #eaf4ff; text-shadow: 1px 0 0 #050817, -1px 0 0 #050817, 0 1px 0 #050817, 0 -1px 0 #050817, 0 0 6px rgba(5, 8, 23, 0.9); }
+.bb-score.is-on { opacity: 1; }
+.bb-banked { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 62px); text-align: center; pointer-events: none; opacity: 0; will-change: transform, opacity; transform: translateY(16px) scale(0.8); font: 700 clamp(25px, 7.4vw, 36px)/1 var(--font-num); letter-spacing: 0.03em; white-space: nowrap; color: #fff;
+  text-shadow: 2.4px 0 0 #123bd0, -2.4px 0 0 #123bd0, 0 2.4px 0 #123bd0, 0 -2.4px 0 #123bd0, 1.8px 1.8px 0 #123bd0, -1.8px 1.8px 0 #123bd0, 1.8px -1.8px 0 #123bd0, -1.8px -1.8px 0 #123bd0, 0 4px 0 #07103a; transition: opacity 0.2s ease, transform 0.2s ease; }
+.bb-banked.is-on { opacity: 1; transform: none; transition: opacity 0.1s linear 0.36s, transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1) 0.36s; }
+@media (prefers-reduced-motion: reduce) { .bb-shout, .bb-shout.is-on, .bb-banked, .bb-banked.is-on { transform: none; } }
 
 /* THE END CARD (JAYWALK's: the console's .final frame over the still picture) */
 .bb-final { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; cursor: default; background: linear-gradient(rgba(5, 8, 23, 0.72) 0, rgba(5, 8, 23, 0.9) 11%, #050817 19%); animation: bb-in 0.22s ease-out both; }
@@ -42,7 +50,10 @@
 .bb-fin-n > span { font: 700 15px/1 var(--font-ui); letter-spacing: 0.3em; color: var(--text-dim); padding-left: 0.3em; }
 .bb-fin-best { min-height: 20px; margin-top: 4px; font: 800 16px/1.25 var(--font-ui); letter-spacing: 0.2em; color: #ffd257; text-shadow: 0 0 10px rgba(255, 200, 60, 0.45), 0 1px 0 rgba(30, 14, 0, 0.9); }
 .bb-fin-best.is-new { font: 900 21px/1.1 var(--font-display); letter-spacing: 0.08em; color: #ffc83c; text-shadow: 0 0 1px rgba(255, 250, 230, 0.8), 0 0 14px rgba(255, 200, 60, 0.95), 0 0 30px rgba(255, 170, 30, 0.65); }
-.bb-fin-gates { font: 700 13px/1 var(--font-ui); letter-spacing: 0.2em; color: var(--text-dim); }
+.bb-fin-two { display: flex; justify-content: center; gap: 34px; margin: 12px 0 0; }
+.bb-fin-two div { display: grid; justify-items: center; gap: 7px; }
+.bb-fin-two dt { font: 700 12px/1 var(--font-ui); letter-spacing: 0.18em; color: var(--text-dim); }
+.bb-fin-two dd { margin: 0; font: 700 19px/1 var(--font-num); letter-spacing: 0.05em; color: #fff; }
 .bb-tb { width: min(calc(100% - 20px), 440px); align-self: center; margin: auto; }
 .bb-tb-h { margin: 0 0 8px; font: 700 12.5px/1 var(--font-ui); letter-spacing: 0.24em; color: #d2ccef; }
 .bb-tb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

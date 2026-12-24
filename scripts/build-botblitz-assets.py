@@ -45,7 +45,8 @@ GLOW, GLOW_Q = 256, 90      # the glow map's
 GLOW_COL = {'eye': (0.65, 0.98, 1.0), 'ball': (0.55, 0.95, 1.0)}   # (linear — the delivery's own emissive factors: eye, band + antenna)
 PALE = (70, 130)            # the albedo's red: the blues sit under 45, the white + the cyan over 130
 BALL_Y = 1.074              # the antenna's ball starts here (the stem's top)
-SKIES = {'night': ('night-space.png', 95), 'day': ('day-mars.png', 95)}
+SKIES = {'night': ('night-space.png', 95), 'day': ('day-mars.png', 95), 'city': ('zone3-city.png', 93), 'blackhole': ('zone4-blackhole.png', 95), 'warp': ('overtime-warp.png', 90)}
+DIM = {'warp': (0.5, 0.52, 0.42)}     # (P3A, the owner: the warp's bright middle a little darker — where across, where down, how much; the far gates stand in front of it)
 SKY = (2048, 1024)
 SEAM = 24                   # px a side the wrap's mismatch is eased out over (the day's mountain meets itself a little off)
 
@@ -460,6 +461,12 @@ def model(name, manifest):
     print(f'{name}: {os.path.getsize(src) / 1024:.0f} KB → {kb:.1f} KB (albedo {len(tex) / 1024:.1f} · glow {len(glow) / 1024:.1f}) · {was} → {tris} tris, {sum(len(B["P"]) for B in back)} verts · box {np.round(lo, 3)} … {np.round(hi, 3)} · off by ≤ {err:.1e}')
 
 
+def dim_middle(im, name):
+    if name not in DIM: return im
+    x, y, k = DIM[name]; a = np.asarray(im).astype(np.float32); h, w = a.shape[:2]; X, Y = np.meshgrid((np.arange(w) / w - x) * 2, np.arange(h) / h - y)
+    return Image.fromarray(np.clip(a * (1 - k * np.exp(-(X * X + Y * Y) / 0.045))[..., None], 0, 255).astype(np.uint8))
+
+
 def wrap_ease(im):
     """the left and the right edge brought to their mean AT the wrap, eased out over SEAM px a side"""
     A = np.asarray(im).astype(np.float64); d = (A[:, 0] - A[:, -1]) / 2; f = (1 + np.cos(np.pi * (np.arange(SEAM) + 0.5) / SEAM)) / 2
@@ -468,7 +475,7 @@ def wrap_ease(im):
 
 
 def sky(name, manifest):
-    file, q = SKIES[name]; im = Image.open(art_src.need(os.path.join(SRC, 'sky', file))).convert('RGB').resize(SKY, Image.LANCZOS); im = wrap_ease(im)
+    file, q = SKIES[name]; im = Image.open(art_src.need(os.path.join(SRC, 'sky', file))).convert('RGB').resize(SKY, Image.LANCZOS); im = dim_middle(wrap_ease(im), name)
     os.makedirs(os.path.join(OUT, 'sky'), exist_ok=True); out = os.path.join(OUT, 'sky', name + '.webp')
     with open(out, 'wb') as f: f.write(webp(im, q))
     manifest[f'sky/{name}.webp'] = entry(out, width=SKY[0], height=SKY[1])

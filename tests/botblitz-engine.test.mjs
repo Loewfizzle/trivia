@@ -432,3 +432,7 @@ test('the engine is PURE: integers, no clock, no Math.random, nothing of the scr
   assert.equal(K.CEILING, 108000); assert.equal(ST_CEILING, 2); assert.equal(FP, 1000);
   assert.deepEqual(K.ENEMIES.map(e => [e.id, e.name]), [['blob', ''], ['snatcher', ''], ['tripod', ''], ['rogues', '']]);
 });
+
+test('EVERY PRINTED NUMBER has four digits at most: no gate asks for more than an army can ever be', () => {
+  for (let s = 0; s < 40; s++) for (let i = 0; i < 150; i++) { const r = rowAt(`four-${s}`, i); if (r.l) for (const [op, n] of [r.l, r.r]) assert.ok(n <= 9999, `${s} · ${i}: ${op} ${n}`); }
+});

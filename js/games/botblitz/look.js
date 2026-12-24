@@ -7,17 +7,33 @@ export const hex3 = c;
 export const BLUE = c(0x1f55ff), RED = c(0xff2436), TEAM = c(0x37e6ff);
 /** the enemies' own: the jelly + the beam · the walker's ring · the rival bots */
 export const FOE = Object.freeze({ green: c(0x4dff5a), purple: c(0xa02cff), magenta: c(0xff3fd0) });
-/** THE ZONES are the looks (the owner, P2: no day / night): 1 = DEEP SPACE (the bloom), 2 = MARS */
+/** THE ZONES are the looks, never the rules: 1 DEEP SPACE · 2 MARS (the only bright one: no bloom) · 3 ALIEN CITY · 4 BLACK HOLE · 5 WARP TUNNEL, one a minute, the last one for good.
+ *  star: stars drift under the causeway · thin: how thin the rails' light is · streak: white streaks race past */
 export const ZONES = Object.freeze({
   1: Object.freeze({
-    sky: 'night.webp', row: 0.515, pan: 0.285, haze: c(0x1a2a78), below: c(0x030820), glow: true,
+    name: 'DEEP SPACE', sky: 'night.webp', row: 0.515, pan: 0.285, haze: c(0x1a2a78), below: c(0x030820), glow: true, star: 1, thin: 0, streak: 0,
     road: [c(0x222b55), c(0x1b2347), c(0x34407a), c(0x0b1026)], seam: c(0x3fdcff), mid: c(0xcdf8ff), rail: c(0x2a3566), railGlow: c(0x4fe3ff),
     ink: c(0x050817), panel: 0.72, drain: [1, 0.95, 0.75], key: [1.0, 1.0, 1.0], keyI: 2.5, amb: 0xa9c4ff, ambI: 1.25, rim: [0.25, 0.95, 1.0], rimK: 0.85, shadow: 0.55, bolt: c(0x4fdcff),
   }),
   2: Object.freeze({
-    sky: 'day.webp', row: 0.53, pan: 0.36, haze: c(0xfbcf92), below: c(0xb8401f), glow: false,
+    name: 'MARS', sky: 'day.webp', row: 0.53, pan: 0.36, haze: c(0xfbcf92), below: c(0xb8401f), glow: false, star: 0, thin: 0, streak: 0,
     road: [c(0xd9dbe6), c(0xc6cad9), c(0xf6f6fb), c(0x6d7288)], seam: c(0x11b9e8), mid: c(0x0b86c4), rail: c(0x3b4668), railGlow: c(0x18c9f5),
     ink: c(0x101426), panel: 0.8, drain: c(0x2f6bff), key: [1.0, 0.97, 0.9], keyI: 2.9, amb: 0xfff0dc, ambI: 1.35, rim: [0.55, 0.98, 1.0], rimK: 0.5, shadow: 0.42, bolt: c(0x0fa8ff),
+  }),
+  3: Object.freeze({
+    name: 'ALIEN CITY', sky: 'city.webp', row: 0.53, pan: 0.5, haze: c(0x3a2f22), below: c(0x070f14), glow: true, star: 0, thin: 0, streak: 0,
+    road: [c(0x33363d), c(0x2a2d33), c(0x4d5058), c(0x141519)], seam: c(0xffb84a), mid: c(0xffe6b8), rail: c(0x3d3a38), railGlow: c(0xffb443),
+    ink: c(0x07080c), panel: 0.72, drain: [1, 0.95, 0.75], key: [1.0, 0.97, 0.9], keyI: 2.5, amb: 0xc4cbe0, ambI: 1.3, rim: [0.25, 0.95, 1.0], rimK: 0.85, shadow: 0.55, bolt: c(0x4fdcff),
+  }),
+  4: Object.freeze({
+    name: 'BLACK HOLE', sky: 'blackhole.webp', row: 0.53, pan: 0.5, haze: c(0x2a1a0e), below: c(0x020203), glow: true, star: 1, thin: 0.6, streak: 0,
+    road: [c(0x15161b), c(0x101116), c(0x2b2c33), c(0x040406)], seam: c(0xcdb58a), mid: c(0xfff2d8), rail: c(0x141418), railGlow: c(0xffeccb),
+    ink: c(0x050508), panel: 0.74, drain: [1, 0.95, 0.75], key: [1.0, 0.98, 0.94], keyI: 2.6, amb: 0xc8cfe8, ambI: 1.35, rim: [0.25, 0.95, 1.0], rimK: 1, shadow: 0.7, bolt: c(0x4fdcff),
+  }),
+  5: Object.freeze({
+    name: 'WARP TUNNEL', sky: 'warp.webp', row: 0.52, pan: 0.5, haze: c(0x4a4238), below: c(0x030305), glow: true, star: 0, thin: 0.35, streak: 1,
+    road: [c(0x0d0f16), c(0x090a10), c(0x2a2e3a), c(0x020204)], seam: c(0xe8eef8), mid: c(0xffffff), rail: c(0x10121a), railGlow: c(0xf4f8ff),
+    ink: c(0x050508), panel: 0.76, drain: [1, 0.95, 0.75], key: [1.0, 1.0, 1.0], keyI: 2.6, amb: 0xc8d4f0, ambI: 1.35, rim: [0.25, 0.95, 1.0], rimK: 1, shadow: 0.7, bolt: c(0x4fdcff),
   }),
 });
 

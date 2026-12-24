@@ -23,6 +23,7 @@ export const MIX = Object.freeze({
   'gate-flip': [BIG, -1, 120, 0, 0], 'rock-gold': [BIG, -2, 120, 0, 0], 'rock-boom': [BIG, -4, 110, 0.06, 0], 'rock-hit': [BIG, -2, 110, 0.05, 0], 'rocket-boom': [BIG, -7, 160, 0.08, 0],
   'saucer-crash': [BIG, -3, 150, 0, 0], 'tripod-stomp': [BIG, -2, 200, 0.03, 0], 'tripod-death': [BIG, -3, 150, 0, 0], 'mega-join': [BIG, -3, 500, 0, 0], 'mega-burst': [BIG, -1, 500, 0, 0], 'laser-slice': [BIG, -3, 200, 0.03, 0],
   'run-over': [BIG, 0, 500, 0, 0], 'new-best': [BIG, -5, 500, 0, 0], 'run-start': [BIG, -4, 500, 0, 0],
+  'ship-arrive': [BIG, -5, 500, 0, 0], 'ship-bank': [BIG, -3, 500, 0, 0], 'zone-warp': [BIG, -4, 500, 0, 0],
   'gate-ding': [DING, -7, 0, 0, 0.42],
   'gate-good': [FOE, -5, 200, 0.02, 0], 'gate-bad': [FOE, -4, 200, 0.02, 0], 'gun-up': [FOE, -3, 200, 0, 0], 'gun-down': [FOE, -4, 200, 0, 0], 'gate-metal': [FOE, -11, 240, 0.04, 0.4],
   'rock-crack': [FOE, -8, 90, 0.08, 0], 'rock-roll': [FOE, -11, 0, 0, 0], 'bots-join': [FOE, -9, 130, 0.05, 0], 'bot-lost': [FOE, -13, 110, 0.16, 0.45], 'bot-chirp': [FOE, -13, 9000, 0.12, 0],

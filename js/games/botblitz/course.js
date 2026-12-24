@@ -149,7 +149,7 @@ function beat(S, seed, i, role) {
   } else if (role === 'K') two = i < 22 && seed !== TOUR_SEED && at(rand, 0, 1) ? [[MUL, 2], [SUB, round(e * 2)]] : at(rand, 0, 99) < (seed === TOUR_SEED ? 70 : 20) || i < 22 ? [[DIV, 5], [ADD, round(div(e, 3))]] : [[SUB, round(div(e * 17, 10) + 2 * f)], [DIV, 2]];
   else if (role === 'D') {
     // (THE LATE RAMP: both sides cost, and what they cost grows with the army: ÷ k, or a − that only a GREAT army — two to four times the expected one — can choose; for everybody else it is the easy, deadly one)
-    S.g++; const k = i >= 95 && at(rand, 0, 2) === 0 ? 3 : 2, A = e * (at(rand, 2, 4) + (i >= 80 ? 2 : 0) + (i >= 109 ? 4 : 0)), keep = div(A, k), n = A - keep + fireAt(A, i) + (at(rand, 0, 1) ? 1 : -1) * div(keep * gapAt(i), 200); two = [[DIV, k], [SUB, round(Math.max(e * 2, n))]];
+    S.g++; const k = i >= 95 && at(rand, 0, 2) === 0 ? 3 : 2, A = e * (at(rand, 2, 4) + (i >= 80 ? 2 : 0) + (i >= 109 ? 4 : 0)), keep = div(A, k), n = A - keep + fireAt(A, i) + (at(rand, 0, 1) ? 1 : -1) * div(keep * gapAt(i), 200); two = [[DIV, k], [SUB, Math.min(COUNT_MAX - 49, round(Math.max(e * 2, n)))]];   // (four digits at most: no gate asks for more than an army can be)
   } else if (kind === 'E' || role === 'e') two = role !== 'E' && role !== 'e' ? [[ADD, round(5 + div(e, 4))], [ADD, round(10 + div(e * 6, 10))]] : i > 21 && at(rand, 0, 1) ? [[DIV, 2], [ADD, round(5 + div(e, 5))]] : [[ADD, round(5 + div(e, 10))], [ADD, round(10 + div(e * 4, 10))]];
   else if (role === 'g') { two = [[GUN, RIFLE, ADD, 10], [MUL, 2]]; S.gun = RIFLE; }
   else if (role === 'm') {

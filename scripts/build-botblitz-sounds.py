@@ -25,9 +25,10 @@ FF, SR, LEVEL, CEIL, PAD = imageio_ffmpeg.get_ffmpeg_exe(), 48000, -20.0, -2.0, 
 WIRED = '''gate-ding 1, gate-flip 1, gate-good 2, gate-bad 2, gate-metal 1, gun-pistol 1, gun-rifle 2, gun-minigun 1, gun-up 1, gun-down 2, rock-boom 3, rock-hit 1, rock-roll 2,
  rock-crack 1, rock-gold 1, bots-join 1, bot-lost 2, bot-chirp 3, run-over 2, new-best 1, run-start 2, saucer-crash 1, saucer-beam 1, blob-splat 1, tripod-step 1, tripod-step 2,
  tripod-warn 1, tripod-stomp 2, tripod-death 1, rogue-charge 2, rogue-clash 2, pod-open 1, rocket-launch 1, rocket-boom 3, lightning 2, shield-up 1, shield-down 1, say-botblitz A, say-record A2,
- mega-join 2, mega-stomp 3, mega-cannon 1, mega-burst 1, say-megabot A, laser-hum 1, laser-slice 1'''
-# built, never loaded: the mothership, the zones, the boss (later passes)
-LATER = '''ship-arrive 1, ship-bank 2, zone-warp 1, boss-enter 1, boss-charge 1, boss-laser 3,
+ mega-join 2, mega-stomp 3, mega-cannon 1, mega-burst 1, say-megabot A, laser-hum 1, laser-slice 1,
+ ship-arrive 1, ship-bank 2, zone-warp 1'''
+# built, never loaded: the boss + OVERTIME (later passes)
+LATER = '''boss-enter 1, boss-charge 1, boss-laser 3,
  boss-claw-break 2, boss-hit 1, boss-boom 3, say-boss A2, say-overtime A4'''
 parse = lambda t: [tuple(x.split()) for x in t.replace('\n', ' ').split(',')]
 EVEN = {'rock-roll'}
@@ -144,6 +145,6 @@ out = ['// BOT BLITZ — THE SOUND SET (docs/botblitz.md "THE SOUND"). GENERATED
        '// it against the files). dur = seconds · phone = its loudest moment through a phone\'s speaker, dB · loop = [where a seamless window starts, how long it is] (s).',
        f"export const SET_V = '{v}';", '/** the sounds of the game as it is */', 'export const SET = Object.freeze({']
 line = lambda r: f"  '{r['name']}': Object.freeze({{ dur: {r['dur']}, phone: {r['phone']}, loop: {json.dumps(r['loop'])} }}),"
-out += [line(r) for r in rows if not r['later']] + ['});', '/** built for later passes (the mothership, the zones, the boss, OVERTIME): never loaded */', 'export const LATER = Object.freeze({'] + [line(r) for r in rows if r['later']] + ['});', '']
+out += [line(r) for r in rows if not r['later']] + ['});', '/** built for later passes (the boss, OVERTIME): never loaded */', 'export const LATER = Object.freeze({'] + [line(r) for r in rows if r['later']] + ['});', '']
 open(JS, 'w', encoding='utf-8', newline='\n').write('\n'.join(out))
 print(f'THE GAME: {sum(1 for r in rows if not r["later"])} files, {total[0] / 1024:.0f} KB · LATER: {sum(1 for r in rows if r["later"])} files, {total[1] / 1024:.0f} KB -> {JS}')

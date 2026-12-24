@@ -1,7 +1,8 @@
 // BOT BLITZ — THE LAB (/botblitz-lab; docs/botblitz.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), NEVER COUNTS, ZERO SERVER CALLS —
 // no Firebase, no /api: the run lives on this phone and is gone with the tab (YOUR BEST: this browser's localStorage).
-//   SWITCHES   ?zone=1|2 · ?count=N (the army at the start) · ?gun=pistol|rifle|minigun · ?pod=rockets|shield|arc|mega (starts with it) · ?enemy=blob|snatcher|
-//              tripod|rogues|rock|laser (a course of only that one; 40 bots + a rifle unless told) · ?seed=<word> (bb-test-2 = the lab's, bb-test-1 = P1's) · ?slow=1 ·
+//   NO SWITCH = THE REAL GAME: a new course every run, and only such a run can be YOUR BEST (?sound + ?panel aside).
+//   SWITCHES   ?zone=1 … 5 (a REAL run from that zone's minute, with a fitting army + the rifle) · ?show=stop|ride (just before the mothership comes) · ?count=N (the army at the start) · ?gun=pistol|rifle|minigun · ?pod=rockets|shield|arc|mega (starts with it) · ?enemy=blob|snatcher|
+//              tripod|rogues|rock|laser (a course of only that one; 40 bots + a rifle unless told) · ?seed=<word> (bb-test-2 = the tour, bb-test-1 = P1's) · ?slow=1 ·
 //              ?stress=300 | combat (it plays itself for ever) · ?fps=1 (the readout) · ?auto=1 (the careful bot; =worst the wrong gates; =still nobody steers) ·
 //              ?sound=0 (silent, this visit) · ?tier=0|1|2 · ?dpr=N · ?bloom=0 · ?open=0 · ?panel=1
 import { h } from '../../ui/dom.js';
@@ -11,7 +12,8 @@ import { createSound } from './sound.js';
 import { setPlayer, CUES } from './cues.js';
 import { createStage } from './stage.js';
 import { COUNT_MAX, ENEMIES, GUNS, SPECIALS } from './tuning.js';
-import { ONLY } from './course.js';
+import { ONLY, TOUR_SEED } from './course.js';
+import { ZONES } from './look.js';
 
 const q = new URLSearchParams(location.search), app = document.getElementById('app');
 // THE DOOR (the other labs'): a shared module may ask the server for something — on THIS page every request to /api/ stops here
@@ -24,7 +26,7 @@ const whole = (k, lo, hi) => { const v = q.get(k); return v != null && /^\d{1,5}
 const word = (k, list) => { const v = q.get(k); return list.includes(v) ? v : null; };
 const enemy = word('enemy', [...ENEMIES.map(e => e.id), 'rock', 'laser']), gunName = word('gun', GUNS.map(g => g.name.toLowerCase())), podName = word('pod', SPECIALS.filter(Boolean).map(s => s.id));
 const opt = {
-  zone: q.get('zone') === '2' ? 2 : 1, count: whole('count', 1, COUNT_MAX) || (enemy ? 40 : null), gun: gunName ? GUNS.findIndex(g => g.name.toLowerCase() === gunName) : enemy ? 1 : 0, special: podName ? SPECIALS.findIndex(s => s && s.id === podName) : 0,
+  zone: whole('zone', 1, 5) || 1, show: word('show', ['stop', 'ride']), counts: [...q.keys()].every(k => k === 'sound' || k === 'panel'), count: whole('count', 1, COUNT_MAX) || (enemy ? 40 : null), gun: gunName ? GUNS.findIndex(g => g.name.toLowerCase() === gunName) : enemy ? 1 : 0, special: podName ? SPECIALS.findIndex(s => s && s.id === podName) : 0,
   slow: q.get('slow') === '1', stress: q.get('stress') === 'combat' ? 'combat' : q.has('stress') ? whole('stress', 1, COUNT_MAX) || 300 : 0, fps: q.get('fps') === '1',
   auto: word('auto', ['worst', 'still']) || q.get('auto') === '1', seed: enemy ? ONLY + enemy : /^[a-z0-9-]{1,24}$/i.test(q.get('seed') || '') ? q.get('seed') : null, tier: whole('tier', 0, 2), dpr: Number(q.get('dpr')) || 0, bloom: q.get('bloom') !== '0', jump: q.get('open') === '0',
 };
@@ -57,8 +59,10 @@ const link = (label, params) => {
 const group = (name, ...links) => h('div.bb-sw-g', h('h3', name), h('div.bb-sw-row', ...links));
 const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1' },
   group('SOUND', soundBtn, jackBtn), soundNote,
-  group('ZONE', link('1 DEEP SPACE', { zone: null }), link('2 MARS', { zone: '2' })),
-  group('COURSE', link('THE TOUR', { seed: null, enemy: null }), link('GATES ONLY', { seed: 'bb-test-1', enemy: null }), link('RANDOM', { seed: `r${1 + Math.floor(Math.random() * 9999)}`, enemy: null })),
+  group('THE GAME', h('a.bb-sw', { href: '?' }, h('i.bb-sw-m', { 'aria-hidden': 'true' }), 'A REAL RUN')),
+  group('START IN A ZONE', ...Object.keys(ZONES).map(z => link(`${z} ${ZONES[z].name}`, { zone: z, seed: null, enemy: null, stress: null, show: null }))),
+  group('THE MOTHERSHIP', link('A STOP', { show: 'stop', seed: null, enemy: null, stress: null }), link('A RIDE', { show: 'ride', seed: null, enemy: null, stress: null })),
+  group('COURSE', link('RANDOM', { seed: null, enemy: null }), link('THE TOUR', { seed: TOUR_SEED, enemy: null, zone: null, show: null }), link('GATES ONLY', { seed: 'bb-test-1', enemy: null, zone: null, show: null })),
   group('ONE THING', ...ENEMIES.map((e, i) => link(['GREEN', 'SAUCER', 'WALKER', 'MAGENTA'][i], { enemy: e.id, seed: null })), link('ROCKS', { enemy: 'rock', seed: null }), link('LASER GATES', { enemy: 'laser', seed: null })),
   group('START WITH', link('1', { count: null, stress: null }), link('10', { count: '10', stress: null }), link('300', { count: '300', stress: null }), link('4,812', { count: '4812', stress: null })),
   group('GUN', ...GUNS.map((g, i) => link(g.name, { gun: i ? g.name.toLowerCase() : null }))),
@@ -66,7 +70,7 @@ const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1'
   group('SPEED', link('NORMAL', { slow: null }), link('SLOW', { slow: '1' })),
   group('WHO PLAYS', link('YOU', { auto: null }), link('IT PLAYS', { auto: '1' }), link('PLAYS BADLY', { auto: 'worst' })),
   group('SPEED PROOF', link('OFF', { stress: null, fps: null }), link('COMBAT + FPS', { stress: 'combat', fps: '1' }), link('MEGA BOT + FPS', { stress: 'combat', fps: '1', pod: 'mega' }), link('300 BOTS + FPS', { stress: '300', fps: '1' }), link('FPS ONLY', { stress: null, fps: '1' })),
-  h('p.bb-credits', 'Hero bot, saucer, walker, supply pod, mothership and MEGA BOT: 3D models generated with Meshy. The two skies: made with Grok for this game. The sounds and the announcer: generated with ElevenLabs. Lab page: nothing here counts.'));
+  h('p.bb-credits', 'Hero bot, saucer, walker, supply pod, mothership and MEGA BOT: 3D models generated with Meshy. The five skies: made with Grok for this game. The sounds and the announcer: generated with ElevenLabs. Lab page: nothing here counts.'));
 paintSound();
 const tab = h('button.bb-tab', { type: 'button', 'aria-expanded': String(!panel.hidden), 'aria-controls': 'bb-panel', onclick: () => { panel.hidden = !panel.hidden; paintSound(); tab.setAttribute('aria-expanded', String(!panel.hidden)); } }, h('span', 'LAB'));
 

@@ -204,7 +204,8 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
     }
   }
   /** the bodies → the mesh's numbers; → how many */
-  function write(lean, first = false, idle = null) {   // (while he stands only the ones that come or go are seen)
+  /** `up` = a ride: 0 … 1 how far they are up the ship's light, [across, up, ahead] = where it ends */
+  function write(lean, first = false, idle = null, up = 0, to = null) {   // (while he stands only the ones that come or go are seen)
     let k = 0;
     // THE STRAY BOTS (idle groups by the rails: [x, f, n, id]): a small ring of them, facing you, hopping now and then
     if (idle) for (const G of idle) for (let j = 0; j < G.n && k < CAP - n; j++) {
@@ -222,6 +223,7 @@ export function createSwarm({ P, F, size, onLost = null, onShot = null }) {
       if (st[i] === LIFTED) s *= Math.max(0.25, 1 - y[i] * 0.24); else if (g && age[i] > 1.1) s *= Math.max(0, 1 - (age[i] - 1.1) * 2.5);
       P[o] = x[i]; P[o + 1] = y[i] + (one > 0 && st[i] === IN ? one * one * 2.5 * (slot[i] * 0.618 % 1) : 0); P[o + 2] = f[i]; P[o + 3] = ph[i];   // (joining, they climb on each other: his height)
       F[o] = turn - (g ? 0 : Math.max(-0.5, Math.min(0.5, vx[i] * 0.07))) + lean; F[o + 1] = s; F[o + 2] = fl[i]; F[o + 3] = g ? spin[i] * age[i] : 0;
+      if (up > 0) { const q = Math.max(0, Math.min(1, up * 1.6 - 0.6 * (slot[i] * 0.618 % 1))), e = q * q; P[o] += (to[0] - P[o]) * e; P[o + 1] += (to[1] - P[o + 1]) * e; P[o + 2] += (to[2] - P[o + 2]) * e; F[o] += q * 5; F[o + 1] = q >= 1 ? 0 : s * (1 - 0.6 * e); }
       k++;
     }
     return k;

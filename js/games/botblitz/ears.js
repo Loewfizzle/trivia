@@ -45,7 +45,7 @@ export function createEars(cue) {
       break;
     }
     // the army's fire + what it hits
-    fire.gun = gunOf(run); fire.hits = rateNow(run) / 60; fire.mega = isMega(run); if (fire.mega && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
+    fire.gun = gunOf(run); fire.hits = run.dk ? 0 : rateNow(run) / 60; fire.mega = isMega(run); if (fire.mega && run.spT > 1 && run.spT % MG.step === 0) cue(CUES.TREAD); cue(CUES.FIRE, fire);
     const side = metalOf(run, before); if (side >= 0) cue(CUES.METAL, { side });
     // what stands on the causeway
     roll.near = 0; beam.on = 0; hum.near = 0;
