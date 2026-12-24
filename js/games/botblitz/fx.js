@@ -28,7 +28,7 @@ void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(v
   else if (vK < 3.5) { float y = vQ.y * 0.5 + 0.5, k = fract(y * 3.0), d = abs(k - 0.62 + q.x * 0.34); a = (1.0 - smoothstep(0.1, 0.17, d)) * (1.0 - smoothstep(0.86, 0.98, q.x)) * (1.0 - 0.75 * floor(y * 3.0) / 3.0); w = 0.25; }
   // (A TELEGRAPH: a thick ring, a disc that fills from its middle to the edge as the blow comes, turning ticks)
   else if (vK > 4.9 && vK < 5.95) { float d = length(vQ), t = (vK - 5.0) / 0.9, an = atan(vQ.y, vQ.x); a = smoothstep(0.8, 0.82, d) * (1.0 - smoothstep(0.98, 1.0, d)); a = max(a, 0.5 * (1.0 - smoothstep(t * 0.8 - 0.02, t * 0.8, d)));
-    a = max(a, step(0.55, fract(an * 1.90986 + t * 2.0)) * step(0.68, d) * step(d, 0.75)); w = 0.75 * smoothstep(0.86, 0.88, d) * (1.0 - smoothstep(0.92, 0.94, d)); }
+    a = max(a, step(0.55, fract(an * 1.90986 + t * 2.0)) * step(0.68, d) * step(d, 0.75)); w = 0.45 * smoothstep(0.86, 0.88, d) * (1.0 - smoothstep(0.92, 0.94, d)); }
   else if (vK > 5.95 && vK < 6.5) { a = (1.0 - smoothstep(0.5, 1.0, q.x)) * (1.0 - smoothstep(0.92, 1.0, q.y)); w = 1.0 - smoothstep(0.2, 0.42, q.x); }
   else if (vK > 6.5) { float d = length(vQ); a = 1.0 - smoothstep(0.7, 0.95, d); w = 1.0 - smoothstep(0.3, 0.6, d); }
   else { float d = length(vQ), r = min(q.x, q.y); a = (1.0 - smoothstep(0.1, 0.9, d)) * 0.7 + (1.0 - smoothstep(0.03, 0.13, r * (1.0 + d))) * (1.0 - smoothstep(0.4, 1.0, d)); w = 1.0 - smoothstep(0.16, 0.42, d);

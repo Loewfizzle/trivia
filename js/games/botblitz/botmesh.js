@@ -26,14 +26,15 @@ function merge(parts) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aBit', new THREE.BufferAttribute(B, 2));
   return g;
 }
-export function botGeometry(COL = CYAN) {
+/** `tilt` = the band's axis: towards the camera for a bot seen from behind, the other way for one that faces it (the rogues) */
+export function botGeometry(COL = CYAN, tilt = 0.7) {
   const R = 0.41, Y = 0.57, at = (g, x, y, z) => g.translate(x, y, z);
   const foot = s => { const g = new THREE.SphereGeometry(0.17, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(0.9, 1.05, 1.25); return at(g, 0.19 * s, 0.0, 0.03); };
   const eye = new THREE.SphereGeometry(0.15, 10, 2, 0, Math.PI * 2, 0, Math.PI / 2); eye.scale(1, 0.45, 1); eye.rotateX(Math.PI / 2); at(eye, 0, Y + 0.01, R - 0.045);
   const lid = new THREE.CylinderGeometry(0.17, 0.215, 0.12, 10, 1, true); lid.rotateX(Math.PI / 2); at(lid, 0, Y + 0.01, R - 0.05);
   // (the ball in slices about an axis TILTED to the camera behind + above it: the pale helmet · ONE BOLD BAND straight across what you see of a bot,
   //  in its dark groove · the blue belly — a level band reads as a ring from up there, and an army of rings as a carpet)
-  const slice = (r, from, to, rows) => at(new THREE.SphereGeometry(r, 16, rows, 0, Math.PI * 2, from, to - from).rotateX(0.7), 0, Y, 0);
+  const slice = (r, from, to, rows) => at(new THREE.SphereGeometry(r, 16, rows, 0, Math.PI * 2, from, to - from).rotateX(tilt), 0, Y, 0);
   return merge([
     { g: slice(R, 0, 1.2, 5), c: COL.body }, { g: slice(R + 0.002, 1.18, 1.9, 2), c: COL.dark }, { g: slice(R + 0.024, 1.32, 1.76, 1), c: COL.glow, glow: 1 }, { g: slice(R, 1.88, Math.PI, 4), c: COL.low },
     { g: lid, c: COL.dark }, { g: eye, c: COL.glow, glow: 1 },
@@ -100,8 +101,8 @@ export function celMaterial(U, { xf = null, glowMap = null, own = false, ...opt 
 }
 
 /** THE ARMY's MESHES on one set of numbers: { body, shadow, glow, set(i, …), done(n) } — body + shadow for the picture, glow for the bloom's scene */
-export function createBots(cap, S, { colours = CYAN, uGlowC = S.uGlowC, uRim = S.uRim } = {}) {
-  const { geo, a } = instanced(botGeometry(colours), cap, { aP: 4, aF: 4 }), P = a.aP.array, F = a.aF.array;
+export function createBots(cap, S, { colours = CYAN, uGlowC = S.uGlowC, uRim = S.uRim, tilt = 0.7 } = {}) {
+  const { geo, a } = instanced(botGeometry(colours, tilt), cap, { aP: 4, aF: 4 }), P = a.aP.array, F = a.aF.array;
   const U = { uTime: S.uTime, uBend: S.uBend, uRun: { value: 0 }, uSmall: { value: 0 }, uRim, uRimK: S.uRimK, uGlowC, uKeyV: S.uKeyV, uWhite: { value: 0 }, uDeep: { value: colours === CYAN ? new THREE.Vector3(0.1, 0.26, 0.6) : new THREE.Vector3(0.42, 0.1, 0.4) } };
   const body = still(new THREE.Mesh(geo, celMaterial(U, { xf: XF, vertexColors: true })));
   // the glow's twin: the solid parts BLACK (they hide what is behind them), the lights lit

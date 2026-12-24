@@ -53,7 +53,7 @@ export function createFoes(S, fx, labels) {
   const jellyG = still(new THREE.Mesh(J.geo, new THREE.ShaderMaterial({ uniforms: { uBend: S.uBend, uTime: S.uTime }, vertexShader: jv, fragmentShader: 'precision highp float; varying vec3 vN; varying float vY, vW; void main() { gl_FragColor = vec4(vec3(0.05, 0.3, 0.06) * step(0.0, normalize(vN).y) + vW, 1.0); }' })));
   jelly.renderOrder = 4; group.add(jelly); glow.add(jellyG);
   // ---- the rogues: the army's mesh in magenta
-  const rogue = createBots(RIVALS, S, { colours: MAGENTA, uGlowC: V3([1, 0.72, 0.95]), uRim: V3([1, 0.55, 0.9]) });
+  const rogue = createBots(RIVALS, S, { colours: MAGENTA, uGlowC: V3([1, 0.72, 0.95]), uRim: V3([1, 0.55, 0.9]), tilt: -0.55 });
   rogue.U.uRun.value = 1; group.add(rogue.shadow, rogue.body); glow.add(rogue.glow);
   const RS = packSlots(RIVALS), ROG = 110, rogR = halfWidth(ROG) / FP;
   // ---- the walls
@@ -90,7 +90,7 @@ export function createFoes(S, fx, labels) {
   const seen = new Map();
   let jn = 0, rn = 0, wn = 0, bn = 0, tick = 0;
   const vis = T => {
-    let v = seen.get(T.id); if (!v) { v = { x: T.x / FP, f: 0, hp: T.hp, hit: 0, n0: 0, alive: 0, spots: null, r: 0, on: 0, t: 0, see: 1 }; seen.set(T.id, v); }
+    let v = seen.get(T.id); if (!v) { v = { x: T.x / FP, f: 0, hp: T.hp, hit: 0, n0: 0, alive: 0, spots: null, r: 0, on: 0, t: 0, see: 0, now: 0 }; seen.set(T.id, v); }
     v.on = tick; return v;
   };
   /** a jelly crowd's places: spread over its patch, the nearest to the army LAST (the first to go) */
@@ -100,19 +100,24 @@ export function createFoes(S, fx, labels) {
     return L.sort((p, q) => q[1] - p[1]);
   }
   const numCap = f => Math.max(19, Math.min(33, 36 - f * 0.55));
-  const at = new Float32Array(2), gs = new Float32Array(24);
+  const at = new Float32Array(2), gs = new Float32Array(16), us = new Float32Array(24); let gn = 0, un = 0;
+  /** TWO NUMBERS NEVER STACK, and the gate's wins: a thing's own number fades while it would lie on a pair's sign → how much of it shows */
+  function see(v, y, cap, dt) {
+    let cov = 0; for (let i = 0; i < gn; i++) if (y > gs[i * 2] - cap * 0.5 && y < gs[i * 2 + 1] + cap * 0.3) cov = 1;
+    if (v.now !== tick) { v.now = tick; v.see += ((cov ? 0 : 1) - v.see) * Math.min(1, dt * 14); } return v.see;
+  }
   /** ONE FRAME: the run, `y` = the army's distance, `a` = the part of a tick gone by, `place(x, y, f, out)` → css px, `army` = { x, half (units), kin }, `strays` ← the idle bots */
   function frame(run, y, dt, time, a, place, army, strays) {
     tick++; jn = rn = wn = bn = 0; let sN = 0;
     for (const k of [SNATCHER, TRIPOD, POD]) if (M[k]) for (const o of M[k]) o.used = false;
     const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
-    let gn = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 3] = f; gs[gn * 3 + 1] = at[1]; place(0, 0, f, at); gs[gn * 3 + 2] = at[1]; gn++; }   // (the gates' signs on the screen)
+    gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     for (const T of run.things) {
       let f = T.y / FP - y; if (f > 46 || f < -9) continue;
       const v = vis(T), hp = hpOf(T), fresh = v.on === tick && !v.t; v.t += dt;
       if (T.hp < v.hp) { v.hit = 1; v.hp = T.hp; } else v.hit = Math.max(0, v.hit - dt * 7);
       v.x = fresh ? T.x / FP : v.x + (T.x / FP - v.x) * Math.min(1, dt * 16);
-      const come = Math.min(1, (44 - f) / 5), cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
+      let come = Math.min(1, (44 - f) / 5); const cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
       let al = Math.min(1, come * 1.4), ly = 0.95, lf = f, lx = v.x, tag = hp > 0 && T.st < 9;
       if (T.k === BLOB) {
         if (!v.spots) { v.spots = spots(T); v.n0 = Math.max(1, hp); v.alive = v.spots.length; }
@@ -133,7 +138,7 @@ export function createFoes(S, fx, labels) {
         if (T.st === 2) fx.zone(ax, 0.3, r, T.tm / SN.warn, FOE.green, 0.75 + 0.25 * Math.sin(time * 22));
         if (T.st === 3) { fx.zone(ax, 0.3, r, 0.99, FOE.green, 0.8); if (bn < 2) { const q = bn * 4, on = Math.min(1, T.tm / 6, (SN.on - T.tm) / 6); BE.a.aP.array.set([v.x, sf, ax, 0.3], q); BE.a.aS.array.set([r, sy - 0.3, 0, on], q); bn++; } }
         lf = sf; ly = sy + 1.0;
-        if (T.got && tag) { place(lx, ly, lf, at); labels.num(T.got, at[0], at[1] - cap * 2.1, cap * 0.62, INK[SNATCHER], al, 10, FOE.green); }
+        if (T.got && tag) { place(lx, ly, lf, at); labels.num(T.got, at[0], at[1] - cap * 2.1, cap * 0.62, INK[SNATCHER], al * see(v, at[1] - cap, cap * 1.6, dt), 10, FOE.green); }
       } else if (T.k === TRIPOD) {
         const o = model(TRIPOD); let tf = Math.max(TR.f / FP, f) - WALKER.back, ty = 0, tx = v.x, sq = 0;
         const ax = T.ax / FP, near = T.st === 2 ? Math.max(0, (T.tm + a - (TR.warn - 16)) / 16) : T.st === 3 ? Math.max(0, 1 - Math.max(0, T.tm + a - 4) / (TR.land - 4)) : 0;
@@ -147,22 +152,23 @@ export function createFoes(S, fx, labels) {
         if (wn < WALLS) { if (!v.n0) v.n0 = Math.max(1, T.hp); Q.a.aP.array.set([T.x / FP, f, white * 0.8, T.hp / v.n0], wn * 4); wn++; }
         ly = 0.95; lx = T.x / FP;
       } else if (T.k === POD) {
-        if (!T.st) { const o = model(POD); if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white); }
-          place(lx, 2.45, f, at); labels.icon(T.v, at[0], at[1] - cap * 0.75, cap * 1.7, BLUE, al); ly = 0.8;
+        if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
+          if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white); }
+          place(lx, 2.45, f, at); labels.icon(T.v, at[0], at[1] - cap * 0.75, cap * 1.7, BLUE, al * see(v, at[1] - cap * 0.75, cap * 1.7, dt)); ly = 0.8;
         } else {
           // (what came out of it: the icon, turning up + down over a ring on the causeway, waiting to be touched)
           tag = false; fx.zone(v.x, f, 0.85, 0.01, [0.3, 0.92, 1], 0.9); place(v.x, 1.05 + Math.sin(time * 4) * 0.14, f, at); labels.icon(T.v, at[0], at[1], 52, BLUE, 1);
         }
       } else if (T.k === STRAY) {
         const G = strays[sN] || (strays[sN] = {}); sN++; G.x = v.x; G.f = f; G.n = Math.min(12, T.v); G.t = time; G.id = T.id % 7; G.s = Math.max(1.05, army.kin * 0.95) * come;
-        tag = false; place(v.x, 1.5, f, at); labels.num(T.v, at[0], at[1] - 4, cap * 0.8, BLUE, al, 10);
+        tag = false; place(v.x, 1.5, f, at); labels.num(T.v, at[0], at[1] - 4, cap * 0.8, BLUE, al * see(v, at[1] - 4, cap, dt), 10);
       }
       if (tag) {
-        // (the number stands over its enemy's head — and waits while a nearer gate's sign is in front of it: two numbers never stack)
-        const lift = T.k === WALL || T.k === POD ? 0 : cap * 0.5; place(lx, ly, lf, at); let cov = 0;
-        for (let i = 0; i < gn; i++) if (gs[i * 3] < lf && at[1] - lift > gs[i * 3 + 1] - cap * 0.5 && at[1] - lift < gs[i * 3 + 2]) cov = 1;
-        v.see += ((cov ? 0 : 1) - v.see) * Math.min(1, dt * 14); al *= v.see; at[1] -= lift;
-        labels.num(hp, at[0], at[1], cap * (T.k === WALL ? 1.15 : 1) * (1 + 0.1 * v.hit), INK[T.k], al);
+        // (the number stands over its enemy's head)
+        const lift = T.k === WALL || T.k === POD ? 0 : cap * 0.5; place(lx, ly, lf, at); at[1] -= lift;
+        for (let i = 0; i < un; i++) if (Math.abs(us[i * 2] - at[0]) < cap * 1.7 && Math.abs(us[i * 2 + 1] - at[1]) < cap) at[1] = us[i * 2 + 1] - cap * 1.08;   // (two enemies side by side: one number over the other)
+        if (un < 12) { us[un * 2] = at[0]; us[un * 2 + 1] = at[1]; un++; }
+        labels.num(hp, at[0], at[1], cap * (T.k === WALL ? 1.15 : 1) * (1 + 0.1 * v.hit), INK[T.k], al * see(v, at[1], cap, dt));
       }
     }
     strays.length = sN;
