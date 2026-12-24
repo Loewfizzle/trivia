@@ -3,7 +3,7 @@
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive } from './engine.js';
-import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, SN, TR, SHIELD, ROCKETS, ARC, MEGA, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
+import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, SN, TR, SHIELD, ROCKETS, ARC, MEGA, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -20,12 +20,17 @@ export function betterSide(run, rule = 1, who = '') {
   const R = nextRow(run); if (!R) return -1;
   const L = isLive(R.l.op), r = isLive(R.r.op), good = worth(run, R, R.r) > worth(run, R, R.l) ? 1 : -1;
   if (typeof rule === 'string') return L === r ? good : (rule === 'live') === r ? 1 : -1;
+  // (THE HUMAN: he misjudges close pairs — the ratio of the two results is off by a bell of `noise` on its logarithm, the same for one pair all the way)
+  if (typeof rule === 'object') return Math.max(0.5, worth(run, R, R.r)) * ex(rule.noise * bell(`${run.seed}|${who}${R.i}`)) > Math.max(0.5, worth(run, R, R.l)) ? 1 : -1;
   return rule < 1 && hashString(`${run.seed}|${who}${R.i}`) % 1000 >= rule * 1000 ? -good : good;
 }
+/** a bell curve (about −3 … 3, one wide) out of a word · e to the x (this file is as pure as the rules) */
+const bell = w => { let v = 0; for (let j = 0; j < 12; j++) v += hashString(`${w}~${j}`) % 10007 / 10007; return v - 6; };
+const ex = x => { let v = 1 + x / 1024; for (let j = 0; j < 10; j++) v *= v; return v; };
 const shared = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
 
 /** where the careful bot wants to stand */
-export function wants(run, rule = 1, who = '') {
+export function wants(run, rule = 1, who = '', blind = null) {
   const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y);
   const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9;
@@ -39,11 +44,16 @@ export function wants(run, rule = 1, who = '') {
       if (lit) s += (sd === side ? shared(a, b, Math.min(0, side * 4500), Math.max(0, side * 4500)) / wide : 0) * 1.5;
     }
     for (const T of run.things) {
-      const f = T.y - run.y, t = f / SPEED / 60; if (T.st >= 9 || f < -2500) continue;
+      const f = T.y - run.y, t = f / SPEED / 60; if (T.st >= 9 || f < -2500 || (blind && blind(T))) continue;
       const on = shared(a, b, T.x - T.w, T.x + T.w);
-      if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
+      if (T.k === STEEL) {
+        // (it can only be dodged: a share of the army, by how much of it is covered)
+        if (f > 20000 || f < -1500) continue; if (mega) { s += on > ROCK_FREE ? 1.2 : 0; continue; } if (shield || on < ROCK_FREE) continue;
+        s -= 0.6 + 9 * STEEL_PCT / 100 * on / (2 * T.w) * (f < 12000 ? 1.8 : 0.8);
+      } else if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
+        if (mega) { s += f > 0 && f < 16000 && on > 300 ? 0.8 : 0; continue; }
         if (f > 22000 || shield) continue;
-        const hits = fire * (T.k === ROCK ? chipAt(Math.floor(T.id / 16)) : 1) * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, left = Math.max(0, T.hp - hits) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
+        const hits = fire * (T.k === ROCK ? chipAt(Math.floor(T.id / 16)) : 1) * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, part = Math.max(0, T.hp - hits), left = (part + (T.k === ROCK && T.n0 ? n * ROCK_PCT / 100 * part / T.n0 : 0)) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
         s -= Math.min(4, left / Math.max(3, n) * 7) * (f < 12000 ? 1.5 : 0.7);
         if (T.hp < fire * (T.k === ROCK ? 1.5 * chipAt(Math.floor(T.id / 16)) : 1.5)) s += 0.25 * on / wide;
       } else if (T.k === LASER) {
@@ -63,4 +73,11 @@ export function wants(run, rule = 1, who = '') {
 export function autopilot(run, { rate = 90, away = 2100, worst = false, from = run.x, rule = 1, who = '' } = {}) {
   const to = worst ? -betterSide(run) * Math.min(away, reachAt(run)) : Math.round(wants(run, rule, who)), d = to - from;
   return Math.round(from + (d > rate ? rate : d < -rate ? -rate : d));
+}
+/** THE HUMAN-LIKE PLAYER (P3B; what the game is tuned with): he misjudges close pairs (`noise`), his hand is `late` ticks behind what he sees, and of every ten dangers he never reacts to `blind`
+ *  (10 = he never dodges) → a function: the run → where he steers now */
+export const isDanger = T => T.k !== POD && T.k !== STRAY;
+export function createHuman({ who = '', noise = 0.7, late = 18, blind = 3, rate = 90 } = {}) {
+  const Q = [], rule = { noise }; let seed = null; const miss = T => isDanger(T) && hashString(`${seed}|${who}:${T.id}`) % 10 < blind;
+  return run => { seed = run.seed; Q.push(Math.round(wants(run, rule, who, blind ? miss : null))); const to = Q.length > late ? Q.shift() : run.cx, d = to - run.x; return Math.round(run.x + (d > rate ? rate : d < -rate ? -rate : d)); };
 }

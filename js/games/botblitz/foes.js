@@ -8,11 +8,11 @@ import { packSlots } from './swarm.js';
 import { halfWidth } from './army.js';
 import { loadModel } from './model.js';
 import { FOE, BLUE } from './look.js';
-import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, POD, STRAY, LASER, SN, TR, BLOB_D } from './tuning.js';
+import { FP, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, ROCK_W, ROCK_V, STEEL, POD, STRAY, LASER, SN, TR, BLOB_D } from './tuning.js';
 
-const JELLY = 200, ROG = 80, RIVALS = ROG, BOULDERS = 8, GATE_H = 3.05;
+const JELLY = 260, ROG = 80, RIVALS = 160, BOULDERS = 12, PLATED = 18, GATE_H = 3.05;
 /** where the saucer hovers + the walker stands on screen (their rules' distance less what their height already looks ahead) */
-const SAUCER = { back: 5.1, y: 3.35, size: 0.92 }, WALKER = { back: 1.8, size: 0.98 }, POD_S = 1.4;
+const SAUCER = { back: 4.2, y: 2.5, size: 1.75 }, WALKER = { back: 1.8, size: 1.14 }, POD_S = 1.4;
 const c3 = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 const INK = { [BLOB]: c3(0x04330f), [SNATCHER]: c3(0x3a0530), [TRIPOD]: c3(0x260842), [ROGUES]: c3(0x44052f), [ROCK]: c3(0x140c06), [POD]: c3(0x10142c) };
 
@@ -26,6 +26,13 @@ function jellyGeo() {
 function rockGeo() {
   const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.13 * Math.sin(x * 3.1 + 1.7) * Math.sin(y * 2.7 + 0.4) + 0.1 * Math.sin(z * 4.3 + x * 2.2) + 0.06 * Math.sin(y * 7.0 + z * 5.0); p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g;
+}
+
+/** GRAY STEEL (P3B): a heavy rounded block, flat where the plates are, so it is told from the lumpy stone by its shape alone */
+function plateGeo() {
+  const g = new THREE.SphereGeometry(1, 28, 20), p = g.attributes.position, k = 4;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1.06 / (Math.abs(x) ** k + Math.abs(y) ** k + Math.abs(z) ** k) ** (1 / k); p.setXYZ(i, x * w, y * w, z * w); }
   g.computeVertexNormals(); return g;
 }
 
@@ -66,6 +73,19 @@ export function createFoes(S, fx, labels) {
       c = mix(c, vec3(0.05, 0.045, 0.06), step(e, 0.24)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
   const rocksG = still(new THREE.Mesh(Q.geo, new THREE.ShaderMaterial({ uniforms: rockU, vertexShader: wv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${crack} void main() { float w = 0.09 + 0.2 * (1.0 - vS.z), d = edge(normalize(vQ) * 1.55 + 3.0); gl_FragColor = vec4(vec3(1.0, 0.55, 0.1) * (1.0 - smoothstep(w * 0.6, w, d)) * 0.8 + vec3(0.55, 0.36, 0.06) * vS.w * 0.6 + vS.y * 0.4, 1.0); }` })));
   rocks.renderOrder = 4; group.add(rocks); glow.add(rocksG);
+  // ---- GRAY STEEL: the gates' own bright steel, bolted; ONE seam glows red all round its middle (locked + bad). Never a number, never a crack
+  const Pq = instanced(plateGeo(), PLATED, { aP: 4, aS: 4 }), pv = wv, seam = `
+    float ring(vec3 q) { return abs(q.x); }`, steelU = { uBend: S.uBend, uTime: S.uTime };
+  const plates = still(new THREE.Mesh(Pq.geo, new THREE.ShaderMaterial({ uniforms: steelU, vertexShader: pv, fragmentShader: `precision highp float; uniform float uTime; varying vec3 vN, vQ, vV; varying vec4 vS; ${seam}
+    void main() { vec3 n = normalize(vN); float l = dot(n, normalize(vec3(-0.45, 0.8, 0.4))), e = dot(n, normalize(vV)), x = ring(vQ), an = atan(vQ.z, vQ.y) * 1.27324, near = abs(fract(an) - 0.5);
+      float g = l > 0.62 ? 0.84 : l > 0.2 ? 0.68 : l > -0.15 ? 0.48 : 0.32; g += 0.05 * sin(vQ.x * 60.0) * step(0.2, l);
+      g = mix(g * 0.42, g, smoothstep(0.03, 0.06, abs(x - 0.66)));                                     // (the plates' edge)
+      g = mix(g * 0.42, g, max(smoothstep(0.03, 0.055, 0.5 - near), 1.0 - smoothstep(0.24, 0.26, x) * (1.0 - smoothstep(0.64, 0.66, x))));   // (… and between two of them)
+      float rad = length(vQ.yz), b = length(vec2((fract(an) - 0.5) * 0.7854 * rad, x - 0.44)); g = mix(g, 0.2, 1.0 - smoothstep(0.125, 0.145, b)); g = mix(g, l > -0.1 ? 1.0 : 0.6, 1.0 - smoothstep(0.085, 0.1, b));   // (a bolt a plate, each side)
+      vec3 c = vec3(0.95, 0.975, 1.0) * g; c = mix(vec3(0.13, 0.02, 0.05), c, smoothstep(0.2, 0.225, x)); c = mix(vec3(1.0, 0.13, 0.2), c, smoothstep(0.145, 0.165, x)); c = mix(vec3(1.0, 0.74, 0.7), c, smoothstep(0.035, 0.06, x));
+      c = mix(c, vec3(0.03, 0.035, 0.06), step(e, 0.2)); gl_FragColor = vec4(mix(c, vec3(1.0), vS.y), 1.0); }` })));
+  const platesG = still(new THREE.Mesh(Pq.geo, new THREE.ShaderMaterial({ uniforms: steelU, vertexShader: pv, fragmentShader: `precision highp float; varying vec3 vN, vQ; varying vec4 vS; ${seam} void main() { gl_FragColor = vec4(vec3(1.0, 0.1, 0.16) * (1.0 - smoothstep(0.13, 0.2, ring(vQ))) * 1.1 + vS.y * 0.4, 1.0); }` })));
+  plates.renderOrder = 4; group.add(plates); glow.add(platesG);
   // ---- the beam (two saucers at most), the dome
   const bg = new THREE.CylinderGeometry(0.36, 1, 1, 28, 1, true); bg.translate(0, 0.5, 0);
   const BE = instanced(bg, 2, { aP: 4, aS: 4 }), beam = k => still(new THREE.Mesh(BE.geo, new THREE.ShaderMaterial({ uniforms: { uTime: S.uTime, uK: { value: k }, uC: V3(FOE.green), uNight: S.uNight }, ...ADDITIVE, side: THREE.DoubleSide,
@@ -79,13 +99,13 @@ export function createFoes(S, fx, labels) {
   // ---- the models: they arrive when they arrive (a thing without its model still has its number + its ring)
   const M = {}, gone = { v: false };
   const ready = Promise.all([['saucer', SNATCHER, 2, [1, 0.6, 0.95]], ['stomper', TRIPOD, 2, [0.9, 0.6, 1]], ['supply-pod', POD, 4, [0.7, 0.95, 1]]].map(async ([f, k, n, rim]) => {
-    const L = await loadModel(f, S, n, { rim, outline: k === POD ? 0.045 : k === TRIPOD ? 0.085 : 0.06 }); if (!L) return; if (gone.v) { L.dispose(); return; }
+    const L = await loadModel(f, S, n, { rim, outline: k === POD ? 0.045 : k === TRIPOD ? 0.085 : 0.06, ...(k === TRIPOD ? { edge: [0.93, 0.84, 1], shine: 1.25 } : {}) }); if (!L) return; if (gone.v) { L.dispose(); return; }
     M[k] = L; for (const o of L) { group.add(o.group); glow.add(o.glow); }
   }));
 
   // ---- a thing's own picture: its smoothed place, the light of a hit, how many of its bodies stood at the start
   const seen = new Map();
-  let jn = 0, rn = 0, wn = 0, bn = 0, tick = 0;
+  let jn = 0, rn = 0, wn = 0, sn = 0, bn = 0, tick = 0, squads = 1;
   const vis = T => {
     let v = seen.get(T.id); if (!v) { v = { x: T.x / FP, f: 0, hp: T.hp, hit: 0, n0: 0, alive: 0, spots: null, r: 0, on: 0, t: 0, see: 0, now: 0 }; seen.set(T.id, v); }
     v.on = tick; return v;
@@ -105,17 +125,18 @@ export function createFoes(S, fx, labels) {
   }
   /** ONE FRAME: the run, `y` = the army's distance, `a` = the part of a tick gone by, `place(x, y, f, out)` → css px, `army` = { x, half (units), kin }, `strays` ← the idle bots */
   function frame(run, y, dt, time, a, place, army, strays, left = 1) {
-    tick++; jn = rn = wn = bn = 0; let sN = 0;
+    tick++; jn = rn = wn = sn = bn = 0; let sN = 0, sq = 0; for (const T of run.things) if (T.k === ROGUES && T.st < 9 && T.y / FP - y < 44) sq++; squads = Math.max(1, sq);
     for (const k of [SNATCHER, TRIPOD, POD]) if (M[k]) for (const o of M[k]) o.used = false;
     const model = k => { if (M[k]) for (const o of M[k]) if (!o.used) { o.used = true; return o; } return null; };
     gn = un = 0; for (const r of run.rows) { const f = r.y / FP - y; if (!r.l || f < 0 || f > 46 || gn > 7) continue; place(0, GATE_H, f, at); gs[gn * 2] = at[1]; place(0, 0, f, at); gs[gn * 2 + 1] = at[1]; gn++; }   // (the gates' signs on the screen)
     for (const T of run.things) {
       if (T.st >= 10 || T.k === LASER) continue;   // (it broke this tick)
       let f = T.y / FP - y; if (f > 46 || f < -9) continue;
-      const v = vis(T), hp = T.hp; v.ly = T.y / FP; const fresh = v.on === tick && !v.t; v.t += dt;
+      const v = vis(T), hp = T.hp; v.ly = T.y / FP; const fresh = v.on === tick && !v.t; if (fresh) v.pop = f < 36 ? 0 : 1; v.t += dt; v.pop = Math.min(1, v.pop + dt * 5);
       if (T.hp < v.hp) { v.hit = 1; v.hp = T.hp; } else v.hit = Math.max(0, v.hit - dt * 7);
       v.x = fresh ? T.x / FP : v.x + (T.x / FP - v.x) * Math.min(1, dt * 16);
-      let come = Math.min(1, (44 - f) / 5) * left; if (left <= 0) continue; const cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
+      let come = Math.min(1, (44 - f) / 5) * left * v.pop * (2 - v.pop);   // (what comes to life in sight — MEGA BOT's waves — springs up, never blinks in)
+      if (left <= 0) continue; const cap = numCap(Math.max(0, f)), white = v.hit > 0 ? 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(time * 60)) * v.hit : 0;
       let al = Math.min(1, come * 1.4) * left, ly = T.k === BLOB ? 1.35 : 0.95, lf = f, lx = v.x, tag = hp > 0 && T.st < 9, shown = hp;
       if (T.k === BLOB) {
         if (!v.spots) { v.spots = spots(T); v.n0 = Math.max(1, hp); v.alive = v.spots.length; }
@@ -124,7 +145,7 @@ export function createFoes(S, fx, labels) {
         const k0 = (T.w > 3000 ? 0.92 : 0.8) * Math.min(1.1, 0.55 + 6 / v.spots.length) * 1.02;
         for (let i = 0; i < live && jn < JELLY; i++, jn++) { const s = v.spots[i], o = jn * 4; J.a.aP.array.set([v.x + s[0], 0, f + s[1], i * 2.1], o); J.a.aS.array.set([k0 * s[2] * come, white * 0.4, 0, 0], o); }
       } else if (T.k === ROGUES) {
-        const n = Math.min(ROG, hp), big = hp > ROG ? halfWidth(hp) / FP / rogR : 1 + 0.3 * (1 - Math.sqrt(hp / ROG)); v.r += (big - v.r) * (fresh ? 1 : Math.min(1, dt * 5));
+        const n = Math.min(ROG, Math.floor(RIVALS / squads), hp), big = hp > n ? halfWidth(hp) / FP / (n < ROG ? halfWidth(n) / FP : rogR) : 1 + 0.3 * (1 - Math.sqrt(hp / ROG)); v.r += (big - v.r) * (fresh ? 1 : Math.min(1, dt * 5));
         if (!v.alive) v.alive = n; for (let k = 0; v.alive > n; v.alive--, k++) if (k < 5) fx.sparks(3, v.x + RS[v.alive * 2] * v.r, 0.5, f - 0.6, 3.4, FOE.magenta, { up: 3.6, life: 0.4 });
         v.alive = n;
         for (let i = 0; i < n && rn < RIVALS; i++, rn++) { const o = rn * 4; rogue.P[o] = v.x + RS[i * 2] * v.r; rogue.P[o + 1] = 0; rogue.P[o + 2] = f + RS[i * 2 + 1] * v.r; rogue.P[o + 3] = i * 1.7; rogue.F[o] = 0; rogue.F[o + 1] = BOT_K * 1.5 * v.r * (0.94 + (i * 0.618 % 1) * 0.12) * come; rogue.F[o + 2] = white; rogue.F[o + 3] = 0; }
@@ -135,8 +156,9 @@ export function createFoes(S, fx, labels) {
         const ax = T.ax / FP, r = SN.beam / FP;
         if (T.st === 2) fx.zone(ax, 0.3, r, T.tm / SN.warn, FOE.green, 0.75 + 0.25 * Math.sin(time * 22));
         if (T.st === 3) { fx.zone(ax, 0.3, r, 0.99, FOE.green, 0.8); if (bn < 2) { const q = bn * 4, on = Math.min(1, T.tm / 6, (SN.on - T.tm) / 6); BE.a.aP.array.set([v.x, sf, ax, 0.3], q); BE.a.aS.array.set([r, sy - 0.3, 0, on], q); bn++; } }
-        lf = sf; ly = sy + 1.0;
-        if (T.got && tag) { place(lx, ly, lf, at); labels.num(T.got, at[0], at[1] - cap * 2.1, cap * 0.62, INK[SNATCHER], al * see(v, at[1] - cap, cap * 1.6, dt), 10, FOE.green); }
+        // (its own number over its dome · what it stole, green, on its belly's rim)
+        lf = sf; ly = sy + 1.35;
+        if (T.got && T.st < 9) { v.got = v.got == null ? T.got : v.got + (T.got - v.got) * Math.min(1, dt * 14); place(lx, sy - 0.35, lf - 0.9, at); labels.num(Math.ceil(v.got), at[0], at[1], cap * 0.95, INK[SNATCHER], al, 10, [0.55, 1, 0.45]); }
       } else if (T.k === TRIPOD) {
         const o = model(TRIPOD); let tf = Math.max(TR.f / FP, f) - WALKER.back, ty = 0, tx = v.x, sq = 0;
         const ax = T.ax / FP, near = T.st === 2 ? Math.max(0, (T.tm + a - (TR.warn - 16)) / 16) : T.st === 3 ? Math.max(0, 1 - Math.max(0, T.tm + a - 4) / (TR.land - 4)) : 0;
@@ -149,7 +171,7 @@ export function createFoes(S, fx, labels) {
         if (near > 0) { v.hop = null; v.x1 = v.x; const e = T.st === 2 ? near * near : near; tf += (0.9 - tf) * e; tx += (ax - tx) * e; ty = Math.sin(Math.min(1, near) * Math.PI) * 2.2; sq = T.st === 3 && T.tm < 5 ? 0.14 : 0; }
         if (T.st === 2) fx.zone(ax, 0, TR.ring / FP, T.tm / TR.warn, FOE.magenta, 0.8 + 0.2 * Math.sin(time * 24));
         if (o) { o.show(true); o.place(tx, ty, tf, Math.sin(time * 1.6) * 0.1, WALKER.size * come * (1 - sq), 0); o.white(white * 0.5); }
-        v.tx = tx; v.tf = tf; lx = tx; ly = ty + 3.45; lf = tf;
+        v.tx = tx; v.tf = tf; lx = tx; ly = ty + 4.0; lf = tf;
       } else if (T.k === ROCK) {
         // (it rolls: as far as it went, less the ground's own way; its number faces you on its front)
         if (!v.n0) v.n0 = Math.max(1, T.n0); const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r;
@@ -157,6 +179,9 @@ export function createFoes(S, fx, labels) {
         // (a hit takes several off: the number whirs down through what is between)
         v.num = fresh || v.num == null ? hp : Math.max(hp, v.num - Math.max(12, (v.num - hp) * 13) * dt); shown = Math.ceil(v.num);
         const near = Math.max(0, Math.min(1, 1 - f / 9)); lx = T.x / FP; ly = r * (1.05 + 0.75 * near); lf = f - r * (0.9 - 0.45 * near);   // (seen from above as it comes near: the number stays on its middle)
+      } else if (T.k === STEEL) {
+        const r = ROCK_W / FP, turn = (T.tm + (T.tm ? a : 0)) * ROCK_V / FP / r; tag = false;
+        if (sn < PLATED) { Pq.a.aP.array.set([T.x / FP, r * 0.98, f - (T.tm ? a * ROCK_V / FP : 0), turn + T.id % 7], sn * 4); Pq.a.aS.array.set([r * come, 0, 1, 0], sn * 4); sn++; }
       } else if (T.k === POD) {
         if (!T.st) { const o = model(POD); if (f < -0.2) { const left = Math.max(0, 1 + (f + 0.2) / 0.7); come = Math.min(come, left); al *= left; }   // (one that was not opened in time is swept away)
           if (o) { o.show(true); o.place(v.x, 0.05 + Math.abs(Math.sin(time * 3)) * 0.06, f, 0.25 + Math.sin(time * 1.1) * 0.12, POD_S * come, 0, 0); o.white(white * 0.5); }
@@ -183,6 +208,7 @@ export function createFoes(S, fx, labels) {
     J.geo.instanceCount = jn; jelly.visible = jellyG.visible = jn > 0; if (jn) { upload(J.a.aP, jn * 4); upload(J.a.aS, jn * 4); }
     rogue.done(rn);
     Q.geo.instanceCount = wn; rocks.visible = rocksG.visible = wn > 0; if (wn) { upload(Q.a.aP, wn * 4); upload(Q.a.aS, wn * 4); }
+    Pq.geo.instanceCount = sn; plates.visible = platesG.visible = sn > 0; if (sn) { upload(Pq.a.aP, sn * 4); upload(Pq.a.aS, sn * 4); }
     BE.geo.instanceCount = bn; beamM.visible = beamG.visible = bn > 0; if (bn) { upload(BE.a.aP, bn * 4); upload(BE.a.aS, bn * 4); }
   }
   return {
@@ -195,11 +221,11 @@ export function createFoes(S, fx, labels) {
     last(id, y, out) { const v = seen.get(id); if (!v || v.ly == null) return false; out[0] = v.x; out[1] = 0.6; out[2] = v.ly - y; return true; },
     /** THE WARM-UP: one of everything drawn once before a run (its picture, its numbers + its program are on the GPU then) → a function that puts it all away */
     warm() {
-      const on = [jelly, jellyG, rocks, rocksG, beamM, beamG, dome, rogue.body, rogue.shadow, rogue.glow], was = on.map(m => m.visible); for (const m of on) m.visible = true;
-      for (const g of [J.geo, Q.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); for (const L of Object.values(M)) for (const o of L) { o.show(true); o.place(0, 0, 6, 0, 0.01); }
-      return () => { on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); for (const L of Object.values(M)) for (const o of L) o.show(false); };
+      const on = [jelly, jellyG, rocks, rocksG, plates, platesG, beamM, beamG, dome, rogue.body, rogue.shadow, rogue.glow], was = on.map(m => m.visible); for (const m of on) m.visible = true;
+      for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 1; rogue.done(1); for (const L of Object.values(M)) for (const o of L) { o.show(true); o.place(0, 0, 6, 0, 0.01); }
+      return () => { on.forEach((m, i) => { m.visible = was[i]; }); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo]) g.instanceCount = 0; rogue.done(0); for (const L of Object.values(M)) for (const o of L) o.show(false); };
     },
     tris: () => ({ jelly: J.geo.index ? J.geo.index.count / 3 : 0, models: Object.fromEntries(Object.entries(M).map(([k, L]) => [k, L.tris])) }),
-    dispose() { gone.v = true; for (const L of Object.values(M)) L.dispose(); for (const g of [J.geo, Q.geo, BE.geo, dome.geometry]) g.dispose(); },
+    dispose() { gone.v = true; for (const L of Object.values(M)) L.dispose(); for (const g of [J.geo, Q.geo, Pq.geo, BE.geo, dome.geometry]) g.dispose(); },
   };
 }

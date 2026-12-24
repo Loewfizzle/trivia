@@ -13,7 +13,7 @@ import { createSfx } from '../js/games/botblitz/sfx.js';
 import { createRun, steer, step, hashOf, isOver, isLive } from '../js/games/botblitz/engine.js';
 import { autopilot } from '../js/games/botblitz/bot.js';
 import { TOUR_SEED, ONLY } from '../js/games/botblitz/course.js';
-import { TRIPOD, SNATCHER, ROGUES, ROCK, SHIELD, MINIGUN, RIFLE, MEGA, MG } from '../js/games/botblitz/tuning.js';
+import { STEEL, LIT, TRIPOD, SNATCHER, ROGUES, ROCK, SHIELD, MINIGUN, RIFLE, MEGA, MG } from '../js/games/botblitz/tuning.js';
 
 const url = p => new URL(`../${p}`, import.meta.url), read = p => readFileSync(url(p), 'utf8');
 const DIR = 'assets/botblitz/sound/';
@@ -100,13 +100,24 @@ test('THE FLIP: a red gate shot through 0 = its dings low, then the one jackpot,
   assert.ok(low.length > 2 && high.length > 5); assert.ok(Math.max(...low.map(d => d.rate)) < Math.min(...high.map(d => d.rate))); assert.ok(high[0].t - at >= 0.099); assert.equal(B.of('gate-good').length, 1, 'and it is a good gate now');
 });
 
-test('METAL: a shot counts on the side it hit â€” read back against what the rules did to the live gate beside it', () => {
-  let metal = 0, live = 0; const run = createRun({ seed: TOUR_SEED, count: 60, gun: RIFLE });
+test('METAL: a shot rings on the side it hit, on a locked gate or on gray steel (P3B) — read back against what the rules did to the live gate beside it', () => {
+  let metal = 0, gray = 0; const run = createRun({ seed: TOUR_SEED, count: 60, gun: RIFLE });
   for (let i = 0; i < 5000 && !isOver(run); i++) {
     steer(run, autopilot(run, { from: run.x, rate: 90 })); const before = { count: run.count, shots: run.shots }, row = run.rows.find(r => r.l), n = row && [row.l.n, row.r.n, row.l.op, row.r.op]; step(run, []);
-    const side = metalOf(run, before); if (side < 0) continue; metal++; assert.ok(!isLive((side ? row.r : row.l).op), 'only a locked gate rings'); const g = side ? row.r : row.l; assert.equal(g.n, n[side], 'and it never moved'); live++;
+    const side = metalOf(run, before); if (side < 0) continue; if (run.things.some(T => T.k === STEEL && T.st < 9 && T.y - run.y < LIT)) { gray++; continue; }
+    metal++; const g = side ? row.r : row.l; assert.ok(!isLive(g.op), 'only a locked gate rings'); assert.equal(g.n, n[side], 'and it never moved');
   }
-  assert.ok(metal > 20 && live === metal, `${metal} rings`);
+  assert.ok(metal > 20 && gray > 5, `${metal} on gates, ${gray} on steel`);
+  // steel alone: it rings while it is shot at, and only on its own side
+  const S = createRun({ seed: `${ONLY}steel`, count: 60, gun: RIFLE }); let rings = 0; for (let i = 0; i < 2000 && !isOver(S); i++) { steer(S, 0); const before = { count: S.count, shots: S.shots }; step(S, []); const side = metalOf(S, before); if (side < 0) continue; const G = S.things.filter(T => T.k === STEEL && T.st < 9 && T.y > S.y - 1000); if (!G.length) continue; rings++; assert.ok(G.some(T => (T.x > 0 ? 1 : 0) === side)); }
+  assert.ok(rings > 20, `${rings}`);
+});
+
+test('THE HUNT IS HEARD (P3B): the better of two reds sounds good, never bad; gray steel is a clang when it hits you and a crash under MEGA BOT; no new files', () => {
+  const say = (k, e) => { const B = book(), S = createSound(B.out); S.cue(k, e); return B.calls.map(c => c.n); };
+  for (const k of [CUES.MINUS, CUES.DIVIDE]) { const good = say(k, { from: 100, to: 60, best: 1, miss: 0 }), bad = say(k, { from: 100, to: 60, best: 0, miss: 20 }); assert.ok(good.includes('gate-good') && !good.includes('gate-bad'), `${good}`); assert.ok(bad.includes('gate-bad') && !bad.includes('gate-good'), `${bad}`); }
+  const hit = say(CUES.CRASH, { kind: STEEL, n: 20 }); assert.ok(hit.includes('rock-hit') && hit.includes('gate-metal')); assert.ok(!say(CUES.CRASH, { kind: ROCK, n: 20 }).includes('gate-metal'));
+  assert.deepEqual(say(CUES.CRUSH, { kind: STEEL, whole: 1, rain: 3 }).filter(n => ['gate-metal', 'rock-boom', 'mega-stomp'].includes(n)).sort(), ['gate-metal', 'mega-stomp', 'rock-boom']);
 });
 
 test('THE GUN: one steady voice, whatever the army\'s size; the minigun is a loop that ends with its ring; the run\'s end stops what lasts', () => {

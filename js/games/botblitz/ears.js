@@ -1,6 +1,6 @@
 // BOT BLITZ — THE EARS (docs/botblitz.md "THE SOUND HOOKS"): one tick of the run → the hooks of cues.js. It only READS the run (and the tick's events): nothing here is
 // ever written back, the rules never know. The stage calls it after every step; the mix proof + the tests call this very same file.
-import { FP, MUL, SUB, SNATCHER, TRIPOD, ROGUES, ROCK, LASER, ROCK_AT, SN, RO, LIT, MG } from './tuning.js';
+import { FP, MUL, SUB, SNATCHER, TRIPOD, ROGUES, ROCK, STEEL, LASER, ROCK_V, AIM_HELP, ROCK_AT, SN, RO, LIT, MG } from './tuning.js';
 import { gunOf, isLive, isMega, leftOf, rightOf, colAt, rateNow, resultOf, ST_RUN } from './engine.js';
 import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 
@@ -8,15 +8,17 @@ import { CUES, GATE_CUE, EVENT_CUE } from './cues.js';
 export const HOP = 29, LAND = 26;
 /** a laser gate is heard from here on (3 s), louder and louder */
 export const HUM_AT = 21600;
-/** the side a shot on a LOCKED gate hit in this tick (0 left, 1 right; −1 = none): the columns' own round (engine.js#fire), read back. `before` = the count + the shots
+/** the side a shot on a LOCKED gate — or on GRAY STEEL (P3B) — hit in this tick (0 left, 1 right; −1 = none): the columns' own round (engine.js#fire), read back. `before` = the count + the shots
  *  as they stood before the step (it fired with those, from where its centre is now) */
 export function metalOf(run, before) {
-  const row = run.rows.find(r => r.l); if (!row || row.y - run.y > LIT || row.y <= run.y || run.shots === before.shots) return -1;
+  if (run.shots === before.shots) return -1; const near = run.rows.find(r => r.l), row = near && near.y - run.y <= LIT && near.y > run.y ? near : null, steel = run.things.some(T => T.k === STEEL && T.st < 9 && T.y - run.y < LIT); if (!row && !steel) return -1;
   if (isMega(run)) return -1;                                                            // (his cannon has its own sound)
   const m = run.m, x = run.cx, l = leftOf(before.count, x), r = rightOf(before.count, x);
   for (let s = before.shots + 1; s <= run.shots; s++) {
     const c = Math.floor(s * 618034 % 1000000 * m / 1000000);
-    if (run.hit[c] !== row.y - run.y) continue;                                        // (that column's shot ended at something nearer)
+    // (GRAY STEEL in that column's way: it has rolled ROCK_V nearer since)
+    if (steel) { const q = colAt(x, l, r, c, m), T = run.things.find(o => o.k === STEEL && o.st < 9 && (o.y - run.y === run.hit[c] || o.y - run.y + ROCK_V === run.hit[c]) && Math.abs(q - o.x) <= o.w + AIM_HELP); if (T) return T.x > 0 ? 1 : 0; }
+    if (!row || run.hit[c] !== row.y - run.y) continue;                                        // (that column's shot ended at something nearer)
     const side = colAt(x, l, r, c, m) > 0 ? 1 : 0; if (!isLive((side ? row.r : row.l).op)) return side;
   }
   return -1;
@@ -51,7 +53,8 @@ export function createEars(cue) {
     roll.near = 0; beam.on = 0; hum.near = 0;
     for (const T of run.things) {
       const f = T.y - run.y;
-      if (T.k === ROCK && T.st < 9 && T.hp > 0) {
+      if (T.k === STEEL && T.st < 9 && f < ROCK_AT && f > -1500) roll.near = Math.max(roll.near, 0.25 + 0.75 * Math.max(0, 1 - Math.max(0, f) / ROCK_AT));
+      else if (T.k === ROCK && T.st < 9 && T.hp > 0) {
         const was = hp.get(T.id); if (was != null && T.hp < was) cue(CUES.CHIP, { id: T.id, left: T.hp, half: was * 2 > T.n0 && T.hp * 2 <= T.n0 });
         hp.set(T.id, T.hp);
         if (f < ROCK_AT && f > -1500) roll.near = Math.max(roll.near, 0.25 + 0.75 * Math.max(0, 1 - Math.max(0, f) / ROCK_AT));

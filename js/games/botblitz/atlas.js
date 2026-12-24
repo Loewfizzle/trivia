@@ -1,5 +1,5 @@
 // BOT BLITZ — THE ONE PICTURE OF SIGNS (docs/botblitz.md "THE SIGNS"): the numerals + − × ÷, the two gun cards (a big silhouette + the gun's name), the four
-// specials' icons — painted once by the phone, R = the sign, G = the sign with its outline, B = with a thin one (the numbers on steel). The gates (gates.js) and the numbers over the enemies (labels.js) share it.
+// specials' icons — painted once by the phone, R = the sign, G = the sign with its outline, B = with a thin one (the numbers + the guns on steel). The gates (gates.js) and the numbers over the enemies (labels.js) share it.
 import * as THREE from 'three';
 
 export const SIGNS = '0123456789+−×÷';
@@ -53,12 +53,12 @@ async function paint() {
     c.font = '700 104px "Chakra Petch", "Arial Narrow", sans-serif'; const w = c.measureText('MORE').width, sx = Math.min(1.1, 204 / w);
     for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.translate(7 * CW, CH + 32 + 32 + CAP + 16); c.scale(sx, 1.12); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText('MORE', 0, 0); c.fillText('MORE', 0, 0); c.restore(); }
   }
-  const shape = (x, y, k, draw) => { for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = c.fillStyle = style; c.lineWidth = line / k; c.beginPath(); draw(c); c.globalCompositeOperation = 'lighten'; c.stroke(); c.fill(); c.restore(); } };
+  const shape = (x, y, k, draw) => { for (const [style, line] of [['#0f0', 30], ['#00f', 13], ['#f00', 3]]) { c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = c.fillStyle = style; c.lineWidth = line / k; c.beginPath(); draw(c); c.globalCompositeOperation = 'lighten'; c.stroke(); c.fill(); c.restore(); } };
   c.font = '700 124px "Chakra Petch", "Arial Narrow", sans-serif';
   ['RIFLE', 'MINIGUN'].forEach((name, i) => {
     const x = i * 512 + 16; shape(x + 24, CARD_Y + 16, 0.9, ART[i + 1]);
     const w = c.measureText(name).width, sx = Math.min(1.12, 440 / w);
-    for (const [style, line] of [['#0f0', 30], ['#f00', 3]]) { c.save(); c.globalCompositeOperation = 'lighten'; c.translate(x + 240, CARD_Y + 300); c.scale(sx, 1); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(name, 0, 0); c.fillText(name, 0, 0); c.restore(); }
+    for (const [style, line] of [['#0f0', 30], ['#00f', 13], ['#f00', 3]]) { c.save(); c.globalCompositeOperation = 'lighten'; c.translate(x + 240, CARD_Y + 300); c.scale(sx, 1); c.strokeStyle = c.fillStyle = style; c.lineWidth = line; c.strokeText(name, 0, 0); c.fillText(name, 0, 0); c.restore(); }
   });
   for (let s = 1; s <= 4; s++) shape((s - 1) * 256 + 8 + 16, ICON_Y + 16, 0.867, ICON[s]);
   const t = new THREE.CanvasTexture(cv); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;

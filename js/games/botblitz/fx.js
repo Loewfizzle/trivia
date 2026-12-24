@@ -6,10 +6,10 @@ import { BEND, ADDITIVE, instanced, still, upload } from './glsl.js';
 import { BOLTS, FIRE } from './swarm.js';
 
 const STEEL = [0.85, 0.58, 0.24];
-const SPARKS = 150, RINGS = 8, FLASHES = 5, ROCKS = 9, LINKS = 36, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
+const SPARKS = 260, RINGS = 8, FLASHES = 5, ROCKS = 9, LINKS = 36, N = BOLTS * 2 + 12 + SPARKS + RINGS + FLASHES + ROCKS * 4 + LINKS + 12;
 /** a bolt: its speed, how far it goes, its size */
 export const BOLT = Object.freeze({ v: 34, reach: 16, w: 0.4, l: 2.1 });
-const KIND = { bolt: 0, spark: 1, ring: 2, centre: 2.25, aim: 3, flash: 4, zone: 5, line: 6, smoke: 7, timer: 8, beam: 9 };
+const KIND = { bolt: 0, spark: 1, chunk: 1.3, ring: 2, centre: 2.25, aim: 3, flash: 4, zone: 5, line: 6, smoke: 7, timer: 8, beam: 9 };
 const V = /* glsl */`
 attribute vec4 aP, aS, aC; ${BEND}
 varying vec2 vQ; varying vec4 vC; varying float vK;
@@ -26,6 +26,8 @@ const F = /* glsl */`
 precision highp float; uniform float uNight, uGlow; varying vec2 vQ; varying vec4 vC; varying float vK;
 void main() { vec3 vC2 = vC.rgb; float a = 0.0, w = 0.0, k = 0.0; vec2 q = abs(vQ);
   if (vK < 0.5) { float d = q.x * (1.0 + 1.1 * max(0.0, -vQ.y)) + 0.16 * q.y * q.y * q.y; a = 1.0 - smoothstep(mix(0.76, 0.45, uNight), 0.85, d); a *= smoothstep(-1.0, -0.2, vQ.y) * (1.0 - smoothstep(0.88, 1.0, vQ.y)); w = 1.0 - smoothstep(mix(0.16, 0.1, uNight), mix(0.26, 0.3, uNight), d); k = smoothstep(0.62, 0.68, d); }
+  // (A CHUNK of what broke: a solid cut plate, lit from above, a dark edge)
+  else if (vK > 1.2 && vK < 1.5) { float d = max(max(q.x, q.y), (q.x + q.y) * 0.68 + 0.12 * vQ.x); if (d > 0.92) discard; vec3 c = vC2 * (vQ.y + vQ.x * 0.4 > 0.05 ? 1.15 : 0.62); c = mix(c, vec3(0.03, 0.035, 0.06), step(0.72, d)); gl_FragColor = vec4(c * (1.0 - uGlow), 1.0) * vC.a; return; }
   else if (vK < 1.5) { float d = q.x + q.y; a = 1.0 - smoothstep(0.75, 1.0, d); w = 1.0 - smoothstep(0.3, 0.4, d); k = smoothstep(0.62, 0.7, d); }
   else if (vK < 2.5) { float d = length(vQ); a = smoothstep(0.835, 0.85, d) * (1.0 - smoothstep(0.985, 1.0, d)); w = smoothstep(0.89, 0.9, d) * (1.0 - smoothstep(0.94, 0.95, d)); k = 1.0 - smoothstep(0.855, 0.87, d) * (1.0 - smoothstep(0.965, 0.98, d)); }
   else if (vK < 3.5) { float y = vQ.y * 0.5 + 0.5, k = fract(y * 3.0), d = abs(k - 0.62 + q.x * 0.34); a = (1.0 - smoothstep(0.1, 0.17, d)) * (1.0 - smoothstep(0.86, 0.98, q.x)) * (1.0 - 0.75 * floor(y * 3.0) / 3.0); w = 0.25; }
@@ -51,7 +53,7 @@ export function createFx(S, onMetal = null) {
   const mesh = mk(0), glow = mk(1); mesh.renderOrder = 6.5; glow.renderOrder = 6.5;   // (over the gates' glass, UNDER their numbers: a volley never hides what a gate says)
   const bx = new Float32Array(BOLTS), bf = new Float32Array(BOLTS), b0 = new Float32Array(BOLTS), bk = new Float32Array(BOLTS), br = new Float32Array(BOLTS), bs = new Float32Array(BOLTS), bon = new Uint8Array(BOLTS), bo = new Float32Array(BOLTS), bg = new Uint8Array(BOLTS), bm = new Uint8Array(BOLTS);
   const rk = new Float32Array(ROCKS * 9), zones = [], links = [];   // rockets: x0 f0 x1 y1 f1 age life bend on
-  const sx = new Float32Array(SPARKS * 8), sc = new Float32Array(SPARKS * 3);   // x y f vx vy vf age life
+  const sx = new Float32Array(SPARKS * 8), sc = new Float32Array(SPARKS * 3), sz = new Float32Array(SPARKS);   // x y f vx vy vf age life · its size (under 0: a chunk's)
   const rx = new Float32Array(RINGS * 6), rc = new Float32Array(RINGS * 3);     // x f age life size −
   const flash = new Float32Array(FLASHES * 5), fc = new Float32Array(FLASHES * 3); let fi = 0, ki = 0, zn = 0, ln = 0, bi = 0, si = 0, ri = 0, n = 0, seed = 777, live = 0;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -82,12 +84,12 @@ export function createFx(S, onMetal = null) {
     },
     strike() { bent = (bent + 1) % 97; },
     /** `m` sparks from (x, y, f), thrown `v` hard, sideways to `side`, in the colour `c` */
-    sparks(m, x, y, f, v, c, { side = 0, wide = 0.3, up = 3, life = 0.6 } = {}) {
+    sparks(m, x, y, f, v, c, { side = 0, wide = 0.3, up = 3, life = 0.6, chunk = 0 } = {}) {
       for (let k = 0; k < m; k++) {
         const i = si, o = i * 8; si = (si + 1) % SPARKS;
         const an = rnd() * 6.283, q = v * (0.35 + 0.65 * rnd());
         sx[o] = x + (rnd() - 0.5) * wide; sx[o + 1] = y + rnd() * 0.3; sx[o + 2] = f + (rnd() - 0.5) * 0.2; sx[o + 3] = Math.cos(an) * q + side * v * 0.8; sx[o + 4] = up * (0.4 + rnd()); sx[o + 5] = Math.sin(an) * q * 0.7; sx[o + 6] = 0; sx[o + 7] = life * (0.6 + 0.6 * rnd());
-        sc[i * 3] = c[0]; sc[i * 3 + 1] = c[1]; sc[i * 3 + 2] = c[2];
+        sc[i * 3] = c[0]; sc[i * 3 + 1] = c[1]; sc[i * 3 + 2] = c[2]; sz[i] = chunk ? -chunk * (0.55 + 0.75 * rnd()) : 0.42;
       }
     },
     /** a shockwave on the causeway from (x, f), out to `size` units across in `life` s (a `size` under 0: from there INTO the point) */
@@ -109,7 +111,7 @@ export function createFx(S, onMetal = null) {
         if (!bon[i]) continue;
         const G = FIRE[bg[i]], s = Math.abs(bs[i]);
         bf[i] += BOLT.v * dt; const go = bf[i] - b0[i], q = go / br[i];
-        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) { put(bx[i], bm[i] ? 0.2 : 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], bm[i] ? 0.6 : 1.0, bm[i] ? 0.6 : 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], bm[i] ? 0.45 : 1); if (bm[i]) { this.sparks(3, bx[i], 0.2, b0[i] + br[i] - 0.45, 7, STEEL, { wide: 0.5, up: 1.4, life: 0.3 }); if (onMetal) onMetal(bx[i]); } } continue; }   // (it lands: a splash of light — on a metal gate it sparks off)
+        if (q >= 1) { bon[i] = 0; if (bs[i] > 0) { put(bx[i], bm[i] ? 0.2 : 0.5, b0[i] + br[i], bx[i] * 5 + bf[i], bm[i] ? 0.6 : 1.0, bm[i] ? 0.6 : 1.0, KIND.flash, 1, bolt[0], bolt[1], bolt[2], bm[i] ? 0.45 : 1); if (bm[i]) { this.sparks(3, bx[i], 0.2, b0[i] + br[i] - 0.45, 7, STEEL, { wide: 0.5, up: 1.4, life: 0.3 }); if (onMetal && bm[i] < 2) onMetal(bx[i]); } } continue; }   // (it lands: a splash of light — on a metal gate it sparks off)
         live++; bo[i] += dx; if (go < 5.6) { const z = 1.7 * G.k * bk[i] * Math.min(1.35, s) * (1 - go * 0.09); put(bx[i] + bo[i], 0.5 * s, b0[i] + 0.25, bx[i] * 7, z, z, KIND.flash, 1, bolt[0], bolt[1], bolt[2], Math.min(1, 1.5 - go * 0.22)); }   // (the muzzle's flash)
         put(bx[i], 0.3, bf[i], 0, (night ? BOLT.w : BOLT.w * 1.35) * G.w * bk[i] * Math.min(1.5, s), BOLT.l * G.l * Math.min(1.4, s) * (0.6 + 0.4 * Math.min(1, go)), KIND.bolt, 0, bolt[0], bolt[1], bolt[2], night ? 1 : Math.min(1, (16.5 - go) * 0.5));
       }
@@ -132,7 +134,7 @@ export function createFx(S, onMetal = null) {
         const o = i * 8; if (sx[o + 6] >= sx[o + 7]) continue;
         sx[o + 6] += dt; sx[o + 4] -= 11 * dt; sx[o] += sx[o + 3] * dt; sx[o + 1] += sx[o + 4] * dt; sx[o + 2] += sx[o + 5] * dt - roll * 0.4;
         if (sx[o + 1] < 0.05 && sx[o + 4] < 0 && Math.abs(sx[o]) < 4.6) { sx[o + 1] = 0.05; sx[o + 4] *= -0.45; }
-        const t = sx[o + 6] / sx[o + 7], s = 0.42 * (1 - t * 0.7); put(sx[o], sx[o + 1], sx[o + 2], sx[o + 6] * 7, s, s, KIND.spark, 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], 1 - t * t);
+        const t = sx[o + 6] / sx[o + 7], big = sz[i] < 0, s = big ? -sz[i] * (t > 0.75 ? (1 - t) * 4 : 1) : 0.42 * (1 - t * 0.7); put(sx[o], sx[o + 1] + (big ? s * 0.3 : 0), sx[o + 2], sx[o + 6] * (big ? 5 + i % 5 : 7) * (i & 1 ? 1 : -1), s, big ? s * 0.8 : s, big ? KIND.chunk : KIND.spark, 1, sc[i * 3], sc[i * 3 + 1], sc[i * 3 + 2], big ? 1 : 1 - t * t);
       }
       for (let i = 0; i < FLASHES; i++) { const o = i * 5, q = i * 3; if (flash[o + 1] <= 0) continue; flash[o] += dt / 0.3; if (flash[o] >= 1) { flash[o + 1] = 0; continue; } const s = flash[o + 1] * (0.7 + 0.5 * flash[o]); put(flash[o + 2], flash[o + 3], flash[o + 4] - 0.1, flash[o] * 0.5, s, s, KIND.flash, 1, fc[q], fc[q + 1], fc[q + 2], (1 - flash[o]) * 0.9); }
       geo.instanceCount = n; mesh.visible = glow.visible = n > 0;

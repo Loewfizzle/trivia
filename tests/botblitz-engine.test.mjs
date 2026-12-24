@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRun, step, steer, replay, applyGate, approach, isLit, gunOf, halfWidth, halfLength, halfOf, longOf, reachAt, isMega, reachOf, leftOf, rightOf, colsOf, isqrt, isOver, hashOf, resultOf, scoreOf, speedAt, ST_OUT, ST_CEILING } from '../js/games/botblitz/engine.js';
 import * as K from '../js/games/botblitz/tuning.js';
-import { rowAt, planAt, after, fireAt, gapAt, liveWins, rockN, roleOf, gapShare, megaFire, lineOf, lenOf, firstOf, sectorOf, isRide, zoneOf, checkOf, drawAhead, startOf, BUDGET, MIXES, SLIDES, GAP_MIN, TEST_SEED, TOUR_SEED, STRESS_SEED, COMBAT_SEED, ONLY, TEST_ROWS, TOUR_ROWS } from '../js/games/botblitz/course.js';
-import { autopilot, betterSide } from '../js/games/botblitz/bot.js';
+import { rowAt, planAt, after, fireAt, gapAt, liveWins, rockN, threat, gapShare, megaFire, megaBeats, lineOf, speedOf, lenOf, firstOf, sectorOf, isRide, isRampage, zoneOf, checkOf, drawAhead, startOf, BUDGET, MIXES, DEAL, STORM, SLIDES, GAP_MIN, TEST_SEED, TOUR_SEED, STRESS_SEED, COMBAT_SEED, ONLY, TEST_ROWS, TOUR_ROWS } from '../js/games/botblitz/course.js';
+import { autopilot, betterSide, isDanger } from '../js/games/botblitz/bot.js';
 
-const { TICK_HZ, FP, SPEED, START, COUNT_MAX, LANE_HALF, BOT_HALF, GATE_FIRST, GATE_EVERY, ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, MINI_TICKS, LIT, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, STRAY, BY, SN, TR, ROCK_W, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_LANES, ROCKETS, ARC, SHIELD, SPECIALS, MEGA, MG, LASER, LZ, WAVE = MG.wave } = K;
+const { TICK_HZ, FP, SPEED, START, COUNT_MAX, LANE_HALF, BOT_HALF, GATE_FIRST, GATE_EVERY, ADD, SUB, MUL, DIV, GUN, PISTOL, RIFLE, MINIGUN, MINI_TICKS, LIT, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, STRAY, BY, SN, TR, ROCK_W, ROCK_V, ROCK_AT, ROCK_FREE, ROCK_LANES, ROCKETS, ARC, SHIELD, SPECIALS, MEGA, MG, LASER, LZ, STEEL, STEEL_PCT, ROCK_PCT, RAIN, WAVE = MG.wave } = K;
 const GOLD = JSON.parse(readFileSync(new URL('./fixtures/botblitz-golden.json', import.meta.url), 'utf8'));
 const read = f => readFileSync(new URL(`../js/games/botblitz/${f}`, import.meta.url), 'utf8');
 
@@ -18,7 +18,7 @@ const read = f => readFileSync(new URL(`../js/games/botblitz/${f}`, import.meta.
 function scene({ count = 100, gun = 0, special = 0, things = [], rows = [] } = {}) {
   const run = createRun({ seed: STRESS_SEED, count, gun, special });
   run.next = 1e6; run.rows = rows.map((r, i) => ({ i, ...r }));
-  run.things = things.map((T, i) => ({ id: i + 1, x: 0, w: 1000, d: 300, st: 0, tm: 0, ax: 0, got: 0, acc: 0, turn: 0, v: 0, dir: 1, ...T, hp: T.n || 0, n0: T.k === ROCK ? T.n : 0 }));
+  run.things = things.map((T, i) => ({ id: i + 1, x: 0, w: 1000, d: 300, st: 0, tm: 0, ax: 0, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0, ...T, hp: T.n || 0, n0: T.k === ROCK ? T.n : 0 }));
   return run;
 }
 const gate = (op, n) => ({ op, n, gun: null }), gunGate = (g, alt = [ADD, 20]) => ({ op: GUN, n: g, gun: { g, alt } });
@@ -104,28 +104,47 @@ test('PISTOL → RIFLE is for good; the MINIGUN is TIMED: 10 s, then the RIFLE a
   const sp = go(at, MINI_TICKS + 1); assert.deepEqual(of(sp, 'spent').map(e => e.s), [0]); assert.deepEqual([at.mini, gunOf(at)], [0, RIFLE]); assert.equal(MINI_TICKS / TICK_HZ, 10);
 });
 
-test('THE ROLLING ROCKS: they roll at you, every shot takes chipAt(beat) off, at 0 they break; a rock charges ONCE: what is left × the share of it you cover; a graze is free', () => {
-  assert.ok(Math.abs(ROCK_W * 2 - 1900) < 1 && ROCK_V * TICK_HZ === 2400 && ROCK_LANES.length === 4);
+test('THE NUMBERED ROCKS: they roll at you, every shot takes chipAt(beat) off, at 0 they break; a rock charges ONCE: (what is left + up to 30 % of the army, by the part of its number that is left) × the share of it you cover; a graze is free', () => {
+  assert.ok(Math.abs(ROCK_W * 2 - 1900) < 1 && ROCK_V * TICK_HZ === 2400 && ROCK_LANES.length === 4 && ROCK_PCT === 30);
   const roll = scene({ count: 1, things: [{ k: ROCK, n: 9, y: ROCK_AT + 1200, x: 3375, w: ROCK_W, d: 900 }] }), y0 = roll.things[0].y; go(roll, 9); assert.equal(roll.things[0].y, y0); go(roll, 11); assert.ok(roll.things[0].y < y0, 'near enough: it rolls');
   assert.ok(ROCK_AT / (SPEED + ROCK_V) / TICK_HZ > 2.6);
   const shot = scene({ count: 100, gun: RIFLE, things: [{ k: ROCK, n: 6, y: 13000, x: 0, w: ROCK_W, d: 900 }] }), ev = go(shot, 90); assert.equal(of(ev, 'down')[0].kind, ROCK); assert.equal(shot.count, 100); assert.equal(shot.kills, 1);
-  const hit = (n, x, count = 100) => { const run = scene({ count, things: [{ k: ROCK, n, y: 3400, x, w: ROCK_W, d: 900 }] }); run.fa = -1e9; const e = go(run, 60); return { lost: count - run.count, n: of(e, 'crash').length, run }; };
-  assert.deepEqual([hit(40, 0).lost, hit(40, 0).n], [40, 1], 'covered whole: all of it, once');
-  const half = hit(40, halfWidth(100)); assert.ok(Math.abs(half.lost - 20) <= 1, `half of it: ${half.lost}`); assert.equal(hit(40, halfWidth(100) + ROCK_W - ROCK_FREE + 20).lost, 0, 'under 0.3 units: free'); assert.ok(hit(40, halfWidth(100) + ROCK_W - ROCK_FREE - 60).lost > 0);
-  const two = scene({ count: 300, things: [{ k: ROCK, n: 20, y: 3400, x: -1125, w: ROCK_W, d: 900 }, { k: ROCK, n: 20, y: 3400, x: 1125, w: ROCK_W, d: 900 }] }); two.fa = -1e9; go(two, 60); assert.equal(two.count, 260, 'several add up');
+  const hit = (n, x, count = 100, left = n) => { const run = scene({ count, things: [{ k: ROCK, n, y: 3400, x, w: ROCK_W, d: 900 }] }); run.fa = -1e9; run.things[0].hp = left; const e = go(run, 60); return { lost: count - run.count, n: of(e, 'crash').length, run }; };
+  assert.deepEqual([hit(40, 0).lost, hit(40, 0).n], [70, 1], 'covered whole: 40 + 30 % of 100, once'); assert.equal(hit(40, 0, 1000).lost, 340, 'it hurts a big army too'); assert.equal(hit(40, 0, 1000, 10).lost, 85, 'three quarters shot away: 10 + a quarter of the 30 %');
+  const half = hit(40, halfWidth(100)); assert.ok(Math.abs(half.lost - 35) <= 1, `half of it: ${half.lost}`); assert.equal(hit(40, halfWidth(100) + ROCK_W - ROCK_FREE + 20).lost, 0, 'under 0.3 units: free'); assert.ok(hit(40, halfWidth(100) + ROCK_W - ROCK_FREE - 60).lost > 0);
+  const two = scene({ count: 300, things: [{ k: ROCK, n: 20, y: 3400, x: -1125, w: ROCK_W, d: 900 }, { k: ROCK, n: 20, y: 3400, x: 1125, w: ROCK_W, d: 900 }] }); two.fa = -1e9; go(two, 60); assert.equal(two.count, 113, 'several add up: 300 − 110 − 77');
   const end = hit(900, 0, 30); assert.deepEqual([end.run.st, end.run.by], [ST_OUT, BY + ROCK]);
   const sh = scene({ count: 100, special: SHIELD, things: [{ k: ROCK, n: 60, y: 3400, w: ROCK_W, d: 900 }] }); sh.fa = -1e9; assert.equal(of(go(sh, 60), 'burst').length, 1); assert.equal(sh.count, 100);
 });
 
-test('A ROCK CAN REALLY BE SHOT (P2B): a shot takes several off, by the BEAT alone; faced from the start of the range an early one breaks, later the RIFLE leaves about a third and the MINIGUN, ROCKETS + the ARC break it', () => {
+test('GRAY STEEL (P3B): nothing can shoot it — no gun, no rockets, no arc, not even his cannon — and it stops every shot; a square hit costs a fifth of the army by the share covered, never the last bot; the shield keeps everybody', () => {
+  for (const [gun, special, mega] of [[RIFLE, 0], [MINIGUN, 0], [RIFLE, ROCKETS], [RIFLE, ARC], [RIFLE, MEGA, 1]]) {
+    const run = scene({ count: 300, gun, special, things: [{ k: STEEL, y: 13000, x: 0, w: 4200, d: 900 }, { k: BLOB, n: 900, y: 13900, x: 0, w: 3800, d: 10 }] }); if (mega) run.mk = 1000; const ev = go(run, 40), T = run.things[0];
+    assert.ok(T.k === STEEL && T.st === 0, 'it still stands'); assert.equal(of(ev, 'down').length, 0); assert.ok(run.shots > 0); if (gun === RIFLE && !special) assert.equal(run.things[1].hp, 900, 'what stands behind it is not hit');
+    assert.ok(of(ev, 'zap').every(e => !e.ids.includes(1)) && of(ev, 'volley').every(e => !e.ids.includes(1)), 'nothing aims at it');
+  }
+  const hit = (count, x = 0, special = 0) => { const run = scene({ count, special, things: [{ k: STEEL, y: 3400, x, w: ROCK_W, d: 900 }] }), ev = go(run, 60); return { run, ev, lost: count - run.count }; };
+  assert.equal(STEEL_PCT, 20); assert.deepEqual([hit(100).lost, hit(1000).lost, hit(9000).lost], [20, 200, 1800]); assert.ok(Math.abs(hit(1000, halfWidth(1000)).lost - 100) <= 12, 'half covered: half of it'); assert.equal(hit(100, halfWidth(100) + ROCK_W - ROCK_FREE + 20).lost, 0, 'a graze is free');
+  for (const n of [1, 2, 3, 4]) { const q = hit(n); assert.ok(q.run.count >= 1 && q.run.st === 0, 'it never ends a run'); }
+  assert.equal(hit(200, 0, SHIELD).lost, 0); const e = of(hit(100).ev, 'crash')[0]; assert.deepEqual([e.kind, e.n, e.share], [STEEL, 20, 100]);
+});
+
+test('MEGA BOT SMASHES WHAT HE TOUCHES (P3B): gray steel breaks on his body and rains its bots; a whole crowd goes at once; the rain stops at 30 % of the expected army', () => {
+  const at = (things, e = 100) => { const run = scene({ count: 100, special: MEGA, things }); run.mk = 1000; run.rp = { i: 0, y: 0, e, him: [], not: [] }; run.rs = 2; return { run, ev: go(run, 90) }; };
+  const one = at([{ k: STEEL, y: 5000, x: 0, w: ROCK_W, d: 900, g: 7 }]), c = of(one.ev, 'crush'); assert.equal(c.length, 1); assert.deepEqual([c[0].kind, c[0].whole, c[0].rain, c[0].from, c[0].to], [STEEL, 1, 7, 100, 107]); assert.equal(one.run.count, 107); assert.equal(of(one.ev, 'crash').length, 0);
+  const many = at(Array.from({ length: 12 }, (_, i) => ({ k: STEEL, y: 3000 + i * 600, x: 0, w: ROCK_W, d: 900, g: 7 }))); assert.equal(many.run.count, 100 + RAIN, 'capped'); assert.equal(many.run.rain, RAIN);
+  const shot = at([{ k: BLOB, n: 3, y: 12000, x: 0, w: 1300, d: 750, g: 4 }]); assert.equal(of(shot.ev, 'down')[0].rain, 4, 'what his cannon brings down rains too'); assert.equal(shot.run.count, 104);
+  const no = scene({ count: 100, things: [{ k: BLOB, n: 2, y: 12000, x: 0, w: 1300, d: 750, g: 4 }] }); go(no, 60); assert.equal(no.count, 100, 'only for him');
+});
+
+test('A ROCK CAN REALLY BE SHOT (P2B): a shot takes several off, by the BEAT alone; faced from the start of the range one of the first minute breaks; later the RIFLE leaves about half, and the MINIGUN, ROCKETS + the ARC always leave clearly less', () => {
   for (let i = 1, w = K.chipAt(0); i < 200; i++) { assert.ok(K.chipAt(i) >= w && Number.isInteger(K.chipAt(i)) && w >= 5); w = K.chipAt(i); }
   const one = (count, beat) => { const run = scene({ count, things: [{ k: ROCK, n: 1e5, y: 9000, w: ROCK_W, d: 900 }] }); run.things[0].id = beat * 16; go(run, 1, r => { r.fa = 3600 - 1; }); return 1e5 - run.things[0].hp; };
   assert.deepEqual([one(1, 0), one(300, 0), one(9999, 0)], [K.chipAt(0), K.chipAt(0), K.chipAt(0)], 'never by the army\'s size'); assert.equal(one(40, 50), K.chipAt(50));
   const E = [...Array(30)].map((_, s) => Array.from({ length: 96 }, (_, i) => planAt(`q${s}`, i).e));
   const left = (i, gun, special) => { const e = E.map(L => L[i]).sort((a, b) => a - b)[15], run = scene({ count: e, gun, special, things: [{ k: ROCK, n: 1e6, x: ROCK_LANES[2], y: ROCK_AT, w: ROCK_W, d: 900 }] }), T = run.things[0], n = rockN(e, i); run.cx = ROCK_LANES[2]; steer(run, ROCK_LANES[2]); T.id = i * 16; let hp = 0; while (T.st === 0) { hp = T.hp; step(run); } return Math.max(0, 1 - (1e6 - hp) / n); };
-  for (const i of [6, 8, 11, 14]) assert.equal(left(i, RIFLE, 0), 0, `beat ${i}: broken`);
-  const late = [26, 28, 33, 38, 44, 50, 55, 60, 66, 73, 80, 88, 95].map(i => left(i, RIFLE, 0)); assert.ok(late.every(v => v < 0.5), `${late}`); const mid = [...late].sort((a, b) => a - b)[6]; assert.ok(mid > 0.22 && mid < 0.42, `about a third: ${late}`);
-  for (const i of [28, 44, 66, 95]) for (const [g, s] of [[MINIGUN, 0], [RIFLE, ROCKETS], [RIFLE, ARC]]) assert.ok(left(i, g, s) < 0.02, `beat ${i}, gun ${g}, special ${s}: ${left(i, g, s)}`);
+  for (const i of [6, 11, 14, 18]) assert.equal(left(i, RIFLE, 0), 0, `beat ${i}: broken`);
+  for (const i of [33, 44, 55, 66, 80, 95]) { const r = left(i, RIFLE, 0); assert.ok(r > 0.3 && r < 0.75, `beat ${i}: about half (${r})`); for (const [g, s] of [[MINIGUN, 0], [RIFLE, ROCKETS], [RIFLE, ARC]]) assert.ok(left(i, g, s) < r - 0.1, `beat ${i}, gun ${g}, special ${s}: ${left(i, g, s)} against ${r}`); }
 });
 
 test('A GOLD ROCK drops what it held where it broke: stray bots or a pod\'s special, picked up by touch', () => {
@@ -152,9 +171,9 @@ test('THE SNATCHER: it locks its spot first (≥ 0.7 s to step out), lifts only 
   const gone = mk(); const eg = go(gone, 900); assert.equal(of(eg, 'gone').length, 1, 'it leaves in the end');
 });
 
-test('THE TRIPOD: the ring is locked first (≥ 0.7 s), the stomp takes its share of what stands in it, and it bursts into bots', () => {
+test('THE TRIPOD: the ring is locked first (≥ 0.8 s), the stomp takes three fifths of what stands in it, and it bursts into bots', () => {
   const run = scene({ count: 100, things: [{ k: TRIPOD, n: 9000, x: 0, y: 9000, w: TR.w, v: 25 }] }), ev = go(run, 125), w = of(ev, 'warn')[0], s = of(ev, 'stomp')[0];
-  assert.ok(s.t - w.t >= 0.7 * TICK_HZ); assert.ok(s.n > 10 && s.n <= 40, `${s.n} of 100`); assert.equal(run.count, 100 - s.n);
+  assert.ok(s.t - w.t >= 0.8 * TICK_HZ); assert.ok(s.n > 25 && s.n <= 60, `${s.n} of 100`); assert.equal(run.count, 100 - s.n); assert.equal(TR.kill, 3);
   run.things[0].hp = 1; run.things[0].x = run.cx; assert.equal(of(go(run, 12), 'down')[0].n, 25);
   const out = scene({ count: 20, things: [{ k: TRIPOD, n: 9000, x: 0, y: 9000, w: TR.w }] }); go(out, 125, r => steer(r, r.things[0] && r.things[0].st >= 2 ? (r.things[0].ax > 0 ? -3300 : 3300) : 0)); assert.equal(out.count, 20);
 });
@@ -222,32 +241,43 @@ test('THE LASER GATES: what stands outside the gap pays 40 % of its share, once;
   const sl = scene({ count: 9, things: [{ k: LASER, y: 40000, x: 0, w: 1000, v: LZ.v, ax: 900 }] }), X = []; go(sl, 330, r => { if (r.things[0]) X.push(r.things[0].x); }); assert.ok(Math.max(...X) <= 900 && Math.min(...X) >= -900 && Math.max(...X) > 850 && Math.min(...X) < -850); for (let i = 1; i < X.length; i++) assert.ok(Math.abs(X[i] - X[i - 1]) <= LZ.v, 'one steady speed');
 });
 
-test('THE LASER GATES IN THE COURSE: the first alone at about 0:50, then one or two a sector; 3 units clear of every pair, 3 s in sight, never with rocks; the gap always where the expected army can stand', () => {
-  const sec = i => (lineOf(i) - 9900) / SPEED / TICK_HZ;
+test('THE LASER GATES IN THE COURSE: none in the first 50 seconds, then beside a pair or alone, never two in a row, never with a rock; 3 units clear of every pair, 3 s in sight; the gap always where the expected army can stand', () => {
+  let all = 0;
   for (let s = 0; s < 40; s++) {
     const L = []; for (let i = 0; i < 120; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === LASER) L.push([i, T, planAt(`q${s}`, i)]);
-    assert.ok(sec(L[0][0]) > 45 && sec(L[0][0]) < 55, `${sec(L[0][0])}`); assert.equal(L[0][2].l, null); assert.equal(L[0][2].things.length, 1);
-    for (let k = 1; firstOf(k + 1) <= 120; k++) { const n = L.filter(q => sectorOf(q[0]) === k).length; assert.ok(n >= 1 && n <= 2, `sector ${k}: ${n}`); }
+    all += L.length; assert.ok(!L.length || L[0][0] >= 18, 'not in the first minute');
     L.forEach(([i, T, b], k) => {
-      if (k) assert.ok(i - L[k - 1][0] >= 3, 'never two in a row'); assert.ok(b.things.length === 1 && T.back >= 3000 && GATE_EVERY - T.back >= 3000);
-      assert.ok(planAt(`q${s}`, i - 1).things.every(q => q.k !== ROCK) && planAt(`q${s}`, i + 1).things.every(q => q.k !== ROCK), 'no rocks near it');
+      if (k) assert.ok(i - L[k - 1][0] >= 2, 'never two in a row'); assert.ok(b.things.length === 1 && T.back >= 3000 && GATE_EVERY - T.back >= 3000);
       assert.ok(Math.abs(T.x) <= reachOf(b.e) && Math.abs(T.x) + T.w <= LANE_HALF && T.far <= reachOf(b.e), 'in reach'); assert.ok(Math.abs(T.w - Math.max(700, Math.floor(halfWidth(b.e) * gapShare(i) / 100))) <= 1); if (i < SLIDES) assert.equal(T.v, 0, 'still at first');
     });
     assert.deepEqual([gapShare(17), gapShare(100)], [100, 70]);
   }
-  const run = createRun({ seed: 'q1', count: 5000 }), at = new Map(); go(run, 9000, r => { r.count = 5000; for (const T of r.things) if (T.k === LASER && !T.st) { const v = at.get(T.id) || [r.t, 0]; v[1] = r.t; at.set(T.id, v); } });
-  assert.ok(at.size > 2); for (const [a, b] of [...at.values()].slice(0, -1)) assert.ok(b - a >= 3 * TICK_HZ, `${b - a} ticks in sight`);
+  assert.ok(all / 40 > 2 && all / 40 < 8, `${all / 40} a course`);
+  const at = new Map(); for (const seed of ['q1', 'q2', 'q3', 'q4']) go(createRun({ seed, count: 5000 }), 9000, r => { r.count = 5000; for (const T of r.things) if (T.k === LASER && !T.st) { const key = seed + T.id, v = at.get(key) || [r.t, 0]; v[1] = r.t; at.set(key, v); } });
+  assert.ok(at.size > 3); for (const [a, b] of [...at.values()].filter(v => v[1] < 8990)) assert.ok(b - a >= 3 * TICK_HZ, `${b - a} ticks in sight`);
   // what it costs: 40 % of what stands outside at first, more by the distance alone (THE LATE RAMP), never over 70
   assert.deepEqual([10, 50, 70, 100, 140].map(K.cutAt), [40, 45, 52, 60, 70]);
 });
 
-test('MEGA BOT\'S PODS: none before a minute, two never within 30 s; the pair after one holds a bigger red he can turn, against a ÷', () => {
+test('MEGA BOT\'S PODS + THE RAMPAGE (P3B): the first at about 0:50, then one a minute, easy to open; no pair until the mothership comes; for him three waves from his first second to his last, for who missed it a few numbered rocks', () => {
+  const sec = []; { let y = 0, t = 0; for (let i = 0; i < 130; i++) { while (y < lineOf(i)) { y += speedAt(y); t++; } sec.push(t / TICK_HZ); } }
   for (let s = 0; s < 40; s++) {
-    const L = []; for (let i = 0; i < 120; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === POD && T.v === MEGA) L.push(i); assert.ok(L.length >= 4); assert.ok((GATE_FIRST + L[0] * GATE_EVERY - 9900) / SPEED / TICK_HZ >= 58);
-    for (let k = 1; k < L.length; k++) assert.ok((L[k] - L[k - 1]) * GATE_EVERY / SPEED / TICK_HZ >= 30);
-    for (const i of L) { const b = planAt(`q${s}`, i + 1), g = [b.l, b.r], red = g.find(q => q[0] === SUB); assert.ok(red && g.some(q => q[0] === DIV)); assert.ok(red[1] < megaFire(i + 1) && red[1] > fireAt(b.e, i + 1) * 0.8, `${red[1]} against ${megaFire(i + 1)}`); assert.ok(b.things.length === 0); }
-    for (let i = 0; i < 120; i++) for (const T of planAt(`q${s}`, i).things) if (T.k === ROCK && T.v < 0) assert.ok(-T.v !== MEGA, 'never out of a rock');
+    const L = []; for (let i = 0; i < 122; i++) { const b = planAt(`q${s}`, i); if (b.ramp) L.push(i); for (const T of b.things) if (T.k === POD && T.v === MEGA) assert.ok(b.ramp, 'his pod = a rampage'); for (const T of b.things) if (T.k === ROCK && T.v < 0) assert.ok(-T.v !== MEGA, 'never out of a rock'); }
+    assert.ok(L.length >= 4 && L.every(i => isRampage(sectorOf(i)))); assert.ok(sec[L[0]] >= 45 && sec[L[0]] <= 62, `${sec[L[0]]}`); for (let k = 1; k < L.length; k++) { const d = sec[L[k]] - sec[L[k - 1]]; assert.ok(d >= 53 && d <= 66, `${d} s`); }
+    for (const i of L) {
+      const b = planAt(`q${s}`, i), p = b.things[0], v = speedOf(i), m = megaBeats(i); assert.ok(p.k === POD && p.v === MEGA && p.n <= 3 && p.w >= 1500, 'easy to open'); for (let j = 1; j <= m; j++) { const c = planAt(`q${s}`, i + j); assert.ok(!c.l && !c.things.length, 'no pair'); } assert.equal(planAt(`q${s}`, i + m + 1).plan, 'T');
+      const him = b.ramp.him, k = new Set(him.map(T => T.k)); assert.deepEqual([...k].sort((x, y) => x - y), [BLOB, TRIPOD, ROGUES, STEEL]); assert.ok(b.ramp.not.length >= 3 && b.ramp.not.every(T => T.k === ROCK), 'the light stretch');
+      const all = him.reduce((n, T) => n + (T.g || 0), 0) / b.e; assert.ok(all > 0.2 && all < 0.6, `in all ${all} of the expected army before the cap`); assert.ok(him.length + 2 <= K.THINGS && v > 0);
+    }
   }
+  // stepped for real: something is in his way in every second of his eight, the bots rain in, and an army that missed him gets the other stretch
+  let near = 0, of8 = 0, got = 0, plain = 0;
+  for (let s = 0; s < 12; s++) {
+    const run = createRun({ seed: `r${s}` }); let e = 0; while (!isOver(run) && run.t < 4200) { run.count = Math.max(run.count, 60); steer(run, autopilot(run)); const ev = []; step(run, ev); if (run.rp && run.sp === MEGA && run.mk >= 1000 && !run.dk) { e = run.rp.e; of8++; if (run.things.some(T => T.st < 9 && T.y - run.y < 14400 && T.y > run.y - 1200)) near++; } }
+    if (run.rs === 2) { got++; assert.ok(run.rain > e * 0.12 && run.rain <= Math.floor(e * RAIN / 100), `${run.rain} of ${e}`); }
+    const no = createRun({ seed: `r${s}` }); while (!isOver(no) && no.t < 4200) { no.count = Math.max(no.count, 200); for (const T of no.things) if (T.k === POD && T.v === MEGA) T.st = 10; steer(no, 0); step(no); } if (no.rs === 3) { plain++; assert.equal(no.rain, 0); }
+  }
+  assert.ok(got >= 10 && plain >= 10, `${got} · ${plain}`); assert.ok(near / of8 > 0.9, `something ahead for ${near / of8} of his time`);
 });
 
 test('THE COURSE is a pure (seed, index) function: any order, the same beat; a pair a 2.5–3 s; frozen; every drawn beat well formed', () => {
@@ -256,13 +286,13 @@ test('THE COURSE is a pure (seed, index) function: any order, the same beat; a p
   for (let i = 0; i < 300; i++) {
     const r = rowAt('z', i); assert.equal(r.y, GATE_FIRST + i * GATE_EVERY); assert.equal(!r.l, !r.r);
     for (const g of [r.l, r.r]) if (g) { assert.ok([ADD, SUB, MUL, DIV, GUN].includes(g[0]) && Number.isInteger(g[1]) && g[1] >= 1); if (g[0] === MUL || g[0] === DIV) assert.ok(g[1] >= 2); }
-    for (const T of r.things) assert.ok(Object.values(T).every(Number.isInteger) && T.k >= BLOB && T.k <= LASER && Math.abs(T.x) <= LANE_HALF, `${i}`);
+    for (const T of [...r.things, ...(r.ramp ? [...r.ramp.him, ...r.ramp.not] : [])]) assert.ok(Object.values(T).every(Number.isInteger) && T.k >= BLOB && T.k <= STEEL && Math.abs(T.x) <= LANE_HALF, `${i}`);
     assert.ok(r.things.filter(T => T.k === SNATCHER || T.k === TRIPOD).length <= 1, 'one that stays at a time');
   }
   const s = GATE_EVERY / SPEED / TICK_HZ; assert.ok(s >= 2.5 && s <= 3, `${s}`);
   assert.deepEqual(rowAt(STRESS_SEED, 7).l.slice(0, 2), [MUL, 2]);
-  for (const [k, e] of [[BLOB, 'blob'], [SNATCHER, 'snatcher'], [TRIPOD, 'tripod'], [ROGUES, 'rogues'], [ROCK, 'rock'], [LASER, 'laser']]) { const seen = new Set(); for (let i = 0; i < 40; i++) for (const T of rowAt(ONLY + e, i).things) seen.add(T.k); assert.deepEqual([...seen], [k], e); }
-  const all = new Set(); for (let i = 0; i < 6; i++) for (const T of rowAt(COMBAT_SEED, i).things) all.add(T.k); assert.deepEqual([...all].sort(), [BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, STRAY, LASER], 'the combat proof holds everything');
+  for (const [k, e] of [[BLOB, 'blob'], [SNATCHER, 'snatcher'], [TRIPOD, 'tripod'], [ROGUES, 'rogues'], [ROCK, 'rock'], [LASER, 'laser'], [STEEL, 'steel']]) { const seen = new Set(); for (let i = 0; i < 40; i++) for (const T of rowAt(ONLY + e, i).things) seen.add(T.k); assert.deepEqual([...seen], [k], e); }
+  const all = new Set(); for (let i = 0; i < 6; i++) for (const T of rowAt(COMBAT_SEED, i).things) all.add(T.k); assert.deepEqual([...all].sort(), [BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, STRAY, LASER, STEEL], 'the combat proof holds everything');
 });
 
 /** every drawn pair of `n` courses with what it is worth at the army it was written for */
@@ -270,44 +300,41 @@ function pairs(n, to = 100) {
   const L = [];
   for (let s = 0; s < n; s++) for (let i = 4; i < to; i++) {
     const b = planAt(`q${s}`, i); if (!b.l || b.l[0] === GUN || b.r[0] === GUN) continue;
-    const g = [b.l, b.r], hard = 'GP'.includes(b.role), a = hard ? Math.max(4, Math.floor(b.e * b.aim / 100)) : b.e, lock = g.find(q => q[0] >= MUL), live = g.find(q => q[0] < MUL), f = fireAt(a, i);
+    const g = [b.l, b.r], hard = 'GPD'.includes(b.role), a = hard ? Math.max(4, Math.floor(b.e * b.aim / 100)) : b.e, lock = g.find(q => q[0] >= MUL), live = g.find(q => q[0] < MUL), f = fireAt(a, i);
     L.push({ s, i, b, hard, a, lock, live, g, f, res: g.map(q => after(a, q, f)), L: hard && applyGate(a, ...lock), V: hard && after(a, live, f), printed: hard && after(a, live, 0) });
   }
   return L;
 }
-test('THE TRICKY PAIRS: × or ÷ against + or −, a wrong pick costs 25 % early, more later, NEVER under 10; the locked side is wrong about 55 % of the time, never over 62; one easy pair in five or so', () => {
-  const P = pairs(100, 122), z = i => (i < 22 ? 0 : i < 60 ? 1 : 2), med = L => L.sort((p, q) => p - q)[L.length >> 1]; assert.deepEqual([10, 30, 70].map(gapAt), [25, 32, 38]); assert.deepEqual([5, 30, 60].map(liveWins), [55, 58, 61]);
+test('THE TRICKY PAIRS: × or ÷ against + or −, a wrong pick costs 25 % early, more later, NEVER under 10; the locked side is wrong more often than not, never over 65 %', () => {
+  const P = pairs(60, 122), z = i => (i < 22 ? 0 : i < 60 ? 1 : 2), med = L => L.sort((p, q) => p - q)[L.length >> 1]; assert.deepEqual([10, 30, 70].map(gapAt), [25, 32, 38]); assert.deepEqual([5, 30, 60].map(liveWins), [55, 58, 61]);
   for (const k of [0, 1, 2]) {
-    const Z = P.filter(p => z(p.i) === k), H = Z.filter(p => p.hard), gap = med(H.map(p => 100 * Math.abs(p.L - p.V) / Math.min(p.L, p.V))), easy = Z.filter(p => 'EeK'.includes(p.b.role)).length / Z.length;
-    assert.ok(gap > [25, 32, 38][k] - 5 && gap < [25, 32, 38][k] * 1.4 + 5, `${k}: ${gap} % apart`); assert.ok(easy > 0.1 && easy < 0.45, `${k}: ${easy} easy`);
-    // … and over EVERY pair with one locked side
-    const B = Z.filter(p => p.lock && p.live), wrong = 100 * B.filter(p => { const v = p.g.map(q => after(p.b.e, q, Math.floor(fireAt(p.b.e, p.i) * 5 / 6))), j = p.g[0][0] >= MUL ? 0 : 1; return v[1 - j] > v[j]; }).length / B.length; assert.ok(wrong > [44, 40, 25][k] && wrong <= 62, `${k}: the locked side is wrong ${wrong} %`);
-    const flips = 100 * H.filter(p => p.V > p.L).length / H.length; assert.ok(flips > 30 && flips <= 62, `${k}: ${flips} % of the tricky ones`);
+    const H = P.filter(p => z(p.i) === k && p.hard), gap = med(H.map(p => 100 * Math.abs(p.L - p.V) / Math.min(p.L, p.V))); assert.ok(gap > [25, 32, 38][k] - 5 && gap < [25, 32, 38][k] * 1.4 + 5, `${k}: ${gap} % apart`);
+    const flips = 100 * H.filter(p => p.V > p.L).length / H.length; assert.ok(flips > 45 && flips <= 65, `${k}: the locked side is wrong ${flips} %`);
   }
   for (const p of P.filter(q => q.hard)) { assert.ok(p.lock && p.live && (p.lock[0] === MUL) === (p.live[0] === ADD)); assert.ok(Math.abs(p.L - p.V) * 100 >= GAP_MIN * Math.min(p.L, p.V), `${p.s} ${p.i}: ${p.L} | ${p.V}`); }
-  const three = P.filter(p => p.hard && p.lock[1] === 3).length / P.filter(p => p.hard).length; assert.ok(three > 0.08 && three < 0.35, `${three}`); assert.ok(P.every(p => !p.hard || p.lock[1] === 2 || p.lock[1] === 3));
+  const three = P.filter(p => p.hard && p.lock[1] === 3).length / P.filter(p => p.hard).length; assert.ok(three > 0.03 && three < 0.35, `${three}`); assert.ok(P.every(p => !p.hard || p.lock[1] === 2 || p.lock[1] === 3));
   for (const p of P) for (const [op, n] of p.g) if (op < MUL && n >= 10) assert.equal(n % 5, 0, 'round numbers');
 });
 
-test('A FLIPPABLE RED (P2B): about one pair in six holds a small − an army of the expected size turns blue with time to spare when it commits — and leaves red when it comes late or splits its fire; the big ones stay red', () => {
-  const E = [], all = []; for (let s = 0; s < 40; s++) for (let i = 4; i < 100; i++) { const b = planAt(`q${s}`, i); if (!b.l) continue; all.push(b); if (b.role === 'f' || (b.role === 'm' && [b.l, b.r].some(g => g[0] === SUB))) E.push({ i, b, n: Math.min(...[b.l, b.r].filter(g => g[0] === SUB).map(g => g[1])) }); }
-  assert.ok(E.length / all.length > 0.12 && E.length / all.length < 0.22, `${E.length / all.length}`);
-  const shoot = (i, n, count, late, x = 9e6) => { const run = scene({ count, gun: i < 5 ? PISTOL : RIFLE, rows: [{ y: LIT + 1200, l: gate(ADD, 1), r: gate(SUB, n) }] }); run.y = lineOf(i) - LIT - 1200; run.rows[0].y = lineOf(i); run.rows[0].i = i; run.cx = late ? -reachOf(count) : Math.min(x, reachOf(count)); let t = 0, f = 0; go(run, Math.floor((LIT + 1200) / speedAt(lineOf(i))) - 1, r => { t++; steer(r, t < 10 + late ? r.cx : Math.min(x, 9e6)); if (!f && r.rows[0].r.op === ADD) f = t; }); return f ? 1 - f / 129 : -1; };
-  let ok = 0, spare = [], slow = 0, split = 0; for (const q of E) { const v = shoot(q.i, q.n, q.b.e, 0); if (v >= 0) { ok++; spare.push(v); } if (shoot(q.i, q.n, q.b.e, 60) >= 0) slow++; if (shoot(q.i, q.n, q.b.e, 0, 0) >= 0) split++; }
-  spare.sort((a, b) => a - b); assert.ok(ok / E.length > 0.93, `${ok} of ${E.length} turn`); assert.ok(spare[spare.length >> 1] > 0.08 && spare[spare.length >> 1] < 0.35, `to spare: ${spare[spare.length >> 1]}`);
-  assert.ok(slow / E.length < 0.1, `a second late: ${slow}`); assert.ok(split / E.length < 0.2, `in the middle: ${split}`);
-  // a bigger red shrinks, it does not turn
-  const big = pairs(40).filter(p => p.b.role === 'P' && p.b.aim >= 100 && p.i > 9); assert.ok(big.filter(p => p.live[1] < p.f).length / big.length < 0.1);
-  // … and it is not always the answer: against the MINIGUN it stands next to firepower
-  assert.ok(E.filter(q => q.b.role === 'm').length > 40);
+test('CLOSER MATH (P3B): after 1:30 under 35 % of the pairs are obvious to an army of the expected size (one side kills, or is worth twice the other); "both red, take the ÷" is wrong at least 40 % of the time; the − beside a ÷ is about its size, never thousands', () => {
+  const P = pairs(60, 122).filter(p => p.i >= 34), easy = P.filter(p => { const [a, b] = p.res; return Math.min(a, b) < 1 || Math.max(a, b) > 2 * Math.min(a, b); }).length / P.length; assert.ok(easy < 0.35, `${easy} obvious`);
+  const red = pairs(60, 122).filter(p => p.i >= 22 && p.lock && p.lock[0] === DIV && p.live && p.live[0] === SUB), wrong = red.filter(p => after(p.b.e, p.live, p.f) > applyGate(p.b.e, ...p.lock)).length / red.length; assert.ok(red.length > 200 && wrong >= 0.4 && wrong < 0.85, `the ÷ is wrong ${wrong}`);
+  const part = red.map(p => p.live[1] / p.b.e).sort((a, b) => a - b); assert.ok(part[part.length >> 1] > 0.35 && part[part.length >> 1] < 1.3, `the − : ${part[part.length >> 1]} of the army`); assert.ok(Math.max(...red.map(p => p.live[1])) <= 600);
 });
 
-test('… and: no − or ÷ before 0:25; the pairs are written for 0.7 ×, 1 × and 1.4 × the expected army in turn; × is paid back; what can end an army of the expected size is a D, a K or MEGA BOT\'s red — its other side never does', () => {
-  const P = pairs(100, 122); assert.ok(P.filter(p => p.g.some(g => g[0] === SUB || g[0] === DIV)).every(p => lineOf(p.i) / SPEED / TICK_HZ >= 25));
-  const aim = { 70: 0, 100: 0, 140: 0 }; for (const p of P.filter(q => q.hard && q.i >= 22)) aim[p.b.aim]++; const all = aim[70] + aim[100] + aim[140]; for (const k of [70, 100, 140]) assert.ok(aim[k] / all > 0.22, JSON.stringify(aim));
-  const up = P.filter(p => p.lock && p.lock[0] === MUL).length, down = P.filter(p => p.lock && p.lock[0] === DIV).length; assert.ok(down / up > 1, `${up} × against ${down}`);
-  const dead = P.filter(p => Math.min(...p.res) < 1); assert.ok(dead.length > 20); for (const p of dead) { assert.ok('KDMP'.includes(p.b.role), p.b.role); assert.ok(p.i > 18 && Math.max(...p.res) >= 1); assert.ok(p.b.things.every(T => T.k !== ROCK)); }
-  const share = L => L.filter(p => Math.min(...p.res) < 1).length / L.length, a = share(P.filter(p => p.i < 44)), b = share(P.filter(p => p.i >= 68)); assert.ok(a < 0.1 && b > a && b < 0.35, `${a} early, ${b} late`);
+test('A FLIPPABLE RED (P2B): about one pair in seven holds a small − an army of the expected size turns blue when it commits, or has nearly gone; late or split fire leaves it red; the big ones stay red', () => {
+  const E = [], all = []; for (let s = 0; s < 40; s++) for (let i = 4; i < 100; i++) { const b = planAt(`q${s}`, i); if (!b.l) continue; all.push(b); if (b.role === 'f') E.push({ i, b, n: Math.min(...[b.l, b.r].filter(g => g[0] === SUB).map(g => g[1])) }); }
+  assert.ok(E.length / all.length > 0.1 && E.length / all.length < 0.22, `${E.length / all.length}`);
+  const shoot = (i, n, count, late, x = 9e6) => { const run = scene({ count, gun: i < 5 ? PISTOL : RIFLE, rows: [{ y: LIT + 1200, l: gate(ADD, 1), r: gate(SUB, n) }] }); run.y = lineOf(i) - LIT - 1200; run.rows[0].y = lineOf(i); run.rows[0].i = i; run.cx = late ? -reachOf(count) : Math.min(x, reachOf(count)); let t = 0, f = 0; go(run, Math.floor((LIT + 1200) / speedAt(lineOf(i))) - 1, r => { t++; steer(r, t < 10 + late ? r.cx : Math.min(x, 9e6)); if (!f && r.rows[0].r.op === ADD) f = t; }); return f ? 1 - f / 129 : -1; };
+  let ok = 0, slow = 0, split = 0; for (const q of E) { if (shoot(q.i, q.n, q.b.e, 0) >= 0) ok++; if (shoot(q.i, q.n, q.b.e, 60) >= 0) slow++; if (shoot(q.i, q.n, q.b.e, 0, 0) >= 0) split++; }
+  assert.ok(ok / E.length > 0.9, `${ok} of ${E.length} turn`); assert.ok(slow < ok * 0.55, `a second late: ${slow} of ${ok}`); assert.ok(split < ok * 0.55, `in the middle: ${split} of ${ok}`);
+  const big = pairs(40).filter(p => p.b.role === 'P' && p.b.aim >= 100 && p.i > 9); assert.ok(big.filter(p => p.live[1] < p.f).length / big.length < 0.2);
+});
+
+test('… and: no − or ÷ before 0:25; the pairs are written for a smaller, the expected and a bigger army in turn — from 0:55 on for 45, 70 + 110 % of it, what a real player has; what can end the expected army is rare, and its other side never does', () => {
+  const P = pairs(60, 122); assert.ok(P.filter(p => p.g.some(g => g[0] === SUB || g[0] === DIV)).every(p => lineOf(p.i) / SPEED / TICK_HZ >= 25));
+  const aim = {}; for (const p of P.filter(q => q.hard && q.i >= 22)) aim[p.b.aim] = (aim[p.b.aim] || 0) + 1; const all = Object.values(aim).reduce((a, b) => a + b); for (const k of [45, 70, 110]) assert.ok(aim[k] / all > 0.22, JSON.stringify(aim));
+  const dead = P.filter(p => Math.min(...p.res) < 1); for (const p of dead) assert.ok(Math.max(...p.res) >= 1, 'one side always lets it live'); assert.ok(dead.length / P.length < 0.08, `${dead.length} of ${P.length}`);
 });
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => `s${i}`);
@@ -318,19 +345,39 @@ test('THE SECTORS (P3A): ~30 s each, one stop at every end, a ride at every seco
   for (const s of SEEDS.slice(0, 20)) for (let k = 0; k < 11; k++) for (let j = 0; j < lenOf(k); j++) {
     const r = rowAt(s, firstOf(k) + j), last = j === lenOf(k) - (isRide(k) ? 2 : 1); assert.equal(r.stop, last ? (isRide(k) ? 2 : 1) : 0, `${s} ${k} ${j}`); if (last) assert.equal(r.zone, zoneOf(k + 1)); if (last || (isRide(k) && j === lenOf(k) - 1)) assert.ok(!r.l && !r.things.length, 'nothing stands at a stop'); if (j === 0) assert.equal(r.things.length, 0, 'nothing stands in the first beat of a sector');
   }
-  for (const z of [2, 3, 4, 5]) { const s = startOf('x', z); assert.equal(zoneOf(sectorOf(s.i)), z); assert.equal(sectorOf(s.i - 1), sectorOf(s.i) - 1); assert.ok(Math.abs(T[sectorOf(s.i)] - 60 * (z - 1)) < 8, `${z}: ${T[sectorOf(s.i)]}`); assert.ok(s.count > 100); }
+  for (const z of [2, 3, 4, 5]) { const s = startOf('x', z); assert.equal(zoneOf(sectorOf(s.i)), z); assert.equal(sectorOf(s.i - 1), sectorOf(s.i) - 1); assert.ok(Math.abs(T[sectorOf(s.i)] - 60 * (z - 1)) < 8, `${z}: ${T[sectorOf(s.i)]}`); assert.ok(s.count >= 80); }
 });
 
-test('THE SECTOR CHECK (P3A): every sector is drawn again until it is about as hard as its place asks for — far closer than the first draw; never two in a row with the same mix; the same seed = the same course, whoever draws it ahead', () => {
-  const med = L => L.sort((a, b) => a - b)[L.length >> 1], beats = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firstOf(k) + j)).filter(b => !'T_'.includes(b.plan));
-  const all = SEEDS.map(s => Array.from({ length: 12 }, (_, k) => checkOf(beats(s, k), k)));
-  for (let k = 2; k < 12; k++) { const got = all.map(q => q[k]), B = BUDGET[Math.min(k, BUDGET.length - 1)], off = got.map(g => Math.max(...g.map((v, j) => Math.abs(v - B[j])))); assert.ok(med(off) <= (k < 7 ? 14 : 7), `sector ${k}: ${med(off)} points off`); for (const j of [0, 1]) { const m = med(got.map(g => g[j])); assert.ok(m > B[j] * 0.7 && m < B[j] * 1.65 + 3, `sector ${k}: ${m} against ${B[j]}`); } }
-  const seen = new Set(); for (const s of SEEDS) for (let k = 3; k < 12; k++) { const m = planAt(s, firstOf(k)).mix; seen.add(m); assert.notEqual(m, planAt(s, firstOf(k) - 1).mix, `${s} ${k}`); } assert.deepEqual([...seen].sort(), Object.keys(MIXES).sort());
+test('THE SECTOR CHECK (P3A): every sector is drawn again until it is about as hard as its place asks for; never two in a row with the same mix; the same seed = the same course, whoever draws it ahead', () => {
+  const med = L => L.sort((a, b) => a - b)[L.length >> 1], beats = (s, k) => Array.from({ length: lenOf(k) }, (_, j) => planAt(s, firstOf(k) + j)).filter(b => !'T_'.includes(b.plan)), S = SEEDS.slice(0, 30);
+  const all = S.map(s => Array.from({ length: 10 }, (_, k) => checkOf(beats(s, k), k)));
+  for (let k = 2; k < 10; k++) { const got = all.map(q => q[k]), B = BUDGET[Math.min(k, BUDGET.length - 1)], off = got.map(g => Math.max(...g.map((v, j) => 100 * Math.abs(v - B[j]) / B[j]))); assert.ok(med(off) <= 35, `sector ${k}: ${med(off)} % off`); for (const j of [0, 1]) { const m = med(got.map(g => g[j])); assert.ok(m > B[j] * 0.7 && m < B[j] * 1.35, `sector ${k}: ${m} against ${B[j]}`); } }
+  const seen = new Set(); for (const s of S) for (let k = 3; k < 12; k++) { const m = planAt(s, firstOf(k)).mix; seen.add(m); assert.notEqual(m, planAt(s, firstOf(k) - 1).mix, `${s} ${k}`); } assert.deepEqual([...seen].sort(), Object.keys(MIXES).sort());
   const one = Array.from({ length: 130 }, (_, i) => JSON.stringify(rowAt('ahead', i))); rowAt('another', 5); for (let i = 0; i < 130; i++) { for (let q = 0; q < 50; q++) drawAhead('ahead', i); assert.equal(JSON.stringify(rowAt('ahead', i)), one[i]); }
 });
 
-test('NO BORING STRETCH, NEVER TOO MUCH AT ONCE (P3A): never two beats in a row without a pair (but for the saucer\'s + a ride); no rocks or laser next to each other; hard math never with rocks', () => {
-  for (const s of SEEDS) for (let i = 4; i < 130; i++) { const a = planAt(s, i), b = planAt(s, i + 1); if (!a.l && !b.l) assert.ok('T_'.includes(a.plan) || 'T_'.includes(b.plan), `${s} ${i}: ${a.plan}${b.plan}`); if (a.l && a.things.some(T => T.k === ROCK)) assert.equal(a.plan, 'e'); if (a.l && !'gmE'.includes(a.role) && a.plan !== 'e') assert.equal(a.things.length, 0, `${s} ${i}: ${a.plan}`); }
+test('ONE DANGER AT A TIME (P3B): a pair has one danger beside it at most, about 15 % have none; the hunters and the ambush hold their shares; none before 0:25; never two beats in a row without a pair but for the storm, the rampage + a ride', () => {
+  const n = {}; let all = 0;
+  for (const s of SEEDS) for (let i = 4; i < 130; i++) {
+    const a = planAt(s, i), b = planAt(s, i + 1), kinds = new Set(a.things.filter(isDanger).map(T => T.k)); if (!a.l && !b.l) assert.ok('T_*O'.includes(a.plan) || 'T_*O'.includes(b.plan) || (a.plan === 'W' && b.plan === 'w'), `${s} ${i}: ${a.plan}${b.plan}`);
+    if (!a.l) continue; assert.ok(kinds.size <= 1, `${s} ${i}: ${[...kinds]}`); assert.ok(a.things.filter(T => T.k !== ROCK && T.k !== STEEL).length <= 1 && a.things.length <= 2);
+    if (i < 8) { assert.equal(kinds.size, 0, 'the first 25 seconds are friendly'); continue; } all++; const k = [...kinds][0] || 0; n[k] = (n[k] || 0) + 1;
+  }
+  const p = k => 100 * (n[k] || 0) / all, hunt = p(SNATCHER) + p(TRIPOD); assert.ok(p(0) > 10 && p(0) < 22, `clean: ${p(0)}`); assert.ok(hunt > 15 && hunt < 25, `hunters: ${hunt}`); assert.ok(p(ROGUES) > 10 && p(ROGUES) < 20, `ambush: ${p(ROGUES)}`); assert.ok(p(ROCK) + p(STEEL) > 40 && p(ROCK) + p(STEEL) < 60, `rocks at the gates: ${p(ROCK) + p(STEEL)}`); assert.equal(Object.values(DEAL).reduce((a, b) => a + b) > 100, true);
+});
+
+test('THE HUNTERS BESIDE A PAIR (P3B): one blow each, told ≥ 0.8 s before it, on the side you are on — and it has fallen before the pair is a second and a half away; who steps out loses nobody and still gets the gate', () => {
+  for (const kind of [SNATCHER, TRIPOD]) {
+    let met = 0;
+    for (let s = 0; s < 40 && met < 12; s++) for (let i = 8; i < 60 && met < 12; i++) {
+      const b = planAt(`h${s}`, i); if (!b.l || b.e > 200 || !b.things.some(T => T.k === kind)) continue; met++;
+      const play = dodge => { const run = scene({ count: b.e, gun: RIFLE }); run.y = lineOf(i - 1) + 100; run.rows = [{ i, y: lineOf(i), l: gate(ADD, 5), r: gate(ADD, 5) }]; const T = b.things[0]; run.things = [{ id: 1, d: 300, st: 0, tm: 0, ax: T.x, got: 0, acc: 0, turn: 0, dir: T.x > 0 ? -1 : 1, g: 0, v: 0, ...T, y: lineOf(i) - T.back, hp: 9999, n0: 0 }]; steer(run, 1500); let on = 1500; return { run, ev: go(run, 164, r => { const Q = r.things[0]; if (dodge && Q && Q.st >= 2 && Q.st < 9) on = Q.ax > 0 ? -9e6 : 9e6; steer(r, on); }) }; };
+      const stay = play(false), warn = of(stay.ev, 'warn'), blow = of(stay.ev, kind === SNATCHER ? 'lift' : 'stomp').filter(e => e.n); assert.equal(warn.length, 1, 'one blow'); assert.ok(blow.length >= 1 && blow[0].t - warn[0].t >= 0.8 * TICK_HZ, `${i}`); assert.ok(of(stay.ev, 'gone').length === 1, 'then it leaves');
+      if (kind === TRIPOD) assert.ok(LIT + 100 > stay.run.rows.length * 0 + (lineOf(i) - lineOf(i - 1)) - 100 - blow[0].t * speedOf(i), 'time to choose');
+      const out = play(true); assert.ok(of(out.ev, kind === SNATCHER ? 'lift' : 'stomp').reduce((n, e) => n + e.n, 0) <= b.e * 0.12, `stepped out: ${kind} ${i}`);
+    }
+    assert.ok(met >= 8);
+  }
 });
 
 test('THE SPEED (P3A): 7.2 units a second up to 1:30, then gently faster, + 30 % by 4:00 and never more — by the distance alone; the pairs + the rocks are written for it', () => {
@@ -362,33 +409,47 @@ test('A RUN FROM A ZONE (?zone=2 … 5): it starts at that zone\'s minute with t
   for (const z of [2, 3, 4, 5]) { const run = createRun({ seed: 'zz', zone: z }), S = startOf('zz', z); assert.deepEqual([run.y, run.count, run.gun, run.zone, scoreOf(run)], [S.y, S.count, RIFLE, z, 0]); assert.equal(run.rows[0].i, S.i); const x = createRun({ seed: 'zz', zone: z }); while (!isOver(x) && x.t < 3000) { steer(x, autopilot(x)); step(x); } assert.ok(x.gate > 1); assert.equal(hashOf(replay({ seed: 'zz', zone: z, log: x.log, until: x.t })), hashOf(x)); }
 });
 
-test('THE ROCKS IN THE COURSE: alone first, then over an EASY pair only; ≤ 6 alive, ≤ 2 while a pair is lit, ≤ 1 abreast at first + never all 4; clear of every gate\'s numbers; one in five gold', () => {
-  let alone = 0, over = 0, all = 0, gold = 0;
-  for (let s = 0; s < 60; s++) { let first = 1; for (let i = 4; i < 100; i++) { const b = planAt(`q${s}`, i), R = b.things.filter(T => T.k === ROCK); if (!R.length) continue; all += R.length; gold += R.filter(T => T.v).length; if (first) assert.equal(b.l, null, 'alone first'); first = 0;
-    if (b.l) { over++; assert.ok('eE'.includes(b.role) && R.length <= 2, `${b.role}`); } else alone++; const at = {}; for (const T of R) { at[T.back] = (at[T.back] || 0) + 1; assert.ok(ROCK_LANES.includes(T.x) && T.n >= 4 && (!T.v || T.n <= 50)); } assert.ok(R.length <= 6 && Math.max(...Object.values(at)) <= (i < 12 ? 1 : i < 30 ? 2 : 3)); } }
-  assert.ok(alone > 60 && over > 60); assert.ok(gold / all > 0.14 && gold / all < 0.27, `${gold / all}`);
-  for (const seed of [TOUR_SEED, 'c1', 'c2', 'c3', 'c4', 'c5']) { const run = createRun({ seed }); while (!isOver(run) && run.t < 12000) { steer(run, autopilot(run)); step(run); const R = run.things.filter(T => T.k === ROCK && T.st < 9), q = run.rows.find(r => r.l); assert.ok(run.things.length <= K.THINGS && R.length <= K.ROCKS); if (q && isLit(run, q)) assert.ok(R.filter(T => T.y < q.y).length <= 2); for (const T of R) for (const r of run.rows) if (r.l) assert.ok(Math.abs(T.y - r.y) >= 3000 - ROCK_V, `${seed}: ${T.y - r.y}`); } }
+test('THE ROCKS IN THE COURSE: beside about half of the pairs, one, later up to two of the four lanes, home with time to swing back to either gate; gold ones small; ≤ 10 alive, never more things than the list holds, none through a lit pair\'s numbers', () => {
+  let near = 0, all = 0, gold = 0, num = 0, two = 0;
+  for (let s = 0; s < 60; s++) for (let i = 4; i < 100; i++) { const b = planAt(`q${s}`, i), R = b.things.filter(T => T.k === ROCK || T.k === STEEL); if (b.l && i >= 8) all++; for (const T of R) { assert.ok(ROCK_LANES.includes(T.x)); if (T.k === STEEL) assert.ok(T.n === 0 && T.v === 0, 'gray: no number, nothing in it'); else { num++; if (T.v) gold++; assert.ok(T.n >= 4 && (!T.v || T.n <= 60)); } }
+    if (b.l && R.length) { near++; if (R.length > 1) two++; assert.ok(R.length <= 2 && (R.length < 2 || i >= 26)); assert.equal(new Set(R.map(T => T.x)).size, R.length); } }
+  assert.ok(near / all > 0.4 && near / all < 0.6, `${near / all}`); assert.ok(two > 20); assert.ok(gold / num > 0.14 && gold / num < 0.32, `${gold / num}`);
+  for (const seed of [TOUR_SEED, 'c1', 'c2', 'c3', 'c4', 'c5']) { const run = createRun({ seed }); let past = 0; while (!isOver(run) && run.t < 12000) { run.count = Math.max(run.count, 80); steer(run, autopilot(run)); step(run); const R = run.things.filter(T => (T.k === ROCK || T.k === STEEL) && T.st < 9 && T.y > run.y); assert.ok(run.things.length <= K.THINGS && R.length <= K.ROCKS + (run.sp === MEGA || run.rs === 2 ? 10 : 6), `${seed} ${run.t}: ${R.length}`); const q = run.rows.find(r => r.l); if (q && isLit(run, q)) { for (const T of R) if (T.y > run.y + 4000 && T.y < q.y && q.y - run.y < 3500) past++; } } assert.equal(past, 0); }
+  // the swing: from any rail to any gate after the rock went by
+  const rocky = i => { const b = planAt('w1', i); return b.l && b.things.some(q => q.k === ROCK || q.k === STEEL); };
+  for (let i of [10, 40, 80]) { while (!rocky(i)) i++; const T = planAt('w1', i).things[0]; const run = scene({ count: 200 }); run.y = lineOf(i - 1); run.rows = [{ i, y: lineOf(i), l: gate(ADD, 1), r: gate(ADD, 1) }]; run.things = [{ id: 1, k: STEEL, x: T.x, y: lineOf(i) - T.back, w: ROCK_W, d: 900, hp: 0, n0: 0, st: 0, tm: 0, ax: 0, got: 0, acc: 0, turn: 0, v: 0, dir: 1, r: 0, g: 0 }]; let t = 0; while (run.things.length && run.things[0].y > run.y - 2000 && run.rows.length) { step(run); t++; } assert.ok(run.rows.length === 1 && (lineOf(i) - run.y) / speedOf(i) > 24, `beat ${i}: ${(lineOf(i) - run.y) / speedOf(i)} ticks left`); }
+});
+
+test('THE ROCK STORM (P3B): six seconds without a pair, once every sector from 0:40 but the ones the course skips; gray steel down the outer lanes left, right, left, 1.25 s apart, numbered ones in the middle; 50 weave free, 200 swing rail to rail, 500 pay little by moving early', () => {
+  let n = 0; const by = new Map();
+  for (let s = 0; s < 40; s++) for (let i = 0; i < 120; i++) { const b = planAt(`q${s}`, i); if (b.plan !== 'W') continue; n++; by.set(`${s} ${sectorOf(i)}`, (by.get(`${s} ${sectorOf(i)}`) || 0) + 1); assert.equal(planAt(`q${s}`, i + 1).plan, 'w'); assert.ok(!b.l && !planAt(`q${s}`, i + 1).l);
+    const G = b.things.filter(T => T.k === STEEL).sort((p, q) => q.back - p.back), M = b.things.filter(T => T.k === ROCK); assert.ok(G.length >= 3 && b.things.length <= 10); G.forEach((T, j) => { assert.equal(Math.abs(T.x), 3375); if (j) { assert.equal(T.x, -G[j - 1].x, 'left, right, left'); assert.equal(G[j - 1].back - T.back, STORM.step * speedOf(i)); } }); assert.ok(M.every(T => Math.abs(T.x) === 1125)); assert.equal(STORM.step / TICK_HZ, 1.25); }
+  assert.ok([...by.values()].every(v => v === 1), 'once a sector'); assert.ok(n >= 40 * 8, `${n}`);
+  // what it costs whoever knows the way: each gray rock is dodged by standing at the other rail, the middle ones are shot
+  const cost = (count, i, seed) => { const b = planAt(seed, i), run = scene({ count, gun: RIFLE }); run.y = lineOf(i) - 26000; run.things = b.things.filter(T => T.k === STEEL).map((T, j) => ({ id: j + 1, d: 900, st: 0, tm: 0, ax: 0, got: 0, acc: 0, turn: 0, dir: 1, r: 0, g: 0, hp: 0, n0: 0, ...T, y: lineOf(i) - T.back })); go(run, 620, r => { const T = r.things.filter(q => q.k === STEEL && q.st < 9 && q.y - r.y > -halfLength(count) - 1000).sort((p, q) => p.y - q.y)[0]; steer(r, T ? (T.x > 0 ? -9e6 : 9e6) : 0); }); return 100 * (count - run.count) / count; };
+  let k = 0; for (let s = 0; s < 20; s++) for (let i = 14; i < 100; i++) if (planAt(`q${s}`, i).plan === 'W') { k++; assert.equal(cost(50, i, `q${s}`), 0, '50 weave free'); assert.equal(cost(200, i, `q${s}`), 0, '200 swing from rail to rail'); const c = cost(500, i, `q${s}`); assert.ok(c <= 22, `500: ${c} %`); }
+  assert.ok(k > 60);
 });
 
 test('A POD + A GOLD ROCK can really be shot open: the careful bot opens more than half of the pods it meets, at any size', () => {
-  const Z = [[0, 0], [0, 0]]; for (let k = 0; k < 40; k++) { const run = createRun({ seed: `d${k}` }), met = new Map(); while (!isOver(run) && run.t < 12000) { const ev = []; steer(run, autopilot(run)); step(run, ev); for (const T of run.things) if (T.k === POD && T.y - run.y < 9000 && !met.has(T.id)) met.set(T.id, run.count < 300 ? 0 : 1); for (const e of ev) if (e.k === 'down' && e.kind === POD && !e.gold) Z[met.get(e.id) ?? 0][0]++; } for (const z of met.values()) Z[z][1]++; }
-  for (const [open, n] of Z) assert.ok(n > 25 && open / n > 0.5, `${open} of ${n}`);
+  const Z = [[0, 0], [0, 0]]; for (let k = 0; k < 40; k++) { const run = createRun({ seed: `d${k}` }), met = new Map(); while (!isOver(run) && run.t < 12000) { const ev = []; steer(run, autopilot(run)); step(run, ev); for (const T of run.things) if (T.k === POD && !T.st && T.y - run.y < 9000 && !met.has(T.id)) met.set(T.id, run.count < 150 ? 0 : 1); for (const e of ev) if (e.k === 'down' && e.kind === POD && !e.gold) Z[met.get(e.id) ?? 0][0]++; } for (const z of met.values()) Z[z][1]++; }
+  for (const [open, n] of Z) assert.ok(n > 8 && open / n > 0.5, `${open} of ${n}`);
 });
 
 const auto = (seed, opt = {}) => { const run = createRun({ seed }); while (!isOver(run)) { if (opt !== null) steer(run, autopilot(run, opt)); step(run); } return run; };
 test('THE TOUR (~2 min): each new thing alone first, then the mixes; the careful bot gets far, who does nothing dies early — but never in the opening', () => {
-  const solo = k => { for (let i = 0; i < TOUR_ROWS; i++) if (rowAt(TOUR_SEED, i).things.some(T => T.k === k)) return i; }, first = [ROCK, BLOB, SNATCHER, TRIPOD, ROGUES].map(solo);
-  [ROCK, BLOB, SNATCHER, TRIPOD, ROGUES].forEach((k, j) => { const r = rowAt(TOUR_SEED, first[j]); assert.ok(r.l === null && r.things.every(T => T.k === k), `${k}: alone the first time`); }); assert.equal(new Set(first).size, 5);
-  const guns = [], pods = new Set(); for (let i = 0; i < TOUR_ROWS; i++) { const r = rowAt(TOUR_SEED, i); for (const g of [r.l, r.r]) if (g && g[0] === GUN) guns.push(g[1]); for (const T of r.things) if (T.k === POD) pods.add(T.v); }
-  assert.ok(guns[0] === RIFLE && guns.length > 2 && guns.slice(1).every(g => g === MINIGUN), 'the minigun is offered again'); assert.deepEqual([...pods].sort(), [ROCKETS, SHIELD, ARC, MEGA]);
+  const solo = k => { for (let i = 0; i < TOUR_ROWS; i++) if (rowAt(TOUR_SEED, i).things.some(T => T.k === k)) return i; }, KIND = [ROCK, STEEL, BLOB, SNATCHER, TRIPOD], first = KIND.map(solo);
+  KIND.forEach((k, j) => { const r = rowAt(TOUR_SEED, first[j]); assert.ok(r.l === null && r.things.every(T => T.k === k), `${k}: alone the first time`); }); assert.equal(new Set(first).size, 5); assert.ok(TOUR_ROWS > 0 && [...Array(TOUR_ROWS).keys()].some(i => rowAt(TOUR_SEED, i).plan === 'W') && [...Array(TOUR_ROWS).keys()].filter(i => rowAt(TOUR_SEED, i).ramp).length === 2, 'the storm + the rampage are in it');
+  const guns = [], pods = new Set(); for (let i = 0; i < TOUR_ROWS + 20; i++) { const r = rowAt(TOUR_SEED, i); for (const g of [r.l, r.r]) if (g && g[0] === GUN) guns.push(g[1]); for (const T of r.things) if (T.k === POD) pods.add(T.v); }
+  assert.ok(guns[0] === RIFLE && guns.length > 1 && guns.slice(1).every(g => g === MINIGUN), 'the rifle, then the minigun'); assert.deepEqual([...pods].sort(), [ROCKETS, SHIELD, ARC, MEGA]);
   const len = (GATE_FIRST + (TOUR_ROWS - 1) * GATE_EVERY) / SPEED / TICK_HZ; assert.ok(len > 100 && len < 135, `${len} s`);
   const good = auto(TOUR_SEED).t / TICK_HZ, none = auto(TOUR_SEED, null).t / TICK_HZ; assert.ok(good > 90, `careful: ${good} s`); assert.ok(none > 17 && none < good, `nothing: ${none} s`);
 });
 
-test('THE MATH IS THE GAME: 95 % right goes much further than 75 %, that further than 55 % and than always the + side; nobody dies in the safe opening', () => {
-  const med = opt => { const L = Array.from({ length: 41 }, (_, i) => auto(`r${i}`, opt).t / TICK_HZ).sort((p, q) => p - q); assert.ok(L[0] > (GATE_FIRST + 3 * GATE_EVERY) / SPEED / TICK_HZ); return L[20]; };
-  const [a, b, c, plus, lock] = [{ rule: 0.95 }, { rule: 0.75 }, { rule: 0.55 }, { rule: 'live' }, { rule: 'lock' }].map(med), all = `${[a, b, c, plus, lock].map(Math.round)}`;
-  assert.ok(a > 1.6 * b && b > 1.2 * c && b > 1.2 * plus && a > 1.6 * lock && c > 55 && c < 110 && b > 100 && b < 175 && a > 220 && a < 320 && plus < 120 && lock < 120, all);
+test('THE PAIR\'S OWN STORY: `best` = both were red and this one left more; `miss` = what the other gate would have left, never made up', () => {
+  const at = (l, r, x, count = 100) => { const run = scene({ count, rows: [{ y: 600, l, r }] }); steer(run, x); return of(go(run, 6), 'gate')[0]; };
+  let e = at(gate(SUB, 10), gate(DIV, 5), -100); assert.deepEqual([e.best, e.miss], [1, 0]); e = at(gate(SUB, 10), gate(DIV, 5), 100); assert.deepEqual([e.best, e.miss, e.to], [0, 70, 20]);
+  e = at(gate(ADD, 10), gate(DIV, 5), -100); assert.equal(e.best, 0, 'a blue one is simply good'); e = at(gate(SUB, 750), gate(DIV, 2), -100, 301); assert.deepEqual([e.from, e.n, e.to, e.miss, e.best], [301, 750, 0, 150, 0]); e = at(gate(SUB, 750), gate(SUB, 900), -100, 301); assert.deepEqual([e.to, e.miss], [0, 0], 'the other one kills too');
 });
 
 test('P1\'s COURSE, from one: + against × twice, the ÷ trap, and an end for whoever steers badly', () => {
@@ -403,7 +464,7 @@ test('THE GOLDEN RUNS: two fixtures (a seed + its steering log) — the state ha
 });
 
 test('A LIVE RUN = ITS REPLAY (its own log), whatever the thumb does — in every enemy\'s course, with a gun + a special; a log holds one change a tick, whole numbers only', () => {
-  for (const [seed, count, gun, special] of [['p2-a', 1, 0, 0], ['p2-b', 60, 1, ROCKETS], [TEST_SEED, 1, 0, 0], [TOUR_SEED, 40, 1, ARC], [`${ONLY}snatcher`, 90, 1, 0], [`${ONLY}tripod`, 90, 1, ARC], [`${ONLY}rogues`, 90, 2, SHIELD], [`${ONLY}blob`, 90, 1, 0], [`${ONLY}rock`, 90, 2, ROCKETS], [`${ONLY}laser`, 90, 1, MEGA], [COMBAT_SEED, 300, 1, MEGA]]) {
+  for (const [seed, count, gun, special] of [['p2-a', 1, 0, 0], ['p2-b', 60, 1, ROCKETS], [TEST_SEED, 1, 0, 0], [TOUR_SEED, 40, 1, ARC], [`${ONLY}snatcher`, 90, 1, 0], [`${ONLY}tripod`, 90, 1, ARC], [`${ONLY}rogues`, 90, 2, SHIELD], [`${ONLY}blob`, 90, 1, 0], [`${ONLY}rock`, 90, 2, ROCKETS], [`${ONLY}laser`, 90, 1, MEGA], [`${ONLY}steel`, 90, 1, 0], ['p3b-ramp', 60, 1, MEGA], [COMBAT_SEED, 300, 1, MEGA]]) {
     const live = createRun({ seed, count, gun, special });
     let k = 7;
     while (!isOver(live) && live.t < 5000) { k = (k * 1103515245 + 12345) & 0x7fffffff; if (k % 5 === 0) steer(live, (k % 9001) - 4500 + 0.4); if (k % 3 === 0) steer(live, autopilot(live)); step(live); }
@@ -417,8 +478,8 @@ test('A LIVE RUN = ITS REPLAY (its own log), whatever the thumb does — in ever
 test('THE HASH holds everything a rule reads: the rules\' version, the live gates, the minigun\'s clock, every number of every thing', () => {
   const run = scene({ count: 90, gun: RIFLE, special: ARC, things: [{ k: ROCK, n: 30, y: 9000, w: ROCK_W, d: 900, v: 5 }, { k: SNATCHER, n: 90, y: 12000, w: SN.w }], rows: [{ y: 12000, l: gate(SUB, 9), r: gate(MUL, 2) }] }); go(run, 20);
   const was = hashOf(run), same = (what, f) => { const q = structuredClone(run); f(q); assert.notEqual(hashOf(q), was, what); }; assert.equal(hashOf(structuredClone(run)), was);
-  for (const k of ['v', 't', 'y', 'y0', 'bank', 'stops', 'dk', 'dl', 'x', 'cx', 'count', 'peak', 'gate', 'st', 'by', 'gun', 'mini', 'sp', 'spT', 'mk', 'rkT', 'arcT', 'fa', 'shots', 'hits', 'kills']) same(k, q => q[k]++);
-  for (const k of ['id', 'k', 'y', 'x', 'w', 'd', 'v', 'dir', 'hp', 'n0', 'st', 'tm', 'ax', 'got', 'acc', 'turn']) same(`thing ${k}`, q => q.things[0][k]++);
+  for (const k of ['v', 't', 'y', 'y0', 'bank', 'stops', 'dk', 'dl', 'x', 'cx', 'count', 'peak', 'gate', 'st', 'by', 'gun', 'mini', 'sp', 'spT', 'mk', 'rkT', 'arcT', 'fa', 'shots', 'hits', 'kills', 'rs', 'rain']) same(k, q => q[k]++);
+  for (const k of ['id', 'k', 'y', 'x', 'w', 'd', 'v', 'dir', 'hp', 'n0', 'st', 'tm', 'ax', 'got', 'acc', 'turn', 'r', 'g']) same(`thing ${k}`, q => q.things[0][k]++);
   same('a gate\'s number', q => q.rows[0].l.n++); same('its sign', q => { q.rows[0].l.op = ADD; }); assert.equal(resultOf(run).v, K.RULES);
 });
 

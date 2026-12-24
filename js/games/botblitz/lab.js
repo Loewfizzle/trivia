@@ -1,8 +1,8 @@
 // BOT BLITZ — THE LAB (/botblitz-lab; docs/botblitz.md "THE LAB"): OPEN, unlisted (noindex, linked from nowhere), NEVER COUNTS, ZERO SERVER CALLS —
 // no Firebase, no /api: the run lives on this phone and is gone with the tab (YOUR BEST: this browser's localStorage).
 //   NO SWITCH = THE REAL GAME: a new course every run, and only such a run can be YOUR BEST (?sound + ?panel aside).
-//   SWITCHES   ?zone=1 … 5 (a REAL run from that zone's minute, with a fitting army + the rifle) · ?show=stop|ride (just before the mothership comes) · ?count=N (the army at the start) · ?gun=pistol|rifle|minigun · ?pod=rockets|shield|arc|mega (starts with it) · ?enemy=blob|snatcher|
-//              tripod|rogues|rock|laser (a course of only that one; 40 bots + a rifle unless told) · ?seed=<word> (bb-test-2 = the tour, bb-test-1 = P1's) · ?slow=1 ·
+//   SWITCHES   ?zone=1 … 5 (a REAL run from that zone's minute, with a fitting army + the rifle) · ?show=stop|ride (just before the mothership comes) · ?show=storm|rampage (P3B: just before the rock storm · MEGA BOT's pod; ?count=N = the army there) · ?count=N (the army at the start) · ?gun=pistol|rifle|minigun · ?pod=rockets|shield|arc|mega (starts with it) · ?enemy=blob|snatcher|
+//              tripod|rogues|rock|steel|laser (a course of only that one; 40 bots + a rifle unless told) · ?seed=<word> (bb-test-2 = the tour, bb-test-1 = P1's) · ?slow=1 ·
 //              ?stress=300 | combat (it plays itself for ever) · ?fps=1 (the readout) · ?auto=1 (the careful bot; =worst the wrong gates; =still nobody steers) ·
 //              ?sound=0 (silent, this visit) · ?tier=0|1|2 · ?dpr=N · ?bloom=0 · ?open=0 · ?panel=1
 import { h } from '../../ui/dom.js';
@@ -24,9 +24,9 @@ if (pageBeacon) navigator.sendBeacon = (u, d) => (toApi(u) ? true : pageBeacon(u
 
 const whole = (k, lo, hi) => { const v = q.get(k); return v != null && /^\d{1,5}$/.test(v) ? Math.max(lo, Math.min(hi, Number(v))) : null; };
 const word = (k, list) => { const v = q.get(k); return list.includes(v) ? v : null; };
-const enemy = word('enemy', [...ENEMIES.map(e => e.id), 'rock', 'laser']), gunName = word('gun', GUNS.map(g => g.name.toLowerCase())), podName = word('pod', SPECIALS.filter(Boolean).map(s => s.id));
+const enemy = word('enemy', [...ENEMIES.map(e => e.id), 'rock', 'steel', 'laser']), gunName = word('gun', GUNS.map(g => g.name.toLowerCase())), podName = word('pod', SPECIALS.filter(Boolean).map(s => s.id));
 const opt = {
-  zone: whole('zone', 1, 5) || 1, show: word('show', ['stop', 'ride']), counts: [...q.keys()].every(k => k === 'sound' || k === 'panel'), count: whole('count', 1, COUNT_MAX) || (enemy ? 40 : null), gun: gunName ? GUNS.findIndex(g => g.name.toLowerCase() === gunName) : enemy ? 1 : 0, special: podName ? SPECIALS.findIndex(s => s && s.id === podName) : 0,
+  zone: whole('zone', 1, 5) || 1, show: word('show', ['stop', 'ride', 'storm', 'rampage']), counts: [...q.keys()].every(k => k === 'sound' || k === 'panel'), count: whole('count', 1, COUNT_MAX) || (enemy ? 40 : null), gun: gunName ? GUNS.findIndex(g => g.name.toLowerCase() === gunName) : enemy ? 1 : 0, special: podName ? SPECIALS.findIndex(s => s && s.id === podName) : 0,
   slow: q.get('slow') === '1', stress: q.get('stress') === 'combat' ? 'combat' : q.has('stress') ? whole('stress', 1, COUNT_MAX) || 300 : 0, fps: q.get('fps') === '1',
   auto: word('auto', ['worst', 'still']) || q.get('auto') === '1', seed: enemy ? ONLY + enemy : /^[a-z0-9-]{1,24}$/i.test(q.get('seed') || '') ? q.get('seed') : null, tier: whole('tier', 0, 2), dpr: Number(q.get('dpr')) || 0, bloom: q.get('bloom') !== '0', jump: q.get('open') === '0',
 };
@@ -62,8 +62,9 @@ const panel = h('div.bb-panel', { id: 'bb-panel', hidden: q.get('panel') !== '1'
   group('THE GAME', h('a.bb-sw', { href: '?' }, h('i.bb-sw-m', { 'aria-hidden': 'true' }), 'A REAL RUN')),
   group('START IN A ZONE', ...Object.keys(ZONES).map(z => link(`${z} ${ZONES[z].name}`, { zone: z, seed: null, enemy: null, stress: null, show: null }))),
   group('THE MOTHERSHIP', link('A STOP', { show: 'stop', seed: null, enemy: null, stress: null }), link('A RIDE', { show: 'ride', seed: null, enemy: null, stress: null })),
+  group('THE HUNT', link('ROCK STORM', { show: 'storm', count: null, seed: null, enemy: null, stress: null }), link('STORM, 500 BOTS', { show: 'storm', count: '500', seed: null, enemy: null, stress: null }), link('MEGA BOT RAMPAGE', { show: 'rampage', count: null, seed: null, enemy: null, stress: null })),
   group('COURSE', link('RANDOM', { seed: null, enemy: null }), link('THE TOUR', { seed: TOUR_SEED, enemy: null, zone: null, show: null }), link('GATES ONLY', { seed: 'bb-test-1', enemy: null, zone: null, show: null })),
-  group('ONE THING', ...ENEMIES.map((e, i) => link(['GREEN', 'SAUCER', 'WALKER', 'MAGENTA'][i], { enemy: e.id, seed: null })), link('ROCKS', { enemy: 'rock', seed: null }), link('LASER GATES', { enemy: 'laser', seed: null })),
+  group('ONE THING', ...ENEMIES.map((e, i) => link(['GREEN', 'SAUCER', 'WALKER', 'MAGENTA'][i], { enemy: e.id, seed: null })), link('ROCKS', { enemy: 'rock', seed: null }), link('GRAY ROCKS', { enemy: 'steel', seed: null }), link('LASER GATES', { enemy: 'laser', seed: null })),
   group('START WITH', link('1', { count: null, stress: null }), link('10', { count: '10', stress: null }), link('300', { count: '300', stress: null }), link('4,812', { count: '4812', stress: null })),
   group('GUN', ...GUNS.map((g, i) => link(g.name, { gun: i ? g.name.toLowerCase() : null }))),
   group('SPECIAL', link('NONE', { pod: null }), ...SPECIALS.filter(Boolean).map((s, i) => link(['ROCKETS', 'SHIELD', 'ARC LASER', 'MEGA BOT'][i], { pod: s.id }))),

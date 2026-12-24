@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ADDITIVE, still, instanced, upload } from './glsl.js';
 import { signAtlas, iconCell, MORE, MORE_W, CW, CH, CAP } from './atlas.js';
 
-const MAXQ = 96, POPS = 8;
+const MAXQ = 120, POPS = 12;
 export function createLabels(uView) {
   const { geo, a } = instanced(new THREE.PlaneGeometry(1, 1), MAXQ, { aR: 4, aU: 4, aC: 4, aI: 4 }), U = { uView, tT: { value: null } };
   const mesh = still(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, ...ADDITIVE, depthTest: false,

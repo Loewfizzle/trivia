@@ -2,7 +2,7 @@
 // by name (or the tests' own list). PURE but for that: no DOM, no Web Audio, two clocks handed in.
 import { CUES } from './cues.js';
 import { noteOf, rateOf, gunEvery, lin, DING_GAP } from './mix.js';
-import { ADD, SUB, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, POD, MINIGUN, SHIELD, ROCKETS, MEGA } from './tuning.js';
+import { ADD, SUB, BLOB, SNATCHER, TRIPOD, ROGUES, ROCK, STEEL, POD, MINIGUN, SHIELD, ROCKETS, MEGA } from './tuning.js';
 
 /** a run's first sound may come this late (ms): an iPhone lets a page sound only once the first touch LIFTS */
 export const LATE_MS = 1500;
@@ -48,7 +48,8 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.COUNT]: ding,
     [CUES.FLIP](e) { if (e.n > 0) { D.flip = now(); p('gate-flip', { gain: e.face === false ? 0.7 : 1 }); } },
     [CUES.PLUS](e) { if (e.to > e.from) through(e); }, [CUES.TIMES](e) { if (e.to > e.from) through(e); },
-    [CUES.MINUS](e) { if (e.to < e.from) p('gate-bad'); }, [CUES.DIVIDE]() { p('gate-bad'); },
+    // (the better of two reds is the RIGHT answer: it sounds like one, a tone lower than a win — P3B, the owner)
+    [CUES.MINUS](e) { if (e.best) right(); else if (e.to < e.from) p('gate-bad'); }, [CUES.DIVIDE](e) { if (e.best) right(); else p('gate-bad'); },
     [CUES.GUN]() { p('gun-up'); },
     [CUES.SPENT](e) { if (!e.s) { out.loop('gun-minigun', 0); p('gun-down'); } else if (e.s === SHIELD) p('shield-down'); },
     [CUES.FIRE]: gun,
@@ -56,14 +57,14 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.LOST]() { p('bot-lost'); },
     [CUES.ROLL](e) { out.loop('rock-roll', e.near); },
     [CUES.CHIP](e) { if (e.half) p('rock-crack'); },
-    [CUES.CRASH]() { p('rock-hit'); },
+    [CUES.CRASH](e) { p('rock-hit'); if (e.kind === STEEL) clang(0.62, 1.7); },
     [CUES.STEP]() { p(step++ % 2 ? 'tripod-step-2' : 'tripod-step-1'); },
     [CUES.WARN](e) { if (e.kind === TRIPOD) p('tripod-warn'); },
     [CUES.BEAM](e) { if (out.loop('saucer-beam', e.on) && out.hold) out.hold('saucer-beam'); },   // (it swells from the moment the spot is locked: the warning)
     [CUES.CHARGE]() { p('rogue-charge'); },
     [CUES.STOMP]() { p('tripod-stomp'); },
     [CUES.HIT](e) { p(e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
-    [CUES.SHIELDED](e) { p(e.kind === ROCK ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
+    [CUES.SHIELDED](e) { if (e.kind === STEEL) clang(0.7, 1.5); p(e.kind === ROCK || e.kind === STEEL ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
     [CUES.DOWN](e) {
       p(e.kind === ROCK ? (e.gold ? 'rock-gold' : 'rock-boom') : e.kind === SNATCHER ? 'saucer-crash' : e.kind === TRIPOD ? 'tripod-death' : e.kind === POD ? 'pod-open' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat');
       join(e.n, 0.25);
@@ -73,7 +74,11 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.MEGA]() { p('say-megabot'); },
     [CUES.UNMEGA]() { p('mega-burst'); },
     [CUES.TREAD]() { p('mega-stomp'); },
-    [CUES.CRUSH](e) { p(e.kind === ROCK ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat'); },
+    // (THE RAMPAGE: gray steel, that nothing could touch, goes under him — the clang turned into a crash; what it rains joins)
+    [CUES.CRUSH](e) {
+      if (e.kind === STEEL) { clang(0.5, 2); p('rock-boom', { rate: 0.82, gain: 1.45 }); p('mega-stomp', { rate: 0.8, gain: 1.6 }); } else p(e.kind === ROCK ? 'rock-boom' : e.kind === ROGUES ? 'rogue-clash' : 'blob-splat', e.whole ? { gain: 1.25 } : undefined);
+      if (e.rain) join(e.rain, 0.12);
+    },
     // THE STOP: the ship comes in · the number lands in the score · a ride: the warp, as the light has them all
     [CUES.DOCK](e) { p('ship-arrive'); if (e.ride) p('zone-warp', { at: 0.95 }); }, [CUES.BANK]() { p('ship-bank'); },
     [CUES.HUM](e) { out.loop('laser-hum', e.near); },                                        // (it swells as the gate nears, and stops as its beams go out)
@@ -82,6 +87,7 @@ export function createSound(out, wall = () => performance.now()) {
     [CUES.BOOM]() { p('rocket-boom'); },
     [CUES.ZAP]() { p('lightning'); },
   };
+  const right = () => p('gate-good', { rate: 0.89 }), clang = (rate, gain) => p('gate-metal', { rate, gain });
   function through(e) { p('gate-good'); join(e.to - e.from, 0.1, 0.9); if (++good % 3 === 0) chirp(0.45); }
   function chirp(at) { p('bot-chirp', { at }); }                                             // (now and then: mix.js keeps two of them 9 s apart)
   return {
