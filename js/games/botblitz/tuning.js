@@ -1,7 +1,7 @@
 // BOT BLITZ — EVERY NUMBER OF THE RULES (docs/botblitz.md "THE RULES" · "THE GUNS" · "THE ENEMIES"): integers only, FP = 1000 to the unit. Nothing here knows
 // a frame, a clock or a screen; the view's own numbers live with the view.
 /** the version of these rules: in every run + its hash (a run is only ever replayed by its own) */
-export const RULES = 5;
+export const RULES = 6;
 export const TICK_HZ = 60;
 export const TICK_MS = 1000 / TICK_HZ;
 /** positions: 1000 = one unit */
@@ -44,7 +44,7 @@ export const WORTH = Object.freeze([[0, 1], [22, 2], [50, 3], [75, 4], [95, 5]].
 export const worthAt = i => { let w = 1; for (const [from, v] of WORTH) if (i >= from) w = v; return w; };
 /** … and what one SHOT takes off a rolling rock of beat `i` (P2B: an army that faces one from the start of its range breaks it in the first minute; later the RIFLE
  *  leaves about half (P3B), the MINIGUN, rockets + the arc clearly less): by the course's distance too, never by the army's size. Rockets + the arc keep their own numbers */
-export const CHIP = Object.freeze([[0, 7], [50, 8], [66, 9], [88, 10]].map(Object.freeze));
+export const CHIP = Object.freeze([[0, 7], [58, 8], [66, 9], [88, 10]].map(Object.freeze));
 export const chipAt = i => { let w = 1; for (const [from, v] of CHIP) if (i >= from) w = v; return w; };
 /** THE MINIGUN IS TIMED: 10 s, then the RIFLE again; another one starts it anew */
 export const MINI_TICKS = 600;
@@ -61,7 +61,7 @@ export const isEnemy = k => k >= BLOB && k <= ROGUES;
 /** THE ROLLING ROCKS: four lanes, how wide (half) + deep, how fast they roll at you a tick, from how far ahead they roll (2.7 s of it; they are in sight before that), the overlap that is free */
 export const ROCK_LANES = Object.freeze([-3375, -1125, 1125, 3375]), ROCK_W = 950, ROCK_D = 900, ROCK_V = 40, ROCK_AT = 26000, ROCK_FREE = 300;
 /** what a rock costs (P3B: it hurts a big army too): a NUMBERED one the number left + ROCK_PCT % of the army (by the part of its number that is left), both × the share of the rock the army covers ·
- *  GRAY STEEL has no number and can't be shot, by nobody: STEEL_PCT % of the army × that share; it can never end a run · only MEGA BOT breaks it, with his body */
+ *  GRAY STEEL has no number and can't be shot: STEEL_PCT % of the army × that share, never the last drone — but it rolls on to the leader (LEAD) · only MEGA BOT breaks it, with his laser or his body */
 export const ROCK_PCT = 30, STEEL_PCT = 20;
 /** the SNATCHER: how far ahead it hovers, its half width, its beam's, how fast it follows; a turn = track, warn (the spot is locked), beam; its turns;
  *  the beam lifts 1 / LIFT of what stands in it a tick */
@@ -82,14 +82,21 @@ export const RK = Object.freeze({ every: 40, fly: 20, hp: 9, near: 4, splash: 26
 /** THE ARC LASER = CHAIN LIGHTNING: a strike every AR.every ticks (2.5 a second), from the army's front to the nearest four ahead, anywhere across: the hits of each link */
 export const AR = Object.freeze({ every: 24, hits: Object.freeze([10, 7, 5, 3]) });
 /** MEGA BOT (P2B): the army runs together into ONE narrow giant for his 8 s (the join, the fight + the warning are all inside them). `half` + `long` = what he covers (half) ·
- *  `step` = a step of his (ticks: the picture's feet + the sound's) · `join` = the ticks he is made in · `warn` = the last second · `back` = the ticks the army's width takes to come back · `aim` = the help at his cannon's edge · THE BURST's wave
+ *  `step` = a step of his (ticks: the picture's feet + the sound's) · `join` = the ticks he is made in · `warn` = the last second · `back` = the ticks the army's width takes to come back · THE BURST's wave
  *  clears the crowds + rocks up to `wave` ahead and hits all else there for `hit`; it waits for a laser gate or a rock nearer than `clear` */
-export const MG = Object.freeze({ half: 1375, long: 1125, step: 24, join: 48, warn: 60, back: 30, aim: 700, wave: 9000, hit: 40, clear: 2600 });
+export const MG = Object.freeze({ half: 1375, long: 1125, step: 24, join: 48, warn: 60, back: 30, wave: 9000, hit: 40, clear: 2600 });
+/** HIS LASER (P3C): one beam straight ahead that stops at nothing. `half` = half as wide as it is (1.5 lanes in all) · `far` = how far ahead it does damage (it is DRAWN to the horizon) · `steel` = the ticks gray steel stands in it · every `beat` ticks a crowd, a numbered rock,
+ *  a saucer or a walker loses its first number / so many beats: a crowd burns all the way to him, and what is left of it he smashes with his body */
+export const BEAM = Object.freeze({ half: 1690, far: 20000, steel: 20, beat: 4, crowd: 30, rock: 11, foe: 15 });
 /** THE RAMPAGE (P3B): what stands in his 8 s comes to life when he does — and something else for who missed his pod. Each thing he smashes rains its own bots (a thing's `g`), at most RAIN % of the expected army in one rampage */
 export const RAIN = 30;
 /** THE LASER GATES (P2B): beams across the whole lane but for ONE gap (its middle `x`, half as wide as `w`). What stands outside it costs LZ.cost % of its share of the army — one bot is
  *  always left. `edge` = the gap's own little help on each side · a sliding one goes LZ.v a tick, one steady speed, from the moment it is in sight (LZ.see) */
 export const LZ = Object.freeze({ cost: 40, edge: 60, v: 11, see: 42000 });
+/** THE LEADER (P3C): the first bot is YOU, always at the army's true centre; the count still holds him (1 = he alone). `half` = his own half width: everything he can be hit by is judged against that, as it passes his line · a walker's stomp hits him
+ *  when its middle lands within `stomp` of him · THE ARMOUR: the first direct hit cracks it, a second one while it is cracked ends the run; `safe` ticks after a crack nothing touches him or his drones (gates still count) · every stop up to the `mends`th
+ *  and every SHIELD repair him */
+export const LEAD = Object.freeze({ half: 350, stomp: 1050, safe: 180, mends: 7 });
 /** … and later its cost climbs (P3A, THE LATE RAMP): by the course's distance, the same for every army — a share, so a great one pays as much of itself as a small one */
 export const LZ_COST = Object.freeze([[0, 40], [44, 45], [68, 52], [95, 60], [123, 70]].map(Object.freeze));
 export const cutAt = i => { let w = 40; for (const [from, v] of LZ_COST) if (i >= from) w = v; return w; };

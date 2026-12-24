@@ -3,7 +3,7 @@
 // PURE: a run → where the centre should be (FP).
 import { hashString } from '../../core/rng.js';
 import { applyGate, speedAt, reachAt, leftAt, rightAt, rateNow, isMega, isLit, nextRow, isLive } from './engine.js';
-import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, SN, TR, SHIELD, ROCKETS, ARC, MEGA, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
+import { ADD, GUN, LIT, BLOB, ROGUES, ROCK, ROCK_V, ROCK_FREE, SNATCHER, TRIPOD, POD, STRAY, STEEL, STEEL_PCT, ROCK_PCT, SN, TR, SHIELD, ROCKETS, ARC, MEGA, LEAD, LASER, LZ, RIFLE, worthAt, chipAt } from './tuning.js';
 
 /** the hits a second the army makes now, all columns */
 export const firepower = run => rateNow(run) / 60 + (run.sp === ROCKETS ? 30 : 0) + (run.sp === ARC ? 60 : 0);
@@ -29,9 +29,11 @@ const bell = w => { let v = 0; for (let j = 0; j < 12; j++) v += hashString(`${w
 const ex = x => { let v = 1 + x / 1024; for (let j = 0; j < 10; j++) v *= v; return v; };
 const shared = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
 
+/** THE LEADER's own width (P3C): how much he minds standing at `x` when something `w` (half) wide passes his line at `o`: 1 = it hits him, less and less up to a margin beside it — a wider one once he is cracked */
+const near = (x, o, w, margin) => { const d = Math.abs(x - o) - w - LEAD.half; return d < 0 ? 1 : d < margin ? 0.6 * (1 - d / margin) : 0; };
 /** where the careful bot wants to stand */
 export function wants(run, rule = 1, who = '', blind = null) {
-  const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y);
+  const n = run.count, R = reachAt(run), row = nextRow(run), fire = firepower(run), side = betterSide(run, rule, who), N = 21, mega = run.sp === MEGA, shield = run.sp === SHIELD || mega, wide = Math.max(1, leftAt(run, 0) + rightAt(run, 0)), SPEED = speedAt(run.y), him = shield || run.sf > 60 ? 0 : run.cr ? 9 : 4, room = run.cr ? 700 : 350;
   const tGate = row ? (row.y - run.y) / SPEED / 60 : 9, lit = row && isLit(run, row);
   let best = 0, top = -1e9;
   for (let j = 0; j < N; j++) {
@@ -44,24 +46,27 @@ export function wants(run, rule = 1, who = '', blind = null) {
       if (lit) s += (sd === side ? shared(a, b, Math.min(0, side * 4500), Math.max(0, side * 4500)) / wide : 0) * 1.5;
     }
     for (const T of run.things) {
-      const f = T.y - run.y, t = f / SPEED / 60; if (T.st >= 9 || f < -2500 || (blind && blind(T))) continue;
+      const f = T.y - run.y; if (T.st >= 9 || f < -2500 || (blind && blind(T))) continue;
       const on = shared(a, b, T.x - T.w, T.x + T.w);
       if (T.k === STEEL) {
         // (it can only be dodged: a share of the army, by how much of it is covered)
-        if (f > 20000 || f < -1500) continue; if (mega) { s += on > ROCK_FREE ? 1.2 : 0; continue; } if (shield || on < ROCK_FREE) continue;
+        if (f > 20000 || f < -1500) continue; if (mega) { s += on > ROCK_FREE ? 1.2 : 0; continue; } if (shield) continue; if (f > -200) s -= him * near(x, T.x, T.w, room) * (f < 9000 ? 1 : f < 14000 ? 0.6 : 0.25); if (on < ROCK_FREE || T.st) continue;
         s -= 0.6 + 9 * STEEL_PCT / 100 * on / (2 * T.w) * (f < 12000 ? 1.8 : 0.8);
       } else if (T.k === BLOB || T.k === ROGUES || T.k === ROCK) {
         if (mega) { s += f > 0 && f < 16000 && on > 300 ? 0.8 : 0; continue; }
-        if (f > 22000 || shield) continue;
+        if (f > 22000 || shield || run.sf > 60) continue;
         const hits = fire * (T.k === ROCK ? chipAt(Math.floor(T.id / 16)) : 1) * Math.max(0, Math.min(f / (T.k === ROCK ? SPEED + ROCK_V : SPEED) / 60, 2)) * on / wide, part = Math.max(0, T.hp - hits), left = (part + (T.k === ROCK && T.n0 ? n * ROCK_PCT / 100 * part / T.n0 : 0)) * (T.k === ROCK && on < ROCK_FREE ? 0 : on / (2 * T.w));
-        s -= Math.min(4, left / Math.max(3, n) * 7) * (f < 12000 ? 1.5 : 0.7);
+        if (!T.st) s -= Math.min(4, left / Math.max(3, n) * 7) * (f < 12000 ? 1.5 : 0.7);
+        // (a rock the drones can't stop rolls on to him; alone, a crowd is a direct hit)
+        if (f > -200 && (T.k === ROCK ? T.st || part > n - 1 : n < 2 && part > 0)) s -= him * near(x, T.x, T.w, room) * (f < 9000 ? 1 : 0.4);
         if (T.hp < fire * (T.k === ROCK ? 1.5 * chipAt(Math.floor(T.id / 16)) : 1.5)) s += 0.25 * on / wide;
       } else if (T.k === LASER) {
         // (the gap: what stands outside it pays — where it will be when he gets there)
-        if (T.st || f > 26000 || run.sp === SHIELD) continue; let gx = T.x + T.dir * T.v * Math.max(0, f) / SPEED; if (T.v) { if (gx > T.ax) gx = 2 * T.ax - gx; else if (gx < -T.ax) gx = -2 * T.ax - gx; }
+        if (T.st > 1 || f > 26000 || run.sp === SHIELD) continue; let gx = T.x + T.dir * T.v * Math.max(0, f) / SPEED; if (T.v) { if (gx > T.ax) gx = 2 * T.ax - gx; else if (gx < -T.ax) gx = -2 * T.ax - gx; }
+        const out = Math.abs(x - gx) + LEAD.half - T.w - LZ.edge; if (f < 14000) s -= him * (out > 0 ? 1 : out > -room / 2 ? 0.3 : 0);
         s -= 9 * (1 - shared(a, b, gx - T.w - LZ.edge, gx + T.w + LZ.edge) / (b - a)) * (f < 12000 ? 1 : 0.3) + (f < 12000 ? Math.abs(x - gx) / 4000 : 0);
-      } else if (T.k === SNATCHER && T.st) s += T.st === 1 ? (on > 0 ? 0.9 : 0) : shield ? 0 : -7 * shared(a, b, T.ax - SN.beam, T.ax + SN.beam) / (b - a);
-      else if (T.k === TRIPOD && T.st) s += T.st === 1 ? (on > 0 ? 0.8 : 0) : T.st === 2 && !shield ? -7 * shared(a, b, T.ax - TR.ring, T.ax + TR.ring) / (b - a) : 0;
+      } else if (T.k === SNATCHER && T.st) s += T.st === 1 ? (on > 0 ? 0.9 : 0) : shield ? 0 : -7 * shared(a, b, T.ax - SN.beam, T.ax + SN.beam) / (b - a) - (n < 2 ? him * near(x, T.ax, SN.beam, room) : 0);
+      else if (T.k === TRIPOD && T.st) s += T.st === 1 ? (on > 0 ? 0.8 : 0) : T.st === 2 && !shield ? -7 * shared(a, b, T.ax - TR.ring, T.ax + TR.ring) / (b - a) - him * near(x, T.ax, LEAD.stomp - LEAD.half, room) : 0;
       else if (T.k === POD) { if (f > (mega ? 1e9 : 0) && f < 17000) s += on > 0 ? (T.v === MEGA ? 1.8 : 1.1) : 0; }
       else if (T.k === STRAY && f > -500 && f < 9000) s += on > 0 ? Math.min(1.2, 12 * T.v / Math.max(10, n)) : 0;
     }

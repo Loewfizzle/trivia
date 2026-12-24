@@ -100,7 +100,7 @@ test('THE FLIP: a red gate shot through 0 = its dings low, then the one jackpot,
   assert.ok(low.length > 2 && high.length > 5); assert.ok(Math.max(...low.map(d => d.rate)) < Math.min(...high.map(d => d.rate))); assert.ok(high[0].t - at >= 0.099); assert.equal(B.of('gate-good').length, 1, 'and it is a good gate now');
 });
 
-test('METAL: a shot rings on the side it hit, on a locked gate or on gray steel (P3B) — read back against what the rules did to the live gate beside it', () => {
+test('METAL: a shot rings on the side it hit, on a locked gate or on gray steel (P3B) â€” read back against what the rules did to the live gate beside it', () => {
   let metal = 0, gray = 0; const run = createRun({ seed: TOUR_SEED, count: 60, gun: RIFLE });
   for (let i = 0; i < 5000 && !isOver(run); i++) {
     steer(run, autopilot(run, { from: run.x, rate: 90 })); const before = { count: run.count, shots: run.shots }, row = run.rows.find(r => r.l), n = row && [row.l.n, row.r.n, row.l.op, row.r.op]; step(run, []);

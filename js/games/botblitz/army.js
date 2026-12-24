@@ -43,9 +43,9 @@ export function approach(n, g, v = SPEED) {
   for (let c = 0; c < m; c++) if (colAt(cx, l, r, c, m) > 0) on++;
   return { all, face: m ? div(all * on, m) : 0 };
 }
-/** a gate on a count: ÷ floors · − under 1 = 0 (OUT) · never over COUNT_MAX · a gun gate leaves the count */
+/** a gate on a count: ÷ floors, but never takes the leader (P3C: 1 stays 1) · a − that leaves nobody = 0 (a DIRECT HIT on him: the engine's own word for it) · never over COUNT_MAX · a gun gate leaves the count */
 export function applyGate(count, op, n) {
-  const v = op === ADD ? count + n : op === SUB ? count - n : op === MUL ? count * n : op === DIV ? div(count, n) : count;
+  const v = op === ADD ? count + n : op === SUB ? count - n : op === MUL ? count * n : op === DIV ? Math.max(count < 1 ? 0 : 1, div(count, n)) : count;
   return v < 1 ? 0 : v > COUNT_MAX ? COUNT_MAX : v;
 }
 /** + and − count as they are shot; × ÷ and the gun gates are locked */
