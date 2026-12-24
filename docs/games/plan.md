@@ -2469,3 +2469,7 @@ Ben's answer to BIGGER TILES' OPEN "THE GOLD + GREEN" (every reviewer named LOOK
 - **LOOKS:** skins that rotate by day (the same for everyone that day) replace day / night. HOLOGRAM first, REAL EARTH before go-live, a third undecided.
 - One long spin, then quick hops. A tap skips a reveal.
 - The older `Downloads\NEON\globe-spin\BRIEF.md` is background only: where it differs, this section wins.
+- **After P1 (Ben, Dec 24):** he likes the look and it was fun, but it zoomed in too fast and too close to see the neighbours. THE COUNTRY QUESTION MUST SHOW WHERE YOU ARE; the close-up belongs to the
+  capital question. The capitals stay as hard as they are. The big colour wave stays the default until he says otherwise.
+- **THE SOUNDS (Ben, Dec 24): no music, no announcer.** His 17 picks (`Downloads\NEON\borderline-audio`): spin-whoosh 1 · tick 1 · lock 2 · drop 1 · tap 2 · pulse 1 · right 1 · wrong 1 · wave 1 · capital 1 ·
+  burst 2 · place 1 · unplace 2 · lockin 2 · reveal-note 1 · finish 1 · perfect 2.
