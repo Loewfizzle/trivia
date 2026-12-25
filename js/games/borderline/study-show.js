@@ -7,7 +7,7 @@ import { tall } from './look.js';
 import { restPose } from './continent.js';
 import { SKIP_AFTER } from './stop.js';
 import { coming, doneWith, grow, longFor, newStudy, nextKey, placeFor, sizeOf, wayOf, OUT, WAVE } from './study.js';
-import { leftOut, midPose, wayTrip, donePose, footed, gridOf, nameOn, tapped, wonOf, lettersOn, SETTLE } from './study-map.js';
+import { leftOut, midPose, wayTrip, donePose, footed, gridOf, nameOn, tapped, wonOf, lettersOn, SETTLE, AWAY } from './study-map.js';
 import { landOf } from './choices.js';
 import { createDone } from './study-page.js';
 
@@ -57,12 +57,12 @@ export function createStudy(o) {
   }
 
   const api = {
-    attach(x) { X = x; X.hud.tagsBox.append(layer); X.hud.head.append(count); X.hud.el.append(done.el); return api; },
+    attach(x) { X = x; X.hud.tagsBox.append(layer); X.hud.head.append(count); return api; },
     /** THE ROUND (solo.js hands it to the stage): the place this continent's record stands at */
     deal(k, r) { let S = book.of(k); if (doneWith(S)) S = spare = spare && spare.id === k ? spare : newStudy(k, r); return { stops: [placeFor(S, r)], states: [], free: longFor }; },
     /** a run has been dealt: is it a study? The page and the map are told → did the page change its height */
     dealt() {
-      const r = run(), k = r.free ? o.on() : null, was = onNow; id = k || id; onNow = !!k; go = null; told = 0; waveAt = 0; unname(); done.shut(); X.hud.el.classList.toggle('is-study', onNow); document.body.toggleAttribute('data-leave-free', onNow);
+      const r = run(), k = r.free ? o.on() : null, was = onNow; id = k || id; onNow = !!k; go = null; told = 0; waveAt = 0; unname(); done.shut(); if (!k) done.el.remove(); X.hud.el.classList.toggle('is-study', onNow); document.body.toggleAttribute('data-leave-free', onNow);
       if (k) { idx = land(k); r.of = o.name(k); r.calm = X.calm; stand(); } return was !== onNow;
     },
     get on() { return onNow; }, first: () => wayOf(run()) === 'first', way: () => wayOf(run()), sounds: p => !['spin', 'look', 'drop', 'home', 'end'].includes(p) || (wayOf(run()) === 'first' && p !== 'home' && p !== 'end'),
@@ -94,9 +94,9 @@ export function createStudy(o) {
     frame(t, dt) {
       const r = run(), P = r.phase, L = X.palette(), G = X.globe(); if (onNow && P === 'look' && named && t - r.at > 1500 - GO) unname();
       const quiet = P === 'open' || P === 'q' || P === 'end' || (P === 'tell' && !r.ok); if (quiet) { if (jobs.length) jobs.shift()(); else { const Q = [...grids.values()].find(q => q.job); if (Q) work(Q, 1); } }
-      const asked = onNow && (['drop', 'ask', 'q', 'held', 'tell', 'turn'].includes(P) || (P === 'look' && wayOf(r) === 'first')) ? (X.world().country(r.stops[r.i].name) || {}).id : 0, pose = X.pose(), f = X.view().h / 2 / Math.tan(pose.fov / 2) / pose.dist, k = X.calm ? 1 : 1 - Math.exp(-dt / 0.12), by = X.calm ? 1 : dt * 1000 / SETTLE; let any = false, some = false;
+      const asked = onNow && (['drop', 'ask', 'q', 'held', 'tell', 'turn'].includes(P) || (P === 'look' && wayOf(r) === 'first')) ? (X.world().country(r.stops[r.i].name) || {}).id : 0, pose = X.pose(), f = X.view().h / 2 / Math.tan(pose.fov / 2) / pose.dist, away = onNow && !(P === 'spin' && wayOf(r) === 'first') ? AWAY : 0, k = X.calm ? 1 : 1 - Math.exp(-dt / 0.12), by = X.calm ? 1 : dt * 1000 / SETTLE; let any = false, some = false;
       if (idx) for (let i = 1; i < 256; i++) {
-        const w = onNow && won.has(i) && i !== asked ? 1 : 0, u = onNow && idx.left.has(i) ? 1 : 0, e = onNow && owed.has(i) && i !== asked ? (breadth(i) * f < NARROW ? EDGE.thin : EDGE.wide) / 5 : 0; if (!w && !u && !e && !wonL[i] && !outL[i] && !owedL[i]) continue;
+        const w = onNow && won.has(i) && i !== asked ? 1 : 0, u = onNow && idx.left.has(i) ? 1 : idx.ids.has(i) ? 0 : away, e = onNow && owed.has(i) && i !== asked ? (breadth(i) * f < NARROW ? EDGE.thin : EDGE.wide) / 5 : 0; if (!w && !u && !e && !wonL[i] && !outL[i] && !owedL[i]) continue;
         wonL[i] = w > wonL[i] ? Math.min(1, wonL[i] + by) : Math.max(w, wonL[i] - by); outL[i] += (u - outL[i]) * k; if (Math.abs(u - outL[i]) < 0.004) outL[i] = u; owedL[i] += (e - owedL[i]) * k; if (Math.abs(e - owedL[i]) < 0.004) owedL[i] = e; some = some || wonL[i] > 0 || outL[i] > 0;
         for (const [at, v] of [[ROW2 + i * 4, smooth(wonL[i])], [ROW2 + i * 4 + 1, outL[i]], [i * 4 + 3, owedL[i]]]) { const b = Math.round(v * 255); if (L[at] !== b) { L[at] = b; any = true; } }
       }
@@ -115,7 +115,7 @@ export function createStudy(o) {
   }
   // ---- THE FINISH: out to the whole continent, one wave of light from the last country over all of them, then it stays, every name that fits on it
   function home() {
-    const { to, hud, now } = X; hud.quiet(); hud.tagsOff(); to('lift', 0, 320); for (const c of ['mood', 'half']) to(c, 0, 480); to('limeK', 0, 300); to('crest', 0, 200); to('burst', 0, 300); to('nk', 0, 800); setTimeout(() => { if (['home', 'end'].includes(run().phase)) X.gold(false); }, 260);
+    const { to, hud, now } = X; hud.el.append(done.el); hud.quiet(); hud.tagsOff(); to('lift', 0, 320); for (const c of ['mood', 'half']) to(c, 0, 480); to('limeK', 0, 300); to('crest', 0, 200); to('burst', 0, 300); to('nk', 0, 800); setTimeout(() => { if (['home', 'end'].includes(run().phase)) X.gold(false); }, 260);
     stand(); const Q = work(gridFor(true), 1e9); waveFrom = X.stop().head.c; let most = 0.01; for (const s of idx.by.values()) { s.wave = between(waveFrom, s.v); most = Math.max(most, s.wave); } for (const s of idx.by.values()) s.wave /= most;
     waveAt = now() + (X.calm ? 200 : OUT); go = null; X.walk(Q.pose, OUT);
   }

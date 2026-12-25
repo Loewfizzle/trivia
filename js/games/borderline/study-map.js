@@ -15,6 +15,8 @@ export const LEFT = Object.freeze({
 /** … as the map's numbers */
 export const leftOut = (id, world) => new Set(LEFT[id].split(' ').map(c => (world.byCode(c) || {}).id).filter(Boolean));
 
+/** THE REST OF THE WORLD steps back so far toward the sea (0 … 1; a left-out country = 1): or a country still to come looks like one next door that never will */
+export const AWAY = 0.45;
 /** THE FOUR LOOKS: a won country is this much of the answer's colour over its land, flat (glsl.js says the same number) · it settles in so long (ms), in the first moment of the way out */
 export const WON = 0.45, SETTLE = 350;
 const line = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), light = c => 0.2126 * line(c[0]) + 0.7152 * line(c[1]) + 0.0722 * line(c[2]), hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255);
