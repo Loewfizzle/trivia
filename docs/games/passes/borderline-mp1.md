@@ -42,5 +42,10 @@ Without a server: `/borderline-lab?room=4` (2 to 8) and `/borderline-lab?solo=1`
 - `tests/fixtures/rules-live.ack.json` was written with a broken dash; it is plain UTF-8 again.
 - The pictures: Downloads\NEON\borderline-shots\MP-1.
 
+## Reds met, each with its cause
+- The smoke test + the harbor's `cartridge` check counted the games being built: both now name BORDERLINE and BOT BLITZ.
+- THE BOOT BYTES (31.4 KB with two new rows, 31 allowed): two history notes moved from `registry.js` + `metas.js` to docs/cartridge.md. The limit stands.
+- `e2e-borderline-live.mjs`, "begun before 4 am, finished after": it read the server's number in the middle of a ten-minute jump of the clock. The same on the code before this pass. It waits for the next question on the page now; what it checks is unchanged.
+
 ## A trap for the next pass
 `rules.test.mjs` has port 9000 written into it: another session's run of it loads that session's rules into this one's emulator, and a new game's match then hangs at its first question. Look at the rules before and after an E2E; `node kit/swap-rules.mjs` puts them back.
